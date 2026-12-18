@@ -1143,6 +1143,7 @@ func _decor_node(b: Dictionary, s: Sprite2D, d: Dictionary) -> void:
 	things.append({"pos": at, "r": 16.0 + maxi(int(d.tw), int(d.th)) * 4.0 if sp != "rug" else 12.0, "text": DB.BUILDINGS[b.type].name, "cb": world.hud.open_building.bind(b), "uid": int(b.uid)})
 
 # ------------------------------------------------------------------ 0.93.0: where a decoration may go
+signal acted(rec: Dictionary)   # 0.93.0: a change made to the shop (placed, moved, turned, painted, put away): the Decorate screen keeps them to undo
 var place_row := 0          # a wall piece being placed: the row it goes in (0 eye level, 1 high)
 var place_hang := 0         # a wall piece being placed: the freestanding wall it goes on (its uid), or 0 for a room's back wall
 var place_pane := -1        # a window piece being placed: which pane of the shop window
@@ -1418,7 +1419,7 @@ func _physics_process(dt: float) -> void:
 	_walker_tick(dt); _customer_tick(dt)
 	if placing != "":
 		_ghost_tick()
-		if is_paving():
+		if is_paving() and not (world.hud != null and world.hud.decor != null and world.hud.decor.over_ui()):      # 0.93.0: not through the Decorate screen's tray
 			if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and can_place(placing, _place_tile()) == "": place_at(placing, _place_tile())
 			elif Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT): _erase_at(_place_tile())
 
@@ -1441,7 +1442,7 @@ func start_move(b: Dictionary) -> void:
 
 func stop_placing() -> void:
 	if not moving.is_empty():
-		nodes[int(moving.uid)].modulate.a = 1.0
+		nodes[int(moving.uid)].modulate = out_tint if nodes[int(moving.uid)].has_meta("out") else Color.WHITE      # 0.93.0: a piece outside keeps the street's light
 		_solid_b(moving, true)
 		moving = {}
 	placing = ""; place_rot = 0; ghost.visible = false; queue_redraw()
@@ -1722,7 +1723,7 @@ func _set_spot(b: Dictionary, t: Vector2i, info: Dictionary) -> void:
 func move_to(t: Vector2i, info := {}) -> bool:
 	if info.is_empty(): info = place_info()
 	if moving.is_empty() or can_place(placing, t, -1, false, info) != "": Sfx.play("error"); return false
-	var b := moving; var keep: Array = [b.get("flip", false), int(b.get("tint", 0))]; var old := Vector2i(int(b.tx), int(b.ty))
+	var b := moving; var keep: Array = [b.get("flip", false), int(b.get("tint", 0))]; var old := Vector2i(int(b.tx), int(b.ty)); var was := pose(b)
 	_remove_node(b); moving = {}; _set_spot(b, t, info); b.flip = keep[0] and place_rot == 0; b.tint = keep[1]; b.rot = place_rot
 	if b.type == "town_hall": G.state.hall = [t.x, t.y]
 	var r := rect_of(b)
@@ -1734,14 +1735,15 @@ func move_to(t: Vector2i, info := {}) -> bool:
 			if nodes.has(int(h.uid)): _remove_node(h)
 			h.tx = int(h.tx) + t.x - old.x; h.ty = int(h.ty) + t.y - old.y; _add_node(h)
 	world.rebake(r.grow(2)); Sfx.play("place"); world.fx("dust", 4, nodes[int(b.uid)].position, 0, Color.WHITE, 12.0, 3.0)
-	stop_placing(); G.changed.emit(); return true
+	stop_placing(); G.changed.emit(); acted.emit({"do": "move", "uid": int(b.uid), "was": was}); return true
 
 func place_at(type: String, t: Vector2i, info := {}) -> bool:
 	if info.is_empty(): info = place_info()
 	var why := can_place(type, t, -1, false, info)
 	if why != "": Sfx.play("error"); return false
 	var d: Dictionary = DB.fix(type, place_rot)
-	if G.stored(type) > 0: G.unstore(type)                              # 0.93.0: a piece you put away comes out of storage first
+	var from_store := G.stored(type) > 0
+	if from_store: G.unstore(type)                                     # 0.93.0: a piece you put away comes out of storage first
 	else: G.pay(DB.BUILDINGS[type].cost)
 	if DB.BUILDINGS[type].kind == "road":
 		set_road(t, 1 if type == "road" else 2); Sfx.play("step", 0.8); G.changed.emit(); return true
@@ -1755,7 +1757,7 @@ func place_at(type: String, t: Vector2i, info := {}) -> bool:
 	if Decor.is_decor(type): Sfx.play("place", 1.3); world.puff(nodes[int(b.uid)].position + Vector2(0, -8), 6, Color("fff0b0"), 10.0, 0.4)      # 0.90.0
 	elif _small(type): Sfx.play("chop", 0.6)
 	else: Sfx.play("place"); world.fx("dust", 4, nodes[int(b.uid)].position, 0, Color.WHITE, 12.0, 3.0); world.shake = 2.0
-	G.flag(""); G.changed.emit()
+	G.flag(""); G.changed.emit(); acted.emit({"do": "place", "uid": int(b.uid), "store": from_store, "cost": {} if from_store else (DB.BUILDINGS[type].cost as Dictionary).duplicate()})
 	if (G.needs_hand(b) or G.on_line(b)) and G.fill_posts() > 0:      # anyone with nothing to do takes the new station (0.88.0: or joins Card Production)
 		var hh = G.hand_at(str(int(b.uid)))
 		if hh != null: G.toast.emit("%s takes the %s." % [String(hh.name), String(DB.BUILDINGS[type].name)], "house")
@@ -1765,11 +1767,12 @@ func demolish(b: Dictionary) -> void:
 	## Take a fixture down: half of what it cost comes back. 0.93.0: a decoration is put away in storage instead, to be placed again for
 	## nothing (and so is everything hung on a freestanding wall that is taken down).
 	if Decor.is_decor(String(b.type)): store(b); return
-	var cost: Dictionary = DB.BUILDINGS[b.type].cost
-	for k in cost: G.add(k, int(cost[k]) / 2)
+	var cost: Dictionary = DB.BUILDINGS[b.type].cost; var back := {}
+	for k in cost: G.add(k, int(cost[k]) / 2); back[k] = int(cost[k]) / 2
 	_remove_node(b)
-	G.state.buildings.erase(b); G.cases_tidy(); G.changed.emit(); Sfx.play("place", 0.6)
+	G.state.buildings.erase(b); G.cases_tidy(); G.changed.emit(); Sfx.play("place", 0.6); acted.emit({"do": "remove", "b": b.duplicate(true), "refund": back})
 func store(b: Dictionary, quiet := false) -> void:
+	if not quiet: acted.emit({"do": "store", "bs": [b.duplicate(true)] + hung_on(int(b.get("uid", 0))).map(func(h): return h.duplicate(true))})
 	for h in hung_on(int(b.get("uid", 0))): store(h, true)
 	if nodes.has(int(b.uid)): _remove_node(b)
 	G.state.buildings.erase(b); G.unstore(String(b.type), -1)
@@ -1811,7 +1814,7 @@ func restyle(b: Dictionary) -> void:
 func turn(b: Dictionary) -> bool:
 	## Turn a fixture where it stands, a quarter turn at a time, to the next way it fits. A long fixture swings about its middle.
 	if not can_turn(String(b.type)): return false
-	var old := rect_of(b); var keep := posmod(int(b.get("rot", 0)), 4); var cen := Vector2(old.position) + Vector2(old.size) / 2.0
+	var old := rect_of(b); var keep := posmod(int(b.get("rot", 0)), 4); var cen := Vector2(old.position) + Vector2(old.size) / 2.0; var was := pose(b)
 	var blocks: bool = Decor.blocks(String(b.type)); skip_uid = int(b.uid)      # 0.90.0: a rug does not block the floor, and must not clear what stands on it
 	if blocks: _solid(old, false)
 	for k in [1, 2, 3]:
@@ -1826,11 +1829,143 @@ func turn(b: Dictionary) -> bool:
 		if blocks: _solid(old, true)
 		skip_uid = 0; _remove_node(b); b.rot = r; b.tx = t.x; b.ty = t.y; b.flip = false
 		if b.type == "town_hall": G.state.hall = [t.x, t.y]
-		_add_node(b)
+		_add_node(b); var put_away: Array = hung_on(int(b.uid)).map(func(h): return h.duplicate(true))
 		for h in hung_on(int(b.uid)): store(h, true)                      # 0.93.0: a freestanding wall turned round puts what hung on it away
-		world.rebake(old.merge(rect_of(b)).grow(2)); Sfx.play("place", 1.0); G.changed.emit(); return true
+		world.rebake(old.merge(rect_of(b)).grow(2)); Sfx.play("place", 1.0); G.changed.emit(); acted.emit({"do": "turn", "uid": int(b.uid), "was": was, "bs": put_away}); return true
 	if blocks: _solid(old, true)
 	skip_uid = 0; Sfx.play("error"); return false
+
+# ------------------------------------------------------------------ 0.93.0: the Decorate screen's tools: paint, flip, finishes, the shop front, pick, undo
+func pose(b: Dictionary) -> Dictionary:
+	## Where a piece stands and how it faces, as much as is needed to put it back.
+	var p := {"tx": int(b.tx), "ty": int(b.ty), "rot": int(b.get("rot", 0)), "flip": bool(b.get("flip", false))}
+	for k in ["row", "hang", "pane"]:
+		if b.has(k): p[k] = b[k]
+	return p
+func spot_info(b: Dictionary) -> Dictionary: return {"row": int(b.get("row", 0)), "hang": int(b.get("hang", 0)), "pane": int(b.get("pane", -1))}
+
+func repaint(b: Dictionary, tint: int) -> void:
+	var was := int(b.get("tint", 0)); if was == tint: return
+	b.tint = tint; restyle(b); Sfx.play("ui_click", 1.1); G.changed.emit(); acted.emit({"do": "tint", "uid": int(b.uid), "was": was})
+func can_flip(b: Dictionary) -> bool: return posmod(int(b.get("rot", 0)), 4) == 0 and Decor.spot(String(b.type)) not in ["window"]
+func flip_piece(b: Dictionary) -> void:
+	if not can_flip(b): return
+	b.flip = not b.get("flip", false); restyle(b); Sfx.play("ui_click", 0.9); G.changed.emit(); acted.emit({"do": "flip", "uid": int(b.uid)})
+
+func set_finish(room_id: String, part: String, id: String) -> bool:
+	## A room's walls or floor in a new finish. Going back to what it had at first is free; anything else costs Decor.FINISH_COST.
+	var was := ShopRoom.finish_of(room_id, part)
+	if was == id: return true
+	var first := (String(Decor.DEFAULT_WALL.get(room_id, "")) if part == "wall" else "") == id
+	var cost: Dictionary = {} if first else Decor.FINISH_COST
+	if not G.pay(cost): Sfx.play("error"); return false
+	if not G.state.has("finish"): G.state["finish"] = {}
+	var f: Dictionary = (G.state.finish as Dictionary).get(room_id, {}).duplicate(); f[part] = id; G.state.finish[room_id] = f
+	net_look(); Sfx.play("place", 1.2); G.changed.emit(); acted.emit({"do": "finish", "room": room_id, "part": part, "was": was, "paid": cost.duplicate()}); return true
+func set_facade(key: String, id: String) -> bool:
+	## The shop front's paint ("paint") or its frames ("frame"). Leaf green and oak are how it was built, and free to go back to.
+	var was := Decor.facade(key)
+	if was == id: return true
+	var cost: Dictionary = {} if id == ("green" if key == "paint" else "oak") else Decor.FRONT_COST
+	if not G.pay(cost): Sfx.play("error"); return false
+	var f: Dictionary = (G.state.get("facade", {}) as Dictionary).duplicate(); f[key] = id; G.state["facade"] = f
+	net_look(); Sfx.play("place", 1.2); G.changed.emit(); acted.emit({"do": "facade", "key": key, "was": was, "paid": cost.duplicate()}); return true
+
+var _hit_img := {}
+func piece_at(m: Vector2, only := "") -> Dictionary:
+	## The piece under the mouse: the one drawn in front, judged by the pixels of its picture (a rug only if nothing stands on it there).
+	## only: "decor" for decorations, "station" for everything else.
+	var best := {}; var best_k := -INF
+	for b in G.state.buildings:
+		var n = nodes.get(int(b.uid))
+		if n == null or not is_instance_valid(n) or not n.visible: continue
+		var deco := Decor.is_decor(String(b.type))
+		if (only == "decor" and not deco) or (only == "station" and deco): continue
+		var lr: Rect2 = n.get_rect(); var at: Vector2 = m - n.global_position - lr.position
+		if at.x < 0 or at.y < 0 or at.x >= lr.size.x or at.y >= lr.size.y: continue
+		var tex: Texture2D = n.texture
+		if tex != null:
+			var key := tex.get_instance_id()
+			if not _hit_img.has(key): _hit_img[key] = tex.get_image()
+			var img: Image = _hit_img[key]
+			if img != null:
+				var px := int(lr.size.x) - 1 - int(at.x) if n.flip_h else int(at.x)
+				if img.get_pixel(clampi(px, 0, img.get_width() - 1), clampi(int(at.y), 0, img.get_height() - 1)).a < 0.2: continue
+		var k: float = n.z_index * 100000.0 + n.global_position.y + (0.5 if deco else 0.0)
+		if k > best_k: best_k = k; best = b
+	return best
+
+func _readd(b: Dictionary) -> bool:
+	## Put a piece back as it was (undo): it must still fit.
+	var why := can_place(String(b.type), Vector2i(int(b.tx), int(b.ty)), int(b.get("rot", 0)), true, spot_info(b))
+	if why != "" and why != "You are standing there": return false
+	G.state.buildings.append(b)
+	if Decor.blocks(String(b.type)) and not outside(b): world.clear_props(rect_of(b))
+	_add_node(b); world.rebake(rect_of(b).grow(2)); return true
+func _repose(b: Dictionary, was: Dictionary) -> bool:
+	var old := Vector2i(int(b.tx), int(b.ty)); var keep := pose(b)
+	_remove_node(b)
+	for k in ["row", "hang", "pane"]: b.erase(k)
+	for k in was: b[k] = was[k]
+	var why := can_place(String(b.type), Vector2i(int(b.tx), int(b.ty)), int(b.get("rot", 0)), true, spot_info(b))
+	if why != "" and why != "You are standing there":
+		for k in ["row", "hang", "pane"]: b.erase(k)
+		for k in keep: b[k] = keep[k]
+		_add_node(b); return false
+	_add_node(b)
+	if Decor.FACES.has(String(b.type)):
+		for h in hung_on(int(b.uid)):
+			if nodes.has(int(h.uid)): _remove_node(h)
+			h.tx = int(h.tx) + int(b.tx) - old.x; h.ty = int(h.ty) + int(b.ty) - old.y; _add_node(h)
+	world.rebake(Rect2i(old, Vector2i.ONE).merge(rect_of(b)).grow(4)); return true
+
+func undo(rec: Dictionary) -> String:
+	## Take back one change made on the Decorate screen. "" when it worked, or why it could not be.
+	match String(rec.get("do", "")):
+		"place":
+			var b := by_uid(int(rec.uid))
+			if b.is_empty(): return "It is already gone"
+			for h in hung_on(int(b.uid)): store(h, true)
+			_remove_node(b); G.state.buildings.erase(b); G.cases_tidy()
+			if rec.store: G.store_add(String(b.type))
+			else:
+				for k in rec.cost: G.add(k, int(rec.cost[k]))
+		"move", "turn":
+			var b := by_uid(int(rec.uid))
+			if b.is_empty(): return "It is already gone"
+			if not _repose(b, rec.was): return "Something is in the way now"
+			for h in rec.get("bs", []):
+				if G.stored(String(h.type)) > 0 and _readd(h.duplicate(true)): G.unstore(String(h.type))
+		"store":
+			var bs: Array = rec.bs
+			if G.stored(String(bs[0].type)) <= 0: return "It is no longer in storage"
+			if not by_uid(int(bs[0].uid)).is_empty(): return "It is already out"
+			if not _readd((bs[0] as Dictionary).duplicate(true)): return "Something is in the way now"
+			G.unstore(String(bs[0].type))
+			for i in range(1, bs.size()):
+				if G.stored(String(bs[i].type)) > 0 and _readd((bs[i] as Dictionary).duplicate(true)): G.unstore(String(bs[i].type))
+		"remove":
+			if not G.can_pay(rec.refund): return "You no longer have what was refunded"
+			if not _readd((rec.b as Dictionary).duplicate(true)): return "Something is in the way now"
+			G.pay(rec.refund)
+		"tint":
+			var b := by_uid(int(rec.uid))
+			if b.is_empty(): return "It is already gone"
+			b.tint = int(rec.was); restyle(b)
+		"flip":
+			var b := by_uid(int(rec.uid))
+			if b.is_empty(): return "It is already gone"
+			b.flip = not b.get("flip", false); restyle(b)
+		"finish":
+			var f: Dictionary = (G.state.finish as Dictionary).get(String(rec.room), {}).duplicate(); f[String(rec.part)] = String(rec.was); G.state.finish[String(rec.room)] = f
+			for k in rec.paid: G.add(k, int(rec.paid[k]))
+			net_look()
+		"facade":
+			var fa: Dictionary = (G.state.get("facade", {}) as Dictionary).duplicate(); fa[String(rec.key)] = String(rec.was); G.state["facade"] = fa
+			for k in rec.paid: G.add(k, int(rec.paid[k]))
+			net_look()
+		_: return "Nothing to undo"
+	Sfx.play("ui_close", 1.3); G.changed.emit(); return ""
 
 # ------------------------------------------------------------------ the staff on the shop floor
 func _spawn_folk() -> void:

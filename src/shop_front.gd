@@ -168,7 +168,8 @@ func _tint(dk: float) -> void:
 func _draw() -> void:
 	if world == null or G.state.is_empty() or not world.blocks.has(World.SHOP_SLOT): return
 	var g := geo(); var dk := darkness(); var x0: float = g.x0; var x1: float = g.x1; var y1: float = g.y1
-	var dark := Color("1f1a28"); var wood := Color("6a4630"); var paint := Color("2f6a48"); var stone := Color("a6927c")      # 0.92.0: the palette's ink, walnut, leaf green and warm stone
+	var dark := Color("1f1a28"); var wood := Decor.frame_col(); var paint := Decor.paint_col(); var stone := Color("a6927c")      # 0.92.0: the palette's ink, walnut, leaf green and warm stone (0.93.0: the frames and the paint are yours to choose)
+	var post := wood.lightened(0.12) if wood.v < 0.6 else wood.darkened(0.06)
 	var top := float(world.shop_top() * T)
 	# the outside of the walls: stone, seen from above, round the whole building
 	for side in [x0 - 16.0, x1 + 6.0]: _masonry(Rect2(side, top, 10.0, y1 - top + SILL))
@@ -210,14 +211,14 @@ func _draw() -> void:
 		draw_rect(Rect2(b, y1, 4, 15), dark); draw_rect(Rect2(b + 1, y1, 2, 15), wood); draw_rect(Rect2(b + 1, y1, 1, 15), wood.lightened(0.25))      # the post after it
 	for px in [x0 - 16.0, x1 - 6.0, float(g.da) - 6.0, float(g.db)]:       # the corner posts and the door posts
 		var pw := 22.0 if (px == x0 - 16.0 or px == x1 - 6.0) else 6.0
-		draw_rect(Rect2(px, y1 - 3, pw, SILL + 3), dark); draw_rect(Rect2(px + 1, y1 - 2, pw - 2, SILL + 1), Color("875933")); draw_rect(Rect2(px + 1, y1 - 2, pw - 2, 2), Color("a87a4c")); draw_rect(Rect2(px + pw - 2, y1 - 2, 1, SILL + 1), Color("693e1f"))
+		draw_rect(Rect2(px, y1 - 3, pw, SILL + 3), dark); draw_rect(Rect2(px + 1, y1 - 2, pw - 2, SILL + 1), post); draw_rect(Rect2(px + 1, y1 - 2, pw - 2, 2), post.lightened(0.18)); draw_rect(Rect2(px + pw - 2, y1 - 2, 1, SILL + 1), post.darkened(0.25))
 		draw_rect(Rect2(px + 1, y1 + 19, pw - 2, 3), stone)
 	# the doorway: a stone step to the pavement and the doors folded right back
 	var da: float = g.da; var db: float = g.db
 	draw_rect(Rect2(da, y1 + 15, db - da, 7), Color("836f5c")); draw_rect(Rect2(da, y1 + 15, db - da, 2), Color("bcac97")); draw_rect(Rect2(da, y1 + 21, db - da, 1), dark)
 	draw_rect(Rect2(da, y1 + 13, db - da, 2), Color("c9973a")); draw_rect(Rect2(da, y1 + 13, db - da, 1), Color("f1c992"))
 	for lx in [da - 3.0, db]:                                           # the two leaves, open, standing out over the pavement
-		draw_rect(Rect2(lx - 1, y1 + 2, 5, 26), dark); draw_rect(Rect2(lx, y1 + 3, 3, 24), Color("6a4630")); draw_rect(Rect2(lx, y1 + 3, 1, 24), Color("81634c"))
+		draw_rect(Rect2(lx - 1, y1 + 2, 5, 26), dark); draw_rect(Rect2(lx, y1 + 3, 3, 24), paint); draw_rect(Rect2(lx, y1 + 3, 1, 24), paint.lightened(0.2))      # 0.93.0: the doors in the front's paint
 	var mat := Rect2(float(g.dc) - 22.0, y1 + SILL + 2.0, 44.0, 10.0)        # a mat outside the door
 	draw_rect(mat.grow(1), dark); draw_rect(mat, Color("8c5c38")); draw_rect(mat.grow(-2), Color("a07854"))
 	for k in range(4, 42, 4): draw_rect(Rect2(mat.position.x + k, mat.position.y + 2, 1, 6), Color("8c5c38"))
@@ -311,16 +312,30 @@ class FacadeFront extends Node2D:
 	var night := false
 	func _ready() -> void: night = G.is_night()
 	func _process(_dt: float) -> void:
-		if G.is_night() != night: night = G.is_night(); queue_redraw()
+		var lk := "%s/%s/%d" % [Decor.facade("paint"), Decor.facade("frame"), _wins().hash()]
+		if G.is_night() != night or lk != look: night = G.is_night(); look = lk; queue_redraw()
+	func _wins() -> Array:
+		## 0.93.0: what is set in the shop's front windows, by pane, as seen from the square.
+		var out := []
+		if G.state.is_empty(): return out
+		for b in G.state.buildings:
+			if Decor.is_decor(String(b.type)) and Decor.spot(String(b.type)) == "window": out.append([int(b.get("pane", -1)), String(b.type)])
+		out.sort(); return out
+	func _colours() -> void:
+		OAK = Decor.frame_col(); OAK_LIT = OAK.lightened(0.2); OAK_DARK = OAK.darkened(0.3)
+		PANEL = Decor.paint_col().darkened(0.08); PANEL_LIT = PANEL.lightened(0.28)
 	## 0.92.0: drawn in the palette's colours (art92 guide): an oak frame with a lit sill, glass that holds the sky by day (pale at the top,
 	## deeper below, two clean glints) and glows warm at night, shelves of cards and boxes behind it, a painted panel under the sill on a
 	## stone footing, and the doorway standing open on the shop's floor.
-	const INK := Color("2b2536"); const OAK := Color("6a4630"); const OAK_LIT := Color("81634c"); const OAK_DARK := Color("4b2a1b")
-	const PANEL := Color("1e6334"); const PANEL_LIT := Color("4e8a4c"); const STONE := Color("a6927c"); const STONE_LIT := Color("bcac97")
+	const INK := Color("2b2536"); const STONE := Color("a6927c"); const STONE_LIT := Color("bcac97")
+	var OAK := Color("6a4630"); var OAK_LIT := Color("81634c"); var OAK_DARK := Color("4b2a1b")      # 0.93.0: the frames and the panels in what was chosen for them
+	var PANEL := Color("1e6334"); var PANEL_LIT := Color("4e8a4c")
+	var look := ""
 	const SKY_A := Color("92c1e0"); const SKY_B := Color("4e86b3"); const GLINT := Color("cfedfb")
 	const LIT_A := Color("ffdcaa"); const LIT_B := Color("ffc884"); const FLOOR := Color("875933"); const FLOOR_LIT := Color("cfb490")
 	const CARDS := [Color("b8443c"), Color("4066b2"), Color("e6b832"), Color("4e8a4c"), Color("7a4c9c")]
 	func _draw() -> void:
+		_colours()
 		var x0 := -w / 2.0 + 6.0; var x1 := w / 2.0 - 6.0; var da := -9.0; var db := 11.0; var top := -21.0
 		for run in [[x0, da], [db, x1]]:
 			var a: float = run[0]; var b: float = run[1]; var ww := b - a
@@ -341,6 +356,7 @@ class FacadeFront extends Node2D:
 			draw_rect(Rect2(a, top + 13, ww, 2), OAK); draw_rect(Rect2(a, top + 13, ww, 1), OAK_LIT)            # the sill
 			draw_rect(Rect2(a, top + 15, ww, 4), PANEL); draw_rect(Rect2(a, top + 15, ww, 1), PANEL_LIT)        # the painted panel
 			draw_rect(Rect2(a, top + 19, ww, 2), STONE); draw_rect(Rect2(a, top + 19, ww, 1), STONE_LIT)        # the stone footing
+		_draw_wins([[x0, da], [db, x1]], top)
 		# the doorway, open: the shop's floor inside (lit at night), the doors folded back, a stone step
 		draw_rect(Rect2(da - 1, top - 3, db - da + 2, 24), INK)
 		var fl: Color = FLOOR_LIT if night else FLOOR; var fl_dark: Color = Color("a87a4c") if night else Color("693e1f")
@@ -350,3 +366,25 @@ class FacadeFront extends Node2D:
 		draw_rect(Rect2(da, top + 18, db - da, 3), STONE); draw_rect(Rect2(da, top + 18, db - da, 1), STONE_LIT)
 		for lx in [da - 3.0, db]: draw_rect(Rect2(lx, top - 1, 3, 20), INK); draw_rect(Rect2(lx + 1, top, 1, 18), OAK_LIT)
 		draw_rect(Rect2(da - 2, top - 5, db - da + 4, 3), OAK); draw_rect(Rect2(da - 2, top - 5, db - da + 4, 1), OAK_LIT)      # the lintel
+	func _draw_wins(runs: Array, top: float) -> void:
+		## 0.93.0: what you set in the front windows, small, in the same places along the glass: the street sees your displays from the square too.
+		var tw = Decor.world_ref.town if Decor.world_ref != null and is_instance_valid(Decor.world_ref) else null
+		if tw == null or tw.front == null: return
+		var ps: Array = tw.front.panes(); var g: Dictionary = tw.front.geo()
+		if ps.is_empty(): return
+		var inner := [[float(g.x0) + 6.0, float(g.da) - 6.0], [float(g.db) + 6.0, float(g.x1) - 6.0]]
+		for it in _wins():
+			var i: int = int(it[0])
+			if i < 0 or i >= ps.size(): continue
+			var side := 0 if float(ps[i][1]) <= float(g.da) else 1; var ia: float = inner[side][0]; var il: float = maxf(1.0, float(inner[side][1]) - ia)
+			var a: float = runs[side][0]; var ww: float = float(runs[side][1]) - a
+			var fa := (float(ps[i][0]) - ia) / il; var fb := (float(ps[i][1]) - ia) / il
+			var r := Rect2(roundf(a + fa * ww) + 1.0, top + 3.0, maxf(3.0, roundf((fb - fa) * ww) - 2.0), 9.0)
+			if Decor.slot(String(it[1])) == "box":                       # a box of flowers under the sill
+				var bx := Rect2(r.position.x, top + 14.0, r.size.x, 3.0); draw_rect(bx.grow(1), INK); draw_rect(bx, OAK_LIT)
+				for k in int(r.size.x / 3.0): draw_rect(Rect2(r.position.x + 1 + k * 3, top + 12.0 + (k % 2), 2, 2), [Color("c8423c"), Color("e6b832"), Color("4e8a4c")][k % 3])
+				continue
+			var tex: Texture2D = DB.fixture_tex(String(it[1]), 0, 1)
+			if tex == null: continue
+			draw_texture_rect(tex, r, false, Color(1, 1, 1, 0.92))
+

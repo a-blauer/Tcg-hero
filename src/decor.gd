@@ -207,6 +207,25 @@ const FLOOR_ORDER := ["", "oak", "walnut", "parquet", "checker", "flag", "terra"
 const DEFAULT_WALL := {"front": "wainscot", "back": "brick", "loft": "boards", "up": "dado"}
 const ROOMS := {"front": "Shop Floor", "back": "Back Room", "loft": "Loft", "up": "Upstairs"}
 const FINISH_COST := {"gold": 60}     # to redo a room's walls or its floor
+## 0.93.0: the shop front, seen from the street: the paint on its panels and the wood of its frames ([name, colour, curb appeal]).
+const FRONT_PAINT := {"green": ["Leaf Green", "2f6a48", 0], "blue": ["Harbor Blue", "2f4a7a", 3], "red": ["Wine Red", "7a2f3a", 3], "plum": ["Plum", "5a3a6e", 3],
+	"charcoal": ["Charcoal", "38343f", 3], "cream": ["Cream", "cdbf9c", 3], "teal": ["Teal", "2f6a6a", 3]}
+const PAINT_ORDER := ["green", "blue", "teal", "red", "plum", "charcoal", "cream"]
+const FRONT_FRAME := {"oak": ["Oak", "6a4630", 0], "walnut": ["Walnut", "4b2a1b", 2], "white": ["Painted White", "d8d2c4", 2], "black": ["Black", "2b2536", 2], "brass": ["Brass", "a8803a", 3]}
+const FRAME_ORDER := ["oak", "walnut", "white", "black", "brass"]
+const FRONT_COST := {"gold": 80}      # to repaint the front, or refit its frames
+## 0.93.0: what brings people to the door and what keeps them there. Curb appeal (the windows, the pavement, the paint) is what the street
+## sees; shop appeal is the inside. Both bring people in, the street's view far more; the inside keeps them browsing and spending.
+const CURB_TRAFFIC := 1.8
+const SHOP_TRAFFIC := 0.6
+const SPREAD := 4.0                   # each third of the shop floor with at least SPREAD_N pieces in it
+const SPREAD_N := 3
+const SPREAD_ALL := 6.0               # and all three
+static func facade(key: String) -> String:
+	var f: Dictionary = (G.state.get("facade", {}) as Dictionary) if not G.state.is_empty() else {}
+	return String(f.get(key, "green" if key == "paint" else "oak"))
+static func paint_col() -> Color: return Color(String(FRONT_PAINT.get(facade("paint"), FRONT_PAINT.green)[1]))
+static func frame_col() -> Color: return Color(String(FRONT_FRAME.get(facade("frame"), FRONT_FRAME.oak)[1]))
 ## 0.93.0: wall pieces too tall for one row: they take both the eye-level and the high row.
 const TALL := ["d_ivy_trellis", "d_hanging_basket", "d_ship_wheel", "d_royal_banner", "d_tapestry", "d_gilt_mirror"]
 
@@ -243,8 +262,11 @@ static func traffic_of(a: float) -> float: return TRAFFIC_CAP * (1.0 - exp(-maxf
 # ------------------------------------------------------------------ where things stand: the game's world tells us, once it has been built
 static var world_ref = null
 static func room_of(type: String, tx: int, ty: int, tw := 1, th := 1) -> String:
-	## "front" (the shop floor), "street" (the shop floor, near the front), or "back" (anywhere else in the shop).
+	## "front" (the shop floor), "street" (the shop floor, near the front), "out" (in the front windows or on the pavement: seen from the
+	## street, curb appeal), or "back" (anywhere else in the shop).
+	if outside(type): return "out"
 	if world_ref == null or not is_instance_valid(world_ref): return "front"
+	if world_ref.town != null and world_ref.town.front != null and world_ref.town.street_rect().has_point(Vector2i(tx, ty)): return "out"      # a plant set out on the pavement
 	var side := String(world_ref.shop_side(Vector2i(tx, ty)))
 	if side != "front": return "back"
 	if spot(type) == "wall": return "front"
@@ -282,14 +304,26 @@ static func breakdown(state: Dictionary, extra := {}) -> Dictionary:
 			var th := String(Decor.CATALOG[ty].theme) if Decor.CATALOG.has(ty) else ""
 			if th != "": sets[th] = int(sets.get(th, 0)) + 1
 			cats[String(Decor.CATALOG[ty].cat) if Decor.CATALOG.has(ty) else "furniture"] = true
-	var rows := []
-	rows.append(["Decorations", deco, "%d pieces" % pieces.size()])
+	var rows := []; var out_pts := 0.0
+	for p in pieces:
+		if String(p[2]) == "out": out_pts += float(per.get(int(p[0]), 0.0))
+	var out_n: int = pieces.filter(func(p): return String(p[2]) == "out").size()
+	rows.append(["Decorations", deco - out_pts, "%d pieces" % (pieces.size() - out_n)])
 	var set_pts := 0.0
 	for th in THEME_ORDER:
 		var n: int = int(sets.get(th, 0)); var b := set_bonus(n, th)
 		if b > 0.0: set_pts += b; rows.append(["%s set" % String(THEMES[th][0]), b, "%d pieces" % n])
 	var var_pts: float = VARIETY * cats.size()
 	if var_pts > 0.0: rows.append(["Variety", var_pts, "%d kinds of piece" % cats.size()])
+	var spread := _spread(pieces, state)                                  # 0.93.0: a shop dressed from end to end, not in one corner
+	if spread > 0.0: rows.append(["Dressed end to end", spread, "pieces across the shop floor"])
+	var fin := 0.0                                                         # 0.93.0: each room's walls and floor
+	for room in ROOMS:
+		var f: Dictionary = (state.get("finish", {}) as Dictionary).get(room, {})
+		var wf := String(f.get("wall", DEFAULT_WALL.get(room, ""))); var ff := String(f.get("floor", ""))
+		var k := 1.0 if room == "front" else BACK_K
+		fin += k * (float(WALL_FINISHES.get(wf, ["", 0])[1]) + float(FLOOR_FINISHES.get(ff, ["", 0])[1]))
+	if fin > 0.0: rows.append(["Walls and floors", fin, "the finish of each room"])
 	if fix_pts > 0.0: rows.append(["Fixtures", fix_pts, "on the shop floor"])
 	var win := 0.0; var gal := 0.0
 	var win_cap := 3 * (state.get("buildings", []) as Array).filter(func(b): return String(b.type) == "window_display").size()
@@ -305,9 +339,27 @@ static func breakdown(state: Dictionary, extra := {}) -> Dictionary:
 	if flo > 0.0: rows.append(["Flooring", flo, "carpet and tiles"])
 	var sky := SKYLIGHT if (state.get("projects", []) as Array).has("skylight") else 0.0
 	if sky > 0.0: rows.append(["Skylight", sky, ""])
-	var total := deco + set_pts + var_pts + fix_pts + win + gal + flo + sky
-	return {"total": total, "rows": rows, "sets": sets, "pieces": per, "cats": cats.keys(), "extra": float(per.get(-1, 0.0))}
-static func _where_k(w: String) -> float: return STREET_K if w == "street" else (1.0 if w == "front" else BACK_K)
+	var shop := deco - out_pts + set_pts + var_pts + spread + fin + fix_pts + win + gal + flo + sky
+	# ---- curb appeal: what the street sees
+	if out_pts > 0.0: rows.append(["In the windows and outside", out_pts, "%d pieces" % out_n])
+	var fa: Dictionary = state.get("facade", {})
+	var paint := float(FRONT_PAINT.get(String(fa.get("paint", "green")), [0, 0, 0])[2]) + float(FRONT_FRAME.get(String(fa.get("frame", "oak")), [0, 0, 0])[2])
+	if paint > 0.0: rows.append(["Front paint and frames", paint, "seen from the street"])
+	var curb := out_pts + paint
+	return {"total": shop + curb, "shop": shop, "curb": curb, "rows": rows, "sets": sets, "pieces": per, "cats": cats.keys(), "extra": float(per.get(-1, 0.0))}
+static func _spread(pieces: Array, state: Dictionary) -> float:
+	## The shop floor in three, end to end: each third with a few pieces in it counts, and all three more.
+	if world_ref == null or not is_instance_valid(world_ref): return 0.0
+	var fr: Rect2i = world_ref.shop_rect(); var n := [0, 0, 0]; var by := {}
+	for b in state.get("buildings", []): by[int(b.get("uid", 0))] = b
+	for p in pieces:
+		if String(p[2]) not in ["front", "street"] or not by.has(int(p[0])): continue
+		var b: Dictionary = by[int(p[0])]; var at: Dictionary = DB.fix(String(b.type), int(b.get("rot", 0))); var cx := float(b.tx) + float(at.tw) / 2.0
+		n[clampi(int((cx - fr.position.x) * 3.0 / float(fr.size.x)), 0, 2)] += 1
+	var full: int = n.filter(func(k): return k >= SPREAD_N).size()
+	return SPREAD * full + (SPREAD_ALL if full == 3 else 0.0)
+static func traffic_mix(shop: float, curb: float) -> float: return traffic_of(curb * CURB_TRAFFIC + shop * SHOP_TRAFFIC)
+static func _where_k(w: String) -> float: return STREET_K if w == "street" else (1.0 if w in ["front", "out"] else BACK_K)
 static func set_bonus(n: int, theme := "") -> float:
 	## A set's bonus for n different pieces on the shop floor. A small set, complete, counts as the top tier.
 	var b := 0.0

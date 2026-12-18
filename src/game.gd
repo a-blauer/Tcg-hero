@@ -186,7 +186,7 @@ func new_game(town_name: String, biome: String, seed_: int, slot_: int) -> void:
 		"player": {"x": 0.0, "y": 0.0, "hp": 100.0, "level": 1, "xp": 0, "weapon": "sword", "owned": ["sword"], "wlv": {"sword": 1}, "perks": [], "deck": [0, 0, 0, 0, 0, 0, 0, 0], "bag": {"items": {"potion": 2}, "packs": [], "grades": {}}},
 		"essences": [], "packs": [], "creatures": [], "cards": [], "codex": {}, "buildings": [], "crew": [], "shop_open": false, "hall_level": 1, "hall": [0, 0], "towns": {}, "seen": {},
 		"journal": 0, "next_uid": 1, "stats": {"kills": 0, "tamed": 0, "pressed": 0, "sold": 0, "earned": 0, "bred": 0, "duels": 0, "duel_wins": 0, "raids": 0, "caves": 0, "dungeons": 0, "bounties": 0, "chests": 0, "bosses": 0}, "saved_at": 0, "play_time": 0.0,
-		"relics": [], "studies": [], "ngplus": 0, "renown": 0, "tips": [], "raid_day": 0, "folk": [], "duel_day": {}, "ended": false, "boons": {"hp": 0, "mana": 0, "crit": 0, "atk": 0}, "poi": {}, "bounties": [], "bounty_day": 0, "mount": 0, "roads": [], "decor_store": {}, "decor93": true}
+		"relics": [], "studies": [], "ngplus": 0, "renown": 0, "tips": [], "raid_day": 0, "folk": [], "duel_day": {}, "ended": false, "boons": {"hp": 0, "mana": 0, "crit": 0, "atk": 0}, "poi": {}, "bounties": [], "bounty_day": 0, "mount": 0, "roads": [], "decor_store": {}, "decor93": true, "facade": {}, "finish": {}}
 	offline_report = {}; recalc()
 
 func new_game_plus() -> void:
@@ -1870,7 +1870,7 @@ func prosperity() -> float: return appeal()      # 0.90.0: the shop's appeal (De
 var _ap := {}; var _ap_frame := -1
 func appeal_info(fresh := false) -> Dictionary:
 	## {total, rows, sets, pieces, cats}: worked out at most once a frame.
-	if state.is_empty(): return {"total": 0.0, "rows": [], "sets": {}, "pieces": {}, "cats": []}
+	if state.is_empty(): return {"total": 0.0, "shop": 0.0, "curb": 0.0, "rows": [], "sets": {}, "pieces": {}, "cats": []}
 	var f := Engine.get_process_frames()
 	if not changed.is_connected(_ap_dirty): changed.connect(_ap_dirty)      # anything that changes the shop says so: work it out again
 	if fresh or _ap.is_empty() or f != _ap_frame: _ap = Decor.breakdown(state); _ap_frame = f
@@ -1881,8 +1881,10 @@ func appeal_if(type: String, tx: int, ty: int, rot := 0) -> float:
 	## What the shop's appeal would be with one more of this piece here.
 	var at: Dictionary = DB.fix(type, rot)
 	return float(Decor.breakdown(state, {"type": type, "tx": tx, "ty": ty, "tw": int(at.tw), "th": int(at.th)}).total)
-func appeal_traffic() -> float: return Decor.traffic_of(appeal())
-func appeal_patience() -> float: return 1.0 + minf(0.25, appeal() / 1200.0)      # customers wait a little longer in a shop they like being in
+func shop_appeal() -> float: return float(appeal_info().get("shop", 0.0))      # 0.93.0: the inside of the shop
+func curb_appeal() -> float: return float(appeal_info().get("curb", 0.0))      # 0.93.0: what the street sees: the windows, the pavement, the paint
+func appeal_traffic() -> float: return Decor.traffic_mix(shop_appeal(), curb_appeal())      # 0.93.0: the street's view brings far more people in than the inside does
+func appeal_patience() -> float: return 1.0 + minf(0.3, shop_appeal() / 1000.0)      # customers wait a little longer in a shop they like being in (0.93.0: the inside alone)
 
 func tier_name() -> String: return DB.TIERS[clampi(int(state.hall_level), 1, 6)]
 
@@ -3081,7 +3083,9 @@ func post_flier(id: String) -> bool:
 func traffic_sources() -> Array:
 	## Everything that brings people to the door, for the Marketing page: [what, "add" or "mul", how much, a note]. Added shares are summed; multipliers apply to the total.
 	var out := []; var t: Dictionary = DB.TRAFFIC; var ap := prosperity()
-	out.append(["Appeal", "add", Decor.traffic_of(ap), "%d, %s" % [int(ap), Decor.level_name(ap).to_lower()]])
+	var sa := shop_appeal(); var ca := curb_appeal(); var mix := appeal_traffic(); var w_c := ca * Decor.CURB_TRAFFIC; var w_s := sa * Decor.SHOP_TRAFFIC      # 0.93.0: shared between the inside and the street by what each puts in
+	out.append(["Appeal", "add", mix * (w_s / (w_s + w_c)) if w_s + w_c > 0.0 else 0.0, "%d inside, %s" % [int(sa), Decor.level_name(ap).to_lower()]])
+	if ca > 0.0: out.append(["Curb appeal", "add", mix * w_c / (w_s + w_c), "%d: the windows, the pavement and the paint" % int(ca)])
 	out.append(["Reputation", "add", float(t.rank) * rep_rank(), "rank %d" % rep_rank()])
 	if hall_has(1): out.append(["Grand Card Hall", "add", 0.1, "the talk of the city"])
 	if float(DB.SIGNS[sign_tier()].traffic) > 0.0: out.append([String(DB.SIGNS[sign_tier()].name), "add", float(DB.SIGNS[sign_tier()].traffic), "the sign over your door"])

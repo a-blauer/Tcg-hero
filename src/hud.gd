@@ -41,6 +41,7 @@ var rep_row: Control; var prompt_row: Control; var prompt_key: Control; var prom
 var calm := 1.0          # 0.90.0: how far the vitals and the action bar have faded back (1: fully shown)
 var status_box: HBoxContainer; var status_key := ""      # 0.90.0: what is on you, as icons
 var map_was := true
+var decor = null         # 0.93.0: the Decorate screen, while it is open
 var bits := []           # the pieces of the heads-up display that step aside while a window is open
 
 func _init() -> void:
@@ -158,7 +159,13 @@ func _size_window() -> void:
 func setup() -> void:
 	if not G.offline_report.is_empty(): _offline()
 
-func blocking() -> bool: return window != null or paused or (world.town != null and world.town.placing != "")
+func blocking() -> bool: return window != null or paused or decor != null or (world.town != null and world.town.placing != "")
+func open_decor() -> void:
+	## 0.93.0: the Decorate screen: the shop in view, the pieces in a tray along the bottom.
+	if decor != null or world == null or not world.in_shop(): return
+	if window != null: close_window()
+	if world.town.placing != "": world.town.stop_placing()
+	hint.text = ""; decor = DecorScreen.new(self); root.add_child(decor)
 func window_open() -> bool: return window != null
 
 # ------------------------------------------------------------------ windows
@@ -295,7 +302,7 @@ func _offline() -> void:
 func _input(e: InputEvent) -> void:
 	## While you hold a fixture to place, a click anywhere on the floor places it: the health, task and clock panels sit over part of the room, and
 	## would otherwise keep the click to themselves.
-	if window != null or world == null or world.town == null or String(world.town.placing) == "" or not (e is InputEventMouseButton and e.pressed): return
+	if decor != null or window != null or world == null or world.town == null or String(world.town.placing) == "" or not (e is InputEventMouseButton and e.pressed): return
 	if e.button_index not in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]: return
 	var under := get_viewport().gui_get_hovered_control()
 	if paused or under == null or under is BaseButton: return        # nothing in the way, or a real button: leave it be
@@ -306,6 +313,9 @@ func _input(e: InputEvent) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if world == null or world.player == null: return
 	var placing: bool = world.town.placing != ""
+	if decor != null:
+		if not paused: decor.handle(e)
+		return
 	if e.is_action_pressed("pause"):
 		if placing: world.town.stop_placing(); hint.text = ""
 		elif window != null: close_window()
@@ -323,7 +333,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("build"):
 		if window is BuildWindow: close_window()
 		elif not world.in_shop(): G.toast.emit("Fixtures are placed inside your shop.", "house"); Sfx.play("error")
-		else: open(BuildWindow.new(self))
+		else: open_decor()
 	elif placing and e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_R: world.town.turn_placing()
 	elif placing and e is InputEventMouseButton and e.pressed:
 		if e.button_index == MOUSE_BUTTON_LEFT: world.town.try_place()
@@ -366,7 +376,7 @@ func _process(dt: float) -> void:
 	slots.weapon[0].texture = DB.icon(String(G.weapon_now().icon))
 	slots.potion[1].text = str(G.carried("potion")); slots.essence[1].text = str(G.bag().packs.size()); slots.essence[1].add_theme_color_override("font_color", Color("f0c187") if G.bag().packs.size() >= G.essence_cap() else UIKit.CREAM)
 	slots.weapon[1].text = ""
-	for bit in bits: bit.visible = window == null      # a window has the screen to itself
+	for bit in bits: bit.visible = window == null and decor == null      # a window has the screen to itself, and so does the Decorate screen
 	var map_on: bool = not (world.in_shop() or world.in_house() != "")      # 0.90.0: indoors there is nothing to map: the round map steps aside and the compass moves into the corner
 	if mini.visible and not map_on: mini.visible = false
 	if map_on != map_was: map_was = map_on; _lay_right()
@@ -411,7 +421,8 @@ func _process(dt: float) -> void:
 	if window == null: tip_t -= dt
 	if not tip_queue.is_empty() and tip_t < -TIP_GAP and window == null:
 		tip_label.text = tip_queue.pop_front(); tip_t = TIP_TIME; tip_box.reset_size(); Sfx.play("ui_open", 0.4)
-	tip_box.visible = tip_t > 0.0 and window == null
+	tip_box.visible = tip_t > 0.0 and window == null and decor == null
+	hint.visible = decor == null; prompt_row.visible = prompt_row.visible and decor == null
 	if tip_box.visible: tip_box.position = Vector2(320.0 - tip_box.size.x * ui_k / 2.0, pdock_box.position.y - 3.0 * ui_k - tip_box.size.y * ui_k)      # 0.90.0: just above the prompt, never on it; tip_box.modulate.a = clampf(tip_t / 0.6, 0.0, 1.0)
 	if not get_tree().paused:
 		save_t += dt
