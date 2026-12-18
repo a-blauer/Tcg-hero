@@ -30,10 +30,29 @@ func cast_all(w, p) -> void:
 func echoes(w) -> int: return w.fx_root.get_children().filter(func(n): return n is SkillFx and n.echo).size()
 func puppets(w) -> Array: return w.ents.get_children().filter(func(n): return n is RemotePlayer)
 
+func spot_for(w, type: String) -> Vector2i:
+	## A free place in the shop for a piece, as the build menu would find one.
+	var r: Rect2i = w.shop_rect()
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			var t := Vector2i(x, y)
+			if Decor.spot(type) == "wall": t.y = w.town.wall_row(t)
+			if w.town.can_place(type, t, 0, true) == "": return t
+	return Vector2i(-1, -1)
+func shown_in(w, uid: int, limit := 3.0) -> float:
+	## How long, in seconds, until the piece numbered uid stands in this game's shop (-1 if it never does).
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < int(limit * 1000.0):
+		if w.town.nodes.has(uid) and is_instance_valid(w.town.nodes[uid]): return (Time.get_ticks_msec() - t0) / 1000.0
+		await get_tree().process_frame
+	return -1.0
+func dk(key: String) -> int: return int(G.state.get("q", {}).get(key, 0))
+
 func _ready() -> void:
 	main = get_parent(); host = "--nethost" in OS.get_cmdline_user_args(); role = "host" if host else "join"
 	if host: await _host()
 	else: await _join()
+	if OS.get_environment("NET_STATS") != "": print("NET %s SENT in %d s: %s" % [role, Time.get_ticks_msec() / 1000, str(Net.sent)])
 	print("NET %s DONE, failures: %d" % [role, fails]); get_tree().quit()
 
 func _host() -> void:
@@ -58,6 +77,26 @@ func _host() -> void:
 	say(int(G.state.gold) == 167 and int(G.state.items.stone) == 28 and int(G.state.items.wood) == 45, "gold and stock both players added to come out right: gold %d, stone %d, wood %d" % [int(G.state.gold), int(G.state.items.stone), int(G.state.items.wood)])
 	var mill = G.state.buildings.filter(func(b): return b.type == "paper_mill")
 	say(mill.size() == 1 and int(mill[0].uid) >= 10000000 and w.town.nodes.has(int(mill[0].uid)), "what the joiner built stands in the host's shop too, under a number from the joiner's own range")
+	# 0.93.0: decorating together. What either player places, moves, turns, paints or stores shows for the other at once.
+	for k_d in ["wood", "fiber", "stone", "berries", "ore", "hide", "ingot", "marigold", "resin"]: G.state.items[k_d] = int(G.state.items.get(k_d, 0)) + 200
+	G.state.q["dec_h"] = 1
+	say(await until(func(): return dk("dec_j") >= 1, 20.0), "the joiner places a floor piece, a wall piece and a rug")
+	for kd in ["dec_u1", "dec_u2", "dec_u3"]:
+		var ud := dk(kd); var tk: float = await shown_in(w, ud)
+		say(tk >= 0.0 and tk < 0.6, "%s placed by the joiner shows in the host's shop in %.2f s" % [kd, tk])
+	G.state.q["dec_h"] = 2
+	say(await until(func(): return dk("dec_j") >= 2, 20.0), "the joiner moves, turns and paints a piece")
+	var bm = G.state.buildings.filter(func(b): return int(b.uid) == dk("dec_u1"))
+	say(bm.size() == 1 and await until(func(): var n = w.town.nodes.get(dk("dec_u1")); return n != null and is_instance_valid(n) and int(n.get_meta("was").tx) == int(bm[0].tx) and n.self_modulate == DB.TINTS[int(bm[0].get("tint", 0)) % DB.TINTS.size()][1], 1.0), "and the host sees it where it now stands, in its new colour")
+	G.state.q["dec_h"] = 3
+	say(await until(func(): return dk("dec_j") >= 3, 20.0) and await until(func(): return not w.town.nodes.has(dk("dec_u2")), 1.0), "the wall piece the joiner took down is gone from the host's wall")
+	var hd := spot_for(w, "d_fern"); w.town.place_rot = 0; w.town.place_at("d_fern", hd)
+	var hb = G.state.buildings.filter(func(b): return b.type == "d_fern" and int(b.tx) == hd.x and int(b.ty) == hd.y)
+	G.state.q["dec_hu"] = int(hb[0].uid) if hb.size() > 0 else 0; G.state.q["dec_h"] = 4
+	say(await until(func(): return dk("dec_j") >= 4, 20.0), "the joiner sees the fern the host placed (%s s)" % str(G.state.q.get("dec_jt", "-")))
+	for k_d in ["wood", "fiber", "stone", "berries", "ore", "hide", "ingot", "marigold", "resin"]: G.state.items[k_d] = maxi(0, int(G.state.items.get(k_d, 0)) - 200)      # what was lent for decorating goes back: the stock counts below are the ones they were written for
+	await wait(0.5)
+	if "--netquick" in OS.get_cmdline_user_args(): return
 	say(await until(func(): return (G.state.get("guests", {}) as Dictionary).has("testclient"), 12.0) and String(G.state.guests["testclient"].get("look", {}).get("hair", "")) == "curly", "the joiner's own tamer is kept in the host's save")
 	w.leave(); w.arrive("meadow"); p.iframes = 9999.0; await wait(0.5); G.state["charts"] = [1]; G.state.q["host_step"] = 2      # the host has the first pass open: so has anyone playing with them
 	say(await until(func(): return puppets(w).size() == 1 and Net.here().size() == 1, 20.0), "both fly to Greenmeadow and see each other there")
@@ -191,6 +230,25 @@ func _join() -> void:
 	var t0 := float(G.state.time); await wait(0.6)
 	say(float(G.state.time) > t0, "time passes for the joiner as the host's clock says")
 	G.state.q["client_step"] = 1
+	say(await until(func(): return dk("dec_h") >= 1, 30.0), "the host is ready to decorate together")
+	var placed := []
+	for ty_d in ["d_fern", "d_drying_herbs", "d_rag_rug"]:
+		var sp_d := spot_for(w, ty_d); w.town.place_rot = 0; var ok_d: bool = w.town.place_at(ty_d, sp_d)
+		var nb = G.state.buildings.filter(func(b): return b.type == ty_d and int(b.tx) == sp_d.x and int(b.ty) == sp_d.y)
+		say(ok_d and nb.size() == 1, "the joiner places a %s at %s" % [ty_d, str(sp_d)]); placed.append(int(nb[0].uid) if nb.size() > 0 else 0)
+	G.state.q["dec_u1"] = placed[0]; G.state.q["dec_u2"] = placed[1]; G.state.q["dec_u3"] = placed[2]; G.state.q["dec_j"] = 1
+	await until(func(): return dk("dec_h") >= 2, 20.0)
+	var b1 = G.state.buildings.filter(func(b): return int(b.uid) == placed[0])[0]
+	w.town.start_move(b1); var to_d := spot_for(w, "d_fern"); w.town.move_to(to_d); b1["tint"] = 2; w.town.restyle(b1); G.state.q["dec_j"] = 2
+	await until(func(): return dk("dec_h") >= 3, 20.0)
+	var b2 = G.state.buildings.filter(func(b): return int(b.uid) == placed[1])
+	if b2.size() > 0: w.town.demolish(b2[0])
+	G.state.q["dec_j"] = 3
+	say(await until(func(): return dk("dec_h") >= 4, 20.0), "the host places a fern")
+	var tj: float = await shown_in(w, dk("dec_hu"))
+	say(tj >= 0.0 and tj < 0.6, "the fern the host placed shows in the joiner's shop in %.2f s" % tj)
+	G.state.q["dec_jt"] = "%.2f" % tj; G.state.q["dec_j"] = 4
+	if "--netquick" in OS.get_cmdline_user_args(): await wait(1.0); return
 	say(await until(func(): return step("host_step") >= 2, 30.0), "the host goes to the island")
 	w.leave(); w.arrive("meadow"); p.iframes = 9999.0; await wait(0.5)
 	say(await until(func(): return puppets(w).size() == 1 and int(Net.owners.get("meadow", 0)) == 1, 20.0) and not Net.mine(), "the joiner follows, and is shown the island the host runs")

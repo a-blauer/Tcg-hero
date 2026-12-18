@@ -384,9 +384,13 @@ func changes() -> Array:
 		if not G.state.has(k): ops.append([[k], "del", null])
 	return ops
 
+var sent := {}                     # bytes sent, by kind, while NET_STATS is set in the environment (a check on how much playing together sends)
+func _count(kind: String, args: Array) -> void:
+	if OS.get_environment("NET_STATS") != "": sent[kind] = int(sent.get(kind, 0)) + var_to_bytes(args).size()
 func _send_ops() -> void:
 	var ops := changes()
 	if ops.is_empty(): return
+	_count("ops", ops)
 	for op in ops: _apply(shadow, op)
 	if is_host: ops_.rpc(ops)
 	else: ops_.rpc_id(1, ops)
@@ -498,9 +502,9 @@ func _send_av(dt: float) -> void:
 	for k in full:
 		if k in AV_LOOK: look[k] = full[k]
 		else: core[k] = full[k]
-	av_.rpc(core)
+	_count("av", [core]); av_.rpc(core)
 	t_avl -= dt; var h := hash(look)
-	if h != avl_sent or t_avl <= 0.0: avl_sent = h; t_avl = 2.0; avl_.rpc(look)
+	if h != avl_sent or t_avl <= 0.0: avl_sent = h; t_avl = 2.0; _count("avl", [look]); avl_.rpc(look)
 
 func _puppets() -> void:
 	## Everyone in the same place as this player is shown; everyone else is not.
@@ -529,7 +533,7 @@ func _send_ents() -> void:
 			if p.net_id == "": n_id += 1; p.net_id = "%d_%d" % [me, n_id]; pik[p.net_id] = p
 			pl.append([p.net_id, p.item, p.inst, p.position])
 	if not mine(): return
-	for id in to: ents_.rpc_id(id, a, cl, pl)
+	for id in to: _count("ents", [a, cl, pl]); ents_.rpc_id(id, a, cl, pl)
 
 func anyone_in(a: String) -> bool:
 	## Whether any other player is in a place.
@@ -582,9 +586,12 @@ func _send_folk() -> void:
 			if c.has(k): head[k] = c[k]
 		head["perks"] = [G.perk("read_room") > 0.0]
 	for a in wanted:
-		for id in wanted[a]: folk_.rpc_id(id, a, by.get(a, []), head if a == shop else {})
+		for id in wanted[a]: _count("folk", [a, by.get(a, []), head]); folk_.rpc_id(id, a, by.get(a, []), head if a == shop else {})
 
-@rpc("authority", "reliable", "call_remote", 2)
+## 0.93.0: the townsfolk and the creatures go as snapshots that may be lost (each one says everything): sent reliably, ten times a second
+## and many kilobytes each, on a line that dropped a packet they queued up behind one another, and what a player built or hung on the
+## wall (sent reliably too) waited behind them for seconds.
+@rpc("authority", "unreliable_ordered", "call_remote", 2)
 func folk_(a: String, np: Array, head: Dictionary) -> void:
 	var w = world()
 	if w == null or a != area(): return
@@ -690,7 +697,7 @@ func chop_(i: int) -> void:
 	var w = world()
 	if w != null and w.prop_at.has(i) and w.prop_at[i].alive: Sfx.src = Vector2((i % World.N) * 16 + 8, (i / World.N) * 16 + 8); w._damage_prop(i, w.prop_at[i], true); Sfx.src = Vector2.INF      # someone else's axe: heard from where the tree is
 
-@rpc("any_peer", "reliable", "call_remote", 2)
+@rpc("any_peer", "unreliable_ordered", "call_remote", 3)
 func ents_(a: String, cl: Array, pl: Array) -> void:
 	var w = world(); var from := multiplayer.get_remote_sender_id()
 	if w == null or a != area(): return
