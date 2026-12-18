@@ -414,6 +414,7 @@ func _after(ops: Array) -> void:
 	if w != null:
 		if tops.has("hall_level"): w.rebuild_shop()
 		if tops.has("buildings") or tops.has("hall_level"): w.town.net_sync()
+		if tops.has("finish") or tops.has("facade"): w.town.net_look()      # 0.93.0: room finishes and the shop's paint
 		if tops.has("cut"): w.net_cut()
 		if tops.has("poi"): w.poi_refresh()
 	if tops.has("journal"): G.journal_changed.emit()

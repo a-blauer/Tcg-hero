@@ -7,6 +7,9 @@ extends Node2D
 ## a room's back wall is a strip that repeats along it, what is built into it or hung on it is set along it where it always stood, the
 ## tops of the walls are dressed stone, and each room has the small things that make it look lived in (stacked card boxes, a broom,
 ## a cat asleep on a chair). The lamps on these walls are lights of their own after dark (_sync_lights).
+## 0.93.0: the rooms are bare but for what makes them rooms (doors, windows, signs and lamps): the shelves, boards, boxes, brooms and the cat's
+## chair are pieces you place yourself now (the Print Shop set). Every back wall you can hang things on stands 42 px, tall enough for two
+## rows of wall pieces, and each room's walls and floor are a finish you choose (G.state.finish; art_src/art93_finish.py).
 var world
 const T := DB.TILE
 var prompt_up := false      # a prompt is on screen: the words under the street door step aside for it, since standing at the door puts one on top of the other
@@ -19,9 +22,14 @@ static var tex: Texture2D = null        # 0.92.0: the room pieces and where each
 static var at := {}
 static var wall_tex: Texture2D = null   # the city's shops: one picture of each back wall, by day and by night (art_src/art92_cityin_walls.py)
 static var wall_at := {}
+static var fin_tex: Texture2D = null    # 0.93.0: the finishes: wall strips (16 x 42) and floor squares (32 x 32), and where each lies
+static var fin_at := {}
+const WALL_H := 42.0                    # 0.93.0: every back wall you can hang things on
+const CAP_H := 6.0                      # the top of a wall, seen from above
 var lights := {}                        # 0.92.0: key -> the LightSpot of a lamp on these walls
 var light_sig := ""
 var light_sig0 := ""
+var wall_rev := 0                       # 0.93.0: counts each change to what hangs on the walls (a lamp a piece covers gives no light)
 
 func _process(_dt: float) -> void:
 	var up: bool = world != null and world.hud != null and world.hud.prompt.visible
@@ -32,6 +40,34 @@ func _process(_dt: float) -> void:
 static func load_pieces() -> void:
 	if tex == null: tex = load("res://assets/interior/room.png"); at = DB._json("res://data/room.json")
 	if wall_tex == null: wall_tex = load("res://assets/interior/walls.png"); wall_at = DB._json("res://data/walls.json")
+	if fin_tex == null: fin_tex = load("res://assets/interior/finish.png"); fin_at = DB._json("res://data/finish.json")
+
+# ------------------------------------------------------------------ 0.93.0: finishes
+static func finish_of(room: String, part: String) -> String:
+	## The finish chosen for a room's walls or floor ("" for a floor left as its boards).
+	var f: Dictionary = (G.state.get("finish", {}) as Dictionary).get(room, {}) if not G.state.is_empty() else {}
+	var v := String(f.get(part, ""))
+	if part == "wall" and not Decor.WALL_FINISHES.has(v): v = String(Decor.DEFAULT_WALL.get(room, "wainscot"))
+	if part == "floor" and not Decor.FLOOR_FINISHES.has(v): v = ""
+	return v
+func _wall_face(room: String, x0: float, x1: float, y: float) -> void:
+	## A back wall's face in its finish, the strip laid end to end from x0 to x1 with its top at y.
+	var a: Array = fin_at.walls[finish_of(room, "wall")]; var x := roundf(x0)
+	while x < x1:
+		var cw := minf(16.0, roundf(x1) - x)
+		draw_texture_rect_region(fin_tex, Rect2(x, roundf(y), cw, WALL_H), Rect2(float(a[0]), float(a[1]), cw, WALL_H)); x += 16.0
+func _floor(room: String, r: Rect2i) -> void:
+	## A room's floor in its finish, over the boards; a carpet or tiles you laid stay on top, and the wall's foot throws a line of shade.
+	var fl := finish_of(room, "floor")
+	if fl == "": return
+	var a: Array = fin_at.floors[fl]; var laid := {}
+	for q in G.state.get("roads", []):
+		if int(q[2]) >= 0: laid[Vector2i(int(q[0]), int(q[1]))] = true
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			if laid.has(Vector2i(x, y)): continue
+			draw_texture_rect_region(fin_tex, Rect2(x * T, y * T, T, T), Rect2(float(a[0]) + posmod(x, 2) * T, float(a[1]) + posmod(y, 2) * T, T, T))
+	draw_rect(Rect2(r.position.x * T, r.position.y * T, r.size.x * T, 2), Color(0.1, 0.07, 0.12, 0.22))
 
 # ------------------------------------------------------------------ drawing the pieces
 func _pc(nm: String, x: float, floor_y: float, mod := Color.WHITE) -> void:
@@ -70,11 +106,11 @@ func _sides(x0: float, x1: float, top: float, bottom: float) -> void:
 
 # ------------------------------------------------------------------ the rooms
 func _back_wall(r: Rect2i, kind: String, lv: int) -> void:
-	## A workroom's far wall, 34 px tall, standing on the floor's top edge: the back room's brick with its pipe, or the loft's boards.
-	## High windows with the day or the night in them, tools on a peg rail, a lamp now and then, and stock stood along its foot.
+	## A workroom's far wall, 42 px tall, standing on the floor's top edge, in its finish (the back room's brick, the loft's boards). Built
+	## into it: high windows with the day or the night in them, and a lamp now and then. A wall piece you hang there takes their place.
 	var x0 := float(r.position.x * T); var x1 := float(r.end.x * T); var y0 := float(r.position.y * T); var night: bool = G.is_night()
-	_cap(Rect2(x0 - 6, y0 - 40, x1 - x0 + 12, 6))
-	_strip("w_loft" if kind == "loft" else "w_back", x0 - 4, x1 + 4, y0 - 34)
+	_cap(Rect2(x0 - 6, y0 - WALL_H - CAP_H, x1 - x0 + 12, CAP_H))
+	_wall_face(kind, x0 - 4, x1 + 4, y0 - WALL_H)
 	var cb: Vector2i = world.card_bin(); var ld: Vector2i = world.loft_door(); var row := r.position.y
 	var clear := func(tx: int, w: int) -> bool:                       # nothing over the bin or the loft's stair, nor behind a wall piece you hung there
 		if kind == "back" and tx + w > cb.x - 1 and tx < cb.x + 3: return false
@@ -84,27 +120,14 @@ func _back_wall(r: Rect2i, kind: String, lv: int) -> void:
 		return true
 	for i in r.size.x:
 		var tx := r.position.x + i; var x := x0 + i * T
-		if i % 8 == 2 and clear.call(tx - 1, 2): _pc("win_high_n" if night else "win_high", x - 8, y0 - 16)       # a high window with the day or the night behind it
-		elif i % 8 == 6 and clear.call(tx - 1, 3): _pc("pegs", x - 16, y0 - 20)                                   # tools on pegs
-		elif i % 8 == 4 and clear.call(tx, 1): _pc("sconce_lit" if night else "sconce", x - 8, y0 - 17)          # 0.92.0: a lamp, lit after dark
-		if kind == "back" and i % 16 == 10 and clear.call(tx, 2): _pc("c_notes", x, y0 - 13)                     # 0.92.0: the orders board
-		if kind == "back" and i % 16 == 14 and clear.call(tx, 2): _pc("c_shelf", x, y0 - 22)
-	for it in (_FOOT_BACK if kind == "back" else _FOOT_LOFT):              # 0.92.0: stock stood along the wall's foot (anything set down there stands in front of it)
-		var i2: int = int(it[1])
-		while i2 < r.size.x - 1:
-			var tx2 := r.position.x + i2
-			if clear.call(tx2 - 1, int(it[2]) + 2): _pc(String(it[0]), x0 + i2 * T, y0 + 1)
-			i2 += int(it[3])
-const _FOOT_BACK := [["c_boxes", 1, 2, 23], ["c_broom", 7, 1, 23], ["c_rolls", 12, 2, 23], ["c_crate", 18, 1, 23], ["c_mop", 21, 1, 23]]      # [piece, first column, tiles wide, every how many]
-const _FOOT_LOFT := [["c_crate", 2, 1, 13], ["c_boxes", 8, 2, 13]]
-
-const FRONT_H := 42.0       # 0.90.0: how tall the shop floor's back wall stands (the back room's is 34)
+		if i % 8 == 2 and clear.call(tx - 1, 2): _pc("win_high_n" if night else "win_high", x - 8, y0 - 22)       # a high window with the day or the night behind it
+		elif i % 8 == 6 and clear.call(tx, 1): _pc("sconce_lit" if night else "sconce", x - 8, y0 - 19)          # 0.92.0: a lamp, lit after dark
+const FRONT_H := 42.0       # 0.90.0: how tall the shop floor's back wall stands (0.93.0: and every other wall you can hang things on)
 func _shop_wall(r: Rect2i, lv: int) -> void:
-	## 0.90.0: the shop floor's back wall, made to look like a shop and not a box: a moulded cornice, cream plaster above a panelled
-	## wainscot with a rail along it, and in every bay between two wooden pilasters a case of boxed cards, a lamp and a framed card.
-	## The sides are ShopRoom's usual walls; the front wall is ShopFront's.
+	## 0.90.0: the shop floor's back wall, in its finish (cream plaster over a walnut wainscot, unless you chose another), with a lamp in
+	## every bay. 0.93.0: nothing else is hung there unless you hang it: the cases and frames it used to have are pieces of the Print Shop set.
 	var x0 := float(r.position.x * T); var x1 := float(r.end.x * T); var y0 := float(r.position.y * T); var H := FRONT_H
-	_strip("w_shop", x0 - 4, x1 + 4, y0 - H)
+	_wall_face("front", x0 - 4, x1 + 4, y0 - H)
 	var lamps: Array = world.town.front.sconces() if world.town != null and world.town.front != null else []
 	var sd: Vector2i = world.staff_door(); var bs: Vector2i = world.bed_stair(); var sh: Vector2i = world.stock_hatch(); var night: bool = G.is_night()
 	var row := r.position.y
@@ -114,13 +137,6 @@ func _shop_wall(r: Rect2i, lv: int) -> void:
 		for k in w:                                                     # 0.90.0: nor behind a wall piece you hung there
 			if world.town != null and world.town.wall_taken(row, tx + k): return false
 		return true
-	for i in range(0, r.size.x, 6):
-		var tx := r.position.x + i; var x := x0 + i * T
-		if i > 0 and clear.call(tx, 1): _pc("pilaster", x - 8, y0)                                    # a pilaster between two bays
-		if clear.call(tx + 1, 2) and tx + 3 <= r.end.x: _pc("case", x + 8, y0 - 15)                  # a glass-fronted case of boxed cards
-		if clear.call(tx + 4, 2) and tx + 6 <= r.end.x:                                                # a framed card, the shop's pride; now and then a poster
-			if (i / 6) % 3 == 2: _pc("c_poster%d" % ((i / 18) % 3), x + 4.0 * T + 8, y0 - 18)
-			else: _pc("frame%d" % ((i / 6) % 4), x + 4.0 * T + 8, y0 - 17)
 	for lx in lamps:                                                   # the lamps, one in each bay
 		var l: float = lx
 		if clear.call(int(floor(l / T)), 1): _pc("sconce_lit" if night else "sconce", l - 8, y0 - 19)
@@ -131,17 +147,19 @@ func _draw() -> void:
 	if world.in_house() != "": _house(world.in_house())
 	var r: Rect2i = world.shop_rect(); var bk: Rect2i = world.back_rect(); var lv := int(G.state.hall_level)
 	var up := FRONT_H - 34.0      # 0.90.0: the shop floor's wall is taller: its openings and signs go up with it
+	_floor("front", r); _floor("back", bk); _floor("up", world.up_rect())      # 0.93.0: the floors in their finishes, under the walls
+	if world.has_loft(): _floor("loft", world.loft_rect())
 	if world.has_loft():                                             # the loft, past the back room
-		var lf: Rect2i = world.loft_rect(); _back_wall(lf, "loft", lv); _sides(float(lf.position.x * T), float(lf.end.x * T), float(lf.position.y * T) - 40.0, float(lf.end.y * T))
-	_back_wall(bk, "back", lv); _sides(float(bk.position.x * T), float(bk.end.x * T), float(bk.position.y * T) - 40.0, float(bk.end.y * T))
+		var lf: Rect2i = world.loft_rect(); _back_wall(lf, "loft", lv); _sides(float(lf.position.x * T), float(lf.end.x * T), float(lf.position.y * T) - WALL_H - CAP_H, float(lf.end.y * T))
+	_back_wall(bk, "back", lv); _sides(float(bk.position.x * T), float(bk.end.x * T), float(bk.position.y * T) - WALL_H - CAP_H, float(bk.end.y * T))
 	if world.has_loft():                                             # the top of the wall between the loft and the back room, and the stair through it
-		var lf2: Rect2i = world.loft_rect(); _cap(Rect2(lf2.position.x * T - 6, lf2.end.y * T, lf2.size.x * T + 12, bk.position.y * T - 40 - lf2.end.y * T))
-		var ld: Vector2i = world.loft_door(); _pc("stair_loft", ld.x * T - 8, bk.position.y * T); _sign(ld.x * T + T, bk.position.y * T - 36, "Loft", Color("6a4a8a"))
+		var lf2: Rect2i = world.loft_rect(); _cap(Rect2(lf2.position.x * T - 6, lf2.end.y * T, lf2.size.x * T + 12, bk.position.y * T - WALL_H - CAP_H - lf2.end.y * T))
+		var ld: Vector2i = world.loft_door(); _pc("stair_loft", ld.x * T - 8, bk.position.y * T); _sign(ld.x * T + T, bk.position.y * T - 44, "Loft", Color("6a4a8a"))
 	# 0.61.1: the Finished Cards bin, against the back room's far wall, with the cut cards standing in it (six shown at most) and a sign
 	var cbn: Vector2i = world.card_bin(); var cbx := float(cbn.x * T); var cby := float(cbn.y * T); var n_bin: int = G.fresh_cards().size() if not G.state.is_empty() else 0
 	_pc("bin", cbx, cby - 2)
 	for k in mini(n_bin, 6): _pc("bin_card", cbx - 3 + k * 4, cby - 8)
-	_sign(cbx + T, cby - 36, "Finished Cards", Color("7a4a8a"), float(bk.end.x * T) + 2.0)
+	_sign(cbx + T, cby - 44, "Finished Cards", Color("7a4a8a"), float(bk.end.x * T) + 2.0)
 	# the top of the wall between the rooms, seen from the back room, then the shop floor's own wall under it
 	_cap(Rect2(bk.position.x * T - 6, bk.end.y * T, bk.size.x * T + 12, r.position.y * T - FRONT_H - bk.end.y * T))
 	_shop_wall(r, lv); _sides(float(r.position.x * T), float(r.end.x * T), float(r.position.y * T) - FRONT_H, float(r.end.y * T))
@@ -158,11 +176,14 @@ func _draw() -> void:
 
 # ------------------------------------------------------------------ upstairs
 const BED_COL := [Color("b8443c"), Color("4066b2"), Color("4e8a4c"), Color("7a4c9c")]      # 0.92.0: the palette's cloth red, blue, green and purple
-func _plain_wall(r: Rect2i) -> void:
-	## A room's back wall and side walls with nothing hung on them: plaster over a painted dado, a wooden skirting; the near wall seen from above.
+func _plain_wall(r: Rect2i, room := "") -> void:
+	## A room's back wall and side walls: plaster over a painted dado, a wooden skirting; the near wall seen from above. A bedroom's wall is
+	## 34 px; 0.93.0: the room upstairs (room "up") takes wall pieces, so its wall is 42 px and in its finish.
 	var x0 := float(r.position.x * T); var x1 := float(r.end.x * T); var y0 := float(r.position.y * T); var y1 := float(r.end.y * T)
+	if room != "":
+		_cap(Rect2(x0 - 6, y0 - WALL_H - CAP_H, x1 - x0 + 12, CAP_H)); _wall_face(room, x0 - 4, x1 + 4, y0 - WALL_H); _sides(x0, x1, y0 - WALL_H - CAP_H, y1); return
 	_cap(Rect2(x0 - 6, y0 - 40, x1 - x0 + 12, 6)); _strip("w_plain", x0 - 4, x1 + 4, y0 - 34)
-	_sides(x0, x1, y0 - 40, y1); _cap(Rect2(x0 - 6, y1, x1 - x0 + 12, 7))      # the near wall, seen from above
+	_sides(x0, x1, y0 - 40, y1); _cap(Rect2(x0 - 6, y1, x1 - x0 + 12, CAP_H))      # the near wall, seen from above
 func _upstairs() -> void:
 	## 0.74.0: the floor over the shop. Four bedrooms along the back, each with a bed, a chest and a window; the middle room they open on to; the stairwell down.
 	var ur: Rect2i = world.up_rect(); var night: bool = G.is_night()
@@ -172,11 +193,8 @@ func _upstairs() -> void:
 		_pc("lamp_small" if night else "lamp_small_off", bx + br.size.x * T - 26.0, by - 16)      # 0.92.0: and a lamp by it, lit after dark
 		_pc("bed%d" % i, bx, by - 4)                                                                    # the bed, its head to the wall
 		var ct: Vector2i = world.up_chest_tile(i); _pc("chest", ct.x * T, ct.y * T - 1)               # the chest, its lid to the wall
-		if i % 2 == 0: _pc("c_poster%d" % (i / 2), bx + 2.0 * T + 6.0, by - 17)                       # 0.92.0: a poster in every other room
 	# the wall between the bedrooms and the middle room: its top seen from above, its face to the middle room, and a doorway under each bedroom
-	var b0: Rect2i = world.up_bed(0); var top := float(b0.end.y * T) + 7.0
-	_cap(Rect2(ur.position.x * T - 6, top, ur.size.x * T + 12, ur.position.y * T - 40 - top + 6))
-	_plain_wall(ur); var uy := float(ur.position.y * T)
+	_plain_wall(ur, "up"); var uy := float(ur.position.y * T)
 	for i in World.BEDROOMS:
 		var ud: Vector2i = world.up_door(i); var dx0 := float(ud.x * T)
 		_pc("door_bed", dx0 - 8, uy)
@@ -186,8 +204,6 @@ func _upstairs() -> void:
 			if i == World.MIRROR_DOOR and wxk > dx0: continue                                           # 0.92.11: where the mirror stands instead
 			_pc("lamp_small" if night else "lamp_small_off", wxk, uy - 18)
 	_pc("c_mirror", world.mirror_x(), uy + 1)                                                            # 0.92.11: a cheval mirror by the third door: change how you look
-	_pc("c_shelf", ur.position.x * T + 5.0 * T, uy - 24); _pc("c_cat", ur.position.x * T + 5.0 * T, uy + 1)      # 0.92.0: between the first two doors, a shelf and the cat's chair under it
-	_pc("c_plant", ur.position.x * T + 20.0 * T, uy + 1); _pc("c_boxes", ur.position.x * T + 12.0 * T, uy + 1)      # a plant, and boxes no one has unpacked
 	# the stairwell: a railed opening in the floor with the steps going down into the dark
 	var st: Vector2i = world.up_stair(); var sx := float(st.x * T); var sy := float(st.y * T)
 	_pc("stairwell", sx - 2, sy - 2)
@@ -218,7 +234,7 @@ func _sync_lights() -> void:
 	## 0.92.0: every lamp on these walls is a light of its own (Lighting kind "lamp", a little less reach than a street lamp's): the back room's and the loft's,
 	## those upstairs, and the city shops' (their places come with the wall pictures, data/walls.json). Kept in step with the rooms as they change.
 	if world == null or G.state.is_empty() or not world.blocks.has(World.SHOP_SLOT): return
-	var sig0 := "%s|%s|%d|%s" % [world.in_house(), world.in_shop(), int(G.state.hall_level), world.has_loft()]
+	var sig0 := "%s|%s|%d|%s|%d" % [world.in_house(), world.in_shop(), int(G.state.hall_level), world.has_loft(), wall_rev]
 	if sig0 == light_sig0: return
 	light_sig0 = sig0
 	var want := {}
@@ -232,7 +248,7 @@ func _sync_lights() -> void:
 		for rr in rooms:
 			var rm: Rect2i = rr[0]
 			for i in rm.size.x:
-				if i % 8 == 4: want["w:%d:%d" % [rm.position.x + i, rm.position.y]] = [Vector2((rm.position.x + i) * T, rm.position.y * T - 9), "lamp"]
+				if i % 8 == 6 and not _lamp_hidden(rm, String(rr[1]), rm.position.x + i): want["w:%d:%d" % [rm.position.x + i, rm.position.y]] = [Vector2((rm.position.x + i) * T, rm.position.y * T - 11), "lamp"]
 		var ur: Rect2i = world.up_rect()
 		for i in World.BEDROOMS:
 			var br: Rect2i = world.up_bed(i); want["b:%d" % i] = [Vector2(br.position.x * T + br.size.x * T - 18, br.position.y * T - 9), "candle"]
@@ -249,6 +265,12 @@ func _sync_lights() -> void:
 			lights.erase(k)
 	for k in want:
 		if not lights.has(k): lights[k] = Lighting.spot(self, String(want[k][1]), want[k][0] - position, 0.8 if String(want[k][1]) == "lamp" else 1.0)
+
+func _lamp_hidden(r: Rect2i, kind: String, tx: int) -> bool:
+	## 0.93.0: a lamp built into a workroom's wall is not there where a wall piece hangs (or over the bin or the loft stair): it gives no light then.
+	if world.town != null and world.town.wall_taken(r.position.y, tx): return true
+	var cb: Vector2i = world.card_bin(); var ld: Vector2i = world.loft_door()
+	return (kind == "back" and tx + 1 > cb.x - 1 and tx < cb.x + 3) or (kind == "back" and world.has_loft() and tx + 1 > ld.x - 1 and tx < ld.x + 3)
 
 # ------------------------------------------------------------------ signs
 func _sign(cx: float, top: float, text: String, col: Color, right_limit := INF) -> void:

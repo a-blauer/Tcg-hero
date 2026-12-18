@@ -186,7 +186,7 @@ func new_game(town_name: String, biome: String, seed_: int, slot_: int) -> void:
 		"player": {"x": 0.0, "y": 0.0, "hp": 100.0, "level": 1, "xp": 0, "weapon": "sword", "owned": ["sword"], "wlv": {"sword": 1}, "perks": [], "deck": [0, 0, 0, 0, 0, 0, 0, 0], "bag": {"items": {"potion": 2}, "packs": [], "grades": {}}},
 		"essences": [], "packs": [], "creatures": [], "cards": [], "codex": {}, "buildings": [], "crew": [], "shop_open": false, "hall_level": 1, "hall": [0, 0], "towns": {}, "seen": {},
 		"journal": 0, "next_uid": 1, "stats": {"kills": 0, "tamed": 0, "pressed": 0, "sold": 0, "earned": 0, "bred": 0, "duels": 0, "duel_wins": 0, "raids": 0, "caves": 0, "dungeons": 0, "bounties": 0, "chests": 0, "bosses": 0}, "saved_at": 0, "play_time": 0.0,
-		"relics": [], "studies": [], "ngplus": 0, "renown": 0, "tips": [], "raid_day": 0, "folk": [], "duel_day": {}, "ended": false, "boons": {"hp": 0, "mana": 0, "crit": 0, "atk": 0}, "poi": {}, "bounties": [], "bounty_day": 0, "mount": 0, "roads": []}
+		"relics": [], "studies": [], "ngplus": 0, "renown": 0, "tips": [], "raid_day": 0, "folk": [], "duel_day": {}, "ended": false, "boons": {"hp": 0, "mana": 0, "crit": 0, "atk": 0}, "poi": {}, "bounties": [], "bounty_day": 0, "mount": 0, "roads": [], "decor_store": {}, "decor93": true}
 	offline_report = {}; recalc()
 
 func new_game_plus() -> void:
@@ -201,6 +201,21 @@ func new_game_plus() -> void:
 func uid() -> int:
 	if Net.client(): Net.my_uid += 1; return Net.seat * 10000000 + Net.my_uid      # playing together, each joiner numbers what they make from a range of their own: no two games give the same number
 	state.next_uid += 1; return int(state.next_uid)
+
+# ------------------------------------------------------------------ 0.93.0: decorations put away
+## A decoration you pick up goes into storage, by kind, and comes out again for nothing the next time you place one of that kind.
+func stored(type: String) -> int: return int(state.get("decor_store", {}).get(type, 0))
+func unstore(type: String, n := 1) -> void:
+	## Take n of a kind out of storage (a negative n puts them back).
+	if not state.has("decor_store"): state["decor_store"] = {}
+	var left: int = stored(type) - n
+	if left > 0: state.decor_store[type] = left
+	else: state.decor_store.erase(type)
+func store_add(type: String, n := 1) -> void: unstore(type, -n)
+func stored_total() -> int:
+	var c := 0
+	for k in state.get("decor_store", {}): c += int(state.decor_store[k])
+	return c
 
 func save_path(s: int) -> String: return "user://save_%d.json" % s
 

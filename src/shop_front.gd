@@ -57,16 +57,17 @@ func stoop() -> Array: return G.state.get("stoop", STOOP) if not G.state.is_empt
 
 func way_in(from_left: bool) -> Array:
 	## The way a customer comes in off the street: along the pavement, to the doorway, and over the threshold.
-	var g := geo(); var e: Vector2i = world.blocks[World.SHOP_SLOT].entry; var s := -1.0 if from_left else 1.0; var lane: float = float(g.y1) + randf_range(36.0, 52.0)
-	return [Vector2(float(g.dc) + s * randf_range(5.0, 7.0) * T, lane), Vector2(float(g.dc) + s * randf_range(0.6, 1.4) * T, float(g.y1) + 30.0), Vector2(float(g.dc) + s * randf_range(0.0, 1.0) * T, float(g.y1) + 4.0), Vector2(e.x * T + randf_range(-12.0, 12.0), (e.y + 1.5) * T)]
+	var g := geo(); var e: Vector2i = world.blocks[World.SHOP_SLOT].entry; var s := -1.0 if from_left else 1.0; var lane: float = float(g.y1) + randf_range(54.0, 64.0)
+	var ax := float(g.dc) + s * randf_range(0.6, 1.4) * T      # 0.93.0: along the pavement past what stands out front, then straight up to the door
+	return [Vector2(float(g.dc) + s * randf_range(5.0, 7.0) * T, lane), Vector2(ax, lane), Vector2(ax, float(g.y1) + 30.0), Vector2(float(g.dc) + s * randf_range(0.0, 1.0) * T, float(g.y1) + 4.0), Vector2(e.x * T + randf_range(-12.0, 12.0), (e.y + 1.5) * T)]
 
 func see_off(s: Sprite2D) -> void:
 	## A customer who has gone out of the door: they walk off along the pavement and are gone.
 	if street == null or not is_instance_valid(street) or not world.in_shop(): s.queue_free(); return
 	for l in s.get_children(): l.queue_free()
 	s.get_parent().remove_child(s); street.add_child(s); var g := geo()
-	var left := randf() < 0.5; var lane: float = float(g.y1) + randf_range(36.0, 56.0)
-	walkers.append({"n": s, "v": randf_range(30.0, 40.0), "way": [Vector2(s.position.x, float(g.y1) + 28.0), Vector2(s.position.x + (-1.0 if left else 1.0) * 1.5 * T, lane), Vector2(_far(left), lane)], "off": true, "t": 0.0})
+	var left := randf() < 0.5; var lane: float = float(g.y1) + randf_range(54.0, 66.0)
+	walkers.append({"n": s, "v": randf_range(30.0, 40.0), "way": [Vector2(s.position.x, float(g.y1) + 28.0), Vector2(s.position.x, lane), Vector2(_far(left), lane)], "off": true, "t": 0.0})
 
 func _far(left: bool) -> float:
 	var g := geo(); return (float(g.x0) - 15.0 * T) if left else (float(g.x1) + 15.0 * T)
@@ -79,22 +80,8 @@ func rebuild() -> void:
 	walkers.clear(); lamps.clear(); pane_at = panes()
 	street = Node2D.new(); street.y_sort_enabled = true; world.ents.add_child(street)
 	var g := geo(); var top := float(world.shop_top() * T)
-	for it in stoop():
-		var at := Vector2(float(g.dc) + float(it[1]) * T, float(g.y1) + float(it[2]) * T)
-		match String(it[0]):
-			"board": _put(DB.t("world/storefront_board"), at)
-			"pot": _put(DB.prop_tex("urn"), at); _put(DB.prop_tex("fern"), at + Vector2(0, -13), 0.9)
-			"bargain": _put(DB.prop_tex("crate"), at); var cards := Node2D.new(); cards.position = at; cards.draw.connect(_crate_cards.bind(cards)); street.add_child(cards)
-			"bench": _put(DB.prop_tex("bench"), at)
-			"lamp": _put(DB.prop_tex("lamp"), at); lamps.append(at + Vector2(0, -24)); Lighting.spot(street, "street_lamp", at + Vector2(0, -2))      # 0.92.0 round 2: lit like the town's street lamps
-			"planter":                                                 # a window box under every other pane
-				var ps := panes()
-				for i in range(0, ps.size(), 2):
-					var mid: float = (float(ps[i][0]) + float(ps[i][1])) / 2.0; var near := absf(mid - float(g.dc)) < 3.0 * T
-					for o in stoop():
-						if String(o[0]) != "planter" and float(o[2]) < 2.6 and absf(float(g.dc) + float(o[1]) * T - mid) < 1.8 * T: near = true      # not where something else stands
-					if near: continue
-					_put(DB.prop_tex("flowerbed"), Vector2(mid, float(g.y1) + SILL + 9.0))
+	# 0.93.0: what stands out front is the player's own now (decorations on the pavement and in the window, placed by Town); the old fixed
+	# display (STOOP) is kept only so an older save can be given its pieces where they stood
 	# the neighbours: a house on each corner facing the street, and houses end-on up the lane on either side
 	for side in [-1, 1]:
 		var lane_x: float = (float(g.x0) - 4.0 * T) if side < 0 else (float(g.x1) + 4.0 * T)      # the far edge of the lane
@@ -128,10 +115,10 @@ func _walker(anywhere: bool) -> void:
 	var child := randf() < 0.15
 	if child: s.texture = DB.t(Looks.child(randi()))                     # 0.92.0: a child drawn at a child's size, not a grown-up shrunk
 	Looks.vary(s, s.texture.resource_path, randf())
-	var g := geo(); var left := randf() < 0.5; var lane: float = float(g.y1) + [40.0, 52.0, 76.0, 104.0, 128.0][randi() % 5]
+	var g := geo(); var left := randf() < 0.5; var lane: float = float(g.y1) + [56.0, 68.0, 84.0, 108.0, 128.0][randi() % 5]
 	var a := Vector2(_far(left), lane); var b := Vector2(_far(not left), lane)
 	s.position = a.lerp(b, randf()) if anywhere else a; street.add_child(s)
-	walkers.append({"n": s, "v": randf_range(46.0, 58.0) if child else randf_range(22.0, 34.0), "way": [b], "off": false, "t": randf() * 3.0, "look": not child and lane < float(g.y1) + 60.0 and randf() < 0.45})
+	walkers.append({"n": s, "v": randf_range(46.0, 58.0) if child else randf_range(22.0, 34.0), "way": [b], "off": false, "t": randf() * 3.0, "look": not child and lane < float(g.y1) + 72.0 and randf() < 0.45})
 
 # ------------------------------------------------------------------ every frame
 func _process(dt: float) -> void:
@@ -159,7 +146,7 @@ func _process(dt: float) -> void:
 		s.position += to.normalized() * minf(float(w.v) * dt, to.length()); s.frame = 2 + int(w.t * 8.0) % 6 + _face(w, s, to)
 		if w.get("look", false) and not w.get("done", false) and absf(to.y) < 1.0:      # passing a window: some stop and look in
 			for p in pane_at:
-				if absf(s.position.x - (float(p[0]) + float(p[1])) / 2.0) < 2.0 and absf(s.position.x - float(g.dc)) > 3.0 * T: w["stop"] = randf_range(1.6, 3.2); w["done"] = true; s.position.y = float(g.y1) + 34.0; break
+				if absf(s.position.x - (float(p[0]) + float(p[1])) / 2.0) < 2.0 and absf(s.position.x - float(g.dc)) > 3.0 * T: w["stop"] = randf_range(1.6, 3.2); w["done"] = true; s.position.y = float(g.y1) + 52.0; break
 	if going < want and randf() < dt * 0.5: _walker(false)
 
 func _face(w: Dictionary, s: Sprite2D, v: Vector2) -> int:
@@ -175,6 +162,7 @@ func _tint(dk: float) -> void:
 	var c := Color(1, 1, 1).lerp(Color(0.52, 0.58, 0.86), dk)
 	for s in street.get_children():
 		if s is CanvasItem: (s as CanvasItem).modulate = c * (Color(0.86, 0.86, 0.9) if s.has_meta("house") else Color.WHITE)
+	if world.town != null: world.town.tint_out(c)                     # 0.93.0: the decorations out front are in the same light
 
 # ------------------------------------------------------------------ drawing
 func _draw() -> void:

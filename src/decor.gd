@@ -8,11 +8,23 @@ class_name Decor
 const THEMES := {
 	"tavern": ["Rustic Tavern", Color("c0784a")], "grove": ["Forest Grove", Color("5aa85a")], "seaside": ["Seaside", Color("4aa0d0")],
 	"arcane": ["Arcane Library", Color("9a7ae0")], "steam": ["Clockwork Workshop", Color("d0904a")], "royal": ["Royal Court", Color("d84a6a")],
-	"fame": ["Hall of Fame", Color("e8b230")], "winter": ["Winterfest", Color("8ad0e0")], "harvest": ["Harvest", Color("e8843a")]}
-const THEME_ORDER := ["tavern", "grove", "seaside", "arcane", "steam", "royal", "fame", "winter", "harvest"]
+	"fame": ["Hall of Fame", Color("e8b230")], "winter": ["Winterfest", Color("8ad0e0")], "harvest": ["Harvest", Color("e8843a")],
+	"print": ["Print Shop", Color("7a9ac0")]}
+const THEME_ORDER := ["tavern", "grove", "seaside", "arcane", "steam", "royal", "fame", "winter", "harvest", "print"]
 const SET_TIERS := [[3, 5], [5, 12], [8, 25]]       # [different pieces of one set on the shop floor, appeal]: the best tier reached counts; a whole set of fewer than 8 counts as 8
-const CATS := {"rug": "Rugs", "wall": "Wall", "furniture": "Furniture", "plant": "Plants", "light": "Lights", "showpiece": "Showpieces"}
-const CAT_ORDER := ["rug", "wall", "furniture", "plant", "light", "showpiece"]
+const CATS := {"rug": "Rugs", "wall": "Wall", "furniture": "Furniture", "plant": "Plants", "light": "Lights", "showpiece": "Showpieces",
+	"part": "Walls and Pillars", "over": "Ceiling", "window": "Windows", "outside": "Outside"}
+const CAT_ORDER := ["furniture", "wall", "rug", "plant", "light", "showpiece", "part", "over", "window", "outside"]
+## 0.93.0: where a piece goes. "floor" stands on the boards; "rug" lies under everything; "wall" hangs on a back wall (two rows, see
+## WALL_ROWS) or on the face of a freestanding wall ("part"); "over" hangs from the ceiling and leaves the floor free; "window" sits in one
+## of the front windows' panes ("glass", seen from inside and from the street) or in the box under it ("box"); "street" stands on the
+## pavement in front of the shop. A piece names its spot when its kind (cat) does not settle it.
+const SPOT_OF_CAT := {"rug": "rug", "wall": "wall", "part": "part", "over": "over", "window": "window", "outside": "street"}
+## 0.93.0: a back wall, and a freestanding wall's face, have two rows a wall piece can hang in: 0 at eye level, 1 high. A tall piece takes both.
+const ROW_NAMES := ["Eye level", "High"]
+const ROW_LIFT := 18                  # pixels the high row hangs above the eye-level row
+## 0.93.0: the freestanding walls: how many columns of their face take wall pieces, and how many rows.
+const FACES := {"d_display_wall": [3, 2], "d_half_wall": [2, 1], "d_pillar": [1, 2]}
 const VARIETY := 2.0                  # appeal for each kind of piece (rug, wall, furniture...) on the shop floor
 const COPY_K := 0.7                   # each copy of the same piece counts this much of the one before it
 const COPY_MIN := 0.25                # and never less than this
@@ -139,19 +151,81 @@ const CATALOG := {
 	"d_side_table": {"name": "Side Table", "cost": {"wood": 6, "stone": 2}, "appeal": 3, "theme": "", "cat": "furniture", "hall": 1},
 	"d_umbrella_stand": {"name": "Umbrella Stand", "cost": {"wood": 4, "hide": 1}, "appeal": 2, "theme": "", "cat": "furniture", "hall": 1},
 	"d_sofa": {"name": "Sofa", "cost": {"wood": 12, "cloth": 8}, "appeal": 6, "theme": "", "cat": "furniture", "hall": 2},
+	"d_wall_sconce": {"name": "Wall Sconce", "cost": {"ingot": 1, "resin": 1}, "appeal": 2, "theme": "", "cat": "wall", "hall": 1, "light": true},
+	"d_lattice_screen": {"name": "Ivy Screen", "cost": {"wood": 10, "fiber": 8}, "appeal": 5, "theme": "grove", "cat": "furniture", "hall": 1},
+	# ---- Print Shop (0.93.0): the shop's own working things. Saves from before 0.93.0 had these drawn on the walls and floor; they come back as pieces in storage.
+	"d_card_case": {"name": "Card Display Case", "cost": {"wood": 6, "prism_glass": 1}, "appeal": 4, "theme": "print", "cat": "wall", "hall": 1},
+	"d_tool_pegs": {"name": "Tool Pegboard", "cost": {"wood": 4, "ore": 1}, "appeal": 2, "theme": "print", "cat": "wall", "hall": 1},
+	"d_orders_board": {"name": "Orders Board", "cost": {"wood": 4, "paper": 3}, "appeal": 2, "theme": "print", "cat": "wall", "hall": 1},
+	"d_stock_shelf": {"name": "Stock Shelf", "cost": {"wood": 6, "paper": 4}, "appeal": 3, "theme": "print", "cat": "wall", "hall": 1},
+	"d_proof_frame": {"name": "Framed First Print", "cost": {"wood": 3, "paper": 1, "ink_k": 1}, "appeal": 3, "theme": "print", "cat": "wall", "hall": 1},
+	"d_card_boxes": {"name": "Boxed Cards", "cost": {"paper": 6}, "appeal": 2, "theme": "print", "cat": "furniture", "hall": 1},
+	"d_paper_rolls": {"name": "Paper Rolls", "cost": {"paper": 8, "wood": 2}, "appeal": 2, "theme": "print", "cat": "furniture", "hall": 1},
+	"d_broom": {"name": "Broom", "cost": {"wood": 2, "fiber": 2}, "appeal": 1, "theme": "print", "cat": "furniture", "hall": 1},
+	"d_mop_bucket": {"name": "Mop and Bucket", "cost": {"wood": 2, "ore": 1}, "appeal": 1, "theme": "print", "cat": "furniture", "hall": 1},
+	"d_blank_crate": {"name": "Crate of Blanks", "cost": {"wood": 4, "paper": 2}, "appeal": 1, "theme": "print", "cat": "furniture", "hall": 1},
+	"d_cat_chair": {"name": "Shop Cat's Chair", "cost": {"wood": 8, "cloth": 2}, "appeal": 5, "theme": "print", "cat": "furniture", "hall": 1},
+	# ---- freestanding walls (0.93.0): they take wall pieces on their faces
+	"d_display_wall": {"name": "Display Wall", "cost": {"wood": 24, "stone": 6}, "appeal": 3, "theme": "", "cat": "part", "hall": 1},
+	"d_half_wall": {"name": "Half Wall", "cost": {"wood": 12, "stone": 4}, "appeal": 2, "theme": "", "cat": "part", "hall": 1},
+	"d_pillar": {"name": "Pillar", "cost": {"stone": 16}, "appeal": 2, "theme": "", "cat": "part", "hall": 1},
+	# ---- ceiling (0.93.0): they hang overhead and leave the floor free
+	"d_string_lights": {"name": "String Lights", "cost": {"ingot": 2, "prism_glass": 1}, "appeal": 5, "theme": "winter", "cat": "over", "hall": 1, "light": true},
+	"d_paper_lanterns": {"name": "Paper Lanterns", "cost": {"paper": 8, "resin": 2}, "appeal": 5, "theme": "", "cat": "over", "hall": 1, "light": true},
+	"d_bunting": {"name": "Bunting", "cost": {"cloth": 4, "fiber": 4}, "appeal": 4, "theme": "fame", "cat": "over", "hall": 1},
+	"d_chandelier": {"name": "Chandelier", "cost": {"ingot": 6, "gilt_leaf": 2, "resin": 3, "gold": 300}, "appeal": 12, "theme": "royal", "cat": "over", "hall": 2, "rank": 5, "light": true},
+	"d_hanging_fern": {"name": "Hanging Fern", "cost": {"fiber": 6, "wood": 2}, "appeal": 3, "theme": "grove", "cat": "over", "hall": 1},
+	"d_card_mobile": {"name": "Card Mobile", "cost": {"paper": 4, "wood": 2, "ink_c": 1}, "appeal": 4, "theme": "print", "cat": "over", "hall": 1},
+	"d_hanging_banners": {"name": "Hanging Banners", "cost": {"cloth": 6, "silk": 1}, "appeal": 6, "theme": "royal", "cat": "over", "hall": 2},
+	# ---- windows (0.93.0): in the front windows' panes, seen from inside and from the street
+	"d_win_cards": {"name": "Card Window Display", "cost": {"paper": 6, "wood": 2}, "appeal": 5, "theme": "fame", "cat": "window", "hall": 1, "curb": true},
+	"d_win_paint": {"name": "Window Lettering", "cost": {"ink_y": 1, "ink_k": 1}, "appeal": 4, "theme": "print", "cat": "window", "hall": 1, "curb": true},
+	"d_win_holly": {"name": "Holly Window", "cost": {"fiber": 4, "berries": 4}, "appeal": 4, "theme": "winter", "cat": "window", "hall": 1, "curb": true},
+	"d_win_curtains": {"name": "Window Curtains", "cost": {"cloth": 6}, "appeal": 3, "theme": "royal", "cat": "window", "hall": 1, "curb": true},
+	"d_win_lights": {"name": "Window Lights", "cost": {"ingot": 1, "prism_glass": 1}, "appeal": 4, "theme": "winter", "cat": "window", "hall": 1, "curb": true, "light": true},
+	"d_win_flowers": {"name": "Window Box", "cost": {"wood": 4, "berries": 4, "fiber": 2}, "appeal": 4, "theme": "grove", "cat": "window", "hall": 1, "curb": true, "slot": "box"},
+	# ---- outside (0.93.0): on the pavement in front of the shop
+	"d_planter_box": {"name": "Planter Box", "cost": {"wood": 6, "fiber": 4, "berries": 2}, "appeal": 4, "theme": "grove", "cat": "outside", "hall": 1, "curb": true},
+	"d_topiary": {"name": "Topiary", "cost": {"stone": 4, "fiber": 6}, "appeal": 4, "theme": "royal", "cat": "outside", "hall": 1, "curb": true},
+	"d_street_bench": {"name": "Street Bench", "cost": {"wood": 10, "ingot": 1}, "appeal": 3, "theme": "", "cat": "outside", "hall": 1, "curb": true},
+	"d_chalk_board": {"name": "Chalkboard Sign", "cost": {"wood": 4, "stone": 2}, "appeal": 4, "theme": "print", "cat": "outside", "hall": 1, "curb": true},
+	"d_street_lamp": {"name": "Street Lamp", "cost": {"ingot": 3, "prism_glass": 1}, "appeal": 4, "theme": "", "cat": "outside", "hall": 1, "curb": true, "light": true},
+	"d_flower_barrel": {"name": "Flower Barrel", "cost": {"wood": 4, "berries": 4}, "appeal": 3, "theme": "harvest", "cat": "outside", "hall": 1, "curb": true},
+	"d_fern_urn": {"name": "Fern Urn", "cost": {"stone": 6, "fiber": 4}, "appeal": 3, "theme": "grove", "cat": "outside", "hall": 1, "curb": true},
+	"d_card_spinner": {"name": "Card Spinner", "cost": {"ingot": 2, "paper": 6}, "appeal": 5, "theme": "fame", "cat": "outside", "hall": 1, "curb": true},
+	"d_bargain_crate": {"name": "Bargain Crate", "cost": {"wood": 4, "paper": 2}, "appeal": 3, "theme": "print", "cat": "outside", "hall": 1, "curb": true},
 }
+## 0.93.0: the finishes for a room's walls and floor ([name, appeal on the shop floor, set]) and what each room has to begin with.
+const WALL_FINISHES := {"wainscot": ["Cream and Walnut", 0, ""], "brick": ["Red Brick", 2, "tavern"], "boards": ["Plank Boards", 2, "tavern"],
+	"dado": ["Plaster and Teal", 2, ""], "stripe": ["Sage Stripe", 4, "grove"], "damask": ["Red Damask", 6, "royal"], "stone": ["Dressed Stone", 4, "royal"],
+	"navy": ["Navy Panels", 5, "seaside"], "tile": ["White Tile", 3, "print"], "starry": ["Starry Night", 6, "arcane"], "leafy": ["Green Sprig", 5, "grove"]}
+const WALL_ORDER := ["wainscot", "brick", "boards", "dado", "stripe", "leafy", "navy", "tile", "stone", "damask", "starry"]
+const FLOOR_FINISHES := {"": ["Plain Boards", 0, ""], "oak": ["Light Oak", 3, ""], "walnut": ["Walnut", 4, "tavern"], "parquet": ["Parquet", 5, "royal"],
+	"checker": ["Checkerboard", 5, "fame"], "flag": ["Flagstone", 3, "tavern"], "terra": ["Terracotta", 3, "harvest"], "blue_tile": ["Blue Tile", 5, "seaside"],
+	"slate": ["Slate", 3, "steam"], "green_carpet": ["Green Carpet", 5, "grove"], "violet_carpet": ["Violet Carpet", 6, "arcane"]}
+const FLOOR_ORDER := ["", "oak", "walnut", "parquet", "checker", "flag", "terra", "blue_tile", "slate", "green_carpet", "violet_carpet"]
+const DEFAULT_WALL := {"front": "wainscot", "back": "brick", "loft": "boards", "up": "dado"}
+const ROOMS := {"front": "Shop Floor", "back": "Back Room", "loft": "Loft", "up": "Upstairs"}
+const FINISH_COST := {"gold": 60}     # to redo a room's walls or its floor
+## 0.93.0: wall pieces too tall for one row: they take both the eye-level and the high row.
+const TALL := ["d_ivy_trellis", "d_hanging_basket", "d_ship_wheel", "d_royal_banner", "d_tapestry", "d_gilt_mirror"]
 
 static func defs() -> Dictionary:
 	## The catalog as DB.BUILDINGS entries: kind "decor", a short line about it, and the spot it takes.
 	var out := {}
 	for id in CATALOG:
 		var d: Dictionary = CATALOG[id].duplicate(true); d["kind"] = "decor"; d["spot"] = spot_of_cat(String(d.cat))
+		if id in TALL: d["tall"] = true
 		d["desc"] = _desc(d); out[id] = d
 	return out
 static func _desc(d: Dictionary) -> String:
 	var t := String(d.theme)
 	return ("%s set." % String(THEMES[t][0])) if t != "" else ("For an aisle. Click and drag." if d.get("drag", false) else "No set.")
-static func spot_of_cat(cat: String) -> String: return "rug" if cat == "rug" else ("wall" if cat == "wall" else "floor")
+static func spot_of_cat(cat: String) -> String: return String(SPOT_OF_CAT.get(cat, "floor"))
+static func is_tall(type: String) -> bool: return type in TALL
+static func slot(type: String) -> String: return String(CATALOG[type].get("slot", "glass")) if CATALOG.has(type) else ""      # a window piece: in the glass, or in the box under it
+static func outside(type: String) -> bool: return spot(type) in ["street", "window"]      # seen from the street: it counts toward curb appeal
+static func blocks(type: String) -> bool: return not CATALOG.has(type) or spot(type) in ["floor", "part"]      # stands on the floor tiles and takes them
 static func is_decor(type: String) -> bool: return CATALOG.has(type)
 static func spot(type: String) -> String: return spot_of_cat(String(CATALOG[type].cat)) if CATALOG.has(type) else "floor"
 static func level_name(a: float) -> String:

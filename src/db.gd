@@ -982,6 +982,8 @@ func _ready() -> void:
 	BUILDINGS.merge(Decor.defs(), true)                                # 0.90.0: the decorations, and their pictures (a sheet of their own)
 	var dat: Dictionary = _json("res://data/decor_atlas.json")
 	for k in dat: var m1: Dictionary = dat[k]; m1["decor"] = true; fatlas[k] = m1
+	dat = _json("res://data/decor2_atlas.json")                          # 0.93.0: the redrawn and new pieces (art_src/art93_decor.py) take the place of the old pictures
+	for k in dat: var m2: Dictionary = dat[k]; m2["decor2"] = true; fatlas[k] = m2
 	for k in fatlas:                       # shop fixtures are drawn from four sides; the view that faces you is the one menus show
 		if String(k).ends_with("_0") and BUILDINGS.has(String(k).left(-2)): var m0: Dictionary = fatlas[k].duplicate(); m0["fix"] = true; batlas[String(k).left(-2)] = m0
 	icons = _json("res://data/icons.json")
@@ -1030,6 +1032,9 @@ func icon24(id: String) -> AtlasTexture:
 		var a := AtlasTexture.new(); a.atlas = t("ui/icons24"); var p = icons24[id]; a.region = Rect2(p[0], p[1], 24, 24); tex[key] = a
 	return tex[key]
 
+func sheet_of(m: Dictionary) -> String:
+	return "buildings/decor2" if m.has("decor2") else "buildings/decor"
+
 func atlas(path: String, r: Rect2) -> AtlasTexture:
 	var a := AtlasTexture.new(); a.atlas = t(path); a.region = r; return a
 
@@ -1038,7 +1043,7 @@ func building_tex(id: String) -> AtlasTexture:
 	if not tex.has(key):
 		var m = batlas[id]
 		if id in ["road", "cobble"]: tex[key] = atlas("world/ground", Rect2(ground_order.find("rug" if id == "road" else "tile") * 128, 0, 16, 16))
-		else: tex[key] = atlas("world/props" if m.has("props") else ("buildings/decor" if m.has("decor") else ("buildings/fixtures" if m.has("fix") else "buildings/buildings")), Rect2(m.x, m.y, m.w, m.h))
+		else: tex[key] = atlas("world/props" if m.has("props") else (sheet_of(m) if m.has("decor") or m.has("decor2") else ("buildings/fixtures" if m.has("fix") else "buildings/buildings")), Rect2(m.x, m.y, m.w, m.h))
 	return tex[key]
 
 ## Which way a fixture faces for each quarter turn: toward you, left, away, right.
@@ -1062,7 +1067,7 @@ func fixture_tex(type: String, rot := 0, lvl := 1, frame := 0) -> AtlasTexture:
 	var k := "%s_%d" % [look(type, lvl), posmod(rot, 4)]
 	if frame > 0 and fatlas.has("%s_f%d" % [k, frame]): k = "%s_f%d" % [k, frame]
 	if not fatlas.has(k): return building_tex(type)
-	if not tex.has("f:" + k): var m = fatlas[k]; tex["f:" + k] = atlas("buildings/decor" if m.has("decor") else "buildings/fixtures", Rect2(m.x, m.y, m.w, m.h))
+	if not tex.has("f:" + k): var m = fatlas[k]; tex["f:" + k] = atlas(sheet_of(m) if m.has("decor") or m.has("decor2") else "buildings/fixtures", Rect2(m.x, m.y, m.w, m.h))
 	return tex["f:" + k]
 
 func prop_tex(id: String) -> AtlasTexture:

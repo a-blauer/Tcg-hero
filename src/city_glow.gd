@@ -20,7 +20,7 @@ static func lit_tex(id: String) -> Texture2D:
 	var key := "lit:" + id
 	if not DB.tex.has(key):
 		var m: Dictionary = DB.batlas[id]
-		if m.has("fix") or m.has("props") or m.has("decor") or not ResourceLoader.exists("res://assets/buildings/buildings_lit.png"): DB.tex[key] = null
+		if m.has("fix") or m.has("props") or m.has("decor") or m.has("decor2") or not ResourceLoader.exists("res://assets/buildings/buildings_lit.png"): DB.tex[key] = null
 		else: DB.tex[key] = DB.atlas("buildings/buildings_lit", Rect2(int(m.x), int(m.y), int(m.w), int(m.h)))
 	return DB.tex[key]
 

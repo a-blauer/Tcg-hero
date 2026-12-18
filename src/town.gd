@@ -170,6 +170,7 @@ func build_all() -> void:
 	front = ShopFront.new(); front.world = world; world.add_child(front); front.rebuild()
 	Decor.world_ref = world                                            # 0.90.0: appeal needs to know which room a piece stands in
 	for b in G.state.buildings: _add_node(b)
+	migrate93(); keep_street()                                         # 0.93.0
 	_spawn_folk(); _place_mentor()
 
 func _dress(id: String, t: Vector2i, lit := false) -> Sprite2D:
@@ -1110,22 +1111,153 @@ func _solid(r: Rect2i, on: bool) -> void:
 func wall_taken(row: int, x: int) -> bool:
 	## 0.90.0: whether a wall piece hangs on this room's back wall at this column or the one either side (the wall's own shelves and frames step aside).
 	for b in G.state.buildings:
-		if int(b.get("ty", -1)) != row or Decor.spot(String(b.type)) != "wall": continue
+		if int(b.get("ty", -1)) != row or Decor.spot(String(b.type)) != "wall" or int(b.get("hang", 0)) != 0: continue
 		if x >= int(b.tx) - 1 and x <= int(b.tx) + int(DB.fix(String(b.type), 0).tw): return true
 	return false
 func _decor_node(b: Dictionary, s: Sprite2D, d: Dictionary) -> void:
 	## 0.90.0: a decoration in the shop. A wall piece is drawn where it hangs but sorted with the wall, so anyone standing in front of
 	## it passes in front; a rug lies under everything; anything that has a flame or a lamp in it glows.
+	## 0.93.0: a wall piece in the high row hangs ROW_LIFT higher; one on a freestanding wall is sorted just in front of that wall; a ceiling
+	## piece throws a soft shadow on the floor under it; a window piece sits in its pane (or the box under it); an outside piece is lit as the street is.
 	var sp := Decor.spot(String(b.type)); var wall := sp == "wall"
-	if wall: s.position.y = int(b.ty) * T + 1; s.offset.y += T - 1; room.queue_redraw()
+	if wall:
+		s.position.y = int(b.ty) * T + 1; s.offset.y += T - 1 - (Decor.ROW_LIFT if int(b.get("row", 0)) == 1 else 0); room.queue_redraw(); room.wall_rev += 1
 	elif sp == "rug": s.z_index = -6
+	elif sp == "window": _window_pose(b, s)
+	elif sp == "over":
+		var cords := Node2D.new(); cords.position = s.offset + Vector2(0, int(d.get("hy", 0))); s.add_child(cords)      # its cords run on up out of sight, to the ceiling
+		cords.draw.connect(func():
+			for hx in d.get("hooks", []):
+				for k in 10: cords.draw_rect(Rect2(float(hx), -4.0 * (k + 1), 1.0, 4.0), Color(0.16, 0.13, 0.19, 0.9 - k * 0.09)))
+		var sh := Sprite2D.new(); sh.texture = DB.t("fx/light_soft"); sh.z_index = -5; sh.modulate = Color(0.08, 0.05, 0.1, 0.42)
+		var tex_w := float(sh.texture.get_width()); sh.scale = Vector2(int(d.tw) * T * 1.1 / tex_w, int(d.th) * T * 0.9 / tex_w)
+		sh.position = s.position + Vector2(0, -int(d.th) * T / 2.0); world.ents.add_child(sh); s.set_meta("shadow", sh)
+	if outside(b): s.set_meta("out", true); s.modulate = out_tint
 	var lt := fix_light(s, d)                                          # 0.92.0: the light its picture gives off, where it glows (a candle, a lamp, a hearth, a crystal)
 	if lt != null: s.set_meta("light", lt)
 	elif DB.BUILDINGS[b.type].get("light", false):
 		var l: PointLight2D = world._town_light(s.position + Vector2(0, (-20.0 if wall else -float(int(d.h)) * 0.55)), 0.8 if int(d.tw) < 2 else 1.1, Color(1.0, 0.82, 0.55)); s.set_meta("light", l)
 	var at := mid_of(b) + Vector2(0, 3)
 	if wall: at = Vector2((int(b.tx) + int(d.tw) / 2.0) * T, int(b.ty) * T + 10.0)
+	if sp in ["window", "street"] or outside(b): return                 # out past the front wall: reached from the Decorate screen, not on foot
 	things.append({"pos": at, "r": 16.0 + maxi(int(d.tw), int(d.th)) * 4.0 if sp != "rug" else 12.0, "text": DB.BUILDINGS[b.type].name, "cb": world.hud.open_building.bind(b), "uid": int(b.uid)})
+
+# ------------------------------------------------------------------ 0.93.0: where a decoration may go
+var place_row := 0          # a wall piece being placed: the row it goes in (0 eye level, 1 high)
+var place_hang := 0         # a wall piece being placed: the freestanding wall it goes on (its uid), or 0 for a room's back wall
+var place_pane := -1        # a window piece being placed: which pane of the shop window
+var out_tint := Color.WHITE # what ShopFront says the light out in the street is (darker and bluer at night)
+const ROW_SPLIT := 21       # pixels above a wall's foot where the eye-level row ends and the high row begins
+
+func street_rect() -> Rect2i:
+	## 0.93.0: the pavement in front of the shop that takes outside pieces: two rows along the front wall, a little past each corner.
+	var r: Rect2i = world.shop_rect(); return Rect2i(r.position.x - 3, r.end.y + 1, r.size.x + 6, 2)
+func door_cols() -> Vector2i:
+	## The columns of the street door: the way in is kept clear. [first, past the last]
+	var r: Rect2i = world.shop_rect(); var dx := r.position.x + r.size.x / 2; return Vector2i(dx - World.DOOR_HALF - 1, dx + World.DOOR_HALF + 1)      # and its posts, where the open sign hangs
+func outside(b: Dictionary) -> bool:
+	## A piece out past the front wall: on the pavement, or in the shop window.
+	var sp := Decor.spot(String(b.type))
+	return sp in ["street", "window"] or (sp == "floor" and Decor.is_decor(String(b.type)) and world != null and street_rect().has_point(Vector2i(int(b.tx), int(b.ty))))
+func can_go_out(type: String) -> bool:
+	## What may stand on the pavement: the outside pieces, and any plant.
+	return Decor.spot(type) == "street" or (Decor.is_decor(type) and Decor.spot(type) == "floor" and String(Decor.CATALOG[type].cat) == "plant")
+func by_uid(uid: int) -> Dictionary:
+	for b in G.state.buildings:
+		if int(b.get("uid", 0)) == uid: return b
+	return {}
+func hung_on(uid: int) -> Array: return G.state.buildings.filter(func(b): return int(b.get("hang", 0)) == uid)
+func face_of(p: Dictionary) -> Rect2:
+	## A freestanding wall's face, in pixels: where wall pieces can hang on it (one or two rows over its columns).
+	var f: Array = Decor.FACES[String(p.type)]
+	var foot := float((int(p.ty) + 1) * T); var h := 3.0 + ROW_SPLIT + (Decor.ROW_LIFT if int(f[1]) > 1 else 0) - 3.0
+	return Rect2(float(int(p.tx) * T), foot - h - 3.0, float(int(f[0]) * T), h + 3.0)
+func part_at(m: Vector2) -> Dictionary:
+	## The freestanding wall whose face the mouse is over, if any (the nearest, if two overlap on screen).
+	var best := {}; var by := -1e9
+	for p in G.state.buildings:
+		if not Decor.FACES.has(String(p.type)) or (not moving.is_empty() and is_same(p, moving)): continue
+		if face_of(p).grow(2).has_point(m) and float(p.ty) > by: best = p; by = float(p.ty)
+	return best
+func panes() -> Array: return front.panes() if front != null else []
+func pane_of(b: Dictionary) -> int: return int(b.get("pane", -1))
+func pane_at(mx: float) -> int:
+	var best := -1; var bd := 1e9; var ps := panes()
+	for i in ps.size():
+		var dd := absf(mx - (float(ps[i][0]) + float(ps[i][1])) / 2.0)
+		if dd < bd: bd = dd; best = i
+	return best
+func _window_pose(b: Dictionary, s: Sprite2D) -> void:
+	## A window piece: in the glass, cut to its pane's width and to the height of the glass, sitting on the sill; or in the box under the pane.
+	var ps := panes(); var i := pane_of(b)
+	if i < 0 or i >= ps.size(): s.visible = false; return
+	var p: Array = ps[i]; var mid := (float(p[0]) + float(p[1])) / 2.0; var y1 := float(world.shop_rect().end.y * T)
+	if Decor.slot(String(b.type)) == "box": s.position = Vector2(roundf(mid), y1 + ShopFront.SILL + 9.0); s.offset.x = -float(s.texture.get_width()) / 2.0; return
+	var tex: AtlasTexture = s.texture; var full: Rect2 = tex.region; var pw := floorf(float(p[1]) - float(p[0])); var keep := minf(full.size.y, 12.0)
+	var cut := AtlasTexture.new(); cut.atlas = tex.atlas; var cw := minf(full.size.x, pw)
+	cut.region = Rect2(full.position.x + floorf((full.size.x - cw) / 2.0), full.end.y - keep, cw, keep); s.texture = cut
+	s.centered = false; s.offset = Vector2(-floorf(cw / 2.0), -keep); s.position = Vector2(roundf(mid), y1 + 13.0); s.z_index = -8
+func place_info() -> Dictionary: return {"row": place_row, "hang": place_hang, "pane": place_pane}
+
+func tint_out(c: Color) -> void:
+	## ShopFront: how light it is out in the street now. What stands on the pavement or in the window is lit the same.
+	out_tint = c
+	for uid in nodes:
+		var n: Sprite2D = nodes[uid]
+		if n.has_meta("out"): n.modulate = c
+
+func keep_street() -> void:
+	## 0.93.0: the shop has grown and its front wall moved out: what stands on the pavement moves out with it, and a window piece whose
+	## pane is gone is put away. Safe to call any time (it does nothing when the front has not moved).
+	if world == null or Net.client(): return
+	var y1: int = world.shop_rect().end.y; var was := int(G.state.get("street_y", y1)); G.state["street_y"] = y1
+	var dy := y1 - was; var ps := panes(); var moved := false
+	for b in G.state.buildings.duplicate():
+		var sp := Decor.spot(String(b.type))
+		if sp == "window" and (pane_of(b) < 0 or pane_of(b) >= ps.size()): store(b, true); moved = true; continue
+		if dy != 0 and Decor.is_decor(String(b.type)) and sp in ["street", "floor"] and int(b.ty) > was and int(b.ty) <= was + 3:
+			if nodes.has(int(b.uid)): _remove_node(b)
+			b.ty = int(b.ty) + dy; moved = true
+			if _street_why(String(b.type), Vector2i(int(b.tx), int(b.ty)), posmod(int(b.get("rot", 0)), 4)) != "": G.state.buildings.erase(b); G.store_add(String(b.type)); continue
+			_add_node(b)
+		elif dy != 0 and sp == "window" and nodes.has(int(b.uid)): _remove_node(b); _add_node(b)
+	if moved: G.changed.emit()
+
+## 0.93.0: what used to stand outside the shop and hang on its walls by itself becomes decorations of the player's own: the board, the
+## pots, the bargain crate, the bench and the lamps out front are placed where they stood (anything that no longer fits is put away), the
+## window boxes go in the shop window, and a shop that has been open a while is given the shelves, frames and odds and ends that used to
+## line its walls, in storage, to set out wherever the player likes.
+const STOOP_AS := {"board": "d_chalk_board", "pot": "d_fern_urn", "bargain": "d_bargain_crate", "bench": "d_street_bench", "lamp": "d_street_lamp"}
+const OLD_CLUTTER := {"d_card_case": 2, "d_proof_frame": 2, "d_poster": 1, "d_orders_board": 1, "d_stock_shelf": 2, "d_tool_pegs": 2, "d_card_boxes": 2, "d_broom": 1, "d_mop_bucket": 1, "d_paper_rolls": 1, "d_blank_crate": 2, "d_cat_chair": 1, "d_fern": 1}
+func migrate93() -> void:
+	if G.state.get("decor93", false) or Net.client() or world == null: return
+	G.state["decor93"] = true; G.state["street_y"] = world.shop_rect().end.y
+	if not G.state.has("decor_store"): G.state["decor_store"] = {}
+	var old_shop: bool = int(G.state.get("day", 1)) > 1 or not G.state.buildings.is_empty()
+	if not old_shop: return
+	var r: Rect2i = world.shop_rect(); var dc := r.position.x + r.size.x / 2; var sr := street_rect()
+	for it in G.state.get("stoop", ShopFront.STOOP):
+		var k := String(it[0])
+		if k == "planter":                                             # a window box under every other pane
+			for i in range(0, panes().size(), 2):
+				if _window_why("d_win_flowers", {"pane": i}) == "": _put93("d_win_flowers", Vector2i(dc, r.end.y), {"pane": i})
+			continue
+		if not STOOP_AS.has(k): continue
+		var type: String = STOOP_AS[k]; var d: Dictionary = DB.fix(type, 0)
+		var t := Vector2i(dc + int(round(float(it[1]))) - int(d.tw) / 2, sr.position.y + (0 if float(it[2]) < 2.5 else 1) + 1 - int(d.th))
+		t.y = clampi(t.y, sr.position.y, sr.end.y - int(d.th))
+		var done := false
+		for dxx in [0, -1, 1, -2, 2]:                                  # where it stood, or the nearest place along the pavement that is free
+			var tt := t + Vector2i(dxx * (-1 if float(it[1]) < 0.0 else 1), 0)
+			if _street_why(type, tt, 0) == "": _put93(type, tt, {}); done = true; break
+		if not done: G.store_add(type)
+	G.state.erase("stoop")
+	for k in OLD_CLUTTER:
+		if DB.BUILDINGS.has(k): G.store_add(k, int(OLD_CLUTTER[k]))
+	G.changed.emit()
+func _put93(type: String, t: Vector2i, info: Dictionary) -> void:
+	var b := {"uid": G.uid(), "type": type, "tx": t.x, "ty": t.y, "lvl": 1, "prog": 0.0, "on": true, "rot": 0}
+	_set_spot(b, t, info); G.state.buildings.append(b); _add_node(b)
 
 func fix_light(s: Sprite2D, d: Dictionary) -> LightSpot:
 	## 0.92.0: a fixture or decoration whose picture gives off light names its kind in its atlas entry ("light": "candle", "lamp", "hearth"...)
@@ -1143,7 +1275,7 @@ func _pave(_r: Rect2i) -> void: pass      # indoors there is nothing to pave: th
 func _add_node(b: Dictionary) -> void:
 	var d: Dictionary = fx(b); var rot := posmod(int(b.get("rot", 0)), 4)
 	var s := Sprite2D.new(); s.texture = DB.fixture_tex(b.type, rot, int(b.get("lvl", 1))); s.centered = false; s.offset = Vector2(-int(d.w) / 2, -int(d.h) + 2 - int(d.get("pad", 0))); s.set_meta("lvl", int(b.get("lvl", 1)))      # 0.90.0: pad: a wall piece's picture has no empty floor under it
-	s.position = Vector2((int(b.tx) + int(d.tw) / 2.0) * T, (int(b.ty) + int(d.th)) * T); world.ents.add_child(s); nodes[int(b.uid)] = s; s.set_meta("was", {"uid": int(b.uid), "type": String(b.type), "tx": int(b.tx), "ty": int(b.ty), "rot": rot})
+	s.position = Vector2((int(b.tx) + int(d.tw) / 2.0) * T, (int(b.ty) + int(d.th)) * T); world.ents.add_child(s); nodes[int(b.uid)] = s; s.set_meta("was", {"uid": int(b.uid), "type": String(b.type), "tx": int(b.tx), "ty": int(b.ty), "rot": rot, "row": int(b.get("row", 0)), "hang": int(b.get("hang", 0)), "pane": int(b.get("pane", -1))})
 	s.flip_h = b.get("flip", false) and rot == 0; s.self_modulate = DB.TINTS[int(b.get("tint", 0)) % DB.TINTS.size()][1]
 	_solid_b(b, true)
 	if DB.BUILDINGS[b.type].get("drag", false): return
@@ -1318,7 +1450,19 @@ func stop_placing() -> void:
 func _place_tile() -> Vector2i:
 	var d: Dictionary = DB.fix(placing, place_rot); var m := get_global_mouse_position()
 	var t := Vector2i(int(floor(m.x / T - int(d.tw) / 2.0 + 0.5)), int(floor(m.y / T - int(d.th) + 0.5)))
-	if Decor.spot(placing) == "wall": t.y = wall_row(Vector2i(t.x, int(floor(m.y / T))))      # 0.90.0: a wall piece snaps to the nearest back wall
+	var sp := Decor.spot(placing) if Decor.is_decor(placing) else ""
+	if sp == "wall":                                                   # 0.90.0: a wall piece snaps to the nearest back wall (0.93.0: or to the freestanding wall under the mouse)
+		var p := part_at(m)
+		if not p.is_empty():
+			var f: Array = Decor.FACES[String(p.type)]; place_hang = int(p.uid); t.x = clampi(t.x, int(p.tx), int(p.tx) + int(f[0]) - int(d.tw)); t.y = int(p.ty) + 1
+			place_row = 1 if int(f[1]) > 1 and m.y < t.y * T - ROW_SPLIT else 0
+		else:
+			place_hang = 0; t.y = wall_row(Vector2i(t.x, int(floor(m.y / T))))
+			place_row = 1 if m.y < t.y * T - ROW_SPLIT else 0
+		if Decor.is_tall(placing): place_row = 0
+	elif sp == "window":                                               # 0.93.0: a window piece goes in the pane nearest the mouse
+		place_pane = pane_at(m.x); var ps := panes()
+		if place_pane >= 0: t = Vector2i(int(floor((float(ps[place_pane][0]) + float(ps[place_pane][1])) / 2.0 / T)), world.shop_rect().end.y)
 	return t
 func wall_rooms() -> Array:
 	## The rooms whose back wall takes wall pieces: the shop floor, the back room, the loft and the room upstairs.
@@ -1337,26 +1481,86 @@ func wall_row(t: Vector2i) -> int:
 var skip_uid := 0              # 0.90.0: a piece being turned, which must not count as in its own way
 func _solid_b(b: Dictionary, on: bool) -> void:
 	## Mark a fixture's tiles as taken, or free them. Rugs and wall pieces take no floor.
-	if Decor.spot(String(b.type)) == "floor": _solid(rect_of(b), on)
-func _wall_why(type: String, t: Vector2i) -> String:
-	## 0.90.0: why a wall piece cannot hang here, or "".
-	var d: Dictionary = DB.fix(type, 0); var room: Rect2i = Rect2i()
-	for r in wall_rooms():
-		if r.position.y == t.y and t.x >= r.position.x and t.x + int(d.tw) <= r.end.x: room = r
-	if room.size == Vector2i.ZERO: return "Wall pieces hang on a room's back wall"
-	var gaps := []                                                   # the openings in that wall, with a tile spare on each side for their signs
-	if room == world.shop_rect(): gaps = [world.staff_door().x, world.bed_stair().x, world.stock_hatch().x]
-	elif room == world.back_rect():
-		gaps = [world.card_bin().x]
-		if world.has_loft(): gaps.append(world.loft_door().x)
-	elif room == world.up_rect():
-		for i in World.BEDROOMS: gaps.append(world.up_door(i).x)
-	for gx in gaps:
-		if t.x <= int(gx) + 2 and t.x + int(d.tw) - 1 >= int(gx) - 1: return "Keep the doorways clear"
+	if Decor.blocks(String(b.type)) or Decor.spot(String(b.type)) == "street": _solid(rect_of(b), on)      # 0.93.0: a freestanding wall, and a piece on the pavement, take their tiles too
+func wall_rows(type: String, row: int) -> Array: return [0, 1] if Decor.is_tall(type) else [clampi(row, 0, 1)]
+func _wall_why(type: String, t: Vector2i, info := {}) -> String:
+	## 0.90.0: why a wall piece cannot hang here, or "". 0.93.0: a wall has two rows; a tall piece takes both. info: its row and what it
+	## hangs on (place_info() when it is being placed).
+	if info.is_empty(): info = place_info()
+	var d: Dictionary = DB.fix(type, 0); var rows := wall_rows(type, int(info.get("row", 0))); var hang := int(info.get("hang", 0))
+	if hang != 0:                                                    # on a freestanding wall: within its face, in a row it has
+		var p := by_uid(hang)
+		if p.is_empty() or not Decor.FACES.has(String(p.type)): return "Hang it on a wall"
+		var f: Array = Decor.FACES[String(p.type)]
+		if t.x < int(p.tx) or t.x + int(d.tw) > int(p.tx) + int(f[0]) or t.y != int(p.ty) + 1: return "It is too wide for that wall"
+		if int(rows.max()) >= int(f[1]): return "Too tall for a half wall" if Decor.is_tall(type) else "A half wall has one row"
+	else:
+		var room: Rect2i = Rect2i()
+		for r in wall_rooms():
+			if r.position.y == t.y and t.x >= r.position.x and t.x + int(d.tw) <= r.end.x: room = r
+		if room.size == Vector2i.ZERO: return "Wall pieces hang on a room's back wall, or on a freestanding wall"
+		var gaps := []                                                   # the openings in that wall, with a tile spare on each side for their signs
+		if room == world.shop_rect(): gaps = [world.staff_door().x, world.bed_stair().x, world.stock_hatch().x]
+		elif room == world.back_rect():
+			gaps = [world.card_bin().x]
+			if world.has_loft(): gaps.append(world.loft_door().x)
+		elif room == world.up_rect():
+			for i in World.BEDROOMS: gaps.append(world.up_door(i).x)
+			gaps.append(world.up_door(World.MIRROR_DOOR).x + 3)              # and the mirror
+		for gx in gaps:
+			if t.x <= int(gx) + 2 and t.x + int(d.tw) - 1 >= int(gx) - 1: return "Keep the doorways clear"
 	for b in G.state.buildings:
-		if int(b.get("uid", 0)) == skip_uid or (not moving.is_empty() and is_same(b, moving)) or Decor.spot(String(b.type)) != "wall" or int(b.ty) != t.y: continue
+		if int(b.get("uid", 0)) == skip_uid or (not moving.is_empty() and is_same(b, moving)) or Decor.spot(String(b.type)) != "wall" or int(b.ty) != t.y or int(b.get("hang", 0)) != hang: continue
 		var bw := int(DB.fix(String(b.type), 0).tw)
-		if t.x < int(b.tx) + bw and int(b.tx) < t.x + int(d.tw): return "Something already hangs there"
+		if t.x < int(b.tx) + bw and int(b.tx) < t.x + int(d.tw):
+			for rw in wall_rows(String(b.type), int(b.get("row", 0))):
+				if rw in rows: return "Something already hangs there"
+	return ""
+func _over_why(type: String, t: Vector2i, rot: int) -> String:
+	## 0.93.0: why a ceiling piece cannot hang here, or "". It leaves the floor free, but two cannot hang in one place, and it must be far
+	## enough from the back wall to be seen hanging over the floor.
+	var d: Dictionary = DB.fix(type, rot); var r := Rect2i(t.x, t.y, int(d.tw), int(d.th)); var room: Rect2i = world.room_at(t)
+	if not room.encloses(r): return "It does not fit there"
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			if world.shop_side(Vector2i(x, y)) not in ["front", "back"]: return "Not over the floor"
+	if r.position.y < room.position.y + 4: return "Hang it further from the back wall"
+	for b in G.state.buildings:
+		if int(b.get("uid", 0)) == skip_uid or (not moving.is_empty() and is_same(b, moving)) or Decor.spot(String(b.type)) != "over": continue
+		if rect_of(b).intersects(r): return "Something already hangs there"
+	return ""
+func _street_why(type: String, t: Vector2i, rot: int) -> String:
+	## 0.93.0: why an outside piece cannot stand here, or "": on the pavement along the front wall, clear of the door and of the window boxes.
+	var d: Dictionary = DB.fix(type, rot); var r := Rect2i(t.x, t.y, int(d.tw), int(d.th))
+	if not street_rect().encloses(r): return "Outside pieces stand on the pavement in front of the shop"
+	var dc := door_cols()
+	if r.position.x < dc.y and r.end.x > dc.x: return "Keep the way to the door clear"
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			world._need(x, y)
+			if world.solid[y * World.N + x] & 4 != 0: return "Something is in the way"
+	if r.position.y == street_rect().position.y:                     # the front row: not in front of a window box
+		var px0 := float(r.position.x * T); var px1 := float(r.end.x * T); var ps := panes()
+		for b in G.state.buildings:
+			if Decor.slot(String(b.type)) != "box" or Decor.spot(String(b.type)) != "window" or (not moving.is_empty() and is_same(b, moving)): continue
+			var i := pane_of(b)
+			if i >= 0 and i < ps.size() and px0 < float(ps[i][1]) - 4.0 and px1 > float(ps[i][0]) + 4.0: return "A window box is there"
+	return ""
+func _window_why(type: String, info := {}) -> String:
+	## 0.93.0: why a window piece cannot go in this pane, or "": one in the glass and one in the box under it, and a box only where nothing stands in front.
+	if info.is_empty(): info = place_info()
+	var i := int(info.get("pane", -1)); var ps := panes()
+	if i < 0 or i >= ps.size(): return "Window pieces go in the shop window"
+	var sl := Decor.slot(type)
+	for b in G.state.buildings:
+		if int(b.get("uid", 0)) == skip_uid or (not moving.is_empty() and is_same(b, moving)) or Decor.spot(String(b.type)) != "window": continue
+		if pane_of(b) == i and Decor.slot(String(b.type)) == sl: return "That pane has one already" if sl == "glass" else "That window has a box already"
+	if sl == "box":
+		var sr := street_rect(); var y := sr.position.y
+		for x in range(int(floor(float(ps[i][0]) / T)), int(ceil(float(ps[i][1]) / T))):
+			if x * T + T <= float(ps[i][0]) + 4.0 or x * T >= float(ps[i][1]) - 4.0: continue
+			world._need(x, y)
+			if world.solid[y * World.N + x] & 4 != 0: return "Something stands in front of that window"
 	return ""
 func _rug_why(type: String, t: Vector2i, rot: int) -> String:
 	## 0.90.0: why a rug cannot lie here, or "". It goes under furniture, but not on another rug.
@@ -1369,13 +1573,20 @@ func _rug_why(type: String, t: Vector2i, rot: int) -> String:
 		if int(b.get("uid", 0)) == skip_uid or (not moving.is_empty() and is_same(b, moving)) or Decor.spot(String(b.type)) != "rug": continue
 		if rect_of(b).intersects(r): return "There is a rug there already"
 	return ""
-func can_place(type: String, t: Vector2i, rot := -1, free := false) -> String:
+func can_place(type: String, t: Vector2i, rot := -1, free := false, info := {}) -> String:
 	if rot < 0: rot = place_rot
-	if Decor.is_decor(type) and Decor.spot(type) != "floor":            # 0.90.0: wall pieces and rugs have rules of their own
+	var paid := moving.is_empty() and not free and G.stored(type) <= 0 and not G.can_pay(DB.BUILDINGS[type].cost)      # 0.93.0: a piece from storage costs nothing
+	if Decor.is_decor(type) and (Decor.spot(type) not in ["floor", "part"] or (can_go_out(type) and street_rect().has_point(t))):      # 0.90.0: wall pieces and rugs have rules of their own (0.93.0: and ceiling, window and outside pieces)
 		if not world.in_shop(): return "Decorations go inside your shop"
-		var why_d := _wall_why(type, t) if Decor.spot(type) == "wall" else _rug_why(type, t, rot)
+		var why_d := ""
+		match Decor.spot(type):
+			"wall": why_d = _wall_why(type, t, info)
+			"rug": why_d = _rug_why(type, t, rot)
+			"over": why_d = _over_why(type, t, rot)
+			"window": why_d = _window_why(type, info)
+			_: why_d = _street_why(type, t, rot)
 		if why_d != "": return why_d
-		if moving.is_empty() and not free and not G.can_pay(DB.BUILDINGS[type].cost): return "Not enough materials"
+		if paid: return "Not enough materials"
 		return ""
 	var d: Dictionary = DB.fix(type, rot); var room_r: Rect2i = world.shop_rect(); var want := DB.side_of(type)
 	if not world.in_shop(): return "Fixtures go inside your shop"
@@ -1413,36 +1624,79 @@ func can_place(type: String, t: Vector2i, rot := -1, free := false) -> String:
 			elif world.solid[c.y * World.N + c.x] & 4 != 0: return "Leave room to stand in front of it"
 	var pr: Vector2i = world.tile_of(world.player.position)
 	if Rect2i(t.x, t.y, int(d.tw), int(d.th)).has_point(pr): return "You are standing there"
-	if moving.is_empty() and not free and not G.can_pay(DB.BUILDINGS[type].cost): return "Not enough materials"
+	if paid: return "Not enough materials"
 	return ""
 
-func _ghost_tick() -> void:
-	var t := _place_tile(); var d: Dictionary = DB.fix(placing, place_rot)
+func ghost_pose(type: String, t: Vector2i, rot: int, info: Dictionary) -> void:
+	## Where the ghost stands: a fixture on its tiles, a wall piece on its wall in its row, a window piece in its pane.
+	var d: Dictionary = DB.fix(type, rot); var gl := int(moving.get("lvl", 1)) if not moving.is_empty() else 1
+	ghost.texture = DB.fixture_tex(type, rot, gl); ghost.centered = false; ghost.z_index = 0
+	ghost.offset = Vector2(-int(d.w) / 2, -int(d.h) + 2 - int(d.get("pad", 0)))
 	ghost.position = Vector2((t.x + int(d.tw) / 2.0) * T, (t.y + int(d.th)) * T)
+	if Decor.is_decor(type) and Decor.spot(type) == "wall": ghost.position.y = t.y * T + 1; ghost.offset.y += T - 1 - (Decor.ROW_LIFT if int(info.get("row", 0)) == 1 and not Decor.is_tall(type) else 0)
+	elif Decor.is_decor(type) and Decor.spot(type) == "window":
+		var b := {"type": type, "pane": int(info.get("pane", -1))}; _window_pose(b, ghost)
+		if Decor.slot(type) == "glass": ghost.z_index = -7
+
+func _ghost_tick() -> void:
+	var t := _place_tile()
+	ghost_pose(placing, t, place_rot, place_info())
 	var why := can_place(placing, t)
 	ghost.modulate = Color(0.7, 1.0, 0.7, 0.8) if why == "" else Color(1.0, 0.45, 0.4, 0.8)
 	world.hud.set_place_hint(why)
 	queue_redraw()
 
+func place_box(type: String, t: Vector2i, rot: int, info: Dictionary) -> Rect2:
+	## 0.93.0: the outline that shows where a piece would go: its tiles, or its stretch of wall and its row, or its pane.
+	var d: Dictionary = DB.fix(type, rot); var sp := Decor.spot(type) if Decor.is_decor(type) else ""
+	if sp == "wall":
+		var rows := wall_rows(type, int(info.get("row", 0))); var top := t.y * T - 3 - ROW_SPLIT + 3 - (Decor.ROW_LIFT if rows.max() == 1 else 0) - 3
+		var bot := t.y * T - 3 - (Decor.ROW_LIFT if rows.min() == 1 else 0)
+		return Rect2(t.x * T, top, int(d.tw) * T, bot - top)
+	if sp == "window":
+		var ps := panes(); var i := int(info.get("pane", -1)); var y1 := float(world.shop_rect().end.y * T)
+		if i < 0 or i >= ps.size(): return Rect2()
+		return Rect2(float(ps[i][0]), y1 + ShopFront.SILL - 7.0, float(ps[i][1]) - float(ps[i][0]), 16.0) if Decor.slot(type) == "box" else Rect2(float(ps[i][0]), y1 + 1.0, float(ps[i][1]) - float(ps[i][0]), 12.0)
+	return Rect2(t.x * T, t.y * T, int(d.tw) * T, int(d.th) * T)
+
 func _draw() -> void:
 	if placing == "": return
-	var t := _place_tile(); var d: Dictionary = DB.fix(placing, place_rot)
-	var ok := can_place(placing, t) == ""; var wall := Decor.spot(placing) == "wall"
-	var box := Rect2(t.x * T, t.y * T - (34 if wall else 0), int(d.tw) * T, 34 if wall else int(d.th) * T)      # 0.90.0: a wall piece marks the stretch of wall it takes
+	var t := _place_tile(); var d: Dictionary = DB.fix(placing, place_rot); var info := place_info()
+	var ok := can_place(placing, t) == ""; var sp := Decor.spot(placing) if Decor.is_decor(placing) else ""
+	var box := place_box(placing, t, place_rot, info)
+	# 0.93.0: first, every place a piece of this kind may go: the walls and their two rows, the freestanding walls, the panes, the pavement, the rooms
+	var hint := Color(0.6, 1.0, 0.6, 0.35)
+	if sp == "wall":
+		for rr in wall_rooms():
+			var y0 := float(rr.position.y * T)
+			draw_rect(Rect2(rr.position.x * T, y0 - 3 - ROW_SPLIT - Decor.ROW_LIFT, rr.size.x * T, ROW_SPLIT + Decor.ROW_LIFT), hint, false, 1.0)
+			draw_line(Vector2(rr.position.x * T, y0 - 3 - ROW_SPLIT + 3), Vector2(rr.end.x * T, y0 - 3 - ROW_SPLIT + 3), Color(0.6, 1.0, 0.6, 0.18), 1.0)
+		for p in G.state.buildings:
+			if Decor.FACES.has(String(p.type)): draw_rect(face_of(p), hint, false, 1.0)
+	elif sp == "window":
+		for i in panes().size():
+			for sl in ["glass", "box"]:
+				if Decor.slot(placing) == sl: draw_rect(place_box(placing, t, 0, {"pane": i}), hint, false, 1.0)
+	elif sp == "street" or (can_go_out(placing) and street_rect().has_point(t)):
+		var sr := street_rect(); var dc := door_cols()
+		draw_rect(Rect2(sr.position.x * T, sr.position.y * T, (dc.x - sr.position.x) * T, sr.size.y * T), hint, false, 1.0)
+		draw_rect(Rect2(dc.y * T, sr.position.y * T, (sr.end.x - dc.y) * T, sr.size.y * T), hint, false, 1.0)
+	else:
+		var want := DB.side_of(placing)                    # outline the room, or rooms, this piece may stand in
+		var rooms := [[world.shop_rect(), "front"], [world.back_rect(), "back"]]
+		if world.has_loft(): rooms.append([world.loft_rect(), "back"])
+		rooms.append([world.up_rect(), "back"])
+		for rr in rooms:
+			if want == "any" or want == rr[1]: draw_rect(Rect2(Vector2(rr[0].position) * T, Vector2(rr[0].size) * T), Color(0.6, 1.0, 0.6, 0.45), false, 1.0)
 	draw_rect(box, Color(0.5, 1.0, 0.5, 0.25) if ok else Color(1.0, 0.3, 0.3, 0.25))
 	draw_rect(box, Color(0.8, 1.0, 0.8, 0.9) if ok else Color(1.0, 0.5, 0.5, 0.9), false, 1.0)
+	if sp == "over":                                                   # a ceiling piece: a line up from its tiles to where it hangs
+		var c := box.get_center(); draw_line(Vector2(c.x, box.position.y), Vector2(c.x, box.position.y - 40), Color(0.8, 1.0, 0.8, 0.5) if ok else Color(1.0, 0.5, 0.5, 0.5), 1.0)
 	if ok and Decor.is_decor(placing) and moving.is_empty():               # 0.90.0: what it would add to the shop's appeal, here
 		var gain := G.appeal_if(placing, t.x, t.y, place_rot) - G.appeal(); var f: Font = DB.fonts["Jersey10-Regular"]
 		var txt := "+%d appeal" % int(round(gain)) if gain >= 0.5 else "+%.1f appeal" % gain
-		var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x; var at := Vector2(box.get_center().x - tw / 2.0, box.position.y - 4)
+		var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x; var at := Vector2(box.get_center().x - tw / 2.0, box.position.y - 4 if sp not in ["wall", "window"] else box.end.y + 12)      # 0.93.0: under a wall or window piece, clear of the hint over the screen
 		draw_string_outline(f, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 4, Color("1a1420")); draw_string(f, at, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("ffe08a") if gain >= 1.0 else Color("d8d0c0"))
-	var want := DB.side_of(placing)                    # outline the room, or rooms, this piece may stand in
-	var rooms := [[world.shop_rect(), "front"], [world.back_rect(), "back"]]
-	if world.has_loft(): rooms.append([world.loft_rect(), "back"])
-	rooms.append([world.up_rect(), "back"])
-	for rr in rooms:
-		if wall: draw_rect(Rect2(rr[0].position.x * T, rr[0].position.y * T - 34, rr[0].size.x * T, 34), Color(0.6, 1.0, 0.6, 0.35), false, 1.0)      # 0.90.0: the walls it may hang on
-		elif want == "any" or want == rr[1]: draw_rect(Rect2(Vector2(rr[0].position) * T, Vector2(rr[0].size) * T), Color(0.6, 1.0, 0.6, 0.45), false, 1.0)
 	if DB.BUILDINGS[placing].kind not in ["decor", "road"]:                    # an arrow on the side it faces: where staff and customers will stand
 		var fr := Rect2(t.x * T, t.y * T, int(d.tw) * T, int(d.th) * T); var dir := Vector2(DB.FACE[place_rot]); var c := fr.get_center() + dir * (fr.size * 0.5 + Vector2(4, 4))
 		var side := Vector2(-dir.y, dir.x); var col := Color(1.0, 0.95, 0.6, 0.95)
@@ -1452,32 +1706,50 @@ func try_place() -> void:
 	if not moving.is_empty(): move_to(_place_tile()); return
 	if is_paving(): return
 	if place_at(placing, _place_tile()):
-		if not G.can_pay(DB.BUILDINGS[placing].cost) or DB.BUILDINGS[placing].kind not in ["decor", "road", "home"]: stop_placing()
+		if (not G.can_pay(DB.BUILDINGS[placing].cost) and G.stored(placing) <= 0) or DB.BUILDINGS[placing].kind not in ["decor", "road", "home"]: stop_placing()
 
-func move_to(t: Vector2i) -> bool:
-	if moving.is_empty() or can_place(placing, t) != "": Sfx.play("error"); return false
-	if true:
-		var b := moving; var keep: Array = [b.get("flip", false), int(b.get("tint", 0))]
-		_remove_node(b); moving = {}; b.tx = t.x; b.ty = t.y; b.flip = keep[0] and place_rot == 0; b.tint = keep[1]; b.rot = place_rot
-		if b.type == "town_hall": G.state.hall = [t.x, t.y]
-		var r := rect_of(b)
-		if Decor.spot(String(b.type)) == "floor": world.clear_props(r)
-		if not _small(b.type): _pave(r)
-		_add_node(b); world.rebake(r.grow(2)); Sfx.play("place"); world.fx("dust", 4, nodes[int(b.uid)].position, 0, Color.WHITE, 12.0, 3.0)
-		stop_placing(); G.changed.emit(); return true
-	return false
+func _set_spot(b: Dictionary, t: Vector2i, info: Dictionary) -> void:
+	## 0.93.0: write where a piece goes into it: its tiles, and for a wall piece its row and what it hangs on, for a window piece its pane.
+	b.tx = t.x; b.ty = t.y
+	for k in ["row", "hang", "pane"]: b.erase(k)
+	if not Decor.is_decor(String(b.type)): return
+	match Decor.spot(String(b.type)):
+		"wall":
+			if int(info.get("row", 0)) == 1 and not Decor.is_tall(String(b.type)): b["row"] = 1
+			if int(info.get("hang", 0)) != 0: b["hang"] = int(info.hang)
+		"window": b["pane"] = int(info.get("pane", -1))
 
-func place_at(type: String, t: Vector2i) -> bool:
-	var why := can_place(type, t)
+func move_to(t: Vector2i, info := {}) -> bool:
+	if info.is_empty(): info = place_info()
+	if moving.is_empty() or can_place(placing, t, -1, false, info) != "": Sfx.play("error"); return false
+	var b := moving; var keep: Array = [b.get("flip", false), int(b.get("tint", 0))]; var old := Vector2i(int(b.tx), int(b.ty))
+	_remove_node(b); moving = {}; _set_spot(b, t, info); b.flip = keep[0] and place_rot == 0; b.tint = keep[1]; b.rot = place_rot
+	if b.type == "town_hall": G.state.hall = [t.x, t.y]
+	var r := rect_of(b)
+	if Decor.blocks(String(b.type)): world.clear_props(r)
+	if not _small(b.type): _pave(r)
+	_add_node(b)
+	if Decor.FACES.has(String(b.type)):                                 # 0.93.0: what hangs on a freestanding wall goes with it
+		for h in hung_on(int(b.uid)):
+			if nodes.has(int(h.uid)): _remove_node(h)
+			h.tx = int(h.tx) + t.x - old.x; h.ty = int(h.ty) + t.y - old.y; _add_node(h)
+	world.rebake(r.grow(2)); Sfx.play("place"); world.fx("dust", 4, nodes[int(b.uid)].position, 0, Color.WHITE, 12.0, 3.0)
+	stop_placing(); G.changed.emit(); return true
+
+func place_at(type: String, t: Vector2i, info := {}) -> bool:
+	if info.is_empty(): info = place_info()
+	var why := can_place(type, t, -1, false, info)
 	if why != "": Sfx.play("error"); return false
 	var d: Dictionary = DB.fix(type, place_rot)
-	G.pay(DB.BUILDINGS[type].cost)
+	if G.stored(type) > 0: G.unstore(type)                              # 0.93.0: a piece you put away comes out of storage first
+	else: G.pay(DB.BUILDINGS[type].cost)
 	if DB.BUILDINGS[type].kind == "road":
 		set_road(t, 1 if type == "road" else 2); Sfx.play("step", 0.8); G.changed.emit(); return true
 	var b := {"uid": G.uid(), "type": type, "tx": t.x, "ty": t.y, "lvl": 1, "prog": 0.0, "on": true, "rot": place_rot}
+	_set_spot(b, t, info)
 	G.state.buildings.append(b)
 	var r := Rect2i(t.x, t.y, int(d.tw), int(d.th))
-	if Decor.spot(type) == "floor": world.clear_props(r)
+	if Decor.blocks(type) and not outside(b): world.clear_props(r)
 	if not _small(type): _pave(r); G.state.roads = G.state.roads.filter(func(q): return int(q[2]) >= 0 or not r.grow(2).has_point(Vector2i(int(q[0]), int(q[1]))))
 	_add_node(b); world.rebake(r.grow(2))
 	if Decor.is_decor(type): Sfx.play("place", 1.3); world.puff(nodes[int(b.uid)].position + Vector2(0, -8), 6, Color("fff0b0"), 10.0, 0.4)      # 0.90.0
@@ -1490,18 +1762,33 @@ func place_at(type: String, t: Vector2i) -> bool:
 	return true
 
 func demolish(b: Dictionary) -> void:
+	## Take a fixture down: half of what it cost comes back. 0.93.0: a decoration is put away in storage instead, to be placed again for
+	## nothing (and so is everything hung on a freestanding wall that is taken down).
+	if Decor.is_decor(String(b.type)): store(b); return
 	var cost: Dictionary = DB.BUILDINGS[b.type].cost
 	for k in cost: G.add(k, int(cost[k]) / 2)
 	_remove_node(b)
 	G.state.buildings.erase(b); G.cases_tidy(); G.changed.emit(); Sfx.play("place", 0.6)
+func store(b: Dictionary, quiet := false) -> void:
+	for h in hung_on(int(b.get("uid", 0))): store(h, true)
+	if nodes.has(int(b.uid)): _remove_node(b)
+	G.state.buildings.erase(b); G.unstore(String(b.type), -1)
+	if not quiet: G.changed.emit(); Sfx.play("place", 0.6); world.puff(Vector2((int(b.tx) + 0.5) * T, (int(b.ty) + 0.5) * T), 5, Color("e8dcc0"), 8.0, 0.35)
 
 func _remove_node(b: Dictionary) -> void:
 	_solid_b(b, false)
 	var n: Sprite2D = nodes[int(b.uid)]
 	if n.has_meta("light"): n.get_meta("light").queue_free()
+	if n.has_meta("shadow") and is_instance_valid(n.get_meta("shadow")): n.get_meta("shadow").queue_free()
 	n.queue_free(); nodes.erase(int(b.uid))
-	if Decor.spot(String(b.type)) == "wall" and room != null: room.queue_redraw()      # 0.90.0: the wall's own dressing comes back
+	if Decor.spot(String(b.type)) == "wall" and room != null: room.queue_redraw(); room.wall_rev += 1      # 0.90.0: the wall's own dressing comes back
 	things = things.filter(func(th): return int(th.get("uid", 0)) != int(b.uid))
+
+func net_look() -> void:
+	## 0.93.0: playing together, someone changed a room's finish or the shop's paint: draw them again.
+	if room != null: room.wall_rev += 1; room.queue_redraw()
+	if front != null: front.rebuild()
+	if facade != null: refresh_facade()
 
 func net_sync() -> void:
 	## Playing together: another player built, moved, turned or removed something. Make what stands here match the shop as it now is.
@@ -1511,7 +1798,8 @@ func net_sync() -> void:
 	for uid in nodes.keys():
 		var n: Sprite2D = nodes[uid]; var was: Dictionary = n.get_meta("was", {}); var b = want.get(uid)
 		if was.is_empty(): continue
-		if b == null or String(b.type) != String(was.type) or int(b.tx) != int(was.tx) or int(b.ty) != int(was.ty) or posmod(int(b.get("rot", 0)), 4) != int(was.rot): _remove_node(was)
+		if b == null or String(b.type) != String(was.type) or int(b.tx) != int(was.tx) or int(b.ty) != int(was.ty) or posmod(int(b.get("rot", 0)), 4) != int(was.rot) \
+				or int(b.get("row", 0)) != int(was.get("row", 0)) or int(b.get("hang", 0)) != int(was.get("hang", 0)) or int(b.get("pane", -1)) != int(was.get("pane", -1)): _remove_node(was)
 	for uid in want:
 		if not nodes.has(uid): _add_node(want[uid])
 		else: restyle(want[uid])
@@ -1524,7 +1812,7 @@ func turn(b: Dictionary) -> bool:
 	## Turn a fixture where it stands, a quarter turn at a time, to the next way it fits. A long fixture swings about its middle.
 	if not can_turn(String(b.type)): return false
 	var old := rect_of(b); var keep := posmod(int(b.get("rot", 0)), 4); var cen := Vector2(old.position) + Vector2(old.size) / 2.0
-	var blocks: bool = Decor.spot(String(b.type)) == "floor"; skip_uid = int(b.uid)      # 0.90.0: a rug does not block the floor, and must not clear what stands on it
+	var blocks: bool = Decor.blocks(String(b.type)); skip_uid = int(b.uid)      # 0.90.0: a rug does not block the floor, and must not clear what stands on it
 	if blocks: _solid(old, false)
 	for k in [1, 2, 3]:
 		var r = (keep + k) % turns_of(String(b.type)); var d := DB.fix(b.type, r)
@@ -1538,7 +1826,9 @@ func turn(b: Dictionary) -> bool:
 		if blocks: _solid(old, true)
 		skip_uid = 0; _remove_node(b); b.rot = r; b.tx = t.x; b.ty = t.y; b.flip = false
 		if b.type == "town_hall": G.state.hall = [t.x, t.y]
-		_add_node(b); world.rebake(old.merge(rect_of(b)).grow(2)); Sfx.play("place", 1.0); G.changed.emit(); return true
+		_add_node(b)
+		for h in hung_on(int(b.uid)): store(h, true)                      # 0.93.0: a freestanding wall turned round puts what hung on it away
+		world.rebake(old.merge(rect_of(b)).grow(2)); Sfx.play("place", 1.0); G.changed.emit(); return true
 	if blocks: _solid(old, true)
 	skip_uid = 0; Sfx.play("error"); return false
 

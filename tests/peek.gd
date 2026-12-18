@@ -2611,7 +2611,8 @@ func _ready() -> void:
 		G.toast.emit("Level 4. Spend your skill point: %s." % G.key_name("skills"), "star"); G.tip_shown.emit("Your goal is under your health bar. %s shows them all." % G.key_name("journal")); await wait(0.6); await shot("text90_toast")
 		hud.slides(DB.INTRO, func(): pass, G.state.town_name); await wait(1.2); await shot("text90_intro0")
 	if want("ui90"): await _ui90(w, hud, p)                             # 0.90.0: every redesigned window, and the HUD in the shop, the city, a fight, a dungeon and at night
-	if only_has("decor90"): await _decor90(w, hud, p)                  # 0.90.0: a bare shop, then dressed in different sets; the build menu's Decor shelf; appeal
+	if only_has("decor90"): await _decor90(w, hud, p)
+	if only_has("decor93"): await _decor93(w, hud, p)                  # 0.93.0: clear walls, wall rows, freestanding walls, ceiling, windows, the pavement, finishes                  # 0.90.0: a bare shop, then dressed in different sets; the build menu's Decor shelf; appeal
 	if want("nodes91"):                                                # 0.91.0: the ore nodes up close on each region's ground, where they lie in the zones, and blimp stations on the map
 		var wn = hud.world; hud.close_window(false)
 		if not wn.zone.is_empty(): wn.leave()
@@ -2805,6 +2806,53 @@ func _ui90(w, hud, p) -> void:
 func _d90_clear(w) -> void:
 	for b in G.state.buildings.duplicate():
 		if Decor.is_decor(String(b.type)): w.town._remove_node(b); G.state.buildings.erase(b)
+func _d93_put(w, type: String, t: Vector2i, info := {}) -> void:
+	## Place a piece as the player would (its rules checked), with its row, freestanding wall or pane.
+	var why: String = w.town.can_place(type, t, 0, true, info)
+	if why != "": print("DECOR93 cannot place %s at %s %s: %s" % [type, str(t), str(info), why]); return
+	w.town._put93(type, t, info)
+func _decor93(w, hud, p) -> void:
+	G.state.hall_level = 4; G.state.gold = 900000; G.state["rep"] = 9000; G.state["charts"] = [1, 2, 3]
+	for k in DB.ITEM_ORDER: G.state.items[k] = 900
+	w.rebuild_shop(); w.town.refresh_facade(); await wait(0.3)
+	var fr: Rect2i = w.shop_rect(); var tw = w.town; print("DECOR93 front ", fr, " back ", w.back_rect(), " street ", tw.street_rect(), " panes ", tw.panes())
+	G.state.time = DB.DAY_LEN * 0.45; hud.visible = false
+	G.state["decor93"] = false; G.state["day"] = 5; tw.migrate93(); print("DECOR93 store ", G.state.decor_store)
+	for b in G.state.buildings: print("DECOR93 has ", b.type, " ", b.tx - fr.position.x, ",", b.ty - fr.position.y, " ", b.get("row", ""), b.get("pane", ""))
+	p.position = Vector2(fr.get_center()) * 16.0 + Vector2(0, -20); w._limits(); await wait(0.8); await shot("d93_bare_back")
+	p.position = Vector2(fr.get_center().x, fr.end.y) * 16.0; w._limits(); await wait(0.6); await shot("d93_bare_front")
+	# finishes, two rows on the back wall, a freestanding wall with pieces on it, the ceiling, the windows, the pavement
+	G.state["finish"] = {"front": {"wall": "damask", "floor": "parquet"}, "back": {"wall": "stone", "floor": "flag"}}
+	tw.net_look()
+	var y0 := fr.position.y
+	for it in [["d_tapestry", 1, 0], ["d_framed_card", 4, 1], ["d_poster", 6, 1], ["d_wall_clock", 4, 0], ["d_plaque", 6, 0], ["d_royal_banner", 9, 0], ["d_garland", 11, 1], ["d_porthole", 30, 0], ["d_realm_map", 32, 1], ["d_shields", 32, 0]]:
+		_d93_put(w, String(it[0]), Vector2i(fr.position.x + int(it[1]), y0), {"row": int(it[2]), "hang": 0})
+	_d93_put(w, "d_display_wall", fr.position + Vector2i(5, 5))
+	var pw: Dictionary = {}
+	for b in G.state.buildings: if b.type == "d_display_wall": pw = b
+	if not pw.is_empty():
+		_d93_put(w, "d_framed_card", Vector2i(int(pw.tx), int(pw.ty) + 1), {"row": 0, "hang": int(pw.uid)})
+		_d93_put(w, "d_poster", Vector2i(int(pw.tx) + 2, int(pw.ty) + 1), {"row": 1, "hang": int(pw.uid)})
+	_d93_put(w, "d_pillar", fr.position + Vector2i(26, 6))
+	_d93_put(w, "d_half_wall", fr.position + Vector2i(14, 7))
+	for it in [["d_string_lights", 12, 6], ["d_chandelier", 20, 7], ["d_paper_lanterns", 28, 8], ["d_bunting", 6, 9]]: _d93_put(w, String(it[0]), fr.position + Vector2i(int(it[1]), int(it[2])))
+	var ps: Array = tw.panes()
+	var wins := ["d_win_cards", "d_win_curtains", "d_win_holly", "d_win_lights", "d_win_paint", "d_win_cards"]
+	for i in ps.size(): _d93_put(w, wins[i % wins.size()], Vector2i(fr.position.x + 1, fr.end.y), {"pane": i})
+	var sr: Rect2i = tw.street_rect()
+	for it in [["d_planter_box", 0, 1], ["d_topiary", 3, 1], ["d_card_spinner", sr.size.x - 4, 1], ["d_flower_barrel", sr.size.x - 1, 1]]: _d93_put(w, String(it[0]), sr.position + Vector2i(int(it[1]), int(it[2])))
+	G.appeal(true); print("DECOR93 appeal %d traffic x%.2f" % [int(G.appeal(true)), G.traffic()])
+	p.position = Vector2(fr.get_center()) * 16.0 + Vector2(0, -20); w._limits(); await wait(1.0); await shot("d93_dressed_back")
+	p.position = Vector2(fr.get_center().x, fr.end.y) * 16.0; w._limits(); await wait(0.6); await shot("d93_dressed_front")
+	G.state.time = DB.DAY_LEN * 0.95; await wait(1.6); await shot("d93_night_front")
+	p.position = Vector2(fr.get_center()) * 16.0 + Vector2(0, -20); w._limits(); await wait(0.8); await shot("d93_night_back")
+	G.state.time = DB.DAY_LEN * 0.45; hud.visible = true; await wait(0.6)
+	tw.start_placing("d_framed_card"); var vp: Vector2 = get_viewport().get_canvas_transform() * (Vector2(fr.position.x + 16, fr.position.y - 1.6) * 16.0)
+	get_viewport().warp_mouse(vp); await wait(0.4); await shot("d93_place_high"); tw.stop_placing()
+	tw.start_placing("d_win_flowers"); vp = get_viewport().get_canvas_transform() * (Vector2(fr.position.x + 6, fr.end.y + 1) * 16.0)
+	p.position = Vector2(fr.get_center().x, fr.end.y) * 16.0; w._limits(); await wait(0.3)
+	vp = get_viewport().get_canvas_transform() * (Vector2(fr.position.x + 6, fr.end.y + 1) * 16.0); get_viewport().warp_mouse(vp); await wait(0.4); await shot("d93_place_window"); tw.stop_placing()
+
 func _d90_put(w, type: String, t: Vector2i, rot := 0) -> void:
 	w.town.place_rot = rot; var why: String = w.town.can_place(type, t, rot, true)
 	if why != "": print("DECOR90 cannot place %s at %s: %s" % [type, str(t), why]); return
