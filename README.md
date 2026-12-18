@@ -234,6 +234,16 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 0.94.0: Easier blocking, the crossbow, and the card game and stock screens reworked.**
+- **Seeing an attack coming:** every enemy blow, a plain bite or sting too, now marks the ground where it will land while the enemy winds up, and the wind-ups are a little longer. In the last moment before the blow the mark turns gold and a short tick sounds once: that is the moment to block or parry.
+- **Swings that come in toward the target:** facing up or down the screen, the axe, pickaxe and other tools now start out wide on the hand that holds them and swing in toward the tree or rock, rather than from the chest outward. Weapon swings were checked the same way.
+- **The crossbow:** each pull fires one bolt. Its bolts now strike plants, trees, rocks and anything else you can gather, so you can harvest with it as with any other weapon.
+- **Looking at a creature in the card game:** the panel is much shorter. Its numbers sit on one line, its strike, ability and gear each take one small line with an icon, and what is on it (poisoned, chilled, shielded and so on) shows as small colored tags.
+- **What was played:** a "Played" strip along the top lists every card played this match, newest first, ringed blue for yours and red for the rival's. Point at one to see it whole and who played it in which round. A rival's trap stays face down until it goes off.
+- **The rival's card shown:** when the rival plays a card, it flies out beside them face up for a moment before it takes effect.
+- **The Cards page:** the grid of your cards is larger (9 across), with element filters, a "Not in deck" filter and a sort button. Your deck is a list on the right. Clicking a card in the deck shows it with a "Take out of deck" button, so a click alone no longer takes it out. Spells have the same layout, with filters by kind.
+- **The stock window:** what you carry and what the stock holds are shown as two grids of tiles, with filters for materials, food, ink and paper, and crafted goods. Pick a tile and the bar along the bottom moves 1, 10 or all of it either way. Double-click a tile to move it at once, and "Store everything" empties your bag into the stock.
+
 **Changes in 0.93.0: Decorating reworked.**
 - **Bare walls to start:** the cases, frames, posters, crates and boxes that used to be drawn along the walls and in the back room are gone. Walls keep only their doors, windows, signs and lamps, so everything you see is something you placed. An older save gets each removed piece back as a free decoration in storage, and the pieces that stood on the pavement stay there as pieces you can move.
 - **Two rows on a back wall:** a wall piece goes high up or at eye level, so one wall holds twice as much. Tall pieces such as tapestries take both rows.

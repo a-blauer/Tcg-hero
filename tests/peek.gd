@@ -1099,6 +1099,65 @@ func _ready() -> void:
 		for n in w.ents.get_children(): if n is Projectile and n.friendly: nb += 1
 		print("F94 dash bolts ", nb)
 		p.auto_aim = Vector2.ZERO; hud.visible = true
+	if only_has("show94"):                                             # 0.94.0: pictures for the change list: the bite's warning before and at the block moment, the axe swing from the front, a crossbow bolt into a plant
+		var F := "/tmp/show94"; DirAccess.make_dir_recursive_absolute(F); get_viewport().warp_mouse(Vector2(1270, 10))
+		w.leave(); w.arrive("meadow"); var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 3.0)) * DB.TILE
+		p.position = home; w._limits(); hud.visible = false; G.state.player.level = 20; G.recalc(); G.state.time = DB.DAY_LEN * 3.45; w.spawn_t = 99999.0; await wait(0.6)
+		for cc in w.creatures: if is_instance_valid(cc): cc.queue_free()
+		w.creatures.clear()
+		var grab := func(nm: String, at: Vector2, half: Vector2) -> void:
+			await RenderingServer.frame_post_draw
+			var im: Image = get_viewport().get_texture().get_image(); var c := Vector2i(Vector2(im.get_size()) * 0.5 + (at - w.cam.get_screen_center_position()) * 2.0)
+			im.get_region(Rect2i(c.x - int(half.x) * 2, c.y - int(half.y) * 2, int(half.x) * 4, int(half.y) * 4)).save_png("%s/%s.png" % [F, nm])
+		# the bite: once while it winds up, once at the block moment
+		p.position = home + Vector2(0, 40); w.cam.reset_smoothing(); p.hp = 1e6; G.state.player.weapon = "sword"; p.refresh_weapon(); p.auto_aim = Vector2.RIGHT; p.aim = Vector2.RIGHT
+		var foe = w.spawn_creature(G.make_inst("thistle_boar", 3, 1.0), p.position + Vector2(40, 0)); foe.aggro = true; foe.max_hp *= 30.0; foe.hp = foe.max_hp; foe.abil_cd = 99.0
+		var got_early := false; var got_now := false; var fb := 0
+		while fb < 600 and not got_now:
+			await get_tree().physics_frame; fb += 1
+			if not is_instance_valid(foe): break
+			if foe.state == Creature.S_WINDUP and not foe.tele.is_empty():
+				var mid: Vector2 = (p.position + foe.position) * 0.5 + Vector2(0, -6)
+				if not got_early and float(foe.tele.get("t", 0.0)) > 0.3 and not w.tele.is_now(foe.tele): await grab.call("bite_1_winding_up", mid, Vector2(64, 36)); got_early = true
+				elif got_early and w.tele.is_now(foe.tele): await grab.call("bite_2_block_now", mid, Vector2(64, 36)); got_now = true
+		if is_instance_valid(foe): foe.queue_free()
+		w.creatures.clear()
+		# the axe at a tree, facing the tree from above it (we see the hero's front): start, middle, end of the swing
+		var best := -1; var bd := 1e9
+		for i in w.prop_at:
+			var pp: Dictionary = w.prop_at[i]
+			if not pp.alive or String(DB.props[pp.id].get("harvest", "")) != "wood": continue
+			var at := Vector2(pp.tx * 16 + 8, pp.ty * 16 + 8); var dd := at.distance_to(home)
+			if dd < bd and dd > 40.0: bd = dd; best = i
+		if best >= 0:
+			var pr: Dictionary = w.prop_at[best]; var base := Vector2(pr.tx * 16 + 8, pr.ty * 16 + 8); pr.hp = 999
+			for side in [["front", Vector2(0, -13), Vector2.DOWN], ["back", Vector2(0, 15), Vector2.UP]]:
+				p.position = base + Vector2(side[1]); w.cam.reset_smoothing(); p.state = Player.MOVE; p.auto_aim = side[2]; p.aim = side[2]; await wait(0.4)
+				p._begin_attack()
+				for f in 26:
+					await get_tree().physics_frame
+					if f in [1, 8, 14]: await grab.call("axe_%s_%02d" % [side[0], f], p.position + Vector2(0, -6), Vector2(30, 26))
+				await wait(0.5)
+		# the crossbow: a bolt in flight to a plant, and the plant struck
+		if not G.state.player.owned.has("crossbow"): G.state.player.owned.append("crossbow")
+		G.state.player.wlv["crossbow"] = 1; G.state.player.weapon = "crossbow"; p.refresh_weapon(); p.reload = 0.0; p.ammo = 3
+		var plant := -1; var pd := 1e9
+		for i in w.prop_at:
+			var pp2: Dictionary = w.prop_at[i]
+			if not pp2.alive: continue
+			var hv := String(DB.props[pp2.id].get("harvest", ""))
+			if hv in ["wood", "stone", "loot", ""] or Player.TOOL_FOR.has(hv): continue
+			var at2 := Vector2(pp2.tx * 16 + 8, pp2.ty * 16 + 8); var d2 := at2.distance_to(home)
+			if d2 < pd: pd = d2; plant = i
+		if plant >= 0:
+			var pl2: Dictionary = w.prop_at[plant]; var at3 := Vector2(pl2.tx * 16 + 8, pl2.ty * 16 + 8)
+			p.position = at3 + Vector2(-60, -2); w.cam.reset_smoothing(); p.auto_aim = (at3 + Vector2(0, -9) - (p.position + Vector2(0, -9))).normalized(); p.state = Player.MOVE; await wait(0.4)
+			p.state = Player.MOVE; p.reload = 0.0; p._begin_attack()
+			for f in 24:
+				await get_tree().physics_frame
+				if f in [5, 14]: await grab.call("xbow_%02d" % f, (p.position + at3) * 0.5 + Vector2(0, -6), Vector2(56, 30))
+			print("SHOW94 plant ", pl2.id, " hp ", pl2.hp, " alive ", pl2.alive)
+		p.auto_aim = Vector2.ZERO; hud.visible = true
 	if want("swingup"):                                                # a sword swing with your back to us, six moments of it (0.55.0: the arm used to cross the body)
 		if not w.zone.is_empty(): w.leave()
 		await wait(0.5); hud.visible = false; G.state.time = DB.DAY_LEN * 3.45; p.position = (Vector2(w.centers["city"]) + Vector2(0.5, 7.5)) * DB.TILE; w.cam.reset_smoothing(); p.auto_aim = Vector2.UP; await wait(0.4)
@@ -1126,6 +1185,63 @@ func _ready() -> void:
 		rw3.s.hand[0] = [Ring.spell_card("pitfall"), Ring.spell_card("lifeline"), Ring.spell_card("fog"), Ring.spell_card("inferno"), Ring.spell_card("zap"), Ring.spell_card("soul_pact"), Ring.spell_card("second_wind")]
 		rw3.s.spirit[0] = 8; rw3.sel_card = -1; rw3._sync(); await wait(0.5); await shot("ring3_table")
 		rw3.hover_card = 1; await wait(0.3); await shot("ring3_table_hover"); Ring._say(rw3.s, 1, "Pitfall goes off."); await wait(0.4); await shot("ring3_table_note"); hud.close_window(false)
+	if only_has("ring94"):                                              # 0.94.0: the creature examine, the recap of played cards, the deck builder
+		G.state.gold = 50000; G.recalc()
+		for i in 16:
+			var inst_q := G.make_inst(G.roll_species(DB.BIOMES[i % 12]), 1, 3.0); G.make_card(inst_q)
+			if i < 12: G.state.player.deck[i] = int(G.state.cards[-1].uid)
+		G.recalc(); await wait(0.3)
+		var rq := RingWindow.new(hud, G.regular_match(0)); hud.open(rq); var gq := 0
+		while rq.phase != "you" and gq < 60: await wait(0.1); gq += 1
+		var mine_q: Array = G.state.cards.filter(func(c): return not c.has("spell") and String(DB.species[c.sp].element) != "shadow")
+		var theirs_q: Array = rq.s.deck[1].filter(func(c): return not Ring.is_spell(c) and String(DB.species[c.sp].element) != "shadow")
+		rq.s.units[0][0] = Ring._unit(rq.s, mine_q[0]); rq.s.units[0][2] = Ring._unit(rq.s, mine_q[1])
+		for l in 3: rq.s.units[1][l] = Ring._unit(rq.s, theirs_q[l])
+		rq.s.units[1][1].gear = "thorn_mail"; rq.s.units[1][1].poison = 1; rq.s.units[1][1].shield = true; rq.s.units[1][1].chill = 1
+		rq.s.aura[1] = ["toll_gate"]; rq.s.trap[1] = ["pitfall"]
+		rq.s.hand[0] = [mine_q[2], Ring.spell_card("fireball"), Ring.spell_card("mend"), mine_q[3]]; rq.s.spirit[0] = 6; rq.snap = Ring.clone(rq.s); rq._sync(); rq._forecast(); await wait(0.4)
+		var mvq := func(pos: Vector2) -> void:
+			var e := InputEventMouseMotion.new(); e.position = pos; rq._table_input(e)
+		mvq.call(Vector2(300, 250)); await wait(0.2); await shot("ring94_turn")
+		mvq.call(rq._unit_mid(1, 1)); await wait(0.3); await shot("ring94_tip_rival")
+		mvq.call(rq._unit_mid(0, 0)); await wait(0.3); await shot("ring94_tip_mine")
+		mvq.call(rq.hand_rect(0).get_center()); await wait(0.3); await shot("ring94_tip_hand")
+		mvq.call(Vector2(300, 250))
+		rq.s.hand[1] = [Ring.spell_card("fireball"), Ring.spell_card("hush"), theirs_q[3]]; rq.s.spirit[1] = 9; rq.cfg["deep"] = 1; rq.phase = "busy"; rq._rival_moves(); rq.cfg["deep"] = 0
+		Engine.time_scale = 0.0
+		for k in 60:
+			rq._process(0.03)
+			if not rq.reveal.is_empty() and float(rq.reveal.t) > 0.5: break
+		await wait(0.05); await shot("ring94_reveal"); Engine.time_scale = 1.0
+		while not rq.queue.is_empty() or not rq.cur.is_empty(): await wait(0.1)
+		rq.phase = "you"; await wait(0.3); await shot("ring94_after_rival")
+		for i in mini(3, rq.recap_rects.size()):
+			mvq.call(rq.recap_rect(i).get_center()); await wait(0.3); await shot("ring94_recap_tip_%d" % i)
+		print("PEEK ring94 spill ", rq.spill); hud.close_window(false)
+	if only_has("stock94"):                                             # 0.94.0: the stock window, with a mid-game's worth of goods
+		var k94 := 0
+		for id in DB.ITEM_ORDER:
+			k94 += 1
+			if k94 % 3 == 0: G.bag_add(id, 3 + k94 % 11)
+			if k94 % 2 == 0: G.add(id, 5 + (k94 * 7) % 60)
+		G.add_essence("meadow", 1); G.add_essence("meadow", 2); G.state.player["purse"] = 370
+		hud.open(ShelfWindow.new(hud)); await wait(0.6); await shot("stock94_window"); print("PEEK stock94 ", hud.window.size, " spills ", UIKit.spills(hud.window))
+		var w94s = hud.window
+		if w94s.get("stock_tab") != null:
+			for t94 in w94s.TABS:
+				w94s.stock_tab = String(t94[0]); w94s.rebuild(); await wait(0.3); await shot("stock94_tab_" + String(t94[0]))
+		hud.close_window(false)
+	if only_has("cards94"):                                             # 0.94.0: the Cards page: filters, a bigger grid, a deck card examined before it is taken out
+		for i in 40:
+			var inst_c := G.make_inst(G.roll_species(DB.BIOMES[i % 12]), 1, 3.0); G.make_card(inst_c)
+			if i < 8: G.state.player.deck[i] = int(G.state.cards[-1].uid)
+		G.recalc(); hud.open_menu("Cards"); await wait(0.5); await shot("cards94_page")
+		var w94 = hud.window
+		if w94.get("card_filter") != null:
+			w94.card_filter = "nature"; w94.rebuild(); await wait(0.3); await shot("cards94_filter")
+			w94.card_filter = ""; w94.rebuild(); await wait(0.2)
+		w94.sel_card = int(G.state.player.deck[0]); w94.rebuild(); await wait(0.3); await shot("cards94_deck_pick")
+		w94.cards_view = "Spells and utility"; w94.rebuild(); await wait(0.3); await shot("cards94_spells"); hud.close_window(false)
 	if want("ring88"):                                                 # 0.88.0: the table laid out again: your turn, dragging a card, spell effects as they happen, the result
 		G.state.gold = 50000; G.recalc()
 		for i in 16:

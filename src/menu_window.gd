@@ -223,79 +223,126 @@ func _gear_page() -> void:
 		else: right.add_child(UIKit.fill(UIKit.scroll(list, Vector2(280, 150))))
 
 # ------------------------------------------------------------------ cards
+const ELEMENTS := ["fire", "water", "nature", "earth", "storm", "frost", "shadow", "crystal"]
+const SORTS := [["best", "Best first"], ["cost", "Cheapest"], ["atk", "Most attack"], ["hp", "Most health"], ["new", "Newest"]]
+const SPELL_KINDS := [["", "All"], ["spell", "Spells"], ["utility", "Utility"], ["trap", "Traps"], ["gear", "Gear"], ["field", "Fields"]]
+var card_filter := ""             # 0.94.0: the Cards page shows only this element ("" all of them)
+var card_sort := "best"
+var hide_deck := false            # leave out the cards already in your deck
+var spell_kind := ""              # the spell view: only this kind of card
+var owned_only := false
+
 func _cards() -> void:
-	var h := UIKit.hbox(8); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; body.add_child(h)
-	var left := UIKit.vbox(); h.add_child(left)
-	# 0.56.0: a deck is twenty cards, creatures and spells together. Two views of what you own: the creature cards, and the spell and utility cards.
+	## 0.94.0: the Cards page. On the left, what you own as a big grid, with filters above it; on the right, your Ring deck as a list. Click
+	## any card, in the grid or in the deck, to look at it there, with the button that adds it to the deck or takes it out.
 	var tabs := UIKit.hbox(3); pills_here(tabs)
 	for nm in ["Creatures", "Spells and utility"]:
 		var tb := UIKit.button(nm, func(): cards_view = nm; Sfx.play("ui_click", 0.5); rebuild(), "Pill"); tb.toggle_mode = true; tb.set_pressed_no_signal(cards_view == nm); tabs.add_child(tb)
 	var tot := UIKit.figures([["%d/%d" % [G.deck_total(), G.deck_size()], "in deck"]]); top_bar.add_child(tot)
-	if cards_view != "Creatures": _spell_cards(left, h); return
-	var cards: Array = G.state.cards.filter(func(c): return not c.has("spell")); cards.sort_custom(func(a, b): return G.card_value(a) > G.card_value(b))
-	var g := grid(8)
-	if cards.is_empty(): g.add_child(UIKit.label("No cards yet. Make them at your Card Press.", "Soft"))
+	var h := UIKit.hbox(8); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; body.add_child(h)
+	var left := UIKit.vbox(4); left.custom_minimum_size.x = 404; h.add_child(left)
+	var right := UIKit.vbox(4); right.custom_minimum_size.x = DeckRow.W; right.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(right)
+	if cards_view != "Creatures": _spell_cards(left, right); return
+	# the filters: an element, cards not in the deck yet, and the order
+	var fr := UIKit.hbox(2); left.add_child(fr)
+	for el in ELEMENTS:
+		var eb := Button.new(); eb.theme_type_variation = "Pill"; eb.icon = DB.icon("el_" + el); eb.toggle_mode = true; eb.focus_mode = Control.FOCUS_NONE
+		eb.set_pressed_no_signal(card_filter == el); eb.tooltip_text = "Only %s cards. Click again to show every element." % el.capitalize()
+		eb.pressed.connect(func(): card_filter = "" if card_filter == el else el; Sfx.play("ui_click", 0.5); rebuild()); fr.add_child(eb)
+	fr.add_child(UIKit.spacer(4))
+	var hb := UIKit.button("Not in deck", func(): hide_deck = not hide_deck; Sfx.play("ui_click", 0.5); rebuild(), "Pill"); hb.toggle_mode = true; hb.set_pressed_no_signal(hide_deck); hb.tooltip_text = "Leave out the cards already in your deck."; fr.add_child(hb)
+	var si := SORTS.map(func(o): return o[0]).find(card_sort); if si < 0: si = 0
+	var sb := UIKit.button(String(SORTS[si][1]), func(): card_sort = String(SORTS[(si + 1) % SORTS.size()][0]); Sfx.play("ui_click", 0.5); rebuild(), "Small"); sb.tooltip_text = "The order the cards are shown in. Click to change it."; fr.add_child(sb)
+	var all: Array = G.state.cards.filter(func(c): return not c.has("spell"))
+	var cards: Array = all.filter(func(c): return (card_filter == "" or String(DB.species[c.sp].element) == card_filter) and not (hide_deck and G.state.player.deck.has(int(c.uid))))
+	match card_sort:
+		"cost": cards.sort_custom(func(a, b): return [int(Ring.stats(a).cost), -G.card_value(a)] < [int(Ring.stats(b).cost), -G.card_value(b)])
+		"atk": cards.sort_custom(func(a, b): return int(Ring.stats(a).atk) > int(Ring.stats(b).atk) or (int(Ring.stats(a).atk) == int(Ring.stats(b).atk) and int(Ring.stats(a).hp) > int(Ring.stats(b).hp)))
+		"hp": cards.sort_custom(func(a, b): return int(Ring.stats(a).hp) > int(Ring.stats(b).hp) or (int(Ring.stats(a).hp) == int(Ring.stats(b).hp) and int(Ring.stats(a).atk) > int(Ring.stats(b).atk)))
+		"new": cards.sort_custom(func(a, b): return int(a.uid) > int(b.uid))
+		_: cards.sort_custom(func(a, b): return G.card_value(a) > G.card_value(b))
+	var g := grid(9)
+	if all.is_empty(): g.add_child(UIKit.label("No cards yet. Make them at your Card Press.", "Soft"))
+	elif cards.is_empty(): g.add_child(UIKit.label("No cards match.", "Soft"))
 	for c in cards:
 		var mark := "D" if G.state.player.deck.has(int(c.uid)) else ("S" if c.get("stall", false) else ("B" if c.get("fresh", false) else ""))      # B: still in the Finished Cards bin
 		var th := CardThumb.new().setup(c, "card", mark); th.selected = int(c.uid) == sel_card
 		th.pressed.connect(func(): sel_card = int(c.uid); Sfx.play("ui_click", 0.5); rebuild()); g.add_child(th)
-	left.add_child(UIKit.scroll(g, Vector2(352, 112)))
-	var dh := UIKit.section("Deck for the Ring", UIKit.label("%d creatures, %d spells  ·  strength %d" % [G.deck_count(), G.spell_deck().size(), Ring.deck_power(G.ring_deck())], "Strong")); dh.custom_minimum_size.x = 350; left.add_child(dh)
-	var dl := UIKit.label(_bonus_text(), "Caption"); dl.size = Vector2(180, 0); dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; dl.tooltip_text = "The first eight creatures in the deck lend you these. Three from one zone give Kinship. Click a card in the deck to take it out."; dl.mouse_filter = Control.MOUSE_FILTER_STOP; dl.custom_minimum_size.x = 350; left.add_child(dl)
-	_deck_strip(left)
-	var right := UIKit.vbox(4); h.add_child(right)
+	var sc := UIKit.fill(g, 120); left.add_child(sc)
+	var foot := UIKit.label("Showing %d of %d.  D: in your deck.  S: on sale in the shop." % [cards.size(), all.size()], "Caption"); left.add_child(foot)
 	var c = G.find(G.state.cards, sel_card)
-	var cv := CardView.new(); right.add_child(cv)
-	if c == null: cv.face_down = true; return
-	cv.show_card(c)
+	if c == null or c.has("spell"): sel_card = 0; _deck_list(right); return
+	_examine_card(right, c)
+
+func _examine_card(right: VBoxContainer, c: Dictionary) -> void:
+	## One creature card looked at: the card, and the one button that changes the deck.
+	var cv := CardView.new(); cv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; right.add_child(cv); cv.show_card(c)
+	var row := UIKit.hbox(4); right.add_child(row)
 	var in_deck: bool = G.state.player.deck.has(int(c.uid))
-	if in_deck: right.add_child(UIKit.button("Take out of deck", func(): G.state.player.deck[G.state.player.deck.find(int(c.uid))] = 0; G.recalc(); G.changed.emit()))
+	if in_deck:
+		var ob := UIKit.button("Take out of deck", func(): G.state.player.deck[G.state.player.deck.find(int(c.uid))] = 0; Sfx.play("ui_close", 0.4); G.recalc(); G.changed.emit(), "Small"); ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(ob)
 	else:
 		var b := UIKit.button("Add to deck", func():
 			var slot: int = G.state.player.deck.find(0)
 			if G.deck_cards().any(func(o): return o.sp == c.sp and int(o.v) == int(c.v)): G.toast.emit("That card is in your deck already. One of any card.", "deck"); Sfx.play("error", 0.5); return
-			if slot >= 0 and slot < G.deck_size() and G.deck_total() < G.deck_size(): G.state.player.deck[slot] = int(c.uid); c.stall = false; c.erase("fresh"); G.recalc(); G.flag("deck"); G.changed.emit(), "GoldButton")
-		b.disabled = G.deck_total() >= G.deck_size(); right.add_child(b)
+			if slot >= 0 and slot < G.deck_size() and G.deck_total() < G.deck_size(): G.state.player.deck[slot] = int(c.uid); c.stall = false; c.erase("fresh"); Sfx.play("ui_click", 0.5); G.recalc(); G.flag("deck"); G.changed.emit(), "GoldButton")
+		b.disabled = G.deck_total() >= G.deck_size(); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(b)
+		if b.disabled: b.tooltip_text = "Your deck is full. Take a card out first."
+	var back := UIKit.button("Deck", func(): sel_card = 0; sel_spell = ""; Sfx.play("ui_click", 0.4); rebuild(), "Small"); back.tooltip_text = "Back to your deck list."; row.add_child(back)
 
-func _deck_strip(left: VBoxContainer) -> void:
-	## The deck itself, all twenty places: the creature cards, then the spell and utility cards. Click one to take it out.
-	var deck := grid(8); var shown_d := 0
+func _deck_list(right: VBoxContainer) -> void:
+	## 0.94.0: your Ring deck as a list, creatures then spells, with its strength and what its creatures lend you. Click a line to look at that card.
+	right.add_child(UIKit.section("Your deck", UIKit.label("%d/%d" % [G.deck_total(), G.deck_size()], "Strong")))
+	var info := UIKit.label("%d creatures, %d spells  ·  strength %d" % [G.deck_count(), G.spell_deck().size(), Ring.deck_power(G.ring_deck())], "Caption"); right.add_child(info)
+	var bl := UIKit.label(_bonus_text(), "Caption"); bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; bl.custom_minimum_size.x = DeckRow.W; bl.tooltip_text = "The first eight creatures in the deck lend you these. Three from one zone give Kinship."; bl.mouse_filter = Control.MOUSE_FILTER_STOP; right.add_child(bl)
+	var lst := UIKit.vbox(0); var n := 0
+	var deck_c: Array = []
 	for i in G.deck_size():
 		var id := int(G.state.player.deck[i]); var c = G.find(G.state.cards, id) if id != 0 else null
-		if c == null: continue
-		var th := CardThumb.new().setup(c, "card"); th.tooltip_text = "Click to take it out of the deck."
-		th.pressed.connect(func(): G.state.player.deck[i] = 0; G.recalc(); G.changed.emit()); deck.add_child(th); shown_d += 1
-	for sid in G.spell_deck().duplicate():
-		var st := SpellThumb.new().setup(String(sid), 1); st.tooltip_text = "%s\nClick to take it out of the deck." % String(Ring.SPELLS[sid].name)
-		st.pressed.connect(func(): G.deck_spell(String(sid), false); Sfx.play("ui_close", 0.4)); deck.add_child(st); shown_d += 1
-	for i in maxi(0, 8 - shown_d): deck.add_child(CardThumb.new().setup({}, "card"))      # empty places, so the row never collapses
-	left.add_child(UIKit.scroll(deck, Vector2(352, 56)))
+		if c != null: deck_c.append(c)
+	deck_c.sort_custom(func(a, b): return [int(Ring.stats(a).cost), String(DB.species[a.sp].name)] < [int(Ring.stats(b).cost), String(DB.species[b.sp].name)])
+	for c in deck_c:
+		var dr := DeckRow.new().setup(c); dr.pressed.connect(func(): sel_card = int(c.uid); cards_view = "Creatures"; Sfx.play("ui_click", 0.5); rebuild()); lst.add_child(dr); n += 1
+	var sp: Array = G.spell_deck().duplicate(); sp.sort_custom(func(a, b): return [int(Ring.SPELLS[a].cost), String(Ring.SPELLS[a].name)] < [int(Ring.SPELLS[b].cost), String(Ring.SPELLS[b].name)])
+	for sid in sp:
+		var dr2 := DeckRow.new().setup({"spell": String(sid)}); dr2.pressed.connect(func(): sel_spell = String(sid); cards_view = "Spells and utility"; Sfx.play("ui_click", 0.5); rebuild()); lst.add_child(dr2); n += 1
+	if n == 0: lst.add_child(UIKit.label("Your deck is empty. Click a card on the left, then Add to deck.", "Soft", true))
+	elif n < G.deck_size(): lst.add_child(UIKit.label("%d places open. Click a card on the left to add it." % (G.deck_size() - n), "Caption", true))
+	right.add_child(UIKit.fill(lst, 60))
 
-func _spell_cards(left: VBoxContainer, h: HBoxContainer) -> void:
-	## Every spell and utility card there is, as cards, cheapest first. The ones you do not own yet are shown dark. Click one to see it whole.
-	var g := grid(8)
-	for id in Ring.shown_order():
+func _spell_cards(left: VBoxContainer, right: VBoxContainer) -> void:
+	## Every spell and utility card there is, as cards, cheapest first. The ones you do not own yet are shown dark. Click one to look at it.
+	var fr := UIKit.hbox(2); left.add_child(fr)
+	for k in SPELL_KINDS:
+		var kb := UIKit.button(String(k[1]), func(): spell_kind = String(k[0]); Sfx.play("ui_click", 0.5); rebuild(), "Pill"); kb.toggle_mode = true; kb.set_pressed_no_signal(spell_kind == String(k[0])); fr.add_child(kb)
+	fr.add_child(UIKit.spacer(4))
+	var ob := UIKit.button("Owned", func(): owned_only = not owned_only; Sfx.play("ui_click", 0.5); rebuild(), "Pill"); ob.toggle_mode = true; ob.set_pressed_no_signal(owned_only); ob.tooltip_text = "Only the cards you own."; fr.add_child(ob)
+	var ids: Array = Ring.shown_order().filter(func(id): return (spell_kind == "" or String(Ring.SPELLS[id].kind) == spell_kind) and (not owned_only or G.spell_count(id) > 0))
+	var g := grid(9)
+	if ids.is_empty(): g.add_child(UIKit.label("No cards match.", "Soft"))
+	for id in ids:
 		var th := SpellThumb.new().setup(id, G.spell_count(id), "D" if G.spell_in_deck(id) > 0 else ""); th.selected = id == sel_spell
 		th.pressed.connect(func(): sel_spell = id; Sfx.play("ui_click", 0.5); rebuild()); g.add_child(th)
-	left.add_child(UIKit.scroll(g, Vector2(352, 112)))
-	var dh := UIKit.section("Deck for the Ring", UIKit.label("%d creatures, %d spells  ·  strength %d" % [G.deck_count(), G.spell_deck().size(), Ring.deck_power(G.ring_deck())], "Strong")); dh.custom_minimum_size.x = 350; left.add_child(dh)
-	dh.tooltip_text = "One of any card in a deck. Spell cards come from the Card Press or the Gilded Hand."
-	_deck_strip(left)
-	var right := UIKit.vbox(4); h.add_child(right)
-	if sel_spell == "" or not Ring.SPELLS.has(sel_spell): sel_spell = "spark"
-	var id := sel_spell; var face := SpellFace.new(); right.add_child(face); face.show_spell(id)
+	left.add_child(UIKit.fill(g, 120))
+	var owned_n: int = Ring.shown_order().filter(func(id): return G.spell_count(id) > 0).size()
+	left.add_child(UIKit.label("Showing %d.  You own %d of %d kinds.  Dark: not owned yet." % [ids.size(), owned_n, Ring.shown_order().size()], "Caption"))
+	if sel_spell == "" or not Ring.SPELLS.has(sel_spell): sel_spell = ""; _deck_list(right); return
+	var id := sel_spell; var face := SpellFace.new(); face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; right.add_child(face); face.show_spell(id)
 	var own: int = G.spell_count(id); var inn: bool = G.spell_in_deck(id) > 0
-	if own <= 0: right.add_child(UIKit.label("You do not own this card.", "Soft")); return
 	var row := UIKit.hbox(4); right.add_child(row)
-	if inn:
-		var tb := UIKit.button("Take out", func(): G.deck_spell(id, false); Sfx.play("ui_close", 0.4), "Small"); tb.tooltip_text = "Take it out of the deck."; tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(tb)
+	if own <= 0: var nl := UIKit.label("You do not own this card.", "Soft"); nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(nl)
+	elif inn:
+		var tb := UIKit.button("Take out of deck", func(): G.deck_spell(id, false); Sfx.play("ui_close", 0.4), "Small"); tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(tb)
 	else:
 		var b := UIKit.button("Add to deck", func():
 			var why: String = G.deck_spell(id, true)
 			if why != "": G.toast.emit(why, "deck"); Sfx.play("error", 0.5)
-			else: Sfx.play("ui_click", 0.5); G.flag("deck"), "Small")
+			else: Sfx.play("ui_click", 0.5); G.flag("deck"), "GoldButton")
 		b.disabled = G.deck_total() >= G.deck_size(); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(b)
-	var mk := UIKit.label("%d spare" % G.spell_spares(id), "Soft"); mk.tooltip_text = "Copies beyond the one in your deck. Sell them from a Display Case or Singles Binder."; mk.mouse_filter = Control.MOUSE_FILTER_STOP; row.add_child(mk)
+		if b.disabled: b.tooltip_text = "Your deck is full. Take a card out first."
+	var back := UIKit.button("Deck", func(): sel_spell = ""; Sfx.play("ui_click", 0.4); rebuild(), "Small"); back.tooltip_text = "Back to your deck list."; row.add_child(back)
+	if own > 0:
+		var mk := UIKit.label("%d spare. Sell spares from a Display Case or Singles Binder." % G.spell_spares(id), "Caption"); mk.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; mk.custom_minimum_size.x = DeckRow.W; right.add_child(mk)
 
 func _bonus_text() -> String:
 	var b: Dictionary = G.bonus; var a := []

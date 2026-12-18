@@ -938,7 +938,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93"]
+const TAIL := ["_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -4720,7 +4720,7 @@ func _kit70() -> void:
 		await wait(0.05)
 		if ab.away_t > 0.0: left = true; struck = struck or not ab.extra.is_empty()
 		elif left: back = true; break
-	check(left and struck and back and ab.spr.visible and ab.position.distance_to(p.position) < 60.0, "Old Snapjaw sinks out of reach, the ground strikes for it, and it surfaces where you stand (%d px from you)" % int(ab.position.distance_to(p.position)))
+	check(left and struck and back and ab.spr.visible and ab.position.distance_to(p.position) < 60.0, "Old Snapjaw sinks out of reach, the ground strikes for it, and it surfaces where you stand (%d px from you; left %s, struck %s, back %s, shown %s)" % [int(ab.position.distance_to(p.position)), str(left), str(struck), str(back), str(ab.spr.visible)])
 	wipe.call(); p.iframes = 0.0; w.spawn_t = 0.0; w.arrive("home"); w.enter_shop(false); await wait(0.2)
 
 
@@ -10036,3 +10036,159 @@ func _lo_pieces(img: Image, rc: Rect2i) -> int:
 func _lo_hash(img: Image, rc: Rect2i) -> int:
 	## 0.92.0 (leftover): a fingerprint of the pixels in rc.
 	return hash(img.get_region(rc).get_data())
+
+
+func _fight94() -> void:
+	# ---- 0.94.0: every enemy blow marked on the ground, a gold flash and a tick at the moment to block; tools swing in from out wide; the
+	# crossbow fires one bolt a pull and its bolts break plants (suffix _f4) ----
+	var w = main.world; var hud = main.hud; var p = w.player; hud.close_window(false)
+	if w.in_shop(): w.leave(); await wait(0.4)
+	w.arrive("meadow"); p.iframes = 99999.0; w.spawn_t = 99999.0; var home_f4: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 3.0)) * DB.TILE; p.position = home_f4; w._limits(); await wait(0.4)
+	for cc in w.creatures:
+		if is_instance_valid(cc): cc.queue_free()
+	w.creatures.clear(); await wait(0.2)
+	var par: float = float(G.settings.get("parry", 0.2))
+	var early := {"kind": "quiet", "shape": "cone", "w": 0.6, "t": 0.2, "col": ""}; var late := {"kind": "quiet", "shape": "cone", "w": 0.6, "t": 1.0 - (par * 0.5) / 0.6, "col": ""}
+	check(not w.tele.is_now(early) and w.tele.is_now(late), "a warning turns to the block moment only in its last %.2f s (early %s, late %s)" % [par, str(w.tele.is_now(early)), str(w.tele.is_now(late))])
+	G.state.player.weapon = "sword"; p.refresh_weapon(); p.hp = 1e6
+	var foe = w.spawn_creature(G.make_inst("thistle_boar", 3, 1.0), p.position + Vector2(36, 0)); foe.aggro = true; foe.max_hp *= 30.0; foe.hp = foe.max_hp; foe.abil_cd = 99.0
+	var saw_mark := false; var saw_now := false; var glinted := false; var has_w := false
+	for i in 500:
+		await get_tree().physics_frame
+		if not is_instance_valid(foe): break
+		if foe.state == Creature.S_WINDUP and not foe.tele.is_empty():
+			saw_mark = true; has_w = has_w or float(foe.tele.get("w", 0.0)) > 0.0
+			if w.tele.is_now(foe.tele): saw_now = true
+			if saw_now and foe.get_meta("glint", -1) == int(foe.tele.get("id", 0)): glinted = true
+		if glinted: break
+	if is_instance_valid(foe): foe.queue_free()
+	w.creatures.clear()
+	check(saw_mark and has_w and saw_now and glinted, "a plain bite has its own mark on the ground, knows how long its wind-up is, turns gold at the block moment, and the tick sounds once for it (mark %s, timed %s, gold %s, tick %s)" % [str(saw_mark), str(has_w), str(saw_now), str(glinted)])
+	# tools: facing us or away, the swing starts out wide on the tool's side and comes in; side on, it is the overhead chop it was
+	var sw := []
+	for a in [Vector2(0, 1), Vector2(0, -1), Vector2(1, 0)]:
+		p.state = Player.MOVE; p.aim = a; p._begin_tool_swing("axe"); sw.append([p.swing_from, p.swing_to]); p.state = Player.MOVE
+	check(Player._row_of(Vector2(0, 1)) == 1 and Player._row_of(Vector2(0, -1)) == 2 and float(sw[0][0]) > float(sw[0][1]) and float(sw[1][0]) > float(sw[1][1]) and float(sw[2][0]) < float(sw[2][1]),
+		"the axe facing us or away starts out wide and swings in to the tree (%s), and side on it chops as before (%s)" % [str(sw.slice(0, 2)), str(sw[2])])
+	# the crossbow: one bolt to a pull, from a dash too
+	if not G.state.player.owned.has("crossbow"): G.state.player.owned.append("crossbow")
+	G.state.player.wlv["crossbow"] = 1; G.state.player.weapon = "crossbow"; p.refresh_weapon()
+	var counts := []
+	for dash in [false, true]:
+		for n in w.ents.get_children(): if n is Projectile: n.queue_free()
+		await get_tree().physics_frame
+		p.ammo = 3; p.reload = 0.0; p.state = Player.MOVE; p.auto_aim = Vector2.RIGHT; p.since_dash = 0.0 if dash else 9.0; p._begin_attack(); await get_tree().physics_frame
+		var nb := 0
+		for n in w.ents.get_children(): if n is Projectile and n.friendly and not n.is_queued_for_deletion(): nb += 1
+		counts.append(nb)
+	check(counts == [1, 1], "the crossbow fires one bolt a pull, and one from a dash (%s)" % str(counts))
+	# a bolt that reaches a plant strikes it, as a blow would
+	var plant := -1; var pd := 1e9
+	for i in w.prop_at:
+		var pp: Dictionary = w.prop_at[i]
+		if not pp.alive or String(DB.props[pp.id].get("harvest", "")) == "": continue
+		var d := Vector2(pp.tx * 16 + 8, pp.ty * 16 + 8).distance_to(home_f4)
+		if d < pd: pd = d; plant = i
+	var struck := false; var hp_a := 0; var hp_b := 0
+	if plant >= 0:
+		var pl: Dictionary = w.prop_at[plant]; hp_a = int(pl.hp); struck = w.bolt_prop(Vector2(pl.tx * 16 + 8, pl.ty * 16 + 8)); hp_b = int(pl.hp) if pl.alive else -1
+	check(plant >= 0 and struck and (hp_b < hp_a), "a crossbow bolt that reaches something to gather strikes it (%s: %d -> %d)" % [String(w.prop_at[plant].id) if plant >= 0 else "none", hp_a, hp_b])
+	p.auto_aim = Vector2.ZERO; G.state.player.weapon = "sword"; p.refresh_weapon(); p.iframes = 0.0
+
+func _ring94() -> void:
+	# ---- 0.94.0: the Ring: a short panel for a creature, a list of the cards played along the top, the rival's card shown as they play it (suffix _r4) ----
+	var hud = main.hud; hud.close_window(false); var keep_cards: Array = G.state.cards.duplicate(); var keep_deck: Array = G.state.player.deck.duplicate()
+	for i in 14:
+		var inst_r4 := G.make_inst(G.roll_species(DB.BIOMES[i % 12]), 1, 2.0); G.make_card(inst_r4)
+		if i < 12: G.state.player.deck[i] = int(G.state.cards[-1].uid)
+	G.recalc()
+	var rw: RingWindow = RingWindow.new(hud, TradeWindow.town_match("meadow")); hud.open(rw); var g_r4 := 0
+	while rw.phase != "you" and g_r4 < 120: await wait(0.1); g_r4 += 1
+	rw.log_text = true
+	var mine: Array = G.state.cards.filter(func(c): return not c.has("spell") and String(DB.species[c.sp].element) != "shadow")
+	var theirs: Array = (rw.cfg.deck as Array).filter(func(c): return not Ring.is_spell(c))
+	rw.s.units[1][1] = Ring._unit(rw.s, theirs[0]); rw.s.units[1][1].gear = "thorn_mail"; rw.s.units[1][1].poison = 1; rw.s.units[1][1].shield = true; rw.s.units[1][1].chill = 1
+	rw.s.units[0] = [null, null, null]; rw.s.hand[0] = [mine[0], mine[1]]; rw.s.spirit[0] = 10; rw.snap = Ring.clone(rw.s); rw._sync(); rw._forecast(); await wait(0.3)
+	var e := InputEventMouseMotion.new(); e.position = rw._unit_mid(1, 1); rw._table_input(e); await wait(0.2)
+	var rows: Array = rw._tip_rows(); var kinds := rows.map(func(r): return String(r[0])); var long_lines: int = rows.filter(func(r): return String(r[0]) == "line" and String(r[1]).length() > 40).size()
+	check(kinds.has("item") and kinds.has("tags") and long_lines == 0 and rw.tip_rect.size.y > 0.0 and rw.tip_rect.size.y < 180.0 and Rect2(0, 0, RingWindow.TW, RingWindow.TH).encloses(rw.tip_rect),
+		"a creature's panel is short: its numbers, one entry for its strike, ability and gear each, and what is on it as small tags (%d tall, %s)" % [int(rw.tip_rect.size.y), str(kinds)])
+	e = InputEventMouseMotion.new(); e.position = Vector2(300, 250); rw._table_input(e)
+	var before: int = rw.played.size(); rw._commit(0, [0, 0]); var after_play: int = rw.played.size(); var last_side: int = int(rw.played[-1].side) if after_play > 0 else -1; rw._undo(); var after_undo: int = rw.played.size()
+	check(after_play == before + 1 and last_side == 0, "a card you play goes on the played list (%d -> %d)" % [before, after_play])
+	check(after_undo == before, "Undo takes your card back off the played list too (%d, was %d)" % [after_undo, before])
+	rw.s.units[0][0] = Ring._unit(rw.s, mine[2]); var saw_reveal := false; var tries := 0; var rb0: int = rw.played.filter(func(q): return int(q.side) == 1).size()
+	while rw.played.filter(func(q): return int(q.side) == 1).size() <= rb0 and tries < 4:
+		rw.s.hand[1] = [Ring.spell_card("fireball"), Ring.spell_card("hush"), theirs[1]]; rw.s.spirit[1] = 12; rw.phase = "busy"; rw._rival_moves(); var g2 := 0; tries += 1
+		while (not rw.queue.is_empty() or not rw.cur.is_empty()) and g2 < 200:
+			await wait(0.05); g2 += 1
+			if not rw.reveal.is_empty(): saw_reveal = true
+		rw.phase = "you"; await wait(0.2)
+	var theirs_n: int = rw.played.filter(func(q): return int(q.side) == 1).size() - rb0
+	check(theirs_n >= 1 and saw_reveal and rw.recap_rects.size() == mini(rw.played.size(), rw.recap_rects.size()) and not rw.recap_rects.is_empty(), "what the rival plays is shown face up beside them, then stays on the list along the top (%d cards, %d shown)" % [theirs_n, rw.recap_rects.size()])
+	var hidden_ok := true
+	for q in rw.played:
+		if bool(q.trap) and int(q.side) == 1 and rw._hidden(q) and not (rw.s.trap[1] as Array).has(String(q.card.spell)): hidden_ok = false
+	e = InputEventMouseMotion.new(); e.position = rw.recap_rect(0).get_center(); rw._table_input(e); await wait(0.2)
+	var tip_ok: bool = rw.tip_rect.size.x > 0.0 and Rect2(0, 0, RingWindow.TW, RingWindow.TH).encloses(rw.tip_rect)
+	var said: String = " ".join(rw._tip_rows().map(func(r): return String(r[1]) if r[1] is String else ""))
+	check(tip_ok and hidden_ok and said.contains("played it in round"), "pointing at a card on the list shows it whole and who played it when; a rival's trap stays face down until it goes off (%s)" % said.left(80))
+	check(rw.spill.is_empty(), "every word on the table fits (%s)" % str(rw.spill))
+	hud.close_window(false); G.state.cards = keep_cards; G.state.player.deck = keep_deck; G.recalc()
+
+func _cards94() -> void:
+	# ---- 0.94.0: the Cards page: a bigger grid with filters, the deck as a list, and a deck card looked at before it is taken out (suffix _c4) ----
+	var hud = main.hud; hud.close_window(false); var keep_cards: Array = G.state.cards.duplicate(); var keep_deck: Array = G.state.player.deck.duplicate()
+	for i in 30:
+		var inst_c4 := G.make_inst(G.roll_species(DB.BIOMES[i % 12]), 1, 2.0); G.make_card(inst_c4)
+	for i in G.deck_size(): G.state.player.deck[i] = 0
+	var ins: Array = G.state.cards.filter(func(c): return not c.has("spell")).slice(0, 6)
+	for i in ins.size(): G.state.player.deck[i] = int(ins[i].uid)
+	G.recalc(); hud.open_menu("Cards"); await settle(hud.window, 0.3); fit("cards page")
+	var mw = hud.window; mw.card_filter = ""; mw.hide_deck = false; mw.sel_card = 0; mw.cards_view = "Creatures"; mw.rebuild(); await settle(mw, 0.2)
+	var rows: Array = _all_of(mw, "DeckRow"); var thumbs: Array = _all_of(mw, "CardThumb")
+	check(rows.size() == 6 and thumbs.size() >= 30, "the deck is a list beside a grid of every card you own (%d lines, %d cards)" % [rows.size(), thumbs.size()])
+	var uid0: int = int((rows[0] as DeckRow).card.uid) if not rows.is_empty() else 0
+	if not rows.is_empty(): (rows[0] as DeckRow).pressed.emit(); await settle(mw, 0.2)
+	var still_in: bool = G.state.player.deck.has(uid0); var out_b = find_btn(mw, "Take out of deck")
+	check(uid0 != 0 and still_in and int(mw.sel_card) == uid0 and out_b != null, "clicking a card in the deck shows it, with a button to take it out; the click alone takes nothing out")
+	if out_b != null: out_b.pressed.emit(); await settle(mw, 0.2)
+	check(not G.state.player.deck.has(uid0), "Take out of deck takes it out")
+	var el: String = String(DB.species[ins[1].sp].element); mw.sel_card = 0; mw.card_filter = el; mw.rebuild(); await settle(mw, 0.2)
+	var shown: Array = _all_of(mw, "CardThumb"); var off := shown.filter(func(t): return String(DB.species[t.inst.sp].element) != el).size()
+	mw.card_filter = ""; mw.hide_deck = true; mw.rebuild(); await settle(mw, 0.2)
+	var with_d := _all_of(mw, "CardThumb").filter(func(t): return t.marked == "D").size()
+	check(not shown.is_empty() and off == 0 and with_d == 0, "the filters show one element (%d cards, %d others), or only what is not in the deck" % [shown.size(), off])
+	mw.hide_deck = false; mw.cards_view = "Spells and utility"; mw.spell_kind = "trap"; mw.rebuild(); await settle(mw, 0.2); fit("cards page, spells")
+	var sp_shown := _all_of(mw, "SpellThumb"); var not_trap := sp_shown.filter(func(t): return String(Ring.SPELLS[t.id].kind) != "trap").size()
+	check(not sp_shown.is_empty() and not_trap == 0, "the spell view filters by kind of card (%d traps)" % sp_shown.size())
+	mw.spell_kind = ""; mw.cards_view = "Creatures"; hud.close_window(false); G.state.cards = keep_cards; G.state.player.deck = keep_deck; G.recalc()
+
+func _stock94() -> void:
+	# ---- 0.94.0: the stock window: two grids of tiles, filters by kind, a bar to move the item picked, Store everything (suffix _s4) ----
+	var hud = main.hud; var w = main.world; hud.close_window(false); var keep_pl: Dictionary = G.state.player.duplicate(true); var keep_items: Dictionary = G.state.items.duplicate(); var keep_gold = G.state.gold
+	G.state.items["wood"] = 50; G.state.items["berries"] = 20; G.bag_add("wood", 5); G.bag_add("berries", 4); G.state.player["purse"] = 0
+	hud.open(ShelfWindow.new(hud)); await settle(hud.window, 0.3); fit("stock, tiles")
+	var sw: ShelfWindow = hud.window; var tiles := _all_of(sw, "Tile")
+	var bag_wood: int = G.carried("wood"); sw.sel = "wood"; sw.rebuild(); await settle(sw, 0.2)
+	var st_b = find_btn(sw, "Store all"); if st_b != null: st_b.pressed.emit(); await settle(sw, 0.2)
+	var after_store: int = G.carried("wood")
+	var tk = find_btn(sw, "Take 10"); if tk != null: tk.pressed.emit(); await settle(sw, 0.2)
+	check(tiles.size() >= 4 and bag_wood > 0 and after_store == 0 and G.carried("wood") == 10, "the stock shows what you carry and what it holds as tiles; pick one, and Store all puts it away and Take 10 takes ten out (%d tiles, %d -> %d -> %d)" % [tiles.size(), bag_wood, after_store, G.carried("wood")])
+	sw.group = "food"; sw.rebuild(); await settle(sw, 0.2)
+	var not_food := _all_of(sw, "Tile").filter(func(t): return ShelfWindow.group_of(String(t.id)) != "food").size()
+	check(not_food == 0 and not _all_of(sw, "Tile").is_empty(), "the Food filter shows only food (%d others)" % not_food)
+	sw.group = ""; sw.rebuild(); await settle(sw, 0.2)
+	var ev = find_btn(sw, "Store everything"); var has_ev: bool = ev != null
+	if has_ev: ev.pressed.emit(); await settle(sw, 0.2)
+	check(has_ev and G.carried("wood") == 0 and G.carried("berries") == 0, "Store everything empties your bag into the stock in one go (wood %d, berries %d left; stock %d/%d, %d/%d)" % [G.carried("wood"), G.carried("berries"), G.count("wood"), G.item_cap(), G.count("berries"), G.item_cap()])
+	hud.close_window(false); G.state.player = keep_pl; G.state.items = keep_items; G.state.gold = keep_gold; G.recalc(); G.changed.emit()
+
+func _all_of(n: Node, cls: String) -> Array:
+	## Every node under n made from the script class named cls (DeckRow, CardThumb, SpellThumb) or the stock window's Tile.
+	var out := []
+	for c in n.get_children():
+		var sc = c.get_script()
+		if sc != null and (sc.get_global_name() == cls or (cls == "Tile" and c.get("full") != null and c.get("picked") != null)): out.append(c)
+		out.append_array(_all_of(c, cls))
+	return out
