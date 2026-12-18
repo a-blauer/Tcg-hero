@@ -67,6 +67,7 @@ var plan_stamps := {}           # what was laid by hand, filed by 64-tile square
 var pig_patches := []           # where the ink plants grow, for the chart: {biome, tx, ty, ink 0..3}
 var ore_beds := []              # 0.91.0: where ore lies in beds (ZonePlan._ore_beds): {biome, tx, ty, id}
 var plan_pois := []             # the places it named, added to the chart after everything older
+var post_pois := []             # 0.97.0: the hostiles' outposts (Outpost), added to the chart after everything else, so no older place changes its number
 var placed := {}                # tile index -> prop id, set down by hand
 var cleared := {}               # 2 x 2 cell -> true: nothing grows here by chance
 var solid_extra := {}           # tile index -> true: under a landmark
@@ -385,7 +386,7 @@ func generate(seed_: int) -> void:
 	for k in 11: rock_g[k] = int(gi[String(DB.DUNGEON[order[k]].wall)]); rock_ids[rock_g[k]] = true
 	ground.resize(N * NH); biome.resize(N * NH); solid.resize(N * NH); cgen.resize(CW * (NH / 16)); cgen.fill(0); solid.fill(0)
 	stamps.clear(); centers.clear(); pois.clear(); poi_tiles.clear(); blocks.clear(); zone = {}
-	plan_stamps.clear(); plan_n = 0; grottos = 0; plan_pois.clear(); pig_patches.clear(); ore_beds.clear(); placed.clear(); cleared.clear(); solid_extra.clear()
+	plan_stamps.clear(); plan_n = 0; grottos = 0; plan_pois.clear(); post_pois.clear(); pig_patches.clear(); ore_beds.clear(); placed.clear(); cleared.clear(); solid_extra.clear()
 	_build_map()                                                    # the lie of the land, one sample to every eight tiles: the chart, and what can be walked to
 	centers["city"] = CITY_MID
 	for nm in SMALL_AT: centers[nm] = _find_site(SMALL_AT[nm], 6); stamp_ellipse(centers[nm], 9, 7)
@@ -422,6 +423,7 @@ func generate(seed_: int) -> void:
 	stamp_ellipse(centers["arena"], 15, 11, "ruin_floor")
 	for pp in plan_pois: pp["id"] = pois.size(); pois.append(pp)
 	ZonePlan.name_places(self)                                         # 0.78.0: the named places of every zone, after everything older
+	for op in post_pois: op["id"] = pois.size(); pois.append(op)       # 0.97.0: and the outposts after those
 
 # ------------------------------------------------------------------ zones
 func zone_y0(i: int) -> int: return CAP + (11 - i) * ZH             # the top row of zone i (0 is the first, by the city; 11 the last, in the far north)
@@ -1807,7 +1809,8 @@ func _damage_prop(i: int, p: Dictionary, shown := false) -> void:
 	if not shown:
 		for k_chop in bite: Net.chop(i)
 	var kind: String = m.harvest
-	Sfx.play("chop" if kind in ["wood", "loot", "soot"] else ("mine" if kind in ["stone", "ore", "crystal", "gilt_leaf", "prism_glass", "moonsilver", "starglass", "azurite", "sulphur", "coal", "lapis", "jet", "carmine", "mithril_ore", "adamant_ore", "salt"] else "rustle"), 0.7)
+	if kind == "soul": Sfx.play("glint", 0.7)
+	else: Sfx.play("chop" if kind in ["wood", "loot", "soot"] else ("mine" if kind in ["stone", "ore", "crystal", "gilt_leaf", "prism_glass", "moonsilver", "starglass", "azurite", "sulphur", "coal", "lapis", "jet", "carmine", "mithril_ore", "adamant_ore", "salt"] else "rustle"), 0.7)
 	if p.node and is_instance_valid(p.node):
 		var n: Sprite2D = p.node; var tw := create_tween()
 		tw.tween_property(n, "rotation", 0.09, 0.04); tw.tween_property(n, "rotation", -0.06, 0.06); tw.tween_property(n, "rotation", 0.0, 0.06)
@@ -1820,6 +1823,10 @@ func _damage_prop(i: int, p: Dictionary, shown := false) -> void:
 		if shown: return
 		if not G.state.has("cut"): G.state["cut"] = {}
 		G.state.cut[str(i)] = int(G.state.day)                         # kept with the shop, so it is gone for everyone until tomorrow
+		if kind == "soul":                                             # 0.97.0: a soul jar. What the poachers took from a wild creature, free again: essence to make a card with
+			var jb := biome_at(pos); var jg := G.essence_strength(G.level_of(jb), 2)
+			drop_item("essence", pos + Vector2(0, -2), {"b": jb, "g": jg}); fx("sparkle", 10, pos + Vector2(0, -8), 0, DB.ESSENCE_COL[jg], 18.0); Sfx.play("seal", 0.7)
+			return
 		if kind == "loot":
 			drop_item("gold", pos, {"n": randi_range(1, 3) * level_at(pos)})
 			if randf() < 0.25: drop_item(["potion", "berries", "paper", "soot", "food", "dust"][randi() % 6], pos)
@@ -1877,7 +1884,7 @@ func _spawn_near(player: Node2D) -> void:
 		if (h.pos as Vector2).distance_to(pos) < float(h.r): hh = h; break
 	if hh.get("calm", false): stray = ""                               # a quiet place: nothing hunts here
 	elif not hh.is_empty():
-		if parties.size() < 2 + (k - 1) and foes <= more(7) and randf() < 0.45:
+		if parties.size() < 2 + (k - 1) and foes <= more(10) and randf() < 0.45:
 			var kind := G.zone_foe(b, String(hh.get("foe", "mA"))); var nn: Array = hh.get("n", [2, 3]); var party_h := 1 + randi() % 1000000
 			var many := more(maxi(2, randi_range(int(nn[0]), int(nn[1])) - 1));      # one fewer than the plan says (0.48.0)
 			var wide := 30.0 + 3.0 * many
@@ -1887,14 +1894,16 @@ func _spawn_near(player: Node2D) -> void:
 					var hi := G.make_inst(kind, G.level_of(b) + int(hh.get("up", 0)) + (1 if i == 0 else 0), 1.0); hi.v = 0; hi.mods = ["elder"] if (hh.get("elder", false) or i == 0) else []; hi["party"] = party_h; spawn_creature(hi, hp_pos)
 			return
 		stray = ""                                                    # and nothing else hunts there: the open country's parties keep out of it
-	if parties.size() < 1 + k and foes <= more(5) and stray != "" and randf() < 0.16:      # open country is hunted: up to three parties in reach of you at a time, and more come as those fall                 # the overland is for walking and gathering. What hunts it hunts together: one party at a time, two or three strong (four on the worse islands), and
-		var party_id := 1 + randi() % 1000000; var greater := G.zone_foe(b, "mB"); var lead_big: bool = int(DB.species[greater].tier) < 3 and randf() < (0.15 if danger <= 2 else 0.35)      # the first of them is the one to watch: an old one, a level up, or one of the island's greater monsters
+	if parties.size() < 3 + k and foes <= more(10) and stray != "" and randf() < 0.3:      # 0.97.0: the zone's own folk hold the country now: more of their parties, and closer together      # open country is hunted: up to three parties in reach of you at a time, and more come as those fall                 # the overland is for walking and gathering. What hunts it hunts together: one party at a time, two or three strong (four on the worse islands), and
+		var party_id := 1 + randi() % 1000000; var greater := G.zone_foe(b, "mB"); var lead_big: bool = int(DB.species[greater].tier) < 3 and randf() < (0.15 if danger <= 2 else 0.35)
+		if randf() < 0.6 and G.zone_foe(b, "f1") != "":                  # 0.97.0: most parties out in the open are the zone's poachers, a second-rank one leading
+			stray = G.zone_foe(b, "f1"); greater = G.zone_foe(b, "f2"); lead_big = greater != stray      # the first of them is the one to watch: an old one, a level up, or one of the island's greater monsters
 		for i in pack:
 			var sp_pos = pos + Vector2(randf_range(-26, 26), randf_range(-26, 26)) * (1 if i > 0 else 0) * (1.0 + 0.1 * pack)
 			if free_at(sp_pos, 8.0):
 				var si := G.make_inst(greater if i == 0 and lead_big else stray, G.level_of(b) + (1 if i == 0 and danger >= 3 else 0), 1.0); si.v = 0; si.mods = ["elder"] if i == 0 and not lead_big and danger >= 3 else []; si["party"] = party_id; spawn_creature(si, sp_pos)
 		return
-	if creatures.size() - foes >= more(14): return                           # the creatures of the place keep to their number: the rest of the room is for what hunts them
+	if creatures.size() - foes >= more(3): return                            # 0.97.0: the wild creatures that are left are few, a herd or two in reach: the rest of the room is for those who hunt them
 	var sp := G.roll_species(b)
 	if String(DB.species[sp].get("temper", "")) == "hostile":      # of the creatures that attack on sight, no more than two in reach of one tamer at a time (0.48.0)
 		var fierce := 0
@@ -1903,7 +1912,8 @@ func _spawn_near(player: Node2D) -> void:
 		if fierce >= 2 + (k - 1): return
 	var luck := G.luck_bonus() * (1.0 + (0.5 if G.is_night() else 0.0) + (0.6 if b == "crystal" else 0.0) + (0.35 if weather != "clear" else 0.0))
 	var s = DB.species[sp]; var n := 1
-	if int(s.tier) <= 2 and randf() < 0.45: n = randi_range(2, 3)
+	if int(s.tier) <= 2 and randf() < 0.45: n = 2                       # 0.97.0: a pair at most, where there were herds of three
+	n = mini(n, more(3) - (creatures.size() - foes))                    # and never past the few the zone keeps
 	for i in n:
 		var p = pos + Vector2(randf_range(-26, 26), randf_range(-26, 26)) * (1 if i > 0 else 0)
 		if free_at(p, 8.0): spawn_creature(G.wild_inst(sp, G.level_of(b), luck), p)
@@ -2000,6 +2010,7 @@ func mouth_of(isle: String) -> Dictionary:
 func _camp_near(pos: Vector2, r: float) -> bool:
 	for p in pois:
 		if p.kind == "hold" and Vector2(p.tx * T + 8, p.ty * T + 12).distance_to(pos) < r: return true
+		if p.kind == "outpost" and Vector2(p.tx * T + 8, p.ty * T + 8).distance_to(pos) < float(maxi(int(p.hw), int(p.hh))) * T + 260.0: return true      # 0.97.0: nor round an outpost
 	return false
 
 func _near_any(pos: Vector2, r: float) -> bool:
@@ -2051,6 +2062,15 @@ func _poi_tick() -> void:
 			elif not _near_any(pos, 900.0) and p.get("out", false):                # everyone has left: it settles, healed, for whoever comes next
 				p["out"] = false
 				if boss != null and is_instance_valid(boss) and String(boss.inst.get("tag", "")) == "isle_" + ab: boss.queue_free(); boss = null
+		if p.kind == "outpost" and zone.is_empty():                       # 0.97.0: an outpost of the zone's folk. On the map once you have been inside its wall; manned once a day
+			var reach := float(maxi(int(p.hw), int(p.hh)))
+			if d < (reach + Outpost.FOUND_R) * T and not G.state.poi.has("f%d" % p.id): G.state.poi["f%d" % p.id] = 1
+			if not Net.on or Net.mine():
+				if _near_any(pos, reach * T + 230.0) and not p.get("out", false):
+					p["out"] = true
+					if poi_day("o%d" % p.id) < int(G.state.day): G.state.poi["o%d" % p.id] = int(G.state.day); _post_guard(p, pos)
+				elif not _near_any(pos, reach * T + 760.0): p["out"] = false
+			continue
 		if p.kind == "hold" and p.get("arena", false): continue                    # a boss's ground has no garrison
 		if p.kind == "hold" and zone.is_empty() and (not Net.on or Net.mine()):      # the camp at the dungeon's mouth is manned once a day; walk up and they are home
 			if _near_any(pos, 260.0) and not p.get("out", false):
@@ -2081,6 +2101,24 @@ func _poi_tick() -> void:
 		if p.kind == "bossroom" and d < 170.0 and not p.done and poi_day("d%d" % int(zone.poi)) + 3 <= int(G.state.day):
 			p.done = true; var ids: Array = DB.by_biome["boss"].filter(func(x): return x != "boss_final" and not DB.ISLE_BOSS.values().has(x))      # the islands' own bosses stay on their islands
 			spawn_boss("boss_final" if zone.get("vault", false) else ids[int(zone.poi) % ids.size()], int(zone.level) + 1, pos, "vault" if zone.get("vault", false) else "d%d" % int(zone.poi))
+
+func posts_in(b: String) -> int: return pois.filter(func(q): return String(q.kind) == "outpost" and String(q.biome) == b).size()
+func posts_found(b: String) -> int: return pois.filter(func(q): return String(q.kind) == "outpost" and String(q.biome) == b and G.state.poi.has("f%d" % int(q.id))).size()
+
+func _post_guard(p: Dictionary, pos: Vector2) -> void:
+	## 0.97.0: who holds an outpost: its own list of the zone's folk and monsters (Outpost.LAYOUTS), more of them for more tamers. The first of
+	## them leads, one level up. They stand about inside the wall until they see you.
+	var b := String(p.biome); var lvl := G.level_of(b); var who: Array = (p.guard as Array).duplicate()
+	for i in more(who.size()) - who.size(): who.append(who[1 + i % maxi(1, who.size() - 1)])
+	var hw := float(p.hw) * T - 30.0; var hh := float(p.hh) * T - 30.0; var party := 1 + randi() % 1000000
+	for k in who.size():
+		var id := G.zone_foe(b, String(who[k]))
+		if id == "": continue
+		for tries in 20:
+			var cp := pos + Vector2(randf_range(-hw, hw), randf_range(-hh, hh))
+			if free_at(cp, 8.0):
+				var inst := G.make_inst(id, lvl + (1 if k == 0 else 0), 1.0); inst.v = 0; inst.mods = ["elder"] if k == 0 else []; inst["party"] = party
+				var c = spawn_creature(inst, cp); c.home = cp; break
 
 func _garrison(p: Dictionary, pos: Vector2) -> void:
 	## Who guards the mouth of a zone's dungeon: its folk, more of them on the more dangerous islands. Their leader keeps to his hall below.
@@ -2196,7 +2234,7 @@ func _poi_spawn(p: Dictionary, pos: Vector2) -> void:
 		var ps := Sprite2D.new(); ps.texture = DB.prop_tex("dgate"); ps.centered = false; ps.offset = Vector2(-28, -42); ps.position = pos + Vector2(0, 4); ents.add_child(ps); nodes.append(ps)
 		nodes.append(_light(pos + Vector2(0, -10), 1.4, Color(1.0, 0.82, 0.6)))
 		town.things.append({"pos": pos + Vector2(0, 18), "r": 36.0, "text": _poi_text(p), "cb": _poi_use.bind(p), "poi": p.id}); live[p.id] = nodes; return
-	if p.kind in ["station", "sight", "hold", "rare"] and zone.is_empty(): live[p.id] = nodes; return
+	if p.kind in ["station", "sight", "hold", "rare", "outpost"] and zone.is_empty(): live[p.id] = nodes; return
 	if p.kind == "dgate":                                              # the gate before the boss: there while their leader lives
 		if not p.get("shut", false): live[p.id] = nodes; return
 		var gs := Sprite2D.new(); gs.texture = DB.prop_tex("dgate"); gs.centered = false; gs.offset = Vector2(-28, -42); gs.position = pos; ents.add_child(gs); nodes.append(gs)

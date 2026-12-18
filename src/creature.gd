@@ -212,6 +212,7 @@ func _leave(secs: float) -> void:
 	world.puff(position + Vector2(0, -radius), 16, ELEM_COL[sp.element], 30.0, 0.6); world.fx("ring", 5, position, 0, ELEM_COL[sp.element], 18.0, 2.2); Sfx.play("dash", 0.6)
 func _return_at(spot: Vector2) -> void:
 	away_t = 0.0; position = spot if world.free_at(spot, radius) else position; state = S_RECOVER; t = 1.0; cd = 0.6; heavy = true
+	_show_self(true)                                                   # seen the moment it surfaces, not a frame later
 	extra.append({"kind": "circle", "pos": position, "r": 44.0 + radius, "t": 0.0, "dur": 0.85, "mult": 1.3}); world.shake = max(world.shake, 3.0); Sfx.play("boom", 0.6)
 func _kit_tick(dt: float, pl) -> bool:
 	## Runs a boss's kit. True while the boss is off the field (the rest of its thinking is skipped).
@@ -445,7 +446,7 @@ func _notice(d: float, pl) -> void:
 		if state != S_CHASE and not puppet: world.band_alert(self)
 		state = S_CHASE; aggro = true
 		if not spar: G.tip("telegraph", "Red marks show where a hit will land. Dash out.")
-		if is_foe: G.tip("foe", "Enemies drop essence. Dungeons have the most.")
+		if is_foe: G.tip("foe", "Enemies drop essence, and their camps keep it in jars. Break the jars.")
 
 func _find_prey():
 	var best = null; var bd := 150.0
@@ -907,7 +908,7 @@ func _die_now() -> void:
 	elif not spar and randf() < float(DB.PACE.essence_creature): n = 1
 	if not is_foe and not is_boss and not spar: strength = G.form_essence(strength, int(inst.v))
 	for i in n: world.drop_item("essence", position + Vector2(randf_range(-8, 8), randf_range(-4, 4)), {"b": where, "g": strength})
-	if world.zone.is_empty() and DB.BIOMES.has(where) and not is_boss and not spar:      # 0.61.0: out in a harder zone, a kill may also give essence of the gentler zones behind you
+	if world.zone.is_empty() and DB.BIOMES.has(where) and is_foe and not is_boss and not spar:      # 0.97.0: only a foe's; a wild creature's soul is not taken      # 0.61.0: out in a harder zone, a kill may also give essence of the gentler zones behind you
 		for e in G.extra_essence(where, 0.0, int(sp.tier)): world.drop_item("essence", position + Vector2(randf_range(-10, 10), randf_range(-5, 5)), e)
 	if is_boss:
 		for i in randi_range(2, 4): world.drop_item("paper", position + Vector2(randf_range(-12, 12), 0))

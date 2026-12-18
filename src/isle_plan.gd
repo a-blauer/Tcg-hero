@@ -181,6 +181,10 @@ static func lay_feats(w: World, b: String, feats: Array, c: Vector2i, rng: Rando
 		for f in feats:
 			var k: String = f[0]
 			if (k in ["scatter", "wood", "strew", "grove"]) != strewn: continue
+			if k == "post":                                             # 0.97.0: an outpost: its yard with the ground, what stands in it with what is arranged
+				if stage == 0: Outpost.ground(w, b, String(f[1]), at.call(f[2], f[3]))
+				elif stage == 1: Outpost.build(w, b, String(f[1]), at.call(f[2], f[3]), rng)
+				continue
 			if not strewn and (k in ["one", "wet", "ring", "field", "row"]) != (stage == 1): continue
 			cur = "%s %s %s" % [b, k, str(f[1]).left(28)]
 			var loose := 3 if k in ["strew", "grove"] else 0          # "strew" and "grove": a scatter and a wood that are meant for a clearing

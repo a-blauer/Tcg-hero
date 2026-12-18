@@ -148,6 +148,9 @@ func _castle(q: Vector2) -> void:
 func _pillar(q: Vector2) -> void:
 	## A landmark: a standing stone.
 	_spr("pillar", q)
+func _camp(q: Vector2) -> void:
+	## 0.97.0: an outpost of the zone's folk: the map's camp mark, so it reads apart from a landmark's pillar.
+	_spr("camp", q)
 func _ring(q: Vector2, filled: bool) -> void:
 	## A place you have found: a small ring.
 	_spr("ring_on" if filled else "ring", q)
@@ -234,13 +237,22 @@ func _draw() -> void:
 		if q.kind != "sight" or not zones().has(String(q.get("biome", ""))) or hid.has(String(q.biome)) or not G.state.poi.has("f%d" % int(q.id)): continue
 		var lm := String(world.placed.get((int(q.ty) - 2) * World.N + int(q.tx), "")).begins_with("lm_")
 		if lm or region < 0: marks.append([_pt(Vector2(q.tx, q.ty)).round(), "landmark" if lm else "place", String(q.get("name", ""))])
+	var posts := []                                                     # 0.97.0: the hostiles' outposts you have been inside: their walls drawn to size, a camp mark and the name
+	for q in world.pois:
+		if q.kind != "outpost" or not zones().has(String(q.get("biome", ""))) or hid.has(String(q.biome)) or not G.state.poi.has("f%d" % int(q.id)): continue
+		var a0 := _pt(Vector2(int(q.tx) - int(q.hw), int(q.ty) - int(q.hh))).round(); var a1 := _pt(Vector2(int(q.tx) + int(q.hw), int(q.ty) + int(q.hh))).round()
+		posts.append(Rect2(a0, (a1 - a0).max(Vector2(4, 4))))
+		marks.append([_pt(Vector2(q.tx, q.ty)).round(), "outpost", String(q.get("name", ""))])
+	for pr in posts:
+		draw_rect(pr, Color("7a2e22", 0.22)); draw_rect(pr, Color("5a2018", 0.9), false, 1.0)
+		for cn in [pr.position, Vector2(pr.end.x - 2, pr.position.y), Vector2(pr.position.x, pr.end.y - 2), pr.end - Vector2(2, 2)]: draw_rect(Rect2(cn, Vector2(2, 2)), Color("5a2018"))
 	for m in marks: taken.append(Rect2((m[0] as Vector2) - Vector2(5, 6), Vector2(10, 12)))
 	if region >= 0:                                                     # a region's map names its zones, in the middle of each, clear of every mark
 		for zb in zones():
 			var zr: Rect2i = world.chart_rect(zb); var lp := _pt(Vector2(zr.position.x + zr.size.x * 0.5, zr.position.y + zr.size.y * 0.5))
 			_label(lp, "Unexplored" if hid.has(zb) else String(DB.BIOME[zb].name), 16, true, true, true)
 	for m in marks:                                                     # the names of landmarks, where there is room for them
-		if String(m[1]) in ["landmark", "isle"] and region < 0: _label((m[0] as Vector2) + Vector2(0, -9), String(m[2]), 13)
+		if String(m[1]) in ["landmark", "isle", "outpost"] and region < 0: _label((m[0] as Vector2) + Vector2(0, -9), String(m[2]), 13)
 		elif String(m[1]) == "gate" and isle == "city": _label((m[0] as Vector2) + Vector2(0, -10), "North Gate", 13)
 	drawn = []
 	for m in marks:
@@ -251,6 +263,7 @@ func _draw() -> void:
 			"blimp_far": _blimp(q, false)
 			"boss": _boss_mark(q, (G.state.get("routes", []) as Array).has(String(m[2])), boss_sel == String(m[2]), G.is_gate(String(m[2])))
 			"landmark": _pillar(q)
+			"outpost": _camp(q)
 			"place": _ring(q, false)
 	if isle == "city" and region < 0:
 		for th in world.town.things:

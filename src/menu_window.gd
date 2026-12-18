@@ -677,6 +677,7 @@ func _map() -> void:
 		lg.rows += [["boss", "Boss: click it"], ["dock", "Blimp station"], ["road", "Main road"]]
 		if mv.unfound_stations() > 0: lg.rows.insert(lg.rows.size() - 1, ["dock_far", "Station not found yet"])      # 0.91.0
 		if map_region < 0: lg.rows += [["goal", "Your task"], ["sight", "Places: %d of %d found" % [hud.world.places_found(isle), hud.world.places_in(isle)]]]      # 0.78.0: point at one for its name
+		if map_region < 0: lg.rows.append(["camp", "Outposts: %d of %d found" % [hud.world.posts_found(isle), hud.world.posts_in(isle)]])      # 0.97.0
 		if map_inks and map_region < 0: lg.rows.append(["inks", "Ink plants"])
 	else: lg.rows.append(["dock", "Blimp dock"])
 	lg.cols = 1; lg.custom_minimum_size = Vector2(0, 13 * lg.rows.size() + 2)

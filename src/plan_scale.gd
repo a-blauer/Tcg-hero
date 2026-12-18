@@ -34,7 +34,7 @@ static func feats(list: Array, zone: bool) -> Array:
 			"haunt": f[1] = roundi(x(f[1], zone)); f[2] = roundi(y(f[2], zone)); f[3] = maxf(22.0, float(f[3]) * K)
 			"cache", "grotto", "shrine", "spring", "hold", "vein": f[1] = roundi(x(f[1], zone)); f[2] = roundi(y(f[2], zone))
 			"rare": f[3] = roundi(x(f[3], zone)); f[4] = roundi(y(f[4], zone))
-			"set", "sight", "one", "wet", "field": f[2] = roundi(x(f[2], zone)); f[3] = roundi(y(f[3], zone))
+			"set", "sight", "one", "wet", "field", "post": f[2] = roundi(x(f[2], zone)); f[3] = roundi(y(f[3], zone))
 			"wood", "grove", "scatter", "strew":
 				var a := r(f[4]); var b := r(f[5]); f[6] = _n(f[6], f[4], a, f[5], b); f[2] = roundi(x(f[2], zone)); f[3] = roundi(y(f[3], zone)); f[4] = a; f[5] = b
 			"ring":

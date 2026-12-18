@@ -171,8 +171,15 @@ class Grid extends RefCounted:
 				"rare": _add(t + Vector2(0, 3), 2, String(q.name), k, 4.0)
 				"statue": _add(t + Vector2(0, 2), 2, "an old statue", k, 3.0)
 				"spring": _add(t + Vector2(0, 2), 2, "a spring", k, 3.0)
+		var posts: Array = w.post_pois.filter(func(q): return String(q.biome) == b)
+		for q in posts:                                           # 0.97.0: an outpost: the road comes up to its gate and goes no further in; an open camp, to its fire
+			var t := Vector2(int(q.tx), int(q.ty))
+			if Outpost.walled(String(q.key)): _add(t + Vector2(0, int(q.hh) + 2), 2, String(q.name), "camp", 3.0, Vector2.ZERO, Vector2(int(q.hw) + 2, int(q.hh) + 1.5))
+			else: _add(t + Vector2(0, int(q.hh)), 2, String(q.name), "camp", 4.0)
 		for pl in ZonePlan.PLACES.get(b, []):
-			_add(Vector2(PlanScale.x(pl[1], true), w.zone_y0(zi) + PlanScale.y(pl[2], true)), 2, String(pl[0]), "place", 16.0)
+			var pt := Vector2(PlanScale.x(pl[1], true), w.zone_y0(zi) + PlanScale.y(pl[2], true))
+			if posts.any(func(q): return absf(pt.x - int(q.tx)) <= int(q.hw) + 2 and absf(pt.y - int(q.ty)) <= int(q.hh) + 2): continue      # the outpost's own road serves it
+			_add(pt, 2, String(pl[0]), "place", 16.0)
 		for pc in RoadNet.pieces:
 			if String(pc.zone) == b: _add(pc.a, 2, "a walk of boards", "boards", 2.0); wants[-1]["first"] = true; _add(pc.z, 2, "a walk of boards", "boards", 2.0)
 

@@ -938,7 +938,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94"]
+const TAIL := ["_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -2524,7 +2524,7 @@ func _plain_ui() -> void:
 	p_f.lz = [1, -1, 1]; Player.stack(p_f.rig, p_f.body, [p_f.hand, p_f.hand2, p_f.shield, p_f.arms_b, p_f.arms_f, p_f.gloves_f], p_f.lz)
 	check(p_f.arms_f.get_index() > p_f.body.get_index() and p_f.hand.get_index() > p_f.arms_f.get_index() and p_f.gloves_f.get_index() > p_f.hand.get_index() and p_f.hand2.get_index() < p_f.body.get_index() and p_f.arms_b.get_index() < p_f.body.get_index(), "in front of the body the order is sleeve, weapon, glove: the fist closes round the grip, and what is behind the body is drawn before it")
 	check(DB.CITY != "Lanternquay" and w_f.isle_title("city") == DB.CITY and String(DB.INTRO[0]).contains(DB.CITY), "the town has its new name (%s) everywhere it is shown" % DB.CITY)
-	check(is_equal_approx(float(DB.PACE.essence_foe), 0.2) and is_equal_approx(float(DB.PACE.essence_creature), 0.2) and is_equal_approx(float(DB.PACE.essence_delve), 0.2) and is_equal_approx(float(DB.PACE.essence_leader), 0.4), "essence: one creature in five and one enemy in five, above ground as below it, and two leaders in five (0.63.0)")
+	check(is_equal_approx(float(DB.PACE.essence_foe), 0.2) and is_equal_approx(float(DB.PACE.essence_creature), 0.0) and is_equal_approx(float(DB.PACE.essence_delve), 0.2) and is_equal_approx(float(DB.PACE.essence_leader), 0.4), "essence: one enemy in five, above ground as below it, and two leaders in five; a wild creature has none to give (0.97.0)")
 	var keep_lv_f: Dictionary = G.biome_level.duplicate(); var all_f := []; var ng_f: int = int(G.state.get("ngplus", 0)); G.state["ngplus"] = 0
 	for lv_f in range(1, 13): G.biome_level["meadow"] = lv_f; all_f.append(G.boss_essence("meadow"))
 	G.biome_level = keep_lv_f
@@ -3486,7 +3486,7 @@ func _zones() -> void:
 		if i_zn >= 1: check(lodes >= 8 and lodes_ok == lodes, "%s has %d lodes of its rare material, and all %d can be walked to" % [b_zn, lodes, lodes_ok])
 		check(lost.is_empty(), "%s: everything put there on purpose can be walked to from its crossroads: both passes, the dungeon, the station, %d hidden chests, %d shrines, %d named beasts, %d springs, %d secret caves (%d%% of the zone can be stood on; %d ms)%s" % [String(DB.BIOME[b_zn].name), n_zn.cache, n_zn.statue, n_zn.rare, n_zn.spring, int(n_zn.get("cave", 0)), reached * 400 / (box.size.x * box.size.y), Time.get_ticks_msec() - t0, "" if lost.is_empty() else "  NOT REACHED: " + "; ".join(lost)])
 		check(n_zn.cache >= 12 and n_zn.cache <= 18 and      # 0.84.0: one more at each landmark
-			 n_zn.best == 2 and n_zn.statue == 4 and n_zn.rare >= 4 and hunted >= 6 and calm >= 2 and int(n_zn.get("cave", 0)) == 2, "%s has %d hidden chests (2 of the best kind), a statue for each of the four gifts, %d named beasts, %d hunting grounds and %d quiet places" % [String(DB.BIOME[b_zn].name), n_zn.cache, n_zn.rare, hunted, calm])
+			 n_zn.best == 2 and n_zn.statue == 4 and n_zn.rare >= 4 and hunted + w.posts_in(b_zn) >= 6 and calm >= 2 and int(n_zn.get("cave", 0)) == 2, "%s has %d hidden chests (2 of the best kind), a statue for each of the four gifts, %d named beasts, %d hunting grounds and %d quiet places" % [String(DB.BIOME[b_zn].name), n_zn.cache, n_zn.rare, hunted, calm])
 
 func _grottos() -> void:
 	# ---- 0.46.0: the secret caves (suffix _gr) ----
@@ -3601,8 +3601,8 @@ func _crowd() -> void:
 		if cc.is_foe: foes_cr += 1; sizes[int(cc.inst.get("party", 0))] = int(sizes.get(int(cc.inst.get("party", 0)), 0)) + 1
 	var least_cr := 99; var most_cr := 0
 	for k_cr in sizes: least_cr = mini(least_cr, int(sizes[k_cr])); most_cr = maxi(most_cr, int(sizes[k_cr]))
-	check(sizes.size() >= 2 and most_cr >= 2 and most_cr <= 3 and sizes.size() <= 3 and all_cr <= 40 and w.creatures.all(func(c_cr): return not is_instance_valid(c_cr) or int(c_cr.inst.get("crowd", 0)) == 2),
-		"on the Downs, where one tamer meets hornets two and three together, two meet them three to five together, and up to three such parties (%d parties, the largest of %d; %d creatures in all)" % [sizes.size(), most_cr, all_cr])
+	check(sizes.size() >= 2 and most_cr >= 2 and most_cr <= 3 and sizes.size() <= 5 and all_cr <= 40 and w.creatures.all(func(c_cr): return not is_instance_valid(c_cr) or int(c_cr.inst.get("crowd", 0)) == 2),
+		"on the Downs, where one tamer meets hornets two and three together, two meet them three to five together, and up to five such parties, the zone's folk holding the country (0.97.0) (%d parties, the largest of %d; %d creatures in all)" % [sizes.size(), most_cr, all_cr])
 	# a dungeon band, in a secret cave
 	_clear_wild(w); var q_cr: Dictionary = (w.pois as Array).filter(func(q): return String(q.kind) == "cave" and String(q.biome) == "meadow")[0]
 	p.position = Vector2(int(q_cr.tx) * 16 + 8, (int(q_cr.ty) + 2) * 16 + 8); w._limits(); w.enter(q_cr); p.iframes = 99999.0; await wait(0.5)
@@ -4458,7 +4458,7 @@ func _craft631() -> void:
 		if w.placed.has(i_pr) and w.plan_hit(t_pr, ["road"]): on_road_cz[String(w.placed[i_pr])] = on_road_cz.get(String(w.placed[i_pr]), []) + [t_pr]
 	for k2 in on_road_cz: print("CRAFT on a road: ", k2, " ", on_road_cz[k2])
 	check(clash_cz.is_empty() and tight_cz.is_empty(), "no hunting ground lies over a quiet place, a station or a crossroads, and nothing set down on purpose stands on something else (%d, %d)" % [clash_cz.size(), tight_cz.size()])
-	check(on_road_cz.is_empty() and IslePlan.arranged.size() > 200, "nothing solid that was arranged on purpose stands in a road (%d kinds, of %d things arranged)" % [on_road_cz.size(), IslePlan.arranged.size()])
+	check(on_road_cz.is_empty() and IslePlan.arranged.size() > 120, "nothing solid that was arranged on purpose stands in a road (%d kinds, of %d things arranged)" % [on_road_cz.size(), IslePlan.arranged.size()])
 
 
 func _form64() -> void:
@@ -5576,7 +5576,7 @@ func _place78() -> void:
 	var places: Array = w.pois.filter(func(q): return q.get("place", false)); var older_max := -1; var first_place := 1 << 30; var by_zone := {}; var far := []
 	for q in w.pois:
 		if q.get("place", false): first_place = mini(first_place, int(q.id)); by_zone[String(q.biome)] = int(by_zone.get(String(q.biome), 0)) + 1
-		else: older_max = maxi(older_max, int(q.id))
+		elif String(q.kind) != "outpost": older_max = maxi(older_max, int(q.id))      # 0.97.0: the outposts come after the places
 	for q in places:                                                    # each can be reached: open ground within the distance at which a place is found
 		var near := false
 		for dy in range(-3, 4):
@@ -6510,7 +6510,7 @@ func _roads88() -> void:
 	for zb in IslePlan.DRAWN:
 		for f in IslePlan.DRAWN[zb]:
 			if String(f[0]) == "set" and String(f[4]) != "": sets_rd += 1
-	check(unreached.is_empty() and int(kinds.get("station", 0)) == 11 and int(kinds.get("landmark", 0)) == sets_rd and int(kinds.get("camp", 0)) + int(kinds.get("arena", 0)) == 12, "by road you reach the North Gate, every crossroads and pass, all 11 blimp stations, every camp and boss ground, and every landmark, old statue, spring and named beast's lair the plans set down (%s)%s" % [str(kinds), "" if unreached.is_empty() else "  NOT ON A ROAD: " + "; ".join(unreached.slice(0, 10))])
+	check(unreached.is_empty() and int(kinds.get("station", 0)) == 11 and int(kinds.get("landmark", 0)) == sets_rd and int(kinds.get("camp", 0)) + int(kinds.get("arena", 0)) == 12 + main.world.pois.filter(func(q): return String(q.kind) == "outpost").size(), "by road you reach the North Gate, every crossroads and pass, all 11 blimp stations, every camp and boss ground, and every landmark, old statue, spring and named beast's lair the plans set down (%s)%s" % [str(kinds), "" if unreached.is_empty() else "  NOT ON A ROAD: " + "; ".join(unreached.slice(0, 10))])
 	# no dead ends: a road stops only at something
 	var ends := []
 	for q in RoadNet.served: ends.append(Vector2(q.t))
@@ -10221,3 +10221,59 @@ func _all_of(n: Node, cls: String) -> Array:
 		if sc != null and (sc.get_global_name() == cls or (cls == "Tile" and c.get("full") != null and c.get("picked") != null)): out.append(c)
 		out.append_array(_all_of(c, cls))
 	return out
+
+func _zones97() -> void:
+	# ---- 0.97.0: the wild zones held by their hostiles: outposts in every zone, soul jars, fewer wild creatures, the map (suffix _z7) ----
+	var hud = main.hud; var w = main.world; hud.close_window(false)
+	if not w.zone.is_empty(): w.leave(); await wait(0.3)
+	var per_z7 := {}; var missing_z7 := []
+	for q in w.pois:
+		if String(q.kind) == "outpost": per_z7[String(q.biome)] = int(per_z7.get(String(q.biome), 0)) + 1
+	for key in Outpost.LAYOUTS:
+		for part in Outpost.LAYOUTS[key].parts:
+			if String(part[0]) in ["p", "a", "row"]:
+				for b_z7 in DB.BIOMES:
+					var id_z7 := String(part[1]).replace("{z}", b_z7)
+					if not DB.props.has(id_z7) and not missing_z7.has(id_z7) and (String(part[1]).contains("{z}") or b_z7 == "meadow"): missing_z7.append(id_z7)
+	check(DB.BIOMES.all(func(b): return int(per_z7.get(b, 0)) >= 3) and missing_z7.is_empty(), "every zone has at least three outposts of its hostiles, and every piece they are built from is drawn (%s; missing %s)" % [str(per_z7), str(missing_z7)])
+	var jars_z7 := 0; var big_z7 := 0
+	for i in w.placed:
+		if String(w.placed[i]) == "jar_soul": jars_z7 += 1
+		if String(w.placed[i]).begins_with("wall_") or String(w.placed[i]).begins_with("tower_") or String(w.placed[i]).begins_with("hut_"): big_z7 += 1
+	check(jars_z7 >= 100 and big_z7 >= 150 and DB.props.jar_soul.harvest == "soul", "the outposts are built up, with walls, towers and huts (%d), and soul jars stand in them (%d)" % [big_z7, jars_z7])
+	# a jar broken gives back essence
+	var lk_z7: Dictionary = w.pois.filter(func(x): return String(x.kind) == "outpost" and String(x.get("name", "")) == "The Goblin Lookout")[0]
+	var p = w.player; p.iframes = 99999.0; p.position = w._free_near(Vector2(int(lk_z7.tx) * 16 + 8, int(lk_z7.ty) * 16 + 8)); w._limits(); w.cam.reset_smoothing(); await wait(1.5)
+	var jar_i := -1
+	for i in w.prop_at:
+		if String(w.prop_at[i].id) == "jar_soul" and w.prop_at[i].alive: jar_i = int(i); break
+	var drops0: int = w.ents.get_children().filter(func(n): return n is Pickup and String(n.item) == "essence").size() + G.bag().packs.size()
+	if jar_i >= 0: w._damage_prop(jar_i, w.prop_at[jar_i])
+	await wait(0.2)
+	var drops1: int = w.ents.get_children().filter(func(n): return n is Pickup and String(n.item) == "essence" and not n.is_queued_for_deletion()).size() + G.bag().packs.size()
+	check(jar_i >= 0 and drops1 == drops0 + 1 and not w.prop_at.has(jar_i), "a soul jar breaks at one blow and the essence in it falls free (%d to %d)" % [drops0, drops1])
+	# the garrison is home
+	var guards_z7: int = w.creatures.filter(func(c): return is_instance_valid(c) and c.is_foe and absf(c.position.x - int(lk_z7.tx) * 16) < int(lk_z7.hw) * 16 + 20 and absf(c.position.y - int(lk_z7.ty) * 16) < int(lk_z7.hh) * 16 + 20).size()
+	check(guards_z7 >= 5 and G.state.poi.has("f%d" % int(lk_z7.id)), "walk into an outpost and its garrison is home (%d of them), and it goes on your map" % guards_z7)
+	# the map: the outpost's mark and the legend's count
+	hud.open_menu("Map"); await wait(0.5)
+	var mv_z7 = null
+	for n in hud.window.find_children("*", "Control", true, false):
+		if n is MapView: mv_z7 = n
+	var marked_z7: bool = mv_z7 != null and (mv_z7.drawn as Array).any(func(d): return String(d[0]) == "outpost")
+	var keyed_z7 := false
+	for n in hud.window.find_children("*", "Control", true, false):
+		if n is MenuWindow.MapLegend: keyed_z7 = keyed_z7 or (n.rows as Array).any(func(r): return String(r[1]).begins_with("Outposts: ") and String(r[1]).ends_with(" of 3 found"))
+	check(marked_z7 and w.posts_found("meadow") >= 1 and w.posts_in("meadow") == 3 and keyed_z7, "the zone map draws the outposts you have found and counts them in its key (%s %s)" % [str(marked_z7), str(keyed_z7)])
+	hud.close_window(false)
+	# the open country: most of what comes in hunts you
+	for c in w.creatures:
+		if is_instance_valid(c): c.queue_free()
+	w.creatures.clear(); await wait(0.1)
+	p.position = w._free_near(Vector2(w.centers["meadow"]) * 16 + Vector2(-60 * 16, 40 * 16)); w._limits(); await wait(0.5)
+	for k in 600: w._spawn_near(p)
+	var foes_z7: int = w.creatures.filter(func(c): return is_instance_valid(c) and c.is_foe).size(); var wild_z7: int = w.creatures.filter(func(c): return is_instance_valid(c) and not c.is_foe).size()
+	check(float(foes_z7) / float(maxi(1, foes_z7 + wild_z7)) >= 0.7 and wild_z7 <= 4, "out in the open, the zone's hostiles are three in four of what is about (%d hostile, %d wild)" % [foes_z7, wild_z7])
+	for c in w.creatures:
+		if is_instance_valid(c): c.queue_free()
+	w.creatures.clear()

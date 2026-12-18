@@ -94,7 +94,7 @@ const DRAWN := {
 			["haunt", 620, 900, 100, {"calm": true}], ["haunt", 640, 560, 34, {"calm": true}],
 			# ---- the Goblin Hedges and Hedge Row: patrols out of the camp
 			["wood", ["bush_green", "bush_green", "bush_berry", "tree_oak0"], 664, 690, 44, 16, 60], ["wood", ["bush_green", "tree_oak1"], 716, 640, 14, 40, 40], ["wood", ["bush_green", "bush_dark"], 520, 690, 40, 22, 70],
-			["haunt", 520, 692, 64, {"foe": "f1", "n": [2, 3]}], ["cache", 496, 700, 1],
+			["post", "meadow_hedgerow", 520, 692], ["haunt", 520, 692, 64, {"foe": "f1", "n": [2, 3]}], ["cache", 452, 716, 1],
 			# ---- the Elderwood: oaks standing thick, a glade in the middle of it, and something old living at the far end
 			["wood", OAKS, 300, 330, 120, 60, 1300], ["wood", OAKS, 240, 440, 120, 60, 1300], ["wood", OAKS, 420, 440, 70, 60, 700], ["wood", ["tree_oak0", "tree_oak1", "bush_green", "fern"], 170, 520, 70, 40, 420],
 			["scatter", ["fern", "mushrooms", "fallen_log", "stump"], 280, 400, 150, 110, 90],
@@ -108,9 +108,8 @@ const DRAWN := {
 			# ---- the North Downs: open grass, the Seven Sisters, hornets
 			["ring", ["menhir0", "menhir1"], 622, 182, 12, 8, 7], ["shrine", 622, 180, "crit"], ["strew", ["flower_y", "flower_w", "flower_r", "grass"], 620, 190, 120, 70, 260],
 			["scatter", ["rock_stone", "grass"], 520, 120, 50, 30, 30], ["haunt", 620, 190, 118, {"foe": "mA", "n": [3, 4]}], ["cache", 432, 112, 1],
-			# ---- the goblin lookout in the north-east: a camp to raid
-			["ring", "spikes", 1000, 150, 14, 10, 20], ["one", "tent_meadow", 992, 146], ["one", "tent_meadow", 1008, 147], ["one", "campfire", 1000, 152], ["one", "banner_meadow", 1000, 142], ["one", "crate", 1006, 155], ["one", "barrel", 994, 156], ["one", "cage", 1010, 153],
-			["haunt", 1000, 150, 56, {"foe": "f2", "n": [3, 4], "up": 1}], ["cache", 1001, 145, 2],
+			# ---- the Goblin Lookout in the north-east: the hedge goblins' fort, where the caged creatures are kept and their souls are jarred (0.97.0)
+			["post", "meadow_lookout", 1000, 150], ["cache", 1001, 128, 2],
 			# ---- the Quiet Dell: nothing hunts here
 			["wood", OAKS, 1150, 226, 30, 10, 60], ["strew", ["flower_w", "flower_y", "flower_b", "flower_r", "flower_glow"], 1150, 120, 30, 42, 190], ["ring", "tree_blossom0", 1150, 110, 22, 30, 16],
 			["shrine", 1150, 104, "atk"], ["cache", 1176, 70, 3], ["rare", "Whitecrown", "clover_stag", 1136, 150], ["haunt", 1150, 120, 60, {"calm": true}],
@@ -118,8 +117,8 @@ const DRAWN := {
 			["scatter", ["rock_stone", "rock_stone", "rock_moss", "cairn"], 990, 480, 44, 36, 70], ["ring", "cairn", 1040, 450, 5, 4, 5], ["cache", 1040, 450, 2],
 			["haunt", 990, 480, 54, {"foe": "mB", "n": [2, 2], "up": 2, "elder": true}], ["cache", 748, 504, 1],
 			["scatter", ["rock_stone", "rock_moss"], 870, 80, 60, 30, 40],
-			# ---- the Old Orchard
-			["field", ["tree_blossom0", "tree_blossom0", "tree_oak1"], 818, 742, 8, 4, 12, 12], ["shrine", 860, 764, "mana"], ["cache", 958, 792, 1],
+			# ---- the Cider Orchard: burned by the goblins, who camp in what is left of it (0.97.0)
+			["post", "meadow_orchard", 860, 764], ["field", ["tree_blossom0", "tree_oak1"], 780, 806, 4, 2, 12, 12], ["shrine", 952, 806, "mana"], ["cache", 958, 792, 1],
 			# ---- the salt marsh and the jetty
 			["scatter", ["reeds", "reeds", "bush_green", "flower_b"], 1110, 700, 70, 44, 200], ["wet", "rowboat", 1212, 760], ["wet", "rowboat", 1140, 716], ["row", "lantern_post", 1150, 746, 1204, 754, 3, 0],
 			["scatter", ["driftwood", "shell", "crate"], 1196, 740, 14, 22, 16], ["spring", 1064, 676], ["rare", "Mudjaw", "dew_slime", 1100, 664],
@@ -157,7 +156,6 @@ const DRAWN := {
 			["cliff", [[560, 64], [546, 150], [560, 214], [640, 234], [730, 238], [822, 222], [852, 160], [840, 64]], 3.0],
 			["cliff", [[112, 226], [190, 236], [264, 218], [282, 160], [266, 100]], 3.0],
 			["cliff", [[172, 376], [190, 420], [178, 466]], 3.0],
-			["cliff", [[1038, 178], [1028, 174], [1024, 150], [1030, 130], [1044, 124], [1058, 130], [1064, 150], [1060, 174], [1050, 178]], 3.0],
 			["cliff", [[1056, 376], [1060, 366], [1074, 360], [1088, 366], [1092, 382], [1086, 398], [1072, 404], [1060, 398], [1058, 390]], 3.0],
 			["cliff", [[880, 300], [898, 380], [884, 448]], 3.0], ["cliff", [[892, 484], [912, 560], [896, 622]], 3.0],
 			# ---- ground
@@ -189,8 +187,7 @@ const DRAWN := {
 			["haunt", 770, 590, 30, {"calm": true}],
 			# ---- the goblins' patrols below the warren, and the camp they keep at the gap in the Thornwall
 			["haunt", 470, 610, 60, {"foe": "f1", "n": [2, 3]}],
-			["ring", "spikes", 790, 440, 14, 10, 20], ["one", "tent_forest", 782, 436], ["one", "tent_forest", 798, 437], ["one", "campfire", 790, 442], ["one", "banner_forest", 790, 432], ["one", "skull_pole", 780, 444], ["one", "skull_pole", 800, 444], ["one", "cage", 800, 441], ["one", "crate", 784, 446],
-			["haunt", 790, 440, 56, {"foe": "f2", "n": [3, 4], "up": 1}], ["cache", 791, 435, 2],
+			["post", "forest_logging", 790, 440], ["cache", 740, 400, 2],      # 0.97.0: the loggers' camp, felling the wood round it
 			# ---- Blackmere: willows and reeds, a hermit's hut out on the isle
 			["scatter", ["reeds", "reeds", "tree_willow0", "fern"], 236, 664, 74, 48, 150], ["ring", "tree_willow0", 240, 618, 12, 5, 9],
 			["one", "lm_stilt_hut", 238, 663], ["cache", 245, 668, 3], ["wet", "rowboat", 248, 652], ["wet", "rowboat", 306, 660], ["one", "lantern_post", 236, 668],
@@ -208,12 +205,8 @@ const DRAWN := {
 			["ring", ["menhir0", "menhir1"], 676, 190, 10, 7, 7], ["shrine", 676, 188, "crit"], ["strew", ["reeds", "flower_b"], 730, 140, 20, 13, 22],
 			["rare", "Nightwing", "hollow_owl", 796, 128], ["ring", "tree_dead0", 796, 128, 7, 5, 6], ["cache", 600, 196, 1],
 			["haunt", 690, 150, 90, {"foe": "mA", "n": [2, 3], "up": 1}],
-			# ---- Thornkeep: a ring of rock with one gate, and the goblins' best spears inside it
-			["row", "standing_stone", 1044, 174, 1044, 152, 3, 4], ["one", "brazier", 1036, 142], ["one", "brazier", 1052, 142], ["one", "brazier", 1034, 168], ["one", "brazier", 1054, 168],
-			["one", "lm_altar", 1044, 136], ["shrine", 1044, 146, "atk"], ["one", "banner_forest", 1036, 134], ["one", "banner_forest", 1052, 134],
-			["one", "tent_forest", 1032, 154], ["one", "tent_forest", 1056, 156], ["one", "campfire", 1033, 160], ["one", "cage", 1057, 150], ["one", "crate", 1030, 148], ["one", "barrel", 1058, 162], ["one", "bones", 1050, 164],
-			["one", "skull_pole", 1037, 184], ["one", "skull_pole", 1051, 184], ["cache", 1056, 137, 3],
-			["haunt", 1044, 156, 30, {"foe": "f2", "n": [3, 4], "up": 2, "elder": true}],
+			# ---- Thornkeep: the goblins' stockade, where the Thornwood's creatures are caged and jarred (0.97.0: it was a ring of rock)
+			["post", "forest_thornkeep", 1044, 156], ["shrine", 990, 120, "atk"], ["cache", 1100, 120, 3],
 			# ---- Bear Hills and the Den
 			["clear", 1070, 290, 70, 30], ["grove", ["tree_pine0", "tree_pine1", "tree_darkoak1"], 1070, 290, 70, 30, 330], ["clear", 1150, 430, 40, 40], ["grove", ["tree_pine0", "tree_pine1"], 1150, 430, 40, 40, 250],
 			["rare", "Ursa the Old", "elder_bear", 1076, 380], ["one", "bones", 1068, 372], ["one", "bone_pile", 1082, 372], ["one", "bones", 1070, 392], ["one", "rock_moss", 1066, 384], ["cache", 1084, 392, 2], ["one", "skull", 1050, 386],
@@ -221,7 +214,8 @@ const DRAWN := {
 			# ---- the Webwood: the trees stand close, and what lives in the middle of it is patient
 			["clear", 1050, 640, 100, 60], ["grove", ["tree_darkoak0", "tree_darkoak1", "tree_darkoak0", "tree_dead0"], 1050, 640, 100, 60, 900], ["strew", ["mushrooms", "fern", "fern", "bones"], 1050, 640, 96, 56, 220],
 			["ring", "tree_dead0", 1070, 640, 13, 10, 12], ["ring", ["bones", "skull", "bone_pile"], 1070, 640, 8, 6, 8], ["rare", "Silkmother", "thorn_spider", 1070, 638],
-			["cache", 1124, 604, 2], ["cache", 974, 688, 1], ["haunt", 1050, 640, 96, {"foe": "mA", "n": [3, 5], "up": 1, "elder": true}],
+			["cache", 1124, 604, 2], ["cache", 960, 700, 1], ["haunt", 1050, 640, 96, {"foe": "mA", "n": [3, 5], "up": 1, "elder": true}],
+			["post", "forest_webwood", 1000, 650],      # 0.97.0: the goblins' silk farm at the edge of the Webwood
 			# ---- the wreck
 			["wet", "lm_shipwreck", 1166, 718], ["strew", ["driftwood", "shell", "rock_beach", "barrel", "crate"], 1142, 722, 10, 14, 20], ["cache", 1144, 732, 2],
 			# ---- Hunters' Hollow, in the south-east corner
@@ -290,21 +284,17 @@ const DRAWN := {
 			["cache", 190, 298, 3], ["one", "skull_pole", 184, 310], ["one", "skull_pole", 196, 310], ["rare", "Carrion Jack", "foe_murdercrow", 156, 328], ["ring", ["bones", "bone_pile"], 156, 328, 7, 5, 6],
 			["cache", 118, 252, 1], ["haunt", 190, 300, 60, {"foe": "mA", "n": [3, 5], "up": 1, "elder": true}],
 			# ---- the burnt hamlet behind the Scarp
-			["strew", ["tree_charred0", "tree_charred0", "tree_dead0", "stump", "grave0"], 560, 222, 22, 14, 34], ["set", "well", 560, 223, ""], ["shrine", 560, 208, "atk"],
-			["one", "sword_grave", 546, 226], ["one", "bones", 574, 224], ["one", "crate", 549, 213], ["one", "urn", 572, 215], ["one", "urn", 562, 233], ["cache", 576, 235, 2],
+			["post", "autumn_hamlet", 560, 222], ["shrine", 520, 266, "atk"], ["cache", 600, 262, 2],      # 0.97.0: the reavers camp in the farms they burned
 			["rare", "Cinderwing", "ember_owl", 604, 192], ["ring", "tree_charred0", 604, 192, 7, 5, 6],
-			["haunt", 560, 222, 40, {"foe": "f2", "n": [3, 4], "up": 2, "elder": true}],
 			# ---- the Goldwood, and the glade in it
 			["clear", 300, 130, 100, 50], ["grove", ["tree_gold0", "tree_gold0", "tree_maple1"], 300, 130, 100, 50, 780], ["strew", ["grass_russet", "grass_russet", "bush_ember", "stump"], 300, 130, 96, 46, 200],
 			["ring", ["flower_y", "flower_r"], 300, 130, 9, 6, 18], ["shrine", 300, 128, "hp"], ["rare", "Emberbrush", "thorn_fox", 236, 154], ["ring", "fallen_log", 236, 154, 8, 6, 5], ["cache", 364, 98, 2],
 			["haunt", 250, 150, 64, {"foe": "mA", "n": [2, 3]}],
 			# ---- the Crowfields: pumpkins nobody picks, and the callers who watch them
-			["field", "pumpkin", 1012, 238, 8, 4, 3, 3], ["field", "pumpkin", 1040, 256, 7, 3, 3, 3], ["one", "scarecrow_post", 1010, 234], ["one", "scarecrow_post", 1036, 250], ["one", "scarecrow_post", 1058, 240], ["one", "scarecrow_post", 1024, 264], ["one", "scarecrow_post", 1050, 266],
-			["row", "hay_bale", 1010, 268, 1022, 268, 3, 0], ["scatter", ["reeds", "grass_russet"], 1100, 216, 15, 11, 16], ["cache", 1062, 262, 2],
-			["haunt", 1034, 250, 56, {"foe": "f2", "n": [3, 4], "up": 1}], ["haunt", 1100, 120, 60, {"foe": "mA", "n": [3, 4], "up": 1}], ["cache", 1160, 84, 1], ["cache", 704, 62, 1],
+			["post", "autumn_crowfields", 1034, 250], ["scatter", ["reeds", "grass_russet"], 1110, 206, 15, 11, 16], ["cache", 1090, 290, 2],
+			["haunt", 1100, 120, 60, {"foe": "mA", "n": [3, 4], "up": 1}], ["cache", 1160, 84, 1], ["cache", 704, 62, 1],
 			# ---- the Cinder Mill and its pond
-			["set", "lm_windmill", 1004, 626, ""], ["field", "hay_bale", 964, 600, 5, 3, 4, 4], ["one", "scarecrow_post", 990, 600], ["one", "scarecrow_post", 972, 614], ["one", "crate", 1012, 630], ["one", "barrel", 996, 631],
-			["scatter", ["reeds", "grass_russet"], 1012, 664, 17, 12, 16], ["cache", 1022, 618, 2], ["haunt", 990, 612, 50, {"foe": "f1", "n": [3, 4], "up": 1}],
+			["post", "autumn_mill", 990, 612], ["scatter", ["reeds", "grass_russet"], 1012, 664, 17, 12, 16], ["cache", 1040, 600, 2],      # 0.97.0: burned by the reavers
 			# ---- the stag's dell. Nothing hunts here
 			["wood", ["tree_maple0", "tree_maple1", "tree_gold0"], 1064, 448, 14, 8, 40], ["strew", ["flower_y", "flower_r", "flower_w", "grass_russet"], 1088, 420, 15, 15, 60],
 			["rare", "Goldhorn", "maple_stag", 1090, 420], ["spring", 1100, 408], ["cache", 1078, 408, 2], ["haunt", 1088, 420, 30, {"calm": true}],
@@ -344,7 +334,7 @@ const DRAWN := {
 			# ---- rock: the Teeth, standing in the sand of the west shore
 			["cliff", [[140, 340], [152, 362]], 2.6], ["cliff", [[164, 384], [156, 408]], 2.6], ["cliff", [[144, 430], [158, 448]], 2.6],
 			# ---- ground
-			["patch", 190, 208, 11, 8, "meadow"], ["patch", 196, 572, 14, 10, "soil"],
+			["patch", 190, 208, 11, 8, "meadow"], ["patch", 196, 572, 14, 10, "sand"],
 			["clear", 190, 208, 11, 8], ["clear", 196, 572, 14, 10], ["clear", 1060, 740, 56, 36], ["clear", 1100, 373, 18, 11], ["clear", 1050, 486, 18, 9], ["clear", 120, 602, 10, 12], ["clear", 700, 130, 15, 11],
 			["clear", 1010, 169, 34, 20], ["clear", 856, 836, 16, 10], ["clear", 790, 262, 16, 12], ["clear", 1180, 92, 10, 8],
 			# ---- tracks
@@ -365,9 +355,7 @@ const DRAWN := {
 			["rare", "The Sound Serpent", "sea_serpent", 1050, 490], ["strew", ["shell", "driftwood", "seagrass"], 1050, 488, 16, 7, 12], ["cache", 1086, 514, 2],
 			["haunt", 890, 410, 60, {"foe": "mA", "n": [3, 4]}],
 			# ---- Smugglers' Reach: the harpooners' camp, a wreck in the shallows, and the islet at the end of the bar
-			["ring", "spikes", 196, 572, 13, 9, 18], ["one", "tent_coast", 188, 568], ["one", "tent_coast", 204, 569], ["one", "campfire", 196, 574], ["one", "banner_coast", 196, 564], ["one", "cage", 205, 574], ["one", "crate", 188, 576], ["one", "barrel", 190, 577],
-			["cache", 197, 567, 2], ["wet", "rowboat", 178, 614], ["wet", "rowboat", 196, 620], ["wet", "lm_shipwreck", 160, 646],
-			["haunt", 196, 572, 50, {"foe": "f2", "n": [3, 4], "up": 1, "elder": true}],
+			["post", "coast_reach", 196, 572], ["wet", "ship_moored", 214, 626], ["wet", "rowboat", 170, 616], ["wet", "lm_shipwreck", 150, 660], ["cache", 150, 540, 2],      # 0.97.0: the pirates' harbor
 			["cache", 120, 606, 3], ["strew", ["shell", "rock_beach", "driftwood"], 120, 604, 8, 5, 8],
 			# ---- the palm grove in the north-west. Nothing hunts here
 			["clear", 190, 210, 70, 40], ["grove", ["tree_palm0", "tree_palm1"], 190, 210, 70, 40, 440], ["strew", ["bush_sea", "seagrass", "shell"], 190, 210, 66, 36, 110], ["ring", ["flower_w", "flower_y"], 190, 208, 8, 6, 16], ["shrine", 190, 206, "hp"], ["spring", 201, 214], ["cache", 148, 182, 2], ["haunt", 190, 208, 44, {"calm": true}],
@@ -377,10 +365,9 @@ const DRAWN := {
 			["one", "tent_coast", 1050, 160], ["one", "crate", 1001, 169], ["one", "crate", 1019, 169], ["one", "barrel", 983, 169], ["one", "barrel", 1037, 169], ["one", "crate", 1040, 176], ["one", "lantern_post", 978, 186], ["one", "lantern_post", 1042, 152],
 			["cache", 1052, 182, 2], ["haunt", 1010, 169, 50, {"foe": "f1", "n": [3, 4], "up": 1}],
 			# ---- the drowned fort
-			["row", "standing_stone", 688, 138, 688, 122, 2, 4], ["one", "brazier", 694, 124], ["one", "brazier", 706, 124], ["shrine", 700, 126, "atk"], ["one", "urn", 692, 132], ["one", "bones", 704, 134], ["one", "banner_coast", 700, 120],
-			["cache", 690, 137, 2], ["haunt", 700, 130, 40, {"foe": "f2", "n": [3, 4], "up": 2, "elder": true}], ["cache", 600, 72, 1],
+			["post", "coast_fort", 700, 130], ["shrine", 760, 90, "atk"], ["cache", 640, 90, 2], ["cache", 600, 72, 1],      # 0.97.0: the pirates hold the old fort
 			# ---- the beacon head
-			["one", "brazier", 1186, 90], ["ring", "rock_beach", 1186, 90, 5, 4, 7], ["shrine", 1178, 96, "crit"], ["cache", 1196, 78, 1],
+			["post", "coast_beacon", 1150, 110], ["shrine", 1200, 80, "crit"], ["cache", 1196, 150, 1],      # 0.97.0: the wreckers' false light
 			# ---- the tide flats in the south-east
 			["strew", ["shell", "shell", "seagrass", "rock_beach", "seagrass"], 1060, 740, 52, 32, 170], ["rare", "Kingclaw", "tide_crab", 1062, 744], ["shrine", 1022, 712, "mana"], ["cache", 1112, 772, 2],
 			["haunt", 1060, 740, 70, {"foe": "mA", "n": [3, 5], "up": 1, "elder": true}],
@@ -443,8 +430,7 @@ const DRAWN := {
 			["one", "lantern_post", 418, 430], ["one", "lantern_post", 362, 430], ["wet", "rowboat", 404, 440], ["wet", "rowboat", 330, 446],
 			["rare", "Greywing", "reed_heron", 238, 402], ["cache", 248, 410, 2], ["scatter", ["reeds", "reeds_rush", "bush_swamp"], 300, 430, 120, 70, 200],
 			# ---- the sunk chapel (0.92.0: the fen's own, leaning and half drowned: lm_sunk_chapel, the size and footing of lm_chapel)
-			["one", "lm_sunk_chapel", 470, 296], ["field", ["grave0", "grave1"], 460, 302, 3, 2, 3, 3], ["shrine", 458, 294, "crit"], ["one", "lantern_post", 464, 308], ["cache", 480, 299, 2],
-			["haunt", 470, 300, 40, {"foe": "f2", "n": [3, 4], "up": 1}],
+			["one", "lm_sunk_chapel", 470, 296], ["shrine", 430, 290, "crit"], ["cache", 510, 290, 2], ["post", "swamp_coven", 470, 334],      # 0.97.0: the witches' coven below the chapel
 			# ---- the Gulper Deeps
 			["scatter", ["reeds", "reeds_rush", "tree_snag0"], 560, 200, 54, 34, 70], ["rare", "Maw", "foe_gulper", 560, 236], ["cache", 612, 180, 1], ["haunt", 560, 206, 60, {"foe": "mB", "n": [2, 3], "up": 1}], ["cache", 700, 80, 1],
 			# ---- Witchlight Hollow. Nothing hunts here
@@ -459,11 +445,10 @@ const DRAWN := {
 			["row", "lantern_post", 602, 772, 680, 772, 4, 2, "wet"], ["wet", "rowboat", 612, 778], ["wet", "rowboat", 668, 768], ["cache", 643, 771, 2],
 			["haunt", 640, 772, 50, {"foe": "f1", "n": [3, 4], "up": 1, "elder": true}],
 			# ---- the Sinks: pool after pool, and something worth having in the middle of the largest
-			["strew", ["reeds", "reeds_rush", "rock_mud", "tree_snag0", "mushrooms", "bush_swamp"], 1000, 722, 56, 34, 220], ["shrine", 946, 702, "mana"], ["cache", 1001, 726, 3],
-			["haunt", 1000, 722, 70, {"foe": "mA", "n": [3, 5], "up": 1, "elder": true}], ["cache", 1170, 790, 1],
+			["post", "swamp_pumps", 1000, 722], ["strew", ["reeds", "reeds_rush", "rock_mud", "tree_snag0", "mushrooms", "bush_swamp"], 1000, 722, 56, 34, 120], ["shrine", 930, 700, "mana"], ["cache", 1070, 770, 3],      # 0.97.0: draining the bog ["cache", 1170, 790, 1],
 			# ---- the crocodile's shallows, and the hunters camped on the shore
-			["rare", "Grinjaw", "fen_croc", 1098, 474], ["cache", 1108, 475, 2], ["one", "tent_swamp", 1036, 466], ["one", "tent_swamp", 1044, 467], ["one", "campfire", 1040, 472], ["one", "cage", 1046, 473], ["one", "skull_pole", 1034, 474],
-			["wet", "rowboat", 1062, 482], ["scatter", ["reeds", "bush_swamp"], 1100, 474, 50, 34, 50], ["haunt", 1040, 470, 44, {"foe": "f1", "n": [2, 3]}],
+			["rare", "Grinjaw", "fen_croc", 1110, 474], ["cache", 1120, 500, 2], ["post", "swamp_stilts", 1030, 466],      # 0.97.0: the witches' hunters on the shore
+			["wet", "rowboat", 1062, 482], ["scatter", ["reeds", "bush_swamp"], 1100, 474, 50, 34, 50],
 			# ---- the shambler's thicket in the north-east
 			["grove", ["tree_willow0", "tree_willow1", "tree_snag0"], 1080, 210, 70, 44, 460], ["strew", ["reeds_rush", "mushrooms", "bush_swamp", "rock_mud"], 1080, 210, 66, 40, 150],
 			["rare", "Mossback", "bloom_shambler", 1090, 214], ["ring", "tree_snag0", 1090, 214, 8, 6, 7], ["cache", 1132, 192, 2], ["haunt", 1080, 210, 56, {"foe": "mB", "n": [2, 2], "up": 2, "elder": true}], ["cache", 1128, 96, 1],
@@ -510,8 +495,7 @@ const DRAWN := {
 			["grove", ["tree_shroomtree0", "tree_shroomtree1"], 220, 220, 80, 50, 600], ["strew", ["glowshrooms", "mushrooms", "fern", "rock_moss"], 220, 220, 76, 46, 220],
 			["shrine", 220, 216, "hp"], ["ring", "flower_glow", 220, 217, 6, 4, 12], ["rare", "The Morel King", "elder_morel", 170, 240], ["cache", 272, 190, 2], ["haunt", 220, 220, 64, {"foe": "mA", "n": [2, 3]}], ["cache", 300, 70, 1],
 			# ---- the rotters' farm
-			["field", "mushrooms", 284, 434, 5, 4, 3, 3], ["field", "glowshrooms", 304, 436, 4, 3, 3, 3], ["one", "tent_fungal", 318, 430], ["one", "tent_fungal", 316, 446], ["one", "campfire", 312, 440], ["one", "cage", 320, 438], ["one", "crate", 282, 448], ["one", "banner_fungal", 300, 428],
-			["cache", 320, 449, 2], ["haunt", 300, 440, 50, {"foe": "f1", "n": [3, 4], "up": 1}], ["haunt", 400, 560, 50, {"foe": "f1", "n": [2, 3]}],
+			["post", "fungal_farm", 300, 440], ["cache", 360, 480, 2], ["haunt", 400, 560, 50, {"foe": "f1", "n": [2, 3]}],
 			# ---- the old circle in the west
 			["ring", ["menhir0", "menhir1"], 140, 440, 9, 6, 8], ["ring", "glowshrooms", 140, 440, 12, 8, 14], ["shrine", 140, 438, "crit"], ["cache", 108, 470, 1], ["haunt", 150, 340, 50, {"foe": "mA", "n": [3, 4], "up": 1}],
 			# ---- the Rot, south of the Glowwater: the priests' altar, and the cup of rock behind it (0.92.0: an altar gone to rot, lm_rot_altar, and the fen's snags)
@@ -522,7 +506,8 @@ const DRAWN := {
 			["strew", ["glowshrooms", "glowshrooms", "flower_glow", "rock_moss", "bones"], 760, 172, 110, 14, 150], ["rare", "Glimmerfang", "stalker_spider", 806, 172], ["cache", 874, 172, 2],
 			["haunt", 760, 172, 60, {"foe": "mA", "n": [3, 5], "up": 1, "elder": true}], ["cache", 620, 118, 1],
 			# ---- Hulk Hollow
-			["rare", "The Pale Hulk", "foe_sporehulk", 820, 420], ["ring", "rock_moss", 820, 420, 11, 8, 9], ["cache", 862, 400, 2], ["haunt", 820, 420, 60, {"foe": "mB", "n": [2, 3], "up": 1}],
+			["post", "fungal_hollow", 820, 420], ["rare", "The Pale Hulk", "foe_sporehulk", 905, 432], ["cache", 900, 470, 2],      # 0.97.0: the goblins' fort, the old hulk driven up the hollow
+			["post", "fungal_glow", 980, 300],
 			# ---- Sporefall Lake: the tortoise's islet, and the one beyond it
 			["rare", "Old Shellback", "shelf_tortoise", 1040, 420], ["cache", 1077, 437, 3], ["one", "lantern_post", 978, 418], ["wet", "rowboat", 1006, 432], ["scatter", ["glowshrooms", "bush_swamp", "fern"], 1040, 420, 64, 44, 70],
 			["haunt", 970, 480, 50, {"foe": "mA", "n": [3, 4]}], ["cache", 1150, 90, 1], ["cache", 1176, 600, 1],
@@ -574,19 +559,17 @@ const DRAWN := {
 			["haunt", 200, 190, 52, {"calm": true}], ["cache", 110, 80, 1], ["haunt", 420, 180, 60, {"foe": "mA", "n": [3, 4]}],
 			# ---- the Howling Stones
 			["row", "standing_stone", 132, 432, 188, 432, 6, 0], ["row", "standing_stone", 132, 448, 188, 448, 6, 0], ["ring", ["menhir0", "menhir1"], 160, 440, 7, 4, 6], ["shrine", 160, 440, "crit"],
-			["one", "skull_pole", 194, 436], ["one", "skull_pole", 194, 444], ["cache", 126, 440, 2], ["haunt", 160, 440, 44, {"foe": "f2", "n": [3, 4], "up": 1}],
+			["cache", 126, 440, 2], ["post", "steppe_stones", 170, 492],      # 0.97.0: the raiders camp under the stones
 			# ---- the vultures' roost
 			["one", "lm_ribcage", 320, 556], ["strew", ["bones", "skull", "tree_dead0", "bone_pile"], 320, 560, 14, 9, 22], ["rare", "Carrionwing", "foe_vulture", 336, 566], ["cache", 302, 568, 1],
 			["haunt", 320, 560, 56, {"foe": "mB", "n": [2, 3], "up": 1}], ["haunt", 600, 560, 60, {"foe": "f1", "n": [3, 4], "up": 1}],
 			# ---- the marauders' war camp
-			["ring", "spikes", 1060, 240, 19, 13, 26], ["one", "tent_steppe", 1048, 234], ["one", "tent_steppe", 1072, 234], ["one", "tent_steppe", 1050, 246], ["one", "tent_steppe", 1070, 246], ["one", "tent_steppe", 1060, 230],
-			["one", "campfire", 1060, 243], ["one", "prayer_flags", 1060, 251], ["one", "banner_steppe", 1044, 240], ["one", "banner_steppe", 1076, 240], ["one", "cage", 1066, 240], ["one", "crate", 1054, 240],
-			["shrine", 1060, 237, "atk"], ["cache", 1077, 244, 3], ["haunt", 1060, 240, 34, {"foe": "f2", "n": [3, 4], "up": 2, "elder": true}],
+			["post", "steppe_warcamp", 1060, 240], ["shrine", 990, 200, "atk"], ["cache", 1130, 290, 3],      # 0.97.0: the Khan's stockade
 			# ---- Ram's Crag
 			["rare", "Stormhorn", "thunder_ram", 1131, 111], ["cache", 1140, 104, 2], ["strew", ["rock_stone", "drygrass"], 1131, 110, 10, 8, 12],
 			# ---- the Sentinels
 			["one", "lm_dolmen_steppe", 560, 114], ["one", "pillar_steppe", 550, 114], ["one", "pillar_steppe", 570, 114], ["one", "pillar_steppe", 550, 126], ["one", "pillar_steppe", 570, 126],
-			["rare", "The Last Sentinel", "stone_sentinel", 560, 123], ["cache", 573, 118, 2], ["cache", 700, 60, 1],
+			["rare", "The Last Sentinel", "stone_sentinel", 560, 123], ["cache", 573, 118, 2], ["cache", 700, 60, 1], ["post", "steppe_sentinels", 560, 168],
 			# ---- the storm field
 			["one", "lm_storm_spire", 1072, 476], ["one", "lm_storm_spire", 1090, 480], ["one", "lm_storm_spire", 1080, 490], ["strew", ["tree_charred0", "rock_ash", "rock_ash"], 1080, 480, 16, 11, 16], ["cache", 1097, 487, 2],
 			["haunt", 1080, 480, 50, {"foe": "mB", "n": [2, 3], "up": 1}],
@@ -646,11 +629,12 @@ const DRAWN := {
 			["ring", "tree_palm0", 122, 404, 9, 7, 6], ["wet", "rowboat", 100, 400], ["strew", ["shell", "driftwood", "rock_sand"], 122, 404, 8, 6, 10], ["cache", 124, 406, 2],
 			# ---- the Boneyard
 			["one", "lm_ribcage", 150, 556], ["one", "lm_ribcage", 172, 568], ["strew", ["bones", "bone_pile", "skull", "rock_sand"], 160, 562, 18, 12, 30], ["rare", "Sandmaw", "foe_dunestalker", 160, 576], ["cache", 140, 566, 2],
-			["haunt", 160, 562, 56, {"foe": "mB", "n": [2, 3], "up": 1}],
+			["post", "desert_boneyard", 232, 560],      # 0.97.0: the diggers boil the bones here
 			# ---- the Buried City
 			["row", "pillar_desert", 288, 760, 312, 760, 3, 6], ["one", "lm_sand_head", 284, 752], ["one", "lm_sand_head", 320, 768], ["one", "lm_obelisk", 300, 748], ["one", "lm_obelisk_broken", 276, 770],      # 0.92.0: the dunes' own sunken head (the swamp keeps its drowned king)
 			["one", "urn", 266, 750], ["one", "urn", 270, 746], ["one", "urn", 330, 774], ["rare", "The Sandstone Warden", "sandstone_golem", 300, 766], ["shrine", 268, 744, "crit"], ["cache", 335, 771, 3],
 			["strew", ["rock_sand", "bones", "drygrass"], 300, 760, 34, 16, 30], ["haunt", 300, 760, 44, {"foe": "f2", "n": [3, 4], "up": 1}], ["haunt", 540, 770, 56, {"foe": "mB", "n": [2, 2]}], ["cache", 600, 764, 1],
+			["post", "desert_dig", 300, 714], ["post", "desert_market", 860, 420],      # 0.97.0: the diggers' dig above the old city, and where they sell what they catch
 			# ---- the cactus garden
 			["grove", ["cactus"], 640, 240, 40, 26, 160], ["strew", ["drygrass", "rock_sand", "bush_dry"], 640, 240, 38, 24, 50], ["shrine", 640, 238, "hp"], ["rare", "Old Prickle", "prickle_walker", 668, 250], ["cache", 612, 226, 2],
 			["haunt", 640, 240, 56, {"foe": "mA", "n": [2, 3]}], ["cache", 700, 70, 1], ["haunt", 700, 520, 56, {"foe": "f1", "n": [2, 3]}],
@@ -699,8 +683,7 @@ const DRAWN := {
 			# ---- the landing, round the blimp station
 			["ring", "skull_pole", 500, 520, 14, 10, 6], ["one", "tent_barrens", 518, 512], ["one", "crate", 513, 528], ["one", "barrel", 489, 526], ["haunt", 500, 520, 30, {"calm": true}], ["haunt", 584, 584, 50, {"foe": "f1", "n": [2, 3]}],
 			# ---- the Ossuary Fields: graves in rows, and what will not lie in them
-			["field", ["grave0", "grave1", "grave0", "sword_grave"], 432, 368, 10, 5, 6, 6], ["one", "pillar_barrens", 426, 364], ["one", "pillar_barrens", 492, 364], ["one", "pillar_barrens", 426, 396], ["one", "pillar_barrens", 492, 396],
-			["shrine", 460, 361, "hp"], ["cache", 496, 400, 2], ["haunt", 460, 380, 60, {"foe": "mA", "n": [3, 5], "up": 1, "elder": true}], ["cache", 600, 300, 1],
+			["post", "barrens_ossuary", 460, 380], ["shrine", 400, 330, "hp"], ["cache", 530, 420, 2], ["cache", 600, 300, 1],      # 0.97.0: the pickers' bone yard
 			# ---- the Seeps
 			["strew", ["bones", "tree_dead0", "skull", "rock_red"], 204, 494, 28, 24, 40], ["rare", "Black Bubble", "tar_slime", 204, 490], ["cache", 170, 476, 2], ["haunt", 204, 494, 50, {"foe": "mA", "n": [3, 4]}], ["cache", 120, 320, 1],
 			# ---- Mesa Heights: one way up
@@ -711,10 +694,9 @@ const DRAWN := {
 			["haunt", 600, 780, 60, {"foe": "mB", "n": [2, 3], "up": 1, "elder": true}],
 			# ---- the Last Field, under the Red Wall
 			["field", "sword_grave", 972, 688, 10, 5, 6, 6], ["one", "banner_barrens", 968, 684], ["one", "banner_barrens", 1032, 684], ["one", "banner_barrens", 1000, 720], ["strew", ["bones", "bone_pile", "skull", "rock_red"], 1000, 700, 38, 22, 50],
-			["shrine", 1000, 682, "atk"], ["cache", 1036, 716, 2], ["haunt", 1000, 700, 44, {"foe": "f2", "n": [3, 4], "up": 2, "elder": true}], ["cache", 1160, 820, 1],
+			["shrine", 1000, 682, "atk"], ["cache", 1036, 716, 2], ["cache", 1160, 820, 1], ["post", "barrens_well", 1000, 742],      # 0.97.0: the gravediggers' camp below the field
 			# ---- the pickers' dig
-			["one", "tent_barrens", 1090, 454], ["one", "tent_barrens", 1110, 454], ["one", "tent_barrens", 1100, 468], ["one", "campfire", 1100, 461], ["ring", "bone_pile", 1100, 460, 15, 10, 9], ["one", "crate", 1088, 464], ["one", "crate", 1112, 462], ["one", "cage", 1108, 468],
-			["cache", 1115, 458, 2], ["haunt", 1100, 460, 50, {"foe": "f1", "n": [3, 4], "up": 1}], ["haunt", 1000, 380, 56, {"foe": "mA", "n": [3, 4], "up": 1}],
+			["post", "barrens_dig", 1100, 460], ["cache", 1150, 420, 2], ["haunt", 1000, 380, 56, {"foe": "mA", "n": [3, 4], "up": 1}],
 			# ---- the Titan's spine, and the Hand at the end of it
 			["row", "lm_bone_ribs", 936, 326, 1050, 250, 4, 0], ["ring", "rock_red", 1080, 228, 9, 7, 9], ["rare", "The Colossus", "bone_colossus", 1078, 232], ["cache", 1087, 223, 3],
 			# ---- the well in the north-east. Nothing hunts here
@@ -768,20 +750,19 @@ const DRAWN := {
 			["field", "lm_obsidian_spire", 212, 446, 4, 3, 18, 13], ["strew", ["rock_obsidian", "rock_obsidian", "rock_ash"], 240, 460, 38, 24, 70], ["shrine", 239, 466, "crit"],
 			["rare", "Slagheart", "foe_slaggolem", 276, 440], ["cache", 203, 478, 2], ["haunt", 240, 460, 56, {"foe": "mB", "n": [2, 3], "up": 1}], ["cache", 130, 560, 2],
 			# ---- the drake's roost
-			["strew", ["rock_obsidian", "bones", "rock_ash", "bone_pile"], 200, 702, 26, 22, 30], ["rare", "Emberwing", "ember_drake", 206, 702], ["cache", 178, 694, 2], ["haunt", 276, 700, 50, {"foe": "mB", "n": [2, 2], "up": 1}],
+			["strew", ["rock_obsidian", "bones", "rock_ash", "bone_pile"], 200, 702, 26, 22, 30], ["rare", "Emberwing", "ember_drake", 206, 702], ["cache", 178, 694, 2], ["post", "volcanic_roost", 280, 700],      # 0.97.0: where the cult chains its drakes
 			["haunt", 380, 620, 56, {"foe": "mA", "n": [3, 4], "up": 1}], ["cache", 420, 700, 1],
 			# ---- the Kettles: hot springs, and grass. Nothing hunts here
 			["strew", ["flower_w", "grass", "reeds", "flower_y"], 640, 760, 18, 11, 50], ["shrine", 640, 750, "hp"], ["spring", 656, 752], ["cache", 621, 766, 2], ["haunt", 640, 760, 40, {"calm": true}],
 			# ---- the vents
-			["field", "vent", 750, 554, 4, 3, 6, 5], ["rare", "Scald", "ember_salamander", 778, 566], ["cache", 744, 570, 1], ["haunt", 760, 560, 50, {"foe": "mA", "n": [3, 4]}],
+			["field", "vent", 750, 554, 4, 3, 6, 5], ["rare", "Scald", "ember_salamander", 778, 566], ["cache", 744, 570, 1], ["post", "volcanic_forge", 650, 560],      # 0.97.0: the cult's forge, west of the vents
 			# ---- the Lava Fields and the Cinder Isle
 			["rare", "Kiln", "lava_golem", 1018, 441], ["cache", 1027, 437, 3], ["one", "brazier", 960, 436], ["haunt", 1000, 540, 50, {"foe": "mB", "n": [2, 3]}], ["cache", 1150, 330, 1], ["cache", 1150, 760, 1],
 			# ---- the Ashfall: burnt trees standing in ash, and the shrine at its edge
 			["grove", ["tree_charred0"], 900, 160, 60, 36, 320], ["strew", ["rock_ash", "rock_ash", "bones", "vent"], 900, 160, 56, 32, 120], ["rare", "Sootwing", "soot_bat", 930, 150], ["cache", 870, 181, 2],
 			["haunt", 900, 160, 64, {"foe": "mA", "n": [3, 5], "up": 1, "elder": true}], ["ring", "rock_obsidian", 760, 120, 7, 5, 8], ["shrine", 760, 120, "mana"], ["cache", 640, 70, 1],
 			# ---- the cultists' camp in the north-east
-			["ring", "spikes", 1100, 240, 14, 9, 18], ["one", "tent_volcanic", 1092, 236], ["one", "tent_volcanic", 1108, 236], ["one", "tent_volcanic", 1100, 246], ["one", "campfire", 1100, 241], ["one", "brazier", 1090, 244], ["one", "brazier", 1110, 244],
-			["cache", 1107, 247, 2], ["haunt", 1100, 240, 50, {"foe": "f1", "n": [3, 4], "up": 1}],
+			["post", "volcanic_cult", 1100, 240], ["cache", 1040, 290, 2],      # 0.97.0: the cult's fort
 			# ---- the secret caves: a mouth under a knuckle of rock, off the paths
 			["grotto", 620, 650, "The Steam Cellar", 2], ["grotto", 640, 180, "The Cinder Hole", 3],
 		]},
@@ -799,7 +780,6 @@ const DRAWN := {
 			["river", [[344, 196], [440, 230], [540, 260], [620, 292], [650, 340], [652, 372]], 1.8], ["lake", 652, 382, 10, 7],
 			# ---- rock: the Shelf (two gaps), the Deep Cut, the ram's ledge
 			["cliff", [[140, 300], [260, 284], [380, 296], [500, 280], [600, 290]], 3.2], ["cliff", [[640, 290], [700, 300]], 3.2], ["cliff", [[840, 290], [960, 280], [1080, 296], [1190, 286]], 3.2],
-			["cliff", [[1038, 446], [1038, 434], [1048, 422], [1064, 418], [1080, 426], [1086, 442], [1078, 458], [1062, 464], [1046, 462]], 3.0],
 			["cliff", [[530, 150], [540, 126], [564, 116], [588, 128], [594, 150]], 3.0],
 			# ---- ground
 			["patch", 1062, 441, 20, 19, "cave_floor"], ["patch", 220, 720, 20, 13, "fungal"], ["patch", 1040, 160, 16, 11, "soil"], ["patch", 510, 612, 15, 11, "path"], ["patch", 406, 838, 16, 10, "path"],
@@ -824,15 +804,12 @@ const DRAWN := {
 			# ---- the ram's ledge
 			["rare", "Glasshorn", "quartz_ram", 562, 140], ["cache", 562, 124, 2], ["strew", ["rock_glim", "crystal_c"], 562, 136, 18, 10, 14], ["haunt", 560, 190, 50, {"foe": "mA", "n": [3, 4]}],
 			# ---- the ghouls' warrens
-			["ring", "spikes", 1040, 160, 14, 9, 18], ["one", "tent_crystal", 1032, 156], ["one", "tent_crystal", 1048, 156], ["one", "tent_crystal", 1040, 166], ["one", "campfire", 1040, 161], ["one", "bone_pile", 1030, 164], ["one", "cage", 1050, 164],
-			["cache", 1047, 167, 2], ["haunt", 1040, 160, 50, {"foe": "f1", "n": [3, 4], "up": 1}],
+			["post", "crystal_warrens", 1040, 160], ["cache", 980, 200, 2],      # 0.97.0
 			# ---- the Deep Cut: the cutters' quarry
-			["one", "lm_mine", 1066, 428], ["one", "minecart", 1054, 446], ["one", "minecart", 1058, 448], ["one", "lamp", 1046, 436], ["one", "lamp", 1078, 436], ["one", "lamp", 1050, 456], ["one", "lamp", 1074, 456],
-			["one", "tent_crystal", 1072, 446], ["one", "banner_crystal", 1060, 424], ["one", "crate", 1068, 452], ["shrine", 1052, 432, "atk"], ["cache", 1079, 440, 3],
+			["post", "crystal_mine", 1062, 441], ["shrine", 1000, 400, "atk"], ["cache", 1130, 480, 3],      # 0.97.0: the cut opened wide, cranes over it
 			["haunt", 1062, 441, 30, {"foe": "f2", "n": [3, 4], "up": 2, "elder": true}], ["haunt", 940, 400, 44, {"foe": "f2", "n": [2, 3]}], ["cache", 1150, 600, 1],
 			# ---- the geode fields
-			["field", ["crystal_p", "crystal_c"], 968, 724, 8, 5, 9, 8], ["strew", ["rock_glim", "flower_glow", "glowshrooms"], 1000, 740, 42, 26, 80], ["rare", "Geodeback", "geode_crab", 1000, 744], ["cache", 1038, 762, 2],
-			["haunt", 1000, 740, 64, {"foe": "mA", "n": [3, 5], "up": 1, "elder": true}], ["cache", 1150, 820, 1], ["haunt", 900, 620, 56, {"foe": "mB", "n": [2, 3]}],
+			["post", "crystal_claims", 1000, 740], ["strew", ["rock_glim", "flower_glow", "glowshrooms"], 1000, 740, 42, 26, 50], ["rare", "Geodeback", "geode_crab", 1090, 700], ["cache", 1070, 790, 2], ["cache", 1150, 820, 1], ["haunt", 900, 620, 56, {"foe": "mB", "n": [2, 3]}],
 			# ---- the warden's stand in the west
 			["one", "lm_great_crystal", 170, 474], ["one", "lm_great_crystal", 190, 474], ["one", "lm_great_crystal", 180, 490], ["ring", ["crystal_c", "crystal_p"], 180, 480, 17, 11, 14], ["rare", "The Quartz Warden", "crystal_golem", 180, 481],
 			["shrine", 180, 468, "crit"], ["cache", 159, 486, 2], ["haunt", 180, 480, 56, {"foe": "mB", "n": [2, 3], "up": 1}], ["cache", 130, 600, 1], ["haunt", 400, 400, 56, {"foe": "mA", "n": [3, 4], "up": 1}], ["cache", 560, 480, 1],
@@ -880,18 +857,16 @@ const DRAWN := {
 			["ring", "icespike", 260, 420, 11, 8, 10], ["one", "lm_altar", 260, 415], ["one", "brazier", 252, 422], ["one", "brazier", 268, 422], ["one", "banner_tundra", 252, 414], ["one", "banner_tundra", 268, 414], ["one", "bone_pile", 254, 426],
 			["shrine", 260, 424, "atk"], ["cache", 267, 418, 3], ["haunt", 260, 420, 26, {"foe": "f2", "n": [3, 4], "up": 2, "elder": true}], ["cache", 120, 600, 1],
 			# ---- the trolls' camp in the north-west
-			["ring", "icespike", 240, 180, 16, 10, 14], ["one", "tent_tundra", 232, 176], ["one", "tent_tundra", 248, 176], ["one", "tent_tundra", 240, 186], ["one", "campfire", 240, 181], ["one", "bone_pile", 230, 184], ["one", "cage", 250, 184], ["one", "banner_tundra", 240, 172],
-			["cache", 249, 187, 2], ["haunt", 240, 180, 50, {"foe": "f2", "n": [3, 4], "up": 1}], ["cache", 120, 80, 1], ["haunt", 440, 300, 50, {"foe": "mA", "n": [3, 4], "up": 1}],
+			["post", "tundra_camp", 240, 180], ["cache", 310, 230, 2], ["cache", 120, 80, 1], ["haunt", 440, 300, 50, {"foe": "mA", "n": [3, 4], "up": 1}],
 			# ---- the Yeti Peaks: in by the south-west, round the wall, and up
 			["strew", ["rock_snow", "icespike", "bones", "bone_pile"], 600, 130, 70, 56, 90], ["rare", "Old Frostmane", "foe_yeti", 600, 122], ["cache", 600, 90, 3], ["shrine", 652, 150, "crit"],
 			["haunt", 600, 130, 60, {"foe": "mB", "n": [2, 3], "up": 1, "elder": true}], ["haunt", 820, 190, 56, {"foe": "mB", "n": [2, 2], "up": 1}],
 			# ---- the golem's rest, beyond the Icewall
 			["ring", "icespike", 1040, 150, 10, 7, 12], ["rare", "Glacierheart", "ice_golem", 1040, 150], ["cache", 1053, 143, 2], ["cache", 1160, 80, 1],
 			# ---- the seals' shore
-			["strew", ["rock_snow", "icespike", "frostgrass"], 1116, 424, 10, 14, 16], ["rare", "Ivory", "tusk_seal", 1118, 420], ["cache", 1110, 440, 2],
+			["strew", ["rock_snow", "icespike", "frostgrass"], 1116, 424, 10, 14, 16], ["rare", "Ivory", "tusk_seal", 1130, 400], ["cache", 1150, 470, 2], ["post", "tundra_seals", 1076, 462],
 			# ---- the barrows of the wraiths
-			["field", "cairn", 976, 548, 7, 4, 8, 8], ["strew", ["rock_snow", "icespike", "bones"], 1000, 560, 34, 20, 40], ["shrine", 1000, 540, "mana"], ["cache", 1031, 575, 2],
-			["haunt", 1000, 560, 60, {"foe": "mA", "n": [3, 5], "up": 1, "elder": true}],
+			["post", "tundra_barrows", 1000, 560], ["strew", ["rock_snow", "icespike", "bones"], 1000, 560, 34, 20, 20], ["shrine", 1000, 516, "mana"], ["cache", 1060, 600, 2],
 			# ---- the rimestalkers' dens in the south-east
 			["ring", "rock_snow", 1040, 780, 14, 9, 12], ["one", "tent_tundra", 1034, 776], ["one", "tent_tundra", 1046, 776], ["one", "campfire", 1040, 781], ["one", "bone_pile", 1032, 784], ["cache", 1047, 786, 2],
 			["haunt", 1040, 780, 50, {"foe": "f1", "n": [3, 4], "up": 1}],

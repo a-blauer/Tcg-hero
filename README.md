@@ -1,6 +1,6 @@
 # TCG Hero
 
-You have inherited a card stall on the square in Inkhaven. Walk out of the North Gate, hunt the things that prey on each zone's creatures, bring home the essence they carry and imbue blank cards with it,
+You have inherited a card stall on the square in Inkhaven. Walk out of the North Gate, drive off the poachers who hold each zone, win back the essence they have taken from its creatures and imbue blank cards with it,
 and sell them to the customers who walk in. Grow the stall into a card shop, an emporium, a warehouse, a factory.
 Action combat, an incremental business, and a light shop sim in one top-down pixel-art world. Built in Godot 4.6.
 
@@ -233,6 +233,13 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 **Changes in 0.25.3.** Title picture again. The hero now holds the sword raised straight overhead, with a glint at its point. The right side is cleared: the string lights, flower bed, drying line and poles are gone, the house stands further right, and in front of it is one newly drawn printing press: a wooden frame with two rollers, a crank, four pots of ink in a row on top, and a sheet of six cards coming out of the rollers.
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
+
+**Changes in 0.97.0: The wild zones are held by poachers, and their outposts stand across the country.**
+- **A threat for every zone:** each zone has its own hostiles taking its creatures. Hedge Goblins trap the meadow, Thorn Goblins log the Thornwood and farm its spiders for silk, Straw Reavers have burned Emberleaf's farms, pirates net the coast, bog witches drain the Mire, Spore Goblins grow their caps on what they catch, the Khan's raiders run the steppe's herds down, diggers rob the old city and sell creatures at a market, Bone Pickers open the barrens' graves, a pyre cult chains drakes, Shard Goblins cut the Reaches open, and Ice Trolls skin the tundra's herds and dig up its barrows.
+- **Most of what you meet is hostile:** about three in four creatures out in the open are now the zone's hostiles, in more parties than before. The wild creatures that are left keep to a pair or a few.
+- **Outposts:** 36 large camps stand at the zones' named places, three in each zone. Some are walled forts with corner towers and a gate, and some are open camps: a logging camp, a burned hamlet, a burned mill, a pirates' harbor with their ship, a drowned fort, a witches' coven, bog pumps, spore farms, the Khan's war camp, a dig over the buried city, a creature market, a grave robbers' dig, a cult forge, a crystal quarry with cranes, barrows, and more. Each is built in its zone's own way and manned once a day by a garrison that comes out when you walk up.
+- **Soul jars:** the essence now comes from the hostiles, not from hunting wildlife. Wild creatures you beat drop none. Every outpost keeps jars of essence its folk have taken. Break a jar with any blow and the essence falls free, ready to make a card. The jars are filled again each day.
+- **The map:** an outpost you have been inside goes on your zone map with its walls drawn to size, a camp mark and its name. The map's key counts the outposts you have found in each zone.
 
 **Changes in 0.96.0: Stations that keep working, and a clear yield.**
 - **What you get, said plainly:** the ticket beside every station worked by hand now has a "What you get" table. It shows what rough work (0-71%), good work (72-89%) and great work (90-100%) each make from the same materials, for example 1, 2 or 3 iron bars at the Smelter. As you work, the row your score is heading for lights up. The station page says the same under "Work by hand" ("By hand: rough 1, good 2, great 3"), and the recipe's own figure is marked as what staff make in a batch.

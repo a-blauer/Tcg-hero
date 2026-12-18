@@ -642,6 +642,22 @@ func _ready() -> void:
 		hud.open_menu("Bag"); await wait(0.25); hud.window.bag_view = "stock"; hud.window.bag_sel = "wood"; hud.window.rebuild(); await wait(0.35); await shot("fix_bag_stock"); hud.close_window(false)
 		for i in 3: G.hire()
 		G.state["shop_open"] = false; hud.open_shop_menu(); await wait(0.4); await shot("fix_today"); hud.close_window(false)
+	if only_has("posts97"):                                            # 0.97.0: each outpost of the zones asked for (--zone=meadow,forest), from in front of its gate and from inside, then the map
+		if not w.zone.is_empty(): w.leave()
+		await wait(0.4); G.state.time = DB.DAY_LEN * 0.45; hud.visible = true
+		var zs: Array = ["meadow"]
+		for a_z in OS.get_cmdline_user_args():
+			if a_z.begins_with("--zone="): zs = Array(a_z.split("=")[1].split(","))
+		p.iframes = 99999.0
+		for ms in IslePlan.misses:
+			if String(ms[0]).contains("outpost"): print("POSTMISS ", ms)
+		for zb in zs:
+			for q in w.pois.filter(func(x): return String(x.kind) == "outpost" and String(x.biome) == zb):
+				var nm := String(q.name).to_lower().replace(" ", "_").replace("'", "")
+				for view in [["gate", Vector2(0, int(q.hh) * 16 + 60)], ["in", Vector2(0, 8)], ["side", Vector2(int(q.hw) * 16 - 40, -20)]]:
+					p.position = w._free_near(Vector2(int(q.tx) * 16 + 8, int(q.ty) * 16 + 8) + view[1]); w.cam.reset_smoothing(); await wait(1.4)
+					await shot("post_%s_%s_%s" % [zb, nm, view[0]])
+			hud.open_menu("Map"); await wait(0.6); await shot("post_%s_map" % zb); hud.close_window(false); await wait(0.2)
 	if want("place78"):                                                # 0.78.0: a place's name as you come to it, and on the map
 		if not w.zone.is_empty(): w.leave()
 		await wait(0.4)
