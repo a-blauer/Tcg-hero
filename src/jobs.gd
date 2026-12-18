@@ -44,6 +44,7 @@ static func hand(st: Dictionary, mk: Array) -> Dictionary:
 	var job := {"title": title(st), "game": g, "uses": G.times(mk[0], nb), "makes": G.times(mk[1], nb), "opts": o}
 	if String(st.type) == "paper_mill":
 		job["note"] = "Good: two sheets. Great: two sheets, a grade better."
+		job["tiers"] = [{"items": {"paper": nb}}, {"items": {"paper": 2 * nb}}, {"items": {"paper": 2 * nb}, "s": "+1 grade"}]
 		job["make"] = func(grade: int) -> String:
 			var n := 0; var q := minf(5.0, float(G.tier(st)) + [0.0, 0.0, 1.0][grade] + G.perk("fine_felt") + G.perk("master_felt"))
 			var mgc := {}
@@ -65,6 +66,7 @@ static func ink(st: Dictionary, pig: String) -> Dictionary:
 	var nb := G.batches(st, {pig: 1})
 	return {"title": title(st), "game": "stir", "uses": {pig: nb}, "makes": {k: y * nb}, "opts": {"kind": "berries", "dark": DB.INK_COL[k], "bit": (DB.INK_COL[k] as Color).lightened(0.3) if k != "ink_k" else Color("5a5660")},
 		"note": "Good: twice the ink. Great: twice the ink, a grade better.",
+		"tiers": [{"items": {k: y * nb}}, {"items": {k: 2 * y * nb}}, {"items": {k: 2 * y * nb}, "s": "+1 grade"}],
 		"make": func(grade: int) -> String:
 			var got := 0
 			for bi in G.batch(st): got += G.grind(st, pig, [0.0, 0.0, 1.0][grade] + G.perk("fine_sieve") + G.perk("master_sieve"), [1, 2, 2][grade])
@@ -84,7 +86,7 @@ static func print_run(st: Dictionary) -> Dictionary:
 		for e in G.proofs():
 			if cards.size() < cap: cards.append(e.c)
 	return {"title": title(st), "game": "press", "uses": cost, "makes": {}, "opts": {"cards": cards, "inks": G.run_inks(st)}, "st": st,
-		"note": "Prints up to %d proofs. Good: half a grade better. Great: a full grade." % cap,
+		"note": "Prints up to %d proofs. Good: half a grade better. Great: a full grade." % cap, "tiers": grade_up(st),
 		"can": func() -> bool: return not G.next_proof(st).is_empty(),
 		"make": func(grade: int) -> String:
 			var n := 0
@@ -98,7 +100,7 @@ static func cut_run(st: Dictionary) -> Dictionary:
 	for e in G.line_at(1):
 		if cards.size() < cap: cards.append(e.c)
 	return {"title": title(st), "game": "cut", "uses": {}, "makes": {}, "opts": {"stuff": "cards", "cards": cards},
-		"note": "Cuts up to %d cards. Good: half a grade better. Great: a full grade." % cap,
+		"note": "Cuts up to %d cards. Good: half a grade better. Great: a full grade." % cap, "tiers": grade_up(st),
 		"can": func() -> bool: return not G.line_at(1).is_empty(),
 		"make": func(grade: int) -> String:
 			var names := []
@@ -113,7 +115,7 @@ static func cut_run(st: Dictionary) -> Dictionary:
 static func seal(st: Dictionary) -> Dictionary:
 	## Sealing a pack by hand: five spare cards you printed, and the seam is your own, and a tight one sells. (0.88.0: no more island boosters from essence.)
 	return {"title": title(st), "game": "crimp", "uses": {}, "makes": {}, "opts": {"foil": Color("7a4eb0")},
-		"note": "Good: +10% on the pack's price. Great: +20%.",
+		"note": "Good: +10% on the pack's price. Great: +20%.", "tiers": [{"s": "Usual price"}, {"s": "Sells for 10% more"}, {"s": "Sells for 20% more"}],
 		"can": func() -> bool: return G.spare_for_packs().size() >= DB.PACK_SIZE,
 		"make": func(grade: int) -> String:
 			var got: int = G.seal_pack()
@@ -126,7 +128,7 @@ static func restore(st: Dictionary, c: Dictionary) -> Dictionary:
 	var id := int(c.uid); var cost := G.restore_cost()
 	var find := func() -> Dictionary: return G.card_any(id)          # 0.90.0: one of yours, or a customer's left for repair
 	return {"title": title(st), "game": "restore", "uses": cost, "makes": {}, "opts": {"card": c},
-		"note": "Good: saves gel and paper. Great: also mint, grading 8 or better.",
+		"note": "Good: saves gel and paper. Great: also mint, grading 8 or better.", "tiers": [{"s": "Restored"}, {"s": "Restored, some gel and paper saved"}, {"s": "Mint, and more saved"}],
 		"can": func() -> bool: var o: Dictionary = find.call(); return o.get("worn", false) and G.can_pay(cost),
 		"why": func() -> String: var o: Dictionary = find.call(); return "That card is already restored." if not o.get("worn", false) else "Needs 1 gel and 1 paper for each card.",
 		"make": func(grade: int) -> String:
@@ -139,6 +141,42 @@ static func restore(st: Dictionary, c: Dictionary) -> Dictionary:
 				if n > 0: back[k] = n; G.add(String(k), n)
 			var ro := G.repair_of(o)                                    # 0.90.0: a customer's card is theirs
 			return ("%s's %s" % [String(ro.name), G.inst_name(o)] if not ro.is_empty() else G.inst_name(o)) + (", restored to mint" if grade >= 2 else ", restored") + ("" if back.is_empty() else ", and saved %s" % G.cost_words(back))}
+
+static func grade_up(st: Dictionary) -> Array:
+	## 0.95.0: what each grade of work gives at the press and the knife: the machine's own quality, or better.
+	var q := String(DB.QUALITY[clampi(G.tier(st), 1, 5)]).to_lower()
+	return [{"s": "%s quality" % q.capitalize()}, {"s": "Half a grade better"}, {"s": "A full grade better"}]
+
+static func tiers(job: Dictionary) -> Array:
+	## 0.95.0: what rough, good and great work each give, as [{items: {item: n}, s: words}, ...] for the three grades, or [] if the job cannot say.
+	## A job that makes stock and does nothing else gives what it makes once, twice or three times over.
+	if job.has("tiers"): return job.tiers
+	var mk: Dictionary = job.get("makes", {})
+	if mk.is_empty() or job.has("make"): return []
+	var out := []
+	for g in 3: out.append({"items": G.times(mk, int(WorkWindow.GRADES[g][2]))})
+	return out
+
+static func by_hand(job: Dictionary) -> String:
+	## The small print under a station's "by hand" button: what each grade of work gives, "rough 1, good 2, great 3". "" if the job cannot say.
+	var ts := tiers(job)
+	if ts.size() < 3: return ""
+	var its: Dictionary = ts[0].get("items", {})
+	if its.size() != 1: return ""
+	var k: String = String(its.keys()[0]); var n := []
+	for g in 3: n.append(int((ts[g].get("items", {}) as Dictionary).get(k, 0)))
+	return "rough %d, good %d, great %d%s" % [n[0], n[1], n[2], " at +1 grade" if String(ts[2].get("s", "")) != "" else ""]
+
+const COUNT := ["bar", "binder", "playmat", "potion", "meal", "plate", "bowl", "roast", "feast", "card", "log", "shell", "feather", "root", "pear", "yam", "mushroom", "pumpkin", "coconut", "glowcap", "pelt", "scale"]
+static func plural(name: String, n: int) -> String:
+	## A thing's name for n of them: "3 iron bars", but "3 leather" and "3 cyan ink".
+	var last := name.get_slice(" ", name.get_slice_count(" ") - 1).to_lower()
+	return name + "s" if n != 1 and last in COUNT else name
+static func words(d: Dictionary) -> String:
+	## "3 iron bars, 2 leather": a count of things in plain words.
+	var parts := []
+	for k in d: parts.append("%d %s" % [int(d[k]), plural(String(DB.ITEMS[k][0]).to_lower() if DB.ITEMS.has(k) else String(k), int(d[k]))])
+	return ", ".join(parts)
 
 static func for_station(st: Dictionary) -> Dictionary:
 	## The work you would do if you simply stepped up to this station and set to: {} if it has none.

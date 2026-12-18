@@ -1968,7 +1968,7 @@ func _quickfix() -> void:
 		a8.free(); b8.free()
 		hud.open(WorkWindow.new(hud, tb8[k8], {"title": "Bench", "game": k8, "uses": {"ink_c": 3, "ink_m": 2, "ink_y": 4, "ink_k": 5}, "makes": {}, "note": "One run prints up to 3 proofs. Good work prints them half a grade better than this press does alone. Fine work prints them a whole grade better.", "opts": {"pours": 3, "stuff": "cards", "cards": []}})); await wait(0.3)
 		var tk8: Rect2 = hud.window.ticket.get_global_rect()
-		if tk8.end.y > 358.0 or String(hud.window.game.tool_note) == "" or _button(hud.window, "Leave") == null or String(hud.window.game.hint).length() > 66: tall8 += "%s (%d, hint %d) " % [k8, int(tk8.end.y), String(hud.window.game.hint).length()]
+		if tk8.end.y > 358.0 or String(hud.window.game.tool_note) == "" or _button(hud.window, "Stop here") == null or String(hud.window.game.hint).length() > 66: tall8 += "%s (%d, hint %d) " % [k8, int(tk8.end.y), String(hud.window.game.hint).length()]
 		hud.close_window(false)
 	check(ok8, "each of the six benches has a machine of its own at a better model")
 	check(tall8 == "", "and each one's job ticket says what the machine now does, and fits on the screen %s" % tall8)
@@ -2089,7 +2089,12 @@ func _plain_ui() -> void:
 	# ---- the plain bench: the job on a dark ticket, the step in hand lit, the way out at the bottom
 	hud.open(WorkWindow.new(hud, {"uid": -91, "type": "ink_vat", "lvl": 1, "fit": []}, {"title": "Ink Mill", "game": "stir", "uses": {"berries": 2}, "makes": {"ink_m": 1}, "opts": {}})); await wait(0.3)
 	var tk9: Rect2 = hud.window.ticket.get_global_rect()
-	check(hud.window.ticket.theme_type_variation == "Dark" and tk9.end.y <= 358.0 and tk9.end.x <= 640.0 and _button(hud.window, "Leave") != null and _texts(hud.window, []).has("STEPS"), "a plain bench shows its job and steps on a dark ticket that fits the screen (%s)" % str(tk9))
+	check(hud.window.ticket.theme_type_variation == "Dark" and tk9.end.y <= 358.0 and tk9.end.x <= 640.0 and _button(hud.window, "Stop here") != null and _texts(hud.window, []).has("STEPS"), "a plain bench shows its job and steps on a dark ticket that fits the screen (%s)" % str(tk9))
+	var yt95: Array = _texts(hud.window, [])
+	check(yt95.has("What you get") and yt95.has("Rough") and yt95.has("Good") and yt95.has("Great") and yt95.has("0-71%") and yt95.has("90-100%") and hud.window.on_track() == -1, "the ticket says plainly what rough, good and great work each make, and what score each takes")
+	hud.window.game.mark("Crush", 0.95); hud.window.game.stepped.emit(); await wait(0.05)
+	check(hud.window.on_track() == 2 and Jobs.tiers(hud.window.job).size() == 3 and int(Jobs.tiers(hud.window.job)[2].items.ink_m) == 3 and int(Jobs.tiers(hud.window.job)[0].items.ink_m) == 1, "as the steps are marked, the grade the work is heading for is lit, and great work makes three times what rough work does")
+	hud.window.game.scores.clear()
 	hud.window.game.settle(0.95); await wait(0.3); tk9 = hud.window.ticket.get_global_rect()
 	check(_texts(hud.window, []).has("Great work") and (_button(hud.window, "Stop here") != null or _button(hud.window, "Done") != null) and hud.window.ticket.find_children("*", "ProgressBar", true, false).size() >= 1 and tk9.end.y <= 358.0, "its result shows the grade, a bar for each step and a way to stop")
 	hud.close_window(false)
@@ -2878,10 +2883,11 @@ func _machines() -> void:
 		for good_m in [true, false]:
 			vat_m.lvl = lv_m; rich(); G.state.grades.erase("paper"); G.state.items["paper"] = 0; var job_m: Dictionary = Jobs.for_station(vat_m); var nb_m: int = G.batch(vat_m)
 			hud.open(WorkWindow.new(hud, vat_m, job_m)); await wait(0.25); fit("%s, at work" % G.model_name(vat_m)); var g_m: WorkGame = hud.window.game; g_m.set_process(false); var long_m := [0]
-			var f0_m: int = G.count("fiber"); var q_m: float = await BenchBot.run(g_m, good_m, 4000, func(_i: int): long_m[0] = maxi(int(long_m[0]), String(g_m.hint).length()))
-			await wait(0.3); fit("%s, result" % G.model_name(vat_m)); var made_m: int = G.count("paper"); var paid_m: int = f0_m - G.count("fiber")
+			var f0_m: int = G.count("fiber"); var p0_m: int = G.count("paper"); var q_m: float = await BenchBot.run(g_m, good_m, 4000, func(_i: int): long_m[0] = maxi(int(long_m[0]), String(g_m.hint).length()))
+			var age_m: float = g_m.age
+			await wait(0.3); fit("%s, result" % G.model_name(vat_m)); var made_m: int = G.count("paper") - p0_m; var paid_m: int = f0_m - G.count("fiber")
 			if good_m: check(q_m >= 0.9 and made_m == 2 * nb_m and paid_m == int(G.paper_use(vat_m).fiber) * nb_m and int(job_m.makes.paper) == nb_m and int(long_m[0]) <= 66, "the %s, worked with care, is great work and makes %d sheets from %d batches (marked %.2f, made %d, paid %d fiber, longest instruction %d)" % [G.model_name(vat_m), 2 * nb_m, nb_m, q_m, made_m, paid_m, int(long_m[0])])
-			else: check(q_m >= 0.0 and q_m < WorkWindow.GOOD and made_m == nb_m and g_m.age < 60.0, "the %s, worked carelessly, is rough work and makes only %d (marked %.2f, made %d)" % [G.model_name(vat_m), nb_m, q_m, made_m])
+			else: check(q_m >= 0.0 and q_m < WorkWindow.GOOD and made_m == nb_m and age_m < 60.0, "the %s, worked carelessly, is rough work and makes only %d (marked %.2f, made %d)" % [G.model_name(vat_m), nb_m, q_m, made_m])
 			hud.close_window(false); await wait(0.05)
 	vat_m.lvl = 5; rich(); G.state.items["fiber"] = int(G.paper_use(vat_m).fiber) + 1; G.state.items["paper"] = 0; var job1_m: Dictionary = Jobs.for_station(vat_m)
 	hud.open(WorkWindow.new(hud, vat_m, job1_m)); await wait(0.2); var g1_m: WorkGame = hud.window.game; g1_m.set_process(false); await BenchBot.run(g1_m, true); await wait(0.2)
@@ -2907,7 +2913,8 @@ func _machines() -> void:
 			G.state.items["scale"] = 9; var job2_m: Dictionary = mk_m.call(one_m[0], one_m[1])
 			hud.open(WorkWindow.new(hud, st2_m, job2_m)); await wait(0.25); fit("%s, at work" % String(job2_m.title)); var g2_m: WorkGame = hud.window.game; g2_m.set_process(false); var long2_m := [0]
 			var q2_m: float = await BenchBot.run(g2_m, good2_m, 4000, func(_i: int): long2_m[0] = maxi(int(long2_m[0]), String(g2_m.hint).length()))
-			await wait(0.3); fit("%s, result" % String(job2_m.title)); res_m.append([q2_m, int(long2_m[0]), g2_m.age, g2_m.get_script().get_global_name()]); hud.close_window(false); await wait(0.05)
+			var age2_m: float = g2_m.age; var nm2_m: String = g2_m.get_script().get_global_name()
+			await wait(0.3); fit("%s, result" % String(job2_m.title)); res_m.append([q2_m, int(long2_m[0]), age2_m, nm2_m]); hud.close_window(false); await wait(0.05)
 		check(float(res_m[0][0]) >= 0.9 and float(res_m[1][0]) >= 0.0 and float(res_m[1][0]) < WorkWindow.GOOD and int(res_m[0][1]) <= 66 and int(res_m[1][1]) <= 66 and float(res_m[0][2]) < 60.0 and float(res_m[1][2]) < 90.0, "the %s (%s): care is great work, carelessness is rough work, and every instruction fits its plate (%.2f against %.2f, longest %d)" % [Jobs.title(st2_m), String(res_m[0][3]), float(res_m[0][0]), float(res_m[1][0]), maxi(int(res_m[0][1]), int(res_m[1][1]))])
 	var mu_m := WorkStirMuller.new(); mu_m.opts = {}; hud.root.add_child(mu_m); await wait(0.05); mu_m.set_process(false); mu_m.down(mu_m.MID)
 	for i_m in 24: mu_m.at(mu_m.MID + Vector2(70 if i_m % 2 == 0 else -70, 0)); mu_m._process(1.0 / 30.0)
@@ -2927,11 +2934,23 @@ func _machines() -> void:
 		ink_m.lvl = il0_m
 	# the work goes on by itself: no Again to click, a way to stop, and it ends when the stock does
 	vat_m.lvl = 1; rich(); G.state.items["fiber"] = int(G.paper_use(vat_m).fiber) * 2; G.state.items["paper"] = 0; G.state.grades.erase("paper")
-	hud.open(WorkWindow.new(hud, vat_m, Jobs.for_station(vat_m))); await wait(0.2); var ww_m = hud.window; var g_a: WorkGame = ww_m.game; g_a.settle(0.95); await wait(0.3); fit("paper station, the next piece coming up")
-	var first_m: bool = ww_m.runs == 1 and ww_m.grade == 2 and ww_m.next_t > 0.0 and _button(ww_m, "Stop here") != null and _button(ww_m, "Again") == null and G.count("paper") == 2
-	await wait(WorkWindow.NEXT_WAIT + 0.3); var g_b: WorkGame = ww_m.game; var second_m: bool = hud.window == ww_m and g_b != g_a and ww_m.grade == -1 and g_b.step == 0 and not g_b.over
+	hud.open(WorkWindow.new(hud, vat_m, Jobs.for_station(vat_m))); await wait(0.2); var ww_m = hud.window; var g_a: WorkGame = ww_m.game; g_a.settle(0.95); await wait(0.05)
+	var first_m: bool = ww_m.runs == 1 and ww_m.grade == 2 and ww_m.next_t >= 0.0 and ww_m.floats.size() == 1 and _button(ww_m, "Stop here") != null and _button(ww_m, "Again") == null and _button(ww_m, "Done") == null and G.count("paper") == 2 and int(ww_m.tally.get("paper", 0)) == 2
+	await wait(WorkWindow.NEXT_WAIT + 0.15); fit("paper station, straight on to the next piece"); var g_b: WorkGame = ww_m.game
+	var second_m: bool = hud.window == ww_m and g_b != g_a and g_b.step == 0 and not g_b.over and _texts(ww_m, []).has("MADE SO FAR") and not _texts(ww_m, []).has("STEPS")
 	g_b.settle(0.95); await wait(0.3); fit("paper station, the stock used up")
-	check(first_m and second_m and ww_m.runs == 2 and ww_m.next_t < 0.0 and _button(ww_m, "Done") != null and _button(ww_m, "Stop here") == null and G.count("paper") == 4 and G.count("fiber") == 0, "work carries on by itself with what is in stock: a second piece starts without a click, and it ends when the fiber is gone (%d paper, %d runs)" % [G.count("paper"), ww_m.runs])
+	check(first_m and second_m and ww_m.runs == 2 and ww_m.out and ww_m.next_t < 0.0 and _button(ww_m, "Done") != null and _button(ww_m, "Stop here") == null and G.count("paper") == 4 and G.count("fiber") == 0 and int(ww_m.tally.get("paper", 0)) == 4, "work is continuous: a finished piece is banked and the next follows within a moment with no result to dismiss, the tally keeps count, and it stops when the fiber is gone (%d paper, %d runs)" % [G.count("paper"), ww_m.runs])
+	hud.close_window(false)
+	# 0.95.0: what one piece leaves the next: the furnace stays hot, the belt press keeps turning, the ink keys stay where they were set
+	var sm_c := WorkSmelt.new(); hud.root.add_child(sm_c); await wait(0.02); sm_c.heat = 0.7; var c_c := {}; sm_c.leave(c_c); sm_c.queue_free()
+	var sm_d := WorkSmelt.new(); sm_d.last_piece = c_c; hud.root.add_child(sm_d); await wait(0.02); var hot_c: bool = sm_d.heat > 0.6; sm_d.queue_free()
+	var pl_c := WorkPressPlaten.new(); pl_c.opts = {"cards": demo_m.slice(0, 2)}; pl_c.last_piece = {"on": true, "spin": 1.0, "ph": 0.3}; hud.root.add_child(pl_c); await wait(0.02); var run_c: bool = pl_c.on and pl_c.step == 1; pl_c.queue_free()
+	var ro_a := WorkPressRotary.new(); ro_a.opts = {"cards": demo_m.slice(0, 2), "inks": ["ink_m", "ink_k"]}; hud.root.add_child(ro_a); await wait(0.02)
+	for i_c in 2: ro_a.keys[i_c] = ro_a.wants[i_c]
+	var c_r := {}; ro_a.leave(c_r); ro_a.queue_free()
+	var ro_b := WorkPressRotary.new(); ro_b.opts = {"cards": demo_m.slice(0, 2), "inks": ["ink_m", "ink_k"]}; ro_b.last_piece = c_r; hud.root.add_child(ro_b); await wait(0.02)
+	var keys_c: bool = is_equal_approx(float(ro_b.keys[0]), float(c_r.keys[0])) and absf(float(ro_b.wants[0]) - float(c_r.wants[0])) <= 0.071; ro_b.queue_free()
+	check(hot_c and run_c and keys_c, "one piece hands on to the next: the fire is still hot (%s), the belt press still turning (%s), the ink keys still set with the ink drifting a little (%s)" % [hot_c, run_c, keys_c])
 	hud.close_window(false)
 	var lv_m2 := WorkCutLever.new(); lv_m2.opts = {"stuff": "cards", "cards": demo_m.slice(0, 6)}; hud.root.add_child(lv_m2); await wait(0.05); lv_m2.set_process(false)
 	lv_m2.down(lv_m2.stack_rect().get_center())
@@ -5600,7 +5619,7 @@ func _smelt88() -> void:
 	hud.open(WorkWindow.new(hud, st_s8, job_s8)); await wait(0.15); var g1: WorkGame = hud.window.game; g1.set_process(false)
 	hints_s8.append(String(g1.hint)); g1.stepped.connect(func(): hints_s8.append(String(g1.hint)))
 	var a1: float = g1.heat; smelt_stroke(g1, false); var b1: float = g1.heat; var sp0: int = g1.sparks.size(); smelt_stroke(g1); var c1: float = g1.heat
-	check(c1 - b1 >= 0.08 and b1 - a1 < 0.03 and g1.strokes == 1 and g1.sparks.size() > sp0 + 10, "a full stroke of the bellows makes the heat jump (+%.2f) and sparks fly; a short one barely moves it (+%.2f)" % [c1 - b1, maxf(0.0, b1 - a1)])
+	check(c1 - b1 >= 0.08 and b1 - a1 < 0.03 and g1.strokes == 1 and g1.sparks.size() > sp0 + 10, "a full stroke of the bellows makes the heat jump (+%.2f) and sparks fly; a short one barely moves it (+%.2f; %d strokes, sparks %d to %d)" % [c1 - b1, maxf(0.0, b1 - a1), g1.strokes, sp0, g1.sparks.size()])
 	# careful work: strokes in a steady rhythm, then slow sweeps of the skimmer
 	smelt_pump(g1, "good"); var heat_g: float = float(g1.scores[0][1]) if not g1.scores.is_empty() else -1.0; var top_ok: bool = g1.step == 2 and g1.view == "top" and g1.clumps.size() >= 6
 	g1.set_process(true); await wait(0.1); fit("smelt bench, skimming"); g1.set_process(false)

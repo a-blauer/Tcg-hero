@@ -35,6 +35,9 @@ func begin() -> void:
 	batch = maxi(2, batch); band = 0.075 * ease
 	for i in 3: wants[i] = rng.randf_range(0.55, 0.75)
 	slots[0] = {"v": 0.0, "seed": rng.randi() % 50}; queued = batch - 1
+	if last_piece.get("open", false):                             # 0.95.0: the sluice is still open and the wheel still turning: fresh rags go straight in
+		open = true; lever_a = 1.0; spin = float(last_piece.get("spin", 1.0)); turn = float(last_piece.get("turn", 0.0)); step = 1; hint = "Click a trough when its needle reaches the green."
+func leave(c: Dictionary) -> void: c["open"] = open; c["spin"] = spin; c["turn"] = turn
 
 func knob() -> Vector2: return LEVER + Vector2.RIGHT.rotated(lerpf(-0.5404, 0.588, lever_a)) * 35.0      # 0.92.0: one rigid lever swinging about its pivot (at rest where it always was)
 func spot(i: int) -> Vector2: return Vector2(TX[i] + TW / 2.0, 214) if i < 3 else Vector2(CHEST.get_center().x, CHEST.position.y + 4.0)
@@ -66,7 +69,7 @@ func _move(i: int) -> void:
 
 func tick(dt: float) -> void:
 	lever_a = move_toward(lever_a, 1.0 if open else 0.0, dt * 6.0)
-	spin = move_toward(spin, 1.0 if open and done < batch else 0.0, dt * (0.9 if open and done < batch else 0.5))
+	spin = move_toward(spin, 1.0 if open else 0.0, dt * 0.9)        # 0.95.0: the stream keeps the wheel turning, batch after batch
 	var was := turn; turn += dt * spin / 1.5
 	for k in 6:                                                           # a stamper that has just dropped: the thump, and what it throws up
 		if height(k, was) > 0.5 and height(k, turn) <= 0.5 and fposmod(turn + float(ORDER[k]) / 6.0, 1.0) >= 0.8:

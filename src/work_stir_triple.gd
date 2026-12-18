@@ -30,6 +30,11 @@ func begin() -> void:
 	if opts.has("dark"): dark = opts.dark
 	if opts.has("bit"): bit_col = opts.bit
 	wants = [rng.randf_range(0.45, 0.6), rng.randf_range(0.28, 0.42)]; band = 0.08 * ease
+	if last_piece.has("gaps"):                                    # 0.95.0: the gaps stay where they were set, and the rolls wear a little from run to run
+		gaps = (last_piece.gaps as Array).duplicate(); angs = (last_piece.angs as Array).duplicate(); turn = float(last_piece.get("turn", 0.0))
+		wants = [clampf(float(last_piece.wants[0]) + rng.randf_range(-0.04, 0.04), 0.42, 0.62), clampf(float(last_piece.wants[1]) + rng.randf_range(-0.04, 0.04), 0.26, 0.44)]
+		hint = "Check both gaps are still in the green, then pull the lever."
+func leave(c: Dictionary) -> void: c["gaps"] = gaps.duplicate(); c["angs"] = angs.duplicate(); c["wants"] = wants.duplicate(); c["turn"] = turn
 
 func handle(i: int) -> Vector2: return HUBS[i] + Vector2.RIGHT.rotated(float(angs[i])) * ARM
 func ok(i: int) -> bool: return absf(float(gaps[i]) - float(wants[i])) <= band

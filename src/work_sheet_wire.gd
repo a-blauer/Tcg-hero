@@ -32,6 +32,11 @@ func begin() -> void:
 	view = "side"; batch = maxi(4, batch); steps = ["Set the flow so the weight is in the green", "Cut each sheet at the gold mark"]; hint = "Drag the flow lever until the weight is in the green."
 	tool_note = "Makes paper in one strip, %d sheets at a time." % batch
 	want = rng.randf_range(0.45, 0.75); band = 0.08 * ease
+	if last_piece.has("flow"):                                    # 0.95.0: the flow lever stays where it was, the stuff in the chest drifts a little, and the strip keeps coming
+		flow = float(last_piece.flow); want = clampf(float(last_piece.want) + rng.randf_range(-0.05, 0.05), 0.4, 0.8); run = float(last_piece.get("run", 0.0))
+		if absf(flow - want) <= band: locked = true; step = 1; hint = "The weight is still right. Cut each sheet at the gold mark."
+		else: hint = "The weight has drifted. Move the flow lever back into the green."
+func leave(c: Dictionary) -> void: c["flow"] = flow; c["want"] = want; c["run"] = run
 
 func knob() -> Vector2: return Vector2(SLOT.get_center().x, SLOT.end.y - flow * SLOT.size.y)
 func edge_x() -> float: return 238.0 + (run - AT_TABLE)       # where the paper's edge is on the table, once it is that far

@@ -31,6 +31,9 @@ var hit := 0.0
 func begin() -> void:
 	cards = (opts.get("cards", []) as Array).duplicate(); view = "side"; steps = ["Pull the belt lever to start the press", "Feed a card each time the press opens"]; hint = "Pull the belt lever to start the press."
 	tool_note = "Inks and prints by itself, %d cards a run." % maxi(1, cards.size()); tol = 0.1 * ease
+	if last_piece.get("on", false):                               # 0.95.0: the belt was never thrown off: the press is still turning for the next run
+		on = true; lever_a = 1.0; spin = float(last_piece.get("spin", 1.0)); ph = float(last_piece.get("ph", 0.0)); step = 1; hint = "Click to feed a card each time the press opens."
+func leave(c: Dictionary) -> void: c["on"] = on; c["spin"] = spin; c["ph"] = ph
 
 func count() -> int: return maxi(1, cards.size())
 func shut() -> float:
@@ -56,7 +59,7 @@ func press(p: Vector2) -> void:
 
 func tick(dt: float) -> void:
 	lever_a = move_toward(lever_a, 1.0 if on else 0.0, dt * 6.0); hit = maxf(0.0, hit - dt * 4.0)
-	spin = move_toward(spin, 1.0 if on and done < count() else 0.0, dt * 1.2)
+	spin = move_toward(spin, 1.0 if on else 0.0, dt * 1.2)          # 0.95.0: the belt keeps it turning, run after run
 	for f in fly.duplicate():
 		f.t += dt / 0.16
 		if float(f.t) >= 1.0:

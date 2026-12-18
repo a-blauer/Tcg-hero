@@ -44,6 +44,7 @@ var rng := RandomNumberGenerator.new()
 var pops := []                  # short words that float up from where something happened
 var ending := -1.0              # counts down from the last touch to the result
 var result_q := 0.0
+var last_piece := {}           # 0.95.0: what the last piece at this bench left for this one: the fire still hot, the press still turning (see leave())
 var view := "side"              # how the bench is seen: from the side (a wall, the bench along the bottom) or from above (the bench top)
 static var _meta := {}          # where each sprite lies in the atlas
 
@@ -64,6 +65,7 @@ func paint() -> void: pass
 func press(_p: Vector2) -> void: pass
 func release(_p: Vector2) -> void: pass
 func moved(_p: Vector2, _rel: Vector2) -> void: pass
+func leave(_c: Dictionary) -> void: pass       # 0.95.0: a piece is done and the next follows straight on: note in c what carries over (read back from `last_piece` in begin())
 
 # ------------------------------------------------------------------ the hand
 func at(p: Vector2) -> void:

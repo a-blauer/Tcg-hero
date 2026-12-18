@@ -234,6 +234,12 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 0.96.0: Stations that keep working, and a clear yield.**
+- **What you get, said plainly:** the ticket beside every station worked by hand now has a "What you get" table. It shows what rough work (0-71%), good work (72-89%) and great work (90-100%) each make from the same materials, for example 1, 2 or 3 iron bars at the Smelter. As you work, the row your score is heading for lights up. The station page says the same under "Work by hand" ("By hand: rough 1, good 2, great 3"), and the recipe's own figure is marked as what staff make in a batch.
+- **Work that keeps going:** a finished piece is banked the moment it is done. What it made rises off the bench with how well it went, and the next piece starts straight away. There is no result screen to dismiss between pieces. The work only stops when you press "Stop here" or the stock runs out. A piece you stop halfway uses nothing.
+- **A tally as you go:** after the first piece, the ticket swaps the list of steps for what you have made so far, a colored mark for each piece and the last piece's score. The step in hand is still on the plate over the bench.
+- **Each station carries on the way it should:** the Smelter's fire stays hot from one melt to the next. The Platen Press and the Stamper Mill keep turning. The Rotary Press keeps its ink keys and the Wire Machine its flow lever where you set them, with the ink drifting a little each run. The Triple Roll Mill keeps its gaps set. Other benches lay out fresh work under a moment's shadow.
+
 **Changes in 0.95.0: Real cards in the card game and at the stations, and a calmer shop floor.**
 - **Cards in your hand:** the cards in your hand at the Ring are now the real cards, the same as on the Cards page, only smaller: their own pictures, names, text, rarity and price. Point at one and the full-size card shows above your hand, with its cost and whether you can play it.
 - **Looking at a creature:** pointing at a creature on the table shows its actual card, full size. If anything has changed on it in play, a short panel beside the card lists it: its attack and health now, its gear, keywords it has gained, and tags such as Ward, Poisoned, Chilled or Silenced. A creature with nothing on it shows just its card.

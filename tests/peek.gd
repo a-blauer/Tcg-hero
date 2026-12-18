@@ -1801,6 +1801,27 @@ func _ready() -> void:
 				if jm[1] == "sheet": gm.at(Vector2(170, 120))
 				if jm[1] == "crimp": gm.down(Vector2(gm.PACK.get_center().x, gm.PACK.get_center().y)); gm.up()
 				await wait(0.1); await shot("models_%s_%d" % [jm[1], tm]); hud.close_window(); await wait(0.05)
+	if only_has("flow95"):                                             # 0.95.0: a station worked piece after piece: what each grade gives, the grade lit as you go, what rises off the bench, the tally, and the stop
+		if not w.in_shop(): w.enter_shop(false); await wait(0.3)
+		for k in DB.ITEM_ORDER: G.state.items[k] = 0
+		G.state.items["ore"] = 8; G.state.items["wood"] = 8; G.state.gold = 9000
+		G.state.items["stone"] = 60; G.state.items["ore"] = 20; G.state.items["wood"] = 30
+		var bk9: Rect2i = w.back_rect(); var nb9: int = G.state.buildings.size(); w.town.place_at("smelter", bk9.position + Vector2i(8, 6))
+		G.state.items["stone"] = 0; G.state.items["ore"] = 8; G.state.items["wood"] = 8
+		var sm9: Dictionary = G.state.buildings[-1] if G.state.buildings.size() > nb9 else {"uid": 9901, "type": "smelter", "lvl": 1, "recipe": 0, "x": 0, "y": 0, "rot": 0, "fit": []}
+		print("FLOW95 smelter placed ", G.state.buildings.size() > nb9, " ", w.town.can_place("smelter", bk9.position + Vector2i(8, 6), -1, false, w.town.place_info()), " / ", Jobs.why_not(Jobs.for_station(sm9)))
+		hud.open(BuildingWindow.new(hud, sm9)); await wait(0.5); await shot("flow_0_station"); hud.close_window(false); await wait(0.1)
+		Jobs.open(hud, sm9, Jobs.for_station(sm9)); await wait(0.5); var ww9 = hud.window
+		await shot("flow_1_start")
+		ww9.game.scores = [["Heat", 0.93]]; ww9.game.step = 1; ww9.game.stepped.emit(); await wait(0.2); await shot("flow_2_on_track")
+		ww9.game.settle(0.95); await wait(0.38); await shot("flow_3_banked")
+		await wait(0.6); await shot("flow_3b_next_hot")
+		ww9.game.settle(0.8); await wait(0.5); ww9.game.settle(0.55); await wait(0.9); await shot("flow_4_so_far")
+		ww9.game.settle(0.93); await wait(1.7); await shot("flow_5_out")
+		for t9 in [["paper_mill", "fiber"], ["ink_vat", "berries"]]:
+			hud.close_window(false); G.state.items[t9[1]] = 30; var st9 := {"uid": 9902, "type": t9[0], "lvl": 1, "recipe": 0, "x": 0, "y": 0, "rot": 0, "fit": []}
+			Jobs.open(hud, st9, Jobs.for_station(st9)); await wait(0.5); hud.window.game.settle(0.92); await wait(0.4); await shot("flow_6_%s" % t9[0])
+		hud.close_window(false)
 	if only_has("work95"):                                             # 0.95.0: every model of the press and the cutter, with the real cards on them
 		if not w.in_shop(): w.enter_shop(false); await wait(0.3)
 		for k in DB.ITEM_ORDER: G.state.items[k] = 40

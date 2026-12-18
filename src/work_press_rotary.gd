@@ -33,6 +33,12 @@ func begin() -> void:
 	for i in inks.size(): keys.append(0.12); wants.append(rng.randf_range(0.42, 0.82))
 	view = "side"; steps = ["Move every ink key into the green", "Pull the lever to start the press"]; hint = "Drag each ink key until its color is in the green."
 	tool_note = "Every color in one pass, %d cards a run." % maxi(1, cards.size())
+	if (last_piece.get("keys", []) as Array).size() == inks.size():       # 0.95.0: the keys stay where they were set, and the ink in the fountains drifts a little from run to run
+		keys = (last_piece.keys as Array).duplicate()
+		for i in inks.size(): wants[i] = clampf(float(last_piece.wants[i]) + rng.randf_range(-0.07, 0.07), 0.3, 0.9)
+		if all_ok(): step = 1; hint = "The keys are still right. Pull the lever to run the press."
+		else: hint = "The ink has drifted. Nudge the keys back into the green."
+func leave(c: Dictionary) -> void: c["keys"] = keys.duplicate(); c["wants"] = wants.duplicate()
 
 func count() -> int: return maxi(1, cards.size())
 func ux(i: int) -> float: return U0 + i * STEP

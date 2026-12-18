@@ -303,7 +303,7 @@ func _flow() -> Array:
 			ins = [["deck", "%d" % G.mail_orders().size(), "orders open", false, "Orders that arrived by blimp."]]; outs = [["gold", "%d" % int(G.state.stats.get("mail", 0)), "sent so far", false, "Orders pay 40% more than the cards are worth."]]
 		_:
 			for k in mk[0]: ins.append([k, "%d" % int(mk[0][k]), String(DB.ITEMS[k][0]).to_lower(), G.count(k) < int(mk[0][k]), "You have %d." % G.count(k)])
-			for k in mk[1]: outs.append([k, "%d" % int(mk[1][k]), String(DB.ITEMS[k][0]).to_lower(), false, "You have %d of %d." % [G.count(k), G.item_cap()]])
+			for k in mk[1]: outs.append([k, "%d" % int(mk[1][k]), String(DB.ITEMS[k][0]).to_lower(), false, "What staff make a batch. By hand, good and great work make more.\nYou have %d of %d." % [G.count(k), G.item_cap()]])
 			if String(d.kind) == "ink" and ins.is_empty(): ins = [["woad", "0", "pigment", true, "No pigment to grind. Get it from flowers, berries and burnt stumps in the zones."]]; outs = [["ink", "", "ink", false, "Each pigment makes one color of ink."]]
 	return [ins, outs]
 
@@ -315,11 +315,12 @@ func _action() -> Array:
 		"cut": return ["Cut a run by hand", func(): _open_job(cut_job()), not G.line_at(1).is_empty(), "Cut the sheets yourself. Cuts up to %d sheets at better quality than staff do." % DB.RUN, "up to %d sheets, one grade better" % DB.RUN]
 		"ink":
 			var pg := G.mill_pick(b)
-			return ["Grind by hand", func(): _open_job(ink_job(pg)), pg != "", "Grind it yourself to get more ink from the same pigment, at better quality. Grinds %s." % (String(DB.ITEMS[pg][0]).to_lower() if pg != "" else "any pigment you have"), "more ink, better quality"]
+			return ["Grind by hand", func(): _open_job(ink_job(pg)), pg != "", "Grind it yourself to get more ink from the same pigment, at better quality. Grinds %s.%s" % [String(DB.ITEMS[pg][0]).to_lower() if pg != "" else "any pigment you have", ("\nBy hand: " + Jobs.by_hand(ink_job(pg)) + ", by how well you work.") if pg != "" else ""], Jobs.by_hand(ink_job(pg)) if pg != "" else "more ink, better quality"]
 		"seal": return ["Seal a pack by hand", func(): _seal_by_hand(), G.spare_for_packs().size() >= DB.PACK_SIZE, "Seal the pack yourself. A good seal adds up to 20% to its price.", "a good seal sells for more"]
 		"prod", "recipe", "paper":
 			if (mk[0] as Dictionary).is_empty(): return []
-			return ["Work by hand", func(): _by_hand(mk), G.can_pay(mk[0]), "Make a batch yourself. Uses %s from the shop's stock. The better you do, the more you make." % G.cost_words(mk[0]), "good work makes double"]
+			var hj := Jobs.hand(b, mk); var bh := Jobs.by_hand(hj)
+			return ["Work by hand", func(): _by_hand(mk), G.can_pay(mk[0]), "Work it yourself, piece after piece, until you stop. Each piece uses %s from the shop's stock.%s" % [G.cost_words(hj.uses), ("\nWhat a piece makes depends on how well you work: " + bh + ". Staff make " + Jobs.words(mk[1]) + " a batch.") if bh != "" else " The better you do, the more you make."], ("By hand: " + bh) if bh != "" else "good work makes more"]
 	return []
 
 func _hero() -> void:
@@ -372,7 +373,8 @@ func _prod(r: VBoxContainer) -> void:
 	r.add_child(UIKit.section("In store"))
 	for k in mk[1]: r.add_child(UIKit.kv(String(DB.ITEMS[k][0]), "%d of %d" % [G.count(k), cap], "Warn" if G.count(k) >= cap else "Strong"))
 	for k in mk[0]: r.add_child(UIKit.kv(String(DB.ITEMS[k][0]), "%d" % G.count(k), "Red" if G.count(k) < int(mk[0][k]) else ""))
-	r.add_child(UIKit.note("Staff keep it running. By hand, good work makes double."))
+	var bh := Jobs.by_hand(Jobs.hand(b, mk)) if not (mk[0] as Dictionary).is_empty() else ""
+	r.add_child(UIKit.note(("Staff make %s a batch. By hand, each piece makes %s, by how well you work." % [Jobs.words(mk[1]), bh]) if bh != "" else "Staff keep it running. By hand, good work makes more."))
 
 func _by_hand(mk: Array) -> void:
 	## A batch, made by you at the bench: the work itself, not a button.
@@ -1418,6 +1420,7 @@ func _craft_job(title: String, cost: Dictionary, kind: String, ok: Callable, mak
 	var stuff := cost.duplicate(); stuff.erase("gold"); var st := {"done": false}; var gold := int(cost.get("gold", 0))
 	Jobs.open(hud, b, {"title": title, "game": "forge", "uses": stuff, "makes": {}, "opts": extra.merged({"kind": kind}), "own": true,
 		"note": ("Also costs %s gold. " % Coin.s(gold) if gold > 0 else "") + "Good work gives back %d%% of the materials. Great work gives back %d%%." % [int(DB.CRAFT_BACK[1] * 100), int(DB.CRAFT_BACK[2] * 100)],
+		"tiers": [{"s": "No materials back"}, {"s": "%d%% of materials back" % int(DB.CRAFT_BACK[1] * 100)}, {"s": "%d%% of materials back" % int(DB.CRAFT_BACK[2] * 100)}], "extra": ("Also costs %s gold." % Coin.s(gold)) if gold > 0 else "",
 		"can": func() -> bool: return not st.done and bool(ok.call()),
 		"make": func(grade: int) -> String:
 			if not bool(make.call()): return ""
