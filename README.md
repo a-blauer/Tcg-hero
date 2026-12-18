@@ -234,6 +234,13 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 0.95.0: Real cards in the card game and at the stations, and a calmer shop floor.**
+- **Cards in your hand:** the cards in your hand at the Ring are now the real cards, the same as on the Cards page, only smaller: their own pictures, names, text, rarity and price. Point at one and the full-size card shows above your hand, with its cost and whether you can play it.
+- **Looking at a creature:** pointing at a creature on the table shows its actual card, full size. If anything has changed on it in play, a short panel beside the card lists it: its attack and health now, its gear, keywords it has gained, and tags such as Ward, Poisoned, Chilled or Silenced. A creature with nothing on it shows just its card.
+- **Played cards and spells:** pointing at a card on the Played list or at a spell in play shows its real card too, with a line saying who played it and when. The rival's face-down traps stay hidden.
+- **The stations:** the card being printed or cut is now the real card on every model of the press and the cutter. The proof press prints it one color at a time until the last pull leaves the finished card, and Knife and Rule cuts the real cards apart. The old stand-in face with blank lines for text is gone.
+- **The shop floor:** the parquet floor is laid in larger, quieter blocks, and every floor finish has softer contrast, so the floor sits under your pieces instead of pulling the eye away from them.
+
 **Changes in 0.94.0: Easier blocking, the crossbow, and the card game and stock screens reworked.**
 - **Seeing an attack coming:** every enemy blow, a plain bite or sting too, now marks the ground where it will land while the enemy winds up, and the wind-ups are a little longer. In the last moment before the blow the mark turns gold and a short tick sounds once: that is the moment to block or parry.
 - **Swings that come in toward the target:** facing up or down the screen, the axe, pickaxe and other tools now start out wide on the hand that holds them and swing in toward the tree or rock, rather than from the chest outward. Weapon swings were checked the same way.

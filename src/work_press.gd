@@ -267,18 +267,15 @@ func paint() -> void:
 
 func _print(r: Rect2) -> void:
 	## What is on the sheet so far: every color pulled lies over the last, and with the final one the cards stand there whole.
-	## (0.92.0: the creature at its own size, cut off at the edge of its frame, never shrunk to fit)
+	## 0.95.0: the real cards of the run, each whole in its own shape, one color of it at a time until the last pull.
 	if pulls_done <= 0: return
-	var cards: Array = opts.get("cards", []); var whole: bool = pulls_done >= inks.size()
-	for j in 6:
-		var c := Rect2(r.position.x + 6 + (j % 3) * 44, r.position.y + 5 + (j / 3) * 39, 40, 35)
-		for q in pulls_done:                                              # the frame of each card takes every color in turn
+	var cards: Array = opts.get("cards", []); var whole: bool = pulls_done >= inks.size(); var places := card_places(r.grow(-2.0), cards.size())
+	for j in places.size():
+		var c: Rect2 = (places[j] as Rect2).grow(1.0)
+		for q in pulls_done:                                              # the edge of each card takes every color in turn
 			var qc := snap(DB.INK_COL[inks[q]]); R(c.position.x, c.position.y, c.size.x, 1, Color(qc, 0.6)); R(c.position.x, c.end.y - 1, c.size.x, 1, Color(qc, 0.6)); R(c.position.x, c.position.y, 1, c.size.y, Color(qc, 0.6)); R(c.end.x - 1, c.position.y, 1, c.size.y, Color(qc, 0.6))
 		if j >= cards.size(): continue
-		var sp: Dictionary = G.card_art(cards[j])[3]; var win := Rect2(c.position.x + 2, c.position.y + 2, c.size.x - 4, c.size.y - 4)
 		if not whole or printed < 1.0:
-			for q in pulls_done:                                          # each color alone is a flat tint of the picture
-				var qc2: Color = DB.INK_COL[inks[q]]; creature_crop(cards[j], win, Color(qc2.r, qc2.g, qc2.b, 0.45))
-		if whole:
-			R(win.position.x, win.position.y, win.size.x, win.size.y, Color(snap(DB.BIOME[sp.biome].col if DB.BIOME.has(sp.biome) else Color("6a6470")), printed * 0.5))
-			creature_crop(cards[j], win, Color(1, 1, 1, printed))
+			for q in pulls_done:                                          # each color alone is a flat tint of the card
+				var qc2: Color = DB.INK_COL[inks[q]]; real_card(places[j], cards[j], Color(qc2.r, qc2.g, qc2.b, 0.45))
+		if whole: real_card(places[j], cards[j], Color(1, 1, 1, printed))

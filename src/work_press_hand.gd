@@ -151,13 +151,8 @@ func paint() -> void:
 	if phase <= 1: bar_h(92, 214, 90, inked(), P("leaf", 4) if inked() >= 0.999 else P("gold", 4), "")
 
 func _print(r: Rect2, a: float) -> void:
-	## What has come off the type: the cards of this run, each with its creature on it, the rest of the sheet's places left bare.
-	## (0.92.0: each creature at its own size, cut off at the edge of its frame)
-	var cards: Array = opts.get("cards", [])
-	for k in 6:
-		var c := Rect2(r.position.x + 6 + (k % 3) * 44, r.position.y + 5 + (k / 3) * 39, 40, 35)
-		R(c.position.x, c.position.y, c.size.x, c.size.y, Color(P("ink", 1), a)); R(c.position.x + 1, c.position.y + 1, c.size.x - 2, c.size.y - 2, Color(P("ui_paper", 2), a))
-		if k < cards.size():
-			var sp: Dictionary = G.card_art(cards[k])[3]; var win := Rect2(c.position.x + 2, c.position.y + 2, c.size.x - 4, c.size.y - 4)
-			R(win.position.x, win.position.y, win.size.x, win.size.y, Color(snap(DB.BIOME[sp.biome].col if DB.BIOME.has(sp.biome) else Color("6a6470")), a * 0.5))
-			creature_crop(cards[k], win, Color(1, 1, 1, a))
+	## What has come off the type: the cards of this run. 0.95.0: the real cards, each whole in its own shape.
+	var cards: Array = opts.get("cards", []); var places := card_places(r.grow(-2.0), cards.size())
+	for k in places.size():
+		var c: Rect2 = places[k]; R(c.position.x - 1, c.position.y - 1, c.size.x + 2, c.size.y + 2, Color(P("ink", 1), a * 0.6))
+		if k < cards.size(): real_card(c, cards[k], Color(1, 1, 1, a))

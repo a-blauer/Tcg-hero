@@ -10111,8 +10111,17 @@ func _ring94() -> void:
 	rw.s.units[0] = [null, null, null]; rw.s.hand[0] = [mine[0], mine[1]]; rw.s.spirit[0] = 10; rw.snap = Ring.clone(rw.s); rw._sync(); rw._forecast(); await wait(0.3)
 	var e := InputEventMouseMotion.new(); e.position = rw._unit_mid(1, 1); rw._table_input(e); await wait(0.2)
 	var rows: Array = rw._tip_rows(); var kinds := rows.map(func(r): return String(r[0])); var long_lines: int = rows.filter(func(r): return String(r[0]) == "line" and String(r[1]).length() > 40).size()
-	check(kinds.has("item") and kinds.has("tags") and long_lines == 0 and rw.tip_rect.size.y > 0.0 and rw.tip_rect.size.y < 180.0 and Rect2(0, 0, RingWindow.TW, RingWindow.TH).encloses(rw.tip_rect),
-		"a creature's panel is short: its numbers, one entry for its strike, ability and gear each, and what is on it as small tags (%d tall, %s)" % [int(rw.tip_rect.size.y), str(kinds)])
+	var tc_r4: Dictionary = rw._tip_card(); var table_r4 := Rect2(0, 0, RingWindow.TW, RingWindow.TH)
+	check(String(tc_r4.get("at", "")) == "unit" and rw.card_rect.size == Vector2(CardView.W, CardView.H) and table_r4.encloses(rw.card_rect) and table_r4.encloses(rw.tip_rect),
+		"0.95.0: pointing at a creature in play shows its real card, whole and full size, inside the table (%s)" % str(rw.card_rect))
+	check(kinds.has("stats") and kinds.has("item") and kinds.has("tags") and long_lines == 0,
+		"0.95.0: beside it, a short panel of what has changed on it in play: its numbers now, its gear, and what is on it as small tags (%s)" % str(kinds))
+	var plain_r4: Array = rw._effect_rows(theirs[1], Ring._unit(rw.s, theirs[1]))
+	check(plain_r4.is_empty(), "0.95.0: a card with nothing on it has no panel, only the card (%d rows)" % plain_r4.size())
+	e = InputEventMouseMotion.new(); e.position = rw.hand_rect(0).get_center(); rw._table_input(e); await wait(0.2)
+	var tc_h4: Dictionary = rw._tip_card()
+	check(rw.hand_rect(0).size == Vector2(RingWindow.HAND_CW, RingWindow.HAND_CH) and String(tc_h4.get("at", "")) == "hand" and rw.card_rect.size == Vector2(CardView.W, CardView.H) and table_r4.encloses(rw.card_rect),
+		"0.95.0: a card in the hand is the real card made small, and pointing at it shows it full size above the hand (%s, %s)" % [str(rw.hand_rect(0).size), str(rw.card_rect)])
 	e = InputEventMouseMotion.new(); e.position = Vector2(300, 250); rw._table_input(e)
 	var before: int = rw.played.size(); rw._commit(0, [0, 0]); var after_play: int = rw.played.size(); var last_side: int = int(rw.played[-1].side) if after_play > 0 else -1; rw._undo(); var after_undo: int = rw.played.size()
 	check(after_play == before + 1 and last_side == 0, "a card you play goes on the played list (%d -> %d)" % [before, after_play])
@@ -10131,7 +10140,7 @@ func _ring94() -> void:
 		if bool(q.trap) and int(q.side) == 1 and rw._hidden(q) and not (rw.s.trap[1] as Array).has(String(q.card.spell)): hidden_ok = false
 	e = InputEventMouseMotion.new(); e.position = rw.recap_rect(0).get_center(); rw._table_input(e); await wait(0.2)
 	var tip_ok: bool = rw.tip_rect.size.x > 0.0 and Rect2(0, 0, RingWindow.TW, RingWindow.TH).encloses(rw.tip_rect)
-	var said: String = " ".join(rw._tip_rows().map(func(r): return String(r[1]) if r[1] is String else ""))
+	var said: String = String(rw._tip_card().get("cap", "")) + " " + " ".join(rw._tip_rows().map(func(r): return String(r[1]) if r[1] is String else ""))
 	check(tip_ok and hidden_ok and said.contains("played it in round"), "pointing at a card on the list shows it whole and who played it when; a rival's trap stays face down until it goes off (%s)" % said.left(80))
 	check(rw.spill.is_empty(), "every word on the table fits (%s)" % str(rw.spill))
 	hud.close_window(false); G.state.cards = keep_cards; G.state.player.deck = keep_deck; G.recalc()

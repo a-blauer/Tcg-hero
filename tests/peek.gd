@@ -1801,6 +1801,22 @@ func _ready() -> void:
 				if jm[1] == "sheet": gm.at(Vector2(170, 120))
 				if jm[1] == "crimp": gm.down(Vector2(gm.PACK.get_center().x, gm.PACK.get_center().y)); gm.up()
 				await wait(0.1); await shot("models_%s_%d" % [jm[1], tm]); hud.close_window(); await wait(0.05)
+	if only_has("work95"):                                             # 0.95.0: every model of the press and the cutter, with the real cards on them
+		if not w.in_shop(): w.enter_shop(false); await wait(0.3)
+		for k in DB.ITEM_ORDER: G.state.items[k] = 40
+		var demo95 := []
+		for dsp in ["ember_drake", "meadow_hopper", "sea_serpent", "ember_drake", "meadow_hopper", "sea_serpent"]: demo95.append({"sp": dsp, "v": demo95.size() % 3})
+		for t95 in range(2, 6):
+			var st95 := {"uid": -5, "type": "card_press", "lvl": t95, "fit": []}
+			hud.open(WorkWindow.new(hud, st95, {"title": "Press", "game": "press", "uses": {}, "makes": {}, "opts": {"cards": demo95.slice(0, 3), "inks": ["ink_m", "ink_y", "ink_k"]}})); await wait(0.3); var gp = hud.window.game
+			if "out_t" in gp: gp.phase = 4; gp.out_t = 2.5
+			if "done" in gp and "card_on" in gp: gp.done = 2; gp.card_on = 2; gp.printed = true
+			if "out" in gp and "cards" in gp: gp.out = 2
+			await wait(0.3); await shot("press_%d" % t95); hud.close_window(); await wait(0.1)
+		for t95 in range(2, 6):
+			var sc95 := {"uid": -6, "type": "card_cutter", "lvl": t95, "fit": []}
+			hud.open(WorkWindow.new(hud, sc95, {"title": "Cutter", "game": "cut", "uses": {}, "makes": {}, "opts": {"stuff": "cards", "cards": demo95}, "can": func() -> bool: return true, "make": func(_g: int) -> String: return "cards"})); await wait(0.6)
+			await shot("cut_%d" % t95); hud.close_window(); await wait(0.1)
 	if only_has("work"):                                               # the six benches, each part-way through, and a result
 		if not w.in_shop(): w.enter_shop(false); await wait(0.3)
 		for k in DB.ITEM_ORDER: G.state.items[k] = 40

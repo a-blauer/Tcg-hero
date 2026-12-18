@@ -28,6 +28,21 @@ def dot(a, x, y, c): fill(a, x, y, x + 1, y + 1, c)
 def toimg(a): return Image.fromarray(a, 'RGBA')
 
 
+def mix(c1, c2, t): return tuple(int(round(c1[i] * (1 - t) + c2[i] * t)) for i in range(3)) + (255,)
+
+
+# 0.95.0: how far each floor's pattern is drawn back toward its own average colour, so a floor reads as one surface under the pieces
+# on it, not as a pattern that pulls the eye. Carpets and boards were already quiet; tiles and checks get the most.
+CALM = {'oak': 0.35, 'walnut': 0.3, 'parquet': 0.25, 'checker': 0.35, 'flag': 0.4, 'terra': 0.45, 'blue_tile': 0.45, 'slate': 0.35,
+        'green_carpet': 0.45, 'violet_carpet': 0.45}
+
+
+def calm(a, k):
+    rgb = a[:, :, :3].astype(np.float32); m = a[:, :, 3] > 0
+    mean = rgb[m].mean(axis=0); out = rgb * (1 - k) + mean * k
+    a[:, :, :3] = np.clip(np.round(out), 0, 255).astype(np.uint8); return a
+
+
 def skirting(a, wd, y=39):
     fill(a, 0, y, 16, y + 1, wd[3]); fill(a, 0, y + 1, 16, y + 2, wd[1]); fill(a, 0, y + 2, 16, H, wd[0])
 
@@ -215,16 +230,18 @@ def _():
 
 @floor('parquet')
 def _():
-    """Basket-weave parquet: squares of four slats, laid one way then the other."""
-    a = strip(32, 32); w = ramp('wood')
-    for ty in range(4):
-        for tx in range(4):
-            x, y = tx * 8, ty * 8; across = (tx + ty) % 2 == 0
+    """Basket-weave parquet (0.95.0: calmer): squares of four wide slats, laid one way then the other, in two close shades of one wood,
+    with fine seams a shade darker. Big enough and quiet enough to sit under a shop full of pieces without pulling the eye."""
+    a = strip(32, 32); w = ramp('wood'); seam = mix(w[2], w[1], 0.55); lo = w[2]; hi = mix(w[2], w[3], 0.35)
+    for ty in range(2):
+        for tx in range(2):
+            x, y = tx * 16, ty * 16; across = (tx + ty) % 2 == 0
             for k in range(4):
-                c = w[2 + (k + tx) % 2]
-                if across: fill(a, x, y + k * 2, x + 8, y + k * 2 + 2, c); fill(a, x, y + k * 2 + 1, x + 8, y + k * 2 + 2, w[1])
-                else: fill(a, x + k * 2, y, x + k * 2 + 2, y + 8, c); fill(a, x + k * 2 + 1, y, x + k * 2 + 2, y + 8, w[1])
-            fill(a, x, y, x + 8, y + 1, w[0]) if not across else fill(a, x, y, x + 1, y + 8, w[0])
+                c = hi if k % 2 == 0 else lo
+                if across: fill(a, x, y + k * 4, x + 16, y + k * 4 + 4, c); fill(a, x, y + k * 4 + 3, x + 16, y + k * 4 + 4, mix(c, seam, 0.6))
+                else: fill(a, x + k * 4, y, x + k * 4 + 4, y + 16, c); fill(a, x + k * 4 + 3, y, x + k * 4 + 4, y + 16, mix(c, seam, 0.6))
+            fill(a, x, y, x + 16, y + 1, seam); fill(a, x, y, x + 1, y + 16, seam)
+    dot(a, 6, 2, hi); dot(a, 21, 9, lo); dot(a, 10, 26, hi)
     return a
 
 
@@ -312,7 +329,7 @@ def _():
 
 
 def main():
-    items = [('w_' + n, toimg(fn())) for n, fn in WALLS.items()] + [('f_' + n, toimg(fn())) for n, fn in FLOORS.items()]
+    items = [('w_' + n, toimg(fn())) for n, fn in WALLS.items()] + [('f_' + n, toimg(calm(fn(), CALM.get(n, 0.35)))) for n, fn in FLOORS.items()]
     W = 512; x = y = rowh = 0; meta = {'walls': {}, 'floors': {}}
     for n, im in items:
         if x + im.width > W: x = 0; y += rowh; rowh = 0
@@ -326,7 +343,7 @@ def main():
     for n, fn in WALLS.items():
         im = toimg(fn()); row = Image.new('RGBA', (96, H)); [row.paste(im, (i * 16, 0)) for i in range(6)]; tiles.append(row)
     for n, fn in FLOORS.items():
-        im = toimg(fn()); sq = Image.new('RGBA', (96, 64)); [sq.paste(im, (i * 32, j * 32)) for i in range(3) for j in range(2)]; tiles.append(sq)
+        im = toimg(calm(fn(), CALM.get(n, 0.35))); sq = Image.new('RGBA', (96, 64)); [sq.paste(im, (i * 32, j * 32)) for i in range(3) for j in range(2)]; tiles.append(sq)
     pv = Image.new('RGBA', (6 * 100, ((len(tiles) + 5) // 6) * 70), (40, 34, 48, 255))
     for i, t in enumerate(tiles): pv.paste(t, ((i % 6) * 100, (i // 6) * 70))
     os.makedirs(PREVIEW, exist_ok=True); pv.resize((pv.width * 3, pv.height * 3), Image.NEAREST).save(os.path.join(PREVIEW, 'finish.png'))

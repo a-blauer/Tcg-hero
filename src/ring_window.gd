@@ -93,6 +93,9 @@ var fx_view: SubViewport  # 0.92.0: the effects are drawn at the game's own reso
 var fx_canvas: Control    # then laid over the table (premultiplied, as a transparent viewport keeps its colours)
 var fx_rect: TextureRect
 var upper: Control        # 0.92.0: what goes over the effects: the numbers, the rival's row, the tray, the hand, the tips
+var faces := {}           # 0.95.0: the real card, drawn by CardView into a picture of its own, by card and size: key -> {vp, cv, used}
+const HAND_CW := 62.0     # 0.95.0: a card in the hand is the real card, small (62 x 103); pointed at, it is shown full size
+const HAND_CH := 103.0
 
 func _init(h, config: Dictionary) -> void:
 	hud = h; cfg = config; rng.randomize()
@@ -250,9 +253,9 @@ func _deck_at(side: int) -> Vector2: return Vector2(30, 288) if side == 0 else V
 func hand_rect(i: int) -> Rect2:
 	## Up to seven cards: side by side while they fit, fanned over one another when they do not (the one under the pointer is drawn whole, on
 	## top). 0.88.0: the hand sits in the middle of your side, centered.
-	var n: int = s.hand[0].size(); var w := 73.0 if n <= 5 else 58.0; var step: float = minf(w + 4.0, (HAND_W - w) / maxf(1.0, n - 1.0))
+	var n: int = s.hand[0].size(); var w := HAND_CW; var step: float = minf(w + 5.0, (HAND_W - w) / maxf(1.0, n - 1.0))
 	var total: float = step * maxf(0.0, n - 1.0) + w; var x0: float = HAND_X + roundf((HAND_W - total) / 2.0)
-	return Rect2(x0 + roundf(i * step), 206 - (10 if i == sel_card else (6 if i == hover_card else 0)), w, 86)
+	return Rect2(x0 + roundf(i * step), 196 - (8 if i == sel_card else (4 if i == hover_card else 0)), w, HAND_CH)
 func lane_rect(l: int) -> Rect2: return Rect2(96, LANE_Y[l], 208, LANE_H)
 func _unit_at(side: int, lane: int):
 	for id in disp:
@@ -866,6 +869,10 @@ func _recipe(side: int, id: String, at: Array, pre: Dictionary, diff: Dictionary
 func _process(dt: float) -> void:
 	super._process(dt)
 	tick += dt; say_t -= dt; banner_t -= dt; hand_hide_t -= dt
+	for k in faces.keys():                                           # a card face not drawn lately stops being painted, then is let go
+		var fe: Dictionary = faces[k]; var idle: float = tick - float(fe.used)
+		if idle > 6.0: (fe.vp as SubViewport).queue_free(); faces.erase(k)
+		else: (fe.vp as SubViewport).render_target_update_mode = SubViewport.UPDATE_ALWAYS if idle < 0.5 else SubViewport.UPDATE_DISABLED
 	if not reveal.is_empty():
 		reveal.t = float(reveal.t) + dt
 		if float(reveal.t) > REVEAL_D: reveal = {}
@@ -1745,28 +1752,35 @@ func _cost_coin(at: Vector2, cost: int, ok: bool) -> void:
 	_str(at + Vector2(-7, 5), str(cost), Color.WHITE, Rect2(at.x - 7, 0, 14, 0), HORIZONTAL_ALIGNMENT_CENTER, F15, 16, 0, 12)
 
 func _draw_card(i: int, r := Rect2(), cd := {}) -> void:
-	## A card face: the one at `i` in your hand, or (0.94.0) with i below 0 the card `cd`, as the rival's card is shown when they play it.
+	## A card: the one at `i` in your hand, or (0.94.0) with i below 0 the card `cd`, as the rival's card is shown when they play it.
+	## 0.95.0: it is the real card, as the Cards page shows it, drawn small; what it costs now goes on its coin if that is not what is printed.
 	if r.size.x <= 0.0: r = hand_rect(i)
 	var card: Dictionary = cd if i < 0 else s.hand[0][i]
-	if Ring.is_spell(card): _draw_spell(i, r, card); return
-	var c := table; var st := Ring.stats(card); var sp = DB.species[card.sp]; var rc: Color = DB.RARITY_COL[int(card.v)]
-	var afford: bool = i < 0 or int(st.cost) <= int(s.spirit[0]); var ink := Color("2b2536"); var w := r.size.x
-	_hand_frame(r, rc)
-	var bg: String = String(sp.biome) if ResourceLoader.exists("res://assets/cards/bg_%s.png" % sp.biome) else "boss"
-	var nm := name_fit(String(sp.name), w); var two: bool = nm.lines.size() == 2; var top := 22.0 if two else 15.0         # a long name takes a second line, and the picture gives up the room for it
-	if CardPic.has(String(card.sp)): c.draw_rect(Rect2(r.position + Vector2(2, top - 1), Vector2(w - 4, 55 - top)), Color("2b2536")); CardPic.draw_crop(c, String(card.sp), int(card.v), Rect2(r.position + Vector2(3, top), Vector2(w - 6, 53 - top)))      # 0.92.0: its own picture, a 1:1 crop round its face
-	else:
-		c.draw_rect(Rect2(r.position + Vector2(2, top - 1), Vector2(w - 4, 55 - top)), Color("2b2536"))
-		c.draw_texture_rect_region(DB.t("cards/bg_" + bg), Rect2(r.position + Vector2(3, top), Vector2(w - 6, 53 - top)), Rect2(60 - (w - 6) / 2.0, 30 + (top - 15.0) / 2.0, w - 6, 53 - top))
-		DB.draw_creature(c, card.sp, int(card.v), 0, Rect2(r.position + Vector2(4, top + 1), Vector2(w - 8, 51 - top)), Color.WHITE, false, 2)
-	_name_on(r, nm, ink)
-	_cost_coin(r.position + Vector2(10, top + 8), int(st.cost), afford)
-	_glyph(c, GLYPH_SWORD, r.position + Vector2(5, 57)); _str(r.position + Vector2(16, 65), str(st.atk), Color("b0351f"), Rect2(r.position.x + 15, 0, 18, 0), HORIZONTAL_ALIGNMENT_LEFT, F15, 16)
-	_glyph(c, GLYPH_HEART, r.position + Vector2(w - 27, 57)); _str(r.position + Vector2(w - 16, 65), str(st.hp), Color("880e37"), Rect2(r.position.x + w - 17, 0, 15, 0), HORIZONTAL_ALIGNMENT_LEFT, F15, 16, 0, 12)
-	c.draw_rect(Rect2(r.position + Vector2(3, 68), Vector2(w - 6, 1)), Color("d1c5ad"))
-	var mv := hand_words(st, w); _str(r.position + Vector2(4, 80), mv, CardView.ELEM_RAMP.get(String(sp.element), CardView.ELEM_RAMP["earth"])[0], Rect2(r.position.x + 3, 0, word_room(w), 0), HORIZONTAL_ALIGNMENT_LEFT, F10, move_size(mv, w))
-	c.draw_texture(DB.icon("el_" + sp.element), (r.position + (Vector2(w - 18, 68) if w >= 70.0 else Vector2(w - 20, top + 1))).round())      # 0.92.0: its element's mark at its own 16 pixels (0.92.10: on the picture's corner on a narrow card)
-	if i >= 0: _card_state(i, r)
+	_draw_face(card, r)
+	if i >= 0:
+		var now := Ring.cost_of(s, 0, card); var printed: int = int(Ring.SPELLS[card.spell].cost) if Ring.is_spell(card) else int(Ring.stats(card).cost)
+		if now != printed: _cost_coin(r.position + Vector2(6, 6), now, now <= int(s.spirit[0]))
+		_card_state(i, r)
+
+func _draw_face(card: Dictionary, r: Rect2, a := 1.0) -> void:
+	## The real card, filling r (which keeps the card's own shape), on a soft shadow.
+	var c := table; r = Rect2(r.position.round(), r.size)
+	c.draw_rect(Rect2(r.position + Vector2(1, 2), r.size), Color(0, 0, 0, 0.35 * a))
+	c.draw_texture_rect(_face(card, r.size.x), r, false, Color(1, 1, 1, a))
+
+func _face(card: Dictionary, w: float) -> Texture2D:
+	## 0.95.0: the card as CardView draws it, painted into a picture the size it is shown at, in the screen's own pixels: full size it is exactly
+	## the card of the Cards page; smaller, the whole card is drawn smaller (its pictures smoothed), never a different card.
+	var dev: float = clampf(get_viewport().get_final_transform().get_scale().x if is_inside_tree() else 2.0, 1.0, 4.0)
+	var key := "%s|%d|%d" % [str(card.get("uid", "")) + var_to_str(card).sha1_text(), int(w), int(dev * 10.0)]
+	if not faces.has(key):
+		var vp := SubViewport.new(); vp.size = Vector2i(roundi(w * dev), roundi(w * CardView.H / CardView.W * dev)); vp.size_2d_override = Vector2i(CardView.W, CardView.H)
+		vp.size_2d_override_stretch = true; vp.transparent_bg = true; vp.disable_3d = true; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST if w >= CardView.W else Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR
+		var cv := CardView.new(); var cc := card.duplicate(); if not cc.has("mods"): cc["mods"] = []
+		vp.add_child(cv); cv.show_card(cc); add_child(vp); faces[key] = {"vp": vp, "cv": cv, "used": tick}
+	faces[key].used = tick
+	return (faces[key].vp as SubViewport).get_texture()
 
 ## 0.92.0: the attack and health marks of a hand card, drawn at their own size (9 x 9): "." bare, then the colours in order.
 const GLYPH_SWORD := [".......aa", "......aba", ".....aba.", "c...aba..", ".c.aba...", "..cba....", "..dc.....", ".d..c....", "d........"]
@@ -1788,23 +1802,6 @@ func _hand_frame(r: Rect2, band: Color) -> void:
 	c.draw_rect(r, band); c.draw_rect(Rect2(r.position, Vector2(r.size.x, 1)), band.lightened(0.3)); c.draw_rect(Rect2(r.position, Vector2(1, r.size.y)), band.lightened(0.2))
 	c.draw_rect(Rect2(r.position + Vector2(0, r.size.y - 1), Vector2(r.size.x, 1)), band.darkened(0.3)); c.draw_rect(Rect2(r.position + Vector2(r.size.x - 1, 0), Vector2(1, r.size.y)), band.darkened(0.25))
 	c.draw_rect(Rect2(r.position + Vector2(2, 2), r.size - Vector2(4, 4)), Color("f3e8cc")); c.draw_rect(Rect2(r.position + Vector2(2, 2), Vector2(r.size.x - 4, 1)), Color("fbf1df"))
-
-func _draw_spell(i: int, r: Rect2, cd := {}) -> void:
-	## A spell (violet) or utility (teal) card in the hand: its name, what it costs, its mark, and what kind of card it is.
-	var c := table; var card: Dictionary = cd if i < 0 else s.hand[0][i]; var d: Dictionary = Ring.SPELLS[card.spell]; var cost := int(d.cost) if i < 0 else Ring.cost_of(s, 0, card)
-	var col := SpellFace.col_of(String(card.spell)); var ink := Color("2b2536"); var w := r.size.x
-	_hand_frame(r, col)
-	var nm := name_fit(String(d.name), w); var two: bool = nm.lines.size() == 2; var top := 22.0 if two else 15.0
-	var pw := Rect2(r.position + Vector2(3, top), Vector2(w - 6, 53 - top))
-	c.draw_rect(pw.grow(1), Color("2b2536"))
-	if not SpellFace.picture_crop(c, String(card.spell), pw): SpellFace.icon_picture(c, String(card.spell), pw)      # 0.92.0: its own picture, a 1:1 part of it
-	_name_on(r, nm, ink)
-	_cost_coin(r.position + Vector2(10, top + 8), cost, i < 0 or cost <= int(s.spirit[0]))
-	c.draw_rect(Rect2(r.position + Vector2(3, 68), Vector2(w - 6, 1)), Color("d1c5ad"))
-	_str(r.position + Vector2(4, 65), "Stays" if String(d.op) == "aura" else String({"trap": "Hidden", "gear": "Worn", "field": "Both"}.get(String(d.kind), "Once")), col.darkened(0.3), Rect2(r.position.x + 3, 0, w - 16, 0), HORIZONTAL_ALIGNMENT_LEFT, F10, 13)
-	_str(r.position + Vector2(4, 80), SpellFace.kind_words(String(card.spell)), col.darkened(0.4), Rect2(r.position.x + 3, 0, w - 6, 0), HORIZONTAL_ALIGNMENT_LEFT, F10, 16)
-	SpellFace.gem(c, r.position + Vector2(w - 8, 62), String(card.spell), 3.0)
-	if i >= 0: _card_state(i, r)
 
 func _card_state(i: int, r: Rect2) -> void:
 	## Cards you can play now have a soft gold edge; the others are dimmed.
@@ -1868,14 +1865,14 @@ func _draw_reveal() -> void:
 	## 0.94.0: the card the rival just played, face up beside them (a trap face down), flying in from their hand, held, then faded.
 	if reveal.is_empty() or phase == "over": return
 	var c := table; var t: float = float(reveal.t); var k: float = ease(clampf(t / 0.2, 0.0, 1.0), 0.4); var a: float = clampf((REVEAL_D - t) / 0.3, 0.0, 1.0)
-	var home := Rect2(TW - 82, 24, 73, 86); var from := Rect2(rv_hand_x - 18.0, 0, 36, 42)
+	var home := Rect2(TW - 70, 23, HAND_CW, HAND_CH); var from := Rect2(rv_hand_x - 12.0, 0, 24, 40)
 	var r := Rect2(from.position.lerp(home.position, k).round(), from.size.lerp(home.size, k).round())
 	if a < 1.0: c.draw_set_transform(Vector2(roundf(96.0 * (1.0 - a) * (1.0 - a)), 0))      # it leaves by sliding off the table's right edge
 	if bool(reveal.trap):
 		_hand_frame(r, SpellFace.KIND_COL["trap"].darkened(0.2)); c.draw_rect(r.grow(-2), Color("5a2a1a"))
 		c.draw_rect(Rect2(r.get_center() + Vector2(-12, -18), Vector2(24, 30)), Color("b4643a")); c.draw_rect(Rect2(r.get_center() + Vector2(-9, -15), Vector2(18, 24)), Color("c58355"))
-		if r.size.x > 60.0: _str(Vector2(r.position.x, r.end.y - 6), "Trap", PAPER, r, HORIZONTAL_ALIGNMENT_CENTER, F10, 16)
-	elif r.size.x > 60.0: _draw_card(-1, r, reveal.card)
+		if r.size.x > 50.0: _str(Vector2(r.position.x, r.end.y - 6), "Trap", PAPER, r, HORIZONTAL_ALIGNMENT_CENTER, F10, 16)
+	elif r.size.x > 50.0: _draw_card(-1, r, reveal.card)
 	else: _hand_frame(r, THEIRS.darkened(0.3))
 	c.draw_set_transform(Vector2.ZERO)
 
@@ -1982,10 +1979,63 @@ func _draw_held() -> void:
 	log_off = false
 
 # ------------------------------------------------------------------ drawing: the card or creature under the pointer
+func _tip_card() -> Dictionary:
+	## 0.95.0: the card to show for the thing under the pointer, as the real card: {card, at ("hand", "unit", "icon"), live (a creature in play),
+	## cap (a line said with it), cap_col}. Empty when there is no card to show (a rival's face-down trap, a waiting Banner, nothing).
+	if _held() >= 0 and (hover_card < 0 or dragging): return {}
+	if hover_card >= 0 and hover_card < s.hand[0].size() and not dragging:
+		var hc: Dictionary = s.hand[0][hover_card]; var cap := ""
+		if phase == "you":
+			var cost := Ring.cost_of(s, 0, hc)
+			if cost > int(s.spirit[0]): cap = "It costs %d spirit. You have %d." % [cost, int(s.spirit[0])]
+			elif Ring.is_spell(hc) and Ring.targets(s, 0, hc).is_empty(): cap = Ring.can_cast(s, 0, hover_card, [-1, -1]) + "."
+		return {"card": hc, "at": "hand", "cap": cap, "cap_col": Color("ff9a8a")}
+	if hover_unit != 0 and disp.has(hover_unit): return {"card": disp[hover_unit].card, "at": "unit", "live": disp[hover_unit]}
+	if hover_icon.is_empty(): return {}
+	var kind := String(hover_icon.kind)
+	if kind == "played":
+		var pl: Dictionary = hover_icon.pl
+		if _hidden(pl): return {}
+		return {"card": pl.card, "at": "icon", "cap": ("You" if int(pl.side) == 0 else String(cfg.get("name", "Your rival")).get_slice(",", 0)) + " played it in round %d." % int(pl.round), "cap_col": MINE if int(pl.side) == 0 else THEIRS}
+	if kind == "prep" or (kind == "trap" and int(hover_icon.side) == 1): return {}
+	var cap2 := "A field: for both players" if kind == "field" else ("Your trap, face down" if kind == "trap" else ("Yours, in play" if int(hover_icon.side) == 0 else "The rival's, in play"))
+	return {"card": Ring.spell_card(String(hover_icon.id)), "at": "icon", "cap": cap2, "cap_col": UIKit.DIM}
+
+func _effect_rows(card: Dictionary, live: Dictionary) -> Array:
+	## 0.95.0: beside a creature's card, what is on it now that the card does not say: its numbers now, its gear, what it has gained, and its
+	## state as small tags. Empty when it is just as printed.
+	var rows := []; var st := Ring.stats(card); var hp := int(live.hp); var mx := int(live.get("max", st.hp)); var atk := int(live.get("atk", st.atk))
+	var changed := hp != int(st.hp) or mx != int(st.hp) or atk != int(st.atk)
+	var items := []
+	if String(live.get("gear", "")) != "": items.append(["item", String(Ring.SPELL_ICON[live.gear]), String(Ring.SPELLS[live.gear].name), String(Ring.SPELLS[live.gear].text), Color("a8d8ff")])
+	var silenced: bool = bool(live.get("mute", false))
+	if not silenced:
+		for k in Ring.KW_ORDER:
+			if (live.get("kws", st.kw) as Array).has(k) and not (st.kw as Array).has(k): items.append(["item", String(Ring.KW_ICON.get(k, "star")), String(Ring.KW[k][0]), String(Ring.KW[k][1]), Color("c8e8a0")])
+	var tags := []
+	if silenced: tags.append(["mute", "Silenced"])
+	if live.get("shield", false): tags.append(["shield", "Ward"])
+	if int(live.get("poison", 0)) > 0: tags.append(["poison", "Poisoned"])
+	if int(live.get("chill", 0)) > 0: tags.append(["chill", "Chilled -2"])
+	if live.get("stun", false): tags.append(["stun", "Stunned"])
+	if live.get("disarm", false): tags.append(["disarm", "Disarmed"])
+	if live.get("haste", false): tags.append(["haste", "Strikes first"])
+	if live.get("twice", false): tags.append(["twice", "Strikes twice"])
+	if not changed and items.is_empty() and tags.is_empty(): return rows
+	rows.append(["head", "Now, in play", PAPER, F15, 16])
+	rows.append(["stats", [["sword", str(atk)], ["heart", "%d/%d" % [maxi(0, hp), mx]]], Color.WHITE, F15, 16, ""])
+	rows.append_array(items)
+	if silenced: rows.append(["line", "Silenced: its ability and keywords do nothing.", Color("c8c0d0"), F10, 13])
+	if not tags.is_empty(): rows.append(["tags", tags])
+	return rows
+
 func _tip_rows() -> Array:
 	## What is said about the thing under the pointer, as rows: [kind, text, color, font, size] (kind "head", "line", "stats", "rule").
+	## 0.95.0: only for what has no card to show (see _tip_card): a rival's face-down trap, a waiting Banner.
 	var rows := []; var card = null; var live = null
 	if _held() >= 0 and (hover_card < 0 or dragging): return rows          # while a card is being aimed, nothing is put in front of what it is aimed at
+	var tc := _tip_card()
+	if not tc.is_empty(): return _effect_rows(tc.card, tc.live) if tc.has("live") else rows
 	if hover_card >= 0 and hover_card < s.hand[0].size() and not dragging: card = s.hand[0][hover_card]
 	elif hover_unit != 0 and disp.has(hover_unit): live = disp[hover_unit]; card = live.card
 	elif not hover_icon.is_empty() and String(hover_icon.kind) == "played":      # 0.94.0: a card on the played list
@@ -2085,21 +2135,62 @@ func _row_h(row: Array, line_n: int, lines := []) -> float:
 		"tags": return (float(lines[-1][1]) if not lines.is_empty() else 0.0) + 17.0
 	return line_n * (12.0 if int(row[4]) <= 13 else 13.0) + 2.0
 
+var card_rect := Rect2()   # 0.95.0: where the full-size card under the pointer was drawn (for the tests)
 func _draw_tip() -> void:
-	var rows := _tip_rows(); tip_rect = Rect2()
-	if rows.is_empty() or help or phase == "over": return
-	var c := table; var lines := []; var h := 8.0
-	for row in rows: var ls := _row_lines(row); lines.append(ls); h += _row_h(row, ls.size(), ls)
-	var anchor := Rect2(); var x := 0.0; var y := 0.0
-	if hover_card >= 0 and not dragging: anchor = hand_rect(hover_card); x = anchor.get_center().x - TIP_W / 2.0; y = TRAY - 3.0 - h
-	elif hover_unit != 0 and disp.has(hover_unit):
-		var d: Dictionary = disp[hover_unit]; var p := unit_pos(int(d.side), int(d.lane))
-		x = p.x - TIP_W / 2.0; y = p.y + 8.0
-		if y + h > TRAY - 2.0: y = p.y - 58.0 - h
-	else: var ir: Rect2 = hover_icon.rect; x = ir.get_center().x - TIP_W / 2.0; y = (ir.position.y - 4.0 - h) if ir.position.y > 60 else ir.end.y + 4.0
+	tip_rect = Rect2(); card_rect = Rect2()
+	if help or phase == "over": return
+	var tc := _tip_card()
+	if not tc.is_empty(): _draw_card_tip(tc); return
+	var rows := _tip_rows()
+	if rows.is_empty(): return
+	var lines := []; var h := _rows_h(rows, lines)
+	var x := 0.0; var y := 0.0
+	var ir: Rect2 = hover_icon.rect; x = ir.get_center().x - TIP_W / 2.0; y = (ir.position.y - 4.0 - h) if ir.position.y > 60 else ir.end.y + 4.0
 	x = clampf(x, 4.0, TW - 4.0 - TIP_W); y = clampf(y, 22.0, TH - 4.0 - h)
-	if h > TH - 26.0: spill.append("tip")
-	var r := Rect2(roundf(x), roundf(y), TIP_W, ceilf(h)); tip_rect = r; c.draw_style_box(UIKit.soft(Color(0.07, 0.05, 0.09, 0.97), Color("6a5a7a"), 4, 0, 0, 0.5), r)
+	_draw_rows(rows, lines, Rect2(roundf(x), roundf(y), TIP_W, ceilf(h)))
+
+func _rows_h(rows: Array, lines: Array) -> float:
+	var h := 8.0
+	for row in rows: var ls := _row_lines(row); lines.append(ls); h += _row_h(row, ls.size(), ls)
+	return h
+
+func _draw_card_tip(tc: Dictionary) -> void:
+	## 0.95.0: the real card, full size, by the thing pointed at; for a creature in play, what is on it now in a small panel beside the card.
+	var cw := float(CardView.W); var ch := float(CardView.H); var x := 0.0; var y := 0.0; var side := 0
+	match String(tc.at):
+		"hand": var hr := hand_rect(hover_card); x = hr.get_center().x - cw / 2.0; y = TH - 4.0 - ch
+		"unit":
+			var d: Dictionary = tc.live; side = int(d.side); var p := unit_pos(side, int(d.lane))
+			x = p.x + 28.0 if side == 0 else p.x - 28.0 - cw; y = p.y - 40.0 - ch / 2.0
+		_: var ir: Rect2 = hover_icon.rect; x = ir.get_center().x - cw / 2.0; y = (ir.position.y - 4.0 - ch) if ir.position.y > 60 else ir.end.y + 4.0
+	var rows: Array = _effect_rows(tc.card, tc.live) if tc.has("live") else []; var lines := []; var ph := _rows_h(rows, lines) if not rows.is_empty() else 0.0
+	var pw := TIP_W if not rows.is_empty() else 0.0
+	if String(tc.at) == "unit" and pw > 0.0:                         # the card and its panel side by side, the panel away from the creature
+		if side == 0: x = clampf(x, 4.0, TW - 8.0 - cw - pw)
+		else: x = clampf(x, 8.0 + pw, TW - 4.0 - cw)
+	x = roundf(clampf(x, 4.0, TW - 4.0 - cw)); y = roundf(clampf(y, 22.0, TH - 4.0 - ch))
+	var r := Rect2(x, y, cw, ch); card_rect = r; tip_rect = r
+	_draw_face(tc.card, r)
+	var cap := String(tc.get("cap", ""))
+	if cap != "":                                                    # a line said with it, on a dark band across the card's foot
+		var ls := wrap_text(cap, cw - 10.0, F10, 13); var bh := 4.0 + ls.size() * 11.0; var by := r.end.y - bh - 3.0      # under the card if there is room, else over it, else across its foot
+		if r.end.y + 3.0 + bh <= TH - 2.0: by = r.end.y + 3.0
+		elif r.position.y - 3.0 - bh >= 22.0: by = r.position.y - 3.0 - bh
+		var br := Rect2(r.position.x, by, cw, bh); tip_rect = tip_rect.merge(br)
+		table.draw_rect(br, Color(0.06, 0.04, 0.08, 0.92)); table.draw_rect(Rect2(br.position, Vector2(cw, 1)), Color(tc.cap_col, 0.7))
+		for k in ls.size(): _str(Vector2(br.position.x + 5, br.position.y + 11 + k * 11), String(ls[k]), tc.cap_col, Rect2(br.position.x + 5, 0, cw - 10, 0), HORIZONTAL_ALIGNMENT_CENTER, F10, 13)
+	if pw > 0.0:
+		var px := r.end.x + 4.0 if (side == 0 or String(tc.at) != "unit") else r.position.x - 4.0 - pw
+		if px + pw > TW - 4.0: px = r.position.x - 4.0 - pw
+		var pr := Rect2(roundf(px), r.position.y, pw, ceilf(ph))
+		_draw_rows(rows, lines, pr); tip_rect = r.merge(pr)
+
+func _draw_rows(rows: Array, lines: Array, r: Rect2) -> void:
+	## A panel of rows (see _tip_rows) in r.
+	var c := table
+	if r.size.y > TH - 26.0: spill.append("tip")
+	if tip_rect.size.x <= 0.0: tip_rect = r
+	c.draw_style_box(UIKit.soft(Color(0.07, 0.05, 0.09, 0.97), Color("6a5a7a"), 4, 0, 0, 0.5), r)
 	var cy := r.position.y + 4.0
 	for k in rows.size():
 		var row: Array = rows[k]; var box := Rect2(r.position.x + 6, 0, TIP_W - 12, 0)

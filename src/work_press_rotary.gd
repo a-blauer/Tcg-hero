@@ -81,10 +81,11 @@ func _cyl(c: Vector2, r: float, ramp: String, dir: float) -> void:
 func _card(c: Vector2, k: int, st := 1.0) -> void:
 	## 0.92.0: a card off the press as it really is (40 x 52), printed pale (paper showing through) or heavy (darkened) by the ink keys.
 	var x := roundf(c.x - 20.0); var y := roundf(c.y - 26.0)
-	if k >= cards.size(): paperm(x, y, 40, 52, 3); return
+	var cr := card_in(Rect2(x, y, 40, 52))
+	if k >= cards.size(): paperm(cr.position.x, cr.position.y, cr.size.x, 52, 3); return
 	card(x, y, cards[k], 1.0, clampf((1.0 - st) * 0.9, 0.0, 0.85))
 	var over := clampf((st - 1.0) * 2.0, 0.0, 0.7)
-	if over > 0.0: R(x + 1, y + 1, 38, 50, Color(P("ink", 1), over * 0.5))
+	if over > 0.0: R(cr.position.x + 1, cr.position.y + 1, cr.size.x - 2, cr.size.y - 2, Color(P("ink", 1), over * 0.5))
 
 func paint() -> void:
 	## 0.92.0: the rotary press from the side, in steel with brass: the roll of paper on its stand, the web running through a printing unit

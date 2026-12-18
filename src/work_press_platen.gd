@@ -72,8 +72,8 @@ func tick(dt: float) -> void:
 	if done >= count() and ending < 0.0 and fly.is_empty():
 		mark("Feeding", sum / float(count())); mark("Kept pace", float(count()) / float(count() + empties)); step = steps.size(); hint = "Done. %d card%s printed." % [count(), "" if count() == 1 else "s"]; stepped.emit(); wrap_up(0.9)
 
-func _card(c: Vector2, k: int, face: bool, w := 40.0, h := 52.0) -> void:
-	## 0.92.0: a card as it really is, 40 x 52: blank before it is printed, the finished card after. Foreshortened (h under 52) it is seen
+func _card(c: Vector2, k: int, face: bool, w := 31.0, h := 52.0) -> void:
+	## 0.92.0: a card as it really is (0.95.0: the real card, 31 x 52): blank before it is printed, the finished card after. Foreshortened (h under 52) it is seen
 	## edge on as the platen swings up, and only its paper shows.
 	if h < 50.0 or not face or k >= cards.size():
 		var r := Rect2(roundf(c.x - w / 2.0), roundf(c.y - h / 2.0), w, maxf(2.0, roundf(h))); paperm(r.position.x, r.position.y, r.size.x, r.size.y, 3); return
@@ -103,7 +103,7 @@ func paint() -> void:
 	if c < 0.55:
 		blk(pr.position.x, pr.position.y, pr.size.x, pr.size.y, "steel", 4); R(pr.position.x + 6, pr.position.y + 6, pr.size.x - 12, pr.size.y - 12, P("ui_paper", 1)); R(pr.position.x + 6, pr.position.y + 6, pr.size.x - 12, 1, P("ui_paper", 3))
 		for gx in [pr.position.x + 22.0, pr.end.x - 24.0]: R(gx, pr.end.y - 14.0, 2, 8, P("brass", 4))                 # the pins a card is laid against
-		if card_on >= 0 and (fly.is_empty() or int(fly[-1].k) != card_on or bool(fly[-1].face)): _card(pr.get_center(), card_on, printed, 40.0, 52.0 * (1.0 - c * 0.85))
+		if card_on >= 0 and (fly.is_empty() or int(fly[-1].k) != card_on or bool(fly[-1].face)): _card(pr.get_center(), card_on, printed, 31.0, 52.0 * (1.0 - c * 0.85))
 	else:
 		blk(pr.position.x, pr.position.y, pr.size.x, pr.size.y, "leaf_dark", 3); for k in 3: R(pr.position.x + 10, pr.position.y + 10 + k * 14, pr.size.x - 20, 4, P("leaf_dark", 1))
 		ballm(pr.get_center().x, pr.get_center().y, 6, "brass", 3)

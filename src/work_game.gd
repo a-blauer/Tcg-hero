@@ -84,6 +84,8 @@ func _gui_input(e: InputEvent) -> void:
 
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05); age += dt
+	for k in faces.keys():                                            # 0.95.0: a card picture not drawn lately is let go
+		if age - float(faces[k].used) > 4.0: (faces[k].vp as SubViewport).queue_free(); faces.erase(k)
 	if not over: tick(dt)
 	for p in pops.duplicate():
 		p.t += dt
@@ -550,44 +552,51 @@ func tile(name: String, r: Rect2) -> void:
 		y += m[3]
 var round_bg := Color("2e2a36")   # 0.92.0: what shows through the nipped corners of a die-cut card: the bed it lies on
 func card(x: float, y: float, inst: Dictionary, sc := 1.0, veil := 0.0, round := false) -> void:
-	## A finished card as the game shows it everywhere else (40 x 52 at scale 1), with (x, y) its top left corner on the bench.
+	## A finished card on the bench, in a place 40 x 52 with (x, y) its top left corner.
 	## `veil` lays that much bare paper back over it, for a print that is still coming up. `round` nips the corners, for a die-cut card.
-	## 0.92.0: never drawn larger than it is: a card asked for at twice the size is the large card face (card_big), drawn at its own size.
+	## 0.95.0: the real card, whole (CardView, as the Cards page and the hand show it), as tall as its place and centered in it; a blank
+	## place is card stock of the same shape. A card asked for at twice the size is the large one (card_big).
 	if sc >= 1.5: card_big(x, y, inst, veil); return
-	var w := 40.0; var h := 52.0
-	if inst.is_empty(): paperm(x, y, w, h, 3); R(x + 4, y + 5, w - 8, h - 10, Color(P("ui_paper", 1), 0.35)); return
-	draw_set_transform(O + Vector2(roundf(x), roundf(y))); CardThumb.face(self, inst, "card"); draw_set_transform(O)
-	if veil > 0.0: R(x, y, w, h, Color(P("ui_paper", 3), clampf(veil, 0.0, 1.0)))
+	var r := card_in(Rect2(x, y, 40, 52))
+	if inst.is_empty(): paperm(r.position.x, r.position.y, r.size.x, roundf(r.size.y), 3); R(r.position.x + 3, r.position.y + 4, r.size.x - 6, r.size.y - 8, Color(P("ui_paper", 1), 0.35)); return
+	real_card(r, inst)
+	if veil > 0.0: R(r.position.x, r.position.y, r.size.x, r.size.y, Color(P("ui_paper", 3), clampf(veil, 0.0, 1.0)))
 	if round:                                                         # the die takes a pixel off each corner: what lies under it shows there
-		for c2 in [Vector2(x, y), Vector2(x + w - 1, y), Vector2(x, y + h - 1), Vector2(x + w - 1, y + h - 1)]: R(c2.x, c2.y, 1, 1, round_bg)
+		var e := r.end - Vector2.ONE
+		for c2 in [r.position, Vector2(e.x, r.position.y), Vector2(r.position.x, e.y), e]: R(c2.x, c2.y, 1, 1, round_bg)
 func card_big(x: float, y: float, inst: Dictionary, veil := 0.0) -> void:
-	## 0.92.0: a card twice the size of the small one (80 x 104), drawn at that size rather than blown up: the same face as the card in the
-	## hand (CardView), shrunk to what this size can hold. Its rarity's border, the cost, the picture painted for this size, attack and health.
-	var w := 80.0; var h := 104.0; x = roundf(x); y = roundf(y)
-	if inst.is_empty() or inst.has("spell") or not DB.species.has(String(inst.get("sp", ""))):
-		paperm(x, y, w, h, 3); R(x + 6, y + 8, w - 12, h - 16, Color(P("ui_paper", 1), 0.35))
-		if inst.has("spell"): draw_set_transform(O + Vector2(x + 20, y + 26)); CardThumb.face(self, inst, "card"); draw_set_transform(O)
-		return
-	var v := int(inst.get("v", 0)); var rc: Color = DB.RARITY_COL[clampi(v, 0, 4)]; var st := Ring.stats(inst); var f: Font = DB.fonts["Jersey10-Regular"]
-	R(x + 1, y, w - 2, h, P("ink", 0)); R(x, y + 1, w, h - 2, P("ink", 0)); R(x + 1, y + 1, w - 2, h - 2, rc); R(x + 1, y + 1, w - 2, 1, tone(rc, 1)); R(x + 1, y + 1, 1, h - 2, tone(rc, 1)); R(x + 1, y + h - 2, w - 2, 1, tone(rc, -1))
-	R(x + 3, y + 3, w - 6, h - 6, P("ui_paper", 3))
-	var art := Rect2(x + 4, y + 13, w - 8, 57)
-	R(art.position.x - 1, art.position.y - 1, art.size.x + 2, art.size.y + 2, P("ink", 0)); _card_art(inst, art)
-	R(x + 4, y + 4, w - 8, 8, P("ui_paper", 4)); R(x + 4, y + 11, w - 8, 1, tone(rc, -1))
-	for k in 2: R(x + 16, y + 6 + k * 3, 44 - k * 16, 1, Color(P("ink", 2), 0.5))
-	R(x + 3, y + 70, w - 6, 6, tone(rc, -2)); R(x + 3, y + 70, w - 6, 1, tone(rc, -1))
-	R(x + 5, y + 77, w - 10, 22, P("ui_paper", 4)); R(x + 5, y + 77, w - 10, 1, P("ui_paper", 2))
-	for k in 3: R(x + 9, y + 81 + k * 5, w - 18 - (k % 2) * 16, 1, Color(P("ink", 2), 0.45))
-	ballm(x + 8, y + 8, 6, "magic_blue", 2); draw_string(f, Vector2(x + 3, y + 13), str(st.cost), HORIZONTAL_ALIGNMENT_CENTER, 10, 16, P("foam", 2))
-	for gi in 2:
-		var gx := x + 9.0 if gi == 0 else x + w - 10.0; var gr: String = "cloth_red" if gi == 0 else "berry"
-		ballm(gx, y + 72, 6, gr, 2); draw_string(f, Vector2(gx - 6, y + 77), str(st.atk if gi == 0 else st.hp), HORIZONTAL_ALIGNMENT_CENTER, 12, 16, P("foam", 2))
-	if veil > 0.0: R(x, y, w, h, Color(P("ui_paper", 3), clampf(veil, 0.0, 1.0)))
-func _card_art(inst: Dictionary, r: Rect2) -> void:
-	## The picture of a large card face: the card's own picture, painted at this size (CardArt paints for whatever window it is given,
-	## in the measure of the screen).
-	if CardPic.has(String(inst.sp)): CardPic.draw_crop(self, String(inst.sp), int(inst.v), r); return      # 0.92.0: the card's own picture, a 1:1 part of it
-	draw_set_transform(Vector2.ZERO); CardArt.paint(self, inst, Rect2(r.position + O, r.size), age); draw_set_transform(O)
+	## A card in a place twice the size of the small one (80 x 104). 0.95.0: the real card, whole, as tall as its place.
+	var r := card_in(Rect2(x, y, 80, 104))
+	if inst.is_empty(): paperm(r.position.x, r.position.y, r.size.x, roundf(r.size.y), 3); R(r.position.x + 5, r.position.y + 7, r.size.x - 10, r.size.y - 14, Color(P("ui_paper", 1), 0.35)); return
+	real_card(r, inst)
+	if veil > 0.0: R(r.position.x, r.position.y, r.size.x, r.size.y, Color(P("ui_paper", 3), clampf(veil, 0.0, 1.0)))
+func card_in(slot: Rect2) -> Rect2:
+	## 0.95.0: the card's own shape (CardView, 136 x 226) at the largest whole width that fits `slot`, centered in it, on whole pixels.
+	var w := floorf(minf(slot.size.x, slot.size.y * float(CardView.W) / float(CardView.H))); var h := w * float(CardView.H) / float(CardView.W)
+	return Rect2((slot.position + (slot.size - Vector2(w, h)) / 2.0).floor(), Vector2(w, h))
+func card_places(r: Rect2, n: int, gap := 3.0) -> Array:
+	## 0.95.0: where n cards lie on a sheet `r`, whole cards in their own shape: one row of up to three, then a second row.
+	n = maxi(n, 1); var per := mini(n, 3); var rows := int(ceil(float(n) / 3.0)); var out := []
+	var slot := Vector2((r.size.x - gap * (per + 1)) / per, (r.size.y - gap * (rows + 1)) / rows)
+	for k in n:
+		var at := r.position + Vector2(gap + (k % per) * (slot.x + gap), gap + (k / per) * (slot.y + gap))
+		out.append(card_in(Rect2(at, slot)))
+	return out
+var faces := {}                 # 0.95.0: the real card, painted by CardView into a picture of its own, by card and size: key -> {vp, used}
+func real_card(r: Rect2, inst: Dictionary, mod := Color.WHITE) -> void:
+	## 0.95.0: the card exactly as CardView draws it everywhere else, made `r.size.x` wide, tinted by `mod`.
+	draw_texture_rect(face_tex(inst, r.size.x), r, false, mod)
+func face_tex(inst: Dictionary, w: float) -> Texture2D:
+	var dev: float = clampf(get_viewport().get_final_transform().get_scale().x if is_inside_tree() else 2.0, 1.0, 4.0)
+	var key := "%s|%d|%d" % [var_to_str(inst).sha1_text(), int(w), int(dev * 10.0)]
+	if not faces.has(key):
+		var vp := SubViewport.new(); vp.size = Vector2i(roundi(w * dev), roundi(w * CardView.H / CardView.W * dev)); vp.size_2d_override = Vector2i(CardView.W, CardView.H)
+		vp.size_2d_override_stretch = true; vp.transparent_bg = true; vp.disable_3d = true; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST if w >= CardView.W else Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR
+		var cv := CardView.new(); var cc := inst.duplicate(); if not cc.has("mods"): cc["mods"] = []
+		vp.add_child(cv); cv.show_card(cc); add_child(vp); faces[key] = {"vp": vp, "used": age}
+	faces[key].used = age
+	return (faces[key].vp as SubViewport).get_texture()
 func card_at(cards: Array, k: int) -> Dictionary: return cards[k] if k >= 0 and k < cards.size() else {}
 func sheet_cards(r: Rect2, cards: Array, shown := 1.0, per_row := 3) -> void:
 	## A printed sheet's cards, laid out in rows inside `r` the way they will be cut apart.
@@ -595,7 +604,7 @@ func sheet_cards(r: Rect2, cards: Array, shown := 1.0, per_row := 3) -> void:
 	for k in rows * per_row:
 		var x := x0 + (k % per_row) * 44.0; var y := y0 + (k / per_row) * 56.0
 		if k < cards.size(): card(x, y, cards[k], 1.0, 1.0 - shown)
-		elif shown > 0.5: R(x + 2, y + 2, 36, 48, Color(P("ui_paper", 1), 0.3))
+		elif shown > 0.5: var er := card_in(Rect2(x, y, 40, 52)); R(er.position.x + 2, er.position.y + 2, er.size.x - 4, er.size.y - 4, Color(P("ui_paper", 1), 0.3))
 func frame_of(fps: float, n: int) -> int: return int(age * fps) % n
 
 # ------------------------------------------------------------------ the room round the bench, and its light
