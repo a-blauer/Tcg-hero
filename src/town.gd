@@ -397,7 +397,10 @@ func dress_front() -> void:
 	if G.front_has("lights"):
 		var ls: Sprite2D = put.call("storefront_lights", wall, Vector2(-fw / 2.0 + 6.0, -float(int(fd.h)) * 0.5 - 6.0)); ls.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED; ls.region_enabled = true; ls.region_rect = Rect2(0, 0, fw - 12.0, 12)
 		var lt := ls.create_tween().set_loops(); lt.tween_callback(func(): ls.region_rect.position.y = 12.0 - ls.region_rect.position.y).set_delay(0.6)
-	if G.front_has("awning"): put.call("storefront_awning", wall, Vector2(door.x - facade.position.x - 26.0, door.y - facade.position.y - 42.0))
+	if G.front_has("awning"):
+		var aw: Sprite2D = put.call("storefront_awning", wall, Vector2(door.x - facade.position.x - 26.0, door.y - facade.position.y - 42.0))
+		var shift := float(Decor.FRONT_AWNING.get(Decor.facade("awning"), Decor.FRONT_AWNING.red)[1])
+		if shift > 0.0: aw.material = hue_mat(shift)                   # 0.93.0: the stripes in the colour picked on the Decorate screen
 	if G.front_has("led"): put.call("storefront_led", wall, Vector2(door.x - facade.position.x - 15.0, door.y - facade.position.y - 58.0), 2)
 	if G.front_has("board"): put.call("storefront_board", door + Vector2(-22, 9), Vector2(-8, -22))
 
@@ -1787,6 +1790,17 @@ func _remove_node(b: Dictionary) -> void:
 	if Decor.spot(String(b.type)) == "wall" and room != null: room.queue_redraw(); room.wall_rev += 1      # 0.90.0: the wall's own dressing comes back
 	things = things.filter(func(th): return int(th.get("uid", 0)) != int(b.uid))
 
+static var _hue_shader: Shader
+static func hue_mat(shift: float) -> ShaderMaterial:
+	## 0.93.0: turns the coloured parts of a picture round the colour wheel and leaves its whites and greys alone (the awning's stripes).
+	if _hue_shader == null:
+		_hue_shader = Shader.new(); _hue_shader.code = """shader_type canvas_item;
+uniform float shift = 0.0;
+vec3 rgb2hsv(vec3 c) { vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0); vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g)); vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r)); float d = q.x - min(q.w, q.y); return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + 1e-10)), d / (q.x + 1e-10), q.x); }
+vec3 hsv2rgb(vec3 c) { vec3 p = abs(fract(c.xxx + vec3(1.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0); return c.z * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), c.y); }
+void fragment() { vec4 t = texture(TEXTURE, UV); vec3 h = rgb2hsv(t.rgb); if (h.y > 0.3) { h.x = fract(h.x + shift); t.rgb = hsv2rgb(h); } COLOR = t * COLOR; }"""
+	var m := ShaderMaterial.new(); m.shader = _hue_shader; m.set_shader_parameter("shift", shift); return m
+
 func net_look() -> void:
 	## 0.93.0: playing together, someone changed a room's finish or the shop's paint: draw them again.
 	if room != null: room.wall_rev += 1; room.queue_redraw()
@@ -1866,7 +1880,7 @@ func set_facade(key: String, id: String) -> bool:
 	## The shop front's paint ("paint") or its frames ("frame"). Leaf green and oak are how it was built, and free to go back to.
 	var was := Decor.facade(key)
 	if was == id: return true
-	var cost: Dictionary = {} if id == ("green" if key == "paint" else "oak") else Decor.FRONT_COST
+	var cost: Dictionary = {} if id == String(Decor.FRONT_FIRST.get(key, "")) else Decor.FRONT_COST
 	if not G.pay(cost): Sfx.play("error"); return false
 	var f: Dictionary = (G.state.get("facade", {}) as Dictionary).duplicate(); f[key] = id; G.state["facade"] = f
 	net_look(); Sfx.play("place", 1.2); G.changed.emit(); acted.emit({"do": "facade", "key": key, "was": was, "paid": cost.duplicate()}); return true

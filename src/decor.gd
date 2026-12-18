@@ -213,6 +213,10 @@ const FRONT_PAINT := {"green": ["Leaf Green", "2f6a48", 0], "blue": ["Harbor Blu
 const PAINT_ORDER := ["green", "blue", "teal", "red", "plum", "charcoal", "cream"]
 const FRONT_FRAME := {"oak": ["Oak", "6a4630", 0], "walnut": ["Walnut", "4b2a1b", 2], "white": ["Painted White", "d8d2c4", 2], "black": ["Black", "2b2536", 2], "brass": ["Brass", "a8803a", 3]}
 const FRAME_ORDER := ["oak", "walnut", "white", "black", "brass"]
+## 0.93.0: the awning's stripes, once the shop's sign brings one: [name, how far round the colour wheel from its red, curb appeal].
+const FRONT_AWNING := {"red": ["Cherry Red", 0.0, 0], "green": ["Forest Green", 0.33, 2], "blue": ["Harbor Blue", 0.58, 2], "plum": ["Plum", 0.8, 2], "gold": ["Mustard", 0.11, 2]}
+const AWNING_ORDER := ["red", "green", "blue", "plum", "gold"]
+const FRONT_FIRST := {"paint": "green", "frame": "oak", "awning": "red"}      # how the front was built: free to go back to
 const FRONT_COST := {"gold": 80}      # to repaint the front, or refit its frames
 ## 0.93.0: what brings people to the door and what keeps them there. Curb appeal (the windows, the pavement, the paint) is what the street
 ## sees; shop appeal is the inside. Both bring people in, the street's view far more; the inside keeps them browsing and spending.
@@ -223,7 +227,11 @@ const SPREAD_N := 3
 const SPREAD_ALL := 6.0               # and all three
 static func facade(key: String) -> String:
 	var f: Dictionary = (G.state.get("facade", {}) as Dictionary) if not G.state.is_empty() else {}
-	return String(f.get(key, "green" if key == "paint" else "oak"))
+	return String(f.get(key, FRONT_FIRST.get(key, "")))
+static func front_table(key: String) -> Dictionary: return {"paint": FRONT_PAINT, "frame": FRONT_FRAME, "awning": FRONT_AWNING}.get(key, {})
+static func awning_col(id: String) -> Color:
+	## The awning's stripe colour for a choice, for the Decorate screen's tiles.
+	return Color.from_hsv(fposmod(0.025 + float(FRONT_AWNING.get(id, FRONT_AWNING.red)[1]), 1.0), 0.62, 0.78)
 static func paint_col() -> Color: return Color(String(FRONT_PAINT.get(facade("paint"), FRONT_PAINT.green)[1]))
 static func frame_col() -> Color: return Color(String(FRONT_FRAME.get(facade("frame"), FRONT_FRAME.oak)[1]))
 ## 0.93.0: wall pieces too tall for one row: they take both the eye-level and the high row.
@@ -344,6 +352,7 @@ static func breakdown(state: Dictionary, extra := {}) -> Dictionary:
 	if out_pts > 0.0: rows.append(["In the windows and outside", out_pts, "%d pieces" % out_n])
 	var fa: Dictionary = state.get("facade", {})
 	var paint := float(FRONT_PAINT.get(String(fa.get("paint", "green")), [0, 0, 0])[2]) + float(FRONT_FRAME.get(String(fa.get("frame", "oak")), [0, 0, 0])[2])
+	if G.front_has("awning"): paint += float(FRONT_AWNING.get(String(fa.get("awning", "red")), [0, 0, 0])[2])
 	if paint > 0.0: rows.append(["Front paint and frames", paint, "seen from the street"])
 	var curb := out_pts + paint
 	return {"total": shop + curb, "shop": shop, "curb": curb, "rows": rows, "sets": sets, "pieces": per, "cats": cats.keys(), "extra": float(per.get(-1, 0.0))}

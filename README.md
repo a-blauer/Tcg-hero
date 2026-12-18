@@ -234,6 +234,17 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 0.93.0: Decorating reworked.**
+- **Bare walls to start:** the cases, frames, posters, crates and boxes that used to be drawn along the walls and in the back room are gone. Walls keep only their doors, windows, signs and lamps, so everything you see is something you placed. An older save gets each removed piece back as a free decoration in storage, and the pieces that stood on the pavement stay there as pieces you can move.
+- **Two rows on a back wall:** a wall piece goes high up or at eye level, so one wall holds twice as much. Tall pieces such as tapestries take both rows.
+- **Freestanding walls:** a display wall, a half wall and a pillar stand in the room, and their faces take wall pieces like a back wall does. Storing one puts its pieces away with it.
+- **Ceiling pieces:** string lights, a chandelier, paper lanterns and bunting hang over the floor on cords, with a soft shadow under them.
+- **The shop window and the pavement:** side walls stay bare, since nothing on them could be seen. The front window takes window displays and window boxes, seen from inside and from the square. Planters, benches, lamps and other pieces stand on the pavement outside.
+- **Room finishes and paint:** each room can have new walls and a new floor (11 wall finishes, 10 floors). Any piece can be tinted one of 10 shades, and the shop front can be painted one of 7 colors, with 5 kinds of window frame and 5 colors of awning stripe.
+- **The Decorate screen (B in the shop):** the view pulls back and pans (WASD, the arrow keys or the middle mouse button; the mouse wheel zooms). A band at the top has the tabs (Decor, Stations, Outside, Rooms), the appeal meter, Undo and Done. A tray along the bottom lists the pieces by kind and by set, with what you have in storage, and a card about the piece under the mouse. Click a piece in the shop to move, turn, flip, paint or store it, or drag it to move it. Ctrl+Z undoes. The Decorate button on the Marketing page opens it too.
+- **Appeal:** appeal is now split into the inside and the street. Curb appeal (the window, the pavement and the paint) brings in about three times as many customers as the same appeal inside. Appeal inside keeps customers browsing longer. Pieces spread across the whole floor, room finishes and full sets add more. A bare shop still starts with few customers.
+- **Playing together:** everything placed, moved, painted or stored shows for every player at once, and joiners have the same Decorate screen as the host.
+
 **Changes in 0.92.11: Character creation, the axe and shield, and two kinds of gold.**
 - **Hairstyles:** 12 new styles: buzz cut, spiky, afro, locs, pigtails, topknot, shaggy, wavy, quiff, mullet, two buns and receding, for 24 in all. Each is drawn facing you, side on and from behind, and has its own shorter cut for under a hat or helm.
 - **Faces:** pick the eye shape (round, narrow, sleepy or with lashes) and a face mark (rosy cheeks, plain, freckles, a scar or a beauty mark). Eyewear is new too: round glasses, square glasses, sunglasses or an eyepatch.

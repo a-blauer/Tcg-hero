@@ -147,7 +147,7 @@ func _draw_meter() -> void:
 	for it in [["Inside", float(info_d.get("shop", 0.0))], ["Street", float(info_d.get("curb", 0.0))]]:
 		meter.draw_string(f, Vector2(x, 9), String(it[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UIKit.DIM)
 		meter.draw_string(f15, Vector2(x, 20), str(int(it[1])), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIKit.CREAM); x += 38.0
-	meter.tooltip_text = "Inside: what customers see in the shop. It keeps them browsing longer and spending more.\nStreet: the windows, the pavement and the paint. It brings far more people to the door.\n%s +%d%% customers from appeal." % [("Next level: %s at %d." % [Decor.level_name(float(span[1])), int(span[1])]) if float(span[1]) > 0.0 else "The highest level.", int(round(G.appeal_traffic() * 100.0))]
+	meter.tooltip_text = "\n".join(["Inside: the shop itself. It keeps customers browsing and spending.", "Street: the windows, pavement and paint. It brings far more people in.", "%s +%d%% customers from appeal."]) % [("Next level: %s at %d." % [Decor.level_name(float(span[1])), int(span[1])]) if float(span[1]) > 0.0 else "The highest level.", int(round(G.appeal_traffic() * 100.0))]
 func _refresh_meter() -> void:
 	if meter != null: meter.queue_redraw()
 	if undo_btn != null: undo_btn.disabled = undo_stack.is_empty()
@@ -205,6 +205,7 @@ func refresh_tray() -> void:
 			if out_part == "front":
 				_group("Paint"); for id in Decor.PAINT_ORDER: shelf_box.add_child(_swatch_tile("paint", id))
 				_group("Frames"); for id in Decor.FRAME_ORDER: shelf_box.add_child(_swatch_tile("frame", id))
+				_group("Awning"); for id in Decor.AWNING_ORDER: shelf_box.add_child(_swatch_tile("awning", id))
 			else:
 				for id in decor_ids(): shelf_box.add_child(_tile(id))
 		"rooms":
@@ -275,7 +276,7 @@ func _show_info() -> void:
 	if info_box == null: return
 	UIKit.clear(info_box)
 	var id := hover_tile if hover_tile != "" else (String(sel.type) if not sel.is_empty() else picked)
-	if id.begins_with("paint:") or id.begins_with("frame:"): _info_front(id); return
+	if id.begins_with("paint:") or id.begins_with("frame:") or id.begins_with("awning:"): _info_front(id); return
 	if id.begins_with("wall:") or id.begins_with("floor:"): _info_finish(id); return
 	if id == "" or not DB.BUILDINGS.has(id):
 		var t: String = {"decor": "Pick a piece to place it.", "stations": "Pick a station to place it.", "outside": "Dress the windows and the pavement.", "rooms": "A finish for the walls or the floor."}[tab]
@@ -314,11 +315,12 @@ func _where(id: String) -> String:
 		return "Stands on the floor, %d by %d" % [int(at.tw), int(at.th)]
 	return "%s, %d by %d" % [{"front": "Shop floor", "back": "Back room", "any": "Either room"}[DB.side_of(id)], int(at.tw), int(at.th)]
 func _info_front(key_id: String) -> void:
-	var key := key_id.get_slice(":", 0); var id := key_id.get_slice(":", 1); var t: Array = (Decor.FRONT_PAINT if key == "paint" else Decor.FRONT_FRAME)[id]
-	_line(String(t[0]), "Strong", 14); _line("Paint for the front's panels and doors" if key == "paint" else "Wood or metal for the window frames", "Caption", 11)
+	var key := key_id.get_slice(":", 0); var id := key_id.get_slice(":", 1); var t: Array = Decor.front_table(key)[id]
+	_line(String(t[0]), "Strong", 14); _line({"paint": "Paint for the front's panels and doors", "frame": "Wood or metal for the window frames", "awning": "Stripes for the awning over the door"}[key], "Caption", 11)
+	if key == "awning" and not G.front_has("awning"): _line("The awning goes up with your second sign.", "Caption", 11, true)
 	if int(t[2]) > 0: var r := UIKit.hbox(3); info_box.add_child(r); r.add_child(UIKit.chip("+%d curb appeal" % int(t[2]), "Good"))
 	if Decor.facade(key) == id: _line("On your shop now", "Green", 12)
-	elif id == ("green" if key == "paint" else "oak"): _line("As it was built: free", "Green", 12)
+	elif id == String(Decor.FRONT_FIRST[key]): _line("As it was built: free", "Green", 12)
 	else: _cost_line(Decor.FRONT_COST)
 func _info_finish(part_id: String) -> void:
 	var part := part_id.get_slice(":", 0); var id := part_id.get_slice(":", 1); var t: Array = (Decor.WALL_FINISHES if part == "wall" else Decor.FLOOR_FINISHES)[id]
@@ -468,7 +470,7 @@ func _process(dt: float) -> void:
 		else: _place_sel(); marks.queue_redraw()
 	var t := String(hud.hint.text)
 	if town.placing == "":
-		t = {"decor": "Pick a piece below to place it. Click a piece in the shop to move, turn, paint or put it away.",
+		t = {"decor": "Pick a piece below to place it, or click one in the shop to change it.",
 			"stations": "Pick a station below to place it. Click one in the shop to move, turn or remove it.",
 			"outside": "Window pieces go in the panes of the front window; the rest stand on the pavement.",
 			"rooms": "Pick new walls or a new floor for the %s." % String(Decor.ROOMS[room_id]).to_lower()}[tab]
@@ -512,7 +514,7 @@ class Tile extends Button:
 	func on() -> bool:
 		match kind:
 			"piece": return screen.picked == id and screen.town.placing == id
-			"paint", "frame": return Decor.facade(kind) == id
+			"paint", "frame", "awning": return Decor.facade(kind) == id
 			_: return ShopRoom.finish_of(screen.room_id, kind) == id
 	func _draw() -> void:
 		var W := DecorScreen.TILE.x; var H := DecorScreen.TILE.y; var well := Rect2(1, 1, W - 2, H - 2)
@@ -521,7 +523,7 @@ class Tile extends Button:
 		var view := Rect2(4, 4, W - 8, H - 8)
 		match kind:
 			"piece": _piece(view)
-			"paint", "frame": _paint(view)
+			"paint", "frame", "awning": _paint(view)
 			_: _finish(view)
 		if lit:
 			draw_rect(well.grow(-1), UIKit.GOLD, false, 2.0); draw_rect(well.grow(-3), Color(1, 0.9, 0.5, 0.35), false, 1.0)
@@ -542,10 +544,15 @@ class Tile extends Button:
 		if Decor.is_decor(id) and int(d.get("appeal", 0)) > 0: _chip("+%d" % int(d.appeal), UIKit.GREEN if ok else UIKit.SLATE, Vector2(3, 3), false)
 		if not ok and not locked: draw_rect(Rect2(5, DecorScreen.TILE.y - 5, DecorScreen.TILE.x - 10, 2), UIKit.RED)
 	func _paint(view: Rect2) -> void:
-		var t: Array = (Decor.FRONT_PAINT if kind == "paint" else Decor.FRONT_FRAME)[id]; var c := Color(String(t[1]))
+		var t: Array = Decor.front_table(kind)[id]; var c := Decor.awning_col(id) if kind == "awning" else Color(String(t[1]))
 		var r := Rect2(view.position + Vector2(5, 6), view.size - Vector2(10, 12))
 		draw_rect(r.grow(1), UIKit.NIGHT)
-		if kind == "paint":                                            # a panel of the front: the colour, a lit edge and a sunk inner panel
+		if kind == "awning":                                           # a short run of the awning: stripes of the colour and cream, with a scalloped hem
+			draw_rect(r, Color("efe9dd"))
+			for i in range(0, int(r.size.x), 8): draw_rect(Rect2(r.position.x + i, r.position.y, minf(4.0, r.size.x - i), r.size.y - 5), c)
+			for i in range(0, int(r.size.x), 6): draw_rect(Rect2(r.position.x + i + 1, r.end.y - 5, 4, 3), c.darkened(0.25))
+			draw_rect(Rect2(r.position, Vector2(r.size.x, 2)), c.darkened(0.35))
+		elif kind == "paint":                                          # a panel of the front: the colour, a lit edge and a sunk inner panel
 			draw_rect(r, c); draw_rect(Rect2(r.position, Vector2(r.size.x, 1)), c.lightened(0.25)); draw_rect(r.grow(-4), c.darkened(0.3), false, 1.0)
 		else:                                                          # a window frame: posts and a sill around a pane of sky
 			draw_rect(r, Color("a6cde6")); draw_rect(Rect2(r.position, Vector2(r.size.x, r.size.y / 2.0)), Color("cfedfb"))

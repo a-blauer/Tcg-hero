@@ -7291,8 +7291,13 @@ func _decor93() -> void:
 	var c0: float = float(G.appeal_info(true).curb); var t_c0 := G.appeal_traffic(); tw.set_facade("paint", "blue"); tw.set_facade("frame", "brass")
 	var c1: float = float(G.appeal_info(true).curb); var t_c1 := G.appeal_traffic()
 	check(Decor.facade("paint") == "blue" and Decor.facade("frame") == "brass" and c1 > c0 and t_c1 > t_c0 and tw.facade != null, "the shop front can be painted and its frames changed, which adds curb appeal and brings more people in (%d to %d)" % [int(c0), int(c1)])
-	tw.undo(acts[-1]); tw.undo(acts[-2])
-	check(Decor.facade("paint") == "green" and Decor.facade("frame") == "oak", "undo puts the shop front back as it was")
+	var keep_sign_d := G.sign_tier(); G.state["sign"] = maxi(2, keep_sign_d); var c_aw0: float = float(G.appeal_info(true).curb); tw.set_facade("awning", "blue"); var c_aw1: float = float(G.appeal_info(true).curb)
+	tw.refresh_facade(); var aw_mat := false
+	for n in tw.front_bits:
+		if is_instance_valid(n) and String((n as Sprite2D).texture.resource_path).ends_with("storefront_awning.png"): aw_mat = n.material != null
+	check(Decor.facade("awning") == "blue" and c_aw1 > c_aw0 and aw_mat, "the awning's stripes can be another color, drawn on the front for the square to see")
+	tw.undo(acts[-1]); tw.undo(acts[-2]); tw.undo(acts[-3]); G.state["sign"] = keep_sign_d; tw.refresh_facade()
+	check(Decor.facade("paint") == "green" and Decor.facade("frame") == "oak" and Decor.facade("awning") == "red", "undo puts the shop front back as it was")
 	tw.acted.disconnect(on_act)
 	# ---- appeal: the street's view brings in far more people than the same appeal inside, and a bare shop brings in few
 	check(Decor.traffic_mix(0.0, 40.0) > Decor.traffic_mix(40.0, 0.0) * 2.0 and Decor.traffic_mix(0.0, 0.0) < 0.01 and G.appeal_patience() >= 1.0,
@@ -8784,11 +8789,13 @@ func _cityin92() -> void:
 		return ""
 	# every fixture, model, turn and frame, every decoration and every room piece: in the palette, inside its sheet
 	var fx_img: Image = DB.t("buildings/fixtures").get_image(); fx_img.convert(Image.FORMAT_RGBA8); var dc_img: Image = DB.t("buildings/decor").get_image(); dc_img.convert(Image.FORMAT_RGBA8)
+	var d2_img: Image = DB.t(DB.sheet_of({"decor2": true})).get_image(); d2_img.convert(Image.FORMAT_RGBA8)
 	var bad_rc := []; var n_views := 0; var n_frames := 0; var models := {}
 	for k in DB.fatlas:
 		var m: Dictionary = DB.fatlas[k]; var img: Image = dc_img if m.has("decor") else fx_img
+		if m.has("decor2"): img = d2_img      # 0.93.0: the redrawn and new decorations have a sheet of their own
 		if not Rect2i(Vector2i.ZERO, img.get_size()).encloses(Rect2i(int(m.x), int(m.y), int(m.w), int(m.h))): bad_rc.append(k)
-		if not m.has("decor"):
+		if not m.has("decor") and not m.has("decor2"):
 			if String(k).contains("_f"): n_frames += 1
 			else: n_views += 1; models[String(k).left(-2)] = int(models.get(String(k).left(-2), 0)) + 1
 	var not4 := models.keys().filter(func(q): return int(models[q]) != 4)
