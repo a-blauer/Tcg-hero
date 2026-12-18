@@ -2852,6 +2852,22 @@ func _decor93(w, hud, p) -> void:
 	tw.start_placing("d_win_flowers"); vp = get_viewport().get_canvas_transform() * (Vector2(fr.position.x + 6, fr.end.y + 1) * 16.0)
 	p.position = Vector2(fr.get_center().x, fr.end.y) * 16.0; w._limits(); await wait(0.3)
 	vp = get_viewport().get_canvas_transform() * (Vector2(fr.position.x + 6, fr.end.y + 1) * 16.0); get_viewport().warp_mouse(vp); await wait(0.4); await shot("d93_place_window"); tw.stop_placing()
+	# the Decorate screen: each tab, a piece picked out with its tools, the paint row, a tile under the mouse
+	p.position = Vector2(fr.get_center()) * 16.0; w._limits(); await wait(0.4)
+	DecorScreen.tab = "decor"; hud.open_decor(); await wait(0.6); var ds = hud.decor
+	get_viewport().warp_mouse(Vector2(320, 120)); await wait(0.3); await shot("d93_screen_decor")
+	var tl = ds.shelf_box.get_child(2) if ds.shelf_box.get_child_count() > 2 else null
+	if tl != null: get_viewport().warp_mouse(tl.get_global_rect().get_center()); await wait(0.4); await shot("d93_screen_hover")
+	var pick := {}
+	for b in G.state.buildings: if b.type == "d_half_wall": pick = b
+	if not pick.is_empty(): ds.select(pick); get_viewport().warp_mouse(Vector2(320, 200)); await wait(0.4); await shot("d93_screen_selected")
+	if not pick.is_empty(): ds.sel_swatches.visible = true; ds.sel_bar.reset_size(); ds._place_sel(); await wait(0.2); await shot("d93_screen_paint")
+	ds.deselect(); ds.step_zoom(-1); await wait(0.5); await shot("d93_screen_zoomout")
+	for t in ["stations", "outside", "rooms"]:
+		ds.set_tab(t); await wait(0.6); await shot("d93_screen_" + t)
+	DecorScreen.out_part = "front"; ds.set_tab("outside"); await wait(0.5); await shot("d93_screen_front")
+	DecorScreen.out_part = "street"; ds.set_tab("decor"); ds.pick("d_fern"); get_viewport().warp_mouse(Vector2(300, 190)); await wait(0.5); await shot("d93_screen_placing")
+	ds.close(); await wait(0.4); await shot("d93_screen_closed")
 
 func _d90_put(w, type: String, t: Vector2i, rot := 0) -> void:
 	w.town.place_rot = rot; var why: String = w.town.can_place(type, t, rot, true)

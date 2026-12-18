@@ -533,9 +533,9 @@ func _hall_marketing(r: VBoxContainer) -> void:
 	var drow := UIKit.hbox(4); right.add_child(drow); drow.add_child(UIKit.spacer())
 	var db := UIKit.button("Decorate", func():
 		var hh = hud; hh.close_window(false)
-		if hh.world.in_shop(): BuildWindow.shelf = BuildWindow.DECOR_SHELF; hh.open(BuildWindow.new(hh))
+		if hh.world.in_shop(): DecorScreen.tab = "decor"; hh.open_decor()
 		else: G.toast.emit("Decorate inside your shop: press %s there." % G.key_name("build"), "house"), "Small")
-	db.tooltip_text = "Opens the build menu at Decor (%s)." % G.key_name("build"); drow.add_child(db)
+	db.tooltip_text = "Opens the Decorate screen (%s)." % G.key_name("build"); drow.add_child(db)
 	# ---- fliers: printed here, posted by hand on the boards round the square
 	right.add_child(UIKit.section("Fliers", UIKit.label("%d of %d boards  ·  %d in hand" % [G.boards_up(), DB.BOARDS.size(), G.fliers()], "Soft")))
 	var prow := UIKit.hbox(4); right.add_child(prow); prow.add_child(UIKit.cost_row(DB.FLIER_COST)); prow.add_child(UIKit.spacer())

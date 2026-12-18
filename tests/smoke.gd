@@ -938,7 +938,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92"]
+const TAIL := ["_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -6782,7 +6782,7 @@ func _ui90() -> void:
 	hud._unhandled_input(_act("profs")); await wait(0.3); var pr_ok: bool = hud.window is MenuWindow and hud.window.tab == "Skills" and hud.window.skills_view == "prof"
 	hud._unhandled_input(_act("profs")); await wait(0.25); if not pr_ok or hud.window != null: keyed.append("profs")
 	hud._unhandled_input(_act("shop")); await wait(0.3); var sh_ok: bool = ShopNav.hall(hud); hud._unhandled_input(_act("shop")); await wait(0.25); if not sh_ok or hud.window != null: keyed.append("shop")
-	hud._unhandled_input(_act("build")); await wait(0.3); var bd_ok: bool = hud.window is BuildWindow; hud._unhandled_input(_act("build")); await wait(0.25); if not bd_ok or hud.window != null: keyed.append("build")
+	hud._unhandled_input(_act("build")); await wait(0.3); var bd_ok: bool = hud.decor is DecorScreen; hud._unhandled_input(_act("build")); await wait(0.25); if not bd_ok or hud.decor != null or hud.window != null: keyed.append("build")      # 0.93.0: B opens the Decorate screen
 	hud._unhandled_input(_act("bag")); await wait(0.3); hud._unhandled_input(_act("cards")); await wait(0.3); var turned: bool = hud.window is MenuWindow and hud.window.tab == "Cards"
 	hud._unhandled_input(_keyq(KEY_E)); await wait(0.3); var e_to: String = String(hud.window.tab) if hud.window is MenuWindow else ""
 	hud._unhandled_input(_keyq(KEY_Q)); hud._unhandled_input(_keyq(KEY_Q)); await wait(0.3); var q_to: String = String(hud.window.tab) if hud.window is MenuWindow else ""
@@ -7106,12 +7106,12 @@ func _decor90() -> void:
 	var bad_c := []; var by_cat := {}; var by_set := {}
 	for id in Decor.CATALOG:
 		var c: Dictionary = Decor.CATALOG[id]; var sp := Decor.spot(id); by_cat[c.cat] = int(by_cat.get(c.cat, 0)) + 1; by_set[c.theme] = int(by_set.get(c.theme, 0)) + 1
-		var art_ok: bool = DB.fatlas.has(id + "_0") and (sp == "wall" or DB.fatlas.has(id + "_1")) and (sp != "floor" or DB.fatlas.has(id + "_3"))
+		var art_ok: bool = DB.fatlas.has(id + "_0") and (sp in ["wall", "window", "part"] or DB.fatlas.has(id + "_1")) and (sp != "floor" or DB.fatlas.has(id + "_3"))
 		var cost_ok: bool = (c.cost as Dictionary).keys().all(func(k): return k == "gold" or DB.ITEMS.has(k))
 		if not art_ok or not cost_ok or not DB.BUILDINGS.has(id) or String(DB.BUILDINGS[id].kind) != "decor" or not Decor.CATS.has(String(c.cat)) or (String(c.theme) != "" and not Decor.THEMES.has(String(c.theme))) or int(c.appeal) < 0: bad_c.append(id)
 	var new_n: int = Decor.CATALOG.keys().filter(func(k): return String(k).begins_with("d_")).size()
-	check(bad_c.is_empty() and new_n >= 80 and Decor.CATALOG.size() >= 95 and by_cat.size() == 6 and Decor.THEME_ORDER.all(func(t): return int(by_set.get(t, 0)) >= 5),
-		"0.90.0: %d decorations (%d new) in %d sets and 6 kinds, each with its art, a cost in real materials and a place to go (wrong: %s)" % [Decor.CATALOG.size(), new_n, Decor.THEME_ORDER.size(), str(bad_c)])
+	check(bad_c.is_empty() and new_n >= 80 and Decor.CATALOG.size() >= 95 and by_cat.size() == Decor.CATS.size() and Decor.THEME_ORDER.all(func(t): return int(by_set.get(t, 0)) >= 5),
+		"0.90.0: %d decorations (%d new) in %d sets and every kind, each with its art, a cost in real materials and a place to go (wrong: %s)" % [Decor.CATALOG.size(), new_n, Decor.THEME_ORDER.size(), str(bad_c)])
 	var locks := {"hall": 0, "rank": 0, "region": 0}
 	for id in Decor.CATALOG:
 		if int(Decor.CATALOG[id].hall) > 1: locks.hall += 1
@@ -7226,6 +7226,114 @@ func _decor90() -> void:
 	for b in G.state.buildings.duplicate():
 		if Decor.is_decor(String(b.type)) or b.type == "snack_bar": tw._remove_node(b); G.state.buildings.erase(b)
 	G.changed.emit(); await wait(0.1)
+
+func _decor_fit(label: String) -> void:
+	## 0.93.0: the Decorate screen's band, tray, piece tools and hint each sit on the screen, with no text running out of what holds it.
+	var ds = main.hud.decor
+	if ds == null: return
+	for c in [ds.top, ds.tray, ds.sel_bar, ds.hint_bg]:
+		if not c.visible: continue
+		var r: Rect2 = c.get_global_rect()
+		if (r.position.y < -0.5 or r.end.y > 360.5 or r.position.x < -0.5 or r.end.x > 640.5) and not spill.has(label): spill[label] = r; print("  SPILL ", label, " ", c.name, " ", r)
+	var inner: Array = UIKit.spills(ds)
+	if not inner.is_empty() and not text_spill.has(label): text_spill[label] = inner; print("  TEXT SPILL ", label, ": ", "; ".join(inner.slice(0, 5)))
+
+func _decor93() -> void:
+	# ---- 0.93.0: decorating reworked: bare walls to start, two rows on a back wall, freestanding walls, the ceiling, the shop window and the
+	# pavement, room finishes and the shop's paint, a Decorate screen with undo, and appeal split between the inside and the street ----
+	var w = main.world; var hud = main.hud; var tw = w.town; hud.close_window(false)
+	if not w.in_shop(): w.enter_shop(false); await wait(0.3)
+	rich(); G.state["rep"] = 9000; G.state["charts"] = [1, 2, 3]; G.state.hall_level = maxi(4, int(G.state.hall_level))
+	for b in G.state.buildings.duplicate():
+		if Decor.is_decor(String(b.type)): tw._remove_node(b); G.state.buildings.erase(b)
+	G.state["decor_store"] = {}; G.state["finish"] = {}; G.state["facade"] = {}; tw.net_look(); await wait(0.2)
+	var fr: Rect2i = w.shop_rect(); w.player.position = w._free_near(Vector2((fr.position.x + 9) * 16 + 8, (fr.end.y - 3) * 16 + 8))
+	# an older save: what used to stand along the walls and on the pavement comes back as pieces in storage, or on the pavement, free to move
+	var keep_b: Array = G.state.buildings.duplicate(true); var keep_day = G.state.day
+	G.state["decor93"] = false; G.state["day"] = maxi(2, int(G.state.day)); G.state.erase("stoop"); tw.migrate93()
+	var on_street: Array = G.state.buildings.filter(func(b): return Decor.is_decor(String(b.type)) and tw.outside(b))
+	var in_win: Array = G.state.buildings.filter(func(b): return Decor.spot(String(b.type)) == "window")
+	check(G.state.decor93 and G.stored_total() >= 4 and on_street.size() >= 3 and not in_win.is_empty(), "an older shop's wall clutter goes into storage as free pieces (%d), its pavement pieces stay on the pavement as pieces you can move (%d), and its window boxes go in the window (%d)" % [G.stored_total(), on_street.size(), in_win.size()])
+	for b in G.state.buildings.duplicate():
+		if Decor.is_decor(String(b.type)): tw._remove_node(b); G.state.buildings.erase(b)
+	G.state["decor_store"] = {}; G.state["day"] = keep_day
+	# ---- two rows on a back wall: a high one and one at eye level; a tall piece takes both
+	var y0 := fr.position.y; var acts := []; var on_act := func(rec): acts.append(rec)
+	tw.acted.connect(on_act)
+	var hi_ok: String = tw.can_place("d_framed_card", Vector2i(fr.position.x + 2, y0), 0, true, {"row": 1, "hang": 0})
+	tw._put93("d_framed_card", Vector2i(fr.position.x + 2, y0), {"row": 1, "hang": 0})
+	var lo_ok: String = tw.can_place("d_poster", Vector2i(fr.position.x + 2, y0), 0, true, {"row": 0, "hang": 0})
+	var hi_again: String = tw.can_place("d_poster", Vector2i(fr.position.x + 2, y0), 0, true, {"row": 1, "hang": 0})
+	var tall_why: String = tw.can_place("d_tapestry", Vector2i(fr.position.x + 2, y0), 0, true, {"row": 0, "hang": 0})
+	check(hi_ok == "" and lo_ok == "" and hi_again != "" and tall_why != "", "a back wall has two rows: a piece high up leaves room for one at eye level under it, but not for a second up high or a tall piece (%s / %s)" % [hi_again, tall_why])
+	var side_why: String = tw.can_place("d_poster", Vector2i(fr.position.x, y0 + 4), 0, true, {"row": 0, "hang": 0})
+	check(side_why != "", "nothing hangs on a side wall, where it could not be seen (%s)" % side_why)
+	# ---- a freestanding wall: its face takes wall pieces, which go with it into storage
+	tw.place_rot = 0; tw.place_row = 0; tw.place_hang = 0; tw.place_pane = -1
+	var pw_t := Vector2i(fr.position.x + 6, fr.position.y + 5); var pw_ok: bool = tw.place_at("d_display_wall", pw_t, {"row": 0, "hang": 0, "pane": -1})
+	var pw: Dictionary = G.state.buildings[-1] if pw_ok else {}
+	var hung_ok: bool = (not pw.is_empty()) and tw.place_at("d_poster", Vector2i(int(pw.tx), int(pw.ty) + 1), {"row": 0, "hang": int(pw.uid), "pane": -1})
+	check(pw_ok and hung_ok and tw.hung_on(int(pw.get("uid", -1))).size() == 1, "a freestanding wall stands in the room and takes wall pieces on its face")
+	# ---- undo: placing, moving, painting, flipping, storing, a finish and the shop's paint each come back as they were
+	var g0 := G.funds(); var n_acts0 := acts.size()
+	tw.store(pw); var gone: bool = tw.by_uid(int(pw.uid)).is_empty() and G.stored("d_display_wall") == 1 and G.stored("d_poster") == 1
+	var why_u: String = tw.undo(acts[-1]); var back_ok: bool = not tw.by_uid(int(pw.uid)).is_empty() and tw.hung_on(int(pw.uid)).size() == 1 and G.stored("d_display_wall") == 0 and G.stored("d_poster") == 0
+	check(gone and why_u == "" and back_ok and acts.size() == n_acts0 + 1, "storing a freestanding wall puts its pieces away with it, and undo puts all of it back where it was (%s)" % why_u)
+	var fern_t := Vector2i(fr.position.x + 14, fr.position.y + 6); var fg0 := G.funds(); tw.place_at("d_fern", fern_t, {"row": 0, "hang": 0, "pane": -1}); var fern: Dictionary = G.state.buildings[-1]
+	tw.repaint(fern, 3); tw.flip_piece(fern); var painted: bool = int(fern.tint) == 3 and bool(fern.flip)
+	tw.undo(acts[-1]); tw.undo(acts[-2]); var unpainted: bool = int(fern.tint) == 0 and not bool(fern.flip)
+	var why_p: String = tw.undo(acts[-3]); var fern_gone: bool = tw.by_uid(int(fern.uid)).is_empty()
+	check(painted and unpainted and why_p == "" and fern_gone and G.funds() == fg0, "a piece can be painted another shade and turned the other way; undo takes back the paint, the flip and the piece itself, with what it cost")
+	var fw0 := G.funds(); var fin_ok: bool = tw.set_finish("front", "floor", "parquet"); var paid_f := fw0 - G.funds()
+	var a_fin: float = float(G.appeal_info(true).shop)
+	tw.undo(acts[-1]); var a_nofin: float = float(G.appeal_info(true).shop)
+	check(fin_ok and paid_f == int(Decor.FINISH_COST.gold) and ShopRoom.finish_of("front", "floor") == "" and G.funds() == fw0 and a_fin > a_nofin, "a room can have new walls or a new floor, which add appeal; undo takes it back and returns the cost (%d to %d)" % [int(a_nofin), int(a_fin)])
+	var c0: float = float(G.appeal_info(true).curb); var t_c0 := G.appeal_traffic(); tw.set_facade("paint", "blue"); tw.set_facade("frame", "brass")
+	var c1: float = float(G.appeal_info(true).curb); var t_c1 := G.appeal_traffic()
+	check(Decor.facade("paint") == "blue" and Decor.facade("frame") == "brass" and c1 > c0 and t_c1 > t_c0 and tw.facade != null, "the shop front can be painted and its frames changed, which adds curb appeal and brings more people in (%d to %d)" % [int(c0), int(c1)])
+	tw.undo(acts[-1]); tw.undo(acts[-2])
+	check(Decor.facade("paint") == "green" and Decor.facade("frame") == "oak", "undo puts the shop front back as it was")
+	tw.acted.disconnect(on_act)
+	# ---- appeal: the street's view brings in far more people than the same appeal inside, and a bare shop brings in few
+	check(Decor.traffic_mix(0.0, 40.0) > Decor.traffic_mix(40.0, 0.0) * 2.0 and Decor.traffic_mix(0.0, 0.0) < 0.01 and G.appeal_patience() >= 1.0,
+		"curb appeal brings in about three times the customers that the same appeal inside does; appeal inside keeps them browsing longer (x%.2f / x%.2f)" % [Decor.traffic_mix(0.0, 40.0), Decor.traffic_mix(40.0, 0.0)])
+	# ---- the Decorate screen
+	var zb: Vector2 = w.cam.zoom; hud._unhandled_input(_act("build")); await wait(0.4); var ds = hud.decor
+	check(ds is DecorScreen and hud.blocking() and not hud.bits.any(func(b): return b.visible), "B in the shop opens the Decorate screen, which has the screen to itself")
+	if ds != null:
+		_decor_fit("decorate, decor")
+		for t in ["stations", "outside", "rooms", "decor"]: ds.set_tab(t); await wait(0.15); _decor_fit("decorate, " + t)
+		for part in ["window", "front", "street"]: DecorScreen.out_part = part; ds.set_tab("outside"); await wait(0.1); _decor_fit("decorate, outside " + part)
+		for k in DecorScreen.DECOR_KINDS: DecorScreen.kind = String(k[0]); ds.set_tab("decor"); await get_tree().process_frame; _decor_fit("decorate, kind " + String(k[0]))
+		DecorScreen.kind = ""; ds.set_tab("decor")
+		var all_ids: Array = ds.decor_ids(); var stations_ok := true
+		for i in 3: DecorScreen.shelf = i; ds.set_tab("stations"); await get_tree().process_frame; stations_ok = stations_ok and ds.shelf_box.get_child_count() == (BuildWindow.SHELVES[i][1] as Array).size()
+		DecorScreen.shelf = 0; ds.set_tab("decor")
+		var inside_ids: Array = Decor.CATALOG.keys().filter(func(k): return String(Decor.CATALOG[k].cat) not in ["window", "outside"])
+		check(inside_ids.all(func(k): return all_ids.has(k)) and stations_ok, "the Decorate screen lists every piece for inside on its Decor tab, and every station on its Stations tab")
+		# pick a piece in the tray, place it with a click in the shop, then pick it out and put it away with Delete; Ctrl+Z brings it back
+		var spot := Vector2i(fr.position.x + 20, fr.position.y + 7); w.player.position = w._free_near(Vector2((fr.position.x + 9) * 16 + 8, (fr.end.y - 2) * 16 + 8))
+		ds.pick("d_fern"); var placing_ok: bool = tw.placing == "d_fern"
+		var n0: int = G.state.buildings.size(); tw.place_rot = 0; tw.place_at("d_fern", spot, {"row": 0, "hang": 0, "pane": -1}); await wait(0.1)
+		var pf: Dictionary = G.state.buildings[-1] if G.state.buildings.size() > n0 else {}
+		var esc := InputEventKey.new(); esc.physical_keycode = KEY_ESCAPE; esc.keycode = KEY_ESCAPE; esc.pressed = true; ds.handle(esc); await wait(0.1)
+		check(placing_ok and not pf.is_empty() and tw.placing == "" and hud.decor != null, "a piece picked in the tray is placed in the shop, and Esc stops placing without closing the screen")
+		var at_px: Vector2 = tw.nodes[int(pf.uid)].global_position + Vector2(0, -4) if not pf.is_empty() else Vector2.ZERO
+		var hit: Dictionary = tw.piece_at(at_px); ds.select(hit); await wait(0.1); _decor_fit("decorate, a piece picked out")
+		var sel_ok: bool = not hit.is_empty() and int(hit.uid) == int(pf.uid) and ds.sel_bar.visible and _button(ds.sel_bar, "Store") != null
+		var del := InputEventKey.new(); del.physical_keycode = KEY_DELETE; del.keycode = KEY_DELETE; del.pressed = true; ds.handle(del); await wait(0.1)
+		var stored_ok: bool = tw.by_uid(int(pf.uid)).is_empty() and G.stored("d_fern") == 1 and not ds.undo_btn.disabled
+		var cz := InputEventKey.new(); cz.physical_keycode = KEY_Z; cz.keycode = KEY_Z; cz.ctrl_pressed = true; cz.pressed = true; ds.handle(cz); await wait(0.1)
+		check(sel_ok and stored_ok and not tw.by_uid(int(pf.uid)).is_empty() and G.stored("d_fern") == 0, "a click on a piece picks it out with its tools; Delete puts it away in storage and Ctrl+Z brings it back")
+		ds.select(tw.by_uid(int(pf.uid))); ds.sel_swatches.visible = true; ds.sel_bar.reset_size(); ds._place_sel(); await wait(0.1); _decor_fit("decorate, paint swatches")
+		var z0: float = ds.zoom; ds.step_zoom(-1); await wait(0.1); var zoomed: bool = ds.zoom < z0
+		w.cam.position += Vector2(4000, 4000); ds._clamp_view(); var view_c: Vector2 = w.player.position + w.cam.position
+		check(zoomed and Rect2(ds.bounds).grow(400).has_point(view_c), "the view pulls back and pans, and stops at the shop's edges")
+		for b in G.state.buildings.duplicate():
+			if Decor.is_decor(String(b.type)): tw._remove_node(b); G.state.buildings.erase(b)
+		ds.deselect(); hud._unhandled_input(_act("build")); await wait(0.3)
+		check(hud.decor == null and w.cam.position == Vector2.ZERO and is_equal_approx(w.cam.zoom.x, zb.x), "B again closes the Decorate screen and the view goes back to how it was")
+	G.state["decor_store"] = {}; G.state["finish"] = {}; G.state["facade"] = {}; tw.net_look(); G.changed.emit(); await wait(0.1)
 
 func labels_all(n: Node) -> Array:
 	var out := []

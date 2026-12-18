@@ -33,6 +33,7 @@ var scroller: ScrollContainer
 var info: PanelContainer
 var info_box: VBoxContainer
 var hint: Label
+var hint_bg: PanelContainer
 var meter: Control
 var undo_btn: Button
 var tab_btns := {}
@@ -65,8 +66,8 @@ func _ready() -> void:
 	_camera_open()
 	marks = Node2D.new(); marks.z_index = 60; marks.z_as_relative = false; marks.draw.connect(_draw_marks); town.add_child(marks)
 	_build_top(); _build_tray(); _build_sel()
-	hint = UIKit.label("", "Gold"); hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; hint.position = Vector2(10, TOP_H + 3); hint.size = Vector2(620, 14)
-	hint.add_theme_constant_override("outline_size", 4); hint.add_theme_color_override("font_outline_color", UIKit.NIGHT); hint.add_theme_font_size_override("font_size", 13); hint.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(hint)
+	hint_bg = PanelContainer.new(); hint_bg.theme_type_variation = "Dark"; hint_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(hint_bg)
+	hint = UIKit.label("", "Light"); hint.add_theme_font_size_override("font_size", 12); hint.mouse_filter = Control.MOUSE_FILTER_IGNORE; hint_bg.add_child(hint)
 	refresh_tray(); _refresh_meter(); _show_info()
 	modulate.a = 0.0; create_tween().tween_property(self, "modulate:a", 1.0, 0.15)
 	Sfx.play("ui_open", 0.8)
@@ -107,7 +108,7 @@ func _clamp_view() -> void:
 	var cam: Camera2D = world.cam; var half := Vector2(320.0, 180.0) / zoom
 	var lo := Vector2(cam.limit_left, cam.limit_top) + half; var hi := Vector2(cam.limit_right, cam.limit_bottom) - half
 	var c: Vector2 = world.player.position + cam.position
-	c = Vector2(clampf(c.x, lo.x, maxf(lo.x, hi.x)), clampf(c.y, lo.y, maxf(lo.y, hi.y)))
+	c = Vector2(clampf(c.x, lo.x, hi.x) if hi.x >= lo.x else (lo.x + hi.x) / 2.0, clampf(c.y, lo.y, hi.y) if hi.y >= lo.y else (lo.y + hi.y) / 2.0)
 	cam.position = c - world.player.position
 func step_zoom(dir: int) -> void:
 	var st := zoom_steps(); var i := 0
@@ -127,7 +128,7 @@ func _build_top() -> void:
 		var b := Button.new(); b.text = String(t[1]); b.theme_type_variation = "Tab"; b.toggle_mode = true; b.focus_mode = Control.FOCUS_NONE
 		b.set_pressed_no_signal(tab == t[0]); b.pressed.connect(set_tab.bind(String(t[0]))); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(b); tab_btns[String(t[0])] = b
 	row.add_child(UIKit.spacer()); row.get_child(row.get_child_count() - 1).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	meter = Control.new(); meter.custom_minimum_size = Vector2(196, 22); meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER; meter.mouse_filter = Control.MOUSE_FILTER_STOP; meter.draw.connect(_draw_meter); row.add_child(meter)
+	meter = Control.new(); meter.custom_minimum_size = Vector2(212, 22); meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER; meter.mouse_filter = Control.MOUSE_FILTER_STOP; meter.draw.connect(_draw_meter); row.add_child(meter)
 	row.add_child(UIKit.spacer(6))
 	undo_btn = UIKit.button("Undo", undo, "Ghost"); undo_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER; undo_btn.tooltip_text = "Take back the last change (Ctrl+Z)"; row.add_child(undo_btn)
 	var done := UIKit.button("Done", close, "GoldButton"); done.size_flags_vertical = Control.SIZE_SHRINK_CENTER; done.tooltip_text = "Back to the shop (B or Esc)"; row.add_child(done)
@@ -142,10 +143,10 @@ func _draw_meter() -> void:
 	var bar := Rect2(19, 14, 82, 4); meter.draw_rect(bar.grow(1), UIKit.NIGHT); meter.draw_rect(bar, Color("3b281c"))
 	var k := 1.0 if float(span[1]) < 0.0 else clampf((a - float(span[0])) / (float(span[1]) - float(span[0])), 0.0, 1.0)
 	meter.draw_rect(Rect2(bar.position, Vector2(roundf(bar.size.x * k), bar.size.y)), UIKit.GOLD); meter.draw_rect(Rect2(bar.position, Vector2(roundf(bar.size.x * k), 1)), Color("fde59a"))
-	var x := 112.0
+	var x := maxf(112.0, 23.0 + hw + f.get_string_size(Decor.level_name(a), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 8.0)
 	for it in [["Inside", float(info_d.get("shop", 0.0))], ["Street", float(info_d.get("curb", 0.0))]]:
 		meter.draw_string(f, Vector2(x, 9), String(it[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UIKit.DIM)
-		meter.draw_string(f15, Vector2(x, 20), str(int(it[1])), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIKit.CREAM); x += 40.0
+		meter.draw_string(f15, Vector2(x, 20), str(int(it[1])), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIKit.CREAM); x += 38.0
 	meter.tooltip_text = "Inside: what customers see in the shop. It keeps them browsing longer and spending more.\nStreet: the windows, the pavement and the paint. It brings far more people to the door.\n%s +%d%% customers from appeal." % [("Next level: %s at %d." % [Decor.level_name(float(span[1])), int(span[1])]) if float(span[1]) > 0.0 else "The highest level.", int(round(G.appeal_traffic() * 100.0))]
 func _refresh_meter() -> void:
 	if meter != null: meter.queue_redraw()
@@ -173,7 +174,7 @@ func set_tab(t: String) -> void:
 	for k in tab_btns: tab_btns[k].set_pressed_no_signal(k == t)
 	if t == "outside" and not floor_up: look_at_px(Vector2(float(town.street_rect().get_center().x) * DB.TILE, float(world.shop_rect().end.y) * DB.TILE))
 	if t == "rooms": _look_room()
-	Sfx.play("ui_click", 0.7); refresh_tray()
+	Sfx.play("ui_click", 0.7); refresh_tray(); marks.queue_redraw()
 
 func _pill(text: String, on: bool, cb: Callable, tip := "") -> Button:
 	var b := Button.new(); b.text = text; b.theme_type_variation = "Pill"; b.toggle_mode = true; b.focus_mode = Control.FOCUS_NONE; b.set_pressed_no_signal(on)
@@ -195,7 +196,6 @@ func refresh_tray() -> void:
 		"stations":
 			for i in BuildWindow.SHELVES.size() - 1:
 				filters.add_child(_pill(String(BuildWindow.SHELVES[i][0]), shelf == i, func(): shelf = i; Sfx.play("ui_click", 0.5); refresh_tray()))
-			filters.add_child(_grow()); var fl := UIKit.label("Stations make, sell and store. Click one in the shop to move or turn it.", "CaptionLight"); fl.clip_text = true; fl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; filters.add_child(fl)
 			for id in BuildWindow.SHELVES[shelf][1]: shelf_box.add_child(_tile(id))
 		"outside":
 			for p in [["street", "Pavement", "Pieces that stand on the pavement outside the windows"], ["window", "Windows", "Displays and boxes in the panes of the front window"], ["front", "Shop front", "The paint and the frames of the front, seen from the street"]]:
@@ -208,7 +208,7 @@ func refresh_tray() -> void:
 			else:
 				for id in decor_ids(): shelf_box.add_child(_tile(id))
 		"rooms":
-			for r in _rooms(): filters.add_child(_pill(String(Decor.ROOMS[r]), room_id == r, func(): room_id = String(r); _look_room(); Sfx.play("ui_click", 0.5); refresh_tray()))
+			for r in _rooms(): filters.add_child(_pill(String(Decor.ROOMS[r]), room_id == r, func(): room_id = String(r); _look_room(); Sfx.play("ui_click", 0.5); refresh_tray(); marks.queue_redraw()))
 			filters.add_child(_grow())
 			_group("Walls"); for id in Decor.WALL_ORDER: shelf_box.add_child(_finish_tile("wall", id))
 			_group("Floor"); for id in Decor.FLOOR_ORDER: shelf_box.add_child(_finish_tile("floor", id))
@@ -279,7 +279,7 @@ func _show_info() -> void:
 	if id.begins_with("wall:") or id.begins_with("floor:"): _info_finish(id); return
 	if id == "" or not DB.BUILDINGS.has(id):
 		var t: String = {"decor": "Pick a piece to place it.", "stations": "Pick a station to place it.", "outside": "Dress the windows and the pavement.", "rooms": "A finish for the walls or the floor."}[tab]
-		_line(t, "Strong", 13); _line("Click a piece in the shop to move, turn, paint or put it away.", "Caption", 11, true); return
+		_line(t, "Strong", 13, true); _line("Click a piece in the shop to move, turn, paint or put it away.", "Caption", 11, true); return
 	var d: Dictionary = DB.BUILDINGS[id]; var deco := Decor.is_decor(id)
 	_line(String(d.name), "Strong", 14)
 	_line(_where(id), "Caption", 11)
@@ -298,8 +298,8 @@ func _show_info() -> void:
 		var il := UIKit.icon_label(k, Coin.s(int(d.cost[k])) if k == "gold" else str(int(d.cost[k])), "Red" if have < int(d.cost[k]) else ""); il.tooltip_text = "%s: you have %s." % ["Gold" if k == "gold" else String(DB.ITEMS[k][0]), Coin.s(have) if k == "gold" else str(have)]; il.mouse_filter = Control.MOUSE_FILTER_STOP; cr.add_child(il)
 func _line(text: String, v: String, size: int, wrap := false) -> void:
 	var l := UIKit.label(text, v, wrap); l.add_theme_font_size_override("font_size", size); l.custom_minimum_size.x = INFO_W - 12
-	if not wrap: l.clip_text = true
-	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; info_box.add_child(l)
+	if not wrap: l.clip_text = true; l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	info_box.add_child(l)
 func _where(id: String) -> String:
 	var at: Dictionary = DB.fix(id, 0)
 	if Decor.is_decor(id):
@@ -381,7 +381,7 @@ func _store(b: Dictionary) -> void:
 # ------------------------------------------------------------------ what is drawn over the shop
 func _draw_marks() -> void:
 	if not hover_piece.is_empty() and (sel.is_empty() or int(hover_piece.uid) != int(sel.uid)) and town.placing == "":
-		var r := _piece_rect(hover_piece); if r.size.x > 0: marks.draw_rect(r.grow(1), Color(1.0, 0.95, 0.75, 0.55), false, 1.0)
+		var r := _piece_rect(hover_piece); if r.size.x > 0: marks.draw_rect(r.grow(1), Color(1.0, 0.95, 0.75, 0.6), false, 1.0 / zoom)
 	if not sel.is_empty():
 		var r := _piece_rect(sel).grow(2)
 		if r.size.x > 4:
@@ -393,21 +393,22 @@ func _draw_marks() -> void:
 	if tab == "rooms" and town.placing == "":
 		var rr: Rect2i = {"front": world.shop_rect(), "back": world.back_rect(), "up": world.up_rect()}.get(room_id, world.loft_rect() if world.has_loft() else world.back_rect())
 		var px := Rect2(Vector2(rr.position) * DB.TILE, Vector2(rr.size) * DB.TILE).grow_individual(0, ShopRoom.WALL_H + 2.0, 0, 0)
-		marks.draw_rect(px, Color(1.0, 0.9, 0.5, 0.75), false, 1.0)
+		marks.draw_rect(px, Color(1.0, 0.9, 0.5, 0.8), false, 2.0 / zoom)
 
 # ------------------------------------------------------------------ input (from the HUD)
 func over_ui() -> bool:
 	var c := get_viewport().gui_get_hovered_control()
 	return c != null and c != self and is_ancestor_of(c)
 func handle(e: InputEvent) -> void:
+	if e.is_action_pressed("pause") or (e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_ESCAPE):
+		if town.placing != "": town.stop_placing(); picked = ""; _redraw_tiles(); _show_info()
+		elif not sel.is_empty(): deselect()
+		else: close()
+		get_viewport().set_input_as_handled(); return
+	if e.is_action_pressed("build"): close(); get_viewport().set_input_as_handled(); return
 	if e is InputEventKey and e.pressed and not e.echo:
 		var k: int = e.physical_keycode
-		if e.is_action_pressed("pause") or k == KEY_ESCAPE:
-			if town.placing != "": town.stop_placing(); picked = ""; _redraw_tiles(); _show_info()
-			elif not sel.is_empty(): deselect()
-			else: close()
-		elif e.is_action_pressed("build"): close()
-		elif k == KEY_Z and (e.ctrl_pressed or e.meta_pressed): undo()
+		if k == KEY_Z and (e.ctrl_pressed or e.meta_pressed): undo()
 		elif k in [KEY_DELETE, KEY_BACKSPACE] and not sel.is_empty() and String(sel.type) != "town_hall": _store(sel)
 		elif k == KEY_R:
 			if town.placing != "": town.turn_placing()
@@ -473,7 +474,8 @@ func _process(dt: float) -> void:
 			"rooms": "Pick new walls or a new floor for the %s." % String(Decor.ROOMS[room_id]).to_lower()}[tab]
 		if not sel.is_empty(): t = "Drag it to move it.  R turns it, F flips it, Delete puts it away.  Right click to let go."
 	elif not town.is_paving(): t = t.replace("Right click to cancel.", "Right click to stop placing.")
-	hint.text = t
+	if hint.text != t: hint.text = t; hint_bg.reset_size()
+	hint_bg.position = Vector2(roundf(320.0 - hint_bg.size.x / 2.0), 360.0 - TRAY_H - hint_bg.size.y - 3.0)
 	_refresh_meter()
 
 func _acted(rec: Dictionary) -> void:
