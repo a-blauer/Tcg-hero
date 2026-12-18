@@ -3987,7 +3987,7 @@ func _town55() -> void:
 					if String(fo.tele.get("kind", "")) != "quiet": quiet_marks += 1
 			was_tw[key] = st
 		loud_max = maxi(loud_max, now_loud)
-	check(plain_n >= 6 and loud_n >= 1 and plain_n > loud_n * 2 and loud_max <= (1 if w.level_at(p.position) <= 4 else 2) and quiet_marks == 0, "five enemies at once: %d plain blows with nothing drawn on the ground, %d abilities with a warning, and never more than %d warning on the ground at a time" % [plain_n, loud_n, loud_max])
+	check(plain_n >= 6 and loud_n >= 1 and plain_n > loud_n * 2 and loud_max <= (1 if w.level_at(p.position) <= 4 else 2) and quiet_marks == 0, "five enemies at once: %d plain blows with a faint mark of their own, %d abilities with a full warning, and never more than %d warning on the ground at a time" % [plain_n, loud_n, loud_max])
 	check(foes_tw[0].plain() == "bite" and DB.ABILITY.has(String(DB.species["foe_poacher"].attack)) and foes_tw[0].ability().size() >= 1, "each kind has its everyday blow and its ability")
 	for fo in foes_tw:
 		if is_instance_valid(fo): fo.queue_free()

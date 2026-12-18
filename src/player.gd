@@ -45,6 +45,9 @@ var empower := 0.0
 var fury := 0.0
 var ammo := 3
 var reload := 0.0
+var volley_n := 0              # 0.94.0: bolts of a volley still to come
+var volley_t := 0.0
+var volley_dir := Vector2.RIGHT
 var potion_cd := 0.0
 var channel_t := 0.0
 var channel_target = null
@@ -408,6 +411,9 @@ func _physics_process(dt: float) -> void:
 	if reload > 0.0:
 		reload -= dt
 		if reload <= 0.0: ammo = 5 if G.has_perk("quiver") else 3
+	if volley_n > 0 and not dead:                                      # a volley: the next bolt of it
+		volley_t -= dt
+		if volley_t <= 0.0: volley_n -= 1; volley_t = 0.09; _bolt(volley_dir, 1.1, true); Sfx.play("shoot", 0.9); knock = -volley_dir * 30.0
 	if dead:
 		respawn_t -= dt
 		if respawn_t <= 0.0: _respawn()
@@ -465,8 +471,8 @@ func _physics_process(dt: float) -> void:
 					state = MOVE
 					if charge_t >= 1.0:
 						mana -= 12.0
-						for a in [-0.12, 0.0, 0.12]: _bolt(aim.rotated(a), 1.1, true)
-						Sfx.play("shoot", 0.9); world.shake = 2.0; knock = -aim * 60.0
+						volley_n = 3; volley_t = 0.0; volley_dir = aim        # 0.94.0: three piercing bolts, one after another down the same line (they used to leave together, fanned out)
+						world.shake = 2.0
 		STANCE:
 			stance_t += dt; move_mult = 0.0
 			if stance_t > 0.5: state = MOVE
@@ -599,6 +605,7 @@ func _begin_tool_swing(tw: String) -> void:
 	if tool != tw: _take_tool(tw)
 	tool_hold = 0.7; atk = [0.0, 0.16 * float(G.settings.swing), 0.22 * float(G.settings.swing), 26.0, 0.0, 70.0]; atk_coef = 0.0; atk_wind = 0.12; atk_t = -atk_wind; atk_dir = aim; atk_hit = []; atk_props_done = false; atk_full = false
 	state = ATTACK; combo = 0; combo_reset = 0.6; swing_from = -1.5 * (1.0 if aim.x >= 0.0 else -1.0); swing_to = 0.5 * (1.0 if aim.x >= 0.0 else -1.0); smear_reach = 22.0; smear_heavy = true; smear_t = 9.0
+	if _row_of(aim) != 0: swing_from = 1.5; swing_to = -0.5          # 0.94.0: facing us or away, the tool starts out wide on its own hand's side and comes in to what it strikes (it went from the chest outward)
 	Sfx.play("swing_heavy", 0.5)
 
 func _take_tool(t: String) -> void:
@@ -615,9 +622,7 @@ func _begin_attack() -> void:
 	var w := wdef(); var dash_attack := since_dash < 0.22
 	if G.state.player.weapon == "crossbow":
 		if reload > 0.0: return
-		if dash_attack:
-			for a in [-0.14, 0.14]: _bolt(aim.rotated(a), float(w.dash), false)
-		else: _bolt(aim, 1.0, false)
+		_bolt(aim, float(w.dash) * 1.6 if dash_attack else 1.0, false)      # 0.94.0: one bolt to a pull of the trigger, out of a dash too (it was two, splayed)
 		ammo -= 1; Sfx.play("shoot", 0.7); knock = -aim * 30.0
 		if ammo <= 0: reload = 0.7
 		state = ATTACK; atk = [1.0, 0.06, 0.12 / haste(), 0, 0, 0]; atk_t = 0.0; atk_wind = 0.0; atk_dir = aim; atk_hit = []; atk_props_done = true; atk_full = false
@@ -633,9 +638,14 @@ func _begin_attack() -> void:
 	atk_wind = (0.085 if (finisher or dash_attack) else 0.05) * {"greatsword": 1.5, "dagger": 0.6}.get(wname, 1.0) / haste() * float(G.settings.swing)
 	atk_coef = float(atk[0]); atk_t = -atk_wind; atk_dir = aim; atk_hit = []; atk_props_done = false; atk_full = false; state = ATTACK; combo_reset = 0.55 + atk_wind + float(atk[1]) + float(atk[2])
 	var half := deg_to_rad(float(atk[5])) * 0.5; var flip := 1.0 if combo % 2 == 1 else -1.0
+	if _row_of(aim) != 0 and wname != "dagger": flip = -flip         # 0.94.0: facing us or away, the first cut starts out wide on the sword arm's side and comes across (twin daggers already open with each hand's own side)
 	swing_from = -half * flip; swing_to = half * flip
 	smear_reach = float(atk[3]); smear_heavy = finisher or dash_attack or wname == "greatsword"; smear_t = 9.0
 	knock = -atk_dir * 26.0                                   # a half-step back as the blade is drawn
+
+static func _row_of(a: Vector2) -> int:
+	## Which way the figure is drawn for an aim: 0 side on, 1 facing us, 2 facing away (as _animate picks the body's row).
+	return 0 if absf(a.x) >= absf(a.y) * 0.9 else (1 if a.y > 0.0 else 2)
 
 func _release_swing() -> void:
 	## The wind-up is over: step in and cut.
@@ -846,7 +856,7 @@ func _animate(dt: float, inp: Vector2) -> void:
 		step_t -= dt
 		if step_t <= 0.0: step_t = 0.28; Sfx.play("step", 0.35, 0.2)
 	else: body.frame = int(anim_t * 2.0) % 2
-	var row := 0 if (absf(aim.x) >= absf(aim.y) * 0.9 or state == DASH) else (1 if aim.y > 0.0 else 2)
+	var row := 0 if state == DASH else _row_of(aim)
 	body.frame = body.frame % 17 + 17 * row
 	body.flip_h = aim.x < 0.0 and row == 0                             # only the side view is turned: facing us or away the figure is not the same on both sides (scarf, deck box)
 	body.modulate = Color(1, 1, 1, 0.55 + 0.45 * abs(sin(anim_t * 30.0))) if (iframes > 0.0 and state != DASH) else (Color(1.0, 0.8, 0.6) if fury > 0.0 else (Color(1.0, 0.7, 0.55) if burn_t > 0.0 else (Color(0.7, 0.85, 1.0) if chill_t > 0.0 else Color.WHITE)))
@@ -947,7 +957,7 @@ func _animate(dt: float, inp: Vector2) -> void:
 			if sheathed or state == GUARD: shield.position = base + (shield.position - base) * K
 			else: shield.position += h_off - ho0
 	hand.position = hand.position.round(); hand2.position = hand2.position.round(); shield.position = shield.position.round()      # 0.92.0: on whole pixels, as the figure is
-	Looks.aim_held(hand, weapon, w_ang, tool == "axe" and side > 0.0); Looks.aim_held(hand2, weapon2, hand2.rotation)      # 0.92.0: the weapon is drawn at the angle nearest its aim, never turned
+	Looks.aim_held(hand, weapon, w_ang, tool == "axe" and swing_to > swing_from); Looks.aim_held(hand2, weapon2, hand2.rotation)      # 0.92.0: the weapon is drawn at the angle nearest its aim, never turned
 	# 0.92.11: the axe's edge is drawn on one side of its handle, which leads a chop that turns one way and trails one that turns the other;
 	# a chop to your right turns the other way, so there the axe is turned over, and its edge meets the tree
 	lz[0] = 1 if in_front else -1; hand.visible = not dead; hand2.visible = wname == "dagger" and not dead

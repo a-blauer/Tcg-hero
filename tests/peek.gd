@@ -1016,6 +1016,89 @@ func _ready() -> void:
 				if i % 2 == 1: continue
 				log_q += "%d:%s%s " % [int(f_q.position.distance_to(p.position)), str(f_q.state), ("/" + f_q.atk_kind + ("!" if f_q.loud() else "")) if f_q.state in [Creature.S_WINDUP, Creature.S_ATTACK] else ""]
 			print("PROBE ", sp_q, " ability ", f_q.ability() if is_instance_valid(f_q) else [], " used ", used_q, " others now ", w.creatures.size(), (" | " + log_q) if "--verbose-probe" in OS.get_cmdline_user_args() else "")
+	if only_has("fight94"):                                            # 0.94.0: every frame of: a plain bite's warning, the axe and the pick on all four sides, each weapon's combo, the crossbow (--fixed-fps 60)
+		var F := "/tmp/f94"; DirAccess.make_dir_recursive_absolute(F)
+		w.leave(); w.arrive("meadow"); var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 3.0)) * DB.TILE
+		p.position = home; w._limits(); hud.visible = false; G.state.player.level = 20; G.recalc(); G.state.time = DB.DAY_LEN * 3.45; w.spawn_t = 99999.0; await wait(0.6)
+		for cc in w.creatures: if is_instance_valid(cc): cc.queue_free()
+		w.creatures.clear()
+		var grab := func(nm: String, at: Vector2, half: Vector2) -> void:
+			await RenderingServer.frame_post_draw
+			var im: Image = get_viewport().get_texture().get_image(); var c := Vector2i(Vector2(im.get_size()) * 0.5 + (at - w.cam.get_screen_center_position()) * 2.0)
+			im.get_region(Rect2i(c.x - int(half.x) * 2, c.y - int(half.y) * 2, int(half.x) * 4, int(half.y) * 4)).save_png("%s/%s.png" % [F, nm])
+		# -- the tools, from each side of a tree and of a rock
+		for kind in ["wood", "stone"]:
+			var best := -1; var bd := 1e9
+			for i in w.prop_at:
+				var pp: Dictionary = w.prop_at[i]
+				if not pp.alive or String(DB.props[pp.id].get("harvest", "")) != kind: continue
+				var at := Vector2(pp.tx * 16 + 8, pp.ty * 16 + 8); var dd := at.distance_to(home)
+				if dd < bd and dd > 40.0: bd = dd; best = i
+			if best < 0: print("F94 no ", kind); continue
+			var pr: Dictionary = w.prop_at[best]; var base := Vector2(pr.tx * 16 + 8, pr.ty * 16 + 8); pr.hp = 999
+			for side in [["r", Vector2(-15, 1), Vector2.RIGHT], ["l", Vector2(15, 1), Vector2.LEFT], ["d", Vector2(0, -13), Vector2.DOWN], ["u", Vector2(0, 15), Vector2.UP]]:
+				p.position = base + Vector2(side[1]); w.cam.reset_smoothing(); p.state = Player.MOVE; p.auto_aim = side[2]; p.aim = side[2]; await wait(0.3)
+				p._begin_attack(); print("F94 ", kind, " ", side[0], " tool ", p.tool)
+				for f in 26:
+					await get_tree().physics_frame
+					if f % 2 == 0: await grab.call("tool_%s_%s_%02d" % [kind, side[0], f], p.position + Vector2(0, -8), Vector2(34, 26))
+				await wait(0.5)
+		# -- each weapon's combo, aimed right, then down
+		p.position = home + Vector2(0, 40); w.cam.reset_smoothing(); p._put_tool_away()
+		for wn in ["sword", "greatsword", "dagger"]:
+			if not G.state.player.owned.has(wn): G.state.player.owned.append(wn)
+			G.state.player.wlv[wn] = 1; G.state.player.weapon = wn; p.refresh_weapon()
+			for ad in [["r", Vector2.RIGHT], ["d", Vector2.DOWN]]:
+				p.auto_aim = ad[1]; p.aim = ad[1]; p.state = Player.MOVE; p.combo = 0; await wait(0.4); var fr := 0
+				for sw in (3 if wn != "dagger" else 5):
+					p.state = Player.MOVE; p.aim = ad[1]; p._begin_attack()
+					while p.state == Player.ATTACK and fr < 200:
+						await get_tree().physics_frame
+						if fr % 2 == 0: await grab.call("w_%s_%s_%03d" % [wn, ad[0], fr], p.position + Vector2(0, -8), Vector2(34, 26))
+						fr += 1
+		# -- a plain bite: its warning on the ground, frame by frame
+		p.position = home + Vector2(0, 40); w.cam.reset_smoothing(); p.hp = 1e6; G.state.player.weapon = "sword"; p.refresh_weapon(); p.auto_aim = Vector2.RIGHT
+		var foe = w.spawn_creature(G.make_inst("thistle_boar", 3, 1.0), p.position + Vector2(40, 0)); foe.aggro = true; foe.max_hp *= 30.0; foe.hp = foe.max_hp; foe.abil_cd = 99.0
+		var fb := 0; var seen := 0
+		while fb < 400 and seen < 2:
+			await get_tree().physics_frame; fb += 1
+			if not is_instance_valid(foe): break
+			if foe.state == Creature.S_WINDUP:
+				var i0 := 0
+				while foe.state == Creature.S_WINDUP or i0 < 3:
+					await grab.call("tele_%d_%02d" % [seen, i0], (p.position + foe.position) * 0.5 + Vector2(0, -4), Vector2(48, 28)); print("F94 tele ", seen, " ", i0, " t ", snappedf(float(foe.tele.get("t", -1)), 0.01), " now ", w.tele.is_now(foe.tele) if not foe.tele.is_empty() else "-")
+					await get_tree().physics_frame; i0 += 1
+					if i0 > 60: break
+				seen += 1
+		if is_instance_valid(foe): foe.queue_free()
+		w.creatures.clear()
+		# -- the crossbow: one bolt to a pull, from a dash too; a bolt breaks a plant
+		if not G.state.player.owned.has("crossbow"): G.state.player.owned.append("crossbow")
+		G.state.player.wlv["crossbow"] = 1; G.state.player.weapon = "crossbow"; p.refresh_weapon(); p.reload = 0.0; p.ammo = 3
+		var plant := -1; var pd := 1e9
+		for i in w.prop_at:
+			var pp2: Dictionary = w.prop_at[i]
+			if not pp2.alive: continue
+			var hv := String(DB.props[pp2.id].get("harvest", ""))
+			if hv in ["wood", "stone", "loot", ""] or Player.TOOL_FOR.has(hv): continue
+			var at2 := Vector2(pp2.tx * 16 + 8, pp2.ty * 16 + 8); var d2 := at2.distance_to(home)
+			if d2 < pd: pd = d2; plant = i
+		if plant >= 0:
+			var pl2: Dictionary = w.prop_at[plant]; var at3 := Vector2(pl2.tx * 16 + 8, pl2.ty * 16 + 8); var hp0 := int(pl2.hp)
+			p.position = at3 + Vector2(-50, -2); w.cam.reset_smoothing(); p.auto_aim = (at3 + Vector2(0, -9) - (p.position + Vector2(0, -9))).normalized(); p.state = Player.MOVE; await wait(0.3)
+			for k in 4:
+				p.state = Player.MOVE; p.reload = 0.0; p._begin_attack()
+				for f in 20:
+					await get_tree().physics_frame
+					if k == 0 and f % 2 == 0: await grab.call("xbow_plant_%02d" % f, (p.position + at3) * 0.5, Vector2(44, 26))
+				if not pl2.alive: break
+			print("F94 plant ", pl2.id, " hp ", hp0, " -> ", pl2.hp, " alive ", pl2.alive)
+		p.position = home + Vector2(0, 40); w.cam.reset_smoothing(); await wait(0.3)
+		p.ammo = 3; p.reload = 0.0; p.state = Player.MOVE; p.auto_aim = Vector2.RIGHT; p.since_dash = 0.0; p._begin_attack(); await get_tree().physics_frame
+		var nb := 0
+		for n in w.ents.get_children(): if n is Projectile and n.friendly: nb += 1
+		print("F94 dash bolts ", nb)
+		p.auto_aim = Vector2.ZERO; hud.visible = true
 	if want("swingup"):                                                # a sword swing with your back to us, six moments of it (0.55.0: the arm used to cross the body)
 		if not w.zone.is_empty(): w.leave()
 		await wait(0.5); hud.visible = false; G.state.time = DB.DAY_LEN * 3.45; p.position = (Vector2(w.centers["city"]) + Vector2(0.5, 7.5)) * DB.TILE; w.cam.reset_smoothing(); p.auto_aim = Vector2.UP; await wait(0.4)

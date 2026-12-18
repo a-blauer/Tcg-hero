@@ -23,7 +23,7 @@ TARGET = {
     'level_up': -16, 'win': -16, 'lose': -17, 'tame_ok': -16, 'tame_fail': -19, 'reward': -17, 'infuse': -17, 'hatch': -19,
     # the player's blows and what answers them: what your hands are doing has to be heard over everything else
     'hit': -16, 'crit': -15, 'parry': -15, 'block': -17, 'hurt': -15, 'thud': -16, 'boom': -14, 'shoot': -19, 'summon': -18, 'heal': -18,
-    'swing1': -23, 'swing2': -23, 'swing3': -22, 'swing_heavy': -21, 'dash': -23, 'blink': -20, 'ward': -19, 'telegraph': -21,
+    'swing1': -23, 'swing2': -23, 'swing3': -22, 'swing_heavy': -21, 'dash': -23, 'blink': -20, 'ward': -19, 'telegraph': -21, 'glint': -20,
     # creatures
     'cry_growl': -20, 'cry_chirp': -22, 'cry_hiss': -22, 'cry_bloop': -20, 'cry_rumble': -19, 'cry_squeak': -22, 'c_hurt': -21, 'c_die': -18,
     # tools and the world

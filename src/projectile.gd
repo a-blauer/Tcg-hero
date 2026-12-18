@@ -56,6 +56,7 @@ func _fly(dt: float) -> void:
 	if look != "": age += dt; turn += dt * float(ShotLook.LOOKS[look].get("spin", 0.0)) * (1.0 if vel.x >= 0.0 else -1.0); _trail()
 	elif trail <= 0.0: trail = 0.05; world.puff(position + Vector2(0, -8 if not friendly else 0), 1, col if not friendly else Color("fff6d0"), 2.0, 0.2)
 	if life <= 0.0 or world.blocked(position + Vector2(0, 9 if friendly else 0), true): _pop(life <= 0.0); return      # a bolt flies at shoulder height: what stops it is what stands on the ground beneath it
+	if friendly and not shown and world.bolt_prop(position + Vector2(0, 9)): _pop(); return      # 0.94.0: a bolt breaks what grows or stands in its way, as a blade does: you can gather with a crossbow
 	if friendly:
 		for c in world.creatures:
 			if is_instance_valid(c) and c.state != Creature.S_DEAD and not hit.has(c) and c.position.distance_to(position + Vector2(0, 6)) < c.radius + 5.0:

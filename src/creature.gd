@@ -534,7 +534,7 @@ func _windup(to: Vector2) -> void:
 			if abil_cd <= 0.0: abil_cd = 1.2                           # someone else has the floor: it asks again shortly
 			if to.length() > _range_of(atk_kind) + 8.0: cd = 0.25; return      # it had come to ability distance: it closes in first
 	state = S_WINDUP; wind = 0.0; locked = false; dir = to.normalized() if to.length() > 1.0 else Vector2.RIGHT
-	var base: float = {"bite": 0.5, "sting": 0.38, "slam": 0.8, "charge": 0.7, "leap": 0.7, "burst": 0.75, "spit": 0.5, "volley": 0.7, "summon": 0.9, "spin": 0.8, "rain": 0.6, "lines": 0.6, "quake": 0.9, "cross": 0.7, "nova": 0.85, "pools": 0.6, "cage": 0.7, "rush": 0.6,
+	var base: float = {"bite": 0.6, "sting": 0.48, "slam": 0.8, "charge": 0.7, "leap": 0.7, "burst": 0.75, "spit": 0.5, "volley": 0.7, "summon": 0.9, "spin": 0.8, "rain": 0.6, "lines": 0.6, "quake": 0.9, "cross": 0.7, "nova": 0.85, "pools": 0.6, "cage": 0.7, "rush": 0.6,
 		"net": 0.75, "harpoon": 0.75, "rally": 0.8, "heal": 0.9, "hex": 0.6, "ambush": 0.6, "breath": 0.75, "drain": 0.55, "cloud": 0.7, "sweep": 0.75}.get(atk_kind, 1.0)      # a boss's own move takes a full second to gather
 	if hasten_t > 0.0: base *= 0.8                                    # rallied by its captain
 	if is_boss: base *= float([1.0, 1.0, 0.86, 0.74][phase])           # roused, it warns less; enraged, less again
@@ -565,6 +565,7 @@ func _windup(to: Vector2) -> void:
 		"bounce", "stampede", "leafstorm", "tide", "gulp", "bloom", "storm", "burrow", "bonecage", "eruption", "prism", "blizzard":      # 0.68.0: a boss's own move: it gathers itself, and the ground round it shows it
 			tele = {"kind": "circle", "pos": position, "r": 18.0 + radius, "t": 0.0}; Sfx.play(DB.CRY[sp.plan], 0.6, 0.1)
 		_: tele = {"kind": "line", "pos": position, "dir": dir, "len": 110.0 if not is_boss else 150.0, "w": 2.0, "t": 0.0}
+	tele["w"] = wind_total; tele["id"] = randi()                   # 0.94.0: how long it gathers, so the ground can show the last moment (the parry window); and which blow it is
 	heavy = loud() and not (is_boss and atk_kind == plain()); back_t = 1.1      # a boss's everyday blow, however it looks, leaves no opening
 	if loud(): Sfx.play("telegraph", 0.35)
 

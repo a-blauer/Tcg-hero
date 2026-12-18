@@ -129,6 +129,17 @@ def telegraph(r, k):
     knock = board(r, 180, 0.04, 0.003, 0.1) * 0.4
     return finish(place(air, strain, (knock, d - 0.03)), 60, 8000, drive=1.5, space='field', wet=0.07)
 
+@snd('glint', 2)
+def glint(r, k):
+    """0.94.0: the blow is about to land, block now: a bright edge of steel catching the light. Short and high, so it cuts
+    through a fight without being mistaken for a hit: a tiny tick, a thin ring that rises a little, a breath of air under it."""
+    f = [2640, 2960][k]
+    edge = metal(r, f, 0.16, 0.00008, 0.22, R_PLATE, 0.0015, 0.7) * 0.55
+    lift = metal(r, f * 1.5, 0.1, 0.00008, 0.16, R_PLATE, 0.0, 0.8) * 0.22
+    air = whoosh(r, 0.09, 2500, 7000, 0.3, 1.4, 1.8, 2.2, 0.4) * 0.18
+    x = place(tick(r, 4000, 12000, 0.003) * 0.5, edge, (lift, 0.035), air)
+    return finish(x, 900, 13000, space='field', wet=0.05)
+
 @snd('shoot', 3)
 def shoot(r, k):
     """A shot loosed: the string thrums and the shaft tears away through the air."""

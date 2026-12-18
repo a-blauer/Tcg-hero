@@ -1772,6 +1772,16 @@ func hit_props(origin: Vector2, dir: Vector2, reach: float, half_angle: float) -
 			struck = true; _damage_prop(i, p)
 	return struck
 
+func bolt_prop(at: Vector2) -> bool:
+	## 0.94.0: a bolt that reaches something to gather (a plant, a bush, a tree, a rock) strikes it, once, as a blow would. True if it did.
+	var c := tile_of(at)
+	if c.x < 0 or c.y < 0 or c.x >= N or c.y >= NH: return false
+	var i := c.y * N + c.x
+	if not prop_at.has(i): return false
+	var p: Dictionary = prop_at[i]
+	if not p.alive or String(DB.props[p.id].get("harvest", "")) == "": return false
+	_damage_prop(i, p); return true
+
 func net_cut() -> void:
 	## Playing together, or loading a day already begun: what has been felled or mined today is gone here too.
 	var cut: Dictionary = G.state.get("cut", {})
