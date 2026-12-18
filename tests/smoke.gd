@@ -2785,6 +2785,7 @@ func _plain_ui() -> void:
 	G.state.player["bag"] = {"items": {"potion": 2}, "packs": [], "grades": {}}; G.state.items = {"scale": 5, "paper": 4}; G.state["packs"] = []; G.state["grades"] = {"paper": [0, 0, 0, 0, 0, 4]}
 	var pk_z := Pickup.new(); pk_z.world = w_z; pk_z.item = "scale"; pk_z.inst = {}; pk_z.position = p_z.position; pk_z.age = 1.0; var took_z: bool = pk_z._collect(); await wait(0.05)
 	check(took_z and G.carried("scale") == 1 and G.count("scale") == 5, "what you pick up goes in your own bag, not into the shop's stock (carrying %d scale, %d in stock)" % [G.carried("scale"), G.count("scale")])
+	var journal_z: int = int(G.state.journal); G.state.journal = DB.JOURNAL.size()      # 0.95.0: held past its end here, so no step's reward drops essence into stock mid-check
 	G.add_essence("meadow", 4); G.add_essence("meadow", 2)      # two apart, so the one-in-five lucky seal of the Clean Lines study can never make them the same strength
 	check(G.bag().packs.size() == 2 and (G.state.packs as Array).is_empty() and G.essence_stacks().is_empty() and G.bag_stacks().size() == 2 and G.no_essence_words().contains("carrying 2"), "sealed essence is carried too: the press has none until it is put away, and says so (carried %d, stock %d, stacks %d/%d, says: %s)" % [G.bag().packs.size(), (G.state.packs as Array).size(), G.essence_stacks().size(), G.bag_stacks().size(), G.no_essence_words()])
 	G.bag_add("woad", 7); G.bag_add("fiber", 3)
@@ -2832,7 +2833,7 @@ func _plain_ui() -> void:
 		await wait(0.3); check(had_pb_z and hud.window is ShelfWindow and G.count("fiber") == f0_z and G.carried("fiber") == 4, "any station's window says what you are carrying, in its title band, and the button opens the stock without moving anything"); hud.close_window(false); G.deposit("fiber")
 	G.state.player.erase("bag"); G.state.items["potion"] = 5; G.state.items["scale"] = 9; G._fix_types()
 	check(G.carried("potion") == 5 and G.count("potion") == 0 and G.count("scale") == 9 and G.carried("scale") == 0, "a save from before bags loads with everything in the shop's stock and its potions in your bag")
-	G.state.player["bag"] = keep_bag_z; G.state.items = keep_items_z; G.state["packs"] = keep_packs_z; G.state["grades"] = keep_grades_z; G.changed.emit()
+	G.state.journal = journal_z; G.state.player["bag"] = keep_bag_z; G.state.items = keep_items_z; G.state["packs"] = keep_packs_z; G.state["grades"] = keep_grades_z; G.changed.emit()
 	check(text_spill.is_empty(), "no text is cut short or runs outside its box in any window opened by these checks, to the end (%s)" % ", ".join(text_spill.keys()))
 
 
