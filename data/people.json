@@ -1,0 +1,558 @@
+{
+ "sheets": {
+  "villager_a": {
+   "coat": "reed",
+   "legs": "cloth_brown"
+  },
+  "villager_b": {
+   "coat": "clay",
+   "legs": "cloth_brown",
+   "shirt": "cloth_white"
+  },
+  "villager_c": {
+   "coat": "cloth_navy",
+   "legs": "cloth_gray",
+   "hat": "reed",
+   "shirt": "ice"
+  },
+  "villager_d": {
+   "coat": "leather",
+   "legs": "bark_dark",
+   "shirt": "fur_cream"
+  },
+  "villager_e": {
+   "coat": "cloth_blue",
+   "legs": "cloth_black",
+   "scarf": "cloth_yellow",
+   "shirt": "cloth_white"
+  },
+  "villager_f": {
+   "coat": "cloth_pink",
+   "legs": "cloth_purple",
+   "shirt": "cloth_white"
+  },
+  "villager_g": {
+   "coat": "cloth_green",
+   "legs": "cloth_brown",
+   "scarf": "cloth_orange",
+   "shirt": "fur_cream"
+  },
+  "villager_h": {
+   "coat": "cloth_brown"
+  },
+  "villager_i": {
+   "coat": "cloth_teal",
+   "legs": "cloth_brown",
+   "shirt": "cloth_white"
+  },
+  "villager_j": {
+   "coat": "berry",
+   "legs": "cloth_black",
+   "shirt": "cloth_white"
+  },
+  "villager_k": {
+   "coat": "cloth_white",
+   "legs": "cloth_navy",
+   "hat": "cloth_red",
+   "shirt": "ice"
+  },
+  "villager_l": {
+   "coat": "cloth_purple",
+   "legs": "cloth_black",
+   "scarf": "cloth_yellow",
+   "shirt": "cloth_white"
+  },
+  "merchant": {
+   "coat": "berry",
+   "legs": "cloth_purple"
+  },
+  "trader": {
+   "coat": "leather",
+   "legs": "bark_dark",
+   "scarf": "cloth_red",
+   "shirt": "fur_cream"
+  },
+  "villager_m01": {
+   "coat": "cloth_purple",
+   "legs": "bark_dark",
+   "hat": "cloth_gray",
+   "shirt": "ice"
+  },
+  "villager_m02": {
+   "coat": "cloth_teal",
+   "legs": "cloth_navy",
+   "scarf": "cloth_blue"
+  },
+  "villager_m03": {
+   "coat": "cloth_teal",
+   "legs": "bark_dark",
+   "scarf": "cloth_purple",
+   "shirt": "salt"
+  },
+  "villager_m04": {
+   "coat": "berry",
+   "legs": "cloth_brown",
+   "shirt": "salt"
+  },
+  "villager_m05": {
+   "coat": "cloth_green",
+   "legs": "cloth_purple",
+   "shirt": "fur_cream"
+  },
+  "villager_m06": {
+   "coat": "cloth_red",
+   "legs": "leather",
+   "shirt": "cloth_gray"
+  },
+  "villager_m07": {
+   "coat": "reed",
+   "legs": "cloth_brown",
+   "hat": "cloth_blue",
+   "shirt": "ice"
+  },
+  "villager_m08": {
+   "coat": "cloth_teal",
+   "legs": "cloth_purple",
+   "shirt": "cloth_gray"
+  },
+  "villager_m09": {
+   "coat": "cloth_purple",
+   "legs": "cloth_gray",
+   "scarf": "cloth_teal",
+   "shirt": "fur_cream"
+  },
+  "villager_m10": {
+   "coat": "cloth_pink",
+   "legs": "cloth_black",
+   "hat": "cloth_red"
+  },
+  "villager_m11": {
+   "coat": "cloth_red",
+   "legs": "leather",
+   "scarf": "cloth_teal",
+   "shirt": "fur_cream"
+  },
+  "villager_m12": {
+   "coat": "cloth_teal",
+   "shirt": "fur_cream"
+  },
+  "villager_m13": {
+   "coat": "leather",
+   "legs": "cloth_brown",
+   "scarf": "cloth_yellow",
+   "hat": "cloth_green",
+   "shirt": "salt"
+  },
+  "villager_m14": {
+   "coat": "cloth_red",
+   "legs": "cloth_gray",
+   "hat": "wood_dark",
+   "shirt": "fur_cream"
+  },
+  "villager_m15": {
+   "coat": "cloth_green",
+   "legs": "leather",
+   "hat": "wood_dark",
+   "shirt": "fur_cream"
+  },
+  "villager_m16": {
+   "coat": "cloth_blue",
+   "legs": "cloth_purple",
+   "shirt": "ice"
+  },
+  "villager_m17": {
+   "coat": "cloth_purple",
+   "legs": "bark_dark",
+   "shirt": "cloth_gray"
+  },
+  "villager_m18": {
+   "coat": "cloth_red",
+   "legs": "cloth_purple"
+  },
+  "villager_m19": {
+   "coat": "cloth_blue",
+   "legs": "cloth_black",
+   "shirt": "fur_cream"
+  },
+  "villager_m20": {
+   "coat": "cloth_yellow",
+   "legs": "wood_dark",
+   "shirt": "cloth_gray"
+  },
+  "villager_m21": {
+   "coat": "cloth_teal",
+   "legs": "leather",
+   "shirt": "cloth_white"
+  },
+  "villager_m22": {
+   "coat": "cloth_teal",
+   "legs": "cloth_black",
+   "shirt": "cloth_gray"
+  },
+  "villager_m23": {
+   "coat": "cloth_yellow",
+   "legs": "cloth_brown",
+   "shirt": "fur_cream"
+  },
+  "villager_m24": {
+   "coat": "cloth_blue",
+   "legs": "cloth_gray",
+   "scarf": "clay"
+  },
+  "villager_m25": {
+   "coat": "cloth_teal",
+   "legs": "wood_dark",
+   "scarf": "reed",
+   "shirt": "cloth_white"
+  },
+  "villager_m26": {
+   "coat": "reed",
+   "legs": "cloth_brown",
+   "shirt": "cloth_gray"
+  },
+  "villager_m27": {
+   "coat": "cloth_red",
+   "legs": "bark_dark",
+   "shirt": "ice"
+  },
+  "villager_m28": {
+   "coat": "berry",
+   "legs": "leather"
+  },
+  "villager_m29": {
+   "coat": "clay",
+   "legs": "cloth_brown",
+   "hat": "cloth_teal",
+   "shirt": "cloth_gray"
+  },
+  "villager_m30": {
+   "coat": "cloth_teal",
+   "legs": "leather",
+   "scarf": "cloth_blue",
+   "shirt": "salt"
+  },
+  "villager_m31": {
+   "coat": "cloth_yellow",
+   "legs": "wood_dark"
+  },
+  "villager_m32": {
+   "coat": "cloth_orange",
+   "legs": "cloth_brown",
+   "shirt": "ice"
+  },
+  "villager_m33": {
+   "coat": "reed",
+   "legs": "cloth_purple",
+   "scarf": "ice",
+   "shirt": "cloth_white"
+  },
+  "villager_m34": {
+   "coat": "cloth_blue",
+   "legs": "bark_dark",
+   "shirt": "salt"
+  },
+  "villager_m35": {
+   "coat": "leather",
+   "legs": "cloth_black",
+   "shirt": "cloth_white"
+  },
+  "villager_m36": {
+   "coat": "cloth_blue",
+   "legs": "cloth_purple",
+   "shirt": "fur_cream"
+  },
+  "villager_m37": {
+   "coat": "cloth_red",
+   "legs": "bark_dark",
+   "scarf": "cloth_teal",
+   "hat": "clay",
+   "shirt": "cloth_white"
+  },
+  "villager_m38": {
+   "coat": "berry",
+   "legs": "leather",
+   "scarf": "cloth_red",
+   "shirt": "salt"
+  },
+  "villager_m39": {
+   "coat": "cloth_blue",
+   "legs": "cloth_black",
+   "shirt": "fur_cream"
+  },
+  "villager_m40": {
+   "coat": "cloth_orange",
+   "legs": "cloth_brown",
+   "scarf": "cloth_purple"
+  },
+  "villager_m41": {
+   "coat": "clay",
+   "legs": "bark_dark",
+   "shirt": "ice"
+  },
+  "villager_m42": {
+   "coat": "berry",
+   "legs": "cloth_purple"
+  },
+  "villager_m43": {
+   "coat": "cloth_purple",
+   "legs": "leather",
+   "shirt": "cloth_white"
+  },
+  "villager_m44": {
+   "coat": "cloth_yellow",
+   "legs": "cloth_purple",
+   "shirt": "cloth_gray"
+  },
+  "villager_m45": {
+   "coat": "cloth_green",
+   "legs": "cloth_brown",
+   "scarf": "cloth_orange",
+   "shirt": "cloth_white"
+  },
+  "villager_m46": {
+   "coat": "cloth_teal",
+   "legs": "cloth_gray",
+   "scarf": "cloth_purple"
+  },
+  "villager_m47": {
+   "coat": "cloth_green",
+   "legs": "cloth_brown",
+   "scarf": "cloth_orange",
+   "shirt": "cloth_white"
+  },
+  "villager_m48": {
+   "coat": "cloth_blue",
+   "legs": "wood_dark",
+   "hat": "cloth_black",
+   "shirt": "fur_cream"
+  },
+  "child_a": {
+   "coat": "cloth_green",
+   "legs": "cloth_brown"
+  },
+  "child_b": {
+   "coat": "cloth_pink",
+   "legs": "cloth_brown",
+   "shirt": "cloth_white"
+  },
+  "child_c": {
+   "coat": "cloth_blue",
+   "legs": "cloth_navy",
+   "shirt": "fur_cream"
+  },
+  "child_d": {
+   "coat": "cloth_yellow",
+   "legs": "cloth_navy"
+  },
+  "child_e": {
+   "coat": "cloth_purple",
+   "legs": "cloth_black",
+   "shirt": "cloth_white"
+  },
+  "child_f": {
+   "coat": "cloth_red",
+   "legs": "cloth_brown"
+  },
+  "child_g": {
+   "coat": "cloth_teal",
+   "legs": "cloth_gray",
+   "hat": "cloth_orange",
+   "shirt": "cloth_white"
+  },
+  "child_h": {
+   "coat": "reed",
+   "legs": "cloth_brown",
+   "shirt": "fur_cream"
+  }
+ },
+ "families": {
+  "bright": [
+   "cloth_red",
+   "cloth_orange",
+   "cloth_yellow",
+   "cloth_green",
+   "cloth_teal",
+   "cloth_blue",
+   "cloth_purple",
+   "cloth_pink",
+   "berry",
+   "reed",
+   "clay",
+   "leather"
+  ],
+  "dark": [
+   "cloth_navy",
+   "cloth_brown",
+   "cloth_black",
+   "cloth_gray",
+   "bark_dark",
+   "wood_dark",
+   "cloth_purple",
+   "leather"
+  ],
+  "pale": [
+   "cloth_white",
+   "fur_cream",
+   "ice",
+   "salt",
+   "cloth_gray"
+  ]
+ },
+ "ramps": {
+  "cloth_red": [
+   "#56061c",
+   "#871d29",
+   "#b8443c",
+   "#cc6851",
+   "#dd9073"
+  ],
+  "cloth_orange": [
+   "#7a3108",
+   "#a65720",
+   "#d8843c",
+   "#e4a15d",
+   "#f0c187"
+  ],
+  "cloth_yellow": [
+   "#845f03",
+   "#af8b22",
+   "#dcc050",
+   "#f3cf76",
+   "#fee5b9"
+  ],
+  "cloth_green": [
+   "#034024",
+   "#1e6334",
+   "#4e8a4c",
+   "#7aa367",
+   "#a7c08d"
+  ],
+  "cloth_teal": [
+   "#043e47",
+   "#146169",
+   "#3a8a8c",
+   "#65a6a2",
+   "#94c5bc"
+  ],
+  "cloth_blue": [
+   "#1a1c59",
+   "#2b3e83",
+   "#4066b2",
+   "#6981c8",
+   "#94a1dc"
+  ],
+  "cloth_purple": [
+   "#2c1252",
+   "#4f2d75",
+   "#7a4c9c",
+   "#996aae",
+   "#b98dc1"
+  ],
+  "cloth_pink": [
+   "#71335b",
+   "#a0547c",
+   "#d87ca2",
+   "#ea95af",
+   "#f9b3c1"
+  ],
+  "berry": [
+   "#540325",
+   "#880e37",
+   "#c0304a",
+   "#d95d5f",
+   "#ee8b7f"
+  ],
+  "reed": [
+   "#1c5017",
+   "#50782d",
+   "#8aa64a",
+   "#afb966",
+   "#d3d08f"
+  ],
+  "clay": [
+   "#57251c",
+   "#703a2a",
+   "#8a5039",
+   "#a86a4c",
+   "#bc8867",
+   "#d0aa8b"
+  ],
+  "leather": [
+   "#411907",
+   "#64371d",
+   "#8c5c38",
+   "#a07854",
+   "#b49979"
+  ],
+  "cloth_navy": [
+   "#161438",
+   "#232750",
+   "#323e6c",
+   "#535a85",
+   "#797ca0"
+  ],
+  "cloth_brown": [
+   "#421c0d",
+   "#633922",
+   "#8a5c3c",
+   "#a17b5a",
+   "#ba9e81"
+  ],
+  "cloth_black": [
+   "#13111a",
+   "#23202b",
+   "#36323e",
+   "#4f4b56",
+   "#6d6971"
+  ],
+  "cloth_gray": [
+   "#323238",
+   "#53535a",
+   "#7c7c84",
+   "#9c9ba2",
+   "#c0c0c5"
+  ],
+  "bark_dark": [
+   "#1e0f06",
+   "#362518",
+   "#52402f",
+   "#6a5b4a",
+   "#857a6c"
+  ],
+  "wood_dark": [
+   "#30130a",
+   "#4b2a1b",
+   "#6a4630",
+   "#81634c",
+   "#9b846f"
+  ],
+  "cloth_white": [
+   "#888278",
+   "#b3ada1",
+   "#e6e0d2",
+   "#efe9dd",
+   "#f9f3ea"
+  ],
+  "fur_cream": [
+   "#8e7d6a",
+   "#b9a991",
+   "#ecdcc0",
+   "#f6e5ce",
+   "#fdf0de"
+  ],
+  "ice": [
+   "#566e85",
+   "#7a9ab2",
+   "#a6cde6",
+   "#b8dcf0",
+   "#cfedfb"
+  ],
+  "salt": [
+   "#87847e",
+   "#b3afa8",
+   "#e6e2da",
+   "#efebe4",
+   "#f9f6f1"
+  ]
+ }
+}

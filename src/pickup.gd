@@ -1,0 +1,99 @@
+class_name Pickup
+extends Node2D
+## A dropped item that flies to the player when they come near.
+var world
+var item := ""
+var inst := {}
+var vel := Vector2.ZERO
+var age := 0.0
+var full_t := 0.0
+var spr: Sprite2D
+var puppet := false           # playing together: another game holds the real one
+var net_id := ""
+var asked := false
+
+## 0.92.0: it lies on the ground: a contact shadow drawn at its size under it, the item bobbing over it in whole pixels, and now and then a
+## glint off it (gold for coin, its rarity's colour for a card, its own for essence). A card lies in a small pool of its rarity's light,
+## essence in its own glow, and both give off a little light after dark.
+var glint: Node2D
+var glint_t := 0.0
+var glint_col := Color.WHITE
+
+func _ready() -> void:
+	add_to_group("net_pick")
+	var sh := Sprite2D.new(); sh.texture = FxDraw.shadow(12.0); sh.z_index = -1; add_child(sh)
+	spr = Sprite2D.new(); spr.texture = DB.icon("cards" if item == "card" else item); spr.offset = Vector2(0, -6); add_child(spr)
+	glint_col = FxDraw.c("foam", 2); glint_t = randf() * 2.0
+	if item == "gold": glint_col = FxDraw.c("magic_gold", 4)
+	if item == "card":
+		spr.modulate = DB.RARITY_COL[inst.v].lightened(0.3); glint_col = DB.AURA_COL[int(inst.v)].lightened(0.3)
+		if int(inst.v) >= 1:
+			var au := DB.aura_sprite(DB.AURA_COL[int(inst.v)], 20.0, 8.0); au.position = Vector2(0, 0); add_child(au); move_child(au, 0)
+			FxDraw.glow(self, Vector2(0, -6), DB.AURA_COL[int(inst.v)], 0.35, 0.5)
+	if item == "essence":
+		var ec: Color = DB.ESSENCE_COL[int(inst.get("g", 1))]
+		spr.modulate = ec; glint_col = ec.lightened(0.4)
+		var au2 := DB.aura_sprite(ec, 20.0, 8.0); au2.position = Vector2(0, 0); add_child(au2); move_child(au2, 0)
+		var l: PointLight2D = world._light(Vector2.ZERO, 0.7, ec); l.get_parent().remove_child(l); add_child(l); l.position = Vector2(0, -6); l.remove_from_group("night_light"); l.energy = 0.7
+	glint = Node2D.new(); glint.draw.connect(_draw_glint); add_child(glint)
+	vel = Vector2.RIGHT.rotated(randf() * TAU) * randf_range(30, 70)
+
+func _draw_glint() -> void:
+	## A glint off the item's top corner: it opens to a small star and closes, every couple of seconds.
+	var k := glint_t / 0.32
+	if k <= 0.0 or k >= 1.0 or spr.modulate.a < 0.9: return
+	var r: int = [1, 2, 3, 2, 1][clampi(int(k * 5.0), 0, 4)]
+	FxDraw.star(glint.get_canvas_item(), Vector2(4, roundf(spr.offset.y) - 5), r, glint_col if r < 3 else FxDraw.c("foam", 2), FxDraw.c("foam", 2))
+
+func _physics_process(dt: float) -> void:
+	age += dt
+	spr.offset.y = roundf(-6 - abs(sin(age * 6.0)) * (4.0 if age < 0.5 else 1.5))      # 0.92.0: in whole pixels
+	glint_t -= dt
+	if glint_t < -1.6 - randf() * 0.4: glint_t = 0.32
+	if glint != null: glint.queue_redraw()
+	var d: Vector2 = world.player.position - position
+	var room := _room()
+	## 0.66.6: something you have no room for stays where it lies. It used to fly to you, bounce off and try again, with a message and a sound every
+	## four seconds, for as long as you stood near it. Now it lies still and dim, and you are told once: not again for that kind of thing until you
+	## have made room. Come back with space and it jumps to you as usual.
+	spr.modulate.a = 1.0 if room else 0.5
+	if not room:
+		spr.offset.y = -6
+		if age > 0.35 and d.length() < 26.0 and not world.player.dead and not told.has(item): told[item] = true; _full()
+		vel = vel.lerp(Vector2.ZERO, 6.0 * dt); position += vel * dt
+		if age > 120.0: queue_free()
+		return
+	told.erase(item)
+	if age > 0.35 and d.length() < 64.0 and not world.player.dead:
+		vel = vel.lerp(d.normalized() * 240.0, 12.0 * dt)
+		if d.length() < 9.0:
+			if puppet:                                                    # ask the game that holds it: it comes to whoever asked first
+				if not asked: asked = true; visible = false; Net.take(self)
+				return
+			_collect(); return
+	else: vel = vel.lerp(Vector2.ZERO, 6.0 * dt)
+	position += vel * dt
+	if age > 120.0: queue_free()
+
+func _room() -> bool:
+	## Whether the one walking over it can carry it: there is always room for gold and old cards.
+	if item == "essence": return G.bag().packs.size() < G.essence_cap()
+	if item in ["gold", "card"]: return true
+	return G.bag_room(item) > 0
+static var told := {}          # the kinds of thing the player has already been told there is no room for, until there is room again
+func _full() -> void:
+	if age > full_t:
+		full_t = age + 4.0; Sfx.play("error", 0.5)
+		G.toast.emit("Essence pouch full. Store it at home." if item == "essence" else "Bag full: no room for %s." % String(DB.ITEMS[item][0]).to_lower(), item)
+
+func _collect() -> bool:
+	if item == "card":
+		G.make_card(inst); world.number(position, "Old card: " + G.inst_name(inst), DB.RARITY_COL[inst.v].lightened(0.3)); G.toast.emit("Found an old card: %s." % G.inst_name(inst), "cards")
+	elif item == "gold": G.gain(int(inst.get("n", 1))); world.hud.got("gold", int(inst.get("n", 1)))
+	elif item == "essence":
+		if not G.add_essence(inst.get("b", G.state.start_biome), int(inst.get("g", 1))): _full(); return false
+		world.hud.got("essence", 1, G.essence_name(String(inst.get("b", G.state.start_biome)), int(inst.get("g", 1))), DB.ESSENCE_COL[int(inst.get("g", 1))]); world.puff(position, 6, DB.ESSENCE_COL[int(inst.get("g", 1))], 12.0, 0.4)
+	else:
+		if G.bag_add(item, 1) < 1: _full(); return false
+		world.hud.got(item, 1)
+	Sfx.play("coin" if item == "gold" else "pickup", 0.5); queue_free(); return true

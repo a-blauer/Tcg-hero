@@ -1,0 +1,851 @@
+extends Node
+## Playing together. One player hosts: theirs is the save, the clock and the shop's trade. Everyone else joins that game.
+##
+##  - The shop is one shop. Everything in the save but each tamer's own record (level, gear, look, where they stand) is shared:
+##    each game compares the shared state with what it last sent, a few times a second, and sends what changed. Counted things
+##    (gold, stock, tallies) are sent as "so many more", so two people can both add at once and nothing is lost.
+##  - Each island, cave and room is run by one of the players in it (the host says which: whoever was there first). That player's
+##    game moves the creatures and decides what drops; the others are shown the same creatures, strike them by asking the owner,
+##    and are struck by being told. When the owner leaves, another player there takes over where things stand.
+##  - A joiner's own record is kept in the host's save, so they come back as they left.
+const PORT := 24565
+const SKIP := ["player", "guests", "seats", "saved_at", "play_time", "version"]     # never shared: each tamer's own record, and what only the save file needs
+const COUNT := ["gold", "items", "stats", "time", "grades"]                            # under these a number is added to, not replaced
+signal roster                   # who is here changed
+signal welcomed(new_here: bool) # the host let us in; true if this tamer has never been in this game before
+signal failed(why: String)
+signal closed(why: String)
+var on := false
+var fx_seen := {}           # the kinds of ability effect other players have shown us (for the tests)
+var way := ""                   # the host's way in from the internet: "" not tried, "asking", "open" (the router opened it: see public), "shut" (it would not)
+var public := ""                # the address friends elsewhere join by, once the router has said what it is
+var _upnp: UPNP; var _upnp_thread: Thread
+var is_host := false
+var me := 1
+var uid := ""
+var my_name := "Hero"
+var peers := {}                 # peer id -> {"name", "uid", "av": what they last told us about themselves, "node": RemotePlayer or null, "area"}
+var owners := {}                # area -> the peer who runs it
+var shadow := {}                # the shared state as last sent or received
+var cre := {}                   # net id -> Creature
+var pik := {}                   # net id -> Pickup
+var mirror := {}                # the host's townsfolk, shown here: id -> Sprite2D
+var mirror_mark := {}           # 0.90.0: a mark over one of them: id -> Sprite2D
+var n_id := 0
+var t_ops := 0.0; var t_av := 0.0; var t_ent := 0.0; var t_rec := 0.0
+var relay := true               # false while showing something another game told us about, so it is not told back
+var last_area := ""
+var till := {}                  # the customer at the head of the line in the host's shop, for a joiner standing at the counter
+var seat := 0                   # which joiner this game is, as the host counts them: the numbers it gives to what it makes start from here
+var my_uid := 0
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	multiplayer.peer_connected.connect(_peer_in); multiplayer.peer_disconnected.connect(_peer_out)
+	multiplayer.connected_to_server.connect(func(): me = multiplayer.get_unique_id(); _patient(1); hello.rpc_id(1, uid, my_name, String(ProjectSettings.get_setting("application/config/version", ""))))
+	multiplayer.connection_failed.connect(_next_try)
+	multiplayer.server_disconnected.connect(func(): _reset(); closed.emit("The host closed the game."))
+	uid = String(G.settings.get("net_uid", "")); my_name = String(G.settings.get("net_name", "Hero"))
+	if uid == "": uid = "%08x%08x" % [randi(), randi()]; G.settings["net_uid"] = uid; G.save_settings()
+
+func main(): return get_tree().root.get_node_or_null("Main")
+func world(): var m = main(); return m.world if m != null and is_instance_valid(m.world) and m.world.player != null else null
+func client() -> bool: return on and not is_host
+func set_name_(n: String) -> void: my_name = n.strip_edges().substr(0, 14) if n.strip_edges() != "" else "Hero"; G.settings["net_name"] = my_name; G.save_settings()
+
+# ------------------------------------------------------------------ hosting and joining
+func host_start() -> String:
+	## Opens this game to others. Returns "" or what went wrong.
+	if on: return ""
+	var p := ENetMultiplayerPeer.new(); var err := p.create_server(PORT, 7)
+	if err != OK: return "Could not open the game to others (port %d is in use, or blocked)." % PORT
+	multiplayer.multiplayer_peer = p; on = true; is_host = true; me = 1; peers.clear(); owners.clear(); shadow = _shared(G.state)
+	if not G.state.has("guests"): G.state["guests"] = {}
+	_open_way(); _assign(); roster.emit(); return ""
+
+func _open_way() -> void:
+	## Asks the router to let friends in from the internet (UPnP), so the host has nothing to set up by hand. It takes a few seconds, so it is done aside.
+	if way == "asking" or way == "open": return
+	way = "asking"; public = ""
+	if _upnp_thread != null and _upnp_thread.is_started(): _upnp_thread.wait_to_finish()
+	_upnp_thread = Thread.new(); _upnp_thread.start(_ask_router)
+
+func _ask_router() -> void:
+	var u := UPNP.new(); var ok := false; var addr := ""
+	if u.discover(2500, 2, "InternetGatewayDevice") == UPNP.UPNP_RESULT_SUCCESS and u.get_gateway() != null and u.get_gateway().is_valid_gateway():
+		ok = u.add_port_mapping(PORT, PORT, "TCG Hero", "UDP", 0) == UPNP.UPNP_RESULT_SUCCESS
+		if ok: addr = u.query_external_address()
+	_router_said.call_deferred(u, ok, addr)
+
+func _router_said(u: UPNP, ok: bool, addr: String) -> void:
+	_upnp = u if ok else null; public = addr if ok else ""; way = "open" if ok and addr != "" else "shut"
+	if way == "shut" and on and is_host: _ask_outside()
+	if on and is_host: roster.emit(); G.toast.emit(("Join code %s. It's in your Esc menu." % join_code()) if way == "open" else "Join code %s (local network only). It's in your Esc menu." % join_code(), "house")
+
+func _close_way() -> void:
+	if _upnp != null: _upnp.delete_port_mapping(PORT, "UDP"); _upnp = null
+	if way != "asking": way = ""; public = ""
+
+# ---- the join code (0.52.0) ----
+## One code the host reads out or pastes to a friend, in place of an address. It holds both ways to the host's game: the address the internet sees
+## and the address on the host's own network, with a check letter, as fifteen letters and digits: ABCDE-FGHJK-MNPQR. The friend's game tries the
+## likelier way first (the home network if it looks like they share one, otherwise the internet) and then the other. A code cannot get through a
+## router that will not let the game in: it only saves anyone typing an address.
+const CODE_ABC := "0123456789ABCDEFGHJKMNPQRSTVWXYZ"      # no I, L, O or U: read aloud or typed, nothing in it is mistaken for anything else
+var seen_from_out := ""             # the address the internet sees this computer at, asked of a public service when the router will not say
+var _tries := []                    # addresses still to try for the code being joined by
+var _try_t := 0.0                   # how long the try now under way has been going
+
+static func _ip_bytes(a: String) -> Array:
+	var p := a.split("."); return [int(p[0]), int(p[1]), int(p[2]), int(p[3])] if p.size() == 4 and a.is_valid_ip_address() else [0, 0, 0, 0]
+static func code_make(out_addr: String, home_addr: String) -> String:
+	var b: Array = _ip_bytes(out_addr) + _ip_bytes(home_addr); var sum := 7
+	for v in b: sum = (sum * 31 + int(v)) % 251
+	b.append(sum); var bits := ""
+	for v in b:
+		for k in range(7, -1, -1): bits += "1" if (int(v) >> k) & 1 else "0"
+	bits += "000"; var s := ""                                        # 72 bits and three spare make fifteen letters of five bits
+	for i in 15: s += CODE_ABC[("0b" + bits.substr(i * 5, 5)).bin_to_int()]
+	return "%s-%s-%s" % [s.substr(0, 5), s.substr(5, 5), s.substr(10, 5)]
+static func code_read(code: String) -> Dictionary:
+	## {"out": address or "", "home": address or ""} from a join code, or {} if it is not one (a letter wrong, or not a code at all).
+	var s := code.to_upper().replace("-", "").replace(" ", "").replace("O", "0").replace("I", "1").replace("L", "1")
+	if s.length() != 15: return {}
+	var bits := ""
+	for ch in s:
+		var v := CODE_ABC.find(ch)
+		if v < 0: return {}
+		for k in range(4, -1, -1): bits += "1" if (v >> k) & 1 else "0"
+	var b := []
+	for i in 9: b.append(("0b" + bits.substr(i * 8, 8)).bin_to_int())
+	var sum := 7
+	for i in 8: sum = (sum * 31 + int(b[i])) % 251
+	if sum != int(b[8]): return {}
+	var out_a := "%d.%d.%d.%d" % [b[0], b[1], b[2], b[3]]; var home_a := "%d.%d.%d.%d" % [b[4], b[5], b[6], b[7]]
+	return {"out": "" if out_a == "0.0.0.0" else out_a, "home": "" if home_a == "0.0.0.0" else home_a}
+func home_address() -> String:
+	## This computer's address on its own network: a private one if it has one (192.168, 10, 172.16 to 31), else the first it has.
+	var all := addresses()
+	for a in all:
+		var p: Array = _ip_bytes(a)
+		if p[0] == 192 and p[1] == 168 or p[0] == 10 or (p[0] == 172 and p[1] >= 16 and p[1] <= 31): return a
+	return "" if all.is_empty() else String(all[0])
+func join_code() -> String:
+	## The code for the game this computer is hosting.
+	return code_make(public if public != "" else seen_from_out, home_address())
+func code_ready() -> bool: return way != "asking" and (public != "" or seen_from_out != "" or way == "shut")
+func _ask_outside() -> void:
+	## The router would not say what the internet sees this computer as: ask a public service, so the code can still carry it (for a host who has opened the port by hand).
+	var h := HTTPRequest.new(); h.timeout = 6.0; add_child(h)
+	h.request_completed.connect(func(_r, status, _h, body):
+		var a := (body as PackedByteArray).get_string_from_utf8().strip_edges()
+		if status == 200 and a.is_valid_ip_address() and a.count(".") == 3: seen_from_out = a; roster.emit()
+		h.queue_free())
+	if h.request("https://api.ipify.org") != OK: h.queue_free()
+func join_by(text: String) -> String:
+	## Joins by whatever the friend was given: a join code, or an address typed out.
+	var c := code_read(text)
+	if c.is_empty(): _tries = []; return join(text)
+	var mine: Array = _ip_bytes(home_address()); var theirs: Array = _ip_bytes(String(c.home)); var same_house: bool = c.home != "" and mine[0] == theirs[0] and mine[1] == theirs[1] and mine[2] == theirs[2]
+	var order := [c.home, c.out] if same_house else [c.out, c.home]; _tries = order.filter(func(a): return String(a) != "")
+	if _tries.is_empty(): return "That code has no address. Ask the host for a new one."
+	G.settings["net_last"] = text.strip_edges().to_upper(); G.save_settings()
+	return _try_now()
+func _try_now() -> String:
+	var a := String(_tries.pop_front()); if on: leave()
+	var p := ENetMultiplayerPeer.new()
+	if p.create_client(a, PORT) != OK: return _try_now() if not _tries.is_empty() else "That code is not valid."
+	multiplayer.multiplayer_peer = p; on = true; is_host = false; _try_t = 0.0; return ""
+func _next_try() -> void:
+	## A way in did not answer: try the code's other one, or give up.
+	if not _tries.is_empty():
+		var keep := _tries.duplicate(); _reset(); _tries = keep
+		if _try_now() == "": return
+	_reset(); _tries = []
+	failed.emit("Couldn't reach that game. Check the code and the host's router.")
+func _try_tick(dt: float) -> void:
+	# six seconds is long enough for a game that is there to answer: after that, on to the code's other address
+	if on and not is_host and not _tries.is_empty() and multiplayer.multiplayer_peer != null and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTING:
+		_try_t += dt
+		if _try_t > 6.0: multiplayer.multiplayer_peer.close(); _next_try()
+
+func join(address: String) -> String:
+	if on: leave()
+	var p := ENetMultiplayerPeer.new(); var err := p.create_client(address.strip_edges(), PORT)
+	if err != OK: return "That address is not valid."
+	multiplayer.multiplayer_peer = p; on = true; is_host = false; G.settings["net_last"] = address.strip_edges(); G.save_settings(); return ""
+
+func _exit_tree() -> void:
+	_close_way()
+	if _upnp_thread != null and _upnp_thread.is_started(): _upnp_thread.wait_to_finish()
+
+func leave() -> void:
+	if is_host: _close_way()
+	if client() and world() != null: world().store_player(); record_.rpc_id(1, uid, G.state.player)
+	if multiplayer.multiplayer_peer != null: multiplayer.multiplayer_peer.close()
+	_reset()
+
+func _reset() -> void:
+	for id in peers:
+		if is_instance_valid(peers[id].get("node")): peers[id].node.queue_free()
+	for k in mirror:
+		if is_instance_valid(mirror[k]): mirror[k].queue_free()
+	peers.clear(); owners.clear(); cre.clear(); pik.clear(); mirror.clear(); till = {}; on = false; is_host = false; me = 1; multiplayer.multiplayer_peer = null; roster.emit()
+
+func addresses() -> Array:
+	## The addresses others on the same network can join by.
+	var out := []
+	for a in IP.get_local_addresses():
+		if a.count(".") == 3 and not a.begins_with("127.") and not a.begins_with("169.254."): out.append(a)
+	return out
+
+func names() -> Array:
+	var out := [my_name + " (you)"]
+	for id in peers: out.append(String(peers[id].get("name", "Hero")))
+	return out
+
+func _patient(id: int) -> void:
+	## 0.92.0: building the world on joining (or on a slow computer, a zone) can hold a game up for several seconds. The network's own default
+	## gives up on a player after about five seconds without an answer, and the joiner was dropped while their world was still being laid out.
+	## Now a player is let go only after 30 seconds without an answer (60 at most for a message that is never answered).
+	var ep := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if ep == null: return
+	var pp := ep.get_peer(id)
+	if pp != null: pp.set_timeout(32, 30000, 60000)
+
+func _peer_in(id: int) -> void:
+	if is_host: _patient(id)
+	if not is_host and id != 1 and not peers.has(id): peers[id] = {"name": "Hero", "uid": "", "av": {}, "node": null, "area": ""}
+
+func _peer_out(id: int) -> void:
+	if not peers.has(id): return
+	var nm := String(peers[id].get("name", "Hero"))
+	if is_instance_valid(peers[id].get("node")): peers[id].node.queue_free()
+	peers.erase(id); roster.emit(); G.toast.emit("%s left the game." % nm, "house")
+	if is_host: _assign()
+
+@rpc("any_peer", "reliable")
+func hello(uid_: String, name_: String, ver: String) -> void:
+	if not is_host: return
+	var id := multiplayer.get_remote_sender_id()
+	if ver != String(ProjectSettings.get_setting("application/config/version", "")): refuse.rpc_id(id, "The host is playing version %s. You have %s." % [String(ProjectSettings.get_setting("application/config/version", "")), ver]); return
+	peers[id] = {"name": name_.substr(0, 14), "uid": uid_, "av": {}, "node": null, "area": ""}
+	var rec = (G.state.get("guests", {}) as Dictionary).get(uid_)
+	var seats: Array = G.state.get("seats", [])
+	if not seats.has(uid_): seats.append(uid_); G.state["seats"] = seats
+	welcome.rpc_id(id, _shared(G.state), rec if rec != null else {}, owners, _roster(), seats.find(uid_) + 1)
+	roster_.rpc(_roster()); roster.emit(); G.toast.emit("%s joined the game." % name_.substr(0, 14), "house")
+
+@rpc("authority", "reliable")
+func refuse(why: String) -> void:
+	leave(); failed.emit(why)
+
+@rpc("authority", "reliable")
+func welcome(shared: Dictionary, rec: Dictionary, owners_: Dictionary, roster__: Dictionary, seat_: int) -> void:
+	G.slot = -1; G.state = _copy(shared); shadow = _copy(shared); owners = owners_; _take_roster(roster__)
+	seat = seat_; my_uid = _top_uid(G.state, seat * 10000000) - seat * 10000000
+	G.state["player"] = rec if not rec.is_empty() else G.fresh_player()
+	G.state.player["x"] = 0.0; G.state.player["y"] = float((DB.OVER + 10) * DB.TILE)      # you come in at the shop's door
+	G.offline_report = {}; G.recalc(); welcomed.emit(rec.is_empty())
+
+func _top_uid(v, base: int) -> int:
+	## The highest number already given out in a joiner's own range, so they carry on from it.
+	var top := base
+	if v is Dictionary:
+		if v.has("uid") and int(v.uid) > base and int(v.uid) < base + 10000000: top = int(v.uid)
+		for k in v: top = maxi(top, _top_uid(v[k], base))
+	elif v is Array:
+		for e in v: top = maxi(top, _top_uid(e, base))
+	return top
+
+func _roster() -> Dictionary:
+	var out := {1: my_name}
+	for id in peers: out[id] = peers[id].name
+	return out
+
+@rpc("authority", "reliable")
+func roster_(r: Dictionary) -> void: _take_roster(r); roster.emit()
+
+func _take_roster(r: Dictionary) -> void:
+	for id in r:
+		if int(id) == me: continue
+		if not peers.has(int(id)): peers[int(id)] = {"name": String(r[id]), "uid": "", "av": {}, "node": null, "area": ""}
+		else: peers[int(id)].name = String(r[id])
+
+func record_now() -> void:
+	## 0.79.0: a joiner who has just moved gold or things between themselves and the shop tells the host their own record at once,
+	## not at the next six-second turn: if the line drops in between, nothing is kept twice.
+	if not client(): return
+	var w = world()
+	if w == null: return
+	w.store_player(); record_.rpc_id(1, uid, G.state.player); t_rec = 6.0
+@rpc("any_peer", "reliable")
+func record_(uid_: String, rec: Dictionary) -> void:
+	## A joiner's own tamer, kept in the host's save.
+	if is_host and uid_ != "": G.state["guests"][uid_] = rec
+
+# ------------------------------------------------------------------ the shared state
+func _copy(v):
+	return v.duplicate(true) if (v is Dictionary or v is Array) else v
+
+func _shared(st: Dictionary) -> Dictionary:
+	var out := {}
+	for k in st:
+		if not SKIP.has(k): out[k] = _copy(st[k])
+	return out
+
+func _keyed(a) -> bool: return a is Array and not a.is_empty() and a[0] is Dictionary and a[0].has("uid")
+
+func _diff(a, b, path: Array, out: Array, counting: bool) -> void:
+	## What turns a into b, as a list of [path, kind, value].
+	if a is Dictionary and b is Dictionary:
+		for k in b:
+			if not a.has(k): out.append([path + [k], "set", _copy(b[k])])
+			else: _diff(a[k], b[k], path + [k], out, counting or (path.is_empty() and COUNT.has(k)))
+		for k in a:
+			if not b.has(k): out.append([path + [k], "del", null])
+	elif a is Array and b is Array:
+		if (_keyed(a) or _keyed(b)) and (a.is_empty() or _keyed(a)) and (b.is_empty() or _keyed(b)):      # things with a number of their own: added, taken away or changed one by one
+			var ia := {}; var ib := {}
+			for e in a: ia[int(e.uid)] = e
+			for e in b: ib[int(e.uid)] = e
+			for u in ib:
+				if not ia.has(u): out.append([path, "ins", _copy(ib[u])])
+				else: _diff(ia[u], ib[u], path + ["#%d" % u], out, counting)
+			for u in ia:
+				if not ib.has(u): out.append([path, "rem", u])
+		elif a.size() == b.size():
+			for i in a.size(): _diff(a[i], b[i], path + [i], out, counting)
+		else:                                                          # a plain list that grew or shrank: say what left it and what joined it
+			var left := []; var sb := []
+			for e in b: sb.append(JSON.stringify(e))
+			for e in a:
+				var i := sb.find(JSON.stringify(e))
+				if i >= 0: sb[i] = null
+				else: left.append(e)
+			for e in left: out.append([path, "ldel", _copy(e)])
+			for i in sb.size():
+				if sb[i] != null: out.append([path, "ladd", _copy(b[i])])
+	elif (a is int or a is float) and (b is int or b is float):
+		if not is_equal_approx(float(a), float(b)): out.append([path, "add", b - a] if counting else [path, "set", b])
+	elif typeof(a) != typeof(b) or a != b: out.append([path, "set", _copy(b)])
+
+func _step(cur, key):
+	if cur is Dictionary: return cur.get(key)
+	if cur is Array:
+		if key is String and String(key).begins_with("#"):
+			var u := int(String(key).substr(1))
+			for e in cur:
+				if e is Dictionary and int(e.get("uid", -1)) == u: return e
+			return null
+		return cur[int(key)] if int(key) >= 0 and int(key) < cur.size() else null
+	return null
+
+func _apply(root: Dictionary, op: Array) -> void:
+	var path: Array = op[0]; var kind: String = op[1]; var val = op[2]; var cur = root
+	var whole: bool = kind in ["ins", "rem", "ladd", "ldel"]
+	for i in (path.size() if whole else path.size() - 1):
+		cur = _step(cur, path[i])
+		if cur == null: return
+	var key = null if whole else path[-1]
+	if cur is Array and not whole:
+		if key is String and String(key).begins_with("#"):
+			var u := int(String(key).substr(1)); key = -1
+			for i in cur.size():
+				if cur[i] is Dictionary and int(cur[i].get("uid", -1)) == u: key = i
+		if int(key) < 0 or int(key) >= cur.size(): return
+	match kind:
+		"set": cur[key] = _copy(val)
+		"del":
+			if cur is Dictionary: cur.erase(key)
+		"add": cur[key] = (cur.get(key, 0) if cur is Dictionary else cur[key]) + val
+		"ins":
+			if cur is Array and not cur.any(func(e): return e is Dictionary and int(e.get("uid", -1)) == int(val.uid)): cur.append(_copy(val))
+		"rem":
+			if cur is Array:
+				for i in cur.size():
+					if cur[i] is Dictionary and int(cur[i].get("uid", -1)) == int(val): cur.remove_at(i); break
+		"ladd":
+			if cur is Array: cur.append(_copy(val))
+		"ldel":
+			if cur is Array:
+				var s := JSON.stringify(val)
+				for i in cur.size():
+					if JSON.stringify(cur[i]) == s: cur.remove_at(i); break
+
+func changes() -> Array:
+	## What has changed in the shared state since it was last sent.
+	var ops := []
+	for k in G.state:
+		if SKIP.has(k): continue
+		if not shadow.has(k): ops.append([[k], "set", _copy(G.state[k])])
+		else: _diff(shadow[k], G.state[k], [k], ops, COUNT.has(k))
+	for k in shadow:
+		if not G.state.has(k): ops.append([[k], "del", null])
+	return ops
+
+func _send_ops() -> void:
+	var ops := changes()
+	if ops.is_empty(): return
+	for op in ops: _apply(shadow, op)
+	if is_host: ops_.rpc(ops)
+	else: ops_.rpc_id(1, ops)
+
+@rpc("any_peer", "reliable")
+func ops_(ops: Array) -> void:
+	var from := multiplayer.get_remote_sender_id()
+	if not is_host and from != 1: return
+	for op in ops: _apply(G.state, op); _apply(shadow, op)
+	if is_host:
+		for id in peers:
+			if id != from: ops_.rpc_id(id, ops)
+	_after(ops)
+
+func _after(ops: Array) -> void:
+	## The shop here is made to match what another player changed.
+	var tops := {}
+	for op in ops: tops[String(op[0][0])] = true
+	if tops.has("buildings") or tops.has("studies") or tops.has("relics") or tops.has("hall_level") or tops.has("crew"): G.recalc()
+	var w = world()
+	if w != null:
+		if tops.has("hall_level"): w.rebuild_shop()
+		if tops.has("buildings") or tops.has("hall_level"): w.town.net_sync()
+		if tops.has("cut"): w.net_cut()
+		if tops.has("poi"): w.poi_refresh()
+	if tops.has("journal"): G.journal_changed.emit()
+	tops.erase("time"); tops.erase("play_time")                       # the host's clock ticks many times a second: that alone is no reason to lay every open window out again
+	if not tops.is_empty(): G.changed.emit()
+
+@rpc("any_peer", "reliable")
+func flag_(key: String) -> void:
+	## A joiner did something the journal was waiting for: the host's journal is the one that turns the page.
+	if is_host: G.flag(key)
+
+# ------------------------------------------------------------------ where everyone is
+func area() -> String:
+	var w = world()
+	if w == null: return ""
+	return ("z%d" % int(w.zone.get("slot", -1))) if not w.zone.is_empty() else String(w.isle_at(w.player.position))
+
+func mine() -> bool:
+	## Whether this game runs the creatures of the place its player is in.
+	return not on or int(owners.get(area(), 0)) == me
+
+func here() -> Array:
+	## The peers in the same place as this game's player.
+	var out := []; var a := area()
+	for id in peers:
+		if String(peers[id].get("area", "")) == a and a != "": out.append(id)
+	return out
+
+func _assign() -> void:
+	## The host says who runs each place: whoever is already running it, for as long as they stay; then anyone else who is there.
+	var present := {}; var a := area()
+	if a != "": present[a] = [1]
+	for id in peers:
+		var pa := String(peers[id].get("area", ""))
+		if pa != "": present[pa] = (present.get(pa, []) as Array) + [id]
+	var changed := false
+	for k in owners.keys():
+		if not present.has(k): owners.erase(k); changed = true
+		elif not (present[k] as Array).has(int(owners[k])): owners[k] = (present[k] as Array).min(); changed = true
+	for k in present:
+		if not owners.has(k): owners[k] = (present[k] as Array)[0]; changed = true
+	if changed: owners_.rpc(owners); _owning()
+
+@rpc("authority", "reliable")
+func owners_(o: Dictionary) -> void: owners = o; _owning()
+
+func _owning() -> void:
+	## If the place this player is in has just become theirs to run, what was only shown here comes to life where it stands.
+	var w = world()
+	if w == null or not mine(): return
+	for c in w.creatures:
+		if is_instance_valid(c) and c.puppet: c.puppet = false; c.home = c.position
+	for p in get_tree().get_nodes_in_group("net_pick"):
+		if p.puppet: p.puppet = false
+
+func _avatar() -> Dictionary:
+	var w = world(); var p = w.player
+	return {"a": area(), "p": p.position, "f": p.body.frame, "fl": p.body.flip_h, "lk": p.look, "w": p.worn_now.slice(0, 3), "hp": p.hp, "mh": G.max_hp(), "d": p.dead, "lv": int(G.state.player.level),
+		"wt": String(p.weapon.texture.resource_path) if p.weapon.texture != null else "", "wm": p.weapon.self_modulate, "wo": p.weapon.offset, "h": [p.hand.position, p.hand.rotation, p.weapon.flip_v, p.lz[0], p.hand.visible],
+		"h2": [p.hand2.position, p.hand2.rotation, p.weapon2.flip_v, p.lz[1], p.hand2.visible], "sh": [p.shield.position, p.shield.visible, p.lz[2], p.shield.frame, p.shield.texture == DB.t("actors/w_shield_back_g")], "arm": p.arm_data, "sl": p.sleeve_col, "gl": p.glove_col, "bp": p.body.position, "bs": p.body.scale,
+		"mt": [p.mount_id if p.riding else "", p.mount_f, p.mount_row, p.mount_flip, p.rig.position, p.mount_spr.position, p.leg_cols],
+		"fxs": [p.rage_t, p.ward_hp, p.thorn_t, p.aim, p.snare_t], "ws": w.town.hand_uid() if w.town != null else -1}      # 0.88.0: ws: the station they are working by hand, which runs in everyone's game
+
+const AV_LOOK := ["lk", "w", "sl", "gl", "wt", "wm"]      # 0.92.0: how a player looks changes seldom and is big: it goes reliably, apart from the 15-a-second update
+var t_avl := 0.0; var avl_sent := 0
+
+@rpc("any_peer", "unreliable_ordered", "call_remote", 1)
+func av_(d: Dictionary) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if not peers.has(id): return
+	var m := d.duplicate(); m.merge(peers[id].get("look", {}), true)      # 0.92.0: the moving part, with their look laid over it
+	peers[id].av = m; peers[id].area = String(d.get("a", ""))
+
+@rpc("any_peer", "reliable", "call_remote")
+func avl_(d: Dictionary) -> void:
+	## 0.92.0: their look (face, hair, clothes, what they hold): sent when it changes and every two seconds, so it always arrives whole.
+	## (Sent with the moving part it came to more than one network packet, 15 times a second, and on a busy or poor line it could be lost
+	## every time: then the other player never appeared.)
+	var id := multiplayer.get_remote_sender_id()
+	if not peers.has(id): return
+	peers[id]["look"] = d
+	if not (peers[id].av as Dictionary).is_empty(): (peers[id].av as Dictionary).merge(d, true)
+
+func _send_av(dt: float) -> void:
+	var full := _avatar(); var core := {}; var look := {}
+	for k in full:
+		if k in AV_LOOK: look[k] = full[k]
+		else: core[k] = full[k]
+	av_.rpc(core)
+	t_avl -= dt; var h := hash(look)
+	if h != avl_sent or t_avl <= 0.0: avl_sent = h; t_avl = 2.0; avl_.rpc(look)
+
+func _puppets() -> void:
+	## Everyone in the same place as this player is shown; everyone else is not.
+	var w = world()
+	if w == null: return
+	var a := area()
+	for id in peers:
+		var pr: Dictionary = peers[id]; var n = pr.get("node"); var same: bool = String(pr.get("area", "")) == a and a != "" and not (pr.av as Dictionary).is_empty() and (pr.av as Dictionary).has("lk")      # 0.92.0: and their look has come
+		if same and not is_instance_valid(n):
+			n = RemotePlayer.new(); n.world = w; n.peer = id; n.label = String(pr.name); n.position = pr.av.p; w.ents.add_child(n); pr["node"] = n
+		elif not same and is_instance_valid(n): n.queue_free(); pr["node"] = null
+		if same and is_instance_valid(n): n.take(pr.av)
+
+# ------------------------------------------------------------------ creatures, drops and townsfolk
+func _send_ents() -> void:
+	var w = world(); var to := here()
+	if w == null or to.is_empty(): return
+	var a := area(); var cl := []; var pl := []; var np := []
+	if mine():
+		for c in w.creatures:
+			if not is_instance_valid(c) or c.puppet or c.state == Creature.S_DEAD: continue
+			if c.net_id == "": n_id += 1; c.net_id = "%d_%d" % [me, n_id]; cre[c.net_id] = c
+			cl.append(c.net_pack())
+		for p in get_tree().get_nodes_in_group("net_pick"):
+			if p.puppet or p.is_queued_for_deletion(): continue
+			if p.net_id == "": n_id += 1; p.net_id = "%d_%d" % [me, n_id]; pik[p.net_id] = p
+			pl.append([p.net_id, p.item, p.inst, p.position])
+	if not mine(): return
+	for id in to: ents_.rpc_id(id, a, cl, pl)
+
+func anyone_in(a: String) -> bool:
+	## Whether any other player is in a place.
+	if not on: return false
+	for id in peers:
+		if String(peers[id].get("area", "")) == a: return true
+	return false
+
+func _area_of(w, pos: Vector2) -> String:
+	## Which place a spot belongs to, for the shop and the open ground.
+	return ("z%d" % World.SHOP_SLOT) if pos.y >= World.OH * World.T else String(w.isle_at(pos))
+
+func _send_folk() -> void:
+	## The shop's customers and staff and the people in the street are in the host's game. Whoever is in the shop or a town is shown
+	## them, wherever the host's own tamer happens to be.
+	var w = world()
+	if w == null or not is_host or peers.is_empty(): return
+	var wanted := {}
+	for id in peers:
+		var pa := String(peers[id].get("area", ""))
+		if pa != "": wanted[pa] = (wanted.get(pa, []) as Array) + [id]
+	if wanted.is_empty(): return
+	var by := {}; var who := {}                                       # who can be spoken to: the people of the square, and the staff
+	for i in w.town.walkers.size():
+		if not w.town.walkers[i].child: who[w.town.walkers[i].n.get_instance_id()] = ["w", i, String(w.town.walkers[i].name)]
+	for i in w.town.folk.size(): who[w.town.folk[i].n.get_instance_id()] = ["f", i, String(w.town.folk[i].h.name)]
+	for n in w.ents.get_children():
+		if not (n is Sprite2D) or not n.visible or n.texture == null or n.has_meta("net_mirror") or not String(n.texture.resource_path).contains("/actors/"): continue
+		var a := _area_of(w, n.position)
+		if not wanted.has(a): continue
+		var labs := []
+		for l in n.get_children():
+			if l is Label and l.visible and (l.text != "" or l.has_meta("mark")):
+				var bar = l.get_node_or_null("wait")
+				labs.append([l.text, l.position, l.size, l.get_theme_font_size("font_size"), l.get_theme_color("font_color"), bar.size.x if bar != null else -1.0, bar.color if bar != null else Color.WHITE, l.get_meta("mark", []), (l.get_node("wants").get_meta("kinds", []) if l.has_node("wants") else [])])      # 0.90.0: and the picture held up over a repair, and what they are buying
+				for sub in l.get_children():                              # what is written under or over it: the name of a customer you know
+					if sub is Label and sub.visible and sub.text != "": labs.append([sub.text, l.position + sub.position, sub.size, sub.get_theme_font_size("font_size"), sub.get_theme_color("font_color"), -1.0, Color.WHITE])
+		var marks := []                                                   # 0.90.0: small marks over a customer (the heart of one the Snack Bar served)
+		for m in n.get_children():
+			if m is Sprite2D and m.has_meta("mark"): marks.append([String(m.get_meta("mark")), m.position])
+		by[a] = (by.get(a, []) as Array) + [[n.get_instance_id(), String(n.texture.resource_path), n.hframes, n.vframes, n.frame, n.position, n.flip_h, n.self_modulate, n.offset, n.scale, labs, who.get(n.get_instance_id(), []), marks, float(n.get_meta("vary", -1.0))]]      # 0.92.0: and the colours a townsperson is dressed in
+	var shop := "z%d" % World.SHOP_SLOT; var head := {}
+	if wanted.has(shop) and not w.town.queue.is_empty() and w.town.queue[0].get("ready", false):      # who is at the counter, so a joiner can serve them
+		var c: Dictionary = w.town.queue[0]
+		head = {"cid": c.n.get_instance_id(), "what": w.town.carrying(c).to_lower() if not c.has("card") else w.town.carrying(c), "bill": w.town.bill(c), "price": int(c.get("price", 0)), "exact": c.get("exact", false), "kind": String(c.get("kind", "browser")),
+			"goods": c.get("goods", []), "haggled": c.get("haggled", false), "behind": w.town.queue.size() - 1}
+		if c.has("card"): head["card"] = c.card
+		w.town.counter_ready(c)                                          # a joiner gets the whole counter: who this is, what they think of the shop, and how the haggling stands
+		for k in ["also_gold", "also_words", "who", "open", "limit", "margin", "pat", "pat0", "settled", "deal", "greeted", "chatted", "names", "crossed", "said", "last", "drop", "pickup"]:      # 0.90.0: and a repair
+			if c.has(k): head[k] = c[k]
+		head["perks"] = [G.perk("read_room") > 0.0]
+	for a in wanted:
+		for id in wanted[a]: folk_.rpc_id(id, a, by.get(a, []), head if a == shop else {})
+
+@rpc("authority", "reliable", "call_remote", 2)
+func folk_(a: String, np: Array, head: Dictionary) -> void:
+	var w = world()
+	if w == null or a != area(): return
+	till = head; var seen_n := {}
+	for e in np:
+		var id := int(e[0]); seen_n[id] = true; var s = mirror.get(id)
+		if not is_instance_valid(s): s = Sprite2D.new(); s.set_meta("net_mirror", true); w.ents.add_child(s); mirror[id] = s
+		s.texture = load(String(e[1])); s.hframes = int(e[2]); s.vframes = int(e[3]); s.frame = int(e[4]); s.position = e[5]; s.flip_h = bool(e[6]); s.self_modulate = e[7]; s.offset = e[8]; s.scale = e[9]
+		if e.size() > 13 and float(e[13]) != float(s.get_meta("vary", -2.0)): Looks.vary(s, String(e[1]), float(e[13]))
+		var labs: Array = e[10]
+		if (e[11] as Array).is_empty(): s.remove_meta("talk")
+		else: s.set_meta("talk", e[11])
+		var mks: Array = e[12] if e.size() > 12 else []                  # 0.90.0: a mark over this customer (the heart of one the Snack Bar served), kept beside them
+		var mk = mirror_mark.get(id)
+		if mks.is_empty():
+			if is_instance_valid(mk): mk.queue_free()
+			mirror_mark.erase(id)
+		else:
+			if not is_instance_valid(mk): mk = Sprite2D.new(); mk.scale = Vector2(0.5, 0.5) * Vector2(e[9]); mk.z_index = 2; w.ents.add_child(mk); mirror_mark[id] = mk
+			mk.texture = DB.icon(String(mks[0][0])); mk.position = s.position + Vector2(mks[0][1]) * Vector2(e[9])
+		while s.get_child_count() > labs.size(): var old = s.get_child(s.get_child_count() - 1); s.remove_child(old); old.queue_free()
+		for i in labs.size():
+			var l: Label
+			if i < s.get_child_count(): l = s.get_child(i)
+			else:
+				l = Label.new(); l.theme = DB.theme; l.add_theme_font_override("font", DB.fonts["Jersey15-Regular"]); l.add_theme_color_override("font_outline_color", Color("1a1420")); l.add_theme_constant_override("outline_size", 4)
+				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.z_index = 20; var bar := ColorRect.new(); bar.name = "wait"; bar.position = Vector2(2, 15); bar.size = Vector2(20, 2); l.add_child(bar); s.add_child(l)
+			var d: Array = labs[i]; l.text = String(d[0]); l.position = d[1]; l.size = d[2]; l.add_theme_font_size_override("font_size", int(d[3])); l.add_theme_color_override("font_color", d[4])
+			var b: ColorRect = l.get_node("wait"); b.visible = float(d[5]) >= 0.0; b.size.x = maxf(0.0, float(d[5])); b.color = d[6]
+			var lm: Array = d[7] if d.size() > 7 else []; var ic = l.get_node_or_null("icon")      # 0.90.0
+			if lm.is_empty() and ic != null: ic.queue_free()
+			elif not lm.is_empty():
+				if ic == null: ic = Sprite2D.new(); ic.name = "icon"; l.add_child(ic)
+				ic.texture = Town.mark_tex(String(lm[0])); ic.position = lm[1]
+			var wk: Array = d[8] if d.size() > 8 else []; var wr = l.get_node_or_null("wants")      # 0.90.0: the icons over a customer of what they are buying
+			if wr != null and (wk.is_empty() or wr.get_meta("kinds", []) != wk): l.remove_child(wr); wr.queue_free(); wr = null
+			if wr == null and not wk.is_empty(): wr = Town.wants_row(wk); l.add_child(wr)
+	for id in mirror.keys():
+		if not seen_n.has(id):
+			if is_instance_valid(mirror[id]): mirror[id].queue_free()
+			mirror.erase(id)
+			if is_instance_valid(mirror_mark.get(id)): mirror_mark[id].queue_free()
+			mirror_mark.erase(id)
+
+@rpc("any_peer", "reliable")
+func sale_(what: String, cid: int, price: int, text: String) -> void:
+	## A joiner at the counter: hold the customer while they talk, change the price they agreed, ring it up, or send them away.
+	var w = world(); var from := multiplayer.get_remote_sender_id()
+	if w == null or not is_host: return
+	for c in w.town.queue:
+		if is_instance_valid(c.n) and c.n.get_instance_id() == cid:
+			match what:
+				"hold": c["serving"] = 1.2
+				"price": c["price"] = price; c["haggled"] = true; w.town.bubble(c)
+				"name", "greet", "chat", "ask": w.town.counter_do(c, what, price, text)      # said by a joiner, done here where the customer is
+				"sell":
+					w.town.serve(c, int(c.price) if c.has("card") else price, true, String(peers.get(from, {}).get("name", "A friend")))      # at the price agreed here, whatever the joiner's screen last showed
+					told_.rpc_id(from, "toast", [w.town.last_sale, "gold"])
+				"out": w.town.walk_out(c, text)
+			return
+
+@rpc("any_peer", "reliable")
+func talk_(kind: String, i: int) -> void:
+	## A joiner spoke to one of the staff or someone in the street: they turn to that player and answer them.
+	var w = world(); var from := multiplayer.get_remote_sender_id()
+	if w == null or not is_host or not peers.has(from) or (peers[from].av as Dictionary).is_empty(): return
+	var at: Vector2 = peers[from].av.p; var line := ""
+	if kind == "w" and i >= 0 and i < w.town.walkers.size(): line = w.town.gossip_line(i, at)
+	elif kind == "f" and i >= 0 and i < w.town.folk.size(): line = w.town.talk_line(i, at)
+	if line != "": told_.rpc_id(from, "toast", [line, "house"])
+
+func fx(k: String, pos: Vector2, cfg: Dictionary) -> void:
+	## This player used an ability: the others here see and hear it. Only the picture is sent; what it does is done in the caster's game.
+	if not on: return
+	var c := {}
+	for key in cfg:
+		if not String(key) in ["owner_p", "owner_c"]: c[key] = cfg[key]
+	for id in here(): fx_.rpc_id(id, k, pos, c)
+
+@rpc("any_peer", "reliable")
+func fx_(k: String, pos: Vector2, c: Dictionary) -> void:
+	var w = world(); var from := multiplayer.get_remote_sender_id()
+	if w == null or not peers.has(from) or not is_instance_valid(peers[from].get("node")) or not DB.SKILL_FX.has(k): return
+	var cfg := {}
+	for key in c:
+		if String(key) in ["rank", "dmg", "radius", "dir", "to"]: cfg[key] = c[key]      # nothing else is taken from another machine
+	cfg["echo"] = true; cfg["owner_p"] = peers[from].node
+	if k == "mark":
+		var best = null; var bd := 48.0
+		for o in w.creatures:
+			if is_instance_valid(o) and o.state != Creature.S_DEAD and o.position.distance_to(pos) < bd: bd = o.position.distance_to(pos); best = o
+		if best == null: return
+		cfg["owner_c"] = best
+	fx_seen[k] = int(fx_seen.get(k, 0)) + 1; SkillFx.cast(w, k, pos, cfg)
+
+func chop(i: int) -> void:
+	## This player struck a tree or a rock: the others here see it shake, and it wears down for them too.
+	if not on: return
+	for id in here(): chop_.rpc_id(id, i)
+
+@rpc("any_peer", "reliable")
+func chop_(i: int) -> void:
+	var w = world()
+	if w != null and w.prop_at.has(i) and w.prop_at[i].alive: Sfx.src = Vector2((i % World.N) * 16 + 8, (i / World.N) * 16 + 8); w._damage_prop(i, w.prop_at[i], true); Sfx.src = Vector2.INF      # someone else's axe: heard from where the tree is
+
+@rpc("any_peer", "reliable", "call_remote", 2)
+func ents_(a: String, cl: Array, pl: Array) -> void:
+	var w = world(); var from := multiplayer.get_remote_sender_id()
+	if w == null or a != area(): return
+	if int(owners.get(a, 0)) == from and not mine():
+		var seen := {}
+		for e in cl:
+			var id := String(e[0]); seen[id] = true; var c = cre.get(id)
+			if not is_instance_valid(c):
+				c = Creature.new(); c.world = w; c.inst = (e[1] as Dictionary).duplicate(true); c.puppet = true; c.net_id = id; c.position = e[2]; c.net_pos = e[2]; w.ents.add_child(c); w.creatures.append(c); cre[id] = c
+				if c.inst.get("boss", false): w.boss = c
+			c.net_take(e)
+		for id in cre.keys():
+			var c = cre[id]
+			if not is_instance_valid(c): cre.erase(id)
+			elif c.puppet and not seen.has(id) and c.state != Creature.S_DEAD: c.queue_free(); cre.erase(id)
+		var seen_p := {}
+		for e in pl:
+			var id := String(e[0]); seen_p[id] = true
+			if not is_instance_valid(pik.get(id)):
+				var p := Pickup.new(); p.world = w; p.item = String(e[1]); p.inst = e[2]; p.position = e[3]; p.puppet = true; p.net_id = id; w.ents.add_child(p); pik[id] = p
+		for id in pik.keys():
+			var p = pik[id]
+			if not is_instance_valid(p): pik.erase(id)
+			elif p.puppet and not seen_p.has(id): p.queue_free(); pik.erase(id)
+
+func hit(c, dmg: float, knock: Vector2, crit: bool, el: String) -> void:
+	## This player struck a creature another game runs.
+	var o := int(owners.get(area(), 0))
+	if o != 0 and o != me: hit_.rpc_id(o, c.net_id, dmg, knock, crit, el)
+
+@rpc("any_peer", "reliable")
+func hit_(id: String, dmg: float, knock: Vector2, crit: bool, el: String) -> void:
+	var c = cre.get(id)
+	if is_instance_valid(c) and not c.puppet: c.take_hit(dmg, knock, crit, el)
+
+func afflict(c, what: String, a: float, b: float) -> void:
+	## This player did something to a creature another game runs: stunned it, poisoned it, marked it, dragged it.
+	var o := int(owners.get(area(), 0))
+	if o != 0 and o != me: afflict_.rpc_id(o, c.net_id, what, a, b)
+
+@rpc("any_peer", "reliable")
+func afflict_(id: String, what: String, a: float, b: float) -> void:
+	var c = cre.get(id)
+	if is_instance_valid(c) and not c.puppet: c.afflict(what, a, b)
+
+func hurt(peer: int, dmg: float, from: Vector2, status: Dictionary = {}) -> void: hurt_.rpc_id(peer, dmg, from, status)
+
+@rpc("any_peer", "reliable")
+func hurt_(dmg: float, from: Vector2, status: Dictionary = {}) -> void:
+	var w = world(); var st := {}
+	for k in ["net", "slow", "pull"]:                                  # only what an enemy's ability can do, and never for longer than they do it
+		if status.has(k): st[k] = clampf(float(status[k]), 0.0, 4.0)
+	if w != null: w.player.take_hit(dmg, from, null, st)
+
+func tell(kind: String, args: Array) -> void:
+	## Something happened here that the others in this place should see too.
+	if not on or not relay: return
+	if kind == "num" and is_host:                                      # what is said in the shop or the street is for whoever is standing there, wherever the host is
+		var w = world(); var a := _area_of(w, args[0]) if w != null else ""
+		if a != area() and (a == "z%d" % World.SHOP_SLOT or a == "city"):
+			for id in peers:
+				if String(peers[id].get("area", "")) == a: told_.rpc_id(id, kind, args)
+			return
+	if not mine(): return
+	for id in here(): told_.rpc_id(id, kind, args)
+
+@rpc("any_peer", "reliable")
+func told_(kind: String, args: Array) -> void:
+	var w = world()
+	if w == null: return
+	relay = false
+	match kind:
+		"num": w.number(args[0], args[1], args[2], args[3])
+		"thrown":
+			if String(args[0]) in ["net", "harpoon"]: Thrown.cast(w, String(args[0]), args[1], args[2])
+		"puff": w.puff(args[0], mini(int(args[1]), 12), args[2], float(args[3]), float(args[4]))
+		"die":
+			var c = cre.get(String(args[0]))
+			if is_instance_valid(c): c.net_die()
+			G.add_xp(int(args[1]))                                       # a kill counts for everyone who was there
+			var w_k = world()
+			if w_k != null and w_k.player != null: w_k.player.on_kill()
+		"shot":                                                       # 0.88.0: drawn as the shot the host's creature fired (ShotLook)
+			var p := Projectile.new(); p.world = w; p.position = args[0]; p.vel = args[1]; p.col = args[2]; p.look = String(args[3]) if ShotLook.LOOKS.has(String(args[3])) else "wisp"; p.shown = true; w.ents.add_child(p)
+		"toast": G.toast.emit(String(args[0]), String(args[1]))
+	relay = true
+
+func passes_tell(open: Array) -> void:
+	## Which gates in the ridges stand open in this game: said to everyone playing, wherever they are. A pass open for one is open for all.
+	if on and not open.is_empty(): passes_.rpc(open)
+
+@rpc("any_peer", "reliable")
+func passes_(open: Array) -> void:
+	var w = world()
+	if w == null: return
+	for k in open: w.pass_open(int(k), false, false)
+
+func ask_spawn(inst: Dictionary, pos: Vector2) -> void:
+	## Something should appear here (a camp's guards, a boss in its lair), and another game runs this place: ask it.
+	var o := int(owners.get(area(), 0))
+	if o != 0 and o != me: spawn_.rpc_id(o, inst, pos)
+
+@rpc("any_peer", "reliable")
+func spawn_(inst: Dictionary, pos: Vector2) -> void:
+	var w = world()
+	if w == null or not mine(): return
+	var tag := String(inst.get("tag", ""))
+	if tag != "":                                                      # one of a kind: not twice
+		for c in w.creatures:
+			if is_instance_valid(c) and String(c.inst.get("tag", "")) == tag and c.state != Creature.S_DEAD: return
+	var c2 = w.spawn_creature(inst, pos)
+	if inst.get("boss", false): w.boss = c2
+
+func take(p) -> void:
+	var o := int(owners.get(area(), 0))
+	if o != 0 and o != me: take_.rpc_id(o, p.net_id)
+
+@rpc("any_peer", "reliable")
+func take_(id: String) -> void:
+	var p = pik.get(id)
+	if not is_instance_valid(p) or p.puppet or p.is_queued_for_deletion(): return
+	took_.rpc_id(multiplayer.get_remote_sender_id(), String(p.item), p.inst); p.queue_free(); pik.erase(id)
+
+@rpc("any_peer", "reliable")
+func took_(item: String, inst: Dictionary) -> void:
+	var w = world()
+	if w == null: return
+	var tmp := Pickup.new(); tmp.world = w; tmp.item = item; tmp.inst = inst; tmp.position = w.player.position; tmp.age = 1.0
+	if not tmp._collect(): w.drop_item(item, w.player.position + Vector2(0, 14), inst); tmp.free()      # no room for it: it falls at your feet again
+
+# ------------------------------------------------------------------ every frame
+func _process(dt: float) -> void:
+	_try_tick(dt)
+	if not on or multiplayer.multiplayer_peer == null: return
+	var w = world()
+	if w == null: return
+	var a := area()
+	if a != last_area:                                                 # this player has gone somewhere else: what was shown of the last place is not here
+		last_area = a; cre.clear(); pik.clear(); till = {}
+		if is_host: _assign()
+		for k in mirror:
+			if is_instance_valid(mirror[k]): mirror[k].queue_free()
+		mirror.clear()
+	t_av -= dt
+	if t_av <= 0.0:
+		t_av = 0.066; _send_av(0.066)
+		if is_host: _assign()
+	_puppets()
+	t_ops -= dt
+	if t_ops <= 0.0: t_ops = 0.12; _send_ops()
+	t_ent -= dt
+	if t_ent <= 0.0:
+		t_ent = 0.1; _send_ents(); _send_folk()
+		if client():                                                     # the townsfolk are the host's: this game's own stand-ins are not shown
+			for n in w.ents.get_children():
+				if n is Sprite2D and n.texture != null and not n.has_meta("net_mirror") and String(n.texture.resource_path).contains("/actors/"): n.visible = false
+	t_rec -= dt
+	if t_rec <= 0.0 and client(): t_rec = 6.0; w.store_player(); record_.rpc_id(1, uid, G.state.player)

@@ -1,0 +1,368 @@
+extends Node
+## Two games on one machine, one hosting and one joining, each checking what it should see of the other.
+##   godot --headless --path . -- --nethost      and, a moment later,      godot --headless --path . -- --netjoin
+var main; var host := false; var fails := 0; var role := ""
+
+func say(ok: bool, text: String) -> void:
+	if not ok: fails += 1
+	print("NET %s %s %s" % [role, "ok  " if ok else "FAIL", text])
+func wait(t: float) -> void: await get_tree().create_timer(t).timeout
+func until(cond: Callable, limit := 30.0) -> bool:
+	var t := 0.0; limit *= 3.0      # 0.92.0: three times the time on a busy machine (a slow world build on the other side is not a failure); a pass returns as soon as it holds
+	while t < limit:
+		if cond.call(): return true
+		await get_tree().create_timer(0.1).timeout; t += 0.1
+	return false
+func step(key: String) -> int: return int(G.state.get("q", {}).get(key, 0))
+func cast_all(w, p) -> void:
+	## Use every ability once, a quarter second apart, then put the tamer back as they were. (0.54.0: each player is shown the other's abilities.)
+	var was: Dictionary = (G.state.player.get("skills", {}) as Dictionary).duplicate(); var bar_was: Array = (G.state.player.get("bar", []) as Array).duplicate(); var at: Vector2 = p.position; var lvl := int(G.state.player.level)
+	G.state.player.level = 20; G.state.player["skills"] = {}
+	for id in DB.SKILLS: G.state.player.skills[id] = 3
+	G.recalc()
+	for id in ["rush", "slam", "cry", "hook", "firebolt", "nova", "spark", "starfall", "step", "knives", "smoke", "mark", "wolf", "vines", "totem", "stampede", "mend", "ward", "blink", "thorns"]:
+		G.state.player.bar = [id, "", "", "", "", ""]; p.mana = 999.0; p.skill_cd = {}; p.state = Player.MOVE; p.auto_aim = Vector2.RIGHT; p.try_skill(0); await wait(0.3); p.position = at
+	await wait(0.5)
+	for n in w.fx_root.get_children():
+		if n is SkillFx and not n.echo: n.queue_free()
+	p.auto_aim = Vector2.ZERO; p.state = Player.MOVE; p.rage_t = 0.0; p.ward_hp = 0.0; p.thorn_t = 0.0; p.summons = 0; p.position = at
+	G.state.player["skills"] = was; G.state.player["bar"] = bar_was; G.state.player.level = lvl; G.recalc(); p.mana = G.max_mana()
+func echoes(w) -> int: return w.fx_root.get_children().filter(func(n): return n is SkillFx and n.echo).size()
+func puppets(w) -> Array: return w.ents.get_children().filter(func(n): return n is RemotePlayer)
+
+func _ready() -> void:
+	main = get_parent(); host = "--nethost" in OS.get_cmdline_user_args(); role = "host" if host else "join"
+	if host: await _host()
+	else: await _join()
+	print("NET %s DONE, failures: %d" % [role, fails]); get_tree().quit()
+
+func _host() -> void:
+	G.new_game("Larkspur", "meadow", 4242, 9)
+	for k0 in G.OLD_KIT: G.state.items[k0] = int(G.OLD_KIT[k0])      # these runs were written for a shop that started with some stock
+	G.sure_sale = true                                                  # and for customers who always bought what they picked out
+	G.state.journal = DB.JOURNAL.size()                                 # no goal falls due here: a goal now pays in wood and stone, which the counts below would trip over
+	main.start_game(true)
+	while main.world == null or main.world.player == null: await get_tree().process_frame
+	var w = main.world; var p = w.player; await wait(0.5)
+	say(Net.host_start() == "" and Net.on and Net.is_host and Net.mine(), "the host opens its game to others, and runs the place it stands in")
+	say(await until(func(): return Net.peers.size() == 1, 40.0), "someone joins")
+	say(await until(func(): return puppets(w).size() == 1, 15.0), "the host sees the joiner standing in the shop")
+	var jn = puppets(w)[0] if puppets(w).size() > 0 else null
+	say(jn != null and jn.look_now.get("hair", "") == "curly" and jn.fig != null and jn.fig.get_child_count() >= 2 and jn.tag.text.begins_with("Pip"), "with the hair they chose and their name over their head")
+	var worn_j := []
+	if jn != null and jn.fig != null:
+		for sj in jn.fig.get_children(): worn_j.append(String((sj.texture as Texture2D).resource_path).get_file().get_basename())
+	say(worn_j.has("hero_bodyf_0_dress") and worn_j.has("hero_hat_straw") and worn_j.has("hero_hair_curly_low"), "and in the build, dress and hat they chose (%s)" % ", ".join(worn_j))
+	G.state.gold += 100; G.state.items["wood"] = int(G.state.items.wood) + 5; G.state.q["host_step"] = 1
+	say(await until(func(): return step("client_step") == 1, 20.0), "the joiner's changes arrive")
+	say(int(G.state.gold) == 167 and int(G.state.items.stone) == 28 and int(G.state.items.wood) == 45, "gold and stock both players added to come out right: gold %d, stone %d, wood %d" % [int(G.state.gold), int(G.state.items.stone), int(G.state.items.wood)])
+	var mill = G.state.buildings.filter(func(b): return b.type == "paper_mill")
+	say(mill.size() == 1 and int(mill[0].uid) >= 10000000 and w.town.nodes.has(int(mill[0].uid)), "what the joiner built stands in the host's shop too, under a number from the joiner's own range")
+	say(await until(func(): return (G.state.get("guests", {}) as Dictionary).has("testclient"), 12.0) and String(G.state.guests["testclient"].get("look", {}).get("hair", "")) == "curly", "the joiner's own tamer is kept in the host's save")
+	w.leave(); w.arrive("meadow"); p.iframes = 9999.0; await wait(0.5); G.state["charts"] = [1]; G.state.q["host_step"] = 2      # the host has the first pass open: so has anyone playing with them
+	say(await until(func(): return puppets(w).size() == 1 and Net.here().size() == 1, 20.0), "both fly to Greenmeadow and see each other there")
+	say(Net.mine() and int(Net.owners.get("meadow", 0)) == 1, "the host, there first, runs the island")
+	G.state.player["mounts"] = ["winter_elk"]; G.state.player["mount"] = "winter_elk"; p.toggle_mount(); await wait(0.2)      # 0.53.0: mounts are seen by the other player
+	var jr = puppets(w)[0]
+	say(p.riding and await until(func(): return is_instance_valid(jr) and jr.riding and jr.mount_id == "woolly_yak" and jr.mount_back.visible and jr.rig.position.y < -10.0, 25.0), "the host, on an elk, sees the joiner ride up on a yak")
+	await wait(2.0); p.dismount(); say(await until(func(): return is_instance_valid(jr) and not jr.riding and not jr.mount_back.visible and jr.rig.position.y > -2.0, 15.0), "and sees them get down again")
+	Net.fx_seen = {}; await cast_all(w, p)
+	say(await until(func(): return Net.fx_seen.size() >= 18, 40.0), "the host is shown the joiner's abilities as they use them (%d kinds of effect: %s)" % [Net.fx_seen.size(), ", ".join(Net.fx_seen.keys())])
+	await wait(1.0)
+	for n in w.fx_root.get_children():
+		if n is SkillFx: n.queue_free()
+	say(w.crowd() == 2 and w.more(3) == 3, "with both players in the zone its enemies are built for two (more health), and no more numerous")
+	w.spawn_t = 9999.0                                                 # nothing else comes over the hill while this is checked (set before clearing: a party arriving in between once made this fail)
+	for c in w.creatures:
+		if is_instance_valid(c): c.queue_free()
+	await wait(0.3)
+	var foe = w.spawn_creature(G.make_inst("foe_poacher", 1, 1.0), p.position + Vector2(40, 0)); foe.set_physics_process(false); var hp0: float = foe.hp
+	G.state.q["host_step"] = 3
+	say(await until(func(): return not is_instance_valid(foe) or foe.state == Creature.S_DEAD, 25.0), "the joiner's blows land on the host's creature until it dies (it had %d health)" % int(hp0))
+	var wood0 := int(G.state.items.wood); await wait(0.6)
+	for pk in get_tree().get_nodes_in_group("net_pick"): pk.queue_free()
+	jn = puppets(w)[0]; await wait(0.3); w.drop_item("wood", jn.position + Vector2(30, 0)); G.state.q["host_step"] = 4
+	say(await until(func(): return step("client_wood") >= 1, 20.0) and int(G.state.items.wood) == wood0 and G.carried("wood") == 0 and get_tree().get_nodes_in_group("net_pick").filter(func(n): return not n.is_queued_for_deletion()).is_empty(), "what the host's game drops the joiner can pick up: it goes into the joiner's own bag, not the stock or the host's bag, and is gone from the ground")
+	var brute = w.spawn_creature(G.make_inst("foe_poacher", 1, 1.0), jn.position + Vector2(18, 0)); brute.aggro = true; G.state.q["host_step"] = 5
+	say(await until(func(): return step("client_hurt") == 1, 30.0), "a creature the host runs goes for the joiner and hurts them")
+	if is_instance_valid(brute): brute.queue_free()
+	# the zone's dungeon, together: whoever goes down first, the other finds the same chamber, the same guards, the same gate
+	var isle_h: String = w.isle_at(p.position); var mh: Dictionary = w.mouth_of(isle_h); var back_h: Vector2 = p.position; G.state.poi.erase("lead_" + isle_h)
+	for k_h in G.state.poi.keys():
+		if String(k_h).begins_with("r_"): G.state.poi.erase(k_h)
+	G.state.q["host_step"] = 51
+	say(not mh.is_empty() and await until(func(): return step("client_room") >= 2, 40.0), "the joiner goes down into the dungeon first, and the first chamber's guards are there for them (%d)" % step("client_room"))
+	w.enter(mh); p.iframes = 99999.0
+	say(await until(func(): return Net.here().size() == 1 and w.creatures.filter(func(c): return is_instance_valid(c) and c.puppet and int(c.inst.get("room", -1)) == 1).size() == step("client_room"), 20.0), "the host follows them down and is shown the same guards, run by the joiner's game")
+	var gate_h = null
+	for q_h in w.zone.pois:
+		if q_h.kind == "dgate": gate_h = q_h
+	say(gate_h != null and gate_h.shut and w.blocked(Vector2(gate_h.tx * 16 + 8, gate_h.ty * 16 + 8)), "the gate before the boss is shut for the host")
+	G.state.q["host_step"] = 52
+	say(await until(func(): return int(G.state.poi.get("r_%s_1" % isle_h, -1)) == int(G.state.day), 30.0), "the joiner beats them, and the chamber is cleared for the day in the host's game too")
+	G.state.poi["lead_" + isle_h] = int(G.state.day); G.state.q["host_step"] = 53
+	say(await until(func(): return not gate_h.shut and not w.blocked(Vector2(gate_h.tx * 16 + 8, gate_h.ty * 16 + 8)), 10.0) and await until(func(): return step("client_gate") == 1, 20.0), "once their leader is down the gate stands open for both")
+	w.leave(); p.position = back_h; p.iframes = 9999.0; await until(func(): return step("client_gate") == 2, 20.0)
+	var day0 := int(G.state.day); G.state.time = float(DB.DAY_LEN) * float(day0) + float(DB.DAY_LEN) * DB.DAY_START / 24.0 - 1.0; G.state.q["host_step"] = 6      # 0.89.0: a second before 6 am, when the next day begins (nobody passes out at 2 any more); was: a second before 2 am, the night ends and the next day begins at 6
+	say(await until(func(): return step("client_step") == 6, 20.0) and int(G.state.day) == day0 + 1, "the clock is the host's: a new day begins for both")
+	# trees and rocks are everyone's
+	var near: Array = w.prop_at.keys().filter(func(k): return w.prop_at[k].alive and int(w.prop_at[k].hp) >= 2 and Vector2(w.prop_at[k].tx * 16, w.prop_at[k].ty * 16).distance_to(p.position) < 220.0)
+	near.sort_custom(func(x, y): return Vector2(w.prop_at[x].tx * 16, w.prop_at[x].ty * 16).distance_to(p.position) < Vector2(w.prop_at[y].tx * 16, w.prop_at[y].ty * 16).distance_to(p.position))
+	say(near.size() >= 3, "there are trees and rocks by the mooring to try (%d)" % near.size())
+	var ia: int = near[0]; var ib: int = near[1]; var ic: int = near[2]
+	w._damage_prop(ib, w.prop_at[ib])
+	while w.prop_at.has(ia): w._damage_prop(ia, w.prop_at[ia])
+	G.state.q["cut_a"] = ia; G.state.q["chop_b"] = ib; G.state.q["cut_c"] = ic; G.state.q["host_step"] = 7
+	say(await until(func(): return step("client_step") == 7, 25.0) and int(w.harvested.get(ic, -1)) == int(G.state.day) and not w.prop_at.has(ic), "what the joiner felled is gone from the host's island too")
+	# the shop trades for whoever is in it, wherever the host is
+	for sp9 in ["dew_slime", "meadow_hopper", "bramble_hen", "burrow_fox", "honey_beetle", "clover_stag"]: G.make_card(G.make_inst(sp9, 1, 1.0))
+	var cs0: Dictionary = w.town.shop_cases()[0]; var put := G.case_fill(cs0, "cheap"); G.state["shop_open"] = true; w.town.cust_t = 1.0
+	G.state.gold += 5000; var hired := G.hire()
+	if hired: G.state.crew[-1]["post"] = ""                            # at a loose end, so the joiner still has the counter to themselves
+	say(hired and G.state.crew.size() == 1, "the host hires someone for the shop")
+	var sold0 := int(G.state.stats.sold); var gold9 := int(G.state.gold); G.state.q["host_step"] = 8
+	say(put >= 3 and Net.area() == "meadow", "the host stocks the case, opens the shop and stays out on the island (%d cards on show)" % put)
+	say(await until(func(): return w.town.customers.size() >= 1, 40.0) and not w.in_shop() and w.town.shop_live(), "with the joiner in the shop, customers come in, though the host is away")
+	say(w.crowd() == 1 and w.more(3) == 3, "and with the joiner back in the shop, the zone's enemies are counted and built for the one tamer who is out there")
+	say(await until(func(): return step("client_step") == 8, 200.0) and int(G.state.stats.sold) > sold0 and int(G.state.gold) > gold9 and Net.area() == "meadow", "the joiner rings a customer up at the counter: the sale and the gold are the shop's (gold %d to %d)" % [gold9, int(G.state.gold)])
+	say(step("client_put") >= 1 and int(G.state.items.wood) >= wood0 + step("client_put") and G.carried("wood") == 0, "what the joiner put away at the hatch is in the host's stock (%d wood, was %d)" % [int(G.state.items.wood), wood0])
+	say(await until(func(): return ((G.state.guests.get("testclient", {}) as Dictionary).get("bag", {}) as Dictionary).has("items"), 12.0), "and the joiner's bag is kept with their tamer in the host's save")
+	say(await until(func(): return step("client_step") >= 9, 60.0), "the joiner goes into the tavern")
+	w.arrive("home"); await wait(0.5)
+	var door9: Array = w.town.things.filter(func(th): return String(th.get("town_shop", "")) == "tavern")
+	door9[0].cb.call(); await wait(0.5)
+	say(w.in_house() == "tavern" and await until(func(): return puppets(w).filter(func(n): return n.visible and w.house_rect("tavern").grow(1).has_point(w.tile_of(n.position))).size() == 1, 20.0), "the host follows them in and finds them there")
+	say(await until(func(): return step("client_step") >= 10, 30.0) and await until(func(): return int(G.grades("paper")[5]) >= 2 and int(G.state.get("use", {}).get("paper", 0)) == 1, 10.0), "pristine paper the joiner made is in the host's stock as pristine, and the grade they chose to use is the shop's choice (%s)" % str(G.grades("paper")))
+	G.state.q["host_step"] = 10
+	say(await until(func(): return int((G.state.guests.get("testclient", {}) as Dictionary).get("level", 0)) == 7, 30.0), "the joiner's tamer as they left it is in the host's save (level %d)" % int((G.state.guests.get("testclient", {}) as Dictionary).get("level", 0)))
+	say(await until(func(): return step("client_step") >= 11, 60.0) and (G.state.seats as Array).size() == 1, "and when they join again they have the seat they had")
+	# 0.61.2: the Finished Cards bin, with a joiner at it
+	var sp_b: Array = DB.by_biome["meadow"]; var mk_b := func(sp: String) -> Dictionary: return {"uid": G.uid(), "sp": sp, "v": 3, "mods": [], "lvl": 1, "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "art": 0}
+	for c_b in G.state.cards: c_b.erase("fresh")
+	var a_b: Dictionary = G._finish({"c": mk_b.call(sp_b[2]), "st": 1, "qs": [3.0, 3.0, 3.0, 3.0]}); var b_b: Dictionary = G._finish({"c": mk_b.call(sp_b[3]), "st": 1, "qs": [3.0, 3.0, 3.0, 3.0]}); var s_b: Dictionary = G._finish({"c": G.spell_item("hush"), "st": 1, "qs": [3.0, 3.0, 3.0, 3.0]})
+	G.state.q["bin_a"] = int(a_b.uid); G.state.q["bin_b"] = int(b_b.uid); G.state.q["bin_s"] = int(s_b.uid); G.state.q["bin_host"] = 1
+	say(await until(func(): return step("bin_join") >= 1, 30.0), "the joiner has been to the Finished Cards bin")
+	say(await until(func(): return String(a_b.get("decked", "")) == "s1" and not a_b.has("fresh") and String(s_b.get("decked", "")) == "s1" and not s_b.has("fresh"), 10.0) and not G.card_free(a_b) and not G.card_free(s_b) and not G.in_deck(a_b), "the two cards the joiner put in their deck are marked as theirs in the host's game: not in the host's deck, and not free to be sold")
+	say(not b_b.has("fresh") and G.card_free(b_b), "the card the joiner sent to storage is in storage for the host too, free to be put on sale")
+	var case_b = null
+	for bb in G.cases():
+		if bb.type == "market_stall": case_b = bb
+	if case_b != null:
+		for c_b in G.case_cards(case_b): G.case_take(c_b)
+		G.case_fill(case_b, "best"); say(not G.case_cards(case_b).has(a_b) and not G.case_cards(case_b).has(s_b) and not G.case_put(case_b, a_b), "filling a case on the host's side leaves the joiner's deck cards alone")
+	G.state.q["bin_host"] = 2
+	await wait(1.0)
+
+func _join() -> void:
+	Net.uid = "testclient"; Net.my_name = "Pip"; var got := [false, false]
+	Net.welcomed.connect(func(n): got[0] = true; got[1] = n)
+	var tries := 0
+	while not got[0] and tries < 40:
+		if not Net.on or Net.multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_DISCONNECTED: Net.join_by(Net.code_make("203.0.113.9", "127.0.0.1"))      # by code: the address out on the internet is one nothing answers at, so this also tries the fall back to the home address
+		await wait(1.0); tries += 1
+	say(got[0] and got[1], "the host lets the joiner in, as someone new")
+	say(String(G.state.town_name) == "Larkspur" and int(G.state.gold) == 60 and not G.state.has("guests") and Net.seat == 1, "the joiner is given the host's shop: its name, its gold, and a range of numbers of their own")
+	G.state.player["look"] = Looks.fix({"hair": "curly", "coat": "#5a4a8a", "build": "b", "outfit": "dress", "hat": "straw"}); main.start_game(false)
+	while main.world == null or main.world.player == null: await get_tree().process_frame
+	var w = main.world; var p = w.player; await wait(0.5)
+	say(w.in_shop() and Net.area() == "z58" and p.look.hair == "curly", "and walks in at the shop's door, looking as they chose")
+	# the joiner's menus hold still: the host's clock, arriving many times a second, does not lay them out again
+	var hud_j = main.hud; var rang := [0]; var count_j := func(): rang[0] += 1
+	G.changed.connect(count_j); hud_j.open_pause(); await wait(2.0); G.changed.disconnect(count_j)
+	var find_j := func(n: Node, starts: String, self_f: Callable):
+		if n is Button and String(n.text).begins_with(starts): return n
+		for c in n.get_children():
+			var f = self_f.call(c, starts, self_f)
+			if f != null: return f
+		return null
+	var set_b = find_j.call(hud_j.window, "Settings", find_j) if hud_j.window != null else null
+	say(set_b != null and rang[0] <= 4, "two seconds into the pause menu the joiner still has its buttons, Settings among them, and the menu was not disturbed (%d changes arrived)" % rang[0])
+	if set_b != null: set_b.pressed.emit()
+	await wait(1.5); var panel_j := false
+	if hud_j.window != null:
+		for c in hud_j.window.body.get_children(): panel_j = panel_j or c is SettingsPanel
+	say(panel_j, "the joiner opens Settings and it stays open")
+	hud_j.close_window(false); await wait(0.2)
+	say(G.carried("potion") == 2 and G.bag_loose() == 0, "with a bag of their own: two potions and nothing else")
+	say(await until(func(): return puppets(w).size() == 1, 15.0) and not Net.mine(), "the joiner sees the host in the shop, which the host runs")
+	say(await until(func(): return step("host_step") >= 1, 20.0) and int(G.state.gold) == 160 and int(G.state.items.wood) == 45, "the host's gold and wood arrive: %d gold" % int(G.state.gold))
+	G.state.gold += 7; G.state.items["stone"] = int(G.state.items.stone) + 3
+	var r: Rect2i = w.back_rect(); var b := {"uid": G.uid(), "type": "paper_mill", "tx": r.position.x + 2, "ty": r.position.y + 2, "lvl": 1}; G.state.buildings.append(b); w.town._add_node(b)
+	var t0 := float(G.state.time); await wait(0.6)
+	say(float(G.state.time) > t0, "time passes for the joiner as the host's clock says")
+	G.state.q["client_step"] = 1
+	say(await until(func(): return step("host_step") >= 2, 30.0), "the host goes to the island")
+	w.leave(); w.arrive("meadow"); p.iframes = 9999.0; await wait(0.5)
+	say(await until(func(): return puppets(w).size() == 1 and int(Net.owners.get("meadow", 0)) == 1, 20.0) and not Net.mine(), "the joiner follows, and is shown the island the host runs")
+	G.state.player["mounts"] = ["woolly_yak"]; G.state.player["mount"] = "woolly_yak"; p.toggle_mount(); var hr = puppets(w)[0]
+	say(p.riding and await until(func(): return is_instance_valid(hr) and hr.riding and hr.mount_id == "winter_elk" and hr.mount_spr.visible and hr.rig.position.y < -10.0, 15.0), "the joiner, on a yak of their own, sees the host sitting an elk")
+	await wait(2.5); p.dismount(); say(not p.riding and await until(func(): return is_instance_valid(hr) and not hr.riding, 15.0), "both get down, and each sees the other on foot")
+	var hp_fx: float = p.hp; var foes_fx: Array = w.creatures.filter(func(c): return is_instance_valid(c)).map(func(c): return c.hp)
+	say(await until(func(): return Net.fx_seen.size() >= 18, 40.0), "the joiner is shown the host's abilities as they use them (%d kinds of effect: %s)" % [Net.fx_seen.size(), ", ".join(Net.fx_seen.keys())])
+	say(echoes(w) >= 1 and w.freeze <= 0.0, "they are drawn in the joiner's game (%d still showing), and do not stop it" % echoes(w))
+	await cast_all(w, p); await wait(1.0)
+	for n in w.fx_root.get_children():
+		if n is SkillFx: n.queue_free()
+	say(await until(func(): return G.region_open(1), 14.0) and not G.region_open(2) and G.isle_gate(String(DB.ZONE_ORDER[3])) == "", "the region the host has opened with a map is open to the joiner too, and no other")
+	say(await until(func(): return step("host_step") >= 3 and w.creatures.filter(func(c): return is_instance_valid(c) and c.puppet and c.inst.sp == "foe_poacher").size() == 1, 20.0), "the creature the host brought is shown to the joiner")
+	var xp0 := int(G.state.player.xp) + 1000 * int(G.state.player.level); var kills0 := int(G.state.stats.kills)
+	for i in 60:
+		var cs = w.creatures.filter(func(c): return is_instance_valid(c) and c.puppet and c.state != Creature.S_DEAD)
+		if cs.is_empty(): break
+		cs[0].take_hit(40.0, Vector2.RIGHT * 100.0, false, ""); await wait(0.25)
+	var counted := await until(func(): return int(G.state.player.xp) + 1000 * int(G.state.player.level) > xp0 and int(G.state.stats.kills) == kills0 + 1, 10.0)
+	say(counted, "the kill counts for the joiner too: experience for them, one more on the shop's tally (xp %d -> %d, kills %d -> %d)" % [xp0, int(G.state.player.xp) + 1000 * int(G.state.player.level), kills0, int(G.state.stats.kills)])
+	say(await until(func(): return step("host_step") >= 4 and get_tree().get_nodes_in_group("net_pick").filter(func(n): return n.puppet and n.item == "wood" and not n.asked).size() >= 1, 20.0), "what the host's game dropped lies on the joiner's ground too")
+	var wood1 := G.carried("wood"); var stock1 := int(G.state.items.wood)
+	for pk in get_tree().get_nodes_in_group("net_pick"):
+		if pk.puppet and pk.item == "wood": pk.age = 1.0; p.position = pk.position + Vector2(4, 0)
+	say(await until(func(): return G.carried("wood") == wood1 + 1, 10.0) and int(G.state.items.wood) == stock1, "walking over it picks it up, into the joiner's own bag (%d wood carried, %d in the shop's stock)" % [G.carried("wood"), int(G.state.items.wood)])
+	G.state.q["client_wood"] = G.carried("wood")
+	say(await until(func(): return step("host_step") >= 5, 20.0), "the host sets a goblin on the joiner")
+	p.iframes = 0.0; var hp1: float = p.hp
+	var hurt := await until(func(): p.iframes = minf(p.iframes, 0.0); return p.hp < hp1 or p.dead, 25.0)
+	say(hurt, "and it hurts: %d health left of %d" % [int(p.hp), int(hp1)])
+	p.iframes = 9999.0; G.state.q["client_hurt"] = 1
+	await until(func(): return step("host_step") >= 51, 40.0)
+	var isle_j: String = w.isle_at(p.position); var mj: Dictionary = w.mouth_of(isle_j); var back_j: Vector2 = p.position
+	w.enter(mj); p.iframes = 99999.0; await wait(0.8)
+	say(String(w.zone.get("kind", "")) == "delve" and w.zone_name(p.position) == String(DB.DUNGEON[isle_j].name) and await until(func(): return Net.mine(), 5.0), "the joiner can go down into the zone's dungeon, and their own game runs it while they are alone there")
+	var r1j = null; var gate_j = null
+	for q_j in w.zone.pois:
+		if q_j.kind == "room" and int(q_j.i) == 1: r1j = q_j
+		if q_j.kind == "dgate": gate_j = q_j
+	p.position = Vector2(r1j.tx * 16 + 8, r1j.ty * 16 + 12)
+	var own_j := func() -> Array: return w.creatures.filter(func(c): return is_instance_valid(c) and not c.puppet and int(c.inst.get("room", -1)) == 1 and c.state != Creature.S_DEAD)
+	say(await until(func(): return own_j.call().size() >= 2, 15.0), "the first chamber's guards are there for the joiner as they would be for the host (%d)" % own_j.call().size())
+	G.state.q["client_room"] = own_j.call().size()
+	say(await until(func(): return step("host_step") >= 52 and Net.here().size() == 1, 40.0), "the host comes down after them")
+	for c_j in own_j.call(): c_j.take_hit(1e9, Vector2.ZERO, false)
+	say(await until(func(): return int(G.state.poi.get("r_%s_1" % isle_j, -1)) == int(G.state.day), 12.0), "beaten, the chamber is cleared for the day")
+	say(gate_j != null and gate_j.shut and w.blocked(Vector2(gate_j.tx * 16 + 8, gate_j.ty * 16 + 8)), "the gate before the boss is shut for the joiner too")
+	say(await until(func(): return step("host_step") >= 53 and not gate_j.shut and not w.blocked(Vector2(gate_j.tx * 16 + 8, gate_j.ty * 16 + 8)), 30.0), "and it opens for the joiner when their leader is down")
+	G.state.q["client_gate"] = 1; await wait(0.5); w.leave(); p.position = back_j; p.iframes = 9999.0; await wait(0.5); G.state.q["client_gate"] = 2
+	var day1 := int(G.state.day)
+	say(await until(func(): return step("host_step") >= 6 and int(G.state.day) == day1 + 1, 20.0), "a new day begins when the host's clock says so")
+	G.state.q["client_step"] = 6
+	say(await until(func(): return step("host_step") >= 7, 20.0), "the host fells a tree")
+	var ia := int(G.state.q.cut_a); var ib := int(G.state.q.chop_b); var ic := int(G.state.q.cut_c)
+	say(await until(func(): return int(w.harvested.get(ia, -1)) == int(G.state.day) and not w.prop_at.has(ia), 10.0), "it is gone from the joiner's island too")
+	say(w.prop_at.has(ib) and int(w.prop_at[ib].hp) < int(DB.props[w.prop_at[ib].id].hp), "and one the host only struck is worn down for the joiner as well")
+	say(w.prop_at.has(ic), "a third still stands, for the joiner to fell")
+	while w.prop_at.has(ic): w._damage_prop(ic, w.prop_at[ic])
+	G.state.q["client_step"] = 7
+	say(await until(func(): return step("host_step") >= 8, 20.0), "the host opens the shop from afar")
+	w.arrive("home"); await wait(0.4); w.enter_shop(); await wait(0.6)
+	say(Net.area() == "z58" and Net.here().is_empty(), "the joiner goes home to the shop alone")
+	var carry9 := G.carried("wood"); var stock9 := int(G.state.items.get("wood", 0)); var loose9 := G.bag_loose(); p.position = w.stock_spot() + Vector2(0, 4); await wait(0.3)
+	var hatch: Dictionary = w.town.nearest()
+	say(carry9 >= 1 and String(hatch.get("text", "")) == "Open the stock  (carrying %d)" % loose9, "at the STOCK hatch the joiner is offered the same as the host: %s" % String(hatch.get("text", "")))
+	if hatch.has("cb"): hatch.cb.call()
+	await wait(0.2); var opened9: bool = w.hud.window is ShelfWindow and G.carried("wood") == carry9; w.hud.close_window(false); G.deposit("wood")      # 0.75.0: the hatch opens the stock; the joiner stores the wood by hand
+	say(opened9, "the hatch opens the stock for the joiner and moves nothing by itself")
+	say(G.carried("wood") == 0 and int(G.state.items.wood) >= stock9 + carry9 and G.carried("potion") == 2, "it goes into the shop's stock, and the joiner keeps their potions (%d wood put away)" % carry9)
+	G.state.q["client_put"] = carry9
+	var hatch2: Dictionary = w.town.nearest()
+	if hatch2.has("cb"): hatch2.cb.call()
+	await wait(0.4); var shelf9: bool = w.hud.window is ShelfWindow
+	var tk9 = null
+	if shelf9:
+		for bt in w.hud.window.find_children("*", "Button", true, false):
+			if tk9 == null and bt.text == "Take 1": tk9 = bt
+	var had9: bool = tk9 != null; var loose_b9 := G.bag_loose()
+	if had9: tk9.pressed.emit()
+	await wait(0.3); say(shelf9 and had9 and G.bag_loose() == loose_b9 + 1, "the joiner can open the stock and take things out of it, as the host can")
+	G.put_away(); w.hud.close_window(false); await wait(0.2)
+	say(await until(func(): return Net.mirror.size() >= 1, 45.0), "and sees customers come in, though the host is still on the island")
+	say(await until(func(): return not Net.till.is_empty(), 90.0), "one brings a card to the counter")
+	var tagged := Net.mirror.values().filter(func(s): return is_instance_valid(s) and s.get_child_count() > 0 and (s.get_child(0) as Label).text.is_valid_float())
+	say(tagged.size() >= 1, "holding up the price they offer (%s)" % (tagged[0].get_child(0).text if tagged.size() > 0 else "none"))
+	var wanted9 := tagged.filter(func(s): return (s.get_child(0) as Label).has_node("wants") and ((s.get_child(0) as Label).get_node("wants") as Control).get_child_count() >= 1)      # 0.90.0
+	say(wanted9.size() >= 1, "and over their head the icons of what they are buying, as the host sees them")
+	p.position = w.town.till() - w.town.till_dir() * 14.0; await wait(0.3)
+	var near_t: Dictionary = w.town.nearest()
+	say(String(near_t.get("text", "")).begins_with("Serve the"), "standing at the counter the joiner is offered the sale: %s" % String(near_t.get("text", "")))
+	var hud8 = main.hud; near_t.cb.call(); await wait(0.5)                  # the joiner's counter is the whole counter: the customer's name, a word with them, and the haggling, all done in the host's game
+	var find8 := func(starts: String):
+		if hud8.window == null: return null
+		for bt8 in hud8.window.find_children("*", "Button", true, false):
+			if String(bt8.text).begins_with(starts): return bt8
+		return null
+	var win8: bool = hud8.window is SaleWindow and hud8.window.c.has("who") and (not hud8.window.c.has("card") or hud8.window.c.has("limit"))
+	say(win8, "the joiner's counter shows who the customer is and how the haggling stands")
+	if win8:
+		var who8: Dictionary = hud8.window.c.who
+		if not who8.get("known", false):
+			var ab8 = find8.call("Ask their name"); var had8: bool = ab8 != null
+			if had8: ab8.pressed.emit()
+			say(had8 and await until(func(): return (Net.till.get("who", {}) as Dictionary).get("known", false) and hud8.window is SaleWindow and (hud8.window.c.who as Dictionary).get("known", false), 8.0), "asking their name is answered from the host's game: %s" % String((Net.till.get("who", {}) as Dictionary).get("name", "?")))
+		var named8 := func(): return Net.mirror.values().any(func(sp8): return is_instance_valid(sp8) and sp8.get_children().any(func(l8): return l8 is Label and String(l8.text) == String((Net.till.get("who", {}) as Dictionary).get("name", "?"))))
+		say(await until(func(): return named8.call(), 8.0), "and from then on their name is written over them on the joiner's screen too")
+		var cb8 = find8.call("Chat"); var hadc8: bool = cb8 != null
+		if hadc8: cb8.pressed.emit()
+		say(hadc8 and await until(func(): return Net.till.get("chatted", false) and String(Net.till.get("said", "")) != "", 8.0), "and so is a chat: \"%s\"" % String(Net.till.get("said", "")))
+		if hud8.window is SaleWindow and hud8.window.c.has("card"):
+			var open8: int = int(Net.till.open); var lim8: int = int(Net.till.limit); hud8.window._do("ask", lim8 * 2)
+			var up8: bool = await until(func(): return String(Net.till.get("last", "")) != "" and int(Net.till.pat) < int(Net.till.pat0), 8.0); var mid8: int = int(Net.till.price)
+			if not Net.till.get("settled", false): hud8.window._do("ask", lim8)
+			var deal8: bool = await until(func(): return Net.till.get("settled", false), 8.0)
+			say(up8 and deal8 and mid8 >= open8 and int(Net.till.price) >= mid8 and await until(func(): return hud8.window is SaleWindow and int(hud8.window.c.price) == int(Net.till.price), 5.0), "the joiner haggles the same way: too much brings a counter-offer and costs patience, then a price is settled (%d, then %d, opened at %d)" % [mid8, int(Net.till.price), open8])
+	var gold8 := int(G.state.gold); var cards8: int = G.state.cards.size(); var rc: Dictionary = Net.till.duplicate(true); rc["remote"] = true
+	w.town.serve(rc, int(rc.price), true); hud8.close_window(false)
+	say(await until(func(): return int(G.state.gold) > gold8 and (G.state.cards.size() < cards8 and G.state.cards.size() >= cards8 - 4 if rc.has("card") else G.state.cards.size() == cards8), 10.0), "ringing it up puts the gold in the shop's till and takes what was bought out of the case (gold %d to %d, %d cards)" % [gold8, int(G.state.gold), cards8 - G.state.cards.size()])
+	# a word with the staff, and with someone in the street: both are in the host's game, and the host is still away
+	var heard := [""]; G.toast.connect(func(text, _icon): heard[0] = String(text))
+	var staff := func(): return Net.mirror.values().filter(func(s): return is_instance_valid(s) and s.has_meta("talk") and String(s.get_meta("talk")[0]) == "f")
+	say(await until(func(): return staff.call().size() == 1, 15.0), "the joiner sees the one the host hired, at work in the shop")
+	var sm: Sprite2D = staff.call()[0]; var sname := String(sm.get_meta("talk")[2]); var nt := [{}]
+	var offered := await until(func():                               # they wander: follow them until they are clear of the counter and the fixtures, which are offered first (as they are when playing alone)
+		p.position = sm.position + Vector2(6, 0); nt[0] = w.town.nearest(); return String(nt[0].get("text", "")) == "Talk to " + sname, 40.0)
+	say(offered, "and standing by them is offered a word: %s" % String(nt[0].get("text", "")))
+	heard[0] = ""; if nt[0].has("cb"): nt[0].cb.call()
+	say(await until(func(): return heard[0].begins_with(sname + ": "), 6.0), "they answer the joiner: %s" % heard[0].substr(0, 60))
+	w.leave(); await wait(0.6)
+	var street := func(): return Net.mirror.values().filter(func(s): return is_instance_valid(s) and s.visible and s.has_meta("talk") and String(s.get_meta("talk")[0]) == "w")
+	say(Net.area() == "city" and await until(func(): return street.call().size() >= 5, 15.0), "out in the street the people of the city are about, though the host is on the island (%d of them)" % street.call().size())
+	var wm: Sprite2D = null; var wname := ""; var nt2 := {}
+	for cand in street.call():                                         # someone who is not standing in a shop doorway (a door is offered before a person, as it is when playing alone)
+		p.position = cand.position + Vector2(-12, 0); var offer: Dictionary = w.town.nearest()
+		if String(offer.get("text", "")) == "Talk to " + String(cand.get_meta("talk")[2]): wm = cand; wname = String(cand.get_meta("talk")[2]); nt2 = offer; break
+	for k9 in 24:                                                      # stay at their left shoulder a moment, so the host's game knows where the joiner is standing (the test jumps about; a player walks)
+		if wm != null: p.position = wm.position + Vector2(-12, 0)
+		await get_tree().process_frame
+	var wx: float = wm.position.x if wm != null else 0.0
+	say(wm != null, "one of them can be spoken to: %s" % String(nt2.get("text", "")))
+	heard[0] = ""; if nt2.has("cb"): nt2.cb.call()
+	say(await until(func(): return heard[0].begins_with(wname + ": "), 6.0), "and has something to say: %s" % heard[0].substr(0, 70))
+	await wait(0.4); say(is_instance_valid(wm) and wm.flip_h and absf(wm.position.x - wx) < 12.0, "having stopped and turned to face the joiner")
+	G.state.q["client_step"] = 8
+	# the city's shops are rooms like any other: two players in the tavern see each other there
+	var door9: Array = w.town.things.filter(func(th): return String(th.get("town_shop", "")) == "tavern")
+	door9[0].cb.call(); await wait(0.5); var tav := "z%d" % (World.HOUSE_SLOT + w.houses().find("tavern"))
+	say(w.in_house() == "tavern" and Net.area() == tav and puppets(w).filter(func(n): return n.visible).is_empty(), "the joiner walks into the tavern, alone for now")
+	G.state.q["client_step"] = 9
+	say(await until(func(): return puppets(w).filter(func(n): return n.visible and w.house_rect("tavern").grow(1).has_point(w.tile_of(n.position))).size() == 1, 30.0), "the host comes in after them, and is there to see")
+	var paper9: int = G.count("paper"); G.add_made("paper", 2, 5.0); G.set_lot("paper", 1); G.state.q["client_step"] = 10
+	say(await until(func(): return step("host_step") >= 10, 20.0), "the host has seen the paper the joiner made")
+	# leaving and coming back another day: the tamer you made is the tamer you get
+	G.state.player.level = 7; G.state.player.xp = 33; G.bag().items["potion"] = 5; var look9: Dictionary = (G.state.player.look as Dictionary).duplicate(true)
+	G.save_game(); await wait(1.2); Net.leave(); await wait(1.5); got[0] = false; got[1] = true; tries = 0
+	while not got[0] and tries < 30:
+		if not Net.on or Net.multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_DISCONNECTED: Net.join("127.0.0.1")
+		await wait(1.0); tries += 1
+	say(got[0] and not got[1] and int(G.state.player.level) == 7 and int(G.state.player.xp) == 33 and int(G.bag().items.get("potion", 0)) == 5 and String(G.state.player.look.hair) == "curly" and G.state.player.look == look9 and Net.seat == 1,
+		"the joiner leaves and joins again: the host knows them, they are not asked to make a character, and their tamer comes back as they left it (level %d, %d potions, the same look, the same seat)" % [int(G.state.player.level), int(G.bag().items.get("potion", 0))])
+	G.state.q["client_step"] = 11
+	# 0.61.2: the joiner at the Finished Cards bin
+	say(await until(func(): return step("bin_host") >= 1 and G.fresh_cards().size() == 3, 30.0), "what the host has just cut is in the bin for the joiner too (%d cards)" % G.fresh_cards().size())
+	for i_b in G.state.player.deck.size(): G.state.player.deck[i_b] = 0
+	G.state.player["spell_deck"] = []; G.recalc()
+	var ja = G.find(G.state.cards, step("bin_a")); var jb = G.find(G.state.cards, step("bin_b")); var js = G.find(G.state.cards, step("bin_s"))
+	main.hud.open(TrayWindow.new(main.hud)); await wait(0.3)
+	say(main.hud.window is TrayWindow and ja != null and jb != null and js != null and G.tray_deck_why(ja) == "", "the joiner opens the bin's window and may take a card for their deck")
+	main.hud.close_window(false)
+	say(G.tray_deck(ja) and G.tray_deck(js) and G.in_deck(ja) and G.in_deck(js) and G.deck_cards().has(ja) and G.spell_in_deck("hush") == 1 and String(ja.get("decked", "")) == "s1", "a creature card and a spell card go from the bin into the joiner's own deck")
+	G.tray_store(jb); say(not jb.has("fresh") and G.fresh_cards().is_empty(), "and the third goes to the shop's storage")
+	G.state.q["bin_join"] = 1
+	say(await until(func(): return step("bin_host") >= 2, 30.0) and G.in_deck(ja) and String(ja.get("decked", "")) == "s1" and not ja.get("stall", false), "after the host has filled its cases, the joiner's cards are still in the joiner's deck")
+	await wait(1.5)

@@ -1,0 +1,255 @@
+class_name Decor
+## 0.90.0: decorating the shop. Every piece has an appeal value, a set it belongs to, a kind (rug, wall piece, furniture, plant, light or
+## showpiece) and a spot: "floor" (stands on the boards), "rug" (lies under everything, and can be walked on), or "wall" (hangs on a
+## room's back wall). Appeal, added up by the rules below, is one of the main things that brings customers in (G.traffic()).
+## Art: art_src/gen_decor.py (assets/buildings/decor.png); the older pieces (well, lamp, bench...) keep theirs in the fixtures sheet.
+
+## The sets. A set's bonus comes from how many different pieces of it stand on the shop floor.
+const THEMES := {
+	"tavern": ["Rustic Tavern", Color("c0784a")], "grove": ["Forest Grove", Color("5aa85a")], "seaside": ["Seaside", Color("4aa0d0")],
+	"arcane": ["Arcane Library", Color("9a7ae0")], "steam": ["Clockwork Workshop", Color("d0904a")], "royal": ["Royal Court", Color("d84a6a")],
+	"fame": ["Hall of Fame", Color("e8b230")], "winter": ["Winterfest", Color("8ad0e0")], "harvest": ["Harvest", Color("e8843a")]}
+const THEME_ORDER := ["tavern", "grove", "seaside", "arcane", "steam", "royal", "fame", "winter", "harvest"]
+const SET_TIERS := [[3, 5], [5, 12], [8, 25]]       # [different pieces of one set on the shop floor, appeal]: the best tier reached counts; a whole set of fewer than 8 counts as 8
+const CATS := {"rug": "Rugs", "wall": "Wall", "furniture": "Furniture", "plant": "Plants", "light": "Lights", "showpiece": "Showpieces"}
+const CAT_ORDER := ["rug", "wall", "furniture", "plant", "light", "showpiece"]
+const VARIETY := 2.0                  # appeal for each kind of piece (rug, wall, furniture...) on the shop floor
+const COPY_K := 0.7                   # each copy of the same piece counts this much of the one before it
+const COPY_MIN := 0.25                # and never less than this
+const BACK_K := 0.3                   # pieces in the back room, the loft or upstairs: customers hardly see them
+const STREET_K := 1.25                # pieces near the shop's front, seen from the street
+const STREET_ROWS := 3                # how many rows from the front wall count as "near the front"
+const WINDOW_CARD := 3.0              # appeal for each card in a Window Display, times one more than its rarity
+const SKYLIGHT := 20.0                # the Skylight project
+const TRAFFIC_CAP := 3.0              # appeal can at most quadruple the customers
+const TRAFFIC_K := 160.0              # appeal at which it gives about 63% of that
+## The names of the appeal levels, [appeal, name].
+const LEVELS := [[0, "Bare"], [15, "Plain"], [40, "Tidy"], [80, "Inviting"], [140, "Charming"], [220, "Delightful"], [320, "Splendid"], [450, "Legendary"]]
+
+## Every piece. kind "decor" so it goes through the same build, move and remove flow as fixtures. hall: shop level; rank: reputation rank;
+## region: a region (1 to 3) whose map a pilot must have. light: it glows at night.
+const CATALOG := {
+	# ---- Rustic Tavern
+	"d_rag_rug": {"name": "Rag Rug", "cost": {"fiber": 8, "berries": 3}, "appeal": 3, "theme": "tavern", "cat": "rug", "hall": 1},
+	"d_barrel_table": {"name": "Barrel Table", "cost": {"wood": 10}, "appeal": 3, "theme": "tavern", "cat": "furniture", "hall": 1, "light": true},
+	"d_kegs": {"name": "Stacked Kegs", "cost": {"wood": 18, "ore": 2}, "appeal": 4, "theme": "tavern", "cat": "furniture", "hall": 1},
+	"d_antlers": {"name": "Mounted Antlers", "cost": {"wood": 4, "hide": 3}, "appeal": 4, "theme": "tavern", "cat": "wall", "hall": 1},
+	"d_settle": {"name": "High-backed Settle", "cost": {"wood": 16, "hide": 2}, "appeal": 5, "theme": "tavern", "cat": "furniture", "hall": 1},
+	"d_lantern_hook": {"name": "Wall Lantern", "cost": {"ore": 1, "wood": 2}, "appeal": 3, "theme": "tavern", "cat": "wall", "hall": 1, "light": true},
+	"d_shields": {"name": "Crossed Shields", "cost": {"wood": 10, "ingot": 3}, "appeal": 6, "theme": "tavern", "cat": "wall", "hall": 2},
+	"d_drying_herbs": {"name": "Drying Herbs", "cost": {"fiber": 4, "marigold": 2}, "appeal": 2, "theme": "tavern", "cat": "wall", "hall": 1},
+	"d_hearth": {"name": "Stone Fireplace", "cost": {"stone": 80, "wood": 30, "ingot": 4, "gold": 400}, "appeal": 20, "theme": "tavern", "cat": "showpiece", "hall": 2, "light": true},
+	"bench": {"name": "Bench", "cost": {"wood": 8}, "appeal": 2, "theme": "tavern", "cat": "furniture", "hall": 1},
+	"crates": {"name": "Crate Stack", "cost": {"wood": 6}, "appeal": 1, "theme": "tavern", "cat": "furniture", "hall": 1},
+	# ---- Forest Grove
+	"oak": {"name": "Potted Tree", "cost": {"wood": 4, "fiber": 4}, "appeal": 2, "theme": "grove", "cat": "plant", "hall": 1},
+	"blossom": {"name": "Potted Blossom", "cost": {"wood": 4, "berries": 6}, "appeal": 3, "theme": "grove", "cat": "plant", "hall": 1},
+	"flowerbed": {"name": "Flower Planter", "cost": {"stone": 6, "berries": 4}, "appeal": 3, "theme": "grove", "cat": "plant", "hall": 1},
+	"d_fern": {"name": "Potted Fern", "cost": {"wood": 2, "fiber": 6}, "appeal": 3, "theme": "grove", "cat": "plant", "hall": 1},
+	"d_moss_rug": {"name": "Moss Rug", "cost": {"fiber": 10, "resin": 1}, "appeal": 3, "theme": "grove", "cat": "rug", "hall": 1},
+	"d_toadstool": {"name": "Toadstool Seat", "cost": {"wood": 4, "mushroom": 3}, "appeal": 3, "theme": "grove", "cat": "furniture", "hall": 1},
+	"d_birdhouse": {"name": "Birdhouse", "cost": {"wood": 8, "feather": 3}, "appeal": 4, "theme": "grove", "cat": "furniture", "hall": 1},
+	"d_ivy_trellis": {"name": "Ivy Trellis", "cost": {"wood": 6, "fiber": 10}, "appeal": 5, "theme": "grove", "cat": "wall", "hall": 1},
+	"d_hanging_basket": {"name": "Hanging Basket", "cost": {"fiber": 6, "berries": 3}, "appeal": 3, "theme": "grove", "cat": "wall", "hall": 1},
+	"d_bonsai": {"name": "Bonsai", "cost": {"wood": 10, "stone": 6, "resin": 3}, "appeal": 6, "theme": "grove", "cat": "plant", "hall": 2},
+	"d_stump_table": {"name": "Stump Table", "cost": {"wood": 14}, "appeal": 3, "theme": "grove", "cat": "furniture", "hall": 1},
+	"d_flower_cart": {"name": "Flower Cart", "cost": {"wood": 24, "berries": 10, "fiber": 10, "gold": 120}, "appeal": 8, "theme": "grove", "cat": "plant", "hall": 2},
+	"d_grove_tree": {"name": "Indoor Oak", "cost": {"wood": 80, "stone": 30, "resin": 10, "gold": 600}, "appeal": 22, "theme": "grove", "cat": "showpiece", "hall": 3},
+	# ---- Seaside: needs the Tidelands
+	"d_fish_net": {"name": "Fishing Net", "cost": {"fiber": 10, "shell": 4}, "appeal": 4, "theme": "seaside", "cat": "wall", "hall": 1, "region": 1},
+	"d_rope_rug": {"name": "Rope Rug", "cost": {"fiber": 12, "salt": 2}, "appeal": 3, "theme": "seaside", "cat": "rug", "hall": 1, "region": 1},
+	"d_anchor": {"name": "Ship's Anchor", "cost": {"ingot": 5, "shell": 2}, "appeal": 5, "theme": "seaside", "cat": "furniture", "hall": 1, "region": 1},
+	"d_ship_wheel": {"name": "Ship's Wheel", "cost": {"wood": 10, "ingot": 2, "shell": 3}, "appeal": 6, "theme": "seaside", "cat": "wall", "hall": 1, "region": 1},
+	"d_lighthouse": {"name": "Lighthouse Model", "cost": {"stone": 10, "shell": 6, "prism_glass": 1}, "appeal": 6, "theme": "seaside", "cat": "light", "hall": 1, "region": 1, "light": true},
+	"d_porthole": {"name": "Porthole", "cost": {"ingot": 2, "shell": 2}, "appeal": 4, "theme": "seaside", "cat": "wall", "hall": 1, "region": 1},
+	"d_coral_jar": {"name": "Coral Jar", "cost": {"shell": 6, "salt": 2}, "appeal": 4, "theme": "seaside", "cat": "plant", "hall": 1, "region": 1},
+	"d_deck_chair": {"name": "Deck Chair", "cost": {"wood": 6, "cloth": 3}, "appeal": 4, "theme": "seaside", "cat": "furniture", "hall": 1, "region": 1},
+	"d_sea_chart": {"name": "Sea Chart", "cost": {"paper": 6, "ink_c": 2, "shell": 2}, "appeal": 5, "theme": "seaside", "cat": "wall", "hall": 1, "region": 1},
+	"d_shell_lamp": {"name": "Shell Lamp", "cost": {"shell": 4, "ingot": 1}, "appeal": 4, "theme": "seaside", "cat": "light", "hall": 1, "region": 1, "light": true},
+	"d_aquarium": {"name": "Jellyfish Tank", "cost": {"prism_glass": 6, "steel": 6, "shell": 12, "gel": 6, "gold": 1500}, "appeal": 28, "theme": "seaside", "cat": "showpiece", "hall": 3, "region": 1, "light": true},
+	"fountain": {"name": "Fish Tank", "cost": {"stone": 150, "steel": 4, "gold": 800}, "appeal": 12, "theme": "seaside", "cat": "showpiece", "hall": 4},
+	# ---- Arcane Library
+	"brazier": {"name": "Reading Lamp", "cost": {"ingot": 1, "wood": 6}, "appeal": 2, "theme": "arcane", "cat": "light", "hall": 1, "light": true},
+	"d_bookcase": {"name": "Tall Bookcase", "cost": {"wood": 30, "paper": 20}, "appeal": 7, "theme": "arcane", "cat": "furniture", "hall": 2},
+	"d_globe": {"name": "Globe", "cost": {"wood": 6, "ingot": 3, "gilt_leaf": 1}, "appeal": 6, "theme": "arcane", "cat": "furniture", "hall": 2},
+	"d_crystal_ball": {"name": "Crystal Ball", "cost": {"crystal": 4, "ingot": 2}, "appeal": 8, "theme": "arcane", "cat": "light", "hall": 2, "rank": 4, "light": true},
+	"d_star_rug": {"name": "Star Rug", "cost": {"cloth": 8, "ink_c": 3, "ink_y": 1}, "appeal": 6, "theme": "arcane", "cat": "rug", "hall": 2, "rank": 3},
+	"d_candelabra": {"name": "Candelabra", "cost": {"ingot": 3, "resin": 2}, "appeal": 4, "theme": "arcane", "cat": "light", "hall": 2, "light": true},
+	"d_scroll_rack": {"name": "Scroll Rack", "cost": {"wood": 6, "paper": 10}, "appeal": 4, "theme": "arcane", "cat": "wall", "hall": 2},
+	"d_potion_shelf": {"name": "Potion Shelf", "cost": {"wood": 6, "gel": 4, "potion": 2}, "appeal": 5, "theme": "arcane", "cat": "wall", "hall": 2},
+	"d_armchair": {"name": "Wingback Chair", "cost": {"wood": 10, "leather": 4, "cloth": 4}, "appeal": 5, "theme": "arcane", "cat": "furniture", "hall": 2},
+	"d_orrery": {"name": "Brass Orrery", "cost": {"ingot": 6, "steel": 2, "crystal": 2, "gold": 300}, "appeal": 12, "theme": "arcane", "cat": "showpiece", "hall": 3, "light": true},
+	# ---- Clockwork Workshop
+	"d_gear_clock": {"name": "Gear Clock", "cost": {"ingot": 6, "steel": 2}, "appeal": 6, "theme": "steam", "cat": "wall", "hall": 3},
+	"d_pipe_lamp": {"name": "Pipe Lamp", "cost": {"ingot": 4, "coal": 2}, "appeal": 4, "theme": "steam", "cat": "light", "hall": 3, "light": true},
+	"d_boiler": {"name": "Copper Boiler", "cost": {"ingot": 8, "steel": 3, "coal": 4}, "appeal": 7, "theme": "steam", "cat": "furniture", "hall": 3},
+	"d_riveted_mat": {"name": "Riveted Mat", "cost": {"ingot": 4, "cloth": 4}, "appeal": 4, "theme": "steam", "cat": "rug", "hall": 3},
+	"d_gauge_panel": {"name": "Gauge Panel", "cost": {"ingot": 4, "prism_glass": 1}, "appeal": 5, "theme": "steam", "cat": "wall", "hall": 3},
+	"d_tinker_table": {"name": "Tinker's Table", "cost": {"wood": 12, "ingot": 4}, "appeal": 5, "theme": "steam", "cat": "furniture", "hall": 3},
+	"d_airship_model": {"name": "Airship Model", "cost": {"wood": 8, "cloth": 6, "ingot": 3}, "appeal": 9, "theme": "steam", "cat": "furniture", "hall": 3},
+	"d_automaton": {"name": "Clockwork Automaton", "cost": {"steel": 10, "ingot": 10, "gilt_leaf": 2, "gold": 900}, "appeal": 18, "theme": "steam", "cat": "showpiece", "hall": 4, "light": true},
+	# ---- Royal Court
+	"well": {"name": "Longcase Clock", "cost": {"stone": 30}, "appeal": 3, "theme": "royal", "cat": "furniture", "hall": 1},
+	"d_red_runner": {"name": "Red Carpet", "cost": {"cloth": 10, "madder": 3}, "appeal": 5, "theme": "royal", "cat": "rug", "hall": 2, "rank": 5},
+	"d_royal_banner": {"name": "Royal Banner", "cost": {"silk": 3, "gilt_leaf": 1}, "appeal": 5, "theme": "royal", "cat": "wall", "hall": 2, "rank": 5},
+	"d_gilt_candelabrum": {"name": "Gilded Candelabrum", "cost": {"gilt_leaf": 2, "ingot": 3}, "appeal": 7, "theme": "royal", "cat": "light", "hall": 2, "rank": 5, "light": true},
+	"d_urn": {"name": "Marble Urn", "cost": {"stone": 12, "gilt_leaf": 1, "ink_c": 1}, "appeal": 6, "theme": "royal", "cat": "plant", "hall": 2, "rank": 5},
+	"d_gilt_mirror": {"name": "Gilded Mirror", "cost": {"prism_glass": 1, "gilt_leaf": 2}, "appeal": 6, "theme": "royal", "cat": "wall", "hall": 2, "rank": 5},
+	"d_tapestry": {"name": "Grand Tapestry", "cost": {"silk": 6, "cloth": 10, "ink_m": 2, "gold": 200}, "appeal": 10, "theme": "royal", "cat": "wall", "hall": 3, "rank": 6},
+	"d_armor": {"name": "Suit of Armor", "cost": {"steel": 8, "leather": 2}, "appeal": 10, "theme": "royal", "cat": "furniture", "hall": 3, "rank": 6},
+	"d_throne": {"name": "Velvet Throne", "cost": {"wood": 20, "silk": 4, "gilt_leaf": 3, "gold": 500}, "appeal": 14, "theme": "royal", "cat": "showpiece", "hall": 3, "rank": 6},
+	"d_crown_case": {"name": "Crown on a Cushion", "cost": {"gilt_leaf": 4, "moonsilver": 2, "silk": 2, "gold": 800}, "appeal": 16, "theme": "royal", "cat": "showpiece", "hall": 4, "rank": 7, "region": 2},
+	# ---- Hall of Fame
+	"stone_marker": {"name": "Card Standee", "cost": {"stone": 25}, "appeal": 2, "theme": "fame", "cat": "furniture", "hall": 1},
+	"d_framed_card": {"name": "Framed Rare Card", "cost": {"wood": 4, "paper": 2, "ink_m": 1}, "appeal": 4, "theme": "fame", "cat": "wall", "hall": 1},
+	"d_poster": {"name": "Tournament Poster", "cost": {"paper": 4, "ink_c": 1, "ink_m": 1}, "appeal": 3, "theme": "fame", "cat": "wall", "hall": 1},
+	"d_mascot": {"name": "Mascot Standee", "cost": {"paper": 12, "wood": 4, "ink_y": 2}, "appeal": 6, "theme": "fame", "cat": "furniture", "hall": 2},
+	"d_card_pedestal": {"name": "Card Pedestal", "cost": {"stone": 8, "gilt_leaf": 1}, "appeal": 6, "theme": "fame", "cat": "furniture", "hall": 2},
+	"d_plaque": {"name": "Champion's Plaque", "cost": {"wood": 4, "gilt_leaf": 1}, "appeal": 5, "theme": "fame", "cat": "wall", "hall": 2, "rank": 3},
+	"d_champion_rug": {"name": "Champion's Rug", "cost": {"cloth": 12, "ink_y": 3, "gilt_leaf": 1}, "appeal": 7, "theme": "fame", "cat": "rug", "hall": 2, "rank": 4},
+	"d_trophy_case": {"name": "Trophy Case", "cost": {"wood": 20, "prism_glass": 2, "gilt_leaf": 3, "gold": 500}, "appeal": 14, "theme": "fame", "cat": "showpiece", "hall": 3, "rank": 5},
+	"d_neon_sign": {"name": "Glowing Sign", "cost": {"prism_glass": 4, "steel": 2, "gold": 800}, "appeal": 12, "theme": "fame", "cat": "wall", "hall": 3, "light": true},
+	"d_jukebox": {"name": "Jukebox", "cost": {"wood": 14, "ingot": 4, "prism_glass": 2, "gold": 600}, "appeal": 12, "theme": "fame", "cat": "showpiece", "hall": 3, "light": true},
+	"d_big_plush": {"name": "Giant Plush", "cost": {"cloth": 20, "fiber": 30, "gold": 600}, "appeal": 16, "theme": "fame", "cat": "showpiece", "hall": 3},
+	"d_creature_statue": {"name": "Wyvern Statue", "cost": {"stone": 120, "mithril": 4, "gilt_leaf": 4, "gold": 1500}, "appeal": 26, "theme": "fame", "cat": "showpiece", "hall": 4, "region": 2},
+	"hero_statue": {"name": "Founder's Statue", "cost": {"stone": 250, "mithril": 6, "gold": 3000}, "appeal": 30, "theme": "fame", "cat": "showpiece", "hall": 5},
+	# ---- Winterfest
+	"d_candle_cluster": {"name": "Candle Cluster", "cost": {"resin": 3, "stone": 2}, "appeal": 3, "theme": "winter", "cat": "light", "hall": 1, "light": true},
+	"d_wreath": {"name": "Wreath", "cost": {"fiber": 6, "berries": 3}, "appeal": 3, "theme": "winter", "cat": "wall", "hall": 1},
+	"d_fir_tree": {"name": "Festive Fir", "cost": {"wood": 10, "fiber": 6, "gilt_leaf": 1}, "appeal": 8, "theme": "winter", "cat": "plant", "hall": 2, "light": true},
+	"d_gift_pile": {"name": "Gift Pile", "cost": {"paper": 6, "cloth": 2}, "appeal": 4, "theme": "winter", "cat": "furniture", "hall": 2},
+	"d_garland": {"name": "Pine Garland", "cost": {"fiber": 10, "berries": 4}, "appeal": 5, "theme": "winter", "cat": "wall", "hall": 2, "light": true},
+	"d_snow_globe": {"name": "Snow Globe", "cost": {"prism_glass": 1, "stone": 4}, "appeal": 6, "theme": "winter", "cat": "furniture", "hall": 2},
+	# ---- Harvest
+	"d_pumpkins": {"name": "Pumpkin Pile", "cost": {"pumpkin": 4}, "appeal": 4, "theme": "harvest", "cat": "plant", "hall": 1},
+	"d_hay_bale": {"name": "Hay Bale", "cost": {"fiber": 12}, "appeal": 3, "theme": "harvest", "cat": "furniture", "hall": 1},
+	"d_corn_sheaf": {"name": "Corn Sheaf", "cost": {"wheat": 4}, "appeal": 3, "theme": "harvest", "cat": "wall", "hall": 1},
+	"d_fruit_barrel": {"name": "Fruit Barrel", "cost": {"wood": 6, "berries": 6}, "appeal": 4, "theme": "harvest", "cat": "plant", "hall": 1},
+	"d_scarecrow": {"name": "Scarecrow", "cost": {"wood": 6, "fiber": 8, "cloth": 2}, "appeal": 5, "theme": "harvest", "cat": "furniture", "hall": 2},
+	# ---- no set
+	"lamp": {"name": "Standing Lamp", "cost": {"ingot": 1, "wood": 4}, "appeal": 2, "theme": "", "cat": "light", "hall": 2, "light": true},
+	"fence": {"name": "Rope Barrier", "cost": {"wood": 1}, "appeal": 0, "theme": "", "cat": "furniture", "hall": 1, "drag": true},
+	"hedge": {"name": "Low Shelf", "cost": {"fiber": 2}, "appeal": 0, "theme": "", "cat": "furniture", "hall": 1, "drag": true},
+	"d_woven_rug": {"name": "Woven Rug", "cost": {"fiber": 8}, "appeal": 2, "theme": "", "cat": "rug", "hall": 1},
+	"d_runner": {"name": "Hall Runner", "cost": {"fiber": 6}, "appeal": 2, "theme": "", "cat": "rug", "hall": 1},
+	"d_wall_clock": {"name": "Wall Clock", "cost": {"wood": 4, "ore": 1}, "appeal": 3, "theme": "", "cat": "wall", "hall": 1},
+	"d_wall_shelf": {"name": "Wall Shelf", "cost": {"wood": 6}, "appeal": 3, "theme": "", "cat": "wall", "hall": 1},
+	"d_realm_map": {"name": "Map of the Realm", "cost": {"paper": 8, "ink_c": 1, "ink_k": 1}, "appeal": 5, "theme": "", "cat": "wall", "hall": 1},
+	"d_window_box": {"name": "Painted Window", "cost": {"wood": 6, "fiber": 4, "berries": 3}, "appeal": 4, "theme": "", "cat": "wall", "hall": 1},
+	"d_side_table": {"name": "Side Table", "cost": {"wood": 6, "stone": 2}, "appeal": 3, "theme": "", "cat": "furniture", "hall": 1},
+	"d_umbrella_stand": {"name": "Umbrella Stand", "cost": {"wood": 4, "hide": 1}, "appeal": 2, "theme": "", "cat": "furniture", "hall": 1},
+	"d_sofa": {"name": "Sofa", "cost": {"wood": 12, "cloth": 8}, "appeal": 6, "theme": "", "cat": "furniture", "hall": 2},
+}
+
+static func defs() -> Dictionary:
+	## The catalog as DB.BUILDINGS entries: kind "decor", a short line about it, and the spot it takes.
+	var out := {}
+	for id in CATALOG:
+		var d: Dictionary = CATALOG[id].duplicate(true); d["kind"] = "decor"; d["spot"] = spot_of_cat(String(d.cat))
+		d["desc"] = _desc(d); out[id] = d
+	return out
+static func _desc(d: Dictionary) -> String:
+	var t := String(d.theme)
+	return ("%s set." % String(THEMES[t][0])) if t != "" else ("For an aisle. Click and drag." if d.get("drag", false) else "No set.")
+static func spot_of_cat(cat: String) -> String: return "rug" if cat == "rug" else ("wall" if cat == "wall" else "floor")
+static func is_decor(type: String) -> bool: return CATALOG.has(type)
+static func spot(type: String) -> String: return spot_of_cat(String(CATALOG[type].cat)) if CATALOG.has(type) else "floor"
+static func level_name(a: float) -> String:
+	var nm := "Bare"
+	for l in LEVELS:
+		if a >= float(l[0]): nm = String(l[1])
+	return nm
+static func level_span(a: float) -> Array:
+	## [this level's floor, the next level's floor or -1 at the top].
+	for i in LEVELS.size():
+		if i + 1 >= LEVELS.size() or a < float(LEVELS[i + 1][0]): return [float(LEVELS[i][0]), float(LEVELS[i + 1][0]) if i + 1 < LEVELS.size() else -1.0]
+	return [0.0, -1.0]
+static func traffic_of(a: float) -> float: return TRAFFIC_CAP * (1.0 - exp(-maxf(0.0, a) / TRAFFIC_K))      # what appeal adds to customers, as a share (0.5 = 50% more)
+
+# ------------------------------------------------------------------ where things stand: the game's world tells us, once it has been built
+static var world_ref = null
+static func room_of(type: String, tx: int, ty: int, tw := 1, th := 1) -> String:
+	## "front" (the shop floor), "street" (the shop floor, near the front), or "back" (anywhere else in the shop).
+	if world_ref == null or not is_instance_valid(world_ref): return "front"
+	var side := String(world_ref.shop_side(Vector2i(tx, ty)))
+	if side != "front": return "back"
+	if spot(type) == "wall": return "front"
+	var fr: Rect2i = world_ref.shop_rect()
+	return "street" if ty + th > fr.end.y - STREET_ROWS else "front"
+
+# ------------------------------------------------------------------ appeal
+static func breakdown(state: Dictionary, extra := {}) -> Dictionary:
+	## Everything the shop's appeal is made of: {total, rows: [[label, points, note]], sets: {theme: n}, pieces: {uid: points}, cats: [..]}.
+	## extra: a piece that is not placed yet, {type, tx, ty, tw, th}, counted as if it were: for the build menu's preview.
+	var pieces := []                                                     # [uid, type, where, base]
+	var fix_pts := 0.0
+	for b in state.get("buildings", []):
+		var ty := String(b.type)
+		if not DB.BUILDINGS.has(ty): continue
+		var d: Dictionary = DB.BUILDINGS[ty]
+		if String(d.kind) == "decor":
+			var at: Dictionary = DB.fix(ty, int(b.get("rot", 0)))
+			pieces.append([int(b.get("uid", 0)), ty, room_of(ty, int(b.tx), int(b.ty), int(at.tw), int(at.th)), float(d.get("appeal", 0))])
+		elif d.has("appeal") and room_of(ty, int(b.tx), int(b.ty)) != "back": fix_pts += float(d.appeal)      # a fixture on the shop floor that looks the part
+	if not extra.is_empty():
+		var et := String(extra.type)
+		pieces.append([-1, et, room_of(et, int(extra.tx), int(extra.ty), int(extra.get("tw", 1)), int(extra.get("th", 1))), float(DB.BUILDINGS[et].get("appeal", 0))])
+	var by_type := {}
+	for p in pieces: by_type[p[1]] = (by_type.get(p[1], []) as Array) + [p]
+	var deco := 0.0; var per := {}; var sets := {}; var cats := {}
+	for ty in by_type:
+		var list: Array = by_type[ty]
+		list.sort_custom(func(p1, p2): return _where_k(String(p1[2])) > _where_k(String(p2[2])))      # the best-placed copy counts in full
+		for i in list.size():
+			var p: Array = list[i]; var pts: float = float(p[3]) * _where_k(String(p[2])) * maxf(COPY_MIN, pow(COPY_K, i))
+			deco += pts; per[int(p[0])] = pts
+		var on_floor: bool = list.any(func(p): return String(p[2]) != "back")
+		if on_floor and float(list[0][3]) > 0.0:
+			var th := String(Decor.CATALOG[ty].theme) if Decor.CATALOG.has(ty) else ""
+			if th != "": sets[th] = int(sets.get(th, 0)) + 1
+			cats[String(Decor.CATALOG[ty].cat) if Decor.CATALOG.has(ty) else "furniture"] = true
+	var rows := []
+	rows.append(["Decorations", deco, "%d pieces" % pieces.size()])
+	var set_pts := 0.0
+	for th in THEME_ORDER:
+		var n: int = int(sets.get(th, 0)); var b := set_bonus(n, th)
+		if b > 0.0: set_pts += b; rows.append(["%s set" % String(THEMES[th][0]), b, "%d pieces" % n])
+	var var_pts: float = VARIETY * cats.size()
+	if var_pts > 0.0: rows.append(["Variety", var_pts, "%d kinds of piece" % cats.size()])
+	if fix_pts > 0.0: rows.append(["Fixtures", fix_pts, "on the shop floor"])
+	var win := 0.0; var gal := 0.0
+	var win_cap := 3 * (state.get("buildings", []) as Array).filter(func(b): return String(b.type) == "window_display").size()
+	for c in state.get("cards", []):
+		if c.get("win", false) and win_cap > 0: win += WINDOW_CARD * (1 + int(c.v))
+		if c.get("show", false): gal += 1.0 + int(c.v) * 1.5
+	if win > 0.0: rows.append(["Window display", win, "rarer cards count for more"])
+	if gal > 0.0: rows.append(["Card Gallery", gal, "cards on show"])
+	var floor_n := 0
+	for r in state.get("roads", []):
+		if world_ref == null or String(world_ref.shop_side(Vector2i(int(r[0]), int(r[1])))) == "front": floor_n += 1
+	var flo := minf(10.0, floor_n * 0.1)
+	if flo > 0.0: rows.append(["Flooring", flo, "carpet and tiles"])
+	var sky := SKYLIGHT if (state.get("projects", []) as Array).has("skylight") else 0.0
+	if sky > 0.0: rows.append(["Skylight", sky, ""])
+	var total := deco + set_pts + var_pts + fix_pts + win + gal + flo + sky
+	return {"total": total, "rows": rows, "sets": sets, "pieces": per, "cats": cats.keys(), "extra": float(per.get(-1, 0.0))}
+static func _where_k(w: String) -> float: return STREET_K if w == "street" else (1.0 if w == "front" else BACK_K)
+static func set_bonus(n: int, theme := "") -> float:
+	## A set's bonus for n different pieces on the shop floor. A small set, complete, counts as the top tier.
+	var b := 0.0
+	for t in SET_TIERS:
+		if n >= int(t[0]): b = float(t[1])
+	if theme != "" and n >= set_size(theme): b = float(SET_TIERS[-1][1])
+	return b
+static func next_tier(n: int, theme := "") -> Array:
+	## [pieces needed, appeal] for the next tier of a set, or [] past the last.
+	for t in SET_TIERS:
+		if n < int(t[0]):
+			if theme != "" and int(t[0]) >= set_size(theme): return [set_size(theme), int(SET_TIERS[-1][1])]      # the whole of a small set
+			return t
+	return []
+static func set_size(theme: String) -> int:
+	var n := 0
+	for id in CATALOG:
+		if String(CATALOG[id].theme) == theme: n += 1
+	return n

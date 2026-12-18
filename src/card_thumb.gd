@@ -1,0 +1,83 @@
+class_name CardThumb
+extends Button
+## Small clickable card (40 x 52). Works for cards and for living creatures.
+
+var inst := {}
+var kind := "card"       # card | essence | creature | empty
+var marked := ""         # small corner note: "D" deck, "S" stall
+var selected := false
+
+func _init() -> void:
+	custom_minimum_size = Vector2(40, 52); flat = true; focus_mode = Control.FOCUS_NONE
+	for st in ["normal", "hover", "pressed", "focus", "disabled"]: add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	mouse_entered.connect(queue_redraw); mouse_exited.connect(queue_redraw)
+
+func setup(i: Dictionary, k: String, mark := "") -> CardThumb:
+	inst = i; kind = k; marked = mark
+	if i.has("spell"):
+		var sd: Dictionary = Ring.SPELLS[i.spell]; tooltip_text = "%s\n%s. Costs %d spirit.\n%s" % [String(sd.name), SpellFace.kind_words(String(i.spell)), int(sd.cost), String(sd.text)]
+	elif not i.is_empty():
+		var tip: String = G.inst_name(i) + "\n" + str(DB.RARITY[i.v])
+		var st := Ring.stats(i); var mv: Array = Ring.MOVE[st.pat]
+		tip += "\nCosts %d spirit.  Attack %d, health %d, speed %d\n%s: %s" % [st.cost, st.atk, st.hp, st.spd, mv[0], mv[1]]
+		if Ring.rules_text(st) != "": tip += "\n" + Ring.rules_text(st)      # 0.91.0: its keywords and ability, and what each keyword means
+		for g in Ring.glossary(st.kw): tip += "\n  " + String(g)
+		for m in i.mods: tip += "\n" + CardView.trait_text(m)
+		if i.get("reprint", false): tip += "\nReprint: sells for %d%% of a first print" % int(G.REPRINT_WORTH * 100.0)
+		if k == "card" and i.has("q"): tip += "\n%s work" % String(DB.QUALITY[clampi(int(i.q), 1, 5)]) + ("\n" + CardMake.words(i) if CardMake.made(i) else "")
+		if k == "card": tip += "\n" + DB.GRADE[i.grade][0] + ("  " + String(DB.FINISH[i.finish][0]) if String(i.get("finish", "")) != "" else "") + ("  Graded %d" % int(i.slab) if int(i.get("slab", 0)) > 0 else "") + ("\nWorn. Restore it for full value" if i.get("worn", false) else "") + ("\nAged %d nights: +%d%%" % [int(i.laid), int(G.vintage(i) * 100.0)] if int(i.get("laid", 0)) > 0 else "") + ("\n%s magic paper: +%d%%" % [String(DB.RARITY[int(i.magic)]), int(G.magic_of(i) * 100.0)] if int(i.get("magic", 0)) > 0 else "") + "\nWorth %s gold" % Coin.s(G.card_value(i))
+		else: tip += "  Lv %d\nWorth %s gold as a card" % [i.lvl, Coin.s(G.value_of(i, "pedigree" if int(i.get("gen", 0)) > 0 else "living"))]
+		tooltip_text = tip
+	queue_redraw(); return self
+
+func _draw() -> void:
+	## A card at a glance: the creature on its island, what it costs to summon, attack and health.
+	var f: Font = DB.fonts["Jersey10-Regular"]; var ink := Color("2e2226")
+	if inst.is_empty():
+		draw_rect(Rect2(1, 1, 38, 50), Color(0.18, 0.13, 0.15, 0.35)); draw_rect(Rect2(1, 1, 38, 50), Color(0.18, 0.13, 0.15, 0.6), false, 1.0); return
+	CardThumb.face(self, inst, kind)
+	if marked != "":
+		draw_rect(Rect2(26, 2, 12, 12), ink); draw_string(f, Vector2(29, 12), marked, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIKit.GOLD)
+	if disabled: draw_rect(Rect2(1, 1, 38, 50), Color(0.1, 0.07, 0.1, 0.55))
+	if selected or is_hovered(): draw_rect(Rect2(0, 0, 40, 52), Color(1, 1, 0.8, 0.95), false, 1.0); draw_rect(Rect2(1, 1, 38, 50), Color(1, 1, 0.8, 0.5), false, 1.0)
+
+
+static func face(ci: CanvasItem, inst: Dictionary, kind := "card") -> void:
+	if inst.has("spell"): SpellFace.thumb(ci, String(inst.spell), inst if kind == "card" else {}); return
+	## The card itself, 40 x 52, drawn at the origin of whatever is drawing: a thumbnail, or a card lying on a workbench.
+	## 0.92.0: the small frame of its rarity (assets/ui/card_thumbs.png) over a 1:1 part of its picture; how it was made shows even this small.
+	var f: Font = DB.fonts["Jersey10-Regular"]; var ink := Color("141019")
+	var s = DB.species[inst.sp]; var v: int = clampi(int(inst.v), 0, 4); var rc: Color = DB.RARITY_COL[v]
+	var mc := CardMake.miscut(inst) if kind == "card" else Vector2i.ZERO; var sh_off := Vector2(signi(mc.x), signi(mc.y))      # a bad cut shows as a lopsided border
+	ci.draw_rect(Rect2(4, 4, 32, 34), Color("2b2536"))
+	if CardPic.has(String(inst.sp)): CardPic.draw_crop(ci, String(inst.sp), v, Rect2(4, 4, 32, 34))      # 0.92.0: its own picture, a 1:1 crop round its face
+	else:
+		var bg: String = String(s.biome) if ResourceLoader.exists("res://assets/cards/bg_%s.png" % s.biome) else "boss"
+		ci.draw_texture_rect_region(DB.t("cards/bg_" + bg), Rect2(4, 4, 32, 34), Rect2(44, 34, 32, 34))
+		var sh = CardArt.shot(inst) if kind == "card" else {"flip": false}
+		DB.draw_creature(ci, inst.sp, v, CardArt.frame_of(inst) if kind == "card" else 0, Rect2(4, 5, 32, 31), Color.WHITE, bool(sh.flip), 2)
+	if kind == "card" and CardMake.made(inst):                                                # dull where the ink or paper was poor
+		CardMake.picture(ci, inst, Rect2(4, 4, 32, 34), 0.0)
+		var dull := maxi(0, -CardMake.step(inst, 0))
+		if dull > 0: ci.draw_rect(Rect2(4, 4, 32, 34), Color(0.82, 0.77, 0.68, 0.12 * dull))
+	ci.draw_texture_rect_region(DB.t("ui/card_thumbs"), Rect2(0, 0, 40, 52), Rect2(v * 40, 0, 40, 52))
+	if mc != Vector2i.ZERO:                                                                   # the print sits off the middle: one border wider
+		if mc.x != 0: ci.draw_rect(Rect2(1 if mc.x > 0 else 37, 3, 2, 46), rc.darkened(0.1))
+		if mc.y != 0: ci.draw_rect(Rect2(3, 1 if mc.y > 0 else 49, 34, 2), rc.darkened(0.1))
+	var st := Ring.stats(inst)
+	ci.draw_string(f, Vector2(5, 48), str(st.atk), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("b0351f")); ci.draw_string(f, Vector2(5, 48), str(st.hp), HORIZONTAL_ALIGNMENT_RIGHT, 30, 16, Color("880e37"))
+	ci.draw_rect(Rect2(17, 43, 6, 1), Color("d1c5ad"))
+	if kind == "creature": ci.draw_rect(Rect2(2, 2, 13, 13), ink); ci.draw_texture_rect(DB.icon("paw"), Rect2(3, 3, 11, 11), false)
+	else: CardView.num(ci, Vector2(3, 12), 10, str(st.cost), 13)
+	for i in min(3, inst.mods.size()): ci.draw_rect(Rect2(31 - i * 4, 35, 3, 3), Color("141019")); ci.draw_rect(Rect2(31 - i * 4, 35, 2, 2), Color("7beed9"))
+	if inst.get("show", false): ci.draw_rect(Rect2(27, 15, 10, 10), ink); ci.draw_texture_rect(DB.icon("star"), Rect2(28, 16, 8, 8), false)
+	if int(inst.get("bond", 0)) > 0 and kind == "creature":
+		for i in int(inst.bond): ci.draw_rect(Rect2(5 + i * 4, 35, 3, 3), Color("141019")); ci.draw_rect(Rect2(5 + i * 4, 35, 2, 2), Color("fd8b7f"))
+	var fin := String(inst.get("finish", ""))
+	if fin == "foil": ci.draw_rect(Rect2(2, 2, 36, 1), Color("fec665")); ci.draw_rect(Rect2(2, 49, 36, 1), Color("c08f1d")); ci.draw_line(Vector2(6, 30), Vector2(22, 6), Color(1, 0.9, 0.6, 0.4), 2.0)
+	elif fin == "holo":
+		var hc := [Color("fd8b7f"), Color("f6c469"), Color("fee5b9"), Color("93ea9b"), Color("84bffb"), Color("c599fb")]
+		for k in 6: ci.draw_rect(Rect2(2 + k * 6, 2, 6, 1), hc[k]); ci.draw_rect(Rect2(2 + k * 6, 49, 6, 1), hc[5 - k])
+		ci.draw_line(Vector2(6, 32), Vector2(24, 6), Color(0.8, 1, 1, 0.35), 2.0)
+	if kind == "card" and int(inst.get("q", 3)) >= 5: ci.draw_rect(Rect2(5, 33, 5, 1), Color("fff2dc")); ci.draw_rect(Rect2(7, 31, 1, 5), Color("fff2dc"))      # pristine: it catches the light
+	if int(inst.get("slab", 0)) > 0: ci.draw_rect(Rect2(13, 0, 14, 10), ink); ci.draw_rect(Rect2(14, 1, 12, 8), Color("d0deff")); ci.draw_string(f, Vector2(14, 9), str(int(inst.slab)), HORIZONTAL_ALIGNMENT_CENTER, 12, 16, ink)

@@ -1,0 +1,2852 @@
+class_name World
+extends Node2D
+## Terrain, lazily generated chunk by chunk; landmarks; the underground; collision, spawning and effects.
+
+const N := DB.WORLD                 # tiles across
+const OH := DB.OVER                 # rows of the overworld. Everything below row OH is underground or indoors
+const NH := OH + DB.UNDER
+const T := DB.TILE
+const CW := N / 16
+const CN := N / 8
+const CNH := OH / 8
+## The lie of the land. North is up (row 0). From the top: a cold sea, then the twelve zones, the last and hardest first, each ZH rows; then a neck of land
+## running down to the city on the south coast. A ridge of rock parts each zone from the next, with one pass through it.
+const ZH := 435                     # rows to a zone (0.63.0: 35% less ground than the 622 of 0.49.0, which was half of the 880 drawn; PlanScale)
+#const ZH_WAS := 880                     # rows to a zone: with the coasts, about ten times the ground of one of the old islands
+const CAP := DB.OVER - 320 - 12 * ZH      # rows of sea north of the last zone. The city stays on the rows it always stood on, so the shorter zones leave more sea to the north
+#const CAP_WAS := 208                    # rows of sea north of the last zone
+const SY := CAP + 12 * ZH           # the row where the first zone ends and the neck begins
+const CITY_MID := Vector2i(N / 2, SY + 150)      # the middle of Inkhaven's square
+const WALL_DY := -37                # the city wall runs this many rows north of the square
+const GATE_DX := -14                # and the North Gate is in it on this street
+const SMALL_AT := {"arena": Vector2i(250, SY + 190), "vault": Vector2i(1030, SY + 190)}      # the tournament isle and the sealed isle lie off the south coast, either side of the city
+const PASS_X := [824, 456, 796, 400, 852, 484, 810, 428, 838, 470, 753]      # the column each ridge's pass is in: ridge k parts zone k from zone k + 1, so the road north crosses every zone on a slant
+## Where each zone's old heart lies, in tiles from the zone's north-west corner: the crossroads its hand-laid plan is drawn round (IslePlan).
+const HEART := [[640, 560], [430, 440], [820, 470], [520, 410], [760, 480], [480, 440], [800, 430], [470, 470], [780, 440], [520, 460], [760, 440], [600, 430]]
+## And its blimp station, from the heart: off the road, to be found. The first zone has none: it is a walk from the city gate.
+const STATION := [[0, 0], [250, 150], [-260, 130], [270, -150], [-250, 160], [280, 140], [-270, -150], [260, 170], [-260, 150], [270, -160], [-250, 170], [240, 180]]
+const LAND_SEED := 4242               # the seed of the land itself: every game is played on the same continent
+const BUCKET := 64                  # what is laid by hand is filed by the 64-tile square it touches
+const SMALL_R := 46.0               # the tournament isle and the sealed isle
+const CITY_R := 84.0                # Inkhaven, where the shop stands: streets, of which you walk the middle
+const PLAN_K := 1.0                 # the hand-laid plans are drawn in tiles, as they lie
+const SHOP_SLOT := 58               # the shop's own room, kept with the other indoor places
+const SHOP_SIZE := [Vector2i(22, 10), Vector2i(22, 10), Vector2i(26, 11), Vector2i(30, 12), Vector2i(36, 13), Vector2i(42, 14), Vector2i(48, 15)]    # the shop floor out front, in tiles, by shop level
+const BACK_SIZE := [Vector2i(22, 9), Vector2i(22, 9), Vector2i(26, 10), Vector2i(30, 12), Vector2i(36, 15), Vector2i(42, 18), Vector2i(48, 22)]   # the back room behind it
+const WALL_ROWS := 3                # the wall between the two, with the staff door through it
+const ALLB := ["meadow", "forest", "desert", "tundra", "swamp", "volcanic", "crystal", "coast", "autumn", "fungal", "steppe", "barrens", "cave", "ruin"]
+const LAKE := [0.60, 0.60, 0.74, 0.54, 0.36, 0.48, 0.62, 0.46, 0.60, 0.50, 0.68, 0.72]      # few chance ponds: the water that matters on each island is laid by hand (IslePlan)
+## What is hidden about an island for whoever explores it. The only way underground is the zone's dungeon, behind its camp (IslePlan lays both).
+const POI_KINDS := ["den", "den", "spring", "spring", "statue", "chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest"]      # what chance hides in a zone; what is hidden on purpose is in its plan (ZonePlan)
+const POI_NAME := {"arena": "Boss", "mouth": "Dungeon", "cave": "Cave", "den": "Alpha den", "spring": "Clear spring", "statue": "Old statue", "chest": "Chest", "vault": "Sealed Vault"}
+
+var gi := {}                        # ground name -> index
+var gcol: Array[Color] = []
+var ground := PackedByteArray()
+var biome := PackedByteArray()
+var solid := PackedByteArray()      # bit0 liquid or wall, bit1 prop, bit2 building
+var cgen := PackedByteArray()
+var coarse := PackedByteArray()
+var n_land := FastNoiseLite.new(); var n_lake := FastNoiseLite.new(); var n_det := FastNoiseLite.new()
+var _tb := 0
+var centers := {}
+var order: Array = []               # the zones, first to last (south to north)
+var zone_b := PackedByteArray()     # zone number -> region index (ALLB)
+var rock_g := PackedInt32Array()    # ridge number -> the ground its rock is
+var rock_ids := {}                  # every ground that is ridge rock
+var isle_maps := {}                 # zone or place name -> ImageTexture
+var stations := {}                  # zone -> top-left tile of its blimp station (none for the first zone)
+var passes: Array = []              # the gates in the ridges, as landmarks: passes[k] is the way from zone k to zone k + 1
+var plan_n := 0
+var pond_off := PackedByteArray()   # region index -> 1 where no pond is left to chance: the zone's water is all laid by hand
+var grottos := 0                    # how many secret caves the zones have between them so far: each takes the next underground block (Grotto.FIRST_SLOT on)
+var haunts: Array = []              # hunting grounds laid by hand: {pos, r, ...} (see ZonePlan and _spawn_near)
+var pass_t := 0.0
+var stamps := []
+var plan_stamps := {}           # what was laid by hand, filed by 64-tile square: rivers, roads, lakes, fields (see _file)
+var pig_patches := []           # where the ink plants grow, for the chart: {biome, tx, ty, ink 0..3}
+var ore_beds := []              # 0.91.0: where ore lies in beds (ZonePlan._ore_beds): {biome, tx, ty, id}
+var plan_pois := []             # the places it named, added to the chart after everything older
+var placed := {}                # tile index -> prop id, set down by hand
+var cleared := {}               # 2 x 2 cell -> true: nothing grows here by chance
+var solid_extra := {}           # tile index -> true: under a landmark
+var pois := []
+var poi_tiles := {}
+var live := {}                      # poi id -> Array of nodes
+var blocks := {}                    # underground slot -> info
+var zone := {}                      # empty on the surface
+var return_pos := Vector2.ZERO
+var chunks := {}
+var chunk_props := {}
+var prop_at := {}
+var harvested := {}
+var layer_img: Array[Image] = []
+var decal_img: Image; var decals := {}      # 0.83.0: small marks baked into each zone's ground
+var rim_img: Array[Image] = []
+var mask_fill: Image
+var mask_rim: Image
+var mask_apron: Image               # 0.92.0 round 2: a 2 px band just outside a ground that fades into the one beneath (data/ground.json "apron")
+var apron_img := {}                 # ground index -> its apron colour, ready to blit
+var tone_mat: ShaderMaterial        # 0.92.0 round 2: the ground's large lighter and darker patches (TONE)
+var tone_lut: ImageTexture
+var tone_noise: ImageTexture
+var tone_noise_img: Image          # the same, as an image, for tone_at
+var n_drift := FastNoiseLite.new()  # 0.92.0 round 2: where the small things on the ground lie thick and where the ground is bare (drift_at)
+var map_tex: ImageTexture
+var bake_queue: Array[Vector2i] = []
+var sway_mat: ShaderMaterial
+var sway_tall: ShaderMaterial       # 0.92.0: the same wind for trees: only the crown moves (see SWAY)
+var mask_shore: Image               # 0.92.0: the band of shallows off a shore, and the line of foam at its edge (masks_shore, masks_foam)
+var mask_foam: Image
+var shore_img: Image
+var foam_img: Image
+var relief_shader: Shader
+## In a zone's dungeon the rock stands up out of the floor. `wall` says where the rock is (a little past the edges of the piece of ground being drawn, so the
+## pieces meet without a seam). Rock with open floor below it shows its face: lit along the top, dark at the foot. The rest of the rock is its top, and is
+## kept dim so the floor is what you look at. The floor is in shadow under a face and has a dark line where it meets rock on its other sides.
+## 0.92.0: wind in a plant or a tree. Everything more than `cut` pixels above the foot moves sideways together, by one whole pixel or none,
+## so the pixels never smear. A pixel whose source would lie outside the picture is left empty, so nothing from the next picture in the atlas
+## bleeds in. The picture must be drawn with its offset centred across (x from -w/2 to w/2), as props are.
+const SWAY := "shader_type canvas_item;
+uniform float cut = 4.0;
+varying float vy;
+varying float lx;
+varying float hw;
+varying float ph;
+varying vec4 vc;
+void vertex() {
+	vy = VERTEX.y; lx = VERTEX.x; hw = abs(VERTEX.x); vc = COLOR;
+	ph = MODEL_MATRIX[3].x * 0.031 + MODEL_MATRIX[3].y * 0.017;
+}
+void fragment() {
+	float g = sin(TIME * 0.9 + ph) + 0.35 * sin(TIME * 2.3 + ph * 0.37);
+	float s = vy < -cut ? clamp(round(clamp(g, -1.0, 1.0) * 1.2), -1.0, 1.0) : 0.0;
+	if (abs(lx - s) >= hw) { COLOR = vec4(0.0); }
+	else { COLOR = texture(TEXTURE, UV - vec2(s * TEXTURE_PIXEL_SIZE.x, 0.0)) * vc; }
+}"
+## 0.92.0 round 2: the ground's tone. Large soft patches, laid in world space so the 128 px tiles never show repeating: in the lighter ones
+## every ground colour moves toward the next step up its own ramp (warmer, yellower), in the darker ones toward the next step down (cooler,
+## bluer). A colour is looked up in tone_lut (made by tone_table from data/palette.json); a colour that is not on a ground ramp is left alone
+## (flowers, old art, the shallows). Same for every machine.
+## Round 3: gentler. A patch moves only part of the way to the next step (an in-between tone: the steps are too far apart for this), and a
+## 2 px band of a still smaller move runs round its edge, so the edge reads soft at 1x without any dither. The light patches come from one
+## large smooth field; the darker ones from a smaller one, fewer and weaker, kept away from the light ones. tone_light and tone_dark:
+## (threshold, band width in noise units, move inside, move in the band); tone_scale: (light field's size, dark field's size, how much the
+## light field pushes the dark one away) in pixels.
+const TONE_GLSL := "uniform sampler2D tone_noise : filter_linear, repeat_enable;
+uniform sampler2D tone_lut : filter_nearest, repeat_disable;
+uniform float tone_on = 1.0;
+uniform vec4 tone_light = vec4(0.70, 0.022, 0.36, 0.14);
+uniform vec4 tone_dark = vec4(0.24, 0.03, 0.26, 0.10);
+uniform vec3 tone_scale = vec3(2100.0, 900.0, 0.45);
+varying vec2 tone_w;
+float tone_k(vec2 wp) {
+	float n1 = texture(tone_noise, wp / tone_scale.x).r;
+	if (n1 > tone_light.x) { float d1 = n1 - tone_light.x; return d1 > 2.0 * tone_light.y ? tone_light.z : (d1 > tone_light.y ? 0.5 * (tone_light.z + tone_light.w) : tone_light.w); }
+	float n2 = texture(tone_noise, wp / tone_scale.y + vec2(0.37, 0.71)).r + tone_scale.z * (n1 - 0.5);
+	if (n2 < tone_dark.x) { float d2 = tone_dark.x - n2; return d2 > 2.0 * tone_dark.y ? -tone_dark.z : (d2 > tone_dark.y ? -0.5 * (tone_dark.z + tone_dark.w) : -tone_dark.w); }
+	return 0.0;
+}
+vec4 tone(vec4 c, vec2 uv, vec2 texel) {
+	if (tone_on < 0.5 || c.a < 0.99) { return c; }
+	vec2 tp = floor(uv / texel);
+	vec2 wp = floor(tone_w - uv / texel + vec2(0.5)) + tp + vec2(0.5);
+	float k = tone_k(wp);
+	if (k == 0.0) { return c; }
+	ivec3 c8 = ivec3(round(c.rgb * 255.0));
+	int key = (c8.r >> 2) * 4096 + (c8.g >> 2) * 64 + (c8.b >> 2);
+	vec4 e = texelFetch(tone_lut, ivec2(key % 512 + (k > 0.0 ? 0 : 512), key / 512), 0);
+	int ea = int(round(e.a * 255.0));
+	if (ea >= 128 && ea - 128 == (c8.r & 3) * 16 + (c8.g & 3) * 4 + (c8.b & 3)) { return vec4(mix(c.rgb, e.rgb, abs(k)), c.a); }
+	return c;
+}
+"
+const TONE := "shader_type canvas_item;
+" + TONE_GLSL + "varying vec4 tone_c;
+void vertex() { tone_w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; tone_c = COLOR; }
+void fragment() { COLOR = tone(texture(TEXTURE, UV), UV, TEXTURE_PIXEL_SIZE) * tone_c; }"
+## The ground ramps the tone moves along (data/palette.json); water and foam are left as they are.
+const TONE_RAMPS := ["grass_meadow", "grass_forest", "dirt", "sand", "grass_autumn", "grass_swamp", "grass_steppe", "desert", "barrens", "snow", "ash", "mud", "soil", "moss_fungal", "ground_crystal"]
+
+const RELIEF := "shader_type canvas_item;
+" + TONE_GLSL + "uniform sampler2D wall : filter_nearest, repeat_disable;
+uniform float top = 0.4;
+uniform float rim = 0.6;
+float w_at(vec2 px) { return texture(wall, (px + vec2(16.0)) / 288.0).a; }
+void vertex() { tone_w = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
+void fragment() {
+	vec4 c = tone(texture(TEXTURE, UV), UV, TEXTURE_PIXEL_SIZE);
+	vec2 px = floor(UV * 256.0) + vec2(0.5);
+	if (w_at(px) > 0.5) {
+		float d = 99.0;
+		for (int i = 1; i <= 15; i++) { if (w_at(px + vec2(0.0, float(i))) < 0.5) { d = float(i); break; } }
+		if (d <= 1.0) { c.rgb *= 0.32; }
+		else if (d <= 12.0) { c.rgb *= mix(0.62, 1.22, (d - 1.0) / 11.0); }
+		else if (d <= 14.0) { c.rgb = c.rgb * 1.6 + vec3(0.06); }
+		else {
+			float edge = min(min(w_at(px + vec2(3.0, 0.0)), w_at(px - vec2(3.0, 0.0))), w_at(px - vec2(0.0, 3.0)));
+			c.rgb *= edge < 0.5 ? rim : top;
+		}
+	} else {
+		float up = 99.0;
+		for (int i = 1; i <= 8; i++) { if (w_at(px - vec2(0.0, float(i))) > 0.5) { up = float(i); break; } }
+		if (up <= 8.0) { c.rgb *= mix(0.52, 1.0, (up - 1.0) / 8.0); }
+		if (w_at(px + vec2(0.0, 2.0)) > 0.5 || w_at(px + vec2(2.0, 0.0)) > 0.5 || w_at(px - vec2(2.0, 0.0)) > 0.5) { c.rgb *= 0.62; }
+	}
+	COLOR = c;
+}"
+var delve_map: Image                # the chart of the dungeon you are in: what you have seen of it so far
+var delve_tex: ImageTexture
+var delve_t := 0.0
+var water: Array[Sprite2D] = []
+var water_tex := []                 # 0.92.0: [the sea's frame, the fen's frame] for each of the two water frames (see _process)
+var water_fen := 0
+
+var ground_root: Node2D
+var tele: Node2D
+var ents: Node2D
+var fx_root: Node2D
+var floor_fx: Node2D
+var light_root: Node2D
+var modulate_node: CanvasModulate
+var atmos: Atmosphere
+var lighting: Lighting              # 0.92.0: the light map, halos and ambient light (src/lighting.gd)
+var ambient: Ambient                # 0.92.0 (ambient): critters, drifting motes, smoke, cloud shadows, grass that parts (src/ambient.gd)
+var player: Player
+var town: Town
+var cam: Camera2D
+var creatures: Array = []
+var boss = null
+var freeze := 0.0
+var shake := 0.0
+var kick_v := Vector2.ZERO          # a shove of the camera in the direction of a blow
+var spawn_t := 0.0
+var poi_t := 0.0
+var hud
+var _last_dark := -1.0
+var weather := "clear"
+var weather_t := 40.0
+
+func _ready() -> void:
+	for i in DB.ground_order.size(): gi[DB.ground_order[i]] = i
+	for b in ["3a86b4", "e6cf96", "dcae68", "b4684a", "55683c", "b4ac5c", "6cb04e", "9c9440", "3f7a46", "3c6464", "e6eef6", "4c4046", "8a78b4", "b89a6c", "e8641e", "6e4c34", "5c5464", "8c867a", "2a2430", "4a4652", "3a86b4", "1a1418", "8a5a34", "9a8a70", "7a2430", "6e685c", "c8e6f4", "7a5230"]: gcol.append(Color(b))
+	var gimg: Image = DB.t("world/ground").get_image(); gimg.convert(Image.FORMAT_RGBA8)
+	while gcol.size() < DB.ground_order.size():                      # the grounds the list above stops short of (the rock of each dungeon, which now also stands as ridges): the chart takes its colour from the picture
+		var gx := gcol.size() * 128; var sum := Vector3.ZERO
+		for sy in range(8, 128, 16):
+			for sx in range(8, 128, 16): var px := gimg.get_pixel(gx + sx, sy); sum += Vector3(px.r, px.g, px.b)
+		gcol.append(Color(sum.x / 64.0, sum.y / 64.0, sum.z / 64.0).darkened(0.25))
+	for k in ["water", "water2"]:
+		var w := Sprite2D.new(); w.texture = ImageTexture.create_from_image(gimg.get_region(Rect2i(gi[k] * 128, 0, 128, 128))); w.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		w.region_enabled = true; w.region_rect = Rect2(0, 0, 1152, 768); w.z_index = -30; add_child(w); water.append(w)
+	if ResourceLoader.exists("res://assets/world/water_swamp.png"):      # 0.92.0: Mirefen's still, green water with duckweed on it (art_src/art92_world2_ground.py)
+		var ws: Image = DB.t("world/water_swamp").get_image(); ws.convert(Image.FORMAT_RGBA8)
+		for i in 2: water_tex.append([water[i].texture, ImageTexture.create_from_image(ws.get_region(Rect2i(i * 128, 0, 128, 128)))])
+	ground_root = Node2D.new(); ground_root.z_index = -20; add_child(ground_root)
+	tele = Node2D.new(); tele.z_index = -5; tele.set_script(load("res://src/telegraphs.gd")); add_child(tele); tele.world = self
+	floor_fx = Node2D.new(); floor_fx.z_index = -4; add_child(floor_fx)      # the parts of ability effects that lie on the ground: over the terrain and the enemies' warnings, under everyone
+	ents = Node2D.new(); ents.y_sort_enabled = true; add_child(ents)
+	if not G.fell_asleep.is_connected(go_to_bed): G.fell_asleep.connect(go_to_bed)
+	light_root = Node2D.new(); light_root.z_index = 40; add_child(light_root)
+	fx_root = Node2D.new(); fx_root.z_index = 50; add_child(fx_root)
+	modulate_node = CanvasModulate.new(); add_child(modulate_node)
+	atmos = Atmosphere.new(self); add_child(atmos)
+	lighting = Lighting.new(self); add_child(lighting)      # 0.92.0
+	add_child(LavaGlow.new(self))                                     # 0.92.0: lava lights its own banks (src/lava_glow.gd)
+	ambient = Ambient.new(self); add_child(ambient)                    # 0.92.0 (ambient): life in the scene
+	var sh := Shader.new()
+	# Wind moves the crown one whole pixel at a time, and the crown moves as one piece. A smooth lean would slide every
+	# row of pixels separately and draw a line that crawls up and down the tree.
+	sh.code = SWAY                                                    # 0.92.0: shifts what is drawn, not the corners of the picture (which sheared it)
+	sway_mat = ShaderMaterial.new(); sway_mat.shader = sh; sway_mat.set_shader_parameter("cut", 4.0)
+	sway_tall = ShaderMaterial.new(); sway_tall.shader = sh; sway_tall.set_shader_parameter("cut", 22.0)
+	relief_shader = Shader.new(); relief_shader.code = RELIEF
+	_tone_setup()                                                     # 0.92.0 round 2
+	_prepare_images(gimg)
+
+func setup(first_time: bool) -> void:
+	generate(int(G.state.seed))
+	town = Town.new(); town.world = self; add_child(town)
+	blocks[SHOP_SLOT] = _gen_shop()
+	if first_time:
+		var r := shop_rect(); var cx := r.position.x + r.size.x / 2
+		G.state.hall = [cx - 2, r.position.y + 1]
+		G.state.buildings.append({"uid": G.uid(), "type": "town_hall", "tx": cx - 2, "ty": r.position.y + 1, "lvl": 1})
+		G.state.buildings.append({"uid": G.uid(), "type": "market_stall", "tx": r.position.x + 2, "ty": r.position.y + 4, "lvl": 1})
+		G.state.player.x = (cx + 0.5) * T; G.state.player.y = (r.position.y + 3.5) * T
+		G.town(G.state.start_biome).found = true
+	if G.count_of("mailbox") == 0: _add_mailbox()
+	if not G.state.get("table_given", false) and not Net.client():    # 0.74.0: every shop has a Crafting Table upstairs from the start; a save that has none is given one, once
+		G.state["table_given"] = true
+		if G.count_of("craft_table") == 0: var ur0 := up_rect(); G.state.buildings.append({"uid": G.uid(), "type": "craft_table", "tx": ur0.position.x + 5, "ty": ur0.position.y, "lvl": 1, "prog": 0.0, "on": true, "rot": 0})
+	for k in (G.state.get("cut", {}) as Dictionary): harvested[int(k)] = int(G.state.cut[k])      # what was felled earlier today stays felled
+	if G.state.get("relocate", false): _relocate()
+	town.build_all()
+	player = Player.new(); player.world = self; player.position = Vector2(G.state.player.x, G.state.player.y); ents.add_child(player)
+	cam = Camera2D.new(); cam.position_smoothing_enabled = true; cam.position_smoothing_speed = 9.0
+	cam.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS        # 0.92.8: the hero moves on physics ticks; a camera eased on drawn frames made them shiver against it
+	player.add_child(cam); cam.make_current(); cam.zoom = Vector2.ONE * G.view_zoom()
+	G.settings_changed.connect(_view)
+	if G.state.get("rehome", false) and player.position.y < OH * T: player.position = _free_near(dock_pos("home"))      # a save from before the islands were made smaller: nothing out there is where it was
+	G.state.erase("rehome")
+	if player.position.y >= OH * T:      # saved indoors: the shop is the only indoor place a day can start in
+		if shop_side(tile_of(player.position)) == "": player.position = Vector2(blocks[SHOP_SLOT].entry.x * T, blocks[SHOP_SLOT].entry.y * T + 8)
+		zone = blocks[SHOP_SLOT]; return_pos = shop_door() + Vector2(0, 10)
+	elif not free_at(player.position, 5.0):                              # a save from before the islands were reshaped can leave you standing in the sea
+		player.position = _free_near(dock_pos("home"))
+	_limits()
+	_update_chunks(true)
+
+func _relocate() -> void:
+	## A save from before the shop had two rooms (or before there was a shop at all): carry everything indoors. The counter goes
+	## against the front room's back wall; customer-facing fixtures are set out in rows in front, the rest in the back room.
+	## Floor coverings are refunded; the mooring belongs to the city.
+	G.state.items["stone"] = int(G.state.items.get("stone", 0)) + G.state.roads.size(); G.state.roads = []
+	G.state.buildings = G.state.buildings.filter(func(b): return b.type != "blimp_dock")
+	G.state.hall_level = max(int(G.state.hall_level), 1)
+	while int(G.state.hall_level) < 6 and not _pack_shop(false): G.state.hall_level = int(G.state.hall_level) + 1
+	_pack_shop(true); blocks[SHOP_SLOT] = _gen_shop()
+	var r := shop_rect(); G.state.player.x = (r.position.x + r.size.x / 2 + 0.5) * T; G.state.player.y = (r.position.y + 3.5) * T; G.state.erase("relocate")
+
+func _add_line() -> void:
+	## A new shop opens with the beginner's equipment already in the back room, set out left to right in the order a card is made:
+	## a washtub to make paper in, a mortar for ink, a proof press, and a knife and rule to cut with.
+	var r := back_rect(); var x := r.position.x + 1; var y := r.position.y + 1
+	for type in DB.LINE:
+		var d: Dictionary = DB.fix(type, 0)
+		if x + int(d.tw) > r.end.x - 1: x = r.position.x + 1; y += 3
+		G.state.buildings.append({"uid": G.uid(), "type": type, "tx": x, "ty": y, "lvl": 1}); x += int(d.tw) + 1
+
+func _add_mailbox() -> void:
+	## Every shop has one Letter Box. It stands against the back wall of the shop floor, left of the counter, well clear of both doors.
+	var r := shop_rect(); var sd := staff_door(); var cx := r.position.x + r.size.x / 2
+	for y in range(r.position.y + 1, r.end.y - 2):
+		for x in range(r.position.x + 1, r.end.x - 1):
+			if absi(x - sd.x) <= 1 or (absi(x - cx) <= 1 and y > r.end.y - 4): continue
+			if town.can_place("mailbox", Vector2i(x, y), 0, true):
+				G.state.buildings.append({"uid": G.uid(), "type": "mailbox", "tx": x, "ty": y, "lvl": 1}); return
+
+func _pack_shop(apply: bool) -> bool:
+	## Lay every fixture out in rows, each in its own room, leaving aisles and both doors clear. Returns false if a room is too small.
+	var fr := shop_rect(); var bk := back_rect(); var cx := fr.position.x + fr.size.x / 2; var sd := staff_door(); var ok := true
+	for side in ["front", "back"]:
+		var room: Rect2i = fr if side == "front" else bk
+		var x := room.position.x + 1; var y := room.position.y + (4 if side == "front" else 1); var row_h := 0
+		for b in G.state.buildings:
+			if apply: b["rot"] = 0                                 # laid out afresh, everything faces the front again
+			var d: Dictionary = DB.batlas[b.type]; var tw := int(d.tw); var th := int(d.th)
+			if b.type == "town_hall":
+				if apply and side == "front": b.tx = cx - 2; b.ty = fr.position.y + 1; G.state.hall = [cx - 2, fr.position.y + 1]
+				continue
+			if DB.side_of(b.type) != side and not (DB.side_of(b.type) == "any" and side == "back"): continue
+			for tries in 3:
+				if x + tw > room.end.x - 1: x = room.position.x + 1; y += row_h + 2; row_h = 0
+				var clash := false
+				if side == "front" and y + th >= room.end.y - 2 and x + tw > cx - 3 and x < cx + 2: clash = true           # the way to the street door
+				if side == "back" and y + th >= room.end.y - 1 and x + tw > sd.x - 1 and x < sd.x + 3: clash = true         # the way to the staff door
+				if not clash: break
+				x = (cx + 2) if side == "front" else (sd.x + 3)
+			if y + th > room.end.y - 1: ok = false; break
+			if apply: b.tx = x; b.ty = y
+			x += tw + 1; row_h = max(row_h, th)
+	return ok
+
+func _view() -> void:
+	## The game zoom setting changed, or the window did.
+	if cam == null or player == null: return
+	var z := Vector2.ONE * G.view_zoom()
+	if not cam.zoom.is_equal_approx(z): cam.zoom = z; _limits()
+
+func _limits() -> void:
+	var r := Rect2i(0, 0, N, OH) if zone.is_empty() else zone.rect as Rect2i      # the overworld is one piece: the view stops only at its edges
+	var vw: float = 320.0 / cam.zoom.x; var vh: float = 180.0 / cam.zoom.y            # half of what the camera shows
+	if in_shop() or in_house() != "":   # a small room sits still in the middle of the screen; a big one scrolls
+		var fr := ((up_bounds() if (player != null and upstairs_at(player.position)) else shop_bounds()) if in_shop() else house_rect(in_house())); var cx := (fr.position.x + fr.size.x / 2.0) * T; var cy := (fr.position.y + fr.size.y / 2.0) * T - 8.0
+		var hw: float = max(fr.size.x * T / 2.0 + 28.0, vw); var hh: float = max(fr.size.y * T / 2.0 + 104.0, vh)      # room to scroll, so the panels at the top and bottom of the screen never hide a wall for good
+		cam.limit_left = int(floor(cx - hw)); cam.limit_right = int(ceil(cx + hw)); cam.limit_top = int(floor(cy - hh)); cam.limit_bottom = int(ceil(cy + hh)); cam.reset_smoothing(); return
+	var mx: float = (r.position.x + r.size.x / 2.0) * T; var my: float = (r.position.y + r.size.y / 2.0) * T
+	var hx: float = max(r.size.x * T / 2.0, vw); var hy: float = max(r.size.y * T / 2.0, vh)                              # a place smaller than the view sits in the middle of it
+	cam.limit_left = int(floor(mx - hx)); cam.limit_top = int(floor(my - hy)); cam.limit_right = int(ceil(mx + hx)); cam.limit_bottom = int(ceil(my + hy))
+	cam.reset_smoothing()
+
+# ------------------------------------------------------------------ generation
+func generate(seed_: int) -> void:
+	var rng := RandomNumberGenerator.new(); rng.seed = seed_
+	for nz in [[n_land, 3, 0.0045, 3], [n_lake, 4, 0.02, 2], [n_det, 5, 0.035, 2]]:
+		nz[0].seed = LAND_SEED + nz[1]; nz[0].noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH; nz[0].frequency = nz[2]; nz[0].fractal_octaves = nz[3]
+	# One continent, and the same one for everybody: the land is built by hand, so its shape does not turn on the save's seed. The seed still decides what
+	# chance strews over it: which trees stand where, where the chests are hidden.
+	order = DB.ZONE_ORDER.duplicate(); G.zone_order = order.duplicate()
+	pond_off.resize(ALLB.size()); pond_off.fill(0); haunts.clear()
+	for b in ZonePlan.ZONES:
+		if not ZonePlan.ZONES[b].get("ponds", true): pond_off[ALLB.find(b)] = 1
+	zone_b.resize(12); rock_g.resize(11); rock_ids.clear(); isle_maps.clear(); charts.clear(); chart_lines.clear(); chart_stamp += 1; stations.clear(); passes.clear()
+	for i in 12: zone_b[i] = ALLB.find(order[i]); G.biome_level[order[i]] = [1, 2, 2, 3, 3, 4, 5, 5, 6, 7, 8, 9][i]
+	for k in 11: rock_g[k] = int(gi[String(DB.DUNGEON[order[k]].wall)]); rock_ids[rock_g[k]] = true
+	ground.resize(N * NH); biome.resize(N * NH); solid.resize(N * NH); cgen.resize(CW * (NH / 16)); cgen.fill(0); solid.fill(0)
+	stamps.clear(); centers.clear(); pois.clear(); poi_tiles.clear(); blocks.clear(); zone = {}
+	plan_stamps.clear(); plan_n = 0; grottos = 0; plan_pois.clear(); pig_patches.clear(); ore_beds.clear(); placed.clear(); cleared.clear(); solid_extra.clear()
+	_build_map()                                                    # the lie of the land, one sample to every eight tiles: the chart, and what can be walked to
+	centers["city"] = CITY_MID
+	for nm in SMALL_AT: centers[nm] = _find_site(SMALL_AT[nm], 6); stamp_ellipse(centers[nm], 9, 7)
+	for i in 12:
+		var site := _find_site(Vector2i(roundi(PlanScale.x(HEART[i][0], true)), zone_y0(i) + roundi(PlanScale.y(HEART[i][1], true))), 10); centers[order[i]] = site; stamp_ellipse(site, 9, 7)
+	for b in DB.BIOMES: G.biome_center[b] = Vector2(centers[b])
+	ZonePlan.lay(self)                                              # the road north, the passes, the stations
+	RoadNet.reset()
+	for b in DB.BIOMES: IslePlan.lay(self, b, 0)                    # each zone's old heart: its river, its landmarks, the camp at the mouth of its dungeon
+	ZonePlan.dress(self, 0)                                         # and the country round each heart, for the zones that have been built out by hand
+	RoadNet.lay(self)                                               # 0.88.0: then every road off the main one, to what is worth a road, before anything is set down beside them
+	for b in DB.BIOMES: IslePlan.lay(self, b, 1)
+	ZonePlan.dress(self, 1)
+	# what is hidden about each zone
+	for i in 12:
+		var b: String = order[i]; var c: Vector2i = centers[b]; var zr := zone_rect(i)
+		for kind in POI_KINDS:
+			for tries in 80:
+				var t := Vector2i(rng.randi_range(zr.position.x + 56, zr.end.x - 56), rng.randi_range(zr.position.y + 28, zr.position.y + ZH - 28))
+				if not _land(t) or Vector2(t - c).length() < 22.0 or not walk_ok(t): continue
+				if cleared.has((t.y / 2) * N + t.x / 2) or plan_hit(t, ["water", "lava", "road", "rock"]) or plan_hit(t + Vector2i(0, 2), ["water", "lava", "road", "rock"]) or plan_hit(t + Vector2i(0, -2), ["rock"]): continue
+				if kind != "chest" and not (_land(t + Vector2i(2, 2)) and _land(t + Vector2i(-2, 2)) and _land(t + Vector2i(0, 3))): continue
+				var clash := false
+				for dy in range(-10, 11, 5):
+					for dx in range(-10, 11, 5):
+						if poi_tiles.has((t.y + dy) / 5 * 100000 + (t.x + dx) / 5): clash = true
+				if clash: continue
+				var p := {"id": pois.size(), "kind": kind, "tx": t.x, "ty": t.y, "biome": b, "slot": -1}
+				pois.append(p); poi_tiles[t.y / 5 * 100000 + t.x / 5] = true
+				if kind != "chest": stamp_ellipse(t + Vector2i(0, 1), 3, 2, "")
+				break
+	var vs: Vector2i = centers["vault"] + Vector2i(0, -5)
+	pois.append({"id": pois.size(), "kind": "vault", "tx": vs.x, "ty": vs.y, "biome": G.state.start_biome, "slot": 59}); stamp_ellipse(vs + Vector2i(0, 1), 4, 3, "")
+	stamp_ellipse(centers["arena"], 15, 11, "ruin_floor")
+	for pp in plan_pois: pp["id"] = pois.size(); pois.append(pp)
+	ZonePlan.name_places(self)                                         # 0.78.0: the named places of every zone, after everything older
+
+# ------------------------------------------------------------------ zones
+func zone_y0(i: int) -> int: return CAP + (11 - i) * ZH             # the top row of zone i (0 is the first, by the city; 11 the last, in the far north)
+func zone_rect(i: int) -> Rect2i:
+	## A zone's ground. The first runs on down the neck of land to the city wall.
+	return Rect2i(0, zone_y0(i), N, ZH) if i > 0 else Rect2i(0, zone_y0(0), N, ZH + 150 + WALL_DY)
+func zone_index(b: String) -> int: return order.find(b)
+func ridge_y(k: int, x: float) -> float:
+	## The middle of ridge k (between zone k and zone k + 1) at a column: it wanders a few rows either side of the line between them.
+	return zone_y0(k) + n_det.get_noise_2d(x * 0.3, k * 173.0 + 31.0) * 15.0
+func sea_half(k: int, x: float) -> float: return 15.0 + n_det.get_noise_2d(x * 0.8, k * 71.0 + 400.0) * 4.0      # half the width of the sea between two regions, at a column
+func _ridge_half(k: int, x: float) -> float: return 5.0 + n_det.get_noise_2d(x * 1.3, k * 71.0 + 400.0) * 2.5
+func pass_tile(k: int) -> Vector2i: return Vector2i(int(PASS_X[k]), roundi(ridge_y(k, float(PASS_X[k]))))
+func gate_tile() -> Vector2i: return CITY_MID + Vector2i(GATE_DX, WALL_DY)      # the North Gate, in the city wall
+func _zone_i(x: int, y: int) -> int:
+	## Which zone a tile belongs to. The ridge between two zones decides it, not the ruled line.
+	if y >= SY: return 0
+	if y < CAP: return 11
+	var i := 11 - (y - CAP) / ZH; var into := y - zone_y0(i)
+	if into < 30 and i < 11 and y < ridge_y(i, x): return i + 1
+	if into > ZH - 30 and i > 0 and y >= ridge_y(i - 1, x): return i - 1
+	return i
+func _neck(y: int) -> float:
+	## How far the land has narrowed toward the city: 0 in open country, 1 at the city wall. It begins to draw in a little way inside the first zone.
+	var t := clampf((y - (SY - NECK_IN)) / float(NECK_IN + 113), 0.0, 1.0); return t * t * (3.0 - 2.0 * t)
+const NECK_IN := 119                # rows inside the first zone where the neck begins (170 at the old size, shrunk with the zone)
+func _shore_row(y: int) -> float:
+	## The row of the shore's drawing that a row of the world shows. The shore was drawn for zones 622 rows tall, so a shorter zone shows the same bays and
+	## headlands squeezed, and everything planned against them (a cove's chest, a jetty) still meets the water where it did.
+	return SY - (SY - y) * 622.0 / ZH if y < SY else float(y)      # the city, and so the foot of the first zone, is on the rows it always was
+func _west(y: int) -> float:
+	## The column the west shore lies in at a row: long bays and headlands, with smaller ones on them.
+	var sr := _shore_row(y); var w := 66.0 + n_land.get_noise_2d(7.3, sr * 0.6) * 72.0 + n_land.get_noise_2d(311.0, sr * 2.4) * 22.0
+	w = N * 0.5 - (N * 0.5 - maxf(w, 18.0)) * PlanScale.K      # the land is narrower by as much as the zones are shorter
+	return lerpf(w, CITY_MID.x - 74.0, _neck(y)) if y > SY - NECK_IN else w
+func _east(y: int) -> float:
+	var sr := _shore_row(y); var e := 66.0 + n_land.get_noise_2d(91.0, sr * 0.6) * 72.0 + n_land.get_noise_2d(577.0, sr * 2.4) * 22.0
+	e = N * 0.5 + (N * 0.5 - maxf(e, 18.0)) * PlanScale.K
+	return lerpf(e, CITY_MID.x + 74.0, _neck(y)) if y > SY - NECK_IN else e
+func in_city(tx: int, ty: int) -> bool:
+	## Inside the city wall.
+	return ty >= CITY_MID.y + WALL_DY and absi(tx - CITY_MID.x) < 96 and ty < CITY_MID.y + 96
+func next_zone(b: String) -> String:
+	var i := order.find(b); return String(order[i + 1]) if i >= 0 and i < 11 else ""
+
+func dock_tile(nm: String) -> Vector2i:
+	## Top-left tile of a blimp mooring: the one on the city square ("home"), a zone's station, or the landing on one of the two small isles.
+	if nm == "home" or nm == "city": return centers["city"] + Vector2i(19, -10)      # 0.55.0: the sky dock has a yard of its own off the north-east corner of the square
+	if stations.has(nm): return stations[nm]
+	if DB.BIOMES.has(nm): return gate_tile() + Vector2i(-1, -9)      # the first zone has no station: its way in is the road from the North Gate
+	return centers[nm] + Vector2i(6, 3)
+
+func shop_door() -> Vector2:
+	## Where the tamer stands in the street, facing the shop's front door.
+	var c: Vector2i = centers["city"]; return Vector2(c.x * T, (c.y - 4.4) * T)
+
+func in_shop() -> bool: return not zone.is_empty() and zone.kind == "shop"
+
+func _shop_mid() -> Vector2i:
+	## The tile at the middle of the front room's back wall. Both rooms are measured from here, so when the shop grows the front
+	## spreads sideways and toward the street, the back room spreads sideways and away from it, and nothing standing has to move.
+	var S := DB.BLOCK; return Vector2i((SHOP_SLOT % (N / S)) * S + S / 2, OH + (SHOP_SLOT / (N / S)) * S + 60)
+
+func shop_rect() -> Rect2i:
+	## The shop floor out front, in tiles: counter, display cases, customers.
+	var sz: Vector2i = SHOP_SIZE[clampi(int(G.state.hall_level), 1, 6)]; var m := _shop_mid()
+	return Rect2i(m.x - sz.x / 2, m.y, sz.x, sz.y)
+
+func back_rect() -> Rect2i:
+	## The back room, behind the wall: press, pens, staff and stock.
+	var sz: Vector2i = BACK_SIZE[clampi(int(G.state.hall_level), 1, 6)]; var m := _shop_mid()
+	return Rect2i(m.x - sz.x / 2, m.y - WALL_ROWS - sz.y, sz.x, sz.y)
+
+const LOFT_ROWS := 9
+func has_loft() -> bool: return G.state.get("loft", false)
+func loft_rect() -> Rect2i:
+	## The loft: a second workroom past the back room, up its own stair.
+	var bk := back_rect(); return Rect2i(bk.position.x, bk.position.y - WALL_ROWS - LOFT_ROWS, bk.size.x, LOFT_ROWS)
+func keep_loft(old: Rect2i) -> void:
+	## 0.90.0: the loft lies beyond the back room, so when the shop grows and the back room deepens, the loft moves back with it,
+	## and everything standing in it moves with it, instead of being left in the wall between them.
+	if not has_loft(): return
+	var dy := loft_rect().position.y - old.position.y
+	if dy == 0: return
+	for b in G.state.buildings:
+		if old.has_point(Vector2i(int(b.tx), int(b.ty))): b["ty"] = int(b.ty) + dy
+func loft_door() -> Vector2i: var bk := back_rect(); return Vector2i(bk.position.x + 3, bk.position.y - WALL_ROWS)      # top-left tile of the two-wide stair between the back room and the loft
+func room_at(t: Vector2i) -> Rect2i:
+	## The room a tile is in: the shop floor, the back room or the loft.
+	if shop_rect().has_point(t): return shop_rect()
+	if t.y >= _shop_mid().y + UP_DY - 6:
+		for i in BEDROOMS:
+			if up_bed(i).has_point(t): return up_bed(i)
+		return up_rect()
+	return loft_rect() if (has_loft() and loft_rect().has_point(t)) else back_rect()
+func shop_bounds() -> Rect2i: return shop_rect().merge(back_rect()).merge(loft_rect()) if has_loft() else shop_rect().merge(back_rect())
+func staff_door() -> Vector2i: return _shop_mid() + Vector2i(5, -WALL_ROWS)      # top-left tile of the two-wide doorway between the rooms
+
+# ------------------------------------------------------------------ 0.74.0: upstairs. A floor of its own over the shop: one good-sized room in the
+# middle that takes benches like the back room, and four bedrooms off it, each with a bed and a chest. It is laid in the same block as the shop, well
+# below the front room, so nothing of one floor shows from the other; the stairs marked Upstairs carry you between them.
+const UP_DY := 40                   # how far below the shop's middle the upstairs is laid
+const UP_SIZE := Vector2i(27, 9)    # the middle room
+const BED_SIZE := Vector2i(6, 5)    # each bedroom
+const BEDROOMS := 4
+func up_bed(i: int) -> Rect2i: var m := _shop_mid(); return Rect2i(m.x - 14 + i * 7, m.y + UP_DY, BED_SIZE.x, BED_SIZE.y)
+func up_rect() -> Rect2i: var m := _shop_mid(); return Rect2i(m.x - 14, m.y + UP_DY + BED_SIZE.y + WALL_ROWS, UP_SIZE.x, UP_SIZE.y)
+func up_bounds() -> Rect2i: return up_bed(0).merge(up_bed(BEDROOMS - 1)).merge(up_rect())
+func up_door(i: int) -> Vector2i: var r := up_bed(i); return Vector2i(r.position.x + 2, r.end.y)      # top-left tile of the two-wide doorway from the middle room into bedroom i
+func up_stair() -> Vector2i: var r := up_rect(); return Vector2i(r.end.x - 2, r.end.y - 2)             # top-left tile of the stairwell (two by two) in the middle room's corner
+func up_stair_spot() -> Vector2: var s := up_stair(); return Vector2(s.x * T - 9.0, (s.y + 1) * T)     # where you stand to go down
+func up_bed_tile(i: int) -> Vector2i: return up_bed(i).position                                       # the bed: two tiles wide, two deep, its head to the back wall
+func up_bed_spot(i: int) -> Vector2: var b := up_bed_tile(i); return Vector2((b.x + 2) * T + 9.0, (b.y + 1) * T + 4.0)
+func up_chest_tile(i: int) -> Vector2i: var r := up_bed(i); return Vector2i(r.end.x - 2, r.position.y)  # the chest: against the back wall, by the far side
+const MIRROR_DOOR := 2                 # 0.92.11: the mirror stands on the right of this bedroom's door, where its lamp was
+func mirror_x() -> float: return float((up_door(MIRROR_DOOR).x + 2) * T + 10)                      # the mirror's left edge, against the middle room's back wall
+func mirror_spot() -> Vector2: return Vector2(mirror_x() + 9.0, float(up_rect().position.y * T) + 10.0)      # where you stand to look in it
+func up_chest_spot(i: int) -> Vector2: var c := up_chest_tile(i); return Vector2((c.x + 0.5) * T, (c.y + 1) * T + 9.0)
+func upstairs_at(p: Vector2) -> bool: return tile_of(p).y >= _shop_mid().y + UP_DY - 6
+func use_stairs() -> void:
+	## Up or down, from wherever you are.
+	var up := not upstairs_at(player.position)
+	player.position = _free_near(up_stair_spot() if up else bed_spot()); player.vel = Vector2.ZERO; _limits(); bake_view(); Sfx.play("step", 0.8); Sfx.play("ui_open", 0.4); G.changed.emit()      # 0.92.0 round 3: bake_view
+
+func shop_side(t: Vector2i) -> String:
+	## Which room a tile belongs to: "front", "back" (the back room, the loft, and the middle room upstairs), "bed" for a bedroom, "door" for a doorway, or "" for wall.
+	if shop_rect().has_point(t): return "front"
+	if back_rect().has_point(t): return "back"
+	if t.y >= _shop_mid().y + UP_DY - 6:
+		if up_rect().has_point(t): return "back"
+		for i in BEDROOMS:
+			if up_bed(i).has_point(t): return "bed"
+			if Rect2i(up_door(i), Vector2i(2, WALL_ROWS)).has_point(t): return "door"
+		return ""
+	if has_loft():
+		if loft_rect().has_point(t): return "back"
+		if Rect2i(loft_door(), Vector2i(2, WALL_ROWS)).has_point(t): return "door"
+	return "door" if Rect2i(staff_door(), Vector2i(2, WALL_ROWS)).has_point(t) else ""
+
+func _gen_shop() -> Dictionary:
+	var S := DB.BLOCK; var bx := (SHOP_SLOT % (N / S)) * S; var by := OH + (SHOP_SLOT / (N / S)) * S; var r := shop_rect(); var bk := back_rect()
+	for cy in range(by / 16, (by + S) / 16):
+		for cxx in range(bx / 16, (bx + S) / 16): cgen[cy * CW + cxx] = 1
+	for y in range(by, by + S):
+		for x in range(bx, bx + S): _put(x, y, gi.wall_dark, 13, 1 | (solid[y * N + x] & 4))
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x): _put(x, y, gi.planks, 13, solid[y * N + x] & 4)
+	for y in range(bk.position.y, bk.end.y):
+		for x in range(bk.position.x, bk.end.x): _put(x, y, gi.workfloor, 13, solid[y * N + x] & 4)
+	var sd := staff_door()
+	for y in range(sd.y, sd.y + WALL_ROWS):
+		for x in [sd.x, sd.x + 1]: _put(x, y, gi.planks, 13, 0)
+	if has_loft():
+		var lf := loft_rect(); var ld := loft_door()
+		for y in range(lf.position.y, lf.end.y):
+			for x in range(lf.position.x, lf.end.x): _put(x, y, gi.planks, 13, solid[y * N + x] & 4)
+		for y in range(ld.y, ld.y + WALL_ROWS):
+			for x in [ld.x, ld.x + 1]: _put(x, y, gi.planks, 13, 0)
+	var ur := up_rect()                                                 # upstairs: the middle room, the bedrooms off it, and what stands in them for good
+	for y in range(ur.position.y, ur.end.y):
+		for x in range(ur.position.x, ur.end.x): _put(x, y, gi.planks, 13, solid[y * N + x] & 4)
+	var ust := up_stair()
+	for y in [ust.y, ust.y + 1]:
+		for x in [ust.x, ust.x + 1]: _put(x, y, gi.planks, 13, 1)
+	for i in BEDROOMS:
+		var br := up_bed(i); var ud := up_door(i)
+		for y in range(br.position.y, br.end.y):
+			for x in range(br.position.x, br.end.x): _put(x, y, gi.planks, 13, 0)
+		for y in range(ud.y, ud.y + WALL_ROWS):
+			for x in [ud.x, ud.x + 1]: _put(x, y, gi.planks, 13, 0)
+		var bt := up_bed_tile(i); var ct := up_chest_tile(i)
+		for y in [bt.y, bt.y + 1]:
+			for x in [bt.x, bt.x + 1]: _put(x, y, gi.planks, 13, 1)
+		for x in [ct.x, ct.x + 1]: _put(x, ct.y, gi.planks, 13, 1)
+		for y in range(br.position.y + 2, br.end.y):                    # a rug by the bed
+			for x in range(br.position.x + 2, br.end.x - 1): _put(x, y, gi.rug, 13, 0)
+	var dx := r.position.x + r.size.x / 2
+	_gen_outside(bx, S)
+	for x in range(dx - DOOR_HALF, dx + DOOR_HALF): _put(x, r.end.y, gi.rug, 13, 0); _put(x, r.end.y - 1, gi.rug, 13, solid[(r.end.y - 1) * N + x] & 4)      # 0.90.0: double doors, four tiles wide
+	for rd in G.state.roads:
+		var rt := Vector2i(int(rd[0]), int(rd[1]))
+		if r.has_point(rt) or bk.has_point(rt) or ur.has_point(rt) or (has_loft() and loft_rect().has_point(rt)): _put(rt.x, rt.y, [gi.planks, gi.rug, gi.tile][clampi(int(rd[2]) + 1, 0, 2)], 13, solid[rt.y * N + rt.x] & 4)
+	return {"slot": SHOP_SLOT, "kind": "shop", "biome": G.state.start_biome, "poi": -1, "rect": shop_bounds().merge(up_bounds()).grow(16), "level": 0, "vault": false, "entry": Vector2i(dx, r.end.y - 2),
+		"pois": [{"id": "shop:exit", "kind": "stairs", "tx": dx, "ty": r.end.y}]}
+
+const DOOR_HALF := 2                # 0.90.0: the street door is twice this wide, either side of the middle of the front wall
+const STREET_ROWS := 10             # 0.90.0: how much of the street is laid in front of the shop: the pavement, then the square
+const SIDE_ROWS := 14               # 0.90.0: and how far the lanes and gardens beside it reach
+func shop_top() -> int:
+	## 0.90.0: the top row of the building: the back wall of the loft, or of the back room.
+	return (loft_rect().position.y if has_loft() else back_rect().position.y) - WALL_ROWS
+func _gen_outside(bx: int, S: int) -> void:
+	## 0.90.0: what lies round the shop, seen through its windows and over its walls: the pavement and the square in front, a lane
+	## down each side with the neighbours' houses beyond it, and a back lane. All of it is ground to look at; nobody walks there.
+	var r := shop_rect(); var top := shop_top(); var y0 := maxi(top - 8, OH + (SHOP_SLOT / (N / S)) * S)
+	for y in range(y0, r.end.y + STREET_ROWS + 1):
+		for x in range(bx, bx + S):
+			var inside := x >= r.position.x - 1 and x <= r.end.x and y >= top and y <= r.end.y
+			if inside: continue
+			var g: int = gi.meadow; var sq: int = gi.get(CityPlan.SQUARE, gi.tomb_floor); var setts: int = gi.get(CityPlan.SETTS, gi.ruin_floor)      # 0.92.0: the city's own paving
+			if y > r.end.y + 3: g = sq                                                 # the square
+			elif y > r.end.y: g = setts                                                # the pavement along the front
+			elif y >= top - 2 and y < top: g = setts                                   # the back lane
+			elif (x >= r.position.x - 4 and x < r.position.x - 1) or (x > r.end.x and x <= r.end.x + 3): g = setts      # a lane down each side
+			_put(x, y, g, 13, 1)
+
+# ------------------------------------------------------------------ the city's shops, inside
+const HOUSE_SLOT := 48              # the first of the rooms kept for them, after the caves and ruins
+const HOUSE_SIZE := {"bakery": Vector2i(20, 10), "apoth": Vector2i(20, 10), "smith": Vector2i(20, 10), "outfit": Vector2i(20, 10), "exchange": Vector2i(22, 10), "tavern": Vector2i(24, 12), "guild": Vector2i(22, 11), "rival": Vector2i(20, 10)}      # 0.86.0: bigger rooms
+const HOUSE_FLOOR := {"bakery": "tile", "apoth": "tile", "smith": "workfloor"}
+## What stands in each, in tiles from the room's top-left corner: ["f", fixture, x, y], ["p", prop, x, y] (one tile), ["i", furniture, x, y] (its own size),
+## or ["r", rug, x, y] (lies on the floor and can be walked over). The counter and its keeper are set for all of them; the middle of the room is kept clear from the door to the counter.
+const HOUSE_DRESS := {
+	"bakery": [["r", "rug_green", 1, 6], ["r", "rug_green", 15, 6], ["i", "in_sacks", 0, 0], ["i", "in_cooling", 2, 0], ["p", "barrel", 5, 0], ["i", "in_cooling", 15, 0], ["i", "in_sacks", 19, 0],
+		["i", "in_cakes", 1, 3], ["i", "in_basket", 5, 2], ["i", "in_cakes", 16, 3], ["i", "in_basket", 14, 2], ["i", "in_table_tea", 2, 6], ["i", "in_table_tea", 15, 6], ["i", "in_plant", 0, 9], ["i", "in_plant", 19, 9]],
+	"apoth": [["r", "rug_green", 2, 7], ["i", "in_herbrack", 1, 0], ["i", "in_jars", 4, 0], ["i", "in_plant", 6, 0], ["i", "in_jars", 15, 0], ["i", "in_herbrack", 17, 0],
+		["i", "in_cauldron", 3, 5], ["i", "in_alchemy", 14, 4], ["i", "in_armchair", 15, 7], ["i", "in_plant", 16, 7], ["i", "in_armchair", 17, 7], ["i", "in_jars", 6, 8], ["i", "in_plant", 0, 9], ["i", "in_plant", 19, 9]],
+	"smith": [["r", "rug_hide", 13, 7], ["i", "in_weapons", 1, 0], ["i", "in_armor", 5, 0], ["i", "in_armor", 14, 0], ["i", "in_weapons", 16, 0], ["i", "in_coal", 1, 4],
+		["i", "in_anvil", 4, 5], ["i", "in_quench", 6, 5], ["i", "in_grind", 15, 5], ["i", "in_dummy", 18, 7], ["p", "barrel", 1, 8], ["p", "crate", 2, 8], ["i", "in_chest", 19, 9]],
+	"outfit": [["r", "rug_red", 13, 6], ["i", "in_bolts", 1, 0], ["i", "in_hats", 4, 0], ["i", "in_mirror", 15, 0], ["i", "in_bolts", 17, 0], ["i", "in_mannequin", 1, 3], ["i", "in_mannequin_b", 3, 3],
+		["i", "in_mannequin", 16, 3], ["i", "in_mannequin_b", 18, 3], ["i", "in_sewing", 3, 6], ["i", "in_armchair", 14, 7], ["i", "in_armchair", 16, 7], ["i", "in_plant", 0, 9], ["i", "in_plant", 19, 9]],
+	"exchange": [["r", "rug_blue", 9, 5], ["i", "in_packs", 1, 0], ["i", "in_packs", 19, 0], ["i", "in_cardcase", 1, 3], ["i", "in_cardcase", 18, 3], ["i", "in_rope", 8, 4], ["i", "in_rope", 13, 4],
+		["i", "in_pedestal", 6, 5], ["i", "in_pedestal", 15, 5], ["i", "in_cardcase", 1, 6], ["i", "in_cardcase", 18, 6], ["i", "in_armchair", 5, 8], ["i", "in_armchair", 16, 8], ["i", "in_plant", 0, 9], ["i", "in_plant", 21, 9]],
+	"tavern": [["r", "rug_hide", 1, 1], ["i", "in_kegs", 18, 0], ["i", "in_kegs", 21, 0], ["i", "in_stool", 9, 3], ["i", "in_stool", 14, 3], ["i", "in_table_tavern", 2, 4], ["i", "in_table_tavern", 16, 4],
+		["i", "in_table_tavern", 6, 7], ["i", "in_table_tavern", 19, 7], ["i", "in_table_tavern", 2, 9], ["i", "in_bench", 17, 10], ["p", "barrel", 23, 3], ["i", "in_plant", 0, 11], ["i", "in_plant", 23, 11]],
+	"guild": [["r", "rug_red", 9, 6], ["i", "in_chest", 1, 0], ["i", "in_chest", 2, 0], ["i", "in_banner", 7, 0], ["i", "in_banner", 14, 0], ["i", "in_weapons", 16, 0], ["i", "in_armor", 19, 0], ["i", "in_armor", 20, 0],
+		["i", "in_table_map", 2, 5], ["i", "in_trophy", 17, 5], ["i", "in_dummy", 19, 6], ["i", "in_dummy", 20, 8], ["i", "in_bench", 2, 9], ["i", "in_bench", 15, 9], ["i", "in_plant", 0, 10], ["i", "in_plant", 21, 10]],
+	"rival": [["r", "rug_blue", 8, 6], ["f", "card_press", 1, 0], ["i", "in_packs", 14, 0], ["i", "in_packs", 17, 0], ["i", "in_cardcase", 1, 4], ["i", "in_cardcase", 16, 4],
+		["i", "in_pedestal", 6, 6], ["i", "in_pedestal", 13, 6], ["i", "in_plant", 0, 9], ["i", "in_plant", 19, 9]]}
+## Who else is in, besides the keeper: [x, y in tiles from the room's corner, the frame they stand in, turned the other way, and what they do: "work" at something, "look" along a shelf, or "" sitting still].
+const HOUSE_FOLK := {
+	"bakery": [[2.1, 7.4, 17, false, ""], [16.9, 7.4, 17, true, ""], [2.5, 4.7, 34, false, "look"], [16.0, 1.4, 49, false, "work"]],
+	"apoth": [[4.0, 7.6, 34, false, "look"], [15.5, 5.6, 49, false, "work"], [17.5, 7.9, 0, false, ""]],
+	"smith": [[5.0, 6.8, 49, false, "work"], [2.5, 1.7, 34, false, "look"], [16.0, 6.6, 34, false, "look"]],
+	"outfit": [[2.5, 4.8, 34, false, "look"], [16.5, 7.9, 0, false, ""], [4.5, 7.6, 49, false, "work"], [17.5, 4.8, 34, false, "look"]],
+	"exchange": [[2.5, 4.7, 34, false, "look"], [19.5, 7.7, 34, false, "look"], [6.5, 6.7, 34, false, "look"], [5.5, 8.9, 0, false, ""]],
+	"tavern": [[9.5, 3.9, 34, false, ""], [21.0, 1.4, 49, false, "work"]],      # 0.88.0: those at the tables are the players you can sit down with (TAVERN_SEATS)
+	"guild": [[3.0, 5.0, 0, false, ""], [5.0, 5.0, 0, false, ""], [19.5, 7.8, 49, false, "work"], [17.5, 6.7, 34, false, "look"], [3.5, 9.9, 0, false, ""]],
+	"rival": [[2.5, 5.7, 34, false, "look"], [17.5, 5.7, 34, false, "look"], [13.5, 7.7, 34, false, "look"]]}
+## 0.88.0: the Gilded Hand's five tables, one player at each: [x, y where they sit, turned the other way, the table's top-left tile], in tiles from the room's corner.
+const TAVERN_SEATS := [[2.1, 5.4, false, 2, 4], [17.9, 5.4, true, 16, 4], [7.0, 8.4, false, 6, 7], [20.0, 8.4, false, 19, 7], [3.0, 10.4, false, 2, 9]]
+## Where the fire is in each room, for its glow: in tiles from the room's corner (a back wall's hearth sits just above the first row).
+const HOUSE_GLOW := {"bakery": [[10.0, -0.6]], "smith": [[10.0, -0.4]], "tavern": [[2.0, -0.3]], "apoth": [[4.0, 6.0]]}      # 0.92.0: no longer read: each fire and lamp is lit where it is drawn (ShopRoom, props.json "light")
+
+const LOT_SLOT := 56                # one room serves every property: it is laid out afresh for whichever you walk into
+func is_lot(id: String) -> bool: return id.begins_with("lot_")
+func lot_of(id: String) -> String: return id.substr(4)
+func house_slot(id: String) -> int: return LOT_SLOT if is_lot(id) else HOUSE_SLOT + houses().find(id)
+func house_name(id: String) -> String:
+	if not is_lot(id): return String(DB.SHOPS[id].name)
+	var st: Dictionary = G.lot(lot_of(id)); var kind := String(st.get("kind", ""))
+	return String(G.lot_def(lot_of(id)).name) if kind == "" else String(DB.WORKS[kind].name)
+const LOT_MACHINE := {"paper": "paper_mill", "ink": "ink_vat", "print": "alchemist", "pack": "pack_sealer", "gather": "lumber_camp"}      # 0.86.0: a Gathering Company had none, and walking into one failed      # what each kind of works is full of
+const LOT_EXTRA := {"paper": "storehouse", "ink": "alchemist", "print": "storehouse", "pack": "goods_rack", "gather": "storehouse"}      # and the one other thing it keeps
+func lot_machines(id: String) -> int:
+	## One machine at levels 1 and 2, two at 3 and 4, three at level 5.
+	var lvl := int(G.lot(lot_of(id)).get("lvl", 1)); return 1 if lvl <= 2 else (2 if lvl <= 4 else 3)
+func lot_bits(id: String) -> Array:
+	## What stands in a property: its machines along the back wall (as many, and as good, as its level), the foreman's desk, what the trade needs, and crates by the door.
+	var r := house_rect(id); var st: Dictionary = G.lot(lot_of(id)); var kind := String(st.get("kind", "")); var lvl := clampi(int(st.get("lvl", 1)), 1, 5); var out := []
+	var add := func(fid: String, fix: bool, x: int, y: int, l: int, role: String) -> void:
+		if fix and not DB.fatlas.has(DB.look(fid, l) + "_0"): return
+		if not fix and not DB.props.has(fid): return
+		var d: Dictionary = DB.fix(fid, 0, l) if fix else {"tw": int(DB.props[fid].get("tw", 1)), "th": int(DB.props[fid].get("th", 1))}
+		out.append({"id": fid, "fix": fix, "t": r.position + Vector2i(x, y), "tw": int(d.tw), "th": int(d.th), "lvl": l, "role": role, "rug": fid.begins_with("rug_")})
+	for it in [["in_plant", 0, 9], ["in_plant", 17, 9], ["in_chest", 16, 0]]: add.call(String(it[0]), false, int(it[1]), int(it[2]), 1, "")      # 0.86.0: a little more in every property
+	if kind == "":                                                      # bought, and nothing made of it yet: what the last owner left behind
+		for it in [["crate", 2, 1], ["crate", 3, 1], ["barrel", 12, 1], ["crate", 12, 5], ["in_bench", 14, 8], ["in_sacks", 5, 1]]: add.call(String(it[0]), false, int(it[1]), int(it[2]), 1, "")
+		return out
+	var trade: Array = {"paper": [["in_bales", 14, 7]], "ink": [["in_vats", 14, 7]], "print": [["in_jars", 14, 7], ["in_jars", 15, 7]], "pack": [["in_packs", 14, 7]], "gather": [["in_sacks", 14, 7], ["in_coal", 15, 7]]}.get(kind, [])
+	for it in trade: add.call(String(it[0]), false, int(it[1]), int(it[2]), 1, "")
+	add.call("rug_hide", false, 8, 6, 1, "")
+	var xs := [1, 5, 11]
+	for i in lot_machines(id): add.call(String(LOT_MACHINE[kind]), true, int(xs[i]), 0, lvl, "machine")
+	add.call("mail_desk", true, 12, 4, 1, "desk"); add.call(String(LOT_EXTRA[kind]), true, 3, 4, 1, "")
+	for i in mini(lvl + 1, 4): add.call("crate", false, [1, 2, 1, 2][i], [6, 6, 5, 5][i], 1, "")
+	return out
+
+func houses() -> Array:
+	## The shops on the square that you walk into, in the order of their rooms. (A stall trades in the open.)
+	return DB.SHOP_ORDER.filter(func(id): return not String(CityPlan.SITES[id][0]).begins_with("npc_stall"))
+func in_house() -> String: return String(zone.get("house", "")) if not zone.is_empty() and String(zone.get("kind", "")) == "house" else ""
+func house_rect(id: String) -> Rect2i:
+	var slot := house_slot(id); var S := DB.BLOCK; var sz: Vector2i = HOUSE_SIZE.get(id, Vector2i(18, 10) if is_lot(id) else Vector2i(20, 10))
+	return Rect2i((slot % (N / S)) * S + S / 2 - sz.x / 2, OH + (slot / (N / S)) * S + 60, sz.x, sz.y)
+func house_bits(id: String) -> Array:
+	## Everything that stands in one of these rooms, as {"id", "fix": is it a fixture, "t": top-left tile, "tw", "th"}: the counter first.
+	if is_lot(id): return lot_bits(id)
+	var r := house_rect(id); var out := [{"id": "town_hall", "fix": true, "t": r.position + Vector2i(r.size.x / 2 - 2, 2), "tw": 4, "th": 1}]
+	if DB.props.has("in_counter_" + id):                                # 0.86.0: each trade its own counter: a glass case of pastries, a bar with its taps, the guild's ledger
+		var cw := int(DB.props["in_counter_" + id].get("tw", 4)); out = [{"id": "in_counter_" + id, "fix": false, "t": r.position + Vector2i(r.size.x / 2 - cw / 2, 2), "tw": cw, "th": 1, "big": true}]
+	for it in HOUSE_DRESS.get(id, []):
+		var fix: bool = String(it[0]) == "f"; var kind := String(it[0])
+		if fix and not DB.fatlas.has(String(it[1]) + "_0"): continue
+		if not fix and not DB.props.has(String(it[1])): continue
+		var d: Dictionary = DB.fix(String(it[1]), 0, 1) if fix else ({"tw": int(DB.props[String(it[1])].get("tw", 1)), "th": int(DB.props[String(it[1])].get("th", 1))} if kind in ["i", "r"] else {"tw": 1, "th": 1}); var t := r.position + Vector2i(int(it[2]), int(it[3]))
+		if t.x + int(d.tw) > r.end.x or t.y + int(d.th) > r.end.y: continue
+		out.append({"id": String(it[1]), "fix": fix, "t": t, "tw": int(d.tw), "th": int(d.th), "rug": kind == "r", "big": kind == "i"})
+	return out
+func _gen_house(id: String) -> Dictionary:
+	## One room: a floor, a counter with its keeper behind it, the stock of the trade along the walls, and the door back to the street.
+	var slot := house_slot(id); var S := DB.BLOCK; var bx := (slot % (N / S)) * S; var by := OH + (slot / (N / S)) * S; var r := house_rect(id)
+	for cy in range(by / 16, (by + S) / 16):
+		for cxx in range(bx / 16, (bx + S) / 16): cgen[cy * CW + cxx] = 1
+	for y in range(by, by + S):
+		for x in range(bx, bx + S): _put(x, y, gi.wall_dark, 13, 1)
+	var fl: int = gi[String(HOUSE_FLOOR.get(id, "workfloor" if is_lot(id) else "planks"))]; var dx := r.position.x + r.size.x / 2
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x): _put(x, y, fl, 13, 0)
+	for y in range(r.position.y + (r.size.y - 2 if is_lot(id) else 3), r.end.y + 1):      # a runner from the door to the counter; in a works, just a mat at the door
+		for x in [dx - 1, dx]: _put(x, y, gi.rug, 13, 0)
+	for b in house_bits(id):
+		if b.get("rug", false): continue                                # a rug is walked over
+		for y in range(b.t.y, b.t.y + int(b.th)):
+			for x in range(b.t.x, b.t.x + int(b.tw)): solid[y * N + x] = solid[y * N + x] | 4
+	return {"slot": slot, "kind": "house", "house": id, "biome": G.state.start_biome, "poi": -1, "rect": r.grow(16), "level": 0, "vault": false, "entry": Vector2i(dx, r.end.y - 2),
+		"pois": [{"id": "house:exit", "kind": "stairs", "tx": dx, "ty": r.end.y}]}
+
+func enter_house(id: String, door: Vector2) -> void:
+	## Through the door of one of the city's shops.
+	if is_lot(id):
+		if not G.lot_owned(lot_of(id)): return
+	elif not houses().has(id): return
+	var slot := house_slot(id)
+	if not blocks.has(slot) or is_lot(id): blocks[slot] = _gen_house(id)      # a property is laid out each time: it may have been set up, upgraded or changed since
+	return_pos = _free_near(door + Vector2(0, 12)); _clear_live(); zone = blocks[slot]
+	player.position = Vector2(zone.entry.x * T, zone.entry.y * T + 8); player.vel = Vector2.ZERO
+	_limits(); _update_chunks(true); _house_dress(id); town.room.queue_redraw(); Sfx.play("ui_open", 0.5); G.changed.emit()
+
+func lot_report(id: String) -> String:
+	## What the foreman says about the place.
+	var st: Dictionary = G.lot(lot_of(id)); var kind := String(st.get("kind", "")); var lvl := clampi(int(st.get("lvl", 1)), 1, 5)
+	if kind == "": return "Nothing is set up here yet."
+	if not st.get("on", true): return "Stood down. Switch us on and we start tomorrow."
+	var w: Dictionary = DB.WORKS[kind]; var per := int(w.per[lvl - 1])
+	match kind:
+		"paper": return "We send %d paper to your door every morning." % per
+		"ink": return "We send %d of each ink to your door every morning." % per
+		"print":
+			return ("Up to %d essence a day from zones whose boss you've beaten." % per) if not G.state.relics.is_empty() else "Beat a zone boss and we'll gather there."
+		"pack": return "We seal up to %d packs a day from your spare cards." % per
+		"gather": return "Our crew brings in %d loads a day from %s." % [per, String(DB.REGION[G.gather_region(lot_of(id))]).replace("The ", "the ")]
+	return ""
+func _lot_dress(id: String) -> void:
+	## A property, inside: its machines with someone at each, the foreman at the desk, crates waiting to go.
+	var nodes := []; var r := house_rect(id); var lid := lot_of(id); var st: Dictionary = G.lot(lid); var kind := String(st.get("kind", "")); var on: bool = st.get("on", true); var n_work := 0; var desk := Vector2.ZERO
+	for b in house_bits(id):
+		var s := Sprite2D.new(); s.centered = false
+		if b.fix:
+			var d: Dictionary = DB.fix(String(b.id), 0, int(b.lvl)); s.texture = DB.fixture_tex(String(b.id), 0, int(b.lvl)); s.offset = Vector2(-int(d.w) / 2, -int(d.h) + 2); s.position = Vector2((b.t.x + int(d.tw) / 2.0) * T, (b.t.y + int(d.th)) * T)
+		elif b.get("rug", false): s.texture = DB.prop_tex(String(b.id)); s.position = Vector2(b.t.x * T, b.t.y * T)
+		else:
+			var m: Dictionary = DB.props[String(b.id)]; s.texture = DB.prop_tex(String(b.id)); s.offset = Vector2(-int(m.w) / 2, -int(m.h) + 2); s.position = Vector2((b.t.x + int(b.tw) / 2.0) * T, (b.t.y + int(b.th)) * T)
+		ents.add_child(s); nodes.append(s)
+		if String(b.role) == "machine":                                  # someone works each machine, back to the room; they stop when the place is paused
+			var g := Sprite2D.new(); g.texture = DB.t("actors/villager_" + DB.VILLAGERS[(hash(lid) + n_work * 5) % DB.VILLAGERS.size()]); g.hframes = 17; g.vframes = 3; g.offset = Vector2(0, -17); g.frame = 34
+			g.position = s.position + Vector2(-6 + n_work * 5, 13); Looks.vary(g, g.texture.resource_path, fmod(0.13 + n_work * 0.29, 1.0)); g.set_meta("net_mirror", true); g.set_meta("worker", true); ents.add_child(g); nodes.append(g); n_work += 1
+			if on: var tw := g.create_tween().set_loops(); tw.tween_callback(func(): g.frame = 49 if g.frame != 49 else 50).set_delay(0.34 + n_work * 0.05)
+		if String(b.role) == "desk": desk = s.position
+	var mid := Vector2((r.position.x + r.size.x / 2.0) * T, (r.position.y + 4.5) * T)
+	if desk != Vector2.ZERO:                                           # the foreman, in front of the desk
+		var k := Sprite2D.new(); k.texture = DB.t("actors/merchant"); k.hframes = 17; k.vframes = 3; k.offset = Vector2(0, -17); k.frame = 17; k.position = desk + Vector2(-8, 13); Looks.vary(k, "merchant", fmod(float(hash(lid) % 100) / 100.0, 1.0)); k.set_meta("net_mirror", true); k.set_meta("keeper", true)
+		ents.add_child(k); nodes.append(k)                              # 0.92.0: the room is lit by its own lamps (ShopRoom), not a light over the foreman
+		town.things.append({"pos": k.position + Vector2(0, 6), "r": 28.0, "text": "Talk to the foreman", "cb": town.open_lot.bind(lid), "poi": "house"})
+		G.toast.emit("Foreman: %s" % lot_report(id), "house")
+	else:
+		town.things.append({"pos": mid, "r": 34.0, "text": "Set this building up", "cb": town.open_lot.bind(lid), "poi": "house"})
+		G.toast.emit("%s is empty. Set it up as a workshop here." % String(G.lot_def(lid).name), "house")
+	live["house"] = nodes
+
+func _house_dress(id: String) -> void:
+	## What is in the room: set down each time you come in, and taken up when you leave.
+	if is_lot(id): _lot_dress(id); return
+	var nodes := []; var sh: Dictionary = DB.SHOPS[id]; var r := house_rect(id)
+	for b in house_bits(id):
+		var s := Sprite2D.new(); s.centered = false
+		if b.fix:
+			var d: Dictionary = DB.fix(String(b.id), 0, 1); s.texture = DB.fixture_tex(String(b.id), 0, 1); s.offset = Vector2(-int(d.w) / 2, -int(d.h) + 2); s.position = Vector2((b.t.x + int(d.tw) / 2.0) * T, (b.t.y + int(d.th)) * T)
+		elif b.get("rug", false):                                       # flat on the floor: everything standing on it is drawn over it
+			s.texture = DB.prop_tex(String(b.id)); s.position = Vector2(b.t.x * T, b.t.y * T)
+		else:
+			var m: Dictionary = DB.props[String(b.id)]; s.texture = DB.prop_tex(String(b.id)); s.offset = Vector2(-int(m.w) / 2, -int(m.h) + 2); s.position = Vector2((b.t.x + int(b.tw) / 2.0) * T, (b.t.y + int(b.th)) * T)
+			s.set_meta("prop", String(b.id))
+		ents.add_child(s); nodes.append(s)
+	var n_f := 0
+	for f in HOUSE_FOLK.get(id, []):                                    # 0.86.0: customers at the shelves and the tables, and someone at work
+		var g := Sprite2D.new(); g.texture = DB.t("actors/villager_" + DB.VILLAGERS[(hash(id) + n_f * 7) % DB.VILLAGERS.size()]); g.hframes = 17; g.vframes = 3; g.offset = Vector2(0, -17); g.frame = int(f[2]); g.flip_h = bool(f[3])
+		Looks.vary(g, g.texture.resource_path, fmod(0.07 + n_f * 0.23, 1.0)); g.position = Vector2((r.position.x + float(f[0])) * T, (r.position.y + float(f[1])) * T); g.set_meta("net_mirror", true); g.set_meta("folk", true)
+		ents.add_child(g); nodes.append(g); n_f += 1
+		if String(f[4]) == "work": var tw := g.create_tween().set_loops(); tw.tween_callback(func(): g.frame = 49 if g.frame != 49 else 50).set_delay(0.36 + n_f * 0.04)
+		elif String(f[4]) == "look":                                     # browsing: a step along the shelf and back, now and then
+			var tl := g.create_tween().set_loops(); var x0 := g.position.x
+			tl.tween_interval(2.0 + n_f * 0.7); tl.tween_property(g, "position:x", x0 + 6.0, 0.6); tl.tween_interval(2.4); tl.tween_property(g, "position:x", x0, 0.6)
+	if id == "tavern": nodes.append_array(_tavern_tables())
+	for s2 in nodes.duplicate():                                         # 0.92.0: what glows in the room lights it (a counter's lamp, the cauldron's brew); the fires and lamps on the back wall are ShopRoom's
+		if s2 is Sprite2D and s2.has_meta("prop"):
+			var pm: Dictionary = DB.props.get(String(s2.get_meta("prop")), {})
+			if Lighting.KINDS.has(String(pm.get("light", ""))): nodes.append(Lighting.spot(light_root, String(pm.light), s2.position + s2.offset + Vector2(float(pm.get("lx", int(pm.w) / 2)), float(pm.get("ly", int(pm.h) / 2)))))
+	var kp := Vector2((r.position.x + r.size.x / 2.0) * T, (r.position.y + 1.6) * T)      # the keeper, behind the counter
+	var k := Sprite2D.new(); k.texture = DB.t(String(sh.actor)); k.hframes = 17; k.vframes = 3; k.offset = Vector2(0, -17); k.frame = 17; k.position = kp; k.set_meta("net_mirror", true); k.set_meta("keeper", true)
+	if float(sh.hue) > 0.0: Looks.vary(k, String(sh.actor), float(sh.hue))      # 0.92.0: in palette colours of its own, not a tint
+	ents.add_child(k); nodes.append(k)
+	var cp := Vector2((r.position.x + r.size.x / 2.0) * T, (r.position.y + 3.4) * T)
+	town.things.append({"pos": cp, "r": 30.0, "text": "%s: %s" % [String(sh.keeper), String(sh.what).to_lower()], "cb": hud.open_shop.bind(id), "poi": "house"})
+	live["house"] = nodes
+	G.toast.emit("%s: %s" % [String(sh.keeper), String(sh.hello)], "house")
+
+func _tavern_tables() -> Array:
+	## 0.88.0: today's players at the Gilded Hand, one at each table, with how hard they are written small over their heads. Walk up to a
+	## table to see their buy-in and sit down.
+	var nodes := []; var r := house_rect("tavern"); var players: Array = G.tavern_tables()
+	for i in mini(players.size(), TAVERN_SEATS.size()):
+		var pl: Dictionary = players[i]; var st: Array = TAVERN_SEATS[i]; var tier: Array = DB.TAVERN_TIERS[int(pl.tier)]
+		var g := Sprite2D.new(); g.texture = DB.t(String(pl.actor)); g.hframes = 17; g.vframes = 3; g.offset = Vector2(0, -17); g.frame = 17; g.flip_h = bool(st[2])
+		Looks.vary(g, String(pl.actor), float(pl.hue)); g.position = Vector2((r.position.x + float(st[0])) * T, (r.position.y + float(st[1])) * T)
+		g.set_meta("net_mirror", true); g.set_meta("folk", true); g.set_meta("table_player", String(pl.name)); ents.add_child(g); nodes.append(g)
+		var tag := Label.new(); tag.theme = DB.theme; tag.text = String(tier[0]); tag.add_theme_font_override("font", DB.fonts["Jersey10-Regular"]); tag.add_theme_font_size_override("font_size", 16)
+		tag.add_theme_color_override("font_color", tier[2]); tag.add_theme_color_override("font_outline_color", Color("1a1220")); tag.add_theme_constant_override("outline_size", 4)
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tag.size = Vector2(60, 14); tag.position = Vector2(-30, -50); tag.z_index = 40; tag.name = "tier"; g.add_child(tag)
+		var at := Vector2((r.position.x + int(st[3]) + 1.0) * T, (r.position.y + int(st[4]) + 1.0) * T)
+		town.things.append({"pos": at, "r": 34.0, "text": "Play %s  (%s, %s gold buy-in)" % [String(pl.name), String(tier[0]), Coin.s(int(pl.stake))], "cb": func(): hud.open(TableWindow.new(hud, pl)), "poi": "house", "table": String(pl.name)})
+	return nodes
+
+# ------------------------------------------------------------------ the night
+var sleeping := false
+func bed_stair() -> Vector2i: return _shop_mid() + Vector2i(-7, -WALL_ROWS)      # top-left tile of the two-wide stair marked Upstairs, in the front room's back wall: up to the bedrooms
+func stock_hatch() -> Vector2i: return staff_door() + Vector2i(3, 0)      # top-left tile of the two-wide hatch marked Stock, in the front room's back wall beside the staff door
+func card_bin() -> Vector2i: var bkr := back_rect(); return Vector2i(bkr.end.x - 3, bkr.position.y)      # 0.61.1: top-left tile of the two-wide Finished Cards bin, against the back room's far wall
+func bin_spot() -> Vector2: var cb := card_bin(); return Vector2((cb.x + 1) * T, cb.y * T + 10.0)      # where you stand to look through it
+func stock_spot() -> Vector2: var sh := stock_hatch(); return Vector2((sh.x + 1) * T, (sh.y + WALL_ROWS) * T + 10.0)      # where you stand to put things away
+func put_away() -> void:
+	## Everything you carry goes through the hatch and into stock: said in words, and shown over the hatch.
+	var res := G.put_away(); var n: int = int(res.essence)
+	for k in res.items: n += int(res.items[k])
+	if n > 0: Sfx.play("place", 0.6); number(stock_spot() + Vector2(0, -34), "+%d in stock" % n, Color("c8f0a0"))
+	else: Sfx.play("error", 0.7)
+	G.toast.emit(G.put_away_words(res), "house")
+	if n == 0 and G.bag_loose() > 0: hud.open(ShelfWindow.new(hud))   # nothing would go in: the stock is full. Open it, so something can be taken out or sold to make room
+func bed_spot() -> Vector2: var bs := bed_stair(); return Vector2((bs.x + 1) * T, (bs.y + WALL_ROWS) * T + 10.0)      # where you stand to go up (the stairs marked Upstairs: they were your room's own until 0.74.0)
+func go_to_bed(late := false) -> void:
+	## Sleep until 6 in the morning: from your bed upstairs, or because it is 2 am and you never went.
+	if sleeping or player == null: return
+	if Net.on and late:                                               # playing together nobody is carried off to bed: at 2 am the night simply ends for everyone
+		G.sleep(false); G.toast.emit("%s. A new day." % G.clock_text(DB.DAY_START), "house"); return
+	sleeping = true; hud.close_window(false)
+	var sl = Sleep.new(); sl.hud = hud; sl.late = late; hud.root.add_child(sl)
+func bed(late := false) -> Dictionary:
+	## The night itself: wherever you were, you wake at home, rested, at 6. Out on an island at 2 am, the night blimp brings you back, and charges for it.
+	if not zone.is_empty() and not in_shop(): leave()
+	var off_home: bool = not in_shop() and isle_at(player.position) != "city"
+	if off_home: arrive("home")
+	var res := G.sleep(late and off_home); res["home"] = off_home
+	if not in_shop(): enter_shop()
+	player.position = _free_near(up_bed_spot(0)); player.vel = Vector2.ZERO; player.hp = G.max_hp(); player.mana = G.max_mana(); player.auto_aim = player.auto_aim; _limits(); bake_view()      # 0.74.0: you wake by your own bed, upstairs (0.92.0 round 3: bake_view)
+	store_player(); G.save_game(); return res
+
+func enter_shop(at_door := true) -> void:
+	if not blocks.has(SHOP_SLOT): blocks[SHOP_SLOT] = _gen_shop()
+	return_pos = shop_door() + Vector2(0, 10)
+	_clear_live(); zone = blocks[SHOP_SLOT]
+	if at_door: player.position = Vector2(zone.entry.x * T, zone.entry.y * T + 8); player.vel = Vector2.ZERO
+	_limits(); bake_view(); Sfx.play("ui_open", 0.5); G.changed.emit()      # 0.92.0 round 3: the shop's floor is laid before the first frame inside
+
+func rebuild_shop() -> void:
+	## The shop has grown: lay the bigger floor.
+	var inside := in_shop()
+	if live.has("shop:exit"): _poi_free("shop:exit")           # the door moves with the front wall
+	blocks[SHOP_SLOT] = _gen_shop()
+	if inside:
+		zone = blocks[SHOP_SLOT]
+		for k in chunks.keys(): _drop_chunk(k)
+		_limits(); _update_chunks(true)
+	town.room.queue_redraw()
+	if town.front != null: town.front.rebuild()                     # 0.90.0: the street outside moves with the front wall
+
+func home_way(here: String) -> Vector2:
+	## Where the chart in the corner points for the way home from a place: the shop door in the city; in a zone, its blimp station once you have found it,
+	## and until then the way you came in (the North Gate, or the pass in the ridge to the south).
+	if here == "city": return shop_door()
+	if not DB.BIOMES.has(here): return dock_pos(here)
+	if stations.has(here) and G.town(here).get("station", false): return dock_pos(here)
+	var i := order.find(here); var t := gate_tile() if i <= 0 else pass_tile(i - 1)
+	return Vector2(t.x * T + 8, t.y * T + 8)
+
+func dock_pos(nm: String) -> Vector2:
+	var t := dock_tile(nm); return Vector2((t.x + 1.5) * T, (t.y + 2.7) * T)
+
+func arrive(nm: String) -> void:
+	## Step off the blimp on another island.
+	if not zone.is_empty(): zone = {}
+	_clear_live(); player.position = _free_near(dock_pos(nm)); player.vel = Vector2.ZERO; player.iframes = 1.5
+	_limits(); _update_chunks(true); weather_t = 0.0; G.state.time += DB.DAY_LEN / 48.0      # a flight takes about half an hour of the day
+	var isle: String = "city" if nm == "home" else nm
+	G.flag("travel"); G.changed.emit()
+
+func isle_middle(nm: String) -> Vector2i:
+	var r := isle_rect(nm); return r.position + r.size / 2
+
+func isle_at(p: Vector2) -> String:
+	## Which place a spot on the surface belongs to: a zone, "city", "arena" or "vault".
+	var t := tile_of(p)
+	if t.y >= CITY_MID.y + WALL_DY:
+		for nm in SMALL_AT:
+			if Vector2(t - centers.get(nm, SMALL_AT[nm])).length() < SMALL_R + 30.0: return nm
+		return "city"
+	return String(order[_zone_i(t.x, t.y)]) if not order.is_empty() else String(G.state.start_biome)
+
+func isle_title(nm: String) -> String:
+	return "Champions' Isle" if nm == "arena" else ("The Sealed Isle" if nm == "vault" else (DB.CITY if nm == "city" else String(DB.BIOME[nm].name)))
+
+func isle_rect(nm: String) -> Rect2i:
+	## The ground a place's chart shows.
+	if nm == "city" or nm == "home": return Rect2i(CITY_MID.x - 92, CITY_MID.y - 92, 184, 184)
+	if SMALL_AT.has(nm): return Rect2i(SMALL_AT[nm].x - 64, SMALL_AT[nm].y - 64, 128, 128)
+	var i := maxi(0, order.find(nm)); var r := zone_rect(i); return Rect2i(r.position.x, r.position.y - 20, r.size.x, r.size.y + 40)
+
+func chart_rect(nm: String) -> Rect2i:
+	## The ground the big map shows of a place: for a zone, its land from shore to shore and ridge to ridge, with no margin of open sea.
+	if nm.begins_with("region"):                                    # 0.71.0: a whole region: its three zones, one above the other
+		var r0 := int(nm.substr(6)); var a := chart_rect(String(order[r0 * 3])); var c := chart_rect(String(order[r0 * 3 + 2]))
+		return Rect2i(a.position.x, c.position.y, a.size.x, a.end.y - c.position.y)
+	if not DB.BIOMES.has(nm): return isle_rect(nm)
+	var r := zone_rect(maxi(0, order.find(nm))); var half := int((N * 0.5 - 18.0) * PlanScale.K) + 8
+	return Rect2i(N / 2 - half, r.position.y - 12, half * 2, r.size.y + 24)
+
+var charts := {}                    # "name:width" -> ImageTexture (the big map's picture of a place)
+var chart_lines := {}               # name -> [[a, b, r, kind]] roads, tracks and walkways, for the map to draw as lines
+func tree_like(id: String) -> bool: return id.begins_with("tree") or id.begins_with("cactus") or id.begins_with("shroom_big") or id.begins_with("palm")
+func boss_tile(b: String) -> Vector2i:
+	## Where a zone's boss is met: its own ground, or the mouth of the dungeon it is at the bottom of.
+	for p in pois:
+		if String(p.get("biome", "")) == b and p.kind in ["arena", "mouth"]: return Vector2i(int(p.tx), int(p.ty))
+	return Vector2i(-1, -1)
+func chart_col(g: int) -> Color:
+	## The colour a ground has on a map: its own, with water a clear blue and paths a pale sand, so the two things a map is read for stand out.
+	if g == gi.water: return Color("3d7fae")
+	if g == gi.path or g == gi.bridge: return Color("e8d6a4")
+	return gcol[g]
+func chart_tex(nm: String, wpx: int) -> ImageTexture:
+	## The big map's picture of a place, drawn the first time it is asked for at this width. Ground, water, lakes and rock as they lie; woods as
+	## darker ground where trees stand. Roads are not painted in: MapView draws them as lines (chart_roads), so they stay readable however small the scale.
+	var key := "%s:%d" % [nm, wpx]
+	if charts.has(key): return charts[key]
+	var r := chart_rect(nm); var step := float(r.size.x) / float(wpx); var hpx := int(round(r.size.y / step)); var data := PackedByteArray(); data.resize(wpx * hpx * 3)
+	var wood := PackedByteArray(); wood.resize(wpx * hpx)
+	for i in placed:                                                # where trees stand, counted into the map's pixels
+		var tx: int = int(i) % N; var ty: int = int(i) / N
+		if tx < r.position.x or ty < r.position.y or tx >= r.end.x or ty >= r.end.y or not tree_like(String(placed[i])): continue
+		var o := int((ty - r.position.y) / step) * wpx + int((tx - r.position.x) / step)
+		if o >= 0 and o < wood.size(): wood[o] = mini(255, wood[o] + 1)
+	var stamps := {}; var todo := []
+	for by in range(r.position.y / BUCKET, (r.end.y - 1) / BUCKET + 1):
+		for bx in range(r.position.x / BUCKET, (r.end.x - 1) / BUCKET + 1):
+			for st in plan_stamps.get(by * 1000 + bx, []):
+				if st.g != "land" and st.g != "road" and not stamps.has(st.n): stamps[st.n] = true; todo.append(st)
+	todo.sort_custom(func(p, q): return int(p.n) < int(q.n))
+	for y in hpx:
+		for x in wpx:
+			var tx := r.position.x + int((x + 0.5) * step); var ty := r.position.y + int((y + 0.5) * step); var g := _tile(tx, ty); var c := chart_col(g)
+			if g != gi.water and g != gi.lava:
+				var n_wood: int = wood[y * wpx + x]
+				if n_wood > 0: c = c.darkened(minf(0.34, 0.16 + 0.09 * n_wood))
+				elif (x + y) % 2 == 0: c = c.darkened(0.03)
+			var o := (y * wpx + x) * 3; data[o] = int(c.r * 255.0); data[o + 1] = int(c.g * 255.0); data[o + 2] = int(c.b * 255.0)
+	for st in todo:                                                  # lakes, rivers, rock and laid ground, in the order they were laid
+		var area: bool = st.g in ["water", "lava", "ice", "rock"]; var sc: Color = gcol[int(st.rk)].darkened(0.2) if st.g == "rock" else chart_col(gi[st.g])
+		for y in range(maxi(0, int((st.y0 - r.position.y) / step) - 1), mini(hpx, int((st.y1 - r.position.y) / step) + 2)):
+			for x in range(maxi(0, int((st.x0 - r.position.x) / step) - 1), mini(wpx, int((st.x1 - r.position.x) / step) + 2)):
+				var tx := r.position.x + int((x + 0.5) * step); var ty := r.position.y + int((y + 0.5) * step)
+				if not _plan_in(st, tx, ty) and not (st.k == 1 and (_plan_in(st, tx + 1, ty) or _plan_in(st, tx, ty + 1))): continue
+				if not area and not _land(Vector2i(tx, ty)): continue
+				var c2 := sc
+				if not area and wood[y * wpx + x] > 0: c2 = c2.darkened(minf(0.34, 0.16 + 0.09 * wood[y * wpx + x]))
+				var o := (y * wpx + x) * 3; data[o] = int(c2.r * 255.0); data[o + 1] = int(c2.g * 255.0); data[o + 2] = int(c2.b * 255.0)
+	charts[key] = ImageTexture.create_from_image(Image.create_from_data(wpx, hpx, false, Image.FORMAT_RGB8, data)); return charts[key]
+var chart_stamp := 0                # goes up when the land is laid afresh, so the minimap draws itself again
+func props_of(k: Vector2i) -> Array:
+	## What stands in a chunk (16 by 16 tiles), worked out the first time anything asks.
+	if k.x < 0 or k.y < 0 or k.x >= CW or k.y * 16 >= OH: return []
+	_need(k.x * 16, k.y * 16)
+	if not chunk_props.has(k): chunk_props[k] = _gen_props(k)
+	return chunk_props[k]
+func chart_roads(nm: String) -> Array:
+	## Every stretch of road, track and walkway in a place: [from, to, half width, over water, tier], in tiles.
+	if chart_lines.has(nm): return chart_lines[nm]
+	var r := chart_rect(nm); var seen := {}; var out := []
+	for by in range(r.position.y / BUCKET, (r.end.y - 1) / BUCKET + 1):
+		for bx in range(r.position.x / BUCKET, (r.end.x - 1) / BUCKET + 1):
+			for st in plan_stamps.get(by * 1000 + bx, []):
+				if st.g != "road" or int(st.k) != 1 or seen.has(st.n): continue
+				seen[st.n] = true; var a := Vector2(st.ax, st.ay); var z := a + Vector2(st.vx, st.vy); var tier := int(st.get("t", -1))
+				if tier < 0: tier = 0 if float(st.r) >= 1.4 else 2      # 0.88.0: what kind of road: the main road, a road, a footpath, boards (RoadNet.R)
+				out.append([a, z, float(st.r), not _land(Vector2i((a + z) * 0.5)), tier])
+	chart_lines[nm] = out; return out
+
+func isle_map(nm: String) -> ImageTexture:
+	## A chart of one place, drawn the first time it is asked for: one pixel for every four tiles of a zone, every two of anywhere smaller.
+	if isle_maps.has(nm): return isle_maps[nm]
+	var r := isle_rect(nm); var step := 4 if DB.BIOMES.has(nm) else 2; var w := r.size.x / step; var h := r.size.y / step; var data := PackedByteArray(); data.resize(w * h * 3)
+	for y in h:
+		for x in w:
+			var c: Color = gcol[_tile(r.position.x + x * step, r.position.y + y * step)]
+			if (x + y) % 2 == 0: c = c.darkened(0.05)
+			var o := (y * w + x) * 3; data[o] = int(c.r * 255.0); data[o + 1] = int(c.g * 255.0); data[o + 2] = int(c.b * 255.0)
+	var done := {}; var todo := []                                  # the rivers, the roads and the fields are on the chart too
+	for by in range(r.position.y / BUCKET, (r.end.y - 1) / BUCKET + 1):
+		for bx in range(r.position.x / BUCKET, (r.end.x - 1) / BUCKET + 1):
+			for st in plan_stamps.get(by * 1000 + bx, []):
+				if st.g != "land" and not done.has(st.n): done[st.n] = true; todo.append(st)
+	todo.sort_custom(func(p, q): return (int(p.n) + (1000000 if p.g == "road" else 0)) < (int(q.n) + (1000000 if q.g == "road" else 0)))      # in the order they were laid, roads last
+	for pass_i in 1:
+		for pass_j in 1:
+			for st in todo:
+				var liquid: bool = st.g in ["water", "lava", "ice", "road", "rock"]; var sc: Color = gcol[int(st.rk)] if st.g == "rock" else gcol[gi.path if st.g == "road" else gi[st.g]]
+				for ty in range((st.y0 / step) * step, st.y1 + 1, step):
+					for tx in range((st.x0 / step) * step, st.x1 + 1, step):
+						var mx := (tx - r.position.x) / step; var my := (ty - r.position.y) / step
+						if tx < r.position.x or ty < r.position.y or mx >= w or my >= h: continue
+						var inside: bool = _plan_in(st, tx, ty) or (st.k == 1 and step > 2 and (_plan_in(st, tx + 2, ty) or _plan_in(st, tx, ty + 2) or _plan_in(st, tx + 2, ty + 2)))      # a road is thinner than a pixel of a zone's chart: it is drawn if it crosses the pixel at all
+						if not inside: continue
+						var dry := _land(Vector2i(tx, ty))
+						if not liquid and not dry: continue
+						var c2: Color = sc if (st.g != "road" or dry) else gcol[gi.bridge]
+						var o := (my * w + mx) * 3; data[o] = int(c2.r * 255.0); data[o + 1] = int(c2.g * 255.0); data[o + 2] = int(c2.b * 255.0)
+	isle_maps[nm] = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGB8, data)); return isle_maps[nm]
+
+func warp(_nm: String, off: Vector2) -> Vector2: return off      # the plans are drawn as the land lies: there is no coastline to stretch them to any more
+
+func walk_ok(t: Vector2i) -> bool:
+	## A spot and the ground just round it are dry land (on the chart's grid of eight tiles): nothing is hidden on a rock out at sea or inside a ridge.
+	for d in [Vector2i(0, 0), Vector2i(-8, 0), Vector2i(8, 0), Vector2i(0, -8), Vector2i(0, 8)]:
+		var x: int = (t.x + d.x) / 8; var y: int = (t.y + d.y) / 8
+		if x < 0 or y < 0 or x >= CN or y >= CNH or coarse[y * CN + x] != 1: return false
+	return true
+
+func _land(t: Vector2i) -> bool:
+	if t.x < 0 or t.y < 0 or t.x >= N or t.y >= OH: return false
+	var g := _tile(t.x, t.y); return g != gi.water and g != gi.lava and not rock_ids.has(g) and g != gi.ruin_wall
+
+func _tile(x: int, y: int) -> int:
+	## Pure function of the seed: which ground sits at a tile. Also leaves the region index in _tb.
+	if y >= SY: return _tile_south(x, y)
+	var wob := n_land.get_noise_2d(x, y) * 9.0
+	var d := minf(x - _west(y), _east(y) - x) + wob
+	if y < CAP + 120: d = minf(d, y - (CAP - 70.0 + n_land.get_noise_2d(x * 1.6, 913.0) * 30.0) + wob)      # the far north shore
+	var i := (11 - (y - CAP) / ZH) if y >= CAP else 11; var into := y - zone_y0(i); var zi := i
+	if d < 0.0: _tb = zone_b[i]; return gi.water
+	## 0.69.0: no ridges. Inside a region one zone shifts into the next across a ragged band (the line between them wanders with the noise, so the two
+	## grounds interleave in patches); between regions lies open sea, and nothing but the blimp crosses it.
+	var shore := false; var k := -1
+	if into < 34 and i < 11: k = i
+	elif into > ZH - 34 and i > 0: k = i - 1
+	if k >= 0:
+		var ry := ridge_y(k, x)
+		if k % 3 == 2:
+			var hw := sea_half(k, x)
+			if absf(y - ry) <= hw: _tb = zone_b[i]; return gi.water
+			shore = absf(y - ry) <= hw + 3.5
+			zi = k + 1 if y < ry else k
+		else: zi = k + 1 if y < ry + n_land.get_noise_2d(x * 2.4, y * 2.4 + 700.0) * 11.0 + n_det.get_noise_2d(x * 6.0, y * 6.0) * 6.0 else k
+	var b := zone_b[zi]; _tb = b
+	if d < 3.5 or shore: return gi.sand
+	return _wild(b, x, y)
+
+func _wild(b: int, x: int, y: int) -> int:
+	## The ground of open country in a zone, before anything is laid on it by hand.
+	var lk := n_lake.get_noise_2d(x, y); var dt := n_det.get_noise_2d(x, y)
+	if lk > LAKE[b] and pond_off[b] == 0: return gi.lava if b == 5 else gi.water
+	if b == 2 and dt > 0.4: return gi.sand
+	if b == 7 and dt > 0.3: return gi.meadow
+	if b == 0 and dt > 0.5: return gi.forest
+	if b == 4 and dt < -0.45: return gi.forest
+	if b == 10 and dt > 0.45: return gi.meadow
+	if b == 8 and dt > 0.5: return gi.forest
+	if b == 11 and dt > 0.45: return gi.desert
+	return gi[DB.BIOME[ALLB[b]].ground]
+
+func _tile_south(x: int, y: int) -> int:
+	## The south end: the neck of land that narrows down from the first zone, the city inside its wall, and the two small isles in the bay either side.
+	var b := zone_b[0]; _tb = b
+	var wob := n_land.get_noise_2d(x, y)
+	for nm in SMALL_AT:
+		var c: Vector2i = SMALL_AT[nm]
+		if absi(x - c.x) < 70 and absi(y - c.y) < 70:
+			var lv := Vector2(x - c.x, y - c.y).length() / SMALL_R + wob * 0.05
+			return gi.water if lv > 0.93 else (gi.sand if lv > 0.90 else int(gi[DB.BIOME[ALLB[b]].ground]))
+	var dx := x - CITY_MID.x; var dy := y - CITY_MID.y
+	var rc := sqrt(float(dx * dx + dy * dy)) / CITY_R + wob * 0.05
+	var dn := minf(x - _west(y), _east(y) - x) + wob * 9.0 * (1.0 - _neck(y))
+	var neck: bool = dy <= WALL_DY + 1 and dn >= 0.0
+	if not neck and rc > 0.93: return gi.water
+	if dy == WALL_DY or dy == WALL_DY + 1: return int(gi.get(CityPlan.SETTS, gi.ruin_floor)) if absi(dx - GATE_DX) <= 1 else gi.ruin_wall      # the city wall, and the gate through it (0.92.0: in the city's setts)
+	if dy < WALL_DY: return gi.sand if dn < 3.5 else _wild(b, x, y)      # the country outside the wall
+	if rc > 0.90: return gi.sand
+	return gi[CityPlan.ground(dx, dy)]                              # the city: streets, the square, and gardens between
+
+func _gen_chunk(ci: int) -> void:
+	cgen[ci] = 1
+	var x0 := (ci % CW) * 16; var y0 := (ci / CW) * 16
+	if y0 >= OH:
+		for y in range(y0, y0 + 16):
+			for x in range(x0, x0 + 16):
+				var i := y * N + x; ground[i] = gi.cave_wall; biome[i] = 12; solid[i] = 1
+		return
+	for y in range(y0, y0 + 16):
+		for x in range(x0, x0 + 16):
+			var i := y * N + x; var g := _tile(x, y)
+			ground[i] = g; biome[i] = _tb; solid[i] = 1 if (g == gi.water or g == gi.lava) else (5 if (rock_ids.has(g) or g == gi.ruin_wall) else 0)      # rock and the city wall: nothing walks or flies through
+	var laid: Array = plan_stamps.get((y0 / BUCKET) * 1000 + x0 / BUCKET, [])
+	for roads in [false, true]:                                      # the ground and the water first, then every road over them: so a road bridges a river whichever was drawn first
+		for st in laid:
+			if (st.g == "road") != roads or st.x1 < x0 or st.x0 > x0 + 15 or st.y1 < y0 or st.y0 > y0 + 15: continue
+			_apply_plan(st, x0, y0)
+	for st in stamps:
+		if st.x1 < x0 or st.x0 > x0 + 15 or st.y1 < y0 or st.y0 > y0 + 15: continue
+		_apply_stamp(st, x0, y0)
+	if not solid_extra.is_empty():
+		for y in range(y0, y0 + 16):
+			for x in range(x0, x0 + 16):
+				if solid_extra.has(y * N + x): solid[y * N + x] = solid[y * N + x] | 4
+
+# ------------------------------------------------------------------ the hand-laid layer (see IslePlan)
+func _file(st: Dictionary) -> void:
+	## Files one laid shape under every 64-tile square it touches, in the order they were laid: later ones go over earlier ones.
+	st["n"] = plan_n; plan_n += 1
+	for by in range(maxi(0, st.y0) / BUCKET, maxi(0, st.y1) / BUCKET + 1):
+		for bx in range(maxi(0, st.x0) / BUCKET, maxi(0, st.x1) / BUCKET + 1):
+			var key := by * 1000 + bx
+			if not plan_stamps.has(key): plan_stamps[key] = []
+			plan_stamps[key].append(st)
+
+func plan_ell(c: Vector2i, rx: float, ry: float, g: String) -> void:
+	_file({"k": 0, "g": g, "x0": int(c.x - rx - 2), "y0": int(c.y - ry - 2), "x1": int(c.x + rx + 2), "y1": int(c.y + ry + 2), "cx": float(c.x), "cy": float(c.y), "rx": float(rx), "ry": float(ry)})
+
+func plan_rock(a: Vector2, b: Vector2, r: float, zone_i: int) -> void:
+	## A wall of rock from a to b, as thick as r: a cliff. Nothing walks or flies through it.
+	var v := b - a
+	_file({"k": 1, "g": "rock", "rk": int(rock_g[mini(zone_i, 10)]), "x0": int(min(a.x, b.x) - r - 2), "y0": int(min(a.y, b.y) - r - 2), "x1": int(max(a.x, b.x) + r + 2), "y1": int(max(a.y, b.y) + r + 2),
+		"ax": a.x, "ay": a.y, "vx": v.x, "vy": v.y, "l2": max(0.001, v.length_squared()), "r": r})
+
+func plan_seg(a: Vector2, b: Vector2, r: float, g: String, cut := false, tier := -1, net := false) -> void:
+	## cut (0.67.0): a road that goes through rock laid by hand instead of stopping at it: the trail out of a walled place.
+	## tier (0.88.0): which kind of road (RoadNet.R: the main road, a road, a footpath, boards); net: part of the network that every road joins.
+	var v := b - a
+	_file({"k": 1, "g": g, "cut": cut, "x0": int(min(a.x, b.x) - r - 2), "y0": int(min(a.y, b.y) - r - 2), "x1": int(max(a.x, b.x) + r + 2), "y1": int(max(a.y, b.y) + r + 2),
+		"ax": a.x, "ay": a.y, "vx": v.x, "vy": v.y, "l2": max(0.001, v.length_squared()), "r": r, "t": tier, "net": net})
+
+func plan_clear(c: Vector2i, rx: int, ry: int) -> void:
+	for y in range(c.y - ry, c.y + ry + 1):
+		for x in range(c.x - rx, c.x + rx + 1):
+			if pow(float(x - c.x) / (rx + 0.5), 2) + pow(float(y - c.y) / (ry + 0.5), 2) <= 1.0: cleared[(y / 2) * N + x / 2] = true
+
+func _plan_in(st: Dictionary, x: int, y: int) -> bool:
+	## Whether a tile falls inside one laid shape. The edges wander a little, so nothing looks ruled.
+	if x < st.x0 or x > st.x1 or y < st.y0 or y > st.y1: return false
+	if st.k == 0:
+		var ex: float = (x - st.cx) / st.rx; var ey: float = (y - st.cy) / st.ry
+		return ex * ex + ey * ey + n_det.get_noise_2d(x * 2.0, y * 2.0) * 0.2 <= 1.0
+	var px: float = x - st.ax; var py: float = y - st.ay
+	var t := clampf((px * st.vx + py * st.vy) / st.l2, 0.0, 1.0)
+	var dx: float = px - st.vx * t; var dy: float = py - st.vy * t
+	var r: float = st.r * (1.0 + n_det.get_noise_2d(x * 1.5 + 50.0, y * 1.5) * 0.3)
+	if st.g == "road": r = maxf(r, 0.75)                             # a footpath never thins to where its tiles meet only at the corners: boards over water must be walkable
+	return dx * dx + dy * dy <= r * r
+
+func plan_hit(t: Vector2i, kinds: Array) -> bool:
+	for st in plan_stamps.get((t.y / BUCKET) * 1000 + t.x / BUCKET, []):
+		if kinds.has(st.g) and _plan_in(st, t.x, t.y): return true
+	return false
+
+func plan_wet(t: Vector2i) -> bool:
+	## Whether what was laid by hand leaves this tile under water or under rock. The shapes are read in the order they were laid, as the ground itself is:
+	## a "land" patch laid after a lake is an island in it, and things can stand there.
+	var wet := false
+	for st in plan_stamps.get((t.y / BUCKET) * 1000 + t.x / BUCKET, []):
+		if st.g == "water" or st.g == "lava":
+			if not wet and _plan_in(st, t.x, t.y): wet = true
+		elif st.g == "land":
+			if wet and _plan_in(st, t.x, t.y): wet = false
+		elif st.g == "rock":
+			if _plan_in(st, t.x, t.y):
+				for c2 in plan_stamps.get((t.y / BUCKET) * 1000 + t.x / BUCKET, []):
+					if c2.g == "road" and c2.get("cut", false) and _plan_in(c2, t.x, t.y): return false      # a trail cut through the wall here
+				return true
+	return wet
+
+func _apply_plan(st: Dictionary, x0: int, y0: int) -> void:
+	var g: String = st.g
+	for y in range(max(st.y0, y0), min(st.y1, y0 + 15) + 1):
+		for x in range(max(st.x0, x0), min(st.x1, x0 + 15) + 1):
+			if not _plan_in(st, x, y): continue
+			var i := y * N + x; var wet := solid[i] & 1 != 0
+			match g:
+				"water", "lava":
+					if solid[i] & 4 == 0: ground[i] = gi[g]; solid[i] = solid[i] | 1
+				"ice": ground[i] = gi.ice; solid[i] = solid[i] & ~1
+				"rock":                                                # a cliff laid by hand: the same rock as the zone's ridge
+					if ground[i] != gi.path and ground[i] != gi.bridge: ground[i] = int(st.get("rk", rock_g[0])); solid[i] = 5
+				"land":
+					if wet and solid[i] & 4 == 0: ground[i] = gi[DB.BIOME[ALLB[biome[i]]].ground]; solid[i] = solid[i] & ~1
+				"road":
+					if solid[i] & 4 != 0:                                     # a road stops at rock: it goes through by the pass
+						if st.get("cut", false) and not rock_ids.has(_tile(x, y)): ground[i] = gi.path; solid[i] = 0      # unless it was cut through a wall laid by hand (never through a zone's own ridge)
+					elif wet: ground[i] = gi.bridge; solid[i] = solid[i] & ~1      # a road that meets water crosses it on boards
+					elif ground[i] != gi.bridge and ground[i] != gi.ice: ground[i] = gi.path
+				_:
+					if not wet and solid[i] & 4 == 0 and ground[i] != gi.path and ground[i] != gi.bridge: ground[i] = gi[g]
+
+func _apply_stamp(st: Dictionary, x0: int, y0: int) -> void:
+	for y in range(max(st.y0, y0), min(st.y1, y0 + 15) + 1):
+		for x in range(max(st.x0, x0), min(st.x1, x0 + 15) + 1):
+			if st.rx > 0 and pow(float(x - st.cx) / st.rx, 2) + pow(float(y - st.cy) / st.ry, 2) > 1.0: continue
+			var i := y * N + x
+			if st.g == "":
+				if solid[i] & 1 != 0: ground[i] = gi[DB.BIOME[ALLB[biome[i]]].ground]; solid[i] = solid[i] & ~1
+			elif st.g == "path":
+				if st.rx > 0 or solid[i] & 1 == 0: ground[i] = gi.path; solid[i] = solid[i] & ~1
+			elif st.g == "nat":
+				var g0 := _tile(x, y)
+				ground[i] = g0 if (g0 != gi.water and g0 != gi.lava) else int(gi[DB.BIOME[ALLB[biome[i]]].ground])
+			elif solid[i] & 1 == 0: ground[i] = gi[st.g]
+
+func _stamp(st: Dictionary) -> void:
+	stamps.append(st)
+	for cy in range(st.y0 / 16, st.y1 / 16 + 1):
+		for cxx in range(st.x0 / 16, st.x1 / 16 + 1):
+			if cgen[cy * CW + cxx] == 1: _apply_stamp(st, cxx * 16, cy * 16)
+
+func stamp_ellipse(c: Vector2i, rx: int, ry: int, g := "path") -> void:
+	_stamp({"x0": c.x - rx, "y0": c.y - ry, "x1": c.x + rx, "y1": c.y + ry, "cx": c.x, "cy": c.y, "rx": rx, "ry": ry, "g": g})
+func stamp_rect(r: Rect2i, g := "path") -> void:
+	_stamp({"x0": r.position.x, "y0": r.position.y, "x1": r.end.x - 1, "y1": r.end.y - 1, "cx": 0, "cy": 0, "rx": 0, "ry": 0, "g": g})
+
+func _find_site(c: Vector2i, r: int) -> Vector2i:
+	for ring in range(0, 120):
+		for a in range(0, max(1, ring * 6)):
+			var ang: float = a * TAU / float(max(1, ring * 6))
+			var p := c + Vector2i(int(cos(ang) * ring * 3), int(sin(ang) * ring * 3))
+			if p.x - r < 8 or p.y - r < 8 or p.x + r >= N - 8 or p.y + r >= OH - 8: continue
+			var ok := true
+			for y in range(p.y - r, p.y + r + 1, 3):
+				for x in range(p.x - r, p.x + r + 1, 3):
+					if not _land(Vector2i(x, y)): ok = false; break
+				if not ok: break
+			if ok: return p
+	return c
+
+func _build_map() -> void:
+	## The whole overworld at one sample to every eight tiles: the chart in the corner of the screen is drawn from it, and `coarse` remembers which samples
+	## are dry land you could stand on (1) and which are not (0).
+	var data := PackedByteArray(); data.resize(CN * CNH * 3); coarse.resize(CN * CNH)
+	for y in CNH:
+		for x in CN:
+			var g := _tile(x * 8 + 4, y * 8 + 4); var c: Color = gcol[g]
+			coarse[y * CN + x] = 0 if (g == gi.water or g == gi.lava or rock_ids.has(g) or g == gi.ruin_wall) else 1
+			if (x + y) % 2 == 0: c = c.darkened(0.06)
+			var o := (y * CN + x) * 3; data[o] = int(c.r * 255.0); data[o + 1] = int(c.g * 255.0); data[o + 2] = int(c.b * 255.0)
+	map_tex = ImageTexture.create_from_image(Image.create_from_data(CN, CNH, false, Image.FORMAT_RGB8, data))
+
+func _tone_setup() -> void:
+	## 0.92.0 round 2: the ground's tone (TONE): its material, its colour table and its patches.
+	tone_lut = ImageTexture.create_from_image(tone_table())
+	var nz := FastNoiseLite.new(); nz.seed = LAND_SEED + 17; nz.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH; nz.frequency = 0.01; nz.fractal_octaves = 2      # round 3: 512 wide (was 256), so a patch's edge is a smooth curve
+	var ni: Image = nz.get_seamless_image(512, 512); ni.convert(Image.FORMAT_RGBA8); tone_noise = ImageTexture.create_from_image(ni); tone_noise_img = ni
+	var sh := Shader.new(); sh.code = TONE; tone_mat = ShaderMaterial.new(); tone_mat.shader = sh
+	tone_mat.set_shader_parameter("tone_lut", tone_lut); tone_mat.set_shader_parameter("tone_noise", tone_noise)
+	n_drift.seed = LAND_SEED + 23; n_drift.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH; n_drift.frequency = 0.085; n_drift.fractal_octaves = 2
+
+static func tone_table() -> Image:
+	## Every colour of a ground ramp, filed under its top six bits of red, green and blue: on the left the colour one step lighter on its own
+	## ramp, on the right one step darker; alpha says the entry is real (128) and holds the two low bits of each channel, so the shader only
+	## swaps an exact match.
+	var img := Image.create(1024, 512, false, Image.FORMAT_RGBA8)
+	var pj = JSON.parse_string(FileAccess.get_file_as_string("res://data/palette.json"))
+	if not pj is Dictionary: return img
+	for rk in TONE_RAMPS:
+		var ramp: Array = pj.ramps.get(rk, [])
+		for st in ramp.size():
+			var c := Color(String(ramp[st])); var r8 := int(round(c.r * 255.0)); var g8 := int(round(c.g * 255.0)); var b8 := int(round(c.b * 255.0))
+			var key := (r8 >> 2) * 4096 + (g8 >> 2) * 64 + (b8 >> 2); var low := (r8 & 3) * 16 + (g8 & 3) * 4 + (b8 & 3)
+			var up := Color(String(ramp[mini(st + 1, ramp.size() - 1)])); var dn := Color(String(ramp[maxi(st - 1, 0)]))
+			img.set_pixel(key % 512, key / 512, Color(up.r, up.g, up.b, float(128 + low) / 255.0)); img.set_pixel(512 + key % 512, key / 512, Color(dn.r, dn.g, dn.b, float(128 + low) / 255.0))
+	return img
+
+var tone_enabled := true            # 0.92.0 round 3: off on Lighting's Low setting (set_tone)
+func set_tone(on: bool) -> void:
+	## 0.92.0 round 3: the ground's tone on or off, on every piece laid so far and every piece to come. Off, the plain pieces lose the shader
+	## altogether (the cheapest there is); a piece of dungeon rock keeps its RELIEF shader with the tone in it switched off.
+	tone_enabled = on
+	if tone_mat != null: tone_mat.set_shader_parameter("tone_on", 1.0 if on else 0.0)
+	for k in chunks:
+		var sp = chunks[k].sprite
+		if sp == null or not is_instance_valid(sp): continue
+		if on and sp.material == null: sp.material = tone_mat
+		elif not on and sp.material == tone_mat: sp.material = null
+		elif sp.material is ShaderMaterial and sp.material != tone_mat: (sp.material as ShaderMaterial).set_shader_parameter("tone_on", 1.0 if on else 0.0)
+
+func tone_at(world_px: Vector2i) -> int:
+	## Which tone patch a pixel of the ground lies in (1 lighter, -1 darker, 0 neither): for the tests.
+	var k := tone_level(world_px); return 1 if k > 0.0 else (-1 if k < 0.0 else 0)
+
+func tone_level(world_px: Vector2i) -> float:
+	## How far the tone moves a pixel of the ground toward the next step of its ramp (+ up, - down), worked out as TONE does: for the tests.
+	var img: Image = tone_noise_img; var wp := Vector2(world_px) + Vector2(0.5, 0.5); var sz := img.get_width()
+	var samp := func(uv: Vector2) -> float:
+		var p := uv * float(sz) - Vector2(0.5, 0.5); var x0 := int(floor(p.x)); var y0 := int(floor(p.y)); var fx := p.x - x0; var fy := p.y - y0
+		var a := img.get_pixel(posmod(x0, sz), posmod(y0, sz)).r; var b := img.get_pixel(posmod(x0 + 1, sz), posmod(y0, sz)).r
+		var c := img.get_pixel(posmod(x0, sz), posmod(y0 + 1, sz)).r; var d := img.get_pixel(posmod(x0 + 1, sz), posmod(y0 + 1, sz)).r
+		return lerpf(lerpf(a, b, fx), lerpf(c, d, fx), fy)
+	var tl: Vector4 = _tone_param("tone_light", Vector4(0.70, 0.022, 0.36, 0.14)); var td: Vector4 = _tone_param("tone_dark", Vector4(0.24, 0.03, 0.26, 0.10))
+	var ts: Vector3 = _tone_param("tone_scale", Vector3(2100.0, 900.0, 0.45))
+	var n1: float = samp.call(wp / ts.x)
+	if n1 > tl.x: return tl.z if n1 - tl.x > 2.0 * tl.y else ((tl.z + tl.w) * 0.5 if n1 - tl.x > tl.y else tl.w)      # 0.92.1: three steps at the edge, wider (the patches had hard edges on plain ground)
+	var n2: float = samp.call(wp / ts.y + Vector2(0.37, 0.71)) + ts.z * (n1 - 0.5)
+	if n2 < td.x: return -td.z if td.x - n2 > 2.0 * td.y else (-(td.z + td.w) * 0.5 if td.x - n2 > td.y else -td.w)
+	return 0.0
+
+func _tone_param(n: String, dflt):
+	var v = tone_mat.get_shader_parameter(n) if tone_mat != null else null
+	return v if v != null else dflt
+
+func drift_at(x: int, y: int) -> float:
+	## 0.92.0 round 2: how thick the small things lie on a tile: 0 on the bare stretches, up to 1 in the middle of a drift. Large soft drifts,
+	## a few tiles across, with open ground between; the same for everybody (seeded from the land).
+	return smoothstep(0.02, 0.42, n_drift.get_noise_2d(float(x), float(y)))
+
+func _prepare_images(gimg: Image) -> void:
+	mask_fill = DB.t("world/masks_fill").get_image(); mask_fill.convert(Image.FORMAT_RGBA8)
+	mask_rim = DB.t("world/masks_rim").get_image(); mask_rim.convert(Image.FORMAT_RGBA8)
+	if ResourceLoader.exists("res://assets/world/masks_apron.png"): mask_apron = DB.t("world/masks_apron").get_image(); mask_apron.convert(Image.FORMAT_RGBA8)
+	decal_img = DB.t("world/decals").get_image(); decal_img.convert(Image.FORMAT_RGBA8)
+	if ResourceLoader.exists("res://assets/world/masks_shore.png"):      # 0.92.0: shallows and foam along every shore
+		mask_shore = DB.t("world/masks_shore").get_image(); mask_shore.convert(Image.FORMAT_RGBA8); mask_foam = DB.t("world/masks_foam").get_image(); mask_foam.convert(Image.FORMAT_RGBA8)
+		var sc: Dictionary = DB.ground_shore if not DB.ground_shore.is_empty() else {"shallow": "6ea2c9", "foam": "e4f6fa"}
+		shore_img = Image.create(272, 272, false, Image.FORMAT_RGBA8); shore_img.fill(Color(String(sc.shallow), 0.42)); foam_img = Image.create(272, 272, false, Image.FORMAT_RGBA8); foam_img.fill(Color(String(sc.foam), 0.85))
+	var dj = JSON.parse_string(FileAccess.get_file_as_string("res://data/decals.json")); decals = dj if dj is Dictionary else {}
+	for g in DB.ground_order.size():
+		var li := Image.create(272, 272, false, Image.FORMAT_RGBA8)
+		for a in 4:
+			for b in 4: li.blit_rect(gimg, Rect2i(g * 128, 0, 128, 128), Vector2i(a * 128 - 120, b * 128 - 120))
+		layer_img.append(li)
+		var ri := Image.create(272, 272, false, Image.FORMAT_RGBA8)
+		var rc = DB.ground_rim[DB.ground_order[g]]
+		ri.fill(Color(rc) if rc != null else Color.WHITE); rim_img.append(ri)
+		var apc = DB.ground_apron.get(DB.ground_order[g])                 # 0.92.0 round 2
+		if apc != null and mask_apron != null:
+			var ai := Image.create(272, 272, false, Image.FORMAT_RGBA8); ai.fill(Color(String(apc))); apron_img[g] = ai
+
+# ------------------------------------------------------------------ tiles and collision
+func tile_of(p: Vector2) -> Vector2i: return Vector2i(int(floor(p.x / T)), int(floor(p.y / T)))
+func in_world(t: Vector2i) -> bool: return t.x >= 0 and t.y >= 0 and t.x < N and t.y < NH
+func _need(tx: int, ty: int) -> void:
+	var ci := (ty >> 4) * CW + (tx >> 4)
+	if cgen[ci] == 0: _gen_chunk(ci)
+func ground_at(t: Vector2i) -> int:
+	if not in_world(t): return 0
+	_need(t.x, t.y); return ground[t.y * N + t.x]
+func biome_at(p: Vector2) -> String:
+	var t := tile_of(p)
+	if not in_world(t): return "meadow"
+	_need(t.x, t.y); return ALLB[biome[t.y * N + t.x]]
+func zone_name(p: Vector2) -> String:
+	if zone.is_empty(): return isle_title(isle_at(p))
+	if in_shop(): return String(G.state.town_name)
+	if in_house() != "": return house_name(in_house())
+	if zone.kind == "delve": return String(DB.DUNGEON[zone.biome].name)
+	if zone.kind == "grotto": return String(zone.name)
+	return ("Caverns under " if zone.kind == "cave" else "Ruins under ") + DB.BIOME[zone.biome].name
+func attack_slot(c) -> bool:
+	## Enemies take turns: only so many may be winding up or striking at you at once, fewer on the gentler islands. The rest hang back and wait.
+	if player == null: return true
+	var lv := level_at(player.position); var cap := 2 if lv <= 2 else (3 if lv <= 5 else 4); var busy := 0
+	for o in creatures:
+		if is_instance_valid(o) and o != c and not o.is_boss and o.aggro and o.state in [Creature.S_WINDUP, Creature.S_ATTACK] and o.position.distance_to(player.position) < 170.0: busy += 1
+	return busy < cap
+func ability_slot(c) -> bool:
+	## Only so many enemies may be marking the ground with a warning at once: one on the gentle ground, two further out, three in the far north.
+	if player == null: return true
+	var lv := level_at(player.position); var cap := 1 if lv <= 4 else (2 if lv <= 8 else 3); var busy := 0
+	for o in creatures:
+		if is_instance_valid(o) and o != c and not o.is_boss and (o.loud() or (o.state == Creature.S_ATTACK and not o.atk_kind in ["bite", "sting", "spit"])) and o.position.distance_to(player.position) < 220.0: busy += 1
+	return busy < cap
+func level_at(p: Vector2) -> int:
+	return int(zone.level) if not zone.is_empty() else G.level_of(biome_at(p))
+
+func blocked(p: Vector2, fly := false) -> bool:
+	var tx := int(floor(p.x / T)); var ty := int(floor(p.y / T))
+	if tx < 0 or ty < 0 or tx >= N or ty >= NH: return true
+	var ci := (ty >> 4) * CW + (tx >> 4)
+	if cgen[ci] == 0: _gen_chunk(ci)
+	var s := solid[ty * N + tx]
+	if ty < OH:
+		if tx < 6 or tx >= N - 6 or ty < 6: return true                  # the edge of the world: nothing flies off it
+	if fly: return (s & 4) != 0 or (ty >= OH and (s & 1) != 0)
+	return s != 0
+
+func free_at(p: Vector2, r: float, fly := false) -> bool:
+	return not (blocked(p + Vector2(-r, -r), fly) or blocked(p + Vector2(r, -r), fly) or blocked(p + Vector2(-r, r), fly) or blocked(p + Vector2(r, r), fly))
+
+func slide(pos: Vector2, d: Vector2, r: float, fly := false) -> Vector2:
+	var steps: int = max(1, int(ceil(d.length() / 6.0))); var st := d / steps
+	for i in steps:
+		var nx := pos + Vector2(st.x, 0)
+		if free_at(nx, r, fly): pos = nx
+		var ny := pos + Vector2(0, st.y)
+		if free_at(ny, r, fly): pos = ny
+	return pos
+
+# ------------------------------------------------------------------ frame
+func _process(dt: float) -> void:
+	if player == null: return
+	_update_chunks(false)
+	if not bake_queue.is_empty(): _bake(bake_queue.pop_front())
+	_chart_tick(dt)
+	_daylight()
+	var wp := (player.position / 128.0).floor() * 128.0
+	var flip := int(Time.get_ticks_msec() / 700) % 2
+	for i in 2: water[i].position = wp; water[i].visible = i == flip and zone.is_empty()
+	if not water_tex.is_empty():                                     # 0.92.0: in the fen the water is the fen's own
+		var fen := 1 if zone.is_empty() and isle_at(player.position) == "swamp" else 0
+		if fen != water_fen:
+			water_fen = fen
+			for i in 2: water[i].texture = water_tex[i][fen]
+	kick_v = kick_v.lerp(Vector2.ZERO, 1.0 - exp(-dt * 16.0))
+	if shake > 0.0:
+		shake = max(0.0, shake - dt * 16.0)
+		cam.offset = (Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake + kick_v).round() if G.settings.shake else Vector2.ZERO
+	else: cam.offset = kick_v.round() if G.settings.shake else Vector2.ZERO
+
+func _physics_process(dt: float) -> void:
+	if player == null or get_tree().paused: return
+	if freeze > 0.0: freeze -= dt; return
+	G.tick(dt)
+	spawn_t -= dt
+	if spawn_t <= 0.0: spawn_t = 0.5; _spawn_tick()
+	weather_t -= dt
+	if weather_t <= 0.0: _roll_weather()
+	poi_t -= dt
+	if poi_t <= 0.0: poi_t = 0.35; _poi_tick()
+
+func _update_chunks(force: bool) -> void:
+	var c := Vector2i(int(player.position.x / (T * 16)), int(player.position.y / (T * 16)))
+	var want := {}
+	for y in range(c.y - 2, c.y + 3):
+		for x in range(c.x - 2, c.x + 3):
+			if x < 0 or y < 0 or x >= CW or y >= NH / 16: continue
+			var k := Vector2i(x, y); want[k] = true
+			if not chunks.has(k):
+				chunks[k] = {"sprite": null, "nodes": []}
+				if force: _bake(k)
+				else: bake_queue.append(k)
+	for k in chunks.keys():
+		if not want.has(k) and (abs(k.x - c.x) > 3 or abs(k.y - c.y) > 3): _drop_chunk(k)
+	if not force and not bake_queue.is_empty(): _bake_seen()           # 0.92.0 round 3
+
+func bake_view() -> void:
+	## 0.92.0 round 3: lay every piece of ground the camera can see, now. Called on going through a door, up a stair, home to bed or out of a
+	## dungeon (and each frame, through _update_chunks), so no dark or unbaked block ever shows; the ring beyond the screen still bakes a
+	## piece a frame, as before.
+	_update_chunks(false)
+
+func _bake_seen() -> void:
+	## Bakes at once every queued piece that lies on screen, round the hero or round the camera (it may not have caught up yet).
+	if player == null: return
+	var half: Vector2 = get_viewport().get_visible_rect().size * 0.5 / (cam.zoom if cam != null else Vector2.ONE) + Vector2(24.0, 24.0)
+	var views := [Rect2(player.position - half, half * 2.0)]
+	if cam != null: views.append(Rect2(cam.get_screen_center_position() - half, half * 2.0))
+	for k in bake_queue.duplicate():
+		var r := Rect2(Vector2(k) * float(T * 16), Vector2(T * 16, T * 16))
+		for v in views:
+			if r.intersects(v): bake_queue.erase(k); _bake(k); break
+
+func _drop_chunk(k: Vector2i) -> void:
+	var ch = chunks[k]
+	if ch.sprite: ch.sprite.queue_free()
+	for n in ch.nodes:
+		if is_instance_valid(n): n.queue_free()
+	for p in chunk_props.get(k, []): p.node = null
+	chunks.erase(k); bake_queue.erase(k)
+
+func rebake(r: Rect2i) -> void:
+	for cy in range((r.position.y - 2) / 16, (r.end.y + 2) / 16 + 1):
+		for cxx in range((r.position.x - 2) / 16, (r.end.x + 2) / 16 + 1):
+			var k := Vector2i(cxx, cy)
+			if chunks.has(k): _drop_chunk(k); chunks[k] = {"sprite": null, "nodes": []}; _bake(k)
+
+const DECAL_RATE := 0.16                                             # 0.83.0: about one tile in six of open ground carries a mark
+const FLOWER_SHARE := 30                                             # 0.92.0 round 2: of the marks in a drift, this many in 100 are flowers
+func _decals(img: Image, tx0: int, ty0: int, g: PackedByteArray) -> void:
+	## Flowers, leaves, shells, cracks, drifts and shards, baked into the ground of open country. Each lies on its own zone's ground only (not on
+	## roads, water or patches of another ground), and which and where is worked out from the tile, so it is the same for everyone and every visit.
+	## 0.92.0 round 2: they lie in drifts (drift_at), thick in places and absent in others, not evenly; the flowers of one drift are all one kind;
+	## the forest floor carries its fallen leaves and ferns and the road its stones and weeds wherever they lie; and the ring of tiles round the
+	## piece is laid too, so a mark that crosses into the next piece is whole on both.
+	for j in range(-1, 17):
+		for i in range(-1, 17):
+			var x := tx0 + i; var y := ty0 + j
+			if x < 0 or y < 0 or x >= N or y >= OH: continue
+			if in_city(x, y): continue
+			var h: int = abs((x * 73856093) ^ (y * 19349663) ^ 0x5bd1e995) % 100000
+			var b: String = ALLB[biome[y * N + x]]; var gv: int = g[(j + 1) * 18 + i + 1]; var l: Array = []; var lo := 0.15; var hi := 3.2
+			if decals.has(b) and DB.BIOME.has(b) and gv == int(gi.get(String(DB.BIOME[b].ground), -1)): l = decals[b]
+			elif gv == int(gi.get("forest", -1)) and decals.has("forest"): l = decals["forest"]; lo = 0.55; hi = 2.0      # a patch of woodland floor always has a few leaves and ferns
+			elif gv == int(gi.get("path", -1)) and decals.has("ground:path"): l = decals["ground:path"]
+			if l.is_empty(): continue
+			if float(h % 1000) >= DECAL_RATE * 1000.0 * (lo + hi * drift_at(x, y)): continue      # about as many marks in all as before, but in drifts
+			var flowers := []; var rest := []
+			for e in l: (flowers if (e as Array).size() > 4 else rest).append(e)
+			var r: Array
+			if not flowers.is_empty() and ((h / 13) % 100 < FLOWER_SHARE or rest.is_empty()): r = flowers[absi(hash([x / 6, y / 6, 31])) % flowers.size()]
+			else: r = rest[(h / 1000) % rest.size()]
+			var px := i * 16 + 8 - int(r[2]) / 2 + ((h / 7) % 9) - 4; var py := j * 16 + 8 - int(r[3]) / 2 + ((h / 11) % 9) - 4
+			img.blend_rect(decal_img, Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3])), Vector2i(px, py))
+func _bake(k: Vector2i) -> void:
+	if not chunks.has(k): return
+	var tx0 := k.x * 16; var ty0 := k.y * 16
+	var img := Image.create(256, 256, false, Image.FORMAT_RGBA8)
+	var g := PackedByteArray(); g.resize(18 * 18); var present := {}
+	for j in 18:
+		for i in 18:
+			var x := clampi(tx0 + i - 1, 0, N - 1); var y := clampi(ty0 + j - 1, 0, NH - 1)
+			_need(x, y)
+			var v := ground[y * N + x]; g[j * 18 + i] = v; present[v] = true
+	var layers := present.keys(); layers.sort()
+	var vars := DB.mask_variants
+	var rock := -1; var built := false                                # a zone's dungeon: its rock is drawn standing up (see RELIEF)
+	if ty0 >= OH and ty0 < OH + 2 * DB.DELVE_H and tx0 < DB.DELVE_ROW * DB.DELVE_W:
+		var dd: Dictionary = DB.DUNGEON[String(DB.BIOMES[((ty0 - OH) / DB.DELVE_H) * DB.DELVE_ROW + tx0 / DB.DELVE_W])]; rock = int(gi[String(dd.wall)]); built = String(dd.style) == "halls"
+		if not present.has(rock): rock = -1
+	elif ty0 < OH:                                                    # out of doors: a ridge between two zones, or the city wall
+		if ty0 >= SY and present.has(gi.ruin_wall): rock = gi.ruin_wall; built = true
+		else:
+			for rk in rock_ids:
+				if present.has(rk): rock = int(rk)
+	if ty0 < OH and mask_shore != null and present.has(0) and layers.size() > 1: _shore(img, g, tx0, ty0, vars)      # 0.92.0
+	for l in layers:
+		if l == 0: continue
+		var mask := Image.create(272, 272, false, Image.FORMAT_RGBA8); var rim := Image.create(272, 272, false, Image.FORMAT_RGBA8)
+		var am: Image = Image.create(272, 272, false, Image.FORMAT_RGBA8) if apron_img.has(l) else null      # 0.92.0 round 2
+		for j in 17:
+			for i in 17:
+				var c := (1 if g[j * 18 + i] >= l else 0) | (2 if g[j * 18 + i + 1] >= l else 0) | (4 if g[(j + 1) * 18 + i] >= l else 0) | (8 if g[(j + 1) * 18 + i + 1] >= l else 0)
+				if c == 0: continue
+				var v := ((tx0 + i) * 7 + (ty0 + j) * 13) % vars
+				mask.blit_rect(mask_fill, Rect2i(c * 16, v * 16, 16, 16), Vector2i(i * 16, j * 16))
+				if c != 15: rim.blit_rect(mask_rim, Rect2i(c * 16, v * 16, 16, 16), Vector2i(i * 16, j * 16))
+				if am != null and c != 15: am.blit_rect(mask_apron, Rect2i(c * 16, v * 16, 16, 16), Vector2i(i * 16, j * 16))
+		if am != null: img.blit_rect_mask(apron_img[l], am, Rect2i(8, 8, 256, 256), Vector2i.ZERO)
+		img.blit_rect_mask(layer_img[l], mask, Rect2i(8, 8, 256, 256), Vector2i.ZERO)
+		if l != rock: img.blit_rect_mask(rim_img[l], rim, Rect2i(8, 8, 256, 256), Vector2i.ZERO)
+	if rock >= 0 and built:                                          # a built place has straight walls: the rock, and the floor right against it, are laid square
+		for j in 16:
+			for i in 16:
+				var v := g[(j + 1) * 18 + i + 1]; var by_rock: bool = v == rock
+				if not by_rock:
+					for o in [-19, -18, -17, -1, 1, 17, 18, 19]:
+						if g[(j + 1) * 18 + i + 1 + o] == rock: by_rock = true; break
+				if by_rock: img.blit_rect(layer_img[v], Rect2i(8 + i * 16, 8 + j * 16, 16, 16), Vector2i(i * 16, j * 16))
+	if ty0 < OH and not decals.is_empty(): _decals(img, tx0, ty0, g)
+	if ty0 >= OH:                         # indoors, floors meet walls and carpets in straight lines
+		for j in 16:
+			for i in 16:
+				var v := g[(j + 1) * 18 + i + 1]
+				if v == gi.planks or v == gi.rug or v == gi.tile or v == gi.wall_dark or v == gi.workfloor: img.blit_rect(layer_img[v], Rect2i(8 + i * 16, 8 + j * 16, 16, 16), Vector2i(i * 16, j * 16))
+	elif present.has(gi.bridge):                                    # a bridge is boards, laid square
+		for j in 16:
+			for i in 16:
+				if g[(j + 1) * 18 + i + 1] == gi.bridge: img.blit_rect(layer_img[gi.bridge], Rect2i(8 + i * 16, 8 + j * 16, 16, 16), Vector2i(i * 16, j * 16))
+	var sp := Sprite2D.new(); sp.centered = false; sp.texture = ImageTexture.create_from_image(img); sp.position = Vector2(tx0 * T, ty0 * T)
+	sp.material = tone_mat if tone_enabled else null                  # 0.92.0 round 2: the ground's tone (a chunk with rock gets RELIEF, which has it too)
+	ground_root.add_child(sp); chunks[k].sprite = sp
+	if rock >= 0: _relief(k, sp, rock, built)
+	if not chunk_props.has(k): chunk_props[k] = _gen_props(k)
+	for p in chunk_props[k]:
+		if p.alive: _spawn_prop(k, p)
+
+func _shore(img: Image, g: PackedByteArray, tx0: int, ty0: int, vars: int) -> void:
+	## 0.92.0: where land meets open water, a band of paler shallows and a line of foam just off the land. Laid down before the grounds, which
+	## cover their own part of it; the masks come from the same edge shapes as the land's, so the foam follows the shore pixel for pixel.
+	var sm := Image.create(272, 272, false, Image.FORMAT_RGBA8); var fm := Image.create(272, 272, false, Image.FORMAT_RGBA8); var any := false
+	for j in 17:
+		for i in 17:
+			var c := (1 if g[j * 18 + i] != 0 else 0) | (2 if g[j * 18 + i + 1] != 0 else 0) | (4 if g[(j + 1) * 18 + i] != 0 else 0) | (8 if g[(j + 1) * 18 + i + 1] != 0 else 0)
+			if c == 0 or c == 15: continue
+			var v := ((tx0 + i) * 7 + (ty0 + j) * 13) % vars; any = true
+			sm.blit_rect(mask_shore, Rect2i(c * 16, v * 16, 16, 16), Vector2i(i * 16, j * 16)); fm.blit_rect(mask_foam, Rect2i(c * 16, v * 16, 16, 16), Vector2i(i * 16, j * 16))
+	if not any: return
+	img.blit_rect_mask(shore_img, sm, Rect2i(8, 8, 256, 256), Vector2i.ZERO); img.blit_rect_mask(foam_img, fm, Rect2i(8, 8, 256, 256), Vector2i.ZERO)
+
+func _relief(k: Vector2i, sp: Sprite2D, rock: int, built: bool) -> void:
+	## Tells the ground under a dungeon where its rock is, so it can be drawn standing up. The picture reaches 16 pixels past the piece on every side.
+	var tx0 := k.x * 16; var ty0 := k.y * 16; var g := PackedByteArray(); g.resize(400)
+	for j in 20:
+		for i in 20: g[j * 20 + i] = 1 if ground[clampi(ty0 + j - 2, 0, NH - 1) * N + clampi(tx0 + i - 2, 0, N - 1)] == rock else 0
+	var cover: Image
+	if built:
+		cover = Image.create(288, 288, false, Image.FORMAT_RGBA8)
+		for j in range(1, 19):
+			for i in range(1, 19):
+				if g[j * 20 + i] == 1: cover.fill_rect(Rect2i((i - 1) * 16, (j - 1) * 16, 16, 16), Color.WHITE)
+	else:
+		var mask := Image.create(304, 304, false, Image.FORMAT_RGBA8); var vars := DB.mask_variants
+		for j in 19:
+			for i in 19:
+				var c := g[j * 20 + i] | (g[j * 20 + i + 1] << 1) | (g[(j + 1) * 20 + i] << 2) | (g[(j + 1) * 20 + i + 1] << 3)
+				if c != 0: mask.blit_rect(mask_fill, Rect2i(c * 16, posmod((tx0 + i - 1) * 7 + (ty0 + j - 1) * 13, vars) * 16, 16, 16), Vector2i(i * 16, j * 16))
+		cover = mask.get_region(Rect2i(8, 8, 288, 288))
+	var m := ShaderMaterial.new(); m.shader = relief_shader; m.set_shader_parameter("wall", ImageTexture.create_from_image(cover)); sp.material = m
+	m.set_shader_parameter("tone_lut", tone_lut); m.set_shader_parameter("tone_noise", tone_noise); m.set_shader_parameter("tone_on", 1.0 if tone_enabled else 0.0)      # 0.92.0 round 2: the same tone as the open ground
+	if ty0 < OH: m.set_shader_parameter("top", 0.86); m.set_shader_parameter("rim", 1.12)      # out of doors the top of the rock is in daylight: a ridge you look down on, not a ceiling
+
+## 0.92.0 round 2: the small plants that grow in drifts (thick where drift_at is high, sparse between), with about as many in all as before.
+const DRIFTERS := {"grass": true, "flower_r": true, "flower_y": true, "flower_w": true, "flower_b": true}
+const DRIFT_LOW := 0.3
+const DRIFT_K := 2.6                 # drift_at averages about 0.27 over a zone, so 0.3 + 2.6 x that is about 1: as many as before
+const DRIFT_MAX := 2.9
+func _gen_props(k: Vector2i) -> Array:
+	var out := []; var rng := RandomNumberGenerator.new(); rng.seed = hash([int(G.state.seed), k.x, k.y])
+	for ty in range(k.y * 16, k.y * 16 + 16):
+		for tx in range(k.x * 16, k.x * 16 + 16):
+			var i := ty * N + tx; var gr := ground[i]
+			var roll := rng.randf(); var pick := rng.randf(); var thin := rng.randf()
+			if placed.has(i):                                           # set down by hand: always there, exactly there
+				if harvested.has(i) and int(harvested[i]) >= int(G.state.day): continue
+				var pm: Dictionary = DB.props[placed[i]]
+				var pp := {"id": placed[i], "tx": tx, "ty": ty, "hp": int(pm.hp), "alive": true, "node": null}; out.append(pp)
+				if int(pm.solid) == 1 and (pm.get("foot") == null or pm.harvest != null): solid[i] = solid[i] | 2
+				if pm.harvest != null: prop_at[i] = pp
+				continue
+			if ty < OH and cleared.has((ty / 2) * N + tx / 2): continue
+			if ty < OH and in_city(tx, ty): continue                       # nothing grows wild in town: its gardens are planted by hand
+			if ty < OH and (gr == gi.water or gr == gi.water2) and roll < 0.12 and ALLB[biome[i]] == "swamp" and not in_city(tx, ty) and not (harvested.has(i) and int(harvested[i]) >= int(G.state.day)):      # 0.83.0: lilies on the swamp's still water by the shore
+				var shore := false
+				for o in [-1, 1, -N, N]:
+					var gn: int = ground[i + o] if i + o >= 0 and i + o < ground.size() else 0
+					if gn != gi.water and gn != gi.water2: shore = true
+				if shore:
+					var pl := {"id": "lily", "tx": tx, "ty": ty, "hp": int(DB.props.lily.hp), "alive": true, "node": null}; out.append(pl); prop_at[i] = pl; continue
+			if solid[i] != 0 or gr == gi.path or gr == gi.bridge or gr == gi.ice or gr == gi.soil or gr == gi.planks or gr == gi.rug or gr == gi.tile or gr == gi.wall_dark or gr == gi.workfloor or (ty < OH and gr == gi.ruin_floor): continue
+			if harvested.has(i) and int(harvested[i]) >= int(G.state.day): continue
+			var b: String = ALLB[biome[i]]
+			if ty >= OH and not DB.UNDERGROUND.has(b): continue          # a zone's dungeon: everything in it was placed when it was dug (_gen_delve)
+			if gr == gi.sand and b != "coast" and b != "desert": b = "coast"
+			if ty < OH and poi_tiles.has(ty / 5 * 100000 + tx / 5): continue
+			var d: Dictionary = DB.UNDERGROUND[b] if ty >= OH else DB.BIOME[b]
+			var table: Dictionary = d.props; var dens := float(d.density)
+			if ty < OH and d.has("props2") and n_det.get_noise_2d(tx * 0.45 + 300.0, ty * 0.45) > 0.28: table = d.props2; dens *= 1.5
+			if roll > dens * DRIFT_MAX: continue
+			var total := 0.0
+			for id in table: total += float(table[id])
+			var r := pick * total; var chosen := ""
+			for id in table:
+				r -= float(table[id])
+				if r <= 0.0: chosen = id; break
+			if chosen == "" or chosen == "lily": continue
+			if roll > dens * (DRIFT_LOW + DRIFT_K * drift_at(tx, ty) if ty < OH and DRIFTERS.has(chosen) else 1.0): continue      # 0.92.0 round 2: grass and flowers in drifts, about as many as before
+			if chosen == "rock_ore": chosen = String(DB.ORE_NODE[region_here(Vector2(tx * T + 8, ty * T + 8))])      # 0.91.0: a cave's ore is the region's own node
+			var m: Dictionary = DB.props[chosen]
+			# open ground to walk and fight on: most trees and rocks stay, half the bushes, and only a scatter of flowers and grass
+			if ty < OH and thin > (0.72 if (m.harvest != null and int(m.hp) >= 3) else (0.5 if m.harvest != null else 0.34)): continue      # 0.83.0: a little more of the small things (was 0.26)
+			if ty < OH and chosen.begins_with("tree_") and thin > 0.36: continue      # 0.63.0: half the trees that used to stand: the zones were hard to see across
+			var p := {"id": chosen, "tx": tx, "ty": ty, "hp": int(m.hp), "alive": true, "node": null}
+			out.append(p)
+			if int(m.solid) == 1: solid[i] = solid[i] | 2
+			if m.harvest != null: prop_at[i] = p
+	return out
+
+var magic_show := false
+func node_magic(i: int, id: String) -> int:
+	## 0.65.0: whether the tree, rock or plant on a tile is enchanted today, and how far (0 not, 1 Uncommon to 4 Mythic). Only out in the zones. It is
+	## worked out from the tile and the day, not kept: the same ones are enchanted for everybody playing, and tomorrow it is others.
+	if not zone.is_empty() or i / N >= OH: return 0
+	var m: Dictionary = DB.props.get(id, {})
+	if m.get("harvest") == null or String(m.harvest) == "loot": return 0
+	if magic_show: return 1 + absi(hash(i)) % 4                       # for looking at them: every one enchanted, the four rarities mixed
+	if float(absi(hash([LAND_SEED, i, int(G.state.day), 6151])) % 100000) / 100000.0 >= float(DB.NODE_ENCHANTED): return 0      # one in 100 is enchanted
+	return G.rare_split(float(absi(hash([LAND_SEED, i, int(G.state.day), 977])) % 100000) / 100000.0)                              # and that one rolls its rarity
+func _spawn_prop(k: Vector2i, p: Dictionary) -> void:
+	var m: Dictionary = DB.props[p.id]
+	var s := Sprite2D.new(); s.texture = DB.prop_tex(p.id); s.centered = false; s.offset = Vector2(-int(m.w) / 2, -int(m.h) + 2)
+	s.position = Vector2(p.tx * T + 8, p.ty * T + 13)
+	if m.sway: s.material = sway_tall if int(m.h) >= 40 else sway_mat      # 0.92.0: a tree's crown moves, its trunk does not
+	ents.add_child(s); p.node = s; chunks[k].nodes.append(s)
+	if p.ty < OH and int(m.h) >= 15 and not (p.id in ["stairs", "vent", "prayer_flags", "rowboat", "driftwood"]): s.add_child(Atmosphere.shadow(s.texture, s.offset))      # whatever stands up throws a shadow
+	p["magic"] = node_magic(p.ty * N + p.tx, p.id) if m.harvest != null else 0
+	if int(p.magic) > 0:                                             # enchanted: a pool of light under it in its rarity's color, slowly breathing
+		var au := DB.aura_sprite(DB.AURA_COL[int(p.magic)], clampf(float(m.w) * 1.9, 38.0, 76.0), clampf(float(m.w) * 0.95, 19.0, 36.0)); au.position = Vector2(0, -2); au.z_index = 0; au.show_behind_parent = true; s.add_child(au)      # after the shadow, so the light lies on it
+		var tw := au.create_tween().set_loops(); tw.tween_property(au, "modulate:a", 0.62, 1.3).set_trans(Tween.TRANS_SINE); tw.tween_property(au, "modulate:a", 0.95, 1.3).set_trans(Tween.TRANS_SINE)
+		var nl := _light(s.position + Vector2(0, -6), 0.5, DB.AURA_COL[int(p.magic)]); chunks[k].nodes.append(nl)
+	if m.glow or m.has("light"):
+		var warm: bool = p.id in ["d_campfire", "vent", "tree_charred0", "torch", "brazier", "lamp", "campfire", "lantern_post", "lm_altar", "lm_obsidian_spire", "lm_stilt_hut", "lm_lighthouse", "lm_ossuary_gate", "vein_gilt"]
+		var up: float = {"lm_lighthouse": 128.0, "lm_great_crystal": 70.0, "lm_giant_cap": 14.0, "lantern_post": 30.0, "mouth_autumn": 22.0, "lm_hollow_tree": 16.0}.get(p.id, int(m.h) / 2.0)      # 0.92.0: the Barrow's door torches, the Hollow King's glowing hall
+		# 0.92.0: a light of a named kind (Lighting.KINDS), with its halo over the darkness. An atlas entry can name its own ("light": "candle").
+		var kind: String = String(m.get("light", "")) if m.get("light") != null else ""
+		if kind == "": kind = Lighting.kind_for(String(p.id), warm)
+		var l := Lighting.spot(light_root, kind, s.position + Vector2(0, -up), 2.0 if p.id.begins_with("lm_") else 1.0)
+		chunks[k].nodes.append(l)
+
+func _light(pos: Vector2, scale_: float, col: Color) -> PointLight2D:
+	## A real light: it gives things back their own colours in the dark, instead of laying a pale disc over them.
+	## 0.92.0: a LightSpot, painted into Lighting's light map; its energy is its own strength and Lighting scales it by how dark it is (factor).
+	var l := LightSpot.new(); l.position = pos; l.texture_scale = scale_ * 0.5; l.color = col; l.energy = 1.0      # reaches 64 px x scale_, as before
+	l.add_to_group("glow_light" if col.b > col.r else "night_light"); light_root.add_child(l); return l
+
+func _town_light(pos: Vector2, scale_: float, col: Color) -> PointLight2D:
+	## Windows and street lamps stand close together, so each one is kept gentle: a street of them should glow, not bleach the paving.
+	var l := _light(pos, scale_, col); l.remove_from_group("night_light"); l.add_to_group("town_light"); return l
+
+func clear_props(rect: Rect2i) -> void:
+	for ty in range(rect.position.y, rect.end.y):
+		for tx in range(rect.position.x, rect.end.x):
+			_need(tx, ty)
+			var i := ty * N + tx
+			solid[i] = solid[i] & ~2
+			var k := Vector2i(tx / 16, ty / 16)
+			if not chunk_props.has(k): chunk_props[k] = _gen_props(k)
+			for p in chunk_props[k]:
+				if p.tx == tx and p.ty == ty and p.alive:
+					p.alive = false; harvested[i] = 1 << 30
+					if p.node and is_instance_valid(p.node): p.node.queue_free()
+			prop_at.erase(i)
+
+func prop_ahead(origin: Vector2, dir: Vector2, reach: float, half_angle: float) -> String:
+	## What the nearest thing to gather in front of a point gives ("wood", "stone", ...), or "" if there is nothing there.
+	var best := ""; var bd := 1e9; var c := tile_of(origin); var rt := int(ceil(reach / T)) + 1
+	for ty in range(c.y - rt, c.y + rt + 1):
+		for tx in range(c.x - rt, c.x + rt + 1):
+			if tx < 0 or ty < 0 or tx >= N or ty >= NH: continue
+			var i := ty * N + tx
+			if not prop_at.has(i) or not prop_at[i].alive: continue
+			var to := Vector2(tx * T + 8, ty * T + 8) - origin
+			if to.length() > reach + 6.0 or (to.length() > 10.0 and abs(dir.angle_to(to)) > half_angle + 0.25): continue
+			if to.length() < bd: bd = to.length(); best = String(DB.props[prop_at[i].id].get("harvest", ""))
+	return best
+
+func hit_props(origin: Vector2, dir: Vector2, reach: float, half_angle: float) -> bool:
+	var struck := false; var c := tile_of(origin); var rt := int(ceil(reach / T)) + 1
+	for ty in range(c.y - rt, c.y + rt + 1):
+		for tx in range(c.x - rt, c.x + rt + 1):
+			if tx < 0 or ty < 0 or tx >= N or ty >= NH: continue
+			var i := ty * N + tx
+			if not prop_at.has(i): continue
+			var p: Dictionary = prop_at[i]
+			if not p.alive: continue
+			var pos := Vector2(tx * T + 8, ty * T + 8); var to := pos - origin
+			if to.length() > reach + 6.0: continue
+			if to.length() > 10.0 and abs(dir.angle_to(to)) > half_angle + 0.25: continue
+			struck = true; _damage_prop(i, p)
+	return struck
+
+func net_cut() -> void:
+	## Playing together, or loading a day already begun: what has been felled or mined today is gone here too.
+	var cut: Dictionary = G.state.get("cut", {})
+	for k in cut:
+		var i := int(k); var d := int(cut[k])
+		if int(harvested.get(i, -1)) >= d: continue
+		harvested[i] = d
+		if prop_at.has(i):
+			var p: Dictionary = prop_at[i]; p.alive = false; prop_at.erase(i); solid[i] = solid[i] & ~2
+			if p.node and is_instance_valid(p.node): p.node.queue_free()
+			puff(Vector2(p.tx * T + 8, p.ty * T + 6), 6, Color("e8dcc0"))
+
+func poi_refresh() -> void:
+	## A chest another player has opened stands open here too.
+	for id in live.keys():
+		if G.state.poi.has("c%s" % str(id)):
+			if not (live[id] as Array).any(func(n): return is_instance_valid(n) and n.has_meta("open")): _poi_free(id)      # it is put back, open, the next time the ground is looked over
+
+func _damage_prop(i: int, p: Dictionary, shown := false) -> void:
+	## shown: another player struck it. It shakes and wears down here as it does for them; what falls from it falls in their game.
+	var m: Dictionary = DB.props[p.id]; var bite := 1 if shown else 1 + G.tool_grade()      # a better axe or pick takes more off with every blow
+	p.hp -= bite
+	if not shown:
+		for k_chop in bite: Net.chop(i)
+	var kind: String = m.harvest
+	Sfx.play("chop" if kind in ["wood", "loot", "soot"] else ("mine" if kind in ["stone", "ore", "crystal", "gilt_leaf", "prism_glass", "moonsilver", "starglass", "azurite", "sulphur", "coal", "lapis", "jet", "carmine", "mithril_ore", "adamant_ore", "salt"] else "rustle"), 0.7)
+	if p.node and is_instance_valid(p.node):
+		var n: Sprite2D = p.node; var tw := create_tween()
+		tw.tween_property(n, "rotation", 0.09, 0.04); tw.tween_property(n, "rotation", -0.06, 0.06); tw.tween_property(n, "rotation", 0.0, 0.06)
+	var pos := Vector2(p.tx * T + 8, p.ty * T + 6)
+	puff(pos, 3, Color("e8dcc0"))
+	if p.hp <= 0:
+		p.alive = false; prop_at.erase(i); solid[i] = solid[i] & ~2; harvested[i] = int(G.state.day)
+		if p.node and is_instance_valid(p.node): p.node.queue_free()
+		puff(pos, 6, Color("e8dcc0"))
+		if shown: return
+		if not G.state.has("cut"): G.state["cut"] = {}
+		G.state.cut[str(i)] = int(G.state.day)                         # kept with the shop, so it is gone for everyone until tomorrow
+		if kind == "loot":
+			drop_item("gold", pos, {"n": randi_range(1, 3) * level_at(pos)})
+			if randf() < 0.25: drop_item(["potion", "berries", "paper", "soot", "food", "dust"][randi() % 6], pos)
+			return
+		## 0.87.0: food you pick (a pumpkin, a mushroom, a handful of berries, an ear of wheat) is one of it: no more, and no tool shakes more loose; a tuft of grass gives one fiber.
+		var picked: bool = DB.CROPS.has(kind) or kind in ["berries", "mushroom", "glowcap", "lotus", "frostberry", "pear"] or int(m.hp) <= 1
+		var lode := String(p.id).begins_with("ore_")                       # 0.91.0: an ore node gives its own material, two or three of it
+		var n := (1 if picked else (randi_range(1, 2) if kind in ["wood", "stone", "fiber"] else ((3 if randf() < 0.3 else 2) if DB.PIGMENT.has(kind) or lode else (2 if randf() < 0.3 else 1)))) * (2 if G.has_relic("autumn") else 1)      # an ink plant gives two or three
+		if not picked and (kind in ["wood", "stone", "fiber"] or DB.PIGMENT.has(kind)): n += (level_at(pos) - 1) / 3        # the further from home, the more there is in everything
+		if not picked and randf() < DB.TOOL_YIELD * G.tool_grade(): n += 1        # and a better axe or pick shakes one more piece loose now and then
+		var mg := int(p.get("magic", 0))
+		if mg > 0:                                                         # 0.65.0: an enchanted one. A tree gives magic logs of its rarity, or else more wood; anything else always gives more
+			if kind == "wood" and randf() < DB.TREE_LOGS:
+				for j in (2 if randf() < 0.35 else 1): drop_item("mlog%d" % mg, pos + Vector2(randf_range(-8, 8), randf_range(-4, 8)))
+			else: n *= int(DB.NODE_MORE[mg])
+			fx("sparkle", 8, pos + Vector2(0, -8), 0, DB.AURA_COL[mg], 16.0); Sfx.play("seal", 0.6)
+		for j in n: drop_item(kind, pos + Vector2(randf_range(-8, 8), randf_range(-4, 8)), {}, lode)
+		if kind == "wood" and randf() < 0.15: drop_item("fiber", pos)
+		if kind == "fiber" and region_here(pos) > 0 and randf() < DB.THREAD_CHANCE: drop_item(String(DB.REGION_THREAD[region_here(pos)]), pos)      # 0.80.0: the region's own thread
+		if kind == "stone" and randf() < 0.08: drop_item("ore", pos)
+		var here: String = String(zone.get("biome", "")) if not zone.is_empty() and String(zone.get("biome", "")) != "" else biome_at(pos)
+		if not zone.is_empty() and String(zone.get("kind", "")) == "delve": here = "cave"      # underground, rock is rock: coal, whichever island lies above
+		var extra: Array = DB.NODE_EXTRA.get(kind, {}).get(here, [])                # what this island's trees and rocks give besides
+		if not extra.is_empty() and randf() < float(extra[1]): drop_item(String(extra[0]), pos)
+
+# ------------------------------------------------------------------ spawning
+func _spawn_tick() -> void:
+	creatures = creatures.filter(func(c): return is_instance_valid(c))
+	for c in creatures:
+		if not c.puppet and prey_of(c.position).position.distance_to(c.position) > 640.0 and c.state != Creature.S_TAMING and not c.inst.get("boss", false): c.queue_free()
+	if Net.on and not Net.mine(): return                             # another game runs this place: what lives here is theirs to bring
+	var own_player := player; var all_here := players_here()
+	if all_here.size() > 1:                                           # each tamer here has things come in round them, as one alone would
+		for pl in all_here: _spawn_near(pl)
+		return
+	_spawn_near(player)
+
+func _spawn_near(player: Node2D) -> void:
+	## New creatures come in out of sight of one tamer. (Named as it is so the rest of this reads as it did when there was only one.)
+	if not zone.is_empty(): return                                   # underground, who is there is set by the place: a dungeon's chambers, the Vault's rooms
+	var k := crowd()                                                  # the limits below are for one tamer: there is room for more when there are more of you (more())
+	if creatures.size() >= 26 + 8 * (k - 1) or not DB.BIOMES.has(isle_at(player.position)): return
+	var ang := randf() * TAU; var pos = player.position + Vector2.RIGHT.rotated(ang) * randf_range(330.0, 440.0)
+	if pos.y > (OH - 2) * T or not free_at(pos, 8.0): return
+	var t := tile_of(pos)
+	if ground_at(t) == gi.path or town.near_any_town(t, 18): return
+	var foes := 0; var parties := {}
+	for c in creatures:
+		if c.is_foe: foes += 1; parties[int(c.inst.get("party", 0))] = true
+	var b := biome_at(pos); var stray := G.wild_foe(b)
+	if _camp_near(pos, 420.0): return                                # nothing wanders in round the camp: who stands there is its garrison
+	var danger := int(G.biome_level.get(b, 1)); var pack := more((2 if danger <= 2 else randi_range(2, 3)) + (1 if danger >= 6 else 0))      # 0.48.0: smaller parties, and fewer of them (was 2 to 3, and 4 from the fifth zone)
+	var hh := {}                                                      # a hunting ground laid by hand decides who is met there
+	for h in haunts:
+		if (h.pos as Vector2).distance_to(pos) < float(h.r): hh = h; break
+	if hh.get("calm", false): stray = ""                               # a quiet place: nothing hunts here
+	elif not hh.is_empty():
+		if parties.size() < 2 + (k - 1) and foes <= more(7) and randf() < 0.45:
+			var kind := G.zone_foe(b, String(hh.get("foe", "mA"))); var nn: Array = hh.get("n", [2, 3]); var party_h := 1 + randi() % 1000000
+			var many := more(maxi(2, randi_range(int(nn[0]), int(nn[1])) - 1));      # one fewer than the plan says (0.48.0)
+			var wide := 30.0 + 3.0 * many
+			for i in many:
+				var hp_pos = pos + Vector2(randf_range(-wide, wide), randf_range(-wide, wide)) * (1 if i > 0 else 0)
+				if free_at(hp_pos, 8.0):
+					var hi := G.make_inst(kind, G.level_of(b) + int(hh.get("up", 0)) + (1 if i == 0 else 0), 1.0); hi.v = 0; hi.mods = ["elder"] if (hh.get("elder", false) or i == 0) else []; hi["party"] = party_h; spawn_creature(hi, hp_pos)
+			return
+		stray = ""                                                    # and nothing else hunts there: the open country's parties keep out of it
+	if parties.size() < 1 + k and foes <= more(5) and stray != "" and randf() < 0.16:      # open country is hunted: up to three parties in reach of you at a time, and more come as those fall                 # the overland is for walking and gathering. What hunts it hunts together: one party at a time, two or three strong (four on the worse islands), and
+		var party_id := 1 + randi() % 1000000; var greater := G.zone_foe(b, "mB"); var lead_big: bool = int(DB.species[greater].tier) < 3 and randf() < (0.15 if danger <= 2 else 0.35)      # the first of them is the one to watch: an old one, a level up, or one of the island's greater monsters
+		for i in pack:
+			var sp_pos = pos + Vector2(randf_range(-26, 26), randf_range(-26, 26)) * (1 if i > 0 else 0) * (1.0 + 0.1 * pack)
+			if free_at(sp_pos, 8.0):
+				var si := G.make_inst(greater if i == 0 and lead_big else stray, G.level_of(b) + (1 if i == 0 and danger >= 3 else 0), 1.0); si.v = 0; si.mods = ["elder"] if i == 0 and not lead_big and danger >= 3 else []; si["party"] = party_id; spawn_creature(si, sp_pos)
+		return
+	if creatures.size() - foes >= more(14): return                           # the creatures of the place keep to their number: the rest of the room is for what hunts them
+	var sp := G.roll_species(b)
+	if String(DB.species[sp].get("temper", "")) == "hostile":      # of the creatures that attack on sight, no more than two in reach of one tamer at a time (0.48.0)
+		var fierce := 0
+		for c in creatures:
+			if not c.is_foe and String(c.sp.get("temper", "")) == "hostile": fierce += 1
+		if fierce >= 2 + (k - 1): return
+	var luck := G.luck_bonus() * (1.0 + (0.5 if G.is_night() else 0.0) + (0.6 if b == "crystal" else 0.0) + (0.35 if weather != "clear" else 0.0))
+	var s = DB.species[sp]; var n := 1
+	if int(s.tier) <= 2 and randf() < 0.45: n = randi_range(2, 3)
+	for i in n:
+		var p = pos + Vector2(randf_range(-26, 26), randf_range(-26, 26)) * (1 if i > 0 else 0)
+		if free_at(p, 8.0): spawn_creature(G.wild_inst(sp, G.level_of(b), luck), p)
+
+func spawn_creature(inst: Dictionary, pos: Vector2) -> Creature:
+	if not inst.has("crowd"): inst["crowd"] = crowd()                # how many tamers it is built for: everyone in the place as it appears (Creature._ready gives it the health)
+	var c = Creature.new(); c.world = self; c.inst = inst; c.position = pos
+	if Net.on and not Net.mine():                                    # playing together, in a place another game runs: that game is asked to bring it. What is handed back here never enters the world
+		Net.ask_spawn(inst, pos); c.puppet = true; c.queue_free(); return c
+	ents.add_child(c); creatures.append(c); return c
+
+var crowd_as := 0                   # for the tests: count this many tamers here, whoever is
+func crowd() -> int:
+	## How many tamers the enemies of this place are counted and built for: everyone in it. Above ground a place is a zone; below, one dungeon or cave.
+	return clampi(crowd_as if crowd_as > 0 else players_here().size(), 1, 6)
+func more(n: int) -> int:
+	## How many of something there are when more than one tamer is here: half as many again for each after the first (DB.CROWD).
+	return n + int(round(float(n) * float(DB.CROWD.n) * (crowd() - 1)))
+
+func players_here() -> Array:
+	## Every tamer in this place: this game's own, and whoever else is playing here.
+	var out := [player]
+	if Net.on:
+		for id in Net.here():
+			var n = Net.peers[id].get("node")
+			if is_instance_valid(n): out.append(n)
+	return out
+
+func prey_of(pos: Vector2):
+	## The tamer a creature at pos goes for: the nearest one still standing.
+	var best = player; var bd := INF
+	if not Net.on: return best
+	for p in players_here():
+		var d: float = p.position.distance_to(pos)
+		if not p.dead and d < bd: bd = d; best = p
+	return best
+
+const WEATHER_SLOT := 240.0         # 0.92.0: the weather holds for this many seconds of the clock
+func _roll_weather() -> void:
+	## Weather is local colour with one real effect: rarer forms come out in bad weather.
+	## 0.92.0: worked out from the clock and the zone, not rolled at random, so everyone playing together has the same sky and the same light.
+	var slot := int(float(G.state.time) / WEATHER_SLOT); weather_t = WEATHER_SLOT - fmod(float(G.state.time), WEATHER_SLOT) + 0.25
+	var b := biome_at(player.position); var wr := RandomNumberGenerator.new(); wr.seed = hash([LAND_SEED, slot, b, 7717]); var r := wr.randf()
+	var bad: String = {"tundra": "snow", "volcanic": "ash", "desert": "dust", "barrens": "dust", "fungal": "spores", "autumn": "leaves", "crystal": "motes"}.get(b, "rain")
+	var was := weather; weather = "clear" if r < 0.55 else ("fog" if r < 0.68 else bad)
+
+func spawn_spar(pos: Vector2) -> void:
+	for c in creatures:
+		if is_instance_valid(c) and c.spar: c.queue_free()
+	var c = spawn_creature({"sp": "pasture_ram", "v": 0, "mods": [], "lvl": 1, "spar": true}, pos); c.home = pos
+	G.tip("spar", "Hold right mouse to block. Tap it just before a hit to parry.")
+
+func spawn_boss(sp: String, lvl: int, pos: Vector2, tag: String) -> Creature:
+	var inst := {"sp": sp, "v": max(2, G.roll_variant(4.0)), "mods": ["elder"] if DB.species[sp].boss else ["giant", "elder"], "lvl": lvl, "boss": true, "tag": tag}
+	if tag.begins_with("isle_"): inst["look"] = 0
+	boss = spawn_creature(inst, pos); Sfx.play("boom", 0.8); shake = 4.0; return boss
+
+# ------------------------------------------------------------------ landmarks
+func poi_day(key: String) -> int: return int(G.state.poi.get(key, -99))
+func route_goal(isle: String) -> Dictionary:
+	## Where an island's road leads next, as {"t": tile, "text": what to do there}: the camp at the mouth of its dungeon, until the boss at the bottom is beaten. Empty once the road is done.
+	if not DB.ISLE_BOSS.has(isle): return {}
+	if (G.state.get("routes", []) as Array).has(isle):                # the boss is beaten: the road leads on through the pass, until you have walked it
+		var nz := next_zone(isle)
+		if nz == "" or G.town(nz).found: return {}
+		if G.is_gate(isle):                                              # 0.69.0: the next zone is across the sea: the way there is this zone's blimp station
+			var stn: Vector2i = stations.get(isle, Vector2i.ZERO) + Vector2i(1, 4)
+			return {"t": Vector2(stn), "text": ("Give your map to the blimp pilot" if not G.maps_held().is_empty() else "Fly on to %s" % String(DB.BIOME[nz].name)), "short": "Blimp to %s" % String(DB.BIOME[nz].name)}
+		var pt := pass_tile(order.find(isle)); return {"t": Vector2(pt), "text": "Walk on north into %s" % String(DB.BIOME[nz].name), "short": "On to %s" % String(DB.BIOME[nz].name)}
+	var m := mouth_of(isle)
+	if m.is_empty():                                                 # 0.68.0: an optional boss: the road leads to its ground, once you are a match for it; before that, to where its zone's enemies hunt
+		if int(G.state.player.level) < G.level_of(isle) + 2:
+			var best := {}; var bd := 1e12
+			for h in haunts:
+				if String(h.biome) != isle or h.get("calm", false): continue
+				var dd: float = (h.pos as Vector2).distance_squared_to(Vector2(centers[isle]) * 16.0)
+				if dd < bd: bd = dd; best = h
+			if not best.is_empty(): return {"t": (best.pos as Vector2) / 16.0, "text": "Hunt the enemies of %s" % String(DB.BIOME[isle].name), "short": "Enemies"}
+		for ap in pois:
+			if ap.kind == "arena" and String(ap.biome) == isle: return {"t": Vector2(ap.tx, ap.ty + 12), "text": "Beat %s on its own ground" % String(DB.ISLE_BOSS_NAME[isle]), "short": "Beat %s" % String(DB.ISLE_BOSS_NAME[isle])}
+		return {}
+	## "short" is the same in a few words, for the mark on the chart.
+	if not G.state.poi.has("lead_" + isle): return {"t": Vector2(m.tx, m.ty), "text": "Fight through %s to its leader" % String(DB.DUNGEON[isle].name), "short": "Beat %s" % String(DB.species[G.zone_foe(isle, "f3")].name)}
+	return {"t": Vector2(m.tx, m.ty), "text": "Beat %s at the end of %s" % [String(DB.ISLE_BOSS_NAME[isle]), String(DB.DUNGEON[isle].name)], "short": "Beat %s" % String(DB.ISLE_BOSS_NAME[isle])}
+
+func places_in(isle: String) -> int: return pois.filter(func(p): return p.kind == "sight" and String(p.get("biome", "")) == isle and String(p.get("name", "")) != "").size()
+func places_found(isle: String) -> int: return pois.filter(func(p): return p.kind == "sight" and String(p.get("biome", "")) == isle and String(p.get("name", "")) != "" and G.state.poi.has("f%d" % int(p.id))).size()
+func mouth_of(isle: String) -> Dictionary:
+	## The way into a zone's dungeon.
+	for p in pois:
+		if p.kind == "mouth" and String(p.biome) == isle: return p
+	return {}
+
+func _camp_near(pos: Vector2, r: float) -> bool:
+	for p in pois:
+		if p.kind == "hold" and Vector2(p.tx * T + 8, p.ty * T + 12).distance_to(pos) < r: return true
+	return false
+
+func _near_any(pos: Vector2, r: float) -> bool:
+	## True if any tamer in this place is within r of a spot. What a place does when someone comes close, it does for whoever comes.
+	for pl in players_here():
+		if is_instance_valid(pl) and pl.position.distance_to(pos) < r: return true
+	return false
+
+func open_passes() -> Array:
+	var out := []
+	for p in passes:
+		if not p.get("shut", false): out.append(int(p.k))
+	return out
+
+func pass_open(k: int, say := false, tell := true) -> void:
+	## The gate in ridge k comes down: the way from zone k to the next stands open, for everyone here.
+	if k < 0 or k >= passes.size() or not passes[k].get("shut", false): return
+	var p: Dictionary = passes[k]; p["shut"] = false
+	for t in p.tiles:
+		var i := int(t.y) * N + int(t.x); solid_extra.erase(i)
+		if cgen[(int(t.y) >> 4) * CW + (int(t.x) >> 4)] == 1: solid[i] = solid[i] & ~4
+	if p.has("id") and live.has(p.id): _poi_free(p.id)
+	if say: G.news.emit("The pass to %s is open." % String(DB.BIOME[order[k + 1]].name), "map"); Sfx.play("ui_open", 0.8)
+	if tell: Net.passes_tell(open_passes())
+
+func _poi_tick() -> void:
+	var list: Array = pois if zone.is_empty() else zone.pois
+	var pp := player.position
+	pass_t -= 0.35
+	if pass_t <= 0.0: pass_t = 6.0; Net.passes_tell(open_passes())  # said again every few seconds, so whoever joins late hears it
+	if zone.is_empty():                                              # setting foot in a zone is what makes it known to you
+		var here := isle_at(pp)
+		if DB.BIOMES.has(here) and not G.town(here).found: G.town(here).found = true; G.flag("travel"); G.changed.emit()
+	for p in list:
+		var pos := Vector2(p.tx * T + 8, p.ty * T + 12); var d := pos.distance_to(pp); var id = p.id
+		if d < 460.0 and not live.has(id): _poi_spawn(p, pos)
+		elif d > 640.0 and live.has(id): _poi_free(id)
+		if d < 150.0 and zone.is_empty() and not G.state.poi.has("f%d" % p.id) and p.kind != "chest": G.state.poi["f%d" % p.id] = 1
+		if p.kind == "sight" and String(p.get("name", "")) != "" and zone.is_empty() and pos.distance_to(player.position) < 150.0 and not (G.state.player.get("places", []) as Array).has(int(p.id)):      # 0.79.0: each player hears a place's name once, and has the experience for it, whoever found it first
+			if not G.state.player.has("places"): G.state.player["places"] = []
+			G.state.player.places.append(int(p.id))
+			if true:      # 0.78.0: a place with a name: it is said the first time you come to it, and that is worth a little
+				var px_n: int = int(DB.PLACE_XP) * maxi(1, G.level_of(String(p.biome))); G.add_xp(px_n); G.state.stats["places"] = int(G.state.stats.get("places", 0)) + 1
+				hud.place(String(p.name), String(DB.LORE[String(p.name)]) if DB.LORE.has(String(p.name)) else ("%d of %d places in %s" % [places_found(String(p.biome)), places_in(String(p.biome)), String(DB.BIOME[String(p.biome)].name)]))      # 0.84.0: a landmark says what it is; Sfx.play("reward", 0.35)
+		if p.kind == "arena" and zone.is_empty() and (not Net.on or Net.mine()):      # 0.68.0: an optional boss on its own ground. It is there unless it was beaten in the last three days
+			var ab := String(p.biome)
+			if d < 230.0 and not p.get("out", false) and poi_day("isle_" + ab) + 3 <= int(G.state.day) and (boss == null or not is_instance_valid(boss)):
+				p["out"] = true; spawn_boss(String(DB.ISLE_BOSS[ab]), G.level_of(ab) + 2, pos, "isle_" + ab); G.toast.emit("%s rises." % String(DB.ISLE_BOSS_NAME[ab]), "paw")
+			elif not _near_any(pos, 900.0) and p.get("out", false):                # everyone has left: it settles, healed, for whoever comes next
+				p["out"] = false
+				if boss != null and is_instance_valid(boss) and String(boss.inst.get("tag", "")) == "isle_" + ab: boss.queue_free(); boss = null
+		if p.kind == "hold" and p.get("arena", false): continue                    # a boss's ground has no garrison
+		if p.kind == "hold" and zone.is_empty() and (not Net.on or Net.mine()):      # the camp at the dungeon's mouth is manned once a day; walk up and they are home
+			if _near_any(pos, 260.0) and not p.get("out", false):
+				p["out"] = true
+				if poi_day("h%d" % p.id) < int(G.state.day): G.state.poi["h%d" % p.id] = int(G.state.day); _garrison(p, pos)
+			elif not _near_any(pos, 700.0): p["out"] = false
+		if p.kind == "room": _room_tick(p, pos)
+		if p.kind == "dgate" and p.get("shut", false) and G.state.poi.has("lead_" + String(zone.biome)):      # their leader is down: the way to the boss stands open, for everyone here
+			_gate_open(p); G.toast.emit("The gate is open.", "map"); Sfx.play("ui_open")
+		if p.kind == "dboss": _boss_room_tick(p, pos, d)
+		if p.kind == "pass" and p.get("shut", false) and (G.state.get("routes", []) as Array).has(String(p.biome)): pass_open(int(p.k), true)
+		if p.kind == "station" and d < 130.0 and not G.town(String(p.biome)).get("station", false):
+			G.town(String(p.biome))["station"] = true; G.news.emit("Blimp station found.", "map"); Sfx.play("confirm", 0.7); G.changed.emit()
+		if p.kind == "rare" and d < 190.0 and poi_day("rare%s" % str(id)) + 3 <= int(G.state.day) and not p.get("out", false) and (not Net.on or Net.mine()):
+			p["out"] = true; var rb = spawn_boss(String(p.sp), G.level_of(String(p.biome)) + 2, pos + Vector2(0, -10), "rare%s" % str(id))
+			if rb != null: rb.inst["title"] = String(p.name)
+		if p.kind == "den" and d < 130.0 and poi_day("k%s" % str(id)) + 2 <= int(G.state.day) and not p.get("out", false):
+			p.out = true; var ids: Array = DB.by_biome[p.biome].duplicate(); ids.sort_custom(func(a, c): return int(DB.species[a].tier) > int(DB.species[c].tier))
+			spawn_boss(ids[randi() % 2], G.level_of(p.biome) + 1, pos + Vector2(0, -14), "k%s" % str(id))
+			G.toast.emit("An Alpha comes out of its den.", "paw")
+		if p.kind == "camp" and d < 150.0 and not p.done:
+			p.done = true
+			for i in int(p.n):
+				for tries in 10:
+					var cp := pos + Vector2(randf_range(-44, 44), randf_range(-32, 32))
+					if free_at(cp, 8.0):
+						var c = spawn_creature(G.wild_inst(G.roll_species("ruin"), int(zone.level), G.luck_bonus() * 1.5), cp); c.aggro = true; break
+		if p.kind == "bossroom" and d < 170.0 and not p.done and poi_day("d%d" % int(zone.poi)) + 3 <= int(G.state.day):
+			p.done = true; var ids: Array = DB.by_biome["boss"].filter(func(x): return x != "boss_final" and not DB.ISLE_BOSS.values().has(x))      # the islands' own bosses stay on their islands
+			spawn_boss("boss_final" if zone.get("vault", false) else ids[int(zone.poi) % ids.size()], int(zone.level) + 1, pos, "vault" if zone.get("vault", false) else "d%d" % int(zone.poi))
+
+func _garrison(p: Dictionary, pos: Vector2) -> void:
+	## Who guards the mouth of a zone's dungeon: its folk, more of them on the more dangerous islands. Their leader keeps to his hall below.
+	var b := String(p.biome); var lvl := G.level_of(b); var danger := int(G.biome_level.get(b, 1))
+	var party: Array = [G.zone_foe(b, "f1"), G.zone_foe(b, "f1"), G.zone_foe(b, "f1" if danger <= 1 else "f2")]
+	if danger >= 3: party.append(G.zone_foe(b, "f1"))
+	if danger >= 6: party.append(G.zone_foe(b, "f2"))
+	for i in more(party.size()) - party.size(): party.append(G.zone_foe(b, "f1"))      # a bigger guard for more tamers
+	for id in party:
+		if id == "": continue
+		for tries in 14:
+			var cp := pos + Vector2(randf_range(-110, 110), randf_range(-64, 64))
+			if free_at(cp, 8.0):
+				var inst := G.make_inst(id, lvl, 1.0); inst.v = 0; inst.mods = []; inst["delve"] = true; spawn_creature(inst, cp); break
+
+# ------------------------------------------------------------------ inside a zone's dungeon
+func _room_tick(p: Dictionary, pos: Vector2) -> void:
+	## One band of a dungeon's enemies and the ground it keeps. It is there once a day: beat them all and that ground stays empty until morning, so each trip
+	## takes you deeper. Only the game that runs this place decides: everyone else is shown what it brings.
+	var key := "r_%s_%d" % [String(zone.biome), int(p.i)]
+	if poi_day(key) >= int(G.state.day):
+		if p.get("held", false):                                       # it was held when this game last looked: say so, whoever struck the last blow
+			p["held"] = false; Sfx.play("pickup", 0.5)
+		return
+	p["held"] = true
+	if Net.on and not Net.mine(): return
+	if not p.get("done", false):
+		if _near_any(pos, float(p.get("see", 230.0))): p["done"] = true; p["k"] = 0; p["n"] = _room_spawn(p, pos)
+		return
+	var alive := 0
+	for c in creatures:
+		if is_instance_valid(c) and int(c.inst.get("room", -1)) == int(p.i) and c.state != Creature.S_DEAD: alive += 1
+	if int(p.k) >= int(p.n) and alive == 0: G.state.poi[key] = int(G.state.day)
+	elif alive == 0: p["done"] = false                              # they were left behind, not beaten: they will be back when you are
+
+func band_alert(c: Creature) -> void:
+	## One of a band has seen you: so have the rest of it, if they are near enough to hear. A dungeon's bands and the hunting parties above ground both.
+	var key := "room" if c.inst.has("room") else ("party" if c.inst.has("party") else "")
+	if key == "": return
+	for o in creatures:
+		if is_instance_valid(o) and o != c and not o.aggro and o.inst.has(key) and int(o.inst[key]) == int(c.inst[key]) and o.state != Creature.S_DEAD and o.position.distance_to(c.position) < 170.0: o.aggro = true
+
+var band_pay := float(DB.PACE.band_pay)      # how often a band below ground pays (tests set it)
+func room_kill(i: int) -> int:
+	## One of a band has fallen. Says how much essence it had on it: none, unless it was the last of its band. A band always pays: that is why the
+	## dungeon, and not the open country, is where essence is made.
+	if zone.is_empty(): return 0
+	for p in zone.pois:
+		if p.kind == "room" and int(p.i) == i:
+			p["k"] = int(p.get("k", 0)) + 1
+			# Never more than one from any one enemy. The last of the band has it; with more tamers the band was bigger, and the last one for each
+			# tamer has one. A champion's band always pays, any other band two times in three (0.48.0: it was one or two every time, and more on top).
+			if int(p.k) > int(p.get("n", 99)) - crowd() and int(p.k) <= int(p.get("n", 99)):
+				if not p.has("pays"): p["pays"] = p.get("elite", false) or p.get("chief", false) or randf() < band_pay
+				return 1 if p.pays else 0
+	return 0
+
+func _room_spawn(p: Dictionary, pos: Vector2) -> int:
+	var b := String(zone.biome); var n := 0; var who: Array = (p.who as Array).duplicate()
+	for i in more(who.size()) - who.size(): who.append(who[1 + i % maxi(1, who.size() - 1)] if who.size() > 1 else who[0])      # more tamers, a bigger band: more of its rank and file
+	for what in who:
+		var id := G.zone_foe(b, String(what))
+		if id == "": continue
+		for tries in 16:
+			var cp := pos + Vector2(randf_range(-1.0, 1.0) * float(p.rx) * 9.0, randf_range(-1.0, 1.0) * float(p.ry) * 9.0)
+			if free_at(cp, 8.0):
+				var inst := G.make_inst(id, int(zone.level) + int(p.up), 1.0); inst.v = 0; inst.mods = ["giant"] if p.get("elite", false) and n == 0 else []; inst["room"] = int(p.i); inst["delve"] = true
+				var c = spawn_creature(inst, cp); c.home = cp; n += 1; break
+	if int(p.get("vermin", 0)) > 0:                                  # a den has vermin of the deep in it too: what used to live in the caves. They are not the band's own, and do not have to be beaten
+		for k in randi_range(1, 2):
+			for tries in 10:
+				var vp := pos + Vector2(randf_range(-1.0, 1.0) * float(p.rx) * 14.0, randf_range(-1.0, 1.0) * float(p.ry) * 12.0)
+				if free_at(vp, 8.0): spawn_creature(G.wild_inst(G.roll_species("cave"), int(zone.level), G.luck_bonus()), vp); break
+	return n
+
+func _gate_open(p: Dictionary) -> void:
+	p["shut"] = false
+	for t in p.tiles: solid[int(t.y) * N + int(t.x)] = 0
+	_poi_free(p.id)
+
+func _boss_room_tick(p: Dictionary, pos: Vector2, d: float) -> void:
+	## The end of a zone's dungeon. Its boss is there unless it was beaten in the last three days; once it is down, what it guarded and a way straight out are left behind.
+	var b := String(zone.biome); var tag := "isle_" + b; var back := poi_day(tag) + 3 - int(G.state.day)
+	if back > 0 and not zone.get("spoils", false):                   # beaten, by anyone playing: the reliquary and the way out are there for everyone
+		zone["spoils"] = true; var t := Vector2i(int(p.tx), int(p.ty))
+		zone.pois.append({"id": "relic", "kind": "relic", "tx": t.x, "ty": t.y - 3, "biome": b})
+		zone.pois.append({"id": "%d:out" % int(zone.slot), "kind": "stairs", "tx": t.x, "ty": t.y + 3})
+	if Net.on and not Net.mine(): return
+	if _near_any(pos, 200.0) and not p.get("done", false) and G.state.poi.has("lead_" + b):      # nobody is in here before the gate opens
+		p["done"] = true
+		if back <= 0 and (boss == null or not is_instance_valid(boss)):
+			spawn_boss(String(DB.ISLE_BOSS[b]), int(zone.level) + 2, pos + Vector2(0, -16), tag); G.toast.emit("%s rises." % String(DB.ISLE_BOSS_NAME[b]), "paw")
+		elif back > 0 and d < 200.0: G.toast.emit("%s will be back in %s." % [String(DB.ISLE_BOSS_NAME[b]), "%d days" % back if back > 1 else "a day"], "map")
+
+func _poi_spawn(p: Dictionary, pos: Vector2) -> void:
+	var nodes := []; var key := "c%s" % str(p.id)
+	var tex = {"cave": "cave_mouth", "dungeon": "dungeon_gate", "vault": "boss_door", "den": "den", "spring": "spring", "statue": "statue", "chest": "chest", "stairs": "stairs", "relic": "chest"}.get(p.kind, "")
+	if p.kind in ["chest", "relic"] and G.state.poi.has(key): tex = "chest_open"
+	if p.kind == "stairs" and not zone.is_empty() and not in_shop() and in_house() == "":      # the way out of a cave or a ruin: a ladder up a shaft of daylight, lit and labelled, so it is never hunted for
+		var ld := Sprite2D.new(); ld.texture = DB.t("world/exit_ladder"); ld.centered = false; ld.offset = Vector2(-13, -47); ld.position = pos; ents.add_child(ld); nodes.append(ld)
+		var beam := Sprite2D.new(); beam.texture = DB.t("world/exit_shaft"); beam.centered = false; beam.offset = Vector2(-20, -94); beam.material = Atmosphere.add_mat(); ld.add_child(beam)
+		var tw := beam.create_tween().set_loops(); tw.tween_property(beam, "modulate:a", 0.7, 1.6).set_trans(Tween.TRANS_SINE); tw.tween_property(beam, "modulate:a", 1.0, 1.6).set_trans(Tween.TRANS_SINE)
+		var tag := Label.new(); tag.theme = DB.theme; tag.text = "Exit"; tag.add_theme_font_override("font", DB.fonts["Jersey10-Regular"]); tag.add_theme_font_size_override("font_size", 16)
+		tag.add_theme_color_override("font_color", Color("fff2c0")); tag.add_theme_color_override("font_outline_color", Color("1a1220")); tag.add_theme_constant_override("outline_size", 4)
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tag.size = Vector2(60, 14); tag.position = Vector2(-30, -66); tag.z_index = 40; ld.add_child(tag)
+		var day := _light(pos + Vector2(0, -12), 3.4, Color(1.0, 0.93, 0.74)); day.energy = 1.1; day.remove_from_group("night_light"); nodes.append(day)
+		town.things.append({"pos": pos + Vector2(0, 2), "r": 30.0, "text": _poi_text(p), "cb": _poi_use.bind(p), "poi": p.id}); live[p.id] = nodes; return
+	if p.kind == "mouth":                                              # the way down: the mouth itself is part of the camp (IslePlan sets it there), this is the step in front of it
+		nodes.append(_light(pos + Vector2(0, -14), 1.6, Color(1.0, 0.82, 0.6)))
+		town.things.append({"pos": pos, "r": 30.0, "text": _poi_text(p), "cb": _poi_use.bind(p), "poi": p.id}); live[p.id] = nodes; return
+	if p.kind == "pass":                                               # the gate in a ridge: there until the zone's boss is beaten
+		if not p.get("shut", false): live[p.id] = nodes; return
+		var ps := Sprite2D.new(); ps.texture = DB.prop_tex("dgate"); ps.centered = false; ps.offset = Vector2(-28, -42); ps.position = pos + Vector2(0, 4); ents.add_child(ps); nodes.append(ps)
+		nodes.append(_light(pos + Vector2(0, -10), 1.4, Color(1.0, 0.82, 0.6)))
+		town.things.append({"pos": pos + Vector2(0, 18), "r": 36.0, "text": _poi_text(p), "cb": _poi_use.bind(p), "poi": p.id}); live[p.id] = nodes; return
+	if p.kind in ["station", "sight", "hold", "rare"] and zone.is_empty(): live[p.id] = nodes; return
+	if p.kind == "dgate":                                              # the gate before the boss: there while their leader lives
+		if not p.get("shut", false): live[p.id] = nodes; return
+		var gs := Sprite2D.new(); gs.texture = DB.prop_tex("dgate"); gs.centered = false; gs.offset = Vector2(-28, -42); gs.position = pos; ents.add_child(gs); nodes.append(gs)
+		town.things.append({"pos": pos + Vector2(0, 14), "r": 34.0, "text": _poi_text(p), "cb": _poi_use.bind(p), "poi": p.id}); live[p.id] = nodes; return
+	if p.kind in ["room", "dboss"]: live[p.id] = nodes; return
+	if str(p.id).ends_with(":exit"):                                   # the shop's front door: no stairs, just the doorway
+		town.things.append({"pos": pos + Vector2(-8, -6), "r": 22.0, "text": _poi_text(p), "cb": _poi_use.bind(p), "poi": p.id}); live[p.id] = nodes; return
+	if tex != "":
+		var m: Dictionary = DB.props[tex]
+		var s := Sprite2D.new(); s.texture = DB.prop_tex(tex); s.centered = false; s.offset = Vector2(-int(m.w) / 2, -int(m.h) + 2); s.position = pos
+		if p.kind == "stairs": s.z_index = -2
+		if tex == "chest_open": s.set_meta("open", true)
+		ents.add_child(s); nodes.append(s)
+		if zone.is_empty() and p.kind != "stairs": s.add_child(Atmosphere.shadow(s.texture, s.offset))
+		if p.kind in ["spring", "dungeon", "relic"]: nodes.append(_light(pos + Vector2(0, -8), 1.0, Color(0.7, 1.0, 0.95)))
+		var th := {"pos": pos + Vector2(0, 4), "r": 26.0 if p.kind == "chest" else 34.0, "text": _poi_text(p), "cb": _poi_use.bind(p), "poi": p.id}
+		town.things.append(th)
+	live[p.id] = nodes
+
+func _poi_free(id) -> void:
+	if not live.has(id): return
+	for n in live[id]:
+		if is_instance_valid(n): n.queue_free()
+	live.erase(id); town.things = town.things.filter(func(th): return not (th.has("poi") and th.poi == id))
+
+func _poi_text(p: Dictionary) -> String:
+	match p.kind:
+		"mouth": return "Enter %s  (level %d and up)" % [String(DB.DUNGEON[p.biome].name), G.rec_level(G.level_of(p.biome))]
+		"cave": return "Go down into the cave"
+		"dgate": return "Barred. Beat %s to open it." % String(DB.species[G.zone_foe(String(zone.biome), "f3")].name)
+		"pass": return "The gate to %s is shut. Beat %s to open it." % [String(DB.REGION[mini(3, G.region_of(String(p.biome)) + 1)]), String(DB.ISLE_BOSS_NAME[String(p.biome)])]
+		"stairs": return "Leave to the street" if (in_shop() or in_house() != "") else "Climb out to the surface"
+		"vault": return "Open the Sealed Vault" if G.gate_relics() >= 4 else "The Sealed Vault  (%d of 4 region relics)" % G.gate_relics()
+		"spring": return "The spring is dry until tomorrow" if (not zone.is_empty() and String(zone.get("kind", "")) == "delve" and poi_day("sp_" + String(zone.biome)) >= int(G.state.day)) else "Drink from the spring"
+		"statue": return "Leave an offering" if not G.state.poi.has("s%s" % str(p.id)) else "Old statue"
+		"den": return "Alpha den"
+		"relic": return "Open the reliquary"
+	return "Open the chest"
+
+func _poi_use(p: Dictionary) -> void:
+	var pos := Vector2(p.tx * T + 8, p.ty * T + 12); var key := "c%s" % str(p.id)
+	match p.kind:
+		"mouth", "cave": enter(p)
+		"pass": G.toast.emit("The pass north is shut. Beat %s, in %s, to open it." % [String(DB.ISLE_BOSS_NAME[String(p.biome)]), String(DB.DUNGEON[String(p.biome)].name)], "lock"); Sfx.play("error")
+		"dgate": G.toast.emit("Barred. Beat %s to open it." % String(DB.species[G.zone_foe(String(zone.biome), "f3")].name), "lock"); Sfx.play("error")
+		"vault":
+			if G.gate_relics() >= 4: enter(p)
+			else: G.toast.emit("Four slots, one per region relic. You have %d." % G.gate_relics(), "lock"); Sfx.play("error")
+		"stairs": leave()
+		"spring":
+			if not zone.is_empty() and String(zone.get("kind", "")) == "delve":      # the one in a dungeon fills you up once a day
+				if poi_day("sp_" + String(zone.biome)) >= int(G.state.day): G.toast.emit("The spring is dry until tomorrow.", "map"); Sfx.play("error"); return
+				G.state.poi["sp_" + String(zone.biome)] = int(G.state.day)
+			player.hp = G.max_hp(); player.mana = G.max_mana(); Sfx.play("heal"); puff(pos + Vector2(0, -8), 10, Color("8af0e0"), 18.0, 0.6); number(pos, "Restored", Color("8af0e0"))
+		"statue":
+			if G.state.poi.has("s%s" % str(p.id)): G.toast.emit("The statue has nothing more to give.", "star"); return
+			G.state.poi["s%s" % str(p.id)] = 1
+			var opts := [["hp", 6, "+6 max health"], ["mana", 4, "+4 max mana"], ["crit", 1, "+1% critical chance"], ["atk", 2, "+2% attack"]]; var o: Array = opts[int(p.id) % 4]
+			for oo in opts:
+				if String(oo[0]) == String(p.get("boon", "")): o = oo
+			G.state.boons[o[0]] = int(G.state.boons[o[0]]) + int(o[1]); G.recalc(); Sfx.play("reward", 0.7); fx("ring", 5, pos + Vector2(0, -16), 0, Color("ffe08a"), 14.0, 1.6)
+			G.toast.emit("The statue grants you %s permanently." % o[2], "star"); _poi_free(p.id)
+		"chest", "relic":
+			if G.state.poi.has(key): return
+			G.state.poi[key] = int(G.state.day); G.state.stats.chests += 1; Sfx.play("chest"); _poi_free(p.id)
+			var lv := level_at(pos); var cache := int(p.get("cache", 0))
+			# What a chest in the open holds is for making cards with, not for selling: a little gold, materials, and now and then sealed essence. Printing is
+			# where the money is. A chest hidden on purpose (a cache) always has essence in it, more and stronger the better it is hidden.
+			drop_item("gold", pos, {"n": randi_range(10, 24) * lv * 4} if p.kind == "relic" else {"n": randi_range(4, 9) * lv + 6 * cache})
+			for i in randi_range(1, 3) + cache: drop_item(["wood", "stone", "ore", "paper", "ink_k", "food", "hide", "crystal", "dust", "potion", "gel", "paper"][randi() % 12], pos + Vector2(randf_range(-10, 10), 0))
+			if p.kind == "chest" and (zone.is_empty() or cache > 0):  # in the open, or hidden on purpose (a secret cave's chests are)
+				var eb: String = p.get("biome", biome_at(pos))
+				if cache > 0 or randf() < 0.3:
+					for i in maxi(1, cache): drop_item("essence", pos + Vector2(randf_range(-9, 9), randf_range(-4, 4)), {"b": eb, "g": G.essence_strength(lv + cache, 2 if cache >= 2 else 1)})
+				if cache >= 2: drop_item("potion", pos + Vector2(6, 2))
+			elif randf() < 0.3 or p.kind == "relic":
+				var b: String = p.get("biome", biome_at(pos)); var inst := G.make_inst(G.roll_species(b if DB.by_biome.has(b) else "cave"), lv, 1.0); inst.v = max(int(inst.v), 2 if p.kind == "relic" else 1); drop_item("card", pos, inst)
+			if p.kind == "relic" and not G.state.relics.has(zone.biome):
+				G.state.relics.append(zone.biome); G.recalc(); Sfx.play("tame_ok")
+				G.toast.emit("Relic recovered: %s." % DB.RELICS[zone.biome][0], "crystal"); G.flag("")
+
+func boss_fell(c) -> void:
+	var tag: String = c.inst.get("tag", ""); G.state.poi[tag] = int(G.state.day); G.state.stats.bosses += 1; boss = null
+	if tag == "vault":
+		G.state.ended = true; G.flag("vault"); hud.show_ending(); return
+	if tag.begins_with("isle_"):                                     # the boss at the bottom of a zone's dungeon
+		var ib := tag.substr(5); var done: Array = G.state.get("routes", [])
+		if zone.is_empty():                                          # 0.68.0: beaten on its own ground: its relic is yours there and then, with a rare card and a potion
+			for ap in pois:
+				if ap.kind == "arena" and String(ap.biome) == ib: ap["out"] = false
+			if not G.state.relics.has(ib): G.state.relics.append(ib); G.recalc(); Sfx.play("tame_ok"); G.toast.emit("Relic recovered: %s." % DB.RELICS[ib][0], "crystal")
+			var ri := G.make_inst(G.roll_species(ib), G.level_of(ib), 1.0); ri.v = maxi(int(ri.v), 2); drop_item("card", c.position, ri); drop_item("potion", c.position + Vector2(8, 0))
+		else: G.state.stats.dungeons += 1; G.flag("dungeon"); G.state.poi.erase("crelic")      # the reliquary it guarded is shut again (and set down for everyone here by _boss_room_tick)
+		if not done.has(ib):
+			done.append(ib); G.state["routes"] = done; G.add_rep(80)
+			var plans: Array = G.boss_unlocks(ib)                          # 0.71.0: the plans it carried: new things to build in the shop
+			if not plans.is_empty(): G.news.emit("New to build: %s." % " and ".join(plans), "hammer")
+			var mr: int = G.earn_map(ib)
+			if mr > 0: G.toast.emit("%s is beaten. It dropped a map of %s. Give it to a blimp pilot." % [String(DB.ISLE_BOSS_NAME[ib]), String(DB.REGION[mr])], "map")
+			elif G.is_gate(ib): G.toast.emit("%s is beaten: %d of 4 region bosses down." % [String(DB.ISLE_BOSS_NAME[ib]), G.gates_down()], "star")
+			else: G.toast.emit("%s is beaten: %d of %d bosses." % [String(DB.ISLE_BOSS_NAME[ib]), done.size(), DB.ISLE_BOSS.size()], "star")
+		else: G.toast.emit("%s is beaten again. It left something behind." % String(DB.ISLE_BOSS_NAME[ib]), "star")
+		return
+	if tag.begins_with("rare"):                                       # a named beast: its lair stands empty for three days
+		for p in pois:
+			if "rare%s" % str(p.id) == tag: p["out"] = false
+		G.state.stats["rares"] = int(G.state.stats.get("rares", 0)) + 1; drop_item("potion", c.position + Vector2(8, 0)); return
+	if tag.begins_with("d") and not zone.is_empty():
+		G.state.stats.dungeons += 1; G.flag("dungeon")
+		var t := tile_of(c.position); var rp := {"id": "relic", "kind": "relic", "tx": t.x, "ty": t.y, "biome": zone.biome}
+		G.state.poi.erase("crelic"); zone.pois.append(rp)
+		G.toast.emit("The ruins are cleared. Something was left behind.", "crystal")
+	else:
+		for p in pois:
+			if "k%d" % p.id == tag: p.out = false
+		G.toast.emit("The Alpha is beaten. Its den stays empty for two days.", "paw")
+
+# ------------------------------------------------------------------ the underground
+func enter(p: Dictionary) -> void:
+	var slot := int(p.slot)
+	if not blocks.has(slot): blocks[slot] = _gen_delve(p) if p.kind == "mouth" else (_gen_grotto(p) if p.kind == "cave" else _gen_block(p))
+	return_pos = player.position + Vector2(0, 14)
+	_clear_live(); zone = blocks[slot]
+	for q in zone.pois:
+		if q.kind in ["camp", "bossroom", "room", "dboss"]: q.done = false; q["held"] = false
+		if q.kind == "dgate" and q.get("shut", false) and G.state.poi.has("lead_" + String(zone.biome)): _gate_open(q)
+	zone.pois = zone.pois.filter(func(q): return str(q.id) != "relic" and not str(q.id).ends_with(":out")); zone["spoils"] = false
+	player.position = _beside(Vector2(zone.entry.x * T + 8, zone.entry.y * T + 8)); player.vel = Vector2.ZERO; player.iframes = 1.0
+	if p.kind == "cave": _chart_start()
+	if p.kind == "mouth":
+		_chart_start()
+		G.state.stats.caves += 1; G.flag("cave")
+		G.tip("delve", "Beat the leader to open the boss gate. Follow the gold mark.")
+	G.tip("under", "The lit ladder is the way out.")
+	_limits(); _update_chunks(true); Sfx.play("ui_open"); G.changed.emit()
+
+func charted() -> bool:
+	## Whether the place you are in has a chart: a zone's dungeon and a secret cave do.
+	return not zone.is_empty() and String(zone.get("kind", "")) in ["delve", "grotto"] and zone.has("plan") and delve_tex != null
+
+func _chart_start() -> void:
+	## The chart of a dungeon or a cave. The whole lie of the place is on it from the first step, drawn dim: every hall and every passage, so the way on and
+	## the way back can be read off it. What you have walked through is drawn bright, and stays bright for the rest of the sitting.
+	var r: Rect2i = zone.rect; delve_map = Image.create(r.size.x, r.size.y, false, Image.FORMAT_RGBA8); delve_tex = ImageTexture.create_from_image(delve_map); delve_t = 0.0
+	var plan0: PackedByteArray = zone.plan; var hot0: bool = String(DB.DUNGEON[String(zone.biome)].pool) == "lava"
+	for y in r.size.y:
+		for x in r.size.x:
+			var v0 := plan0[y * r.size.x + x]
+			if v0 > 0: delve_map.set_pixel(x, y, (Color("6a3222") if hot0 else Color("2c3a56")) if v0 == 3 else Color("5a5064"))
+	if not zone.has("seen"): var sn := PackedByteArray(); sn.resize((r.size.x / 4) * (r.size.y / 4)); sn.fill(0); zone["seen"] = sn
+	var seen: PackedByteArray = zone.seen
+	for i in seen.size():
+		if seen[i] == 1: _chart_cell(i % (r.size.x / 4), i / (r.size.x / 4))
+	delve_tex.update(delve_map)
+
+func _chart_cell(cx: int, cy: int) -> void:
+	var r: Rect2i = zone.rect; var plan: PackedByteArray = zone.plan; var hot: bool = String(DB.DUNGEON[String(zone.biome)].pool) == "lava"
+	for y in range(cy * 4, cy * 4 + 4):
+		for x in range(cx * 4, cx * 4 + 4):
+			var v := plan[y * r.size.x + x]
+			if v > 0: delve_map.set_pixel(x, y, (Color("c8562a") if hot else Color("46689a")) if v == 3 else Color("b8a8c2"))
+
+func _chart_tick(dt: float) -> void:
+	## What is within sight of anyone down here goes on the chart.
+	if not charted() or delve_map == null or not zone.has("seen"): return
+	delve_t -= dt
+	if delve_t > 0.0: return
+	delve_t = 0.2; var r: Rect2i = zone.rect; var cw := r.size.x / 4; var ch := r.size.y / 4; var seen: PackedByteArray = zone.seen; var new := false
+	for pl in players_here():
+		if not is_instance_valid(pl): continue
+		var pc := (tile_of(pl.position) - r.position) / 4
+		for cy in range(maxi(0, pc.y - 4), mini(ch, pc.y + 5)):
+			for cx in range(maxi(0, pc.x - 6), mini(cw, pc.x + 7)):
+				if seen[cy * cw + cx] == 0: seen[cy * cw + cx] = 1; _chart_cell(cx, cy); new = true
+	if new: zone["seen"] = seen; delve_tex.update(delve_map)
+
+func chart_seen(t: Vector2i) -> bool:
+	## Has this tile of the dungeon you are in been seen yet?
+	if zone.is_empty() or not zone.has("seen"): return false
+	var r: Rect2i = zone.rect; var c := (t - r.position) / 4
+	return c.x >= 0 and c.y >= 0 and c.x < r.size.x / 4 and c.y < r.size.y / 4 and (zone.seen as PackedByteArray)[c.y * (r.size.x / 4) + c.x] == 1
+
+func task_here() -> String:
+	## What the Task line says instead of the journal's goal: in a dungeon, what the dungeon wants of you. Empty anywhere else.
+	if zone.is_empty() or String(zone.get("kind", "")) != "delve": return ""
+	var b := String(zone.biome)
+	if not G.state.poi.has("lead_" + b): return "Beat %s. Follow the gold mark" % String(DB.species[G.zone_foe(b, "f3")].name)
+	if poi_day("isle_" + b) + 3 <= int(G.state.day): return "Beat %s, behind the gate" % String(DB.ISLE_BOSS_NAME[b])
+	return "Beat the bands that are left for essence"
+
+func delve_goal() -> Vector2i:
+	## Where the dungeon you are in wants you next: its leader's hall, then its boss. (-1, -1) once both are beaten.
+	if zone.is_empty() or String(zone.get("kind", "")) != "delve": return Vector2i(-1, -1)
+	var b := String(zone.biome)
+	if not G.state.poi.has("lead_" + b): return zone.hall
+	if poi_day("isle_" + b) + 3 <= int(G.state.day): return zone.lair
+	return Vector2i(-1, -1)
+
+func exit_pos() -> Vector2:
+	## Where the way out of the place you are in stands.
+	return Vector2(zone.entry.x * T + 8, zone.entry.y * T + 8) if not zone.is_empty() else Vector2.ZERO
+
+func leave() -> void:
+	var from_shop := in_shop(); var from_house := in_house() != ""
+	_clear_live(); zone = {}; player.position = return_pos; player.vel = Vector2.ZERO; _limits(); bake_view(); Sfx.play("ui_close"); G.changed.emit()      # 0.92.0 round 3: out of a dungeon or cave too
+	if from_house: _update_chunks(true); town.room.queue_redraw()
+	if from_shop: _update_chunks(true); G.tip("city", "The blimp is east of the fountain. Press %s next to it." % G.key_name("interact"))
+
+func _beside(pos: Vector2) -> Vector2:
+	## A free spot a step away from something you have just come down or out of, so you stand next to it and not on it.
+	for ring in [20.0, 28.0, 36.0]:
+		for a in [PI * 0.5, PI * 0.25, PI * 0.75, 0.0, PI, -PI * 0.25, -PI * 0.75, -PI * 0.5]:
+			var q = pos + Vector2.from_angle(a) * ring
+			if free_at(q, 6.0): return q
+	return _free_near(pos)
+
+func _free_near(pos: Vector2) -> Vector2:
+	for ring in range(1, 6):
+		for a in 8:
+			var q := pos + Vector2.UP.rotated(a * TAU / 8.0) * ring * 14.0
+			if free_at(q, 6.0): return q
+	return pos
+
+func _clear_live() -> void:
+	for id in live.keys(): _poi_free(id)
+	for c in creatures:
+		if is_instance_valid(c): c.queue_free()
+	creatures.clear(); boss = null
+	for k in chunks.keys(): _drop_chunk(k)
+
+func _put(x: int, y: int, g: int, b: int, s: int) -> void:
+	var i := y * N + x; ground[i] = g; biome[i] = b; solid[i] = s
+
+func _gen_block(p: Dictionary) -> Dictionary:
+	var slot := int(p.slot); var S := DB.BLOCK
+	var bx := (slot % (N / S)) * S; var by := OH + (slot / (N / S)) * S
+	var rng := RandomNumberGenerator.new(); rng.seed = hash([int(G.state.seed), "block", slot])
+	var cave: bool = p.kind == "cave"; var is_vault: bool = p.kind == "vault"; var wall: int = gi.cave_wall if cave else gi.ruin_wall; var floor_: int = gi.cave_floor if cave else gi.ruin_floor
+	for cy in range(by / 16, (by + S) / 16):
+		for cxx in range(bx / 16, (bx + S) / 16): cgen[cy * CW + cxx] = 1
+	for y in range(by, by + S):
+		for x in range(bx, bx + S): _put(x, y, wall, 12 if cave else 13, 1)
+	var info := {"slot": slot, "kind": p.kind, "biome": p.biome, "poi": int(p.id), "rect": Rect2i(bx, by, S, S), "level": (11 + 4 * int(G.state.ngplus)) if is_vault else G.level_of(p.biome) + (1 if cave else 2), "vault": is_vault, "pois": [], "entry": Vector2i(bx + S / 2, by + S - 10)}
+	var open := PackedByteArray(); open.resize(S * S); open.fill(0)
+	if cave:
+		var M := 76
+		for y in range(6, M - 6):
+			for x in range(6, M - 6): open[y * S + x] = 1 if rng.randf() < 0.56 else 0
+		for it in 5:
+			var nxt := open.duplicate()
+			for y in range(6, M - 6):
+				for x in range(6, M - 6):
+					var n := 0
+					for dy in range(-1, 2):
+						for dx in range(-1, 2): n += open[(y + dy) * S + x + dx]
+					nxt[y * S + x] = 1 if n >= 5 else 0
+			open = nxt
+		# keep the region connected to the middle
+		var seen := PackedByteArray(); seen.resize(S * S); seen.fill(0); var start := Vector2i(M / 2, M / 2)
+		for r in 30:
+			if open[start.y * S + start.x] == 1: break
+			start += Vector2i(rng.randi_range(-2, 2), rng.randi_range(-2, 2))
+		open[start.y * S + start.x] = 1
+		var stack: Array[Vector2i] = [start]; seen[start.y * S + start.x] = 1; var cells: Array[Vector2i] = []
+		while not stack.is_empty():
+			var c: Vector2i = stack.pop_back(); cells.append(c)
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var q: Vector2i = c + d
+				if q.x > 4 and q.y > 4 and q.x < M - 4 and q.y < M - 4 and open[q.y * S + q.x] == 1 and seen[q.y * S + q.x] == 0: seen[q.y * S + q.x] = 1; stack.append(q)
+		var ox := bx + (S - M) / 2; var oy := by + (S - M) / 2
+		for c in cells: _put(ox + c.x, oy + c.y, floor_, 12, 0)
+		var low := cells[0]
+		for c in cells:
+			if c.y > low.y: low = c
+		info.entry = Vector2i(ox + low.x, oy + low.y)
+		for i in 4:
+			var far := cells[rng.randi_range(0, cells.size() - 1)]
+			for tries in 12:
+				var c2 := cells[rng.randi_range(0, cells.size() - 1)]
+				if Vector2(c2 - low).length() > Vector2(far - low).length(): far = c2
+			info.pois.append({"id": "%d:c%d" % [slot, i], "kind": "chest", "tx": ox + far.x, "ty": oy + far.y, "biome": p.biome})
+	else:
+		var rooms: Array[Rect2i] = [Rect2i(S / 2 - 6, S - 22, 12, 10), Rect2i(S / 2 - 11, 8, 22, 17)]
+		for tries in 220:
+			if rooms.size() >= 11: break
+			var r := Rect2i(rng.randi_range(8, S - 26), rng.randi_range(30, S - 36), rng.randi_range(10, 17), rng.randi_range(9, 13)); var ok := true
+			for o in rooms:
+				if r.grow(4).intersects(o): ok = false
+			if ok: rooms.append(r)
+		var mid := rooms.slice(2); mid.sort_custom(func(a, b): return a.position.y > b.position.y)
+		var chain: Array[Rect2i] = [rooms[0]]; chain.append_array(mid); chain.append(rooms[1])
+		for r in chain:
+			for y in range(r.position.y, r.end.y):
+				for x in range(r.position.x, r.end.x): _put(bx + x, by + y, floor_, 13, 0)
+		for i in chain.size() - 1:
+			var a := chain[i].get_center(); var b := chain[i + 1].get_center()
+			for x in range(min(a.x, b.x) - 2, max(a.x, b.x) + 2):
+				for w in range(-2, 2): _put(bx + x, by + a.y + w, floor_, 13, 0)
+			for y in range(min(a.y, b.y) - 2, max(a.y, b.y) + 2):
+				for w in range(-2, 2): _put(bx + b.x + w, by + y, floor_, 13, 0)
+		info.entry = Vector2i(bx + chain[0].get_center().x, by + chain[0].end.y - 2)
+		for i in range(1, chain.size() - 1):
+			var c := chain[i].get_center()
+			info.pois.append({"id": "%d:m%d" % [slot, i], "kind": "camp", "tx": bx + c.x, "ty": by + c.y, "n": rng.randi_range(3, 5), "done": false})
+			if i % 3 == 0: info.pois.append({"id": "%d:c%d" % [slot, i], "kind": "chest", "tx": bx + chain[i].position.x + 1, "ty": by + chain[i].position.y + 1, "biome": p.biome})
+		var bc := chain[-1].get_center()
+		info.pois.append({"id": "%d:boss" % slot, "kind": "bossroom", "tx": bx + bc.x, "ty": by + bc.y, "done": false})
+	info.pois.append({"id": "%d:exit" % slot, "kind": "stairs", "tx": info.entry.x, "ty": info.entry.y})
+	return info
+
+# ------------------------------------------------------------------ a secret cave
+func _gen_grotto(p: Dictionary) -> Dictionary:
+	## A small cave under the zone, cut to one of Grotto.SHAPES in the zone's own rock and furnished the way its dungeon is. One band, with a champion in
+	## it, stands between the ladder and the hoard: it is back each morning and pays essence as a dungeon band does. The two chests are there once.
+	var slot := int(p.slot); var S := DB.BLOCK; var bx := (slot % (N / S)) * S; var by := OH + (slot / (N / S)) * S
+	var b := String(p.biome); var D: Dictionary = DB.DUNGEON[b]; var bi := ALLB.find(b); var rng := RandomNumberGenerator.new(); rng.seed = hash([int(G.state.seed), "grotto", slot])
+	var wall: int = gi[String(D.wall)]; var fl: int = gi[String(D.floor)]; var alt: int = gi[String(D.alt)]; var liquid: int = gi[String(D.pool)] if String(D.pool) != "" else gi.water
+	for cy in range(by / 16, (by + S) / 16):
+		for cxx in range(bx / 16, (bx + S) / 16): cgen[cy * CW + cxx] = 1
+	for y in range(by, by + S):
+		for x in range(bx, bx + S):
+			_put(x, y, wall, bi, 1); placed.erase(y * N + x)
+	var shape: Array = Grotto.SHAPES[int(p.get("shape", 0)) % Grotto.SHAPES.size()]; var flip := slot % 2 == 1      # every other one is turned left for right
+	var h := shape.size(); var wd := String(shape[0]).length(); var ox := bx + (S - wd) / 2; var oy := by + (S - h) / 2
+	var info := {"slot": slot, "kind": "grotto", "biome": b, "poi": int(p.id), "rect": Rect2i(bx, by, S, S), "level": G.level_of(b) + 1, "vault": false, "pois": [], "entry": Vector2i(ox + wd / 2, oy + h - 4),
+		"name": String(p.get("name", "A hidden cave")), "spoils": false}
+	var lamps: Array[Vector2i] = []; var stands: Array[Vector2i] = []; var open: Array[Vector2i] = []; var chests := 0
+	var plan := PackedByteArray(); plan.resize(S * S); plan.fill(0)     # the chart of it, as a dungeon has: rock, floor, pool
+	for y in h:
+		var row := String(shape[y])
+		for x in wd:
+			var ch := row[wd - 1 - x] if flip else row[x]; var t := Vector2i(ox + x, oy + y)
+			if ch == "#": continue
+			plan[(t.y - by) * S + t.x - bx] = 3 if ch == "~" else 1
+			if ch == "~": _put(t.x, t.y, liquid, bi, 1); continue
+			_put(t.x, t.y, alt if n_det.get_noise_2d(t.x * 9.0, t.y * 9.0 + slot * 31.0) > 0.22 else fl, bi, 0)
+			match ch:
+				"E": info.entry = t
+				"H", "c":
+					info.pois.append({"id": "%d:c%d" % [slot, chests], "kind": "chest", "tx": t.x, "ty": t.y, "biome": b, "cache": 3 if ch == "H" else 1}); chests += 1
+				"B": info.pois.append({"id": "%d:r1" % slot, "kind": "room", "i": 900 + slot, "tx": t.x, "ty": t.y, "who": ["mB", "mA", "mA"], "up": 1, "rx": 3.0, "ry": 2.4, "done": false, "see": 300.0, "elite": true, "vermin": 1})
+				"L": lamps.append(t)
+				"o": stands.append(t)
+				_: open.append(t)
+	var stand: Array = D.stand; var light := String(D.light); var lamp := "brazier" if String(D.style) == "halls" and light == "torch" else light
+	for t in lamps: _deco(t.x, t.y, lamp)
+	for t in stands: _deco(t.x, t.y, String(stand[rng.randi_range(0, stand.size() - 1)]))
+	var strew: Dictionary = D.strew; var total := 0.0
+	for id in strew: total += float(strew[id])
+	for t in open:
+		if rng.randf() > 0.05 or (t - (info.entry as Vector2i)).length() < 3.0: continue
+		var r := rng.randf() * total
+		for id in strew:
+			r -= float(strew[id])
+			if r <= 0.0: _deco(t.x, t.y, String(id)); break
+	info.pois.append({"id": "%d:exit" % slot, "kind": "stairs", "tx": info.entry.x, "ty": info.entry.y}); info["plan"] = plan
+	return info
+
+# ------------------------------------------------------------------ digging a zone's dungeon
+var _dg := PackedByteArray()        # the block being dug: 0 rock, 1 floor, 2 floor on the way through (kept clear), 3 a pool
+var _dw := 0; var _dh := 0          # and how many tiles wide and tall it is
+
+func _dig(x: int, y: int, v: int) -> void:
+	if x < 3 or y < 3 or x >= _dw - 3 or y >= _dh - 3: return
+	if _dg[y * _dw + x] < v: _dg[y * _dw + x] = v
+
+func _dig_room(c: Vector2i, rx: int, ry: int, halls: bool, salt: float) -> void:
+	## One chamber. A built one is square with its corners cut off; a dug one is round, with bays and bulges.
+	var cut := 3 if rx >= 12 else 2
+	var mx := rx / 6 + 3; var my := ry / 6 + 3
+	for y in range(c.y - ry - my, c.y + ry + my + 1):
+		for x in range(c.x - rx - mx, c.x + rx + mx + 1):
+			if halls:
+				var ax := absi(x - c.x); var ay := absi(y - c.y)
+				if ax <= rx and ay <= ry and (rx - ax) + (ry - ay) >= cut: _dig(x, y, 1)
+			else:
+				var dx := float(x - c.x) / float(rx); var dy := float(y - c.y) / float(ry)
+				if dx * dx + dy * dy <= 0.86 + 0.20 * n_det.get_noise_2d(x * 2.3 + salt, y * 2.3 - salt) + 0.22 * n_det.get_noise_2d(x * 0.55 - salt, y * 0.55 + salt): _dig(x, y, 1)
+	for y in range(c.y - 2, c.y + 3):
+		for x in range(c.x - 2, c.x + 3): _dig(x, y, 2)
+
+func _dig_way(a: Vector2, z: Vector2, halls: bool, salt: float, wide := 3.6) -> void:
+	## The opening from one chamber to the next: wide enough to fight in. Built places run straight, along and then up; dug ones wander, and swell and narrow as they go.
+	if halls:
+		var hw := int(round(wide))
+		for x in range(int(minf(a.x, z.x)) - hw, int(maxf(a.x, z.x)) + hw):
+			for w in range(-hw, hw): _dig(x, int(a.y) + w, 2 if w in [-1, 0] else 1)
+		for y in range(int(minf(a.y, z.y)) - hw, int(maxf(a.y, z.y)) + hw):
+			for w in range(-hw, hw): _dig(int(z.x) + w, y, 2 if w in [-1, 0] else 1)
+		return
+	var n := maxi(2, int(a.distance_to(z) * 2.0)); var side := (z - a).normalized().orthogonal(); var amp := clampf(a.distance_to(z) * 0.07, 2.0, 6.0)
+	for i in n + 1:
+		var t := i / float(n); var q := a.lerp(z, t) + side * sin(t * PI * 3.0 + salt) * amp * sin(t * PI)
+		var rr := wide + (0.9 if wide < 4.0 else 2.4) * sin(t * PI * 5.0 + salt * 1.3); var ir := int(ceil(rr)) + 1      # the great openings of a cave are galleries in their own right
+		for dy in range(-ir, ir + 1):
+			for dx in range(-ir, ir + 1):
+				var dd := Vector2(dx, dy).length()
+				if dd <= rr: _dig(int(q.x) + dx, int(q.y) + dy, 2 if dd <= 1.3 else 1)
+
+func _dug_near(c: Vector2i, want: int, reach := 12) -> Vector2i:
+	## The nearest tile to c that was dug as `want` (1 open floor, 2 the way through). c itself if there is none within reach.
+	for r in reach + 1:
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dy)) != r: continue
+				var x := c.x + dx; var y := c.y + dy
+				if x >= 4 and y >= 4 and x < _dw - 4 and y < _dh - 4 and _dg[y * _dw + x] == want: return Vector2i(x, y)
+	return c
+
+func _deco(tx: int, ty: int, id: String) -> bool:
+	## Sets one thing down in a dungeon, exactly here. False if there is no room for it.
+	var i := ty * N + tx
+	if not DB.props.has(id) or placed.has(i) or solid[i] != 0: return false
+	var m: Dictionary = DB.props[id]
+	if m.get("foot") != null and m.harvest == null:
+		var fw := int(m.foot[0]); var x0 := tx - (fw - 1) / 2
+		for xx in range(x0, x0 + fw):
+			if solid[ty * N + xx] != 0 or placed.has(ty * N + xx): return false
+		for xx in range(x0, x0 + fw): solid[ty * N + xx] = 4
+	placed[i] = id; return true
+
+func _gen_delve(p: Dictionary) -> Dictionary:
+	## A zone's dungeon: one wide place under the island, not a road through it. Six great chambers stand in three rows, every one open to its neighbours, so
+	## there is always more than one way on. The zone's folk and monsters are all through it in small bands, more of them and stronger the deeper you go. The
+	## last chamber is their leader's hall; past it a gate, barred until the leader has been beaten, and behind the gate the zone's boss. Off to one side is a
+	## strongroom with the dungeon's one chest and a champion to guard it; off to the other, a spring. What the place is cut from and dressed with is the zone's own (DB.DUNGEON).
+	var slot := int(p.slot); var W := DB.DELVE_W; var H := DB.DELVE_H; var bx := (slot % DB.DELVE_ROW) * W; var by := OH + (slot / DB.DELVE_ROW) * H
+	var b := String(p.biome); var D: Dictionary = DB.DUNGEON[b]; var rng := RandomNumberGenerator.new(); rng.seed = hash([int(G.state.seed), "delve", b])
+	var bi := ALLB.find(b); var wall: int = gi[String(D.wall)]; var fl: int = gi[String(D.floor)]; var alt: int = gi[String(D.alt)]; var halls: bool = String(D.style) == "halls"; var salt := float(rng.randi_range(0, 999))
+	for cy in range(by / 16, (by + H) / 16):
+		for cxx in range(bx / 16, (bx + W) / 16): cgen[cy * CW + cxx] = 1
+	for y in range(by, by + H):
+		for x in range(bx, bx + W):
+			_put(x, y, wall, bi, 1); placed.erase(y * N + x)
+	_dw = W; _dh = H; _dg = PackedByteArray(); _dg.resize(W * H); _dg.fill(0)
+	# ---- the chambers: the way in at the bottom, a forecourt, two below, one in the middle, two above, the leader's hall, and the boss at the top
+	var flip := rng.randf() < 0.5; var swap := rng.randf() < 0.5
+	var entry := Vector2i(W / 2, H - 12); var fore := Vector2i(W / 2 + rng.randi_range(-3, 3), 216)
+	var rooms: Array[Vector2i] = [Vector2i(50 + rng.randi_range(-3, 3), 208 + rng.randi_range(-2, 2)), Vector2i(158 + rng.randi_range(-3, 3), 208 + rng.randi_range(-2, 2)), Vector2i(104 + rng.randi_range(-5, 5), 158 + rng.randi_range(-2, 2)),
+		Vector2i(50 + rng.randi_range(-3, 3), 106 + rng.randi_range(-2, 2)), Vector2i(158 + rng.randi_range(-3, 3), 106 + rng.randi_range(-2, 2)), Vector2i(104 + rng.randi_range(-4, 4), 64)]
+	var size: Array[Vector2i] = []
+	for i in 6:                                                       # every one of them has five times the floor of the largest chamber the old dungeons had, and more
+		if halls: size.append(Vector2i(rng.randi_range(28, 29), 19) if i == 2 else (Vector2i(30, 17) if i == 5 else Vector2i(rng.randi_range(26, 27), 18)))
+		else: size.append(Vector2i(rng.randi_range(30, 32), rng.randi_range(20, 21)) if i == 2 else (Vector2i(31, 17) if i == 5 else Vector2i(rng.randi_range(29, 30), rng.randi_range(20, 21))))
+	var boss_c := Vector2i(rooms[5].x + rng.randi_range(-3, 3), 22); var gate_y := 40
+	var nook := Vector2i(22 if flip else W - 22, 157 + rng.randi_range(-3, 3)); var well := Vector2i(W - 22 if flip else 22, 157 + rng.randi_range(-3, 3))
+	_dig_room(entry, 7, 4, halls, salt); _dig_room(fore, 13, 8, halls, salt + 11.0)
+	for i in 6: _dig_room(rooms[i], size[i].x, size[i].y, halls, salt + i * 37.0)
+	_dig_room(boss_c, 30, 12, halls, salt + 400.0); _dig_room(nook, 8, 6, halls, salt + 71.0); _dig_room(well, 8, 6, halls, salt + 83.0)
+	var links := [[entry, fore], [fore, rooms[0]], [fore, rooms[1]], [rooms[0], rooms[2]], [rooms[1], rooms[2]], [rooms[0], rooms[3]], [rooms[1], rooms[4]], [rooms[2], rooms[3]], [rooms[2], rooms[4]], [rooms[3], rooms[5]], [rooms[4], rooms[5]], [nook, rooms[2]], [well, rooms[2]]]
+	for k in links.size(): _dig_way(Vector2(links[k][0]), Vector2(links[k][1]), halls, salt + k * 1.7, 2.6 if k == 0 or k >= 11 else (3.6 if halls else 6.2))
+	for y in range(37, 44):                                           # between the leader's hall and the boss there is rock from wall to wall...
+		for x in range(3, W - 3): _dg[y * W + x] = 0
+	for y in range(boss_c.y, rooms[5].y + 1):                         # ...and one straight passage through it, three wide: the gate fills it
+		for x in range(boss_c.x - 1, boss_c.x + 2): _dig(x, y, 2)
+	# ---- pools, where the zone has them: off the way through, so the way is never cut
+	var liquid: int = gi[String(D.pool)] if String(D.pool) != "" else -1
+	for k in int(D.pools) * 3:
+		var ri := rng.randi_range(0, 5); var pc := rooms[ri] + Vector2i(rng.randi_range(-size[ri].x + 4, size[ri].x - 4), rng.randi_range(-size[ri].y + 3, size[ri].y - 3)); var prx := rng.randf_range(2.4, 5.5); var pry := rng.randf_range(1.8, 3.8)
+		for y in range(pc.y - 7, pc.y + 8):
+			for x in range(pc.x - 7, pc.x + 8):
+				if x < 4 or y < 4 or x >= W - 4 or y >= H - 4 or _dg[y * W + x] != 1: continue
+				var near_way := false
+				for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2)]:
+					if _dg[(y + d.y) * W + x + d.x] == 2: near_way = true
+				var ex := float(x - pc.x) / prx; var ey := float(y - pc.y) / pry
+				if not near_way and ex * ex + ey * ey <= 1.0 + 0.3 * n_det.get_noise_2d(x * 3.0 + salt, y * 3.0): _dg[y * W + x] = 3
+	var plan := PackedByteArray(); plan.resize(W * H)                   # the same thing as a chart, for the corner of the screen: rock, floor, pool
+	for y in H:
+		for x in W:
+			var v := _dg[y * W + x]; plan[y * W + x] = v
+			if v == 3: _put(bx + x, by + y, liquid, bi, 1)
+			elif v > 0: _put(bx + x, by + y, fl, bi, 0)
+	# ---- a second floor, in patches
+	var all_rooms: Array[Vector2i] = [entry, fore]; all_rooms.append_array(rooms); all_rooms.append(boss_c); all_rooms.append(nook); all_rooms.append(well)
+	var all_size: Array[Vector2i] = [Vector2i(7, 4), Vector2i(13, 8)]; all_size.append_array(size); all_size.append(Vector2i(30, 12)); all_size.append(Vector2i(8, 6)); all_size.append(Vector2i(8, 6))
+	for ri in all_rooms.size():
+		var c: Vector2i = all_rooms[ri]; var sz: Vector2i = all_size[ri]
+		for k in (5 if sz.x >= 20 else 2):
+			var ac := c + Vector2i(rng.randi_range(-sz.x + 3, sz.x - 3), rng.randi_range(-sz.y + 2, sz.y - 2)); var arx := rng.randf_range(2.5, 6.5); var ary := rng.randf_range(1.8, 4.2)
+			for y in range(ac.y - 8, ac.y + 9):
+				for x in range(ac.x - 8, ac.x + 9):
+					if x < 3 or y < 3 or x >= W - 3 or y >= H - 3: continue
+					var ex := float(x - ac.x) / arx; var ey := float(y - ac.y) / ary
+					if _dg[y * W + x] in [1, 2] and ex * ex + ey * ey <= 1.0 + 0.4 * n_det.get_noise_2d(x * 3.0, y * 3.0 + salt): ground[(by + y) * N + bx + x] = alt
+	for y in range(boss_c.y + 3, rooms[5].y - 2):                     # and a strip of it from the leader's hall up through the gate: the one path in the place, and it leads to the boss
+		for x in range(boss_c.x - 1, boss_c.x + 2):
+			if _dg[y * W + x] == 2: ground[(by + y) * N + bx + x] = alt
+	# ---- who is down here. Bands of two or three, all through the place. A camp chamber is held by the zone's folk (f1, f2), a den by its monsters (mA the
+	# lesser, mB the greater); the middle chamber has both. Their leader (f3) keeps the hall with his guard.
+	var danger := int(G.biome_level.get(b, 1)); var big_b: bool = int(DB.species[G.zone_foe(b, "mB")].tier) >= 3; var more: bool = danger >= 4
+	var camp_lo := [["f1", "f1"], ["f1", "f1"], ["f1", "f2"] if more else ["f1", "f1"]]; var den_lo := [["mA", "mA"], ["mA", "mA"], ["mA", "mA"] if more else ["mA"]]
+	var camp_hi := [["f2", "f2", "f1"], ["f2", "f1", "f1"], ["f2", "f1"]]; var den_hi := [["mB"] if big_b else ["mB", "mB"], ["mA", "mA", "mA"], ["mA", "mA"] if big_b else ["mB", "mA"]]
+	var hub := [["f1", "f1", "f2"], ["mA", "mA"], ["f2", "f1"], ["mB"] if big_b else ["mB", "mA"]]
+	var guard := [["f3", "f2", "f1", "f1"], ["f2", "f1", "f1"], ["f2", "f1", "f2"] if more else ["f2", "f1"]]
+	var theme: Array = ["den", "camp", "hub", "camp", "den", "hall"] if swap else ["camp", "den", "hub", "den", "camp", "hall"]
+	var info := {"slot": slot, "kind": "delve", "biome": b, "poi": int(p.id), "rect": Rect2i(bx, by, W, H), "level": G.level_of(b), "vault": false, "pois": [], "entry": Vector2i(bx + entry.x, by + entry.y), "spoils": false,
+		"hall": Vector2i(bx + rooms[5].x, by + rooms[5].y), "lair": Vector2i(bx + boss_c.x, by + boss_c.y), "plan": plan, "rooms": [], "foes": 0}
+	for i in 6: info.rooms.append({"c": Vector2i(bx + rooms[i].x, by + rooms[i].y), "rx": size[i].x, "ry": size[i].y, "theme": theme[i]})
+	var band := func(at: Vector2i, who: Array, up: int, more_: Dictionary = {}) -> void:
+		var n: int = info.pois.size() + 1
+		var q := {"id": "%d:r%d" % [slot, n], "kind": "room", "i": n, "tx": bx + at.x, "ty": by + at.y, "who": who, "up": up, "rx": 3.0, "ry": 2.4, "done": false, "see": 400.0}
+		q.merge(more_); info.pois.append(q); info.foes = int(info.foes) + who.size()
+	for i in 6:
+		var sets: Array = {"camp": camp_lo if i < 2 else camp_hi, "den": den_lo if i < 2 else den_hi, "hub": hub, "hall": guard}[theme[i]]
+		var a0 := rng.randf() * TAU
+		for k in sets.size():
+			var at := rooms[i]
+			if not (theme[i] == "hall" and k == 0):                       # the leader stands in the middle of his hall; everyone else is out toward the walls
+				var ang := a0 + TAU * k / float(sets.size()) + rng.randf_range(-0.3, 0.3); var far := rng.randf_range(0.42, 0.6)
+				at = _dug_near(rooms[i] + Vector2i(int(cos(ang) * size[i].x * far), int(sin(ang) * size[i].y * far)), 1, 6)
+			band.call(at, sets[k], 0 if i < 3 else 1, {"in": i, "vermin": 1 if theme[i] == "den" and k == 0 else 0, "chief": theme[i] == "hall" and k == 0})
+	for sx in [50, 158]: band.call(_dug_near(Vector2i(sx, 157), 2, 16), ["mA", "mA"], 0, {"in": -1})      # and something is always loose in the side passages
+	band.call(nook + Vector2i(0, 1), ["mB"] if big_b else ["f2", "f2"], 1, {"in": -2, "elite": true})    # the champion, in front of the chest
+	var gate_tiles := []
+	for x in range(boss_c.x - 1, boss_c.x + 2): gate_tiles.append(Vector2i(bx + x, by + gate_y)); solid[(by + gate_y) * N + bx + x] = 1
+	info.pois.append({"id": "%d:gate" % slot, "kind": "dgate", "tx": bx + boss_c.x, "ty": by + gate_y, "tiles": gate_tiles, "shut": true})
+	info.pois.append({"id": "%d:boss" % slot, "kind": "dboss", "tx": bx + boss_c.x, "ty": by + boss_c.y, "done": false})
+	info.pois.append({"id": "%d:exit" % slot, "kind": "stairs", "tx": info.entry.x, "ty": info.entry.y})
+	info.pois.append({"id": "%d:spring" % slot, "kind": "spring", "tx": bx + well.x, "ty": by + well.y, "biome": b})
+	# ---- dressing. Against the walls: what the zone's folk keep there, their lights, tents and banners where they sleep. On the floor: bones in a den, pillars
+	# in a built hall, standing rocks in a dug one. One chest in the whole place, at the back of the strongroom.
+	var stand: Array = D.stand; var light := String(D.light); var lamp := "brazier" if halls and light == "torch" else light
+	var rocks: Array = stand.filter(func(s): return String(s).begins_with("rock_") or String(s) in ["icespike", "crystal_p", "crystal_c", "stump", "cairn", "tree_shroomtree0", "tree_shroomtree1"])
+	var back_all: Array[Vector2i] = []                                # floor with rock to the north of it: where things stand against the wall, facing you
+	for y in range(5, H - 5):
+		for x in range(5, W - 5):
+			if _dg[y * W + x] == 1 and _dg[(y - 1) * W + x] == 0 and _dg[(y + 1) * W + x] in [1, 2] and _dg[y * W + x - 1] == 1 and _dg[y * W + x + 1] == 1: back_all.append(Vector2i(x, y))
+	var used: Array[Vector2i] = []
+	for ri in all_rooms.size():
+		var c: Vector2i = all_rooms[ri]; var sz: Vector2i = all_size[ri]; var back: Array[Vector2i] = []
+		for t in back_all:
+			if absi(t.x - c.x) <= sz.x + 3 and absi(t.y - c.y) <= sz.y + 3: back.append(t)
+		for k in range(back.size() - 1, 0, -1):
+			var j := rng.randi_range(0, k); var tmp := back[k]; back[k] = back[j]; back[j] = tmp
+		var set_down := func(id: String, apart := 3) -> bool:
+			for t in back:
+				var ok := true
+				for u in used:
+					if absi(u.x - t.x) < apart and absi(u.y - t.y) < 2: ok = false
+				if ok and _deco(bx + t.x, by + t.y, id): used.append(t); return true
+			return false
+		var on_floor := func(id: String, tries := 6) -> bool:
+			for k in tries:
+				var q := c + Vector2i(rng.randi_range(-sz.x + 3, sz.x - 3), rng.randi_range(-sz.y + 2, sz.y - 2))
+				if _dg[q.y * W + q.x] == 1 and _dg[(q.y + 1) * W + q.x] == 1 and _dg[(q.y - 1) * W + q.x] == 1 and _deco(bx + q.x, by + q.y, id): return true
+			return false
+		var kind: String = "entry" if ri == 0 else ("fore" if ri == 1 else (String(theme[ri - 2]) if ri <= 7 else ("boss" if ri == 8 else ("nook" if ri == 9 else "well"))))
+		if halls and sz.x >= 20 and kind != "boss":                    # a built hall has pillars: two rows down its length. The boss's own chamber is kept clear to fight in
+			for ox in range(8, sz.x - 3, 8):
+				for sgn in [-1, 1]:
+					for py in [c.y - sz.y / 2, c.y + sz.y / 2]:
+						var px: int = c.x + sgn * ox
+						if _dg[py * W + px] == 1 and _dg[(py + 1) * W + px] == 1: _deco(bx + px, by + py, "pillar_" + b)
+		elif not halls and sz.x >= 20 and kind != "boss" and not rocks.is_empty():        # a dug one has rock left standing in it
+			for k in 5: on_floor.call(String(rocks[rng.randi_range(0, rocks.size() - 1)]))
+		match kind:
+			"boss":
+				for k in 6: set_down.call("banner_" + b, 5)
+				if lamp != "":
+					for k in 4: set_down.call(lamp, 6)
+			"camp", "hall":
+				for k in (3 if kind == "hall" else 2): set_down.call("tent_" + b, 5); set_down.call("banner_" + b, 4)
+				if kind == "hall" or ri >= 5: set_down.call("cage")
+				for off in [Vector2i(4, 2), Vector2i(-4, 2), Vector2i(4, -2), Vector2i(-4, -2)]:
+					if _dg[(c.y + off.y) * W + c.x + off.x] in [1, 2] and _deco(bx + c.x + off.x, by + c.y + off.y, "campfire"): break
+				for k in rng.randi_range(4, 6): set_down.call(String(stand[rng.randi_range(0, stand.size() - 1)]))
+			"den":
+				for k in 9: on_floor.call("bone_pile" if k < 2 else ("bones" if k % 2 == 0 else "skull"), 4)
+				for k in rng.randi_range(2, 3): set_down.call(String(stand[rng.randi_range(0, stand.size() - 1)]))
+			"hub":
+				for k in rng.randi_range(6, 8): set_down.call(String(stand[rng.randi_range(0, stand.size() - 1)]))
+			"fore":
+				for k in 2: set_down.call(String(stand[rng.randi_range(0, stand.size() - 1)]))
+			"nook":
+				var best := Vector2i(-1, -1)
+				for t in back:
+					if not placed.has((by + t.y) * N + bx + t.x) and (best.x < 0 or absi(t.x - c.x) < absi(best.x - c.x)): best = t
+				if best.x >= 0: info.pois.append({"id": "%d:c0" % slot, "kind": "chest", "tx": bx + best.x, "ty": by + best.y, "biome": b}); used.append(best)
+				for k in 2: set_down.call("urn" if halls else "crate")
+		if lamp != "" and kind != "boss":
+			for k in (4 if sz.x >= 20 else 1): set_down.call(lamp, 7)
+		if ri in [2, 3, 5, 6]: set_down.call(String(DB.ORE_NODE[G.region_of(b)]))      # every dungeon has ore in its walls: its region's own (0.91.0)
+	if lamp != "":                                                    # and the passages between are lit too, so the next chamber is never a guess
+		var lit: Array[Vector2i] = []
+		for t in back_all:
+			var in_room := false
+			for ri in all_rooms.size():
+				if absi(t.x - all_rooms[ri].x) <= all_size[ri].x + 3 and absi(t.y - all_rooms[ri].y) <= all_size[ri].y + 3: in_room = true
+			if in_room: continue
+			var ok := true
+			for u in lit:
+				if absi(u.x - t.x) + absi(u.y - t.y) < 14: ok = false
+			if ok and _deco(bx + t.x, by + t.y, lamp): lit.append(t)
+	var strew: Dictionary = D.strew; var total := 0.0
+	for id in strew: total += float(strew[id])
+	for y in range(4, H - 4):
+		for x in range(4, W - 4):
+			if _dg[y * W + x] != 1 or rng.randf() > 0.03 or placed.has((by + y) * N + bx + x): continue
+			var r := rng.randf() * total
+			for id in strew:
+				r -= float(strew[id])
+				if r <= 0.0: _deco(bx + x, by + y, String(id)); break
+	return info
+
+# ------------------------------------------------------------------ effects
+func fx(sheet: String, frames: int, pos: Vector2, rot := 0.0, col := Color.WHITE, fps := 24.0, scale_ := 1.0, parent: Node = null) -> Node2D:
+	## 0.92.0: drawn in code at the size and angle it is shown, in whole pixels and palette colours (FxBurst): the old sheets were
+	## stretched and turned to fit, which broke their pixels. Dust still lies on the ground (0.59.1): under trees, bushes and everyone.
+	var b := FxBurst.spawn(self, sheet, pos, col, {"life": frames / maxf(1.0, fps), "size": scale_, "rot": rot})
+	if parent != null and b.get_parent() != parent: b.reparent(parent)
+	return b
+
+func puff(pos: Vector2, n: int, col: Color, spread := 14.0, life := 0.35) -> void:
+	FxBurst.spawn(self, "puff", pos, col, {"size": float(n), "length": spread, "life": life})      # 0.92.0: motes in whole pixels that fade down their own colour (they were stretched squares going see-through)
+
+func number(pos: Vector2, text: String, col: Color, big := false) -> void:
+	Net.tell("num", [pos, text, col, big])
+	if not G.settings.numbers and text.is_valid_int(): return
+	var l := Label.new(); l.text = text; l.theme = DB.theme; l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_outline_color", Color("1a1220")); l.add_theme_constant_override("outline_size", 3)
+	if big: l.add_theme_font_override("font", DB.fonts["Jersey20-Regular"]); l.add_theme_font_size_override("font_size", 20)
+	l.position = pos + Vector2(randf_range(-6, 6) - text.length() * 3, -22); fx_root.add_child(l)
+	var tw := l.create_tween().set_parallel(true)
+	tw.tween_property(l, "position:y", l.position.y - 18, 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	l.pivot_offset = Vector2(text.length() * 3, 8); l.scale = Vector2(1.7, 1.7) if big else Vector2(1.3, 1.3)
+	tw.tween_property(l, "scale", Vector2.ONE, 0.16).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	tw.tween_property(l, "modulate:a", 0.0, 0.25).set_delay(0.4)
+	tw.chain().tween_callback(l.queue_free)
+
+func kick(dir: Vector2, amount: float) -> void:
+	kick_v += dir.normalized() * amount
+	if kick_v.length() > 9.0: kick_v = kick_v.normalized() * 9.0
+
+func spray(pos: Vector2, dir: Vector2, n: int, col: Color, speed := 90.0, arc := 0.8) -> void:
+	## Sparks thrown the way the blow was going: a cone, fast at first, gone in a third of a second.
+	FxBurst.spawn(self, "spray", pos, col, {"size": float(n), "dir": dir.normalized() if dir != Vector2.ZERO else Vector2.RIGHT, "rot": arc, "length": speed, "life": 0.36})      # 0.92.0: each spark a short streak along its flight, in whole pixels
+
+func slashmark(pos: Vector2, dir: Vector2, length: float, col := Color.WHITE) -> void:
+	## The cut itself: a bright line across the target for three frames. 0.92.0: a blade of light pointed at both ends, in whole pixels (it was a smooth Line2D).
+	FxBurst.spawn(self, "cut", pos, col, {"dir": dir.normalized() if dir != Vector2.ZERO else Vector2.RIGHT, "length": length, "life": 0.1})
+
+func hitstop(t: float, shake_amt := 2.0) -> void:
+	freeze = max(freeze, t); shake = max(shake, shake_amt)
+
+func region_here(pos: Vector2) -> int:
+	## Which of the four regions a place belongs to: a dungeon or cave to the zone above it, the city to the first.
+	var b: String = String(zone.get("biome", "")) if not zone.is_empty() and String(zone.get("biome", "")) != "" else biome_at(pos)
+	return G.region_of(b) if DB.BIOMES.has(b) else 0
+func drop_item(id: String, pos: Vector2, inst := {}, exact := false) -> void:
+	## exact (0.91.0): drop just this, as a node does; otherwise ore, hide and scale become the region's own.
+	if DB.REGION_RAW.has(id) and not exact: id = String(DB.REGION_RAW[id][region_here(pos)])      # 0.80.0: ore, hide and scale are the region's own
+	if id == "gold":                                                  # coins on the ground are whole gold: a few tenths are a chance of one piece (Coin.roll)
+		inst = inst.duplicate(); inst["n"] = Coin.roll(int(inst.get("n", 1)))
+		if int(inst.n) <= 0: return
+	var p := Pickup.new(); p.world = self; p.item = id; p.inst = inst; p.position = pos; ents.add_child(p)
+
+func _daylight() -> void:
+	lighting.daylight()                                              # 0.92.0: ambient light and how much each light counts, by place and hour (src/lighting.gd)
+
+func store_player() -> void:
+	var pos := player.position if zone.is_empty() or in_shop() else return_pos
+	G.state.player.x = pos.x; G.state.player.y = pos.y; G.state.player.hp = player.hp

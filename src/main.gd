@@ -1,0 +1,95 @@
+extends Node
+## Switches between the title screen and the game, and draws the mouse cursor.
+
+var title: Control
+var world: World
+var hud: Hud
+var cursor: Sprite2D
+var loading: Control
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var cl := CanvasLayer.new(); cl.layer = 100; add_child(cl)
+	cursor = Sprite2D.new(); cursor.centered = false; cursor.texture = DB.t("ui/cursor"); cl.add_child(cursor)
+	if DisplayServer.get_name() != "headless": Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	G.set_meta("aim", false)
+	get_tree().set_auto_accept_quit(false)
+	if OS.has_feature("arcade") or "--arcade" in OS.get_cmdline_user_args():      # the station workshop: every machine to try, and none of the game round it
+		G.set_meta("bot", true); G.new_game("Workshop", "meadow", 4242, 9); var ar := Arcade.new(); ar.name = "Arcade"; add_child(ar)
+		if "--arcade-peek" in OS.get_cmdline_user_args(): add_child(load("res://tests/arcade_peek.gd").new())
+		return
+	show_title()
+	if "--loadall" in OS.get_cmdline_user_args():
+		for dir in ["res://src", "res://tests"]:
+			for f in DirAccess.get_files_at(dir):
+				if f.ends_with(".gd"): load(dir + "/" + f)
+		get_tree().quit()
+	if "--autostart" in OS.get_cmdline_user_args():
+		G.new_game("Larkspur", "meadow", 4242, 9); start_game(true)
+	if "--ringsim91" in OS.get_cmdline_user_args(): add_child(load("res://tests/ringsim91.gd").new()); return      # 0.91.0
+	if "--ringsim3" in OS.get_cmdline_user_args(): add_child(load("res://tests/ringsim3.gd").new()); return
+	if "--ringsim2" in OS.get_cmdline_user_args(): add_child(load("res://tests/ringsim2.gd").new()); return
+	if "--ringsim" in OS.get_cmdline_user_args(): add_child(load("res://tests/ringsim.gd").new())
+	if "--peek" in OS.get_cmdline_user_args(): G.set_meta("bot", true); add_child(load("res://tests/peek.gd").new()); return
+	if "--smoke" in OS.get_cmdline_user_args(): G.set_meta("bot", true); add_child(load("res://tests/smoke.gd").new())
+	for la in OS.get_cmdline_user_args():
+		if la.begins_with("--loadtest="):
+			G.set_meta("bot", true); var lok := G.load_game(int(la.substr(11)))
+			print("LOADTEST loaded ", lok, " version ", G.state.get("version"), " town ", G.state.get("town_name"), " buildings ", G.state.get("buildings", []).size(), " roads ", G.state.get("roads", []).size(), " cards ", G.state.get("cards", []).size(), " bag ", G.bag().items, " stock potions ", G.count("potion"), " stock kinds ", G.state.items.size())
+			if lok:
+				start_game(false); await get_tree().create_timer(5.0).timeout
+				print("LOADTEST world running ", world != null and world.player != null, " perks ", G.state.player.perks, " day ", G.state.day); G.save_game()
+				if "--shot" in OS.get_cmdline_user_args(): DirAccess.make_dir_recursive_absolute("/tmp/peek"); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("/tmp/peek/loaded.png")
+			get_tree().quit(); return
+	if "--nethost" in OS.get_cmdline_user_args() or "--netjoin" in OS.get_cmdline_user_args(): G.set_meta("bot", true); add_child(load("res://tests/nettest.gd").new()); return
+	if "--critic2" in OS.get_cmdline_user_args(): G.set_meta("bot", true); add_child(load("res://tests/critic2.gd").new()); return
+	if "--critic" in OS.get_cmdline_user_args(): G.set_meta("bot", true); add_child(load("res://tests/critic.gd").new()); return
+	if "--playtest" in OS.get_cmdline_user_args(): G.set_meta("bot", true); add_child(load("res://tests/playbot.gd").new())
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		if world != null and world.player != null: world.store_player(); G.save_game()
+		get_tree().quit()
+
+func _input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and (e.keycode == KEY_F11 or (e.keycode == KEY_ENTER and e.alt_pressed)):
+		G.toggle_fullscreen(); get_viewport().set_input_as_handled()
+
+func _process(_dt: float) -> void:
+	var aim: bool = G.get_meta("aim", false) and world != null
+	cursor.texture = DB.t("ui/crosshair") if aim else DB.t("ui/cursor")
+	cursor.position = get_viewport().get_mouse_position() - (Vector2(7, 7) if aim else Vector2.ZERO)
+
+func show_title() -> void:
+	if Net.on: Net.leave()                                            # leaving a shared game, or closing one
+	if world != null: world.queue_free(); world = null
+	if hud != null: hud.queue_free(); hud = null
+	G.set_meta("aim", false); get_tree().paused = false
+	title = load("res://src/title.gd").new(); title.main = self; add_child(title); Sfx.music("music_title")
+
+func new_game_plus() -> void:
+	get_tree().paused = false; hud.paused = false
+	G.new_game_plus(); world.queue_free(); world = null; hud.queue_free(); hud = null
+	await get_tree().process_frame
+	start_game(true)
+
+func _net_closed(why: String) -> void:
+	if world != null: show_title(); await get_tree().process_frame
+	if title != null and title.has_method("say"): title.say(why)
+
+func start_game(first_time: bool) -> void:
+	if not Net.closed.is_connected(_net_closed): Net.closed.connect(_net_closed)
+	if title != null: title.queue_free(); title = null
+	loading = ColorRect.new(); loading.color = Color("1e1a40"); loading.set_anchors_preset(Control.PRESET_FULL_RECT); loading.theme = DB.theme
+	var l := UIKit.label("Loading the world...", "TitleLight"); l.set_anchors_preset(Control.PRESET_CENTER); l.position = Vector2(250, 170); loading.add_child(l)
+	var cl := CanvasLayer.new(); cl.layer = 50; cl.add_child(loading); add_child(cl)
+	await get_tree().process_frame; await get_tree().process_frame
+	world = World.new(); add_child(world)
+	hud = Hud.new(); hud.world = world; world.hud = hud; add_child(hud)
+	world.setup(first_time)
+	if not first_time: G.apply_offline()
+	hud.setup(); G.changed.emit(); G.journal_changed.emit()
+	if first_time: G.save_game(); G.tip("move", "WASD to move. Left mouse to attack."); G.tip("door", "The bottom door leads to the street."); G.tip("skills", "Skill points to spend: press %s. Use abilities with 1 to 6." % G.key_name("skills")); G.tip("journal", "Your goal is under your health bar. %s shows them all." % G.key_name("journal")); G.tip("dash", "Space to dash. Right mouse to block."); G.tip("day", "The shop is open %s to %s. Your bed is upstairs." % [G.clock_text(DB.DAY_START), G.clock_text(DB.SHOP_CLOSE)]); G.tip("shopmenu", "Press %s for the shop menu." % G.key_name("shop"))
+	cl.queue_free()
+	if first_time and int(G.state.ngplus) == 0 and not G.has_meta("bot"): hud.slides(DB.INTRO, func(): pass, G.state.town_name)
+	elif first_time and int(G.state.ngplus) > 0: G.toast.emit("New Game+ %d. Every zone is %d danger levels higher." % [G.state.ngplus, 4 * int(G.state.ngplus)], "star")

@@ -1,0 +1,966 @@
+class_name Player
+extends Node2D
+## The tamer. Movement and combat follow the Sephiria model: mouse-aimed combo swings,
+## limited dash charges with brief invulnerability, guard and parry on the special button,
+## and defensive moves that cancel into stronger follow-ups.
+
+enum { MOVE, ATTACK, DASH, GUARD, CHARGE, STANCE, CHANNEL, DEAD, CAST }
+const RADIUS := 5.0
+const SPEED := 92.0
+const DASH_SPEED := 340.0
+const DASH_TIME := 0.16
+const IFRAME := 0.22
+const PARRY_WINDOW := 0.20
+
+var world
+var hp := 100.0
+var mana := 50.0
+var state := MOVE
+var vel := Vector2.ZERO
+var knock := Vector2.ZERO
+var aim := Vector2.RIGHT
+var dead := false
+var iframes := 0.0
+var dash_charges := 2
+var dash_max := 2
+var dash_cd := 0.0
+var dash_t := 0.0
+var dash_dir := Vector2.RIGHT
+var since_dash := 9.0
+var ghost_t := 0.0
+var combo := 0
+var combo_reset := 0.0
+var atk_t := 0.0
+var atk := []
+var atk_dir := Vector2.RIGHT
+var atk_coef := 1.0
+var atk_hit := []
+var atk_props_done := false
+var atk_full := false
+var buffered := 0.0
+var guard_t := 0.0
+var charge_t := 0.0
+var stance_t := 0.0
+var empower := 0.0
+var fury := 0.0
+var ammo := 3
+var reload := 0.0
+var potion_cd := 0.0
+var channel_t := 0.0
+var channel_target = null
+var quake := false
+var swing_from := 0.0
+var swing_to := 0.0
+var atk_wind := 0.0          # the wind-up before a swing: short, but it is what gives the blow its weight
+var smear_t := 9.0           # time since the swing ended, for the fading blade trail
+var smear_reach := 40.0
+var smear_heavy := false
+var landed := 0.0            # 1 at the moment a blow lands, falling to 0: the body recoils with it
+var spin := 0.0
+var anim_t := 0.0
+var hurt_t := 0.0
+var unhurt := 0.0               # seconds since the last blow landed: after a while out of harm you catch your breath
+var step_t := 0.0
+var respawn_t := 0.0
+var pad_aim := Vector2.ZERO
+var last_mp := Vector2.ZERO
+var parries := 0            # counters read by the playtest bot
+var blocks := 0
+var hits_taken := 0
+var burn_t := 0.0
+var burn_dmg := 0.0
+var chill_t := 0.0
+var snare_t := 0.0              # netted: you can barely move
+var dash_from := Vector2.ZERO
+var last_dash_len := 0.0
+var auto_aim := Vector2.ZERO      # set by the automated playtest in place of the mouse
+
+# ---- abilities: the three on the bar, their cooldowns, and what is left of anything they put on you
+var skill_cd := {}              # ability id -> seconds until it can be used again
+var cast_kind := ""             # the ability being carried out, while it holds the body: "rush" or "slam"
+var cast_t := 0.0
+var cast_len := 0.0
+var cast_dir := Vector2.RIGHT
+var cast_from := Vector2.ZERO
+var cast_dmg := 0.0
+var cast_hit := []
+var cast_hop := 0.0             # how far off the ground a leap has the body, in pixels
+var rage_t := 0.0               # War Cry
+var ambush_t := 0.0; var ambush_more := 0.0      # Shadowstep: the next blow is a sure critical one, and this much heavier
+var blade_t := 0.0              # Spellblade: an ability has just been used, and the next blow carries it
+var thorn_t := 0.0; var thorn_dmg := 0.0; var thorn_flash := 0.0      # Thorn Guard
+var summons := 0                # how many of your own are out: the wolf, the totem
+var rage_mult := 1.0
+var ward_hp := 0.0              # Ward: damage it will still take for you
+var ward_t := 0.0
+var ward_flash := 0.0
+var ember_t := 0.0
+
+var body: Sprite2D
+var rig: Node2D                 # everything of the tamer that is drawn, bar the shadow: lifted as one when they sit a mount
+var riding := false             # on a mount (see DB.MOUNTS): faster, and hands off the sword
+var mount_spr: Sprite2D         # the mount's body below the rider, drawn over their legs
+var mount_back: Sprite2D
+var seat_legs: Node2D           # the rider's legs astride the mount, drawn over its flank
+var leg_cols := [[], []]          # trousers, boots: [line, shade, mid, light] of each (0.92.0)
+var mount_f := 0
+var mount_row := 0
+var mount_flip := false
+var mount_id := ""              # which mount the sprite is showing
+var mount_t := 0.0              # its walk cycle
+var mount_hop := 0.0            # the little jump of getting up or down, 1 fading to 0
+var mount_cd := 0.0             # a moment before you can get up again after being knocked off
+var hoof_t := 0.0
+var hand: Node2D
+var weapon: Sprite2D
+var shield: Sprite2D
+var lantern: PointLight2D
+# The arms are not part of the body's picture: they are drawn every frame from each shoulder to wherever that hand is,
+# and the hands are put on the grips of what they hold. A weapon is never loose in the air beside the body.
+var tool := ""            # "axe" or "pick" while you are gathering: the weapon is put up and the tool is out
+var tool_hold := 0.0      # how much longer the tool stays out after the last blow
+const TOOL_FOR := {"wood": "axe", "loot": "axe", "stone": "pick", "ore": "pick", "crystal": "pick", "gilt_leaf": "pick", "prism_glass": "pick", "moonsilver": "pick", "starglass": "pick", "azurite": "pick", "sulphur": "pick", "coal": "pick", "mithril_ore": "pick", "adamant_ore": "pick", "salt": "pick", "lapis": "pick", "jet": "pick", "carmine": "pick", "soot": "axe"}
+const GRIP := {"w_axe": [5.0, 0.0], "w_pick": [5.0, 0.0], "w_sword": [4.5, 0.0], "w_greatsword": [9.0, 4.5], "w_dagger": [3.5, 0.0], "w_crossbow": [5.0, 11.0]}      # where the hands close on each weapon: main, second (0: one-handed)
+const BOB := [0, 1, 0, -1, -1, 0, -1, -1, 1, 0, 1, 0, 1, 0, 0, 0, 0]                                                       # how far each body frame sits down, so the shoulders move with it
+const ARM := 6.0                 # length of the upper arm and of the forearm
+const HANG := 4.2                # 0.92.0: how far below its shoulder a hanging hand is, before Looks.scale(): five pixels, as the townsfolk's hands hang
+var hand2: Node2D                # the other hand's weapon: the second dagger
+var weapon2: Sprite2D
+var arms_b: Node2D
+var arms_f: Node2D
+var gloves_f: Node2D            # the front hands again, over what they hold: a fist closes around a grip
+var lz := [1, -1, -1]            # in front of the body (1) or behind it (-1): weapon, second weapon, shield. Never a z_index: the whole figure must sort as one thing against trees and walls
+var arm_data := []               # for each arm: shoulder, hand, in front of the body?, in shade?
+var calm_t := 0.0                # time since the weapon was last used: in the shop it goes on your back
+var body_shadow: Sprite2D
+var worn_spr := {}
+var worn_now := [-1, -1, -1, -1]      # body, head, feet, hands grades last drawn
+var sleeve_col: Array = []; var glove_col: Array = []      # 0.92.0: [line, shade, mid, light] of the sleeves and the hands, from the palette
+var look := {}                   # what this tamer looks like: hair, beard and colours (see Looks)
+const SLEEVE_RAMP := ["", "wood_dark", "iron", "steel", "mithril", "leaf_dark", "adamant"]      # 0.92.0: armored sleeves and gloves by grade, in the grade's own metal (adamant is dark green; starglass the violet ramp named "adamant")
+const GLOVE_RAMP := ["", "wood_dark", "iron", "steel", "mithril", "leaf_dark", "adamant"]
+const INK := Color("1f1a28")     # the line round an arm, as round the figure (the palette's ink)
+
+func _ready() -> void:
+	add_child(Looks.shadow(16, 5))      # 0.92.0: a drawn contact shadow, not a scaled blob
+	var net_o := NetOver.new(); net_o.who = self; net_o.z_index = 4; net_o.visible = false; add_child(net_o)      # 0.57.0: the net, when one has caught them
+	if look.is_empty(): look = Looks.fix(G.state.player.get("look", {}))
+	mount_back = Sprite2D.new(); mount_back.region_enabled = true; mount_back.visible = false; add_child(mount_back)      # the whole mount, behind the rider
+	rig = Node2D.new(); add_child(rig); rig.add_child(Node2D.new())      # a blank first child, where the shadow is in the list stack() sorts
+	body = Sprite2D.new(); body.texture = DB.t("actors/hero_body_0"); body.hframes = 17; body.vframes = 3; body.offset = Vector2(0, -17); body.material = Looks.material(look); rig.add_child(body)
+	mount_spr = Sprite2D.new(); mount_spr.region_enabled = true; mount_spr.visible = false; add_child(mount_spr)      # after the rig: it is drawn over the rider's legs
+	seat_legs = Node2D.new(); seat_legs.visible = false; seat_legs.draw.connect(func(): draw_seat(seat_legs, mount_row, mount_flip, mount_id, leg_cols)); add_child(seat_legs)
+	for nm in ["eyes", "marks", "eyewear", "hair", "beard", "boots", "helm", "hat"]:      # the face, hair, and what is worn on the feet and the head, are laid over the body, frame for frame, and take its colours
+		var o := Sprite2D.new(); o.hframes = 17; o.vframes = 3; o.offset = body.offset; o.visible = false; o.use_parent_material = true; body.add_child(o); worn_spr[nm] = o
+	hand = Node2D.new(); hand.position = Vector2(0, -9); rig.add_child(hand)
+	weapon = Sprite2D.new(); weapon.centered = false; hand.add_child(weapon)
+	hand2 = Node2D.new(); rig.add_child(hand2); weapon2 = Sprite2D.new(); weapon2.centered = false; hand2.add_child(weapon2)
+	arms_b = Node2D.new(); arms_b.draw.connect(_draw_arms.bind(false)); rig.add_child(arms_b)
+	arms_f = Node2D.new(); arms_f.draw.connect(_draw_arms.bind(true)); rig.add_child(arms_f)
+	gloves_f = Node2D.new(); gloves_f.draw.connect(func(): draw_arms(gloves_f, arm_data, true, sleeve_col, glove_col, 2)); rig.add_child(gloves_f)
+	shield = Sprite2D.new(); shield.texture = DB.t("actors/w_shield_g"); shield.hframes = 6; shield.position = Vector2(0, -8); rig.add_child(shield)      # after the arms: it is strapped over the forearm (0.92.0: one picture per grade)
+	body_shadow = Atmosphere.shadow(body.texture, body.offset); body_shadow.hframes = 17; body_shadow.vframes = 3; body.add_child(body_shadow)
+	lantern = world._light(Vector2.ZERO, 2.4, Color(1.0, 0.86, 0.62)); lantern.get_parent().remove_child(lantern); add_child(lantern); lantern.position = Vector2(0, -14); lantern.remove_from_group("night_light"); lantern.add_to_group("lantern_light")
+	hp = min(float(G.state.player.hp), G.max_hp()); mana = G.max_mana()
+	if hp <= 0.0: hp = G.max_hp()
+	refresh_weapon()
+	G.level_up.connect(_on_level)
+
+func _wear() -> void:
+	## Shows what is worn: the body armour is the body's own picture, helm and boots are laid over it, gloves and sleeves are colours.
+	var t := []
+	for slot in ["body", "head", "feet", "hands"]:
+		var gid := G.worn(slot); t.append(int(gid.split("_")[1]) if gid != "" else 0)
+	if t == worn_now: return
+	worn_now = t; body.texture = DB.t(Looks.body_path(look, int(t[0]))); body_shadow.texture = body.texture
+	worn_spr.hat.visible = Looks.hat_on(look, int(t[1]))
+	if worn_spr.hat.visible: worn_spr.hat.texture = DB.t("actors/hero_hat_" + String(look.hat))
+	worn_spr.helm.visible = t[1] > 0; worn_spr.boots.visible = t[2] > 0
+	if t[1] > 0: worn_spr.helm.texture = DB.t("actors/hero_helm_%d" % t[1])
+	if t[2] > 0: worn_spr.boots.texture = DB.t(Looks.boots_path(look, int(t[2])))
+	worn_spr.hair.visible = look.hair != "bald"; worn_spr.beard.visible = look.beard != "none"
+	if look.hair != "bald": worn_spr.hair.texture = DB.t(Looks.hair_path(look, int(t[1])))      # under a helm or a hat only what hangs below its rim shows
+	if look.beard != "none": worn_spr.beard.texture = DB.t("actors/hero_beard_" + String(look.beard))
+	for part in [["eyes", "round"], ["marks", "rosy"], ["eyewear", "none"]]:      # 0.92.11: the eyes' shape, a mark on the face, eyewear
+		var v := String(look.get(part[0], part[1])); worn_spr[part[0]].visible = v != part[1]
+		if v != part[1]: worn_spr[part[0]].texture = DB.t("actors/hero_%s_%s" % [part[0], v])
+	sleeve_col = Looks.look_tones(look, Looks.sleeve(look)) if t[0] == 0 else Looks.ramp_tones(SLEEVE_RAMP[t[0]]); glove_col = Looks.look_tones(look, "skin") if t[3] == 0 else Looks.ramp_tones(GLOVE_RAMP[t[3]])
+
+func set_look(l: Dictionary) -> void:
+	## Changes what the tamer looks like, at once.
+	look = Looks.fix(l); Looks.paint(body.material, look); worn_now = [-1, -1, -1, -1]; _wear()
+
+func _draw_arms(front: bool) -> void:
+	draw_arms(arms_f if front else arms_b, arm_data, front, sleeve_col, glove_col)
+
+static func _shield_side(s: Sprite2D, back: bool) -> void:
+	## 0.92.11: the shield's face, or its back: the same six grades, frame for frame.
+	var tx := DB.t("actors/w_shield_back_g" if back else "actors/w_shield_g")
+	if s.texture != tx: var fr := s.frame; s.texture = tx; s.hframes = 6; s.frame = fr
+
+static func stack(root: Node2D, body_n: Node, parts: Array, lz: Array) -> void:
+	## Puts the pieces of a figure in drawing order by their place among the children. parts: weapon, second weapon, shield, back arms, front arms, front gloves.
+	var order := []
+	if int(lz[0]) < 0: order.append(parts[0])
+	if int(lz[1]) < 0: order.append(parts[1])
+	if int(lz[2]) <= -2: order.append(parts[2])                         # 0.92.11: behind the body and under the arm: a shield seen from behind, the hand on its grip
+	order.append(parts[3])
+	if int(lz[2]) == -1: order.append(parts[2])
+	order.append(body_n); order.append(parts[4])
+	if int(lz[0]) >= 0: order.append(parts[0])
+	if int(lz[1]) >= 0: order.append(parts[1])
+	order.append(parts[5])
+	if int(lz[2]) >= 0: order.append(parts[2])
+	var at := 1                                                           # the shadow stays first
+	for n in order:
+		if n == null: continue
+		if n.get_index() != at: root.move_child(n, at)
+		at += 1
+
+static func draw_arms(node: Node2D, arm_data: Array, front: bool, sleeve_col: Array, glove_col: Array, part := 0) -> void:
+	## Two straight pieces from shoulder to hand, bent at an elbow that hangs down; then the fist, closed on whatever it holds.
+	## 0.92.0: drawn as pixel art, worked out every frame: a sleeve two pixels wide, its lit pixel on the side the light comes from, a
+	## one-pixel line round it in the ink the figure is outlined in, and a fist of nine pixels (three by three). part 2: the fist alone, drawn again over what it holds.
+	if sleeve_col.size() < 4 or glove_col.size() < 4: return
+	for a in arm_data:
+		if bool(a[2]) != front: continue
+		var s := Vector2i((a[0] as Vector2).round()); var h := Vector2i((a[1] as Vector2).round()); var d := Vector2(h - s)
+		var dist: float = min(d.length(), ARM * 2.0 - 0.05); var n := d.normalized().orthogonal()
+		if n.y < 0.0: n = -n
+		var bend := sqrt(max(0.0, ARM * ARM - dist * dist / 4.0))
+		if d.y > 0.0 and absf(d.x) < d.y * 0.6:                           # an arm hanging down: its elbow goes outward, away from the body, never across the chest, and it hardly bends
+			var outw: float = float(a[4]) if a.size() > 4 else 0.0
+			if outw != 0.0: n = Vector2(outw, 0.0); bend = minf(bend, 1.5)
+			if a.size() > 5 and bool(a[5]): bend = 0.0                       # seen from the front or the back a hanging arm is a straight line: its swing is toward us and away, so it only shortens
+		var e := Vector2i((Vector2(s) + d * 0.5 + n * bend).round())
+		var px := {}
+		if part != 2: _limb_px(px, s, e); _limb_px(px, e, h)
+		var fist := []                                                     # 0.92.0 (round 2): a chunky fist of nine pixels round the grip, as the townsfolk's hands
+		for fy in [-1, 0, 1]:
+			for fx in [-1, 0, 1]: fist.append(h + Vector2i(fx, fy))
+		for f in fist: px.erase(f)
+		var all := px.duplicate()
+		for f in fist: all[f] = 2
+		var dk := 1 if bool(a[3]) else 0                                    # the far arm, in shade
+		for q in all:
+			for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				if not all.has(q + o): node.draw_rect(Rect2(Vector2(q + o), Vector2.ONE), INK)
+		for q in px: node.draw_rect(Rect2(Vector2(q), Vector2.ONE), sleeve_col[(3 if px[q] == 1 else 2) - dk])
+		for i in 9:
+			var dd: int = (i % 3) + (i / 3)                                     # lit on its upper left, in shade on its lower right
+			node.draw_rect(Rect2(Vector2(fist[i]), Vector2.ONE), glove_col[maxi(1, (3 if dd <= 1 else (1 if dd >= 4 else 2)) - dk)])
+
+static func _limb_px(px: Dictionary, a: Vector2i, b: Vector2i) -> void:
+	## The pixels of a limb from a to b: a line one pixel wide, doubled across it (1: the pixel toward the light, 0: the other).
+	var d := b - a; var steep := absi(d.y) >= absi(d.x); var n := maxi(absi(d.x), absi(d.y))
+	for i in n + 1:
+		var p := a + Vector2i((Vector2(d) * (float(i) / maxf(1.0, n))).round())
+		px[p] = 1
+		var q := p + (Vector2i(1, 0) if steep else Vector2i(0, 1))
+		if not px.has(q): px[q] = 0
+
+func wdef() -> Dictionary: return DB.WEAPONS[G.state.player.weapon]
+
+func held_path() -> String:
+	## 0.92.0: the strip of angles of the weapon in hand, in its grade: each grade is drawn in its own metal (art_src/art92_people_gear.py).
+	return "actors/wr_%s_%d" % [String(wdef().tex).trim_prefix("w_"), clampi(G.wgrade(), 1, 6)]
+
+func refresh_weapon() -> void:
+	Looks.held(weapon, held_path())                                    # 0.92.0: a finer grade shows its metal in the picture itself, not by a tint
+	Looks.held(weapon2, held_path()); hand2.visible = G.state.player.weapon == "dagger"
+	shield.visible = G.state.player.weapon == "sword"; shield.frame = clampi(G.wgrade(), 1, 6) - 1
+	combo = 0; ammo = 5 if G.has_perk("quiver") else 3; state = MOVE if not dead else DEAD
+
+func _on_level(l: int) -> void:
+	world.fx("ring", 5, position + Vector2(0, -10), 0, Color("ffe08a"), 14.0, 2.0); world.number(position, "Level %d" % l, Color("ffe08a"), true); Sfx.play("level_up"); G.toast.emit("Level %d. Spend your skill point: %s." % [l, G.key_name("skills")], "star")
+
+func on_road() -> bool:
+	## 0.72.0: a road is quicker going than open country.
+	if not world.zone.is_empty(): return false
+	var g: int = world.ground_at(world.tile_of(position)); return g == world.gi.path or g == world.gi.bridge
+const ROAD_PACE := 1.12
+func speed() -> float: return SPEED * (ROAD_PACE if on_road() else 1.0) * (1.0 + G.bonus.speed / 100.0) * (1.0 + G.skill_v("swift") / 100.0) * (0.7 if chill_t > 0.0 else 1.0) * (0.2 if snare_t > 0.0 else 1.0) * (1.0 + (float(G.mount_def(G.mount()).get("speed", 0.0)) if riding else 0.0))
+
+# ---- riding (0.53.0) ----
+func can_ride() -> String:
+	## "" if you can get on your mount here and now, or why not.
+	if G.mount() == "": return "No mount. Bridle & Barley sells them."
+	if dead or state != MOVE: return "Not now."
+	if not world.zone.is_empty(): return "There is no room to ride in here."
+	if mount_cd > 0.0: return "Give it a moment."
+	return ""
+func toggle_mount() -> void:
+	if riding: dismount(); return
+	var why := can_ride()
+	if why != "": G.toast.emit(why, "house"); Sfx.play("error", 0.5); return
+	riding = true; mount_hop = 1.0; hoof_t = 0.0; _put_tool_away(); Sfx.play("thud", 0.5, 0.2); world.fx("dust", 5, position, 0, Color.WHITE, 12.0, 1.2)
+func dismount(thrown := false) -> void:
+	## Down off the mount: on purpose, because you reached for your sword, or because something knocked you off it.
+	if not riding: return
+	riding = false; mount_hop = 1.0; mount_cd = 1.2 if thrown else 0.0; vel = vel.limit_length(SPEED); world.fx("dust", 5, position, 0, Color.WHITE, 12.0, 1.2); Sfx.play("step", 0.6, 0.2)
+static func draw_seat(node: Node2D, row: int, flip: bool, id: String, cols: Array) -> void:
+	## The rider's legs astride the mount, from the hip (the node's origin). Side on: the near thigh forward along its back, the shin down its flank,
+	## the boot at the bottom. From behind: a thigh out to each side and a shin down each flank. From the front the thighs are behind its head.
+	## 0.92.0: drawn as pixel art in the trousers' and boots' own tones, with the line the figure is outlined in.
+	var m: Dictionary = G.mount_def(id)
+	if m.is_empty() or (cols[0] as Array).size() < 4 or (cols[1] as Array).size() < 4: return
+	var cloth: Array = cols[0]; var boot: Array = cols[1]; var px := {}       # Vector2i -> [tones, step]
+	if row == 0:
+		for x in range(-2, 4): px[Vector2i(x, -1)] = [cloth, 3]; px[Vector2i(x, 0)] = [cloth, 2]          # the thigh along its back, lit on top
+		for y in range(1, 5): px[Vector2i(2, y)] = [cloth, 3]; px[Vector2i(3, y)] = [cloth, 2]            # the shin down its flank
+		for x in range(2, 6): px[Vector2i(x, 5)] = [boot, 3 if x < 4 else 2]; px[Vector2i(x, 6)] = [boot, 1]      # the boot, toe forward
+		px[Vector2i(2, 4)] = [boot, 3]; px[Vector2i(3, 4)] = [boot, 2]
+		if flip:
+			var mir := {}
+			for q in px: mir[Vector2i(-q.x - 1, q.y)] = px[q]
+			px = mir
+	else:
+		var g := int(m.girth)
+		for sd in [-1, 1]:
+			var x0: int = g if sd > 0 else -g - 2                               # a knee at each flank, the shin and boot hanging below it
+			for y in range(0, 4): px[Vector2i(x0, y)] = [cloth, 3]; px[Vector2i(x0 + 1, y)] = [cloth, 2]
+			for y in range(4, 6): px[Vector2i(x0, y)] = [boot, 3]; px[Vector2i(x0 + 1, y)] = [boot, 2 if y == 4 else 1]
+	for q in px:
+		for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if not px.has(q + o): node.draw_rect(Rect2(Vector2(q + o), Vector2.ONE), INK)
+	for q in px: node.draw_rect(Rect2(Vector2(q), Vector2.ONE), (px[q][0] as Array)[px[q][1]])
+static func mount_pose(back: Sprite2D, front: Sprite2D, id: String, f: int, row: int, flip: bool) -> void:
+	## Shows mount id at frame f. The whole animal is drawn behind the rider, and the part of it below the cut line again in front of them:
+	## that hides the rider's legs behind its back, and leaves antlers and a raised head behind the rider when they should be.
+	var m: Dictionary = G.mount_def(id)
+	if m.is_empty(): back.visible = false; front.visible = false; return
+	var size := int(DB.species[id].size); var tex := DB.t("creatures/" + id); var cut := int(m.cut_f if row == 1 else m.cut)
+	back.texture = tex; front.texture = tex; back.flip_h = flip; front.flip_h = flip; back.visible = true; front.visible = true
+	back.region_rect = Rect2(f * size, 0, size, size); back.offset = Vector2(0, -size / 2.0 + 3)
+	front.region_rect = Rect2(f * size, size - 3 - cut, size, cut + 3); front.offset = Vector2(0, -cut + (cut + 3) / 2.0)
+func _mount_draw(dt: float, inp: Vector2, row: int) -> void:
+	## The mount under the rider, and the rider lifted onto its back. The mount is one of the zone creatures, with its own frames: standing, walking
+	## side on, coming toward us, going away.
+	mount_hop = maxf(0.0, mount_hop - dt * 4.5); mount_cd = maxf(0.0, mount_cd - dt)
+	var hop := sin(mount_hop * PI) * 7.0
+	var m: Dictionary = G.mount_def(G.mount())
+	if riding and m.is_empty(): riding = false
+	if not riding:
+		mount_spr.visible = false; mount_back.visible = false; seat_legs.visible = false; mount_id = ""; rig.position = Vector2(0, -hop if mount_hop > 0.0 else 0.0).round(); return
+	mount_id = String(m.id)
+	var moving: bool = inp.length() > 0.1 and vel.length() > 8.0
+	if moving: mount_t += dt * (0.6 + vel.length() / 90.0)
+	if row == 0: mount_f = (2 + int(mount_t * 8.0) % 4) if moving else int(anim_t * 1.6) % 2
+	else: mount_f = (11 if row == 1 else 13) + (int(mount_t * 7.0) % 2 if moving else 0)
+	mount_row = row; mount_flip = row == 0 and aim.x < 0.0
+	mount_pose(mount_back, mount_spr, mount_id, mount_f, row, mount_flip)
+	var gait := sin(mount_t * 16.0) if moving else 0.0                  # the rider rises and falls with the stride
+	rig.position = Vector2(0, -float(m.seat_f if row == 1 else m.seat) - hop + gait).round(); mount_spr.position = Vector2(0, -hop * 0.4).round(); mount_back.position = mount_spr.position
+	leg_cols = [Looks.look_tones(look, "legs"), Looks.look_tones(look, "boot") if worn_now[2] <= 0 else Looks.ramp_tones(SLEEVE_RAMP[worn_now[2]])]; seat_legs.position = rig.position + Vector2(0, -6); seat_legs.visible = true; seat_legs.queue_redraw()
+	if moving:
+		hoof_t -= dt
+		if hoof_t <= 0.0: hoof_t = 0.2; Sfx.play("step", 0.4, 0.15); world.fx("dust", 1, position + Vector2(-signf(vel.x) * 6.0, 1), 0, Color.WHITE, 6.0, 0.8)
+
+func haste() -> float: return (1.6 if fury > 0.0 else 1.0) * (1.0 + G.skill_v("quick") / 100.0)
+func crit_chance() -> float: return 5.0 + float(G.bonus.crit) + G.skill_v("precision")
+func on_kill() -> void:
+	## Something you were fighting has gone down.
+	if dead: return
+	if G.skill_rank("thirst") > 0: hp = min(G.max_hp(), hp + G.max_hp() * G.skill_v("thirst") / 100.0)
+	if G.skill_rank("tap") > 0: mana = min(G.max_mana(), mana + G.skill_v("tap"))
+func _aimed_enemy(point: Vector2, reach: float):
+	## The living creature nearest to where you are pointing, if it is within reach of you.
+	var best = null; var bd := 70.0
+	for c in world.creatures:
+		if is_instance_valid(c) and c.state != Creature.S_DEAD and position.distance_to(c.position) < reach + c.radius and c.position.distance_to(point) - c.radius < bd: bd = c.position.distance_to(point) - c.radius; best = c
+	return best
+
+# ------------------------------------------------------------------ frame
+func _physics_process(dt: float) -> void:
+	Sfx.ear = global_position      # everything out in the world is heard from where you stand
+	if tool != "" and state != ATTACK:                          # the tool goes back on the belt a moment after the last blow
+		tool_hold -= dt
+		if tool_hold <= 0.0 or dead: _put_tool_away()
+	if world.freeze > 0.0 or world.hud == null: return
+	if riding and (dead or not world.zone.is_empty()): dismount()        # indoors and underground you are on foot
+	var locked: bool = world.hud.blocking()
+	iframes = max(0.0, iframes - dt); potion_cd = max(0.0, potion_cd - dt); empower = max(0.0, empower - dt); fury = max(0.0, fury - dt)
+	dash_max = 2 + (1 if int(G.state.player.level) >= 8 else 0) + (1 if G.has_study("wind") else 0) + (1 if G.has_relic("steppe") else 0)
+	snare_t = max(0.0, snare_t - dt); chill_t = max(0.0, chill_t - dt); rage_t = max(0.0, rage_t - dt); ward_flash = max(0.0, ward_flash - dt)
+	ambush_t = max(0.0, ambush_t - dt); blade_t = max(0.0, blade_t - dt); thorn_t = max(0.0, thorn_t - dt); thorn_flash = max(0.0, thorn_flash - dt)
+	for k in skill_cd: skill_cd[k] = max(0.0, float(skill_cd[k]) - dt)
+	if ward_t > 0.0:
+		ward_t -= dt
+		if ward_t <= 0.0: ward_hp = 0.0
+	if rage_t > 0.0:                                                   # the anger shows: embers rise off you while it lasts
+		ember_t -= dt
+		if ember_t <= 0.0: ember_t = 0.09; world.puff(position + Vector2(randf_range(-6, 6), -4 - randf() * 16.0), 1, Color("ffb050") if randf() < 0.6 else Color("ff7a30"), 5.0, 0.4)
+	if burn_t > 0.0 and not dead:
+		burn_t -= dt; hp -= burn_dmg * dt
+		if hp <= 0.0: hp = 1.0; burn_t = 0.0
+	buffered = max(0.0, buffered - dt); since_dash += dt; hurt_t = max(0.0, hurt_t - dt); combo_reset -= dt
+	unhurt += dt
+	if not dead and hp > 0.0:                                         # catching your breath: slowly, up to two thirds, once nothing has hit you for a while and no boss is on the field. In the shop you rest properly
+		var boss_up: bool = world.boss != null and is_instance_valid(world.boss) and world.boss.state != Creature.S_DEAD
+		if world.in_shop() or world.in_house() != "": hp = min(G.max_hp(), hp + G.max_hp() * 0.08 * dt)
+		elif unhurt > 8.0 and not boss_up and hp < G.max_hp() * 0.66: hp = min(G.max_hp() * 0.66, hp + G.max_hp() * 0.025 * dt)
+	if combo_reset <= 0.0 and state != ATTACK: combo = 0
+	if dash_charges < dash_max:
+		dash_cd -= dt * (1.0 + G.bonus.speed / 200.0) * (1.0 + G.skill_v("fleet") / 100.0)
+		if dash_cd <= 0.0: dash_charges += 1; dash_cd = 0.95
+	mana = min(G.max_mana(), mana + G.mana_regen() * dt * (0.0 if state == GUARD else 1.0))
+	if float(G.bonus.get("mend", 0.0)) > 0.0 and not dead and hp > 0.0 and hp < G.max_hp(): hp = minf(G.max_hp(), hp + float(G.bonus.mend) * dt)      # 0.79.0: a meal today: a little health back each second
+	if reload > 0.0:
+		reload -= dt
+		if reload <= 0.0: ammo = 5 if G.has_perk("quiver") else 3
+	if dead:
+		respawn_t -= dt
+		if respawn_t <= 0.0: _respawn()
+		return
+	var inp := Vector2.ZERO
+	if not locked:
+		inp = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		aim = (get_global_mouse_position() - (global_position + Vector2(0, -13)))
+		aim = aim.normalized() if aim.length() > 1.0 else Vector2.RIGHT
+		var stick := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+		if stick.length() > 0.35: pad_aim = stick.normalized()
+		var mp := get_viewport().get_mouse_position()
+		if stick.length() <= 0.35 and mp.distance_to(last_mp) > 3.0: pad_aim = Vector2.ZERO      # the mouse moved: it takes aim back from the stick
+		last_mp = mp
+		if pad_aim != Vector2.ZERO: aim = pad_aim
+		if auto_aim != Vector2.ZERO: aim = auto_aim
+		if Input.is_action_just_pressed("mount") and state == MOVE: toggle_mount()
+		if riding and (Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("dash") or Input.is_action_just_pressed("special") or Input.is_action_just_pressed("work") or Input.is_action_just_pressed("swap")): dismount()      # hands to the sword: you are down before the blow
+		if Input.is_action_just_pressed("attack"): buffered = 0.18
+		if Input.is_action_just_pressed("dash") and state != CHANNEL: _try_dash(inp)
+		if Input.is_action_just_pressed("potion"): _potion()
+		for i in G.BAR:
+			if Input.is_action_just_pressed("skill%d" % (i + 1)): try_skill(i)
+		if Input.is_action_just_pressed("swap") and state == MOVE: _swap()
+		if Input.is_action_just_pressed("interact") and state == MOVE: world.town.interact()
+		if Input.is_action_just_pressed("work") and state == MOVE: world.town.work_here()
+	var special: bool = not locked and Input.is_action_pressed("special")
+	var sp_kind: String = wdef().special
+	var move_mult := 1.0
+	match state:
+		MOVE:
+			if special and sp_kind == "guard": state = GUARD; guard_t = 0.0
+			elif special and sp_kind == "whirl" and mana >= 10.0: state = CHARGE; charge_t = 0.0
+			elif special and sp_kind == "volley" and mana >= 12.0: state = CHARGE; charge_t = 0.0
+			elif not locked and Input.is_action_just_pressed("special") and sp_kind == "parry": state = STANCE; stance_t = 0.0
+			elif buffered > 0.0: _begin_attack()
+		ATTACK:
+			move_mult = 0.25; _attack_tick(dt)
+		DASH:
+			dash_t -= dt; ghost_t -= dt
+			if ghost_t <= 0.0: ghost_t = 0.03; _ghost()
+			position = world.slide(position, dash_dir * DASH_SPEED * float(G.settings.dash) * dt, RADIUS)
+			if dash_t <= 0.0: state = MOVE; since_dash = 0.0; vel = dash_dir * speed(); last_dash_len = position.distance_to(dash_from)
+		GUARD:
+			guard_t += dt; move_mult = 0.45
+			if buffered > 0.0 and mana >= 15.0: buffered = 0.0; mana -= 15.0; _begin_sweep(2.5, 46.0)
+			elif not special: state = MOVE
+		CHARGE:
+			charge_t = min(1.0, charge_t + dt / (1.0 if sp_kind == "whirl" else 0.55)); move_mult = 0.35
+			if not special:
+				if sp_kind == "whirl":
+					if charge_t > 0.15: mana -= 10.0; quake = charge_t >= 1.0 and G.has_perk("quake"); _begin_sweep(1.5 + 2.5 * charge_t, 58.0)
+					else: state = MOVE
+				else:
+					state = MOVE
+					if charge_t >= 1.0:
+						mana -= 12.0
+						for a in [-0.12, 0.0, 0.12]: _bolt(aim.rotated(a), 1.1, true)
+						Sfx.play("shoot", 0.9); world.shake = 2.0; knock = -aim * 60.0
+		STANCE:
+			stance_t += dt; move_mult = 0.0
+			if stance_t > 0.5: state = MOVE
+		CAST:
+			move_mult = 0.0; cast_t -= dt; var k := 1.0 - cast_t / cast_len
+			if cast_kind == "rush":                                        # carried forward faster than a dash, cutting whatever the path crosses
+				ghost_t -= dt
+				if ghost_t <= 0.0: ghost_t = 0.02; _ghost()
+				position = world.slide(position, cast_dir * 96.0 / cast_len * dt, RADIUS)
+				for c in world.creatures:
+					if is_instance_valid(c) and c.state != Creature.S_DEAD and not cast_hit.has(c) and c.position.distance_to(position) < c.radius + 13.0:
+						cast_hit.append(c); _skill_strike(c, cast_dmg, cast_dir, true)
+			elif cast_kind == "slam": cast_hop = sin(clampf(k / 0.55, 0.0, 1.0) * PI) * 16.0      # up, and down again as the blow lands
+			if cast_t <= 0.0:
+				if cast_kind == "rush":
+					vel = cast_dir * speed(); since_dash = 0.0
+					if G.skill_rank("rush") >= 3 and not cast_hit.is_empty(): empower = 1.5
+				cast_hop = 0.0; cast_kind = ""; state = MOVE
+		CHANNEL:
+			move_mult = 0.0; channel_t -= dt
+			if not is_instance_valid(channel_target) or channel_target.state == Creature.S_DEAD: state = MOVE
+			elif channel_t <= 0.0: state = MOVE
+	if state != DASH:
+		var target := inp * speed() * move_mult
+		vel = vel.lerp(target, min(1.0, 18.0 * dt))
+		knock = knock.lerp(Vector2.ZERO, min(1.0, 9.0 * dt))
+		position = world.slide(position, (vel + knock) * dt, RADIUS)
+	_animate(dt, inp)
+
+# ------------------------------------------------------------------ abilities
+func try_skill(i: int) -> bool:
+	## Use the ability on key i of the bar, if there is one, it is ready, and there is the mana for it.
+	var id := String(G.skill_bar()[i]); var r := G.skill_rank(id) if id != "" else 0
+	if r <= 0 or dead or state in [DASH, CAST, CHANNEL]: return false
+	if riding: dismount()                                              # abilities are used on your own two feet
+	var d: Dictionary = DB.SKILLS[id]
+	if float(skill_cd.get(id, 0.0)) > 0.0: Sfx.play("error", 0.25); return false
+	if mana < float(d.mana): world.number(position, "No mana", Color("8ab4ff")); Sfx.play("error", 0.25); return false
+	var point: Vector2 = get_global_mouse_position() if (pad_aim == Vector2.ZERO and auto_aim == Vector2.ZERO) else position + aim * 90.0
+	var foe = _aimed_enemy(point, 150.0) if id in ["step", "mark"] else null
+	if id == "mark" and foe == null: world.number(position, "No target", Color("ff8a7a")); Sfx.play("error", 0.25); return false
+	mana -= float(d.mana); skill_cd[id] = float(d.cd); calm_t = 0.0; buffered = 0.0
+	if state in [ATTACK, GUARD, CHARGE, STANCE]: state = MOVE
+	var v := G.skill_v(id); var power := G.weapon_damage() * (1.0 + G.skill_v("potency") / 100.0) * (rage_mult if rage_t > 0.0 else 1.0) * (1.0 + G.skill_v("kin") / 100.0 if summons > 0 else 1.0)
+	var wild := power * (1.0 + G.skill_v("pack") / 100.0)
+	if G.skill_rank("spellblade") > 0: blade_t = 6.0
+	match id:
+		"rush":
+			state = CAST; cast_kind = "rush"; cast_len = 0.15; cast_t = cast_len; cast_dir = aim; cast_from = position; cast_dmg = power * v; cast_hit = []; iframes = max(iframes, 0.3); knock = Vector2.ZERO
+			SkillFx.cast(world, "rush", position, {"to": position, "owner_p": self})      # the smear is drawn from the first frame and grows behind you (0.54.0: it used to appear whole once the charge was over)
+			Sfx.play("swing3", 0.9); world.fx("dust", 4, position, 0, Color.WHITE, 18.0, 1.4); world.kick(aim, 2.0)
+		"slam":
+			state = CAST; cast_kind = "slam"; cast_len = 0.4; cast_t = cast_len; iframes = max(iframes, 0.24); vel = Vector2.ZERO
+			SkillFx.cast(world, "slam", position, {"rank": r, "dmg": power * v, "radius": [44.0, 50.0, 58.0][r - 1]})
+		"cry":
+			rage_t = 8.0; rage_mult = 1.0 + v / 100.0; SkillFx.cast(world, "cry", position, {"owner_p": self})
+		"firebolt":
+			SkillFx.cast(world, "firebolt", position + aim * 8.0, {"rank": r, "dmg": power * v, "dir": aim}); knock = -aim * 34.0; landed = 0.6
+		"nova":
+			SkillFx.cast(world, "nova", position, {"rank": r, "dmg": power * v, "radius": [54.0, 62.0, 72.0][r - 1]})
+		"spark":
+			SkillFx.cast(world, "spark", position, {"rank": r, "dmg": power * v, "to": position + (point - position).limit_length(130.0)}); knock = -aim * 20.0
+		"starfall":
+			SkillFx.cast(world, "starfall", position + (point - position).limit_length(140.0), {"rank": r, "dmg": power * v}); Sfx.play("swing_heavy", 0.5, 0.6)
+		"mend":
+			SkillFx.cast(world, "mend", position, {"owner_p": self, "dmg": v})
+		"ward":
+			ward_hp = G.max_hp() * v / 100.0; ward_t = 6.0; SkillFx.cast(world, "ward", position, {"owner_p": self})
+		"blink":
+			var want: Vector2 = (point - position).limit_length(v); var dest := position; var steps := int(ceil(want.length() / 5.0))
+			for sidx in range(1, steps + 1):                                   # as far toward the point as there is open ground
+				var q: Vector2 = position + want * float(sidx) / float(max(1, steps))
+				if world.free_at(q, RADIUS): dest = q
+			SkillFx.cast(world, "blinkout", position); position = dest; iframes = max(iframes, 0.3); vel = Vector2.ZERO; knock = Vector2.ZERO; world.cam.reset_smoothing()
+			SkillFx.cast(world, "blinkin", position, {"radius": 26.0 if r >= 3 else 16.0})
+			if r >= 3:
+				for c in world.creatures:
+					if is_instance_valid(c) and c.state != Creature.S_DEAD and c.position.distance_to(position) < 26.0 + c.radius: _skill_strike(c, power * 1.2, (c.position - position).normalized(), false)
+		"hook":
+			SkillFx.cast(world, "hook", position + aim * 6.0, {"rank": r, "dmg": power * v, "dir": aim, "owner_p": self}); Sfx.play("shoot", 0.6, 0.5); knock = -aim * 16.0
+		"thorns":
+			thorn_t = 5.0; thorn_dmg = power * v; SkillFx.cast(world, "thorns", position, {"owner_p": self})
+		"step":
+			var dest := position; var steps := 12
+			if foe != null:                                                    # behind it if there is room there, beside it if not
+				var away: Vector2 = (foe.position - position).normalized(); if away == Vector2.ZERO: away = aim
+				for ang in [0.0, 0.8, -0.8, 1.6, -1.6, PI]:
+					var q: Vector2 = foe.position + away.rotated(ang) * (foe.radius + 13.0)
+					if world.free_at(q, RADIUS): dest = q; break
+			else:                                                              # nothing to step behind: a short step forward, as far as there is open ground
+				for sidx in range(1, steps + 1):
+					var q: Vector2 = position + aim * 60.0 * float(sidx) / float(steps)
+					if world.free_at(q, RADIUS): dest = q
+			SkillFx.cast(world, "blinkout", position); position = dest; iframes = max(iframes, 0.3); vel = Vector2.ZERO; knock = Vector2.ZERO; world.cam.reset_smoothing()
+			SkillFx.cast(world, "stepin", position); ambush_t = 3.0; ambush_more = v / 100.0
+		"knives":
+			SkillFx.cast(world, "knives", position, {"rank": r, "dmg": power * v, "dir": aim}); knock = -aim * 22.0
+		"smoke":
+			SkillFx.cast(world, "smoke", position, {"rank": r, "dmg": v, "radius": 62.0})
+		"mark":
+			SkillFx.cast(world, "mark", foe.position, {"owner_c": foe, "dmg": v / 100.0})
+		"wolf":
+			SkillFx.cast(world, "wolf", world._free_near(position + aim * 16.0), {"rank": r, "dmg": wild * v, "owner_p": self})
+		"vines":
+			SkillFx.cast(world, "vines", position + (point - position).limit_length(130.0), {"rank": r, "dmg": wild * v, "radius": [38.0, 44.0, 50.0][r - 1]})
+		"totem":
+			SkillFx.cast(world, "totem", world._free_near(position + aim * 14.0), {"rank": r, "dmg": wild * v, "owner_p": self})
+		"stampede":
+			SkillFx.cast(world, "stampede", position, {"rank": r, "dmg": wild * v, "dir": aim}); knock = -aim * 30.0
+	return true
+
+func _skill_strike(c, dmg: float, dir: Vector2, heavy: bool) -> void:
+	## A blow from an ability that the body itself delivers: the same freeze, sparks and kick as a sword cut.
+	var crit: bool = randf() * 100.0 < crit_chance()
+	c.take_hit(dmg * (1.6 if crit else 1.0), dir * (170.0 if heavy else 110.0), crit, G.lead_element())
+	var at: Vector2 = c.position + Vector2(0, -c.radius) if is_instance_valid(c) else position
+	world.fx("hit", 4, at, randf() * TAU, Color("fff0b0") if crit else Color.WHITE, 26.0, 1.4)
+	world.slashmark(at, dir, 26.0, Color("fff6d0") if crit else Color.WHITE)
+	world.spray(at, dir, 10, Color.WHITE, 150.0); world.hitstop(0.07 + (0.03 if crit else 0.0), 3.6); world.kick(dir, 3.0); Sfx.play("crit" if crit else "hit", 0.8)
+
+# ------------------------------------------------------------------ attacks
+func _tool_wanted() -> String:
+	## The tool for what is in front of you, if this swing is for gathering: there is something to chop or mine there, and nothing alive within reach.
+	for c in world.creatures:
+		if is_instance_valid(c) and c.state != Creature.S_DEAD and position.distance_to(c.position) < 44.0 + c.radius: return ""
+	return String(TOOL_FOR.get(world.prop_ahead(position + Vector2(0, -6), aim, 22.0, 0.9), ""))
+
+func _begin_tool_swing(tw: String) -> void:
+	## An overhead blow with the axe or the pick, down and forward onto what is in front of you.
+	if tool != tw: _take_tool(tw)
+	tool_hold = 0.7; atk = [0.0, 0.16 * float(G.settings.swing), 0.22 * float(G.settings.swing), 26.0, 0.0, 70.0]; atk_coef = 0.0; atk_wind = 0.12; atk_t = -atk_wind; atk_dir = aim; atk_hit = []; atk_props_done = false; atk_full = false
+	state = ATTACK; combo = 0; combo_reset = 0.6; swing_from = -1.5 * (1.0 if aim.x >= 0.0 else -1.0); swing_to = 0.5 * (1.0 if aim.x >= 0.0 else -1.0); smear_reach = 22.0; smear_heavy = true; smear_t = 9.0
+	Sfx.play("swing_heavy", 0.5)
+
+func _take_tool(t: String) -> void:
+	tool = t; tool_hold = 0.7; Looks.held(weapon, "actors/wr_" + t)
+
+func _put_tool_away() -> void:
+	tool = ""; Looks.held(weapon, held_path())
+
+func _begin_attack() -> void:
+	buffered = 0.0
+	var tw := _tool_wanted()
+	if tw != "": _begin_tool_swing(tw); return                # a tree or a rock and nothing to fight: out comes the axe or the pick, for an overhead blow
+	if tool != "": _put_tool_away()
+	var w := wdef(); var dash_attack := since_dash < 0.22
+	if G.state.player.weapon == "crossbow":
+		if reload > 0.0: return
+		if dash_attack:
+			for a in [-0.14, 0.14]: _bolt(aim.rotated(a), float(w.dash), false)
+		else: _bolt(aim, 1.0, false)
+		ammo -= 1; Sfx.play("shoot", 0.7); knock = -aim * 30.0
+		if ammo <= 0: reload = 0.7
+		state = ATTACK; atk = [1.0, 0.06, 0.12 / haste(), 0, 0, 0]; atk_t = 0.0; atk_wind = 0.0; atk_dir = aim; atk_hit = []; atk_props_done = true; atk_full = false
+		swing_from = 0.0; swing_to = 0.0; return
+	var steps: Array = w.combo
+	if dash_attack:
+		atk = [float(w.dash) * 1.25, 0.10, 0.16, float(steps[0][3]) + 14.0, 230.0, 50.0]; combo = 1
+	else:
+		atk = steps[combo].duplicate(); combo = (combo + 1) % steps.size()
+	atk[1] = float(atk[1]) / haste() * float(G.settings.swing); atk[2] = float(atk[2]) / haste() * float(G.settings.swing)
+	if combo == 0 and not dash_attack and G.has_perk("momentum"): atk[0] = float(atk[0]) * 1.5
+	var finisher := combo == 0 and not dash_attack; var wname: String = G.state.player.weapon
+	atk_wind = (0.085 if (finisher or dash_attack) else 0.05) * {"greatsword": 1.5, "dagger": 0.6}.get(wname, 1.0) / haste() * float(G.settings.swing)
+	atk_coef = float(atk[0]); atk_t = -atk_wind; atk_dir = aim; atk_hit = []; atk_props_done = false; atk_full = false; state = ATTACK; combo_reset = 0.55 + atk_wind + float(atk[1]) + float(atk[2])
+	var half := deg_to_rad(float(atk[5])) * 0.5; var flip := 1.0 if combo % 2 == 1 else -1.0
+	swing_from = -half * flip; swing_to = half * flip
+	smear_reach = float(atk[3]); smear_heavy = finisher or dash_attack or wname == "greatsword"; smear_t = 9.0
+	knock = -atk_dir * 26.0                                   # a half-step back as the blade is drawn
+
+func _release_swing() -> void:
+	## The wind-up is over: step in and cut.
+	var finisher := smear_heavy
+	knock = atk_dir * float(atk[4]) * 1.25
+	Sfx.play("swing_heavy" if G.state.player.weapon == "greatsword" else ("swing3" if finisher else ("swing1" if combo % 2 else "swing2")), 0.7)
+	if finisher: world.fx("dust", 4, position, 0, Color.WHITE, 18.0); world.kick(atk_dir, 1.5)
+
+func _begin_sweep(coef: float, reach: float) -> void:
+	atk = [coef, 0.22, 0.30, reach, 0.0, 360.0]; atk_coef = coef; atk_t = 0.0; atk_wind = 0.0; smear_reach = reach; smear_heavy = true; smear_t = 9.0; atk_dir = aim; atk_hit = []; atk_props_done = false; atk_full = true; state = ATTACK
+	combo = 0; swing_from = 0.0; swing_to = TAU * 1.5
+	Sfx.play("swing_heavy", 0.9); world.shake = 2.0
+	world.fx("ring", 5, position + Vector2(0, -8), 0, Color("d8f4ff"), 22.0, reach / 15.0)
+
+func _attack_tick(dt: float) -> void:
+	var was := atk_t; atk_t += dt
+	if was < 0.0 and atk_t >= 0.0 and G.state.player.weapon != "crossbow" and not atk_full: _release_swing()
+	if atk_t < 0.0: return
+	var swing := float(atk[1]); var rec := float(atk[2])
+	if was <= swing and atk_t > swing: smear_t = 0.0
+	if atk_t <= swing and atk_t >= swing * (0.0 if atk_full else 0.3) and float(atk[3]) > 0.0:      # the blow lands as the blade comes across, not the instant it starts
+		var half := PI if atk_full else deg_to_rad(float(atk[5])) * 0.5
+		var origin := position + Vector2(0, -6)
+		for c in (world.creatures if tool == "" else []):             # an axe or a pick is not swung at anything alive
+			if not is_instance_valid(c) or c.state == Creature.S_DEAD or atk_hit.has(c): continue
+			var to: Vector2 = c.position + Vector2(0, -c.radius * 0.6) - origin
+			if to.length() > float(atk[3]) + c.radius: continue
+			if not atk_full and to.length() > 12.0 and abs(atk_dir.angle_to(to)) > half + 0.2: continue
+			atk_hit.append(c); _strike(c, atk_coef, to.normalized() if to.length() > 1.0 else atk_dir, combo == 0 or atk_full)
+		if not atk_props_done:
+			atk_props_done = true
+			world.hit_props(origin, atk_dir, float(atk[3]) * 0.8, half)
+	elif atk_t > swing + rec * 0.45 and buffered > 0.0 and G.state.player.weapon != "crossbow":
+		_begin_attack()
+	elif atk_t > swing + rec:
+		state = MOVE
+		if buffered > 0.0: _begin_attack()
+
+func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
+	var el := G.lead_element()
+	var dmg := G.weapon_damage() * coef * randf_range(0.92, 1.08)
+	if G.has_perk("backstab") and (c.weak or c.state == Creature.S_STUN): dmg *= 1.4
+	var crit: bool = randf() * 100.0 < crit_chance() or c.blind > 0.0
+	if empower > 0.0: dmg *= 1.5; crit = true; empower = 0.0
+	if ambush_t > 0.0: dmg *= 1.0 + ambush_more; crit = true; ambush_t = 0.0
+	if blade_t > 0.0 and G.skill_rank("spellblade") > 0: dmg *= 1.0 + G.skill_v("spellblade") / 100.0; blade_t = 0.0; world.fx("ring", 5, c.position + Vector2(0, -c.radius), 0, Color("bfa8ff"), 22.0, 1.0)
+	if G.skill_rank("ambush") > 0 and c.hp >= c.max_hp - 0.5: dmg *= 1.0 + G.skill_v("ambush") / 100.0
+	if summons > 0: dmg *= 1.0 + G.skill_v("kin") / 100.0
+	if fury > 0.0: dmg *= 1.3
+	if rage_t > 0.0: dmg *= rage_mult
+	if heavy: dmg *= 1.0 + G.skill_v("finish") / 100.0
+	if crit: dmg *= 2.1 if el == "crystal" else 1.6
+	var w: String = G.state.player.weapon
+	var kb := 150.0 if w == "greatsword" else (60.0 if w == "dagger" else 110.0)
+	c.take_hit(dmg, dir * kb * (1.6 if heavy else 1.0) * (1.8 if el == "earth" else 1.0), crit, el)
+	if quake and is_instance_valid(c): c.stun(1.0)
+	if G.skill_rank("venom") > 0 and is_instance_valid(c): c.afflict("poison", G.weapon_damage() * G.skill_v("venom") / 100.0)
+	match el:
+		"fire": c.ignite(dmg * 0.12)
+		"frost": c.chill = 2.5
+		"nature": hp = min(G.max_hp(), hp + G.max_hp() * 0.012)
+		"water": mana = min(G.max_mana(), mana + 3.0)
+		"shadow": hp = min(G.max_hp(), hp + dmg * 0.03)
+		"storm":
+			for o in world.creatures:
+				if is_instance_valid(o) and o != c and o.state != Creature.S_DEAD and o.position.distance_to(c.position) < 64.0:
+					o.take_hit(dmg * 0.35, Vector2.ZERO, false, el); world.puff(o.position + Vector2(0, -o.radius), 5, Color("f8e860"), 10.0, 0.25); break
+	var killed: bool = not is_instance_valid(c) or c.state == Creature.S_DEAD
+	var at: Vector2 = c.position + Vector2(0, -c.radius) if is_instance_valid(c) else position + dir * 20.0
+	var weight := {"greatsword": 1.35, "dagger": 0.7}.get(w, 1.0) as float
+	var big: bool = crit or heavy
+	world.fx("hit", 4, at, randf() * TAU, Color("fff0b0") if crit else Color.WHITE, 26.0, (1.5 if big else 1.0) * weight)
+	world.slashmark(at, dir, (26.0 if big else 16.0) * weight, Color("fff6d0") if crit else Color.WHITE)
+	world.spray(at, dir, (12 if big else 7) + (5 if killed else 0), Creature.ELEM_COL[c.sp.element].lightened(0.4) if is_instance_valid(c) else Color.WHITE, (150.0 if big else 100.0) * weight)
+	# the freeze that sells the blow: three frames for a light cut, six for a finisher, more for a kill
+	world.hitstop(((0.10 if heavy else 0.055) + (0.03 if crit else 0.0) + (0.04 if killed else 0.0)) * weight, (4.2 if big else 1.6) * weight + (1.0 if killed else 0.0))
+	world.kick(dir, (3.5 if big else 1.5) * weight)
+	landed = 1.0; knock *= 0.35                                # the blade bites: the lunge stops short
+	Sfx.play("crit" if crit else "hit", 0.8)
+	if big: Sfx.play("thud", 0.7)
+	if G.bonus.steal > 0.0: hp = min(G.max_hp(), hp + minf(dmg * minf(G.bonus.steal, DB.STEAL_CAP) / 100.0, G.max_hp() * DB.STEAL_HIT))      # 0.67.0: capped twice over
+	mana = min(G.max_mana(), mana + 1.5)
+
+func _bolt(dir: Vector2, coef: float, pierce: bool) -> void:
+	var p := Projectile.new(); p.world = world; p.friendly = true; p.vel = dir * 380.0; p.dmg = coef; p.pierce = pierce; p.position = position + Vector2(0, -9) + dir * 10.0; p.tex = "actors/w_bolt"
+	world.ents.add_child(p)
+
+func bolt_hit(c, coef: float, dir: Vector2) -> void: _strike(c, coef * (1.25 if G.has_perk("barbed") else 1.0), dir, false)
+
+func _try_dash(inp: Vector2) -> void:
+	if dash_charges <= 0 or state == DASH or dead: return
+	if dash_charges == dash_max: dash_cd = 0.95
+	dash_charges -= 1
+	dash_dir = inp.normalized() if inp.length() > 0.2 else aim
+	dash_from = position; state = DASH; dash_t = DASH_TIME; iframes = max(iframes, IFRAME); ghost_t = 0.0; knock = Vector2.ZERO
+	Sfx.play("dash", 0.6); world.fx("dust", 4, position + Vector2(0, -3), 0, Color.WHITE, 18.0)
+
+func _ghost() -> void:
+	var g := Sprite2D.new(); g.texture = body.texture; g.hframes = 17; g.vframes = 3; g.frame = body.frame; g.offset = body.offset; g.flip_h = body.flip_h; g.material = body.material; g.set_meta("net_mirror", true)
+	g.position = position; g.modulate = Color(0.5, 0.95, 1.0, 0.55); world.ents.add_child(g)
+	var tw := g.create_tween(); tw.tween_property(g, "modulate:a", 0.0, 0.22); tw.tween_callback(g.queue_free)
+
+# ------------------------------------------------------------------ defence
+func afflict(status: Dictionary, from: Vector2) -> void:
+	## 0.57.0: what an enemy's ability does to you beyond the wound: a net holds you, a harpoon drags you to it, a hex or frost slows you.
+	if status.has("net"): snare_t = float(status.net)
+	if status.has("slow"): chill_t = maxf(chill_t, float(status.slow))
+	if status.has("pull"): knock = (from - position).normalized() * minf(700.0, 5.5 * from.distance_to(position)); world.fx("ring", 5, position + Vector2(0, -9), 0, Color("ffe08a"), 20.0, 1.1)
+
+func take_hit(dmg: float, from: Vector2, source = null, status: Dictionary = {}) -> bool:
+	## Returns true if the hit was avoided, blocked or parried.
+	if dead or iframes > 0.0: return true
+	if riding: dismount(true)                                          # anything that lands knocks you out of the saddle
+	var to := from - position
+	var facing_it: bool = to.length() < 1.0 or abs(aim.angle_to(to)) < 1.45
+	if (state == GUARD and facing_it and guard_t <= float(G.settings.parry)) or (state == STANCE and stance_t <= float(G.settings.parry) + 0.08):
+		parries += 1; _parry(source); return true
+	if state == GUARD and facing_it:
+		var cost: float = max(4.0, dmg * 0.55) * (0.5 if G.has_perk("bulwark") else 1.0)
+		if mana >= cost:
+			blocks += 1; mana -= cost; knock = -to.normalized() * 70.0; Sfx.play("block", 0.8); world.shake = 1.5; empower = max(empower, 0.5)
+			world.puff(position + to.normalized() * 8.0 + Vector2(0, -8), 4, Color("d8f4ff")); return true
+		mana = 0.0; dmg *= 0.6; state = MOVE; world.fx("ring", 5, position + Vector2(0, -9), 0, Color("ff8a7a"), 18.0, 1.6); world.fx("sparkle", 8, position + Vector2(0, -9), 0, Color("ff8a7a"), 16.0)
+	dmg *= (1.0 - G.bonus.def / 100.0) * (1.0 - G.skill_v("poise") / 100.0) * (1.0 - G.skill_v("laststand") / 100.0 if hp < G.max_hp() / 3.0 else 1.0)
+	if thorn_t > 0.0 and source != null and is_instance_valid(source) and source is Creature and source.state != Creature.S_DEAD:      # Thorn Guard: what hits you is hit back
+		source.take_hit(thorn_dmg, (source.position - position).normalized() * 170.0, false, G.lead_element()); thorn_flash = 0.2; Sfx.play("hit", 0.6, 0.3)
+	if ward_hp > 0.0:                                                  # the Ward takes it first
+		var soak: float = min(ward_hp, dmg); ward_hp -= soak; dmg -= soak; ward_flash = 0.25; Sfx.play("block", 0.6); world.shake = max(world.shake, 1.5)
+		if ward_hp <= 0.0: ward_t = 0.0; SkillFx.cast(world, "wardbreak", position)
+		if dmg <= 0.5: iframes = 0.25; return true
+	if source != null and is_instance_valid(source) and source is Creature and not source.spar:
+		match String(source.sp.element):
+			"fire": burn_t = 3.0; burn_dmg = dmg * 0.10
+			"nature": burn_t = 4.0; burn_dmg = dmg * 0.06
+			"frost": chill_t = 2.0
+			"storm": mana = max(0.0, mana - 8.0)
+	hits_taken += 1; hp -= dmg; iframes = 0.65; hurt_t = 0.25; unhurt = 0.0; knock = -to.normalized() * 150.0
+	world.hitstop(0.07, 3.5); world.kick(-to, 4.0); world.spray(position + Vector2(0, -9), -to.normalized(), 8, Color("ff6a5a"), 90.0)
+	if state in [STANCE, ATTACK] or (state == CHARGE and wdef().special != "whirl"): state = MOVE      # a tether already thrown still lands: being hit hurts, but it does not undo the catch
+	Sfx.play("hurt", 0.8); world.hitstop(0.06, 4.0); world.number(position, str(int(round(dmg))), Color("ff6a5a"))
+	if not status.is_empty(): afflict(status, from)
+	if hp <= 0.0: _die()
+	return false
+
+func _parry(source) -> void:
+	Sfx.play("parry", 0.9); world.hitstop(0.11, 3.0); world.fx("ring", 5, position + Vector2(0, -9), 0, Color("fff6d0"), 20.0, 1.4)
+	mana = min(G.max_mana(), mana + 12.0); empower = 1.2; iframes = 0.35
+	if G.state.player.weapon == "dagger": fury = 8.0 if G.has_perk("frenzy") else 5.0; state = MOVE
+	if G.has_perk("riposte") and source != null and is_instance_valid(source) and source.has_method("take_hit"): source.take_hit(G.weapon_damage() * 3.0, (source.position - position).normalized() * 120.0, true, G.lead_element())
+	if source != null and is_instance_valid(source) and source.has_method("stun"): source.stun(1.5)
+
+func _die() -> void:
+	dead = true; state = DEAD; hp = 0.0; respawn_t = 2.6
+	var lost := Coin.down(G.purse() * DB.PURSE_LOSS); G.state.player["purse"] = G.purse() - lost      # 0.75.0: what you carry is at risk; what is in the shop is not
+	G.toast.emit("Knocked out. You dropped %s gold." % Coin.s(lost) if lost > 0 else "Knocked out.", "heart")
+	world.puff(position, 14, Color("ff6a5a"), 24.0, 0.6)
+
+func _respawn() -> void:
+	world.enter_shop(false)        # you come round on the shop floor, in front of your own counter
+	position = world.town.till() + world.town.till_dir() * 12.0
+	hp = G.max_hp(); mana = G.max_mana(); dead = false; state = MOVE; iframes = 2.0; vel = Vector2.ZERO; knock = Vector2.ZERO
+	for c in world.creatures:
+		if is_instance_valid(c): c.calm()
+
+func _potion() -> void:
+	if potion_cd > 0.0 or hp >= G.max_hp() or G.carried("potion") <= 0: return
+	G.bag_add("potion", -1); hp = min(G.max_hp(), hp + G.max_hp() * (0.7 if G.has_relic("swamp") else 0.45) * (1.0 + G.skill_v("tonic") / 100.0)); potion_cd = 1.5
+	Sfx.play("heal"); world.puff(position + Vector2(0, -10), 8, Color("8af0a0"), 16.0, 0.5)
+
+func _swap() -> void:
+	var owned: Array = G.state.player.owned
+	if owned.size() < 2: return
+	G.state.player.weapon = owned[(owned.find(G.state.player.weapon) + 1) % owned.size()]
+	G.recalc(); refresh_weapon(); G.changed.emit(); Sfx.play("ui_open", 0.6)
+
+# ------------------------------------------------------------------ looks
+func _draw() -> void:
+	## The blade's trail: a crescent that grows with the cut and is gone a few frames after it.
+	if state != ATTACK and smear_t > 0.12: return
+	if G.state.player.weapon == "crossbow" or (state == ATTACK and atk_t < 0.0): return
+	var k := clampf(atk_t / max(0.01, float(atk[1])), 0.0, 1.0) if state == ATTACK else 1.0
+	var fade := 1.0 if (state == ATTACK and atk_t <= float(atk[1])) else clampf(1.0 - smear_t / 0.1, 0.0, 1.0)
+	if fade <= 0.0: return
+	var e := 1.0 - pow(1.0 - k, 3.0); var a1 = atk_dir.angle() + lerp(swing_from, swing_to, e); var a0 = atk_dir.angle() + lerp(swing_from, swing_to, max(0.0, e - (0.75 if smear_heavy else 0.55)))
+	if atk_full: a0 = a1 - min(TAU, e * TAU * 1.5)
+	var o := Vector2(0, -13); var r1 := smear_reach * 0.98; var r0 := smear_reach * (0.36 if smear_heavy else 0.52); var n := 12
+	var ch = FxDraw.fade(Color("fff6d8") if empower > 0.0 else Color.WHITE); var ci := get_canvas_item()      # 0.92.0: in whole pixels and the palette's whites, stepping down from the blade instead of going see-through
+	for i in n:
+		var t0 := i / float(n); var t1 := (i + 1) / float(n); var b0: float = lerp(a0, a1, t0); var b1: float = lerp(a0, a1, t1)
+		if absf(b1 - b0) < 0.002: continue                                              # the swing has not moved yet: nothing to draw
+		var w0 := lerpf(r1 - 1.0, r0, t0 * t0); var w1 := lerpf(r1 - 1.0, r0, t1 * t1)         # thin at the tail, full at the blade
+		var lv := clampi(int((1.0 - t1) * 3.0 + (1.0 - fade) * 2.0), 0, ch.size() - 1)
+		if lv >= ch.size() - 1 and t1 < 0.4: continue                                   # the dimmest end of the tail is gone first
+		FxDraw.poly(ci, PackedVector2Array([o + Vector2.RIGHT.rotated(b0) * w0, o + Vector2.RIGHT.rotated(b0) * r1, o + Vector2.RIGHT.rotated(b1) * r1, o + Vector2.RIGHT.rotated(b1) * w1]), ch[lv])
+	if fade > 0.5: FxDraw.line(ci, o + Vector2.RIGHT.rotated(a1) * r0, o + Vector2.RIGHT.rotated(a1) * r1, ch[0], 2)
+
+func _animate(dt: float, inp: Vector2) -> void:
+	anim_t += dt
+	if hurt_t > 0.0: body.frame = 9
+	elif state == DASH: body.frame = 8
+	elif state == ATTACK and atk_t < 0.0: body.frame = 12
+	elif state == ATTACK and atk_t < float(atk[1]) + 0.08: body.frame = 10 + (combo % 2)
+	elif state in [GUARD, STANCE, CHARGE]: body.frame = 12
+	elif state == CHANNEL: body.frame = 13 + int(anim_t * 6.0) % 2
+	elif riding: body.frame = 0                                        # sitting: no walking legs, no footsteps
+	elif inp.length() > 0.1 and state != CHANNEL and state != STANCE: 
+		body.frame = 2 + int(anim_t * 11.0) % 6
+		step_t -= dt
+		if step_t <= 0.0: step_t = 0.28; Sfx.play("step", 0.35, 0.2)
+	else: body.frame = int(anim_t * 2.0) % 2
+	var row := 0 if (absf(aim.x) >= absf(aim.y) * 0.9 or state == DASH) else (1 if aim.y > 0.0 else 2)
+	body.frame = body.frame % 17 + 17 * row
+	body.flip_h = aim.x < 0.0 and row == 0                             # only the side view is turned: facing us or away the figure is not the same on both sides (scarf, deck box)
+	body.modulate = Color(1, 1, 1, 0.55 + 0.45 * abs(sin(anim_t * 30.0))) if (iframes > 0.0 and state != DASH) else (Color(1.0, 0.8, 0.6) if fury > 0.0 else (Color(1.0, 0.7, 0.55) if burn_t > 0.0 else (Color(0.7, 0.85, 1.0) if chill_t > 0.0 else Color.WHITE)))
+	var ang := aim.angle(); landed = max(0.0, landed - dt * 7.0); smear_t += dt
+	var lean := Vector2.ZERO; var sq := Vector2.ONE
+	if state == ATTACK:
+		var sgn := signf(swing_to - swing_from) if not atk_full else 1.0
+		if atk_t < 0.0:                                      # drawing back: the blade goes past where the cut will start, the body coils
+			var k0 = 1.0 + atk_t / max(0.01, atk_wind); var e0 := 1.0 - pow(1.0 - k0, 2.0)
+			ang = atk_dir.angle() + swing_from - sgn * 0.6 * e0; lean = -atk_dir * 2.0 * e0; sq = Vector2(1.0 - 0.08 * e0, 1.0 + 0.08 * e0)
+		else:
+			var k := clampf(atk_t / max(0.01, float(atk[1])), 0.0, 1.0); var e := 1.0 - pow(1.0 - k, 3.0)
+			var over := sgn * (0.0 if atk_full else 0.32)
+			ang = atk_dir.angle() + lerp(swing_from, swing_to + over, e)
+			if atk_t > float(atk[1]):                         # follow-through settles back from the overshoot
+				var r := clampf((atk_t - float(atk[1])) / max(0.01, float(atk[2])), 0.0, 1.0); ang = atk_dir.angle() + lerp(swing_to + over, swing_to * 0.7, r * r)
+			var st := 1.0 - k
+			lean = atk_dir * (3.0 * st - 1.5 * landed); sq = Vector2(1.0 + 0.14 * st, 1.0 - 0.1 * st)
+			if absf(atk_dir.x) < 0.5: sq = Vector2(1.0 - 0.06 * st, 1.0 + 0.1 * st)
+		queue_redraw()
+	elif smear_t < 0.12: queue_redraw()
+	body.position = Vector2(lean.x, lean.y * 0.5 - cast_hop).round(); body.scale = Vector2.ONE      # 0.92.0: the lunge moves the figure by whole pixels; pixel art is never squashed or stretched
+	if false: pass
+	elif state == CHARGE: ang += sin(anim_t * 40.0) * 0.06 * charge_t - 1.2 * charge_t * (1.0 if wdef().special == "whirl" else 0.0)
+	elif state == GUARD or state == STANCE: ang -= 0.9 * (1.0 if aim.x >= 0.0 else -1.0)
+	elif state == MOVE: ang += -0.5 * (1.0 if aim.x >= 0.0 else -1.0)
+	# ---- hands. Everything below works out where each hand is; the weapons and the arms follow the hands.
+	var side := 1.0 if aim.x >= 0.0 else -1.0; var wtex: String = wdef().tex; var grip: Array = GRIP[wtex]; var wname: String = G.state.player.weapon
+	var base: Vector2 = body.position; var sh: Array = Looks.shoulders(row, body.frame, look)      # the shoulders are where the figure's own shoulders are in this frame
+	var s_main := base + Vector2(float(sh[0]) if side > 0.0 else -float(sh[0]) - 2.0, float(sh[1])); var s_off := base + Vector2(float(sh[2]) if side > 0.0 else -float(sh[2]) - 2.0, float(sh[3]))      # side on: the near shoulder, and the far one just behind it (0.92.0: facing left, mirrored by a whole arm's width, as the picture is)
+	if row != 0: s_main = base + Vector2(float(sh[0]), float(sh[1])); s_off = base + Vector2(float(sh[2]), float(sh[3]))      # facing us the sword arm is on our left; facing away, on our right
+	_wear()
+	for nm in worn_spr: worn_spr[nm].frame = body.frame; worn_spr[nm].flip_h = body.flip_h
+	var moving := inp.length() > 0.1 and state == MOVE; var stride := sin(TAU * fposmod(anim_t * 11.0 / 6.0, 1.0)) if moving else 0.0      # one swing of the arms to one cycle of the six walking frames
+	calm_t = calm_t + dt if (state == MOVE and buffered <= 0.0) else 0.0
+	var sheathed: bool = state == MOVE and calm_t > 1.2 and (world.in_shop() or world.in_house() != "")
+	var in_front := sin(ang) > -0.2
+	if row == 2: in_front = sin(ang) > 0.6                             # 0.55.0: with your back to us the sword arm stays behind the body through a swing; it used to be drawn across your back
+	var reach := 5.0; var low := Vector2(0, 2.5 + absf(stride) * 0.8)                         # at the ready: held out toward the aim, a little below the shoulder
+	if state == ATTACK:
+		var k2 := clampf(atk_t / max(0.01, float(atk[1])), 0.0, 1.0)
+		reach = 3.6 if atk_t < 0.0 else (8.2 - 2.0 * k2 - 1.6 * landed); low = Vector2.ZERO                                   # drawn in to wind up, thrown out to full reach as the cut starts
+	elif state in [GUARD, STANCE]: reach = 3.8; low = Vector2(0, 1)
+	elif state == CHARGE: reach = 4.2 + sin(anim_t * 40.0) * 0.3 * charge_t; low = Vector2(0, -1)
+	elif state == CHANNEL: ang = -PI / 2 + 0.35 * side; reach = 6.5; low = Vector2.ZERO; in_front = true                     # held up
+	elif state == DASH: ang = dash_dir.angle() + PI - 0.5 * side; reach = 4.5; low = Vector2(0, 2); in_front = false         # trailing behind
+	if hurt_t > 0.0: reach = 3.0; low = Vector2(-2.0 * side, -3)
+	var strike := s_main + Vector2.from_angle(ang) * reach + low                              # where the working hand is
+	var rest_main := s_main + Vector2(0.4 * side - stride * 2.0 * side, HANG)                 # an empty hand, or one at ease, swinging with the stride
+	var rest_off := s_off + Vector2(-0.4 * side + stride * 2.0 * side, HANG)
+	if row != 0:                                                                              # facing us or away the arms hang at their own sides and swing toward us and away: up and down a little, never in and out
+		rest_main = s_main + Vector2(0, HANG - stride * 0.9); rest_off = s_off + Vector2(0, HANG + stride * 0.9)
+	var h_main := strike; var h_off := rest_off; var off_front := row == 1; var w_ang := ang
+	if sheathed:                                                                              # in the shop the weapon is on your back and your hands are free
+		var bs := side if row == 0 else (1.0 if row == 1 else -1.0)      # 0.87.0: facing us or away the strap does not follow the pointer from side to side: it stays over the same shoulder
+		h_main = rest_main; hand.position = base + Vector2(-2.0 * bs, -12.0); w_ang = -PI / 2 - 0.55 * bs; in_front = row == 2
+		hand2.position = base + Vector2(2.0 * bs, -12.0); hand2.rotation = -PI / 2 + 0.55 * bs; lz[1] = 1 if row == 2 else -1
+	else:
+		hand.position = h_main
+		if state == MOVE and hurt_t <= 0.0 and buffered <= 0.0 and wname != "dagger":            # at ease a weapon is CARRIED, not pointed: nobody walks about with a sword held out at arm's length
+			if wtex == "w_crossbow": h_main = s_main + Vector2(2.5 * side, HANG - 0.6 + absf(stride) * 0.4); w_ang = 0.5 if side > 0.0 else PI - 0.5      # slung low across the body, muzzle to the ground ahead
+			elif wtex == "w_greatsword": h_main = s_main + Vector2(2.0 * side, HANG - 1.6 + absf(stride) * 0.4); w_ang = -PI / 2 - 0.62 * side; in_front = false      # resting back on the shoulder
+			else: h_main = s_main + Vector2(1.5 * side - stride * 1.0 * side, HANG - 0.4); w_ang = -PI / 2 + 0.42 * side; in_front = true      # hand at the hip, point up and a little forward
+			if wtex != "w_crossbow" and row != 0:                                              # facing us or away: the blade stands up at its own side
+				var o2 := -1.0 if row == 1 else 1.0; var gs := wtex == "w_greatsword"
+				h_main = Vector2(s_main.x + 0.5 * o2, s_main.y + (HANG - 1.6 if gs else HANG - 0.4 - stride * 0.6)); w_ang = -PI / 2 + (0.3 if not gs else -0.5) * o2; in_front = row == 1 and not gs
+			hand.position = h_main
+		if wname == "dagger":                                                                 # twin daggers: the hands take turns
+			var a2 := aim.angle() + 0.9 * side; var ready := s_off + Vector2.from_angle(aim.angle()) * 3.5 + Vector2(0, 3)
+			if state == ATTACK and combo % 2 == 1:
+				h_off = s_off + Vector2.from_angle(ang) * reach; a2 = ang; h_main = s_main + Vector2.from_angle(aim.angle()) * 3.5 + Vector2(0, 3); hand.position = h_main; w_ang = aim.angle() - 0.9 * side
+			else: h_off = ready
+			hand2.position = h_off; hand2.rotation = a2; off_front = row != 2; lz[1] = 1 if off_front else -1
+		elif float(grip[1]) > 0.0:                                                            # two hands on one weapon: the second closes further along it
+			h_off = h_main + Vector2.from_angle(w_ang) * (float(grip[1]) - float(grip[0])); off_front = in_front
+	var sh_back := false                                                                      # 0.92.11: the shield seen from behind (its boards, strap and grip, the hand on it)
+	if wname == "sword":                                                                      # the shield is on the other forearm: raised toward the blow when guarding
+		if sheathed:                                                                          # slung on the back: side on, it is on the back's side of the figure and turns with you (0.92.11)
+			shield.position = base + (Vector2(-3.0 * side, -11) if row == 0 else Vector2(2.0 * (1.0 if row == 1 else -1.0), -11)); lz[2] = 1 if row == 2 else -1
+		elif state == GUARD:
+			h_off = base + Vector2(0, -11) + aim * 7.5 + Vector2(0, aim.y * -2.0); off_front = aim.y > -0.3; lz[2] = 1 if off_front else -2; sh_back = not off_front
+			if not off_front: h_off.x += 4.0 * signf(s_off.x - base.x + 0.01)                   # 0.92.11: raised ahead of you with your back to us: out to the shield arm's side, where it shows past your head
+			shield.position = h_off
+		elif row == 0: h_off = s_off + Vector2(-1.5 * side + stride * side, HANG - 0.6); shield.position = h_off + Vector2(-1.0 * side, 0); off_front = false; lz[2] = -1
+		else:                                                                                 # facing us or away: the shield hangs at its own side, not across the chest
+			var out := 1.0 if row == 1 else -1.0
+			h_off = s_off + Vector2(0.5 * out, HANG - 0.4 + stride * 0.6); shield.position = h_off + Vector2(2.0 * out, 1.0); off_front = row == 1; lz[2] = 1 if row == 1 else -2
+			sh_back = row == 2                                                                # your back to us: we see its back, and your hand on its grip
+	_shield_side(shield, sh_back)
+	var K := Looks.scale()                                                                    # the figure grew: its hands, and what they hold, stand that much further from its shoulders
+	if K != 1.0:
+		var hm0 := h_main; var ho0 := h_off
+		h_main = s_main + (h_main - s_main) * K; h_off = s_off + (h_off - s_off) * K
+		if sheathed: hand.position = base + (hand.position - base) * K; hand2.position = base + (hand2.position - base) * K
+		else: hand.position += h_main - hm0; hand2.position += h_off - ho0
+		if not sheathed and wname != "dagger" and float(grip[1]) > 0.0: h_off = h_main + Vector2.from_angle(w_ang) * (float(grip[1]) - float(grip[0]))      # two hands on one weapon: the second stays on it
+		if wname == "sword":
+			if sheathed or state == GUARD: shield.position = base + (shield.position - base) * K
+			else: shield.position += h_off - ho0
+	hand.position = hand.position.round(); hand2.position = hand2.position.round(); shield.position = shield.position.round()      # 0.92.0: on whole pixels, as the figure is
+	Looks.aim_held(hand, weapon, w_ang, tool == "axe" and side > 0.0); Looks.aim_held(hand2, weapon2, hand2.rotation)      # 0.92.0: the weapon is drawn at the angle nearest its aim, never turned
+	# 0.92.11: the axe's edge is drawn on one side of its handle, which leads a chop that turns one way and trails one that turns the other;
+	# a chop to your right turns the other way, so there the axe is turned over, and its edge meets the tree
+	lz[0] = 1 if in_front else -1; hand.visible = not dead; hand2.visible = wname == "dagger" and not dead
+	shield.visible = wname == "sword" and not dead
+	if tool != "": shield.visible = false; hand2.visible = false      # both hands are on the tool
+	var out_m := signf(s_main.x - base.x) if row != 0 else -side; var out_o := signf(s_off.x - base.x) if row != 0 else -side      # which way is "away from the body" for each shoulder
+	var hang: bool = row != 0 and state == MOVE
+	arm_data = [[s_main, h_main, in_front or row == 1, false, out_m, hang], [s_off, h_off, off_front, row == 0 and not off_front, out_o, hang]]
+	arms_f.visible = not dead; arms_b.visible = not dead; gloves_f.visible = not dead; arms_f.queue_redraw(); arms_b.queue_redraw(); gloves_f.queue_redraw()
+	stack(rig, body, [hand, hand2, shield, arms_b, arms_f, gloves_f], lz)
+	_mount_draw(dt, inp, row)
+	body_shadow.frame = body.frame; body_shadow.flip_h = body.flip_h
+	body.visible = not dead
+	lantern.texture_scale = (1.4 if not world.zone.is_empty() else 1.3) * (1.0 + 0.012 * sin(anim_t * 5.0))      # the lantern breathes, barely (0.92.0: reaches 170 px, not 290: the light map's pool is fuller)
+	if state == CHARGE and charge_t >= 1.0 and int(anim_t * 20.0) % 2 == 0: weapon.modulate = Color(3, 3, 2)
+	else: weapon.modulate = Color(1.6, 1.4, 0.9) if empower > 0.0 else Color.WHITE

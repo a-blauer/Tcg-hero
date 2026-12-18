@@ -1,0 +1,6 @@
+Reference silhouettes traced for card anatomy (0.92.6). All from PhyloPic (phylopic.org), each released under CC0 1.0 (public domain):
+bison (Bos bison), ram (Ovis aries; Laura Barbero-Palacios), ibex (Capra ibex; Steven Traver), boar (Sus scrofa; Kai Caspar),
+wolf (Canis lupus; Margot Michaud), jackal (Canis aureus; Steven Traver), fox (Vulpes vulpes; Margot Michaud), bear (Ursus arctos; Kai Caspar),
+lynx (Lynx lynx; Margot Michaud), stag (Cervus elaphus), hare (Lepus europaeus), squirrel (Sciurus vulgaris), walrus (Odobenus rosmarus),
+otter (Enhydra lutris), mammoth (Mammuthus primigenius).
+sheep (Ovis aries), wolf2 (Canis lupus), jackal2 (Canis aureus): PhyloPic, CC0 1.0.

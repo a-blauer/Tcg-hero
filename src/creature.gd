@@ -1,0 +1,1069 @@
+class_name Creature
+extends Node2D
+## A wild creature: wanders, defends itself or hunts, warns before every attack,
+## and can be fought for materials. Enemies are creatures too, as far as fighting goes: the bad folk of each island, who
+## hunt its wildlife. What they have eaten stays in them as essence, and comes loose when they fall.
+
+enum { S_IDLE, S_WANDER, S_CHASE, S_WINDUP, S_ATTACK, S_RECOVER, S_FLEE, S_STUN, S_TAMING, S_DEAD }
+const ELEM_COL := {"nature": Color("8ae06a"), "earth": Color("d8b070"), "fire": Color("ff8a2a"), "frost": Color("a8e8ff"), "water": Color("5ab0f0"), "storm": Color("f8e860"), "crystal": Color("f08ad8"), "shadow": Color("a070e0")}
+
+var world
+var inst := {}
+var sp := {}
+var hp := 1.0
+var max_hp := 1.0
+var atk := 1.0
+var spd := 40.0
+var radius := 7.0
+var size := 32
+var drawn_h := 24.0
+var fly := false
+var armor := false
+var temper := "neutral"
+var state := S_IDLE
+var t := 0.0
+var cd := 1.0
+var dir := Vector2.RIGHT
+var goal := Vector2.ZERO
+var home := Vector2.ZERO
+var kv := Vector2.ZERO
+var recoil := 0.0             # 1 when struck, falling to 0: the body is knocked a pixel or two away from the blow (0.92.0: no squash or tilt)
+var recoil_dir := 1.0
+var aggro := false
+var weak := false             # kept for old code paths: nothing is dazed any more
+var is_foe := false           # an enemy: hostile on sight, hunts the island's creatures, carries essence
+var sated := 0.0              # after a kill it is full for a while, and leaves the creatures alone
+var fed := 0                  # creatures it has caught and eaten while you watched: each is one more essence
+var prey = null
+var hunt_t := 0.0
+var prey_cd := 0.0
+var flee_from = null
+var tele := {}
+var wind := 0.0
+var wind_total := 1.0
+var locked := false
+var charge_left := 0.0
+var charge_hit := false
+var sting_more := 0
+var leap_from := Vector2.ZERO
+var flash := 0.0
+var anim := 0.0
+var face := 1.0
+var show_bar := 0.0
+var atk_kind := "bite"
+var is_boss := false
+var boss_i := 0
+var phase := 1                # a boss fights in three phases: roused at two thirds of its health, enraged at one third
+var roar := 0.0               # the moment between phases: it cannot be hurt, and the ground round it is about to go
+var winded := 0.0             # after a run of attacks it stands winded: the time to strike
+var boss_n := 0               # attacks made, for the rhythm of each phase
+var wind_next := false
+var stun_at := 0                # unused since 0.55.1 (kept for old tests)
+var hit_run := 0                # blows the players have landed on it one after another
+var hit_gap := 0.0              # how long since the last of them: four seconds without one and the run is lost
+func stun_need() -> int:
+	## How many blows in a row stun a boss or an alpha: DB.BOSS_STUN_HITS for one player, and as many again for each other player it was built for.
+	return int(DB.BOSS_STUN_HITS) * maxi(1, int(inst.get("crowd", 1)))
+func stun_frac() -> float:
+	## 0.90.0: how far the run of blows has got toward stunning it, from 0 to 1. Shown as a gold ring filling on the ground round it, not as a count in words.
+	if not is_boss or winded > 0.0 or state == S_STUN or state == S_DEAD or hit_run <= 0: return 0.0
+	return clampf(float(hit_run) / float(stun_need()), 0.0, 1.0)
+var strike_t := 0.0
+var burn := 0.0
+var venom := 0.0; var venom_dmg := 0.0; var venom_tick := 0.0      # poisoned: the same as burning, a little slower and in green
+var mark_t := 0.0; var mark_more := 0.0                           # marked for death: every blow counts for more
+var root := 0.0                                                   # held fast: it cannot move, though it can still strike what is in reach
+var blind := 0.0                                                  # blinded: every blow on it is a critical one
+var pull_to := Vector2.ZERO; var pull_t := 0.0                    # being dragged
+var burn_dmg := 0.0
+var burn_tick := 0.0
+var chill := 0.0
+var spin_left := 0
+var extra := []          # extra warnings a boss leaves on the ground: each one resolves on its own timer
+var spar := false
+var stagger_cd := 0.0
+var view := 0                # which way it faces: 0 side on, 1 toward the camera, 2 away
+var spark_t := 0.0
+var base_scale := 1.0        # 0.92.0: 1 whenever its size has a sheet of its own (sheet_for); the old scale only for a sheet not yet drawn
+var cell := 32               # 0.92.0: the frame size of the sheet it is drawn from (a giant's frames are bigger, drawn at that size)
+var foot_y := 0.0            # 0.92.0: the sprite's offset that puts its feet on the ground (before the hover bob and the knock)
+var puppet := false           # playing together: another player's game runs this one, and this is only what it looks like here
+var net_id := ""
+var net_pos := Vector2.ZERO
+var spr: Sprite2D
+var shadow: Sprite2D
+var glow: PointLight2D
+var aura: Sprite2D = null
+
+func _ready() -> void:
+	sp = DB.species[inst.sp]; size = int(sp.size); fly = sp.flying; is_foe = sp.get("enemy", false)
+	if is_foe: inst.v = 0; hunt_t = randf_range(0.5, 2.5)
+	var sc := G.c_scale(inst)
+	max_hp = G.c_hp(inst) * G.challenge_hp() * G.depth_hp(inst.sp) * (float(DB.PACE.delve_hp) if inst.has("room") and int(sp.tier) < 3 and not inst.get("boss", false) else 1.0); hp = max_hp; atk = G.c_atk(inst) * G.challenge_atk(); spd = G.c_spd(inst)      # a dungeon has many more enemies in it than open country, and each goes down a little faster
+	var bx: Array = sp.get("box", [0, 0, size, size]); drawn_h = float(bx[3])
+	radius = (5.0 if size == 32 else (8.0 if size == 48 else (12.0 if size == 64 else 17.0))) * sc      # reach and spacing stay as tuned; only the drawing changed size
+	armor = int(sp.tier) >= 4 or inst.mods.has("giant")
+	temper = sp.temper; atk_kind = sp.attack; is_boss = inst.get("boss", false)
+	if is_boss:
+		max_hp *= 0.7 if sp.boss else 3.2; hp = max_hp; radius *= 1.0 if size >= 96 else 1.3; armor = true; temper = "hostile"; aggro = true
+		if String(inst.get("tag", "")).begins_with("isle_"):          # an island's boss is ten enemies' worth of health and hits twice as hard as they do: the danger is in what it does, not in how long it takes
+			var il: int = G.level_of(String(inst.tag).substr(5))
+			max_hp = float(DB.BOSS_HP) * (1.0 + 0.45 * (il - 1)) * G.challenge_hp() * float(DB.DEPTH_HP.get(String(inst.tag).substr(5), 1.0)); hp = max_hp; atk = float(DB.BOSS_ATK) * (1.0 + 0.32 * (il - 1)) * G.challenge_atk()      # and it keeps pace with its zone's enemies
+	var crowd := int(inst.get("crowd", 1))                            # built for the tamers who were in the place when it appeared (World.crowd): more health for each after the first
+	if crowd > 1: max_hp *= 1.0 + float(DB.CROWD.boss if is_boss else DB.CROWD.hp) * (crowd - 1); hp = max_hp
+	if inst.mods.has("feral"): temper = "hostile"
+	if inst.mods.has("gentle"): temper = "passive"
+	home = position; spar = inst.get("spar", false)
+	if spar: max_hp = 240.0; hp = max_hp; atk = 1.0; temper = "hostile"; aggro = true; armor = true
+	shadow = foot_shadow(radius); shadow.z_index = -1; add_child(shadow)      # 0.92.0: an ellipse drawn at its size, not a blob scaled to it
+	if is_boss and size < 96: sc *= 1.35
+	var sheet := sheet_for(String(inst.sp), sc, size)                 # 0.92.0: a giant, a runt or an alpha is drawn from a sheet of its own size: no scaling
+	spr = Sprite2D.new(); spr.texture = sheet[0]; spr.region_enabled = true; cell = int(sheet[1]); base_scale = float(sheet[2])
+	spr.scale = Vector2(base_scale, base_scale); drawn_h = roundf(float(bx[3]) * cell / size * base_scale)
+	foot_y = roundf(-cell / 2.0 + 3.0 - (7.0 * cell / size if fly else 0.0)); spr.offset = Vector2(0, foot_y); add_child(spr)
+	if GLOWS.has(String(inst.sp)):                                   # 0.92.0 (cr1): what is drawn burning or glowing also lights the ground round it
+		var gw: Array = GLOWS[String(inst.sp)]
+		Lighting.spot(self, String(gw[0]), Vector2(0, roundf(-drawn_h * float(gw[1]) - (7.0 * cell / size if fly else 0.0))), float(gw[2]), Color(String(gw[3])) if String(gw[3]) != "" else Color(0, 0, 0, 0))
+	if int(inst.v) >= 1 and not is_foe and not spar:                 # 0.64.0: a rarer form stands in a soft pool of light in its rarity's color
+		aura = DB.aura_sprite(DB.AURA_COL[inst.v], radius * 4.2 + 16.0, radius * 2.1 + 9.0); aura.position = Vector2(0, 1); add_child(aura)
+		if int(inst.v) < 4 and not inst.mods.has("radiant"):          # and it is a small light of its own after dark (the Mythic's is brighter: below)
+			var al: PointLight2D = world._light(Vector2.ZERO, 0.42 + radius / 30.0, DB.AURA_COL[inst.v]); al.get_parent().remove_child(al); add_child(al); al.position = Vector2(0, -2); al.energy *= 0.6
+	if inst.mods.has("radiant") or inst.v == 4:
+		glow = world._light(Vector2.ZERO, 0.8 + radius / 12.0, DB.RARITY_COL[inst.v].lightened(0.4)); glow.get_parent().remove_child(glow); add_child(glow); glow.position = Vector2(0, -radius); glow.z_index = 40
+	face = 1.0 if randf() < 0.5 else -1.0; t = randf_range(0.5, 2.5); _frame(0)
+	if not is_foe: G.mark_seen(inst.sp, inst.v)
+
+func _frame(f: int) -> void: spr.region_rect = Rect2(f * cell, int(inst.get("look", inst.v)) * cell, cell, cell)      # an island's boss is always drawn in its own colours, whatever its strength
+
+const SIZED := {"giant": 1.3, "runt": 0.78, "alpha": 1.755}
+## 0.92.0 (cr1): creatures whose drawing burns or glows: [Lighting kind, how far up its drawn height the light sits, reach, colour ("" = the kind's)].
+## Any species can be added here (other regions too): the Grave Wisp is a pale ghost light; tune its colour to its sheet.
+const GLOWS := {"boss_hollow_stag": ["magic", 0.5, 1.1, "8ae6a0"], "boss_autumn": ["torch", 0.78, 1.1, ""], "foe_gourd": ["candle", 0.5, 0.9, ""], "foe_stump": ["magic", 0.55, 0.5, "a0f0a0"],
+	"foe_gravewisp": ["magic", 0.5, 0.8, "7beed9"], "lantern_jelly": ["candle", 0.4, 1.0, "ffd870"], "glow_capling": ["glowshroom", 0.65, 0.8, ""], "elder_morel": ["glowshroom", 0.85, 0.8, ""], "boss_fungal": ["glowshroom", 0.85, 1.2, ""], "rot_toad": ["glowshroom", 0.4, 0.5, ""], "foe_moldcrawler": ["glowshroom", 0.8, 0.4, ""], "foe_sporehulk": ["glowshroom", 0.7, 0.6, ""], "foe_bogwitch": ["magic", 0.85, 0.5, "a0f0a0"], "foe_mire_seer": ["magic", 0.85, 0.5, "7ae8d8"], "foe_sporepriest": ["magic", 0.8, 0.5, "8ae6d0"], "foe_mold_mother": ["magic", 0.8, 0.5, "8ae6d0"], "boss_coast": ["magic", 0.3, 0.9, "f0e8ff"], "magma_slime": ["lava", 0.45, 0.6, ""], "lava_golem": ["lava", 0.55, 0.9, ""], "ember_drake": ["lava", 0.4, 0.7, ""], "furnace_beetle": ["lava", 0.35, 0.6, ""], "foe_magmahound": ["lava", 0.5, 0.8, ""], "foe_slaggolem": ["lava", 0.5, 0.8, ""], "cinder_imp": ["candle", 0.4, 0.8, ""], "foe_cultist": ["torch", 0.6, 0.6, ""], "foe_pyre_priest": ["torch", 0.8, 0.7, ""], "boss_volcanic": ["lava", 0.35, 1.2, ""], "crystal_golem": ["crystal", 0.75, 0.8, ""], "glimmer_wisp": ["magic", 0.5, 0.7, "f0b8ff"], "foe_prismeye": ["crystal", 0.5, 0.7, "8af0e8"], "foe_cutter": ["candle", 0.9, 0.6, "8af0e8"], "boss_crystal": ["crystal", 0.85, 1.1, ""], "rime_wisp": ["crystal", 0.5, 0.6, "d8f4ff"], "foe_chillwraith": ["magic", 0.6, 0.6, "a8e8f0"], "boss_tundra": ["magic", 0.45, 1.0, "ff6a5a"], "gloom_slime": ["crystal", 0.45, 0.6, ""], "candle_wisp": ["candle", 0.8, 0.9, ""], "boss_iron_warden": ["magic", 0.55, 0.9, "8ab8ff"], "boss_wyrm": ["lava", 0.3, 1.2, ""], "boss_lich_owl": ["magic", 0.75, 0.9, "c8e8ff"], "boss_final": ["magic", 0.55, 1.0, "ffd75e"]}
+static var _shadows := {}
+static func sheet_for(id: String, sc: float, size: int) -> Array:
+	## 0.92.0: [texture, frame size, scale] to draw creature id at size factor sc. A giant (1.3), a runt (0.78) and an alpha (a giant made a
+	## boss, 1.3 x 1.35) have sheets of their own, assets/creatures/sized/<id>_<giant|runt|alpha>.png, drawn at that size (15 frames a row,
+	## each about S x k px, feet on the third row from the bottom), and are shown at 1:1. A factor within a tenth of one of those uses it.
+	## A species whose sized sheet is not drawn yet is still scaled the old way (scale != 1): that is the only scaling left.
+	var plain := DB.t("creatures/" + id)
+	if is_equal_approx(sc, 1.0): return [plain, size, 1.0]
+	for n in SIZED:
+		if absf(log(sc / float(SIZED[n]))) < 0.1 and ResourceLoader.exists("res://assets/creatures/sized/%s_%s.png" % [id, n]):
+			var tex := DB.t("creatures/sized/%s_%s" % [id, n]); return [tex, tex.get_width() / 15, 1.0]
+	return [plain, size, sc]
+static func foot_shadow(r: float) -> Sprite2D:
+	## 0.92.0: the contact shadow under a creature (ART_GUIDE 5): an ellipse about as wide as the old one, a third as tall, shadow #1a1424 at
+	## 0.36 with a rim at half that, at the guide's sizes (16 x 5 under a 32 px creature, 64 x 16 under a big boss), made once per size.
+	var sizes := [[8, 3], [12, 4], [16, 5], [20, 6], [24, 7], [32, 9], [40, 11], [48, 13], [64, 16]]; var best: Array = sizes[0]
+	for z in sizes:
+		if absf(z[0] - r * 3.33) < absf(best[0] - r * 3.33): best = z
+	var w: int = best[0]; var h: int = best[1]
+	if not _shadows.has(w):
+		var img := Image.create(w, h, false, Image.FORMAT_RGBA8); var ins := func(x: int, y: int) -> bool: return x >= 0 and y >= 0 and x < w and y < h and pow((x + 0.5 - w / 2.0) / (w / 2.0), 2) + pow((y + 0.5 - h / 2.0) / (h / 2.0), 2) <= 1.0
+		for y in h:
+			for x in w:
+				if ins.call(x, y): img.set_pixel(x, y, Color(Color("1a1424"), 0.18 if not (ins.call(x - 1, y) and ins.call(x + 1, y) and ins.call(x, y - 1) and ins.call(x, y + 1)) else 0.36))
+		_shadows[w] = ImageTexture.create_from_image(img)
+	var s := Sprite2D.new(); s.texture = _shadows[w]; s.centered = false; s.offset = Vector2(-w / 2, -h / 2); return s
+
+func hostile() -> bool: return temper == "hostile" or aggro
+
+func _physics_process(dt: float) -> void:
+	var was_src := Sfx.src; Sfx.src = global_position; _live(dt); Sfx.src = was_src      # what it sounds like depends on how far off it is (Sfx.src)
+func _tick_extra(dt: float) -> void:
+	## The warnings laid on the ground count down and go off, each in its turn.
+	for e in extra.duplicate():
+		if float(e.get("wait", 0.0)) > 0.0: e["wait"] = float(e.wait) - dt; continue      # not yet: this one shows once the one before it has gone off
+		e.t += dt / float(e.dur)
+		if e.t >= 1.0:
+			extra.erase(e)
+			if e.kind == "circle":
+				world.fx("ring", 5, e.pos, 0, ELEM_COL[sp.element].lightened(0.3), 18.0, float(e.r) / 15.0); world.puff(e.pos, 8, ELEM_COL[sp.element], float(e.r), 0.4)
+				for pv in world.players_here():                             # everyone standing in it
+					if pv.position.distance_to(e.pos) < float(e.r) + 3.0 and pv.position.distance_to(e.pos) > float(e.get("r0", 0.0)) - 2.0:
+						pv.take_hit(atk * float(e.get("mult", 1.1)), e.pos, self, {"slow": float(e.slow)} if e.has("slow") else {})
+				if int(e.get("linger", 0)) > 0: extra.append({"kind": "circle", "pos": e.pos, "r": e.r, "t": 0.0, "dur": 0.9, "mult": float(e.get("mult", 1.0)) * 0.8, "linger": int(e.linger) - 1})      # a cloud that hangs: it goes off again
+			else:
+				for i in 5: _shoot(e.dir, 190.0 + i * 26.0, 0.7, String(e.get("by", "lines")))      # 0.88.0: drawn as the move that laid the line fires ("by": the Tide Mother's waves are water)
+# ---- 0.70.0: a boss's kit (DB.BOSS_KIT) ----
+var away_t := 0.0              # off the field: it cannot be seen or hurt, and the ground attacks for it
+var away_cd := 12.0            # until it next leaves
+var away_n := 0.0              # until the next thing happens while it is away
+var kids: Array = []           # what it split into
+var wards: Array = []          # what stands round its ground for it
+var wards_at := -1             # the phase its wards were last raised for
+var raise_t := 6.0
+var trail_at := Vector2.ZERO    # where it last set the ground alight
+var air_t := 0.0
+var boss_pool: Sprite2D = null
+var kit_owner = null           # for a ward or a piece: the boss it belongs to
+func _show_self(on: bool) -> void:
+	## Off the field nothing of it is drawn: not its body, its shadow, the light under it or the light it gives. (The warnings on the ground are not its children: they stay.)
+	if spr.visible == on: return
+	for ch in get_children():
+		if ch is Sprite2D or ch is PointLight2D: ch.visible = on
+func warded() -> bool:
+	for wd in wards:
+		if is_instance_valid(wd) and wd.state != S_DEAD and String(wd.inst.get("ward", "")) == "shield": return true
+	return false
+func _leave(secs: float) -> void:
+	away_t = secs; away_n = 0.9; tele = {}; state = S_CHASE; cd = 9.0; charge_left = 0.0; rush_left = 0; spin_left = 0
+	world.puff(position + Vector2(0, -radius), 16, ELEM_COL[sp.element], 30.0, 0.6); world.fx("ring", 5, position, 0, ELEM_COL[sp.element], 18.0, 2.2); Sfx.play("dash", 0.6)
+func _return_at(spot: Vector2) -> void:
+	away_t = 0.0; position = spot if world.free_at(spot, radius) else position; state = S_RECOVER; t = 1.0; cd = 0.6; heavy = true
+	extra.append({"kind": "circle", "pos": position, "r": 44.0 + radius, "t": 0.0, "dur": 0.85, "mult": 1.3}); world.shake = max(world.shake, 3.0); Sfx.play("boom", 0.6)
+func _kit_tick(dt: float, pl) -> bool:
+	## Runs a boss's kit. True while the boss is off the field (the rest of its thinking is skipped).
+	var kit: Dictionary = DB.BOSS_KIT.get(inst.sp, {})
+	if kit.is_empty() or state == S_DEAD or not is_boss: return false
+	air_t -= dt
+	if air_t <= 0.0 and away_t <= 0.0 and DB.BOSS_AIR.has(inst.sp):      # 0.72.0: what drifts off it as it stands, and the light it stands in, hotter as it is roused
+		air_t = 0.22; world.fx("sparkle", 1, position + Vector2(randf_range(-radius, radius), randf_range(-radius * 1.6, 2.0)), 0, Color(String(DB.BOSS_AIR[inst.sp])), 10.0)
+		if boss_pool != null: boss_pool.modulate = (Color(String(DB.BOSS_AIR[inst.sp])) if phase < 2 else (Color("ff9a4a") if phase == 2 else Color("ff5a4a"))); boss_pool.modulate.a = 0.55 + 0.15 * sin(anim * 3.0)
+	if boss_pool == null and DB.BOSS_AIR.has(inst.sp):
+		boss_pool = DB.aura_sprite(Color(String(DB.BOSS_AIR[inst.sp])), radius * 4.4 + 26.0, radius * 2.2 + 13.0); boss_pool.position = Vector2(0, 1); add_child(boss_pool)
+		if DB.BOSS_SPEED.has(inst.sp): spd *= float(DB.BOSS_SPEED[inst.sp])
+		if kit.get("rooted", false): spd = 0.0
+		for rk in 3: world.fx("ring", 5, position, 0, Color(String(DB.BOSS_AIR[inst.sp])), 14.0, 1.6 + rk * 1.1)      # and it arrives in rings of its own color
+	_show_self(away_t <= 0.0)
+	match String(kit.mech):
+		"away":
+			if away_t > 0.0:
+				away_t -= dt; away_n -= dt; _tick_extra(dt)
+				if away_n <= 0.0 and away_t > 1.0:                        # the ground attacks for it: its own move, from a new place each time
+					away_n = 1.5 - 0.15 * phase; position = pl.position + Vector2.RIGHT.rotated(randf() * TAU) * randf_range(70.0, 110.0)
+					var sk := String(DB.BOSS_SIG[inst.sp][0]); _signature(sk if sk != "burrow" else "storm", pl, pl.position - position)
+				if away_t <= 0.0: _return_at(pl.position + (pl.velocity * 0.4 if "velocity" in pl else Vector2.ZERO))
+				return away_t > 0.0
+			if aggro and state == S_CHASE and roar <= 0.0:
+				away_cd -= dt
+				if away_cd <= 0.0: away_cd = 22.0 - 3.0 * phase; _leave(4.0 + 0.8 * phase)
+		"split":
+			if away_t > 0.0:
+				away_t -= dt; kids = kids.filter(func(k): return is_instance_valid(k) and k.state != S_DEAD)
+				if kids.is_empty() or away_t <= 0.0:
+					var mid := position
+					if not kids.is_empty():                               # the ones left pull back into it, and each mends it
+						hp = minf(max_hp, hp + max_hp * 0.05 * kids.size()); mid = Vector2.ZERO
+						for k in kids: mid += k.position / kids.size(); world.puff(k.position, 8, ELEM_COL[sp.element], 14.0, 0.4); k.queue_free()
+						kids.clear()
+					_return_at(mid)
+				return away_t > 0.0
+		"blink":                                                       # the Harvest Warden: gone in leaves, and behind you with the scythe
+			if aggro and state == S_CHASE and roar <= 0.0:
+				away_cd -= dt
+				if away_cd <= 0.0:
+					away_cd = 7.5 - 1.2 * phase; var face_v: Vector2 = (pl.position - position).normalized()
+					var spot = pl.position + face_v * (radius + 16.0)
+					if world.free_at(spot, radius):
+						world.puff(position + Vector2(0, -radius), 16, Color("ff9a3a"), 26.0, 0.6); position = spot; world.puff(position + Vector2(0, -radius), 16, Color("ffcf4a"), 26.0, 0.6); Sfx.play("dash", 0.5)
+						force_kind = "sweep"; cd = 0.0; abil_cd = maxf(abil_cd, 1.2); _windup(pl.position - position)
+		"storm":                                                       # the Storm Sentinel: the sky strikes at you on its own count
+			if aggro and roar <= 0.0:
+				away_cd -= dt
+				if away_cd <= 0.0:
+					away_cd = 5.5 - 0.9 * phase; var pv0: Vector2 = pl.velocity if "velocity" in pl else Vector2.ZERO
+					for i in 2 + phase: extra.append({"kind": "circle", "pos": pl.position + pv0 * (0.35 * i) + Vector2(randf_range(-10, 10), randf_range(-10, 10)), "r": 19.0, "t": 0.0, "dur": 0.6, "wait": i * 0.3, "mult": 0.8})
+		"trail":                                                       # the Cinder Tyrant: where it charges, the ground burns behind it
+			if state == S_ATTACK and charge_left > 0.0 and position.distance_to(trail_at) > 15.0:
+				trail_at = position; extra.append({"kind": "circle", "pos": position, "r": 15.0, "t": 0.0, "dur": 0.45, "mult": 0.6, "linger": 2})
+		"wards":
+			wards = wards.filter(func(k): return is_instance_valid(k) and k.state != S_DEAD)
+			if aggro and wards_at < phase and roar <= 0.0:              # raised when the fight begins, and again each time it is roused
+				wards_at = phase; var n := 2 + mini(phase, 2) - wards.size()
+				for i in maxi(0, n):
+					var wp := position + Vector2.RIGHT.rotated(i * TAU / maxf(1.0, n) + phase * 0.9) * 72.0
+					if not world.free_at(wp, 7.0): wp = position + Vector2.RIGHT.rotated(i * TAU / maxf(1.0, n) + phase * 0.9 + 0.5) * 50.0
+					var wd = world.spawn_creature({"sp": String(DB.BOSS_ADDS.get(inst.sp, inst.sp)), "v": 0, "mods": [], "lvl": int(inst.lvl), "ward": String(kit.ward), "prop": String(kit.prop)}, wp)
+					wd.kit_owner = self; wd.max_hp = max_hp * 0.045; wd.hp = wd.max_hp; wards.append(wd); world.fx("ring", 5, wp, 0, ELEM_COL[sp.element], 16.0, 1.4)
+			if String(kit.ward) == "mend" and not wards.is_empty(): hp = minf(max_hp, hp + max_hp * 0.008 * wards.size() * dt)
+			if String(kit.ward) == "raise" and not wards.is_empty() and aggro:
+				raise_t -= dt
+				if raise_t <= 0.0 and world.creatures.size() < 10:
+					raise_t = 7.0; var from = wards[randi() % wards.size()]
+					var c3 = world.spawn_creature(G.make_inst(String(DB.BOSS_ADDS.get(inst.sp, inst.sp)), maxi(1, int(inst.lvl) - 2), 1.0), from.position + Vector2(0, 14)); c3.aggro = true; world.puff(from.position, 8, ELEM_COL[sp.element], 14.0, 0.4)
+	return false
+func _split(ph: int) -> void:
+	## Roused: it breaks into smaller ones (three, then four) and is gone until they are dead or twenty seconds have passed.
+	var add := String(DB.BOSS_ADDS.get(inst.sp, inst.sp)); kids.clear(); extra.clear()
+	for i in ph + 1:
+		var kp := position + Vector2.RIGHT.rotated(i * TAU / float(ph + 1)) * (radius + 30.0)
+		var k = world.spawn_creature({"sp": add, "v": 1, "mods": ["giant"], "lvl": int(inst.lvl)}, kp if world.free_at(kp, 8.0) else position)
+		k.aggro = true; k.kit_owner = self; k.max_hp = max_hp * 0.05; k.hp = k.max_hp; kids.append(k)
+	_leave(20.0)
+func _ward_look() -> void:
+	if not has_meta("ward_look"):                                 # it looks like what it is: a stone, a totem, a crystal, with its kind's light under it
+		set_meta("ward_look", true); spr.visible = false; spd = 0.0; temper = "passive"; aggro = false
+		var wt: Texture2D = DB.prop_tex(String(inst.get("prop", "standing_stone"))); var ws := Sprite2D.new(); ws.texture = wt; ws.offset = Vector2(0, -wt.get_height() * 0.5 + 3.0); add_child(ws); radius = 8.0
+		var wc: Color = {"shield": Color("7ac8ff"), "mend": Color("8af0a0"), "raise": Color("d8b0ff")}.get(String(inst.ward), Color.WHITE)
+		var wa := DB.aura_sprite(wc, 40.0, 20.0); wa.position = Vector2(0, 1); add_child(wa); set_meta("ward_spr", ws)
+	if has_meta("ward_spr"): (get_meta("ward_spr") as Sprite2D).modulate = Color(3, 3, 3) if flash > 0.0 else Color.WHITE
+func _live(dt: float) -> void:
+	if world.freeze > 0.0 or (world.hud.window_open() and not Net.on): return
+	if inst.has("ward"): _ward_look()
+	if puppet: _puppet(dt); return
+	if inst.has("ward"):                                             # a ward does nothing but stand, and be broken
+		flash = max(0.0, flash - dt); show_bar = 3.0; anim += dt; queue_redraw()
+		if kit_owner == null or not is_instance_valid(kit_owner) or kit_owner.state == S_DEAD: _die_now(); queue_free()
+		return
+	if is_boss and _kit_tick(dt, world.prey_of(position)): return
+	var pl = world.prey_of(position); var to: Vector2 = pl.position - position; var d := to.length()
+	flash = max(0.0, flash - dt); show_bar = max(0.0, show_bar - dt); stagger_cd = max(0.0, stagger_cd - dt); cd = max(0.0, cd - dt); t -= dt; anim += dt
+	if aggro: abil_cd = max(0.0, abil_cd - dt)
+	open_t = max(0.0, open_t - dt)
+	hasten_t = max(0.0, hasten_t - dt)
+	if hit_run > 0:
+		hit_gap += dt
+		if hit_gap > 4.0: hit_run = 0
+	roar = max(0.0, roar - dt)
+	if winded > 0.0: winded = max(0.0, winded - dt); queue_redraw()
+	var move := Vector2.ZERO; var sp_mult := (0.55 if weak else 1.0) * (0.55 if chill > 0.0 else 1.0)
+	chill = max(0.0, chill - dt); mark_t = max(0.0, mark_t - dt); blind = max(0.0, blind - dt)
+	if root > 0.0: root = max(0.0, root - dt); sp_mult = 0.0
+	if pull_t > 0.0 and state != S_DEAD:
+		pull_t -= dt; position = world.slide(position, (pull_to - position) * minf(1.0, dt * 16.0), radius * 0.6); kv = Vector2.ZERO
+	if venom > 0.0 and state != S_DEAD:
+		venom -= dt; venom_tick -= dt
+		if venom_tick <= 0.0:
+			venom_tick = 1.0; hp -= venom_dmg; world.number(position + Vector2(0, -radius), str(int(max(1.0, venom_dmg))), Color("9ae06a")); show_bar = 3.0; world.puff(position + Vector2(0, -radius), 3, Color("7ac84a"), 8.0, 0.4)
+			if hp <= 0.0 and not spar: _die(); return
+	if burn > 0.0 and state != S_DEAD:
+		burn -= dt; burn_tick -= dt
+		if burn_tick <= 0.0:
+			burn_tick = 0.5; hp -= burn_dmg; world.number(position + Vector2(0, -radius), str(int(max(1.0, burn_dmg))), Color("ff8a2a")); show_bar = 3.0
+			if hp <= 0.0 and not spar: _die(); return
+	_tick_extra(dt)
+	var hunting := false
+	if sated > 0.0: sated -= dt
+	if is_foe and not aggro and sated <= 0.0 and state in [S_IDLE, S_WANDER]:        # left alone, an enemy does what it came for: it hunts
+		hunt_t -= dt; prey_cd = max(0.0, prey_cd - dt)
+		if hunt_t <= 0.0: hunt_t = 1.4; prey = _find_prey()
+		if prey != null and is_instance_valid(prey) and prey.state != S_DEAD:
+			var tp: Vector2 = prey.position - position; hunting = true
+			if tp.length() > radius + prey.radius + 7.0: goal = prey.position; state = S_WANDER; t = 1.0
+			elif prey_cd <= 0.0: prey_cd = 1.1; strike_t = 0.3; face = signf(tp.x) if absf(tp.x) > 1.0 else face; world.fx("slash", 5, position + Vector2(0, -radius * 0.6) + tp.normalized() * 10.0, tp.angle(), Color("ffd0c0"), 30.0, 0.45); prey.mauled(atk * 1.6, self)
+		else: prey = null
+	match state:
+		S_IDLE:
+			if t <= 0.0: state = S_WANDER; goal = home + Vector2(randf_range(-60, 60), randf_range(-60, 60)); t = randf_range(1.5, 3.5)
+			_notice(d, pl)
+		S_WANDER:
+			var g := goal - position
+			if g.length() < 6.0 or t <= 0.0: state = S_IDLE; t = randf_range(1.0, 3.0)
+			else: move = g.normalized() * spd * (0.85 if hunting else 0.45)
+			_notice(d, pl)
+		S_CHASE:
+			if pl.dead or d > 300.0: calm()
+			else:
+				var want := _range(); var need := _room()                  # need: the room its next move wants (a thrown net, a charge)
+				orbit_t -= dt
+				if orbit_t <= 0.0: orbit_t = randf_range(1.6, 3.6); orbit = -orbit if randf() < 0.5 else orbit
+				var backing: bool = need > 0.0 and d < need and back_t > 0.0 and cd <= 0.3
+				if backing:                                                  # 0.66.0: too close for what it means to do: it backs off to make room, and that is your warning
+					back_t -= dt; move = (-to.normalized() + to.orthogonal().normalized() * orbit * 0.35) * spd * 0.9
+				elif _ranged() and d < want * 0.5: move = -to.normalized() * spd * 0.7
+				elif cd > 0.0 and d < want + 26.0 and d > 1.0:               # 0.66.0: waiting for its next blow, or its turn, it does not stand and stare: it circles you
+					var hold := want * (0.8 if _ranged() else 1.0) + (4.0 if _ranged() else 9.0)
+					move = (to.orthogonal().normalized() * orbit * (0.3 if is_boss else 0.5) + to.normalized() * clampf((d - hold) / 14.0, -1.0, 1.0) * 0.5) * spd
+				elif d > want: move = to.normalized() * spd
+				if d <= want + 6.0 and cd <= 0.0 and not backing:
+					if is_boss or world.attack_slot(self): _windup(to)
+					else: cd = 0.35                                       # others are already at you: it waits its turn
+		S_WINDUP:
+			wind += dt
+			if not locked:
+				if tele.kind != "circle" or atk_kind == "leap":
+					dir = to.normalized() if d > 1.0 else dir
+					if atk_kind == "leap": tele.pos = position + dir * min(d, 96.0)
+					else: tele.dir = dir
+				if wind > wind_total * 0.62: locked = true
+			if atk_kind == "ambush":
+				if not locked: tele.pos = pl.position
+			elif atk_kind == "heal":
+				if heal_tg != null and is_instance_valid(heal_tg): tele.pos = heal_tg.position
+			elif tele.kind == "circle" and atk_kind != "leap": tele.pos = position
+			elif tele.kind != "circle": tele.pos = position + Vector2(0, -2)
+			tele.t = wind / wind_total
+			if wind >= wind_total: _attack()
+		S_ATTACK:
+			match atk_kind:
+				"charge":
+					var st = dir * max(250.0, spd * 4.5) * dt
+					var before := position; position = world.slide(position, st, radius * 0.6, fly); charge_left -= st.length()
+					if int(charge_left) % 24 < 5: charge_trail()
+					if not charge_hit and d < radius + 9.0: charge_hit = true; pl.take_hit(atk * 1.2, position, self)
+					if charge_left <= 0.0 or position.distance_to(before) < st.length() * 0.3: _recover(0.9)
+				"leap":
+					var k := 1.0 - t / 0.34
+					position = leap_from.lerp(goal, clampf(k, 0.0, 1.0)); spr.position.y = -sin(clampf(k, 0.0, 1.0) * PI) * 26.0
+					if k >= 1.0:
+						spr.position.y = 0.0; world.fx("dust", 4, position, 0, Color.WHITE, 16.0, 1.5); world.shake = max(world.shake, 2.0)
+						if pl.position.distance_to(position) < 24.0 + radius * 0.5: pl.take_hit(atk * 1.3, position, self)
+						_recover(0.8)
+				_:
+					if t <= 0.0:
+						if spin_left > 0:
+							spin_left -= 1; t = 0.28
+							for i in 10: _shoot(Vector2.RIGHT.rotated(i * TAU / 10.0 + spin_left * 0.31), 96.0, 0.7)
+						elif sting_more > 0: sting_more -= 1; t = 0.16; _melee(to, 0.7, LUNGE * 0.75)
+						else: _recover(0.7)
+		S_RECOVER:
+			if t <= 0.0:
+				if is_boss and wind_next:                                  # it has attacked without rest for a long while: it is stunned, and this is the opening
+					wind_next = false; winded = 2.6; state = S_STUN; t = winded; tele = {}; world.fx("ring", 5, position + Vector2(0, -radius), 0, Color("ffe08a"), 20.0, 1.3); Sfx.play("thud", 0.4)
+				else: state = S_CHASE if (aggro or temper == "hostile") and not pl.dead else S_IDLE
+		S_FLEE:
+			var away: Vector2 = -to.normalized()
+			if flee_from != null and is_instance_valid(flee_from): away = (position - flee_from.position).normalized()
+			move = away * spd * 1.2
+			if t <= 0.0 or d > 220.0: state = S_IDLE; t = 1.5; home = position
+		S_STUN:
+			if t <= 0.0: state = S_CHASE if aggro else S_IDLE
+		S_TAMING: pass
+		S_DEAD: return
+	if move.length() > 0.1:
+		for c in world.creatures:
+			if c != self and is_instance_valid(c):
+				var off: Vector2 = position - c.position
+				if off.length() < radius + c.radius and off.length() > 0.01: move += off.normalized() * 24.0
+		face = 1.0 if move.x > 0.0 else (-1.0 if move.x < 0.0 else face)
+	elif state in [S_WINDUP, S_CHASE]: face = 1.0 if to.x > 0.0 else -1.0
+	kv = kv.lerp(Vector2.ZERO, min(1.0, 13.0 * dt))
+	if state != S_ATTACK or not (atk_kind in ["charge", "leap"]):
+		position = world.slide(position, (move * sp_mult + kv) * dt, radius * 0.6, fly)
+	if move.length() > 0.1: view = (1 if move.y > 0.0 else 2) if absf(move.y) > absf(move.x) * 1.35 else 0
+	elif state == S_CHASE and pl != null: var tv: Vector2 = pl.position - position; view = (1 if tv.y > 0.0 else 2) if absf(tv.y) > absf(tv.x) * 1.35 else 0
+	_look(dt, move.length() > 0.1)
+
+func _notice(d: float, pl) -> void:
+	if pl.dead: return
+	var r := 96.0 + (30.0 if G.is_night() else 0.0)
+	if (temper == "hostile" and d < r) or (aggro and d < 200.0):
+		if state != S_CHASE and randf() < 0.6: Sfx.play(DB.CRY[sp.plan], 0.45, 0.25)
+		if state != S_CHASE: cd = min(cd, 0.4)
+		if state != S_CHASE and not puppet: world.band_alert(self)
+		state = S_CHASE; aggro = true
+		if not spar: G.tip("telegraph", "Red marks show where a hit will land. Dash out.")
+		if is_foe: G.tip("foe", "Enemies drop essence. Dungeons have the most.")
+
+func _find_prey():
+	var best = null; var bd := 150.0
+	for o in world.creatures:
+		if is_instance_valid(o) and o != self and not o.is_foe and not o.is_boss and not o.spar and not o.fly and o.state != S_DEAD:
+			var dd: float = o.position.distance_to(position)
+			if dd < bd: bd = dd; best = o
+	return best
+
+func mauled(dmg: float, by) -> void:
+	## Caught by an enemy. Nothing here is the tamer's doing: no drops, no experience. The enemy eats, and carries one more essence.
+	if state == S_DEAD: return
+	hp -= dmg; flash = 0.08; show_bar = 3.0; recoil = 1.0; kv = (position - by.position).normalized() * 160.0; flee_from = by
+	if hp > 0.0:
+		if state != S_FLEE: state = S_FLEE; t = 2.6; tele = {}
+		return
+	state = S_DEAD; tele = {}; Sfx.play(DB.CRY[sp.plan], 0.4, 0.3); world.puff(position + Vector2(0, -radius), 8, ELEM_COL[sp.element], 14.0, 0.4)
+	by.fed = min(2, int(by.fed) + 1); by.sated = 45.0; by.prey = null; pass      # 0.55.0: what it eats no longer adds to what it drops
+	var tw := create_tween().set_parallel(true)
+	_frame(8); tw.tween_property(spr, "modulate:a", 0.0, 0.3)            # 0.92.0: it falls in its hurt frame and fades (no squash)
+	tw.chain().tween_callback(queue_free)
+
+func _ranged() -> bool: return String(sp["attack"]) in ["spit", "volley"] if not is_boss else (atk_kind in ["spit", "volley", "spin", "rain", "lines", "summon", "nova", "cross", "pools", "cage"] or atk_kind in DB.SIG_KINDS)
+var move_i := 0               # how many blows it has struck: every fourth, a seasoned one does something else
+var rush_left := 0            # charges still to come in a rush
+func _range() -> float:
+	if is_boss:
+		if abil_cd > 0.0 and rush_left <= 0: return _range_of(plain())
+		var mv: Array = DB.BOSS_MOVES.get(inst.sp, [String(sp["attack"]), "slam", "rain", String(sp["attack"]), "summon"]); return _range_of(String(mv[(boss_i + 1) % mv.size()]))
+	return _range_of(String(ability()[0]) if abil_cd <= 0.0 else plain())      # it closes to the distance of what it means to do next
+func _range_of(k: String) -> float:
+	if is_boss and DB.BOSS_KIT.get(inst.sp, {}).get("rooted", false): return 420.0      # rooted: everything it does is done from where it stands
+	match k:
+		"bite", "sting": return 20.0 + radius
+		"slam": return 24.0 + radius
+		"charge", "rush": return 84.0
+		"net", "harpoon": return 104.0
+		"ambush": return 96.0
+		"breath": return 52.0
+		"sweep": return 26.0 + radius
+		"drain": return 20.0 + radius
+		"rally", "heal", "hex", "cloud", "rain", "pools", "cage", "summon", "spin", "nova", "cross", "lines": return 104.0
+		"quake": return 60.0
+		"leap": return 78.0
+		"burst": return 56.0
+		_: return 118.0
+
+var abil_cd := randf_range(2.5, 6.0)      # until it may use its ability again (counted while it is fighting)
+var abil_n := 0
+var hasten_t := 0.0             # rallied: it winds up faster and waits less between blows
+var force_kind := ""
+var heal_tg = null              # who a healer is mending
+func plain() -> String:
+	## Its everyday blow: a shot for those that fight from a distance, a jab for the stingers, a bite for the rest.
+	if is_boss and DB.BOSS_PLAIN.has(inst.sp): return String(DB.BOSS_PLAIN[inst.sp])      # 0.72.0: a boss's everyday blow is its own creature's
+	var a := String(sp["attack"]); return "spit" if a in ["spit", "volley"] else ("sting" if a == "sting" else "bite")
+func ability() -> Array:
+	## What it does now and then, with a warning on the ground. Seasoned ones (tier 3 and up) have a second, used every third time.
+	if DB.FOE_ABILITY.has(String(inst.sp)): return DB.FOE_ABILITY[String(inst.sp)]      # 0.57.0: an enemy's own, by its family
+	var ab: Array = DB.ABILITY.get(String(sp["attack"]), ["slam"]); return ab if int(sp.tier) >= 3 else [ab[0]]
+func loud() -> bool: return state == S_WINDUP and not tele.is_empty() and String(tele.get("kind", "")) != "quiet"
+func _windup(to: Vector2) -> void:
+	if force_kind != "": atk_kind = force_kind; force_kind = ""      # a test asks for one move in particular
+	elif is_boss and rush_left > 0: atk_kind = "rush"                 # in the middle of a rush: the next charge, aimed afresh
+	elif is_boss:
+		# 0.59.1: a boss or an alpha fights with plain blows too. Its moves (the ones with a warning on the ground) come one at a time, with a few
+		# plain bites, jabs or shots between them; before this every single thing it did was a move from its list.
+		var mv: Array = DB.BOSS_MOVES.get(inst.sp, [String(sp["attack"]), "slam", "rain", String(sp["attack"]), "summon"])
+		if abil_cd <= 0.0:
+			boss_i += 1; atk_kind = mv[boss_i % mv.size()]
+			for skip in mv.size():                                         # the plain blows in an old list are not moves any more
+				if atk_kind in ["bite", "sting", "spit"]: boss_i += 1; atk_kind = mv[boss_i % mv.size()]
+			abil_cd = (randf_range(3.6, 5.0) if bool(sp.get("boss", false)) else randf_range(5.0, 7.0)) - 0.5 * float(phase)      # a zone's boss more often than an alpha; oftener as it is worn down
+		else:
+			atk_kind = plain()
+			if to.length() > _range_of(atk_kind) + 8.0: cd = 0.25; return   # it had come to the distance of a move: it closes in first
+	else:
+		# 0.55.0: most blows are plain ones (a bite, a jab, a shot) with no mark on the ground: the body winds up and that is the warning.
+		# Its ability (see DB.ABILITY) is for now and then: it has its own wait, and only so many enemies may be marking the ground at once.
+		var ab := ability(); move_i += 1
+		if abil_cd <= 0.0 and _fits(String(ab[0]), to.length()) and world.ability_slot(self):      # 0.66.0: and only when the move suits where you are standing
+			atk_kind = ab[1] if ab.size() > 1 and abil_n % 3 == 2 else ab[0]; abil_n += 1
+			abil_cd = randf_range(7.0, 10.0) - minf(2.5, 0.8 * (int(sp.tier) - 1)) - (1.5 if inst.get("elite", false) else 0.0)
+		else:
+			atk_kind = plain()
+			if abil_cd <= 0.0: abil_cd = 1.2                           # someone else has the floor: it asks again shortly
+			if to.length() > _range_of(atk_kind) + 8.0: cd = 0.25; return      # it had come to ability distance: it closes in first
+	state = S_WINDUP; wind = 0.0; locked = false; dir = to.normalized() if to.length() > 1.0 else Vector2.RIGHT
+	var base: float = {"bite": 0.5, "sting": 0.38, "slam": 0.8, "charge": 0.7, "leap": 0.7, "burst": 0.75, "spit": 0.5, "volley": 0.7, "summon": 0.9, "spin": 0.8, "rain": 0.6, "lines": 0.6, "quake": 0.9, "cross": 0.7, "nova": 0.85, "pools": 0.6, "cage": 0.7, "rush": 0.6,
+		"net": 0.75, "harpoon": 0.75, "rally": 0.8, "heal": 0.9, "hex": 0.6, "ambush": 0.6, "breath": 0.75, "drain": 0.55, "cloud": 0.7, "sweep": 0.75}.get(atk_kind, 1.0)      # a boss's own move takes a full second to gather
+	if hasten_t > 0.0: base *= 0.8                                    # rallied by its captain
+	if is_boss: base *= float([1.0, 1.0, 0.86, 0.74][phase])           # roused, it warns less; enraged, less again
+	wind_total = base * G.mod_mult(inst, "haste") * (1.25 if weak else 1.0) * max(0.75, 1.0 - 0.03 * (inst.lvl - 1))
+	match atk_kind:
+		"bite", "sting": tele = {"kind": "quiet", "shape": "cone", "pos": position, "dir": dir, "half": 0.75, "r": 24.0 + radius, "t": 0.0}
+		"slam": tele = {"kind": "circle", "pos": position, "r": 34.0 + radius, "t": 0.0}
+		"burst", "summon", "spin", "rain", "lines", "cross", "nova", "pools", "cage": tele = {"kind": "circle", "pos": position, "r": 14.0 + radius, "t": 0.0}
+		"quake": tele = {"kind": "circle", "pos": position, "r": 40.0 + radius, "t": 0.0}
+		"net", "harpoon": tele = {"kind": "line", "pos": position, "dir": dir, "len": 120.0, "w": 6.0, "t": 0.0}
+		"breath": tele = {"kind": "cone", "pos": position, "dir": dir, "half": 0.5, "r": 62.0, "t": 0.0}
+		"sweep": tele = {"kind": "cone", "pos": position, "dir": dir, "half": 1.35, "r": 32.0 + radius, "t": 0.0}
+		"drain": tele = {"kind": "cone", "pos": position, "dir": dir, "half": 0.75, "r": 24.0 + radius, "t": 0.0}
+		"ambush": tele = {"kind": "circle", "pos": to + position, "r": 22.0, "t": 0.0}
+		"rally": tele = {"kind": "circle", "pos": position, "r": 70.0, "t": 0.0, "col": "buff"}
+		"hex", "cloud": tele = {"kind": "circle", "pos": position, "r": 12.0 + radius, "t": 0.0}
+		"heal":
+			heal_tg = null; var worst := 0.97
+			for o in world.creatures:
+				if is_instance_valid(o) and o != self and o.state != S_DEAD and (o.is_foe or o.is_boss) and o.position.distance_to(position) < 150.0 and o.hp / o.max_hp < worst: worst = o.hp / o.max_hp; heal_tg = o
+			if heal_tg == null and hp < max_hp * 0.97: heal_tg = self
+			if heal_tg == null: atk_kind = plain(); abil_cd = 3.0; _windup(to); return      # nobody is hurt: an ordinary blow instead
+			tele = {"kind": "circle", "pos": heal_tg.position, "r": 16.0, "t": 0.0, "col": "heal"}
+		"rush": tele = {"kind": "line", "pos": position, "dir": dir, "len": 120.0, "w": radius + 3.0, "t": 0.0}
+		"leap": tele = {"kind": "circle", "pos": position + dir * min(to.length(), 96.0), "r": 24.0 + radius * 0.5, "t": 0.0}
+		"charge": tele = {"kind": "line", "pos": position, "dir": dir, "len": 120.0, "w": radius + 3.0, "t": 0.0}
+		"spit": tele = {"kind": "quiet", "shape": "line", "pos": position, "dir": dir, "len": 150.0, "w": 2.0, "t": 0.0}
+		"bounce", "stampede", "leafstorm", "tide", "gulp", "bloom", "storm", "burrow", "bonecage", "eruption", "prism", "blizzard":      # 0.68.0: a boss's own move: it gathers itself, and the ground round it shows it
+			tele = {"kind": "circle", "pos": position, "r": 18.0 + radius, "t": 0.0}; Sfx.play(DB.CRY[sp.plan], 0.6, 0.1)
+		_: tele = {"kind": "line", "pos": position, "dir": dir, "len": 110.0 if not is_boss else 150.0, "w": 2.0, "t": 0.0}
+	heavy = loud() and not (is_boss and atk_kind == plain()); back_t = 1.1      # a boss's everyday blow, however it looks, leaves no opening
+	if loud(): Sfx.play("telegraph", 0.35)
+
+func _attack() -> void:
+	var pl = world.prey_of(position); var to: Vector2 = pl.position - position
+	var prev: Dictionary = tele; tele = {}; state = S_ATTACK; strike_t = 0.3; cd = randf_range(0.9, 1.6) * (1.0 if not weak else 1.3) * (0.6 if hasten_t > 0.0 else 1.0)
+	if is_boss and rush_left <= 0:                                    # the rhythm of the fight: one blow at a time at first; roused, two together; enraged, three. Then it is winded
+		# 0.55.0: one status only. It attacks on and on, a little faster as its health goes; after a long unbroken run (nine to twelve attacks) it is stunned once, and the count starts again
+		boss_n += 1; cd = randf_range(0.75, 1.1) * float([1.0, 1.0, 0.85, 0.7][phase])
+		# 0.55.1: its own attacks never tire it. It is stunned by the players: see stun_need() and _take_hit
+		if phase >= 2 and pl != null:                       # roused, the ground follows you: where you are, and where you are running to. Turn, do not just run
+			var pv2: Vector2 = pl.velocity if "velocity" in pl else Vector2.ZERO
+			for i in (phase - 1): extra.append({"kind": "circle", "pos": pl.position + pv2 * (0.35 + 0.3 * i), "r": 24.0, "t": 0.0, "dur": 0.75, "wait": 0.55 + 0.4 * i, "mult": 0.75})
+	match atk_kind:
+		"bite": t = 0.12; kv = dir * 120.0; _melee(to, 1.0, LUNGE)
+		"sting": t = 0.14; kv = dir * 90.0; sting_more = 1; _melee(to, 0.7, LUNGE * 0.75)
+		"slam":
+			t = 0.2; world.fx("ring", 5, position, 0, ELEM_COL[sp.element].lightened(0.3), 18.0, (34.0 + radius) / 15.0); world.puff(position, 12, ELEM_COL[sp.element], 34.0 + radius, 0.5); world.shake = max(world.shake, 2.5); Sfx.play("boom", 0.45)
+			if to.length() < 34.0 + radius: pl.take_hit(atk * 1.4, position, self)
+		"charge": charge_left = 130.0; charge_hit = false; Sfx.play("dash", 0.4)
+		"rush":                                                       # three charges, one after another, each aimed afresh
+			charge_left = 130.0; charge_hit = false; Sfx.play("dash", 0.4); atk_kind = "charge"
+			if rush_left <= 0: rush_left = 2
+			else: rush_left -= 1
+			if rush_left > 0: cd = 0.12
+		"quake":                                                      # the ground goes in three rings, each wider than the last: get clear, do not stand and wait
+			t = 0.25; world.shake = max(world.shake, 3.0); Sfx.play("boom", 0.6)
+			var q0 := 40.0 + radius                                    # first the ground at its feet, then a band beyond it, then a band beyond that: step in behind each wave
+			for i in (3 if is_boss else 2): extra.append({"kind": "circle", "pos": position, "r": q0 + i * 34.0, "r0": 0.0 if i == 0 else q0 + (i - 1) * 34.0, "t": 0.0, "dur": 0.6, "wait": i * 0.5, "mult": 0.9})      # an ordinary enemy's quake has two rings, a boss's three
+		"cross":                                                      # lines out along a plus, then along a cross: stand in the gaps, then move
+			t = 0.3
+			for i in 4: extra.append({"kind": "line", "pos": position, "dir": Vector2.RIGHT.rotated(i * PI / 2.0), "len": 230.0, "w": 6.0, "t": 0.0, "dur": 0.7})
+			for i in (4 if is_boss else 0): extra.append({"kind": "line", "pos": position, "dir": Vector2.RIGHT.rotated(PI / 4.0 + i * PI / 2.0), "len": 230.0, "w": 6.0, "t": 0.0, "dur": 0.6, "wait": 0.7})      # the second cut is a boss's alone
+		"nova":                                                       # a full ring of shots with one gap in it, and a second ring with the gap elsewhere
+			t = 0.25; var gap := randi() % 20
+			for ring in (2 if is_boss else 1):
+				for i in 20:
+					if absi(posmod(i - gap - ring * 9, 20)) < 3: continue
+					_shoot(Vector2.RIGHT.rotated(i * TAU / 20.0), 92.0 + ring * 34.0, 0.8)
+		"pools":                                                      # the ground where you stand, and where you are going
+			t = 0.3; var pv: Vector2 = pl.velocity if "velocity" in pl else Vector2.ZERO
+			for i in ((5 if hp < max_hp * 0.5 else 4) if is_boss else 2): extra.append({"kind": "circle", "pos": pl.position + pv * (0.25 * i), "r": 26.0, "t": 0.0, "dur": 0.7, "wait": i * 0.3})
+		"cage":                                                       # a ring of blasts round you, then one in the middle: wait, then get out
+			t = 0.3
+			for i in (8 if is_boss else 6): extra.append({"kind": "circle", "pos": pl.position + Vector2.RIGHT.rotated(i * TAU / (8.0 if is_boss else 6.0)) * 52.0, "r": 20.0, "t": 0.0, "dur": 0.85})
+			extra.append({"kind": "circle", "pos": pl.position, "r": 34.0, "t": 0.0, "dur": 0.75, "wait": 0.85})
+		"leap": leap_from = position; goal = prev.pos; t = 0.34
+		# ---- 0.57.0: the families' own abilities
+		"net", "harpoon":                                             # thrown along the line: a net holds you where you stand, a harpoon drags you in
+			t = 0.25; Sfx.play("shoot", 0.5, 0.4); var reach := 120.0
+			for pv in world.players_here():
+				var rel: Vector2 = pv.position - position; var along := rel.dot(dir)
+				if along > -4.0 and along < 126.0 and absf(rel.dot(dir.orthogonal())) < 11.0:
+					reach = minf(reach, maxf(10.0, along)); pv.take_hit(atk * 0.7, position, self, {"net": 1.6} if atk_kind == "net" else {"pull": 1.0})
+			Thrown.cast(world, atk_kind, position, position + dir * reach); Net.tell("thrown", [atk_kind, position, position + dir * reach])
+		"sweep", "breath", "drain":                                   # a wide swing; a cone of frost that slows; a bite that feeds it
+			t = 0.2; world.fx("slash", 5, position + Vector2(0, -radius * 0.6) + dir * 16.0, dir.angle(), ELEM_COL[sp.element].lightened(0.35), 26.0, 0.9 if atk_kind == "sweep" else 0.6)
+			if atk_kind == "breath": world.puff(position + dir * 34.0, 14, Color("bfe8ff") if String(sp.element) != "fire" else Color("ff8a2a"), 30.0, 0.5)
+			for pv in world.players_here():
+				var rel2: Vector2 = pv.position - position
+				if rel2.length() < float(prev.r) + 4.0 and (rel2.length() < 10.0 or absf(dir.angle_to(rel2)) < float(prev.half) + 0.1):
+					var missed: bool = pv.take_hit(atk * (1.2 if atk_kind == "sweep" else 0.9), position, self, {"slow": 3.0} if (atk_kind == "breath" and String(sp.element) != "fire") else {})
+					if atk_kind == "drain" and not missed: var got := minf(max_hp - hp, atk * 2.5); hp += got; world.number(position + Vector2(0, -radius - 6), "+%d" % int(got), Color("8af0a0"))
+		"ambush":                                                     # gone, and then behind you
+			world.puff(position + Vector2(0, -radius), 8, Color("3a3048"), 12.0, 0.4); var spot: Vector2 = prev.pos + dir * (radius + 10.0); dir = -dir; face = -1.0 if dir.x < 0.0 else 1.0
+			position = spot if world.free_at(spot, radius) else (prev.pos if world.free_at(prev.pos, radius) else position); world.puff(position + Vector2(0, -radius), 8, Color("3a3048"), 12.0, 0.4)
+			t = 0.14; kv = dir * 60.0; world.fx("slash", 5, position + Vector2(0, -radius * 0.6) + dir * 12.0, dir.angle(), Color.WHITE, 30.0, 0.7)
+			for pv in world.players_here():
+				if pv.position.distance_to(prev.pos) < float(prev.r) + 4.0: pv.take_hit(atk * 1.3, position, self)
+		"rally":                                                      # a shout: its fellows near it strike faster for a while
+			t = 0.3; Sfx.play(DB.CRY[sp.plan], 0.8, 0.1)
+			for o in world.creatures:
+				if is_instance_valid(o) and o != self and o.state != S_DEAD and (o.is_foe or o.is_boss) and o.position.distance_to(position) < 74.0: o.hasten_t = 6.0; world.fx("ring", 5, o.position + Vector2(0, -o.radius), 0, Color("ff9a4a"), 20.0, 1.2)
+		"heal":
+			t = 0.3
+			if heal_tg != null and is_instance_valid(heal_tg) and heal_tg.state != S_DEAD:
+				var mend: float = minf(heal_tg.max_hp - heal_tg.hp, heal_tg.max_hp * 0.25); heal_tg.hp += mend; heal_tg.show_bar = 3.0
+				world.number(heal_tg.position + Vector2(0, -heal_tg.radius - 8), "+%d" % int(mend), Color("8af0a0")); world.puff(heal_tg.position + Vector2(0, -heal_tg.radius), 8, Color("8af0a0"), 12.0, 0.5); Net.tell("puff", [heal_tg.position + Vector2(0, -heal_tg.radius), 8, Color("8af0a0"), 12.0, 0.5]); Sfx.play("pickup", 0.5, 0.3)
+		"hex":                                                        # the ground where you stand: it hurts a little and slows you a lot
+			t = 0.3; extra.append({"kind": "circle", "pos": pl.position, "r": 30.0, "t": 0.0, "dur": 0.8, "mult": 0.6, "slow": 3.5})
+		"cloud":                                                      # spores: a patch that goes off, and goes off again, three times
+			t = 0.3; extra.append({"kind": "circle", "pos": pl.position, "r": 28.0, "t": 0.0, "dur": 0.8, "mult": 0.6, "linger": 2})
+		"spit": t = 0.15; _shoot(dir, 150.0, 1.0)
+		_ when atk_kind in DB.SIG_KINDS: t = 0.35; _signature(atk_kind, pl, to)
+		"volley":
+			t = 0.2; var n := 7 if is_boss else (5 if int(sp.tier) >= 4 else 3)
+			for i in n: _shoot(dir.rotated((i - (n - 1) / 2.0) * 0.26), 140.0, 0.8)
+		"summon":
+			t = 0.3; var add: String = DB.BOSS_ADDS.get(inst.sp, DB.FOE_ADDS.get(inst.sp, inst.sp))
+			if world.creatures.size() < 9:
+				for i in ((3 if hp < max_hp * 0.5 else 2) if is_boss else 1):
+					var ap := position + Vector2.RIGHT.rotated(randf() * TAU) * (radius + 26.0)
+					if world.free_at(ap, 7.0):
+						var c2 = world.spawn_creature(G.make_inst(add, max(1, int(inst.lvl) - 2), 1.0), ap); c2.aggro = true; world.puff(ap, 8, ELEM_COL[sp.element], 14.0, 0.4)
+			Sfx.play(DB.CRY[sp.plan], 0.7, 0.1)
+		"spin": t = 0.1; spin_left = (4 if hp < max_hp * 0.5 else 3) if is_boss else 2
+		"rain":
+			t = 0.3
+			for i in ((8 if hp < max_hp * 0.5 else 5) if is_boss else 3): extra.append({"kind": "circle", "pos": pl.position + Vector2(randf_range(-70, 70), randf_range(-50, 50)) * (0.0 if i == 0 else 1.0), "r": 22.0, "t": 0.0, "dur": 0.75 + i * 0.12})
+		"lines":
+			t = 0.3
+			for a in [-0.5, 0.0, 0.5]: extra.append({"kind": "line", "pos": position, "dir": dir.rotated(a), "len": 220.0, "w": 5.0, "t": 0.0, "dur": 0.7})
+		"burst":
+			t = 0.2
+			for i in (14 if is_boss else 8): _shoot(Vector2.RIGHT.rotated(i * TAU / (14.0 if is_boss else 8.0) + anim), 110.0, 0.8)
+
+func _signature(k: String, pl, to: Vector2) -> void:
+	## 0.68.0: the twelve moves that belong to one boss each. All of them are laid on the ground as warnings that go off in turn, so each is a pattern
+	## to read and walk, not a blow to trade.
+	var pp: Vector2 = pl.position; var pv: Vector2 = pl.velocity if "velocity" in pl else Vector2.ZERO; var d := to.normalized() if to.length() > 1.0 else Vector2.RIGHT; var side := d.orthogonal()
+	var hard := 1 if phase >= 2 else 0
+	match k:
+		"bounce":                                                     # the Slime King: three landings on the way to you, and it ends up on the last
+			for i in 3: extra.append({"kind": "circle", "pos": position.lerp(pp + pv * 0.4, (i + 1) / 3.0), "r": 30.0 + 4.0 * i, "t": 0.0, "dur": 0.55, "wait": i * 0.5, "mult": 1.1})
+			leap_from = position; goal = position.lerp(pp + pv * 0.4, 1.0); atk_kind = "leap"; t = 0.34
+		"stampede":                                                   # the Hollow Stag: lanes across the ground, one after another, one left empty
+			var skip := randi() % 5
+			for i in 5:
+				if i == skip: continue
+				extra.append({"kind": "line", "pos": pp + side * ((i - 2) * 34.0) - d * 170.0, "dir": d, "len": 340.0, "w": 12.0, "t": 0.0, "dur": 0.75, "wait": 0.18 * absi(i - skip)})
+		"leafstorm":                                                  # the autumn boss: a spiral of shots, slow at the heart and fast at the rim
+			for i in (30 if hard == 1 else 22): _shoot(Vector2.RIGHT.rotated(i * 0.62 + anim), 58.0 + i * 4.2, 0.7)
+		"tide":                                                       # the coast boss: three walls of water, each with a gap somewhere along it
+			for wv in 3:
+				var gap := randf_range(-70.0, 70.0); var at := position + d * (46.0 + wv * 44.0)
+				for sgn in [-1.0, 1.0]: extra.append({"kind": "line", "pos": at + side * (gap + sgn * 26.0), "dir": side * sgn, "len": 190.0, "w": 11.0, "t": 0.0, "dur": 0.7, "wait": wv * 0.55, "by": "tide"})
+		"gulp":                                                       # Old Snapjaw: everyone is dragged in, and then the jaws shut where it stands
+			for q in world.players_here():
+				if q.position.distance_to(position) < 170.0: q.take_hit(atk * 0.2, position, self, {"pull": 1.0})
+			extra.append({"kind": "circle", "pos": position, "r": 46.0 + radius, "t": 0.0, "dur": 0.9, "wait": 0.25, "mult": 1.5})
+		"bloom":                                                      # the fungal boss: a ring of spores that closes in three steps and lingers
+			for step in 3:
+				var rr = [74.0, 44.0, 0.0][step]; var n = [10, 6, 1][step]
+				for i in n: extra.append({"kind": "circle", "pos": pp + Vector2.RIGHT.rotated(i * TAU / n + step * 0.3) * rr, "r": 20.0 if step < 2 else 30.0, "t": 0.0, "dur": 0.75, "wait": step * 0.6, "mult": 0.7, "linger": 1})
+		"storm":                                                      # the steppe boss: lightning that follows where you are running
+			for i in (8 if hard == 1 else 6): extra.append({"kind": "circle", "pos": pp + pv * (0.3 * i) + Vector2(randf_range(-14, 14), randf_range(-14, 14)), "r": 20.0, "t": 0.0, "dur": 0.5, "wait": i * 0.28, "mult": 0.9})
+		"burrow":                                                     # the Buried Colossus: gone under the sand, and up beneath you
+			world.puff(position, 14, ELEM_COL[sp.element], 30.0, 0.6); var up := pp + pv * 0.5
+			if world.free_at(up, radius): position = up
+			extra.append({"kind": "circle", "pos": position, "r": 44.0 + radius, "t": 0.0, "dur": 0.8, "mult": 1.4})
+			for i in 6: extra.append({"kind": "line", "pos": position, "dir": Vector2.RIGHT.rotated(i * TAU / 6.0), "len": 150.0, "w": 6.0, "t": 0.0, "dur": 0.6, "wait": 0.8})
+		"bonecage":                                                   # the barrens boss: three rings of bone round you, closing, each with one way out
+			for step in 3:
+				var rr2 = [86.0, 58.0, 30.0][step]; var n2 = [14, 10, 6][step]; var open_i = randi() % n2
+				for i in n2:
+					if i == open_i or i == (open_i + 1) % n2: continue
+					extra.append({"kind": "circle", "pos": pp + Vector2.RIGHT.rotated(i * TAU / n2) * rr2, "r": 17.0, "t": 0.0, "dur": 0.7, "wait": step * 0.6})
+		"eruption":                                                   # the Cinder Tyrant: bands of fire, the odd ones and then the even
+			var q0 := 30.0 + radius
+			for i in 5: extra.append({"kind": "circle", "pos": position, "r": q0 + (i + 1) * 30.0, "r0": q0 + i * 30.0, "t": 0.0, "dur": 0.75, "wait": 0.0 if i % 2 == 0 else 0.85, "mult": 1.0, "linger": hard})
+		"prism":                                                      # the crystal boss: three beams that turn, a step at a time
+			var a0 := randf() * TAU; var turn := 0.35 if randf() < 0.5 else -0.35
+			for step in (5 if hard == 1 else 4):
+				for i in 3: extra.append({"kind": "line", "pos": position, "dir": Vector2.RIGHT.rotated(a0 + i * TAU / 3.0 + step * turn), "len": 240.0, "w": 7.0, "t": 0.0, "dur": 0.55, "wait": step * 0.5, "by": "prism"})
+		"blizzard":                                                   # the Glacier Heart: the cold takes everything far from it; then it slams what came close
+			extra.append({"kind": "circle", "pos": position, "r": 300.0, "r0": 74.0 + radius, "t": 0.0, "dur": 1.2, "mult": 0.9, "slow": 3.0})
+			extra.append({"kind": "circle", "pos": position, "r": 56.0 + radius, "t": 0.0, "dur": 0.7, "wait": 1.35, "mult": 1.3})
+	world.shake = max(world.shake, 2.0)
+
+const LUNGE := 10.0            # 0.88.0: how far a bite carries it forward: what it reaches is measured from where the lunge ends, not where it began
+func _melee(to: Vector2, mult: float, lunge := 0.0) -> void:
+	world.fx("slash", 5, position + Vector2(0, -radius * 0.6) + dir * 14.0, dir.angle(), ELEM_COL[sp.element].lightened(0.35), 30.0, 0.55 * (1.4 if is_boss else 1.0))
+	if to.length() < 26.0 + radius + lunge and (to.length() < 10.0 or abs(dir.angle_to(to)) < 0.95): world.prey_of(position).take_hit(atk * mult, position, self)
+
+func _shoot(d: Vector2, speed: float, mult: float, by := "") -> void:
+	var p := Projectile.new(); p.world = world; p.vel = d * speed; p.dmg = atk * mult; p.col = ELEM_COL[sp.element]; p.source = self; p.position = position + d * (radius + 2.0)
+	p.look = ShotLook.of(String(inst.sp), by if by != "" else atk_kind)      # 0.88.0: what it fires is drawn as what it is: an arrow, a glob of venom, a rock
+	world.ents.add_child(p); Sfx.play("shoot", 0.3); Net.tell("shot", [p.position, p.vel, p.col, p.look])
+
+const OPEN_MORE := 1.3          # what it takes while it is open
+var heavy := false              # the blow it is on was a move with a warning on the ground
+var open_t := 0.0               # 0.66.0: left open after such a move: for this long it takes more, and a gold mark shows it
+var orbit := 1.0 if randf() < 0.5 else -1.0      # which way round it circles while it waits
+var orbit_t := randf_range(1.6, 3.6)
+var back_t := 1.1               # how long it will still back off to make room for its move
+func _room() -> float:
+	## The room an enemy's next move wants: a net or a harpoon is thrown from a distance, a charge needs a run-up. 0 if it needs none, or the move is not due.
+	if is_boss or abil_cd > 0.0 or spar: return 0.0
+	var k := String(ability()[0])
+	return 46.0 if k in ["net", "harpoon", "ambush"] else (36.0 if k in ["charge", "leap"] else 0.0)
+func _fits(k: String, d: float) -> bool:
+	## Whether a move makes sense as things stand: nothing is thrown at arm's length, nobody charges from a standstill beside you, and a captain
+	## shouts only when there is somebody to hear it.
+	match k:
+		"net", "harpoon", "ambush": return d >= 40.0
+		"charge", "leap": return d >= 30.0
+		"rally":
+			for o in world.creatures:
+				if is_instance_valid(o) and o != self and o.is_foe and o.aggro and o.state != S_DEAD and o.hasten_t <= 0.0 and o.position.distance_to(position) < 110.0: return true
+			return false
+	return true
+func _recover(time: float) -> void:
+	state = S_RECOVER; t = time * (1.3 if weak else 1.0)
+	if heavy and not spar and rush_left <= 0:                         # 0.66.0: a move with a warning leaves it open when it is done (or when it is broken off): step in
+		heavy = false; open_t = maxf(t, float([1.3, 1.3, 1.15, 1.0][clampi(phase, 0, 3)]) if is_boss else 1.15); t = open_t
+	elif atk_kind == "sting" and not is_boss and not heavy: kv = -dir * 150.0      # a stinger jabs and darts back out of reach
+	heavy = false
+
+func stun(time: float, own := false) -> void:
+	if state == S_DEAD or state == S_TAMING: return
+	if is_boss and not own: return                                   # 0.55.0: a boss or an alpha is stunned only by its own exhaustion (see _attack), never by a shout, a parry or a hook
+	tele = {}; state = S_STUN; t = time * (0.6 if armor else 1.0); spr.position.y = 0.0; kv = -dir * 80.0
+
+func calm() -> void:
+	aggro = false; tele = {}
+	if state != S_DEAD and state != S_TAMING: state = S_IDLE; t = 1.0; home = position
+
+func ignite(d: float) -> void:
+	burn = 2.6; burn_dmg = max(burn_dmg, d)
+
+func afflict(what: String, a := 0.0, b := 0.0) -> void:
+	var was_src := Sfx.src; Sfx.src = global_position; _afflict(what, a, b); Sfx.src = was_src      # what it sounds like depends on how far off it is (Sfx.src)
+func _afflict(what: String, a := 0.0, b := 0.0) -> void:
+	## Something done to this creature besides a blow. Playing together, whoever runs the creature is told, so an ability does the same whoever uses it.
+	if puppet:
+		match what:                                                    # shown here at once; the game that runs it decides the rest
+			"mark": mark_t = a; mark_more = b
+			"blind": blind = a
+		Net.afflict(self, what, a, b); return
+	if state == S_DEAD or state == S_TAMING: return
+	match what:
+		"stun": stun(a)
+		"chill": chill = max(chill, a)
+		"burn": ignite(a)
+		"poison": venom = 3.0; venom_dmg = max(venom_dmg, a); aggro = true
+		"mark": mark_t = a; mark_more = b
+		"root": root = max(root, a * (0.5 if armor else 1.0)); aggro = true
+		"blind": blind = a * (0.6 if armor else 1.0); stun(a)
+		"pull":
+			if not armor and not is_boss: pull_to = Vector2(a, b); pull_t = 0.22
+
+func _next_phase(ph: int) -> void:
+	## Two thirds down, and again at one third: it throws you off, calls its own to it, and comes on faster.
+	phase = ph; roar = 1.3; tele = {}; winded = 0.0; wind_next = false; rush_left = 0; spin_left = 0; charge_left = 0.0; state = S_RECOVER; t = 1.3
+	world.shake = max(world.shake, 4.0); Sfx.play(DB.CRY[sp.plan], 0.9, 0.1); Sfx.play("boom", 0.7)
+	if String(DB.BOSS_KIT.get(inst.sp, {}).get("mech", "")) == "split": _split(ph)
+	if DB.BOSS_SIG.has(inst.sp): force_kind = String(DB.BOSS_SIG[inst.sp][0]); abil_cd = 0.0      # 0.68.0: roused or enraged, the first thing it does is its own move
+	for rk in (2 if ph == 2 else 3): world.fx("ring", 5, position + Vector2(0, -radius), 0, Color("ff9a4a") if ph == 2 else Color("ff5a4a"), 16.0 - rk * 3.0, 1.8 + rk * 0.9)      # 0.66.2: no word: rings of its new temper breaking out from it
+	extra.append({"kind": "circle", "pos": position, "r": 62.0 + radius, "t": 0.0, "dur": 1.1})      # the ground round it goes: get clear
+	var add: String = DB.BOSS_ADDS.get(inst.sp, ""); var isle := String(inst.get("tag", "")).substr(5)
+	if add == "" and DB.foes_by_biome.has(isle): add = String(DB.foes_by_biome[isle][0])
+	if add != "" and world.creatures.size() < 10:
+		for i in ph:                                                  # two, then three
+			var ap := position + Vector2.RIGHT.rotated(i * TAU / float(ph) + 0.6) * (radius + 46.0)
+			if world.free_at(ap, 7.0):
+				var c2 = world.spawn_creature(G.make_inst(add, max(1, int(inst.lvl) - 2), 1.0), ap); c2.aggro = true; world.puff(ap, 8, ELEM_COL[sp.element], 14.0, 0.4)
+	if spr != null: spr.modulate = Color(1.0, 0.86, 0.8) if ph == 2 else Color(1.0, 0.7, 0.66)
+
+func take_hit(dmg: float, knock: Vector2, crit: bool, el := "") -> void:
+	var was_src := Sfx.src; Sfx.src = global_position; _take_hit(dmg, knock, crit, el); Sfx.src = was_src      # what it sounds like depends on how far off it is (Sfx.src)
+func _take_hit(dmg: float, knock: Vector2, crit: bool, el := "") -> void:
+	if state == S_DEAD or state == S_TAMING: return
+	if puppet: Net.hit(self, dmg, knock, crit, el); flash = 0.07; show_bar = 4.0; return      # another game runs this one: it is told of the blow, and says what came of it
+	var em := G.elem_mult(el, sp.element)
+	dmg *= G.mod_mult(inst, "def") * em
+	var guarded := false
+	if away_t > 0.0: return                                          # off the field: nothing reaches it
+	if is_boss and warded(): dmg *= DB.WARD_SHIELD; world.fx("ring", 5, position + Vector2(0, -radius), 0, Color("9ad8ff"), 14.0, 1.0)      # shielded: the blow slides off, and you can see it
+	if is_boss and winded > 0.0: dmg *= 1.4; crit = true              # winded: every blow tells
+	elif open_t > 0.0: dmg *= OPEN_MORE; crit = true                  # 0.66.0: caught open after its move
+	if spar:
+		dmg = min(dmg, 90.0)
+		if hp - dmg < 40.0: hp = max_hp
+	if not aggro: world.band_alert(self)                               # hit one of a band and the rest come too
+	if mark_t > 0.0: dmg *= 1.0 + mark_more
+	if blind > 0.0: crit = true
+	hp -= dmg; flash = 0.07 if not crit else 0.11; show_bar = 4.0; recoil = 1.0 if not armor else 0.5; recoil_dir = signf(knock.x) if absf(knock.x) > 1.0 else recoil_dir
+	world.number(position + Vector2(0, -radius), str(int(round(dmg))), Color("ffe08a") if crit else (Color("8a8a96") if guarded else (Color("ff9a4a") if em > 1.0 else (Color("a8a8b0") if em < 1.0 else Color.WHITE))), crit)
+	Sfx.play("c_hurt", 0.5, 0.25)
+	var braced: bool = state == S_WINDUP and not spar                # 0.88.0: set for its own blow, it gives only a little ground. Pushed back out of reach every time it wound up, it hardly ever landed one
+	kv = knock * (0.25 if armor or braced else 1.0) * 2.4      # thrown hard, then friction takes it: most of the distance in the first tenth of a second
+	if hp <= 0.0: _die(); return
+	if is_boss and winded <= 0.0 and state != S_STUN:                 # 0.55.1: the one status. Enough blows landed one after another and it is stunned; a pause of four seconds and the count is lost
+		hit_run += 1; hit_gap = 0.0
+		if hit_run >= stun_need():
+			hit_run = 0; winded = 2.6; state = S_STUN; t = winded; tele = {}; extra.clear(); rush_left = 0; spin_left = 0; charge_left = 0.0; spr.position.y = 0.0
+			world.fx("ring", 5, position + Vector2(0, -radius), 0, Color("ffe08a"), 20.0, 1.3); Sfx.play("thud", 0.5); return
+	if is_boss and String(inst.get("tag", "")) != "":
+		var ph := 1 if hp > max_hp * 0.66 else (2 if hp > max_hp * 0.33 else 3)
+		phase = maxi(phase, ph)                                        # it only quickens: no roar, no pause, no name for it
+	if temper == "passive" and not weak:
+		if state != S_FLEE: state = S_FLEE; t = 3.0; tele = {}
+	else:
+		aggro = true
+		# only a heavy blow (a combo finisher, a greatsword, a dash attack) breaks an attack, and not twice in a row. 0.88.0: a critical hit no longer
+		# does: with a hero's chance at 30 to 50% by the middle regions, nearly every wind-up was broken off by whoever was swinging at it
+		if state == S_WINDUP and not armor and stagger_cd <= 0.0 and knock.length() >= 140.0: tele = {}; _recover(0.3); stagger_cd = 2.5; kv = knock * 2.4      # broken off, it is thrown back after all
+		elif state in [S_IDLE, S_WANDER, S_FLEE]: state = S_CHASE
+
+func _die() -> void:
+	var was_src := Sfx.src; Sfx.src = global_position; _die_now(); Sfx.src = was_src      # what it sounds like depends on how far off it is (Sfx.src)
+func _die_now() -> void:
+	state = S_DEAD; tele = {}; extra.clear()
+	if inst.has("ward") or (kit_owner != null and not is_boss):      # a ward or a piece of a boss: it breaks, and leaves nothing
+		world.puff(position + Vector2(0, -8), 12, Color.WHITE, 16.0, 0.5); world.fx("ring", 5, position, 0, Color.WHITE, 16.0, 1.2); Sfx.play("thud", 0.6)
+		if not inst.has("ward"): queue_free()
+		else: visible = false; set_physics_process(false); world.creatures.erase(self); queue_free()
+		return
+	for wd in wards:
+		if is_instance_valid(wd): wd.queue_free()
+	for kd in kids:
+		if is_instance_valid(kd): kd.queue_free()
+	Sfx.play("c_die", 0.6); Sfx.play(DB.CRY[sp.plan], 0.5, 0.3); world.puff(position + Vector2(0, -radius), 10, ELEM_COL[sp.element], 18.0, 0.45)
+	for id in sp.drops:
+		if randf() < float(DB.PACE.loot_foe if is_foe else DB.PACE.loot_creature): world.drop_item(id, position)
+	if is_foe and sp.plan == "humanoid":                               # folk keep tallies of what they take: there is paper and ink on most of them
+		var got := false
+		for id in ["paper", "ink_k"]:
+			if randf() < float(DB.PACE.paper_ink): world.drop_item(id, position + Vector2(randf_range(-6, 6), 0)); got = true
+		if int(sp.tier) >= 3:
+			for i in 2: world.drop_item("paper", position + Vector2(randf_range(-10, 10), 0))
+		if got: G.tip("supplies", "Enemies also drop paper and ink.")
+	var gold := maxi(1, int(round(randi_range(1, 2 + int(sp.tier)) * int(inst.lvl) * (2 if is_foe else 1) * float(DB.PACE.gold_drop) * (float(DB.PACE.delve_loot) if inst.has("room") else 1.0))))
+	var xp := maxi(1, int((6.5 if is_foe else 6.0) * int(sp.tier) * (1.0 + 0.5 * (inst.lvl - 1)) * (1.0 + 0.6 * inst.v) * float(DB.PACE.xp) * (float(DB.PACE.delve_loot) if inst.has("room") else 1.0)))
+	if G.has_study("hand"): xp = int(ceil(float(xp) * 1.2))            # 0.63.0: Clean Kill is experience now (it was more essence)
+	G.add_xp(xp); Net.tell("die", [net_id, xp]); world.player.on_kill()
+	G.state.stats.kills += 1; G.note_kill(inst.sp)
+	# Essence. An enemy carries the essence of what it has eaten: one for every creature you watched it catch. One that has not fed only now and
+	# then has any, a leader more often, a creature hardly ever. The very first enemy you beat always has one, so the first trip is never empty.
+	var where: String = sp.biome if DB.BIOMES.has(sp.biome) else world.biome_at(position)
+	if not world.zone.is_empty() and world.zone.get("biome", "") != "": where = world.zone.biome
+	var band_take := 0                                                 # the last of a dungeon band to fall has the band's essence on it: one, or two for a champion's band
+	if inst.has("room") and not puppet: band_take = world.room_kill(int(inst.room))
+	if is_foe and int(sp.tier) >= 3 and String(sp.plan) == "humanoid" and String(world.zone.get("kind", "")) == "delve" and DB.BIOMES.has(where) and not G.state.poi.has("lead_" + where):      # the leader of the zone's folk is down, in his own hall: the gate to the boss opens (World._poi_tick, for everyone there)
+		G.state.poi["lead_" + where] = int(G.state.day)
+	var strength := G.essence_strength(int(inst.lvl), int(sp.tier))
+	var n := 0
+	var first: bool = int(G.state.stats.get("essence_got", 0)) == 0 and G.state.packs.is_empty() and int(G.state.stats.get("opened", 0)) == 0
+	var odds: float = (1.0 if (inst.get("delve", false) and int(sp.tier) >= 3) else float(DB.PACE.essence_leader if int(sp.tier) >= 3 else (DB.PACE.essence_delve if inst.get("delve", false) else DB.PACE.essence_foe))) + float(G.bonus.get("essence", 0.0)) / 100.0 + (float(DB.PACE.essence_relic) if G.has_relic("meadow") else 0.0)
+	if is_foe:
+		var ate := 0
+		for i in fed:
+			if randf() < float(DB.PACE.essence_fed): ate += 1               # what it ate does not always come loose
+		n = (1 if first or randf() < odds else 0) + ate
+		if not world.zone.is_empty(): n = 1 if (first or randf() < float(DB.PACE.essence_delve)) else 0      # 0.55.0: below ground every enemy has the same one chance in five, leader or not; bands pay nothing extra
+		G.state["dry"] = 0 if n > 0 else int(G.state.get("dry", 0)) + 1
+	if is_foe and first: G.state.stats["essence_got"] = 1
+	elif is_boss: n = 1; strength = G.boss_essence(where, world.zone)
+	elif not spar and randf() < float(DB.PACE.essence_creature): n = 1
+	if not is_foe and not is_boss and not spar: strength = G.form_essence(strength, int(inst.v))
+	for i in n: world.drop_item("essence", position + Vector2(randf_range(-8, 8), randf_range(-4, 4)), {"b": where, "g": strength})
+	if world.zone.is_empty() and DB.BIOMES.has(where) and not is_boss and not spar:      # 0.61.0: out in a harder zone, a kill may also give essence of the gentler zones behind you
+		for e in G.extra_essence(where, 0.0, int(sp.tier)): world.drop_item("essence", position + Vector2(randf_range(-10, 10), randf_range(-5, 5)), e)
+	if is_boss:
+		for i in randi_range(2, 4): world.drop_item("paper", position + Vector2(randf_range(-12, 12), 0))
+		world.boss_fell(self)
+	var tw := create_tween().set_parallel(true)
+	_frame(8); tw.tween_property(spr, "modulate:a", 0.0, 0.3)            # 0.92.0: it falls in its hurt frame and fades (no squash)
+	tw.chain().tween_callback(queue_free)
+
+# ------------------------------------------------------------------ playing together
+func net_pack() -> Array:
+	## Everything another game needs to show this creature as it is now.
+	return [net_id, inst, position, hp, max_hp, state, dir, face, view, tele, extra, wind, wind_total, winded, roar, phase, show_bar, aggro, atk_kind, open_t, away_t, hit_run, hit_gap]      # 0.90.0: the run of blows too, so a joiner sees the stun ring fill
+
+func net_take(e: Array) -> void:
+	net_pos = e[2]; hp = e[3]; max_hp = e[4]; dir = e[6]; face = e[7]; view = e[8]; tele = e[9]; extra = e[10]; wind = e[11]; wind_total = e[12]; winded = e[13]; roar = e[14]; phase = e[15]; show_bar = maxf(show_bar, float(e[16])); aggro = e[17]; atk_kind = e[18]
+	if e.size() > 19: open_t = float(e[19])
+	if e.size() > 20: away_t = float(e[20]); _show_self(away_t <= 0.0)
+	if e.size() > 22: hit_run = int(e[21]); hit_gap = float(e[22])
+	if state != S_DEAD: state = e[5]
+
+func _puppet(dt: float) -> void:
+	## Shown, not run: it goes where its own game says it is, and looks as that game says it looks.
+	flash = max(0.0, flash - dt); show_bar = max(0.0, show_bar - dt); anim += dt
+	var before := position
+	position = net_pos if position.distance_to(net_pos) > 90.0 else position.lerp(net_pos, 1.0 - exp(-dt * 14.0))
+	_look(dt, position.distance_to(before) > 8.0 * dt); queue_redraw()
+
+func net_die() -> void:
+	var was_src := Sfx.src; Sfx.src = global_position; _net_die_now(); Sfx.src = was_src      # what it sounds like depends on how far off it is (Sfx.src)
+func _net_die_now() -> void:
+	if state == S_DEAD: return
+	state = S_DEAD; tele = {}; extra.clear(); Sfx.play("c_die", 0.6); world.puff(position + Vector2(0, -radius), 10, ELEM_COL[sp.element], 18.0, 0.45)
+	var tw := create_tween().set_parallel(true)
+	_frame(8); tw.tween_property(spr, "modulate:a", 0.0, 0.3); tw.chain().tween_callback(queue_free)      # 0.92.0: hurt frame and fade, no squash
+
+func charge_trail() -> void:
+	world.fx("dust", 4, position, 0, Color.WHITE, 18.0)
+
+# ------------------------------------------------------------------ looks
+func _look(dt: float, moving: bool) -> void:
+	if state == S_DEAD: return                                       # 0.92.0: fallen (a puppet too): it keeps its hurt frame while it fades
+	spr.flip_h = face < 0.0
+	strike_t = max(0.0, strike_t - dt)
+	var jolt := 0.0                                                  # 0.92.0: whole pixels only, never a squash, stretch or tilt of the drawing
+	if state == S_WINDUP:
+		var k := wind / wind_total; _frame(6 if k < 0.5 else 9)
+		if k > 0.6 and int(wind * 18.0) % 2 == 0: jolt = 1.0           # the last of a wind-up: it trembles a pixel to and fro
+	else:
+		recoil = max(0.0, recoil - dt * 5.5)
+		jolt = recoil_dir * (2.0 if recoil > 0.55 else (1.0 if recoil > 0.2 else 0.0))      # struck: knocked two pixels from the blow, then one, then back
+		if flash > 0.0 or state == S_STUN or recoil > 0.35: _frame(8)
+		elif strike_t > 0.14 or state == S_ATTACK: _frame(7)
+		elif strike_t > 0.0: _frame(10)
+		elif view != 0: _frame((11 if view == 1 else 13) + (int(anim * (7.0 if state != S_WANDER else 4.5)) % 2 if moving else 0)); spr.flip_h = false
+		elif moving: _frame(2 + int(anim * (8.0 if state != S_WANDER else 5.0)) % 4)
+		else: _frame(int(anim * 1.6) % 2)
+	spr.scale = Vector2(base_scale, base_scale); spr.rotation = 0.0
+	spr.offset = Vector2(jolt, foot_y + (roundf(sin(anim * 3.0) * 2.0) if fly else 0.0))      # a flyer bobs a whole pixel at a time
+	# 0.55.0: a plain blow is acted out by the body: it draws back as it winds up, throws itself forward as it strikes (or kicks back as it shoots)
+	if not is_boss and atk_kind in ["bite", "sting", "spit", "slam", "burst", "volley"] and state != S_STUN:
+		var lean := Vector2.ZERO
+		if state == S_WINDUP: lean = -dir * 4.0 * clampf(wind / maxf(0.01, wind_total), 0.0, 1.0)
+		elif strike_t > 0.0: lean = dir * (7.0 if atk_kind in ["bite", "sting"] else -3.0) * (strike_t / 0.3)
+		spr.position = spr.position.lerp(lean, minf(1.0, dt * 30.0))
+	elif not is_boss and atk_kind != "leap": spr.position = spr.position.lerp(Vector2.ZERO, minf(1.0, dt * 30.0))
+	var col := Color.WHITE
+	if flash > 0.0: col = Color(8, 8, 8)
+	elif state == S_STUN: col = Color(0.75, 0.8, 1.0)
+	elif state == S_WINDUP and int(wind * 14.0) % 2 == 0 and wind > wind_total * 0.6: col = Color(1.5, 0.8, 0.8)
+	if state == S_WINDUP and atk_kind == "ambush": col = Color(0.6, 0.6, 0.75, 0.35)      # slipping out of sight
+	if hasten_t > 0.0 and int(anim * 6.0) % 3 == 0 and flash <= 0.0: col = Color(col.r * 1.25, col.g * 1.15, col.b * 0.8, col.a)      # rallied: a warm flicker
+	spr.modulate = col; FxDraw.flash_on(spr, flash > 0.0)      # 0.92.0: a blow turns it one clean white for its frames (Color(8, 8, 8) alone left coloured fringes)
+	if aura != null: aura.modulate.a = (0.62 + 0.14 * sin(anim * 2.2)) * (0.0 if state == S_DEAD else 1.0)
+	if inst.v >= 2:
+		spark_t -= dt
+		if spark_t <= 0.0:
+			spark_t = [0, 0, 0.9, 0.5, 0.25][inst.v]
+			world.fx("sparkle", 3, position + Vector2(randf_range(-radius, radius), -randf_range(0, radius * 2.0)), 0, DB.RARITY_COL[inst.v].lightened(0.5), 9.0)
+	queue_redraw()
+
+func _plate(top: float) -> void:
+	## Very little is written over anything. An enemy: a red mark and its level, and a wisp for each creature it has eaten.
+	## A creature: a gem if it is something better than common. Names show only under the pointer.
+	if state == S_DEAD or is_boss or spar or world.player == null: return
+	var f: Font = DB.fonts["Jersey10-Regular"]; var d: float = position.distance_to(world.player.position)
+	var y := top - 4.0 - (5.0 if show_bar > 0.0 else 0.0); var over: bool = get_global_mouse_position().distance_to(global_position + Vector2(0, top * 0.5)) < max(16.0, radius + 8.0)
+	if is_foe:
+		if d > 150.0: return
+		var txt := str(int(inst.lvl)); var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x; var x0 := -(tw + 9.0 + fed * 6.0) / 2.0
+		x0 = floorf(x0); y = roundf(y)                                 # 0.92.0: the marks sit on whole pixels, in palette colours (ink 1, magic_red, gold, magic_teal)
+		var lead: bool = int(sp.tier) >= 3
+		_diamond(Vector2(x0 + 3, y - 1), 3, Color("ff5a5a") if not lead else Color("fec665"), Color("feb0a0") if not lead else Color("fee0b8"))
+		if lead:                                                      # gold, and crowned: this one gives the orders
+			draw_rect(Rect2(x0, y - 9, 7, 3), PLATE_INK); draw_rect(Rect2(x0 - 1, y - 10, 3, 3), PLATE_INK); draw_rect(Rect2(x0 + 2, y - 11, 3, 4), PLATE_INK); draw_rect(Rect2(x0 + 5, y - 10, 3, 3), PLATE_INK)
+			draw_rect(Rect2(x0 + 1, y - 8, 5, 1), Color("fec665")); draw_rect(Rect2(x0, y - 9, 1, 1), Color("fec665")); draw_rect(Rect2(x0 + 3, y - 10, 1, 2), Color("fec665")); draw_rect(Rect2(x0 + 6, y - 9, 1, 1), Color("fec665"))
+		draw_string_outline(f, Vector2(x0 + 9, y + 3), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 3, PLATE_INK); draw_string(f, Vector2(x0 + 9, y + 3), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("feb0a0"))
+		for k in fed:                                                 # a wisp for each creature it has eaten: a small round teal bead
+			var wx := x0 + 12.0 + ceilf(tw) + k * 6.0
+			draw_rect(Rect2(wx, y - 3, 3, 5), PLATE_INK); draw_rect(Rect2(wx - 1, y - 2, 5, 3), PLATE_INK); draw_rect(Rect2(wx, y - 2, 3, 3), Color("48dccc")); draw_rect(Rect2(wx, y - 2, 1, 1), Color("b3feeb"))
+		if over: draw_string_outline(f, Vector2(-90, y - 9), sp.name, HORIZONTAL_ALIGNMENT_CENTER, 180, 16, 3, PLATE_INK); draw_string(f, Vector2(-90, y - 9), sp.name, HORIZONTAL_ALIGNMENT_CENTER, 180, 16, Color("feb0a0"))
+		return
+	var rc: Color = GEM_LIT[clampi(int(inst.v), 0, GEM_LIT.size() - 1)]
+	if inst.v >= 1:
+		var gy := roundf(top - 6.0 + roundf(sin(anim * 3.0) * 1.5))      # 0.92.0: bobs a whole pixel at a time
+		_diamond(Vector2(0, gy), 3, DB.RARITY_COL[inst.v], rc)          # 0.92.0: a gem of whole pixels in its rarity's palette steps
+	if over and d < 150.0:
+		var nm := "%s  Lv %d" % [G.inst_name(inst), inst.lvl]
+		draw_string_outline(f, Vector2(-90, roundf(y) - 12), nm, HORIZONTAL_ALIGNMENT_CENTER, 180, 16, 3, PLATE_INK); draw_string(f, Vector2(-90, roundf(y) - 12), nm, HORIZONTAL_ALIGNMENT_CENTER, 180, 16, rc)
+
+const PLATE_INK := Color("1f1a28")      # 0.92.0: ink 1, the outline of the marks over a creature
+const GEM_LIT := [Color("cac9cf"), Color("add69a"), Color("9ebeff"), Color("d299f1"), Color("feddae")]      # 0.92.0: each rarity's lightest step
+func _diamond(c: Vector2, r: int, fill: Color, lit: Color) -> void:
+	## 0.92.0: a small diamond of whole pixels: an ink edge, its body, and its upper left facet catching the light.
+	for dy in range(-r - 1, r + 2):
+		var hw: int = r + 1 - absi(dy); draw_rect(Rect2(c.x - hw, c.y + dy, hw * 2 + 1, 1), PLATE_INK)
+	for dy in range(-r, r + 1):
+		var hw: int = r - absi(dy); draw_rect(Rect2(c.x - hw, c.y + dy, hw * 2 + 1, 1), fill)
+		if dy < 0: draw_rect(Rect2(c.x - hw, c.y + dy, hw + 1 if dy < -1 else hw, 1), lit)
+
+func _draw() -> void:
+	if away_t > 0.0: return                                          # off the field: nothing of it is drawn
+	if is_boss and warded():                                         # shielded: a pale shell round it, and a thread to each thing that holds it up
+		var wr := roundf(radius + 9.0 + sin(anim * 4.0)); var wc := Vector2(0, roundf(-radius * 0.7))      # 0.92.0: in whole pixels, in palette colours
+		FxDraw.ring(get_canvas_item(), wc, wr, wr, 1, FxDraw.c("ice", 3, 0.8))
+		for wd in wards:
+			if is_instance_valid(wd) and wd.state != S_DEAD: FxDraw.line(get_canvas_item(), wc, (wd.position - position + Vector2(0, -10)).round(), FxDraw.c("ice", 3, 0.35))
+	var top := -drawn_h - 7 - (7 if fly else 0)                      # 0.92.0: drawn_h is the height drawn (its sheet's own size)
+	if show_bar > 0.0 and state != S_DEAD and not is_boss:
+		var w := 2.0 * roundf((18.0 + radius) / 2.0); draw_rect(Rect2(-w / 2 - 1, top - 1, w + 2, 4), Color("1a1220"))      # 0.92.0: an even width, so the bar sits on whole pixels
+		draw_rect(Rect2(-w / 2, top, ceilf(w * clampf(hp / max_hp, 0.0, 1.0)), 2), Color("6ae0d0") if weak else Color("e04848"))
+	_plate(top)
+	var sf := stun_frac()
+	if sf > 0.0:                                                     # 0.90.0: the run of blows toward a stun, as a gold ring on the ground that fills, and fades as the run goes cold (it was "12 / 30 hits" written on the boss bar)
+		var fade := clampf((4.0 - hit_gap) / 1.5, 0.0, 1.0); var rr := radius + 16.0      # the front half of a ring on the ground, outside its glow, filling left to right like a gauge: the back half would be hidden behind it
+		var gci := get_canvas_item(); var ga := PI - PI * sf; rr = roundf(rr)      # 0.92.0: in whole pixels (FxDraw): a dark groove, the gold filling it, a bright bead at its end
+		FxDraw.ring(gci, Vector2(0, 2), rr + 1.0, rr * 0.5 + 1.0, 3, FxDraw.c("shadow", 0, 0.6 * fade), 0.0, PI)
+		FxDraw.ring(gci, Vector2(0, 2), rr, rr * 0.5, 2, FxDraw.c("magic_gold", 2, fade), ga, PI)
+		FxDraw.px(gci, Vector2(cos(ga) * rr, 2.0 + sin(ga) * rr * 0.5), FxDraw.c("magic_gold", 4, fade), 2)
+	if (winded > 0.0 or state == S_STUN) and state != S_DEAD:         # stunned (0.66.2: any enemy, and no word): three motes turning over its head
+		for i in 3:
+			var a := anim * 5.0 + i * TAU / 3.0; draw_rect(Rect2(roundf(cos(a) * 9.0) - 1, roundf(top - 4 + sin(a) * 3.0) - 1, 3, 3), Color("1a1220")); draw_rect(Rect2(roundf(cos(a) * 9.0), roundf(top - 4 + sin(a) * 3.0), 1, 1), Color("ffe08a"))
+	if hasten_t > 0.0 and state != S_DEAD:                            # rallied: an orange mark rising over it while it lasts
+		var ry := roundf(top - 13.0 - fmod(anim * 10.0, 5.0))      # 0.92.0: on whole pixels
+		draw_colored_polygon(PackedVector2Array([Vector2(-4, ry + 4), Vector2(4, ry + 4), Vector2(0, ry - 2)]), Color("1a1220")); draw_colored_polygon(PackedVector2Array([Vector2(-2, ry + 3), Vector2(2, ry + 3), Vector2(0, ry)]), Color("ff9a4a"))
+	if open_t > 0.0 and winded <= 0.0 and state != S_DEAD:            # left open: a gold mark dropping onto it
+		var pr := radius + 5.0 + 2.0 * sin(anim * 9.0)                 # and a gold ring on the ground round it, beating: no words (0.66.1)
+		FxDraw.ring(get_canvas_item(), Vector2(0, 1), roundf(pr), roundf(pr) * 0.5, 1, FxDraw.c("magic_gold", 2, 0.85))      # 0.92.0: in whole pixels
+		var oy := roundf(top - 17.0 + fmod(anim * 12.0, 5.0))      # 0.92.0: on whole pixels
+		draw_colored_polygon(PackedVector2Array([Vector2(-5, oy - 5), Vector2(5, oy - 5), Vector2(0, oy + 2)]), Color("1a1220")); draw_colored_polygon(PackedVector2Array([Vector2(-3, oy - 4), Vector2(3, oy - 4), Vector2(0, oy)]), Color("ffd24a"))
+	if weak and state != S_DEAD:
+		for i in 3:
+			var a := anim * 4.0 + i * TAU / 3.0
+			draw_rect(Rect2(roundf(cos(a) * (radius + 3)) - 1, roundf(top + 7 + sin(a) * 2.5) - 1, 2, 2), Color("a8f0ff"))
+	if state == S_STUN:
+		for i in 3:
+			var a := anim * 7.0 + i * TAU / 3.0
+			draw_rect(Rect2(roundf(cos(a) * (radius + 2)) - 1, roundf(top + 7 + sin(a) * 2.0) - 1, 2, 2), Color("fff6a0"))
+	if state == S_TAMING:
+		var k: float = 1.0 - clampf(world.player.channel_t / 0.8, 0.0, 1.0)
+		var tr := roundf(radius + 8.0); FxDraw.ring(get_canvas_item(), Vector2(0, roundf(-radius)), tr, tr, 2, FxDraw.c("leaf", 4), -PI / 2, -PI / 2 + TAU * k)      # 0.92.0: in whole pixels

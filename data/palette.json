@@ -1,0 +1,1043 @@
+{
+ "version": "0.92.0",
+ "about": "TCG Hero master palette. Ramps are dark -> light. Hue shifts toward blue-violet in shadow and gold in light. Every in-game pixel uses a colour from here; light_* ramps are colours light is cast in, not surface colours.",
+ "light_dir": "top-left",
+ "groups": {
+  "ground": [
+   "grass_meadow",
+   "grass_forest",
+   "grass_autumn",
+   "grass_swamp",
+   "grass_steppe",
+   "moss_fungal",
+   "snow",
+   "ground_crystal",
+   "sand",
+   "desert",
+   "barrens",
+   "ash",
+   "dirt",
+   "soil",
+   "mud",
+   "clay"
+  ],
+  "plants": [
+   "leaf",
+   "leaf_dark",
+   "leaf_blossom",
+   "leaf_autumn",
+   "leaf_red",
+   "leaf_gold",
+   "leaf_teal",
+   "reed",
+   "wheat",
+   "petal_red",
+   "petal_yellow",
+   "petal_white",
+   "petal_blue",
+   "petal_violet",
+   "berry"
+  ],
+  "rock": [
+   "stone",
+   "stone_warm",
+   "sandstone",
+   "basalt",
+   "slate",
+   "marble",
+   "coal",
+   "rust",
+   "copper",
+   "gold",
+   "crystal_blue",
+   "crystal_violet",
+   "crystal_pink",
+   "salt",
+   "obsidian"
+  ],
+  "wood": [
+   "bark",
+   "bark_dark",
+   "bark_pale",
+   "wood",
+   "wood_light",
+   "wood_dark",
+   "straw"
+  ],
+  "metal": [
+   "iron",
+   "steel",
+   "mithril",
+   "adamant",
+   "brass",
+   "silver"
+  ],
+  "water": [
+   "water",
+   "water_swamp",
+   "water_teal",
+   "ice",
+   "lava",
+   "foam"
+  ],
+  "people": [
+   "skin_1",
+   "skin_2",
+   "skin_3",
+   "skin_4",
+   "skin_5",
+   "skin_6",
+   "skin_goblin",
+   "skin_hobgoblin",
+   "hair_black",
+   "hair_brown",
+   "hair_auburn",
+   "hair_ginger",
+   "hair_blond",
+   "hair_gray"
+  ],
+  "cloth": [
+   "cloth_red",
+   "cloth_orange",
+   "cloth_yellow",
+   "cloth_green",
+   "cloth_teal",
+   "cloth_blue",
+   "cloth_navy",
+   "cloth_purple",
+   "cloth_pink",
+   "cloth_brown",
+   "cloth_white",
+   "cloth_gray",
+   "cloth_black",
+   "leather",
+   "fur_fox",
+   "fur_cream"
+  ],
+  "glow": [
+   "fire",
+   "ember",
+   "magic_blue",
+   "magic_violet",
+   "magic_green",
+   "magic_pink",
+   "magic_gold",
+   "magic_teal",
+   "magic_red",
+   "light_warm",
+   "light_cool",
+   "light_magic"
+  ],
+  "rarity": [
+   "rarity_common",
+   "rarity_uncommon",
+   "rarity_rare",
+   "rarity_epic",
+   "rarity_mythic"
+  ],
+  "ui": [
+   "ui_walnut",
+   "ui_paper",
+   "ui_slate",
+   "neutral"
+  ],
+  "darks": [
+   "ink",
+   "shadow"
+  ]
+ },
+ "ramps": {
+  "grass_meadow": [
+   "#004322",
+   "#0d5626",
+   "#2a672f",
+   "#437a39",
+   "#5e8f45",
+   "#789b52",
+   "#92a965",
+   "#abb87d"
+  ],
+  "grass_forest": [
+   "#002d1e",
+   "#053b26",
+   "#1a4a2f",
+   "#2c5939",
+   "#406a45",
+   "#567751",
+   "#6e8762",
+   "#869775"
+  ],
+  "grass_autumn": [
+   "#493301",
+   "#584411",
+   "#685620",
+   "#796931",
+   "#8c8044",
+   "#9f8e58",
+   "#b29f71",
+   "#c5b18b"
+  ],
+  "grass_swamp": [
+   "#12250c",
+   "#213216",
+   "#314121",
+   "#43512d",
+   "#57633c",
+   "#68704a",
+   "#7b7e5d",
+   "#8e8e71"
+  ],
+  "grass_steppe": [
+   "#57430f",
+   "#685620",
+   "#7a6a31",
+   "#8d7f43",
+   "#a29858",
+   "#b3a56a",
+   "#c5b381",
+   "#d6c39b"
+  ],
+  "moss_fungal": [
+   "#082d31",
+   "#153a3d",
+   "#22494a",
+   "#2f5858",
+   "#3f6a68",
+   "#527975",
+   "#698b85",
+   "#819d96"
+  ],
+  "snow": [
+   "#6d7480",
+   "#828a96",
+   "#99a2af",
+   "#b0bbc8",
+   "#ccd8e6",
+   "#d4e0ed",
+   "#dee9f4",
+   "#e8f2fb"
+  ],
+  "ground_crystal": [
+   "#231d4b",
+   "#312c5f",
+   "#423c72",
+   "#564c87",
+   "#6e5f9e",
+   "#8371ab",
+   "#9b85b9",
+   "#b29cc8"
+  ],
+  "sand": [
+   "#795c3c",
+   "#8e724d",
+   "#a58961",
+   "#bda375",
+   "#d8c08e",
+   "#e4c99c",
+   "#efd3ae",
+   "#f7dfc0"
+  ],
+  "desert": [
+   "#6d3c19",
+   "#835129",
+   "#9b6739",
+   "#b4804b",
+   "#d09c60",
+   "#d8ad71",
+   "#e3bd89",
+   "#eecea3"
+  ],
+  "barrens": [
+   "#471613",
+   "#5a251d",
+   "#6e3628",
+   "#824734",
+   "#9a5c42",
+   "#a87052",
+   "#b78768",
+   "#c59f81"
+  ],
+  "ash": [
+   "#18141b",
+   "#231e26",
+   "#2f2932",
+   "#3d363f",
+   "#4c444e",
+   "#5f5660",
+   "#746c74",
+   "#8a838a"
+  ],
+  "dirt": [
+   "#3b1e0c",
+   "#4e301a",
+   "#614228",
+   "#765639",
+   "#8e6e4c",
+   "#9a7f5d",
+   "#a99273",
+   "#b8a58b"
+  ],
+  "soil": [
+   "#27120b",
+   "#331d14",
+   "#40291d",
+   "#4e3528",
+   "#5e4434",
+   "#6d5645",
+   "#7f6a5a",
+   "#918071"
+  ],
+  "mud": [
+   "#251d07",
+   "#312912",
+   "#3e371e",
+   "#4c462b",
+   "#5c573a",
+   "#6d664b",
+   "#7f775f",
+   "#928976"
+  ],
+  "clay": [
+   "#57251c",
+   "#703a2a",
+   "#8a5039",
+   "#a86a4c",
+   "#bc8867",
+   "#d0aa8b"
+  ],
+  "leaf": [
+   "#02422c",
+   "#055d35",
+   "#0b7c33",
+   "#4a9a3e",
+   "#72ab47",
+   "#98bd58",
+   "#bcd16f"
+  ],
+  "leaf_dark": [
+   "#012d24",
+   "#034030",
+   "#10543a",
+   "#2f6a48",
+   "#4d7d56",
+   "#6c9369",
+   "#8caa7f"
+  ],
+  "leaf_blossom": [
+   "#662c5c",
+   "#8c4776",
+   "#b56491",
+   "#e486b0",
+   "#f092b2",
+   "#faa1b6",
+   "#fdb5be"
+  ],
+  "leaf_autumn": [
+   "#661a04",
+   "#8c3408",
+   "#b0551b",
+   "#d97a32",
+   "#e1964e",
+   "#e6b476"
+  ],
+  "leaf_red": [
+   "#570317",
+   "#871b20",
+   "#b8432f",
+   "#ce6b48",
+   "#e2976f"
+  ],
+  "leaf_gold": [
+   "#774e04",
+   "#a97b16",
+   "#e0b43c",
+   "#f6c469",
+   "#fedbac"
+  ],
+  "leaf_teal": [
+   "#044949",
+   "#0b6f69",
+   "#3f9a8a",
+   "#70b59f",
+   "#a2d3bc"
+  ],
+  "reed": [
+   "#1c5017",
+   "#50782d",
+   "#8aa64a",
+   "#afb966",
+   "#d3d08f"
+  ],
+  "wheat": [
+   "#754a03",
+   "#986b18",
+   "#ba9038",
+   "#e0bc5c",
+   "#f6c97e",
+   "#ffdeb3"
+  ],
+  "petal_red": [
+   "#620226",
+   "#9e1135",
+   "#d8434a",
+   "#ec6c5c",
+   "#fc997d"
+  ],
+  "petal_yellow": [
+   "#8c6510",
+   "#bd931c",
+   "#f0cc40",
+   "#ffd980",
+   "#ffedcf"
+  ],
+  "petal_white": [
+   "#76757e",
+   "#aaa7b2",
+   "#e8e4f0",
+   "#f0ecf6",
+   "#f9f5fd"
+  ],
+  "petal_blue": [
+   "#2c2876",
+   "#414fa7",
+   "#5a7ee0",
+   "#8397f1",
+   "#adb5fe"
+  ],
+  "petal_violet": [
+   "#452f80",
+   "#6e4daa",
+   "#a070d8",
+   "#bf8ce5",
+   "#deaef3"
+  ],
+  "berry": [
+   "#540325",
+   "#880e37",
+   "#c0304a",
+   "#d95d5f",
+   "#ee8b7f"
+  ],
+  "stone": [
+   "#313237",
+   "#4c4d53",
+   "#696b72",
+   "#8c8e96",
+   "#a5a6ae",
+   "#c3c3c9"
+  ],
+  "stone_warm": [
+   "#49372a",
+   "#645142",
+   "#836f5c",
+   "#a6927c",
+   "#bcac97",
+   "#d6c9b8"
+  ],
+  "sandstone": [
+   "#6c441e",
+   "#8b6235",
+   "#ab834e",
+   "#d0a96c",
+   "#e0bb88",
+   "#efd1aa"
+  ],
+  "basalt": [
+   "#18141e",
+   "#27222e",
+   "#38323e",
+   "#4c4452",
+   "#69616d",
+   "#8b838d"
+  ],
+  "slate": [
+   "#252937",
+   "#363c4b",
+   "#495162",
+   "#5f6a7c",
+   "#808899",
+   "#a6abb9"
+  ],
+  "marble": [
+   "#6f6b66",
+   "#9f9b94",
+   "#d8d4cc",
+   "#e3dfd8",
+   "#eeebe6"
+  ],
+  "coal": [
+   "#100e17",
+   "#23202b",
+   "#3a3642",
+   "#544f5a",
+   "#716d76"
+  ],
+  "rust": [
+   "#5d1b11",
+   "#863c23",
+   "#b4643a",
+   "#c58355",
+   "#d5a57b"
+  ],
+  "copper": [
+   "#6b240d",
+   "#964922",
+   "#c8763c",
+   "#d8965b",
+   "#e7b985"
+  ],
+  "gold": [
+   "#794e0d",
+   "#9d6c0b",
+   "#c08f1d",
+   "#e6b832",
+   "#fec665",
+   "#fee0b8"
+  ],
+  "crystal_blue": [
+   "#1b4e80",
+   "#3679af",
+   "#58ace6",
+   "#78c7f6",
+   "#abe2ff"
+  ],
+  "crystal_violet": [
+   "#3d217e",
+   "#6743ac",
+   "#9a6ae0",
+   "#b987ed",
+   "#d8aaf9"
+  ],
+  "crystal_pink": [
+   "#742266",
+   "#a64388",
+   "#e06ab0",
+   "#f689bd",
+   "#fdb4ce"
+  ],
+  "salt": [
+   "#87847e",
+   "#b3afa8",
+   "#e6e2da",
+   "#efebe4",
+   "#f9f6f1"
+  ],
+  "obsidian": [
+   "#100a1e",
+   "#231a31",
+   "#3a2e48",
+   "#574a61",
+   "#776b7e"
+  ],
+  "bark": [
+   "#301005",
+   "#472413",
+   "#603a24",
+   "#7c5438",
+   "#937255",
+   "#ab957a"
+  ],
+  "bark_dark": [
+   "#1e0f06",
+   "#362518",
+   "#52402f",
+   "#6a5b4a",
+   "#857a6c"
+  ],
+  "bark_pale": [
+   "#493b31",
+   "#6e5f52",
+   "#9a8a7a",
+   "#b2a596",
+   "#cdc4b7"
+  ],
+  "wood": [
+   "#4e250c",
+   "#693e1f",
+   "#875933",
+   "#a87a4c",
+   "#b99669",
+   "#cfb490"
+  ],
+  "wood_light": [
+   "#664326",
+   "#946e48",
+   "#c8a272",
+   "#d7b78c",
+   "#e8cfad"
+  ],
+  "wood_dark": [
+   "#30130a",
+   "#4b2a1b",
+   "#6a4630",
+   "#81634c",
+   "#9b846f"
+  ],
+  "straw": [
+   "#7b520c",
+   "#a78034",
+   "#d8b860",
+   "#eec881",
+   "#ffdcad"
+  ],
+  "iron": [
+   "#313237",
+   "#47474e",
+   "#5e6067",
+   "#7a7c84",
+   "#9a9ba2",
+   "#bfbfc5"
+  ],
+  "steel": [
+   "#494c57",
+   "#646974",
+   "#838995",
+   "#a6aebb",
+   "#c0c6d2",
+   "#dde1eb"
+  ],
+  "mithril": [
+   "#39647a",
+   "#518399",
+   "#6ca5ba",
+   "#8ccde0",
+   "#a6e1ec",
+   "#c7f6fb"
+  ],
+  "adamant": [
+   "#241a54",
+   "#383171",
+   "#53488f",
+   "#7562b0",
+   "#9a81c6",
+   "#c2a7dd"
+  ],
+  "brass": [
+   "#603604",
+   "#825106",
+   "#a57018",
+   "#c9973a",
+   "#dfad65",
+   "#f1c992"
+  ],
+  "silver": [
+   "#5f6167",
+   "#8d9097",
+   "#c4c8d0",
+   "#d4d7de",
+   "#e6e8ee"
+  ],
+  "water": [
+   "#0a2750",
+   "#133662",
+   "#1d4674",
+   "#285888",
+   "#356c9e",
+   "#4e86b3",
+   "#6ea2c9",
+   "#92c1e0"
+  ],
+  "water_swamp": [
+   "#09322c",
+   "#163f37",
+   "#224c42",
+   "#2f5a4e",
+   "#3e6a5c",
+   "#567d6e",
+   "#709283",
+   "#8da89a"
+  ],
+  "water_teal": [
+   "#034a5a",
+   "#055b6c",
+   "#186c7d",
+   "#287f8e",
+   "#3a94a2",
+   "#58a8b2",
+   "#7abfc5",
+   "#9dd6d9"
+  ],
+  "ice": [
+   "#566e85",
+   "#7a9ab2",
+   "#a6cde6",
+   "#b8dcf0",
+   "#cfedfb"
+  ],
+  "lava": [
+   "#511b02",
+   "#7e300a",
+   "#b2450c",
+   "#e8662c",
+   "#fa8859",
+   "#feb497"
+  ],
+  "skin_1": [
+   "#a48676",
+   "#c8a993",
+   "#f2d2b6",
+   "#f6ddc2",
+   "#fbead3"
+  ],
+  "skin_2": [
+   "#956a56",
+   "#ba8c6f",
+   "#e4b48e",
+   "#e9c39e",
+   "#eed4b4"
+  ],
+  "skin_3": [
+   "#7b4733",
+   "#9f6849",
+   "#c98e64",
+   "#d0a177",
+   "#d7b691"
+  ],
+  "skin_4": [
+   "#5e2c1d",
+   "#814930",
+   "#a86c48",
+   "#b2815c",
+   "#bc9978"
+  ],
+  "skin_5": [
+   "#411a10",
+   "#5d3120",
+   "#7e4e34",
+   "#8c6448",
+   "#9b7e64"
+  ],
+  "skin_6": [
+   "#30130e",
+   "#45241a",
+   "#5c3828",
+   "#6e4f3d",
+   "#816958"
+  ],
+  "skin_goblin": [
+   "#275b25",
+   "#507b35",
+   "#7fa04a",
+   "#a0b062",
+   "#c0c486"
+  ],
+  "skin_hobgoblin": [
+   "#64331d",
+   "#885231",
+   "#b0784a",
+   "#bc9163",
+   "#c9ac84"
+  ],
+  "hair_black": [
+   "#140e12",
+   "#251d23",
+   "#3a3036",
+   "#50464c",
+   "#696165"
+  ],
+  "hair_brown": [
+   "#32150c",
+   "#4d2c1d",
+   "#6c4832",
+   "#80624b",
+   "#97816c"
+  ],
+  "hair_auburn": [
+   "#50100c",
+   "#732c1a",
+   "#9a4c2c",
+   "#ad6b47",
+   "#c08e6c"
+  ],
+  "hair_ginger": [
+   "#732100",
+   "#a14713",
+   "#d4742e",
+   "#df914d",
+   "#e8b076"
+  ],
+  "hair_blond": [
+   "#885c1d",
+   "#b2883e",
+   "#e2bc66",
+   "#f5cb86",
+   "#fee0b7"
+  ],
+  "hair_gray": [
+   "#4f4d52",
+   "#78757a",
+   "#a8a4aa",
+   "#bbb7bd",
+   "#d1ced2"
+  ],
+  "cloth_red": [
+   "#56061c",
+   "#871d29",
+   "#b8443c",
+   "#cc6851",
+   "#dd9073"
+  ],
+  "cloth_orange": [
+   "#7a3108",
+   "#a65720",
+   "#d8843c",
+   "#e4a15d",
+   "#f0c187"
+  ],
+  "cloth_yellow": [
+   "#845f03",
+   "#af8b22",
+   "#dcc050",
+   "#f3cf76",
+   "#fee5b9"
+  ],
+  "cloth_green": [
+   "#034024",
+   "#1e6334",
+   "#4e8a4c",
+   "#7aa367",
+   "#a7c08d"
+  ],
+  "cloth_teal": [
+   "#043e47",
+   "#146169",
+   "#3a8a8c",
+   "#65a6a2",
+   "#94c5bc"
+  ],
+  "cloth_blue": [
+   "#1a1c59",
+   "#2b3e83",
+   "#4066b2",
+   "#6981c8",
+   "#94a1dc"
+  ],
+  "cloth_navy": [
+   "#161438",
+   "#232750",
+   "#323e6c",
+   "#535a85",
+   "#797ca0"
+  ],
+  "cloth_purple": [
+   "#2c1252",
+   "#4f2d75",
+   "#7a4c9c",
+   "#996aae",
+   "#b98dc1"
+  ],
+  "cloth_pink": [
+   "#71335b",
+   "#a0547c",
+   "#d87ca2",
+   "#ea95af",
+   "#f9b3c1"
+  ],
+  "cloth_brown": [
+   "#421c0d",
+   "#633922",
+   "#8a5c3c",
+   "#a17b5a",
+   "#ba9e81"
+  ],
+  "cloth_white": [
+   "#888278",
+   "#b3ada1",
+   "#e6e0d2",
+   "#efe9dd",
+   "#f9f3ea"
+  ],
+  "cloth_gray": [
+   "#323238",
+   "#53535a",
+   "#7c7c84",
+   "#9c9ba2",
+   "#c0c0c5"
+  ],
+  "cloth_black": [
+   "#13111a",
+   "#23202b",
+   "#36323e",
+   "#4f4b56",
+   "#6d6971"
+  ],
+  "leather": [
+   "#411907",
+   "#64371d",
+   "#8c5c38",
+   "#a07854",
+   "#b49979"
+  ],
+  "fur_fox": [
+   "#681405",
+   "#8a3314",
+   "#af5324",
+   "#d8783a",
+   "#e29554",
+   "#eab57b"
+  ],
+  "fur_cream": [
+   "#8e7d6a",
+   "#b9a991",
+   "#ecdcc0",
+   "#f6e5ce",
+   "#fdf0de"
+  ],
+  "magic_blue": [
+   "#224890",
+   "#3b73c4",
+   "#5aa6ff",
+   "#84bffb",
+   "#b0d8fd"
+  ],
+  "magic_violet": [
+   "#513299",
+   "#7c54c9",
+   "#b07cff",
+   "#c599fb",
+   "#dbb7fd"
+  ],
+  "magic_green": [
+   "#107148",
+   "#27a461",
+   "#68dc88",
+   "#93ea9b",
+   "#bdfab7"
+  ],
+  "magic_pink": [
+   "#8a2d77",
+   "#c0519f",
+   "#ff7ccc",
+   "#fda3d0",
+   "#fdc6dc"
+  ],
+  "magic_gold": [
+   "#8c6613",
+   "#c59503",
+   "#ffd04a",
+   "#ffe0a1",
+   "#fff2dc"
+  ],
+  "magic_teal": [
+   "#0f7674",
+   "#20a59d",
+   "#48dccc",
+   "#7beed9",
+   "#b3feeb"
+  ],
+  "magic_red": [
+   "#8b0a2b",
+   "#c32d3f",
+   "#ff5a5a",
+   "#fc8a7c",
+   "#feb0a0"
+  ],
+  "rarity_common": [
+   "#515157",
+   "#73737a",
+   "#9a9aa2",
+   "#cac9cf"
+  ],
+  "rarity_uncommon": [
+   "#066431",
+   "#338444",
+   "#5aa85a",
+   "#add69a"
+  ],
+  "rarity_rare": [
+   "#28468c",
+   "#3765b4",
+   "#4a8ae0",
+   "#9ebeff"
+  ],
+  "rarity_epic": [
+   "#522391",
+   "#753db6",
+   "#a05ae0",
+   "#d299f1"
+  ],
+  "rarity_mythic": [
+   "#815807",
+   "#b2800f",
+   "#e8b230",
+   "#feddae"
+  ],
+  "ui_walnut": [
+   "#201109",
+   "#2d1b12",
+   "#3b281c",
+   "#59483c",
+   "#7b6d63"
+  ],
+  "ui_paper": [
+   "#b3a792",
+   "#d1c5ad",
+   "#f3e8cc",
+   "#f8ecd4",
+   "#fbf1df"
+  ],
+  "ui_slate": [
+   "#22212e",
+   "#343242",
+   "#4a4658",
+   "#6b6777",
+   "#938e9c"
+  ],
+  "ink": [
+   "#141019",
+   "#1f1a28",
+   "#2b2536",
+   "#3a3346"
+  ],
+  "shadow": [
+   "#1a1424",
+   "#251c33",
+   "#32283f"
+  ],
+  "fire": [
+   "#6a1c1c",
+   "#b0351f",
+   "#e26a26",
+   "#f6a63a",
+   "#ffdc78",
+   "#fff6d8"
+  ],
+  "ember": [
+   "#3c1414",
+   "#7a2418",
+   "#c4461c",
+   "#f08a2c"
+  ],
+  "foam": [
+   "#bfe4f0",
+   "#e4f6fa",
+   "#ffffff"
+  ],
+  "neutral": [
+   "#1e1c24",
+   "#33313c",
+   "#4d4b56",
+   "#6a6873",
+   "#8b8994",
+   "#adabb4",
+   "#cfcdd4",
+   "#efeef2"
+  ],
+  "light_warm": [
+   "#ffb466",
+   "#ffc884",
+   "#ffdcaa"
+  ],
+  "light_cool": [
+   "#7c9cff",
+   "#a8c0ff",
+   "#d0deff"
+  ],
+  "light_magic": [
+   "#7ae0ff",
+   "#c89cff",
+   "#7cf0a8"
+  ]
+ },
+ "count": 652
+}
