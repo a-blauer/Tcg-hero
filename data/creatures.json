@@ -26931,7 +26931,7 @@
   "name": "The Harvest Warden",
   "biome": "boss",
   "plan": "golem",
-  "size": 96,
+  "size": 144,
   "tier": 6,
   "temper": "hostile",
   "attack": "slam",
@@ -26956,10 +26956,10 @@
   "flying": false,
   "boss": true,
   "box": [
-   31,
-   19,
-   39,
-   75
+   40,
+   8,
+   80,
+   134
   ]
  },
  {
@@ -27154,7 +27154,7 @@
   "name": "The Elder Morel",
   "biome": "boss",
   "plan": "shroom",
-  "size": 96,
+  "size": 144,
   "tier": 6,
   "temper": "hostile",
   "attack": "burst",
@@ -27179,10 +27179,10 @@
   "flying": false,
   "boss": true,
   "box": [
-   19,
-   15,
-   54,
-   80
+   28,
+   12,
+   84,
+   130
   ]
  },
  {
