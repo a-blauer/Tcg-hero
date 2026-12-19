@@ -203,7 +203,7 @@ const FOUND_R := 6                # how far inside its wall you must come for an
 ## An outpost with a map in data/villages/<key>.txt is a village, drawn tile by tile (art_src/villages98.py draws them): one grid of the
 ## ground, one of what stands on it and who lives there, its middle at the outpost's place. It replaces the outpost's LAYOUTS entry.
 ## The map's ground: a space leaves the land as it is; the rest is laid exactly, and nothing grows there by chance.
-const V_GROUND := {".": "land", ",": "soil", ":": "path", "=": "road", "o": "cobble", "~": "water", "#": "rock", "s": "sand"}      # "=": boards over water (a bridge), a path on land
+const V_GROUND := {".": "land", ",": "soil", ":": "path", "=": "road", "o": "cobble", "~": "water", "#": "rock", "s": "sand", "i": "ice", "r": "ruin_floor", "k": "planks", "^": "lava"}      # "=": boards over water (a bridge), a path on land
 ## What stands: one piece at each letter, its footing's bottom row on that tile ("{z}" is the zone's own way of building). A map's own
 ## "legend" lines add to these or change them.
 const V_THINGS := {"H": "hut_{z}", "R": "hut_round_{z}", "L": "hall_{z}", "S": "store_{z}", "T": "tower_{z}", "W": "wall_{z}", "V": "wallv_{z}", "G": "gate_{z}",
@@ -256,7 +256,7 @@ static func _v_ground(w: World, b: String, key: String, V: Dictionary, t: Vector
 				(kinds["water"] as Array).append(y * W + x)
 			w.cleared[((y0 + y) / 2) * World.N + (x0 + x) / 2] = true
 			if x >= 3 and y >= 3 and x < W - 3 and y < H - 3: w.kept[(y0 + y) * World.N + x0 + x] = true      # its edge is left to blend with what grows round it
-	for g in ["land", "nat", "soil", "sand", "path", "cobble", "water", "rock", "road"]:      # land first: the rest is laid over it, and a bridge over the water
+	for g in ["land", "nat", "soil", "sand", "ruin_floor", "planks", "path", "cobble", "water", "lava", "ice", "rock", "road"]:      # land first: the rest is laid over it, and a bridge over the water
 		if not kinds.has(g): continue
 		var m := PackedByteArray(); m.resize(W * H)
 		for i in kinds[g]: m[int(i)] = 1

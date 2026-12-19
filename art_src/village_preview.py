@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 T = 16
-GROUND = {' ': None, '.': 'grass', ',': 'soil', ':': 'path', '=': 'bridge', 'o': 'cobble', '~': 'water', '#': 'rock', 's': 'sand', ';': 'mud'}
+GROUND = {' ': None, 'i': 'ice', 'r': 'ruin', 'k': 'planks', '^': 'lava', '.': 'grass', ',': 'soil', ':': 'path', '=': 'bridge', 'o': 'cobble', '~': 'water', '#': 'rock', 's': 'sand', ';': 'mud'}
 GLEG = {'H': 'hut_{z}', 'R': 'hut_round_{z}', 'L': 'hall_{z}', 'S': 'store_{z}', 'T': 'tower_{z}', 'W': 'wall_{z}', 'V': 'wallv_{z}', 'G': 'gate_{z}',
         'N': 'tent_{z}', 'P': 'pen_{z}', 'f': 'fence_{z}', 'F': 'fencev_{z}', 'b': 'barrel', 'c': 'crate', 'k': 'crate_stack', 'h': 'hay_bale',
         'q': 'sacks', 'y': 'loot_pile', 'x': 'cage_beast', 'X': 'cart_cages', 'r': 'rack_{z}', 'D': 'hide_line', 'j': 'jar_soul', 'J': 'soul_bench',
@@ -19,7 +19,7 @@ GLEG = {'H': 'hut_{z}', 'R': 'hut_round_{z}', 'L': 'hall_{z}', 'S': 'store_{z}',
 SPAWN = {'g': (220, 60, 60), 's': (255, 150, 40), 'M': (160, 60, 200), 'B': (255, 230, 0), 'C': (255, 255, 255), 'E': (40, 200, 255)}
 ZGRASS = {'meadow': (108, 176, 78), 'forest': (70, 120, 60), 'autumn': (170, 130, 70), 'coast': (200, 190, 140), 'swamp': (90, 110, 70), 'fungal': (110, 90, 120),
           'steppe': (160, 160, 90), 'desert': (220, 190, 130), 'barrens': (140, 120, 100), 'volcanic': (70, 60, 60), 'crystal': (120, 130, 150), 'tundra': (225, 235, 240)}
-GCOL = {'lava': (230, 90, 30), 'grass': (108, 176, 78), 'soil': (122, 88, 60), 'path': (176, 150, 104), 'bridge': (150, 104, 64), 'cobble': (140, 136, 128), 'water': (70, 130, 200),
+GCOL = {'lava': (230, 90, 30), 'ice': (200, 225, 240), 'ruin': (150, 140, 125), 'planks': (150, 110, 70), 'grass': (108, 176, 78), 'soil': (122, 88, 60), 'path': (176, 150, 104), 'bridge': (150, 104, 64), 'cobble': (140, 136, 128), 'water': (70, 130, 200),
         'rock': (80, 76, 72), 'sand': (220, 200, 140), 'mud': (96, 80, 60)}
 
 
@@ -67,7 +67,7 @@ def main(key, zone='meadow'):
             if nm not in props: probs.append('no art %s at %d,%d' % (nm, x, y)); continue
             m = props[nm]; items.append((y, x, nm))
             g = GROUND.get(gr[y][x] if x < len(gr[y]) else ' ')
-            if (g in ('water', 'rock') or (gr[y][x] == ' ' and nat and nat(x, y) in '~#^')) and gr[y][x] != '=' and nm not in ('lm_shipwreck', 'rowboat', 'reeds', 'lily', 'pier', 'ship_moored', 'reeds_rush', 'seagrass'): probs.append('%s at %d,%d stands in %s' % (nm, x, y, g))
+            if (g in ('water', 'rock') or (gr[y][x] == ' ' and nat and nat(x, y) in '~#^')) and gr[y][x] != '=' and nm not in ('lm_stilt_hut', 'eel_trap', 'lm_shipwreck', 'rowboat', 'reeds', 'lily', 'pier', 'ship_moored', 'reeds_rush', 'seagrass'): probs.append('%s at %d,%d stands in %s' % (nm, x, y, g))
             cells = [(x, y)]
             if m.get('foot'):
                 fw, fh = m['foot']; x0 = x - (fw - 1) // 2; cells = [(xx, yy) for yy in range(y - fh + 1, y + 1) for xx in range(x0, x0 + fw)]

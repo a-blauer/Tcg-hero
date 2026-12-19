@@ -430,7 +430,7 @@ const DRAWN := {
 			["one", "lantern_post", 418, 430], ["one", "lantern_post", 362, 430], ["wet", "rowboat", 404, 440], ["wet", "rowboat", 330, 446],
 			["rare", "Greywing", "reed_heron", 238, 402], ["cache", 248, 410, 2], ["scatter", ["reeds", "reeds_rush", "bush_swamp"], 300, 430, 120, 70, 200],
 			# ---- the sunk chapel (0.92.0: the fen's own, leaning and half drowned: lm_sunk_chapel, the size and footing of lm_chapel)
-			["one", "lm_sunk_chapel", 470, 296], ["shrine", 430, 290, "crit"], ["cache", 510, 290, 2], ["post", "swamp_coven", 470, 334],      # 0.97.0: the witches' coven below the chapel
+			["shrine", 418, 278, "crit"], ["cache", 522, 278, 2], ["post", "swamp_coven", 470, 334],      # 0.97.0: the witches' coven (0.99.0: round the sunk chapel, which is in its map)
 			# ---- the Gulper Deeps
 			["scatter", ["reeds", "reeds_rush", "tree_snag0"], 560, 200, 54, 34, 70], ["rare", "Maw", "foe_gulper", 560, 236], ["cache", 612, 180, 1], ["haunt", 560, 206, 60, {"foe": "mB", "n": [2, 3], "up": 1}], ["cache", 700, 80, 1],
 			# ---- Witchlight Hollow. Nothing hunts here
@@ -495,7 +495,7 @@ const DRAWN := {
 			["grove", ["tree_shroomtree0", "tree_shroomtree1"], 220, 220, 80, 50, 600], ["strew", ["glowshrooms", "mushrooms", "fern", "rock_moss"], 220, 220, 76, 46, 220],
 			["shrine", 220, 216, "hp"], ["ring", "flower_glow", 220, 217, 6, 4, 12], ["rare", "The Morel King", "elder_morel", 170, 240], ["cache", 272, 190, 2], ["haunt", 220, 220, 64, {"foe": "mA", "n": [2, 3]}], ["cache", 300, 70, 1],
 			# ---- the rotters' farm
-			["post", "fungal_farm", 300, 440], ["cache", 360, 480, 2], ["haunt", 400, 560, 50, {"foe": "f1", "n": [2, 3]}],
+			["post", "fungal_farm", 300, 440], ["cache", 380, 492, 2], ["haunt", 400, 560, 50, {"foe": "f1", "n": [2, 3]}],
 			# ---- the old circle in the west
 			["ring", ["menhir0", "menhir1"], 140, 440, 9, 6, 8], ["ring", "glowshrooms", 140, 440, 12, 8, 14], ["shrine", 140, 438, "crit"], ["cache", 108, 470, 1], ["haunt", 150, 340, 50, {"foe": "mA", "n": [3, 4], "up": 1}],
 			# ---- the Rot, south of the Glowwater: the priests' altar, and the cup of rock behind it (0.92.0: an altar gone to rot, lm_rot_altar, and the fen's snags)

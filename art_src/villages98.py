@@ -87,7 +87,7 @@ class Map:
 
 
 MAPS = {}
-WETOK = ('lm_shipwreck', 'rowboat', 'reeds', 'lily', 'pier', 'ship_moored', 'reeds_rush', 'seagrass')      # what may stand in the water
+WETOK = ('lm_stilt_hut', 'eel_trap', 'lm_shipwreck', 'rowboat', 'reeds', 'lily', 'pier', 'ship_moored', 'reeds_rush', 'seagrass')      # what may stand in the water
 
 
 def village(fn):
@@ -707,6 +707,260 @@ def coast_beacon():
     m.put('s', (28, 41), (32, 41), (44, 7), (48, 12), (12, 14), (18, 14))
     m.put('g', (24, 20), (33, 19), (38, 15), (20, 24), (10, 26), (28, 28), (36, 31), (37, 35), (14, 34), (24, 36), (7, 18))
     m.put('M', (39, 31), (12, 39), (30, 9))
+    m.put('E', (30, 43))
+    return m
+
+
+
+# ============================================================================ THE MIRE: the bog witches
+
+SWAMP = {'A': 'tree_willow0', 'a': 'tree_willow1', '7': 'tree_dead0', '4': 'tree_snag0', 'z': 'bush_swamp', 'Z': 'reeds_rush', 'q': 'reeds', '0': 'lily',
+         '3': 'lm_sunk_chapel', 'Y': 'lm_stilt_hut', '5': 'bottle_tree', '6': 'eel_trap', '8': 'cauldron', 'I': 'totem_hex', '9': 'pump_rig',
+         '^': 'rock_mud', 'v': 'mushrooms', '&': 'skull', '2': 'urn', 'U': 'banner_swamp', '1': 'bones', '@': 'rowboat'}
+
+
+@village
+def swamp_coven():
+    """The Sunk Chapel: the coven's village round the old chapel, which has sunk to its sills in the bog behind it. In the middle the
+    witches' circle: hex totems round a great cauldron and two smaller ones. Their huts stand on stilts at the water's edge, bottle
+    trees glint everywhere, boardwalks cross the pools they have let spread, and the coven-mother's hall stands on its platform of
+    planks to the east, by the north pool."""
+    m = Map('swamp_coven', 60, 44, 'The Sunk Chapel', chief='f2 Mother Murkwell', legend=dict(SWAMP))
+    m.fill('.', 0, 0, 59, 43)
+    m.ell('~', 9, 19, 5, 3.2, 0.1, 2); m.ell('~', 45, 33, 6, 3.6, 0.1, 5)       # pools the witches let spread
+    m.shore(',', 1.6)
+    m.ell(',', 30, 23, 7.5, 4.5); m.ell('k', 30, 23, 4.6, 2.6)            # the circle: trodden mud, planks round the cauldrons
+    m.fill('k', 46, 13, 58, 20)                                           # the hall's platform
+    m.fill('r', 20, 8, 29, 12)                                            # the chapel's old floor, where it still shows
+    m.path(':', [(30, 43), (30, 28)], 1.3); m.path(':', [(30, 18), (26, 13)], 1.0); m.path(':', [(36, 23), (46, 18)], 1.0)
+    m.path(':', [(24, 23), (14, 20)], 0.8); m.fill('=', 4, 19, 14, 19)   # the boardwalk over the west pool
+    m.path(':', [(34, 26), (40, 30)], 0.8); m.fill('=', 40, 33, 50, 33)  # and over the south-east one
+    # ---- the chapel, sinking
+    m.put('3', (24, 10)); m.put('7', (18, 11), (32, 9)); m.put('&', (21, 13), (28, 13)); m.put('1', (25, 14))
+    # ---- the circle
+    m.put('8', (30, 23), (27, 22), (33, 22))
+    for k in range(8):
+        a = k / 8 * math.tau
+        m.put('I', (round(30 + math.cos(a) * 7), round(23 + math.sin(a) * 4)))
+    # ---- the hall on its platform
+    m.put('L', (52, 17)); m.put('C', (57, 18)); m.put('B', (52, 20)); m.put('U', (47, 14), (57, 14)); m.put('u', (48, 19))
+    # ---- the witches' homes: stilt huts at the water's edge, huts, round houses
+    m.put('Y', (6, 26), (36, 38), (15, 15), (42, 9)); m.put('H', (8, 33)); m.put('R', (21, 36), (52, 27)); m.put('p', (16, 26))
+    m.put('J', (40, 23)); m.put('j', (37, 22), (43, 22), (38, 26), (42, 26)); m.put('r', (22, 29)); m.put('D', (47, 24))
+    m.put('x', (12, 39), (17, 40)); m.put('X', (55, 37)); m.put('2', (34, 19), (26, 19)); m.put('6', (14, 23), (39, 36), (49, 30))
+    # ---- bottle trees, willows, the dead wood round the edge
+    m.put('5', (12, 13), (37, 15), (20, 31), (45, 27), (35, 41), (5, 39))
+    for (x, y, c) in ((1, 1, 'A'), (9, 3, 'a'), (36, 3, '7'), (55, 2, 'A'), (58, 9, 'a'), (2, 12, '4'), (58, 25, '7'), (1, 29, 'a'), (58, 41, 'A'), (24, 42, '4'), (49, 42, 'a'), (11, 7, '7')):
+        m.put(c, (x, y))
+    for (x, y) in ((14, 8), (33, 7), (39, 12), (3, 22), (16, 17), (21, 39), (11, 30), (52, 31)): m.put('q', (x, y))
+    for (x, y) in ((20, 4), (26, 2), (44, 5), (9, 18), (46, 35)): m.put('0', (x, y))
+    for (x, y) in ((4, 8), (26, 33), (57, 33), (34, 13)): m.put('z', (x, y))
+    m.put('i', (27, 41), (33, 41))
+    # ---- who lives here
+    m.put('s', (28, 39), (32, 39), (49, 21), (55, 21))
+    m.put('g', (12, 22), (19, 18), (24, 26), (36, 26), (40, 18), (48, 25), (43, 29), (34, 34), (25, 37), (20, 33), (8, 29), (38, 11), (17, 12))
+    m.put('M', (10, 25), (50, 38), (30, 16))
+    m.put('E', (30, 43))
+    return m
+
+
+@village
+def swamp_pumps():
+    """The Sinks: where the witches are draining the great bog to get at what lives on its bed. Three pump rigs stand along the lake's
+    west shore, the ground behind them dried to cracked mud; the water they pump goes down a ditch to the west pools. The witches'
+    camp is behind the pumps: the hall on a rise of planks, the boiling vats, the drying racks of what the mud gave up."""
+    m = Map('swamp_pumps', 64, 46, 'The Sinks', chief='f2 Sister Sludge', legend=dict(SWAMP))
+    m.fill('.', 0, 0, 63, 45)
+    m.shore(',', 3.0)
+    m.ell(',', 27, 22, 11, 9, 0.08, 4)                                    # the dried bed behind the pumps
+    m.path('~', [(30, 21), (22, 20), (14, 20)], 0.9)                       # the ditch the pumped water runs down
+    m.fill('=', 21, 18, 21, 22)
+    m.fill('k', 6, 5, 20, 12)                                             # the hall's rise of planks
+    m.path(':', [(30, 45), (30, 32), (24, 26), (13, 14)], 1.3); m.path(':', [(24, 26), (33, 16), (36, 13)], 1.0); m.path(':', [(30, 34), (36, 40), (44, 43)], 0.9)
+    m.fill('=', 21, 31, 22, 37)                                           # boards over the south-west pool's arm
+    # ---- the pumps along the lake's shore
+    m.put('9', (32, 20), (33, 27), (32, 14)); m.put('l', (28, 12), (30, 30)); m.put('K', (29, 25))
+    # ---- the hall on its rise
+    m.put('L', (13, 10)); m.put('C', (18, 11)); m.put('B', (13, 13)); m.put('U', (7, 6), (19, 6)); m.put('u', (8, 12))
+    # ---- the vats and the racks: what the mud gave up
+    m.put('8', (24, 13), (26, 16), (29, 9)); m.put('r', (20, 26), (16, 28)); m.put('D', (40, 41)); m.put('6', (44, 39), (47, 41))
+    m.put('x', (10, 24), (14, 25)); m.put('X', (6, 37)); m.put('P', (6, 27))
+    m.put('J', (36, 44)); m.put('j', (33, 43), (39, 43), (33, 45), (39, 45))
+    # ---- homes
+    m.put('Y', (2, 16), (8, 21)); m.put('H', (11, 40), (18, 42)); m.put('R', (37, 32), (24, 43)); m.put('p', (9, 35))
+    m.put('I', (28, 44), (32, 44), (3, 9), (22, 3))
+    # ---- willows, dead trees, reeds
+    for (x, y, c) in ((1, 1, 'A'), (12, 1, 'a'), (25, 0, '7'), (1, 25, 'a'), (1, 44, 'A'), (62, 43, 'a'), (44, 44, '4'), (53, 40, '7'), (26, 7, '4')):
+        m.put(c, (x, y))
+    for (x, y) in ((33, 8), (36, 11), (44, 13), (34, 24), (35, 30), (38, 36), (13, 33), (24, 35), (8, 17)): m.put('q', (x, y))
+    for (x, y) in ((40, 20), (50, 27), (56, 33), (44, 6)): m.put('0', (x, y))
+    for (x, y) in ((34, 33), (26, 31), (2, 34), (19, 44)): m.put('^', (x, y))
+    m.put('5', (17, 19), (25, 4), (5, 43))
+    # ---- who lives here
+    m.put('s', (28, 43), (32, 43), (10, 13), (16, 13))
+    m.put('g', (22, 23), (27, 19), (30, 26), (26, 30), (17, 24), (14, 27), (12, 37), (33, 38), (40, 34), (23, 8), (36, 16), (3, 37))
+    m.put('M', (25, 21), (14, 22), (42, 42))
+    m.put('E', (30, 45))
+    return m
+
+
+@village
+def swamp_stilts():
+    """The Crocodile's Shallows: the witches' hunters live out over the water here, in stilt huts on the lake's west edge joined by
+    boardwalks, where they set their traps for the great crocodiles. On the shore behind them: their hall, the racks where the hides are
+    stretched, the cages, and the long walk of boards out to the hunters' huts."""
+    m = Map('swamp_stilts', 60, 44, "The Crocodile's Shallows", chief='f2 Huntress Grimgill', legend=dict(SWAMP))
+    m.fill('.', 0, 0, 59, 43)
+    m.shore(',', 2.2)
+    m.fill('k', 8, 5, 22, 12)
+    m.path(':', [(30, 0), (30, 20), (36, 23), (43, 23)], 1.3); m.path(':', [(30, 12), (21, 10)], 1.0); m.path(':', [(30, 20), (14, 25), (8, 27)], 0.9)
+    m.path(':', [(32, 21), (38, 32), (44, 34)], 0.9)
+    m.fill('=', 44, 23, 51, 24); m.fill('=', 51, 18, 52, 30); m.fill('=', 47, 30, 52, 31); m.fill('=', 45, 34, 47, 39)      # boardwalks out over the shallows
+    m.fill('=', 8, 30, 13, 31)
+    # ---- the stilt huts out on the water, and the hunters' boats
+    m.put('Y', (55, 18), (55, 26), (48, 29), (46, 40), (4, 32)); m.put('@', (49, 21), (54, 33)); m.put('6', (50, 26), (53, 22), (47, 37))
+    # ---- the hall
+    m.put('L', (15, 10)); m.put('C', (20, 11)); m.put('B', (15, 13)); m.put('U', (9, 6), (21, 6)); m.put('u', (10, 12)); m.put('&', (12, 14), (18, 14))
+    # ---- the shore: hide racks, cages, the cauldron fire, the soul bench
+    m.put('D', (36, 28), (40, 17)); m.put('r', (42, 31)); m.put('x', (26, 31), (29, 33), (33, 35)); m.put('X', (21, 37))
+    m.put('8', (30, 22)); m.put('e', (26, 22), (34, 22)); m.put('I', (30, 18))
+    m.put('J', (24, 17)); m.put('j', (21, 16), (27, 16), (22, 19), (26, 19))
+    m.put('H', (38, 9), (6, 21)); m.put('R', (44, 13), (14, 36)); m.put('p', (36, 13)); m.put('S', (26, 7))
+    # ---- willows, reeds, lilies on the water
+    for (x, y, c) in ((1, 1, 'A'), (8, 1, 'a'), (40, 2, '7'), (52, 3, 'A'), (58, 8, 'a'), (1, 14, '4'), (28, 42, 'a'), (40, 41, 'A'), (58, 41, '7'), (32, 3, 'a')):
+        m.put(c, (x, y))
+    for (x, y) in ((44, 17), (43, 26), (45, 31), (16, 28), (9, 35), (14, 40), (50, 38), (47, 13)): m.put('q', (x, y))
+    for (x, y) in ((50, 19), (57, 30), (53, 37), (4, 37), (11, 40), (20, 27)): m.put('0', (x, y))
+    m.put('5', (8, 16), (37, 37), (18, 24)); m.put('z', (24, 3), (3, 8), (33, 40))
+    # ---- who lives here
+    m.put('s', (28, 2), (32, 2), (12, 13), (18, 13), (51, 20))
+    m.put('g', (22, 22), (28, 25), (36, 21), (42, 22), (34, 30), (40, 35), (24, 34), (18, 31), (10, 25), (34, 10), (42, 10), (48, 31), (52, 28))
+    m.put('M', (31, 37), (28, 28), (7, 26))
+    m.put('E', (30, 0))
+    return m
+
+
+
+# ============================================================================ THE SPORELANDS: the Spore Goblins
+
+FUNGAL = {'A': 'tree_shroomtree0', 'a': 'tree_shroomtree1', '3': 'lm_giant_cap', 'z': 'bush_dark', 'Z': 'glowshrooms', 'v': 'mushrooms', 'q': 'flower_glow',
+          '5': 'spore_bed', '8': 'spore_vat', 'Y': 'shroom_lamp', '6': 'cap_basket', '9': 'chain_post', '^': 'rock_glim', '4': 'lm_spore_shrine',
+          'U': 'banner_fungal'}
+
+
+@village
+def fungal_farm():
+    """The Rotters' Farm: the spore goblins' great farm, its beds laid out in long rows on either side of the lane with the vats where
+    the spores are steeped at the head of each row. The spore-lord's hall, a mushroom grown hollow, stands at the top of the lane; the
+    goblins live in cap houses along the cross lane, and the creatures they grow the caps on wait in cages by the pen. Lamps on stalks
+    light the lanes, and giant caps grow along the edge for a hedge."""
+    m = Map('fungal_farm', 64, 46, "The Rotters' Farm", chief='f2 Spore-Lord Mouldmaw', legend=dict(FUNGAL))
+    m.fill('.', 0, 0, 63, 45)
+    m.fill(',', 4, 16, 26, 28); m.fill(',', 38, 16, 60, 28)           # the beds, west and east of the lane
+    m.fill('o', 25, 4, 39, 11)
+    m.path(':', [(32, 45), (32, 12)], 1.4); m.path(':', [(4, 32), (60, 32)], 1.0); m.ell(':', 32, 32, 5.5, 3)
+    m.path(':', [(15, 32), (15, 39)], 0.7); m.path(':', [(49, 32), (49, 39)], 0.7)
+    # ---- the hall at the head of the lane
+    m.put('L', (32, 9)); m.put('C', (37, 10)); m.put('B', (32, 12)); m.put('U', (26, 5), (38, 5)); m.put('Y', (27, 11), (37, 11))
+    # ---- the beds in rows, a vat at the head of each, baskets of what was picked
+    for y in (18, 21, 24, 27):
+        for x in (6, 10, 14, 18, 22): m.put('5', (x, y))
+        for x in (42, 46, 50, 54, 58): m.put('5', (x, y))
+    for (x, y) in ((4, 14), (12, 14), (20, 14), (44, 14), (52, 14), (60, 14)): m.put('8', (x, y))
+    m.put('6', (27, 18), (27, 24), (37, 20), (37, 26), (24, 14), (40, 14))
+    # ---- the fire in the middle, the lamps along the lanes
+    m.put('o', (32, 32)); m.put('e', (28, 32), (36, 32))
+    for x in (8, 22, 42, 56): m.put('Y', (x, 30))
+    for y in (16, 22, 38, 43): m.put('Y', (30, y)); m.put('Y', (34, y))
+    # ---- homes along the cross lane, the soul bench, the pen and the cages
+    m.put('R', (8, 37), (22, 37), (42, 37), (56, 37)); m.put('H', (15, 44)); m.put('N', (49, 43))
+    m.put('J', (26, 41)); m.put('j', (23, 40), (29, 40), (24, 43), (28, 43))
+    m.put('P', (5, 44)); m.put('x', (36, 40), (39, 43), (61, 41)); m.put('X', (56, 44)); m.put('r', (2, 33))
+    # ---- the hedge of giant caps round it, glowing tufts
+    for (x, y, c) in ((1, 1, 'A'), (7, 2, 'a'), (14, 1, 'A'), (20, 3, 'a'), (44, 2, 'A'), (50, 1, 'a'), (57, 3, 'A'), (62, 1, 'a'), (1, 9, 'a'), (62, 9, 'A'),
+                      (1, 24, 'A'), (62, 22, 'a'), (62, 33, 'A'), (1, 44, 'a'), (62, 44, 'A'), (10, 44, 'A')):
+        m.put(c, (x, y))
+    m.put('3', (12, 7))
+    for (x, y) in ((17, 9), (42, 8), (3, 29), (60, 30), (34, 36), (19, 34), (46, 34), (27, 44), (45, 44)): m.put('Z', (x, y))
+    for (x, y) in ((24, 30), (40, 30), (11, 41), (53, 41)): m.put('v', (x, y))
+    # ---- who lives here
+    m.put('s', (30, 44), (34, 44), (29, 12), (35, 12))
+    m.put('g', (8, 20), (16, 23), (24, 26), (40, 19), (48, 22), (56, 26), (12, 33), (24, 34), (40, 34), (52, 34), (32, 25), (20, 40), (44, 41), (32, 16), (8, 12))
+    m.put('M', (6, 41), (58, 40), (50, 12))
+    m.put('E', (32, 45))
+    return m
+
+
+@village
+def fungal_hollow():
+    """Hulk Hollow: the goblins' fort in a round hollow in the rock, its one way in a gap in the south side. A palisade of grown stalks
+    rings the floor of the hollow; inside, the great chain posts where the Pale Hulk was kept before it broke loose, the cages of what
+    they keep now, the spore-lord's hall at the back, and cap houses round the yard."""
+    m = Map('fungal_hollow', 60, 44, 'Hulk Hollow', chief='f2 Warden Sporeknuckle', legend=dict(FUNGAL))
+    m.fill('.', 0, 0, 59, 43)
+    m.ell('#', 30, 21, 29, 21, 0.05, 3); m.ell('.', 30, 22, 25, 18, 0.06, 4)      # the hollow's rock rim
+    m.fill('.', 27, 38, 33, 43)                                         # the gap in its south side
+    m.ell(',', 30, 22, 21, 14, 0.05, 9); m.ell('.', 30, 22, 17, 11, 0.06, 2)
+    m.fill('o', 23, 6, 37, 12)
+    m.path(':', [(30, 43), (30, 13)], 1.3); m.ell(':', 30, 25, 7, 4)
+    m.path(':', [(30, 25), (16, 22)], 0.9); m.path(':', [(30, 25), (44, 22)], 0.9)
+    # ---- the stalk palisade round the floor, the gate in the south
+    for x in range(18, 25, 3): m.put('W', (x, 35))
+    for x in range(36, 43, 3): m.put('W', (x, 35))
+    m.put('T', (27, 36), (33, 36), (15, 35), (44, 35)); m.put('G', (30, 35))
+    for y in range(16, 32, 3): m.put('V', (10, y)); m.put('V', (50, y))
+    # ---- the hall at the back
+    m.put('L', (30, 10)); m.put('C', (35, 11)); m.put('B', (30, 13)); m.put('U', (24, 7), (36, 7)); m.put('Y', (25, 12), (35, 12))
+    # ---- the yard: the chain posts round the broken pen where the Hulk was kept, the fire, the cages
+    for (x, y) in ((24, 22), (36, 22), (24, 28), (36, 28)): m.put('9', (x, y))
+    m.put('o', (30, 25)); m.put('8', (19, 26), (41, 26)); m.put('x', (15, 30), (19, 31), (41, 31), (45, 30)); m.put('X', (44, 16))
+    m.put('J', (16, 18)); m.put('j', (13, 17), (19, 17), (14, 20), (18, 20)); m.put('r', (45, 20))
+    m.put('R', (13, 25), (47, 25), (22, 16)); m.put('S', (38, 17)); m.put('6', (34, 32), (26, 32))
+    # ---- the hollow's rim: giant caps on top, glowing stones
+    for (x, y, c) in ((3, 3, 'A'), (12, 0, 'a'), (48, 0, 'A'), (56, 4, 'a'), (2, 38, 'a'), (57, 39, 'A'), (20, 42, 'A'), (40, 42, 'a')):
+        m.put(c, (x, y))
+    for (x, y) in ((12, 11), (48, 11), (11, 32), (49, 32), (21, 37), (39, 37)): m.put('Y', (x, y))
+    for (x, y) in ((17, 13), (43, 13), (26, 30), (34, 18), (14, 34), (46, 34)): m.put('Z', (x, y))
+    m.put('i', (28, 41), (32, 41))
+    # ---- who lives here
+    m.put('s', (28, 38), (32, 38), (27, 13), (33, 13))
+    m.put('g', (16, 23), (22, 20), (38, 20), (44, 23), (20, 28), (40, 28), (26, 31), (34, 31), (12, 28), (48, 28), (30, 18), (22, 25))
+    m.put('M', (28, 22), (32, 28), (14, 14))
+    m.put('E', (30, 43))
+    return m
+
+
+@village
+def fungal_glow():
+    """The Spore Kilns: where the spores are dried and smoked over slow fires. Two long rows of kilns (vats with their fires under them)
+    run down a yard of trodden earth, the drying racks between; the kilnmaster's hall stands at the yard's head, the old spore shrine the
+    goblins have made theirs beside it. A glowing wood of caps and mushrooms grows all round, and lamps on stalks light the lane in."""
+    m = Map('fungal_glow', 60, 44, 'The Spore Kilns', chief='f2 Kilnmaster Puffscab', legend=dict(FUNGAL))
+    m.fill('.', 0, 0, 59, 43)
+    m.fill(',', 16, 14, 44, 34); m.fill('o', 22, 4, 38, 11)
+    m.path(':', [(30, 43), (30, 12)], 1.3); m.path(':', [(16, 24), (6, 24)], 0.9); m.path(':', [(44, 24), (54, 24)], 0.9)
+    # ---- the shrine and the hall at the yard's foot
+    m.put('L', (30, 9)); m.put('C', (35, 10)); m.put('B', (30, 12)); m.put('4', (11, 8)); m.put('U', (23, 5), (37, 5)); m.put('Y', (24, 11), (36, 11))
+    # ---- the kilns in two rows, the racks between them
+    for y in (17, 21, 25, 29): m.put('8', (19, y), (23, y), (37, y), (41, y))
+    for y in (19, 27): m.put('r', (27, y)); m.put('r', (33, y))
+    m.put('6', (26, 23), (34, 23), (17, 32), (43, 32)); m.put('l', (20, 33), (40, 33)); m.put('K', (17, 15))
+    # ---- homes round the yard, the soul bench, the cages
+    m.put('R', (8, 17), (8, 30), (52, 17), (52, 30)); m.put('H', (49, 10)); m.put('N', (11, 38)); m.put('p', (48, 37))
+    m.put('J', (43, 39)); m.put('j', (40, 38), (46, 38), (41, 41), (45, 41)); m.put('x', (5, 22), (55, 26), (16, 41))
+    # ---- the glowing wood round it: caps, glowshrooms, lamps along the lane in
+    for y in (36, 40): m.put('Y', (28, y)); m.put('Y', (32, y))
+    for (x, y, c) in ((1, 1, 'A'), (6, 3, 'a'), (20, 2, 'A'), (40, 2, 'a'), (46, 4, 'A'), (56, 2, 'a'), (2, 12, 'a'), (58, 13, 'A'), (1, 24, 'A'), (58, 22, 'a'),
+                      (2, 34, 'a'), (58, 35, 'A'), (2, 42, 'A'), (57, 42, 'a'), (21, 43, 'a'), (37, 43, 'A'), (13, 26, 'a'), (47, 22, 'A')):
+        m.put(c, (x, y))
+    m.put('3', (18, 11)); m.put('3', (44, 13))
+    for (x, y) in ((24, 5), (36, 6), (10, 21), (50, 13), (12, 33), (48, 32), (4, 7), (55, 8), (25, 41), (35, 41), (19, 37)): m.put('Z', (x, y))
+    for (x, y) in ((15, 4), (44, 6), (5, 28), (54, 30)): m.put('q', (x, y))
+    for (x, y) in ((8, 26), (52, 21)): m.put('v', (x, y))
+    # ---- who lives here
+    m.put('s', (28, 42), (32, 42), (27, 12), (33, 12))
+    m.put('g', (21, 19), (39, 19), (25, 26), (35, 26), (21, 31), (39, 31), (12, 22), (48, 25), (10, 34), (50, 34), (30, 36), (44, 16))
+    m.put('M', (30, 22), (6, 18), (54, 38))
     m.put('E', (30, 43))
     return m
 
