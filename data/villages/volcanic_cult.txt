@@ -1,0 +1,111 @@
+# The Ember Temple. Drawn by art_src/villages98.py: edit it there.
+name The Ember Temple
+chief f2 High Priest Ashtongue
+legend A tree_charred0
+legend z bush_ember
+legend ^ rock_obsidian
+legend Z rock_ash
+legend 5 vent
+legend 6 brazier
+legend 7 lm_obsidian_spire
+legend 8 anvil_block
+legend 9 forge_great
+legend 0 slag_heap
+legend 3 chained_drake
+legend 4 lm_altar
+legend + minecart
+legend U banner_volcanic
+legend I brazier
+legend Q cauldron
+legend & bone_pile
+legend 1 bones
+ground
+|............................................................|
+|............................................................|
+|............................................................|
+|............................................................|
+|............................................................|
+|............................................................|
+|......,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,......|
+|......,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,......|
+|......,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,......|
+|......oooooooooooooooooooooooooooooooooooooooooooooooo......|
+|......oooooooooooooooooooooooooooooooooooooooooooooooo......|
+|......oooooooooooooooooooooooooooooooooooooooooooooooo......|
+|......oooooooooooooooooooooooooooooooooooooooooooooooo......|
+|......oooooooooooooooooooooooooooooooooooooooooooooooo......|
+|......oooooooooooooooooooooooooooooooooooooooooooooooo......|
+|......oooooooooooooooooooooooooooooooooooooooooooooooo......|
+|......ooooooooooooooooooooorrrrrrroooooooooooooooooooo......|
+|......oooooooooooooooooorrrrrrrrrrrrrooooooooooooooooo......|
+|......ooooooooooooooooorrrrrrrrrrrrrrroooooooooooooooo......|
+|......oooooooooooooooorrrrrrrr^rrrrrrrrooooooooooooooo......|
+|......ooooooooooooooorrrrrr^^^^^^^rrrrrroooooooooooooo......|
+|......ooooooooooooooorrrrr^^^^^^^^^rrrrroooooooooooooo......|
+|......ooooooooooooooorrrr^^^^^^^^^^^rrrroooooooooooooo......|
+|......ooooooooooooooorrrrr^^^^^^^^^rrrrroooooooooooooo......|
+|......ooooooooooooooorrrrrr^^^^^^^rrrrrroooooooooooooo......|
+|......oooooooooooooooorrrrrrrr^rrrrrrrrooooooooooooooo......|
+|......ooooooooooooooooorrrrrrrrrrrrrrroooooooooooooooo......|
+|......oooooooooooooooooorrrrrrrrrrrrrooooooooooooooooo......|
+|......ooooooooooooooooooooorrrrrrroooooooooooooooooooo......|
+|......oooooooooooooooooooooooooooooooooooooooooooooooo......|
+|......oooooooooooooooooooooooooooooooooooooooooooooooo......|
+|......oooooooooooooooooooooooooooooooooooooooooooooooo......|
+|......oooooooooooooooooooooooooooooooooooooooooooooooo......|
+|......oooooooooooooooooooooooooooooooooooooooooooooooo......|
+|......oooooooooooooooooooooooooooooooooooooooooooooooo......|
+|......oooooooooooooooooooooooo:ooooooooooooooooooooooo......|
+|......ooooooooooooooooooooooo:::oooooooooooooooooooooo......|
+|......ooooooooooooooooooooooo:::oooooooooooooooooooooo......|
+|.............................:::............................|
+|.............................:::............................|
+|.............................:::............................|
+|.............................:::............................|
+|.............................:::............................|
+|.............................:::............................|
+things
+|                                                            |
+| A                                                        A |
+|                                                            |
+|                                                            |
+|                                                            |
+|    T  W  W  W  W  W  W  W  W  W  W  W  W  W  W  W  W  T    |
+|                                                            |
+|                       U             U                      |
+|       s                                            s       |
+|    V                                                  V    |
+|                              L                             |
+|                                   C                        |
+| 5  V     R                                       R    V    |
+|                        6           6                       |
+|                g             4             g             5 |
+|    V                      1     1                     V    |
+|                          s       s                         |
+|                           7  B  7                          |
+|    V           x     6               6       g        V    |
+|                                                            |
+| ^                     7             7                      |
+|    V                                                  V    |
+|          R       x                               R         |
+|                                                            |
+|    V                  7             7      g          V  ^ |
+|                                                            |
+|                g                                           |
+|    V       M         6    7     7    6         M      V    |
+|                              M        j     j              |
+|                                          J                 |
+|    V                    g                             V    |
+|                    g         g    g    j   j               |
+|          R                                       R         |
+|    V                 Q               0                V    |
+|              g  H                      g   N               |
+|                                                            |
+|    V                       s   s                      V    |
+|                         I         I                        |
+|    T  W  W  W  W  W  W  W    G     W  W  W  W  W  W   T    |
+|                           T     T                          |
+|                                                            |
+|        ^     A     5                   5     A     ^       |
+| A                         i     i                        A |
+|                              E                             |

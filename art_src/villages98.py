@@ -1204,5 +1204,456 @@ def desert_market():
 
 
 
+# ============================================================================ THE BONE BARRENS: the bone pickers
+
+BARRENS = {'A': 'tree_snag0', 'a': 'tree_dead0', 'z': 'bush_dry', 'Z': 'drygrass', '^': 'rock_red', '5': 'grave0', '6': 'grave1', '7': 'grave_open',
+           '3': 'lm_ossuary_gate', '4': 'barrow_mound', '8': 'skull_heap', '9': 'bone_cart', '0': 'cairn', '&': 'bone_pile', '1': 'bones', '2': 'skull',
+           'Y': 'lm_titan_skull', 'Q': 'lm_bone_ribs', '+': 'winch', '-': 'spoil_heap', 'q': 'd_scaffold', 'U': 'banner_barrens', 'I': 'skull_heap',
+           'K': 'cauldron', '%': 'sword_grave'}
+
+
+@village
+def barrens_ossuary():
+    """The Ossuary Fields: the bone pickers' yard among the old graves. The graves run in long rows over the field, half of them dug open;
+    what comes out is carted up the lane to the ossuary gate the pickers have built at the head of the field, sorted, boiled clean and
+    stacked into heaps of skulls. The pickers live in stone huts along the west side, their chief's hall beside the gate."""
+    m = Map('barrens_ossuary', 64, 46, 'The Ossuary Fields', chief='f2 Picker-King Marrowgnaw', legend=dict(BARRENS))
+    m.fill('.', 0, 0, 63, 45)
+    m.fill(',', 34, 16, 60, 38)                                         # the grave field, dug over
+    m.fill('o', 8, 5, 24, 12); m.fill('r', 36, 5, 52, 11)
+    m.path(':', [(30, 45), (30, 14), (44, 12)], 1.3); m.path(':', [(30, 13), (16, 13)], 1.1)
+    for y in (20, 26, 32): m.path(':', [(30, y), (60, y)], 0.6)
+    m.path(':', [(30, 26), (6, 26)], 0.9)
+    # ---- the ossuary gate and the chief's hall beside it
+    m.put('3', (44, 9)); m.put('8', (39, 12), (49, 12)); m.put('L', (16, 10)); m.put('C', (21, 11)); m.put('B', (16, 13)); m.put('U', (9, 6), (23, 6)); m.put('u', (10, 12), (22, 12))
+    # ---- the graves in rows, half dug open
+    for y in (18, 23, 29, 35):
+        for x in range(36, 60, 3):
+            m.put('7' if (x * 7 + y) % 3 == 0 else ('5' if (x + y) % 2 else '6'), (x, y))
+    m.put('9', (33, 22), (33, 30))
+    # ---- the sorting yard: the pots, the heaps, the racks
+    m.put('K', (24, 18), (24, 22)); m.put('&', (20, 20), (26, 30), (21, 33)); m.put('I', (28, 20)); m.put('r', (19, 24)); m.put('2', (25, 26))
+    # ---- the pickers' huts along the west side, the soul bench, the cages
+    m.put('R', (5, 18), (12, 18), (5, 33), (12, 36)); m.put('H', (20, 41)); m.put('N', (6, 41)); m.put('p', (10, 29))
+    m.put('J', (40, 42)); m.put('j', (37, 41), (43, 41), (38, 44), (42, 44)); m.put('x', (50, 42), (54, 43)); m.put('X', (58, 42))
+    # ---- the barrens round it
+    for (x, y, c) in ((1, 1, 'A'), (30, 2, 'a'), (61, 2, 'A'), (1, 22, 'a'), (62, 14, 'a'), (2, 44, 'A'), (62, 44, 'a'), (26, 43, 'A')): m.put(c, (x, y))
+    for (x, y) in ((5, 3), (56, 2), (62, 28), (2, 38), (34, 41), (46, 15)): m.put('^', (x, y))
+    for (x, y) in ((27, 7), (34, 2), (8, 22), (17, 30), (47, 44)): m.put('Z', (x, y))
+    m.put('i', (28, 43), (32, 43)); m.put('0', (26, 14), (33, 9))
+    # ---- who lives here
+    m.put('s', (28, 41), (32, 41), (41, 13), (47, 13), (13, 13), (19, 13))
+    m.put('g', (38, 20), (46, 22), (54, 20), (40, 28), (50, 28), (58, 30), (44, 34), (54, 36), (22, 22), (28, 28), (8, 24), (16, 31), (14, 39), (26, 37))
+    m.put('M', (48, 25), (10, 33), (44, 40))
+    m.put('E', (30, 45))
+    return m
+
+
+@village
+def barrens_well():
+    """The Gravediggers' Well: the camp below the Last Field, round the one deep well in this part of the barrens. The diggers have dug
+    into the old barrow mounds to the east, their doors propped open, and stack what they find by the well; their tents and huts ring
+    the well yard, the chief's hall stands on the north side, and cairns mark the way in."""
+    m = Map('barrens_well', 64, 46, "The Gravediggers' Well", chief='f2 Old Mother Shovel', legend=dict(BARRENS))
+    m.fill('.', 0, 0, 63, 45)
+    m.ell('o', 30, 25, 9, 5.5); m.ell(',', 50, 26, 11, 13, 0.06, 4)
+    m.fill('o', 22, 6, 38, 12)
+    m.path(':', [(30, 45), (30, 31)], 1.3); m.path(':', [(30, 19), (30, 13)], 1.1); m.path(':', [(39, 25), (46, 25)], 1.0); m.path(':', [(21, 25), (6, 25)], 0.9)
+    # ---- the hall, the well yard
+    m.put('L', (30, 10)); m.put('C', (35, 11)); m.put('B', (30, 13)); m.put('U', (23, 7), (37, 7)); m.put('u', (24, 12), (36, 12))
+    m.put('w', (30, 25)); m.put('e', (26, 25), (34, 25)); m.put('K', (27, 22), (33, 28)); m.put('&', (24, 28), (36, 22)); m.put('9', (38, 29))
+    # ---- the barrows they have dug into
+    m.put('4', (49, 17), (55, 24), (48, 33), (57, 38)); m.put('7', (46, 21), (52, 29), (45, 37)); m.put('-', (52, 20), (59, 30))
+    m.put('+', (44, 14)); m.put('%', (53, 13), (57, 15), (61, 19), (59, 33))
+    # ---- the diggers' huts and tents round the yard
+    m.put('R', (14, 16), (8, 30), (16, 36), (40, 40)); m.put('N', (19, 19), (21, 32), (9, 21)); m.put('H', (46, 9)); m.put('p', (13, 25))
+    m.put('J', (20, 41)); m.put('j', (17, 40), (23, 40), (18, 43), (22, 43)); m.put('x', (6, 38), (9, 41)); m.put('D', (36, 35))
+    # ---- cairns along the way in, the barrens round it
+    m.put('0', (27, 37), (33, 37), (27, 42), (33, 42))
+    for (x, y, c) in ((1, 1, 'A'), (12, 2, 'a'), (52, 2, 'A'), (62, 6, 'a'), (1, 14, 'a'), (2, 44, 'A'), (62, 44, 'a'), (44, 44, 'A')): m.put(c, (x, y))
+    for (x, y) in ((6, 6), (40, 3), (62, 26), (1, 34), (12, 44), (52, 44)): m.put('^', (x, y))
+    for (x, y) in ((18, 7), (42, 18), (4, 27), (38, 44)): m.put('Z', (x, y))
+    # ---- who lives here
+    m.put('s', (28, 43), (32, 43), (27, 13), (33, 13))
+    m.put('g', (22, 22), (38, 22), (24, 30), (36, 30), (42, 25), (50, 22), (52, 34), (16, 22), (10, 27), (14, 33), (28, 33), (46, 13), (19, 12))
+    m.put('M', (54, 28), (12, 40), (40, 34))
+    m.put('E', (30, 45))
+    return m
+
+
+@village
+def barrens_dig():
+    """The Pickers' Dig: a cut into the red rock where the pickers are digging out the bones of something enormous. Its skull is half
+    out of the far wall of the cut, its ribs lie along the floor, and the scaffolds and winches stand over them; the spoil is heaped
+    along the cut's rim, the pickers' camp is on the flat ground in front of it, the chief's hall beside the way down."""
+    m = Map('barrens_dig', 64, 46, "The Pickers' Dig", chief='f2 Digboss Skullhewer', legend=dict(BARRENS))
+    m.fill('.', 0, 0, 63, 45)
+    m.ell('#', 34, 12, 26, 11, 0.07, 5); m.ell(',', 34, 15, 22, 8, 0.07, 6)        # the cut into the red rock, its floor dug over
+    m.fill(',', 30, 22, 38, 27)                                          # the way down into it
+    m.path(':', [(34, 45), (34, 22), (34, 16)], 1.3); m.path(':', [(34, 32), (12, 32)], 1.0); m.path(':', [(34, 32), (56, 32)], 1.0)
+    m.fill('o', 4, 24, 18, 30)
+    # ---- the bones in the cut: the skull in the far wall, the ribs along the floor
+    m.put('Y', (34, 10)); m.put('Q', (24, 16)); m.put('Q', (45, 17))
+    m.put('q', (17, 13), (51, 13), (28, 19), (40, 19)); m.put('+', (20, 19), (48, 20)); m.put('-', (14, 20), (54, 21), (26, 24), (43, 23))
+    m.put('&', (30, 14), (39, 14)); m.put('9', (38, 25))
+    # ---- the hall beside the way down, the camp in front of the cut
+    m.put('L', (11, 28)); m.put('C', (16, 29)); m.put('B', (11, 31)); m.put('U', (5, 25), (17, 25))
+    m.put('O', (34, 36)); m.put('e', (30, 36), (38, 36)); m.put('I', (34, 33))
+    m.put('R', (46, 27), (54, 27), (48, 38), (58, 36), (22, 40)); m.put('N', (20, 34), (6, 38)); m.put('p', (42, 36)); m.put('K', (26, 30))
+    m.put('J', (52, 43)); m.put('j', (49, 42), (55, 42), (50, 45), (54, 45)); m.put('x', (14, 41), (10, 43)); m.put('X', (42, 43))
+    # ---- the barrens round it
+    for (x, y, c) in ((1, 1, 'A'), (62, 1, 'a'), (1, 20, 'a'), (62, 22, 'A'), (2, 44, 'a'), (62, 44, 'A'), (28, 44, 'a')): m.put(c, (x, y))
+    for (x, y) in ((3, 33), (60, 30), (25, 42), (40, 44), (60, 40)): m.put('^', (x, y))
+    for (x, y) in ((22, 27), (46, 34), (8, 35), (56, 33)): m.put('Z', (x, y))
+    # ---- who lives here
+    m.put('s', (32, 43), (36, 43), (32, 24), (36, 24), (8, 31), (14, 31))
+    m.put('g', (22, 15), (30, 17), (38, 17), (46, 15), (18, 22), (50, 22), (28, 33), (40, 33), (24, 37), (46, 31), (54, 34), (18, 36))
+    m.put('M', (34, 19), (10, 40), (58, 41))
+    m.put('E', (34, 45))
+    return m
+
+
+# ============================================================================ EMBERFALL: the cult of the flame
+
+VOLCANIC = {'A': 'tree_charred0', 'z': 'bush_ember', '^': 'rock_obsidian', 'Z': 'rock_ash', '5': 'vent', '6': 'brazier', '7': 'lm_obsidian_spire',
+            '8': 'anvil_block', '9': 'forge_great', '0': 'slag_heap', '3': 'chained_drake', '4': 'lm_altar', '+': 'minecart', 'U': 'banner_volcanic',
+            'I': 'brazier', 'Q': 'cauldron', '&': 'bone_pile', '1': 'bones'}
+
+
+@village
+def volcanic_roost():
+    """The Drake Roost: where the cult keeps its drakes chained. Three great yards of black stone, each with a drake chained in it and
+    a heap of bones to feed it from, stand along a channel of lava the drakes are watered with heat from; stone bridges cross it. The
+    keepers live in stone huts behind the yards, the roost-master's hall on its platform at the north."""
+    m = Map('volcanic_roost', 64, 46, 'The Drake Roost', chief='f2 Roost-Master Scorchwing', legend=dict(VOLCANIC))
+    m.fill('.', 0, 0, 63, 45)
+    m.path('^', [(14, 45), (18, 34), (26, 28), (40, 27), (50, 22), (63, 20)], 1.2)          # the lava channel
+    m.fill('=', 30, 26, 32, 29); m.fill('=', 45, 22, 47, 26); m.fill('=', 17, 34, 20, 36)
+    for (cx, cy) in ((14, 23), (30, 36), (50, 34)): m.ell('o', cx, cy, 6, 3.6)              # the yards of black stone
+    m.fill('o', 25, 6, 39, 13)
+    m.path(':', [(31, 45), (31, 40), (31, 28), (31, 14)], 1.3); m.path(':', [(31, 20), (14, 20)], 0.9); m.path(':', [(31, 20), (54, 17)], 0.9)
+    m.path(':', [(31, 41), (50, 39)], 0.9)
+    # ---- the drakes, chained in their yards, bones to feed them
+    m.put('3', (14, 23), (29, 37), (50, 35)); m.put('&', (9, 23), (35, 37), (55, 35)); m.put('1', (18, 25), (25, 38), (46, 36))
+    m.put('6', (9, 20), (19, 20), (24, 34), (36, 34), (44, 32), (56, 32))
+    # ---- the hall on its platform
+    m.put('L', (32, 11)); m.put('C', (37, 12)); m.put('B', (32, 14)); m.put('U', (26, 7), (38, 7)); m.put('I', (27, 12), (37, 12))
+    # ---- the keepers' huts, the soul bench, the cages, the forge where the chains are mended
+    m.put('R', (8, 9), (16, 10), (48, 9), (56, 12), (23, 41)); m.put('N', (42, 15), (22, 15)); m.put('8', (52, 18)); m.put('0', (57, 18))
+    m.put('J', (10, 42)); m.put('j', (7, 41), (13, 41), (8, 44), (12, 44)); m.put('x', (40, 42), (44, 43)); m.put('X', (55, 42)); m.put('Q', (20, 28))
+    # ---- the burnt ground round it
+    for (x, y) in ((1, 1), (62, 2), (1, 18), (62, 40), (2, 30), (24, 2), (44, 2)): m.put('A', (x, y))
+    for (x, y) in ((6, 4), (58, 5), (3, 44), (61, 30), (22, 44), (38, 44)): m.put('^', (x, y))
+    for (x, y) in ((12, 15), (40, 20), (26, 22), (60, 25), (18, 40)): m.put('5', (x, y))
+    for (x, y) in ((4, 17), (36, 3), (48, 44), (60, 14)): m.put('Z', (x, y))
+    # ---- who lives here
+    m.put('s', (29, 43), (33, 43), (29, 14), (35, 14))
+    m.put('g', (10, 26), (18, 22), (26, 38), (34, 33), (46, 37), (54, 31), (24, 19), (40, 18), (12, 12), (50, 12), (36, 41), (16, 38), (9, 31))
+    m.put('M', (20, 25), (44, 40), (58, 22))
+    m.put('E', (31, 45))
+    return m
+
+
+@village
+def volcanic_forge():
+    """The Cinder Forge: the cult's foundry, where a channel of lava is led round two great forges to keep them hot. The forges stand on
+    an island of black stone inside the channel, the anvils and the slag heaps round them; carts of ore come in over the bridges from
+    the mine road. The smiths' huts stand outside the channel, the forge-master's hall at the north."""
+    m = Map('volcanic_forge', 64, 46, 'The Cinder Forge', chief='f2 Forge-Master Hammerhand', legend=dict(VOLCANIC))
+    m.fill('.', 0, 0, 63, 45)
+    m.ell('^', 31, 26, 15, 9.4); m.ell('o', 31, 26, 12.6, 7.2)           # the ring of lava round the forge island
+    m.fill('=', 30, 33, 33, 36); m.fill('=', 15, 25, 19, 27); m.fill('=', 43, 25, 47, 27)
+    m.fill('o', 24, 5, 38, 12)
+    m.path(':', [(31, 45), (31, 36)], 1.3); m.path(':', [(31, 17), (31, 13)], 1.2); m.path(':', [(15, 26), (4, 26)], 1.0); m.path(':', [(47, 26), (60, 26)], 1.0)
+    m.ell('o', 31, 17, 3, 1.4)
+    m.fill('=', 30, 16, 33, 18)
+    # ---- the forges on their island, the anvils, the slag
+    m.put('9', (25, 25), (37, 25)); m.put('8', (22, 29), (28, 29), (34, 29), (40, 29)); m.put('0', (20, 24), (42, 24)); m.put('Q', (31, 23))
+    m.put('+', (24, 31), (38, 31)); m.put('l', (31, 30))
+    # ---- the hall
+    m.put('L', (31, 10)); m.put('C', (36, 11)); m.put('B', (31, 14)); m.put('U', (25, 6), (37, 6)); m.put('I', (26, 11), (36, 11))
+    # ---- the smiths' huts round the outside, the ore carts, the soul bench
+    m.put('R', (7, 14), (55, 14), (8, 37), (54, 37)); m.put('H', (14, 9), (48, 9)); m.put('+', (58, 22), (5, 22)); m.put('k', (58, 30))
+    m.put('J', (16, 42)); m.put('j', (13, 41), (19, 41), (14, 44), (18, 44)); m.put('x', (44, 42), (48, 43)); m.put('X', (54, 43)); m.put('p', (10, 31))
+    # ---- the burnt ground round it
+    for (x, y) in ((1, 1), (62, 1), (1, 44), (62, 44), (22, 44), (42, 44), (1, 30)): m.put('A', (x, y))
+    for (x, y) in ((4, 5), (58, 5), (62, 34), (24, 40), (40, 39)): m.put('^', (x, y))
+    for (x, y) in ((12, 22), (50, 20), (14, 33), (48, 33), (20, 4), (44, 3)): m.put('5', (x, y))
+    # ---- who lives here
+    m.put('s', (29, 43), (33, 43), (28, 14), (34, 14), (13, 24), (49, 24))
+    m.put('g', (24, 21), (38, 21), (26, 33), (36, 33), (10, 18), (52, 18), (10, 34), (52, 34), (20, 38), (42, 38), (18, 14), (44, 14))
+    m.put('M', (31, 27), (6, 26), (57, 26))
+    m.put('E', (31, 45))
+    return m
+
+
+@village
+def volcanic_cult():
+    """The Ember Temple: the cult's fortress. Black walls with towers round a temple court; in the middle a pool of lava under a ring of
+    obsidian spires, and on its dais the altar where they offer up what they catch, fire bowls burning all round it. The high priest's
+    hall stands behind the altar, the cultists' houses along the inside of the walls."""
+    m = Map('volcanic_cult', 60, 44, 'The Ember Temple', chief='f2 High Priest Ashtongue', legend=dict(VOLCANIC))
+    m.fill('.', 0, 0, 59, 43)
+    m.fill('o', 6, 6, 53, 37); m.fill(',', 6, 6, 53, 8)
+    m.ell('^', 30, 22, 5, 3); m.ell('r', 30, 22, 9.5, 6.5); m.ell('^', 30, 22, 5, 3)          # the lava pool under the spires
+    m.path(':', [(30, 43), (30, 36)], 1.3)
+    # ---- the walls and towers
+    for x in range(7, 26, 3): m.put('W', (x, 38))
+    for x in range(36, 53, 3): m.put('W', (x, 38))
+    for x in range(7, 53, 3): m.put('W', (x, 5))
+    for y in range(9, 37, 3): m.put('V', (4, y)); m.put('V', (55, y))
+    m.put('T', (4, 5), (55, 5), (4, 38), (55, 38), (27, 39), (33, 39)); m.put('G', (30, 38))
+    # ---- the spires round the pool, the altar on its dais, fire bowls
+    for k in range(8):
+        a = k / 8 * math.tau + math.pi / 8
+        m.put('7', (round(30 + math.cos(a) * 8), round(22 + math.sin(a) * 5.4)))
+    m.put('4', (30, 14)); m.put('6', (24, 13), (36, 13), (22, 18), (38, 18), (22, 27), (38, 27)); m.put('1', (27, 15), (33, 15))
+    # ---- the high priest's hall behind the altar
+    m.put('L', (30, 10)); m.put('C', (35, 11)); m.put('B', (30, 17)); m.put('U', (23, 7), (37, 7))
+    # ---- the cultists' houses along the walls, the soul bench, the cages, braziers
+    m.put('R', (10, 12), (10, 22), (10, 32), (50, 12), (50, 22), (50, 32)); m.put('H', (17, 34)); m.put('N', (44, 34))
+    m.put('J', (42, 29)); m.put('j', (39, 28), (45, 28), (40, 31), (44, 31)); m.put('x', (16, 18), (18, 22)); m.put('Q', (22, 33)); m.put('0', (38, 33))
+    for (x, y) in ((25, 37), (35, 37)): m.put('I', (x, y))
+    # ---- outside the walls
+    for (x, y) in ((1, 1), (58, 1), (1, 42), (58, 42), (14, 41), (46, 41)): m.put('A', (x, y))
+    for (x, y) in ((8, 41), (52, 41), (1, 20), (58, 24)): m.put('^', (x, y))
+    for (x, y) in ((20, 41), (40, 41), (1, 12), (58, 14)): m.put('5', (x, y))
+    m.put('i', (27, 42), (33, 42))
+    # ---- who lives here
+    m.put('s', (28, 36), (32, 36), (26, 16), (34, 16), (7, 8), (52, 8))
+    m.put('g', (16, 14), (44, 14), (16, 26), (44, 24), (20, 31), (40, 34), (25, 30), (35, 31), (14, 34), (46, 18), (30, 31))
+    m.put('M', (30, 28), (12, 27), (48, 27))
+    m.put('E', (30, 43))
+    return m
+
+
+
+# ============================================================================ THE GLIMMER HIGHLANDS: the crystal cutters
+
+CRYSTAL = {'A': 'tree_crystaltree0', 'z': 'glowshrooms', 'Z': 'flower_glow', '^': 'rock_glim', '5': 'crystal_c', '6': 'crystal_p', '7': 'crystal_heap',
+           '8': 'claim_stake', '9': 'crane_mine', '0': 'dig_pit_slate', '3': 'lm_mine', '4': 'lm_great_crystal', '+': 'minecart', '-': 'sluice',
+           'q': 'd_scaffold', 'U': 'banner_crystal', 'Y': 'winch', '&': 'bone_pile', '1': 'bones', 'I': 'lamp'}
+
+
+@village
+def crystal_mine():
+    """The Deep Cut: the cutters' great quarry. The rock has been cut away in a deep bowl, cranes standing over its rim to lift the
+    crystal out, the mine's mouth in its far wall, the cut crystal heaped on the floor; a ramp leads down from the town on the flat
+    ground in front of it, where the cutters' stone houses stand along a street with the foreman's hall at its head."""
+    m = Map('crystal_mine', 64, 46, 'The Deep Cut', chief='f2 Foreman Shardgrinder', legend=dict(CRYSTAL))
+    m.fill('.', 0, 0, 63, 45)
+    m.ell('#', 32, 11, 25, 10, 0.06, 2); m.ell(',', 32, 13, 20, 7.2, 0.06, 3)          # the cut, its floor
+    m.fill(',', 29, 19, 35, 23)                                         # the ramp down into it
+    m.fill('o', 6, 26, 20, 32)
+    m.path(':', [(32, 45), (32, 24), (32, 16)], 1.3); m.path(':', [(32, 30), (6, 30)], 1.0); m.path(':', [(32, 30), (58, 30)], 1.0)
+    # ---- the cut: the mine's mouth, the cranes on its rim, the crystal heaps, the carts
+    m.put('3', (32, 8)); m.put('9', (15, 19), (50, 19)); m.put('7', (20, 14), (42, 15), (26, 17), (38, 17)); m.put('+', (28, 12), (37, 12), (24, 16))
+    m.put('5', (16, 11), (47, 10), (44, 12)); m.put('6', (18, 9), (15, 14)); m.put('q', (22, 9), (42, 9))
+    # ---- the street: the foreman's hall, the cutters' houses, the soul bench
+    m.put('L', (13, 30)); m.put('C', (18, 31)); m.put('B', (13, 33)); m.put('U', (7, 27), (19, 27)); m.put('I', (8, 32), (18, 32))
+    m.put('H', (40, 27), (48, 27), (56, 27)); m.put('R', (40, 37), (48, 37), (56, 37), (8, 40)); m.put('S', (24, 27)); m.put('-', (44, 33))
+    m.put('O', (32, 35)); m.put('e', (28, 35), (36, 35)); m.put('K', (36, 26))
+    m.put('J', (20, 40)); m.put('j', (17, 39), (23, 39), (18, 42), (22, 42)); m.put('x', (26, 42), (38, 43)); m.put('X', (58, 43))
+    # ---- the highland round it
+    for (x, y) in ((1, 1), (62, 1), (1, 22), (62, 22), (2, 44), (61, 44), (28, 44), (46, 44)): m.put('A', (x, y))
+    for (x, y) in ((4, 9), (60, 10), (2, 34), (61, 34), (14, 44), (52, 42)): m.put('^', (x, y))
+    for (x, y) in ((24, 24), (40, 23), (6, 18), (58, 17), (30, 40)): m.put('z', (x, y))
+    for (x, y) in ((10, 24), (54, 24), (36, 41)): m.put('Z', (x, y))
+    # ---- who lives here
+    m.put('s', (30, 43), (34, 43), (30, 22), (34, 22), (10, 33), (16, 33))
+    m.put('g', (20, 12), (26, 14), (38, 14), (44, 15), (16, 16), (48, 16), (24, 31), (40, 31), (48, 33), (54, 33), (26, 38), (44, 40), (6, 36))
+    m.put('M', (32, 14), (12, 37), (56, 40))
+    m.put('E', (32, 45))
+    return m
+
+
+@village
+def crystal_claims():
+    """The Geode Claims: the prospectors' claims, staked out in plots across the geode fields. Each plot has its pit, its sluice or its
+    heap, a stake at its corner; the prospectors' street runs down the middle with their tents and houses, the assay hall of the boss
+    at its head, and the cart road out to the east."""
+    m = Map('crystal_claims', 64, 46, 'The Geode Claims', chief='f2 Claim-Boss Glintnail', legend=dict(CRYSTAL))
+    m.fill('.', 0, 0, 63, 45)
+    for (x0, y0) in ((4, 14), (4, 28), (42, 14), (42, 28)): m.fill(',', x0, y0, x0 + 16, y0 + 10)       # the four claims
+    m.fill('o', 25, 5, 39, 12)
+    m.path(':', [(32, 45), (32, 13)], 1.4); m.path(':', [(32, 26), (60, 26)], 1.0); m.path(':', [(32, 26), (4, 26)], 0.9)
+    # ---- the hall
+    m.put('L', (32, 10)); m.put('C', (37, 11)); m.put('B', (32, 13)); m.put('U', (26, 6), (38, 6)); m.put('I', (27, 12), (37, 12))
+    # ---- the claims: pits, sluices, heaps, scaffolds, stakes at the corners
+    for (x0, y0) in ((4, 14), (4, 28), (42, 14), (42, 28)):
+        m.put('8', (x0, y0), (x0 + 16, y0), (x0, y0 + 10), (x0 + 16, y0 + 10))
+    m.put('0', (10, 19), (48, 33)); m.put('-', (12, 34), (50, 20)); m.put('7', (16, 22), (54, 37), (17, 37), (56, 23)); m.put('Y', (6, 20), (45, 31))
+    m.put('q', (16, 17), (54, 17)); m.put('5', (8, 31), (46, 18), (58, 29)); m.put('6', (18, 32), (57, 35)); m.put('+', (19, 25), (44, 25))
+    # ---- the street: tents, houses, the fire, the soul bench
+    m.put('N', (26, 17), (38, 17), (26, 33), (38, 33)); m.put('R', (26, 40), (38, 40)); m.put('H', (10, 8), (54, 8)); m.put('S', (20, 9))
+    m.put('O', (32, 26)); m.put('e', (28, 23), (36, 23)); m.put('k', (44, 9)); m.put('b', (47, 10))
+    m.put('J', (10, 42)); m.put('j', (7, 41), (13, 41), (8, 44), (12, 44)); m.put('x', (52, 42), (56, 43)); m.put('X', (46, 43))
+    # ---- the fields round it
+    for (x, y) in ((1, 1), (62, 1), (1, 44), (62, 44), (22, 44), (42, 44), (62, 12)): m.put('A', (x, y))
+    for (x, y) in ((4, 3), (60, 4), (1, 30), (24, 26), (40, 28)): m.put('^', (x, y))
+    for (x, y) in ((16, 4), (48, 4), (29, 30), (35, 37), (2, 12)): m.put('z', (x, y))
+    # ---- who lives here
+    m.put('s', (30, 43), (34, 43), (29, 13), (35, 13))
+    m.put('g', (8, 17), (14, 21), (8, 34), (16, 30), (46, 21), (54, 20), (46, 35), (52, 30), (28, 28), (36, 28), (28, 20), (36, 20), (22, 26), (42, 26))
+    m.put('M', (12, 25), (50, 25), (32, 37))
+    m.put('E', (32, 45))
+    return m
+
+
+@village
+def crystal_warrens():
+    """The Ghoul Warrens: the ghouls' burrows in a rocky rise round a great crystal. The rock is riddled with the pits they live in, bones
+    heaped at their mouths; the great crystal stands in the middle where they gather, and the ghoul-mother's hall is built against the
+    rock's north face. They keep what they catch in cages in the hollow below."""
+    m = Map('crystal_warrens', 60, 44, 'The Ghoul Warrens', chief='f2 Ghoul-Mother Hollowgut', legend=dict(CRYSTAL))
+    m.fill('.', 0, 0, 59, 43)
+    for (cx, cy, rx, ry) in ((10, 12, 7, 4), (48, 12, 7, 4), (8, 30, 6, 4), (51, 30, 6, 4), (30, 4, 12, 3)): m.ell('#', cx, cy, rx, ry, 0.12, cx)      # the rocky rises
+    m.ell(',', 30, 22, 14, 9, 0.06, 2)
+    m.fill('o', 23, 7, 37, 13)
+    m.path(':', [(30, 43), (30, 14)], 1.3); m.path(':', [(30, 22), (16, 20)], 1.0); m.path(':', [(30, 22), (44, 20)], 1.0)
+    # ---- the hall against the rock, the great crystal in the gathering place
+    m.put('L', (30, 11)); m.put('C', (35, 12)); m.put('B', (30, 14)); m.put('U', (24, 8), (36, 8)); m.put('4', (30, 22))
+    # ---- the burrows: pits with bones at their mouths
+    for (x, y) in ((17, 16), (43, 16), (14, 26), (46, 26), (22, 31), (38, 31)): m.put('0', (x, y))
+    m.put('&', (20, 18), (40, 18), (17, 28), (43, 28), (25, 33), (35, 33)); m.put('1', (24, 20), (36, 24), (26, 26))
+    m.put('5', (8, 17), (52, 17), (12, 34), (48, 34)); m.put('6', (5, 22), (55, 22))
+    # ---- the hollow below: cages, the soul bench, a fire
+    m.put('x', (22, 37), (26, 39), (34, 39), (38, 37)); m.put('X', (14, 40))
+    m.put('J', (46, 40)); m.put('j', (43, 39), (49, 39), (44, 42), (48, 42)); m.put('R', (6, 39), (54, 38)); m.put('p', (18, 35))
+    # ---- the highland round it
+    for (x, y) in ((1, 1), (58, 1), (1, 20), (58, 20), (1, 43), (58, 43), (20, 42)): m.put('A', (x, y))
+    for (x, y) in ((18, 8), (42, 8), (3, 26), (56, 26), (40, 42)): m.put('^', (x, y))
+    for (x, y) in ((20, 24), (40, 25), (28, 37), (32, 41), (12, 21)): m.put('z', (x, y))
+    m.put('i', (28, 42), (32, 42))
+    # ---- who lives here
+    m.put('s', (28, 40), (32, 40), (27, 14), (33, 14))
+    m.put('g', (18, 20), (42, 20), (16, 30), (44, 30), (24, 28), (36, 28), (22, 22), (38, 22), (12, 18), (48, 18), (24, 36), (36, 36))
+    m.put('M', (30, 30), (10, 36), (50, 36))
+    m.put('E', (30, 43))
+    return m
+
+
+# ============================================================================ FROSTREACH: the frost trolls
+
+TUNDRA = {'A': 'tree_snowpine0', 'a': 'tree_snowpine1', 'z': 'bush_frost', 'Z': 'frostgrass', '^': 'rock_snow', '5': 'icespike', '6': 'sled_tundra',
+          '7': 'ice_hole', '8': 'fish_rack', '9': 'try_pot', '3': 'lm_frozen_ship', '4': 'barrow_mound', '0': 'cairn', 'Q': 'lm_ice_arch', '@': 'rowboat',
+          '&': 'bone_pile', '1': 'bones', 'U': 'banner_tundra', 'Y': 'barrow_niche', '+': 'barrow_slab', '-': 'standing_stone', 'I': 'brazier'}
+
+
+@village
+def tundra_camp():
+    """The Troll Camp: the frost trolls' winter camp in a hollow among the pines, a log palisade round it. Their hide tents ring a frozen
+    pond where they cut holes to fish; the chieftain's longhouse, tusks over its door, stands at the north end; sleds, fish drying, and
+    the bones of what they hunted heaped by the gate."""
+    m = Map('tundra_camp', 64, 46, 'The Troll Camp', chief='f2 Chieftain Grimfrost', legend=dict(TUNDRA))
+    m.fill('.', 0, 0, 63, 45)
+    m.ell('i', 32, 26, 9, 5.5, 0.08, 3)                                  # the frozen pond
+    m.fill('o', 24, 6, 40, 12)
+    m.path(':', [(32, 45), (32, 32)], 1.3); m.path(':', [(32, 20), (32, 13)], 1.2); m.ell(':', 32, 26, 13, 8.5); m.ell('i', 32, 26, 9, 5.5, 0.08, 3)
+    # ---- the palisade
+    for x in range(8, 29, 3): m.put('W', (x, 40))
+    for x in range(38, 56, 3): m.put('W', (x, 40))
+    for x in range(8, 56, 3): m.put('W', (x, 3))
+    for y in range(7, 39, 3): m.put('V', (5, y)); m.put('V', (58, y))
+    m.put('T', (5, 4), (58, 4), (5, 40), (58, 40), (29, 41), (35, 41)); m.put('G', (32, 40))
+    # ---- the longhouse
+    m.put('L', (32, 10)); m.put('C', (37, 11)); m.put('B', (32, 14)); m.put('U', (25, 7), (39, 7)); m.put('I', (26, 12), (38, 12))
+    # ---- the pond: fishing holes, racks of fish, the tents round it
+    m.put('7', (28, 25), (35, 27), (31, 29), (33, 23)); m.put('8', (20, 22), (44, 22), (20, 31), (44, 31))
+    for k in range(10):
+        a = math.tau * k / 10 + 0.3
+        x, y = round(32 + math.cos(a) * 19), round(26 + math.sin(a) * 11)
+        if abs(x - 32) < 5: continue
+        m.put('R', (x, y))
+    m.put('6', (12, 34), (50, 34)); m.put('&', (26, 37), (38, 37)); m.put('9', (11, 15)); m.put('p', (52, 15)); m.put('l', (17, 8), (47, 8))
+    m.put('x', (8, 26), (8, 30)); m.put('J', (54, 27)); m.put('j', (51, 26), (57, 26), (52, 29), (56, 29))
+    # ---- the pines round it
+    for (x, y, c) in ((1, 1, 'A'), (12, 0, 'a'), (24, 1, 'A'), (40, 0, 'a'), (52, 1, 'A'), (62, 2, 'a'), (1, 16, 'a'), (62, 18, 'A'), (1, 32, 'A'), (62, 33, 'a'),
+                      (2, 44, 'a'), (14, 44, 'A'), (24, 44, 'a'), (42, 44, 'A'), (52, 44, 'a'), (62, 44, 'A')):
+        m.put(c, (x, y))
+    for (x, y) in ((18, 15), (46, 15), (14, 26), (50, 25), (20, 36), (44, 36)): m.put('z', (x, y))
+    m.put('0', (29, 44), (35, 44))
+    # ---- who lives here
+    m.put('s', (30, 38), (34, 38), (29, 14), (35, 14), (8, 6), (55, 6))
+    m.put('g', (22, 18), (42, 18), (16, 24), (48, 24), (22, 33), (42, 33), (32, 18), (26, 28), (38, 28), (12, 12), (52, 12), (16, 37), (48, 37))
+    m.put('M', (32, 26), (10, 20), (54, 20))
+    m.put('E', (32, 45))
+    return m
+
+
+@village
+def tundra_seals():
+    """The Sealers' Shore: the trolls' sealing camp where the ice shelf meets the sea. An old ship lies frozen into the shelf, and they
+    have made it their storehouse; holes are cut in the ice for the seals, the blubber pots smoke on the shore, skins hang to dry on the
+    lines, and boats are drawn up at the shelf's edge. The sealers' tents and huts stand back from the shore, the headman's longhouse
+    among them."""
+    m = Map('tundra_seals', 64, 46, "The Sealers' Shore", chief='f2 Headman Blubberjaw', legend=dict(TUNDRA))
+    m.fill('.', 0, 0, 63, 45)
+    m.ell('~', 62, 10, 12, 16, 0.1, 4)                                    # the sea, let further in
+    m.ell('i', 52, 9, 10, 7.5, 0.08, 6); m.ell('i', 46, 20, 7, 4, 0.1, 2)  # the ice shelf
+    m.fill('o', 8, 6, 22, 13)
+    m.path(':', [(30, 45), (30, 24), (40, 14), (44, 12)], 1.3); m.path(':', [(30, 24), (15, 14)], 1.0); m.path(':', [(30, 32), (50, 32)], 0.9)
+    # ---- the ship frozen in the shelf, the holes, the boats at the edge
+    m.put('3', (50, 9)); m.put('7', (44, 14), (55, 14), (48, 18), (42, 6)); m.put('@', (58, 19), (60, 21)); m.put('6', (40, 18))
+    # ---- the shore: blubber pots, skin lines, fish racks
+    m.put('9', (36, 14), (40, 22)); m.put('D', (34, 26), (44, 27)); m.put('8', (36, 30), (46, 30)); m.put('&', (52, 26)); m.put('1', (38, 10))
+    # ---- the longhouse and the sealers' camp
+    m.put('L', (15, 11)); m.put('C', (20, 12)); m.put('B', (15, 14)); m.put('U', (9, 7), (21, 7)); m.put('I', (10, 12), (20, 12))
+    m.put('R', (6, 20), (14, 22), (22, 20), (8, 32), (20, 34), (48, 38), (56, 34)); m.put('H', (36, 40)); m.put('6', (12, 28)); m.put('p', (26, 28))
+    m.put('J', (22, 42)); m.put('j', (19, 41), (25, 41), (20, 44), (24, 44)); m.put('x', (12, 40), (8, 42)); m.put('X', (58, 42))
+    # ---- the shore's rocks, pines inland
+    for (x, y, c) in ((1, 1, 'A'), (12, 1, 'a'), (28, 2, 'A'), (1, 15, 'a'), (1, 27, 'A'), (2, 44, 'a'), (14, 44, 'A'), (42, 44, 'a'), (62, 44, 'A'), (62, 30, 'a')):
+        m.put(c, (x, y))
+    for (x, y) in ((36, 4), (44, 24), (54, 28), (32, 20)): m.put('^', (x, y))
+    for (x, y) in ((40, 2), (56, 24), (34, 8)): m.put('5', (x, y))
+    for (x, y) in ((6, 36), (28, 37), (52, 41), (18, 18)): m.put('z', (x, y))
+    # ---- who lives here
+    m.put('s', (28, 43), (32, 43), (12, 14), (18, 14), (46, 12))
+    m.put('g', (38, 18), (44, 20), (52, 16), (36, 24), (42, 30), (50, 30), (26, 22), (10, 24), (18, 26), (14, 34), (26, 34), (40, 36), (52, 36))
+    m.put('M', (46, 10), (30, 30), (16, 38))
+    m.put('E', (30, 45))
+    return m
+
+
+@village
+def tundra_barrows():
+    """The Wraith Barrows: the old barrows of the frost kings, a ring of mounds round a cairn, where the wraith-cult camps to raise what
+    lies in them. The way in is under an arch of ice; standing stones mark out the processional way to the ring, and the cult's
+    longhouse stands beyond it, its fires burning blue."""
+    m = Map('tundra_barrows', 64, 46, 'The Wraith Barrows', chief='f2 Wraith-Caller Sleetbone', legend=dict(TUNDRA))
+    m.fill('.', 0, 0, 63, 45)
+    m.ell(',', 32, 22, 13, 8, 0.05, 3); m.ell('o', 32, 22, 4, 2.4)
+    m.fill('o', 24, 4, 40, 10)
+    m.path(':', [(32, 45), (32, 30)], 1.4); m.path(':', [(32, 14), (32, 11)], 1.2)
+    # ---- the ring of barrows round the cairn, the slabs before their doors
+    for k in range(8):
+        a = math.tau * k / 8 + math.pi / 8
+        x, y = round(32 + math.cos(a) * 11), round(22 + math.sin(a) * 6.8)
+        m.put('4', (x, y))
+    m.put('0', (32, 22)); m.put('+', (27, 20), (37, 20), (28, 26), (36, 26)); m.put('I', (29, 22), (35, 22))
+    # ---- the processional way, the arch of ice at the way in
+    for y in range(31, 42, 3): m.put('-', (29, y)); m.put('-', (35, y))
+    m.put('Q', (32, 40))
+    # ---- the cult's longhouse beyond the ring
+    m.put('L', (32, 8)); m.put('C', (37, 9)); m.put('B', (32, 12)); m.put('U', (25, 5), (39, 5)); m.put('I', (26, 9), (38, 9))
+    # ---- the cult's camp either side
+    m.put('R', (8, 12), (14, 18), (8, 28), (54, 12), (50, 18), (56, 28)); m.put('N', (16, 34), (48, 34)); m.put('6', (10, 38)); m.put('p', (52, 38))
+    m.put('J', (50, 8)); m.put('j', (47, 7), (53, 7), (48, 10), (52, 10)); m.put('x', (12, 24), (52, 24)); m.put('X', (14, 42))
+    m.put('Y', (20, 16), (44, 16), (20, 28), (44, 28)); m.put('&', (22, 33), (42, 33)); m.put('5', (18, 22), (46, 22))
+    # ---- the snowfield round it
+    for (x, y, c) in ((1, 1, 'A'), (12, 1, 'a'), (52, 2, 'A'), (62, 1, 'a'), (1, 20, 'a'), (62, 20, 'A'), (2, 44, 'A'), (14, 44, 'a'), (50, 44, 'A'), (62, 44, 'a')):
+        m.put(c, (x, y))
+    for (x, y) in ((6, 4), (58, 6), (4, 34), (60, 36), (24, 42), (40, 42)): m.put('^', (x, y))
+    for (x, y) in ((20, 6), (44, 4), (6, 18), (58, 16), (22, 39), (42, 39)): m.put('5', (x, y))
+    for (x, y) in ((26, 14), (38, 14), (10, 33), (54, 33)): m.put('z', (x, y))
+    # ---- who lives here
+    m.put('s', (30, 43), (34, 43), (29, 12), (35, 12))
+    m.put('g', (22, 18), (42, 18), (20, 25), (44, 25), (26, 30), (38, 30), (12, 15), (52, 15), (12, 30), (52, 30), (18, 38), (46, 38))
+    m.put('M', (32, 18), (10, 22), (54, 22))
+    m.put('E', (32, 45))
+    return m
+
+
+
 if __name__ == '__main__':
     for k in (sys.argv[1:] or MAPS.keys()): MAPS[k]().write()

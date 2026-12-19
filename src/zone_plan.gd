@@ -694,9 +694,9 @@ const DRAWN := {
 			["haunt", 600, 780, 60, {"foe": "mB", "n": [2, 3], "up": 1, "elder": true}],
 			# ---- the Last Field, under the Red Wall
 			["field", "sword_grave", 972, 688, 10, 5, 6, 6], ["one", "banner_barrens", 968, 684], ["one", "banner_barrens", 1032, 684], ["one", "banner_barrens", 1000, 720], ["strew", ["bones", "bone_pile", "skull", "rock_red"], 1000, 700, 38, 22, 50],
-			["shrine", 1000, 682, "atk"], ["cache", 1036, 716, 2], ["cache", 1160, 820, 1], ["post", "barrens_well", 1000, 742],      # 0.97.0: the gravediggers' camp below the field
+			["shrine", 1000, 682, "atk"], ["cache", 1036, 716, 2], ["cache", 1160, 820, 1], ["post", "barrens_well", 1000, 772],      # 0.97.0: the gravediggers' camp below the field
 			# ---- the pickers' dig
-			["post", "barrens_dig", 1100, 460], ["cache", 1150, 420, 2], ["haunt", 1000, 380, 56, {"foe": "mA", "n": [3, 4], "up": 1}],
+			["post", "barrens_dig", 1100, 460], ["cache", 1172, 408, 2], ["haunt", 1000, 380, 56, {"foe": "mA", "n": [3, 4], "up": 1}],
 			# ---- the Titan's spine, and the Hand at the end of it
 			["row", "lm_bone_ribs", 936, 326, 1050, 250, 4, 0], ["ring", "rock_red", 1080, 228, 9, 7, 9], ["rare", "The Colossus", "bone_colossus", 1078, 232], ["cache", 1087, 223, 3],
 			# ---- the well in the north-east. Nothing hunts here
@@ -804,9 +804,9 @@ const DRAWN := {
 			# ---- the ram's ledge
 			["rare", "Glasshorn", "quartz_ram", 562, 140], ["cache", 562, 124, 2], ["strew", ["rock_glim", "crystal_c"], 562, 136, 18, 10, 14], ["haunt", 560, 190, 50, {"foe": "mA", "n": [3, 4]}],
 			# ---- the ghouls' warrens
-			["post", "crystal_warrens", 1040, 160], ["cache", 980, 200, 2],      # 0.97.0
+			["post", "crystal_warrens", 1040, 160], ["cache", 968, 212, 2],      # 0.97.0
 			# ---- the Deep Cut: the cutters' quarry
-			["post", "crystal_mine", 1062, 441], ["shrine", 1000, 400, "atk"], ["cache", 1130, 480, 3],      # 0.97.0: the cut opened wide, cranes over it
+			["post", "crystal_mine", 1062, 441], ["shrine", 990, 392, "atk"], ["cache", 1130, 480, 3],      # 0.97.0: the cut opened wide, cranes over it
 			["haunt", 1062, 441, 30, {"foe": "f2", "n": [3, 4], "up": 2, "elder": true}], ["haunt", 940, 400, 44, {"foe": "f2", "n": [2, 3]}], ["cache", 1150, 600, 1],
 			# ---- the geode fields
 			["post", "crystal_claims", 1000, 740], ["strew", ["rock_glim", "flower_glow", "glowshrooms"], 1000, 740, 42, 26, 50], ["rare", "Geodeback", "geode_crab", 1090, 700], ["cache", 1070, 790, 2], ["cache", 1150, 820, 1], ["haunt", 900, 620, 56, {"foe": "mB", "n": [2, 3]}],
@@ -866,7 +866,7 @@ const DRAWN := {
 			# ---- the seals' shore
 			["strew", ["rock_snow", "icespike", "frostgrass"], 1116, 424, 10, 14, 16], ["rare", "Ivory", "tusk_seal", 1130, 400], ["cache", 1150, 470, 2], ["post", "tundra_seals", 1076, 462],
 			# ---- the barrows of the wraiths
-			["post", "tundra_barrows", 1000, 560], ["strew", ["rock_snow", "icespike", "bones"], 1000, 560, 34, 20, 20], ["shrine", 1000, 516, "mana"], ["cache", 1060, 600, 2],
+			["post", "tundra_barrows", 1000, 560], ["strew", ["rock_snow", "icespike", "bones"], 1000, 560, 34, 20, 20], ["shrine", 1000, 502, "mana"], ["cache", 1074, 606, 2],
 			# ---- the rimestalkers' dens in the south-east
 			["ring", "rock_snow", 1040, 780, 14, 9, 12], ["one", "tent_tundra", 1034, 776], ["one", "tent_tundra", 1046, 776], ["one", "campfire", 1040, 781], ["one", "bone_pile", 1032, 784], ["cache", 1047, 786, 2],
 			["haunt", 1040, 780, 50, {"foe": "f1", "n": [3, 4], "up": 1}],
