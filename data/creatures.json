@@ -27377,7 +27377,7 @@
   "name": "The Storm Sentinel",
   "biome": "boss",
   "plan": "quad",
-  "size": 96,
+  "size": 144,
   "tier": 6,
   "temper": "hostile",
   "attack": "charge",
@@ -27402,10 +27402,10 @@
   "flying": false,
   "boss": true,
   "box": [
-   0,
-   0,
-   80,
-   95
+   12,
+   14,
+   108,
+   128
   ]
  },
  {
@@ -27600,7 +27600,7 @@
   "name": "The Ossuary Walker",
   "biome": "boss",
   "plan": "bug",
-  "size": 96,
+  "size": 144,
   "tier": 6,
   "temper": "hostile",
   "attack": "slam",
@@ -27624,10 +27624,10 @@
   "flying": false,
   "boss": true,
   "box": [
-   0,
-   24,
-   96,
-   71
+   2,
+   29,
+   132,
+   113
   ]
  },
  {
