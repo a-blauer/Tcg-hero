@@ -234,6 +234,13 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 0.99.1: Natural water and roads around the villages.**
+- **Water with natural edges:** the ponds, pools, moats and lava channels the villages lay down now have edges that wander in slow curves. They are no longer squares or eight-sided shapes. Banks of mud and sand thin out in places and fade away before a village's edge, instead of stopping in a straight line.
+- **No straight cut at a village's edge:** the ground at the edge of each village now blends into the land around it along a wandering line. A beach or a patch of sand next to a village is no longer cut off square.
+- **Lanes that bend:** the lanes inside the villages are drawn as smooth curves through their corners. Boardwalks and bridges go down only over the water and narrow to a path where they reach land, so they are no longer square blocks of planks.
+- **The Drowned Fort's moat:** its moat now runs all the way round the walls, with rounded corners and an outer bank that wanders.
+- **Roads stop at the gate:** no road or track crosses a village any more. Roads from outside go round a village and end at its gate, whichever side the gate is on. Two meadow villages moved a few steps so the main road passes them instead of clipping a corner.
+
 **Changes in 0.99.0: Every outpost is now a village.**
 - **Thirty-six villages:** each of the 36 outposts across the twelve zones is now a full village, about 60 tiles across, laid out tile by tile by hand. Each has streets, yards and homes, a fire or a square at its heart, the hostiles who live there going about it, and a chief who guards the village's war chest.
 - **The chief and the war chest:** every village has a chief, a boss of the zone's folk, at home by the hall. Their war chest stays locked until the chief is beaten. A beaten chief is back three days later.

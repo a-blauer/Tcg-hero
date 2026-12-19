@@ -55,7 +55,7 @@ class Map:
                 inside_x = min(x - x0, x1 - x); inside_y = min(y - y0, y1 - y)
                 if d <= 0: d = -min(inside_x, inside_y) if qx == 0 and qy == 0 else d
                 n = s.noise(x, y, 0.3, 3) * 0.7
-                if -0.5 + n <= d <= w - 0.5 + n * 0.8:
+                if -0.5 <= d <= w - 0.5 + n:                              # its inner edge along the wall, its outer edge wandering
                     s.g[y][x] = ch
                 elif inner and d < -0.5 + n: s.g[y][x] = inner
 
@@ -701,13 +701,12 @@ def coast_fort():
     hall where the barracks were, tents in the yard, the guns on what is left of the walls, and the cages by the flooded corner."""
     m = Map('coast_fort', 60, 44, 'The Drowned Fort', chief='f2 Commodore Bilgewater', legend=dict(COAST))
     m.fill('.', 0, 0, 59, 43)
-    m.ring('~', 11, 8, 48, 34, 3.2, 5.0, inner='.')                     # the moat, all round the fort, the sea let into it
-    m.ell('~', 46, 31, 6, 5, 0.1, 3)                                    # where the south-east corner fell in and flooded
+    m.ell('s', 30, 21, 31, 23, 0.05, 2)                                 # sand blown up round the fort
     m.fill('s', 10, 7, 49, 35); m.fill('o', 12, 9, 47, 33)              # the yard: old paving, sand blown over its edges
-    m.ell('~', 46, 31, 6, 5, 0.1, 3)
-    m.bridge([(29.5, 41), (29.5, 34)], 1.6)                              # the bridge to the gate
-    m.path(':', [(29.5, 43), (29.5, 40)], 1.3)
-    m.fill('s', 4, 0, 55, 3); m.fill('s', 4, 39, 55, 43)
+    m.ring('~', 9, 6, 50, 36, 3.0, 4.0)                                 # the moat, all round the fort, the sea let into it
+    m.ell('~', 46, 31, 6, 5, 0.1, 3)                                    # where the south-east corner fell in and flooded
+    m.bridge([(29.5, 41.5), (29.5, 34)], 1.6)                            # the bridge to the gate
+    m.path(':', [(29.5, 43), (29.5, 41)], 1.3)
     # ---- the broken walls along the moat's inner edge
     for x in (12, 18, 24, 35, 41): m.put('6', (x, 8))
     for x in (12, 18, 24, 37): m.put('6', (x, 35))
