@@ -36,6 +36,7 @@ func want(k: String) -> bool:
 		if a.begins_with("--only="): return k in a.split("=")[1].split(",")
 	return true
 func _ready() -> void:
+	G.ask_class = false                                             # 1.1.0: no class unless a test picks one
 	main = get_parent(); DirAccess.make_dir_recursive_absolute(PEEK)
 	G.new_game("Larkspur", "meadow", 4242, 9)
 	for k0 in G.OLD_KIT: G.state.items[k0] = int(G.OLD_KIT[k0])      # these runs were written for a shop that started with some stock
@@ -893,6 +894,141 @@ func _ready() -> void:
 		hud.open(BuildingWindow.new(hud, pb)); await wait(0.5); await shot("m103_press"); _size("press", hud.window)
 		hud.window.press_tab = "Staff and equipment"; hud.window.rebuild(); await wait(0.4); await shot("m103_press_staff"); _size("press staff", hud.window)
 		hud.window.press_tab = "Reprint"; hud.window.rebuild(); await wait(0.4); await shot("m103_press_reprint"); hud.close_window(false)
+	if only_has("d110"):                                               # 1.1.0: every zone's dungeon and every cave, checked for its gates and ways and drawn as a chart; then the look of one of each
+		var zl: Array = DB.ZONE_ORDER.duplicate(); var look_z := "meadow"
+		for a2 in OS.get_cmdline_user_args():
+			if a2.begins_with("--zone="): zl = Array(a2.split("=")[1].split(","))
+			if a2.begins_with("--look="): look_z = a2.split("=")[1]
+		if not G.has_dungeon(look_z): look_z = "autumn"
+		var reach := func(info: Dictionary, shut: Array) -> Dictionary:      # every tile that can be walked to from the way in, with these gates shut
+			var r: Rect2i = info.rect; var pl: PackedByteArray = info.plan; var seen := {}; var block := {}
+			for q in info.pois:
+				if q.kind == "dgate" and (String(q.get("need", "boss")) in shut):
+					for tt in q.tiles: block[Vector2i(tt)] = true
+			var todo: Array = [Vector2i(info.entry)]; seen[Vector2i(info.entry)] = true
+			while not todo.is_empty():
+				var c: Vector2i = todo.pop_back()
+				for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var n2: Vector2i = c + d; var lx := n2.x - r.position.x; var ly := n2.y - r.position.y
+					if lx < 0 or ly < 0 or lx >= r.size.x or ly >= r.size.y or seen.has(n2) or block.has(n2) or not (pl[ly * r.size.x + lx] in [1, 2]): continue
+					seen[n2] = true; todo.append(n2)
+			return seen
+		var chart := func(info: Dictionary, name: String) -> void:
+			var r: Rect2i = info.rect; var pl: PackedByteArray = info.plan; var im := Image.create(r.size.x * 3, r.size.y * 3, false, Image.FORMAT_RGB8); im.fill(Color("17131c"))
+			for y in r.size.y:
+				for x in r.size.x:
+					var v := pl[y * r.size.x + x]
+					if v > 0: im.fill_rect(Rect2i(x * 3, y * 3, 3, 3), Color("6d6478") if v == 1 else (Color("8c8496") if v == 2 else Color("3d7fae")))
+			for q in info.pois:
+				var col: Color = {"room": Color("e04848"), "trap": Color("ffd24a"), "chest": Color("7dff8a"), "dgate": Color("ff8ad8"), "stairs": Color("ffffff"), "spring": Color("6ae0d0"), "dboss": Color("ff5a00")}.get(String(q.kind), Color("999999"))
+				if q.get("warden", false): col = Color("ff00ff")
+				var sz := 7 if q.kind in ["room", "chest", "dgate", "dboss", "stairs"] else 3
+				im.fill_rect(Rect2i((int(q.tx) - r.position.x) * 3 + 1 - sz / 2, (int(q.ty) - r.position.y) * 3 + 1 - sz / 2, sz, sz), col)
+			im.save_png(PEEK + "/chart_%s.png" % name)
+		var bad := 0
+		for zb in zl:
+			if not G.has_dungeon(zb): continue
+			var mo: Dictionary = w.mouth_of(zb); var info: Dictionary = w._gen_delve(mo); w.blocks[int(mo.slot)] = info; var b0 := String(zb)
+			var k1 := "ward1_" + b0; var k2 := "ward2_" + b0
+			var r0: Dictionary = reach.call(info, [k1, k2, "boss"]); var r1: Dictionary = reach.call(info, [k2, "boss"]); var r2: Dictionary = reach.call(info, ["boss"]); var r3: Dictionary = reach.call(info, [])
+			var low_ok: bool = r0.has(Vector2i(info.low[0])) and r0.has(Vector2i(info.low[1])); var mid_shut: bool = not r0.has(Vector2i(info.mid)); var mid_ok: bool = r1.has(Vector2i(info.mid)); var hall_shut: bool = not r1.has(Vector2i(info.hall))
+			var hall_ok: bool = r2.has(Vector2i(info.hall)); var lair_shut: bool = not r2.has(Vector2i(info.lair)); var lair_ok: bool = r3.has(Vector2i(info.lair))
+			var bands := 0; var traps := 0; var chests := 0; var lost := 0; var gates := 0
+			for q in info.pois:
+				if q.kind == "room": bands += 1
+				if q.kind == "trap": traps += 1
+				if q.kind == "chest": chests += 1
+				if q.kind == "dgate": gates += 1
+				if q.kind in ["room", "chest", "trap", "spring"] and not r3.has(Vector2i(int(q.tx), int(q.ty))) and not r3.has(Vector2i(int(q.tx), int(q.ty) + 1)): lost += 1
+			var okay: bool = low_ok and mid_shut and mid_ok and hall_shut and hall_ok and lair_shut and lair_ok and lost == 0 and chests == 3 and gates == 5
+			if not okay: bad += 1
+			print("D110 delve %-9s %s  bands %d foes %d traps %d chests %d gates %d  low %s mid_shut %s mid %s hall_shut %s hall %s lair_shut %s lair %s lost %d" % [zb, "ok " if okay else "BAD", bands, int(info.foes), traps, chests, gates, low_ok, mid_shut, mid_ok, hall_shut, hall_ok, lair_shut, lair_ok, lost])
+			chart.call(info, "delve_" + b0)
+		for q in w.pois:
+			if q.kind != "cave" or not (String(q.get("biome", "")) in zl): continue
+			var info: Dictionary = w._gen_grotto(q); w.blocks[int(q.slot)] = info; var r3: Dictionary = reach.call(info, [])
+			var bands := 0; var traps := 0; var chests := 0; var lost := 0
+			for qq in info.pois:
+				if qq.kind == "room": bands += 1
+				if qq.kind == "trap": traps += 1
+				if qq.kind == "chest": chests += 1
+				if qq.kind in ["room", "chest", "trap"] and not r3.has(Vector2i(int(qq.tx), int(qq.ty))) and not r3.has(Vector2i(int(qq.tx), int(qq.ty) + 1)): lost += 1
+			var okay: bool = lost == 0 and chests == 2 and bands == 4 and r3.has(Vector2i(info.hoard)) and r3.size() > 900
+			if not okay: bad += 1
+			print("D110 cave  %-9s slot %d shape %d %s  floor %d bands %d foes %d traps %d chests %d lost %d" % [String(q.biome), int(q.slot), int(q.get("shape", 0)), "ok " if okay else "BAD", r3.size(), bands, int(info.foes), traps, chests, lost])
+			chart.call(info, "cave_%d" % int(q.slot))
+		print("D110 DONE bad ", bad)
+		if OS.get_cmdline_user_args().has("--nolook"): get_tree().quit(); return
+		hud.toasts.visible = false; hud.close_window(); if not w.zone.is_empty(): w.leave()
+		var mo2: Dictionary = w.mouth_of(look_z); w.arrive(look_z); await wait(0.4)
+		p.position = Vector2(int(mo2.tx) * 16 + 8, (int(mo2.ty) + 1) * 16 + 8); w._limits(); await wait(0.5); w.enter(mo2); p.iframes = 99999.0
+		var go := func(tile: Vector2i, name: String, secs := 1.4) -> void:
+			p.position = w._free_near(Vector2(tile.x * 16 + 8, tile.y * 16 + 8)); p.iframes = 99999.0; w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(secs); await shot(name)
+		var first := {}
+		for q in w.zone.pois:
+			var kk := String(q.kind) + ("_warden" if q.get("warden", false) else "") + ("_" + String(q.get("plan", "")) if q.has("plan") else "") + ("_bait" if q.get("ambush", false) else "")
+			if not first.has(kk): first[kk] = q
+		for kk in ["trap", "dgate", "room_warden", "room_lookout", "room_lurk", "room_patrol", "chest", "chest_bait"]:
+			if first.has(kk): await go.call(Vector2i(int(first[kk].tx), int(first[kk].ty) + (3 if kk in ["dgate", "chest", "chest_bait"] else 5)), "d110_%s_%s" % [look_z, kk], 2.3 if kk.begins_with("room") else 1.4)
+		w.leave(); await wait(0.5)
+		for q in w.pois:
+			if q.kind == "cave" and String(q.get("biome", "")) == look_z:
+				p.position = Vector2(int(q.tx) * 16 + 8, (int(q.ty) + 1) * 16 + 8); w._limits(); await wait(0.5); w.enter(q); p.iframes = 99999.0; w.cam.reset_smoothing(); await wait(1.2); await shot("d110_cave_in")
+				var n3 := 0
+				for qq in w.zone.pois:
+					if qq.kind in ["room", "chest"]: n3 += 1; await go.call(Vector2i(int(qq.tx), int(qq.ty) + 4), "d110_cave_%d_%s" % [n3, String(qq.get("plan", qq.kind))], 2.0)
+				break
+		get_tree().quit(); return
+	if only_has("h110"):                                               # 1.1.0: choosing a class; the Hero page with crafted and zone gear, points to spend
+		hud.open(ClassWindow.new(hud)); await wait(0.6); await shot("h110_class"); _size("class", hud.window)
+		hud.window.pick = "rogue"; hud.window._fill(); await wait(0.4); await shot("h110_class_rogue"); hud.window.choose(); await wait(0.4)
+		G.state.player.level = 9; G.state.player["gear"] = ["head_2", "body_2", "hands_1", "feet_2", "charm_1"]; G.equip("head_2"); G.equip("body_2"); G.equip("feet_2")
+		for zb in ["meadow", "forest", "autumn"]:
+			for gid in DB.zone_armor_ids(zb) + DB.zone_weapon_ids(zb): G.gain_gear(String(gid))
+		G.add_weapon("greatsword", 2); G.recalc()
+		hud.open_menu("Gear"); await wait(0.6); await shot("h110_hero"); _size("hero", hud.window)
+		hud.window.hero_item = "autumn:2"; hud.window.rebuild(); await wait(0.4); await shot("h110_hero_zw"); _size("hero zw", hud.window)
+		G.take_zw("autumn:2"); for sl in ["head", "body", "hands", "feet"]: G.equip(DB.zone_armor_id("autumn", 1, sl))
+		G.stat_add("finesse", 3); hud.window.gear_sel = "body"; hud.window.hero_item = "body_104"; hud.window.rebuild(); await wait(0.5); await shot("h110_hero_set"); _size("hero set", hud.window)
+		print("H110 class ", G.hero_class(), " pts ", G.stat_points(), " set ", G.zone_set(), " dmg ", G.weapon_damage(), " hp ", G.max_hp(), " hand ", G.zw_hand())
+		hud.close_window(false); w.arrive("autumn"); await wait(0.5); p.refresh_weapon(); p._wear(); hud.visible = false; w.spawn_t = 99999.0; await wait(0.8); await shot("h110_world")
+		hud.visible = true
+	if only_has("t110"):                                               # 1.1.0: the town from a walk round it, by day, nothing on screen but the town
+		if not w.zone.is_empty(): w.leave()
+		await wait(0.4); G.state.time = DB.DAY_LEN * 0.45; hud.visible = false; p.iframes = 99999.0; var cc: Vector2 = w.shop_door() - Vector2(0, 0)
+		var k9 := 0
+		for off in [Vector2(0, 80), Vector2(-330, 60), Vector2(330, 60), Vector2(-540, -40), Vector2(540, -40), Vector2(-540, 160), Vector2(540, 160), Vector2(0, -200), Vector2(-300, -200), Vector2(300, -200), Vector2(0, 380), Vector2(-320, 420), Vector2(320, 420), Vector2(-560, 380), Vector2(560, 380)]:
+			p.position = w._free_near(cc + off); w._limits(); w.cam.reset_smoothing(); await wait(0.9); await shot("t110_%02d" % k9); k9 += 1
+		hud.visible = true; get_tree().quit(); return
+	if only_has("x110"):                                               # 1.1.0: card treasures, and the three new kinds of enemy party
+		hud.visible = false; p.iframes = 99999.0; w.spawn_t = 99999.0
+		for zb in ["meadow", "swamp", "tundra"]:
+			w.arrive(zb); await wait(0.5)
+			for q in w.pois:
+				if q.get("find", false) and String(q.biome) == zb:
+					p.position = Vector2(q.tx * 16 + 8 + 34, q.ty * 16 + 30); w.cam.reset_smoothing(); await wait(1.2); await shot("x110_%s_%s" % [zb, q.kind])
+					print("X110 find %s %s at %d,%d text=%s" % [zb, q.kind, q.tx, q.ty, w._poi_text(q)])
+					if zb == "swamp":
+						w.find_open(q); await wait(0.5); await shot("x110_%s_%s_open" % [zb, q.kind])
+		for gk in ["patrol", "lookout", "ambush"]:
+			var zb2 := "forest"; var q0 = null; w.arrive(zb2); await wait(0.4)
+			for q in w.pois:
+				if q.get("find", false) and String(q.biome) == zb2: q0 = q; break
+			p.position = Vector2(q0.tx * 16 + 8, q0.ty * 16 + 60); w.cam.reset_smoothing(); await wait(0.6)
+			for c in w.creatures:
+				if is_instance_valid(c): c.queue_free()
+			await wait(0.2); p.iframes = 99999.0; w.spawn_t = 99999.0; w.group_force = gk; var made := []; var gp: Vector2 = p.position + Vector2(120 if gk != "ambush" else 84, -10)
+			for i in 3:
+				var gi := G.make_inst(G.zone_foe(zb2, "f1"), G.level_of(zb2), 1.0); gi.v = 0; gi.mods = []; gi["party"] = 777; made.append(w.spawn_creature(gi, gp + Vector2(i * 14 - 14, (i % 2) * 10)))
+			print("X110 group ", gk, " -> ", w.group_plan(made, gp, zb2, p)); w.group_force = ""
+			if gk == "patrol":
+				for c in made: c.temper = "calm"
+				await wait(3.0); await shot("x110_patrol_a"); await wait(3.0); await shot("x110_patrol_b"); print("X110 route ", made[0].route.size(), " lead at ", made[0].position, " followers ", made[1].position, made[2].position)
+			elif gk == "lookout":
+				await wait(0.5); await shot("x110_lookout_a"); await wait(0.9); await shot("x110_lookout_horn"); await wait(1.6); await shot("x110_lookout_alarm"); print("X110 alarms ", G.state.stats.get("alarms", 0))
+			else:
+				await wait(0.5); await shot("x110_ambush_hidden"); p.position = gp + Vector2(40, 8); await wait(0.45); await shot("x110_ambush_shake"); await wait(0.5); await shot("x110_ambush_sprung")
+		hud.visible = true
 		print("M103 plan10 ", G.assorted_plan(10)); print("M103 staff pick ", G.staff_reprint())
 	if only_has("m102"):                                               # 1.0.2: discovered cards, the imbue grid and its reveal, reprints and the market, proofs, packs, letters
 		var pb = null; var box = null

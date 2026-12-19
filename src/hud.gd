@@ -166,6 +166,7 @@ func open_decor() -> void:
 	if window != null: close_window()
 	if world.town.placing != "": world.town.stop_placing()
 	hint.text = ""; decor = DecorScreen.new(self); root.add_child(decor)
+var class_wait := 0.0
 func window_open() -> bool: return window != null
 
 # ------------------------------------------------------------------ windows
@@ -318,6 +319,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e.is_action_pressed("pause"):
 		if placing: world.town.stop_placing(); hint.text = ""
+		elif window is ClassWindow: pass                                # 1.1.0: a class has to be chosen
 		elif window != null: close_window()
 		else: open_pause()
 	elif paused: return
@@ -363,6 +365,9 @@ func _tip_tick() -> void:
 func _process(dt: float) -> void:
 	_feed_tick(dt); _tip_tick()
 	if world == null or world.player == null: return
+	if G.ask_class and window == null and not paused and decor == null and G.hero_class() == "" and not G.state.is_empty() and not Net.client() and world.freeze <= 0.0:
+		class_wait += dt
+		if class_wait > 0.8: class_wait = 0.0; open(ClassWindow.new(self))      # 1.1.0: a hero with no class yet: choose one
 	var p = world.player
 	hp_bar.value = p.hp / G.max_hp(); mp_bar.value = p.mana / G.max_mana(); hp_lbl.text = "%d/%d" % [ceil(p.hp), G.max_hp()]
 	lv_lbl.text = str(int(G.state.player.level)); xp_bar.value = float(G.state.player.xp) / G.xp_need(int(G.state.player.level))

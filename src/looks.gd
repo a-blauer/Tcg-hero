@@ -108,12 +108,34 @@ static func paint(m: ShaderMaterial, look: Dictionary) -> void:
 
 static func bf(look: Dictionary) -> String: return "f" if String(look.get("build", "a")) == "b" else ""
 static func sleeve(look: Dictionary) -> String: return "shirt" if String(look.get("outfit", "vest")) == "vest" else "coat"      # which of the look's colours the sleeves are
+## 1.1.0: what each zone's two sets of armor are made of (heavy, then light, zone by zone in DB.ZONE_ORDER): its main material, trim and accent.
+## The same list is in art_src/art110_zone_armor.py, which draws them.
+const ZONE_MATS := [["leaf", "brass", "petal_yellow"], ["cloth_green", "straw", "petal_white"], ["bark", "leaf_dark", "magic_green"], ["leaf_dark", "bark_pale", "leaf"],
+	["copper", "leaf_autumn", "leaf_gold"], ["cloth_orange", "straw", "leaf_red"], ["water_teal", "silver", "foam"], ["cloth_teal", "salt", "crystal_pink"],
+	["rust", "reed", "magic_green"], ["grass_swamp", "mud", "water_swamp"], ["moss_fungal", "petal_violet", "magic_pink"], ["cloth_purple", "moss_fungal", "magic_teal"],
+	["wheat", "brass", "cloth_red"], ["fur_cream", "leather", "cloth_blue"], ["gold", "sandstone", "magic_gold"], ["sand", "cloth_white", "cloth_teal"],
+	["salt", "barrens", "ember"], ["barrens", "cloth_brown", "salt"], ["obsidian", "ember", "fire"], ["basalt", "cloth_red", "lava"],
+	["crystal_blue", "silver", "light_magic"], ["crystal_violet", "cloth_white", "crystal_pink"], ["ice", "steel", "snow"], ["fur_cream", "ice", "cloth_blue"]]
+const ZONE_SHAPE := [2, 1, 2, 1, 3, 1, 3, 4, 2, 1, 5, 4, 3, 1, 6, 4, 5, 1, 5, 4, 6, 4, 6, 4]      # the grade each zone set is cut like (art_src/art110_zone_armor.py)
+static func zone_ramp(tier: int) -> String: return String(ZONE_MATS[clampi(tier - 100, 0, ZONE_MATS.size() - 1)][0])
+static func zone_art(part: String, tier: int, look: Dictionary) -> bool:
+	## Whether a zone's piece has a picture of its own to be worn as. Gloves and sleeves are colours, so they always do.
+	match part:
+		"body": return ResourceLoader.exists("res://assets/actors/hero_body%s_%d.png" % [bf(look), tier])
+		"helm": return ResourceLoader.exists("res://assets/actors/hero_helm_%d.png" % tier)
+		"boots": return ResourceLoader.exists("res://assets/actors/hero_boots%s_%d.png" % [bf(look), tier])
+	return true
+static func metal_tones(tier: int, ramps: Array) -> Array:
+	## The colours of an armored sleeve, glove or boot: the grade's metal, or a zone set's own material.
+	return ramp_tones(zone_ramp(tier) if tier >= 100 else String(ramps[tier]))
+
 static func body_path(look: Dictionary, tier: int) -> String:
 	## The body's own sheet: by build, by armour, and with no armour on by what is worn instead.
 	var of := String(look.get("outfit", "vest")); return "actors/hero_body%s_%d%s" % [bf(look), tier, ("_" + of) if (tier == 0 and of != "vest") else ""]
 static func boots_path(look: Dictionary, tier: int) -> String: return "actors/hero_boots%s_%d" % [bf(look), tier]
 static func hat_on(look: Dictionary, helm: int) -> bool: return helm == 0 and String(look.get("hat", "none")) != "none"
 static func hair_path(look: Dictionary, helm: int) -> String:
+	if helm >= 100: helm = int(ZONE_SHAPE[clampi(helm - 100, 0, ZONE_SHAPE.size() - 1)])      # 1.1.0: a zone's helm is cut like one of the grades'
 	var under: bool = helm in [1, 2, 3, 5] or (hat_on(look, helm) and not String(look.hat) in ["bandana", "beret"])      # a helm or a hat that covers the crown: only the hair below its rim shows
 	return "actors/hero_hair_%s%s" % [String(look.hair), "_low" if under else ""]
 

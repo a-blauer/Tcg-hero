@@ -114,7 +114,7 @@ static func houses(seed_v: int, taken: Array) -> Array:
 	for seg in [[-11, -3], [6, 18]]:
 		var y := int(seg[0])
 		while y + 3 <= int(seg[1]) + 1:
-			put.call("r", -36, y); put.call("l", 34, y); y += 6 + (1 if rng.randf() < 0.4 else 0)      # West Lane and East Lane: gable ends, doors on the lane
+			put.call("f", -37, y); put.call("f", 34, y); y += 7 + (1 if rng.randf() < 0.4 else 0)      # West Lane and East Lane. 1.1.0: fronts to us here too: the end-on houses were drawn at a slant no house stands at
 	for b in blocks():                                                    # and the city beyond, as dense as a city is
 		var r: Rect2i = b
 		if r.size.x < 3 or r.size.y < 3: continue
@@ -128,7 +128,7 @@ static func houses(seed_v: int, taken: Array) -> Array:
 		if r.size.x >= 8 and r.size.y >= 10:
 			var y := r.position.y + 4
 			while y + 4 <= r.end.y - 3:
-				put.call("l", r.position.x, y); put.call("r", r.end.x - 3, y); y += 4 + (1 if rng.randf() < 0.4 else 0)
+				put.call("f", r.position.x, y); put.call("f", r.end.x - 4, y); y += 4 + (1 if rng.randf() < 0.4 else 0)
 	return out
 
 static func exits() -> Array:

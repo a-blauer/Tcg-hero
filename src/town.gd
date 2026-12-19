@@ -218,20 +218,24 @@ func _build_city() -> void:
 		if inside and h.face in ["f", "l", "r"]: haunts.append({"pos": house_door(s, d, String(h.face)), "face": "up" if h.face == "f" else "side", "home": true, "house": String(h.id), "door": s.position + (Vector2(float(d.door[0]), float(d.door[1])) if d.has("door") else Vector2.ZERO)})      # 0.88.0: at the door as it is drawn
 	# gardens: what grows between the houses
 	var rng := RandomNumberGenerator.new(); rng.seed = int(G.state.seed) + 78
-	for it in CityPlan.DECOR: taken.append(Rect2i(int(it[1]), int(it[2]), int(it[3]), int(it[4])))      # what was placed by hand comes first
-	for b in CityPlan.gardens() + CityPlan.blocks():
+	built = taken.duplicate()                                              # 1.1.0: every building's ground, so nothing tall is stood in front of one
+	var decor: Array = CityPlan.DECOR.filter(func(it): return not hides(Vector2i(int(it[1]), int(it[2])), tall_of(String(it[0]))))
+	for it in decor: taken.append(Rect2i(int(it[1]), int(it[2]), int(it[3]), int(it[4])))      # what was placed by hand comes first
+	var gardens: Array = CityPlan.gardens()
+	for gi in gardens.size(): _garden(c, gardens[gi], gi, taken)          # 1.1.0: each garden of the quarter is laid out as a garden is: an orchard, a kitchen patch, a little park
+	for b in CityPlan.blocks():
 		var r: Rect2i = b
-		for i in int(r.get_area() / (15.0 if CityPlan.WALK.encloses(r) else 26.0)):
+		for i in int(r.get_area() / (15.0 if CityPlan.WALK.encloses(r) else 34.0)):
 			var t := Vector2i(rng.randi_range(r.position.x + 1, r.end.x - 2), rng.randi_range(r.position.y + 1, r.end.y - 2)) if CityPlan.WALK.encloses(r) else Vector2i(rng.randi_range(r.position.x + 1, r.end.x - 2), rng.randi_range(r.position.y + 3, r.end.y - 3)); var hit := false
 			for tk in taken:
 				if (tk as Rect2i).grow(1).has_point(t): hit = true
 			if hit or CityPlan.street(t.x, t.y): continue
 			var pid: String = ["tree_oak0", "tree_oak1", "tree_blossom0", "tree_maple0", "flowerbed", "tree_oak0", "bush_green"][rng.randi() % 7]
-			if not DB.props.has(pid): continue
+			if not DB.props.has(pid) or hides(t, tall_of(pid)): continue
 			_prop(pid, c + t, 1 if pid != "flowerbed" else 2, 1); taken.append(Rect2i(t.x, t.y, 1, 1))
 	# the square
 	# kept open: one fountain in the middle and everything else against the edges, so there is a clear walk from every door to every other
-	for it in CityPlan.DECOR:
+	for it in decor:
 		if DB.props.has(it[0]): _prop(String(it[0]), c + Vector2i(it[1], it[2]), it[3], it[4])
 	_clutter(c, taken)                                                     # 0.92.0: the city lived in
 	# lamps along the lanes, where nothing else stands, and a way to tell where each street stops
@@ -239,6 +243,7 @@ func _build_city() -> void:
 		if CityPlan.PLAZA.grow(2).has_point(t) or CityPlan.street(t.x, t.y) or not CityPlan.WALK.grow(-1).has_point(t): return
 		for tk in taken:
 			if (tk as Rect2i).grow(1).has_point(t): return
+		if hides(t, 2): return
 		_prop("lamp", c + t, 1, 1); taken.append(Rect2i(t.x, t.y, 1, 1))
 	for x in [-32, -14, 14, 32]:
 		for y in range(-25, 36, 10): lamp_at.call(Vector2i(int(x) + 2, y))
@@ -276,6 +281,49 @@ func _build_city() -> void:
 		var bs := Sprite2D.new(); bs.texture = btex; bs.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; bs.offset = Vector2(0, -2); bs.position = Vector2((c.x + randf_range(-8, 8)) * T, (c.y + randf_range(-2, 6)) * T); world.ents.add_child(bs)
 		if pfr.size() == 6: bs.texture = pfr[0]; bs.centered = false; bs.offset = Vector2(-4, -6); bs.set_meta("frames", pfr)
 		pigeons.append({"n": bs, "t": randf() * 3.0, "home": bs.position, "up": 0.0, "v": Vector2.ZERO})
+
+var built: Array = []          # 1.1.0: the ground every building of the city stands on (Rect2i, in tiles from the square's middle)
+func tall_of(id: String) -> int:
+	## How many tiles of what stands behind it a thing hides: a tree four, a lamp or a banner two, anything low none.
+	if not DB.props.has(id): return 0
+	var h := int(DB.props[id].h); return 4 if h >= 44 else (2 if h >= 26 else 0)
+func hides(t: Vector2i, tall: int) -> bool:
+	## Whether something that tall, stood on this tile, would be in front of a building: on the few rows before its wall, across its width.
+	if tall <= 0: return false
+	for r0 in built:
+		var r: Rect2i = r0
+		if t.x >= r.position.x - 1 and t.x <= r.end.x and t.y >= r.end.y and t.y < r.end.y + tall: return true
+	return false
+
+func _garden(c: Vector2i, r: Rect2i, i: int, taken: Array) -> void:
+	## 1.1.0: one garden of the quarter, laid out by its kind. Everything keeps off the streets, off what is already there, and out from in
+	## front of the houses.
+	var put := func(id: String, t: Vector2i, w := 1) -> bool:
+		if not DB.props.has(id) or not r.grow(-1).has_point(t) or CityPlan.street(t.x, t.y) or hides(t, tall_of(id)): return false
+		for k in w:
+			for tk in taken:
+				if (tk as Rect2i).grow(1).has_point(t + Vector2i(k, 0)): return false
+		_prop(id, c + t, w, 1); taken.append(Rect2i(t.x, t.y, w, 1)); return true
+	var mid := r.position + r.size / 2
+	match i % 5:
+		0:                                                             # an orchard: blossom trees in rows, a bench under them
+			for y in range(r.position.y + 2, r.end.y - 1, 4):
+				for x in range(r.position.x + 2, r.end.x - 1, 4): put.call("tree_blossom0", Vector2i(x, y))
+			put.call("bench", Vector2i(mid.x - 1, r.end.y - 2), 2)
+		1:                                                             # a kitchen garden: beds in a row, a well, hay for the beasts
+			for x in range(r.position.x + 2, r.end.x - 2, 3): put.call("flowerbed", Vector2i(x, mid.y), 2)
+			put.call("well", Vector2i(r.position.x + 2, r.position.y + 2)); put.call("hay_bale", Vector2i(r.end.x - 3, r.position.y + 2)); put.call("barrel", Vector2i(r.end.x - 3, r.end.y - 2))
+			put.call("tree_oak0", Vector2i(r.end.x - 3, mid.y - 2))
+		2:                                                             # a little park: one great oak, a bench either side, flowers at its foot
+			put.call("tree_oak1", mid); put.call("bench", mid + Vector2i(-4, 1), 2); put.call("bench", mid + Vector2i(3, 1), 2)
+			put.call("flowerbed", mid + Vector2i(-1, 3), 2); put.call("bush_green", Vector2i(r.position.x + 2, r.position.y + 2)); put.call("bush_green", Vector2i(r.end.x - 3, r.position.y + 2))
+		3:                                                             # a flower walk: maples at the ends, beds between them
+			put.call("tree_maple0", Vector2i(r.position.x + 2, mid.y)); put.call("tree_maple0", Vector2i(r.end.x - 3, mid.y))
+			for x in range(r.position.x + 5, r.end.x - 5, 3): put.call("flowerbed", Vector2i(x, mid.y + 1), 2)
+			put.call("bench", Vector2i(mid.x - 1, mid.y - 2), 2)
+		4:                                                             # a yard: an oak for shade, a well, a few things stood about
+			put.call("tree_oak0", Vector2i(r.position.x + 2, r.position.y + 3)); put.call("well", mid); put.call("bush_berry", Vector2i(r.end.x - 3, r.end.y - 2))
+			put.call("tree_blossom0", Vector2i(r.end.x - 3, r.position.y + 3)); put.call("bench", Vector2i(mid.x - 1, r.end.y - 2), 2)
 
 func _prop(id: String, tl: Vector2i, tw: int, th: int) -> Sprite2D:
 	## A lamp, a tree, a bench: something that stands in the street and is in the way.

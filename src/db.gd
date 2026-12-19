@@ -110,12 +110,98 @@ const GEAR_NAME := {"head": ["", "Leather Cap", "Iron Helm", "Steel Helm", "Mith
 ## 0.80.0: the region whose metal a grade is made of. The daily rack only offers a grade once its region is open.
 const GEAR_REGION := [0, 0, 0, 1, 2, 3, 3]
 const GEAR_WEIGHT := {"head": 1.0, "body": 1.6, "hands": 0.8, "feet": 0.8, "charm": 1.0}
-const CHARM_STATS := [{}, {"regen": 1.0}, {"def": 4.0}, {"gold": 8.0}, {"crit": 6.0, "mana": 15.0}, {"essence": 8.0, "hp": 20.0}, {"atk": 10.0, "speed": 5.0, "essence": 6.0}]
-const STAT_TEXT := {"hp": "+%d health", "def": "%d%% less damage taken", "atk": "+%d%% attack", "crit": "+%d%% critical", "speed": "+%d%% speed", "mana": "+%d mana", "regen": "+%d mana a second", "mend": "+%d health a second", "gold": "+%d%% on shop sales", "essence": "+%d%% essence from enemies", "steal": "%d%% of damage dealt comes back as health"}
+const CHARM_STATS := [{}, {"mana": 10.0}, {"def": 4.0}, {"gold": 8.0}, {"crit": 6.0, "mana": 15.0}, {"essence": 8.0, "hp": 20.0}, {"atk": 10.0, "speed": 5.0, "essence": 6.0}]
+const STAT_TEXT := {"hp": "+%d health", "def": "%d%% less damage taken", "atk": "+%d%% attack", "crit": "+%d%% critical", "speed": "+%d%% speed", "mana": "+%d mana", "regen": "+%d mana a second", "mend": "+%d health a second", "gold": "+%d%% on shop sales", "essence": "+%d%% essence from enemies", "steal": "%d%% of damage dealt comes back as health", "spell": "+%d%% ability damage"}
+
+# ---- 1.1.0: the hero's class and the four stats points go into at each level.
+const CLASS_ORDER := ["knight", "berserker", "rogue", "ranger", "sage"]
+const CLASSES := {
+	"knight": {"name": "Knight", "weapon": "sword", "grow": "vigor", "base": {"vigor": 3, "might": 2}, "perk": {"hp": 20.0, "def": 5.0},
+		"desc": "Sword and shield. Takes a beating and keeps standing.", "perk_text": "+20 health, 5% less damage taken"},
+	"berserker": {"name": "Berserker", "weapon": "greatsword", "grow": "might", "base": {"might": 4, "vigor": 1}, "perk": {"atk": 8.0},
+		"desc": "A greatsword and wide, heavy swings. Hits hardest.", "perk_text": "+8% attack"},
+	"rogue": {"name": "Rogue", "weapon": "dagger", "grow": "finesse", "base": {"finesse": 4, "might": 1}, "perk": {"crit": 6.0, "speed": 4.0},
+		"desc": "Twin daggers. Fast, and deadly on a critical hit.", "perk_text": "+6% critical, +4% speed"},
+	"ranger": {"name": "Ranger", "weapon": "crossbow", "grow": "finesse", "base": {"finesse": 3, "might": 2}, "perk": {"crit": 3.0, "atk": 4.0, "essence": 5.0},
+		"desc": "A crossbow, and the room to use it. Fights from range.", "perk_text": "+4% attack, +3% crit, +5% essence"},
+	"sage": {"name": "Sage", "weapon": "sword", "grow": "spirit", "base": {"spirit": 4, "vigor": 1}, "perk": {"mana": 20.0, "spell": 10.0},
+		"desc": "A blade in hand, but abilities do the work.", "perk_text": "+20 mana, +10% ability damage"},
+}
+const STATS := ["might", "vigor", "finesse", "spirit"]
+const STAT_NAME := {"might": "Might", "vigor": "Vigor", "finesse": "Finesse", "spirit": "Spirit"}
+const STAT_GIVE := {"might": {"atk": 1.0}, "vigor": {"hp": 5.0}, "finesse": {"crit": 0.4, "speed": 0.25}, "spirit": {"mana": 1.5, "spell": 1.0}}
+const STAT_WORDS := {"might": "+1% attack a point", "vigor": "+5 health a point", "finesse": "+0.4% critical and +0.25% speed a point", "spirit": "+1.5 mana and +1% ability damage a point"}
+const STAT_ICON := {"might": "sword", "vigor": "heart", "finesse": "feather", "spirit": "essence"}
+const STAT_POINTS := 2            # points to spend at each level; the class adds one more to its own stat by itself
+
+# ---- 1.1.0: what the enemies of each zone carry and its chests hold: two sets of armor (one heavy, one light) and four weapons, one of each
+# kind, with the zone's own trick. Their worth goes by the zone: ZONE_GRADE is the crafted grade each zone's gear stands beside.
+const ZONE_GRADE := [1.0, 1.5, 2.0, 2.5, 3.0, 3.4, 3.8, 4.2, 4.6, 5.0, 5.5, 6.0]
+const ZONE_SETS := {"meadow": ["Meadowguard", "Wildflower"], "forest": ["Thornbark", "Mosswalker"], "autumn": ["Harvest", "Scarecrow"], "coast": ["Tideguard", "Driftweave"],
+	"swamp": ["Bogiron", "Mirefoot"], "fungal": ["Sporeshell", "Glowcap"], "steppe": ["Windrider", "Nomad"], "desert": ["Sunforged", "Dunecloak"],
+	"barrens": ["Bonewall", "Dustwalker"], "volcanic": ["Emberplate", "Cinderwrap"], "crystal": ["Prismguard", "Glimmerweave"], "tundra": ["Frostbound", "Snowstalker"]}
+const ZONE_PIECE := [{"head": "Helm", "body": "Plate", "hands": "Gauntlets", "feet": "Greaves"}, {"head": "Hood", "body": "Garb", "hands": "Wraps", "feet": "Boots"}]
+const ZONE_WEAPONS := {      # sword kind, greatsword kind, dagger kind, crossbow kind
+	"meadow": ["Clover Blade", "Haymaker Scythe", "Shearing Knives", "Lark Bow"], "forest": ["Bramble Saber", "Woodcutter Greataxe", "Thorn Fangs", "Yew Longbow"],
+	"autumn": ["Harvest Falchion", "Pumpkin Maul", "Reaping Sickles", "Cider Crossbow"], "coast": ["Coral Cutlass", "Anchor Maul", "Shell Knives", "Harpoon Thrower"],
+	"swamp": ["Leech Blade", "Bog Cleaver", "Viper Fangs", "Reed Blowbow"], "fungal": ["Mycelium Blade", "Capbreaker", "Spore Needles", "Puffball Launcher"],
+	"steppe": ["Steppe Saber", "Horselord Glaive", "Twin Kukris", "Horn Bow"], "desert": ["Sun Khopesh", "Obelisk Hammer", "Scorpion Stings", "Sunshot"],
+	"barrens": ["Bone Saw", "Rib Cleaver", "Vulture Talons", "Marrow Bow"], "volcanic": ["Magma Edge", "Basalt Maul", "Ember Fangs", "Firespitter"],
+	"crystal": ["Prism Blade", "Geode Crusher", "Shard Knives", "Lightcaster"], "tundra": ["Rime Blade", "Glacier Greataxe", "Icicle Fangs", "Frostbite Bow"]}
+## The zone's trick: what a blow from one of its weapons may also do. [what, chance, words]
+const ZONE_PROC := {"meadow": ["mend", 0.20, "1 blow in 5 mends a little health"], "forest": ["poison", 0.25, "1 blow in 4 poisons"], "autumn": ["mark", 0.20, "1 blow in 5 marks: it takes 20% more"],
+	"coast": ["chill", 0.30, "3 blows in 10 slow"], "swamp": ["poison", 0.40, "2 blows in 5 poison"], "fungal": ["blind", 0.12, "1 blow in 8 blinds and stuns"],
+	"steppe": ["haste", 0.25, "1 blow in 4 quickens you"], "desert": ["burn", 0.30, "3 blows in 10 burn"], "barrens": ["leech", 0.30, "3 blows in 10 drain health"],
+	"volcanic": ["burn", 0.50, "1 blow in 2 burns"], "crystal": ["mark", 0.35, "1 blow in 3 marks: it takes 25% more"], "tundra": ["root", 0.18, "1 blow in 6 freezes it in place"]}
+const ZONE_COL := {"meadow": Color("8fd06a"), "forest": Color("3f9a52"), "autumn": Color("e08a2e"), "coast": Color("4fb8d8"), "swamp": Color("7a9a4a"), "fungal": Color("b07ae0"),
+	"steppe": Color("d8c070"), "desert": Color("f0c040"), "barrens": Color("c8b8a0"), "volcanic": Color("f05a30"), "crystal": Color("7ae0f0"), "tundra": Color("b8dcff")}
+const ZW_KINDS := ["sword", "greatsword", "dagger", "crossbow"]
+static func lerp_list(l: Array, x: float) -> float:
+	var i := clampi(int(floor(x)), 0, l.size() - 1); var j := mini(i + 1, l.size() - 1); return lerpf(float(l[i]), float(l[j]), clampf(x - i, 0.0, 1.0))
+static func zone_armor_id(zone: String, set_i: int, slot: String) -> String: return "%s_%d" % [slot, 100 + ZONE_ORDER.find(zone) * 2 + set_i]
+static func zone_armor_ids(zone: String) -> Array:
+	var out := []
+	for s in 2:
+		for slot in ["head", "body", "hands", "feet"]: out.append(zone_armor_id(zone, s, slot))
+	return out
+static func zone_weapon_ids(zone: String) -> Array: return [zone + ":0", zone + ":1", zone + ":2", zone + ":3"]
+static func zone_weapon(id: String) -> Dictionary:
+	## Everything about one zone weapon: "swamp:2" is the swamp's dagger-kind. The same shape as weapon() gives, with the zone's trick.
+	var parts := id.split(":"); var zone: String = parts[0]; var k := int(parts[1]); var zi := ZONE_ORDER.find(zone); var eq: float = ZONE_GRADE[zi]; var type: String = ZW_KINDS[k]; var base: Dictionary = WEAPONS[type]
+	var stats := {"crit": roundf(2.0 * eq)}
+	if eq >= 3.0: stats["atk"] = roundf(1.5 * (eq - 2.0))
+	return {"id": id, "zone": zone, "k": k, "type": type, "grade": clampi(int(floor(eq)), 1, 6), "name": String(ZONE_WEAPONS[zone][k]), "dmg": float(base.dmg) * lerp_list(WEAPON_POWER, eq) * 1.06, "power": lerp_list(WEAPON_POWER, eq) * 1.06,
+		"stats": stats, "cost": {}, "level": int(round(lerp_list(GEAR_LEVEL, eq))), "icon": "w_%s_%d" % [type, clampi(int(round(eq)), 1, 6)], "desc": String(base.desc), "kind": String(base.name), "proc": ZONE_PROC[zone], "strip": "actors/wz_%s_%d" % [zone, k]}
+static func item_zone(id: String) -> String:
+	## The zone a piece of gear or a weapon is from: "" for what is bought or made.
+	if ":" in id: return id.split(":")[0]
+	var parts := id.split("_")
+	if parts.size() == 2 and int(parts[1]) >= 100: return ZONE_ORDER[(int(parts[1]) - 100) / 2]
+	return ""
+static func gear_art(tier: int) -> int:
+	## The grade whose picture a piece is worn as, until it has one of its own: a zone's set stands in the grade beside it.
+	return tier if tier < 100 else clampi(int(round(ZONE_GRADE[(tier - 100) / 2])), 1, 6)
 
 static func gear(id: String) -> Dictionary:
 	## Everything about one piece of gear, worked out from its name: "body_3" is the third grade of body armour.
 	var parts := id.split("_"); var slot: String = parts[0]; var t := int(parts[1]); var w: float = GEAR_WEIGHT[slot]; var stats := {}
+	if t >= 100:                                                      # 1.1.0: a zone's set: heavy (even) or light (odd), worth a little more than the crafted grade beside it
+		var zi := (t - 100) / 2; var light := (t - 100) % 2 == 1; var eq: float = ZONE_GRADE[zi] * 1.1; var zone: String = ZONE_ORDER[zi]
+		if not light:
+			match slot:
+				"head": stats = {"hp": 7.0 * eq, "def": 0.5 * eq}
+				"body": stats = {"hp": 15.0 * eq, "def": 2.2 * eq}
+				"hands": stats = {"atk": 3.0 * eq, "hp": 4.0 * eq}
+				"feet": stats = {"hp": 7.0 * eq, "speed": 1.0 * eq}
+		else:
+			match slot:
+				"head": stats = {"hp": 3.5 * eq, "crit": 1.6 * eq}
+				"body": stats = {"hp": 8.0 * eq, "crit": 1.0 * eq, "speed": 0.8 * eq}
+				"hands": stats = {"atk": 4.4 * eq, "crit": 1.4 * eq}
+				"feet": stats = {"speed": 2.2 * eq, "hp": 3.0 * eq}
+		for k in stats: stats[k] = maxf(1.0, roundf(float(stats[k])))
+		return {"id": id, "slot": slot, "tier": t, "name": "%s %s" % [String(ZONE_SETS[zone][1 if light else 0]), String(ZONE_PIECE[1 if light else 0][slot])], "stats": stats, "cost": {},
+			"level": int(round(lerp_list(GEAR_LEVEL, ZONE_GRADE[zi]))), "zone": zone, "set": String(ZONE_SETS[zone][1 if light else 0]), "grade": clampi(int(floor(ZONE_GRADE[zi])), 1, 6), "light": light}
 	match slot:
 		"head": stats = {"hp": 6.0 * t, "crit": 1.0 * t}
 		"body": stats = {"hp": 14.0 * t, "def": 2.0 * t}
@@ -127,7 +213,7 @@ static func gear(id: String) -> Dictionary:
 	for k in cost: cost[k] = max(1, int(round(float(cost[k]) * w)))
 	return {"id": id, "slot": slot, "tier": t, "name": GEAR_NAME[slot][t], "stats": stats, "cost": cost, "level": GEAR_LEVEL[t]}
 
-const STAT_SHORT := {"hp": "+%d health", "def": "-%d%% damage", "atk": "+%d%% attack", "crit": "+%d%% crit", "speed": "+%d%% speed", "mana": "+%d mana", "regen": "+%d regen", "gold": "+%d%% sales", "essence": "+%d%% essence"}
+const STAT_SHORT := {"hp": "+%d health", "def": "-%d%% damage", "atk": "+%d%% attack", "crit": "+%d%% crit", "speed": "+%d%% speed", "mana": "+%d mana", "regen": "+%d regen", "gold": "+%d%% sales", "essence": "+%d%% essence", "spell": "+%d%% abilities"}
 static func stat_short(stats: Dictionary) -> String:
 	## The same in few words, for a narrow place: the full line is on the tooltip.
 	var out := []
@@ -241,42 +327,42 @@ const SCHOOLS := {"arms": ["Arms", "Hit hard and stay standing."], "arcane": ["A
 	"wild": ["Wild", "Beasts and the land fight beside you."], "survival": ["Survival", "Healing, defense and escape."]}
 const SCHOOL_ORDER := ["arms", "arcane", "shadow", "wild", "survival"]
 const SKILLS := {
-	"rush": {"name": "Rush", "school": "arms", "active": true, "lvl": 1, "mana": 10, "cd": 4.0, "v": [1.6, 2.0, 2.4], "desc": "Dash through enemies for %s times weapon damage. You can't be hurt mid-dash."},
-	"slam": {"name": "Ground Slam", "school": "arms", "active": true, "lvl": 4, "mana": 14, "cd": 7.0, "v": [1.8, 2.2, 2.6], "desc": "Slam nearby enemies for %s times weapon damage. Knocks back and stuns."},
-	"cry": {"name": "War Cry", "school": "arms", "active": true, "lvl": 8, "mana": 12, "cd": 14.0, "v": [25, 30, 35], "desc": "Staggers nearby enemies. +%s%% damage for 8 seconds."},
-	"hook": {"name": "Chain Hook", "school": "arms", "active": true, "lvl": 6, "mana": 10, "cd": 8.0, "v": [0.8, 1.0, 1.2], "desc": "Hook an enemy for %s times weapon damage, pull it in and stun it. Bosses don't move."},
+	"rush": {"name": "Rush", "school": "arms", "active": true, "lvl": 1, "mana": 12, "cd": 5.0, "v": [1.6, 2.0, 2.4], "desc": "Dash through enemies for %s times weapon damage. You can't be hurt mid-dash."},
+	"slam": {"name": "Ground Slam", "school": "arms", "active": true, "lvl": 4, "mana": 16, "cd": 7.0, "v": [1.8, 2.2, 2.6], "desc": "Slam nearby enemies for %s times weapon damage. Knocks back and stuns."},
+	"cry": {"name": "War Cry", "school": "arms", "active": true, "lvl": 8, "mana": 14, "cd": 16.0, "v": [25, 30, 35], "desc": "Staggers nearby enemies. +%s%% damage for 8 seconds."},
+	"hook": {"name": "Chain Hook", "school": "arms", "active": true, "lvl": 6, "mana": 12, "cd": 8.0, "v": [0.8, 1.0, 1.2], "desc": "Hook an enemy for %s times weapon damage, pull it in and stun it. Bosses don't move."},
 	"edge": {"name": "Keen Edge", "school": "arms", "active": false, "lvl": 1, "v": [6, 12, 18], "desc": "Your weapon does %s%% more damage."},
 	"poise": {"name": "Poise", "school": "arms", "active": false, "lvl": 3, "v": [5, 10, 15], "desc": "You take %s%% less damage."},
 	"finish": {"name": "Finisher", "school": "arms", "active": false, "lvl": 6, "v": [15, 30, 45], "desc": "The last hit of a combo does %s%% more damage."},
 	"thirst": {"name": "Bloodthirst", "school": "arms", "active": false, "lvl": 5, "v": [3, 5, 7], "desc": "Each kill heals %s%% of your health."},
-	"firebolt": {"name": "Firebolt", "school": "arcane", "active": true, "lvl": 1, "mana": 8, "cd": 1.4, "v": [1.4, 1.8, 2.2], "desc": "An exploding bolt: %s times weapon damage, half to those beside it. Sets them on fire."},
-	"nova": {"name": "Frost Nova", "school": "arcane", "active": true, "lvl": 4, "mana": 14, "cd": 9.0, "v": [1.0, 1.3, 1.6], "desc": "Ice bursts from you: %s times weapon damage, and slows. Rank 3 freezes."},
-	"spark": {"name": "Chain Spark", "school": "arcane", "active": true, "lvl": 6, "mana": 12, "cd": 5.0, "v": [1.3, 1.6, 1.9], "desc": "Lightning for %s times weapon damage that jumps to nearby enemies."},
-	"starfall": {"name": "Starfall", "school": "arcane", "active": true, "lvl": 10, "mana": 18, "cd": 12.0, "v": [1.6, 1.9, 2.2], "desc": "Burning shards fall where you aim: %s times weapon damage each. More each rank."},
+	"firebolt": {"name": "Firebolt", "school": "arcane", "active": true, "lvl": 1, "mana": 10, "cd": 2.2, "v": [1.4, 1.8, 2.2], "desc": "An exploding bolt: %s times weapon damage, half to those beside it. Sets them on fire."},
+	"nova": {"name": "Frost Nova", "school": "arcane", "active": true, "lvl": 4, "mana": 16, "cd": 8.0, "v": [1.0, 1.3, 1.6], "desc": "Ice bursts from you: %s times weapon damage, and slows. Rank 3 freezes."},
+	"spark": {"name": "Chain Spark", "school": "arcane", "active": true, "lvl": 6, "mana": 14, "cd": 5.0, "v": [1.3, 1.6, 1.9], "desc": "Lightning for %s times weapon damage that jumps to nearby enemies."},
+	"starfall": {"name": "Starfall", "school": "arcane", "active": true, "lvl": 10, "mana": 24, "cd": 12.0, "v": [1.3, 1.5, 1.7], "desc": "Burning shards fall where you aim: %s times weapon damage each. More each rank."},
 	"focus": {"name": "Deep Well", "school": "arcane", "active": false, "lvl": 2, "v": [10, 20, 30], "desc": "%s more mana."},
-	"flow": {"name": "Flow", "school": "arcane", "active": false, "lvl": 5, "v": [15, 30, 45], "desc": "Mana regenerates %s%% faster."},
+	"flow": {"name": "Flow", "school": "arcane", "active": false, "lvl": 5, "v": [20, 40, 60], "desc": "Mana regenerates %s%% faster."},
 	"potency": {"name": "Potency", "school": "arcane", "active": false, "lvl": 7, "v": [10, 20, 30], "desc": "Your abilities do %s%% more damage."},
 	"spellblade": {"name": "Spellblade", "school": "arcane", "active": false, "lvl": 9, "v": [30, 50, 70], "desc": "After an ability, your next hit does %s%% more damage."},
-	"step": {"name": "Shadowstep", "school": "shadow", "active": true, "lvl": 1, "mana": 8, "cd": 6.0, "v": [60, 90, 120], "desc": "Appear behind an enemy. Your next hit crits for %s%% more damage."},
-	"knives": {"name": "Fan of Knives", "school": "shadow", "active": true, "lvl": 4, "mana": 12, "cd": 6.0, "v": [0.5, 0.6, 0.7], "desc": "A fan of poisoned knives: %s times weapon damage each. More each rank."},
-	"smoke": {"name": "Smoke Bomb", "school": "shadow", "active": true, "lvl": 7, "mana": 14, "cd": 16.0, "v": [2.0, 2.5, 3.0], "desc": "Blinds nearby enemies for %s seconds. They can't act, and every hit crits."},
-	"mark": {"name": "Death Mark", "school": "shadow", "active": true, "lvl": 10, "mana": 10, "cd": 12.0, "v": [25, 35, 45], "desc": "Marked for 8 seconds, an enemy takes %s%% more damage. The mark jumps on a kill."},
+	"step": {"name": "Shadowstep", "school": "shadow", "active": true, "lvl": 1, "mana": 10, "cd": 6.0, "v": [60, 90, 120], "desc": "Appear behind an enemy. Your next hit crits for %s%% more damage."},
+	"knives": {"name": "Fan of Knives", "school": "shadow", "active": true, "lvl": 4, "mana": 14, "cd": 6.0, "v": [0.45, 0.5, 0.55], "desc": "A fan of poisoned knives: %s times weapon damage each. More each rank."},
+	"smoke": {"name": "Smoke Bomb", "school": "shadow", "active": true, "lvl": 7, "mana": 16, "cd": 20.0, "v": [2.0, 2.5, 3.0], "desc": "Blinds nearby enemies for %s seconds. They can't act, and every hit crits."},
+	"mark": {"name": "Death Mark", "school": "shadow", "active": true, "lvl": 10, "mana": 12, "cd": 12.0, "v": [15, 22, 30], "desc": "Marked for 8 seconds, an enemy takes %s%% more damage. The mark jumps on a kill."},
 	"venom": {"name": "Venom", "school": "shadow", "active": false, "lvl": 2, "v": [8, 12, 16], "desc": "Your hits poison: %s%% of weapon damage a second for 3 seconds."},
 	"precision": {"name": "Precision", "school": "shadow", "active": false, "lvl": 3, "v": [4, 8, 12], "desc": "%s%% more chance of a critical hit."},
 	"ambush": {"name": "Ambush", "school": "shadow", "active": false, "lvl": 5, "v": [20, 35, 50], "desc": "You do %s%% more damage to enemies at full health."},
 	"quick": {"name": "Quick Hands", "school": "shadow", "active": false, "lvl": 8, "v": [6, 12, 18], "desc": "You swing %s%% faster."},
-	"wolf": {"name": "Spirit Wolf", "school": "wild", "active": true, "lvl": 1, "mana": 16, "cd": 20.0, "v": [0.5, 0.65, 0.8], "desc": "A spirit wolf fights for 14 seconds, biting for %s times weapon damage."},
-	"vines": {"name": "Grasping Vines", "school": "wild", "active": true, "lvl": 4, "mana": 14, "cd": 10.0, "v": [0.4, 0.5, 0.6], "desc": "Vines hold enemies for 3 seconds: %s times weapon damage a second."},
-	"totem": {"name": "Storm Totem", "school": "wild", "active": true, "lvl": 7, "mana": 16, "cd": 18.0, "v": [0.6, 0.75, 0.9], "desc": "A totem for 12 seconds. It zaps the nearest enemy each second: %s times weapon damage."},
-	"stampede": {"name": "Stampede", "school": "wild", "active": true, "lvl": 10, "mana": 18, "cd": 14.0, "v": [1.4, 1.8, 2.2], "desc": "Spirit beasts charge in a line: %s times weapon damage, and knock down."},
-	"pack": {"name": "Pack Leader", "school": "wild", "active": false, "lvl": 2, "v": [20, 35, 50], "desc": "Your wolf, vines, totem and stampede do %s%% more damage."},
+	"wolf": {"name": "Spirit Wolf", "school": "wild", "active": true, "lvl": 1, "mana": 20, "cd": 20.0, "v": [0.5, 0.65, 0.8], "desc": "A spirit wolf fights for 14 seconds, biting for %s times weapon damage."},
+	"vines": {"name": "Grasping Vines", "school": "wild", "active": true, "lvl": 4, "mana": 16, "cd": 10.0, "v": [0.4, 0.5, 0.6], "desc": "Vines hold enemies for 3 seconds: %s times weapon damage a second."},
+	"totem": {"name": "Storm Totem", "school": "wild", "active": true, "lvl": 7, "mana": 20, "cd": 18.0, "v": [0.45, 0.55, 0.65], "desc": "A totem for 12 seconds. It zaps the nearest enemy each second: %s times weapon damage."},
+	"stampede": {"name": "Stampede", "school": "wild", "active": true, "lvl": 10, "mana": 22, "cd": 14.0, "v": [1.4, 1.8, 2.2], "desc": "Spirit beasts charge in a line: %s times weapon damage, and knock down."},
+	"pack": {"name": "Pack Leader", "school": "wild", "active": false, "lvl": 2, "v": [15, 25, 35], "desc": "Your wolf, vines, totem and stampede do %s%% more damage."},
 	"tap": {"name": "Essence Tap", "school": "wild", "active": false, "lvl": 3, "v": [4, 7, 10], "desc": "Each kill restores %s mana."},
 	"swift": {"name": "Wind Runner", "school": "wild", "active": false, "lvl": 5, "v": [5, 10, 15], "desc": "You move %s%% faster."},
 	"kin": {"name": "Kinship", "school": "wild", "active": false, "lvl": 8, "v": [8, 14, 20], "desc": "While your wolf or totem is out, you do %s%% more damage."},
 	"mend": {"name": "Mend", "school": "survival", "active": true, "lvl": 1, "mana": 30, "cd": 20.0, "v": [16, 22, 28], "desc": "Heal %s%% of your health over 3 seconds."},
-	"ward": {"name": "Ward", "school": "survival", "active": true, "lvl": 5, "mana": 14, "cd": 14.0, "v": [30, 45, 60], "desc": "A shield absorbs damage for 6 seconds, up to %s%% of your health."},
-	"blink": {"name": "Blink", "school": "survival", "active": true, "lvl": 8, "mana": 10, "cd": 5.0, "v": [90, 105, 120], "desc": "Teleport up to %s paces. Rank 3 knocks back enemies where you land."},
-	"thorns": {"name": "Thorn Guard", "school": "survival", "active": true, "lvl": 10, "mana": 12, "cd": 14.0, "v": [1.0, 1.4, 1.8], "desc": "For 5 seconds, enemies that hit you take %s times weapon damage and are knocked back."},
+	"ward": {"name": "Ward", "school": "survival", "active": true, "lvl": 5, "mana": 20, "cd": 18.0, "v": [20, 30, 40], "desc": "A shield absorbs damage for 6 seconds, up to %s%% of your health."},
+	"blink": {"name": "Blink", "school": "survival", "active": true, "lvl": 8, "mana": 12, "cd": 6.0, "v": [90, 105, 120], "desc": "Teleport up to %s paces. Rank 3 knocks back enemies where you land."},
+	"thorns": {"name": "Thorn Guard", "school": "survival", "active": true, "lvl": 10, "mana": 14, "cd": 14.0, "v": [1.0, 1.4, 1.8], "desc": "For 5 seconds, enemies that hit you take %s times weapon damage and are knocked back."},
 	"vigor": {"name": "Vigor", "school": "survival", "active": false, "lvl": 1, "v": [12, 24, 36], "desc": "%s more health."},
 	"fleet": {"name": "Fleet", "school": "survival", "active": false, "lvl": 3, "v": [10, 20, 30], "desc": "Your dash recharges %s%% faster."},
 	"tonic": {"name": "Strong Stomach", "school": "survival", "active": false, "lvl": 6, "v": [12, 24, 36], "desc": "Potions heal %s%% more."},

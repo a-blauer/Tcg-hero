@@ -43,6 +43,7 @@ var charge_t := 0.0
 var stance_t := 0.0
 var empower := 0.0
 var fury := 0.0
+var zw_haste := 0.0           # 1.1.0: quickened by a steppe weapon's blow
 var ammo := 3
 var reload := 0.0
 var volley_n := 0              # 0.94.0: bolts of a volley still to come
@@ -174,6 +175,8 @@ func _wear() -> void:
 	var t := []
 	for slot in ["body", "head", "feet", "hands"]:
 		var gid := G.worn(slot); t.append(int(gid.split("_")[1]) if gid != "" else 0)
+	for i in 4:                                                        # 1.1.0: a zone's piece has its own picture where one is drawn (Looks.zone_art), else its grade's
+		if int(t[i]) >= 100 and not Looks.zone_art(["body", "helm", "boots", "hands"][i], int(t[i]), look): t[i] = DB.gear_art(int(t[i]))
 	if t == worn_now: return
 	worn_now = t; body.texture = DB.t(Looks.body_path(look, int(t[0]))); body_shadow.texture = body.texture
 	worn_spr.hat.visible = Looks.hat_on(look, int(t[1]))
@@ -187,7 +190,7 @@ func _wear() -> void:
 	for part in [["eyes", "round"], ["marks", "rosy"], ["eyewear", "none"]]:      # 0.92.11: the eyes' shape, a mark on the face, eyewear
 		var v := String(look.get(part[0], part[1])); worn_spr[part[0]].visible = v != part[1]
 		if v != part[1]: worn_spr[part[0]].texture = DB.t("actors/hero_%s_%s" % [part[0], v])
-	sleeve_col = Looks.look_tones(look, Looks.sleeve(look)) if t[0] == 0 else Looks.ramp_tones(SLEEVE_RAMP[t[0]]); glove_col = Looks.look_tones(look, "skin") if t[3] == 0 else Looks.ramp_tones(GLOVE_RAMP[t[3]])
+	sleeve_col = Looks.look_tones(look, Looks.sleeve(look)) if t[0] == 0 else Looks.metal_tones(int(t[0]), SLEEVE_RAMP); glove_col = Looks.look_tones(look, "skin") if t[3] == 0 else Looks.metal_tones(int(t[3]), GLOVE_RAMP)
 
 func set_look(l: Dictionary) -> void:
 	## Changes what the tamer looks like, at once.
@@ -266,23 +269,24 @@ func wdef() -> Dictionary: return DB.WEAPONS[G.state.player.weapon]
 
 func held_path() -> String:
 	## 0.92.0: the strip of angles of the weapon in hand, in its grade: each grade is drawn in its own metal (art_src/art92_people_gear.py).
-	return "actors/wr_%s_%d" % [String(wdef().tex).trim_prefix("w_"), clampi(G.wgrade(), 1, 6)]
+	if G.zw_hand() != "" and ResourceLoader.exists("res://assets/%s.png" % String(G.weapon_now().strip)): return String(G.weapon_now().strip)      # 1.1.0: a zone weapon's own strip
+	return "actors/wr_%s_%d" % [String(wdef().tex).trim_prefix("w_"), clampi(int(G.weapon_now().grade), 1, 6)]
 
 func refresh_weapon() -> void:
 	Looks.held(weapon, held_path())                                    # 0.92.0: a finer grade shows its metal in the picture itself, not by a tint
 	Looks.held(weapon2, held_path()); hand2.visible = G.state.player.weapon == "dagger"
-	shield.visible = G.state.player.weapon == "sword"; shield.frame = clampi(G.wgrade(), 1, 6) - 1
+	shield.visible = G.state.player.weapon == "sword"; shield.frame = clampi(int(G.weapon_now().grade), 1, 6) - 1
 	combo = 0; ammo = 5 if G.has_perk("quiver") else 3; state = MOVE if not dead else DEAD
 
 func _on_level(l: int) -> void:
-	world.fx("ring", 5, position + Vector2(0, -10), 0, Color("ffe08a"), 14.0, 2.0); world.number(position, "Level %d" % l, Color("ffe08a"), true); Sfx.play("level_up"); G.toast.emit("Level %d. Spend your skill point: %s." % [l, G.key_name("skills")], "star")
+	world.fx("ring", 5, position + Vector2(0, -10), 0, Color("ffe08a"), 14.0, 2.0); world.number(position, "Level %d" % l, Color("ffe08a"), true); Sfx.play("level_up"); G.toast.emit("Level %d. A skill point and %d stat points to spend." % [l, int(DB.STAT_POINTS)], "star")
 
 func on_road() -> bool:
 	## 0.72.0: a road is quicker going than open country.
 	if not world.zone.is_empty(): return false
 	var g: int = world.ground_at(world.tile_of(position)); return g == world.gi.path or g == world.gi.bridge
 const ROAD_PACE := 1.12
-func speed() -> float: return SPEED * (ROAD_PACE if on_road() else 1.0) * (1.0 + G.bonus.speed / 100.0) * (1.0 + G.skill_v("swift") / 100.0) * (0.7 if chill_t > 0.0 else 1.0) * (0.2 if snare_t > 0.0 else 1.0) * (1.0 + (float(G.mount_def(G.mount()).get("speed", 0.0)) if riding else 0.0))
+func speed() -> float: return SPEED * (1.15 if zw_haste > 0.0 else 1.0) * (ROAD_PACE if on_road() else 1.0) * (1.0 + G.bonus.speed / 100.0) * (1.0 + G.skill_v("swift") / 100.0) * (0.7 if chill_t > 0.0 else 1.0) * (0.2 if snare_t > 0.0 else 1.0) * (1.0 + (float(G.mount_def(G.mount()).get("speed", 0.0)) if riding else 0.0))
 
 # ---- riding (0.53.0) ----
 func can_ride() -> String:
@@ -354,7 +358,7 @@ func _mount_draw(dt: float, inp: Vector2, row: int) -> void:
 	mount_pose(mount_back, mount_spr, mount_id, mount_f, row, mount_flip)
 	var gait := sin(mount_t * 16.0) if moving else 0.0                  # the rider rises and falls with the stride
 	rig.position = Vector2(0, -float(m.seat_f if row == 1 else m.seat) - hop + gait).round(); mount_spr.position = Vector2(0, -hop * 0.4).round(); mount_back.position = mount_spr.position
-	leg_cols = [Looks.look_tones(look, "legs"), Looks.look_tones(look, "boot") if worn_now[2] <= 0 else Looks.ramp_tones(SLEEVE_RAMP[worn_now[2]])]; seat_legs.position = rig.position + Vector2(0, -6); seat_legs.visible = true; seat_legs.queue_redraw()
+	leg_cols = [Looks.look_tones(look, "legs"), Looks.look_tones(look, "boot") if worn_now[2] <= 0 else Looks.metal_tones(int(worn_now[2]), SLEEVE_RAMP)]; seat_legs.position = rig.position + Vector2(0, -6); seat_legs.visible = true; seat_legs.queue_redraw()
 	if moving:
 		hoof_t -= dt
 		if hoof_t <= 0.0: hoof_t = 0.2; Sfx.play("step", 0.4, 0.15); world.fx("dust", 1, position + Vector2(-signf(vel.x) * 6.0, 1), 0, Color.WHITE, 6.0, 0.8)
@@ -382,7 +386,7 @@ func _physics_process(dt: float) -> void:
 	if world.freeze > 0.0 or world.hud == null: return
 	if riding and (dead or not world.zone.is_empty()): dismount()        # indoors and underground you are on foot
 	var locked: bool = world.hud.blocking()
-	iframes = max(0.0, iframes - dt); potion_cd = max(0.0, potion_cd - dt); empower = max(0.0, empower - dt); fury = max(0.0, fury - dt)
+	iframes = max(0.0, iframes - dt); potion_cd = max(0.0, potion_cd - dt); empower = max(0.0, empower - dt); fury = max(0.0, fury - dt); zw_haste = max(0.0, zw_haste - dt)
 	dash_max = 2 + (1 if int(G.state.player.level) >= 8 else 0) + (1 if G.has_study("wind") else 0) + (1 if G.has_relic("steppe") else 0)
 	snare_t = max(0.0, snare_t - dt); chill_t = max(0.0, chill_t - dt); rage_t = max(0.0, rage_t - dt); ward_flash = max(0.0, ward_flash - dt)
 	ambush_t = max(0.0, ambush_t - dt); blade_t = max(0.0, blade_t - dt); thorn_t = max(0.0, thorn_t - dt); thorn_flash = max(0.0, thorn_flash - dt)
@@ -516,7 +520,7 @@ func try_skill(i: int) -> bool:
 	if id == "mark" and foe == null: world.number(position, "No target", Color("ff8a7a")); Sfx.play("error", 0.25); return false
 	mana -= float(d.mana); skill_cd[id] = float(d.cd); calm_t = 0.0; buffered = 0.0
 	if state in [ATTACK, GUARD, CHARGE, STANCE]: state = MOVE
-	var v := G.skill_v(id); var power := G.weapon_damage() * (1.0 + G.skill_v("potency") / 100.0) * (rage_mult if rage_t > 0.0 else 1.0) * (1.0 + G.skill_v("kin") / 100.0 if summons > 0 else 1.0)
+	var v := G.skill_v(id); var power := G.weapon_damage() * (1.0 + G.skill_v("potency") / 100.0) * (1.0 + float(G.bonus.get("spell", 0.0)) / 100.0) * (rage_mult if rage_t > 0.0 else 1.0) * (1.0 + G.skill_v("kin") / 100.0 if summons > 0 else 1.0)
 	var wild := power * (1.0 + G.skill_v("pack") / 100.0)
 	if G.skill_rank("spellblade") > 0: blade_t = 6.0
 	match id:
@@ -703,6 +707,20 @@ func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
 	c.take_hit(dmg, dir * kb * (1.6 if heavy else 1.0) * (1.8 if el == "earth" else 1.0), crit, el)
 	if quake and is_instance_valid(c): c.stun(1.0)
 	if G.skill_rank("venom") > 0 and is_instance_valid(c): c.afflict("poison", G.weapon_damage() * G.skill_v("venom") / 100.0)
+	if G.zw_hand() != "" and is_instance_valid(c) and c.state != Creature.S_DEAD:      # 1.1.0: the zone's trick, on some blows
+		var pr: Array = G.weapon_now().proc
+		if randf() < float(pr[1]) * (0.5 if w == "dagger" else 1.0):   # daggers strike twice as often, so each blow has half the chance
+			var zc: Color = DB.ZONE_COL[String(G.weapon_now().zone)]; world.puff(c.position + Vector2(0, -c.radius), 5, zc, 12.0, 0.3)
+			match String(pr[0]):
+				"mend": hp = min(G.max_hp(), hp + G.max_hp() * 0.02)
+				"poison": c.afflict("poison", G.weapon_damage() * 0.22)
+				"mark": c.afflict("mark", 4.0, 0.25 if String(G.weapon_now().zone) == "crystal" else 0.2)
+				"chill": c.afflict("chill", 2.5)
+				"blind": c.afflict("blind", 0.9)
+				"haste": zw_haste = 3.0
+				"burn": c.afflict("burn", dmg * 0.14)
+				"leech": hp = min(G.max_hp(), hp + minf(G.max_hp() * 0.03, dmg * 0.06))
+				"root": c.afflict("root", 1.4)
 	match el:
 		"fire": c.ignite(dmg * 0.12)
 		"frost": c.chill = 2.5
@@ -727,7 +745,7 @@ func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
 	Sfx.play("crit" if crit else "hit", 0.8)
 	if big: Sfx.play("thud", 0.7)
 	if G.bonus.steal > 0.0: hp = min(G.max_hp(), hp + minf(dmg * minf(G.bonus.steal, DB.STEAL_CAP) / 100.0, G.max_hp() * DB.STEAL_HIT))      # 0.67.0: capped twice over
-	mana = min(G.max_mana(), mana + 1.5)
+	mana = min(G.max_mana(), mana + G.MANA_HIT * (0.5 if G.state.player.weapon == "dagger" else 1.0))
 
 func _bolt(dir: Vector2, coef: float, pierce: bool) -> void:
 	var p := Projectile.new(); p.world = world; p.friendly = true; p.vel = dir * 380.0; p.dmg = coef; p.pierce = pierce; p.position = position + Vector2(0, -9) + dir * 10.0; p.tex = "actors/w_bolt"
@@ -764,7 +782,7 @@ func take_hit(dmg: float, from: Vector2, source = null, status: Dictionary = {})
 	if (state == GUARD and facing_it and guard_t <= float(G.settings.parry)) or (state == STANCE and stance_t <= float(G.settings.parry) + 0.08):
 		parries += 1; _parry(source); return true
 	if state == GUARD and facing_it:
-		var cost: float = max(4.0, dmg * 0.55) * (0.5 if G.has_perk("bulwark") else 1.0)
+		var cost: float = max(3.0, dmg * 0.4) * (0.5 if G.has_perk("bulwark") else 1.0)
 		if mana >= cost:
 			blocks += 1; mana -= cost; knock = -to.normalized() * 70.0; Sfx.play("block", 0.8); world.shake = 1.5; empower = max(empower, 0.5)
 			world.puff(position + to.normalized() * 8.0 + Vector2(0, -8), 4, Color("d8f4ff")); return true
@@ -816,10 +834,9 @@ func _potion() -> void:
 	Sfx.play("heal"); world.puff(position + Vector2(0, -10), 8, Color("8af0a0"), 16.0, 0.5)
 
 func _swap() -> void:
-	var owned: Array = G.state.player.owned
-	if owned.size() < 2: return
-	G.state.player.weapon = owned[(owned.find(G.state.player.weapon) + 1) % owned.size()]
-	G.recalc(); refresh_weapon(); G.changed.emit(); Sfx.play("ui_open", 0.6)
+	var was := G.zw_hand() + String(G.state.player.weapon) + str(G.wgrade())
+	G.swap_weapon()
+	if was != G.zw_hand() + String(G.state.player.weapon) + str(G.wgrade()): refresh_weapon(); Sfx.play("ui_open", 0.6)
 
 # ------------------------------------------------------------------ looks
 func _draw() -> void:

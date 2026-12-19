@@ -91,6 +91,14 @@ static func finish(ci: CanvasItem, card: Dictionary, win: Rect2, t: float, v: in
 		for i in 7:                                               # and a few clean four-point glints
 			var px := win.position.x + 6 + (i * 47 + int(t * 30.0)) % int(win.size.x - 12); var py := win.position.y + 6 + (i * 29) % int(win.size.y - 12)
 			if (i + int(t * 5.0)) % 3 == 0: ci.draw_rect(Rect2(px - 2, py, 5, 1), Color("fff2dc")); ci.draw_rect(Rect2(px, py - 2, 1, 5), Color("fff2dc")); ci.draw_rect(Rect2(px, py, 1, 1), Color("ffffff"))
+	if String(card.get("promo", "")) != "":                        # 1.1.0: a promo found out in the world: stars drifting over the picture, and its stamp
+		for i in 9:
+			var sx := win.position.x + 5 + (i * 37 + int(t * 12.0)) % int(win.size.x - 10); var sy := win.position.y + 5 + (i * 23 + int(t * 7.0)) % int(win.size.y - 10)
+			var on := (i + int(t * 4.0)) % 3 != 0
+			if on: ci.draw_rect(Rect2(sx - 1, sy, 3, 1), Color("fff2c0")); ci.draw_rect(Rect2(sx, sy - 1, 1, 3), Color("fff2c0"))
+		var sp := Vector2(win.position.x + 4, win.end.y - 14)
+		ci.draw_rect(Rect2(sp, Vector2(31, 11)), INK0); ci.draw_rect(Rect2(sp + Vector2(1, 1), Vector2(29, 9)), Color("e6b832")); ci.draw_rect(Rect2(sp + Vector2(1, 1), Vector2(29, 1)), Color("fec665"))
+		ci.draw_string(DB.fonts["Jersey10-Regular"], sp + Vector2(0, 9), "PROMO", HORIZONTAL_ALIGNMENT_CENTER, 31, 12, INK0)
 	if v >= 2 and t < 1.0:                                         # rare and better: a slow band of light across the picture
 		var sx := roundf(win.position.x + t * (win.size.x + 40.0) - 20.0)
 		for k in 2:
@@ -179,6 +187,7 @@ func _draw() -> void:
 	var fin := String(card.get("finish", ""))
 	var gl: String = ("Mint " if card.get("mint", false) else "") + ({"foil": "Foil", "holo": "Holo"}.get(fin, "" if card.get("mint", false) else String(DB.GRADE[String(card.get("grade", "living"))][0])))
 	if card.has("q"): gl = ({"foil": "Foil ", "holo": "Holo "}.get(fin, "")) + String(DB.QUALITY[clampi(int(card.q), 1, 5)])      # a card off your own line says how well it was made
+	if String(card.get("promo", "")) != "": gl = "Promo"
 	var footc := LIGHT if full else Color("146169")
 	if DB.BIOME.has(s.biome): draw_colored_polygon(PackedVector2Array([Vector2(11, 209), Vector2(14, 212), Vector2(11, 215), Vector2(8, 212)]), INK0); draw_colored_polygon(PackedVector2Array([Vector2(11, 210), Vector2(13, 212), Vector2(11, 214), Vector2(9, 212)]), DB.BIOME[s.biome].col)
 	draw_string(f, Vector2(17, 217), gl, HORIZONTAL_ALIGNMENT_LEFT, 62, fit(f, gl, 62.0, [16, 14, 13]), footc)

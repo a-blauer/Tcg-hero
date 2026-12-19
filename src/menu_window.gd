@@ -28,7 +28,9 @@ func _init(h, start: String) -> void:
 	hud = h; tab = "Goals" if start == "Journal" else start; codex_biome = G.state.start_biome
 	frame("", 620, 344)
 	title_label.visible = false; sub_label.visible = false                 # 0.90.0: the lit tab is the page's name: nothing is said twice
-	for n in NAV: add_tab(String(n[0]), go.bind(String(n[0])), String(n[1]), G.key_name(String(n[2])) if String(n[2]) != "" else "")
+	for n in NAV:
+		var tb := add_tab(String(n[0]), go.bind(String(n[0])), String(n[1]), G.key_name(String(n[2])) if String(n[2]) != "" else "")
+		if String(n[0]) == "Gear": tb.text = "Hero"; tb.tooltip_text = "Hero: class, stats and what you wear"      # 1.1.0: the page is the hero's own now (its name in the code stays as it was)
 	tab_keys(); rebuild()
 
 func go(t: String) -> void:
@@ -41,6 +43,7 @@ func _sync_tabs() -> void:
 		var t := String(bt.get_meta("tab")); bt.set_pressed_no_signal(t == tab)
 		var badge := 0
 		if t == "Skills": badge = max(0, G.skill_points()) + G.perks_ready()
+		elif t == "Gear": badge = G.stat_points()
 		elif t == "Goals": badge = G.milestones().filter(func(m): return m.ready).size()
 		GameWindow.badge(bt, badge)
 
@@ -53,7 +56,7 @@ func refresh() -> void:
 	var cards_worth: int = G.state.cards.reduce(func(acc, c): return acc + G.card_value(c), 0)
 	var figs: Array = {
 		"Bag": [],
-		"Gear": [[int(round(G.weapon_damage())), "damage"], [int(G.max_hp()), "health"]],
+		"Gear": [],
 		"Cards": [[G.state.cards.size(), "cards"], [Coin.s(cards_worth), "gold worth"]],
 		"Skills": [[max(0, G.skill_points()), "points to spend" if skills_view == "combat" else "skill points"], [int(G.state.player.level), "level"]],
 		"Essence": [],
@@ -64,7 +67,7 @@ func refresh() -> void:
 	var holder := body; body = page                                    # the page fills itself in as it always has, into its own box
 	match tab:
 		"Bag": _bag()
-		"Gear": _gear_page()
+		"Gear": GearUI.page(self)
 		"Cards": _cards()
 		"Essence": _essence()
 		"Codex": _codex()
@@ -94,6 +97,8 @@ func _bag() -> void:
 	var views := UIKit.hbox(3); pills_here(views)
 	for vw in [["bag", "Carrying"], ["stock", "Shop stock"]]:
 		var vb := UIKit.button(String(vw[1]), func(): bag_view = String(vw[0]); Sfx.play("ui_click", 0.7); rebuild(), "Pill"); vb.toggle_mode = true; vb.set_pressed_no_signal(bag_view == String(vw[0])); vb.custom_minimum_size.x = 76; views.add_child(vb)
+	var gear_n: int = GearUI.pack().size()                              # 1.1.0: weapons and armor are things you carry too: their tiles are on the Hero page
+	var gb := UIKit.button("Weapons and armor  %d" % gear_n, func(): go("Gear"), "Pill"); gb.tooltip_text = "Everything you wear and wield, on the Hero page"; gb.name = "GearLink"; views.add_child(gb)
 	var list := UIKit.vbox(4); left.add_child(UIKit.fill(list))
 	if not stock_v:                                                  # 0.75.0: the bag itself: its slots, each holding one stack, and the empty ones
 		var packs_n: int = G.bag().packs.size(); var head := UIKit.hbox(6); list.add_child(head)
@@ -171,7 +176,8 @@ func _bag() -> void:
 	if made_at.is_empty() and goes.is_empty(): right.add_child(UIKit.note("Used for building, and sold on the square."))
 
 # ------------------------------------------------------------------ gear
-var gear_sel := "weapon"
+var gear_sel := "all"
+var hero_item := ""
 func _gear_page() -> void:
 	## On the left, what you have on: the weapon and five places for armour. Click a place: on the right, everything you own that goes there.
 	var cols := columns([226, 0]); var left: VBoxContainer = cols[0]; var right: VBoxContainer = cols[1]

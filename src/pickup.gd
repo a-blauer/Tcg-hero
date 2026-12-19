@@ -22,7 +22,7 @@ var glint_col := Color.WHITE
 func _ready() -> void:
 	add_to_group("net_pick")
 	var sh := Sprite2D.new(); sh.texture = FxDraw.shadow(12.0); sh.z_index = -1; add_child(sh)
-	spr = Sprite2D.new(); spr.texture = DB.icon("cards" if item == "card" else item); spr.offset = Vector2(0, -6); add_child(spr)
+	spr = Sprite2D.new(); spr.texture = DB.icon("cards" if item == "card" else ("shield" if item == "gear" else item)); spr.offset = Vector2(0, -6); add_child(spr)
 	glint_col = FxDraw.c("foam", 2); glint_t = randf() * 2.0
 	if item == "gold": glint_col = FxDraw.c("magic_gold", 4)
 	if item == "card":
@@ -30,6 +30,10 @@ func _ready() -> void:
 		if int(inst.v) >= 1:
 			var au := DB.aura_sprite(DB.AURA_COL[int(inst.v)], 20.0, 8.0); au.position = Vector2(0, 0); add_child(au); move_child(au, 0)
 			FxDraw.glow(self, Vector2(0, -6), DB.AURA_COL[int(inst.v)], 0.35, 0.5)
+	if item == "gear":                                                 # 1.1.0: a piece of zone gear lies in a pool of the zone's own light
+		var gid := String(inst.id); var zc: Color = DB.ZONE_COL.get(DB.item_zone(gid), Color.WHITE)
+		spr.texture = DB.icon(GearUI.icon_of(gid)); glint_col = zc.lightened(0.4)
+		var au3 := DB.aura_sprite(zc, 24.0, 10.0); add_child(au3); move_child(au3, 0); FxDraw.glow(self, Vector2(0, -6), zc, 0.5, 0.6)
 	if item == "essence":
 		var ec: Color = DB.ESSENCE_COL[int(inst.get("g", 1))]
 		spr.modulate = ec; glint_col = ec.lightened(0.4)
@@ -78,7 +82,7 @@ func _physics_process(dt: float) -> void:
 func _room() -> bool:
 	## Whether the one walking over it can carry it: there is always room for gold and old cards.
 	if item == "essence": return G.bag().packs.size() < G.essence_cap()
-	if item in ["gold", "card"]: return true
+	if item in ["gold", "card", "gear"]: return true
 	return G.bag_room(item) > 0
 static var told := {}          # the kinds of thing the player has already been told there is no room for, until there is room again
 func _full() -> void:
@@ -89,6 +93,10 @@ func _full() -> void:
 func _collect() -> bool:
 	if item == "card":
 		G.make_card(inst); world.number(position, "Old card: " + G.inst_name(inst), DB.RARITY_COL[inst.v].lightened(0.3)); G.toast.emit("Found an old card: %s." % G.inst_name(inst), "cards")
+	elif item == "gear":                                               # 1.1.0: a piece of the zone's gear: yours if you lack it, sold off for gold if you have one
+		var gid := String(inst.id); var gname := G.gear_name(gid); var zc: Color = DB.ZONE_COL.get(DB.item_zone(gid), Color.WHITE)
+		if G.gain_gear(gid): world.number(position, gname, zc.lightened(0.3)); G.toast.emit("Found %s. It is in your pack." % gname, "shield"); Sfx.play("equip", 0.7); world.fx("ring", 5, position + Vector2(0, -6), 0, zc, 18.0, 1.2)
+		else: var sc := G.gear_scrap(gid); G.gain(sc); world.hud.got("gold", sc); G.toast.emit("Another %s: sold for %s gold." % [gname, Coin.s(sc)], "gold")
 	elif item == "gold": G.gain(int(inst.get("n", 1))); world.hud.got("gold", int(inst.get("n", 1)))
 	elif item == "essence":
 		if not G.add_essence(inst.get("b", G.state.start_biome), int(inst.get("g", 1))): _full(); return false

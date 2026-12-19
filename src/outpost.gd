@@ -331,7 +331,7 @@ static func ground(w: World, b: String, key: String, t: Vector2i) -> void:
 static func build(w: World, b: String, key: String, t: Vector2i, rng: RandomNumberGenerator) -> void:
 	## Stage 1: what stands in the yard.
 	var V := village(key)
-	if not V.is_empty(): _v_build(w, b, key, V, t); return
+	if not V.is_empty(): _v_build(w, b, key, V, t); menace(w, b, key, t, int(V.w) / 2, int(V.h) / 2, rng); return
 	var L: Dictionary = LAYOUTS.get(key, {})
 	if L.is_empty(): return
 	var z := style(b)
@@ -355,6 +355,23 @@ static func build(w: World, b: String, key: String, t: Vector2i, rng: RandomNumb
 					var q := t + Vector2i(int(part[2]), int(part[3])) + Vector2i(roundi(cos(a) * r * float(part[4])), roundi(sin(a) * r * float(part[5])))
 					if IslePlan._put(w, nm.call(String(props[rng.randi() % props.size()])), q, 3): placed += 1
 
+
+static func menace(w: World, b: String, key: String, t: Vector2i, hw: int, hh: int, rng: RandomNumberGenerator) -> void:
+	## 1.1.0: what makes a camp look like a place you should think twice about. Round all of it, a few tiles out from its edge, a broken ring of
+	## sharpened stakes, skulls on poles, the zone's banners and burning braziers, with a watchtower out at each corner; and in its middle the
+	## war drum, a totem and a heap of skulls. Nothing is set down in a road or in water, so the ways in stay open; the fires light it at night.
+	var z := style(b); IslePlan.cur = "%s menace %s" % [b, key]
+	var rx := float(hw) + 4.0; var ry := float(hh) + 3.0; var n := int((rx + ry) * PI / 3.4); var a0 := rng.randf() * TAU
+	var cycle := ["spikes", "skull_pole", "spikes", "brazier", "banner_" + z, "spikes", "skull_pole", "brazier"]
+	for i in n:
+		var a := a0 + TAU * i / float(n); var q := t + Vector2i(roundi(cos(a) * rx), roundi(sin(a) * ry))
+		if w.ground_at(q) == w.gi.path or w.ground_at(q + Vector2i(1, 0)) == w.gi.path or w.ground_at(q + Vector2i(-1, 0)) == w.gi.path: continue      # a way in
+		IslePlan._put(w, String(cycle[i % cycle.size()]), q, 3)
+	for c in [Vector2(-0.74, -0.74), Vector2(0.74, -0.74), Vector2(-0.74, 0.74), Vector2(0.74, 0.74)]:      # the watchtowers, out past the ring
+		IslePlan._put(w, "tower_" + z, t + Vector2i(roundi(c.x * (rx + 3.0)), roundi(c.y * (ry + 3.0))), 3)
+	for part in [["war_drum", Vector2i(-3, 2)], ["totem_hex" if b in ["swamp", "fungal", "desert", "barrens", "volcanic", "crystal"] else "totem_goblin", Vector2i(3, 2)], ["skull_heap", Vector2i(0, 4)]]:
+		IslePlan._put(w, String(part[0]), t + (part[1] as Vector2i), 1)
+	while not IslePlan.misses.is_empty() and String(IslePlan.misses.back()[0]) == IslePlan.cur: IslePlan.misses.pop_back()      # what found no room here is no fault of the map's
 
 static func _fort(w: World, z: String, t: Vector2i, hw: int, hh: int, gates: String) -> void:
 	## A palisade round the yard: a tower at each corner, the wall in three-tile pieces between them, and a gate in the middle of the south (and

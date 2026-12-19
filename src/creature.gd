@@ -89,6 +89,20 @@ var spark_t := 0.0
 var base_scale := 1.0        # 0.92.0: 1 whenever its size has a sheet of its own (sheet_for); the old scale only for a sheet not yet drawn
 var cell := 32               # 0.92.0: the frame size of the sheet it is drawn from (a giant's frames are bigger, drawn at that size)
 var foot_y := 0.0            # 0.92.0: the sprite's offset that puts its feet on the ground (before the hover bob and the knock)
+# 1.1.0: smarter groups. A patrol walks a route, its leader in front and the rest in file behind; an ambush lies hidden in tall grass until you
+# are close; a lookout stands apart from its party and, when it sees you, blows a horn that brings every enemy in earshot unless you stop it first.
+var route: Array = []          # a patrol leader's waypoints, walked round and round
+var route_i := 0
+var lead = null                # a patrol's follower: the one it walks behind
+var form_off := Vector2.ZERO   # and where behind it
+var lurk := false              # hidden in tall grass: not seen, not moving
+var lurk_t := 0.0              # the grass is shaking: it is about to spring
+var lurk_grass = null          # the patch it hides in (world.LurkPatch)
+var lookout := false
+var horn_t := 0.0              # blowing the horn: when this runs out the alarm is given
+var horned := false
+const HORN_TIME := 1.6
+const LURK_NEAR := 62.0
 var puppet := false           # playing together: another player's game runs this one, and this is only what it looks like here
 var net_id := ""
 var net_pos := Vector2.ZERO
@@ -339,6 +353,19 @@ func _live(dt: float) -> void:
 			burn_tick = 0.5; hp -= burn_dmg; world.number(position + Vector2(0, -radius), str(int(max(1.0, burn_dmg))), Color("ff8a2a")); show_bar = 3.0
 			if hp <= 0.0 and not spar: _die(); return
 	_tick_extra(dt)
+	if lurk and state != S_DEAD:                                     # 1.1.0: lying in the grass
+		if aggro: _spring(pl)                                         # struck, or its party was roused: up it comes
+		elif lurk_t > 0.0:
+			lurk_t -= dt
+			if lurk_t <= 0.0: _spring(pl)
+		elif not pl.dead and d < LURK_NEAR:
+			lurk_t = 0.6 if d > 26.0 else 0.25; Sfx.play("rustle", 0.8)
+			if lurk_grass != null and is_instance_valid(lurk_grass): lurk_grass.shake(0.7)
+		if lurk: return
+	if horn_t > 0.0 and state != S_DEAD:                              # 1.1.0: the lookout is blowing its horn: it stands and does nothing else
+		horn_t -= dt; face = 1.0 if to.x > 0.0 else -1.0; queue_redraw(); _look(dt, false)
+		if horn_t <= 0.0: horned = true; world.alarm(self); state = S_CHASE; cd = 0.6
+		return
 	var hunting := false
 	if sated > 0.0: sated -= dt
 	if is_foe and not aggro and not resident and sated <= 0.0 and state in [S_IDLE, S_WANDER]:        # left alone, an enemy does what it came for: it hunts
@@ -349,6 +376,15 @@ func _live(dt: float) -> void:
 			if tp.length() > radius + prey.radius + 7.0: goal = prey.position; state = S_WANDER; t = 1.0
 			elif prey_cd <= 0.0: prey_cd = 1.1; strike_t = 0.3; face = signf(tp.x) if absf(tp.x) > 1.0 else face; world.fx("slash", 5, position + Vector2(0, -radius * 0.6) + tp.normalized() * 10.0, tp.angle(), Color("ffd0c0"), 30.0, 0.45); prey.mauled(atk * 1.6, self)
 		else: prey = null
+	var hurry := false
+	if not aggro and not hunting and state in [S_IDLE, S_WANDER]:      # 1.1.0: on patrol
+		if not route.is_empty():
+			if position.distance_to(route[route_i]) < 12.0: route_i = (route_i + 1) % route.size()
+			goal = route[route_i]; state = S_WANDER; t = 2.0
+		elif lead != null and is_instance_valid(lead) and lead.state != S_DEAD and not lead.aggro:
+			var spot: Vector2 = lead.position + Vector2(form_off.x * -lead.face, form_off.y)
+			if position.distance_to(spot) > 9.0: goal = spot; state = S_WANDER; t = 1.0; hurry = position.distance_to(spot) > 22.0
+			elif state == S_WANDER: state = S_IDLE; t = 0.4
 	match state:
 		S_IDLE:
 			if t <= 0.0:
@@ -359,7 +395,7 @@ func _live(dt: float) -> void:
 		S_WANDER:
 			var g := goal - position
 			if g.length() < 6.0 or t <= 0.0: state = S_IDLE; t = randf_range(1.0, 3.0)
-			else: move = g.normalized() * spd * (0.85 if hunting else 0.45)
+			else: move = g.normalized() * spd * (0.85 if hunting else (0.8 if hurry else 0.45))
 			_notice(d, pl)
 		S_CHASE:
 			if pl.dead or d > 300.0: calm()
@@ -448,7 +484,11 @@ func _live(dt: float) -> void:
 
 func _notice(d: float, pl) -> void:
 	if pl.dead: return
-	var r := 96.0 + (30.0 if G.is_night() else 0.0)
+	var r := 96.0 + (30.0 if G.is_night() else 0.0) + (70.0 if lookout else 0.0)
+	if lookout and not horned and not aggro and horn_t <= 0.0 and temper == "hostile" and d < r:      # 1.1.0: a lookout does not run at you: it raises the horn
+		horn_t = HORN_TIME; Sfx.play("horn", 0.9, 0.03); show_bar = 3.0
+		G.tip("lookout", "A lookout is raising its horn. Strike it down before it blows.")
+		return
 	if (temper == "hostile" and d < r) or (aggro and d < 200.0):
 		if state != S_CHASE and randf() < 0.6: Sfx.play(DB.CRY[sp.plan], 0.45, 0.25)
 		if state != S_CHASE: cd = min(cd, 0.4)
@@ -779,6 +819,19 @@ func stun(time: float, own := false) -> void:
 	if is_boss and not own: return                                   # 0.55.0: a boss or an alpha is stunned only by its own exhaustion (see _attack), never by a shout, a parry or a hook
 	tele = {}; state = S_STUN; t = time * (0.6 if armor else 1.0); spr.position.y = 0.0; kv = -dir * 80.0
 
+func hide_in(grass) -> void:
+	## 1.1.0: lie down in a patch of tall grass. Nothing of it shows until it springs.
+	lurk = true; lurk_grass = grass; visible = false; roam = 0.0
+func _spring(pl) -> void:
+	## 1.1.0: out of the grass at whoever came close: a short leap, and its whole party with it.
+	lurk = false; lurk_t = 0.0; visible = true; aggro = true; state = S_CHASE; cd = 0.55
+	var to: Vector2 = pl.position - position
+	if to.length() > 34.0: position = world.slide(position, to.normalized() * minf(26.0, to.length() - 30.0), radius * 0.6, fly)
+	world.fx("dust", 4, position, 0, Color.WHITE, 16.0, 1.4); world.puff(position + Vector2(0, -6), 8, Color("8fd06a"), 22.0, 0.5); Sfx.play(DB.CRY[sp.plan], 0.6, 0.2)
+	show_bar = 3.0; world.band_alert(self)
+	if lurk_grass != null and is_instance_valid(lurk_grass): lurk_grass.shake(0.5)
+	G.tip("ambush", "Tall grass that shakes is hiding something. Go round, or be ready.")
+
 func calm() -> void:
 	aggro = false; tele = {}
 	if state != S_DEAD and state != S_TAMING:
@@ -842,6 +895,7 @@ func _take_hit(dmg: float, knock: Vector2, crit: bool, el := "") -> void:
 		dmg = min(dmg, 90.0)
 		if hp - dmg < 40.0: hp = max_hp
 	if not aggro: world.band_alert(self)                               # hit one of a band and the rest come too
+	if horn_t > 0.0: horn_t = minf(HORN_TIME, horn_t + 0.3)            # 1.1.0: a blow knocks the horn from its mouth for a moment
 	if mark_t > 0.0: dmg *= 1.0 + mark_more
 	if blind > 0.0: crit = true
 	hp -= dmg; flash = 0.07 if not crit else 0.11; show_bar = 4.0; recoil = 1.0 if not armor else 0.5; recoil_dir = signf(knock.x) if absf(knock.x) > 1.0 else recoil_dir
@@ -921,6 +975,9 @@ func _die_now() -> void:
 	for i in n: world.drop_item("essence", position + Vector2(randf_range(-8, 8), randf_range(-4, 4)), {"b": where, "g": strength})
 	if world.zone.is_empty() and DB.BIOMES.has(where) and is_foe and not is_boss and not spar:      # 0.97.0: only a foe's; a wild creature's soul is not taken      # 0.61.0: out in a harder zone, a kill may also give essence of the gentler zones behind you
 		for e in G.extra_essence(where, 0.0, int(sp.tier)): world.drop_item("essence", position + Vector2(randf_range(-10, 10), randf_range(-5, 5)), e)
+	if (is_foe or is_boss) and not spar and DB.ZONE_SETS.has(where):      # 1.1.0: the zone's own armor and weapons, now and then: more often from an elder or a leader, most often from a boss
+		var gid := G.roll_gear(where, "boss" if is_boss else ("lead" if int(sp.tier) >= 3 or inst.mods.has("elder") or inst.mods.has("giant") else "foe"))
+		if gid != "": world.drop_item("gear", position + Vector2(randf_range(-8, 8), 2), {"id": gid})
 	if is_boss:
 		for i in randi_range(2, 4): world.drop_item("paper", position + Vector2(randf_range(-12, 12), 0))
 		world.boss_fell(self)
@@ -1051,6 +1108,18 @@ func _draw() -> void:
 		var w := 2.0 * roundf((18.0 + radius) / 2.0); draw_rect(Rect2(-w / 2 - 1, top - 1, w + 2, 4), Color("1a1220"))      # 0.92.0: an even width, so the bar sits on whole pixels
 		draw_rect(Rect2(-w / 2, top, ceilf(w * clampf(hp / max_hp, 0.0, 1.0)), 2), Color("6ae0d0") if weak else Color("e04848"))
 	_plate(top)
+	if lookout and state != S_DEAD:                                  # 1.1.0: a lookout carries its party's pennant on its back, so you can pick it out
+		var px := roundf(-face * (radius * 0.5 + 2.0)); var py := roundf(-drawn_h - 9.0)
+		draw_rect(Rect2(px - 1, py - 1, 3, drawn_h * 0.6 + 10.0), Color("1a1220")); draw_rect(Rect2(px, py, 1, drawn_h * 0.6 + 8.0), Color("8a5a34"))
+		var wv := 1.0 if int(anim * 5.0) % 2 == 0 else 0.0; var fd := -face
+		draw_colored_polygon(PackedVector2Array([Vector2(px, py - 1), Vector2(px + fd * 10.0, py + 2 + wv), Vector2(px, py + 7)]), Color("1a1220"))
+		draw_colored_polygon(PackedVector2Array([Vector2(px + fd, py), Vector2(px + fd * 8.0, py + 2 + wv), Vector2(px + fd, py + 5)]), Color("d8362f") if not horned else Color("7a6a6a"))
+	if horn_t > 0.0 and state != S_DEAD:                              # raising the alarm: a gauge filling over it, and the sound going out from it
+		var hk := 1.0 - horn_t / HORN_TIME; var hw := 22.0
+		draw_rect(Rect2(-hw / 2 - 1, top - 8, hw + 2, 5), Color("1a1220")); draw_rect(Rect2(-hw / 2, top - 7, ceilf(hw * hk), 3), Color("ffd24a"))
+		for i in 3:
+			var hr := roundf(radius + 6.0 + fmod(anim * 26.0 + i * 9.0, 27.0))
+			FxDraw.ring(get_canvas_item(), Vector2(face * 6.0, -drawn_h * 0.55), hr, hr, 1, FxDraw.c("magic_gold", 3, clampf(1.0 - (hr - radius - 6.0) / 27.0, 0.0, 1.0) * 0.8), -0.7 if face > 0.0 else PI - 0.7, 0.7 if face > 0.0 else PI + 0.7)
 	var sf := stun_frac()
 	if sf > 0.0:                                                     # 0.90.0: the run of blows toward a stun, as a gold ring on the ground that fills, and fades as the run goes cold (it was "12 / 30 hits" written on the boss bar)
 		var fade := clampf((4.0 - hit_gap) / 1.5, 0.0, 1.0); var rr := radius + 16.0      # the front half of a ring on the ground, outside its glow, filling left to right like a gauge: the back half would be hidden behind it

@@ -23,6 +23,7 @@ func setup(i: Dictionary, k: String, mark := "") -> CardThumb:
 		if Ring.rules_text(st) != "": tip += "\n" + Ring.rules_text(st)      # 0.91.0: its keywords and ability, and what each keyword means
 		for g in Ring.glossary(st.kw): tip += "\n  " + String(g)
 		for m in i.mods: tip += "\n" + CardView.trait_text(m)
+		if String(i.get("promo", "")) != "": tip += "\nPromo: found in %s. There is no other." % String(DB.biome_info(String(i.promo)).name)
 		if i.get("reprint", false): tip += ("\nReprint: sells for %d%% of a first print" % int(G.REPRINT_WORTH * 100.0)) if float(i.get("bonus", 1.0)) < 0.7 else "\nReprint"
 		if k == "card" and i.has("q"): tip += "\n%s work" % String(DB.QUALITY[clampi(int(i.q), 1, 5)]) + ("\n" + CardMake.words(i) if CardMake.made(i) else "")
 		if k == "card": tip += "\n" + DB.GRADE[i.grade][0] + ("  " + String(DB.FINISH[i.finish][0]) if String(i.get("finish", "")) != "" else "") + ("  Graded %d" % int(i.slab) if int(i.get("slab", 0)) > 0 else "") + ("\nWorn. Restore it for full value" if i.get("worn", false) else "") + ("\nAged %d nights: +%d%%" % [int(i.laid), int(G.vintage(i) * 100.0)] if int(i.get("laid", 0)) > 0 else "") + ("\n%s magic paper: +%d%%" % [String(DB.RARITY[int(i.magic)]), int(G.magic_of(i) * 100.0)] if int(i.get("magic", 0)) > 0 else "") + "\nWorth %s gold" % Coin.s(G.card_value(i)) + "\nMarket today: %s gold (%s)" % [Coin.s(G.market_price(i)), String(G.demand_word(G.mkey(i))[0]).to_lower()]
@@ -83,5 +84,8 @@ static func face(ci: CanvasItem, inst: Dictionary, kind := "card") -> void:
 		var hc := [Color("fd8b7f"), Color("f6c469"), Color("fee5b9"), Color("93ea9b"), Color("84bffb"), Color("c599fb")]
 		for k in 6: ci.draw_rect(Rect2(2 + k * 6, 2, 6, 1), hc[k]); ci.draw_rect(Rect2(2 + k * 6, 49, 6, 1), hc[5 - k])
 		ci.draw_line(Vector2(6, 32), Vector2(24, 6), Color(0.8, 1, 1, 0.35), 2.0)
+	if String(inst.get("promo", "")) != "":                                                  # 1.1.0: a promo: gold along its edges, and a star in the picture's corner
+		ci.draw_rect(Rect2(2, 2, 36, 1), Color("e6b832")); ci.draw_rect(Rect2(2, 49, 36, 1), Color("e6b832"))
+		ci.draw_rect(Rect2(28, 28, 9, 9), ink); ci.draw_texture_rect(DB.icon("star"), Rect2(29, 29, 7, 7), false)
 	if kind == "card" and int(inst.get("q", 3)) >= 5: ci.draw_rect(Rect2(5, 33, 5, 1), Color("fff2dc")); ci.draw_rect(Rect2(7, 31, 1, 5), Color("fff2dc"))      # pristine: it catches the light
 	if int(inst.get("slab", 0)) > 0: ci.draw_rect(Rect2(13, 0, 14, 10), ink); ci.draw_rect(Rect2(14, 1, 12, 8), Color("d0deff")); ci.draw_string(f, Vector2(14, 9), str(int(inst.slab)), HORIZONTAL_ALIGNMENT_CENTER, 12, 16, ink)

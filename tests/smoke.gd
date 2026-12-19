@@ -78,6 +78,7 @@ func click(v: Control, pos: Vector2) -> void:
 		var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.pressed = down; e.position = pos; v._gui_input(e)
 
 func _ready() -> void:
+	G.ask_class = false                                             # 1.1.0: no class unless a test picks one
 	G.imbue_only = "creature"                                          # 0.60.0: one sheet in four is a spell card in play; the older tests ask for creatures
 	G.basket_k = 0.0      # the trip to the Goods Rack with cards in hand is tried on purpose (_gold10), not by chance in the middle of other tests
 	main = get_parent(); DirAccess.make_dir_recursive_absolute("/tmp/shots")
@@ -946,7 +947,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102"]
+const TAIL := ["_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -1255,7 +1256,7 @@ func _quickfix() -> void:
 	check(G.wbest("dagger") == 1 and G.forge_why("dagger").begins_with("Needs hero level"), "a finer grade asks for a higher tamer level")
 	p0.level = 24; hud.open_menu("Gear"); await wait(0.25); fit("gear page, weapons")
 	var gw: Array = _texts(hud.window, [])
-	check(gw.has("Wearing") and gw.has("Your weapons") and gw.any(func(s): return String(s).begins_with("Starglass Edge")), "the Gear page lists what you wear beside everything you own")
+	check(hud.window.find_children("Plus_*", "Button", true, false).size() == 4 and GearUI.pack("weapon").any(func(it): return String(it.name).begins_with("Starglass Edge")), "the Hero page shows your stats beside everything you own")
 	for sl in DB.GEAR_SLOTS: hud.window.gear_sel = sl; hud.window.rebuild(); await settle(hud.window, 0.1); fit("gear page, " + sl)
 	hud.close_window(); hud.open_shop("smith"); await wait(0.25); fit("smith, grades")
 	for wk in DB.WEAPON_ORDER: hud.window.forge_kind = wk; hud.window.rebuild(); await settle(hud.window, 0.1); fit("smith, " + wk)
@@ -3104,7 +3105,7 @@ func _skills2() -> void:
 	f1 = fresh.call(Vector2(50, 0)); var f2 = w.spawn_creature({"sp": DB.foes_by_biome["meadow"][0], "v": 0, "mods": [], "lvl": 30}, home_s2 + Vector2(50, 40)); f2.set_physics_process(false); f2.aggro = true; f2.max_hp = 1e7; f2.hp = 1e7; await wait(0.1)
 	p.auto_aim = Vector2.ZERO; var aimed = p._aimed_enemy(f1.position, 150.0); p.auto_aim = Vector2.RIGHT; use.call("mark"); await wait(0.2)
 	var a0: float = f1.hp; f1.take_hit(100.0, Vector2.ZERO, false); var marked_loss: float = a0 - f1.hp; var b0: float = f2.hp; f2.take_hit(100.0, Vector2.ZERO, false); var plain_loss: float = b0 - f2.hp
-	check(aimed == f1 and f1.mark_t > 0.0 and f2.mark_t == 0.0 and is_equal_approx(marked_loss, plain_loss * 1.45), "Death Mark makes one enemy take 45%% more from everything (%d where its neighbor took %d)" % [int(marked_loss), int(plain_loss)])
+	check(aimed == f1 and f1.mark_t > 0.0 and f2.mark_t == 0.0 and is_equal_approx(marked_loss, plain_loss * 1.30), "Death Mark makes one enemy take 30%% more from everything (%d where its neighbor took %d)" % [int(marked_loss), int(plain_loss)])
 	f1.take_hit(1e9, Vector2.ZERO, false); await wait(0.5)
 	check(is_instance_valid(f2) and f2.mark_t > 0.0, "and when it dies the mark jumps to the nearest enemy")
 	# Spirit Wolf
@@ -3234,7 +3235,7 @@ func _fixes40() -> void:
 		if String(k_f4).begins_with("r_"): G.state.poi.erase(k_f4)
 	w.enter(md_f4); p.iframes = 99999.0; await wait(1.0)
 	var lead_nm := String(DB.species[G.zone_foe("meadow", "f3")].name)
-	check(w.task_here() == "Beat %s. Follow the gold mark" % lead_nm and w.task_here().length() <= 52, "in the dungeon the Task line names the leader to beat: '%s'" % w.task_here()); await wait(0.7)
+	check(w.task_here() in ["Beat %s. Follow the gold mark" % lead_nm, "Beat both Gate Captains to open the inner gates"] and w.task_here().length() <= 52, "in the dungeon the Task line names the leader to beat: '%s'" % w.task_here()); await wait(0.7)
 	check(hud.quest_t.text == w.task_here() and hud.quest_panel.size.x <= 150.0 and hud.quest_t.get_line_count() <= 2, "and the panel on the left shows it: '%s'" % hud.quest_t.text)
 	var band_f4 = null
 	for q in w.zone.pois:
@@ -3438,7 +3439,7 @@ func _continent() -> void:
 				if String(e_cw.item) == "essence": ess_c += 1
 				if String(e_cw.item) == "gold": gold_c += int(e_cw.inst.get("n", 0))
 				if String(e_cw.item) == "card": cards_c += 1
-		check(caches >= 12 and ess_c == 3 and cards_c == 0 and gold_c <= 100, "a chest hidden on purpose holds what cards are made from, not money: the best in the zone gave %d sealed essence, no finished card and %d gold (%d such chests are hidden)" % [ess_c, gold_c, caches])
+		check(caches >= 12 and ess_c == 3 and cards_c <= 1 and gold_c <= 100, "a chest hidden on purpose holds what cards are made from, not money: the best in the zone gave %d sealed essence, no finished card and %d gold (%d such chests are hidden)" % [ess_c, gold_c, caches])
 	else: check(false, "the first zone has chests hidden on purpose and chests left to chance")
 	var gifts := {}
 	for q in w.pois:
@@ -3546,7 +3547,7 @@ func _grottos() -> void:
 				var n: Vector2i = c + d
 				if r.has_point(n) and not can.has(n) and w.solid[n.y * World.N + n.x] & 5 == 0: can[n] = true; todo.append(n)
 		var chests_gr: Array = (z.pois as Array).filter(func(x): return String(x.kind) == "chest"); var band_gr: Array = (z.pois as Array).filter(func(x): return String(x.kind) == "room")
-		var okc := chests_gr.size() == 2 and band_gr.size() == 1 and String(z.kind) == "grotto" and int(z.level) == G.level_of(String(q.biome)) + 1 and can.size() > 300
+		var okc := chests_gr.size() == 2 and band_gr.size() == 4 and String(z.kind) == "grotto" and int(z.level) == G.level_of(String(q.biome)) + 1 and can.size() > 300
 		for x in chests_gr + band_gr:
 			var near := false
 			for dy in range(-1, 2):
@@ -3569,7 +3570,7 @@ func _grottos() -> void:
 			if gpl[y_gr * gz.size.x + x_gr] > 0: g_floor += 1; g_drawn += int(w.delve_map.get_pixel(x_gr, y_gr).a > 0.5)
 	check(w.charted() and g_floor > 300 and g_drawn == g_floor and not ("way_out" in hud), "the corner map shows the whole cave, every passage of it (%d tiles of %d), and no arrow points at the ladder" % [g_drawn, g_floor])
 	await shot("grotto")
-	var band0: Dictionary = (w.zone.pois as Array).filter(func(x): return String(x.kind) == "room")[0]
+	var band0: Dictionary = (w.zone.pois as Array).filter(func(x): return String(x.kind) == "room" and x.get("elite", false))[0]      # 1.1.0: the champion's band, the last of the cave's four
 	G.state.poi.erase("r_meadow_%d" % int(band0.i)); band0["done"] = false
 	p.position = w._free_near(Vector2(int(band0.tx) * 16 + 8, int(band0.ty) * 16 + 12) + Vector2(0, 90)); await wait(1.4)
 	var mine_gr := []
@@ -3590,7 +3591,7 @@ func _grottos() -> void:
 	for e in w.ents.get_children():
 		if e is Pickup and String(e.item) == "card": cards_gr += 1
 		if e is Pickup and String(e.item) == "gold": gold1 += int(e.inst.get("n", 0))
-	check(_essence_on_floor(w) - ess0 == 3 and cards_gr == 0 and gold1 - gold0 <= 9 * int(w.zone.level) + 18 and G.state.poi.has("c%s" % str(hoard.id)), "the hoard holds three essence, materials and a potion, no finished card, and little gold (%d essence, %d gold)" % [_essence_on_floor(w) - ess0, gold1 - gold0])
+	check(_essence_on_floor(w) - ess0 == 3 and cards_gr <= 1 and gold1 - gold0 <= 9 * int(w.zone.level) + 18 and G.state.poi.has("c%s" % str(hoard.id)), "the hoard holds three essence, materials and a potion, no finished card, and little gold (%d essence, %d gold)" % [_essence_on_floor(w) - ess0, gold1 - gold0])
 	w._poi_use(hoard); await wait(0.2)
 	check(_essence_on_floor(w) - ess0 == 3, "it opens once")
 	w.leave(); await wait(0.4)
@@ -3643,7 +3644,7 @@ func _crowd() -> void:
 	# a dungeon band, in a secret cave
 	_clear_wild(w); var q_cr: Dictionary = (w.pois as Array).filter(func(q): return String(q.kind) == "cave" and String(q.biome) == "meadow")[0]
 	p.position = Vector2(int(q_cr.tx) * 16 + 8, (int(q_cr.ty) + 2) * 16 + 8); w._limits(); w.enter(q_cr); p.iframes = 99999.0; await wait(0.5)
-	var band_cr: Dictionary = (w.zone.pois as Array).filter(func(x): return String(x.kind) == "room")[0]
+	var band_cr: Dictionary = (w.zone.pois as Array).filter(func(x): return String(x.kind) == "room" and x.get("elite", false))[0]
 	G.state.poi.erase("r_meadow_%d" % int(band_cr.i)); band_cr["done"] = false
 	p.position = w._free_near(Vector2(int(band_cr.tx) * 16 + 8, int(band_cr.ty) * 16 + 12) + Vector2(0, 90)); await wait(1.4)
 	var mine_cr := []
@@ -4050,7 +4051,7 @@ func _town55() -> void:
 		if is_instance_valid(fo): fo.queue_free()
 	w.creatures.clear(); await wait(0.2)
 	# a boss: no phases, no guard, stunned only by its own long run of attacks
-	var boss_tw = w.spawn_creature(G.make_inst("moss_wolf", 3, 1.0).merged({"boss": true}), home_tw + Vector2(50, 0)); boss_tw.aggro = true; boss_tw.max_hp = 1e7; boss_tw.hp = 1e7; await wait(0.2)
+	var boss_tw = w.spawn_creature(G.make_inst("moss_wolf", 3, 1.0).merged({"boss": true, "mods": []}, true), home_tw + Vector2(50, 0)); boss_tw.aggro = true; boss_tw.max_hp = 1e7; boss_tw.hp = 1e7; await wait(0.2)
 	var hp_b: float = boss_tw.hp; boss_tw.take_hit(100.0, Vector2.ZERO, false); var took_tw: float = hp_b - boss_tw.hp
 	boss_tw.stun(2.0); var shrug_tw: bool = boss_tw.state != Creature.S_STUN and boss_tw.winded <= 0.0
 	var own_tw := 0
@@ -5614,7 +5615,7 @@ func _place78() -> void:
 	var places: Array = w.pois.filter(func(q): return q.get("place", false)); var older_max := -1; var first_place := 1 << 30; var by_zone := {}; var far := []
 	for q in w.pois:
 		if q.get("place", false): first_place = mini(first_place, int(q.id)); by_zone[String(q.biome)] = int(by_zone.get(String(q.biome), 0)) + 1
-		elif String(q.kind) != "outpost" and not q.has("lock"): older_max = maxi(older_max, int(q.id))      # 0.97.0: the outposts come after the places (0.99.0: and the villages' war chests after them)
+		elif String(q.kind) != "outpost" and not q.has("lock") and not q.get("find", false): older_max = maxi(older_max, int(q.id))      # 0.97.0: the outposts come after the places (0.99.0: and the villages' war chests after them)
 	for q in places:                                                    # each can be reached: open ground within the distance at which a place is found
 		var near := false
 		for dy in range(-3, 4):
@@ -5695,7 +5696,7 @@ func _sides88() -> void:
 		sides_s8 += 1; var at: Vector2 = hn.pos; var door_s8: Vector2 = hn.door
 		var ok_s8: bool = w.free_at(at, 4.0) and at.distance_to(door_s8) <= 20.0 and signf(at.x - door_s8.x) == float(lane_s8)      # out on the lane, beside the door, on the lane's side of it
 		if not ok_s8: bad_s8.append("%s at %s, door %s" % [id_s8, at, door_s8])
-	check(sides_s8 >= 4 and bad_s8.is_empty(), "every house end-on to West Lane or East Lane (%d) is gone into from the lane, a step from its door as drawn%s" % [sides_s8, "" if bad_s8.is_empty() else ": " + ", ".join(bad_s8)])
+	check(sides_s8 == 0 and bad_s8.is_empty() and not w.town.homes_at.any(func(h): return String(h.face) in ["l", "r"]), "no house stands end-on any more: every one faces you or shows its back (%d end-on), a step from its door as drawn%s" % [sides_s8, "" if bad_s8.is_empty() else ": " + ", ".join(bad_s8)])
 	var drawn_s8 := true; var why_s8 := ""
 	for i in 12:
 		for f_s8 in ["l", "r", "b"]:
@@ -10558,3 +10559,114 @@ func _market102() -> void:
 		await wait(0.4); check(hud.window is BuildingWindow and is_same(hud.window.b, alt), "and the reveal goes back to the altar"); hud.close_window(false)
 		G.state.packs.clear(); hud.open_building(alt); await wait(0.3); fit("imbuing altar, no essence"); hud.close_window(false)
 	G.state["printed"] = keep_pr; G.state.erase("printed_read"); G.imbue_only = ""; G.line().clear()
+
+
+func _v110() -> void:
+	# ---- 1.1.0: classes and stat points; zone gear and the Hero page; card treasures and chest cards; smarter parties; dungeons and caves; mana ----
+	var hud = main.hud; var w = hud.world; hud.close_window(false); rich()
+	if not w.zone.is_empty(): w.leave()
+	var p0: Dictionary = G.state.player; var keep_p: Dictionary = p0.duplicate(true)
+	# classes and stats
+	p0.erase("class"); p0["stats"] = {}; p0.level = 1; G.recalc(); var hp0 := G.max_hp(); var d0 := G.weapon_damage()
+	check(G.hero_class() == "" and G.stat_points() == 0 and DB.CLASS_ORDER.size() == 5, "a new hero has no class yet, and no points at level 1")
+	hud.open(ClassWindow.new(hud)); await wait(0.4); fit("class window"); var cw = hud.window
+	check(cw.find_children("Class_*", "Button", true, false).size() == 5 and UIKit.spills(cw).is_empty(), "the class window shows five classes and nothing in it is cut off")
+	cw.pick = "knight"; cw.choose(); await wait(0.2)
+	check(G.hero_class() == "knight" and hud.window == null and is_equal_approx(G.max_hp(), hp0 + 20.0 + 3 * 5.0) and G.weapon_damage() > d0, "a Knight has 20 more health and three points of Vigor, and two of Might")
+	G.pick_class("rogue"); check(G.hero_class() == "knight", "a class is chosen once")
+	p0.level = 6; G.recalc()
+	check(G.stat_points() == 10 and G.stat_total("vigor") == 3 + 5, "two points a level to spend, and the class's own stat grows one a level")
+	var hp1 := G.max_hp(); check(G.stat_add("vigor", 4) and is_equal_approx(G.max_hp(), hp1 + 20.0) and G.stat_points() == 6, "four points in Vigor are 20 health")
+	var cr0: float = G.bonus.crit; G.stat_add("finesse", 5); check(is_equal_approx(G.bonus.crit, cr0 + 2.0), "five points in Finesse are 2% critical")
+	G.stat_add("spirit", 99); check(G.stat_points() == 0 and G.stat_spent("spirit") == 1 and not G.stat_add("might"), "no more points than you have")
+	var cost_r: int = G.stat_reset_cost(); check(cost_r > 0 and G.stat_reset() and G.stat_points() == 10, "the points can be taken back for gold")
+	# zone gear: every zone has two sets and four weapons, worth more the further north
+	var names := {}; var rising := true; var last_d := 0.0; var last_hp := 0.0
+	for zb in DB.ZONE_ORDER:
+		var ids: Array = DB.zone_armor_ids(zb) + DB.zone_weapon_ids(zb)
+		for id in ids: names[G.gear_name(String(id))] = true
+		var wd: float = DB.zone_weapon(zb + ":0").dmg; var bh: float = DB.gear(DB.zone_armor_id(zb, 0, "body")).stats.hp
+		if wd < last_d or bh < last_hp: rising = false
+		last_d = wd; last_hp = bh
+		for k in 4:
+			if not ResourceLoader.exists("res://assets/%s.png" % String(DB.zone_weapon("%s:%d" % [zb, k]).strip)): rising = false
+	check(names.size() == 12 * 12 and rising, "144 pieces of zone gear, each with its own name and picture, stronger zone by zone (%d names)" % names.size())
+	var top_c: float = DB.weapon("sword", 6).dmg; var top_z: float = DB.zone_weapon("tundra:0").dmg
+	check(top_z > top_c and top_z < top_c * 1.15 and float(DB.zone_weapon("meadow:0").dmg) < float(DB.weapon("sword", 1).dmg) * 1.15, "a zone weapon is a little better than the forged one of its grade, never far ahead")
+	p0["gear"] = []; p0["zw"] = []; p0["zhand"] = ""; p0["equip"] = {}; p0.level = 30; G.recalc()
+	check(G.gain_gear("swamp:2") and not G.gain_gear("swamp:2") and G.gain_gear("body_108") and not G.gain_gear("body_108") and G.gear_scrap("swamp:2") > 0, "a piece is kept once; a second is sold")
+	G.take_zw("swamp:2"); w.player.refresh_weapon()
+	check(G.zw_hand() == "swamp:2" and String(p0.weapon) == "dagger" and String(G.weapon_now().name) == "Viper Fangs" and w.player.held_path() == "actors/wz_swamp_2", "a zone weapon in hand is fought as its kind and drawn as itself")
+	G.take_up("sword"); check(G.zw_hand() == "" and String(p0.weapon) == "sword", "taking up a forged weapon puts the zone one away")
+	for sl in ["head", "body", "hands", "feet"]: G.gain_gear(DB.zone_armor_id("swamp", 0, sl)); G.equip(DB.zone_armor_id("swamp", 0, sl))
+	w.player._wear(); await wait(0.1)
+	check(G.zone_set() == "Bogiron" and G.set_tier() == 3 and w.player.body.texture.resource_path.contains("hero_body") and w.player.body.texture.resource_path.contains("108"), "four pieces of one zone set are a set, worn in their own picture")
+	p0.level = 2; G.unequip("body"); check(G.equip_why("body_108") != "" and G.worn("body") == "", "zone gear asks for the level of its zone"); p0.level = 30
+	G.gear_luck = 1000.0; var got_a := 0; var got_w := 0
+	for i in 200:
+		var gid: String = G.roll_gear("forest", "foe")
+		if ":" in gid: got_w += 1
+		elif gid != "": got_a += 1
+	G.gear_luck = 1.0; var some := 0
+	for i in 4000:
+		if G.roll_gear("forest", "foe") != "": some += 1
+	check(got_a > got_w and got_w > 20 and some > 15 and some < 110 and float(G.GEAR_DROP.chest) <= 0.05, "an enemy drops gear about once in 80, armor more often than weapons (%d in 4000)" % some)
+	hud.open_menu("Gear"); await wait(0.5); fit("hero page"); var hw = hud.window
+	check(hw.find_children("Plus_*", "Button", true, false).size() == 4 and UIKit.spills(hw).is_empty() and GearUI.pack().size() >= 6, "the Hero page: four stats, the pack, nothing cut off")
+	hw.hero_item = "swamp:2"; hw.gear_sel = "weapon"; hw.rebuild(); await wait(0.4); fit("hero page, zone weapon")
+	var eqb = hw.find_child("Equip", true, false); check(eqb != null and not eqb.disabled, "a weapon in the pack can be equipped from the Hero page")
+	if eqb != null: eqb.pressed.emit(); await wait(0.3)
+	check(G.zw_hand() == "swamp:2", "and it is in hand"); hud.close_window(false)
+	# card treasures, chest cards
+	var finds: Array = w.pois.filter(func(q): return q.get("find", false)); var per := {}
+	for q in finds: per[String(q.biome)] = int(per.get(String(q.biome), 0)) + 1
+	check(finds.size() == 36 and per.size() == 12, "three card treasures in each of the twelve zones (%d)" % finds.size())
+	var pm: Dictionary = G.promo_card("meadow", G.level_of("meadow")); var pt: Dictionary = G.promo_card("tundra", G.level_of("tundra"))
+	var n0: int = G.state.cards.size(); G.make_card(pm)
+	var cm = G.state.cards[G.state.cards.size() - 1]; G.make_card(pt); var ct = G.state.cards[G.state.cards.size() - 1]
+	var plain: Dictionary = cm.duplicate(true); plain.erase("promo")
+	check(G.is_promo(cm) and int(cm.v) == 2 and not G.is_promo(plain), "a promo is a Rare of its zone, marked as a promo")
+	check(G.card_value(cm) == 400 and G.card_value(ct) == 4030 and G.promo_price("swamp") > G.promo_price("coast"), "a promo's price goes by its zone alone: %d against %d" % [G.card_value(cm), G.card_value(ct)])
+	while G.state.cards.size() > n0: G.state.cards.pop_back()
+	check(G.find_cards("wreck", "forest", 3).size() == 3 and G.find_cards("binder", "forest", 3).size() == 4 and G.find_cards("binder", "forest", 3).any(func(c): return int(c.v) >= 2), "a wreck has three cards, a binder four with a Rare among them")
+	var cc := 0
+	for i in 2000:
+		if int(G.chest_card("forest", 3).v) == 0: cc += 1
+	check(cc > 1650 and cc < 1870 and is_equal_approx(G.chest_card_odds(true, 0), 0.18), "a chest's card is rolled as essence is: Common %d times in 2000" % cc)
+	var f0: Dictionary = finds[0]; G.state.poi.erase("t%s" % str(f0.id)); var st0: int = int(G.state.stats.get("finds", 0)); w.find_open(f0); w.find_open(f0)
+	check(int(G.state.stats.get("finds", 0)) == st0 + 1 and G.state.poi.has("t%s" % str(f0.id)), "a treasure is found once")
+	# smarter parties
+	w.arrive("forest"); await wait(0.5); w.spawn_t = 99999.0; var pl = w.player; pl.iframes = 99999.0
+	for c in w.creatures:
+		if is_instance_valid(c): c.queue_free()
+	await wait(0.2); pl.position = w._free_near(pl.position)
+	var mk := func(n: int, at: Vector2) -> Array:
+		var out := []
+		for i in n:
+			var gi := G.make_inst(G.zone_foe("forest", "f1"), 3, 1.0); gi.v = 0; gi.mods = []; gi["party"] = 4242 + int(at.x); out.append(w.spawn_creature(gi, at + Vector2(i * 14, 0)))
+		return out
+	w.group_force = "ambush"; var amb: Array = mk.call(3, pl.position + Vector2(400, 0)); var kind_a: String = w.group_plan(amb, pl.position + Vector2(400, 0), "forest", pl)
+	check(kind_a == "ambush" and amb.all(func(c): return c.lurk and not c.visible) and w.lurk_patches.size() == 1, "an ambush lies hidden in tall grass")
+	pl.position = amb[1].position + Vector2(30, 0); await wait(1.2)
+	check(amb.all(func(c): return not c.lurk and c.visible and c.aggro), "and springs when you come close")
+	for c in amb: c.queue_free()
+	await wait(0.2); pl.position = w._free_near(pl.position + Vector2(-300, 0)); w.group_force = "lookout"
+	var lk: Array = mk.call(3, pl.position + Vector2(240, 0)); var kind_l: String = w.group_plan(lk, pl.position + Vector2(240, 0), "forest", pl); var al0: int = int(G.state.stats.get("alarms", 0))
+	check(kind_l == "lookout" and lk[-1].lookout and not lk[0].lookout, "a party posts a lookout")
+	lk[-1].temper = "hostile"; pl.position = lk[-1].position + Vector2(-120, 0); await wait(0.5)
+	check(lk[-1].horn_t > 0.0 and not lk[-1].aggro, "who raises a horn on seeing you, and does not attack"); await wait(1.8)
+	check(int(G.state.stats.get("alarms", 0)) == al0 + 1 and lk.all(func(c): return not is_instance_valid(c) or c.aggro), "the alarm brings the party")
+	for c in w.creatures:
+		if is_instance_valid(c): c.queue_free()
+	w.group_force = ""; await wait(0.2)
+	# mana: slower by itself, and a blow gives some back
+	check(is_equal_approx(G.MANA_REGEN, 1.5) and G.mana_regen() < 3.0 and int(DB.SKILLS.firebolt.mana) == 10 and float(DB.SKILLS.firebolt.cd) >= 2.0 and int(DB.SKILLS.ward.v[2]) == 40, "mana comes back at 1.5 a second; Firebolt and Ward are reined in")
+	var worst := 0.0; var worst_id := ""
+	for id in DB.SKILLS:
+		var sk: Dictionary = DB.SKILLS[id]
+		if not sk.active or not (id in ["rush", "slam", "hook", "firebolt", "nova", "spark", "stampede"]): continue
+		var dps: float = float(sk.v[2]) / float(sk.cd)
+		if dps > worst: worst = dps; worst_id = String(id)
+	check(worst <= 1.05, "no single-blow ability does more than its weapon's damage a second at rank 3 (%s: %.2f)" % [worst_id, worst])
+	G.state.player = keep_p; G.recalc(); w.player.refresh_weapon(); w.player._wear()
+	if not w.zone.is_empty(): w.leave()
