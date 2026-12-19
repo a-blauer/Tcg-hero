@@ -4274,8 +4274,8 @@ func _cards59() -> void:
 	check(Ring.atk_of(s, 0, n_cn) == a0 + 1 and Ring.atk_of(s, 0, b_cn) == ab0 + 1, "Banner: its bearer and the creatures beside it have +1 attack")      # 0.91.0: against what it had before (a Rally or Pack beside it counts too)
 	# fields
 	Ring.cast(s, 1, give.call(s, 1, "full_moon"), [-1, -1]); check(String(s.field) == "full_moon" and Ring.atk_of(s, 0, n_cn) == a0 + 2, "Full Moon is a field: every creature, on both sides, has +1 attack")
-	Ring.cast(s, 0, give.call(s, 0, "drought"), [-1, -1]); n_cn.hp = 1; var ph: int = int(s.hp[0])
-	var dr_f := String(s.field); var dr_atk: int = Ring.atk_of(s, 0, n_cn); var dr_mend: String = Ring.can_cast(s, 0, give.call(s, 0, "mend"), [0, 0]); var dr_tonic: bool = Ring.cast(s, 0, give.call(s, 0, "tonic"), [-1, -1])
+	Ring.cast(s, 0, give.call(s, 0, "drought"), [-1, -1]); var dr_atk: int = Ring.atk_of(s, 0, n_cn); n_cn.hp = 1; var ph: int = int(s.hp[0])      # 0.99.2: its attack read at full health (an Enraged creature hurt strikes for 2 more)
+	var dr_f := String(s.field); var dr_mend: String = Ring.can_cast(s, 0, give.call(s, 0, "mend"), [0, 0]); var dr_tonic: bool = Ring.cast(s, 0, give.call(s, 0, "tonic"), [-1, -1])
 	check(dr_f == "drought" and dr_atk == a0 + 1 and dr_mend != "" and dr_tonic and int(s.hp[0]) == ph, "a new field replaces the old one; in a Drought nothing heals (%s, attack %d of %d, mend: %s, tonic cast %s, health %d of %d)" % [dr_f, dr_atk, a0 + 1, dr_mend, str(dr_tonic), int(s.hp[0]), ph])
 	Ring.cast(s, 1, give.call(s, 1, "fog"), [-1, -1]); check(Ring.can_cast(s, 0, give.call(s, 0, "spark"), [1, 0]) != "" and not Ring.targets(s, 0, Ring.spell_card("banner")).is_empty() == (String(s.units[0][0].gear) == ""), "in Fog no spell can pick a creature; gear can still be put on")
 	put.call(s, 1, 0); s.aura[1] = ["war_drum"]; s.trap[1] = ["hush"]; check(Ring.cast(s, 0, give.call(s, 0, "dispel"), [-1, -1]) and String(s.field) == "" and (s.aura[1] as Array).is_empty() and (s.trap[1] as Array).is_empty(), "Dispel clears the field, the rival's traps and their newest utility card (Hush does not stop it: it clears Hush)")
