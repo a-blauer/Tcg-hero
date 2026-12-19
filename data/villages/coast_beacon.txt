@@ -83,7 +83,7 @@ things
 |                                                            |
 |               L                                    ^       |
 |          u         u                      l    sl          |
-|                              Z                       ^     |
+|                    C         Z                       ^     |
 |            s  B  s                         u               |
 |     S                                g            ^        |
 |                                  z                         |

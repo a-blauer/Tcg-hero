@@ -84,7 +84,7 @@ things
 |                                      1       M                 |
 |               L                                                |
 |          I         I                         s                 |
-|                                                                |
+|                    C                                           |
 |            s  B  s                 9       7          7        |
 | a                                                              |
 |                                                    g           |

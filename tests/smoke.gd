@@ -10310,8 +10310,8 @@ func _villages99() -> void:
 			var i_v9: int = (int(lk_v9.ty) + dy) * World.N + int(lk_v9.tx) + dx
 			if w.placed.has(i_v9) and not w.kept.has(i_v9): stray_v9 += 1
 	var V_ww: Dictionary = Outpost.village("forest_webwood"); var trees_v9 := 0
-	for dy in int(V_ww.h):
-		for dx in int(V_ww.w):
+	for dy in range(3, int(V_ww.h) - 3):                                  # its edge, three tiles deep, is left to blend with the wood
+		for dx in range(3, int(V_ww.w) - 3):
 			var id_w: String = String(w.placed.get((int(lk_v9.ty) - int(V_ww.h) / 2 + dy) * World.N + int(lk_v9.tx) - int(V_ww.w) / 2 + dx, ""))
 			var ch_w: String = String(V_ww.things[dy])[dx] if dx < String(V_ww.things[dy]).length() else " "
 			if id_w.begins_with("tree_") and ch_w == " ": trees_v9 += 1

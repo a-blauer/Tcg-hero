@@ -80,7 +80,7 @@ things
 |                               L                                |
 |                          I         I                           |
 |                                                                |
-|                                                                |
+|                                     C                          |
 |       R          g         s  B  s         g          R        |
 |                                                                |
 |                                                                |

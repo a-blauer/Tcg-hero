@@ -61,7 +61,9 @@ class Map:
 
     # ---- what stands
     def put(s, ch, *pts):
-        for x, y in pts: s.t[y][x] = ch
+        for x, y in pts:
+            if s.t[y][x] != ' ' and s.t[y][x] != ch: print('  ! %s: %s at %d,%d put over %s' % (s.key, ch, x, y, s.t[y][x]))
+            s.t[y][x] = ch
 
     def line(s, ch, x0, y0, x1, y1, step):
         """A row of the same piece, every `step` tiles from one end to the other (a wall, a fence)."""
@@ -553,7 +555,7 @@ def autumn_crowfields():
         for x in range(4, 25):
             if x % 7 != 3: m.put('!', (x, y))
     for y in range(31, 42, 2):
-        for x in range(4, 25, 2): m.put('0', (x + (y // 2) % 2, y))
+        for x in range(4, 24, 2): m.put('0', (x + (y // 2) % 2, y))
     for y in (19, 22, 25, 28):
         for x in range(40, 52): m.put('!', (x, y))
     for y in range(34, 42, 2):
@@ -692,7 +694,7 @@ def coast_beacon():
     for (x, y) in ((38, 40), (33, 42), (43, 27)): m.put('&', (x, y))
     m.put('@', (42, 40), (44, 42)); m.put('8', (36, 36)); m.put('5', (34, 39))
     # ---- the chief's hall at the top of the lane
-    m.put('L', (15, 11)); m.put('C', (20, 12)); m.put('B', (15, 14)); m.put('n', (9, 7), (21, 7)); m.put('u', (10, 12), (20, 12))
+    m.put('L', (15, 11)); m.put('C', (20, 13)); m.put('B', (15, 14)); m.put('n', (9, 7), (21, 7)); m.put('u', (10, 12), (20, 12))
     # ---- the wreckers' homes along the lanes
     m.put('H', (25, 17), (6, 22)); m.put('R', (36, 21), (17, 26), (8, 32)); m.put('N', (24, 33), (36, 27)); m.put('p', (13, 21)); m.put('S', (5, 15))
     m.put('O', (30, 24)); m.put('e', (26, 24), (34, 24)); m.put('I', (30, 21))
@@ -1337,7 +1339,7 @@ def volcanic_roost():
     m.put('3', (14, 23), (29, 37), (50, 35)); m.put('&', (9, 23), (35, 37), (55, 35)); m.put('1', (18, 25), (25, 38), (46, 36))
     m.put('6', (9, 20), (19, 20), (24, 34), (36, 34), (44, 32), (56, 32))
     # ---- the hall on its platform
-    m.put('L', (32, 11)); m.put('C', (37, 12)); m.put('B', (32, 14)); m.put('U', (26, 7), (38, 7)); m.put('I', (27, 12), (37, 12))
+    m.put('L', (32, 11)); m.put('C', (38, 13)); m.put('B', (32, 14)); m.put('U', (26, 7), (38, 7)); m.put('I', (27, 12), (37, 12))
     # ---- the keepers' huts, the soul bench, the cages, the forge where the chains are mended
     m.put('R', (8, 9), (16, 10), (48, 9), (56, 12), (23, 41)); m.put('N', (42, 15), (22, 15)); m.put('8', (52, 18)); m.put('0', (57, 18))
     m.put('J', (10, 42)); m.put('j', (7, 41), (13, 41), (8, 44), (12, 44)); m.put('x', (40, 42), (44, 43)); m.put('X', (55, 42)); m.put('Q', (20, 28))
@@ -1371,7 +1373,7 @@ def volcanic_forge():
     m.put('9', (25, 25), (37, 25)); m.put('8', (22, 29), (28, 29), (34, 29), (40, 29)); m.put('0', (20, 24), (42, 24)); m.put('Q', (31, 23))
     m.put('+', (24, 31), (38, 31)); m.put('l', (31, 30))
     # ---- the hall
-    m.put('L', (31, 10)); m.put('C', (36, 11)); m.put('B', (31, 14)); m.put('U', (25, 6), (37, 6)); m.put('I', (26, 11), (36, 11))
+    m.put('L', (31, 10)); m.put('C', (37, 13)); m.put('B', (31, 14)); m.put('U', (25, 6), (37, 6)); m.put('I', (26, 11), (36, 11))
     # ---- the smiths' huts round the outside, the ore carts, the soul bench
     m.put('R', (7, 14), (55, 14), (8, 37), (54, 37)); m.put('H', (14, 9), (48, 9)); m.put('+', (58, 22), (5, 22)); m.put('k', (58, 30))
     m.put('J', (16, 42)); m.put('j', (13, 41), (19, 41), (14, 44), (18, 44)); m.put('x', (44, 42), (48, 43)); m.put('X', (54, 43)); m.put('p', (10, 31))
@@ -1598,7 +1600,7 @@ def tundra_seals():
     # ---- the shore: blubber pots, skin lines, fish racks
     m.put('9', (36, 14), (40, 22)); m.put('D', (34, 26), (44, 27)); m.put('8', (36, 30), (46, 30)); m.put('&', (52, 26)); m.put('1', (38, 10))
     # ---- the longhouse and the sealers' camp
-    m.put('L', (15, 11)); m.put('C', (20, 12)); m.put('B', (15, 14)); m.put('U', (9, 7), (21, 7)); m.put('I', (10, 12), (20, 12))
+    m.put('L', (15, 11)); m.put('C', (20, 13)); m.put('B', (15, 14)); m.put('U', (9, 7), (21, 7)); m.put('I', (10, 12), (20, 12))
     m.put('R', (6, 20), (14, 22), (22, 20), (8, 32), (20, 34), (48, 38), (56, 34)); m.put('H', (36, 40)); m.put('6', (12, 28)); m.put('p', (26, 28))
     m.put('J', (22, 42)); m.put('j', (19, 41), (25, 41), (20, 44), (24, 44)); m.put('x', (12, 40), (8, 42)); m.put('X', (58, 42))
     # ---- the shore's rocks, pines inland

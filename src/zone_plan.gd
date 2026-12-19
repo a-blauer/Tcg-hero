@@ -365,9 +365,9 @@ const DRAWN := {
 			["one", "tent_coast", 1050, 160], ["one", "crate", 1001, 169], ["one", "crate", 1019, 169], ["one", "barrel", 983, 169], ["one", "barrel", 1037, 169], ["one", "crate", 1040, 176], ["one", "lantern_post", 978, 186], ["one", "lantern_post", 1042, 152],
 			["cache", 1052, 182, 2], ["haunt", 1010, 169, 50, {"foe": "f1", "n": [3, 4], "up": 1}],
 			# ---- the drowned fort
-			["post", "coast_fort", 700, 130], ["shrine", 770, 66, "atk"], ["cache", 628, 68, 2], ["cache", 600, 72, 1],      # 0.97.0: the pirates hold the old fort
+			["post", "coast_fort", 700, 130], ["shrine", 770, 80, "atk"], ["cache", 628, 68, 2], ["cache", 600, 72, 1],      # 0.97.0: the pirates hold the old fort
 			# ---- the beacon head
-			["post", "coast_beacon", 1174, 110], ["shrine", 1236, 56, "crit"], ["cache", 1180, 176, 1],      # 0.97.0: the wreckers' false light
+			["post", "coast_beacon", 1174, 110], ["shrine", 1150, 58, "crit"], ["cache", 1180, 176, 1],      # 0.97.0: the wreckers' false light
 			# ---- the tide flats in the south-east
 			["strew", ["shell", "shell", "seagrass", "rock_beach", "seagrass"], 1060, 740, 52, 32, 170], ["rare", "Kingclaw", "tide_crab", 1062, 744], ["shrine", 1022, 712, "mana"], ["cache", 1112, 772, 2],
 			["haunt", 1060, 740, 70, {"foe": "mA", "n": [3, 5], "up": 1, "elder": true}],
@@ -415,7 +415,7 @@ const DRAWN := {
 			["track", [[458, 300], [380, 250], [300, 200], [262, 186]]],
 			["track", [[350, 770], [260, 720], [176, 652]]], ["track", [[176, 650], [170, 560], [150, 472], [150, 400], [200, 300], [226, 196]]],
 			["track", [[520, 650], [560, 720], [598, 772]]], ["boards", [[598, 772], [684, 772]]], ["boards", [[640, 746], [640, 800]]],
-			["track", [[610, 590], [700, 640], [800, 690], [900, 720], [940, 722]]], ["boards", [[1000, 706], [1000, 723]]],
+			["track", [[610, 590], [700, 640], [800, 690], [900, 720], [940, 722]]],
 			["track", [[838, 523], [900, 530], [980, 500], [1034, 476]]], ["boards", [[1050, 474], [1090, 474]]],
 			["track", [[880, 210], [960, 214], [1026, 212]]],
 			# ---- Southgate. Nothing hunts here
