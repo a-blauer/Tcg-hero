@@ -27822,7 +27822,7 @@
   "name": "The Hollow King",
   "biome": "boss",
   "plan": "golem",
-  "size": 96,
+  "size": 144,
   "tier": 6,
   "temper": "hostile",
   "attack": "slam",
@@ -27847,10 +27847,10 @@
   "flying": false,
   "boss": true,
   "box": [
-   26,
-   11,
-   40,
-   84
+   5,
+   3,
+   123,
+   139
   ]
  }
 ]
