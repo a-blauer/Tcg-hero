@@ -284,17 +284,17 @@ const DRAWN := {
 			["cache", 190, 298, 3], ["one", "skull_pole", 184, 310], ["one", "skull_pole", 196, 310], ["rare", "Carrion Jack", "foe_murdercrow", 156, 328], ["ring", ["bones", "bone_pile"], 156, 328, 7, 5, 6],
 			["cache", 118, 252, 1], ["haunt", 190, 300, 60, {"foe": "mA", "n": [3, 5], "up": 1, "elder": true}],
 			# ---- the burnt hamlet behind the Scarp
-			["post", "autumn_hamlet", 560, 222], ["shrine", 520, 266, "atk"], ["cache", 600, 262, 2],      # 0.97.0: the reavers camp in the farms they burned
-			["rare", "Cinderwing", "ember_owl", 604, 192], ["ring", "tree_charred0", 604, 192, 7, 5, 6],
+			["post", "autumn_hamlet", 560, 222], ["shrine", 520, 274, "atk"], ["cache", 600, 274, 2],      # 0.97.0: the reavers camp in the farms they burned
+			["rare", "Cinderwing", "ember_owl", 640, 192], ["ring", "tree_charred0", 640, 192, 7, 5, 6],
 			# ---- the Goldwood, and the glade in it
 			["clear", 300, 130, 100, 50], ["grove", ["tree_gold0", "tree_gold0", "tree_maple1"], 300, 130, 100, 50, 780], ["strew", ["grass_russet", "grass_russet", "bush_ember", "stump"], 300, 130, 96, 46, 200],
 			["ring", ["flower_y", "flower_r"], 300, 130, 9, 6, 18], ["shrine", 300, 128, "hp"], ["rare", "Emberbrush", "thorn_fox", 236, 154], ["ring", "fallen_log", 236, 154, 8, 6, 5], ["cache", 364, 98, 2],
 			["haunt", 250, 150, 64, {"foe": "mA", "n": [2, 3]}],
 			# ---- the Crowfields: pumpkins nobody picks, and the callers who watch them
-			["post", "autumn_crowfields", 1034, 250], ["scatter", ["reeds", "grass_russet"], 1110, 206, 15, 11, 16], ["cache", 1090, 290, 2],
+			["post", "autumn_crowfields", 1034, 250], ["scatter", ["reeds", "grass_russet"], 1110, 206, 15, 11, 16], ["cache", 1090, 302, 2],
 			["haunt", 1100, 120, 60, {"foe": "mA", "n": [3, 4], "up": 1}], ["cache", 1160, 84, 1], ["cache", 704, 62, 1],
 			# ---- the Cinder Mill and its pond
-			["post", "autumn_mill", 990, 612], ["scatter", ["reeds", "grass_russet"], 1012, 664, 17, 12, 16], ["cache", 1040, 600, 2],      # 0.97.0: burned by the reavers
+			["post", "autumn_mill", 990, 612], ["scatter", ["reeds", "grass_russet"], 1012, 664, 17, 12, 16], ["cache", 1062, 600, 2],      # 0.97.0: burned by the reavers
 			# ---- the stag's dell. Nothing hunts here
 			["wood", ["tree_maple0", "tree_maple1", "tree_gold0"], 1064, 448, 14, 8, 40], ["strew", ["flower_y", "flower_r", "flower_w", "grass_russet"], 1088, 420, 15, 15, 60],
 			["rare", "Goldhorn", "maple_stag", 1090, 420], ["spring", 1100, 408], ["cache", 1078, 408, 2], ["haunt", 1088, 420, 30, {"calm": true}],
@@ -355,7 +355,7 @@ const DRAWN := {
 			["rare", "The Sound Serpent", "sea_serpent", 1050, 490], ["strew", ["shell", "driftwood", "seagrass"], 1050, 488, 16, 7, 12], ["cache", 1086, 514, 2],
 			["haunt", 890, 410, 60, {"foe": "mA", "n": [3, 4]}],
 			# ---- Smugglers' Reach: the harpooners' camp, a wreck in the shallows, and the islet at the end of the bar
-			["post", "coast_reach", 196, 572], ["wet", "ship_moored", 214, 626], ["wet", "rowboat", 170, 616], ["wet", "lm_shipwreck", 150, 660], ["cache", 150, 540, 2],      # 0.97.0: the pirates' harbor
+			["post", "coast_reach", 196, 572], ["wet", "ship_moored", 214, 626], ["wet", "rowboat", 170, 616], ["wet", "lm_shipwreck", 150, 660], ["cache", 120, 540, 2],      # 0.97.0: the pirates' harbor
 			["cache", 120, 606, 3], ["strew", ["shell", "rock_beach", "driftwood"], 120, 604, 8, 5, 8],
 			# ---- the palm grove in the north-west. Nothing hunts here
 			["clear", 190, 210, 70, 40], ["grove", ["tree_palm0", "tree_palm1"], 190, 210, 70, 40, 440], ["strew", ["bush_sea", "seagrass", "shell"], 190, 210, 66, 36, 110], ["ring", ["flower_w", "flower_y"], 190, 208, 8, 6, 16], ["shrine", 190, 206, "hp"], ["spring", 201, 214], ["cache", 148, 182, 2], ["haunt", 190, 208, 44, {"calm": true}],
@@ -365,9 +365,9 @@ const DRAWN := {
 			["one", "tent_coast", 1050, 160], ["one", "crate", 1001, 169], ["one", "crate", 1019, 169], ["one", "barrel", 983, 169], ["one", "barrel", 1037, 169], ["one", "crate", 1040, 176], ["one", "lantern_post", 978, 186], ["one", "lantern_post", 1042, 152],
 			["cache", 1052, 182, 2], ["haunt", 1010, 169, 50, {"foe": "f1", "n": [3, 4], "up": 1}],
 			# ---- the drowned fort
-			["post", "coast_fort", 700, 130], ["shrine", 760, 90, "atk"], ["cache", 640, 90, 2], ["cache", 600, 72, 1],      # 0.97.0: the pirates hold the old fort
+			["post", "coast_fort", 700, 130], ["shrine", 770, 66, "atk"], ["cache", 628, 68, 2], ["cache", 600, 72, 1],      # 0.97.0: the pirates hold the old fort
 			# ---- the beacon head
-			["post", "coast_beacon", 1150, 110], ["shrine", 1200, 80, "crit"], ["cache", 1196, 150, 1],      # 0.97.0: the wreckers' false light
+			["post", "coast_beacon", 1174, 110], ["shrine", 1236, 56, "crit"], ["cache", 1180, 176, 1],      # 0.97.0: the wreckers' false light
 			# ---- the tide flats in the south-east
 			["strew", ["shell", "shell", "seagrass", "rock_beach", "seagrass"], 1060, 740, 52, 32, 170], ["rare", "Kingclaw", "tide_crab", 1062, 744], ["shrine", 1022, 712, "mana"], ["cache", 1112, 772, 2],
 			["haunt", 1060, 740, 70, {"foe": "mA", "n": [3, 5], "up": 1, "elder": true}],

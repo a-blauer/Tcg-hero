@@ -1,0 +1,116 @@
+# The Drowned Fort. Drawn by art_src/villages98.py: edit it there.
+name The Drowned Fort
+chief f2 Commodore Bilgewater
+legend A tree_palm0
+legend a tree_palm1
+legend z bush_sea
+legend Z drygrass
+legend v shell
+legend ^ rock_beach
+legend & driftwood
+legend 6 ruin_wall
+legend 7 ruin_keep
+legend 5 fish_rack
+legend 9 cannon
+legend 0 anchor
+legend 8 d_netrack
+legend Y try_pot
+legend Q beacon_false
+legend @ rowboat
+legend 1 ship_moored
+legend 3 lm_shipwreck
+legend q seagrass
+legend U banner_coast
+legend I anchor
+legend + barrel_stack
+legend 2 crates2
+ground
+|....ssssssssssssssssssssssssssssssssssssssssssssssssssss....|
+|....ssssssssssssssssssssssssssssssssssssssssssssssssssss....|
+|....ssssssssssssssssssssssssssssssssssssssssssssssssssss....|
+|....ssssssssssssssssssssssssssssssssssssssssssssssssssss....|
+|.......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.......|
+|.......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.......|
+|.......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.......|
+|.......~~~ssssssssssssssssssssssssssssssssssssssss~~~.......|
+|.......~~~ssssssssssssssssssssssssssssssssssssssss~~~.......|
+|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
+|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
+|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
+|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
+|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
+|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
+|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
+|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
+|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
+|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
+|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
+|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
+|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
+|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
+|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
+|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
+|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
+|.......~~~ssooooooooooooooooooooooooooooooooooo~ss~~~.......|
+|.......~~~ssooooooooooooooooooooooooooooooo~~~~~~s~~~.......|
+|.......~~~ssoooooooooooooooooooooooooooooo~~~~~~~~~~~.......|
+|.......~~~ssoooooooooooooooooooooooooooo~~~~~~~~~~~~~.......|
+|.......~~~ssoooooooooooooooooooooooooooo~~~~~~~~~~~~~.......|
+|.......~~~ssoooooooooooooooooooooooooooo~~~~~~~~~~~~~.......|
+|.......~~~ssooooooooooooooooooooooooooooo~~~~~~~~~~~~.......|
+|.......~~~ssooooooooooooooooooooooooooooo~~~~~~~~~~~~.......|
+|.......~~~sssssssssssssssssssssssssssssss~~~~~~~~~~~~.......|
+|.......~~~sssssssssssssssssssssssssssssssss~~~~~~~~~~.......|
+|.......~~~~~~~~~~~~~~~~~~~~~====~~~~~~~~~~~~~~~~~~~~~.......|
+|.......~~~~~~~~~~~~~~~~~~~~~====~~~~~~~~~~~~~~~~~~~~~.......|
+|.......~~~~~~~~~~~~~~~~~~~~~====~~~~~~~~~~~~~~~~~~~~~.......|
+|....ssssssssssssssssssssssssssssssssssssssssssssssssssss....|
+|....ssssssssssssssssssssssssssssssssssssssssssssssssssss....|
+|....ssssssssssssssssssssssssssssssssssssssssssssssssssss....|
+|....ssssssssssssssssssssssssssssssssssssssssssssssssssss....|
+|....ssssssssssssssssssssssssssssssssssssssssssssssssssss....|
+things
+|                                                            |
+|                a                           A               |
+|  A         &            v                               a  |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|                                                            |
+|            6     6     6          6     6                  |
+|                                                            |
+|     ^               9                      9               |
+|                         U           U                      |
+|          V       g                   g     M    V          |
+|                                                            |
+|               7        g      L           S                |
+|                                    C                       |
+|          V               u         u            V          |
+|                  j     j      B             g              |
+|             g       J                   H               A  |
+|                                                            |
+|  a       V        j   j      I     b            V          |
+|                N                     b g                   |
+|                                            9               |
+|                          e   O   e                         |
+|          V        g                    8        V          |
+|              5      N                                      |
+|                                  g         g               |
+|                           g         p   x                  |
+|          V     N         k                                 |
+|                                       M                    |
+|              g                  +   x         @      ^     |
+|             9         R           Y                        |
+|          V      M                                          |
+|                     g      s  s    x                       |
+|                                                            |
+|            6     6     6 T  G   T   6                      |
+|                                                            |
+|                                                            |
+|                                                            |
+|                           s    s                           |
+|                                                            |
+|  A     ^         8   @    i    i v               &      a  |
+|                                      @                     |
+|                             E                              |

@@ -67,7 +67,7 @@ def main(key, zone='meadow'):
             if nm not in props: probs.append('no art %s at %d,%d' % (nm, x, y)); continue
             m = props[nm]; items.append((y, x, nm))
             g = GROUND.get(gr[y][x] if x < len(gr[y]) else ' ')
-            if (g in ('water', 'rock') or (gr[y][x] == ' ' and nat and nat(x, y) in '~#^')) and gr[y][x] != '=' and nm not in ('rowboat', 'reeds', 'lily', 'pier', 'ship_moored', 'reeds_rush', 'seagrass'): probs.append('%s at %d,%d stands in %s' % (nm, x, y, g))
+            if (g in ('water', 'rock') or (gr[y][x] == ' ' and nat and nat(x, y) in '~#^')) and gr[y][x] != '=' and nm not in ('lm_shipwreck', 'rowboat', 'reeds', 'lily', 'pier', 'ship_moored', 'reeds_rush', 'seagrass'): probs.append('%s at %d,%d stands in %s' % (nm, x, y, g))
             cells = [(x, y)]
             if m.get('foot'):
                 fw, fh = m['foot']; x0 = x - (fw - 1) // 2; cells = [(xx, yy) for yy in range(y - fh + 1, y + 1) for xx in range(x0, x0 + fw)]

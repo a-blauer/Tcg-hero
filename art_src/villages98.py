@@ -51,6 +51,14 @@ class Map:
             for dx, c in enumerate(row):
                 if c != ' ': s.g[dy][dx] = ch if c == 'x' else c
 
+    def shore(s, ch, r=2.5, over='.'):
+        """A strip of `ch` along the world's water, r tiles deep (a beach, a muddy bank)."""
+        if not s.nat: return
+        wet = [(x, y) for y in range(s.h) for x in range(s.w) if s.nat[y][x] == '~']
+        for y in range(s.h):
+            for x in range(s.w):
+                if s.g[y][x] in over and not s.wet(x, y) and any((x - a) ** 2 + (y - b) ** 2 <= r * r for a, b in wet if abs(a - x) <= r and abs(b - y) <= r): s.g[y][x] = ch
+
     # ---- what stands
     def put(s, ch, *pts):
         for x, y in pts: s.t[y][x] = ch
@@ -79,7 +87,7 @@ class Map:
 
 
 MAPS = {}
-WETOK = ('rowboat', 'reeds', 'lily', 'pier', 'ship_moored', 'reeds_rush', 'seagrass')      # what may stand in the water
+WETOK = ('lm_shipwreck', 'rowboat', 'reeds', 'lily', 'pier', 'ship_moored', 'reeds_rush', 'seagrass')      # what may stand in the water
 
 
 def village(fn):
@@ -566,6 +574,140 @@ def autumn_crowfields():
     m.put('g', (14, 22), (22, 22), (27, 27), (38, 26), (44, 22), (20, 30), (34, 34), (8, 33), (16, 12), (44, 36), (55, 30), (48, 16), (58, 21), (6, 24), (29, 16))
     m.put('M', (56, 31), (12, 6), (50, 38))
     m.put('E', (32, 45))
+    return m
+
+
+
+# ============================================================================ THE TIDELANDS: the Goblin Pirates
+
+COAST = {'A': 'tree_palm0', 'a': 'tree_palm1', 'z': 'bush_sea', 'Z': 'drygrass', 'v': 'shell', '^': 'rock_beach', '&': 'driftwood', '6': 'ruin_wall',
+         '7': 'ruin_keep', '5': 'fish_rack', '9': 'cannon', '0': 'anchor', '8': 'd_netrack', 'Y': 'try_pot', 'Q': 'beacon_false', '@': 'rowboat',
+         '1': 'ship_moored', '3': 'lm_shipwreck', 'q': 'seagrass', 'U': 'banner_coast', 'I': 'anchor', '+': 'barrel_stack', '2': 'crates2'}
+
+
+@village
+def coast_reach():
+    """Smugglers' Reach: the pirates' harbour town on a cove. A palisade on the landward sides with the gate in the north; one street
+    from the gate down to the harbour, where two jetties run out into the cove and a ship lies at the longer one. The warehouses stand
+    along the east side of the street with the cages of what they caught off the reef, the captain's hall on its terrace to the west,
+    the crews' huts below it, and cannon on the beach facing the sea."""
+    m = Map('coast_reach', 64, 46, "Smugglers' Reach", chief='f2 Captain Saltgrin', legend=dict(COAST))
+    m.fill('.', 0, 0, 63, 45)
+    m.shore('s', 3.2)
+    m.fill('o', 14, 6, 30, 13)                                          # the captain's terrace
+    m.path(':', [(36, 0), (36, 31)], 1.4)                               # the street, down to the harbour
+    m.ell('s', 30, 33, 10, 3.5); m.path(':', [(22, 15), (36, 16)], 0.9); m.path(':', [(36, 22), (8, 23)], 0.9); m.path(':', [(36, 20), (56, 21)], 0.9)
+    m.fill('=', 10, 33, 11, 42); m.fill('=', 20, 37, 21, 44); m.fill('=', 12, 41, 19, 41)       # the jetties, out over the cove
+    # ---- the palisade, north and east, with the gate in the north
+    for x in range(5, 30, 3): m.put('W', (x, 2))
+    for x in range(44, 59, 3): m.put('W', (x, 2))
+    m.put('T', (2, 3), (61, 3), (32, 3), (40, 3)); m.put('G', (36, 2))
+    for y in range(7, 34, 3): m.put('V', (61, y))
+    for y in range(7, 28, 3): m.put('V', (1, y))
+    # ---- the captain's hall
+    m.put('L', (22, 11)); m.put('C', (27, 12)); m.put('B', (22, 14)); m.put('n', (15, 7), (29, 7)); m.put('u', (16, 12), (28, 12)); m.put('9', (17, 14))
+    # ---- warehouses and what is in them, east of the street
+    m.put('S', (42, 10), (48, 10), (54, 10)); m.put('k', (45, 12), (51, 12)); m.put('+', (57, 13)); m.put('2', (40, 13)); m.put('b', (40, 7), (57, 7))
+    m.put('x', (42, 25), (46, 25), (50, 25)); m.put('X', (55, 26)); m.put('P', (53, 32)); m.put('Y', (44, 18)); m.put('K', (49, 18))
+    # ---- the crews' huts and tents, west, the soul bench among them
+    m.put('H', (7, 19), (15, 19)); m.put('N', (26, 19), (5, 27)); m.put('R', (13, 28)); m.put('p', (22, 26)); m.put('D', (29, 25))
+    m.put('J', (40, 30)); m.put('j', (37, 29), (43, 29), (38, 33), (42, 33))
+    # ---- the harbour: the ship at the long jetty, boats, nets and fish drying, cannon facing the sea, the anchor
+    m.put('1', (16, 43)); m.put('@', (8, 37), (24, 40)); m.put('5', (26, 31), (16, 31)); m.put('8', (31, 36), (6, 31)); m.put('9', (4, 30), (33, 39))
+    m.put('0', (29, 34)); m.put('+', (13, 34)); m.put('k', (23, 35)); m.put('b', (24, 36))
+    # ---- palms and beach stones
+    for (x, y, c) in ((9, 9, 'A'), (4, 14, 'a'), (31, 17, 'A'), (58, 18, 'a'), (60, 38, 'A'), (47, 40, 'a'), (36, 43, 'A'), (2, 40, 'a')):
+        m.put(c, (x, y))
+    for (x, y) in ((28, 38), (3, 32), (40, 41), (52, 43)): m.put('^', (x, y))
+    for (x, y) in ((34, 36), (45, 37), (30, 41)): m.put('&', (x, y))
+    for (x, y) in ((19, 34), (39, 38), (33, 42), (7, 33)): m.put('v', (x, y))
+    for (x, y) in ((11, 15), (33, 8), (57, 23), (20, 22), (48, 35)): m.put('z', (x, y))
+    # ---- who lives here
+    m.put('s', (34, 4), (38, 4), (19, 14), (25, 14), (11, 35))
+    m.put('g', (10, 22), (18, 23), (28, 22), (40, 19), (47, 22), (54, 21), (44, 28), (32, 30), (21, 33), (27, 36), (10, 30), (50, 15), (36, 12), (5, 23))
+    m.put('M', (52, 35), (17, 29), (58, 29))
+    m.put('E', (36, 0))
+    return m
+
+
+@village
+def coast_fort():
+    """The Drowned Fort: an old sea fort half fallen, the sea let into its moat. The pirates have made it theirs: the broken curtain walls
+    still stand round the yard, the old keep in the north-west corner, a bridge over the moat to the south gate. Inside, the captain's
+    hall where the barracks were, tents in the yard, the guns on what is left of the walls, and the cages by the flooded corner."""
+    m = Map('coast_fort', 60, 44, 'The Drowned Fort', chief='f2 Commodore Bilgewater', legend=dict(COAST))
+    m.fill('.', 0, 0, 59, 43)
+    m.fill('~', 7, 4, 52, 38); m.fill('.', 10, 7, 49, 35)              # the moat, all round the fort, the sea let into it
+    m.ell('~', 46, 31, 6, 5, 0.1, 3)                                    # where the south-east corner fell in and flooded
+    m.fill('s', 10, 7, 49, 35); m.fill('o', 12, 9, 47, 33)              # the yard: old paving, sand blown over its edges
+    m.ell('~', 46, 31, 6, 5, 0.1, 3)
+    m.fill('=', 28, 36, 31, 39)                                         # the bridge to the gate
+    m.path(':', [(29.5, 43), (29.5, 40)], 1.3)
+    m.fill('s', 4, 0, 55, 3); m.fill('s', 4, 39, 55, 43)
+    # ---- the broken walls along the moat's inner edge
+    for x in (12, 18, 24, 35, 41): m.put('6', (x, 8))
+    for x in (12, 18, 24, 37): m.put('6', (x, 35))
+    for y in range(12, 33, 4): m.put('V', (10, y)); m.put('V', (49, y)) if y < 26 else None
+    m.put('T', (26, 35), (33, 35)); m.put('G', (29, 35)); m.put('7', (15, 14))
+    # ---- the hall where the barracks were
+    m.put('L', (31, 14)); m.put('C', (36, 15)); m.put('B', (31, 17)); m.put('U', (25, 11), (37, 11)); m.put('u', (26, 16), (36, 16))
+    # ---- the guns on the walls, the anchor, the yard's fire
+    m.put('9', (21, 10), (44, 10), (13, 31), (44, 22)); m.put('O', (30, 23)); m.put('e', (26, 23), (34, 23)); m.put('I', (30, 20))
+    # ---- the crews' tents and huts round the yard
+    m.put('N', (16, 21), (21, 25), (16, 28)); m.put('H', (41, 18)); m.put('R', (23, 31)); m.put('p', (37, 27)); m.put('S', (43, 14))
+    m.put('J', (21, 18)); m.put('j', (18, 17), (24, 17), (19, 20), (23, 20))
+    # ---- the flooded corner: cages over the water's edge, a boat, the try-pot boiling
+    m.put('x', (37, 30), (36, 33), (41, 27)); m.put('@', (47, 30)); m.put('Y', (35, 31)); m.put('8', (40, 24)); m.put('5', (14, 25))
+    m.put('k', (26, 28)); m.put('+', (33, 30)); m.put('b', (36, 20), (38, 21))
+    # ---- outside: the beach round the moat, palms, boats drawn up
+    for (x, y, c) in ((2, 2, 'A'), (57, 2, 'a'), (2, 20, 'a'), (57, 18, 'A'), (2, 41, 'A'), (57, 41, 'a'), (16, 1, 'a'), (44, 1, 'A')):
+        m.put(c, (x, y))
+    m.put('@', (22, 41), (38, 42)); m.put('8', (18, 41)); m.put('^', (5, 10), (54, 30), (8, 41)); m.put('&', (50, 41), (12, 2)); m.put('v', (34, 41), (25, 2))
+    m.put('i', (27, 41), (32, 41))
+    # ---- who lives here
+    m.put('s', (27, 39), (32, 39), (28, 33), (31, 33))
+    m.put('g', (18, 12), (24, 14), (38, 12), (45, 17), (19, 24), (27, 27), (34, 26), (40, 21), (14, 30), (21, 33), (44, 26), (13, 18))
+    m.put('M', (39, 29), (17, 32), (44, 12))
+    m.put('E', (29, 43))
+    return m
+
+
+@village
+def coast_beacon():
+    """Beacon Head: the wreckers' village on the headland. At the head's end the false beacon burns over the rocks, to bring ships in
+    onto them; one lies there now, broken in the shallows below. The wreckers' huts stand back from the cliff along a lane, their
+    salvage heaped on the beach, the chief's hall at the top of the lane, and their boats drawn up where the beach is safe."""
+    m = Map('coast_beacon', 60, 44, 'Beacon Head', chief='f2 Wrecker Mag', legend=dict(COAST))
+    m.fill('.', 0, 0, 59, 43)
+    m.shore('s', 3.0)
+    m.ell('o', 46, 10, 4, 3)                                            # the beacon's platform at the head's end
+    m.fill('o', 8, 6, 22, 13)
+    m.path(':', [(30, 43), (30, 22), (40, 14), (44, 11)], 1.3)          # the lane up from the gate to the beacon
+    m.path(':', [(30, 22), (15, 15)], 1.0); m.path(':', [(30, 30), (44, 34)], 0.9); m.path(':', [(30, 26), (10, 28)], 0.9)
+    for (x, y) in ((53, 3), (51, 5), (54, 7), (52, 11), (54, 13), (51, 15), (50, 19), (48, 22), (46, 25), (53, 18)): m.put('^', (x, y))     # the rocks the ships are brought onto
+    # ---- the false beacon, its fuel, the watchers
+    m.put('Q', (46, 9)); m.put('l', (43, 12), (49, 12)); m.put('U', (42, 7)); m.put('u', (44, 14))
+    # ---- the wreck in the shallows below, and what was taken off it
+    m.put('3', (52, 33)); m.put('k', (40, 30), (37, 38)); m.put('+', (38, 33)); m.put('2', (38, 36)); m.put('b', (35, 33), (36, 34))
+    for (x, y) in ((38, 40), (33, 42), (43, 27)): m.put('&', (x, y))
+    m.put('@', (42, 40), (44, 42)); m.put('8', (36, 36)); m.put('5', (34, 39))
+    # ---- the chief's hall at the top of the lane
+    m.put('L', (15, 11)); m.put('C', (20, 12)); m.put('B', (15, 14)); m.put('n', (9, 7), (21, 7)); m.put('u', (10, 12), (20, 12))
+    # ---- the wreckers' homes along the lanes
+    m.put('H', (25, 17), (6, 22)); m.put('R', (36, 21), (17, 26), (8, 32)); m.put('N', (24, 33), (36, 27)); m.put('p', (13, 21)); m.put('S', (5, 15))
+    m.put('O', (30, 24)); m.put('e', (26, 24), (34, 24)); m.put('I', (30, 21))
+    m.put('J', (20, 38)); m.put('j', (17, 37), (23, 37), (18, 40), (22, 40)); m.put('x', (12, 36), (8, 40)); m.put('X', (25, 42))
+    m.put('9', (40, 18), (38, 26))
+    # ---- palms, grass, stones
+    for (x, y, c) in ((2, 2, 'A'), (28, 2, 'a'), (38, 3, 'A'), (2, 40, 'a'), (33, 8, 'a'), (14, 43, 'A'), (2, 30, 'A')):
+        m.put(c, (x, y))
+    for (x, y) in ((22, 4), (4, 9), (30, 13), (12, 30), (26, 29), (6, 37)): m.put('Z', (x, y))
+    for (x, y) in ((40, 22), (34, 16)): m.put('z', (x, y))
+    # ---- who lives here
+    m.put('s', (28, 41), (32, 41), (44, 7), (48, 12), (12, 14), (18, 14))
+    m.put('g', (24, 20), (33, 19), (38, 15), (20, 24), (10, 26), (28, 28), (36, 31), (37, 35), (14, 34), (24, 36), (7, 18))
+    m.put('M', (39, 31), (12, 39), (30, 9))
+    m.put('E', (30, 43))
     return m
 
 

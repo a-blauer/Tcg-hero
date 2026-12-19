@@ -681,6 +681,8 @@ func _ready() -> void:
 			for q in w.pois.filter(func(x): return String(x.kind) == "outpost" and String(x.biome) == zb and x.get("village", false)):
 				if only8 != "" and String(q.key) != only8: continue
 				var nm := String(q.key); var c8 := Vector2(int(q.tx) * 16 + 8, int(q.ty) * 16 + 8)
+				for o in w.pois:                                           # 0.99.0: anything else the zone put down inside the village
+					if o != q and not o.has("lock") and absi(int(o.tx) - int(q.tx)) <= int(q.hw) and absi(int(o.ty) - int(q.ty)) <= int(q.hh): print("VILLAGEPOI ", nm, " ", o.kind, " ", int(o.tx) - int(q.tx), ",", int(o.ty) - int(q.ty))
 				if OS.get_cmdline_user_args().has("--dbg"):
 					var dt := Vector2i(int(q.tx) - 5, int(q.ty)); var hits := []
 					for st in w.plan_stamps.get((dt.y / World.BUCKET) * 1000 + dt.x / World.BUCKET, []):
