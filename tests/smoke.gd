@@ -938,7 +938,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98"]
+const TAIL := ["_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -10277,6 +10277,54 @@ func _zones97() -> void:
 	for c in w.creatures:
 		if is_instance_valid(c): c.queue_free()
 	w.creatures.clear()
+
+func _villages99() -> void:
+	# ---- 0.99.0: every outpost a village drawn by hand: its map, its pieces, its folk and chief, its war chest, its ground kept clear (suffix _v9) ----
+	var hud = main.hud; var w = main.world; hud.close_window(false)
+	if not w.zone.is_empty(): w.leave(); await wait(0.3)
+	var posts_v9: Array = w.pois.filter(func(q): return String(q.kind) == "outpost")
+	var no_map := []; var no_art := []; var thin := []
+	for q in posts_v9:
+		var V: Dictionary = Outpost.village(String(q.key))
+		if V.is_empty() or not q.get("village", false): no_map.append(String(q.key)); continue
+		var leg: Dictionary = Outpost.V_THINGS.duplicate(); leg.merge(V.legend, true); var pieces := 0
+		for row in V.things:
+			for ch in String(row):
+				if leg.has(ch):
+					pieces += 1; var id_v9 := String(leg[ch]).replace("{z}", String(q.biome))
+					if not DB.props.has(id_v9) and not no_art.has(id_v9): no_art.append(id_v9)
+		if pieces < 50 or (q.folk as Array).size() < 15 or (q.chief as Array).is_empty() or int(V.w) < 56: thin.append("%s %d pieces %d folk" % [q.key, pieces, (q.folk as Array).size()])
+	check(posts_v9.size() == 36 and no_map.is_empty() and no_art.is_empty() and thin.is_empty(), "all 36 outposts are villages drawn by hand, at least 56 tiles across, with 50 pieces and 15 folk or more, a chief, and every piece drawn (no map %s; no art %s; thin %s)" % [str(no_map), str(no_art), str(thin)])
+	var miss_v9: Array = IslePlan.misses.filter(func(m): return String(m[0]).contains("village"))
+	var inside_v9 := []
+	for q in posts_v9:
+		for o in w.pois:
+			if o != q and not o.has("lock") and String(o.kind) != "sight" and absi(int(o.tx) - int(q.tx)) <= int(q.hw) and absi(int(o.ty) - int(q.ty)) <= int(q.hh): inside_v9.append("%s in %s" % [o.kind, q.key])
+	check(miss_v9.is_empty() and inside_v9.is_empty(), "every piece of every village stands where its map puts it, and nothing else the zones set down lands inside one (%s %s)" % [str(miss_v9.slice(0, 4)), str(inside_v9)])
+	var chests_v9: Array = w.pois.filter(func(q): return String(q.kind) == "chest" and String(q.get("lock", "")).begins_with("chief_"))
+	check(chests_v9.size() == 36 and chests_v9.all(func(q): return String(q.get("look", "")) == "chest_war"), "each village keeps its chief's war chest, locked (%d)" % chests_v9.size())
+	# nothing grows in a village but what its map puts there
+	var lk_v9: Dictionary = posts_v9.filter(func(q): return String(q.key) == "forest_webwood")[0]; var stray_v9 := 0
+	for dy in range(-int(lk_v9.hh) + 4, int(lk_v9.hh) - 3):
+		for dx in range(-int(lk_v9.hw) + 4, int(lk_v9.hw) - 3):
+			var i_v9: int = (int(lk_v9.ty) + dy) * World.N + int(lk_v9.tx) + dx
+			if w.placed.has(i_v9) and not w.kept.has(i_v9): stray_v9 += 1
+	var V_ww: Dictionary = Outpost.village("forest_webwood"); var trees_v9 := 0
+	for dy in int(V_ww.h):
+		for dx in int(V_ww.w):
+			var id_w: String = String(w.placed.get((int(lk_v9.ty) - int(V_ww.h) / 2 + dy) * World.N + int(lk_v9.tx) - int(V_ww.w) / 2 + dx, ""))
+			var ch_w: String = String(V_ww.things[dy])[dx] if dx < String(V_ww.things[dy]).length() else " "
+			if id_w.begins_with("tree_") and ch_w == " ": trees_v9 += 1
+	check(stray_v9 == 0 and trees_v9 == 0, "the wood stands back from the Webwood: no tree grows in a village but those its map plants (%d stray, %d trees)" % [stray_v9, trees_v9])
+	# walk in: the folk are home, and the chief with them
+	var p = w.player; p.iframes = 99999.0
+	var cr_v9: Dictionary = posts_v9.filter(func(q): return String(q.key) == "autumn_crowfields")[0]
+	p.position = w._free_near(Vector2(int(cr_v9.tx) * 16 + 8, (int(cr_v9.ty) + int(cr_v9.hh) - 2) * 16)); w._limits(); w.cam.reset_smoothing(); await wait(1.5)
+	var home_v9: Array = w.creatures.filter(func(c): return is_instance_valid(c) and c.is_foe and c.resident and absf(c.position.x - int(cr_v9.tx) * 16) < int(cr_v9.hw) * 16 and absf(c.position.y - int(cr_v9.ty) * 16) < int(cr_v9.hh) * 16)
+	var chief_v9: Array = home_v9.filter(func(c): return String(c.inst.get("tag", "")) == "chief_autumn_crowfields")
+	check(home_v9.size() >= 15 and chief_v9.size() == 1, "walk into the Crowfields and its folk are home (%d), the chief among them" % home_v9.size())
+	p.iframes = 0.0
+
 
 func _signs98() -> void:
 	# ---- 0.98.0: every sign's words inside its plate; the Finished Cards sign on the wall over the bin; the OPEN and CLOSED card clear of the door post (suffix _s8) ----

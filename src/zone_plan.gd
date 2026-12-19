@@ -109,7 +109,7 @@ const DRAWN := {
 			["ring", ["menhir0", "menhir1"], 622, 182, 12, 8, 7], ["shrine", 622, 180, "crit"], ["strew", ["flower_y", "flower_w", "flower_r", "grass"], 620, 190, 120, 70, 260],
 			["scatter", ["rock_stone", "grass"], 520, 120, 50, 30, 30], ["haunt", 620, 190, 118, {"foe": "mA", "n": [3, 4]}], ["cache", 432, 112, 1],
 			# ---- the Goblin Lookout in the north-east: the hedge goblins' fort, where the caged creatures are kept and their souls are jarred (0.97.0)
-			["post", "meadow_lookout", 1000, 150], ["cache", 1001, 128, 2],
+			["post", "meadow_lookout", 1000, 150], ["cache", 1080, 150, 2],
 			# ---- the Quiet Dell: nothing hunts here
 			["wood", OAKS, 1150, 226, 30, 10, 60], ["strew", ["flower_w", "flower_y", "flower_b", "flower_r", "flower_glow"], 1150, 120, 30, 42, 190], ["ring", "tree_blossom0", 1150, 110, 22, 30, 16],
 			["shrine", 1150, 104, "atk"], ["cache", 1176, 70, 3], ["rare", "Whitecrown", "clover_stag", 1136, 150], ["haunt", 1150, 120, 60, {"calm": true}],
@@ -187,7 +187,7 @@ const DRAWN := {
 			["haunt", 770, 590, 30, {"calm": true}],
 			# ---- the goblins' patrols below the warren, and the camp they keep at the gap in the Thornwall
 			["haunt", 470, 610, 60, {"foe": "f1", "n": [2, 3]}],
-			["post", "forest_logging", 790, 440], ["cache", 740, 400, 2],      # 0.97.0: the loggers' camp, felling the wood round it
+			["post", "forest_logging", 790, 440], ["cache", 726, 388, 2],      # 0.97.0: the loggers' camp, felling the wood round it
 			# ---- Blackmere: willows and reeds, a hermit's hut out on the isle
 			["scatter", ["reeds", "reeds", "tree_willow0", "fern"], 236, 664, 74, 48, 150], ["ring", "tree_willow0", 240, 618, 12, 5, 9],
 			["one", "lm_stilt_hut", 238, 663], ["cache", 245, 668, 3], ["wet", "rowboat", 248, 652], ["wet", "rowboat", 306, 660], ["one", "lantern_post", 236, 668],
@@ -206,7 +206,7 @@ const DRAWN := {
 			["rare", "Nightwing", "hollow_owl", 796, 128], ["ring", "tree_dead0", 796, 128, 7, 5, 6], ["cache", 600, 196, 1],
 			["haunt", 690, 150, 90, {"foe": "mA", "n": [2, 3], "up": 1}],
 			# ---- Thornkeep: the goblins' stockade, where the Thornwood's creatures are caged and jarred (0.97.0: it was a ring of rock)
-			["post", "forest_thornkeep", 1044, 156], ["shrine", 990, 120, "atk"], ["cache", 1100, 120, 3],
+			["post", "forest_thornkeep", 1044, 156], ["shrine", 978, 104, "atk"], ["cache", 1112, 104, 3],
 			# ---- Bear Hills and the Den
 			["clear", 1070, 290, 70, 30], ["grove", ["tree_pine0", "tree_pine1", "tree_darkoak1"], 1070, 290, 70, 30, 330], ["clear", 1150, 430, 40, 40], ["grove", ["tree_pine0", "tree_pine1"], 1150, 430, 40, 40, 250],
 			["rare", "Ursa the Old", "elder_bear", 1076, 380], ["one", "bones", 1068, 372], ["one", "bone_pile", 1082, 372], ["one", "bones", 1070, 392], ["one", "rock_moss", 1066, 384], ["cache", 1084, 392, 2], ["one", "skull", 1050, 386],

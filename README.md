@@ -234,6 +234,14 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 0.99.0: Every outpost is now a village.**
+- **Thirty-six villages:** each of the 36 outposts across the twelve zones is now a full village, about 60 tiles across, laid out tile by tile by hand. Each has streets, yards and homes, a fire or a square at its heart, the hostiles who live there going about it, and a chief who guards the village's war chest.
+- **The chief and the war chest:** every village has a chief, a boss of the zone's folk, at home by the hall. Their war chest stays locked until the chief is beaten. A beaten chief is back three days later.
+- **Built the zone's own way:** each zone's villages are built in its own style. The Straw Reavers live in burnt farms and fields of scarecrows, the pirates around harbors and jetties, and the bog witches on stilts over the pools. There are mushroom halls in the Sporelands, the Khan's great tents on the steppe, and flat-roofed halls of mud brick, bone or basalt in the dry country. The crystal cutters work a quarry with cranes, and the trolls fish through the ice. Eighteen new pieces dress them.
+- **The land shaped round them:** villages now change the ground around them. There are moats, lava channels, frozen ponds, rock hollows, quarries and beaches, with boardwalks and bridges over the water. Woods and scatter no longer grow inside a village, so the Webwood stands in its own clearing.
+- **Cleaner layouts:** the Greenmeadow and Thornwood villages were laid out again so they read clearly, with grass between the yards, clear streets and open ground round each hall.
+- **Roads to every gate:** the road network now runs to each village's gate. Shrines, chests and lairs that would have landed inside a village were moved just outside it.
+
 **Changes in 0.98.0: Every sign in the shop fits its words.**
 - **Signs sized to their words:** the signs over the stairs, the staff door, the stock hatch, the loft stair and the stairwell upstairs are now as wide and tall as their words need. No letter runs past a sign's edge, its brass screws or its cream line. The Staff and Stock signs no longer touch.
 - **Finished Cards:** the bin's sign is no longer hidden behind the top of the back room's wall. It now hangs on the wall straight over the bin, its words on two lines, at every size of shop.

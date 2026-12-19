@@ -709,8 +709,9 @@ func _new_glow(kind: String, v: Rect2) -> void:
 			m.p = p; m.h = randf_range(0.0, 30.0); m.vh = randf_range(2.5, 5.5); m.life = randf_range(4.0, 7.0)
 		"glints":
 			if scan.crystals.is_empty(): return
-			var cr: Array = scan.crystals[randi() % scan.crystals.size()]; var s: Sprite2D = cr[0]
-			if not is_instance_valid(s): return
+			var cr: Array = scan.crystals[randi() % scan.crystals.size()]
+			if not is_instance_valid(cr[0]): return                        # 0.99.0: a crystal's sprite can be gone (its chunk let go) before the scan is redone
+			var s: Sprite2D = cr[0]
 			var tx := s.texture as AtlasTexture; var img: Image = _atlas_img(tx)
 			var got := false
 			for k in 10:                                                  # a lit pixel of the crystal itself, in its upper part

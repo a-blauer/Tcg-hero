@@ -1632,7 +1632,7 @@ def tundra_barrows():
         m.put('4', (x, y))
     m.put('0', (32, 22)); m.put('+', (27, 20), (37, 20), (28, 26), (36, 26)); m.put('I', (29, 22), (35, 22))
     # ---- the processional way, the arch of ice at the way in
-    for y in range(31, 42, 3): m.put('-', (29, y)); m.put('-', (35, y))
+    for y in range(31, 40, 3): m.put('-', (29, y)); m.put('-', (35, y))
     m.put('Q', (32, 40))
     # ---- the cult's longhouse beyond the ring
     m.put('L', (32, 8)); m.put('C', (37, 9)); m.put('B', (32, 12)); m.put('U', (25, 5), (39, 5)); m.put('I', (26, 9), (38, 9))
