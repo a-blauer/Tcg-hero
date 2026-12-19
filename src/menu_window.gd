@@ -334,7 +334,7 @@ func _spell_cards(left: VBoxContainer, right: VBoxContainer) -> void:
 	if sel_spell == "" or not Ring.SPELLS.has(sel_spell): sel_spell = ""; _deck_list(right); return
 	if not G.spell_found(sel_spell):
 		right.add_child(UIKit.section("Not discovered yet"))
-		right.add_child(UIKit.note("Nobody has seen this card. Imbue essence at the Card Press: about one sheet in four becomes a spell or utility card, and the first of each is a discovery. Rarer essence finds the rarer cards.", "Soft"))
+		right.add_child(UIKit.note("Nobody has seen this card. Imbue essence at the Imbuing Altar: about one sheet in four becomes a spell or utility card, and the first of each is a discovery. Rarer essence finds the rarer cards.", "Soft"))
 		var bk := UIKit.button("Deck", func(): sel_spell = ""; Sfx.play("ui_click", 0.4); rebuild(), "Small"); right.add_child(bk); return
 	var id := sel_spell; var face := SpellFace.new(); face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; right.add_child(face); face.show_spell(id)
 	var own: int = G.spell_count(id); var inn: bool = G.spell_in_deck(id) > 0
@@ -379,7 +379,7 @@ func _essence() -> void:
 		v.add_child(UIKit.label(G.essence_name(String(s.b), int(s.g)), "Strong"))
 		row.add_child(UIKit.label("x%d" % int(s.n), "Big")); list.add_child(cd[0])
 	if not packs.is_empty(): left.add_child(UIKit.fill(UIKit.scroll(list, Vector2(230, 84))))
-	var ins := UIKit.kv("In the shop's stock", "%d of %d" % [(G.state.get("packs", []) as Array).size(), int(DB.ESSENCE_STOCK)]); ins.tooltip_text = "Store it at the Stock hatch; the Card Press imbues it into cards."; ins.mouse_filter = Control.MOUSE_FILTER_STOP; left.add_child(ins)
+	var ins := UIKit.kv("In the shop's stock", "%d of %d" % [(G.state.get("packs", []) as Array).size(), int(DB.ESSENCE_STOCK)]); ins.tooltip_text = "Store it at the Stock hatch, then imbue it at the Imbuing Altar."; ins.mouse_filter = Control.MOUSE_FILTER_STOP; left.add_child(ins)
 	right.add_child(UIKit.section("The five rarities"))
 	var gc := UIKit.card(1); right.add_child(gc[0])
 	for gr in range(1, 6):

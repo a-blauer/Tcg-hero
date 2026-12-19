@@ -280,6 +280,7 @@ func setup(first_time: bool) -> void:
 		G.state.player.x = (cx + 0.5) * T; G.state.player.y = (r.position.y + 3.5) * T
 		G.town(G.state.start_biome).found = true
 	if G.count_of("mailbox") == 0: _add_mailbox()
+	if G.count_of("imbue_altar") == 0 and not Net.client(): _add_altar()      # 1.0.3: every shop has an Imbuing Altar in its back room
 	if not G.state.get("table_given", false) and not Net.client():    # 0.74.0: every shop has a Crafting Table upstairs from the start; a save that has none is given one, once
 		G.state["table_given"] = true
 		if G.count_of("craft_table") == 0: var ur0 := up_rect(); G.state.buildings.append({"uid": G.uid(), "type": "craft_table", "tx": ur0.position.x + 5, "ty": ur0.position.y, "lvl": 1, "prog": 0.0, "on": true, "rot": 0})
@@ -318,7 +319,10 @@ func _add_line() -> void:
 	var r := back_rect(); var x := r.position.x + 1; var y := r.position.y + 1
 	for type in DB.LINE:
 		var d: Dictionary = DB.fix(type, 0)
-		if x + int(d.tw) > r.end.x - 1: x = r.position.x + 1; y += 3
+		while true:                                                      # 1.0.3: past anything already standing there (the Imbuing Altar)
+			if x + int(d.tw) > r.end.x - 1: x = r.position.x + 1; y += 3
+			if y + int(d.th) > r.end.y - 1 or room_free(Rect2i(x, y, int(d.tw), int(d.th))): break
+			x += 1
 		G.state.buildings.append({"uid": G.uid(), "type": type, "tx": x, "ty": y, "lvl": 1}); x += int(d.tw) + 1
 
 func _add_mailbox() -> void:
@@ -329,6 +333,36 @@ func _add_mailbox() -> void:
 			if absi(x - sd.x) <= 1 or (absi(x - cx) <= 1 and y > r.end.y - 4): continue
 			if town.can_place("mailbox", Vector2i(x, y), 0, true):
 				G.state.buildings.append({"uid": G.uid(), "type": "mailbox", "tx": x, "ty": y, "lvl": 1}); return
+
+func _add_altar() -> void:
+	## 1.0.3: the Imbuing Altar stands in the back room from the start, against the back wall towards the Finished Cards bin (the beginner's
+	## stations are set out from the other end): beside the Card Press in an older save that has one. Nothing is built for it, nothing pays for it.
+	## This runs before the town is laid out, so the room is checked here by footprint, not by Town.can_place (which needs you standing in the shop).
+	var r := back_rect(); var tw := int(DB.fix("imbue_altar", 0).tw); var th := int(DB.fix("imbue_altar", 0).th)
+	var near := Vector2i(card_bin().x - 4, r.position.y)
+	for b in G.state.buildings:
+		if String(b.type) == "card_press" and r.has_point(Vector2i(int(b.tx), int(b.ty))): near = Vector2i(int(b.tx) + int(DB.fix("card_press", int(b.get("rot", 0))).tw) + 1, int(b.ty))
+	var spots := []
+	for y in range(r.position.y, r.end.y - th + 1):
+		for x in range(r.position.x, r.end.x - tw + 1): spots.append(Vector2i(x, y))
+	spots.sort_custom(func(a, c): return [absi(a.y - near.y), absi(a.x - near.x)] < [absi(c.y - near.y), absi(c.x - near.x)])
+	for s in spots:
+		if room_free(Rect2i(s, Vector2i(tw, th + 1))):              # and a tile in front of it to stand on
+			G.state.buildings.append({"uid": G.uid(), "type": "imbue_altar", "tx": s.x, "ty": s.y, "lvl": 1, "rot": 0}); return
+	G.state.buildings.append({"uid": G.uid(), "type": "imbue_altar", "tx": r.position.x + 1, "ty": r.end.y - 3, "lvl": 1, "rot": 0})      # a full room: it waits to be moved
+
+func room_free(f: Rect2i) -> bool:
+	## 1.0.3: whether a footprint in the back room is clear: inside it, on no other fixture, and clear of the doorway, the Finished Cards bin
+	## and the loft stairs. Usable before the town is laid out.
+	var r := back_rect(); var sd := staff_door()
+	if not r.encloses(f): return false
+	for keep in [Rect2i(sd.x - 1, r.end.y - 2, 4, 2), Rect2i(card_bin().x - 1, r.position.y, 4, 2)] + ([Rect2i(loft_door().x - 1, r.position.y, 4, 2)] if has_loft() else []):
+		if f.intersects(keep): return false
+	for b in G.state.buildings:
+		if not DB.BUILDINGS.has(String(b.type)) or String(b.type) in ["road", "cobble"]: continue
+		var d: Dictionary = DB.fix(String(b.type), int(b.get("rot", 0)))
+		if f.intersects(Rect2i(int(b.tx), int(b.ty), int(d.get("tw", 1)), int(d.get("th", 1)))): return false
+	return true
 
 func _pack_shop(apply: bool) -> bool:
 	## Lay every fixture out in rows, each in its own room, leaving aisles and both doors clear. Returns false if a room is too small.

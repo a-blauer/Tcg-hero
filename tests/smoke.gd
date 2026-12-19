@@ -542,15 +542,22 @@ func _ready() -> void:
 				for l in labels(bw): texts.append(l.text)
 				check(texts.any(func(t): return String(t).begins_with("Next batch")) and bw.makes()[1].size() > 0, "%s: its window says what it makes and how far along the next batch is" % b.type)
 				check(not bw.has_method("view") and bw.get("view") == null and bw.foot.get_child_count() >= 4, "%s: no scene to click; the tools for arranging it sit in the bar along the bottom" % b.type)
-			if b.type == "card_press":
-				G.add_essence(biome, 2); G.deposit_essence(); rich(); G.state.items["paper"] = 5; hud.window.rebuild(); await get_tree().process_frame; await get_tree().process_frame; await shot("press_window")
+			if b.type == "imbue_altar":                                    # 1.0.3: imbuing is the altar's, and only the player's
+				G.add_essence(biome, 2); G.deposit_essence(); rich(); G.state.items["paper"] = 5; hud.window.rebuild(); await get_tree().process_frame; await get_tree().process_frame; await shot("altar_window")
 				var nc0: int = G.state.cards.size(); var ob = null
 				for bt in buttons(hud.window):
 					if bt.text == "Imbue" and not bt.disabled and ob == null: ob = bt
+				check(not bw.worked() and _all_of(hud.window, "CardThumb").size() >= 0 and _button(hud.window, "Remove") == null, "the Imbuing Altar is no station for staff, and it cannot be removed")
 				if ob != null: ob.pressed.emit(); await wait(0.4)
 				var pr0: int = G.line_at(0).size() - (1 if hud.window is PackReveal else 0)
-				check(hud.window is PackReveal and G.state.cards.size() == nc0 and G.line_at(0).size() == pr0 + 1, "at the Card Press a sheet is imbued with essence and becomes a proof, waiting to be printed"); hud.close_window(); hud.open_building(b); await wait(0.2)
-				fit("card press with a proof waiting"); check(_button(hud.window, "Print this sheet by hand") != null and _texts(hud.window, []).any(func(sx): return String(sx).begins_with("holds up to %d proofs" % DB.RUN)) and _texts(hud.window, []).any(func(sx): return String(sx) == "1. Imbue paper with essence"), "the press is laid out as its two jobs: imbue on the left, and on the right the next sheet, how many proofs it holds, and a run by hand")
+				check(hud.window is PackReveal and G.state.cards.size() == nc0 and G.line_at(0).size() == pr0 + 1, "at the Imbuing Altar a sheet is imbued with essence and becomes a proof, waiting to be printed")
+				if hud.window is PackReveal: hud.window._finish()
+				await wait(0.3); check(hud.window is BuildingWindow and is_same(hud.window.b, b), "and the reveal goes back to the altar"); hud.close_window()
+			if b.type == "card_press":
+				if G.line_at(0).is_empty(): G.state.items["paper"] = 5; G.add_essence(biome, 1); G.deposit_essence(); G.imbue_cards(String(G.essence_stacks()[0].b), int(G.essence_stacks()[0].g), 1)
+				hud.window.rebuild(); await get_tree().process_frame; await get_tree().process_frame; await shot("press_window")
+				fit("card press with a proof waiting"); check(_button(hud.window, "Print this sheet by hand") != null and _texts(hud.window, []).any(func(sx): return String(sx).begins_with("holds up to %d proofs" % DB.RUN)) and _texts(hud.window, []).any(func(sx): return String(sx).begins_with("1. Proofs waiting")) and _button(hud.window, "Imbue") == null,
+					"the press is laid out as its two jobs: the proofs waiting on the left, and on the right the next sheet, how many proofs it holds, and a run by hand; nothing is imbued here")
 		await wait(0.25)
 		if b.type in ["town_hall", "card_press", "market_stall", "lumber_camp", "quarry", "farm", "paper_mill", "ink_vat", "library", "museum", "tavern", "alchemist"]: await shot("b_" + b.type)
 		await fuzz("building " + b.type)
@@ -2222,7 +2229,7 @@ func _plain_ui() -> void:
 	for sh_m in BuildWindow.SHELVES:
 		for id_m in (BuildWindow.decor_list() if String(sh_m[0]) == "Decor" else sh_m[1]): on_m[id_m] = String(sh_m[0])      # 0.90.0: the Decor shelf is filled from the catalog
 	for id_m in DB.BUILDINGS:
-		if not on_m.has(id_m) and not (id_m in ["town_hall", "mailbox", "blimp_dock", "master_press", "workshop", "lumber_camp", "quarry", "farm"]): off_m.append(id_m)      # 0.61.1: the Master Press is no longer built
+		if not on_m.has(id_m) and not (id_m in ["town_hall", "mailbox", "imbue_altar", "blimp_dock", "master_press", "workshop", "lumber_camp", "quarry", "farm"]): off_m.append(id_m)      # 0.61.1: the Master Press is no longer built
 	var wrong_m := []
 	for id_m in on_m:
 		if (DB.side_of(id_m) == "front") != (String(on_m[id_m]) == "Shop floor") and DB.side_of(id_m) != "any": wrong_m.append(id_m)
@@ -2374,9 +2381,9 @@ func _plain_ui() -> void:
 	for i_s in 4: _card(sp_s, 0)
 	for i_s in 3: _card(sp2_s, 1)
 	# the bin
-	var put_s: int = G.bin_fill(); var in_s: Array = G.bin_cards(); var one_s: Dictionary = in_s[0]; var tick_s: int = G.bin_price(one_s); var none_s: int = G.bin_sale("collector"); var sold0_s: int = int(G.state.stats.sold); var got_s: int = G.bin_sale("browser")
-	check(G.bin_cap() == 12 and put_s == 5 and in_s.size() == 5 and in_s.all(func(c_s): return int(c_s.v) <= 1 and not G.card_free(c_s)) and not rare_s.get("bin", false) and tick_s == Coin.q(G.ticket(one_s) * 0.5) and none_s == 0 and got_s > 0 and G.bin_cards().size() == 4 and int(G.state.stats.sold) == sold0_s + 1 and int(G.today().get("bin", 0)) >= 1,
-		"the Bargain Bin takes spare Commons and Uncommons, sells one at half price to a customer who found nothing (%d gold), and never to a collector" % got_s)
+	var put_s: int = G.bin_fill(); var in_s: Array = G.bin_cards(); var one_s: Dictionary = in_s[0]; var tick_s: int = G.bin_price(one_s); var half_s: int = Coin.q(G.ticket(one_s) * 0.5); var none_s: int = G.bin_sale("collector"); var sold0_s: int = int(G.state.stats.sold); var got_s: int = G.bin_sale("browser")
+	check(G.bin_cap() == 12 and put_s == 5 and in_s.size() == 5 and in_s.all(func(c_s): return int(c_s.v) <= 1 and not G.card_free(c_s)) and not rare_s.get("bin", false) and tick_s == half_s and none_s == 0 and got_s > 0 and G.bin_cards().size() == 4 and int(G.state.stats.sold) == sold0_s + 1 and int(G.today().get("bin", 0)) >= 1,
+		"the Bargain Bin takes spare Commons and Uncommons, sells one at half price to a customer who found nothing (%d gold), and never to a collector" % got_s)      # 1.0.3: the half price is taken before the sale, which lowers the card's market
 	var dummy_s := Sprite2D.new(); main.world.ents.add_child(dummy_s); dummy_s.position = main.world.player.position; var walk_s: bool = main.world.town._bin(dummy_s, "kid"); var walk2_s: bool = main.world.town._bin(dummy_s, "patron")
 	check(walk_s and not walk2_s and G.bin_cards().size() == 3, "in the shop, a customer with nothing to buy takes from the bin instead of leaving")
 	G.state.buildings.erase(made_s["bargain_bin"]); G.bin_tidy(); check(G.bin_cards().is_empty() and G.bin_cap() == 0, "taking the bin away puts its cards back in the collection"); G.state.buildings.append(made_s["bargain_bin"])
@@ -2641,12 +2648,12 @@ func _plain_ui() -> void:
 	G.proof_first(fifth_p); check(is_same(G.proofs()[0], fourth_p) and not fifth_p.has("first"), "clicking it again puts it back in its place")
 	for h_p in G.state.crew:
 		if String(h_p.get("post", "")) in [str(int(pr_p.uid)), "line"]: h_p["post"] = ""      # nobody at the press for this look: a worker could print one of the five while the window opened (0.88.0: Card Production works it)
-	hud.open_building(pr_p); await wait(0.35); hud.window.imbue_sel = "meadow:1"; hud.window.rebuild(); await settle(hud.window, 0.3); fit("card press, five proofs waiting")
+	hud.open_building(pr_p); await wait(0.35); fit("card press, five proofs waiting")
 	var tx_p: Array = _texts(hud.window, [])
 	var list_p: ScrollContainer = null
 	for sc_p in hud.window.find_children("*", "ScrollContainer", true, false): list_p = sc_p if list_p == null else list_p
-	check(_button(hud.window, "Imbue") != null and _button(hud.window, "Imbue 4") != null and tx_p.has("Next sheet") and tx_p.any(func(sx): return String(sx).begins_with("Waiting after that: 2")) and _button(hud.window, "Staff") != null and _button(hud.window, "Imbue all") != null, "the window shows the essence to imbue, the next sheet of %d, and what waits after it  [%d proofs, %s]" % [DB.RUN, G.proofs().size(), str(tx_p.filter(func(sx): return String(sx).begins_with("Waiting") or String(sx).begins_with("Next") or String(sx).begins_with("Imbue"))).left(160)])
-	check(list_p != null and list_p.size.y >= 60.0 and list_p.size.x >= 300.0, "the essence to imbue is a grid of zones by rarity, the largest thing in the window (%s)" % (str(list_p.size) if list_p != null else "none"))
+	check(_button(hud.window, "Imbue") == null and tx_p.has("Next sheet") and tx_p.any(func(sx): return String(sx).begins_with("1. Proofs waiting: 5")) and _button(hud.window, "Staff") != null and _button(hud.window, "Print this sheet by hand") != null, "the window shows every proof waiting, the next sheet of %d, and what waits after it  [%d proofs, %s]" % [DB.RUN, G.proofs().size(), str(tx_p.filter(func(sx): return String(sx).begins_with("Waiting") or String(sx).begins_with("Next") or String(sx).begins_with("Imbue"))).left(160)])
+	check(list_p != null and list_p.size.y >= 60.0 and list_p.size.x >= 300.0, "the proofs waiting are the largest thing in the window (%s)" % (str(list_p.size) if list_p != null else "none"))
 	var tab_p = _button(hud.window, "Staff")
 	if tab_p != null: tab_p.pressed.emit(); await wait(0.3)
 	fit("card press, staff and equipment"); check(_button(hud.window, "Change") != null and _texts(hud.window, []).has("Equipment") and _button(hud.window, "Uncommon") != null, "who works the press and what it is fitted with are on a page of their own")
@@ -4590,12 +4597,12 @@ func _magic65() -> void:
 	for t_mg in range(1, 5): G.state.items["mpaper%d" % t_mg] = 5 - t_mg
 	G.state.packs = [{"b": "meadow", "g": 1}]; var press_mg = null
 	for b_mg in G.state.buildings:
-		if String(b_mg.type) == "card_press": press_mg = b_mg
+		if String(b_mg.type) == "imbue_altar": press_mg = b_mg      # 1.0.3: magic paper is used when imbuing, so its switch is at the Imbuing Altar
 	if press_mg != null:
-		main.hud.open_building(press_mg); await wait(0.3); fit("the Card Press with magic paper in stock"); var sw_mg = null
+		main.hud.open_building(press_mg); await wait(0.3); fit("the Imbuing Altar with magic paper in stock"); var sw_mg = null
 		for bt in main.hud.window.find_children("*", "Button", true, false):
-			if String(bt.text).begins_with("Magic paper"): sw_mg = bt
-		check(sw_mg != null and String(sw_mg.text) == "Magic paper on" and sw_mg.button_pressed and String(sw_mg.tooltip_text).begins_with("10 sheets"), "the Card Press shows a switch for magic paper once there is some"); main.hud.close_window()
+			if String(bt.text).begins_with("Magic"): sw_mg = bt
+		check(sw_mg != null and String(sw_mg.text) == "Magic on" and sw_mg.button_pressed and String(sw_mg.tooltip_text).begins_with("10 magic paper"), "the Imbuing Altar shows a switch for magic paper once there is some"); main.hud.close_window()
 	main.hud.open_menu("Bag"); await wait(0.3); fit("the Bag with enchanted things in it"); main.hud.close_window()
 	for t_mg in range(1, 5): G.state.items["mpaper%d" % t_mg] = 0
 	p.iframes = 0.0; w.arrive("home"); w.enter_shop(false); await wait(0.2)
@@ -6116,8 +6123,9 @@ func _cardline88() -> void:
 	for k in DB.Q_ITEMS: G.grades(k)
 	G.state.items["fiber"] = 60; G.state.items[String(DB.MEAL_ORDER[0])] = 20
 	for pg in ["woad", "berries", "marigold", "soot"]: G.state.items[pg] = 10
-	G.line().clear(); G.state.packs = []; G.state.cards = []; G.state["line_top"] = 5; G.state.erase("restock")
+	G.line().clear(); G.state.packs = []; G.state.cards = []; G.state["line_top"] = 0; G.state.erase("restock")
 	for i in 6: G.state.packs.append({"b": "meadow", "g": 1})
+	G.add_made("paper", 6, 1.0); G.imbue_cards("meadow", 1, 6); check(G.line_at(0).size() == 6 and G.state.packs.is_empty(), "six sheets imbued by hand at the altar wait as proofs")      # 1.0.3: staff never imbue
 	# one post for the whole line
 	var h1: Dictionary = G.new_hand(); var h2: Dictionary = G.new_hand(); h1["post"] = ""; h2["post"] = ""; G.state.crew = [h1, h2]; G.assign_workers()
 	G.set_post(h1, "line"); G.set_post(h2, "line")
@@ -6135,14 +6143,14 @@ func _cardline88() -> void:
 			if m != null: seen[String(m.type)] = true; staffed_ok = staffed_ok and G.staffed.has(int(m.uid)) and is_same(G.worker_of(m), hh)
 		if G.fresh_cards().size() >= 6 and G.line().is_empty(): break
 	var fresh: Array = G.fresh_cards()
-	check(fresh.size() == 6 and G.line().is_empty() and G.state.packs.is_empty() and G.boosters().size() == boost0, "two on Card Production take six essence from fiber and pigment to six cards in the Finished Cards bin, and nothing becomes a booster (%d cards, %d on the line, %d essence left, %d new boosters)" % [fresh.size(), G.line().size(), G.state.packs.size(), G.boosters().size() - boost0])
+	check(fresh.size() == 6 and G.line().is_empty() and G.state.packs.is_empty() and G.boosters().size() == boost0, "two on Card Production take six proofs from fiber and pigment to six cards in the Finished Cards bin, and nothing becomes a booster (%d cards, %d on the line, %d essence left, %d new boosters)" % [fresh.size(), G.line().size(), G.state.packs.size(), G.boosters().size() - boost0])
 	check(seen.size() == 4 and two_at_once and not clash and staffed_ok, "they go from machine to machine (%s), work side by side, and never at the same machine; the machine each is at counts as worked" % ", ".join(seen.keys()))
 	check(fresh.all(func(c): return int(c.q) == 1 and float(c.qs[0]) == 1.0 and float(c.qs[2]) == 1.0 and float(c.qs[3]) == 1.0), "on beginner machines staff make rough cards, as a staffed station did before (%s)" % str(fresh.map(func(c): return c.q)))
 	for x in mach.values(): x.lvl = 3
 	for k in DB.Q_ITEMS: G.state.items[k] = 0
 	G.state.items["fiber"] = 60
 	for pg in ["woad", "berries", "marigold", "soot"]: G.state.items[pg] = 10
-	G.state.packs = [{"b": "meadow", "g": 1}]; var before_ids: Array = fresh.map(func(c): return int(c.uid))
+	G.state.packs = [{"b": "meadow", "g": 1}]; var before_ids: Array = fresh.map(func(c): return int(c.uid)); G.add_made("paper", 1, 3.0); G.imbue_cards("meadow", 1, 1)
 	for i in 1500:
 		G.sim_buildings(1.0, 0)
 		if G.fresh_cards().size() >= 7: break
@@ -6154,11 +6162,17 @@ func _cardline88() -> void:
 	for i in 3: G.sim_buildings(1.0, 0)
 	for k in DB.INKS: G.state.items[k] = 50
 	for i in 3: G.sim_buildings(1.0, 0)
-	check(G.line_why() == "out of fiber" and G.line_status() == "out of fiber", "with essence and no fiber, Card Production says it is out of fiber (%s)" % G.line_status())
+	G.state["line_top"] = 5; var sp_l := String(DB.by_biome["meadow"][0]); G.mark_printed(sp_l, 0)
+	check(G.line_why() == "out of fiber" and G.line_status() == "out of fiber", "with essence to reprint and no fiber, Card Production says it is out of fiber (%s)" % G.line_status())
 	G.state["line_top"] = 0; G.state.items["fiber"] = 30
 	for i in 200: G.sim_buildings(1.0, 0)
-	check(G.state.packs.size() == 1 and G.line().is_empty(), "staff told to imbue no essence leave it for you")
-	G.state["line_top"] = 5
+	check(G.state.packs.size() == 1 and G.line().is_empty(), "staff told not to reprint leave the essence for you")
+	G.state["line_top"] = 5; var fr0_l: int = G.fresh_cards().size()
+	for i in 1500:
+		G.sim_buildings(1.0, 0)
+		if G.state.packs.is_empty() and G.line().is_empty(): break
+	var rp_l: Array = G.fresh_cards().filter(func(c): return c.get("reprint", false))
+	check(G.state.packs.is_empty() and not rp_l.is_empty() and G.fresh_cards().size() == fr0_l + 1 and G.line().is_empty(), "with nothing waiting, staff reprint a best seller from the essence in stock, then print and cut it (%s)" % str(rp_l.map(func(c): return G.card_name_of(G.mkey(c)))))
 	# the Staff screen and the stations' own pages
 	hud.open(StaffWindow.new(hud)); await wait(0.3); fit("staff, card production"); var tx: Array = _texts(hud.window, [])
 	check(tx.has("Card Production") and tx.any(func(s): return String(s).begins_with("2 of 4: ")), "the Staff screen lists Card Production and how many are on it"); hud.close_window(false)
@@ -8852,7 +8866,7 @@ func _cityin92() -> void:
 			if String(k).contains("_f"): n_frames += 1
 			else: n_views += 1; models[String(k).left(-2)] = int(models.get(String(k).left(-2), 0)) + 1
 	var not4 := models.keys().filter(func(q): return int(models[q]) != 4)
-	check(bad_rc.is_empty() and n_views == 544 and n_frames == 1704 and not4.is_empty(), "every fixture is drawn from all four sides (%d models, %d views, %d working frames), each inside its sheet (outside: %s; not four sides: %s)" % [models.size(), n_views, n_frames, str(bad_rc.slice(0, 4)), str(not4.slice(0, 4))])
+	check(bad_rc.is_empty() and n_views == 548 and n_frames == 1732 and not4.is_empty(), "every fixture is drawn from all four sides (%d models, %d views, %d working frames), each inside its sheet (outside: %s; not four sides: %s)" % [models.size(), n_views, n_frames, str(bad_rc.slice(0, 4)), str(not4.slice(0, 4))])
 	var off_f: String = off_pal.call(fx_img, Rect2i(0, 0, fx_img.get_width(), mini(fx_img.get_height(), 2700)), 2); var off_d: String = off_pal.call(dc_img, Rect2i(Vector2i.ZERO, dc_img.get_size()), 1)
 	var rm_img: Image = DB.t("interior/room").get_image(); rm_img.convert(Image.FORMAT_RGBA8); var wl_img: Image = DB.t("interior/walls").get_image(); wl_img.convert(Image.FORMAT_RGBA8)
 	var off_r: String = off_pal.call(rm_img, Rect2i(Vector2i.ZERO, rm_img.get_size()), 1); var off_w: String = off_pal.call(wl_img, Rect2i(Vector2i.ZERO, wl_img.get_size()), 1)
@@ -10528,4 +10542,19 @@ func _market102() -> void:
 	var o_m := {"uid": 4242, "who": "Test", "kind": "rarity", "key": "0", "n": 1, "due": int(G.state.day) + 2, "tip": 0.2}
 	var sp_mm: Array = G.mail_split(o_m, [c_cheap])
 	check(int(sp_mm[0]) == G.market_price(c_cheap) and int(sp_mm[1]) >= Coin.q(5) and G.mail_pay(o_m, [c_cheap]) == int(sp_mm[0]) + int(sp_mm[1]), "a blimp order pays the market price of its cards (%d) and a tip (%d)" % [int(sp_mm[0]), int(sp_mm[1])])
+	# 1.0.3: the Imbuing Altar: in every shop's back room from the start, never built, and the only place essence is imbued, by the player alone
+	var alt = null
+	for b in G.state.buildings:
+		if String(b.type) == "imbue_altar": alt = b
+	check(alt != null and main.world.back_rect().has_point(Vector2i(int(alt.tx), int(alt.ty))) and DB.BUILDINGS.imbue_altar.cost.is_empty() and not BuildWindow.SHELVES.any(func(s): return (s[1] as Array).has("imbue_altar")), "every shop has an Imbuing Altar in its back room from the start, and it is never built")
+	if alt != null:
+		G.state.packs = [{"b": "meadow", "g": 1}, {"b": "meadow", "g": 1}]; G.state.items["paper"] = 4; var l0_a: int = G.line_at(0).size()
+		hud.open_building(alt); await wait(0.4); fit("imbuing altar")
+		var grid_a := _all_of(hud.window, "EssenceGrid"); var ib_a = _button(hud.window, "Imbue")
+		check(hud.window is BuildingWindow and not hud.window.worked() and _button(hud.window, "Remove") == null and _button(hud.window, "Move") != null and ib_a != null, "the altar opens its own page; nobody is posted to it, and it can be moved but not removed")
+		if ib_a != null: ib_a.pressed.emit(); await wait(0.4)
+		check(hud.window is PackReveal and G.line_at(0).size() == l0_a + 1 and G.state.packs.size() == 1, "Imbue there turns a sheet and an essence into a proof, and shows it take")
+		if hud.window is PackReveal: hud.window._finish()
+		await wait(0.4); check(hud.window is BuildingWindow and is_same(hud.window.b, alt), "and the reveal goes back to the altar"); hud.close_window(false)
+		G.state.packs.clear(); hud.open_building(alt); await wait(0.3); fit("imbuing altar, no essence"); hud.close_window(false)
 	G.state["printed"] = keep_pr; G.state.erase("printed_read"); G.imbue_only = ""; G.line().clear()

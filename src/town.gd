@@ -63,7 +63,7 @@ func _watch() -> void:
 			if step > 0.0 and gap > 0.01 and d.has("rate"): _pace[id] = lerpf(float(_pace.get(id, 1.0)), step / minf(gap, 1.0) * float(d.rate) * float(DB.PACE.station), 0.5)
 			_seen[id] = now
 		_prog[id] = p
-		running[id] = now - float(_seen.get(id, -99.0)) < 0.7 or id == mine or _peer_works(id)
+		running[id] = now - float(_seen.get(id, -99.0)) < 0.7 or id == mine or _peer_works(id) or String(b.type) == "imbue_altar"      # 1.0.3: the altar's card floats and its motes rise whether anyone is at it or not
 func hand_uid() -> int:
 	## 0.88.0: the station this player is working by hand right now (its work window is open), or -1. Sent to the others with the avatar.
 	var h = world.hud if world != null else null

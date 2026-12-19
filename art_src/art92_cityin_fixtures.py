@@ -388,6 +388,39 @@ def prints(v, x0, y0, z, cols=3, rows=1, w=3, d=3, gap=1, frm=-99):
             if x >= frm: v.box(x, y0 + j * (d + gap), z - 1, x + w, y0 + j * (d + gap) + d, z, CARDS[(i + j * 2) % 5])
 
 
+@fixture('imbue_altar', 2, 1, 56, 8)
+def _(v, ph=0):
+    """1.0.3: the Imbuing Altar, where essence goes into blank paper. A stepped slate plinth with a pale marble pillar bound in brass; on it a
+    brass bowl brimming with glowing essence. Two brass arms curl up out of the bowl, each tipped with a crystal, and between them a blank card
+    floats over the light, turning gently, while motes of essence rise round it. A stack of blank cards waits on the step to the left, and a
+    jar of sealed essence to the right. It is never still: the card bobs and the motes climb on every frame."""
+    MAR, MAR_D, LIQ, LIQ_HI, CRY = '#e4e0d8', '#9a968c', '#c88aff', '#f0d8ff', '#bfe8ff'
+    v.box(1, 2, 0, 31, 15, 3, SLATE); v.box(3, 3, 3, 29, 14, 6, '#4a4a56')                        # the stepped plinth
+    v.box(2, 2, 2, 30, 15, 3, '#5a5a66')
+    v.paint('f', 4, 5, ['c' * 24], {'c': LIQ}, glow=True)                                         # a seam of essence light round the upper step
+    v.box(10, 5, 6, 22, 12, 19, '#3a3844')                                                       # the pillar, dark stone, bound in brass
+    for z in (6, 18): v.box(9, 4, z, 23, 13, z + 1, BRASS)
+    v.paint('f', 13, 15, ['.cc.', 'c..c', 'c..c', '.cc.'], {'c': LIQ}, glow=True)                 # a ring of essence light set in its face
+    v.cyl(16, 8.5, 5.6, 19, 21, '#7a5a10'); v.cyl(16, 8.5, 5.4, 21, 22, BRASS)                 # the bowl
+    v.cyl(16, 8.5, 4.4, 21.5, 22.3, LIQ, glow=True); v.cyl(16, 8.5, 2.0, 22, 22.6, LIQ_HI, glow=True)
+    for sx in (-1, 1):                                                                          # the two arms, curling up and in, crystal-tipped
+        x0 = 16 + sx * 6.0; x1 = 16 + sx * 8.0; x2 = 16 + sx * 6.0
+        v.rod((x0, 8.5, 21), (x1, 8.5, 31), 0.75, BRASS); v.rod((x1, 8.5, 31), (x2, 8.5, 41), 0.75, BRASS)
+        v.ell(x2, 8.5, 42.5, 1.7, 1.7, 2.4, CRY, glow=True)
+    bob = seq(ph, 0, 1, 2, 2, 1, 0, -1, -1)
+    z0 = 28 + bob                                                                               # the blank card floating over the light, its face to you
+    v.box(13, 8, z0, 20, 9, z0 + 10, CARDBACK); v.box(13, 9, z0, 20, 10, z0 + 10, LIQ_HI, glow=True); v.box(14, 9, z0 + 1, 19, 10, z0 + 9, '#f6f0e0')
+    glow_rows = [['.....', '..c..', '.ccc.', '..c..', '.....'], ['.....', '.ccc.', '.ccc.', '.ccc.', '.....'], ['..c..', '.ccc.', 'ccccc', '.ccc.', '..c..'], ['.....', '.ccc.', '.ccc.', '.ccc.', '.....']][ph % 4]
+    v.paint('f', 14, z0 + 7, glow_rows, {'c': LIQ}, glow=True)
+    for i in range(8):                                                                          # motes of essence rising from the bowl
+        k = (ph + i * 3) % 8; z = 23 + k * 2.6; x = 16 + (-4, 3, -2, 5, 1, -6, 6, 0)[i] + (0.6 if k % 2 else -0.6); y = 8.5 + (-1, 1, 0, -1, 1, 0, 0, 1)[i]
+        if 24 <= z < 45: v.box(x, y, z, x + 1, y + 1, z + 1, LIQ_HI if i % 2 else CRY, glow=True)
+    for j in range(3): v.box(4, 5 + j * 0.0, 6 + j, 8, 11, 7 + j, PAPER)                            # blank cards waiting on the step
+    v.box(5, 6, 9, 7, 10, 9.5, '#d8d0c0')
+    v.cyl(26.5, 8.5, 2.2, 6, 12, GLASS); v.cyl(26.5, 8.5, 2.4, 12, 13, BRASS)                    # a jar of sealed essence
+    for k_, (zz, cc) in enumerate(((7.5, '#6ab8ff'), (9.5, '#8ae0a0'), (11, '#ffd24a'))): v.ell(26.5 + (k_ - 1) * 0.6, 8.5, zz, 1.1, 1.1, 1.0, cc, glow=True)
+
+
 @fixture('card_cutter@2', 2, 1, 28, 8)
 def _(v, ph=0):
     """REFERENCE: a board shear: a cutting board on a table, a steel rule along its back edge, a long blade hinged at one corner with a grip at the free end. Working (0.88.0): the blade swings right down through the sheet and back up, and the cut card is slid across to the pile."""
@@ -1547,7 +1580,7 @@ def _(v, ph=0, lvl=1):
 LIGHT_KIND = {'kitchen': 'hearth', 'smelter': 'hearth', 'alchemist': 'magic', 'holo_printer': 'magic', 'lamp': 'lamp', 'brazier': 'candle',
               'fountain': 'crystal', 'vending_machine': 'window', 'grading_desk': 'lamp', 'master_press': 'magic', 'town_hall': 'lamp',
               'library': 'candle', 'museum': 'lamp', 'tavern': 'candle', 'appraisal_desk': 'lamp', 'craft_table': 'hearth',
-              'snack_bar': 'lamp', 'foil_stamp': 'hearth', 'sign_3': 'lamp', 'pack_sealer': 'candle'}
+              'snack_bar': 'lamp', 'foil_stamp': 'hearth', 'sign_3': 'lamp', 'pack_sealer': 'candle', 'imbue_altar': 'magic'}
 
 
 # ------------------------------------------------------------------ the better models: plain, iron-bound, master's

@@ -529,7 +529,7 @@ const TRADERS := {"meadow": ["Hesper Vane", "Fresh faces and fresh cards. Sit, s
 	"fungal": ["Pip Undercap", "Don't lick anything. Cards?"], "steppe": ["Tarn Windreader", "Storm by evening. Be quick."], "barrens": ["Bonesetter Lyle", "Everything here is for sale."]}
 const MENTOR := {
 	"What should I do next?": "",
-	"Where do cards come from?": "Enemies drop sealed essence. Imbue paper with it at the Card Press, print it, then cut it at the Cutting Table. Staff on Card Production can do it all.",
+	"Where do cards come from?": "Enemies drop sealed essence. Imbue paper with it at the Imbuing Altar in your back room, print the proof at the Card Press, then cut it at the Cutting Table. Staff on Card Production print and cut, and reprint your best sellers, but only you imbue.",
 	"What is in a sealed essence?": "A creature from the zone it came from. Its name is the lowest rarity it can be. Leaders and bosses carry better.",
 	"What about the creatures themselves?": "They drop essence too, but less often than enemies.",
 	"How is the shop laid out?": "Front room: counter, cases and anything customers use. Back room (Staff door): stations and stock. The build menu shows where each fixture goes.",
@@ -768,13 +768,14 @@ static func weapon(type: String, g: int) -> Dictionary:
 ## 0.90.0: a var, not a const, so the decorations (src/decor.gd, Decor.CATALOG) can be added to it when the game starts.
 var BUILDINGS := {
 	"blimp_dock": {"name": "Blimp Dock", "desc": "Flies to every blimp station you have found.", "cost": {}, "hall": 0, "kind": "blimp"},
+	"imbue_altar": {"name": "Imbuing Altar", "desc": "Imbue paper with essence to make new card proofs and discover cards. Only you can imbue.", "cost": {}, "hall": 0, "kind": "imbue"},      # 1.0.3: every shop has one in its back room from the start
 	"mailbox": {"name": "Letter Box", "desc": "Collectors' letters asking for a card. Fill their orders here.", "cost": {}, "hall": 0, "kind": "orders"},
 	"town_hall": {"name": "Checkout Counter", "desc": "Customers pay here. Press E to serve the next in line.", "cost": {}, "hall": 0, "kind": "hall"},
 	"cottage": {"name": "Staff Lockers", "desc": "Room for two more staff.", "cost": {"wood": 20, "stone": 8}, "hall": 1, "kind": "home"},
 	"lumber_camp": {"name": "Crate Bench", "desc": "No longer built: staff on the Gathering task bring in wood.", "cost": {"wood": 15, "stone": 5}, "hall": 1, "kind": "prod", "out": {"wood": 1}, "rate": 7.0},
 	"quarry": {"name": "Ballast Bin", "desc": "No longer built: staff on the Gathering task bring in stone.", "cost": {"wood": 25, "stone": 10}, "hall": 1, "kind": "prod", "out": {"stone": 1}, "rate": 9.0, "bonus": ["ore", 0.2]},
 	"farm": {"name": "Grow Racks", "desc": "No longer built: staff on the Gathering task bring in food and fiber.", "cost": {"wood": 20, "fiber": 10}, "hall": 1, "kind": "prod", "out": {"food": 2}, "rate": 10.0, "bonus2": [["fiber", 0.6], ["berries", 0.4]]},
-	"card_press": {"name": "Card Press", "desc": "Imbue paper with essence, then print the proof.", "cost": {"wood": 25, "stone": 10}, "hall": 1, "kind": "press", "rate": 12.0},
+	"card_press": {"name": "Card Press", "desc": "Prints the proofs made at the Imbuing Altar, and reprints cards you have discovered.", "cost": {"wood": 25, "stone": 10}, "hall": 1, "kind": "press", "rate": 12.0},
 	"storehouse": {"name": "Stock Shelves", "desc": "+150 of each material in stock.", "cost": {"wood": 40, "stone": 20}, "hall": 2, "kind": "store"},
 	"foil_stamp": {"name": "Foil Stamp", "desc": "Stamps a card in gold leaf. Foil sells for 33% more.", "cost": {"wood": 40, "ingot": 10, "gilt_leaf": 6, "gold": 300}, "hall": 2, "kind": "finish", "finish": "foil"},
 	"holo_printer": {"name": "Holo Printer", "desc": "Lays prism film on a card. Holo sells for 80% more.", "cost": {"wood": 60, "steel": 12, "prism_glass": 8, "gold": 1500}, "hall": 3, "kind": "finish", "finish": "holo"},
@@ -919,7 +920,7 @@ const JOURNAL := [
 	["foe", "Collect some essence", "Follow the gold mark out the North Gate and beat an enemy for essence. On the way, cut trees for wood, rocks for stone, grass for fiber."],
 	["press", "Make paper", "Store your finds at the Stock hatch (E): stations use stock. Build a Paper Vat in the back room (B) and make paper (F)."],
 	["blank", "Make ink", "Build an Ink Mill. Grind woad, berries, marigold and soot into the four inks."],
-	["card", "Make your first card", "Build a Card Press and a Cutting Table. Imbue paper with essence, print it, then cut it."],
+	["card", "Make your first card", "Imbue paper with essence at the Imbuing Altar, then build a Card Press and a Cutting Table to print it and cut it."],
 	["sell", "Make a sale", "Send the card to storage from the Finished Cards bin. Display it in a case, flip the sign to OPEN, and serve."],
 	["cave", "Go underground", "Find a cave or a dungeon and go in. Enemies below drop more essence. Bring potions."],
 	["five", "Make five more", "Bring home five more essence and make a card from each."],

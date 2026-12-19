@@ -852,6 +852,11 @@ func spell_found(id: String) -> bool:
 func mark_spell_found(id: String) -> void:
 	if not state.has("found_spells"): state["found_spells"] = {}
 	state.found_spells[id] = true
+func log_found(key: String) -> void:
+	## 1.0.3: the discoveries, newest last, for the altar to show: [{k: market key, d: day}], the last thirty.
+	var l: Array = state.get("found_log", []); l.append({"k": key, "d": int(state.day)})
+	while l.size() > 30: l.pop_front()
+	state["found_log"] = l
 func key_found(key: String) -> bool:
 	if key.begins_with("s:"): return Ring.SPELLS.has(key.substr(2)) and spell_found(key.substr(2))
 	var p := key.split(":"); return p.size() == 2 and DB.species.has(String(p[0])) and printed(String(p[0]), int(p[1]))
@@ -930,37 +935,50 @@ func reprint(key: String, n := 1) -> Array:
 	if not out.is_empty(): tip("proof", "A proof. Print it at the Card Press, then cut it."); changed.emit()
 	return out
 
-func assorted_plan(n: int) -> Array:
+const ASSORTED_SPELLS := 0.25  # 1.0.3: at most this share of an assorted run is spell and utility cards, as at the altar; more only if no creature can be made
+func assorted_plan(n: int, top := 5, spell_room := -1) -> Array:
 	## 1.0.2: "Assorted, high demand": up to n reprints chosen for you from the essence and paper in stock, the dearest on today's market first.
 	## Each copy already chosen counts against its card as a sale would, so the run spreads over several cards rather than flooding one.
-	## Returns the keys in the order they would be printed.
+	## 1.0.3: mostly creatures. Spells take any zone's essence and are worth more than a cheap creature, so a run left to price alone was nearly
+	## all spells: no more than a quarter of it may be (spell_room), unless there is no creature the essence in stock can make. Only essence up
+	## to strength top is used (staff are kept to what you allow them). Returns the keys in the order they would be printed.
 	var stock := {}                                                   # essence in hand, by "zone:strength", as it will be spent
 	for p in state.get("packs", []): var k0 := "%s:%d" % [String(p.b), int(p.g)]; stock[k0] = int(stock.get(k0, 0)) + 1
+	if spell_room < 0: spell_room = int(floor(float(n) * ASSORTED_SPELLS))
 	var cands := []
 	for k in reprint_forms():
-		var c := key_card(String(k)); cands.append([String(k), float(card_value(c)), sale_weight(c), reprint_essence(String(k))])
-	var plan := []; var extra := {}; var paper := paper_ready()
+		var c := key_card(String(k)); var e0 := reprint_essence(String(k))
+		if int(e0.g) <= top: cands.append([String(k), float(card_value(c)), sale_weight(c), e0])
+	var plan := []; var extra := {}; var paper := paper_ready(); var spells := 0
 	for i in n:
 		if paper < 1: break
-		var best := -1; var best_v := 0.0; var best_b := ""
-		for j in cands.size():
-			var e: Dictionary = cands[j][3]; var from := ""
-			if String(e.b) != "":
-				if int(stock.get("%s:%d" % [String(e.b), int(e.g)], 0)) > 0: from = String(e.b)
-			else:
-				var most := 0
-				for k1 in stock:
-					var pr := String(k1).split(":")
-					if int(pr[1]) == int(e.g) and int(stock[k1]) > most: most = int(stock[k1]); from = String(pr[0])
-			if from == "": continue
-			var key: String = cands[j][0]
-			var v: float = float(cands[j][1]) * maxf(DEMAND_FLOOR, trend(key) / (1.0 + glut_of(key) + float(extra.get(key, 0.0))))
-			if v > best_v: best_v = v; best = j; best_b = from
-		if best < 0: break
+		var pick := _assorted_pick(cands, stock, extra, spells < spell_room)
+		if pick.is_empty(): pick = _assorted_pick(cands, stock, extra, true)      # nothing but a spell can be made: a spell, then
+		if pick.is_empty(): break
+		var best: int = pick[0]; var best_b: String = pick[1]
 		var bk: String = cands[best][0]; var eg := int(cands[best][3].g)
+		if bk.begins_with("s:"): spells += 1
 		plan.append(bk); extra[bk] = float(extra.get(bk, 0.0)) + float(cands[best][2]); paper -= 1
 		var sk := "%s:%d" % [best_b, eg]; stock[sk] = int(stock[sk]) - 1
 	return plan
+func _assorted_pick(cands: Array, stock: Dictionary, extra: Dictionary, spells_ok: bool) -> Array:
+	## The best next reprint: [its index in cands, the zone whose essence it takes], or [] if none can be made.
+	var best := -1; var best_v := 0.0; var best_b := ""
+	for j in cands.size():
+		if not spells_ok and String(cands[j][0]).begins_with("s:"): continue
+		var e: Dictionary = cands[j][3]; var from := ""
+		if String(e.b) != "":
+			if int(stock.get("%s:%d" % [String(e.b), int(e.g)], 0)) > 0: from = String(e.b)
+		else:
+			var most := 0
+			for k1 in stock:
+				var pr := String(k1).split(":")
+				if int(pr[1]) == int(e.g) and int(stock[k1]) > most: most = int(stock[k1]); from = String(pr[0])
+		if from == "": continue
+		var key: String = cands[j][0]
+		var v: float = float(cands[j][1]) * maxf(DEMAND_FLOOR, trend(key) / (1.0 + glut_of(key) + float(extra.get(key, 0.0))))
+		if v > best_v: best_v = v; best = j; best_b = from
+	return [] if best < 0 else [best, best_b]
 func reprint_assorted(n: int) -> Array:
 	## Reprints the assorted plan. Returns the cards-to-be, least valuable first.
 	var out := []
@@ -1201,7 +1219,7 @@ func imbue_cards(biome: String, strength: int, n: int) -> Array:
 		if int(pp[1]) > 0: card["magic"] = int(pp[1])
 		line().append({"c": card, "st": 0, "qs": [pq, 0.0, 0.0, 0.0]})
 		card["ess"] = [biome, strength]
-		if not printed(card.sp, int(card.v)): just_found[int(card.uid)] = true      # 1.0.2: the first of its kind: the reveal calls it out
+		if not printed(card.sp, int(card.v)): just_found[int(card.uid)] = true; log_found(mkey(card))      # 1.0.2: the first of its kind: the reveal calls it out
 		state.stats.pressed += 1; state.stats["opened"] = int(state.stats.get("opened", 0)) + 1; mark_seen(card.sp, card.v); mark_owned(card.sp); mark_printed(card.sp, int(card.v)); out.append(card); note("opened")
 		if card.v == 4: flag("mythic")
 	if not out.is_empty():
@@ -1398,7 +1416,7 @@ func imbue_spells(biome: String, strength: int, n: int) -> Array:
 		var card := {"uid": uid(), "spell": id, "sp": String(DB.species.keys()[0]), "v": spell_rarity(id), "mods": [], "lvl": 1, "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "art": 0}
 		if int(pp[1]) > 0: card["magic"] = int(pp[1])
 		card["ess"] = [biome, strength]
-		if not spell_found(id): just_found[int(card.uid)] = true
+		if not spell_found(id): just_found[int(card.uid)] = true; log_found("s:" + id)
 		mark_spell_found(id)
 		line().append({"c": card, "st": 0, "qs": [pq, 0.0, 0.0, 0.0]}); state.stats.pressed += 1; out.append(card); note("opened")
 	if not out.is_empty():
@@ -1449,7 +1467,7 @@ func short_words(b: Dictionary) -> String:
 		for k in c:
 			if count(k) < int(c[k]): parts.append("%d %s (%d in stock, grind %s)" % [int(c[k]), String(DB.ITEMS[k][0]).to_lower(), count(k), String(DB.ITEMS[DB.PIGMENT_TIER[0][DB.INKS.find(k)]][0]).to_lower()])
 		return "The next proof, %s, needs %s." % [inst_name(e.c), ", ".join(parts)] if not parts.is_empty() else ""
-	return "No proof waiting. Imbue a sheet first."
+	return "No proof waiting. Imbue one at the Imbuing Altar, or reprint a card."
 func and_list(words: Array) -> String:
 	## "a", "a and b", "a, b and c".
 	if words.size() <= 1: return String(words[0]) if words.size() == 1 else ""
@@ -2219,8 +2237,8 @@ func fill_posts() -> int:
 ## at the same machine at once, so several on it work in parallel. The machine they are at is counted as staffed, and its progress is its own
 ## "prog", so a machine being worked moves and one being waited on stands still, as before.
 const LINE_KINDS := ["paper", "ink", "press", "cut"]
-const LINE_AHEAD := 2           # staff imbue no further ahead of the press than this many proofs waiting
-const LINE_IMBUE := 3.0         # imbuing a sheet takes a third of the time printing one does
+const LINE_AHEAD := 2           # staff reprint no further ahead of the press than this many proofs waiting
+const LINE_IMBUE := 3.0         # 1.0.3: making a reprint proof takes a third of the time printing one does
 func on_line(b: Dictionary) -> bool: return DB.BUILDINGS.has(String(b.get("type", ""))) and String(DB.BUILDINGS[b.type].kind) in LINE_KINDS
 func line_hands() -> Array: return state.get("crew", []).filter(func(h): return String(h.get("post", "")) == "line")
 func line_machines(kind := "") -> Array:
@@ -2236,13 +2254,22 @@ func line_needs() -> String:
 	for t in DB.LINE:
 		if not has_building(String(t)): miss.append(String(DB.BUILDINGS[t].name))
 	return "" if miss.is_empty() else ("needs an " if String(miss[0]).left(1) in ["A", "E", "I", "O", "U"] else "needs a ") + and_list(miss)
-func line_top() -> int: return clampi(int(state.get("line_top", 5)), 0, 5)      # the rarest essence staff may imbue: 0 none, 1 Common to 5 Mythic
+func line_top() -> int: return clampi(int(state.get("line_top", 5)), 0, 5)      # 1.0.3: the rarest essence staff may reprint with: 0 none (they only print), 1 Common to 5 Mythic
+var _srp_sig := []
+var _srp := ""
+func staff_reprint() -> String:
+	## 1.0.3: staff never imbue: only you do, at the Imbuing Altar. When nothing is waiting to be printed, Card Production reprints the assorted,
+	## high-demand run one card at a time, from the essence in the shop's stock (up to line_top), a spell at most one time in four. "" if nothing.
+	if line_top() <= 0: return ""
+	var tally: Array = state.get("staff_rp", [0, 0]); var room := 1 if int(tally[1]) * 3 < int(tally[0]) else 0
+	var sig := [Engine.get_process_frames(), state.get("packs", []).size(), paper_ready(), line_top(), room, state.get("printed", {}).size(), state.get("found_spells", {}).size()]
+	if sig == _srp_sig: return _srp                                    # asked several times a tick: worked out once
+	var plan := assorted_plan(1, line_top(), room)
+	_srp_sig = sig; _srp = String(plan[0]) if not plan.is_empty() else ""; return _srp
 func line_essence() -> Dictionary:
-	## The essence Card Production imbues next: the weakest in stock, up to the rarity allowed them, so the rare ones are the last to go. {} if none.
-	var st := essence_stacks()
-	for i in range(st.size() - 1, -1, -1):
-		if int(st[i].g) <= line_top(): return st[i]
-	return {}
+	## Kept for older callers: the essence the next staff reprint would use, as {b, g}, or {}.
+	var k := staff_reprint()
+	return {} if k == "" else reprint_essence(k)
 func _line_free(kind: String, taken: Dictionary) -> Array:
 	return line_machines(kind).filter(func(m): return m.get("on", true) and not taken.has(int(m.uid)))
 func _line_short_pig() -> String:
@@ -2268,9 +2295,9 @@ func _line_pick(taken: Dictionary) -> Array:
 	var pig := _line_short_pig()
 	if pig != "":
 		for m in _line_free("ink", taken): return ["ink", m, pig]
-	var ess := not line_essence().is_empty()
-	if ess and line_at(0).size() < LINE_AHEAD and paper_ready() >= 1:
-		for m in _line_free("press", taken): return ["imbue", m, ""]
+	var ess := line_top() > 0 and not essence_stacks().is_empty()
+	if ess and line_at(0).size() < LINE_AHEAD and paper_ready() >= 1 and staff_reprint() != "":
+		for m in _line_free("press", taken): return ["reprint", m, ""]
 	if ess and paper_ready() < 1:
 		for m in _line_free("paper", taken):
 			if _line_paper_ok(m): return ["paper", m, ""]
@@ -2286,7 +2313,7 @@ func _line_can(h: Dictionary, b: Dictionary) -> bool:
 	match String(h.get("job", "")):
 		"cut": return not line_at(1).is_empty()
 		"print": return not next_proof(b).is_empty()
-		"imbue": return paper_ready() >= 1 and not line_essence().is_empty()
+		"reprint": return paper_ready() >= 1 and line_at(0).size() < LINE_AHEAD and staff_reprint() != ""
 		"ink": var pg := String(h.get("pig", "")); return pg != "" and count(pg) > 0 and count(String(DB.PIGMENT[pg][0])) < item_cap()
 		"paper": return _line_paper_ok(b)
 	return false
@@ -2322,17 +2349,16 @@ func line_step(dt: float) -> void:
 		if b == null: continue
 		staffed[int(b.uid)] = true
 		var job := String(h.job)
-		b["prog"] = float(b.get("prog", 0.0)) + dt * line_speed(h, b) * (LINE_IMBUE if job == "imbue" else 1.0) / (float(DB.BUILDINGS[b.type].rate) * float(DB.PACE.station))
+		b["prog"] = float(b.get("prog", 0.0)) + dt * line_speed(h, b) * (LINE_IMBUE if job == "reprint" else 1.0) / (float(DB.BUILDINGS[b.type].rate) * float(DB.PACE.station))
 		if float(b.prog) < 1.0: continue
 		b.prog = float(b.prog) - 1.0; h["done"] = true                     # one piece of work done: next tick they choose again, and may stay
 		match job:
 			"cut": cut_next(b)
 			"print": print_next(b)
-			"imbue":
-				var es := line_essence()
-				if not es.is_empty():
-					for c in imbue_cards(String(es.b), int(es.g), 1):
-						if just_found.has(int(c.uid)): just_found.erase(int(c.uid)); news.emit("Discovered: %s, imbued by your staff." % card_name_of(mkey(c)), "star")
+			"reprint":
+				var k := staff_reprint()
+				if k != "" and not reprint(k, 1).is_empty():
+					var tl: Array = state.get("staff_rp", [0, 0]); tl[1 if k.begins_with("s:") else 0] = int(tl[1 if k.begins_with("s:") else 0]) + 1; state["staff_rp"] = tl
 			"ink": grind(b, String(h.get("pig", "")), 0.0, 2 if has_fit(b, "double") and rng.randf() < 0.2 else 1)
 			"paper":
 				if pulp_magic() == 0 and can_pay(paper_use(b)) and count("paper") < item_cap():
@@ -2343,7 +2369,7 @@ func line_doing(h: Dictionary) -> String:
 	match String(h.get("job", "")):
 		"paper": return "making paper"
 		"ink": var pg := String(h.get("pig", "")); return "grinding %s ink" % String(DB.INK_WORD[DB.PIGMENT[pg][0]]) if DB.PIGMENT.has(pg) else "grinding ink"
-		"imbue": return "imbuing a sheet"
+		"reprint": return "reprinting a best seller"
 		"print": return ("printing " + String(h.get("what", ""))).strip_edges()
 		"cut": return ("cutting " + String(h.get("what", ""))).strip_edges()
 	return ""
@@ -2356,7 +2382,9 @@ func line_why() -> String:
 	if not presses.is_empty() and not line_at(0).is_empty() and next_proof(presses[0]).is_empty() and _line_short_pig() == "":      # proofs wait for an ink nobody can grind
 		var short := short_ink(presses[0])
 		return "out of %s ink" % String(short[0]) if not short.is_empty() else "out of ink"
-	if line_essence().is_empty(): return "out of essence" if essence_stacks().is_empty() else "no essence it may use"
+	if line_top() > 0 and line_at(0).is_empty():                       # 1.0.3: nothing waiting, so staff would reprint: what stops them
+		if essence_stacks().is_empty(): return "out of essence"
+		if paper_ready() >= 1 and staff_reprint() == "": return "nothing to reprint" if reprint_forms().is_empty() else "no essence it may use"
 	if paper_ready() < 1:
 		if line_machines("paper").is_empty(): return "needs a Paper Vat"
 		return "out of fiber" if count("fiber") < int(paper_use(line_machines("paper")[0]).fiber) else "storage full"

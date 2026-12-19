@@ -868,6 +868,32 @@ func _ready() -> void:
 			var wait_m := 0
 			while wait_m < fps_m * 3: await get_tree().process_frame; wait_m += 1
 		p.auto_aim = Vector2.ZERO; hud.visible = true
+	if only_has("m103"):                                               # 1.0.3: the Imbuing Altar in the back room and its window; the press that only prints and reprints
+		var al = null; var pb = null
+		for bb in G.state.buildings:
+			if String(bb.type) == "imbue_altar": al = bb
+			if String(bb.type) == "card_press": pb = bb
+		print("M103 altar ", al)
+		for bb in G.state.buildings:
+			if al != null and absi(int(bb.tx) - int(al.tx)) <= 3 and absi(int(bb.ty) - int(al.ty)) <= 3: print("M103 near ", bb.type, " ", bb.tx, ",", bb.ty, " ", DB.fix(String(bb.type), int(bb.get("rot", 0))).get("tw"), "x", DB.fix(String(bb.type), int(bb.get("rot", 0))).get("th"))
+		G.state.items["paper"] = 30
+		for k in ["ink_c", "ink_m", "ink_y", "ink_k"]: G.state.items[k] = 400
+		G.state.packs.clear()
+		var zs := ["meadow", "forest", "coast", "autumn", "swamp", "desert", "steppe"]
+		for i in 40: G.state.packs.append({"b": zs[i % zs.size()], "g": 1 + (i * 7 % 5) if i % 3 != 0 else 1})
+		G.imbue_cards("meadow", 1, 3); G.imbue_cards("forest", 1, 2); G.imbue_cards("coast", 2, 1)
+		if al != null:
+			hud.open(BuildingWindow.new(hud, al)); await wait(0.6); await shot("m103_altar"); _size("altar", hud.window)
+			hud.window.imbue_sel = "forest:3"; hud.window.rebuild(); await wait(0.5); await shot("m103_altar_forest"); hud.close_window(false)
+			var keep_p: Array = G.state.packs.duplicate(); G.state.packs.clear()
+			hud.open(BuildingWindow.new(hud, al)); await wait(0.5); await shot("m103_altar_empty"); _size("altar empty", hud.window); hud.close_window(false); G.state.packs = keep_p
+			w.enter_shop(); await wait(0.8)
+			p.position = Vector2((int(al.tx) + 6) * 16, (int(al.ty) + 6) * 16); w.cam.reset_smoothing(); hud.visible = false; await wait(0.6); await shot("m103_room"); await wait(0.25); await shot("m103_room_b"); hud.visible = true
+		if pb == null: pb = {"uid": G.uid(), "type": "card_press", "lvl": 2, "fit": [], "tx": 0, "ty": 0, "rot": 0}; G.state.buildings.append(pb)
+		hud.open(BuildingWindow.new(hud, pb)); await wait(0.5); await shot("m103_press"); _size("press", hud.window)
+		hud.window.press_tab = "Staff and equipment"; hud.window.rebuild(); await wait(0.4); await shot("m103_press_staff"); _size("press staff", hud.window)
+		hud.window.press_tab = "Reprint"; hud.window.rebuild(); await wait(0.4); await shot("m103_press_reprint"); hud.close_window(false)
+		print("M103 plan10 ", G.assorted_plan(10)); print("M103 staff pick ", G.staff_reprint())
 	if only_has("m102"):                                               # 1.0.2: discovered cards, the imbue grid and its reveal, reprints and the market, proofs, packs, letters
 		var pb = null; var box = null
 		for bb in G.state.buildings:

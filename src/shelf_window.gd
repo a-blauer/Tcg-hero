@@ -68,7 +68,7 @@ func _tile(into: GridContainer, id: String, n: String, stock_side: bool, tint :=
 func _store(id: String, k: int) -> void:
 	match id:
 		"gold": _do(G.deposit_gold(k * 10 if k > 0 else -1), "You carry no gold.")
-		"essence": _do(G.deposit_essence(), "The stock holds no more essence (%d). Imbue some at the Card Press." % int(DB.ESSENCE_STOCK))
+		"essence": _do(G.deposit_essence(), "The stock holds no more essence (%d). Imbue some at the Imbuing Altar." % int(DB.ESSENCE_STOCK))
 		_: _do(G.deposit(id, k), "The stock holds no more %s (%d)." % [_name_of(id).to_lower(), G.item_cap()])
 
 func _take(id: String, k: int) -> void:

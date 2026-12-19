@@ -8,7 +8,7 @@ static func build(win, body: VBoxContainer, press = null) -> void:
 	for e in es: worth += G.card_value(e.c)
 	left.add_child(UIKit.section("Imbued, waiting to print: %d" % es.size(), UIKit.label("worth about %s gold" % Coin.s(worth) if not es.is_empty() else "", "Soft")))
 	if es.is_empty():
-		left.add_child(UIKit.note("None. Imbue paper with essence at the Card Press: each sheet becomes a proof, which waits here to be printed, then cut.", "Soft"))
+		left.add_child(UIKit.note("None. Imbue essence at the Imbuing Altar: each proof waits here to be printed.", "Soft"))
 		right.add_child(UIKit.note("A proof is a card that has taken shape but is not printed yet.", "Soft")); return
 	var g := GridContainer.new(); g.columns = 10; g.add_theme_constant_override("h_separation", 3); g.add_theme_constant_override("v_separation", 3)
 	var sel = null

@@ -199,7 +199,7 @@ static func why_not(job: Dictionary) -> String:
 	if job.is_empty(): return "This station cannot be worked by hand."
 	if job.has("none"): return String(job.none)
 	if job.has("can") and job.has("why") and not bool(job.can.call()): return String(job.why.call())      # 0.88.0: a job that says why for itself
-	if job.has("can"): return "" if bool(job.can.call()) else {"press": G.short_words(job.get("st", {})) if job.has("st") else "No proof ready. Imbue a sheet, and check your ink.", "cut": "Nothing printed is waiting to be cut.", "crimp": "Not enough spare cards to fill a pack."}.get(String(job.game), "Nothing to work on.")
+	if job.has("can"): return "" if bool(job.can.call()) else {"press": G.short_words(job.get("st", {})) if job.has("st") else "No proof ready. Imbue one at the Imbuing Altar, and check your ink.", "cut": "Nothing printed is waiting to be cut.", "crimp": "Not enough spare cards to fill a pack."}.get(String(job.game), "Nothing to work on.")
 	return "" if G.can_pay(job.uses) else "You need %s." % G.cost_words(job.uses)
 static func open(hud, st: Dictionary, job: Dictionary) -> bool:
 	## Steps up to the bench with this job, if it can be done. Says why not otherwise.
