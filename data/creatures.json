@@ -24257,7 +24257,7 @@
   "name": "The Broodmother",
   "biome": "boss",
   "plan": "bug",
-  "size": 96,
+  "size": 144,
   "tier": 6,
   "temper": "hostile",
   "attack": "leap",
@@ -24282,9 +24282,9 @@
   "boss": true,
   "box": [
    9,
-   40,
-   77,
-   55
+   38,
+   131,
+   104
   ]
  },
  {
@@ -24701,7 +24701,7 @@
   "name": "The Iron Warden",
   "biome": "boss",
   "plan": "golem",
-  "size": 96,
+  "size": 144,
   "tier": 6,
   "temper": "hostile",
   "attack": "slam",
@@ -24726,10 +24726,10 @@
   "flying": false,
   "boss": true,
   "box": [
-   32,
-   13,
+   23,
    34,
-   82
+   91,
+   108
   ]
  },
  {
@@ -24924,7 +24924,7 @@
   "name": "The Deep Wyrm",
   "biome": "boss",
   "plan": "serpent",
-  "size": 96,
+  "size": 144,
   "tier": 6,
   "temper": "hostile",
   "attack": "volley",
@@ -24949,10 +24949,10 @@
   "flying": false,
   "boss": true,
   "box": [
-   13,
-   17,
-   67,
-   78
+   5,
+   37,
+   129,
+   105
   ]
  },
  {
@@ -25147,7 +25147,7 @@
   "name": "The Pale Scholar",
   "biome": "boss",
   "plan": "bird",
-  "size": 96,
+  "size": 144,
   "tier": 6,
   "temper": "hostile",
   "attack": "burst",
@@ -25172,10 +25172,10 @@
   "flying": false,
   "boss": true,
   "box": [
-   34,
-   18,
-   29,
-   74
+   33,
+   8,
+   83,
+   134
   ]
  },
  {
@@ -25370,7 +25370,7 @@
   "name": "The Hollow Stag",
   "biome": "boss",
   "plan": "quad",
-  "size": 96,
+  "size": 144,
   "tier": 6,
   "temper": "hostile",
   "attack": "charge",
@@ -25396,9 +25396,9 @@
   "boss": true,
   "box": [
    15,
-   1,
-   62,
-   94
+   12,
+   112,
+   130
   ]
  },
  {
