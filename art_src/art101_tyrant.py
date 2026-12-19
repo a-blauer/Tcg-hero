@@ -226,7 +226,7 @@ def draw_front(fm, C, t, view, glow, near, far, breath):
     for sgn in (-1, 1): sil |= C.ell(cx + sgn * 20, hy + 8, 13, 18)
     C.body_light(sil, flat=0.2, top=0.3, k=1.2)
     if not back:                                                      # the tail, behind, out to one side
-        t.hide(C.limb([(cx + 6, hy + 4), (cx + 30, hy + 20), (cx + 46, hy + 38)], [12, 7, 2.2]), True, mix=0.3)
+        t.hide(C.limb([(cx + 8, hy + 10), (cx + 28, hy + 34), (cx + 38, G - 4)], [10, 6, 2.0]), True, mix=0.3)      # 1.0.1: low behind it, its tip on the ground past one foot
     for sgn in (-1, 1):                                               # the blades over the shoulders
         for dx, dy, sz in ((4, -34, 9), (11, -27, 8), (17, -18, 6)):
             t.blade((cx + sgn * dx, hy + dy + 5), (cx + sgn * (dx + 5), hy + dy - sz * 1.2), sz * 0.42)
@@ -254,7 +254,8 @@ def draw_front(fm, C, t, view, glow, near, far, breath):
         gap = belly & (np.mod(C.yy + 2 * np.abs(C.xx - cx) * 0.25, 7.0) < 1.0) & (ndimage.distance_transform_edt(belly) > 1.8)
         C.flat(gap, t.Fi, fs[0], glow=True); C.flat(gap & (np.abs(C.xx - cx) < 7), t.Fi, fs[1], glow=True); C.flat(gap & (np.abs(C.xx - cx) < 3) & (C.yy < hy - 10), t.Fi, fs[2], glow=True)
         for sgn in (-1, 1):                                           # the short arms, claws forward
-            t.hide(C.limb([(cx + sgn * 20, hy - 22), (cx + sgn * 25, hy - 11), (cx + sgn * 18, hy - 6)], [5, 3.6, 2.8]), mix=0.2)
+            t.hide(C.limb([(cx + sgn * 21, hy - 22), (cx + sgn * 26, hy - 10), (cx + sgn * 19, hy - 3)], [6.2, 4.6, 3.6]), mix=0.2)      # 1.0.1: arms that read
+            for c in (-1, 0, 1): t.blade((cx + sgn * 19 + c * 2.4, hy - 2), (cx + sgn * 18 + c * 3.0, hy + 4), 1.2)
         neck = C.ell(cx, hy - 34, 15, 12); t.hide(neck)
         C.paint(neck & C.ell(cx, hy - 28, 8, 8), t.Sc, steps=[1, 2], mix=0.6, edge=False, cast=False)
         head = C.blob(head_pts, 2); t.hide(head)
@@ -270,7 +271,7 @@ def draw_front(fm, C, t, view, glow, near, far, breath):
             C.set(C.ell(cx + sgn * 12, hy - 46, 5.0, 3.2, sgn * 0.45) & head, 0, H)
             e = C.ell(cx + sgn * 12.5, hy - 45.5, 3.6, 1.4, sgn * 0.45); C.flat(e, t.Fi, 5, glow=True); C.flat(C.ell(cx + sgn * 12, hy - 45.5, 1.0, 0.8) & e, t.Fi, 6, glow=True)
             t.blade((cx + sgn * 5, hy - 47), (cx + sgn * 19, hy - 52), 2.4)
-            C.flat(C.ell(cx + sgn * 4, hy - 31, 1.2, 0.8), t.Fi, 3, glow=True)
+            C.flat(C.ell(cx + sgn * 4, hy - 41.5, 1.3, 0.9), t.Fi, 3, glow=True)                           # 1.0.1: nostrils on the snout, above the mouth
             t.blade((cx + sgn * 13, hy - 56), (cx + sgn * 26, hy - 67), 3.4); t.blade((cx + sgn * 19, hy - 48), (cx + sgn * 31, hy - 52), 2.6)
         armour = C.on(torso | thighs | neck, H) & ~belly
     bnd = np.mod(C.yy + 1.5 * np.sin(C.xx * 0.22), 11.0)

@@ -40,7 +40,7 @@ def draw(fm, view='side', bx=0.0, by=0.0, rear=0.0, crash=0.0, gait=0.0, beat=0.
     body = C.ell(cx, cy, 42, 26, -tilt) | C.ell(*P((24, -6)), 22, 24, -tilt)
     C.body_light(body, flat=0.3, top=0.35)
     sw = math.sin(gait) * 6
-    fr_far = (sh[0] + 6 - sw + rear * 8 + crash * 8, G - 2 - rear * 34); hd_far = (hp[0] - 2 + sw, G - 2)
+    fr_far = (sh[0] + 6 - sw + rear * 22 + crash * 8, G - 2 - rear * 30); hd_far = (hp[0] - 2 + sw, G - 2)      # 1.0.1: a raised forefoot reaches out ahead of the chest, its leg showing
     pillar(C, fm, add(sh, (6, -2)), fr_far, 9, True, max(0, math.sin(gait)) * 3)
     pillar(C, fm, add(hp, (4, -2)), hd_far, 10, True, max(0, -math.sin(gait)) * 3)
     # spikes along its back (behind the body's edge)
@@ -64,7 +64,7 @@ def draw(fm, view='side', bx=0.0, by=0.0, rear=0.0, crash=0.0, gait=0.0, beat=0.
     C.paint(crust, SN, steps=[2, 3, 4], mix=0.5, edge=False)
     C.set(crust & ~shift(crust, -1, 0) & body, 1, SN)
     # near legs
-    fr_near = (sh[0] - 2 + sw + rear * 12 + crash * 12, G - 2 - rear * 40); hd_near = (hp[0] + 4 - sw, G - 2)
+    fr_near = (sh[0] - 2 + sw + rear * 26 + crash * 12, G - 2 - rear * 34); hd_near = (hp[0] + 4 - sw, G - 2)
     pillar(C, fm, add(hp, (-2, 4)), hd_near, 11, False, max(0, math.sin(gait)) * 3)
     pillar(C, fm, add(sh, (-2, 4)), fr_near, 11, False, max(0, -math.sin(gait)) * 3)
     # the head, low between its tusks

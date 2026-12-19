@@ -62,6 +62,10 @@ def book(C, fm, at, glow):
     for k in range(3):
         C.set(C.cap(add(at, (-9, -5 + k * 2)), add(at, (-3, -3 + k * 2)), 0.4) & pg, 1, PG)
         C.set(C.cap(add(at, (3, -3 + k * 2)), add(at, (9, -5 + k * 2)), 0.4) & pg, 1, PG)
+    for k in range(3):                                                 # 1.0.1: it floats on its own cold light: a faint glow and motes under the cover
+        m = C.ell(at[0] - 7 + k * 7, at[1] + 8 + (k % 2) * 2, 1.0, 0.8) & ~C.op.copy()
+        C.flat(m, GL, 2 + (k % 2), glow=True)
+    C.flat(C.cap(add(at, (-9, 6)), add(at, (9, 6)), 0.6) & ~C.op.copy(), GL, 1, glow=True)
     if glow > 0.4:                                                     # light off the pages
         for k in range(5):
             a = -1.57 + (k - 2) * 0.35; L = 6 + glow * 10
@@ -102,21 +106,26 @@ def draw(fm, view='side', bob=0.0, spread=0.0, glow=0.3, hurt=False, ph=0.0, lea
     hd = C.ell(cx + 4 + lean * 4, cy - 32, 24, 19); C.paint(hd, PL, steps=[2, 3, 4, 5], mix=0.5)
     for sgn, dx in ((-1, -12), (1, 10)):                                # ear tufts
         blade(C, PL, (cx + 4 + dx, cy - 44), (cx + 4 + dx * 1.3 - 2, cy - 60), 3.4)
-    # the face: a pale disc, two burning eyes behind spectacles, a hooked beak
-    fc = (cx + 13 + lean * 4, cy - 30)
-    disc = C.ell(fc[0], fc[1], 16, 14) & hd; C.paint(disc, PL, steps=[4, 5, 6], mix=0.4, edge=False)
-    C.set(disc & ~C.ell(fc[0], fc[1], 13, 11), 3, PL)
-    for ex, r in ((fc[0] - 6, 5.0), (fc[0] + 6, 4.4)):
-        eye(C, GL, ex, fc[1] - 1, r * 0.72, r * 0.72 if not hurt else 1.0, sock=PL, sock_step=0, socket=1.8, hot=5, shut=hurt)
-        rim = C.ell(ex, fc[1] - 1, r + 1.6, r + 1.6) & ~C.ell(ex, fc[1] - 1, r + 0.6, r + 0.6)
+    # the face, 1.0.1: turned with the body, three-quarters to the right: the near eye full, the far one half behind the curve of
+    # the face, the beak at the front edge pointing the way it goes, the spectacles following the turn
+    fc = (cx + 16 + lean * 4, cy - 30)
+    disc = C.ell(fc[0], fc[1], 13, 14) & hd; C.paint(disc, PL, steps=[4, 5, 6], mix=0.4, edge=False)
+    C.set(disc & ~C.ell(fc[0], fc[1], 10, 11), 3, PL)
+    for ex, r in ((fc[0] - 7, 3.4), (fc[0] + 4, 5.0)):
+        eye(C, GL, ex, fc[1] - 1, r * 0.72, r * 0.72 if not hurt else 1.0, sock=PL, sock_step=0, socket=1.6, hot=5, shut=hurt)
+        rim = C.ell(ex, fc[1] - 1, r + 1.4, r + 1.4) & ~C.ell(ex, fc[1] - 1, r + 0.5, r + 0.5)
         C.flat(rim, fm['gold'], 3)
-    C.flat(C.cap((fc[0] - 1, fc[1] - 2), (fc[0] + 1, fc[1] - 2), 0.6), fm['gold'], 3)
-    for sgn in (-1, 1): C.set(C.cap((fc[0] + sgn * 13, fc[1] - 10), (fc[0] + sgn * 1, fc[1] - 6), 1.2) & hd, 1, PL)
-    bk = C.tri((fc[0] - 2, fc[1] + 3), (fc[0] + 2, fc[1] + 3), (fc[0] + 0.5, fc[1] + 9)); C.paint(bk, fm['gold'], steps=[1, 2, 3], mix=0.0)
+    C.flat(C.cap((fc[0] - 2.6, fc[1] - 2), (fc[0] - 1.6, fc[1] - 2), 0.6), fm['gold'], 3)
+    C.flat(C.cap((fc[0] + 10.5, fc[1] - 2), (fc[0] + 13, fc[1] - 3), 0.5), fm['gold'], 3)            # the arm of the spectacles back toward the ear
+    for sgn in (-1, 1): C.set(C.cap((fc[0] + sgn * 9 + 1, fc[1] - 10), (fc[0] + sgn * 1 - 1, fc[1] - 6), 1.1) & hd, 1, PL)
+    bk = C.poly([(fc[0] + 7, fc[1] + 1), (fc[0] + 13, fc[1] + 3), (fc[0] + 12, fc[1] + 8), (fc[0] + 9, fc[1] + 6)])          # the hooked beak, in profile
+    C.paint(bk, fm['gold'], steps=[1, 2, 3], mix=0.0)
     cap(C, fm, (cx + 4 + lean * 4, cy - 48), -0.12 + (0.35 if hurt else 0) + lean * 0.2, math.sin(ph) * 2)
     # near wing, the book
-    book(C, fm, (cx + 38, cy + 8 - spread * 8), glow)
     wing(C, fm, (cx + 2, cy - 14), 1, 46, True, spread)
+    rt = (cx + 2, cy - 14); tip = add(rt, (10 + 34 * spread, 44 - 78 * spread)); el = add(rt, (6 + 18 * spread, 8 - 26 * spread)); hand = lerp(el, tip, 0.6)
+    at = add(hand, (10, -1)) if spread < 0.3 else (cx + 34, cy + 2)      # 1.0.1: held open in the wing's hand; with the wings flung up it hangs in the air before it
+    book(C, fm, at, glow)
     top_light(C, [PL, GO])
     return C.image()
 

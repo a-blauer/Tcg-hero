@@ -50,8 +50,10 @@ def draw(fm, view='side', rise=0.0, fx=0.0, raise_=0.0, slam=0.0, lean=0.0, hurt
     fist(C, fm, (30, 125), 10)
     # far horn behind the head
     def horn(at, sgn, far):
-        pts = [add(at, (sgn * 4, -12)), add(at, (sgn * -8, -22)), add(at, (sgn * -18, -16)), add(at, (sgn * -18, -2)), add(at, (sgn * -10, 2)), add(at, (sgn * -8, -6))]
-        hm = C.limb(pts, [7, 6.6, 6, 5, 3.6, 2.2]); C.paint(hm, ST, steps=[1, 2, 3] if far else [1, 2, 3, 4], mix=0.3)
+        # 1.0.1: a ram's horn grows from the temple, behind the eye, sweeps back and curls down round the ear (it used to stand on
+        # top of the head, over the crown)
+        pts = [add(at, (sgn * 2, -6)), add(at, (sgn * -8, -13)), add(at, (sgn * -17, -9)), add(at, (sgn * -19, 2)), add(at, (sgn * -13, 9)), add(at, (sgn * -8, 4))]
+        hm = C.limb(pts, [6.4, 6.0, 5.4, 4.6, 3.4, 2.2]); C.paint(hm, ST, steps=[1, 2, 3] if far else [1, 2, 3, 4], mix=0.3)
         for i in range(len(pts) - 1):
             for t in (0.3, 0.7): C.set(C.cap(lerp(pts[i], pts[i + 1], t), lerp(pts[i], pts[i + 1], t + 0.08), 1.0) & hm, 1, ST)
     horn(add(hd, (4, 0)), 1, True)
@@ -76,11 +78,12 @@ def draw(fm, view='side', rise=0.0, fx=0.0, raise_=0.0, slam=0.0, lean=0.0, hurt
     beard = C.poly([add(hd, p) for p in ((4, 16), (14, 15), (12, 28), (6, 30))]); C.paint(beard, ST, steps=[1, 2, 3], mix=0.3)
     for k in range(3): C.set(C.cap(add(hd, (6 + k * 2.5, 17)), add(hd, (6 + k * 2, 29)), 0.4) & beard, 1, ST)
     C.paint(C.cap(add(hd, (5, 25)), add(hd, (13, 24)), 1.2), GD, steps=[2, 3], mix=0.0)
-    cr = C.poly([add(hd, p) for p in ((-13, -10), (-11, -20), (-2, -24), (12, -22), (14, -12))])
-    C.paint(cr, GD, steps=[1, 2, 3, 4], mix=0.4, flat=0.6)
-    C.paint(cr & C.cap(add(hd, (-14, -16)), add(hd, (16, -17)), 1.5), LA, steps=[1, 2, 3], mix=0.3, edge=False)
-    for x in (-8, 0, 8): blade(C, GD, add(hd, (x, -21)), add(hd, (x + 1, -30)), 2.4)
     horn(add(hd, (-2, 0)), 1, False)
+    # the crown: a band of gold and lapis seated round the brow and over the crown of the head, its points rising from the top
+    cr = C.poly([add(hd, p) for p in ((-13, -9), (-12, -17), (14, -19), (15, -10))])
+    C.paint(cr, GD, steps=[1, 2, 3, 4], mix=0.4, flat=0.6)
+    C.paint(cr & C.cap(add(hd, (-14, -13)), add(hd, (16, -14.5)), 1.4), LA, steps=[1, 2, 3], mix=0.3, edge=False)
+    for x in (-7, 2, 11): blade(C, GD, add(hd, (x, -17)), add(hd, (x + 1, -27)), 2.4)
     # the dune, then the near arm over it
     dune = C.blob([(4, G), (14, G - 10), (40, G - 18 + rise * 0.3), (78, G - 19 + rise * 0.3), (112, G - 12), (136, G)], 2) & (C.yy < G)
     if slam > 0: dune |= C.ell(110, G - 4, 20, 6) & (C.yy < G)

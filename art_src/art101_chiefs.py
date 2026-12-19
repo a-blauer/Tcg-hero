@@ -331,10 +331,20 @@ def draw(cfg, view='side', pose='idle', ph=0.0, bob=0.0, hurt=False):
     C.body_light(C.ell(cx, hip[1] - tor / 2, bw + 4, tor), flat=0.3, top=0.3)
     sw = math.sin(ph) * 5 if pose == 'walk' else (4 if pose in ('strike', 'follow') else (-2 if pose == 'hurt' else 1.5))
     # cape behind
-    if 'cape' in x:
+    CAPE = c('cloth_red' if cfg['coat'] != 'cloth_red' else 'cloth_black')
+    def cape_square(over):
+        """1.0.1: seen from the front or behind the cape hangs straight down the back, wider than the body at its hem."""
+        cp = C.blob([add(sh, (-bw - 1, 0)), add(sh, (bw + 1, 0)), (cx + bw + 6, G - 7), (cx - bw - 6, G - 7)], 1)
+        for t_ in range(6): cp |= C.tri((cx - bw - 6 + t_ * (2 * bw + 12) / 6, G - 8), (cx - bw - 6 + (t_ + 0.7) * (2 * bw + 12) / 6, G - 8), (cx - bw - 5 + (t_ + 0.4) * (2 * bw + 12) / 6, G - 4))
+        cp &= (C.yy < G)
+        C.paint(cp, CAPE, steps=[1, 2, 3] if not over else [1, 2, 3, 4], mix=0.4)
+        if over:                                                      # its folds
+            for t_ in (-0.5, 0, 0.5): C.set(C.cap(add(sh, (t_ * bw, 3)), (cx + t_ * (bw + 6), G - 9), 0.5) & cp, 1, CAPE)
+    if 'cape' in x and side:
         cp = C.blob([add(sh, (-bw, 0)), add(sh, (bw * 0.6, -1)), (cx + 2 - lean * 20, G - 6), (cx - bw - 10 - abs(sw), G - 8)], 1)
         for t_ in range(4): cp |= C.tri((cx - bw - 8 + t_ * 5, G - 9), (cx - bw - 4 + t_ * 5, G - 9), (cx - bw - 6 + t_ * 5, G - 4))
-        C.paint(cp & (C.yy < G), c('cloth_red' if cfg['coat'] != 'cloth_red' else 'cloth_black'), steps=[1, 2, 3], mix=0.4)
+        C.paint(cp & (C.yy < G), CAPE, steps=[1, 2, 3], mix=0.4)
+    elif 'cape' in x and front: cape_square(False)
     if 'tail' in x:
         C.paint(C.limb([P((-4, -2)), (cx - 16, G - 6), (cx - 26, G - 3 - math.sin(ph) * 2)], [3.6, 2.4, 0.8]), SK, steps=[1, 2, 3], mix=0.3)
     # far arm
@@ -360,6 +370,7 @@ def draw(cfg, view='side', pose='idle', ph=0.0, bob=0.0, hurt=False):
         for t_ in range(5): tm |= C.tri(P((-bw * 0.9 + t_ * bw * 0.45, 14)), P((-bw * 0.7 + t_ * bw * 0.45, 14)), P((-bw * 0.8 + t_ * bw * 0.45, 17))) & (C.yy < G)
     C.paint(tm, CO, steps=[1, 2, 3, 4], mix=0.5)
     C.set(C.cap(add(sh, (0, 2)), P((0, 2)), 0.5) & tm, 1, CO) if not back else None
+    if 'cape' in x and back: cape_square(True)
     if 'apron' in x and not back:
         ap = C.poly([P((-bw * 0.5 + 2, -tor * 0.55)), P((bw * 0.7 + 1, -tor * 0.55)), P((bw * 0.8, 8)), P((-bw * 0.3, 8))]) & C.ell(cx, hip[1], 30, 30)
         C.paint(ap, R(['ink:0', 'cloth_white:1', 'cloth_white:2', 'cloth_white:3', 'cloth_white:4']) if cfg['coat'] != 'cloth_white' else c('leather'), steps=[1, 2, 3], mix=0.3)
@@ -405,8 +416,8 @@ def draw(cfg, view='side', pose='idle', ph=0.0, bob=0.0, hurt=False):
     # near arm and weapon
     wpn = cfg['wpn']; ranged = wpn in RANGED
     if front or back:
-        hand = (cx + bw + 4, hip[1] - 4); ang = 0.05 if wpn not in ('bow',) else 0.0
-        if back: hand = (cx - bw - 4, hip[1] - 4)
+        hand = (cx - bw - 4, hip[1] - 4); ang = 0.05 if wpn not in ('bow',) else 0.0      # 1.0.1: the weapon in the right hand, as side on: our left as they face us
+        if back: hand = (cx + bw + 4, hip[1] - 4)
         weapon(C, wpn, hand, ang if wpn != 'bow' else 1.57, cfg, GL, lit=0.0)
         for s_ in (-1, 1):
             hd_ = (cx + s_ * (bw + 4), hip[1] - 4)

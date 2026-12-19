@@ -40,8 +40,8 @@ def draw(fm, view='side', bob=0.0, lift=0.0, thrust=0.0, glow=0.4, hurt=False, p
         a = ph + k * 2.1; x = cx + math.cos(a) * 46; y = wy - 30 + math.sin(a * 1.3) * 10
         if math.sin(a) < 0: shard(C, CR, (x - 3, y + 3), (x + 3, y + 3), (x, y - 7), far=True)
     # the far arm
-    shF = (cx - 14, wy - 32); hF = (cx - 22 - lift * 4, wy - 8 - lift * 10)
-    C.paint(C.limb([shF, lerp(shF, hF, 0.5), hF], [3.4, 3.0, 2.6]), CO, steps=[1, 2], mix=0.2)
+    shF = (cx - 8, wy - 32); hF = (cx - 14 - lift * 4, wy - 8 - lift * 10)
+    C.paint(C.limb([shF, lerp(shF, hF, 0.5), hF], [4.2, 3.8, 3.2]), CO, steps=[1, 2], mix=0.2)
     # the gown: shards spreading out over the floor, a jagged hem
     for k, (x0, x1, tx, ty, far) in enumerate(((-36, -18, -40, -26, True), (24, 40, 44, -24, True))):
         shard(C, CR, (cx + x0, G - 1), (cx + x1, G - 1), (cx + tx, wy + 18 + ty * 0.3), far=far)
@@ -56,31 +56,37 @@ def draw(fm, view='side', bob=0.0, lift=0.0, thrust=0.0, glow=0.4, hurt=False, p
         x = cx - 36 + k * 9; h = 7 + (k % 3) * 4
         shard(C, CR, (x - 4, G - 1), (x + 4, G - 1), (x + (k - 4) * 0.6, G - 1 - h))
     # bodice, shoulders
-    bod = C.poly([(cx - 7, wy + 2), (cx - 10, wy - 14), (cx - 20, wy - 30), (cx - 14, wy - 36), (cx + 16, wy - 36), (cx + 22, wy - 30), (cx + 12, wy - 14), (cx + 8, wy + 2)])
+    bod = C.poly([(cx - 7, wy + 2), (cx - 10, wy - 14), (cx - 15, wy - 30), (cx - 10, wy - 36), (cx + 14, wy - 36), (cx + 20, wy - 30), (cx + 12, wy - 14), (cx + 8, wy + 2)])
     C.paint(bod, CO, steps=[1, 2, 3, 4], mix=0.5, flat=0.5)
-    C.paint(C.poly([(cx - 2, wy - 30), (cx + 8, wy - 30), (cx + 3, wy - 6)]), GL, v=0.5, steps=[2, 3], mix=0.0, glow=True)   # the heart-stone
-    C.flat(C.ell(cx + 3, wy - 24, 1.4, 1.4), GL, 5, glow=True)
+    C.paint(C.poly([(cx + 3, wy - 30), (cx + 11, wy - 30), (cx + 7, wy - 6)]), GL, v=0.5, steps=[2, 3], mix=0.0, glow=True)   # the heart-stone, turned toward the front
+    C.flat(C.ell(cx + 7, wy - 24, 1.4, 1.4), GL, 5, glow=True)
     C.paint(C.cap((cx - 9, wy - 1), (cx + 9, wy - 1), 2.2), GD, steps=[1, 2, 3], mix=0.2)
-    for sx in (-1, 1):                                                # sharp shoulders
-        shard(C, CR, (cx + sx * 16 - 6, wy - 30), (cx + sx * 16 + 6, wy - 30), (cx + sx * 26, wy - 44))
+    for sx in (-1, 1):                                                # sharp shoulders (1.0.1: side on, the far one smaller, behind)
+        if sx < 0: shard(C, CR, (cx - 12, wy - 31), (cx - 4, wy - 31), (cx - 16, wy - 42), far=True)
+        else: shard(C, CR, (cx + 14 - 6, wy - 30), (cx + 14 + 6, wy - 30), (cx + 24, wy - 44))
     # head: a faceless mask, two slits of light, a crown of tall shards behind it
     hx, hy = cx + 6, wy - 46
     for k, (dx, h, tilt) in enumerate(((-10, 16, -5), (-5, 24, -2), (0, 30, 0), (5, 24, 2), (10, 16, 5), (-14, 10, -8), (14, 10, 8))):
         shard(C, CR, (hx + dx - 3, hy - 6), (hx + dx + 3, hy - 6), (hx + dx + tilt, hy - 6 - h), far=k in (5, 6))
-    mask = C.poly([(hx - 7, hy - 8), (hx + 7, hy - 8), (hx + 9, hy + 2), (hx + 3, hy + 12), (hx - 3, hy + 12), (hx - 9, hy + 2)])
+    # 1.0.1: a face carved in crystal, in profile: a high brow, a straight nose, closed lips, a pointed chin, one slit eye looking ahead
+    mask = C.poly([(hx - 7, hy - 8), (hx + 6, hy - 8), (hx + 8, hy - 3), (hx + 11, hy + 3), (hx + 8, hy + 4), (hx + 8, hy + 7), (hx + 7, hy + 8),
+                   (hx + 6, hy + 11), (hx + 2, hy + 13), (hx - 4, hy + 11), (hx - 8, hy + 3)])
     C.paint(mask, CR, steps=[3, 4, 5], mix=0.5, flat=0.5)
-    C.set(mask & C.poly([(hx, hy - 8), (hx + 9, hy + 2), (hx + 3, hy + 12), (hx, hy + 12)]), 3, CR)
-    C.paint(C.cap((hx - 9, hy - 7), (hx + 9, hy - 7), 1.4), GD, steps=[2, 3, 4], mix=0.0)
-    for dx in (-4, 4):
-        e = C.poly([(hx + dx - 3, hy - 1), (hx + dx + 3, hy - 2 + (1 if dx < 0 else -1) * 0), (hx + dx + 2, hy), (hx + dx - 2, hy + 0.5)])
-        C.flat(C.cap((hx + dx - 3, hy - 1 + (0.6 if dx > 0 else -0.6) * 0), (hx + dx + 3, hy - 1 + (1 if dx < 0 else -1)), 0.9 if not hurt else 0.5), GL, 4 if not hurt else 2, glow=True)
+    C.set(mask & C.poly([(hx - 8, hy - 8), (hx - 2, hy - 8), (hx - 2, hy + 12), (hx - 8, hy + 6)]), 2, CR)          # the shaded side of the head
+    C.set(mask & C.poly([(hx + 3, hy - 3), (hx + 11, hy + 3), (hx + 6, hy + 4)]), 5, CR)                          # the lit ridge of the nose
+    C.set(C.cap((hx + 4, hy + 7), (hx + 8, hy + 7), 0.5) & mask, 1, CR)                                            # the line of the lips
+    C.set(C.cap((hx - 1, hy + 2), (hx + 3, hy + 9), 0.5) & mask, 2, CR)                                            # the cheek's facet
+    C.paint(C.cap((hx - 8, hy - 7), (hx + 7, hy - 7), 1.4), GD, steps=[2, 3, 4], mix=0.0)
+    C.flat(C.cap((hx + 2, hy - 1), (hx + 7, hy - 2), 0.9 if not hurt else 0.5), GL, 4 if not hurt else 2, glow=True)
+    C.flat(C.ell(hx + 5.5, hy - 1.5, 1.0, 0.7), GL, 5, glow=True)
     if hurt:
         for a, b in (((hx - 2, hy - 8), (hx + 1, hy + 4)), ((hx + 1, hy + 4), (hx - 1, hy + 10))): C.set(C.cap(a, b, 0.5) & mask, 1, CR)
     # the near arm and the sceptre
     shN = (cx + 18, wy - 30)
     hand = (cx + 30 + thrust * 12, wy - 10 - lift * 34 - thrust * 8)
     el = lerp(shN, hand, 0.5); el = (el[0] + 4, el[1] + 4 - lift * 4)
-    arm = C.limb([shN, el, hand], [3.6, 3.2, 2.8]); C.paint(arm, CO, steps=[1, 2, 3], mix=0.2)
+    arm = C.limb([shN, el, hand], [4.6, 4.0, 3.4]); C.paint(arm, CO, steps=[1, 2, 3, 4], mix=0.2)
+    shard(C, CR, lerp(el, hand, 0.25), lerp(el, hand, 0.75), add(lerp(el, hand, 0.45), (5, 3)))                 # a shard grown on the forearm
     ang = 0.25 * thrust - 0.08
     top = add(hand, rot((0, -26), -ang)); bot = add(hand, rot((0, 22), -ang))
     C.paint(C.cap(bot, top, 1.3), GD, steps=[1, 2, 3, 4], mix=0.0)
@@ -119,17 +125,27 @@ def draw_front(fm, C, view, bob, ph, glow):
     C.paint(bod, CO, steps=[1, 2, 3, 4], mix=0.5, flat=0.5)
     if not back:
         C.paint(C.poly([(cx - 5, wy - 30), (cx + 5, wy - 30), (cx, wy - 6)]), GL, v=0.5, steps=[2, 3], mix=0.0, glow=True)
+    ws = 1 if back else -1                                            # 1.0.1: the sceptre in her right hand: on our left as she faces us
     for sx in (-1, 1):
         shard(C, CR, (cx + sx * 18 - 6, wy - 30), (cx + sx * 18 + 6, wy - 30), (cx + sx * 28, wy - 44))
-        C.paint(C.limb([(cx + sx * 20, wy - 30), (cx + sx * 26, wy - 16), (cx + sx * 22, wy - 4)], [3.4, 3.0, 2.6]), CO, steps=[1, 2, 3], mix=0.2)
+        hand = (cx + sx * 28, wy - 8) if sx == ws else (cx + sx * 22, wy - 4)
+        if sx == ws:                                                  # the sceptre, standing in her grip
+            top = (hand[0], wy - 40)
+            C.paint(C.cap((hand[0], wy + 22), top, 1.3), GD, steps=[1, 2, 3, 4], mix=0.0)
+            shard(C, CR, (top[0] - 4, top[1]), (top[0] + 4, top[1]), (top[0], top[1] - 10))
+            if not back: C.flat(C.ell(top[0], top[1] - 2, 2.2, 2.2), GL, 4, glow=True)
+        C.paint(C.limb([(cx + sx * 20, wy - 30), (cx + sx * 27, wy - 18), hand], [4.6, 4.0, 3.4]), CO, steps=[1, 2, 3, 4], mix=0.2)
+        shard(C, CR, (cx + sx * 24, wy - 18), (cx + sx * 26, wy - 10), (cx + sx * 32, wy - 15))
+        if sx == ws: C.paint(C.ell(hand[0], hand[1], 3.4, 3.0), CO, steps=[2, 3, 4], mix=0.0)      # her fingers closed round it
     mask = C.poly([(hx - 8, hy - 8), (hx + 8, hy - 8), (hx + 9, hy + 2), (hx + 3, hy + 12), (hx - 3, hy + 12), (hx - 9, hy + 2)])
     C.paint(mask, CR, steps=[3, 4, 5], mix=0.5, flat=0.5)
     C.paint(C.cap((hx - 9, hy - 7), (hx + 9, hy - 7), 1.4), GD, steps=[2, 3, 4], mix=0.0)
     if not back:
         for sgn in (-1, 1): C.flat(C.cap((hx + sgn * 2, hy), (hx + sgn * 7, hy - 1.5), 0.9), GL, 4, glow=True)
-        top = (cx + 24, wy - 40)
-        C.paint(C.cap((cx + 24, wy + 20), top, 1.3), GD, steps=[1, 2, 3, 4], mix=0.0)
-        shard(C, CR, (top[0] - 4, top[1]), (top[0] + 4, top[1]), (top[0], top[1] - 10)); C.flat(C.ell(top[0], top[1] - 2, 2.2, 2.2), GL, 4, glow=True)
+        C.set(mask & C.poly([(hx, hy + 1), (hx + 2, hy + 7), (hx, hy + 8)]), 5, CR); C.set(mask & C.poly([(hx, hy + 1), (hx - 2, hy + 7), (hx, hy + 8)]), 2, CR)      # 1.0.1: a nose
+        C.set(C.cap((hx - 2.5, hy + 9.5), (hx + 2.5, hy + 9.5), 0.5) & mask, 1, CR)                                 # closed lips
+        C.set(mask & C.poly([(hx - 9, hy + 2), (hx - 4, hy + 4), (hx - 3, hy + 12)]), 2, CR)                       # the shaded cheek
+
     top_light(C, [CR, CO])
     return C.image()
 

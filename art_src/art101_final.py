@@ -25,14 +25,14 @@ def sword(C, fm, grip, ang, far=False):
     """The greatsword through the grip, ang = the blade's direction (0 = straight down)."""
     AR, GD, GL = fm['armor'], fm['gold'], fm['glow']
     d = (math.sin(ang), math.cos(ang)); n = (d[1], -d[0])
-    tip = add(grip, (d[0] * 52, d[1] * 52)); base = add(grip, (d[0] * 8, d[1] * 8)); pom = add(grip, (-d[0] * 10, -d[1] * 10))
+    tip = add(grip, (d[0] * 52, d[1] * 52)); base = add(grip, (d[0] * 6, d[1] * 6)); pom = add(grip, (-d[0] * 8, -d[1] * 8))
     bl = C.poly([add(base, (n[0] * 4.5, n[1] * 4.5)), add(tip, (n[0] * 1.5, n[1] * 1.5)), add(tip, (d[0] * 4, d[1] * 4)), add(tip, (-n[0] * 1.5, -n[1] * 1.5)), add(base, (-n[0] * 4.5, -n[1] * 4.5))]) & (C.yy < G) & (C.yy > 1)
     C.paint(bl, AR, v=0.5, steps=[2, 3], mix=0.0)
     C.set(bl & C.poly([base, add(base, (n[0] * 4.5, n[1] * 4.5)), add(tip, (n[0] * 1.5, n[1] * 1.5)), tip]), 4, AR)
     C.flat(C.cap(lerp(base, tip, 0.05), lerp(base, tip, 0.8), 0.6) & bl, GL, 3, glow=True)          # the vein of gold
     C.paint(C.cap(add(base, (n[0] * 9, n[1] * 9)), add(base, (-n[0] * 9, -n[1] * 9)), 1.8), GD, steps=[2, 3, 4], mix=0.0)
     for s_ in (1, -1): blade(C, GD, add(base, (n[0] * 9 * s_, n[1] * 9 * s_)), add(base, (n[0] * 12 * s_ - d[0] * 4, n[1] * 12 * s_ - d[1] * 4)), 1.4)
-    C.paint(C.cap(base, pom, 1.6), fm['cloak'], steps=[2, 3], mix=0.0)
+    C.paint(C.cap(base, pom, 1.8), AR, steps=[1, 3], mix=0.0)                    # 1.0.1: the hilt in grey iron, so the grip in the hand shows
     C.paint(C.ell(*pom, 2.6, 2.6), GD, steps=[2, 4], mix=0.0)
 
 
@@ -42,6 +42,19 @@ def chain(C, fm, at, ph, n=4):
         q = add(p, (math.sin(ph + i) * 1.5, 4.5))
         ln = C.ell(*lerp(p, q, 0.5), 1.5 + (i % 2) * 0.5, 2.6 - (i % 2) * 0.8) & ~C.ell(*lerp(p, q, 0.5), 0.5, 1.2) & (C.yy < G)
         C.paint(ln & ~C.op.copy(), fm['armor'], steps=[2, 4], mix=0.0, edge=False); p = q
+
+
+def plate_arm(C, fm, pts, far=False):
+    """1.0.1: an arm in black plate (the old ones were sticks): a pauldron-shadowed upper arm, a couter at the elbow, a vambrace
+    banded in gold, and a gauntlet."""
+    AR, GD = fm['armor'], fm['gold']
+    sh, el, hand = pts
+    up = C.limb([sh, el], [6.0, 5.2]); C.paint(up, AR, steps=[1, 2, 3] if far else [1, 2, 3, 4], mix=0.35)
+    fo = C.limb([el, hand], [5.6, 6.4]); C.paint(fo, AR, steps=[1, 2, 3] if far else [2, 3, 4], mix=0.35)
+    C.paint(C.ell(*el, 5.0, 5.0), AR, steps=[2, 3] if far else [2, 3, 4], mix=0.2)          # the couter
+    C.paint(C.cap(lerp(el, hand, 0.55), lerp(el, hand, 0.68), 6.6) & fo, GD, steps=[1, 2] if far else [2, 3], mix=0.2, edge=False)
+    g = C.ell(*hand, 5.2, 4.6); C.paint(g, AR, steps=[1, 2] if far else [2, 3, 4], mix=0.2)
+    return g
 
 
 def draw(fm, view='side', bob=0.0, lift=0.0, blow=0.0, hurt=False, ph=0.0, glow=0.5, lean=0.0):
@@ -59,7 +72,7 @@ def draw(fm, view='side', bob=0.0, lift=0.0, blow=0.0, hurt=False, ph=0.0, glow=
         x = cx - 30 + k * 15 + math.sin(ph + k) * 3; y = G - 14 - ((ph * 6 + k * 9) % 26)
         C.paint(C.ell(x, y, 3 - ((ph * 6 + k * 9) % 26) / 13, 2.2) & ~C.op.copy(), SHADOW, steps=[1, 2], mix=0.0, edge=False)
     if not front:                                                    # the far arm, under the cloak's edge
-        C.paint(C.limb([(cx - 12, sy + 6), (cx - 20, sy + 30), (cx - 16, sy + 50)], [4, 3.4, 3]), AR, steps=[1, 2], mix=0.2)
+        plate_arm(C, fm, [(cx - 12, sy + 6), (cx - 20, sy + 28), (cx - 16, sy + 50)], far=True)
         chain(C, fm, (cx - 16, sy + 52), ph)
     # the cloak: long folds, a ragged hem
     cloak = C.poly(cloak_pts)
@@ -73,7 +86,7 @@ def draw(fm, view='side', bob=0.0, lift=0.0, blow=0.0, hurt=False, ph=0.0, glow=
     C.paint(cloak & C.cap((cx - 38, G - 8), (cx + 38, G - 8), 1.5), GD, steps=[1, 2, 3], mix=0.3, edge=False)       # gold at the hem
     # shoulders: black plate, long spikes
     for sgn, far in ((-1, True), (1, False)) if not front else ((-1, False), (1, False)):
-        sx = cx + sgn * (14 if front else (10 if not far else 12))
+        sx = cx + sgn * (14 if front else (8 if not far else 5))      # 1.0.1: side on, the far shoulder sits behind, mostly hidden
         pd = C.ell(sx, sy + 2, 11, 8); C.paint(pd, AR, steps=[1, 2, 3] if far else [2, 3, 4], mix=0.4)
         C.paint(pd & C.cap((sx - 12, sy + 7), (sx + 12, sy + 7), 1.3), GD, steps=[2, 3], mix=0.0, edge=False)
         for k in range(3): blade(C, AR, (sx + sgn * (k * 3 - 2), sy - 4), (sx + sgn * (6 + k * 5), sy - 16 - k * 3), 2.2, far=far)
@@ -90,7 +103,7 @@ def draw(fm, view='side', bob=0.0, lift=0.0, blow=0.0, hurt=False, ph=0.0, glow=
             if hurt: e = C.cap((vx + dx - 2, hc[1] + 0.5), (vx + dx + 2, hc[1] + 0.5), 0.5)
             C.flat(e, GL, 2 + int(glow > 0.7), glow=True); C.flat(e & C.ell(vx + dx, hc[1], 1.0, 0.8), GL, 4, glow=True)
     # the crown floating over it
-    cc = (hc[0], hc[1] - 15 - math.sin(ph) * 1.5); tl = math.sin(ph * 0.7) * 0.08
+    cc = (hc[0] + (1 if not front else 0), hc[1] - 8); tl = -0.06 if not front else 0.0      # 1.0.1: the crown sits on the hood, not floating over it
     Q = lambda dx, dy: add(cc, rot((dx, dy), tl))
     band = C.poly([Q(-11, 0), Q(11, 0), Q(10, -5), Q(-10, -5)]); C.paint(band, AR, steps=[1, 2, 3], mix=0.0)
     C.paint(C.cap(Q(-11, -2.5), Q(11, -2.5), 0.9), GD, steps=[3, 4], mix=0.0, edge=False)
@@ -99,11 +112,11 @@ def draw(fm, view='side', bob=0.0, lift=0.0, blow=0.0, hurt=False, ph=0.0, glow=
     C.flat(C.ell(*Q(0, -2.5), 1.6, 1.4), GL, 5, glow=True)
     # the near arm and the sword
     if front:
-        grip = (cx + 22, sy + 50); sword(C, fm, grip, 0.05)
+        ws = 1 if back else -1                                        # 1.0.1: the sword is in his right hand: on our left as he faces us, on our right from behind
+        grip = (cx + ws * 22, sy + 50); sword(C, fm, grip, 0.05)
         for sgn in (-1, 1):
-            sh = (cx + sgn * 14, sy + 6); hand = (cx + 22, sy + 48) if sgn > 0 else (cx - 18, sy + 48)
-            C.paint(C.limb([sh, lerp(sh, hand, 0.5), hand], [4, 3.4, 3]), AR, steps=[2, 3, 4], mix=0.3)
-            C.paint(C.ell(*hand, 3.6, 3.2), AR, steps=[2, 3, 4], mix=0.0); chain(C, fm, add(hand, (0, 4)), ph)
+            sh = (cx + sgn * 14, sy + 6); hand = (cx + ws * 22, sy + 48) if sgn == ws else (cx - ws * 18, sy + 48)
+            plate_arm(C, fm, [sh, add(lerp(sh, hand, 0.5), (sgn * 4, 0)), hand]); chain(C, fm, add(hand, (0, 5)), ph)
     else:
         sh = (cx + 10, sy + 6)
         if lift > 0: grip = lerp((cx + 26, sy + 44), (cx + 14, sy + 4), lift); ang = 0.12 + lift * (math.pi - 0.75)
@@ -111,8 +124,7 @@ def draw(fm, view='side', bob=0.0, lift=0.0, blow=0.0, hurt=False, ph=0.0, glow=
         else: grip = (cx + 26, sy + 44); ang = 0.12
         sword(C, fm, grip, ang)
         el = ik(sh, grip, 22, 22, 1 if lift < 0.4 else -1)
-        C.paint(C.limb([sh, el, grip], [4.4, 3.8, 3.2]), AR, steps=[2, 3, 4], mix=0.3)
-        C.paint(C.ell(*grip, 4, 3.4), AR, steps=[2, 3, 4], mix=0.0)
+        plate_arm(C, fm, [sh, el, grip])
         for k in range(3): blade(C, AR, add(grip, (2 + k, 1)), add(grip, (5 + k * 1.5, 5)), 0.9, glint=False)
         chain(C, fm, add(lerp(el, grip, 0.8), (0, 3)), ph)
     if blow > 0:

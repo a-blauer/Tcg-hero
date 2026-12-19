@@ -23,16 +23,16 @@ STEEL = R(['ink:1', 'steel:0', 'steel:1', 'steel:2', 'steel:4', 'steel:5'])
 CROW = R(['ink:0', 'cloth_black:1', 'cloth_black:2', 'cloth_black:3'])
 
 
-def scythe(C, fm, grip, ang, far=False):
+def scythe(C, fm, grip, ang, far=False, out=1, L=34):
     """The pole through the grip at angle ang (0 = straight up), the blade off its top, curving forward and down."""
     up = (math.sin(ang), -math.cos(ang))
     top = (grip[0] + up[0] * 46, grip[1] + up[1] * 46); bot = (grip[0] - up[0] * 30, grip[1] - up[1] * 30)
     C.paint(C.cap(bot, top, 1.3), fm['wood'], steps=[2, 3, 4], mix=0.0)
     fw = (up[1] * -1, up[0])                                          # forward, at right angles to the pole
-    fw = (-fw[0], -fw[1]) if fw[0] < 0 else fw
+    fw = (-fw[0], -fw[1]) if fw[0] * out < 0 else fw
     pts = [top]
     for i in range(1, 9):
-        t = i / 8; pts.append((top[0] + fw[0] * 34 * t - up[0] * 14 * t * t, top[1] + fw[1] * 34 * t - up[1] * 14 * t * t))
+        t = i / 8; pts.append((top[0] + fw[0] * L * t - up[0] * 14 * t * t, top[1] + fw[1] * L * t - up[1] * 14 * t * t))
     bl = C.limb(pts, [3.4, 3.2, 3.0, 2.8, 2.5, 2.1, 1.6, 1.0, 0.4])
     C.paint(bl, STEEL, steps=[1, 2, 3], mix=0.0)
     edge = bl & ~shift(bl, -1, 0) if up[1] < 0 else bl & ~shift(bl, 1, 0)
@@ -66,7 +66,7 @@ def pumpkin(C, fm, c, ang, glow, hurt, view='side'):
     return m
 
 
-def hat(C, fm, c, tilt, crow=True):
+def hat(C, fm, c, tilt, crow=True, crow_x=-16):
     HT = fm['hat']; P = lambda dx, dy: add(c, rot((dx, dy), tilt))
     brim = C.blob([P(-22, 0), P(-12, -4), P(12, -5), P(24, -1), P(16, 3), P(-14, 3)], 1)
     for k in range(5): brim |= C.tri(P(-20 + k * 10, 2), P(-16 + k * 10, 2), P(-18 + k * 10 + (k % 2) * 2, 6))
@@ -75,7 +75,7 @@ def hat(C, fm, c, tilt, crow=True):
     C.paint(crown, HT, steps=[1, 2, 3, 4], mix=0.4)
     C.paint(crown & C.cap(P(-11, -5), P(11, -5), 1.8), fm['coat'], steps=[1, 2], mix=0.2, edge=False)
     if crow:                                                          # a crow perched on the brim
-        b = P(-16, -4); body = C.ell(b[0], b[1] - 4, 4, 3.4); C.paint(body, CROW, steps=[1, 2, 3], mix=0.0)
+        b = P(crow_x, -4); body = C.ell(b[0], b[1] - 4, 4, 3.4); C.paint(body, CROW, steps=[1, 2, 3], mix=0.0)
         C.paint(C.ell(b[0] + 3, b[1] - 8, 2.4, 2.2), CROW, steps=[1, 2, 3], mix=0.0)
         C.flat(C.tri((b[0] + 5, b[1] - 9), (b[0] + 5, b[1] - 7), (b[0] + 8, b[1] - 7.5)), fm['straw'], 2)
         C.flat(C.ell(b[0] + 3.5, b[1] - 8.5, 0.6, 0.6), fm['glow'], 4, glow=True)
@@ -87,40 +87,45 @@ def draw(fm, view='side', bob=0.0, gr=(24, -14), ang=-0.1, glow=0.5, hurt=False,
     if view != 'side': return draw_front(fm, C, view, bob, glow, gait)
     cx, wy = 64.0, 98.0 + bob
     P = lambda o: add((cx, wy), rot(o, -lean))
-    sil = C.blob([P(p) for p in ((-14, 4), (-16, -34), (14, -36), (16, 4))], 1)
+    sil = C.blob([P(p) for p in ((-22, 6), (-20, -34), (18, -36), (23, 6))], 1)
     C.body_light(sil, flat=0.3, top=0.3)
     sw = math.sin(gait) * 8
     for k, (dx, far) in enumerate(((-6, True), (6, False))):
         if not far: continue
         hip = P((dx, 2)); ft = (hip[0] - sw + 2, G - 2)
-        C.paint(C.cap(hip, ft, 2.6) & (C.yy < G), WO, steps=[1, 2], mix=0.2)
-        C.paint(C.limb([hip, lerp(hip, ft, 0.6)], [5.5, 4]) , ST, steps=[1, 2], mix=0.2)
+        C.paint(C.cap(hip, ft, 3.2) & (C.yy < G), WO, steps=[1, 2], mix=0.2)
+        C.paint(C.limb([hip, lerp(hip, ft, 0.6)], [7, 5]) , ST, steps=[1, 2], mix=0.2)
     # the far arm (a branch) and, when it swings, the scythe behind
     shF = P((-10, -30)); hF = P((-20, -10))
-    C.paint(C.limb([shF, hF, add(hF, (-2, 4))], [2.4, 1.8, 1.2]), WO, steps=[1, 2], mix=0.0)
+    C.paint(C.limb([lerp(shF, hF, 0.5), hF, add(hF, (-2, 4))], [2.2, 1.8, 1.2]), WO, steps=[1, 2], mix=0.0)
+    C.paint(C.limb([shF, lerp(shF, hF, 0.55)], [5, 4.4]), CO, steps=[1, 2], mix=0.2)
     # coat over the straw body, ragged hem, straw bursting out at the cuffs and collar
-    coat = C.blob([P(p) for p in ((-14, 6), (-17, -26), (-12, -38), (12, -40), (17, -28), (16, 6))], 1)
-    for k in range(7): coat |= C.tri(P((-14 + k * 5, 4)), P((-10 + k * 5, 4)), P((-12 + k * 5 + (k % 2), 12 + (k % 3) * 3)))
+    coat = C.blob([P(p) for p in ((-22, 8), (-20, -22), (-15, -38), (14, -40), (20, -28), (23, 8))], 1)      # 1.0.1: a fuller coat, flared at the hem
+    for k in range(9): coat |= C.tri(P((-22 + k * 5, 6)), P((-18 + k * 5, 6)), P((-20 + k * 5 + (k % 2), 14 + (k % 3) * 3)))
     C.paint(coat, CO, steps=[1, 2, 3, 4], mix=0.5)
-    for k in range(3): C.set(C.cap(P((-10 + k * 9, -30)), P((-12 + k * 9, 6)), 0.5) & coat, 1, CO)
+    for k in range(4): C.set(C.cap(P((-12 + k * 8, -30)), P((-18 + k * 11, 8)), 0.5) & coat, 1, CO)
     for a, b in ((P((-6, -26)), P((2, -22))), (P((4, -12)), P((12, -8)))):                    # patches
         C.paint(C.cap(a, b, 3.0) & coat, fm['pump'], steps=[1, 2], mix=0.2, edge=False)
-    rope = C.cap(P((-16, -6)), P((17, -6)), 1.6) & coat; C.paint(rope, ST, steps=[1, 2, 3], mix=0.0, edge=False)
+    rope = C.cap(P((-22, -6)), P((23, -6)), 1.8) & coat; C.paint(rope, ST, steps=[1, 2, 3], mix=0.0, edge=False)
     for k in range(9):                                                # straw sticking out at the hem and the collar
-        x = -14 + k * 3.6; blade(C, ST, P((x, 8)), P((x + math.sin(k) * 3, 18 + (k % 3) * 3)), 1.1, glint=False)
+        x = -20 + k * 4.8; blade(C, ST, P((x, 10)), P((x + math.sin(k) * 3, 20 + (k % 3) * 3)), 1.3, glint=False)
         if k < 6: blade(C, ST, P((-8 + k * 3.5, -38)), P((-9 + k * 3.5 + math.sin(k * 2) * 3, -44)), 1.0, glint=False)
     # near leg
     hip = P((6, 2)); ft = (hip[0] + sw + 2, G - 2)
-    C.paint(C.cap(hip, ft, 2.8) & (C.yy < G), WO, steps=[1, 2, 3], mix=0.2)
-    C.paint(C.limb([hip, lerp(hip, ft, 0.65)], [6, 4.5]), ST, steps=[1, 2, 3], mix=0.2)
+    C.paint(C.cap(hip, ft, 3.4) & (C.yy < G), WO, steps=[1, 2, 3], mix=0.2)
+    C.paint(C.limb([hip, lerp(hip, ft, 0.65)], [7.5, 5.5]), ST, steps=[1, 2, 3], mix=0.2)
     for t in (0.3, 0.55): C.paint(C.cap(add(lerp(hip, ft, t), (-5, 0)), add(lerp(hip, ft, t), (5, 0)), 1.0), WO, steps=[2], mix=0.0)
     # the pumpkin head and its hat
     hc = P((4, -52)); pumpkin(C, fm, hc, 0, glow, hurt)
     hat(C, fm, add(hc, (-1, -11)), -0.12 + (0.3 if hurt else 0) - lean * 0.5)
     # the scythe in the near hand
     sh = P((10, -32)); grip = P(gr); scythe(C, fm, grip, ang)
-    C.paint(C.limb([sh, lerp(sh, grip, 0.5), grip], [2.8, 2.2, 1.8]), WO, steps=[1, 2, 3], mix=0.0)
-    C.paint(C.ell(*grip, 3.2, 2.6), WO, steps=[2, 3], mix=0.0)
+    el = lerp(sh, grip, 0.55)                                         # 1.0.1: a coat sleeve to the elbow, straw at its cuff, a twig arm and a knot of twig for a hand
+    C.paint(C.limb([el, grip], [2.4, 2.0]), WO, steps=[1, 2, 3], mix=0.0)
+    C.paint(C.limb([sh, el], [5.5, 4.8]), CO, steps=[1, 2, 3, 4], mix=0.3)
+    for k in range(3): blade(C, ST, add(el, (-2 + k * 2, 2)), add(el, (-3 + k * 3 + (grip[0] - el[0]) * 0.15, 7 + (grip[1] - el[1]) * 0.15)), 0.9, glint=False)
+    C.paint(C.ell(*grip, 3.6, 3.0), WO, steps=[2, 3], mix=0.0)
+    for k in range(3): C.paint(C.cap(grip, add(grip, (math.cos(k * 1.6 + 0.4) * 5, math.sin(k * 1.6 + 0.4) * 5)), 0.9), WO, steps=[2, 3], mix=0.0, edge=False)
     top_light(C, [CO, ST, fm['pump']])
     return C.image()
 
@@ -146,8 +151,11 @@ def draw_front(fm, C, view, bob, glow, gait):
         for dx in (-8, -3, 3, 8): C.set(C.ell(hc[0] + dx, hc[1], 0.7, 11) & m, 1, fm['pump'])
     else:
         pumpkin(C, fm, hc, 0, glow, False, view='front')
-    hat(C, fm, add(hc, (0, -11)), 0.0, crow=not back)
-    grip = (cx + 30, wy - 30); scythe(C, fm, grip, -0.05)
+    hat(C, fm, add(hc, (0, -11)), 0.0, crow=True, crow_x=16 if back else -16)      # the crow on the brim, seen from behind on the other side
+    ws = 1 if back else -1                                            # 1.0.1: the scythe in its right hand (our left as it faces us), gripped where the cross-piece ends
+    grip = (cx + ws * 37, wy - 34); scythe(C, fm, grip, 0.05 * ws, out=ws, L=27)
+    C.paint(C.ell(*grip, 3.6, 3.0), WO, steps=[2, 3], mix=0.0)
+    for k in range(3): C.paint(C.cap(grip, add(grip, (-ws * 4, -2 + k * 2)), 0.9), WO, steps=[2, 3], mix=0.0, edge=False)
     top_light(C, [CO, ST, fm['pump']])
     return C.image()
 

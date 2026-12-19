@@ -152,12 +152,21 @@ def draw_front(fm, C, view, ph, glow):
         blade(C, HO, Q(sgn * 8, -10), Q(sgn * 22, -24), 3.4); blade(C, HO, Q(sgn * 12, -2), Q(sgn * 24, -4), 2.6)
     C.paint(sk, SC, steps=[1, 2, 3, 4], mix=0.45)
     if not back:
-        mo = C.blob([Q(-9, 4), Q(0, 6), Q(9, 4), Q(6, 11 + glow * 2), Q(0, 12 + glow * 2), Q(-6, 11 + glow * 2)], 1) & sk
-        C.flat(mo, MOUTH, 0); C.flat(mo & C.ell(*Q(0, 9), 2.4, 1.4), GL, 4, glow=True)
-        for i in range(5): fang(C, Q(-6 + i * 3, 4.5 + (1 if i == 2 else 0)), Q(-6 + i * 3, 8.5), 1.2)
+        # 1.0.1: a snout coming at us down the middle, nostrils on its end, the eyes set back at the sides under heavy brows
+        sn = C.blob([Q(-6, -6), Q(6, -6), Q(7, 5), Q(0, 7), Q(-7, 5)], 1) & sk
+        C.paint(sn, SC, steps=[3, 4, 5], mix=0.3, edge=True, line=1)
+        for sgn in (-1, 1): C.flat(C.ell(*Q(sgn * 2.8, 2.5), 1.0, 1.2) & sn, MOUTH, 0)
+        mo = C.blob([Q(-10, 5), Q(0, 8), Q(10, 5), Q(7, 12 + glow * 2), Q(0, 13 + glow * 2), Q(-7, 12 + glow * 2)], 1) & sk & ~sn
+        C.flat(mo, MOUTH, 0); C.flat(mo & C.ell(*Q(0, 10.5), 2.4, 1.4), GL, 4, glow=True)
+        for i in range(6): fang(C, Q(-8 + i * 3.2, 6.5), Q(-8 + i * 3.2, 10), 1.1)
         for sgn in (-1, 1):
-            eye(C, GL, *Q(sgn * 7, -4), 3.4, 1.6, sgn * 0.4, sock=SC, sock_step=0, hot=5)
-            blade(C, HO, Q(sgn * 2, -9), Q(sgn * 12, -7), 2.0)
+            eye(C, GL, *Q(sgn * 9.5, -4), 2.8, 1.5, sgn * 0.4, sock=SC, sock_step=0, hot=5)
+            C.set(C.cap(Q(sgn * 6, -8), Q(sgn * 13, -6.5), 1.0) & sk, 1, SC)                      # the brow over each eye
+            blade(C, HO, Q(sgn * 4, -11), Q(sgn * 14, -9), 2.0)
+    else:                                                             # from behind: the spine's ridge of spikes running up the neck to the skull
+        for i, p in enumerate(nk[2::2]):
+            sz = 4 + i * 0.6; blade(C, HO, (p[0], p[1] + 2), (p[0] + (1 if i % 2 else -1), p[1] - sz), 1.8 + i * 0.1)
+        for sgn in (-1, 1): C.set(C.cap(Q(sgn * 3, -12), Q(sgn * 5, 8), 0.6) & sk, 1, SC)
     top_light(C, [SC, HO])
     return C.image()
 

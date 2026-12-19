@@ -111,7 +111,8 @@ def draw_front(fm, C, view, gait, jaw):
             blade(C, SH, (x, y - 3), (x, y - 9), 2.2)
     mo = shell & (C.yy < 74 + np.sin(C.xx * 0.4) * 2.5); C.paint(mo, MO, steps=[1, 2, 3, 4], mix=0.5, edge=False)
     for k, x in enumerate((cx - 10, cx - 4, cx + 6)):
-        h = 16 + (k % 2) * 8; C.paint(C.cap((x, 70), (x - 1 + k, 70 - h), 0.7), REED, steps=[2, 3], mix=0.0)
+        h = 13 + (k % 2) * 6; C.paint(C.cap((x, 70), (x - 1 + k, 70 - h), 0.7), REED, steps=[2, 3], mix=0.0)
+        C.paint(C.ell(x - 1 + k, 70 - h - 2, 1.1, 2.8), R(['ink:0', 'bark:1', 'bark:2', 'bark:3']), steps=[1, 2], mix=0.0)      # 1.0.1: the cattail heads, as seen side on
     rim = shell & (C.yy > 106); C.paint(rim, SH, steps=[1, 2], mix=0.3, edge=False)
     if not back:
         hc = (cx, 108)

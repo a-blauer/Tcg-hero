@@ -108,31 +108,46 @@ def draw_front(fm, C, view, gait, glow):
         lift = max(0, math.sin(gait + (sgn > 0) * 3.1)) * 4
         m = C.limb([(cx + sgn * 10, 96), (cx + sgn * 11, 118), (cx + sgn * 11, G - 4 - lift)], [7, 5, 3.4]) & (C.yy < G); C.paint(m, UN, steps=[1, 2, 3], mix=0.3)
         C.paint(C.ell(cx + sgn * 11, G - 3 - lift, 4, 2.4) & (C.yy < G), AR, steps=[2, 3], mix=0.0)
-    body = C.ell(cx, 92, 17, 16); C.paint(body, AR, steps=[1, 2, 3, 4], mix=0.5)
-    cap_ = C.poly([(cx - 20, 82), (cx + 20, 82), (cx + 21, 100), (cx - 21, 100)])
-    for k in range(8): cap_ |= C.tri((cx - 20 + k * 5, 99), (cx - 16 + k * 5, 99), (cx - 18 + k * 5, 105 + (k % 2) * 3))
+    body = C.ell(cx, 92, 20, 17); C.paint(body, AR, steps=[1, 2, 3, 4], mix=0.5)
+    cap_ = C.poly([(cx - 24, 82), (cx + 24, 82), (cx + 25, 102), (cx - 25, 102)])
+    for k in range(10): cap_ |= C.tri((cx - 25 + k * 5, 101), (cx - 21 + k * 5, 101), (cx - 23 + k * 5, 107 + (k % 2) * 3))
     C.paint(cap_, CL, steps=[1, 2, 3, 4], mix=0.5)
-    if not back:
-        nk = C.limb([(cx, 86), (cx, 70)], [9, 7]); C.paint(nk, AR, steps=[1, 2, 3, 4], mix=0.5)
-        head = C.poly([(cx - 7, 58), (cx + 7, 58), (cx + 6, 78), (cx + 3, 86), (cx - 3, 86), (cx - 6, 78)]); C.paint(head, AR, steps=[2, 3, 4, 5], mix=0.45, flat=0.5)
-        blade(C, AR, (cx, 64), (cx, 56), 1.8)
-        for sgn in (-1, 1):
-            eye(C, GL, cx + sgn * 5, 66, 1.6, 1.2, sock=AR, sock_step=0, socket=1.2, hot=5)
-            blade(C, AR, (cx + sgn * 5, 58), (cx + sgn * 9, 50), 1.4)
-    else:
+    if back:
         tl = C.limb([(cx, 96), (cx + 2, 112), (cx - 2, 124)], [4, 3, 1.4]); C.paint(tl, AR, steps=[1, 2, 3], mix=0.3)
-    seat = (cx, 74 if not back else 80)
-    tor = C.poly([(seat[0] - 9, seat[1]), (seat[0] - 10, seat[1] - 18), (seat[0] - 5, seat[1] - 24), (seat[0] + 5, seat[1] - 24), (seat[0] + 10, seat[1] - 18), (seat[0] + 9, seat[1])])
-    if not back: tor &= ~C.op.copy() | ~C.ell(cx, 70, 10, 14)
+    # 1.0.1: the rider, drawn whole and in order: legs down the horse's flanks outside the caparison, his body, his lance arm;
+    # seen from the front the horse's neck and head come last, in front of him, as they would.
+    seat = (cx, 72 if not back else 78)
+    for sgn in (-1, 1):
+        leg = C.limb([(seat[0] + sgn * 8, seat[1] + 2), (seat[0] + sgn * 24, seat[1] + 10), (seat[0] + sgn * 26, seat[1] + 26)], [4.4, 4.0, 3.6])
+        C.paint(leg, AR, steps=[1, 2, 3, 4], mix=0.4)
+        C.paint(C.ell(seat[0] + sgn * 26, seat[1] + 29, 4.4, 2.6), TR, steps=[1, 2, 3], mix=0.0)      # foot in the stirrup
+    tor = C.poly([(seat[0] - 10, seat[1] + 2), (seat[0] - 11, seat[1] - 18), (seat[0] - 6, seat[1] - 24), (seat[0] + 6, seat[1] - 24), (seat[0] + 11, seat[1] - 18), (seat[0] + 10, seat[1] + 2)])
     C.paint(tor, AR, steps=[2, 3, 4, 5], mix=0.5, flat=0.4)
+    for sgn in (-1, 1): blade(C, AR, (seat[0] + sgn * 9, seat[1] - 22), (seat[0] + sgn * 16, seat[1] - 28), 3.0)
     hm = C.poly([(seat[0] - 6, seat[1] - 24), (seat[0] - 6, seat[1] - 34), (seat[0], seat[1] - 38), (seat[0] + 6, seat[1] - 34), (seat[0] + 6, seat[1] - 24)])
     C.paint(hm, AR, steps=[2, 3, 4, 5], mix=0.5)
     if not back: C.flat(C.cap((seat[0] - 4, seat[1] - 30), (seat[0] + 4, seat[1] - 30), 1.0), GL, 4, glow=True)
     C.paint(C.limb([(seat[0], seat[1] - 37), (seat[0] - 3, seat[1] - 44)], [2.6, 1.4]), CL, steps=[2, 3, 4], mix=0.0)
-    lx = seat[0] + 14; C.paint(C.cap((lx, seat[1] + 20), (lx + 2, seat[1] - 60), 1.5), WOOD, steps=[2, 3, 4], mix=0.0)
-    blade(C, AR, (lx + 1.8, seat[1] - 52), (lx + 2, seat[1] - 64), 2.4)
-    C.paint(C.poly([(lx + 2, seat[1] - 44), (lx + 14, seat[1] - 40), (lx + 2, seat[1] - 36)]), CL, steps=[2, 3], mix=0.0)
-    for sgn in (-1, 1): blade(C, AR, (seat[0] + sgn * 9, seat[1] - 22), (seat[0] + sgn * 16, seat[1] - 28), 3.0)
+    ws = 1 if back else -1                                            # the lance in his right hand: on our left as he rides at us
+    lx = seat[0] + ws * 17; hand = (lx, seat[1] - 6)
+    C.paint(C.cap((lx, seat[1] + 22), (lx + ws * 1, seat[1] - 58), 1.5), WOOD, steps=[2, 3, 4], mix=0.0)
+    blade(C, AR, (lx + ws * 0.9, seat[1] - 50), (lx + ws * 1, seat[1] - 62), 2.4)
+    C.paint(C.poly([(lx + ws * 2, seat[1] - 44), (lx + ws * 14, seat[1] - 40), (lx + ws * 2, seat[1] - 36)]), CL, steps=[2, 3], mix=0.0)
+    arm = C.limb([(seat[0] + ws * 10, seat[1] - 20), (seat[0] + ws * 15, seat[1] - 12), hand], [3.8, 3.4, 3.0]); C.paint(arm, AR, steps=[2, 3, 4], mix=0.3)
+    C.paint(C.ell(*hand, 3.2, 2.8), AR, steps=[2, 3], mix=0.0)
+    if back:                                                          # from behind, the other hand on the reins shows at his side
+        h2 = (seat[0] - ws * 9, seat[1] - 2)
+        C.paint(C.limb([(seat[0] - ws * 10, seat[1] - 20), (seat[0] - ws * 13, seat[1] - 10), h2], [3.6, 3.2, 3.0]), AR, steps=[2, 3, 4], mix=0.3)
+    else:                                                             # the horse's neck and long face in front of him, its ears up
+        nk = C.limb([(cx, 88), (cx, 72)], [9, 7]); C.paint(nk, AR, steps=[1, 2, 3, 4], mix=0.5)
+        head = C.blob([(cx - 6, 54), (cx + 6, 54), (cx + 8, 64), (cx + 6, 78), (cx + 6, 88), (cx - 6, 88), (cx - 6, 78), (cx - 8, 64)], 1)
+        C.paint(head, AR, steps=[2, 3, 4, 5], mix=0.45, flat=0.4)
+        C.paint(head & (C.yy > 78), UN, steps=[1, 2, 3], mix=0.3, edge=False)                     # the dark muzzle
+        for sgn in (-1, 1):
+            C.flat(C.ell(cx + sgn * 3, 85, 1.0, 1.2) & head, R(['ink:0']), 0)                     # nostrils
+            eye(C, GL, cx + sgn * 6.5, 63, 1.3, 1.4, sock=AR, sock_step=0, socket=1.0, hot=5)
+            blade(C, AR, (cx + sgn * 4, 56), (cx + sgn * 6, 45), 1.8)
+        C.set(C.cap((cx, 56), (cx, 76), 1.0) & head, 5, AR)                                        # the blaze of its chanfron
     top_light(C, [AR, CL])
     return C.image()
 

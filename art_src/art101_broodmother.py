@@ -90,14 +90,18 @@ def draw_front(fm, C, view, phase):
     CH, MK, EG, LG = fm['chitin'], fm['mark'], fm['egg'], fm['leg']; cx = 72; back = view == 'back'
     ab = (cx, 70 if not back else 84); ce = (cx, 94 if not back else 80)
     C.body_light(C.ell(*ab, 32, 26) | C.ell(*ce, 20, 15), flat=0.1, top=0.3)
-    for sgn in (-1, 1):
+    def legs_front():
+      for sgn in (-1, 1):
         for i in range(4):
             sw = math.sin(phase + i * 1.7 + (sgn > 0) * 2) * 3
-            hp = (cx + sgn * 10, ce[1] - 2 + i * 2); knee = (cx + sgn * (34 + i * 7), 40 + i * 5); ft = (cx + sgn * (64 - i * 9) + sw, G - 2 - (3 - i) * 1.5)
+            hp = (cx + sgn * 13, ce[1] - 4 + i * 3); knee = (cx + sgn * (34 + i * 7), (50 if not back else 56) + i * 6); ft = (cx + sgn * (64 - i * 9) + sw, G - 2 - (3 - i) * 1.5)
             far_ = i in (1, 2)
             m = C.limb([hp, knee], [4.0, 3.4]) | C.limb([knee, lerp(knee, ft, 0.7)], [3.2, 2.2]) | C.limb([lerp(knee, ft, 0.7), ft], [2.0, 1.0])
             C.paint(m, LG, steps=[1, 1, 2] if far_ else [1, 2, 3], mix=0.3); C.set(C.ell(*knee, 3.2, 3.2) & m, 2 if far_ else 4, LG)
             C.flat(C.ell(*lerp(knee, ft, 0.7), 2.6, 2.6) & m, MK, 1 if far_ else 2, glow=not far_)
+    # 1.0.1: every leg grows from the front body (the cephalothorax), never from the abdomen: from the front they are drawn over the
+    # abdomen and under the front body; from behind, the abdomen (nearer to us) covers their roots
+    if back: legs_front()
     if back: C.paint(C.ell(*ce, 20, 15), CH, steps=[1, 2, 3, 4], mix=0.5, pw=1.2)
     A = C.ell(*ab, 32, 26); C.paint(A, CH, steps=[1, 2, 3, 4], mix=0.6, pw=1.2)
     seams(C, A, CH, period=9, ang=1.57, amp=1.5, origin=ab)
@@ -110,6 +114,7 @@ def draw_front(fm, C, view, phase):
         hg = C.poly([(cx - 9, ab[1] - 22), (cx + 9, ab[1] - 22), (cx + 2, ab[1] - 14), (cx + 7, ab[1] - 6), (cx - 7, ab[1] - 6), (cx - 2, ab[1] - 14)])
         C.flat(hg & A, MK, 2, glow=True); C.flat(hg & A & ~shift(hg, 1, 0), MK, 3, glow=True)
     if not back:
+        legs_front()
         C.paint(C.ell(*ce, 20, 15), CH, steps=[1, 2, 3, 4], mix=0.5, pw=1.2)
         hd = (cx, ce[1] + 4); C.paint(C.ell(*hd, 12, 10), CH, steps=[2, 3, 4, 5], mix=0.5)
         for sgn in (-1, 1):

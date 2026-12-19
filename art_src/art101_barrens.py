@@ -46,9 +46,11 @@ def skull(C, fm, at, ang, hurt, glow):
 
 def cage(C, fm, top, swing, glow):
     IR, BO, GL = fm['iron'], fm['bone'], fm['glow']
-    cc = (top[0] + swing * 6, top[1] + 22)
-    C.paint(C.cap(top, add(cc, (0, -12)), 0.8), IR, steps=[2, 3], mix=0.0)
-    for k in range(4): C.set(C.ell(*lerp(top, add(cc, (0, -12)), k / 4), 1.3, 1.3), 3, IR)
+    cc = (top[0] + swing * 6, top[1] + 30)                            # 1.0.1: a longer chain, links that show, so the cage plainly hangs from the ribs
+    for k in range(6):
+        c_ = lerp(top, add(cc, (0, -11)), (k + 0.5) / 6)
+        ln = (C.ell(*c_, 1.8, 2.4) & ~C.ell(*c_, 0.6, 1.2)) if k % 2 == 0 else C.ell(*c_, 0.9, 2.0)
+        C.paint(ln, IR, steps=[2, 3, 4], mix=0.0, edge=False, cast=False)
     inner = C.ell(cc[0], cc[1], 10, 11)
     C.flat(inner, R(['ink:0']), 0)
     C.flat(C.ell(cc[0], cc[1] + 2, 5 + glow * 3, 6 + glow * 3) & inner, GL, 1 + int(glow > 0.5), glow=True)
@@ -70,7 +72,7 @@ def draw(fm, view='side', bx=0.0, by=0.0, gait=0.0, rear=0.0, stamp=0.0, hurt=Fa
     C.body_light(C.ell(cx, cy, 30, 16), flat=0.2, top=0.3)
     sw = math.sin(gait) * 7
     # far legs
-    fF = (P((22, 8))[0] + 20 - sw + rear * 10, G - 2 - rear * 34 + stamp * 0); hF = (P((-22, 8))[0] - 18 + sw, G - 2)
+    fF = (P((22, 8))[0] + 20 - sw - rear * 4, G - 2 - rear * 44 + stamp * 0); hF = (P((-22, 8))[0] - 18 + sw, G - 2)
     bone_leg(C, fm, P((20, 6)), fF if rear < 0.5 else (fF[0], fF[1]), True, -1)
     bone_leg(C, fm, P((-22, 6)), hF, True, 1)
     cage(C, fm, P((0, 12)), swing, glow)
@@ -95,7 +97,7 @@ def draw(fm, view='side', bx=0.0, by=0.0, gait=0.0, rear=0.0, stamp=0.0, hurt=Fa
     for p in nk: C.paint(C.ell(*p, 3.4, 3.0), BO, steps=[2, 3, 4], mix=0.3)
     skull(C, fm, add(nk[-1], (4, 2)), -0.2 - stamp * 0.6 + rear * 0.4 + (0.4 if hurt else 0), hurt, glow)
     # near legs
-    fN = (P((22, 8))[0] + 30 + sw + rear * 6 + stamp * 4, G - 2 - rear * 40)
+    fN = (P((22, 8))[0] + 30 + sw - rear * 10 + stamp * 4, G - 2 - rear * 52)      # 1.0.1: reared, the foreleg is drawn up with its foot tucked back, not held out like a table leg
     hN = (P((-22, 8))[0] - 26 - sw, G - 2)
     bone_leg(C, fm, P((18, 10)), fN, False, -1)
     bone_leg(C, fm, P((-20, 10)), hN, False, 1)
