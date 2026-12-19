@@ -1886,7 +1886,7 @@ func _spawn_near(player: Node2D) -> void:
 	if ground_at(t) == gi.path or town.near_any_town(t, 18): return
 	var foes := 0; var parties := {}
 	for c in creatures:
-		if c.is_foe: foes += 1; parties[int(c.inst.get("party", 0))] = true
+		if is_instance_valid(c) and c.is_foe: foes += 1; parties[int(c.inst.get("party", 0))] = true
 	var b := biome_at(pos); var stray := G.wild_foe(b)
 	if _camp_near(pos, 420.0): return                                # nothing wanders in round the camp: who stands there is its garrison
 	var danger := int(G.biome_level.get(b, 1)); var pack := more((2 if danger <= 2 else randi_range(2, 3)) + (1 if danger >= 6 else 0))      # 0.48.0: smaller parties, and fewer of them (was 2 to 3, and 4 from the fifth zone)
