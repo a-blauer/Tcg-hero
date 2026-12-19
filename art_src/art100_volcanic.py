@@ -1,26 +1,29 @@
 """1.0: THE CINDER TYRANT, redrawn big (144 px frames; it was 96).
 
-A tyrant lizard built of cooled black lava, heavy in the chest, on two thick legs that bend like a bird's, its long tail held out behind
-for balance. Its hide is plates of basalt with magma glowing in the cracks between them; the cracks run thickest over the chest and the
-throat and burn brighter as it winds up, so the bite you are about to take is the brightest thing on the screen. A ridge of obsidian
-spikes runs from the back of its skull down to the tip of its tail, a crown of three horns sweeps back from the skull, and the eyes are
-two coals under a heavy brow. Its jaw is full of fire.
+A tyrant lizard built of cooled black lava. Everything about it is heavy: a deep barrel of a chest, a short thick neck, a huge wedge of a
+head, and two great drumstick thighs on legs that bend like a bird's down to broad three-toed feet; the long tail is held straight out
+behind for balance. Its back and flanks are armoured in bands of basalt plate, each band's upper edge catching the light; underneath
+it is still molten, a dark red belly split by seams of fire that glow brighter as it winds up. A row of black obsidian blades runs
+down its spine, three horns sweep back from its skull, and the eye is a hot coal under a heavy brow.
 
-Frames (the game's): 0-1 standing, breathing, the glow pulsing; 2-5 the stride; 6 rearing back with the jaws opening, 9 reared right
-up with the jaws wide and the fire at its hottest; 7 the bite, lunging down and forward; 10 coming back up; 8 hurt, the head flung up;
-11-12 coming toward you, 13-14 going away."""
+Its mouth is drawn properly open: the dark inside of the jaws, a tongue, rows of teeth top and bottom, strings of molten drool between
+them, and the fire deep in its throat that is the brightest thing on it when it bites.
+
+Frames (the game's): 0-1 standing, breathing; 2-5 the stride; 6 rearing back, jaws opening; 9 reared right up, jaws wide, the fire at
+its hottest; 7 the bite, lunging down and forward; 10 coming back up; 8 hurt, the head flung up; 11-12 coming toward you; 13-14 going."""
 import math, sys
 import numpy as np
-from art100_kit import Frame, PAL, install, check, preview
+from scipy import ndimage
+from art100_kit import Frame, PAL, nramp, shift, install, check, preview, strip
 
-S = 144; GROUND = S - 3; K = 0.78
+S = 144; GROUND = S - 3; Z = 0.79
 
 FORMS = [
-    dict(name='common', body='basalt', belly='ash', spike='obsidian', crack='fire', halo='lava', maw='fire', eye='petal_yellow', tooth='petal_white'),
-    dict(name='Wildmark', body='coal', belly='ash', spike='ink', crack='magic_gold', halo='gold', maw='magic_gold', eye='leaf', tooth='petal_white'),
-    dict(name='Dusk', body='obsidian', belly='coal', spike='adamant', crack='magic_blue', halo='magic_violet', maw='magic_blue', eye='petal_yellow', tooth='petal_white'),
-    dict(name='Frost', body='slate', belly='stone', spike='mithril', crack='foam', halo='ice', maw='ice', eye='petal_yellow', tooth='petal_white'),
-    dict(name='Gilded', body='gold', belly='brass', spike='petal_white', crack='petal_white', halo='petal_yellow', maw='fire', eye='ink', tooth='petal_white'),
+    dict(name='common', hide='basalt', belly='ember', spike='obsidian', seam='fire', glow='lava', eye='petal_yellow', tooth='petal_white', tongue='magic_red', mouth='ember'),
+    dict(name='Wildmark', hide='coal', belly='leaf_dark', spike='ink', seam='magic_gold', glow='gold', eye='leaf', tooth='petal_white', tongue='magic_red', mouth='bark_dark'),
+    dict(name='Dusk', hide='obsidian', belly='cloth_navy', spike='adamant', seam='magic_blue', glow='magic_violet', eye='petal_yellow', tooth='petal_white', tongue='magic_violet', mouth='cloth_navy'),
+    dict(name='Frost', hide='slate', belly='water', spike='mithril', seam='foam', glow='ice', eye='petal_yellow', tooth='petal_white', tongue='magic_blue', mouth='water'),
+    dict(name='Gilded', hide='brass', belly='gold', spike='petal_white', seam='petal_white', glow='petal_yellow', eye='magic_red', tooth='petal_white', tongue='magic_red', mouth='bark_dark'),
 ]
 
 
@@ -31,209 +34,266 @@ def rot(o, a):
 def add(p, q): return (p[0] + q[0], p[1] + q[1])
 
 
-def leg_ik(hip, foot, l1, l2):
-    """The knee of a leg from hip to ankle: two bones, the knee bending forward."""
-    dx, dy = foot[0] - hip[0], foot[1] - hip[1]; d = max(1e-3, math.hypot(dx, dy)); d2 = min(d, l1 + l2 - 0.5)
-    a = math.atan2(dy, dx); c = (l1 * l1 + d2 * d2 - l2 * l2) / (2 * l1 * d2); b = math.acos(max(-1, min(1, c)))
-    ang = a - b
-    return (hip[0] + l1 * math.cos(ang), hip[1] + l1 * math.sin(ang))
+def ik(a, b, l1, l2, fwd=1):
+    dx, dy = b[0] - a[0], b[1] - a[1]; d = max(1e-3, math.hypot(dx, dy)); d2 = min(d, l1 + l2 - 0.5)
+    ang = math.atan2(dy, dx); c = (l1 * l1 + d2 * d2 - l2 * l2) / (2 * l1 * d2); bb = math.acos(max(-1, min(1, c)))
+    k = ang - bb * fwd
+    return (a[0] + l1 * math.cos(k), a[1] + l1 * math.sin(k))
 
 
-def cracks(F, origin, a, mask, seed=3, g=22.0, keep=0.62):
-    """Cracks between plates: the edges of a Voronoi pattern laid in the body's own frame, so they move with it. Plates of about the
-    same size (seeds on a jittered grid), and only some of the edges between them cracked open, so they read as fissures, not a net."""
-    rng = np.random.RandomState(seed); g = g * K
-    gx, gy = np.meshgrid(np.arange(-90, 90, g), np.arange(-70, 70, g))
+def fissures(F, origin, a, mask, seed=3, g=10.0, keep=0.7, width=1.1):
+    """Fissures between plates: the edges of a Voronoi pattern laid in the body's own frame (so they move with it), plates of about
+    the same size, only some of the edges cracked open."""
+    rng = np.random.RandomState(seed)
+    gx, gy = np.meshgrid(np.arange(-100, 100, g), np.arange(-80, 80, g))
     pts = np.c_[gx.ravel() + (rng.rand(gx.size) - 0.5) * g * 0.8, gy.ravel() + (rng.rand(gx.size) - 0.5) * g * 0.8]
     lx = F.xx + 0.5 - origin[0]; ly = F.yy + 0.5 - origin[1]
-    ca, sa = math.cos(-a), math.sin(-a)
-    ux = lx * ca + ly * sa; uy = -lx * sa + ly * ca
-    d = np.sqrt((ux[..., None] - pts[:, 0]) ** 2 + (uy[..., None] - pts[:, 1]) ** 2)
-    o = np.argsort(d, axis=2)[..., :2]; ds = np.take_along_axis(d, o, axis=2)
-    i, j = np.minimum(o[..., 0], o[..., 1]), np.maximum(o[..., 0], o[..., 1])
-    open_ = ((i * 7919 + j * 104729 + seed * 31) % 100) < keep * 100
-    return mask & ((ds[..., 1] - ds[..., 0]) < 1.25) & open_
+    ux = lx * math.cos(a) - ly * math.sin(a); uy = lx * math.sin(a) + ly * math.cos(a)
+    ys, xs = np.nonzero(mask)
+    if not len(ys): return mask
+    d = np.sqrt((ux[ys, xs][:, None] - pts[:, 0]) ** 2 + (uy[ys, xs][:, None] - pts[:, 1]) ** 2)
+    o = np.argsort(d, axis=1)[:, :2]; ds = np.take_along_axis(d, o, axis=1)
+    i, j = np.minimum(o[:, 0], o[:, 1]), np.maximum(o[:, 0], o[:, 1])
+    hit = ((ds[:, 1] - ds[:, 0]) < width) & (((i * 7919 + j * 104729 + seed * 31) % 100) < keep * 100)
+    out = np.zeros_like(mask); out[ys[hit], xs[hit]] = True; return out
 
 
-def draw(fm, view="side", hip=(66, 84), a=0.16, head=0.0, jaw=0.08, glow=0.4, near=(8, 0), far=(-8, 0), lift=(0, 0), arm=0.0,
-         tail=0.0, hurt=False, breath=0.0):
-    F = Frame(S)
-    B, BE, SP = fm['body'], fm['belly'], fm['spike']
-    nB = len(PAL.ramps[B])
-    hx, hy = hip; hy += breath
-    P = lambda o, ang=a: add((hx, hy), rot((o[0] * K, o[1] * K), ang))
-    if view != 'side': return draw_front(fm, F, view, hip, glow, near, far, lift, breath)
-    # ---- the far leg and arm, in shade
-    def leg(foot_dx, lft, far_):
-        H = P((4, 4)); ank = (hx + foot_dx * K, GROUND - 7 * K - lft)
-        kn = leg_ik(H, ank, 22 * K, 24 * K)
-        toe = (ank[0] + 11 * K, GROUND - 2.4 - lft * 0.3)
-        thigh = F.limb([H, kn], [13 * K, 8.5 * K]); shin = F.limb([kn, ank], [7.5 * K, 5.5 * K]); foot = F.limb([ank, toe], [5.5 * K, 3.2 * K])
-        hi = nB - 4 if far_ else nB - 3; lo = 0
-        F.shade(thigh, B, lo, hi, amb=0.25, edge_dark=1); F.shade(shin, B, lo, hi, amb=0.25); F.shade(foot, B, lo, hi, amb=0.25)
-        for c in range(3):                                            # three claws on the toe, splayed
-            cb = (toe[0] - 2 * K + c * 2.5 * K, toe[1] - 1); ct = (cb[0] + 5 * K, GROUND - 0.8)
-            F.shade(F.limb([cb, ct], [1.8 * K, 0.7]), SP, 1, 3 if far_ else 4, amb=0.4, edge_dark=0)
-        spur = F.limb([(ank[0] - 3 * K, ank[1] + 2 * K), (ank[0] - 8 * K, ank[1] + 5 * K)], [2.0 * K, 0.6])
-        F.shade(spur, SP, 1, 3, amb=0.4, edge_dark=0)
-        return thigh | shin | foot
-    def armf(far_):
-        sh = P((44, -4)); el = add(sh, rot((7 * K, 11 * K), arm * 0.6)); hd = add(el, rot((9 * K, -3 * K), arm))
-        m = F.limb([sh, el, hd], [5.5 * K, 4 * K, 3.2 * K]); F.shade(m, B, 0 if far_ else 1, nB - (3 if far_ else 2), amb=0.25)
-        for c in range(2):
-            cb = add(hd, (1.5 * K, -1 + c * 2.4 * K)); F.shade(F.limb([cb, add(cb, (4 * K, 2.5 * K))], [1.3 * K, 0.6]), SP, 1, 4, amb=0.4, edge_dark=0)
+class Tyrant:
+    def __init__(s, fm, F):
+        s.fm, s.F = fm, F
+        s.H, s.BE, s.SP = fm['hide'], fm['belly'], fm['spike']; s.nH = nramp(s.H)
+
+    def hide(s, m, far=False, spec=0.6, lo=0, hi=None, **kw):
+        hi = (s.nH - (4 if far else 3)) if hi is None else hi
+        s.F.shade(m, s.H, lo, hi, amb=0.12 if far else 0.16, spec=0 if far else spec, shine=12, top=0.18, **kw)
+
+    def blade(s, base, tip, w, glow=False):
+        """An obsidian blade or horn: two facets, the one toward the light bright, the other dark, an edge of light between them."""
+        F = s.F; bx, by = base; tx, ty = tip; nx, ny = -(ty - by), tx - bx; L = max(1e-3, math.hypot(nx, ny)); nx, ny = nx / L * w, ny / L * w
+        left = F.poly([(bx - nx, by - ny), (bx, by), (tx, ty)]); right = F.poly([(bx, by), (bx + nx, by + ny), (tx, ty)])
+        lit, dark = (left, right) if (nx + ny) > 0 else (right, left)
+        nS = nramp(s.SP)
+        F.paint(dark, s.SP, np.full(F.xx.shape, 0.1), 0, 1, cast=True); F.paint(lit, s.SP, np.full(F.xx.shape, 0.9), 2, nS - 2, cast=False)
+        edge = F.capsule(((bx + tx) / 2, (by + ty) / 2), (tx, ty), 0.5) & (left | right)
+        F.flat(edge, s.SP, nS - 1)
+        return left | right
+
+
+def draw(fm, view='side', hip=(66, 80), a=0.14, head=0.0, jaw=0.06, glow=0.45, near=(10, 0), far=(-8, 0), arm=0.0, tail=0.0,
+         hurt=False, breath=0.0):
+    F = Frame(S, Z if view == 'side' else 0.95, (72, GROUND)); T = Tyrant(fm, F)
+    if view != 'side': return draw_front(fm, F, T, view, glow, near, far, breath)
+    hx, hy = hip[0], hip[1] + breath
+    P = lambda o, ang=a: add((hx, hy), rot(o, ang))
+    nS = nramp(T.SP); nSe = nramp(fm['seam'])
+    # ---- a leg: a great drumstick thigh, the shin raking back, the foot bones forward to three toes
+    s_hi_near = nramp(T.H) - 2
+    def leg(foot_x, lift, far_):
+        top = P((2, 6)); ball = (hx + foot_x, GROUND - 3 - lift); ank = (ball[0] - 7, ball[1] - 15)
+        knee = ik(top, ank, 24, 22, -1)
+        sh = 0.75 if far_ else 1.0
+        ang = math.atan2(knee[1] - top[1], knee[0] - top[0]) - math.pi / 2
+        thigh = F.ell((top[0] + knee[0]) / 2 + 1, (top[1] + knee[1]) / 2 - 3, 13.5 * sh + 1, 19, ang)
+        shin = F.limb([knee, ank], [8.5, 5.5]); meta = F.limb([ank, ball], [5.2, 4.2])
+        toes = np.zeros_like(thigh); claws = np.zeros_like(thigh)
+        for dx_, dy_ in ((10, 0.5), (8, -1.2), (6.5, 1.8)):
+            tp = (ball[0] + dx_, GROUND - 3.0 - lift * 0.4 + dy_ * 0.3); toes |= F.limb([ball, tp], [3.6, 2.4])
+            claws |= F.poly([(tp[0] - 1, tp[1] - 2.2), (tp[0] + 4.5, GROUND - 1.4 - lift * 0.4), (tp[0] - 0.5, GROUND - 1.4 - lift * 0.4)])
+        spur = F.poly([(ank[0] - 1, ank[1] + 1), (ank[0] - 7, ank[1] + 6), (ank[0] + 1, ank[1] + 5)])
+        T.hide(meta | toes, far_); F.paint(spur | claws, T.SP, np.full(F.xx.shape, 0.6), 1, nS - 2, cast=False)
+        T.hide(shin, far_)
+        if not far_: T.hide(thigh, far_, spec=0.8, hi=s_hi_near)
+        return thigh, shin | meta | toes
+    def arm_(far_):
+        sh_ = P((40, 2)); el = add(sh_, rot((5, 10), arm * 0.6)); hd = add(el, rot((9, -2), arm))
+        m = F.limb([sh_, el, hd], [5.2, 3.8, 3.0]); T.hide(m, far_)
+        for c in (-1.4, 1.4):
+            cb = add(hd, (1.2, c)); F.paint(F.poly([add(cb, (0, -1.1)), add(cb, (4.5, 1.6)), add(cb, (0, 1.1))]), T.SP, np.full(F.xx.shape, 0.7), 1, nS - 2, cast=False)
         return m
-    farleg = leg(far[0], lift[1], True); armf(True)
-    # ---- the tail, held out behind, its tip curling down
-    tpts = [P((-10, 0)), P((-34, 4 - tail * 4), a * 0.6), P((-54, 12 - tail * 8), a * 0.3), P((-70, 24 - tail * 10), a * 0.1)]
-    tailm = F.limb(tpts, [17 * K, 12 * K, 7.5 * K, 3.0 * K])
-    F.shade(tailm, B, 0, nB - 3, amb=0.16, spec=0.5, shine=14)
-    # ---- the body: a heavy barrel, deeper at the chest
-    torso = F.ell(*P((14, -6)), 33 * K, 21 * K, -a) | F.ell(*P((34, -12)), 21 * K, 19 * K, -a - 0.2)
-    F.shade(torso, B, 0, nB - 3, amb=0.16, spec=0.7, shine=14)
-    belly = torso & F.ell(*P((26, 6)), 28 * K, 13 * K, -a - 0.1)
-    F.shade(belly, BE, 2, len(PAL.ramps[BE]) - 2, amb=0.3)
-    for i in range(6):                                                # the belly's plates: bands across it
-        bb = F.capsule(P((6 + i * 7, -2)), P((9 + i * 7, 18)), 0.6) & belly
-        F.flat(bb, BE, 1)
-    # ---- the neck and head
-    nk0 = P((42, -16)); hd_a = a + head
-    Hc = add(nk0, rot((14 * K, -18 * K), a + head * 0.6))
-    neck = F.limb([nk0, Hc], [15 * K, 11 * K])
-    F.shade(neck, B, 0, nB - 3, amb=0.16, spec=0.5, shine=14)
-    PH = lambda o, ang=hd_a: add(Hc, rot((o[0] * K, o[1] * K), ang))
-    skull = F.ell(*PH((2, -1)), 16 * K, 12 * K, -hd_a)
-    snout = F.limb([PH((4, 1)), PH((29, 3))], [10 * K, 6.5 * K])
-    piv = PH((-2, 6)); jang = hd_a - jaw
-    J = lambda o: add(piv, rot((o[0] * K, o[1] * K), jang))
-    jawm = F.limb([J((0, 0)), J((29, 1))], [6.5 * K, 3.8 * K])
-    # the mouth: fire between the jaws
-    maw = F.poly([PH((4, 6)), PH((30, 7)), J((28, -1)), J((2, -2))])
-    F.shade(jawm, B, 1, nB - 2, amb=0.25)
-    if jaw > 0.12:
-        mh = len(PAL.ramps[fm['maw']]); F.flat(maw, fm['maw'], max(0, int(1 + glow * (mh - 3))))
-        F.flat(maw & F.ell(*PH((10, 6)), 8 * K, 3 * K, -hd_a), fm['maw'], mh - 1)
-    head_m = skull | snout
-    F.shade(head_m, B, 0, nB - 3, amb=0.18, spec=0.8, shine=12)
-    # teeth along the upper and lower jaw
-    for i in range(5):
-        tb = PH((9 + i * 4.6, 8.2)); F.flat(F.poly([add(tb, (-1.3, 0)), add(tb, (1.3, 0)), add(tb, rot((0.3, 3.6 * K), -hd_a))]), fm['tooth'], 2)
-        if jaw > 0.12:
-            lb = J((7 + i * 4.6, -3.0)); F.flat(F.poly([add(lb, (-1.2, 0)), add(lb, (1.2, 0)), add(lb, rot((0, -3.4 * K), -jang))]), fm['tooth'], 1)
-    # the brow and the eye: a coal under a ridge
-    brow = F.limb([PH((-1, -8)), PH((9, -6))], [3.4 * K, 2.6 * K]); F.shade(brow, B, 2, nB - 1, amb=0.5)
-    eye = F.ell(*PH((7, -3)), 3.0 * K, (1.2 if hurt else 2.2) * K, -hd_a)
-    ne = len(PAL.ramps[fm['eye']]); F.flat(eye, fm['eye'], ne - 2); F.flat(eye & F.ell(*PH((8, -3.4)), 1.2, 1.0), fm['eye'], ne - 1)
-    nost = F.ell(*PH((28, -1)), 1.4, 1.0); F.flat(nost, fm['halo'], 1)
-    # the crown of horns
-    for (o, d, r0) in (((-8, -6), (-24, -13), 3.6), ((-9, -1), (-26, -2), 3.0), ((-4, -9), (-15, -20), 3.0)):
-        hm = F.limb([PH(o), PH(d)], [r0 * K, 0.7]); F.shade(hm, SP, 1, len(PAL.ramps[SP]) - 1, amb=0.35, spec=0.6, shine=10)
-    # ---- the near leg and arm
-    nearleg = leg(near[0], lift[0], False); armf(False)
-    # ---- the magma between the plates
-    hide = (torso | tailm | neck | head_m | nearleg | farleg) & ~belly
-    cr = cracks(F, P((10, -6)), a, hide, seed=5, g=21, keep=0.62) | cracks(F, P((10, -6)), a, belly, seed=9, g=12, keep=0.7)
-    nc = len(PAL.ramps[fm['crack']]); nh = len(PAL.ramps[fm['halo']])
-    hot = F.ell(*P((32, 2)), 30 * K, 24 * K, -a) | F.ell(*Hc, 16 * K, 16 * K)     # brightest over the chest and the throat
-    warm = F.ell(*P((22, 0)), 52 * K, 34 * K, -a)
-    lvl = np.where(hot, 1.0, np.where(warm, 0.62, 0.3)) * (0.45 + 0.55 * glow)
-    idx = np.clip(np.round(lvl * (nc - 1.6)), 0, nc - 2).astype(int)
-    rgbs = np.array(PAL.ramps[fm['crack']], np.uint8)[idx]
-    dim = cr & (lvl < 0.3)
-    F.rgb[cr] = rgbs[cr]; F.flat(dim, fm['halo'], 0)
-    halo = (np.roll(cr, 1, 0) | np.roll(cr, 1, 1)) & ~cr & hide & hot
-    if glow > 0.5: F.flat(halo, fm['halo'], min(nh - 1, int(glow * 2)))
-    under = hide & ~np.roll(hide, -2, 0) & warm                       # the undersides catch the glow
-    if glow > 0.3: F.flat(under & ~cr, fm['halo'], 1 if glow < 0.8 else 2)
-    # ---- the spine's ridge, from the back of the skull to the tail's tip
-    ridge = [PH((-12, -10)), add(nk0, rot((-2 * K, -14 * K), a)), P((26, -30)), P((10, -27)), P((-8, -21)), P((-28, -14), a * 0.6), P((-46, -6), a * 0.4), P((-62, 6), a * 0.2)]
-    sizes = [5, 7, 9, 9, 8, 7, 5, 4]
-    for i, (pt, sz) in enumerate(zip(ridge, sizes)):
-        up = rot((-0.45, -1.0), a * (1 - i / len(ridge)))
-        tip = add(pt, (up[0] * sz * 1.6 * K, up[1] * sz * 1.6 * K)); bdir = rot((1, 0), a)
-        sp = F.poly([add(pt, (-bdir[0] * sz * 0.7 * K, -bdir[1] * sz * 0.7 * K)), add(pt, (bdir[0] * sz * 0.7 * K, bdir[1] * sz * 0.7 * K)), tip])
-        sp &= ~(torso & ~F.ell(*pt, 30, 30)) | True
-        F.shade(sp & ~head_m, SP, 1, len(PAL.ramps[SP]) - 1, amb=0.3, spec=0.6, shine=10, edge_dark=1)
+    fthigh, flow = leg(far[0], far[1], True)
+    T.hide(fthigh, True)
+    arm_(True)
+    # ---- the spine's blades, behind the body (it covers their roots)
+    spine = [P((-58, 4), a * 0.2), P((-46, -4), a * 0.35), P((-32, -10), a * 0.6), P((-16, -16)), P((2, -21)), P((18, -24)), P((32, -24)), P((42, -21))]
+    sizes = [5, 7, 9, 11, 13, 13, 11, 9]
+    for pt, sz in zip(spine, sizes):
+        tip = add(pt, rot((-sz * 0.55, -sz * 1.15), a * 0.7)); base = add(pt, rot((sz * 0.12, 3), a))
+        T.blade(base, tip, sz * 0.42)
+    # ---- the tail, held out behind
+    tp = [P((-4, -2)), P((-26, -1 - tail * 3), a * 0.7), P((-46, 3 - tail * 6), a * 0.45), P((-62, 9 - tail * 9), a * 0.25), P((-72, 14 - tail * 11), a * 0.1)]
+    tailm = F.limb(tp, [17, 13, 8.5, 4.5, 1.8])
+    T.hide(tailm)
+    # ---- the body: a deep barrel, the chest thrust forward
+    outline = [P(p) for p in ((-14, -16), (0, -21), (18, -25), (34, -24), (46, -16), (52, -4), (50, 10), (40, 19), (24, 22), (6, 19), (-10, 12), (-16, 0))]
+    torso = F.smooth_poly(outline, 4)
+    T.hide(torso, spec=0.8)
+    # ---- the near thigh, over the body
+    thigh, low = leg(near[0], near[1], False)
+    # ---- the neck and the head
+    nb = P((40, -16)); hd = a + head
+    Hb = add(nb, rot((10, -16), a + head * 0.5))
+    PH = lambda o: add(Hb, rot(o, hd))
+    neck = F.limb([nb, add(nb, rot((6, -9), a + head * 0.4)), Hb], [16, 14, 12])
+    T.hide(neck)
+    under_poly = F.smooth_poly([P((-16, 8)), P((6, 12)), P((28, 8)), P((44, -2)), add(nb, rot((12, -6), a)), PH((14, 7)), PH((44, 40)), P((70, 50)), P((-16, 50))], 4)
+    belly = (torso | neck) & under_poly
+    v, _ = F.light(F.dome(belly), belly, 0.3)
+    F.paint(belly, T.BE, v * (0.45 + 0.3 * glow), 0, nramp(T.BE) - 2, cast=False, line=False)
+    throat = belly
+    # the lower jaw, hinged at the back of the head, under the skull
+    piv = PH((0, 3)); ja = hd - jaw
+    J = lambda o: add(piv, rot(o, ja))
+    jaw_m = F.smooth_poly([J((-7, -1)), J((10, 0)), J((36, 0.5)), J((37, 3)), J((22, 7.5)), J((6, 9.5)), J((-6, 7))], 2)
+    # the inside of the mouth: dark jaws, a tongue, the fire in the throat
+    if jaw > 0.1:
+        inside = F.poly([PH((-2, 2)), PH((38, 2)), J((37, 0)), J((-2, 0))]) | (F.ell(*PH((2, 4)), 7, 6, -hd) & ~jaw_m)
+        M = fm['mouth']; nM = nramp(M)
+        F.flat(inside, M, 0)                                            # the inside of the jaws: dark
+        F.flat(inside & F.ell(*J((20, -1.5)), 18, 3.4 + jaw * 4, -ja), M, 1)
+        throat_fire = inside & F.ell(*PH((1, 3)), 9 + 7 * glow, 4.5 + 4 * glow, -hd)       # and the fire deep in the throat
+        d0 = np.hypot(F.xx - PH((0, 3))[0], F.yy - PH((0, 3))[1]) / (10 + 7 * glow)
+        F.paint(throat_fire, fm['seam'], np.clip(1.15 - d0, 0, 1) * (0.6 + 0.4 * glow), 1, nSe - 1, cast=False, line=False, glow=True, blur=0.8)
+        tongue = F.ell(*J((17, -1.2)), 12, 2.4, -ja) & inside & ~throat_fire
+        F.shade(tongue, fm['tongue'], 0, 2, amb=0.35, cast=False, line=False)
+    T.hide(jaw_m)
+    # the skull: a heavy wedge with a brow and a cheek
+    skull = F.smooth_poly([PH(p) for p in ((-8, 3), (-9, -6), (-2, -12), (8, -14), (16, -13), (24, -10), (33, -7), (39, -4), (41, 0), (39, 3), (20, 3.5), (2, 4))], 2)
+    T.hide(skull, spec=0.9)
+    cheek = F.ell(*PH((0, 0)), 8, 7, -hd) & skull
+    T.hide(cheek, spec=0.4, lo=1)
+    # teeth: the upper row hanging from the skull, the lower standing on the jaw
+    TT = fm['tooth']; nT = nramp(TT)
+    for i in range(7):                                                # fangs: the upper row hanging from the skull, the lower on the jaw
+        x = 9 + i * 4.6; ln = 3.0 + (1.6 if i in (0, 4) else 0)
+        t = F.poly([PH((x - 1.25, 3.4)), PH((x + 1.25, 3.4)), PH((x + 0.2, 3.4 + ln))]); F.flat(t, TT, nT - 3); F.flat(t & ~shift(t, 0, -1), TT, nT - 2)
+        if jaw > 0.1 and i < 6:
+            lnl = 2.6 + (1.2 if i in (1, 4) else 0)
+            t = F.poly([J((x - 1.15, 0.2)), J((x + 1.15, 0.2)), J((x - 0.2, 0.2 - lnl))]); F.flat(t, TT, nT - 3); F.flat(t & ~shift(t, 0, -1), TT, nT - 2)
+    if jaw > 0.3:                                                     # strings of molten drool between the jaws
+        for x, w_ in ((26.5, 0.8),):
+            F.paint(F.capsule(PH((x, 4)), J((x - 1, -1)), w_) & inside,
+                    fm['seam'], np.full(F.xx.shape, 0.75), 2, nSe - 2, cast=False, line=False, glow=True, blur=0)
+    # the brow, the eye, the nostril, the horns
+    brow = F.limb([PH((8, -12)), PH((15, -12.5)), PH((22, -9))], [2.6, 2.8, 1.8])
+    F.paint(brow, T.SP, np.full(F.xx.shape, 0.7), 1, nS - 2, cast=True)
+    E = fm['eye']; nE = nramp(E)
+    eye = F.ell(*PH((15, -8)), 3.4, 1.0 if hurt else 2.3, -hd)
+    F.flat(F.ell(*PH((15, -8)), 4.6, 3.2, -hd) & skull, T.H, 0)
+    F.flat(eye, E, nE - 2, glow=True); F.flat(eye & F.ell(*PH((16, -8.4)), 1.4, 1.0), E, nE - 1, glow=True)
+    if not hurt: F.flat(F.capsule(PH((15.5, -9.6)), PH((15.5, -6.4)), 0.4) & eye, 'ink', 0)
+    F.flat(F.ell(*PH((37, -3.5)), 1.5, 1.0, -hd), fm['glow'], 1, glow=True)
+    for base, tip, w in (((-4, -10), (-22, -20), 3.4), ((-7, -5), (-25, -5), 3.0), ((2, -13), (-10, -25), 2.6)):
+        T.blade(PH(base), PH(tip), w)
+    # ---- the near arm, and the near leg's lower half over everything
+    arm_(False)
+    # ---- the armour: bands of plate across the back and tail, each band's top edge catching the light
+    hide_all = (torso | tailm | neck) & ~belly & ~F.glow & (F.mat >= 0)
+    lx = F.xx + 0.5 - hx; ly = F.yy + 0.5 - hy
+    ux = lx * math.cos(a) - ly * math.sin(a); uy = lx * math.sin(a) + ly * math.cos(a)
+    band = np.mod(ux + 2.0 * np.sin(uy * 0.2), 13.0)
+    seam = hide_all & (band < 1.0) & ~thigh
+    F.darken(seam, 2)
+    F.lighten(hide_all & (band >= 1.0) & (band < 2.2) & ~seam & ~thigh, 1, cap=nramp(T.H) - 2)
+    sc = fissures(F, (hx, hy), a, thigh, seed=4, g=8.5, keep=0.55, width=0.9) & ~F.glow           # scales on the thigh
+    F.darken(sc, 1)
+    # the molten fissures of the underside, hottest at the chest and throat
+    hot = F.ell(*P((40, 0)), 22, 26, -a) | F.ell(*add(nb, rot((10, -8), a)), 14, 14)
+    fis = fissures(F, (hx, hy), a, belly, seed=9, g=9.0, keep=0.8, width=1.15)
+    heat = np.where(hot, 0.55 + 0.45 * glow, 0.25 + 0.4 * glow)
+    F.paint(fis, fm['seam'], heat, 1, nSe - 2, cast=False, line=False, glow=True, blur=0)
+    halo = (shift(fis, 1, 0) | shift(fis, -1, 0) | shift(fis, 0, 1) | shift(fis, 0, -1)) & belly & ~fis
+    F.lighten(halo & hot, 1)
+    rim = (shift(belly, 1, 0) | shift(belly, 2, 0)) & ~belly & hide_all
+    if glow > 0.35: F.flat(rim & ~shift(belly, -1, 0), fm['glow'], 0 if glow < 0.8 else 1)       # the hide just above the fire takes its colour
+    F.rim(2)
     return F.image()
 
 
-def draw_front(fm, F, view, hip, glow, near, far, lift, breath):
-    """Coming toward you (or going away): the chest and the head square on, the thick thighs either side, the tail behind (or toward
-    you), the ridge of spikes showing over the shoulders."""
-    B, BE, SP = fm['body'], fm['belly'], fm['spike']; nB = len(PAL.ramps[B]); nS = len(PAL.ramps[SP]); cx = 72; hy = hip[1] + breath
-    back = view == 'back'
-    for i, sgn in enumerate((-1, 1)):                                  # the spikes over the shoulders, behind everything
-        for k_, (dx, dy, sz) in enumerate(((6, -34, 7), (13, -24, 6))):
-            b0 = (cx + sgn * dx * K, hy + dy * K)
-            F.shade(F.poly([(b0[0] - 3.5 * K, b0[1] + 2), (b0[0] + 3.5 * K, b0[1] + 2), (b0[0] + sgn * 3 * K, b0[1] - sz * 1.6 * K)]), SP, 1, nS - 1, amb=0.3)
+def draw_front(fm, F, T, view, glow, near, far, breath):
+    """Coming toward you (or going away): the chest and the head square on, the great thighs either side, the tail behind (or toward
+    you), the blades of its spine standing up over its shoulders."""
+    cx = 72; hy = 82 + breath; back = view == 'back'; nS = nramp(T.SP); nSe = nramp(fm['seam'])
+    for sgn in (-1, 1):                                                # the spine's blades over the shoulders
+        for dx, dy, sz in ((5, -34, 9), (12, -26, 8), (17, -16, 6)):
+            T.blade((cx + sgn * dx, hy + dy + 4), (cx + sgn * (dx + 4), hy + dy - sz * 1.3), sz * 0.45)
     if not back:
-        tailm = F.limb([(cx + 6 * K, hy), (cx + 30 * K, hy + 16 * K), (cx + 44 * K, hy + 36 * K)], [12 * K, 8 * K, 3 * K]); F.shade(tailm, B, 0, nB - 3, amb=0.16)
-    legs = np.zeros_like(F.op)
-    for sgn, lf in ((-1, lift[0]), (1, lift[1])):                     # the legs: a heavy thigh, the shin bending back under it, a broad foot
-        th = F.ell(cx + sgn * 22 * K, hy + 4 * K - lf * 0.3, 13 * K, 16 * K)
-        sh = F.limb([(cx + sgn * 24 * K, hy + 14 * K - lf * 0.5), (cx + sgn * 21 * K, GROUND - 6 * K - lf)], [7.5 * K, 5.5 * K])
-        ft = F.ell(cx + sgn * 21 * K, GROUND - 3 * K - lf * 0.4, 8.5 * K, 4 * K)
-        F.shade(sh | ft, B, 0, nB - 3, amb=0.18); F.shade(th, B, 0, nB - 2, amb=0.16, spec=0.5, shine=14)
-        for c in (-1, 0, 1): F.shade(F.limb([(cx + sgn * 21 * K + c * 4 * K, GROUND - 3 - lf * 0.4), (cx + sgn * 21 * K + c * 5 * K, GROUND - 0.8)], [1.6 * K, 0.7]), SP, 1, 4, amb=0.4, edge_dark=0)
-        legs |= th | sh
-    torso = F.ell(cx, hy - 12 * K, 28 * K, 26 * K) | F.ell(cx, hy - 28 * K, 23 * K, 18 * K)
-    F.shade(torso, B, 0, nB - 3, amb=0.16, spec=0.7, shine=14)
+        T.hide(F.limb([(cx + 6, hy + 2), (cx + 30, hy + 18), (cx + 44, hy + 40)], [13, 8, 2.5]), True)
+    thighs = np.zeros(F.xx.shape, bool); lows = np.zeros(F.xx.shape, bool)
+    for sgn, lift in ((-1, near[1]), (1, far[1])):
+        kx = cx + sgn * 22
+        th = F.ell(kx, hy + 6 - lift * 0.3, 13, 18)
+        sh = F.limb([(kx + sgn * 3, hy + 16 - lift * 0.5), (kx, GROUND - 8 - lift)], [8, 6])
+        ft = F.ell(kx, GROUND - 4.6 - lift * 0.4, 8.5, 3.8)
+        T.hide(sh | ft)
+        for c in (-1, 0, 1):
+            tx = kx + c * 4.5
+            F.paint(F.poly([(tx - 1.3, GROUND - 3 - lift * 0.4), (tx + 1.3, GROUND - 3 - lift * 0.4), (tx + c * 0.8, GROUND - 1.4 - lift * 0.4)]), T.SP, np.full(F.xx.shape, 0.7), 1, nS - 2, cast=False)
+        thighs |= th; lows |= sh | ft
+    torso = F.smooth_poly([(cx - 26, hy - 30), (cx, hy - 38), (cx + 26, hy - 30), (cx + 30, hy - 6), (cx + 22, hy + 14), (cx, hy + 18), (cx - 22, hy + 14), (cx - 30, hy - 6)], 4)
+    T.hide(torso, spec=0.8)
+    for sgn in (-1, 1): T.hide(F.ell(cx + sgn * 22, hy + 6, 13, 18), spec=0.7)
     if back:
-        tailm = F.limb([(cx, hy + 2 * K), (cx - 4 * K, hy + 26 * K), (cx - 1, GROUND - 4)], [15 * K, 10 * K, 3.0 * K]); F.shade(tailm, B, 0, nB - 2, amb=0.2, spec=0.4)
-        for i in range(7):                                             # the ridge down its back and tail
-            yy = hy - 44 * K + i * 10 * K; sz = 8 - abs(i - 2) * 0.8
-            F.shade(F.poly([(cx - sz * 0.75 * K, yy + 3 * K), (cx + sz * 0.75 * K, yy + 3 * K), (cx, yy - sz * 1.2 * K)]), SP, 1, nS - 1, amb=0.35, spec=0.5)
-        hd = F.ell(cx, hy - 48 * K, 16 * K, 12 * K); F.shade(hd, B, 0, nB - 2, amb=0.2, spec=0.6)
-        for sgn in (-1, 1):
-            for (o, d, r0) in (((8, -52), (22, -64), 3.6), ((12, -46), (26, -50), 3.0)):
-                F.shade(F.limb([(cx + sgn * o[0] * K, hy + o[1] * K), (cx + sgn * d[0] * K, hy + d[1] * K)], [r0 * K, 0.7]), SP, 1, nS - 1, amb=0.35)
-        cr = cracks(F, (cx, hy - 20 * K), 0, torso | tailm | legs, seed=5, g=21, keep=0.55)
-    else:
-        belly = torso & F.ell(cx, hy - 10 * K, 17 * K, 22 * K); F.shade(belly, BE, 1, len(PAL.ramps[BE]) - 3, amb=0.3)
-        for i in range(5): F.flat(F.capsule((cx - 16 * K, hy - 24 * K + i * 7 * K), (cx + 16 * K, hy - 24 * K + i * 7 * K), 0.6) & belly, BE, 0)
-        for sgn in (-1, 1):                                            # the short arms, claws forward
-            F.shade(F.limb([(cx + sgn * 20 * K, hy - 26 * K), (cx + sgn * 25 * K, hy - 14 * K), (cx + sgn * 19 * K, hy - 8 * K)], [5.5 * K, 4 * K, 3 * K]), B, 0, nB - 2, amb=0.2)
-        neck = F.ell(cx, hy - 38 * K, 16 * K, 13 * K); F.shade(neck, B, 0, nB - 2, amb=0.16)
-        skull = F.ell(cx, hy - 52 * K, 18 * K, 12 * K); snout = F.ell(cx, hy - 43 * K, 13 * K, 9 * K)
-        F.shade(skull | snout, B, 0, nB - 2, amb=0.2, spec=0.8, shine=12)
-        mh = len(PAL.ramps[fm['maw']])
-        maw = F.ell(cx, hy - 38 * K, 10 * K, 3.6 * K + glow * 2); F.flat(maw, fm['maw'], max(0, int(1 + glow * (mh - 3))))
-        F.flat(maw & F.ell(cx, hy - 38 * K, 5 * K, 1.5 + glow), fm['maw'], mh - 1)
+        tailm = F.limb([(cx, hy + 6), (cx - 4, hy + 28), (cx - 1, GROUND - 5)], [15, 10, 3.0]); T.hide(tailm, spec=0.6)
         for i in range(6):
-            tb = (cx - 8 * K + i * 3.2 * K, hy - 41 * K + glow); F.flat(F.poly([(tb[0] - 1.1, tb[1]), (tb[0] + 1.1, tb[1]), (tb[0], tb[1] + 2.8 * K)]), fm['tooth'], 2)
-        ne = len(PAL.ramps[fm['eye']])
+            yy = hy - 30 + i * 9; sz = 9 - abs(i - 1) * 1.2
+            T.blade((cx, yy + 4), (cx, yy - sz * 1.1), sz * 0.5)
+        head = F.smooth_poly([(cx - 15, hy - 46), (cx, hy - 54), (cx + 15, hy - 46), (cx + 13, hy - 36), (cx - 13, hy - 36)], 4); T.hide(head, spec=0.6)
         for sgn in (-1, 1):
-            F.shade(F.limb([(cx + sgn * 4 * K, hy - 56 * K), (cx + sgn * 15 * K, hy - 54 * K)], [3.0 * K, 2.4 * K]), B, 2, nB - 1, amb=0.5)
-            e = F.ell(cx + sgn * 9 * K, hy - 51 * K, 2.8 * K, 2.0 * K); F.flat(e, fm['eye'], ne - 2); F.flat(F.ell(cx + sgn * 9 * K, hy - 51 * K, 1.0, 1.0), fm['eye'], ne - 1)
-            for (o, d, r0) in (((12, -58), (26, -70), 3.6), ((16, -52), (30, -54), 3.0)):
-                F.shade(F.limb([(cx + sgn * o[0] * K, hy + o[1] * K), (cx + sgn * d[0] * K, hy + d[1] * K)], [r0 * K, 0.7]), SP, 1, nS - 1, amb=0.35, spec=0.5)
-        cr = cracks(F, (cx, hy - 20 * K), 0, (torso & ~belly) | neck | legs, seed=5, g=21, keep=0.55) | cracks(F, (cx, hy - 20 * K), 0, belly, seed=9, g=12, keep=0.7)
-    nc = len(PAL.ramps[fm['crack']])
-    hot = F.ell(cx, hy - 24 * K, 22 * K, 22 * K)
-    F.flat(cr & ~hot, fm['halo'], 0); F.flat(cr & hot, fm['crack'], int(round(1 + glow * 0.8 * (nc - 3))))
+            T.blade((cx + sgn * 7, hy - 50), (cx + sgn * 20, hy - 62), 3.2); T.blade((cx + sgn * 11, hy - 44), (cx + sgn * 25, hy - 47), 2.8)
+        armour = torso | tailm | thighs
+    else:
+        belly = torso & F.smooth_poly([(cx - 10, hy - 30), (cx + 10, hy - 30), (cx + 14, hy + 4), (cx, hy + 15), (cx - 14, hy + 4)], 4)
+        v, _ = F.light(F.dome(belly), belly, 0.3); F.paint(belly, T.BE, v * (0.45 + 0.3 * glow), 0, nramp(T.BE) - 2, cast=False, line=False)
+        lseam = fissures(F, (cx, hy), 0.0, belly, seed=9, g=9.0, keep=0.8, width=1.15)
+        F.paint(lseam, fm['seam'], np.full(F.xx.shape, 0.45 + 0.5 * glow), 1, nSe - 2, cast=False, line=False, glow=True, blur=0)
+        for sgn in (-1, 1):                                            # the short arms, claws forward
+            T.hide(F.limb([(cx + sgn * 21, hy - 24), (cx + sgn * 26, hy - 12), (cx + sgn * 19, hy - 7)], [5.5, 4, 3]))
+        neck = F.ell(cx, hy - 36, 16, 12); T.hide(neck)
+        head = F.smooth_poly([(cx - 21, hy - 47), (cx - 10, hy - 59), (cx + 10, hy - 59), (cx + 21, hy - 47), (cx + 18, hy - 36), (cx, hy - 31), (cx - 18, hy - 36)], 4)
+        T.hide(head, spec=0.9)
+        M = fm['mouth']; mo = F.ell(cx, hy - 37, 13, 3.2 + glow * 1.5) & head
+        F.flat(mo, M, 0); F.paint(mo & F.ell(cx, hy - 38, 5, 1.4 + glow), fm['seam'], np.full(F.xx.shape, 0.5 + 0.5 * glow), 1, nSe - 1, cast=False, line=False, glow=True, blur=0)
+        TT = fm['tooth']; nT = nramp(TT)
+        for i in range(9):
+            tx = cx - 12 + i * 3
+            F.flat(F.poly([(tx - 1.1, hy - 40.5), (tx + 1.1, hy - 40.5), (tx, hy - 37.8)]), TT, nT - 3)
+        E = fm['eye']; nE = nramp(E)
+        for sgn in (-1, 1):
+            F.paint(F.limb([(cx + sgn * 3, hy - 53), (cx + sgn * 14, hy - 50)], [2.6, 2.0]), T.SP, np.full(F.xx.shape, 0.7), 1, nS - 2)
+            F.flat(F.ell(cx + sgn * 9, hy - 48, 3.6, 2.6), T.H, 0)
+            e = F.ell(cx + sgn * 9, hy - 48, 2.6, 1.8); F.flat(e, E, nE - 2, glow=True); F.flat(F.ell(cx + sgn * 9, hy - 48.4, 1.0, 0.8), E, nE - 1, glow=True)
+            T.blade((cx + sgn * 11, hy - 54), (cx + sgn * 25, hy - 66), 3.2); T.blade((cx + sgn * 15, hy - 48), (cx + sgn * 29, hy - 50), 2.8)
+        armour = (torso | thighs | neck) & ~belly
+    band = np.mod(F.yy + 1.5 * np.sin(F.xx * 0.25), 10.0)
+    seam = armour & (band < 1.0) & ~F.glow
+    F.darken(seam, 2); F.lighten(armour & (band >= 1.0) & (band < 2.0) & ~seam & ~F.glow, 1, cap=nramp(T.H) - 2)
+    F.rim(2)
     return F.image()
 
 
 def frames(fm):
     D = lambda **k: draw(fm, **k)
-    return [D(a=0.16, glow=0.45, near=(10, 0), far=(-10, 0)),
-            D(a=0.13, head=-0.04, glow=0.6, near=(10, 0), far=(-10, 0), breath=1),
-            D(a=0.12, glow=0.45, near=(22, 0), far=(-18, 0), arm=0.2),                      # 2-5 the stride
-            D(a=0.15, glow=0.45, near=(8, 0), far=(-4, 7), breath=-1),
-            D(a=0.12, glow=0.45, near=(-16, 0), far=(20, 0), arm=-0.2),
-            D(a=0.15, glow=0.45, near=(-2, 7), far=(8, 0), breath=-1),
-            D(hip=(60, 84), a=0.42, head=0.12, jaw=0.45, glow=0.85, near=(14, 0), far=(-12, 0), arm=0.5, tail=0.5),     # 6 rears back
-            D(hip=(66, 88), a=-0.12, head=-0.45, jaw=0.62, glow=0.95, near=(26, 0), far=(-14, 0), arm=-0.4, tail=-0.4),   # 7 the bite
-            D(hip=(62, 84), a=0.34, head=0.55, jaw=0.3, glow=0.2, near=(6, 0), far=(-10, 0), arm=0.8, hurt=True),       # 8 hurt
-            D(hip=(58, 83), a=0.56, head=0.22, jaw=0.75, glow=1.0, near=(16, 0), far=(-12, 0), arm=0.7, tail=0.8),      # 9 reared right up
-            D(hip=(69, 86), a=0.02, head=-0.2, jaw=0.2, glow=0.7, near=(20, 0), far=(-12, 0), arm=-0.2),               # 10 coming back up
-            D(view='front', glow=0.5, lift=(6, 0)), D(view='front', glow=0.5, lift=(0, 6)),
-            D(view='back', glow=0.5, lift=(6, 0)), D(view='back', glow=0.5, lift=(0, 6))]
+    return [D(a=0.14, glow=0.45, near=(14, 0), far=(-8, 0)),
+            D(a=0.12, head=-0.04, glow=0.6, near=(14, 0), far=(-8, 0), breath=1),
+            D(a=0.10, glow=0.45, near=(24, 0), far=(-16, 0), arm=0.2),                     # 2-5 the stride
+            D(a=0.13, glow=0.45, near=(10, 0), far=(-2, 6), breath=-1),
+            D(a=0.10, glow=0.45, near=(-12, 0), far=(22, 0), arm=-0.2),
+            D(a=0.13, glow=0.45, near=(2, 6), far=(10, 0), breath=-1),
+            D(hip=(62, 80), a=0.40, head=0.14, jaw=0.42, glow=0.85, near=(16, 0), far=(-10, 0), arm=0.5, tail=0.5),     # 6 rears back
+            D(hip=(64, 84), a=-0.12, head=-0.42, jaw=0.6, glow=0.95, near=(26, 0), far=(-12, 0), arm=-0.4, tail=-0.4),   # 7 the bite
+            D(hip=(64, 80), a=0.32, head=0.5, jaw=0.28, glow=0.2, near=(10, 0), far=(-8, 0), arm=0.8, hurt=True),        # 8 hurt
+            D(hip=(61, 79), a=0.52, head=0.22, jaw=0.72, glow=1.0, near=(18, 0), far=(-10, 0), arm=0.7, tail=0.8),       # 9 reared right up
+            D(hip=(67, 82), a=0.02, head=-0.18, jaw=0.18, glow=0.7, near=(22, 0), far=(-10, 0), arm=-0.2),              # 10 coming back up
+            D(view='front', glow=0.5, near=(0, 5), far=(0, 0)), D(view='front', glow=0.5, near=(0, 0), far=(0, 5)),
+            D(view='back', glow=0.5, near=(0, 5), far=(0, 0)), D(view='back', glow=0.5, near=(0, 0), far=(0, 5))]
 
 
 if __name__ == '__main__':
-    rows = [frames(fm) for fm in FORMS]
-    ok = check('boss_volcanic', rows, S)
-    preview(rows, '/tmp/b100_volcanic.png', 1)
-    if '--install' in sys.argv and ok: install('boss_volcanic', rows, S); print('installed boss_volcanic')
-    print('ok' if ok else 'PROBLEMS')
+    only = [a for a in sys.argv[1:] if a.isdigit()]
+    forms = FORMS if not only else [FORMS[int(only[0])]]
+    rows = [frames(fm) for fm in forms]
+    strip('/tmp/vo_row.png', rows[0], 2)
+    if len(rows) == 5:
+        ok = check('boss_volcanic', rows, S); preview(rows, '/tmp/b100_volcanic.png', 1)
+        if '--install' in sys.argv and ok: install('boss_volcanic', rows, S); print('installed boss_volcanic')
+        print('ok' if ok else 'PROBLEMS')
