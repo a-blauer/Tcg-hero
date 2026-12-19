@@ -10344,12 +10344,13 @@ func _signs98() -> void:
 	check(spill.is_empty(), "every sign's words sit inside its plate, clear of its edge, screws and line (%s)" % ", ".join(spill))
 	# the card in the shop window, OPEN and CLOSED: between the door post and the next pane's edge, inside the glass's frame
 	var bad_card := []
-	for open_s8 in [false, true]:
+	for c_s8 in 6:
+		var open_s8: bool = c_s8 % 2 == 1; G.state.hall_level = [1, 3, 6][c_s8 / 2]; G.state["loft"] = false; w.town.refresh_facade(); w.enter_shop(true)
 		G.state["shop_open"] = open_s8; w.town._shop_dress(); await wait(0.1)
 		var g: Dictionary = w.town.front.geo(); var sp: Vector2 = w.town.sign_node.position; var sz2 := ShopRoom.plate_size(w.town.door_sign_text(), "card")
 		var l := roundf(sp.x - sz2.x / 2.0); var r := l + sz2.x; var pane_r := INF
 		for pn in w.town.front.panes():
 			if float(pn[0]) >= float(g.db): pane_r = minf(pane_r, float(pn[1]))
-		if l < float(g.db) + 4.0 or r > pane_r + 3.0: bad_card.append("%s %.0f..%.0f (door %.0f, pane to %.0f)" % [w.town.door_sign_text(), l, r, float(g.db), pane_r])
+		if l < float(g.db) + 6.0 or r > pane_r + 1.0: bad_card.append("lv%d %s %.0f..%.0f (door %.0f, pane to %.0f)" % [int(G.state.hall_level), w.town.door_sign_text(), l, r, float(g.db), pane_r])
 	check(bad_card.is_empty(), "the OPEN and CLOSED card hangs in the window clear of the door post (%s)" % ", ".join(bad_card))
 	G.state.hall_level = keep_lv; G.state["loft"] = keep_loft; G.state["shop_open"] = keep_open; w.town.refresh_facade()

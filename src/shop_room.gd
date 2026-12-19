@@ -282,7 +282,7 @@ func _sign(cx: float, top: float, text: String, col: Color, right_limit := INF) 
 # the word, the plate's height outside its outline, the first line's baseline below the plate's outer top, the step to the next line].
 # "wall": the signs over the doors and hatches (a brass screw and a cream line inside the pad); "stack": the same, its words on two lines
 # (the Finished Cards bin, whose sign has to stand over a bin in the corner); "card": the OPEN and CLOSED card hung in the shop window.
-const SIGN_STYLE := {"wall": [13, 10.0, 19.0, 13.0, 0.0], "stack": [12, 10.0, 25.0, 11.0, 10.0], "card": [11, 5.0, 14.0, 10.0, 0.0]}
+const SIGN_STYLE := {"wall": [13, 10.0, 19.0, 13.0, 0.0], "stack": [12, 10.0, 25.0, 11.0, 10.0], "card": [10, 4.0, 13.0, 9.0, 0.0]}
 static func plate_size(text: String, style := "wall") -> Vector2:
 	## How big a sign's plate is for its word, outline included.
 	var st: Array = SIGN_STYLE[style]; var f: Font = DB.fonts["Jersey10-Regular"]; var tw := 0.0
@@ -291,7 +291,7 @@ static func plate_size(text: String, style := "wall") -> Vector2:
 static func plate_room(text: String, style := "wall") -> Rect2:
 	## Where the words may be drawn on a plate, from the plate's outer top left: inside the outline, clear of the screws and the cream line.
 	var sz := plate_size(text, style)
-	return Rect2(4.0, 2.0, sz.x - 8.0, sz.y - 5.0) if style == "card" else Rect2(7.0, 3.0, sz.x - 14.0, sz.y - 6.0)
+	return Rect2(3.0, 2.0, sz.x - 6.0, sz.y - 4.0) if style == "card" else Rect2(7.0, 3.0, sz.x - 14.0, sz.y - 6.0)
 static func plate_words(ci: CanvasItem, x: float, top: float, text: String, style := "wall", shadow := true) -> void:
 	## A sign's words, each line centred, with their shadow, for a plate whose outer top left is (x, top).
 	var st: Array = SIGN_STYLE[style]; var f: Font = DB.fonts["Jersey10-Regular"]; var w := plate_size(text, style).x - 2.0 * float(st[1])

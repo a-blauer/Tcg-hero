@@ -811,7 +811,7 @@ func _shop_dress() -> void:
 		for pn in front.panes():                                      # 0.98.0: in the middle of the first pane past the door, clear of the door post
 			if float(pn[0]) >= float(fg.db): px = roundf((float(pn[0]) + float(pn[1])) / 2.0); break
 		sign_node.position = Vector2(px, float(fg.y1) + 9.0)
-	if sign_node.get_meta("open", null) != open: sign_node.set_meta("open", open); sign_node.queue_redraw()
+	if not sign_node.has_meta("open") or bool(sign_node.get_meta("open")) != open: sign_node.set_meta("open", open); sign_node.queue_redraw()
 func door_sign_text() -> String: return "OPEN" if G.state.get("shop_open", false) else "CLOSED"
 func _draw_door_sign() -> void:
 	## 0.98.0: the card in the shop window, OPEN in green or CLOSED in red, on two strings from the top of the frame: a plate like the
