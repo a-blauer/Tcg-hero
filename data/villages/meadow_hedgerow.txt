@@ -74,8 +74,8 @@ things
 |       j     j                O                             |
 |          J         A     e       e     a   x     P     x   |
 | A   M                                                    a |
-|        j   j             g       g                         |
-|                x   a                   z     g M   g       |
+|        j   j             g       g                g        |
+|                x   a                   z     g M           |
 |    x        g                                              |
 | a                                                          |
 |                                                            |

@@ -92,8 +92,8 @@ things
 |                                                                |
 |                 5         g                                    |
 |                                9       0                       |
-|        Y                M                                      |
-|              M                                                 |
+|        Y                                                       |
+|              M         M                                       |
 |                      g                                         |
 |          x      g                q                             |
 | a            x              K                                  |

@@ -78,6 +78,15 @@ class Map:
                 for x in range(s.w):
                     if s.wet(x, y) and s.g[y][x] in '.,:': s.g[y][x] = ' '
                     if s.wet(x, y) and s.t[y][x] != ' ' and s.g[y][x] != '=' and s.legend.get(s.t[y][x], '') not in WETOK: print('  ! %s: %s at %d,%d stands in the water' % (s.key, s.t[y][x], x, y))
+        for y in range(s.h):                                               # nobody lives in the water, the rock or the lava the map lays
+            for x in range(s.w):
+                if s.g[y][x] in '~#^' and s.t[y][x] in 'gsM':           # one of the folk set down in the water: they stand on the nearest dry tile
+                    ch = s.t[y][x]; s.t[y][x] = ' '
+                    for r in range(1, 6):
+                        spot = next(((x + dx, y + dy) for dy in range(-r, r + 1) for dx in range(-r, r + 1) if 0 <= x + dx < s.w and 0 <= y + dy < s.h
+                                     and s.g[y + dy][x + dx] not in '~#^ ' and s.t[y + dy][x + dx] == ' ' and not s.wet(x + dx, y + dy)), None)
+                        if spot: s.t[spot[1]][spot[0]] = ch; break
+                elif s.g[y][x] in '~#^' and s.t[y][x] != ' ' and s.legend.get(s.t[y][x], '') not in WETOK: print('  ! %s: %s at %d,%d stands in %s' % (s.key, s.t[y][x], x, y, s.g[y][x]))
         out = ['# %s. Drawn by art_src/villages98.py: edit it there.' % s.name, 'name ' + s.name]
         if s.chief: out.append('chief ' + s.chief)
         for k, v in s.legend.items(): out.append('legend %s %s' % (k, v))
