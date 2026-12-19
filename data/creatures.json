@@ -25593,7 +25593,7 @@
   "name": "The Buried Colossus",
   "biome": "boss",
   "plan": "golem",
-  "size": 96,
+  "size": 144,
   "tier": 6,
   "temper": "hostile",
   "attack": "slam",
@@ -25618,10 +25618,10 @@
   "flying": false,
   "boss": true,
   "box": [
-   2,
    6,
-   92,
-   89
+   14,
+   123,
+   128
   ]
  },
  {
@@ -25816,7 +25816,7 @@
   "name": "The Glacier Heart",
   "biome": "boss",
   "plan": "quad",
-  "size": 96,
+  "size": 144,
   "tier": 6,
   "temper": "hostile",
   "attack": "slam",
@@ -25841,10 +25841,10 @@
   "flying": false,
   "boss": true,
   "box": [
-   9,
-   22,
-   80,
-   73
+   16,
+   36,
+   120,
+   106
   ]
  },
  {
