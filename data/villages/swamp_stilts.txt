@@ -95,10 +95,10 @@ things
 |                                                            |
 |                  5                                         |
 |          g                 g                               |
-|       M                                   q      6    Y    |
+|       M                                   q                |
 |                    0                                       |
-|                q           M       D               g       |
-|                                                Y           |
+|                q           M       D             6 g       |
+|                                                Y       Y   |
 |                                  g                      0  |
 |                  g       x               r  q  g           |
 |    Y                                                       |

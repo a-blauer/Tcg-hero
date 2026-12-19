@@ -829,7 +829,7 @@ def swamp_stilts():
     m.fill('=', 44, 23, 51, 24); m.fill('=', 51, 18, 52, 30); m.fill('=', 47, 30, 52, 31); m.fill('=', 45, 34, 47, 39)      # boardwalks out over the shallows
     m.fill('=', 8, 30, 13, 31)
     # ---- the stilt huts out on the water, and the hunters' boats
-    m.put('Y', (55, 18), (55, 26), (48, 29), (46, 40), (4, 32)); m.put('@', (49, 21), (54, 33)); m.put('6', (50, 26), (53, 22), (47, 37))
+    m.put('Y', (55, 18), (56, 29), (48, 29), (46, 40), (4, 32)); m.put('@', (49, 21), (54, 33)); m.put('6', (50, 28), (53, 22), (47, 37))      # (the old boards out to Grinjaw's isle run along row 26: kept clear)
     # ---- the hall
     m.put('L', (15, 10)); m.put('C', (20, 11)); m.put('B', (15, 13)); m.put('U', (9, 6), (21, 6)); m.put('u', (10, 12)); m.put('&', (12, 14), (18, 14))
     # ---- the shore: hide racks, cages, the cauldron fire, the soul bench

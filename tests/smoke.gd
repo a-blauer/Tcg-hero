@@ -3456,7 +3456,8 @@ func _zones() -> void:
 		for q in w.pois:
 			if String(q.get("biome", "")) != b_zn or not box.has_point(Vector2i(int(q.tx), int(q.ty))): continue
 			var k := String(q.kind); var t := Vector2i(int(q.tx), int(q.ty)); var want := false
-			if k == "chest" and int(q.get("cache", 0)) > 0: want = true; n_zn.cache += 1; n_zn.best += int(int(q.cache) == 3)
+			if k == "chest" and q.has("lock"): want = true                # 0.99.0: a village chief's war chest is not one of the hidden ones
+			elif k == "chest" and int(q.get("cache", 0)) > 0: want = true; n_zn.cache += 1; n_zn.best += int(int(q.cache) == 3)
 			elif k == "statue" and q.has("boon"): want = true; n_zn.statue += 1
 			elif k == "rare": want = true; n_zn.rare += 1
 			elif k == "spring": want = true; n_zn.spring += 1
@@ -4458,7 +4459,8 @@ func _craft631() -> void:
 		if w.placed.has(i_pr) and w.plan_hit(t_pr, ["road"]): on_road_cz[String(w.placed[i_pr])] = on_road_cz.get(String(w.placed[i_pr]), []) + [t_pr]
 	for k2 in on_road_cz: print("CRAFT on a road: ", k2, " ", on_road_cz[k2])
 	check(clash_cz.is_empty() and tight_cz.is_empty(), "no hunting ground lies over a quiet place, a station or a crossroads, and nothing set down on purpose stands on something else (%d, %d)" % [clash_cz.size(), tight_cz.size()])
-	check(on_road_cz.is_empty() and IslePlan.arranged.size() > 120, "nothing solid that was arranged on purpose stands in a road (%d kinds, of %d things arranged)" % [on_road_cz.size(), IslePlan.arranged.size()])
+	check(on_road_cz.is_empty() and IslePlan.arranged.size() > 100,      # 0.99.0: a village's pieces are placed exactly, not arranged
+	 "nothing solid that was arranged on purpose stands in a road (%d kinds, of %d things arranged)" % [on_road_cz.size(), IslePlan.arranged.size()])
 
 
 func _form64() -> void:
@@ -4628,7 +4630,7 @@ func _bag666() -> void:
 	for nk in w.ents.get_children():
 		if nk is Pickup: nk.queue_free()
 	await wait(0.1); G.bag().items["wood"] = G.bag_cap(); Pickup.told.clear()
-	var said := [0]; var hear := func(_t, _i = null): said[0] += 1
+	var said := [0]; var hear := func(t, _i = null): said[0] += int(String(t).begins_with("Bag full"))      # 0.99.0: only the bag's word counts (a place found nearby says its own)
 	G.toast.connect(hear)
 	w.drop_item("wood", p.position + Vector2(14, 0)); await wait(0.1); var pk: Pickup = null
 	for nk in w.ents.get_children():
@@ -5576,7 +5578,7 @@ func _place78() -> void:
 	var places: Array = w.pois.filter(func(q): return q.get("place", false)); var older_max := -1; var first_place := 1 << 30; var by_zone := {}; var far := []
 	for q in w.pois:
 		if q.get("place", false): first_place = mini(first_place, int(q.id)); by_zone[String(q.biome)] = int(by_zone.get(String(q.biome), 0)) + 1
-		elif String(q.kind) != "outpost": older_max = maxi(older_max, int(q.id))      # 0.97.0: the outposts come after the places
+		elif String(q.kind) != "outpost" and not q.has("lock"): older_max = maxi(older_max, int(q.id))      # 0.97.0: the outposts come after the places (0.99.0: and the villages' war chests after them)
 	for q in places:                                                    # each can be reached: open ground within the distance at which a place is found
 		var near := false
 		for dy in range(-3, 4):
