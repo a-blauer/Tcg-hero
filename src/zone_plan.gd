@@ -28,7 +28,7 @@ const PLACES := {
 	"meadow": [["The Gateway Fields", 620, 870], ["Hedge Row", 520, 692], ["The Elderwood", 250, 420], ["Mirror Tarn", 250, 200], ["The North Downs", 620, 190], ["The Goblin Lookout", 1000, 150], ["The Quiet Dell", 1150, 120], ["Miller's Rise", 990, 480], ["The Cider Orchard", 860, 764], ["The Salt Marsh", 1110, 700], ["West Cove", 100, 680], ["The Hornets' Hollow", 370, 712]],
 	"forest": [["Southgate Glen", 900, 832], ["Woodcutters' Landing", 770, 590], ["Blackmere", 300, 560], ["Mourner's Rise", 130, 596], ["Smugglers' Cove", 130, 424], ["The Glimmering", 190, 168], ["Owl Heights", 690, 150], ["Thornkeep", 1044, 156], ["Bear Hills", 1040, 410], ["The Webwood", 1050, 640], ["The Wreck", 1144, 732], ["Hunters' Hollow", 1076, 802], ["Rotfen", 560, 772], ["The Deepwood", 210, 810], ["The Sunken Road", 660, 308]],
 	"autumn": [["The Hop Yard", 630, 580], ["Lantern Lake", 440, 384], ["The Barrowdowns", 190, 300], ["The Burnt Hamlet", 560, 222], ["The Goldwood", 250, 150], ["The Crowfields", 1034, 250], ["The Cinder Mill", 990, 612], ["The Stag's Dell", 1088, 420], ["Gourd Hollow", 1076, 790], ["The Vineyard", 700, 780], ["The West Shore", 300, 520]],
-	"coast": [["Gull Sound", 890, 410], ["Smugglers' Reach", 196, 572], ["The Palm Grove", 190, 208], ["The Teeth", 152, 394], ["The Salt Pans", 1010, 169], ["The Drowned Fort", 700, 130], ["Beacon Head", 1178, 96], ["The Tide Flats", 1060, 740], ["Eelmere", 840, 592], ["Pelican Point", 370, 740]],
+	"coast": [["Gull Sound", 890, 410], ["Smugglers' Reach", 196, 572], ["The Palm Grove", 190, 208], ["The Teeth", 152, 394], ["The Salt Pans", 1010, 169], ["The Drowned Fort", 1156, 262], ["Beacon Head", 1178, 96], ["The Tide Flats", 1060, 740], ["Eelmere", 840, 592], ["Pelican Point", 370, 740]],
 	"swamp": [["Lantern Landing", 600, 480], ["The Long Mere", 300, 430], ["The Sunk Chapel", 470, 300], ["The Gulper Deeps", 560, 240], ["Witchlight Hollow", 240, 180], ["The Toad's Pond", 150, 632], ["Stiltwalk", 640, 772], ["The Sinks", 1000, 722], ["The Crocodile's Shallows", 1040, 470], ["The Shambler's Thicket", 1080, 210]],
 	"fungal": [["The Capwood", 220, 220], ["The Rotters' Farm", 300, 440], ["The Old Circle", 150, 340], ["The Rot", 240, 700], ["The Glowdeep", 760, 172], ["Hulk Hollow", 820, 420], ["Sporefall Lake", 970, 480], ["The Puffball Meadow", 1080, 760], ["The South Pond", 700, 760]],
 	"steppe": [["Skywater", 200, 190], ["The Howling Stones", 160, 440], ["The Vultures' Roost", 320, 560], ["The War Camp", 1060, 240], ["Ram's Crag", 1140, 104], ["The Sentinels", 560, 114], ["The Storm Field", 1080, 480], ["Windrest", 1000, 770], ["The Viper's Gulch", 240, 761]],
@@ -330,12 +330,11 @@ const DRAWN := {
 			["patch", 1010, 169, 34, 20, "path"],
 			["lake", 992, 161, 6, 4], ["lake", 1010, 161, 6, 4], ["lake", 1028, 161, 6, 4], ["lake", 992, 177, 6, 4], ["lake", 1010, 177, 6, 4], ["lake", 1028, 177, 6, 4],
 			["lake", 1030, 726, 5, 3], ["lake", 1052, 734, 4, 3], ["lake", 1076, 728, 6, 4], ["lake", 1044, 754, 6, 3], ["lake", 1072, 758, 4, 3], ["lake", 1094, 746, 5, 4], ["lake", 1018, 746, 4, 3], ["lake", 1100, 724, 4, 3], ["lake", 1060, 712, 4, 2], ["lake", 1084, 770, 5, 3],
-			["patch", 700, 130, 15, 11, "ruin_floor"], ["lake", 717, 139, 11, 7],
 			# ---- rock: the Teeth, standing in the sand of the west shore
 			["cliff", [[140, 340], [152, 362]], 2.6], ["cliff", [[164, 384], [156, 408]], 2.6], ["cliff", [[144, 430], [158, 448]], 2.6],
 			# ---- ground
 			["patch", 190, 208, 11, 8, "meadow"], ["patch", 196, 572, 14, 10, "sand"],
-			["clear", 190, 208, 11, 8], ["clear", 196, 572, 14, 10], ["clear", 1060, 740, 56, 36], ["clear", 1100, 373, 18, 11], ["clear", 1050, 486, 18, 9], ["clear", 120, 602, 10, 12], ["clear", 700, 130, 15, 11],
+			["clear", 190, 208, 11, 8], ["clear", 196, 572, 14, 10], ["clear", 1060, 740, 56, 36], ["clear", 1100, 373, 18, 11], ["clear", 1050, 486, 18, 9], ["clear", 120, 602, 10, 12],
 			["clear", 1010, 169, 34, 20], ["clear", 856, 836, 16, 10], ["clear", 790, 262, 16, 12], ["clear", 1180, 92, 10, 8],
 			# ---- tracks
 			["track", [[603, 344], [700, 300], [786, 268]]], ["track", [[790, 250], [766, 204], [704, 146]]], ["track", [[800, 262], [880, 262], [940, 240], [984, 190]]],
@@ -365,7 +364,7 @@ const DRAWN := {
 			["one", "tent_coast", 1050, 160], ["one", "crate", 1001, 169], ["one", "crate", 1019, 169], ["one", "barrel", 983, 169], ["one", "barrel", 1037, 169], ["one", "crate", 1040, 176], ["one", "lantern_post", 978, 186], ["one", "lantern_post", 1042, 152],
 			["cache", 1052, 182, 2], ["haunt", 1010, 169, 50, {"foe": "f1", "n": [3, 4], "up": 1}],
 			# ---- the drowned fort
-			["post", "coast_fort", 700, 130], ["shrine", 770, 80, "atk"], ["cache", 628, 68, 2], ["cache", 600, 72, 1],      # 0.97.0: the pirates hold the old fort
+			["post", "coast_fort", 1156, 262], ["shrine", 770, 80, "atk"], ["cache", 628, 68, 2], ["cache", 600, 72, 1],      # 0.97.0: the pirates hold the old fort
 			# ---- the beacon head
 			["post", "coast_beacon", 1174, 110], ["shrine", 1150, 58, "crit"], ["cache", 1180, 176, 1],      # 0.97.0: the wreckers' false light
 			# ---- the tide flats in the south-east

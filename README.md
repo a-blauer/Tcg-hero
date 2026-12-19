@@ -234,6 +234,12 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 0.99.2: The Drowned Fort stands on the sea.**
+- **On the shore of the Saltwind Coast:** the Drowned Fort no longer stands in the middle of the north sands with a moat and a small pond and no sea near it. It now stands on the east shore where Gull Sound opens to the sea, between the Salt Pans and Beacon Head.
+- **The sea in its moat:** the sea comes into the moat through a breach in the east wall's bank and fills it all round the walls. The fort's south-east corner has fallen into the sea, with the pirates' cages and a boat at the water's edge. A sand spit with a palm runs out past the breach.
+- **A worn coastline:** the beach round the fort meets the sea in small bays and spits instead of a straight line, and it matches the coast beyond the fort's edge.
+- **The road to its gate:** the coast's road now runs to the fort's new south gate.
+
 **Changes in 0.99.1: Natural water and roads around the villages.**
 - **Water with natural edges:** the ponds, pools, moats and lava channels the villages lay down now have edges that wander in slow curves. They are no longer squares or eight-sided shapes. Banks of mud and sand thin out in places and fade away before a village's edge, instead of stopping in a straight line.
 - **No straight cut at a village's edge:** the ground at the edge of each village now blends into the land around it along a wandering line. A beach or a patch of sand next to a village is no longer cut off square.

@@ -108,6 +108,26 @@ class Map:
                 if rr <= 0.4: continue
                 if any((x - a) ** 2 + (y - b) ** 2 <= rr * rr for a, b in wet if abs(a - x) <= R and abs(b - y) <= R): s.g[y][x] = ch
 
+    def coastline(s, amp=2.0, f=0.22, land='s'):
+        """The world's own sea edge, worn: its line pushed in and out a tile or two in slow swells (bays and spits), fading back to the
+        world's line before the map's edge so the two meet (0.99.2)."""
+        if not s.nat: return
+        wet = [(x, y) for y in range(s.h) for x in range(s.w) if s.nat[y][x] == '~']
+        dry = [(x, y) for y in range(s.h) for x in range(s.w) if s.nat[y][x] != '~']
+        R = int(amp) + 2
+        for y in range(s.h):
+            for x in range(s.w):
+                edge = min(x, y, s.w - 1 - x, s.h - 1 - y)
+                k = min(1.0, max(0.0, (edge - 1.5) / 4.0))
+                if k <= 0: continue
+                w = s.nat[y][x] == '~'
+                other = dry if w else wet
+                d = min([math.hypot(x - a, y - b) for a, b in other if abs(a - x) <= R and abs(b - y) <= R] or [R + 1])
+                if d > R: continue
+                n = amp * k * s.noise(x, y, f, 11)
+                if not w and n < -(d - 0.5): s.g[y][x] = '~'                # the sea eats a bay into the beach
+                elif w and n > d - 0.5: s.g[y][x] = land                    # a spit of sand runs out into it
+
     # ---- what stands
     def put(s, ch, *pts):
         for x, y in pts:
@@ -696,42 +716,47 @@ def coast_reach():
 
 @village
 def coast_fort():
-    """The Drowned Fort: an old sea fort half fallen, the sea let into its moat. The pirates have made it theirs: the broken curtain walls
-    still stand round the yard, the old keep in the north-west corner, a bridge over the moat to the south gate. Inside, the captain's
-    hall where the barracks were, tents in the yard, the guns on what is left of the walls, and the cages by the flooded corner."""
+    """The Drowned Fort: an old sea fort on the shore at the mouth of Gull Sound, half fallen, the sea let into its moat (0.99.2: it
+    stood inland on the north sands before, with a moat and a pond of its own and no sea near it). The sea comes in by a breach in the
+    east and fills the moat round the walls, and the south-east corner has fallen into it. The pirates have made it theirs: the broken
+    curtain walls still stand round the yard, the old keep in the north-west corner, a bridge over the moat to the south gate. Inside,
+    the captain's hall where the barracks were, tents in the yard, the guns on what is left of the walls, the cages by the flooded corner."""
     m = Map('coast_fort', 60, 44, 'The Drowned Fort', chief='f2 Commodore Bilgewater', legend=dict(COAST))
     m.fill('.', 0, 0, 59, 43)
-    m.ell('s', 30, 21, 31, 23, 0.05, 2)                                 # sand blown up round the fort
-    m.fill('s', 10, 7, 49, 35); m.fill('o', 12, 9, 47, 33)              # the yard: old paving, sand blown over its edges
-    m.ring('~', 9, 6, 50, 36, 3.0, 4.0)                                 # the moat, all round the fort, the sea let into it
-    m.ell('~', 46, 31, 6, 5, 0.1, 3)                                    # where the south-east corner fell in and flooded
-    m.bridge([(29.5, 41.5), (29.5, 34)], 1.6)                            # the bridge to the gate
-    m.path(':', [(29.5, 43), (29.5, 41)], 1.3)
+    m.coastline(2.4)                                                    # the sea's edge, worn into small bays and spits
+    m.shore('s', 3.5)                                                   # the beach along the sea
+    m.ell('s', 26, 20, 25, 19, 0.05, 2)                                 # sand blown up round the fort
+    m.fill('s', 8, 6, 43, 33); m.fill('o', 10, 8, 41, 31)              # the yard: old paving, sand blown over its edges
+    m.ring('~', 7, 5, 44, 34, 3.0, 4.0)                                 # the moat, all round the fort
+    m.path('~', [(45, 12.5), (48.5, 14.5), (52.5, 13.2), (57, 15)], 2.1, 0.35)      # the breach in the east where the sea comes into the moat
+    m.ell('~', 40, 30, 5.5, 4.5, 0.1, 3)                                # where the south-east corner fell into the sea
+    m.bridge([(26.5, 38.5), (26.5, 33)], 1.6)                           # the bridge to the gate
+    m.path(':', [(26.5, 43), (26.5, 38)], 1.3)
     # ---- the broken walls along the moat's inner edge
-    for x in (12, 18, 24, 35, 41): m.put('6', (x, 8))
-    for x in (12, 18, 24, 37): m.put('6', (x, 35))
-    for y in range(12, 33, 4): m.put('V', (10, y)); m.put('V', (49, y)) if y < 26 else None
-    m.put('T', (26, 35), (33, 35)); m.put('G', (29, 35)); m.put('7', (15, 14))
+    for x in (11, 17, 23, 31, 37): m.put('6', (x, 7))
+    for x in (11, 17, 35): m.put('6', (x, 33))
+    for y in range(11, 32, 4): m.put('V', (8, y)); m.put('V', (43, y)) if y < 24 else None
+    m.put('T', (23, 33), (30, 33)); m.put('G', (26, 33)); m.put('7', (13, 12))
     # ---- the hall where the barracks were
-    m.put('L', (31, 14)); m.put('C', (36, 15)); m.put('B', (31, 17)); m.put('U', (25, 11), (37, 11)); m.put('u', (26, 16), (36, 16))
+    m.put('L', (27, 12)); m.put('C', (32, 13)); m.put('B', (27, 15)); m.put('U', (21, 9), (33, 9)); m.put('u', (22, 14), (32, 14))
     # ---- the guns on the walls, the anchor, the yard's fire
-    m.put('9', (21, 10), (44, 10), (13, 31), (44, 22)); m.put('O', (30, 23)); m.put('e', (26, 23), (34, 23)); m.put('I', (30, 20))
+    m.put('9', (17, 9), (39, 9), (11, 29), (40, 19)); m.put('O', (26, 21)); m.put('e', (22, 21), (30, 21)); m.put('I', (26, 18))
     # ---- the crews' tents and huts round the yard
-    m.put('N', (16, 21), (21, 25), (16, 28)); m.put('H', (41, 18)); m.put('R', (23, 31)); m.put('p', (37, 27)); m.put('S', (43, 14))
-    m.put('J', (21, 18)); m.put('j', (18, 17), (24, 17), (19, 20), (23, 20))
+    m.put('N', (13, 19), (17, 24), (13, 27)); m.put('H', (37, 15)); m.put('R', (19, 29)); m.put('p', (32, 25)); m.put('S', (38, 11))
+    m.put('J', (17, 16)); m.put('j', (14, 15), (20, 15), (15, 18), (19, 18))
     # ---- the flooded corner: cages over the water's edge, a boat, the try-pot boiling
-    m.put('x', (37, 30), (36, 33), (41, 27)); m.put('@', (47, 30)); m.put('Y', (35, 31)); m.put('8', (40, 24)); m.put('5', (14, 25))
-    m.put('k', (26, 28)); m.put('+', (33, 30)); m.put('b', (36, 20), (38, 21))
-    # ---- outside: the beach round the moat, palms, boats drawn up
-    for (x, y, c) in ((2, 2, 'A'), (57, 2, 'a'), (2, 20, 'a'), (57, 18, 'A'), (2, 41, 'A'), (57, 41, 'a'), (16, 1, 'a'), (44, 1, 'A')):
+    m.put('x', (34, 27), (32, 29), (37, 24)); m.put('@', (41, 31)); m.put('Y', (29, 28)); m.put('8', (36, 21)); m.put('5', (11, 23))
+    m.put('k', (23, 26)); m.put('+', (27, 28)); m.put('b', (33, 19), (35, 20))
+    # ---- outside: the beach round the moat, palms, boats drawn up on the shore
+    for (x, y, c) in ((2, 2, 'A'), (2, 19, 'a'), (2, 38, 'A'), (16, 1, 'a'), (36, 1, 'A'), (50, 8, 'a'), (50, 20, 'A'), (12, 40, 'a')):
         m.put(c, (x, y))
-    m.put('@', (22, 41), (38, 42)); m.put('8', (18, 41)); m.put('^', (5, 10), (54, 30), (8, 41)); m.put('&', (50, 41), (12, 2)); m.put('v', (34, 41), (25, 2))
-    m.put('i', (27, 41), (32, 41))
+    m.put('@', (36, 40), (40, 36)); m.put('8', (17, 40)); m.put('^', (4, 9), (7, 41), (39, 42)); m.put('&', (51, 4), (10, 1)); m.put('v', (32, 42), (25, 1), (50, 17))
+    m.put('i', (24, 39), (29, 39))
     # ---- who lives here
-    m.put('s', (27, 39), (32, 39), (28, 33), (31, 33))
-    m.put('g', (18, 12), (24, 14), (38, 12), (45, 17), (19, 24), (27, 27), (34, 26), (40, 21), (14, 30), (21, 33), (44, 26), (13, 18))
-    m.put('M', (39, 29), (17, 32), (44, 12))
-    m.put('E', (29, 43))
+    m.put('s', (24, 40), (29, 40), (25, 31), (28, 31))
+    m.put('g', (14, 10), (20, 12), (34, 11), (39, 14), (15, 22), (23, 24), (30, 23), (36, 17), (10, 26), (16, 31), (35, 24), (10, 16))
+    m.put('M', (35, 28), (14, 30), (39, 7))
+    m.put('E', (26, 43))
     return m
 
 

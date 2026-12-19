@@ -647,6 +647,22 @@ func _ready() -> void:
 		for a_z in OS.get_cmdline_user_args():
 			if a_z.begins_with("--zone="): zs9 = Array(a_z.split("=")[1].split(","))
 		DirAccess.make_dir_recursive_absolute("/tmp/terrain")
+		if OS.get_cmdline_user_args().has("--whole"):                 # 0.99.2: the whole zone, one character for every 3 x 3 tiles
+			for zb in zs9:
+				var zr: Rect2i = w.zone_rect(maxi(0, w.order.find(zb))); var rows := PackedStringArray(); print("ZR ", zr)
+				for y in range(zr.position.y, zr.end.y, 3):
+					var row := ""
+					for x in range(zr.position.x, zr.end.x, 3):
+						var t := Vector2i(x, y); var c := "."
+						if not w._land(t) or w.plan_wet(t): c = "~"
+						elif w.plan_hit(t, ["rock"]): c = "#"
+						elif w.plan_hit(t, ["road"]): c = "="
+						row += c
+					rows.append(row)
+				for o in w.pois:
+					var oy: int = (int(o.ty) - zr.position.y) / 3; var ox: int = (int(o.tx) - zr.position.x) / 3
+					if oy >= 0 and oy < rows.size() and ox >= 0 and ox < rows[oy].length(): rows[oy] = rows[oy].substr(0, ox) + ("O" if String(o.kind) == "outpost" else "P") + rows[oy].substr(ox + 1)
+				var f := FileAccess.open("/tmp/terrain/whole_%s.txt" % zb, FileAccess.WRITE); f.store_string("# %s x0 %d y0 %d step 3\n" % [zb, zr.position.x, zr.position.y] + "\n".join(rows) + "\n"); f.close()
 		for zb in zs9:
 			for q in w.pois.filter(func(x): return String(x.kind) == "outpost" and String(x.biome) == zb):
 				var rows := PackedStringArray(); var R := Vector2i(40, 30)
