@@ -1010,7 +1010,12 @@ func _ready() -> void:
 				w.creatures.clear(); w.boss = null; await wait(0.3); p.position = home_b; p.hp = 1e6; p.iframes = 9999.0; w.cam.reset_smoothing()
 				var bo = w.spawn_boss(String(bid), 5, home_b + Vector2(84, -4), "isle_meadow"); await wait(1.5); bo.set_physics_process(false); bo.position = home_b + Vector2(84, -4)
 				var dir_b := "/tmp/boss100" + ("" if tag_b == "_old" else "n"); DirAccess.make_dir_recursive_absolute(dir_b)
-				for fr in [0, 2, 9, 7, 8, 11]:
+				var frs_b := [0, 2, 9, 7, 8, 11]
+				for a_f in OS.get_cmdline_user_args():
+					if a_f.begins_with("--frames="):
+						frs_b = []
+						for f_s in a_f.split("=")[1].split(","): frs_b.append(int(f_s))
+				for fr in frs_b:
 					bo._frame(fr); bo.spr.flip_h = fr < 11; bo.spr.modulate = Color.WHITE; await wait(0.15)
 					await RenderingServer.frame_post_draw
 					get_viewport().get_texture().get_image().save_png("%s/%s%s_%02d.png" % [dir_b, String(bid), tag_b, fr])
