@@ -172,8 +172,9 @@ func _draw() -> void:
 	var post := wood.lightened(0.12) if wood.v < 0.6 else wood.darkened(0.06)
 	var top := float(world.shop_top() * T)
 	# the outside of the walls: stone, seen from above, round the whole building
-	for side in [x0 - 16.0, x1 + 6.0]: _masonry(Rect2(side, top, 10.0, y1 - top + SILL))
-	_masonry(Rect2(x0 - 16.0, top, x1 - x0 + 32.0, 12.0))
+	var mt := top - 6.0      # 0.98.0: the outer wall's top stands just behind the back wall's own top, so none of that wall's 42 px is hidden
+	for side in [x0 - 16.0, x1 + 6.0]: _masonry(Rect2(side, mt, 10.0, y1 - mt + SILL))
+	_masonry(Rect2(x0 - 16.0, mt, x1 - x0 + 32.0, 12.0))
 	# windows in the side walls of the shop floor, looking out on the lanes
 	var r: Rect2i = g.r
 	for wy in side_windows():

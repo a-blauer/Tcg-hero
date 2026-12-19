@@ -2437,6 +2437,31 @@ func _ready() -> void:
 		G.state.time = floorf(float(G.state.time) / DB.DAY_LEN) * DB.DAY_LEN + DB.DAY_LEN * 21.2 / 24.0; await wait(1.5); await shot("shopfront90_street_night")
 		G.state.hall_level = 6; w.town.refresh_facade(); G.state.time = floorf(float(G.state.time) / DB.DAY_LEN) * DB.DAY_LEN + DB.DAY_LEN * 0.45; await wait(1.5); await shot("shopfront90_street_lv6")
 		get_tree().quit(); return
+	if only_has("signs98"):                                             # 0.98.0: the shop's signs: the doors and the hatch, the Finished Cards bin, and OPEN and CLOSED in the window
+		hud.toasts.visible = false; G.state.gold = 999999
+		for i in 4: G.make_card(G.make_inst(["meadow_hopper", "thistle_boar", "burrow_fox"][i % 3], 1 + i, 1.0)); G.state.cards[-1]["fresh"] = true
+		G.state.time = floorf(float(G.state.time) / DB.DAY_LEN) * DB.DAY_LEN + DB.DAY_LEN * 0.45
+		for lv in [1, 3, 6]:
+			G.state.hall_level = lv; w.town.refresh_facade(); w.enter_shop(true); await wait(0.3)
+			var fr: Rect2i = w.shop_rect(); var bk: Rect2i = w.back_rect()
+			p.position = Vector2((fr.position.x + fr.size.x / 2.0) * 16.0, (fr.position.y + 3) * 16.0); w._limits(); await wait(0.8); hud.visible = false; await wait(0.2); await shot("signs98_lv%d_wall" % lv); hud.visible = true
+			var cb: Vector2i = w.card_bin(); p.position = Vector2((cb.x - 3) * 16.0, (bk.position.y + 4) * 16.0); w._limits(); await wait(0.8); hud.visible = false; await wait(0.2); await shot("signs98_lv%d_bin" % lv); hud.visible = true
+			if w.has_loft(): var ld: Vector2i = w.loft_door(); p.position = Vector2(ld.x * 16.0, (bk.position.y + 4) * 16.0); w._limits(); await wait(0.8); hud.visible = false; await wait(0.2); await shot("signs98_lv%d_loft" % lv); hud.visible = true
+		G.state.hall_level = 3; w.town.refresh_facade(); await wait(0.4); var fr3: Rect2i = w.shop_rect()
+		for open in [false, true]:
+			G.state["shop_open"] = open; p.position = Vector2((fr3.position.x + fr3.size.x / 2.0 - 3.0) * 16.0, (fr3.end.y - 3) * 16.0); w._limits(); await wait(0.8)
+			hud.visible = false; await wait(0.2); await shot("signs98_window_%s" % ("open" if open else "closed")); hud.visible = true
+		G.state["loft"] = true; G.state.hall_level = 6; w.town.refresh_facade(); w.enter_shop(true); await wait(0.4)
+		var ld6: Vector2i = w.loft_door(); p.position = Vector2(ld6.x * 16.0, (w.back_rect().position.y + 4) * 16.0); w._limits(); await wait(0.8); hud.visible = false; await wait(0.2); await shot("signs98_loft"); hud.visible = true
+		var cb6: Vector2i = w.card_bin(); p.position = Vector2((cb6.x - 3) * 16.0, (w.back_rect().position.y + 4) * 16.0); w._limits(); await wait(0.8); hud.visible = false; await wait(0.2); await shot("signs98_loft_bin"); hud.visible = true
+		w.use_stairs(); await wait(0.8); var us: Vector2i = w.up_stair(); p.position = Vector2(us.x * 16.0, (us.y + 3) * 16.0); w._limits(); await wait(0.8); hud.visible = false; await wait(0.2); await shot("signs98_upstairs"); hud.visible = true; w.use_stairs(); await wait(0.5)
+		for th in w.town.things:
+			if str(th.get("poi", "")) == "shop:exit": th.cb.call(); break
+		await wait(0.8)
+		for hid in w.houses().slice(0, 3):
+			w.leave(); await wait(0.3); w.enter_house(hid, w.player.position); await wait(1.2); hud.close_window(false)
+			var rr: Rect2i = w.house_rect(hid); w.player.position = Vector2((rr.position.x + rr.size.x / 2.0) * 16.0, (rr.position.y + rr.size.y - 2.5) * 16.0); w.cam.reset_smoothing(); await wait(1.0); hud.visible = false; await wait(0.2); await shot("signs98_house_" + hid); hud.visible = true
+		get_tree().quit(); return
 	if only_has("serve"):                                               # the counter: the sign, a customer waiting with a card, and the sale
 		for i in 3: G.make_card(G.make_inst(["meadow_hopper", "thistle_boar", "burrow_fox"][i], 1 + i, 1.0)); G.state.cards[-1].stall = true
 		if not G.state.get("shop_open", false): w.town.flip_sign()

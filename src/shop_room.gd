@@ -29,6 +29,7 @@ const CAP_H := 6.0                      # the top of a wall, seen from above
 var lights := {}                        # 0.92.0: key -> the LightSpot of a lamp on these walls
 var light_sig := ""
 var light_sig0 := ""
+var sign_rects := {}                    # 0.98.0: each sign drawn last time, by its words -> its plate's rect (for the checks)
 var wall_rev := 0                       # 0.93.0: counts each change to what hangs on the walls (a lamp a piece covers gives no light)
 
 func _process(_dt: float) -> void:
@@ -111,9 +112,10 @@ func _back_wall(r: Rect2i, kind: String, lv: int) -> void:
 	var x0 := float(r.position.x * T); var x1 := float(r.end.x * T); var y0 := float(r.position.y * T); var night: bool = G.is_night()
 	_cap(Rect2(x0 - 6, y0 - WALL_H - CAP_H, x1 - x0 + 12, CAP_H))
 	_wall_face(kind, x0 - 4, x1 + 4, y0 - WALL_H)
-	var cb: Vector2i = world.card_bin(); var ld: Vector2i = world.loft_door(); var row := r.position.y
+	var cb: Vector2i = world.card_bin(); var ld: Vector2i = world.loft_door(); var row := r.position.y; var bsr: Rect2 = bin_sign(world)[0]
 	var clear := func(tx: int, w: int) -> bool:                       # nothing over the bin or the loft's stair, nor behind a wall piece you hung there
 		if kind == "back" and tx + w > cb.x - 1 and tx < cb.x + 3: return false
+		if kind == "back" and float(tx * T) - 8.0 < bsr.end.x and float((tx + w) * T) + 8.0 > bsr.position.x: return false      # 0.98.0: nor under the bin's sign
 		if kind == "back" and world.has_loft() and tx + w > ld.x - 1 and tx < ld.x + 3: return false
 		for k in w:
 			if world.town != null and world.town.wall_taken(row, tx + k): return false
@@ -144,6 +146,7 @@ func _shop_wall(r: Rect2i, lv: int) -> void:
 func _draw() -> void:
 	if world == null or not world.blocks.has(World.SHOP_SLOT): return
 	load_pieces()
+	sign_rects.clear()
 	if world.in_house() != "": _house(world.in_house())
 	var r: Rect2i = world.shop_rect(); var bk: Rect2i = world.back_rect(); var lv := int(G.state.hall_level)
 	var up := FRONT_H - 34.0      # 0.90.0: the shop floor's wall is taller: its openings and signs go up with it
@@ -154,23 +157,23 @@ func _draw() -> void:
 	_back_wall(bk, "back", lv); _sides(float(bk.position.x * T), float(bk.end.x * T), float(bk.position.y * T) - WALL_H - CAP_H, float(bk.end.y * T))
 	if world.has_loft():                                             # the top of the wall between the loft and the back room, and the stair through it
 		var lf2: Rect2i = world.loft_rect(); _cap(Rect2(lf2.position.x * T - 6, lf2.end.y * T, lf2.size.x * T + 12, bk.position.y * T - WALL_H - CAP_H - lf2.end.y * T))
-		var ld: Vector2i = world.loft_door(); _pc("stair_loft", ld.x * T - 8, bk.position.y * T); _sign(ld.x * T + T, bk.position.y * T - 44, "Loft", Color("6a4a8a"))
+		var ld: Vector2i = world.loft_door(); _pc("stair_loft", ld.x * T - 8, bk.position.y * T); _sign(ld.x * T + T, bk.position.y * T - 45, "Loft", Color("6a4a8a"))
 	# 0.61.1: the Finished Cards bin, against the back room's far wall, with the cut cards standing in it (six shown at most) and a sign
 	var cbn: Vector2i = world.card_bin(); var cbx := float(cbn.x * T); var cby := float(cbn.y * T); var n_bin: int = G.fresh_cards().size() if not G.state.is_empty() else 0
+	var bsg: Array = bin_sign(world); var bsr: Rect2 = bsg[0]; sign_rects[String(bsg[1])] = plate(self, bsr.get_center().x, bsr.position.y, String(bsg[1]), Color("7a4a8a"), INF, "stack")      # 0.98.0: on the wall over the bin
 	_pc("bin", cbx, cby - 2)
 	for k in mini(n_bin, 6): _pc("bin_card", cbx - 3 + k * 4, cby - 8)
-	_sign(cbx + T, cby - 44, "Finished Cards", Color("7a4a8a"), float(bk.end.x * T) + 2.0)
 	# the top of the wall between the rooms, seen from the back room, then the shop floor's own wall under it
 	_cap(Rect2(bk.position.x * T - 6, bk.end.y * T, bk.size.x * T + 12, r.position.y * T - FRONT_H - bk.end.y * T))
 	_shop_wall(r, lv); _sides(float(r.position.x * T), float(r.end.x * T), float(r.position.y * T) - FRONT_H, float(r.end.y * T))
 	var dy := float(r.position.y * T)
-	var sd: Vector2i = world.staff_door(); _pc("door_staff", sd.x * T - 8, dy); _sign(sd.x * T + T, dy - 36 - up, "Staff", Color("3a6a48"))
+	var sd: Vector2i = world.staff_door(); _pc("door_staff", sd.x * T - 8, dy); _sign(sd.x * T + T, dy - 37 - up, "Staff", Color("3a6a48"))
 	# the stairs up to your own room, where you sleep: steps going up into the wall, a lamp-lit landing, and a sign
 	var bs: Vector2i = world.bed_stair(); _pc("stair_up", bs.x * T - 8, dy)
 	if G.can_sleep(): draw_rect(Rect2(bs.x * T, dy - 33 - up, 2 * T, 7), Color(1.0, 0.86, 0.5, 0.22))      # the landing's light is brighter once it is time for bed
-	_sign(bs.x * T + T, dy - 36 - up, "Upstairs", Color("3a5a8a"))
+	_sign(bs.x * T + T, dy - 37 - up, "Upstairs", Color("3a5a8a"))
 	# the stock hatch, beside the staff door: a recess with the shop's shelves behind it and a ledge to pass things over
-	var sh: Vector2i = world.stock_hatch(); _pc("hatch", sh.x * T - 8, dy); _sign(sh.x * T + T, dy - 36 - up, "Stock", Color("8a5a2a"))
+	var sh: Vector2i = world.stock_hatch(); _pc("hatch", sh.x * T - 8, dy); _sign(sh.x * T + T, dy - 37 - up, "Stock", Color("8a5a2a"))
 	# 0.90.0: the front wall, its windows and the street door are ShopFront's
 	_upstairs()
 
@@ -208,7 +211,7 @@ func _upstairs() -> void:
 	var st: Vector2i = world.up_stair(); var sx := float(st.x * T); var sy := float(st.y * T)
 	_pc("stairwell", sx - 2, sy - 2)
 	for px in [sx + 4.0, sx + 2 * T - 6.0]: draw_rect(Rect2(px, sy - 16, 2, 5), INK)                  # the sign stands on the rail, on two short posts
-	_sign(sx + T, sy - 27, "Downstairs", Color("3a5a8a"), float(ur.end.x * T) + 2.0)
+	_sign(sx + T, sy - 33, "Downstairs", Color("3a5a8a"), float(ur.end.x * T) + 2.0)
 
 # ------------------------------------------------------------------ the city's shops
 func _house(id: String) -> void:
@@ -221,9 +224,7 @@ func _house(id: String) -> void:
 		_cap(Rect2(x0 - 6, y0 - 78, x1 - x0 + 12, 7))
 		draw_texture_rect_region(wall_tex, Rect2(x0 - 4, y0 - 72, ww, float(a.h)), Rect2(float(a.x), float(a.y), ww, float(a.h)))
 	var ny := y0 - 68.0
-	var nm := String(world.house_name(id)); var nw := f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 12.0
-	draw_rect(Rect2(mid - nw / 2.0 - 1, ny - 1, nw + 2, 14), INK); draw_rect(Rect2(mid - nw / 2.0, ny, nw, 12), Color("3b281c")); draw_rect(Rect2(mid - nw / 2.0, ny, nw, 1), Color("dfad65"))
-	draw_string(f, Vector2(mid - nw / 2.0, ny + 9), nm, HORIZONTAL_ALIGNMENT_CENTER, nw, 16, Color("f1c992"))
+	sign_rects[String(world.house_name(id))] = plate(self, mid, ny - 3.0, String(world.house_name(id)), Color("5a3d28"))      # 0.98.0: its name on a sign like the shop's, sized to the name
 	_sides(x0, x1, y0 - 78, y1 + 8)
 	var dx := float((r.position.x + r.size.x / 2) * T)
 	_cap(Rect2(x0 - 6, y1, dx - T - x0 + 6, 8)); _cap(Rect2(dx + T, y1, x1 - dx - T + 6, 8))      # the front wall, seen from above, either side of the door
@@ -270,19 +271,55 @@ func _lamp_hidden(r: Rect2i, kind: String, tx: int) -> bool:
 	## 0.93.0: a lamp built into a workroom's wall is not there where a wall piece hangs (or over the bin or the loft stair): it gives no light then.
 	if world.town != null and world.town.wall_taken(r.position.y, tx): return true
 	var cb: Vector2i = world.card_bin(); var ld: Vector2i = world.loft_door()
+	var bsr: Rect2 = bin_sign(world)[0]
+	if kind == "back" and float(tx * T) - 8.0 < bsr.end.x and float((tx + 1) * T) + 8.0 > bsr.position.x: return true      # 0.98.0
 	return (kind == "back" and tx + 1 > cb.x - 1 and tx < cb.x + 3) or (kind == "back" and world.has_loft() and tx + 1 > ld.x - 1 and tx < ld.x + 3)
 
 # ------------------------------------------------------------------ signs
-func _sign(cx: float, top: float, text: String, col: Color, right_limit := INF) -> void:
+func _sign(cx: float, top: float, text: String, col: Color, right_limit := INF) -> void: sign_rects[text] = plate(self, cx, top, text, col, right_limit)
+
+# 0.98.0: a sign's plate is sized to its word, so no letter runs past its edge. Each style: [letter size, pad from the plate's edge to
+# the word, the plate's height outside its outline, the first line's baseline below the plate's outer top, the step to the next line].
+# "wall": the signs over the doors and hatches (a brass screw and a cream line inside the pad); "stack": the same, its words on two lines
+# (the Finished Cards bin, whose sign has to stand over a bin in the corner); "card": the OPEN and CLOSED card hung in the shop window.
+const SIGN_STYLE := {"wall": [13, 10.0, 19.0, 13.0, 0.0], "stack": [12, 10.0, 25.0, 11.0, 10.0], "card": [11, 5.0, 14.0, 10.0, 0.0]}
+static func plate_size(text: String, style := "wall") -> Vector2:
+	## How big a sign's plate is for its word, outline included.
+	var st: Array = SIGN_STYLE[style]; var f: Font = DB.fonts["Jersey10-Regular"]; var tw := 0.0
+	for ln in text.split("\n"): tw = maxf(tw, ceilf(f.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, int(st[0])).x))
+	return Vector2(tw + 2.0 * float(st[1]), float(st[2]))
+static func plate_room(text: String, style := "wall") -> Rect2:
+	## Where the words may be drawn on a plate, from the plate's outer top left: inside the outline, clear of the screws and the cream line.
+	var sz := plate_size(text, style)
+	return Rect2(4.0, 2.0, sz.x - 8.0, sz.y - 5.0) if style == "card" else Rect2(7.0, 3.0, sz.x - 14.0, sz.y - 6.0)
+static func plate_words(ci: CanvasItem, x: float, top: float, text: String, style := "wall", shadow := true) -> void:
+	## A sign's words, each line centred, with their shadow, for a plate whose outer top left is (x, top).
+	var st: Array = SIGN_STYLE[style]; var f: Font = DB.fonts["Jersey10-Regular"]; var w := plate_size(text, style).x - 2.0 * float(st[1])
+	var y := top + float(st[3])
+	for ln in text.split("\n"):
+		var at := Vector2(x + float(st[1]), y)
+		if shadow: ci.draw_string(f, at + Vector2(0, 1), ln, HORIZONTAL_ALIGNMENT_CENTER, w, int(st[0]), Color(0.08, 0.06, 0.1, 0.55))
+		ci.draw_string(f, at, ln, HORIZONTAL_ALIGNMENT_CENTER, w, int(st[0]), Color("f8ecd4")); y += float(st[4])
+static func plate(ci: CanvasItem, cx: float, top: float, text: String, col: Color, right_limit := INF, style := "wall") -> Rect2:
 	## 0.63.0: a sign over a door or a hatch: an enamel plate on the wall, as wide as its word, with a lit top edge, a shaded foot, a thin
 	## cream line round the face, a brass screw at each end and its word in cream with a shadow under it. One look for every sign in the shop.
-	var f: Font = DB.fonts["Jersey10-Regular"]; var tw: float = ceilf(f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x); var w: float = tw + 18.0; var h := 12.0
-	var x: float = roundf(cx - w / 2.0)
+	## 0.98.0: centred on cx with its outer top at top, kept left of right_limit; returns the plate's rect, outline included. Style "card"
+	## (the card hung in the shop window) has smaller letters and no screws or line.
+	var sz := plate_size(text, style); var w: float = sz.x; var x: float = roundf(cx - w / 2.0); top = roundf(top)
 	if x + w > right_limit: x = roundf(right_limit - w)
-	var cream := Color("f8ecd4"); var brass := Color("dfad65")
-	draw_rect(Rect2(x + 2, top + h + 1, w - 4, 1), Color(0.1, 0.08, 0.14, 0.3))                       # its shadow on the wall
-	draw_rect(Rect2(x + 1, top - 1, w - 2, h + 2), INK); draw_rect(Rect2(x, top, w, h), INK)            # the outline, corners cut
-	draw_rect(Rect2(x + 1, top, w - 2, h), col); draw_rect(Rect2(x + 1, top, w - 2, 1), col.lightened(0.4)); draw_rect(Rect2(x + 1, top + h - 2, w - 2, 2), col.darkened(0.35))
-	draw_rect(Rect2(x + 2.5, top + 1.5, w - 5, h - 3), Color(cream, 0.4), false, 1.0)                  # the line round the face
-	for sx in [x + 4.0, x + w - 6.0]: draw_rect(Rect2(sx, top + 5, 2, 2), INK); draw_rect(Rect2(sx, top + 5, 1, 1), brass)
-	draw_string(f, Vector2(x + 9, top + 10), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.08, 0.06, 0.1, 0.55)); draw_string(f, Vector2(x + 9, top + 9), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, cream)
+	var y := top + 1.0; var h: float = sz.y - 2.0; var cream := Color("f8ecd4"); var brass := Color("dfad65")
+	ci.draw_rect(Rect2(x + 2, y + h + 1, w - 4, 1), Color(0.1, 0.08, 0.14, 0.3))                         # its shadow on the wall
+	ci.draw_rect(Rect2(x + 1, y - 1, w - 2, h + 2), INK); ci.draw_rect(Rect2(x, y, w, h), INK)              # the outline, corners cut
+	ci.draw_rect(Rect2(x + 1, y, w - 2, h), col); ci.draw_rect(Rect2(x + 1, y, w - 2, 1), col.lightened(0.4)); ci.draw_rect(Rect2(x + 1, y + h - 2, w - 2, 2), col.darkened(0.35))
+	if style != "card":
+		ci.draw_rect(Rect2(x + 2.5, y + 1.5, w - 5, h - 3), Color(cream, 0.4), false, 1.0)                  # the line round the face
+		for sx in [x + 4.0, x + w - 6.0]: ci.draw_rect(Rect2(sx, y + roundf(h / 2.0) - 1.0, 2, 2), INK); ci.draw_rect(Rect2(sx, y + roundf(h / 2.0) - 1.0, 1, 1), brass)
+	plate_words(ci, x, top, text, style)
+	return Rect2(x, top, w, sz.y)
+
+static func bin_sign(w) -> Array:
+	## 0.98.0: the Finished Cards sign: [its rect, its words]. It hangs at the top of the back room's wall straight over the bin, its foot
+	## just behind the cards standing in the bin, and stays inside the room's corner.
+	var cb: Vector2i = w.card_bin(); var bk: Rect2i = w.back_rect(); var text := "Finished\nCards"; var sz := plate_size(text, "stack")
+	var x := roundf(float(cb.x * T) + float(T) - sz.x / 2.0); x = minf(x, float(bk.end.x * T) - 3.0 - sz.x)
+	return [Rect2(x, float(cb.y * T) - WALL_H, sz.x, sz.y), text]

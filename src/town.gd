@@ -804,12 +804,21 @@ func flip_sign() -> void:
 func _shop_dress() -> void:
 	## The sign by the door.
 	if sign_node == null or not is_instance_valid(sign_node):
-		sign_node = Node2D.new(); sign_node.z_index = 2; world.ents.add_child(sign_node)
-		var plate := ColorRect.new(); plate.name = "plate"; plate.size = Vector2(30, 11); plate.position = Vector2(-15, -6); sign_node.add_child(plate)
-		var l := Label.new(); l.name = "text"; l.theme = DB.theme; l.add_theme_font_override("font", DB.fonts["Jersey15-Regular"]); l.add_theme_font_size_override("font_size", 12); l.size = Vector2(30, 11); l.position = Vector2(-15, -8); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; sign_node.add_child(l)
+		sign_node = Node2D.new(); sign_node.z_index = 2; world.ents.add_child(sign_node); sign_node.draw.connect(_draw_door_sign)
 	var e: Vector2i = shop_zone().entry; sign_node.position = Vector2((e.x + 2.2) * T, (e.y + 0.4) * T); var open: bool = G.state.get("shop_open", false)
-	if front != null: var fg := front.geo(); sign_node.position = Vector2(float(fg.db) + 24.0, float(fg.y1) + 9.0)      # 0.90.0: hung in the shop window by the door, for the street to read
-	sign_node.get_node("plate").color = Color("3f8a40") if open else Color("8a3a34"); sign_node.get_node("text").text = "OPEN" if open else "CLOSED"; sign_node.get_node("text").add_theme_color_override("font_color", Color("fbf3dc"))
+	if front != null:                                                 # 0.90.0: hung in the shop window by the door, for the street to read
+		var fg := front.geo(); var px := float(fg.db) + 30.0
+		for pn in front.panes():                                      # 0.98.0: in the middle of the first pane past the door, clear of the door post
+			if float(pn[0]) >= float(fg.db): px = roundf((float(pn[0]) + float(pn[1])) / 2.0); break
+		sign_node.position = Vector2(px, float(fg.y1) + 9.0)
+	if sign_node.get_meta("open", null) != open: sign_node.set_meta("open", open); sign_node.queue_redraw()
+func door_sign_text() -> String: return "OPEN" if G.state.get("shop_open", false) else "CLOSED"
+func _draw_door_sign() -> void:
+	## 0.98.0: the card in the shop window, OPEN in green or CLOSED in red, on two strings from the top of the frame: a plate like the
+	## shop's other signs, sized to its word.
+	var open: bool = G.state.get("shop_open", false); var r := ShopRoom.plate_size(door_sign_text(), "card")
+	for sx in [-r.x / 2.0 + 4.0, r.x / 2.0 - 5.0]: sign_node.draw_rect(Rect2(roundf(sx), -9, 1, 3), Color("1f1a28"))
+	ShopRoom.plate(sign_node, 0.0, -7.0, door_sign_text(), Color("3f8a40") if open else Color("8a3a34"), INF, "card")
 
 func _customer_tick(dt: float) -> void:
 	## When the sign says OPEN, people come in off the street, look over a display case, pick a card and take it to the counter.
@@ -1513,6 +1522,9 @@ func _wall_why(type: String, t: Vector2i, info := {}) -> String:
 			gaps.append(world.up_door(World.MIRROR_DOOR).x + 3)              # and the mirror
 		for gx in gaps:
 			if t.x <= int(gx) + 2 and t.x + int(d.tw) - 1 >= int(gx) - 1: return "Keep the doorways clear"
+		if room == world.back_rect():                                    # 0.98.0: and the Finished Cards sign over the bin, however wide it is
+			var bsr: Rect2 = ShopRoom.bin_sign(world)[0]
+			if float(t.x * T) < bsr.end.x and float((t.x + int(d.tw)) * T) > bsr.position.x: return "Keep the Finished Cards bin clear"
 	for b in G.state.buildings:
 		if int(b.get("uid", 0)) == skip_uid or (not moving.is_empty() and is_same(b, moving)) or Decor.spot(String(b.type)) != "wall" or int(b.ty) != t.y or int(b.get("hang", 0)) != hang: continue
 		var bw := int(DB.fix(String(b.type), 0).tw)

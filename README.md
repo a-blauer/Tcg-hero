@@ -234,6 +234,13 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 0.98.0: Every sign in the shop fits its words.**
+- **Signs sized to their words:** the signs over the stairs, the staff door, the stock hatch, the loft stair and the stairwell upstairs are now as wide and tall as their words need. No letter runs past a sign's edge, its brass screws or its cream line. The Staff and Stock signs no longer touch.
+- **Finished Cards:** the bin's sign is no longer hidden behind the top of the back room's wall. It now hangs on the wall straight over the bin, its words on two lines, at every size of shop.
+- **The back wall in full:** the top of the building's outer wall no longer covers the top of the back room's wall, so its high windows and anything you hang in its top row show whole.
+- **OPEN and CLOSED:** the card in the shop window is now a small plate like the other signs, sized to its word and hung on two strings in the middle of the first pane past the door, clear of the door post.
+- **The city's shops:** each shop's name over its back wall is on the same kind of sign, sized to the name.
+
 **Changes in 0.97.0: The wild zones are held by poachers, and their outposts stand across the country.**
 - **A threat for every zone:** each zone has its own hostiles taking its creatures. Hedge Goblins trap the meadow, Thorn Goblins log the Thornwood and farm its spiders for silk, Straw Reavers have burned Emberleaf's farms, pirates net the coast, bog witches drain the Mire, Spore Goblins grow their caps on what they catch, the Khan's raiders run the steppe's herds down, diggers rob the old city and sell creatures at a market, Bone Pickers open the barrens' graves, a pyre cult chains drakes, Shard Goblins cut the Reaches open, and Ice Trolls skin the tundra's herds and dig up its barrows.
 - **Most of what you meet is hostile:** about three in four creatures out in the open are now the zone's hostiles, in more parties than before. The wild creatures that are left keep to a pair or a few.

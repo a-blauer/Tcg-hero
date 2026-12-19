@@ -938,7 +938,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97"]
+const TAIL := ["_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -10277,3 +10277,79 @@ func _zones97() -> void:
 	for c in w.creatures:
 		if is_instance_valid(c): c.queue_free()
 	w.creatures.clear()
+
+func _signs98() -> void:
+	# ---- 0.98.0: every sign's words inside its plate; the Finished Cards sign on the wall over the bin; the OPEN and CLOSED card clear of the door post (suffix _s8) ----
+	var hud = main.hud; var w = main.world; hud.close_window(false)
+	if not w.zone.is_empty(): w.leave(); await wait(0.3)
+	var keep_lv: int = int(G.state.hall_level); var keep_loft: bool = G.state.get("loft", false); var keep_open: bool = G.state.get("shop_open", false)
+	var room_s8: ShopRoom = w.town.room; var T_s8 := float(DB.TILE)
+	var bad_place := []; var bad_bin := []
+	for lv_s8 in [1, 3, 6]:
+		for loft_s8 in ([false, true] if lv_s8 == 6 else [false]):
+			G.state.hall_level = lv_s8; G.state["loft"] = loft_s8; w.town.refresh_facade(); w.enter_shop(true); room_s8.queue_redraw(); await wait(0.3)
+			var rs: Dictionary = room_s8.sign_rects; var fr: Rect2i = w.shop_rect(); var bk: Rect2i = w.back_rect()
+			var keys: Array = rs.keys()
+			for i in keys.size():                                        # no two signs touch, and each stays inside its room
+				var a_s8: Rect2 = rs[keys[i]]
+				for j in range(i + 1, keys.size()):
+					if a_s8.grow(1.0).intersects(rs[keys[j]]): bad_place.append("lv%d %s / %s" % [lv_s8, keys[i], keys[j]])
+				var rm: Rect2i = fr if String(keys[i]) in ["Staff", "Upstairs", "Stock"] else bk
+				if String(keys[i]) in ["Staff", "Upstairs", "Stock", "Finished\nCards", "Loft"] and (a_s8.position.x < rm.position.x * T_s8 or a_s8.end.x > rm.end.x * T_s8): bad_place.append("lv%d %s out of its room" % [lv_s8, keys[i]])
+			var bsr: Rect2 = rs.get("Finished\nCards", Rect2()); var cb: Vector2i = w.card_bin(); var cby := cb.y * T_s8
+			if bsr.size == Vector2.ZERO: bad_bin.append("lv%d: no sign" % lv_s8)
+			elif not (bsr.position.y >= cby - ShopRoom.WALL_H - 0.5 and bsr.end.y <= cby - 16.0 and bsr.has_point(Vector2(cb.x * T_s8 + T_s8, bsr.get_center().y)) and bsr.end.x <= bk.end.x * T_s8 - 2.0):
+				bad_bin.append("lv%d%s %s" % [lv_s8, " loft" if loft_s8 else "", bsr])
+			if w.has_loft() != loft_s8: bad_bin.append("lv%d loft did not change" % lv_s8)
+			if loft_s8 and not rs.has("Loft"): bad_place.append("lv6: no Loft sign")
+	check(bad_place.is_empty(), "the shop's signs stay apart and inside their rooms at every size (%s)" % ", ".join(bad_place))
+	check(bad_bin.is_empty(), "the Finished Cards sign hangs on the wall straight over the bin, below the wall's top and above the cards (%s)" % ", ".join(bad_bin))
+	# the wall pieces and the room's own windows and lamps keep clear of it
+	var bsr2: Rect2 = ShopRoom.bin_sign(w)[0]; var bk2: Rect2i = w.back_rect(); var clash := []; var wtype := ""; var free_n := 0
+	for k2 in Decor.CATALOG:
+		if String(Decor.CATALOG[k2].cat) == "wall" and not Decor.is_tall(k2) and int(DB.fix(k2, 0).tw) == 1: wtype = k2; break
+	for tx in range(bk2.position.x, bk2.end.x):
+		var why_s8: String = w.town._wall_why(wtype, Vector2i(tx, bk2.position.y), {})
+		if why_s8 == "": free_n += 1
+		if float(tx * T_s8) + T_s8 > bsr2.position.x and float(tx * T_s8) < bsr2.end.x and why_s8 == "": clash.append(tx)
+	check(wtype != "" and free_n > 4 and clash.is_empty(), "no wall piece can hang over the Finished Cards sign, and the rest of the wall is free (%s, %d free)" % [str(clash), free_n])
+	# every sign's words, drawn alone on black, stay inside the room on their plate: clear of the outline, the screws and the cream line
+	var texts := [["Upstairs", "wall"], ["Staff", "wall"], ["Stock", "wall"], ["Loft", "wall"], ["Downstairs", "wall"], ["Finished\nCards", "stack"], ["OPEN", "card"], ["CLOSED", "card"]]
+	for hid in w.houses(): texts.append([String(w.house_name(hid)), "wall"])
+	var layer := CanvasLayer.new(); layer.layer = 120; main.add_child(layer)
+	var bg := ColorRect.new(); bg.color = Color.BLACK; bg.size = Vector2(640, 360); layer.add_child(bg)
+	var pad := Node2D.new(); layer.add_child(pad); var cells := []
+	var cx := 8.0; var cy := 8.0
+	for t in texts:
+		var sz := ShopRoom.plate_size(String(t[0]), String(t[1]))
+		if cx + sz.x > 632.0: cx = 8.0; cy += 32.0
+		cells.append([Vector2(cx, cy), t]); cx += sz.x + 10.0
+	pad.draw.connect(func():
+		for c in cells: ShopRoom.plate_words(pad, c[0].x, c[0].y, String(c[1][0]), String(c[1][1]), false))
+	pad.queue_redraw(); await wait(0.2); await RenderingServer.frame_post_draw
+	var img: Image = main.get_viewport().get_texture().get_image(); var k := float(img.get_width()) / 640.0; var spill := []
+	for c in cells:
+		var t: Array = c[1]; var sz := ShopRoom.plate_size(String(t[0]), String(t[1])); var room: Rect2 = ShopRoom.plate_room(String(t[0]), String(t[1]))
+		var x0 := int(c[0].x * k); var y0 := int(c[0].y * k); var ink := Rect2i(); var any := false
+		for y in range(y0 - 6, y0 + int((sz.y + 6.0) * k)):
+			for x in range(x0 - 6, x0 + int((sz.x + 6.0) * k)):
+				if x < 0 or y < 0 or x >= img.get_width() or y >= img.get_height(): continue
+				if img.get_pixel(x, y).get_luminance() > 0.25:
+					var p := Vector2i(x, y)
+					if not any: ink = Rect2i(p, Vector2i.ONE); any = true
+					else: ink = ink.expand(p).expand(p + Vector2i.ONE)
+		var allow := Rect2i(Vector2i(int(c[0].x * k + room.position.x * k), int(c[0].y * k + room.position.y * k)), Vector2i(int(room.size.x * k), int(room.size.y * k)))
+		if not any or not allow.encloses(ink): spill.append("%s %s in %s" % [String(t[0]).replace("\n", " "), ink, allow])
+	layer.queue_free()
+	check(spill.is_empty(), "every sign's words sit inside its plate, clear of its edge, screws and line (%s)" % ", ".join(spill))
+	# the card in the shop window, OPEN and CLOSED: between the door post and the next pane's edge, inside the glass's frame
+	var bad_card := []
+	for open_s8 in [false, true]:
+		G.state["shop_open"] = open_s8; w.town._shop_dress(); await wait(0.1)
+		var g: Dictionary = w.town.front.geo(); var sp: Vector2 = w.town.sign_node.position; var sz2 := ShopRoom.plate_size(w.town.door_sign_text(), "card")
+		var l := roundf(sp.x - sz2.x / 2.0); var r := l + sz2.x; var pane_r := INF
+		for pn in w.town.front.panes():
+			if float(pn[0]) >= float(g.db): pane_r = minf(pane_r, float(pn[1]))
+		if l < float(g.db) + 4.0 or r > pane_r + 3.0: bad_card.append("%s %.0f..%.0f (door %.0f, pane to %.0f)" % [w.town.door_sign_text(), l, r, float(g.db), pane_r])
+	check(bad_card.is_empty(), "the OPEN and CLOSED card hangs in the window clear of the door post (%s)" % ", ".join(bad_card))
+	G.state.hall_level = keep_lv; G.state["loft"] = keep_loft; G.state["shop_open"] = keep_open; w.town.refresh_facade()
