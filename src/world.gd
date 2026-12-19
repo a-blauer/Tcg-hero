@@ -68,6 +68,7 @@ var pig_patches := []           # where the ink plants grow, for the chart: {bio
 var ore_beds := []              # 0.91.0: where ore lies in beds (ZonePlan._ore_beds): {biome, tx, ty, id}
 var plan_pois := []             # the places it named, added to the chart after everything older
 var post_pois := []             # 0.97.0: the hostiles' outposts (Outpost), added to the chart after everything else, so no older place changes its number
+var post_more := []             # 0.98.0: what the outposts' villages hide (a chief's war chest), after the outposts themselves
 var placed := {}                # tile index -> prop id, set down by hand
 var cleared := {}               # 2 x 2 cell -> true: nothing grows here by chance
 var solid_extra := {}           # tile index -> true: under a landmark
@@ -386,7 +387,7 @@ func generate(seed_: int) -> void:
 	for k in 11: rock_g[k] = int(gi[String(DB.DUNGEON[order[k]].wall)]); rock_ids[rock_g[k]] = true
 	ground.resize(N * NH); biome.resize(N * NH); solid.resize(N * NH); cgen.resize(CW * (NH / 16)); cgen.fill(0); solid.fill(0)
 	stamps.clear(); centers.clear(); pois.clear(); poi_tiles.clear(); blocks.clear(); zone = {}
-	plan_stamps.clear(); plan_n = 0; grottos = 0; plan_pois.clear(); post_pois.clear(); pig_patches.clear(); ore_beds.clear(); placed.clear(); cleared.clear(); solid_extra.clear()
+	plan_stamps.clear(); plan_n = 0; grottos = 0; plan_pois.clear(); post_pois.clear(); post_more.clear(); pig_patches.clear(); ore_beds.clear(); placed.clear(); cleared.clear(); solid_extra.clear()
 	_build_map()                                                    # the lie of the land, one sample to every eight tiles: the chart, and what can be walked to
 	centers["city"] = CITY_MID
 	for nm in SMALL_AT: centers[nm] = _find_site(SMALL_AT[nm], 6); stamp_ellipse(centers[nm], 9, 7)
@@ -424,6 +425,7 @@ func generate(seed_: int) -> void:
 	for pp in plan_pois: pp["id"] = pois.size(); pois.append(pp)
 	ZonePlan.name_places(self)                                         # 0.78.0: the named places of every zone, after everything older
 	for op in post_pois: op["id"] = pois.size(); pois.append(op)       # 0.97.0: and the outposts after those
+	for op in post_more: op["id"] = pois.size(); pois.append(op)       # 0.98.0: then what their villages hide
 
 # ------------------------------------------------------------------ zones
 func zone_y0(i: int) -> int: return CAP + (11 - i) * ZH             # the top row of zone i (0 is the first, by the city; 11 the last, in the far north)
@@ -1171,6 +1173,13 @@ func plan_seg(a: Vector2, b: Vector2, r: float, g: String, cut := false, tier :=
 	_file({"k": 1, "g": g, "cut": cut, "x0": int(min(a.x, b.x) - r - 2), "y0": int(min(a.y, b.y) - r - 2), "x1": int(max(a.x, b.x) + r + 2), "y1": int(max(a.y, b.y) + r + 2),
 		"ax": a.x, "ay": a.y, "vx": v.x, "vy": v.y, "l2": max(0.001, v.length_squared()), "r": r, "t": tier, "net": net})
 
+func plan_mask(x0: int, y0: int, w: int, h: int, m: PackedByteArray, g: String, rk := -1) -> void:
+	## 0.98.0: ground laid tile by tile from a drawn map (an outpost's village): m holds one byte for each tile of the w by h rect from (x0, y0),
+	## and every tile whose byte is not 0 is g. Nothing wanders: what was drawn is what is laid.
+	var st := {"k": 2, "g": g, "x0": x0, "y0": y0, "x1": x0 + w - 1, "y1": y0 + h - 1, "w": w, "m": m}
+	if g == "rock": st["rk"] = rk if rk >= 0 else int(rock_g[0])
+	_file(st)
+
 func plan_clear(c: Vector2i, rx: int, ry: int) -> void:
 	for y in range(c.y - ry, c.y + ry + 1):
 		for x in range(c.x - rx, c.x + rx + 1):
@@ -1179,6 +1188,7 @@ func plan_clear(c: Vector2i, rx: int, ry: int) -> void:
 func _plan_in(st: Dictionary, x: int, y: int) -> bool:
 	## Whether a tile falls inside one laid shape. The edges wander a little, so nothing looks ruled.
 	if x < st.x0 or x > st.x1 or y < st.y0 or y > st.y1: return false
+	if st.k == 2: return (st.m as PackedByteArray)[(y - int(st.y0)) * int(st.w) + (x - int(st.x0))] != 0      # 0.98.0: a drawn map, tile by tile
 	if st.k == 0:
 		var ex: float = (x - st.cx) / st.rx; var ey: float = (y - st.cy) / st.ry
 		return ex * ex + ey * ey + n_det.get_noise_2d(x * 2.0, y * 2.0) * 0.2 <= 1.0
@@ -2108,6 +2118,7 @@ func posts_found(b: String) -> int: return pois.filter(func(q): return String(q.
 func _post_guard(p: Dictionary, pos: Vector2) -> void:
 	## 0.97.0: who holds an outpost: its own list of the zone's folk and monsters (Outpost.LAYOUTS), more of them for more tamers. The first of
 	## them leads, one level up. They stand about inside the wall until they see you.
+	if p.get("village", false): _village_folk(p); return
 	var b := String(p.biome); var lvl := G.level_of(b); var who: Array = (p.guard as Array).duplicate()
 	for i in more(who.size()) - who.size(): who.append(who[1 + i % maxi(1, who.size() - 1)])
 	var hw := float(p.hw) * T - 30.0; var hh := float(p.hh) * T - 30.0; var party := 1 + randi() % 1000000
@@ -2119,6 +2130,39 @@ func _post_guard(p: Dictionary, pos: Vector2) -> void:
 			if free_at(cp, 8.0):
 				var inst := G.make_inst(id, lvl + (1 if k == 0 else 0), 1.0); inst.v = 0; inst.mods = ["elder"] if k == 0 else []; inst["party"] = party
 				var c = spawn_creature(inst, cp); c.home = cp; break
+
+func _village_folk(p: Dictionary) -> void:
+	## 0.98.0: the folk who live in an outpost's village, each at home where its map puts them: guards about their work, sentries at their
+	## posts, the monsters they keep. A sentry is of the second rank. They are in parties by the part of the village they live in, so walking
+	## into one yard does not bring the whole village down on you. More tamers, a few more of them. The chief is at the hall (_village_chief).
+	var b := String(p.biome); var lvl := G.level_of(b); var folk: Array = p.get("folk", []); var base := 1 + randi() % 1000000
+	var extra := more(folk.size()) - folk.size()
+	for k in folk.size() + extra:
+		var f: Array = folk[k % folk.size()]; var role := String(f[2])
+		var id := G.zone_foe(b, "mA" if role == "M" else ("f2" if role == "s" else "f1"))
+		if id == "": continue
+		var cp := Vector2((int(p.tx) + int(f[0])) * T + 8, (int(p.ty) + int(f[1])) * T + 10)
+		if k >= folk.size(): cp += Vector2(randf_range(-20, 20), randf_range(-12, 12))
+		if not free_at(cp, 6.0):
+			for tries in 12:
+				var q := cp + Vector2(randf_range(-24, 24), randf_range(-16, 16))
+				if free_at(q, 6.0): cp = q; break
+		var inst := G.make_inst(id, lvl, 1.0); inst.v = 0; inst.mods = []; inst["party"] = base + (int(f[0]) + 64) / 12 * 100 + (int(f[1]) + 64) / 10
+		var c = spawn_creature(inst, cp); c.home = cp; c.resident = true; c.roam = float(Outpost.V_FOLK.get(role, 26.0))
+	_village_chief(p)
+
+func _village_chief(p: Dictionary) -> void:
+	## 0.98.0: a village's chief: a boss of the zone's folk, home at the hall, back three days after being beaten.
+	if not p.has("chief"): return
+	var ch: Array = p.chief; var tag := "chief_" + String(p.key)
+	if poi_day(tag) + 3 > int(G.state.day): return
+	var b := String(p.biome); var id := G.zone_foe(b, String(ch[2]))
+	if id == "": return
+	var cp := Vector2((int(p.tx) + int(ch[0])) * T + 8, (int(p.ty) + int(ch[1])) * T + 10)
+	var inst := {"sp": id, "v": maxi(2, G.roll_variant(4.0)), "mods": ["giant", "elder"], "lvl": G.level_of(b) + 2, "boss": true, "tag": tag, "title": String(ch[3])}
+	var c = spawn_creature(inst, cp)
+	if boss == null or not is_instance_valid(boss): boss = c
+	c.home = cp; c.resident = true; c.roam = 20.0
 
 func _garrison(p: Dictionary, pos: Vector2) -> void:
 	## Who guards the mouth of a zone's dungeon: its folk, more of them on the more dangerous islands. Their leader keeps to his hall below.
@@ -2217,6 +2261,7 @@ func _poi_spawn(p: Dictionary, pos: Vector2) -> void:
 	var nodes := []; var key := "c%s" % str(p.id)
 	var tex = {"cave": "cave_mouth", "dungeon": "dungeon_gate", "vault": "boss_door", "den": "den", "spring": "spring", "statue": "statue", "chest": "chest", "stairs": "stairs", "relic": "chest"}.get(p.kind, "")
 	if p.kind in ["chest", "relic"] and G.state.poi.has(key): tex = "chest_open"
+	if p.kind == "chest" and p.has("look"): tex = String(p.look) + ("_open" if G.state.poi.has(key) else "")      # 0.98.0: a chief's war chest
 	if p.kind == "stairs" and not zone.is_empty() and not in_shop() and in_house() == "":      # the way out of a cave or a ruin: a ladder up a shaft of daylight, lit and labelled, so it is never hunted for
 		var ld := Sprite2D.new(); ld.texture = DB.t("world/exit_ladder"); ld.centered = false; ld.offset = Vector2(-13, -47); ld.position = pos; ents.add_child(ld); nodes.append(ld)
 		var beam := Sprite2D.new(); beam.texture = DB.t("world/exit_shaft"); beam.centered = false; beam.offset = Vector2(-20, -94); beam.material = Atmosphere.add_mat(); ld.add_child(beam)
@@ -2272,6 +2317,8 @@ func _poi_text(p: Dictionary) -> String:
 		"statue": return "Leave an offering" if not G.state.poi.has("s%s" % str(p.id)) else "Old statue"
 		"den": return "Alpha den"
 		"relic": return "Open the reliquary"
+	if p.has("lock") and not G.state.poi.has(String(p.lock)): return "%s's war chest  (locked)" % String(p.get("lock_name", "The chief"))      # 0.98.0
+	if p.has("lock"): return "Open %s's war chest" % String(p.get("lock_name", "the chief"))
 	return "Open the chest"
 
 func _poi_use(p: Dictionary) -> void:
@@ -2299,6 +2346,8 @@ func _poi_use(p: Dictionary) -> void:
 			G.toast.emit("The statue grants you %s permanently." % o[2], "star"); _poi_free(p.id)
 		"chest", "relic":
 			if G.state.poi.has(key): return
+			if p.has("lock") and not G.state.poi.has(String(p.lock)):      # 0.98.0: a village chief's war chest: locked until the chief has been beaten
+				G.toast.emit("Locked. %s keeps the key." % String(p.get("lock_name", "The chief")), "lock"); Sfx.play("error"); return
 			G.state.poi[key] = int(G.state.day); G.state.stats.chests += 1; Sfx.play("chest"); _poi_free(p.id)
 			var lv := level_at(pos); var cache := int(p.get("cache", 0))
 			# What a chest in the open holds is for making cards with, not for selling: a little gold, materials, and now and then sealed essence. Printing is
@@ -2338,6 +2387,9 @@ func boss_fell(c) -> void:
 			else: G.toast.emit("%s is beaten: %d of %d bosses." % [String(DB.ISLE_BOSS_NAME[ib]), done.size(), DB.ISLE_BOSS.size()], "star")
 		else: G.toast.emit("%s is beaten again. It left something behind." % String(DB.ISLE_BOSS_NAME[ib]), "star")
 		return
+	if tag.begins_with("chief_"):                                     # 0.98.0: a village's chief: the war chest in the hall opens, and the chief is back in three days
+		G.state.stats["chiefs"] = int(G.state.stats.get("chiefs", 0)) + 1; drop_item("potion", c.position + Vector2(8, 0))
+		G.toast.emit("%s is beaten. Their war chest can be opened." % String(c.inst.get("title", "The chief")), "star"); return
 	if tag.begins_with("rare"):                                       # a named beast: its lair stands empty for three days
 		for p in pois:
 			if "rare%s" % str(p.id) == tag: p["out"] = false

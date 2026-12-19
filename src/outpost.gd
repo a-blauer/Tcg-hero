@@ -199,23 +199,117 @@ const LAYOUTS := {
 
 const FOUND_R := 6                # how far inside its wall you must come for an outpost to go on your map (tiles past its half size)
 
+# ==================================================================== 0.98.0: villages
+## An outpost with a map in data/villages/<key>.txt is a village, drawn tile by tile (art_src/villages98.py draws them): one grid of the
+## ground, one of what stands on it and who lives there, its middle at the outpost's place. It replaces the outpost's LAYOUTS entry.
+## The map's ground: a space leaves the land as it is; the rest is laid exactly, and nothing grows there by chance.
+const V_GROUND := {".": "land", ",": "soil", ":": "path", "=": "road", "o": "cobble", "~": "water", "#": "rock", "s": "sand"}      # "=": boards over water (a bridge), a path on land
+## What stands: one piece at each letter, its footing's bottom row on that tile ("{z}" is the zone's own way of building). A map's own
+## "legend" lines add to these or change them.
+const V_THINGS := {"H": "hut_{z}", "R": "hut_round_{z}", "L": "hall_{z}", "S": "store_{z}", "T": "tower_{z}", "W": "wall_{z}", "V": "wallv_{z}", "G": "gate_{z}",
+	"N": "tent_{z}", "P": "pen_{z}", "f": "fence_{z}", "F": "fencev_{z}", "b": "barrel", "c": "crate", "k": "crate_stack", "h": "hay_bale", "q": "sacks",
+	"y": "loot_pile", "x": "cage_beast", "X": "cart_cages", "r": "rack_{z}", "D": "hide_line", "j": "jar_soul", "J": "soul_bench", "O": "bonfire",
+	"o": "campfire", "p": "spit_{z}", "l": "log_pile", "K": "chop_block", "e": "bench_log", "I": "totem_goblin", "n": "banner_{z}", "U": "goblin_flag",
+	"i": "skull_pole", "u": "lantern_post", "w": "well", "d": "dummy", "t": "trap_pile", "m": "cabbages", "A": "tree_oak0", "a": "tree_oak1",
+	"z": "bush_green", "Z": "bush_berry", "v": "flower_y", "^": "rock_moss", "&": "stump", "%": "fern", "$": "snare", "!": "crop_wheat"}
+## Who lives there: g a guard who walks about near home, s a sentry who keeps his post, M one of the zone's lesser monsters kept by them,
+## B the chief (a map's "chief" line: who, of the zone's folk, and the title), C the chief's war chest, E where the road comes in.
+const V_FOLK := {"g": 26.0, "s": 0.0, "M": 30.0}
+static var villages := {}
+
+
+static func village(key: String) -> Dictionary:
+	## A village's map, read the first time it is asked for ({} when the outpost has none): {name, chief, w, h, ground, things, legend}.
+	if villages.has(key): return villages[key]
+	var path := "res://data/villages/%s.txt" % key; var V := {}
+	if FileAccess.file_exists(path):
+		V = {"name": key, "chief": "", "ground": [], "things": [], "legend": {}}; var sect := ""
+		for line in FileAccess.get_file_as_string(path).split("\n"):
+			if line.begins_with("|"):
+				if sect != "": (V[sect] as Array).append(line.substr(1).trim_suffix("|"))
+			elif line.begins_with("name "): V.name = line.substr(5)
+			elif line.begins_with("chief "): V.chief = line.substr(6)
+			elif line.begins_with("legend "): V.legend[line.substr(7, 1)] = line.substr(9)
+			elif line == "ground" or line == "things": sect = line
+		V["h"] = (V.ground as Array).size(); V["w"] = 0
+		for r in V.ground: V.w = maxi(int(V.w), String(r).length())
+	villages[key] = V; return V
+
+
+static func _v_ground(w: World, b: String, key: String, V: Dictionary, t: Vector2i) -> void:
+	## Stage 0 of a village: its ground laid tile by tile, nothing left to grow on it, and its folk, chief, chest and gate noted on its place.
+	var W := int(V.w); var H := int(V.h); var x0 := t.x - W / 2; var y0 := t.y - H / 2
+	var kinds := {}                                                  # the ground's kinds, each a byte grid of the map (built whole, then laid)
+	for y in H:
+		var row: String = V.ground[y]
+		for x in mini(W, row.length()):
+			var ch := row[x]
+			if ch == " " or not V_GROUND.has(ch): continue
+			var g: String = V_GROUND[ch]
+			if not kinds.has(g): kinds[g] = []
+			(kinds[g] as Array).append(y * W + x)
+			if ch == "=":                                            # a bridge's boards stand over water
+				if not kinds.has("water"): kinds["water"] = []
+				(kinds["water"] as Array).append(y * W + x)
+			w.cleared[((y0 + y) / 2) * World.N + (x0 + x) / 2] = true
+	for g in ["land", "soil", "sand", "path", "cobble", "water", "rock", "road"]:      # land first: the rest is laid over it, and a bridge over the water
+		if not kinds.has(g): continue
+		var m := PackedByteArray(); m.resize(W * H)
+		for i in kinds[g]: m[int(i)] = 1
+		w.plan_mask(x0, y0, W, H, m, g, int(w.rock_g[mini(maxi(0, w.order.find(b)), 10)]) if g == "rock" else -1)
+	var folk := []; var chief := []; var chest := []; var gate := [0, H / 2]
+	for y in H:
+		var row: String = V.things[y] if y < (V.things as Array).size() else ""
+		for x in row.length():
+			var ch := row[x]; var d := [x - W / 2, y - H / 2]
+			if V_FOLK.has(ch): folk.append(d + [ch])
+			elif ch == "B": chief = d
+			elif ch == "C": chest = d
+			elif ch == "E": gate = d
+	var poi := {"kind": "outpost", "tx": t.x, "ty": t.y, "biome": b, "slot": -1, "name": String(V.name), "key": key, "hw": W / 2, "hh": H / 2, "guard": ["f1"],
+		"village": true, "folk": folk, "gate": gate}
+	if not chief.is_empty() and String(V.chief) != "":
+		var cw := String(V.chief).split(" ", false, 1); poi["chief"] = chief + [cw[0], cw[1] if cw.size() > 1 else ""]
+	w.post_pois.append(poi)
+	if not chest.is_empty():                                         # the chief's war chest: a chest hidden on purpose, the best kind, locked while the chief has never been beaten
+		w.post_more.append({"kind": "chest", "tx": t.x + int(chest[0]), "ty": t.y + int(chest[1]), "biome": b, "slot": -1, "cache": 3, "look": "chest_war", "lock": "chief_" + key,
+			"lock_name": String(poi.get("chief", [0, 0, "", "the chief"])[3])})
+
+
+static func _v_build(w: World, b: String, key: String, V: Dictionary, t: Vector2i) -> void:
+	## Stage 1 of a village: every piece exactly where the map puts it.
+	var W := int(V.w); var H := int(V.h); var x0 := t.x - W / 2; var y0 := t.y - H / 2
+	var leg: Dictionary = V_THINGS.duplicate(); leg.merge(V.legend, true)
+	IslePlan.cur = "%s village %s" % [b, key]
+	for y in H:
+		var row: String = V.things[y] if y < (V.things as Array).size() else ""
+		for x in row.length():
+			var ch := row[x]
+			if not leg.has(ch): continue
+			IslePlan._put(w, String(leg[ch]).replace("{z}", style(b)), Vector2i(x0 + x, y0 + y), 2)
+
 
 static func style(b: String) -> String: return b
 
 
 static func walled(key: String) -> bool:
+	if not village(key).is_empty(): return true
 	for part in LAYOUTS.get(key, {}).get("parts", []):
 		if String(part[0]) == "fort": return true
 	return false
 
 
 static func size_of(key: String) -> Vector2i:
+	var V := village(key)
+	if not V.is_empty(): return Vector2i(int(V.w) / 2, int(V.h) / 2)
 	var L: Dictionary = LAYOUTS.get(key, {})
 	return Vector2i(int(L.get("w", 10)), int(L.get("h", 8)))
 
 
 static func ground(w: World, b: String, key: String, t: Vector2i) -> void:
 	## Stage 0: the yard. Its ground is trodden, nothing grows on it by chance, and it is named on the chart: a place where the zone's folk are.
+	var V := village(key)
+	if not V.is_empty(): _v_ground(w, b, key, V, t); return
 	var L: Dictionary = LAYOUTS.get(key, {})
 	if L.is_empty(): push_warning("Outpost: no layout " + key); return
 	var hw := int(L.w); var hh := int(L.h)
@@ -229,6 +323,8 @@ static func ground(w: World, b: String, key: String, t: Vector2i) -> void:
 
 static func build(w: World, b: String, key: String, t: Vector2i, rng: RandomNumberGenerator) -> void:
 	## Stage 1: what stands in the yard.
+	var V := village(key)
+	if not V.is_empty(): _v_build(w, b, key, V, t); return
 	var L: Dictionary = LAYOUTS.get(key, {})
 	if L.is_empty(): return
 	var z := style(b)

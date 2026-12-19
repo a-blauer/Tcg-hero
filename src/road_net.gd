@@ -140,7 +140,8 @@ class Grid extends RefCounted:
 		_collect()
 		var parts := PackedStringArray([str(RoadNet.VERSION), b, str(heart)])
 		for st in _stamps():
-			if int(st.k) == 0: parts.append("%s %d %d %d %d" % [st.g, roundi(st.cx), roundi(st.cy), roundi(st.rx * 10.0), roundi(st.ry * 10.0)])
+			if int(st.k) == 2: parts.append("%s mask %d %d %d %d" % [st.g, int(st.x0), int(st.y0), int(st.w), hash(st.m)])      # 0.98.0: a village's ground, drawn tile by tile
+			elif int(st.k) == 0: parts.append("%s %d %d %d %d" % [st.g, roundi(st.cx), roundi(st.cy), roundi(st.rx * 10.0), roundi(st.ry * 10.0)])
 			else: parts.append("%s %d %d %d %d %d %d" % [st.g, roundi(st.ax * 10.0), roundi(st.ay * 10.0), roundi(st.vx * 10.0), roundi(st.vy * 10.0), roundi(st.r * 10.0), int(st.get("t", -1))])
 		var x0 := ox; var y0 := oy; var x1 := ox + W * C; var y1 := oy + H * C; var sol := 0
 		for k in w.solid_extra:
@@ -174,7 +175,8 @@ class Grid extends RefCounted:
 		var posts: Array = w.post_pois.filter(func(q): return String(q.biome) == b)
 		for q in posts:                                           # 0.97.0: an outpost: the road comes up to its gate and goes no further in; an open camp, to its fire
 			var t := Vector2(int(q.tx), int(q.ty))
-			if Outpost.walled(String(q.key)): _add(t + Vector2(0, int(q.hh) + 2), 2, String(q.name), "camp", 3.0, Vector2.ZERO, Vector2(int(q.hw) + 2, int(q.hh) + 1.5))
+			if q.get("village", false): _add(t + Vector2(int(q.gate[0]), int(q.gate[1])), 2, String(q.name), "camp", 3.0, Vector2.ZERO, Vector2(int(q.hw) + 1, int(q.hh) + 1))      # 0.98.0: to the edge of its map, where its own path comes in
+			elif Outpost.walled(String(q.key)): _add(t + Vector2(0, int(q.hh) + 2), 2, String(q.name), "camp", 3.0, Vector2.ZERO, Vector2(int(q.hw) + 2, int(q.hh) + 1.5))
 			else: _add(t + Vector2(0, int(q.hh)), 2, String(q.name), "camp", 4.0)
 		for pl in ZonePlan.PLACES.get(b, []):
 			var pt := Vector2(PlanScale.x(pl[1], true), w.zone_y0(zi) + PlanScale.y(pl[2], true))
@@ -221,7 +223,10 @@ class Grid extends RefCounted:
 			for y in range(y0, y1 + 1):
 				for x in range(x0, x1 + 1):
 					var i := y * W + x; var p := mid(i); var inside := false
-					if int(st.k) == 0:
+					if int(st.k) == 2:
+						var q := Vector2i(int(p.x), int(p.y)); inside = w._plan_in(st, q.x, q.y)
+						if not inside and m > 0.0: inside = w._plan_in(st, q.x + 1, q.y) or w._plan_in(st, q.x - 1, q.y) or w._plan_in(st, q.x, q.y + 1) or w._plan_in(st, q.x, q.y - 1)
+					elif int(st.k) == 0:
 						var ex: float = (p.x - st.cx) / (st.rx + m); var ey: float = (p.y - st.cy) / (st.ry + m); inside = ex * ex + ey * ey <= 1.0
 					else:
 						var px: float = p.x - st.ax; var py: float = p.y - st.ay; var t := clampf((px * st.vx + py * st.vy) / st.l2, 0.0, 1.0)

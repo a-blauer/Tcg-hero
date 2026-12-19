@@ -642,6 +642,29 @@ func _ready() -> void:
 		hud.open_menu("Bag"); await wait(0.25); hud.window.bag_view = "stock"; hud.window.bag_sel = "wood"; hud.window.rebuild(); await wait(0.35); await shot("fix_bag_stock"); hud.close_window(false)
 		for i in 3: G.hire()
 		G.state["shop_open"] = false; hud.open_shop_menu(); await wait(0.4); await shot("fix_today"); hud.close_window(false)
+	if only_has("villages98"):                                         # 0.98.0: each village of the zones asked for (--zone=meadow): from above, then walking in from the gate to the hall, its yards, and the map
+		if not w.zone.is_empty(): w.leave()
+		await wait(0.4); G.state.time = DB.DAY_LEN * 0.45; hud.visible = true
+		var zs8: Array = ["meadow"]; var only8 := ""
+		for a_z in OS.get_cmdline_user_args():
+			if a_z.begins_with("--zone="): zs8 = Array(a_z.split("=")[1].split(","))
+			if a_z.begins_with("--post="): only8 = a_z.split("=")[1]
+		p.iframes = 99999.0
+		for ms in IslePlan.misses:
+			if String(ms[0]).contains("village"): print("VILLAGEMISS ", ms)
+		for zb in zs8:
+			for q in w.pois.filter(func(x): return String(x.kind) == "outpost" and String(x.biome) == zb and x.get("village", false)):
+				if only8 != "" and String(q.key) != only8: continue
+				var nm := String(q.key); var c8 := Vector2(int(q.tx) * 16 + 8, int(q.ty) * 16 + 8)
+				p.position = c8; w.cam.reset_smoothing(); await wait(2.0)
+				hud.visible = false; w.cam.zoom = Vector2(0.5, 0.5); await wait(1.6); await shot("v98_%s_above" % nm); w.cam.zoom = Vector2.ONE; hud.visible = true
+				var ch: Array = q.get("chief", [0, -6])
+				for view in [["gate", Vector2(int(q.gate[0]) * 16, (int(q.gate[1]) - 6) * 16)], ["square", Vector2(0, 40)], ["hall", Vector2(int(ch[0]) * 16, (int(ch[1]) + 4) * 16)],
+						["west", Vector2(-int(q.hw) * 16 * 0.55, 0)], ["east", Vector2(int(q.hw) * 16 * 0.55, 0)]]:
+					p.position = w._free_near(c8 + view[1]); w.cam.reset_smoothing(); await wait(1.6)
+					await shot("v98_%s_%s" % [nm, view[0]])
+			hud.open_menu("Map"); await wait(0.6); await shot("v98_%s_map" % zb); hud.close_window(false); await wait(0.2)
+		get_tree().quit(); return
 	if only_has("posts97"):                                            # 0.97.0: each outpost of the zones asked for (--zone=meadow,forest), from in front of its gate and from inside, then the map
 		if not w.zone.is_empty(): w.leave()
 		await wait(0.4); G.state.time = DB.DAY_LEN * 0.45; hud.visible = true

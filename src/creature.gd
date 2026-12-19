@@ -26,6 +26,8 @@ var cd := 1.0
 var dir := Vector2.RIGHT
 var goal := Vector2.ZERO
 var home := Vector2.ZERO
+var roam := 60.0              # 0.98.0: how far it wanders from home when left alone (a village's sentry: 0, it keeps its post)
+var resident := false         # 0.98.0: it lives in an outpost's village: it keeps to its home there and does not go off hunting
 var kv := Vector2.ZERO
 var recoil := 0.0             # 1 when struck, falling to 0: the body is knocked a pixel or two away from the blow (0.92.0: no squash or tilt)
 var recoil_dir := 1.0
@@ -337,7 +339,7 @@ func _live(dt: float) -> void:
 	_tick_extra(dt)
 	var hunting := false
 	if sated > 0.0: sated -= dt
-	if is_foe and not aggro and sated <= 0.0 and state in [S_IDLE, S_WANDER]:        # left alone, an enemy does what it came for: it hunts
+	if is_foe and not aggro and not resident and sated <= 0.0 and state in [S_IDLE, S_WANDER]:        # left alone, an enemy does what it came for: it hunts
 		hunt_t -= dt; prey_cd = max(0.0, prey_cd - dt)
 		if hunt_t <= 0.0: hunt_t = 1.4; prey = _find_prey()
 		if prey != null and is_instance_valid(prey) and prey.state != S_DEAD:
@@ -347,7 +349,10 @@ func _live(dt: float) -> void:
 		else: prey = null
 	match state:
 		S_IDLE:
-			if t <= 0.0: state = S_WANDER; goal = home + Vector2(randf_range(-60, 60), randf_range(-60, 60)); t = randf_range(1.5, 3.5)
+			if t <= 0.0:
+				if roam < 4.0: t = randf_range(2.0, 4.0); face = -face if randf() < 0.4 else face      # a sentry keeps its post, looking one way and the other
+				elif resident and position.distance_to(home) > roam + 24.0: state = S_WANDER; goal = home; t = 4.0      # back home after a chase
+				else: state = S_WANDER; goal = home + Vector2(randf_range(-roam, roam), randf_range(-roam, roam) * 0.7); t = randf_range(1.5, 3.5)
 			_notice(d, pl)
 		S_WANDER:
 			var g := goal - position
@@ -418,7 +423,9 @@ func _live(dt: float) -> void:
 			var away: Vector2 = -to.normalized()
 			if flee_from != null and is_instance_valid(flee_from): away = (position - flee_from.position).normalized()
 			move = away * spd * 1.2
-			if t <= 0.0 or d > 220.0: state = S_IDLE; t = 1.5; home = position
+			if t <= 0.0 or d > 220.0:
+				state = S_IDLE; t = 1.5
+				if not resident: home = position
 		S_STUN:
 			if t <= 0.0: state = S_CHASE if aggro else S_IDLE
 		S_TAMING: pass
@@ -772,7 +779,9 @@ func stun(time: float, own := false) -> void:
 
 func calm() -> void:
 	aggro = false; tele = {}
-	if state != S_DEAD and state != S_TAMING: state = S_IDLE; t = 1.0; home = position
+	if state != S_DEAD and state != S_TAMING:
+		state = S_IDLE; t = 1.0
+		if not resident: home = position
 
 func ignite(d: float) -> void:
 	burn = 2.6; burn_dmg = max(burn_dmg, d)
