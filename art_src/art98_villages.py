@@ -72,86 +72,109 @@ def goblin_face(v, cx, y, cz, col, s=1.0):
 
 # ==================================================================== GREENMEADOW: the Hedge Goblins' villages
 
-@model('hall_meadow', 7, 5, 84, foot=[7, 3])
-def _(v):
-    """The chief's longhouse: plank walls on a footing of field stone, a great roof of green canvas over thatch patched in yellow, a
-    porch on carved posts, the clan's goblin face over the door, pelts nailed to the walls, and antlers on the gable."""
-    S = STYLES['meadow']; wl = S['wall']; rf = S['roof']; r2 = S['roof2']; post = S['post']; rail = S['rail']
-    x0, x1, y0, y1 = 8, 104, 10, 58
-    v.box(x0 - 2, y0 - 2, 0, x1 + 2, y1 + 2, 5, ('stone', 3), seam=('x', 7))      # the footing
-    v.box(x0, y0, 5, x1, y1, 36, wl, seam=('z', 5))
-    for x in (x0, x0 + 24, x0 + 48, x0 + 72, x1 - 4): v.box(x, y0, 4, x + 4, y1 + 1, 38, post)       # its frame
-    v.box(x0, y1 - 1, 34, x1, y1 + 1, 38, rail)
-    gable(v, x0 - 6, x1 + 6, y0 - 4, y1 + 4, 36, 30, rf, end=dk(wl), overhang=0)
-    X, Y, Z = v._grid()                                                    # patches of yellow thatch showing through the canvas
-    for (px, py, pr) in ((30, 22, 6), (82, 34, 7), (60, 16, 5)):
-        pm = (np.abs(X - px) < pr) & (np.abs(Y - py) < pr - 1) & (v.m >= 0) & (Z > 40)
+# what each zone's folk are, for the pieces every village has: their clan face (goblin folk) or a painted mark, and how their walls are made
+FOLK = {'meadow': dict(face=('cloth_red', 3), walls='planks', thatch=('straw', 3)), 'forest': dict(face=('cloth_teal', 3), walls='logs', thatch=('bark', 3))}
+VSTYLES = list(FOLK)
+
+
+def hall(style):
+    """The chief's longhouse: walls on a footing of field stone, a great roof of the zone's own covering, a porch on carved posts, the
+    clan's face on the gable, pelts nailed to the walls, and antlers over it all."""
+    S = STYLES[style]; F = FOLK[style]
+
+    def fn(v):
+        wl = S['wall']; rf = S['roof']; r2 = S['roof2']; post = S['post']; rail = S['rail']
+        x0, x1, y0, y1 = 8, 104, 10, 58
+        v.box(x0 - 2, y0 - 2, 0, x1 + 2, y1 + 2, 5, ('stone', 3), seam=('x', 7))      # the footing
+        if F['walls'] == 'logs':                                           # walls of whole logs laid one on another, their ends crossing at the corners
+            for k, z in enumerate(range(5, 36, 4)):
+                c = post if k % 2 else S['post2']
+                v.xcyl(x0, x1, y1 - 2, z + 2, 2.2, c); v.xcyl(x0, x1, y0 + 2, z + 2, 2.2, c)
+                v.box(x0, y0 + 2, z, x1, y1 - 2, z + 4, dk(c))
+                for x in (x0 - 2, x1 - 2): v.box(x, y1 - 4, z + 1, x + 4, y1 + 1, z + 3, ('wood_light', 4))
+        else:
+            v.box(x0, y0, 5, x1, y1, 36, wl, seam=('z', 5))
+            for x in (x0, x0 + 24, x0 + 48, x0 + 72, x1 - 4): v.box(x, y0, 4, x + 4, y1 + 1, 38, post)       # its frame
+        v.box(x0, y1 - 1, 34, x1, y1 + 1, 38, rail)
+        gable(v, x0 - 6, x1 + 6, y0 - 4, y1 + 4, 36, 30, rf, end=dk(wl), overhang=0)
+        X, Y, Z = v._grid()                                                # patches on the roof: thatch showing through, or moss
         top = 36 + 30 * (1 - np.abs(X - 56) / 56.0)
-        v._set(pm & (Z >= top - 3), r2, nrm=(np.sign(X - 56) * .54, np.zeros_like(X), np.ones_like(X)))
-    for dx in (-1, 1):                                                     # antlers on the gable's peak
-        v.rod((56, y1 + 4, 66), (56 + dx * 8, y1 + 5, 76), 1.0, ('fur_cream', 3)); v.rod((56 + dx * 5, y1 + 5, 72), (56 + dx * 3, y1 + 5, 79), .9, ('fur_cream', 3))
-    # the porch: a deck in front of the door on four carved posts, under its own small roof
-    v.box(36, y1, 0, 76, y1 + 18, 4, rail, seam=('x', 5))
-    for x in (38, 72): v.cyl(x, y1 + 15, 2.4, 4, 30, post); v.box(x - 3, y1 + 13, 18, x + 3, y1 + 17, 22, S['tie'])
-    v.box(34, y1 + 2, 30, 78, y1 + 19, 33, rf); v.box(34, y1 + 17, 29, 78, y1 + 19, 31, dk(rf))
-    v.box(50, y1, 5, 62, y1 + 1, 26, ('ink', 1)); v.box(48, y1, 26, 64, y1 + 2, 29, rail)       # the door, under the clan's face
-    goblin_face(v, 56, y1 + 4, 50, ('cloth_red', 3), 1.4)                    # on the gable's end, under the antlers
-    for x in (16, 88): v.box(x, y1, 18, x + 12, y1 + 1, 28, ('ink', 1)); v.box(x - 1, y1, 17, x + 13, y1 + 2, 18, rail)      # windows
-    pelt(v, 18, y1 + 1, 6, 8, ('fur_fox', 3)); pelt(v, 86, y1 + 1, 6, 9, ('fur_cream', 3))
-    for x in (44, 52, 60, 68): v.ell(x, y1 + 18, 26, 1.6, 1.2, 1.6, ('fur_cream', 3)); v.box(x, y1 + 18, 28, x + 1, y1 + 19, 30, S['tie'])      # charms of bone on the porch's eave
+        for (px, py, pr) in ((30, 22, 6), (82, 34, 7), (60, 16, 5)):
+            pm = (np.abs(X - px) < pr) & (np.abs(Y - py) < pr - 1) & (v.m >= 0) & (Z > 40)
+            v._set(pm & (Z >= top - 3), r2 if style == 'meadow' else ('leaf_dark', 3), nrm=(np.sign(X - 56) * .54, np.zeros_like(X), np.ones_like(X)))
+        for dx in (-1, 1):                                                 # antlers on the gable's peak
+            v.rod((56, y1 + 4, 66), (56 + dx * 8, y1 + 5, 76), 1.0, ('fur_cream', 3)); v.rod((56 + dx * 5, y1 + 5, 72), (56 + dx * 3, y1 + 5, 79), .9, ('fur_cream', 3))
+        # the porch: a deck in front of the door on carved posts, under its own small roof
+        v.box(36, y1, 0, 76, y1 + 18, 4, rail, seam=('x', 5))
+        for x in (38, 72): v.cyl(x, y1 + 15, 2.4, 4, 30, post); v.box(x - 3, y1 + 13, 18, x + 3, y1 + 17, 22, S['tie'])
+        v.box(34, y1 + 2, 30, 78, y1 + 19, 33, rf); v.box(34, y1 + 17, 29, 78, y1 + 19, 31, dk(rf))
+        v.box(50, y1, 5, 62, y1 + 1, 26, ('ink', 1)); v.box(48, y1, 26, 64, y1 + 2, 29, rail)       # the door, under the clan's face
+        goblin_face(v, 56, y1 + 4, 50, F['face'], 1.4)                     # on the gable's end, under the antlers
+        for x in (16, 88): v.box(x, y1, 18, x + 12, y1 + 1, 28, ('ink', 1)); v.box(x - 1, y1, 17, x + 13, y1 + 2, 18, rail)      # windows
+        pelt(v, 18, y1 + 1, 6, 8, ('fur_fox', 3)); pelt(v, 86, y1 + 1, 6, 9, ('fur_cream', 3))
+        for x in (44, 52, 60, 68): v.ell(x, y1 + 18, 26, 1.6, 1.2, 1.6, ('fur_cream', 3)); v.box(x, y1 + 18, 28, x + 1, y1 + 19, 30, S['tie'])      # charms of bone on the porch's eave
+    return fn
 
 
-@model('hut_round_meadow', 3, 3, 50, foot=[3, 2])
-def _(v):
-    """A goblin's round house: a drum of woven wattle daubed with mud, a cone of thatch with green canvas tied over its top, a low door."""
-    S = STYLES['meadow']
-    v.cyl(24, 24, 17, 0, 18, ('wood_light', 3), ry=15)
-    for a in range(0, 360, 30):                                            # the stakes the wattle is woven round
-        t = math.radians(a); v.cyl(24 + math.cos(t) * 16.6, 24 + math.sin(t) * 14.6, 1.2, 0, 19, S['post'])
-    for z in (5, 11): v.cyl(24, 24, 17.3, z, z + 1, dk(('wood_light', 3)), ry=15.3)
-    thatch_cone(v, 24, 24, 21, 18, 22, ('straw', 3), ry=19)
-    v.cyl(24, 24, 9, 30, 36, S['roof'], ry=8, taper=.6)                     # canvas tied over the top
-    v.cyl(24, 24, 9.4, 30, 31, S['tie'], ry=8.4)
-    v.cyl(24, 24, 1.5, 38, 44, S['post'])
-    v.box(19, 38, 0, 29, 40, 12, ('ink', 1)); v.box(18, 38, 12, 30, 41, 14, S['rail'])
-    v.box(10, 36, 7, 14, 38, 12, ('ink', 1))
+def hut_round(style):
+    """A round house: a drum of woven wattle (or of bark slabs), a cone of thatch with the zone's covering tied over its top, a low door."""
+    S = STYLES[style]; F = FOLK[style]
+
+    def fn(v):
+        wall = ('wood_light', 3) if F['walls'] == 'planks' else S['post2']
+        v.cyl(24, 24, 17, 0, 18, wall, ry=15)
+        for a in range(0, 360, 30):                                        # the stakes the wattle is woven round
+            t = math.radians(a); v.cyl(24 + math.cos(t) * 16.6, 24 + math.sin(t) * 14.6, 1.2, 0, 19, S['post'])
+        for z in (5, 11): v.cyl(24, 24, 17.3, z, z + 1, dk(wall), ry=15.3)
+        thatch_cone(v, 24, 24, 21, 18, 22, F['thatch'], ry=19)
+        v.cyl(24, 24, 9, 30, 36, S['roof'], ry=8, taper=.6)                 # the top, tied over
+        v.cyl(24, 24, 9.4, 30, 31, S['tie'], ry=8.4)
+        v.cyl(24, 24, 1.5, 38, 44, S['post'])
+        v.box(19, 38, 0, 29, 40, 12, ('ink', 1)); v.box(18, 38, 12, 30, 41, 14, S['rail'])
+        v.box(10, 36, 7, 14, 38, 12, ('ink', 1))
+    return fn
 
 
-@model('store_meadow', 3, 3, 62, foot=[3, 2])
-def _(v):
-    """The storehouse on stilts, out of the damp and the rats' reach: a plank box on four posts with a pitched roof, a ladder up to its
-    door, and sacks of what was taken stacked under it."""
-    S = STYLES['meadow']; post = S['post']; rail = S['rail']
-    for x, y in ((8, 10), (40, 10), (8, 36), (40, 36)): v.cyl(x, y, 2.2, 0, 22, post); v.cyl(x, y, 4, 20, 22, ('stone', 3))    # stone caps against the rats
-    v.box(4, 6, 22, 44, 40, 26, rail, seam=('x', 4))
-    v.box(6, 8, 26, 42, 38, 42, ('wood_light', 3), seam=('x', 5))
-    gable(v, 2, 46, 4, 42, 42, 14, S['roof'], end=dk(('wood_light', 3)), overhang=0)
-    v.box(20, 38, 26, 28, 39, 38, ('ink', 1)); v.box(19, 38, 38, 29, 40, 40, rail)
-    for z in range(3, 24, 4): v.box(20, 44, z, 28, 46, z + 1, rail)         # the ladder
-    v.rod((20, 44, 0), (20, 39, 24), .9, post); v.rod((28, 44, 0), (28, 39, 24), .9, post)
-    for x, y, c in ((12, 22, ('straw', 3)), (16, 26, ('cloth_brown', 3)), (34, 24, ('straw', 2))):
-        v.ell(x, y, 4, 4.5, 3.5, 4, c)
+def store(style):
+    """The storehouse on stilts, out of the damp and the rats' reach: a box on four posts with a pitched roof, a ladder up to its door,
+    and sacks of what was taken stacked under it."""
+    S = STYLES[style]; F = FOLK[style]
+
+    def fn(v):
+        post = S['post']; rail = S['rail']; wall = ('wood_light', 3) if F['walls'] == 'planks' else S['post2']
+        for x, y in ((8, 10), (40, 10), (8, 36), (40, 36)): v.cyl(x, y, 2.2, 0, 22, post); v.cyl(x, y, 4, 20, 22, ('stone', 3))    # stone caps against the rats
+        v.box(4, 6, 22, 44, 40, 26, rail, seam=('x', 4))
+        v.box(6, 8, 26, 42, 38, 42, wall, seam=('x', 5) if F['walls'] == 'planks' else ('z', 4))
+        gable(v, 2, 46, 4, 42, 42, 14, S['roof'], end=dk(wall), overhang=0)
+        v.box(20, 38, 26, 28, 39, 38, ('ink', 1)); v.box(19, 38, 38, 29, 40, 40, rail)
+        for z in range(3, 24, 4): v.box(20, 44, z, 28, 46, z + 1, rail)     # the ladder
+        v.rod((20, 44, 0), (20, 39, 24), .9, post); v.rod((28, 44, 0), (28, 39, 24), .9, post)
+        for x, y, c in ((12, 22, ('straw', 3)), (16, 26, ('cloth_brown', 3)), (34, 24, ('straw', 2))):
+            v.ell(x, y, 4, 4.5, 3.5, 4, c)
+    return fn
 
 
-def fence(v, along, n_tiles=1):
-    """A wattle fence: stakes with withies woven between them, waist high."""
-    S = STYLES['meadow']; L = 16 * n_tiles
-    for i in range(0, L + 1, 5):
-        p = min(L - 1.5, i + 1.5)
-        if along == 'x': v.cyl(p, 8, 1.2, 0, 15, S['post'])
-        else: v.cyl(8, p, 1.2, 0, 15, S['post'])
-    for k, z in enumerate((4, 8, 12)):
-        c = ('wood_light', 3) if k % 2 else ('bark_pale', 3)
-        if along == 'x': v.box(0, 7, z, L, 9, z + 2, c)
-        else: v.box(7, 0, z, 9, L, z + 2, c)
+def fence(style, along):
+    """A fence: stakes with withies woven between them, waist high (Thornwood's: split rails with thorn brush stuffed under them)."""
+    S = STYLES[style]
 
-
-@model('fence_meadow', 1, 1, 18, foot=[1, 1])
-def _(v): fence(v, 'x')
-
-
-@model('fencev_meadow', 1, 1, 18, foot=[1, 1])
-def _(v): fence(v, 'y')
+    def fn(v):
+        L = 16
+        for i in range(0, L + 1, 5):
+            p = min(L - 1.5, i + 1.5)
+            if along == 'x': v.cyl(p, 8, 1.2, 0, 15, S['post'])
+            else: v.cyl(8, p, 1.2, 0, 15, S['post'])
+        cols = (('wood_light', 3), ('bark_pale', 3)) if style == 'meadow' else (S['rail'], S['post2'])
+        for k, z in enumerate((4, 8, 12)):
+            c = cols[k % 2]
+            if along == 'x': v.box(0, 7, z, L, 9, z + 2, c)
+            else: v.box(7, 0, z, 9, L, z + 2, c)
+        if style == 'forest':                                              # thorn brush along the foot
+            for k in range(5):
+                p = 1.5 + k * 3.2
+                if along == 'x': v.rod((p, 8, 0), (p + 2.5, 10, 6), .8, ('leaf_dark', 2)); v.rod((p + 1, 8, 0), (p - 1, 6, 5), .8, ('bark_dark', 3))
+                else: v.rod((8, p, 0), (10, p + 2.5, 6), .8, ('leaf_dark', 2)); v.rod((8, p + 1, 0), (6, p - 1, 5), .8, ('bark_dark', 3))
+    return fn
 
 
 @model('trap_pile', 1, 1, 14)
@@ -164,17 +187,20 @@ def _(v):
     for k in range(6): v.box(3 + k * 2, 13, 0, 4 + k * 2, 14, 1, ('iron', 2))
 
 
-@model('spit_meadow', 2, 1, 26, glow=True, light='campfire')
-def _(v):
+def spit(style):
     """The cooking fire: a ring of stones, a spit on two forked sticks with something turning on it, and a pot steaming at the side."""
-    for k in range(9):
-        a = k / 9 * math.tau; v.ell(13 + 8 * math.cos(a), 9 + 5 * math.sin(a), 1.5, 2.4, 1.8, 1.8, ('stone', 3))
-    v.ell(13, 9, 2, 5, 3, 2, ('fire', 3), glow=True); v.ell(13, 9, 4, 3, 2, 3, ('fire', 4), glow=True)
-    for x in (3, 23):
-        v.cyl(x, 9, 1, 0, 15, ('bark', 3)); v.rod((x, 9, 14), (x - 2, 9, 18), .8, ('bark', 3)); v.rod((x, 9, 14), (x + 2, 9, 18), .8, ('bark', 3))
-    v.xcyl(1, 26, 9, 16, .9, ('wood_dark', 3))
-    v.ell(13, 9, 15, 5.5, 3, 3, ('fur_fox', 2)); v.ell(8, 9, 16, 2, 2, 2, ('fur_fox', 2))
-    v.cyl(28, 9, 3.6, 0, 6, ('iron', 2)); v.cyl(28, 9, 2.8, 5, 6, ('cloth_green', 4)); v.cyl(28, 9, 4.2, 5, 6, ('iron', 3))
+    S = STYLES[style]
+
+    def fn(v):
+        for k in range(9):
+            a = k / 9 * math.tau; v.ell(13 + 8 * math.cos(a), 9 + 5 * math.sin(a), 1.5, 2.4, 1.8, 1.8, ('stone', 3))
+        v.ell(13, 9, 2, 5, 3, 2, ('fire', 3), glow=True); v.ell(13, 9, 4, 3, 2, 3, ('fire', 4), glow=True)
+        for x in (3, 23):
+            v.cyl(x, 9, 1, 0, 15, S['post']); v.rod((x, 9, 14), (x - 2, 9, 18), .8, S['post']); v.rod((x, 9, 14), (x + 2, 9, 18), .8, S['post'])
+        v.xcyl(1, 26, 9, 16, .9, ('wood_dark', 3))
+        v.ell(13, 9, 15, 5.5, 3, 3, ('fur_fox', 2)); v.ell(8, 9, 16, 2, 2, 2, ('fur_fox', 2))
+        v.cyl(28, 9, 3.6, 0, 6, ('iron', 2)); v.cyl(28, 9, 2.8, 5, 6, ('cloth_green', 4)); v.cyl(28, 9, 4.2, 5, 6, ('iron', 3))
+    return fn
 
 
 @model('chop_block', 1, 1, 22)
@@ -261,22 +287,23 @@ def _(v):
     for z in (14, 18, 22): v.ell(4, 10, z, 1.4, 1.2, 1.4, ('fur_cream', 3))
 
 
-@model('pen_meadow', 4, 3, 26, solid=0)
-def _(v):
+def pen(style):
     """A pen of lashed poles where caught creatures wait for the cages: a gate tied shut, a trough, straw on the ground."""
-    S = STYLES['meadow']
-    v.box(2, 2, 0, 62, 46, 1, ('straw', 2))
-    for x in range(2, 63, 6):
-        for y in (2, 45): v.cyl(x, y, 1.3, 0, 20, S['post'])
-    for y in range(2, 46, 6):
-        for x in (2, 61): v.cyl(x, y, 1.3, 0, 20, S['post'])
-    for z in (7, 15):
-        v.box(1, 1, z, 63, 3, z + 2, S['rail']); v.box(1, 1, z, 3, 47, z + 2, S['rail']); v.box(61, 1, z, 63, 47, z + 2, S['rail'])
-        v.box(1, 44, z, 26, 46, z + 2, S['rail']); v.box(38, 44, z, 63, 46, z + 2, S['rail'])
-    for z in (6, 13): v.box(26, 44, z, 38, 45, z + 3, ('wood_light', 3))     # the gate, tied
-    v.box(31, 44, 4, 33, 46, 18, S['tie'])
-    v.box(8, 8, 0, 24, 12, 5, ('wood', 2)); v.box(9, 9, 4, 23, 11, 5, ('water', 4))
+    S = STYLES[style]
 
+    def fn(v):
+        v.box(2, 2, 0, 62, 46, 1, ('straw', 2))
+        for x in range(2, 63, 6):
+            for y in (2, 45): v.cyl(x, y, 1.3, 0, 20, S['post'])
+        for y in range(2, 46, 6):
+            for x in (2, 61): v.cyl(x, y, 1.3, 0, 20, S['post'])
+        for z in (7, 15):
+            v.box(1, 1, z, 63, 3, z + 2, S['rail']); v.box(1, 1, z, 3, 47, z + 2, S['rail']); v.box(61, 1, z, 63, 47, z + 2, S['rail'])
+            v.box(1, 44, z, 26, 46, z + 2, S['rail']); v.box(38, 44, z, 63, 46, z + 2, S['rail'])
+        for z in (6, 13): v.box(26, 44, z, 38, 45, z + 3, ('wood_light', 3))  # the gate, tied
+        v.box(31, 44, 4, 33, 46, 18, S['tie'])
+        v.box(8, 8, 0, 24, 12, 5, ('wood', 2)); v.box(9, 9, 4, 23, 11, 5, ('water', 4))
+    return fn
 
 
 @model('cider_press', 2, 2, 40, foot=[2, 1])
@@ -313,6 +340,81 @@ def _(v):
     for x, z in ((6, 7), (16, 7), (26, 7), (11, 17), (21, 17)):
         v.ycyl(2, 15, x, z, 5.2, ('wood', 3)); v.ycyl(2, 15, x, z, 2.2, ('wood_dark', 2))
         for y in (4, 12): v.ycyl(y, y + 1, x, z, 5.5, ('iron', 3))
+
+
+# ==================================================================== THORNWOOD: the Thorn Goblins, felling the old wood and farming its lurkers for silk
+
+@model('saw_pit', 3, 1, 30, foot=[3, 1])
+def _(v):
+    """A saw bench: a log up on two trestles, a long two-handed saw half way through it, sawdust heaped under."""
+    for x in (8, 38):
+        v.rod((x - 4, 4, 0), (x, 8, 14), 1.1, ('wood_dark', 3)); v.rod((x + 4, 4, 0), (x, 8, 14), 1.1, ('wood_dark', 3))
+        v.rod((x - 4, 12, 0), (x, 8, 14), 1.1, ('wood_dark', 3)); v.rod((x + 4, 12, 0), (x, 8, 14), 1.1, ('wood_dark', 3))
+    v.xcyl(1, 47, 8, 18, 4.4, ('bark', 3)); v.ycyl(3.6, 12.4, 1.2, 18, 4.4, ('wood_light', 4)); v.ycyl(3.6, 12.4, 46.6, 18, 4.4, ('wood_light', 4))
+    v.box(26, 7, 8, 28, 9, 26, ('iron', 4)); v.box(25, 6, 24, 29, 10, 28, ('wood', 3)); v.box(25, 6, 6, 29, 10, 9, ('wood', 3))
+    v.ell(26, 10, 1, 7, 3.5, 2, ('wood_light', 4))
+
+
+@model('lumber_stack', 3, 2, 34, foot=[3, 1])
+def _(v):
+    """Sawn planks stacked to dry under a lean-to of hides on two posts."""
+    for k in range(6):
+        z = k * 3; c = ('wood_light', 3) if k % 2 else ('wood_light', 4)
+        v.box(4, 12, z, 44, 26, z + 2, c); v.box(4, 12, z + 2, 44, 26, z + 3, ('wood_dark', 2))
+    for x in (6, 22, 40): v.box(x, 10, 0, x + 2, 28, 1, ('bark_dark', 3))
+    for x in (3, 45): v.cyl(x, 26, 1.6, 0, 30, ('bark_dark', 3))
+    v.box(0, 4, 30, 48, 28, 32, ('leather', 3)); v.box(0, 26, 27, 48, 28, 30, ('leather', 2))
+    for x in range(2, 47, 8): v.box(x, 4, 32, x + 1, 28, 33, ('leather', 2))
+
+
+@model('cocoon_rack', 2, 1, 36, foot=[2, 1], glow=True, light='magic')
+def _(v):
+    """A rack of spun cocoons: silk the lurkers were made to spin, hung on a beam to cure, glowing faintly."""
+    for x in (3, 29): v.cyl(x, 8, 1.6, 0, 34, ('bark_dark', 3))
+    v.xcyl(1, 31, 8, 32, 1.4, ('bark', 3))
+    for x, z, h in ((8, 18, 7), (14, 20, 6), (20, 17, 8), (26, 19, 6)):
+        v.box(x, 8, z + h, x + 1, 9, 32, ('cloth_white', 4))
+        v.ell(x + .5, 8.5, z + h / 2, 2.6, 2.4, h / 2 + .5, ('cloth_white', 4)); v.ell(x + .5, 9.8, z + h / 2, 1.2, 1.0, h / 3, ('magic_teal', 4), glow=True)
+
+
+@model('silk_spools', 1, 1, 20, glow=True)
+def _(v):
+    """A spool stand: wound silk on wooden spools, the thread catching the light."""
+    v.box(2, 4, 0, 14, 12, 2, ('wood', 3))
+    for x, z, c in ((4, 2, ('cloth_white', 4)), (10, 2, ('magic_teal', 4)), (7, 9, ('cloth_white', 4))):
+        v.ycyl(5, 11, x + 1, z + 3, 3.2, c); v.ycyl(4.5, 5.5, x + 1, z + 3, 3.8, ('wood_light', 3)); v.ycyl(10.5, 11.5, x + 1, z + 3, 3.8, ('wood_light', 3))
+
+
+@model('log_sled', 2, 1, 18, foot=[2, 1])
+def _(v):
+    """A sled for dragging logs out of the wood, loaded and chained."""
+    v.box(2, 4, 0, 30, 6, 3, ('wood_dark', 3)); v.box(2, 11, 0, 30, 13, 3, ('wood_dark', 3)); v.rod((2, 5, 1), (0, 5, 5), 1, ('wood_dark', 3)); v.rod((2, 12, 1), (0, 12, 5), 1, ('wood_dark', 3))
+    for y, z in ((6, 6), (11, 6), (8.5, 11)): v.xcyl(3, 31, y, z, 3.2, ('bark', 3)); v.ycyl(y - 3, y + 3, 30, z, 3.0, ('wood_light', 4))
+    v.box(14, 3, 3, 16, 14, 15, ('iron', 3))
+
+
+@model('cage_spider', 2, 1, 32)
+def _(v):
+    """A cage of thick poles with a caught lurker inside, its legs pressed against the bars, webbing strung across the lid."""
+    v.box(1, 2, 0, 31, 15, 3, ('wood_dark', 3))
+    v.ell(16, 9, 9, 6, 4, 4.5, ('cloth_black', 3)); v.ell(10, 10, 9, 3, 3, 3, ('cloth_black', 3))
+    for (dx, dy) in ((-1, -1), (-1, 1), (1, -1), (1, 1)):
+        v.rod((16 + dx * 4, 9, 9), (16 + dx * 12, 9 + dy * 4, 4), .9, ('cloth_black', 2)); v.rod((16 + dx * 2, 9, 9), (16 + dx * 9, 9 + dy * 5, 15), .9, ('cloth_black', 2))
+    for x in (8, 11): v.box(x, 12.5, 10, x + 1, 13.5, 11, ('magic_red', 4))
+    for x in range(2, 31, 5): v.box(x, 13, 3, x + 1, 15, 25, ('bark_dark', 3)); v.box(x, 2, 3, x + 2, 4, 25, ('bark_dark', 3))
+    for y in (2, 13): v.box(1, y, 23, 31, y + 2, 26, ('bark', 3))
+    for x in (1, 29): v.box(x, 2, 23, x + 2, 15, 26, ('bark', 3))
+    for k in range(4): v.rod((2 + k * 9, 3, 26), (8 + k * 7, 14, 26), .7, ('cloth_white', 4))
+
+
+for _s in VSTYLES:
+    model('hall_' + _s, 7, 5, 84, foot=[7, 3])(hall(_s))
+    model('hut_round_' + _s, 3, 3, 50, foot=[3, 2])(hut_round(_s))
+    model('store_' + _s, 3, 3, 62, foot=[3, 2])(store(_s))
+    model('fence_' + _s, 1, 1, 18, foot=[1, 1])(fence(_s, 'x'))
+    model('fencev_' + _s, 1, 1, 18, foot=[1, 1])(fence(_s, 'y'))
+    model('spit_' + _s, 2, 1, 26, glow=True, light='campfire')(spit(_s))
+    model('pen_' + _s, 4, 3, 26, foot=[4, 3])(pen(_s))
 
 # ==================================================================== building and installing
 def build(names=None):

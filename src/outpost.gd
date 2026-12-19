@@ -248,15 +248,19 @@ static func _v_ground(w: World, b: String, key: String, V: Dictionary, t: Vector
 			var g: String = V_GROUND[ch]
 			if not kinds.has(g): kinds[g] = []
 			(kinds[g] as Array).append(y * W + x)
+			if ch == ".":                                            # grass: the zone's own ground, over whatever was laid here before (an old camp's yard)
+				if not kinds.has("nat"): kinds["nat"] = []
+				(kinds["nat"] as Array).append(y * W + x)
 			if ch == "=":                                            # a bridge's boards stand over water
 				if not kinds.has("water"): kinds["water"] = []
 				(kinds["water"] as Array).append(y * W + x)
 			w.cleared[((y0 + y) / 2) * World.N + (x0 + x) / 2] = true
-	for g in ["land", "soil", "sand", "path", "cobble", "water", "rock", "road"]:      # land first: the rest is laid over it, and a bridge over the water
+			if x >= 3 and y >= 3 and x < W - 3 and y < H - 3: w.kept[(y0 + y) * World.N + x0 + x] = true      # its edge is left to blend with what grows round it
+	for g in ["land", "nat", "soil", "sand", "path", "cobble", "water", "rock", "road"]:      # land first: the rest is laid over it, and a bridge over the water
 		if not kinds.has(g): continue
 		var m := PackedByteArray(); m.resize(W * H)
 		for i in kinds[g]: m[int(i)] = 1
-		w.plan_mask(x0, y0, W, H, m, g, int(w.rock_g[mini(maxi(0, w.order.find(b)), 10)]) if g == "rock" else -1)
+		w.plan_mask(x0, y0, W, H, m, String(DB.BIOME[b].ground) if g == "nat" else g, int(w.rock_g[mini(maxi(0, w.order.find(b)), 10)]) if g == "rock" else -1)
 	var folk := []; var chief := []; var chest := []; var gate := [0, H / 2]
 	for y in H:
 		var row: String = V.things[y] if y < (V.things as Array).size() else ""

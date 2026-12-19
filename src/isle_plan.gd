@@ -351,6 +351,7 @@ static func _put_at(w: World, id: String, t: Vector2i, mode: int, second := fals
 	if w.placed.has(i) or w.solid_extra.has(i):
 		if mode in [1, 2]: misses.append([cur, id, t, "taken by " + String(w.placed.get(i, "something's footing"))])
 		return false
+	if mode != 2 and w.kept.has(i): return false                      # 0.99.0: a village's own ground: only its map's pieces stand there
 	if mode != 2 and (not w._land(t) or w.plan_wet(t)):
 		if mode == 1: misses.append([cur, id, t, "water"])
 		return false

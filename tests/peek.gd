@@ -656,6 +656,11 @@ func _ready() -> void:
 			for q in w.pois.filter(func(x): return String(x.kind) == "outpost" and String(x.biome) == zb and x.get("village", false)):
 				if only8 != "" and String(q.key) != only8: continue
 				var nm := String(q.key); var c8 := Vector2(int(q.tx) * 16 + 8, int(q.ty) * 16 + 8)
+				if OS.get_cmdline_user_args().has("--dbg"):
+					var dt := Vector2i(int(q.tx) - 5, int(q.ty)); var hits := []
+					for st in w.plan_stamps.get((dt.y / World.BUCKET) * 1000 + dt.x / World.BUCKET, []):
+						if w._plan_in(st, dt.x, dt.y): hits.append([st.g, st.k, st.n])
+					print("DBG ", nm, " ground ", w.ground[dt.y * World.N + dt.x], " stamps ", hits, " gi soil ", w.gi.soil, " path ", w.gi.path)
 				p.position = c8; w.cam.reset_smoothing(); await wait(2.0)
 				hud.visible = false; w.cam.zoom = Vector2(0.5, 0.5); await wait(1.6); await shot("v98_%s_above" % nm); w.cam.zoom = Vector2.ONE; hud.visible = true
 				var ch: Array = q.get("chief", [0, -6])

@@ -71,6 +71,7 @@ var post_pois := []             # 0.97.0: the hostiles' outposts (Outpost), adde
 var post_more := []             # 0.98.0: what the outposts' villages hide (a chief's war chest), after the outposts themselves
 var placed := {}                # tile index -> prop id, set down by hand
 var cleared := {}               # 2 x 2 cell -> true: nothing grows here by chance
+var kept := {}                  # 0.99.0: tile -> true: inside a village, where nothing stands but what its map puts there
 var solid_extra := {}           # tile index -> true: under a landmark
 var pois := []
 var poi_tiles := {}
@@ -387,7 +388,7 @@ func generate(seed_: int) -> void:
 	for k in 11: rock_g[k] = int(gi[String(DB.DUNGEON[order[k]].wall)]); rock_ids[rock_g[k]] = true
 	ground.resize(N * NH); biome.resize(N * NH); solid.resize(N * NH); cgen.resize(CW * (NH / 16)); cgen.fill(0); solid.fill(0)
 	stamps.clear(); centers.clear(); pois.clear(); poi_tiles.clear(); blocks.clear(); zone = {}
-	plan_stamps.clear(); plan_n = 0; grottos = 0; plan_pois.clear(); post_pois.clear(); post_more.clear(); pig_patches.clear(); ore_beds.clear(); placed.clear(); cleared.clear(); solid_extra.clear()
+	plan_stamps.clear(); plan_n = 0; grottos = 0; plan_pois.clear(); post_pois.clear(); post_more.clear(); pig_patches.clear(); ore_beds.clear(); placed.clear(); cleared.clear(); kept.clear(); solid_extra.clear()
 	_build_map()                                                    # the lie of the land, one sample to every eight tiles: the chart, and what can be walked to
 	centers["city"] = CITY_MID
 	for nm in SMALL_AT: centers[nm] = _find_site(SMALL_AT[nm], 6); stamp_ellipse(centers[nm], 9, 7)
@@ -1176,7 +1177,7 @@ func plan_seg(a: Vector2, b: Vector2, r: float, g: String, cut := false, tier :=
 func plan_mask(x0: int, y0: int, w: int, h: int, m: PackedByteArray, g: String, rk := -1) -> void:
 	## 0.98.0: ground laid tile by tile from a drawn map (an outpost's village): m holds one byte for each tile of the w by h rect from (x0, y0),
 	## and every tile whose byte is not 0 is g. Nothing wanders: what was drawn is what is laid.
-	var st := {"k": 2, "g": g, "x0": x0, "y0": y0, "x1": x0 + w - 1, "y1": y0 + h - 1, "w": w, "m": m}
+	var st := {"k": 2, "g": g, "x0": x0, "y0": y0, "x1": x0 + w - 1, "y1": y0 + h - 1, "w": w, "m": m, "force": true}
 	if g == "rock": st["rk"] = rk if rk >= 0 else int(rock_g[0])
 	_file(st)
 
@@ -1240,7 +1241,7 @@ func _apply_plan(st: Dictionary, x0: int, y0: int) -> void:
 					elif wet: ground[i] = gi.bridge; solid[i] = solid[i] & ~1      # a road that meets water crosses it on boards
 					elif ground[i] != gi.bridge and ground[i] != gi.ice: ground[i] = gi.path
 				_:
-					if not wet and solid[i] & 4 == 0 and ground[i] != gi.path and ground[i] != gi.bridge: ground[i] = gi[g]
+					if not wet and solid[i] & 4 == 0 and (ground[i] != gi.path and ground[i] != gi.bridge or st.get("force", false)): ground[i] = gi[g]      # 0.98.0: a village's drawn ground goes over an old yard's path too
 
 func _apply_stamp(st: Dictionary, x0: int, y0: int) -> void:
 	for y in range(max(st.y0, y0), min(st.y1, y0 + 15) + 1):
