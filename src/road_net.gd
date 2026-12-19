@@ -95,8 +95,22 @@ static func drawn(w: World, b: String, c: Vector2i, list: Array, r: float, board
 			if stop: break
 			keep.append(z)
 		keep.reverse(); pts = keep
-	for k in pts.size() - 1: w.plan_seg(pts[k], pts[k + 1], R[3] if boards else r, "road", false, 3)
-	pieces.append({"zone": b, "a": pts[0], "z": pts[-1]})
+	var runs := [[]]                                              # 0.99.1: no part of it inside a village, whose own lanes and boards go there
+	for k in pts.size():
+		var n := 1 if k == 0 else maxi(1, ceili((pts[k] as Vector2).distance_to(pts[k - 1])))
+		for j in range(1 if k > 0 else 0, n + 1):
+			var q: Vector2 = pts[k] if k == 0 else (pts[k - 1] as Vector2).lerp(pts[k], j / float(n))
+			if w.village_rects.any(func(rc): return (rc as Rect2).has_point(q)):
+				if not (runs[-1] as Array).is_empty(): runs.append([])
+			else: (runs[-1] as Array).append(q)
+	for run in runs:
+		if run.size() < 2 or (run[0] as Vector2).distance_to(run[-1]) < 2.0: continue
+		var simple := [run[0]]                                    # the run as drawn: its own corners, not every step
+		for q in run.slice(1, -1):
+			if pts.any(func(o): return (o as Vector2).distance_to(q) < 0.5): simple.append(q)
+		simple.append(run[-1])
+		for k in simple.size() - 1: w.plan_seg(simple[k], simple[k + 1], R[3] if boards else r, "road", false, 3)
+		pieces.append({"zone": b, "a": simple[0], "z": simple[-1]})
 
 
 ## The grid one zone's roads are found on, and the finding of them.
@@ -175,7 +189,9 @@ class Grid extends RefCounted:
 		var posts: Array = w.post_pois.filter(func(q): return String(q.biome) == b)
 		for q in posts:                                           # 0.97.0: an outpost: the road comes up to its gate and goes no further in; an open camp, to its fire
 			var t := Vector2(int(q.tx), int(q.ty))
-			if q.get("village", false): _add(t + Vector2(int(q.gate[0]), int(q.gate[1])), 2, String(q.name), "camp", 3.0, Vector2.ZERO, Vector2(int(q.hw) + 1, int(q.hh) + 1))      # 0.98.0: to the edge of its map, where its own path comes in
+			if q.get("village", false):                            # 0.98.0: to the edge of its map, where its own path comes in
+				_add(t + Vector2(int(q.gate[0]), int(q.gate[1])), 2, String(q.name), "camp", 3.0)
+				wants[-1]["rect"] = Rect2(t.x - int(q.hw) + 1, t.y - int(q.hh) + 1, int(q.hw) * 2 - 2, int(q.hh) * 2 - 2)      # 0.99.1: no road crosses a village: the whole of it, whichever side its gate is on
 			elif Outpost.walled(String(q.key)): _add(t + Vector2(0, int(q.hh) + 2), 2, String(q.name), "camp", 3.0, Vector2.ZERO, Vector2(int(q.hw) + 2, int(q.hh) + 1.5))
 			else: _add(t + Vector2(0, int(q.hh)), 2, String(q.name), "camp", 4.0)
 		for pl in ZonePlan.PLACES.get(b, []):
@@ -184,6 +200,8 @@ class Grid extends RefCounted:
 			_add(pt, 2, String(pl[0]), "place", 16.0)
 		for pc in RoadNet.pieces:
 			if String(pc.zone) == b: _add(pc.a, 2, "a walk of boards", "boards", 2.0); wants[-1]["first"] = true; _add(pc.z, 2, "a walk of boards", "boards", 2.0)
+		var vr: Array = wants.filter(func(q): return q.has("rect")).map(func(q): return (q.rect as Rect2).grow(1.0))      # 0.99.1: whatever lies inside a village is reached by its own lanes, not a road through it
+		wants = wants.filter(func(q): return q.has("rect") or not vr.any(func(r): return (r as Rect2).has_point(Vector2(q.t))))
 
 	func note_served() -> void:
 		## What the roads lead to, for whoever checks them (when they were read from the file and not found here).
@@ -238,6 +256,12 @@ class Grid extends RefCounted:
 		for k in w.solid_extra:                                   # what stands here already: landmarks, the camps' palisades
 			var tx: int = int(k) % World.N; var ty: int = int(k) / World.N; var i := cell(Vector2(tx, ty))
 			if i >= 0: kind[i] = BLOCK
+		for q in wants:                                           # 0.99.1: a village is kept clear of roads, all of it
+			if not q.has("rect"): continue
+			var rc: Rect2 = q.rect
+			for y in range(maxi(0, int((rc.position.y - oy) / C) - 1), mini(H, int((rc.end.y - oy) / C) + 2)):
+				for x in range(maxi(0, int((rc.position.x - ox) / C) - 1), mini(W, int((rc.end.x - ox) / C) + 2)):
+					if rc.has_point(mid(y * W + x)): kind[y * W + x] = BLOCK
 		for q in wants:                                           # nobody walks through a camp or across a boss's ground: the way in is at the gate
 			var bl: Vector2 = q.block
 			if bl.x <= 0.0: continue

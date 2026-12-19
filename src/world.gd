@@ -71,6 +71,7 @@ var post_pois := []             # 0.97.0: the hostiles' outposts (Outpost), adde
 var post_more := []             # 0.98.0: what the outposts' villages hide (a chief's war chest), after the outposts themselves
 var placed := {}                # tile index -> prop id, set down by hand
 var cleared := {}               # 2 x 2 cell -> true: nothing grows here by chance
+var village_rects := []         # 0.99.1: each village's map, in tiles, known before anything of its zone is laid (no drawn boards run through one)
 var kept := {}                  # 0.99.0: tile -> true: inside a village, where nothing stands but what its map puts there
 var solid_extra := {}           # tile index -> true: under a landmark
 var pois := []
@@ -388,7 +389,7 @@ func generate(seed_: int) -> void:
 	for k in 11: rock_g[k] = int(gi[String(DB.DUNGEON[order[k]].wall)]); rock_ids[rock_g[k]] = true
 	ground.resize(N * NH); biome.resize(N * NH); solid.resize(N * NH); cgen.resize(CW * (NH / 16)); cgen.fill(0); solid.fill(0)
 	stamps.clear(); centers.clear(); pois.clear(); poi_tiles.clear(); blocks.clear(); zone = {}
-	plan_stamps.clear(); plan_n = 0; grottos = 0; plan_pois.clear(); post_pois.clear(); post_more.clear(); pig_patches.clear(); ore_beds.clear(); placed.clear(); cleared.clear(); kept.clear(); solid_extra.clear()
+	plan_stamps.clear(); plan_n = 0; grottos = 0; plan_pois.clear(); post_pois.clear(); post_more.clear(); pig_patches.clear(); ore_beds.clear(); placed.clear(); cleared.clear(); kept.clear(); village_rects.clear(); solid_extra.clear()
 	_build_map()                                                    # the lie of the land, one sample to every eight tiles: the chart, and what can be walked to
 	centers["city"] = CITY_MID
 	for nm in SMALL_AT: centers[nm] = _find_site(SMALL_AT[nm], 6); stamp_ellipse(centers[nm], 9, 7)

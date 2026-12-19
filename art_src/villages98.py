@@ -29,21 +29,64 @@ class Map:
         for y in range(max(0, y0), min(s.h, y1 + 1)):
             for x in range(max(0, x0), min(s.w, x1 + 1)): s.g[y][x] = ch
 
+    def noise(s, x, y, f=0.35, k=0):
+        """Smooth noise from -1 to 1 over the map, the same every time for this village: for edges that wander the way ground does."""
+        h = (sum(map(ord, s.key)) * 7 + k * 131) % 997
+        return (math.sin(x * f * 0.91 + h) * 0.5 + math.sin(y * f * 1.13 + h * 1.7) * 0.5 + math.sin((x + y) * f * 0.61 + h * 0.3) * 0.6
+                + math.sin((x - y) * f * 1.43 + h * 2.1) * 0.4) / 2.0
+
     def ell(s, ch, cx, cy, rx, ry, rough=0.0, seed=0):
+        """A blob of ground round a middle: its edge wanders in and out in a few slow swells, never a polygon (0.99.1)."""
+        amp = min(0.07 + rough * 1.6, 1.2 / min(rx, ry)) if min(rx, ry) >= 3 else rough * 0.8      # a big ring of rock wanders a tile, not a quarter of its size
+        ph = [(seed * 2.3 + k * 1.9) % math.tau for k in range(4)]
         for y in range(s.h):
             for x in range(s.w):
-                n = (math.sin(x * 1.7 + seed) + math.cos(y * 1.3 + seed * 2)) * rough
-                if ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1.0 + n: s.g[y][x] = ch
+                dx, dy = (x - cx) / rx, (y - cy) / ry
+                a = math.atan2(dy, dx)
+                rr = 1.0 + amp * (0.55 * math.sin(2 * a + ph[0]) + 0.3 * math.sin(3 * a + ph[1]) + 0.2 * math.sin(5 * a + ph[2]) + 0.12 * math.sin(7 * a + ph[3]))
+                if dx * dx + dy * dy <= rr * rr: s.g[y][x] = ch
 
-    def path(s, ch, pts, r=1.0):
-        """A path along a line of points, r tiles either side of its middle."""
-        for (ax, ay), (bx, by) in zip(pts, pts[1:]):
-            L = max(1, int(math.hypot(bx - ax, by - ay) * 3))
-            for i in range(L + 1):
-                t = i / L; px = ax + (bx - ax) * t; py = ay + (by - ay) * t
-                for y in range(int(py - r - 1), int(py + r + 2)):
-                    for x in range(int(px - r - 1), int(px + r + 2)):
-                        if 0 <= x < s.w and 0 <= y < s.h and (x - px) ** 2 + (y - py) ** 2 <= r * r: s.g[y][x] = ch
+    def ring(s, ch, x0, y0, x1, y1, w, rad=4.0, inner=None):
+        """A band w tiles wide round a rounded rectangle (a moat, a ditch), its inner and outer edges wandering a little."""
+        for y in range(s.h):
+            for x in range(s.w):
+                qx = max(x0 + rad - x, 0, x - (x1 - rad)); qy = max(y0 + rad - y, 0, y - (y1 - rad))
+                d = math.hypot(qx, qy) - rad                                  # how far outside the rounded rectangle
+                inside_x = min(x - x0, x1 - x); inside_y = min(y - y0, y1 - y)
+                if d <= 0: d = -min(inside_x, inside_y) if qx == 0 and qy == 0 else d
+                n = s.noise(x, y, 0.3, 3) * 0.7
+                if -0.5 + n <= d <= w - 0.5 + n * 0.8:
+                    s.g[y][x] = ch
+                elif inner and d < -0.5 + n: s.g[y][x] = inner
+
+    def path(s, ch, pts, r=1.0, wobble=0.18):
+        """A path through a line of points, r tiles either side of its middle: drawn as one smooth curve through them (a Catmull-Rom
+        spline, so a lane bends at a corner instead of turning on a point), its width breathing a little along its length (0.99.1)."""
+        P = [pts[0]] + list(pts) + [pts[-1]]
+        samp = []
+        for i in range(1, len(P) - 2):
+            p0, p1, p2, p3 = P[i - 1], P[i], P[i + 1], P[i + 2]
+            L = max(2, int(math.hypot(p2[0] - p1[0], p2[1] - p1[1]) * 4))
+            for j in range(L + (1 if i == len(P) - 3 else 0)):
+                t = j / L; t2 = t * t; t3 = t2 * t
+                px = 0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3)
+                py = 0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)
+                samp.append((px, py))
+        if len(pts) == 1: samp = [pts[0]]
+        for (px, py) in samp:
+            rr = r * (1.0 + wobble * s.noise(px, py, 0.5, 7)) if r >= 0.9 else r
+            for y in range(int(py - rr - 1), int(py + rr + 2)):
+                for x in range(int(px - rr - 1), int(px + rr + 2)):
+                    if 0 <= x < s.w and 0 <= y < s.h and (x - px) ** 2 + (y - py) ** 2 <= rr * rr: s._lay(ch, x, y)
+
+    def _lay(s, ch, x, y):
+        if ch == '=':                                                      # boards go down only over water (the map's or the world's); on land it is a path
+            s.g[y][x] = '=' if (s.g[y][x] in '~^=' or (s.g[y][x] in ' .,:s' and s.wet(x, y))) else (':' if s.g[y][x] in '.,s' else s.g[y][x])
+        else: s.g[y][x] = ch
+
+    def bridge(s, pts, r=0.8):
+        """Boards over the water along a curve, and a path where it reaches land at either end."""
+        s.path('=', pts, r, 0.0)
 
     def rows(s, ch, rows):
         """Ground drawn by hand: rows of text from the top left, a space leaves the tile as it is."""
@@ -52,12 +95,18 @@ class Map:
                 if c != ' ': s.g[dy][dx] = ch if c == 'x' else c
 
     def shore(s, ch, r=2.5, over='.'):
-        """A strip of `ch` along the world's water, r tiles deep (a beach, a muddy bank)."""
+        """A strip of `ch` along the world's water (a beach, a muddy bank): as deep as r where the ground is low, thinning to nothing in
+        places, and fading out before the map's edge so it never stops in a straight line (0.99.1)."""
         if not s.nat: return
         wet = [(x, y) for y in range(s.h) for x in range(s.w) if s.nat[y][x] == '~']
+        R = int(r) + 2
         for y in range(s.h):
             for x in range(s.w):
-                if s.g[y][x] in over and not s.wet(x, y) and any((x - a) ** 2 + (y - b) ** 2 <= r * r for a, b in wet if abs(a - x) <= r and abs(b - y) <= r): s.g[y][x] = ch
+                if s.g[y][x] not in over or s.wet(x, y): continue
+                edge = min(x, y, s.w - 1 - x, s.h - 1 - y)
+                rr = r * (0.75 + 0.45 * s.noise(x, y, 0.4, 5)) * min(1.0, max(0.0, (edge - 1.5) / 4.0))
+                if rr <= 0.4: continue
+                if any((x - a) ** 2 + (y - b) ** 2 <= rr * rr for a, b in wet if abs(a - x) <= R and abs(b - y) <= R): s.g[y][x] = ch
 
     # ---- what stands
     def put(s, ch, *pts):
@@ -73,6 +122,10 @@ class Map:
             s.t[y][x] = ch
 
     def write(s):
+        for y in range(s.h):                                               # its edge: the world's own ground, in a band that wanders, so no straight line shows (0.99.1)
+            for x in range(s.w):
+                edge = min(x, y, s.w - 1 - x, s.h - 1 - y)
+                if s.g[y][x] == '.' and edge < 2.5 + 1.8 * s.noise(x, y, 0.33, 9): s.g[y][x] = ' '
         if s.nat:                                                           # grass is not laid over the world's own water and rock: they stay
             for y in range(s.h):
                 for x in range(s.w):
@@ -306,7 +359,7 @@ def forest_thornkeep():
     m.ell(':', 31, 25, 6, 3.4); m.path(':', [(25, 25), (15, 22), (10, 18)], 0.9); m.path(':', [(37, 25), (47, 22), (51, 17)], 0.9)
     m.path(':', [(26, 29), (18, 32)], 0.8); m.path(':', [(36, 29), (44, 32)], 0.8)
     # ---- the gate in the gap, and the towers on the rock either side
-    m.put('G', (31, 39)); m.put('T', (28, 36), (34, 36), (8, 21), (54, 21), (36, 6))
+    m.put('G', (31, 39)); m.put('T', (28, 36), (34, 36), (8, 21), (54, 21), (36, 7))
     # ---- the hall on its flags, the war chest, the clan's banners and totems
     m.put('L', (31, 12)); m.put('C', (36, 13)); m.put('B', (31, 16)); m.put('n', (24, 8), (38, 8)); m.put('I', (27, 16), (35, 16)); m.put('u', (25, 14), (37, 14))
     m.put('O', (31, 25)); m.put('e', (27, 25), (35, 25)); m.put('U', (26, 22), (36, 22))
@@ -322,7 +375,7 @@ def forest_thornkeep():
                    (22, 43), (15, 44), (8, 42), (2, 37), (0, 29), (1, 21), (0, 13), (3, 7), (25, 0), (37, 1)):
         m.put('A' if (x + y) % 3 else 'a', (x, y))
     for (x, y) in ((4, 4), (58, 9), (57, 40), (5, 40), (35, 44), (27, 44), (20, 2), (44, 3)): m.put('z', (x, y))
-    for (x, y) in ((3, 16), (59, 26), (10, 43), (52, 44), (28, 1), (34, 2)): m.put('v', (x, y))
+    for (x, y) in ((3, 16), (59, 26), (10, 43), (52, 44), (28, 1), (40, 0)): m.put('v', (x, y))
     m.put('i', (29, 41), (33, 41))
     # ---- what makes it lived in: tents for those without a hut, the drill yard, wood, and what is left lying about
     m.put('N', (38, 31), (25, 33))
@@ -648,11 +701,11 @@ def coast_fort():
     hall where the barracks were, tents in the yard, the guns on what is left of the walls, and the cages by the flooded corner."""
     m = Map('coast_fort', 60, 44, 'The Drowned Fort', chief='f2 Commodore Bilgewater', legend=dict(COAST))
     m.fill('.', 0, 0, 59, 43)
-    m.fill('~', 7, 4, 52, 38); m.fill('.', 10, 7, 49, 35)              # the moat, all round the fort, the sea let into it
+    m.ring('~', 11, 8, 48, 34, 3.2, 5.0, inner='.')                     # the moat, all round the fort, the sea let into it
     m.ell('~', 46, 31, 6, 5, 0.1, 3)                                    # where the south-east corner fell in and flooded
     m.fill('s', 10, 7, 49, 35); m.fill('o', 12, 9, 47, 33)              # the yard: old paving, sand blown over its edges
     m.ell('~', 46, 31, 6, 5, 0.1, 3)
-    m.fill('=', 28, 36, 31, 39)                                         # the bridge to the gate
+    m.bridge([(29.5, 41), (29.5, 34)], 1.6)                              # the bridge to the gate
     m.path(':', [(29.5, 43), (29.5, 40)], 1.3)
     m.fill('s', 4, 0, 55, 3); m.fill('s', 4, 39, 55, 43)
     # ---- the broken walls along the moat's inner edge
@@ -744,8 +797,8 @@ def swamp_coven():
     m.fill('k', 46, 13, 58, 20)                                           # the hall's platform
     m.fill('r', 20, 8, 29, 12)                                            # the chapel's old floor, where it still shows
     m.path(':', [(30, 43), (30, 28)], 1.3); m.path(':', [(30, 18), (26, 13)], 1.0); m.path(':', [(36, 23), (46, 18)], 1.0)
-    m.path(':', [(24, 23), (14, 20)], 0.8); m.fill('=', 4, 19, 14, 19)   # the boardwalk over the west pool
-    m.path(':', [(34, 26), (40, 30)], 0.8); m.fill('=', 40, 33, 50, 33)  # and over the south-east one
+    m.path(':', [(24, 23), (14, 20)], 0.8); m.bridge([(2, 20), (8, 18.6), (15, 19.6)], 0.75)   # the boardwalk over the west pool
+    m.path(':', [(34, 26), (40, 30), (40, 33)], 0.8); m.bridge([(39, 33.4), (45, 32.4), (52, 33.6)], 0.75)  # and over the south-east one
     # ---- the chapel, sinking
     m.put('3', (24, 10)); m.put('7', (18, 11), (32, 9)); m.put('&', (21, 13), (28, 13)); m.put('1', (25, 14))
     # ---- the circle
@@ -785,10 +838,10 @@ def swamp_pumps():
     m.shore(',', 3.0)
     m.ell(',', 27, 22, 11, 9, 0.08, 4)                                    # the dried bed behind the pumps
     m.path('~', [(30, 21), (22, 20), (14, 20)], 0.9)                       # the ditch the pumped water runs down
-    m.fill('=', 21, 18, 21, 22)
+    m.bridge([(21.5, 16.5), (21, 20), (21.5, 23.5)], 0.75)
     m.fill('k', 6, 5, 20, 12)                                             # the hall's rise of planks
     m.path(':', [(30, 45), (30, 32), (24, 26), (13, 14)], 1.3); m.path(':', [(24, 26), (33, 16), (36, 13)], 1.0); m.path(':', [(30, 34), (36, 40), (44, 43)], 0.9)
-    m.fill('=', 21, 31, 22, 37)                                           # boards over the south-west pool's arm
+    m.bridge([(22, 29.5), (21.4, 33.5), (22.2, 38.5)], 0.85)              # boards over the south-west pool's arm
     # ---- the pumps along the lake's shore
     m.put('9', (32, 20), (33, 27), (32, 14)); m.put('l', (28, 12), (30, 30)); m.put('K', (29, 25))
     # ---- the hall on its rise
@@ -826,8 +879,10 @@ def swamp_stilts():
     m.fill('k', 8, 5, 22, 12)
     m.path(':', [(30, 0), (30, 20), (36, 23), (43, 23)], 1.3); m.path(':', [(30, 12), (21, 10)], 1.0); m.path(':', [(30, 20), (14, 25), (8, 27)], 0.9)
     m.path(':', [(32, 21), (38, 32), (44, 34)], 0.9)
-    m.fill('=', 44, 23, 51, 24); m.fill('=', 51, 18, 52, 30); m.fill('=', 47, 30, 52, 31); m.fill('=', 45, 34, 47, 39)      # boardwalks out over the shallows
-    m.fill('=', 8, 30, 13, 31)
+    m.bridge([(42, 23.5), (47, 23), (51.5, 23.6)], 0.8); m.bridge([(51.6, 16.5), (51.2, 23.5), (51.8, 30.6)], 0.8)      # boardwalks out over the shallows
+    m.bridge([(51.5, 30.8), (47, 30.4), (45.6, 33)], 0.8); m.bridge([(45.6, 33), (46.2, 36.5), (45.8, 40)], 0.8)
+    m.bridge([(51.5, 26.4), (56, 26.6), (60, 26.4)], 0.8)                  # on to the edge of the village, where the old boards to Grinjaw's isle begin
+    m.bridge([(6.5, 30.8), (10, 30.2), (14.5, 30.8)], 0.75)
     # ---- the stilt huts out on the water, and the hunters' boats
     m.put('Y', (55, 18), (56, 29), (48, 29), (46, 40), (4, 32)); m.put('@', (49, 21), (54, 33)); m.put('6', (50, 28), (53, 22), (47, 37))      # (the old boards out to Grinjaw's isle run along row 26: kept clear)
     # ---- the hall
@@ -1339,7 +1394,7 @@ def volcanic_roost():
     m = Map('volcanic_roost', 64, 46, 'The Drake Roost', chief='f2 Roost-Master Scorchwing', legend=dict(VOLCANIC))
     m.fill('.', 0, 0, 63, 45)
     m.path('^', [(14, 45), (18, 34), (26, 28), (40, 27), (50, 22), (63, 20)], 1.2)          # the lava channel
-    m.fill('=', 30, 26, 32, 29); m.fill('=', 45, 22, 47, 26); m.fill('=', 17, 34, 20, 36)
+    m.bridge([(31, 23.5), (31, 31)], 1.3); m.bridge([(45.6, 19.5), (46.6, 27)], 1.3); m.bridge([(14.5, 35.6), (22, 35)], 1.3)
     for (cx, cy) in ((14, 23), (30, 36), (50, 34)): m.ell('o', cx, cy, 6, 3.6)              # the yards of black stone
     m.fill('o', 25, 6, 39, 13)
     m.path(':', [(31, 45), (31, 40), (31, 28), (31, 14)], 1.3); m.path(':', [(31, 20), (14, 20)], 0.9); m.path(':', [(31, 20), (54, 17)], 0.9)
@@ -1372,12 +1427,12 @@ def volcanic_forge():
     the mine road. The smiths' huts stand outside the channel, the forge-master's hall at the north."""
     m = Map('volcanic_forge', 64, 46, 'The Cinder Forge', chief='f2 Forge-Master Hammerhand', legend=dict(VOLCANIC))
     m.fill('.', 0, 0, 63, 45)
-    m.ell('^', 31, 26, 15, 9.4); m.ell('o', 31, 26, 12.6, 7.2)           # the ring of lava round the forge island
-    m.fill('=', 30, 33, 33, 36); m.fill('=', 15, 25, 19, 27); m.fill('=', 43, 25, 47, 27)
+    m.ell('^', 31, 26, 15, 9.4, 0.0, 4); m.ell('o', 31, 26, 12.6, 7.2, 0.0, 4)           # the ring of lava round the forge island
+    m.bridge([(31.5, 31.5), (31.5, 38)], 1.5); m.bridge([(12, 26), (21, 26)], 1.3); m.bridge([(41, 26), (50, 26)], 1.3)
     m.fill('o', 24, 5, 38, 12)
     m.path(':', [(31, 45), (31, 36)], 1.3); m.path(':', [(31, 17), (31, 13)], 1.2); m.path(':', [(15, 26), (4, 26)], 1.0); m.path(':', [(47, 26), (60, 26)], 1.0)
     m.ell('o', 31, 17, 3, 1.4)
-    m.fill('=', 30, 16, 33, 18)
+    m.bridge([(31.5, 14), (31.5, 20.5)], 1.5)
     # ---- the forges on their island, the anvils, the slag
     m.put('9', (25, 25), (37, 25)); m.put('8', (22, 29), (28, 29), (34, 29), (40, 29)); m.put('0', (20, 24), (42, 24)); m.put('Q', (31, 23))
     m.put('+', (24, 31), (38, 31)); m.put('l', (31, 30))
@@ -1458,7 +1513,7 @@ def crystal_mine():
     m.fill('o', 6, 26, 20, 32)
     m.path(':', [(32, 45), (32, 24), (32, 16)], 1.3); m.path(':', [(32, 30), (6, 30)], 1.0); m.path(':', [(32, 30), (58, 30)], 1.0)
     # ---- the cut: the mine's mouth, the cranes on its rim, the crystal heaps, the carts
-    m.put('3', (32, 8)); m.put('9', (15, 19), (50, 19)); m.put('7', (20, 14), (42, 15), (26, 17), (38, 17)); m.put('+', (28, 12), (37, 12), (24, 16))
+    m.put('3', (32, 8)); m.put('9', (16, 20), (50, 19)); m.put('7', (20, 14), (42, 15), (26, 17), (38, 17)); m.put('+', (28, 12), (37, 12), (24, 16))
     m.put('5', (16, 11), (47, 10), (44, 12)); m.put('6', (18, 9), (15, 14)); m.put('q', (22, 9), (42, 9))
     # ---- the street: the foreman's hall, the cutters' houses, the soul bench
     m.put('L', (13, 30)); m.put('C', (18, 31)); m.put('B', (13, 33)); m.put('U', (7, 27), (19, 27)); m.put('I', (8, 32), (18, 32))

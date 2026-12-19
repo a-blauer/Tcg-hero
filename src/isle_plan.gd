@@ -175,6 +175,11 @@ static func lay_feats(w: World, b: String, feats: Array, c: Vector2i, rng: Rando
 	var K: float = World.PLAN_K
 	var at := func(x, y) -> Vector2i: return c + Vector2i(roundi(x), roundi(y))
 	var sc := func(_x, _y) -> float: return 1.0
+	if stages.has(0):
+		for f in feats:                                              # 0.99.1: where the villages will be, before any of the zone is laid
+			if String(f[0]) != "post": continue
+			var V := Outpost.village(String(f[1]))
+			if not V.is_empty(): w.village_rects.append(Rect2(Vector2(at.call(f[2], f[3])) - Vector2(int(V.w) / 2, int(V.h) / 2), Vector2(int(V.w), int(V.h))))
 	for stage in stages:                                           # the ground first (water, rock, yards), then what is arranged on it, then what is merely strewn about, which fits round the rest
 		# (0.88.0: the trails out from statues and lairs, cut before any rock since 0.67.0, are RoadNet's footpaths now)
 		var strewn: bool = stage == 2

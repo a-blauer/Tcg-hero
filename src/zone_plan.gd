@@ -94,7 +94,7 @@ const DRAWN := {
 			["haunt", 620, 900, 100, {"calm": true}], ["haunt", 640, 560, 34, {"calm": true}],
 			# ---- the Goblin Hedges and Hedge Row: patrols out of the camp
 			["wood", ["bush_green", "bush_green", "bush_berry", "tree_oak0"], 664, 690, 44, 16, 60], ["wood", ["bush_green", "tree_oak1"], 716, 640, 14, 40, 40], ["wood", ["bush_green", "bush_dark"], 520, 690, 40, 22, 70],
-			["post", "meadow_hedgerow", 520, 692], ["haunt", 520, 692, 64, {"foe": "f1", "n": [2, 3]}], ["cache", 452, 716, 1],
+			["post", "meadow_hedgerow", 512, 696], ["haunt", 520, 692, 64, {"foe": "f1", "n": [2, 3]}], ["cache", 438, 716, 1],
 			# ---- the Elderwood: oaks standing thick, a glade in the middle of it, and something old living at the far end
 			["wood", OAKS, 300, 330, 120, 60, 1300], ["wood", OAKS, 240, 440, 120, 60, 1300], ["wood", OAKS, 420, 440, 70, 60, 700], ["wood", ["tree_oak0", "tree_oak1", "bush_green", "fern"], 170, 520, 70, 40, 420],
 			["scatter", ["fern", "mushrooms", "fallen_log", "stump"], 280, 400, 150, 110, 90],
@@ -109,7 +109,7 @@ const DRAWN := {
 			["ring", ["menhir0", "menhir1"], 622, 182, 12, 8, 7], ["shrine", 622, 180, "crit"], ["strew", ["flower_y", "flower_w", "flower_r", "grass"], 620, 190, 120, 70, 260],
 			["scatter", ["rock_stone", "grass"], 520, 120, 50, 30, 30], ["haunt", 620, 190, 118, {"foe": "mA", "n": [3, 4]}], ["cache", 432, 112, 1],
 			# ---- the Goblin Lookout in the north-east: the hedge goblins' fort, where the caged creatures are kept and their souls are jarred (0.97.0)
-			["post", "meadow_lookout", 1000, 150], ["cache", 1080, 150, 2],
+			["post", "meadow_lookout", 1010, 152], ["cache", 1080, 150, 2],
 			# ---- the Quiet Dell: nothing hunts here
 			["wood", OAKS, 1150, 226, 30, 10, 60], ["strew", ["flower_w", "flower_y", "flower_b", "flower_r", "flower_glow"], 1150, 120, 30, 42, 190], ["ring", "tree_blossom0", 1150, 110, 22, 30, 16],
 			["shrine", 1150, 104, "atk"], ["cache", 1176, 70, 3], ["rare", "Whitecrown", "clover_stag", 1136, 150], ["haunt", 1150, 120, 60, {"calm": true}],

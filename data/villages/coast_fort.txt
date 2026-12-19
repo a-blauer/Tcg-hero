@@ -25,50 +25,50 @@ legend I anchor
 legend + barrel_stack
 legend 2 crates2
 ground
-|....ssssssssssssssssssssssssssssssssssssssssssssssssssss....|
-|....ssssssssssssssssssssssssssssssssssssssssssssssssssss....|
-|....ssssssssssssssssssssssssssssssssssssssssssssssssssss....|
-|....ssssssssssssssssssssssssssssssssssssssssssssssssssss....|
-|.......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.......|
-|.......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.......|
-|.......~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.......|
-|.......~~~ssssssssssssssssssssssssssssssssssssssss~~~.......|
-|.......~~~ssssssssssssssssssssssssssssssssssssssss~~~.......|
-|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
-|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
-|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
-|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
-|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
-|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
-|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
-|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
-|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
-|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
-|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
-|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
-|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
-|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
-|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
-|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
-|.......~~~ssooooooooooooooooooooooooooooooooooooss~~~.......|
-|.......~~~ssooooooooooooooooooooooooooooooooooo~ss~~~.......|
-|.......~~~ssooooooooooooooooooooooooooooooo~~~~~~s~~~.......|
-|.......~~~ssoooooooooooooooooooooooooooooo~~~~~~~~~~~.......|
-|.......~~~ssoooooooooooooooooooooooooooo~~~~~~~~~~~~~.......|
-|.......~~~ssoooooooooooooooooooooooooooo~~~~~~~~~~~~~.......|
-|.......~~~ssoooooooooooooooooooooooooooo~~~~~~~~~~~~~.......|
-|.......~~~ssooooooooooooooooooooooooooooo~~~~~~~~~~~~.......|
-|.......~~~ssooooooooooooooooooooooooooooo~~~~~~~~~~~~.......|
-|.......~~~sssssssssssssssssssssssssssssss~~~~~~~~~~~~.......|
-|.......~~~sssssssssssssssssssssssssssssssss~~~~~~~~~~.......|
-|.......~~~~~~~~~~~~~~~~~~~~~====~~~~~~~~~~~~~~~~~~~~~.......|
-|.......~~~~~~~~~~~~~~~~~~~~~====~~~~~~~~~~~~~~~~~~~~~.......|
-|.......~~~~~~~~~~~~~~~~~~~~~====~~~~~~~~~~~~~~~~~~~~~.......|
-|....ssssssssssssssssssssssssssssssssssssssssssssssssssss....|
-|....ssssssssssssssssssssssssssssssssssssssssssssssssssss....|
-|....ssssssssssssssssssssssssssssssssssssssssssssssssssss....|
-|....ssssssssssssssssssssssssssssssssssssssssssssssssssss....|
-|....ssssssssssssssssssssssssssssssssssssssssssssssssssss....|
+|    ssssssssssssssssssssssssssssssssssssssssssssssssssss    |
+|    ssssssssssssssssssssssssssssssssssssssssssssssssssss    |
+|    ssssssssssssssssssssssssssssssssssssssssssssssssssss..  |
+|    ssssssssssssssssssssssssssssssssssssssssssssssssssss..  |
+|    .....................................................   |
+|    .............................~~~~~~~.................   |
+|    .........~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~..........    |
+|    ......ssssssssssssssssssssssssssssssssssssssss......    |
+|    ......ssssssssssssssssssssssssssssssssssssssss......    |
+|    ......ssooooooooooooooooooooooooooooooooooooss......    |
+|    ......ssooooooooooooooooooooooooooooooooooooss.......   |
+|   ......~ssooooooooooooooooooooooooooooooooooooss~......   |
+|   ......~ssooooooooooooooooooooooooooooooooooooss~......   |
+|  .......~ssooooooooooooooooooooooooooooooooooooss~......   |
+|  .......~ssooooooooooooooooooooooooooooooooooooss~.......  |
+|  .......~ssooooooooooooooooooooooooooooooooooooss~.......  |
+|  .......~ssooooooooooooooooooooooooooooooooooooss~.......  |
+|  .......~ssooooooooooooooooooooooooooooooooooooss~.......  |
+|   ......~ssooooooooooooooooooooooooooooooooooooss~.......  |
+|   ......~ssooooooooooooooooooooooooooooooooooooss~.......  |
+|   ......~ssooooooooooooooooooooooooooooooooooooss~......   |
+|    .....~ssooooooooooooooooooooooooooooooooooooss~......   |
+|    .....~ssooooooooooooooooooooooooooooooooooooss~......   |
+|    .....~ssooooooooooooooooooooooooooooooooooooss~......   |
+|    .....~ssooooooooooooooooooooooooooooooooooooss~......   |
+|    .....~ssooooooooooooooooooooooooooooooooooooss~......   |
+|   ......~ssooooooooooooooooooooooooooooooooooooss~.......  |
+|   ......~ssoooooooooooooooooooooooooooooo~~~~~oss~.......  |
+|   ......~ssoooooooooooooooooooooooooooo~~~~~~~~~~~~......  |
+|   ......~ssoooooooooooooooooooooooooooo~~~~~~~~~~~~......  |
+|   ......~ssoooooooooooooooooooooooooooo~~~~~~~~~~~~~.....  |
+|   ......~ssoooooooooooooooooooooooooooo~~~~~~~~~~~~~.....  |
+|   .......ssooooooooooooooooooooooooooooo~~~~~~~~~~~~.....  |
+|    ......ssoooooooooooooooooooooooooooooo~~~~~~~~~~~.....  |
+|    ......ssssssssssssssssss::::sssssssssss~~~~~~~~~.....   |
+|    ......ssssssssssssssssss::::sssssssssss~~~~~~~~......   |
+|    ..........~~~~~~~~~~~~~~====~~~~~~~~~~~~~~...........   |
+|    ........................::::.....~~~.................   |
+|    ........................::::.........................   |
+|    ssssssssssssssssssssssssssssssssssssssssssssssssssss.   |
+|    ssssssssssssssssssssssssssssssssssssssssssssssssssss.   |
+|    ssssssssssssssssssssssssssssssssssssssssssssssssssss    |
+|    ssssssssssssssssssssssssssssssssssssssssssssssssssss    |
+|    ssssssssssssssssssssssssssssssssssssssssssssssssssss    |
 things
 |                                                            |
 |                a                           A               |

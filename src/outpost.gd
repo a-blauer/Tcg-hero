@@ -244,6 +244,10 @@ static func _v_ground(w: World, b: String, key: String, V: Dictionary, t: Vector
 		var row: String = V.ground[y]
 		for x in mini(W, row.length()):
 			var ch := row[x]
+			if x >= 3 and y >= 3 and x < W - 3 and y < H - 3:          # 0.99.1: the inside, whatever its ground, grows nothing by chance; its edge blends with what is round it
+				w.kept[(y0 + y) * World.N + x0 + x] = true; w.cleared[((y0 + y) / 2) * World.N + (x0 + x) / 2] = true
+			elif y < (V.things as Array).size() and x < String(V.things[y]).length() and String(V.things[y])[x] != " ":
+				w.cleared[((y0 + y) / 2) * World.N + (x0 + x) / 2] = true      # nor where the map sets something down at its edge
 			if ch == " " or not V_GROUND.has(ch): continue
 			var g: String = V_GROUND[ch]
 			if not kinds.has(g): kinds[g] = []
@@ -255,7 +259,6 @@ static func _v_ground(w: World, b: String, key: String, V: Dictionary, t: Vector
 				if not kinds.has("water"): kinds["water"] = []
 				(kinds["water"] as Array).append(y * W + x)
 			w.cleared[((y0 + y) / 2) * World.N + (x0 + x) / 2] = true
-			if x >= 3 and y >= 3 and x < W - 3 and y < H - 3: w.kept[(y0 + y) * World.N + x0 + x] = true      # its edge is left to blend with what grows round it
 	for g in ["land", "nat", "soil", "sand", "ruin_floor", "planks", "path", "cobble", "water", "lava", "ice", "rock", "road"]:      # land first: the rest is laid over it, and a bridge over the water
 		if not kinds.has(g): continue
 		var m := PackedByteArray(); m.resize(W * H)

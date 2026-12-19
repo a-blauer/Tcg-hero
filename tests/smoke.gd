@@ -10303,6 +10303,16 @@ func _villages99() -> void:
 		for o in w.pois:
 			if o != q and not o.has("lock") and String(o.kind) != "sight" and absi(int(o.tx) - int(q.tx)) <= int(q.hw) and absi(int(o.ty) - int(q.ty)) <= int(q.hh): inside_v9.append("%s in %s" % [o.kind, q.key])
 	check(miss_v9.is_empty() and inside_v9.is_empty(), "every piece of every village stands where its map puts it, and nothing else the zones set down lands inside one (%s %s)" % [str(miss_v9.slice(0, 4)), str(inside_v9)])
+	var through_v9 := {}                                              # 0.99.1: no road or track runs through a village: each ends at its gate
+	for key in w.plan_stamps:
+		for st in w.plan_stamps[key]:
+			if String(st.g) != "road" or int(st.k) != 1: continue
+			for k_v9 in 9:
+				var pt_v9 := Vector2(st.ax, st.ay) + Vector2(st.vx, st.vy) * (k_v9 / 8.0); var ip := Vector2i(roundi(pt_v9.x), roundi(pt_v9.y))
+				if w.kept.has(ip.y * World.N + ip.x):
+					for q in posts_v9:
+						if absi(ip.x - int(q.tx)) < int(q.hw) and absi(ip.y - int(q.ty)) < int(q.hh): through_v9[String(q.key)] = "%d,%d tier %d" % [ip.x - int(q.tx), ip.y - int(q.ty), int(st.get("t", -1))]
+	check(through_v9.is_empty(), "no road or track runs through a village: each comes up to its gate and stops (%s)" % str(through_v9))
 	var chests_v9: Array = w.pois.filter(func(q): return String(q.kind) == "chest" and String(q.get("lock", "")).begins_with("chief_"))
 	check(chests_v9.size() == 36 and chests_v9.all(func(q): return String(q.get("look", "")) == "chest_war"), "each village keeps its chief's war chest, locked (%d)" % chests_v9.size())
 	# nothing grows in a village but what its map puts there

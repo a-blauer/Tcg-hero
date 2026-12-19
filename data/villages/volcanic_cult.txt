@@ -20,50 +20,50 @@ legend Q cauldron
 legend & bone_pile
 legend 1 bones
 ground
-|............................................................|
-|............................................................|
-|............................................................|
-|............................................................|
-|............................................................|
-|............................................................|
-|......,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,......|
-|......,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,......|
-|......,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,......|
-|......oooooooooooooooooooooooooooooooooooooooooooooooo......|
-|......oooooooooooooooooooooooooooooooooooooooooooooooo......|
-|......oooooooooooooooooooooooooooooooooooooooooooooooo......|
-|......oooooooooooooooooooooooooooooooooooooooooooooooo......|
-|......oooooooooooooooooooooooooooooooooooooooooooooooo......|
-|......oooooooooooooooooooooooooooooooooooooooooooooooo......|
-|......oooooooooooooooooooooooooooooooooooooooooooooooo......|
-|......ooooooooooooooooooooorrrrrrroooooooooooooooooooo......|
-|......oooooooooooooooooorrrrrrrrrrrrrooooooooooooooooo......|
-|......ooooooooooooooooorrrrrrrrrrrrrrroooooooooooooooo......|
-|......oooooooooooooooorrrrrrrr^rrrrrrrrooooooooooooooo......|
-|......ooooooooooooooorrrrrr^^^^^^^rrrrrroooooooooooooo......|
-|......ooooooooooooooorrrrr^^^^^^^^^rrrrroooooooooooooo......|
-|......ooooooooooooooorrrr^^^^^^^^^^^rrrroooooooooooooo......|
-|......ooooooooooooooorrrrr^^^^^^^^^rrrrroooooooooooooo......|
-|......ooooooooooooooorrrrrr^^^^^^^rrrrrroooooooooooooo......|
-|......oooooooooooooooorrrrrrrr^rrrrrrrrooooooooooooooo......|
-|......ooooooooooooooooorrrrrrrrrrrrrrroooooooooooooooo......|
-|......oooooooooooooooooorrrrrrrrrrrrrooooooooooooooooo......|
-|......ooooooooooooooooooooorrrrrrroooooooooooooooooooo......|
-|......oooooooooooooooooooooooooooooooooooooooooooooooo......|
-|......oooooooooooooooooooooooooooooooooooooooooooooooo......|
-|......oooooooooooooooooooooooooooooooooooooooooooooooo......|
-|......oooooooooooooooooooooooooooooooooooooooooooooooo......|
-|......oooooooooooooooooooooooooooooooooooooooooooooooo......|
-|......oooooooooooooooooooooooooooooooooooooooooooooooo......|
-|......oooooooooooooooooooooooo:ooooooooooooooooooooooo......|
-|......ooooooooooooooooooooooo:::oooooooooooooooooooooo......|
-|......ooooooooooooooooooooooo:::oooooooooooooooooooooo......|
-|.............................:::............................|
-|.............................:::............................|
-|.............................:::............................|
-|.............................:::............................|
-|.............................:::............................|
-|.............................:::............................|
+|                                                            |
+|                                                            |
+|                      ....                   .......        |
+|    .........................         .................     |
+|   .....................................................    |
+|   .....................................................    |
+|   ...,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,..    |
+|   ...,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,..    |
+|   ...,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,..    |
+|   ...oooooooooooooooooooooooooooooooooooooooooooooooo..    |
+|  ....oooooooooooooooooooooooooooooooooooooooooooooooo..    |
+|  ....oooooooooooooooooooooooooooooooooooooooooooooooo..    |
+|  ....oooooooooooooooooooooooooooooooooooooooooooooooo..    |
+|  ....oooooooooooooooooooooooooooooooooooooooooooooooo..    |
+|  ....oooooooooooooooooooooooooooooooooooooooooooooooo..    |
+|  ....oooooooooooooooooooooooooooooooooooooooooooooooo..    |
+|  ....oooooooooooooooooooorrrrrrrooooooooooooooooooooo...   |
+|  ....oooooooooooooooooorrrrrrrrrrrooooooooooooooooooo...   |
+|  ....oooooooooooooooorrrrrrrrrrrrrrrroooooooooooooooo...   |
+|  ....oooooooooooooooorrrrrrr^^rrrrrrrrooooooooooooooo...   |
+|  ....ooooooooooooooorrrrr^^^^^^^^rrrrrroooooooooooooo...   |
+|  ....ooooooooooooooorrrrr^^^^^^^^^rrrrroooooooooooooo...   |
+|   ...ooooooooooooooorrrrr^^^^^^^^^^rrrroooooooooooooo...   |
+|   ...ooooooooooooooorrrrr^^^^^^^^^rrrrroooooooooooooo...   |
+|   ...oooooooooooooooorrrrr^^^^^^^rrrrrroooooooooooooo...   |
+|   ...ooooooooooooooooorrrrrrrrrrrrrrrrooooooooooooooo...   |
+|   ...oooooooooooooooooorrrrrrrrrrrrrroooooooooooooooo...   |
+|   ...ooooooooooooooooooorrrrrrrrrrrrooooooooooooooooo...   |
+|   ...ooooooooooooooooooooorrrrrrrrooooooooooooooooooo...   |
+|   ...oooooooooooooooooooooooooooooooooooooooooooooooo...   |
+|   ...oooooooooooooooooooooooooooooooooooooooooooooooo...   |
+|   ...oooooooooooooooooooooooooooooooooooooooooooooooo...   |
+|   ...oooooooooooooooooooooooooooooooooooooooooooooooo...   |
+|   ...oooooooooooooooooooooooooooooooooooooooooooooooo...   |
+|   ...oooooooooooooooooooooooooooooooooooooooooooooooo...   |
+|   ...oooooooooooooooooooooooo:ooooooooooooooooooooooo...   |
+|   ...ooooooooooooooooooooooo:::oooooooooooooooooooooo..    |
+|   ...ooooooooooooooooooooooo:::oooooooooooooooooooooo..    |
+|   ..........................:::........................    |
+|   ..........................:::......................      |
+|   ..........       .....    :::  ..................        |
+|       ...                   :::                            |
+|                             :::                            |
+|                             :::                            |
 things
 |                                                            |
 | A                                                        A |
