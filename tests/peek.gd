@@ -868,6 +868,74 @@ func _ready() -> void:
 			var wait_m := 0
 			while wait_m < fps_m * 3: await get_tree().process_frame; wait_m += 1
 		p.auto_aim = Vector2.ZERO; hud.visible = true
+	if only_has("m102"):                                               # 1.0.2: discovered cards, the imbue grid and its reveal, reprints and the market, proofs, packs, letters
+		var pb = null; var box = null
+		for bb in G.state.buildings:
+			if String(bb.type) == "card_press": pb = bb
+			if String(bb.type) == "mailbox": box = bb
+		if pb == null:
+			pb = {"uid": G.uid(), "type": "card_press", "lvl": 2, "fit": [], "tx": 0, "ty": 0, "rot": 0}; G.state.buildings.append(pb)
+		G.state.items["paper"] = 40
+		for k in ["ink_c", "ink_m", "ink_y", "ink_k"]: G.state.items[k] = 400
+		G.state.packs.clear()
+		var zs := ["meadow", "forest", "coast", "autumn", "swamp", "desert"]
+		for i in 34: G.state.packs.append({"b": zs[i % zs.size()], "g": 1 + (i * 7 % 5) if i % 3 != 0 else 1})
+		G.imbue_only = "creature"
+		hud.open(BuildingWindow.new(hud, pb)); await wait(0.5); await shot("m102_press_imbue"); _size("press imbue", hud.window)
+		hud.window.imbue_sel = "coast:3"; hud.window.rebuild(); await wait(0.4); await shot("m102_press_imbue_coast"); hud.close_window(false)
+		G.imbue_only = ""
+		var got: Array = G.imbue_cards("meadow", 1, 5)
+		hud.open(PackReveal.new(hud, got, "meadow", 1, pb)); await wait(0.4); await shot("m102_reveal_ready"); hud.window._advance()
+		var took := false
+		for i in 200:
+			await wait(0.03)
+			if not hud.window is PackReveal: break
+			if not took and not hud.window.pops.is_empty() and float(hud.window.pops[0][1]) > 0.25: await shot("m102_reveal_found"); took = true
+			if hud.window.stage == "done": await wait(0.3); await shot("m102_reveal_done"); break
+		print("M102 found in reveal: ", took)
+		hud.close_window(false)
+		G.state.items["paper"] = 9
+		var all_c: Array = G.imbue_all_cards()
+		hud.open(PackReveal.new(hud, all_c, String(all_c[0].ess[0]), int(all_c[0].ess[1]), pb)); await wait(0.4); await shot("m102_all_ready"); hud.window._advance()
+		var mid := false
+		for i in 400:
+			await wait(0.03)
+			if not mid and hud.window.made >= 3: await shot("m102_all_mid"); mid = true
+			if hud.window.stage == "done": await wait(0.4); await shot("m102_all_done"); break
+		hud.close_window(false)
+		# the market: a week of selling, one card sold over and over
+		G.state.items["paper"] = 30
+		for i in 12: G.state.packs.append({"b": "meadow", "g": 1 + i % 3})
+		var keys: Array = G.reprint_forms().filter(func(k): return not String(k).begins_with("s:"))
+		keys.sort_custom(func(a, b2): return G.card_value(G.key_card(String(a))) > G.card_value(G.key_card(String(b2))))
+		var flood: String = String(keys[0])
+		for d in 6:
+			for j in (3 if d >= 2 else 0): G.market_sold(G.key_card(flood))
+			if keys.size() > 2: G.market_sold(G.key_card(String(keys[2])))
+			G.state.day = int(G.state.day) + 1; G.market_day()
+		for j in 4: G.market_sold(G.key_card(flood))
+		print("M102 flooded ", flood, " demand ", G.demand(flood), " hist ", G.price_history(flood))
+		hud.open(BuildingWindow.new(hud, pb)); hud.window.press_tab = "Reprint"; hud.window.rebuild(); await wait(0.5); await shot("m102_reprint"); _size("reprint", hud.window)
+		hud.window.rp_sel = flood; hud.window.rebuild(); await wait(0.4); await shot("m102_reprint_flooded")
+		hud.window.rp_sort = "demand"; hud.window.rebuild(); await wait(0.4); await shot("m102_reprint_demand")
+		print("M102 assorted plan ", G.assorted_plan(10))
+		hud.window.press_tab = "Proofs"; hud.window.rebuild(); await wait(0.5); await shot("m102_proofs"); _size("proofs", hud.window)
+		hud.window.press_tab = "Make cards"; hud.window.rebuild(); await wait(0.5); await shot("m102_press_after"); hud.close_window(false)
+		hud.open(MenuWindow.new(hud, "Cards")); await wait(0.4); hud.window.cards_view = "Spells and utility"; hud.window.rebuild(); await wait(0.4); await shot("m102_cards_spells"); _size("cards spells", hud.window)
+		hud.window.cards_view = "Proofs"; hud.window.rebuild(); await wait(0.4); await shot("m102_cards_proofs"); _size("cards proofs", hud.window); hud.close_window(false)
+		hud.open(MenuWindow.new(hud, "Codex")); await wait(0.5); await shot("m102_codex"); _size("codex", hud.window); hud.close_window(false)
+		# the Letter Box: market price and a tip
+		G.state["rep"] = 4000; G.state.erase("order_day")
+		var ords: Array = G.orders()
+		for o in ords.slice(0, 2): var ic: Dictionary = G.make_inst(String(o.sp), 3, 1.0); ic["v"] = int(o.v); G.make_card(ic, "essence")
+		if box != null: hud.open(BuildingWindow.new(hud, box)); await wait(0.5); await shot("m102_letters"); _size("letters", hud.window); hud.close_window(false)
+		# the Pack Sealer: five Commons and a Rare
+		for i in 6:
+			var ip: Dictionary = G.make_inst(G.roll_species("meadow"), 3, 1.0); ip["v"] = 0 if i < 5 else 2; ip["mods"] = []; G.make_card(ip, "essence")
+		var ps := {"uid": G.uid(), "type": "pack_sealer", "lvl": 1, "fit": [], "tx": 0, "ty": 0, "rot": 0}; G.state.buildings.append(ps)
+		hud.open(BuildingWindow.new(hud, ps)); await wait(0.5); await shot("m102_sealer"); _size("sealer", hud.window); hud.close_window(false)
+		var md := {"uid": G.uid(), "type": "mail_desk", "lvl": 1, "fit": [], "tx": 0, "ty": 0, "rot": 0}; G.state.buildings.append(md)
+		hud.open(BuildingWindow.new(hud, md)); await wait(0.5); await shot("m102_mail"); _size("mail", hud.window); hud.close_window(false)
 	if want("spellline"):                                              # 0.58.0: spell cards on the line: the press with the switch, the reveal, a run by hand, the Cards page
 		var pb = null
 		for bb in G.state.buildings:

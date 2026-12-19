@@ -820,45 +820,241 @@ func essence_luck(strength: int) -> float:
 	return float(DB.ESSENCE_LUCK[min(5, strength)]) * (1.25 if hall_has(8) else 1.0)
 const ARCHIVE_KEEP := 0.2       # and the Archive: one sheet in five is imbued without using up its essence
 
-# ------------------------------------------------------------------ the Master Press: reprints of cards you have printed before
-const REPRINT_WORTH := 0.6
-const REPRINTS := false          # 0.61.1: the Master Press no longer makes proofs without essence. Reprints made before keep their worth.
-func reprint_fee(sp: String, v: int) -> int:
-	## The plate: a quarter of what the reprint will sell for, so a rarer form costs more to plate and every reprint still pays.
-	if hall_has(6): return 0                                             # the Archive keeps every plate
-	return Coin.q(value_of({"sp": sp, "v": v, "mods": [], "lvl": 1, "gen": 0}, "essence") * REPRINT_WORTH * 0.25)
+# ------------------------------------------------------------------ 1.0.2: discovered cards, reprints, and the card market
+## A card is discovered the first time its essence is imbued: a creature in one form, or a spell or utility card. Until then it is hidden in the
+## Cards pages and the Codex. Any card you have discovered can be reprinted at the Card Press: one sheet of paper and one essence of the card's own
+## kind (its zone's, of its rarity; any zone's for a spell). A reprint is the card itself, with no traits and no luck: you choose it, essence decides nothing.
+const REPRINT_WORTH := 0.6       # what a reprint made before 0.61.1 (with no essence) sells for, as a share. New reprints are worth the full price.
+var just_found := {}             # the uids of cards whose imbue discovered them, for the reveal to call out. Not saved.
 func mark_printed(sp: String, v: int) -> void:
 	var pr: Dictionary = state.get("printed", {})
 	if not pr.has(sp): pr[sp] = [false, false, false, false, false]
 	pr[sp][v] = true; state["printed"] = pr
 func printed(sp: String, v: int) -> bool:
-	## Whether a card of this creature in this form has ever been made here. A card in the binder counts, for shops opened before the record was kept.
+	## Whether this creature in this form has been discovered. For shops opened before the record was kept, a card in the binder that came
+	## from essence counts, read once into the record; so does a boss's card, which no essence makes, once you have it (see make_card).
+	if not state.has("printed_read"):
+		state["printed_read"] = true
+		for c in state.cards:
+			if c.has("spell") or not DB.species.has(String(c.sp)): continue
+			if String(c.get("grade", "")) == "essence" or String(DB.species[c.sp].biome) == "boss": mark_printed(String(c.sp), int(c.v))
 	var pr: Dictionary = state.get("printed", {})
-	if pr.has(sp) and bool(pr[sp][v]): return true
-	for c in state.cards:
-		if String(c.sp) == sp and int(c.v) == v and String(c.get("grade", "")) == "essence": return true
-	return false
+	return pr.has(sp) and bool(pr[sp][v])
+func discovered(sp: String, v: int) -> bool: return printed(sp, v)
+func spell_found(id: String) -> bool:
+	## Whether this spell or utility card has been discovered: imbued once, or one of it is yours (the starting cards, and saves from before 1.0.2).
+	if not state.has("found_spells"): state["found_spells"] = {}
+	if not state.has("spells_read"):                                  # read once from what you own: the starting cards, and saves from before 1.0.2
+		state["spells_read"] = true; _spells_moved()
+		for c in state.cards:
+			if c.has("spell"): state.found_spells[String(c.spell)] = true
+	return bool(state.found_spells.get(id, false))
+func mark_spell_found(id: String) -> void:
+	if not state.has("found_spells"): state["found_spells"] = {}
+	state.found_spells[id] = true
+func key_found(key: String) -> bool:
+	if key.begins_with("s:"): return Ring.SPELLS.has(key.substr(2)) and spell_found(key.substr(2))
+	var p := key.split(":"); return p.size() == 2 and DB.species.has(String(p[0])) and printed(String(p[0]), int(p[1]))
+func found_count() -> Array:
+	## [forms discovered, forms there are] over every creature essence can make, and spells: [found, of].
+	var n := 0; var of := 0
+	for sp in DB.species_list:
+		if String(DB.species[sp].biome) == "boss" or not DB.by_biome.has(String(DB.species[sp].biome)): continue
+		for v in 5:
+			of += 1
+			if printed(String(sp), v): n += 1
+	var sn := 0
+	for id in Ring.shown_order():
+		if spell_found(String(id)): sn += 1
+	return [n, of, sn, Ring.shown_order().size()]
+
 func reprint_forms() -> Array:
-	## Every design the Master Press can reprint, as [creature, form], island by island.
+	## Every card that can be reprinted, as keys ("sp:v" for a creature in a form, "s:id" for a spell or utility card), zone by zone.
 	var out := []
-	for b in DB.BIOMES:
+	for b in DB.BIOMES + ["cave", "ruin"]:
 		for sp in DB.by_biome.get(b, []):
 			for v in 5:
-				if printed(String(sp), v): out.append([String(sp), v])
+				if printed(String(sp), v): out.append("%s:%d" % [sp, v])
+	for id in Ring.shown_order():
+		if spell_found(String(id)): out.append("s:" + String(id))
 	return out
-func reprint_why(sp: String, v: int) -> String:
-	if not REPRINTS: return "Only essence makes cards now."      # 0.61.1: every card needs its essence
-	if not has_building("master_press"): return "Needs a Master Press."
-	if not printed(sp, v): return "You have never printed this card."
-	if count("paper") < 1: return "Needs 1 paper."
-	if funds() < Coin.q(reprint_fee(sp, v)): return "Needs %s gold for the plate." % Coin.s(reprint_fee(sp, v))
+func key_card(key: String) -> Dictionary:
+	## A plain card for a market key: what a reprint of it would be, for pricing and showing.
+	if key.begins_with("s:"):
+		var id := key.substr(2); return {"spell": id, "sp": String(DB.species.keys()[0]), "v": spell_rarity(id), "mods": [], "lvl": 1, "grade": "essence", "gen": 0, "bond": 0, "bonus": 1.0}
+	var p := key.split(":"); var sp := String(p[0]); var bio := String(DB.species[sp].biome)
+	return {"sp": sp, "v": int(p[1]), "mods": [], "lvl": max(1, level_of(bio if DB.BIOMES.has(bio) else state.start_biome)), "grade": "essence", "gen": 0, "bond": 0, "bonus": 1.0}
+func reprint_essence(key: String) -> Dictionary:
+	## The essence a reprint takes, as {"b": zone or "" for any zone, "g": strength}: a creature's own zone, of the card's rarity; a spell, any zone.
+	var c := key_card(key)
+	if c.has("spell"): return {"b": "", "g": int(c.v) + 1}
+	return {"b": String(DB.species[c.sp].biome), "g": int(c.v) + 1}
+func reprint_stock(key: String) -> int:
+	## How much essence of the kind a reprint takes is in stock.
+	var e := reprint_essence(key); var n := 0
+	for p in state.get("packs", []):
+		if int(p.g) == int(e.g) and (String(e.b) == "" or String(p.b) == String(e.b)): n += 1
+	return n
+func reprint_essence_words(key: String) -> String:
+	var e := reprint_essence(key)
+	if String(e.b) == "": return "%s essence from any zone" % String(DB.ESSENCE[int(e.g)])
+	return "%s %s essence" % [String(DB.biome_info(String(e.b)).name) if DB.BIOMES.has(String(e.b)) else "Underground", String(DB.ESSENCE[int(e.g)])]
+func reprint_why(key: String) -> String:
+	## Why this card cannot be reprinted now, or "".
+	if not key_found(key): return "You have not discovered this card."
+	if reprint_stock(key) < 1: return "Needs 1 %s." % reprint_essence_words(key)
+	if paper_ready() < 1: return "Needs a sheet of paper. Make paper at the Paper Vat."
 	return ""
-func reprint(sp: String, v: int) -> bool:
-	## A proof of a card made before, with no essence: it joins the line to be printed and cut like any other, and is marked as a reprint.
-	if reprint_why(sp, v) != "" or not pay({"gold": reprint_fee(sp, v)}): return false
-	var pq := take_lot("paper", 1)
-	var card := {"uid": uid(), "sp": sp, "v": v, "mods": [], "lvl": 1, "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": REPRINT_WORTH, "mint": false, "art": rng.randi() % 10000, "reprint": true}
-	line().append({"c": card, "st": 0, "qs": [pq, 0.0, 0.0, 0.0]}); state.stats["reprints"] = int(state.stats.get("reprints", 0)) + 1; changed.emit(); return true
+func reprint(key: String, n := 1) -> Array:
+	## Up to n proofs of a discovered card, each from one sheet and one essence of its kind. They join the line to be printed and cut like any other.
+	## Returns the cards-to-be. For a spell, the essence of whichever zone you hold most of is used.
+	var out := []
+	for i in n:
+		if reprint_why(key) != "": break
+		var e := reprint_essence(key); var at := -1; var counts := {}
+		for p in state.packs:
+			if int(p.g) == int(e.g) and (String(e.b) == "" or String(p.b) == String(e.b)): counts[String(p.b)] = int(counts.get(String(p.b), 0)) + 1
+		var best_b := ""
+		for b in counts:
+			if best_b == "" or int(counts[b]) > int(counts[best_b]): best_b = String(b)
+		for k in state.packs.size():
+			if int(state.packs[k].g) == int(e.g) and String(state.packs[k].b) == best_b: at = k; break
+		if at < 0: break
+		var used: Dictionary = state.packs[at]; state.packs.remove_at(at); var pp := take_paper(); var pq: float = pp[0]
+		if hall_has(6) and rng.randf() < ARCHIVE_KEEP: state.packs.append({"b": used.b, "g": int(used.g)})
+		var card := key_card(key); var bonus := (1.1 if has_study("press") else 1.0) * (1.15 if has_relic("volcanic") else 1.0)
+		card.merge({"uid": uid(), "stall": false, "show": false, "bonus": snappedf(bonus if not card.has("spell") else 1.0, 0.01), "mint": false, "art": rng.randi() % 10000, "reprint": true, "ess": [String(used.b), int(used.g)]}, true)
+		if int(pp[1]) > 0: card["magic"] = int(pp[1])
+		line().append({"c": card, "st": 0, "qs": [pq, 0.0, 0.0, 0.0]}); state.stats.pressed += 1; state.stats["reprints"] = int(state.stats.get("reprints", 0)) + 1
+		out.append(card); note("opened")
+	if not out.is_empty(): tip("proof", "A proof. Print it at the Card Press, then cut it."); changed.emit()
+	return out
+
+func assorted_plan(n: int) -> Array:
+	## 1.0.2: "Assorted, high demand": up to n reprints chosen for you from the essence and paper in stock, the dearest on today's market first.
+	## Each copy already chosen counts against its card as a sale would, so the run spreads over several cards rather than flooding one.
+	## Returns the keys in the order they would be printed.
+	var stock := {}                                                   # essence in hand, by "zone:strength", as it will be spent
+	for p in state.get("packs", []): var k0 := "%s:%d" % [String(p.b), int(p.g)]; stock[k0] = int(stock.get(k0, 0)) + 1
+	var cands := []
+	for k in reprint_forms():
+		var c := key_card(String(k)); cands.append([String(k), float(card_value(c)), sale_weight(c), reprint_essence(String(k))])
+	var plan := []; var extra := {}; var paper := paper_ready()
+	for i in n:
+		if paper < 1: break
+		var best := -1; var best_v := 0.0; var best_b := ""
+		for j in cands.size():
+			var e: Dictionary = cands[j][3]; var from := ""
+			if String(e.b) != "":
+				if int(stock.get("%s:%d" % [String(e.b), int(e.g)], 0)) > 0: from = String(e.b)
+			else:
+				var most := 0
+				for k1 in stock:
+					var pr := String(k1).split(":")
+					if int(pr[1]) == int(e.g) and int(stock[k1]) > most: most = int(stock[k1]); from = String(pr[0])
+			if from == "": continue
+			var key: String = cands[j][0]
+			var v: float = float(cands[j][1]) * maxf(DEMAND_FLOOR, trend(key) / (1.0 + glut_of(key) + float(extra.get(key, 0.0))))
+			if v > best_v: best_v = v; best = j; best_b = from
+		if best < 0: break
+		var bk: String = cands[best][0]; var eg := int(cands[best][3].g)
+		plan.append(bk); extra[bk] = float(extra.get(bk, 0.0)) + float(cands[best][2]); paper -= 1
+		var sk := "%s:%d" % [best_b, eg]; stock[sk] = int(stock[sk]) - 1
+	return plan
+func reprint_assorted(n: int) -> Array:
+	## Reprints the assorted plan. Returns the cards-to-be, least valuable first.
+	var out := []
+	for k in assorted_plan(n): out.append_array(reprint(String(k), 1))
+	out.sort_custom(func(a, c): return card_value(a) < card_value(c)); return out
+
+# ---- the card market. Every card has its own demand. Selling copies of one card fills the market for it: its price falls, and customers
+# pass it over more often, so it sells slower. The market drains day by day. Each card's demand also drifts on its own over a week or two,
+# and a few cards each week are sought after by collectors.
+const SAT_DRAIN := 0.72          # each morning, how much of a card's glut is left
+const DEMAND_FLOOR := 0.3        # a flooded card still fetches this share of its worth
+const HOT_ODDS := 4              # out of 100: the chance a card is sought after in a given week
+const HOT_BOOST := 0.35
+func mkey(card: Dictionary) -> String: return ("s:" + String(card.spell)) if card.has("spell") else "%s:%d" % [String(card.sp), int(card.v)]
+func card_market() -> Dictionary:
+	## {market key: {"sat": glut, "n": sold today, "h": glut each of the last days, "w": sold each of the last days}}
+	if not state.has("card_market"): state["card_market"] = {}
+	return state.card_market
+func sale_weight(card: Dictionary) -> float:
+	## How much one sale fills the market for that card: the rarer and dearer the card, the fewer buyers there are for it, so the more each sale counts.
+	var v := clampi(int(card.v), 0, 4); var worth: float = float(spell_value(String(card.spell))) if card.has("spell") else float(card_value(card))
+	return 0.05 + 0.06 * v + 0.025 * log(1.0 + maxf(worth, 0.0) / 50.0) / log(2.0)
+func glut_of(key: String) -> float: return float(card_market().get(key, {}).get("sat", 0.0))
+func hot(key: String, day := -1) -> bool:
+	if day < 0: day = int(state.day)
+	return absi(hash([int(state.seed), key, int(day / 7), "hot"])) % 100 < HOT_ODDS
+func trend(key: String, day := -1) -> float:
+	## How keen buyers are on this card on a given day, before any glut: a slow swell and ebb of up to 15% either way, and the weeks it is sought after.
+	if day < 0: day = int(state.day)
+	var h := absi(hash([int(state.seed), key, "trend"])); var period := 6.0 + float(h % 9); var phase := float((h / 9) % 628) / 100.0
+	return (1.0 + 0.15 * sin(phase + float(day) * TAU / period)) * ((1.0 + HOT_BOOST) if hot(key, day) else 1.0)
+func demand(key: String) -> float:
+	## The share of its worth a card fetches today: its trend, pulled down by how much of it has been sold lately.
+	return maxf(DEMAND_FLOOR, trend(key) / (1.0 + glut_of(key)))
+func demand_of(card: Dictionary) -> float: return demand(mkey(card))
+func market_price(card: Dictionary) -> int:
+	## What a card fetches on the market today: its worth times its demand. Its suggested retail price.
+	return Coin.q(float(card_value(card)) * demand_of(card))
+func pass_odds(card: Dictionary) -> float:
+	## The chance a customer who could take this card passes it over, because they have seen plenty of it lately.
+	return clampf(glut_of(mkey(card)) * 0.45, 0.0, 0.8)
+func passes(card: Dictionary) -> bool:
+	var o := pass_odds(card); return o > 0.0 and not sure_sale and rng.randf() < o
+func market_sold(card: Dictionary, share := 1.0) -> void:
+	## A copy of this card has been sold: the market for it fills. share is less than 1 for sales far away (by blimp, to other towns' shops).
+	var k := mkey(card); var m := card_market(); var e: Dictionary = m.get(k, {"sat": 0.0, "n": 0, "h": []})
+	e.sat = float(e.sat) + sale_weight(card) * share; e.n = int(e.get("n", 0)) + 1; e["day"] = int(state.day); m[k] = e
+func market_day() -> void:
+	## A new morning: each card's glut drains, and yesterday's is kept for the price history (the last seven days).
+	var m := card_market()
+	for k in m.keys():
+		var e: Dictionary = m[k]; var h: Array = e.get("h", [])
+		h.append(snappedf(float(e.sat), 0.001))
+		while h.size() > 7: h.pop_front()
+		e.h = h; e.sat = float(e.sat) * SAT_DRAIN
+		var wk: Array = e.get("w", []); wk.append(int(e.get("n", 0)))
+		while wk.size() > 7: wk.pop_front()
+		e["w"] = wk; e.n = 0
+		if float(e.sat) < 0.005 and h.all(func(x): return float(x) < 0.005) and wk.all(func(x): return int(x) == 0): m.erase(k)
+	var hots := []                                                   # the cards collectors are after this week, among those you have discovered
+	if int(state.day) % 7 == 0 or not state.has("hot_told"):
+		for k in reprint_forms():
+			if hot(String(k)): hots.append(String(k))
+		state["hot_told"] = int(state.day)
+		if not hots.is_empty():
+			var names := hots.slice(0, 3).map(func(k): return card_name_of(String(k)))
+			news.emit("Collectors are after %s this week." % and_list(names), "star")
+func sold_week(key: String) -> int:
+	## How many copies of this card were sold in the last seven days, today's included.
+	var e: Dictionary = card_market().get(key, {}); var n := int(e.get("n", 0))
+	for x in e.get("w", []).slice(-6): n += int(x)
+	return n
+func price_history(key: String) -> Array:
+	## What a plain copy of this card fetched each of the last seven days, today last.
+	var base := float(card_value(key_card(key))); var e: Dictionary = card_market().get(key, {}); var h: Array = e.get("h", []); var out := []
+	for i in 7:
+		var d := int(state.day) - 6 + i; var s := 0.0
+		if i == 6: s = glut_of(key)
+		else:
+			var j := h.size() - (6 - i)
+			s = float(h[j]) if j >= 0 and j < h.size() else 0.0
+		out.append(int(round(base * maxf(DEMAND_FLOOR, trend(key, d) / (1.0 + s)))))
+	return out
+func demand_word(key: String) -> Array:
+	## [a word for how the market stands for this card, the theme colour for it].
+	var r := demand(key)
+	if hot(key) and glut_of(key) < 0.3: return ["Sought after", "Gold"]
+	if r >= 1.08: return ["Strong", "Good"]
+	if r >= 0.9: return ["Steady", ""]
+	if r >= 0.65: return ["Soft", "Warn"]
+	return ["Flooded", "Bad"]
+func card_name_of(key: String) -> String:
+	if key.begins_with("s:"): return String(Ring.SPELLS[key.substr(2)].name)
+	var c := key_card(key); return "%s %s" % [String(DB.RARITY[int(c.v)]), String(DB.form_name(String(c.sp), int(c.v)))]
 
 func mark_seen(sp: String, v: int) -> void:
 	if not state.codex.has(sp): state.codex[sp] = [false, false, false, false, false]
@@ -973,14 +1169,16 @@ func _imbue_roll(biome: String, strength: int) -> Dictionary:
 # 0.88.0: island boosters (two essence of a completed zone sealed into a pack) are gone: a booster pack is sealed from cards you printed.
 var imbue_only := ""            # for tests: "creature" or "spell" makes every sheet that kind
 const SPELL_SHARE := 0.25       # 0.60.0: one sheet in four takes the shape of a spell or utility card; you do not choose
-func imbue_all() -> int:
-	## 0.89.0: imbues a sheet with every essence in stock, weakest first, until the paper runs out. Returns how many proofs were made.
-	var made := 0
+func imbue_all() -> int: return imbue_all_cards().size()
+func imbue_all_cards() -> Array:
+	## 0.89.0: imbues a sheet with every essence in stock, weakest first, until the paper runs out. 1.0.2: returns the cards-to-be, least valuable
+	## first, so the reveal can show every one of them (each remembers its essence, for the colour).
+	var out := []
 	var stacks: Array = essence_stacks(); stacks.sort_custom(func(x, y): return int(x.g) < int(y.g))
 	for st in stacks:
 		if paper_ready() < 1: break
-		made += imbue_cards(String(st.b), int(st.g), int(st.n)).size()
-	return made
+		out.append_array(imbue_cards(String(st.b), int(st.g), int(st.n)))
+	out.sort_custom(func(a, c): return card_value(a) < card_value(c)); return out
 func imbue_cards(biome: String, strength: int, n: int) -> Array:
 	## Imbues up to n sheets of paper, each with one essence of the given kind. The creature takes shape on the sheet: a proof, which joins the line to be
 	## printed and cut. Returns the cards-to-be, least valuable first, so the best comes last.
@@ -1002,6 +1200,8 @@ func imbue_cards(biome: String, strength: int, n: int) -> Array:
 		var card := {"uid": uid(), "sp": inst.sp, "v": int(inst.v), "mods": inst.mods.duplicate(), "lvl": int(inst.lvl), "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": snappedf(bonus, 0.01), "mint": false, "art": rng.randi() % 10000}
 		if int(pp[1]) > 0: card["magic"] = int(pp[1])
 		line().append({"c": card, "st": 0, "qs": [pq, 0.0, 0.0, 0.0]})
+		card["ess"] = [biome, strength]
+		if not printed(card.sp, int(card.v)): just_found[int(card.uid)] = true      # 1.0.2: the first of its kind: the reveal calls it out
 		state.stats.pressed += 1; state.stats["opened"] = int(state.stats.get("opened", 0)) + 1; mark_seen(card.sp, card.v); mark_owned(card.sp); mark_printed(card.sp, int(card.v)); out.append(card); note("opened")
 		if card.v == 4: flag("mythic")
 	if not out.is_empty():
@@ -1197,6 +1397,9 @@ func imbue_spells(biome: String, strength: int, n: int) -> Array:
 		if hall_has(6) and rng.randf() < ARCHIVE_KEEP: state.packs.append({"b": biome, "g": strength})
 		var card := {"uid": uid(), "spell": id, "sp": String(DB.species.keys()[0]), "v": spell_rarity(id), "mods": [], "lvl": 1, "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "art": 0}
 		if int(pp[1]) > 0: card["magic"] = int(pp[1])
+		card["ess"] = [biome, strength]
+		if not spell_found(id): just_found[int(card.uid)] = true
+		mark_spell_found(id)
 		line().append({"c": card, "st": 0, "qs": [pq, 0.0, 0.0, 0.0]}); state.stats.pressed += 1; out.append(card); note("opened")
 	if not out.is_empty():
 		tip("proof", "A proof. Print it at the Card Press, then cut it.")
@@ -1353,7 +1556,9 @@ func press_card(src: Dictionary, _unused := false, quality := 1.0) -> Dictionary
 func make_card(inst: Dictionary, grade := "living") -> Dictionary:
 	## A finished card that did not come off your own press: found in a chest, or won.
 	var card := {"uid": uid(), "sp": inst.sp, "v": int(inst.v), "mods": inst.mods.duplicate(), "lvl": int(inst.lvl), "grade": grade, "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false}
-	state.cards.append(card); mark_seen(card.sp, card.v); mark_owned(card.sp); changed.emit(); return card
+	state.cards.append(card); mark_seen(card.sp, card.v); mark_owned(card.sp)
+	if String(DB.species[card.sp].biome) == "boss": mark_printed(String(card.sp), int(card.v))      # 1.0.2: no essence makes a boss's card: having it is discovering it
+	changed.emit(); return card
 
 func remove_card(card: Dictionary) -> void:
 	state.cards.erase(card)
@@ -2125,7 +2330,9 @@ func line_step(dt: float) -> void:
 			"print": print_next(b)
 			"imbue":
 				var es := line_essence()
-				if not es.is_empty(): imbue_cards(String(es.b), int(es.g), 1)
+				if not es.is_empty():
+					for c in imbue_cards(String(es.b), int(es.g), 1):
+						if just_found.has(int(c.uid)): just_found.erase(int(c.uid)); news.emit("Discovered: %s, imbued by your staff." % card_name_of(mkey(c)), "star")
 			"ink": grind(b, String(h.get("pig", "")), 0.0, 2 if has_fit(b, "double") and rng.randf() < 0.2 else 1)
 			"paper":
 				if pulp_magic() == 0 and can_pay(paper_use(b)) and count("paper") < item_cap():
@@ -2271,13 +2478,14 @@ func customer_pick(want := "", kind := "browser", isle := "") -> Dictionary:
 	var best = null; var exact = null
 	for c in state.cards:
 		if not c.get("stall", false) or c.get("held", false) or not suits(c, kind, isle): continue
+		if passes(c): continue                                         # 1.0.2: they have seen plenty of this one lately
 		var better: bool = best == null or (card_power(c) > card_power(best) if kind == "player" else (card_value(c) < card_value(best) if kind == "kid" else card_value(c) > card_value(best)))
 		if better: best = c
 		if want != "" and card_is(c, want) and (exact == null or card_value(c) > card_value(exact)): exact = c
 	if best == null: return {}
 	var pick = exact if exact != null else best; pick["held"] = true
 	var liked: bool = exact != null or kind in ["collector", "tourist", "patron", "player"]
-	var price := float(card_value(pick)) * shop_mult() * float(DB.PATRONS[kind].pay) * (1.25 if exact != null else 1.0) * float(DB.PRICE_TIERS[price_tier()][1]) * rank_price() * set_bonus(pick) * card_premium(pick) * feature_bonus(pick)
+	var price := float(card_value(pick)) * demand_of(pick) * shop_mult() * float(DB.PATRONS[kind].pay) * (1.25 if exact != null else 1.0) * float(DB.PRICE_TIERS[price_tier()][1]) * rank_price() * set_bonus(pick) * card_premium(pick) * feature_bonus(pick)
 	return {"card": pick, "price": Coin.q(price), "exact": liked}
 
 const ALSO := [[0.7, 0.5, 0.3], [0.5, 0.3], [0.25], [0.1]]      # by the rarity of the card they came for: the chance of a second card, a third, a fourth
@@ -2289,11 +2497,11 @@ func customer_also(main: Dictionary, kind := "browser", isle := "", k := 1.0) ->
 		if randf() > float(chance) * k and not sure_sale: break      # 0.90.0: k: 1.2 for someone who had a snack
 		var best = null
 		for c in state.cards:
-			if not c.get("stall", false) or c.get("held", false) or not suits(c, kind, isle) or card_value(c) > top: continue
+			if not c.get("stall", false) or c.get("held", false) or not suits(c, kind, isle) or card_value(c) > top or passes(c): continue
 			if best == null or card_value(c) > card_value(best): best = c
 		if best == null: break
 		best["held"] = true
-		out.append({"card": best, "price": Coin.q(float(card_value(best)) * shop_mult() * float(DB.PATRONS[kind].pay) * float(DB.PRICE_TIERS[price_tier()][1]) * rank_price() * set_bonus(best) * card_premium(best) * feature_bonus(best))})
+		out.append({"card": best, "price": Coin.q(float(card_value(best)) * demand_of(best) * shop_mult() * float(DB.PATRONS[kind].pay) * float(DB.PRICE_TIERS[price_tier()][1]) * rank_price() * set_bonus(best) * card_premium(best) * feature_bonus(best))})
 	return out
 func also_total(c: Dictionary) -> int:
 	var n := 0
@@ -2308,7 +2516,7 @@ var selling := false                # 0.88.0: true while a sale is rung up, so o
 func ring_up(card: Dictionary, price: int, kind := "browser", exact := false, by_player := false) -> void:
 	## A sale over the counter. Besides the gold, it earns reputation: more for a rarer card, more for the customer who got what they came for.
 	var rare: bool = int(card.v) >= 2; var rp: int = int(DB.PATRONS[kind].rep) + int(card.v) + (2 if exact else 0)
-	selling = true; remove_card(card); earn(price); state.stats.sold += 1; flag("sell")
+	selling = true; market_sold(card); remove_card(card); earn(price); state.stats.sold += 1; flag("sell")
 	var t := today(); t.sold = int(t.sold) + 1; t.gold = int(t.gold) + price; t.best = max(int(t.best), price)
 	add_rep(int(round(rp * (1.5 if price_tier() == 0 else 1.0))))
 	note("sold"); note("gold", price)
@@ -2405,22 +2613,41 @@ func in_deck(card: Dictionary) -> bool:
 		if not (state.player.get("spell_deck", []) as Array).has(String(card.spell)) or _busy(card): return false
 		return String(card.get("decked", "")) == who()
 	return state.player.deck.any(func(u): return int(u) == int(card.uid))
-func spare_for_packs(dupes_only := false) -> Array:
-	## Cards that can go in a booster pack, cheapest first: plain Commons and Uncommons that are not on show, in the gallery,
-	## in your deck or in a customer's hands. With dupes_only, the best copy of each is kept back, so nothing is sealed that you have only one of.
+const PACK_COMMONS := 5         # 1.0.2: a booster pack is five Common cards and one Rare, all printed, finished and in stock
+const PACK_RARES := 1
+const PACK_PREMIUM := 1.6       # what the Rare in it does for a pack: sealed, it is worth this much more than its cards one by one
+func pack_pool(v: int, dupes_only := false) -> Array:
+	## The cards of one rarity that could go in a booster pack, cheapest first: plain cards, not on show, in the gallery, in your deck or in a
+	## customer's hands. With dupes_only, the best copy of each is kept back, so nothing is sealed that you have only one of.
 	var all: Array = state.cards.duplicate(); all.sort_custom(func(a, b): return card_value(a) > card_value(b)); var out := []; var seen := {}
 	for c in all:
-		if c.has("spell") or int(c.v) > 1 or not card_free(c) or c.get("worn", false) or String(c.get("finish", "")) != "" or int(c.get("slab", 0)) > 0: continue
+		if c.has("spell") or int(c.v) != v or not card_free(c) or c.get("worn", false) or String(c.get("finish", "")) != "" or int(c.get("slab", 0)) > 0: continue
 		var key := "%s:%d" % [c.sp, int(c.v)]
 		if dupes_only and not seen.has(key): seen[key] = true; continue
 		out.append(c)
 	out.reverse(); return out
+func pack_have(dupes_only := false) -> Array: return [pack_pool(0, dupes_only).size(), pack_pool(2, dupes_only).size()]
+func packs_possible(dupes_only := false) -> int:
+	var h := pack_have(dupes_only); return mini(int(h[0]) / PACK_COMMONS, int(h[1]) / PACK_RARES)
+func pack_need_words(dupes_only := false) -> String:
+	## What a pack still needs, in plain words, or "" if one can be sealed.
+	var h := pack_have(dupes_only); var w := "spare " if dupes_only else ""
+	if int(h[0]) >= PACK_COMMONS and int(h[1]) >= PACK_RARES: return ""
+	return "Needs %d %sCommon cards and %d %sRare card. You have %d and %d." % [PACK_COMMONS, w, PACK_RARES, w, int(h[0]), int(h[1])]
+func spare_for_packs(dupes_only := false) -> Array:
+	## The cards the next booster pack would be sealed from: the five cheapest Commons and the cheapest Rare. Empty if there are not enough.
+	if packs_possible(dupes_only) < 1: return []
+	return pack_pool(0, dupes_only).slice(0, PACK_COMMONS) + pack_pool(2, dupes_only).slice(0, PACK_RARES)
+func pack_worth(cards: Array) -> int:
+	var v := 0.0
+	for c in cards: v += float(card_value(c))
+	return int(round(v * PACK_PREMIUM))
 func seal_pack(dupes_only := false) -> int:
-	## Seals the five cheapest spare cards into one booster pack. Returns what the pack will sell for, or 0 if there are not five to seal.
+	## Seals five Commons and a Rare into one booster pack. Returns what the pack will sell for, or 0 if there is not enough to seal.
 	var sp := spare_for_packs(dupes_only)
 	if sp.size() < DB.PACK_SIZE: return 0
-	var v := 0
-	for c in sp.slice(0, DB.PACK_SIZE): v += card_value(c); remove_card(c)
+	var v := pack_worth(sp)
+	for c in sp: remove_card(c)
 	boosters().append(v); state.stats["packs"] = int(state.stats.get("packs", 0)) + 1; flag("pack"); changed.emit(); return good_price("booster", v)
 
 # ------------------------------------------------------------------ services: buying in, restoring, mail order, auctions, tournament nights
@@ -2478,7 +2705,7 @@ func case_cards(b: Dictionary) -> Array:
 func case_room(b: Dictionary) -> int: return max(0, case_cap(b) - case_cards(b).size())
 func ticket(c: Dictionary) -> int:
 	## The price on a card's ticket in the case: what an ordinary customer pays today.
-	return Coin.q(float(card_value(c)) * shop_mult() * float(DB.PRICE_TIERS[price_tier()][1]) * rank_price() * set_bonus(c) * card_premium(c) * feature_bonus(c))
+	return Coin.q(float(card_value(c)) * demand_of(c) * shop_mult() * float(DB.PRICE_TIERS[price_tier()][1]) * rank_price() * set_bonus(c) * card_premium(c) * feature_bonus(c))
 func binder() -> Array:
 	## Every card with no job, that could go in a case.
 	return state.cards.filter(func(c): return card_free(c))
@@ -2559,7 +2786,7 @@ func bin_sale(kind: String) -> int:
 	var inside := bin_cards()
 	if inside.is_empty(): return 0
 	var c: Dictionary = inside[rng.randi() % inside.size()]; var price := bin_price(c)
-	selling = true; remove_card(c); earn(price); state.stats.sold += 1; state.stats["bin"] = int(state.stats.get("bin", 0)) + 1; flag("sell")
+	selling = true; market_sold(c); remove_card(c); earn(price); state.stats.sold += 1; state.stats["bin"] = int(state.stats.get("bin", 0)) + 1; flag("sell")
 	var t := today(); t.sold = int(t.sold) + 1; t.gold = int(t.gold) + price; t["bin"] = int(t.get("bin", 0)) + 1
 	add_rep(1); note("sold"); note("gold", price); selling = false; return price
 
@@ -2747,7 +2974,7 @@ func mail_orders() -> Array:
 		while state.mail.size() < 2 + best_level("mail_desk"):
 			var by_isle := r.randf() < 0.5; var rar = [0, 0, 0, 1, 1, 2][r.randi() % 6]
 			state.mail.append({"uid": uid(), "who": DB.ORDER_NAMES[r.randi() % DB.ORDER_NAMES.size()], "kind": "isle" if by_isle else "rarity", "key": String(isles[r.randi() % isles.size()]) if by_isle else str(rar),
-				"n": r.randi_range(3, 6) if (by_isle or rar < 2) else r.randi_range(2, 3), "due": int(state.day) + 2})
+				"n": r.randi_range(3, 6) if (by_isle or rar < 2) else r.randi_range(2, 3), "due": int(state.day) + 2, "tip": snappedf(r.randf_range(0.15, 0.35), 0.01)})
 	return state.mail
 func mail_words(o: Dictionary) -> String:
 	return "%d cards from %s" % [int(o.n), String(DB.BIOME[o.key].name)] if o.kind == "isle" else "%d %s cards" % [int(o.n), String(DB.RARITY[int(o.key)])]
@@ -2761,16 +2988,19 @@ func mail_match(o: Dictionary, dupes_only := false) -> Array:
 		if dupes_only and not seen.has(key): seen[key] = true; continue
 		out.append(c)
 	out.reverse(); return out
-func mail_pay(o: Dictionary, cards: Array) -> int:
+func mail_split(o: Dictionary, cards: Array) -> Array:
+	## 1.0.2: a blimp order pays the market price of every card in the parcel, and a tip on top: [market, tip]. The Blimp Berth adds a quarter to the tip.
 	var v := 0
-	for c in cards.slice(0, int(o.n)): v += card_value(c)
-	return Coin.q(int(v * 1.4 * (1.25 if project("berth") else 1.0)) + 20 * int(o.n))
+	for c in cards.slice(0, int(o.n)): v += market_price(c)
+	var t := tip_share(o) + (0.25 if project("berth") else 0.0)
+	return [v, maxi(Coin.q(5 * int(o.n)), Coin.q(float(v) * t))]
+func mail_pay(o: Dictionary, cards: Array) -> int: var sp := mail_split(o, cards); return int(sp[0]) + int(sp[1])
 func send_mail(o: Dictionary, dupes_only := false) -> int:
 	## Parcels the cheapest cards that fit and sends them. Returns the gold paid, or 0 if you cannot spare enough.
 	var m := mail_match(o, dupes_only)
 	if not state.get("mail", []).has(o) or m.size() < int(o.n): return 0
 	var pay_out := mail_pay(o, m)
-	for c in m.slice(0, int(o.n)): remove_card(c)
+	for c in m.slice(0, int(o.n)): market_sold(c, 0.5); remove_card(c)
 	state.mail.erase(o); earn(pay_out); add_rep(2 * int(o.n)); state.stats["mail"] = int(state.stats.get("mail", 0)) + 1; state.stats.sold += int(o.n)
 	toast.emit("Sent by blimp to %s: %s, for %s gold." % [String(o.who), mail_words(o), Coin.s(pay_out)], "gold"); changed.emit(); return pay_out
 
@@ -2787,8 +3017,8 @@ func auction_night() -> void:
 	for c in lots():
 		var mult := r.randf_range(0.9, 1.5) + minf(0.4, prosperity() / 500.0) + 0.03 * rep_rank(); var war := r.randf() < 0.12
 		if war: mult *= 1.6
-		var price := int(card_value(c) * mult); var nm := "%s %s" % [String(DB.RARITY[int(c.v)]), inst_name(c) if c.has("spell") else String(DB.species[c.sp].name)]
-		remove_card(c); earn(price); add_rep(3 + int(c.v)); state.stats["auctions"] = int(state.stats.get("auctions", 0)) + 1; state.stats.sold += 1
+		var price := int(card_value(c) * demand_of(c) * mult); var nm := "%s %s" % [String(DB.RARITY[int(c.v)]), inst_name(c) if c.has("spell") else String(DB.species[c.sp].name)]
+		market_sold(c); remove_card(c); earn(price); add_rep(3 + int(c.v)); state.stats["auctions"] = int(state.stats.get("auctions", 0)) + 1; state.stats.sold += 1
 		res.append([nm, price, snappedf(mult, 0.1), war])
 		toast.emit("Auction: %s sold for %s gold%s." % [nm, Coin.s(price), ", after a bidding war" if war else ""], "gold")
 	if not res.is_empty(): state["auction_last"] = res
@@ -2958,7 +3188,7 @@ func ops_tick() -> Array:
 					if seal_pack(true) <= 0: break
 					n += 1
 				if n > 0: state.gold -= Coin.q(run); news.append("%s sealed %d packs." % [String(l.name), n])
-				else: news.append("%s sealed nothing: not enough spare cards." % String(l.name))
+				else: news.append("%s sealed nothing: a pack needs 5 spare Commons and a spare Rare." % String(l.name))
 	ops()["log"] = news
 	return news
 func dock_hand() -> Variant: return hand_at("dock")
@@ -3191,7 +3421,7 @@ func set_worth(species: Array) -> int:
 	## What one pack of the set is worth: five Common cards at the going rate for its creatures. The rack adds its usual margin.
 	var total := 0.0
 	for sp in species: total += float(value_of({"sp": sp, "v": 0, "mods": [], "lvl": max(1, level_of(String(DB.species[sp].biome)))}, "essence"))
-	return maxi(40, int(total / maxf(1.0, float(species.size())) * DB.PACK_SIZE))
+	return maxi(40, int(total / maxf(1.0, float(species.size())) * 5))      # a set's pack is five Commons
 func set_packs() -> int: return 12 + 2 * rep_rank()
 func set_cost(species: Array) -> Dictionary: return {"paper": 60, "ink_k": 30, "ink_c": 10, "ink_m": 10, "ink_y": 10, "gold": 600 + int(set_worth(species) * set_packs() * 0.6)}
 func set_why(nm: String, species: Array) -> String:
@@ -3439,7 +3669,9 @@ func sim_buildings(dt: float, boost_uid: int) -> void:
 				b.prog = float(b.get("prog", 0.0)) + dt * speed / (float(d.rate) * float(DB.PACE.station))
 				while b.prog >= 1.0 and not stock.is_empty():
 					b.prog -= 1.0
-					var c = stock.pop_back(); var price := int(card_value(c) * 0.75)
+					var c = stock.pop_back()
+					if passes(c): continue                               # 1.0.2: a card the town has seen plenty of lately sits a while longer
+					var price := int(market_price(c) * 0.75); market_sold(c)
 					remove_card(c); earn(price); state.stats.sold += 1; b.sold = int(b.get("sold", 0)) + price
 
 # ------------------------------------------------------------------ npc towns and prices
@@ -3532,7 +3764,7 @@ func cost_words(cost: Dictionary) -> String:
 func goods_price(id: String) -> int: return Coin.q(int(DB.SELL_PRICE[id] * 2.2) + 2)
 
 func sell_card(card: Dictionary, biome: String, fee := 0.0) -> int:
-	var p := sell_price(card, biome, fee); remove_card(card); earn(p)
+	var p := sell_price(card, biome, fee); market_sold(card, 0.25); remove_card(card); earn(p)
 	var t := town(biome); var gl: Dictionary = t.get("glut", {}); gl[card.sp] = float(gl.get(card.sp, 0.0)) + 0.14 * (1.0 + 0.5 * int(card.v)); t.glut = gl
 	town(biome).rep = int(town(biome).rep) + p; state.stats.sold += 1; flag("sell"); return p
 
@@ -3601,7 +3833,7 @@ func _new_day() -> void:
 		if c.get("show", false): income += card_value(c) * 0.03
 	income *= 1.0 + prosperity() / 200.0
 	if income >= 1.0 and has_building("museum"): earn(int(income)); news.emit("Gallery: %s gold." % Coin.s(int(income)), "gold")
-	auction_night(); cellar_night(); staff_night(); rival_tick(); launch_tick(); bounties(); orders(); mail_orders(); trade_ins()
+	auction_night(); market_day(); cellar_night(); staff_night(); rival_tick(); launch_tick(); bounties(); orders(); mail_orders(); trade_ins()
 	var vend := vending_night()
 	if int(vend[0]) > 0: news.emit("Vending Machine: %d pack%s, %s gold." % [int(vend[0]), "" if int(vend[0]) == 1 else "s", Coin.s(int(vend[1]))], "gold")
 	var y: Dictionary = state.get("today", {})
@@ -3890,7 +4122,7 @@ func orders() -> Array:
 			var b: String = String(seen[r.randi() % seen.size()]); var ids: Array = DB.by_biome[b]; var sp: String = String(ids[r.randi() % ids.size()])
 			var v := 0 if r.randf() < 0.5 else (1 if r.randf() < 0.6 else 2); var s: Dictionary = DB.species[sp]
 			var worth := float(s.value) * float(DB.RARITY_VALUE[v])
-			state.orders.append({"uid": uid(), "who": DB.ORDER_NAMES[r.randi() % DB.ORDER_NAMES.size()], "sp": sp, "v": v, "pay": Coin.q((worth * 2.4 + 40.0) * (float(DB.PREORDER_PAY) if best_level("preorder_desk") > 0 else 1.0)), "rep": 14 + 10 * v + 2 * level_of(b), "due": int(state.day) + (5 if best_level("preorder_desk") > 0 else 3), "done": false})
+			state.orders.append({"uid": uid(), "who": DB.ORDER_NAMES[r.randi() % DB.ORDER_NAMES.size()], "sp": sp, "v": v, "tip": snappedf(r.randf_range(0.15, 0.35), 0.01), "pay": Coin.q((worth * 2.4 + 40.0) * (float(DB.PREORDER_PAY) if best_level("preorder_desk") > 0 else 1.0)), "rep": 14 + 10 * v + 2 * level_of(b), "due": int(state.day) + (5 if best_level("preorder_desk") > 0 else 3), "done": false})
 	return state.orders
 
 func order_card(o: Dictionary) -> Variant:
@@ -3901,10 +4133,20 @@ func order_card(o: Dictionary) -> Variant:
 			if best == null or card_value(c) < card_value(best): best = c
 	return best
 
+func tip_share(o: Dictionary) -> float:
+	## The tip on an order, as a share of the market price: set when the letter came (15% to 35%), and a fifth of the price more with a Preorder Desk.
+	var t: float = float(o.get("tip", 0.15 + float(absi(hash([int(o.get("uid", 0)), "tip"])) % 21) / 100.0))
+	return t + ((float(DB.PREORDER_PAY) - 1.0) if best_level("preorder_desk") > 0 else 0.0)
+func order_pay(o: Dictionary, c = null) -> Array:
+	## 1.0.2: what a letter pays: [the market price of the card handed over, the tip on top]. Before a card is chosen, a plain card of the form asked for.
+	if c == null: c = order_card(o)
+	var mp := market_price(c if c != null else key_card("%s:%d" % [String(o.sp), int(o.v)]))
+	return [mp, maxi(Coin.q(5), Coin.q(float(mp) * tip_share(o)))]
 func fill_order(o: Dictionary) -> bool:
 	var c = order_card(o)
 	if c == null or o.done: return false
-	remove_card(c); o.done = true; earn(int(o.pay)); state.stats["orders"] = int(state.stats.get("orders", 0)) + 1; add_rep(int(o.rep)); note("order"); changed.emit(); return true
+	var pay_o := order_pay(o, c); o["paid"] = int(pay_o[0]) + int(pay_o[1]); market_sold(c, 0.5)
+	remove_card(c); o.done = true; earn(int(o.paid)); state.stats["orders"] = int(state.stats.get("orders", 0)) + 1; add_rep(int(o.rep)); note("order"); changed.emit(); return true
 
 # ---- milestones: the long goals
 func milestone_value(id: String) -> int:
@@ -4115,7 +4357,7 @@ func stall_sale(mult: float, want := "") -> int:
 	sale_exact = exact != null
 	if best == null: return 0
 	var sold = exact if exact != null else best
-	var price := Coin.q(card_value(sold) * mult * (1.25 if exact != null else 1.0)); remove_card(sold); earn(price); state.stats.sold += 1; flag("sell"); return price
+	var price := Coin.q(card_value(sold) * demand_of(sold) * mult * (1.25 if exact != null else 1.0)); market_sold(sold); remove_card(sold); earn(price); state.stats.sold += 1; flag("sell"); return price
 
 func rumour(world) -> String:
 	## What a round at the tavern buys: the nearest landmark you have not found yet.

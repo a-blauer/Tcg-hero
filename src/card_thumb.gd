@@ -23,9 +23,9 @@ func setup(i: Dictionary, k: String, mark := "") -> CardThumb:
 		if Ring.rules_text(st) != "": tip += "\n" + Ring.rules_text(st)      # 0.91.0: its keywords and ability, and what each keyword means
 		for g in Ring.glossary(st.kw): tip += "\n  " + String(g)
 		for m in i.mods: tip += "\n" + CardView.trait_text(m)
-		if i.get("reprint", false): tip += "\nReprint: sells for %d%% of a first print" % int(G.REPRINT_WORTH * 100.0)
+		if i.get("reprint", false): tip += ("\nReprint: sells for %d%% of a first print" % int(G.REPRINT_WORTH * 100.0)) if float(i.get("bonus", 1.0)) < 0.7 else "\nReprint"
 		if k == "card" and i.has("q"): tip += "\n%s work" % String(DB.QUALITY[clampi(int(i.q), 1, 5)]) + ("\n" + CardMake.words(i) if CardMake.made(i) else "")
-		if k == "card": tip += "\n" + DB.GRADE[i.grade][0] + ("  " + String(DB.FINISH[i.finish][0]) if String(i.get("finish", "")) != "" else "") + ("  Graded %d" % int(i.slab) if int(i.get("slab", 0)) > 0 else "") + ("\nWorn. Restore it for full value" if i.get("worn", false) else "") + ("\nAged %d nights: +%d%%" % [int(i.laid), int(G.vintage(i) * 100.0)] if int(i.get("laid", 0)) > 0 else "") + ("\n%s magic paper: +%d%%" % [String(DB.RARITY[int(i.magic)]), int(G.magic_of(i) * 100.0)] if int(i.get("magic", 0)) > 0 else "") + "\nWorth %s gold" % Coin.s(G.card_value(i))
+		if k == "card": tip += "\n" + DB.GRADE[i.grade][0] + ("  " + String(DB.FINISH[i.finish][0]) if String(i.get("finish", "")) != "" else "") + ("  Graded %d" % int(i.slab) if int(i.get("slab", 0)) > 0 else "") + ("\nWorn. Restore it for full value" if i.get("worn", false) else "") + ("\nAged %d nights: +%d%%" % [int(i.laid), int(G.vintage(i) * 100.0)] if int(i.get("laid", 0)) > 0 else "") + ("\n%s magic paper: +%d%%" % [String(DB.RARITY[int(i.magic)]), int(G.magic_of(i) * 100.0)] if int(i.get("magic", 0)) > 0 else "") + "\nWorth %s gold" % Coin.s(G.card_value(i)) + "\nMarket today: %s gold (%s)" % [Coin.s(G.market_price(i)), String(G.demand_word(G.mkey(i))[0]).to_lower()]
 		else: tip += "  Lv %d\nWorth %s gold as a card" % [i.lvl, Coin.s(G.value_of(i, "pedigree" if int(i.get("gen", 0)) > 0 else "living"))]
 		tooltip_text = tip
 	queue_redraw(); return self
@@ -42,6 +42,10 @@ func _draw() -> void:
 	if selected or is_hovered(): draw_rect(Rect2(0, 0, 40, 52), Color(1, 1, 0.8, 0.95), false, 1.0); draw_rect(Rect2(1, 1, 38, 50), Color(1, 1, 0.8, 0.5), false, 1.0)
 
 
+static func back(ci: CanvasItem) -> void:
+	## 1.0.2: a card not discovered yet: its back, darkened, with a question mark over the medallion.
+	Logo.draw_back(ci, Rect2(0, 0, 40, 52), Logo.of(G.state)); ci.draw_rect(Rect2(1, 1, 38, 50), Color(0.08, 0.05, 0.1, 0.45))
+	var f: Font = DB.fonts["Jersey10-Regular"]; ci.draw_string(f, Vector2(1, 33), "?", HORIZONTAL_ALIGNMENT_CENTER, 38, 16, Color("ffd24a"))
 static func face(ci: CanvasItem, inst: Dictionary, kind := "card") -> void:
 	if inst.has("spell"): SpellFace.thumb(ci, String(inst.spell), inst if kind == "card" else {}); return
 	## The card itself, 40 x 52, drawn at the origin of whatever is drawing: a thumbnail, or a card lying on a workbench.

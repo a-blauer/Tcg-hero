@@ -61,8 +61,7 @@ func blocked() -> String:
 			if G.mail_match(o, true).size() >= int(o.n): return ""
 		return "No order can be filled with spare duplicates. Fill the others yourself below."
 	if d.kind == "seal":
-		var sp := G.spare_for_packs(true).size()
-		return "" if sp >= DB.PACK_SIZE else "Needs %d spare Common or Uncommon duplicates. You have %d." % [DB.PACK_SIZE, sp]
+		return G.pack_need_words(true)
 	if d.kind == "press":
 		if G.line_at(0).is_empty(): return "No proofs waiting. Imbue paper with essence below."
 		return "" if not G.next_proof(b).is_empty() else "The next proof needs more %s ink. Grind some at the Ink Mill." % " and ".join(G.short_ink(b))
@@ -293,8 +292,8 @@ func _flow() -> Array:
 			ins = [["paper", "%d" % G.line_at(1).size(), "printed sheets", false, "Printed sheets waiting to be cut."]]
 			outs = [["deck", "%d" % int(G.state.stats.get("made", 0)), "cards made", false, "Cards finished so far."]]
 		"seal":
-			var sp := G.spare_for_packs(true).size()
-			ins = [["deck", "%d" % DB.PACK_SIZE, "spare cards", sp < DB.PACK_SIZE, "Spare Common or Uncommon duplicates. You have %d." % sp]]; outs = [["booster", "1", "booster pack", false, "%d waiting to sell." % G.boosters().size()]]
+			var ph := G.pack_have(true)
+			ins = [["deck", "%d + %d" % [G.PACK_COMMONS, G.PACK_RARES], "Commons + Rare", int(ph[0]) < G.PACK_COMMONS or int(ph[1]) < G.PACK_RARES, "A pack is %d spare Commons and %d spare Rare. You have %d Commons and %d Rares to spare." % [G.PACK_COMMONS, G.PACK_RARES, int(ph[0]), int(ph[1])]]]; outs = [["booster", "1", "booster pack", false, "%d waiting to sell." % G.boosters().size()]]
 		"restore":
 			var rc := G.restore_cost()
 			for k in rc: ins.append([k, Coin.s(rc[k]) if k == "gold" else "%d" % int(rc[k]), String(DB.ITEMS[k][0]).to_lower(), G.count(k) < int(rc[k]), "You have %d." % G.count(k)])
@@ -618,7 +617,7 @@ func _hall_overview(r: VBoxContainer) -> void:
 		var st := UIKit.stat(String(figs[i][0]), String(figs[i][1]), String(figs[i][2])); st.size_flags_horizontal = Control.SIZE_EXPAND_FILL; trow.add_child(st)
 
 func _hall_orders(r: VBoxContainer) -> void:
-	## Named customers who want one particular card. You hand it over from your own stock; they pay well and tell their friends.
+	## Named customers who want one particular card. You hand it over from your own stock; they pay its market price and a tip, and tell their friends.
 	r.add_child(UIKit.section("Open orders", UIKit.label("%d of %d" % [G.orders().size(), G.order_slots()], "Soft")))
 	if G.order_slots() == 0: r.add_child(UIKit.note("Special orders start at rank 2.")); return
 	var list := UIKit.vbox(3); r.add_child(UIKit.fill(list))
@@ -630,7 +629,9 @@ func _hall_orders(r: VBoxContainer) -> void:
 		var v := UIKit.vbox(0); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(v)
 		v.add_child(UIKit.note("%s wants a %s%s" % [String(o.who), String(s.name), (", %s or better" % String(DB.RARITY[int(o.v)]).to_lower()) if int(o.v) > 0 else ""], ""))
 		var left_d: int = int(o.due) - int(G.state.day)
-		v.add_child(UIKit.note("%s  ·  %s gold, +%d reputation  ·  %s" % [DB.biome_info(String(s.biome)).name, Coin.s(int(o.pay)), int(o.rep), "Last day." if left_d <= 0 else "%d days left." % (left_d + 1)]))
+		var op := G.order_pay(o, have)
+		var pl := UIKit.note("%s gold + %s tip, +%d reputation  ·  %s" % [Coin.s(int(op[0])), Coin.s(int(op[1])), int(o.rep), "Last day." if left_d <= 0 else "%d days left." % (left_d + 1)]); v.add_child(pl)
+		pl.tooltip_text = "Pays the card's market price today (%s gold%s), and a tip of %d%% on top.\nThe market price falls if you have sold many copies of this card lately." % [Coin.s(int(op[0])), "" if have != null else ", for a plain one", int(round(G.tip_share(o) * 100.0))]; pl.mouse_filter = Control.MOUSE_FILTER_STOP
 		var bt := UIKit.button("Fill the order", func(): Sfx.play("coin") if G.fill_order(o) else Sfx.play("error"), "GoldButton"); bt.disabled = have == null; bt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bt.tooltip_text = "You have no spare copy. Cards in your deck or gallery are not used." if have == null else "Uses your cheapest matching %s." % String(s.name); row.add_child(bt)
 		list.add_child(cd[0])
@@ -716,66 +717,51 @@ func _queue(r: VBoxContainer, st: int, empty: String) -> void:
 	r.add_child(row)
 
 var press_tab := "Make cards"
+var imbue_sel := ""               # 1.0.2: the essence picked in the grid, "zone:strength"
+var rp_sel := ""                  # the card picked on the Reprint page (a market key)
+var rp_zone := ""                 # its filter: "" every card, a zone, or "spells"
+var rp_sort := "price"            # "price", "demand" or "ready"
+var proof_sel := 0                # the proof picked on the Proofs page (its uid)
+const PRESS_TABS := [["Make cards", "Imbue"], ["Reprint", "Reprint"], ["Proofs", "Proofs"], ["Staff and equipment", "Staff"]]
 func _press_page() -> void:
-	## The Card Press, laid out the way the work goes, left to right: 1. imbue paper with essence (the large list, because it is what you come here for),
-	## 2. print the proofs. Who works the press and what it is fitted with are on a page of their own, so they take no room from either.
+	## The Card Press, laid out the way the work goes, left to right: 1. imbue paper with essence, 2. print the proofs. 1.0.2: the essence is a
+	## grid of zones by rarity, so it stays one size however many kinds you carry; reprints of the cards you have discovered, the market for each,
+	## and every proof waiting to be printed each have a page of their own. Who works the press is on the last.
 	var pills := UIKit.hbox(3); body.add_child(pills)
-	for t in ["Make cards", "Staff and equipment"]:
-		var bt := UIKit.button(t, func(): press_tab = t; rebuild(), "Pill"); bt.toggle_mode = true; bt.set_pressed_no_signal(t == press_tab); pills.add_child(bt)
+	for tp in PRESS_TABS:
+		var tk: String = tp[0]; var nm: String = tp[1]
+		if tk == "Proofs": nm = "Proofs %d" % G.line_at(0).size()
+		var bt := UIKit.button(nm, func(): press_tab = tk; rebuild(), "Pill"); bt.toggle_mode = true; bt.set_pressed_no_signal(tk == press_tab); pills.add_child(bt)
+		bt.tooltip_text = {"Make cards": "Imbue paper with essence, and print the proofs.", "Reprint": "Reprint cards you have discovered, with the essence each one takes. See what each sells for.", "Proofs": "Every imbued card waiting to be printed.", "Staff and equipment": "Who works the press, and what it is fitted with."}[tk]
 	var who: Variant = G.worker_of(b); var crew_n: int = G.line_hands().size()      # 0.88.0: whoever on Card Production is at the press now
 	pills.add_child(UIKit.spacer())
 	var sb := UIKit.button("Paper and ink", func(): var hh = hud; var bb := b; hh.close_window(false); hh.open(StockWindow.new(hh, bb)), "Small"); sb.tooltip_text = "Paper and ink are stored by quality. Choose which quality of each to use next."; pills.add_child(sb)
-	var lb := UIKit.button("Your logo", func(): var hh = hud; var bb := b; hh.close_window(false); hh.open(LogoWindow.new(hh, bb)), "Small"); lb.tooltip_text = "Change the logo printed on the back of every card."; pills.add_child(lb)
+	var lb := UIKit.button("Logo", func(): var hh = hud; var bb := b; hh.close_window(false); hh.open(LogoWindow.new(hh, bb)), "Small"); lb.tooltip_text = "Change the logo printed on the back of every card."; pills.add_child(lb)
 	var st := _state(); var short: String = "Switched off" if not b.get("on", true) else ("No staff" if crew_n == 0 else ("Staff elsewhere" if who == null else ("%s is hungry" % String(who.name) if not G.fed(who) else "%s is %s" % [String(who.name), "imbuing" if String(who.get("job", "")) == "imbue" else "printing"])))
 	var wc := UIKit.chip(short, {"good": "Good", "warn": "Warn", "bad": "Bad", "off": ""}.get(String(st[1]), ""))      # how the press stands, in two or three words; the whole of it when you point at it
 	wc.tooltip_text = String(st[0]) + ("\nProofs are only printed when you print them by hand. Put someone on Card Production on the Staff screen." if crew_n == 0 else ""); wc.mouse_filter = Control.MOUSE_FILTER_STOP; pills.add_child(wc)
-	if press_tab != "Make cards":
+	if press_tab == "Staff and equipment":
 		_hero()
 		var c2 := columns([188, 0]); _crew(c2[0]); _equipment(c2[0])
 		(c2[1] as VBoxContainer).add_child(UIKit.section("Paper and ink")); (c2[1] as VBoxContainer).add_child(_stock_row())
 		if G.line_cap() > 0: _line_essence(c2[1])                    # 0.88.0: Card Production's essence, in place of the longer note on quality (the Equipment card says the grade)
 		else: (c2[1] as VBoxContainer).add_child(UIKit.note("The %s prints %s work. By hand, up to a grade better." % [G.model_name(b), String(DB.QUALITY[G.tier(b)]).to_lower()]))
 		return
+	if press_tab == "Reprint": _reprint_page(); return
+	if press_tab == "Proofs": _proofs_page(); return
 	var paper: int = G.paper_ready(); var waiting: Array = G.proofs(); var stacks := G.essence_stacks(); var n_ess: int = G.state.get("packs", []).size()
 	# ---- the line at a glance, on a dark plate: what goes in, what is waiting, what has come out, and how the press stands
 	var hp := UIKit.hero(8); hp[0].theme_type_variation = "HeroSlim"; body.add_child(hp[0]); var strip: HBoxContainer = hp[1]
-	strip.add_child(UIKit.tile("essence", str(n_ess), "essence", n_ess == 0, "Sealed essence you are carrying."))
+	strip.add_child(UIKit.tile("essence", str(n_ess), "essence", n_ess == 0, "Sealed essence in the shop's stock."))
 	strip.add_child(UIKit.tile("paper", str(paper), "sheets", paper == 0, "Sheets of paper. Each imbue uses one."))
-	strip.add_child(UIKit.arrow()); strip.add_child(UIKit.tile("blank_card", str(waiting.size()), "proofs", false, "Imbued sheets waiting to be printed."))
+	strip.add_child(UIKit.arrow()); strip.add_child(UIKit.tile("blank_card", str(waiting.size()), "proofs", false, "Imbued sheets waiting to be printed. See them all on the Proofs page."))
 	strip.add_child(UIKit.arrow()); strip.add_child(UIKit.tile("deck", str(G.line_at(1).size()), "printed", false, "Printed sheets waiting at the Cutting Table."))
 	strip.add_child(UIKit.spacer()); var pv := UIKit.vbox(0); pv.alignment = BoxContainer.ALIGNMENT_CENTER; pv.tooltip_text = "How far along the next proof is, while a worker is assigned."; pv.mouse_filter = Control.MOUSE_FILTER_STOP; strip.add_child(pv)
 	var pl := UIKit.label("", "CaptionLight"); pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; pv.add_child(pl); var bar := UIKit.meter(120, 8); pv.add_child(bar)
 	live.append(func(): var pr := clampf(float(b.get("prog", 0.0)), 0.0, 1.0); bar.value = pr; var wk = G.worker_of(b); pl.text = ("Staff: %s %d%%" % ["imbuing" if String(wk.get("job", "")) == "imbue" else "printing", int(pr * 100.0)]) if wk != null else ("No staff: print by hand" if G.line_hands().is_empty() else "Staff at another machine"))
 	var cols := columns([0, 236]); var left: VBoxContainer = cols[0]; var right: VBoxContainer = cols[1]
-	# ---- 1. imbue
-	var each: Control = UIKit.label("1 essence + 1 sheet each", "Soft"); var ms: int = G.magic_sheets()
-	if ms > 0:                                                         # 0.65.0: magic paper in stock: one switch says whether the press reaches for it first
-		var mb := UIKit.button("Magic paper first: %s (%d)" % ["On" if G.magic_on() else "Off", ms], func(): G.state["magic_paper"] = not G.magic_on(); Sfx.play("ui_click", 0.7); G.changed.emit(); rebuild(), "Pill")
-		mb.tooltip_text = "On: each imbue uses your best magic paper before plain paper. A card printed on magic paper is worth 10% to 50% more. Turn it off to save magic paper."; each = mb
-	var stk_n: int = G.essence_stacks().size()                        # 0.89.0: Imbue all takes the place of the "1 essence + 1 sheet each" note in the heading (the note is its tooltip now);
-	left.add_child(UIKit.section("1. Imbue paper with essence", _imbue_all_btn(paper) if stk_n > 0 and ms <= 0 else each))      # with the magic paper switch there, it has a row of its own
-	if stk_n > 0 and ms > 0: var ia := UIKit.hbox(4); ia.add_child(UIKit.spacer()); ia.add_child(_imbue_all_btn(paper)); left.add_child(ia)
-	if stacks.is_empty(): left.add_child(UIKit.note(G.no_essence_words(), "Red" if not G.bag().packs.is_empty() else "Soft"))
-	elif paper < 1: left.add_child(UIKit.note("There is no paper in stock. " + ("You are carrying %d: store it at the Stock hatch." % G.carried("paper") if G.carried("paper") > 0 else "Make some at the Paper Vat, then come back."), "Red"))
-	else: left.add_child(UIKit.note("About one in four comes out a spell or utility card.", "Soft"))
-	var list := UIKit.vbox(3)
-	for s in stacks:
-		var cd := UIKit.card(0); var row := UIKit.hbox(8); cd[1].add_child(row)
-		var slot := PanelContainer.new(); slot.theme_type_variation = "Well"; slot.custom_minimum_size = Vector2(30, 30); slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var ic := UIKit.icon_rect("essence"); ic.modulate = DB.ESSENCE_COL[int(s.g)]; ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER; slot.add_child(ic); row.add_child(slot)
-		var v := UIKit.vbox(-2); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.alignment = BoxContainer.ALIGNMENT_CENTER; row.add_child(v)
-		v.add_child(UIKit.label(String(DB.biome_info(s.b).name) if DB.BIOMES.has(s.b) else "Underground", "Strong")); v.add_child(UIKit.label("%s  ·  %d in stock" % [String(DB.ESSENCE[int(s.g)]), int(s.n)], "Soft"))      # two short lines: the full name ran the window off the screen
-		var most: int = mini(mini(5, int(s.n)), maxi(paper, 1))
-		for n in [most, 1]:
-			if n == 1 and most == 1 and row.get_child_count() > 2: continue          # one left: a single button
-			var take: int = n
-			var ob := UIKit.button("Imbue" if take == 1 else "Imbue %d" % take, func():
-				var got := G.imbue_cards(s.b, int(s.g), take)
-				if got.is_empty(): Sfx.play("error"); return
-				hud.open(PackReveal.new(hud, got, s.b, int(s.g), b)), "GoldButton" if (take == 1 or most == 1) else "")
-			ob.disabled = paper < 1; ob.custom_minimum_size = Vector2(62, 24); ob.size_flags_vertical = Control.SIZE_SHRINK_CENTER; ob.tooltip_text = "Each one needs a sheet of paper. Make paper at the Paper Vat." if paper < 1 else ("Imbue one sheet with this essence." if take == 1 else "Imbue %d sheets, one essence each." % take); row.add_child(ob)
-		list.add_child(cd[0])
-	left.add_child(UIKit.fill(list))
+	_imbue_panel(left, paper, stacks)
+
 	# ---- 2. print
 	var job = Jobs.print_run(b); var run: Array = (job.opts.cards as Array) if not waiting.is_empty() else []; var can_run: bool = not G.next_proof(b).is_empty()
 	right.add_child(UIKit.section("2. Print", UIKit.label("%d waiting" % waiting.size(), "Soft")))
@@ -808,7 +794,8 @@ func _press_page() -> void:
 	if not can_run and not waiting.is_empty(): right.add_child(UIKit.note("Needs more %s ink." % G.and_list(G.short_ink(b)), "Red"))
 	var rest := waiting.filter(func(w): return not run.any(func(rc): return is_same(rc, w.c)))
 	if not rest.is_empty():
-		right.add_child(UIKit.section("Waiting after that: %d" % rest.size()))
+		var see := UIKit.button("See all", func(): press_tab = "Proofs"; rebuild(), "Small"); see.tooltip_text = "Every proof waiting to be printed, whole."
+		right.add_child(UIKit.section("Waiting after that: %d" % rest.size(), see))
 		var rr := HFlowContainer.new(); rr.add_theme_constant_override("h_separation", 3); rr.add_theme_constant_override("v_separation", 2); right.add_child(rr)      # by name, small: click one to put it on the next sheet
 		var shown := 0; var room := 228.0; var f_r: Font = DB.fonts["Jersey10-Regular"]
 		for e2 in rest:
@@ -818,6 +805,195 @@ func _press_page() -> void:
 			var pb2 := UIKit.button(nm2, func(): G.proof_first(e2); Sfx.play("ui_click"); dirty = true, "Pill"); pb2.add_theme_color_override("font_color", (DB.RARITY_COL[int(e2.c.v)] as Color).darkened(0.45))
 			pb2.tooltip_text = "%s %s\nClick to put it on the next sheet." % [String(DB.RARITY[int(e2.c.v)]), nm2]; rr.add_child(pb2)
 		if rest.size() > shown: var more := UIKit.label("+%d" % (rest.size() - shown), "Soft"); rr.add_child(more)
+
+func _imbue_panel(left: VBoxContainer, paper: int, stacks: Array) -> void:
+	## 1.0.2: step 1, imbuing. The essence in stock is a grid, a row for each zone and a column for each rarity, so it is one size however many
+	## kinds there are. Pick one, and what it is and the buttons that use it are in the panel below. Imbue all uses every one, weakest first.
+	var ms: int = G.magic_sheets(); var hd := UIKit.hbox(4)
+	if ms > 0:                                                         # 0.65.0: magic paper in stock: one switch says whether the press reaches for it first
+		var mb := UIKit.button("Magic paper %s" % ["on" if G.magic_on() else "off"], func(): G.state["magic_paper"] = not G.magic_on(); Sfx.play("ui_click", 0.7); G.changed.emit(); rebuild(), "Pill"); mb.toggle_mode = true; mb.set_pressed_no_signal(G.magic_on()); mb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mb.tooltip_text = "%d sheets of magic paper. On: each imbue uses your best magic paper before plain paper. A card printed on magic paper is worth 10%% to 50%% more. Turn it off to save magic paper." % ms; hd.add_child(mb)
+	if not stacks.is_empty(): hd.add_child(_imbue_all_btn(paper))
+	left.add_child(UIKit.section("1. Imbue paper", hd))
+	if stacks.is_empty(): left.add_child(UIKit.note(G.no_essence_words(), "Red" if not G.bag().packs.is_empty() else "Soft")); left.add_child(UIKit.note("Each essence and a sheet of paper make one card. You find out which card when you imbue.", "Soft")); return
+	if paper < 1: left.add_child(UIKit.note("There is no paper in stock. " + ("You are carrying %d: store it at the Stock hatch." % G.carried("paper") if G.carried("paper") > 0 else "Make some at the Paper Vat, then come back."), "Red"))
+	var by := {}; var zones := []                                      # count by zone and strength
+	for s in stacks:
+		var zb := String(s.b)
+		if not by.has(zb): by[zb] = {}; zones.append(zb)
+		by[zb][int(s.g)] = int(s.n)
+	zones.sort_custom(func(x, y): return _zone_rank(x) < _zone_rank(y))
+	if imbue_sel == "" or not stacks.any(func(s): return "%s:%d" % [s.b, int(s.g)] == imbue_sel): imbue_sel = "%s:%d" % [stacks[0].b, int(stacks[0].g)]
+	var gw := PanelContainer.new(); gw.theme_type_variation = "Well"; var gr := GridContainer.new(); gr.columns = 6; gr.add_theme_constant_override("h_separation", 2); gr.add_theme_constant_override("v_separation", 2); gw.add_child(gr)
+	var corner := UIKit.label("Zone", "CaptionLight"); corner.custom_minimum_size.x = 82; gr.add_child(corner)
+	for g in range(1, 6):                                              # the rarities along the top
+		var hcell := UIKit.hbox(1); hcell.alignment = BoxContainer.ALIGNMENT_CENTER; hcell.custom_minimum_size.x = 48
+		var ic := UIKit.icon_rect("essence"); ic.modulate = DB.ESSENCE_COL[g]; hcell.add_child(ic); hcell.add_child(UIKit.label(String(DB.ESSENCE[g]).left(3) + ".", "CaptionLight"))
+		hcell.tooltip_text = "%s essence: makes a %s card or better." % [String(DB.ESSENCE[g]), String(DB.ESSENCE[g])]; hcell.mouse_filter = Control.MOUSE_FILTER_STOP; gr.add_child(hcell)
+	for zb in zones:
+		var zn := UIKit.label(_zone_name(zb), "CaptionLight"); zn.clip_text = true; zn.custom_minimum_size.x = 82; zn.size_flags_vertical = Control.SIZE_SHRINK_CENTER; gr.add_child(zn)
+		for g in range(1, 6):
+			var n := int(by[zb].get(g, 0)); var key := "%s:%d" % [zb, g]
+			if n <= 0: var dot := UIKit.label("·", "Soft"); dot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; dot.custom_minimum_size = Vector2(48, 20); dot.add_theme_color_override("font_color", Color(1, 1, 1, 0.25)); gr.add_child(dot); continue
+			var cb := UIKit.button("%d" % n, func(): imbue_sel = key; Sfx.play("ui_click", 0.5); rebuild(), "Pill"); cb.toggle_mode = true; cb.set_pressed_no_signal(key == imbue_sel); cb.custom_minimum_size = Vector2(48, 20)
+			cb.icon = DB.icon("essence"); for cn in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]: cb.add_theme_color_override(cn, DB.ESSENCE_COL[g])
+			cb.tooltip_text = "%d %s %s essence. Click to pick it." % [n, _zone_name(zb), String(DB.ESSENCE[g])]; gr.add_child(cb)
+	left.add_child(UIKit.fill(gw, 60))
+	# the essence picked: what it makes, and the buttons
+	var pk := imbue_sel.split(":"); var pb := String(pk[0]); var pg := int(pk[1]); var have := int(by.get(pb, {}).get(pg, 0))
+	var cd := UIKit.card(2); cd[0].theme_type_variation = "CardOn"; left.add_child(cd[0]); var row := UIKit.hbox(6); cd[1].add_child(row)
+	var slot := PanelContainer.new(); slot.theme_type_variation = "Well"; slot.custom_minimum_size = Vector2(30, 30); slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var bi := UIKit.icon_rect("essence"); bi.modulate = DB.ESSENCE_COL[pg]; bi.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; bi.size_flags_vertical = Control.SIZE_SHRINK_CENTER; slot.add_child(bi); row.add_child(slot)
+	var v := UIKit.vbox(-2); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.alignment = BoxContainer.ALIGNMENT_CENTER; row.add_child(v)
+	v.add_child(UIKit.label("%s, %s  x%d" % [_zone_name(pb), String(DB.ESSENCE[pg]), have], "Strong"))
+	var fc := _zone_found(pb)
+	var mk := UIKit.label("%s or better  ·  %d of %d found" % [String(DB.ESSENCE[pg]), int(fc[0]), int(fc[1])], "Soft"); mk.clip_text = true; v.add_child(mk)
+	mk.tooltip_text = "Any creature of %s, or one time in four a spell or utility card. %d of its %d cards are discovered; the rest are hidden in your Cards pages until you imbue one." % [_zone_name(pb), int(fc[0]), int(fc[1])]; mk.mouse_filter = Control.MOUSE_FILTER_STOP
+	var br := UIKit.hbox(4); cd[1].add_child(br)
+	var most: int = mini(have, maxi(paper, 0))
+	for nn in [1, 5, most]:
+		if nn < 1 or (nn == 5 and most <= 5) or (nn == most and nn <= 1 and br.get_child_count() > 0): continue
+		var take: int = nn
+		var ib := UIKit.button("Imbue" if take == 1 else ("Imbue all %d" % take if take == most and take > 5 else "Imbue %d" % take), func(): _imbue(pb, pg, take), "GoldButton" if take == 1 else ""); ib.disabled = paper < take or have < 1
+		ib.tooltip_text = "Each one needs a sheet of paper. Make paper at the Paper Vat." if paper < 1 else ("One sheet, one essence." if take == 1 else "%d sheets, one essence each." % take); ib.size_flags_horizontal = Control.SIZE_EXPAND_FILL; br.add_child(ib)
+
+func _zone_name(zb: String) -> String: return String(DB.biome_info(zb).name).replace("The ", "") if DB.BIOMES.has(zb) else ("Ruins" if zb == "ruin" else "Underground")
+func _zone_rank(zb: String) -> int: var o: Array = G.isle_order(); return o.find(zb) if o.has(zb) else 99 + (1 if zb == "ruin" else 0)
+func _zone_found(zb: String) -> Array:
+	var n := 0; var of := 0
+	for sp in DB.by_biome.get(zb if DB.by_biome.has(zb) else "cave", []):
+		for v in 5:
+			of += 1
+			if G.printed(String(sp), v): n += 1
+	return [n, of]
+func _imbue(zb: String, g: int, n: int) -> void:
+	var got := G.imbue_cards(zb, g, n)
+	if got.is_empty(): Sfx.play("error"); return
+	hud.open(PackReveal.new(hud, got, zb, g, b))
+
+func _imbue_all_btn(paper: int) -> Button:
+	## 0.89.0: every essence in stock at once, a sheet each, for as long as the paper lasts. 1.0.2: they are revealed like any other imbue.
+	var n_all := mini(paper, (G.state.get("packs", []) as Array).size())
+	var bt := UIKit.button("Imbue all %d" % n_all if n_all > 1 else "Imbue all", func():
+		var got := G.imbue_all_cards()
+		if got.is_empty(): Sfx.play("error"); return
+		hud.open(PackReveal.new(hud, got, String(got[0].ess[0]), int(got[0].ess[1]), b)), "GoldButton")
+	bt.disabled = paper < 1; bt.tooltip_text = "Needs paper." if paper < 1 else "1 essence + 1 sheet each, for every essence in stock, weakest first, until the paper runs out. Then watch them all take."; bt.size_flags_vertical = Control.SIZE_SHRINK_CENTER; return bt
+
+# ---- 1.0.2: reprints and the market
+class Spark extends Control:
+	## A card's price over the last seven days, as a line, today at the right.
+	var pts := []
+	func _draw() -> void:
+		if pts.size() < 2: return
+		var lo := float(pts.min()); var hi := float(pts.max()); if hi - lo < 1.0: hi = lo + 1.0
+		var w := size.x; var h := size.y; var line := PackedVector2Array()
+		draw_rect(Rect2(0, 0, w, h), Color("2b2232")); draw_rect(Rect2(0, 0, w, h), Color("4a3a40"), false, 1.0)
+		for k in [0.33, 0.66]: draw_line(Vector2(1, roundf(h * k)), Vector2(w - 1, roundf(h * k)), Color(1, 1, 1, 0.06))
+		for i in pts.size(): line.append(Vector2(roundf(2.0 + (w - 4.0) * i / float(pts.size() - 1)), roundf(h - 3.0 - (h - 6.0) * (float(pts[i]) - lo) / (hi - lo))))
+		var up: bool = float(pts[-1]) >= float(pts[0]); var col := Color("8ae0a0") if up else Color("ff8a7a")
+		draw_polyline(line, col, 1.0)
+		for q in line: draw_rect(Rect2(q - Vector2(1, 1), Vector2(2, 2)), col)
+		draw_rect(Rect2(line[-1] - Vector2(2, 2), Vector2(4, 4)), Color("fff6d0"))
+
+func _rp_icon(key: String, sz := 20) -> TextureRect:
+	var tr := TextureRect.new(); tr.custom_minimum_size = Vector2(sz, sz); tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if key.begins_with("s:"): tr.texture = DB.icon(String(Ring.SPELL_ICON[key.substr(2)]))
+	else: var p := key.split(":"); tr.texture = DB.creature_frame(String(p[0]), int(p[1]), 0)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE; return tr
+
+func _reprint_page() -> void:
+	## Every card you have discovered, with what it fetches on today's market. Pick one to see its price over the week, how many you have sold
+	## lately and the essence a reprint takes; or let the press choose an assorted run of whatever is dearest and most wanted right now.
+	var keys: Array = G.reprint_forms(); var paper: int = G.paper_ready()
+	var cols := columns([0, 214]); var left: VBoxContainer = cols[0]; var right: VBoxContainer = cols[1]
+	var fr := UIKit.hbox(2); left.add_child(fr)
+	var zones := ["", "spells"]
+	for k in keys:
+		if not String(k).begins_with("s:"):
+			var zb := String(DB.species[String(k).split(":")[0]].biome)
+			if not zones.has(zb): zones.append(zb)
+	if not zones.has(rp_zone): rp_zone = ""
+	var zo := OptionButton.new(); zo.focus_mode = Control.FOCUS_NONE; zo.custom_minimum_size.x = 112; fr.add_child(zo)
+	for i in zones.size():
+		zo.add_item("All cards" if zones[i] == "" else ("Spells" if zones[i] == "spells" else _zone_name(String(zones[i])))); if zones[i] == rp_zone: zo.select(i)
+	zo.item_selected.connect(func(i): rp_zone = String(zones[i]); Sfx.play("ui_click", 0.5); rebuild())
+	fr.add_child(UIKit.spacer())
+	for so in [["price", "Price"], ["demand", "Demand"], ["ready", "Can print"]]:
+		var sk: String = so[0]
+		var sbt := UIKit.button(String(so[1]), func(): rp_sort = sk; Sfx.play("ui_click", 0.5); rebuild(), "Pill"); sbt.toggle_mode = true; sbt.set_pressed_no_signal(rp_sort == sk); fr.add_child(sbt)
+		sbt.tooltip_text = {"price": "Most valuable on today's market first.", "demand": "Most wanted first, against what each is worth.", "ready": "The ones you have the essence for first."}[sk]
+	var shown: Array = keys.filter(func(k): return rp_zone == "" or (rp_zone == "spells" and String(k).begins_with("s:")) or (not String(k).begins_with("s:") and String(DB.species[String(k).split(":")[0]].biome) == rp_zone))
+	var mp := {}
+	for k in shown: mp[k] = G.market_price(G.key_card(String(k)))
+	match rp_sort:
+		"demand": shown.sort_custom(func(x, y): return G.demand(String(x)) > G.demand(String(y)))
+		"ready": shown.sort_custom(func(x, y): return [G.reprint_stock(String(x)) > 0, int(mp[x])] > [G.reprint_stock(String(y)) > 0, int(mp[y])])
+		_: shown.sort_custom(func(x, y): return int(mp[x]) > int(mp[y]))
+	var list := UIKit.vbox(1)
+	if keys.is_empty(): list.add_child(UIKit.note("You have not discovered any cards yet. Imbue essence on the Imbue page: every card you make is discovered, and can be reprinted here.", "Soft"))
+	if rp_sel == "" or not keys.has(rp_sel): rp_sel = String(shown[0]) if not shown.is_empty() else ""
+	for k in shown:
+		var key := String(k); var kc := G.key_card(key); var bt := Button.new(); bt.theme_type_variation = "Slot"; bt.focus_mode = Control.FOCUS_NONE; bt.toggle_mode = true; bt.set_pressed_no_signal(key == rp_sel); bt.custom_minimum_size = Vector2(0, 22)
+		bt.pressed.connect(func(): rp_sel = key; Sfx.play("ui_click", 0.5); rebuild())
+		var hb := UIKit.hbox(4); hb.mouse_filter = Control.MOUSE_FILTER_IGNORE; hb.set_anchors_preset(Control.PRESET_FULL_RECT); hb.offset_left = 3; hb.offset_right = -4; bt.add_child(hb)
+		hb.add_child(_rp_icon(key))
+		var nl := UIKit.label(G.card_name_of(key).replace(String(DB.RARITY[int(kc.v)]) + " ", "")); nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nl.clip_text = true; nl.mouse_filter = Control.MOUSE_FILTER_IGNORE; nl.add_theme_color_override("font_color", (DB.RARITY_COL[int(kc.v)] as Color).darkened(0.45)); nl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; hb.add_child(nl)
+		var dw: Array = G.demand_word(key); var ch := UIKit.chip(String(dw[0]), String(dw[1])); ch.mouse_filter = Control.MOUSE_FILTER_IGNORE; hb.add_child(ch)
+		var pl := UIKit.label(Coin.s(int(mp[k])), "Strong"); pl.custom_minimum_size.x = 44; pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; pl.mouse_filter = Control.MOUSE_FILTER_IGNORE; pl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; hb.add_child(pl)
+		var es := G.reprint_stock(key); var el := UIKit.icon_label("essence", "%d" % es, "" if es > 0 else "Soft"); el.custom_minimum_size.x = 30; el.modulate = Color(1, 1, 1, 1.0 if es > 0 else 0.45); el.mouse_filter = Control.MOUSE_FILTER_IGNORE; hb.add_child(el)
+		(el.get_child(0) as Control).self_modulate = DB.ESSENCE_COL[int(G.reprint_essence(key).g)]
+		bt.tooltip_text = "%s\nMarket today: %s gold (%s)\nTakes 1 paper and 1 %s. You have %d." % [G.card_name_of(key), Coin.s(int(mp[k])), String(dw[0]).to_lower(), G.reprint_essence_words(key), es]
+		list.add_child(bt)
+	left.add_child(UIKit.fill(list, 80))
+	# the assorted run: the press picks what is dearest and most wanted, spread over several cards
+	var plan := G.assorted_plan(10); var ar := UIKit.card(2); left.add_child(ar[0]); var arow := UIKit.hbox(4); ar[1].add_child(arow)
+	var av := UIKit.vbox(-2); av.size_flags_horizontal = Control.SIZE_EXPAND_FILL; arow.add_child(av)
+	av.add_child(UIKit.label("Assorted, high demand", "Strong")); av.add_child(UIKit.label("The press picks what sells best right now." if not plan.is_empty() else "No essence or paper for any card you have found.", "Soft"))
+	var tipw := PackedStringArray()
+	for k in plan.slice(0, 10): tipw.append("%s  %s gold" % [G.card_name_of(String(k)), Coin.s(G.market_price(G.key_card(String(k))))])
+	for an in [5, 10]:
+		var cnt: int = an; var n_ok := mini(cnt, plan.size())
+		var ab := UIKit.button("Print %d" % cnt, func():
+			var got := G.reprint_assorted(cnt)
+			if got.is_empty(): Sfx.play("error"); return
+			hud.open(PackReveal.new(hud, got, String(got[0].ess[0]), int(got[0].ess[1]), b)), "GoldButton" if cnt == 5 else "")
+		ab.disabled = plan.is_empty(); ab.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ab.tooltip_text = ("Reprints %d, spread so that no one card floods the market:\n" % n_ok + "\n".join(tipw.slice(0, n_ok))) if not plan.is_empty() else "Needs paper, and essence of the kind a card you have discovered takes."; arow.add_child(ab)
+	# the card picked
+	if rp_sel == "": right.add_child(UIKit.note("Pick a card to see its market.", "Soft")); return
+	var key := rp_sel; var kc := G.key_card(key); var mpv := G.market_price(kc); var worth := G.card_value(kc); var dw2: Array = G.demand_word(key)
+	var top := UIKit.hbox(6); right.add_child(top)
+	var th := CardThumb.new().setup(kc, "card", ""); th.disabled = true; top.add_child(th)
+	var tv := UIKit.vbox(-1); tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(tv)
+	var nm := UIKit.label(G.card_name_of(key).replace(String(DB.RARITY[int(kc.v)]) + " ", ""), "Strong"); nm.clip_text = true; tv.add_child(nm)
+	var rr2 := UIKit.hbox(4); tv.add_child(rr2); var rl := UIKit.label(String(DB.RARITY[int(kc.v)]), "Soft"); rl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; rr2.add_child(rl); var ch2 := UIKit.chip(String(dw2[0]), String(dw2[1])); rr2.add_child(ch2)
+	tv.add_child(UIKit.label("%s gold" % Coin.s(mpv), "Big"))
+	var spark := Spark.new(); spark.pts = G.price_history(key); spark.custom_minimum_size = Vector2(0, 34); right.add_child(spark)
+	var hist: Array = spark.pts; var lab := UIKit.hbox(0); right.add_child(lab)
+	lab.add_child(UIKit.label("7 days ago %s" % Coin.s(int(hist[0])), "Caption")); lab.add_child(UIKit.spacer()); lab.add_child(UIKit.label("today %s" % Coin.s(int(hist[-1])), "Caption"))
+	spark.tooltip_text = "What a plain copy fetched each day this week: " + ", ".join(hist.map(func(x): return Coin.s(int(x)))) + " gold."
+	var dm := int(round(G.demand(key) * 100.0)); var sw := G.sold_week(key)
+	var facts := UIKit.vbox(0); right.add_child(facts)
+	facts.add_child(UIKit.kv("Worth", "%s gold" % Coin.s(worth))); facts.add_child(UIKit.kv("Demand", "%d%% of worth" % dm)); facts.add_child(UIKit.kv("Sold this week", "%d" % sw))
+	var why := "Collectors are after it this week." if G.hot(key) else ("You have sold a lot of it lately: customers pass it over, and it fetches less until the market recovers." if G.glut_of(key) > 0.6 else ("Selling copies lowers its price for a few days." if G.glut_of(key) > 0.05 else "Nobody has seen many of it lately."))
+	var wl := UIKit.label(why, "Caption", true); wl.custom_minimum_size.x = 206; right.add_child(wl)
+	right.add_child(UIKit.spacer(0, 0)); var fill := Control.new(); fill.size_flags_vertical = Control.SIZE_EXPAND_FILL; right.add_child(fill)
+	var es2 := G.reprint_stock(key)
+	var need := UIKit.hbox(4); right.add_child(need); var eic := UIKit.icon_rect("essence"); eic.modulate = DB.ESSENCE_COL[int(G.reprint_essence(key).g)]; need.add_child(eic)
+	var nl2 := UIKit.label("%s: %d" % [G.reprint_essence_words(key), es2], "" if es2 > 0 else "Red"); nl2.clip_text = true; nl2.size_flags_horizontal = Control.SIZE_EXPAND_FILL; need.add_child(nl2); nl2.tooltip_text = "A reprint takes 1 sheet of paper and 1 %s.\nIt is the card itself, with no traits: no essence luck." % G.reprint_essence_words(key); nl2.mouse_filter = Control.MOUSE_FILTER_STOP
+	var rb := UIKit.hbox(4); right.add_child(rb)
+	for rn in [1, 5]:
+		var cnt2: int = rn
+		var rbt := UIKit.button("Reprint" if cnt2 == 1 else "Reprint %d" % cnt2, func():
+			var got := G.reprint(key, cnt2)
+			if got.is_empty(): Sfx.play("error"); return
+			hud.open(PackReveal.new(hud, got, String(got[0].ess[0]), int(got[0].ess[1]), b)), "GoldButton" if cnt2 == 1 else "")
+		var why2 := G.reprint_why(key); rbt.disabled = why2 != "" or (cnt2 > 1 and mini(es2, paper) < 2); rbt.tooltip_text = why2 if why2 != "" else ("One proof, from 1 paper and 1 essence." if cnt2 == 1 else "Up to %d proofs, as far as the essence and paper go." % cnt2); rbt.size_flags_horizontal = Control.SIZE_EXPAND_FILL; rb.add_child(rbt)
+
+# ---- 1.0.2: every proof waiting to be printed
+func _proofs_page() -> void:
+	ProofView.build(self, body, b)
 
 func _line_essence(r: VBoxContainer) -> void:
 	## 0.88.0: how rare an essence Card Production may imbue. They take the weakest first; whatever is rarer than this is left for you.
@@ -840,33 +1016,8 @@ func _press(r: VBoxContainer) -> void:
 		for k in nc: var nl := UIKit.icon_label(k, "%d" % int(nc[k]), "" if G.count(k) >= int(nc[k]) else "Red"); nl.tooltip_text = "%d %s. You have %d." % [int(nc[k]), String(DB.ITEMS[k][0]).to_lower(), G.count(k)]; nl.mouse_filter = Control.MOUSE_FILTER_STOP; needs.add_child(nl)
 	r.add_child(UIKit.section("Proofs to print: %d" % proofs, needs))
 	_queue(r, 0, "None. Imbue paper with essence below to make a proof.")
-	var lb := UIKit.button("Your logo", func(): var hh = hud; var bb := b; hh.close_window(false); hh.open(LogoWindow.new(hh, bb)), "Small"); lb.tooltip_text = "Change the logo printed on the back of every card."
-	var hd2 := UIKit.hbox(4); hd2.add_child(lb); if not G.essence_stacks().is_empty(): hd2.add_child(_imbue_all_btn(paper))      # 0.89.0
-	r.add_child(UIKit.section("Imbue paper", hd2))
-	var list := UIKit.vbox(3); var stacks := G.essence_stacks()
-	if stacks.is_empty(): list.add_child(UIKit.note(G.no_essence_words(), "Red" if not G.bag().packs.is_empty() else "Soft"))
-	for s in stacks:
-		var cd := UIKit.card(0); var row := UIKit.hbox(6); cd[1].add_child(row); var ic := UIKit.icon_rect("essence"); ic.modulate = DB.ESSENCE_COL[int(s.g)]; row.add_child(ic)
-		var v := UIKit.vbox(0); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(v)
-		v.add_child(UIKit.label(String(DB.biome_info(s.b).name) if DB.BIOMES.has(s.b) else "Underground")); v.add_child(UIKit.label("%s essence  x%d" % [String(DB.ESSENCE[int(s.g)]), int(s.n)], "Soft"))
-		for n in [5, 1]:
-			if n > 1 and int(s.n) < 2: continue
-			var take: int = min(n, int(s.n))
-			var ob := UIKit.button("Imbue" if take == 1 else "Imbue %d" % take, func():
-				var got := G.imbue_cards(s.b, int(s.g), take)
-				if got.is_empty(): Sfx.play("error"); return
-				hud.open(PackReveal.new(hud, got, s.b, int(s.g), b)), "GoldButton" if n == 1 else "")
-			ob.disabled = paper < 1; ob.size_flags_vertical = Control.SIZE_SHRINK_CENTER; ob.tooltip_text = "Each one needs a sheet of paper. Make paper at the Paper Vat." if paper < 1 else "You find out what card it is when you imbue. Then the proof is printed and cut."; row.add_child(ob)
-		list.add_child(cd[0])
-	r.add_child(UIKit.fill(list))
+	_imbue_panel(r, paper, G.essence_stacks())
 
-func _imbue_all_btn(paper: int) -> Button:
-	## 0.89.0: every essence in stock at once, a sheet each, for as long as the paper lasts.
-	var bt := UIKit.button("Imbue all", func():
-		var n := G.imbue_all()
-		if n <= 0: Sfx.play("error"); return
-		Sfx.play("seal", 0.7); G.toast.emit("%d proof%s ready to print." % [n, "" if n == 1 else "s"], "blank_card"); rebuild(), "GoldButton")
-	bt.disabled = paper < 1; bt.tooltip_text = "Needs paper." if paper < 1 else "1 essence + 1 sheet each, for every essence in stock, until the paper runs out."; bt.size_flags_vertical = Control.SIZE_SHRINK_CENTER; return bt
 func _cut(r: VBoxContainer) -> void:
 	## The last step: printed sheets, cut down into cards.
 	var n := G.line_at(1).size()
@@ -965,11 +1116,12 @@ func _mail(r: VBoxContainer) -> void:
 		var cd := UIKit.card(0); var row := UIKit.hbox(6); cd[1].add_child(row)
 		var v := UIKit.vbox(0); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(v)
 		v.add_child(UIKit.label("%s wants %s" % [String(o.who), G.mail_words(o)], "", true))
-		v.add_child(UIKit.label(("Pays %s gold.  " % Coin.s(G.mail_pay(o, m)) if can else "You can spare %d of %d.  " % [m.size(), int(o.n)]) + ("Last day." if left <= 0 else "%d more day%s." % [left, "" if left == 1 else "s"]), "Soft" if can else "Warn", true))
+		var ms := G.mail_split(o, m)
+		v.add_child(UIKit.label(("Pays %s: market %s + tip %s.  " % [Coin.s(int(ms[0]) + int(ms[1])), Coin.s(int(ms[0])), Coin.s(int(ms[1]))] if can else "You can spare %d of %d.  " % [m.size(), int(o.n)]) + ("Last day." if left <= 0 else "%d more day%s." % [left, "" if left == 1 else "s"]), "Soft" if can else "Warn", true))
 		var sb := UIKit.button("Send", func(): Sfx.play("coin") if G.send_mail(o) > 0 else Sfx.play("error"), "GoldButton"); sb.disabled = not can; sb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(sb)
 		list.add_child(cd[0])
-	r.add_child(UIKit.fill(UIKit.scroll(list, Vector2(0, 60))))                 # 0.70.0: the orders scroll: with several in, they pushed the note below out of the window
-	r.add_child(UIKit.note("Sends spare cards only. Orders pay 40% more."))
+	r.add_child(UIKit.fill(list, 60))                                         # 0.70.0: the orders scroll: with several in, they pushed the note below out of the window
+	r.add_child(UIKit.note("Sends spare cards only. Pays the market price, plus a tip."))
 
 func _auction(r: VBoxContainer) -> void:
 	var cap := G.lot_cap(); var up: Array = G.lots(); var last: Array = G.state.get("auction_last", [])
@@ -1054,21 +1206,21 @@ func _sets(r: VBoxContainer) -> void:
 	if not done.is_empty(): r.add_child(UIKit.note("Released: " + ", ".join(done.map(func(x): return "%s (day %d)" % [String(x.name), int(x.day)])) + "."))
 
 func _seal(r0: VBoxContainer) -> void:
-	## Five spare cards you printed, sealed together into a booster pack. (0.88.0: the zone boosters sealed from essence are gone.)
+	## Five Commons and a Rare you printed, sealed together into a booster pack. (0.88.0: the zone boosters sealed from essence are gone.)
 	_seal_spare(r0)
 
 func _seal_spare(r0: VBoxContainer) -> void:
-	## Sealing by hand: the five cheapest spare cards, shown before they go in.
-	var spare := G.spare_for_packs(); var n: int = spare.size() / DB.PACK_SIZE
+	## Sealing by hand: five Commons and a Rare, shown before they go in. 1.0.2: a pack needs its Rare, and is worth a good deal more for it.
+	var spare := G.spare_for_packs(); var n: int = G.packs_possible()
 	r0.add_child(UIKit.section("Seal a pack by hand", UIKit.label("%d waiting to sell" % G.boosters().size(), "Soft")))
 	var r := UIKit.vbox(4); r0.add_child(UIKit.fill(r))
-	r.add_child(UIKit.note("Five spare Common or Uncommon cards make a pack."))
-	if n < 1: r.add_child(UIKit.note("%d spare of that kind. Five needed." % spare.size(), "Warn")); return
-	var g := grid(5); var worth := 0
-	for c in spare.slice(0, DB.PACK_SIZE):
+	r.add_child(UIKit.note("A pack is %d Common cards and %d Rare card, printed and in stock." % [G.PACK_COMMONS, G.PACK_RARES]))
+	if n < 1: r.add_child(UIKit.note(G.pack_need_words(), "Warn")); return
+	var g := grid(6); var worth := 0
+	for c in spare:
 		var th := CardThumb.new().setup(c, "card", ""); th.disabled = true; g.add_child(th); worth += G.card_value(c)
 	r.add_child(g)
-	r.add_child(UIKit.label("Sold separately: about %s gold. As a pack: %s gold in one sale." % [Coin.s(worth), Coin.s(G.good_price("booster", worth))], "", true))
+	r.add_child(UIKit.label("Sold one by one: about %s gold. As a pack: %s gold in one sale." % [Coin.s(worth), Coin.s(G.good_price("booster", G.pack_worth(spare)))], "", true))
 	var row := UIKit.hbox(6); r.add_child(row)
 	var hand := UIKit.button("Seal it by hand", func(): _seal_by_hand(), "GoldButton"); hand.tooltip_text = "Seal the pack yourself. A good seal adds up to 20% to its price."; row.add_child(hand)
 	row.add_child(UIKit.button("Seal this pack", func(): if G.seal_pack() > 0: Sfx.play("seal", 1.0), "Small"))

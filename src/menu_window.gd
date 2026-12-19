@@ -10,6 +10,7 @@ var tab := "Bag"
 var sel_card := 0
 var cards_view := "Creatures"
 var sel_spell := ""
+var proof_sel := 0               # 1.0.2: the proof looked at on the Cards page's Proofs view
 var sel_creature := 0
 var codex_biome := "meadow"
 var sel_town := ""
@@ -56,7 +57,7 @@ func refresh() -> void:
 		"Cards": [[G.state.cards.size(), "cards"], [Coin.s(cards_worth), "gold worth"]],
 		"Skills": [[max(0, G.skill_points()), "points to spend" if skills_view == "combat" else "skill points"], [int(G.state.player.level), "level"]],
 		"Essence": [],
-		"Codex": [[G.codex_count(), "of %d forms" % (DB.species_list.size() * 5)], [G.state.get("sets", []).size(), "sets"]],
+		"Codex": [[int(G.found_count()[0]), "of %d forms discovered" % int(G.found_count()[1])], [G.state.get("sets", []).size(), "sets"]],
 		"Goals": [[G.rep_rank(), "rank"], [G.rep(), "reputation"]],
 		"Map": []}[tab]
 	top_bar = UIKit.hbox(4); top_bar.custom_minimum_size.y = 18; page.add_child(top_bar); top_bar.add_child(UIKit.spacer()); top_bar.add_child(UIKit.figures(figs))      # pages put their own pills at the left of it
@@ -236,9 +237,11 @@ func _cards() -> void:
 	## 0.94.0: the Cards page. On the left, what you own as a big grid, with filters above it; on the right, your Ring deck as a list. Click
 	## any card, in the grid or in the deck, to look at it there, with the button that adds it to the deck or takes it out.
 	var tabs := UIKit.hbox(3); pills_here(tabs)
-	for nm in ["Creatures", "Spells and utility"]:
-		var tb := UIKit.button(nm, func(): cards_view = nm; Sfx.play("ui_click", 0.5); rebuild(), "Pill"); tb.toggle_mode = true; tb.set_pressed_no_signal(cards_view == nm); tabs.add_child(tb)
+	for nm in ["Creatures", "Spells and utility", "Proofs"]:
+		var tb := UIKit.button(nm if nm != "Proofs" else "Proofs %d" % G.line_at(0).size(), func(): cards_view = nm; Sfx.play("ui_click", 0.5); rebuild(), "Pill"); tb.toggle_mode = true; tb.set_pressed_no_signal(cards_view == nm); tabs.add_child(tb)
+		if nm == "Proofs": tb.tooltip_text = "Cards you have imbued that are waiting to be printed at the Card Press."
 	var tot := UIKit.figures([["%d/%d" % [G.deck_total(), G.deck_size()], "in deck"]]); top_bar.add_child(tot)
+	if cards_view == "Proofs": ProofView.build(self, body, null); return
 	var h := UIKit.hbox(8); h.size_flags_vertical = Control.SIZE_EXPAND_FILL; body.add_child(h)
 	var left := UIKit.vbox(4); left.custom_minimum_size.x = 404; h.add_child(left)
 	var right := UIKit.vbox(4); right.custom_minimum_size.x = DeckRow.W; right.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(right)
@@ -312,6 +315,7 @@ func _deck_list(right: VBoxContainer) -> void:
 
 func _spell_cards(left: VBoxContainer, right: VBoxContainer) -> void:
 	## Every spell and utility card there is, as cards, cheapest first. The ones you do not own yet are shown dark. Click one to look at it.
+	## 1.0.2: one never imbued is hidden: a card back, until the first is made.
 	var fr := UIKit.hbox(2); left.add_child(fr)
 	for k in SPELL_KINDS:
 		var kb := UIKit.button(String(k[1]), func(): spell_kind = String(k[0]); Sfx.play("ui_click", 0.5); rebuild(), "Pill"); kb.toggle_mode = true; kb.set_pressed_no_signal(spell_kind == String(k[0])); fr.add_child(kb)
@@ -321,12 +325,17 @@ func _spell_cards(left: VBoxContainer, right: VBoxContainer) -> void:
 	var g := grid(9)
 	if ids.is_empty(): g.add_child(UIKit.label("No cards match.", "Soft"))
 	for id in ids:
-		var th := SpellThumb.new().setup(id, G.spell_count(id), "D" if G.spell_in_deck(id) > 0 else ""); th.selected = id == sel_spell
+		var th := SpellThumb.new().setup(id, G.spell_count(id), "D" if G.spell_in_deck(id) > 0 else "", not G.spell_found(id)); th.selected = id == sel_spell
 		th.pressed.connect(func(): sel_spell = id; Sfx.play("ui_click", 0.5); rebuild()); g.add_child(th)
 	left.add_child(UIKit.fill(g, 120))
 	var owned_n: int = Ring.shown_order().filter(func(id): return G.spell_count(id) > 0).size()
-	left.add_child(UIKit.label("Showing %d.  You own %d of %d kinds.  Dark: not owned yet." % [ids.size(), owned_n, Ring.shown_order().size()], "Caption"))
+	var fc := G.found_count()
+	left.add_child(UIKit.label("Discovered %d of %d.  You own %d.  Dark: not owned.  Face down: not discovered." % [int(fc[2]), int(fc[3]), owned_n], "Caption"))
 	if sel_spell == "" or not Ring.SPELLS.has(sel_spell): sel_spell = ""; _deck_list(right); return
+	if not G.spell_found(sel_spell):
+		right.add_child(UIKit.section("Not discovered yet"))
+		right.add_child(UIKit.note("Nobody has seen this card. Imbue essence at the Card Press: about one sheet in four becomes a spell or utility card, and the first of each is a discovery. Rarer essence finds the rarer cards.", "Soft"))
+		var bk := UIKit.button("Deck", func(): sel_spell = ""; Sfx.play("ui_click", 0.4); rebuild(), "Small"); right.add_child(bk); return
 	var id := sel_spell; var face := SpellFace.new(); face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; right.add_child(face); face.show_spell(id)
 	var own: int = G.spell_count(id); var inn: bool = G.spell_in_deck(id) > 0
 	var row := UIKit.hbox(4); right.add_child(row)
@@ -384,7 +393,10 @@ func _codex() -> void:
 	var blist := UIKit.vbox(1)
 	for b in DB.BIOMES + ["cave", "ruin", "boss"]:
 		var have := 0; var of := 0
-		for sp in DB.by_biome[b]: of += 5; have += (G.state.codex.get(sp, []) as Array).count(true)
+		for sp in DB.by_biome[b]:                                   # 1.0.2: the forms discovered, imbued at least once
+			for v in 5:
+				of += 1
+				if G.printed(String(sp), v): have += 1
 		var bt := Button.new(); bt.theme_type_variation = "Slot"; bt.focus_mode = Control.FOCUS_NONE; bt.toggle_mode = true; bt.set_pressed_no_signal(b == codex_biome); bt.custom_minimum_size = Vector2(144, 19)
 		bt.pressed.connect(func(): codex_biome = b; Sfx.play("ui_click", 0.6); rebuild())
 		var hb := UIKit.hbox(4); hb.mouse_filter = Control.MOUSE_FILTER_IGNORE; hb.set_anchors_preset(Control.PRESET_FULL_RECT); hb.offset_left = 5; hb.offset_right = -5; bt.add_child(hb)
@@ -396,13 +408,17 @@ func _codex() -> void:
 	var cx_list := UIKit.vbox(4); body.add_child(UIKit.fill(cx_list)); var cx_real := body; body = cx_list
 	var g := grid(2); g.add_theme_constant_override("h_separation", 22)
 	for sp in DB.by_biome[codex_biome]:
-		var s = DB.species[sp]; var seen: Array = G.state.codex.get(sp, [false, false, false, false, false])
+		var s = DB.species[sp]; var seen := []
+		for v in 5: seen.append(G.printed(String(sp), v))
 		var cell := UIKit.vbox(1); var any := seen.has(true)
-		cell.add_child(UIKit.label(s.name if any else "Unknown", "" if any else "Soft"))
+		cell.add_child(UIKit.label(s.name if any else "Undiscovered", "" if any else "Soft"))
 		var hr := UIKit.hbox(1)
 		for v in 5:
+			if not seen[v]:                                             # 1.0.2: hidden until it is imbued: a plain tile, with only its rarity's colour
+				var hid := PanelContainer.new(); hid.theme_type_variation = "Well"; hid.custom_minimum_size = Vector2(24, 24); var q := UIKit.label("?", "Soft"); q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; q.add_theme_color_override("font_color", (DB.RARITY_COL[v] as Color).darkened(0.2)); hid.add_child(q)
+				hid.tooltip_text = "Not discovered yet (%s).\nImbue its zone's essence to find it." % DB.RARITY[v] if String(s.biome) != "boss" else "Not discovered yet (%s).\nBeat this boss for its card." % DB.RARITY[v]; hr.add_child(hid); continue
 			var tr := TextureRect.new(); tr.texture = DB.creature_frame(sp, v, 0); tr.custom_minimum_size = Vector2(24, 24); tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			tr.modulate = Color.WHITE if seen[v] else Color(0, 0, 0, 0.35); tr.tooltip_text = (DB.form_name(sp, v) + "\n" + DB.RARITY[v]) if seen[v] else "Not seen yet (%s)" % DB.RARITY[v]
+			tr.tooltip_text = DB.form_name(sp, v) + "\n" + DB.RARITY[v]
 			hr.add_child(tr)
 		cell.add_child(hr); g.add_child(cell)
 	body.add_child(g)

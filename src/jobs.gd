@@ -113,7 +113,7 @@ static func cut_run(st: Dictionary) -> Dictionary:
 			return ("%d card%s: %s%s" % [names.size(), "" if names.size() == 1 else "s", ", ".join(names), ", and a sheet of paper from the offcuts" if back > 0 else ""]) if not names.is_empty() else ""}
 
 static func seal(st: Dictionary) -> Dictionary:
-	## Sealing a pack by hand: five spare cards you printed, and the seam is your own, and a tight one sells. (0.88.0: no more island boosters from essence.)
+	## Sealing a pack by hand: five Commons and a Rare you printed, and the seam is your own, and a tight one sells. (0.88.0: no more island boosters from essence.)
 	return {"title": title(st), "game": "crimp", "uses": {}, "makes": {}, "opts": {"foil": Color("7a4eb0")},
 		"note": "Good: +10% on the pack's price. Great: +20%.", "tiers": [{"s": "Usual price"}, {"s": "Sells for 10% more"}, {"s": "Sells for 20% more"}],
 		"can": func() -> bool: return G.spare_for_packs().size() >= DB.PACK_SIZE,

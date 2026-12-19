@@ -308,7 +308,7 @@ static func make_theme() -> Theme:
 	th.set_type_variation("CardOn", "PanelContainer"); th.set_stylebox("panel", "CardOn", paper_box(Color("fee0b8"), BRASS, 6, 5, BRASS))      # the chosen one of a list of cards
 	var fs := box(PAPER_LO, Color(0, 0, 0, 0), 0, 7, 4); fs.border_color = LINE; fs.border_width_top = 1
 	th.set_type_variation("Foot", "PanelContainer"); th.set_stylebox("panel", "Foot", fs)                                              # the action bar along the bottom of a window
-	for cv in [["Chip", SLATE], ["ChipGood", Color("1e6334")], ["ChipWarn", Color("825106")], ["ChipBad", Color("871d29")]]:
+	for cv in [["Chip", SLATE], ["ChipGood", Color("1e6334")], ["ChipWarn", Color("825106")], ["ChipBad", Color("871d29")], ["ChipGold", Color("8a6512")]]:
 		th.set_type_variation(cv[0], "PanelContainer"); th.set_stylebox("panel", cv[0], chip_box(cv[1]))
 	# buttons
 	_btn(th, "Button", SLATE, NIGHT, CREAM, 8, 1, 2)

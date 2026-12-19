@@ -768,7 +768,7 @@ func lot_report(id: String) -> String:
 		"ink": return "We send %d of each ink to your door every morning." % per
 		"print":
 			return ("Up to %d essence a day from zones whose boss you've beaten." % per) if not G.state.relics.is_empty() else "Beat a zone boss and we'll gather there."
-		"pack": return "We seal up to %d packs a day from your spare cards." % per
+		"pack": return "We seal up to %d packs a day, each from 5 of your spare Commons and a spare Rare." % per
 		"gather": return "Our crew brings in %d loads a day from %s." % [per, String(DB.REGION[G.gather_region(lot_of(id))]).replace("The ", "the ")]
 	return ""
 func _lot_dress(id: String) -> void:

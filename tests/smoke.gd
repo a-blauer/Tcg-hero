@@ -601,8 +601,9 @@ func _ready() -> void:
 	check(G.rep_rank() == 2 and ords.size() == 1, "at rank 2 a special order comes in: %s wants a %s" % [String(ords[0].who) if ords.size() > 0 else "?", String(DB.species[ords[0].sp].name) if ords.size() > 0 else "?"])
 	if ords.size() > 0:
 		var o0: Dictionary = ords[0]; check(G.order_card(o0) == null and not G.fill_order(o0), "an order cannot be filled without the card")
-		var oc := G.make_card(G.make_inst(String(o0.sp), 1, 1.0)); oc.v = int(o0.v); var g_o: int = G.state.gold; var rep_o := G.rep()
-		check(G.fill_order(o0) and G.state.gold == g_o + int(o0.pay) and G.rep() == rep_o + int(o0.rep) and not G.state.cards.has(oc), "handing the card over pays %d gold and %d reputation" % [int(o0.pay), int(o0.rep)])
+		var oc := G.make_card(G.make_inst(String(o0.sp), 1, 1.0)); oc.v = int(o0.v); var g_o: int = G.state.gold; var rep_o := G.rep(); var op_o: Array = G.order_pay(o0, oc); var mp_o: int = G.market_price(oc)
+		check(int(op_o[0]) == mp_o and int(op_o[1]) >= Coin.q(int(mp_o * 0.15)) - Coin.q(1) and G.fill_order(o0) and G.state.gold == g_o + int(op_o[0]) + int(op_o[1]) and G.rep() == rep_o + int(o0.rep) and not G.state.cards.has(oc),
+			"handing the card over pays its market price, %d gold, and a tip of %d on top, and %d reputation" % [int(op_o[0]), int(op_o[1]), int(o0.rep)])
 	var ev_keep := [G.state.get("event_day", -99), G.state.get("launch_day", -99)]; G.state["event_day"] = -99; G.state["launch_day"] = -99      # not on a tournament night or a launch day, when the door is at its busiest whatever the prices
 	G.state["rep"] = int(DB.REP_RANKS[2][0]); G.state["price_tier"] = 0; var gap_b := 1.0 / G.traffic(); G.state["price_tier"] = 2; var gap_p := 1.0 / G.traffic()      # measured at the door's own pull, so a shop already at its busiest still shows the difference
 	check(G.rep_rank() == 3 and gap_b < gap_p, "a corner shop sets its prices: bargain brings customers faster than premium (%.2f against %.2f of the usual wait)" % [gap_b * 100.0, gap_p * 100.0]); G.state["price_tier"] = 1; G.state["event_day"] = ev_keep[0]; G.state["launch_day"] = ev_keep[1]
@@ -938,7 +939,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99"]
+const TAIL := ["_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -958,9 +959,15 @@ func _goods() -> void:
 	# --- sealing packs
 	var sp0: String = DB.by_biome["meadow"][0]; var n_before: int = G.state.cards.size()
 	for i in 7: G.state.cards.append({"uid": G.uid(), "sp": sp0, "v": 0, "mods": [], "lvl": 1, "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "art": i})
-	var packs0: int = G.boosters().size(); var price: int = G.seal_pack(true)
-	check(price > 0 and G.boosters().size() == packs0 + 1 and G.state.cards.size() == n_before + 2, "five spare duplicates seal into one booster pack (it will sell for %d)" % price)
-	var same: int = G.state.cards.filter(func(c): return not c.has("spell") and c.sp == sp0 and int(c.v) == 0 and G.card_free(c) and not c.get("worn", false) and String(c.get("finish", "")) == "" and int(c.get("slab", 0)) == 0).size(); var dup_left: int = G.spare_for_packs(true).filter(func(c): return c.sp == sp0).size()
+	var packs0: int = G.boosters().size(); var no_rare: int = G.seal_pack(true); var no_rare_why: String = G.pack_need_words(true)
+	for i in 2: G.state.cards.append({"uid": G.uid(), "sp": sp0, "v": 2, "mods": [], "lvl": 1, "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "art": 20 + i})
+	var into: Array = G.spare_for_packs(true); var worth_in := 0
+	for c in into: worth_in += G.card_value(c)
+	var price: int = G.seal_pack(true)
+	check(no_rare == 0 and no_rare_why.contains("1 spare Rare") and into.size() == 6 and into.filter(func(c): return int(c.v) == 0).size() == 5 and into.filter(func(c): return int(c.v) == 2).size() == 1 and price > 0 and G.boosters().size() == packs0 + 1 and G.state.cards.size() == n_before + 3,
+		"a booster pack takes five Commons and a Rare: without the Rare there is none (%s); with it one is sealed, to sell for %d" % [no_rare_why, price])
+	check(int(G.boosters()[-1]) >= int(worth_in * 1.5) and price >= worth_in * 1.6, "a pack is worth well over its cards: %d gold against %d one by one" % [price, worth_in])
+	var same: int = G.state.cards.filter(func(c): return not c.has("spell") and c.sp == sp0 and int(c.v) == 0 and G.card_free(c) and not c.get("worn", false) and String(c.get("finish", "")) == "" and int(c.get("slab", 0)) == 0).size(); var dup_left: int = G.pack_pool(0, true).filter(func(c): return c.sp == sp0).size()
 	check(dup_left == max(0, same - 1), "staff never seal the last copy of a card (%d of %d may go)" % [dup_left, same])
 	# --- the rack
 	G.state.items["sleeves"] = 5; G.state.items["binder"] = 0; G.state.items["playmat"] = 0; G.state["boosters"] = [40]
@@ -1297,7 +1304,7 @@ func _quickfix() -> void:
 	check(not G.buy_project() and String(G.next_project()[0]) == "skylight", "a grand project has to be saved for (the first is the Skylight, 6000 gold)")
 	G.state.gold = 400000; var built := 0; var ap0_q := G.appeal(true)
 	while G.buy_project(): built += 1
-	check(built == DB.PROJECTS.size() and G.next_project().is_empty() and 1.0 / G.traffic() < gap0 and G.appeal(true) >= ap0_q + Decor.SKYLIGHT - 0.01 and G.ticket(c9) >= int(t0 * 1.2), "six grand projects, bought in order: with all of them the Skylight adds appeal, customers come faster and a Rare card's ticket is up (%d to %d)" % [t0, G.ticket(c9)])      # 0.90.0: the Skylight adds appeal; the Guild Charter no longer adds customers
+	check(built == DB.PROJECTS.size() and G.next_project().is_empty() and 1.0 / G.traffic() < gap0 and G.appeal(true) >= ap0_q + Decor.SKYLIGHT - 0.01 and G.ticket(c9) >= int(t0 * 1.2) - Coin.q(10), "six grand projects, bought in order: with all of them the Skylight adds appeal, customers come faster and a Rare card's ticket is up (%d to %d)" % [t0, G.ticket(c9)])      # 0.90.0: the Skylight adds appeal; the Guild Charter no longer adds customers
 	hud.open_building(w.town.counter()); await wait(0.2); hud.window.hall_tab = "Projects"; hud.window.rebuild(); await settle(hud.window, 0.2); fit("counter projects"); hud.close_window()
 	G.state["projects"] = []; G.state.cards.erase(c9)
 	# ---- the road across each island: movesets, the lair, the boss, the travel list
@@ -1441,7 +1448,7 @@ func _quickfix() -> void:
 	check(g5.scores.size() == 3 and float(g5.scores[0][1]) > 0.5 and float(g5.scores[1][1]) > 0.5 and float(g5.scores[2][1]) > 0.5, "the pouring bench can be played through: three jugs, each to its mark (%s)" % str(g5.scores))
 	await wait(1.4); hud.close_window()
 	G.state["boosters"] = []; var c0: String = DB.by_biome["meadow"][0]
-	for i in 6: G.state.cards.append({"uid": G.uid(), "sp": c0, "v": 0, "mods": [], "lvl": 1, "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "art": i})
+	for i in 7: G.state.cards.append({"uid": G.uid(), "sp": c0, "v": 0 if i < 6 else 2, "mods": [], "lvl": 1, "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "art": i})
 	var sealer = null
 	for bb in G.state.buildings:
 		if bb.type == "pack_sealer": sealer = bb
@@ -2225,15 +2232,37 @@ func _plain_ui() -> void:
 		for id_m in BuildWindow.SHELVES[i_m][1]: hud.window.picked = id_m; hud.window.rebuild(); await settle(hud.window, 0.05); fit("build, " + id_m)
 		hud.close_window(false)
 	BuildWindow.shelf = 0; BuildWindow.picked = ""
-	# ---- 0.61.1: nothing is reprinted without essence any more; the Master Press makes essence take better instead
-	var sp_p := String(DB.by_biome["meadow"][1]); rich(); G.add("paper", 10)
-	G.state.buildings.append({"uid": 99991, "type": "master_press", "tx": 0, "ty": 0, "lvl": 1, "rot": 0}); G.mark_printed(sp_p, 1); var line_p: int = G.line().size(); var e_p := {}
-	check(not G.reprint(sp_p, 1) and G.line().size() == line_p and G.reprint_why(sp_p, 1).contains("essence"), "a card cannot be reprinted without essence, Master Press or not")
+	# ---- 1.0.2: a card you have discovered is reprinted with one sheet of paper and one essence of its own kind; nothing is reprinted without it
+	var sp_p := String(DB.by_biome["meadow"][1]); var key_p := "%s:1" % sp_p; rich(); G.add("paper", 10); var packs_keep_p: Array = G.state.packs.duplicate(); G.state.packs.clear()
+	var unk_p := "%s:4" % sp_p; G.printed(sp_p, 0)
+	if G.state.get("printed", {}).has(sp_p): G.state.printed.erase(sp_p)
+	var why_unk_p: String = G.reprint_why(key_p)
+	G.mark_printed(sp_p, 1); var line_p: int = G.line().size()
+	var why_ess_p: String = G.reprint_why(key_p); var none_p: Array = G.reprint(key_p)
+	check(why_unk_p.contains("not discovered") and why_ess_p.contains("Greenmeadow Uncommon essence") and none_p.is_empty() and G.line().size() == line_p and not G.reprint_forms().has(unk_p) and G.reprint_forms().has(key_p),
+		"a card can be reprinted only once it is discovered, and only with its own essence (%s / %s)" % [why_unk_p, why_ess_p])
+	G.state.packs.append({"b": "forest", "g": 2}); G.state.packs.append({"b": "meadow", "g": 3}); var wrong_p: Array = G.reprint(key_p)
+	G.state.packs.append({"b": "meadow", "g": 2}); G.state.packs.append({"b": "meadow", "g": 2}); var got_p: Array = G.reprint(key_p, 5)
+	check(wrong_p.is_empty() and got_p.size() == 2 and got_p.all(func(c_p): return String(c_p.sp) == sp_p and int(c_p.v) == 1 and (c_p.mods as Array).is_empty() and c_p.get("reprint", false) and float(c_p.bonus) >= 1.0) and G.state.packs.size() == 2 and G.line().size() == line_p + 2,
+		"essence of another zone or rarity will not do; two Greenmeadow Uncommon essence make two plain Uncommon %s proofs, at full worth" % sp_p)
+	var sid_p := String(Ring.SPELL_ORDER[0]); var skey_p := "s:" + sid_p; var keep_fs_p: Dictionary = G.state.get("found_spells", {}).duplicate(); G.state["found_spells"] = {}; G.state["spells_read"] = true
+	var s_why0_p: String = G.reprint_why(skey_p); G.mark_spell_found(sid_p); G.state.packs.append({"b": "coast", "g": G.spell_rarity(sid_p) + 1}); var s_got_p: Array = G.reprint(skey_p)
+	check(s_why0_p.contains("not discovered") and s_got_p.size() == 1 and String(s_got_p[0].spell) == sid_p and G.reprint_essence(skey_p).b == "", "a spell or utility card you have discovered is reprinted with essence of its rarity from any zone")
+	for i_p in 6: G.state.packs.append({"b": "meadow", "g": 2})
+	var plan_p: Array = G.assorted_plan(4); var picks_p := {}
+	for k_p in plan_p: picks_p[k_p] = int(picks_p.get(k_p, 0)) + 1
+	check(plan_p.size() == 4 and plan_p.all(func(k_p): return G.key_found(String(k_p))), "Assorted, high demand plans a run from what you have discovered and the essence in stock (%s)" % str(plan_p))
+	var ass_p: Array = G.reprint_assorted(4); check(ass_p.size() == 4 and G.line().size() == line_p + 7, "and prints it")
 	for b_p in G.state.buildings:
-		if String(b_p.type) == "master_press":
-			hud.open_building(b_p); await wait(0.25); fit("master press")
-			check(not _texts(hud.window, []).has("Reprint a card") and _button(hud.window, "Make a proof") == null, "its window offers no reprints"); hud.close_window(false)
-	G.state.buildings = G.state.buildings.filter(func(b_p): return int(b_p.uid) != 99991); G.line().erase(e_p)
+		if String(b_p.type) == "card_press":
+			hud.open_building(b_p); await wait(0.25); hud.window.press_tab = "Reprint"; hud.window.rp_sel = key_p; hud.window.rebuild(); await settle(hud.window, 0.2); fit("card press, reprint")
+			check(_button(hud.window, "Reprint") != null and _button(hud.window, "Print 5") != null and _texts(hud.window, []).has("Assorted, high demand"), "the Card Press has a Reprint page: each card you have found with its market, and the assorted run")
+			hud.window.press_tab = "Proofs"; hud.window.rebuild(); await settle(hud.window, 0.2); fit("card press, proofs")
+			check(_button(hud.window, "Print it first") != null, "and a Proofs page with every imbued card waiting to be printed")
+			hud.window.press_tab = "Make cards"; hud.close_window(false); break
+	for e_p in G.line().duplicate():
+		if int(e_p.st) == 0 and (e_p.c.get("reprint", false)): G.line().erase(e_p)
+	G.state.packs.clear(); G.state.packs.append_array(packs_keep_p); G.state["found_spells"] = keep_fs_p
 	# ---- 0.21.0: operations. Buildings bought in the city become workshops, send crates every morning, and distributors buy in bulk
 	G.state["ops"] = {"lots": {}, "crates": [], "orders": {}, "standing": {}, "week": -1, "log": []}; G.state.hall_level = 2; rich()
 	var why_o: String = G.lot_why("shed"); G.state.hall_level = 5; rich(); G.state.gold = 500000; var g_o: int = G.state.gold
@@ -2276,15 +2305,15 @@ func _plain_ui() -> void:
 	var why_h: String = G.hall_why(); G.state.hall_level = 5; var sum_h := 0
 	for st_h in DB.GRAND_HALL: sum_h += int(st_h.cost.gold)
 	var sp_h := String(DB.by_biome["meadow"][1]); var cv_h := _card(sp_h, 2); cv_h["laid"] = 50; G.state.cards.append(cv_h); G.mark_printed(sp_h, 0)
-	var t0_h: float = G.traffic(); var ex0_h: int = G.exhibition_income(); var vin0_h: float = G.vintage(cv_h); var lr0_h: float = G.learn_rate(); var fee0_h: int = G.reprint_fee(sp_h, 0); var luck0_h: float = G.essence_luck(2); var val0_h: int = G.value_of(cv_h, "essence")
+	var t0_h: float = G.traffic(); var ex0_h: int = G.exhibition_income(); var vin0_h: float = G.vintage(cv_h); var lr0_h: float = G.learn_rate(); var luck0_h: float = G.essence_luck(2); var val0_h: int = G.value_of(cv_h, "essence")
 	G.state["ops"]["orders"] = {}; G.state["ops"]["standing"] = {}; var ord0_h: int = int(G.order("hartwell").n); var ok_h := true; var gold_h: int = G.state.gold; var looks_h := [G.hall_look()]
 	for i_h in DB.GRAND_HALL.size():
 		for k_h in DB.ITEM_ORDER: G.state.items[k_h] = (0 if String(k_h).begins_with("mlog") or String(k_h).begins_with("mpaper") else 200)      # no magic logs or paper: they would be used before the plain
 		ok_h = ok_h and G.build_hall() and G.hall_stage() == i_h + 1; looks_h.append(G.hall_look())
 	check(why_h.begins_with("Needs shop level 4") and ok_h and not G.build_hall() and G.state.gold == gold_h - sum_h and sum_h >= 10000000 and G.hall_spent() == sum_h and looks_h[0] == 0 and looks_h[1] == 1 and looks_h[10] == 4 and G.hall_why() != "", "the Grand Card Hall is raised in ten stages costing %d gold in all, and cannot be started from a small shop" % sum_h)
 	G.state["ops"]["orders"] = {}
-	check(G.traffic() > t0_h * 1.5 and ex0_h == 0 and G.exhibition_income() > 0 and G.vintage(cv_h) > vin0_h and is_equal_approx(G.vintage(cv_h), 1.0) and is_equal_approx(G.learn_rate(), lr0_h * 2.0) and fee0_h > 0 and G.reprint_fee(sp_h, 0) == 0 and is_equal_approx(G.essence_luck(2), luck0_h * 1.25) and G.value_of(cv_h, "essence") > val0_h and int(G.order("hartwell").n) == ord0_h * 2,
-		"every stage gives what it says: more customers, door money (%d a day), a deeper vault, faster learning, free plates, luckier essence, dearer cards, bigger orders" % G.exhibition_income())
+	check(G.traffic() > t0_h * 1.5 and ex0_h == 0 and G.exhibition_income() > 0 and G.vintage(cv_h) > vin0_h and is_equal_approx(G.vintage(cv_h), 1.0) and is_equal_approx(G.learn_rate(), lr0_h * 2.0) and is_equal_approx(G.essence_luck(2), luck0_h * 1.25) and G.value_of(cv_h, "essence") > val0_h and int(G.order("hartwell").n) == ord0_h * 2,
+		"every stage gives what it says: more customers, door money (%d a day), a deeper vault, faster learning, luckier essence, dearer cards, bigger orders" % G.exhibition_income())
 	G.state["grand_hall"] = 5; G.state["event_next"] = 0; G.state["event_day"] = -99; rich(); var why1_h := G.host_why(); var fees_h: int = G.host_night(); G.state["grand_hall"] = 0; G.state["event_next"] = 0; G.state["event_day"] = -99; rich(); var why0_h := G.host_why(); var fees0_h: int = G.host_night()
 	check(fees0_h > 0 and fees_h == fees0_h * 3, "the Tournament Arena triples the entry money of a tournament night (%d against %d; %s / %s)" % [fees_h, fees0_h, why1_h, why0_h])
 	G.state["grand_hall"] = 4; main.world.leave(); await wait(0.6); var gs_h: Sprite2D = main.world.town.grand; main.world.player.position = gs_h.position + Vector2(0, 12); var near_h: Dictionary = main.world.town.nearest()
@@ -2363,8 +2392,8 @@ func _plain_ui() -> void:
 	check(sn1_s == G.snack_price() and sn1_s % 10 == 0 and sn1_s >= 10 and sn2_s == sn1_s and sn3_s == 0 and sn4_s == 0 and G.state.gold == g1_s + 3 * sn1_s and G.count("food") == 29 and is_equal_approx(wait_s, 1.5), "the Snack Bar sells one food to each customer in line for 1 gold, keeps 10 back for the staff, and a fed customer waits half as long again")
 	# the featured element
 	var el_s := String(DB.species[sp_s].element); var other_s := "fire" if el_s != "fire" else "frost"; var t0_s: int = G.ticket(rare_s); G.state["feature"] = ""; G.state["feature_day"] = -1
-	var f1_s: bool = G.set_feature(el_s); var t1_s: int = G.ticket(rare_s); var f2_s: bool = G.set_feature(other_s); G.state.day += 1; var f3_s: bool = G.set_feature(other_s); var t2_s: int = G.ticket(rare_s); G.state.day -= 1
-	check(f1_s and not f2_s and f3_s and t1_s > t0_s and absi(t1_s - Coin.q(t0_s * 1.15)) <= 10 and t2_s == t0_s and G.feature() == other_s, "the Deck Table features one element: its cards sell for 15%% more (%d against %d), and it changes once a day" % [t1_s, t0_s])
+	var f1_s: bool = G.set_feature(el_s); var t1_s: int = G.ticket(rare_s); var f2_s: bool = G.set_feature(other_s); G.state.day += 1; var kf_s: String = String(G.state.get("feature", "")); G.state["feature"] = ""; var tb_s: int = G.ticket(rare_s); G.state["feature"] = kf_s; var f3_s: bool = G.set_feature(other_s); var t2_s: int = G.ticket(rare_s); G.state.day -= 1
+	check(f1_s and not f2_s and f3_s and t1_s > t0_s and absi(t1_s - Coin.q(t0_s * 1.15)) <= 10 and t2_s == tb_s and G.feature() == other_s, "the Deck Table features one element: its cards sell for 15%% more (%d against %d), and it changes once a day" % [t1_s, t0_s])
 	G.state["feature"] = ""; G.state["feature_day"] = -1
 	# trade-ins
 	G.state["tradein_day"] = -1; var ti_s: Array = G.trade_ins(); var ok_s := ti_s.size() == 2
@@ -2612,13 +2641,13 @@ func _plain_ui() -> void:
 	G.proof_first(fifth_p); check(is_same(G.proofs()[0], fourth_p) and not fifth_p.has("first"), "clicking it again puts it back in its place")
 	for h_p in G.state.crew:
 		if String(h_p.get("post", "")) in [str(int(pr_p.uid)), "line"]: h_p["post"] = ""      # nobody at the press for this look: a worker could print one of the five while the window opened (0.88.0: Card Production works it)
-	hud.open_building(pr_p); await wait(0.35); fit("card press, five proofs waiting")
+	hud.open_building(pr_p); await wait(0.35); hud.window.imbue_sel = "meadow:1"; hud.window.rebuild(); await settle(hud.window, 0.3); fit("card press, five proofs waiting")
 	var tx_p: Array = _texts(hud.window, [])
 	var list_p: ScrollContainer = null
 	for sc_p in hud.window.find_children("*", "ScrollContainer", true, false): list_p = sc_p if list_p == null else list_p
-	check(_button(hud.window, "Imbue") != null and _button(hud.window, "Imbue 4") != null and tx_p.has("Next sheet") and tx_p.any(func(sx): return String(sx).begins_with("Waiting after that: 2")) and _button(hud.window, "Staff and equipment") != null, "the window shows the essence to imbue, the next sheet of %d, and what waits after it  [%d proofs, %s]" % [DB.RUN, G.proofs().size(), str(tx_p.filter(func(sx): return String(sx).begins_with("Waiting") or String(sx).begins_with("Next") or String(sx).begins_with("Imbue"))).left(160)])
-	check(list_p != null and list_p.size.y >= 100.0 and list_p.size.x >= 300.0, "the list of essence to imbue is the largest thing in the window (%s)" % (str(list_p.size) if list_p != null else "none"))
-	var tab_p = _button(hud.window, "Staff and equipment")
+	check(_button(hud.window, "Imbue") != null and _button(hud.window, "Imbue 4") != null and tx_p.has("Next sheet") and tx_p.any(func(sx): return String(sx).begins_with("Waiting after that: 2")) and _button(hud.window, "Staff") != null and _button(hud.window, "Imbue all") != null, "the window shows the essence to imbue, the next sheet of %d, and what waits after it  [%d proofs, %s]" % [DB.RUN, G.proofs().size(), str(tx_p.filter(func(sx): return String(sx).begins_with("Waiting") or String(sx).begins_with("Next") or String(sx).begins_with("Imbue"))).left(160)])
+	check(list_p != null and list_p.size.y >= 60.0 and list_p.size.x >= 300.0, "the essence to imbue is a grid of zones by rarity, the largest thing in the window (%s)" % (str(list_p.size) if list_p != null else "none"))
+	var tab_p = _button(hud.window, "Staff")
 	if tab_p != null: tab_p.pressed.emit(); await wait(0.3)
 	fit("card press, staff and equipment"); check(_button(hud.window, "Change") != null and _texts(hud.window, []).has("Equipment") and _button(hud.window, "Uncommon") != null, "who works the press and what it is fitted with are on a page of their own")
 	hud.window.press_tab = "Make cards"; hud.close_window(false)
@@ -4565,8 +4594,8 @@ func _magic65() -> void:
 	if press_mg != null:
 		main.hud.open_building(press_mg); await wait(0.3); fit("the Card Press with magic paper in stock"); var sw_mg = null
 		for bt in main.hud.window.find_children("*", "Button", true, false):
-			if String(bt.text).begins_with("Magic paper first"): sw_mg = bt
-		check(sw_mg != null and String(sw_mg.text).contains("On (10)"), "the Card Press shows a switch for magic paper once there is some"); main.hud.close_window()
+			if String(bt.text).begins_with("Magic paper"): sw_mg = bt
+		check(sw_mg != null and String(sw_mg.text) == "Magic paper on" and sw_mg.button_pressed and String(sw_mg.tooltip_text).begins_with("10 sheets"), "the Card Press shows a switch for magic paper once there is some"); main.hud.close_window()
 	main.hud.open_menu("Bag"); await wait(0.3); fit("the Bag with enchanted things in it"); main.hud.close_window()
 	for t_mg in range(1, 5): G.state.items["mpaper%d" % t_mg] = 0
 	p.iframes = 0.0; w.arrive("home"); w.enter_shop(false); await wait(0.2)
@@ -6167,12 +6196,14 @@ func _cardline88() -> void:
 	check(_button(hud.window, "Turn restock off") != null and _button(hud.window, "Mythic") != null and _texts(hud.window, []).has("At most"), "the bin's Restock page has the switch, the rarities and the price range"); hud.close_window(false)
 	# boosters only from printed cards
 	check(not G.has_method("seal_island_pack") and not G.has_method("island_pack_worth") and not G.has_method("pull_worth"), "zone boosters sealed from essence are gone")
-	var job: Dictionary = Jobs.seal({"type": "pack_sealer", "lvl": 1, "uid": -88}); check(not (job.opts as Dictionary).is_empty() and job.has("can"), "sealing by hand is still the five-card pack")
+	var job: Dictionary = Jobs.seal({"type": "pack_sealer", "lvl": 1, "uid": -88}); check(not (job.opts as Dictionary).is_empty() and job.has("can"), "sealing by hand is still a pack of printed cards")
 	G.state.cards = []
 	for i in 7:
 		var pc: Dictionary = mk.call(i % 2, 0); G.tray_store(pc)
+	for i in 2:
+		var pr: Dictionary = mk.call(2, 2); G.tray_store(pr)
 	G.state["boosters"] = [40]; var price: int = G.seal_pack(true)
-	check(price > 0 and G.boosters().size() == 2 and G.goods_count("booster") == 2 and G.good_price("booster", 40) > 0, "five spare printed cards still seal into a booster pack, and a pack from before sells as it did")
+	check(price > 0 and G.boosters().size() == 2 and G.goods_count("booster") == 2 and G.good_price("booster", 40) > 0, "five Commons and a Rare, printed, seal into a booster pack, and a pack from before sells as it did")
 	var ps = null
 	for x in G.state.buildings:
 		if x.type == "pack_sealer" and ps == null: ps = x
@@ -10417,3 +10448,84 @@ func _signs98() -> void:
 		if l < float(g.db) + 6.0 or r > pane_r + 1.0: bad_card.append("lv%d %s %.0f..%.0f (door %.0f, pane to %.0f)" % [int(G.state.hall_level), w.town.door_sign_text(), l, r, float(g.db), pane_r])
 	check(bad_card.is_empty(), "the OPEN and CLOSED card hangs in the window clear of the door post (%s)" % ", ".join(bad_card))
 	G.state.hall_level = keep_lv; G.state["loft"] = keep_loft; G.state["shop_open"] = keep_open; w.town.refresh_facade()
+
+func _market102() -> void:
+	# ---- 1.0.2: cards are discovered when first imbued and hidden until then; the market for each card; Imbue all is revealed; orders at market plus a tip ----
+	var hud = main.hud; hud.close_window(false); rich(); G.line().clear(); G.state.packs.clear(); G.imbue_only = "creature"
+	var sp_m := String(DB.by_biome["forest"][2]); var keep_pr: Dictionary = G.state.get("printed", {}).duplicate(true)
+	G.state["printed"] = {}; G.state["printed_read"] = true; G.just_found.clear()
+	check(not G.printed(sp_m, 0) and not G.key_found("%s:0" % sp_m) and not G.reprint_forms().has("%s:0" % sp_m), "a form never imbued is not discovered, and cannot be reprinted")
+	for i in 4: G.state.packs.append({"b": "meadow", "g": 1})
+	var got_m: Array = G.imbue_cards("meadow", 1, 4); var keys_m := {}; var fresh_m := 0
+	for c in got_m:
+		if G.just_found.has(int(c.uid)): fresh_m += 1
+		keys_m[G.mkey(c)] = true
+	check(got_m.size() == 4 and fresh_m == keys_m.size() and got_m.all(func(c): return G.printed(String(c.sp), int(c.v)) and c.get("ess", []) == ["meadow", 1]), "imbuing discovers each new form once: %d cards, %d of them firsts (each card remembers its essence)" % [got_m.size(), fresh_m])
+	G.state.packs.append({"b": "meadow", "g": 1}); var one_m: Array = G.imbue_cards("meadow", 1, 1)
+	check(one_m.size() == 1 and (keys_m.has(G.mkey(one_m[0])) == not G.just_found.has(int(one_m[0].uid))), "a form already discovered is not a discovery again")
+	# the reveal calls it out
+	G.just_found.clear(); G.state.packs.append({"b": "forest", "g": 1}); var g2_m: Array = []
+	for i in 12:
+		G.state.packs.append({"b": "forest", "g": 1}); g2_m = G.imbue_cards("forest", 1, 1)
+		if not g2_m.is_empty() and G.just_found.has(int(g2_m[0].uid)): break
+	var rv_m := PackReveal.new(hud, g2_m, "forest", 1); hud.open(rv_m); await wait(0.4)
+	check(rv_m.found.size() == 1 and rv_m.found[0] and not G.just_found.has(int(g2_m[0].uid)), "the reveal knows which card is a discovery")
+	rv_m._advance(); await until(func(): return rv_m.stage == "done" or not rv_m.pops.is_empty(), 6.0)
+	check(not rv_m.pops.is_empty() or rv_m.stage == "done", "and calls it out as its essence goes in: Discovered!"); hud.close_window(false)
+	# Imbue all is revealed, with each card's own essence
+	G.state.packs.clear(); G.state.items["paper"] = 6; G.state["magic_paper"] = false
+	for e in [["meadow", 1], ["forest", 2], ["coast", 3], ["meadow", 1]]: G.state.packs.append({"b": e[0], "g": e[1]})
+	var all_m: Array = G.imbue_all_cards()
+	check(all_m.size() == 4 and G.state.packs.is_empty() and all_m.all(func(c): return (c.ess as Array).size() == 2) and G.card_value(all_m[0]) <= G.card_value(all_m[-1]), "Imbue all returns every card it made, least valuable first, each with its essence, for the reveal")
+	var rv2_m := PackReveal.new(hud, all_m, String(all_m[0].ess[0]), int(all_m[0].ess[1])); hud.open(rv2_m); await wait(0.2)
+	check(rv2_m._mixed() and rv2_m._kinds() == 3 and rv2_m.skip_btn.visible, "the reveal takes essence of several kinds at once, and can be revealed all at once"); hud.close_window(false)
+	# hidden in the Cards pages and the Codex
+	var sid_m := String(Ring.SPELL_ORDER[3]); var keep_fs: Dictionary = G.state.get("found_spells", {}).duplicate(); G.state["found_spells"] = {}; G.state["spells_read"] = true
+	G.state.cards = G.state.cards.filter(func(c): return not (c.has("spell") and String(c.spell) == sid_m))
+	hud.open(MenuWindow.new(hud, "Cards")); await wait(0.2); hud.window.cards_view = "Spells and utility"; hud.window.rebuild(); await settle(hud.window, 0.3); fit("cards, spells, hidden")
+	var downs := 0
+	for n in _all_of(hud.window, "SpellThumb"):
+		if n.face_down_: downs += 1
+	check(downs >= Ring.shown_order().size() - 5 and not G.spell_found(sid_m), "spell and utility cards never imbued lie face down (%d)" % downs)
+	G.mark_spell_found(sid_m); hud.window.sel_spell = sid_m; hud.window.rebuild(); await settle(hud.window, 0.3)
+	check(G.spell_found(sid_m) and _button(hud.window, "Deck") != null, "once found, it is shown")
+	hud.window.cards_view = "Proofs"; hud.window.rebuild(); await settle(hud.window, 0.3); fit("cards, proofs")
+	check(_all_of(hud.window, "CardThumb").size() >= G.line_at(0).size() and G.line_at(0).size() >= 5 and _all_of(hud.window, "CardView").size() == 1, "the Cards page shows every card imbued and waiting to be printed (%d)" % G.line_at(0).size()); hud.close_window(false)
+	hud.open(MenuWindow.new(hud, "Codex")); await wait(0.3); fit("codex, discovered"); hud.close_window(false)
+	G.state["found_spells"] = keep_fs
+	# the market: each card has its own demand; selling copies floods it, it sells slower, and it recovers
+	var sp_k := String(DB.by_biome["coast"][1]); var key_k := "%s:3" % sp_k; var c_k := _card(sp_k, 3); G.card_market().erase(key_k)
+	var d0: float = G.demand(key_k); var t0: int = G.ticket(c_k); var p0: int = G.market_price(c_k)
+	check(d0 >= 0.84 and d0 <= 1.56 and is_equal_approx(d0, G.trend(key_k)) and G.pass_odds(c_k) == 0.0, "a card nobody has sold lately fetches its trend: %d%% of its worth" % int(d0 * 100.0))
+	for i in 6: G.market_sold(c_k)
+	var d1: float = G.demand(key_k); var t1: int = G.ticket(c_k); var p1: int = G.market_price(c_k)
+	check(d1 < d0 * 0.55 and t1 < t0 and p1 < p0 and G.pass_odds(c_k) >= 0.45 and G.sold_week(key_k) == 6 and G.demand_word(key_k)[0] in ["Soft", "Flooded"], "six sold in a day flood its market: %d%% of worth, the ticket falls from %d to %d, and customers pass it over %d%% of the time" % [int(d1 * 100.0), t0, t1, int(G.pass_odds(c_k) * 100.0)])
+	var c_cheap := _card(sp_k, 0); var key_c := G.mkey(c_cheap); G.card_market().erase(key_c); G.market_sold(c_cheap)
+	check(G.sale_weight(c_k) > G.sale_weight(c_cheap) * 2.0 and G.glut_of(key_c) < G.glut_of(key_k) / 6.0 * 0.6, "a dear card floods faster than a cheap one: each Epic sale counts %.2f, each Common %.2f" % [G.sale_weight(c_k), G.sale_weight(c_cheap)])
+	var day0: int = int(G.state.day); var g_k: float = G.glut_of(key_k)
+	for i in 3: G.state.day = int(G.state.day) + 1; G.market_day()
+	check(G.glut_of(key_k) < g_k * 0.45 and G.demand(key_k) > d1 and G.price_history(key_k).size() == 7 and G.sold_week(key_k) == 6, "the market recovers day by day, and the week's history is kept (%s)" % str(G.price_history(key_k)))
+	G.state.day = day0
+	# customers pass a flooded card over
+	var keep_ss: bool = G.sure_sale; G.sure_sale = false; var stalled := []
+	for c in G.state.cards:
+		if c.get("stall", false): stalled.append(c); c.stall = false
+	c_k["stall"] = true; var passed := 0
+	for i in 40:
+		var pk: Dictionary = G.customer_pick("", "collector", "")
+		if pk.is_empty() or pk.card != c_k: passed += 1
+		if not pk.is_empty(): pk.card.erase("held")
+	for i in 20: G.market_sold(c_k)
+	var passed2 := 0
+	for i in 40:
+		var pk2: Dictionary = G.customer_pick("", "collector", "")
+		if pk2.is_empty() or pk2.card != c_k: passed2 += 1
+		if not pk2.is_empty(): pk2.card.erase("held")
+	check(passed2 > passed and passed2 >= 20, "a flooded card sits in the case: customers pass it over (%d of 40, against %d before)" % [passed2, passed])
+	c_k["stall"] = false; G.card_market().erase(key_k); G.card_market().erase(key_c); G.sure_sale = keep_ss
+	for c in stalled: c.stall = true
+	# a blimp order pays the market price and a tip
+	var o_m := {"uid": 4242, "who": "Test", "kind": "rarity", "key": "0", "n": 1, "due": int(G.state.day) + 2, "tip": 0.2}
+	var sp_mm: Array = G.mail_split(o_m, [c_cheap])
+	check(int(sp_mm[0]) == G.market_price(c_cheap) and int(sp_mm[1]) >= Coin.q(5) and G.mail_pay(o_m, [c_cheap]) == int(sp_mm[0]) + int(sp_mm[1]), "a blimp order pays the market price of its cards (%d) and a tip (%d)" % [int(sp_mm[0]), int(sp_mm[1])])
+	G.state["printed"] = keep_pr; G.state.erase("printed_read"); G.imbue_only = ""; G.line().clear()

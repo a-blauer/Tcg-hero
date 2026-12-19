@@ -790,7 +790,7 @@ var BUILDINGS := {
 		"recipes": [{"in": {"hide": 2, "paper": 3, "resin": 1}, "out": {"binder": 2}}, {"in": {"hide": 2, "paper": 3}, "out": {"binder": 1}}, {"in": {"fiber": 6, "paper": 3}, "out": {"binder": 1}}]},
 	"mat_loom": {"name": "Mat Loom", "desc": "Makes playmats for the Goods Rack.", "cost": {"wood": 100, "cloth": 20, "steel": 4, "gold": 800}, "hall": 4, "kind": "recipe", "rate": 24.0,
 		"recipes": [{"in": {"fiber": 8, "ink_c": 3}, "out": {"playmat": 1}}, {"in": {"feather": 6, "ink_m": 3}, "out": {"playmat": 2}}]},
-	"pack_sealer": {"name": "Pack Sealer", "desc": "Seals five spare cards into a booster pack worth more than the cards.", "cost": {"wood": 40, "ingot": 6, "resin": 4, "gold": 200}, "hall": 2, "kind": "seal", "rate": 20.0},
+	"pack_sealer": {"name": "Pack Sealer", "desc": "Seals 5 Commons and a Rare into a booster pack, worth far more than the cards.", "cost": {"wood": 40, "ingot": 6, "resin": 4, "gold": 200}, "hall": 2, "kind": "seal", "rate": 20.0},
 	"appraisal_desk": {"name": "Appraisal Desk", "desc": "More customers leave worn cards to restore, and more can wait at once.", "cost": {"wood": 50, "leather": 4, "ingot": 2, "gold": 400}, "hall": 3, "kind": "appraise", "appeal": 4},
 	"restoration_table": {"name": "Restoration Table", "desc": "Restores customers' worn cards, one at a time, with gel and paper.", "cost": {"wood": 50, "gel": 6, "silk": 2, "gold": 300}, "hall": 3, "kind": "restore", "rate": 40.0},
 	"mail_desk": {"name": "Mail-order Desk", "desc": "Fills well-paid blimp orders with your spare duplicates.", "cost": {"wood": 80, "paper": 30, "leather": 6, "gold": 900}, "hall": 4, "kind": "mail", "rate": 60.0},
@@ -842,7 +842,7 @@ const GOODS_ORDER := ["sleeves", "binder", "playmat", "booster"]      # 0.60.0: 
 const GOODS_NAME := {"sleeves": "Card Sleeves", "binder": "Binder", "playmat": "Playmat", "booster": "Booster Pack", "spellcard": "Spell cards"}
 ## How likely each kind of customer is to add something from the rack to the card they are buying.
 const ADD_ON := {"browser": 0.3, "kid": 0.45, "player": 0.55, "collector": 0.45, "tourist": 0.35, "patron": 0.5}
-const PACK_SIZE := 5
+const PACK_SIZE := 6           # 1.0.2: five Commons and a Rare (G.PACK_COMMONS, G.PACK_RARES)
 const SET_SIZE := 6               # creatures in a set of your own
 const RIVAL_PRICE := 40000
 ## The sign over the street door, plainest first: what it costs to hang, and how many more people it brings in.
