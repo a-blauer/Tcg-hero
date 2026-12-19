@@ -133,7 +133,7 @@ def frames(fm):
     return [D(), D(by=1),
             D(gait=0.0), D(gait=1.57, by=-1), D(gait=3.14), D(gait=4.71, by=-1),
             D(tuck=0.6, jaw=0.2),                                                                   # 6 drawing in
-            D(reach=0.85, jaw=0.75, bx=-4),                                                          # 7 the snap
+            D(reach=0.72, jaw=0.75, bx=-4),                                                          # 7 the snap
             D(tuck=1.0, hurt=True, by=1),                                                           # 8 hurt
             D(tuck=1.0, jaw=0.45),                                                                  # 9 drawn in, jaws parting
             D(reach=0.4, jaw=0.15, bx=-2),                                                          # 10 pulling back

@@ -1021,6 +1021,33 @@ func _ready() -> void:
 					get_viewport().get_texture().get_image().save_png("%s/%s%s_%02d.png" % [dir_b, String(bid), tag_b, fr])
 				print("BOSS100 ", bid)
 		get_tree().quit(); return
+	if only_has("chief101"):                                            # 1.0: the village chiefs, six at a time in a row before the hero, standing and striking. --keys=a,b,...
+		w.leave(); w.arrive("meadow"); var home_c: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 3.0)) * DB.TILE
+		p.position = home_c; w._limits(); hud.visible = false; G.state.player.level = 20; G.recalc(); G.state.time = DB.DAY_LEN * 3.45; w.spawn_t = 99999.0; await wait(0.6)
+		var keys_c: Array = []
+		for a_s in OS.get_cmdline_user_args():
+			if a_s.begins_with("--keys="): keys_c = Array(a_s.split("=")[1].split(","))
+		var dir_c := "/tmp/chief101" + ("_old" if OS.get_cmdline_user_args().has("--old") else ""); DirAccess.make_dir_recursive_absolute(dir_c)
+		var grp := 0
+		while grp * 6 < keys_c.size():
+			for cc in w.creatures:
+				if is_instance_valid(cc): cc.queue_free()
+			w.creatures.clear(); w.boss = null; await wait(0.3); p.position = home_c; p.hp = 1e6; p.iframes = 9999.0; w.cam.reset_smoothing()
+			var made := []
+			for i in range(grp * 6, mini(keys_c.size(), grp * 6 + 6)):
+				var key := String(keys_c[i]); var b := key.split("_")[0]
+				var inst := {"sp": G.zone_foe(b, "f2") if key != "steppe_warcamp" else G.zone_foe(b, "f3"), "v": 2, "mods": ["giant", "elder"], "lvl": 10, "boss": true, "tag": "chief_" + key, "title": key, "art": "chiefs/" + key}
+				if OS.get_cmdline_user_args().has("--old"): inst.erase("art")
+				var cr = w.spawn_creature(inst, home_c + Vector2(-150 + (i - grp * 6) * 60, -50)); made.append(cr)
+			await wait(1.2)
+			for fr in [0, 7]:
+				for cr in made:
+					if is_instance_valid(cr): cr.set_physics_process(false); cr.set_process(false); cr._frame(fr); cr.spr.flip_h = false; cr.spr.modulate = Color.WHITE
+				await wait(0.15); await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png("%s/g%d_%02d.png" % [dir_c, grp, fr])
+			grp += 1
+		print("CHIEF101 ", keys_c.size())
+		get_tree().quit(); return
 	if only_has("sigfilm"):                                             # 0.68.0: each boss's own move, 16 stills 0.2 s apart, against a hero who stands still. --boss=a,b
 		w.leave(); w.arrive("meadow"); var home_s: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 3.0)) * DB.TILE
 		p.position = home_s; w._limits(); hud.visible = false; G.state.player.level = 20; G.recalc(); G.state.time = DB.DAY_LEN * 3.45; w.spawn_t = 99999.0; await wait(0.6)

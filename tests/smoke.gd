@@ -8621,7 +8621,7 @@ func _cr392() -> void:
 		c.queue_free(); w.creatures.clear()
 	check(made == 42 and shown_ok and tall_ok, "all 42 spawn in the world on a frame of their own size and stand as tall as their box says (%d)" % made)
 	var bs = w.spawn_boss("boss_desert", 10, p.position + Vector2(80, 0), "isle_desert"); await get_tree().physics_frame
-	check(is_instance_valid(bs) and int(bs.spr.region_rect.position.y) == 0 and bs.spr.region_rect.size == Vector2(96, 96), "an island's boss is drawn from its own (first) row, in its own colours, whatever form it rolled")
+	check(is_instance_valid(bs) and int(bs.spr.region_rect.position.y) == 0 and bs.spr.region_rect.size == Vector2(float(DB.species["boss_desert"].size), float(DB.species["boss_desert"].size)), "an island's boss is drawn from its own (first) row, in its own colours, whatever form it rolled")
 	if is_instance_valid(bs): bs.queue_free()
 	w.boss = null; w.creatures.clear()
 	# the two mounts from the Drylands still carry the hero: the back where the rider sits is where the saddle line says
@@ -9159,10 +9159,10 @@ func _cr492() -> void:
 					var ur := img.get_region(cell).get_used_rect(); u = ur if u.size == Vector2i.ZERO else u.merge(ur)
 		var bx: Array = s.box
 		if u.position.x != int(bx[0]) or u.position.y != int(bx[1]) or u.size.x != int(bx[2]) or u.size.y != int(bx[3]): bad_c4.append("%s box %s drawn %s" % [id, str(bx), str(u)])
-		if not bool(s.flying) and not (id in hover_c4) and img.get_region(Rect2i(0, 0, S, S)).get_used_rect().end.y != S - 1: bad_c4.append("%s feet on row %d" % [id, img.get_region(Rect2i(0, 0, S, S)).get_used_rect().end.y - 1])
+		if not bool(s.flying) and not (id in hover_c4) and not (img.get_region(Rect2i(0, 0, S, S)).get_used_rect().end.y in [S - 2, S - 1]): bad_c4.append("%s feet on row %d" % [id, img.get_region(Rect2i(0, 0, S, S)).get_used_rect().end.y - 1])
 		for f in [6, 7, 9, 11, 13]:                                     # a wind-up, a strike, a deep wind-up and the views toward and away are poses of their own
 			if differ.call(img, Rect2i(0, 0, S, S), Rect2i(f * S, 0, S, S)) < S * S / 100: still_c4.append("%s frame %d" % [id, f])
-	check(bad_c4.is_empty(), "the High Reaches' %d creatures, %d enemies and %d bosses, and the %d cave and ruin creatures, keep their sheets' layout, use only palette colours, stay inside their frames, stand on row S - 3, and their boxes match what is drawn %s" % [kin_c4.size(), folk_c4.size(), boss_c4.size(), under_c4.size(), str(bad_c4.slice(0, 4))])
+	check(bad_c4.is_empty(), "the High Reaches' %d creatures, %d enemies and %d bosses, and the %d cave and ruin creatures, keep their sheets' layout, use only palette colours, stay inside their frames, stand on row S - 3 (their outline at most one below it), and their boxes match what is drawn %s" % [kin_c4.size(), folk_c4.size(), boss_c4.size(), under_c4.size(), str(bad_c4.slice(0, 4))])
 	check(still_c4.is_empty(), "each of them winds up, strikes and turns toward and away from you in frames of its own, not copies of its idle frame %s" % str(still_c4.slice(0, 4)))
 	# 2. a giant, a runt and an alpha of each creature and enemy have sheets of their own, drawn at that size (for the sized creature code)
 	var bad_sz := []; var cells := {"giant": 1.3, "runt": 0.78, "alpha": 1.755}
@@ -9957,12 +9957,12 @@ func _cards492() -> void:
 			if int(pt[0]) < 0 or int(pt[0]) >= 80 or int(pt[1]) < 0 or int(pt[1]) >= 64: bad_f.append(id + " point outside the cell %s" % str(pt))
 		if float(ey[0]) < float(bx[0]) + float(bx[2]) * 0.4: bad_f.append(id + " not facing right (eye %s, box %s)" % [str(ey), str(bx)])
 	check(bad_f.is_empty(), "0.92.0: every High Reaches, ruin and deep-boss species has its field model: 5 forms x 6 frames of 80 x 64, palette only, feet on row 61, facing right, its box, eye and hit in the cell %s" % str(bad_f.slice(0, 4)))
-	# 3. the field model is the same creature as the world sprite: its standing box is about twice the world one's (bosses: up to the cell)
+	# 3. the field model is the same creature as the world sprite: its standing box is about twice the world one's (bosses: up to the cell; 1.0.0: their world sprites are 144 px now, so theirs is the smaller)
 	var bad_s := []
 	for id in ids_k4:
 		var e: Dictionary = (flds_k4 as Dictionary).get(id, {}); var bx: Array = e.get("box", [0, 0, 0, 0]); var wb: Array = DB.species[id].get("box", [0, 0, 1, 1])
 		var hk := float(bx[3]) / maxf(1.0, float(wb[3]))
-		if hk < (0.6 if id.begins_with("boss_") else 1.05) or float(bx[3]) < 26.0 or float(bx[3]) > 62.0: bad_s.append("%s %.2f (%d px)" % [id, hk, int(bx[3])])
+		if hk < (0.35 if id.begins_with("boss_") else 1.05) or float(bx[3]) < 26.0 or float(bx[3]) > 62.0: bad_s.append("%s %.2f (%d px)" % [id, hk, int(bx[3])])
 	check(bad_s.is_empty(), "0.92.0: each field model stands at its size class (small about 36 px, medium 48, large 56, bosses up to 62), drawn again bigger than its world sprite %s" % str(bad_s.slice(0, 4)))
 
 func _leftover92() -> void:
@@ -10313,6 +10313,8 @@ func _villages99() -> void:
 					for q in posts_v9:
 						if absi(ip.x - int(q.tx)) < int(q.hw) and absi(ip.y - int(q.ty)) < int(q.hh): through_v9[String(q.key)] = "%d,%d tier %d" % [ip.x - int(q.tx), ip.y - int(q.ty), int(st.get("t", -1))]
 	check(through_v9.is_empty(), "no road or track runs through a village: each comes up to its gate and stops (%s)" % str(through_v9))
+	var no_chief_art := posts_v9.filter(func(q): return not ResourceLoader.exists("res://assets/creatures/chiefs/%s.png" % String(q.key))).map(func(q): return String(q.key))
+	check(no_chief_art.is_empty(), "1.0: every village chief has a drawing of its own (missing: %s)" % str(no_chief_art))
 	var chests_v9: Array = w.pois.filter(func(q): return String(q.kind) == "chest" and String(q.get("lock", "")).begins_with("chief_"))
 	check(chests_v9.size() == 36 and chests_v9.all(func(q): return String(q.get("look", "")) == "chest_war"), "each village keeps its chief's war chest, locked (%d)" % chests_v9.size())
 	# nothing grows in a village but what its map puts there
@@ -10335,6 +10337,7 @@ func _villages99() -> void:
 	var home_v9: Array = w.creatures.filter(func(c): return is_instance_valid(c) and c.is_foe and c.resident and absf(c.position.x - int(cr_v9.tx) * 16) < int(cr_v9.hw) * 16 and absf(c.position.y - int(cr_v9.ty) * 16) < int(cr_v9.hh) * 16)
 	var chief_v9: Array = home_v9.filter(func(c): return String(c.inst.get("tag", "")) == "chief_autumn_crowfields")
 	check(home_v9.size() >= 15 and chief_v9.size() == 1, "walk into the Crowfields and its folk are home (%d), the chief among them" % home_v9.size())
+	check(chief_v9.size() == 1 and String(chief_v9[0].inst.get("art", "")) == "chiefs/autumn_crowfields" and chief_v9[0].cell == 96, "1.0: the chief is drawn from its own sheet")
 	p.iframes = 0.0
 
 

@@ -115,7 +115,7 @@ def frames(fm):
     return [D(ph=0.0), D(ph=0.8, bob=-2),
             D(ph=1.6, lean=0.5), D(ph=2.4, bob=-1), D(ph=3.2, lean=-0.5), D(ph=4.0, bob=-1),
             D(lift=0.4, glow=0.6, ph=0.5, bob=-2),                                                  # 6 tentacles lifting
-            D(lift=0.6, beak=1.0, glow=1.0, ph=0.9, lean=1.0),                                      # 7 the volley
+            D(lift=0.4, beak=1.0, glow=1.0, ph=0.9, lean=0.0),                                      # 7 the volley
             D(hurt=True, glow=0.2, ph=1.2, lean=-1.0, bob=1),                                       # 8 hurt
             D(lift=0.8, glow=0.9, ph=0.7, bob=-4),                                                  # 9 raised
             D(lift=0.2, beak=0.3, glow=0.5, ph=1.1),                                                # 10 settling

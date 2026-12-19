@@ -120,6 +120,8 @@ func _ready() -> void:
 	shadow = foot_shadow(radius); shadow.z_index = -1; add_child(shadow)      # 0.92.0: an ellipse drawn at its size, not a blob scaled to it
 	if is_boss and size < 96: sc *= 1.35
 	var sheet := sheet_for(String(inst.sp), sc, size)                 # 0.92.0: a giant, a runt or an alpha is drawn from a sheet of its own size: no scaling
+	if inst.has("art") and ResourceLoader.exists("res://assets/creatures/%s.png" % String(inst.art)):      # 1.0: a village chief is drawn from a sheet of its own (one row, 15 frames)
+		var own := DB.t("creatures/" + String(inst.art)); sheet = [own, own.get_width() / 15, 1.0]; inst.v = 0
 	spr = Sprite2D.new(); spr.texture = sheet[0]; spr.region_enabled = true; cell = int(sheet[1]); base_scale = float(sheet[2])
 	spr.scale = Vector2(base_scale, base_scale); drawn_h = roundf(float(bx[3]) * cell / size * base_scale)
 	foot_y = roundf(-cell / 2.0 + 3.0 - (7.0 * cell / size if fly else 0.0)); spr.offset = Vector2(0, foot_y); add_child(spr)

@@ -2162,6 +2162,7 @@ func _village_chief(p: Dictionary) -> void:
 	if id == "": return
 	var cp := Vector2((int(p.tx) + int(ch[0])) * T + 8, (int(p.ty) + int(ch[1])) * T + 10)
 	var inst := {"sp": id, "v": maxi(2, G.roll_variant(4.0)), "mods": ["giant", "elder"], "lvl": G.level_of(b) + 2, "boss": true, "tag": tag, "title": String(ch[3])}
+	if ResourceLoader.exists("res://assets/creatures/chiefs/%s.png" % String(p.key)): inst["art"] = "chiefs/" + String(p.key)      # 1.0: each chief its own drawing
 	var c = spawn_creature(inst, cp)
 	if boss == null or not is_instance_valid(boss): boss = c
 	c.home = cp; c.resident = true; c.roam = 20.0

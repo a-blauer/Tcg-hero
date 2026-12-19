@@ -163,7 +163,7 @@ func _so_far() -> void:
 	var row := UIKit.hbox(6)
 	if not tally.is_empty():
 		for k in tally: var il := UIKit.icon_label(String(k), "%d" % int(tally[k]), "LightStrong"); il.tooltip_text = "%d %s" % [int(tally[k]), String(DB.ITEMS[k][0]).to_lower()]; il.mouse_filter = Control.MOUSE_FILTER_STOP; row.add_child(il)
-	row.add_child(UIKit.spacer()); row.add_child(UIKit.label("%d piece%s" % [runs, "" if runs == 1 else "s"], "Dim")); side.add_child(row)
+	if not tally.is_empty(): side.add_child(row)      # 1.0.0: no "N pieces" beside it: the counts on the left already say how much was made
 	if tally.is_empty() and not said.is_empty(): side.add_child(UIKit.label(String(said[-1]).left(1).to_upper() + String(said[-1]).substr(1) + ".", "Light", true))
 	var pips := HBoxContainer.new(); pips.add_theme_constant_override("separation", 2)
 	for gi in grades.slice(maxi(0, grades.size() - 18)):

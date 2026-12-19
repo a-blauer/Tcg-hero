@@ -22,7 +22,7 @@ FORMS = forms(dict(cap=['ink:0', 'cloth_purple:0', 'cloth_brown:0', 'cloth_brown
 
 def cap(C, fm, base, w, h, swell, glow, lean=0.0):
     CA, GL = fm['cap'], fm['glow']; bx, by = base
-    w = w * (1 + swell * 0.18); h = h * (1 + swell * 0.1)
+    w = w * (1 + swell * 0.18); h = h * (1 + swell * 0.06)
     pts = [(bx - w, by), (bx - w * 0.95, by - h * 0.3), (bx - w * 0.7 + lean * 4, by - h * 0.7), (bx + lean * 8, by - h),
            (bx + w * 0.7 + lean * 4, by - h * 0.7), (bx + w * 0.95, by - h * 0.3), (bx + w, by), (bx, by + 4)]
     m = C.blob(pts, 2)
@@ -93,8 +93,8 @@ def draw(fm, view='side', bob=0.0, swell=0.0, glow=0.4, hurt=False, gait=0.0, bu
     if burst > 0 or swell > 0.6:                                       # the spores
         rng = np.random.RandomState(4)
         for k in range(16 if burst else 6):
-            a = rng.rand() * 2 * math.pi; d = (16 + rng.rand() * 30) * (0.5 + burst * 0.8)
-            p = (cx + math.cos(a) * d * 1.3, top_y - 34 + math.sin(a) * d * 0.9)
+            a = rng.rand() * 2 * math.pi; d = (16 + rng.rand() * 22) * (0.5 + burst * 0.62)
+            p = (cx + math.cos(a) * d * 0.95, top_y - 30 + math.sin(a) * d * 0.75)      # 1.0.0: a tighter cloud, so the card field (cut at the box) shows all of it
             r_ = 1.0 + rng.rand() * 1.8
             m = C.ell(*p, r_ + 1, r_ + 1) & ~C.op.copy() & (C.yy > 2) & (C.xx > 2) & (C.xx < S - 3)
             C.flat(m, GL, 1, glow=True); C.flat(C.ell(*p, r_ * 0.6, r_ * 0.6) & m, GL, 3 + (k % 2), glow=True)
