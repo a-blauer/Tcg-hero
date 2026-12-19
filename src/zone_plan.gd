@@ -559,7 +559,7 @@ const DRAWN := {
 			["haunt", 200, 190, 52, {"calm": true}], ["cache", 110, 80, 1], ["haunt", 420, 180, 60, {"foe": "mA", "n": [3, 4]}],
 			# ---- the Howling Stones
 			["row", "standing_stone", 132, 432, 188, 432, 6, 0], ["row", "standing_stone", 132, 448, 188, 448, 6, 0], ["ring", ["menhir0", "menhir1"], 160, 440, 7, 4, 6], ["shrine", 160, 440, "crit"],
-			["cache", 126, 440, 2], ["post", "steppe_stones", 170, 492],      # 0.97.0: the raiders camp under the stones
+			["cache", 126, 440, 2], ["post", "steppe_stones", 170, 504],      # 0.97.0: the raiders camp under the stones
 			# ---- the vultures' roost
 			["one", "lm_ribcage", 320, 556], ["strew", ["bones", "skull", "tree_dead0", "bone_pile"], 320, 560, 14, 9, 22], ["rare", "Carrionwing", "foe_vulture", 336, 566], ["cache", 302, 568, 1],
 			["haunt", 320, 560, 56, {"foe": "mB", "n": [2, 3], "up": 1}], ["haunt", 600, 560, 60, {"foe": "f1", "n": [3, 4], "up": 1}],
@@ -569,7 +569,7 @@ const DRAWN := {
 			["rare", "Stormhorn", "thunder_ram", 1131, 111], ["cache", 1140, 104, 2], ["strew", ["rock_stone", "drygrass"], 1131, 110, 10, 8, 12],
 			# ---- the Sentinels
 			["one", "lm_dolmen_steppe", 560, 114], ["one", "pillar_steppe", 550, 114], ["one", "pillar_steppe", 570, 114], ["one", "pillar_steppe", 550, 126], ["one", "pillar_steppe", 570, 126],
-			["rare", "The Last Sentinel", "stone_sentinel", 560, 123], ["cache", 573, 118, 2], ["cache", 700, 60, 1], ["post", "steppe_sentinels", 560, 168],
+			["rare", "The Last Sentinel", "stone_sentinel", 560, 123], ["cache", 573, 118, 2], ["cache", 700, 60, 1], ["post", "steppe_sentinels", 560, 182],
 			# ---- the storm field
 			["one", "lm_storm_spire", 1072, 476], ["one", "lm_storm_spire", 1090, 480], ["one", "lm_storm_spire", 1080, 490], ["strew", ["tree_charred0", "rock_ash", "rock_ash"], 1080, 480, 16, 11, 16], ["cache", 1097, 487, 2],
 			["haunt", 1080, 480, 50, {"foe": "mB", "n": [2, 3], "up": 1}],
@@ -629,12 +629,12 @@ const DRAWN := {
 			["ring", "tree_palm0", 122, 404, 9, 7, 6], ["wet", "rowboat", 100, 400], ["strew", ["shell", "driftwood", "rock_sand"], 122, 404, 8, 6, 10], ["cache", 124, 406, 2],
 			# ---- the Boneyard
 			["one", "lm_ribcage", 150, 556], ["one", "lm_ribcage", 172, 568], ["strew", ["bones", "bone_pile", "skull", "rock_sand"], 160, 562, 18, 12, 30], ["rare", "Sandmaw", "foe_dunestalker", 160, 576], ["cache", 140, 566, 2],
-			["post", "desert_boneyard", 232, 560],      # 0.97.0: the diggers boil the bones here
+			["post", "desert_boneyard", 242, 560],      # 0.97.0: the diggers boil the bones here
 			# ---- the Buried City
 			["row", "pillar_desert", 288, 760, 312, 760, 3, 6], ["one", "lm_sand_head", 284, 752], ["one", "lm_sand_head", 320, 768], ["one", "lm_obelisk", 300, 748], ["one", "lm_obelisk_broken", 276, 770],      # 0.92.0: the dunes' own sunken head (the swamp keeps its drowned king)
 			["one", "urn", 266, 750], ["one", "urn", 270, 746], ["one", "urn", 330, 774], ["rare", "The Sandstone Warden", "sandstone_golem", 300, 766], ["shrine", 268, 744, "crit"], ["cache", 335, 771, 3],
 			["strew", ["rock_sand", "bones", "drygrass"], 300, 760, 34, 16, 30], ["haunt", 300, 760, 44, {"foe": "f2", "n": [3, 4], "up": 1}], ["haunt", 540, 770, 56, {"foe": "mB", "n": [2, 2]}], ["cache", 600, 764, 1],
-			["post", "desert_dig", 300, 714], ["post", "desert_market", 860, 420],      # 0.97.0: the diggers' dig above the old city, and where they sell what they catch
+			["post", "desert_dig", 300, 676], ["post", "desert_market", 884, 420],      # 0.97.0: the diggers' dig above the old city, and where they sell what they catch
 			# ---- the cactus garden
 			["grove", ["cactus"], 640, 240, 40, 26, 160], ["strew", ["drygrass", "rock_sand", "bush_dry"], 640, 240, 38, 24, 50], ["shrine", 640, 238, "hp"], ["rare", "Old Prickle", "prickle_walker", 668, 250], ["cache", 612, 226, 2],
 			["haunt", 640, 240, 56, {"foe": "mA", "n": [2, 3]}], ["cache", 700, 70, 1], ["haunt", 700, 520, 56, {"foe": "f1", "n": [2, 3]}],
@@ -650,7 +650,7 @@ const DRAWN := {
 			["one", "wagon", 1031, 761],                                    # 0.92.0: and one the raiders took
 			["cache", 1045, 751, 2], ["haunt", 1040, 756, 50, {"foe": "f1", "n": [3, 4], "up": 1}], ["rare", "Sunscale", "sun_cobra", 1088, 772], ["strew", ["rock_sand", "bones", "drygrass"], 1060, 760, 38, 24, 40],
 			# ---- the secret caves: a mouth under a knuckle of rock, off the paths
-			["grotto", 620, 370, "The Cool Cellar", 2], ["grotto", 240, 640, "The Jackal Hole", 3],
+			["grotto", 620, 370, "The Cool Cellar", 2], ["grotto", 224, 640, "The Jackal Hole", 3],
 		]},
 	# ============================================================ THE BONE BARRENS
 	# Red ground, old bones. The road comes in by the south-west pass and climbs north-east past the Ossuary Gate to the crossroads; from there it swings

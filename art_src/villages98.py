@@ -966,5 +966,243 @@ def fungal_glow():
 
 
 
+# ============================================================================ THE WINDSTEPPE: the Hobgoblin Khan's raiders
+
+STEPPE = {'A': 'tree_acacia0', 'z': 'bush_dry', 'Z': 'grass', 'v': 'flower_y', '5': 'tail_standard', '6': 'saddle_rail', '8': 'war_drum', '9': 'yurt_great',
+          '0': 'prayer_flags', '3': 'lm_dolmen_steppe', '7': 'menhir0', '4': 'menhir1', '^': 'rock_stone', 'Y': 'standing_stone', 'Q': 'corral',
+          'U': 'banner_steppe', 'I': 'tail_standard'}
+
+
+@village
+def steppe_stones():
+    """The Howling Stones camp: the raiders' summer camp below the stones, laid out the way the horse clans camp, in a ring. The felt
+    tents stand round a great open circle with the war drums and the fire in the middle; the chief's great tent faces the gate across
+    it; the horse lines and the corrals are outside the ring, and the clan's standards stand at every gap."""
+    m = Map('steppe_stones', 64, 46, 'The Howling Stones', chief='f2 Rider-Chief Hakkar', legend=dict(STEPPE))
+    m.fill('.', 0, 0, 63, 45)
+    m.ell(',', 32, 24, 17, 12, 0.04, 2); m.ell('.', 32, 24, 13, 8.6, 0.04, 3); m.ell(':', 32, 24, 7, 4.4)     # the ring of tents' trodden ground, the circle's
+    m.path(':', [(32, 45), (32, 28)], 1.3); m.path(':', [(32, 20), (32, 13)], 1.1); m.path(':', [(25, 24), (8, 22)], 0.9); m.path(':', [(39, 24), (56, 22)], 0.9)
+    m.fill(',', 4, 32, 16, 42); m.fill(',', 48, 32, 60, 42)            # the horse yards
+    # ---- the chief's great tent at the head of the ring
+    m.put('L', (32, 10)); m.put('C', (38, 11)); m.put('B', (32, 13)); m.put('U', (25, 9), (39, 9)); m.put('5', (26, 12), (38, 13))
+    # ---- the circle: the fire, the drums, the standards at the gaps
+    m.put('O', (32, 24)); m.put('8', (28, 22), (36, 22), (28, 27), (36, 27)); m.put('e', (32, 21))
+    m.put('5', (30, 29), (34, 29), (24, 21), (40, 21), (24, 27), (40, 27))
+    # ---- the tents round the ring
+    for k in range(12):
+        a = math.pi * (0.62 + k * 0.148)
+        x, y = round(32 + math.cos(a) * 16), round(24 + math.sin(a) * 11.5)
+        if abs(x - 32) <= 3 or (abs(y - 23) <= 2): continue
+        m.put('R', (x, y))
+    m.put('9', (11, 15)); m.put('9', (53, 15))
+    # ---- outside the ring: the corrals, the saddle rails, the soul bench, the cages
+    m.put('Q', (8, 38), (13, 38), (52, 38), (57, 38)); m.put('6', (10, 33), (50, 33), (56, 33)); m.put('h', (15, 41), (48, 41))
+    m.put('J', (22, 40)); m.put('j', (19, 39), (25, 39), (20, 42), (24, 42)); m.put('x', (42, 40), (40, 43)); m.put('X', (45, 36))
+    m.put('p', (18, 31)); m.put('D', (26, 44)); m.put('r', (6, 25)); m.put('0', (16, 6), (47, 6))
+    # ---- the open steppe round it: a few acacias, stones, dry bushes
+    for (x, y) in ((2, 2), (60, 3), (1, 30), (62, 28), (3, 44), (61, 44), (22, 3), (44, 2)): m.put('A', (x, y))
+    for (x, y) in ((6, 9), (57, 10), (2, 18), (61, 19), (28, 41), (37, 44)): m.put('^', (x, y))
+    for (x, y) in ((12, 2), (52, 1), (19, 44), (44, 44), (4, 14), (60, 14)): m.put('z', (x, y))
+    for (x, y) in ((27, 5), (37, 4), (9, 27), (55, 27), (29, 36), (36, 38)): m.put('Z', (x, y))
+    # ---- who lives here
+    m.put('s', (30, 43), (34, 43), (29, 13), (35, 13))
+    m.put('g', (26, 18), (38, 18), (22, 24), (42, 24), (26, 30), (38, 30), (12, 21), (52, 21), (10, 36), (54, 36), (20, 36), (44, 34), (32, 17), (18, 12), (46, 12))
+    m.put('M', (10, 40), (55, 40), (32, 35))
+    m.put('E', (32, 45))
+    return m
+
+
+@village
+def steppe_warcamp():
+    """The War Camp: the Khan's stockade, the heart of the raiders' power. A palisade all round with towers at the corners and the gate,
+    a broad avenue lined with standards from the gate up to the Khan's great tent, and either side of it the war bands' tents in
+    straight rows; the drums by the Khan's door, the training ground, the war beasts in their corrals at the back."""
+    m = Map('steppe_warcamp', 64, 46, 'The War Camp', chief='f3 Khan Gorgut the Red', legend=dict(STEPPE))
+    m.fill('.', 0, 0, 63, 45)
+    m.fill(',', 5, 5, 58, 40); m.fill('.', 8, 8, 55, 37)
+    m.fill('o', 24, 6, 40, 13)
+    m.path(':', [(32, 45), (32, 14)], 1.8); m.path(':', [(8, 26), (56, 26)], 1.0); m.ell(':', 32, 18, 6, 3)
+    m.fill(',', 41, 29, 55, 36)                                         # the training ground
+    # ---- the palisade, towers at the corners and by the gate
+    for x in range(7, 28, 3): m.put('W', (x, 40))
+    for x in range(38, 57, 3): m.put('W', (x, 40))
+    for x in range(7, 57, 3): m.put('W', (x, 3))
+    for y in range(7, 39, 3): m.put('V', (4, y)); m.put('V', (59, y))
+    m.put('T', (4, 4), (59, 4), (4, 40), (59, 40), (29, 41), (35, 41)); m.put('G', (32, 40))
+    # ---- the Khan's tent and the great yurt beside it
+    m.put('L', (32, 11)); m.put('C', (38, 12)); m.put('B', (32, 15)); m.put('9', (18, 11)); m.put('9', (46, 11)); m.put('8', (27, 15), (37, 15))
+    # ---- the avenue of standards
+    for y in range(20, 39, 4): m.put('5', (29, y)); m.put('5', (35, y))
+    # ---- the war bands' tents in rows
+    for y in (19, 23, 30, 34):
+        for x in (9, 13, 17, 21): m.put('N', (x, y))
+    for y in (19, 23):
+        for x in (41, 45, 49, 53): m.put('N', (x, y))
+    m.put('6', (24, 30), (24, 34)); m.put('U', (6, 8), (57, 8))
+    # ---- the training ground, the forge, the war beasts at the back
+    m.put('d', (44, 31), (48, 31), (52, 31), (46, 35), (50, 35)); m.put('r', (54, 34)); m.put('K', (42, 34))
+    m.put('J', (12, 27)); m.put('j', (9, 26), (15, 26), (10, 28), (14, 28)); m.put('O', (32, 18)); m.put('h', (22, 7), (42, 7))
+    # ---- outside the palisade
+    for (x, y) in ((1, 1), (62, 1), (1, 44), (62, 44), (20, 44), (44, 44)): m.put('A', (x, y))
+    for (x, y) in ((12, 43), (52, 43), (1, 22), (62, 24)): m.put('^', (x, y))
+    m.put('i', (29, 44), (35, 44)); m.put('5', (26, 43), (38, 43))
+    # ---- who lives here
+    m.put('s', (30, 38), (34, 38), (29, 16), (35, 16), (6, 6), (57, 6))
+    m.put('g', (11, 21), (19, 21), (11, 32), (19, 32), (43, 21), (51, 21), (27, 22), (37, 22), (27, 32), (37, 32), (45, 33), (49, 33), (16, 14), (48, 14), (24, 26), (40, 26))
+    m.put('M', (8, 15), (55, 18), (46, 37))
+    m.put('E', (32, 45))
+    return m
+
+
+@village
+def steppe_sentinels():
+    """The Sentinels: where the raiders camp among the old guardian stones, an avenue of standing stones running up to a broken dolmen
+    on its knoll of rock. The raiders have made the dolmen their chief's seat, pitched their tents among the stones, and hung prayer
+    flags from stone to stone; their horses graze the open ground to the west."""
+    m = Map('steppe_sentinels', 60, 44, 'The Sentinels', chief='f2 Stonecaller Urza', legend=dict(STEPPE))
+    m.fill('.', 0, 0, 59, 43)
+    m.ell('#', 44, 9, 9, 5, 0.1, 2); m.ell('.', 44, 11, 7, 3.4, 0.1, 3)     # the knoll's rock, broken open where the dolmen stands
+    m.fill('o', 38, 10, 50, 15); m.fill('r', 22, 14, 36, 34)                 # the old paving under the avenue
+    m.path(':', [(30, 43), (30, 22), (36, 17), (40, 16)], 1.3); m.path(':', [(30, 26), (12, 22)], 0.9); m.path(':', [(30, 30), (48, 32)], 0.9)
+    m.fill(',', 3, 28, 18, 40)
+    # ---- the dolmen on the knoll, the chief's hall below it
+    m.put('3', (44, 11)); m.put('L', (17, 11)); m.put('C', (22, 12)); m.put('B', (17, 14)); m.put('U', (11, 7), (23, 7)); m.put('5', (39, 15), (49, 15))
+    # ---- the avenue of stones, flags hung between, the fire half way
+    for y in range(16, 35, 3): m.put('Y', (23, y)); m.put('Y', (35, y))
+    m.put('0', (29, 20), (29, 28)); m.put('O', (30, 32)); m.put('e', (26, 32), (34, 32)); m.put('8', (27, 24), (33, 24))
+    # ---- the camp among the stones
+    m.put('J', (40, 20)); m.put('j', (37, 19), (43, 19), (38, 22), (42, 22)); m.put('p', (19, 22)); m.put('D', (55, 34))
+    m.put('Q', (7, 32), (13, 36)); m.put('6', (4, 39), (16, 30)); m.put('x', (25, 38), (21, 40)); m.put('h', (9, 41))
+    # ---- the open ground round it
+    for (x, y, c) in ((1, 2, 'A'), (30, 1, 'A'), (58, 2, '7'), (2, 13, '4'), (57, 23, '7'), (58, 41, 'A'), (34, 41, '4'), (1, 43, 'A')):
+        m.put(c, (x, y))
+    for (x, y) in ((8, 2), (26, 6), (54, 17), (52, 40), (19, 43)): m.put('^', (x, y))
+    for (x, y) in ((14, 3), (34, 7), (4, 26), (55, 28), (44, 42)): m.put('z', (x, y))
+    for (x, y) in ((28, 10), (20, 30), (38, 28), (47, 43)): m.put('Z', (x, y))
+    # ---- who lives here
+    m.put('s', (28, 41), (32, 41), (14, 14), (20, 14), (42, 15), (46, 15))
+    m.put('g', (26, 18), (32, 18), (26, 28), (32, 28), (12, 24), (8, 30), (44, 28), (50, 26), (38, 34), (24, 36), (36, 39), (54, 20), (9, 14))
+    m.put('M', (8, 36), (48, 36), (16, 38))
+    m.put('E', (30, 43))
+    return m
+
+
+
+# ============================================================================ THE SUNSCAR DUNES: the diggers
+
+DESERT = {'A': 'tree_palm0', 'a': 'tree_palm1', 'z': 'bush_dry', 'Z': 'drygrass', '5': 'cactus', '^': 'rock_sand', '6': 'stall_desert', '7': 'water_jars',
+          '8': 'urn', '9': 'dig_pit', '0': 'd_column', '4': 'd_column_fallen', '3': 'lm_ribcage', 'Y': 'lm_obelisk', 'Q': 'bone_cart', '&': 'bone_pile',
+          '1': 'bones', '2': 'skull', '+': 'winch', '-': 'spoil_heap', 'U': 'banner_desert', 'q': 'd_scaffold', 'K': 'cauldron', '%': 'stall_cages',
+          '@': 'reeds'}
+
+
+@village
+def desert_boneyard():
+    """The Boneyard: where the diggers boil down what they catch for its bones. The ribs of some great beast, long dead, arch over the
+    middle of the camp, and the bone carts are unloaded under them; the boiling pots stand in a row along its side, the clean bones in
+    heaps. The diggers' houses are of mud brick round a little oasis pool with palms, the chief's hall on the north side."""
+    m = Map('desert_boneyard', 64, 46, 'The Boneyard', chief='f2 Bonemaster Rattlejaw', legend=dict(DESERT))
+    m.fill('.', 0, 0, 63, 45)
+    m.ell('~', 50, 30, 5, 3, 0.1, 4); m.ell('s', 50, 30, 7.5, 5, 0.1, 4); m.ell('~', 50, 30, 5, 3, 0.1, 4)     # the oasis
+    m.ell(',', 30, 26, 13, 6, 0.05, 2)                                   # the boiling yard, trodden dark
+    m.fill('o', 25, 5, 39, 12)
+    m.path(':', [(32, 45), (32, 13)], 1.4); m.path(':', [(32, 34), (44, 31)], 1.0); m.path(':', [(32, 34), (14, 32)], 1.0)
+    # ---- the hall
+    m.put('L', (32, 10)); m.put('C', (37, 11)); m.put('B', (32, 13)); m.put('U', (26, 6), (38, 6)); m.put('u', (27, 12), (37, 12))
+    # ---- the great ribs, the carts under them, the pots, the heaps
+    m.put('3', (30, 24)); m.put('Q', (24, 27), (34, 28)); m.put('K', (20, 20), (24, 19), (36, 19), (40, 20)); m.put('l', (28, 19))
+    m.put('&', (19, 26), (42, 26), (21, 30), (40, 30)); m.put('1', (26, 30), (36, 31)); m.put('2', (30, 30))
+    # ---- the oasis: houses round it, palms, jars
+    m.put('R', (44, 22), (57, 24), (56, 38), (44, 39)); m.put('7', (46, 26), (54, 34)); m.put('@', (46, 30), (55, 29))
+    for (x, y, c) in ((48, 25, 'A'), (53, 26, 'a'), (47, 34, 'a'), (52, 35, 'A')): m.put(c, (x, y))
+    # ---- the west side: the diggers' houses, the soul bench, the cages
+    m.put('R', (8, 14), (16, 12), (7, 24)); m.put('H', (10, 40), (19, 40)); m.put('N', (24, 37)); m.put('p', (14, 20))
+    m.put('J', (12, 33)); m.put('j', (9, 32), (15, 32), (10, 35), (14, 35)); m.put('x', (4, 30), (5, 35))
+    m.put('r', (20, 35)); m.put('8', (24, 15), (41, 15), (22, 9), (43, 9))
+    # ---- the low mud walls along the front, the dunes round it
+    for x in list(range(4, 29)) + list(range(36, 60)): m.put('f', (x, 43))
+    m.put('u', (30, 43), (34, 43)); m.put('i', (29, 42), (35, 42))
+    for (x, y) in ((2, 2), (60, 2), (12, 1), (51, 1), (2, 44), (61, 44), (62, 14), (1, 19)): m.put('^' if (x + y) % 3 else '5', (x, y))
+    for (x, y) in ((6, 6), (58, 8), (18, 4), (46, 3), (40, 36), (25, 32), (61, 32)): m.put('5', (x, y))
+    for (x, y) in ((10, 26), (38, 40), (15, 7), (57, 16)): m.put('Z', (x, y))
+    # ---- who lives here
+    m.put('s', (30, 41), (34, 41), (28, 13), (36, 13))
+    m.put('g', (20, 23), (40, 23), (26, 33), (38, 33), (14, 16), (10, 28), (18, 36), (44, 35), (50, 22), (58, 30), (22, 12), (42, 12), (32, 20))
+    m.put('M', (6, 32), (36, 37), (52, 40))
+    m.put('E', (32, 45))
+    return m
+
+
+@village
+def desert_dig():
+    """The Dig: the diggers' great excavation above the buried city. Pits sunk in a row down to the old streets, winches over them,
+    scaffolds up their sides, spoil heaped round the edges; where they have dug through, the old city's paving and its fallen columns
+    show. The diggers live in tents and mud houses along the north side, their chief's hall over the biggest pit."""
+    m = Map('desert_dig', 64, 46, 'The Dig', chief='f2 Delvemaster Grubjaw', legend=dict(DESERT))
+    m.fill('.', 0, 0, 63, 45)
+    m.ell('r', 31, 30, 22, 9, 0.06, 3)                                   # the old city's paving, dug clear
+    m.ell(',', 31, 30, 24, 11, 0.06, 3); m.ell('r', 31, 30, 21, 8.4, 0.06, 3)
+    m.fill('o', 25, 5, 39, 12)
+    m.path(':', [(32, 45), (32, 13)], 1.3); m.path(':', [(8, 17), (56, 17)], 1.0)
+    # ---- the hall
+    m.put('L', (32, 10)); m.put('C', (37, 11)); m.put('B', (32, 13)); m.put('U', (26, 6), (38, 6)); m.put('u', (27, 12), (37, 12))
+    # ---- the pits, the winches over them, scaffolds, spoil
+    for (x, y) in ((16, 28), (24, 33), (40, 33), (48, 28)): m.put('9', (x, y))
+    m.put('+', (16, 24), (48, 24), (24, 38), (40, 38)); m.put('q', (20, 28), (44, 28), (28, 33), (36, 33))
+    m.put('-', (8, 32), (56, 32), (11, 38), (53, 38)); m.put('0', (12, 30), (20, 35), (44, 35), (52, 30), (28, 26), (36, 26)); m.put('4', (32, 30), (25, 23))
+    m.put('Y', (32, 34)); m.put('8', (18, 32), (46, 32), (30, 37), (34, 37))
+    # ---- the diggers' camp along the north side
+    m.put('N', (8, 12), (14, 12), (50, 12), (56, 12)); m.put('R', (19, 9), (45, 9)); m.put('H', (8, 21)); m.put('S', (56, 22))
+    m.put('O', (32, 20)); m.put('e', (28, 20), (36, 20)); m.put('K', (22, 19)); m.put('7', (42, 19), (4, 16))
+    m.put('J', (12, 42)); m.put('j', (9, 41), (15, 41), (10, 44), (14, 44)); m.put('x', (50, 42), (54, 43)); m.put('X', (44, 43))
+    # ---- the dunes round it
+    for (x, y) in ((2, 2), (61, 3), (1, 26), (62, 22), (3, 44), (60, 44), (24, 1), (40, 2)): m.put('^', (x, y))
+    for (x, y) in ((5, 7), (59, 8), (21, 42), (40, 41), (62, 36), (1, 36)): m.put('5', (x, y))
+    for (x, y) in ((13, 3), (50, 4), (26, 43), (5, 27)): m.put('Z', (x, y))
+    # ---- who lives here
+    m.put('s', (30, 43), (34, 43), (28, 13), (36, 13))
+    m.put('g', (12, 16), (20, 16), (44, 16), (52, 16), (20, 24), (44, 24), (14, 34), (50, 34), (26, 29), (38, 29), (28, 39), (36, 39), (6, 24), (58, 26))
+    m.put('M', (32, 26), (16, 37), (48, 37))
+    m.put('E', (32, 45))
+    return m
+
+
+@village
+def desert_market():
+    """The Bazaar: where the diggers sell what they catch. A square of stalls under striped awnings, the cage stalls where the creatures
+    are sold along one side, water jars everywhere, the pool at the north-west corner with its palms; the merchant-chief's hall on the
+    north side of the square, the traders' mud houses round it, and a low wall of mud brick round the whole."""
+    m = Map('desert_market', 64, 46, 'The Bazaar', chief='f2 Merchant-Chief Sabbak', legend=dict(DESERT))
+    m.fill('.', 0, 0, 63, 45)
+    m.fill('o', 18, 18, 46, 32)                                           # the market square
+    m.fill('o', 25, 7, 39, 13)
+    m.path(':', [(32, 45), (32, 33)], 1.4); m.path(':', [(32, 17), (32, 14)], 1.2); m.path(':', [(4, 25), (17, 25)], 1.0); m.path(':', [(47, 25), (60, 25)], 1.0)
+    # ---- the hall on the north side of the square
+    m.put('L', (32, 11)); m.put('C', (37, 12)); m.put('B', (32, 15)); m.put('U', (26, 8), (38, 8)); m.put('u', (27, 13), (37, 13))
+    # ---- the stalls in rows, the cage stalls along the east side, the well in the middle
+    for x in (21, 26, 38, 43): m.put('6', (x, 21)); m.put('6', (x, 29))
+    m.put('%', (44, 25)); m.put('%', (20, 25)); m.put('w', (32, 25)); m.put('7', (29, 23), (35, 27), (24, 32), (40, 32)); m.put('8', (29, 27), (35, 23))
+    m.put('k', (18, 18), (46, 18)); m.put('b', (19, 32), (45, 32))
+    # ---- the pool, its palms
+    for (x, y, c) in ((3, 12, 'A'), (9, 13, 'a'), (12, 9, 'A'), (2, 3, 'a'), (7, 2, 'A')): m.put(c, (x, y))
+    # ---- the traders' houses round the square, the soul bench, the camel... the beasts' pens
+    m.put('R', (10, 20), (10, 30), (54, 20), (54, 30), (20, 39), (44, 39)); m.put('H', (49, 11), (15, 15)); m.put('N', (8, 39), (56, 39))
+    m.put('J', (26, 41)); m.put('j', (23, 40), (29, 40), (24, 43), (28, 43)); m.put('P', (57, 13)); m.put('x', (50, 15)); m.put('p', (14, 35))
+    # ---- the low wall round it, the gate in the south
+    for x in list(range(2, 30)) + list(range(35, 62)): m.put('f', (x, 44))
+    for y in range(4, 44): m.put('F', (62, y))
+    for x in range(14, 62): m.put('f', (x, 3))
+    m.put('u', (30, 44), (34, 44)); m.put('U', (29, 43), (35, 43))
+    for (x, y) in ((58, 7), (6, 25), (58, 25), (24, 4), (40, 5)): m.put('5', (x, y))
+    for (x, y) in ((16, 9), (46, 5), (4, 33), (60, 34)): m.put('Z', (x, y))
+    # ---- who lives here
+    m.put('s', (31, 42), (33, 42), (28, 14), (36, 14))
+    m.put('g', (22, 24), (42, 24), (25, 26), (39, 26), (29, 19), (35, 31), (14, 24), (50, 24), (16, 33), (48, 34), (8, 17), (56, 17), (40, 12), (24, 12))
+    m.put('M', (57, 10), (12, 42), (50, 42))
+    m.put('E', (32, 45))
+    return m
+
+
+
 if __name__ == '__main__':
     for k in (sys.argv[1:] or MAPS.keys()): MAPS[k]().write()
