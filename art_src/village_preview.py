@@ -17,7 +17,9 @@ GLEG = {'H': 'hut_{z}', 'R': 'hut_round_{z}', 'L': 'hall_{z}', 'S': 'store_{z}',
         'U': 'goblin_flag', 'i': 'skull_pole', 'u': 'lantern_post', 'w': 'well', 'd': 'dummy', 't': 'trap_pile', 'm': 'cabbages', 'A': 'tree_oak0',
         'a': 'tree_oak1', 'z': 'bush_green', 'Z': 'bush_berry', 'v': 'flower_y', '^': 'rock_moss', '&': 'stump', '%': 'fern', '$': 'snare', '!': 'crop_wheat'}
 SPAWN = {'g': (220, 60, 60), 's': (255, 150, 40), 'M': (160, 60, 200), 'B': (255, 230, 0), 'C': (255, 255, 255), 'E': (40, 200, 255)}
-GCOL = {'grass': (108, 176, 78), 'soil': (122, 88, 60), 'path': (176, 150, 104), 'bridge': (150, 104, 64), 'cobble': (140, 136, 128), 'water': (70, 130, 200),
+ZGRASS = {'meadow': (108, 176, 78), 'forest': (70, 120, 60), 'autumn': (170, 130, 70), 'coast': (200, 190, 140), 'swamp': (90, 110, 70), 'fungal': (110, 90, 120),
+          'steppe': (160, 160, 90), 'desert': (220, 190, 130), 'barrens': (140, 120, 100), 'volcanic': (70, 60, 60), 'crystal': (120, 130, 150), 'tundra': (225, 235, 240)}
+GCOL = {'lava': (230, 90, 30), 'grass': (108, 176, 78), 'soil': (122, 88, 60), 'path': (176, 150, 104), 'bridge': (150, 104, 64), 'cobble': (140, 136, 128), 'water': (70, 130, 200),
         'rock': (80, 76, 72), 'sand': (220, 200, 140), 'mud': (96, 80, 60)}
 
 
@@ -43,10 +45,16 @@ def main(key, zone='meadow'):
     assert len(th) == H, 'ground has %d rows, things %d' % (H, len(th))
     leg = dict(GLEG); leg.update(L['legend'])
     im = Image.new('RGBA', (W * T, H * T), (60, 110, 50, 255)); d = ImageDraw.Draw(im)
+    nat = None; tp = os.path.join(ROOT, 'art_src', 'terrain99', key + '.txt')
+    if os.path.exists(tp):
+        rows = [r for r in open(tp).read().split('\n') if r and not r.startswith('#')]; ox, oy = len(rows[0]) // 2 - W // 2, len(rows) // 2 - H // 2
+        nat = lambda x, y: rows[y + oy][x + ox] if 0 <= y + oy < len(rows) and 0 <= x + ox < len(rows[0]) else '.'
+    zg = ZGRASS.get(zone, (108, 176, 78))
     for y, row in enumerate(gr):
         for x, ch in enumerate(row.ljust(W)):
             g = GROUND.get(ch)
-            c = GCOL[g] if g else (78, 140, 62)
+            if ch == ' ' and nat: g = {'~': 'water', '#': 'rock', '^': 'lava'}.get(nat(x, y))
+            c = (GCOL[g] if g != 'grass' else zg) if g else zg
             k = ((x * 7 + y * 13) % 5) * 3
             d.rectangle((x * T, y * T, x * T + T - 1, y * T + T - 1), fill=(c[0] - k, c[1] - k, c[2] - k, 255))
     taken = {}; probs = []; items = []; spawns = []
@@ -59,7 +67,7 @@ def main(key, zone='meadow'):
             if nm not in props: probs.append('no art %s at %d,%d' % (nm, x, y)); continue
             m = props[nm]; items.append((y, x, nm))
             g = GROUND.get(gr[y][x] if x < len(gr[y]) else ' ')
-            if g in ('water', 'rock'): probs.append('%s at %d,%d stands in %s' % (nm, x, y, g))
+            if (g in ('water', 'rock') or (gr[y][x] == ' ' and nat and nat(x, y) in '~#^')) and gr[y][x] != '=' and nm not in ('rowboat', 'reeds', 'lily', 'pier', 'ship_moored', 'reeds_rush', 'seagrass'): probs.append('%s at %d,%d stands in %s' % (nm, x, y, g))
             cells = [(x, y)]
             if m.get('foot'):
                 fw, fh = m['foot']; x0 = x - (fw - 1) // 2; cells = [(xx, yy) for yy in range(y - fh + 1, y + 1) for xx in range(x0, x0 + fw)]

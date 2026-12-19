@@ -13,6 +13,16 @@ class Map:
     def __init__(s, key, w, h, name, chief=None, legend=None):
         s.key, s.w, s.h, s.name, s.chief = key, w, h, name, chief
         s.g = [[' '] * w for _ in range(h)]; s.t = [[' '] * w for _ in range(h)]; s.legend = legend or {}
+        s.nat = None                                                        # the ground the world already has here (terrain99/<key>.txt, from peek's terrain99)
+        tp = os.path.join(ROOT, 'art_src', 'terrain99', key + '.txt')
+        if os.path.exists(tp):
+            rows = [r for r in open(tp).read().split('\n') if r and not r.startswith('#')]
+            ox, oy = len(rows[0]) // 2 - w // 2, len(rows) // 2 - h // 2
+            s.nat = [[rows[y + oy][x + ox] if 0 <= y + oy < len(rows) and 0 <= x + ox < len(rows[0]) else '.' for x in range(w)] for y in range(h)]
+
+    def wet(s, x, y):
+        """Is this tile water (or rock, or lava) out in the world already, which the village leaves as it is?"""
+        return s.nat is not None and s.nat[y][x] in '~#^'
 
     # ---- ground
     def fill(s, ch, x0, y0, x1, y1):
@@ -53,6 +63,11 @@ class Map:
             s.t[y][x] = ch
 
     def write(s):
+        if s.nat:                                                           # grass is not laid over the world's own water and rock: they stay
+            for y in range(s.h):
+                for x in range(s.w):
+                    if s.wet(x, y) and s.g[y][x] in '.,:': s.g[y][x] = ' '
+                    if s.wet(x, y) and s.t[y][x] != ' ' and s.g[y][x] != '=' and s.legend.get(s.t[y][x], '') not in WETOK: print('  ! %s: %s at %d,%d stands in the water' % (s.key, s.t[y][x], x, y))
         out = ['# %s. Drawn by art_src/villages98.py: edit it there.' % s.name, 'name ' + s.name]
         if s.chief: out.append('chief ' + s.chief)
         for k, v in s.legend.items(): out.append('legend %s %s' % (k, v))
@@ -64,6 +79,7 @@ class Map:
 
 
 MAPS = {}
+WETOK = ('rowboat', 'reeds', 'lily', 'pier', 'ship_moored', 'reeds_rush', 'seagrass')      # what may stand in the water
 
 
 def village(fn):
@@ -389,6 +405,169 @@ def forest_webwood():
     m.put('M', (46, 31), (44, 26), (15, 26))
     m.put('E', (30, 43))
     return m
+
+
+# ============================================================================ EMBERLEAF VALE: the Straw Reavers
+
+AUTUMN = {'A': 'tree_autumn0', 'a': 'tree_maple0', '4': 'tree_maple1', '3': 'tree_gold0', 'z': 'bush_ember', 'Z': 'grass_russet', 'v': 'flower_r',
+          '7': 'tree_charred0', '6': 'ruin_cottage', '5': 'stook', '9': 'pumpkin_pile', '0': 'pumpkin', '8': 'scarecrow_post', 'Y': 'crow_perch',
+          'Q': 'mill_burnt', '2': 'd_sacks', '1': 'd_millstone', 'X': 'cart_cages', 'U': 'banner_autumn', 'I': 'scarecrow_post', '+': 'wagon',
+          '&': 'fallen_log', '@': 'rowboat', 'q': 'reeds'}
+
+
+@village
+def autumn_hamlet():
+    """The Burnt Hamlet: a farming village the reavers burned and moved into. The old manor's place is the chief's hall now, up a lane
+    from the green and its well; the burnt cottages still stand in their scorched yards to the north-west, the reavers' tents pitched
+    beside them; the fields to the north-east are theirs to reap, the taken stock penned to the east, the pumpkin patch to the south-east,
+    and a split-rail fence along the front with the gate in it."""
+    m = Map('autumn_hamlet', 64, 46, 'The Burnt Hamlet', chief='f2 Reaver-Chief Hollowgrin', legend=dict(AUTUMN))
+    m.fill('.', 0, 0, 63, 45)
+    m.ell(',', 13, 11, 11, 7, 0.08, 3)                                  # the burnt farm: scorched ground round the cottages
+    m.ell('.', 21, 15, 4, 2.5, 0.1, 4)
+    m.fill(',', 42, 4, 59, 18)                                          # the fields
+    m.fill(',', 45, 36, 59, 42)                                         # the pumpkin patch
+    m.fill('o', 25, 5, 39, 12)                                          # where the manor stood: its paving
+    m.path(':', [(32, 45), (32, 13)], 1.4)                              # the lane up from the gate
+    m.ell(':', 32, 25, 6.5, 3.6)                                        # the green
+    m.path(':', [(5, 25), (20, 25.5), (32, 25), (44, 25.5), (59, 25)], 1.0)
+    m.path(':', [(12, 25), (12, 18)], 0.7); m.path(':', [(50, 25), (50, 19)], 0.7); m.path(':', [(14, 25), (14, 35)], 0.7); m.path(':', [(47, 25), (47, 33)], 0.7)
+    m.fill(',', 4, 43, 63, 43)
+    # ---- the front fence and the gate
+    for x in list(range(3, 29)) + list(range(36, 61)): m.put('f', (x, 43))
+    m.put('u', (30, 43), (34, 43)); m.put('U', (29, 42), (35, 42))
+    # ---- the hall where the manor stood
+    m.put('L', (32, 10)); m.put('C', (37, 11)); m.put('B', (32, 13)); m.put('n', (26, 6), (38, 6)); m.put('u', (27, 12), (37, 12))
+    # ---- the green: the fire, the well, the reavers' straw idol, benches
+    m.put('O', (32, 25)); m.put('e', (28, 25), (36, 25)); m.put('w', (37, 22)); m.put('I', (32, 21))
+    # ---- the burnt farm, north-west: the cottages, their charred trees, and the tents
+    m.put('6', (8, 9), (18, 7)); m.put('7', (4, 14), (13, 13), (23, 10), (3, 5)); m.put('+', (22, 15)); m.put('2', (15, 11))
+    m.put('N', (7, 19), (17, 19)); m.put('o', (12, 21)); m.put('h', (3, 19), (21, 20))
+    # ---- the fields, north-east: wheat in rows, stooks, scarecrows, a fence along their foot
+    for y in (6, 8, 10, 12):
+        for x in range(43, 59):
+            if not (x in (46, 47) and y in (10, 12)) and x != 52: m.put('!', (x, y))
+    m.put('5', (44, 15), (48, 16), (55, 15), (58, 17)); m.put('8', (46, 11), (55, 5)); m.put('Y', (59, 13))
+    for x in range(42, 60):
+        if x not in (49, 50, 51): m.put('f', (x, 20))
+    m.put('S', (40, 17)); m.put('2', (38, 18))
+    # ---- the taken stock, east: the pen, the cages, the cart that hauls them
+    m.put('P', (47, 31)); m.put('x', (53, 28), (55, 31)); m.put('X', (53, 35)); m.put('K', (42, 29)); m.put('r', (58, 27))
+    # ---- the soul bench and its jars, west
+    m.put('J', (8, 30)); m.put('j', (5, 29), (11, 29), (6, 32), (10, 32)); m.put('D', (19, 30))
+    # ---- homes, south: the reavers' huts and round houses, a spit between them
+    m.put('H', (6, 39), (15, 39)); m.put('R', (24, 39), (40, 39)); m.put('p', (22, 34)); m.put('h', (11, 35)); m.put('b', (27, 35), (28, 36))
+    # ---- the pumpkin patch, south-east
+    for y in (37, 39, 41):
+        for x in range(46, 59, 2): m.put('0', (x + (y // 2) % 2, y))
+    m.put('9', (56, 35)); m.put('8', (51, 39))
+    # ---- the trees round it, and a few by the lanes
+    for (x, y, c) in ((1, 1, 'A'), (8, 1, 'a'), (14, 2, '4'), (40, 1, 'A'), (62, 2, 'a'), (62, 10, '4'), (62, 21, 'A'), (1, 22, 'a'), (1, 34, '4'), (62, 33, 'a'),
+                      (62, 44, 'A'), (1, 44, 'a'), (22, 2, '3'), (25, 30, 'a'), (39, 33, '3'), (20, 44, '4'), (44, 44, 'A')):
+        m.put(c, (x, y))
+    for (x, y) in ((3, 25), (60, 25), (19, 22), (44, 22), (29, 30), (36, 30)): m.put('z', (x, y))
+    for (x, y) in ((10, 26), (52, 23), (27, 18), (37, 17), (5, 36), (34, 39)): m.put('Z', (x, y))
+    # ---- who lives here
+    m.put('s', (30, 41), (34, 41), (28, 12), (36, 13))
+    m.put('g', (10, 22), (16, 23), (21, 28), (26, 27), (38, 27), (44, 23), (51, 22), (45, 34), (36, 36), (28, 37), (12, 34), (53, 40), (46, 14), (20, 12), (5, 27))
+    m.put('M', (50, 33), (8, 16), (55, 21))
+    m.put('E', (32, 45))
+    return m
+
+
+@village
+def autumn_mill():
+    """The Cinder Mill: the vale's great mill, burned, standing on its pond with its wheel still in the water. The reavers grind what they
+    steal here: the mill yard is paved and heaped with sacks and millstones, the grain stores stand along its north side, the chief's
+    hall looks down on it from the rise to the east, and the river runs down the west side, reeds along it and a boat drawn up."""
+    m = Map('autumn_mill', 60, 44, 'The Cinder Mill', chief='f2 Miller Grist', legend=dict(AUTUMN))
+    m.fill('.', 0, 0, 59, 43)
+    m.ell(',', 36, 33, 13, 5, 0.06, 2)                                  # the mill yard, trodden bare
+    m.fill('o', 30, 30, 42, 35)                                         # its paving
+    m.fill('o', 42, 9, 56, 16)                                          # the hall's terrace
+    m.path(':', [(14, 0), (16, 8), (22, 16), (28, 22), (34, 30)], 1.3)  # the lane from the gate down to the mill
+    m.ell(':', 26, 20, 5.5, 3.2)                                        # the yard where they burn what they do not want
+    m.path(':', [(26, 20), (36, 19), (44, 17)], 1.0); m.path(':', [(26, 20), (12, 24), (6, 28)], 0.9); m.path(':', [(36, 33), (48, 28), (54, 24)], 0.9)
+    m.ell(',', 8, 33, 5, 4, 0.1, 6)                                     # the landing by the river
+    # ---- the gate in a fence along the north
+    for x in list(range(2, 12)) + list(range(17, 40)): m.put('f', (x, 1))
+    m.put('u', (12, 2), (17, 2)); m.put('U', (11, 3), (18, 3))
+    # ---- the chief's hall on the rise
+    m.put('L', (49, 14)); m.put('C', (54, 15)); m.put('B', (49, 17)); m.put('n', (43, 10), (55, 10)); m.put('u', (44, 16), (54, 16))
+    # ---- the mill on its pond, the yard before it
+    m.put('Q', (36, 37)); m.put('2', (31, 31), (33, 30), (40, 31)); m.put('1', (42, 33), (30, 34)); m.put('+', (44, 36)); m.put('k', (29, 36)); m.put('h', (41, 35))
+    # ---- the grain stores, the sacks, the burned rubbish fire
+    m.put('S', (30, 12), (36, 12)); m.put('q', (33, 13)); m.put('O', (26, 20)); m.put('e', (22, 20), (30, 20)); m.put('I', (26, 17)); m.put('w', (20, 17))
+    # ---- the reavers' camp, west and south-west
+    m.put('N', (6, 9), (11, 13), (5, 18)); m.put('o', (9, 16)); m.put('H', (19, 26)); m.put('R', (13, 30)); m.put('p', (20, 31)); m.put('r', (4, 22))
+    m.put('J', (20, 37)); m.put('j', (17, 36), (23, 36), (18, 39), (22, 39)); m.put('q', (3, 31), (4, 35), (13, 36)); m.put('@', (2, 38)); m.put('D', (29, 40))
+    # ---- the taken stock, east
+    m.put('P', (52, 31)); m.put('x', (47, 24), (56, 26), (57, 34)); m.put('X', (46, 39)); m.put('K', (44, 29))
+    # ---- the fields above the mill, half reaped
+    for y in (5, 7):
+        for x in range(42, 57): m.put('!', (x, y))
+    m.put('5', (44, 3), (48, 2), (53, 3)); m.put('8', (58, 6))
+    # ---- trees
+    for (x, y, c) in ((1, 4, 'A'), (58, 1, 'a'), (58, 13, '4'), (58, 21, 'A'), (1, 12, 'a'), (24, 3, '3'), (40, 2, 'a'), (26, 42, '7'), (31, 42, '7'), (58, 41, 'A'), (21, 9, '4')):
+        m.put(c, (x, y))
+    for (x, y) in ((16, 20), (38, 23), (52, 20), (24, 27)): m.put('z', (x, y))
+    for (x, y) in ((13, 4), (34, 6), (40, 25), (6, 25)): m.put('Z', (x, y))
+    # ---- who lives here
+    m.put('s', (12, 4), (17, 4), (46, 17), (52, 17))
+    m.put('g', (8, 12), (6, 20), (16, 13), (23, 23), (30, 23), (34, 15), (39, 28), (46, 33), (33, 37), (26, 33), (16, 32), (12, 33), (50, 25), (55, 37))
+    m.put('M', (51, 35), (12, 18), (40, 9))
+    m.put('E', (14, 0))
+    return m
+
+
+@village
+def autumn_crowfields():
+    """The Crowfields: open farmland the reavers keep as their own, scarecrows standing in every field and the crows that serve them on
+    every perch. Their camp is in the middle where the four fields meet: the chief's hall, a great barn, the tents, the fire. A mere lies
+    in the north-east corner, reeds round it."""
+    m = Map('autumn_crowfields', 64, 46, 'The Crowfields', chief='f2 Old Scarrow', legend=dict(AUTUMN))
+    m.fill('.', 0, 0, 63, 45)
+    for (x0, y0, x1, y1) in ((3, 3, 25, 15), (39, 18, 52, 30), (3, 30, 25, 42), (39, 33, 60, 42)):
+        m.fill(',', x0, y0, x1, y1)                                     # the four fields
+    m.fill('o', 26, 5, 38, 11)                                          # the hall's yard
+    m.path(':', [(32, 45), (32, 12)], 1.4)
+    m.path(':', [(2, 24), (20, 24), (32, 24), (44, 24)], 1.0); m.ell(':', 32, 24, 6, 3.4)
+    m.path(':', [(44, 24), (56, 22), (60, 17)], 0.8)
+    # ---- the hall and the barn
+    m.put('L', (32, 9)); m.put('C', (37, 10)); m.put('B', (32, 12)); m.put('U', (27, 6), (37, 6)); m.put('u', (28, 11), (36, 11))
+    m.put('S', (42, 13), (46, 13)); m.put('2', (44, 15)); m.put('+', (49, 15))
+    # ---- the camp where the fields meet
+    m.put('O', (32, 24)); m.put('e', (28, 24), (36, 24)); m.put('I', (32, 20))
+    m.put('N', (24, 19), (40, 30), (24, 29)); m.put('H', (17, 20)); m.put('R', (11, 20)); m.put('p', (20, 27)); m.put('o', (36, 28))
+    m.put('J', (28, 31)); m.put('j', (25, 31), (31, 31), (26, 34), (30, 34)); m.put('D', (36, 33))
+    # ---- the fields: wheat in rows, pumpkins, scarecrows in every one, crows on their perches
+    for y in range(4, 15, 2):
+        for x in range(4, 25):
+            if x % 7 != 3: m.put('!', (x, y))
+    for y in range(31, 42, 2):
+        for x in range(4, 25, 2): m.put('0', (x + (y // 2) % 2, y))
+    for y in (19, 22, 25, 28):
+        for x in range(40, 52): m.put('!', (x, y))
+    for y in range(34, 42, 2):
+        for x in range(40, 60, 2): m.put('0', (x + (y // 2) % 2, y))
+    m.put('8', (10, 9), (20, 5), (13, 36), (21, 40), (45, 20), (50, 27), (46, 37), (56, 40))
+    m.put('Y', (1, 16), (26, 16), (38, 32), (61, 31), (26, 43), (1, 29))
+    m.put('5', (6, 16), (10, 17), (14, 16)); m.put('9', (57, 32)); m.put('9', (6, 28))
+    # ---- the taken stock
+    m.put('P', (56, 28)); m.put('x', (53, 24), (59, 24)); m.put('X', (13, 44))
+    # ---- the mere and its reeds, trees round the edge
+    for (x, y) in ((52, 4), (51, 8), (53, 12), (55, 15), (58, 15)): m.put('q', (x, y))
+    m.put('@', (53, 10))
+    for (x, y, c) in ((1, 1, 'A'), (12, 0, 'a'), (36, 1, '4'), (46, 2, '3'), (1, 45, 'a'), (62, 45, '4'), (62, 20, 'A'), (45, 45, 'a'), (18, 45, 'A')):
+        m.put(c, (x, y))
+    for (x, y) in ((26, 2), (39, 4), (2, 23), (62, 25), (35, 41)): m.put('z', (x, y))
+    # ---- who lives here
+    m.put('s', (30, 43), (34, 43), (28, 11), (36, 12))
+    m.put('g', (14, 22), (22, 22), (27, 27), (38, 26), (44, 22), (20, 30), (34, 34), (8, 33), (16, 12), (44, 36), (55, 30), (48, 16), (58, 21), (6, 24), (29, 16))
+    m.put('M', (56, 31), (12, 6), (50, 38))
+    m.put('E', (32, 45))
+    return m
+
 
 
 if __name__ == '__main__':

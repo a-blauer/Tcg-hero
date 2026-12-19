@@ -642,6 +642,31 @@ func _ready() -> void:
 		hud.open_menu("Bag"); await wait(0.25); hud.window.bag_view = "stock"; hud.window.bag_sel = "wood"; hud.window.rebuild(); await wait(0.35); await shot("fix_bag_stock"); hud.close_window(false)
 		for i in 3: G.hire()
 		G.state["shop_open"] = false; hud.open_shop_menu(); await wait(0.4); await shot("fix_today"); hud.close_window(false)
+	if only_has("terrain99"):                                          # 0.99.0: the ground round each outpost of the zones asked for, as text, to draw its village on
+		var zs9: Array = ["autumn"]
+		for a_z in OS.get_cmdline_user_args():
+			if a_z.begins_with("--zone="): zs9 = Array(a_z.split("=")[1].split(","))
+		DirAccess.make_dir_recursive_absolute("/tmp/terrain")
+		for zb in zs9:
+			for q in w.pois.filter(func(x): return String(x.kind) == "outpost" and String(x.biome) == zb):
+				var rows := PackedStringArray(); var R := Vector2i(40, 30)
+				for y in range(int(q.ty) - R.y, int(q.ty) + R.y + 1):
+					var row := ""
+					for x in range(int(q.tx) - R.x, int(q.tx) + R.x + 1):
+						var t := Vector2i(x, y); var c := "."
+						if x == int(q.tx) and y == int(q.ty): c = "@"
+						elif w.plan_hit(t, ["lava"]): c = "^"
+						elif not w._land(t) or w.plan_wet(t): c = "~"
+						elif w.plan_hit(t, ["rock"]): c = "#"
+						elif w.plan_hit(t, ["road"]): c = "="
+						elif w.placed.has(y * World.N + x) and String(w.placed[y * World.N + x]).begins_with("tree"): c = "T"
+						for o in w.pois:
+							if o != q and int(o.tx) == x and int(o.ty) == y: c = "P"
+						row += c
+					rows.append(row)
+				var f := FileAccess.open("/tmp/terrain/%s.txt" % String(q.key), FileAccess.WRITE); f.store_string("# %s at %d,%d (%s) x0 %d y0 %d\n" % [q.key, q.tx, q.ty, q.biome, int(q.tx) - R.x, int(q.ty) - R.y] + "\n".join(rows) + "\n"); f.close()
+				print("TERRAIN ", q.key)
+		get_tree().quit(); return
 	if only_has("villages98"):                                         # 0.98.0: each village of the zones asked for (--zone=meadow): from above, then walking in from the gate to the hall, its yards, and the map
 		if not w.zone.is_empty(): w.leave()
 		await wait(0.4); G.state.time = DB.DAY_LEN * 0.45; hud.visible = true
