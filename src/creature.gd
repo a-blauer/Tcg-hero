@@ -103,7 +103,7 @@ func _ready() -> void:
 	var sc := G.c_scale(inst)
 	max_hp = G.c_hp(inst) * G.challenge_hp() * G.depth_hp(inst.sp) * (float(DB.PACE.delve_hp) if inst.has("room") and int(sp.tier) < 3 and not inst.get("boss", false) else 1.0); hp = max_hp; atk = G.c_atk(inst) * G.challenge_atk(); spd = G.c_spd(inst)      # a dungeon has many more enemies in it than open country, and each goes down a little faster
 	var bx: Array = sp.get("box", [0, 0, size, size]); drawn_h = float(bx[3])
-	radius = (5.0 if size == 32 else (8.0 if size == 48 else (12.0 if size == 64 else 17.0))) * sc      # reach and spacing stay as tuned; only the drawing changed size
+	radius = (5.0 if size == 32 else (8.0 if size == 48 else (12.0 if size == 64 else (17.0 if size < 144 else 22.0)))) * sc      # reach and spacing stay as tuned; only the drawing changed size (1.0: a boss redrawn at 144 px is a little wider to walk round)
 	armor = int(sp.tier) >= 4 or inst.mods.has("giant")
 	temper = sp.temper; atk_kind = sp.attack; is_boss = inst.get("boss", false)
 	if is_boss:

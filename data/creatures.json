@@ -24479,7 +24479,7 @@
   "name": "The Slime King",
   "biome": "boss",
   "plan": "blob",
-  "size": 96,
+  "size": 144,
   "tier": 6,
   "temper": "hostile",
   "attack": "slam",
@@ -24503,10 +24503,10 @@
   "flying": false,
   "boss": true,
   "box": [
-   7,
-   32,
-   83,
-   63
+   8,
+   35,
+   128,
+   108
   ]
  },
  {
@@ -26262,7 +26262,7 @@
   "name": "The Cinder Tyrant",
   "biome": "boss",
   "plan": "biped",
-  "size": 96,
+  "size": 144,
   "tier": 6,
   "temper": "hostile",
   "attack": "bite",
@@ -26287,10 +26287,10 @@
   "flying": false,
   "boss": true,
   "box": [
-   4,
-   24,
-   79,
-   71
+   8,
+   35,
+   127,
+   107
   ]
  },
  {

@@ -996,6 +996,26 @@ func _ready() -> void:
 					get_viewport().get_texture().get_image().save_png("%s/%02d.png" % [dir_k, fr]); await wait(0.45)
 				print("KITFILM ", bid, " away ", bo.away_t, " wards ", bo.wards.size(), " kids ", bo.kids.size())
 		get_tree().quit(); return
+	if only_has("boss100"):                                             # 1.0: each boss standing beside the hero, held in its idle, wind-up, strike and hurt frames. --boss=a,b
+		w.leave(); w.arrive("meadow"); var home_b: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 3.0)) * DB.TILE
+		p.position = home_b; w._limits(); hud.visible = false; G.state.player.level = 20; G.recalc(); G.state.time = DB.DAY_LEN * 3.45; w.spawn_t = 99999.0; await wait(0.6)
+		var tag_b := ""
+		for a_s in OS.get_cmdline_user_args():
+			if a_s.begins_with("--tag="): tag_b = a_s.split("=")[1]
+		for a_s in OS.get_cmdline_user_args():
+			if not a_s.begins_with("--boss="): continue
+			for bid in a_s.split("=")[1].split(","):
+				for cc in w.creatures:
+					if is_instance_valid(cc): cc.queue_free()
+				w.creatures.clear(); w.boss = null; await wait(0.3); p.position = home_b; p.hp = 1e6; p.iframes = 9999.0; w.cam.reset_smoothing()
+				var bo = w.spawn_boss(String(bid), 5, home_b + Vector2(84, -4), "isle_meadow"); await wait(1.5); bo.set_physics_process(false); bo.position = home_b + Vector2(84, -4)
+				var dir_b := "/tmp/boss100" + ("" if tag_b == "_old" else "n"); DirAccess.make_dir_recursive_absolute(dir_b)
+				for fr in [0, 2, 9, 7, 8, 11]:
+					bo._frame(fr); bo.spr.flip_h = fr < 11; bo.spr.modulate = Color.WHITE; await wait(0.15)
+					await RenderingServer.frame_post_draw
+					get_viewport().get_texture().get_image().save_png("%s/%s%s_%02d.png" % [dir_b, String(bid), tag_b, fr])
+				print("BOSS100 ", bid)
+		get_tree().quit(); return
 	if only_has("sigfilm"):                                             # 0.68.0: each boss's own move, 16 stills 0.2 s apart, against a hero who stands still. --boss=a,b
 		w.leave(); w.arrive("meadow"); var home_s: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 3.0)) * DB.TILE
 		p.position = home_s; w._limits(); hud.visible = false; G.state.player.level = 20; G.recalc(); G.state.time = DB.DAY_LEN * 3.45; w.spawn_t = 99999.0; await wait(0.6)
