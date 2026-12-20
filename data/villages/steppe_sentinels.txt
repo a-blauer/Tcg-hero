@@ -18,6 +18,21 @@ legend Y standing_stone
 legend Q corral
 legend U banner_steppe
 legend I tail_standard
+legend α tent_steppe
+legend β campfire
+legend γ rack_steppe
+legend δ banner_steppe
+legend ε spikes
+legend ζ skull_pole
+legend η brazier
+legend θ tower_steppe
+legend ι war_drum
+legend κ skull_heap
+legend λ cage_beast
+legend μ dummy
+legend ν totem_goblin
+legend ο bone_pile
+legend π crate_stack
 ground
 |                                                            |
 |                                                            |
@@ -27,12 +42,12 @@ ground
 |  .....................................###########........  |
 |  ....................................############.......   |
 |  ....................................##############.....   |
-|   ..................................###.....########....   |
-|   ................................................##....   |
-|   ...................................ooooooooooooo.#....   |
-|   ...................................ooooooooooooo......   |
-|   .................................##ooooooooooooo......   |
-|   ..................................#ooooooooooooo......   |
+|   ............,,,,,,,......,,,,,,,,,###,,...########....   |
+|   ............,,,,,,.......,,,,,,,,,,,,,,.........##....   |
+|   ............,,,,,........,,,,,,,,..ooooooooooooo.#....   |
+|   ............,,,,,......,,,,,,,,,,,.ooooooooooooo......   |
+|   ............,,,,,....,,,,,,,,,,,,##ooooooooooooo......   |
+|   ............,,,,,,..,,,,,,,,,,,,,,#ooooooooooooo......   |
 |   ...................rrrrrrrrrrrrrrr.ooooooooooooo......   |
 |   ...................rrrrrrrrrrrrrrr.o::oooooooooo......   |
 |   ...................rrrrrrrrrrrrrr::::::...............   |
@@ -70,38 +85,38 @@ things
 |              z                                             |
 |                                                            |
 |                                                            |
-|                          ^                                 |
-|           U           U          z                         |
+|              ζ ε ε δ     ^   ε                             |
+|       θ   U           U          z                 θ       |
 |                                                            |
 |                                                            |
 |                            Z                               |
-|                 L                          3               |
-|                      C                                     |
-|  4                                                         |
-|         g    s  B  s                                       |
+|                 L                          3        ε      |
+|      ε               C                                     |
+|  4                                                  ε      |
+|      ε  g    s  B  s                                       |
 |                                       5  s   s  5          |
-|                       Y           Y                        |
+|      ε                Y           Y                        |
 |                                                      ^     |
-|                          g     g                           |
+|      ε                   g     g                           |
 |                       Y           Y j     j                |
-|                             0          J             g     |
-|                                                            |
-|                   p   Y           Y  j   j                 |
-|                                                         7  |
-|            g              8     8                          |
-|                       Y           Y                        |
+|      ε                      0          J       α     g     |
+|                                             α     α        |
+|      ε            p   Y           Y  j   j   g β           |
+|                                                 g   ε   7  |
+|            g              8     8            γ   μ         |
+|                       Y           Y                 ζ      |
 |    z                                             g         |
 |                                                            |
 |                       Y  g  0  g  Y  Z     g          z    |
 |                                                            |
 |        g       6   Z                                       |
-|                       Y           Y                        |
+|                       Y           Y                 ε      |
 |       Q                  e   O   e                         |
 |                                                            |
-|                       Y           Y  g                D    |
+|                       Y           Y  g             ε  D    |
 |                                                            |
 |        M    Q          g                       M           |
-|                                                            |
+|                   ε ε     ζs   sζ     ε ε ε ζ              |
 |                M        x                                  |
 |    6                               g                       |
 |                     x                              ^       |

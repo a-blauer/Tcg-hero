@@ -238,7 +238,7 @@ func load_game(s: int) -> bool:
 	if not (d is Dictionary) or not (int(d.get("version", 1)) in [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, SAVE_VERSION]): return false
 	_migrate(d); state = d; slot = s; _fix_types(); _old_staff(); _retire_fixtures(); retired_spells(); offline_report = {}
 	for r in regulars(): r.erase("in")                                 # nobody is in the shop when a save is opened
-	recalc(); return true
+	gear_fit(); recalc(); return true
 
 func _retire_signs() -> void:
 	## 0.67.0: the Sandwich Board and the LED Sign are gone (one sign, over the door). What one cost in gold comes back.
@@ -470,7 +470,54 @@ func bag_slots() -> int: return int(DB.BAG_SLOTS) + (int(DB.BAG_SLOTS_MORE) if h
 func slots_used() -> int:
 	var n := 0
 	for k in bag().items: n += int(ceil(float(int(bag().items[k])) / float(DB.STACK)))
-	return n
+	return n + gear_carried().size()                                  # 1.1.1: every weapon and piece of armor you carry and do not have on takes a slot
+
+# ---- 1.1.1: weapons and armor are things in your bag. What you have on is on you; everything else you own is either in the bag (a slot
+# each) or put away in the shop's stock. You equip from the bag, and what comes off goes into it.
+func gear_all() -> Array:
+	var ids: Array = []
+	for w in DB.WEAPON_ORDER:
+		for g in range(6, 0, -1):
+			if owns_w(w, g): ids.append("%s_%d" % [w, g])
+	ids.append_array(zw_owned()); ids.append_array(state.player.get("gear", [])); return ids
+func gear_on(id: String) -> bool:
+	if ":" in id: return zw_hand() == id
+	var parts := id.split("_")
+	if DB.WEAPONS.has(parts[0]): return zw_hand() == "" and String(state.player.weapon) == parts[0] and wgrade(parts[0]) == int(parts[1])
+	return worn(parts[0]) == id
+func gear_stored() -> Array: return state.player.get("stored", [])
+func gear_carried() -> Array:
+	if state.is_empty() or not state.has("player"): return []
+	var st: Array = gear_stored(); return gear_all().filter(func(id): return not st.has(id) and not gear_on(String(id)))
+func gear_free() -> int: return bag_slots() - slots_used()
+func gear_lv(id: String) -> int:
+	return int(DB.zone_weapon(id).level) if ":" in id else (int(DB.weapon(id.split("_")[0], int(id.split("_")[1])).level) if DB.WEAPONS.has(id.split("_")[0]) else int(DB.gear(id).level))
+func gear_store(id: String) -> bool:
+	## Put a carried piece away in the shop's stock.
+	if not gear_carried().has(id): return false
+	if not state.player.has("stored"): state.player["stored"] = []
+	state.player.stored.append(id); changed.emit(); return true
+func gear_take(id: String) -> bool:
+	## Take a piece out of the shop's stock into the bag, if there is a slot for it.
+	if not gear_stored().has(id) or gear_free() <= 0: return false
+	state.player.stored.erase(id); changed.emit(); return true
+func gear_fit() -> int:
+	## More carried than the bag has slots for (an older save, or something made or bought with a full bag): the least of it goes to the shop's stock.
+	var moved := 0
+	while slots_used() > bag_slots():
+		var c: Array = gear_carried()
+		if c.is_empty(): break
+		c.sort_custom(func(a, b): return gear_lv(String(a)) < gear_lv(String(b)))
+		if not state.player.has("stored"): state.player["stored"] = []
+		state.player.stored.append(c[0]); moved += 1
+	return moved
+func gear_sell(id: String) -> int:
+	## Sell a piece of zone gear you carry. The gold it fetched, or 0 if it cannot be sold (only what enemies dropped can).
+	if DB.item_zone(id) == "" or not gear_carried().has(id): return 0
+	var g := gear_scrap(id)
+	if ":" in id: state.player.zw.erase(id)
+	else: state.player.gear.erase(id)
+	gain(g); changed.emit(); return g
 func bag_room(id: String) -> int:
 	## How many more of a thing your bag will take: what is left of its last stack, and a full stack for every empty slot.
 	var n := carried(id); return (int(DB.STACK) - n % int(DB.STACK)) % int(DB.STACK) + maxi(0, bag_slots() - slots_used()) * int(DB.STACK)
@@ -779,13 +826,19 @@ func pick_class(id: String) -> void:
 	state.player["class"] = id; var w := String(DB.CLASSES[id].weapon)
 	if int(state.player.level) <= 1 and int(state.stats.get("kills", 0)) == 0 and state.player.owned == ["sword"] and w != "sword":
 		state.player.owned = [w]; state.player.wlv = {w: 1}; state.player["wgot"] = ["%s_1" % w]; state.player["wbest"] = {w: 1}; state.player["wgrade"] = {w: 1}; state.player.weapon = w
-	recalc(); state.player.hp = max_hp(); changed.emit()
+	if not class_weapon(String(state.player.weapon)):                 # an older hero whose weapon is not their class's: the class's own, as good as their best
+		var best := 1
+		for ow in state.player.owned: best = maxi(best, wbest(String(ow)))
+		state.player["zhand"] = ""; add_weapon(w, best); state.player.weapon = w
+	for slot in ["head", "body", "hands", "feet"]:                     # and anything on that the class cannot wear comes off
+		if worn(slot) != "" and class_why(worn(slot)) != "": state.player.equip.erase(slot)
+	gear_fit(); recalc(); state.player.hp = max_hp(); changed.emit()
 
 # ---- 1.1.0: zone gear. Armor is kept with the rest of your armor (its number says which zone and set); weapons in a list of their own.
 func zw_owned() -> Array: return state.player.get("zw", [])
 func zw_hand() -> String: return String(state.player.get("zhand", ""))
 func take_zw(id: String) -> void:
-	if not zw_owned().has(id) or equip_why(id) != "": return
+	if not zw_owned().has(id) or equip_why(id) != "" or gear_stored().has(id): return
 	var d := DB.zone_weapon(id); state.player["zhand"] = id; state.player.weapon = String(d.type)
 	if not state.player.wlv.has(String(d.type)): state.player.wlv[String(d.type)] = 1
 	recalc(); changed.emit()
@@ -799,13 +852,15 @@ func gain_gear(id: String) -> bool:
 		if has_gear(id): return false
 		if not state.player.has("gear"): state.player["gear"] = []
 		state.player.gear.append(id)
-	state.stats["gear_found"] = int(state.stats.get("gear_found", 0)) + 1; changed.emit(); return true
+	state.stats["gear_found"] = int(state.stats.get("gear_found", 0)) + 1; gear_fit(); changed.emit(); return true
 func gear_name(id: String) -> String: return String(DB.zone_weapon(id).name) if ":" in id else String(DB.gear(id).name)
 const GEAR_DROP := {"foe": 0.012, "lead": 0.05, "boss": 0.35, "chest": 0.05, "cache": 0.10}      # the chance of a piece of the zone's gear: an enemy, a leader or elder, a boss; a chest in the open, a hidden one
 func roll_gear(zone: String, what: String) -> String:
 	## "" or the id of a piece of the zone's gear that drops: armor twice as often as a weapon, and pieces you lack before ones you have.
 	if not DB.ZONE_SETS.has(zone) or randf() >= float(GEAR_DROP[what]) * gear_luck: return ""
 	var pool: Array = DB.zone_armor_ids(zone) if randf() < 0.62 else DB.zone_weapon_ids(zone)
+	var mine: Array = pool.filter(func(id): return class_why(String(id)) == "")      # 1.1.1: three drops in four are something your class can use
+	if not mine.is_empty() and randf() < 0.75: pool = mine
 	var lack: Array = pool.filter(func(id): return not (zw_owned().has(id) or has_gear(id)))
 	var from: Array = lack if not lack.is_empty() and randf() < 0.7 else pool
 	return String(from[randi() % from.size()])
@@ -815,10 +870,11 @@ func gear_scrap(id: String) -> int:
 	var lv: int = int(DB.zone_weapon(id).level) if ":" in id else int(DB.gear(id).level); return (30 + 22 * lv) * 10
 func swap_weapon() -> void:
 	## The next weapon you own: each kind you have bought or forged, then each zone weapon.
-	var hand: Array = []
+	var hand: Array = []; var st: Array = gear_stored()
 	for w in state.player.owned:
-		if wbest(String(w)) > 0: hand.append(String(w))
-	for z in zw_owned(): hand.append(String(z))
+		if wbest(String(w)) > 0 and class_weapon(String(w)) and not st.has("%s_%d" % [String(w), wgrade(String(w))]): hand.append(String(w))
+	for z in zw_owned():
+		if not st.has(z) and equip_why(String(z)) == "": hand.append(String(z))
 	if hand.size() < 2: return
 	var cur := zw_hand() if zw_hand() != "" else String(state.player.weapon); var nx: String = hand[(hand.find(cur) + 1) % hand.size()]
 	if ":" in nx: take_zw(nx)
@@ -847,7 +903,34 @@ func zone_set() -> String:
 		nm = s
 	return nm
 const ZONE_SET_BONUS := {"hp": 10.0, "atk": 3.0, "crit": 2.0}      # all four pieces of one zone set, on top of the grade's set bonus
+# ---- 1.1.1: what a class may learn and use. Each class has a school of abilities of its own, and Survival is everyone's. Each fights with two
+# kinds of weapon. The zone sets are heavy or light: Knights and Berserkers wear the heavy, the rest the light. Crafted armor is anyone's.
+func class_school(sc: String) -> bool:
+	var cl := hero_class(); return cl == "" or sc == String(DB.SHARED_SCHOOL) or String(DB.CLASSES[cl].school) == sc
+func school_class(sc: String) -> String:
+	for c in DB.CLASS_ORDER:
+		if String(DB.CLASSES[c].school) == sc: return String(DB.CLASSES[c].name)
+	return "hero"
+func class_weapon(type: String) -> bool:
+	var cl := hero_class(); return cl == "" or (DB.CLASSES[cl].weapons as Array).has(type)
+func class_why(id: String) -> String:
+	## "" if your class can use this weapon or piece of armor; otherwise who can.
+	var cl := hero_class()
+	if cl == "": return ""
+	var parts := id.split("_"); var type := String(DB.zone_weapon(id).type) if ":" in id else (parts[0] if DB.WEAPONS.has(parts[0]) else "")
+	if type != "":
+		if class_weapon(type): return ""
+		var who: Array = []
+		for c in DB.CLASS_ORDER:
+			if (DB.CLASSES[c].weapons as Array).has(type): who.append(String(DB.CLASSES[c].name) + "s")
+		return "Only %s can use this." % " and ".join(who) if who.size() <= 2 else "Only %s and %s can use this." % [", ".join(who.slice(0, who.size() - 1)), who[-1]]
+	if int(parts[1]) >= 100:
+		var light: bool = (int(parts[1]) - 100) % 2 == 1
+		if light == bool(DB.CLASSES[cl].heavy): return "Only Rogues, Rangers and Sages can wear light armor." if light else "Only Knights and Berserkers can wear heavy armor."
+	return ""
 func equip_why(id: String) -> String:
+	var cw := class_why(id)
+	if cw != "": return cw
 	var lv: int = int(DB.zone_weapon(id).level) if ":" in id else (int(DB.weapon(id.split("_")[0], int(id.split("_")[1])).level) if DB.WEAPONS.has(id.split("_")[0]) else int(DB.gear(id).level))
 	if DB.WEAPONS.has(id.split("_")[0]): return ""                    # a weapon you forged or bought is yours to use
 	return "Needs hero level %d." % lv if int(state.player.level) < lv else ""
@@ -859,14 +942,15 @@ func craft_gear(id: String) -> bool:
 	state.player.gear.append(id); state.stats["crafted"] = int(state.stats.get("crafted", 0)) + 1
 	var cur := worn(g.slot)
 	if cur == "" or gear_grade(cur) < int(g.tier): equip(id)
-	changed.emit(); return true
+	gear_fit(); changed.emit(); return true
 
 func equip(id: String) -> void:
-	if not has_gear(id) or equip_why(id) != "": return
+	if not has_gear(id) or equip_why(id) != "" or gear_stored().has(id): return
 	if not state.player.has("equip"): state.player["equip"] = {}
 	state.player.equip[DB.gear(id).slot] = id; recalc(); changed.emit()
 
 func unequip(slot: String) -> void:
+	if worn(slot) != "" and gear_free() <= 0: toast.emit("Your bag is full. Make room first.", "bag"); return      # 1.1.1: what comes off goes into the bag
 	if state.player.has("equip"): state.player.equip.erase(slot); recalc(); changed.emit()
 
 func rare_hint(cost: Dictionary) -> String:
@@ -1973,6 +2057,7 @@ func can_learn(id: String) -> String:
 	## "" if a point can go into this skill now; otherwise why not.
 	var d: Dictionary = DB.SKILLS[id]; var r := skill_rank(id)
 	if r >= 3: return "Maximum rank."
+	if not class_school(String(d.school)): return "Only a %s can learn this." % school_class(String(d.school))
 	if int(state.player.level) < int(d.lvl) + 2 * r: return "Needs hero level %d." % (int(d.lvl) + 2 * r)
 	if skill_points() <= 0: return "No skill points. You get one each level."
 	return ""
@@ -2094,7 +2179,7 @@ func add_weapon(type: String, g: int) -> void:
 	if not state.player.wgot.has("%s_%d" % [type, g]): state.player.wgot.append("%s_%d" % [type, g])
 	if not state.player.has("wbest"): state.player["wbest"] = {}
 	if not state.player.has("wgrade"): state.player["wgrade"] = {}
-	state.player.wbest[type] = wbest(type); state.player.wgrade[type] = g
+	state.player.wbest[type] = wbest(type); state.player.wgrade[type] = g; gear_fit()
 func wbest(type: String) -> int:
 	## The best grade of a kind of weapon you own: 0 if you have none of that kind.
 	var m := 0
@@ -2131,7 +2216,7 @@ func forge_weapon(type: String, g := 0) -> bool:
 	recalc(); changed.emit(); return true
 func take_up(type: String, grade := 0) -> void:
 	## Puts a weapon you own in your hand: the kind, and which grade of it.
-	if wbest(type) == 0: return
+	if wbest(type) == 0 or not class_weapon(type): return
 	if grade <= 0 or not owns_w(type, grade): grade = wbest(type)
 	if not state.player.has("wgrade"): state.player["wgrade"] = {}
 	state.player.wgrade[type] = grade; state.player.weapon = type; state.player["zhand"] = ""; recalc(); changed.emit()

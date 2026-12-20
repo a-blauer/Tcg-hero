@@ -32,7 +32,7 @@ func _ready() -> void:
 			FxDraw.glow(self, Vector2(0, -6), DB.AURA_COL[int(inst.v)], 0.35, 0.5)
 	if item == "gear":                                                 # 1.1.0: a piece of zone gear lies in a pool of the zone's own light
 		var gid := String(inst.id); var zc: Color = DB.ZONE_COL.get(DB.item_zone(gid), Color.WHITE)
-		spr.texture = DB.icon(GearUI.icon_of(gid)); glint_col = zc.lightened(0.4)
+		spr.texture = GearUI.icon_tex(gid); glint_col = zc.lightened(0.4)
 		var au3 := DB.aura_sprite(zc, 24.0, 10.0); add_child(au3); move_child(au3, 0); FxDraw.glow(self, Vector2(0, -6), zc, 0.5, 0.6)
 	if item == "essence":
 		var ec: Color = DB.ESSENCE_COL[int(inst.get("g", 1))]
@@ -82,7 +82,8 @@ func _physics_process(dt: float) -> void:
 func _room() -> bool:
 	## Whether the one walking over it can carry it: there is always room for gold and old cards.
 	if item == "essence": return G.bag().packs.size() < G.essence_cap()
-	if item in ["gold", "card", "gear"]: return true
+	if item == "gear": return G.gear_free() > 0 or G.has_gear(String(inst.id)) or G.zw_owned().has(String(inst.id))      # 1.1.1: it needs a slot, unless it is one you have (that is sold where it lies)
+	if item in ["gold", "card"]: return true
 	return G.bag_room(item) > 0
 static var told := {}          # the kinds of thing the player has already been told there is no room for, until there is room again
 func _full() -> void:

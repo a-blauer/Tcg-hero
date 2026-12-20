@@ -993,6 +993,135 @@ func _ready() -> void:
 		print("H110 class ", G.hero_class(), " pts ", G.stat_points(), " set ", G.zone_set(), " dmg ", G.weapon_damage(), " hp ", G.max_hp(), " hand ", G.zw_hand())
 		hud.close_window(false); w.arrive("autumn"); await wait(0.5); p.refresh_weapon(); p._wear(); hud.visible = false; w.spawn_t = 99999.0; await wait(0.8); await shot("h110_world")
 		hud.visible = true
+	if only_has("a111"):                                               # 1.1.1: every zone set on the hero, close up; the bag with gear in it; the class's own skills
+		if G.hero_class() == "": G.pick_class("knight")
+		G.state.player.level = 40; w.spawn_t = 99999.0; p.iframes = 99999.0; hud.visible = false; w.cam.zoom = Vector2(3, 3); G.state.time = DB.DAY_LEN * 0.45
+		if not G.state.player.has("equip"): G.state.player["equip"] = {}
+		for zi in DB.ZONE_ORDER.size():
+			for si in 2:
+				for sl in ["head", "body", "hands", "feet"]: G.state.player.equip[sl] = DB.zone_armor_id(String(DB.ZONE_ORDER[zi]), si, sl)
+				var zid := "%s:%d" % [DB.ZONE_ORDER[zi], si * 2]; G.state.player["zhand"] = zid; G.state.player.weapon = String(DB.zone_weapon(zid).type); G.recalc(); p.refresh_weapon(); p._wear(); await wait(0.35); await shot("a111_set_%02d" % (zi * 2 + si))
+		w.cam.zoom = Vector2.ONE; hud.visible = true; G.state.player.equip.clear(); G.state.player["gear"] = []; G.state.player.erase("zhand"); G.state.player.weapon = "sword"
+		for zb in ["meadow", "swamp", "volcanic"]:
+			for gid in DB.zone_armor_ids(zb) + DB.zone_weapon_ids(zb): G.gain_gear(String(gid))
+		G.recalc(); hud.open_menu("Bag"); await wait(0.6); await shot("a111_bag"); _size("bag", hud.window)
+		var tile: Node = hud.window.find_child("Gear_swamp-0", true, false)
+		if tile != null: tile.pressed.emit(); await wait(0.4); await shot("a111_bag_gear"); _size("bag gear", hud.window)
+		hud.open_menu("Skills"); await wait(0.6); await shot("a111_skills"); _size("skills", hud.window)
+		hud.open_menu("Gear"); await wait(0.6); await shot("a111_hero"); _size("hero", hud.window)
+		hud.close_window(false); hud.open(ClassWindow.new(hud)); await wait(0.6); await shot("a111_class"); _size("class", hud.window)
+		get_tree().quit(); return
+	if only_has("play111"):                                            # 1.1.1: a played run. Nothing is called for the hero: he is steered with the move keys, aimed with the mouse, and fights with the attack button, an ability key and the potion key
+		if G.hero_class() == "": G.pick_class("knight")
+		G.state.player.level = 8; G.state.player["gear"] = ["head_2", "body_2", "hands_1", "feet_2"]; for g8 in ["head_2", "body_2", "hands_1", "feet_2"]: G.equip(g8)
+		G.learn("bash"); G.bind_skill("bash", 0); G.recalc(); G.state.time = DB.DAY_LEN * 0.4; w.arrive("meadow"); await wait(0.8); p.hp = G.max_hp()
+		var seen_c := {}
+		var run := {"kills": 0, "swings": 0, "casts": 0, "potions": 0, "hurt": 0.0}
+		var went := {}                                                  # places already walked to
+		var goal_all: Callable = func() -> Array:
+			var out := []
+			for q in w.zone.get("pois", []):
+				if String(q.kind) in ["room", "dboss", "dcaptain", "captain", "chest", "vault"] and not bool(q.get("done", false)) and not bool(q.get("open", false)) and not went.has(Vector2i(int(q.tx), int(q.ty))): out.append(Vector2(int(q.tx) * 16 + 8, int(q.ty) * 16 + 8))
+			return out
+		var step_to := func(cands: Array) -> Vector2:                   # the way there on foot: the first stretch of the shortest walk to the nearest of these places (INF: none can be walked to)
+			var s0 := Vector2i(floori(p.position.x / 16.0), floori(p.position.y / 16.0)); var want_t := {}
+			for cv in cands: want_t[Vector2i(floori(cv.x / 16.0), floori(cv.y / 16.0))] = true
+			var from := {s0: s0}; var q := [s0]; var qi := 0; var hit := Vector2i(-99999, 0)
+			while qi < q.size() and qi < 9000:
+				var c0: Vector2i = q[qi]; qi += 1
+				if want_t.has(c0): hit = c0; break
+				for d0 in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var n0: Vector2i = c0 + d0
+					if from.has(n0) or (w.blocked(Vector2(n0.x * 16 + 8, n0.y * 16 + 8)) and not want_t.has(n0)): continue
+					from[n0] = c0; q.append(n0)
+			if hit.x == -99999: return Vector2.INF
+			var chain := [hit]
+			while chain[-1] != s0: chain.append(from[chain[-1]])
+			var nx: Vector2i = chain[maxi(0, chain.size() - 3)]; return Vector2(nx.x * 16 + 8, nx.y * 16 + 8)
+		var drive := func(secs: float, goal: Callable, want: Callable) -> void:
+			var t_end := Time.get_ticks_msec() + int(secs * 1000.0); var last: Vector2 = p.position; var last_t := Time.get_ticks_msec(); var side := 0.0; var tg = null; var hp0: float = p.hp; var cast_t := 0; var way := Vector2.INF; var way_t := 0; var near_dbg := []
+			while Time.get_ticks_msec() < t_end and not p.dead and not want.call():
+				if tg != null and (not is_instance_valid(tg) or tg.state == Creature.S_DEAD): tg = null
+				for c in w.creatures:
+					if not is_instance_valid(c) or c.inst.has("ward"): continue
+					var cid: int = c.get_instance_id()
+					if c.state != Creature.S_DEAD: seen_c[cid] = 1
+					elif int(seen_c.get(cid, 0)) == 1: seen_c[cid] = 2; run.kills += 1
+				if tg == null:
+					var best: float = 260.0 if w.zone.is_empty() else 190.0
+					for c in w.creatures:
+						if is_instance_valid(c) and c.state != Creature.S_DEAD and not c.inst.has("ward") and c.position.distance_to(p.position) < best: best = c.position.distance_to(p.position); tg = c
+				for q in w.zone.get("pois", []):
+					if Vector2(int(q.tx) * 16 + 8, int(q.ty) * 16 + 8).distance_to(p.position) < 28.0 or bool(q.get("done", false)): went[Vector2i(int(q.tx), int(q.ty))] = true
+				var to: Vector2 = (tg.position if tg != null else goal.call()) - p.position; var dirv := to.normalized()
+				if not w.zone.is_empty() and to.length() > 30.0:                # indoors, by the corridors and not through the walls
+					if Time.get_ticks_msec() - way_t > 300:
+						way_t = Time.get_ticks_msec(); way = step_to.call([tg.position] if tg != null else goal_all.call())
+						if way == Vector2.INF and tg != null: tg = null; way = step_to.call(goal_all.call())
+					if way != Vector2.INF: dirv = (way - p.position).normalized()
+				if Time.get_ticks_msec() - last_t > 1200:
+					if p.position.distance_to(last) < 6.0 and to.length() > 40.0: side = 0.7 * (1.0 if randf() < 0.5 else -1.0)
+					else: side = 0.0
+					last = p.position; last_t = Time.get_ticks_msec()
+				if side != 0.0: dirv = dirv.rotated(PI * 0.5 * signf(side))
+				var near: bool = tg != null and to.length() < 26.0 + tg.radius; near_dbg = [near, int(to.length())]
+				for ax in [["move_left", dirv.x < -0.3], ["move_right", dirv.x > 0.3], ["move_up", dirv.y < -0.3], ["move_down", dirv.y > 0.3]]:
+					if bool(ax[1]) and not near: Input.action_press(String(ax[0]))
+					else: Input.action_release(String(ax[0]))
+				var sp1: Vector2 = w.get_viewport().get_canvas_transform() * (p.position + to.limit_length(60.0))
+				get_viewport().warp_mouse(sp1); var mm1 := InputEventMouseMotion.new(); mm1.position = sp1; mm1.global_position = sp1; Input.parse_input_event(mm1)
+				if near:
+					if Time.get_ticks_msec() - cast_t > 1500 and float(p.skill_cd.get("bash", 0.0)) <= 0.0 and p.mana >= 10.0: Input.action_press("skill1"); cast_t = Time.get_ticks_msec(); run.casts += 1
+					else: Input.action_press("attack"); run.swings += 1
+				if p.hp < G.max_hp() * 0.4 and G.carried("potion") > 0 and p.hp > 0.0: Input.action_press("potion"); run.potions += 1
+				if p.hp < hp0: run.hurt += hp0 - p.hp
+				hp0 = p.hp
+				await get_tree().process_frame; await get_tree().process_frame
+				for ac in ["attack", "skill1", "potion"]: Input.action_release(ac)
+				await get_tree().process_frame
+			for ac in ["move_left", "move_right", "move_up", "move_down", "attack", "skill1", "potion"]: Input.action_release(ac)
+		var xp0 := int(G.state.player.get("xp", 0)); var start: Vector2 = p.position
+		await drive.call(75.0, func(): return start + Vector2(0, -600), func(): return int(run.kills) >= 6)
+		await shot("play111_field"); print("PLAY field ", run, " hp ", int(p.hp), "/", int(G.max_hp()), " dead ", p.dead, " level ", G.state.player.level, " xp gained ", int(G.state.player.get("xp", 0)) - xp0)
+		# a piece of zone gear on the ground, as an enemy leaves it: walk onto it, find it in the Bag, click it, click Equip
+		if not p.dead:
+			var at: Vector2 = w._free_near(p.position + Vector2(46, 0)); w.drop_item("gear", at, {"id": "meadow:1"}); await wait(0.3)
+			await drive.call(8.0, func(): return at, func(): return G.zw_owned().has("meadow:1"))
+			print("PLAY pickup ", G.zw_owned().has("meadow:1"), " carried ", G.gear_carried())
+			print("PLAY in hand before the Bag ", G.zw_hand()); hud.open_menu("Bag"); await wait(0.6); var tile1: Control = hud.window.find_child("Gear_meadow-1", true, false)
+			for nm1 in ["Gear_meadow-1", "Equip"]:
+				var nd: Control = hud.window.find_child(nm1, true, false)
+				if nd == null: print("PLAY missing ", nm1); continue
+				var cp: Vector2 = (nd.global_position + nd.size * 0.5) * 2.0
+				for down in [true, false]:
+					var ev1 := InputEventMouseButton.new(); ev1.button_index = MOUSE_BUTTON_LEFT; ev1.pressed = down; ev1.position = cp; ev1.global_position = cp; Input.parse_input_event(ev1); await wait(0.15)
+				await wait(0.4)
+				if nm1 == "Gear_meadow-1": await shot("play111_bag")
+			print("PLAY equipped ", G.zw_hand(), " weapon ", G.state.player.weapon, " tile ", tile1 != null); hud.close_window(false); await wait(0.3)
+		# and a dungeon: in through its mouth, then room by room toward the goal
+		var dz := "meadow" if G.has_dungeon("meadow") else "autumn"
+		if dz != "meadow": w.arrive(dz); await wait(0.5)
+		var mo3: Dictionary = w.mouth_of(dz); p.position = Vector2(int(mo3.tx) * 16 + 8, (int(mo3.ty) + 1) * 16 + 8); w._limits(); await wait(0.5); w.enter(mo3); await wait(0.8); p.hp = G.max_hp()
+		var k0 := int(run.kills); var in0: Vector2 = p.position
+		var next_room := func() -> Vector2:
+			var bq: Vector2 = p.position + Vector2(0, -200); var bd := 99999.0
+			for q in w.zone.get("pois", []):
+				if String(q.kind) in ["room", "dboss"] and not bool(q.get("done", false)):
+					var qp := Vector2(int(q.tx) * 16 + 8, int(q.ty) * 16 + 8)
+					if qp.distance_to(p.position) < bd: bd = qp.distance_to(p.position); bq = qp
+			return bq
+		await drive.call(40.0, next_room, func(): return int(run.kills) >= k0 + 3)
+		await shot("play111_dungeon_a")
+		await drive.call(50.0, next_room, func(): return int(run.kills) >= k0 + 8)
+		await shot("play111_dungeon_b")
+		var done_r := 0
+		for q in w.zone.get("pois", []):
+			if String(q.kind) == "room" and bool(q.get("done", false)): done_r += 1
+		var kinds := {}
+		for q in w.zone.get("pois", []): kinds[String(q.kind)] = int(kinds.get(String(q.kind), 0)) + 1
+		print("PLAY pois ", kinds, " visited ", went.size())
+		print("PLAY dungeon ", dz, " kills ", int(run.kills) - k0, " rooms cleared ", done_r, " walked ", int(p.position.distance_to(in0)), " hp ", int(p.hp), "/", int(G.max_hp()), " dead ", p.dead, " run ", run)
+		get_tree().quit(); return
 	if only_has("t110"):                                               # 1.1.0: the town from a walk round it, by day, nothing on screen but the town
 		if not w.zone.is_empty(): w.leave()
 		await wait(0.4); G.state.time = DB.DAY_LEN * 0.45; hud.visible = false; p.iframes = 99999.0; var cc: Vector2 = w.shop_door() - Vector2(0, 0)
@@ -1000,6 +1129,64 @@ func _ready() -> void:
 		for off in [Vector2(0, 80), Vector2(-330, 60), Vector2(330, 60), Vector2(-540, -40), Vector2(540, -40), Vector2(-540, 160), Vector2(540, 160), Vector2(0, -200), Vector2(-300, -200), Vector2(300, -200), Vector2(0, 380), Vector2(-320, 420), Vector2(320, 420), Vector2(-560, 380), Vector2(560, 380)]:
 			p.position = w._free_near(cc + off); w._limits(); w.cam.reset_smoothing(); await wait(0.9); await shot("t110_%02d" % k9); k9 += 1
 		hud.visible = true; get_tree().quit(); return
+	if only_has("promo"):                                              # pictures to show the game to people: the town, the zones, a fight, a boss, a dungeon, the hero and the cards
+		if not w.zone.is_empty(): w.leave()
+		await wait(0.4); hud.toasts.visible = false; w.weather = "clear"; w.weather_t = 99999.0; p.iframes = 99999.0; get_viewport().warp_mouse(Vector2(1270, 710))
+		for cn in G.tip_shown.get_connections(): G.tip_shown.disconnect(cn.callable)
+		var zonly := OS.get_cmdline_user_args().has("--zones")
+		G.pick_class("knight"); G.state.player.level = 14; G.state.gold = 12480; G.state.player["purse"] = 860
+		for zb in ["forest", "autumn", "coast", "swamp"]:
+			for gid in DB.zone_armor_ids(zb) + DB.zone_weapon_ids(zb): G.gain_gear(String(gid))
+		for sl in ["head", "body", "hands", "feet"]: G.equip(DB.zone_armor_id("coast", 0, sl))
+		G.take_zw("coast:0"); G.stat_add("might", 8); G.stat_add("vigor", 10); G.recalc(); p.hp = G.max_hp(); p.refresh_weapon(); p._wear()
+		for i in 40:
+			var ci := G.make_inst(G.roll_species(DB.BIOMES[i % 12]), 1 + i % 6, 3.0); ci.v = [0, 0, 1, 0, 2, 1, 0, 3, 0, 1][i % 10]; G.make_card(ci)
+		var day := func(h: float) -> void: G.state.time = floor(G.state.time / DB.DAY_LEN) * DB.DAY_LEN + DB.DAY_LEN * (h / 24.0)
+		var door: Vector2 = w.shop_door()
+		if zonly: pass
+		else:
+			day.call(11.0); p.position = w._free_near(door + Vector2(0, 80)); w._limits(); w.cam.reset_smoothing(); await wait(1.5); await shot("promo_01_town")
+			p.position = w._free_near(door + Vector2(330, 60)); w._limits(); w.cam.reset_smoothing(); await wait(1.2); await shot("promo_02_town_street")
+			day.call(21.3); p.position = w._free_near(door + Vector2(0, 80)); w.cam.reset_smoothing(); await wait(1.5); await shot("promo_03_town_night"); day.call(11.0)
+			hud.open_menu("Gear"); await wait(0.7); await shot("promo_04_hero"); hud.close_window(false)
+			hud.open_menu("Cards"); await wait(0.7); await shot("promo_05_cards"); hud.close_window(false)
+			hud.open_menu("Map"); await wait(0.9); await shot("promo_06_map"); hud.close_window(false)
+		var foes := func(zb: String, at: Vector2, n: int, slot := "f1") -> Array:
+			var out := []
+			for i in n:
+				var gi := G.make_inst(G.zone_foe(zb, slot if i > 0 else "f2"), G.level_of(zb), 1.0); gi.v = 0; gi.mods = []; gi["party"] = 9911
+				var fp: Vector2 = w._free_near(at + Vector2(i * 16 - 16, (i % 2) * 14 - 6)); var c = w.spawn_creature(gi, fp); c.aggro = true; out.append(c)
+			return out
+		for zb in ["meadow", "autumn", "coast", "swamp", "fungal", "desert", "volcanic", "crystal", "tundra"]:
+			w.arrive(zb); w.weather = "clear"; w.weather_t = 99999.0; day.call(13.0); p.iframes = 99999.0; w.spawn_t = 99999.0; await wait(0.5)
+			var spot: Vector2 = p.position
+			for q in w.pois:
+				if zb in ["meadow", "tundra"] and q.get("find", false) and String(q.biome) == zb and String(q.kind) == "wreck": spot = Vector2(q.tx * 16 + 8 - 60, q.ty * 16 + 40)
+			p.position = w._free_near(spot); w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(0.8)
+			for cc in w.creatures:
+				if is_instance_valid(cc) and cc.position.distance_to(p.position) < 400.0: cc.queue_free()
+			await wait(0.2); p.face_to(Vector2.RIGHT) if p.has_method("face_to") else null
+			foes.call(zb, p.position + Vector2(-70 if zb in ["meadow", "tundra"] else 110, 46 if zb in ["meadow", "tundra"] else 6), 3); await wait(0.7); await shot("promo_zone_%s" % zb)
+			for cc in w.creatures:
+				if is_instance_valid(cc): cc.queue_free()
+			await wait(0.2)
+		if zonly: get_tree().quit(); return
+		for bz in ["meadow", "volcanic"]:
+			w.arrive(bz); w.spawn_t = 99999.0; p.iframes = 99999.0; var hb: Vector2 = (Vector2(w.centers[bz]) + Vector2(0.5, 3.0)) * DB.TILE; p.position = w._free_near(hb); w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(0.6)
+			for cc in w.creatures:
+				if is_instance_valid(cc): cc.queue_free()
+			w.creatures.clear(); w.boss = null; await wait(0.2); p.hp = G.max_hp()
+			w.spawn_boss(String(DB.ISLE_BOSS[bz]), G.level_of(bz) + 2, p.position + Vector2(96, -6), "isle_" + bz); await wait(2.2); await shot("promo_boss_%s" % bz)
+			for cc in w.creatures:
+				if is_instance_valid(cc): cc.queue_free()
+			w.creatures.clear(); w.boss = null; await wait(0.2)
+		var mo2: Dictionary = w.mouth_of("autumn"); w.arrive("autumn"); await wait(0.4)
+		p.position = Vector2(int(mo2.tx) * 16 + 8, (int(mo2.ty) + 1) * 16 + 8); w._limits(); await wait(0.5); w.enter(mo2); p.iframes = 99999.0
+		for q in w.zone.pois:
+			if q.get("warden", false) or String(q.get("plan", "")) == "lookout" or q.kind == "dgate":
+				p.position = w._free_near(Vector2(int(q.tx) * 16 + 8, (int(q.ty) + (3 if q.kind == "dgate" else 5)) * 16 + 8)); p.iframes = 99999.0; w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(2.2)
+				await shot("promo_dungeon_%s" % ("gate" if q.kind == "dgate" else ("warden" if q.get("warden", false) else "lookout")))
+		get_tree().quit(); return
 	if only_has("x110"):                                               # 1.1.0: card treasures, and the three new kinds of enemy party
 		hud.visible = false; p.iframes = 99999.0; w.spawn_t = 99999.0
 		for zb in ["meadow", "swamp", "tundra"]:

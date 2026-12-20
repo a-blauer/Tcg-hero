@@ -20,12 +20,14 @@ BOOT_FC = ["332", "3221", "3221", "1111"]
 
 def boot_mat(o):
     g = int(o.get('boots', 0))
+    if g >= 100: import art111_zone_sets as Z; return Z.SETS[g - 100]['mat'] if Z.SETS[g - 100]['greave'] in ('plate', 'spike') else Z.SETS[g - 100]['trim' if Z.SETS[g - 100]['greave'] == 'cuff' else 'mat']
     return ARMOR[g][0] if g else 'boot'
 
 
 def greave(fig, view, x0, top, g, far=False, side=False):
     """What a grade of boot adds over the plain one: a cuff, knee plates, a glint. x0: the boot's left column, top: its top row."""
     if not g: return
+    if g >= 100: import art111_zone_sets as Z; Z.greave(fig, view, x0, top, g - 100, far); return
     met, trim, acc = ARMOR[g]; d = 1 if far else 0
     if g == 1:                                                          # leather boots: a turned-down cuff
         for x in range(x0, x0 + 3): fig.put(x, top, 'wood', 3 - d)
@@ -129,7 +131,7 @@ def skirt_side(fig, b, o):
 # ------------------------------------------------------------------ the torso
 def torso_front(fig, b, o, view):
     of = o.get('outfit', 'vest'); spans = b.torso_spans(); m = span_mask(spans, fig); top = b.sh; belt = b.belt
-    tier = int(of[1]) if of.startswith('a') and of[1:].isdigit() else 0
+    tier = int(of[1:]) if of.startswith('a') and of[1:].isdigit() else 0
     t = col_tones(m, 2, 1)
     main = 'coat' if of in ('tunic', 'dress', 'robe', 'coat') else 'shirt'
     fig.fill(m, main, t)
@@ -161,13 +163,13 @@ def torso_front(fig, b, o, view):
     if tier: armor_front(fig, b, o, view, tier, m, t)
     # the belt and its buckle
     bm = span_mask([(belt, a, c) for (y, a, c) in spans if y == belt], fig)
-    if of != 'robe' and tier not in (2, 3, 5, 6):
+    if of != 'robe' and tier not in (2, 3, 5, 6) and tier < 100:
         fig.fill(bm, 'belt', col_tones(bm, 2, 1))
         if view == 'f': fig.put(X(-1), belt, 'trim', 3); fig.put(X(0), belt, 'trim', 3)
     elif of == 'robe': fig.fill(bm, 'trim', col_tones(bm, 2, 1))
     # what is at the neck
     neck = o.get('neck')
-    if neck == 'scarf' and not tier in (2, 3, 5, 6):
+    if neck == 'scarf' and not tier in (2, 3, 5, 6) and tier < 100:
         sc = span_mask([(top, -3, 2)] + ([(top + 1, -1, 1), (top + 2, 0, 1), (top + 3, 0, 1)] if view == 'f' else [(top + 1, -2, 1)]), fig)
         fig.fill(sc, 'scarf', col_tones(sc, 2, 1))
         if view == 'f': fig.put(X(0), top + 3, 'scarf', 1); fig.put(X(1), top + 3, 'scarf', 1)
@@ -180,6 +182,7 @@ def torso_front(fig, b, o, view):
 
 
 def armor_front(fig, b, o, view, tier, m, t):
+    if tier >= 100: import art111_zone_sets as Z; Z.body_front(fig, b, o, view, tier - 100, m, t); return
     met, trim, acc = ARMOR[tier]; top = b.sh; belt = b.belt; spans = b.torso_spans()
     if tier == 1:                                                        # leather jerkin: hide over the shirt, a strap across, stitches
         body = m & ~span_mask([(top, -1, 0)], fig)
@@ -231,7 +234,7 @@ def armor_front(fig, b, o, view, tier, m, t):
 
 def torso_side(fig, b, o):
     of = o.get('outfit', 'vest'); sx0, sx1 = b.B['side']; top = b.sh; belt = b.belt; dx = b.dx
-    tier = int(of[1]) if of.startswith('a') and of[1:].isdigit() else 0
+    tier = int(of[1:]) if of.startswith('a') and of[1:].isdigit() else 0
     spans = [(top, sx0 + 1 + dx, sx1 + dx)] + [(y, sx0 + dx, sx1 + dx) for y in range(top + 1, belt + 1)]
     if b.B.get('bust'): spans += [(top + 1, sx1 + 1 + dx, sx1 + 1 + dx), (top + 2, sx1 + 1 + dx, sx1 + 1 + dx)]
     if b.B.get('belly'): spans += [(y, sx1 + 1 + dx, sx1 + 1 + dx) for y in range(top + 2, belt)]
@@ -242,6 +245,8 @@ def torso_side(fig, b, o):
     if of in ('vest', 'coat'): fig.fill(front, 'shirt', 2)
     if of == 'apron':
         fig.fill(front, 'coat', 2)
+    if tier >= 100:
+        import art111_zone_sets as Z; Z.body_side(fig, b, tier - 100, m, t, sx0, sx1, dx); return m
     if tier:
         met, trim, acc = ARMOR[tier]
         fig.fill(m, met, t)

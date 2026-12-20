@@ -5,7 +5,7 @@ extends GameWindow
 var pick := "knight"
 
 func _init(h) -> void:
-	hud = h; frame("Choose your class", 604, 328); sub_label.text = "this is for good"; fixed = true
+	hud = h; frame("Choose your class", 604, 340); sub_label.text = "this is for good"; fixed = true
 	var xb = find_child("Close*", true, false)
 	if xb != null: xb.visible = false
 	_fill()
@@ -16,22 +16,23 @@ func _fill() -> void:
 	var row := UIKit.hbox(4); row.size_flags_vertical = Control.SIZE_EXPAND_FILL; body.add_child(row)
 	for id in DB.CLASS_ORDER:
 		var c: Dictionary = DB.CLASSES[id]
-		var b := Button.new(); b.theme_type_variation = "Slot"; b.toggle_mode = true; b.set_pressed_no_signal(id == pick); b.focus_mode = Control.FOCUS_NONE; b.custom_minimum_size = Vector2(112, 232); b.name = "Class_" + String(id)
+		var b := Button.new(); b.theme_type_variation = "Slot"; b.toggle_mode = true; b.set_pressed_no_signal(id == pick); b.focus_mode = Control.FOCUS_NONE; b.custom_minimum_size = Vector2(112, 250); b.name = "Class_" + String(id)
 		b.pressed.connect(func(): pick = String(id); Sfx.play("ui_click", 0.7); _fill()); UIKit.juice(b); row.add_child(b)
-		var v := UIKit.vbox(3); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.position = Vector2(6, 6); v.size = Vector2(100, 220); b.add_child(v)
+		var v := UIKit.vbox(3); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.position = Vector2(6, 6); v.size = Vector2(100, 238); b.add_child(v)
 		var top := UIKit.hbox(4); top.alignment = BoxContainer.ALIGNMENT_CENTER; top.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_child(top)
 		top.add_child(UIKit.big_icon("w_%s_1" % String(c.weapon), 24))
 		var nm := UIKit.label(String(c.name), "Title"); nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; nm.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_child(nm)
-		var ds := UIKit.label(String(c.desc), "Soft", true); ds.mouse_filter = Control.MOUSE_FILTER_IGNORE; ds.custom_minimum_size = Vector2(100, 58); v.add_child(ds)
+		var ds := UIKit.label(String(c.desc), "Soft", true); ds.mouse_filter = Control.MOUSE_FILTER_IGNORE; ds.custom_minimum_size = Vector2(100, 44); v.add_child(ds)
 		for s in DB.STATS:
 			var n := int(c.base.get(s, 0)); var sr := UIKit.hbox(3); sr.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_child(sr)
 			var sl := UIKit.label(String(DB.STAT_NAME[s]), "Gold" if String(c.grow) == s else "Soft"); sl.custom_minimum_size.x = 46; sl.mouse_filter = Control.MOUSE_FILTER_IGNORE; sr.add_child(sl)
 			for k in 4:
 				var pip := ColorRect.new(); pip.custom_minimum_size = Vector2(8, 6); pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER; pip.color = Color("c08f1d") if k < n else Color(0.1, 0.07, 0.12, 0.25); pip.mouse_filter = Control.MOUSE_FILTER_IGNORE; sr.add_child(pip)
-		var gr := UIKit.label("%s grows each level" % String(DB.STAT_NAME[c.grow]), "Gold", true); gr.mouse_filter = Control.MOUSE_FILTER_IGNORE; gr.custom_minimum_size.x = 100; v.add_child(gr)
+		var sc := UIKit.label("%s · %s armor" % [String(DB.SCHOOLS[c.school][0]), "heavy" if c.heavy else "light"], "Gold"); sc.mouse_filter = Control.MOUSE_FILTER_IGNORE; sc.custom_minimum_size.x = 100; v.add_child(sc)
+		var wl: Array = (c.weapons as Array).map(func(wn): return String({"sword": "Sword", "greatsword": "Greatsword", "dagger": "Daggers", "crossbow": "Crossbow"}[wn])); var ws := UIKit.label(", ".join(wl), "Soft"); ws.mouse_filter = Control.MOUSE_FILTER_IGNORE; ws.custom_minimum_size.x = 100; v.add_child(ws)
 		var pk := UIKit.label(String(c.perk_text), "Green", true); pk.mouse_filter = Control.MOUSE_FILTER_IGNORE; pk.custom_minimum_size.x = 100; v.add_child(pk)
 	var c2: Dictionary = DB.CLASSES[pick]; var f := UIKit.hbox(8); body.add_child(f)
-	var say := UIKit.label(("Starts with the %s. " % String(DB.WEAPONS[c2.weapon].name).to_lower() if fresh else "You keep the weapons you have. ") + "You get %d points to spend at each level." % int(DB.STAT_POINTS), "Soft"); say.size_flags_horizontal = Control.SIZE_EXPAND_FILL; say.clip_text = true; f.add_child(say)
+	var say := UIKit.label(("Starts with the %s. " % String(DB.WEAPONS[c2.weapon].name).to_lower() if fresh else "You keep the weapons you have. ") + "The gold stat grows a point each level; you get %d more to spend." % int(DB.STAT_POINTS), "Soft"); say.size_flags_horizontal = Control.SIZE_EXPAND_FILL; say.clip_text = true; f.add_child(say)
 	var go := UIKit.button("Be a %s" % String(c2.name), choose, "GoldButton"); go.name = "Choose"; f.add_child(go)
 
 func choose() -> void:

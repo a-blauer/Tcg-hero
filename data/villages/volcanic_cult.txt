@@ -19,6 +19,21 @@ legend I brazier
 legend Q cauldron
 legend & bone_pile
 legend 1 bones
+legend α tent_volcanic
+legend β campfire
+legend γ rack_volcanic
+legend δ banner_volcanic
+legend ε spikes
+legend ζ skull_pole
+legend η brazier
+legend θ tower_volcanic
+legend ι war_drum
+legend κ skull_heap
+legend λ cage_beast
+legend μ dummy
+legend ν totem_hex
+legend ο bone_pile
+legend π crate_stack
 ground
 |                                                            |
 |                                                            |
@@ -79,11 +94,11 @@ things
 |                                   C                        |
 | 5  V     R                                       R    V    |
 |                        6           6                       |
-|                g             4             g             5 |
-|    V                      1     1                     V    |
-|                          s       s                         |
-|                           7  B  7                          |
-|    V           x     6               6       g        V    |
+|           α δ  g             4             g             5 |
+|    V   α                  1     1                     V    |
+|         g β              s       s                         |
+|            g              7  B  7                          |
+|    V   α    μ  x     6               6       g        V    |
 |                                                            |
 | ^                     7             7                      |
 |    V                                                  V    |
@@ -96,13 +111,13 @@ things
 |                              M        j     j              |
 |                                          J                 |
 |    V                    g                             V    |
-|                    g         g    g    j   j               |
+|                    g      η  g  η g    j   j               |
 |          R                                       R         |
 |    V                 Q               0                V    |
-|              g  H                      g   N               |
+|              g  H         δ     δ      g   N               |
 |                                                            |
 |    V                       s   s                      V    |
-|                         I         I                        |
+|                         I  s   s  I                        |
 |    T  W  W  W  W  W  W  W    G     W  W  W  W  W  W   T    |
 |                           T     T                          |
 |                                                            |

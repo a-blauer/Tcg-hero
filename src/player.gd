@@ -93,6 +93,7 @@ var rage_t := 0.0               # War Cry
 var ambush_t := 0.0; var ambush_more := 0.0      # Shadowstep: the next blow is a sure critical one, and this much heavier
 var blade_t := 0.0              # Spellblade: an ability has just been used, and the next blow carries it
 var thorn_t := 0.0; var thorn_dmg := 0.0; var thorn_flash := 0.0      # Thorn Guard
+var hold_t := 0.0; var hold_v := 0.0                                # 1.1.1: Hold the Line
 var summons := 0                # how many of your own are out: the wolf, the totem
 var rage_mult := 1.0
 var ward_hp := 0.0              # Ward: damage it will still take for you
@@ -389,7 +390,7 @@ func _physics_process(dt: float) -> void:
 	iframes = max(0.0, iframes - dt); potion_cd = max(0.0, potion_cd - dt); empower = max(0.0, empower - dt); fury = max(0.0, fury - dt); zw_haste = max(0.0, zw_haste - dt)
 	dash_max = 2 + (1 if int(G.state.player.level) >= 8 else 0) + (1 if G.has_study("wind") else 0) + (1 if G.has_relic("steppe") else 0)
 	snare_t = max(0.0, snare_t - dt); chill_t = max(0.0, chill_t - dt); rage_t = max(0.0, rage_t - dt); ward_flash = max(0.0, ward_flash - dt)
-	ambush_t = max(0.0, ambush_t - dt); blade_t = max(0.0, blade_t - dt); thorn_t = max(0.0, thorn_t - dt); thorn_flash = max(0.0, thorn_flash - dt)
+	ambush_t = max(0.0, ambush_t - dt); blade_t = max(0.0, blade_t - dt); thorn_t = max(0.0, thorn_t - dt); hold_t = max(0.0, hold_t - dt); thorn_flash = max(0.0, thorn_flash - dt)
 	for k in skill_cd: skill_cd[k] = max(0.0, float(skill_cd[k]) - dt)
 	if ward_t > 0.0:
 		ward_t -= dt
@@ -520,7 +521,7 @@ func try_skill(i: int) -> bool:
 	if id == "mark" and foe == null: world.number(position, "No target", Color("ff8a7a")); Sfx.play("error", 0.25); return false
 	mana -= float(d.mana); skill_cd[id] = float(d.cd); calm_t = 0.0; buffered = 0.0
 	if state in [ATTACK, GUARD, CHARGE, STANCE]: state = MOVE
-	var v := G.skill_v(id); var power := G.weapon_damage() * (1.0 + G.skill_v("potency") / 100.0) * (1.0 + float(G.bonus.get("spell", 0.0)) / 100.0) * (rage_mult if rage_t > 0.0 else 1.0) * (1.0 + G.skill_v("kin") / 100.0 if summons > 0 else 1.0)
+	var v := G.skill_v(id); var power := G.weapon_damage() * (1.0 + G.skill_v("potency") / 100.0) * (1.0 + float(G.bonus.get("spell", 0.0)) / 100.0) * (rage_mult if rage_t > 0.0 else 1.0) * (1.0 + G.skill_v("kin") / 100.0 if summons > 0 else 1.0) * (1.0 + G.skill_v("frenzy") / 100.0 if hp < G.max_hp() * 0.5 else 1.0)
 	var wild := power * (1.0 + G.skill_v("pack") / 100.0)
 	if G.skill_rank("spellblade") > 0: blade_t = 6.0
 	match id:
@@ -557,6 +558,18 @@ func try_skill(i: int) -> bool:
 					if is_instance_valid(c) and c.state != Creature.S_DEAD and c.position.distance_to(position) < 26.0 + c.radius: _skill_strike(c, power * 1.2, (c.position - position).normalized(), false)
 		"hook":
 			SkillFx.cast(world, "hook", position + aim * 6.0, {"rank": r, "dmg": power * v, "dir": aim, "owner_p": self}); Sfx.play("shoot", 0.6, 0.5); knock = -aim * 16.0
+		"bash":                                                            # 1.1.1: the Knight's opener: everything in front of you is struck and stunned
+			var struck := 0
+			for c in world.creatures.duplicate():
+				if is_instance_valid(c) and c.state != Creature.S_DEAD and c.position.distance_to(position) < 30.0 + c.radius and (c.position - position).normalized().dot(aim) > 0.2:
+					_skill_strike(c, power * v, aim, true); struck += 1
+					if is_instance_valid(c) and c.state != Creature.S_DEAD: c.stun(1.5)
+			knock = aim * 60.0; world.fx("dust", 4, position + aim * 10.0, 0, Color.WHITE, 20.0, 1.4); world.fx("ring", 5, position + aim * 14.0 + Vector2(0, -8), 0, Color("ffe9a8"), 20.0, 1.2)
+			Sfx.play("swing_heavy", 0.8); if struck > 0: Sfx.play("block", 0.7, 0.2)
+		"hold":                                                            # and his wall: six seconds of taking far less and giving no ground
+			hold_t = 6.0; hold_v = v; knock = Vector2.ZERO; world.fx("ring", 5, position + Vector2(0, -8), 0, Color("a8d0ff"), 30.0, 1.6); world.fx("sparkle", 8, position + Vector2(0, -9), 0, Color("d8ecff"), 18.0); Sfx.play("block", 0.9, 0.3)
+		"whirl":                                                           # the Berserker's spin: two turns, each hitting everything round you
+			_whirl_turn(power * v, 0); get_tree().create_timer(0.22).timeout.connect(_whirl_turn.bind(power * v, 1)); iframes = max(iframes, 0.2)
 		"thorns":
 			thorn_t = 5.0; thorn_dmg = power * v; SkillFx.cast(world, "thorns", position, {"owner_p": self})
 		"step":
@@ -587,6 +600,12 @@ func try_skill(i: int) -> bool:
 		"stampede":
 			SkillFx.cast(world, "stampede", position, {"rank": r, "dmg": wild * v, "dir": aim}); knock = -aim * 30.0
 	return true
+
+func _whirl_turn(dmg: float, turn: int) -> void:
+	if dead or not is_inside_tree(): return
+	for c in world.creatures.duplicate():
+		if is_instance_valid(c) and c.state != Creature.S_DEAD and c.position.distance_to(position) < 40.0 + c.radius: _skill_strike(c, dmg, (c.position - position).normalized(), false)
+	world.fx("ring", 5, position + Vector2(0, -8), 0, Color("fff0d0"), 40.0, 1.0); world.fx("dust", 4, position, 0, Color.WHITE, 26.0, 1.4); Sfx.play("swing3", 0.9, 0.1 * turn)
 
 func _skill_strike(c, dmg: float, dir: Vector2, heavy: bool) -> void:
 	## A blow from an ability that the body itself delivers: the same freeze, sparks and kick as a sword cut.
@@ -701,6 +720,7 @@ func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
 	if fury > 0.0: dmg *= 1.3
 	if rage_t > 0.0: dmg *= rage_mult
 	if heavy: dmg *= 1.0 + G.skill_v("finish") / 100.0
+	if hp < G.max_hp() * 0.5: dmg *= 1.0 + G.skill_v("frenzy") / 100.0      # 1.1.1: Frenzy
 	if crit: dmg *= 2.1 if el == "crystal" else 1.6
 	var w: String = G.state.player.weapon
 	var kb := 150.0 if w == "greatsword" else (60.0 if w == "dagger" else 110.0)
@@ -787,7 +807,7 @@ func take_hit(dmg: float, from: Vector2, source = null, status: Dictionary = {})
 			blocks += 1; mana -= cost; knock = -to.normalized() * 70.0; Sfx.play("block", 0.8); world.shake = 1.5; empower = max(empower, 0.5)
 			world.puff(position + to.normalized() * 8.0 + Vector2(0, -8), 4, Color("d8f4ff")); return true
 		mana = 0.0; dmg *= 0.6; state = MOVE; world.fx("ring", 5, position + Vector2(0, -9), 0, Color("ff8a7a"), 18.0, 1.6); world.fx("sparkle", 8, position + Vector2(0, -9), 0, Color("ff8a7a"), 16.0)
-	dmg *= (1.0 - G.bonus.def / 100.0) * (1.0 - G.skill_v("poise") / 100.0) * (1.0 - G.skill_v("laststand") / 100.0 if hp < G.max_hp() / 3.0 else 1.0)
+	dmg *= (1.0 - G.bonus.def / 100.0) * (1.0 - G.skill_v("poise") / 100.0) * (1.0 - G.skill_v("laststand") / 100.0 if hp < G.max_hp() / 3.0 else 1.0) * (1.0 - hold_v / 100.0 if hold_t > 0.0 else 1.0)
 	if thorn_t > 0.0 and source != null and is_instance_valid(source) and source is Creature and source.state != Creature.S_DEAD:      # Thorn Guard: what hits you is hit back
 		source.take_hit(thorn_dmg, (source.position - position).normalized() * 170.0, false, G.lead_element()); thorn_flash = 0.2; Sfx.play("hit", 0.6, 0.3)
 	if ward_hp > 0.0:                                                  # the Ward takes it first
@@ -800,7 +820,7 @@ func take_hit(dmg: float, from: Vector2, source = null, status: Dictionary = {})
 			"nature": burn_t = 4.0; burn_dmg = dmg * 0.06
 			"frost": chill_t = 2.0
 			"storm": mana = max(0.0, mana - 8.0)
-	hits_taken += 1; hp -= dmg; iframes = 0.65; hurt_t = 0.25; unhurt = 0.0; knock = -to.normalized() * 150.0
+	hits_taken += 1; hp -= dmg; iframes = 0.65; hurt_t = 0.25; unhurt = 0.0; knock = -to.normalized() * (0.0 if hold_t > 0.0 else 150.0)
 	world.hitstop(0.07, 3.5); world.kick(-to, 4.0); world.spray(position + Vector2(0, -9), -to.normalized(), 8, Color("ff6a5a"), 90.0)
 	if state in [STANCE, ATTACK] or (state == CHARGE and wdef().special != "whirl"): state = MOVE      # a tether already thrown still lands: being hit hurts, but it does not undo the catch
 	Sfx.play("hurt", 0.8); world.hitstop(0.06, 4.0); world.number(position, str(int(round(dmg))), Color("ff6a5a"))

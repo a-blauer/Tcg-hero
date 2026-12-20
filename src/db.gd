@@ -116,15 +116,15 @@ const STAT_TEXT := {"hp": "+%d health", "def": "%d%% less damage taken", "atk": 
 # ---- 1.1.0: the hero's class and the four stats points go into at each level.
 const CLASS_ORDER := ["knight", "berserker", "rogue", "ranger", "sage"]
 const CLASSES := {
-	"knight": {"name": "Knight", "weapon": "sword", "grow": "vigor", "base": {"vigor": 3, "might": 2}, "perk": {"hp": 20.0, "def": 5.0},
-		"desc": "Sword and shield. Takes a beating and keeps standing.", "perk_text": "+20 health, 5% less damage taken"},
-	"berserker": {"name": "Berserker", "weapon": "greatsword", "grow": "might", "base": {"might": 4, "vigor": 1}, "perk": {"atk": 8.0},
+	"knight": {"school": "guard", "weapons": ["sword", "greatsword"], "heavy": true, "name": "Knight", "weapon": "sword", "grow": "vigor", "base": {"vigor": 3, "might": 2}, "perk": {"hp": 20.0, "def": 5.0},
+		"desc": "Sword and shield. Takes a beating and keeps standing.", "perk_text": "+20 health, +5% guard"},
+	"berserker": {"school": "arms", "weapons": ["greatsword", "sword"], "heavy": true, "name": "Berserker", "weapon": "greatsword", "grow": "might", "base": {"might": 4, "vigor": 1}, "perk": {"atk": 8.0},
 		"desc": "A greatsword and wide, heavy swings. Hits hardest.", "perk_text": "+8% attack"},
-	"rogue": {"name": "Rogue", "weapon": "dagger", "grow": "finesse", "base": {"finesse": 4, "might": 1}, "perk": {"crit": 6.0, "speed": 4.0},
+	"rogue": {"school": "shadow", "weapons": ["dagger", "crossbow"], "heavy": false, "name": "Rogue", "weapon": "dagger", "grow": "finesse", "base": {"finesse": 4, "might": 1}, "perk": {"crit": 6.0, "speed": 4.0},
 		"desc": "Twin daggers. Fast, and deadly on a critical hit.", "perk_text": "+6% critical, +4% speed"},
-	"ranger": {"name": "Ranger", "weapon": "crossbow", "grow": "finesse", "base": {"finesse": 3, "might": 2}, "perk": {"crit": 3.0, "atk": 4.0, "essence": 5.0},
+	"ranger": {"school": "wild", "weapons": ["crossbow", "dagger"], "heavy": false, "name": "Ranger", "weapon": "crossbow", "grow": "finesse", "base": {"finesse": 3, "might": 2}, "perk": {"crit": 3.0, "atk": 4.0, "essence": 5.0},
 		"desc": "A crossbow, and the room to use it. Fights from range.", "perk_text": "+4% attack, +3% crit, +5% essence"},
-	"sage": {"name": "Sage", "weapon": "sword", "grow": "spirit", "base": {"spirit": 4, "vigor": 1}, "perk": {"mana": 20.0, "spell": 10.0},
+	"sage": {"school": "arcane", "weapons": ["sword", "dagger"], "heavy": false, "name": "Sage", "weapon": "sword", "grow": "spirit", "base": {"spirit": 4, "vigor": 1}, "perk": {"mana": 20.0, "spell": 10.0},
 		"desc": "A blade in hand, but abilities do the work.", "perk_text": "+20 mana, +10% ability damage"},
 }
 const STATS := ["might", "vigor", "finesse", "spirit"]
@@ -140,19 +140,19 @@ const ZONE_GRADE := [1.0, 1.5, 2.0, 2.5, 3.0, 3.4, 3.8, 4.2, 4.6, 5.0, 5.5, 6.0]
 const ZONE_SETS := {"meadow": ["Meadowguard", "Wildflower"], "forest": ["Thornbark", "Mosswalker"], "autumn": ["Harvest", "Scarecrow"], "coast": ["Tideguard", "Driftweave"],
 	"swamp": ["Bogiron", "Mirefoot"], "fungal": ["Sporeshell", "Glowcap"], "steppe": ["Windrider", "Nomad"], "desert": ["Sunforged", "Dunecloak"],
 	"barrens": ["Bonewall", "Dustwalker"], "volcanic": ["Emberplate", "Cinderwrap"], "crystal": ["Prismguard", "Glimmerweave"], "tundra": ["Frostbound", "Snowstalker"]}
-const ZONE_PIECE := [{"head": "Helm", "body": "Plate", "hands": "Gauntlets", "feet": "Greaves"}, {"head": "Hood", "body": "Garb", "hands": "Wraps", "feet": "Boots"}]
+const ZONE_PIECE := [{"head": "Helm", "body": "Plate", "hands": "Gauntlets", "feet": "Greaves"}, {"head": "Hood", "body": "Tunic", "hands": "Gloves", "feet": "Boots"}]
 const ZONE_WEAPONS := {      # sword kind, greatsword kind, dagger kind, crossbow kind
 	"meadow": ["Clover Blade", "Haymaker Scythe", "Shearing Knives", "Lark Bow"], "forest": ["Bramble Saber", "Woodcutter Greataxe", "Thorn Fangs", "Yew Longbow"],
 	"autumn": ["Harvest Falchion", "Pumpkin Maul", "Reaping Sickles", "Cider Crossbow"], "coast": ["Coral Cutlass", "Anchor Maul", "Shell Knives", "Harpoon Thrower"],
-	"swamp": ["Leech Blade", "Bog Cleaver", "Viper Fangs", "Reed Blowbow"], "fungal": ["Mycelium Blade", "Capbreaker", "Spore Needles", "Puffball Launcher"],
+	"swamp": ["Leech Blade", "Bog Cleaver", "Viper Fangs", "Reed Crossbow"], "fungal": ["Mycelium Blade", "Capbreaker", "Spore Needles", "Puffball Launcher"],
 	"steppe": ["Steppe Saber", "Horselord Glaive", "Twin Kukris", "Horn Bow"], "desert": ["Sun Khopesh", "Obelisk Hammer", "Scorpion Stings", "Sunshot"],
 	"barrens": ["Bone Saw", "Rib Cleaver", "Vulture Talons", "Marrow Bow"], "volcanic": ["Magma Edge", "Basalt Maul", "Ember Fangs", "Firespitter"],
 	"crystal": ["Prism Blade", "Geode Crusher", "Shard Knives", "Lightcaster"], "tundra": ["Rime Blade", "Glacier Greataxe", "Icicle Fangs", "Frostbite Bow"]}
 ## The zone's trick: what a blow from one of its weapons may also do. [what, chance, words]
-const ZONE_PROC := {"meadow": ["mend", 0.20, "1 blow in 5 mends a little health"], "forest": ["poison", 0.25, "1 blow in 4 poisons"], "autumn": ["mark", 0.20, "1 blow in 5 marks: it takes 20% more"],
-	"coast": ["chill", 0.30, "3 blows in 10 slow"], "swamp": ["poison", 0.40, "2 blows in 5 poison"], "fungal": ["blind", 0.12, "1 blow in 8 blinds and stuns"],
-	"steppe": ["haste", 0.25, "1 blow in 4 quickens you"], "desert": ["burn", 0.30, "3 blows in 10 burn"], "barrens": ["leech", 0.30, "3 blows in 10 drain health"],
-	"volcanic": ["burn", 0.50, "1 blow in 2 burns"], "crystal": ["mark", 0.35, "1 blow in 3 marks: it takes 25% more"], "tundra": ["root", 0.18, "1 blow in 6 freezes it in place"]}
+const ZONE_PROC := {"meadow": ["mend", 0.20, "20% chance on hit to heal you a little"], "forest": ["poison", 0.25, "25% chance on hit to poison"], "autumn": ["mark", 0.20, "20% chance on hit to mark. Marked enemies take 20% more damage"],
+	"coast": ["chill", 0.30, "30% chance on hit to slow"], "swamp": ["poison", 0.40, "40% chance on hit to poison"], "fungal": ["blind", 0.12, "12% chance on hit to stun"],
+	"steppe": ["haste", 0.25, "25% chance on hit to speed you up"], "desert": ["burn", 0.30, "30% chance on hit to burn"], "barrens": ["leech", 0.30, "30% chance on hit to steal health"],
+	"volcanic": ["burn", 0.50, "50% chance on hit to burn"], "crystal": ["mark", 0.35, "35% chance on hit to mark. Marked enemies take 25% more damage"], "tundra": ["root", 0.18, "18% chance on hit to freeze the enemy in place"]}
 const ZONE_COL := {"meadow": Color("8fd06a"), "forest": Color("3f9a52"), "autumn": Color("e08a2e"), "coast": Color("4fb8d8"), "swamp": Color("7a9a4a"), "fungal": Color("b07ae0"),
 	"steppe": Color("d8c070"), "desert": Color("f0c040"), "barrens": Color("c8b8a0"), "volcanic": Color("f05a30"), "crystal": Color("7ae0f0"), "tundra": Color("b8dcff")}
 const ZW_KINDS := ["sword", "greatsword", "dagger", "crossbow"]
@@ -324,15 +324,20 @@ const UNDERGROUND := {
 ## a talent is always on. Every one has three ranks. "v": the figure each rank brings, written into the description where it says %s.
 ## "lvl": the tamer level its first rank asks for.
 const SCHOOLS := {"arms": ["Arms", "Hit hard and stay standing."], "arcane": ["Arcane", "Fire, frost and lightning."], "shadow": ["Shadow", "Tricks, poison and critical hits."],
-	"wild": ["Wild", "Beasts and the land fight beside you."], "survival": ["Survival", "Healing, defense and escape."]}
-const SCHOOL_ORDER := ["arms", "arcane", "shadow", "wild", "survival"]
+	"wild": ["Wild", "Beasts and the land fight beside you."], "guard": ["Guard", "Shields, thorns and holding the line."], "survival": ["Survival", "Healing and escape. Open to every class."]}
+const SCHOOL_ORDER := ["guard", "arms", "arcane", "shadow", "wild", "survival"]
+const SHARED_SCHOOL := "survival"       # 1.1.1: each class has a school of its own (CLASSES[..].school); this one is everybody's
 const SKILLS := {
 	"rush": {"name": "Rush", "school": "arms", "active": true, "lvl": 1, "mana": 12, "cd": 5.0, "v": [1.6, 2.0, 2.4], "desc": "Dash through enemies for %s times weapon damage. You can't be hurt mid-dash."},
 	"slam": {"name": "Ground Slam", "school": "arms", "active": true, "lvl": 4, "mana": 16, "cd": 7.0, "v": [1.8, 2.2, 2.6], "desc": "Slam nearby enemies for %s times weapon damage. Knocks back and stuns."},
 	"cry": {"name": "War Cry", "school": "arms", "active": true, "lvl": 8, "mana": 14, "cd": 16.0, "v": [25, 30, 35], "desc": "Staggers nearby enemies. +%s%% damage for 8 seconds."},
-	"hook": {"name": "Chain Hook", "school": "arms", "active": true, "lvl": 6, "mana": 12, "cd": 8.0, "v": [0.8, 1.0, 1.2], "desc": "Hook an enemy for %s times weapon damage, pull it in and stun it. Bosses don't move."},
+	"hook": {"name": "Chain Hook", "school": "guard", "active": true, "lvl": 6, "mana": 12, "cd": 8.0, "v": [0.8, 1.0, 1.2], "desc": "Hook an enemy for %s times weapon damage, pull it in and stun it. Bosses don't move."},
 	"edge": {"name": "Keen Edge", "school": "arms", "active": false, "lvl": 1, "v": [6, 12, 18], "desc": "Your weapon does %s%% more damage."},
-	"poise": {"name": "Poise", "school": "arms", "active": false, "lvl": 3, "v": [5, 10, 15], "desc": "You take %s%% less damage."},
+	"bash": {"name": "Bash", "school": "guard", "active": true, "lvl": 2, "mana": 10, "cd": 6.0, "v": [1.2, 1.5, 1.8], "desc": "Slam into enemies in front of you for %s times weapon damage. Stuns for 1.5 seconds."},
+	"hold": {"name": "Hold the Line", "school": "guard", "active": true, "lvl": 12, "mana": 18, "cd": 20.0, "v": [30, 40, 50], "desc": "For 6 seconds you take %s%% less damage and can't be knocked back."},
+	"whirl": {"name": "Whirlwind", "school": "arms", "active": true, "lvl": 10, "mana": 18, "cd": 9.0, "v": [1.1, 1.35, 1.6], "desc": "Spin twice. Each turn hits every nearby enemy for %s times weapon damage."},
+	"frenzy": {"name": "Frenzy", "school": "arms", "active": false, "lvl": 9, "v": [10, 18, 26], "desc": "Under half health, you do %s%% more damage."},
+	"poise": {"name": "Poise", "school": "guard", "active": false, "lvl": 3, "v": [5, 10, 15], "desc": "You take %s%% less damage."},
 	"finish": {"name": "Finisher", "school": "arms", "active": false, "lvl": 6, "v": [15, 30, 45], "desc": "The last hit of a combo does %s%% more damage."},
 	"thirst": {"name": "Bloodthirst", "school": "arms", "active": false, "lvl": 5, "v": [3, 5, 7], "desc": "Each kill heals %s%% of your health."},
 	"firebolt": {"name": "Firebolt", "school": "arcane", "active": true, "lvl": 1, "mana": 10, "cd": 2.2, "v": [1.4, 1.8, 2.2], "desc": "An exploding bolt: %s times weapon damage, half to those beside it. Sets them on fire."},
@@ -360,16 +365,16 @@ const SKILLS := {
 	"swift": {"name": "Wind Runner", "school": "wild", "active": false, "lvl": 5, "v": [5, 10, 15], "desc": "You move %s%% faster."},
 	"kin": {"name": "Kinship", "school": "wild", "active": false, "lvl": 8, "v": [8, 14, 20], "desc": "While your wolf or totem is out, you do %s%% more damage."},
 	"mend": {"name": "Mend", "school": "survival", "active": true, "lvl": 1, "mana": 30, "cd": 20.0, "v": [16, 22, 28], "desc": "Heal %s%% of your health over 3 seconds."},
-	"ward": {"name": "Ward", "school": "survival", "active": true, "lvl": 5, "mana": 20, "cd": 18.0, "v": [20, 30, 40], "desc": "A shield absorbs damage for 6 seconds, up to %s%% of your health."},
+	"ward": {"name": "Ward", "school": "guard", "active": true, "lvl": 5, "mana": 20, "cd": 18.0, "v": [20, 30, 40], "desc": "A shield absorbs damage for 6 seconds, up to %s%% of your health."},
 	"blink": {"name": "Blink", "school": "survival", "active": true, "lvl": 8, "mana": 12, "cd": 6.0, "v": [90, 105, 120], "desc": "Teleport up to %s paces. Rank 3 knocks back enemies where you land."},
-	"thorns": {"name": "Thorn Guard", "school": "survival", "active": true, "lvl": 10, "mana": 14, "cd": 14.0, "v": [1.0, 1.4, 1.8], "desc": "For 5 seconds, enemies that hit you take %s times weapon damage and are knocked back."},
-	"vigor": {"name": "Vigor", "school": "survival", "active": false, "lvl": 1, "v": [12, 24, 36], "desc": "%s more health."},
+	"thorns": {"name": "Thorn Guard", "school": "guard", "active": true, "lvl": 10, "mana": 14, "cd": 14.0, "v": [1.0, 1.4, 1.8], "desc": "For 5 seconds, enemies that hit you take %s times weapon damage and are knocked back."},
+	"vigor": {"name": "Vigor", "school": "guard", "active": false, "lvl": 1, "v": [12, 24, 36], "desc": "%s more health."},
 	"fleet": {"name": "Fleet", "school": "survival", "active": false, "lvl": 3, "v": [10, 20, 30], "desc": "Your dash recharges %s%% faster."},
 	"tonic": {"name": "Strong Stomach", "school": "survival", "active": false, "lvl": 6, "v": [12, 24, 36], "desc": "Potions heal %s%% more."},
-	"laststand": {"name": "Last Stand", "school": "survival", "active": false, "lvl": 8, "v": [15, 25, 35], "desc": "Under a third health, you take %s%% less damage."}}
-const SKILL_ORDER := {"arms": ["rush", "slam", "hook", "cry", "edge", "poise", "thirst", "finish"], "arcane": ["firebolt", "nova", "spark", "starfall", "focus", "flow", "potency", "spellblade"],
+	"laststand": {"name": "Last Stand", "school": "guard", "active": false, "lvl": 8, "v": [15, 25, 35], "desc": "Under a third health, you take %s%% less damage."}}
+const SKILL_ORDER := {"guard": ["bash", "hook", "ward", "thorns", "hold", "vigor", "poise", "laststand"], "arms": ["rush", "slam", "cry", "whirl", "edge", "thirst", "finish", "frenzy"], "arcane": ["firebolt", "nova", "spark", "starfall", "focus", "flow", "potency", "spellblade"],
 	"shadow": ["step", "knives", "smoke", "mark", "venom", "precision", "ambush", "quick"], "wild": ["wolf", "vines", "totem", "stampede", "pack", "tap", "swift", "kin"],
-	"survival": ["mend", "ward", "blink", "thorns", "vigor", "fleet", "tonic", "laststand"]}
+	"survival": ["mend", "blink", "fleet", "tonic"]}
 
 const PERKS := {
 	"sword": [["riposte", "Riposte", "A parry strikes the attacker for triple damage.", 2, 600], ["bulwark", "Bulwark", "Blocking costs half the mana.", 4, 2400]],

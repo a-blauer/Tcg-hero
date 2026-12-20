@@ -97,8 +97,7 @@ func _bag() -> void:
 	var views := UIKit.hbox(3); pills_here(views)
 	for vw in [["bag", "Carrying"], ["stock", "Shop stock"]]:
 		var vb := UIKit.button(String(vw[1]), func(): bag_view = String(vw[0]); Sfx.play("ui_click", 0.7); rebuild(), "Pill"); vb.toggle_mode = true; vb.set_pressed_no_signal(bag_view == String(vw[0])); vb.custom_minimum_size.x = 76; views.add_child(vb)
-	var gear_n: int = GearUI.pack().size()                              # 1.1.0: weapons and armor are things you carry too: their tiles are on the Hero page
-	var gb := UIKit.button("Weapons and armor  %d" % gear_n, func(): go("Gear"), "Pill"); gb.tooltip_text = "Everything you wear and wield, on the Hero page"; gb.name = "GearLink"; views.add_child(gb)
+	var gear_c: Array = G.gear_carried(); var gear_s: Array = G.gear_stored()      # 1.1.1: weapons and armor are in the bag with everything else, a slot each
 	var list := UIKit.vbox(4); left.add_child(UIKit.fill(list))
 	if not stock_v:                                                  # 0.75.0: the bag itself: its slots, each holding one stack, and the empty ones
 		var packs_n: int = G.bag().packs.size(); var head := UIKit.hbox(6); list.add_child(head)
@@ -107,7 +106,10 @@ func _bag() -> void:
 		head.add_child(UIKit.label("%d of %d slots" % [G.slots_used(), G.bag_slots()], "Warn" if G.slots_used() >= G.bag_slots() else "Soft"))
 		var sg := GridContainer.new(); sg.columns = 6; sg.add_theme_constant_override("h_separation", 3); sg.add_theme_constant_override("v_separation", 3); list.add_child(sg)
 		var stacks: Array = G.bag_list()
-		for k in maxi(G.bag_slots(), stacks.size()):
+		for k in maxi(G.bag_slots(), stacks.size() + gear_c.size()):
+			if k >= stacks.size() and k < stacks.size() + gear_c.size():      # a weapon or a piece of armor
+				var gid: String = gear_c[k - stacks.size()]
+				var gt := GearUI.tile(GearUI.info(gid), gid == bag_sel, func(): bag_sel = gid; Sfx.play("ui_click", 0.7); rebuild(), 40); gt.custom_minimum_size = Vector2(41, 40); gt.name = "Gear_" + gid.replace(":", "-"); sg.add_child(gt); continue
 			var b := Button.new(); b.theme_type_variation = "Slot"; b.custom_minimum_size = Vector2(41, 40); b.focus_mode = Control.FOCUS_NONE; sg.add_child(b)
 			if k >= stacks.size(): b.disabled = true; b.modulate = Color(1, 1, 1, 0.55); b.tooltip_text = "Empty slot"; continue
 			var sid: String = stacks[k].id; var sn: int = stacks[k].n; b.toggle_mode = true; b.set_pressed_no_signal(sid == bag_sel); b.tooltip_text = "%s x%d" % [String(DB.ITEMS[sid][0]), sn]
@@ -115,7 +117,13 @@ func _bag() -> void:
 			var ic := TextureRect.new(); ic.texture = MenuWindow.slot_icon(sid); ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED; ic.custom_minimum_size = Vector2(24, 24); ic.size = Vector2(24, 24); ic.position = Vector2(8, 3); ic.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(ic)
 			var cl := UIKit.label(str(sn)); cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; cl.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(cl)
 			var asc: float = DB.theme.get_font("font", "Label").get_ascent(DB.theme.get_font_size("font_size", "Label")); cl.size = Vector2(36, 14); cl.position = Vector2(2, 36.0 - asc)
-		if not stacks.is_empty() and not stacks.any(func(st): return String(st.id) == bag_sel): bag_sel = String(stacks[0].id)
+		if not gear_c.has(bag_sel) and not stacks.any(func(st): return String(st.id) == bag_sel): bag_sel = String(stacks[0].id) if not stacks.is_empty() else (String(gear_c[0]) if not gear_c.is_empty() else bag_sel)
+	elif not gear_s.is_empty():                                      # the shop's stock of weapons and armor
+		list.add_child(UIKit.section("Weapons and armor", UIKit.label("%d put away" % gear_s.size(), "Soft")))
+		var gg := GridContainer.new(); gg.columns = 6; gg.add_theme_constant_override("h_separation", 3); gg.add_theme_constant_override("v_separation", 3); list.add_child(gg)
+		for gid0 in gear_s:
+			var gid: String = gid0
+			var gt := GearUI.tile(GearUI.info(gid), gid == bag_sel, func(): bag_sel = gid; Sfx.play("ui_click", 0.7); rebuild(), 40); gt.custom_minimum_size = Vector2(41, 40); gg.add_child(gt)
 	for grp in ([] if not stock_v else [["Materials", ["wood", "stone", "fiber", "resin", "flint", "salt", "crystal", "meat", "feather", "shell", "gel", "dust", "scale"]], ["Ore, hide and thread", ["ore", "coal", "mithril_ore", "adamant_ore", "hide", "scalehide", "drakehide", "frostpelt", "silkweed", "sunthread", "starthread"]], ["Pigments", ["woad", "azurite", "lapis", "berries", "madder", "carmine", "marigold", "sulphur", "saffron", "soot", "jet"]], ["Bars, leather and cloth", ["ingot", "steel", "mithril", "adamant", "leather", "scaleleather", "drakeleather", "frostleather", "cloth", "silk", "sunweave", "starweave"]], ["Crops", ["wheat", "mushroom", "pumpkin", "coconut", "lotus", "glowcap", "barley", "pear", "chili", "yam", "starfruit", "frostberry"]], ["Meals", ["food", "dish1", "dish2", "dish3", "dish4"]], ["Crafted items", ["paper", "ink_c", "ink_m", "ink_y", "ink_k", "potion"]], ["Shop goods", ["sleeves", "binder", "playmat"]], ["Rare finds", ["gilt_leaf", "prism_glass", "moonsilver", "starglass"]], ["Enchanted", ["mlog1", "mlog2", "mlog3", "mlog4", "mpaper1", "mpaper2", "mpaper3", "mpaper4"]]]):
 		list.add_child(UIKit.section(String(grp[0])))
 		var g := GridContainer.new(); g.columns = 6; g.add_theme_constant_override("h_separation", 3); g.add_theme_constant_override("v_separation", 3); list.add_child(g)
@@ -130,6 +138,7 @@ func _bag() -> void:
 			var asc: float = DB.theme.get_font("font", "Label").get_ascent(DB.theme.get_font_size("font_size", "Label")); cl.size = Vector2(36, 14); cl.position = Vector2(2, 36.0 - asc)      # the figures stand three pixels above the bottom edge of the tile, clear of its border
 			g.add_child(b)
 	# ---- the one you picked
+	if GearUI.is_gear(bag_sel) and ((not stock_v and gear_c.has(bag_sel)) or (stock_v and gear_s.has(bag_sel))): GearUI.detail(self, right, bag_sel); return
 	var id := bag_sel if DB.ITEMS.has(bag_sel) else "wood"; var have: int = G.count(id) if stock_v else G.carried(id); var cap: int = G.item_cap() if stock_v else have + G.bag_room(id)
 	var top := UIKit.hbox(8); right.add_child(top)
 	var plate := PanelContainer.new(); plate.theme_type_variation = "Inset"; plate.custom_minimum_size = Vector2(36, 36); plate.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; top.add_child(plate)      # 0.92.0: the 24 px drawing, 1:1 (it was the 16 px icon blown up three times)
@@ -444,44 +453,51 @@ func _codex() -> void:
 # ------------------------------------------------------------------ journal
 var skill_sel := "rush"
 func _skills() -> void:
-	## Five schools, one shown at a time: its four abilities on the left, its four talents on the right. Click one to read it; the bar along the bottom
-	## spends the point and sets its key.
+	## 1.1.1: one screen for combat: your class's abilities, its passives, and the Survival skills every class shares. Click one to read it;
+	## the bar along the bottom spends the point and sets its key. Professions are the other view.
 	var views := UIKit.hbox(3); pills_here(views)                      # 0.90.0: combat and professions are two views of one page
 	for vw in [["combat", "Combat"], ["prof", "Professions"]]:
 		var vb := UIKit.button(String(vw[1]) + ("  %d" % G.perks_ready() if vw[0] == "prof" and G.perks_ready() > 0 else ""), func(): skills_view = String(vw[0]); Sfx.play("ui_click", 0.6); rebuild(), "Pill"); vb.toggle_mode = true; vb.set_pressed_no_signal(skills_view == String(vw[0])); views.add_child(vb)
 		if vw[0] == "prof": vb.tooltip_text = "Paper, ink, printing, cutting and charisma  (%s)" % G.key_name("profs")
 	if skills_view == "prof": _profs(); return
 	var pts := G.skill_points()
-	var school: String = String(DB.SKILLS[skill_sel].school)
-	var pills := UIKit.hbox(3); body.add_child(pills)
+	if not G.class_school(String(DB.SKILLS[skill_sel].school)) and G.skill_rank(skill_sel) == 0: skill_sel = String(DB.SKILL_ORDER[DB.CLASSES[G.hero_class()].school][0])      # 1.1.1: the page opens on your class's own school
+	# 1.1.1: no schools to page through. Everything you can learn is on the one screen: your class's abilities, its passives, and the
+	# Survival skills every class shares. (Anything learned in another school before you had a class is listed under those.)
+	var mine: String = String(DB.CLASSES[G.hero_class()].school) if DB.CLASSES.has(G.hero_class()) else String(DB.SKILLS[skill_sel].school)
 	var rc := G.respec_cost()
-	for sc in DB.SCHOOL_ORDER:
-		var spent := 0
-		for id in DB.SKILL_ORDER[sc]: spent += G.skill_rank(id)
-		var pb := UIKit.button(String(DB.SCHOOLS[sc][0]) + ("  %d" % spent if spent > 0 else ""), func(): skill_sel = String(DB.SKILL_ORDER[sc][0]); rebuild(), "Pill"); pb.toggle_mode = true; pb.set_pressed_no_signal(sc == school); pb.tooltip_text = String(DB.SCHOOLS[sc][1]) + ("\n%d points spent here." % spent if spent > 0 else ""); pills.add_child(pb)
-	pills.add_child(UIKit.spacer())
-	var rb := UIKit.button("Unlearn all: %s gold" % Coin.s(rc), func(): Sfx.play("ui_open") if G.respec() else Sfx.play("error"), "Small"); rb.disabled = G.state.player.get("skills", {}).is_empty() or G.funds() < Coin.q(rc); rb.tooltip_text = "Refunds every point."; pills.add_child(rb)
-	var cols := columns([0, 0])
-	for si in 2:
+	views.add_child(UIKit.spacer())
+	var rb := UIKit.button("Unlearn all: %s gold" % Coin.s(rc), func(): Sfx.play("ui_open") if G.respec() else Sfx.play("error"), "Small"); rb.disabled = G.state.player.get("skills", {}).is_empty() or G.funds() < Coin.q(rc); rb.tooltip_text = "Refunds every point."; views.add_child(rb)
+	var row_of := func(list: VBoxContainer, id: String) -> void:
+		var d: Dictionary = DB.SKILLS[id]; var r := G.skill_rank(id)
+		var bt := Button.new(); bt.name = "Skill_" + id; bt.focus_mode = Control.FOCUS_NONE; bt.toggle_mode = true; bt.button_pressed = id == skill_sel; bt.theme_type_variation = "Slot"; bt.custom_minimum_size = Vector2(0, 23)
+		bt.pressed.connect(func(): Sfx.play("ui_click", 0.7); skill_sel = id; rebuild())
+		var row := UIKit.hbox(4); row.set_anchors_preset(Control.PRESET_FULL_RECT); row.offset_left = 3; row.offset_right = -4; row.mouse_filter = Control.MOUSE_FILTER_IGNORE; bt.add_child(row)
+		var ic := SkillIcon.new().setup(id, 18); ic.dim = r == 0; ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER; ic.mouse_filter = Control.MOUSE_FILTER_IGNORE; row.add_child(ic)
+		var nm := UIKit.label(String(d.name), "" if r > 0 else "Soft"); nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nm.clip_text = true; nm.mouse_filter = Control.MOUSE_FILTER_IGNORE; row.add_child(nm)
+		var key_i: int = G.skill_bar().find(id)
+		if key_i >= 0 and r > 0: var kc := UIKit.chip(str(key_i + 1)); kc.mouse_filter = Control.MOUSE_FILTER_IGNORE; row.add_child(kc)
+		if r == 0 and int(G.state.player.level) < int(d.lvl): var lk := UIKit.label("Lv %d" % int(d.lvl), "Soft"); lk.mouse_filter = Control.MOUSE_FILTER_IGNORE; row.add_child(lk)
+		var pips := Control.new(); pips.custom_minimum_size = Vector2(26, 8); pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER; pips.mouse_filter = Control.MOUSE_FILTER_IGNORE; row.add_child(pips)
+		pips.draw.connect(func():
+			for i in 3: pips.draw_rect(Rect2(i * 9, 0, 8, 8), UIKit.NIGHT); pips.draw_rect(Rect2(i * 9 + 1, 1, 6, 6), UIKit.GOLD if i < r else Color("d1c5ad")); pips.draw_rect(Rect2(i * 9 + 1, 1, 6, 1), UIKit.BRASS_HI if i < r else UIKit.PAPER_HI))      # 0.92.0: palette steps, lit along the top
+		if r < 3 and G.can_learn(id) == "": nm.add_theme_color_override("font_color", Color("7a4e10"))
+		list.add_child(bt)
+	var cols := columns([0, 0, 0])
+	for si in 3:
 		var col: VBoxContainer = cols[si]
-		col.add_child(UIKit.section("Abilities" if si == 0 else "Always on"))
-		var list := UIKit.vbox(2); col.add_child(UIKit.fill(list))
-		for id in DB.SKILL_ORDER[school]:
-			var d: Dictionary = DB.SKILLS[id]; var r := G.skill_rank(id)
-			if bool(d.active) != (si == 0): continue
-			var bt := Button.new(); bt.focus_mode = Control.FOCUS_NONE; bt.toggle_mode = true; bt.button_pressed = id == skill_sel; bt.theme_type_variation = "Slot"; bt.custom_minimum_size = Vector2(0, 23)
-			bt.pressed.connect(func(): Sfx.play("ui_click", 0.7); skill_sel = id; rebuild())
-			var row := UIKit.hbox(5); row.set_anchors_preset(Control.PRESET_FULL_RECT); row.offset_left = 3; row.offset_right = -4; row.mouse_filter = Control.MOUSE_FILTER_IGNORE; bt.add_child(row)
-			var ic := SkillIcon.new().setup(id, 18); ic.dim = r == 0; ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER; ic.mouse_filter = Control.MOUSE_FILTER_IGNORE; row.add_child(ic)
-			var nm := UIKit.label(String(d.name), "" if r > 0 else "Soft"); nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nm.clip_text = true; nm.mouse_filter = Control.MOUSE_FILTER_IGNORE; row.add_child(nm)
-			var key_i: int = G.skill_bar().find(id)
-			if key_i >= 0 and r > 0: var kc := UIKit.chip(str(key_i + 1)); kc.mouse_filter = Control.MOUSE_FILTER_IGNORE; row.add_child(kc)
-			if r == 0 and int(G.state.player.level) < int(d.lvl): var lk := UIKit.label("Level %d" % int(d.lvl), "Soft"); lk.mouse_filter = Control.MOUSE_FILTER_IGNORE; row.add_child(lk)
-			var pips := Control.new(); pips.custom_minimum_size = Vector2(26, 8); pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER; pips.mouse_filter = Control.MOUSE_FILTER_IGNORE; row.add_child(pips)
-			pips.draw.connect(func():
-				for i in 3: pips.draw_rect(Rect2(i * 9, 0, 8, 8), UIKit.NIGHT); pips.draw_rect(Rect2(i * 9 + 1, 1, 6, 6), UIKit.GOLD if i < r else Color("d1c5ad")); pips.draw_rect(Rect2(i * 9 + 1, 1, 6, 1), UIKit.BRASS_HI if i < r else UIKit.PAPER_HI))      # 0.92.0: palette steps, lit along the top
-			if r < 3 and G.can_learn(id) == "": nm.add_theme_color_override("font_color", Color("7a4e10"))
-			list.add_child(bt)
+		col.add_child(UIKit.section(["Abilities", "Passives", "Survival"][si]))
+		var list := UIKit.vbox(2); col.add_child(list)
+		for id in DB.SKILL_ORDER[mine if si < 2 else DB.SHARED_SCHOOL]:
+			if si == 2 or bool(DB.SKILLS[id].active) == (si == 0): row_of.call(list, String(id))
+		var old := []                                                    # from before you had a class
+		for sc in DB.SCHOOL_ORDER:
+			if sc == mine or sc == DB.SHARED_SCHOOL: continue
+			for id in DB.SKILL_ORDER[sc]:
+				if si == 2 and G.skill_rank(id) > 0: old.append(String(id))
+		if not old.is_empty():
+			col.add_child(UIKit.section("From before")); var l2 := UIKit.vbox(2); col.add_child(l2)
+			for id in old: row_of.call(l2, id)
 	# ---- the one you are looking at
 	var sd: Dictionary = DB.SKILLS[skill_sel]; var sr := G.skill_rank(skill_sel); var f := footer()
 	var ic2 := SkillIcon.new().setup(skill_sel, 26); ic2.size_flags_vertical = Control.SIZE_SHRINK_CENTER; f.add_child(ic2)

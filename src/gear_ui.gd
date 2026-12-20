@@ -6,12 +6,30 @@ const SLOTS := ["weapon", "head", "body", "hands", "feet", "charm"]
 const STAT_LABEL := {"hp": "Health", "def": "Defense %", "atk": "Attack %", "crit": "Critical %", "speed": "Speed %", "mana": "Mana", "regen": "Mana regen", "gold": "Sales %", "essence": "Essence %", "steal": "Life steal %", "spell": "Abilities %", "mend": "Mending"}
 const SLOT_NAME := {"weapon": "Weapon", "head": "Head", "body": "Body", "hands": "Hands", "feet": "Feet", "charm": "Charm"}
 
+static func is_gear(id: String) -> bool:
+	## Whether an id is a weapon or a piece of armor (and not a material or a made thing).
+	if ":" in id: return DB.ZONE_SETS.has(id.split(":")[0])
+	var parts := id.split("_"); return parts.size() == 2 and parts[1].is_valid_int() and (DB.WEAPONS.has(parts[0]) or DB.GEAR_WEIGHT.has(parts[0]))
 static func slot_of(id: String) -> String: return "weapon" if (":" in id or DB.WEAPONS.has(id.split("_")[0])) else String(id.split("_")[0])
 static func icon_of(id: String) -> String:
 	if ":" in id: return String(DB.zone_weapon(id).icon)
 	var parts := id.split("_")
 	if DB.WEAPONS.has(parts[0]): return "w_%s_%d" % [parts[0], int(parts[1])]
 	return "g_%s_%d" % [parts[0], DB.gear_art(int(parts[1])) if int(parts[1]) >= 100 else int(parts[1])]
+static func icon_tex(id: String) -> Texture2D:
+	## The 24 px picture of a weapon or piece of armor: a zone piece has its own (assets/ui/zgear.png, drawn by art_src/art111_zone_icons.py).
+	var z := DB.item_zone(id)
+	if z != "" and zsheet() != null:
+		var zi := DB.ZONE_ORDER.find(z); var col: int = int(id.split(":")[1]) if ":" in id else 4 + ((int(id.split("_")[1]) - 100) % 2) * 4 + ["head", "body", "hands", "feet"].find(id.split("_")[0])
+		var at := AtlasTexture.new(); at.atlas = zsheet(); at.region = Rect2(col * 24, zi * 24, 24, 24); return at
+	var b24: Texture2D = DB.icon24(icon_of(id)); return b24 if b24 != null else DB.icon(icon_of(id))
+static var _zs: Texture2D = null
+static var _zs_tried := false
+static func zsheet() -> Texture2D:
+	if not _zs_tried:
+		_zs_tried = true
+		if ResourceLoader.exists("res://assets/ui/zgear.png"): _zs = load("res://assets/ui/zgear.png")
+	return _zs
 static func info(id: String) -> Dictionary:
 	## One thing in the pack, whatever it is: {id, slot, name, zone, level, stats, dmg, sub, worn}
 	var slot := slot_of(id); var zone := DB.item_zone(id)
@@ -25,11 +43,7 @@ static func info(id: String) -> Dictionary:
 	return {"id": id, "slot": slot, "name": String(g.name), "zone": zone, "level": int(g.level), "stats": g.stats, "dmg": 0.0, "sub": ("%s set" % String(g.set)) if g.has("set") else String(SLOT_NAME[slot]), "worn": G.worn(slot) == id, "proc": "", "desc": "", "grade": G.gear_grade(id)}
 static func pack(slot := "") -> Array:
 	## Everything you own that is worn or wielded, best first; only one place's worth if a place is named.
-	var ids: Array = []
-	for w in DB.WEAPON_ORDER:
-		for g in range(6, 0, -1):
-			if G.owns_w(w, g): ids.append("%s_%d" % [w, g])
-	ids.append_array(G.zw_owned()); ids.append_array(G.state.player.get("gear", []))
+	var st: Array = G.gear_stored(); var ids: Array = G.gear_all().filter(func(id): return not st.has(id))      # 1.1.1: what is on you and what is in your bag; what is put away at the shop is not
 	var out: Array = []
 	for id in ids:
 		var it := info(String(id))
@@ -56,10 +70,10 @@ static func tile(it: Dictionary, on: bool, cb: Callable, px := 34) -> Button:
 	var b := Button.new(); b.theme_type_variation = "Slot"; b.custom_minimum_size = Vector2(px + 2, px); b.focus_mode = Control.FOCUS_NONE; b.toggle_mode = true; b.set_pressed_no_signal(on)
 	b.pressed.connect(cb); UIKit.juice(b)
 	if it.is_empty(): return b
-	var ic := UIKit.big_icon(icon_of(String(it.id)), 24); ic.position = Vector2((px + 2 - 24) / 2.0, (px - 24) / 2.0 - 1); ic.size = Vector2(24, 24); b.add_child(ic)
+	var ic := TextureRect.new(); ic.texture = icon_tex(String(it.id)); ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED; ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ic.position = Vector2((px + 2 - 24) / 2.0, (px - 24) / 2.0 - 1); ic.size = Vector2(24, 24); b.add_child(ic)
 	var zone := String(it.zone)
 	if zone != "":                                                    # a zone's own: its colour under it, and over its picture
-		ic.modulate = (DB.ZONE_COL[zone] as Color).lerp(Color.WHITE, 0.45)
 		var bar := ColorRect.new(); bar.color = DB.ZONE_COL[zone]; bar.position = Vector2(4, px - 6); bar.size = Vector2(px - 6, 2); bar.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(bar)
 	if it.worn:
 		var dot := ColorRect.new(); dot.color = Color("1a1220"); dot.position = Vector2(px - 8, 3); dot.size = Vector2(6, 6); dot.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(dot)
@@ -96,7 +110,7 @@ static func page(win) -> void:
 	head.add_child(UIKit.label(String(DB.CLASSES[cl].name) if cl != "" else "No class", "Title")); head.add_child(UIKit.label("Level %d" % int(G.state.player.level), "Soft")); head.add_child(UIKit.spacer())
 	var zs := G.zone_set(); var st := G.set_tier()
 	var set_l := UIKit.label(("%s set" % zs) if zs != "" else (("%s set" % String(DB.GEAR_TIER[st])) if st > 0 else "No set"), "Green" if (zs != "" or st > 0) else "Soft"); set_l.mouse_filter = Control.MOUSE_FILTER_STOP
-	set_l.tooltip_text = "Helm, body, gloves and boots of one grade or better: +%d health and +%d%% attack a grade.\nAll four of one zone set: +10 health, +3%% attack, +2%% critical more." % [int(G.SET_HP), int(G.SET_ATK)]
+	set_l.tooltip_text = "Wear four pieces of the same grade or better: +%d health and +%d%% attack per grade.\nWear all four pieces of a zone set: +10 health, +3%% attack and +2%% critical." % [int(G.SET_HP), int(G.SET_ATK)]
 	head.add_child(set_l)
 	var stage := UIKit.hbox(4); stage.alignment = BoxContainer.ALIGNMENT_CENTER; left.add_child(stage)
 	var doll := Doll.new()
@@ -132,31 +146,31 @@ static func page(win) -> void:
 	var items: Array = pack(String(win.gear_sel) if String(win.gear_sel) != "all" else "")
 	var all_b := UIKit.button("Show all", func(): win.gear_sel = "all"; win.rebuild(), "Pill"); all_b.visible = String(win.gear_sel) != "all"
 	right.add_child(UIKit.section("Pack" if String(win.gear_sel) == "all" else "Pack: %s" % String(SLOT_NAME[win.gear_sel]).to_lower(), all_b))
-	if items.is_empty(): right.add_child(UIKit.note("Nothing for this place yet. The shops on the square make armor, and each zone's enemies carry their own."))
+	if items.is_empty(): right.add_child(UIKit.note("Nothing for this slot yet. Craft armor in town or find it on enemies."))
 	var grid := GridContainer.new(); grid.columns = 9; grid.add_theme_constant_override("h_separation", 2); grid.add_theme_constant_override("v_separation", 2)
 	if not items.any(func(it): return String(it.id) == String(win.hero_item)): win.hero_item = String(items[0].id) if not items.is_empty() else ""
 	for it in items:
 		grid.add_child(tile(it, String(it.id) == String(win.hero_item), func(): win.hero_item = String(it.id); Sfx.play("ui_click", 0.7); win.rebuild(), 32))
 	var sc := UIKit.scroll(grid, Vector2(324, 70)); sc.size_flags_vertical = Control.SIZE_EXPAND_FILL; right.add_child(sc)
 	if String(win.hero_item) == "": return
-	# ---- the one picked, beside what is on
-	var it := info(String(win.hero_item)); var cur := in_place(String(it.slot)); var zone := String(it.zone)
-	var box := PanelContainer.new(); box.theme_type_variation = "Inset"; right.add_child(box); var bv := UIKit.vbox(2); box.add_child(bv)
+	detail(win, right, String(win.hero_item))
+
+static func detail(win, parent: Control, id: String) -> void:
+	## One weapon or piece of armor, beside what is on in its place: what it does, and what you can do with it (equip it, take it off, put it
+	## away at the shop or take it out, sell it). The Hero page and the Bag both show this.
+	var it := info(id); var cur := in_place(String(it.slot)); var zone := String(it.zone); var stored: bool = G.gear_stored().has(id)
+	var in_shop: bool = win.hud != null and win.hud.world != null and win.hud.world.in_shop()
+	var box := PanelContainer.new(); box.theme_type_variation = "Inset"; parent.add_child(box); var bv := UIKit.vbox(2); box.add_child(bv)
 	var top := UIKit.hbox(6); bv.add_child(top)
-	var big := UIKit.big_icon(icon_of(String(it.id)), 24)
-	if zone != "": big.modulate = (DB.ZONE_COL[zone] as Color).lerp(Color.WHITE, 0.45)
-	top.add_child(big)
+	var big := TextureRect.new(); big.texture = icon_tex(id); big.custom_minimum_size = Vector2(24, 24); big.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED; big.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; top.add_child(big)
 	var tv := UIKit.vbox(-3); tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(tv)
 	var nl2 := UIKit.label(String(it.name), "Title"); nl2.clip_text = true
 	if zone != "": nl2.add_theme_color_override("font_color", (DB.ZONE_COL[zone] as Color).darkened(0.5))
 	tv.add_child(nl2)
 	tv.add_child(UIKit.label("%s%s" % [String(it.sub), ("  ·  %s" % String(DB.BIOME[zone].name)) if zone != "" else ""], "Soft"))
-	var why := G.equip_why(String(it.id))
-	if it.worn:
-		top.add_child(UIKit.chip("On", "Good"))
-		if String(it.slot) != "weapon": var ob := UIKit.button("Take off", func(): G.unequip(String(it.slot)); Sfx.play("ui_click"), "Small"); ob.name = "TakeOff"; top.add_child(ob)
-	else:
-		var eb := UIKit.button("Equip", func(): put_on(win, String(it.id)), "GoldButton"); eb.name = "Equip"; eb.disabled = why != ""; eb.tooltip_text = why; top.add_child(eb)
+	var why := G.equip_why(id)
+	if it.worn: top.add_child(UIKit.chip("Equipped", "Good"))
+	elif stored: top.add_child(UIKit.chip("In storage", "Soft"))
 	if float(it.dmg) > 0.0: bv.add_child(_cmp("Damage", float(it.dmg), float(cur.get("dmg", 0.0)), it.worn))
 	var keys: Array = (it.stats as Dictionary).keys()
 	for k in (cur.get("stats", {}) as Dictionary):
@@ -164,6 +178,18 @@ static func page(win) -> void:
 	for k in keys: bv.add_child(_cmp(String(STAT_LABEL.get(k, k)), float(it.stats.get(k, 0.0)), float(cur.get("stats", {}).get(k, 0.0)), it.worn))
 	if String(it.proc) != "": bv.add_child(UIKit.label(String(it.proc).substr(0, 1).to_upper() + String(it.proc).substr(1) + ".", "Green"))
 	if why != "": bv.add_child(UIKit.label(why, "Warn"))
+	var acts := UIKit.hbox(4); bv.add_child(acts)
+	if it.worn:
+		if String(it.slot) != "weapon":
+			var ob := UIKit.button("Take off", func(): G.unequip(String(it.slot)); Sfx.play("ui_click"), "Small"); ob.name = "TakeOff"; ob.disabled = G.gear_free() <= 0; ob.tooltip_text = "Your bag is full" if ob.disabled else "Moves to your bag"; acts.add_child(ob)
+	elif stored:
+		var tb := UIKit.button("Take", func(): Sfx.play("pickup" if G.gear_take(id) else "error", 0.6), "GoldButton"); tb.name = "TakeGear"; tb.disabled = not in_shop or G.gear_free() <= 0
+		tb.tooltip_text = "Go to your shop to take it out" if not in_shop else ("Your bag is full" if G.gear_free() <= 0 else "Moves to your bag"); acts.add_child(tb)
+	else:
+		var eb := UIKit.button("Equip", func(): put_on(win, id), "GoldButton"); eb.name = "Equip"; eb.disabled = why != ""; eb.tooltip_text = why; acts.add_child(eb)
+		var sb := UIKit.button("Store", func(): Sfx.play("ui_click" if G.gear_store(id) else "error", 0.7), "Small"); sb.name = "StoreGear"; sb.disabled = not in_shop; sb.tooltip_text = "Move to shop storage" if in_shop else "You can only store gear at your shop"; acts.add_child(sb)
+		if zone != "":
+			var gold := G.gear_scrap(id); var sl := UIKit.button("Sell %s" % Coin.s(gold), func(): Sfx.play("coin" if G.gear_sell(id) > 0 else "error", 0.7), "Small"); sl.name = "SellGear"; sl.tooltip_text = "Sell for %s gold. You can't buy it back." % Coin.s(gold); acts.add_child(sl)
 
 static func _cmp(name: String, mine: float, theirs: float, worn: bool) -> HBoxContainer:
 	var d := int(round(mine)) - int(round(theirs)); var row := UIKit.hbox(6)

@@ -109,14 +109,9 @@ static func paint(m: ShaderMaterial, look: Dictionary) -> void:
 static func bf(look: Dictionary) -> String: return "f" if String(look.get("build", "a")) == "b" else ""
 static func sleeve(look: Dictionary) -> String: return "shirt" if String(look.get("outfit", "vest")) == "vest" else "coat"      # which of the look's colours the sleeves are
 ## 1.1.0: what each zone's two sets of armor are made of (heavy, then light, zone by zone in DB.ZONE_ORDER): its main material, trim and accent.
-## The same list is in art_src/art110_zone_armor.py, which draws them.
-const ZONE_MATS := [["leaf", "brass", "petal_yellow"], ["cloth_green", "straw", "petal_white"], ["bark", "leaf_dark", "magic_green"], ["leaf_dark", "bark_pale", "leaf"],
-	["copper", "leaf_autumn", "leaf_gold"], ["cloth_orange", "straw", "leaf_red"], ["water_teal", "silver", "foam"], ["cloth_teal", "salt", "crystal_pink"],
-	["rust", "reed", "magic_green"], ["grass_swamp", "mud", "water_swamp"], ["moss_fungal", "petal_violet", "magic_pink"], ["cloth_purple", "moss_fungal", "magic_teal"],
-	["wheat", "brass", "cloth_red"], ["fur_cream", "leather", "cloth_blue"], ["gold", "sandstone", "magic_gold"], ["sand", "cloth_white", "cloth_teal"],
-	["salt", "barrens", "ember"], ["barrens", "cloth_brown", "salt"], ["obsidian", "ember", "fire"], ["basalt", "cloth_red", "lava"],
-	["crystal_blue", "silver", "light_magic"], ["crystal_violet", "cloth_white", "crystal_pink"], ["ice", "steel", "snow"], ["fur_cream", "ice", "cloth_blue"]]
-const ZONE_SHAPE := [2, 1, 2, 1, 3, 1, 3, 4, 2, 1, 5, 4, 3, 1, 6, 4, 5, 1, 5, 4, 6, 4, 6, 4]      # the grade each zone set is cut like (art_src/art110_zone_armor.py)
+## From art_src/art111_zone_sets.py, which draws them.
+const ZONE_MATS := [["leaf", "brass", "petal_yellow"], ["cloth_green", "straw", "petal_white"], ["bark", "leaf_dark", "magic_green"], ["leaf_dark", "bark_pale", "leaf"], ["copper", "leaf_autumn", "leaf_gold"], ["cloth_orange", "straw", "leaf_red"], ["water_teal", "silver", "foam"], ["cloth_teal", "salt", "crystal_pink"], ["rust", "reed", "magic_green"], ["grass_swamp", "mud", "water_swamp"], ["moss_fungal", "petal_violet", "magic_pink"], ["cloth_purple", "moss_fungal", "magic_teal"], ["wheat", "brass", "cloth_red"], ["leather", "fur_cream", "cloth_blue"], ["gold", "sandstone", "magic_gold"], ["sand", "cloth_white", "cloth_teal"], ["salt", "barrens", "ember"], ["barrens", "cloth_brown", "salt"], ["obsidian", "ember", "fire"], ["basalt", "cloth_red", "lava"], ["crystal_blue", "silver", "light_magic"], ["crystal_violet", "cloth_white", "crystal_pink"], ["ice", "steel", "snow"], ["fur_cream", "ice", "cloth_blue"]]
+const ZONE_SHAPE := [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 4, 2, 2]      # whether each zone set's helm covers the hair (2) or sits on it (4): art_src/art111_zone_sets.py
 static func zone_ramp(tier: int) -> String: return String(ZONE_MATS[clampi(tier - 100, 0, ZONE_MATS.size() - 1)][0])
 static func zone_art(part: String, tier: int, look: Dictionary) -> bool:
 	## Whether a zone's piece has a picture of its own to be worn as. Gloves and sleeves are colours, so they always do.

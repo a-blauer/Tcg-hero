@@ -24,6 +24,21 @@ legend U banner_coast
 legend I anchor
 legend + barrel_stack
 legend 2 crates2
+legend α tent_coast
+legend β campfire
+legend γ rack_coast
+legend δ banner_coast
+legend ε spikes
+legend ζ skull_pole
+legend η brazier
+legend θ tower_coast
+legend ι war_drum
+legend κ skull_heap
+legend λ cage_beast
+legend μ dummy
+legend ν totem_goblin
+legend ο bone_pile
+legend π crate_stack
 ground
 |                          ssss                              |
 |                    sssssssssssssss                         |
@@ -60,7 +75,7 @@ ground
 |   ..~~~~sssssssssssssssss::sssssssss~~~~~~~~~~             |
 |    ..~~~~sssssssssssssss::::ssssssss~~~~~~~~~              |
 |    ..~~~~~~~~~~~~~~~~~~~====~~~~~~~~~~~~~~~~               |
-|    ...~~~~~~~~~~~~~~~~~~====~~~~~~~~~~~~~~~                |
+|    ..,~~~~~~~~~~~~~~~~~~====~~~~~~~~~~~~~~~                |
 |    .....~~~~~~~~~~~~~~~~====~~~~~~~~~~~~~~                 |
 |    ..........sssssssssss::::ssssssssss.ss                  |
 |    ..............sssssss::::sssssss....s                   |
@@ -76,12 +91,12 @@ things
 |                                                            |
 |                                                   &        |
 |                                                            |
-|                                                            |
+|              ε     ζ     ε ε     ε           ε             |
 |           6     6     6       6     6 M                    |
 |                                                  a         |
 |    ^            9   U           U     9                    |
 |              g                                             |
-|        V                         g   S    V                |
+|        V                         g   S    V         ε      |
 |             7      g      L                                |
 |                                C                           |
 |                      u         u      g                    |
@@ -98,16 +113,16 @@ things
 |                                p                           |
 |          g            k                                    |
 |        V    N                    x                         |
-|                           + Y    M                         |
+|                       ζ   + Y    M                         |
 |           9       R            x                           |
 |              M                                             |
-|        V       g        s  s            @                  |
+|        V       g      η s  s            @                  |
 |                                                            |
 |           6     6     T  G   T    6                        |
 |                                                            |
 |                                                            |
-|                                        @                   |
-|                                                            |
+|       θ                                @                   |
+|           ε ε ε ε ε ε ζs        δ ε ζ                      |
 |  A                                                         |
 |                        i    i                              |
 |            a    8      s    s      @                       |

@@ -166,8 +166,93 @@ class Map:
         out.append('ground'); out += ['|' + ''.join(r) + '|' for r in s.g]
         out.append('things'); out += ['|' + ''.join(r) + '|' for r in s.t]
         os.makedirs(os.path.join(ROOT, 'data', 'villages'), exist_ok=True)
-        open(os.path.join(ROOT, 'data', 'villages', s.key + '.txt'), 'w').write('\n'.join(out) + '\n')
+        open(os.path.join(ROOT, 'data', 'villages', s.key + '.txt'), 'w', encoding='utf-8').write('\n'.join(out) + '\n')
         print('wrote', s.key, s.w, 'x', s.h)
+
+
+# ============================================================================ 1.1.1: every village is the keep of a war camp
+STRUCT = set('HRLSTWVGNPfF')                                            # the letters that are buildings and walls whatever the map (src/outpost.gd V_THINGS)
+HEX = ('swamp', 'fungal', 'desert', 'barrens', 'volcanic', 'crystal')
+
+def warcamp(m):
+    """What makes a village a place to think twice about. The village as it was drawn is the keep. Round it, filling the ground out to the
+    map's edge, goes the war camp: knots of tents about their fires with weapon racks, banners, cages and practice dummies, and the
+    warriors who sleep there; round all of it a line of sharpened stakes and skulls on poles with a watchtower at each corner, open only
+    where a road goes through; up the road from the way in, a gauntlet of braziers, banners and skull poles under two gate towers with
+    sentries; and at the clan's fire a war drum, a totem, a heap of skulls and braziers. Inside the keep the grass is trodden to bare earth."""
+    z = m.key.split('_')[0]; W, H = m.w, m.h
+    K = {'α': 'tent_' + z, 'β': 'campfire', 'γ': 'rack_' + z, 'δ': 'banner_' + z, 'ε': 'spikes', 'ζ': 'skull_pole', 'η': 'brazier', 'θ': 'tower_' + z, 'ι': 'war_drum',
+         'κ': 'skull_heap', 'λ': 'cage_beast', 'μ': 'dummy', 'ν': 'totem_hex' if z in HEX else 'totem_goblin', 'ο': 'bone_pile', 'π': 'crate_stack'}
+    m.legend.update(K)
+    def name(ch): return m.legend.get(ch, '')
+    def is_struct(ch): return ch != ' ' and ((ch in STRUCT and ch not in m.legend) or name(ch).split('_')[0] in ('hut', 'hall', 'store', 'tower', 'wall', 'wallv', 'gate', 'tent', 'pen', 'lm'))
+    pts = [(x, y) for y in range(H) for x in range(W) if is_struct(m.t[y][x])]
+    if not pts: return
+    bx0 = max(6, min(p[0] for p in pts) - 2); bx1 = min(W - 7, max(p[0] for p in pts) + 2); by0 = max(6, min(p[1] for p in pts) - 3); by1 = min(H - 7, max(p[1] for p in pts) + 2)
+    def ground_ok(x, y): return 0 <= x < W and 0 <= y < H and m.g[y][x] in '.,sio' and not m.wet(x, y)
+    def road(x, y, r=1):
+        return any(0 <= x + dx < W and 0 <= y + dy < H and m.g[y + dy][x + dx] in ':=' for dy in range(-r, r + 1) for dx in range(-r, r + 1))
+    def clear(x, y, rx, ry):
+        return all(0 <= x + dx < W and 0 <= y + dy < H and m.t[y + dy][x + dx] == ' ' for dy in range(-ry, ry + 1) for dx in range(-rx, rx + 1))
+    def edge(x, y): return min(x, y, W - 1 - x, H - 1 - y)
+    def put(ch, x, y, rx=1, ry=1, on_road=False):
+        if edge(x, y) < 5 or not ground_ok(x, y) or not clear(x, y, rx, ry) or (not on_road and road(x, y, 1)): return False
+        m.t[y][x] = ch; return True
+    # ---- the keep's ground: trodden bare, with grass left in patches
+    for y in range(by0, by1 + 1):
+        for x in range(bx0, bx1 + 1):
+            if m.g[y][x] == '.' and m.noise(x, y, 0.5, 21) > -0.3 and not m.wet(x, y): m.g[y][x] = ','
+    # ---- the gauntlet: from the way in, up the road
+    E = next(((x, y) for y in range(H) for x in range(W) if m.t[y][x] == 'E'), None)
+    if E:
+        ex, ey = E; cx, cy = (bx0 + bx1) / 2.0, (by0 + by1) / 2.0; dx, dy = cx - ex, cy - ey
+        horiz = abs(dx) > abs(dy); sx = (1 if dx > 0 else -1) if horiz else 0; sy = 0 if horiz else (1 if dy > 0 else -1); px, py = (0, 1) if horiz else (1, 0)
+        seq = ['η', 'ζ', 'δ', 'η', 'ζ']
+        for i, k in enumerate(range(3, 16, 3)):
+            x, y = ex + sx * k, ey + sy * k
+            if edge(x, y) < 5: continue
+            for side in (-1, 1): put(seq[i], x + px * 3 * side, y + py * 3 * side, 1, 1)
+        gx, gy = ex + sx * 6, ey + sy * 6                                 # the gate towers, and the two who stand under them
+        for side in (-1, 1):
+            put('θ', gx + px * 6 * side, gy + py * 6 * side, 3, 3); put('s', gx + px * 2 * side, gy + py * 2 * side, 0, 0, True)
+    # ---- the line of stakes round everything, a tower at each corner
+    inset = 6; x0, y0, x1, y1 = inset, inset, W - 1 - inset, H - 1 - inset; rad = 6.0; ring = []
+    for x in range(x0 + int(rad), x1 - int(rad) + 1): ring += [(x, y0), (x, y1)]
+    for y in range(y0 + int(rad), y1 - int(rad) + 1): ring += [(x0, y), (x1, y)]
+    for (ccx, ccy, a0) in ((x0 + rad, y0 + rad, math.pi), (x1 - rad, y0 + rad, -math.pi / 2), (x1 - rad, y1 - rad, 0.0), (x0 + rad, y1 - rad, math.pi / 2)):
+        for i in range(1, 9): a = a0 + (math.pi / 2) * i / 9.0; ring.append((int(round(ccx + math.cos(a) * rad)), int(round(ccy + math.sin(a) * rad))))
+        a = a0 + math.pi / 4; put('θ', int(round(ccx + math.cos(a) * (rad + 0.5))), int(round(ccy + math.sin(a) * (rad + 0.5))), 3, 3)
+    n = 0
+    for (x, y) in sorted(set(ring)):
+        if (x + y) % 2: continue
+        if road(x, y, 2) or (bx0 <= x <= bx1 and by0 <= y <= by1) or any(is_struct(m.t[yy][xx]) for yy in range(max(0, y - 3), min(H, y + 4)) for xx in range(max(0, x - 3), min(W, x + 4))): continue
+        if any(m.t[yy][xx] not in ' εζδ' for yy in range(max(0, y - 2), min(H, y + 3)) for xx in range(max(0, x - 2), min(W, x + 3))): continue
+        n += 1; put('ζ' if n % 7 == 0 else ('δ' if n % 11 == 0 else 'ε'), x, y, 0, 0)
+    # ---- the war camp between the keep and the stakes: knots of tents about a fire
+    made = 0
+    for gy_ in range(inset + 4, H - inset - 2, 6):                      # wherever there is open ground for one, inside the walls or out
+        for gx_ in range(inset + 5, W - inset - 4, 9):
+            x = gx_ + int(round(m.noise(gx_, gy_, 0.9, 31) * 1.5)); y = gy_ + int(round(m.noise(gx_, gy_, 0.9, 37)))
+            if made >= 12 or not all(ground_ok(x + ddx, y + ddy) for ddy in range(-2, 3) for ddx in range(-4, 5)) or not clear(x, y, 4, 3) or road(x, y, 1): continue
+            if not put('β', x, y, 1, 1): continue
+            made += 1; tents = 0
+            for (ox, oy) in ((-3, -1), (3, -1), (0, -2), (-3, 2), (3, 2)):
+                if tents < 2 + made % 2 and put('α', x + ox, y + oy, 2, 1): tents += 1
+            put('γ' if made % 2 else 'π', x - 2, y + 2, 2, 1); put('δ', x + 2, y - 2, 1, 1); put(('λ', 'μ', 'ο')[made % 3], x + 2, y + 2, 2, 1)
+            put('g', x + 1, y + 1, 0, 0); put('g' if made % 2 else 'M', x - 2, y, 0, 0)
+    # ---- the clan's fire: a drum, a totem, skulls, and braziers about it
+    fire = next(((x, y) for y in range(H) for x in range(W) if m.t[y][x] != ' ' and (name(m.t[y][x]) == 'bonfire' or (m.t[y][x] == 'O' and 'O' not in m.legend))), None)
+    if fire is None:
+        fx_, fy_ = int((bx0 + bx1) / 2), int((by0 + by1) / 2)
+        for r in range(0, 8):
+            spot = next(((fx_ + ddx, fy_ + ddy) for ddy in range(-r, r + 1) for ddx in range(-r, r + 1) if ground_ok(fx_ + ddx, fy_ + ddy) and clear(fx_ + ddx, fy_ + ddy, 3, 2)), None)
+            if spot: m.legend['Ω'] = 'bonfire'; m.t[spot[1]][spot[0]] = 'Ω'; fire = spot; break
+    if fire:
+        fx_, fy_ = fire
+        for (ch, ox, oy) in (('ι', -3, 1), ('κ', 3, 1), ('η', -5, -1), ('η', 5, -1), ('ν', 0, -4), ('η', -4, 3), ('η', 4, 3)):
+            x, y = fx_ + ox, fy_ + oy
+            if 0 <= x < W and 0 <= y < H and ground_ok(x, y) or (0 <= x < W and 0 <= y < H and m.g[y][x] in ':' ):
+                if clear(x, y, 2, 1): m.t[y][x] = ch
 
 
 MAPS = {}
@@ -1746,4 +1831,5 @@ def tundra_barrows():
 
 
 if __name__ == '__main__':
-    for k in (sys.argv[1:] or MAPS.keys()): MAPS[k]().write()
+    for k in (sys.argv[1:] or MAPS.keys()):
+        m = MAPS[k](); warcamp(m); m.write()

@@ -65,14 +65,45 @@ static func ground(dx: int, dy: int) -> String:
 		if dx == PLAZA.position.x or dx == PLAZA.end.x - 1 or dy == PLAZA.position.y or dy == PLAZA.end.y - 1: return SETTS      # a border of setts
 		return SQUARE
 	if not WALK.has_point(p): return SETTS if _old_grid(dx, dy) else "meadow"
-	for x in [-32, -14, 14, 32]:
-		if absi(dx - int(x)) <= 1: return SETTS                           # the four lanes that run north and south
-	if absi(dy + 14) <= 1 or absi(dy - 22) <= 1: return SETTS             # North Lane and Mill Row, right across
+	if absi(absi(dx) - 14) <= 1: return SETTS                             # the two lanes either side of the square, straight
+	if absi(dx - west_lane(dy)) <= 1 or absi(dx - east_lane(dy)) <= 1: return SETTS      # West Lane and East Lane, which bend
+	if absi(dy - north_lane(dx)) <= 1 or absi(dy - 22) <= 1: return SETTS  # North Lane, which bends too, and Mill Row, right across
 	if absi(dy - 2) <= 1 and absi(dx) >= 16: return SETTS                 # West Street and East Street, from the sides of the square
 	if absi(dx - int(HIGH[0])) <= 1 and dy >= int(HIGH[1]) and dy <= int(HIGH[2]): return SETTS
 	for i in PAVED.size():
 		if (PAVED[i] as Rect2i).has_point(p): return SETTS if i == 0 else SQUARE      # the dock yard in setts; the Grand Hall's forecourt and the step before the north row in flagstones
-	return "meadow"
+	return "path" if footpaths().has(p) else "meadow"
+
+## 1.1.1: the three outer lanes are not ruled lines: each leans a tile out of true for a stretch and comes back, as a lane does that was
+## a track before it was paved. They are straight again where they leave the quarter, so they meet the streets beyond.
+static func _lean(v: int, lo: int, hi: int, ph: float) -> int:
+	if v < lo + 4 or v > hi - 4: return 0
+	return 1 if sin(v * 0.14 + ph) + 0.45 * sin(v * 0.33 + ph * 2.0) > 0.2 else 0
+static func west_lane(dy: int) -> int: return -32 + _lean(dy, WALK.position.y, WALK.end.y, 0.6)      # leans toward the square
+static func east_lane(dy: int) -> int: return 32 - _lean(dy, WALK.position.y, WALK.end.y, 2.9)
+static func north_lane(dx: int) -> int: return -14 - _lean(dx, WALK.position.x, WALK.end.x, 1.7)      # leans away from the shops' back walls
+
+## The quarter is not all streets either. Behind the houses a worn footpath wanders right round it: along the back gardens to the
+## north and the south, and down through the greens to the west and the east, crossing the lanes where it meets them. Nothing is built or
+## planted on it, so the gardens and the trees arrange themselves along it.
+static var _foot := {}
+static func footpaths() -> Dictionary:
+	if not _foot.is_empty(): return _foot
+	var lay := func(a: Vector2i) -> void: _foot[a] = true
+	var prev := Vector2i(-999, 0)
+	for x in range(-46, 47):                                          # the back path north of North Lane, and the one south of Mill Row
+		for row in [[-24.0, 1.7, 0.21, 0.4], [31.5, 1.9, 0.17, 2.1]]:
+			var y := roundi(float(row[0]) + float(row[1]) * sin(x * float(row[2]) + float(row[3])) + 0.8 * sin(x * 0.53 + float(row[3]) * 2.0))
+			var y0 := roundi(float(row[0]) + float(row[1]) * sin((x - 1) * float(row[2]) + float(row[3])) + 0.8 * sin((x - 1) * 0.53 + float(row[3]) * 2.0))
+			lay.call(Vector2i(x, y))
+			if x > -46 and y != y0: lay.call(Vector2i(x, y0))             # so it never steps corner to corner
+	for y in range(-24, 33):                                          # and down through the greens either side
+		for col in [[-43.0, 1.6, 0.19, 1.0], [43.0, 1.6, 0.23, 3.0]]:
+			var x := roundi(float(col[0]) + float(col[1]) * sin(y * float(col[2]) + float(col[3])) + 0.7 * sin(y * 0.47 + float(col[3])))
+			var x0 := roundi(float(col[0]) + float(col[1]) * sin((y - 1) * float(col[2]) + float(col[3])) + 0.7 * sin((y - 1) * 0.47 + float(col[3])))
+			lay.call(Vector2i(x, y))
+			if y > -24 and x != x0: lay.call(Vector2i(x0, y))
+	return _foot
 
 static func street(dx: int, dy: int) -> bool: return ground(dx, dy) != "meadow"
 
@@ -108,13 +139,15 @@ static func houses(seed_v: int, taken: Array) -> Array:
 	# the four lanes of the quarter: a house every five or six tiles, a garden's width between each and the next
 	for seg in [[-46, -35], [-28, -17], [-10, 9], [18, 29], [36, 46]]:
 		var x := int(seg[0])
+		var pair := rng.randf() < 0.5
 		while x + 4 <= int(seg[1]) + 1:
-			put.call("f", x, -18)                                          # North Lane: doors on the lane, facing us
-			put.call("b", x, 25); x += 5 + (1 if rng.randf() < 0.4 else 0)   # Mill Row, south side: backs to us, doors on the row
+			put.call("f", x, north_lane(x + 2) - 4 - (1 if rng.randf() < 0.4 else 0))        # North Lane: doors on the lane, facing us. 1.1.1: some stand a step back from it,
+			put.call("b", x, 25 + (1 if rng.randf() < 0.4 else 0))         # Mill Row, south side: backs to us, doors on the row
+			x += 5 if pair else 7 + (1 if rng.randf() < 0.5 else 0); pair = not pair      # and they stand in twos, a yard's width between one pair and the next
 	for seg in [[-11, -3], [6, 18]]:
 		var y := int(seg[0])
 		while y + 3 <= int(seg[1]) + 1:
-			put.call("f", -37, y); put.call("f", 34, y); y += 7 + (1 if rng.randf() < 0.4 else 0)      # West Lane and East Lane. 1.1.0: fronts to us here too: the end-on houses were drawn at a slant no house stands at
+			put.call("f", west_lane(y + 2) - 5, y); put.call("f", east_lane(y + 2) + 2, y); y += 7 + (1 if rng.randf() < 0.4 else 0)      # West Lane and East Lane. 1.1.0: fronts to us here too: the end-on houses were drawn at a slant no house stands at
 	for b in blocks():                                                    # and the city beyond, as dense as a city is
 		var r: Rect2i = b
 		if r.size.x < 3 or r.size.y < 3: continue

@@ -3068,8 +3068,8 @@ func _skills2() -> void:
 			if String(d_s2.name).contains("our") and String(d_s2.name) != "Flourish": words_s2 = false
 			if d_s2.active: a_s2 += 1; acts_s2 += 1
 			else: pass_s2 += 1
-		if (DB.SKILL_ORDER[sc_s2] as Array).size() != 8 or a_s2 != 4: shape_s2 = false
-	check(DB.SCHOOL_ORDER.size() == 5 and DB.SKILLS.size() == 40 and acts_s2 == 20 and pass_s2 == 20 and shape_s2 and words_s2 and String(DB.SKILLS.vigor.name) == "Vigor", "there are five schools of eight skills each: twenty abilities and twenty talents, where there were ten and nine")
+		if not (DB.SKILL_ORDER[sc_s2] as Array).size() in [4, 6, 8] or a_s2 < 2 or a_s2 > 5: shape_s2 = false      # 1.1.1: a school has two to five abilities, the rest passives
+	check(DB.SCHOOL_ORDER.size() == 6 and DB.SKILLS.size() == 44 and acts_s2 == 23 and pass_s2 == 21 and shape_s2 and words_s2 and String(DB.SKILLS.vigor.name) == "Vigor", "there are five class schools of eight skills and Survival for everyone: 23 abilities and 21 passives")
 	if not w.zone.is_empty(): w.leave()
 	w.arrive("meadow"); p.position = (Vector2(w.centers["meadow"]) + Vector2(0.5, 14.0)) * DB.TILE; w._limits(); p.iframes = 99999.0; p.dead = false; await wait(0.5)
 	var keep_s2: Dictionary = G.state.player.duplicate(true); G.state.player.level = 30; G.state.player["skills"] = {}; G.recalc()
@@ -3144,7 +3144,8 @@ func _skills2() -> void:
 		hud.window.skill_sel = sel_s2; hud.window.rebuild()                # a page laid out again within three frames waits its turn (0.59.2): wait for the layout that shows this school
 		await until(func(): return not hud.window.dirty and Engine.get_process_frames() - int(hud.window._built_frame) >= 2, 4.0); fit("skills page, " + sel_s2)
 		var tx_s2: Array = _texts(hud.window, []); var want_s2: Array = (DB.SKILL_ORDER[String(DB.SKILLS[sel_s2].school)] as Array).map(func(i_s2): return String(DB.SKILLS[i_s2].name))
-		check(want_s2.all(func(n_s2): return tx_s2.has(n_s2)) and tx_s2.has("Abilities") and tx_s2.has("Always on") and DB.SCHOOL_ORDER.all(func(s_s2): return tx_s2.any(func(t_s2): return String(t_s2).begins_with(String(DB.SCHOOLS[s_s2][0])))), "the Skills page shows one school at a time, all eight of its skills, with the five schools to pick from along the top (%s; missing: %s)" % [String(DB.SCHOOLS[String(DB.SKILLS[sel_s2].school)][0]), ", ".join(want_s2.filter(func(n_s2): return not tx_s2.has(n_s2)) + (["Abilities"] if not tx_s2.has("Abilities") else []) + (["Always on"] if not tx_s2.has("Always on") else []) + DB.SCHOOL_ORDER.filter(func(s_s2): return not tx_s2.any(func(t_s2): return String(t_s2).begins_with(String(DB.SCHOOLS[s_s2][0])))))])
+		var sv_s2: Array = (DB.SKILL_ORDER[DB.SHARED_SCHOOL] as Array).map(func(i_s2): return String(DB.SKILLS[i_s2].name))
+		check(want_s2.all(func(n_s2): return tx_s2.has(n_s2)) and sv_s2.all(func(n_s2): return tx_s2.has(n_s2)) and tx_s2.has("Abilities") and tx_s2.has("Passives") and tx_s2.has("Survival") and not tx_s2.has("Always on"), "the Skills page shows every combat skill you can learn on one screen: abilities, passives and Survival (%s; missing: %s)" % [sel_s2, ", ".join((want_s2 + sv_s2).filter(func(n_s2): return not tx_s2.has(n_s2)))])
 	hud.close_window(false)
 	for cc in w.creatures:
 		if is_instance_valid(cc): cc.queue_free()
@@ -5309,7 +5310,7 @@ func _bag75() -> void:
 	# ---- 0.75.0: the bag has slots; nothing is put away for you; gold you carry is your own until you store it (suffix _bg) ----
 	var hud = main.hud; var w: World = main.world; var p = w.player; var keep_pl: Dictionary = G.state.player.duplicate(true); var keep_items: Dictionary = G.state.items.duplicate(); var keep_gold: int = int(G.state.gold); var keep_st: Array = G.state.studies.duplicate()
 	if not w.in_shop(): w.enter_shop(); await wait(0.3)
-	G.state.studies.erase("pockets"); G.state.player.bag = {"items": {}, "packs": [], "grades": {}}
+	G.state.studies.erase("pockets"); G.state.player.bag = {"items": {}, "packs": [], "grades": {}}; G.state.player["stored"] = G.gear_all()      # 1.1.1: gear takes slots too, so it is all put away for this
 	var S: int = int(DB.STACK); var N: int = G.bag_slots(); var room0: int = G.bag_room("wood"); var got1: int = G.bag_add("wood", S * 2 + 20)
 	var used1: int = G.slots_used(); var room1: int = G.bag_room("wood"); var room_other: int = G.bag_room("stone")
 	var kinds: Array = DB.ITEM_ORDER.filter(func(k): return k != "wood" and not DB.Q_ITEMS.has(k)).slice(0, N - 3)
@@ -10595,9 +10596,17 @@ func _v110() -> void:
 	check(top_z > top_c and top_z < top_c * 1.15 and float(DB.zone_weapon("meadow:0").dmg) < float(DB.weapon("sword", 1).dmg) * 1.15, "a zone weapon is a little better than the forged one of its grade, never far ahead")
 	p0["gear"] = []; p0["zw"] = []; p0["zhand"] = ""; p0["equip"] = {}; p0.level = 30; G.recalc()
 	check(G.gain_gear("swamp:2") and not G.gain_gear("swamp:2") and G.gain_gear("body_108") and not G.gain_gear("body_108") and G.gear_scrap("swamp:2") > 0, "a piece is kept once; a second is sold")
+	check(G.equip_why("swamp:2") != "" and G.equip_why("swamp:0") == "" and G.equip_why("body_109") != "" and G.equip_why("body_108") == "", "a Knight cannot use daggers or light armor, and can use swords and heavy armor")
+	var sk_keep: Dictionary = p0.get("skills", {}).duplicate(); p0["skills"] = {}      # nothing learned in another school from before
+	p0["class"] = "rogue"; G.recalc(); check(G.equip_why("swamp:2") == "" and G.equip_why("body_108") != "" and G.can_learn("step") != "Only a Rogue can learn this." and G.can_learn("firebolt") == "Only a Sage can learn this." and not G.can_learn("mend").begins_with("Only"), "a Rogue can: and learns Shadow and Survival, not Arcane")
 	G.take_zw("swamp:2"); w.player.refresh_weapon()
 	check(G.zw_hand() == "swamp:2" and String(p0.weapon) == "dagger" and String(G.weapon_now().name) == "Viper Fangs" and w.player.held_path() == "actors/wz_swamp_2", "a zone weapon in hand is fought as its kind and drawn as itself")
-	G.take_up("sword"); check(G.zw_hand() == "" and String(p0.weapon) == "sword", "taking up a forged weapon puts the zone one away")
+	p0["skills"] = sk_keep
+	p0["class"] = "knight"; G.take_up("sword"); check(G.zw_hand() == "" and String(p0.weapon) == "sword", "taking up a forged weapon puts the zone one away")
+	var used0: int = G.slots_used(); check(G.gear_carried().has("swamp:2") and G.gear_carried().has("body_108"), "what you own and do not have on is in your bag, a slot each (%d slots)" % used0)
+	check(G.gear_store("swamp:2") and G.slots_used() == used0 - 1 and G.gear_stored().has("swamp:2") and G.gear_take("swamp:2") and G.slots_used() == used0, "a piece can be put away in the shop and taken out again")
+	var gold_s: int = G.purse() + int(G.state.gold); var sold: int = G.gear_sell("swamp:2"); check(sold > 0 and not G.zw_owned().has("swamp:2") and G.gear_sell("sword_1") == 0, "zone gear sells from the bag; forged gear does not")
+	G.gain_gear("swamp:2")
 	for sl in ["head", "body", "hands", "feet"]: G.gain_gear(DB.zone_armor_id("swamp", 0, sl)); G.equip(DB.zone_armor_id("swamp", 0, sl))
 	w.player._wear(); await wait(0.1)
 	check(G.zone_set() == "Bogiron" and G.set_tier() == 3 and w.player.body.texture.resource_path.contains("hero_body") and w.player.body.texture.resource_path.contains("108"), "four pieces of one zone set are a set, worn in their own picture")
@@ -10613,10 +10622,12 @@ func _v110() -> void:
 	check(got_a > got_w and got_w > 20 and some > 15 and some < 110 and float(G.GEAR_DROP.chest) <= 0.05, "an enemy drops gear about once in 80, armor more often than weapons (%d in 4000)" % some)
 	hud.open_menu("Gear"); await wait(0.5); fit("hero page"); var hw = hud.window
 	check(hw.find_children("Plus_*", "Button", true, false).size() == 4 and UIKit.spills(hw).is_empty() and GearUI.pack().size() >= 6, "the Hero page: four stats, the pack, nothing cut off")
-	hw.hero_item = "swamp:2"; hw.gear_sel = "weapon"; hw.rebuild(); await wait(0.4); fit("hero page, zone weapon")
-	var eqb = hw.find_child("Equip", true, false); check(eqb != null and not eqb.disabled, "a weapon in the pack can be equipped from the Hero page")
+	G.gain_gear("swamp:0"); hud.close_window(false); hud.open_menu("Bag"); await wait(0.5); fit("bag with gear"); hw = hud.window
+	var gt = hw.find_child("Gear_swamp-0", true, false); check(gt != null and UIKit.spills(hw).is_empty(), "weapons and armor are tiles in the bag with everything else")
+	if gt != null: gt.pressed.emit(); await wait(0.4); fit("bag, a weapon picked")
+	var eqb = hw.find_child("Equip", true, false); check(eqb != null and not eqb.disabled and hw.find_child("SellGear", true, false) != null and hw.find_child("StoreGear", true, false) != null, "picked in the bag, a weapon can be equipped, stored or sold")
 	if eqb != null: eqb.pressed.emit(); await wait(0.3)
-	check(G.zw_hand() == "swamp:2", "and it is in hand"); hud.close_window(false)
+	check(G.zw_hand() == "swamp:0" and not G.gear_carried().has("swamp:0"), "equipped from the bag, it is in hand and out of the bag"); hud.close_window(false)
 	# card treasures, chest cards
 	var finds: Array = w.pois.filter(func(q): return q.get("find", false)); var per := {}
 	for q in finds: per[String(q.biome)] = int(per.get(String(q.biome), 0)) + 1

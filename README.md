@@ -234,6 +234,18 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.1.1: Classes that matter.**
+- **Class abilities.** Each class now has its own abilities: Guard for the Knight, Arms for the Berserker, Shadow for the Rogue, Wild for the Ranger, Arcane for the Sage. Survival (Mend, Blink, Fleet, Strong Stomach) is open to every class. Anything an older hero already learned is kept.
+- **Four new abilities.** Knight: Bash (hit and stun what is in front of you) and Hold the Line (take far less damage and no knockback for 6 seconds). Berserker: Whirlwind (spin twice, hitting everything nearby) and Frenzy (more damage under half health).
+- **Class gear.** Knights and Berserkers wear heavy armor and use swords and greatswords. Rogues and Rangers wear light armor and use daggers and crossbows. Sages wear light armor and use swords and daggers. Three drops in four are pieces your class can use.
+- **Skills page.** Combat is one screen: Abilities, Passives and Survival side by side. Professions is the other tab.
+- **Gear is in your bag.** Weapons and armor are bag items now. Each takes a slot, shows as a tile on the Bag page, and can be equipped, stored at the shop or sold from there. Gear that does not fit goes to shop storage.
+- **Zone armor.** All 24 zone sets have their own look on the hero: helm, shoulders, chest emblem, skirt, cape and boots. All 144 zone pieces and weapons have their own icons.
+- **Plainer gear text.** Weapon effects read as a chance on hit ("40% chance on hit to poison"). Light pieces are Hood, Tunic, Gloves and Boots.
+- **Enemy villages.** All 36 are now war camps: tent rows with fires, weapon racks, banners, war drums, skull poles, watchtowers at the gate, and a stake wall where there was open ground.
+- **Inkhaven.** The three outer lanes bend. Houses stand in pairs and follow the lane, some set back. Footpaths wind through the back gardens and greens.
+- **Played test.** A new test plays the game through the keys and mouse: it fights in the meadow, picks up a dropped weapon, equips it from the Bag, and fights through the first rooms of a dungeon.
+
 **Changes in 1.1.0: Out in the zones.**
 - **Classes.** A new hero chooses a class: Knight, Berserker, Rogue, Ranger or Sage. Each starts with its own weapon, has one stat that grows by itself every level, and a small gift of its own. An older save is asked once, and keeps its weapons.
 - **Stat points.** Every level gives two points to put into Might (attack), Vigor (health), Finesse (critical hits and speed) or Spirit (mana and ability damage). They can be taken back for gold.

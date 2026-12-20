@@ -26,6 +26,21 @@ legend q d_scaffold
 legend K cauldron
 legend % stall_cages
 legend @ reeds
+legend α tent_desert
+legend β campfire
+legend γ rack_desert
+legend δ banner_desert
+legend ε spikes
+legend ζ skull_pole
+legend η brazier
+legend θ tower_desert
+legend ι war_drum
+legend κ skull_heap
+legend λ cage_beast
+legend μ dummy
+legend ν totem_hex
+legend ο bone_pile
+legend π crate_stack
 ground
 |                                                                |
 |             ..                        ..                       |
@@ -33,37 +48,37 @@ ground
 |  ....................    ....................... ...........   |
 |  ...........................................................   |
 |  .......................ooooooooooooooo.....................   |
-|   ......................ooooooooooooooo......................  |
-|   ......................ooooooooooooooo......................  |
-|   ......................ooooooooooooooo......................  |
-|   ......................ooooooooooooooo......................  |
-|    .....................ooooooooooooooo......................  |
-|    .....................ooooooooooooooo.....................   |
-|    .....................ooooooo:ooooooo.....................   |
-|    ...........................:::...........................   |
-|   ............................:::...........................   |
-|   ............................:::...........................   |
-|   .....:::::::::::.....::::::::::::::::::::::...::::::::....   |
-|   ....:::::::::::::::::::::::::::::::::::::::::::::::::::....  |
-|   .....:::::::::::.....::::::::::::::::::::::...::::::::.....  |
-|   ............................:::............................  |
-|   .................,,,,,,,,,,,:::,...........................  |
-|    ...........,,,,,,,,,,,,,,,,:::,,,,,.......................  |
-|    .........,,,,,,,,,,rrrrrrrr:::,,,,,,,,,,,,................  |
-|    .......,,,,,,rrrrrrrrrrrrrr:::rr,,,,,,,,,,,,,,...........   |
-|    .....,,,,,rrrrrrrrrrrrrrrrr:::rrrrrrrrrr,,,,,,,,.........   |
-|     ...,,,,rrrrrrrrrrrrrrrrrrr:::rrrrrrrrrrrrrrr,,,,,.......   |
-|     ..,,,,rrrrrrrrrrrrrrrrrrrr:::rrrrrrrrrrrrrrrrr,,,,.....    |
-|    ...,,,rrrrrrrrrrrrrrrrrrrrr:::rrrrrrrrrrrrrrrrrr,,,.....    |
-|    ...,,,rrrrrrrrrrrrrrrrrrrrr:::rrrrrrrrrrrrrrrrrrr,,,....    |
-|    ...,,rrrrrrrrrrrrrrrrrrrrrr:::rrrrrrrrrrrrrrrrrrr,,,....    |
-|   ....,,,rrrrrrrrrrrrrrrrrrrrr:::rrrrrrrrrrrrrrrrrrr,,,....    |
-|   ....,,,rrrrrrrrrrrrrrrrrrrrr:::rrrrrrrrrrrrrrrrrrrr,,.....   |
-|   .....,,,rrrrrrrrrrrrrrrrrrrr:::rrrrrrrrrrrrrrrrrrr,,,.....   |
-|   ......,,,,rrrrrrrrrrrrrrrrrr:::rrrrrrrrrrrrrrrrrrr,,,.....   |
-|   .......,,,,,,rrrrrrrrrrrrrrr:::rrrrrrrrrrrrrrrrr,,,,.......  |
-|   .........,,,,,,rrrrrrrrrrrrr:::rrrrrrrrrrrrrrrr,,,,........  |
-|   ...........,,,,,rrrrrrrrrrrr:::rrrrrrrrrrrrr,,,,,,.........  |
+|   ...,,,,,,,,,,,,,,,,,..ooooooooooooooo....,,,,,,,,,,,,,,....  |
+|   ...,,,,,,,,,,,,,,,,,..ooooooooooooooo,...,,,,,,,,,,,,,,....  |
+|   ...,,,,,,,,,,,,,,,,,,.ooooooooooooooo,,..,,,,,,,,,,,,,,....  |
+|   ...,,,,,,,,,,,,,,,,,,,ooooooooooooooo,,,,,,,,,,,,,,,,,,....  |
+|    ..,,,,,,,,,,,,,,,,,,,ooooooooooooooo,,,,,,,,,,,,,,,,,,....  |
+|    ..,,,,,,,,,,,,,,,,,,,ooooooooooooooo.,,,,,,,,,,,,,,,,,...   |
+|    ..,,,,,,..,,,,,,,,,,,ooooooo:ooooooo..,,,,,,,,,,,,,......   |
+|    ..,,,,,,....,,,,,..,,,,,,,,:::,,,......,,,,,,,,,,,.......   |
+|   ...,,,,,......,,,,,..,,,,,,,:::,,,......,,,,,,,,,,,.......   |
+|   ...,,,,,,......,,,,,,.,,,,,,:::,,,......,,,,,,,,..........   |
+|   ...,,:::::::::::,,,,,::::::::::::::::::::::,,,::::::::....   |
+|   ...,:::::::::::::::::::::::::::::::::::::::::::::::::::....  |
+|   ...,,:::::::::::,,,,,::::::::::::::::::::::,,,::::::::,....  |
+|   ...,,,,...,,,,,,,,,,,,,,,,,,:::,,,,,,,,,,,,,,,,,,,...,,....  |
+|   ...,,,,...,,,,,,,,,,,,,,,,,,:::,,,,,,,,,,,,,,,,,,,...,,....  |
+|    ..,,,,,...,,,,,,,,,,,,,,,,,:::,,,,,,,,,,,,,,,,,,,,,,,,....  |
+|    ..,,,,,..,,,,,,,,,,rrrrrrrr:::,,,,,,,,,,,,,,,,,,,,,,,,....  |
+|    ..,,,,,,,,,,,rrrrrrrrrrrrrr:::rr,,,,,,,,,,,,,,..,,,,,,...   |
+|    .....,,,,,rrrrrrrrrrrrrrrrr:::rrrrrrrrrr,,,,,,,,.,,,,,...   |
+|     ...,,,,rrrrrrrrrrrrrrrrrrr:::rrrrrrrrrrrrrrr,,,,,,,,,...   |
+|     .,,,,,rrrrrrrrrrrrrrrrrrrr:::rrrrrrrrrrrrrrrrr,,,,,,,..    |
+|    ..,,,,rrrrrrrrrrrrrrrrrrrrr:::rrrrrrrrrrrrrrrrrr,,,,,,..    |
+|    ..,,,,rrrrrrrrrrrrrrrrrrrrr:::rrrrrrrrrrrrrrrrrrr,,,,,..    |
+|    ..,,,rrrrrrrrrrrrrrrrrrrrrr:::rrrrrrrrrrrrrrrrrrr,,,,,..    |
+|   ...,,,,rrrrrrrrrrrrrrrrrrrrr:::rrrrrrrrrrrrrrrrrrr,,,,,..    |
+|   ...,,,,rrrrrrrrrrrrrrrrrrrrr:::rrrrrrrrrrrrrrrrrrrr,,,,...   |
+|   ...,,,,,rrrrrrrrrrrrrrrrrrrr:::rrrrrrrrrrrrrrrrrrr,,,,,...   |
+|   ...,,,,,,,rrrrrrrrrrrrrrrrrr:::rrrrrrrrrrrrrrrrrrr,,,,,...   |
+|   ...,,,,,,,,,,rrrrrrrrrrrrrrr:::rrrrrrrrrrrrrrrrr,,,,,,,....  |
+|   ...,,,,,,,,,,,,rrrrrrrrrrrrr:::rrrrrrrrrrrrrrrr,,,,...,....  |
+|   ...,,,.....,,,,,rrrrrrrrrrrr:::rrrrrrrrrrrrr,,,,,,.........  |
 |   ............,,,,,,rrrrrrrrrr:::rrrrrrrrrr,,,,,,,...........  |
 |   ..............,,,,,,,,rrrrrr:::,,,,,,,,,,,,,,,.............  |
 |   ................,,,,,,,,,,,,:::,,,,,,,,,,,,................  |
@@ -90,14 +105,14 @@ things
 |                            s   B   s                           |
 |                                                                |
 |                                                                |
-|    7       g       g                       g       g           |
+|    7       g       g           ν           g       g           |
 |                                                                |
 |                                                                |
 |                      K                   7                     |
 |                            e   O   e                           |
 |        H                                                       |
 |                                                        S     ^ |
-|                         4                                      |
+|                         4          η                           |
 |      g         +   g                       g   +               |
 |                                                                |
 | ^                          0   M   0                     g     |
@@ -111,9 +126,9 @@ things
 |              g                 Y                 g             |
 |                    0                       0                   |
 | 5                                                            5 |
-|                M             8   8             M               |
-|           -            +               +            -          |
-|                            g       g                           |
+|       ε        M             8   8             M               |
+|        ε  -            +               +            -          |
+|                   ε ε      g s   s g      ε ε                  |
 |                                                                |
 |         j     j                        5                       |
 |            J        5                            x             |
