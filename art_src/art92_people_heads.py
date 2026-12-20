@@ -778,6 +778,8 @@ def hat(fig, name, view, b, o):
 # ------------------------------------------------------------------ helms, by grade (src/db.gd GEAR_NAME head): each grander than the last
 def helm(fig, tier, view, b):
     if tier >= 100: import art111_zone_sets as Z; return Z.helm(fig, tier - 100, view, b)
+    import art111_zone_sets as Z0
+    if tier in Z0.GRADE_HELM: return Z0.helm(fig, 0, view, b, spec=Z0.GRADE_HELM[tier])      # 1.2.2: a kettle hat, a pointed helm with a guard over the mouth, a sallet, a closed horned helm
     f = view == 'f'; s = view == 's'; bk = view == 'b'; hx, hy = b.hx, b.hy
     from art92_people_draw import ARMOR
     met = {1: 'wood', 2: 'iron', 3: 'steel', 4: 'mithril', 5: 'leaf_dark', 6: 'gold'}[tier]      # adamant is dark green (HELPER_RULES "Material colors")

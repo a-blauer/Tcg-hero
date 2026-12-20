@@ -236,6 +236,9 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 1.2.2: Honest numbers.**
 - **Bite.** Bite used to add 1 damage to every blow, which is the same as 1 more attack. That point is now in the printed attack of every creature that bites, and Bite is a plain strike with no line of its own on the card. Fights come out the same, except that a disarmed biter now strikes for nothing, as it should.
+- **Helms.** Every zone set's helm was redrawn as its own make, and many now hide the face: a sallet with an eye slit, a bark mask with green eyes shining in it, a deep cowl with the face lost in shadow, a copper barbute, a scarecrow's sack under a pointed hat, a grille over the mouth, veils and face wraps, a riveted bucket helm with a cross cut in it, a beaked mask with glass eyes, a striped headcloth with a gold face, a beast's skull with embers in its sockets, a closed helm with fire behind the slit, a head bound in cloth with a strip left for the eyes, a helm cut like a gem with a crystal visor, and a wolf's pelt worn as a hood.
+- **Graded helms.** Wood is now a wide kettle hat, iron a pointed helm with a guard over the mouth, steel a plumed sallet, and adamant a closed horned helm with green light in the slit.
+- **Armor.** Some sets gained a tabard down the front or a mantle of fur, leaves or hide over the shoulders. Gear icons follow the new art.
 - **Tomb Scarab.** Its Hoard ability (+1 attack per rarity step) was a fixed number for any one card, on top of the attack rarity already gives. It now has Scavenge: +1 attack when an ally falls.
 
 **Changes in 1.2.1: The card table, stood on end.**
