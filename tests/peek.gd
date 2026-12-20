@@ -1154,6 +1154,25 @@ func _ready() -> void:
 				p.position = spots[si3]; w._limits(); w.cam.reset_smoothing(); await wait(1.3); await shot("z113_%s_%d" % [zb3, si3])
 				if si3 in [1, 3]: w.cam.zoom = Vector2(0.5, 0.5); await wait(1.0); await shot("z113_%s_%d_wide" % [zb3, si3]); w.cam.zoom = Vector2.ONE
 		hud.visible = true; get_tree().quit(); return
+	if only_has("t120"):                                               # 1.2.0: the Champions' Hall outside and in, the desk before entering, and a bracket from the first round to the cup
+		if not w.zone.is_empty(): w.leave()
+		var cc: Vector2i = w.centers["city"]; G.state.time = DB.DAY_LEN * (2.0 + 13.0 / 24.0); G.state.day = 3
+		p.position = Vector2((cc.x + 40.5) * 16, (cc.y + 2.6) * 16); w._limits(); w.cam.reset_smoothing(); hud.visible = false; await wait(1.5); await shot("t120_outside")
+		w.enter_house("arena", p.position); await wait(1.2); await shot("t120_inside"); w.cam.zoom = Vector2(0.75, 0.75); await wait(0.8); await shot("t120_inside_wide"); w.cam.zoom = Vector2.ONE
+		for sp5 in Ring.SPELL_ORDER:                                    # a full deck to enter with
+			for k5 in 3:
+				if G.ring_deck().size() < Ring.DECK: G.grant_spell(String(sp5)); G.deck_spell(String(sp5), true)
+		hud.visible = true; print("T120 deck ", G.ring_deck().size(), " strength ", Ring.deck_power(G.deck_cards().slice(0, 8)), " in ", G.tour_in(), " open ", G.tour_open())
+		hud.open_tournament(); await wait(0.6); await shot("t120_desk_early"); _size("tournament, before 5", hud.window)
+		G.state.time = DB.DAY_LEN * (2.0 + 17.5 / 24.0); G.state.gold = 900000; hud.window.rebuild(); await wait(0.5); await shot("t120_desk_open"); _size("tournament, open", hud.window)
+		for i5 in DB.TOURNEYS.size(): print("T120 why ", i5, " '", G.tour_why(i5), "'")
+		var ok5 := G.tour_enter(0); hud.window.rebuild(); await wait(0.5); await shot("t120_bracket_0"); _size("bracket", hud.window); print("T120 entered ", ok5, " rival ", G.tour_rival(), " cfg ", G.tour_match().name, " skill ", G.tour_match().skill)
+		print("T120 ", G.tour_result(true)); hud.window.rebuild(); await wait(0.4); await shot("t120_bracket_1")
+		print("T120 ", G.tour_result(false)); hud.window.rebuild(); await wait(0.4); await shot("t120_bracket_third"); _size("bracket, third", hud.window)
+		print("T120 ", G.tour_result(true), " place ", G.tour().place, " best ", G.tour_best(0)); hud.window.rebuild(); await wait(0.4); await shot("t120_bracket_done")
+		G.state.erase("tour"); G.tour_enter(0); G.tour_result(true); G.tour_result(true); print("T120 final vs ", G.tour().names[G.tour_rival()], " skill ", G.tour_match().skill); print("T120 ", G.tour_result(true), " place ", G.tour().place)
+		hud.window.rebuild(); await wait(0.4); await shot("t120_bracket_champion"); _size("bracket, champion", hud.window)
+		get_tree().quit(); return
 	if only_has("t110"):                                               # 1.1.0: the town from a walk round it, by day, nothing on screen but the town
 		if not w.zone.is_empty(): w.leave()
 		await wait(0.4); G.state.time = DB.DAY_LEN * 0.45; hud.visible = false; p.iframes = 99999.0; var cc: Vector2 = w.shop_door() - Vector2(0, 0)

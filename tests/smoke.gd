@@ -894,14 +894,39 @@ func _v3(w, p) -> void:
 	while rw.phase != "over" and gg < 900: await wait(0.2); gg += 1; if rw.phase == "you": Ring.ai_turn(rw.s, 0, 1.0, rw.rng); rw._sync(); rw._fight()
 	check(rw.phase == "over" and G.state.stats.duels == 1, "a full match of the Ring plays out at the table: %s (round %d)" % [rw.result, rw.s.round]); await wait(0.2); await shot("ring_end"); fit("the Ring"); w.hud.close_window()
 	w.hud.open_tournament(); await wait(0.2); fit("tournament"); await shot("tournament"); check(w.hud.window is TournamentWindow, "the tournament steward's table opens"); w.hud.close_window()
-	var cfg := TournamentWindow.match_cfg(0, 2); G.state.gold = 0; G.state.player["purse"] = 0; var lines: Array = cfg.on_end.call(0)
-	check(G.purse() == 400 and int(G.state.gold) == 0 and int(G.state.cup_best) == 0, "winning the Copper Cup final pays the prize: %s" % " ".join(lines))
+	# 1.2.0: tournaments are at the Champions' Hall, every third day from 5 pm: a bracket of eight, harder each round, prizes for the first three
+	var t_keep: float = G.state.time; var d_keep := int(G.state.day); var g_keep := int(G.state.gold); var pu_keep := G.purse(); G.state.erase("tour"); G.state.erase("tour_best"); G.state.erase("cup_best")
+	for sp_t in Ring.SPELL_ORDER:
+		for k_t in 3:
+			if G.ring_deck().size() < Ring.DECK: G.grant_spell(String(sp_t)); G.deck_spell(String(sp_t), true)
+	G.state.day = 4; G.state.time = DB.DAY_LEN * (3.0 + 18.0 / 24.0); G.state.gold = 50000
+	check(not G.tour_day() and G.tour_in() == 2 and G.tour_why(0).begins_with("Next tournament night"), "no tournament on an ordinary day: '%s'" % G.tour_why(0))
+	G.state.day = 6; G.state.time = DB.DAY_LEN * (5.0 + 12.0 / 24.0)
+	check(G.tour_day() and not G.tour_open() and G.tour_why(0) == "Doors open at 5 pm.", "on a tournament day the doors open at 5 pm: '%s'" % G.tour_why(0))
+	G.state.time = DB.DAY_LEN * (5.0 + 17.5 / 24.0)
+	check(G.tour_open() and G.tour_why(0) == "" and G.tour_why(1) != "" and DB.TOURNEYS.size() == 4, "at 5 pm the Local Open can be entered; the Regional Cup is locked until you place first or second (%s | %s)" % [G.tour_why(0), G.tour_why(1)])
+	G.state.gold = 5000; G.state.player["purse"] = 0; var in_t := G.tour_enter(0); var tr_t: Dictionary = G.tour()
+	check(in_t and int(G.state.gold) == 5000 - Coin.q(int(DB.TOURNEYS[0].fee)) and (tr_t.names as Array).size() == 8 and G.tour_rival() == 1 and G.tour_why(0) != "", "entering pays the buy-in and draws a bracket of eight, you against the second name")
+	var s0_t: float = G.tour_match().skill; w.hud.open_tournament(); await wait(0.3); fit("tournament bracket"); await shot("tournament_bracket")
+	check(w.hud.window.find_child("Bracket", true, false) != null and w.hud.window.find_child("Play", true, false) != null and (w.hud.window.slot_rects as Dictionary).size() >= 15, "the desk shows tonight's bracket and the match to play"); w.hud.close_window()
+	var l1_t: Array = G.tour_result(true); var s1_t: float = G.tour_match().skill; var l2_t: Array = G.tour_result(true); var s2_t: float = G.tour_match().skill
+	check(int(G.tour().round) == 2 and s1_t > s0_t and s2_t > s1_t and G.tour_slots(1).size() == 4 and G.tour_slots(2).size() == 2 and G.tour_slots(2).has(0), "each win moves you up the bracket and the next opponent is better (%.2f, %.2f, %.2f) %s %s" % [s0_t, s1_t, s2_t, l1_t, l2_t])
+	var lines: Array = G.tour_result(true)
+	check(G.purse() == Coin.q(int(DB.TOURNEYS[0].prize[0])) and int(G.tour().place) == 1 and bool(G.tour().over) and G.tour_best(0) == 1 and G.tour_unlocked(1) and G.tour_why(0) != "", "winning the final pays first prize and opens the next tournament: %s" % " ".join(lines))
+	G.state.erase("tour"); G.state.player["purse"] = 0; G.tour_enter(0); G.tour_result(true); var l3_t: Array = G.tour_result(false)
+	check(bool(G.tour().third) and not bool(G.tour().over) and G.tour_rival() > 0 and (G.tour().res[2] as Array).size() == 1, "lose the semi-final and you play the other beaten semi-finalist for third: %s" % " ".join(l3_t))
+	G.tour_result(true); check(int(G.tour().place) == 3 and G.purse() == Coin.q(int(DB.TOURNEYS[0].prize[2])) and G.tour_best(0) == 1, "third place pays third prize, and your best finish stands")
+	G.state.erase("tour"); G.state.player["purse"] = 0; G.tour_enter(0); G.tour_result(true); G.tour_result(true); G.tour_result(false)
+	check(int(G.tour().place) == 2 and G.purse() == Coin.q(int(DB.TOURNEYS[0].prize[1])), "losing the final pays second prize")
+	G.state.erase("tour"); G.state.player["purse"] = 0; G.tour_enter(0); G.tour_result(false); check(int(G.tour().place) == 5 and G.purse() == 0 and bool(G.tour().over), "out in the quarter-final: nothing")
+	G.state.erase("tour"); G.state.time = t_keep; G.state.day = d_keep; G.state.gold = g_keep; G.state.player["purse"] = pu_keep
 	# the blimp
 	w.hud.open_blimp(); await wait(0.2); fit("blimp"); await shot("blimp"); w.hud.window.sel = "forest"; w.hud.window.rebuild(); await settle(w.hud.window, 0.1); fit("blimp with an island chosen"); w.hud.close_window()
 	w.arrive("forest"); await wait(0.4); check(w.isle_at(p.position) == "forest" and w.free_at(p.position, 5.0), "the blimp sets you down on another island"); await shot("isle_forest")
 	var edge: Vector2 = Vector2(w.isle_rect("forest").end.x + 30.0, w.isle_middle("forest").y) * DB.TILE
 	check(w.blocked(edge) and w.blocked(edge, true), "nothing walks or flies off its island")
-	w.arrive("arena"); await wait(0.3); check(w.isle_at(p.position) == "arena", "Champions' Isle is a blimp stop"); await shot("isle_arena")
+	var bw_t := BlimpWindow.new(w.hud); check(not bw_t.stops().has("arena"), "nothing flies to the old tournament isle"); bw_t.free()
+	w.enter_house("arena", p.position); await wait(0.4); check(w.in_house() == "arena" and w.town.things.any(func(th): return String(th.get("text", "")).begins_with("Steward Halvard")), "the Champions' Hall is a walk-in building in town, its steward at the desk"); await shot("arena_hall"); w.leave(); await wait(0.3)
 	w.arrive("home"); await wait(0.3); check(w.town.near_hall(p.position), "and the blimp brings you home")
 	# settings: rebinding
 	var sp2 := SettingsPanel.new(); w.hud.root.add_child(sp2); sp2.tab = "Controls"; sp2._fill(); sp2.tab = "Combat"; sp2._fill(); await wait(0.1)
@@ -2137,9 +2162,10 @@ func _plain_ui() -> void:
 	G.bag_add("wood", -G.carried("wood"))
 	hud.close_window(false)
 	# ---- the tournament: three cups side by side
-	hud.open_tournament(); await wait(0.25); fit("tournament")
+	var tour9 = G.state.get("tour", {}); G.state.erase("tour"); hud.open_tournament(); await wait(0.25); fit("tournament")
 	var tx9: Array = _texts(hud.window, [])
-	check(tx9.has("Copper Cup") and tx9.has("Silver Cup") and tx9.has("Gold Cup") and tx9.has("Opponents") and _button(hud.window, "Enter") != null and hud.window.find_children("*", "PanelContainer", true, false).filter(func(pc9): return pc9.theme_type_variation in ["Card", "CardOn"]).size() == 3, "the tournament shows its three cups side by side, each with its prize, its opponents and its way in")
+	check(DB.TOURNEYS.all(func(c9): return tx9.has(String(c9.name))) and tx9.has("Buy-in") and hud.window.find_children("*", "PanelContainer", true, false).filter(func(pc9): return pc9.theme_type_variation in ["Card", "CardOn"]).size() == DB.TOURNEYS.size(), "the hall's desk shows its four tournaments side by side, each with its buy-in and its prizes")
+	if not (tour9 as Dictionary).is_empty(): G.state["tour"] = tour9
 	hud.close_window(false)
 	# ---- settings: three pages, each in groups, each inside the title's panel
 	var sp9 := SettingsPanel.new(); hud.root.add_child(sp9); var big9 := ""
@@ -2951,7 +2977,9 @@ func _machines() -> void:
 			hud.open(WorkWindow.new(hud, st2_m, job2_m)); await wait(0.25); fit("%s, at work" % String(job2_m.title)); var g2_m: WorkGame = hud.window.game; g2_m.set_process(false); var long2_m := [0]
 			var q2_m: float = await BenchBot.run(g2_m, good2_m, 4000, func(_i: int): long2_m[0] = maxi(int(long2_m[0]), String(g2_m.hint).length()))
 			var age2_m: float = g2_m.age; var nm2_m: String = g2_m.get_script().get_global_name()
-			await wait(0.3); fit("%s, result" % String(job2_m.title)); res_m.append([q2_m, int(long2_m[0]), age2_m, nm2_m]); hud.close_window(false); await wait(0.05)
+			await wait(0.3)
+			for _fr_m in 5: await get_tree().process_frame      # the ticket is fitted over two frames after the result is written (WorkWindow._fit_ticket), and under the test's renderer 0.3 s can be fewer
+			fit("%s, result" % String(job2_m.title)); res_m.append([q2_m, int(long2_m[0]), age2_m, nm2_m]); hud.close_window(false); await wait(0.05)
 		check(float(res_m[0][0]) >= 0.9 and float(res_m[1][0]) >= 0.0 and float(res_m[1][0]) < WorkWindow.GOOD and int(res_m[0][1]) <= 66 and int(res_m[1][1]) <= 66 and float(res_m[0][2]) < 60.0 and float(res_m[1][2]) < 90.0, "the %s (%s): care is great work, carelessness is rough work, and every instruction fits its plate (%.2f against %.2f, longest %d)" % [Jobs.title(st2_m), String(res_m[0][3]), float(res_m[0][0]), float(res_m[1][0]), maxi(int(res_m[0][1]), int(res_m[1][1]))])
 	var mu_m := WorkStirMuller.new(); mu_m.opts = {}; hud.root.add_child(mu_m); await wait(0.05); mu_m.set_process(false); mu_m.down(mu_m.MID)
 	for i_m in 24: mu_m.at(mu_m.MID + Vector2(70 if i_m % 2 == 0 else -70, 0)); mu_m._process(1.0 / 30.0)
@@ -3011,13 +3039,13 @@ func _machines() -> void:
 func _masters() -> void:
 	## ---- 0.36: the masters of the Ring build their decks and plan a whole turn, and a round ahead (suffix _r) ----
 	var lad0_r: int = int(G.state.get("ladder", 0)); var f_r: Font = DB.fonts["Jersey10-Regular"]; var ok_r := true; var seen_r := []
-	var cfgs_r := {"Corwin Blackglass": G.regular_match(4), "The Gilded Hand": G.regular_match(5), "Lady Ashgrove": TournamentWindow.match_cfg(2, 0), "Corvane of the Dunes": TournamentWindow.match_cfg(2, 1), "Maelis, the Champion": TournamentWindow.match_cfg(2, 2)}
+	var cfgs_r := {"Corwin Blackglass": G.regular_match(4), "The Gilded Hand": G.regular_match(5), "Lady Ashgrove": G.tour_cfg(2, 0, "Lady Ashgrove", 11, 0.9), "Corvane of the Dunes": G.tour_cfg(2, 1, "Corvane of the Dunes", 12, 0.9), "Maelis, the Champion": G.tour_cfg(3, 2, "Maelis, the Champion", 13, 0.9)}
 	for who_r in DB.RING_MASTERS:
 		var c_r: Dictionary = cfgs_r[who_r]; var m_r: Dictionary = DB.RING_MASTERS[who_r]; var wide_r: float = f_r.get_string_size(String(c_r.get("style", "")), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		if String(c_r.name) != who_r or int(c_r.get("deep", 0)) != int(m_r.deep) or (c_r.deck as Array).size() != Ring.DECK or wide_r > 300.0 or wide_r < 40.0: ok_r = false
 		seen_r.append("%s %dpx" % [String(c_r.get("style", "?")), int(wide_r)])
-	var plain_r := [G.regular_match(0), G.regular_match(3), TournamentWindow.match_cfg(0, 0), TournamentWindow.match_cfg(1, 2), TradeWindow.town_match("meadow")]
-	check(ok_r and plain_r.all(func(c): return not c.has("deep") and not c.has("style") and (c.deck as Array).size() == Ring.DECK), "the last two tables at the Gilded Hand and the three Gold Cup rivals are masters, with their own decks and a line that says how they play; nobody else is (%s)" % "; ".join(seen_r))
+	var plain_r := [G.regular_match(0), G.regular_match(3), G.tour_cfg(0, 0, "Pell the Farmhand", 5, 0.3), G.tour_cfg(1, 2, "Old Marrow", 6, 0.8), TradeWindow.town_match("meadow")]
+	check(ok_r and plain_r.all(func(c): return not c.has("deep") and not c.has("style") and (c.deck as Array).size() == Ring.DECK), "the last two tables at the Gilded Hand and the three masters of the top tournaments are masters, with their own decks and a line that says how they play; nobody else is (%s)" % "; ".join(seen_r))
 	var d1_r := Ring.built_deck("wall", ["forest", "swamp"], 77, 3.0); var d2_r := Ring.built_deck("wall", ["forest", "swamp"], 77, 3.0); var d3_r := Ring.built_deck("rush", ["forest", "swamp"], 77, 3.0)
 	var cost_r := func(d: Array) -> float:
 		var n := 0.0
@@ -9702,7 +9730,7 @@ func _cardsframe92() -> void:
 	fit("imbuing five"); hud.close_window(false)
 	# 7. the table: effects drawn at the game's own resolution, the arena one picture, no words spill
 	var rw := RingWindow.new(hud, TradeWindow.town_match("meadow")); hud.open(rw); await wait(1.0)
-	check(rw.fx_view != null and rw.fx_view.size == Vector2i(608, 300) and rw.fx_rect.texture != null and rw.upper != null, "the table's effects are drawn into a picture of the table's own size (608 x 300), laid over it whole: every effect in whole pixels")
+	check(rw.fx_view != null and rw.fx_view.size == Vector2i(int(RingWindow.TW), int(RingWindow.TH)) and rw.fx_rect.texture != null and rw.upper != null, "the table's effects are drawn into a picture of the table's own size (640 x 360), laid over it whole: every effect in whole pixels")
 	for sid in ["fireball", "frost_nova", "chain", "ward"]: rw.s.hand[0].append(Ring.spell_card(sid))
 	rw.s.spirit[0] = 10; rw._sync(); rw.log_text = true; await wait(0.3)
 	rw._fight(); await wait(2.5); rw.log_text = false

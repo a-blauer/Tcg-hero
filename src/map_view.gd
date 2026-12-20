@@ -231,7 +231,7 @@ func _draw() -> void:
 		var bq := _boss_at(zb)
 		if bq.x > -900.0 and f0.grow(4).has_point(bq): marks.append([bq, "boss", zb])
 	if region < 0 and not DB.BIOMES.has(isle):
-		if isle != "city": marks.append([_pt(Vector2(world.centers[isle])), "isle", "Tournament" if isle == "arena" else "The Vault"])
+		if isle != "city" and isle != "arena": marks.append([_pt(Vector2(world.centers[isle])), "isle", "The Vault"])      # 1.2.0: the tournaments are in town now
 		marks.append([_pt(Vector2(world.dock_tile(isle)) + Vector2(2, 1)).round(), "blimp", ""])
 	for q in world.pois:                                                # landmarks and places you have come across (a region's map shows only the landmarks)
 		if q.kind != "sight" or not zones().has(String(q.get("biome", ""))) or hid.has(String(q.biome)) or not G.state.poi.has("f%d" % int(q.id)): continue

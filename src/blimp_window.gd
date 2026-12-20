@@ -18,7 +18,7 @@ func _init(h) -> void:
 
 func stops() -> Array:
 	var out := ["home"]
-	out.append_array(G.isle_order().slice(1)); out.append("arena"); out.append("vault"); return out      # the first zone is a walk from the North Gate: nothing flies there
+	out.append_array(G.isle_order().slice(1)); out.append("vault"); return out      # the first zone is a walk from the North Gate: nothing flies there
 
 func title_of(nm: String) -> String: return DB.CITY if nm == "home" else (DB.BIOME[nm].name if DB.BIOMES.has(nm) else hud.world.isle_title(nm))
 func fare(nm: String) -> int:

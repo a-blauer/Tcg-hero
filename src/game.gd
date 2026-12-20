@@ -3309,6 +3309,124 @@ func footfall() -> float:
 	## How many more people come through the door for what the street can see: the shop's appeal and the sign.
 	var ck = hand_at("counter")
 	return 1.0 + appeal_traffic() + float(DB.SIGNS[sign_tier()].traffic) + (0.1 if ck != null and String(ck.get("trade", "")) == "showman" else 0.0)
+# ------------------------------------------------------------------ 1.2.0: tournaments at the Champions' Hall
+## Every third day, from 5 pm: eight players, one bracket. state.tour is the one you are in (or were in, today):
+## {day, tier, names (eight: you are 0), rate (how good each is), round (0 quarter-final, 1 semi-final, 2 final), res (who won each
+## match, round by round, as places in `names`), third (you lost your semi-final and play for third), over, place (1..8, 0 while it runs)}.
+## state.tour_best: {tier: the best place you have finished in it}. The next tournament up opens when you finish first or second.
+func tour_day(d := -1) -> bool: return (int(state.day) if d < 0 else d) % DB.TOUR_EVERY == 0
+func tour_in() -> int:
+	## Days until the next tournament night: 0 tonight (if it is not over for you).
+	var d := int(state.day)
+	if tour_day(d) and not bool(tour().get("over", false)): return 0
+	return DB.TOUR_EVERY - d % DB.TOUR_EVERY
+func tour_open() -> bool: return tour_day() and hour() >= DB.TOUR_HOUR
+func tour() -> Dictionary:
+	var tr: Dictionary = state.get("tour", {})
+	return tr if int(tr.get("day", -1)) == int(state.day) else {}
+func tour_best(i: int) -> int:
+	## The best place you have finished in tournament i: 0 if you never placed. (A cup won on the old isle counts as a first place.)
+	var b: Dictionary = state.get("tour_best", {})
+	if b.has(str(i)): return int(b[str(i)])
+	return 1 if i < 3 and int(state.get("cup_best", -1)) >= i else 0
+func tour_unlocked(i: int) -> bool: return i == 0 or (tour_best(i - 1) >= 1 and tour_best(i - 1) <= 2)
+func tour_why(i: int) -> String:
+	## Why you cannot enter tournament i now, or "" if you can.
+	var c: Dictionary = DB.TOURNEYS[i]; var pw := Ring.deck_power(deck_cards().slice(0, 8))
+	if not tour().is_empty(): return "You have played tonight. The next one is in %d days." % DB.TOUR_EVERY if bool(tour().get("over", false)) else "You are already in tonight's bracket."
+	if not tour_unlocked(i): return "Finish first or second in the %s." % String(DB.TOURNEYS[i - 1].name)
+	if ring_deck().size() < Ring.DECK: return "Needs a full deck of %d cards." % Ring.DECK
+	if pw < int(c.need): return "Needs deck strength %d. Yours is %d." % [int(c.need), pw]
+	if not tour_day(): return "Next tournament night is in %d day%s." % [tour_in(), "" if tour_in() == 1 else "s"]
+	if hour() < DB.TOUR_HOUR: return "Doors open at 5 pm."
+	if funds() < Coin.q(int(c.fee)): return "You are %s gold short of the buy-in." % Coin.s(Coin.q(int(c.fee)) - funds())
+	return ""
+func tour_enter(i: int) -> bool:
+	if tour_why(i) != "" or not pay({"gold": int(DB.TOURNEYS[i].fee)}): return false
+	var sd := hash([state.seed, state.day, i, 4107]); var r := RandomNumberGenerator.new(); r.seed = sd
+	var pool: Array = DB.TOUR_NAMES.duplicate(); var names := ["You"]; var rate := [0.0]
+	for k in 7:
+		var j := r.randi() % pool.size(); names.append(String(pool[j])); pool.remove_at(j); rate.append(r.randf() * 0.8)
+	if i >= 2:                                                          # the masters play in the top two, in different quarters of the draw, and seldom go out early
+		for k in (3 if i == 3 else 2): var at: int = [7, 3, 5][k]; names[at] = String(DB.TOUR_MASTERS[2 - k] if i == 3 else DB.TOUR_MASTERS[k]); rate[at] = 0.9 + 0.1 * r.randf()
+	state["tour"] = {"day": int(state.day), "tier": i, "names": names, "rate": rate, "seed": sd, "round": 0, "res": [[], [], [], []], "third": false, "over": false, "place": 0}
+	state.stats["cups"] = int(state.stats.get("cups", 0)) + 1; flag("cup"); add_rep(20 + 15 * i); changed.emit(); return true
+func tour_slots(rnd: int) -> Array:
+	## Who stands in each place of a round, as places in `names` (-1: not known yet). Round 0 is the eight as drawn; 3 is the champion.
+	var tr := tour()
+	if tr.is_empty(): return []
+	if rnd == 0: return [0, 1, 2, 3, 4, 5, 6, 7]
+	var out: Array = (tr.res[rnd - 1] as Array).duplicate()
+	while out.size() < (8 >> rnd): out.append(-1)
+	return out
+func tour_rival() -> int:
+	## Your opponent in the match you are about to play, as a place in `names` (-1 if the tournament is over for you).
+	var tr := tour()
+	if tr.is_empty() or bool(tr.over): return -1
+	if bool(tr.third): return int(tr.get("third_rival", -1))
+	var sl := tour_slots(int(tr.round)); var me := sl.find(0)
+	return int(sl[me ^ 1]) if me >= 0 else -1
+func _tour_npc_round(rnd: int, you_won: bool) -> void:
+	## Plays the rest of a round: the better player wins each match, with a little luck in it.
+	var tr: Dictionary = state.tour; var sl := tour_slots(rnd); var win := []; var r := RandomNumberGenerator.new(); r.seed = hash([int(tr.seed), rnd, 88])
+	for m in sl.size() / 2:
+		var a := int(sl[m * 2]); var b := int(sl[m * 2 + 1])
+		if a == 0 or b == 0: win.append(0 if you_won else (b if a == 0 else a))
+		else: win.append(a if float(tr.rate[a]) + r.randf() * 0.35 >= float(tr.rate[b]) + r.randf() * 0.35 else b)
+	tr.res[rnd] = win
+func tour_result(won: bool) -> Array:
+	## The match you just played is over: moves the bracket on and pays what was won. Returns the lines to show.
+	var tr: Dictionary = state.tour; var c: Dictionary = DB.TOURNEYS[int(tr.tier)]; var rnd := int(tr.round); var i := int(tr.tier)
+	var place_of := func(pl: int) -> void:
+		tr["over"] = true; tr["place"] = pl
+		var b: Dictionary = state.get("tour_best", {}); var old := tour_best(i)
+		if pl <= 3 and (old == 0 or pl < old): b[str(i)] = pl
+		state["tour_best"] = b
+		if pl == 1: state["cup_best"] = maxi(int(state.get("cup_best", -1)), mini(i, 2))
+	if bool(tr.third):
+		tr.res[3] = [0 if won else int(tr.third_rival)]
+		if won:
+			place_of.call(3); gain(int(c.prize[2])); toast.emit("Third place in the %s!" % String(c.name), "star")
+			return ["Third place in the %s." % String(c.name), "%s gold." % Coin.s(int(c.prize[2]))]
+		place_of.call(4); return ["Fourth in the %s." % String(c.name), "No prize this time."]
+	var rival := tour_rival(); _tour_npc_round(rnd, won)
+	if won:
+		if rnd < 2:
+			tr["round"] = rnd + 1; changed.emit()
+			return ["%s won." % String(DB.TOUR_ROUNDS[rnd]), "Next: the %s against %s." % [String(DB.TOUR_ROUNDS[rnd + 1]).to_lower(), String(tr.names[tour_rival()])]]
+		place_of.call(1); gain(int(c.prize[0]))
+		var pool := tour_zones(i); var bz: String = pool[hash([int(tr.seed), 5]) % pool.size()]
+		var inst := make_inst(roll_species(bz), 1, 3.0); inst.v = max(int(inst.v), int(c.v)); var card := make_card(inst)
+		toast.emit("You won the %s!" % String(c.name), "star"); changed.emit()
+		return ["Champion of the %s!" % String(c.name), "%s gold and a new card: %s." % [Coin.s(int(c.prize[0])), inst_name(card)]]
+	if rnd == 0: place_of.call(5); changed.emit(); return ["Out in the quarter-final.", "The buy-in is not refunded."]
+	if rnd == 1:                                                        # the two who lose their semi-finals play for third
+		_tour_npc_round(1, false); var fin: Array = tr.res[1]; var sl := tour_slots(1); var other := -1
+		for k in sl.size():
+			if int(sl[k]) != 0 and int(sl[k]) != rival and not fin.has(int(sl[k])): other = int(sl[k])
+		tr["third"] = true; tr["third_rival"] = other; _tour_npc_round(2, false); changed.emit()
+		return ["Beaten in the semi-final.", "You play %s for third place." % String(tr.names[other])]
+	place_of.call(2); gain(int(c.prize[1])); toast.emit("Second place in the %s!" % String(c.name), "star"); changed.emit()
+	return ["Second place in the %s." % String(c.name), "%s gold." % Coin.s(int(c.prize[1]))]
+func tour_zones(i: int) -> Array:
+	var c: Dictionary = DB.TOURNEYS[i]; var pool := []
+	for b in DB.BIOMES:
+		if int(biome_level.get(b, 1)) >= int(c.lo) and int(biome_level.get(b, 1)) <= int(c.hi): pool.append(b)
+	return pool if not pool.is_empty() else DB.BIOMES.duplicate()
+func tour_match() -> Dictionary:
+	## The match you are about to play, for RingWindow: the opponent's deck and play get better every round up the bracket.
+	var tr := tour(); var rnd := 1 if bool(tr.third) else int(tr.round); var rv := tour_rival()
+	return tour_cfg(int(tr.tier), rnd, String(tr.names[rv]), hash([int(tr.seed), rnd, rv, 7]), float(tr.rate[rv]), bool(tr.third), rv)
+func tour_cfg(i: int, rnd: int, who: String, sd: int, rate: float, third := false, look := 0) -> Dictionary:
+	## A match of tournament i in round rnd against `who`. A master of the Ring brings their own deck and way of playing.
+	var c: Dictionary = DB.TOURNEYS[i]; var pool := tour_zones(i); var bz: String = pool[absi(sd) % pool.size()]
+	var luck := float(c.luck) + float(DB.TOUR_STEP[1]) * rnd + rate * 0.5; var skill := minf(1.0, float(c.skill) + float(DB.TOUR_STEP[0]) * rnd + rate * 0.06)
+	var stage: String = "Match for third place" if third else String(DB.TOUR_ROUNDS[rnd])
+	return Ring.master({"name": who, "deck": Ring.npc_deck(bz, sd, luck), "skill": skill, "actor": "actors/" + ["trader", "merchant", "villager_a", "villager_b", "villager_c", "villager_d"][look % 6], "can_again": false,
+		"again_win": "Back to the bracket", "title": "%s: %s" % [String(c.name), stage.to_lower()], "tour": true,
+		"on_again": func(w): var hh = w.hud; hh.close_window(false); hh.open_tournament(),
+		"on_end": func(w: int) -> Array: return tour_result(w == 0)}, who, sd, luck)
+
 # ------------------------------------------------------------------ the Grand Card Hall: ten stages, each a fortune
 func hall_stage() -> int: return clampi(int(state.get("grand_hall", 0)), 0, DB.GRAND_HALL.size())
 func hall_has(n: int) -> bool: return hall_stage() >= n
@@ -4080,6 +4198,7 @@ func _new_day() -> void:
 	if not ops_news.is_empty(): news.emit("Deliveries are outside your shop door." if not crates().is_empty() else "Deliveries: " + String(ops_news[0]), "house")
 	for dd in DB.DISTRIBUTORS: order(String(dd.id))
 	state["cut"] = {}                                                 # trees and rocks are back
+	if tour_day(): news.emit("Tournament night at the Champions' Hall. Doors open at 5 pm.", "star")      # 1.2.0
 	var income := 0.0
 	for c in state.cards:
 		if c.get("show", false): income += card_value(c) * 0.03

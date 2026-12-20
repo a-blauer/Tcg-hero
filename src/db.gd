@@ -577,8 +577,26 @@ const SHOPS := {
 	"tavern": {"name": "The Gilded Hand", "what": "Tavern", "keeper": "Old Thrum", "hello": "Everyone in here plays cards. Sit down if you brought a deck.", "house": "city2_tavern", "at": [-27, -5], "actor": "actors/villager_d", "hue": 0.12},
 	"guild": {"name": "Heroes' Guild", "what": "Guild hall", "keeper": "Captain Dory", "hello": "Jobs are on the board. We pay when they are done.", "house": "city2_guild", "at": [-17, -10], "actor": "actors/villager_a", "hue": 0.55},
 	"rival": {"name": "Vellum & Vane", "what": "Rival card shop", "keeper": "Corvin Vane", "hello": "Still open? Good. I like having competition.", "house": "city2_rival", "at": [-11, 17], "actor": "actors/merchant", "hue": 0.78},
-	"stable": {"name": "Bridle & Barley", "what": "Mounts", "keeper": "Tobin Reed", "hello": "All saddle-broken. The dear ones are the quick ones.", "house": "npc_stall2_stable", "at": [10, 6], "actor": "actors/villager_b", "hue": 0.1}}
-const SHOP_ORDER := ["market", "bakery", "apoth", "smith", "outfit", "exchange", "tavern", "guild", "rival", "stable"]
+	"stable": {"name": "Bridle & Barley", "what": "Mounts", "keeper": "Tobin Reed", "hello": "All saddle-broken. The dear ones are the quick ones.", "house": "npc_stall2_stable", "at": [10, 6], "actor": "actors/villager_b", "hue": 0.1}
+	,"arena": {"name": "Champions' Hall", "what": "Tournaments", "keeper": "Steward Halvard", "hello": "Tournament night is every third day. Doors open at 5 pm.", "house": "city2_arena", "at": [35, -4], "actor": "actors/trader", "hue": 0.15}}
+const SHOP_ORDER := ["market", "bakery", "apoth", "smith", "outfit", "exchange", "tavern", "guild", "rival", "stable", "arena"]
+## 1.2.0: the tournaments at the Champions' Hall. Every third day, from 5 pm, eight players and one bracket: a quarter-final, a semi-final
+## and the final, with a match for third place between the two who lose their semi-finals. "prize" is gold for 1st, 2nd and 3rd; the
+## champion also takes a card of rarity "v". "need" is the deck strength asked at the desk; "skill" and "luck" are how the field plays and
+## how good its decks are in the first round (each round after is harder: TOUR_STEP); "lo".."hi" the zone levels its decks are drawn from.
+const TOUR_EVERY := 3
+const TOUR_HOUR := 17.0
+const TOUR_STEP := [0.09, 0.8]      # added to skill and to luck for every round you go up the bracket
+const TOURNEYS := [
+	{"name": "Local Open", "fee": 60, "need": 40, "prize": [420, 150, 75], "v": 2, "skill": 0.34, "luck": 1.2, "lo": 1, "hi": 3},
+	{"name": "Regional Cup", "fee": 200, "need": 65, "prize": [1500, 520, 260], "v": 3, "skill": 0.52, "luck": 2.4, "lo": 3, "hi": 6},
+	{"name": "Masters Cup", "fee": 600, "need": 90, "prize": [4800, 1700, 800], "v": 3, "skill": 0.70, "luck": 3.8, "lo": 5, "hi": 8},
+	{"name": "The Crown", "fee": 1500, "need": 108, "prize": [13000, 4600, 2200], "v": 4, "skill": 0.84, "luck": 5.0, "lo": 7, "hi": 10}]
+const TOUR_ROUNDS := ["Quarter-final", "Semi-final", "Final"]
+const TOUR_MASTERS := ["Lady Ashgrove", "Corvane of the Dunes", "Maelis, the Champion"]      # the three masters of the Ring (RING_MASTERS) enter the top two tournaments, and are the ones to beat
+const TOUR_NAMES := ["Pell the Farmhand", "Old Marrow", "Captain Ibis", "Sister Vane", "Thane Orrick", "The Glassmaker", "Maelis Thorn",
+	"Dunstan Reeve", "Ysolde Marsh", "Brannoc Hale", "Tamsin Quill", "Garrow Flint", "Ilse Vanterpool", "Rook Ashdown", "Mother Bracken", "Wendeline Frost", "Hob Tanner",
+	"Serah Lowe", "Kestrel Dane", "Old Jessamy", "Fenwick Starling", "Dame Orla Pike", "Barnaby Cole", "Liss the Dealer", "Varo Brightwater", "Hester Gale", "Mungo Thrice", "Anselm Wray"]
 ## The regulars at the Gilded Hand, weakest first: beat all six for Card sharp. [name, the island their deck comes from, skill, prize in gold, what they say]. 0.88.0: they sit at the tables on some days (TAVERN_PLAYERS); the prize column is no longer paid: the pot is.
 const REGULARS := [
 	["Jory the Pot-boy", "meadow", 0.2, 60, "I only know the meadow cards. Go easy."],
@@ -1023,7 +1041,7 @@ const JOURNAL := [
 	["study", "Fund a study", "Place Study Shelves and pay for a study."],
 	["bounty", "Take a bounty", "Finish a job from the Heroes' Guild on the square."],
 	["duel", "Play the Ring", "Sit down at a table in the Gilded Hand, the tavern on the square."],
-	["cup", "Enter the tournament", "Fill your deck of 20 cards. Fly to Champions' Isle and enter the Copper Cup."],
+	["cup", "Enter the tournament", "Fill your deck of 20 cards. Enter a tournament at the Champions' Hall. They run every third day from 5 pm."],
 	["mythic", "The big one", "Find a Mythic card."],
 	["relics", "Relic hunter", "Recover six relics. Every zone's boss guards one."],
 	["city", "Factory floor", "Grow the shop into a Factory."],

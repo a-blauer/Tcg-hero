@@ -717,8 +717,8 @@ func _gen_outside(bx: int, S: int) -> void:
 
 # ------------------------------------------------------------------ the city's shops, inside
 const HOUSE_SLOT := 48              # the first of the rooms kept for them, after the caves and ruins
-const HOUSE_SIZE := {"bakery": Vector2i(20, 10), "apoth": Vector2i(20, 10), "smith": Vector2i(20, 10), "outfit": Vector2i(20, 10), "exchange": Vector2i(22, 10), "tavern": Vector2i(24, 12), "guild": Vector2i(22, 11), "rival": Vector2i(20, 10)}      # 0.86.0: bigger rooms
-const HOUSE_FLOOR := {"bakery": "tile", "apoth": "tile", "smith": "workfloor"}
+const HOUSE_SIZE := {"bakery": Vector2i(20, 10), "apoth": Vector2i(20, 10), "smith": Vector2i(20, 10), "outfit": Vector2i(20, 10), "exchange": Vector2i(22, 10), "tavern": Vector2i(24, 12), "guild": Vector2i(22, 11), "rival": Vector2i(20, 10), "arena": Vector2i(30, 16)}      # 0.86.0: bigger rooms. 1.2.0: the Champions' Hall is the biggest
+const HOUSE_FLOOR := {"bakery": "tile", "apoth": "tile", "smith": "workfloor", "arena": "tile"}
 ## What stands in each, in tiles from the room's top-left corner: ["f", fixture, x, y], ["p", prop, x, y] (one tile), ["i", furniture, x, y] (its own size),
 ## or ["r", rug, x, y] (lies on the floor and can be walked over). The counter and its keeper are set for all of them; the middle of the room is kept clear from the door to the counter.
 const HOUSE_DRESS := {
@@ -736,6 +736,15 @@ const HOUSE_DRESS := {
 		["i", "in_table_tavern", 6, 7], ["i", "in_table_tavern", 19, 7], ["i", "in_table_tavern", 2, 9], ["i", "in_bench", 17, 10], ["p", "barrel", 23, 3], ["i", "in_plant", 0, 11], ["i", "in_plant", 23, 11]],
 	"guild": [["r", "rug_red", 9, 6], ["i", "in_chest", 1, 0], ["i", "in_chest", 2, 0], ["i", "in_banner", 7, 0], ["i", "in_banner", 14, 0], ["i", "in_weapons", 16, 0], ["i", "in_armor", 19, 0], ["i", "in_armor", 20, 0],
 		["i", "in_table_map", 2, 5], ["i", "in_trophy", 17, 5], ["i", "in_dummy", 19, 6], ["i", "in_dummy", 20, 8], ["i", "in_bench", 2, 9], ["i", "in_bench", 15, 9], ["i", "in_plant", 0, 10], ["i", "in_plant", 21, 10]],
+	# 1.2.0: the Champions' Hall: the desk under two bracket boards and the Ring's banners, the prizes on their podium, eight numbered tables
+	# in two blocks either side of the aisle, the final's table roped off on a red rug, and benches for those who came to watch
+	"arena": [["r", "rug_red", 19, 12], ["r", "rug_blue", 4, 12], ["i", "in_podium", 1, 0], ["i", "in_banner", 5, 0], ["i", "in_bracket", 7, 0], ["i", "in_banner", 12, 0], ["i", "in_banner_red", 17, 0],
+		["i", "in_bracket", 19, 0], ["i", "in_banner_red", 24, 0], ["i", "in_cardcase", 26, 0],
+		["i", "in_playtable", 2, 4], ["i", "in_playtable", 7, 4], ["i", "in_playtable", 2, 8], ["i", "in_playtable", 7, 8],
+		["i", "in_playtable", 18, 4], ["i", "in_playtable", 23, 4], ["i", "in_playtable", 18, 8], ["i", "in_playtable", 23, 8],
+		["i", "in_playtable", 20, 12], ["i", "in_rope", 19, 11], ["i", "in_rope", 23, 11], ["i", "in_rope", 18, 13], ["i", "in_rope", 24, 13], ["i", "in_trophy", 26, 12],
+		["i", "in_bench", 2, 12], ["i", "in_bench", 5, 12], ["i", "in_bench", 8, 12], ["i", "in_bench", 2, 14], ["i", "in_bench", 5, 14], ["i", "in_bench", 8, 14],
+		["i", "in_plant", 0, 15], ["i", "in_plant", 29, 15], ["i", "in_plant", 12, 15], ["i", "in_plant", 17, 15]],
 	"rival": [["r", "rug_blue", 8, 6], ["f", "card_press", 1, 0], ["i", "in_packs", 14, 0], ["i", "in_packs", 17, 0], ["i", "in_cardcase", 1, 4], ["i", "in_cardcase", 16, 4],
 		["i", "in_pedestal", 6, 6], ["i", "in_pedestal", 13, 6], ["i", "in_plant", 0, 9], ["i", "in_plant", 19, 9]]}
 ## Who else is in, besides the keeper: [x, y in tiles from the room's corner, the frame they stand in, turned the other way, and what they do: "work" at something, "look" along a shelf, or "" sitting still].
@@ -747,7 +756,11 @@ const HOUSE_FOLK := {
 	"exchange": [[2.5, 4.7, 34, false, "look"], [19.5, 7.7, 34, false, "look"], [6.5, 6.7, 34, false, "look"], [5.5, 8.9, 0, false, ""]],
 	"tavern": [[9.5, 3.9, 34, false, ""], [21.0, 1.4, 49, false, "work"]],      # 0.88.0: those at the tables are the players you can sit down with (TAVERN_SEATS)
 	"guild": [[3.0, 5.0, 0, false, ""], [5.0, 5.0, 0, false, ""], [19.5, 7.8, 49, false, "work"], [17.5, 6.7, 34, false, "look"], [3.5, 9.9, 0, false, ""]],
-	"rival": [[2.5, 5.7, 34, false, "look"], [17.5, 5.7, 34, false, "look"], [13.5, 7.7, 34, false, "look"]]}
+	"rival": [[2.5, 5.7, 34, false, "look"], [17.5, 5.7, 34, false, "look"], [13.5, 7.7, 34, false, "look"]],
+	# 1.2.0: two players at each of six tables, facing each other; a judge walking the aisle; people on the benches and at the bracket
+	"arena": [[2.2, 5.4, 17, false, ""], [4.8, 5.4, 17, true, ""], [7.2, 5.4, 17, false, ""], [9.8, 5.4, 17, true, ""], [2.2, 9.4, 17, false, ""], [4.8, 9.4, 17, true, ""],
+		[18.2, 5.4, 17, false, ""], [20.8, 5.4, 17, true, ""], [23.2, 9.4, 17, false, ""], [25.8, 9.4, 17, true, ""], [23.2, 5.4, 17, false, ""], [25.8, 5.4, 17, true, ""],
+		[13.0, 6.6, 34, false, "look"], [8.5, 2.0, 34, false, "look"], [21.5, 2.0, 34, true, "look"], [3.0, 12.8, 0, false, ""], [6.0, 12.8, 0, false, ""], [9.0, 14.8, 0, false, ""], [3.0, 14.8, 0, false, ""], [26.5, 14.0, 34, true, "look"]]}
 ## 0.88.0: the Gilded Hand's five tables, one player at each: [x, y where they sit, turned the other way, the table's top-left tile], in tiles from the room's corner.
 const TAVERN_SEATS := [[2.1, 5.4, false, 2, 4], [17.9, 5.4, true, 16, 4], [7.0, 8.4, false, 6, 7], [20.0, 8.4, false, 19, 7], [3.0, 10.4, false, 2, 9]]
 ## Where the fire is in each room, for its glow: in tiles from the room's corner (a back wall's hearth sits just above the first row).
@@ -756,7 +769,7 @@ const HOUSE_GLOW := {"bakery": [[10.0, -0.6]], "smith": [[10.0, -0.4]], "tavern"
 const LOT_SLOT := 56                # one room serves every property: it is laid out afresh for whichever you walk into
 func is_lot(id: String) -> bool: return id.begins_with("lot_")
 func lot_of(id: String) -> String: return id.substr(4)
-func house_slot(id: String) -> int: return LOT_SLOT if is_lot(id) else HOUSE_SLOT + houses().find(id)
+func house_slot(id: String) -> int: return LOT_SLOT if is_lot(id) else (LOT_SLOT + 1 if id == "arena" else HOUSE_SLOT + houses().find(id))      # (the ninth room would land on the properties' slot)
 func house_name(id: String) -> String:
 	if not is_lot(id): return String(DB.SHOPS[id].name)
 	var st: Dictionary = G.lot(lot_of(id)); var kind := String(st.get("kind", ""))

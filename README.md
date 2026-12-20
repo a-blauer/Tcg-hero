@@ -234,6 +234,15 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.2.0: Tournament night, and a real card table.**
+- **The Champions' Hall.** A new building at the east end of East Street, the biggest front in town. Walk in: a registration desk under two bracket boards, eight numbered tables with players at them, the final's table roped off on a red rug, the three prizes on a podium, benches for spectators. The old tournament isle is closed and nothing flies there.
+- **Tournament night.** Every third day, doors at 5 pm. The morning news tells you when it is tonight.
+- **A bracket of eight.** Quarter-final, semi-final, final. Win and you move up. Each round the opponent plays better and carries a better deck. Lose your semi-final and you play the other beaten semi-finalist for third place. The desk shows the whole bracket with your road through it lit.
+- **Buy-ins and prizes.** Four tournaments: Local Open (6 gold in; 42, 15 and 8 for 1st, 2nd and 3rd), Regional Cup (20; 150, 52, 26), Masters Cup (60; 480, 170, 80) and The Crown (150; 1300, 460, 220). The champion also wins a card. Finish first or second to open the next one up. Cups won on the old isle count.
+- **The card table.** The game of the Ring is now played on a card table that takes the whole screen: a plain felt mat on walnut, three wide lanes with space between them and a marked place for one card a side, a framed seat for each player, candles, and the rival's deck face down by their seat. Lanes are a third taller than before, so creatures no longer overlap the lane above. How to play and the close key are in the top corner.
+- **Cards in play.** Every creature you play stands on its own card, laid in its place: the edge in its rarity's color, the face in its owner's color, attack and health set in its corners. The card stays put while the creature fights.
+- **Small things.** Spirit is counted in cut crystals. Your hand lies on a strip of felt on your side of the table. Both players' names are over their seats.
+
 **Changes in 1.1.3: Zones with shape and mood.**
 - **Stands and glades.** Open country is no longer sown evenly. Trees grow in thick stands with darker ground under them, and between the stands are open glades of grass and flowers. Zones without many trees get rock fields, crystal fields or ice fields instead.
 - **Set pieces.** Every zone has five of its own, strewn through the open country: stone circles, orchards and ruined cottages in Greenmeadow; fairy rings and woodcutters' camps in Thornwood; oases, pillared ruins and wrecked caravans in the desert; ice-spike rings, cairns with prayer flags and fishing holes in Frostreach; graveyards and hex circles in the swamp; crystal rings and diggings in the Highlands; and so on. The ground round each is kept clear.

@@ -489,16 +489,65 @@ def shop(w, h, lv):
     meta['glass'] = boxes
     return img, lit, meta
 
-CELLS = ['city2_guild', 'city2_exchange', 'city2_tavern', 'city2_bakery', 'city2_smith', 'city2_apoth', 'city2_outfit', 'city2_rival',
+# ------------------------------------------------------------------------------------------------ the Champions' Hall (1.2.0)
+def arena(w, h):
+    """The tournament hall: the biggest front in town. A long marble hall under a red roof, a tall pavilion in the middle with a gilt cup in
+    its pediment and a round window under it, a great double door up five steps between columns, the two colors of the Ring (blue and red)
+    hung in long banners either side, and a flag at each end of the roof."""
+    sc, gy = base(w, h, 71); cx = w // 2
+    x0, x1 = 6, w - 6; wt = gy - 56
+    wall_stone(sc, x0, wt, x1, gy + 1, 'marble', st=3, course=6, block=(12, 18), seed=71, eave=2, mortar=True)
+    plinth(sc, x0, x1, gy, 5, 'stone', 3)
+    rtop = wt - 30
+    roof_front(sc, x0 - 3, x1 + 3, wt - 1, rtop, 'cloth_red', 3, 'tiles', 'hip', seed=72)
+    cornice(sc, x0 - 3, x1 + 3, wt - 2, 'marble', 4)
+    quoins(sc, x0, wt + 2, gy - 4, 'marble', 4); quoins(sc, x1 - 4, wt + 2, gy - 4, 'marble', 4)
+    # the pavilion: taller than the wings, a pediment with the cup in it, a round window under that
+    px0, px1 = cx - 34, cx + 34; pt = wt - 22
+    wall_stone(sc, px0, pt, px1, gy + 1, 'marble', st=4, course=6, block=(12, 18), seed=73, eave=0, mortar=True)
+    sc.box(px1 - 5, pt, px1, gy - 4, 'marble', 2)
+    cornice(sc, px0 - 3, px1 + 3, pt - 2, 'marble', 4)
+    ped = sc.poly([(px0 - 4, pt - 2), (cx, pt - 28), (px1 + 4, pt - 2)]); sc.fill(ped, 'marble', 3)
+    for (x, y) in AK.line_pts(px0 - 5, pt - 2, cx, pt - 29): sc.px(x, y, 'marble', 5); sc.px(x, y + 1, 'marble', 4)
+    for (x, y) in AK.line_pts(cx, pt - 29, px1 + 5, pt - 2): sc.px(x, y, 'marble', 2); sc.px(x, y + 1, 'marble', 3)
+    sc.box(cx - 4, pt - 19, cx + 4, pt - 13, 'gold', 4); sc.box(cx - 3, pt - 13, cx + 3, pt - 11, 'gold', 3)                # the cup: bowl,
+    sc.box(cx - 1, pt - 11, cx + 1, pt - 8, 'gold', 3); sc.box(cx - 3, pt - 8, cx + 3, pt - 6, 'gold', 4)                   # stem and foot,
+    sc.px(cx - 6, pt - 18, 'gold', 4); sc.px(cx - 6, pt - 17, 'gold', 3); sc.px(cx - 5, pt - 16, 'gold', 3)                 # and its two handles
+    sc.px(cx + 6, pt - 18, 'gold', 3); sc.px(cx + 6, pt - 17, 'gold', 2); sc.px(cx + 5, pt - 16, 'gold', 2); sc.px(cx - 3, pt - 18, 'gold', 5)
+    sc.vline(cx, pt - 40, pt - 29, 'iron', 3); flag(sc, cx + 1, pt - 40, 'gold', 12)
+    round_window(sc, cx, pt + 12, 7, frame='gold', fst=4)
+    # the porch: four columns, the great door between the middle two, five steps up to it
+    for k, x in enumerate((px0 + 3, px0 + 18, px1 - 23, px1 - 8)):
+        sc.box(x, pt + 24, x + 5, gy - 4, 'marble', 4); sc.box(x, pt + 24, x + 2, gy - 4, 'marble', 5); sc.vline(x + 5, pt + 24, gy - 4, 'marble', 2)
+        sc.box(x - 1, pt + 22, x + 6, pt + 25, 'marble', 5); sc.box(x - 1, gy - 6, x + 6, gy - 4, 'marble', 5)
+    sc.box(px0, pt + 19, px1, pt + 22, 'marble', 5); sc.hline(px0, px1, pt + 22, 'marble', 2)
+    dw = 22; dx = cx - dw // 2
+    door(sc, dx, gy - 36, dw, 32, 'cloth_blue', 2, frame='gold', fst=3, arch=True, planks=False, panel=True, step=None)
+    sc.vline(cx - 1, gy - 32, gy - 5, 'cloth_blue', 1); sc.vline(cx, gy - 32, gy - 5, 'cloth_blue', 3)
+    sc.px(cx - 3, gy - 18, 'gold', 5); sc.px(cx + 2, gy - 18, 'gold', 5)
+    for k in range(5): sc.box(dx - 16 + k * 3, gy - 4 + k, dx + dw + 16 - k * 3, gy + 1, 'marble', 5 - (k % 2))
+    lantern(sc, dx - 7, gy - 30); lantern(sc, dx + dw + 6, gy - 30)
+    # the wings: tall arched windows, and the Ring's two colors in long banners
+    for x in (14, 30, w - 38, w - 22):
+        window(sc, x, wt + 10, 9, 28, frame='marble', fst=4, arch=True, sill='marble', cross=True)
+        sc.px(x + 4, wt + 8, 'gold', 4); sc.px(x + 5, wt + 8, 'gold', 4)
+    banner(sc, 43, wt + 6, 32, 'cloth_blue'); banner(sc, w - 50, wt + 6, 32, 'cloth_red')
+    banner(sc, px0 + 9, pt + 4, 16, 'cloth_blue'); banner(sc, px1 - 16, pt + 4, 16, 'cloth_red')
+    for fx_, cl in ((x0 + 6, 'cloth_blue'), (x1 - 8, 'cloth_red')):
+        sc.vline(fx_, rtop - 16, rtop + 4, 'iron', 3); flag(sc, fx_ + 1, rtop - 16, cl, 10)
+    img, lit, boxes = finish(sc, shadow=(w / 2.0, gy + 1.5, w / 2.0 - 2, 2.4))
+    return img, lit, {'glass': boxes, 'door': [0, -2]}
+
+CELLS = ['city2_guild', 'city2_exchange', 'city2_tavern', 'city2_bakery', 'city2_smith', 'city2_apoth', 'city2_outfit', 'city2_rival', 'city2_arena',
          'npc_stall2_market', 'npc_stall2_stable'] + ['shop_%d' % k for k in range(1, 9)]
 
 def build(cell, w, h):
     if cell.startswith('shop_'): return shop(w, h, int(cell.split('_')[1]))
     if cell.startswith('npc_stall2_'): return stall(w, h, cell.split('_')[-1])
     return {'city2_guild': guild, 'city2_exchange': exchange, 'city2_tavern': tavern, 'city2_bakery': bakery, 'city2_smith': smith,
-            'city2_apoth': apoth, 'city2_outfit': outfit, 'city2_rival': rival}[cell](w, h)
+            'city2_apoth': apoth, 'city2_outfit': outfit, 'city2_rival': rival, 'city2_arena': arena}[cell](w, h)
 
 if __name__ == '__main__':
     import sys
     from art92_cityout_atlas import install
-    install(CELLS, build, sheet_name='cityout_shops', only=sys.argv[1:] or None)
+    install(CELLS, build, sheet_name='cityout_shops', only=sys.argv[1:] or None, new={'city2_arena': (184, 150, 11, 5)})      # 1.2.0: the Champions' Hall is a new cell

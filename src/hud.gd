@@ -247,6 +247,7 @@ func open_trade(biome: String, fee: float) -> void: open(TradeWindow.new(self, b
 func open_shop(id: String) -> void:
 	## One of the shops on the city square.
 	if world.player.riding: world.player.dismount()                  # you get down to talk to a shopkeeper
+	if id == "arena": open_tournament(); return                        # 1.2.0: the steward's desk at the Champions' Hall
 	if id in ["market", "exchange"]: open(TradeWindow.new(self, String(G.state.start_biome), 0.0, "goods" if id == "market" else "cards"))
 	else: open(BuildingWindow.new(self, {"shop": id, "uid": -1, "lvl": 1, "type": ""}))
 func set_place_hint(why: String) -> void:
@@ -435,7 +436,7 @@ func _process(dt: float) -> void:
 	var shop: bool = world.in_shop() or world.in_house() != ""; var under: bool = not world.zone.is_empty() and not shop; var in_town: bool = shop or world.town.near_hall(p.position)
 	var isle: String = world.isle_at(p.position) if world.zone.is_empty() else ""; var b: String = world.biome_at(p.position)
 	var music := "music_night" if G.is_night() else ("music_day_warm" if isle in ["desert", "volcanic", "barrens", "steppe"] else ("music_day_cold" if isle in ["tundra", "crystal"] else "music_day"))
-	if window is RingWindow or isle == "arena": music = "music_ring"
+	if window is RingWindow or world.in_house() == "arena": music = "music_ring"
 	elif boss_box.visible: music = "music_boss"
 	elif under: music = "music_dungeon"
 	elif in_town: music = "music_town"

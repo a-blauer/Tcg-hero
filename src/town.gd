@@ -160,11 +160,7 @@ func build_all() -> void:
 		var c: Vector2i = world.centers[b]
 		# the zones are wild country: nothing stands in them but a blimp station, to be found. Trade is done at home, in the city.
 		if world.stations.has(b): _dock(b)
-	for nm in ["arena", "vault"]: _dock(nm)
-	var ac: Vector2i = world.centers["arena"]
-	_npc_building("arena", ac + Vector2i(-4, -7))
-	var st := Sprite2D.new(); st.texture = DB.t("actors/trader"); st.hframes = 17; st.vframes = 3; st.offset = Vector2(0, -17); st.frame = 17; st.position = Vector2((ac.x + 0.5) * T, (ac.y - 2.6) * T); world.ents.add_child(st)
-	things.append({"pos": st.position, "r": 30.0, "text": "Talk to the tournament steward", "cb": world.hud.open_tournament})
+	_dock("vault")                                                      # 1.2.0: the tournaments moved into town (the Champions' Hall): nothing flies to the old isle, and nobody is on it
 	_dock("home"); _build_city()
 	room = ShopRoom.new(); room.world = world; room.z_index = -10; world.add_child(room)
 	front = ShopFront.new(); front.world = world; world.add_child(front); front.rebuild()

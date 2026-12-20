@@ -32,7 +32,8 @@ const SITES := {      # 0.85.0: every shop its own building, twice the size, all
 	"outfit": ["city2_outfit", 24, 5],
 	"market": ["npc_stall2_market", -13, 6],
 	"stable": ["npc_stall2_stable", 10, 6],
-	"rival": ["city2_rival", -11, 17]}
+	"rival": ["city2_rival", -11, 17],
+	"arena": ["city2_arena", 35, -4]}      # 1.2.0: the Champions' Hall, at the east end of East Street, its doors on the street
 
 ## What stands on the greens and the square, placed by hand: [prop, x, y, tiles wide, tiles deep].
 const DECOR := [      # 0.85.0: what was in the way of the bigger shops was moved or taken up
@@ -42,7 +43,7 @@ const DECOR := [      # 0.85.0: what was in the way of the bigger shops was move
 	["tree_blossom0", -28, 6, 1, 1], ["tree_blossom0", -22, 11, 1, 1], ["tree_blossom0", -28, 14, 1, 1], ["tree_blossom0", -19, 14, 1, 1], ["bench", -24, 14, 2, 1],
 	["hay_bale", -29, 10, 1, 1], ["tree_oak0", -11, 12, 1, 1], ["tree_maple0", -5, 13, 1, 1], ["flowerbed", -8, 11, 2, 1], ["well", -12, 15, 1, 1],
 	["lamp", -3, 11, 1, 1], ["lamp", 2, 11, 1, 1], ["tree_oak0", 27, -3, 1, 1], ["tree_maple0", 28, 0, 1, 1], ["bench", 20, 11, 2, 1],
-	["tree_oak1", 25, 13, 1, 1], ["well", 28, 12, 1, 1], ["lamp", 26, -11, 1, 1], ["crate", 25, -10, 1, 1], ["crate", 25, -9, 1, 1],
+	["tree_oak1", 25, 13, 1, 1], ["well", 28, 12, 1, 1], ["banner_coast", 34, 0, 1, 1], ["banner_meadow", 46, 0, 1, 1], ["lamp", 37, 4, 1, 1], ["lamp", 43, 4, 1, 1], ["lamp", 26, -11, 1, 1], ["crate", 25, -10, 1, 1], ["crate", 25, -9, 1, 1],
 	["tree_oak0", 29, -9, 1, 1], ["tree_oak0", 12, 12, 1, 1], ["tree_blossom0", 12, 16, 1, 1], ["lamp", 2, 20, 1, 1], ["lamp", -3, 20, 1, 1],
 	["bench", -24, -9, 2, 1], ["barrel", -20, -10, 1, 1], ["tree_blossom0", -26, 12, 1, 1], ["tree_blossom0", -20, 12, 1, 1], ["flowerbed", 24, 11, 2, 1],
 	["flowerbed", 27, 11, 2, 1], ["crate", 26, -5, 1, 1], ["crate", 26, -4, 1, 1], ["banner_crystal", 17, -12, 1, 1]]      # 0.92.0: fountain_square: the square's own, bigger fountain with a lamp either side (only its basin is in the way)
@@ -103,6 +104,8 @@ static func footpaths() -> Dictionary:
 			var x0 := roundi(float(col[0]) + float(col[1]) * sin((y - 1) * float(col[2]) + float(col[3])) + 0.7 * sin((y - 1) * 0.47 + float(col[3])))
 			lay.call(Vector2i(x, y))
 			if y > -24 and x != x0: lay.call(Vector2i(x0, y))
+	for hx in range(33, 48):                                          # (not under the Champions' Hall)
+		for hy in range(-8, 1): _foot.erase(Vector2i(hx, hy))
 	return _foot
 
 static func street(dx: int, dy: int) -> bool: return ground(dx, dy) != "meadow"
@@ -120,7 +123,7 @@ static func gardens() -> Array:
 	## The ground behind the houses of the four outer lanes: Rect2i each, for trees and flowerbeds. Never the shops, never the greens.
 	return [Rect2i(-47, -27, 14, 7), Rect2i(-29, -27, 13, 7), Rect2i(-11, -27, 22, 7), Rect2i(17, -27, 13, 7), Rect2i(35, -27, 13, 7),
 		Rect2i(-47, 28, 14, 8), Rect2i(-29, 28, 13, 8), Rect2i(-11, 28, 22, 8), Rect2i(17, 28, 13, 8), Rect2i(35, 28, 13, 8),
-		Rect2i(-47, -11, 9, 11), Rect2i(-47, 5, 9, 15), Rect2i(39, -11, 9, 11), Rect2i(39, 5, 9, 15)]
+		Rect2i(-47, -11, 9, 11), Rect2i(-47, 5, 9, 15), Rect2i(39, -11, 9, 4), Rect2i(39, 5, 9, 15)]      # (1.2.0: the Champions' Hall took the south of the north-east garden)
 
 static func houses(seed_v: int, taken: Array) -> Array:
 	## The houses in sight: [{id, tx, ty, face, tw, th}]. Inside the quarter they stand only along the outer lanes, one row to a lane, each

@@ -1,66 +1,127 @@
 class_name TournamentWindow
 extends GameWindow
-## The steward's table on Champions' Isle: three cups, three matches each, one loss and you are out.
+## 1.2.0: the steward's desk at the Champions' Hall. Before you enter: the four tournaments, what each costs and pays, and when the doors
+## open. Once you are in: tonight's bracket, drawn as a bracket (eight, four, two, the champion), with your road through it lit, the
+## prizes beside it, and the match you play next.
 
-const CUPS := [
-	{"name": "Copper Cup", "fee": 40, "need": 50, "prize": 400, "v": 2, "skill": 0.45, "luck": 1.5, "lo": 1, "hi": 3, "rivals": ["Pell the Farmhand", "Old Marrow", "Captain Ibis"]},
-	{"name": "Silver Cup", "fee": 150, "need": 80, "prize": 1500, "v": 3, "skill": 0.7, "luck": 3.0, "lo": 3, "hi": 6, "rivals": ["Sister Vane", "Thane Orrick", "The Glassmaker"]},
-	{"name": "Gold Cup", "fee": 500, "need": 105, "prize": 5000, "v": 4, "skill": 0.95, "luck": 5.0, "lo": 6, "hi": 9, "rivals": ["Lady Ashgrove", "Corvane of the Dunes", "Maelis, the Champion"]}]
+const BW := 384.0
+const BH := 214.0
+var board: Control
+var slot_rects := {}                 # "round:place" -> where that name is drawn on the board (for the tests)
 
 func _init(h) -> void:
-	hud = h; frame("The tournament", 604, 0); rebuild()
-
-func won() -> int: return int(G.state.get("cup_best", -1))
+	hud = h; frame("Champions' Hall", 612, 0); rebuild()
 
 func refresh() -> void:
-	## The deck you would bring across the top; the three cups side by side beneath it, each with its prize, its three opponents and what stands in the way.
-	var deck := G.ring_deck(); var pw := Ring.deck_power(G.deck_cards().slice(0, 8)); var full := deck.size() >= Ring.DECK      # strength is still told by your eight best-placed creatures, as the cups were set by
-	body.add_child(UIKit.page_head("Champions' Isle", "Three Ring matches in a row. Lose one and you are out for the day.", [["%d/%d" % [deck.size(), Ring.DECK], "Deck"], [str(pw), "Strength"], ["%d/3" % (won() + 1), "Cups won"]]))
-	if not full: body.add_child(UIKit.label("A tournament deck needs all twenty cards: creatures, spells and utility together. Open your cards (%s) and fill it." % G.key_name("cards"), "Red", true))
-	var row := UIKit.hbox(6); row.size_flags_vertical = Control.SIZE_EXPAND_FILL; body.add_child(row)
-	for i in CUPS.size():
-		var c: Dictionary = CUPS[i]; var done: bool = won() >= i
-		var why := ""
-		if i > won() + 1: why = "Win the %s first." % CUPS[i - 1].name
-		elif not full: why = "Needs a full deck of %d cards." % Ring.DECK
-		elif pw < int(c.need): why = "Needs deck strength %d. Yours is %d. Use stronger creatures and rarer forms." % [c.need, pw]
-		elif int(G.state.get("cup_day", {}).get(str(i), -1)) == int(G.state.day): why = "You were knocked out today. Come back tomorrow."
-		elif G.funds() < Coin.q(int(c.fee)): why = "You are %s gold short of the entry fee." % Coin.s((int(c.fee) - G.funds()))
-		var pc := PanelContainer.new(); pc.theme_type_variation = "CardOn" if why == "" else "Card"; pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL; pc.custom_minimum_size.y = 196; row.add_child(pc)
-		var col := UIKit.vbox(3); pc.add_child(col)
-		var head := UIKit.hbox(4); col.add_child(head); var cup := UIKit.icon_rect("star"); cup.modulate = [Color("d08a52"), Color("d8dde6"), Color("ffd24a")][i]; cup.size_flags_vertical = Control.SIZE_SHRINK_CENTER; head.add_child(cup)
-		head.add_child(UIKit.label(String(c.name), "Title")); head.add_child(UIKit.spacer())
-		head.add_child(UIKit.chip("Won", "Good") if done else (UIKit.chip("Open", "Warn") if why == "" else UIKit.chip("Locked", "")))
-		var figs := UIKit.hbox(4); col.add_child(figs); figs.add_child(UIKit.stat(Coin.s(int(c.prize)), "gold prize")); figs.add_child(UIKit.stat(["Common", "Uncommon", "Rare", "Epic", "Mythic"][int(c.v)], "card prize")); figs.add_child(UIKit.stat(Coin.s(int(c.fee)), "entry fee"))
-		col.add_child(HSeparator.new()); col.add_child(UIKit.label("Opponents", "Caption"))
-		for ri in 3: col.add_child(UIKit.label("%d. %s" % [ri + 1, String(c.rivals[ri])], "Soft"))
-		col.add_child(UIKit.label("Deck strength %d or more" % int(c.need), "Caption"))
+	if G.tour().is_empty(): _lobby()
+	else: _bracket()
+
+# ---------------------------------------------------------------- before you enter
+func _lobby() -> void:
+	var deck := G.ring_deck(); var pw := Ring.deck_power(G.deck_cards().slice(0, 8)); var days := G.tour_in()
+	var when := "Tonight" if days == 0 else ("Tomorrow" if days == 1 else "In %d days" % days)
+	body.add_child(UIKit.page_head("Tournament night", "Every third day. Doors open at 5 pm.", [[when, "Next"], ["%d/%d" % [deck.size(), Ring.DECK], "Deck"], [str(pw), "Strength"]]))
+	var note := "Eight players, one bracket. Win three matches to be champion. Each round is harder."
+	if days == 0 and not G.tour_open(): note = "Tonight. Doors open at 5 pm. It is %s now." % G.clock_text()
+	body.add_child(UIKit.label(note, "Soft"))
+	var row := UIKit.hbox(5); row.size_flags_vertical = Control.SIZE_EXPAND_FILL; body.add_child(row)
+	for i in DB.TOURNEYS.size():
+		var c: Dictionary = DB.TOURNEYS[i]; var why := G.tour_why(i); var best := G.tour_best(i)
+		var pc := PanelContainer.new(); pc.name = "Tour%d" % i; pc.theme_type_variation = "CardOn" if why == "" else "Card"; pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL; pc.custom_minimum_size.y = 150; row.add_child(pc)
+		var col := UIKit.vbox(2); pc.add_child(col)
+		var head := UIKit.hbox(3); col.add_child(head); var cup := UIKit.icon_rect("star"); cup.modulate = [Color("d08a52"), Color("d8dde6"), Color("ffd24a"), Color("b48cff")][i]; cup.size_flags_vertical = Control.SIZE_SHRINK_CENTER; head.add_child(cup)
+		var nm := UIKit.label(String(c.name), "Title"); nm.clip_text = true; nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; head.add_child(nm)
+		col.add_child(UIKit.chip(["", "Champion", "Finalist", "Third place"][best], "Good") if best > 0 else UIKit.chip("Open" if G.tour_unlocked(i) else "Locked", "Warn" if G.tour_unlocked(i) else ""))
+		var fr := UIKit.hbox(3); col.add_child(fr); fr.add_child(UIKit.label("Buy-in", "Soft")); fr.add_child(UIKit.spacer()); fr.add_child(UIKit.label("%s gold" % Coin.s(int(c.fee)), "Title"))
+		col.add_child(HSeparator.new())
+		for k in 3:
+			var pr := UIKit.hbox(3); col.add_child(pr); pr.add_child(UIKit.label(["1st", "2nd", "3rd"][k], "Soft")); pr.add_child(UIKit.spacer()); pr.add_child(UIKit.label(Coin.s(int(c.prize[k])), "Gold" if k == 0 else ""))
+		col.add_child(UIKit.label("1st: + %s card. Strength %d." % [["common", "uncommon", "rare", "epic", "mythic"][int(c.v)], int(c.need)], "Caption", true))
 		var gap := UIKit.spacer(); gap.size_flags_vertical = Control.SIZE_EXPAND_FILL; col.add_child(gap)
-		if why != "": col.add_child(UIKit.label(why, "Red", true))
-		var b := UIKit.button("Enter again" if done else "Enter", func(): _enter(i), "Primary" if why == "" else "Small"); b.disabled = why != ""; col.add_child(b)
+		if why != "": var wl := UIKit.label(why, "Red", true); wl.name = "Why"; col.add_child(wl)
+		var b := UIKit.button("Enter", func(): _enter(i), "Primary" if why == "" else "Small"); b.name = "Enter"; b.disabled = why != ""; col.add_child(b)
 
 func _enter(i: int) -> void:
-	var c: Dictionary = CUPS[i]
-	if not G.pay({"gold": int(c.fee)}): return
-	G.state.stats["cups"] = int(G.state.stats.get("cups", 0)) + 1; G.flag("cup"); G.add_rep(50); Sfx.play("level_up", 0.6)
-	var hh = hud; hh.close_window(false); hh.open(RingWindow.new(hh, TournamentWindow.match_cfg(i, 0)))
+	if G.tour_enter(i): Sfx.play("level_up", 0.6); rebuild()
+	else: Sfx.play("error")
 
-static func match_cfg(i: int, round_: int) -> Dictionary:
-	var c: Dictionary = CUPS[i]; var pool := []
-	for b in DB.BIOMES:
-		if G.biome_level.get(b, 1) >= int(c.lo) and G.biome_level.get(b, 1) <= int(c.hi): pool.append(b)
-	if pool.is_empty(): pool = DB.BIOMES.duplicate()
-	var b: String = pool[hash([G.state.seed, G.state.day, i, round_]) % pool.size()]
-	var deck := Ring.npc_deck(b, hash([G.state.seed, G.state.day, i, round_, 7]), float(c.luck) + round_ * 0.6)
-	var stage: String = ["First match", "Semi-final", "Final"][round_]
-	return Ring.master({"name": c.rivals[round_], "deck": deck, "skill": min(1.0, float(c.skill) + round_ * 0.08), "actor": "actors/trader", "can_again": false, "again_win": "Next match", "title": "%s, %s" % [c.name, stage.to_lower()],
-		"on_again": func(w): var hh = w.hud; hh.close_window(false); hh.open(RingWindow.new(hh, TournamentWindow.match_cfg(i, round_ + 1))),
-		"on_end": func(w: int) -> Array:
-			if w != 0:
-				var cd: Dictionary = G.state.get("cup_day", {}); cd[str(i)] = int(G.state.day); G.state["cup_day"] = cd
-				return ["%s: out of the %s." % [stage, c.name], "The entry fee is not refunded."]
-			if round_ < 2: return ["%s won. %s is next." % [stage, c.rivals[round_ + 1]]]
-			G.gain(int(c.prize)); G.state["cup_best"] = max(int(G.state.get("cup_best", -1)), i)
-			var inst := G.make_inst(G.roll_species(b), 1, 3.0); inst.v = max(int(inst.v), int(c.v)); var card := G.make_card(inst)
-			G.toast.emit("You won the %s!" % c.name, "star")
-			return ["The %s is yours!" % c.name, "%s gold and a new card: %s." % [Coin.s(c.prize), G.inst_name(card)]]}, String(c.rivals[round_]), hash([G.state.seed, G.state.day, i, round_, 7]), float(c.luck) + round_ * 0.6)
+# ---------------------------------------------------------------- the bracket
+func _bracket() -> void:
+	var tr := G.tour(); var c: Dictionary = DB.TOURNEYS[int(tr.tier)]; var rv := G.tour_rival()
+	var stage := "Over" if bool(tr.over) else ("For third place" if bool(tr.third) else String(DB.TOUR_ROUNDS[int(tr.round)]))
+	body.add_child(UIKit.page_head(String(c.name), "Tonight's bracket.", [[stage, "Round"], [Coin.s(int(c.fee)), "Buy-in"], ["%d" % Ring.deck_power(G.deck_cards().slice(0, 8)), "Strength"]]))
+	var row := UIKit.hbox(6); row.size_flags_vertical = Control.SIZE_EXPAND_FILL; body.add_child(row)
+	var well := PanelContainer.new(); well.theme_type_variation = "Well"; row.add_child(well)
+	board = Control.new(); board.name = "Bracket"; board.custom_minimum_size = Vector2(BW, BH); board.draw.connect(_draw_board); well.add_child(board)
+	var side := UIKit.vbox(3); side.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(side)
+	side.add_child(UIKit.section("Prizes"))
+	for k in 3:
+		var pr := UIKit.hbox(4); side.add_child(pr); var won_it: bool = bool(tr.over) and int(tr.place) == k + 1
+		var med := UIKit.icon_rect("star"); med.modulate = [Color("ffd24a"), Color("d8dde6"), Color("d08a52")][k]; med.size_flags_vertical = Control.SIZE_SHRINK_CENTER; pr.add_child(med)
+		pr.add_child(UIKit.label(["1st", "2nd", "3rd"][k], "Gold" if won_it else "")); pr.add_child(UIKit.spacer()); pr.add_child(UIKit.label("%s gold" % Coin.s(int(c.prize[k])), "Gold" if won_it else "Soft"))
+	side.add_child(UIKit.label("The champion also wins a %s card." % ["Common", "Uncommon", "Rare", "Epic", "Mythic"][int(c.v)].to_lower(), "Caption", true))
+	side.add_child(HSeparator.new())
+	if bool(tr.over):
+		var pl := int(tr.place)
+		side.add_child(UIKit.section("Your night")); side.add_child(UIKit.label(["", "Champion!", "Second place.", "Third place.", "Fourth. No prize.", "Out in the quarter-final."][mini(pl, 5)], "Gold" if pl <= 3 else "Soft", true))
+		side.add_child(UIKit.label("The next tournament night is in %d days." % DB.TOUR_EVERY, "Caption", true))
+	else:
+		side.add_child(UIKit.section("Your next match")); var who := UIKit.label(String(tr.names[rv]), "Title"); who.clip_text = true; side.add_child(who)
+		var rnd := 1 if bool(tr.third) else int(tr.round)
+		side.add_child(UIKit.label(["Plays a steady game.", "Seldom makes a mistake.", "The best deck here tonight."][rnd] if not bool(tr.third) else "The other beaten semi-finalist.", "Soft", true))
+		var gap := UIKit.spacer(); gap.size_flags_vertical = Control.SIZE_EXPAND_FILL; side.add_child(gap)
+		var pb := UIKit.button("Play the %s" % ("match for third" if bool(tr.third) else String(DB.TOUR_ROUNDS[int(tr.round)]).to_lower()), _play, "Primary"); pb.name = "Play"; side.add_child(pb)
+
+func _play() -> void:
+	var hh = hud; var cfg := G.tour_match(); hh.close_window(false); hh.open(RingWindow.new(hh, cfg))
+
+func _name_of(tr: Dictionary, pl: int) -> String: return "" if pl < 0 else String(tr.names[pl])
+
+func _draw_board() -> void:
+	## Eight names down the left, then four, two, and the champion's plate; lines joining each pair to where its winner goes. Your own name
+	## is gold wherever it stands; a beaten player's name is dimmed.
+	var tr := G.tour(); slot_rects = {}
+	if tr.is_empty(): return
+	var f: Font = DB.fonts["Jersey10-Regular"]; var cw := 86.0; var ch := 17.0; var colx := [4.0, 100.0, 196.0, 292.0]
+	var ink := Color("1a1220"); var line := Color("8a7a5c"); var lost := {}
+	for rnd in 3:                                                    # who is out: everyone in a played round who did not go through
+		var sl := G.tour_slots(rnd); var win: Array = tr.res[rnd]
+		if win.size() == sl.size() / 2:
+			for pl in sl:
+				if int(pl) >= 0 and not win.has(int(pl)): lost[int(pl)] = true
+	for i in 4: board.draw_string(f, Vector2(colx[i], 11), ["Quarter-finals", "Semi-finals", "Final", "Champion"][i], HORIZONTAL_ALIGNMENT_CENTER, cw, 16, Color("cdbf9c"))
+	var ys := []
+	for rnd in 4:
+		var sl := G.tour_slots(rnd) if rnd < 3 else ((tr.res[2] as Array).duplicate() if (tr.res[2] as Array).size() == 1 else [-1]); var n := sl.size(); var col_y := []
+		for k in n:
+			var y := 0.0
+			if rnd == 0: y = 18.0 + k * 22.0 + (5.0 if k % 2 == 1 else 0.0) - (0.0 if k % 2 == 1 else 0.0) + floorf(k / 2.0) * 2.0
+			else: y = (float(ys[rnd - 1][k * 2]) + float(ys[rnd - 1][k * 2 + 1])) / 2.0
+			col_y.append(y)
+			var r := Rect2(colx[rnd], y, cw, ch); var pl := int(sl[k]); slot_rects["%d:%d" % [rnd, k]] = r
+			var me := pl == 0; var out: bool = lost.has(pl) and not (rnd == 3)
+			if rnd > 0 and rnd < 3 and pl >= 0 and (tr.res[rnd] as Array).size() == sl.size() / 2 and not (tr.res[rnd] as Array).has(pl): out = true
+			elif rnd < 3 and pl >= 0 and ((tr.res[rnd] as Array).size() != sl.size() / 2 or (tr.res[rnd] as Array).has(pl)): out = false      # still standing in this round
+			var bg := Color("3a2a1c") if pl < 0 else ((Color("4a3a1c") if out else Color("6a4a12")) if me else (Color("2c2430") if out else Color("4a3626")))
+			if rnd == 3 and pl >= 0: bg = Color("8a6410")
+			board.draw_rect(r, ink); board.draw_rect(r.grow(-1), bg)
+			if me and not out: board.draw_rect(r, Color("ffd24a"), false, 1.0)
+			var nm := _name_of(tr, pl); var colr := (Color("a8946a") if out else Color("ffe9a8")) if me else (Color("8a8090") if out else Color("f4ead2"))
+			if nm == "": nm = "…" if rnd < 3 else "?"; colr = Color("8a7a5c")
+			var fs := 16
+			while fs > 10 and f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > cw - 6.0: fs -= 1
+			if f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > cw - 6.0: nm = nm.split(" ")[0]
+			board.draw_string(f, r.position + Vector2(3, 12), nm, HORIZONTAL_ALIGNMENT_LEFT, cw - 6.0, fs, colr)
+			if rnd > 0:                                                 # the two it came from, joined to it
+				var a := float(ys[rnd - 1][k * 2]) + ch / 2.0; var b := float(ys[rnd - 1][k * 2 + 1]) + ch / 2.0; var x0: float = colx[rnd - 1] + cw; var xm := x0 + 5.0
+				var lc := Color("ffd24a") if (me and rnd <= 3) else line
+				board.draw_line(Vector2(x0, a), Vector2(xm, a), line, 1.0); board.draw_line(Vector2(x0, b), Vector2(xm, b), line, 1.0); board.draw_line(Vector2(xm, a), Vector2(xm, b), line, 1.0)
+				board.draw_line(Vector2(xm, y + ch / 2.0), Vector2(colx[rnd], y + ch / 2.0), lc, 1.0)
+		ys.append(col_y)
+	# the match for third place, under the final
+	var ty := BH - 24.0; board.draw_string(f, Vector2(colx[2], ty - 3.0), "Third place", HORIZONTAL_ALIGNMENT_CENTER, cw, 16, Color("cdbf9c"))
+	var third := ""
+	if (tr.res[3] as Array).size() == 1: third = "You" if int(tr.res[3][0]) == 0 else String(tr.names[int(tr.res[3][0])])
+	elif bool(tr.third): third = "You or %s" % String(tr.names[int(tr.third_rival)]).split(" ")[0]
+	var r3 := Rect2(colx[2], ty, cw + 96.0, ch); board.draw_rect(r3, ink); board.draw_rect(r3.grow(-1), Color("6a4a12") if third == "You" else Color("3a2a1c")); slot_rects["third"] = r3
+	board.draw_string(f, r3.position + Vector2(3, 12), third if third != "" else "The two beaten semi-finalists", HORIZONTAL_ALIGNMENT_LEFT, r3.size.x - 6.0, 16 if third != "" else 13, Color("ffe9a8") if third == "You" else Color("cdbf9c"))

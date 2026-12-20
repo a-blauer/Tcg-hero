@@ -15,9 +15,10 @@ CARDC = [('rarity_mythic', 2), ('rarity_rare', 2), ('rarity_epic', 2), ('rarity_
 F = {}
 
 
+FOOT = {}
 def furn(name, tw, th, h):
     def deco(fn):
-        v = Vox(tw, th, h); fn(v); F[name] = v; return fn
+        v = Vox(tw, th, h); fn(v); F[name] = v; FOOT[name] = (tw, th); return fn
     return deco
 
 
@@ -455,6 +456,61 @@ def _(v):
     v.box(4, 10, 29, 12, 11, 30, ('gold', 3), flat=True); v.box(6, 10, 21, 10, 11, 26, ('gold', 3), flat=True)
 
 
+# ------------------------------------------------------------------ 1.2.0: the Champions' Hall
+def cup(v, cx, cy, z, col):
+    v.cyl(cx, cy, 2.4, z, z + 1, col); v.box(int(cx) - 1, int(cy) - 1, z + 1, int(cx) + 1, int(cy) + 1, z + 4, col); v.ell(cx, cy, z + 7, 3.6, 3.0, 3.6, col)
+    v.cut(int(cx) - 5, int(cy) - 5, z + 9, int(cx) + 5, int(cy) + 5, z + 12); v.cyl(cx, cy, 3.0, z + 9, z + 10, shade(col, 1))
+
+
+@furn('in_playtable', 3, 2, 20)
+def _(v):
+    """A tournament table: a green playmat ruled down the middle, a deck at each end, cards laid out on both sides, a numbered marker, two stools."""
+    table(v, 8, 6, 40, 26, 11)
+    v.box(10, 8, 11, 38, 24, 12, ('cloth_green', 3), flat=True); v.box(23, 8, 11, 25, 24, 12, ('cloth_green', 2), flat=True)
+    v.box(10, 8, 11, 38, 9, 12, ('gold', 3), flat=True); v.box(10, 23, 11, 38, 24, 12, ('gold', 3), flat=True)
+    v.box(11, 10, 12, 14, 15, 15, ('cloth_blue', 3)); v.box(34, 17, 12, 37, 22, 15, ('cloth_red', 3))
+    for i, (x, y) in enumerate(((16, 10), (16, 17), (27, 10), (27, 17), (31, 10))): card(v, x, y, 12, CARDC[i % len(CARDC)])
+    v.box(23, 6, 11, 25, 8, 18, BRASS); v.box(21, 6, 16, 27, 7, 20, PAPER, flat=True)
+    stool(v, 3, 16, seat=('cloth_blue', 3)); stool(v, 45, 16, seat=('cloth_red', 3))
+
+
+@furn('in_bracket', 4, 1, 42)
+def _(v):
+    """The bracket board: eight names down the left, four, two, and the champion's plate in gold on the right, on a dark board under a gilt rail."""
+    for x in (6, 56): v.box(x, 7, 0, x + 2, 10, 12, WD); v.box(x - 2, 5, 0, x + 4, 12, 2, WD)
+    v.box(2, 8, 12, 62, 10, 39, WD); v.box(4, 10, 14, 60, 11, 37, ('ink', 3), flat=True); v.box(1, 7, 39, 63, 11, 41, ('gold', 3))
+    for z in (34, 32, 29, 27, 24, 22, 19, 17): v.box(6, 11, z, 17, 12, z + 1, PAPER, flat=True)
+    for z in (33, 28, 23, 18): v.box(22, 11, z, 32, 12, z + 1, PAPER, flat=True)
+    for z in (30, 20): v.box(37, 11, z, 47, 12, z + 1, PAPER, flat=True)
+    v.box(51, 11, 24, 59, 12, 27, ('gold', 4), flat=True)
+    for (x, z0, z1) in ((19, 32, 35), (19, 27, 30), (19, 22, 25), (19, 17, 20), (34, 28, 34), (34, 18, 24), (49, 20, 31)): v.box(x, 11, z0, x + 1, 12, z1, ('stone', 3), flat=True)
+
+
+@furn('in_counter_arena', 4, 1, 28)
+def _(v):
+    """The registration desk: marble, the Ring's blue and red cloth across its front with a gilt cup between them, the entry ledger, a cup, a lamp."""
+    v.box(1, 3, 0, 63, 14, 12, ('marble', 3)); v.box(0, 2, 12, 64, 15, 15, OAK)
+    v.box(6, 13, 2, 29, 15, 11, ('cloth_blue', 3)); v.box(35, 13, 2, 58, 15, 11, ('cloth_red', 3)); v.box(30, 14, 3, 34, 15, 10, ('gold', 3), flat=True)
+    v.box(8, 5, 15, 24, 12, 16, ('leather', 2)); v.box(9, 6, 16, 23, 11, 17, ('ui_paper', 4)); v.rod((22, 8, 17), (26, 5, 22), .5, ('cloth_white', 4))
+    cup(v, 38, 8, 15, ('gold', 3)); lamp(v, 54, 8, 15, ('cloth_red', 3))
+
+
+@furn('in_podium', 3, 1, 34)
+def _(v):
+    """The prizes on show: three marble steps, first in the middle and highest, with a gold cup, a silver and a bronze."""
+    v.box(1, 3, 0, 15, 14, 9, ('marble', 3)); v.box(17, 3, 0, 31, 14, 15, ('marble', 4)); v.box(33, 3, 0, 47, 14, 6, ('marble', 3))
+    v.box(21, 14, 5, 27, 15, 11, ('gold', 3), flat=True); v.box(5, 14, 2, 11, 15, 6, ('stone', 4), flat=True); v.box(37, 14, 1, 43, 15, 4, ('clay', 3), flat=True)
+    cup(v, 24, 8, 15, ('gold', 3)); cup(v, 8, 8, 9, ('stone', 4)); cup(v, 40, 8, 6, ('clay', 3))
+
+
+@furn('in_banner_red', 1, 1, 36)
+def _(v):
+    """The Ring's red banner on a pole, to hang across the hall from the blue."""
+    v.cyl(8, 9, 3, 0, 2, ('iron', 3)); v.box(7, 8, 2, 9, 10, 34, ('wood', 2)); v.box(2, 8, 32, 14, 10, 33, BRASS)
+    for z in range(12, 32): hw = 5 if z > 16 else max(1, 5 - (16 - z)); v.box(8 - hw, 10, z, 8 + hw, 11, z + 1, ('cloth_red', 3))
+    v.box(4, 10, 29, 12, 11, 30, ('gold', 3), flat=True); v.box(6, 10, 21, 10, 11, 26, ('gold', 3), flat=True)
+
+
 # ------------------------------------------------------------------ the workshops
 @furn('in_bales', 2, 1, 20)
 def _(v):
@@ -524,7 +580,7 @@ def hide_rug(w=40, h=32):
 
 
 LIGHT_KIND = {'in_counter_bakery': 'lamp', 'in_counter_apoth': 'lamp', 'in_counter_smith': 'lamp', 'in_counter_outfit': 'lamp', 'in_counter_exchange': 'lamp',
-              'in_counter_guild': 'lamp', 'in_counter_tavern': 'candle', 'in_cauldron': 'glowshroom', 'in_table_map': 'candle', 'in_alchemy': 'candle'}
+              'in_counter_guild': 'lamp', 'in_counter_arena': 'lamp', 'in_counter_tavern': 'candle', 'in_cauldron': 'glowshroom', 'in_table_map': 'candle', 'in_alchemy': 'candle'}
 
 
 # ==================================================================== packing into this task's band
@@ -536,6 +592,8 @@ def main():
         if k in LIGHT_KIND and 'glow' in info:
             gx, gy, n = info['glow']; lights[k] = {'light': LIGHT_KIND[k], 'lx': int(round(gx)), 'ly': int(round(gy - info['top']))}
     for k, fn in RUGS.items(): items[k] = fn()
+    for k in F:                                                       # a new piece gets its entry here
+        if k not in props: props[k] = {'x': 0, 'y': 0, 'w': 1, 'h': 1, 'solid': True, 'harvest': None, 'hp': 0, 'sway': False, 'glow': False, 'foot': [FOOT[k][0], FOOT[k][1]], 'tw': FOOT[k][0], 'th': FOOT[k][1]}
     missing = [k for k in props if (k.startswith('in_') or k.startswith('rug_')) and k not in items]
     assert not missing, missing
     need = BAND[1]

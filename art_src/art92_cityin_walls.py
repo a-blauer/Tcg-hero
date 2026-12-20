@@ -11,7 +11,7 @@ import os, json, random, math
 import numpy as np
 from art92_cityin_vox import Vox, M, mid, shade, look, PAL, RAMPS, report, report_line, P, PREVIEW, Image
 
-ROOMS = {'bakery': 20, 'apoth': 20, 'smith': 20, 'outfit': 20, 'exchange': 22, 'tavern': 24, 'guild': 22, 'rival': 20, 'works': 18}
+ROOMS = {'bakery': 20, 'apoth': 20, 'smith': 20, 'outfit': 20, 'exchange': 22, 'tavern': 24, 'guild': 22, 'rival': 20, 'works': 18, 'arena': 30}
 H = 74                 # model height (the picture keeps the bottom 72 rows: the wall's face and the top of its cap)
 WD, OAK, PINE, IRON, BRASS, PAPER = ('wood_dark', 2), ('wood', 3), ('wood_light', 2), ('iron', 3), ('brass', 4), ('ui_paper', 4)
 
@@ -311,9 +311,26 @@ def works(w):
     w.lamp(120, 50); w.lamp(230, 50)
 
 
+def arena(w):
+    """1.2.0: the Champions' Hall: pale dressed stone, a gilt cup on a blue shield in the middle, long banners in the two players' colors
+    (blue and red, turn about) down the whole wall, and high windows between them."""
+    w.face('stone', 'stone_warm'); v = w.v; cx = w.X(244)
+    v.ell(cx, 4, 42, 14, 2, 16, ('cloth_blue', 3)); v.box(cx - 14, 2, 42, cx + 14, 5, 58, ('cloth_blue', 3))        # the shield
+    v.box(cx - 7, 5, 46, cx + 7, 7, 55, ('gold', 3)); v.box(cx - 5, 5, 42, cx + 5, 7, 46, ('gold', 3)); v.box(cx - 2, 5, 36, cx + 2, 7, 42, ('gold', 2)); v.box(cx - 6, 5, 33, cx + 6, 7, 36, ('gold', 3))   # the cup: bowl, stem, foot
+    v.box(cx - 10, 5, 49, cx - 7, 7, 53, ('gold', 2)); v.box(cx + 7, 5, 49, cx + 10, 7, 53, ('gold', 2)); v.box(cx - 6, 6, 53, cx + 6, 7, 54, ('gold', 5), flat=True)
+    for k, px in enumerate((40, 112, 184, 304, 376, 448)):                                                     # the banners
+        x = w.X(px); c = ('cloth_blue', 3) if k % 2 == 0 else ('cloth_red', 2); v.box(x - 8, 2, 62, x + 8, 4, 63, BRASS)
+        for z in range(20, 62):
+            hw = 7 if z > 27 else (7 - (27 - z))
+            if hw > 0: v.box(x - hw, 3, z, x + hw, 4, z + 1, c)
+        v.box(x - 7, 3, 57, x + 7, 4, 58, ('gold', 3)); v.box(x - 2, 3, 38, x + 2, 4, 48, ('gold', 3)); v.box(x - 4, 3, 44, x + 4, 4, 46, ('gold', 3))
+    for px in (76, 148, 340, 412): w.window(px, 50, 18, 10)
+    w.lamp(76, 40); w.lamp(148, 40); w.lamp(212, 46); w.lamp(276, 46); w.lamp(340, 40); w.lamp(412, 40)
+
+
 def build(name, night):
     w = Wall(ROOMS[name], night)
-    {'bakery': bakery, 'apoth': apoth, 'smith': smith, 'outfit': outfit, 'exchange': exchange, 'tavern': tavern, 'guild': guild, 'rival': rival, 'works': works}.get(name, generic)(w)
+    {'bakery': bakery, 'apoth': apoth, 'smith': smith, 'outfit': outfit, 'exchange': exchange, 'tavern': tavern, 'guild': guild, 'rival': rival, 'works': works, 'arena': arena}.get(name, generic)(w)
     return w
 
 
