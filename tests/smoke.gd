@@ -2141,7 +2141,7 @@ func _plain_ui() -> void:
 	# ---- the Ring: its buttons sit inside the table
 	var rw9 := RingWindow.new(hud, TradeWindow.town_match("meadow")); hud.open(rw9); await wait(0.4); fit("the ring")
 	var fb9: Rect2 = Rect2(rw9.b_fight.position, rw9.b_fight.size); var ub9: Rect2 = Rect2(rw9.b_undo.position, rw9.b_undo.size)
-	check(ub9.end.y <= RingWindow.TH and fb9.end.y <= ub9.position.y and fb9.position.y >= 236.0 and not fb9.intersects(rw9.hand_rect(0)), "the Ring's Fight and Undo buttons sit inside the table, clear of the hand (%s, %s)" % [str(fb9), str(ub9)])
+	check(ub9.end.y <= RingWindow.TH and fb9.end.y <= ub9.position.y and fb9.position.x >= RingWindow.BOARD.end.x and ub9.end.y <= RingWindow.TRAY and not rw9.fore_rect().intersects(fb9) and not rw9.fore_rect().intersects(ub9) and not fb9.intersects(rw9.hand_rect(0)), "the Ring's Fight and Undo buttons sit beside the field, clear of the cards and the hand (%s, %s)" % [str(fb9), str(ub9)])
 	hud.close_window(false)
 	# ---- the Exchange: keeper, stock, and the chosen card with its price on the button
 	hud.open_shop("exchange"); await wait(0.25); fit("exchange, nothing chosen")
@@ -6097,7 +6097,7 @@ func _ring88() -> void:
 			rw.b_fight.pressed.emit(); rounds += 1
 		await wait(0.05)
 	Engine.time_scale = 1.0; rw.log_text = true; await wait(0.2); await look.call("the result"); await shot("ring88_over")
-	check(rw.phase == "over" and rw.result != "" and dragged >= 3 and rw.b_done.visible and Rect2(0, 0, RingWindow.TW, RingWindow.TH).encloses(rw.over_r) and Rect2(rw.b_done.position, rw.b_done.size).end.y <= rw.over_r.end.y and bad.is_empty() and rw.spill.is_empty(), "a whole match plays out through the table (%s after %d turns, %d creatures dragged into lanes), and the result fits its plate" % [rw.result, rounds, dragged])
+	check(rw.phase == "over" and rw.result != "" and dragged >= 3 and rw.b_done.visible and Rect2(0, 0, RingWindow.TW, RingWindow.TH).encloses(rw.over_r) and Rect2(rw.b_done.position, rw.b_done.size).end.y <= rw.over_r.end.y and bad.is_empty() and rw.spill.is_empty(), "a whole match plays out through the table (%s after %d turns, %d creatures dragged into lanes), and the result fits its plate (%s %s %s)" % [rw.result, rounds, dragged, str(bad.slice(0, 4)), str(rw.spill.slice(0, 4)), str(rw.over_r)])
 	fit("the Ring, the result"); hud.close_window(false)
 	G.state.cards = keep_cards; G.state.player.deck = keep_deck; G.state.player["spell_deck"] = keep_sd; G.recalc()
 func _anims88() -> void:

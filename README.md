@@ -234,6 +234,15 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.2.1: The card table, stood on end.**
+- **A vertical field.** The rival plays along the top of the table and you along the bottom, with three lanes running between you and a brass rail across the middle. Both players sit on the left beside their own row; the decks, Fight and Undo are on the right.
+- **Cards on the table.** A creature in play is its real card lying in its place, not a small figure. Its attack and health are written over the card's own when they change, and what it carries hangs down its right edge.
+- **Your hand.** The hand lies along the near edge with the top of each card showing. The card under the pointer rises whole.
+- **Playing a card.** The card flies from the hand to its place, lands with a thump, and rings out in its rarity's color with dust thrown up around it. Rare cards and better land in turning rays of light. The rival's cards turn face up on the way down.
+- **Spells.** A spell is shown in the middle of the table, lit in its color, then burns away as its effect begins.
+- **Fighting.** A card lifts and lunges at what it strikes. A card that is hit shakes and flashes. A card that falls tips over, greys and cracks before it goes.
+- **The table.** A carved walnut table with a quilted mat bound in gilt, a recessed and bracketed place for each card, a medallion with crossed swords on the rail, a tray for each deck, sockets for cards that stay in play, and candles, coins and dice on the near edge. Dust drifts in the candlelight.
+
 **Changes in 1.2.0: Tournament night, and a real card table.**
 - **The Champions' Hall.** A new building at the east end of East Street, the biggest front in town. Walk in: a registration desk under two bracket boards, eight numbered tables with players at them, the final's table roped off on a red rug, the three prizes on a podium, benches for spectators. The old tournament isle is closed and nothing flies there.
 - **Tournament night.** Every third day, doors at 5 pm. The morning news tells you when it is tonight.

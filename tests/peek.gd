@@ -3239,6 +3239,32 @@ func _ready() -> void:
 		hud.open_menu("Map"); await wait(0.5); await shot("map_meadow_legend"); hud.close_window()
 	if want("cards"):
 		hud.open_menu("Cards"); await wait(0.3); hud.window.sel_card = int(G.state.cards[2].uid); hud.window.rebuild(); await wait(0.3); await shot("cards"); hud.window.sel_card = int(G.state.cards[5].uid); hud.window.rebuild(); await wait(0.3); await shot("cards2"); hud.close_window()
+	if want("ringfx"):                                               # 1.2.1: cards being played and striking, caught mid-air
+		var rf := RingWindow.new(hud, TradeWindow.town_match("meadow")); hud.open(rf); await wait(1.8)
+		for _w in 40:
+			if rf.phase == "you": break
+			await wait(0.2)
+		for l in [1, 0, 2]:
+			for i in rf.s.hand[0].size():
+				if not Ring.is_spell(rf.s.hand[0][i]) and Ring.can_summon(rf.s, 0, i, l) == "":
+					rf._commit(i, [0, l]); await wait(0.16); await shot("ringfx_fly%d" % l); await wait(0.2); await shot("ringfx_land%d" % l); await wait(0.8); break
+		await shot("ringfx_board"); rf.fight_hover = true; await wait(0.2); await shot("ringfx_order"); rf.fight_hover = false
+		rf._fight()
+		for k in 12: await wait(0.17); await shot("ringfx_fight%d" % k)
+		for _w in 60:
+			if rf.phase == "you": break
+			await wait(0.2)
+
+		for sk in Ring.SPELLS:
+			if String(Ring.SPELLS[sk].on) == "foe" and String(Ring.SPELLS[sk].kind) == "spell": rf.s.hand[0].append({"spell": String(sk)}); break
+		rf._sync(); await wait(0.5)
+		for i in rf.s.hand[0].size():
+			if Ring.is_spell(rf.s.hand[0][i]) and rf.phase == "you":
+				var tg: Array = Ring.targets(rf.s, 0, rf.s.hand[0][i])
+				if tg.is_empty(): continue
+				rf.s.spirit[0] = 10; rf._commit(i, tg[0]); await wait(0.3); await shot("ringfx_spell_a"); await wait(0.25); await shot("ringfx_spell_b"); await wait(0.2); await shot("ringfx_spell_c"); break
+		rf.hover_card = 0; await wait(0.3); await shot("ringfx_hover")
+		hud.close_window(false); await wait(0.2)
 	if want("ring"):
 		var rw := RingWindow.new(hud, TradeWindow.town_match("meadow")); hud.open(rw); await wait(1.6); await shot("ring_start")
 		if OS.get_cmdline_user_args().has("--long"):                 # the longest names there are, four in the hand and then five

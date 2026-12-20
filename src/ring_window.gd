@@ -7,24 +7,22 @@ extends GameWindow
 ## button. A card is dragged onto its place (or clicked, then its place); while it is held, where it can go glows, everything else is dimmed,
 ## and what it would do is shown on the table before you let go. Every spell has its own effect on the table, for both players.
 
-const TW := 640.0                   # 1.2.0: the table takes the whole screen, so the lanes have room around them
+const TW := 640.0                   # 1.2.0: the table takes the whole screen
 const TH := 360.0
-const TOP := 22.0                   # the rival's row along the top
-const TRAY := 246.0                 # 0.88.0: where your side of the table begins: spirit, hand, Fight
-const LANE_Y := [44.0, 108.0, 172.0]
-const LANE_H := 54.0
-const STAND := 46.0                 # how far down its lane a creature stands
-const LANE_X0 := 108.0
-const LANE_X1 := 532.0
-const FELT_Y := 28.0
-const FEET := 138.0                 # where the two players stand
-const SLOT_X := [212.0, 428.0]
-const TAMER_X := [54.0, 586.0]
+const TOP := 20.0                   # the rival's row along the top
+const TRAY := 272.0                 # where your hand begins
+const LANE_X := [208.0, 320.0, 432.0]       # 1.2.1: the field runs up and down: three lanes side by side,
+const ROW_Y := [162.0, 28.0]                # your row of cards along the bottom of it and the rival's along the top
+const MID_Y := 146.0                # the rail between the two rows
+const BOARD := Rect2(150, 23, 340, 248)
+const SEAT_X := 74.0                # both players stand on the left, each beside their own row
+const SIDE_X := 504.0               # the right-hand column: the decks, Fight, Undo
 const MID := 320.0
-const HAND_X := 114.0
-const HAND_W := 412.0
-const SPIRIT_R := Rect2(4, 250, 104, 106)
-const OVER := Rect2(TW / 2 - 160, 56, 320, 150)      # the plate a finished match is told on
+const HAND_X := 136.0
+const HAND_W := 368.0
+const HAND_Y := 288.0               # a card in the hand shows its top; under the pointer it rises whole
+const SPIRIT_R := Rect2(4, 279, 124, 77)
+const OVER := Rect2(TW / 2 - 160, 70, 320, 150)
 const GLASS := Color(0.09, 0.07, 0.12, 0.94)
 const INK := Color("1a1220")
 const MINE := Color("8ac0ff")
@@ -67,6 +65,7 @@ var b_again: Button
 var b_done: Button
 var b_help: Button
 var b_close: Button
+var fx_lag := 0.0             # 1.2.1: added to the delay of every effect started while it is set (a card is shown first)
 var top_right := TW - 100.0      # where the rival's row ends and the two keys in the corner begin
 # ---- 0.88.0
 var fx := []              # spell and strike effects on the table, ticked in _process: {"k" kind, "t" time (below 0: still waiting), "d" length, "a", "b", "col", "spell"}
@@ -130,17 +129,16 @@ func _init(h, config: Dictionary) -> void:
 	_start()
 
 func _place_buttons() -> void:
-	## 0.88.0: Fight and Undo stack in the right-hand corner of your side, Fight large and on top; above them, what a fight would do.
-	var uh: float = b_undo.get_combined_minimum_size().y
-	b_undo.size = Vector2(106, uh); b_undo.position = Vector2(TW - 110, TH - 4 - uh)
-	var fh: float = clampf(b_undo.position.y - 4.0 - (TRAY + 44.0), b_fight.get_combined_minimum_size().y, 40.0)
-	b_fight.size = Vector2(106, fh); b_fight.position = Vector2(TW - 110, b_undo.position.y - 4.0 - fh)
-	b_close.size = Vector2(18, 18); b_close.position = Vector2(TW - 21, 2)
-	var hw: float = b_help.get_combined_minimum_size().x; b_help.size = Vector2(hw, 18); b_help.position = Vector2(b_close.position.x - 4 - hw, 2); top_right = b_help.position.x - 5.0
+	## 1.2.1: Fight sits at the right-hand end of the rail between the rows; under it what a fight would do, then Undo.
+	var fh: float = maxf(b_fight.get_combined_minimum_size().y, 30.0); var uh: float = b_undo.get_combined_minimum_size().y
+	b_fight.size = Vector2(130, fh); b_fight.position = Vector2(SIDE_X, roundf(MID_Y + 1.0 - fh / 2.0))
+	b_undo.size = Vector2(130, uh); b_undo.position = Vector2(SIDE_X, fore_rect().end.y + 4.0)
+	b_close.size = Vector2(18, 18); b_close.position = Vector2(TW - 20, 1)
+	var hw: float = b_help.get_combined_minimum_size().x; b_help.size = Vector2(hw, 18); b_help.position = Vector2(b_close.position.x - 3 - hw, 1); top_right = b_help.position.x - 5.0
 	var ah: float = maxf(b_again.get_combined_minimum_size().y, b_done.get_combined_minimum_size().y)
 	b_again.size = Vector2(124, ah); b_again.position = Vector2(TW / 2 - 128, OVER.end.y - 10 - ah); b_done.size = Vector2(124, ah); b_done.position = Vector2(TW / 2 + 4, OVER.end.y - 10 - ah)
 
-func fore_rect() -> Rect2: return Rect2(TW - 110, TRAY + 4, 106, maxf(20.0, b_fight.position.y - TRAY - 8.0))
+func fore_rect() -> Rect2: return Rect2(SIDE_X, b_fight.position.y + b_fight.size.y + 4.0, 130, 34)
 
 func _header(h: HBoxContainer) -> void:
 	pass
@@ -249,30 +247,29 @@ func _finish() -> void:
 	b_done.visible = true
 	var n := 0
 	for line in rewards: n += wrap_text(String(line), OVER.size.x - 24.0, F10, 16).size()
-	var ah: float = b_done.size.y; var oh: float = clampf(74.0 + n * 13.0 + 6.0 + ah + 10.0, 120.0, TH - 30.0); over_r = Rect2(OVER.position.x, clampf(135.0 - oh / 2.0, 26.0, TH - 4.0 - oh), OVER.size.x, oh)
+	var ah: float = b_done.size.y; var oh: float = clampf(74.0 + n * 13.0 + 6.0 + ah + 10.0, 120.0, TH - 30.0); over_r = Rect2(OVER.position.x, clampf(MID_Y - oh / 2.0, 26.0, TH - 4.0 - oh), OVER.size.x, oh)
 	b_again.position.y = over_r.end.y - 10 - ah; b_done.position.y = b_again.position.y
 	if not b_again.visible: b_done.position.x = TW / 2 - b_done.size.x / 2
 
 # ------------------------------------------------------------------ geometry
-func unit_pos(side: int, lane: int) -> Vector2: return Vector2(SLOT_X[side], LANE_Y[lane] + STAND)
-func _unit_mid(side: int, lane: int) -> Vector2:
-	## Where blows and spells land on a creature: its field model's "hit" point (data/field.json, 0.92.0), or the middle of the old drawing.
-	var d = _unit_at(side, lane)
-	if d != null and CardPic.has_field(String(d.card.sp)): return unit_pos(side, lane) + CardPic.field_point(String(d.card.sp), "hit", side == 1)
-	return unit_pos(side, lane) + Vector2(0, -20)
-func _unit_box(side: int, lane: int) -> Rect2: return Rect2(unit_pos(side, lane) + Vector2(-40, -50), Vector2(80, 55))
-func _hero_at(side: int) -> Vector2: return Vector2(TAMER_X[side], FEET - 27)
-func _row_at(side: int) -> Vector2: return Vector2(TAMER_X[side], FEET + 72)
-func _pool_at(side: int) -> Vector2: return Vector2(44, TRAY + 66) if side == 0 else Vector2(rv_pool_x, 10)
-func _hand_at(side: int) -> Vector2: return Vector2(HAND_X + HAND_W / 2.0, TRAY + 52) if side == 0 else Vector2(rv_hand_x, 10)
-func _deck_at(side: int) -> Vector2: return Vector2(30, TH - 12) if side == 0 else Vector2(TAMER_X[1], 46)
+func slot_rect(side: int, lane: int) -> Rect2: return Rect2(LANE_X[lane] - HAND_CW / 2.0, ROW_Y[side], HAND_CW, HAND_CH)      # where a card lies: side 0 is yours
+func unit_pos(side: int, lane: int) -> Vector2: return Vector2(LANE_X[lane], ROW_Y[side] + 58.0)      # the foot of its picture
+func _unit_mid(side: int, lane: int) -> Vector2: return Vector2(LANE_X[lane], ROW_Y[side] + 36.0)     # the middle of its picture: where blows and spells land
+func _unit_box(side: int, lane: int) -> Rect2: return slot_rect(side, lane)
+func _hero_at(side: int) -> Vector2: return Vector2(SEAT_X, ROW_Y[side] + 34.0)
+func _row_at(side: int) -> Vector2: return Vector2(MID, ROW_Y[side] + HAND_CH / 2.0)
+func _far(side: int) -> float: return (ROW_Y[0] + HAND_CH + 6.0) if side == 0 else (ROW_Y[1] - 5.0)      # the far edge of that player's half
+func _fwd(side: int) -> Vector2: return Vector2(0, -1) if side == 0 else Vector2(0, 1)                 # towards the other player
+func _pool_at(side: int) -> Vector2: return Vector2(66, 318) if side == 0 else Vector2(rv_pool_x, 10)
+func _hand_at(side: int) -> Vector2: return Vector2(MID, 332) if side == 0 else Vector2(rv_hand_x, 10)
+func _deck_at(side: int) -> Vector2: return Vector2(613, 246) if side == 0 else Vector2(613, 47)
 func hand_rect(i: int) -> Rect2:
-	## Up to seven cards: side by side while they fit, fanned over one another when they do not (the one under the pointer is drawn whole, on
-	## top). 0.88.0: the hand sits in the middle of your side, centered.
+	## Up to seven cards: side by side while they fit, fanned over one another when they do not. 1.2.1: the hand lies along the near edge
+	## with the top of each card showing; the card under the pointer, or picked up, rises whole.
 	var n: int = s.hand[0].size(); var w := HAND_CW; var step: float = minf(w + 5.0, (HAND_W - w) / maxf(1.0, n - 1.0))
 	var total: float = step * maxf(0.0, n - 1.0) + w; var x0: float = HAND_X + roundf((HAND_W - total) / 2.0)
-	return Rect2(x0 + roundf(i * step), TRAY + 5 - (8 if i == sel_card else (4 if i == hover_card else 0)), w, HAND_CH)
-func lane_rect(l: int) -> Rect2: return Rect2(LANE_X0, LANE_Y[l], MID - LANE_X0, LANE_H)
+	return Rect2(x0 + roundf(i * step), (TH - HAND_CH - 3.0) if (i == sel_card or i == hover_card) else HAND_Y, w, HAND_CH)
+func lane_rect(l: int) -> Rect2: return slot_rect(0, l).grow(4)
 func _unit_at(side: int, lane: int):
 	for id in disp:
 		var d: Dictionary = disp[id]
@@ -361,7 +358,7 @@ func _aim_at(hi: int, pos: Vector2) -> Array:
 	var card: Dictionary = s.hand[0][hi]
 	if not Ring.is_spell(card):
 		for l in Ring.LANES:
-			if pos.y >= LANE_Y[l] - 3 and pos.y < LANE_Y[l] + LANE_H + 3 and pos.x >= LANE_X0 and pos.x < LANE_X1: return [0, l]
+			if absf(pos.x - float(LANE_X[l])) < 54.0 and BOARD.has_point(pos): return [0, l]
 		return []
 	if String(Ring.SPELLS[card.spell].on) == "": return [-1, -1]
 	var best := []; var bd := 1e9
@@ -471,6 +468,7 @@ static func change_words(x: Dictionary) -> Array:
 
 # ------------------------------------------------------------------ effects
 func _fx(k: String, delay: float, dur: float, a: Vector2, b: Vector2, col: Color, more := {}) -> Dictionary:
+	delay += fx_lag
 	var e := {"k": k, "t": -delay, "d": dur, "a": a, "b": b, "col": col, "seed": randi() % 9973, "spell": fx_tag}
 	e.merge(more, true); fx.append(e); return e
 func _cue(delay: float, fn: Callable) -> void: _fx("cue", delay, 0.01, Vector2.ZERO, Vector2.ZERO, Color.WHITE, {"fn": fn})
@@ -480,7 +478,7 @@ func _pulse(delay: float, id: int, shrink := false) -> void:
 		if disp.has(id): disp[id]["grow"] = 0.0; disp[id]["shrink"] = shrink; disp[id]["flash"] = 0.7)
 func _shake(delay: float, amount: float) -> void: _cue(delay, func(): shake = maxf(shake, amount))
 func _burst(pos: Vector2, col: Color) -> void: _fx("ring", 0.0, 0.45, pos + Vector2(0, -16), pos, col, {"r": 30.0})
-func _pop(delay: float, pos: Vector2, text: String, col: Color, big := false) -> void: pops.append({"pos": pos, "text": text, "col": col, "t": -delay, "big": big})
+func _pop(delay: float, pos: Vector2, text: String, col: Color, big := false) -> void: pops.append({"pos": pos, "text": text, "col": col, "t": -delay - fx_lag, "big": big})
 
 func _units_of(st: Dictionary, side: int) -> Array:
 	## [[where, id, lane], ...] for each creature of that side.
@@ -491,8 +489,20 @@ func _units_of(st: Dictionary, side: int) -> Array:
 
 func _summon_fx(side: int, lane: int, pre: Dictionary, post: Dictionary) -> void:
 	## A creature steps into its lane; any trap or Spike Pit it walks into goes off as it lands.
-	_sync(post, 0.25); var p := unit_pos(side, lane); _burst(p, MINE if side == 0 else THEIRS); Sfx.play("summon", 0.7)
-	_fx("motes", 0.0, 0.6, p + Vector2(0, -6), p, MINE if side == 0 else THEIRS, {"r": 22.0, "n": 10})
+	## 1.2.1: the card itself flies from the hand that played it (the rival's turns face up on the way), lands with a thump that rings out
+	## in its rarity's color and throws up dust, and a rare one lands in turning rays of light.
+	var fly := 0.3; var p := unit_pos(side, lane); var ctr := slot_rect(side, lane).get_center(); var nu0 = post.units[side][lane]; var pc: Color = MINE if side == 0 else THEIRS
+	_sync(post, 0.25 + fly); Sfx.play("card", 0.5)
+	if nu0 != null and disp.has(int(nu0.id)):
+		var v0: int = clampi(int(nu0.card.get("v", 0)), 0, 4); var rc: Color = DB.RARITY_COL[v0]; disp[int(nu0.id)].born = -fly * 3.2
+		_fx("cardfly", 0.0, fly, (mouse if side == 0 and mouse.y > TOP else _hand_at(side)), ctr, pc.lightened(0.3), {"card": nu0.card, "flip": side == 1, "arc": 22.0 if side == 0 else -14.0, "spin": 0.45 if side == 0 else -0.35})
+		_fx("slam", fly, 0.5, ctr, ctr, rc.lightened(0.25)); _shake(fly, 1.6 + 0.5 * v0); _snd(fly, "thud", 0.5); _snd(fly, "summon", 0.7)
+		if v0 >= 2:
+			_fx("rays", fly - 0.04, 0.8, ctr, ctr, rc.lightened(0.35), {"n": 6 + v0 * 2})
+			for i in 3: _fx("glint", fly + 0.1 * i, 0.45, ctr + Vector2(-26 + i * 26, -42 + (i % 2) * 76), ctr, Color("fff6d0"), {"r": 9.0})
+		if v0 >= 4: _fx("ring", fly, 0.7, ctr, ctr, rc, {"r": 72.0}); _snd(fly, "bell", 0.5)
+	fx_lag = fly
+	_fx("motes", 0.0, 0.6, ctr, ctr, pc, {"r": 30.0, "n": 10})
 	if (pre.trap[1 - side] as Array).has("snap_trap") and not (post.trap[1 - side] as Array).has("snap_trap"):
 		fx_tag = "snap_trap"; _fx("jaws", 0.1, 0.7, p + Vector2(0, -8), p, Color("c8c0b8"), {"r": 26.0}); _snd(0.32, "clack", 0.8); _shake(0.32, 2.0); fx_tag = ""
 	if Ring.has_aura(pre, 1 - side, "spikes"):
@@ -513,16 +523,20 @@ func _summon_fx(side: int, lane: int, pre: Dictionary, post: Dictionary) -> void
 		for k in mini(2, ww.size()): _pop(0.32 + 0.12 * k, _unit_mid(int(x.side), int(x.lane)) + Vector2(0, -20 - 12 * k), String(ww[k][0]), ww[k][1])
 		if String(x.get("gone", "")) == "bounce" and disp.has(id): disp[id]["gone_fly"] = true; _fx("fly", 0.3, 0.55, unit_pos(int(x.side), int(x.lane)), _hand_at(int(x.side)), Color.WHITE, {"card": disp[id].card, "side": int(x.side)})
 	if int(dd.hp[side]) > 0: _pop(0.2, _hero_at(side) + Vector2(0, -22), "+%d" % int(dd.hp[side]), Color("a8f0a8")); _fx("motes", 0.0, 0.7, _hero_at(side) + Vector2(0, 20), Vector2.ZERO, Color("7ae0a0"), {"r": 16.0, "n": 8, "plus": true})
+	fx_lag = 0.0
 
 func _play_fx(side: int, card: Dictionary, at: Array, pre: Dictionary, post: Dictionary) -> void:
 	## 0.88.0: a spell or utility card has been played: its own effect, then the numbers, then the table catches up.
 	var id := String(card.spell); var d: Dictionary = Ring.SPELLS[id]; var diff := _diff(pre, post); fx_tag = id
 	var hushed: bool = String(d.kind) == "spell" and id != "dispel" and (pre.trap[1 - side] as Array).has("hush") and not (post.trap[1 - side] as Array).has("hush")
-	var hit := 0.3
+	var hit := 0.3; var show := 0.5                                       # 1.2.1: the card is shown in the middle of the table first, then burns away as its effect begins
+	_fx("spellcard", 0.0, 0.85, (mouse if side == 0 and mouse.y > TOP else _hand_at(side)), Vector2(MID, MID_Y), _spell_col(id), {"card": card, "back": side == 1 and String(d.kind) == "trap"}); Sfx.play("card", 0.5); _snd(0.2, "ward", 0.35)
+	fx_lag = show
 	if hushed:                                                          # Hush: the spell is spent and does nothing
-		_fx("fizzle", 0.0, 0.6, _hero_at(side) + Vector2((40 if side == 0 else -40), -10), Vector2.ZERO, Color("b8b0c0"), {"r": 14.0})
+		_fx("fizzle", 0.0, 0.6, _hero_at(side) + Vector2(40, -10), Vector2.ZERO, Color("b8b0c0"), {"r": 14.0})
 		_fx("jaws", 0.15, 0.6, _row_at(1 - side) + Vector2(0, -10), Vector2.ZERO, Color("c8c0b8"), {"r": 18.0}); _snd(0.4, "clack", 0.7)
 	else: hit = _recipe(side, id, at, pre, diff)
+	fx_lag = 0.0; hit += show
 	_sync(post, hit)
 	for uid in diff.u:
 		if String(diff.u[uid].get("gone", "")) == "bounce" and disp.has(uid): disp[uid]["gone_fly"] = true      # it flies to the hand: the creature in the lane goes at once
@@ -554,7 +568,7 @@ func _spell_col(id: String) -> Color:
 func _recipe(side: int, id: String, at: Array, pre: Dictionary, diff: Dictionary) -> float:
 	## The look of each card when played. Returns when it lands (the numbers come up then, and the table catches up).
 	var d: Dictionary = Ring.SPELLS[id]; var me := _hero_at(side); var foe := 1 - side; var dir := 1.0 if side == 0 else -1.0
-	var src := me + Vector2(26.0 * dir, -8); var tg := me; var tid := 0
+	var src := me + Vector2(26.0, -8); var tg := me; var tid := 0; var fw := _fwd(side)
 	if int(at[0]) >= 0:
 		tg = _unit_mid(int(at[0]), int(at[1]))
 		if pre.units[int(at[0])][int(at[1])] != null: tid = int(pre.units[int(at[0])][int(at[1])].id)
@@ -582,10 +596,10 @@ func _recipe(side: int, id: String, at: Array, pre: Dictionary, diff: Dictionary
 			_snd(0.05, "swing2", 0.7); _snd(0.2, "snip", 0.6); return 0.25 if id == "cull" else 0.35
 		"storm":
 			var pts := theirs.map(func(q): return q[0])
-			_fx("hail", 0.0, 0.75, Vector2(SLOT_X[1], 70), Vector2.ZERO, Color("dff4ff"), {"pts": pts}); _fx("wash", 0.0, 0.7, Vector2(MID, 0), Vector2(LANE_X1, 0), Color("bfe6ff"), {"sub": "half"}); _snd(0.1, "water_2", 0.5); _snd(0.35, "hit_2", 0.6); return 0.4
+			_fx("hail", 0.0, 0.75, _row_at(foe), Vector2.ZERO, Color("dff4ff"), {"pts": pts}); _fx("wash", 0.0, 0.7, Vector2(0, MID_Y), Vector2(0, _far(foe)), Color("bfe6ff"), {"sub": "half"}); _snd(0.1, "water_2", 0.5); _snd(0.35, "hit_2", 0.6); return 0.4
 		"inferno":
 			var pts2 := theirs.map(func(q): return q[0])
-			_fx("flames", 0.0, 0.9, Vector2(MID + 4, 0), Vector2(LANE_X1, 0), Color("ff7a1a"), {"pts": pts2}); _shake(0.3, 3.0); _snd(0.0, "boom", 0.6); _snd(0.3, "boom", 0.6)
+			_fx("flames", 0.0, 0.9, Vector2.ZERO, Vector2.ZERO, Color("ff7a1a"), {"pts": pts2, "side": foe}); _shake(0.3, 3.0); _snd(0.0, "boom", 0.6); _snd(0.3, "boom", 0.6)
 			for q in theirs: _fx("boom", 0.32, 0.45, q[0], Vector2.ZERO, Color("ff9a3a"), {"r": 20.0})
 			return 0.38
 		"dart":
@@ -593,7 +607,7 @@ func _recipe(side: int, id: String, at: Array, pre: Dictionary, diff: Dictionary
 			_fx("arrow", 0.0, 0.3, src, hb, Color("e8d8b0")); _fx("boom", 0.3, 0.3, hb, hb, Color("fff0c0"), {"r": 10.0}); _snd(0.0, "shoot", 0.6); _snd(0.3, "hit", 0.6); return 0.3
 		"meteor":
 			var hb2 := _hero_at(foe)
-			_fx("rock", 0.0, 0.6, hb2 + Vector2(-140.0 * dir, -150), hb2, Color("ff7a2a")); _fx("boom", 0.6, 0.6, hb2, hb2, Color("ff9a3a"), {"r": 36.0}); _fx("ring", 0.6, 0.6, hb2 + Vector2(0, 30), hb2, Color("ffc08a"), {"r": 60.0}); _shake(0.6, 5.0); _snd(0.1, "telegraph", 0.6); _snd(0.6, "boom", 1.0); return 0.6
+			_fx("rock", 0.0, 0.6, hb2 + Vector2(-140.0, -150.0 * dir), hb2, Color("ff7a2a")); _fx("boom", 0.6, 0.6, hb2, hb2, Color("ff9a3a"), {"r": 36.0}); _fx("ring", 0.6, 0.6, hb2 + Vector2(0, 30), hb2, Color("ffc08a"), {"r": 60.0}); _shake(0.6, 5.0); _snd(0.1, "telegraph", 0.6); _snd(0.6, "boom", 1.0); return 0.6
 		"snare":
 			_fx("rope", 0.0, 0.7, tg, tg, Color("d8b070"), {"r": 22.0}); _snd(0.1, "ratchet", 0.6); return 0.35
 		"venom":
@@ -602,7 +616,7 @@ func _recipe(side: int, id: String, at: Array, pre: Dictionary, diff: Dictionary
 			_fx("drip", 0.0, 0.8, tg, tg, Color("8a8478"), {"r": 18.0, "dust": true}); _pulse(0.3, tid, true); _snd(0.0, "rustle", 0.6); return 0.3
 		"gust", "recall":
 			var to := _hand_at(int(at[0]))
-			if id == "gust": _fx("wind", 0.0, 0.5, tg, Vector2(dir, 0), Color("e0f0ff")); _snd(0.0, "rustle_2", 0.7)
+			if id == "gust": _fx("wind", 0.0, 0.5, tg, fw, Color("e0f0ff")); _snd(0.0, "rustle_2", 0.7)
 			else: _fx("glow", 0.0, 0.4, tg, tg, Color("c8e0ff"), {"r": 26.0}); _snd(0.0, "blink", 0.5)
 			if tid != 0 and disp.has(tid): _fx("fly", 0.22, 0.55, unit_pos(int(at[0]), int(at[1])), to, Color.WHITE, {"card": disp[tid].card, "side": int(at[0])})
 			if id == "gust": _fx("cards", 0.5, 0.55, _deck_at(side), _hand_at(side), Color.WHITE, {"n": 1})
@@ -621,7 +635,7 @@ func _recipe(side: int, id: String, at: Array, pre: Dictionary, diff: Dictionary
 		"ward":
 			_fx("bubble", 0.0, 0.7, tg, tg, Color("8ad0ff"), {"r": 26.0}); _snd(0.0, "ward", 0.7); return 0.3
 		"quicken":
-			_fx("speed", 0.0, 0.55, tg, Vector2(dir, 0), Color("fff0a0")); _pulse(0.25, tid); _snd(0.0, "dash", 0.6); return 0.25
+			_fx("speed", 0.0, 0.55, tg, fw, Color("fff0a0")); _pulse(0.25, tid); _snd(0.0, "dash", 0.6); return 0.25
 		"frenzy":
 			_fx("claws", 0.0, 0.55, tg, tg, Color("ff6a3a")); _pulse(0.3, tid); _snd(0.05, "swing1", 0.6); _snd(0.2, "swing3", 0.6); return 0.3
 		"tonic", "feast":
@@ -654,10 +668,10 @@ func _recipe(side: int, id: String, at: Array, pre: Dictionary, diff: Dictionary
 			_fx("orb", 0.1, 0.32, src, tg, Color("d0a0ff"), {"arc": 20.0, "sz": 3.0 + float(mini(stack, 3))}); _fx("boom", 0.42, 0.35, tg, tg, Color("d0a0ff"), {"r": 14.0 + 4.0 * stack}); _snd(0.0, "bell", 0.5); return 0.42
 		"plague":
 			for q in theirs: _fx("drip", 0.05, 0.9, q[0], Vector2.ZERO, Color("8ac060"), {"r": 16.0})
-			_fx("wash", 0.0, 0.8, Vector2(MID, 0), Vector2(LANE_X1, 0), Color("8ac060"), {"sub": "half"}); _snd(0.0, "rustle_3", 0.6); return 0.35
+			_fx("wash", 0.0, 0.8, Vector2(0, MID_Y), Vector2(0, _far(foe)), Color("8ac060"), {"sub": "half"}); _snd(0.0, "rustle_3", 0.6); return 0.35
 		"frost_nova":
-			var c0 := Vector2(SLOT_X[1], 135)
-			_fx("ring", 0.0, 0.6, c0, c0, Color("cff0ff"), {"r": 120.0}); _fx("wash", 0.0, 0.7, Vector2(MID, 0), Vector2(LANE_X1, 0), Color("cff0ff"), {"sub": "half"})
+			var c0 := _row_at(foe)
+			_fx("ring", 0.0, 0.6, c0, c0, Color("cff0ff"), {"r": 120.0}); _fx("wash", 0.0, 0.7, Vector2(0, MID_Y), Vector2(0, _far(foe)), Color("cff0ff"), {"sub": "half"})
 			for q in theirs: _fx("shards", 0.15, 0.7, q[0], Vector2.ZERO, Color("cff0ff"), {"r": 20.0})
 			_snd(0.0, "water", 0.5); _snd(0.15, "clack", 0.5); return 0.3
 		"rally_cry", "war_drum":
@@ -678,7 +692,7 @@ func _recipe(side: int, id: String, at: Array, pre: Dictionary, diff: Dictionary
 			if tid != 0: _fx("motes", 0.0, 0.7, tg + Vector2(0, 18), tg, Color("b070f0"), {"r": 20.0, "n": 16}); _pulse(0.0, tid, true)
 			_fx("stream", 0.25, 0.7, tg, _pool_at(side), Color("6aa8ff"), {"n": 10}); _fx("cards", 0.35, 0.6, _deck_at(side), _hand_at(side), Color.WHITE, {"n": int(d.n)}); _snd(0.0, "c_die", 0.5); _snd(0.3, "infuse", 0.5); return 0.3
 		"dispel":
-			_fx("ring", 0.0, 0.6, Vector2(MID, 135), Vector2.ZERO, Color("ffffff"), {"r": 220.0}); _fx("shards", 0.2, 0.6, _row_at(foe) + Vector2(0, -6), Vector2.ZERO, Color("ffffff"), {"r": 18.0})
+			_fx("ring", 0.0, 0.6, Vector2(MID, MID_Y), Vector2.ZERO, Color("ffffff"), {"r": 220.0}); _fx("shards", 0.2, 0.6, _row_at(foe) + Vector2(0, -6), Vector2.ZERO, Color("ffffff"), {"r": 18.0})
 			if String(pre.field) != "": _fx("wash", 0.0, 0.6, Vector2(0, 0), Vector2(TW, 0), Color("ffffff"), {"sub": "clear"})
 			_snd(0.0, "blink", 0.6); _snd(0.2, "clack", 0.5); return 0.3
 		"spring":
@@ -692,29 +706,28 @@ func _recipe(side: int, id: String, at: Array, pre: Dictionary, diff: Dictionary
 			_fx("glow", 0.0, 0.8, me + Vector2(0, -6), me, Color("ffd890") if id == "lantern" else Color("f0a0e8"), {"r": 34.0}); _fx("glint", 0.15, 0.5, me + Vector2(14 * dir, -24), me, Color("fff6d0"), {"r": 12.0})
 			_fx("icon", 0.0, 0.6, src, _row_at(side), Color("ffd890"), {"icon": String(Ring.SPELL_ICON[id])}); _snd(0.0, "bell", 0.5); return 0.4
 		"bulwark":
-			_fx("wall", 0.0, 0.8, me + Vector2(36.0 * dir, 40), me, Color("a8a090")); _fx("icon", 0.0, 0.6, src, _row_at(side), Color("a8a090"), {"icon": String(Ring.SPELL_ICON[id])}); _snd(0.2, "thud", 0.7); return 0.4
+			_fx("wall", 0.0, 0.8, me + Vector2(40.0, 30), me, Color("a8a090")); _fx("icon", 0.0, 0.6, src, _row_at(side), Color("a8a090"), {"icon": String(Ring.SPELL_ICON[id])}); _snd(0.2, "thud", 0.7); return 0.4
 		"armory":
 			for q in mine: _fx("bubble", 0.1, 0.6, q[0], Vector2.ZERO, Color("8ad0ff"), {"r": 20.0})
 			_fx("icon", 0.0, 0.6, src, _row_at(side), Color("c8d4f0"), {"icon": String(Ring.SPELL_ICON[id])}); _snd(0.0, "equip", 0.6); return 0.4
 		"bone_altar":
 			_fx("smoke", 0.0, 0.9, me + Vector2(0, 30), me, Color("5a4a60"), {"r": 24.0}); _fx("icon", 0.0, 0.6, src, _row_at(side), Color("d8d0c0"), {"icon": String(Ring.SPELL_ICON[id])}); _snd(0.0, "c_die", 0.4); return 0.4
 		"toll_gate":
-			_fx("bars", 0.0, 0.7, _hero_at(foe) + Vector2(-34.0 * dir, 0), Vector2.ZERO, Color("8a8a98")); _fx("icon", 0.0, 0.6, src, _row_at(side), Color("c8c0a8"), {"icon": String(Ring.SPELL_ICON[id])}); _shake(0.35, 2.0); _snd(0.33, "clack", 0.8); return 0.4
+			_fx("bars", 0.0, 0.7, _hero_at(foe) + Vector2(40.0, 34.0), Vector2.ZERO, Color("8a8a98")); _fx("icon", 0.0, 0.6, src, _row_at(side), Color("c8c0a8"), {"icon": String(Ring.SPELL_ICON[id])}); _shake(0.35, 2.0); _snd(0.33, "clack", 0.8); return 0.4
 		# ---- 0.91.0: the new cards
 		"adrenaline":
-			_fx("flare", 0.0, 0.6, tg, tg, Color("ff7a3a"), {"r": 20.0}); _fx("speed", 0.05, 0.5, tg, Vector2(dir, 0), Color("ffb070")); _pulse(0.25, tid); _snd(0.0, "crit", 0.6); return 0.25
+			_fx("flare", 0.0, 0.6, tg, tg, Color("ff7a3a"), {"r": 20.0}); _fx("speed", 0.05, 0.5, tg, fw, Color("ffb070")); _pulse(0.25, tid); _snd(0.0, "crit", 0.6); return 0.25
 		"wild_growth", "overgrowth":
 			var big3 := id == "overgrowth"
 			_fx("vines", 0.0, 0.8 if big3 else 0.65, tg, tg, Color("5ac060"), {"r": 26.0 if big3 else 20.0, "n": 7 if big3 else 4}); _fx("motes", 0.1, 0.7, tg + Vector2(0, 16), tg, Color("a8f0a0"), {"r": 16.0, "n": 10, "plus": true})
 			if big3: _fx("ring", 0.3, 0.5, tg, tg, Color("8ae08a"), {"r": 34.0}); _shake(0.35, 1.5)
 			_pulse(0.35, tid); _snd(0.0, "rustle", 0.6); return 0.35
 		"verdant_surge":
-			if side == 0: _fx("wash", 0.0, 0.7, Vector2(LANE_X0, 0), Vector2(MID, 0), Color("7ad07a"), {"sub": "half"})
-			else: _fx("wash", 0.0, 0.7, Vector2(MID, 0), Vector2(LANE_X1, 0), Color("7ad07a"), {"sub": "half", "from": 1})
+			_fx("wash", 0.0, 0.7, Vector2(0, _far(side)), Vector2(0, MID_Y), Color("7ad07a"), {"sub": "half"})
 			for q in mine: _fx("vines", 0.1, 0.6, q[0], Vector2.ZERO, Color("5ac060"), {"r": 18.0, "n": 4}); _pulse(0.4, int(q[1]))
 			_snd(0.0, "rustle_2", 0.7); return 0.4
 		"hallow":
-			_fx("lane", 0.0, 0.9, Vector2(SLOT_X[side], LANE_Y[int(at[1])]), Vector2(dir, 0), Color("ffe08a")); _fx("glint", 0.3, 0.5, tg + Vector2(12, -14), tg, Color("fff6c0"), {"r": 12.0}); _snd(0.0, "bell", 0.6); return 0.35
+			_fx("lane", 0.0, 0.9, Vector2.ZERO, Vector2.ZERO, Color("ffe08a"), {"side": side, "lane": int(at[1])}); _fx("glint", 0.3, 0.5, tg + Vector2(12, -14), tg, Color("fff6c0"), {"r": 12.0}); _snd(0.0, "bell", 0.6); return 0.35
 		"summoning_circle":
 			var pl := _pool_at(side) + (Vector2(0, -30) if side == 0 else Vector2(0, 20))
 			_fx("ring", 0.0, 0.7, pl, pl, Color("b8a0ff"), {"r": 26.0}); _fx("ring", 0.15, 0.6, pl, pl, Color("d8c8ff"), {"r": 16.0}); _fx("motes", 0.0, 0.8, pl + Vector2(0, 10), pl, Color("d8c8ff"), {"r": 14.0, "n": 12}); _fx("glint", 0.4, 0.5, pl, pl, Color("ffffff"), {"r": 10.0}); _snd(0.0, "infuse", 0.6); return 0.4
@@ -735,7 +748,7 @@ func _recipe(side: int, id: String, at: Array, pre: Dictionary, diff: Dictionary
 			_fx("orb", 0.15, 0.3, tg, ft, Color("ff4a5a"), {"arc": 10.0, "sz": 4.0}); _fx("boom", 0.45, 0.35, ft, ft, Color("ff4a5a"), {"r": 16.0}); _snd(0.0, "c_die", 0.3); _snd(0.45, "boom", 0.5); return 0.45
 		"last_charge":
 			var ft2 := _unit_mid(1 - side, int(at[1]))
-			_fx("speed", 0.0, 0.4, tg, Vector2(dir, 0), Color("fff0c0")); _fx("boom", 0.3, 0.5, ft2, ft2, Color("ffd08a"), {"r": 26.0}); _fx("smoke", 0.3, 0.7, tg, tg, Color("d8d0c0"), {"r": 18.0}); _shake(0.3, 3.0); _snd(0.0, "dash", 0.6); _snd(0.3, "boom", 0.8); return 0.32
+			_fx("speed", 0.0, 0.4, tg, fw, Color("fff0c0")); _fx("boom", 0.3, 0.5, ft2, ft2, Color("ffd08a"), {"r": 26.0}); _fx("smoke", 0.3, 0.7, tg, tg, Color("d8d0c0"), {"r": 18.0}); _shake(0.3, 3.0); _snd(0.0, "dash", 0.6); _snd(0.3, "boom", 0.8); return 0.32
 		"meditate":
 			_fx("glow", 0.0, 0.9, tg, tg, Color("c8d8ff"), {"r": 30.0}); _fx("ripple", 0.0, 0.8, tg + Vector2(0, 18), tg, Color("c8d8ff")); _pulse(0.2, tid, true)
 			_fx("cards", 0.35, 0.6, _deck_at(side), _hand_at(side), Color.WHITE, {"n": 3}); _snd(0.0, "bell", 0.4); _snd(0.4, "card", 0.5); return 0.4
@@ -745,7 +758,7 @@ func _recipe(side: int, id: String, at: Array, pre: Dictionary, diff: Dictionary
 			_fx("rope", 0.0, 0.6, tg, tg, Color("a8a090"), {"r": 18.0})
 			for q in mine:
 				if int(q[1]) != tid: _fx("bubble", 0.15, 0.6, q[0], Vector2.ZERO, Color("8ad0ff"), {"r": 22.0})
-			_fx("wall", 0.0, 0.7, tg + Vector2(22.0 * dir, 26), tg, Color("a8a090")); _snd(0.0, "ward", 0.6); return 0.3
+			_fx("wall", 0.0, 0.7, tg + fw * 44.0, tg, Color("a8a090"), {"flat": true}); _snd(0.0, "ward", 0.6); return 0.3
 		"devour":
 			var best = Ring._strongest(pre, side, tid); var bp := _unit_mid(side, 1) if best == null else tg
 			if best != null:
@@ -764,18 +777,18 @@ func _recipe(side: int, id: String, at: Array, pre: Dictionary, diff: Dictionary
 		"blood_rite":
 			_fx("drip", 0.0, 0.7, me + Vector2(0, -6), me, Color("c02040"), {"r": 16.0}); _fx("flare", 0.2, 0.6, tg, tg, Color("d02040"), {"r": 20.0}); _pulse(0.4, tid); _snd(0.0, "seal", 0.6); return 0.4
 		"overexert":
-			_fx("claws", 0.0, 0.5, tg, tg, Color("ffb060")); _fx("speed", 0.0, 0.6, tg, Vector2(dir, 0), Color("ffe0a0")); _pulse(0.3, tid); _snd(0.0, "dash", 0.5); return 0.3
+			_fx("claws", 0.0, 0.5, tg, tg, Color("ffb060")); _fx("speed", 0.0, 0.6, tg, fw, Color("ffe0a0")); _pulse(0.3, tid); _snd(0.0, "dash", 0.5); return 0.3
 		"sidestep", "shove":
 			var dest := int(at[1]); var row := int(at[0])
 			for nb in [dest + 1, dest - 1]:
 				if nb >= 0 and nb < Ring.LANES and pre.units[row][nb] == null: dest = nb; break
 			if dest == int(at[1]): dest = int(at[1]) + 1 if int(at[1]) < Ring.LANES - 1 else int(at[1]) - 1
 			_fx("swap", 0.0, 0.55, tg, _unit_mid(row, dest), Color("c8e0ff") if id == "sidestep" else Color("ffb0a0"))
-			if id == "shove": _fx("wind", 0.0, 0.45, tg, Vector2(-dir, 0), Color("e0f0ff"))
-			else: _fx("speed", 0.0, 0.4, tg, Vector2(dir, 0), Color("c8e0ff"))
+			if id == "shove": _fx("wind", 0.0, 0.45, tg, -fw, Color("e0f0ff"))
+			else: _fx("speed", 0.0, 0.4, tg, fw, Color("c8e0ff"))
 			_snd(0.0, "dash", 0.5); return 0.3
 		"tidal_wave":
-			_fx("tide", 0.0, 0.9, Vector2(MID, 0), Vector2(LANE_X1, 0) if side == 0 else Vector2(LANE_X0, 0), Color("5ab0f0"))
+			_fx("tide", 0.0, 0.9, Vector2(0, MID_Y), Vector2(0, _far(foe)), Color("5ab0f0"))
 			for uid in diff.u:
 				if String(diff.u[uid].get("gone", "")) == "bounce" and disp.has(uid): _fx("fly", 0.45, 0.55, unit_pos(int(diff.u[uid].side), int(diff.u[uid].lane)), _hand_at(foe), Color.WHITE, {"card": disp[uid].card, "side": foe})
 			_shake(0.3, 2.0); _snd(0.0, "water_2", 0.8); return 0.45
@@ -800,18 +813,18 @@ func _recipe(side: int, id: String, at: Array, pre: Dictionary, diff: Dictionary
 		"disarm":
 			_fx("slash", 0.0, 0.4, tg, Vector2(1, -1), Color("c8e0ff")); _fx("icon", 0.1, 0.6, tg, tg + Vector2(-30.0 * dir, -50), Color("c8e0ff"), {"icon": "w_dagger_2"}); _snd(0.0, "clack", 0.6); return 0.2
 		"provoke":
-			_fx("wall", 0.0, 0.7, tg + Vector2(24.0 * dir, 24), tg, Color("c8d4f0")); _fx("ring", 0.1, 0.6, tg, tg, Color("c8d4f0"), {"r": 34.0}); _pulse(0.3, tid); _snd(0.0, "thud", 0.6); return 0.3
+			_fx("wall", 0.0, 0.7, tg + fw * 44.0, tg, Color("c8d4f0"), {"flat": true}); _fx("ring", 0.1, 0.6, tg, tg, Color("c8d4f0"), {"r": 34.0}); _pulse(0.3, tid); _snd(0.0, "thud", 0.6); return 0.3
 		"take_wing":
-			_fx("wind", 0.0, 0.6, tg, Vector2(dir, 0), Color("f0f8ff")); _fx("motes", 0.0, 0.8, tg + Vector2(0, 16), tg, Color("ffffff"), {"r": 20.0, "n": 14}); _pulse(0.3, tid); _snd(0.0, "rustle_2", 0.6); return 0.3
+			_fx("wind", 0.0, 0.6, tg, fw, Color("f0f8ff")); _fx("motes", 0.0, 0.8, tg + Vector2(0, 16), tg, Color("ffffff"), {"r": 20.0, "n": 14}); _pulse(0.3, tid); _snd(0.0, "rustle_2", 0.6); return 0.3
 		"vampiric":
 			_fx("drip", 0.0, 0.6, tg, tg, Color("c02040"), {"r": 14.0}); _fx("glow", 0.1, 0.7, tg, tg, Color("ff5a6a"), {"r": 24.0}); _pulse(0.3, tid); _snd(0.0, "seal", 0.5); return 0.3
 		"stampede":
-			for q in mine: _fx("trample", 0.05 * int(q[2]), 0.6, q[0], q[0] + Vector2(150.0 * dir, 0), Color("d8b888"))
-			_fx("speed", 0.0, 0.5, me + Vector2(20.0 * dir, 0), Vector2(dir, 0), Color("ffe0a0")); _shake(0.2, 2.5); _snd(0.0, "thud", 0.7); _snd(0.2, "thud", 0.6); return 0.35
+			for q in mine: _fx("trample", 0.05 * int(q[2]), 0.6, q[0], q[0] + fw * 90.0, Color("d8b888"))
+			_fx("speed", 0.0, 0.5, _row_at(side), fw, Color("ffe0a0")); _shake(0.2, 2.5); _snd(0.0, "thud", 0.7); _snd(0.2, "thud", 0.6); return 0.35
 		"shatter":
 			_fx("shatter", 0.0, 0.5, tg, tg, Color("dfe8ff"), {"r": 24.0}); _fx("boom", 0.2, 0.35, tg, tg, Color("c8d8ff"), {"r": 14.0}); _snd(0.0, "clack", 0.7); _snd(0.2, "hit", 0.6); return 0.22
 		"earthquake":
-			_fx("quake", 0.0, 0.9, Vector2(LANE_X0, 0), Vector2(LANE_X1, 0), Color("8a7050")); _shake(0.1, 5.0); _shake(0.4, 3.0); _snd(0.0, "boom", 0.7); _snd(0.3, "thud", 0.7); return 0.35
+			_fx("quake", 0.0, 0.9, Vector2(0, _far(1)), Vector2(0, _far(0)), Color("8a7050")); _shake(0.1, 5.0); _shake(0.4, 3.0); _snd(0.0, "boom", 0.7); _snd(0.3, "thud", 0.7); return 0.35
 		"rummage":
 			if not pre.hand[side].is_empty() and pre.hand[side].size() > 1: _fx("smoke", 0.0, 0.5, _hand_at(side) + (Vector2(-140, -10) if side == 0 else Vector2(0, 10)), Vector2.ZERO, Color("a89880"), {"r": 12.0})
 			_fx("cards", 0.15, 0.7, _deck_at(side), _hand_at(side), Color.WHITE, {"n": 2}); _snd(0.0, "paper", 0.6); return 0.4
@@ -855,10 +868,10 @@ func _recipe(side: int, id: String, at: Array, pre: Dictionary, diff: Dictionary
 		"feather_cloak", "war_harness", "blood_charm", "tower_shield":
 			_fx("clamp", 0.0, 0.65, tg, tg, Color("c8d4f0"), {"icon": String(Ring.SPELL_ICON[id])}); _pulse(0.38, tid); _snd(0.36, "equip", 0.8)
 			match id:
-				"feather_cloak": _fx("wind", 0.35, 0.5, tg, Vector2(dir, 0), Color("f0f8ff"))
-				"war_harness": _fx("speed", 0.35, 0.5, tg, Vector2(dir, 0), Color("e8c890"))
+				"feather_cloak": _fx("wind", 0.35, 0.5, tg, fw, Color("f0f8ff"))
+				"war_harness": _fx("speed", 0.35, 0.5, tg, fw, Color("e8c890"))
 				"blood_charm": _fx("drip", 0.35, 0.6, tg, tg, Color("c02040"), {"r": 12.0})
-				"tower_shield": _fx("wall", 0.35, 0.6, tg + Vector2(22.0 * dir, 26), tg, Color("c8d4f0"))
+				"tower_shield": _fx("wall", 0.35, 0.6, tg + fw * 44.0, tg, Color("c8d4f0"), {"flat": true})
 			return 0.38
 		"bog_trap", "counter_charm":
 			var row2 := _row_at(side) + Vector2(0, -6)
@@ -942,14 +955,14 @@ func _begin(e: Dictionary) -> void:
 			banner = "Your turn"; banner_t = 0.8; banner_d = 0.8
 			_note("You play first this round." if int(s.first) == 0 else "%s has played." % cfg.get("name", "Your rival"))
 		"summon":
-			e.d = 0.5; var post: Dictionary = e.get("post", s)
+			e.d = 0.78; var post: Dictionary = e.get("post", s)
 			_summon_fx(int(e.side), int(e.lane), e.get("pre", post), post)
 			var su = (post.units[int(e.side)] as Array)[int(e.lane)]
 			if su != null: _log_play(int(e.side), su.card)
 			for nt in e.get("notes", []): _note(("Your " if int(nt.side) == 0 else "Their ") + String(nt.text))
 		"cast":
 			var post2: Dictionary = e.get("post", s); var trap: bool = String(Ring.SPELLS[e.card.spell].kind) == "trap"
-			e.d = 0.85; _play_fx(int(e.side), e.card, e.at, e.get("pre", post2), post2); _log_play(int(e.side), e.card)
+			e.d = 1.35; _play_fx(int(e.side), e.card, e.at, e.get("pre", post2), post2); _log_play(int(e.side), e.card)
 			_note("%s sets a trap." % cfg.get("name", "Your rival") if trap else "%s plays %s." % [cfg.get("name", "Your rival"), String(Ring.SPELLS[e.card.spell].name)])
 			for nt in e.get("notes", []): _note(("Your " if int(nt.side) == 0 else "Their ") + String(nt.text))
 		"clash":
@@ -1005,7 +1018,9 @@ func _begin(e: Dictionary) -> void:
 			if disp.has(int(e.id)): disp[int(e.id)].stun = false
 		"fall":
 			e.d = 0.42; Sfx.play("c_die", 0.5)
-			if disp.has(int(e.id)): _fx("smoke", 0.1, 0.6, unit_pos(int(e.side), int(e.lane)) + Vector2(0, -6), Vector2.ZERO, Color("d8d0c0"), {"r": 18.0})
+			if disp.has(int(e.id)):
+				var fc0 := slot_rect(int(e.side), int(e.lane)).get_center()
+				_fx("smoke", 0.1, 0.6, fc0, Vector2.ZERO, Color("d8d0c0"), {"r": 22.0}); _fx("shards", 0.05, 0.5, fc0, Vector2.ZERO, Color("e8e0d0"), {"r": 26.0})
 		"round_end": e.d = 0.25
 
 func _shot(e: Dictionary) -> void:
@@ -1017,6 +1032,7 @@ func _shot(e: Dictionary) -> void:
 	var land := float(e.d) * 0.3
 	if String(a.st.pat) in ["spit", "volley"]: _fx("orb", 0.0, land, from, to, col, {"arc": 14.0 if String(a.st.pat) == "spit" else 26.0, "sz": 2.5})
 	_fx("spark", land, 0.25, to, Vector2.ZERO, col, {"r": 10.0 if e.t != "splash" else 6.0})
+	if e.t != "splash": _fx("ring", land, 0.3, to, to, col.lightened(0.3), {"r": 20.0}); _fx("slash", land - 0.03, 0.28, to, Vector2(1, -0.6) if int(a.side) == 0 else Vector2(-1, 0.6), Color.WHITE)
 
 func _attacker(e: Dictionary):
 	var f: Array = e.get("from", [])
@@ -1025,12 +1041,14 @@ func _attacker(e: Dictionary):
 func _run(e: Dictionary, t: float) -> void:
 	match String(e.t):
 		"act":
-			if disp.has(int(e.id)): var d: Dictionary = disp[int(e.id)]; d.frame = 6; d.ox = -7.0 * (1.0 if int(d.side) == 0 else -1.0) * min(1.0, t / 0.12)
+			if disp.has(int(e.id)): var d: Dictionary = disp[int(e.id)]; d.frame = 6; d.oy = 6.0 * (1.0 if int(d.side) == 0 else -1.0) * min(1.0, t / 0.12)      # it draws back
 		"hit", "splash", "face", "spell":
-			var a = _attacker(e); var reach := 30.0 if e.t != "face" else 70.0
+			var a = _attacker(e)
 			if a != null and e.t != "splash" and not String(a.st.pat) in ["spit", "volley"]:
-				var dir := 1.0 if int(a.side) == 0 else -1.0; var k := t / float(e.d)
-				a.frame = 7 if k < 0.6 else 0; a.ox = dir * reach * (smoothstep(0.0, 0.3, k) - smoothstep(0.45, 1.0, k))
+				var k := t / float(e.d); var from0 := slot_rect(int(a.side), int(a.lane)).get_center()
+				var to0: Vector2 = (_hero_at(int(e.side)) + Vector2(20, 0)) if e.t == "face" else slot_rect(int(e.side), int(e.lane)).get_center()
+				var vec := to0 - from0; var reach := clampf(vec.length() - (64.0 if e.t != "face" else 30.0), 14.0, 120.0)
+				var o := vec.normalized() * reach * (smoothstep(0.0, 0.3, k) - smoothstep(0.45, 1.0, k)); a.frame = 7 if k < 0.6 else 0; a.ox = o.x; a.oy = o.y
 			elif a != null and e.t != "splash": a.frame = 7 if t / float(e.d) < 0.5 else 0
 			if t >= float(e.d) * (0.3 if e.t != "spell" else 0.45) and not cur_done:
 				cur_done = true
@@ -1038,7 +1056,7 @@ func _run(e: Dictionary, t: float) -> void:
 					show_hp[int(e.side)] = int(e.left); hurt_t[int(e.side)] = 0.35; Sfx.play("hurt", 0.7); Sfx.play("thud", 0.5); shake = maxf(shake, 1.5)
 					_pop(0.0, _hero_at(int(e.side)) + Vector2(0, -26), "-%d" % int(e.dmg), Color("ff6a5a"), true)
 				elif disp.has(int(e.id)):
-					var d2: Dictionary = disp[int(e.id)]; d2.hp = int(e.left); d2.flash = 1.0; d2.frame = 8; Sfx.play("hit", 0.6, 0.1)
+					var d2: Dictionary = disp[int(e.id)]; d2.hp = int(e.left); d2.flash = 1.0; d2.frame = 8; Sfx.play("hit", 0.6, 0.1); shake = maxf(shake, minf(3.0, 0.5 * int(e.dmg)))
 					_pop(0.0, _unit_mid(int(d2.side), int(d2.lane)) + Vector2(0, -8), "-%d" % int(e.dmg), Color.WHITE, int(e.dmg) >= 4)
 					var a2 = _attacker(e)
 					if a2 != null and e.t == "hit":
@@ -1055,12 +1073,12 @@ func _end(e: Dictionary) -> void:
 	match String(e.t):
 		"hit", "face", "act", "spell":
 			var a = _attacker(e) if e.t != "act" else disp.get(int(e.id))
-			if a != null and e.t != "act": a.ox = 0.0; a.frame = 0
+			if a != null and e.t != "act": a.ox = 0.0; a.oy = 0.0; a.frame = 0
 			if e.t in ["hit", "spell"] and disp.has(int(e.id)): disp[int(e.id)].frame = 0
 		"fall":
 			if disp.has(int(e.id)): disp.erase(int(e.id))
 		"round_end":
-			for id in disp: disp[id].ox = 0.0; disp[id].frame = 0
+			for id in disp: disp[id].ox = 0.0; disp[id].oy = 0.0; disp[id].frame = 0
 			show_hp = [int(s.hp[0]), int(s.hp[1])]
 			if Ring.finished(s): _finish()
 			else: Ring.begin_round(s); _sync(); _open_round()
@@ -1110,31 +1128,40 @@ func _pill(center: Vector2, text: String, col: Color, bg := Color(0.08, 0.06, 0.
 
 # ------------------------------------------------------------------ drawing: the arena
 func _draw_arena() -> void:
-	## 0.92.0: the arena is one drawn picture (assets/ui/ring_field.png, art_src/art92_cardsframe_ring.py): the stands, the wall, the sand,
-	## the chalked lanes, each player's rug and a brazier in each corner. The braziers' flames move; a field lies over it all while it lasts.
+	## 1.2.1: the table is one drawn picture (assets/ui/ring_table.png, art_src/art120_ring_table.py), the field running up and down: the
+	## rival's row along the top, yours along the bottom, a brass rail between. The candles burn, dust drifts in their light, the rail
+	## glows on your side while it is your turn; a field lies over the mat while it lasts.
 	var c := table
-	# 1.2.0: the arena gave way to a card table (assets/ui/ring_table.png, art_src/art120_ring_table.py): walnut, a felt mat bound in gilt,
-	# three lanes with a stitched place for one card a side, a framed seat for each player, and a candle in each near corner
-	c.draw_texture_rect_region(DB.t("ui/ring_table"), Rect2(0, TOP, TW, TRAY - TOP), Rect2(0, 0, TW, TRAY - TOP))
-	for bx in [16.0, 623.0]: _candle(Vector2(bx, 50), int(tick * 7.0 + bx) % 3)
+	c.draw_texture(DB.t("ui/ring_table"), Vector2(0, TOP))
+	for cp in [Vector2(528, 314), Vector2(620, 300)]:
+		_pdisc(c, cp + Vector2(0, 2), 13.0 + sin(tick * 5.0 + cp.x), Color(1.0, 0.78, 0.35, 0.07)); _candle(cp, int(tick * 7.0 + cp.x) % 3)
+	for i in 16:                                                          # dust in the candlelight, rising slowly
+		var mx: float = BOARD.position.x + 6.0 + _rnd(7, i) * (BOARD.size.x - 12.0) + sin(tick * 0.6 + i) * 4.0
+		var my: float = BOARD.end.y - 4.0 - fposmod(_rnd(11, i) * BOARD.size.y + tick * (3.0 + 4.0 * _rnd(3, i)), BOARD.size.y - 8.0)
+		c.draw_rect(Rect2(roundf(mx), roundf(my), 1, 1), Color(1.0, 0.95, 0.8, 0.10 + 0.08 * sin(tick * 1.7 + i * 2.0)))
+	if phase == "you":
+		var ga := 0.35 + 0.25 * sin(tick * 3.0)
+		c.draw_rect(Rect2(BOARD.position.x + 3, MID_Y + 6, BOARD.size.x - 6, 1), Color(MINE, ga)); c.draw_rect(Rect2(BOARD.position.x + 3, MID_Y + 7, BOARD.size.x - 6, 2), Color(MINE, ga * 0.3))
+	var gl := fposmod(tick, 6.0)                                          # now and then a glint crosses the medallion
+	if gl < 0.5: c.draw_line(Vector2(MID - 9 + gl * 36.0, MID_Y - 9), Vector2(MID - 13 + gl * 36.0, MID_Y + 9), Color(1, 1, 0.9, 0.5 * sin(PI * gl * 2.0)), 2.0)
 	_draw_piles()
-	match String(s.field):                                                # a field lies over the whole table while it lasts
-		"full_moon": c.draw_rect(Rect2(0, TOP, TW, TRAY - TOP), Color(0.2, 0.25, 0.65, 0.16)); c.draw_circle(Vector2(MID, 31), 8.0, Color("f0f0ff")); c.draw_circle(Vector2(MID + 3, 29), 7.0, Color(0.2, 0.22, 0.45, 0.5))
+	match String(s.field):                                                # a field lies over the whole mat while it lasts
+		"full_moon": c.draw_rect(BOARD, Color(0.2, 0.25, 0.65, 0.16)); c.draw_circle(Vector2(MID, MID_Y), 9.0, Color("f0f0ff")); c.draw_circle(Vector2(MID + 3, MID_Y - 2), 8.0, Color(0.2, 0.22, 0.45, 0.5))
 		"drought":
-			c.draw_rect(Rect2(0, FELT_Y, TW, TRAY - FELT_Y), Color(1.0, 0.55, 0.15, 0.10))
-			for i in 4: c.draw_line(Vector2(0, 60 + i * 48 + sin(tick * 2.0 + i) * 2.0), Vector2(TW, 60 + i * 48 + sin(tick * 2.0 + i + 1.5) * 2.0), Color(1, 0.9, 0.7, 0.10), 1.0)
+			c.draw_rect(BOARD, Color(1.0, 0.55, 0.15, 0.10))
+			for i in 4: c.draw_line(Vector2(BOARD.position.x, 50 + i * 60 + sin(tick * 2.0 + i) * 2.0), Vector2(BOARD.end.x, 50 + i * 60 + sin(tick * 2.0 + i + 1.5) * 2.0), Color(1, 0.9, 0.7, 0.10), 1.0)
 		"thunderstorm":                                                  # 0.91.0
-			c.draw_rect(Rect2(0, FELT_Y, TW, TRAY - FELT_Y), Color(0.1, 0.12, 0.25, 0.16))
-			for i in 5: c.draw_circle(Vector2(fposmod(i * 140.0 + tick * 6.0, TW + 100.0) - 50.0, 26.0 + (i % 2) * 5.0), 18.0, Color(0.25, 0.27, 0.35, 0.55))
-			if fmod(tick, 3.1) < 0.08: c.draw_rect(Rect2(0, FELT_Y, TW, TRAY - FELT_Y), Color(1, 1, 1, 0.08))
-		"blood_moon": c.draw_rect(Rect2(0, TOP, TW, TRAY - TOP), Color(0.55, 0.08, 0.12, 0.14)); c.draw_circle(Vector2(MID, 31), 8.0, Color("e04050")); c.draw_circle(Vector2(MID - 2, 29), 3.0, Color(1, 0.7, 0.7, 0.4))
+			c.draw_rect(BOARD, Color(0.1, 0.12, 0.25, 0.16))
+			for i in 5: c.draw_circle(Vector2(BOARD.position.x + fposmod(i * 90.0 + tick * 6.0, BOARD.size.x), MID_Y + (i % 2) * 3.0), 12.0, Color(0.25, 0.27, 0.35, 0.4))
+			if fmod(tick, 3.1) < 0.08: c.draw_rect(BOARD, Color(1, 1, 1, 0.08))
+		"blood_moon": c.draw_rect(BOARD, Color(0.55, 0.08, 0.12, 0.14)); c.draw_circle(Vector2(MID, MID_Y), 9.0, Color("e04050")); c.draw_circle(Vector2(MID - 2, MID_Y - 2), 3.0, Color(1, 0.7, 0.7, 0.4))
 		"fog":
-			for i in 6: c.draw_circle(Vector2(fposmod(i * 120.0 + tick * 9.0, TW + 120.0) - 60.0, 84.0 + (i % 3) * 58.0), 44.0, Color(0.9, 0.9, 0.95, 0.10))
-	for sd in 2:                                                          # 0.91.0: a Hallowed Lane, along that player's half
+			for i in 6: c.draw_circle(Vector2(BOARD.position.x + fposmod(i * 70.0 + tick * 9.0, BOARD.size.x), 70.0 + (i % 3) * 76.0), 40.0, Color(0.9, 0.9, 0.95, 0.08))
+	for sd in 2:                                                          # 0.91.0: a Hallowed Lane: that player's place in it is lit
 		for l in Ring.LANES:
 			if int(s.mark[sd][l]) > 0:
-				var mr := Rect2(LANE_X0 + 1 if sd == 0 else MID, LANE_Y[l] + 1, MID - LANE_X0 - 1 if sd == 0 else LANE_X1 - 1 - MID, LANE_H - 2); var mc := Color("ffe08a")
-				c.draw_rect(mr, Color(mc, 0.10)); c.draw_rect(Rect2(mr.position.x, mr.position.y, mr.size.x, 1), Color(mc, 0.55)); c.draw_rect(Rect2(mr.position.x, mr.end.y - 1, mr.size.x, 1), Color(mc, 0.55))
+				var mr := slot_rect(sd, l).grow(4); var mc := Color("ffe08a")
+				c.draw_rect(mr, Color(mc, 0.12)); c.draw_rect(mr, Color(mc, 0.6), false, 1.0)
 
 func _candle(at: Vector2, fr: int) -> void:
 	## A candle's flame: three pixels wide at the wick, leaning a little as it burns, a pool of warm light on the felt round its dish.
@@ -1150,10 +1177,12 @@ static func card_back(c: CanvasItem, r: Rect2, a := 1.0) -> void:
 	for k in range(-2, 3): c.draw_rect(Rect2(m.x - (2 - absi(k)), m.y + k, (2 - absi(k)) * 2 + 1, 1), Color(0.9, 0.72, 0.2, a))
 
 func _draw_piles() -> void:
-	## The rival's deck, face down in its corner of the mat: thinner as it is drawn, with how many are left.
-	var c := table; var n: int = s.deck[1].size(); var at := Vector2(TAMER_X[1] - 9, 32)
-	for k in clampi(ceili(n / 5.0), 0, 3): card_back(c, Rect2(at + Vector2(-k, -k), Vector2(18, 24)))
-	if n > 0: _pill(at + Vector2(-14, 12), str(n), PAPER, Color(0.08, 0.06, 0.1, 0.85), 13)
+	## Each player's deck, face down in its tray on the right: thinner as it is drawn, with how many are left.
+	var c := table
+	for sd in 2:
+		var n: int = s.deck[sd].size(); var at := Vector2(605, ROW_Y[sd] + (7 if sd == 1 else 72))
+		for k in clampi(ceili(n / 5.0), 0, 3): card_back(c, Rect2(at + Vector2(-k, -k), Vector2(18, 24)))
+		_pill(at + Vector2(-22, 12), str(n), PAPER if n > 0 else Color("8a8090"), Color(0.08, 0.06, 0.1, 0.85), 13)
 
 static func gem(c: CanvasItem, at: Vector2, col: Color, lit := true) -> void:
 	## A crystal of spirit: a small cut stone, lit on its upper left.
@@ -1162,18 +1191,7 @@ static func gem(c: CanvasItem, at: Vector2, col: Color, lit := true) -> void:
 	for k in range(-3, 4): c.draw_rect(Rect2(p.x - (3 - absi(k)), p.y + k, (3 - absi(k)) * 2 + 1, 1), col)
 	if lit: c.draw_rect(Rect2(p.x - 1, p.y - 2, 2, 1), col.lightened(0.55)); c.draw_rect(Rect2(p.x - 2, p.y - 1, 1, 1), col.lightened(0.55)); c.draw_rect(Rect2(p.x, p.y + 1, 2, 2), col.darkened(0.25))
 
-func _card_plate(d: Dictionary, a: float) -> void:
-	## 1.2.0: every creature in play stands on its card, laid in its place on the mat: the card's edge in its rarity's color, its face in the
-	## color of the player who played it, a strip along the bottom for its health. The card stays in its place while the creature fights.
-	var c := table; var base := unit_pos(int(d.side), int(d.lane)); var r := Rect2(base.x - 42, base.y - 37, 84, 43); var v: int = clampi(int(d.card.get("v", 0)), 0, 4)
-	var rc: Color = DB.RARITY_COL[v]; var face: Color = Color("2b3e83") if int(d.side) == 0 else Color("871d29")
-	c.draw_rect(Rect2(r.position + Vector2(1, 2), r.size), Color(0, 0, 0, 0.30 * a))
-	c.draw_rect(r, Color(P_INK, a)); c.draw_rect(r.grow(-1), Color(rc.lightened(0.25), a)); c.draw_rect(Rect2(r.position.x + 1, r.end.y - 3, r.size.x - 2, 2), Color(rc.darkened(0.25), a))
-	var art := Rect2(r.position.x + 3, r.position.y + 3, r.size.x - 6, r.size.y - 11)
-	c.draw_rect(art.grow(1), Color(P_INK, a)); c.draw_rect(art, Color(face, a)); c.draw_rect(Rect2(art.position, Vector2(art.size.x, 9)), Color(face.lightened(0.14), a)); c.draw_rect(Rect2(art.position, Vector2(art.size.x, 1)), Color(face.lightened(0.34), a))
-	c.draw_rect(Rect2(art.position.x, art.end.y - 5, art.size.x, 5), Color(face.darkened(0.3), a))
-	c.draw_rect(Rect2(r.position.x + 2, r.end.y - 7, r.size.x - 4, 5), Color(0.95, 0.91, 0.8, a))      # the strip its health is told on
-	for k in range(-2, 3): c.draw_rect(Rect2(base.x - (2 - absi(k)), r.position.y + 1 + k, (2 - absi(k)) * 2 + 1, 1), Color(rc.lightened(0.6), a))      # its rarity, a small stone set in the top edge
+
 
 const FLAME := [[[0, 3], [-1, 4], [-2, 5], [-3, 6], [-3, 6], [-4, 7], [-4, 7]], [[1, 2], [0, 4], [-2, 5], [-2, 5], [-3, 6], [-4, 7], [-4, 7]], [[-1, 1], [-1, 3], [-2, 4], [-3, 5], [-3, 6], [-3, 7], [-4, 7]]]
 func _flame(at: Vector2, fr: int) -> void:
@@ -1227,33 +1245,34 @@ static func _pring(c: CanvasItem, at: Vector2, r: float, col: Color) -> void:
 		c.draw_rect(Rect2(cx - ho, cy + dy, ho - hi, 1), col); c.draw_rect(Rect2(cx + hi + 1.0, cy + dy, ho - hi, 1), col)
 
 func _draw_heroes() -> void:
+	## Each player in a framed seat on the left, beside their own row: their health under them, and beside them what they have in play
+	## for the rest of the match (utility cards by their mark; traps, the rival's face down).
 	var c := table; icon_rects.clear()
 	for side in 2:
-		var tx: float = TAMER_X[side]; var sh := Vector2(randf_range(-2, 2), randf_range(-2, 2)) if hurt_t[side] > 0.0 else Vector2.ZERO
+		var tx: float = SEAT_X; var top: float = ROW_Y[side] + 2.0; var feet: float = top + 55.0
+		var sh := Vector2(randf_range(-2, 2), randf_range(-2, 2)) if hurt_t[side] > 0.0 else Vector2.ZERO
 		var tint := Color(3, 1.4, 1.4) if hurt_t[side] > 0.0 else Color.WHITE
-		c.draw_rect(Rect2(tx - 7, FEET, 15, 3), Color(0.1, 0.08, 0.14, 0.36)); c.draw_rect(Rect2(tx - 5, FEET - 1, 11, 5), Color(0.1, 0.08, 0.14, 0.2))      # 0.92.0: a contact shadow
+		c.draw_rect(Rect2(tx - 7, feet, 15, 3), Color(0.1, 0.08, 0.14, 0.36)); c.draw_rect(Rect2(tx - 5, feet - 1, 11, 5), Color(0.1, 0.08, 0.14, 0.2))
 		var tex: Texture2D = Looks.baked(G.state.player.get("look", {})) if side == 0 else DB.t(String(cfg.get("actor", "actors/trader"))); var fh := 40
-		c.draw_texture_rect_region(tex, Rect2((Vector2(tx - 16, FEET - 37) + sh).round(), Vector2(-32 if side == 1 else 32, fh)), Rect2((int(tick * 1.5) % 2) * 32, 0, 32, fh), tint)      # 0.92.0: at its own size, standing on its rug
-		var pr := Rect2(tx - 32, FEET + 26, 64, 30)
+		c.draw_texture_rect_region(tex, Rect2((Vector2(tx - 16, feet - 37) + sh).round(), Vector2(32, fh)), Rect2((int(tick * 1.5) % 2) * 32, 0, 32, fh), tint)
+		var pr := Rect2(tx - 32, top + 68, 64, 30)
 		c.draw_style_box(UIKit.soft(GLASS, (MINE if side == 0 else THEIRS).darkened(0.35), 4, 0, 0), pr)
-		c.draw_texture_rect(DB.icon("heart"), Rect2(tx - 28, FEET + 30, 16, 16), false)
-		_str(Vector2(tx - 9, FEET + 46), str(show_hp[side]), Color("ff8a8a") if show_hp[side] <= 5 else Color.WHITE, Rect2(tx - 10, 0, 40, 0), HORIZONTAL_ALIGNMENT_LEFT, F20, 20)
-		var hb := Rect2(tx - 27, FEET + 49, 54, 3); var ratio: float = clampf(show_hp[side] / float(maxi(Ring.HEALTH, int(s.hp[side]))), 0.0, 1.0)
+		c.draw_texture_rect(DB.icon("heart"), Rect2(tx - 28, pr.position.y + 4, 16, 16), false)
+		_str(Vector2(tx - 9, pr.position.y + 20), str(show_hp[side]), Color("ff8a8a") if show_hp[side] <= 5 else Color.WHITE, Rect2(tx - 10, 0, 40, 0), HORIZONTAL_ALIGNMENT_LEFT, F20, 20)
+		var hb := Rect2(tx - 27, pr.position.y + 23, 54, 3); var ratio: float = clampf(show_hp[side] / float(maxi(Ring.HEALTH, int(s.hp[side]))), 0.0, 1.0)
 		c.draw_rect(hb, Color("2a2030")); c.draw_rect(Rect2(hb.position, Vector2(hb.size.x * ratio, 3)), Color("e04848"))
 		var lost := _hero_loss(side)                                     # what a fight would cost this player
 		if lost > 0:
 			var keep: float = clampf((show_hp[side] - lost) / float(maxi(Ring.HEALTH, int(s.hp[side]))), 0.0, 1.0)
 			c.draw_rect(Rect2(hb.position.x + hb.size.x * keep, hb.position.y, hb.size.x * (ratio - keep), 3), Color(1, 0.85, 0.6, 0.5 + 0.4 * sin(tick * 7.0)))
-			_pill(Vector2(tx, FEET + 16), "-%d" % lost, Color("ffb08a"))
-		_str(Vector2(tx - 40, FEET - 64), "You" if side == 0 else _short_name(), MINE if side == 0 else THEIRS, Rect2(tx - 40, 0, 80, 0), HORIZONTAL_ALIGNMENT_CENTER, F10, 16, 3)      # 1.2.0: each player's name over their seat
-		# what each player has in play for the rest of the match: utility cards by their mark, traps (the rival's face down)
+			_pill(Vector2(tx, top + 8), "-%d" % lost, Color("ffb08a"))
 		var marks := []
 		for a in s.aura[side]: marks.append({"id": String(a), "kind": "aura"})
 		for t in s.trap[side]: marks.append({"id": String(t), "kind": "trap"})
 		if int(s.prep[side]) > 0: marks.append({"id": "summoning_circle", "kind": "prep"})      # 0.91.0
-		var step: float = minf(18.0, 88.0 / maxf(1.0, marks.size())); var x0: float = roundf(tx - (step * marks.size()) / 2.0)
+		var rows: int = maxi(5, ceili(marks.size() / 2.0)); var stepy: float = minf(18.0, 98.0 / rows)
 		for i in marks.size():
-			var r := Rect2(roundf(x0 + i * step) + 1, FEET + 62, 16, 16); var m: Dictionary = marks[i]      # 0.92.0: each mark at its own 16 pixels
+			var r := Rect2(110 + (i % 2) * 18, roundf(top + (i / 2) * stepy), 16, 16); var m: Dictionary = marks[i]      # two columns beside the seat, each mark at its own 16 pixels
 			var kc: Color = SpellFace.KIND_DARK["trap" if m.kind == "trap" else "utility"]
 			c.draw_rect(r.grow(1), Color("141019")); c.draw_rect(r, kc)
 			if m.kind == "trap" and side == 1: c.draw_rect(Rect2(r.position + Vector2(4, 3), Vector2(8, 10)), Color("b4643a")); c.draw_rect(Rect2(r.position + Vector2(5, 4), Vector2(6, 8)), Color("c58355"))      # face down
@@ -1277,61 +1296,63 @@ func _draw_targets() -> void:
 	var c := table; var card: Dictionary = s.hand[0][hi]; var pulse := 0.5 + 0.5 * sin(tick * 6.0); var dim := Color(0.05, 0.03, 0.08, 0.42)
 	var afford: bool = Ring.cost_of(s, 0, card) <= int(s.spirit[0])
 	if not Ring.is_spell(card):
-		c.draw_rect(Rect2(MID, LANE_Y[0], LANE_X1 - MID, LANE_Y[2] + LANE_H - LANE_Y[0]), Color(dim, 0.25))
+		c.draw_rect(Rect2(BOARD.position.x + 3, BOARD.position.y + 3, BOARD.size.x - 6, MID_Y - 7 - BOARD.position.y - 3), Color(dim, 0.25))
 		for l in Ring.LANES:
-			var r := Rect2(LANE_X0, LANE_Y[l], MID - LANE_X0, LANE_H); var ok := Ring.can_summon(s, 0, hi, l) == ""
+			var r := lane_rect(l); var ok := Ring.can_summon(s, 0, hi, l) == ""
 			if ok:
-				c.draw_rect(r, Color(1, 0.88, 0.4, 0.10 + 0.10 * pulse)); c.draw_rect(r, Color("ffe08a"), false, 2.0 if aim == [0, l] else 1.0)
-			else: c.draw_rect(r, dim)
+				c.draw_rect(r, Color(1, 0.88, 0.4, 0.12 + 0.12 * pulse)); c.draw_rect(r.grow(1.0 if aim == [0, l] else 0.0), Color("ffe08a"), false, 2.0 if aim == [0, l] else 1.0)
+			elif s.units[0][l] == null: c.draw_rect(r, dim)
 		return
 	var d: Dictionary = Ring.SPELLS[card.spell]; var ok_t: Array = Ring.targets(s, 0, card) if afford else []
 	if String(d.on) == "":
 		var glow: bool = not ok_t.is_empty()
-		var fr := Rect2(LANE_X0 - 4, LANE_Y[0] - 4, LANE_X1 - LANE_X0 + 8, LANE_Y[2] + LANE_H + 8 - LANE_Y[0])
+		var fr := BOARD.grow(-4)
 		c.draw_rect(fr, Color(0.75, 0.65, 1.0, 0.05 + 0.05 * pulse) if glow else dim); c.draw_rect(fr, Color("c8a8ff") if glow else Color("a05050"), false, 2.0 if aim == [-1, -1] and glow else 1.0)
 		return
-	for q in ok_t:                                                       # each creature it can be aimed at stands in a glowing ring; the rest are dimmed as they are drawn
-		var on: bool = aim == [int(q[0]), int(q[1])]; var fp := unit_pos(int(q[0]), int(q[1])) + Vector2(0, -1)
-		var rx := 31.0 + (3.0 if on else 1.5) * pulse; var ry := 9.0 + (1.0 if on else 0.5) * pulse; var col := Color("fff0a0") if on else Color("e0c8ff")
-		var ring := PackedVector2Array()
-		for i in 29: var an := i * TAU / 28.0; ring.append(fp + Vector2(cos(an) * rx, sin(an) * ry))
-		c.draw_colored_polygon(ring, Color(col, 0.22 if on else 0.12)); c.draw_polyline(ring, Color(INK, 0.5), 3.5); c.draw_polyline(ring, col, 2.0 if on else 1.5)
+	for q in ok_t:                                                       # each card it can be aimed at is ringed in light; the rest are dimmed as they are drawn
+		var on: bool = aim == [int(q[0]), int(q[1])]; var col := Color("fff0a0") if on else Color("e0c8ff")
+		var tr := slot_rect(int(q[0]), int(q[1])).grow(3.0 + (2.0 if on else 1.0) * pulse)
+		c.draw_rect(tr, Color(col, 0.30 if on else 0.16)); c.draw_rect(tr, Color(INK, 0.5), false, 4.0); c.draw_rect(tr, col, false, 2.0)
 
 # ------------------------------------------------------------------ drawing: creatures
 func _draw_unit(d: Dictionary, ghost := false) -> void:
-	var c := table; var side: int = d.side; var p := unit_pos(side, d.lane) + Vector2(float(d.ox), float(d.get("oy", 0.0)))
-	var kws: Array = d.get("kws", [])
-	var lift := (4.0 + 1.5 * sin(tick * 3.0 + float(d.id))) if kws.has("flying") else 0.0      # 0.91.0: a flier hovers over its shadow
+	## 1.2.1: a creature in play is its card, lying in its place: the real card, as in the hand. Its attack and health now are written over
+	## the card's own; what it carries hangs down its right edge; it lifts when it strikes, shakes when it is hit, and tips over and greys
+	## when it falls.
+	if float(d.get("born", 1.0)) < 0.0: return                           # still on its way from the hand
+	var c := table; var side: int = d.side; var r := slot_rect(side, int(d.lane)); var kws: Array = d.get("kws", [])
+	var off := Vector2(float(d.ox), float(d.get("oy", 0.0))); var moving: bool = off.length() > 1.0
+	var lift: float = ((3.0 + 1.5 * sin(tick * 3.0 + float(d.id))) if kws.has("flying") else 0.0) + (3.0 if moving else 0.0)      # 0.91.0: a flier hovers over its shadow
 	var k: float = ease(float(d.born), 0.4); var a: float = float(d.alpha) * (0.55 if ghost else 1.0)
-	var g := float(d.get("grow", 1.0)); var gs := 1.0 + (0.22 if not d.get("shrink", false) else -0.18) * sin(PI * g) if g < 1.0 else 1.0
-	var bw: float = CardPic.field_box(String(d.card.sp)).size.x if CardPic.has_field(String(d.card.sp)) else 30.0
-	_card_plate(d, a * minf(1.0, k))
-	_shadow(c, p + Vector2(0, -1), clampf(bw * 0.36, 8.0, 26.0), clampf(bw * 0.09, 2.0, 5.0), a * (0.7 if lift > 0.0 else 1.0))      # 0.92.0: a drawn contact shadow, its size by the creature's
-	var size := Vector2(76, 58) * k * gs; var mod := Color(1, 1, 1, a * (0.55 if kws.has("stealth") and d.get("fresh", false) and not ghost else 1.0))
+	var g := float(d.get("grow", 1.0)); var gs := 1.0 + (0.14 if not d.get("shrink", false) else -0.12) * sin(PI * g) if g < 1.0 else 1.0
+	var gone: float = clampf(1.0 - float(d.alpha), 0.0, 1.0) if not ghost else 0.0      # how far it has fallen
+	var sc: float = gs * (1.0 + 0.22 * (1.0 - k)) * (1.0 - 0.12 * gone); var rot: float = gone * 0.3 * (1.0 if int(d.id) % 2 == 0 else -1.0)
+	if float(d.flash) > 0.3 and not moving: off += Vector2(randf_range(-2, 2), randf_range(-2, 2)) * float(d.flash)       # struck: it shakes
+	var mod := Color(1, 1, 1, a * (0.55 if kws.has("stealth") and d.get("fresh", false) and not ghost else 1.0))
 	if not ghost and _dimmed(d): mod = Color(0.45, 0.42, 0.5, a)       # a card is held that cannot be aimed at it
-	if float(d.flash) > 0.0: mod = Color(1.0 + 5.0 * float(d.flash), 1.0 + 5.0 * float(d.flash), 1.0 + 5.0 * float(d.flash), a)
-	var fr := int(d.frame); if fr == 0: fr = int(tick * 1.6 + int(d.id)) % 2
-	if CardPic.has_field(String(d.card.sp)):                             # 0.92.0: its field model, at its own size (it grows in by a ring and a fade, never a stretch)
-		var ff: int = CardPic.FELLED if d.has("leave_t") and float(d.leave_t) <= 0.0 else int(CardPic.FROM_WORLD.get(fr, 0))
-		CardPic.draw_field(c, String(d.card.sp), int(d.card.v), ff, p + Vector2(0, -lift), side == 1, Color(mod.r, mod.g, mod.b, mod.a * (k if k < 1.0 else 1.0)))
-	else: DB.draw_creature(c, d.card.sp, int(d.card.v), fr, Rect2(p.x - size.x / 2, p.y - size.y - 1 - lift, size.x, size.y), mod, side == 1, 3)
-	var ht := CardPic.field_height(String(d.card.sp))
-	if k < 1.0: _pring(c, p + Vector2(0, -ht * 0.4), roundf(10.0 + 24.0 * k), Color(1, 0.97, 0.88, 1.0 - k)); _pring(c, p + Vector2(0, -ht * 0.4), roundf(9.0 + 24.0 * k), Color(1, 0.97, 0.88, (1.0 - k) * 0.5))
-	if d.get("shield", false) and not ghost:                             # a ward: a clear dome of pale light (light_cool), its rim bright
-		var bub := p + Vector2(0, -ht * 0.45 - 1.0); var br := roundf(maxf(18.0, ht * 0.62) + 4.0)
-		_pdisc(c, bub, br, Color(0.66, 0.75, 1.0, 0.10)); _pring(c, bub, br, Color("d0deff")); _pring(c, bub, br - 1.0, Color(0.66, 0.75, 1.0, 0.45))
-		for i in 4: c.draw_rect(Rect2(bub.round() + Vector2(-br * 0.55 + i, -br * 0.62 + i * 0.0 - i), Vector2(2, 1)), Color(1, 1, 1, 0.7))
+	if gone > 0.0: mod = Color(1.0 - 0.5 * gone, 1.0 - 0.55 * gone, 1.0 - 0.5 * gone, a)
+	if float(d.flash) > 0.0: mod = Color(1.0 + 3.0 * float(d.flash), 1.0 + 3.0 * float(d.flash), 1.0 + 3.0 * float(d.flash), a)
+	var p0 := (r.position + off + Vector2(0, -lift + 8.0 * gone)).round(); var ctr := p0 + r.size / 2.0; var half := Rect2(-r.size / 2.0, r.size)
+	c.draw_rect(Rect2(r.position + off + Vector2(2, 3), r.size).grow(1.0 if lift > 0.0 else 0.0), Color(0, 0, 0, (0.22 if lift > 0.0 else 0.34) * a))      # its shadow on the mat
+	c.draw_set_transform(ctr + shake_off.round(), rot, Vector2(sc, sc))
+	c.draw_texture_rect(_face(d.card, HAND_CW), half, false, mod)
+	if gone > 0.15:                                                       # it cracks as it goes
+		var cr := Color(INK, minf(1.0, gone * 2.0) * a)
+		c.draw_polyline(PackedVector2Array([Vector2(-31, -20), Vector2(-12, -8), Vector2(-4, -18), Vector2(10, 2), Vector2(31, -6)]), cr, 1.0)
+		c.draw_polyline(PackedVector2Array([Vector2(-8, -51), Vector2(-2, -22), Vector2(-12, -8), Vector2(-6, 20), Vector2(-16, 51)]), cr, 1.0)
+	if not ghost and hover_unit == int(d.id) and _held() < 0: c.draw_rect(half.grow(1), Color(1, 0.95, 0.7, 0.9), false, 1.0)
+	c.draw_set_transform(shake_off.round())
+	if k < 1.0: c.draw_rect(Rect2(p0, r.size).grow(2.0 + 10.0 * k), Color(1, 0.97, 0.88, (1.0 - k) * 0.8), false, 1.0)
+	if d.get("shield", false) and not ghost:                             # a ward: a rim of pale light round the card
+		var wr := Rect2(p0, r.size).grow(2.0 + sin(tick * 3.0)); c.draw_rect(wr, Color(0.66, 0.75, 1.0, 0.14)); c.draw_rect(wr, Color("d0deff"), false, 1.0); c.draw_rect(wr.grow(1), Color(0.66, 0.75, 1.0, 0.45), false, 1.0)
 	if a < 0.5 and not ghost: return
-	# its numbers: attack on the left, health on the right, a health bar under its feet
+	# its numbers now, over the card's own: attack on the left, health on the right
 	var atk := int(d.get("atk", d.st.atk)); var hp := maxi(0, int(d.hp)); var mx := maxi(1, int(d.get("max", d.st.hp)))
-	var hb := Rect2(p.x - 22, p.y + 1, 44, 3); c.draw_rect(hb.grow(1), Color(INK, a)); c.draw_rect(hb, Color(0.17, 0.12, 0.2, a))
-	var ratio: float = clampf(float(hp) / float(mx), 0.0, 1.0); c.draw_rect(Rect2(hb.position, Vector2(hb.size.x * ratio, 3)), Color(0.35 + 0.6 * (1.0 - ratio), 0.85 * ratio + 0.15, 0.3, a))
-	var f15: Font = DB.fonts[F15]
-	var cb := unit_pos(side, d.lane)                                    # its numbers are on its card, and stay there while it fights
-	_badge(cb + Vector2(-37, -2), str(atk), Color("e8a030"), Color("ffe08a") if atk > int(d.st.atk) else (Color("8ac8ff") if atk < int(d.st.atk) else Color.WHITE), a)
-	_badge(cb + Vector2(37, -2), str(hp), Color("c83048"), Color("ffb0b0") if hp < mx else (Color("b8ffb8") if mx > int(d.st.hp) else Color.WHITE), a)
+	if atk != int(d.st.atk) or hp != int(d.st.hp) or mx != int(d.st.hp) or ghost:
+		if atk != int(d.st.atk) or ghost: _badge(p0 + Vector2(7, 58), str(atk), Color("e8a030"), Color("ffe08a") if atk > int(d.st.atk) else (Color("8ac8ff") if atk < int(d.st.atk) else Color.WHITE), a)
+		if hp != int(d.st.hp) or mx != int(d.st.hp) or ghost: _badge(p0 + Vector2(55, 58), str(hp), Color("c83048"), Color("ffb0b0") if hp < mx else (Color("b8ffb8") if mx > int(d.st.hp) else Color.WHITE), a)
 	if ghost: return
-	# what it carries: gear, poison, a second strike, haste, a chill
+	# what it carries: gear, poison, a second strike, haste, a chill; then its keywords
 	var tags := []
 	if String(d.get("gear", "")) != "": tags.append("gear")
 	if int(d.get("poison", 0)) > 0: tags.append("poison")
@@ -1342,7 +1363,7 @@ func _draw_unit(d: Dictionary, ghost := false) -> void:
 	for kw in kws:                                                       # 0.91.0: its keywords, after what has been done to it
 		if tags.size() < 5: tags.append("kw_" + String(kw))
 	for i in tags.size():
-		var tr := Rect2((p + Vector2(40 + (i % 3) * 17, -22 - (i / 3) * 17)).round(), Vector2(16, 16)); c.draw_rect(tr.grow(1), Color("141019"))      # 0.92.1: rows of three marks at their own 16 pixels, inside its lane beside its health (set for the old small sprites, they rose into the lane above)
+		var tr := Rect2(p0 + Vector2(r.size.x + 3, 2 + i * 18), Vector2(16, 16)); c.draw_rect(tr.grow(1), Color("141019"))      # 1.2.1: a column down the card's right edge, each mark at its own 16 pixels
 		match String(tags[i]):
 			"gear": c.draw_rect(tr, SpellFace.KIND_DARK["gear"]); c.draw_texture(DB.icon(String(Ring.SPELL_ICON[d.gear])), tr.position)
 			"poison": c.draw_rect(tr, Color("2c1252")); _pdisc(c, tr.position + Vector2(8, 10), 3.0, Color("b07cff")); c.draw_rect(Rect2(tr.position + Vector2(7, 4), Vector2(3, 3)), Color("b07cff")); c.draw_rect(Rect2(tr.position + Vector2(8, 3), Vector2(1, 1)), Color("b07cff")); c.draw_rect(Rect2(tr.position + Vector2(6, 9), Vector2(2, 2)), Color("dbb7fd"))
@@ -1353,20 +1374,16 @@ func _draw_unit(d: Dictionary, ghost := false) -> void:
 				c.draw_rect(tr, Color("36323e"))
 				for q in 10: c.draw_rect(Rect2(tr.position + Vector2(3 + q, 3 + q), Vector2(1, 1)), Color("c0c0c5")); c.draw_rect(Rect2(tr.position + Vector2(12 - q, 3 + q), Vector2(1, 1)), Color("c0c0c5"))
 			_: c.draw_rect(tr, Color("2b2536")); c.draw_texture(DB.icon(String(Ring.KW_ICON.get(String(tags[i]).trim_prefix("kw_"), "star"))), tr.position)
-	if d.get("stun", false):
-		var bw2: float = clampf((CardPic.field_box(String(d.card.sp)).size.x if CardPic.has_field(String(d.card.sp)) else 30.0) * 0.4, 10.0, 24.0)      # 0.92.0: stunned: a glowing cord round its legs (no cartoon stars)
-		var gl := 0.75 + 0.25 * sin(tick * 5.0); var cp := (p + Vector2(0, -6)).round()
+	if d.get("stun", false):                                             # stunned: a glowing cord drawn across the card
+		var gl := 0.75 + 0.25 * sin(tick * 5.0); var cp := p0 + Vector2(31, 36)
 		for q in 48:
-			var an := q * TAU / 48.0; var pt := (cp + Vector2(cos(an) * bw2, sin(an) * 3.0)).round()
-			if sin(an) < -0.2 and absf(cos(an)) < 0.75: continue                        # the back of the loop is hidden behind its legs
+			var an := q * TAU / 48.0; var pt := (cp + Vector2(cos(an) * 34.0, sin(an) * 5.0)).round()
 			c.draw_rect(Rect2(pt, Vector2(1, 1)), Color(1.0, 0.78, 0.52, gl)); c.draw_rect(Rect2(pt + Vector2(0, 1), Vector2(1, 1)), Color(1.0, 0.71, 0.4, gl * 0.8))
-		c.draw_rect(Rect2(cp + Vector2(-2, 1), Vector2(5, 3)), Color("141019")); c.draw_rect(Rect2(cp + Vector2(-1, 2), Vector2(3, 1)), Color(1.0, 0.86, 0.66, gl))
+		c.draw_rect(Rect2(cp + Vector2(-2, 3), Vector2(5, 3)), Color("141019")); c.draw_rect(Rect2(cp + Vector2(-1, 4), Vector2(3, 1)), Color(1.0, 0.86, 0.66, gl))
 	if phase == "you" and not d.has("leave_t"):                          # what a fight would do to it
 		var f: Dictionary = _fc_now(); var dmg := int(f.get(int(d.id), 0))
 		if dmg > 0:
-			var falls: bool = f.has("f%d" % int(d.id)); var keep: float = clampf(float(hp - dmg) / float(mx), 0.0, 1.0)
-			c.draw_rect(Rect2(hb.position.x + hb.size.x * keep, hb.position.y, hb.size.x * (ratio - keep), 3), Color(1, 0.95, 0.8, 0.45 + 0.45 * sin(tick * 7.0)))
-			var fp := p + Vector2(30, -25)
+			var falls: bool = f.has("f%d" % int(d.id)); var fp := p0 + Vector2(31, 34)
 			if falls: _skull(fp + Vector2(-9, 0)); _pill(fp + Vector2(5, 0), "-%d" % dmg, Color("ff7a6a"))
 			else: _pill(fp, "-%d" % dmg, Color("ffd0a0"))
 
@@ -1393,20 +1410,20 @@ func _draw_order() -> void:
 	var c := table; var p := _preview(); var st: Dictionary = p.post if p.has("post") else s; var n := 1
 	var show_all: bool = fight_hover
 	for o in Ring.order(st):
-		var side: int = o[0]; var lane: int = o[1]; var up := unit_pos(side, lane) + Vector2(-37, -36)
+		var side: int = o[0]; var lane: int = o[1]; var sr0 := slot_rect(side, lane); var up := Vector2(sr0.get_center().x, sr0.position.y - 2.0 if side == 0 else sr0.end.y + 2.0)      # on the edge that faces the other player
 		_pdisc(c, up, 6.0, INK); _pdisc(c, up, 5.0, (MINE if side == 0 else THEIRS).darkened(0.45))
 		_str(up + Vector2(-6, 4), str(n), Color.WHITE, Rect2(up.x - 6, 0, 12, 0), HORIZONTAL_ALIGNMENT_CENTER, F10, 13)
 		var u = st.units[side][lane]
 		if u != null and (show_all or (hover_unit == int(u.id) and _held() < 0)):
-			var col := MINE if side == 0 else THEIRS; var from := _unit_mid(side, lane) + Vector2(18.0 * (1.0 if side == 0 else -1.0), 0)
+			var col := MINE if side == 0 else THEIRS; var from := _unit_mid(side, lane) + _fwd(side) * 30.0
 			var tgts := []
 			if String(u.st.pat) == "volley" and Ring._any(st, 1 - side):
 				for l in Ring.LANES:
 					if st.units[1 - side][l] != null: tgts.append(_unit_mid(1 - side, l))
 			elif st.units[1 - side][lane] == null or String(u.st.pat) == "volley":
 				var g := Ring._guard_of(st, 1 - side)                    # 0.91.0: a Guard takes what would hit the player
-				tgts.append(_unit_mid(1 - side, g) + Vector2(-18.0 * (1.0 if side == 0 else -1.0), 0) if g >= 0 else _hero_at(1 - side) + Vector2(0, 10))
-			else: tgts.append(_unit_mid(1 - side, lane) + Vector2(-18.0 * (1.0 if side == 0 else -1.0), 0))
+				tgts.append(_unit_mid(1 - side, g) - _fwd(side) * 30.0 if g >= 0 else _hero_at(1 - side) + Vector2(34, 0))
+			else: tgts.append(_unit_mid(1 - side, lane) - _fwd(side) * 30.0)
 			for t in tgts: _arrow(from, t, col)
 		n += 1
 
@@ -1423,13 +1440,13 @@ func _draw_preview() -> void:
 	if p.is_empty(): return
 	if String(p.why) != "":
 		if _stuck(_held()): return                                        # the line over the stands already says why it cannot be played at all
-		var at: Array = p.at; var where := Vector2(MID, 135)
+		var at: Array = p.at; var where := Vector2(MID, MID_Y)
 		if int(at[0]) >= 0: where = _unit_mid(int(at[0]), int(at[1])) + Vector2(0, -30)
-		elif not Ring.is_spell(s.hand[0][_held()]): where = Vector2(SLOT_X[0], LANE_Y[int(at[1])] + 27)
+		elif not Ring.is_spell(s.hand[0][_held()]): where = slot_rect(0, int(at[1])).get_center()
 		_pill(where, String(p.why), Color("ffb0a0")); return
 	if not Ring.is_spell(s.hand[0][_held()]):                            # a creature: shown, faintly, where it would stand
 		var u = p.post.units[0][int(p.at[1])]
-		if u != null: _draw_unit({"id": int(u.id), "side": 0, "lane": int(p.at[1]), "card": u.card, "st": u.st, "hp": int(u.hp), "max": int(u.max), "atk": Ring.atk_of(p.post, 0, u), "ox": 0.0, "flash": 0.0, "alpha": 1.0, "born": 1.0, "frame": 0}, true)
+		if u != null: _draw_unit({"id": int(u.id), "side": 0, "lane": int(p.at[1]), "card": u.card, "st": u.st, "hp": int(u.hp), "max": int(u.max), "atk": Ring.atk_of(p.post, 0, u), "ox": 0.0, "oy": 0.0, "flash": 0.0, "alpha": 1.0, "born": 1.0, "frame": 0}, true)
 	for id in p.diff.u:
 		var x: Dictionary = p.diff.u[id]; var w := change_words(x)
 		var base := _unit_mid(int(x.side), int(x.lane)) + Vector2(0, -6 if w.size() > 1 else 0)
@@ -1438,10 +1455,10 @@ func _draw_preview() -> void:
 			else: _pill(base + Vector2(0, 14 * k), String(w[k][0]), w[k][1])
 	for sd in 2:
 		var dh := int(p.diff.hp[sd])
-		if dh != 0: _pill(_hero_at(sd) + Vector2(0, -52), "%+d" % dh, Color("a8f0a8") if dh > 0 else Color("ff8a6a"))
-	if int(p.diff.hand[0]) > 0 and Ring.is_spell(s.hand[0][_held()]): _pill(Vector2(HAND_X + HAND_W / 2.0, TRAY - 8), "+%d card%s" % [int(p.diff.hand[0]) + 1, "" if int(p.diff.hand[0]) == 0 else "s"], Color("c8e0ff"))
-	if int(p.diff.spirit[0]) + Ring.cost_of(s, 0, s.hand[0][_held()]) > 0: _pill(Vector2(55, TRAY - 8), "+%d spirit" % (int(p.diff.spirit[0]) + Ring.cost_of(s, 0, s.hand[0][_held()])), Color("a8c8ff"))
-	if int(p.diff.next[0]) != 0: _pill(Vector2(55, TRAY - 22), "%+d next round" % int(p.diff.next[0]), Color("a8c8ff"))
+		if dh != 0: _pill(_hero_at(sd) + Vector2(0, -24), "%+d" % dh, Color("a8f0a8") if dh > 0 else Color("ff8a6a"))
+	if int(p.diff.hand[0]) > 0 and Ring.is_spell(s.hand[0][_held()]): _pill(Vector2(HAND_X + HAND_W / 2.0, TRAY + 8), "+%d card%s" % [int(p.diff.hand[0]) + 1, "" if int(p.diff.hand[0]) == 0 else "s"], Color("c8e0ff"))
+	if int(p.diff.spirit[0]) + Ring.cost_of(s, 0, s.hand[0][_held()]) > 0: _pill(Vector2(66, TRAY - 2), "+%d spirit" % (int(p.diff.spirit[0]) + Ring.cost_of(s, 0, s.hand[0][_held()])), Color("a8c8ff"))
+	if int(p.diff.next[0]) != 0: _pill(Vector2(66, TRAY - 16), "%+d next round" % int(p.diff.next[0]), Color("a8c8ff"))
 
 # ------------------------------------------------------------------ drawing: effects
 static func _arc_pt(a: Vector2, b: Vector2, h: float, u: float) -> Vector2: return a.lerp(b, u) + Vector2(0, -h * 4.0 * u * (1.0 - u))
@@ -1557,22 +1574,25 @@ func _draw_fx(e: Dictionary) -> void:
 				c.draw_colored_polygon(poly, Color(col.darkened(0.3), al4)); c.draw_polyline(poly, Color(INK, al4), 1.0)
 			if u > 0.45 and u < 0.7: c.draw_circle(a, r * 0.8 * (u - 0.45) / 0.25 + 4.0, Color(1, 1, 1, 0.6 * (0.7 - u) / 0.25))
 		"wash":
-			var x0: float = a.x; var x1: float = b.x; var from_r: bool = int(e.get("from", 0)) == 1
-			var front: float = lerpf(x0, x1, ease(minf(1.0, u * 1.6), 0.6)); var al5 := 1.0 if u < 0.6 else (1.0 - u) / 0.4
-			var rr2 := Rect2(x0, FELT_Y, front - x0, TRAY - FELT_Y - 6) if not from_r else Rect2(x1 - (front - x0), FELT_Y, front - x0, TRAY - FELT_Y - 6)
-			c.draw_rect(rr2, Color(col, (0.24 if String(e.get("sub", "")) != "half" else 0.13) * al5))
-			var edge: float = rr2.end.x if not from_r else rr2.position.x
-			var sweep := 1.0 - ease(minf(1.0, u * 1.6), 0.6)                  # the bright edge is the wave itself: it fades as it reaches the far side
-			for i in 4: c.draw_rect(Rect2(edge - (i + 1) * 4.0 * (1.0 if not from_r else -1.0), FELT_Y, 4, TRAY - FELT_Y - 6), Color(col.lightened(0.4), 0.12 * (4 - i) * al5 * sweep))
+			var half5: bool = String(e.get("sub", "")) == "half"; var k5: float = ease(minf(1.0, u * 1.6), 0.6); var al5 := 1.0 if u < 0.6 else (1.0 - u) / 0.4; var sweep := 1.0 - k5; var rr2: Rect2
+			if half5:                                                        # over one player's half, from a's edge of it towards b's
+				var fy: float = lerpf(a.y, b.y, k5); var sg := signf(b.y - a.y); rr2 = Rect2(BOARD.position.x + 3, minf(a.y, fy), BOARD.size.x - 6, absf(fy - a.y))
+				c.draw_rect(rr2, Color(col, 0.13 * al5))
+				for i in 4: c.draw_rect(Rect2(rr2.position.x, fy - sg * (i + 1) * 4.0 - (0.0 if sg > 0.0 else 4.0), rr2.size.x, 4), Color(col.lightened(0.4), 0.12 * (4 - i) * al5 * sweep))
+			else:                                                            # over the whole mat, from the side of whoever played it
+				var from_r: bool = int(e.get("from", 0)) == 1; var fw5: float = BOARD.size.x * k5
+				rr2 = Rect2(BOARD.position.x if not from_r else BOARD.end.x - fw5, BOARD.position.y, fw5, BOARD.size.y)
+				c.draw_rect(rr2, Color(col, 0.24 * al5)); var edge: float = rr2.end.x if not from_r else rr2.position.x
+				for i in 4: c.draw_rect(Rect2(edge - (i + 1) * 4.0 * (1.0 if not from_r else -1.0), BOARD.position.y, 4, BOARD.size.y), Color(col.lightened(0.4), 0.12 * (4 - i) * al5 * sweep))
 			match String(e.get("sub", "")):
-				"full_moon": c.draw_circle(Vector2(MID, 40 - 12.0 * ease(u, 0.5)), 10.0, Color(0.95, 0.95, 1.0, al5)); c.draw_circle(Vector2(MID + 4, 37 - 12.0 * ease(u, 0.5)), 9.0, Color(0.2, 0.22, 0.45, 0.6 * al5))
+				"full_moon": c.draw_circle(Vector2(MID, MID_Y + 12.0 - 12.0 * ease(u, 0.5)), 10.0, Color(0.95, 0.95, 1.0, al5)); c.draw_circle(Vector2(MID + 4, MID_Y + 9.0 - 12.0 * ease(u, 0.5)), 9.0, Color(0.2, 0.22, 0.45, 0.6 * al5))
 				"drought":
-					for i in 5: c.draw_line(Vector2(rr2.position.x, 64 + i * 28 + sin(t * 9.0 + i) * 3.0), Vector2(rr2.end.x, 64 + i * 28 + sin(t * 9.0 + i + 2.0) * 3.0), Color(1, 0.9, 0.6, 0.3 * al5), 1.0)
+					for i in 5: c.draw_line(Vector2(rr2.position.x, 44 + i * 50 + sin(t * 9.0 + i) * 3.0), Vector2(rr2.end.x, 44 + i * 50 + sin(t * 9.0 + i + 2.0) * 3.0), Color(1, 0.9, 0.6, 0.3 * al5), 1.0)
 				"thunderstorm":
-					c.draw_rect(Rect2(rr2.position.x, 20, rr2.size.x, 26), Color(0.15, 0.17, 0.25, 0.4 * al5))
-				"blood_moon": c.draw_circle(Vector2(MID, 40 - 12.0 * ease(u, 0.5)), 10.0, Color(0.85, 0.2, 0.25, al5))
+					c.draw_rect(Rect2(rr2.position.x, MID_Y - 10, rr2.size.x, 20), Color(0.15, 0.17, 0.25, 0.4 * al5))
+				"blood_moon": c.draw_circle(Vector2(MID, MID_Y + 12.0 - 12.0 * ease(u, 0.5)), 10.0, Color(0.85, 0.2, 0.25, al5))
 				"fog":
-					for i in 8: c.draw_circle(Vector2(rr2.position.x + _rnd(sd, i) * maxf(1.0, rr2.size.x), 60.0 + _rnd(sd, i + 9) * 120.0), 22.0 + 10.0 * _rnd(sd, i + 3), Color(0.92, 0.92, 0.96, 0.22 * al5))
+					for i in 8: c.draw_circle(Vector2(rr2.position.x + _rnd(sd, i) * maxf(1.0, rr2.size.x), 50.0 + _rnd(sd, i + 9) * 200.0), 22.0 + 10.0 * _rnd(sd, i + 3), Color(0.92, 0.92, 0.96, 0.22 * al5))
 		"clamp":
 			var k3 := ease(minf(1.0, u / 0.5), 2.2); var gap := 16.0 + 28.0 * (1.0 - k3); var al6 := 1.0 if u < 0.8 else (1.0 - u) / 0.2
 			for sgn in [-1.0, 1.0]:
@@ -1606,12 +1626,11 @@ func _draw_fx(e: Dictionary) -> void:
 					if lu5 <= 0.0 or lu5 >= 1.0: continue
 					var hx: float = (p5 as Vector2).x + (_rnd(sd, i + 40) - 0.5) * 34.0; var hy: float = (p5 as Vector2).y - 70.0 + lu5 * 78.0
 					c.draw_line(Vector2(hx - 3.0, hy - 8.0), Vector2(hx, hy), Color(col, 0.6), 1.0); c.draw_circle(Vector2(hx, hy), 1.6, col)
-		"flames":
-			var al10 := 1.0 if u < 0.7 else (1.0 - u) / 0.3; var rise := ease(minf(1.0, u * 3.0), 0.5)
+		"flames":                                                     # fire along the foot of one player's row
+			var al10 := 1.0 if u < 0.7 else (1.0 - u) / 0.3; var rise := ease(minf(1.0, u * 3.0), 0.5); var base_y: float = float(ROW_Y[int(e.get("side", 1))]) + HAND_CH + 2.0
 			for l in Ring.LANES:
-				var base_y: float = LANE_Y[l] + LANE_H - 2.0
-				for i in 9:
-					var fx0: float = a.x + 8.0 + i * (b.x - a.x - 16.0) / 8.0; var hgt := (14.0 + 10.0 * _rnd(sd, i + l * 10)) * rise * (0.8 + 0.25 * sin(t * 18.0 + i))
+				for i in 8:
+					var fx0: float = float(LANE_X[l]) - 35.0 + i * 10.0; var hgt := (18.0 + 14.0 * _rnd(sd, i + l * 10)) * rise * (0.8 + 0.25 * sin(t * 18.0 + i))
 					c.draw_colored_polygon(PackedVector2Array([Vector2(fx0 - 7, base_y), Vector2(fx0 + 7, base_y), Vector2(fx0 + sin(t * 10.0 + i) * 3.0, base_y - hgt)]), Color(col, 0.75 * al10))
 					c.draw_colored_polygon(PackedVector2Array([Vector2(fx0 - 3, base_y), Vector2(fx0 + 3, base_y), Vector2(fx0, base_y - hgt * 0.55)]), Color(1, 0.9, 0.4, 0.85 * al10))
 		"ring":
@@ -1633,11 +1652,11 @@ func _draw_fx(e: Dictionary) -> void:
 			c.draw_rect(Rect2(tp + Vector2(-8, -31), Vector2(17, 5)), Color(P_INK, al13)); c.draw_rect(Rect2(tp + Vector2(-7, -30), Vector2(15, 3)), Color("e6b832", al13)); c.draw_rect(Rect2(tp + Vector2(-7, -30), Vector2(15, 1)), Color("fec665", al13))
 			c.draw_rect(Rect2(tp + Vector2(-2, -40), Vector2(5, 10)), Color(P_INK, al13)); c.draw_rect(Rect2(tp + Vector2(-1, -39), Vector2(3, 8)), Color("8c5c38", al13)); c.draw_rect(Rect2(tp + Vector2(-2, -43), Vector2(5, 4)), Color("c08f1d", al13))
 		"wind":
-			var dv4: Vector2 = b; var al14 := sin(PI * u)
+			var dv4: Vector2 = b; var pv4 := Vector2(-dv4.y, dv4.x); var al14 := sin(PI * u)
 			for i in 3:
-				var cx := a + dv4 * (-30.0 + 60.0 * u) + Vector2(0, (i - 1) * 10.0)
+				var cx := a + dv4 * (-30.0 + 60.0 * u) + pv4 * ((i - 1) * 10.0)
 				c.draw_arc(cx, 9.0 + i * 2.0, PI * 0.9 + t * 8.0, PI * 2.1 + t * 8.0, 10, Color(col, al14), 1.5)
-				c.draw_line(cx + Vector2(-26.0 * dv4.x, -4 + i * 3.0), cx + Vector2(-6.0 * dv4.x, -4 + i * 3.0), Color(col, 0.6 * al14), 1.0)
+				c.draw_line(cx - dv4 * 26.0 + pv4 * (-4 + i * 3.0), cx - dv4 * 6.0 + pv4 * (-4 + i * 3.0), Color(col, 0.6 * al14), 1.0)
 		"icon":
 			var k6 := ease(u, -1.6); var ip := _arc_pt(a, b, 30.0, k6).round(); var al15 := 1.0 if u < 0.85 else (1.0 - u) / 0.15
 			c.draw_circle(ip, 13.0 - 3.0 * k6, Color(col, 0.3 * al15)); c.draw_texture_rect(DB.icon(String(e.icon)), Rect2(ip - Vector2(8, 8), Vector2(16, 16)), false, Color(1, 1, 1, al15))      # 0.92.0: the mark at its own size
@@ -1649,10 +1668,9 @@ func _draw_fx(e: Dictionary) -> void:
 				var tip := p6 + Vector2.from_angle(an8) * 10.0 * k7
 				c.draw_colored_polygon(PackedVector2Array([p6 + Vector2.from_angle(an8 + 1.57) * 3.0, tip, p6 - Vector2.from_angle(an8 + 1.57) * 3.0]), Color(col, 0.85 * al16))
 			c.draw_circle(a, r * 0.9, Color(col, 0.12 * al16))
-		"fly":
-			var k8 := ease(u, -1.5); var fp := _arc_pt(a, b, 40.0, k8); var sc := 1.0 - 0.7 * k8; var al17 := 1.0 if u < 0.8 else (1.0 - u) / 0.2
-			if CardPic.has_field(String(e.card.sp)): CardPic.draw_field(c, String(e.card.sp), int(e.card.v), CardPic.IDLE_A, fp, int(e.get("side", 0)) == 1, Color(1, 1, 1, al17 * (1.0 - 0.8 * k8)))      # 0.92.0: it fades as it flies, at its own size
-			else: DB.draw_creature(c, e.card.sp, int(e.card.v), 0, Rect2(fp.x - 38 * sc, fp.y - 58 * sc, 76 * sc, 58 * sc), Color(1, 1, 1, al17), int(e.get("side", 0)) == 1, 3)
+		"fly":                                                        # a card goes back to a hand: it shrinks and turns as it flies
+			var k8 := ease(u, -1.5); var fp := _arc_pt(a, b, 30.0, k8); var sc := 1.0 - 0.6 * k8; var al17 := 1.0 if u < 0.8 else (1.0 - u) / 0.2
+			c.draw_set_transform(fp, k8 * 0.7, Vector2(sc, sc)); c.draw_texture_rect(_face(e.card, HAND_CW), Rect2(-HAND_CW / 2.0, -HAND_CH / 2.0, HAND_CW, HAND_CH), false, Color(1, 1, 1, al17)); c.draw_set_transform(Vector2.ZERO)
 		"plates":
 			var k9 := ease(minf(1.0, u / 0.55), 2.0); var al18 := 1.0 if u < 0.8 else (1.0 - u) / 0.2
 			for i in 4:
@@ -1666,8 +1684,14 @@ func _draw_fx(e: Dictionary) -> void:
 					c.draw_colored_polygon(PackedVector2Array([Vector2(sx - 4, (p8 as Vector2).y), Vector2(sx + 4, (p8 as Vector2).y), Vector2(sx, (p8 as Vector2).y - 14.0 * pop)]), Color(col, al19))
 		"wall":
 			var k10 := ease(minf(1.0, u / 0.4), 0.5); var al20 := 1.0 if u < 0.75 else (1.0 - u) / 0.25; var hgt2 := 46.0 * k10
-			var wr := Rect2(a.x - 8, a.y - hgt2, 16, hgt2); c.draw_rect(wr.grow(1), Color(INK, al20)); c.draw_rect(wr, Color(col, al20))
-			for j in int(hgt2 / 6.0): c.draw_line(Vector2(wr.position.x, wr.end.y - j * 6.0), Vector2(wr.end.x, wr.end.y - j * 6.0), Color(col.darkened(0.35), al20), 1.0)
+			var wr := Rect2(a.x - 8, a.y - hgt2, 16, hgt2)
+			if e.get("flat", false): wr = Rect2(a.x - 34.0 * k10, a.y - 5, 68.0 * k10, 10)      # across a card's front: a low wall, laid from the middle out
+			c.draw_rect(wr.grow(1), Color(INK, al20)); c.draw_rect(wr, Color(col, al20))
+			if e.get("flat", false):
+				for j in int(wr.size.x / 9.0): c.draw_line(Vector2(wr.position.x + j * 9.0, wr.position.y + (0 if j % 2 == 0 else 5)), Vector2(wr.position.x + j * 9.0, wr.position.y + (5 if j % 2 == 0 else 10)), Color(col.darkened(0.35), al20), 1.0)
+				c.draw_line(Vector2(wr.position.x, wr.position.y + 5), Vector2(wr.end.x, wr.position.y + 5), Color(col.darkened(0.35), al20), 1.0)
+			else:
+				for j in int(hgt2 / 6.0): c.draw_line(Vector2(wr.position.x, wr.end.y - j * 6.0), Vector2(wr.end.x, wr.end.y - j * 6.0), Color(col.darkened(0.35), al20), 1.0)
 		"bars":
 			var al21 := 1.0 if u < 0.75 else (1.0 - u) / 0.25
 			for i in 5:
@@ -1675,10 +1699,10 @@ func _draw_fx(e: Dictionary) -> void:
 				c.draw_rect(Rect2(bx2 - 1.5, by, 3, 68), Color(INK, al21)); c.draw_rect(Rect2(bx2 - 1, by, 2, 68), Color(col, al21))
 			c.draw_rect(Rect2(a.x - 15, lerpf(a.y - 110.0, a.y - 34.0, ease(minf(1.0, u / 0.35), 2.4)), 30, 3), Color(col.darkened(0.2), al21))
 		"speed":
-			var dv5: Vector2 = b; var al22 := sin(PI * u)
+			var dv5: Vector2 = b; var pv5 := Vector2(-dv5.y, dv5.x); var al22 := sin(PI * u)
 			for i in 5:
-				var yy := a.y - 16.0 + i * 8.0; var x1 := a.x - dv5.x * (20.0 + 40.0 * u) - dv5.x * _rnd(sd, i) * 10.0
-				c.draw_line(Vector2(x1, yy), Vector2(x1 - dv5.x * 20.0, yy), Color(col, al22), 1.0)
+				var p1 := a + pv5 * (-16.0 + i * 8.0) - dv5 * (20.0 + 40.0 * u + _rnd(sd, i) * 10.0)
+				c.draw_line(p1, p1 - dv5 * 20.0, Color(col, al22), 1.0)
 		"glint":
 			var g3 := sin(PI * u) * r
 			c.draw_line(a + Vector2(-g3, 0), a + Vector2(g3, 0), Color(col, 0.9), 1.5); c.draw_line(a + Vector2(0, -g3), a + Vector2(0, g3), Color(col, 0.9), 1.5); c.draw_circle(a, 2.0 * sin(PI * u), Color(1, 1, 1))
@@ -1717,10 +1741,10 @@ func _draw_fx(e: Dictionary) -> void:
 			if CardPic.has_field(String(e.card.sp)): CardPic.draw_field(c, String(e.card.sp), int(e.card.v), CardPic.IDLE_A, gp + Vector2(0, 20), bool(e.get("flip", false)), Color(col.r, col.g, col.b, al26))      # 0.92.0
 			else: DB.draw_creature(c, e.card.sp, int(e.card.v), 0, Rect2(gp.x - 38, gp.y - 38, 76, 58), Color(col.r, col.g, col.b, al26), bool(e.get("flip", false)), 3)
 			c.draw_arc(gp + Vector2(0, -6), 26.0, 0, TAU, 24, Color(col, al26 * 0.8), 1.0)
-		"lane":                                                        # a lane made someone's own: a band of light along their half of it
-			var al27 := 1.0 if u < 0.7 else (1.0 - u) / 0.3; var wb := MID - LANE_X0 - 1.0; var grow2 := wb * ease(minf(1.0, u * 2.0), 0.5)
-			var lr := Rect2(LANE_X0 + 1.0, a.y + 1, grow2, LANE_H - 2) if float(b.x) > 0.0 else Rect2(LANE_X1 - 1.0 - grow2, a.y + 1, grow2, LANE_H - 2)
-			c.draw_rect(lr, Color(col, 0.22 * al27)); c.draw_rect(Rect2(lr.position.x, lr.position.y, lr.size.x, 2), Color(col, 0.8 * al27)); c.draw_rect(Rect2(lr.position.x, lr.end.y - 2, lr.size.x, 2), Color(col, 0.8 * al27))
+		"lane":                                                        # a lane made someone's own: light spreads over their place in it, from the rail out
+			var al27 := 1.0 if u < 0.7 else (1.0 - u) / 0.3; var ls: int = int(e.get("side", 0)); var sr5 := slot_rect(ls, int(e.get("lane", 0))).grow(4); var gh: float = sr5.size.y * ease(minf(1.0, u * 2.0), 0.5)
+			var lr := Rect2(sr5.position.x, sr5.position.y if ls == 0 else sr5.end.y - gh, sr5.size.x, gh)
+			c.draw_rect(lr, Color(col, 0.22 * al27)); c.draw_rect(Rect2(lr.position.x, lr.position.y, 2, lr.size.y), Color(col, 0.8 * al27)); c.draw_rect(Rect2(lr.end.x - 2, lr.position.y, 2, lr.size.y), Color(col, 0.8 * al27))
 		"hush":                                                        # rings that close in, and a bar across: its words are gone
 			var al28 := 1.0 if u < 0.7 else (1.0 - u) / 0.3
 			for i in 3:
@@ -1735,24 +1759,66 @@ func _draw_fx(e: Dictionary) -> void:
 				var dp2 := a.lerp(b, tt) + Vector2(0, 14.0 + sin(i * 2.1) * 2.0); var age := clampf((head - tt) * 3.0, 0.0, 1.0)
 				c.draw_circle(dp2 + Vector2(0, -age * 8.0), 5.0 + age * 7.0, Color(col.lightened(0.35), 0.6 * al29 * (1.0 - age * 0.6)))
 				c.draw_rect(Rect2(dp2 + Vector2(-4, -1), Vector2(8, 3)), Color(col.darkened(0.3), 0.9 * al29))
-		"quake":                                                       # cracks that open along every lane
+		"quake":                                                       # cracks that open down the mat between the lanes, from the rail out
 			var al30 := 1.0 if u < 0.7 else (1.0 - u) / 0.3; var reach2 := ease(minf(1.0, u * 2.0), 0.5)
-			for l in Ring.LANES:
-				var cy2: float = LANE_Y[l] + LANE_H - 6.0; var crack := PackedVector2Array()
+			for l in 4:
+				var cx3: float = [164.0, 264.0, 376.0, 476.0][l]; var crack := PackedVector2Array()
 				for j in 17:
-					var xx: float = lerpf(a.x, b.x, j / 16.0)
-					if absf(xx - MID) / ((b.x - a.x) / 2.0) > reach2: continue
-					crack.append(Vector2(xx, cy2 + (_rnd(sd, j + l * 20) - 0.5) * 8.0))
+					var yy3: float = lerpf(a.y, b.y, j / 16.0)
+					if absf(yy3 - MID_Y) / (absf(b.y - a.y) / 2.0) > reach2: continue
+					crack.append(Vector2(cx3 + (_rnd(sd, j + l * 20) - 0.5) * 8.0, yy3))
 				if crack.size() > 1: c.draw_polyline(crack, Color(INK, al30), 3.0); c.draw_polyline(crack, Color(col, al30), 1.0)
 				for i in 4:
-					var px2: float = lerpf(a.x, b.x, _rnd(sd, i + l * 7))
-					c.draw_circle(Vector2(px2, cy2 - 6.0 * u), 3.0 + 3.0 * u, Color(col.lightened(0.2), 0.35 * al30))
-		"tide":                                                        # a wave that sweeps across the rival's side
-			var al31 := 1.0 if u < 0.75 else (1.0 - u) / 0.25; var fx2: float = lerpf(a.x, b.x, ease(minf(1.0, u * 1.4), 0.6))
-			var lo2 := minf(a.x, fx2); var hi2 := maxf(a.x, fx2); var fwd: bool = b.x > a.x
-			c.draw_rect(Rect2(lo2, FELT_Y, hi2 - lo2, TRAY - FELT_Y - 6), Color(col, 0.2 * al31))
-			for j in 12:
-				var wy: float = 50.0 + j * 12.0; c.draw_arc(Vector2(fx2, wy), 8.0, -PI / 2.0 if fwd else PI / 2.0, PI / 2.0 if fwd else PI * 1.5, 8, Color(col.lightened(0.5), 0.8 * al31), 2.0)
+					var py2: float = lerpf(a.y, b.y, _rnd(sd, i + l * 7))
+					c.draw_circle(Vector2(cx3, py2 - 6.0 * u), 3.0 + 3.0 * u, Color(col.lightened(0.2), 0.35 * al30))
+		"tide":                                                        # a wave that sweeps over one player's half, from the rail to its far edge
+			var al31 := 1.0 if u < 0.75 else (1.0 - u) / 0.25; var fy2: float = lerpf(a.y, b.y, ease(minf(1.0, u * 1.4), 0.6))
+			var lo2 := minf(a.y, fy2); var hi2 := maxf(a.y, fy2); var up2: bool = b.y < a.y
+			c.draw_rect(Rect2(BOARD.position.x + 3, lo2, BOARD.size.x - 6, hi2 - lo2), Color(col, 0.2 * al31))
+			for j in 14: c.draw_arc(Vector2(BOARD.position.x + 14.0 + j * 24.0, fy2), 8.0, PI if up2 else 0.0, TAU if up2 else PI, 8, Color(col.lightened(0.5), 0.8 * al31), 2.0)
+		"cardfly":                                                     # 1.2.1: a card flies from a hand to its place; the rival's turns face up on the way
+			var k40 := ease(u, 0.6); var arc4: float = float(e.get("arc", 22.0)); var fp4 := _arc_pt(a, b, arc4, k40); var sc4 := lerpf(0.5, 1.22, k40); var turn := 1.0; var back4 := false
+			if e.get("flip", false): turn = absf(1.0 - 2.0 * minf(1.0, u * 1.5)); back4 = u * 1.5 < 0.5
+			for i in 7:
+				var tu := k40 - 0.045 * (i + 1)
+				if tu > 0.0: c.draw_rect(Rect2((_arc_pt(a, b, arc4, tu) + Vector2(_rnd(sd, i) - 0.5, _rnd(sd, i + 7) - 0.5) * 18.0).round(), Vector2(2, 2)), Color(col, 0.8 - 0.1 * i))
+			var cr4 := Rect2(-HAND_CW / 2.0, -HAND_CH / 2.0, HAND_CW, HAND_CH)
+			c.draw_set_transform(fp4 + Vector2(3, 5), (1.0 - k40) * float(e.get("spin", 0.4)), Vector2(sc4 * maxf(0.06, turn), sc4)); c.draw_rect(cr4, Color(0, 0, 0, 0.28))
+			c.draw_set_transform(fp4, (1.0 - k40) * float(e.get("spin", 0.4)), Vector2(sc4 * maxf(0.06, turn), sc4))
+			if back4: card_back(c, cr4)
+			else: c.draw_texture_rect(_face(e.card, HAND_CW), cr4, false)
+			c.draw_set_transform(Vector2.ZERO)
+		"slam":                                                        # 1.2.1: a card lands: its edge rings out in its rarity's color, the card flashes, dust is thrown out all round
+			var al41 := 1.0 - u; var cr5 := Rect2(a - Vector2(HAND_CW, HAND_CH) / 2.0, Vector2(HAND_CW, HAND_CH)); var out5 := ease(u, 0.4)
+			c.draw_rect(cr5.grow(2.0 + 16.0 * out5), Color(col, 0.9 * al41), false, 2.0); c.draw_rect(cr5.grow(6.0 * out5), Color(1, 1, 1, 0.5 * al41), false, 1.0)
+			c.draw_rect(cr5, Color(1, 1, 1, 0.4 * maxf(0.0, 1.0 - u * 3.5)))
+			for i in 14:
+				var an5 := i * TAU / 14.0 + _rnd(sd, i) * 0.4; var ext := (6.0 + 22.0 * _rnd(sd, i + 20)) * out5
+				var dp5 := a + Vector2(cos(an5) * (34.0 + ext), sin(an5) * (54.0 + ext)); c.draw_circle(dp5, 2.0 + 3.0 * u, Color(0.86, 0.82, 0.72, 0.5 * al41))
+			for i in 8:
+				var an6 := i * TAU / 8.0 + 0.4; var d6 := Vector2(cos(an6), sin(an6)); var s0 := a + Vector2(d6.x * 36.0, d6.y * 56.0) + d6 * 20.0 * out5
+				c.draw_line(s0, s0 + d6 * 5.0, Color(col.lightened(0.4), al41), 1.0)
+		"rays":                                                        # 1.2.1: a rare card lands in turning rays of light
+			var al42 := sin(PI * u); var n42: int = int(e.get("n", 8))
+			for i in n42:
+				var an7 := i * TAU / n42 + t * 1.4; var d7 := Vector2(cos(an7), sin(an7)); var p7 := Vector2(-d7.y, d7.x)
+				c.draw_colored_polygon(PackedVector2Array([a + d7 * 34.0 + p7 * 3.0, a + d7 * 34.0 - p7 * 3.0, a + d7 * (66.0 + 10.0 * sin(t * 6.0 + i))]), Color(col, 0.38 * al42))
+		"spellcard":                                                   # 1.2.1: a spell is shown in the middle of the table, lit in its color, then burns away as its effect begins
+			var hold := 0.6; var cr8 := Rect2(-HAND_CW / 2.0, -HAND_CH / 2.0, HAND_CW, HAND_CH)
+			if u < hold:
+				var k43 := ease(minf(1.0, u / 0.28), 0.45); var cp8 := a.lerp(b, k43); var sc8 := lerpf(0.5, 1.12, k43)
+				c.draw_set_transform(cp8, (1.0 - k43) * 0.3, Vector2(sc8, sc8))
+				c.draw_rect(cr8.grow(4), Color(col, 0.30 + 0.20 * sin(t * 14.0))); c.draw_rect(cr8.grow(2), Color(col.lightened(0.4), 0.8), false, 1.0)
+				if e.get("back", false): card_back(c, cr8)
+				else: c.draw_texture_rect(_face(e.card, HAND_CW), cr8, false)
+				c.draw_set_transform(Vector2.ZERO)
+			else:
+				var v8 := (u - hold) / (1.0 - hold)
+				for i in 40:
+					var q0 := b + Vector2(-HAND_CW / 2.0 + (i % 5) * 12.4 + 6.0, -HAND_CH / 2.0 + (i / 5) * 12.9 + 6.0) * 1.12
+					var dv8 := Vector2(_rnd(sd, i) - 0.5, -0.3 - _rnd(sd, i + 50) * 0.7); var q1 := q0 + dv8 * 70.0 * ease(v8, 0.5); var sz8 := 7.0 * (1.0 - v8)
+					c.draw_rect(Rect2((q1 - Vector2(sz8, sz8) / 2.0).round(), Vector2(sz8, sz8).ceil()), Color(col.lightened(0.5 * _rnd(sd, i + 9)), 1.0 - v8))
+				c.draw_circle(b, 40.0 * ease(v8, 0.4), Color(col, 0.25 * (1.0 - v8)))
 		"fizzle":
 			for i in 5: c.draw_circle(a + Vector2((_rnd(sd, i) - 0.5) * r * 2.0, -u * 14.0 - i * 2.0), r * 0.35 * (0.5 + u), Color(col, 0.5 * (1.0 - u)))
 			c.draw_line(a + Vector2(-5, -5), a + Vector2(5, 5), Color(1, 0.5, 0.5, 1.0 - u), 2.0); c.draw_line(a + Vector2(5, -5), a + Vector2(-5, 5), Color(1, 0.5, 0.5, 1.0 - u), 2.0)
@@ -1881,7 +1947,7 @@ func _draw_top() -> void:
 		if i < int(s.spirit[1]): c.draw_rect(Rect2(pc1.round() + Vector2(-1, -2), Vector2(2, 1)), Color("84bffb"))
 		if i >= int(s.spirit[1]) and i < inc1: _pring(c, pc1, 2.5, Color(0.55, 0.7, 1.0, 0.55))
 	x += cap * pstep + 10.0
-	var rr := Rect2(top_right - 58, 3, 58, 15); c.draw_style_box(UIKit.soft(Color("3a2f48"), UIKit.BRASS_LO, 6, 0, 0), rr); _str(Vector2(rr.position.x, 14), "Round %d" % s.round, UIKit.BRASS_HI, rr, HORIZONTAL_ALIGNMENT_CENTER)
+	var rr := Rect2(top_right - 58, 2, 58, 15); c.draw_style_box(UIKit.soft(Color("3a2f48"), UIKit.BRASS_LO, 6, 0, 0), rr); _str(Vector2(rr.position.x, 14), "Round %d" % s.round, UIKit.BRASS_HI, rr, HORIZONTAL_ALIGNMENT_CENTER)
 	var right := rr.position.x - 6.0
 	if String(s.field) != "":                                            # the field, beside the round
 		var fn: String = String(Ring.SPELLS[s.field].name); var fw: float = DB.fonts[F10].get_string_size(fn, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 24.0; var fr := Rect2(rr.position.x - 6 - fw, 2, fw, 15)
@@ -1922,7 +1988,7 @@ func _draw_reveal() -> void:
 	## 0.94.0: the card the rival just played, face up beside them (a trap face down), flying in from their hand, held, then faded.
 	if reveal.is_empty() or phase == "over": return
 	var c := table; var t: float = float(reveal.t); var k: float = ease(clampf(t / 0.2, 0.0, 1.0), 0.4); var a: float = clampf((REVEAL_D - t) / 0.3, 0.0, 1.0)
-	var home := Rect2(TW - 68, 26, HAND_CW, HAND_CH); var from := Rect2(rv_hand_x - 12.0, 0, 24, 40)
+	var home := Rect2(SIDE_X, ROW_Y[1] - 2.0, HAND_CW, HAND_CH); var from := Rect2(rv_hand_x - 12.0, 0, 24, 40)
 	var r := Rect2(from.position.lerp(home.position, k).round(), from.size.lerp(home.size, k).round())
 	if a < 1.0: c.draw_set_transform(Vector2(roundf(96.0 * (1.0 - a) * (1.0 - a)), 0))      # it leaves by sliding off the table's right edge
 	if bool(reveal.trap):
@@ -1949,17 +2015,14 @@ func _draw_toast() -> void:
 	elif say_t > 0.0: t = say
 	if t == "": return
 	var a: float = 1.0 if hi >= 0 else clampf(say_t * 3.0, 0.0, 1.0)
-	_pill(Vector2(MID, 35), t, Color(col, a), Color(0.08, 0.06, 0.1, 0.88 * a))
+	_pill(Vector2(MID, MID_Y), t, Color(col, a), Color(0.08, 0.06, 0.1, 0.88 * a))
 
 func _card_name(card: Dictionary) -> String: return String(Ring.SPELLS[card.spell].name) if Ring.is_spell(card) else String(Ring.stats(card).name)
 
 func _draw_tray() -> void:
-	var c := table; c.draw_rect(Rect2(0, TRAY, TW, TH - TRAY), Color("2d1b12")); c.draw_rect(Rect2(0, TRAY, TW, 1), UIKit.BRASS_LO)      # 1.2.0: your side of the table: its walnut rail,
-	c.draw_rect(Rect2(0, TRAY + 1, TW, 1), Color("59483c")); c.draw_rect(Rect2(0, TH - 2, TW, 2), Color("201109"))
-	var felt := Rect2(HAND_X - 1, TRAY + 3, HAND_W + 2, TH - TRAY - 5)                              # and a strip of felt your hand lies on
-	c.draw_rect(felt, Color("141019")); c.draw_rect(felt.grow(-1), Color("034024")); c.draw_rect(Rect2(felt.position + Vector2(1, 1), Vector2(felt.size.x - 2, 1)), Color("02301b")); c.draw_rect(felt.grow(-3), Color(0.75, 0.56, 0.11, 0.55), false, 1.0)
-	if phase == "you": c.draw_rect(Rect2(0, TRAY, TW, 2), Color(1, 0.85, 0.4, 0.35 + 0.3 * sin(tick * 3.0)))
-	# your spirit, large, and what is left in your deck
+	## Your side: your spirit on the left, what a fight would do beside Fight, and your hand along the near edge.
+	var c := table
+	if phase == "you": c.draw_rect(Rect2(HAND_X, TRAY + 12, HAND_W, 1), Color(1, 0.85, 0.4, 0.35 + 0.3 * sin(tick * 3.0)))
 	var sr := SPIRIT_R; c.draw_style_box(UIKit.soft(Color("120e17"), Color("3a5a90"), 4, 0, 0), sr)
 	_str(Vector2(sr.position.x + 7, sr.position.y + 13), "Spirit", MINE, Rect2(sr.position.x + 6, 0, 60, 0))
 	var sp := int(s.spirit[0]); var cap: int = maxi(sp, Ring.CAP); var inc := maxi(0, Ring.income(s, 0)); var next_at: int = mini(Ring.CAP, sp + inc)      # 0.91.0: banked spirit, out of ten, and what next round adds
@@ -1968,14 +2031,12 @@ func _draw_tray() -> void:
 	_str(Vector2(sr.position.x + 12 + nw, sr.position.y + 47), ("+%d next" % (next_at - sp)) if next_at > sp else "full", Color("a8c8ff") if next_at > sp else Color("ffe08a"), Rect2(sr.position.x + 10 + nw, 0, sr.end.x - sr.position.x - 14 - nw, 0), HORIZONTAL_ALIGNMENT_LEFT, F10, 13)
 	var hi := _held(); var spend := 0
 	if hi >= 0: spend = Ring.cost_of(s, 0, s.hand[0][hi])
-	var step: float = minf(11.0, 88.0 / maxf(1.0, cap))
+	var step: float = minf(11.0, 108.0 / maxf(1.0, cap))
 	for i in cap:
-		var pc := Vector2(sr.position.x + 10 + i * step, sr.position.y + 62); var full := i < sp; var going := full and i >= sp - spend and hi >= 0
+		var pc := Vector2(sr.position.x + 12 + i * step, sr.position.y + 64); var full := i < sp; var going := full and i >= sp - spend and hi >= 0
 		gem(c, pc, (Color("3b73c4") if not going else Color(0.52, 0.75, 0.98, 0.4 + 0.6 * absf(sin(tick * 6.0)))) if full else Color("36323e"), full and not going)      # 1.2.0: spirit is counted in cut crystals
 		if not full and i < next_at: _pring(c, pc, 3.0, Color(0.6, 0.75, 1.0, 0.7))      # what next round brings
 		if spend > sp and i >= sp and i < spend: _pring(c, pc, 4.0, Color("ff5a5a"))
-	c.draw_rect(Rect2(sr.position.x + 6, sr.position.y + 72, sr.size.x - 12, 1), Color("3a3048"))
-	_str(Vector2(sr.position.x + 7, sr.position.y + 88), "Deck", UIKit.DIM, Rect2(sr.position.x + 6, 0, 40, 0)); _str(Vector2(sr.position.x + 50, sr.position.y + 88), "%d left" % s.deck[0].size(), PAPER, Rect2(sr.position.x + 46, 0, sr.size.x - 52, 0), HORIZONTAL_ALIGNMENT_RIGHT)
 	# above Fight: whose turn it is, or what a fight would do
 	var fr := fore_rect(); c.draw_style_box(UIKit.soft(Color("120e17"), Color("4a3d5a") if _preview().is_empty() else Color("c8a040"), 4, 0, 0), fr)
 	if phase == "you":
@@ -1997,7 +2058,7 @@ func _draw_tray() -> void:
 		if (i == hover_card or i == sel_card) and not (dragging and i == sel_card and not _aimed(i)): _draw_card(i)
 	if dragging and hi >= 0 and not _aimed(hi):
 		var hr := hand_rect(hi); c.draw_rect(hr, Color(1, 1, 1, 0.06)); c.draw_rect(hr, Color(1, 0.88, 0.5, 0.5), false, 1.0)
-	if s.hand[0].is_empty(): _str(Vector2(HAND_X, TRAY + 58), "No cards in hand", Color("8a8090"), Rect2(HAND_X, 0, HAND_W, 0), HORIZONTAL_ALIGNMENT_CENTER)
+	if s.hand[0].is_empty(): _str(Vector2(HAND_X, TRAY + 50), "No cards in hand", Color("8a8090"), Rect2(HAND_X, 0, HAND_W, 0), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _short_name() -> String:
 	var nm := String(cfg.get("name", "Rival")); var cut := nm.find(",")
@@ -2219,8 +2280,8 @@ func _draw_card_tip(tc: Dictionary) -> void:
 	match String(tc.at):
 		"hand": var hr := hand_rect(hover_card); x = hr.get_center().x - cw / 2.0; y = TH - 4.0 - ch
 		"unit":
-			var d: Dictionary = tc.live; side = int(d.side); var p := unit_pos(side, int(d.lane))
-			x = p.x + 28.0 if side == 0 else p.x - 28.0 - cw; y = p.y - 40.0 - ch / 2.0
+			var d: Dictionary = tc.live; side = 0 if int(d.lane) < 2 else 1; var ur := slot_rect(int(d.side), int(d.lane))      # beside the card: to its right, or to its left in the last lane
+			x = ur.end.x + 22.0 if side == 0 else ur.position.x - 4.0 - cw; y = ur.get_center().y - ch / 2.0
 		_: var ir: Rect2 = hover_icon.rect; x = ir.get_center().x - cw / 2.0; y = (ir.position.y - 4.0 - ch) if ir.position.y > 60 else ir.end.y + 4.0
 	var rows: Array = _effect_rows(tc.card, tc.live) if tc.has("live") else []; var lines := []; var ph := _rows_h(rows, lines) if not rows.is_empty() else 0.0
 	var pw := TIP_W if not rows.is_empty() else 0.0
@@ -2294,7 +2355,7 @@ func _draw_rows(rows: Array, lines: Array, r: Rect2) -> void:
 
 const RULES := ["Play cards with your spirit, then press Fight. You gain 2 spirit every round and keep what you do not spend, up to 10.",
 	"Drag a card onto its place, or click it and then its place. Right click puts it back. Undo takes back the round.",
-	"A creature goes in an empty lane on your side. Each round every creature strikes once, in the order the small numbers show.",
+	"Your cards lie along the bottom, the rival's along the top. A creature goes in an empty lane on your side. Each round every creature strikes once, in the order the small numbers show.",
 	"It hits the creature facing it; if that lane is empty, it hits the rival player.",
 	"Spells are used once. Utility cards stay in play or give cards and spirit. Traps lie face down. Gear is worn. A field is for both players.",
 	"Whatever falls or is used is gone for the match. Each player has %d health; the first to reach zero loses.",
@@ -2327,7 +2388,7 @@ func _draw_table() -> void:
 	c.draw_rect(Rect2(0, 0, TW, TH), UIKit.NIGHT)
 	c.draw_set_transform(shake_off.round())
 	_draw_arena(); _draw_heroes(); _draw_targets()
-	var ids := disp.keys(); ids.sort_custom(func(a, b): return int(disp[a].lane) < int(disp[b].lane))
+	var ids := disp.keys(); ids.sort_custom(func(a, b): return absf(float(disp[a].ox)) + absf(float(disp[a].get("oy", 0.0))) < absf(float(disp[b].ox)) + absf(float(disp[b].get("oy", 0.0))))      # a card that is striking is drawn over the rest
 	for id in ids: _draw_unit(disp[id])
 	_draw_order()
 	c.draw_set_transform(Vector2.ZERO)
@@ -2348,14 +2409,14 @@ func _draw_upper() -> void:
 		if float(p.t) < 0.0: continue
 		var a: float = clampf(1.2 - p.t * 1.3, 0.0, 1.0); var big: bool = p.get("big", false); var sz := 32 if big else 16; var fn := F15 if big else F10
 		var tw: float = DB.fonts[fn].get_string_size(String(p.text), HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x      # 0.87.0: centered on where it happened, but never off the table
-		_str(Vector2(float(p.pos.x) - tw / 2.0, float(p.pos.y) - p.t * 26.0), String(p.text), Color(p.col, a), Rect2(4, 0, TW - 8, 0), HORIZONTAL_ALIGNMENT_LEFT, fn, sz, 3)
+		_str(Vector2(float(p.pos.x) - tw / 2.0, maxf(float(p.pos.y) - p.t * 26.0, TOP + (26.0 if big else 13.0))), String(p.text), Color(p.col, a), Rect2(4, 0, TW - 8, 0), HORIZONTAL_ALIGNMENT_LEFT, fn, sz, 3)
 	_draw_preview()
 	c.draw_set_transform(Vector2.ZERO)
 	_draw_top(); _draw_toast()
 	if banner_t > 0.0:
 		var ba := clampf(minf(banner_t, banner_d - banner_t) * 6.0, 0.0, 1.0)
-		c.draw_rect(Rect2(112, 118, 416, 34), Color(0.05, 0.03, 0.08, 0.55 * ba)); c.draw_rect(Rect2(112, 118, 416, 1), Color(UIKit.BRASS, 0.6 * ba)); c.draw_rect(Rect2(112, 151, 416, 1), Color(UIKit.BRASS, 0.6 * ba))
-		_str(Vector2(112, 145), banner, Color(Color("fff6d0") if banner != "Your turn" else Color("ffe08a"), ba), Rect2(112, 0, 416, 0), HORIZONTAL_ALIGNMENT_CENTER, F20, 32, 3)
+		c.draw_rect(Rect2(BOARD.position.x, MID_Y - 17, BOARD.size.x, 34), Color(0.05, 0.03, 0.08, 0.75 * ba)); c.draw_rect(Rect2(BOARD.position.x, MID_Y - 17, BOARD.size.x, 1), Color(UIKit.BRASS, 0.6 * ba)); c.draw_rect(Rect2(BOARD.position.x, MID_Y + 16, BOARD.size.x, 1), Color(UIKit.BRASS, 0.6 * ba))
+		_str(Vector2(BOARD.position.x, MID_Y + 10), banner, Color(Color("fff6d0") if banner != "Your turn" else Color("ffe08a"), ba), Rect2(BOARD.position.x, 0, BOARD.size.x, 0), HORIZONTAL_ALIGNMENT_CENTER, F20, 32, 3)
 	_draw_reveal(); _draw_tray(); _draw_held(); _draw_tip()
 	if help: _draw_help()
 	if phase == "over":
