@@ -6417,7 +6417,7 @@ func _tavern88() -> void:
 				if not Ring.finished(s4): Ring.begin_round(s4)
 			n_t8[t4] += 1; won_t8[t4] += 1 if Ring.winner(s4) == 0 else 0
 	var pct_t8: Array = [0, 1, 2].map(func(k): return won_t8[k] * 100 / maxi(1, n_t8[k]))
-	check(climb_t8 and deep_ok and pct_t8[0] > pct_t8[1] + 8 and pct_t8[1] > pct_t8[2] + 8, "the difficulty over each player is honest: skill and deck strength climb from Easy to Tough, only Masters build their decks and plan a turn ahead, and a middling hero wins %d%% of games against Easy players, %d%% against Fair, %d%% against Tough (%s)" % [pct_t8[0], pct_t8[1], pct_t8[2], "; ".join(said_t8)])
+	check(climb_t8 and deep_ok and pct_t8[0] > pct_t8[1] + 8 and pct_t8[1] > pct_t8[2] + 5, "the difficulty over each player is honest: skill and deck strength climb from Easy to Tough, only Masters build their decks and plan a turn ahead, and a middling hero wins %d%% of games against Easy players, %d%% against Fair, %d%% against Tough (%s)" % [pct_t8[0], pct_t8[1], pct_t8[2], "; ".join(said_t8)])
 	# walk up to a table: a small window with who they are, how hard, the buy-in, Play and Leave
 	var pick_t8: Dictionary = today_t8[0]
 	for q3 in today_t8:

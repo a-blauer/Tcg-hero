@@ -215,7 +215,7 @@ static func text_box(c: Dictionary) -> Dictionary:
 	var bottom := 188.0 if not (c.get("mods", []) as Array).is_empty() else 201.0
 	var trig := Ring.trig_text(String(st.tr), int(st.tn)); var blocks := []
 	if trig != "": blocks.append([trig, 1])
-	blocks.append(["%s: %s" % [mv[0], mv[1]], 0])
+	if String(st.pat) != "bite": blocks.append(["%s: %s" % [mv[0], mv[1]], 0])      # 1.2.2: a plain strike needs no line of its own
 	for g in Ring.glossary(st.kw): blocks.append([g, 2])
 	var parts := []; var y := 154.0
 	for k in blocks.size():

@@ -234,6 +234,10 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.2.2: Honest numbers.**
+- **Bite.** Bite used to add 1 damage to every blow, which is the same as 1 more attack. That point is now in the printed attack of every creature that bites, and Bite is a plain strike with no line of its own on the card. Fights come out the same, except that a disarmed biter now strikes for nothing, as it should.
+- **Tomb Scarab.** Its Hoard ability (+1 attack per rarity step) was a fixed number for any one card, on top of the attack rarity already gives. It now has Scavenge: +1 attack when an ally falls.
+
 **Changes in 1.2.1: The card table, stood on end.**
 - **A vertical field.** The rival plays along the top of the table and you along the bottom, with three lanes running between you and a brass rail across the middle. Both players sit on the left beside their own row; the decks, Fight and Undo are on the right.
 - **Cards on the table.** A creature in play is its real card lying in its place, not a small figure. Its attack and health are written over the card's own when they change, and what it carries hangs down its right edge.

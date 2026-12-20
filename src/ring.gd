@@ -30,7 +30,7 @@ const BEATS := {"fire": "nature", "nature": "earth", "earth": "storm", "storm": 
 ## How each creature strikes. 0.91.0: Leap (straight past its rival to the player) is gone; those creatures pounce, charge or sting and
 ## most of them trample (see ABIL). The texts were shortened to fit a card beside its ability.
 const MOVE := {
-	"bite": ["Bite", "+1 damage."],
+	"bite": ["Bite", "A plain strike."],                              # 1.2.2: it used to add 1 damage to every blow: that is just attack, so it is now in the printed number
 	"charge": ["Charge", "+2 attack the round it is played."],
 	"sting": ["Sting", "Poisons what it hits: 1 a round."],
 	"slam": ["Slam", "Stuns what it hits."],
@@ -61,7 +61,6 @@ const TRIG := {
 	"rally_all": ["Rally", "Allies have +%d attack."],
 	"pack": ["Pack", "Pack: +%d attack for each ally."],
 	"center_atk": ["Center", "In the center lane: +%d attack."],
-	"rare_atk": ["Hoard", "+%d attack per rarity step above Common."],
 	"spell_grow": ["Spellfed", "+%d attack this round for each spell you cast."],
 	"feast": ["Feast", "When it fells a creature: +%d attack and +%d health."],
 	"hit_steal": ["Siphon", "Steals %d attack from what it strikes."],
@@ -121,7 +120,7 @@ const ABIL := {
 	"bone_beetle": ["", "scavenge", 1], "carrion_bird": ["flying", "scavenge", 1], "laughing_hyena": ["", "pack", 1], "clay_lizard": ["enrage", "", 0],
 	"rib_stalker": ["lifelink", "feast", 1, "bite"], "tar_slime": ["", "hit_steal", 1], "mesa_ram": ["trample", "center_atk", 1], "bone_colossus": ["guard", "scavenge", 1],
 	"cave_bat": ["flying,lifelink", "", 0], "ore_crawler": ["pierce", "", 0], "blind_newt": ["regenerate", "", 0], "stalag_crab": ["stealth,sturdy", "", 0],
-	"gloom_slime": ["", "breath_spirit", 2], "tunnel_worm": ["trample", "play_stun", 0], "rust_knight": ["guard,regenerate", "", 0], "tomb_scarab": ["", "rare_atk", 1],
+	"gloom_slime": ["", "breath_spirit", 2], "tunnel_worm": ["trample", "play_stun", 0], "rust_knight": ["guard,regenerate", "", 0], "tomb_scarab": ["", "scavenge", 1],
 	"candle_wisp": ["", "breath_return", 0], "mimic": ["stealth", "play_draw", 0], "gargoyle": ["flying,sturdy", "", 0, "slam"], "archive_serpent": ["", "spell_grow", 1],
 	"boss_broodmother": ["lifelink", "end_zap", 2, "sting"], "boss_king_slime": ["regenerate", "breath_return", 0], "boss_iron_warden": ["guard,thorns", "end_heal", 2], "boss_wyrm": ["flying", "play_zap", 2],
 	"boss_lich_owl": ["flying,chill", "play_draw", 0], "boss_hollow_stag": ["trample", "rally_all", 1], "boss_desert": ["guard,sturdy", "center_atk", 2], "boss_tundra": ["chill,sturdy", "end_grow", 1],
@@ -173,7 +172,7 @@ static func stats(card: Dictionary) -> Dictionary:
 	var atk_raw = [0, 1.0, 1.8, 2.2, 3.0, 3.8, 4.6][tier] * (1.0 + 0.10 * v) * am
 	var ab := ability(String(card.sp)); var pat := String(s.attack) if String(ab[3]) == "" else String(ab[3])
 	if not MOVE.has(pat): pat = "bite"                                    # 0.91.0: a move the Ring no longer has (Leap) strikes plainly
-	return {"hp": clampi(int(round(hp_raw)), 1, 18), "atk": clampi(int(round(atk_raw)), 1, 8), "spd": int(round(float(s.spd) * sm)), "cost": tier, "pat": pat, "el": String(s.element), "name": G.inst_name(card),      # 0.91.0: the bosses cost 6 (was 5)
+	return {"hp": clampi(int(round(hp_raw)), 1, 18), "atk": clampi(int(round(atk_raw)), 1, 8) + (1 if pat == "bite" else 0), "spd": int(round(float(s.spd) * sm)), "cost": tier, "pat": pat, "el": String(s.element), "name": G.inst_name(card),      # 0.91.0: the bosses cost 6 (was 5)
 		"kw": ab[0], "tr": ab[1], "tn": ab[2]}
 
 const DECK := 20                # cards to a deck: creatures, spells and utility together
@@ -854,7 +853,6 @@ static func atk_of(s: Dictionary, side: int, u: Dictionary) -> int:
 		if _tr(u) == "pack":
 			for l in LANES:
 				if l != lane and s.units[side][l] != null: a += int(u.tn)
-	if _tr(u) == "rare_atk": a += int(u.tn) * int(u.card.get("v", 0))
 	if has_kw(s, u, "enrage") and int(u.hp) < int(u.max): a += 2
 	return maxi(0, a)
 
@@ -942,7 +940,6 @@ static func order(s: Dictionary) -> Array:
 static func _strike(s: Dictionary, side: int, lane: int, u: Dictionary, ev: Array) -> void:
 	var foe := 1 - side; var atk := atk_of(s, side, u); var pat: String = u.st.pat; var from := [side, lane]; var tg = s.units[foe][lane]
 	var surge := int(u.tn) if _tr(u) == "surge" else 0; var pierce := has_kw(s, u, "pierce"); var life := has_kw(s, u, "lifelink"); var dealt := 0
-	if pat == "bite": atk += 1
 	if pat == "charge" and u.fresh: atk += 2
 	ev.append({"t": "act", "side": side, "lane": lane, "pat": pat, "id": u.id})
 	if atk <= 0: return                                                 # disarmed: it goes through the motion and does nothing
