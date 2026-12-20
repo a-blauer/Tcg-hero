@@ -9,10 +9,13 @@ class_name Looks
 const SLOTS := {"skin": "skin", "hair_col": "hair", "eye": "eye", "shirt": "shirt", "coat": "coat", "legs": "legs", "boot": "boot", "scarf": "scarf", "belt": "belt", "trim": "trim", "hat_col": "hat"}      # look key -> the key colour it replaces
 const GROUP := {"skin": "skin", "hair_col": "hair", "eye": "eye", "shirt": "cloth", "coat": "cloth", "legs": "cloth", "boot": "cloth", "scarf": "cloth", "belt": "cloth", "trim": "cloth", "hat_col": "cloth"}   # look key -> which swatches it chooses from
 const BUILD_NAMES := {"a": "Masculine", "b": "Feminine"}
-const OUTFIT_NAMES := {"vest": "Vest", "tunic": "Tunic", "coat": "Long coat", "dress": "Dress"}
+const OUTFIT_NAMES := {"vest": "Vest", "tunic": "Tunic", "coat": "Long coat", "dress": "Dress", "jerkin": "Jerkin", "apron": "Apron", "robe": "Robe"}      # 1.1.2: three more
+const SLEEVES := {"tunic": "coat", "coat": "coat", "robe": "coat", "jerkin": "skin"}      # what the sleeves are in each outfit (else the shirt): as art_src/art92_people_draw.py SLEEVE
+const NO_SCARF := ["dress", "robe"]                                # outfits worn without the scarf
 const HAT_NAMES := {"none": "None", "cap": "Cap", "straw": "Straw hat", "bandana": "Bandana", "hood": "Hood", "beanie": "Beanie", "beret": "Beret", "headscarf": "Headscarf", "wizard": "Wizard hat"}
 const HAIR_NAMES := {"short": "Short", "messy": "Messy", "pony": "Ponytail", "long": "Long", "bob": "Bob", "bun": "Bun", "braid": "Braid", "curly": "Curly", "crest": "Crest", "swept": "Swept", "twin": "Twin tails", "bald": "Bald",
-	"buzz": "Buzz cut", "spiky": "Spiky", "afro": "Afro", "locs": "Locs", "pigtails": "Pigtails", "topknot": "Topknot", "shaggy": "Shaggy", "wavy": "Wavy", "quiff": "Quiff", "mullet": "Mullet", "buns": "Two buns", "receding": "Receding"}
+	"buzz": "Buzz cut", "spiky": "Spiky", "afro": "Afro", "locs": "Locs", "pigtails": "Pigtails", "topknot": "Topknot", "shaggy": "Shaggy", "wavy": "Wavy", "quiff": "Quiff", "mullet": "Mullet", "buns": "Two buns", "receding": "Receding",
+	"crew": "Crew cut", "sidepart": "Side part", "slick": "Slicked back", "undercut": "Undercut", "flattop": "Flat top", "curtains": "Curtains", "lowpony": "Low ponytail", "tousled": "Tousled"}      # 1.1.2: eight more
 const BEARD_NAMES := {"none": "None", "stubble": "Stubble", "moustache": "Mustache", "goatee": "Goatee", "short": "Short", "chops": "Sideburns", "full": "Full", "long": "Long"}
 const EYES_NAMES := {"round": "Round", "narrow": "Narrow", "sleepy": "Sleepy", "lashes": "Lashes"}      # 0.92.11: the shape of the eyes, marks on the face, and what is worn over the eyes
 const MARK_NAMES := {"rosy": "Rosy", "plain": "Plain", "freckles": "Freckles", "scar": "Scar", "mole": "Beauty mark"}
@@ -69,7 +72,12 @@ static func random(rng: RandomNumberGenerator = null) -> Dictionary:
 	if rng == null: r.randomize()
 	var out := base(); var hs: Array = d().hairs; out.hair = hs[r.randi() % hs.size()]; out.build = "a" if r.randf() < 0.5 else "b"
 	var bs: Array = (d().beards as Array).slice(1); out.beard = "none" if (out.build == "b" or r.randf() < 0.6) else bs[r.randi() % bs.size()]
-	out.outfit = (["vest", "tunic", "coat", "dress", "dress"] if out.build == "b" else ["vest", "vest", "tunic", "coat"])[r.randi() % (5 if out.build == "b" else 4)]
+	var ofs: Array = ["vest", "tunic", "coat", "dress", "dress", "apron", "robe"] if out.build == "b" else ["vest", "vest", "tunic", "coat", "jerkin", "apron", "robe"]
+	out.outfit = ofs[r.randi() % ofs.size()]
+	var short_h: Array = ["short", "crew", "sidepart", "tousled", "messy", "slick", "undercut", "quiff", "flattop", "buzz", "spiky", "curtains", "crest", "receding", "lowpony", "topknot", "mullet", "shaggy", "bald"]
+	if out.build == "a" and r.randf() < 0.8: out.hair = short_h[r.randi() % short_h.size()]      # 1.1.2: a man mostly gets a man's cut, a woman mostly longer hair
+	elif out.build == "b" and r.randf() < 0.8:
+		var long_h: Array = hs.filter(func(x): return not short_h.has(x) or x in ["short", "shaggy", "tousled"]); out.hair = long_h[r.randi() % long_h.size()]
 	var hats: Array = (d().get("hats", ["none"]) as Array).slice(1); out.hat = "none" if r.randf() < 0.72 else hats[r.randi() % hats.size()]
 	var es: Array = d().get("eyes", ["round"]); out.eyes = "round" if r.randf() < 0.4 else es[r.randi() % es.size()]
 	var ms: Array = d().get("marks", ["rosy"]); out.marks = "rosy" if r.randf() < 0.5 else ms[r.randi() % ms.size()]
@@ -107,7 +115,7 @@ static func paint(m: ShaderMaterial, look: Dictionary) -> void:
 	m.set_shader_parameter("key", kf); m.set_shader_parameter("to", kt); m.set_shader_parameter("n", mini(72, p[0].size()))
 
 static func bf(look: Dictionary) -> String: return "f" if String(look.get("build", "a")) == "b" else ""
-static func sleeve(look: Dictionary) -> String: return "shirt" if String(look.get("outfit", "vest")) == "vest" else "coat"      # which of the look's colours the sleeves are
+static func sleeve(look: Dictionary) -> String: return String(SLEEVES.get(String(look.get("outfit", "vest")), "shirt"))      # which of the look's colours the sleeves are
 ## 1.1.0: what each zone's two sets of armor are made of (heavy, then light, zone by zone in DB.ZONE_ORDER): its main material, trim and accent.
 ## From art_src/art111_zone_sets.py, which draws them.
 const ZONE_MATS := [["leaf", "brass", "petal_yellow"], ["cloth_green", "straw", "petal_white"], ["bark", "leaf_dark", "magic_green"], ["leaf_dark", "bark_pale", "leaf"], ["copper", "leaf_autumn", "leaf_gold"], ["cloth_orange", "straw", "leaf_red"], ["water_teal", "silver", "foam"], ["cloth_teal", "salt", "crystal_pink"], ["rust", "reed", "magic_green"], ["grass_swamp", "mud", "water_swamp"], ["moss_fungal", "petal_violet", "magic_pink"], ["cloth_purple", "moss_fungal", "magic_teal"], ["wheat", "brass", "cloth_red"], ["leather", "fur_cream", "cloth_blue"], ["gold", "sandstone", "magic_gold"], ["sand", "cloth_white", "cloth_teal"], ["salt", "barrens", "ember"], ["barrens", "cloth_brown", "salt"], ["obsidian", "ember", "fire"], ["basalt", "cloth_red", "lava"], ["crystal_blue", "silver", "light_magic"], ["crystal_violet", "cloth_white", "crystal_pink"], ["ice", "steel", "snow"], ["fur_cream", "ice", "cloth_blue"]]
@@ -137,8 +145,8 @@ static func hair_path(look: Dictionary, helm: int) -> String:
 static func face_paths(lk: Dictionary) -> Array:
 	## 0.92.11: what changes the face, laid straight over the body and under the hair: the eyes' shape, a mark, and eyewear.
 	var out := []
-	if String(lk.get("eyes", "round")) != "round": out.append("actors/hero_eyes_" + String(lk.eyes))
-	if String(lk.get("marks", "rosy")) != "rosy": out.append("actors/hero_marks_" + String(lk.marks))
+	if String(lk.get("eyes", "round")) != "round": out.append("actors/hero_eyes%s_%s" % [bf(lk), String(lk.eyes)])      # 1.1.2: a woman's face is drawn differently, so these are drawn for each build
+	if String(lk.get("marks", "rosy")) != "rosy": out.append("actors/hero_marks%s_%s" % [bf(lk), String(lk.marks)])
 	if String(lk.get("eyewear", "none")) != "none": out.append("actors/hero_eyewear_" + String(lk.eyewear))
 	return out
 
@@ -151,7 +159,7 @@ static func layers(look: Dictionary, worn := [0, 0, 0], arms := false) -> Array:
 	if int(worn[2]) > 0: out.append(boots_path(lk, int(worn[2])))
 	if int(worn[1]) > 0: out.append("actors/hero_helm_%d" % int(worn[1]))
 	elif hat_on(lk, 0): out.append("actors/hero_hat_" + String(lk.hat))
-	if arms: out.append("actors/hero_arms%s%s" % [bf(lk), "_coat" if (int(worn[0]) == 0 and sleeve(lk) == "coat") else ""])
+	if arms: out.append("actors/hero_arms%s%s" % [bf(lk), {"coat": "_coat", "skin": "_bare"}.get(sleeve(lk), "") if int(worn[0]) == 0 else ""])
 	return out
 
 static func baked(look: Dictionary, worn := [0, 0, 0], arms := true) -> ImageTexture:

@@ -51,8 +51,9 @@ VIEWS = ['s', 'f', 'b']                     # the rows of a sheet, top to bottom
 # A build: the torso's half-spans row by row from the shoulders (front view: x0, x1 from the middle), its width side on, how long the
 # legs are, where the head sits. Adults: head box rows 8-19, shoulders row 20, belt row 26, hips 27, legs 28-37 (boots 34-37).
 BUILDS = {
-    'a':      dict(rows=[(-3, 2), (-4, 3), (-4, 3), (-4, 3), (-4, 3), (-4, 3), (-4, 3)], side=(-3, 2), arm=(-6, 4), legs=((-4, -2), (1, 3)), head_y=7, sh_y=20, leg=10),
-    'f':      dict(rows=[(-2, 1), (-3, 2), (-3, 2), (-3, 2), (-2, 1), (-2, 1), (-3, 2)], side=(-3, 2), arm=(-5, 3), legs=((-3, -2), (1, 2)), head_y=7, sh_y=20, leg=10, bust=True),
+    # 1.1.2: a man is broad at the shoulder and straight down; a woman is narrow at the shoulder, drawn in at the waist and wide at the hip
+    'a':      dict(rows=[(-4, 3), (-5, 4), (-5, 4), (-5, 4), (-4, 3), (-4, 3), (-4, 3)], side=(-3, 2), arm=(-7, 5), legs=((-4, -2), (1, 3)), head_y=7, sh_y=20, leg=10),
+    'f':      dict(rows=[(-2, 1), (-3, 2), (-3, 2), (-2, 1), (-2, 1), (-3, 2), (-4, 3)], side=(-2, 2), arm=(-5, 3), legs=((-4, -3), (2, 3)), head_y=7, sh_y=20, leg=10, bust=True),
     'stout':  dict(rows=[(-3, 2), (-4, 3), (-5, 4), (-5, 4), (-5, 4), (-5, 4), (-4, 3)], side=(-3, 3), arm=(-7, 5), legs=((-4, -2), (1, 3)), head_y=7, sh_y=20, leg=10, belly=True),
     'stout_f': dict(rows=[(-3, 2), (-4, 3), (-4, 3), (-4, 3), (-4, 3), (-5, 4), (-5, 4)], side=(-3, 3), arm=(-6, 4), legs=((-4, -2), (1, 3)), head_y=7, sh_y=20, leg=10, bust=True),
     'thin':   dict(rows=[(-2, 1), (-3, 2), (-3, 2), (-3, 2), (-3, 2), (-3, 2), (-3, 2)], side=(-2, 1), arm=(-5, 3), legs=((-3, -2), (1, 2)), head_y=6, sh_y=19, leg=11),

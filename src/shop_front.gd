@@ -82,18 +82,26 @@ func rebuild() -> void:
 	var g := geo(); var top := float(world.shop_top() * T)
 	# 0.93.0: what stands out front is the player's own now (decorations on the pavement and in the window, placed by Town); the old fixed
 	# display (STOOP) is kept only so an older save can be given its pieces where they stood
-	# the neighbours: a house on each corner facing the street, and houses end-on up the lane on either side
+	# 1.1.2: what is really there. The shop stands on the north side of Fountain Square between the Adventurers' Guild (to the west) and
+	# the Exchange (to the east), each on its own green; behind all three runs North Lane with its row of houses; in front is the square:
+	# its lamps and banners along the top, the fountain in the middle, a bench either side of it.
+	var dc := float(g.dc); var y1 := float(g.y1)
 	for side in [-1, 1]:
-		var lane_x: float = (float(g.x0) - 4.0 * T) if side < 0 else (float(g.x1) + 4.0 * T)      # the far edge of the lane
-		var corner: String = CORNER[0 if side < 0 else 1]; var cd: Dictionary = DB.batlas[corner]
-		_put(DB.building_tex(corner), Vector2(lane_x + side * (int(cd.w) / 2.0 + 2.0), float(g.y1) + 10.0), 1.0, true)
-		var names: Array = NEIGHBOURS_L if side < 0 else NEIGHBOURS_R; var y := float(g.y1) - 4.0 * T; var k := 0
-		while y > top - 2.0 * T and k < 12:
-			var id: String = names[k % names.size()]; var d: Dictionary = DB.batlas[id]
-			_put(DB.building_tex(id), Vector2(lane_x + side * (int(d.w) / 2.0 + 1.0), y), 1.0, true); y -= 4.5 * T; k += 1
-		for j in 3:                                                    # gardens beyond them
-			var tid: String = ["tree_oak0", "tree_blossom0", "tree_maple0"][j]
-			if DB.props.has(tid): _put(DB.prop_tex(tid), Vector2(lane_x + side * (4.6 * T + j * 9.0), float(g.y1) - (1.5 + j * 5.5) * T))
+		var id: String = String(CityPlan.SITES["guild" if side < 0 else "exchange"][0])
+		if DB.batlas.has(id):
+			var d: Dictionary = DB.batlas[id]; var edge: float = (float(g.x0) - 3.0 * T) if side < 0 else (float(g.x1) + 3.0 * T)
+			_put(DB.building_tex(id), Vector2(edge + side * int(d.w) / 2.0, y1 + 4.0), 1.0, true)
+			for k in 2:                                                # the clipped bushes at each one's door, and a tree on the green beyond
+				if DB.props.has("planter"): _put(DB.prop_tex("planter"), Vector2(edge + side * (int(d.w) / 2.0 + (k * 2 - 1) * 26.0), y1 + 12.0))
+			var tid: String = "tree_oak0" if side < 0 else "tree_maple0"
+			if DB.props.has(tid): _put(DB.prop_tex(tid), Vector2(edge + side * (int(d.w) + 2.5 * T), y1 - 2.0 * T)); _put(DB.prop_tex(tid), Vector2(edge + side * (int(d.w) * 0.5), top - 1.0 * T))
+	var hx := float(g.x0) - 12.0 * T; var hk := 0                       # the houses of North Lane, fronts to us
+	while hx < float(g.x1) + 12.0 * T and hk < 16:
+		var hid := "row%d_f" % ((hk * 5 + 3) % 12)
+		if DB.batlas.has(hid): _put(DB.building_tex(hid), Vector2(hx, top - 7.0 * T), 1.0, true)
+		hx += (5.0 if hk % 2 == 0 else 7.0) * T; hk += 1
+	for pr in [["fountain_square", 0.0, 9.0], ["lamp", -7.0, 2.6], ["lamp", 7.0, 2.6], ["lamp", -14.0, 2.6], ["lamp", 14.0, 2.6], ["banner_meadow", -8.0, 1.6], ["banner_coast", 6.0, 1.6], ["bench", -7.0, 9.6], ["bench", 7.0, 9.6]]:
+		if DB.props.has(String(pr[0])): _put(DB.prop_tex(String(pr[0])), Vector2(dc + float(pr[1]) * T, y1 + float(pr[2]) * T))
 	for i in 5: _walker(true)
 	dark_was = -1.0; queue_redraw(); glow.queue_redraw()
 

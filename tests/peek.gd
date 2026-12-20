@@ -1122,6 +1122,24 @@ func _ready() -> void:
 		print("PLAY pois ", kinds, " visited ", went.size())
 		print("PLAY dungeon ", dz, " kills ", int(run.kills) - k0, " rooms cleared ", done_r, " walked ", int(p.position.distance_to(in0)), " hp ", int(p.hp), "/", int(G.max_hp()), " dead ", p.dead, " run ", run)
 		get_tree().quit(); return
+	if only_has("s112"):                                               # 1.1.2: the shop's surroundings from inside; the hero's two builds in every outfit; the dash's afterimage in armor
+		if not w.zone.is_empty(): w.leave()
+		G.state.time = DB.DAY_LEN * 0.45; w.enter_shop(); await wait(1.2); hud.visible = false; await shot("s112_shop")
+		w.cam.zoom = Vector2(0.5, 0.5); await wait(1.0); await shot("s112_shop_wide"); w.cam.zoom = Vector2.ONE; w.leave(); await wait(0.8)
+		w.cam.zoom = Vector2(3, 3); var k2 := 0
+		for bd in ["a", "b"]:
+			for of in Looks.d().outfits:
+				var lk2: Dictionary = Looks.fix({"build": bd, "outfit": of, "hair": "sidepart" if bd == "a" else "long", "beard": "short" if (bd == "a" and k2 % 2 == 1) else "none"}); G.state.player["look"] = lk2; p.set_look(lk2); await wait(0.3); await shot("s112_look_%02d" % k2); k2 += 1
+		if not G.state.player.has("gear"): G.state.player["gear"] = []
+		for g2 in ["head_3", "body_3", "hands_3", "feet_3"]:
+			if not G.has_gear(g2): G.state.player.gear.append(g2)
+		G.state.player.level = 30; if not G.state.player.has("equip"): G.state.player["equip"] = {}
+		for sl2 in ["head", "body", "hands", "feet"]: G.state.player.equip[sl2] = sl2 + "_3"
+		G.recalc(); p._wear(); await wait(0.3); var at0: Vector2 = p.position
+		Engine.time_scale = 0.02
+		for i2 in 4: p.position = at0 + Vector2(i2 * 14, 0); p._ghost()
+		p.position = at0 + Vector2(64, 0); w.cam.reset_smoothing(); await get_tree().process_frame; await get_tree().process_frame; await shot("s112_ghost"); Engine.time_scale = 1.0
+		hud.visible = true; get_tree().quit(); return
 	if only_has("t110"):                                               # 1.1.0: the town from a walk round it, by day, nothing on screen but the town
 		if not w.zone.is_empty(): w.leave()
 		await wait(0.4); G.state.time = DB.DAY_LEN * 0.45; hud.visible = false; p.iframes = 99999.0; var cc: Vector2 = w.shop_door() - Vector2(0, 0)

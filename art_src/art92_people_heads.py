@@ -60,8 +60,15 @@ HEAD = {
 EARS = {'f': [(-1, 7, (3, 2)), (14, 7, (2, 1))], 's': [(5, 6)], 'b': [(-1, 7, (3, 2)), (14, 7, (2, 1))]}
 
 
-def head(fig, view, hx, hy, depth=10, ears=True, bald=False):
+JAW = {      # 1.1.2: the last three rows of the head, front and back: a man's jaw is square, a woman's chin is small
+    'm': {'f': [".2333222222221", ".2222222222211", "...22222211..."], 'b': [".2222222222221", ".2222222222211", "...22222111..."]},
+    'f': {'f': ["..3332222221..", "...22222221...", ".....2221....."], 'b': ["..2222222221..", "...22222211...", ".....2211....."]},
+}
+
+
+def head(fig, view, hx, hy, depth=10, ears=True, bald=False, jaw=None):
     ox, oy, tpl = HEAD[view]
+    if jaw in JAW and view in JAW[jaw]: tpl = list(tpl[:-3]) + JAW[jaw][view]
     m = fig.blit(tpl, hx + ox, hy + oy, 'skin', depth=depth)
     if ears:
         for e in EARS[view]:
@@ -76,66 +83,99 @@ def head(fig, view, hx, hy, depth=10, ears=True, bald=False):
     return m
 
 
+EY = 6                        # 1.1.2: the row of the eyes' lids, in head-box units (it was 7: the face had no room between the eyes and the mouth)
+
+
+def is_fem(o): return (o or {}).get('build', 'a') in ('f', 'stout_f')
+
+
 def face(fig, view, hx, hy, expr='', age=0, o=None):
-    """Eyes with a glint, brows, a nose's shade, a mouth, cheeks. expr: '' calm, 'squint' hurt, 'grit' straining. o: the person (glasses,
-    freckles, eye shape, blush)."""
+    """Eyes with a white and a glint, brows, a nose's shade, a mouth, cheeks. expr: '' calm, 'squint' hurt, 'grit' straining. o: the person
+    (build, glasses, freckles, eye shape, blush). 1.1.2: the eyes are three pixels wide with a white, and sit a row higher; a man has heavy
+    straight brows, a wider mouth and a longer nose; a woman has lashes, arched brows and coloured lips."""
     if view == 'b': return
-    o = o or {}; ink = 'ink'; ey = 7
+    o = o or {}; ink = 'ink'; ey = EY; fem = is_fem(o); child = o.get('build') == 'child'
     brow_c = 'hair' if o.get('hair', 'short') != 'bald' or o.get('beard', 'none') != 'none' else 'skin'
     shape = o.get('eyes', 'round')
-    eyes = [(3, False), (9, True)] if view == 'f' else [(9, True)]
+    eyes = [(2, False), (9, True)] if view == 'f' else [(9, True)]        # the left pixel of each eye; right: the eye on our right
     for (ex, right) in eyes:
         x, y = hx + ex, hy + ey
+        side = view == 's'; w = 2 if side else 3
+        cols = [x + i for i in range(w)]
+        outer, inner = (cols[-1], cols[0]) if (right and not side) else (cols[0], cols[-1])
+        if side: outer, inner = cols[0], cols[-1]                         # side on: the white behind, the pupil toward the nose
+        mid = cols[1] if w == 3 else None
         if expr == 'squint':                                           # eyes shut tight against a blow
-            fig.put(x, y + 1, ink, 1); fig.put(x + 1, y + 1, ink, 1); fig.put(x + (1 if not right else 0), y, ink, 1)
+            for c in cols: fig.put(c, y + 1, ink, 1)
+            fig.put(outer, y, ink, 1)
         elif shape == 'sleepy' or age >= 2:                            # heavy lids: the lower half of the eye
-            fig.put(x, y + 1, ink, 1); fig.put(x + 1, y + 1, ink, 1); fig.put(x, y + 2, 'eye', 2); fig.put(x + 1, y + 2, ink, 1)
+            for c in cols: fig.put(c, y + 1, ink, 1)
+            fig.put(outer, y + 2, 'petal_white', 3)
+            if mid is not None: fig.put(mid, y + 2, 'eye', 2)
+            fig.put(inner, y + 2, ink, 1)
+        elif shape == 'narrow':                                        # a long, low eye: a lid and one row under it
+            for c in cols: fig.put(c, y + 1, ink, 1)
+            fig.put(outer, y + 2, 'petal_white', 4)
+            if mid is not None: fig.put(mid, y + 2, 'eye', 2)
+            fig.put(inner, y + 2, ink, 1)
         else:
-            fig.put(x, y, ink, 1); fig.put(x + 1, y, ink, 1)
-            fig.put(x, y + 1, 'petal_white', 4); fig.put(x + 1, y + 1, ink, 1)                       # the glint, on the side the light comes from
-            fig.put(x, y + 2, 'eye', 2); fig.put(x + 1, y + 2, 'eye', 2 if shape != 'narrow' else 1)
-            if shape == 'narrow': fig.put(x, y, 'skin', 2); fig.put(x + 1, y, 'skin', 2)
-            if shape == 'lashes':                                      # 0.92.11: the lid drawn out a pixel at the outer corner, a lash
-                fig.put(x + (2 if right else -1), y, ink, 1)
+            for c in cols: fig.put(c, y, ink, 1)                           # the lid
+            fig.put(outer, y + 1, 'petal_white', 4); fig.put(inner, y + 1, ink, 1)      # the white, the pupil
+            if mid is not None: fig.put(mid, y + 1, 'eye', 2)
+            fig.put(outer, y + 2, 'petal_white', 3)
+            if mid is not None: fig.put(mid, y + 2, 'eye', 3)
+            fig.put(inner, y + 2, 'eye', 2)
+        if (fem or shape == 'lashes') and expr != 'squint' and not child:      # lashes: the lid drawn out past the outer corner
+            ly = y + (1 if shape in ('sleepy', 'narrow') or age >= 2 else 0)
+            fig.put(outer + (1 if (right and not side) else -1), ly, ink, 1)
+            if shape == 'lashes': fig.put(outer + (1 if (right and not side) else -1), ly - 1, ink, 1)
         by = y - 2 + (0 if expr != 'grit' else 1)
-        if view == 'f':                                                # brows: three pixels, tilted with the mood
-            bx = (x - 1, x, x + 1) if not right else (x, x + 1, x + 2)
-            tilt = {'grit': (0, 0, 1) if not right else (1, 0, 0), 'squint': (1, 0, 0) if not right else (0, 0, 1)}.get(expr, (1, 0, 0) if not right else (0, 0, 1))
-            for b, t in zip(bx, tilt): fig.put(b, by + t, brow_c, 1 if brow_c == 'hair' else 1)
+        if view == 'f':                                                # brows: three pixels, tilted with the mood; a man's are heavy and low at the nose, a woman's fine and arched
+            bx = cols
+            if fem: tilt = (1, 0, 0) if not right else (0, 0, 1)
+            else: tilt = (0, 0, 1) if not right else (1, 0, 0)
+            if expr == 'grit': tilt = (0, 0, 1) if not right else (1, 0, 0)
+            if expr == 'squint': tilt = (1, 0, 0) if not right else (0, 0, 1)
+            for bb, tt in zip(bx, tilt): fig.put(bb, by + tt, brow_c, 1 if fem or child else 0)
+            if not fem and not child: fig.put(inner, by + 1, brow_c, 1)                # the heavy inner end
         else:
-            for b, t in zip((x, x + 1, x + 2), (0, 0, 1)): fig.put(b, by + t, brow_c, 1)
+            for bb, tt in zip((x, x + 1, x + 2), (0, 0, 1) if not fem else (1, 0, 0)): fig.put(bb, by + tt, brow_c, 1 if fem or child else 0)
         if o.get('glasses'):                                           # round spectacles: a ring round each eye, a bridge between
-            g = o['glasses']
-            for (dx, dy) in ((-1, 0), (-1, 1), (-1, 2), (2, 0), (2, 1), (2, 2), (0, -1), (1, -1), (0, 3), (1, 3)): fig.put(x + dx, y + dy, g, 3)
-            if view == 'f' and not right: fig.put(x + 3, y, g, 3); fig.put(x + 4, y, g, 3)
+            g = o['glasses']; x0 = cols[0]
+            for dx in range(w): fig.put(x0 + dx, y - 1, g, 3); fig.put(x0 + dx, y + 3, g, 3)
+            for dy in range(3): fig.put(x0 - 1, y + dy, g, 3); fig.put(x0 + w, y + dy, g, 3)
+            if view == 'f' and not right:
+                for bxx in range(x0 + w + 1, hx + 8): fig.put(bxx, y, g, 3)
+    mk = o.get('marks', 'rosy')                                        # 0.92.11: rosy (the blush), plain, freckles, a scar, a beauty mark
+    lip = ('skin', 5) if fem and not child else ('skin', 0)
     if view == 'f':
         fig.put(hx + 7, hy + 10, 'skin', 1)                             # the nose: a little shade under it
+        if not fem and not child: fig.put(hx + 7, hy + 9, 'skin', 1)    # a man's is longer
         if expr == 'grit': fig.put(hx + 5, hy + 11, ink, 1); fig.put(hx + 6, hy + 11, 'petal_white', 4); fig.put(hx + 7, hy + 11, 'petal_white', 4); fig.put(hx + 8, hy + 11, ink, 1)
-        elif expr == 'squint': fig.put(hx + 6, hy + 11, 'skin', 0); fig.put(hx + 7, hy + 11, 'skin', 0)
-        else: fig.put(hx + 6, hy + 11, 'skin', 0); fig.put(hx + 7, hy + 11, 'skin', 0)                # a small mouth
-        mk = o.get('marks', 'rosy')                                    # 0.92.11: rosy (the blush), plain, freckles, a scar, a beauty mark
+        else:
+            fig.put(hx + 6, hy + 11, *lip); fig.put(hx + 7, hy + 11, *lip)                             # the mouth
+            if not fem and not child and expr != 'squint': fig.put(hx + 5, hy + 11, 'skin', 1); fig.put(hx + 8, hy + 11, 'skin', 1)      # wider, its corners in shade
         if o.get('blush', True) and mk != 'plain':
-            for (x, y) in ((2, 10), (3, 10), (10, 10), (11, 10)): fig.put(hx + x, hy + y, 'skin', 5)   # cheeks (step 5 of skin: its blush)
+            for (x, y) in ((1, 9), (2, 9), (11, 9), (12, 9)) if fem or child else ((1, 9), (12, 9)): fig.put(hx + x, hy + y, 'skin', 5)   # cheeks (step 5 of skin: its blush)
         if o.get('freckles') and mk == 'rosy':
-            for (x, y) in ((3, 9), (10, 9), (2, 11), (11, 11)): fig.put(hx + x, hy + y, 'skin', 1)
+            for (x, y) in ((3, 9), (10, 9), (2, 10), (11, 10)): fig.put(hx + x, hy + y, 'skin', 1)
         if mk == 'freckles':
-            for (x, y) in ((1, 9), (2, 11), (5, 10), (8, 10), (11, 11), (12, 9)): fig.put(hx + x, hy + y, 'skin', 1)
+            for (x, y) in ((1, 9), (3, 9), (2, 10), (5, 9), (8, 9), (10, 9), (11, 10), (12, 9)): fig.put(hx + x, hy + y, 'skin', 1)
         if mk == 'scar':                                               # an old scar down through the left brow and onto the cheek
-            for (x, y, tt) in ((11, 4, 4), (11, 5, 1), (12, 6, 4), (12, 10, 4), (12, 11, 1)): fig.put(hx + x, hy + y, 'skin', tt)
-        if mk == 'mole': fig.put(hx + 10, hy + 11, ink, 1)
+            for (x, y, tt) in ((11, 3, 4), (11, 4, 1), (12, 5, 4), (12, 9, 4), (12, 10, 1)): fig.put(hx + x, hy + y, 'skin', tt)
+        if mk == 'mole': fig.put(hx + 10, hy + 10, ink, 1)
         if age >= 1:
-            for (x, y) in ((2, 7), (12, 7), (5, 4), (8, 4)): fig.put(hx + x, hy + y, 'skin', 1)      # lines at the eyes and on the brow
+            for (x, y) in ((1, 7), (12, 7), (5, 3), (8, 3)): fig.put(hx + x, hy + y, 'skin', 1)      # lines at the eyes and on the brow
     else:
         fig.put(hx + 12, hy + 10, 'skin', 1)                            # under the nose
         if expr == 'grit': fig.put(hx + 12, hy + 11, ink, 1); fig.put(hx + 11, hy + 11, 'petal_white', 4)
-        else: fig.put(hx + 12, hy + 11, 'skin', 0); fig.put(hx + 11, hy + 11, 'skin', 1)
-        mk = o.get('marks', 'rosy')
-        if o.get('blush', True) and mk != 'plain': fig.put(hx + 9, hy + 10, 'skin', 5); fig.put(hx + 10, hy + 10, 'skin', 5)
+        else: fig.put(hx + 12, hy + 11, *lip); fig.put(hx + 11, hy + 11, 'skin', 1)
+        if o.get('blush', True) and mk != 'plain': fig.put(hx + 9, hy + 9, 'skin', 5); fig.put(hx + 10, hy + 9, 'skin', 5)
         if (o.get('freckles') and mk == 'rosy') or mk == 'freckles': fig.put(hx + 10, hy + 9, 'skin', 1); fig.put(hx + 8, hy + 10, 'skin', 1); fig.put(hx + 11, hy + 10, 'skin', 1)
         if mk == 'scar':
             for (x, y, tt) in ((8, 8, 4), (8, 9, 1), (9, 11, 4)): fig.put(hx + x, hy + y, 'skin', tt)
         if mk == 'mole': fig.put(hx + 11, hy + 11, ink, 1)
-        if age >= 1: fig.put(hx + 11, hy + 7, 'skin', 1); fig.put(hx + 9, hy + 4, 'skin', 1)
+        if age >= 1: fig.put(hx + 11, hy + 6, 'skin', 1); fig.put(hx + 9, hy + 3, 'skin', 1)
 
 
 # ------------------------------------------------------------------ shapes: hair, beards and headgear as lit shapes
@@ -286,6 +326,8 @@ def draw_hair(fig, style, view, hx, hy, swing=0, low=False, part='over'):
             h.line([(5.0, 2.0), (4.4, 8.0)], 2); h.line([(9.0, 2.0), (9.6, 8.0)], 1)
     elif style in NEW_HAIR:                                           # 0.92.11: twelve more, each with an outline of its own
         _new_hair(fig, h, style, view, sw, hx, hy, low)
+    elif style in HAIR_112:                                           # 1.1.2: eight more, cut short or worn back
+        _hair_112(fig, h, style, view, sw)
     elif style == 'crest':                                            # shaved sides, a tall ridge standing along the top
         sides = h.E(7.0 if not s else 5.9, 5.4, 7.4, 6.6) & h.R(-2, -2, 16, 7 if not s else 9)
         fh = _face_hole(view)
@@ -304,6 +346,97 @@ def draw_hair(fig, style, view, hx, hy, swing=0, low=False, part='over'):
     if getattr(h, 'shine', None) and not low:                         # a bare crown shines (receding)
         for (x, y) in h.shine: fig.put(hx + x, hy + y, 'skin', 4)
     return m
+
+
+# ------------------------------------------------------------------ 1.1.2: eight more hairstyles, short cuts and hair worn back
+HAIR_112 = ['crew', 'sidepart', 'slick', 'undercut', 'flattop', 'curtains', 'lowpony', 'tousled']
+
+
+def _hair_112(fig, h, style, view, sw):
+    f = view == 'f'; s = view == 's'; b = view == 'b'; fh = _face_hole(view)
+    def noface(m): return m & ~h.E(*fh) if fh else m
+    def locks(ls, cx=7.0, cy=3.0, rx=8.5, ry=6.5, lines=True):
+        for (a, c, tip) in ls: h.ball(h.Pg([a, c, tip]), cx, cy, rx, ry)
+        if lines:
+            for (a, c, tip) in ls[:-1]: h.line([tip, (tip[0] + 0.5, tip[1] - 2.6)], 1)
+    if style == 'crew':                                               # a crew cut: short all over, a straight hairline, a little lift at the front
+        if f: m = h.E(7.0, 4.4, 7.7, 6.6) & (h.R(-2, -4, 16, 3) | (h.R(-2, -4, 16, 7) & ~h.R(1, -4, 13, 20))) | h.Pg([(1.5, 3.2), (12.5, 3.2), (11.5, 1.0), (2.5, 1.0)])
+        elif s: m = (h.E(5.6, 4.4, 7.5, 6.8) & h.R(-3, -4, 8, 9)) | (h.E(5.6, 4.4, 7.5, 6.8) & h.R(-3, -4, 13, 3))
+        else: m = h.E(7.0, 4.8, 7.7, 7.0) & h.R(-2, -4, 16, 9)
+        h.ball(m, 5.0, 0.5, 9.0, 8.0, amb=0.26, k=0.9); h.band(m, 6.0, 2.0, 8.0, 7.0, w=0.14, dl=0.2)
+        if f:
+            for x in (3.5, 6.0, 8.5, 11.0): h.line([(x, 0.6), (x + 0.2, 2.6)], 1)
+    elif style == 'sidepart':                                         # neat, parted on one side and combed across
+        crown = _crown(h, view, temple=6.5); _lit(h, crown, view)
+        if f:
+            h.ball(h.Pg([(3.4, 0.4), (13.8, 1.4), (14.3, 5.4), (12.2, 4.0), (6.0, 3.3), (3.2, 4.3), (0.0, 5.6), (0.0, 2.4)]), 7.0, 1.5, 9.0, 6.0)
+            h.line([(3.4, -0.6), (3.8, 3.4)], 1); h.line([(7.0, 1.4), (12.4, 3.4)], 2)
+        elif s: h.ball(h.Pg([(5.0, 0.5), (13.0, 1.0), (13.9, 4.2), (11.4, 3.4), (7.0, 3.0)]), 8.0, 1.5, 8.0, 5.0); h.line([(7.0, 1.4), (12.0, 2.8)], 2)
+        else: h.line([(9.6, -0.6), (9.2, 4.0)], 1)
+    elif style == 'slick':                                            # slicked straight back off a high forehead
+        if f:
+            m = (h.E(7.0, 4.2, 7.9, 6.7) & h.R(-2, -5, 16, 6)) & ~h.E(7.0, 6.4, 5.5, 3.7)
+            h.ball(m, 6.0, -1.0, 9.0, 7.0, amb=0.3, k=1.1); h.band(m, 6.5, 1.0, 8.0, 6.0, w=0.16, dl=0.34)
+            for (x0, x1) in ((3.6, 3.0), (5.4, 5.2), (8.6, 8.8), (10.4, 11.0)): h.line([(x0, -1.6), (x1, 1.8)], 1)
+        elif s:
+            m = noface((h.E(5.2, 4.6, 8.0, 6.9) & (h.R(-4, -4, 9, 11) | h.R(-4, -4, 12, 2))) | h.E(0.2, 7.2, 3.0, 4.4))
+            h.ball(m, 4.0, 0.0, 9.0, 9.0, amb=0.3, k=1.1); h.band(m, 5.0, 2.0, 8.0, 7.0, w=0.16, dl=0.34)
+            for (x0, y0, x1, y1) in ((10.0, 0.6, 3.0, -1.6), (9.0, 2.2, 1.0, 1.0), (7.0, 4.0, -0.4, 4.4)): h.line([(x0, y0), (x1, y1)], 1)
+        else:
+            m = h.E(7.0, 5.2, 8.0, 7.5) & h.R(-2, -4, 16, 11.5)
+            h.ball(m, 5.0, 2.0, 9.0, 9.0, amb=0.3); h.band(m, 6.0, 3.0, 8.0, 8.0, w=0.16, dl=0.3)
+            for x in (3.6, 7.0, 10.4): h.line([(x, -0.5), (x + (x - 7.0) * 0.1, 9.5)], 1)
+    elif style == 'undercut':                                         # shaved at the sides, long on top and pushed over
+        sides = h.E(7.0 if not s else 5.9, 5.4, 7.3, 6.6) & h.R(-2, -2, 16, 7 if f else 9)
+        h.flat(noface(sides), 0.24)
+        if f: top = h.Pg([(1.4, 2.6), (2.4, -1.6), (8.0, -3.2), (13.6, -1.6), (15.3, 2.6), (14.7, 6.2), (12.6, 4.2), (7.0, 3.0), (2.4, 3.7)])
+        elif s: top = h.Pg([(0.4, 1.6), (2.0, -2.4), (7.0, -3.7), (12.0, -2.7), (14.7, 0.4), (14.5, 4.8), (12.4, 3.0), (6.0, 2.4)])
+        else: top = h.E(7.0, 0.2, 7.3, 4.0) & h.R(-1, -5, 15, 3)
+        h.ball(top, 5.5, -2.0, 9.0, 6.0); h.band(top, 6.0, -1.0, 8.0, 5.0, dl=0.3)
+        if f: h.line([(4.0, -1.4), (11.6, 3.4)], 1); h.line([(8.0, -2.4), (13.6, 2.4)], 2)
+        elif s: h.line([(4.0, -2.2), (11.0, 1.8)], 1)
+    elif style == 'flattop':                                          # cut square and level across the top
+        if f: m = h.Pg([(0.0, -2.6), (14.0, -2.6), (14.7, 3.0), (14.5, 7.0), (12.5, 7.0), (12.5, 3.4), (1.5, 3.4), (1.5, 7.0), (-0.5, 7.0), (-0.7, 3.0)])
+        elif s: m = noface(h.Pg([(-1.6, -2.6), (12.4, -2.6), (13.0, 3.0), (9.0, 2.6), (8.5, 9.0), (-1.9, 9.0)]))
+        else: m = h.Pg([(0.0, -2.6), (14.0, -2.6), (14.8, 3.0), (14.5, 9.0), (-0.5, 9.0), (-0.8, 3.0)])
+        h.ball(m, 4.0, -2.0, 10.0, 9.0, amb=0.3); h.flat(m & h.R(-3, -3, 17, -1), 0.86)
+        if f or b:
+            for x in (3.0, 6.0, 9.0, 12.0): h.line([(x, -0.6), (x, 1.8)], 1)
+    elif style == 'curtains':                                         # parted in the middle, a curtain falling to each cheek
+        crown = _crown(h, view, low_nape=11.0, temple=8.0); _lit(h, crown, view)
+        if f:
+            for sgn in (1, -1):
+                pts = [(7.0, 0.3), (0.2, 2.0), (-0.9, 8.6), (1.7, 8.6), (3.5, 4.7), (6.7, 2.5)]
+                h.ball(h.Pg([(x if sgn > 0 else 14.0 - x, y) for (x, y) in pts]), 4.0 if sgn > 0 else 9.0, 3.0, 7.0, 7.0)
+            h.line([(7.0, -0.8), (7.0, 2.4)], 1); h.line([(2.0, 4.0), (0.6, 8.0)], 1); h.line([(12.0, 4.0), (13.4, 8.0)], 1)
+        elif s: h.ball(h.Pg([(6.0, 0.5), (13.0, 2.0), (13.7, 7.8), (12.0, 7.2), (11.0, 4.0), (7.0, 3.0)]), 9.0, 3.0, 6.0, 6.0); h.line([(11.6, 3.6), (12.8, 7.2)], 1)
+        else: h.line([(7.0, -0.8), (7.0, 6.0)], 1)
+    elif style == 'lowpony':                                          # pulled back smooth and tied low at the nape
+        crown = _crown(h, view, temple=6.0); _lit(h, crown, view)
+        if f:
+            h.ball(h.Pg([(1.0, 3.6), (7.0, 1.4), (13.0, 3.6), (13.6, 1.6), (7.0, 0.0), (0.4, 1.6)]), 7.0, 1.0, 8.5, 5.0)
+            for (x0, x1) in ((4.0, 3.4), (10.0, 10.6)): h.line([(x0, -0.6), (x1, 2.6)], 1)
+        elif s:
+            tail = h.Pg([(1.6, 8.6), (-0.6, 9.2), (-2.4 - sw * 0.6, 12.4), (-2.6 - sw, 15.4), (-0.8 - sw, 16.0), (0.4 - sw * 0.5, 12.6), (2.0, 10.4)])
+            h.ball(tail, -1.0, 11.0, 3.4, 5.0); h.line([(-0.6 - sw * 0.4, 11.0), (-1.6 - sw, 15.0)], 1)
+            for (x0, y0, x1, y1) in ((10.0, 1.0, 2.0, 2.4), (8.6, 3.0, 1.0, 6.0)): h.line([(x0, y0), (x1, y1)], 1)
+            tie = Shp(fig, h.hx, h.hy, 'trim'); tie.flat(tie.E(0.8, 9.6, 1.2, 1.0), 0.6); h.extra = tie
+        else:
+            tail = h.Pg([(5.4, 9.4), (8.6, 9.4), (8.8, 13.0), (7.0, 16.4), (5.2, 13.0)])
+            h.ball(tail, 6.0, 11.0, 3.0, 5.0); h.line([(7.0, 11.0), (7.0, 15.4)], 1)
+            for x in (4.0, 10.0): h.line([(x, -0.4), (7.0 + (x - 7.0) * 0.4, 8.6)], 1)
+            tie = Shp(fig, h.hx, h.hy, 'trim'); tie.flat(tie.R(6, 9, 8, 10), 0.6); h.extra = tie
+    elif style == 'tousled':                                          # short and choppy, pushed about on top
+        crown = _crown(h, view, puff=0.5); _lit(h, crown, view, ry=8.5)
+        if f:
+            locks([((0.0, 2.0), (3.2, 1.6), (1.0, 4.6)), ((2.6, 1.4), (6.0, 1.0), (4.6, 3.6)), ((5.4, 1.0), (8.8, 1.0), (7.8, 4.6)), ((8.2, 1.0), (11.4, 1.4), (10.6, 3.4)), ((10.8, 1.6), (14.0, 2.2), (13.4, 5.2))])
+            locks([((2.4, -0.4), (5.0, -1.6), (2.4, -3.6)), ((6.0, -1.8), (9.0, -1.8), (8.8, -4.2)), ((10.0, -1.2), (12.6, 0.2), (13.8, -2.8))], 6.0, -1.0, 8.0, 6.0, False)
+        elif s:
+            locks([((5.5, 1.0), (9.0, 1.0), (7.6, 3.8)), ((8.4, 1.2), (12.8, 2.2), (12.2, 5.0))])
+            locks([((0.6, -0.2), (4.0, -1.6), (1.0, -3.4)), ((5.0, -1.8), (8.5, -1.6), (8.2, -4.0)), ((-1.6, 3.0), (0.6, 0.6), (-3.2, 0.4))], 5.0, -1.0, 8.0, 6.0, False)
+        else:
+            locks([((2.4, -0.4), (5.0, -1.6), (2.4, -3.6)), ((6.0, -1.8), (9.0, -1.8), (8.8, -4.2)), ((10.0, -1.2), (12.6, 0.2), (13.8, -2.8))], 6.0, -1.0, 8.0, 6.0, False)
+            h.line([(5.0, 2.0), (4.2, 8.0)], 2); h.line([(9.0, 2.0), (9.8, 8.0)], 1); h.line([(7.0, 4.0), (7.2, 9.0)], 1)
 
 
 # ------------------------------------------------------------------ 0.92.11: twelve more hairstyles
@@ -539,41 +672,43 @@ EYEWEAR = ['glasses', 'specs', 'shades', 'patch']
 
 
 def eyewear(fig, view, hx, hy, style):
-    """Round wire glasses, square dark specs, shades, an eyepatch: drawn over the face, under the hair."""
+    """Round wire glasses, square dark specs, shades, an eyepatch: drawn over the face, under the hair. 1.1.2: fitted to the wider eyes."""
     if style in (None, 'none'): return
-    ey = 7; f = view == 'f'; s = view == 's'; bk = view == 'b'
+    ey = EY; f = view == 'f'; s = view == 's'; bk = view == 'b'
     def P(x, y, mat, tt):
         fig.put(hx + x, hy + y, mat, tt, 13)
     if style == 'patch':                                              # a leather patch over the left eye, its strap round the head
         if f:
-            for (x, y) in ((8, 6), (9, 6), (10, 6), (11, 6), (8, 7), (9, 7), (10, 7), (11, 7), (8, 8), (9, 8), (10, 8), (11, 8), (9, 9), (10, 9)): P(x, y, 'cloth_black', 2 if y < 8 else 1)
-            P(9, 6, 'cloth_black', 3)
-            for (x, y) in ((12, 6), (13, 5), (7, 6), (6, 5), (5, 5), (4, 4), (3, 4), (2, 4), (1, 4), (0, 5)): P(x, y, 'cloth_black', 1)
+            for y in range(ey - 1, ey + 3):
+                for x in range(8, 13): P(x, y, 'cloth_black', 2 if y < ey + 1 else 1)
+            for x in (9, 10, 11): P(x, ey + 3, 'cloth_black', 1)
+            P(9, ey - 1, 'cloth_black', 3)
+            for (x, y) in ((13, ey - 2), (7, ey - 1), (6, ey - 2), (5, ey - 2), (4, ey - 3), (3, ey - 3), (2, ey - 3), (1, ey - 3), (0, ey - 2)): P(x, y, 'cloth_black', 1)
         elif s:
-            for (x, y) in ((8, 6), (9, 6), (10, 6), (8, 7), (9, 7), (10, 7), (11, 7), (9, 8), (10, 8), (11, 8), (9, 9), (10, 9)): P(x, y, 'cloth_black', 2 if y < 8 else 1)
-            for (x, y) in ((7, 6), (6, 5), (5, 5), (4, 5), (3, 5), (2, 5), (1, 5), (0, 5)): P(x, y, 'cloth_black', 1)
+            for y in range(ey - 1, ey + 3):
+                for x in range(8, 12): P(x, y, 'cloth_black', 2 if y < ey + 1 else 1)
+            for (x, y) in ((7, ey - 1), (6, ey - 2), (5, ey - 2), (4, ey - 2), (3, ey - 2), (2, ey - 2), (1, ey - 2), (0, ey - 2)): P(x, y, 'cloth_black', 1)
         else:
-            for x in range(0, 14): P(x, 5 if 2 <= x <= 11 else 6, 'cloth_black', 1)
+            for x in range(0, 14): P(x, ey - 2 if 2 <= x <= 11 else ey - 1, 'cloth_black', 1)
         return
     if bk: return                                                     # glasses do not show from behind
     if style == 'glasses': frame, ft, lens = 'brass', 2, None
     elif style == 'specs': frame, ft, lens = 'wood_dark', 1, None
     else: frame, ft, lens = 'cloth_black', 1, ('cloth_black', 2)
-    eyes = [3, 9] if f else [9]
-    for ex in eyes:
-        x, y = ex, ey
-        if style == 'glasses':                                        # round: a ring round each eye
-            ring = ((-1, 0), (-1, 1), (-1, 2), (2, 0), (2, 1), (2, 2), (0, -1), (1, -1), (0, 3), (1, 3))
-        else:                                                         # square: a box round each eye, thick on top
-            ring = ((-1, -1), (0, -1), (1, -1), (2, -1), (-1, 0), (-1, 1), (-1, 2), (2, 0), (2, 1), (2, 2), (-1, 3), (0, 3), (1, 3), (2, 3))
-        for (dx, dy) in ring: P(x + dx, y + dy, frame, ft)
+    for (x0, w) in ([(2, 3), (9, 3)] if f else [(9, 2)]):
+        y = ey
+        for dx in range(w): P(x0 + dx, y - 1, frame, ft); P(x0 + dx, y + 3, frame, ft)      # over and under
+        for dy in range(3): P(x0 - 1, y + dy, frame, ft); P(x0 + w, y + dy, frame, ft)       # the sides
+        if style != 'glasses':                                        # square: the corners too
+            for (dx, dy) in ((-1, -1), (w, -1), (-1, 3), (w, 3)): P(x0 + dx, y + dy, frame, ft)
         if lens:                                                      # shades: dark lenses with a glint
-            for (dx, dy) in ((0, 0), (1, 0), (0, 1), (1, 1), (0, 2), (1, 2)): P(x + dx, y + dy, lens[0], lens[1])
-            P(x, y, 'cloth_gray', 4)
-    if f: P(5, 7, frame, ft); P(6, 7, frame, ft) if style != 'glasses' else None; P(7, 7, frame, ft); P(8, 7, frame, ft) if style != 'glasses' else None      # the bridge
+            for dx in range(w):
+                for dy in range(3): P(x0 + dx, y + dy, lens[0], lens[1])
+            P(x0, y, 'cloth_gray', 4)
+    if f:
+        for x in (6, 7): P(x, ey, frame, ft)                            # the bridge
     else:
-        for x in (5, 6, 7): P(x, 7, frame, ft)                          # the arm back to the ear
-        if style == 'glasses': P(8, 7, frame, ft)
+        for x in (5, 6, 7): P(x, ey, frame, ft)                         # the arm back to the ear
 
 
 # ------------------------------------------------------------------ hats

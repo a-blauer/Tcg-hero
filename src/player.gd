@@ -190,7 +190,7 @@ func _wear() -> void:
 	if look.beard != "none": worn_spr.beard.texture = DB.t("actors/hero_beard_" + String(look.beard))
 	for part in [["eyes", "round"], ["marks", "rosy"], ["eyewear", "none"]]:      # 0.92.11: the eyes' shape, a mark on the face, eyewear
 		var v := String(look.get(part[0], part[1])); worn_spr[part[0]].visible = v != part[1]
-		if v != part[1]: worn_spr[part[0]].texture = DB.t("actors/hero_%s_%s" % [part[0], v])
+		if v != part[1]: worn_spr[part[0]].texture = DB.t("actors/hero_%s%s_%s" % [part[0], Looks.bf(look) if part[0] != "eyewear" else "", v])      # 1.1.2: the eyes and marks are drawn for each build
 	sleeve_col = Looks.look_tones(look, Looks.sleeve(look)) if t[0] == 0 else Looks.metal_tones(int(t[0]), SLEEVE_RAMP); glove_col = Looks.look_tones(look, "skin") if t[3] == 0 else Looks.metal_tones(int(t[3]), GLOVE_RAMP)
 
 func set_look(l: Dictionary) -> void:
@@ -783,6 +783,10 @@ func _try_dash(inp: Vector2) -> void:
 
 func _ghost() -> void:
 	var g := Sprite2D.new(); g.texture = body.texture; g.hframes = 17; g.vframes = 3; g.frame = body.frame; g.offset = body.offset; g.flip_h = body.flip_h; g.material = body.material; g.set_meta("net_mirror", true)
+	for nm in worn_spr:                                                # 1.1.2: the afterimage wears what you wear: hair, beard, hat or helm, boots (it was the bare body)
+		var src: Sprite2D = worn_spr[nm]
+		if not src.visible or src.texture == null: continue
+		var o := Sprite2D.new(); o.texture = src.texture; o.hframes = 17; o.vframes = 3; o.frame = body.frame; o.offset = src.offset; o.flip_h = body.flip_h; o.position = src.position; o.use_parent_material = true; g.add_child(o)
 	g.position = position; g.modulate = Color(0.5, 0.95, 1.0, 0.55); world.ents.add_child(g)
 	var tw := g.create_tween(); tw.tween_property(g, "modulate:a", 0.0, 0.22); tw.tween_callback(g.queue_free)
 

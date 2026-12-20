@@ -8,7 +8,8 @@ from art92_people_body import *
 # armor by grade: the metal (or hide) and its trim. Grade names (src/db.gd GEAR_NAME): Leather, Iron, Steel, Mithril, Adamant, Starglass.
 ARMOR = {1: ('wood_dark', 'wood', 'brass'), 2: ('iron', 'iron', 'iron'), 3: ('steel', 'steel', 'brass'), 4: ('mithril', 'mithril', 'crystal_blue'),
          5: ('leaf_dark', 'magic_green', 'magic_green'), 6: ('adamant', 'gold', 'magic_gold')}      # HELPER_RULES "Material colors": adamant is dark green; starglass is the violet ramp named 'adamant'
-SKIRT = {'tunic': 2, 'coat': 5, 'dress': 7, 'apron': 6, 'robe': 9}
+SLEEVE = {'tunic': 'coat', 'coat': 'coat', 'robe': 'coat', 'jerkin': 'skin'}      # 1.1.2: what the sleeves are (else the shirt): a dress has its blouse's, a jerkin has none
+SKIRT = {'tunic': 4, 'coat': 7, 'dress': 8, 'apron': 6, 'robe': 9, 'jerkin': 1}      # 1.1.2: each outfit its own length, so each has its own outline
 
 
 # ------------------------------------------------------------------ legs and boots
@@ -86,11 +87,12 @@ def skirt_front(fig, b, o, view):
     of = o.get('outfit', 'vest'); n = SKIRT.get(of, 0)
     if not n: return
     if b.child: n = max(1, n - 3)
+    if of == 'apron' and view == 'b': return                             # an apron has no back
     top = b.belt + 1; sw = b.p['swing']
     if of == 'robe': n = b.sole - 2 - top + 1
     spans = []
     for i in range(n):
-        y = top + i; w = 4 + min(2, (i + 1) // 2) if of in ('dress', 'robe') else (5 if of in ('tunic', 'coat') else 3)
+        y = top + i; w = 4 + min(2, (i + 1) // 2) if of == 'dress' else (4 + min(1, i // 3) if of == 'robe' else (5 if of in ('tunic', 'coat') else (4 if of == 'jerkin' else 3)))
         if of == 'apron': spans.append((y, -3, 2)); continue
         spans.append((y, -w, w - 1))
     m = span_mask(spans, fig)
@@ -101,7 +103,14 @@ def skirt_front(fig, b, o, view):
     fig.fill(m, mat, t)
     hem = span_mask([spans[-1]], fig) & m
     if of == 'dress': fig.fill(hem, 'shirt', col_tones(hem, 2, 1))
-    elif of == 'robe': fig.fill(hem, 'trim', col_tones(hem, 2, 1))
+    elif of in ('robe', 'tunic'): fig.fill(hem, 'trim', col_tones(hem, 2, 1))
+    if of == 'robe' and view == 'f':                                    # the robe's front band, hem to sash
+        for i in range(n - 1): fig.put(X(-1), top + i, 'trim', 3); fig.put(X(0), top + i, 'trim', 2)
+    if of == 'coat':                                                    # the coat's tails: a dark seam up the back, light edges on the open front
+        if view == 'b':
+            for i in range(1, n): fig.put(X(-1), top + i, mat, 1)
+        else:
+            for i in range(n): fig.put(X(-2), top + i, mat, 3); fig.put(X(1), top + i, mat, 1)
     if of == 'apron' and view == 'f':
         for y in range(top, top + n): fig.put(X(-3), y, 'coat', 3)
     # the folds of a long skirt: one darker line down from the waist, so it reads as cloth and not a box
@@ -117,15 +126,15 @@ def skirt_side(fig, b, o):
     if of == 'robe': n = b.sole - 2 - top + 1
     spans = []
     for i in range(n):
-        y = top + i; back = sx0 - (min(2, (i + 1) // 2) if of in ('dress', 'robe') else (1 if of in ('coat', 'tunic') else 0)) - (sw if i >= n // 2 else 0)
-        front = sx1 + (min(2, (i + 1) // 2) if of in ('dress', 'robe') else (1 if of == 'tunic' else 0))
+        y = top + i; back = sx0 - (min(2, (i + 1) // 2) if of == 'dress' else (1 if of in ('coat', 'tunic', 'robe') else 0)) - (sw if i >= n // 2 else 0)
+        front = sx1 + (min(2, (i + 1) // 2) if of == 'dress' else (1 if of in ('tunic', 'robe') else 0))
         if of == 'apron': back = sx1 - 1; front = sx1 + 1
         if of == 'coat': front = sx0 + 2                                   # open at the front: only the back skirt shows side on
         spans.append((y, back, front))
     m = span_mask(spans, fig); fig.fill(m, 'coat', col_tones(m, 2, 1))
     hem = span_mask([spans[-1]], fig) & m
     if of == 'dress': fig.fill(hem, 'shirt', col_tones(hem, 2, 1))
-    elif of == 'robe': fig.fill(hem, 'trim', col_tones(hem, 2, 1))
+    elif of in ('robe', 'tunic'): fig.fill(hem, 'trim', col_tones(hem, 2, 1))
 
 
 # ------------------------------------------------------------------ the torso
@@ -133,7 +142,7 @@ def torso_front(fig, b, o, view):
     of = o.get('outfit', 'vest'); spans = b.torso_spans(); m = span_mask(spans, fig); top = b.sh; belt = b.belt
     tier = int(of[1:]) if of.startswith('a') and of[1:].isdigit() else 0
     t = col_tones(m, 2, 1)
-    main = 'coat' if of in ('tunic', 'dress', 'robe', 'coat') else 'shirt'
+    main = 'coat' if of in ('tunic', 'dress', 'robe', 'coat', 'jerkin') else 'shirt'
     fig.fill(m, main, t)
     mid = span_mask([(y, -1, 0) for y in range(top, belt)], fig) & m       # the middle two columns
     if of == 'vest' and view == 'f':
@@ -143,8 +152,18 @@ def torso_front(fig, b, o, view):
     elif of == 'coat' and view == 'f':
         fig.fill(mid, 'shirt', t)
         fig.put(X(-2), top + 1, 'coat', 4); fig.put(X(-2), top + 2, 'coat', 3); fig.put(X(1), top + 1, 'coat', 3)      # the lapels catch the light
-    elif of in ('tunic', 'dress', 'robe') and view == 'f':
+    elif of in ('tunic', 'robe') and view == 'f':
         fig.put(X(-1), top, 'shirt', 3); fig.put(X(0), top, 'shirt', 2)                                         # a little of the shirt at the neck
+    elif of == 'dress' and view == 'f':                                  # 1.1.2: a square neckline, the blouse showing in it
+        for x in (-2, -1, 0, 1): fig.put(X(x), top, 'shirt', 3 if x < 0 else 2)
+        fig.put(X(-1), top + 1, 'shirt', 3); fig.put(X(0), top + 1, 'shirt', 2)
+    elif of == 'jerkin':                                                 # 1.1.2: a sleeveless leather jerkin: bare at the neck, laced down the front, studs at the shoulders
+        if view == 'f':
+            fig.put(X(-1), top, 'skin', 2); fig.put(X(0), top, 'skin', 2); fig.put(X(-1), top + 1, 'skin', 1)
+            for y in range(top + 2, belt): fig.put(X(-1), y, 'coat', 1)
+            for y in range(top + 2, belt, 2): fig.put(X(0), y, 'trim', 3)
+        a0, a1 = spans[1][1], spans[1][2]
+        fig.put(X(a0), top + 1, 'trim', 3); fig.put(X(a1), top + 1, 'trim', 2)
     elif of == 'apron':
         fig.fill(m, 'shirt', t)
         if view == 'f':
@@ -152,9 +171,13 @@ def torso_front(fig, b, o, view):
             fig.put(X(-2), top + 1, 'coat', 2); fig.put(X(1), top + 1, 'coat', 1)                               # its straps
     if view == 'f' and not tier:                                        # 0.92.0 (round 2): what makes an outfit look made: pockets, buttons, lacing, trim
         if of == 'vest': fig.put(X(-3), belt - 2, 'coat', 1); fig.put(X(-2), belt - 2, 'coat', 1); fig.put(X(2), belt - 2, 'coat', 1)      # pocket slits
-        elif of == 'tunic': fig.put(X(-2), top, 'trim', 3); fig.put(X(1), top, 'trim', 3); fig.put(X(-1), top + 1, 'trim', 3); fig.put(X(0), top + 1, 'trim', 2)      # a trimmed neckline
+        elif of == 'tunic':
+            fig.put(X(-2), top, 'trim', 3); fig.put(X(1), top, 'trim', 3); fig.put(X(-1), top + 1, 'trim', 3); fig.put(X(0), top + 1, 'trim', 2)      # a trimmed neckline
+            for yy in (top + 2, top + 3): fig.put(X(-1), yy, 'coat', 1)                              # and its slit, laced
         elif of == 'coat':
-            for yy in (top + 3, top + 5): fig.put(X(-2), yy, 'trim', 3)                              # buttons down the front
+            for yy in (top + 2, top + 4): fig.put(X(-2), yy, 'trim', 3)                              # buttons down the front
+            a0, a1 = spans[0][1], spans[0][2]
+            fig.put(X(a0), top, 'coat', 4); fig.put(X(a0 + 1), top, 'coat', 4); fig.put(X(a1), top, 'coat', 3); fig.put(X(a1 - 1), top, 'coat', 3)      # the collar turned up
         elif of == 'dress':
             for yy in (top + 1, top + 3): fig.put(X(-1), yy, 'trim', 3); fig.put(X(0), yy, 'trim', 3)      # lacing on the bodice
         elif of == 'apron':
@@ -163,7 +186,8 @@ def torso_front(fig, b, o, view):
     if tier: armor_front(fig, b, o, view, tier, m, t)
     # the belt and its buckle
     bm = span_mask([(belt, a, c) for (y, a, c) in spans if y == belt], fig)
-    if of != 'robe' and tier not in (2, 3, 5, 6) and tier < 100:
+    if of == 'dress': fig.fill(bm, 'shirt', col_tones(bm, 2, 1))          # a dress is tied with a sash, the color of its blouse
+    elif of != 'robe' and tier not in (2, 3, 5, 6) and tier < 100:
         fig.fill(bm, 'belt', col_tones(bm, 2, 1))
         if view == 'f': fig.put(X(-1), belt, 'trim', 3); fig.put(X(0), belt, 'trim', 3)
     elif of == 'robe': fig.fill(bm, 'trim', col_tones(bm, 2, 1))
@@ -239,7 +263,7 @@ def torso_side(fig, b, o):
     if b.B.get('bust'): spans += [(top + 1, sx1 + 1 + dx, sx1 + 1 + dx), (top + 2, sx1 + 1 + dx, sx1 + 1 + dx)]
     if b.B.get('belly'): spans += [(y, sx1 + 1 + dx, sx1 + 1 + dx) for y in range(top + 2, belt)]
     m = span_mask(spans, fig); t = col_tones(m, 2, 1)
-    main = 'coat' if of in ('tunic', 'dress', 'robe', 'coat', 'vest') else 'shirt'
+    main = 'coat' if of in ('tunic', 'dress', 'robe', 'coat', 'vest', 'jerkin') else 'shirt'
     fig.fill(m, main, t)
     front = span_mask([(y, sx1 + dx, sx1 + 1 + dx) for y in range(top + 1, belt)], fig) & m      # the open front: a strip of shirt
     if of in ('vest', 'coat'): fig.fill(front, 'shirt', 2)
@@ -263,6 +287,7 @@ def torso_side(fig, b, o):
             if tier == 6: fig.put(X(sx1 + dx), top + 2, 'magic_gold', 4)
     bm = span_mask([(belt, sx0 + dx, sx1 + dx)], fig)
     if of == 'robe': fig.fill(bm, 'trim', col_tones(bm, 2, 1))
+    elif of == 'dress': fig.fill(bm, 'shirt', col_tones(bm, 2, 1))
     elif tier == 5: fig.fill(bm, 'leaf_dark', col_tones(bm, 2, 1, lit=4, mid=3, dark=2)); fig.put(X(sx1 + dx), belt, 'magic_green', 3)     # adamant: the heavy plate band, its crystal
     elif tier == 6: fig.fill(bm, 'adamant', col_tones(bm, 2, 1)); fig.put(X(sx1 + dx), belt, 'magic_gold', 4)
     elif tier in (2, 3, 4): fig.fill(bm, ARMOR[tier][1], col_tones(bm, 2, 1))
@@ -317,7 +342,7 @@ def figure(o, view, frame, parts=('body', 'arms', 'head', 'hair', 'beard', 'eyew
     """One frame of a person. parts: which parts to draw (the hero's layers leave some out)."""
     ramps = dict(KEY); ramps.update(o.get('cols', {}))
     fig = Fig(ramps); b = Body(view, frame, o.get('build', 'a'), o)
-    sleeve = 'coat' if o.get('outfit', 'vest') in ('tunic', 'coat', 'dress', 'robe') else 'shirt'
+    sleeve = SLEEVE.get(o.get('outfit', 'vest'), 'shirt')
     draw_arms = 'arms' in parts and o.get('arms', True)
     hair = o.get('hair', 'short') if 'hair' in parts else None
     if hair == 'bald': hair = None
@@ -327,7 +352,7 @@ def figure(o, view, frame, parts=('body', 'arms', 'head', 'hair', 'beard', 'eyew
         if draw_arms: arm(fig, b, 1, sleeve, far=True, behind=True)
         if 'body' in parts:
             legs_side(fig, b, o); skirt_side(fig, b, o); torso_side(fig, b, o)
-        if 'head' in parts: hm = head(fig, view, b.hx, b.hy, bald=(o.get('hair') == 'bald' and 'hair' in parts) or (o.get('hair') == 'bald' and o.get('arms'))); fig.contour(hm, 'skin', 0); face(fig, view, b.hx, b.hy, b.p['expr'], age=o.get('old', 0), o=o)
+        if 'head' in parts: hm = head(fig, view, b.hx, b.hy, bald=(o.get('hair') == 'bald' and 'hair' in parts) or (o.get('hair') == 'bald' and o.get('arms')), jaw=('f' if b.fem else (None if b.child else 'm'))); fig.contour(hm, 'skin', 0); face(fig, view, b.hx, b.hy, b.p['expr'], age=o.get('old', 0), o=o)
         if 'beard' in parts and o.get('beard', 'none') != 'none': beard(fig, view, o['beard'], b)
         if 'eyewear' in parts and o.get('eyewear', 'none') != 'none': eyewear(fig, view, b.hx, b.hy, o['eyewear'])      # 0.92.11
         if hair: hair_over(fig, hair, view, b, low)
@@ -339,7 +364,7 @@ def figure(o, view, frame, parts=('body', 'arms', 'head', 'hair', 'beard', 'eyew
             legs_front(fig, b, o); skirt_front(fig, b, o, view); torso_front(fig, b, o, view)
         if draw_arms:
             for k in (0, 1): arm(fig, b, k, sleeve)
-        if 'head' in parts: hm = head(fig, view, b.hx, b.hy, bald=(o.get('hair') == 'bald' and 'hair' in parts) or (o.get('hair') == 'bald' and o.get('arms'))); fig.contour(hm, 'skin', 0); face(fig, view, b.hx, b.hy, b.p['expr'], age=o.get('old', 0), o=o)
+        if 'head' in parts: hm = head(fig, view, b.hx, b.hy, bald=(o.get('hair') == 'bald' and 'hair' in parts) or (o.get('hair') == 'bald' and o.get('arms')), jaw=('f' if b.fem else (None if b.child else 'm'))); fig.contour(hm, 'skin', 0); face(fig, view, b.hx, b.hy, b.p['expr'], age=o.get('old', 0), o=o)
         if 'beard' in parts and o.get('beard', 'none') != 'none': beard(fig, view, o['beard'], b)
         if 'eyewear' in parts and o.get('eyewear', 'none') != 'none': eyewear(fig, view, b.hx, b.hy, o['eyewear'])      # 0.92.11
         if hair: hair_over(fig, hair, view, b, low)

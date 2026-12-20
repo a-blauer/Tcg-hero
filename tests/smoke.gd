@@ -1795,7 +1795,7 @@ func _quickfix() -> void:
 			elif part9 in ["build", "outfit"]: pills += 1
 			elif nd.text == "": sw_n += 1
 	led.page = "hair"; led._rebuild(); await wait(0.2)
-	check(sw_n == 10 + 14 + 8 + 18 * 6 and pills == 2 + 4 and int(tiles.get("hair", 0)) == Looks.d().hairs.size() and int(tiles.get("beard", 0)) == Looks.d().beards.size() and int(tiles.get("eyes", 0)) == 4 and int(tiles.get("marks", 0)) == 5 and int(tiles.get("hat", 0)) == 9 and int(tiles.get("eyewear", 0)) == 5 and led.fig.get_child_count() == 3, "the character creator offers every hairstyle, beard, hat, eye shape, face mark and pair of glasses as a picture, and a swatch for every color of every part (%d swatches, %s)" % [sw_n, str(tiles)])
+	check(sw_n == 10 + 14 + 8 + 18 * 6 and pills == 2 + Looks.d().outfits.size() and int(tiles.get("hair", 0)) == Looks.d().hairs.size() and int(tiles.get("beard", 0)) == Looks.d().beards.size() and int(tiles.get("eyes", 0)) == 4 and int(tiles.get("marks", 0)) == 5 and int(tiles.get("hat", 0)) == 9 and int(tiles.get("eyewear", 0)) == 5 and led.fig.get_child_count() == 3, "the character creator offers every hairstyle, beard, hat, eye shape, face mark and pair of glasses as a picture, and a swatch for every color of every part (%d swatches, %s)" % [sw_n, str(tiles)])
 	var curly: Button = led.find_child("hair_curly", true, false)
 	curly.pressed.emit(); await wait(0.2); check(led.look.hair == "curly" and (led.fig.get_child(1) as Sprite2D).texture == DB.t("actors/hero_hair_curly") and String((led.find_child("chosen", true, false) as Label).text) == "Curly", "choosing a hairstyle changes the look and the figure shown, and names it")
 	var faces_ok: bool = Looks.d().hairs.size() >= 24 and Looks.d().beards.size() >= 8 and Looks.d().hats.size() >= 9
@@ -2798,7 +2798,7 @@ func _plain_ui() -> void:
 					for path_k in Looks.layers(lk_k, tier_k, true):
 						n_k += 1
 						if not ResourceLoader.exists("res://assets/%s.png" % String(path_k)): miss_k.append(String(path_k))
-	check(miss_k.is_empty() and n_k > 600 and Looks.d().outfits.size() == 4 and Looks.d().hats.size() == 9, "every build, outfit and hat has its pictures, with and without armor (%d layers checked; missing: %s)" % [n_k, ", ".join(miss_k.slice(0, 4))])
+	check(miss_k.is_empty() and n_k > 600 and Looks.d().outfits.size() == 7 and Looks.d().hats.size() == 9, "every build, outfit and hat has its pictures, with and without armor (%d layers checked; missing: %s)" % [n_k, ", ".join(miss_k.slice(0, 4))])
 	var fem_k: Array = Looks.shoulders(1, 0, {"build": "b"}); var mas_k: Array = Looks.shoulders(1, 0, {"build": "a"})
 	check(absf(float(fem_k[0]) - float(fem_k[2])) < absf(float(mas_k[0]) - float(mas_k[2])), "the second build's arms hang from its own, narrower shoulders (%s against %s)" % [str(fem_k), str(mas_k)])
 	var p_k = hud.world.player; var keep_look_k: Dictionary = (p_k.look as Dictionary).duplicate()
@@ -2809,7 +2809,7 @@ func _plain_ui() -> void:
 	p_k.set_look(keep_look_k)
 	var ed_k := LookEditor.new({}); ed_k.custom_minimum_size.x = 500; hud.root.add_child(ed_k); await wait(0.2); ed_k.size = Vector2(500, 0); ed_k.page = "clothes"; ed_k._rebuild(); await wait(0.2)
 	var seen_k := _texts(ed_k, [])
-	check(seen_k.has("Dress") and ed_k.find_child("hat_straw", true, false) != null and String((ed_k.find_child("hat_straw", true, false) as Control).tooltip_text) == "Straw hat" and seen_k.has("Clothes") and ed_k.size.y <= 250.0, "the character creator offers the outfits and hats on a page of their own and stays small (%d px tall)" % int(ed_k.size.y))
+	check(ed_k.find_child("outfit_dress", true, false) != null and String((ed_k.find_child("outfit_dress", true, false) as Control).tooltip_text) == "Dress" and ed_k.find_child("choices", true, false) is ScrollContainer and ed_k.find_child("hat_straw", true, false) != null and String((ed_k.find_child("hat_straw", true, false) as Control).tooltip_text) == "Straw hat" and seen_k.has("Clothes") and ed_k.size.y <= 250.0, "the character creator offers the outfits and hats on a page of their own and stays small (%d px tall)" % int(ed_k.size.y))
 	ed_k.page = "body"; ed_k._rebuild(); await wait(0.2); var fb_k = _button(ed_k, "Feminine"); var had_fb_k: bool = fb_k != null
 	if had_fb_k: fb_k.pressed.emit()
 	await wait(0.1); check(had_fb_k and String(ed_k.look.build) == "b", "and the second build is one press away")
@@ -7058,11 +7058,11 @@ func _shopfront90() -> void:
 			if w.solid[fr.end.y * World.N + x] & 1 == 0: bad_door.append("level %d: front wall at %d is open" % [lv, x])
 		# the street is laid in front and down the sides, to look at, and nobody can walk out on to it
 		for y in range(fr.end.y + 1, fr.end.y + World.STREET_ROWS):
-			for x in [fr.position.x - 6, fr.position.x + 2, dx, fr.end.x + 5]:
-				var g: int = w.ground_at(Vector2i(x, y)); var want: int = w.gi[CityPlan.SETTS] if y <= fr.end.y + 3 else w.gi[CityPlan.SQUARE]
+			for x in [fr.position.x + 2, dx, fr.end.x - 3]:
+				var g: int = w.ground_at(Vector2i(x, y)); var want: int = w.gi[CityPlan.SETTS] if y <= fr.end.y + 2 else w.gi[CityPlan.SQUARE]      # 1.1.2: a band of setts along the fronts, then the square
 				if g != want or w.solid[y * World.N + x] & 1 == 0: bad_street.append("level %d: (%d, %d)" % [lv, x - dx, y - fr.end.y])
 		for y in [fr.position.y + 2, bk.position.y + 2]:
-			if w.ground_at(Vector2i(fr.position.x - 3, y)) != w.gi[CityPlan.SETTS] or w.solid[y * World.N + fr.position.x - 3] & 1 == 0: bad_street.append("level %d: side lane at row %d" % [lv, y])
+			if w.ground_at(Vector2i(fr.position.x - 3, y)) != w.gi.meadow or w.solid[y * World.N + fr.position.x - 3] & 1 == 0: bad_street.append("level %d: the green beside the shop at row %d" % [lv, y])      # 1.1.2: greens either side, as in the town
 		# placement as before: a case on open floor, never in the way to the door, never out in the street
 		var spot := Vector2i(-1, -1)
 		for yy in range(fr.position.y + 3, fr.end.y - 3):
@@ -7102,7 +7102,7 @@ func _shopfront90() -> void:
 		if escaped > 0 or not seen.has(Vector2i(dx - 2, fr.end.y)) or not seen.has(Vector2i(dx + 1, fr.end.y)): bad_walk.append("level %d: %d street tiles reachable, doorway reached: %s" % [lv, escaped, str(seen.has(Vector2i(dx - 2, fr.end.y)))])
 	check(bad_open.is_empty(), "at every size the front of the shop is a row of windows and a doorway: open or glass across %s of it %s" % [", ".join(shares), str(bad_open)])
 	check(bad_door.is_empty(), "the street door is four tiles wide and open at every size, and the rest of the front wall is wall %s" % str(bad_door.slice(0, 4)))
-	check(bad_street.is_empty(), "the pavement and the square lie in front of the shop and a lane down each side, laid as ground nobody walks on %s" % str(bad_street.slice(0, 4)))
+	check(bad_street.is_empty(), "the setts and the square lie in front of the shop and a green on each side, laid as ground nobody walks on %s" % str(bad_street.slice(0, 4)))
 	check(bad_place.is_empty(), "at every size a display case can be placed on the floor, never in the way to the door and never out in the street %s" % str(bad_place.slice(0, 4)))
 	check(bad_keep.is_empty(), "an old layout stays put as the shop grows, every piece on its own floor and clear of the wider doorway %s" % str(bad_keep.slice(0, 4)))
 	check(bad_walk.is_empty(), "at every size every display case can be walked to from the door, and nobody can walk out into the street %s" % str(bad_walk.slice(0, 4)))

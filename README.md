@@ -234,6 +234,15 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.1.2: A better-looking hero.**
+- **Character creator fits.** The choices scroll inside the window, so nothing runs off the bottom. Color swatches fit on one row. Outfits are shown as pictures of your hero wearing them.
+- **Builds.** Masculine is broad in the shoulder with a square jaw, heavy brows and a wider mouth. Feminine is narrow in the shoulder with a waist, wider hips, a small chin, lashes and colored lips. Townsfolk are redrawn the same way.
+- **Faces.** Eyes are bigger, with a white and a pupil, and sit a row higher so the nose and mouth have room. Mouths are darker. Glasses, shades and the eyepatch are refitted.
+- **Hair.** Eight new styles: Crew cut, Side part, Slicked back, Undercut, Flat top, Curtains, Low ponytail and Tousled. Short cuts come first in the list. A random look gives a man a short cut most of the time.
+- **Outfits.** Seven, each with its own outline. Vest, Tunic (longer, gold hem), Long coat (to the boots, collar up), Dress (blouse sleeves, sash, long skirt), and three new ones: Jerkin (sleeveless, bare arms), Apron and Robe.
+- **Dash afterimage.** It now wears your hair, helm, hat, beard and boots. It was the bare body.
+- **Around the shop.** From inside your shop you now see what is really there: the Guild on the left, the Exchange on the right, Fountain Square in front with its fountain, lamps and benches, and North Lane with its houses behind.
+
 **Changes in 1.1.1: Classes that matter.**
 - **Class abilities.** Each class now has its own abilities: Guard for the Knight, Arms for the Berserker, Shadow for the Rogue, Wild for the Ranger, Arcane for the Sage. Survival (Mend, Blink, Fleet, Strong Stomach) is open to every class. Anything an older hero already learned is kept.
 - **Four new abilities.** Knight: Bash (hit and stun what is in front of you) and Hold the Line (take far less damage and no knockback for 6 seconds). Berserker: Whirlwind (spin twice, hitting everything nearby) and Frenzy (more damage under half health).

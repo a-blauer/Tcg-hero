@@ -705,10 +705,14 @@ func _gen_outside(bx: int, S: int) -> void:
 			var inside := x >= r.position.x - 1 and x <= r.end.x and y >= top and y <= r.end.y
 			if inside: continue
 			var g: int = gi.meadow; var sq: int = gi.get(CityPlan.SQUARE, gi.tomb_floor); var setts: int = gi.get(CityPlan.SETTS, gi.ruin_floor)      # 0.92.0: the city's own paving
-			if y > r.end.y + 3: g = sq                                                 # the square
-			elif y > r.end.y: g = setts                                                # the pavement along the front
-			elif y >= top - 2 and y < top: g = setts                                   # the back lane
-			elif (x >= r.position.x - 4 and x < r.position.x - 1) or (x > r.end.x and x <= r.end.x + 3): g = setts      # a lane down each side
+			# 1.1.2: as it really is round the shop: the square in front (flagstones fifteen tiles either side of the door, the lane that
+			# bounds it, then the greens), a band of setts along the shop fronts, greens either side where the Guild and the Exchange
+			# stand, and North Lane behind
+			var mid: int = (r.position.x + r.end.x) / 2; var off: int = absi(x - mid)
+			var half: int = maxi(15, r.size.x / 2 + 4)                                 # (a big shop has a square as wide as itself)
+			if y > r.end.y + 2: g = sq if off <= half else (setts if off <= half + 3 else gi.meadow)      # the square, and the lane down each side of it
+			elif y > r.end.y: g = setts if off <= half + 3 else gi.meadow              # the band of setts along the shop fronts
+			elif y >= top - 6 and y < top - 3: g = setts                               # North Lane, behind the row
 			_put(x, y, g, 13, 1)
 
 # ------------------------------------------------------------------ the city's shops, inside

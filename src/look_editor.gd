@@ -14,9 +14,11 @@ var rows: VBoxContainer
 var page := "body"              # which page of choices is open: "body", "hair" or "clothes"
 const PAGES := {"body": "Body", "hair": "Hair", "clothes": "Clothes"}
 const HEAD := Rect2(5, 40, 22, 22)        # the head and what is on it, in the first frame facing us (row 1 of a sheet)
-const CHIN := Rect2(7, 49, 18, 18)        # the lower face, for beards
-const EYES := Rect2(9, 51, 14, 9)         # the eyes and cheeks
+const CHIN := Rect2(7, 46, 18, 18)        # the lower face, for beards
+const EYES := Rect2(9, 50, 14, 9)         # the eyes and cheeks (1.1.2: the eyes sit a row higher)
+const WHOLE := Rect2(4, 44, 24, 36)       # the whole figure, for the outfits
 var _mat: ShaderMaterial
+var _scroll := {}               # how far down each page was scrolled, kept when a choice rebuilds it
 
 func _init(start := {}) -> void:
 	look = Looks.fix(start); add_theme_constant_override("separation", 8)
@@ -65,18 +67,18 @@ func _pills(into: VBoxContainer, title: String, part: String, list: Array, names
 func _swatches(into: VBoxContainer, part: String) -> void:
 	var flow := _line(into, String(Looks.OUTFIT_NAMES.get(String(look.outfit), "Vest")) if part == "coat" else String(Looks.PART_NAMES[part]), 1)
 	for hexc in Looks.d().swatch[Looks.GROUP[part]]:
-		var sw := UIKit.swatch(Looks.swatch_color(String(hexc)), String(look[part]) == String(hexc), func(): _choose(part, String(hexc))); sw.custom_minimum_size = Vector2(15, 15); flow.add_child(sw)      # 0.92.0: a palette ramp's light middle tone
+		var sw := UIKit.swatch(Looks.swatch_color(String(hexc)), String(look[part]) == String(hexc), func(): _choose(part, String(hexc))); sw.custom_minimum_size = Vector2(13, 13); flow.add_child(sw)      # 0.92.0: a palette ramp's light middle tone
 
 func _tile(part: String, v: String, names: Dictionary, crop: Rect2, sc: int) -> Button:
 	## 0.92.11: a choice shown as a picture: the hero's head (or chin, or eyes) wearing it, in the hero's own colors.
 	var lk := look.duplicate(); lk[part] = v
-	if part != "hat": lk.hat = "none"                                 # each picture shows the one thing it offers: no hat over a hairstyle, no glasses over the eyes
+	if part != "hat" and part != "outfit": lk.hat = "none"            # each picture shows the one thing it offers: no hat over a hairstyle, no glasses over the eyes
 	if part != "eyewear": lk.eyewear = "none"
 	var b := Button.new(); b.toggle_mode = true; b.theme_type_variation = "Pill"; b.focus_mode = Control.FOCUS_NONE; b.name = "%s_%s" % [part, v]; b.tooltip_text = String(names.get(v, v))
 	b.custom_minimum_size = crop.size * sc + Vector2(6, 6); b.set_pressed_no_signal(String(look[part]) == v)
 	b.pressed.connect(func(): _choose(part, v)); UIKit.juice(b)
 	var pic := Control.new(); pic.material = _mat; pic.mouse_filter = Control.MOUSE_FILTER_IGNORE; pic.position = Vector2(3, 3); pic.size = crop.size * sc; b.add_child(pic)
-	for path in Looks.layers(lk, [0, 0, 0], false):
+	for path in Looks.layers(lk, [0, 0, 0], part == "outfit"):
 		var at := AtlasTexture.new(); at.atlas = DB.t(path); at.region = crop
 		var tr := TextureRect.new(); tr.texture = at; tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr.stretch_mode = TextureRect.STRETCH_SCALE; tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		tr.size = crop.size * sc; tr.use_parent_material = true; tr.mouse_filter = Control.MOUSE_FILTER_IGNORE; pic.add_child(tr)
@@ -94,7 +96,11 @@ func _rebuild() -> void:
 	var tabs := UIKit.hbox(3); rows.add_child(tabs)                   # three pages, so that every choice has room: the person, their hair, and what they wear
 	for pg in PAGES:
 		var tb2 := UIKit.button(String(PAGES[pg]), func(): page = pg; _rebuild(); Sfx.play("ui_click"), "Pill"); tb2.toggle_mode = true; tb2.set_pressed_no_signal(page == pg); tb2.custom_minimum_size.x = 76; tb2.name = "page_" + pg; tabs.add_child(tb2)
-	var one_card := UIKit.card(3); rows.add_child(one_card[0]); (one_card[0] as Control).custom_minimum_size.y = 200; var bc: VBoxContainer = one_card[1]
+	# 1.1.2: the choices scroll inside a box of a fixed height, so a long page (every color of every part) can never push the window off the screen
+	var one_card := UIKit.card(3); rows.add_child(one_card[0]); (one_card[0] as Control).custom_minimum_size.y = 214
+	var sc := ScrollContainer.new(); sc.name = "choices"; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.custom_minimum_size = Vector2(0, 204); sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	(one_card[1] as VBoxContainer).add_child(sc); var bc := UIKit.vbox(2); bc.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.add_child(bc)
+	sc.ready.connect(func(): sc.scroll_vertical = _scroll.get(page, 0)); sc.get_v_scroll_bar().value_changed.connect(func(v): _scroll[page] = int(v))
 	match page:
 		"body":
 			_pills(bc, "Build", "build", ["a", "b"], Looks.BUILD_NAMES)
@@ -107,11 +113,13 @@ func _rebuild() -> void:
 			_swatches(bc, "hair_col")
 			_tiles(bc, "beard", Looks.d().beards, Looks.BEARD_NAMES, CHIN, 1, "Beard")
 		"clothes":
-			_pills(bc, "Outfit", "outfit", Looks.d().get("outfits", ["vest"]), Looks.OUTFIT_NAMES)
+			_tiles(bc, "outfit", Looks.d().get("outfits", ["vest"]), Looks.OUTFIT_NAMES, WHOLE, 1, "Outfit")      # 1.1.2: each outfit shown on the hero
 			_tiles(bc, "hat", Looks.d().get("hats", ["none"]), Looks.HAT_NAMES, HEAD, 1, "Hat")
 			_tiles(bc, "eyewear", Looks.d().get("eyewear", ["none"]), Looks.EYEWEAR_NAMES, EYES, 2, "Eyewear")
 			for part in ["shirt", "coat", "legs", "boot", "scarf", "belt", "hat_col"]:
 				if part == "hat_col" and String(look.hat) == "none": continue
+				if part == "scarf" and String(look.outfit) in Looks.NO_SCARF: continue
+				if part == "legs" and String(look.outfit) in ["robe", "dress"]: continue      # nothing of them shows
 				_swatches(bc, part)
 
 func _process(dt: float) -> void:

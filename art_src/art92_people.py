@@ -10,10 +10,12 @@ from art92_people_draw import *
 
 OUT = P('assets/actors')
 HERO = dict(build='a', outfit='vest', neck='scarf', deck=True, hair='pony', arms=False)
-HAIRS = ['short', 'messy', 'pony', 'long', 'bob', 'bun', 'braid', 'curly', 'crest', 'swept', 'twin',
-         'buzz', 'spiky', 'afro', 'locs', 'pigtails', 'topknot', 'shaggy', 'wavy', 'quiff', 'mullet', 'buns', 'receding', 'bald']      # 0.92.11: twelve more
+HAIRS = ['short', 'crew', 'sidepart', 'tousled', 'messy', 'slick', 'undercut', 'quiff', 'flattop', 'buzz', 'spiky', 'curtains', 'crest', 'receding',
+         'lowpony', 'topknot', 'mullet', 'shaggy', 'swept', 'pony', 'long', 'bob', 'bun', 'braid', 'curly', 'twin', 'afro', 'locs', 'pigtails', 'wavy',
+         'buns', 'bald']      # 0.92.11: twelve more. 1.1.2: eight more (HAIR_112), and the short cuts first
 BEARDS = ['none', 'stubble', 'moustache', 'goatee', 'short', 'chops', 'full', 'long']
-OUTFITS = ['vest', 'tunic', 'coat', 'dress']
+OUTFITS = ['vest', 'tunic', 'coat', 'jerkin', 'apron', 'robe', 'dress']      # 1.1.2: three more
+NECK = {'dress': None, 'robe': None}                                 # what is at the neck in each (else the scarf)
 HATS = ['none', 'cap', 'straw', 'bandana', 'hood', 'beanie', 'beret', 'headscarf', 'wizard']
 EYES = ['round', 'narrow', 'sleepy', 'lashes']                       # 0.92.11: the shape of the eyes, the marks on the face, what is worn over the eyes
 MARKS = ['rosy', 'plain', 'freckles', 'scar', 'mole']
@@ -76,13 +78,15 @@ def hero():
     for bf, build in (('', 'a'), ('f', 'f')):
         H0 = dict(HERO, build=build)
         bases[bf] = base = S(H0, body_parts); save(base, 'hero_body%s_0' % bf)
-        for of in OUTFITS[1:]: save(S(dict(H0, outfit=of), body_parts), 'hero_body%s_0_%s' % (bf, of))
+        for of in OUTFITS[1:]: save(S(dict(H0, outfit=of, neck=NECK.get(of, 'scarf')), body_parts), 'hero_body%s_0_%s' % (bf, of))
         for tier in range(1, 7): save(S(dict(H0, outfit='a%d' % tier), body_parts), 'hero_body%s_%d' % (bf, tier))
         for tier in range(1, 7):
             lay, n = diff_layer(base, S(dict(H0, boots=tier), body_parts)); save(lay, 'hero_boots%s_%d' % (bf, tier)); lost += n
         lay, n = diff_layer(base, S(dict(H0, arms=True), body_parts + ('arms',))); save(lay, 'hero_arms%s' % bf); lost += n
         cb = S(dict(H0, outfit='coat'), body_parts)
         lay, n = diff_layer(cb, S(dict(H0, outfit='coat', arms=True), body_parts + ('arms',))); save(lay, 'hero_arms%s_coat' % bf); lost += n
+        jb = S(dict(H0, outfit='jerkin'), body_parts)                  # 1.1.2: bare arms, for the jerkin
+        lay, n = diff_layer(jb, S(dict(H0, outfit='jerkin', arms=True), body_parts + ('arms',))); save(lay, 'hero_arms%s_bare' % bf); lost += n
         print('  build', build or 'a', 'bodies, boots and arms written')
     base = bases['']
     for st in HAIRS[:-1]:
@@ -114,16 +118,19 @@ def hero_more(only=None):
     same = np.array_equal(np.array(base), np.array(Image.open(os.path.join(OUT, 'hero_body_0.png')).convert('RGBA')))
     print('  the bare body matches hero_body_0.png:', same)
     jobs = []
-    for st in NEW_HAIR:
+    for st in NEW_HAIR + HAIR_112:
         jobs += [('hero_hair_%s' % st, dict(HERO, hair=st), body_parts + ('hair',), False), ('hero_hair_%s_low' % st, dict(HERO, hair=st), body_parts + ('hair',), True)]
     for st in ('stubble', 'moustache', 'goatee', 'chops', 'long'): jobs.append(('hero_beard_%s' % st, dict(HERO, beard=st), body_parts + ('beard',), False))
     for h in ('beanie', 'beret', 'headscarf', 'wizard'): jobs.append(('hero_hat_%s' % h, dict(HERO, hat=h), body_parts + ('hat',), False))
     for e in EYES[1:]: jobs.append(('hero_eyes_%s' % e, dict(HERO, eyes=e), body_parts, False))
     for mk in MARKS[1:]: jobs.append(('hero_marks_%s' % mk, dict(HERO, marks=mk), body_parts, False))
+    HF = dict(HERO, build='f'); base_f = S(HF, body_parts)             # 1.1.2: a woman's face is drawn differently, so what changes it is drawn again on hers
+    for e in EYES[1:]: jobs.append(('hero_eyesf_%s' % e, dict(HF, eyes=e), body_parts, False))
+    for mk in MARKS[1:]: jobs.append(('hero_marksf_%s' % mk, dict(HF, marks=mk), body_parts, False))
     for w in EYEWEAR: jobs.append(('hero_eyewear_%s' % w, dict(HERO, eyewear=w), body_parts + ('eyewear',), False))
     for name, o, parts, low in jobs:
         if only and not any(k in name for k in only): continue
-        lay, n = diff_layer(base, S(o, parts, low)); save(lay, name); lost += n
+        lay, n = diff_layer(base_f if o.get('build') == 'f' else base, S(o, parts, low)); save(lay, name); lost += n
         if not np.array(lay)[..., 3].any(): print('  EMPTY LAYER', name)
     print('new hero layers written:', len(jobs), '; pixels a layer wanted to take away:', lost)
 
