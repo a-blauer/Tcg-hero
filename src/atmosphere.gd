@@ -35,23 +35,35 @@ void fragment() {
 }"""
 
 # where: [shadows lean to, lights lean to, saturation, contrast, bloom, shafts of light (alpha), what drifts in the air]
-const LOOK := {
-	"meadow": [Color(0.92, 0.98, 1.06), Color(1.06, 1.04, 0.95), 1.17, 1.04, 0.30, 0.035, "fireflies"],      # 0.92.0 round 3: richer by day (sat 1.08, light 1.05/1.02/0.93)
-	"forest": [Color(0.86, 0.98, 1.04), Color(1.07, 1.05, 0.90), 1.12, 1.07, 0.34, 0.10, "fireflies"],      # round 3: sat 1.06
-	"desert": [Color(1.00, 0.90, 1.10), Color(1.07, 1.01, 0.89), 1.04, 1.05, 0.26, 0.0, "dust"],
-	"tundra": [Color(0.86, 0.94, 1.12), Color(1.03, 1.00, 1.01), 0.94, 1.04, 0.16, 0.0, ""],
-	"swamp": [Color(0.90, 1.00, 0.92), Color(1.03, 1.05, 0.88), 0.92, 1.04, 0.30, 0.05, "fireflies"],
-	"volcanic": [Color(1.06, 0.86, 0.98), Color(1.10, 0.98, 0.85), 1.06, 1.10, 0.42, 0.0, "embers"],
-	"crystal": [Color(0.92, 0.89, 1.14), Color(1.05, 1.00, 1.07), 1.12, 1.04, 0.42, 0.0, "sparkles"],
-	"coast": [Color(0.89, 1.00, 1.07), Color(1.06, 1.03, 0.94), 1.10, 1.03, 0.28, 0.0, "fireflies"],
-	"autumn": [Color(1.00, 0.89, 1.04), Color(1.09, 1.01, 0.86), 1.10, 1.05, 0.32, 0.08, "fireflies"],
-	"fungal": [Color(0.90, 0.88, 1.14), Color(0.95, 1.06, 1.05), 1.10, 1.05, 0.45, 0.05, "spores"],
-	"steppe": [Color(0.93, 0.96, 1.05), Color(1.06, 1.03, 0.91), 1.02, 1.04, 0.26, 0.0, "dust"],
-	"barrens": [Color(1.05, 0.90, 0.95), Color(1.05, 1.00, 0.93), 0.90, 1.08, 0.26, 0.0, "dust"],
+const LOOK := {      # 1.1.3: every zone a mood of its own, pushed well apart (they were all within a few percent of plain daylight)
+	"meadow": [Color(0.90, 0.98, 1.08), Color(1.08, 1.05, 0.93), 1.20, 1.05, 0.30, 0.05, "fireflies"],
+	"forest": [Color(0.74, 0.94, 0.98), Color(1.08, 1.06, 0.84), 1.10, 1.12, 0.36, 0.20, "fireflies"],
+	"desert": [Color(1.02, 0.84, 1.14), Color(1.12, 1.03, 0.84), 1.08, 1.08, 0.30, 0.0, "dust"],
+	"tundra": [Color(0.76, 0.90, 1.20), Color(1.02, 1.02, 1.06), 0.90, 1.08, 0.22, 0.0, ""],
+	"swamp": [Color(0.78, 0.98, 0.86), Color(0.98, 1.06, 0.82), 0.84, 1.08, 0.32, 0.10, "fireflies"],
+	"volcanic": [Color(1.14, 0.74, 0.86), Color(1.16, 0.96, 0.78), 1.10, 1.16, 0.50, 0.0, "embers"],
+	"crystal": [Color(0.84, 0.80, 1.24), Color(1.06, 0.98, 1.12), 1.18, 1.08, 0.52, 0.0, "sparkles"],
+	"coast": [Color(0.84, 1.00, 1.12), Color(1.08, 1.05, 0.92), 1.16, 1.04, 0.30, 0.0, "fireflies"],
+	"autumn": [Color(1.02, 0.82, 1.00), Color(1.14, 1.02, 0.80), 1.16, 1.08, 0.34, 0.14, "fireflies"],
+	"fungal": [Color(0.78, 0.80, 1.20), Color(0.90, 1.08, 1.08), 1.14, 1.10, 0.55, 0.08, "spores"],
+	"steppe": [Color(0.90, 0.92, 1.08), Color(1.12, 1.05, 0.84), 1.06, 1.06, 0.28, 0.0, "dust"],
+	"barrens": [Color(1.04, 0.86, 0.94), Color(1.04, 0.99, 0.90), 0.72, 1.14, 0.26, 0.0, "dust"],
 	"city": [Color(0.94, 0.95, 1.05), Color(1.05, 1.02, 0.94), 1.04, 1.03, 0.34, 0.0, ""],
 	"shop": [Color(1.03, 0.93, 0.90), Color(1.07, 1.01, 0.88), 1.04, 1.04, 0.42, 0.0, "lamplight"],
 	"cave": [Color(0.86, 0.90, 1.14), Color(1.04, 1.00, 0.96), 0.96, 1.08, 0.45, 0.0, "sparkles"],
 }
+## 1.1.3: how closed-in each zone feels by day (the dark at the edge of the screen), and the haze that lies over it: its color and how thick.
+## The haze is two slow layers of soft cloud that stay with the ground (Hud draws it, as it draws fog): mist on the swamp, blown snow on the
+## tundra, smoke over the volcano, spore-glow in the fungal wood, heat-dust on the desert.
+const MOOD := {"forest": 0.20, "swamp": 0.24, "volcanic": 0.22, "crystal": 0.18, "fungal": 0.24, "barrens": 0.26, "tundra": 0.12, "autumn": 0.14}
+const HAZE := {
+	"forest": [Color(0.70, 0.92, 0.78), 0.06], "swamp": [Color(0.66, 0.86, 0.70), 0.15], "tundra": [Color(0.92, 0.96, 1.00), 0.13], "volcanic": [Color(0.42, 0.24, 0.24), 0.16],
+	"crystal": [Color(0.74, 0.62, 1.00), 0.09], "fungal": [Color(0.42, 0.90, 0.86), 0.11], "desert": [Color(1.00, 0.88, 0.62), 0.07], "barrens": [Color(0.74, 0.70, 0.66), 0.13],
+	"autumn": [Color(1.00, 0.80, 0.52), 0.06], "steppe": [Color(1.00, 0.92, 0.70), 0.05], "coast": [Color(0.86, 0.96, 1.00), 0.04]}
+func haze() -> Array:
+	## The haze where the hero stands, by day and night: [] if there is none here.
+	if not world.zone.is_empty(): return []
+	var key := where(); return HAZE.get(key, [])
 const AIR := {      # colour, how many, lifetime, drift, rises
 	"fireflies": [Color(0.80, 1.00, 0.40), 26, 5.0, 9.0, 0.0], "embers": [Color(1.00, 0.52, 0.16), 44, 3.6, 8.0, -16.0], "sparkles": [Color(0.75, 0.92, 1.00), 30, 3.0, 3.0, -3.0],
 	"spores": [Color(0.50, 1.00, 0.88), 36, 6.0, 5.0, -5.0], "dust": [Color(1.00, 0.94, 0.78), 22, 6.0, 12.0, 0.0], "lamplight": [Color(1.00, 0.86, 0.56), 14, 7.0, 3.0, -1.5],
@@ -108,7 +120,7 @@ func _process(dt: float) -> void:
 	if world.player == null or world.cam == null: return
 	grade_rect.visible = bool(G.settings.get("grade", true))          # the one part of this that costs a full-screen pass: it can be switched off
 	var key := where(); var L: Array = LOOK[key]; var h := G.hour(); var out: bool = world.zone.is_empty()
-	var shade: Color = L[0]; var light: Color = L[1]; var sat: float = L[2]; var con: float = L[3]; var bloom: float = float(L[4]) * 0.6; var vig := 0.10 if out else 0.16
+	var shade: Color = L[0]; var light: Color = L[1]; var sat: float = L[2]; var con: float = L[3]; var bloom: float = float(L[4]) * 0.6; var vig: float = float(MOOD.get(key, 0.10)) if out else 0.16
 	var night := 0.0; var gold := 0.0                              # how far into the night, and how near sunrise or sunset
 	if out:
 		night = clampf((h - 19.0) / 2.0, 0.0, 1.0) if h > 12.0 else clampf((6.0 - h) / 1.5, 0.0, 1.0)

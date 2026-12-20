@@ -1173,6 +1173,8 @@ func _tile(x: int, y: int) -> int:
 	if d < 3.5 or shore: return gi.sand
 	return _wild(b, x, y)
 
+const UNDER_STAND := {0: "forest", 4: "forest", 8: "forest", 10: "meadow", 7: "meadow"}      # by ALLB number: meadow, swamp, autumn, steppe, coast
+const IN_GLADE := {1: "meadow", 2: "sand", 5: "barrens", 9: "swamp", 11: "desert", 10: "desert"}      # forest, desert, volcanic, fungal, barrens, steppe
 func _wild(b: int, x: int, y: int) -> int:
 	## The ground of open country in a zone, before anything is laid on it by hand.
 	var lk := n_lake.get_noise_2d(x, y); var dt := n_det.get_noise_2d(x, y)
@@ -1184,6 +1186,9 @@ func _wild(b: int, x: int, y: int) -> int:
 	if b == 10 and dt > 0.45: return gi.meadow
 	if b == 8 and dt > 0.5: return gi.forest
 	if b == 11 and dt > 0.45: return gi.desert
+	var gvw := grove(x, y)                                             # 1.1.3: the ground is darker under a stand of trees and paler in a glade
+	if gvw > GROVE + 0.08 and UNDER_STAND.has(b): return gi[UNDER_STAND[b]]
+	if gvw < -GROVE - 0.12 and IN_GLADE.has(b): return gi[IN_GLADE[b]]
 	return gi[DB.BIOME[ALLB[b]].ground]
 
 func _tile_south(x: int, y: int) -> int:
@@ -1730,6 +1735,8 @@ func _relief(k: Vector2i, sp: Sprite2D, rock: int, built: bool) -> void:
 
 ## 0.92.0 round 2: the small plants that grow in drifts (thick where drift_at is high, sparse between), with about as many in all as before.
 const DRIFTERS := {"grass": true, "flower_r": true, "flower_y": true, "flower_w": true, "flower_b": true}
+const GROVE := 0.24                 # 1.1.3: grove() above this is a stand of trees, below its negative a glade
+func grove(tx: int, ty: int) -> float: return n_det.get_noise_2d(tx * 0.42 + 917.0, ty * 0.42 - 431.0) + 0.35 * n_det.get_noise_2d(tx * 1.3 - 77.0, ty * 1.3 + 211.0)
 const DRIFT_LOW := 0.3
 const DRIFT_K := 2.6                 # drift_at averages about 0.27 over a zone, so 0.3 + 2.6 x that is about 1: as many as before
 const DRIFT_MAX := 2.9
@@ -1763,7 +1770,21 @@ func _gen_props(k: Vector2i) -> Array:
 			if ty < OH and poi_tiles.has(ty / 5 * 100000 + tx / 5): continue
 			var d: Dictionary = DB.UNDERGROUND[b] if ty >= OH else DB.BIOME[b]
 			var table: Dictionary = d.props; var dens := float(d.density)
-			if ty < OH and d.has("props2") and n_det.get_noise_2d(tx * 0.45 + 300.0, ty * 0.45) > 0.28: table = d.props2; dens *= 1.5
+			# 1.1.3: the open country has shape. Set pieces stand through it (Sights), with clear ground round each; and what grows by chance
+			# grows in stands and leaves glades: where grove() is high the trees stand thick, where it is low nothing stands that you
+			# cannot walk through.
+			var gv := 0.0; var near_sight := false
+			if ty < OH and DB.BIOME.has(b) and not in_city(tx, ty):
+				var sg := Sights.at(b, tx, ty, LAND_SEED)
+				if sg != "" and sg != "-":
+					var sm: Dictionary = DB.props[sg]; var sp := {"id": sg, "tx": tx, "ty": ty, "hp": int(sm.hp), "alive": true, "node": null}; out.append(sp)
+					if int(sm.solid) == 1: solid[i] = solid[i] | 2
+					if sm.harvest != null: prop_at[i] = sp
+					continue
+				near_sight = sg == "-"; gv = grove(tx, ty)
+				if gv > GROVE: dens *= 1.9
+				elif gv < -GROVE: dens *= 1.7                                 # a glade is thick with the small things
+			if ty < OH and d.has("props2") and n_det.get_noise_2d(tx * 0.45 + 300.0, ty * 0.45) > 0.28 and gv <= GROVE: table = d.props2; dens *= 1.5
 			if roll > dens * DRIFT_MAX: continue
 			var total := 0.0
 			for id in table: total += float(table[id])
@@ -1772,12 +1793,17 @@ func _gen_props(k: Vector2i) -> Array:
 				r -= float(table[id])
 				if r <= 0.0: chosen = id; break
 			if chosen == "" or chosen == "lily": continue
+			if gv > GROVE and not chosen.begins_with("tree_") and thin < 0.7:      # in a stand, most of what grows is the zone's trees (or, where it has none, its rocks)
+				var stand: Array = table.keys().filter(func(k): return String(k).begins_with("tree_"))
+				if stand.is_empty(): stand = table.keys().filter(func(k): return String(k).begins_with("rock_") or String(k).begins_with("crystal_") or k == "icespike" or k == "cactus")
+				if not stand.is_empty(): chosen = String(stand[int(pick * 977.0) % stand.size()])
+			if (near_sight or gv < -GROVE) and int(DB.props[chosen].solid) == 1: continue      # a glade, and the ground round a set piece: only what you can walk through
 			if roll > dens * (DRIFT_LOW + DRIFT_K * drift_at(tx, ty) if ty < OH and DRIFTERS.has(chosen) else 1.0): continue      # 0.92.0 round 2: grass and flowers in drifts, about as many as before
 			if chosen == "rock_ore": chosen = String(DB.ORE_NODE[region_here(Vector2(tx * T + 8, ty * T + 8))])      # 0.91.0: a cave's ore is the region's own node
 			var m: Dictionary = DB.props[chosen]
 			# open ground to walk and fight on: most trees and rocks stay, half the bushes, and only a scatter of flowers and grass
-			if ty < OH and thin > (0.72 if (m.harvest != null and int(m.hp) >= 3) else (0.5 if m.harvest != null else 0.34)): continue      # 0.83.0: a little more of the small things (was 0.26)
-			if ty < OH and chosen.begins_with("tree_") and thin > 0.36: continue      # 0.63.0: half the trees that used to stand: the zones were hard to see across
+			if ty < OH and gv <= GROVE and thin > (0.72 if (m.harvest != null and int(m.hp) >= 3) else (0.5 if m.harvest != null else 0.34)): continue      # 0.83.0: a little more of the small things (was 0.26)
+			if ty < OH and chosen.begins_with("tree_") and thin > (0.36 if gv <= GROVE else 0.66): continue      # 0.63.0: half the trees that used to stand: the zones were hard to see across
 			var p := {"id": chosen, "tx": tx, "ty": ty, "hp": int(m.hp), "alive": true, "node": null}
 			out.append(p)
 			if int(m.solid) == 1: solid[i] = solid[i] | 2

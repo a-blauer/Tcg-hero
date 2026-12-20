@@ -457,7 +457,7 @@ func _process(dt: float) -> void:
 			var cell := PanelContainer.new(); cell.add_theme_stylebox_override("panel", UIKit.glass_box(1, 1)); cell.tooltip_text = String(e2[1]); cell.mouse_filter = Control.MOUSE_FILTER_STOP
 			var ic2 := UIKit.icon_rect(String(e2[0])); cell.add_child(ic2); status_box.add_child(cell)
 	status_lbl.text = ""; status_box.position = Vector2(4.0 + 158.0 * ui_k, 4.0 + 4.0 * ui_k); status_box.scale = Vector2(ui_k, ui_k)
-	sky.visible = not under and not shop and world.weather != "clear"
+	sky.visible = not under and not shop and (world.weather != "clear" or (world.atmos != null and not world.atmos.haze().is_empty()))      # 1.1.3: a zone's own haze lies over it in any weather
 	if sky.visible and not get_tree().paused:
 		var w: String = world.weather; var fall := Vector2(-90, 420) if w == "rain" else (Vector2(-18, 46) if w in ["snow", "ash"] else (Vector2(120, 14) if w == "dust" else (Vector2(-30, 26) if w == "leaves" else Vector2(6, -12))))
 		sky_layer.layer = 4 if w in ["spores", "motes"] else 1      # 0.92.0: what glows of itself is never darkened; what falls is lit like the ground under it
@@ -488,6 +488,16 @@ func _draw_sky() -> void:
 	## snow drifts in three sizes of flake; ash falls grey with now and then an ember in it; dust blows in streaks; autumn leaves rock
 	## as they fall; spores and motes glow of themselves. Fog stays soft, as fog is.
 	var w: String = world.weather; var ci := sky.get_canvas_item()
+	var hz: Array = world.atmos.haze() if world.atmos != null else []
+	if not hz.is_empty() and w != "fog":                                # 1.1.3: the zone's haze: two slow layers of soft cloud in its own color, staying with the ground
+		if _fog_tex == null: _fog_tex = _fog_make()
+		sky.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED; sky.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		var hc: Color = hz[0]; var ha: float = float(hz[1]); var cam_h: Vector2 = world.cam.get_screen_center_position(); var tm_h := Time.get_ticks_msec() * 0.001
+		for k in 2:
+			var sc_h := 3.0 if k == 0 else 5.0; var off_h := (cam_h * (0.9 if k == 0 else 0.7) + Vector2(tm_h * (9.0 if k == 0 else -5.0), tm_h * (2.5 if k == 0 else 3.5))) / sc_h
+			sky.draw_texture_rect_region(_fog_tex, Rect2(0, 0, 640, 360), Rect2(off_h, Vector2(640, 360) / sc_h), Color(hc.r, hc.g, hc.b, ha * (1.0 if k == 0 else 0.8)))
+		sky.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if w == "clear": return
 	if w == "fog":
 		## 0.66.5: fog is soft. It was six flat bands across the screen, and their edges showed as lines when you walked. Now it is an even veil with two
 		## layers of slow cloud drifting through it, which stay with the ground as you move, so there is no edge anywhere.

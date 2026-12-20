@@ -1140,6 +1140,20 @@ func _ready() -> void:
 		for i2 in 4: p.position = at0 + Vector2(i2 * 14, 0); p._ghost()
 		p.position = at0 + Vector2(64, 0); w.cam.reset_smoothing(); await get_tree().process_frame; await get_tree().process_frame; await shot("s112_ghost"); Engine.time_scale = 1.0
 		hud.visible = true; get_tree().quit(); return
+	if only_has("z113"):                                               # 1.1.3: each zone from three places, close and from above (--zone=a,b; --night for night)
+		var zl3: Array = DB.ZONE_ORDER.duplicate()
+		for a3 in OS.get_cmdline_user_args():
+			if a3.begins_with("--zone="): zl3 = Array(a3.split("=")[1].split(","))
+		hud.visible = false; p.iframes = 99999.0; w.spawn_t = 99999.0
+		for zb3 in zl3:
+			if not w.zone.is_empty(): w.leave()
+			w.arrive(String(zb3)); await wait(0.6); G.state.time = DB.DAY_LEN * (0.85 if OS.get_cmdline_user_args().has("--night") else 0.42); w.weather = "clear"
+			var spots := [p.position]; var here: Vector2 = p.position
+			for dv in [Vector2(520, -420), Vector2(-560, -760), Vector2(300, -1200)]: spots.append(w._free_near(here + dv))
+			for si3 in spots.size():
+				p.position = spots[si3]; w._limits(); w.cam.reset_smoothing(); await wait(1.3); await shot("z113_%s_%d" % [zb3, si3])
+				if si3 in [1, 3]: w.cam.zoom = Vector2(0.5, 0.5); await wait(1.0); await shot("z113_%s_%d_wide" % [zb3, si3]); w.cam.zoom = Vector2.ONE
+		hud.visible = true; get_tree().quit(); return
 	if only_has("t110"):                                               # 1.1.0: the town from a walk round it, by day, nothing on screen but the town
 		if not w.zone.is_empty(): w.leave()
 		await wait(0.4); G.state.time = DB.DAY_LEN * 0.45; hud.visible = false; p.iframes = 99999.0; var cc: Vector2 = w.shop_door() - Vector2(0, 0)

@@ -234,6 +234,12 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.1.3: Zones with shape and mood.**
+- **Stands and glades.** Open country is no longer sown evenly. Trees grow in thick stands with darker ground under them, and between the stands are open glades of grass and flowers. Zones without many trees get rock fields, crystal fields or ice fields instead.
+- **Set pieces.** Every zone has five of its own, strewn through the open country: stone circles, orchards and ruined cottages in Greenmeadow; fairy rings and woodcutters' camps in Thornwood; oases, pillared ruins and wrecked caravans in the desert; ice-spike rings, cairns with prayer flags and fishing holes in Frostreach; graveyards and hex circles in the swamp; crystal rings and diggings in the Highlands; and so on. The ground round each is kept clear.
+- **Mood.** Each zone's color grade is pushed much further from plain daylight: deep green shade in the forest, murk in the swamp, red-black on the volcano, violet in the Highlands, cold blue in Frostreach, bleached bone in the barrens. Moody zones are darker at the edge of the screen.
+- **Haze.** Each zone has its own drifting haze in any weather: mist on the swamp, blown snow on the tundra, smoke on the volcano, spore-glow in the fungal wood, heat-dust on the desert.
+
 **Changes in 1.1.2: A better-looking hero.**
 - **Character creator fits.** The choices scroll inside the window, so nothing runs off the bottom. Color swatches fit on one row. Outfits are shown as pictures of your hero wearing them.
 - **Builds.** Masculine is broad in the shoulder with a square jaw, heavy brows and a wider mouth. Feminine is narrow in the shoulder with a waist, wider hips, a small chin, lashes and colored lips. Townsfolk are redrawn the same way.
