@@ -124,7 +124,7 @@ func _bag() -> void:
 		for gid0 in gear_s:
 			var gid: String = gid0
 			var gt := GearUI.tile(GearUI.info(gid), gid == bag_sel, func(): bag_sel = gid; Sfx.play("ui_click", 0.7); rebuild(), 40); gt.custom_minimum_size = Vector2(41, 40); gg.add_child(gt)
-	for grp in ([] if not stock_v else [["Materials", ["wood", "stone", "fiber", "resin", "flint", "salt", "crystal", "meat", "feather", "shell", "gel", "dust", "scale"]], ["Ore, hide and thread", ["ore", "coal", "mithril_ore", "adamant_ore", "hide", "scalehide", "drakehide", "frostpelt", "silkweed", "sunthread", "starthread"]], ["Pigments", ["woad", "azurite", "lapis", "berries", "madder", "carmine", "marigold", "sulphur", "saffron", "soot", "jet"]], ["Bars, leather and cloth", ["ingot", "steel", "mithril", "adamant", "leather", "scaleleather", "drakeleather", "frostleather", "cloth", "silk", "sunweave", "starweave"]], ["Crops", ["wheat", "mushroom", "pumpkin", "coconut", "lotus", "glowcap", "barley", "pear", "chili", "yam", "starfruit", "frostberry"]], ["Meals", ["food", "dish1", "dish2", "dish3", "dish4"]], ["Crafted items", ["paper", "ink_c", "ink_m", "ink_y", "ink_k", "potion"]], ["Shop goods", ["sleeves", "binder", "playmat"]], ["Rare finds", ["gilt_leaf", "prism_glass", "moonsilver", "starglass"]], ["Enchanted", ["mlog1", "mlog2", "mlog3", "mlog4", "mpaper1", "mpaper2", "mpaper3", "mpaper4"]]]):
+	for grp in ([] if not stock_v else [["Materials", ["wood", "stone", "fiber", "resin", "flint", "salt", "crystal", "meat", "feather", "shell", "gel", "dust", "scale"]], ["Ore, hide and thread", ["ore", "coal", "mithril_ore", "adamant_ore", "hide", "scalehide", "drakehide", "frostpelt", "silkweed", "sunthread", "starthread"]], ["Pigments", ["woad", "azurite", "lapis", "berries", "madder", "carmine", "marigold", "sulphur", "saffron", "soot", "jet"]], ["Bars, leather and cloth", ["ingot", "steel", "mithril", "adamant", "leather", "scaleleather", "drakeleather", "frostleather", "cloth", "silk", "sunweave", "starweave"]], ["Crops", ["wheat", "mushroom", "pumpkin", "coconut", "lotus", "glowcap", "barley", "pear", "chili", "yam", "starfruit", "frostberry"]], ["Meals", ["food", "dish1", "dish2", "dish3", "dish4"]], ["Crafted items", ["paper", "ink_c", "ink_m", "ink_y", "ink_k", "potion"]], ["Shop goods", ["sleeves", "binder", "playmat"]], ["Rare finds", ["gilt_leaf", "prism_glass", "moonsilver", "starglass"]]]):
 		list.add_child(UIKit.section(String(grp[0])))
 		var g := GridContainer.new(); g.columns = 6; g.add_theme_constant_override("h_separation", 3); g.add_theme_constant_override("v_separation", 3); list.add_child(g)
 		for id in grp[1]:
@@ -677,7 +677,7 @@ func _boss_panel(right: VBoxContainer, b: String) -> void:
 	var names := []
 	for uid in DB.BOSS_UNLOCK.get(b, []): names.append(String(DB.BUILDINGS[uid].name))
 	var gives := "Plans: %s." % " and ".join(names)
-	if G.is_gate(b) and G.region_of(b) < 3: gives += " A map of %s." % String(DB.REGION[G.region_of(b) + 1])
+	if G.crossing_of_boss(b) >= 0: gives += " And the plans for a %s, to cross %s." % [String(G.CROSSINGS[G.crossing_of_boss(b)].name), String(G.CROSSINGS[G.crossing_of_boss(b)].barrier)]
 	right.add_child(UIKit.label(gives, "Green" if beaten else "Gold", true))
 	right.add_child(UIKit.label("In its dungeon, past the camp." if G.has_dungeon(b) else "On its own ground, above ground.", "Caption", true))
 func _map() -> void:

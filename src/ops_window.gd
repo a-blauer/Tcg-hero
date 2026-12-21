@@ -59,7 +59,7 @@ func _properties() -> void:
 		var rg := UIKit.hbox(3); right.add_child(UIKit.section("Where the crew goes")); right.add_child(rg)
 		for i in 4:
 			var nm := String(DB.REGION[i]).replace("The ", ""); var rb := UIKit.button(nm, func(): G.lot(lot_pick)["region"] = i; Sfx.play("ui_click", 0.7); G.changed.emit(), "Pill")
-			rb.toggle_mode = true; rb.set_pressed_no_signal(G.gather_region(lot_pick) == i); rb.disabled = not G.region_open(i); rb.tooltip_text = "" if G.region_open(i) else "Not open yet: give its map to a blimp pilot."; rg.add_child(rb)
+			rb.toggle_mode = true; rb.set_pressed_no_signal(G.gather_region(lot_pick) == i); rb.disabled = not G.region_open(i); rb.tooltip_text = "" if G.region_open(i) else "Not open yet: set foot in it first."; rg.add_child(rb)
 		var gl := HFlowContainer.new(); gl.add_theme_constant_override("h_separation", 8); right.add_child(gl)
 		for g in DB.GATHER_REGION[G.gather_region(lot_pick)]: var ib := UIKit.icon_label(String(g[0]), String(DB.ITEMS[String(g[0])][0])); ib.tooltip_text = String(DB.ITEMS[String(g[0])][1]); gl.add_child(ib)
 	elif kind == "print": right.add_child(UIKit.kv("Rarity", "rolled like any drop"))
@@ -88,8 +88,7 @@ func _deliveries() -> void:
 	for c in cr:
 		var row := UIKit.hbox(6); var what := String(c.what)
 		if what == "cards": row.add_child(UIKit.icon_label("paper", "%d printed cards" % (c.cards as Array).size()))
-		elif DB.Q_ITEMS.has(what): row.add_child(UIKit.icon_label(what, "%d %s, %s" % [int(c.n), String(DB.ITEMS[what][0]).to_lower(), String(DB.QUALITY[clampi(int(c.q), 1, 5)]).to_lower()]))
-		else: row.add_child(UIKit.icon_label(what, "%d %s" % [int(c.n), String(DB.ITEMS[what][0]).to_lower()]))      # raw materials have no quality
+		else: row.add_child(UIKit.icon_label(what, "%d %s" % [int(c.n), String(DB.ITEMS[what][0]).to_lower()]))
 		row.add_child(UIKit.spacer()); row.add_child(UIKit.label("from %s" % String(c.from), "Caption")); list.add_child(row)
 	body.add_child(UIKit.fill(list))
 

@@ -72,7 +72,8 @@ func unfound_stations() -> int:
 	## 0.91.0: how many stations this map shows that have not been found yet (drawn faint), for the legend.
 	var n := 0
 	for zb in zones():
-		if world.stations.has(zb) and not G.town(zb).get("station", false): n += 1
+		for si in world.zone_stations(zb):
+			if not G.station_found(zb, si): n += 1
 	return n
 
 func hidden() -> Array:
@@ -226,7 +227,7 @@ func _draw() -> void:
 	var marks := []                                                     # [where, what, name] for every mark, drawn after the names have been placed round them
 	if zones().has(String(world.order[0])) or isle == "city": marks.append([_pt(Vector2(world.gate_tile())), "gate", "North Gate"])
 	for zb in zones():
-		if world.stations.has(zb): marks.append([_pt(Vector2(world.dock_tile(zb)) + Vector2(2, 1)).round(), "blimp" if G.town(zb).get("station", false) else "blimp_far", ""])      # 0.91.0: every station is on the map, even in a zone not yet walked; one not yet found is drawn faint
+		for si in world.zone_stations(zb): marks.append([_pt(Vector2(world.dock_tile(zb, si)) + Vector2(2, 1)).round(), "blimp" if G.station_found(zb, si) else "blimp_far", ""])      # 0.91.0: every station is on the map, even in a zone not yet walked; one not yet found is drawn faint
 		if hid.has(zb): continue
 		var bq := _boss_at(zb)
 		if bq.x > -900.0 and f0.grow(4).has_point(bq): marks.append([bq, "boss", zb])

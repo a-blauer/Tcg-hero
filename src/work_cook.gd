@@ -998,7 +998,7 @@ func _knife(p: Vector2, down: bool) -> void:
 	## While a cut is going it is pressed down and rocks a little as it goes through. 0.92.0: steel, walnut, skin and a navy sleeve,
 	## each outlined in a dark step of its own colour.
 	var a := -0.9 + (0.12 * sin(p.y * 0.3) if down else 0.0); var d := Vector2(cos(a), sin(a)); var n := Vector2(d.y, -d.x)      # d: along the blade toward the handle; n: from the edge to the spine
-	var c := p + (Vector2(0, 1) if down else Vector2(0, -3))
+	var c := p + d * 7.0 - n * 1.0                                    # 1.5.0: drawn so that the point of the blade is exactly where the pointer is (it used to sit 5 px to its left)
 	var tip := c - d * 7.0 + n * 1.0; var heel := c + d * 30.0; var spine_h := heel + n * 9.0; var spine_t := tip + d * 9.0 + n * 6.0
 	if not down: poly(PackedVector2Array([tip + Vector2(2, 5), heel + Vector2(2, 5), spine_h + Vector2(2, 5), spine_t + Vector2(2, 5)]), Color(P("shadow", 0), 0.3))      # its shadow, lifted
 	var fist := heel + d * 13.0 + n * 4.0

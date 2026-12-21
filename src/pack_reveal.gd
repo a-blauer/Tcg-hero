@@ -133,6 +133,7 @@ func _take(i: int) -> void:
 			var a2 := randf() * TAU
 			parts.append([mid + Vector2(0, -40), Vector2.RIGHT.rotated(a2) * randf_range(60, 170), randf_range(0.5, 1.1), Color("ffd24a").lerp(Color.WHITE, randf() * 0.6), float(randi_range(2, 3))])
 		Sfx.play("win", 0.7)
+	if String(cards[i].get("finish", "")) != "": Sfx.play("seal", 0.8, 0.0); flash = maxf(flash, 0.3)      # 1.5.0: stamped or holographic
 	if rar >= 2: Sfx.play("summon", 0.8, 0.0)
 	elif rar == 1: Sfx.play("reward", 0.5, 0.0)
 	else: Sfx.play("pickup", 0.6, 0.1)
@@ -232,6 +233,12 @@ func _draw_over() -> void:
 		if found[i] and i < made + (1 if (i == cur and hit) else 0):
 			var p := _slot(i) + Vector2(CW - 30, -7 + roundf(float(lift[i])))
 			over.draw_rect(Rect2(p, Vector2(30, 13)), Color("2e2226")); over.draw_rect(Rect2(p + Vector2(1, 1), Vector2(28, 11)), Color("ffd24a")); over.draw_string(f, p + Vector2(0, 11), "NEW", HORIZONTAL_ALIGNMENT_CENTER, 30, 16, Color("2e2226"))
+	for i in cards.size():                                           # 1.5.0: a card that came out stamped or holographic says so on a tag at its other corner
+		var fin := String(cards[i].get("finish", ""))
+		if fin != "" and i < made + (1 if (i == cur and hit) else 0):
+			var word := "HOLO" if fin == "holo" else "STAMPED"; var tw := ceilf(f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x) + 6.0      # as wide as its word: STAMPED was cut short
+			var p2 := _slot(i) + Vector2(0, -7 + roundf(float(lift[i]))); var tc := Color.from_hsv(fmod(float(Time.get_ticks_msec()) / 1600.0, 1.0), 0.45, 1.0) if fin == "holo" else Color("f0c35a")
+			over.draw_rect(Rect2(p2, Vector2(tw, 13)), Color("2e2226")); over.draw_rect(Rect2(p2 + Vector2(1, 1), Vector2(tw - 2, 11)), tc); over.draw_string(f, p2 + Vector2(0, 11), word, HORIZONTAL_ALIGNMENT_CENTER, tw, 16, Color("2e2226"))
 	for pp in pops:                                                  # "Discovered!" pops up over the card, holds, then rises and fades
 		var i := int(pp[0]); var k := float(pp[1]); var a := clampf(k / 0.12, 0.0, 1.0) * clampf((1.6 - k) / 0.4, 0.0, 1.0)
 		var sc := 1.0 + 0.35 * maxf(0.0, 1.0 - k / 0.18); var c := _slot(i) + Vector2(CW / 2.0, 104.0 - maxf(0.0, k - 1.0) * 30.0)

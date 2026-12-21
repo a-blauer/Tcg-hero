@@ -4,6 +4,7 @@ extends GameWindow
 ## The blimp flies only to a station you have found on foot. Pick one and its road is laid out beside the list.
 
 var sel := ""
+var sel_si := -1                  # 1.5.0: which of the picked zone's stations to land at
 var here := ""
 
 func _init(h) -> void:
@@ -18,7 +19,7 @@ func _init(h) -> void:
 
 func stops() -> Array:
 	var out := ["home"]
-	out.append_array(G.isle_order().slice(1)); out.append("vault"); return out      # the first zone is a walk from the North Gate: nothing flies there
+	out.append_array(G.isle_order()); out.append("vault"); return out      # 1.5.0: every zone has stations, the first too
 
 func title_of(nm: String) -> String: return DB.CITY if nm == "home" else (DB.BIOME[nm].name if DB.BIOMES.has(nm) else hud.world.isle_title(nm))
 func fare(nm: String) -> int:
@@ -44,17 +45,10 @@ func refresh() -> void:
 	var prog_l := UIKit.label("bosses %d/%d" % [cleared, DB.ISLE_BOSS.size()], "Soft"); prog_l.tooltip_text = "Region bosses beaten: %d of 4" % G.gates_down(); prog_l.mouse_filter = Control.MOUSE_FILTER_STOP
 	left.add_child(UIKit.section("Where to?", prog_l))
 	if night(): left.add_child(UIKit.note("The dock is shut for the night. %s" % ("Flights leave again at %s." % G.clock_text(DB.DAY_START) if here == "home" else "The only flight is the one home." + " After midnight it costs %s gold." % Coin.s(int(DB.LATE_FARE))), "Red"))
-	if not G.maps_held().is_empty():                                   # 0.69.0: a map from a region boss: hand it over and the region across the sea is on the list
-		var names := []
-		for r in G.maps_held(): names.append(String(DB.REGION[int(r)]))
-		left.add_child(UIKit.button("Give the pilot your map of %s" % " and ".join(names), func():
-			var got: Array = G.give_maps(); Sfx.play("confirm", 0.8)
-			for r in got: G.news.emit("%s is open. The blimp flies to %s." % [String(DB.REGION[int(r)]), String(DB.BIOME[String(DB.ZONE_ORDER[int(r) * 3])].name)], "map")
-			rebuild(), "GoldButton"))
 	var list := UIKit.vbox(2)
 	for nm in stops():
 		var bt := Button.new(); bt.theme_type_variation = "Slot"; bt.focus_mode = Control.FOCUS_NONE; bt.toggle_mode = true; bt.set_pressed_no_signal(nm == sel); bt.custom_minimum_size = Vector2(244, 28)
-		bt.pressed.connect(func(): sel = nm; Sfx.play("ui_click", 0.6); rebuild()); UIKit.juice(bt)
+		bt.pressed.connect(func(): sel = nm; sel_si = -1; Sfx.play("ui_click", 0.6); rebuild()); UIKit.juice(bt)
 		var hb := UIKit.hbox(5); hb.mouse_filter = Control.MOUSE_FILTER_IGNORE; hb.position = Vector2(4, 2); hb.size = Vector2(236, 24); bt.add_child(hb)
 		hb.add_child(_thumb(nm, 22))
 		var known: bool = not DB.BIOMES.has(nm) or G.town(nm).found
@@ -62,7 +56,7 @@ func refresh() -> void:
 		if nm == here: var yl := UIKit.label("here", "Green"); yl.mouse_filter = Control.MOUSE_FILTER_IGNORE; hb.add_child(yl)
 		if DB.BIOMES.has(nm) and G.isle_gate(nm) != "":                # no flights until you have found its station
 			nl.theme_type_variation = "Soft"; var lk := UIKit.icon_rect("lock"); lk.mouse_filter = Control.MOUSE_FILTER_IGNORE; hb.add_child(lk)
-			bt.tooltip_text = ("%s is across the sea, in %s. The pilot needs a map of it: the boss of %s drops one." % [title_of(nm), String(DB.REGION[G.region_of(nm)]), String(DB.REGION[G.region_of(nm) - 1])]) if G.isle_gate(nm) == "region" else "%s: find its blimp station first." % title_of(nm)
+			bt.tooltip_text = "Walk to %s and find one of its three stations first." % title_of(nm)
 		elif DB.BIOMES.has(nm):
 			var done := G.route_done(nm); var steps := G.route_steps(nm).size()
 			var rl := UIKit.label("%d/%d" % [done, steps], "Gold" if done == steps else "Soft"); rl.mouse_filter = Control.MOUSE_FILTER_IGNORE; hb.add_child(rl)
@@ -98,17 +92,27 @@ func refresh() -> void:
 		if G.isle_gate(sel) == "": right.add_child(UIKit.kv("Creatures printed", "%d of %d" % [int(pr[0]), int(pr[1])])); right.add_child(UIKit.kv("Relic", "Yours" if G.state.relics.has(sel) else "Not found"))
 	right.add_child(UIKit.spacer(0, 2))
 	if sel == here:
-		tv.add_child(UIKit.status("You are here", "good")); return
+		tv.add_child(UIKit.status("You are here", "good"))
+		if not DB.BIOMES.has(sel) or G.stations_found(sel).size() < 2: return      # 1.5.0: in a zone, you may still fly on to another of its stations
 	if DB.BIOMES.has(sel) and G.isle_gate(sel) != "":
 		tv.add_child(UIKit.status("Station not found", "warn")); var lrow := UIKit.hbox(5); lrow.add_child(UIKit.icon_rect("lock"))
-		var ll := UIKit.label("Walk to %s and find its station first." % title_of(sel), "Warn", true); ll.size_flags_horizontal = Control.SIZE_EXPAND_FILL; lrow.add_child(ll); right.add_child(lrow); return
+		var ll := UIKit.label("Walk to %s and find one of its three stations first." % title_of(sel), "Warn", true); ll.size_flags_horizontal = Control.SIZE_EXPAND_FILL; lrow.add_child(ll); right.add_child(lrow); return
 	if night() and sel != "home":                                     # nothing flies out at night
 		tv.add_child(UIKit.status("No flights at night", "warn")); right.add_child(UIKit.label("The blimp flies from %s to %s. %s" % [G.clock_text(DB.DAY_START), G.clock_text(DB.SHOP_CLOSE), "Go to bed and fly in the morning." if here == "home" else "Tonight it will only take you home."], "Warn", true)); return
+	if DB.BIOMES.has(sel):                                             # 1.5.0: three stations to a zone: land at any you have found
+		var found := G.stations_found(sel)
+		if sel_si < 0 or not found.has(sel_si): sel_si = int(found[0]) if not found.is_empty() else 0
+		var srow := UIKit.hbox(3); srow.add_child(UIKit.label("Land at", "Soft"))
+		for si in hud.world.zone_stations(sel):
+			var ok := G.station_found(sel, si); var nm2 := String(World.STATION_WORDS[si])
+			var sb := UIKit.button(nm2 if ok else "?", func(): sel_si = si; Sfx.play("ui_click", 0.6); rebuild(), "Pill"); sb.toggle_mode = true; sb.set_pressed_no_signal(ok and si == sel_si); sb.disabled = not ok
+			sb.tooltip_text = World.station_name(sel, si) if ok else "Not found yet. Walk up to it once and the blimp flies there."; srow.add_child(sb)
+		right.add_child(srow)
 	var f := night_fare(sel); var fv := UIKit.vbox(1); fv.alignment = BoxContainer.ALIGNMENT_CENTER; top.add_child(fv)
 	var b := UIKit.button("Fly home" if (night() and sel == "home") else "Fly there", func():
 		var pay: int = mini(f, int(G.funds())) if sel == "home" else f      # the blimp always takes you home: short of the night fare, it takes what you have
 		if G.funds() < Coin.q(pay): Sfx.play("error"); return
-		G.spend(pay); var dest := sel; var hh = hud; hh.close_window(false); hh.fly_to(dest), "Primary")
+		G.spend(pay); var dest := sel; var ds := sel_si; var hh = hud; hh.close_window(false); hh.fly_to(dest, ds), "Primary")
 	b.disabled = G.funds() < Coin.q(f) and sel != "home"; fv.add_child(b)
 	var fl := UIKit.label(("%s gold fare" % Coin.s(f)) if f > 0 else "no fare", "LightBad" if G.funds() < Coin.q(f) else "CaptionLight"); fl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; fv.add_child(fl)
 	if sel == "home" and G.late_fare() > 0: right.add_child(UIKit.label("After midnight: %s gold night fare." % Coin.s(int(DB.LATE_FARE)), "Warn", true))

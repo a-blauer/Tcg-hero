@@ -240,9 +240,11 @@ func _draw_feed() -> void:
 		feed_box.draw_string_outline(f10, Vector2(19, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 3, Color(UIKit.NIGHT, a)); feed_box.draw_string(f10, Vector2(19, y), line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(f.col, a))
 		y -= 16.0
 
-func fly_to(nm: String) -> void:
-	if G.isle_gate(nm) != "": G.toast.emit("The blimp flies to %s once you have found its station." % String(DB.BIOME[nm].name), "lock"); return
-	var f := Flight.new(); f.hud = self; f.dest = nm; root.add_child(f)
+func fly_to(nm: String, si := -1) -> void:
+	## Off to a place by blimp; to a zone, at one of its stations you have found (si -1: the first of them).
+	if G.isle_gate(nm) != "": G.toast.emit("The blimp flies to %s once you have found one of its stations." % String(DB.BIOME[nm].name), "lock"); return
+	if DB.BIOMES.has(nm) and (si < 0 or not G.station_found(nm, si)): si = int(G.stations_found(nm)[0]) if not G.stations_found(nm).is_empty() else 0
+	var f := Flight.new(); f.hud = self; f.dest = nm; f.si = maxi(si, 0); root.add_child(f)
 func open_trade(biome: String, fee: float) -> void: open(TradeWindow.new(self, biome, fee))
 func open_shop(id: String) -> void:
 	## One of the shops on the city square.
@@ -656,8 +658,8 @@ func _draw_mini() -> void:
 		if not mo.is_empty():                                           # the way into the dungeon: a dark arch
 			var mq: Vector2 = at.call(Vector2(mo.tx, mo.ty), false)
 			if on.call(mq): _mspr("m_mouth", mq)
-		if world.stations.has(here):                                    # the blimp station: orange once found, faint before (0.91.0: always shown)
-			var sq: Vector2 = at.call(Vector2(world.dock_tile(here)) + Vector2(2, 1), false); var found: bool = G.town(here).get("station", false)
+		for si in world.zone_stations(here):                           # the blimp stations: orange once found, faint before (1.5.0: three to a zone)
+			var sq: Vector2 = at.call(Vector2(world.dock_tile(here, si)) + Vector2(2, 1), false); var found: bool = G.station_found(here, si)
 			if on.call(sq): _mspr("m_station" if found else "m_station_far", sq)
 	var rg: Dictionary = world.route_goal(here)
 	if here == "city": rg = {"t": Vector2(world.gate_tile())}          # in town the gold mark is the way out: the North Gate

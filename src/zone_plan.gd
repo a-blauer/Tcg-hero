@@ -888,15 +888,19 @@ static func lay(w: World) -> void:
 		var from := Vector2(w.gate_tile()) + Vector2(0, -2) if i == 0 else Vector2(w.pass_tile(i - 1)) + Vector2(0, 9)
 		## 0.72.0: the main road of a region is one road: laid as a single curve from where it begins, through each crossroads, to where it ends, so it
 		## never turns a corner at a crossroads or where one zone meets the next.
-		if i % 3 == 0: trunk = [from] if i == 0 else []                 # (the first zone of a later region is reached by blimp: no road comes up out of the sea)
+		if i % 3 == 0:                                                 # 1.5.0: a later region's road begins on the far bank of the barrier below it
+			trunk = [from] if i == 0 else [Vector2(w.pass_tile(i - 1)) + Vector2(0, -w.barrier_half(i - 1, float(w.pass_tile(i - 1).x)) - 4.0)]
 		## It goes from crossroads to crossroads by the easiest line (the old waypoints led to the gated passes, which are gone).
-		if not trunk.is_empty(): trunk += way(w, trunk[-1], heart, i * 11 + 1, _camp_of(w, b))
+		var towns := _villages_of(b, i, w)                                # 1.5.0: the main road keeps out of the villages (each has its own gate and lanes)
+		if not trunk.is_empty(): trunk += way(w, trunk[-1], heart, i * 11 + 1, _camp_of(w, b), towns)
 		else: trunk = [heart]
+		if i < 11 and i % 3 == 2:                                      # 1.5.0: the road runs on to the near bank of the barrier, where a way over is first looked for
+			var pb := w.pass_tile(i); trunk += way(w, heart, Vector2(pb) + Vector2(0, w.barrier_half(i, float(pb.x)) + 4.0), i * 11 + 2, _camp_of(w, b), towns)
 		if i % 3 == 2 or i == 11: path(w, trunk, 1.5, true); trunk = []
-		if i < 11 and i % 3 == 2: w.passes.append({"kind": "pass", "k": i, "biome": b, "tiles": [], "shut": false, "sea": true, "tx": w.pass_tile(i).x, "ty": w.pass_tile(i).y})      # open sea: nothing to walk through
+		if i < 11 and i % 3 == 2: w.passes.append({"kind": "pass", "k": i, "biome": b, "tiles": [], "shut": false, "sea": true, "tx": w.pass_tile(i).x, "ty": w.pass_tile(i).y})      # a barrier: nothing to walk through until a way is built
 		elif i < 11:
 			var p := w.pass_tile(i)
-			trunk += way(w, heart, Vector2(p), i * 11 + 2, _camp_of(w, b))      # it crosses into the next zone at the same place as ever: the way in is where people look for it
+			trunk += way(w, heart, Vector2(p), i * 11 + 2, _camp_of(w, b), towns)      # it crosses into the next zone at the same place as ever: the way in is where people look for it
 			w.plan_clear(p, 4, 6)
 			var tiles := []
 			for dx in [-1, 0, 1]: tiles.append(Vector2i(p.x + dx, p.y))
@@ -905,14 +909,120 @@ static func lay(w: World) -> void:
 				for t in tiles: w.solid_extra[t.y * World.N + t.x] = true
 			var pp := {"kind": "pass", "tx": p.x, "ty": p.y, "biome": b, "slot": -1, "k": i, "tiles": tiles, "shut": shut, "name": "The pass to %s" % String(DB.BIOME[w.order[i + 1]].name)}
 			w.passes.append(pp)                                       # kept for who asks about passes; no longer a place on the map
-		if i > 0:                                                   # the blimp station: a clearing off the road, at the end of a track of its own
-			var want: Vector2i = (Vector2i(int(Z.station[0]), int(Z.station[1]) + w.zone_y0(i)) if Z.has("station") else w.centers[b] + Vector2i(int(World.STATION[i][0]), int(World.STATION[i][1])))
-			var site := w._find_site(want, 8)
-			w.plan_ell(site, 9.0, 7.0, "land"); w.plan_ell(site, 7.0, 5.0, "path"); w.plan_clear(site, 9, 7)
-			w.stations[b] = site + Vector2i(-1, -2)
-			if not Z.has("station"): wander(w, heart, Vector2(site) + Vector2(0, 3), 1.15, i * 11 + 3, _camp_of(w, b))
-			w.plan_pois.append({"kind": "station", "tx": site.x, "ty": site.y + 2, "biome": b, "slot": -1, "name": "%s blimp station" % String(DB.BIOME[b].name)})
+		# the blimp stations: 1.5.0: three in every zone, the first included, each a clearing at the end of a track of its own. The first is the
+		# zone's own (as it always was), laid here; the other two (more_stations) lie in the zone's west and east, once its water and rock are known.
+		var want0: Vector2i = (Vector2i(int(Z.station[0]), int(Z.station[1]) + w.zone_y0(i)) if Z.has("station") else w.centers[b] + Vector2i(int(World.STATION[i][0]), int(World.STATION[i][1]))) if i > 0 else w.centers[b] + Vector2i(220, 120)
+		var site := w._find_site(want0, 8)
+		w.plan_ell(site, 9.0, 7.0, "land"); w.plan_ell(site, 7.0, 5.0, "path"); w.plan_clear(site, 9, 7)
+		w.stations[b] = site + Vector2i(-1, -2)
+		if i > 0 and not Z.has("station"): wander(w, heart, Vector2(site) + Vector2(0, 3), 1.15, i * 11 + 3, _camp_of(w, b))
+		w.plan_pois.append({"kind": "station", "si": 0, "tx": site.x, "ty": site.y + 2, "biome": b, "slot": -1, "name": World.station_name(b, 0)})
 	w.plan_clear(w.gate_tile() + Vector2i(0, -6), 4, 7)
+
+static func _villages_of(b: String, i: int, w: World) -> Array:
+	## The villages of a zone as [middle, how far round them a road keeps]: known from the plan before anything is laid.
+	var out := []
+	for f in (ZONES.get(b, {}) as Dictionary).get("plan", []):
+		if String(f[0]) != "post": continue
+		var V := Outpost.village(String(f[1]))
+		if not V.is_empty(): out.append([Vector2(float(f[2]), float(f[3]) + w.zone_y0(i)), Vector2(float(V.w), float(V.h)).length() * 0.5 + 4.0])
+	return out
+
+static func more_stations(w: World) -> void:
+	## 1.5.0: each zone's second and third stations (its West Field and East Field), laid once the zone's ground is (its water and rock known) and
+	## before the roads, which find their own way to them. Each is a clearing on open ground that can be walked to from the zone's crossroads,
+	## clear of the villages, the hunting grounds and the named beasts' lairs.
+	RoadNet._load()
+	for i in 12:
+		var b: String = w.order[i]; var Z: Dictionary = ZONES.get(b, {}); var y0 := w.zone_y0(i)
+		var wants: Array = [Vector2i(int(World.N * 0.24), y0 + int(World.ZH * 0.32)), Vector2i(int(World.N * 0.76), y0 + int(World.ZH * 0.68))]
+		if i % 2 == 1: wants = [Vector2i(int(World.N * 0.24), y0 + int(World.ZH * 0.68)), Vector2i(int(World.N * 0.76), y0 + int(World.ZH * 0.32))]      # zigzag from zone to zone
+		var keep_off := []
+		for f in Z.get("plan", []):
+			match String(f[0]):
+				"haunt": keep_off.append([Vector2(float(f[1]), float(f[2]) + y0), float(f[3]) + 14.0])
+				"rare": keep_off.append([Vector2(float(f[3]), float(f[4]) + y0), 16.0])
+		for rc in w.village_rects: keep_off.append([(rc as Rect2).get_center(), (rc as Rect2).size.length() * 0.5 + 16.0])
+		for k in w.stations: keep_off.append([Vector2(w.stations[k]), 60.0])
+		# finding them walks the zone's ground, which takes a while: what was found is kept beside the roads in data/roads.json (--bake-roads),
+		# under a digest of what it was found from, and only found again when that has changed
+		var sig := _stations_sig(w, i, wants, keep_off); var kept = (RoadNet.baked.get("stations", {}) as Dictionary).get(b, null); var sites := []
+		if kept is Dictionary and String(kept.get("sig", "")) == sig and not RoadNet.force and not OS.get_cmdline_user_args().has("--bake-roads"):
+			for s in kept.s: sites.append(Vector2i(int(s[0]), int(s[1])))
+		else:
+			var reach := _reach(w, i)
+			for si in [1, 2]: var s2 := _station_site(w, wants[si - 1], keep_off, reach); sites.append(s2); keep_off.append([Vector2(s2), 60.0])
+		if not RoadNet.fresh.has("stations"): RoadNet.fresh["stations"] = {}
+		RoadNet.fresh.stations[b] = {"sig": sig, "s": sites.map(func(s): return [s.x, s.y])}
+		for si in [1, 2]:
+			var site: Vector2i = sites[si - 1]
+			w.plan_ell(site, 9.0, 7.0, "land"); w.plan_ell(site, 7.0, 5.0, "path"); w.plan_clear(site, 9, 7)
+			w.stations["%s#%d" % [b, si]] = site + Vector2i(-1, -2)
+			w.plan_pois.append({"kind": "station", "si": si, "tx": site.x, "ty": site.y + 2, "biome": b, "slot": -1, "name": World.station_name(b, si)})
+
+static func _stations_sig(w: World, i: int, wants: Array, keep_off: Array) -> String:
+	## A digest of what a zone's further stations are found from: everything laid by hand on its ground so far, and what they keep clear of.
+	var zr := w.zone_rect(i); var seen := {}; var parts := PackedStringArray(["st1", str(wants), str(keep_off), str(w.barrier_half(i, 640.0))])
+	for by in range(maxi(0, zr.position.y) / World.BUCKET, zr.end.y / World.BUCKET + 1):
+		for bx in range(0, World.N / World.BUCKET + 1):
+			for st in w.plan_stamps.get(by * 1000 + bx, []):
+				if seen.has(st.n): continue
+				seen[st.n] = true
+				if int(st.k) == 2: parts.append("%d %s m %d %d %d" % [int(st.n), st.g, int(st.x0), int(st.y0), hash(st.m)])
+				elif int(st.k) == 0: parts.append("%d %s %d %d %d %d" % [int(st.n), st.g, roundi(st.cx), roundi(st.cy), roundi(st.rx * 10.0), roundi(st.ry * 10.0)])
+				else: parts.append("%d %s %d %d %d %d %d" % [int(st.n), st.g, roundi(st.ax * 10.0), roundi(st.ay * 10.0), roundi(st.vx * 10.0), roundi(st.vy * 10.0), roundi(st.r * 10.0)])
+	return "\n".join(parts).md5_text()
+
+const REACH_CELL := 4              # the grid a zone's open ground is walked on to find where a station can go, in tiles
+
+static func _open(w: World, t: Vector2i) -> bool:
+	return w._land(t) and not w.plan_wet(t) and not w.plan_hit(t, ["rock", "water", "lava"]) and w.barrier_at(t) < 0
+
+static func _reach(w: World, i: int) -> Dictionary:
+	## Which cells of zone i's ground can be walked to from its crossroads, as the plan lays it (water, rock and barriers): one byte a cell.
+	var zr := w.zone_rect(i); var C := REACH_CELL; var W := zr.size.x / C; var H := zr.size.y / C
+	var can := PackedByteArray(); can.resize(W * H); var seen := PackedByteArray(); seen.resize(W * H)
+	var open := func(cx: int, cy: int) -> bool: return _open(w, zr.position + Vector2i(cx * C + C / 2, cy * C + C / 2))
+	var h: Vector2i = (w.centers[w.order[i]] - zr.position) / C; var start := -1
+	for r in 12:                                                     # the crossroads, or the nearest open cell to it
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var cx := h.x + dx; var cy := h.y + dy
+				if start < 0 and cx >= 0 and cy >= 0 and cx < W and cy < H and open.call(cx, cy): start = cy * W + cx
+		if start >= 0: break
+	if start < 0: return {"zr": zr, "W": W, "H": H, "can": can}
+	var q := PackedInt32Array([start]); seen[start] = 1; can[start] = 1; var head := 0
+	while head < q.size():
+		var cur := q[head]; head += 1; var cx := cur % W; var cy := cur / W
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var nx: int = cx + d.x; var ny: int = cy + d.y
+			if nx < 0 or ny < 0 or nx >= W or ny >= H or seen[ny * W + nx] == 1: continue
+			seen[ny * W + nx] = 1
+			if open.call(nx, ny): can[ny * W + nx] = 1; q.append(ny * W + nx)
+	return {"zr": zr, "W": W, "H": H, "can": can}
+
+static func _station_site(w: World, want: Vector2i, keep_off: Array, reach: Dictionary) -> Vector2i:
+	## A clearing for one of a zone's further stations: the nearest to where it is wanted that lies on open ground that can be walked to, well
+	## clear of water and rock all round, and of what keep_off lists ([middle, how far]).
+	var zr: Rect2i = reach.zr; var C := REACH_CELL; var W: int = reach.W; var H: int = reach.H; var can: PackedByteArray = reach.can
+	var walkable := func(p: Vector2i) -> bool:
+		var c := (p - zr.position) / C
+		return c.x >= 0 and c.y >= 0 and c.x < W and c.y < H and can[c.y * W + c.x] == 1
+	for ring in range(0, 90):
+		for a in range(0, maxi(1, ring * 6)):
+			var ang: float = a * TAU / float(maxi(1, ring * 6)); var p := want + Vector2i(int(cos(ang) * ring * 3), int(sin(ang) * ring * 3))
+			if p.y - zr.position.y < 30 or zr.end.y - p.y < 30 or not walkable.call(p): continue
+			var clear := true
+			for k in keep_off:
+				if Vector2(p).distance_to(k[0]) < float(k[1]): clear = false; break
+			if not clear: continue
+			var ok := true                                             # well inland and out of the water: a field at the water's edge gets its road from one side only
+			for y in range(p.y - 15, p.y + 16, 3):
+				for x in range(p.x - 15, p.x + 16, 3):
+					if not _open(w, Vector2i(x, y)): ok = false; break
+				if not ok: break
+			if ok: return p
+	return w._find_site(want, 8)
 
 static func dress(w: World, part := -1) -> void:
 	## part 0: the ground of every zone; part 1: what is set down on it (0.88.0: RoadNet lays the roads between the two).
@@ -1018,18 +1128,28 @@ static func path(w: World, pts: Array, r: float, cut := false) -> void:
 	var c := curve(pts)
 	for i in c.size() - 1: w.plan_seg(c[i], c[i + 1], r, "road", cut, 0 if r >= 1.4 else 1, true)      # 0.88.0: the network every other road joins
 
-static func way(w: World, a: Vector2, z: Vector2, salt: int, shun := Vector2(-999, -999)) -> Array:
+static func way(w: World, a: Vector2, z: Vector2, salt: int, shun := Vector2(-999, -999), round_by: Array = []) -> Array:
 	## The places a road passes on its way from a to z (z last, a left out): a few gentle bends, one for every forty tiles or so, eased out toward both
-	## ends. If the straight line would cross `shun` (a camp), it is led round it first.
+	## ends. If the straight line would cross `shun` (a camp), it is led round it first; and round each of `round_by` ([middle, how far to keep off]: the villages).
 	if shun.x > -900.0:
 		var t := clampf((shun - a).dot(z - a) / maxf(1.0, (z - a).length_squared()), 0.0, 1.0); var near := a.lerp(z, t)
 		if near.distance_to(shun) < 34.0 and t > 0.05 and t < 0.95:
 			var away := (near - shun).normalized() if near.distance_to(shun) > 1.0 else (z - a).normalized().orthogonal()
-			var via := shun + away * 46.0; return way(w, a, via, salt * 3 + 1) + way(w, via, z, salt * 3 + 2)
+			var via := shun + away * 46.0; return way(w, a, via, salt * 3 + 1, Vector2(-999, -999), round_by) + way(w, via, z, salt * 3 + 2, Vector2(-999, -999), round_by)
 	var d := a.distance_to(z); var n := maxi(1, int(d / 42.0)); var side := (z - a).normalized().orthogonal(); var amp := minf(26.0, d * 0.08); var pts := []
 	for j in range(1, n):
 		var t := j / float(n); pts.append(a.lerp(z, t) + side * w.n_det.get_noise_2d(t * d * 0.07 + salt * 57.0, salt * 131.0) * amp * sin(PI * t))
-	pts.append(z); return pts
+	pts.append(z)
+	for m in round_by:                                               # only a road that would really run into a village is led round it
+		var mc: Vector2 = m[0]; var mr: float = float(m[1]); var line := curve([a] + pts); var hit := -1
+		for k in line.size():
+			if (line[k] as Vector2).distance_to(mc) < mr: hit = k; break
+		if hit < 0: continue
+		var tt := clampf((mc - a).dot(z - a) / maxf(1.0, (z - a).length_squared()), 0.0, 1.0); var near := a.lerp(z, tt)
+		var away := (near - mc).normalized() if near.distance_to(mc) > 1.0 else (z - a).normalized().orthogonal()
+		var rest := round_by.filter(func(o): return o != m)
+		var via := mc + away * (mr + 30.0); return way(w, a, via, salt * 3 + 1, Vector2(-999, -999), rest) + way(w, via, z, salt * 3 + 2, Vector2(-999, -999), rest)
+	return pts
 static func wander(w: World, a: Vector2, z: Vector2, r: float, salt: int, shun := Vector2(-999, -999)) -> void:
 	## A road from a to z that does not run ruled (0.72.0: as one curve through the bends of way()).
 	path(w, [a] + way(w, a, z, salt, shun), r)

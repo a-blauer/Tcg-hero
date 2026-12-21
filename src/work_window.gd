@@ -45,7 +45,7 @@ func _init(h, building: Dictionary, j: Dictionary) -> void:
 	plate.draw.connect(func():                                        # the name of the work on the same brass-edged band every window has, and how it is being done on a tag
 		plate.draw_style_box(UIKit.band_box(), Rect2(36, 4, 400, 26))
 		plate.draw_string(DB.fonts["Jersey20-Regular"], Vector2(46, 24), String(job.title), HORIZONTAL_ALIGNMENT_LEFT, 280, 20, WorkGame.P("ui_paper", 4))      # 0.92.0: the palette's own paper
-		var f: Font = DB.fonts["Jersey10-Regular"]; var tag := ("Model %d of %d" % [G.tier(b), G.model_max(b)]) if b.has("type") and DB.BUILDINGS.has(String(b.type)) and String(DB.BUILDINGS[String(b.type)].kind) != "craft" else "By hand"; var tw: float = f.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		var f: Font = DB.fonts["Jersey10-Regular"]; var tag := ("Model %d of %d" % [G.model_no(b), G.model_count(b)]) if b.has("type") and DB.BUILDINGS.has(String(b.type)) and String(DB.BUILDINGS[String(b.type)].kind) != "craft" else "By hand"; var tw: float = f.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		plate.draw_style_box(UIKit.soft(WorkGame.P("ui_slate", 1), UIKit.BRASS_LO, 6, 0, 0), Rect2(428 - tw - 12, 9, tw + 12, 16)); plate.draw_string(f, Vector2(428 - tw - 6, 21), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIKit.BRASS_HI))
 	add_child(plate)
 	layer = Control.new(); layer.mouse_filter = Control.MOUSE_FILTER_IGNORE; layer.set_anchors_preset(Control.PRESET_FULL_RECT); layer.z_index = 1; layer.draw.connect(_draw_floats); add_child(layer)
@@ -61,7 +61,7 @@ const GOOD := 0.72
 static func bench(kind: String, st := {}) -> WorkGame:
 	## The bench for a kind of work at a station. Every model of a station is a different machine, with work of its own.
 	## The four stations of the line have five; the others three. A model whose bench is not built yet works like the one before it.
-	var t := clampi(int(st.get("lvl", 1)), 1, 5)
+	var t: int = clampi(int(st.get("lvl", 1)), G.first_model(String(st.get("type", ""))) if kind == "cut" else 1, 5)      # 1.5.0: a card cutter is never the knife and rule
 	var set: Array = []
 	match kind:
 		"sheet": set = [WorkSheet, WorkSheetRig, WorkSheetStamper, WorkSheetBeater, WorkSheetWire]
@@ -88,7 +88,7 @@ func rebuild() -> void:
 	if game != null and is_instance_valid(game):
 		if game.over and runs > 0: fade_t = FADE                         # the finished piece is cleared away under a moment's shadow, and the next is there as it lifts
 		game.queue_free()
-	game = bench(String(job.game), b); game.opts = job.get("opts", {}); game.tier = clampi(int(b.get("lvl", 1)), 1, 5); game.ease = G.bench_ease(String(job.game)); game.last_piece = carry
+	game = bench(String(job.game), b); game.opts = job.get("opts", {}); game.tier = G.tier(b) if b.has("type") else clampi(int(b.get("lvl", 1)), 1, 5); game.ease = G.bench_ease(String(job.game)); game.last_piece = carry
 	game.stepped.connect(_side); game.finished.connect(_done); add_child(game); move_child(game, 0)
 	_side()
 
@@ -151,7 +151,6 @@ func _yields() -> void:
 		for it in (t.get("items", {}) as Dictionary): var il := UIKit.icon_label(String(it), "%d" % int(t.items[it]), "LightStrong"); il.tooltip_text = "%d %s" % [int(t.items[it]), String(DB.ITEMS[it][0]).to_lower()]; il.mouse_filter = Control.MOUSE_FILTER_STOP; right.add_child(il)
 		if String(t.get("s", "")) != "":
 			var tl := UIKit.label(String(t.s), "Light" if (t.get("items", {}) as Dictionary).is_empty() else "Dim", true); tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			if String(t.s) == "+1 grade": tl.tooltip_text = "Great work also makes it a grade better."; tl.mouse_filter = Control.MOUSE_FILTER_STOP
 			if (t.get("items", {}) as Dictionary).is_empty(): tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			right.add_child(tl)
 		side.add_child(_lit(r) if k == lit else _plain(r))

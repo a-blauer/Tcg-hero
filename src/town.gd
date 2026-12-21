@@ -159,7 +159,7 @@ func build_all() -> void:
 	for b in DB.BIOMES:
 		var c: Vector2i = world.centers[b]
 		# the zones are wild country: nothing stands in them but a blimp station, to be found. Trade is done at home, in the city.
-		if world.stations.has(b): _dock(b)
+		for si in world.zone_stations(b): _dock(b, si)                # 1.5.0: three stations to a zone
 	_dock("vault")                                                      # 1.2.0: the tournaments moved into town (the Champions' Hall): nothing flies to the old isle, and nobody is on it
 	_dock("home"); _build_city()
 	room = ShopRoom.new(); room.world = world; room.z_index = -10; world.add_child(room)
@@ -651,7 +651,7 @@ func gossip_line(i: int, from: Vector2) -> String:
 		"The Guild has new jobs on its board this morning.",
 		"Mirin only brews a few potions a day. Go early.",
 		"I looked in at %s. %s" % [G.state.town_name, "It was closed in the middle of the day." if not G.state.get("shop_open", false) else ("The cases were empty, though." if not G.state.cards.any(func(c): return c.get("stall", false)) else "I may come back for one.")],
-		"Blimp crews say the further zones are worse than last year.", "Lovely day.", "My nephew wants a foil one. They all do."]
+		"Blimp crews say the further zones are worse than last year.", "Lovely day.", "My nephew wants a holo. They all do."]
 	f.said = int(f.said) + 1; return "%s: %s" % [String(f.name), lines[(i * 5 + int(G.state.day) * 3 + int(f.said) - 1) % lines.size()]]
 
 # ------------------------------------------------------------------ customers
@@ -966,8 +966,8 @@ func _customer_tick(dt: float) -> void:
 					if want != "" and not pick.exact:                      # they asked, you had none: they settle, and you know what to make
 						world.number(s.position + Vector2(0, -32), DB.ASK[want], Color("e8e0ff"))
 						match want:
-							"foil": G.tip("ask_foil", "Customers want foils. A Foil Stamp makes them.")
-							"holo": G.tip("ask_holo", "Customers want holos. A Holo Printer makes them.")
+							"foil": G.tip("ask_foil", "Customers want stamped cards. Some cards come out of the altar stamped; keep one in a case.")
+							"holo": G.tip("ask_holo", "Customers want holos. A few cards come out of the altar holographic; keep one in a case.")
 							"graded": G.tip("ask_graded", "Collectors want graded cards. A Grading Desk makes them.")
 					if not G.clerk(): G.tip("serve", "A customer is waiting. Press E at the counter.")
 			"stop":                                                      # one more stop before the counter: at the Goods Rack with cards in hand, or at a case with goods in hand
@@ -1145,9 +1145,9 @@ func _erase_at(t: Vector2i) -> void:
 		for b in G.state.buildings:
 			if DB.BUILDINGS[b.type].get("drag", false) and int(b.tx) == t.x and int(b.ty) == t.y: demolish(b); return
 
-func _dock(nm: String) -> void:
-	var dt: Vector2i = world.dock_tile(nm); _npc_building("blimp_dock", dt)
-	things.append({"pos": world.dock_pos(nm), "r": 30.0, "text": "Board the blimp", "cb": world.hud.open_blimp})
+func _dock(nm: String, si := 0) -> void:
+	var dt: Vector2i = world.dock_tile(nm, si); _npc_building("blimp_dock", dt)
+	things.append({"pos": world.dock_pos(nm, si), "r": 30.0, "text": "Board the blimp", "cb": world.hud.open_blimp})
 
 func _npc_building(id: String, t: Vector2i) -> void:
 	var d: Dictionary = DB.batlas[id]
@@ -1313,7 +1313,7 @@ func migrate93() -> void:
 		if DB.BUILDINGS.has(k): G.store_add(k, int(OLD_CLUTTER[k]))
 	G.changed.emit()
 func _put93(type: String, t: Vector2i, info: Dictionary) -> void:
-	var b := {"uid": G.uid(), "type": type, "tx": t.x, "ty": t.y, "lvl": 1, "prog": 0.0, "on": true, "rot": 0}
+	var b := {"uid": G.uid(), "type": type, "tx": t.x, "ty": t.y, "lvl": G.first_model(type), "prog": 0.0, "on": true, "rot": 0}
 	_set_spot(b, t, info); G.state.buildings.append(b); _add_node(b)
 
 func fix_light(s: Sprite2D, d: Dictionary) -> LightSpot:
@@ -1806,7 +1806,7 @@ func place_at(type: String, t: Vector2i, info := {}) -> bool:
 	else: G.pay(DB.BUILDINGS[type].cost)
 	if DB.BUILDINGS[type].kind == "road":
 		set_road(t, 1 if type == "road" else 2); Sfx.play("step", 0.8); G.changed.emit(); return true
-	var b := {"uid": G.uid(), "type": type, "tx": t.x, "ty": t.y, "lvl": 1, "prog": 0.0, "on": true, "rot": place_rot}
+	var b := {"uid": G.uid(), "type": type, "tx": t.x, "ty": t.y, "lvl": G.first_model(type), "prog": 0.0, "on": true, "rot": place_rot}
 	_set_spot(b, t, info)
 	G.state.buildings.append(b)
 	var r := Rect2i(t.x, t.y, int(d.tw), int(d.th))

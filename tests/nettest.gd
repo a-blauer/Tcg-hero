@@ -171,7 +171,8 @@ func _host() -> void:
 	var door9: Array = w.town.things.filter(func(th): return String(th.get("town_shop", "")) == "tavern")
 	door9[0].cb.call(); await wait(0.5)
 	say(w.in_house() == "tavern" and await until(func(): return puppets(w).filter(func(n): return n.visible and w.house_rect("tavern").grow(1).has_point(w.tile_of(n.position))).size() == 1, 20.0), "the host follows them in and finds them there")
-	say(await until(func(): return step("client_step") >= 10, 30.0) and await until(func(): return int(G.grades("paper")[5]) >= 2 and int(G.state.get("use", {}).get("paper", 0)) == 1, 10.0), "pristine paper the joiner made is in the host's stock as pristine, and the grade they chose to use is the shop's choice (%s)" % str(G.grades("paper")))
+	var hp9: int = G.count("paper")
+	say(await until(func(): return step("client_step") >= 10, 30.0) and await until(func(): return G.count("paper") >= hp9 + 2, 10.0), "the paper the joiner made is in the host's stock (%d, was %d)" % [G.count("paper"), hp9])
 	G.state.q["host_step"] = 10
 	say(await until(func(): return int((G.state.guests.get("testclient", {}) as Dictionary).get("level", 0)) == 7, 30.0), "the joiner's tamer as they left it is in the host's save (level %d)" % int((G.state.guests.get("testclient", {}) as Dictionary).get("level", 0)))
 	say(await until(func(): return step("client_step") >= 11, 60.0) and (G.state.seats as Array).size() == 1, "and when they join again they have the seat they had")
@@ -400,7 +401,7 @@ func _join() -> void:
 	say(w.in_house() == "tavern" and Net.area() == tav and puppets(w).filter(func(n): return n.visible).is_empty(), "the joiner walks into the tavern, alone for now")
 	G.state.q["client_step"] = 9
 	say(await until(func(): return puppets(w).filter(func(n): return n.visible and w.house_rect("tavern").grow(1).has_point(w.tile_of(n.position))).size() == 1, 30.0), "the host comes in after them, and is there to see")
-	var paper9: int = G.count("paper"); G.add_made("paper", 2, 5.0); G.set_lot("paper", 1); G.state.q["client_step"] = 10
+	G.add_made("paper", 2); G.state.q["client_step"] = 10
 	say(await until(func(): return step("host_step") >= 10, 20.0), "the host has seen the paper the joiner made")
 	# leaving and coming back another day: the tamer you made is the tamer you get
 	G.state.player.level = 7; G.state.player.xp = 33; G.bag().items["potion"] = 5; var look9: Dictionary = (G.state.player.look as Dictionary).duplicate(true)

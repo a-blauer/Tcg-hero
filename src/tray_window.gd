@@ -1,13 +1,13 @@
 class_name TrayWindow
 extends GameWindow
-## 0.61.1: the Finished Cards bin in the back room. Every card that comes off the Cutting Table waits here: nothing takes it for a case,
+## 0.61.1: the Finished Cards bin in the back room. Every card that comes off the Card Cutter waits here: nothing takes it for a case,
 ## a pack or the bargain bin until you have said where it goes. From here a card goes into the shop's storage, or into your deck.
 ## 0.88.0: or, with Restock on, whoever is at the counter puts the cards that match a filter on sale as they come in.
 var pick := 0
 var tab := "Cards"
 
 func _init(h) -> void:
-	hud = h; frame("Finished cards", 604, 332); sub_label.text = "fresh off the Cutting Table"; rebuild()
+	hud = h; frame("Finished cards", 604, 332); sub_label.text = "fresh off the Card Cutter"; rebuild()
 
 func refresh() -> void:
 	var cards: Array = G.fresh_cards(); var rs: Dictionary = G.restock()

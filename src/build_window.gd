@@ -4,7 +4,7 @@ extends GameWindow
 
 const SHELVES := [
 	["Shop floor", ["market_stall", "bargain_bin", "singles_binder", "goods_rack", "window_display", "snack_bar", "deck_table", "trade_counter", "preorder_desk", "appraisal_desk", "vending_machine", "tavern", "auction_block", "museum"]],
-	["Workroom", ["paper_mill", "ink_vat", "card_press", "card_cutter", "pack_sealer", "sleeve_cutter", "binder_bench", "mat_loom", "smelter", "tannery", "loom", "craft_table", "restoration_table", "mail_desk", "type_desk", "foil_stamp", "holo_printer", "grading_desk"]],
+	["Workroom", ["paper_mill", "ink_vat", "card_press", "card_cutter", "pack_sealer", "sleeve_cutter", "binder_bench", "mat_loom", "smelter", "tannery", "loom", "craft_table", "restoration_table", "mail_desk", "type_desk", "grading_desk"]],
 	["Staff and stock", ["cottage", "townhouse", "storehouse", "cellar_hatch", "kitchen", "alchemist", "library", "training_yard"]],
 	["Decor", []]]                     # 0.90.0: the decorations are listed from Decor.CATALOG, sorted and filtered (decor_list)
 const DECOR_SHELF := 3

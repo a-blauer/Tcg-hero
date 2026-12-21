@@ -185,8 +185,8 @@ func _draw() -> void:
 	draw_set_transform(Vector2(off))
 	# ---- foot: how it was made, its number in the set, what it is worth
 	var fin := String(card.get("finish", ""))
-	var gl: String = ("Mint " if card.get("mint", false) else "") + ({"foil": "Foil", "holo": "Holo"}.get(fin, "" if card.get("mint", false) else String(DB.GRADE[String(card.get("grade", "living"))][0])))
-	if card.has("q"): gl = ({"foil": "Foil ", "holo": "Holo "}.get(fin, "")) + String(DB.QUALITY[clampi(int(card.q), 1, 5)])      # a card off your own line says how well it was made
+	var gl: String = ("Mint " if card.get("mint", false) else "") + ({"foil": "Stamped", "holo": "Holo"}.get(fin, "" if card.get("mint", false) else String(DB.GRADE[String(card.get("grade", "living"))][0])))
+	if card.has("q"): gl = ({"foil": "Stamped ", "holo": "Holo "}.get(fin, "")) + String(DB.QUALITY[clampi(int(card.q), 1, 5)])      # a card off your own line says how well it was made
 	if String(card.get("promo", "")) != "": gl = "Promo"
 	var footc := LIGHT if full else Color("146169")
 	if DB.BIOME.has(s.biome): draw_colored_polygon(PackedVector2Array([Vector2(11, 209), Vector2(14, 212), Vector2(11, 215), Vector2(8, 212)]), INK0); draw_colored_polygon(PackedVector2Array([Vector2(11, 210), Vector2(13, 212), Vector2(11, 214), Vector2(9, 212)]), DB.BIOME[s.biome].col)
@@ -194,10 +194,6 @@ func _draw() -> void:
 	if card.has("grade"):
 		draw_string(f, Vector2(9, 217), Coin.s(G.card_value(card)), HORIZONTAL_ALIGNMENT_RIGHT, 106, 16, Color("fec665") if full else Color("9d6c0b")); draw_texture(DB.icon("gold"), Vector2(116, 205))
 	CardMake.stock(self, card, Rect2(1, 1, W - 2, H - 2), [Rect2(4, 4, W - 8, 18), Rect2(2, 113, 28, 26), Rect2(W - 30, 113, 28, 26), Rect2(1, 205, W - 2, 20)])      # what the paper is like: never over the name or the numbers
-	if int(card.get("magic", 0)) > 0:                                # 0.65.0: printed on magic paper: a rule of its color over the foot, and a small star at each end
-		var mc: Color = DB.AURA_COL[clampi(int(card.magic), 1, 4)]; draw_rect(Rect2(5, 204, W - 10, 2), mc); draw_rect(Rect2(5, 204, W - 10, 1), mc.lightened(0.45))
-		for sx in [8.0, W - 9.0]:
-			draw_rect(Rect2(sx - 3, 204, 7, 1), NUM); draw_rect(Rect2(sx, 201, 1, 7), NUM); draw_rect(Rect2(sx - 1, 203, 3, 3), mc.lightened(0.5))
 	draw_set_transform(Vector2.ZERO)
 	cut(self, off, rc if not full else Color("e6b832")); CardMake.edge(self, card, W, H)
 

@@ -4,6 +4,7 @@ extends Control
 
 var hud
 var dest := ""
+var si := 0                     # 1.5.0: which of the zone's stations
 var t := 0.0
 var done := false
 const LEN := 3.2
@@ -15,7 +16,7 @@ func _ready() -> void:
 func _process(dt: float) -> void:
 	t += dt
 	if t >= LEN * 0.5 and not done:
-		done = true; hud.world.arrive(dest)
+		done = true; hud.world.arrive(dest, si)
 	if t >= LEN: get_tree().paused = false; queue_free(); return
 	queue_redraw()
 
@@ -41,5 +42,5 @@ func _draw() -> void:
 		_cloud(cx, cy, w, a * (0.75 if i % 2 else 0.95), night)
 	var bx := roundf(lerpf(-150.0, 650.0, smoothstep(0.0, 1.0, k))); var by := roundf(146.0 + sin(t * 2.6) * 3.0)
 	draw_texture(DB.t("ui/flight_blimp"), Vector2(bx, by), Color(1, 1, 1, a))
-	var title: String = G.state.town_name if dest == "home" else (String(DB.BIOME[dest].name) if DB.BIOMES.has(dest) else hud.world.isle_title(dest))
+	var title: String = G.state.town_name if dest == "home" else (World.station_name(dest, si) if DB.BIOMES.has(dest) else hud.world.isle_title(dest))
 	draw_string_outline(f, Vector2(0, 300), "Flying to " + title, HORIZONTAL_ALIGNMENT_CENTER, 640, 32, 4, Color(Color("201109"), a)); draw_string(f, Vector2(0, 300), "Flying to " + title, HORIZONTAL_ALIGNMENT_CENTER, 640, 32, Color(Color("fbf1df"), a))

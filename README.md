@@ -234,6 +234,19 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.5.0: One land.**
+The zones run north from Inkhaven as one stretch of country. The sea that used to part the regions is gone, and you walk from one region into the next.
+- **Barriers between regions.** The Wide River lies between the Greenlands and the Tidelands, the Sheer Cliffs between the Tidelands and the Drylands, and the Lava Flow between the Drylands and the High Reaches. The road runs to the edge of each one.
+- **Crossings you build.** The boss of each region's last zone carries the plans for the way over: a Rope Bridge, a Climbing Rig or a Cooling Charge. Make one at the Crafting Table (its new Crossings tab), take it to the barrier, and use it where you stand. It lays a bridge, fixes a rope ladder or crusts the lava over, and the way stays open for good. Region maps and handing them to a pilot are gone.
+- **Three blimp stations in every zone,** the first zone included: the Landing, the West Field and the East Field. Walk up to one once and the blimp flies there; the dock lets you pick which station to land at.
+- **Send someone to a station.** Every station's window has a Send someone button. It lists your staff, each with what they are doing now. Whoever you send works there until there is nothing left to do, then goes back to their own job by themselves.
+- **Stamped and holographic cards come by chance.** A card can come out of the Imbuing Altar stamped in gold (about 1 in 16) or holographic (about 1 in 70), more often from rarer essence. The pack reveal tags them. They sell for a third more and most of twice as much. The Foil Stamp and the Holo Printer are gone; one already built is taken out and refunded in full.
+- **No more magic logs or magic paper.** An enchanted tree gives several times the wood instead. Any magic logs or paper you had become plain paper.
+- **Paper and ink: better work makes more, not better.** At the paper bench rough work pulls 1 sheet a batch, good work 2 and great work 3; the ink bench gives once, twice or three times the ink. Paper and ink are no longer kept by grade, and a card's quality comes from its printing and its cutting. The Fine Felt, Master's Felt, Fine Sieve and Master's Sieve perks now add sheets and ink.
+- **The Card Cutter starts as a Board Shear.** Cutting by hand along dotted lines is gone; the cutter you build is the second model of the old line, and there are four models now. The Cutting Table is called the Card Cutter.
+- **Tools line up with the pointer.** In every station's minigame the working point of the tool sits right at the tip of your pointer. The kitchen knife used to hang off to one side.
+- **Weapons are held and swung the way they are really used.** A sword is carried low with its point down and ahead, not held up across the face. Side on, the sword arm stays in front of you, and a blade raised for a cut goes up over the head with the arms long. The last blow of a sword or greatsword combo is a heavy cut from over the head down (it used to rise and end with the blade held up). Daggers are held low and forward and thrust at the body. The crossbow is shot with its stock against the shoulder and the bow at eye level, not held out at arm's length.
+
 **Changes in 1.4.0: A balanced Ring.**
 Every card was measured against the same rules and in 16,000 simulated matches; the ones that broke a rule or won too often or too seldom for their cost were changed.
 - **Spells give keywords for this round only.** Take Wing (now free) and Vampiric Kiss (now free) give Flying and Lifelink this round; Provoke gives Guard this round and 2 health. Gear still gives its keyword for the match (Feather Cloak, Blood Charm, Tower Shield), so the spell and the gear are no longer the same card.

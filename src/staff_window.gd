@@ -72,7 +72,7 @@ func refresh() -> void:
 			var tb := UIKit.button(String(DB.TRADES[tk].name), func(): if G.specialise(pick, tk): Sfx.play("reward", 0.8); rebuild(), "Small"); tb.tooltip_text = String(DB.TRADES[tk].desc) + " This choice is permanent."; trow.add_child(tb)
 	_posts(right, 116 if G.can_specialise(pick) else 142)
 	var foot := UIKit.hbox(4); right.add_child(foot)
-	var rb := UIKit.button("Unassign", func(): G.set_post(pick, ""); rebuild(), "Small"); rb.disabled = String(pick.post) == ""      # 0.86.0: the name is in the tooltip, so a long name never widens the window
+	var rb := UIKit.button("Unassign", func(): G.set_post_for_good(pick, ""); rebuild(), "Small"); rb.disabled = String(pick.post) == ""      # 0.86.0: the name is in the tooltip, so a long name never widens the window
 	rb.tooltip_text = "Take %s off their job. They stay on your staff." % String(pick.name); foot.add_child(rb)
 	var idle_n: int = G.state.crew.filter(func(h): return String(h.post) == "").size()
 	var fb := UIKit.button("Fill empty jobs", func():
@@ -100,7 +100,7 @@ func _posts(right: VBoxContainer, tall := 182) -> void:
 		pc.tooltip_text = what
 		if not pick.is_empty():
 			if G.knack_fits(pick, String(p.kind)): var c := UIKit.chip("Good fit", "Good"); c.tooltip_text = "%s: %s" % [String(DB.KNACKS[pick.knack].name), String(DB.KNACKS[pick.knack].desc)]; c.mouse_filter = Control.MOUSE_FILTER_STOP; r.add_child(c)
-			var bt := UIKit.button("Here now" if here else ("Swap" if there != null else "Assign here"), func(): G.set_post(pick, id); Sfx.play("confirm", 0.6); rebuild(), "Small"); if there != null and not here: bt.tooltip_text = "Swap with %s" % String(there.name)      # 0.84.0: a long name no longer widens the window
+			var bt := UIKit.button("Here now" if here else ("Swap" if there != null else "Assign here"), func(): G.set_post_for_good(pick, id); Sfx.play("confirm", 0.6); rebuild(), "Small"); if there != null and not here: bt.tooltip_text = "Swap with %s" % String(there.name)      # 0.84.0: a long name no longer widens the window
 			bt.disabled = here; bt.custom_minimum_size.x = 108; bt.size_flags_vertical = Control.SIZE_SHRINK_CENTER; r.add_child(bt)
 	if G.posts().filter(func(p): return p.b != null).is_empty() and G.line_cap() == 0: list.add_child(UIKit.label("Back room stations appear here.", "Soft", true))
 
@@ -122,9 +122,9 @@ func _line_post(list: VBoxContainer) -> void:
 	if not on.is_empty(): pc.tooltip_text += "\nOn it: %s." % ", ".join(on.map(func(h): return String(h.name)))
 	if not pick.is_empty():
 		if G.knack_fits(pick, "line"): var c := UIKit.chip("Good fit", "Good"); c.tooltip_text = "%s: %s" % [String(DB.KNACKS[pick.knack].name), String(DB.KNACKS[pick.knack].desc)]; c.mouse_filter = Control.MOUSE_FILTER_STOP; r.add_child(c)
-		var bt := UIKit.button("Here now" if here else "Assign here", func(): G.set_post(pick, "line"); Sfx.play("confirm", 0.6); rebuild(), "Small")
+		var bt := UIKit.button("Here now" if here else "Assign here", func(): G.set_post_for_good(pick, "line"); Sfx.play("confirm", 0.6); rebuild(), "Small")
 		bt.disabled = here or G.line_room() <= 0; bt.custom_minimum_size.x = 108; bt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		if not here and cap == 0: bt.tooltip_text = "Build a Paper Vat, Ink Mill, Card Press or Cutting Table first."
+		if not here and cap == 0: bt.tooltip_text = "Build a Paper Vat, Ink Mill, Card Press or Card Cutter first."
 		elif not here and G.line_room() <= 0: bt.tooltip_text = "Full: one person per machine."
 		r.add_child(bt)
 

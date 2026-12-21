@@ -65,9 +65,6 @@ const RARITY := ["Common", "Uncommon", "Rare", "Epic", "Mythic"]
 const WILD_RARE := 0.05                             # 0.66.4: one wild creature in 20 is a rarer form; which rarity is then rolled from RARITY_WEIGHT (Uncommon to Mythic)
 const NODE_ENCHANTED := 0.01                        # 0.66.4: one tree, rock or plant in 100 out in the zones is enchanted on a given day; which rarity is then rolled the same way
 const NODE_MORE := [1, 2, 3, 4, 5]                  # an enchanted rock, lode or plant gives this many times what a plain one gives
-const TREE_LOGS := 0.6                              # an enchanted tree gives magic logs of its rarity this often; the rest of the time it gives extra plain wood
-const MAGIC_PAPER := [0.0, 0.10, 0.20, 0.35, 0.50]  # what a card printed on magic paper is worth over the same card on plain paper
-const MAGIC_Q := 4.0                                # magic paper counts as fine paper when the card's quality is worked out
 const AURA_COL := [Color("ffffff"), Color("86f26a"), Color("5fa8ff"), Color("c07aff"), Color("ffcf4a")]      # the glow under something Uncommon to Mythic: the rarity colors, brightened so they show on grass
 const FORM_ESSENCE := [0.0, 0.15, 0.10, 0.08, 0.05]      # 0.64.0: a rarer wild creature's essence is this much more likely to be of its own rarity (Uncommon to Mythic)
 static var _aura_tex: Texture2D
@@ -92,10 +89,11 @@ const RARITY_WEIGHT := [780.0, 150.0, 52.0, 15.0, 3.0]
 const GRADE := {"echo": ["Echo", 1.0, "An old, faded print."], "essence": ["Essence", 2.0, "Made by imbuing paper with essence, then printing and cutting it."], "living": ["Living", 2.0, "Made from a creature caught alive."], "pedigree": ["Pedigree", 2.6, "Made from a creature bred in a shop."]}
 ## Sealed essence comes in five strengths, set by how dangerous its carrier was. Stronger essence holds rarer forms and higher-level creatures.
 # Finishes a shop can put on a card, and what each is made with. The materials come only from the more dangerous islands.
-const FINISH := {"foil": ["Foil", 1.35, "gilt_leaf", 2], "holo": ["Holographic", 1.8, "prism_glass", 4]}       # name, price multiple, material, island danger it is found from
+const FINISH := {"foil": ["Stamped", 1.35], "holo": ["Holographic", 1.8]}       # name, price multiple. 1.5.0: a card comes out of the altar stamped in gold or holographic by chance (FINISH_ODDS); no station does it
+const FINISH_ODDS := {"foil": [0.06, 0.01], "holo": [0.015, 0.005]}       # the chance, and how much more for each step of the essence's rarity above Common
 const SLAB := {6: 0.8, 7: 1.0, 8: 1.2, 9: 1.5, 10: 2.5}                                                        # a graded card's price multiple
 const SLAB_ODDS := [[10, 0.08], [9, 0.24], [8, 0.34], [7, 0.24], [6, 0.10]]
-const ASK := {"foil": "Any foils?", "holo": "Got any holos?", "graded": "Anything graded?"}
+const ASK := {"foil": "Any stamped cards?", "holo": "Got any holos?", "graded": "Anything graded?"}
 # ---- gear: what the tamer wears. Five places to wear something, six grades of each, and each grade is made from what one tier of island gives.
 const GEAR_SLOTS := ["head", "body", "hands", "feet", "charm"]
 const GEAR_SLOT_NAME := {"head": "Head", "body": "Body", "hands": "Hands", "feet": "Feet", "charm": "Charm"}
@@ -256,7 +254,7 @@ const LORE := {"The Old Mill": "Its sails still turn on a good wind.", "The Elde
 	"Thornkeep": "The goblins' stockade. The jars are kept inside.", "The Loggers' Camp": "They fell a tree, and whatever nested in it.", "The Webwood": "The goblins farm the lurkers for silk, and worse.", "The Burnt Hamlet": "The reavers burned it and stayed.", "The Cinder Mill": "Its sails burned with the harvest.", "The Crowfields": "The callers' birds watch for anything that moves.", "Smugglers' Reach": "The pirates load their cages here at night.", "The Drowned Fort": "Pirates hold it now, and the sea creeps in.", "Beacon Head": "A false light, lit to wreck ships.", "The Sunk Chapel": "The witches boil what the fen gives them.", "Stiltwalk": "The witches took the village, and its people fled.", "The Sinks": "They are pumping the bog dry.", "The Rotters' Farm": "Their caps grow on what they catch.", "Hulk Hollow": "The goblins chain what they cannot cage.", "The Spore Kilns": "The air here is thick and pink.", "The War Camp": "The Khan's own stockade.", "The Howling Stones": "The raiders' drums drown out the wind.", "The Sentinels": "The raiders watch the plain from here.", "The Buried City": "The diggers want what lies under it.", "The Creature Market": "Everything caught in the sand is sold here.", "The Boneyard": "They boil the bones for what is left in them.", "The Pickers' Dig": "Not one grave left unopened.", "The Ossuary Fields": "The pickers sort what they dig up here.", "The Gravediggers' Camp": "They dig by night.", "The Cultists' Camp": "The cult's fort. The fire is never let out.", "The Drake's Roost": "The cult keeps its drakes on chains.", "The Cult Forge": "Chains are made here, and the jars sealed.", "The Deep Cut": "They cut the ground open for crystal.", "The Geode Fields": "Every claim staked, every geode broken.", "The Ghoul Warrens": "The goblins pay the ghouls in jars.", "The Trolls' Camp": "The trolls hang their furs from the walls.", "The Seals' Shore": "Nothing on this shore is left alive for long.", "The Wraith Barrows": "The trolls dig, and the wraiths wake."}
 const PLACE_XP := 6                                                  # 0.78.0: finding a named place, for each level of its zone
 const CHEST_CAP := 200                                               # 0.74.0: how many of each thing one bedroom chest holds
-const KEEP := ["potion"]                                             # what stays in your bag when you put everything away: you use it yourself
+const KEEP := ["potion", "rope_bridge", "climbing_rig", "cooling_charge"]                                             # what stays in your bag when you put everything away: you use it yourself
 
 const BIOMES := ["meadow", "forest", "desert", "tundra", "swamp", "volcanic", "crystal", "coast", "autumn", "fungal", "steppe", "barrens"]
 const BIOME := {
@@ -430,7 +428,7 @@ const BOSS_MOVES := {"boss_king_slime": ["bounce", "pools", "summon", "bounce", 
 ## 0.70.0: how each zone boss's fight is built, beyond its moves. split: roused, it breaks into smaller ones that must all die before it reforms. wards: things stand round its
 ## ground that heal it, shield it or raise its dead until they are broken. away: it leaves the field and the ground itself attacks, then it comes back under you.
 ## 0.71.0: what beating each zone's boss unlocks for the shop. These are no longer tied to shop level; the basic stations of card production still are.
-const BOSS_UNLOCK := {"meadow": ["alchemist", "smelter"], "forest": ["foil_stamp", "sleeve_cutter"], "autumn": ["pack_sealer", "goods_rack"], "coast": ["restoration_table", "window_display"], "swamp": ["appraisal_desk", "binder_bench"], "fungal": ["holo_printer", "trade_counter"], "steppe": ["mail_desk", "preorder_desk"], "desert": ["grading_desk", "mat_loom"], "barrens": ["auction_block", "type_desk"], "volcanic": ["vending_machine", "tavern"], "crystal": ["museum", "cellar_hatch"], "tundra": ["master_press", "hero_statue"]}
+const BOSS_UNLOCK := {"meadow": ["alchemist", "smelter"], "forest": ["sleeve_cutter", "goods_rack"], "autumn": ["pack_sealer"], "coast": ["restoration_table", "window_display"], "swamp": ["appraisal_desk", "binder_bench"], "fungal": ["trade_counter"], "steppe": ["mail_desk", "preorder_desk"], "desert": ["grading_desk", "mat_loom"], "barrens": ["auction_block", "type_desk"], "volcanic": ["vending_machine", "tavern"], "crystal": ["museum", "cellar_hatch"], "tundra": ["master_press", "hero_statue"]}
 ## 0.72.0: what each boss does between its moves, as the creature it is: a slime hops, a stag charges, a scarecrow swings its scythe, a nautilus and a
 ## crystal queen shoot from where they are, a crocodile bites, a colossus pounds the ground, a bone walker stabs with its legs.
 const BOSS_PLAIN := {"boss_king_slime": "leap", "boss_hollow_stag": "charge", "boss_autumn": "sweep", "boss_coast": "spit", "boss_swamp": "bite", "boss_fungal": "spit", "boss_steppe": "slam", "boss_desert": "slam", "boss_barrens": "sting", "boss_volcanic": "bite", "boss_crystal": "spit", "boss_tundra": "sweep"}
@@ -445,7 +443,7 @@ const CRY := {"quad": "cry_growl", "humanoid": "cry_growl", "biped": "cry_growl"
 ## What a hand is naturally good at. "at" is the kind of post where it counts; "gain" is how much.
 const KNACKS := {
 	"people": {"name": "Friendly", "at": "counter", "gain": 0.10, "desc": "At the counter, customers pay 10% more."},
-	"maker": {"name": "Careful maker", "at": "prod", "gain": 0.30, "desc": "30% faster at vats, mills, cutting tables and benches."},
+	"maker": {"name": "Careful maker", "at": "prod", "gain": 0.30, "desc": "30% faster at vats, mills, card cutters and benches."},
 	"printer": {"name": "Printer's eye", "at": "press", "gain": 0.30, "desc": "Runs a card press 30% faster."},
 	"bench": {"name": "Bench hand", "at": "recipe", "gain": 0.30, "desc": "30% faster at any bench that follows a recipe."},
 	"steady": {"name": "Steady worker", "at": "any", "gain": 0.12, "desc": "12% faster at any back-room station."}}
@@ -483,7 +481,7 @@ const PATRONS := {
 	"patron": {"name": "Patron", "rank": 8, "w": 7, "pay": 1.5, "wait": 30.0, "rep": 6, "wants": "an Epic form or better", "say": "I was told this was a serious shop."}}
 ## Professions: what you get better at by doing it yourself. [name, icon, how it is learned, the bench it belongs to].
 const PROFS := {"paper": ["Papermaking", "paper", "Pull sheets by hand at the Paper Vat.", "sheet"], "ink": ["Ink grinding", "ink_k", "Grind pigment by hand at the Ink Mill.", "stir"],
-	"print": ["Printing", "blank_card", "Print sheets by hand at the Card Press.", "press"], "cut": ["Cutting", "deck", "Cut by hand at the Cutting Table.", "cut"],
+	"print": ["Printing", "blank_card", "Print sheets by hand at the Card Press.", "press"], "cut": ["Cutting", "deck", "Cut by hand at the Card Cutter.", "cut"],
 	"charisma": ["Charisma", "heart", "Serve, chat and haggle at the counter.", ""]}
 ## The axe and pick, by grade: each better grade takes one more off a tree or a rock with every blow, and is likelier to shake one more piece out of it.
 const TOOLS := [{"name": "Iron tools", "cost": {}}, {"name": "Steel tools", "cost": {"gold": 400, "steel": 6}}, {"name": "Mithril tools", "cost": {"gold": 1500, "mithril": 8}}, {"name": "Adamant tools", "cost": {"gold": 5000, "adamant": 10}}]
@@ -508,9 +506,9 @@ const PROF_EACH := {"paper": "Green zones 2% wider a level.", "ink": "Green zone
 	"cut": "Cut lines 2% more forgiving a level.", "charisma": "Opening offers 1% higher a level when you serve."}
 ## Perks: id -> [profession, tier (0 or 1), name, what it does, how much]. One of the two in a tier is yours to pick when you reach its level.
 const PROF_PERKS := {
-	"pulp_saver": ["paper", 0, "Thrifty pulp", "Every sheet takes one less fiber.", 1.0], "fine_felt": ["paper", 0, "Fine felt", "Paper you pull by hand is half a grade better.", 0.5],
+	"pulp_saver": ["paper", 0, "Thrifty pulp", "Every sheet takes one less fiber.", 1.0], "fine_felt": ["paper", 0, "Fine felt", "Rough work at the paper bench gives as many sheets as good work.", 1.0],
 	"double_dip": ["paper", 1, "Double dip", "One batch in four by hand gives an extra sheet.", 0.25], "steady_frame": ["paper", 1, "Steady frame", "The paper bench's green zones are 15% wider.", 0.15],
-	"rich_grind": ["ink", 0, "Rich grind", "Every pigment ground gives one more ink.", 1.0], "fine_sieve": ["ink", 0, "Fine sieve", "Ink you grind by hand is half a grade better.", 0.5],
+	"rich_grind": ["ink", 0, "Rich grind", "Every pigment ground gives one more ink.", 1.0], "fine_sieve": ["ink", 0, "Fine sieve", "Rough grinding gives as much ink as good grinding.", 1.0],
 	"thin_coat": ["ink", 1, "Strong color", "Printing a card takes 15% less ink.", 0.15], "steady_pestle": ["ink", 1, "Steady pestle", "The ink bench's green zones are 15% wider.", 0.15],
 	"long_roller": ["print", 0, "Well-loaded roller", "Each roller load goes 50% further.", 0.5], "sharp_eye": ["print", 0, "Printer's eye", "Sheets you print by hand are a quarter grade better.", 0.25],
 	"light_touch": ["print", 1, "Light touch", "The press lever's green zone is 15% wider.", 0.15], "forgiving_plate": ["print", 1, "Forgiving plate", "A plate takes four coats before it blots.", 1.0],
@@ -519,8 +517,8 @@ const PROF_PERKS := {
 	"warm_welcome": ["charisma", 0, "Warm welcome", "Customers are 5% more likely to buy.", 0.05], "read_room": ["charisma", 0, "Read the room", "You see roughly how far a customer would go.", 1.0],
 	"patient_ear": ["charisma", 1, "Patient ear", "Customers sit through one more counter-offer.", 1.0], "good_memory": ["charisma", 1, "Good memory", "Greeting a regular, one wrong name is ruled out.", 1.0],
 	# mastery (level 10): the two best of each trade
-	"master_felt": ["paper", 2, "Master's felt", "Paper you pull by hand is a full grade better.", 1.0], "full_vat": ["paper", 2, "Full vat", "Every batch by hand gives one more sheet.", 1.0],
-	"master_sieve": ["ink", 2, "Master's sieve", "Ink you grind by hand is a full grade better.", 1.0], "rich_stone": ["ink", 2, "Rich stone", "Every pigment ground gives two more ink.", 2.0],
+	"master_felt": ["paper", 2, "Master's felt", "Great work at the paper bench gives one more sheet a batch.", 1.0], "full_vat": ["paper", 2, "Full vat", "Every batch by hand gives one more sheet.", 1.0],
+	"master_sieve": ["ink", 2, "Master's sieve", "Great grinding gives one more ink for each pigment.", 1.0], "rich_stone": ["ink", 2, "Rich stone", "Every pigment ground gives two more ink.", 2.0],
 	"master_eye": ["print", 2, "Master's eye", "Sheets you print by hand are half a grade better.", 0.5], "lean_ink": ["print", 2, "Lean ink", "Printing a card takes 20% less ink.", 0.2],
 	"master_blade": ["cut", 2, "Master's blade", "Cards you cut by hand are half a grade better.", 0.5], "spare_sheet": ["cut", 2, "Spare sheet", "One run in two by hand gives back a sheet of paper.", 0.5],
 	"silver_tongue": ["charisma", 2, "Silver tongue", "Customers will go 10% higher when you haggle.", 0.1], "house_favorite": ["charisma", 2, "House favorite", "Customers are 8% more likely to buy.", 0.08]}
@@ -640,7 +638,7 @@ const TRADERS := {"meadow": ["Hesper Vane", "Fresh faces and fresh cards. Sit, s
 	"fungal": ["Pip Undercap", "Don't lick anything. Cards?"], "steppe": ["Tarn Windreader", "Storm by evening. Be quick."], "barrens": ["Bonesetter Lyle", "Everything here is for sale."]}
 const MENTOR := {
 	"What should I do next?": "",
-	"Where do cards come from?": "Enemies drop sealed essence. Imbue paper with it at the Imbuing Altar in your back room, print the proof at the Card Press, then cut it at the Cutting Table. Staff on Card Production print and cut, and reprint your best sellers, but only you imbue.",
+	"Where do cards come from?": "Enemies drop sealed essence. Imbue paper with it at the Imbuing Altar in your back room, print the proof at the Card Press, then cut it at the Card Cutter. Staff on Card Production print and cut, and reprint your best sellers, but only you imbue.",
 	"What is in a sealed essence?": "A creature from the zone it came from. Its name is the lowest rarity it can be. Leaders and bosses carry better.",
 	"What about the creatures themselves?": "They drop essence too, but less often than enemies.",
 	"How is the shop laid out?": "Front room: counter, cases and anything customers use. Back room (Staff door): stations and stock. The build menu shows where each fixture goes.",
@@ -713,15 +711,13 @@ const ITEMS := {
 	"starweave": ["Starweave", "Woven starthread. For adamant and starglass gear."],
 	"resin": ["Resin", "From trees in wet zones. Glues sleeves and binders."], "flint": ["Flint", "From rocks in dry zones. Hones weapons."],
 	"salt": ["Salt", "From white salt deposits on the coast, desert and tundra. Preserves food."], "coal": ["Coal", "From coal seams, mostly in the Tidelands. Smelts steel and up. Grinds into 5 black ink."],
-	"mlog1": ["Uncommon Magic Log", "From an enchanted tree. Makes uncommon magic paper."], "mpaper1": ["Uncommon Magic Paper", "Cards printed on it are worth 10% more."],
-	"mlog2": ["Rare Magic Log", "From an enchanted tree. Makes rare magic paper."], "mpaper2": ["Rare Magic Paper", "Cards printed on it are worth 20% more."],
-	"mlog3": ["Epic Magic Log", "From an enchanted tree. Makes epic magic paper."], "mpaper3": ["Epic Magic Paper", "Cards printed on it are worth 35% more."],
-	"mlog4": ["Mythic Magic Log", "From an enchanted tree. Makes mythic magic paper."], "mpaper4": ["Mythic Magic Paper", "Cards printed on it are worth 50% more."],
 	"wood": ["Wood", "Timber from trees. Used in most buildings."], "stone": ["Stone", "Cut from rocks and quarries."], "fiber": ["Fiber", "Grass and reeds. Made into paper, and woven into linen."],
 	"ore": ["Iron Ore", "From rust-streaked rocks in the Greenlands. Smelts into iron, or steel with coal."], "crystal": ["Crystal", "Glimmer Highlands shards. Used in high-grade work."], "berries": ["Berries", "Grinds into 3 magenta ink. Also used for food and potions."],
 	"hide": ["Hide", "From Greenlands beasts. Tans into leather."], "meat": ["Meat", "Cooked into meals."], "feather": ["Feather", "Light and soft."], "shell": ["Shell", "Chitin and carapace."],
 	"gel": ["Gel", "Slime residue. For potions, sleeves and restoring worn cards."], "dust": ["Glimmer Dust", "Fine powder left by strange creatures."], "scale": ["Scale", "Tough serpent scales."],
-	"gilt_leaf": ["Gilt Leaf", "Gold leaf from Greenlands glowing veins. For foil stamping."], "prism_glass": ["Prism Glass", "Rainbow glass from Tideland glowing veins."],
+	"rope_bridge": ["Rope Bridge", "Planks and rope, rolled up. Use it at the Wide River to lay a bridge across."], "climbing_rig": ["Climbing Rig", "Pitons and a rope ladder. Use it at the Sheer Cliffs to fix a way up."],
+	"cooling_charge": ["Cooling Charge", "A salt bomb that crusts lava over. Use it at the Lava Flow to make a path across."],
+	"gilt_leaf": ["Gilt Leaf", "Gold leaf from Greenlands glowing veins. For gilded signs and the finest fittings."], "prism_glass": ["Prism Glass", "Rainbow glass from Tideland glowing veins."],
 	"moonsilver": ["Moonsilver", "Pale, shining metal from Dryland glowing veins."], "starglass": ["Starglass", "Dark glass full of lights, from High Reaches glowing veins."],
 	"paper": ["Paper", "Made from fiber. Essence is imbued into it."], "ink": ["Old ink", "Leftover ink from before inks came in four colors."], "blank_card": ["Blank Card", "Ready to hold a creature."],
 	"woad": ["Woad leaf", "A blue-flowered plant. Grinds into 3 cyan ink."], "azurite": ["Azurite", "Blue-banded rock. Grinds into 5 cyan ink."], "lapis": ["Lapis", "Deep blue stone flecked with gold. Grinds into 9 cyan ink."],
@@ -742,8 +738,8 @@ const ITEMS := {
 	"chili": ["Chili", "Grows in the Bone Barrens. Cooked into Dryland Roasts."], "yam": ["Ash Yam", "Grows in the warm ash of Emberfall. Cooked into Highland Feasts."],
 	"starfruit": ["Starfruit", "Grows in the Glimmer Highlands. Cooked into Highland Feasts."], "frostberry": ["Frostberries", "Grow on the bushes of Frostreach. Cooked into Highland Feasts."],
 }
-const ITEM_ORDER := ["wood", "stone", "fiber", "ore", "resin", "flint", "salt", "coal", "crystal", "berries", "hide", "meat", "feather", "shell", "gel", "dust", "scale", "food", "gilt_leaf", "prism_glass", "moonsilver", "starglass", "woad", "azurite", "lapis", "madder", "carmine", "marigold", "sulphur", "saffron", "soot", "jet", "paper", "ink_c", "ink_m", "ink_y", "ink_k", "sleeves", "binder", "playmat", "potion", "ingot", "steel", "mithril", "adamant", "mithril_ore", "adamant_ore", "leather", "scaleleather", "drakeleather", "frostleather", "scalehide", "drakehide", "frostpelt", "cloth", "silk", "sunweave", "starweave", "silkweed", "sunthread", "starthread", "dish1", "dish2", "dish3", "dish4", "wheat", "mushroom", "pumpkin", "coconut", "lotus", "glowcap", "barley", "pear", "chili", "yam", "starfruit", "frostberry", "mlog1", "mlog2", "mlog3", "mlog4", "mpaper1", "mpaper2", "mpaper3", "mpaper4"]
-const SELL_PRICE := {"dish1": 6, "dish2": 12, "dish3": 20, "dish4": 32, "wheat": 2, "mushroom": 2, "pumpkin": 2, "coconut": 4, "lotus": 4, "glowcap": 4, "barley": 6, "pear": 6, "chili": 6, "yam": 9, "starfruit": 9, "frostberry": 9, "ingot": 12, "leather": 9, "cloth": 6, "steel": 24, "mithril": 45, "adamant": 80, "mithril_ore": 10, "adamant_ore": 18, "scalehide": 6, "drakehide": 11, "frostpelt": 18, "scaleleather": 18, "drakeleather": 32, "frostleather": 55, "silkweed": 3, "sunthread": 6, "starthread": 10, "silk": 14, "sunweave": 26, "starweave": 45, "mlog1": 6, "mlog2": 14, "mlog3": 30, "mlog4": 60, "mpaper1": 10, "mpaper2": 24, "mpaper3": 50, "mpaper4": 100, "wood": 1, "stone": 1, "fiber": 1, "ore": 4, "resin": 3, "flint": 3, "salt": 3, "coal": 4, "crystal": 8, "berries": 1, "woad": 1, "marigold": 1, "soot": 1, "madder": 3, "azurite": 3, "sulphur": 3, "lapis": 9, "carmine": 9, "saffron": 9, "jet": 9, "ink_c": 2, "ink_m": 2, "ink_y": 2, "ink_k": 2, "hide": 3, "meat": 2, "feather": 2, "shell": 3, "gel": 2, "dust": 5, "scale": 4, "food": 2, "gilt_leaf": 14, "prism_glass": 30, "moonsilver": 55, "starglass": 95, "paper": 3, "ink": 3, "blank_card": 8, "sleeves": 6, "binder": 20, "playmat": 40, "potion": 12}
+const ITEM_ORDER := ["wood", "stone", "fiber", "ore", "resin", "flint", "salt", "coal", "crystal", "berries", "hide", "meat", "feather", "shell", "gel", "dust", "scale", "food", "gilt_leaf", "prism_glass", "moonsilver", "starglass", "woad", "azurite", "lapis", "madder", "carmine", "marigold", "sulphur", "saffron", "soot", "jet", "paper", "ink_c", "ink_m", "ink_y", "ink_k", "sleeves", "binder", "playmat", "potion", "ingot", "steel", "mithril", "adamant", "mithril_ore", "adamant_ore", "leather", "scaleleather", "drakeleather", "frostleather", "scalehide", "drakehide", "frostpelt", "cloth", "silk", "sunweave", "starweave", "silkweed", "sunthread", "starthread", "dish1", "dish2", "dish3", "dish4", "wheat", "mushroom", "pumpkin", "coconut", "lotus", "glowcap", "barley", "pear", "chili", "yam", "starfruit", "frostberry"]
+const SELL_PRICE := {"dish1": 6, "dish2": 12, "dish3": 20, "dish4": 32, "wheat": 2, "mushroom": 2, "pumpkin": 2, "coconut": 4, "lotus": 4, "glowcap": 4, "barley": 6, "pear": 6, "chili": 6, "yam": 9, "starfruit": 9, "frostberry": 9, "ingot": 12, "leather": 9, "cloth": 6, "steel": 24, "mithril": 45, "adamant": 80, "mithril_ore": 10, "adamant_ore": 18, "scalehide": 6, "drakehide": 11, "frostpelt": 18, "scaleleather": 18, "drakeleather": 32, "frostleather": 55, "silkweed": 3, "sunthread": 6, "starthread": 10, "silk": 14, "sunweave": 26, "starweave": 45, "wood": 1, "stone": 1, "fiber": 1, "ore": 4, "resin": 3, "flint": 3, "salt": 3, "coal": 4, "crystal": 8, "berries": 1, "woad": 1, "marigold": 1, "soot": 1, "madder": 3, "azurite": 3, "sulphur": 3, "lapis": 9, "carmine": 9, "saffron": 9, "jet": 9, "ink_c": 2, "ink_m": 2, "ink_y": 2, "ink_k": 2, "hide": 3, "meat": 2, "feather": 2, "shell": 3, "gel": 2, "dust": 5, "scale": 4, "food": 2, "gilt_leaf": 14, "prism_glass": 30, "moonsilver": 55, "starglass": 95, "paper": 3, "ink": 3, "blank_card": 8, "sleeves": 6, "binder": 20, "playmat": 40, "potion": 12}
 const RECIPES := []                                               # nothing is made in the bag: every step belongs to a station in the back room
 
 # ------------------------------------------------------------------ the production line
@@ -824,6 +820,7 @@ const MODEL_WORK := {
 	"sleeve_cutter": CUT_WORK, "binder_bench": CUT_WORK, "mat_loom": CUT_WORK, "workshop": CUT_WORK}
 const CUT_WORK := ["Follow each cut line with the knife.", "A guide lines up each cut. Push the sheet to it and pull the blade.", "Cuts a whole stack. Square it up, then pull the lever in one go."]
 ## How many runs' worth one piece of hand work turns out on each model: the better machines do more at a time.
+const MODEL_FIRST := {"card_cutter": 2}     # 1.5.0: a station that starts above its first model: a new Card Cutter is a Board Shear (cutting by hand along dotted lines is gone)
 const MODEL_BATCH := {"paper_mill": [1, 1, 2, 3, 4], "ink_vat": [1, 1, 2, 2, 3], "card_press": [1, 1, 2, 2, 3], "card_cutter": [1, 1, 2, 3, 4]}
 const TIER_SPEED := [1.0, 1.0, 1.5, 2.2, 3.2, 4.5]
 const TIER_USE := [1.0, 1.0, 1.0, 1.5, 2.0, 2.5]                                         # a finer machine eats more for each thing it makes
@@ -831,8 +828,6 @@ const TIER_GOLD := [0, 200, 900, 3200, 11000]                                   
 const QUALITY := ["", "Rough", "Plain", "Good", "Fine", "Pristine"]
 const QUALITY_VALUE := [1.0, 0.6, 0.8, 1.0, 1.2, 1.45]
 const QUALITY_COL := [Color("8a8070"), Color("a08a6a"), Color("8a8a92"), Color("5a8ad0"), Color("b06ad0"), Color("e8b230")]
-const Q_ITEMS := ["paper", "ink_c", "ink_m", "ink_y", "ink_k"]                          # what carries its quality with it down the line
-const BOUGHT_Q := 2.0                                                                   # paper and ink that did not come off your own bench: plain
 const RUN := 3                                                                          # how many cards one run by hand prints or cuts
 
 
@@ -888,11 +883,9 @@ var BUILDINGS := {
 	"farm": {"name": "Grow Racks", "desc": "No longer built: staff on the Gathering task bring in food and fiber.", "cost": {"wood": 20, "fiber": 10}, "hall": 1, "kind": "prod", "out": {"food": 2}, "rate": 10.0, "bonus2": [["fiber", 0.6], ["berries", 0.4]]},
 	"card_press": {"name": "Card Press", "desc": "Prints the proofs made at the Imbuing Altar, and reprints cards you have discovered.", "cost": {"wood": 25, "stone": 10}, "hall": 1, "kind": "press", "rate": 12.0},
 	"storehouse": {"name": "Stock Shelves", "desc": "+150 of each material in stock.", "cost": {"wood": 40, "stone": 20}, "hall": 2, "kind": "store"},
-	"foil_stamp": {"name": "Foil Stamp", "desc": "Stamps a card in gold leaf. Foil sells for 33% more.", "cost": {"wood": 40, "ingot": 10, "gilt_leaf": 6, "gold": 300}, "hall": 2, "kind": "finish", "finish": "foil"},
-	"holo_printer": {"name": "Holo Printer", "desc": "Lays prism film on a card. Holo sells for 80% more.", "cost": {"wood": 60, "steel": 12, "prism_glass": 8, "gold": 1500}, "hall": 3, "kind": "finish", "finish": "holo"},
 	"grading_desk": {"name": "Grading Desk", "desc": "Slabs a card with a grade of 6 to 10. A 10 is worth 2.5 times as much; a 6, less.", "cost": {"wood": 80, "mithril": 10, "moonsilver": 8, "gold": 4000}, "hall": 4, "kind": "grade"},
 	"master_press": {"name": "Master Press", "desc": "A grand old press, kept for show.", "cost": {"wood": 200, "adamant": 20, "starglass": 10, "gold": 12000}, "hall": 5, "kind": "master"},
-	"card_cutter": {"name": "Cutting Table", "desc": "Cuts printed sheets into cards, ready in the Finished Cards bin.", "cost": {"wood": 15, "stone": 5}, "hall": 1, "kind": "cut", "rate": 8.0},
+	"card_cutter": {"name": "Card Cutter", "desc": "Cuts printed sheets into cards, ready in the Finished Cards bin.", "cost": {"wood": 15, "stone": 5}, "hall": 1, "kind": "cut", "rate": 8.0},
 	"paper_mill": {"name": "Paper Vat", "desc": "Turns fiber into paper. The first step of every card.", "cost": {"wood": 15, "stone": 5}, "hall": 1, "kind": "paper", "rate": 9.0},
 	"ink_vat": {"name": "Ink Mill", "desc": "Grinds pigments into cyan, magenta, yellow and black ink.", "cost": {"stone": 15, "wood": 5}, "hall": 1, "kind": "ink", "rate": 7.0},
 	"goods_rack": {"name": "Goods Rack", "desc": "Sells sleeves, binders, playmats and packs alongside your cards.", "cost": {"wood": 40, "ingot": 2}, "hall": 2, "kind": "rack", "rate": 45.0, "appeal": 3},
@@ -1013,7 +1006,7 @@ func side_of(type: String) -> String:      # 0.90.0: not static: BUILDINGS is a 
 	## Where a fixture may stand: "front" (the shop floor), "back" (the back room) or "any" (decor and floor coverings).
 	if FRONT.has(type): return "front"
 	return "any" if BUILDINGS[type].kind in ["decor", "road"] else "back"
-const BUILD_ORDER := ["road", "cobble", "fence", "hedge", "oak", "blossom", "crates", "brazier", "stone_marker", "training_yard", "cottage", "craft_table", "smelter", "tannery", "loom", "card_press", "card_cutter", "well", "bench", "flowerbed", "kitchen", "library", "storehouse", "paper_mill", "ink_vat", "foil_stamp", "holo_printer", "grading_desk", "master_press", "market_stall", "bargain_bin", "window_display", "goods_rack", "singles_binder", "snack_bar", "deck_table", "trade_counter", "preorder_desk", "vending_machine", "cellar_hatch", "sleeve_cutter", "pack_sealer", "lamp", "townhouse", "binder_bench", "appraisal_desk", "restoration_table", "mat_loom", "mail_desk", "type_desk", "auction_block", "alchemist", "tavern", "museum", "fountain", "hero_statue"]
+const BUILD_ORDER := ["road", "cobble", "fence", "hedge", "oak", "blossom", "crates", "brazier", "stone_marker", "training_yard", "cottage", "craft_table", "smelter", "tannery", "loom", "card_press", "card_cutter", "well", "bench", "flowerbed", "kitchen", "library", "storehouse", "paper_mill", "ink_vat", "grading_desk", "master_press", "market_stall", "bargain_bin", "window_display", "goods_rack", "singles_binder", "snack_bar", "deck_table", "trade_counter", "preorder_desk", "vending_machine", "cellar_hatch", "sleeve_cutter", "pack_sealer", "lamp", "townhouse", "binder_bench", "appraisal_desk", "restoration_table", "mat_loom", "mail_desk", "type_desk", "auction_block", "alchemist", "tavern", "museum", "fountain", "hero_statue"]
 const DECOR_SIZE := {"well": [1, 1], "lamp": [1, 1], "bench": [2, 1], "flowerbed": [2, 1], "fountain": [3, 1], "hero_statue": [2, 2], "road": [1, 1], "cobble": [1, 1], "fence": [1, 1], "hedge": [1, 1], "oak": [1, 1], "blossom": [1, 1], "crates": [1, 1], "stone_marker": [1, 1], "brazier": [1, 1], "training_yard": [1, 1]}
 const DECOR_PROP := {"hedge": "bush_green", "oak": "tree_oak0", "blossom": "tree_blossom0", "crates": "crate", "stone_marker": "standing_stone", "brazier": "torch", "training_yard": "dummy"}
 const TINTS := [["Natural", Color(1, 1, 1)], ["Warm", Color(1.0, 0.9, 0.78)], ["Cool", Color(0.82, 0.92, 1.0)], ["Mossy", Color(0.86, 1.0, 0.84)], ["Rose", Color(1.0, 0.86, 0.9)], ["Dusk", Color(0.84, 0.8, 0.96)], ["Honey", Color(1.0, 0.84, 0.58)], ["Sea", Color(0.68, 0.86, 0.94)], ["Ember", Color(1.0, 0.7, 0.6)], ["Ash", Color(0.8, 0.78, 0.76)]]      # 0.93.0: four more paints, added at the end so saved choices keep their colour
@@ -1031,7 +1024,7 @@ const JOURNAL := [
 	["foe", "Collect some essence", "Follow the gold mark out the North Gate and beat an enemy for essence. On the way, cut trees for wood, rocks for stone, grass for fiber."],
 	["press", "Make paper", "Store your finds at the Stock hatch (E): stations use stock. Build a Paper Vat in the back room (B) and make paper (F)."],
 	["blank", "Make ink", "Build an Ink Mill. Grind woad, berries, marigold and soot into the four inks."],
-	["card", "Make your first card", "Imbue paper with essence at the Imbuing Altar, then build a Card Press and a Cutting Table to print it and cut it."],
+	["card", "Make your first card", "Imbue paper with essence at the Imbuing Altar, then build a Card Press and a Card Cutter to print it and cut it."],
 	["sell", "Make a sale", "Send the card to storage from the Finished Cards bin. Display it in a case, flip the sign to OPEN, and serve."],
 	["cave", "Go underground", "Find a cave or a dungeon and go in. Enemies below drop more essence. Bring potions."],
 	["five", "Make five more", "Bring home five more essence and make a card from each."],
@@ -1039,7 +1032,7 @@ const JOURNAL := [
 	["hall2", "Grow the business", "Press H for the shop menu and expand the shop."],
 	["deck", "Build a deck", "Open your cards (C). Put four in your deck."],
 	["dungeon", "Clear a dungeon", "Each region's last zone has a dungeon. Beat the boss at its end."],
-	["travel", "See the world", "Set foot in three more zones to the north. A region boss's map opens the next region: give it to a blimp pilot."],
+	["travel", "See the world", "Set foot in three more zones to the north. A region boss carries the plans for the way over the barrier into the next region."],
 	["study", "Fund a study", "Place Study Shelves and pay for a study."],
 	["bounty", "Take a bounty", "Finish a job from the Heroes' Guild on the square."],
 	["duel", "Play the Ring", "Sit down at a table in the Gilded Hand, the tavern on the square."],
@@ -1051,7 +1044,7 @@ const JOURNAL := [
 ]
 
 ## Each goal again in a few words: the one thing to do now. This is the line that stays at the left of the screen.
-const JOURNAL_NOW := ["Take the North Gate out of town. Beat an enemy", "Put your finds in Stock, then build a Paper Vat", "Build an Ink Mill and grind all four inks", "Build a Card Press and a Cutting Table", "Empty the Finished Cards bin, then display the card",
+const JOURNAL_NOW := ["Take the North Gate out of town. Beat an enemy", "Put your finds in Stock, then build a Paper Vat", "Build an Ink Mill and grind all four inks", "Build a Card Press and a Card Cutter", "Empty the Finished Cards bin, then display the card",
 	"Go underground: a cave or a dungeon", "Make five more cards", "Hire someone in the shop menu (H)", "Expand the shop in the shop menu (H)", "Put four cards in your deck (C)",
 	"Beat the boss at the end of a dungeon", "Find three more zones", "Place Study Shelves and pay for a study", "Finish a job for the Heroes' Guild", "Play a regular at the Gilded Hand",
 	"Fill your deck and enter the Copper Cup", "Find a Mythic card", "Recover six relics from zone bosses", "Grow the shop into a Factory", "Open the Vault on the Sealed Isle"]

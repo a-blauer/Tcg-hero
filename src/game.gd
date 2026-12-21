@@ -176,14 +176,14 @@ func toggle_fullscreen() -> void:
 # ------------------------------------------------------------------ new / save / load
 func fresh_player() -> Dictionary:
 	## A tamer who has just walked in: what a joiner starts with in someone else's game.
-	return {"x": 0.0, "y": 0.0, "hp": 100.0, "level": 1, "xp": 0, "weapon": "sword", "owned": ["sword"], "wlv": {"sword": 1}, "perks": [], "deck": [0, 0, 0, 0, 0, 0, 0, 0], "bag": {"items": {"potion": 2}, "packs": [], "grades": {}}}
+	return {"x": 0.0, "y": 0.0, "hp": 100.0, "level": 1, "xp": 0, "weapon": "sword", "owned": ["sword"], "wlv": {"sword": 1}, "perks": [], "deck": [0, 0, 0, 0, 0, 0, 0, 0], "bag": {"items": {"potion": 2}, "packs": []}}
 
 const OLD_KIT := {"wood": 40, "stone": 25, "fiber": 12, "berries": 8, "woad": 6, "marigold": 8, "soot": 6, "potion": 2, "food": 20}      # what a new shop used to be handed; the tests still start from it
 func new_game(town_name: String, biome: String, seed_: int, slot_: int) -> void:
 	slot = slot_
 	state = {"version": SAVE_VERSION, "seed": seed_, "town_name": town_name, "start_biome": biome, "time": DB.DAY_LEN * DB.DAY_START / 24.0 + 1.0, "day": 1, "gold": 60,
 		"items": {}, "line": [], "q": {},      # nothing to build or print with: wood, stone, fiber and pigments all come from the islands
-		"player": {"x": 0.0, "y": 0.0, "hp": 100.0, "level": 1, "xp": 0, "weapon": "sword", "owned": ["sword"], "wlv": {"sword": 1}, "perks": [], "deck": [0, 0, 0, 0, 0, 0, 0, 0], "bag": {"items": {"potion": 2}, "packs": [], "grades": {}}},
+		"player": {"x": 0.0, "y": 0.0, "hp": 100.0, "level": 1, "xp": 0, "weapon": "sword", "owned": ["sword"], "wlv": {"sword": 1}, "perks": [], "deck": [0, 0, 0, 0, 0, 0, 0, 0], "bag": {"items": {"potion": 2}, "packs": []}},
 		"essences": [], "packs": [], "creatures": [], "cards": [], "codex": {}, "buildings": [], "crew": [], "shop_open": false, "hall_level": 1, "hall": [0, 0], "towns": {}, "seen": {},
 		"journal": 0, "next_uid": 1, "stats": {"kills": 0, "tamed": 0, "pressed": 0, "sold": 0, "earned": 0, "bred": 0, "duels": 0, "duel_wins": 0, "raids": 0, "caves": 0, "dungeons": 0, "bounties": 0, "chests": 0, "bosses": 0}, "saved_at": 0, "play_time": 0.0,
 		"relics": [], "studies": [], "ngplus": 0, "renown": 0, "tips": [], "raid_day": 0, "folk": [], "duel_day": {}, "ended": false, "boons": {"hp": 0, "mana": 0, "crit": 0, "atk": 0}, "poi": {}, "bounties": [], "bounty_day": 0, "mount": 0, "roads": [], "decor_store": {}, "decor93": true, "facade": {}, "finish": {}}
@@ -262,8 +262,24 @@ func _retire_market90() -> void:
 	if int(mk.get("crier", -1)) == int(state.get("day", 0)): state.gold += Coin.q(60 + 40 * rep_rank()); back.append("today's town crier")
 	for k in ["front", "crier", "happy"]: mk.erase(k)
 	if not back.is_empty(): tip("market90", "Refunded: %s. Your sign now puts up banners and lights." % ", ".join(back))
+const FINISH_STATIONS := {"foil_stamp": {"wood": 40, "ingot": 10, "gilt_leaf": 6, "gold": 300}, "holo_printer": {"wood": 60, "steel": 12, "prism_glass": 8, "gold": 1500}}
+func _retire_finish() -> void:
+	## 1.5.0: the Foil Stamp and the Holo Printer are gone: a card comes out of the altar stamped or holographic by chance. One in a save is
+	## taken out and what it cost comes back in full; whoever worked at it is free.
+	var gone: Array = state.buildings.filter(func(b): return FINISH_STATIONS.has(String(b.type)))
+	if gone.is_empty(): return
+	for b in gone:
+		var cost: Dictionary = FINISH_STATIONS[String(b.type)]
+		for k in cost:
+			if k == "gold": state.gold = int(state.gold) + Coin.q(int(cost[k]))
+			else: state.items[k] = int(state.items.get(k, 0)) + int(cost[k])
+		for h in state.get("crew", []):
+			if String(h.get("post", "")) == str(int(b.uid)): h["post"] = ""
+	state.buildings = state.buildings.filter(func(b): return not FINISH_STATIONS.has(String(b.type)))
+	tip("finish150", "Cards now come out stamped or holo by chance. Your finishing stations were refunded.")
 func _retire_fixtures() -> void:
 	_retire_market90(); _retire_signs(); _old_charts(); _old_unlocks(); _own_chests(); _no_gatherers()
+	_retire_finish()
 	_no_offers()                                                       # 0.90.0
 	## 0.63.0: the Workbench is no longer part of the game (a Sleeve Cutter makes sleeves, and soot is gathered). One in a save is taken out
 	## and what it cost is given back in full; whoever worked at it is free.
@@ -296,10 +312,39 @@ func _old_staff() -> void:
 	if not state.has("staff"): state["shop_open"] = true
 	state["crew"] = []; state.erase("staff"); add_hands(min(had, pop_cap()))
 
+func _fix_150(d: Dictionary) -> void:
+	## 1.5.0: no more magic logs or magic paper, and paper and ink are no longer kept by grade. Whatever a save holds of them becomes the plain
+	## thing (a magic log is pulp for a sheet, so a sheet), and a card printed on magic paper is simply a card. Run on every load: it does nothing twice.
+	var stores: Array = [d.get("items", {})]
+	if d.has("player") and d.player is Dictionary:
+		stores.append((d.player as Dictionary).get("bag", {}).get("items", {}))
+		for c in (d.player as Dictionary).get("chests", []): stores.append((c as Dictionary).get("items", {}))
+	for st in stores:
+		if not (st is Dictionary): continue
+		for t in range(1, 5):
+			for k in ["mlog%d" % t, "mpaper%d" % t]:
+				if st.has(k): st["paper"] = int(st.get("paper", 0)) + int(st[k]); st.erase(k)
+	d.erase("grades"); d.erase("use"); d.erase("magic_paper")
+	if not (d.get("maps", []) as Array).is_empty():                    # a region map not yet handed in: the region is simply open
+		var ch: Array = (d.get("charts", []) as Array).duplicate()
+		for r in d.maps:
+			if not ch.has(int(r)): ch.append(int(r))
+		d["charts"] = ch; d["maps"] = []
+	for b in d.get("buildings", []):
+		if b is Dictionary and DB.MODEL_FIRST.has(String(b.get("type", ""))): b["lvl"] = maxi(int(b.get("lvl", 1)), int(DB.MODEL_FIRST[String(b.type)]))
+	if d.has("player") and d.player is Dictionary:                     # the grades the bag and the chests kept of what they held
+		if (d.player as Dictionary).get("bag", null) is Dictionary: (d.player.bag as Dictionary).erase("grades")
+		for ch in (d.player as Dictionary).get("chests", []):
+			if ch is Dictionary: (ch as Dictionary).erase("grades")
+	for c in d.get("cards", []):
+		if c is Dictionary: (c as Dictionary).erase("magic")
+	for e in d.get("line", []):
+		if e is Dictionary and (e as Dictionary).has("c"): (e.c as Dictionary).erase("magic")
 func _migrate(d: Dictionary) -> void:
 	d["gold"] = Coin.down(int(d.get("gold", 0)) + 5)                  # 0.49.1: the purse holds whole gold (tens underneath): an older save's is rounded to the nearest
 	if d.has("profs") and d.has("player") and not (d.player as Dictionary).has("profs"): d.player["profs"] = d.profs; d.player["prof_perks"] = d.get("prof_perks", [])      # 0.48.0: a profession is each tamer's own
 	d.erase("profs"); d.erase("prof_perks")
+	_fix_150(d)
 	## Brings a save from the previous release up to date: everything that did not exist yet starts empty.
 	if int(d.get("version", 1)) >= SAVE_VERSION: return
 	var from_v := int(d.get("version", 1))
@@ -430,7 +475,6 @@ func add(id: String, n: int, quiet := true) -> int:
 		n = Coin.q(n); state.gold += n; changed.emit(); return n
 	var have := count(id); var room: int = max(0, item_cap() - have) if n > 0 else 99999
 	var got: int = min(n, room) if n > 0 else n
-	if DB.Q_ITEMS.has(id): grades(id)                                   # paper and ink are kept by grade: what comes from anywhere but your own bench is counted as plain
 	state.items[id] = max(0, have + got)
 	if not quiet and got > 0: toast.emit("+%d %s" % [got, DB.ITEMS[id][0]], id)
 	changed.emit(); return got
@@ -458,10 +502,9 @@ func pay(cost: Dictionary, own := false) -> bool:
 ## What you pick up, buy or are handed goes in your own bag. The shop works from its stock (state.items and state.packs): stations, staff, building and
 ## upgrades draw only on that. You put things away at the stock shelves in the back room, or from any station's window.
 func bag() -> Dictionary:
-	if not state.player.has("bag"): state.player["bag"] = {"items": {}, "packs": [], "grades": {}}
+	if not state.player.has("bag"): state.player["bag"] = {"items": {}, "packs": []}
 	var b: Dictionary = state.player.bag
-	for k in ["items", "grades"]:
-		if not b.has(k): b[k] = {}
+	if not b.has("items"): b["items"] = {}
 	if not b.has("packs"): b["packs"] = []
 	return b
 func carried(id: String) -> int: return int(bag().items.get(id, 0))
@@ -551,27 +594,13 @@ func withdraw_gold(n: int) -> int:
 	var v: int = mini(Coin.q(n), Coin.down(int(state.gold)))
 	if v <= 0: return 0
 	state.gold -= v; state.player["purse"] = purse() + v; Net.record_now(); changed.emit(); return v
-func bag_grades(id: String) -> Array:
-	## Paper and ink you carry keep the grade they were made at, as in the stock. What you bought or picked up is plain.
-	var b := bag()
-	if not b.grades.has(id): b.grades[id] = [0, 0, 0, 0, 0, 0]
-	var l: Array = b.grades[id]; var sum := 0
-	for g in range(1, 6): sum += int(l[g])
-	var n := carried(id)
-	if sum < n: l[int(DB.BOUGHT_Q)] = int(l[int(DB.BOUGHT_Q)]) + n - sum
-	elif sum > n:
-		var over := sum - n
-		for g in range(1, 6):
-			var t := mini(over, int(l[g])); l[g] = int(l[g]) - t; over -= t
-	return l
 func bag_add(id: String, n: int, quiet := true) -> int:
 	## Into your bag (or out of it, with a negative number). Returns how many there was room for.
 	if id == "gold": return add(id, n)
 	var had := carried(id); var got: int = mini(n, bag_room(id)) if n > 0 else maxi(n, -had)
 	if got == 0: return 0
 	bag().items[id] = had + got
-	if DB.Q_ITEMS.has(id): bag_grades(id)
-	if int(bag().items[id]) <= 0: bag().items.erase(id); bag().grades.erase(id)
+	if int(bag().items[id]) <= 0: bag().items.erase(id)
 	if not quiet and got > 0: toast.emit("+%d %s" % [got, DB.ITEMS[id][0]], id)
 	if got > 0 and not DB.KEEP.has(id): tip("stock", "Store materials at the Stock hatch in your shop.")
 	changed.emit(); return got
@@ -591,21 +620,13 @@ func deposit(id: String, n := -1) -> int:
 	## From your bag into the shop's stock: all you carry of it, or n. Returns how many went in (the stock may be full).
 	var want: int = carried(id) if n < 0 else mini(n, carried(id)); var moved: int = mini(want, maxi(0, item_cap() - count(id)))
 	if moved <= 0: return 0
-	if DB.Q_ITEMS.has(id):
-		var from := bag_grades(id); var to := grades(id); var left := moved
-		for g in [5, 4, 3, 2, 1]:
-			var t := mini(left, int(from[g])); from[g] = int(from[g]) - t; to[g] = int(to[g]) + t; left -= t
 	state.items[id] = count(id) + moved; bag().items[id] = carried(id) - moved
-	if int(bag().items[id]) <= 0: bag().items.erase(id); bag().grades.erase(id)
+	if int(bag().items[id]) <= 0: bag().items.erase(id)
 	Net.record_now(); changed.emit(); return moved
 func withdraw(id: String, n: int) -> int:
-	## From the shop's stock into your bag. Returns how many came out. Paper and ink come out roughest first, and keep their grade.
+	## From the shop's stock into your bag. Returns how many came out.
 	var moved: int = mini(mini(n, count(id)), bag_room(id))
 	if moved <= 0: return 0
-	if DB.Q_ITEMS.has(id):
-		var from := grades(id); var to := bag_grades(id); var left := moved
-		for g in [1, 2, 3, 4, 5]:
-			var t := mini(left, int(from[g])); from[g] = int(from[g]) - t; to[g] = int(to[g]) + t; left -= t
 	state.items[id] = count(id) - moved; bag().items[id] = carried(id) + moved
 	Net.record_now(); changed.emit(); return moved
 # ------------------------------------------------------------------ 0.74.0: the chests upstairs: one in each bedroom, for whatever you want kept out of the shop's stock
@@ -618,38 +639,22 @@ func _own_chests() -> void:
 func chest(i: int) -> Dictionary:
 	## 0.79.0: a chest's contents are each player's own (kept with the player): playing together, two people at the same chest see their own things, and nothing can be taken twice.
 	_own_chests()
-	while (state.player.chests as Array).size() <= i: state.player.chests.append({"items": {}, "grades": {}})
+	while (state.player.chests as Array).size() <= i: state.player.chests.append({"items": {}})
 	return state.player.chests[i]
 func chest_count(i: int, id: String) -> int: return int(chest(i).items.get(id, 0))
-func _chest_grades(i: int, id: String) -> Array:
-	## Paper and ink keep their grade in a chest, as they do in your bag and in the stock.
-	var c := chest(i)
-	if not c.grades.has(id): c.grades[id] = [0, 0, 0, 0, 0, 0]
-	var l: Array = c.grades[id]; var sum := 0
-	for g in range(1, 6): sum += int(l[g])
-	if sum < chest_count(i, id): l[int(DB.BOUGHT_Q)] = int(l[int(DB.BOUGHT_Q)]) + chest_count(i, id) - sum
-	return l
 func chest_put(i: int, id: String, n := -1) -> int:
 	## From your bag into a chest: all you carry of it, or n. Returns how many went in.
 	var want: int = carried(id) if n < 0 else mini(n, carried(id)); var moved: int = mini(want, maxi(0, int(DB.CHEST_CAP) - chest_count(i, id)))
 	if moved <= 0: return 0
-	if DB.Q_ITEMS.has(id):
-		var from := bag_grades(id); var to := _chest_grades(i, id); var left := moved
-		for g in [5, 4, 3, 2, 1]:
-			var t := mini(left, int(from[g])); from[g] = int(from[g]) - t; to[g] = int(to[g]) + t; left -= t
 	chest(i).items[id] = chest_count(i, id) + moved; bag().items[id] = carried(id) - moved
-	if int(bag().items[id]) <= 0: bag().items.erase(id); bag().grades.erase(id)
+	if int(bag().items[id]) <= 0: bag().items.erase(id)
 	Net.record_now(); changed.emit(); return moved
 func chest_take(i: int, id: String, n := -1) -> int:
 	## From a chest into your bag, as far as the bag has room.
 	var want: int = chest_count(i, id) if n < 0 else mini(n, chest_count(i, id)); var moved: int = mini(want, bag_room(id))
 	if moved <= 0: return 0
-	if DB.Q_ITEMS.has(id):
-		var from := _chest_grades(i, id); var to := bag_grades(id); var left := moved
-		for g in [5, 4, 3, 2, 1]:
-			var t := mini(left, int(from[g])); from[g] = int(from[g]) - t; to[g] = int(to[g]) + t; left -= t
 	chest(i).items[id] = chest_count(i, id) - moved; bag().items[id] = carried(id) + moved
-	if int(chest(i).items[id]) <= 0: chest(i).items.erase(id); chest(i).grades.erase(id)
+	if int(chest(i).items[id]) <= 0: chest(i).items.erase(id)
 	Net.record_now(); changed.emit(); return moved
 func essence_room() -> int: return maxi(0, int(DB.ESSENCE_STOCK) - (state.get("packs", []) as Array).size())
 func deposit_essence() -> int:
@@ -786,8 +791,8 @@ func value_of(inst: Dictionary, grade := "echo") -> int:
 	return int(round(v))
 
 func card_value(card: Dictionary) -> int:
-	if card.has("spell"): return int(round(float(spell_value(String(card.spell))) * (1.0 + magic_of(card))))        # a spell or utility proof: what the finished card sells for
-	var v := value_of(card, String(card.get("grade", "living"))) * float(card.get("bonus", 1.0)) * (1.0 + magic_of(card))      # 0.65.0: printed on magic paper
+	if card.has("spell"): return int(round(float(spell_value(String(card.spell)))))        # a spell or utility proof: what the finished card sells for
+	var v := value_of(card, String(card.get("grade", "living"))) * float(card.get("bonus", 1.0))
 	if String(card.get("finish", "")) != "": v *= float(DB.FINISH[card.finish][1])       # foil or holographic
 	if int(card.get("slab", 0)) > 0: v *= float(DB.SLAB[int(card.slab)])                 # graded and sealed
 	v *= 1.0 + vintage(card)                                                           # laid down in the cellar
@@ -970,13 +975,17 @@ func mat_source(k: String) -> String:
 		if DB.CLOTHS[t] == k: return "weave the thread of its plants at your Loom."
 	return ""
 
-func can_finish(card: Dictionary, fin: String) -> bool:
-	var has := String(card.get("finish", "")); return has == "" if fin == "foil" else has != "holo"
-
-func apply_finish(card: Dictionary, fin: String) -> bool:
-	## Stamp a card in foil, or lay a prism film over it. One piece of the material each time.
-	if not can_finish(card, fin) or not pay({String(DB.FINISH[fin][2]): 1}): return false
-	card["finish"] = fin; state.stats["finished"] = int(state.stats.get("finished", 0)) + 1; changed.emit(); return true
+func roll_finish(card: Dictionary, strength: int) -> void:
+	## 1.5.0: a card can come out of the altar stamped in gold or holographic, by chance: the rarer the essence, the likelier. It is worth more for good.
+	var g := maxi(0, strength - 1)
+	var holo := float(DB.FINISH_ODDS.holo[0]) + float(DB.FINISH_ODDS.holo[1]) * g; var foil := float(DB.FINISH_ODDS.foil[0]) + float(DB.FINISH_ODDS.foil[1]) * g
+	if finish_force != "": card["finish"] = finish_force
+	else:
+		var r := rng.randf()
+		if r < holo: card["finish"] = "holo"
+		elif r < holo + foil: card["finish"] = "foil"
+	if card.has("finish"): state.stats["finished"] = int(state.stats.get("finished", 0)) + 1
+var finish_force := ""          # for tests and pictures: every card imbued comes out with this finish ("foil" or "holo"), or "" for chance
 
 func grade_card(card: Dictionary) -> int:
 	## Send a card for grading: it comes back sealed, with a number on it. A mint card never grades below 8.
@@ -1133,12 +1142,12 @@ func reprint(key: String, n := 1) -> Array:
 		for k in state.packs.size():
 			if int(state.packs[k].g) == int(e.g) and String(state.packs[k].b) == best_b: at = k; break
 		if at < 0: break
-		var used: Dictionary = state.packs[at]; state.packs.remove_at(at); var pp := take_paper(); var pq: float = pp[0]
+		var used: Dictionary = state.packs[at]; state.packs.remove_at(at); take_paper()
 		if hall_has(6) and rng.randf() < ARCHIVE_KEEP: state.packs.append({"b": used.b, "g": int(used.g)})
 		var card := key_card(key); var bonus := (1.1 if has_study("press") else 1.0) * (1.15 if has_relic("volcanic") else 1.0)
 		card.merge({"uid": uid(), "stall": false, "show": false, "bonus": snappedf(bonus if not card.has("spell") else 1.0, 0.01), "mint": false, "art": rng.randi() % 10000, "reprint": true, "ess": [String(used.b), int(used.g)]}, true)
-		if int(pp[1]) > 0: card["magic"] = int(pp[1])
-		line().append({"c": card, "st": 0, "qs": [pq, 0.0, 0.0, 0.0]}); state.stats.pressed += 1; state.stats["reprints"] = int(state.stats.get("reprints", 0)) + 1
+		card.erase("finish"); roll_finish(card, int(used.g))
+		line().append({"c": card, "st": 0, "qs": [PLAIN_Q, PLAIN_Q, 0.0, 0.0]}); state.stats.pressed += 1; state.stats["reprints"] = int(state.stats.get("reprints", 0)) + 1
 		out.append(card); note("opened")
 	if not out.is_empty(): tip("proof", "A proof. Print it at the Card Press, then cut it."); changed.emit()
 	return out
@@ -1297,11 +1306,9 @@ func isle_order() -> Array:
 	if bl.has(st) and bl[0] != st: var at := bl.find(st); bl[at] = bl[0]; bl[0] = st
 	return bl
 func isle_gate(b: String) -> String:
-	## Why the blimp will not fly to a zone, or "" if it will: it flies only to a station you have found on foot. ("walk": the first zone has no station, it is at the city's gate.)
+	## Why the blimp will not fly to a zone, or "" if it will: it flies only to a station you have found on foot.
 	if not DB.BIOMES.has(b): return ""
-	if isle_order().find(b) == 0: return "walk"
-	if not region_open(region_of(b)): return "region"                # 0.69.0: across the sea: the pilot needs that region's map first
-	return "" if town(b).get("station", false) or zone_index(b) % 3 == 0 else "station"
+	return "" if station_found(b) else "station"                       # 1.5.0: one land: any zone whose station you have walked up to
 
 func codex_count() -> int:
 	var n := 0
@@ -1420,13 +1427,13 @@ func imbue_cards(biome: String, strength: int, n: int) -> Array:
 			var got_s: Array = imbue_spells(biome, strength, 1)
 			if got_s.is_empty(): break
 			out.append(got_s[0]); continue
-		state.packs.remove_at(at); var pp := take_paper(); var pq: float = pp[0]
+		state.packs.remove_at(at); take_paper()
 		if hall_has(6) and rng.randf() < ARCHIVE_KEEP: state.packs.append({"b": biome, "g": strength})      # the Archive: this one's essence is kept
 		var inst := _imbue_roll(biome, strength)
 		var bonus := (1.1 if has_study("press") else 1.0) * (1.15 if has_relic("volcanic") else 1.0)
 		var card := {"uid": uid(), "sp": inst.sp, "v": int(inst.v), "mods": inst.mods.duplicate(), "lvl": int(inst.lvl), "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": snappedf(bonus, 0.01), "mint": false, "art": rng.randi() % 10000}
-		if int(pp[1]) > 0: card["magic"] = int(pp[1])
-		line().append({"c": card, "st": 0, "qs": [pq, 0.0, 0.0, 0.0]})
+		roll_finish(card, strength)
+		line().append({"c": card, "st": 0, "qs": [PLAIN_Q, PLAIN_Q, 0.0, 0.0]})
 		card["ess"] = [biome, strength]
 		if not printed(card.sp, int(card.v)): just_found[int(card.uid)] = true; log_found(mkey(card))      # 1.0.2: the first of its kind: the reveal calls it out
 		state.stats.pressed += 1; state.stats["opened"] = int(state.stats.get("opened", 0)) + 1; mark_seen(card.sp, card.v); mark_owned(card.sp); mark_printed(card.sp, int(card.v)); out.append(card); note("opened")
@@ -1442,84 +1449,25 @@ func line() -> Array:
 	if not state.has("line"): state["line"] = []
 	return state.line
 func line_at(st: int) -> Array: return line().filter(func(e): return int(e.st) == st)
-func grades(id: String) -> Array:
-	## Paper and each ink are kept by how well they were made: [unused, rough, plain, good, fine, pristine], so many of each.
-	## It always adds up to what is in stock: what was bought or picked up is plain, and what was spent elsewhere comes off the grade in use.
-	if not state.has("grades"): state["grades"] = {}
-	var fresh: bool = not state.grades.has(id)
-	if fresh: state.grades[id] = [0, 0, 0, 0, 0, 0]
-	var l: Array = state.grades[id]; var have := count(id); var sum := 0
-	for g in range(1, 6): sum += int(l[g])
-	if sum < have:
-		var g0 := clampi(int(round(float(state.get("q", {}).get(id, DB.BOUGHT_Q)))), 1, 5) if fresh else int(DB.BOUGHT_Q)      # a save from before stock was kept by grade: all of it at the grade it had blended to
-		l[g0] = int(l[g0]) + have - sum
-	elif sum > have:
-		var over := sum - have; var first := lot_pick(id, l)
-		for g in ([first] if first > 0 else []) + [1, 2, 3, 4, 5]:
-			var t := mini(over, int(l[g])); l[g] = int(l[g]) - t; over -= t
-			if over <= 0: break
-	return l
-func lot_pick(id: String, l: Array = []) -> int:
-	## The grade of paper or ink that will be used next: the one you chose, if there is any of it; otherwise the finest in stock. 0 if there is none.
-	if l.is_empty(): l = grades(id)
-	var want := int(state.get("use", {}).get(id, 0))
-	if want >= 1 and want <= 5 and int(l[want]) > 0: return want
-	for g in [5, 4, 3, 2, 1]:
-		if int(l[g]) > 0: return g
-	return 0
-func set_lot(id: String, g: int) -> void:
-	## Choose which grade of a material to use: 0 for the finest there is.
-	if not state.has("use"): state["use"] = {}
-	state.use[id] = g; changed.emit()
-func magic_on() -> bool: return bool(state.get("magic_paper", true))      # whether the press reaches for magic paper before plain (the Card Press has the switch)
-func magic_sheets() -> int:
-	var n := 0
-	for t in range(1, 5): n += count("mpaper%d" % t)
-	return n
-func magic_logs() -> int:
-	var n := 0
-	for t in range(1, 5): n += count("mlog%d" % t)
-	return n
-func magic_log_tier() -> int:
-	## The best magic log in stock (1 to 4), or 0 if there is none.
-	for t in [4, 3, 2, 1]:
-		if count("mlog%d" % t) > 0: return t
-	return 0
-func paper_ready() -> int: return count("paper") + (magic_sheets() if magic_on() else 0)      # the sheets the press can use as things stand
-func take_paper() -> Array:
-	## One sheet for the press: [how fine it is, how magic it is (0 plain, 1 to 4)]. The best magic paper goes first, if the press is set to use it.
-	if magic_on():
-		for t in [4, 3, 2, 1]:
-			if count("mpaper%d" % t) > 0: state.items["mpaper%d" % t] = count("mpaper%d" % t) - 1; return [DB.MAGIC_Q, t]
-	return [take_lot("paper", 1), 0]
-func magic_of(card: Dictionary) -> float: return float(DB.MAGIC_PAPER[clampi(int(card.get("magic", 0)), 0, 4)])
-func pulp_magic() -> int:
-	## The Paper Vat's next sheet, if there is a magic log to make it from: the log is used and a sheet of magic paper of its rarity is laid. Returns the rarity, or 0.
-	var t := magic_log_tier()
-	if t == 0: return 0
-	state.items["mlog%d" % t] = count("mlog%d" % t) - 1; state.items["mpaper%d" % t] = count("mpaper%d" % t) + 1
-	state.stats["magic_sheets"] = int(state.stats.get("magic_sheets", 0)) + 1; return t
-func take_lot(id: String, n: int) -> float:
-	## Uses n of a material: from the grade you chose, then the finest of what is left. Returns how fine what was used was, on average.
-	var l := grades(id); var left := mini(n, count(id)); var qsum := 0.0; var took := 0
-	while left > 0:
-		var g := lot_pick(id, l)
-		if g == 0: break
-		var t := mini(left, int(l[g])); l[g] = int(l[g]) - t; left -= t; took += t; qsum += float(g) * t
-	state.items[id] = count(id) - took
-	return qsum / float(took) if took > 0 else DB.BOUGHT_Q
-func q_of(id: String) -> float:
-	## How fine the paper or ink that will be used next is, 1 to 5.
-	var g := lot_pick(id); return float(g) if g > 0 else DB.BOUGHT_Q
-func add_made(id: String, n: int, q: float) -> int:
-	## Adds what a station made, at the quality it was made at. Returns how many there was room for.
+func paper_ready() -> int: return count("paper")
+func take_paper() -> void:
+	## 1.5.0: one sheet for the press. Paper is paper: how well it was made decides how many sheets came of the work, not how good they are.
+	state.items["paper"] = count("paper") - 1
+func take_lot(id: String, n: int) -> void:
+	## Uses n of a material from the shop's stock.
+	state.items[id] = maxi(0, count(id) - n)
+func add_made(id: String, n: int) -> int:
+	## Adds what a station made. Returns how many there was room for.
 	var have := count(id); var got: int = mini(n, maxi(0, item_cap() - have))
 	if got > 0:
-		var l := grades(id); var g := clampi(int(round(q)), 1, 5); l[g] = int(l[g]) + got; state.items[id] = have + got
+		state.items[id] = have + got
 		if id == "paper": state.stats["sheets"] = int(state.stats.get("sheets", 0)) + got; flag("press")
 		elif DB.INKS.has(id): state.stats["ground"] = int(state.stats.get("ground", 0)) + got; flag("blank")
 	return got
-func tier(b: Dictionary) -> int: return clampi(int(b.get("lvl", 1)), 1, 5)
+func tier(b: Dictionary) -> int: return clampi(int(b.get("lvl", 1)), first_model(String(b.get("type", ""))), 5)
+func first_model(type: String) -> int: return int(DB.MODEL_FIRST.get(type, 1))      # 1.5.0: the Card Cutter starts at its second model (the knife and rule is gone)
+func model_no(b: Dictionary) -> int: return tier(b) - first_model(String(b.type)) + 1      # which model this is, as the player counts them
+func model_count(b: Dictionary) -> int: return model_max(b) - first_model(String(b.type)) + 1
 func best_tier(type: String) -> int:
 	var t := 0
 	for b in state.buildings:
@@ -1581,12 +1529,12 @@ func mill_pick(b: Dictionary) -> String:
 		var ps := pigments_for(String(k))
 		if not ps.is_empty() and count(k) < low: low = count(k); best = String(ps[0])
 	return best
-func grind(b: Dictionary, pig: String, q_bonus := 0.0, mult := 1) -> int:
-	## Grinds one unit of a pigment into its ink. Returns how much ink came of it.
+func grind(b: Dictionary, pig: String, _unused := 0.0, mult := 1, more := 0) -> int:
+	## Grinds one unit of a pigment into its ink: its usual yield, mult times over, and more besides. Returns how much ink came of it.
 	if pig == "" or count(pig) < 1: return 0
 	var ink := String(DB.PIGMENT[pig][0])
 	if count(ink) >= item_cap(): return 0
-	state.items[pig] = count(pig) - 1; return add_made(ink, ink_yield(pig, b) * mult, minf(5.0, float(tier(b)) + q_bonus))
+	state.items[pig] = count(pig) - 1; return add_made(ink, ink_yield(pig, b) * mult + more)
 func logo_ink() -> Dictionary:
 	## What printing your mark on the back of a card takes: by how big you drew it and in what colours.
 	return Logo.ink(Logo.of(state))
@@ -1620,14 +1568,13 @@ func imbue_spells(biome: String, strength: int, n: int) -> Array:
 		for k in state.packs.size():
 			if state.packs[k].b == biome and int(state.packs[k].g) == strength: at = k; break
 		if at < 0: break
-		state.packs.remove_at(at); var pp := take_paper(); var pq: float = pp[0]; var id := _spell_roll(strength)
+		state.packs.remove_at(at); take_paper(); var id := _spell_roll(strength)
 		if hall_has(6) and rng.randf() < ARCHIVE_KEEP: state.packs.append({"b": biome, "g": strength})
 		var card := {"uid": uid(), "spell": id, "sp": String(DB.species.keys()[0]), "v": spell_rarity(id), "mods": [], "lvl": 1, "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "art": 0}
-		if int(pp[1]) > 0: card["magic"] = int(pp[1])
-		card["ess"] = [biome, strength]
+		card["ess"] = [biome, strength]; roll_finish(card, strength)
 		if not spell_found(id): just_found[int(card.uid)] = true; log_found("s:" + id)
 		mark_spell_found(id)
-		line().append({"c": card, "st": 0, "qs": [pq, 0.0, 0.0, 0.0]}); state.stats.pressed += 1; out.append(card); note("opened")
+		line().append({"c": card, "st": 0, "qs": [PLAIN_Q, PLAIN_Q, 0.0, 0.0]}); state.stats.pressed += 1; out.append(card); note("opened")
 	if not out.is_empty():
 		tip("proof", "A proof. Print it at the Card Press, then cut it.")
 		out.sort_custom(func(a, c): return spell_value(a.spell) < spell_value(c.spell)); changed.emit()
@@ -1693,9 +1640,10 @@ func print_next(b: Dictionary, q_bonus := 0.0) -> Dictionary:
 	## Prints the next proof this press has ink for. Returns its line entry, or {}.
 	var e := next_proof(b)
 	if e.is_empty(): return {}
-	var c := ink_cost(e.c, b); var qsum := 0.0; var n := 0; var free := thrift(b)
-	for k in c: qsum += (q_of(k) if free else take_lot(k, int(c[k]))) * int(c[k]); n += int(c[k])      # each ink from the grade chosen for it
-	e.qs[1] = snappedf(qsum / maxf(1.0, float(n)), 0.01); e.qs[2] = minf(5.0, float(tier(b)) + q_bonus); e.st = 1; e.erase("first")
+	var c := ink_cost(e.c, b)
+	if not thrift(b):
+		for k in c: take_lot(k, int(c[k]))
+	e.qs[1] = PLAIN_Q; e.qs[2] = minf(5.0, float(tier(b)) + q_bonus); e.st = 1; e.erase("first")
 	state.stats["printed"] = int(state.stats.get("printed", 0)) + 1; changed.emit(); return e
 func cut_next(b: Dictionary, q_bonus := 0.0) -> Dictionary:
 	## Cuts the next printed sheet down into a card, and it is yours. Returns the card, or {}.
@@ -1704,12 +1652,12 @@ func cut_next(b: Dictionary, q_bonus := 0.0) -> Dictionary:
 		if int(e.st) != 1: continue
 		e.qs[3] = minf(5.0, float(tier(b)) + q_bonus); line().erase(e); return _finish(e)
 	return {}
+const PLAIN_Q := 3.0              # 1.5.0: paper and ink are sound: how well they were made decides how much came of the work, not how good it is
 func card_quality(qs: Array) -> int:
-	## A card is as good as the work in it: its paper, its ink, its printing and its cutting, taken together.
-	var s := 0.0
-	for v in qs: s += float(v)
-	return clampi(int(floor(s / 4.0 + 0.5)), 1, 5)
-# ---- 0.61.1: the Finished Cards bin. A card fresh off the Cutting Table waits in the bin in the back room: nothing puts it in a case, a pack
+	## A card is as good as its printing and its cutting, taken together. (Paper and ink count for nothing since 1.5.0.)
+	if qs.size() < 4: return 3
+	return clampi(int(floor((float(qs[2]) + float(qs[3])) / 2.0 + 0.5)), 1, 5)
+# ---- 0.61.1: the Finished Cards bin. A card fresh off the Card Cutter waits in the bin in the back room: nothing puts it in a case, a pack
 # or the bargain bin until you send it to storage, and from the bin it can go straight into your deck instead.
 # ---- 0.61.2: playing together. The cards are everyone's (they are part of the shop), but a deck is each player's own, so a card's place in
 # somebody's deck is written on the card itself ("decked": whose). Without that, the host's staff could put on sale a card that a joiner had
@@ -1762,7 +1710,7 @@ func line_flush() -> int:
 	var n := 0
 	for e in line().duplicate():
 		var qs: Array = e.qs
-		if int(e.st) == 0: qs[1] = DB.BOUGHT_Q; qs[2] = float(maxi(1, best_tier("card_press")))
+		if int(e.st) == 0: qs[1] = PLAIN_Q; qs[2] = float(maxi(1, best_tier("card_press")))
 		qs[3] = float(maxi(1, best_tier("card_cutter"))); line().erase(e); _finish(e, false); n += 1
 	return n
 func quality_word(card: Dictionary) -> String: return String(DB.QUALITY[int(card.q)]) if card.has("q") else ""
@@ -2005,9 +1953,59 @@ func _old_unlocks() -> void:
 			if int(DB.BUILDINGS[id].hall) <= int(state.hall_level) and int(state.get("day", 1)) > 1: un.append(id)
 			elif (state.get("routes", []) as Array).has(b): un.append(id)
 	state["unlocks"] = un
+# ---- 1.5.0: one land. The regions are no longer islands across the sea: a barrier lies between each region and the next, and you build your
+# own way over it with a contraption made at the Crafting Table, from plans the boss of the region's last zone carries. A way once built stays.
+const CROSSINGS := {2: {"item": "rope_bridge", "name": "Rope Bridge", "barrier": "the Wide River", "verb": "Lay a rope bridge across the river",
+		"cost": {"wood": 40, "cloth": 6, "ingot": 4, "gold": 500}, "built": "A rope bridge over the Wide River"},
+	5: {"item": "climbing_rig", "name": "Climbing Rig", "barrier": "the Sheer Cliffs", "verb": "Fix a rope ladder up the cliffs",
+		"cost": {"wood": 30, "silk": 6, "steel": 6, "gold": 1500}, "built": "A rope ladder up the Sheer Cliffs"},
+	8: {"item": "cooling_charge", "name": "Cooling Charge", "barrier": "the Lava Flow", "verb": "Throw a cooling charge on the lava",
+		"cost": {"salt": 20, "sunweave": 4, "mithril": 6, "gold": 3000}, "built": "A crust of cooled lava over the flow"}}
+func station_found(b: String, si := -1) -> bool:
+	## Whether you have found one of a zone's blimp stations on foot (si -1: any of them). The first station's old flag counts for it.
+	if not DB.BIOMES.has(b): return true
+	var tw := town(b); var l: Array = tw.get("stations", [])
+	if si < 0: return bool(tw.get("station", false)) or l.has(true)
+	if si == 0 and bool(tw.get("station", false)): return true
+	return si < l.size() and bool(l[si])
+func find_station(b: String, si: int) -> bool:
+	## Marks one of a zone's stations found. Returns true if it was new.
+	if station_found(b, si): return false
+	var tw := town(b); var l: Array = (tw.get("stations", []) as Array).duplicate()
+	while l.size() < 3: l.append(false)
+	l[si] = true; tw["stations"] = l
+	if si == 0: tw["station"] = true
+	changed.emit(); return true
+func stations_found(b: String) -> Array:
+	var out := []
+	for si in 3:
+		if station_found(b, si): out.append(si)
+	return out
+func crossing_boss(k: int) -> String: return String(DB.ZONE_ORDER[k])                  # the zone whose boss carries the plans for barrier k
+func crossing_known(k: int) -> bool: return (state.get("routes", []) as Array).has(crossing_boss(k))
+func crossings() -> Array: return state.get("crossings", [])
+func crossing_why(k: int) -> String:
+	## Why the contraption for barrier k cannot be made at the Crafting Table now, or "".
+	if not crossing_known(k): return "Beat %s, the boss of %s, for the plans." % [String(DB.ISLE_BOSS_NAME[crossing_boss(k)]), String(DB.BIOME[crossing_boss(k)].name)]
+	if not can_pay(CROSSINGS[k].cost, true): return rare_hint(CROSSINGS[k].cost) if rare_hint(CROSSINGS[k].cost) != "" else "You are short of something it takes."
+	return ""
+func craft_crossing(k: int) -> bool:
+	if crossing_why(k) != "" or not pay(CROSSINGS[k].cost, true): return false
+	bag_add(String(CROSSINGS[k].item), 1); state.stats["crafted"] = int(state.stats.get("crafted", 0)) + 1; changed.emit(); return true
+func build_crossing(k: int, x: int) -> bool:
+	## Uses the contraption you carry to build a way over barrier k at column x. Returns false if you have none.
+	var item := String(CROSSINGS[k].item)
+	if carried(item) <= 0: return false
+	bag_add(item, -1); var l: Array = crossings().duplicate(); l.append({"k": k, "x": x}); state["crossings"] = l
+	state.stats["crossings"] = int(state.stats.get("crossings", 0)) + 1; changed.emit(); return true
 func charts() -> Array: return state.get("charts", [])                                 # 0.69.0: the regions whose map a blimp pilot has been given (1 to 3)
 func maps_held() -> Array: return state.get("maps", [])                               # maps dropped by region bosses and not yet handed to a pilot
-func region_open(r: int) -> bool: return r <= 0 or charts().has(r)                     # the first region is home ground; each other opens when a pilot has its map
+func region_open(r: int) -> bool:
+	## The first region is home ground; each other is open once you have set foot in it (1.5.0: on foot, over the barrier, not by a pilot's map).
+	if r <= 0 or charts().has(r): return true
+	for i in range(r * 3, mini(r * 3 + 3, DB.ZONE_ORDER.size())):
+		if town(String(DB.ZONE_ORDER[i])).get("found", false): return true
+	return false
 func give_maps() -> Array:
 	## Hand every map you carry to the pilot. Returns the regions it opened.
 	var got := []; var ch: Array = charts().duplicate()
@@ -2018,11 +2016,12 @@ func give_maps() -> Array:
 		var first := String(DB.ZONE_ORDER[int(r) * 3]); town(first)["station"] = true      # the pilot knows the way to the region's first station now
 	if not got.is_empty(): changed.emit()
 	return got
-func earn_map(biome: String) -> int:
-	## A region boss falls: its map of the next region, unless you already have it or have given it in. Returns the region, or 0.
-	var r := region_of(biome) + 1
-	if not is_gate(biome) or r > 3 or charts().has(r) or maps_held().has(r): return 0
-	var m: Array = maps_held().duplicate(); m.append(r); state["maps"] = m; return r
+func earn_map(_biome: String) -> int: return 0      # 1.5.0: no maps: a region boss carries the plans for the way over the next barrier (CROSSINGS)
+func crossing_of_boss(biome: String) -> int:
+	## The barrier whose plans this zone's boss carries, or -1.
+	for k in CROSSINGS:
+		if crossing_boss(k) == biome: return k
+	return -1
 func _old_charts() -> void:
 	## A save from before 0.69.0: every region boss already beaten has had its map handed in.
 	for b in gate_zones():
@@ -2392,7 +2391,7 @@ func post_name(post: String) -> String:
 	var b = station_of(post); return "Resting" if b == null else String(DB.BUILDINGS[b.type].name)
 
 func knack_fits(h: Dictionary, kind: String) -> bool:
-	var at := String(DB.KNACKS[h.knack].at); var k: String = {"paper": "prod", "ink": "prod", "cut": "prod"}.get(kind, kind)      # the vat, the mill and the cutting table are makers' work
+	var at := String(DB.KNACKS[h.knack].at); var k: String = {"paper": "prod", "ink": "prod", "cut": "prod"}.get(kind, kind)      # the vat, the mill and the card cutter are makers' work
 	if kind == "line": return at in ["prod", "press", "any"]          # 0.88.0: Card Production is a maker's and a printer's work
 	return at == k or (at == "any" and kind != "counter")
 
@@ -2429,6 +2428,74 @@ func set_post(h: Dictionary, post: String) -> void:
 		var there: Variant = hand_at(post)
 		if there != null: there["post"] = old; there.erase("at"); there.erase("job")
 	h["post"] = post; h.erase("at"); h.erase("job"); assign_workers(); changed.emit()
+func set_post_for_good(h: Dictionary, post: String) -> void:
+	## The Staff screen: this is their post from now on, not an errand.
+	set_post(h, post); h.erase("home"); h.erase("idle_t")
+
+# ---- 1.5.0: sending someone to a station for now. From a station's window you send any of your staff to work it; they keep their own post
+# ("home") in mind and go back to it by themselves once the station has nothing left for them to do. Whoever was at the station takes their
+# place meanwhile (as on the Staff screen), and goes back to the station when they come home.
+const TASK_IDLE := 4.0                                               # seconds a sent hand waits with nothing to do before going home
+func send_to(h: Dictionary, post: String) -> bool:
+	## Sends a hand to a post for now. Returns false if they cannot go there (Card Production has no room).
+	var old := String(h.post)
+	if post == old: return false
+	if post == "line" and line_room() <= 0: return false
+	if not h.has("home"): h["home"] = old
+	var there: Variant = hand_at(post) if post != "line" else null
+	if there != null and not (there as Dictionary).has("home"): there["home"] = post
+	set_post(h, post); h["idle_t"] = 0.0; _settle_homes(); return String(h.post) == post
+func _settle_homes() -> void:
+	## Anyone back on their own post has no other to go back to.
+	for x in state.get("crew", []):
+		if x.has("home") and String(x.post) == String(x.home): x.erase("home"); x.erase("idle_t")
+func task_done(h: Dictionary) -> bool:
+	## Whether the post a sent hand is on has nothing more for them to do.
+	var p := String(h.post)
+	if p == "line": return line_machines().all(func(m): return not m.get("on", true) or station_blocked(m) != "")
+	var b = station_of(p)
+	return b == null or not b.get("on", true) or station_blocked(b) != ""
+func task_step(dt: float) -> void:
+	for h in state.get("crew", []):
+		if not h.has("home"): continue
+		if String(h.post) == String(h.home): h.erase("home"); h.erase("idle_t"); continue
+		if String(h.home) != "" and String(h.home) != "counter" and String(h.home) != "line" and String(h.home) != "dock" and not String(h.home).begins_with("gather") and station_of(String(h.home)) == null: h.erase("home"); continue      # their own post is gone: they stay
+		h["idle_t"] = float(h.get("idle_t", 0.0)) + dt if task_done(h) else 0.0
+		if float(h.idle_t) >= TASK_IDLE: go_home(h)
+func go_home(h: Dictionary) -> void:
+	var was := post_name(String(h.post)); var home := String(h.get("home", ""))
+	h.erase("home"); h.erase("idle_t")
+	if home == "line" and line_room() <= 0 and String(h.post) != "line": home = ""
+	set_post(h, home); _settle_homes()
+	toast.emit("%s is done at the %s and has gone back to %s." % [String(h.name), was, post_name(home) if home != "" else "resting"], "house")
+func task_words(h: Dictionary) -> String:
+	## What a hand is doing, for a list: their post, and where they go back to if they were sent.
+	var p := String(h.get("post", "")); var s := post_name(p) if p != "" else "Resting"
+	if p == "line": s = "Card Production (%s)" % line_doing(h) if line_machine(h) != null else "Card Production"
+	if h.has("home"): s += ", then back to %s" % (post_name(String(h.home)) if String(h.home) != "" else "resting")
+	return s
+func station_blocked(b: Dictionary) -> String:
+	## Why a station has nothing coming out, in plain words, or "" if it can work.
+	var d: Dictionary = DB.BUILDINGS[b.type]; var r := Jobs.makes(b); var cap := item_cap()
+	if d.kind == "restore":
+		if to_restore().is_empty(): return "Nothing to restore. Customers leave worn cards at the counter."
+		return "" if can_pay(restore_cost()) else "Needs 1 gel and 1 paper for each card."
+	if d.kind == "mail":
+		if not repairs_ready().is_empty(): return ""
+		for o in mail_orders():
+			if mail_match(o, true).size() >= int(o.n): return ""
+		return "No order can be filled with spare duplicates. Fill the others yourself below."
+	if d.kind == "seal": return pack_need_words(true)
+	if d.kind == "press":
+		if line_at(0).is_empty(): return "No proofs waiting. Imbue essence at the Imbuing Altar, or reprint a card."
+		return "" if not next_proof(b).is_empty() else "The next proof needs more %s ink. Grind some at the Ink Mill." % " and ".join(short_ink(b))
+	if d.kind == "cut": return "" if not line_at(1).is_empty() else "No printed sheets waiting to be cut."
+	if d.kind == "ink" and mill_pick(b) == "": return "No pigment to grind. It comes from flowers, berries and burnt stumps."
+	for k in r[1]:
+		if count(k) >= cap: return "Storage full (%d of %d %s). Build Stock Shelves." % [count(k), cap, String(DB.ITEMS[k][0]).to_lower()]
+	for k in r[0]:
+		if count(k) < int(r[0][k]): return "Needs %d %s. You have %d." % [r[0][k], String(DB.ITEMS[k][0]).to_lower(), count(k)]
+	return ""
 
 func best_post(h: Dictionary) -> String:
 	## Where a hand with nothing to do is most use: the counter if nobody minds it, then a station that suits their knack, then any empty station.
@@ -2455,7 +2522,7 @@ func fill_posts() -> int:
 	return n
 
 # ------------------------------------------------------------------ 0.88.0: Card Production
-## The Paper Vat, the Ink Mill, the Card Press and the Cutting Table are no longer posts of their own. Whoever is on Card Production ("line")
+## The Paper Vat, the Ink Mill, the Card Press and the Card Cutter are no longer posts of their own. Whoever is on Card Production ("line")
 ## works the whole of it alone: pulls paper from fiber, grinds inks, imbues paper with the shop's essence, prints the proof, cuts it, and the
 ## card goes into the Finished Cards bin. Each hand is at one machine at a time ("at", the machine's uid, and "job", the step), and no two are
 ## at the same machine at once, so several on it work in parallel. The machine they are at is counted as staffed, and its progress is its own
@@ -2473,7 +2540,7 @@ func line_cap() -> int: return line_machines().size()      # one pair of hands f
 func line_room() -> int: return line_cap() - line_hands().size()
 func line_bare() -> bool: return line_hands().is_empty() and line_machines().any(func(m): return m.get("on", true))
 func line_needs() -> String:
-	## "needs a Card Press and Cutting Table": the machines the line still lacks, or "" with all four.
+	## "needs a Card Press and Card Cutter": the machines the line still lacks, or "" with all four.
 	var miss := []
 	for t in DB.LINE:
 		if not has_building(String(t)): miss.append(String(DB.BUILDINGS[t].name))
@@ -2507,7 +2574,7 @@ func _line_short_pig() -> String:
 				var ps := pigments_for(String(k))
 				if not ps.is_empty(): return String(ps[0])
 	return ""
-func _line_paper_ok(b: Dictionary) -> bool: return magic_log_tier() > 0 or (can_pay(paper_use(b)) and count("paper") < item_cap())
+func _line_paper_ok(b: Dictionary) -> bool: return can_pay(paper_use(b)) and count("paper") < item_cap()
 func _line_pick(taken: Dictionary) -> Array:
 	## The most pressing step with a free machine for it, as [step, machine, pigment]: finish what is furthest along first, so a card goes through
 	## from start to end before the next is begun; then stock up on paper and ink. [] if there is nothing to do.
@@ -2585,9 +2652,9 @@ func line_step(dt: float) -> void:
 					var tl: Array = state.get("staff_rp", [0, 0]); tl[1 if k.begins_with("s:") else 0] = int(tl[1 if k.begins_with("s:") else 0]) + 1; state["staff_rp"] = tl
 			"ink": grind(b, String(h.get("pig", "")), 0.0, 2 if has_fit(b, "double") and rng.randf() < 0.2 else 1)
 			"paper":
-				if pulp_magic() == 0 and can_pay(paper_use(b)) and count("paper") < item_cap():
+				if can_pay(paper_use(b)) and count("paper") < item_cap():
 					if not thrift(b): pay(paper_use(b))
-					add_made("paper", 2 if has_fit(b, "double") and rng.randf() < 0.2 else 1, float(tier(b)))
+					add_made("paper", 2 if has_fit(b, "double") and rng.randf() < 0.2 else 1)
 func line_doing(h: Dictionary) -> String:
 	## What a hand on Card Production is doing, in a few words: "printing Leafling". "" if nothing.
 	match String(h.get("job", "")):
@@ -2620,7 +2687,7 @@ func line_status() -> String:
 		if line_doing(h) != "": return line_doing(h)
 	return line_why()
 func _line_posts() -> void:
-	## A save from before 0.88.0: whoever was posted to the vat, the mill, the press or the cutting table is on Card Production now.
+	## A save from before 0.88.0: whoever was posted to the vat, the mill, the press or the card cutter is on Card Production now.
 	for h in state.get("crew", []):
 		var b = station_of(String(h.get("post", "")))
 		if b != null and on_line(b): h["post"] = "line"
@@ -3534,12 +3601,12 @@ func ops_tick() -> Array:
 		match kind:
 			"gather":
 				state.gold -= Coin.q(run); var rg := gather_region(id); var haul := gather_haul(rg, per, rng); var ks: Array = haul.keys(); ks.sort_custom(func(a, b): return int(haul[a]) > int(haul[b]))
-				for k in ks: crates().append({"what": k, "n": int(haul[k]), "q": 0, "from": String(l.name)})
+				for k in ks: crates().append({"what": k, "n": int(haul[k]), "from": String(l.name)})
 				news.append("%s brought in %d things from %s." % [String(l.name), per, String(DB.REGION[rg]).replace("The ", "the ")])
-			"paper": state.gold -= Coin.q(run); crates().append({"what": "paper", "n": per, "q": lvl, "from": String(l.name)}); news.append("%s sent %d paper." % [String(l.name), per])
+			"paper": state.gold -= Coin.q(run); crates().append({"what": "paper", "n": per, "from": String(l.name)}); news.append("%s sent %d paper." % [String(l.name), per])
 			"ink":
 				state.gold -= Coin.q(run)
-				for ink in ["ink_c", "ink_m", "ink_y", "ink_k"]: crates().append({"what": ink, "n": per, "q": lvl, "from": String(l.name)})
+				for ink in ["ink_c", "ink_m", "ink_y", "ink_k"]: crates().append({"what": ink, "n": per, "from": String(l.name)})
 				news.append("%s sent %d of each ink." % [String(l.name), per])
 			"print":
 				# 0.61.1: the Essence Cultivator (it was the Print Works, which reprinted cards without essence). Its people go out to the zones
@@ -3581,7 +3648,7 @@ func unload_crate(c: Dictionary) -> int:
 	if String(c.what) == "cards":
 		for card in c.cards: state.cards.append(card); state.stats["made"] = int(state.stats.get("made", 0)) + 1
 		crates().erase(c); changed.emit(); return (c.cards as Array).size()
-	var got := add_made(String(c.what), int(c.n), float(c.q))
+	var got := add_made(String(c.what), int(c.n))
 	if got >= int(c.n): crates().erase(c)
 	elif got > 0: c["n"] = int(c.n) - got
 	if got > 0: changed.emit()
@@ -3609,7 +3676,7 @@ func unload_crates() -> int:
 		if String(c.what) == "cards":
 			for card in c.cards: state.cards.append(card); state.stats["made"] = int(state.stats.get("made", 0)) + 1
 			done += 1; continue
-		var got := add_made(String(c.what), int(c.n), float(c.q))
+		var got := add_made(String(c.what), int(c.n))
 		if got >= int(c.n): done += 1
 		else:
 			if got > 0: c["n"] = int(c.n) - got
@@ -3926,6 +3993,7 @@ func eat(at_home := true, id := "") -> bool:
 var _dock_t := 0.0
 func sim_buildings(dt: float, boost_uid: int) -> void:
 	dock_step(dt)                                                    # the crates by the door are carried in one at a time by whoever is on Deliveries
+	task_step(dt)                                                    # 1.5.0: someone sent to a station goes back to their own work once it has none
 	# (0.81.0: no gathering by staff: see the Gathering Company)
 	assign_workers()
 	feed_staff()                                                     # 0.76.0: a meal a day each, taken from the stock as soon as there is one
@@ -3980,14 +4048,13 @@ func sim_buildings(dt: float, boost_uid: int) -> void:
 			"paper":
 				if not works: continue
 				var pu := paper_use(b)
-				if magic_log_tier() == 0 and (not can_pay(pu) or count("paper") >= cap): b.prog = min(float(b.get("prog", 0.0)), 0.0); continue
+				if not can_pay(pu) or count("paper") >= cap: b.prog = min(float(b.get("prog", 0.0)), 0.0); continue
 				b.prog = float(b.get("prog", 0.0)) + dt * speed / (float(d.rate) * float(DB.PACE.station))
 				while b.prog >= 1.0:
 					b.prog -= 1.0
-					if pulp_magic() > 0: continue                              # a magic log in stock is pulped first: one log, one sheet of magic paper
 					if not can_pay(pu) or count("paper") >= cap: b.prog = 0.0; break
 					if not thrift(b): pay(pu)
-					add_made("paper", 2 if has_fit(b, "double") and rng.randf() < 0.2 else 1, float(tier(b)))
+					add_made("paper", 2 if has_fit(b, "double") and rng.randf() < 0.2 else 1)
 			"ink":
 				if not works: continue
 				if mill_pick(b) == "": b.prog = min(float(b.get("prog", 0.0)), 0.0); continue

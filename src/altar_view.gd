@@ -89,10 +89,6 @@ static func build(win, body: VBoxContainer, altar: Dictionary) -> void:
 	var pt := TextureRect.new(); pt.texture = DB.icon("paper"); pt.custom_minimum_size = Vector2(16, 16); pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; pt.size_flags_vertical = Control.SIZE_SHRINK_CENTER; prr.add_child(pt)
 	var pl := _lbl(("%d paper" % paper) if paper > 0 else "No paper", "Jersey10-Regular", 14, Color(1, 1, 1, 0.62) if paper > 0 else Color("ff8a7a")); pl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; prr.add_child(pl)
 	pl.tooltip_text = "Each imbue takes one sheet of paper. Make it at the Paper Vat." + (("\nYou are carrying %d: store it at the Stock hatch." % G.carried("paper")) if G.carried("paper") > 0 else ""); pl.mouse_filter = Control.MOUSE_FILTER_STOP
-	var ms: int = G.magic_sheets()
-	if ms > 0:
-		var mb := UIKit.button("Magic %s" % ["on" if G.magic_on() else "off"], func(): G.state["magic_paper"] = not G.magic_on(); Sfx.play("ui_click", 0.7); G.changed.emit(); win.rebuild(), "Pill"); mb.toggle_mode = true; mb.set_pressed_no_signal(G.magic_on()); mb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		mb.tooltip_text = "%d magic paper. When on, imbues use it first: those cards are worth 10%% to 50%% more." % ms; pr.add_child(mb)
 	var n_all := mini(paper, (G.state.get("packs", []) as Array).size())
 	var ia := UIKit.button("Imbue all %d" % n_all if n_all > 1 else "Imbue all", func():
 		var got := G.imbue_all_cards()

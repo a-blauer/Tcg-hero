@@ -129,7 +129,7 @@ class Grid extends RefCounted:
 	func _init(world: World, zone: String, i: int) -> void:
 		w = world; b = zone; zi = i
 		var zr: Rect2i = w.zone_rect(i); var hw := int((World.N * 0.5 - 18.0) * PlanScale.K) + 24
-		var up := 24 if i % 3 != 2 else 0; var down := 24 if (i % 3 != 0 and i > 0) else 0      # into the next zone of the same region, never across the sea
+		var up := 24 if i % 3 != 2 else 0; var down := 24 if (i % 3 != 0 and i > 0) else 0      # into the next zone of the same region, never over a barrier
 		ox = int(World.N / 2) - hw; oy = zr.position.y - up
 		W = (2 * hw) / C + 1; H = (zr.size.y + up + down) / C + 1; n = W * H
 		heart = w.centers[b]
@@ -214,7 +214,7 @@ class Grid extends RefCounted:
 	func _build() -> void:
 		kind.resize(n); kind.fill(OPEN); net.resize(n); net.fill(0); dt.resize(n); dt.fill(1e9)
 		g.resize(n); came.resize(n); shut.resize(n); hk.resize(n * 2 + 16); hv.resize(n * 2 + 16)
-		var region_sea := []                                      # the rows of open sea between this region and the next, either side
+		var region_sea := []                                      # the barrier between this region and the next, either side (1.5.0: it was the sea)
 		if zi % 3 == 2 and zi < 11: region_sea.append(zi)
 		if zi % 3 == 0 and zi > 0: region_sea.append(zi - 1)
 		for y in H:
@@ -224,7 +224,7 @@ class Grid extends RefCounted:
 				if tx < wx or tx > ex or ty < 0 or ty >= World.OH: kind[i] = BLOCK; continue
 				var sea := false
 				for k in region_sea:
-					if absf(ty - w.ridge_y(k, float(tx))) <= w.sea_half(k, float(tx)) + 6.0: sea = true
+					if absf(ty - w.ridge_y(k, float(tx))) <= w.barrier_half(k, float(tx)) + 4.0: sea = true      # 1.5.0: a barrier, not the sea: no road crosses it
 				if sea: kind[i] = BLOCK; continue
 				if w.coarse[(ty / 8) * World.CN + tx / 8] == 0: kind[i] = WET      # a pond left to chance
 		for st in _stamps():

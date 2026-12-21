@@ -7,7 +7,7 @@ extends GameWindow
 
 const GROUPS := [["", "All"], ["mat", "Materials"], ["food", "Food"], ["ink", "Ink and paper"], ["made", "Crafted"]]
 const FOOD := ["berries", "meat", "food", "dish1", "dish2", "dish3", "dish4", "wheat", "mushroom", "pumpkin", "coconut", "lotus", "glowcap", "barley", "pear", "chili", "yam", "starfruit", "frostberry"]
-const INK := ["woad", "azurite", "lapis", "madder", "carmine", "marigold", "sulphur", "saffron", "soot", "jet", "paper", "ink_c", "ink_m", "ink_y", "ink_k", "mpaper1", "mpaper2", "mpaper3", "mpaper4", "gilt_leaf", "prism_glass", "moonsilver", "starglass"]
+const INK := ["woad", "azurite", "lapis", "madder", "carmine", "marigold", "sulphur", "saffron", "soot", "jet", "paper", "ink_c", "ink_m", "ink_y", "ink_k", "gilt_leaf", "prism_glass", "moonsilver", "starglass"]
 const MADE := ["sleeves", "binder", "playmat", "potion", "ingot", "steel", "mithril", "adamant", "leather", "scaleleather", "drakeleather", "frostleather", "cloth", "silk", "sunweave", "starweave", "sunthread", "starthread"]
 var group := ""
 var sel := ""                 # the item picked: an item id, "gold" or "essence"

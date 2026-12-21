@@ -97,6 +97,7 @@ func _process(dt: float) -> void:
 		if ending < 0.0 and not over: over = true; finished.emit(result_q)
 	queue_redraw()
 
+static var show_cursor := false   # 1.5.0: the tests' pictures mark the pointer with a red cross
 static var draw_us := 0         # 0.92.0: time spent drawing benches, all told, in microseconds: the tests keep an eye on what a frame of a bench costs
 static var draws := 0
 func _draw() -> void:
@@ -107,6 +108,8 @@ func _draw_bench() -> void:
 	else: room_top()
 	draw_set_transform(O)                                             # from here on, everything is in the bench's own measure
 	paint()
+	if show_cursor:                                                   # for pictures: where the pointer is, so the tool can be seen to sit on it
+		draw_rect(Rect2(mouse.x - 3, mouse.y, 7, 1), Color(1, 0, 0, 0.9)); draw_rect(Rect2(mouse.x, mouse.y - 3, 1, 7), Color(1, 0, 0, 0.9))
 	draw_set_transform(Vector2.ZERO)
 	_light()                                                          # 0.92.0: the lamp's light over it all, the dark at the edges, and the glow of what is hot
 	draw_set_transform(O)

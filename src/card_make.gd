@@ -1,7 +1,7 @@
 class_name CardMake
-## How a card off your own line shows the work that went into it. Each of the four steps leaves its own mark:
-## poor paper is grey and flecked, poor ink is washed out and patchy, poor printing sits off its outlines and blots, and a poor cut leaves the borders uneven.
-## A card carries "qs": [paper, ink, printing, cutting], each 1 to 5. A card with none (one you bought) is drawn sound.
+## How a card off your own line shows the work that went into it: poor printing sits off its outlines and blots, and a poor cut leaves the borders uneven.
+## A card carries "qs": [paper, ink, printing, cutting], each 1 to 5. A card with none (one you bought) is drawn sound. 1.5.0: paper and ink are always
+## sound (how well they were made decides how much came of the work), so only printing and cutting show; a card from before keeps the marks it had.
 ## Nothing here touches the card's name or its numbers: only the stock, the picture and the border.
 
 const STEPS := ["Paper", "Ink", "Printing", "Cutting"]
@@ -18,7 +18,7 @@ static func words(card: Dictionary) -> String:
 	## What the four steps left on this card, a line for each.
 	if not made(card): return ""
 	var out := PackedStringArray()
-	for i in 4: out.append("%s: %s" % [STEPS[i], SAY[i][step(card, i) + 2]])
+	for i in [2, 3]: out.append("%s: %s" % [STEPS[i], SAY[i][step(card, i) + 2]])
 	return "\n".join(out)
 static func _rng(card: Dictionary, salt: int) -> RandomNumberGenerator:
 	var r := RandomNumberGenerator.new(); r.seed = hash([CardArt.seed_of(card), int(card.get("uid", 0)), salt]); return r

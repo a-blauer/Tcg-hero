@@ -434,6 +434,7 @@ func generate(seed_: int) -> void:
 	RoadNet.reset()
 	for b in DB.BIOMES: IslePlan.lay(self, b, 0)                    # each zone's old heart: its river, its landmarks, the camp at the mouth of its dungeon
 	ZonePlan.dress(self, 0)                                         # and the country round each heart, for the zones that have been built out by hand
+	ZonePlan.more_stations(self)                                    # 1.5.0: each zone's other two stations, now its water and rock are known
 	RoadNet.lay(self)                                               # 0.88.0: then every road off the main one, to what is worth a road, before anything is set down beside them
 	for b in DB.BIOMES: IslePlan.lay(self, b, 1)
 	ZonePlan.dress(self, 1)
@@ -444,8 +445,10 @@ func generate(seed_: int) -> void:
 			for tries in 80:
 				var t := Vector2i(rng.randi_range(zr.position.x + 56, zr.end.x - 56), rng.randi_range(zr.position.y + 28, zr.position.y + ZH - 28))
 				if not _land(t) or Vector2(t - c).length() < 22.0 or not walk_ok(t): continue
+				if village_rects.any(func(rc): return (rc as Rect2).grow(3.0).has_point(Vector2(t))): continue      # a village's chests are its own
 				if cleared.has((t.y / 2) * N + t.x / 2) or plan_hit(t, ["water", "lava", "road", "rock"]) or plan_hit(t + Vector2i(0, 2), ["water", "lava", "road", "rock"]) or plan_hit(t + Vector2i(0, -2), ["rock"]): continue
 				if kind != "chest" and not (_land(t + Vector2i(2, 2)) and _land(t + Vector2i(-2, 2)) and _land(t + Vector2i(0, 3))): continue
+				if kind != "chest" and [Vector2i(-4, 0), Vector2i(4, 0), Vector2i(-3, 2), Vector2i(3, 2), Vector2i(0, 3), Vector2i(-3, -1), Vector2i(3, -1)].any(func(o): return plan_hit(t + o, ["road"])): continue      # its pool or plinth keeps off every road
 				var clash := false
 				for dy in range(-10, 11, 5):
 					for dx in range(-10, 11, 5):
@@ -515,7 +518,30 @@ func zone_index(b: String) -> int: return order.find(b)
 func ridge_y(k: int, x: float) -> float:
 	## The middle of ridge k (between zone k and zone k + 1) at a column: it wanders a few rows either side of the line between them.
 	return zone_y0(k) + n_det.get_noise_2d(x * 0.3, k * 173.0 + 31.0) * 15.0
-func sea_half(k: int, x: float) -> float: return 15.0 + n_det.get_noise_2d(x * 0.8, k * 71.0 + 400.0) * 4.0      # half the width of the sea between two regions, at a column
+## 1.5.0: one land from the city to the far north. Where one region ends and the next begins there is no sea any more but a barrier you cross
+## on foot once you have built a way over it: the Wide River (Greenlands to Tidelands), the Sheer Cliffs (Tidelands to Drylands) and the Lava
+## Flow (Drylands to the High Reaches). The boss of each region's last zone carries the plans for what gets you over (see G.CROSSINGS).
+const BARRIER := {2: "river", 5: "cliff", 8: "lava"}
+func barrier_half(k: int, x: float) -> float:
+	## Half the width of the barrier between two regions, at a column.
+	var nz := n_det.get_noise_2d(x * 0.8, k * 71.0 + 400.0)
+	match String(BARRIER.get(k, "")):
+		"river": return 6.0 + nz * 1.5
+		"cliff": return 4.5 + nz * 1.0
+		"lava": return 5.0 + nz * 1.5
+	return 0.0
+func crossed(k: int, x: int) -> bool:
+	## Whether a way has been built over barrier k at this column (each is three tiles wide).
+	if G.state.is_empty(): return false
+	for c in G.state.get("crossings", []):
+		if int(c.k) == k and absi(int(c.x) - x) <= 1: return true
+	return false
+func barrier_at(t: Vector2i) -> int:
+	## Which barrier a tile lies in (2, 5 or 8), or -1.
+	for k in BARRIER:
+		if absi(t.y - zone_y0(k)) > 40: continue
+		if absf(t.y - ridge_y(k, float(t.x))) <= barrier_half(k, float(t.x)): return k
+	return -1
 func _ridge_half(k: int, x: float) -> float: return 5.0 + n_det.get_noise_2d(x * 1.3, k * 71.0 + 400.0) * 2.5
 func pass_tile(k: int) -> Vector2i: return Vector2i(int(PASS_X[k]), roundi(ridge_y(k, float(PASS_X[k]))))
 func gate_tile() -> Vector2i: return CITY_MID + Vector2i(GATE_DX, WALL_DY)      # the North Gate, in the city wall
@@ -550,9 +576,10 @@ func in_city(tx: int, ty: int) -> bool:
 func next_zone(b: String) -> String:
 	var i := order.find(b); return String(order[i + 1]) if i >= 0 and i < 11 else ""
 
-func dock_tile(nm: String) -> Vector2i:
+func dock_tile(nm: String, si := 0) -> Vector2i:
 	## Top-left tile of a blimp mooring: the one on the city square ("home"), a zone's station, or the landing on one of the two small isles.
 	if nm == "home" or nm == "city": return centers["city"] + Vector2i(19, -10)      # 0.55.0: the sky dock has a yard of its own off the north-east corner of the square
+	if stations.has(station_key(nm, si)): return stations[station_key(nm, si)]
 	if stations.has(nm): return stations[nm]
 	if DB.BIOMES.has(nm): return gate_tile() + Vector2i(-1, -9)      # the first zone has no station: its way in is the road from the North Gate
 	return centers[nm] + Vector2i(6, 3)
@@ -1002,17 +1029,31 @@ func home_way(here: String) -> Vector2:
 	## and until then the way you came in (the North Gate, or the pass in the ridge to the south).
 	if here == "city": return shop_door()
 	if not DB.BIOMES.has(here): return dock_pos(here)
-	if stations.has(here) and G.town(here).get("station", false): return dock_pos(here)
+	var best := Vector2.ZERO; var bd := INF                               # 1.5.0: the nearest of the zone's stations you have found
+	for si in G.stations_found(here):
+		if not stations.has(station_key(here, si)): continue
+		var dp := dock_pos(here, si); var dd := dp.distance_to(player.position) if player != null else 0.0
+		if dd < bd: bd = dd; best = dp
+	if bd < INF: return best
 	var i := order.find(here); var t := gate_tile() if i <= 0 else pass_tile(i - 1)
 	return Vector2(t.x * T + 8, t.y * T + 8)
 
-func dock_pos(nm: String) -> Vector2:
-	var t := dock_tile(nm); return Vector2((t.x + 1.5) * T, (t.y + 2.7) * T)
+const STATION_WORDS := ["Landing", "West Field", "East Field"]      # (not "mooring": the house words avoid it)
+static func station_name(b: String, si: int) -> String: return "%s %s" % [String(DB.BIOME[b].name), STATION_WORDS[clampi(si, 0, 2)]]
+static func station_key(b: String, si: int) -> String: return b if si <= 0 else "%s#%d" % [b, si]
+func zone_stations(b: String) -> Array:
+	## The keys of a zone's blimp stations in the stations table, first to third (1.5.0: three in every zone).
+	var out := []
+	for si in 3:
+		if stations.has(station_key(b, si)): out.append(si)
+	return out
+func dock_pos(nm: String, si := 0) -> Vector2:
+	var t := dock_tile(nm, si); return Vector2((t.x + 1.5) * T, (t.y + 2.7) * T)
 
-func arrive(nm: String) -> void:
-	## Step off the blimp on another island.
+func arrive(nm: String, si := 0) -> void:
+	## Step off the blimp at one of a zone's stations (or at home, or on a small isle).
 	if not zone.is_empty(): zone = {}
-	_clear_live(); player.position = _free_near(dock_pos(nm)); player.vel = Vector2.ZERO; player.iframes = 1.5
+	_clear_live(); player.position = _free_near(dock_pos(nm, si)); player.vel = Vector2.ZERO; player.iframes = 1.5
 	_limits(); _update_chunks(true); weather_t = 0.0; G.state.time += DB.DAY_LEN / 48.0      # a flight takes about half an hour of the day
 	var isle: String = "city" if nm == "home" else nm
 	G.flag("travel"); G.changed.emit()
@@ -1176,11 +1217,18 @@ func _tile(x: int, y: int) -> int:
 	elif into > ZH - 34 and i > 0: k = i - 1
 	if k >= 0:
 		var ry := ridge_y(k, x)
-		if k % 3 == 2:
-			var hw := sea_half(k, x)
-			if absf(y - ry) <= hw: _tb = zone_b[i]; return gi.water
-			shore = absf(y - ry) <= hw + 3.5
+		if k % 3 == 2:                                               # 1.5.0: a region's border: a barrier, not the sea
+			var hw := barrier_half(k, x); var dy := absf(y - ry)
 			zi = k + 1 if y < ry else k
+			if dy <= hw:
+				_tb = zone_b[zi]
+				if crossed(k, x): return int({"river": gi.bridge, "cliff": gi.path, "lava": gi.cave_floor}[String(BARRIER[k])])      # a way built over it
+				match String(BARRIER[k]):
+					"river": return gi.water
+					"cliff": return int(rock_g[k])
+					"lava": return gi.lava
+			if String(BARRIER[k]) == "river": shore = dy <= hw + 2.5
+			elif String(BARRIER[k]) == "lava" and dy <= hw + 2.0: _tb = zone_b[zi]; return gi.volcanic      # scorched ground along the flow
 		else: zi = k + 1 if y < ry + n_land.get_noise_2d(x * 2.4, y * 2.4 + 700.0) * 11.0 + n_det.get_noise_2d(x * 6.0, y * 6.0) * 6.0 else k
 	var b := zone_b[zi]; _tb = b
 	if d < 3.5 or shore: return gi.sand
@@ -1970,10 +2018,8 @@ func _damage_prop(i: int, p: Dictionary, shown := false) -> void:
 		if not picked and (kind in ["wood", "stone", "fiber"] or DB.PIGMENT.has(kind)): n += (level_at(pos) - 1) / 3        # the further from home, the more there is in everything
 		if not picked and randf() < DB.TOOL_YIELD * G.tool_grade(): n += 1        # and a better axe or pick shakes one more piece loose now and then
 		var mg := int(p.get("magic", 0))
-		if mg > 0:                                                         # 0.65.0: an enchanted one. A tree gives magic logs of its rarity, or else more wood; anything else always gives more
-			if kind == "wood" and randf() < DB.TREE_LOGS:
-				for j in (2 if randf() < 0.35 else 1): drop_item("mlog%d" % mg, pos + Vector2(randf_range(-8, 8), randf_range(-4, 8)))
-			else: n *= int(DB.NODE_MORE[mg])
+		if mg > 0:                                                         # an enchanted one gives several times as much (1.5.0: a tree too; there are no magic logs)
+			n *= int(DB.NODE_MORE[mg])
 			fx("sparkle", 8, pos + Vector2(0, -8), 0, DB.AURA_COL[mg], 16.0); Sfx.play("seal", 0.6)
 		for j in n: drop_item(kind, pos + Vector2(randf_range(-8, 8), randf_range(-4, 8)), {}, lode)
 		if kind == "wood" and randf() < 0.15: drop_item("fiber", pos)
@@ -2190,9 +2236,11 @@ func route_goal(isle: String) -> Dictionary:
 	if (G.state.get("routes", []) as Array).has(isle):                # the boss is beaten: the road leads on through the pass, until you have walked it
 		var nz := next_zone(isle)
 		if nz == "" or G.town(nz).found: return {}
-		if G.is_gate(isle):                                              # 0.69.0: the next zone is across the sea: the way there is this zone's blimp station
-			var stn: Vector2i = stations.get(isle, Vector2i.ZERO) + Vector2i(1, 4)
-			return {"t": Vector2(stn), "text": ("Give your map to the blimp pilot" if not G.maps_held().is_empty() else "Fly on to %s" % String(DB.BIOME[nz].name)), "short": "Blimp to %s" % String(DB.BIOME[nz].name)}
+		if G.is_gate(isle):                                              # 1.5.0: the next region lies over a barrier: build a way over it where the road ends
+			var k := order.find(isle); var pb := pass_tile(k); var bank := Vector2(pb.x, pb.y + barrier_half(k, float(pb.x)) + 3.0)
+			var cr: Dictionary = G.CROSSINGS.get(k, {}); var nm := String(cr.get("name", "a way over"))
+			var how := ("Cross %s with your %s" % [String(cr.get("barrier", "the barrier")), nm]) if G.carried(String(cr.get("item", ""))) > 0 else ("Make a %s at your Crafting Table" % nm)
+			return {"t": bank, "text": how, "short": "Cross %s" % String(cr.get("barrier", "")).trim_prefix("the ")}
 		var pt := pass_tile(order.find(isle)); return {"t": Vector2(pt), "text": "Walk on north into %s" % String(DB.BIOME[nz].name), "short": "On to %s" % String(DB.BIOME[nz].name)}
 	var m := mouth_of(isle)
 	if m.is_empty():                                                 # 0.68.0: an optional boss: the road leads to its ground, once you are a match for it; before that, to where its zone's enemies hunt
@@ -2247,8 +2295,47 @@ func pass_open(k: int, say := false, tell := true) -> void:
 	if say: G.news.emit("The pass to %s is open." % String(DB.BIOME[order[k + 1]].name), "map"); Sfx.play("ui_open", 0.8)
 	if tell: Net.passes_tell(open_passes())
 
+var barrier_thing := {}             # 1.5.0: the prompt at the bank of a barrier you are standing by
+func _barrier_tick() -> void:
+	## Standing at the edge of a region's barrier, with no way over it here: say what it is and what gets you over, and let you build it.
+	var want := {}
+	if zone.is_empty() and player != null:
+		var tt := tile_of(player.position)
+		for k in BARRIER:
+			if absi(tt.y - zone_y0(k)) > 40: continue
+			var ry := ridge_y(k, float(tt.x)); var hw := barrier_half(k, float(tt.x)); var dy := float(tt.y) - ry
+			if absf(dy) <= hw or absf(dy) > hw + 4.5 or crossed(k, tt.x): continue
+			var spot := Vector2(tt.x * T + 8, (ry + signf(dy) * (hw + 1.2)) * T)
+			want = {"pos": spot, "r": 44.0, "text": barrier_text(k), "cb": _use_barrier.bind(k, tt.x), "barrier": k}
+	if not barrier_thing.is_empty(): town.things.erase(barrier_thing); barrier_thing = {}
+	if not want.is_empty(): barrier_thing = want; town.things.append(want)
+func barrier_text(k: int) -> String:
+	var cr: Dictionary = G.CROSSINGS[k]; var title := String(cr.barrier).trim_prefix("the ").capitalize()
+	if G.carried(String(cr.item)) > 0: return "%s  (uses your %s)" % [String(cr.verb), String(cr.name)]
+	if G.crossing_known(k): return "%s. Make a %s at your Crafting Table to cross." % [title, String(cr.name)]
+	return "%s. %s carries the plans for a way over." % [title, String(DB.ISLE_BOSS_NAME[G.crossing_boss(k)])]
+func _use_barrier(k: int, x: int) -> void:
+	var cr: Dictionary = G.CROSSINGS[k]
+	if not G.build_crossing(k, x): G.toast.emit(barrier_text(k), "lock"); Sfx.play("error"); return
+	lay_crossing(k, x)
+	G.toast.emit("%s. It stays for good." % String(cr.built), "map"); Sfx.play("build"); Sfx.play("confirm", 0.7)
+	fx("sparkle", 14, Vector2(x * T + 8, ridge_y(k, float(x)) * T), 0, Color("f6ecd2"), 30.0)
+	_barrier_tick()
+func lay_crossing(k: int, x: int) -> void:
+	## Puts a way built over barrier k into the ground that is already laid, and draws it again. (Ground laid later reads G.state.crossings.)
+	var hw := barrier_half(k, float(x)) + 1.0; var ry := ridge_y(k, float(x)); var y0 := int(floor(ry - hw)) - 1; var y1 := int(ceil(ry + hw)) + 1
+	for y in range(y0, y1 + 1):
+		for xx in range(x - 1, x + 2):
+			if xx < 0 or xx >= N or y < 0 or y >= OH: continue
+			if cgen[(y >> 4) * CW + (xx >> 4)] != 1: continue
+			if absf(y - ridge_y(k, float(xx))) > barrier_half(k, float(xx)): continue      # only the barrier itself: the banks keep what was laid on them
+			var i := y * N + xx; var g := _tile(xx, y); ground[i] = g
+			solid[i] = 1 if (g == gi.water or g == gi.lava) else (5 if rock_ids.has(g) else 0)      # as the ground was first laid: built over, it is open; taken away (a test), it shuts again
+	rebake(Rect2i(x - 2, y0 - 1, 5, y1 - y0 + 3))
+
 func _poi_tick() -> void:
 	var list: Array = pois if zone.is_empty() else zone.pois
+	_barrier_tick()
 	var pp := player.position
 	pass_t -= 0.35
 	if pass_t <= 0.0: pass_t = 6.0; Net.passes_tell(open_passes())  # said again every few seconds, so whoever joins late hears it
@@ -2293,8 +2380,8 @@ func _poi_tick() -> void:
 			_gate_open(p); G.toast.emit(String(p.get("opened", "The gate is open.")), "map"); Sfx.play("ui_open")
 		if p.kind == "dboss": _boss_room_tick(p, pos, d)
 		if p.kind == "pass" and p.get("shut", false) and (G.state.get("routes", []) as Array).has(String(p.biome)): pass_open(int(p.k), true)
-		if p.kind == "station" and d < 130.0 and not G.town(String(p.biome)).get("station", false):
-			G.town(String(p.biome))["station"] = true; G.news.emit("Blimp station found.", "map"); Sfx.play("confirm", 0.7); G.changed.emit()
+		if p.kind == "station" and d < 130.0 and not G.station_found(String(p.biome), int(p.get("si", 0))):
+			G.find_station(String(p.biome), int(p.get("si", 0))); G.news.emit("Blimp station found: %s." % String(p.get("name", "a blimp station")), "map"); Sfx.play("confirm", 0.7)
 		if p.kind == "rare" and d < 190.0 and poi_day("rare%s" % str(id)) + 3 <= int(G.state.day) and not p.get("out", false) and (not Net.on or Net.mine()):
 			p["out"] = true; var rb = spawn_boss(String(p.sp), G.level_of(String(p.biome)) + 2, pos + Vector2(0, -10), "rare%s" % str(id))
 			if rb != null: rb.inst["title"] = String(p.name)
@@ -2662,8 +2749,8 @@ func boss_fell(c) -> void:
 			done.append(ib); G.state["routes"] = done; G.add_rep(80)
 			var plans: Array = G.boss_unlocks(ib)                          # 0.71.0: the plans it carried: new things to build in the shop
 			if not plans.is_empty(): G.news.emit("New to build: %s." % " and ".join(plans), "hammer")
-			var mr: int = G.earn_map(ib)
-			if mr > 0: G.toast.emit("%s is beaten. It dropped a map of %s. Give it to a blimp pilot." % [String(DB.ISLE_BOSS_NAME[ib]), String(DB.REGION[mr])], "map")
+			var mr: int = G.crossing_of_boss(ib)
+			if mr >= 0: G.toast.emit("%s is beaten. It carried the plans for a %s: make one at your Crafting Table to cross %s." % [String(DB.ISLE_BOSS_NAME[ib]), String(G.CROSSINGS[mr].name), String(G.CROSSINGS[mr].barrier)], "map")
 			elif G.is_gate(ib): G.toast.emit("%s is beaten: %d of 4 region bosses down." % [String(DB.ISLE_BOSS_NAME[ib]), G.gates_down()], "star")
 			else: G.toast.emit("%s is beaten: %d of %d bosses." % [String(DB.ISLE_BOSS_NAME[ib]), done.size(), DB.ISLE_BOSS.size()], "star")
 		else: G.toast.emit("%s is beaten again. It left something behind." % String(DB.ISLE_BOSS_NAME[ib]), "star")

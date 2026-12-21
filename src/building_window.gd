@@ -51,27 +51,7 @@ func makes() -> Array:
 
 func blocked() -> String:
 	## Why nothing is coming out, in plain words, or "" if all is well.
-	var r := makes(); var cap := G.item_cap()
-	if d.kind == "restore":
-		if G.to_restore().is_empty(): return "Nothing to restore. Customers leave worn cards at the counter."      # 0.90.0
-		return "" if G.can_pay(G.restore_cost()) else "Needs 1 gel and 1 paper for each card."
-	if d.kind == "mail":
-		if not G.repairs_ready().is_empty(): return ""                    # 0.90.0: restored repairs to mail back
-		for o in G.mail_orders():
-			if G.mail_match(o, true).size() >= int(o.n): return ""
-		return "No order can be filled with spare duplicates. Fill the others yourself below."
-	if d.kind == "seal":
-		return G.pack_need_words(true)
-	if d.kind == "press":
-		if G.line_at(0).is_empty(): return "No proofs waiting. Imbue essence at the Imbuing Altar, or reprint a card."
-		return "" if not G.next_proof(b).is_empty() else "The next proof needs more %s ink. Grind some at the Ink Mill." % " and ".join(G.short_ink(b))
-	if d.kind == "cut": return "" if not G.line_at(1).is_empty() else "No printed sheets waiting to be cut."
-	if d.kind == "ink" and G.mill_pick(b) == "": return "No pigment to grind. Get it from blue and orange flowers, berries and burnt stumps in the zones."
-	for k in r[1]:
-		if G.count(k) >= cap: return "Storage full (%d of %d %s). Build Stock Shelves." % [G.count(k), cap, String(DB.ITEMS[k][0]).to_lower()]
-	for k in r[0]:
-		if G.count(k) < int(r[0][k]): return "Needs %d %s. You have %d." % [r[0][k], String(DB.ITEMS[k][0]).to_lower(), G.count(k)]
-	return ""
+	return G.station_blocked(b)
 
 func refresh() -> void:
 	if shop != "": _shop_page(); return
@@ -122,7 +102,6 @@ func refresh() -> void:
 		"bounty": _bounty(right)
 		"museum": _museum(right)
 		"gear": _gear(right)
-		"finish": _finish(right, String(d.finish))
 		"grade": _grade(right)
 		"master": _master(right)
 		"tavern": _tavern(right)
@@ -288,7 +267,7 @@ func _flow() -> Array:
 	match String(d.kind):
 		"press":
 			ins = [["blank_card", "%d" % G.line_at(0).size(), "proofs waiting", false, "Proofs waiting to be printed: from the Imbuing Altar, and reprints."]]
-			outs = [["paper", "%d" % G.line_at(1).size(), "printed", false, "Printed sheets waiting at the Cutting Table."]]
+			outs = [["paper", "%d" % G.line_at(1).size(), "printed", false, "Printed sheets waiting at the Card Cutter."]]
 		"cut":
 			ins = [["paper", "%d" % G.line_at(1).size(), "printed sheets", false, "Printed sheets waiting to be cut."]]
 			outs = [["deck", "%d" % int(G.state.stats.get("made", 0)), "cards made", false, "Cards finished so far."]]
@@ -356,7 +335,8 @@ func _crew(left: VBoxContainer) -> void:
 	var wrow := UIKit.hbox(5); cd[1].add_child(wrow)
 	if who != null: wrow.add_child(StaffWindow.face(who, 1))
 	var wl := UIKit.label("Nobody" if who == null else String(who.name), "Warn" if who == null else "Strong"); wl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; wl.clip_text = true; wrow.add_child(wl)
-	var pb := UIKit.button("Change", func(): hud.open(StaffWindow.new(hud)), "Small"); pb.tooltip_text = "Choose who works this station on the Staff screen."; wrow.add_child(pb)
+	if who != null and who.has("home"): wl.tooltip_text = "Here for now, then back to %s." % (G.post_name(String(who.home)) if String(who.home) != "" else "resting"); wl.mouse_filter = Control.MOUSE_FILTER_STOP
+	var sb := _send_btn(); sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; cd[1].add_child(sb)      # under the name, the width of the card: the name keeps its room
 
 func _line_crew(left: VBoxContainer) -> void:
 	## 0.88.0: a machine of the line has no worker of its own. It is worked by Card Production staff: who is at it now, if anyone.
@@ -365,7 +345,13 @@ func _line_crew(left: VBoxContainer) -> void:
 	var wrow := UIKit.hbox(5); cd[1].add_child(wrow)
 	if who != null: wrow.add_child(StaffWindow.face(who, 1))
 	var wl := UIKit.label(("%s is here" % String(who.name)) if who != null else ("%d staff on it" % n if n > 0 else "Nobody on it"), "Strong" if n > 0 else "Warn"); wl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; wl.clip_text = true; wrow.add_child(wl)
-	var pb := UIKit.button("Change", func(): hud.open(StaffWindow.new(hud)), "Small"); pb.tooltip_text = "Choose who is on Card Production on the Staff screen."; wrow.add_child(pb)
+	var sb := _send_btn(); sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; cd[1].add_child(sb)      # under the name, the width of the card: the name keeps its room
+
+func _send_btn() -> Button:
+	## 1.5.0: send someone to work here, from a list that says what each of your staff is doing now.
+	var sb := UIKit.button("Send someone", func(): var hh = hud; var bb := b; hh.close_window(false); hh.open(AssignWindow.new(hh, bb)), "Small")
+	sb.tooltip_text = "Send any of your staff to work here. They go back to their own job when there is nothing left to do." if not G.state.crew.is_empty() else "You have no staff yet. Hire them on the Staff screen."
+	sb.disabled = G.state.crew.is_empty(); return sb
 
 func _prod(r: VBoxContainer) -> void:
 	## A plain workshop: what is in store of what it makes and what it uses.
@@ -391,13 +377,14 @@ func _equipment(left: VBoxContainer) -> void:
 	if nx == "" and not on_line and not G.can_fit(b): return
 	var cd := UIKit.card(2); left.add_child(cd[0]); var v: VBoxContainer = cd[1]; var t := G.tier(b)
 	var head := UIKit.hbox(4); v.add_child(head); head.add_child(UIKit.label("Equipment", "Section")); head.add_child(UIKit.spacer())
-	if on_line: head.add_child(UIKit.label("model %d of 5" % t, "Caption")); head.add_child(UIKit.pips(t, 5, "%s is model %d of 5. It makes %s quality." % [G.model_name(b), t, String(DB.QUALITY[t]).to_lower()]))
+	var qual := String(b.type) in ["card_press", "card_cutter"]          # 1.5.0: only the press and the cutter make better cards on a better model; the vat and the mill just make more, faster
+	if on_line: head.add_child(UIKit.label("model %d of %d" % [G.model_no(b), G.model_count(b)], "Caption")); head.add_child(UIKit.pips(G.model_no(b), G.model_count(b), "%s is model %d of %d.%s" % [G.model_name(b), G.model_no(b), G.model_count(b), (" It makes %s quality." % String(DB.QUALITY[t]).to_lower()) if qual else ""]))
 	if nx == "":
 		if on_line: v.add_child(UIKit.label("This is the best model.", "Caption"))
 	else:
 		var uc := G.model_cost(b); var why := G.model_why(b)
 		var gain: String = {"rack": "More add-on sales.", "appraise": "One more repair a day.", "auction": "One more auction lot a night.", "mail": "Faster, and one more order.", "cellar": "Holds four more cards.", "bin": "Holds more cards.", "snacks": "Snacks sell for 1 gold more.", "decks": "5% more on featured cards.", "tradein": "One more offer a day.", "preorder": "One more order at a time.", "vending": "Three more packs a night."}.get(String(d.kind), "50% faster.")
-		if on_line: gain = "Makes %s quality instead of %s. Staff work it at x%s the speed of the first model. Uses %d%% more materials per item." % [String(DB.QUALITY[t + 1]).to_lower(), String(DB.QUALITY[t]).to_lower(), str(DB.TIER_SPEED[t + 1]), int(round((float(DB.TIER_USE[t + 1]) / float(DB.TIER_USE[t]) - 1.0) * 100.0))]
+		if on_line: gain = ("Makes %s quality instead of %s. " % [String(DB.QUALITY[t + 1]).to_lower(), String(DB.QUALITY[t]).to_lower()] if qual else "") + "Staff work it at x%s the speed of the first model. Uses %d%% more materials per item." % [str(DB.TIER_SPEED[t + 1]), int(round((float(DB.TIER_USE[t + 1]) / float(DB.TIER_USE[t]) - 1.0) * 100.0))]
 		var how: String = String((DB.MODEL_WORK.get(b.type, []) as Array)[int(b.lvl)]) if DB.MODEL_WORK.has(b.type) and int(b.lvl) < (DB.MODEL_WORK[b.type] as Array).size() else ""
 		if how != "": gain = "By hand: %s\n%s" % [how, gain]
 		var crow := UIKit.cost_row(uc)
@@ -547,7 +534,7 @@ func _hall_line(r: VBoxContainer) -> void:
 	## The whole of how a card is made, step by step: what stands at each step, what is waiting there, and what is holding it up.
 	r.add_child(UIKit.section("How cards are made", UIKit.label("%d made so far" % int(G.state.stats.get("made", 0)), "Soft")))
 	var list := UIKit.vbox(2)
-	var wait := {"paper_mill": "%d sheets of %s paper" % [G.count("paper"), String(DB.QUALITY[clampi(int(round(G.q_of("paper"))), 1, 5)]).to_lower()],
+	var wait := {"paper_mill": "%d sheets of paper" % G.count("paper"),
 		"ink_vat": "ink: %d cyan, %d magenta, %d yellow, %d black" % [G.count("ink_c"), G.count("ink_m"), G.count("ink_y"), G.count("ink_k")],
 		"card_press": "%d proofs waiting to be printed" % G.line_at(0).size(), "card_cutter": "%d printed, waiting to be cut" % G.line_at(1).size()}
 	var n := 0
@@ -566,7 +553,7 @@ func _hall_line(r: VBoxContainer) -> void:
 		list.add_child(cd[0])
 	r.add_child(UIKit.fill(list))
 	var later := []
-	for pair in [["foil_stamp", "foil"], ["holo_printer", "holographic finish"], ["grading_desk", "grading"], ["pack_sealer", "sealing packs"]]:
+	for pair in [["grading_desk", "grading"], ["pack_sealer", "sealing packs"]]:
 		later.append("%s (%s)" % [pair[1], "yours" if G.has_building(pair[0]) else ("ready to build" if G.build_lock(pair[0]) == "" else G.build_lock(pair[0]).to_lower())])
 	r.add_child(UIKit.note("Later, from boss plans: %s." % ", ".join(later)))
 
@@ -686,14 +673,12 @@ func _hall_side(l: VBoxContainer) -> void:
 		if nm.length() >= 2: G.state.town_name = nm; G.toast.emit("The shop is now called %s." % nm, "house"); Sfx.play("ui_click"), "Ghost"))
 
 func _stock_row() -> HBoxContainer:
-	## Paper and the four inks: how much of each, and how fine.
+	## Paper and the four inks: how much of each.
 	var row := UIKit.hbox(8); var n := G.count("paper")
-	var pl := UIKit.icon_label("paper", "%d" % n, "" if n > 0 else "Red"); pl.tooltip_text = "Paper: %d sheets. Using %s next." % [n, String(DB.QUALITY[clampi(int(round(G.q_of("paper"))), 1, 5)]).to_lower()]; pl.mouse_filter = Control.MOUSE_FILTER_STOP; row.add_child(pl)
+	var pl := UIKit.icon_label("paper", "%d" % n, "" if n > 0 else "Red"); pl.tooltip_text = "Paper: %d sheets." % n; pl.mouse_filter = Control.MOUSE_FILTER_STOP; row.add_child(pl)
 	for k in DB.INKS:
 		var c := G.count(k); var il := UIKit.icon_label(k, "%d" % c, "" if c > 0 else "Red")
-		il.tooltip_text = "%s: %d. Using %s next." % [String(DB.ITEMS[k][0]), c, String(DB.QUALITY[clampi(int(round(G.q_of(k))), 1, 5)]).to_lower()]; il.mouse_filter = Control.MOUSE_FILTER_STOP; row.add_child(il)
-	var sb := UIKit.button("Choose which to use", func(): var hh = hud; var bb := b; hh.close_window(false); hh.open(StockWindow.new(hh, bb)), "Small")
-	sb.tooltip_text = "Paper and ink are stored by quality. Choose which quality of each to use next."; row.add_child(UIKit.spacer()); row.add_child(sb)
+		il.tooltip_text = "%s: %d." % [String(DB.ITEMS[k][0]), c]; il.mouse_filter = Control.MOUSE_FILTER_STOP; row.add_child(il)
 	return row
 
 func _queue(r: VBoxContainer, st: int, empty: String) -> void:
@@ -736,7 +721,6 @@ func _press_page() -> void:
 		bt.tooltip_text = {"Make cards": "Print the proofs waiting: new cards from the Imbuing Altar, and reprints.", "Reprint": "Reprint cards you have discovered, with the essence each one takes. See what each sells for.", "Proofs": "Every imbued card waiting to be printed.", "Staff and equipment": "Who works the press, and what it is fitted with."}[tk]
 	var who: Variant = G.worker_of(b); var crew_n: int = G.line_hands().size()      # 0.88.0: whoever on Card Production is at the press now
 	pills.add_child(UIKit.spacer())
-	var sb := UIKit.button("Paper and ink", func(): var hh = hud; var bb := b; hh.close_window(false); hh.open(StockWindow.new(hh, bb)), "Small"); sb.tooltip_text = "Paper and ink are stored by quality. Choose which quality of each to use next."; pills.add_child(sb)
 	var lb := UIKit.button("Logo", func(): var hh = hud; var bb := b; hh.close_window(false); hh.open(LogoWindow.new(hh, bb)), "Small"); lb.tooltip_text = "Change the logo printed on the back of every card."; pills.add_child(lb)
 	var st := _state(); var short: String = "Switched off" if not b.get("on", true) else ("No staff" if crew_n == 0 else ("Staff elsewhere" if who == null else ("%s is hungry" % String(who.name) if not G.fed(who) else "%s is %s" % [String(who.name), "imbuing" if String(who.get("job", "")) == "imbue" else "printing"])))
 	var wc := UIKit.chip(short, {"good": "Good", "warn": "Warn", "bad": "Bad", "off": ""}.get(String(st[1]), ""))      # how the press stands, in two or three words; the whole of it when you point at it
@@ -756,7 +740,7 @@ func _press_page() -> void:
 	strip.add_child(UIKit.tile("essence", str(n_ess), "essence", n_ess == 0, "Sealed essence in the shop's stock."))
 	strip.add_child(UIKit.tile("paper", str(paper), "sheets", paper == 0, "Sheets of paper. Each reprint uses one, and each imbue at the altar."))
 	strip.add_child(UIKit.arrow()); strip.add_child(UIKit.tile("blank_card", str(waiting.size()), "proofs", false, "Proofs waiting to be printed. See them all on the Proofs page."))
-	strip.add_child(UIKit.arrow()); strip.add_child(UIKit.tile("deck", str(G.line_at(1).size()), "printed", false, "Printed sheets waiting at the Cutting Table."))
+	strip.add_child(UIKit.arrow()); strip.add_child(UIKit.tile("deck", str(G.line_at(1).size()), "printed", false, "Printed sheets waiting at the Card Cutter."))
 	strip.add_child(UIKit.spacer()); var pv := UIKit.vbox(0); pv.alignment = BoxContainer.ALIGNMENT_CENTER; pv.tooltip_text = "How far along the next proof is, while a worker is assigned."; pv.mouse_filter = Control.MOUSE_FILTER_STOP; strip.add_child(pv)
 	var pl := UIKit.label("", "CaptionLight"); pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; pv.add_child(pl); var bar := UIKit.meter(120, 8); pv.add_child(bar)
 	live.append(func(): var pr := clampf(float(b.get("prog", 0.0)), 0.0, 1.0); bar.value = pr; var wk = G.worker_of(b); pl.text = ("Staff: %s %d%%" % ["reprinting" if String(wk.get("job", "")) == "reprint" else "printing", int(pr * 100.0)]) if wk != null else ("No staff: print by hand" if G.line_hands().is_empty() else "Staff at another machine"))
@@ -963,11 +947,9 @@ func _cut(r: VBoxContainer) -> void:
 func _paper(r: VBoxContainer) -> void:
 	var n := G.count("paper")
 	r.add_child(UIKit.section("In stock"))
-	r.add_child(UIKit.kv("Paper", "%d sheets, %s" % [n, String(DB.QUALITY[clampi(int(round(G.q_of("paper"))), 1, 5)]).to_lower()] if n > 0 else "none"))
-	if G.magic_logs() + G.magic_sheets() > 0:                         # 0.65.0
-		var mk := UIKit.kv("Magic logs, magic paper", "%d waiting, %d sheets" % [G.magic_logs(), G.magic_sheets()]); mk.tooltip_text = "A magic log is pulped before fiber: one log makes one sheet of magic paper of the same rarity."; mk.mouse_filter = Control.MOUSE_FILTER_STOP; r.add_child(mk)
+	r.add_child(UIKit.kv("Paper", "%d sheets" % n if n > 0 else "none"))
 	r.add_child(UIKit.kv("Fiber", "%d" % G.count("fiber")))
-	r.add_child(UIKit.note("The %s makes %s paper. Choose paper at the Card Press." % [G.model_name(b), String(DB.QUALITY[G.tier(b)]).to_lower()]))
+	r.add_child(UIKit.note("Staff pull a sheet at a time. By hand, good work pulls two sheets a batch and great work three."))
 
 func _ink(r: VBoxContainer) -> void:
 	## The four inks, what each is ground from, and which the staff should grind.
@@ -980,7 +962,7 @@ func _ink(r: VBoxContainer) -> void:
 	for k in DB.INKS:
 		var cd := UIKit.card(0); cd[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL; var row := UIKit.hbox(4); cd[1].add_child(row); var sw := ColorRect.new(); sw.color = DB.INK_COL[k]; sw.custom_minimum_size = Vector2(5, 30); row.add_child(sw)
 		var v := UIKit.vbox(0); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(v); var c := G.count(k); var top := UIKit.hbox(4); v.add_child(top)
-		var nl := UIKit.icon_label(k, "%s: %d" % [String(DB.INK_WORD[k]).capitalize(), c], "" if c > 0 else "Red"); nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nl.tooltip_text = "%s: %d%s." % [String(DB.ITEMS[k][0]), c, (", " + String(DB.QUALITY[clampi(int(round(G.q_of(k))), 1, 5)]).to_lower()) if c > 0 else ""]; nl.mouse_filter = Control.MOUSE_FILTER_STOP; top.add_child(nl)
+		var nl := UIKit.icon_label(k, "%s: %d" % [String(DB.INK_WORD[k]).capitalize(), c], "" if c > 0 else "Red"); nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nl.tooltip_text = "%s: %d." % [String(DB.ITEMS[k][0]), c]; nl.mouse_filter = Control.MOUSE_FILTER_STOP; top.add_child(nl)
 		var ps := G.pigments_for(k); var srow := UIKit.hbox(4); var all := []
 		for p in DB.PIGMENT:
 			if String(DB.PIGMENT[p][0]) == k: all.append(String(DB.ITEMS[p][0]).to_lower())
@@ -1464,11 +1446,12 @@ static var craft_tab := "weapons"
 func _at_table() -> bool: return shop == "" and String(b.get("type", "")) == "craft_table"
 func _craft(r: VBoxContainer) -> void:
 	var tabs := UIKit.hbox(2); r.add_child(tabs)
-	for t in [["weapons", "Weapons"], ["armor", "Armor"], ["tools", "Tools"]]:
+	for t in [["weapons", "Weapons"], ["armor", "Armor"], ["tools", "Tools"], ["cross", "Crossings"]]:
 		var tb := UIKit.button(String(t[1]), func(): craft_tab = String(t[0]); rebuild(), "Pill"); tb.toggle_mode = true; tb.set_pressed_no_signal(craft_tab == String(t[0])); tabs.add_child(tb)
 	tabs.add_child(UIKit.spacer()); var nl := UIKit.label("Good work saves materials", "Soft"); nl.tooltip_text = "Good work gives back %d%% of the materials. Great work gives back %d%%." % [int(DB.CRAFT_BACK[1] * 100), int(DB.CRAFT_BACK[2] * 100)]; nl.mouse_filter = Control.MOUSE_FILTER_STOP; tabs.add_child(nl)
 	if craft_tab == "weapons": _forge(r)
 	elif craft_tab == "tools": _tools(r)
+	elif craft_tab == "cross": _crossings(r)
 	else: _gear(r)
 func _tools(r: VBoxContainer) -> void:
 	## The axe and pick: what you carry, and the next grade, made here from metal and wood.
@@ -1482,6 +1465,19 @@ func _tools(r: VBoxContainer) -> void:
 	var mb := UIKit.button("Make", func(): _craft_job(String(nt.name), cost, "tool", func() -> bool: return G.tool_grade() == tg and G.can_pay(cost, true), func() -> bool: return G.craft_tools(), {"grade": tg + 1}), "GoldButton")      # 0.88.0: tools have their own work
 	mb.disabled = not G.can_pay(cost, true); mb.tooltip_text = (G.rare_hint(cost) if G.rare_hint(cost) != "" else "You are short of something it takes.") if mb.disabled else "Every tree and rock falls in fewer blows."; mb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row2.add_child(mb)
 	r.add_child(row2); r.add_child(UIKit.note("Hammer & Tongs sells them too."))
+func _crossings(r: VBoxContainer) -> void:
+	## 1.5.0: what gets you over the barrier between one region and the next. Each is used up when it is built, and what it builds stays.
+	r.add_child(UIKit.note("A barrier lies between each region and the next. Each of these builds a way over one, where you use it, for good."))
+	for k in G.CROSSINGS:
+		var cr: Dictionary = G.CROSSINGS[k]; var known := G.crossing_known(k); var have := G.carried(String(cr.item))
+		var row := UIKit.hbox(5); row.add_child(UIKit.big_icon(String(cr.item) if DB.icons.has(String(cr.item)) else "hammer", 24, not known)); var col := UIKit.vbox(0); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(col)
+		col.add_child(UIKit.label(String(cr.name) if known else "%s (no plans yet)" % String(cr.name), "" if known else "Soft"))
+		col.add_child(UIKit.note("Gets you over %s.%s" % [String(cr.barrier), (" You carry %d." % have) if have > 0 else ""]))
+		if known: col.add_child(UIKit.cost_row(cr.cost, true))
+		var why := G.crossing_why(k)
+		var mb := UIKit.button("Make", func(): _craft_job(String(cr.name), cr.cost, "tool", func() -> bool: return G.crossing_why(k) == "", func() -> bool: return G.craft_crossing(k), {"grade": 1}), "GoldButton")
+		mb.disabled = why != ""; mb.tooltip_text = why if why != "" else "Take it to %s and use it at the edge." % String(cr.barrier); mb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(mb); r.add_child(row)
 func _wares(r: VBoxContainer, shop_id: String) -> void:
 	## What this shop has in today: five pieces for gold, new every morning.
 	r.add_child(UIKit.section("In today", UIKit.label("New pieces every morning", "Soft")))
@@ -1567,25 +1563,6 @@ func _gear(r: VBoxContainer) -> void:
 	r.add_child(UIKit.fill(list))
 	var st := G.set_tier()
 	r.add_child(UIKit.label(("%s set: +%d health and +%d%% attack on top." % [DB.GEAR_TIER[st], int(G.SET_HP) * st, int(G.SET_ATK) * st]) if st > 0 else "Wear a helm, body, gloves and boots of the same grade or better for a set bonus.", "Soft", true))
-
-func _finish(r: VBoxContainer, fin: String) -> void:
-	## Foil and holographic: pick a card, it takes one piece of the material, and it is worth more for good.
-	var info: Array = DB.FINISH[fin]; var mat: String = info[2]; var have: int = G.count(mat)
-	var top := UIKit.hbox(6); r.add_child(top); top.add_child(UIKit.icon_label(mat, "%d %s" % [have, DB.ITEMS[mat][0]]))
-	top.add_child(UIKit.label("One for each card. Pick a card.", "Soft"))
-	if have < 1: r.add_child(UIKit.label("%s The map marks a vein once you have found it." % G.rare_hint({mat: 1}), "Soft", true))
-	var cards: Array = G.state.cards.filter(func(c): return G.can_finish(c, fin)); cards.sort_custom(func(x, y): return G.card_value(x) > G.card_value(y))
-	var g := grid(8)
-	if cards.is_empty(): g.add_child(UIKit.label("No cards left to finish."))
-	for c in cards:
-		var th := CardThumb.new().setup(c, "card", "D" if G.state.player.deck.has(int(c.uid)) else ("S" if c.get("stall", false) else "")); th.disabled = have < 1
-		var before := G.card_value(c); var now_mult: float = float(DB.FINISH[c.finish][1]) if String(c.get("finish", "")) != "" else 1.0
-		th.tooltip_text += "\n%s: worth %s gold after" % [info[0], Coin.s(int(round(before / now_mult * float(info[1]))))]
-		th.pressed.connect(func():
-			if G.apply_finish(c, fin): Sfx.play("paper", 0.6); Sfx.play("coin", 0.4); _show_result(c)
-			else: Sfx.play("error"))
-		g.add_child(th)
-	r.add_child(UIKit.fill(g))
 
 func _grade(r: VBoxContainer) -> void:
 	var have: int = G.count("moonsilver")

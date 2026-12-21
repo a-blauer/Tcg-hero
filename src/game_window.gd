@@ -105,7 +105,7 @@ static func _shell() -> StyleBox: return UIKit.shell_box()
 func _carry() -> void:
 	## While you stand in your shop carrying materials, every window offers to put them away: stations work only from the stock.
 	if _bag_btn == null or G.state.is_empty(): return
-	var mine: bool = (self is BuildingWindow and String(get("shop")) == "" and String((get("b") as Dictionary).get("type", "")) != "town_hall") or self is StockWindow      # windows about the shop's own work; not a sale, a town shop or the stock window itself. 0.90.0: not the hero's book either: its Bag page stores things itself
+	var mine: bool = (self is BuildingWindow and String(get("shop")) == "" and String((get("b") as Dictionary).get("type", "")) != "town_hall")      # windows about the shop's own work; not a sale, a town shop or the stock window itself. 0.90.0: not the hero's book either: its Bag page stores things itself
 	var n: int = G.bag_loose() if (mine and hud != null and hud.world != null and hud.world.in_shop()) else 0
 	_bag_btn.visible = n > 0; _bag_btn.text = "Carrying %d" % n
 	_bag_btn.tooltip_text = "Stations work from the shop's stock. Click to store what you carry."

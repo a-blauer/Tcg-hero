@@ -27,6 +27,9 @@ func _size(name: String, wn) -> void:
 	var r: Rect2 = wn.get_global_rect(); print("SIZE %s %s%s" % [name, str(r), "  SPILL" if (r.position.y < -0.5 or r.end.y > 360.5 or r.position.x < -0.5 or r.end.x > 640.5) else ""])
 	var in_sp: Array = UIKit.spills(wn)
 	if not in_sp.is_empty(): print("TEXT SPILL %s: %s" % [name, "; ".join(in_sp.slice(0, 6))])
+func rich_bag() -> void:
+	G.state.gold = 9999999
+	for k in DB.ITEM_ORDER: G.state.items[k] = 999
 func only_has(k: String) -> bool:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="): return k in a.split("=")[1].split(",")
@@ -101,7 +104,7 @@ func _ready() -> void:
 			var th0: Array = w.town.things.filter(func(t): return t.get("town_shop", "") == hid)
 			th0[0].cb.call(); await wait(0.7); await shot("in_" + hid); w.leave(); await wait(0.4)
 		w.enter_shop(false); await wait(0.3)
-		G.add_made("paper", 4, 1.0); G.add_made("paper", 3, 4.0); G.add_made("ink_c", 6, 3.0); G.add_made("ink_m", 5, 1.0); G.add_made("ink_y", 9, 4.0); G.add_made("ink_k", 30, 3.0); G.state.packs = [{"b": "meadow", "g": 2}, {"b": "meadow", "g": 2}, {"b": "meadow", "g": 3}, {"b": "meadow", "g": 2}]
+		G.add_made("paper", 4); G.add_made("paper", 3); G.add_made("ink_c", 6); G.add_made("ink_m", 5); G.add_made("ink_y", 9); G.add_made("ink_k", 30); G.state.packs = [{"b": "meadow", "g": 2}, {"b": "meadow", "g": 2}, {"b": "meadow", "g": 3}, {"b": "meadow", "g": 2}]
 		G.imbue_cards("meadow", 2, 3); G.imbue_cards("meadow", 3, 1); G.proof_first(G.proofs()[2])
 		var press9 := {"uid": G.uid(), "type": "card_press", "lvl": 1, "fit": [], "x": w.back_rect().position.x + 3, "y": w.back_rect().position.y + 2, "rot": 0}; G.state.buildings.append(press9)
 		hud.open_building(press9); await wait(0.5); await shot("in_press"); print("INSIDE press window ", hud.window.get_global_rect()); hud.close_window(false)
@@ -112,8 +115,7 @@ func _ready() -> void:
 			if int(mix9[0]) > 0 and int(mix9[1]) > 0 and int(mix9[2]) > 0 and int(mix9[3]) > 0: G.proofs()[0].c.sp = sp9; break
 		G.imbue_cards("meadow", 1, 2); G.imbue_cards("meadow", 2, 2); G.imbue_cards("meadow", 3, 2); G.add_essence("meadow", 1); G.deposit_essence(); G.add_essence("meadow", 2); G.deposit_essence(); G.add_essence("crystal", 3); G.deposit_essence()
 		hud.open_building(press9); await wait(0.5); await shot("in_press_full"); print("INSIDE press window, full ", hud.window.get_global_rect()); hud.close_window(false)
-		G.add_made("paper", 5, 5.0); G.add_made("paper", 6, 3.0); G.add_made("ink_k", 8, 5.0); G.add_made("ink_c", 4, 1.0); G.set_lot("ink_k", 3)
-		hud.open(StockWindow.new(hud, press9)); await wait(0.5); await shot("in_stock"); hud.close_window(false); G.set_lot("ink_k", 0)
+		G.add_made("paper", 5); G.add_made("paper", 6); G.add_made("ink_k", 8); G.add_made("ink_c", 4)
 		var jb: Dictionary = Jobs.print_run(press9); print("INSIDE inks ", jb.opts.inks, " uses ", jb.uses)
 		hud.open(WorkWindow.new(hud, press9, jb)); await wait(0.4); var g9 = hud.window.game
 		for wi in g9.inks.size():
@@ -430,7 +432,7 @@ func _ready() -> void:
 		mw.keep_look(); await wait(1.0); await shot("mirror_kept"); print("MIRROR kept: ", G.state.player.look.hair, " ", p.look.hair, " ", p.worn_spr.eyewear.visible)
 	if want("bag75"):                                                  # 0.75.0: the slot bag, the stock window with gold, the HUD with carried gold
 		if not w.in_shop(): w.enter_shop()
-		G.state.player.bag = {"items": {"wood": 120, "ore": 14, "hide": 6, "berries": 33, "potion": 2, "dust": 4, "ingot": 7}, "packs": [], "grades": {}}; G.state.player["purse"] = 370; G.changed.emit()
+		G.state.player.bag = {"items": {"wood": 120, "ore": 14, "hide": 6, "berries": 33, "potion": 2, "dust": 4, "ingot": 7}, "packs": []}; G.state.player["purse"] = 370; G.changed.emit()
 		await wait(0.4); hud.open_menu("Bag"); await wait(0.4); await shot("bag_0_slots"); hud.close_window(false)
 		hud.open(ShelfWindow.new(hud)); await wait(0.4); await shot("bag_1_stock"); hud.close_window(false); await wait(0.2); await shot("bag_2_hud")
 	if want("shop77"):                                                 # the shop menu, staff and operations, page by page
@@ -500,10 +502,6 @@ func _ready() -> void:
 			if bl.type == "card_press": press = bl
 		hud.open_building(cutter); await wait(0.3); await shot("cl88_cutter"); _size("cutter", hud.window); hud.close_window(false)
 		hud.open_building(press); await wait(0.3); await shot("cl88_press"); _size("press", hud.window); hud.close_window(false)
-		var keep_mp := {}
-		for t in range(1, 5): keep_mp[t] = G.count("mpaper%d" % t); G.state.items["mpaper%d" % t] = 0
-		hud.open_building(press); await wait(0.3); _size("press, no magic paper", hud.window)
-		for t in keep_mp: G.state.items["mpaper%d" % t] = keep_mp[t]
 		hud.window.press_tab = "Staff and equipment"; hud.window.rebuild(); await wait(0.3); await shot("cl88_press_staff"); _size("press staff", hud.window); hud.window.press_tab = "Make cards"; hud.close_window(false)
 		hud.open_shop_menu(); await wait(0.3); ShopNav.go(hud, "Production"); await wait(0.4); await shot("cl88_production"); _size("production", hud.window); hud.close_window(false)
 		var bk: Rect2i = w.back_rect(); p.position = Vector2((bk.position.x + 6) * 16, (bk.position.y + 5) * 16); w.cam.reset_smoothing(); hud.visible = false
@@ -1625,6 +1623,42 @@ func _ready() -> void:
 				if i % 2 == 1: continue
 				log_q += "%d:%s%s " % [int(f_q.position.distance_to(p.position)), str(f_q.state), ("/" + f_q.atk_kind + ("!" if f_q.loud() else "")) if f_q.state in [Creature.S_WINDUP, Creature.S_ATTACK] else ""]
 			print("PROBE ", sp_q, " ability ", f_q.ability() if is_instance_valid(f_q) else [], " used ", used_q, " others now ", w.creatures.size(), (" | " + log_q) if "--verbose-probe" in OS.get_cmdline_user_args() else "")
+	if only_has("grip152"):                                            # 1.5.0: how each weapon is held and swung, on all four sides: at ease, walking, guarding, and every step of its combo at set moments
+		var F := "/tmp/g152"; DirAccess.make_dir_recursive_absolute(F)
+		w.leave(); w.arrive("meadow"); var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 6.0)) * DB.TILE
+		p.position = home; w._limits(); hud.visible = false; G.state.player.level = 20; G.recalc(); G.state.time = DB.DAY_LEN * 0.45; w.spawn_t = 99999.0; await wait(0.6)
+		for cc in w.creatures: if is_instance_valid(cc): cc.queue_free()
+		w.creatures.clear(); w.cam.reset_smoothing(); await wait(0.3)
+		var grab := func(nm: String, at: Vector2, half: Vector2) -> void:
+			await RenderingServer.frame_post_draw
+			var im: Image = get_viewport().get_texture().get_image(); var c := Vector2i(Vector2(im.get_size()) * 0.5 + (at - w.cam.get_screen_center_position()) * 2.0)
+			im.get_region(Rect2i(c.x - int(half.x) * 2, c.y - int(half.y) * 2, int(half.x) * 4, int(half.y) * 4)).save_png("%s/%s.png" % [F, nm])
+		p.set_physics_process(false)
+		var only_w := ""
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--weapon="): only_w = a.split("=")[1]
+		for wn in ["sword", "greatsword", "dagger", "crossbow"]:
+			if only_w != "" and only_w != wn: continue
+			if not G.state.player.owned.has(wn): G.state.player.owned.append(wn)
+			G.state.player.wlv[wn] = 3; G.state.player.weapon = wn; p.refresh_weapon()
+			for ad in [["r", Vector2.RIGHT], ["l", Vector2.LEFT], ["d", Vector2.DOWN], ["u", Vector2.UP]]:
+				p.auto_aim = ad[1]; p.aim = ad[1]; p.state = Player.MOVE; p.calm_t = 0.0; p.buffered = 0.0; p.hurt_t = 0.0
+				p._animate(0.0, Vector2.ZERO); await grab.call("%s_%s_0ease" % [wn, ad[0]], p.position + Vector2(0, -10), Vector2(30, 22))
+				for k in 3: p._animate(0.03, ad[1]); await grab.call("%s_%s_1walk%d" % [wn, ad[0], k], p.position + Vector2(0, -10), Vector2(30, 22))
+				p.state = Player.GUARD; p._animate(0.0, Vector2.ZERO); await grab.call("%s_%s_2guard" % [wn, ad[0]], p.position + Vector2(0, -10), Vector2(30, 22))
+				p.state = Player.MOVE; p.combo = 0; p.since_dash = 9.0
+				for st in (3 if wn != "dagger" else 4):
+					p.state = Player.MOVE; p.aim = ad[1]; p.reload = 0.0; p.ammo = 9; var c0: int = p.combo; p._begin_attack(); p.knock = Vector2.ZERO
+					var wind: float = p.atk_wind; var a1: float = float(p.atk[1]); var a2: float = float(p.atk[2])
+					var ts := [-wind, -wind * 0.4, 0.0, a1 * 0.3, a1 * 0.6, a1, a1 + a2 * 0.5, a1 + a2]
+					for ti in ts.size():
+						p.atk_t = float(ts[ti]); p.state = Player.ATTACK; p._animate(0.0, Vector2.ZERO)
+						await grab.call("%s_%s_3c%d_%d" % [wn, ad[0], c0, ti], p.position + Vector2(0, -10), Vector2(30, 22))
+					p.state = Player.MOVE
+					if wn == "crossbow": break
+		p.set_physics_process(true)
+		print("G152 done")
+
 	if only_has("fight94"):                                            # 0.94.0: every frame of: a plain bite's warning, the axe and the pick on all four sides, each weapon's combo, the crossbow (--fixed-fps 60)
 		var F := "/tmp/f94"; DirAccess.make_dir_recursive_absolute(F)
 		w.leave(); w.arrive("meadow"); var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 3.0)) * DB.TILE
@@ -2103,7 +2137,7 @@ func _ready() -> void:
 		G.state.gold = 60000; G.state.hall_level = 4; w.town.refresh_facade()
 		for k in DB.ITEM_ORDER: G.state.items[k] = 900
 		var bk3: Rect2i = w.back_rect(); var fr3: Rect2i = w.shop_rect()
-		for type in ["card_press", "appraisal_desk", "restoration_table", "mail_desk", "auction_block", "pack_sealer", "sleeve_cutter", "goods_rack", "paper_mill", "cottage", "lumber_camp", "kitchen", "library", "foil_stamp", "storehouse", "tavern", "museum", "training_yard", "grading_desk"]:
+		for type in ["card_press", "appraisal_desk", "restoration_table", "mail_desk", "auction_block", "pack_sealer", "sleeve_cutter", "goods_rack", "paper_mill", "cottage", "lumber_camp", "kitchen", "library", "storehouse", "tavern", "museum", "training_yard", "grading_desk"]:
 			var rr: Rect2i = fr3 if DB.side_of(type) == "front" else bk3; var put := false
 			for yy in range(rr.position.y + 1, rr.end.y - 1):
 				for xx in range(rr.position.x + 1, rr.end.x - 1):
@@ -2659,19 +2693,19 @@ func _ready() -> void:
 			var sp0: String = DB.by_biome[DB.BIOMES[i % 12]][i % 3]
 			G.state.cards.append({"uid": G.uid(), "sp": sp0, "v": i % 5, "mods": [], "lvl": 2 + i, "grade": "essence", "gen": 0, "stall": i % 2 == 0, "show": false, "bond": 0, "bonus": 1.0, "mint": i == 3})
 		var bk: Rect2i = w.back_rect(); var made := {}
-		for type in ["foil_stamp", "holo_printer", "grading_desk", "master_press"]:
+		for type in ["grading_desk", "master_press"]:
 			for y in range(bk.position.y + 1, bk.end.y - 2):
 				for x in range(bk.position.x + 1, bk.end.x - 4):
 					if not made.has(type) and w.town.can_place(type, Vector2i(x, y)) == "": w.town.place_at(type, Vector2i(x, y)); made[type] = true
 		G.state.items["prism_glass"] = 4; G.state.items["gilt_leaf"] = 7; G.state.items["moonsilver"] = 3; G.state.items["starglass"] = 0
 		await wait(0.4)
 		for b in G.state.buildings:
-			if b.type == "foil_stamp": p.position = Vector2((int(b.tx) + 5) * 16.0, (int(b.ty) + 4) * 16.0)
+			if b.type == "grading_desk": p.position = Vector2((int(b.tx) + 5) * 16.0, (int(b.ty) + 4) * 16.0)
 		w._limits(); w.cam.reset_smoothing(); await wait(0.6); await shot("finish_room")
 		for b in G.state.buildings:
-			if b.type in ["foil_stamp", "holo_printer", "grading_desk", "master_press"]: hud.open_building(b); await wait(0.5); await shot("finish_" + b.type); hud.close_window()
+			if b.type in ["grading_desk", "master_press"]: hud.open_building(b); await wait(0.5); await shot("finish_" + b.type); hud.close_window()
 		var cs: Array = G.state.cards.duplicate(); cs.sort_custom(func(x, y): return G.card_value(x) > G.card_value(y))
-		G.apply_finish(cs[0], "holo"); G.grade_card(cs[0]); G.apply_finish(cs[1], "foil"); G.apply_finish(cs[2], "holo"); G.apply_finish(cs[4], "foil"); G.grade_card(cs[5])
+		cs[0]["finish"] = "holo"; G.grade_card(cs[0]); cs[1]["finish"] = "foil"; cs[2]["finish"] = "holo"; cs[4]["finish"] = "foil"; G.grade_card(cs[5])
 		hud.open(MenuWindow.new(hud, "Cards")); await wait(0.3); hud.window.sel_card = int(cs[0].uid); hud.window.rebuild(); await wait(0.9); await shot("finish_cards_holo")
 		hud.window.sel_card = int(cs[1].uid); hud.window.rebuild(); await wait(0.7); await shot("finish_cards_foil"); hud.close_window()
 		for b in G.state.buildings:
@@ -2704,12 +2738,12 @@ func _ready() -> void:
 		var pb := {"uid": G.uid(), "type": "card_press", "lvl": 1, "fit": [], "x": bk_p.position.x + 3, "y": bk_p.position.y + 2, "tx": bk_p.position.x + 3, "ty": bk_p.position.y + 2, "rot": 0}; G.state.buildings.append(pb)
 		for k_p in DB.Q_ITEMS: G.state.items[k_p] = 0
 		G.state.packs = []; hud.open_building(pb); await wait(0.4); await shot("press_0_empty"); _size("press empty", hud.window); hud.close_window(false)
-		G.add_made("paper", 28, 1.0); G.add_made("ink_c", 12, 1.0); G.add_made("ink_m", 12, 1.0); G.add_made("ink_y", 12, 1.0); G.add_made("ink_k", 9, 1.0)
+		G.add_made("paper", 28); G.add_made("ink_c", 12); G.add_made("ink_m", 12); G.add_made("ink_y", 12); G.add_made("ink_k", 9)
 		G.state.packs = [{"b": "meadow", "g": 5}, {"b": "meadow", "g": 5}, {"b": "meadow", "g": 2}, {"b": "meadow", "g": 1}, {"b": "meadow", "g": 1}, {"b": "meadow", "g": 1}, {"b": "meadow", "g": 1}, {"b": "meadow", "g": 1}, {"b": "meadow", "g": 1}, {"b": "meadow", "g": 1}, {"b": "forest", "g": 1}, {"b": "forest", "g": 3}]
 		hud.open_building(pb); await wait(0.4); await shot("press_1_essence"); _size("press essence", hud.window); hud.close_window(false)
 		G.imbue_cards("meadow", 1, 5); G.imbue_cards("meadow", 1, 2); hud.open_building(pb); await wait(0.4); await shot("press_2_queue"); _size("press queue", hud.window)
 		G.proof_first(G.proofs()[5]); hud.window.rebuild(); await wait(0.3); await shot("press_3_moved_up"); _size("press moved up", hud.window); hud.close_window(false)
-		for k_p in DB.INKS: G.state.items[k_p] = 0; G.grades(k_p).fill(0)
+		for k_p in DB.INKS: G.state.items[k_p] = 0
 		hud.open_building(pb); await wait(0.4); await shot("press_4_no_ink"); _size("press no ink", hud.window)
 		hud.window.press_tab = "Staff and equipment"; hud.window.rebuild(); await wait(0.3); await shot("press_5_station"); _size("press station", hud.window); hud.window.press_tab = "Make cards"; hud.close_window(false)
 		get_tree().quit(); return
@@ -2854,7 +2888,6 @@ func _ready() -> void:
 				G.state.time = DB.DAY_LEN * tm; await wait(1.0); await shot("magic_%s_%s" % [zb, "day" if tm < 0.5 else "night"])
 		w.magic_show = false; p.visible = true; hud.visible = true; G.state.time = DB.DAY_LEN * 0.45
 		w.arrive("home"); w.enter_shop(false); await wait(0.3)
-		for t in range(1, 5): G.state.items["mlog%d" % t] = t; G.state.items["mpaper%d" % t] = 5 - t
 		hud.open_menu("Bag"); await wait(0.3); hud.window.bag_view = "stock"; hud.window.rebuild(); await wait(0.3); await shot("magic_bag"); hud.close_window()
 		G.state.packs.append({"b": "meadow", "g": 1}); G.state.packs.append({"b": "meadow", "g": 3}); G.state.items["paper"] = 6
 		var press = null; var vat = null
@@ -3241,6 +3274,51 @@ func _ready() -> void:
 		hud.open_menu("Map"); await wait(0.5); await shot("map_meadow_legend"); hud.close_window()
 	if want("cards"):
 		hud.open_menu("Cards"); await wait(0.3); hud.window.sel_card = int(G.state.cards[2].uid); hud.window.rebuild(); await wait(0.3); await shot("cards"); hud.window.sel_card = int(G.state.cards[5].uid); hud.window.rebuild(); await wait(0.3); await shot("cards2"); hud.close_window()
+	if only_has("v150"):                                                # 1.5.0: one land, crossings, three stations a zone, sending staff, chance finishes, paper by yield
+		var w5 = hud.world; hud.close_window(false)
+		if not w5.zone.is_empty(): w5.leave()
+		G.state.player.level = 30; G.state.time = DB.DAY_LEN * 0.45
+		for kb in G.CROSSINGS:                                            # each barrier where the road meets it, with what it says
+			var pt: Vector2i = w5.pass_tile(kb); var by: float = w5.ridge_y(kb, float(pt.x)) + w5.barrier_half(kb, float(pt.x)) + 2.0
+			w5.player.position = Vector2(pt.x * 16 + 8, by * 16 + 8); w5._limits(); w5._update_chunks(true); w5.cam.reset_smoothing(); await wait(0.8); w5._poi_tick(); await wait(0.4)
+			await shot("v150_barrier_%d" % kb)
+		G.state["routes"] = DB.ZONE_ORDER.duplicate(); rich_bag()
+		for kb in G.CROSSINGS: G.craft_crossing(kb)
+		for kb in G.CROSSINGS:
+			var pt2: Vector2i = w5.pass_tile(kb); var by2: float = w5.ridge_y(kb, float(pt2.x)) + w5.barrier_half(kb, float(pt2.x)) + 2.0
+			w5.player.position = Vector2(pt2.x * 16 + 8, by2 * 16 + 8); w5._limits(); w5._update_chunks(true); w5.cam.reset_smoothing(); await wait(0.6); w5._poi_tick(); await wait(0.3); await shot("v150_barrier_%d_kit" % kb)
+			w5._use_barrier(kb, pt2.x); await wait(0.8); w5.player.position += Vector2(0, -8 * 16); await wait(0.6); await shot("v150_barrier_%d_built" % kb)
+		for b5 in DB.ZONE_ORDER: G.find_station(String(b5), 0); G.find_station(String(b5), 1)
+		w5.arrive("forest", 1); await wait(0.8); await shot("v150_station_west")
+		hud.open_blimp(); await wait(0.4); hud.window.sel = "coast"; hud.window.sel_si = -1; hud.window.rebuild(); await wait(0.4); await shot("v150_blimp"); _size("blimp", hud.window); hud.close_window(false)
+		hud.open_menu("Map"); await wait(0.6); await shot("v150_map"); hud.close_window(false)
+		w5.arrive("home"); w5.enter_shop(false); await wait(0.4)
+		var ct = null; var vat = null; var cut = null
+		for b5 in G.state.buildings:
+			if String(b5.type) == "craft_table": ct = b5
+			if String(b5.type) == "paper_mill": vat = b5
+			if String(b5.type) == "card_cutter": cut = b5
+		if ct != null: BuildingWindow.craft_tab = "tools"; hud.open_building(ct); await wait(0.5); await shot("v150_craft_tools"); _size("craft tools", hud.window); hud.close_window(false)
+		if G.state.crew.size() < 3: G.add_hands(3 - G.state.crew.size())
+		G.state.crew[0]["post"] = "counter"; G.state.crew[1]["post"] = "line"; G.assign_workers()
+		var desk = null
+		for b5 in G.state.buildings:
+			if G.needs_hand(b5): desk = b5; break
+		if desk == null: desk = cut
+		if desk != null:
+			hud.open_building(desk); await wait(0.5); await shot("v150_station_worker"); hud.close_window(false)
+			hud.open(AssignWindow.new(hud, desk)); await wait(0.4); await shot("v150_assign"); _size("assign", hud.window); hud.close_window(false)
+			G.send_to(G.state.crew[0], str(int(desk.uid))); hud.open_building(desk); await wait(0.4); await shot("v150_station_sent"); hud.close_window(false)
+		if vat != null: hud.open(WorkWindow.new(hud, vat, Jobs.for_station(vat))); await wait(0.6); await shot("v150_paper_ticket"); hud.close_window(false)
+		if cut != null: hud.open_building(cut); await wait(0.5); await shot("v150_cutter"); hud.close_window(false)
+		G.finish_force = "holo"; G.state.packs = [{"b": "meadow", "g": 3}, {"b": "meadow", "g": 3}]; var rv: Array = G.imbue_cards("meadow", 3, 2)
+		G.finish_force = "foil"; G.state.packs = [{"b": "meadow", "g": 3}, {"b": "meadow", "g": 3}]; rv += G.imbue_cards("meadow", 3, 2); G.finish_force = ""
+		G.state.packs = [{"b": "meadow", "g": 3}]; rv += G.imbue_cards("meadow", 3, 1)
+		hud.open(PackReveal.new(hud, rv, "meadow", 3, null)); await wait(1.0); hud.window._advance()
+		for bt5 in hud.window.find_children("*", "Button", true, false):
+			if String(bt5.text) == "Reveal all": bt5.pressed.emit()
+		await wait(8.0); await shot("v150_reveal"); hud.close_window(false)
+		if ct != null: BuildingWindow.craft_tab = "cross"; hud.open_building(ct); await wait(0.5); await shot("v150_craft_cross"); _size("craft crossings", hud.window); hud.close_window(false)
 	if want("b140"):                                                 # 1.4.0: cards changed by the balance pass, read full size in the hand
 		var rb := RingWindow.new(hud, TradeWindow.town_match("meadow")); hud.open(rb); await wait(1.8)
 		for _w in 40:
@@ -4433,6 +4511,7 @@ func _stations92(w, hud, p) -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--s92="): pick = a.split("=")[1]
 	var want92 := func(k: String) -> bool: return pick == "" or k in pick.split(",")
+	WorkGame.show_cursor = OS.get_cmdline_user_args().has("--cursor")      # 1.5.0: a red cross where the pointer is, to see that each tool's working point sits on it
 	if not w.in_shop(): w.enter_shop(false); await wait(0.4)
 	hud.toasts.visible = false
 	var raw92 := Image.load_from_file(ProjectSettings.globalize_path("res://assets/ui/bench.png"))      # the atlas as it is on disk, whether or not it has been imported since it was last drawn
@@ -4808,7 +4887,7 @@ func _ci_layout(w, lv: int) -> void:
 	for it in front: _ci_put(w, String(it[0]), fr.position + Vector2i(int(it[1]), int(it[2])), int(it[3]) if it.size() > 3 else 0, m if not Decor.is_decor(String(it[0])) else 1)
 	var back := [["card_press", 1, 1], ["paper_mill", 5, 1], ["ink_vat", 9, 1], ["card_cutter", 12, 1], ["smelter", 1, 5], ["kitchen", 5, 5], ["craft_table", 9, 5]]
 	if lv >= 3: back += [["tannery", 15, 4], ["loom", 19, 4], ["alchemist", 23, 1], ["pack_sealer", 26, 4], ["sleeve_cutter", 26, 8], ["storehouse", 1, 9], ["cottage", 5, 9]]
-	if lv >= 6: back += [["mat_loom", 30, 1], ["binder_bench", 34, 1], ["restoration_table", 38, 1], ["mail_desk", 42, 1], ["foil_stamp", 30, 5], ["holo_printer", 34, 5], ["grading_desk", 38, 5],
+	if lv >= 6: back += [["mat_loom", 30, 1], ["binder_bench", 34, 1], ["restoration_table", 38, 1], ["mail_desk", 42, 1], ["grading_desk", 38, 5],
 		["type_desk", 42, 5], ["cellar_hatch", 30, 9], ["library", 34, 9], ["townhouse", 39, 9], ["master_press", 1, 13], ["training_yard", 6, 13], ["crates", 8, 13]]
 	for it in back: _ci_put(w, String(it[0]), bk.position + Vector2i(int(it[1]), int(it[2])), 0, m)
 	if w.has_loft():

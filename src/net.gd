@@ -10,7 +10,7 @@ extends Node
 ##  - A joiner's own record is kept in the host's save, so they come back as they left.
 const PORT := 24565
 const SKIP := ["player", "guests", "seats", "saved_at", "play_time", "version"]     # never shared: each tamer's own record, and what only the save file needs
-const COUNT := ["gold", "items", "stats", "time", "grades"]                            # under these a number is added to, not replaced
+const COUNT := ["gold", "items", "stats", "time"]                            # under these a number is added to, not replaced
 signal roster                   # who is here changed
 signal welcomed(new_here: bool) # the host let us in; true if this tamer has never been in this game before
 signal failed(why: String)

@@ -42,34 +42,37 @@ static func hand(st: Dictionary, mk: Array) -> Dictionary:
 		"alchemist": g = "pour"; o = {"pours": 3, "colours": [Color("6ac06a"), Color("8a5ad0"), Color("d05a6a")]}
 	var nb := G.batches(st, mk[0])                                    # a bigger machine takes more in at a time, and gives more out
 	var job := {"title": title(st), "game": g, "uses": G.times(mk[0], nb), "makes": G.times(mk[1], nb), "opts": o}
-	if String(st.type) == "paper_mill":
-		job["note"] = "Good: two sheets. Great: two sheets, a grade better."
-		job["tiers"] = [{"items": {"paper": nb}}, {"items": {"paper": 2 * nb}}, {"items": {"paper": 2 * nb}, "s": "+1 grade"}]
+	if String(st.type) == "paper_mill":                                # 1.5.0: how well you work decides how many sheets, not how good they are
+		job["note"] = "Good: two sheets a batch. Great: three."
+		job["tiers"] = [{"items": {"paper": sheets(0) * nb}}, {"items": {"paper": sheets(1) * nb}}, {"items": {"paper": sheets(2) * nb}}]
 		job["make"] = func(grade: int) -> String:
-			var n := 0; var q := minf(5.0, float(G.tier(st)) + [0.0, 0.0, 1.0][grade] + G.perk("fine_felt") + G.perk("master_felt"))
-			var mgc := {}
+			var n := 0
 			for bi in G.batch(st):                                  # a bigger machine pulls more sheets at a time, as far as the pulp goes
-				var mt: int = G.pulp_magic()                           # 0.65.0: a magic log is pulped before plain fiber: one log, one sheet of magic paper
-				if mt > 0: mgc[mt] = int(mgc.get(mt, 0)) + 1; continue
 				if not G.pay(mk[0]): break
-				n += [1, 2, 2][grade] + (1 if randf() < G.perk("double_dip") else 0) + int(G.perk("full_vat"))
-			if n > 0: G.add_made("paper", n, q)
-			var said := []
-			for mt in mgc: said.append("%d %s" % [int(mgc[mt]), String(DB.ITEMS["mpaper%d" % int(mt)][0]).to_lower()])
-			if n > 0: said.append("%d %s paper" % [n, String(DB.QUALITY[clampi(int(round(q)), 1, 5)]).to_lower()])
-			return ", ".join(said)
+				n += sheets(grade) + (1 if randf() < G.perk("double_dip") else 0) + int(G.perk("full_vat"))
+			var got: int = G.add_made("paper", n) if n > 0 else 0
+			return ("%d sheet%s of paper" % [got, "" if got == 1 else "s"]) if got > 0 else ""
 	return job
 
+static func sheets(grade: int) -> int:
+	## Sheets a batch of paper by hand gives for rough, good and great work.
+	var g := maxi(grade, 1) if G.perk("fine_felt") > 0.0 else grade
+	return [1, 2, 3][g] + (int(G.perk("master_felt")) if grade == 2 else 0)
+static func inks(grade: int) -> int:
+	## How many times a pigment's usual ink grinding by hand gives, for rough, good and great work.
+	var g := maxi(grade, 1) if G.perk("fine_sieve") > 0.0 else grade
+	return [1, 2, 3][g]
+
 static func ink(st: Dictionary, pig: String) -> Dictionary:
-	## Grinding one pigment by hand at the mill.
+	## Grinding one pigment by hand at the mill. 1.5.0: how well you grind decides how much ink, not how good it is.
 	var k := String(DB.PIGMENT[pig][0]); var y := G.ink_yield(pig, st)
-	var nb := G.batches(st, {pig: 1})
+	var nb := G.batches(st, {pig: 1}); var more := int(G.perk("master_sieve"))
 	return {"title": title(st), "game": "stir", "uses": {pig: nb}, "makes": {k: y * nb}, "opts": {"kind": "berries", "dark": DB.INK_COL[k], "bit": (DB.INK_COL[k] as Color).lightened(0.3) if k != "ink_k" else Color("5a5660")},
-		"note": "Good: twice the ink. Great: twice the ink, a grade better.",
-		"tiers": [{"items": {k: y * nb}}, {"items": {k: 2 * y * nb}}, {"items": {k: 2 * y * nb}, "s": "+1 grade"}],
+		"note": "Good: twice the ink. Great: three times.",
+		"tiers": [{"items": {k: y * inks(0) * nb}}, {"items": {k: y * inks(1) * nb}}, {"items": {k: (y * inks(2) + more) * nb}}],
 		"make": func(grade: int) -> String:
 			var got := 0
-			for bi in G.batch(st): got += G.grind(st, pig, [0.0, 0.0, 1.0][grade] + G.perk("fine_sieve") + G.perk("master_sieve"), [1, 2, 2][grade])
+			for bi in G.batch(st): got += G.grind(st, pig, 0.0, inks(grade), more if grade == 2 else 0)
 			return ("%d %s ink" % [got, String(DB.INK_WORD[k])]) if got > 0 else ""}
 
 static func print_run(st: Dictionary) -> Dictionary:
