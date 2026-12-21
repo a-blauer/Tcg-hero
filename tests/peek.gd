@@ -1007,6 +1007,8 @@ func _ready() -> void:
 		G.recalc(); hud.open_menu("Bag"); await wait(0.6); await shot("a111_bag"); _size("bag", hud.window)
 		var tile: Node = hud.window.find_child("Gear_swamp-0", true, false)
 		if tile != null: tile.pressed.emit(); await wait(0.4); await shot("a111_bag_gear"); _size("bag gear", hud.window)
+		for gn in ["head_118", "body_118", "head_102", "feet_100", "hands_108"]:      # 1.3.0: armor shown large in the panel
+			hud.window.bag_sel = gn; hud.window.rebuild(); await wait(0.4); await shot("a111_big_" + gn); _size("bag " + gn, hud.window)
 		hud.open_menu("Skills"); await wait(0.6); await shot("a111_skills"); _size("skills", hud.window)
 		hud.open_menu("Gear"); await wait(0.6); await shot("a111_hero"); _size("hero", hud.window)
 		hud.close_window(false); hud.open(ClassWindow.new(hud)); await wait(0.6); await shot("a111_class"); _size("class", hud.window)

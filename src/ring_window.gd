@@ -1253,8 +1253,8 @@ func _draw_heroes() -> void:
 		var sh := Vector2(randf_range(-2, 2), randf_range(-2, 2)) if hurt_t[side] > 0.0 else Vector2.ZERO
 		var tint := Color(3, 1.4, 1.4) if hurt_t[side] > 0.0 else Color.WHITE
 		c.draw_rect(Rect2(tx - 7, feet, 15, 3), Color(0.1, 0.08, 0.14, 0.36)); c.draw_rect(Rect2(tx - 5, feet - 1, 11, 5), Color(0.1, 0.08, 0.14, 0.2))
-		var tex: Texture2D = Looks.baked(G.state.player.get("look", {})) if side == 0 else DB.t(String(cfg.get("actor", "actors/trader"))); var fh := 40
-		c.draw_texture_rect_region(tex, Rect2((Vector2(tx - 16, feet - 37) + sh).round(), Vector2(32, fh)), Rect2((int(tick * 1.5) % 2) * 32, 0, 32, fh), tint)
+		var tex: Texture2D = Looks.baked(G.state.player.get("look", {})) if side == 0 else DB.t(String(cfg.get("actor", "actors/trader"))); var fh := 48
+		c.draw_texture_rect_region(tex, Rect2((Vector2(tx - 16, feet - 45) + sh).round(), Vector2(32, fh)), Rect2((int(tick * 1.5) % 2) * 32, 0, 32, fh), tint)
 		var pr := Rect2(tx - 32, top + 68, 64, 30)
 		c.draw_style_box(UIKit.soft(GLASS, (MINE if side == 0 else THEIRS).darkened(0.35), 4, 0, 0), pr)
 		c.draw_texture_rect(DB.icon("heart"), Rect2(tx - 28, pr.position.y + 4, 16, 16), false)

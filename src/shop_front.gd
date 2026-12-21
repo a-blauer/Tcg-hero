@@ -119,7 +119,7 @@ func _crate_cards(n: Node2D) -> void:
 
 func _walker(anywhere: bool) -> void:
 	## Someone going about their day along the pavement or across the square.
-	var s := Sprite2D.new(); s.texture = DB.t("actors/villager_" + DB.TOWNSFOLK[randi() % DB.TOWNSFOLK.size()]); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -17)
+	var s := Sprite2D.new(); s.texture = DB.t("actors/villager_" + DB.TOWNSFOLK[randi() % DB.TOWNSFOLK.size()]); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -21)
 	var child := randf() < 0.15
 	if child: s.texture = DB.t(Looks.child(randi()))                     # 0.92.0: a child drawn at a child's size, not a grown-up shrunk
 	Looks.vary(s, s.texture.resource_path, randf())

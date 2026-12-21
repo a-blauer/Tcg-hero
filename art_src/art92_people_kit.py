@@ -10,8 +10,8 @@ import math
 import numpy as np
 from art92_common import *
 
-W, H = 32, 40                 # a frame
-GROUND = 37                   # the row the soles stand on
+W, H = 32, 48                 # a frame (1.3.0: eight rows taller: a longer body under the same head)
+GROUND = 45                   # the row the soles stand on
 CX = 16                       # the figure's middle: between columns 15 and 16
 
 # the hero's key ramps: what each part a player can colour is drawn in. They are also the first look (red tail, red vest, teal scarf).
@@ -124,8 +124,8 @@ def thick_line(a, b, width=2):
     pts = line_pts(a[0], a[1], b[0], b[1]); dx = abs(b[0] - a[0]); dy = abs(b[1] - a[1]); out = []
     for (x, y) in pts:
         if width == 1: out.append((x, y, True)); continue
-        if dy >= dx: out += [(x, y, True), (x + 1, y, False)] + ([(x + 2, y, False)] if width >= 3 else [])
-        else: out += [(x, y, True), (x, y + 1, False)] + ([(x, y + 2, False)] if width >= 3 else [])
+        if dy >= dx: out += [(x, y, True)] + [(x + k, y, False) for k in range(1, width)]
+        else: out += [(x, y, True)] + [(x, y + k, False) for k in range(1, width)]
     return out
 
 

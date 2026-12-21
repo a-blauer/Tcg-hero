@@ -9,12 +9,13 @@ from art92_people_body import *
 ARMOR = {1: ('wood_dark', 'wood', 'brass'), 2: ('iron', 'iron', 'iron'), 3: ('steel', 'steel', 'brass'), 4: ('mithril', 'mithril', 'crystal_blue'),
          5: ('leaf_dark', 'magic_green', 'magic_green'), 6: ('adamant', 'gold', 'magic_gold')}      # HELPER_RULES "Material colors": adamant is dark green; starglass is the violet ramp named 'adamant'
 SLEEVE = {'tunic': 'coat', 'coat': 'coat', 'robe': 'coat', 'jerkin': 'skin'}      # 1.1.2: what the sleeves are (else the shirt): a dress has its blouse's, a jerkin has none
-SKIRT = {'tunic': 4, 'coat': 7, 'dress': 8, 'apron': 6, 'robe': 9, 'jerkin': 1}      # 1.1.2: each outfit its own length, so each has its own outline
+SKIRT = {'tunic': 5, 'coat': 10, 'dress': 12, 'apron': 9, 'robe': 13, 'jerkin': 2}      # 1.1.2: each outfit its own length, so each has its own outline
 
 
 # ------------------------------------------------------------------ legs and boots
-BOOT_S = ["3332..", "3322..", "33222.", "332222", "111111"]   # side on, facing right: the cuff, the shaft, the foot, the toe, the sole (0.92.0 round 2: chunkier)
-BOOT_F = ["3332", "3221", "3221", "3221", "1111"]            # toward you: a pixel wider than the leg, a cuff at the top
+BOOT_S = ["43332...", "33322...", "33322...", "33222...", "332222..", "3322222.", "11111111"]   # side on, facing right: the cuff, the shaft, the foot, the toe, the sole (1.3.0: taller, to the calf)
+BOOT_F = ["43332", "33221", "33221", "33221", "33221", "32221", "11111"]            # toward you: a pixel wider than the leg, a cuff at the top
+BOOT_F3 = ["4332", "3221", "3221", "3221", "3221", "3221", "1111"]                  # on a slighter leg
 BOOT_SC = ["332..", "3322.", "33222", "11111"]                # a child's: a row shorter
 BOOT_FC = ["332", "3221", "3221", "1111"]
 
@@ -30,13 +31,17 @@ def greave(fig, view, x0, top, g, far=False, side=False):
     if not g: return
     if g >= 100: import art111_zone_sets as Z; Z.greave(fig, view, x0, top, g - 100, far); return
     met, trim, acc = ARMOR[g]; d = 1 if far else 0
-    if g == 1:                                                          # leather boots: a turned-down cuff
-        for x in range(x0, x0 + 3): fig.put(x, top, 'wood', 3 - d)
+    if g == 1:                                                          # leather boots: a turned-down cuff, a strap
+        for x in range(x0, x0 + 4): fig.put(x, top, 'wood', 3 - d); fig.put(x, top + 3, 'wood', 2 - d)
         return
-    for x in range(x0, x0 + 3): fig.put(x, top - 1, met, 3 - d); fig.put(x, top - 2, met, 2 - d)     # greaves run up the shin
-    fig.put(x0, top - 2, met, 4 - d)
-    if g >= 3: fig.put(x0 + 1, top - 3, trim if g != 4 else met, 4 - d)  # a knee cop
-    if g >= 5: fig.put(x0 + 2, top, acc, 4 - d)                         # trim at the ankle
+    for y in range(top - 1, top + 4):                                   # 1.3.0: greaves run up the shin, lit down their left
+        for x in range(x0, x0 + 4): fig.put(x, y, met, (4 if x == x0 else (3 if x < x0 + 3 else 2)) - d)
+    for x in range(x0, x0 + 4): fig.put(x, top - 2, met, 2 - d)
+    if g >= 3:                                                          # a knee cop
+        for x in range(x0, x0 + 4): fig.put(x, top - 3, trim if g != 4 else met, 4 - d if x < x0 + 2 else 3 - d)
+        fig.put(x0 + 1, top - 4, met, 5 - d)
+    if g >= 5:                                                          # trim at the ankle
+        for x in range(x0, x0 + 4): fig.put(x, top + 4, acc, 4 - d if x < x0 + 2 else 3 - d)
     if g == 6: fig.put(x0 + 1, top - 1, 'magic_gold', 4)               # starglass: a glint of light in the plate
 
 
@@ -45,7 +50,7 @@ def legs_front(fig, b, o, mat_legs='legs'):
     feet = b.p['feet']; spread = feet[2]; child = b.child; bm = boot_mat(o); g = int(o.get('boots', 0))
     (l0, l1), (r0, r1) = b.B['legs']; top = b.hip
     hips = span_mask([(top, l0, r1)], fig); fig.fill(hips, mat_legs, col_tones(hips))
-    tpl = BOOT_FC if child else BOOT_F; bh = len(tpl)
+    tpl = BOOT_FC if child else (BOOT_F if (l1 - l0) >= 3 else BOOT_F3); bh = len(tpl)
     for side, (a, c), lift in ((0, (l0 - spread, l1 - spread), feet[0]), (1, (r0 + spread, r1 + spread), feet[1])):
         btop = b.sole - bh + 1 - lift
         leg = span_mask([(y, a, c) for y in range(top + 1, btop)], fig)
@@ -70,15 +75,15 @@ def legs_side(fig, b, o, mat_legs='legs', near_only=False):
         a = (X(hx - 1), top + 1); c = (X(hx - 1 + dx), btop - 1)
         pts = [a, c]
         if lift >= 2 and not child: pts = [a, (X(hx - 1 + dx + 1), (top + btop) // 2), c]      # a lifted foot: the knee comes forward
-        m = limb(fig, pts, mat_legs, width=3, tones=(3, 2), far=far, line=(mat_legs if not far else None))
+        m = limb(fig, pts, mat_legs, width=3 if child else int(b.B.get('lw', 3)), tones=(3, 2), far=far, line=(mat_legs if not far else None))
         fig.blit(tpl, X(hx - 1 + dx), btop, bm, legend=None)
         if far:
             for yy in range(btop, btop + bh):
-                for xx in range(X(hx - 1 + dx), X(hx - 1 + dx) + 6):
+                for xx in range(X(hx - 1 + dx), min(fig.w, X(hx - 1 + dx) + 8)):
                     if fig.m[yy, xx] == bm: fig.t[yy, xx] = max(1, fig.t[yy, xx] - 1)
         if not child: greave(fig, 's', X(hx - 1 + dx), btop, g, far)
         if not far:
-            near = m | span_mask([(y, hx - 1 + dx, hx + 4 + dx) for y in range(btop, btop + bh)], fig) & (fig.m == bm)
+            near = m | span_mask([(y, hx - 1 + dx, hx + 6 + dx) for y in range(btop, btop + bh)], fig) & (fig.m == bm)
     return near
 
 
@@ -236,8 +241,13 @@ def armor_front(fig, b, o, view, tier, m, t):
                 if m[y, X(x)]: fig.put(X(x), y, met, max(1, int(t[y, X(x)]) - 1))
         for x in range(-2, 2): fig.put(X(x), top, 'crystal_blue', 3 if x < 0 else 2)                               # a collar with a blue sheen
     if tier == 4 and view == 'f': fig.put(X(-1), top + 2, 'crystal_blue', 4); fig.put(X(0), top + 2, 'crystal_blue', 3)      # a sapphire at the collar
+    if tier in (2, 3, 5, 6):                                             # 1.3.0: lames across the belly under the breast
+        for y in (top + 5, top + 7):
+            for (yy, a_, c_) in spans:
+                if yy == y:
+                    for x in range(a_, c_ + 1): fig.put(X(x), y, met, 1 if x > a_ + 1 else 2)
     if tier in (2, 3, 5, 6) and view == 'f':
-        for y in range(top + 1, belt - 1): fig.put(X(-1), y, met, 4 if tier >= 3 else 3)                            # the ridge down the breastplate
+        for y in range(top + 1, top + 5): fig.put(X(-1), y, met, 4 if tier >= 3 else 3)                             # the ridge down the breastplate
         fig.put(X(-3), top + 2, met, 4)
     if tier == 2:
         for x in (-3, 2): fig.put(X(x), top + 3, 'iron', 4)                                                           # rivets
@@ -306,25 +316,25 @@ def torso_side(fig, b, o):
 # ------------------------------------------------------------------ arms (townsfolk, and the hero's arms layer)
 def arm_pts(b, which):
     """The arm's joints: shoulder, (elbow), hand. which 0: the main arm, 1: the other."""
-    (sx, sy) = b.shoulders()[which]; p = b.p; h = p['hands']; L = 4 if b.child else 5
+    (sx, sy) = b.shoulders()[which]; p = b.p; h = p['hands']; L = 4 if b.child else 8
     if b.view == 's':
         dx, dy = (h[0], h[1]) if which == 0 else (h[2], h[3])
         hand = (X(sx) + dx, sy + L + dy)
         if dy <= -3:                                                    # a raised arm bends at the elbow
-            el = (X(sx) + max(1, dx // 2 + 1), sy + 3)
+            el = (X(sx) + max(1, dx // 2 + 1), sy + 4)
             return [(X(sx), sy), el, hand]
         return [(X(sx), sy), hand]
     dy = h[0] if which == (0 if b.view == 'f' else 1) else h[1]
     out = -1 if sx < 0 else 1
     hand = (X(sx) + (out * min(2, -dy // 3) if dy < -2 else 0), sy + L + dy)
     if dy <= -4:
-        el = (X(sx) + out * 2, sy + 3); return [(X(sx), sy), el, (X(sx) + out * 0, sy + L + dy)]
+        el = (X(sx) + out * 2, sy + 4); return [(X(sx), sy), el, (X(sx) + out * 0, sy + L + dy)]
     return [(X(sx), sy), hand]
 
 
 def arm(fig, b, which, sleeve, glove='skin', far=False, behind=False):
     pts = arm_pts(b, which)
-    m = limb(fig, pts[:-1] + [(pts[-1][0], pts[-1][1] - 1)], sleeve, width=2, tones=(3, 2), far=far, line=None if behind else sleeve)
+    m = limb(fig, pts[:-1] + [(pts[-1][0], pts[-1][1] - 1)], sleeve, width=int(b.B.get('aw', 2)), tones=(3, 2), far=far, line=None if behind else sleeve)
     hx, hy = pts[-1]
     hm = np.zeros((fig.h, fig.w), bool); ht = np.zeros((fig.h, fig.w), np.int8)
     ox = -1 if (b.view != 's' and arm_pts(b, which)[0][0] < CX) else 0     # 0.92.0 (round 2): a chunky 3 x 3 fist, a little outward of the sleeve

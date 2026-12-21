@@ -195,7 +195,7 @@ static func figure(look: Dictionary, worn := [0, 0, 0], arms := true) -> Node2D:
 	## A person as a stack of sprites, coloured to a look: set .frame on each child (or call pose()).
 	var root := Node2D.new(); root.material = material(look)
 	for path in layers(look, worn, arms):
-		var s := Sprite2D.new(); s.texture = DB.t(path); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -17); s.use_parent_material = true; root.add_child(s)
+		var s := Sprite2D.new(); s.texture = DB.t(path); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -21); s.use_parent_material = true; root.add_child(s)
 	return root
 
 static func pose(fig: Node2D, frame: int, flip := false) -> void:

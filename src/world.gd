@@ -877,13 +877,13 @@ func _lot_dress(id: String) -> void:
 			var m: Dictionary = DB.props[String(b.id)]; s.texture = DB.prop_tex(String(b.id)); s.offset = Vector2(-int(m.w) / 2, -int(m.h) + 2); s.position = Vector2((b.t.x + int(b.tw) / 2.0) * T, (b.t.y + int(b.th)) * T)
 		ents.add_child(s); nodes.append(s)
 		if String(b.role) == "machine":                                  # someone works each machine, back to the room; they stop when the place is paused
-			var g := Sprite2D.new(); g.texture = DB.t("actors/villager_" + DB.VILLAGERS[(hash(lid) + n_work * 5) % DB.VILLAGERS.size()]); g.hframes = 17; g.vframes = 3; g.offset = Vector2(0, -17); g.frame = 34
+			var g := Sprite2D.new(); g.texture = DB.t("actors/villager_" + DB.VILLAGERS[(hash(lid) + n_work * 5) % DB.VILLAGERS.size()]); g.hframes = 17; g.vframes = 3; g.offset = Vector2(0, -21); g.frame = 34
 			g.position = s.position + Vector2(-6 + n_work * 5, 13); Looks.vary(g, g.texture.resource_path, fmod(0.13 + n_work * 0.29, 1.0)); g.set_meta("net_mirror", true); g.set_meta("worker", true); ents.add_child(g); nodes.append(g); n_work += 1
 			if on: var tw := g.create_tween().set_loops(); tw.tween_callback(func(): g.frame = 49 if g.frame != 49 else 50).set_delay(0.34 + n_work * 0.05)
 		if String(b.role) == "desk": desk = s.position
 	var mid := Vector2((r.position.x + r.size.x / 2.0) * T, (r.position.y + 4.5) * T)
 	if desk != Vector2.ZERO:                                           # the foreman, in front of the desk
-		var k := Sprite2D.new(); k.texture = DB.t("actors/merchant"); k.hframes = 17; k.vframes = 3; k.offset = Vector2(0, -17); k.frame = 17; k.position = desk + Vector2(-8, 13); Looks.vary(k, "merchant", fmod(float(hash(lid) % 100) / 100.0, 1.0)); k.set_meta("net_mirror", true); k.set_meta("keeper", true)
+		var k := Sprite2D.new(); k.texture = DB.t("actors/merchant"); k.hframes = 17; k.vframes = 3; k.offset = Vector2(0, -21); k.frame = 17; k.position = desk + Vector2(-8, 13); Looks.vary(k, "merchant", fmod(float(hash(lid) % 100) / 100.0, 1.0)); k.set_meta("net_mirror", true); k.set_meta("keeper", true)
 		ents.add_child(k); nodes.append(k)                              # 0.92.0: the room is lit by its own lamps (ShopRoom), not a light over the foreman
 		town.things.append({"pos": k.position + Vector2(0, 6), "r": 28.0, "text": "Talk to the foreman", "cb": town.open_lot.bind(lid), "poi": "house"})
 		G.toast.emit("Foreman: %s" % lot_report(id), "house")
@@ -908,7 +908,7 @@ func _house_dress(id: String) -> void:
 		ents.add_child(s); nodes.append(s)
 	var n_f := 0
 	for f in HOUSE_FOLK.get(id, []):                                    # 0.86.0: customers at the shelves and the tables, and someone at work
-		var g := Sprite2D.new(); g.texture = DB.t("actors/villager_" + DB.VILLAGERS[(hash(id) + n_f * 7) % DB.VILLAGERS.size()]); g.hframes = 17; g.vframes = 3; g.offset = Vector2(0, -17); g.frame = int(f[2]); g.flip_h = bool(f[3])
+		var g := Sprite2D.new(); g.texture = DB.t("actors/villager_" + DB.VILLAGERS[(hash(id) + n_f * 7) % DB.VILLAGERS.size()]); g.hframes = 17; g.vframes = 3; g.offset = Vector2(0, -21); g.frame = int(f[2]); g.flip_h = bool(f[3])
 		Looks.vary(g, g.texture.resource_path, fmod(0.07 + n_f * 0.23, 1.0)); g.position = Vector2((r.position.x + float(f[0])) * T, (r.position.y + float(f[1])) * T); g.set_meta("net_mirror", true); g.set_meta("folk", true)
 		ents.add_child(g); nodes.append(g); n_f += 1
 		if String(f[4]) == "work": var tw := g.create_tween().set_loops(); tw.tween_callback(func(): g.frame = 49 if g.frame != 49 else 50).set_delay(0.36 + n_f * 0.04)
@@ -921,7 +921,7 @@ func _house_dress(id: String) -> void:
 			var pm: Dictionary = DB.props.get(String(s2.get_meta("prop")), {})
 			if Lighting.KINDS.has(String(pm.get("light", ""))): nodes.append(Lighting.spot(light_root, String(pm.light), s2.position + s2.offset + Vector2(float(pm.get("lx", int(pm.w) / 2)), float(pm.get("ly", int(pm.h) / 2)))))
 	var kp := Vector2((r.position.x + r.size.x / 2.0) * T, (r.position.y + 1.6) * T)      # the keeper, behind the counter
-	var k := Sprite2D.new(); k.texture = DB.t(String(sh.actor)); k.hframes = 17; k.vframes = 3; k.offset = Vector2(0, -17); k.frame = 17; k.position = kp; k.set_meta("net_mirror", true); k.set_meta("keeper", true)
+	var k := Sprite2D.new(); k.texture = DB.t(String(sh.actor)); k.hframes = 17; k.vframes = 3; k.offset = Vector2(0, -21); k.frame = 17; k.position = kp; k.set_meta("net_mirror", true); k.set_meta("keeper", true)
 	if float(sh.hue) > 0.0: Looks.vary(k, String(sh.actor), float(sh.hue))      # 0.92.0: in palette colours of its own, not a tint
 	ents.add_child(k); nodes.append(k)
 	var cp := Vector2((r.position.x + r.size.x / 2.0) * T, (r.position.y + 3.4) * T)
@@ -935,7 +935,7 @@ func _tavern_tables() -> Array:
 	var nodes := []; var r := house_rect("tavern"); var players: Array = G.tavern_tables()
 	for i in mini(players.size(), TAVERN_SEATS.size()):
 		var pl: Dictionary = players[i]; var st: Array = TAVERN_SEATS[i]; var tier: Array = DB.TAVERN_TIERS[int(pl.tier)]
-		var g := Sprite2D.new(); g.texture = DB.t(String(pl.actor)); g.hframes = 17; g.vframes = 3; g.offset = Vector2(0, -17); g.frame = 17; g.flip_h = bool(st[2])
+		var g := Sprite2D.new(); g.texture = DB.t(String(pl.actor)); g.hframes = 17; g.vframes = 3; g.offset = Vector2(0, -21); g.frame = 17; g.flip_h = bool(st[2])
 		Looks.vary(g, String(pl.actor), float(pl.hue)); g.position = Vector2((r.position.x + float(st[0])) * T, (r.position.y + float(st[1])) * T)
 		g.set_meta("net_mirror", true); g.set_meta("folk", true); g.set_meta("table_player", String(pl.name)); ents.add_child(g); nodes.append(g)
 		var tag := Label.new(); tag.theme = DB.theme; tag.text = String(tier[0]); tag.add_theme_font_override("font", DB.fonts["Jersey10-Regular"]); tag.add_theme_font_size_override("font_size", 16)

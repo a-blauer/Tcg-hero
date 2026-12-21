@@ -152,7 +152,7 @@ func _ready() -> void:
 	if look.is_empty(): look = Looks.fix(G.state.player.get("look", {}))
 	mount_back = Sprite2D.new(); mount_back.region_enabled = true; mount_back.visible = false; add_child(mount_back)      # the whole mount, behind the rider
 	rig = Node2D.new(); add_child(rig); rig.add_child(Node2D.new())      # a blank first child, where the shadow is in the list stack() sorts
-	body = Sprite2D.new(); body.texture = DB.t("actors/hero_body_0"); body.hframes = 17; body.vframes = 3; body.offset = Vector2(0, -17); body.material = Looks.material(look); rig.add_child(body)
+	body = Sprite2D.new(); body.texture = DB.t("actors/hero_body_0"); body.hframes = 17; body.vframes = 3; body.offset = Vector2(0, -21); body.material = Looks.material(look); rig.add_child(body)
 	mount_spr = Sprite2D.new(); mount_spr.region_enabled = true; mount_spr.visible = false; add_child(mount_spr)      # after the rig: it is drawn over the rider's legs
 	seat_legs = Node2D.new(); seat_legs.visible = false; seat_legs.draw.connect(func(): draw_seat(seat_legs, mount_row, mount_flip, mount_id, leg_cols)); add_child(seat_legs)
 	for nm in ["eyes", "marks", "eyewear", "hair", "beard", "boots", "helm", "hat"]:      # the face, hair, and what is worn on the feet and the head, are laid over the body, frame for frame, and take its colours
