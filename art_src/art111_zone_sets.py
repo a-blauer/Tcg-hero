@@ -101,10 +101,8 @@ def _pauldrons(fig, s, top, sides, view):
         cols = [a + out, a, a - out]
         pm = {'round': trim, 'slab': mat, 'spike': mat, 'fur': 'fur_cream' if trim != 'fur_cream' and mat != 'fur_cream' else 'snow', 'leaf': acc if kind == 'leaf' and s['base'] != 'plate' else trim, 'shell': trim, 'crystal': mat, 'bone': 'salt' if mat != 'salt' else trim, 'flame': mat}[kind]
         for c in cols: fig.put(X(c), top, pm, lit); fig.put(X(c), top + 1, pm, lit - 1)
-        if s['base'] in ('plate', 'scale'):                              # 1.3.0: armor's shoulders are layered: a cap, a second plate under it, a rim in the trim
-            for c in (a + 2 * out, a + out, a, a - out): fig.put(X(c), top - 1, pm, min(5, lit + 1) if c != a + 2 * out else lit)
-            fig.put(X(a + 2 * out), top, pm, lit - 1); fig.put(X(a + 2 * out), top + 1, pm, max(1, lit - 2)); fig.put(X(a + 3 * out), top, pm, max(1, lit - 2))
-            for c in (a + 2 * out, a + out, a): fig.put(X(c), top + 2, pm, max(1, lit - 2)); fig.put(X(c), top + 3, s['trim'], lit - 1)
+        if s['base'] in ('plate', 'scale'):                              # 1.2.2: armor's shoulders stand a pixel prouder, with a lit rim
+            fig.put(X(a + 2 * out), top, pm, lit - 1); fig.put(X(a + 2 * out), top + 1, pm, max(1, lit - 2)); fig.put(X(a + out), top - 1, pm, min(5, lit + 1)); fig.put(X(a), top - 1, pm, lit); fig.put(X(a + out), top + 2, s['trim'], lit - 1)
         if kind == 'slab':
             fig.put(X(a + 2 * out), top, pm, lit - 1); fig.put(X(a + 2 * out), top + 1, pm, lit - 1); fig.put(X(a + out), top + 2, pm, 2); fig.put(X(a + 2 * out), top + 2, pm, 2); fig.put(X(a + 2 * out), top - 1, trim, lit); fig.put(X(a + out), top - 1, trim, lit)
         elif kind == 'spike':
@@ -127,28 +125,17 @@ def body_front(fig, b, o, view, n, m, t):
     s = SETS[n]; mat = s['mat']; trim = s['trim']; acc = s['acc']; top = b.sh; belt = b.belt; spans = b.torso_spans(); a0, a1 = spans[1][1], spans[1][2]
     back = view != 'f'
     _pattern(fig, m, t, s)
-    if s['base'] in ('plate', 'scale'):                                                # 1.3.0: with room to draw it: a gorget at the throat, the breast in one piece, then lames across the belly
-        for x in range(spans[0][1] + 1, spans[0][2]): fig.put(X(x), top, trim, 4 if x < 0 else 3)
-        for y in (top + 5, top + 7):
-            for (yy, a_, c_) in spans:
-                if yy == y:
-                    for x in range(a_, c_ + 1): fig.put(X(x), y, mat, 1 if x > a_ + 1 else 2)
-        for (yy, a_, c_) in spans:
-            if yy in (top + 6, top + 8): fig.put(X(a_), yy, mat, 5); fig.put(X(a_ + 1), yy, mat, 4)
-        if not back: fig.put(X(spans[2][1] + 1), top + 2, trim, 5); fig.put(X(spans[2][2] - 1), top + 2, trim, 4)      # a rivet under each shoulder
     if s['base'] == 'plate' and not back:
-        for y in range(top + 1, top + 5): fig.put(X(-1), y, mat, 5 if y < top + 3 else 4)  # the ridge down a breastplate
+        for y in range(top + 1, belt - 1): fig.put(X(-1), y, mat, 4)                       # the ridge down a breastplate
     if s['base'] == 'leather':
         if not back:
-            for i, y in enumerate(range(top + 1, belt)): fig.put(X(-4 + i), y, trim, 3); fig.put(X(-3 + i), y, trim, 2)   # a strap from shoulder to hip, two wide
-            fig.put(X(0), top + 4, acc, 5); fig.put(X(1), top + 4, acc, 3)                                               # its buckle
-            for x in (-3, 2): fig.put(X(x), belt - 2, trim, 2)                                                            # pouches at the hip
+            for i, y in enumerate(range(top + 1, belt)): fig.put(X(-3 + i), y, trim, 3)   # a strap from shoulder to hip
+            fig.put(X(2), top + 3, acc, 4)
         else:
-            for i, y in enumerate(range(top + 1, belt)): fig.put(X(3 - i), y, trim, 3); fig.put(X(2 - i), y, trim, 2)
+            for i, y in enumerate(range(top + 1, belt)): fig.put(X(2 - i), y, trim, 3)
     if s['base'] == 'cloth' and not back:                                              # a wrapped front: the lapel crossing to the hip
         for i, y in enumerate(range(top, belt)):
-            fig.put(X(min(3, -2 + i)), y, trim, 4 if i < 2 else 3); fig.put(X(min(3, -1 + i)), y, trim, 3 if i < 2 else 2)
-        for x in range(spans[-2][1], spans[-2][2] + 1): fig.put(X(x), belt - 1, acc, 3 if x < 0 else 2)                 # a sash wound above the belt
+            fig.put(X(min(2, -1 + i)), y, trim, 4 if i < 2 else 3)
         fig.put(X(-1), top, trim, 4); fig.put(X(0), top, trim, 3)
     if not back:
         for (dx, dy, which, tone) in EMBLEM[s['emblem']]:
@@ -160,20 +147,15 @@ def body_front(fig, b, o, view, n, m, t):
     ba = [a for (y, a, c) in spans if y == belt]; bc = [c for (y, a, c) in spans if y == belt]
     if ba:
         l, r = ba[0], bc[0]
-        if not back: fig.put(X(-2), belt, acc, 5); fig.put(X(0), belt, acc, 3)                                          # a buckle three wide
-        if s['tasset'] == 'plates':                                                                                   # 1.3.0: a tasset over each thigh, three rows, edged in the trim
-            for y in (belt + 1, belt + 2, belt + 3):
-                for x in (l, l + 1, l + 2): fig.put(X(x), y, mat, 4 if x == l else 3)
-                for x in (r - 2, r - 1, r): fig.put(X(x), y, mat, 2 if x < r else 1)
-            for x in (l, l + 1, l + 2, r - 2, r - 1, r): fig.put(X(x), belt + 4, trim, 3 if x <= l + 2 else 2)
-            for x in range(l + 3, r - 2): fig.put(X(x), belt + 1, mat, 2)
-        elif s['tasset'] == 'skirt':                                                                                  # a skirt of the set's stuff to mid-thigh, pleated
-            for y in range(belt + 1, belt + 6):
-                for x in range(l - (1 if y > belt + 2 else 0), r + 1 + (1 if y > belt + 2 else 0)): fig.put(X(x), y, mat, 3 if x < l + 2 else (1 if x >= r else 2))
-                for x in range(l + 1, r, 3): fig.put(X(x), y, mat, 1)
-            for x in range(l - 1, r + 2): fig.put(X(x), belt + 5, trim, 3 if x < 0 else 2)
+        if s['tasset'] == 'plates':
+            for x in (l, l + 1, r - 1, r): fig.put(X(x), belt + 1, mat, 3 if x <= l + 1 else 2)
+            fig.put(X(l), belt + 2, mat, 2); fig.put(X(r), belt + 2, mat, 1)
+        elif s['tasset'] == 'skirt':
+            for x in range(l, r + 1): fig.put(X(x), belt + 1, mat, 3 if x < l + 2 else (1 if x == r else 2))
+            for x in range(l, r + 1, 2): fig.put(X(x), belt + 2, mat, 2)
+            for x in (l, r): fig.put(X(x), belt + 2, mat, 2)
     if s.get('tabard') and not back:                                                   # 1.2.2: a tabard: a strip of the set's own color from the collar to below the belt
-        for y in range(top + 1, belt + 7):
+        for y in range(top + 1, belt + 3):
             for (x, tn) in ((-2, 4), (-1, 4), (0, 3), (1, 2)):
                 if y > belt or m[y, X(x)]: fig.put(X(x), y, s['tabard'], tn if y != belt else tn - 1)
         for (dx, dy, which, tone) in EMBLEM[s['emblem']]:
@@ -194,14 +176,13 @@ def body_front(fig, b, o, view, n, m, t):
     if s['cape']:
         cp = s['cape']
         if back:                                                                       # from behind, the cape is most of what you see
-            for y in range(top + 1, belt + 10):
-                w0 = a0 - (1 if y > top + 2 else 0) - (1 if y > belt + 3 else 0); w1 = a1 + (1 if y > top + 2 else 0) + (1 if y > belt + 3 else 0)
+            for y in range(top + 1, belt + 4):
+                w0 = a0 - (1 if y > top + 2 else 0); w1 = a1 + (1 if y > top + 2 else 0)
                 for x in range(w0, w1 + 1): fig.put(X(x), y, cp, 4 if x <= w0 + 1 else (2 if x >= w1 else 3))
-            for x in range(a0, a1 + 1, 3):
-                for y in range(belt + 2, belt + 10): fig.put(X(x), y, cp, 2)
+            for x in range(a0, a1 + 1, 3): fig.put(X(x), belt + 3, cp, 2)
             for x in range(a0, a1 + 1): fig.put(X(x), top + 1, trim, 4 if x < 0 else 3)   # its clasp band across the shoulders
         else:                                                                          # from the front, its edges hang behind either arm
-            for y in range(top + 3, belt + 9): fig.put(X(a0 - 3), y, cp, 3); fig.put(X(a1 + 3), y, cp, 2)
+            for y in range(top + 2, belt + 3): fig.put(X(a0 - 2), y, cp, 3); fig.put(X(a1 + 2), y, cp, 2)
 
 
 def body_side(fig, b, n, m, t, sx0, sx1, dx):
@@ -214,22 +195,17 @@ def body_side(fig, b, n, m, t, sx0, sx1, dx):
     if s['pauld'] != 'none':
         save = dict(s); _pauldrons(fig, s, top, [(sx0 + dx + 1, -1)], 's')
     if s.get('tabard'):
-        for y in range(top + 1, belt + 7): fig.put(X(sx1 + dx), y, s['tabard'], 3)
+        for y in range(top + 1, belt + 3): fig.put(X(sx1 + dx), y, s['tabard'], 3)
     if s.get('mantle'):
         for x in range(sx0 + dx - 1, sx1 + dx + 1): fig.put(X(x), top, s['mantle'], 4 if x % 2 == 0 else 3)
         for x in (sx0 + dx - 1, sx0 + dx): fig.put(X(x), top + 1, s['mantle'], 3)
     bm = span_mask([(belt, sx0 + dx, sx1 + dx)], fig); fig.fill(bm, trim, col_tones(bm, 2, 1, lit=4, mid=3, dark=2)); fig.put(X(sx1 + dx), belt, acc, 4)
-    if s['base'] in ('plate', 'scale'):
-        for y in (top + 5, top + 7):
-            for x in range(sx0 + dx, sx1 + dx + 1): fig.put(X(x), y, mat, 1 if x > sx0 + dx + 1 else 2)
     if s['tasset'] == 'plates':
-        for y in (belt + 1, belt + 2, belt + 3):
-            for x in range(sx0 + dx, sx1 + dx + 1): fig.put(X(x), y, mat, 3 if x < sx0 + dx + 2 else 2)
-        for x in range(sx0 + dx, sx1 + dx + 1): fig.put(X(x), belt + 4, trim, 3)
+        for x in (sx0 + dx, sx0 + dx + 1): fig.put(X(x), belt + 1, mat, 3)
+        fig.put(X(sx1 + dx), belt + 1, mat, 2); fig.put(X(sx0 + dx), belt + 2, mat, 2)
     elif s['tasset'] == 'skirt':
-        for y in range(belt + 1, belt + 6):
-            for x in range(sx0 + dx - (1 if y > belt + 2 else 0), sx1 + dx + 1): fig.put(X(x), y, mat, 3 if x < sx0 + dx + 2 else 2)
-        for x in range(sx0 + dx - 1, sx1 + dx + 1): fig.put(X(x), belt + 5, trim, 3)
+        for x in range(sx0 + dx, sx1 + dx + 1): fig.put(X(x), belt + 1, mat, 3 if x < sx0 + dx + 2 else 2)
+        for x in range(sx0 + dx, sx1 + dx + 1, 2): fig.put(X(x), belt + 2, mat, 2)
     if s['collar'] == 'ruff':
         fm = 'fur_cream' if mat != 'fur_cream' else 'snow'
         for x in range(sx0 + dx, sx1 + dx + 1): fig.put(X(x), top, fm, 4 if x % 2 == 0 else 3)
@@ -237,34 +213,28 @@ def body_side(fig, b, n, m, t, sx0, sx1, dx):
         for x in range(sx0 + 1 + dx, sx1 + dx + 1): fig.put(X(x), top, acc, 4)
         for y in range(top + 1, top + 4): fig.put(X(sx0 + dx - 1), y, acc, 3 if y < top + 3 else 2)      # its end flying behind
     if s['cape']:
-        for y in range(top + 1, belt + 10):
+        for y in range(top + 1, belt + 4):
             fig.put(X(sx0 + dx - 1), y, s['cape'], 3)
             if y > top + 2: fig.put(X(sx0 + dx - 2), y, s['cape'], 2)
-            if y > belt + 2: fig.put(X(sx0 + dx - 3), y, s['cape'], 2)
             if y < belt: fig.put(X(sx0 + dx), y, s['cape'], 4)
 
 
 def greave(fig, view, x0, top, n, far=False):
     s = SETS[n]; mat = s['mat']; trim = s['trim']; acc = s['acc']; d = 1 if far else 0; k = s['greave']
-    W4 = range(x0, x0 + 4)                                               # 1.3.0: a leg is four wide and a boot seven rows tall: room for a real greave
-    if k == 'cuff':                                                     # a soft boot with a turned cuff in the trim, a button at the ankle
-        for x in W4: fig.put(x, top, trim, 4 - d); fig.put(x, top + 1, trim, 3 - d)
-        fig.put(x0 + 1, top + 3, acc, 4 - d); return
-    if k == 'wrap':                                                     # cloth bound up the shin to the knee
-        for i, y in enumerate(range(top - 4, top + 3)):
-            for x in W4: fig.put(x, y, trim if i % 2 == 0 else mat, 3 - d)
-        fig.put(x0, top - 4, trim, 4 - d); return
-    if k == 'fur':                                                      # a deep fur top, a thong round the ankle
+    if k == 'cuff':                                                     # a soft boot with a turned cuff in the trim
+        for x in range(x0, x0 + 3): fig.put(x, top, trim, 4 - d)
+        fig.put(x0 + 1, top + 1, acc, 3 - d); return
+    if k == 'wrap':                                                     # cloth bound up the shin
+        for i, y in enumerate((top - 2, top - 1, top)):
+            for x in range(x0, x0 + 3): fig.put(x, y, trim if i % 2 == 0 else mat, 3 - d)
+        fig.put(x0, top - 2, trim, 4 - d); return
+    if k == 'fur':                                                      # a fur top
         fm = 'fur_cream' if mat != 'fur_cream' else 'snow'
-        for x in W4: fig.put(x, top - 1, fm, 4 - d); fig.put(x, top, fm, 3 - d); fig.put(x, top + 1, fm, 4 - d if x % 2 else 3 - d)
-        fig.put(x0 + 1, top - 2, fm, 4 - d); fig.put(x0 + 3, top - 2, fm, 3 - d)
-        for x in W4: fig.put(x, top + 4, acc, 3 - d)
-        return
-    for y in range(top - 1, top + 4):                                   # plate up the shin: lit down its left, a ridge, then a knee cop over it
-        for x in W4: fig.put(x, y, mat, (4 if x == x0 else (3 if x < x0 + 3 else 2)) - d)
-    for x in W4: fig.put(x, top - 2, trim, 4 - d if x < x0 + 2 else 3 - d); fig.put(x, top - 3, mat, 4 - d if x < x0 + 2 else 3 - d)
-    fig.put(x0 + 1, top - 4, mat, 5 - d); fig.put(x0 + 2, top - 4, mat, 3 - d); fig.put(x0 + 2, top + 4, acc, 4 - d)
-    if k == 'spike': fig.put(x0 + 1, top - 5, trim, 4 - d); fig.put(x0 + 1, top - 6, trim, 4 - d); fig.put(x0, top - 4, trim, 3 - d)
+        for x in range(x0, x0 + 3): fig.put(x, top - 1, fm, 4 - d); fig.put(x, top, fm, 3 - d)
+        fig.put(x0 + 1, top - 2, fm, 4 - d); fig.put(x0 + 2, top + 1, acc, 3 - d); return
+    for x in range(x0, x0 + 3): fig.put(x, top - 1, mat, 3 - d); fig.put(x, top - 2, mat, 2 - d)      # plate up the shin
+    fig.put(x0, top - 2, mat, 4 - d); fig.put(x0 + 1, top - 3, trim, 4 - d); fig.put(x0 + 2, top, acc, 4 - d)
+    if k == 'spike': fig.put(x0 + 1, top - 4, trim, 4 - d); fig.put(x0, top - 3, trim, 3 - d)
 
 
 # ------------------------------------------------------------------ the helm

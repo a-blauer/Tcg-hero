@@ -1792,9 +1792,9 @@ func _quickfix() -> void:
 	for hs in Looks.d().hairs:
 		if hs != "bald" and not (ResourceLoader.exists("res://assets/actors/hero_hair_%s.png" % hs) and ResourceLoader.exists("res://assets/actors/hero_hair_%s_low.png" % hs)): sheets_ok = false
 	for vl in DB.VILLAGERS:
-		if not ResourceLoader.exists("res://assets/actors/villager_%s.png" % vl) or DB.t("actors/villager_" + vl).get_size() != Vector2(544, 144): sheets_ok = false
+		if not ResourceLoader.exists("res://assets/actors/villager_%s.png" % vl) or DB.t("actors/villager_" + vl).get_size() != Vector2(544, 120): sheets_ok = false
 	for tr9 in 7:
-		if DB.t("actors/hero_body_%d" % tr9).get_size() != Vector2(544, 144): sheets_ok = false
+		if DB.t("actors/hero_body_%d" % tr9).get_size() != Vector2(544, 120): sheets_ok = false
 	check(sheets_ok and Looks.d().hairs.size() >= 10 and DB.VILLAGERS.size() == 12 and Looks.HAIR_NAMES.size() == Looks.d().hairs.size(), "every hairstyle has its sheet (and the part that shows under a helm), every body armor its body, and there are twelve townsfolk")
 	var lay0: Array = Looks.layers(lk1, [2, 3, 1]); var lay1: Array = Looks.layers(lk1, [0, 4, 0])
 	check(lay0 == ["actors/hero_body_2", "actors/hero_hair_long_low", "actors/hero_beard_full", "actors/hero_boots_1", "actors/hero_helm_3"] and lay1.has("actors/hero_hair_long") and Looks.layers(Looks.fix({"hair": "bald"})).size() == 1, "a person is laid up body, hair, beard, boots, helm; under a helm only the hair below its rim shows, and a circlet leaves it all")
@@ -1806,7 +1806,7 @@ func _quickfix() -> void:
 			if bk1.get_pixel(xx9, yy9).is_equal_approx(skin0): stray += 1
 	check(n0 > 20 and n1 > 10 and stray == 0 and Looks.baked(lk1) == Looks.baked(lk1), "coloring a look repaints every pixel of the changed parts (skin: %d then %d, none left in the old color)" % [n0, n1])
 	var shd: Array = Looks.d().shoulders
-	check(shd.size() == 3 and shd[0].size() == 17 and float(shd[1][0][0]) < -3.0 and float(shd[1][0][2]) > 3.0 and float(shd[2][0][0]) > 3.0 and absf(float(shd[0][0][1]) + 20.0 * Looks.scale()) < 2.0, "the game knows where the shoulders are in every frame: left and right facing us, swapped facing away")
+	check(shd.size() == 3 and shd[0].size() == 17 and float(shd[1][0][0]) < -3.0 and float(shd[1][0][2]) > 3.0 and float(shd[2][0][0]) > 3.0 and absf(float(shd[0][0][1]) + 13.0 * Looks.scale()) < 2.0, "the game knows where the shoulders are in every frame: left and right facing us, swapped facing away")
 	var pw9 = w.player; var hud9 = w.hud; pw9.set_look(lk1); await wait(0.2)
 	check(pw9.worn_spr.hair.visible and pw9.worn_spr.hair.texture == DB.t("actors/hero_hair_long" + ("_low" if pw9.worn_now[1] in [1, 2, 3, 5] else "")) and pw9.worn_spr.beard.visible and pw9.body.material is ShaderMaterial and int(pw9.body.material.get_shader_parameter("n")) == 24 and pw9.worn_spr.hair.use_parent_material, "the tamer in the world wears the look: hair and beard over the body, all colored by one material (4 parts changed, 6 tones each)")
 	pw9.set_look({}); await wait(0.1); check(not pw9.worn_spr.beard.visible and int(pw9.body.material.get_shader_parameter("n")) == 0, "and goes back to the first look when asked")
@@ -1828,7 +1828,7 @@ func _quickfix() -> void:
 		for v9 in Looks.d()[part9]:
 			if String(v9) in ["none", "round", "rosy"]: continue
 			var pre9: String = {"beards": "hero_beard_", "hats": "hero_hat_", "eyes": "hero_eyes_", "marks": "hero_marks_", "eyewear": "hero_eyewear_"}[part9]
-			if not ResourceLoader.exists("res://assets/actors/%s%s.png" % [pre9, v9]) or DB.t("actors/%s%s" % [pre9, v9]).get_size() != Vector2(544, 144): faces_ok = false
+			if not ResourceLoader.exists("res://assets/actors/%s%s.png" % [pre9, v9]) or DB.t("actors/%s%s" % [pre9, v9]).get_size() != Vector2(544, 120): faces_ok = false
 	for d9 in [Looks.HAIR_NAMES, Looks.BEARD_NAMES, Looks.HAT_NAMES, Looks.EYES_NAMES, Looks.MARK_NAMES, Looks.EYEWEAR_NAMES]:
 		for k9 in d9:
 			if String(d9[k9]).strip_edges() == "": faces_ok = false
@@ -2195,16 +2195,16 @@ func _plain_ui() -> void:
 	var himg_r: Image = DB.t("actors/hero_full").get_image(); var top_r := 40; var edge_r := 0
 	for fy_r in 40:
 		for fx_r in 32:
-			if himg_r.get_pixel(fx_r, 48 + fy_r).a > 0.0: top_r = mini(top_r, fy_r)
+			if himg_r.get_pixel(fx_r, 40 + fy_r).a > 0.0: top_r = mini(top_r, fy_r)
 	for sn_r in ["hero_full", "merchant", "trader", "villager_a", "villager_h"]:
 		var si_r: Image = DB.t("actors/" + sn_r).get_image()
 		for fr_r in 17 * 3:
-			var ox_r := (fr_r % 17) * 32; var oy_r := (fr_r / 17) * 48
-			for k_r in 48:
+			var ox_r := (fr_r % 17) * 32; var oy_r := (fr_r / 17) * 40
+			for k_r in 40:
 				if si_r.get_pixel(ox_r, oy_r + k_r).a > 0.0 or si_r.get_pixel(ox_r + 31, oy_r + k_r).a > 0.0: edge_r += 1; break
 			for k_r in 32:
 				if si_r.get_pixel(ox_r + k_r, oy_r).a > 0.0: edge_r += 1; break
-	check(is_equal_approx(Looks.scale(), 1.2) and top_r <= 7 and top_r >= 2 and edge_r == 0, "people stand about 40 px tall, and no frame of them is cut off by its edge (top row %d, %d frames at an edge)" % [top_r, edge_r])
+	check(is_equal_approx(Looks.scale(), 1.2) and top_r <= 7 and top_r >= 2 and edge_r == 0, "people stand about 32 px tall, and no frame of them is cut off by its edge (top row %d, %d frames at an edge)" % [top_r, edge_r])
 	var pbad_r := []
 	for pn_r in ["merchant", "trader"] + DB.VILLAGERS.map(func(v_r): return "villager_" + String(v_r)):
 		var big_r: Texture2D = DB.portrait("actors/" + pn_r); var sm_r: Texture2D = DB.portrait("actors/" + pn_r, true)
@@ -8136,11 +8136,11 @@ func _people92() -> void:
 	var kids_p92: Array = Looks.d().get("children", [])
 	var kid_ok: bool = kids_p92.size() >= 6
 	for k in kids_p92:
-		var kim: Image = DB.t("actors/" + String(k)).get_image(); if kim.get_size() != Vector2i(544, 144): kid_ok = false
+		var kim: Image = DB.t("actors/" + String(k)).get_image(); if kim.get_size() != Vector2i(544, 120): kid_ok = false
 		var top := 40
 		for y in 40:
 			for x in 32:
-				if kim.get_pixel(x, 48 + y).a > 0.0: top = mini(top, y)
+				if kim.get_pixel(x, 40 + y).a > 0.0: top = mini(top, y)
 		if top < 9: kid_ok = false                                       # a child stands a head shorter than a grown-up (whose hair starts by row 7)
 	w.enter_shop(); await wait(0.4); var front_p92 = w.town.front if "front" in w.town else null; var scaled_p92 := 0
 	if front_p92 != null and is_instance_valid(front_p92):

@@ -255,7 +255,7 @@ func _build_city() -> void:
 		gt.add_child(Atmosphere.shadow(gt.texture, gt.offset)); _lights_of(gt, gd)
 	# people on the streets beyond, going about their day where you cannot follow
 	for i in 14:
-		var s := Sprite2D.new(); s.texture = DB.t("actors/villager_" + DB.TOWNSFOLK[i % DB.TOWNSFOLK.size()]); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -21); Looks.vary(s, s.texture.resource_path, fmod(i * 0.31, 1.0))
+		var s := Sprite2D.new(); s.texture = DB.t("actors/villager_" + DB.TOWNSFOLK[i % DB.TOWNSFOLK.size()]); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -17); Looks.vary(s, s.texture.resource_path, fmod(i * 0.31, 1.0))
 		var along_x: bool = i % 2 == 0; var lane: int = [-30, 38, -30, 38, 54, 38, -30][i % 7] if along_x else [-50, 50, -50, 50, -68, 68, 50][i % 7]
 		var a := Vector2((c.x + (-66 if along_x else lane)) * T, (c.y + (lane if along_x else -30)) * T); var b2 := Vector2((c.x + (66 if along_x else lane)) * T, (c.y + (lane if along_x else 44)) * T)
 		s.position = a.lerp(b2, randf()); world.ents.add_child(s); far_folk.append({"n": s, "a": a, "b": b2, "to_b": randf() < 0.5, "t": randf() * 4.0, "speed": randf_range(22.0, 34.0)})
@@ -263,7 +263,7 @@ func _build_city() -> void:
 	things.append({"pos": world.shop_door() + Vector2(0, -6), "r": 26.0, "text": "Enter %s" % G.state.town_name, "cb": world.enter_shop, "shop": true})
 	haunts.append({"pos": world.shop_door() + Vector2(14, 12), "face": "up", "home": false})
 	for i in 32:
-		var s := Sprite2D.new(); s.texture = DB.t("actors/villager_" + DB.TOWNSFOLK[i % DB.TOWNSFOLK.size()]); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -21)
+		var s := Sprite2D.new(); s.texture = DB.t("actors/villager_" + DB.TOWNSFOLK[i % DB.TOWNSFOLK.size()]); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -17)
 		var child: bool = i >= 28; if child: s.texture = DB.t(Looks.child(i))      # 0.92.0: children are drawn as children
 		Looks.vary(s, s.texture.resource_path, fmod(i * 0.173, 1.0) if i % 3 > 0 else -1.0)
 		var h: Dictionary = haunts[randi() % haunts.size()]; s.position = h.pos + Vector2(randf_range(-12, 12), randf_range(0, 10)); world.ents.add_child(s)
@@ -400,7 +400,7 @@ func front_id() -> String:
 func _open_shop(id: String, s: Sprite2D, d: Dictionary, door: Vector2, stall: bool, side := "") -> void:
 	## A shop on the square: its keeper by the door, its name over it, and somewhere for people to stand and look in.
 	var sh: Dictionary = DB.SHOPS[id]
-	var k := Sprite2D.new(); k.texture = DB.t(String(sh.actor)); k.hframes = 17; k.vframes = 3; k.offset = Vector2(0, -21); k.frame = 17; k.position = door + (Vector2(36, -4) if stall else (Vector2(8, 10) if side == "r" else (Vector2(-8, 10) if side == "l" else Vector2(15, 4)))); world.ents.add_child(k)
+	var k := Sprite2D.new(); k.texture = DB.t(String(sh.actor)); k.hframes = 17; k.vframes = 3; k.offset = Vector2(0, -17); k.frame = 17; k.position = door + (Vector2(36, -4) if stall else (Vector2(8, 10) if side == "r" else (Vector2(-8, 10) if side == "l" else Vector2(15, 4)))); world.ents.add_child(k)
 	if float(sh.hue) > 0.0: Looks.vary(k, String(sh.actor), float(sh.hue))      # 0.92.0: two shops with one keeper's picture dress them differently, in palette colours
 	keepers.append({"n": k, "t": randf() * 3.0})
 	var plate := PanelContainer.new(); plate.theme = DB.theme; plate.theme_type_variation = "Dark"; plate.z_index = 30; plate.mouse_filter = Control.MOUSE_FILTER_IGNORE; plate.visible = false
@@ -526,7 +526,7 @@ func _porter_tick(dt: float, out: bool) -> void:
 		if porter != null and is_instance_valid(porter): porter.queue_free()
 		porter = null; return
 	if porter == null or not is_instance_valid(porter):
-		porter = Sprite2D.new(); porter.texture = DB.t("actors/villager_" + DB.VILLAGERS[int(h.look) % DB.VILLAGERS.size()]); porter.hframes = 17; porter.vframes = 3; porter.offset = Vector2(0, -21); Looks.vary(porter, porter.texture.resource_path, float(h.hue))
+		porter = Sprite2D.new(); porter.texture = DB.t("actors/villager_" + DB.VILLAGERS[int(h.look) % DB.VILLAGERS.size()]); porter.hframes = 17; porter.vframes = 3; porter.offset = Vector2(0, -17); Looks.vary(porter, porter.texture.resource_path, float(h.hue))
 		var box := _crate_sprite(); box.name = "box"; box.position = Vector2(0, -19); box.visible = false; porter.add_child(box); world.ents.add_child(porter); porter_ph = ph
 	porter_ph = ph if absf(ph - porter_ph) > 0.25 else minf(0.999, maxf(ph, porter_ph + dt / G.dock_time()))      # the count is kept four times a second; the walk is drawn smoothly between
 	var a = world.shop_door() + Vector2(0, 2); var b := crate_spot() + Vector2(-9, 3); var with_box: bool = porter_ph >= 0.5
@@ -884,7 +884,7 @@ func _customer_tick(dt: float) -> void:
 		cust_t = G.customer_gap()
 		var rack_ok: bool = G.rack_level() > 0 and not G.goods_stock().is_empty(); var cards_ok: bool = not cases.is_empty() and stocked > customers.size() - queue.size()
 		if not _repair_visit(cases.size()) and G.state.get("shop_open", false) and (cards_ok or rack_ok) and customers.size() < 3 + cases.size() + (2 if rack_ok else 0):
-			var s := Sprite2D.new(); s.texture = DB.t("actors/villager_" + DB.TOWNSFOLK[randi() % DB.TOWNSFOLK.size()]); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -21); Looks.vary(s, s.texture.resource_path, randf())
+			var s := Sprite2D.new(); s.texture = DB.t("actors/villager_" + DB.TOWNSFOLK[randi() % DB.TOWNSFOLK.size()]); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -17); Looks.vary(s, s.texture.resource_path, randf())
 			var e: Vector2i = shop_zone().entry; s.position = Vector2(e.x * T, (e.y + 1.5) * T); world.ents.add_child(s)
 			var way: Array = front.way_in(randf() < 0.5) if front != null and world.in_shop() else []      # 0.90.0: they come along the pavement and in at the door
 			if not way.is_empty(): s.position = way.pop_front()
@@ -1031,7 +1031,7 @@ func _snack_first(c: Dictionary) -> void:
 func _happy_mark(c: Dictionary) -> void:
 	## A small heart over someone the Snack Bar served: they are in a buying mood. It stays for the rest of their visit.
 	if not is_instance_valid(c.n) or c.n.has_node("fed"): return
-	var hm := Sprite2D.new(); hm.name = "fed"; hm.texture = DB.icon("heart"); hm.scale = Vector2(0.5, 0.5); hm.position = Vector2(7, -45); hm.set_meta("mark", "heart"); hm.z_index = 2; c.n.add_child(hm)
+	var hm := Sprite2D.new(); hm.name = "fed"; hm.texture = DB.icon("heart"); hm.scale = Vector2(0.5, 0.5); hm.position = Vector2(7, -37); hm.set_meta("mark", "heart"); hm.z_index = 2; c.n.add_child(hm)
 
 func _bin(s: Sprite2D, kind: String) -> bool:
 	## A customer who would have left with nothing takes a card from the Bargain Bin instead.
@@ -1064,7 +1064,7 @@ func _repair_customer(o: Dictionary, offer: Dictionary) -> Dictionary:
 		if who.is_empty(): who = {"id": int(o.who), "name": String(o.name), "kind": kind, "look": int(o.look), "hue": float(o.hue), "known": true}      # the town forgot them; the order did not
 	else:
 		var p := G.roll_patron(); kind = "browser" if String(p.kind) in ["kid", "tourist"] else String(p.kind); who = G.visitor(kind, String(p.isle))
-	var s := Sprite2D.new(); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -21)
+	var s := Sprite2D.new(); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -17)
 	if kind == "collector": s.texture = DB.t("actors/trader")
 	elif kind == "patron": s.texture = DB.t("actors/merchant"); Looks.vary(s, "merchant", 0.62)
 	else: s.texture = DB.t("actors/villager_" + DB.TOWNSFOLK[int(who.get("look", 0)) % DB.TOWNSFOLK.size()]); Looks.vary(s, s.texture.resource_path, float(who.get("hue", 0.0)))
@@ -1431,7 +1431,7 @@ var mentor: Sprite2D
 func _place_mentor() -> void:
 	## Wren worked your grandmother's press. She stands by the Town Hall and answers questions.
 	if mentor == null:
-		mentor = Sprite2D.new(); mentor.texture = DB.t("actors/trader"); mentor.hframes = 17; mentor.vframes = 3; mentor.offset = Vector2(0, -21); Looks.vary(mentor, "trader", 0.77); world.ents.add_child(mentor)
+		mentor = Sprite2D.new(); mentor.texture = DB.t("actors/trader"); mentor.hframes = 17; mentor.vframes = 3; mentor.offset = Vector2(0, -17); Looks.vary(mentor, "trader", 0.77); world.ents.add_child(mentor)
 		var tw := mentor.create_tween().set_loops(); mentor.frame = 17; tw.tween_property(mentor, "frame", 18, 0.0).set_delay(0.7); tw.tween_property(mentor, "frame", 17, 0.0).set_delay(0.7)
 	mentor.position = world.shop_door() + Vector2(3.2 * T, -4.0)
 	things = things.filter(func(th): return not th.has("mentor"))
@@ -2045,7 +2045,7 @@ func _spawn_folk() -> void:
 		f.n.queue_free(); return false)
 	for h in G.state.crew:
 		if folk.any(func(f): return is_same(f.h, h)): continue
-		var s := Sprite2D.new(); s.texture = DB.t("actors/villager_" + DB.VILLAGERS[int(h.look) % DB.VILLAGERS.size()]); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -21); Looks.vary(s, s.texture.resource_path, float(h.hue))
+		var s := Sprite2D.new(); s.texture = DB.t("actors/villager_" + DB.VILLAGERS[int(h.look) % DB.VILLAGERS.size()]); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -17); Looks.vary(s, s.texture.resource_path, float(h.hue))
 		var hc := hall_center(); s.position = Vector2((hc.x + randf_range(-3, 3)) * T, (hc.y + 1.5 + randf_range(0, 2)) * T); world.ents.add_child(s)
 		var sp0 := staff_spot(_post_of(h))
 		if sp0 != Vector2.ZERO and world.player != null and world.player.position.distance_to(sp0) > 60.0: s.position = sp0      # already at work when you walk in; a new hire walks over from the door

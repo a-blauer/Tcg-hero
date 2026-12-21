@@ -234,6 +234,10 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.3.2: The people are themselves again.**
+- The taller build of 1.3.0 is undone: the hero, the townsfolk and the shopkeepers are back to the size and proportions they had in 1.2.2 (a frame is 32 x 40), with the armor drawn as it was then. The redrawn helms of 1.2.2 stay.
+- Armor is still shown on your own hero in the Bag and on the Hero page, as it looks in the game.
+
 **Changes in 1.3.1: Armor shown as it is worn.**
 - The large drawings of armor are gone. Pick a helm, a body or boots in the Bag or on the Hero page and the panel shows your own hero wearing it, twice the size, exactly as it looks in the game.
 

@@ -13,7 +13,7 @@ var walking := true
 var rows: VBoxContainer
 var page := "body"              # which page of choices is open: "body", "hair" or "clothes"
 const PAGES := {"body": "Body", "hair": "Hair", "clothes": "Clothes"}
-const HEAD := Rect2(5, 48, 22, 22)        # the head and what is on it, in the first frame facing us (row 1 of a sheet)
+const HEAD := Rect2(5, 40, 22, 22)        # the head and what is on it, in the first frame facing us (row 1 of a sheet)
 const CHIN := Rect2(7, 46, 18, 18)        # the lower face, for beards
 const EYES := Rect2(9, 50, 14, 9)         # the eyes and cheeks (1.1.2: the eyes sit a row higher)
 const WHOLE := Rect2(4, 44, 24, 36)       # the whole figure, for the outfits

@@ -1,5 +1,5 @@
 # 0.92.0: bodies for TCG Hero's people: poses, torsos in every outfit and armor grade, legs, boots, arms, skirts (see art92_people_kit.py).
-# A frame is 32 x 48 (1.3.0; it was 32 x 40), the soles on row 45, the figure's middle between columns 15 and 16 (x below is measured from column 16).
+# A frame is 32 x 40, the soles on row 37, the figure's middle between columns 15 and 16 (x below is measured from column 16).
 # Rows of a sheet: side (facing right), front, back. The 17 frames of a row: 0-1 idle (a breath), 2-7 walking (contact, down, passing,
 # contact, down, passing), 8 dash, 9 hurt, 10-11 strike (each foot forward in turn), 12 guard and wind-up, 13-14 channel, 15-16 work.
 from art92_people_kit import *
@@ -49,18 +49,16 @@ VIEWS = ['s', 'f', 'b']                     # the rows of a sheet, top to bottom
 
 # ------------------------------------------------------------------ builds
 # A build: the torso's half-spans row by row from the shoulders (front view: x0, x1 from the middle), its width side on, how long the
-# legs are, where the head sits. Adults: head box rows 8-19, shoulders row 20, belt row 29, hips 30, legs 31-45 (boots 39-45).
+# legs are, where the head sits. Adults: head box rows 8-19, shoulders row 20, belt row 26, hips 27, legs 28-37 (boots 34-37).
 BUILDS = {
     # 1.1.2: a man is broad at the shoulder and straight down; a woman is narrow at the shoulder, drawn in at the waist and wide at the hip
-    # 1.3.0: everyone stands eight rows taller under the same head: ten rows of body and fifteen of leg, with thicker limbs (aw: an
-    # arm's width; lw: a leg's, side on). A man's shoulders are two wider than before and he tapers to the waist.
-    'a':      dict(rows=[(-5, 4), (-6, 5), (-6, 5), (-6, 5), (-5, 4), (-5, 4), (-4, 3), (-4, 3), (-4, 3), (-5, 4)], side=(-3, 3), arm=(-9, 6), legs=((-5, -2), (1, 4)), head_y=7, sh_y=20, leg=15, aw=3, lw=4),
-    'f':      dict(rows=[(-3, 2), (-4, 3), (-4, 3), (-4, 3), (-3, 2), (-3, 2), (-3, 2), (-4, 3), (-4, 3), (-5, 4)], side=(-2, 2), arm=(-6, 4), legs=((-4, -2), (1, 3)), head_y=7, sh_y=20, leg=15, bust=True, aw=2, lw=3),
-    'stout':  dict(rows=[(-4, 3), (-5, 4), (-6, 5), (-6, 5), (-6, 5), (-6, 5), (-6, 5), (-6, 5), (-6, 5), (-5, 4)], side=(-3, 4), arm=(-9, 6), legs=((-5, -2), (1, 4)), head_y=7, sh_y=20, leg=15, belly=True, aw=3, lw=4),
-    'stout_f': dict(rows=[(-3, 2), (-4, 3), (-5, 4), (-5, 4), (-5, 4), (-5, 4), (-5, 4), (-5, 4), (-6, 5), (-6, 5)], side=(-3, 3), arm=(-7, 5), legs=((-4, -2), (1, 3)), head_y=7, sh_y=20, leg=15, bust=True, aw=2, lw=4),
-    'thin':   dict(rows=[(-3, 2), (-4, 3), (-4, 3), (-4, 3), (-3, 2), (-3, 2), (-3, 2), (-3, 2), (-3, 2), (-3, 2), (-3, 2)], side=(-2, 1), arm=(-6, 4), legs=((-3, -2), (1, 2)), head_y=6, sh_y=19, leg=15, aw=2, lw=3),
-    'tall':   dict(rows=[(-4, 3), (-5, 4), (-5, 4), (-5, 4), (-5, 4), (-4, 3), (-4, 3), (-4, 3), (-4, 3), (-4, 3), (-4, 3)], side=(-3, 2), arm=(-8, 5), legs=((-4, -2), (1, 3)), head_y=6, sh_y=19, leg=15, aw=3, lw=3),
-    'child':  dict(rows=[(-2, 1), (-3, 2), (-3, 2), (-3, 2), (-3, 2), (-3, 2)], side=(-2, 1), arm=(-5, 3), legs=((-3, -2), (1, 2)), head_y=20, sh_y=33, leg=6, child=True, aw=2, lw=3),
+    'a':      dict(rows=[(-4, 3), (-5, 4), (-5, 4), (-5, 4), (-4, 3), (-4, 3), (-4, 3)], side=(-3, 2), arm=(-7, 5), legs=((-4, -2), (1, 3)), head_y=7, sh_y=20, leg=10),
+    'f':      dict(rows=[(-2, 1), (-3, 2), (-3, 2), (-2, 1), (-2, 1), (-3, 2), (-4, 3)], side=(-2, 2), arm=(-5, 3), legs=((-4, -3), (2, 3)), head_y=7, sh_y=20, leg=10, bust=True),
+    'stout':  dict(rows=[(-3, 2), (-4, 3), (-5, 4), (-5, 4), (-5, 4), (-5, 4), (-4, 3)], side=(-3, 3), arm=(-7, 5), legs=((-4, -2), (1, 3)), head_y=7, sh_y=20, leg=10, belly=True),
+    'stout_f': dict(rows=[(-3, 2), (-4, 3), (-4, 3), (-4, 3), (-4, 3), (-5, 4), (-5, 4)], side=(-3, 3), arm=(-6, 4), legs=((-4, -2), (1, 3)), head_y=7, sh_y=20, leg=10, bust=True),
+    'thin':   dict(rows=[(-2, 1), (-3, 2), (-3, 2), (-3, 2), (-3, 2), (-3, 2), (-3, 2)], side=(-2, 1), arm=(-5, 3), legs=((-3, -2), (1, 2)), head_y=6, sh_y=19, leg=11),
+    'tall':   dict(rows=[(-3, 2), (-4, 3), (-4, 3), (-4, 3), (-4, 3), (-4, 3), (-4, 3), (-4, 3)], side=(-3, 2), arm=(-6, 4), legs=((-4, -2), (1, 3)), head_y=6, sh_y=19, leg=11),
+    'child':  dict(rows=[(-2, 1), (-3, 2), (-3, 2), (-3, 2), (-3, 2)], side=(-2, 1), arm=(-5, 3), legs=((-3, -2), (1, 2)), head_y=14, sh_y=27, leg=5, child=True),
 }
 
 
