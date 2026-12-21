@@ -4712,8 +4712,9 @@ func shop_mult() -> float:
 var gap_scale := 1.0             # the tests shorten the wait between customers; the game never changes it
 func customer_gap() -> float:
 	## Seconds between customers coming through the door: a slow trickle for a shop nobody knows, faster for everything done to bring people in.
+	var k := 0.5 if (event_on() or launch_on()) else 1.0               # an event or a set's launch day: twice as many people, whatever brings them the rest of the time
 	var gap := float(DB.PACE.customer_base) * gap_scale / traffic()
-	return maxf(float(DB.PACE.customer_floor) * (0.5 if (event_on() or launch_on()) else 1.0), gap)
+	return maxf(float(DB.PACE.customer_floor), gap) * k
 
 var sale_exact := false          # whether the last customer found exactly what they came in for
 

@@ -234,6 +234,22 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.4.0: A balanced Ring.**
+Every card was measured against the same rules and in 16,000 simulated matches; the ones that broke a rule or won too often or too seldom for their cost were changed.
+- **Spells give keywords for this round only.** Take Wing (now free) and Vampiric Kiss (now free) give Flying and Lifelink this round; Provoke gives Guard this round and 2 health. Gear still gives its keyword for the match (Feather Cloak, Blood Charm, Tower Shield), so the spell and the gear are no longer the same card.
+- **Guard is stronger.** A Guard takes the blows meant for its player for 1 less. Guard creatures lost too often in every tier.
+- **No card is strictly worse than another.** Whetstone gives +2 attack (was +1); Fury costs 2 (was 3); Earthquake deals 3 (was 2: it did less than Hailstorm for the same cost and hit your side too); Disarm (which did what Snare does, for free) now gives a rival creature 2 less attack this round. Steal Strength moves 2 attack for this round only (it lasted the match, which a spell should not).
+- **Renamed so no two things share a name:** the spell Feast is now Banquet (it also draws a card: it healed less for its cost than Tonic), the utility card Scavenge is now Gather the Fallen, and the ability Siphon is now Sap.
+- **Gear that grants a keyword names it:** Thorn Mail "has Thorns", Lifeline "has Regenerate".
+- **Launch days and tournament nights really are twice as busy.** They only lowered the slowest the door could go, so a shop with any appeal saw no change.
+- **Cards that won too often:** Gust and Summoning Circle cost 2, Royal Decree costs 3 and gives nothing to a Common, Overgrowth costs 4, Kindle costs 1 and its spirit comes next round, Offering gives 1 spirit (was 2).
+- **Cards that won too seldom:** Dart deals 3 and Meteor 6, Spike Pit costs 1, Focus Stone and Twin Fang and Blood Charm cost less, Stampede gives +2 attack, Life for Life also draws a card.
+- **Creatures:** Ember Owl, Rime Wisp, Surf Otter, Dome Tortoise, Marsh Snapper, Storm Hawk, Frost Lynx and Ash Hound each lost a keyword or ability; Cave Bat now has Lifelink instead of Flying, and Carrion Bird heals you 1 when it falls; Gem Serpent strikes with Burst instead of Spit (striking first and stealing attack won too often); Bone Colossus gains 2 attack when an ally falls (was 1); Dune Scorpion, Grass Viper, Tusk Seal, Gourd Golem, the Standing Sentinel and the Crystal Golem gained or changed one; the Coast and Volcanic bosses and the Lich Owl and Wyrm were trimmed.
+- **Tournaments are measured.** A deck midway in strength now wins about 80% of its matches at the Local Open, 55% at the Regional Cup, 35% at the Masters Cup and 20% at The Crown. Every tournament was harder than that before (the Local Open about 55%).
+- **Gear:** charms are worth about as much as the helm of their grade (they were worth about two-thirds), and the zones' light body armor about as much as their heavy armor (it was worth about half).
+- **For whoever works on the game:** `docs/card_ledger.md` and `docs/gear_ledger.md` list every card, keyword, ability, move and piece of gear with what it does, what sets it apart and how it measures. `tests/balance.gd` (`--balance`) writes them; CLAUDE.md holds the card design rules, and the tests check them.
+- **Faster tests.** `dev_tools/tests.py` runs the checks as two runs at once, each with its own saves: the whole suite in about 15 minutes (it took 45), a quick set in about 5, or only the groups a change touches. Every group is timed, every group now passes on its own, and the tests wait on the game's own clocks, so a busy machine no longer fails them.
+
 **Changes in 1.3.2: The people are themselves again.**
 - The taller build of 1.3.0 is undone: the hero, the townsfolk and the shopkeepers are back to the size and proportions they had in 1.2.2 (a frame is 32 x 40), with the armor drawn as it was then. The redrawn helms of 1.2.2 stay.
 - Armor is still shown on your own hero in the Bag and on the Hero page, as it looks in the game.

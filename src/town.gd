@@ -2068,7 +2068,11 @@ func staff_spot(post: String) -> Vector2:
 		return by_door if _free_floor(by_door) else Vector2((e.x + 3.5) * T, (e.y - 0.6) * T)
 	if post.begins_with("m"): post = post.substr(1)
 	for b in G.state.buildings:
-		if str(int(b.uid)) == post: return front_pos(b, 0.45)
+		if str(int(b.uid)) == post:
+			var f := front_pos(b, 0.45)
+			if _free_floor(f): return f
+			var bk := front_pos(b, -0.45)                                  # its front is against something: they work it from behind, as at the counter
+			return bk if _free_floor(bk) else f
 	return Vector2.ZERO
 func post_mid(post: String) -> Vector2:
 	if post.begins_with("m"): post = post.substr(1)

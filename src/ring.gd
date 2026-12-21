@@ -41,7 +41,7 @@ const MOVE := {
 ## 0.91.0: keywords a creature can have: [name, what it does]. Shown on the card by name; the table's panel and the card lists explain them.
 const KW := {
 	"trample": ["Trample", "Damage beyond what fells the creature facing it hits the rival player."],
-	"guard": ["Guard", "Rival creatures that would hit you hit it instead."],
+	"guard": ["Guard", "Rival creatures that would hit you hit it instead, for 1 less."],
 	"swift": ["Swift", "Strikes before creatures without Swift."],
 	"lifelink": ["Lifelink", "You heal as much as the damage it deals."],
 	"thorns": ["Thorns", "A creature that strikes it takes 1 damage."],
@@ -63,7 +63,7 @@ const TRIG := {
 	"center_atk": ["Center", "In the center lane: +%d attack."],
 	"spell_grow": ["Spellfed", "+%d attack this round for each spell you cast."],
 	"feast": ["Feast", "When it fells a creature: +%d attack and +%d health."],
-	"hit_steal": ["Siphon", "Steals %d attack from what it strikes."],
+	"hit_steal": ["Sap", "Sap: steals %d attack from what it strikes."],
 	"surge": ["Surge", "Deals %d more to the rival player."],
 	"scavenge": ["Scavenge", "When an ally falls: +%d attack."],
 	"prism": ["Prism", "Your first spell each round costs %d less."],
@@ -99,32 +99,32 @@ const ABIL := {
 	"bramble_hen": ["guard", "", 0], "burrow_fox": ["", "play_draw", 0], "honey_beetle": ["", "play_heal", 3], "pasture_ram": ["enrage", "", 0],
 	"moss_wolf": ["", "feast", 1, "bite"], "capling": ["", "breath_heal", 2], "bark_stumpkin": ["sturdy", "end_heal", 1], "hollow_owl": ["flying", "", 0],
 	"thorn_spider": ["", "play_stun", 0], "fern_raptor": ["stealth,trample", "", 0, "charge"], "elder_bear": ["guard,enrage", "", 0], "gloom_bat": ["lifelink", "", 0],
-	"dune_scorpion": ["stealth", "", 0], "sand_skink": ["", "breath_draw", 0], "prickle_walker": ["thorns", "", 0], "sun_cobra": ["", "play_ping", 2],
-	"dust_jackal": ["", "pack", 1], "dune_strider": ["swift", "surge", 1], "dome_tortoise": ["sturdy", "end_grow", 1], "sandstone_golem": ["guard,sturdy", "", 0],
-	"snow_hare": ["stealth", "", 0], "frost_lynx": ["chill,trample", "", 0, "bite"], "tusk_seal": ["guard", "", 0], "ice_golem": ["chill", "breath_dmg", 2],
-	"woolly_yak": ["trample,sturdy", "", 0], "rime_wisp": ["flying,chill", "", 0], "snowcap_penguin": ["swift", "", 0], "winter_elk": ["chill,trample", "", 0],
-	"bog_toad": ["", "play_bounce", 3, "spit"], "mire_slime": ["regenerate", "", 0], "reed_heron": ["pierce,swift", "", 0], "marsh_snapper": ["sturdy", "feast", 1],
+	"dune_scorpion": ["stealth,pierce", "", 0], "sand_skink": ["", "breath_draw", 0], "prickle_walker": ["thorns", "", 0], "sun_cobra": ["", "play_ping", 2],
+	"dust_jackal": ["", "pack", 1], "dune_strider": ["swift", "surge", 1], "dome_tortoise": ["sturdy", "", 0], "sandstone_golem": ["guard,sturdy", "", 0],
+	"snow_hare": ["stealth", "", 0], "frost_lynx": ["trample", "", 0, "bite"], "tusk_seal": ["guard,thorns", "", 0], "ice_golem": ["chill", "breath_dmg", 2],
+	"woolly_yak": ["trample,sturdy", "", 0], "rime_wisp": ["chill", "", 0], "snowcap_penguin": ["swift", "", 0], "winter_elk": ["chill,trample", "", 0],
+	"bog_toad": ["", "play_bounce", 3, "spit"], "mire_slime": ["regenerate", "", 0], "reed_heron": ["pierce,swift", "", 0], "marsh_snapper": ["sturdy", "", 0],
 	"mud_eel": ["thorns", "", 0], "lantern_jelly": ["", "end_zap", 1], "bloom_shambler": ["", "play_grow_allies", 2], "fen_croc": ["trample", "feast", 1],
-	"cinder_imp": ["", "play_ping", 1], "magma_slime": ["", "breath_dmg", 2], "ash_hound": ["swift,enrage", "", 0], "ember_salamander": ["regenerate", "", 0],
+	"cinder_imp": ["", "play_ping", 1], "magma_slime": ["", "breath_dmg", 2], "ash_hound": ["swift", "", 0], "ember_salamander": ["regenerate", "", 0],
 	"lava_golem": ["thorns", "breath_dmg", 3], "soot_bat": ["flying", "", 0], "furnace_beetle": ["thorns,sturdy", "", 0], "ember_drake": ["flying", "play_zap", 1],
-	"shard_lizard": ["", "end_atk", 1], "prism_moth": ["", "play_ward", 0], "crystal_golem": ["guard", "end_ward", 0], "geode_crab": ["sturdy", "breath_draw", 0],
-	"glimmer_wisp": ["", "prism", 1], "quartz_ram": ["trample", "", 0], "star_stag": ["stealth", "rally", 1], "gem_serpent": ["", "hit_steal", 1],
+	"shard_lizard": ["", "end_atk", 1], "prism_moth": ["", "play_ward", 0], "crystal_golem": ["sturdy", "end_ward", 0], "geode_crab": ["sturdy", "breath_draw", 0],
+	"glimmer_wisp": ["", "prism", 1], "quartz_ram": ["trample", "", 0], "star_stag": ["stealth", "rally", 1], "gem_serpent": ["", "hit_steal", 1, "burst"],
 	"tide_crab": ["sturdy", "", 0], "salt_gull": ["flying", "", 0], "shore_seal": ["", "pack", 1], "reef_jelly": ["thorns", "", 0],
-	"tidepool_snail": ["sturdy", "end_heal", 1], "surf_otter": ["pierce", "feast", 1], "sea_serpent": ["", "play_bounce", 4], "harbor_pelican": ["", "play_draw", 0],
+	"tidepool_snail": ["sturdy", "end_heal", 1], "surf_otter": ["", "feast", 1], "sea_serpent": ["", "play_bounce", 4], "harbor_pelican": ["", "play_draw", 0],
 	"leaf_hare": ["stealth", "", 0], "acorn_squirrel": ["", "breath_spirit", 2], "maple_stag": ["trample", "end_heal", 1], "harvest_boar": ["", "play_spirit", 1],
-	"gourd_golem": ["guard", "breath_allies", 1], "ember_owl": ["flying", "surge", 1], "thorn_fox": ["thorns", "", 0, "bite"], "scarecrow": ["guard", "scavenge", 1],
+	"gourd_golem": ["guard", "breath_allies", 2], "ember_owl": ["", "surge", 1], "thorn_fox": ["thorns", "", 0, "bite"], "scarecrow": ["guard", "scavenge", 1],
 	"glow_capling": ["", "end_heal_me", 2], "spore_slime": ["", "play_poison", 0], "mycelid": ["", "play_weaken", 2], "puff_moth": ["flying", "", 0],
 	"rot_toad": ["stealth", "", 0], "stalker_spider": ["stealth", "feast", 1, "sting"], "shelf_tortoise": ["guard", "end_heal", 1], "elder_morel": ["regenerate", "play_grow_allies", 3],
-	"steppe_runner": ["swift", "", 0], "prairie_pup": ["guard", "", 0], "thunder_ram": ["trample", "surge", 1], "grass_viper": ["stealth", "", 0, "sting"],
-	"storm_hawk": ["flying,swift", "", 0], "plains_bison": ["trample", "pack", 1], "dust_devil": ["enrage", "", 0], "stone_sentinel": ["guard", "end_zap", 2],
-	"bone_beetle": ["", "scavenge", 1], "carrion_bird": ["flying", "scavenge", 1], "laughing_hyena": ["", "pack", 1], "clay_lizard": ["enrage", "", 0],
-	"rib_stalker": ["lifelink", "feast", 1, "bite"], "tar_slime": ["", "hit_steal", 1], "mesa_ram": ["trample", "center_atk", 1], "bone_colossus": ["guard", "scavenge", 1],
-	"cave_bat": ["flying,lifelink", "", 0], "ore_crawler": ["pierce", "", 0], "blind_newt": ["regenerate", "", 0], "stalag_crab": ["stealth,sturdy", "", 0],
+	"steppe_runner": ["swift", "", 0], "prairie_pup": ["guard", "", 0], "thunder_ram": ["trample", "surge", 1], "grass_viper": ["stealth,swift", "", 0, "sting"],
+	"storm_hawk": ["flying", "", 0], "plains_bison": ["trample", "pack", 1], "dust_devil": ["enrage", "", 0], "stone_sentinel": ["guard,sturdy", "end_zap", 2],
+	"bone_beetle": ["", "scavenge", 1], "carrion_bird": ["flying", "breath_heal", 1], "laughing_hyena": ["", "pack", 1], "clay_lizard": ["enrage", "", 0],
+	"rib_stalker": ["lifelink", "feast", 1, "bite"], "tar_slime": ["", "hit_steal", 1], "mesa_ram": ["trample", "center_atk", 1], "bone_colossus": ["guard", "scavenge", 2],
+	"cave_bat": ["lifelink", "", 0], "ore_crawler": ["pierce", "", 0], "blind_newt": ["regenerate", "", 0], "stalag_crab": ["stealth,sturdy", "", 0],
 	"gloom_slime": ["", "breath_spirit", 2], "tunnel_worm": ["trample", "play_stun", 0], "rust_knight": ["guard,regenerate", "", 0], "tomb_scarab": ["", "scavenge", 1],
 	"candle_wisp": ["", "breath_return", 0], "mimic": ["stealth", "play_draw", 0], "gargoyle": ["flying,sturdy", "", 0, "slam"], "archive_serpent": ["", "spell_grow", 1],
-	"boss_broodmother": ["lifelink", "end_zap", 2, "sting"], "boss_king_slime": ["regenerate", "breath_return", 0], "boss_iron_warden": ["guard,thorns", "end_heal", 2], "boss_wyrm": ["flying", "play_zap", 2],
-	"boss_lich_owl": ["flying,chill", "play_draw", 0], "boss_hollow_stag": ["trample", "rally_all", 1], "boss_desert": ["guard,sturdy", "center_atk", 2], "boss_tundra": ["chill,sturdy", "end_grow", 1],
-	"boss_swamp": ["stealth,trample", "feast", 2], "boss_volcanic": ["enrage,trample", "breath_dmg", 3], "boss_crystal": ["pierce", "prism", 2], "boss_coast": ["lifelink", "play_bounce", 5],
+	"boss_broodmother": ["lifelink", "end_zap", 2, "sting"], "boss_king_slime": ["regenerate", "breath_return", 0], "boss_iron_warden": ["guard,thorns", "end_heal", 2], "boss_wyrm": ["flying", "play_zap", 1],
+	"boss_lich_owl": ["flying", "play_draw", 0], "boss_hollow_stag": ["trample", "rally_all", 1], "boss_desert": ["guard,sturdy", "center_atk", 2], "boss_tundra": ["chill,sturdy", "end_grow", 1],
+	"boss_swamp": ["stealth,trample", "feast", 2], "boss_volcanic": ["enrage,trample", "breath_dmg", 2], "boss_crystal": ["pierce", "prism", 2], "boss_coast": ["lifelink", "play_bounce", 4],
 	"boss_autumn": ["guard", "breath_allies", 2], "boss_fungal": ["regenerate", "end_heal_me", 3], "boss_steppe": ["swift,trample", "surge", 2], "boss_barrens": ["lifelink", "scavenge", 2],
 	"boss_final": ["pierce", "play_kill", 4]}
 
@@ -189,32 +189,32 @@ const SPELLS := {
 	"banish": {"name": "Banish", "kind": "spell", "cost": 5, "on": "foe", "op": "kill", "n": 99, "text": "Destroy a creature."},
 	"cull": {"name": "Cull", "kind": "spell", "cost": 2, "on": "foe", "op": "kill", "n": 3, "text": "Destroy a creature with 3 health or less."},
 	"storm": {"name": "Hailstorm", "kind": "spell", "cost": 3, "on": "", "op": "dmg_all", "n": 2, "text": "Deal 2 damage to every rival creature."},
-	"dart": {"name": "Dart", "kind": "spell", "cost": 2, "on": "", "op": "face", "n": 2, "text": "Deal 2 damage to the rival player."},
-	"meteor": {"name": "Meteor", "kind": "spell", "cost": 5, "on": "", "op": "face", "n": 5, "text": "Deal 5 damage to the rival player."},
+	"dart": {"name": "Dart", "kind": "spell", "cost": 2, "on": "", "op": "face", "n": 3, "text": "Deal 3 damage to the rival player."},
+	"meteor": {"name": "Meteor", "kind": "spell", "cost": 5, "on": "", "op": "face", "n": 6, "text": "Deal 6 damage to the rival player."},
 	"snare": {"name": "Snare", "kind": "spell", "cost": 1, "on": "foe", "op": "stun", "n": 1, "text": "Stun a creature. It misses its next attack."},
 	"venom": {"name": "Venom", "kind": "spell", "cost": 1, "on": "foe", "op": "venom", "n": 1, "text": "Deal 1 damage to a creature and poison it: 1 more every round."},
 	"wither": {"name": "Wither", "kind": "spell", "cost": 2, "on": "foe", "op": "atk", "n": -2, "text": "A creature has 2 less attack for the match."},
-	"gust": {"name": "Gust", "kind": "spell", "cost": 1, "on": "foe", "op": "bounce", "n": 1, "text": "Return a rival creature to its owner's hand. Draw a card."},
+	"gust": {"name": "Gust", "kind": "spell", "cost": 2, "on": "foe", "op": "bounce", "n": 1, "text": "Return a rival creature to its owner's hand. Draw a card."},
 	"mend": {"name": "Mend", "kind": "spell", "cost": 1, "on": "own", "op": "heal", "n": 3, "text": "Heal one of your creatures by 3."},
-	"whet": {"name": "Whetstone", "kind": "spell", "cost": 1, "on": "own", "op": "atk", "n": 1, "text": "One of your creatures has +1 attack for the match."},
-	"fury": {"name": "Fury", "kind": "spell", "cost": 3, "on": "own", "op": "atk", "n": 3, "text": "One of your creatures has +3 attack for the match."},
+	"whet": {"name": "Whetstone", "kind": "spell", "cost": 1, "on": "own", "op": "atk", "n": 2, "text": "One of your creatures has +2 attack for the match."},
+	"fury": {"name": "Fury", "kind": "spell", "cost": 2, "on": "own", "op": "atk", "n": 3, "text": "One of your creatures has +3 attack for the match."},
 	"bark": {"name": "Barkskin", "kind": "spell", "cost": 1, "on": "own", "op": "hp", "n": 3, "text": "One of your creatures gains 3 health."},
 	"ward": {"name": "Ward", "kind": "spell", "cost": 1, "on": "own", "op": "shield", "n": 1, "text": "The next damage one of your creatures would take is stopped."},
 	"quicken": {"name": "Quicken", "kind": "spell", "cost": 0, "on": "own", "op": "haste", "n": 1, "text": "One of your creatures attacks first this round."},
 	"frenzy": {"name": "Frenzy", "kind": "spell", "cost": 2, "on": "own", "op": "twice", "n": 1, "text": "One of your creatures attacks twice this round."},
 	"recall": {"name": "Recall", "kind": "spell", "cost": 0, "on": "own", "op": "bounce", "n": 1, "text": "Return one of your creatures to your hand, fully healed."},
 	"tonic": {"name": "Tonic", "kind": "spell", "cost": 1, "on": "", "op": "heal_me", "n": 3, "text": "You heal 3."},
-	"feast": {"name": "Feast", "kind": "spell", "cost": 3, "on": "", "op": "heal_me", "n": 6, "text": "You heal 6."},
+	"feast": {"name": "Banquet", "kind": "spell", "cost": 3, "on": "", "op": "heal_me", "n": 6, "draw": 1, "text": "You heal 6. Draw a card."},
 	"insight": {"name": "Insight", "kind": "utility", "cost": 2, "on": "", "op": "draw", "n": 2, "text": "Draw 2 cards."},
 	"study": {"name": "Deep Study", "kind": "utility", "cost": 3, "on": "", "op": "draw", "n": 3, "text": "Draw 3 cards."},
-	"kindle": {"name": "Kindle", "kind": "utility", "cost": 0, "on": "", "op": "spirit", "n": 1, "text": "Gain 1 spirit. Draw a card."},
+	"kindle": {"name": "Kindle", "kind": "utility", "cost": 1, "on": "", "op": "spirit", "n": 1, "later": true, "text": "Next round you gain 1 more spirit. Draw a card."},
 	"wellspring": {"name": "Wellspring", "kind": "utility", "cost": 3, "on": "", "op": "aura", "n": 1, "text": "Stays in play. You gain 1 more spirit every round. Draw a card."},
 	"war_drum": {"name": "War Drum", "kind": "utility", "cost": 3, "on": "", "op": "aura", "n": 1, "text": "Stays in play. Your creatures have +1 attack."},
 	"spring": {"name": "Healing Spring", "kind": "utility", "cost": 2, "on": "", "op": "aura", "n": 1, "text": "Stays in play. Your creatures heal 1 every round."},
-	"spikes": {"name": "Spike Pit", "kind": "utility", "cost": 2, "on": "", "op": "aura", "n": 1, "text": "Stays in play. Rival creatures take 1 damage when played."},
+	"spikes": {"name": "Spike Pit", "kind": "utility", "cost": 1, "on": "", "op": "aura", "n": 1, "text": "Stays in play. Rival creatures take 1 damage when played."},
 	"lantern": {"name": "Scholar's Lantern", "kind": "utility", "cost": 3, "on": "", "op": "aura", "n": 1, "text": "Stays in play. Draw 1 more card every round."},
 	"bulwark": {"name": "Bulwark", "kind": "utility", "cost": 2, "on": "", "op": "aura", "n": 1, "text": "Stays in play. You take 1 less from every attack."},
-	"focus": {"name": "Focus Stone", "kind": "utility", "cost": 1, "on": "", "op": "aura", "n": 1, "text": "Stays in play. Your damage spells deal 1 more."},
+	"focus": {"name": "Focus Stone", "kind": "utility", "cost": 0, "on": "", "op": "aura", "n": 1, "text": "Stays in play. Your damage spells deal 1 more."},
 	# ---- 0.59.0: thirty-four more. New kinds: a TRAP lies face down until the rival sets it off; GEAR is worn by one of your creatures until it falls;
 	# a FIELD changes the rules for both players until another field replaces it. Some cards cost health, a creature, or next round's spirit.
 	"zap": {"name": "Zap", "kind": "spell", "cost": 1, "on": "foe", "op": "ping", "n": 1, "text": "Deal 1 damage to a creature. Draw a card."},
@@ -233,7 +233,7 @@ const SPELLS := {
 	"second_wind": {"name": "Second Wind", "kind": "spell", "cost": 1, "on": "", "op": "revive", "n": 1, "text": "Return the last of your creatures to fall to your hand."},
 	"bargain": {"name": "Bargain", "kind": "utility", "cost": 0, "on": "", "op": "pact", "n": 1, "lose": 1, "text": "Draw 1 card. You lose 1 health."},
 	"soul_pact": {"name": "Soul Pact", "kind": "utility", "cost": 1, "on": "", "op": "pact", "n": 3, "lose": 3, "text": "Draw 3 cards. You lose 3 health."},
-	"offering": {"name": "Offering", "kind": "utility", "cost": 1, "on": "own", "op": "sacrifice", "n": 2, "text": "Give up one of your creatures. Draw 2 cards and gain 2 spirit."},
+	"offering": {"name": "Offering", "kind": "utility", "cost": 1, "on": "own", "op": "sacrifice", "n": 2, "spirit": 1, "text": "Give up one of your creatures. Draw 2 cards and gain 1 spirit."},
 	"overcharge": {"name": "Overcharge", "kind": "utility", "cost": 0, "on": "", "op": "surge", "n": 2, "debt": 2, "text": "Gain 2 spirit and draw a card. Next round you gain 2 less."},
 	"dispel": {"name": "Dispel", "kind": "spell", "cost": 1, "on": "", "op": "dispel", "n": 1, "text": "Destroy the rival's traps and newest utility card. Clear the field."},
 	"armory": {"name": "Armory", "kind": "utility", "cost": 2, "on": "", "op": "aura", "n": 1, "text": "Stays in play. Creatures you play arrive with a ward."},
@@ -243,9 +243,9 @@ const SPELLS := {
 	"hush": {"name": "Hush", "kind": "trap", "cost": 1, "on": "", "op": "trap", "n": 1, "text": "The next spell the rival casts does nothing."},
 	"vengeance": {"name": "Vengeance", "kind": "trap", "cost": 1, "on": "", "op": "trap", "n": 3, "text": "The next time one of your creatures falls, the rival player takes 3."},
 	"pitfall": {"name": "Pitfall", "kind": "trap", "cost": 1, "on": "", "op": "trap", "n": 2, "text": "The next creature to strike you directly takes 2 and is stunned."},
-	"thorn_mail": {"name": "Thorn Mail", "kind": "gear", "cost": 1, "on": "own", "op": "equip", "n": 1, "text": "It gains 2 health. What strikes it takes 1 damage."},
-	"lifeline": {"name": "Lifeline", "kind": "gear", "cost": 1, "on": "own", "op": "equip", "n": 1, "text": "The first time it would fall, it stays at 1 health."},
-	"twin_fang": {"name": "Twin Fang", "kind": "gear", "cost": 2, "on": "own", "op": "equip", "n": 1, "text": "Each time it attacks, the rival player also takes 1."},
+	"thorn_mail": {"name": "Thorn Mail", "kind": "gear", "cost": 1, "on": "own", "op": "equip", "n": 1, "text": "It gains 2 health and has Thorns."},
+	"lifeline": {"name": "Lifeline", "kind": "gear", "cost": 1, "on": "own", "op": "equip", "n": 1, "text": "It has Regenerate: the first time it would fall, it stays at 1 health."},
+	"twin_fang": {"name": "Twin Fang", "kind": "gear", "cost": 1, "on": "own", "op": "equip", "n": 1, "text": "Each time it attacks, the rival player also takes 1."},
 	"banner": {"name": "Banner", "kind": "gear", "cost": 1, "on": "own", "op": "equip", "n": 1, "text": "It and the creatures beside it have +1 attack."},
 	"full_moon": {"name": "Full Moon", "kind": "field", "cost": 1, "on": "", "op": "field", "n": 1, "text": "Every creature has +1 attack. Draw a card."},
 	"drought": {"name": "Drought", "kind": "field", "cost": 1, "on": "", "op": "field", "n": 1, "text": "Nothing heals: no creature and no player."},
@@ -254,10 +254,10 @@ const SPELLS := {
 	# health, attack or life for something else; lane swaps, copies, silences and counters; card flow; cards that count spells, elements or rarity.
 	"adrenaline": {"name": "Adrenaline", "kind": "spell", "cost": 1, "on": "own", "op": "atk_temp", "n": 3, "text": "One of your creatures has +3 attack this round."},
 	"wild_growth": {"name": "Wild Growth", "kind": "spell", "cost": 1, "on": "own", "op": "grow", "n": 1, "text": "One of your creatures gains +1 attack and +1 health."},
-	"overgrowth": {"name": "Overgrowth", "kind": "spell", "cost": 3, "on": "own", "op": "grow", "n": 3, "text": "One of your creatures gains +3 attack and +3 health."},
+	"overgrowth": {"name": "Overgrowth", "kind": "spell", "cost": 4, "on": "own", "op": "grow", "n": 3, "text": "One of your creatures gains +3 attack and +3 health."},
 	"verdant_surge": {"name": "Verdant Surge", "kind": "spell", "cost": 2, "on": "", "op": "grow_all", "n": 1, "text": "Each of your creatures gains +1 attack and +1 health."},
 	"hallow": {"name": "Hallowed Lane", "kind": "utility", "cost": 2, "on": "own", "op": "lane_mark", "n": 1, "text": "Hallow its lane: +1 attack and 1 less damage for your creature there."},
-	"summoning_circle": {"name": "Summoning Circle", "kind": "utility", "cost": 1, "on": "", "op": "prep", "n": 2, "text": "The next creature you play has +2 attack and +2 health."},
+	"summoning_circle": {"name": "Summoning Circle", "kind": "utility", "cost": 2, "on": "", "op": "prep", "n": 2, "text": "The next creature you play has +2 attack and +2 health."},
 	"vigor_totem": {"name": "Totem of Vigor", "kind": "utility", "cost": 2, "on": "", "op": "aura", "n": 2, "text": "Stays in play. Creatures you play arrive with +2 health."},
 	"kin_fury": {"name": "Kindred Fury", "kind": "spell", "cost": 1, "on": "own", "op": "kin_atk", "n": 1, "text": "Your creature gains +1 attack, and 1 more per ally of its element."},
 	"pack_unity": {"name": "Pack Unity", "kind": "spell", "cost": 1, "on": "", "op": "kin_rally", "n": 2, "text": "This round, your creatures that share an element have +2 attack."},
@@ -268,7 +268,7 @@ const SPELLS := {
 	"shield_wall": {"name": "Shield Wall", "kind": "spell", "cost": 1, "on": "own", "op": "exhaust_ward", "n": 1, "text": "Your creature skips its next attack. Your others gain a ward."},
 	"devour": {"name": "Devour", "kind": "spell", "cost": 2, "on": "own", "op": "devour", "n": 1, "text": "Your creature falls. Your strongest gains its attack and health."},
 	"bone_armor": {"name": "Bone Armor", "kind": "spell", "cost": 1, "on": "own", "op": "hp_ward", "n": 2, "text": "Your creature loses 2 health. It and allies beside it gain a ward."},
-	"life_for_life": {"name": "Life for Life", "kind": "spell", "cost": 0, "on": "own", "op": "sac_heal", "n": 1, "text": "Your creature falls. You heal as much as the health it had."},
+	"life_for_life": {"name": "Life for Life", "kind": "spell", "cost": 0, "on": "own", "op": "sac_heal", "n": 1, "text": "Your creature falls. You heal as much as the health it had. Draw a card."},
 	"blood_rite": {"name": "Blood Rite", "kind": "spell", "cost": 0, "on": "own", "op": "pay_atk", "n": 2, "lose": 2, "text": "You lose 2 health. One of your creatures gains +2 attack."},
 	"overexert": {"name": "Overexert", "kind": "spell", "cost": 1, "on": "own", "op": "overexert", "n": 1, "text": "Your creature strikes twice this round, then skips its next attack."},
 	"bog_trap": {"name": "Bog Trap", "kind": "trap", "cost": 1, "on": "", "op": "trap", "n": 1, "text": "The next creature the rival plays is stunned."},
@@ -278,32 +278,32 @@ const SPELLS := {
 	"tidal_wave": {"name": "Tidal Wave", "kind": "spell", "cost": 3, "on": "", "op": "bounce_weak", "n": 3, "text": "Return every rival creature with 3 health or less to its owner's hand."},
 	"mirror_image": {"name": "Mirror Image", "kind": "spell", "cost": 2, "on": "own", "op": "clone", "n": 1, "text": "Copy your creature into an empty lane. The copy has 1 health."},
 	"doppelganger": {"name": "Doppelganger", "kind": "spell", "cost": 4, "on": "foe", "op": "clone_foe", "n": 1, "text": "Copy a rival creature into an empty lane of yours, half healed."},
-	"steal_strength": {"name": "Steal Strength", "kind": "spell", "cost": 2, "on": "foe", "op": "steal_atk", "n": 2, "text": "A rival creature loses 2 attack. Your creature facing it gains 2."},
+	"steal_strength": {"name": "Steal Strength", "kind": "spell", "cost": 2, "on": "foe", "op": "steal_atk", "n": 2, "text": "A rival creature loses 2 attack to yours facing it this round."},
 	"silence": {"name": "Silence", "kind": "spell", "cost": 1, "on": "foe", "op": "silence", "n": 1, "text": "A creature loses its keywords and ability for the match."},
 	"weary": {"name": "Weary", "kind": "spell", "cost": 2, "on": "foe", "op": "stun2", "n": 2, "text": "A rival creature misses its next two attacks."},
-	"disarm": {"name": "Disarm", "kind": "spell", "cost": 0, "on": "foe", "op": "disarm", "n": 1, "text": "A rival creature deals no damage this round."},
-	"provoke": {"name": "Provoke", "kind": "spell", "cost": 1, "on": "own", "op": "give_kw", "kw": "guard", "n": 2, "text": "One of your creatures gains Guard and 2 health."},
-	"take_wing": {"name": "Take Wing", "kind": "spell", "cost": 1, "on": "own", "op": "give_kw", "kw": "flying", "n": 0, "text": "One of your creatures gains Flying."},
-	"vampiric": {"name": "Vampiric Kiss", "kind": "spell", "cost": 1, "on": "own", "op": "give_kw", "kw": "lifelink", "n": 0, "text": "One of your creatures gains Lifelink."},
-	"stampede": {"name": "Stampede", "kind": "spell", "cost": 2, "on": "", "op": "stampede", "n": 1, "text": "Your creatures gain Trample and +1 attack this round."},
+	"disarm": {"name": "Disarm", "kind": "spell", "cost": 0, "on": "foe", "op": "disarm", "n": 2, "text": "A rival creature has 2 less attack this round."},
+	"provoke": {"name": "Provoke", "kind": "spell", "cost": 1, "on": "own", "op": "give_kw", "kw": "guard", "n": 2, "text": "One of your creatures has Guard this round and gains 2 health."},
+	"take_wing": {"name": "Take Wing", "kind": "spell", "cost": 0, "on": "own", "op": "give_kw", "kw": "flying", "n": 0, "text": "One of your creatures has Flying this round."},
+	"vampiric": {"name": "Vampiric Kiss", "kind": "spell", "cost": 0, "on": "own", "op": "give_kw", "kw": "lifelink", "n": 0, "text": "One of your creatures has Lifelink this round."},
+	"stampede": {"name": "Stampede", "kind": "spell", "cost": 2, "on": "", "op": "stampede", "n": 2, "text": "Your creatures gain Trample and +2 attack this round."},
 	"hex": {"name": "Hex", "kind": "spell", "cost": 3, "on": "foe", "op": "hex", "n": 1, "text": "A rival creature loses its keywords and ability and has 1 attack."},
 	"shatter": {"name": "Shatter", "kind": "spell", "cost": 1, "on": "foe", "op": "shatter", "n": 2, "text": "Break a creature's ward and gear, then deal 2 damage to it."},
-	"earthquake": {"name": "Earthquake", "kind": "spell", "cost": 3, "on": "", "op": "quake", "n": 2, "text": "Deal 2 damage to every creature without Flying, yours too."},
+	"earthquake": {"name": "Earthquake", "kind": "spell", "cost": 3, "on": "", "op": "quake", "n": 3, "text": "Deal 3 damage to every creature without Flying, yours too."},
 	"rummage": {"name": "Rummage", "kind": "utility", "cost": 0, "on": "", "op": "rummage", "n": 2, "text": "Discard the first card in your hand. Draw 2 cards."},
 	"kindred_call": {"name": "Kindred Call", "kind": "utility", "cost": 1, "on": "own", "op": "tutor_el", "n": 1, "text": "Draw a creature of its element from your deck, or any card if none."},
 	"arcane_search": {"name": "Arcane Search", "kind": "utility", "cost": 1, "on": "", "op": "tutor_spell", "n": 1, "text": "Draw the first spell or utility card in your deck, or any card if none."},
 	"exhume": {"name": "Exhume", "kind": "spell", "cost": 4, "on": "", "op": "reanimate", "n": 1, "text": "Your best fallen creature comes back to an empty lane, half healed."},
 	"return_to_earth": {"name": "Return to Earth", "kind": "utility", "cost": 1, "on": "", "op": "recycle", "n": 1, "text": "Shuffle your fallen creatures back into your deck. Draw a card."},
-	"scavenge": {"name": "Scavenge", "kind": "utility", "cost": 2, "on": "", "op": "grave_draw", "n": 3, "text": "Draw a card for each of your creatures that has fallen, up to 3."},
+	"scavenge": {"name": "Gather the Fallen", "kind": "utility", "cost": 2, "on": "", "op": "grave_draw", "n": 3, "text": "Draw a card for each of your creatures that has fallen, up to 3."},
 	"arcane_echo": {"name": "Arcane Echo", "kind": "utility", "cost": 1, "on": "", "op": "combo_draw", "n": 1, "text": "Draw a card, and 1 more for each spell you cast earlier this round."},
 	"momentum": {"name": "Momentum", "kind": "utility", "cost": 1, "on": "", "op": "combo_spirit", "n": 1, "text": "Gain 1 spirit, and 1 more for each spell you cast earlier this round."},
-	"royal_decree": {"name": "Royal Decree", "kind": "spell", "cost": 2, "on": "own", "op": "rarity_buff", "n": 1, "text": "Your creature gains 1 attack and 1 health, +1 each per rarity step."},
+	"royal_decree": {"name": "Royal Decree", "kind": "spell", "cost": 3, "on": "own", "op": "rarity_buff", "n": 0, "text": "Your creature gains 1 attack and 1 health for each rarity step."},
 	"heirloom": {"name": "Heirloom", "kind": "utility", "cost": 1, "on": "", "op": "rarity_draw", "n": 1, "text": "Draw a card, or 2 if you have an Epic or Mythic creature in play."},
 	"prism_burst": {"name": "Prism Burst", "kind": "spell", "cost": 2, "on": "foe", "op": "el_dmg", "n": 1, "text": "Deal 1 damage to a creature, +1 per element among your creatures."},
 	"ossuary_bell": {"name": "Ossuary Bell", "kind": "utility", "cost": 2, "on": "", "op": "aura", "n": 1, "text": "Stays in play. When one of your creatures falls, gain 1 spirit."},
 	"feather_cloak": {"name": "Feather Cloak", "kind": "gear", "cost": 1, "on": "own", "op": "equip", "n": 1, "text": "It has Flying."},
 	"war_harness": {"name": "War Harness", "kind": "gear", "cost": 2, "on": "own", "op": "equip", "n": 1, "text": "It has Trample and +1 attack."},
-	"blood_charm": {"name": "Blood Charm", "kind": "gear", "cost": 2, "on": "own", "op": "equip", "n": 1, "text": "It has Lifelink."},
+	"blood_charm": {"name": "Blood Charm", "kind": "gear", "cost": 1, "on": "own", "op": "equip", "n": 1, "text": "It has Lifelink."},
 	"tower_shield": {"name": "Tower Shield", "kind": "gear", "cost": 2, "on": "own", "op": "equip", "n": 1, "text": "It has Guard and +2 health."},
 	"thunderstorm": {"name": "Thunderstorm", "kind": "field", "cost": 2, "on": "", "op": "field", "n": 1, "text": "At the end of each round, every creature takes 1 damage."},
 	"blood_moon": {"name": "Blood Moon", "kind": "field", "cost": 2, "on": "", "op": "field", "n": 1, "text": "Every creature has Lifelink."}}
@@ -659,7 +659,7 @@ static func cast(s: Dictionary, side: int, hi: int, t: Array) -> bool:
 		"sacrifice":
 			_fall(s, ts, tl, [])
 			for i in n: _draw(s, side)
-			gain(s, side, n)
+			gain(s, side, int(d.get("spirit", n)))
 		"surge": gain(s, side, n); s.next[side] = int(s.next[side]) - int(d.debt); _draw(s, side)
 		"dispel":
 			(s.trap[foe] as Array).clear(); s.field = ""
@@ -696,9 +696,13 @@ static func cast(s: Dictionary, side: int, hi: int, t: Array) -> bool:
 			else: _leave(s, ts, tl, true); _draw(s, side)
 		"heal_me":
 			if heals(s): s.hp[side] = int(s.hp[side]) + n
+			for i in int(d.get("draw", 0)): _draw(s, side)
 		"draw":
 			for i in n: _draw(s, side)
-		"spirit": gain(s, side, n); _draw(s, side)
+		"spirit":                                                           # 1.4.0: Kindle's spirit comes next round (free spirit now and a card was too strong)
+			if d.get("later", false): s.next[side] = int(s.next[side]) + n
+			else: gain(s, side, n)
+			_draw(s, side)
 		"aura":
 			s.aura[side].append(String(card.spell))
 			if String(card.spell) == "wellspring": _draw(s, side)
@@ -743,6 +747,7 @@ static func cast(s: Dictionary, side: int, hi: int, t: Array) -> bool:
 		"sac_heal":
 			var h2 := maxi(0, int(u.hp)); _fall(s, side, tl, [])
 			if heals(s): s.hp[side] = int(s.hp[side]) + h2
+			_draw(s, side)
 		"pay_atk": s.hp[side] = maxi(1, int(s.hp[side]) - int(d.lose)); u.buff = int(u.buff) + n
 		"overexert": u.twice = true; u.tire = true
 		"shift": _shift(s, ts, tl)
@@ -753,13 +758,13 @@ static func cast(s: Dictionary, side: int, hi: int, t: Array) -> bool:
 		"clone": _copy_into(s, side, u.card, 1)
 		"clone_foe": _copy_into(s, side, u.card, int(ceil(int(u.hp) / 2.0)))
 		"steal_atk":
-			u.buff = int(u.buff) - n
-			if s.units[side][tl] != null: s.units[side][tl].buff = int(s.units[side][tl].buff) + n
+			u.rally = int(u.rally) - n                                       # 1.4.0: for this round, like every spell (it used to be for the match)
+			if s.units[side][tl] != null: s.units[side][tl].rally = int(s.units[side][tl].rally) + n
 		"silence": u.mute = true; u.tmp = []
 		"stun2": u.stun = true; u.daze = 1
-		"disarm": u.disarm = true
-		"give_kw":
-			(u.kw as Array).append(String(d.kw))
+		"disarm": u.rally = int(u.rally) - n                                 # 1.4.0: 2 less attack this round (the round's bonus is cleared each round)
+		"give_kw":                                                          # 1.4.0: a spell gives a keyword for this round only; gear gives it for the match
+			(u.tmp as Array).append(String(d.kw))
 			if n > 0: u.max = int(u.max) + n; u.hp = int(u.hp) + n
 		"stampede":
 			for v in s.units[side]:
@@ -922,7 +927,7 @@ static func _at_player(s: Dictionary, side: int, lane: int, u: Dictionary, dmg: 
 	var foe := 1 - side; var g := _guard_of(s, foe)
 	if g >= 0:
 		var v = s.units[foe][g]; var hp0 := int(v.hp); var sh: bool = v.shield
-		var e2 := ev.size(); _hurt(s, foe, g, dmg, ev, [side, lane], "hit", has_kw(s, u, "pierce"))
+		var e2 := ev.size(); _hurt(s, foe, g, dmg if has_kw(s, u, "pierce") else maxi(1, dmg - 1), ev, [side, lane], "hit", has_kw(s, u, "pierce"))      # 1.4.0: for 1 less
 		if ev.size() > e2: ev[e2]["guard"] = true
 		return 0 if sh and not has_kw(s, u, "pierce") else mini(dmg, hp0)
 	return _face(s, foe, dmg, ev, [side, lane], more)

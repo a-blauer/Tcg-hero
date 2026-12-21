@@ -26,6 +26,7 @@ func _ready() -> void:
 		get_tree().quit()
 	if "--autostart" in OS.get_cmdline_user_args():
 		G.new_game("Larkspur", "meadow", 4242, 9); start_game(true)
+	if "--balance" in OS.get_cmdline_user_args(): add_child(load("res://tests/balance.gd").new()); return      # 1.4.0: the card ledger and the balance measures
 	if "--ringsim91" in OS.get_cmdline_user_args(): add_child(load("res://tests/ringsim91.gd").new()); return      # 0.91.0
 	if "--ringsim3" in OS.get_cmdline_user_args(): add_child(load("res://tests/ringsim3.gd").new()); return
 	if "--ringsim2" in OS.get_cmdline_user_args(): add_child(load("res://tests/ringsim2.gd").new()); return

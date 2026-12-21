@@ -110,7 +110,7 @@ const GEAR_NAME := {"head": ["", "Leather Cap", "Iron Helm", "Steel Helm", "Mith
 ## 0.80.0: the region whose metal a grade is made of. The daily rack only offers a grade once its region is open.
 const GEAR_REGION := [0, 0, 0, 1, 2, 3, 3]
 const GEAR_WEIGHT := {"head": 1.0, "body": 1.6, "hands": 0.8, "feet": 0.8, "charm": 1.0}
-const CHARM_STATS := [{}, {"mana": 10.0}, {"def": 4.0}, {"gold": 8.0}, {"crit": 6.0, "mana": 15.0}, {"essence": 8.0, "hp": 20.0}, {"atk": 10.0, "speed": 5.0, "essence": 6.0}]
+const CHARM_STATS := [{}, {"mana": 16.0}, {"def": 6.0}, {"gold": 12.0}, {"crit": 8.0, "mana": 30.0}, {"essence": 10.0, "hp": 25.0}, {"atk": 10.0, "speed": 6.0, "essence": 8.0}]      # 1.4.0: each worth about the helm of its grade (GearBudget)
 const STAT_TEXT := {"hp": "+%d health", "def": "%d%% less damage taken", "atk": "+%d%% attack", "crit": "+%d%% critical", "speed": "+%d%% speed", "mana": "+%d mana", "regen": "+%d mana a second", "mend": "+%d health a second", "gold": "+%d%% on shop sales", "essence": "+%d%% essence from enemies", "steal": "%d%% of damage dealt comes back as health", "spell": "+%d%% ability damage"}
 
 # ---- 1.1.0: the hero's class and the four stats points go into at each level.
@@ -195,10 +195,10 @@ static func gear(id: String) -> Dictionary:
 				"feet": stats = {"hp": 7.0 * eq, "speed": 1.0 * eq}
 		else:
 			match slot:
-				"head": stats = {"hp": 3.5 * eq, "crit": 1.6 * eq}
-				"body": stats = {"hp": 8.0 * eq, "crit": 1.0 * eq, "speed": 0.8 * eq}
-				"hands": stats = {"atk": 4.4 * eq, "crit": 1.4 * eq}
-				"feet": stats = {"speed": 2.2 * eq, "hp": 3.0 * eq}
+				"head": stats = {"hp": 4.5 * eq, "crit": 1.6 * eq}                      # 1.4.0: a light piece is worth 80-125% of the heavy one (GearBudget); the body was half
+				"body": stats = {"hp": 11.0 * eq, "crit": 1.6 * eq, "speed": 1.4 * eq}
+				"hands": stats = {"atk": 4.0 * eq, "crit": 1.4 * eq}
+				"feet": stats = {"speed": 2.2 * eq, "hp": 3.5 * eq}
 		for k in stats: stats[k] = maxf(1.0, roundf(float(stats[k])))
 		return {"id": id, "slot": slot, "tier": t, "name": "%s %s" % [String(ZONE_SETS[zone][1 if light else 0]), String(ZONE_PIECE[1 if light else 0][slot])], "stats": stats, "cost": {},
 			"level": int(round(lerp_list(GEAR_LEVEL, ZONE_GRADE[zi]))), "zone": zone, "set": String(ZONE_SETS[zone][1 if light else 0]), "grade": clampi(int(floor(ZONE_GRADE[zi])), 1, 6), "light": light}
@@ -586,13 +586,15 @@ const SHOP_ORDER := ["market", "bakery", "apoth", "smith", "outfit", "exchange",
 ## how good its decks are in the first round (each round after is harder: TOUR_STEP); "lo".."hi" the zone levels its decks are drawn from.
 const TOUR_EVERY := 3
 const TOUR_HOUR := 17.0
-const TOUR_STEP := [0.09, 0.8]      # added to skill and to luck for every round you go up the bracket
+const TOUR_STEP := [0.05, 0.4]      # added to skill and to luck for every round you go up the bracket
 const TOURNEYS := [
-	{"name": "Local Open", "fee": 60, "need": 40, "prize": [420, 150, 75], "v": 2, "skill": 0.34, "luck": 1.2, "lo": 1, "hi": 3},
-	{"name": "Regional Cup", "fee": 200, "need": 65, "prize": [1500, 520, 260], "v": 3, "skill": 0.52, "luck": 2.4, "lo": 3, "hi": 6},
-	{"name": "Masters Cup", "fee": 600, "need": 90, "prize": [4800, 1700, 800], "v": 3, "skill": 0.70, "luck": 3.8, "lo": 5, "hi": 8},
-	{"name": "The Crown", "fee": 1500, "need": 108, "prize": [13000, 4600, 2200], "v": 4, "skill": 0.84, "luck": 5.0, "lo": 7, "hi": 10}]
+	{"name": "Local Open", "fee": 60, "need": 40, "prize": [420, 150, 75], "v": 2, "skill": 0.18, "luck": 0.2, "lo": 1, "hi": 3},
+	{"name": "Regional Cup", "fee": 200, "need": 65, "prize": [1500, 520, 260], "v": 3, "skill": 0.43, "luck": 1.45, "lo": 3, "hi": 6},
+	{"name": "Masters Cup", "fee": 600, "need": 90, "prize": [4800, 1700, 800], "v": 3, "skill": 0.48, "luck": 1.8, "lo": 5, "hi": 8},
+	{"name": "The Crown", "fee": 1500, "need": 108, "prize": [13000, 4600, 2200], "v": 4, "skill": 0.63, "luck": 2.9, "lo": 7, "hi": 10}]
 const TOUR_ROUNDS := ["Quarter-final", "Semi-final", "Final"]
+const TOUR_TARGET := [80, 55, 35, 20]      # 1.4.0: how often a reference deck (a careful player midway in strength, TOUR_REF) should win a match in each tournament
+const TOUR_REF := 80                       # the strength of that deck's eight best cards (Ring.power)
 const TOUR_MASTERS := ["Lady Ashgrove", "Corvane of the Dunes", "Maelis, the Champion"]      # the three masters of the Ring (RING_MASTERS) enter the top two tournaments, and are the ones to beat
 const TOUR_NAMES := ["Pell the Farmhand", "Old Marrow", "Captain Ibis", "Sister Vane", "Thane Orrick", "The Glassmaker", "Maelis Thorn",
 	"Dunstan Reeve", "Ysolde Marsh", "Brannoc Hale", "Tamsin Quill", "Garrow Flint", "Ilse Vanterpool", "Rook Ashdown", "Mother Bracken", "Wendeline Frost", "Hob Tanner",

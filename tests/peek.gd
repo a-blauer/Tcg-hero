@@ -3241,6 +3241,16 @@ func _ready() -> void:
 		hud.open_menu("Map"); await wait(0.5); await shot("map_meadow_legend"); hud.close_window()
 	if want("cards"):
 		hud.open_menu("Cards"); await wait(0.3); hud.window.sel_card = int(G.state.cards[2].uid); hud.window.rebuild(); await wait(0.3); await shot("cards"); hud.window.sel_card = int(G.state.cards[5].uid); hud.window.rebuild(); await wait(0.3); await shot("cards2"); hud.close_window()
+	if want("b140"):                                                 # 1.4.0: cards changed by the balance pass, read full size in the hand
+		var rb := RingWindow.new(hud, TradeWindow.town_match("meadow")); hud.open(rb); await wait(1.8)
+		for _w in 40:
+			if rb.phase == "you": break
+			await wait(0.2)
+		var sets := [["take_wing", "vampiric", "provoke", "disarm"], ["kindle", "feast", "earthquake", "scavenge"], ["whet", "fury", "thorn_mail", "lifeline"]]
+		for si in sets.size():
+			rb.s.hand[0] = (sets[si] as Array).map(func(id): return Ring.spell_card(String(id))); rb._sync()
+			for hi in 4: rb.hover_card = hi; await wait(0.35); await shot("b140_%d_%d" % [si, hi])
+		hud.close_window(false); await wait(0.2)
 	if want("ringfx"):                                               # 1.2.1: cards being played and striking, caught mid-air
 		var rf := RingWindow.new(hud, TradeWindow.town_match("meadow")); hud.open(rf); await wait(1.8)
 		for _w in 40:

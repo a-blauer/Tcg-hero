@@ -8,16 +8,33 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 - `tests/smoke.gd` the full check suite; `tests/peek.gd` screenshot modes.
 - `README.md` holds the change log: add a "**Changes in X.Y.Z: …**" block above the previous one for each release.
 
-## Running (headless Linux, Godot binary wrapped by `dev_tools/gd`)
+## Running (headless Linux)
 - Import: `godot --headless --path . --import`
-- Full tests (about 45 min on two cores): `xvfb-run -a -s "-screen 0 1280x720x24" godot --path . -- --smoke --tail` → must end `SMOKE DONE, failures: 0`. Subset: `--just=_func_a,_func_b` (some groups depend on earlier ones' state).
+- Tests go through `dev_tools/tests.py` (set `GODOT` to the Godot command). It runs groups as two Godot runs at once, each with its own save folder (`XDG_DATA_HOME`) and output folder (`SMOKE_OUT`), and counts script errors as failures. Every run must end `SMOKE DONE, failures: 0`.
+  - `tests.py changed` for a normal change: only the groups that what changed since the last commit touches (`tests.py plan` lists them without running).
+  - `tests.py fast`: the quick set (about 5 min), one or more groups for every part of the game (`tests/smoke_groups.json`; `tests.py pick` chooses it again).
+  - `tests.py full`: every group (about 15 min). Before a release. It rewrites `tests/smoke_times.json`; `tests.py times` lists the slowest groups.
+  - `tests.py run _a,_b [--one]`: named groups (`--one` keeps them in one run, in the suite's order).
+  - Each group must pass on its own: it may not rely on another group having run first. In the tests, wait with `wait()` and `until()`, never a timer: they follow the game's own clocks, which fall behind the wall's on a busy machine.
 - Screenshots: `PEEK_DIR=/tmp/x xvfb-run ... godot --path . -- --peek --only=<mode>`.
-- A parse error makes the harness hang until its timeout: run `dev_tools/parse_check.sh` / `peek_check.sh` first.
-- Never run two Godot instances at once: they share user:// saves and settings.
+- A parse error makes the harness hang until its timeout: run `dev_tools/parse_check.sh` first.
+- Two Godot instances at once share user:// saves and settings unless each has its own `XDG_DATA_HOME` (tests.py gives each run its own).
 
 ## Shipping
-Bump `config/version` in project.godot, add the README entry, import, export "Windows Desktop" and "Linux" presets, load-test (`--headless --quit-after 1500 -- --loadtest=7`), then zip (`dev_tools/pack.py`).
+Bump `config/version` in project.godot, add the README entry, import, export "Windows Desktop" and "Linux" presets, load-test (`--headless --quit-after 1500 -- --loadtest=7`), then zip each build folder with the README beside the game.
 
 ## House rules
 - Plain American English in all game text. Say "hero", not "tamer". No rune symbols, no floating limbs, no cut-off text.
 - UI is laid out on a 640x360 virtual screen; every window must fit.
+
+## Card design rules (the Ring)
+Every move, keyword, ability and card is listed in `docs/card_ledger.md`, written by `tests/balance.gd` (`godot --headless --path . -- --balance`, about 5 minutes). Rerun it after changing any card, and read its Problems list. `tests/smoke.gd` checks the rules marked (checked).
+1. A mechanic must be conditional or change how a blow works. A flat, always-on bonus belongs in the printed number (Bite used to add 1 damage to every blow; that point is now in the attack of every creature that bites).
+2. No two cards may do the same thing at the same cost (checked), and within a family of cards that do the same thing, what a card does for its cost (counting the card as one more spirit) must not fall as the cost rises (checked: `RingBudget.spell_problems`).
+3. A spell's effect is immediate or lasts this round. Only gear, creatures and cards that say "Stays in play" give anything for the match. A spell that grants a keyword grants it for this round (Take Wing); gear grants it for the match (Feather Cloak).
+4. Gear that grants a keyword names it ("It has Thorns"), so a player learns one word for one rule.
+5. Every name is used once across cards, keywords, abilities and moves (checked: `RingBudget.name_clashes`).
+6. Every card, keyword, ability and move has a line in `data/card_roles.json` saying what sets it apart (checked). If you cannot write that line, the card is a duplicate or filler: change it or cut it.
+7. A creature's extras (keywords, ability and move, in `RingBudget` points) stay near the middle of its tier's (checked).
+8. In simulated play, decks with a card in them should win within 5 points of the average for cards of its cost. The ledger flags a card past 6 points (changing one card moves the others by about a point, so a card at 5.5 one run may be at 4.5 the next). Tune a flagged card.
+9. Tournaments: a reference deck (`DB.TOUR_REF` strength) should win about `DB.TOUR_TARGET` percent of its matches in each tournament (checked with a smaller sample in smoke).
