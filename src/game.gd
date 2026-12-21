@@ -264,7 +264,7 @@ func _retire_market90() -> void:
 	if not back.is_empty(): tip("market90", "Refunded: %s. Your sign now puts up banners and lights." % ", ".join(back))
 const FINISH_STATIONS := {"foil_stamp": {"wood": 40, "ingot": 10, "gilt_leaf": 6, "gold": 300}, "holo_printer": {"wood": 60, "steel": 12, "prism_glass": 8, "gold": 1500}}
 func _retire_finish() -> void:
-	## 1.5.0: the Foil Stamp and the Holo Printer are gone: a card comes out of the altar stamped or holographic by chance. One in a save is
+	## 1.5.0: the Foil Stamp and the Holo Printer are gone: a card comes out of the altar holographic by chance. One in a save is
 	## taken out and what it cost comes back in full; whoever worked at it is free.
 	var gone: Array = state.buildings.filter(func(b): return FINISH_STATIONS.has(String(b.type)))
 	if gone.is_empty(): return
@@ -276,7 +276,7 @@ func _retire_finish() -> void:
 		for h in state.get("crew", []):
 			if String(h.get("post", "")) == str(int(b.uid)): h["post"] = ""
 	state.buildings = state.buildings.filter(func(b): return not FINISH_STATIONS.has(String(b.type)))
-	tip("finish150", "Cards now come out stamped or holo by chance. Your finishing stations were refunded.")
+	tip("finish150", "Cards now come out holographic by chance. Your finishing stations were refunded.")
 func _retire_fixtures() -> void:
 	_retire_market90(); _retire_signs(); _old_charts(); _old_unlocks(); _own_chests(); _no_gatherers()
 	_retire_finish()
@@ -340,11 +340,20 @@ func _fix_150(d: Dictionary) -> void:
 		if c is Dictionary: (c as Dictionary).erase("magic")
 	for e in d.get("line", []):
 		if e is Dictionary and (e as Dictionary).has("c"): (e.c as Dictionary).erase("magic")
+func _fix_151(x) -> void:
+	## 1.5.1: stamped cards are gone; a card that came out stamped is a plain card now (holographic is the one finish). Walks the whole save:
+	## a card can be in the stock, a case, a binder, a deck, a rival's stock, a trade or the mail.
+	if x is Dictionary:
+		if String((x as Dictionary).get("finish", "")) == "foil": (x as Dictionary).erase("finish")
+		if String((x as Dictionary).get("want", "")) == "foil": (x as Dictionary)["want"] = "holo"      # a customer who came in asking for one
+		for k in x: _fix_151(x[k])
+	elif x is Array:
+		for v in x: _fix_151(v)
 func _migrate(d: Dictionary) -> void:
 	d["gold"] = Coin.down(int(d.get("gold", 0)) + 5)                  # 0.49.1: the purse holds whole gold (tens underneath): an older save's is rounded to the nearest
 	if d.has("profs") and d.has("player") and not (d.player as Dictionary).has("profs"): d.player["profs"] = d.profs; d.player["prof_perks"] = d.get("prof_perks", [])      # 0.48.0: a profession is each tamer's own
 	d.erase("profs"); d.erase("prof_perks")
-	_fix_150(d)
+	_fix_150(d); _fix_151(d)
 	## Brings a save from the previous release up to date: everything that did not exist yet starts empty.
 	if int(d.get("version", 1)) >= SAVE_VERSION: return
 	var from_v := int(d.get("version", 1))
@@ -976,16 +985,15 @@ func mat_source(k: String) -> String:
 	return ""
 
 func roll_finish(card: Dictionary, strength: int) -> void:
-	## 1.5.0: a card can come out of the altar stamped in gold or holographic, by chance: the rarer the essence, the likelier. It is worth more for good.
+	## 1.5.0: a card can come out of the altar holographic, by chance: the rarer the essence, the likelier. It is worth more for good. (1.5.1: no stamped cards.)
 	var g := maxi(0, strength - 1)
-	var holo := float(DB.FINISH_ODDS.holo[0]) + float(DB.FINISH_ODDS.holo[1]) * g; var foil := float(DB.FINISH_ODDS.foil[0]) + float(DB.FINISH_ODDS.foil[1]) * g
+	var holo := float(DB.FINISH_ODDS.holo[0]) + float(DB.FINISH_ODDS.holo[1]) * g
 	if finish_force != "": card["finish"] = finish_force
 	else:
 		var r := rng.randf()
 		if r < holo: card["finish"] = "holo"
-		elif r < holo + foil: card["finish"] = "foil"
 	if card.has("finish"): state.stats["finished"] = int(state.stats.get("finished", 0)) + 1
-var finish_force := ""          # for tests and pictures: every card imbued comes out with this finish ("foil" or "holo"), or "" for chance
+var finish_force := ""          # for tests and pictures: every card imbued comes out holographic ("holo"), or "" for chance
 
 func grade_card(card: Dictionary) -> int:
 	## Send a card for grading: it comes back sealed, with a number on it. A mint card never grades below 8.

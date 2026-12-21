@@ -295,11 +295,11 @@ func _ready() -> void:
 	# ---- finishes: what the rare materials are for
 	var fc := {"uid": G.uid(), "sp": "meadow_hopper", "v": 1, "mods": [], "lvl": 3, "grade": "essence", "gen": 0, "stall": true, "show": false, "bond": 0, "bonus": 1.0, "mint": false}
 	var plain := fc.duplicate(); plain.uid = G.uid(); plain.v = 3; G.state.cards.append(fc); G.state.cards.append(plain)
-	var v0 := G.card_value(fc); fc["finish"] = "foil"; var v1 := G.card_value(fc)      # 1.5.0: stamped by chance at the altar, not at a station
-	check(absf(v1 - v0 * float(DB.FINISH.foil[1])) <= 1.0, "a stamped card is worth a third more (%d to %d)" % [v0, v1])
+	var v0 := G.card_value(fc); fc["finish"] = "holo"; var v1 := G.card_value(fc)      # 1.5.0: holographic by chance at the altar, not at a station
+	check(absf(v1 - v0 * float(DB.FINISH.holo[1])) <= 1.0 and DB.FINISH.size() == 1, "a holo card is worth most of twice as much, and it is the one finish (%d to %d)" % [v0, v1])
 	check(G.card_value(plain) > v1, "the plain card beside it is still the dearer one")
-	G.state.gold = 0; var paid := G.stall_sale(1.0, "foil")
-	check(G.sale_exact and paid == Coin.q(v1 * 1.25) and not G.state.cards.has(fc) and G.state.cards.has(plain), "a customer who asks for foil takes the foil, not the dearest card, and pays a quarter over (%d)" % paid)
+	G.state.gold = 0; var paid := G.stall_sale(1.0, "holo")
+	check(G.sale_exact and paid == Coin.q(v1 * 1.25) and not G.state.cards.has(fc) and G.state.cards.has(plain), "a customer who asks for a holo takes the holo, not the dearest card, and pays a quarter over (%d)" % paid)
 	G.state.gold = 0; paid = G.stall_sale(1.0, "holo")
 	check(not G.sale_exact and paid == G.state.gold and paid > 0 and not G.state.cards.has(plain), "one who asks for what you have not got settles for the best on the shelf")
 	var holo_c := fc.duplicate(); holo_c.uid = G.uid(); holo_c.erase("finish"); holo_c.mint = true; G.state.cards.append(holo_c)
@@ -4695,18 +4695,18 @@ func _magic65() -> void:
 	G.state.cut = {}; w.harvested.erase(t0_mg.y * World.N + t0_mg.x); randomize()
 	check(absf(float(wood_magic) / float(maxi(1, wood_plain)) - 4.0) < 0.6 and not DB.ITEMS.has("mlog1") and not DB.ITEMS.has("mpaper1"), "an Epic tree gives four times the wood of a plain one (%d against %d over 40 each), and there are no magic logs" % [wood_magic, wood_plain])
 	check(absf(float(stone_magic) / float(maxi(1, stone_plain)) - 3.0) < 0.45, "a Rare rock gives three times the stone of a plain one (%d against %d over 40 each)" % [stone_magic, stone_plain])
-	# 1.5.0: a card can come out of the altar stamped or holographic, by chance: the rarer the essence, the likelier
-	G.state.items["paper"] = 4000; G.imbue_only = "creature"; var fin_n := {"foil": 0, "holo": 0, "": 0}; var fin_hi := {"foil": 0, "holo": 0, "": 0}
+	# 1.5.0: a card can come out of the altar holographic, by chance: the rarer the essence, the likelier (1.5.1: no stamped cards)
+	G.state.items["paper"] = 4000; G.imbue_only = "creature"; var fin_n := {"holo": 0, "": 0}; var fin_hi := {"holo": 0, "": 0}
 	for k_fn in 1500:
 		G.state.packs = [{"b": "meadow", "g": 1}, {"b": "meadow", "g": 5}]
 		var lo_fn: Array = G.imbue_cards("meadow", 1, 1); var hi_fn: Array = G.imbue_cards("meadow", 5, 1)
 		fin_n[String(lo_fn[0].get("finish", ""))] += 1; fin_hi[String(hi_fn[0].get("finish", ""))] += 1
 		G.line().clear()
-	check(absf(float(fin_n.foil) / 1500.0 - 0.06) < 0.025 and absf(float(fin_n.holo) / 1500.0 - 0.015) < 0.012 and fin_hi.foil > fin_n.foil and fin_hi.holo > fin_n.holo,
-		"about one card in 16 comes out stamped and one in 70 holographic, and more of both from rarer essence (Common: %d stamped, %d holo of 1500; Mythic essence: %d, %d)" % [fin_n.foil, fin_n.holo, fin_hi.foil, fin_hi.holo])
+	check(fin_n.size() == 2 and fin_hi.size() == 2 and absf(float(fin_n.holo) / 1500.0 - float(DB.FINISH_ODDS.holo[0])) < 0.013 and fin_hi.holo > fin_n.holo,
+		"about one card in 40 comes out holographic, more from rarer essence, and nothing else (Common: %d holo of 1500; Mythic essence: %d)" % [fin_n.holo, fin_hi.holo])
 	var plain_fn := {"uid": G.uid(), "sp": "meadow_hopper", "v": 1, "mods": [], "lvl": 3, "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false}
-	var st_fn := plain_fn.duplicate(); st_fn["finish"] = "foil"; var ho_fn := plain_fn.duplicate(); ho_fn["finish"] = "holo"
-	check(G.card_value(ho_fn) > G.card_value(st_fn) and G.card_value(st_fn) > G.card_value(plain_fn) and not DB.BUILDINGS.has("foil_stamp") and not DB.BUILDINGS.has("holo_printer"), "a stamped card sells for a third more, a holo for most of twice as much; no station stamps or films a card")
+	var ho_fn := plain_fn.duplicate(); ho_fn["finish"] = "holo"; var old_fn := {"cards": [plain_fn.duplicate()]}; old_fn.cards[0]["finish"] = "foil"; G._fix_151(old_fn)
+	check(G.card_value(ho_fn) > G.card_value(plain_fn) and not DB.BUILDINGS.has("foil_stamp") and not DB.BUILDINGS.has("holo_printer") and not old_fn.cards[0].has("finish"), "a holo sells for most of twice as much; no station films a card; a card stamped in an older game is a plain card now")
 	G.finish_force = "holo"; G.state.packs = [{"b": "meadow", "g": 2}, {"b": "meadow", "g": 2}, {"b": "meadow", "g": 2}]; var rev_fn: Array = G.imbue_cards("meadow", 2, 3); G.finish_force = ""
 	main.hud.open(PackReveal.new(main.hud, rev_fn, "meadow", 2, null)); await wait(2.5); fit("a pack reveal with holo cards"); await shot("reveal_holo"); main.hud.close_window(false)
 	G.line().clear(); G.state.packs.clear()

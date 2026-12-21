@@ -1623,6 +1623,25 @@ func _ready() -> void:
 				if i % 2 == 1: continue
 				log_q += "%d:%s%s " % [int(f_q.position.distance_to(p.position)), str(f_q.state), ("/" + f_q.atk_kind + ("!" if f_q.loud() else "")) if f_q.state in [Creature.S_WINDUP, Creature.S_ATTACK] else ""]
 			print("PROBE ", sp_q, " ability ", f_q.ability() if is_instance_valid(f_q) else [], " used ", used_q, " others now ", w.creatures.size(), (" | " + log_q) if "--verbose-probe" in OS.get_cmdline_user_args() else "")
+	if only_has("holo151"):                                            # 1.5.1: the holo film: cards of every rarity and a spell side by side, small ones under them, at a few moments and tilts
+		hud.visible = false
+		var cl := CanvasLayer.new(); cl.layer = 60; add_child(cl); var dk := ColorRect.new(); dk.color = Color("2a2430"); dk.set_anchors_preset(Control.PRESET_FULL_RECT); cl.add_child(dk)
+		var sps: Array = []
+		for sid in DB.species:
+			if CardPic.has(String(sid)) and not String(sid).begins_with("boss"): sps.append(String(sid))
+			if sps.size() >= 5: break
+		var cs := []
+		for i in 4: cs.append({"uid": 900 + i, "art": 5, "sp": sps[i], "v": [0, 2, 3, 4][i], "mods": [], "lvl": 3, "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "finish": "holo"})
+		var spid: String = Ring.SPELLS.keys()[3]; cs.append({"uid": 950, "spell": spid, "v": 1, "mods": [], "grade": "essence", "finish": "holo"})
+		for i in cs.size():
+			var cv := CardView.new(); cv.position = Vector2(14 + i * 124, 14); cv.scale = Vector2(0.88, 0.88); cl.add_child(cv); cv.show_card(cs[i])
+		var plain: Dictionary = cs[1].duplicate(); plain.erase("finish"); plain.uid = 960
+		for i in 6:
+			var th := CardThumb.new(); th.position = Vector2(14 + i * 48, 222); cl.add_child(th); th.setup(cs[i % 4] if i < 5 else plain, "card")
+		for k in 4:
+			await wait(0.9 + k * 0.6); await shot("holo151_%d" % k)
+		print("H151 done")
+
 	if only_has("grip152"):                                            # 1.5.0: how each weapon is held and swung, on all four sides: at ease, walking, guarding, and every step of its combo at set moments
 		var F := "/tmp/g152"; DirAccess.make_dir_recursive_absolute(F)
 		w.leave(); w.arrive("meadow"); var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 6.0)) * DB.TILE
@@ -2705,9 +2724,9 @@ func _ready() -> void:
 		for b in G.state.buildings:
 			if b.type in ["grading_desk", "master_press"]: hud.open_building(b); await wait(0.5); await shot("finish_" + b.type); hud.close_window()
 		var cs: Array = G.state.cards.duplicate(); cs.sort_custom(func(x, y): return G.card_value(x) > G.card_value(y))
-		cs[0]["finish"] = "holo"; G.grade_card(cs[0]); cs[1]["finish"] = "foil"; cs[2]["finish"] = "holo"; cs[4]["finish"] = "foil"; G.grade_card(cs[5])
+		cs[0]["finish"] = "holo"; G.grade_card(cs[0]); cs[1]["finish"] = "holo"; cs[2]["finish"] = "holo"; cs[4]["finish"] = "holo"; G.grade_card(cs[5])
 		hud.open(MenuWindow.new(hud, "Cards")); await wait(0.3); hud.window.sel_card = int(cs[0].uid); hud.window.rebuild(); await wait(0.9); await shot("finish_cards_holo")
-		hud.window.sel_card = int(cs[1].uid); hud.window.rebuild(); await wait(0.7); await shot("finish_cards_foil"); hud.close_window()
+		hud.window.sel_card = int(cs[1].uid); hud.window.rebuild(); await wait(0.7); await shot("finish_cards_holo2"); hud.close_window()
 		for b in G.state.buildings:
 			if b.type == "town_hall": G.state.items["moonsilver"] = 2; hud.open_building(b); await wait(0.5); await shot("finish_hall"); hud.close_window()
 	if want("light"):                                                   # the same places at noon, at sunset and at night
@@ -3129,7 +3148,7 @@ func _ready() -> void:
 				var e: Array = list[(page * 4 + i) % list.size()]
 				var c := {"uid": 1000 + page * 4 + i, "art": page * 37 + i * 11 + 5, "sp": e[0], "v": e[1], "mods": [] if i % 2 == 0 else [DB.MODS.keys()[(page + i) % DB.MODS.size()]], "lvl": 3 + page, "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": i == 1}
 				if page == 4 and i == 1: c["finish"] = "holo"; c["slab"] = 9
-				if page == 4 and i == 2: c["finish"] = "foil"
+				if page == 4 and i == 2: c["finish"] = "holo"
 				var cv := CardView.new(); cv.position = Vector2(22 + i * 152, 60); cl.add_child(cv); cv.show_card(c); made.append(cv)
 				if page == 5 and i == 3: cv.face_down = true
 			await wait(0.5); await shot("cards_%d" % page)
@@ -3312,7 +3331,7 @@ func _ready() -> void:
 		if vat != null: hud.open(WorkWindow.new(hud, vat, Jobs.for_station(vat))); await wait(0.6); await shot("v150_paper_ticket"); hud.close_window(false)
 		if cut != null: hud.open_building(cut); await wait(0.5); await shot("v150_cutter"); hud.close_window(false)
 		G.finish_force = "holo"; G.state.packs = [{"b": "meadow", "g": 3}, {"b": "meadow", "g": 3}]; var rv: Array = G.imbue_cards("meadow", 3, 2)
-		G.finish_force = "foil"; G.state.packs = [{"b": "meadow", "g": 3}, {"b": "meadow", "g": 3}]; rv += G.imbue_cards("meadow", 3, 2); G.finish_force = ""
+		G.finish_force = "holo"; G.state.packs = [{"b": "meadow", "g": 3}, {"b": "meadow", "g": 3}]; rv += G.imbue_cards("meadow", 3, 2); G.finish_force = ""
 		G.state.packs = [{"b": "meadow", "g": 3}]; rv += G.imbue_cards("meadow", 3, 1)
 		hud.open(PackReveal.new(hud, rv, "meadow", 3, null)); await wait(1.0); hud.window._advance()
 		for bt5 in hud.window.find_children("*", "Button", true, false):
@@ -6119,7 +6138,7 @@ func _cardsframe(w, hud, p) -> void:
 		pages.append([c4, cb, sp_cards[0], sp_cards[1]]); pages.append([sp_cards[2], sp_cards[3], sp_cards[4], card.call("thistle_boar", 2, 706)])
 		var qa: Dictionary = card.call(sp0, 1, 710); qa["q"] = 1; qa["qs"] = [1.0, 1.0, 1.0, 1.0]
 		var qb: Dictionary = card.call(sp0, 1, 711); qb["q"] = 2; qb["qs"] = [2.0, 2.0, 2.0, 2.0]
-		var qc: Dictionary = card.call(sp0, 1, 712); qc["q"] = 5; qc["qs"] = [5.0, 5.0, 5.0, 5.0]; qc["finish"] = "foil"
+		var qc: Dictionary = card.call(sp0, 1, 712); qc["q"] = 5; qc["qs"] = [5.0, 5.0, 5.0, 5.0]; qc["finish"] = "holo"
 		var qd: Dictionary = card.call(sp0, 2, 713); qd["finish"] = "holo"; qd["slab"] = 9; qd["mods"] = ["radiant", "gentle"]
 		pages.append([qa, qb, qc, qd])
 		for pg in pages.size():

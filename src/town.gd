@@ -660,8 +660,7 @@ func _customer_want() -> String:
 	## Some customers come in after something in particular. The bigger the shop's name, the fancier what they ask for.
 	var hl := int(G.state.hall_level); var r := randf()
 	if hl >= 4 and r < 0.10: return "graded"
-	if hl >= 3 and r < 0.25: return "holo"
-	if hl >= 2 and r < (0.30 if hl == 2 else 0.45): return "foil"
+	if hl >= 2 and r < (0.20 if hl == 2 else 0.32): return "holo"      # 1.5.1: holographic is the one finish
 	return ""
 
 
@@ -966,7 +965,6 @@ func _customer_tick(dt: float) -> void:
 					if want != "" and not pick.exact:                      # they asked, you had none: they settle, and you know what to make
 						world.number(s.position + Vector2(0, -32), DB.ASK[want], Color("e8e0ff"))
 						match want:
-							"foil": G.tip("ask_foil", "Customers want stamped cards. Some cards come out of the altar stamped; keep one in a case.")
 							"holo": G.tip("ask_holo", "Customers want holos. A few cards come out of the altar holographic; keep one in a case.")
 							"graded": G.tip("ask_graded", "Collectors want graded cards. A Grading Desk makes them.")
 					if not G.clerk(): G.tip("serve", "A customer is waiting. Press E at the counter.")

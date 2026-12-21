@@ -89,11 +89,11 @@ const RARITY_WEIGHT := [780.0, 150.0, 52.0, 15.0, 3.0]
 const GRADE := {"echo": ["Echo", 1.0, "An old, faded print."], "essence": ["Essence", 2.0, "Made by imbuing paper with essence, then printing and cutting it."], "living": ["Living", 2.0, "Made from a creature caught alive."], "pedigree": ["Pedigree", 2.6, "Made from a creature bred in a shop."]}
 ## Sealed essence comes in five strengths, set by how dangerous its carrier was. Stronger essence holds rarer forms and higher-level creatures.
 # Finishes a shop can put on a card, and what each is made with. The materials come only from the more dangerous islands.
-const FINISH := {"foil": ["Stamped", 1.35], "holo": ["Holographic", 1.8]}       # name, price multiple. 1.5.0: a card comes out of the altar stamped in gold or holographic by chance (FINISH_ODDS); no station does it
-const FINISH_ODDS := {"foil": [0.06, 0.01], "holo": [0.015, 0.005]}       # the chance, and how much more for each step of the essence's rarity above Common
+const FINISH := {"holo": ["Holographic", 1.8]}       # name, price multiple. 1.5.0: a card comes out of the altar holographic by chance (FINISH_ODDS); no station. 1.5.1: no stamped cards does it
+const FINISH_ODDS := {"holo": [0.025, 0.008]}       # the chance, and how much more for each step of the essence's rarity above Common
 const SLAB := {6: 0.8, 7: 1.0, 8: 1.2, 9: 1.5, 10: 2.5}                                                        # a graded card's price multiple
 const SLAB_ODDS := [[10, 0.08], [9, 0.24], [8, 0.34], [7, 0.24], [6, 0.10]]
-const ASK := {"foil": "Any stamped cards?", "holo": "Got any holos?", "graded": "Anything graded?"}
+const ASK := {"holo": "Got any holos?", "graded": "Anything graded?"}
 # ---- gear: what the tamer wears. Five places to wear something, six grades of each, and each grade is made from what one tier of island gives.
 const GEAR_SLOTS := ["head", "body", "hands", "feet", "charm"]
 const GEAR_SLOT_NAME := {"head": "Head", "body": "Body", "hands": "Hands", "feet": "Feet", "charm": "Charm"}
@@ -560,7 +560,7 @@ const MILESTONES := [
 	["orders", "By appointment", "special orders filled", [3, 10, 30, 80], 30], ["goods", "Outfitter", "sleeves, binders, mats and packs sold", [15, 80, 300, 1000], 20], ["restored", "Restorer", "worn cards restored", [5, 25, 100, 300], 25],
 	["mail", "By blimp", "mail orders sent", [3, 12, 40, 100], 30], ["auctions", "Auctioneer", "lots sold at auction", [3, 15, 50, 150], 30], ["forms", "Cataloger", "forms recorded", [20, 60, 150, 300, 575], 25], ["sets", "Completist", "zone sets completed", [1, 3, 6, 12], 40],
 	["isles", "Far traveler", "zones visited", [2, 4, 8, 12], 25], ["staff", "Employer", "staff hired", [1, 3, 6, 10], 20], ["masters", "Good master", "staff trained to Skilled or better", [1, 3, 6], 30], ["rival", "Talk of the square", "weeks you outsold Vellum & Vane", [1, 3, 6, 12], 40], ["mysets", "Publisher", "sets of your own released", [1, 3, 6], 50], ["ladder", "Card sharp", "tavern regulars beaten", [1, 3, 6], 35],
-	["size", "Bricks and mortar", "shop size", [2, 3, 4, 5, 6], 40], ["finish", "Finisher", "cards foiled, printed or graded", [5, 25, 100], 25], ["relics", "Relic hunter", "relics recovered", [1, 3, 6, 12], 50]]
+	["size", "Bricks and mortar", "shop size", [2, 3, 4, 5, 6], 40], ["finish", "Finisher", "holo cards pulled or cards graded", [5, 25, 100], 25], ["relics", "Relic hunter", "relics recovered", [1, 3, 6, 12], 50]]
 const ORDER_NAMES := ["Mrs. Quill", "Young Tobias", "The Harbormaster", "Dame Ashby", "A blimp captain", "Brother Aldous", "The Alderman", "Widow Finch", "A traveling tutor", "The Lamplighter"]
 
 ## The shops of Inkhaven: who keeps each one, what it is for, and which house on the square it is.

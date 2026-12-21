@@ -234,6 +234,14 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.5.1: Held right, and real holos.**
+
+- **Swords, greatswords and daggers are held the way a hand holds them.** The blade's angle now comes from the forearm and the wrist, not from a line drawn out from the shoulder. Held in the fist, a blade stands across the palm on the thumb's side, so a sword held out ahead points up and forward, and one carried at the side points forward and down. On a cut the wrist cocks back as the arm draws up, so the blade trails behind the head. Then it snaps through and comes in line with the arm at the moment of the hit. The wrist never turns further than a wrist can.
+- **Elbows bend one way.** Side on, an arm held out ahead has its elbow below and behind it, an arm raised over the head has its elbow forward, and a hanging arm has it a little behind. The elbow no longer flips from one side of the arm to the other partway through a swing. The arms are drawn at one length, straight at the full reach of a hit, so they never stretch.
+- **Cuts read clearly.** Side on, a downward cut is drawn back over the shoulder with the hand behind the head (the fist used to sit on the face). Facing left, the combo mirrors facing right; before, the first cut rose instead of falling. A rising cut drives the arm up to the shoulder and the wrist carries the blade on up. Both hands of a greatsword stay on its handle, the second nearer the pommel. Facing us, a greatsword rests on the shoulder past the head, not across the face.
+- **Stamped cards are gone; holographic is the one finish.** Holo cards come out of the altar a little more often (about one in 40 from common essence, more from rarer). A card stamped in an older game is a plain card now, and customers who ask for something special ask for holos.
+- **Holo cards shimmer.** A prism film lies over a holo card's picture and border. Bands of rainbow colour slide across it with a pixel-dithered edge between colours, a band of light sweeps over it, and glitter winks in it. The colours shift as the card tilts toward your pointer, and sway slowly when you leave it. The film shows strongest on the light parts of the picture, as real foil under ink does. Small cards in the binder and the stock shimmer too.
+
 **Changes in 1.5.0: One land.**
 The zones run north from Inkhaven as one stretch of country. The sea that used to part the regions is gone, and you walk from one region into the next.
 - **Barriers between regions.** The Wide River lies between the Greenlands and the Tidelands, the Sheer Cliffs between the Tidelands and the Drylands, and the Lava Flow between the Drylands and the High Reaches. The road runs to the edge of each one.

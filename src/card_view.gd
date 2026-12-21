@@ -9,7 +9,10 @@ const PAPER := Color("f3e8cc")
 const PAPER_D := Color("e4d4ae")
 const INK := Color("2e2226")
 var card := {}
-var face_down := false
+var face_down := false:
+	set(v):
+		face_down = v; queue_redraw()
+		if not card.is_empty(): _holo()
 var shine := 0.0
 
 func _init() -> void:
@@ -21,6 +24,19 @@ func show_card(c: Dictionary) -> void:
 	if c.has("spell") and spell_face == null: spell_face = SpellFace.new(); spell_face.show_behind_parent = false; add_child(spell_face)      # 0.58.0: a spell or utility proof shows its own face
 	if spell_face != null: spell_face.visible = c.has("spell") and not face_down
 	if c.has("spell"): spell_face.show_spell(String(c.spell), c)
+	_holo()
+
+func _holo() -> void:
+	## 1.5.1: a holographic card wears the prism film (HoloFx) over its picture and its border.
+	HoloFx.clear(self)
+	if card.is_empty() or face_down or String(card.get("finish", "")) != "holo": return
+	HoloFx.over(self, Vector2(W, H), holo_window(card), 3.0, 1.0, float(CardArt.seed_of(card) % 97) if not card.has("spell") else 7.0)
+
+static func holo_window(c: Dictionary) -> Rect2:
+	## Where the foil shows: the picture window (the whole face, for a full-art card).
+	if c.has("spell"): return SpellFace.window(String(c.spell))
+	var v: int = clampi(int(c.get("v", 0)), 0, 4)
+	return Rect2(1, 1, W - 2, 127) if v >= 4 else (Rect2(1, 22, W - 2, 104) if v >= 3 else ART)
 
 func _process(dt: float) -> void:
 	if not card.is_empty() and is_visible_in_tree(): shine = fmod(shine + dt * 0.45, 1.6); queue_redraw()
@@ -77,20 +93,8 @@ static func badge(ci: CanvasItem, c: Vector2, element: String) -> void:
 	ci.draw_texture(DB.icon("el_" + element), (c - Vector2(8, 8)).round())
 
 static func finish(ci: CanvasItem, card: Dictionary, win: Rect2, t: float, v: int) -> void:
-	## Foil, holo and the slow light of a rare card, laid over the picture (before the frame goes on).
-	var fin := String(card.get("finish", ""))
-	if fin == "foil":                                              # gold leaf: warm bars of light that slide across
-		for k in 3:
-			var fx := roundf(fmod(t * 90.0 + k * 52.0, 200.0) - 30.0)
-			ci.draw_colored_polygon(PackedVector2Array([Vector2(clampf(fx, win.position.x, win.end.x), win.position.y), Vector2(clampf(fx + 8, win.position.x, win.end.x), win.position.y), Vector2(clampf(fx - 28, win.position.x, win.end.x), win.end.y), Vector2(clampf(fx - 36, win.position.x, win.end.x), win.end.y)]), Color(1.0, 0.82, 0.4, 0.2))
-	elif fin == "holo":                                            # prism film: soft bands of colour run across the picture as it tilts
-		var hc := [Color("fd8b7f"), Color("f6c469"), Color("fee5b9"), Color("93ea9b"), Color("84bffb"), Color("c599fb")]
-		for k in 14:
-			var hx := win.position.x + k * 10.0; var col: Color = hc[(k + int(t * 6.0)) % 6]
-			ci.draw_colored_polygon(PackedVector2Array([Vector2(minf(hx, win.end.x), win.position.y), Vector2(minf(hx + 10, win.end.x), win.position.y), Vector2(clampf(hx - 10, win.position.x, win.end.x), win.end.y), Vector2(clampf(hx - 20, win.position.x, win.end.x), win.end.y)]), Color(col.r, col.g, col.b, 0.13))
-		for i in 7:                                               # and a few clean four-point glints
-			var px := win.position.x + 6 + (i * 47 + int(t * 30.0)) % int(win.size.x - 12); var py := win.position.y + 6 + (i * 29) % int(win.size.y - 12)
-			if (i + int(t * 5.0)) % 3 == 0: ci.draw_rect(Rect2(px - 2, py, 5, 1), Color("fff2dc")); ci.draw_rect(Rect2(px, py - 2, 1, 5), Color("fff2dc")); ci.draw_rect(Rect2(px, py, 1, 1), Color("ffffff"))
+	## A promo's stars and the slow light of a rare card, laid over the picture (before the frame goes on). 1.5.1: a holographic card's
+	## film is HoloFx, a shader laid over the finished card (it needs to see the picture under it).
 	if String(card.get("promo", "")) != "":                        # 1.1.0: a promo found out in the world: stars drifting over the picture, and its stamp
 		for i in 9:
 			var sx := win.position.x + 5 + (i * 37 + int(t * 12.0)) % int(win.size.x - 10); var sy := win.position.y + 5 + (i * 23 + int(t * 7.0)) % int(win.size.y - 10)
@@ -185,8 +189,8 @@ func _draw() -> void:
 	draw_set_transform(Vector2(off))
 	# ---- foot: how it was made, its number in the set, what it is worth
 	var fin := String(card.get("finish", ""))
-	var gl: String = ("Mint " if card.get("mint", false) else "") + ({"foil": "Stamped", "holo": "Holo"}.get(fin, "" if card.get("mint", false) else String(DB.GRADE[String(card.get("grade", "living"))][0])))
-	if card.has("q"): gl = ({"foil": "Stamped ", "holo": "Holo "}.get(fin, "")) + String(DB.QUALITY[clampi(int(card.q), 1, 5)])      # a card off your own line says how well it was made
+	var gl: String = ("Mint " if card.get("mint", false) else "") + ({"holo": "Holo"}.get(fin, "" if card.get("mint", false) else String(DB.GRADE[String(card.get("grade", "living"))][0])))
+	if card.has("q"): gl = ({"holo": "Holo "}.get(fin, "")) + String(DB.QUALITY[clampi(int(card.q), 1, 5)])      # a card off your own line says how well it was made
 	if String(card.get("promo", "")) != "": gl = "Promo"
 	var footc := LIGHT if full else Color("146169")
 	if DB.BIOME.has(s.biome): draw_colored_polygon(PackedVector2Array([Vector2(11, 209), Vector2(14, 212), Vector2(11, 215), Vector2(8, 212)]), INK0); draw_colored_polygon(PackedVector2Array([Vector2(11, 210), Vector2(13, 212), Vector2(11, 214), Vector2(9, 212)]), DB.BIOME[s.biome].col)

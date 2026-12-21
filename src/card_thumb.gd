@@ -29,6 +29,8 @@ func setup(i: Dictionary, k: String, mark := "") -> CardThumb:
 		if k == "card": tip += "\n" + DB.GRADE[i.grade][0] + ("  " + String(DB.FINISH[i.finish][0]) if String(i.get("finish", "")) != "" else "") + ("  Graded %d" % int(i.slab) if int(i.get("slab", 0)) > 0 else "") + ("\nWorn. Restore it for full value" if i.get("worn", false) else "") + ("\nAged %d nights: +%d%%" % [int(i.laid), int(G.vintage(i) * 100.0)] if int(i.get("laid", 0)) > 0 else "") + ("\n%s magic paper: +%d%%" % [String(DB.RARITY[int(i.magic)]), int(G.magic_of(i) * 100.0)] if int(i.get("magic", 0)) > 0 else "") + "\nWorth %s gold" % Coin.s(G.card_value(i)) + "\nMarket today: %s gold (%s)" % [Coin.s(G.market_price(i)), String(G.demand_word(G.mkey(i))[0]).to_lower()]
 		else: tip += "  Lv %d\nWorth %s gold as a card" % [i.lvl, Coin.s(G.value_of(i, "pedigree" if int(i.get("gen", 0)) > 0 else "living"))]
 		tooltip_text = tip
+	HoloFx.clear(self)
+	if k == "card" and String(i.get("finish", "")) == "holo": HoloFx.over(self, Vector2(40, 52), Rect2(4, 4, 32, 34), 2.0, 0.9, float(i.get("uid", 3)) if i.get("uid", 3) is int else 3.0)      # 1.5.1: the prism film, even this small
 	queue_redraw(); return self
 
 func _draw() -> void:
@@ -79,8 +81,7 @@ static func face(ci: CanvasItem, inst: Dictionary, kind := "card") -> void:
 	if int(inst.get("bond", 0)) > 0 and kind == "creature":
 		for i in int(inst.bond): ci.draw_rect(Rect2(5 + i * 4, 35, 3, 3), Color("141019")); ci.draw_rect(Rect2(5 + i * 4, 35, 2, 2), Color("fd8b7f"))
 	var fin := String(inst.get("finish", ""))
-	if fin == "foil": ci.draw_rect(Rect2(2, 2, 36, 1), Color("fec665")); ci.draw_rect(Rect2(2, 49, 36, 1), Color("c08f1d")); ci.draw_line(Vector2(6, 30), Vector2(22, 6), Color(1, 0.9, 0.6, 0.4), 2.0)
-	elif fin == "holo":
+	if fin == "holo":
 		var hc := [Color("fd8b7f"), Color("f6c469"), Color("fee5b9"), Color("93ea9b"), Color("84bffb"), Color("c599fb")]
 		for k in 6: ci.draw_rect(Rect2(2 + k * 6, 2, 6, 1), hc[k]); ci.draw_rect(Rect2(2 + k * 6, 49, 6, 1), hc[5 - k])
 		ci.draw_line(Vector2(6, 32), Vector2(24, 6), Color(0.8, 1, 1, 0.35), 2.0)

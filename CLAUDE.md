@@ -18,7 +18,8 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
   - Each group must pass on its own: it may not rely on another group having run first. In the tests, wait with `wait()` and `until()`, never a timer: they follow the game's own clocks, which fall behind the wall's on a busy machine.
 - Screenshots: `PEEK_DIR=/tmp/x xvfb-run ... godot --path . -- --peek --only=<mode>`.
 - After changing the land (a zone's plan, the barriers, the stations), route the roads again: `godot --path . -- --smoke --tail --just=_none --bake-roads` rewrites `data/roads.json`, which also keeps where each zone's West Field and East Field stations stand. A zone whose data is out of date is worked out again at every start, which is slow.
-- `--peek --only=grip152` shoots how each weapon is held and swung on all four sides (`--weapon=sword` for one).
+- `--peek --only=grip152` shoots how each weapon is held and swung on all four sides (`--weapon=sword` for one). The arm rig (src/player.gd `_animate`, `elbow_at`): the elbow is a one-way hinge, and a blade's angle is set from the forearm through a wrist kept in its range; check grip152 after any change to it.
+- `--peek --only=holo151` shoots holo cards (the shader film is src/holo_fx.gd).
 - A parse error makes the harness hang until its timeout: run `dev_tools/parse_check.sh` first.
 - Two Godot instances at once share user:// saves and settings unless each has its own `XDG_DATA_HOME` (tests.py gives each run its own).
 
