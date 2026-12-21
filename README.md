@@ -234,6 +234,9 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.3.1: Armor shown as it is worn.**
+- The large drawings of armor are gone. Pick a helm, a body or boots in the Bag or on the Hero page and the panel shows your own hero wearing it, twice the size, exactly as it looks in the game.
+
 **Changes in 1.3.0: Taller people, and armor you can look at.**
 - **Everyone is taller.** The hero, the townsfolk and the shopkeepers stand eight rows taller under the same head (a frame is 32 x 48, it was 32 x 40): ten rows of body and fifteen of leg, thicker arms and legs, broader shoulders on a man, boots to the calf.
 - **Armor drawn for the room.** A breastplate has a gorget, a ridge and lames across the belly; shoulders are layered; a belt has a buckle and a tasset over each thigh or a pleated skirt; greaves run up the shin to a knee cop; capes and tabards hang to the knee.

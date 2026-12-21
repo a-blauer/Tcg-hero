@@ -23,21 +23,14 @@ static func icon_tex(id: String) -> Texture2D:
 		var zi := DB.ZONE_ORDER.find(z); var col: int = int(id.split(":")[1]) if ":" in id else 4 + ((int(id.split("_")[1]) - 100) % 2) * 4 + ["head", "body", "hands", "feet"].find(id.split("_")[0])
 		var at := AtlasTexture.new(); at.atlas = zsheet(); at.region = Rect2(col * 24, zi * 24, 24, 24); return at
 	var b24: Texture2D = DB.icon24(icon_of(id)); return b24 if b24 != null else DB.icon(icon_of(id))
-const BIG := Vector2(96, 80)
-static var _big: Texture2D = null
-static var _big_tried := false
-static func big_tex(id: String) -> Texture2D:
-	## 1.3.0: the large picture of a piece of armor (assets/ui/gear_big.png, art_src/art130_gear_big.py): a row for each zone set, then one
-	## for each grade; across it the helm, the body, the gloves, the boots. Weapons have none.
-	if not _big_tried:
-		_big_tried = true
-		if ResourceLoader.exists("res://assets/ui/gear_big.png"): _big = load("res://assets/ui/gear_big.png")
-	if _big == null or ":" in id: return null
-	var parts := id.split("_"); var col := ["head", "body", "hands", "feet"].find(parts[0])
-	if col < 0 or parts.size() < 2: return null
-	var n := int(parts[1]); var row: int = (n - 100) if n >= 100 else 24 + clampi(n, 1, 6) - 1
-	if row < 0 or (row + 1) * int(BIG.y) > _big.get_height(): return null
-	var at := AtlasTexture.new(); at.atlas = _big; at.region = Rect2(col * BIG.x, row * BIG.y, BIG.x, BIG.y); return at
+static func worn_tex(id: String) -> Texture2D:
+	## 1.3.1: a piece of armor as it looks in the game: your own hero wearing it, facing you. Gloves and weapons are not drawn on the
+	## hero, so they have none.
+	if ":" in id or G.state.is_empty(): return null
+	var parts := id.split("_"); var k := ["body", "head", "feet"].find(parts[0])
+	if k < 0 or parts.size() < 2: return null
+	var worn := [0, 0, 0]; worn[k] = int(parts[1])
+	var at := AtlasTexture.new(); at.atlas = Looks.baked(G.state.player.get("look", {}), worn); at.region = Rect2(0, 48, 32, 48); return at
 static var _zs: Texture2D = null
 static var _zs_tried := false
 static func zsheet() -> Texture2D:
@@ -177,10 +170,10 @@ static func detail(win, parent: Control, id: String) -> void:
 	var in_shop: bool = win.hud != null and win.hud.world != null and win.hud.world.in_shop()
 	var box := PanelContainer.new(); box.theme_type_variation = "Inset"; parent.add_child(box); var bv := UIKit.vbox(2); box.add_child(bv)
 	var top := UIKit.hbox(6); bv.add_child(top)
-	var bt := big_tex(id)                                                # 1.3.0: armor is shown large, on a dark plate; a weapon keeps its small picture
+	var bt := worn_tex(id)                                               # 1.3.1: armor is shown on your hero, twice the size, exactly as it is drawn in the game
 	if bt != null:
 		var plate := PanelContainer.new(); plate.theme_type_variation = "Well"; plate.name = "BigGear"; top.add_child(plate)
-		var bigp := TextureRect.new(); bigp.texture = bt; bigp.custom_minimum_size = BIG; bigp.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED; bigp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; plate.add_child(bigp)
+		var bigp := TextureRect.new(); bigp.texture = bt; bigp.custom_minimum_size = Vector2(64, 96); bigp.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; bigp.stretch_mode = TextureRect.STRETCH_SCALE; bigp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; plate.add_child(bigp)
 	var big := TextureRect.new(); big.texture = icon_tex(id); big.custom_minimum_size = Vector2(24, 24); big.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED; big.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; big.visible = bt == null; top.add_child(big)
 	var tv := UIKit.vbox(-3); tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(tv)
 	var nl2 := UIKit.label(String(it.name), "Title"); nl2.clip_text = true
