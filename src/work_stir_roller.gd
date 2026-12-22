@@ -26,8 +26,8 @@ var dark := Color("3a2a6e")
 var bit_col := Color("b8324a")
 
 func begin() -> void:
-	view = "side"; batch = maxi(2, batch); steps = ["Set the gap, then pull the gate", "Second pass, closer", "Third pass, closer still"]; hint = "Turn the handwheel until the gap dial is in the green."
-	tool_note = "Grinds %d jars at a time." % batch
+	view = "side"; steps = ["Set the gap, then pull the gate", "Second pass, closer", "Third pass, closer still"]; hint = "Turn the handwheel until the gap dial is in the green."
+	tool_note = "Grinds %d batches at a time." % batch if batch > 1 else "The rolls do the grinding."
 	if opts.has("dark"): dark = opts.dark
 	if opts.has("bit"): bit_col = opts.bit
 	wants = [rng.randf_range(0.66, 0.8), rng.randf_range(0.4, 0.54), rng.randf_range(0.14, 0.26)]; band = 0.05 * ease
@@ -50,18 +50,18 @@ func tick(dt: float) -> void:
 	gate_a = move_toward(gate_a, 1.0 if running >= 0.0 else 0.0, dt * 7.0)
 	turn += dt * (7.0 if running >= 0.0 else 1.6)
 	if running >= 0.0:
-		running += dt / 1.5
+		running += dt / 0.9
 		if fmod(age, 0.2) < dt: Sfx.play("grind", 0.25)
 		if running >= 1.0:
 			running = -1.0; pass_n += 1
 			if pass_n < 3: back = 0.0
 			else: pour = 0.0; step = steps.size(); hint = "Three passes done. It goes into the jars."; stepped.emit()
 	elif back >= 0.0:
-		back += dt / 0.7
+		back += dt / 0.35
 		if back >= 1.0: back = -1.0; Sfx.play("clack", 0.3); next_step("Now closer. Turn the wheel to the new green, then pull the gate.")
 	elif pour >= 0.0:
-		pour += dt / 1.2
-		if pour >= 1.0 and ending < 0.0: Sfx.play("pour", 0.5); wrap_up(0.7)
+		pour += dt / 0.7
+		if pour >= 1.0 and ending < 0.0: Sfx.play("pour", 0.5); wrap_up(0.5)
 	elif on_wheel and held and mouse.distance_to(HUB) > 7.0:
 		var a := (mouse - HUB).angle(); var da := wrapf(a - last_a, -PI, PI); last_a = a; ang = a
 		gap = clampf(gap - da / TAU * 0.32, 0.0, 1.0)                     # clockwise screws the roll in
@@ -109,7 +109,7 @@ func paint() -> void:
 	for k in 3: ballm(DIAL.x - 14 + k * 14, DIAL.y + 38, 4, "leaf" if k < pass_n else ("gold" if k == pass_n else "stone"), 4 if k <= pass_n else 1)
 	# the jars the finished ink goes into
 	for n in batch:
-		var jr := Rect2(292 + n * 40, 182, 30, bench - 182.0); var fill := clampf((pour - 0.3) / 0.7, 0.0, 1.0) if pour >= 0.0 else 0.0
+		var jr := Rect2(288 + n * 26, 182, 23, bench - 182.0); var fill := clampf((pour - 0.3) / 0.7, 0.0, 1.0) if pour >= 0.0 else 0.0
 		jar_glass(jr, fill, dark)
 	# the gate lever on the side of the hopper: one rigid bar
 	blk(GATE.x - 6, GATE.y - 8, 12, 30, "cloth_navy", 2); var kn := knob(); blk(GATE.x + 6, GATE.y - 2, nip - 44.0 - GATE.x - 6.0, 4, "steel", 2)

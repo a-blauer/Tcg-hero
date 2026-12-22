@@ -31,9 +31,9 @@ static func hand(st: Dictionary, mk: Array) -> Dictionary:
 	var g := "cut"; var o := {}
 	match String(st.type):
 		"paper_mill": g = "sheet"
-		"sleeve_cutter": o = {"stuff": "film"}
-		"binder_bench": o = {"stuff": "leather"}
-		"mat_loom": o = {"stuff": "cloth"}
+		"sleeve_cutter": g = "film"
+		"binder_bench": g = "bind"
+		"mat_loom": g = "mat"
 		"workshop": o = {"stuff": "board"}
 		"smelter": g = "smelt"; o = {"metal": String((mk[1] as Dictionary).keys()[0]) if not (mk[1] as Dictionary).is_empty() else "ingot"}      # 0.88.0: the bench shows the ore and the bars of the metal being made
 		"tannery": g = "tan"
@@ -41,7 +41,7 @@ static func hand(st: Dictionary, mk: Array) -> Dictionary:
 		"kitchen": g = "cook"; o = {"in": mk[0], "out": mk[1]}      # 0.88.0: the recipe itself is cooked: its ingredients cut, mixed, cooked and served
 		"alchemist": g = "pour"; o = {"pours": 3, "colours": [Color("6ac06a"), Color("8a5ad0"), Color("d05a6a")]}
 	var nb := G.batches(st, mk[0])                                    # a bigger machine takes more in at a time, and gives more out
-	var job := {"title": title(st), "game": g, "uses": G.times(mk[0], nb), "makes": G.times(mk[1], nb), "opts": o}
+	var job := {"title": title(st), "game": g, "uses": G.times(mk[0], nb), "makes": G.times(mk[1], nb), "opts": o, "again": func() -> Dictionary: return hand(st, mk)}      # 1.7.1: "again" writes the job out afresh for the next piece, so a big machine goes on down to the last batch there is stuff for
 	if String(st.type) == "paper_mill":                                # 1.5.0: how well you work decides how many sheets, not how good they are
 		job["note"] = "Good: two sheets a batch. Great: three."
 		job["tiers"] = [{"items": {"paper": sheets(0) * nb}}, {"items": {"paper": sheets(1) * nb}}, {"items": {"paper": sheets(2) * nb}}]
@@ -67,7 +67,7 @@ static func ink(st: Dictionary, pig: String) -> Dictionary:
 	## Grinding one pigment by hand at the mill. 1.5.0: how well you grind decides how much ink, not how good it is.
 	var k := String(DB.PIGMENT[pig][0]); var y := G.ink_yield(pig, st)
 	var nb := G.batches(st, {pig: 1}); var more := int(G.perk("master_sieve"))
-	return {"title": title(st), "game": "stir", "uses": {pig: nb}, "makes": {k: y * nb}, "opts": {"kind": "berries", "dark": DB.INK_COL[k], "bit": (DB.INK_COL[k] as Color).lightened(0.3) if k != "ink_k" else Color("5a5660")},
+	return {"title": title(st), "game": "stir", "uses": {pig: nb}, "makes": {k: y * nb}, "again": func() -> Dictionary: return ink(st, pig), "opts": {"kind": "berries", "dark": DB.INK_COL[k], "bit": (DB.INK_COL[k] as Color).lightened(0.3) if k != "ink_k" else Color("5a5660")},
 		"note": "Good: twice the ink. Great: three times.",
 		"tiers": [{"items": {k: y * inks(0) * nb}}, {"items": {k: y * inks(1) * nb}}, {"items": {k: (y * inks(2) + more) * nb}}],
 		"make": func(grade: int) -> String:
@@ -88,7 +88,7 @@ static func print_run(st: Dictionary) -> Dictionary:
 	if cards.is_empty():
 		for e in G.proofs():
 			if cards.size() < cap: cards.append(e.c)
-	return {"title": title(st), "game": "press", "uses": cost, "makes": {}, "opts": {"cards": cards, "inks": G.run_inks(st)}, "st": st,
+	return {"title": title(st), "game": "press", "uses": cost, "makes": {}, "opts": {"cards": cards, "inks": G.run_inks(st)}, "st": st, "extra_of": cost,
 		"note": "Prints up to %d proofs. Good: half a grade better. Great: a full grade." % cap, "tiers": grade_up(st),
 		"can": func() -> bool: return not G.next_proof(st).is_empty(),
 		"make": func(grade: int) -> String:
@@ -102,7 +102,7 @@ static func cut_run(st: Dictionary) -> Dictionary:
 	var cards := []; var cap: int = DB.RUN * G.batch(st)
 	for e in G.line_at(1):
 		if cards.size() < cap: cards.append(e.c)
-	return {"title": title(st), "game": "cut", "uses": {}, "makes": {}, "opts": {"stuff": "cards", "cards": cards},
+	return {"title": title(st), "game": "cut", "uses": {}, "makes": {}, "opts": {"stuff": "cards", "cards": cards}, "extra_of": {"paper": cards.size()},
 		"note": "Cuts up to %d cards. Good: half a grade better. Great: a full grade." % cap, "tiers": grade_up(st),
 		"can": func() -> bool: return not G.line_at(1).is_empty(),
 		"make": func(grade: int) -> String:
@@ -117,20 +117,28 @@ static func cut_run(st: Dictionary) -> Dictionary:
 
 static func seal(st: Dictionary) -> Dictionary:
 	## Sealing a pack by hand: five Commons and a Rare you printed, and the seam is your own, and a tight one sells. (0.88.0: no more island boosters from essence.)
-	return {"title": title(st), "game": "crimp", "uses": {}, "makes": {}, "opts": {"foil": Color("7a4eb0")},
+	var n: int = clampi(G.packs_possible(), 1, G.batch(st))             # 1.7.1: the better machines seal two and three packs in a row
+	return {"title": title(st), "game": "crimp", "uses": {}, "makes": {}, "opts": {"foil": Color("7a4eb0"), "packs": n},
+		"boost": func(share: float) -> void:                           # 1.7.1: great work in a row: the packs just sealed sell for more still
+			var bs: Array = G.boosters()
+			for i in mini(n, bs.size()): bs[bs.size() - 1 - i] = int(round(float(bs[bs.size() - 1 - i]) * (1.0 + share)))
+			G.changed.emit(),
 		"note": "Good: +10% on the pack's price. Great: +20%.", "tiers": [{"s": "Usual price"}, {"s": "Sells for 10% more"}, {"s": "Sells for 20% more"}],
 		"can": func() -> bool: return G.spare_for_packs().size() >= DB.PACK_SIZE,
 		"make": func(grade: int) -> String:
-			var got: int = G.seal_pack()
-			if got <= 0: return ""
-			var bs: Array = G.boosters(); bs[bs.size() - 1] = int(round(float(bs[bs.size() - 1]) * [1.0, 1.1, 1.2][grade])); G.changed.emit()
-			return "a booster pack that will sell for %s gold" % Coin.s(G.good_price("booster", int(bs[bs.size() - 1])))}
+			var made := 0; var gold := 0
+			for i in n:
+				if G.seal_pack() <= 0: break
+				var bs: Array = G.boosters(); bs[bs.size() - 1] = int(round(float(bs[bs.size() - 1]) * [1.0, 1.1, 1.2][grade])); made += 1; gold += G.good_price("booster", int(bs[bs.size() - 1]))
+			if made == 0: return ""
+			G.changed.emit()
+			return ("a booster pack that will sell for %s gold" % Coin.s(gold)) if made == 1 else "%d booster packs that will sell for %s gold in all" % [made, Coin.s(gold)]}
 
 static func restore(st: Dictionary, c: Dictionary) -> Dictionary:
 	## 0.88.0: restoring one worn card by hand, on that very card: clean it, flatten it, mend it and touch up its picture.
 	var id := int(c.uid); var cost := G.restore_cost()
 	var find := func() -> Dictionary: return G.card_any(id)          # 0.90.0: one of yours, or a customer's left for repair
-	return {"title": title(st), "game": "restore", "uses": cost, "makes": {}, "opts": {"card": c},
+	return {"title": title(st), "game": "restore", "uses": cost, "makes": {}, "opts": {"card": c}, "extra_of": cost,
 		"note": "Good: saves gel and paper. Great: also mint, grading 8 or better.", "tiers": [{"s": "Restored"}, {"s": "Restored, some gel and paper saved"}, {"s": "Mint, and more saved"}],
 		"can": func() -> bool: var o: Dictionary = find.call(); return o.get("worn", false) and G.can_pay(cost),
 		"why": func() -> String: var o: Dictionary = find.call(); return "That card is already restored." if not o.get("worn", false) else "Needs 1 gel and 1 paper for each card.",

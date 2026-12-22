@@ -131,7 +131,7 @@ func begin() -> void:
 		for i in into.size(): into[i]["cue"] = [[0.3], [0.2, 0.55], [0.18, 0.42, 0.66]][mini(into.size(), 3) - 1][i]
 		base_col = Color({"coconut": "ece4d0", "lotus": "d8c49a", "glowcap": "6ab8c0", "barley": "c8c0a8", "frostberry": "5a68b8"}.get(_pot_kind(), "b02a3a"))
 		done_col = Color({"coconut": "e0b86a", "lotus": "b8884a", "glowcap": "3a9aa8", "barley": "9a6a3a", "frostberry": "3a3a8a"}.get(_pot_kind(), "7a1428"))
-	tool_note = ["", "Steadier heat than a hearth.", "Answers the dial fast, and holds it."][clampi(tier, 1, 3) - 1]
+	tool_note = ["", "Steadier heat than a hearth, and bigger pots: %d meals at a time." % batch, "Answers the dial fast and holds it. %d meals at a time." % batch][clampi(tier, 1, 3) - 1] if batch > 1 else ["", "Steadier heat than a hearth.", "Answers the dial fast, and holds it."][clampi(tier, 1, 3) - 1]
 	_start(0)
 
 func _order(k: String) -> int: return {"barley": 0, "meat": 1}.get(k, 2)

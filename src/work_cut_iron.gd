@@ -13,7 +13,7 @@ var n_sheets := 2
 var left := 3                   # pieces still on each sheet
 var x := 10.0                   # where the stack's back edge is
 var want := 0.65
-var band := 0.07
+var band := 0.095
 var grip := 0.0                 # the clamp's pressure
 var holding := false
 var stroke := -1.0              # the blade on its way down and up
@@ -25,10 +25,10 @@ var spin := 0.0
 var clutch_a := 0.0
 
 func begin() -> void:
-	stuff = String(opts.get("stuff", "cards")); view = "top"; batch = maxi(2, batch); n_sheets = sheets_for(3)
+	stuff = String(opts.get("stuff", "cards")); view = "top"; n_sheets = sheets_for(3)
 	steps = ["Hold the clamp until it is in the green", "Pull the clutch to cut", "Clamp and cut again"]; hint = "Hold the clamp treadle down until the pressure is in the green."
 	tool_note = "Moves and cuts the stack for you."
-	want = rng.randf_range(0.55, 0.75); band = 0.07 * ease; x = BX + PW - 3.0 * PW
+	want = rng.randf_range(0.55, 0.75); band = 0.095 * ease; x = BX + PW - 3.0 * PW
 
 func busy() -> bool: return stroke >= 0.0 or feed >= 0.0 or left <= 0
 func knob() -> Vector2: return CLUTCH + Vector2(0, -34.0 + clutch_a * 26.0)
@@ -52,10 +52,10 @@ func tick(dt: float) -> void:
 		o.t += dt * 1.6
 		if float(o.t) >= 1.0: off.erase(o); out += 1
 	if left <= 0:
-		if off.is_empty() and ending < 0.0: wrap_up(0.6)
+		if off.is_empty() and ending < 0.0: wrap_up(0.45)
 		return
 	if stroke >= 0.0:
-		var was := stroke; stroke += dt / 0.5
+		var was := stroke; stroke += dt / 0.36
 		if was < 0.5 and stroke >= 0.5:                                   # the blade is through
 			Sfx.play("snip", 0.9); left -= 1
 			for i in n_sheets: off.append({"k": i * 3 + left, "x": BX, "y": FY + i * 2.0, "t": 0.0})
@@ -65,9 +65,9 @@ func tick(dt: float) -> void:
 				left = 0; step = steps.size(); hint = "Cut. The cards are in the tray."; stepped.emit()
 		if stroke >= 1.0: stroke = -1.0; grip = 0.0; feed = 0.0 if left > 0 else -1.0
 	elif feed >= 0.0:
-		feed += dt / 0.45; x = lerpf(BX + PW - 3.0 * PW, BX + PW - 2.0 * PW, smoothstep(0.0, 1.0, feed))
+		feed += dt / 0.3; x = lerpf(BX + PW - 3.0 * PW, BX + PW - 2.0 * PW, smoothstep(0.0, 1.0, feed))
 		if feed >= 1.0: feed = -1.0; Sfx.play("clack", 0.3); next_step("The stack has moved up. Clamp it and cut again.")
-	elif holding and held: grip = minf(1.0, grip + dt * 0.6)
+	elif holding and held: grip = minf(1.0, grip + dt * 0.8)
 
 func paint() -> void:
 	## 0.92.0: left, the bed from above: the side fence, the back gauge that pushes the stack on, the sheets, the clamp and blade, the tray.

@@ -24,6 +24,13 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 - A parse error makes the harness hang until its timeout: run `dev_tools/parse_check.sh` first.
 - Two Godot instances at once share user:// saves and settings unless each has its own `XDG_DATA_HOME` (tests.py gives each run its own).
 
+## Added in 1.7.1 (hand work)
+- Goods stations: `src/work_film*.gd` (sleeves), `work_bind*.gd` (binders), `work_mat*.gd` (playmats): a shared base and one script a model. `WorkWindow.bench` picks the script by kind (`film`, `bind`, `mat`), `Jobs.hand` names the kind.
+- `DB.MODEL_BATCH` is what one piece by hand turns out, by model. Every better model must turn out more a second than the one before: `_benches172` in the tests plays each with `BenchBot` and checks it. Give any new bench a move in `tests/bench_bot.gd`.
+- `runs_on` machines never stop between pieces: save the state in `leave(c)` and take the hand back with `hold_on(last_piece)`.
+- Streaks: `DB.STREAK`, `DB.PERFECT`, `WorkWindow._streak_on`. A job that makes no stock says what a share is of in `extra_of`, or does it itself in `boost`. A job's `again` writes it out afresh for the next piece.
+- Film a bench in motion: `--peek --only=film172 --s92=press5,mat --every=6` (frames `film_<bench>_NN.png`); stills of all of them: `--peek --only=stations92`.
+
 ## Added in 1.7.0
 - **Effects:** `art_src/art170_fx.py` draws every effect as grayscale steps into `assets/fx/fx2.png` (`data/fx2.json`); `src/fx_sheet.gd` plays them in any palette ramp. `FxSheet.blast` is an element striking the ground, `FxSheet.blow` an enemy's blow, `src/blade_trail.gd` the hero's swing, `src/ring_fx.gd` the card table. Film them with `--peek --only=fx170`, `ring170`, `skillfilm`.
 - **Zones:** `art_src/zone_dress.py <zone>` dresses a zone from a land-use map into `data/dress.json`. First dump the bare land: `--peek --only=uiart --what=dump --undressed`. After changing rivers, roads or villages: bake the roads, dump, dress. A prop name ending in "!" is scenery (cannot be gathered). Walk a zone with `--peek --only=walk170 --zone=meadow --at=x:y,x:y`.

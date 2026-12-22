@@ -27,7 +27,7 @@ var foam := []
 
 func begin() -> void:
 	view = "top"; steps = ["Lower the roll into the green", "Follow the green as the pulp gets finer", "Open the valve to the vat"]; hint = "Drag the roll lever down until it is in the green."
-	batch = maxi(3, batch); tool_note = "Beats pulp for %d sheets at a time." % batch; band = 0.085 * ease
+	tool_note = "Beats pulp for %d batches at a time." % batch if batch > 1 else "The roll does the beating."; band = 0.085 * ease
 	for i in 30: clumps.append({"s": rng.randf(), "lane": rng.randf_range(-27.0, 27.0), "f": rng.randf_range(0.55, 1.0), "c": RAGS[i % 4], "sp": rng.randf_range(0.85, 1.15)})
 
 func want() -> float: return clampf(lerpf(0.24, 0.78, prog) + 0.06 * sin(age * 1.3) + 0.035 * sin(age * 2.9 + 1.0), band, 1.0 - band)
@@ -61,14 +61,14 @@ func tick(dt: float) -> void:
 		if f.t > 0.7: foam.erase(f)
 	if drained >= 0.0:
 		drained += dt
-		if drained > 1.3 + 0.35 * batch and ending < 0.0: hint = "The vat is full. The sheets are done."; wrap_up(0.7)
+		if drained > 1.0 + 0.14 * batch and ending < 0.0: hint = "The vat is full. The sheets are done."; wrap_up(0.5)
 		return
 	if step >= 2: return
 	var w := want(); var off := roll - w; var inb := absf(off) <= band
 	if inb and not began: began = true; next_step("Keep the lever in the green as it moves down.")
 	if not began: return
 	t_all += dt; said -= dt
-	if inb: t_in += dt; prog += dt / 8.0
+	if inb: t_in += dt; prog += dt / 6.0
 	else:
 		prog += dt / 30.0
 		if off > 0.0: t_hard += dt
@@ -90,7 +90,7 @@ func paint() -> void:
 	## 0.92.0: the Hollander beater from above. An oval tub of cast iron with a brass rim and a wall down its middle, so the pulp runs round
 	## it like a race; over the far channel the iron roll turns in its bearings, its bars beating the pulp against a bedplate. The roll
 	## lever stands in a brass slot at the right; the valve and the pipe to the vat at the foot.
-	var pulp := Color("a9a797").lerp(Color("e8e1c8"), prog); var level := 1.0 if drained < 0.0 else clampf(1.0 - drained / 1.2, 0.0, 1.0)
+	var pulp := P("ui_paper", 1 + mini(2, int(prog * 3.0))); var level := 1.0 if drained < 0.0 else clampf(1.0 - drained / 1.2, 0.0, 1.0)
 	_oval(Rect2(TUB.position + Vector2(6, 8), TUB.size), 60, Color(P("shadow", 0), 0.3))                 # its shadow, as round as it is
 	_oval(TUB.grow(2), 62, P("brass", 0)); _oval(TUB.grow(1), 61, P("brass", 2)); _oval(TUB, 60, P("brass", 3)); _oval(TUB.grow(-2), 58, P("brass", 4))
 	_oval(TUB.grow(-3), 57, P("brass", 2)); _oval(TUB.grow(-4), 56, P("iron", 0)); _oval(TUB.grow(-5), 55, P("iron", 2)); _oval(TUB.grow(-7), 53, P("slate", 1))
@@ -143,6 +143,6 @@ func paint() -> void:
 	if step >= 2 and drained < 0.0: cue_ring(VALVE, 16.0)
 	if drained >= 0.0:                                                        # the sheets made from this tubful, laid out one by one
 		for n in batch:
-			var t := clampf((drained - 1.0 - n * 0.35) / 0.3, 0.0, 1.0)
+			var t := clampf((drained - 0.8 - n * 0.14) / 0.3, 0.0, 1.0)
 			if t <= 0.0: continue
-			var x := lerpf(-70.0, 20.0 + n * 26.0, smoothstep(0.0, 1.0, t)); var y := 228.0 + n * 6.0; shadow_r(x + 2, y + 2, 64, 46); paperm(x, y, 64, 46, 3)
+			var x := lerpf(-70.0, 20.0 + n * 25.0, smoothstep(0.0, 1.0, t)); var y := 222.0 + n * 3.0; shadow_r(x + 2, y + 2, 64, 46); paperm(x, y, 64, 46, 3)

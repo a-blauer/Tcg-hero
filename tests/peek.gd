@@ -3893,6 +3893,7 @@ func _ready() -> void:
 	if only_has("people"): await _people92(w, hud, p)                  # 0.92.0: the people redrawn: lineups, the hero in action, the shop and the square (see _people92)
 	if only_has("cityout"): await _cityout(w, hud, p)                  # 0.92.0: Inkhaven out of doors: fixed spots at noon, golden hour and night (see _cityout)
 	if only_has("world2"): await _world2(w, hud, p)                    # 0.92.0: the Tidelands' art: fixed spots, camps, landmarks, boss grounds, grottos, the dungeon (see _world2)
+	if only_has("film172"): await _film172(w, hud)                     # 1.7.1: each bench in motion: a frame every few ticks of a steady hand's work, over the end of one piece and into the next (--s92= picks some)
 	if only_has("stations92"): await _stations92(w, hud, p)            # 0.92.0: every station's hand work at every model, at its start, half way and finished (see _stations92)
 	if only_has("cr3"): await _cr3(w, hud, p)                          # 0.92.0: the Drylands' creatures, enemies and bosses at fixed spots, before and after (see _cr3)
 	if only_has("world4"): await _world4(w, hud, p)                    # 0.92.0: the High Reaches redrawn: fixed spots in each zone at noon, golden hour and night, underground, ore (see _world4)
@@ -4726,97 +4727,44 @@ func _world2(w, hud, p) -> void:
 
 
 # ---------------------------------------------------------------- 0.92.0: the stations' hand work, for the art overhaul
-func _s92_act(g: WorkGame) -> void:
-	## One frame of a steady hand at the benches BenchBot does not play: the first models and a few others.
-	if g is WorkSheetRig:
-		if g.phase == 0:
-			if g.thick < g.want - 0.06:
-				if not (g.on_lever and g.held): g.down(g.knob())
-				g.at(Vector2(g.knob().x, g.PIV.y + 60.0))
-			elif g.held: g.up()
-	elif g is WorkSheet:
-		if g.phase == 0: g.at(Vector2(170, 184) if g.thick < g.want - 0.01 else Vector2(170, 60))
-		elif g.phase == 1: g.at(Vector2(170.0 + (14.0 if int(g.age * 10.0) % 2 == 0 else -14.0), 60))
-	elif g is WorkStirMill:
-		if g.open: return
-		if g.shade < g.want - 0.01:
-			if not (g.on_crank and g.held): g.down(g.handle()); g.set_meta("a", g.ang)
-			var a: float = float(g.get_meta("a", g.ang)) + 0.14; g.set_meta("a", a); g.at(g.HUB + Vector2.RIGHT.rotated(a) * 34.0)
-		else: g.up(); g.down(g.TAP + Vector2(0, -8)); g.up()
-	elif g is WorkStir:
-		if g.step == 0:
-			if g.grab < 0:
-				for b in g.bits:
-					if not b["in"]: g.down(b.home); g.set_meta("k", 0); break
-				return
-			var k: int = int(g.get_meta("k", 0)) + 1; g.set_meta("k", k); var b: Dictionary = g.bits[g.grab]
-			g.at((b.home as Vector2).lerp(g.POT + Vector2(10 * g.grab - 15, 8), minf(1.0, k / 6.0)))
-			if k >= 7: g.up()
-		elif g.step <= 2:
-			if not g.stirring: g.down(g.POT + Vector2(30, 0)); g.set_meta("ang", 0.0)
-			var aim: Vector2 = g.POT + Vector2.RIGHT.rotated(float(g.get_meta("ang", 0.0))) * 40.0
-			if g.crushed() < 1.0:
-				for bt in g.bits:
-					if int(bt.hp) > 0: aim = bt.p; break
-			else: g.set_meta("ang", float(g.get_meta("ang", 0.0)) + 0.12)
-			g.at(aim)
-			if g.crushed() >= 1.0 and g.shade >= g.want - 0.01: g.up(); g.down(g._button().get_center()); g.up()
-	elif g is WorkCutShear:
-		var st: int = int(g.get_meta("s", 0)); var k2: int = int(g.get_meta("k", 0)) + 1; g.set_meta("k", k2)
-		if st == 0:
-			if k2 == 1: g.set_meta("c", g.sheet_rect().get_center()); g.down(g.sheet_rect().get_center()); return
-			g.at((g.get_meta("c") as Vector2) + Vector2(220.0 * minf(1.0, k2 / 12.0), 0))
-			if k2 >= 13: g.up(); g.set_meta("s", 1); g.set_meta("k", 0)
-		elif st == 1:
-			if k2 == 1: g.down(g.handle()); return
-			g.at(g.PIV + Vector2.RIGHT.rotated(lerpf(g.UP, 0.0, minf(1.0, k2 / 12.0))) * g.LEN)
-			if k2 >= 17: g.up(); g.set_meta("s", 2); g.set_meta("k", 0)
-		elif k2 >= 18: g.set_meta("s", 0); g.set_meta("k", 0)
-	elif g is WorkCut:
-		if g.ci >= g.paths.size(): return
-		var pts: PackedVector2Array = g.paths[g.ci]
-		if not g.cutting:
-			var w8: int = int(g.get_meta("w", 0)) + 1; g.set_meta("w", w8)
-			if w8 >= 8: g.set_meta("w", 0); g.set_meta("j", 0); g.down(pts[0])
-			return
-		var j: int = int(g.get_meta("j", 0)) + 2; g.set_meta("j", j); g.at(pts[mini(j, pts.size() - 1)])
-		if j >= pts.size() - 1: g.up()
-	elif g is WorkPour:
-		if g.swap > 0.0: return
-		var m: float = float(g.marks[g.layers.size()]) if g.layers.size() < g.marks.size() else 1.0; var fall := 0.0
-		for f in g.falling: fall += float(f[0])
-		if g.level + fall + g.flow * 0.12 < m - 0.004:
-			if g.grab_y < 0.0: g.down(g.PIVOT + Vector2(-30, -30)); g.set_meta("y", g.PIVOT.y - 30.0)
-			g.set_meta("y", minf(float(g.get_meta("y")) + 4.0, g.grab_y + 70.0)); g.at(Vector2(g.PIVOT.x - 30.0, float(g.get_meta("y"))))
-		elif g.held: g.up()
-	elif g is WorkCrimpBelt:
-		for s in 2:
-			if not g.sealed[s] and absf(g.seam_x(s) - g.JX) <= 1.5: g.down(Vector2(100, 100)); g.up(); return
-	elif g is WorkCrimp:
-		if g.step == 0:
-			if not g.carrying: g.down(g.cards); g.set_meta("k", 0); return
-			var k3: int = int(g.get_meta("k", 0)) + 1; g.set_meta("k", k3); g.at(g.CARDS.lerp(g.PACK.get_center(), minf(1.0, k3 / 8.0)))
-			if k3 >= 9: g.up()
-		elif not g.sealing:
-			var w9: int = int(g.get_meta("w", 0)) + 1; g.set_meta("w", w9)
-			if w9 >= 8: g.set_meta("w", 0); g.down(g._start())
-		else:
-			var dir := 1.0 if g.seam == 0 else -1.0; g.at(Vector2(g.mouse.x + dir * 70.0 / 30.0, g._seam_y()))
-	else: BenchBot.act(g, true)
-
 func _s92_play(g: WorkGame, tag: String, limit := 3600) -> void:
 	## Works the bench a frame at a time and takes three pictures: as it opens, half way through, and just as it is finished.
 	g.set_process(false); g.pops.clear(); await wait(0.05); await shot(tag + "_0start")
 	var mid := maxi(1, g.steps.size() / 2); var mid_i := -1; var end_i := -1
 	for i in limit:
 		if g.over: break
-		if g.ending < 0.0: _s92_act(g)
+		if g.ending < 0.0: BenchBot.act(g, true)
 		g._process(1.0 / 30.0)
 		if mid_i < 0 and g.step >= mid: mid_i = i
 		if mid_i >= 0 and i == mid_i + 12: await shot(tag + "_1mid")
 		if end_i < 0 and g.ending >= 0.0: end_i = i
 		if end_i >= 0 and i == end_i + 8: await shot(tag + "_2end"); break
-	print("S92 %s %s step %d/%d ending %.2f q %.2f" % [tag, g.get_script().get_global_name(), g.step, g.steps.size(), g.ending, g.result_q])
+	print("S92 %.1fs batch %d %s %s step %d/%d ending %.2f q %.2f" % [float(end_i) / 30.0, g.batch, tag, g.get_script().get_global_name(), g.step, g.steps.size(), g.ending, g.result_q])
+
+func _film172(w, hud) -> void:
+	var pick := ""; var every := 5; var many := 24
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--s92="): pick = a.split("=")[1]
+		if a.begins_with("--every="): every = int(a.split("=")[1])
+		if a.begins_with("--many="): many = int(a.split("=")[1])
+	if not w.in_shop(): w.enter_shop(false); await wait(0.4)
+	hud.toasts.visible = false; var cards: Array = []
+	for sp in DB.species:
+		if cards.size() < 18 and int(DB.species[sp].get("tier", 1)) <= 2: cards.append({"sp": sp, "v": cards.size() % 5, "mods": [], "lvl": 1, "art": 1000 + cards.size() * 37})
+	for k in DB.ITEM_ORDER: G.state.items[k] = 5000
+	for row in [["paper", "paper_mill", "sheet", 5], ["ink", "ink_vat", "stir", 5], ["press", "card_press", "press", 5], ["cut", "card_cutter", "cut", 5], ["pour", "alchemist", "pour", 3], ["crimp", "pack_sealer", "crimp", 3], ["film", "sleeve_cutter", "film", 3], ["bind", "binder_bench", "bind", 3], ["mat", "mat_loom", "mat", 3]]:
+		for lv in range(G.first_model(row[1]), int(row[3]) + 1):
+			if pick != "" and not (row[0] in pick.split(",") or "%s%d" % [row[0], lv] in pick.split(",")): continue
+			var st := {"uid": -92, "type": row[1], "lvl": lv}; var nb: int = G.batch(st)
+			var opts := {"cards": cards.slice(0, DB.RUN * nb), "inks": ["ink_c", "ink_m", "ink_y", "ink_k"] if lv > 1 else ["ink_m", "ink_y", "ink_k"], "stuff": "cards", "pours": 3, "colours": [Color("6ac06a"), Color("8a5ad0"), Color("d05a6a")], "kind": "berries", "dark": DB.INK_COL["ink_c"], "bit": (DB.INK_COL["ink_c"] as Color).lightened(0.3), "packs": nb, "foil": Color("7a4eb0")}
+			hud.open(WorkWindow.new(hud, st, {"title": Jobs.title(st), "game": row[2], "uses": {"fiber": nb}, "makes": {"paper": nb}, "opts": opts})); await wait(0.2)
+			var ww = hud.window; var shots := 0; var i := 0
+			while shots < many and i < 1200:
+				var g: WorkGame = ww.game; g.set_process(false); ww.set_process(false)
+				if not g.over and g.ending < 0.0: BenchBot.act(g, true)
+				g._process(1.0 / 30.0); ww._process(1.0 / 30.0); i += 1
+				if i % every == 0: await get_tree().process_frame; await get_tree().process_frame; await shot("film_%s%d_%02d" % [row[0], lv, shots]); shots += 1
+			hud.close_window(false); await wait(0.1)
 
 func _stations92(w, hud, p) -> void:
 	## 0.92.0: every station's hand work at every model, at its start, half way and finished. --s92=paper,ink,press,cut,stuff,pour,crimp,smelt,tan,weave,forge,cook,restore picks some.
@@ -4844,7 +4792,7 @@ func _stations92(w, hud, p) -> void:
 			"card_cutter": return {"title": Jobs.title(st), "game": "cut", "uses": {}, "makes": {}, "opts": {"stuff": "cards", "cards": cards.slice(0, n)}, "can": func() -> bool: return true, "make": func(_g: int) -> String: return "cards"}
 			"alchemist": return {"title": Jobs.title(st), "game": "pour", "uses": {"gel": 2}, "makes": {"potion": 1}, "opts": {"pours": 3, "colours": [Color("6ac06a"), Color("8a5ad0"), Color("d05a6a")]}, "can": func() -> bool: return true, "make": func(_g: int) -> String: return "a potion"}
 			"pack_sealer": return {"title": Jobs.title(st), "game": "crimp", "uses": {}, "makes": {}, "opts": {"foil": Color("7a4eb0")}, "can": func() -> bool: return true, "make": func(_g: int) -> String: return "a booster pack"}
-		return {"title": Jobs.title(st), "game": "cut", "uses": {}, "makes": {}, "opts": {"stuff": {"sleeve_cutter": "film", "binder_bench": "leather", "mat_loom": "cloth", "workshop": "board"}[ty]}, "can": func() -> bool: return true, "make": func(_g: int) -> String: return "it"}
+		return {"title": Jobs.title(st), "game": {"sleeve_cutter": "film", "binder_bench": "bind", "mat_loom": "mat", "workshop": "cut"}[ty], "uses": {}, "makes": {}, "opts": {"stuff": "board"}, "can": func() -> bool: return true, "make": func(_g: int) -> String: return "it"}
 	var line := [["paper", "paper_mill", 5], ["ink", "ink_vat", 5], ["press", "card_press", 5], ["cut", "card_cutter", 5], ["pour", "alchemist", 3], ["crimp", "pack_sealer", 3]]
 	for row in line:
 		if not want92.call(String(row[0])): continue
@@ -4853,7 +4801,7 @@ func _stations92(w, hud, p) -> void:
 			hud.open(WorkWindow.new(hud, st, job.call(String(row[1]), lv))); await wait(0.3)
 			await _s92_play(hud.window.game, "s92_%s%d" % [row[0], lv]); hud.close_window(false); await wait(0.1)
 	if want92.call("stuff"):
-		for ty in ["sleeve_cutter", "binder_bench", "mat_loom", "workshop"]:
+		for ty in ["sleeve_cutter", "binder_bench", "mat_loom"]:
 			for lv in [1, 2, 3]:
 				var st2 := {"uid": -92, "type": ty, "lvl": lv}
 				hud.open(WorkWindow.new(hud, st2, job.call(ty, lv))); await wait(0.3)

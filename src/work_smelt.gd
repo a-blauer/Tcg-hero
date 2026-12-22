@@ -78,7 +78,7 @@ var gap := 0.4                  # half the width of the lip, in radians
 func begin() -> void:
 	view = "side"; steps = ["Pump the fire up to heat", "Hold the heat while the ore melts", "Skim the slag off the metal"]
 	hint = "Drag the bellows handle all the way down, then let it rise."
-	tool_note = "A bigger furnace melts more ore at a time."
+	tool_note = "A bigger crucible: %d batches of ore at a time." % batch if batch > 1 else ""
 	lo = LO - 0.1 * (ease - 1.0); hi = HI + 0.1 * (ease - 1.0); gap = 0.4 * ease; moulds = clampi(2 + batch, 3, 5)
 	if last_piece.has("heat"):                                    # 0.95.0: straight on from the last melt: the fire is still hot, and fresh ore goes in
 		heat = clampf(float(last_piece.heat) - 0.05, 0.14, 1.0); hint = "The fire is still hot. Keep the rhythm going."

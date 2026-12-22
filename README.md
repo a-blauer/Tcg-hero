@@ -234,6 +234,15 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.7.1: Good hands.**
+
+- **Every better machine is faster by hand.** Some upgrades used to be slower to work than the machine they replaced (the Stamper Mill, the Roller Mill, the Iron Guillotine, both better Pack Sealers). All of them now turn out more a minute than the one before, and a check in the tests keeps it that way. The Stamper Mill makes 4 batches at a time, the Beater Engine 5, the Wire Machine 6, the Roller Mill 4 and the Triple Roll Mill 5. The better Pack Sealers seal two and three packs in a row.
+- **"More at a time" is true everywhere.** The second and third models of the Smelter, Tannery, Loom, Kitchen, Sleeve Cutter, Binder Bench and Mat Loom do two and three batches at once. A big machine also keeps going down to the last batch you have stuff for.
+- **Nine new pieces of hand work.** The Sleeve Cutter welds film with a hot bar, a foot press, then hot rollers. The Binder Bench is an awl and needle, a stitching wheel, then a treadle sewing machine you steer. The Mat Loom weaves a pattern by lifting threads, by pedals, then by punched cards while you keep the beat. All three used to be the same cutting game.
+- **Great work in a row pays.** Three great pieces in a row give 10% extra on top, six give 20%, ten give 30%. A perfect piece (98% or better) counts as two and teaches you twice as much.
+- **The top machines take skill.** The Rotary Press never stops: pull its lever down to print faster, and nudge the ink keys as they drift. The Triple Roll Mill runs faster while you hold its lever, but the rolls heat up, and a lump sends the heat higher.
+- **Smaller fixes.** The Stamper Mill's gauges are on its troughs. The ink station no longer promises better quality ink. What you made rises at the side of the bench, out of your way. The lens at the Restoration Table is clear glass until there is something under it. The Beater Engine's pulp no longer flashes between colors.
+
 **Changes in 1.7.0: Made by hand.**
 
 - **Thirty-six bosses, three to a zone.** A chief in his village, a great beast in its lair, and the lord of the zone. Each has a fight written for it: Chief Nettlegrin can be run into his own snares, Old Bristleback into a boulder, and the Slag Golem has to be led through water before a blade does anything. Step onto a boss's floor and a ring of thorns, fire, ice or bone closes around you. Every blow is marked on the ground first, every boss leaves itself open if you read it right, and each one changes as its health drops. Everyone else leaves the ring and watches.

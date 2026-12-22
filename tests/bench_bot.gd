@@ -21,6 +21,10 @@ static func act(g: WorkGame, good: bool) -> void:
 	elif g is WorkCutDie: _die(g, good)
 	elif g is WorkPourTaps: _taps(g, good)
 	elif g is WorkCrimpPocket: _pocket(g, good)
+	elif g is WorkFilm: _film(g, good)
+	elif g is WorkBind: _bind(g, good)
+	elif g is WorkMat: _mat(g, good)
+	else: _steady(g)
 
 static func run(g: WorkGame, good: bool, limit := 4000, each := Callable()) -> float:
 	## Plays the whole piece of work and gives back how it was marked. `each` is called every frame with the frame number.
@@ -86,13 +90,18 @@ static func _roller(g: WorkStirRoller, good: bool) -> void:
 	else: g.up(); g.down(g.knob()); g.up()
 
 static func _triple(g: WorkStirTriple, good: bool) -> void:
-	if g.going: return
+	if g.going:                                                          # 1.7.1: hold the lever, easing off before the rolls get too hot; a careless hand never lets go
+		var to: float = 0.72 if g.lump < 0.35 else 0.6
+		var press: bool = g.heat + (g.fast - g.heat) * 0.35 < to if good else true
+		if press and not g.held: g.down(g.knob())
+		elif not press and g.held: g.up()
+		return
 	for i in 2:
 		if g.grab >= 0 and g.grab != i: continue
 		var w: float = float(g.wants[i]) + (0.0 if good else g.band * 2.6)
 		if absf(float(g.gaps[i]) - w) > g.band * 0.45: _wheel(g, g.HUBS[i], float(g.angs[i]), g.ARM, float(g.gaps[i]) > w, g.grab == i and g.held); return
 		elif g.grab == i: g.up()
-	g.up(); g.down(g.knob()); g.up()
+	g.up(); g.down(g.knob())
 
 static func _proof(g: WorkPress, good: bool) -> void:
 	## The Proof Press. Each plate: load the roller on the slab, then two strokes across the plate that run off both ends, one over the top half and one
@@ -140,13 +149,21 @@ static func _platen(g: WorkPressPlaten, good: bool) -> void:
 	if g.can_feed() and g.ph >= (g.SWEET - 0.01 if good else 0.5): g.down(g.OPEN.get_center()); g.up()
 
 static func _rotary(g: WorkPressRotary, good: bool) -> void:
-	if g.going: return
+	if g.going and g.on_lever and g.held:                                 # 1.7.1: into a middling gear (a careless hand goes flat out), then keep nudging whichever ink is furthest out
+		var to := 0.35 if good else 1.0; var y := g.LEVER.y - 20.0 + (0.3 + 0.7 * to) * 46.0
+		if absf(g.gear - to) > 0.03: g.at(Vector2(g.LEVER.x, g.mouse.y + clampf(y - g.knob().y, -6.0, 6.0))); return
+		g.up(); return
+	if g.going and not good: return
+	var worst := -1; var bad := 0.012 if not g.going else g.band * 0.5
 	for i in g.inks.size():
-		var w: float = float(g.wants[i]) + (0.0 if good else g.band * 2.4)
-		if absf(float(g.keys[i]) - w) > 0.012:
-			if g.grab != i or not g.held: g.up(); g.down(g.key_at(i)); return
-			g.at(Vector2(g.ux(i), g.SLOT_Y + g.SLOT_H - w * g.SLOT_H)); return
-	g.up(); g.down(g.knob()); g.up()
+		var d := absf(float(g.keys[i]) - (float(g.wants[i]) + (0.0 if good else g.band * 2.4)))
+		if d > bad and (g.going or worst < 0): bad = d; worst = i
+	if g.grab >= 0 and g.held:
+		var w: float = float(g.wants[g.grab]) + (0.0 if good else g.band * 2.4)
+		if absf(float(g.keys[g.grab]) - w) > 0.012: g.at(Vector2(g.ux(g.grab), g.mouse.y + clampf(g.SLOT_Y + g.SLOT_H - w * g.SLOT_H - g.mouse.y, -9.0, 9.0) if g.going else g.SLOT_Y + g.SLOT_H - w * g.SLOT_H)); return
+		g.up()
+	if worst >= 0: g.down(g.key_at(worst)); return
+	if not g.going: g.down(g.knob())
 
 static func _lever(g: WorkCutLever, good: bool) -> void:
 	if g.sheets.is_empty(): return
@@ -183,7 +200,7 @@ static func _taps(g: WorkPourTaps, good: bool) -> void:
 		if float(g.level[i]) >= float(g.want[i]) + (0.0 if good else 0.09): g.down(g.tap(i)); g.up(); return
 
 static func _pocket(g: WorkCrimpPocket, good: bool) -> void:
-	if g.in_pocket >= 0 or g.dropped >= 0.0: return
+	if g.got >= g.want_n or g.dropped >= 0.0 or g.full.has(g.nearest()): return
 	if absf(g.miss() + (0.0 if good else 22.0)) <= 1.5: g.down(Vector2(g.CX, 130)); g.up()
 
 static func _cylinder(g: WorkPressAuto, good: bool) -> void:
@@ -199,3 +216,135 @@ static func _pump(g: WorkPourPump, good: bool) -> void:
 	if g.strokes >= int(g.need[g.layers.size()]) + (0 if good else 1): g.up(); return
 	if not (g.on_lever and g.held): g.down(g.knob()); return
 	g.at(Vector2(g.knob().x, g.PIV.y + (60.0 if g.armed else -60.0)))
+
+static func _steady(g: WorkGame) -> void:
+	## One frame of a steady hand at the benches BenchBot does not play: the first models and a few others.
+	if g is WorkSheetRig:
+		if g.phase == 0:
+			if g.thick < g.want - 0.06:
+				if not (g.on_lever and g.held): g.down(g.knob())
+				g.at(Vector2(g.knob().x, g.PIV.y + 60.0))
+			elif g.held: g.up()
+	elif g is WorkSheet:
+		if g.phase == 0: g.at(Vector2(170, 184) if g.thick < g.want - 0.01 else Vector2(170, 60))
+		elif g.phase == 1: g.at(Vector2(170.0 + (14.0 if int(g.age * 10.0) % 2 == 0 else -14.0), 60))
+	elif g is WorkStirMill:
+		if g.open: return
+		if g.shade < g.want - 0.01:
+			if not (g.on_crank and g.held): g.down(g.handle()); g.set_meta("a", g.ang)
+			var a: float = float(g.get_meta("a", g.ang)) + 0.14; g.set_meta("a", a); g.at(g.HUB + Vector2.RIGHT.rotated(a) * 34.0)
+		else: g.up(); g.down(g.TAP + Vector2(0, -8)); g.up()
+	elif g is WorkStir:
+		if g.step == 0:
+			if g.grab < 0:
+				for b in g.bits:
+					if not b["in"]: g.down(b.home); g.set_meta("k", 0); break
+				return
+			var k: int = int(g.get_meta("k", 0)) + 1; g.set_meta("k", k); var b: Dictionary = g.bits[g.grab]
+			g.at((b.home as Vector2).lerp(g.POT + Vector2(10 * g.grab - 15, 8), minf(1.0, k / 6.0)))
+			if k >= 7: g.up()
+		elif g.step <= 2:
+			if not g.stirring: g.down(g.POT + Vector2(30, 0)); g.set_meta("ang", 0.0)
+			var aim: Vector2 = g.POT + Vector2.RIGHT.rotated(float(g.get_meta("ang", 0.0))) * 40.0
+			if g.crushed() < 1.0:
+				for bt in g.bits:
+					if int(bt.hp) > 0: aim = bt.p; break
+			else: g.set_meta("ang", float(g.get_meta("ang", 0.0)) + 0.12)
+			g.at(aim)
+			if g.crushed() >= 1.0 and g.shade >= g.want - 0.01: g.up(); g.down(g._button().get_center()); g.up()
+	elif g is WorkCutShear:
+		var st: int = int(g.get_meta("s", 0)); var k2: int = int(g.get_meta("k", 0)) + 1; g.set_meta("k", k2)
+		if st == 0:
+			if k2 == 1: g.set_meta("c", g.sheet_rect().get_center()); g.down(g.sheet_rect().get_center()); return
+			g.at((g.get_meta("c") as Vector2) + Vector2(220.0 * minf(1.0, k2 / 12.0), 0))
+			if k2 >= 13: g.up(); g.set_meta("s", 1); g.set_meta("k", 0)
+		elif st == 1:
+			if k2 == 1: g.down(g.handle()); return
+			g.at(g.PIV + Vector2.RIGHT.rotated(lerpf(g.UP, 0.0, minf(1.0, k2 / 12.0))) * g.LEN)
+			if k2 >= 17: g.up(); g.set_meta("s", 2); g.set_meta("k", 0)
+		elif k2 >= 18: g.set_meta("s", 0); g.set_meta("k", 0)
+	elif g is WorkCut:
+		if g.ci >= g.paths.size(): return
+		var pts: PackedVector2Array = g.paths[g.ci]
+		if not g.cutting:
+			var w8: int = int(g.get_meta("w", 0)) + 1; g.set_meta("w", w8)
+			if w8 >= 8: g.set_meta("w", 0); g.set_meta("j", 0); g.down(pts[0])
+			return
+		var j: int = int(g.get_meta("j", 0)) + 2; g.set_meta("j", j); g.at(pts[mini(j, pts.size() - 1)])
+		if j >= pts.size() - 1: g.up()
+	elif g is WorkPour:
+		if g.swap > 0.0: return
+		var m: float = float(g.marks[g.layers.size()]) if g.layers.size() < g.marks.size() else 1.0; var fall := 0.0
+		for f in g.falling: fall += float(f[0])
+		if g.level + fall + g.flow * 0.12 < m - 0.004:
+			if g.grab_y < 0.0: g.down(g.PIVOT + Vector2(-30, -30)); g.set_meta("y", g.PIVOT.y - 30.0)
+			g.set_meta("y", minf(float(g.get_meta("y")) + 4.0, g.grab_y + 70.0)); g.at(Vector2(g.PIVOT.x - 30.0, float(g.get_meta("y"))))
+		elif g.held: g.up()
+	elif g is WorkCrimpBelt:
+		for s in 2:
+			if not g.sealed[s] and absf(g.seam_x(s) - g.JX) <= 1.5: g.down(Vector2(100, 100)); g.up(); return
+	elif g is WorkCrimp:
+		if g.step == 0:
+			if not g.carrying: g.down(g.cards); g.set_meta("k", 0); return
+			var k3: int = int(g.get_meta("k", 0)) + 1; g.set_meta("k", k3); g.at(g.CARDS.lerp(g.PACK.get_center(), minf(1.0, k3 / 8.0)))
+			if k3 >= 9: g.up()
+		elif not g.sealing:
+			var w9: int = int(g.get_meta("w", 0)) + 1; g.set_meta("w", w9)
+			if w9 >= 8: g.set_meta("w", 0); g.down(g._start())
+		else:
+			var dir := 1.0 if g.seam == 0 else -1.0; g.at(Vector2(g.mouse.x + dir * 70.0 / 30.0, g._seam_y()))
+
+static func _film(g: WorkFilm, good: bool) -> void:
+	if g is WorkFilmBar:
+		if g.ci < 3:
+			if not g.on:
+				if g.down_a > 0.05: return                              # a hand needs a moment to go on to the next line
+				g.down(Vector2(g.FILM.position.x + float(g.LINES[g.ci]) + (0.0 if good else 9.0), 120))
+			elif float(g.melts[g.ci]) >= (0.7 if good else 0.45): g.up()
+		elif not g.pulling: g.down(Vector2(150, 120))
+		else: g.at(g.mouse + Vector2(9, 0))
+	elif g is WorkFilmPress:
+		if g.cut_t >= 0.0 or g.on:
+			if g.on and g.melt >= (0.7 if good else 0.45): g.up()
+			return
+		var to := 1.0 if good else 0.92
+		if absf(g.feed - to) > 0.01:
+			if not g.on_film: g.up(); g.down(Vector2(60, 120)); return
+			g.at(g.mouse + Vector2(clampf((to - g.feed) * 176.0, -9.0, 9.0), 0)); return
+		if g.on_film: g.up(); return
+		g.down(g.TREADLE.get_center())
+	elif g is WorkFilmRoll:
+		if not good: return
+		if not g.on: g.down(Vector2(g.SLOT.get_center().x, g.y_of(g.heat))); return
+		g.at(Vector2(g.SLOT.get_center().x, g.mouse.y + clampf(g.y_of(g.want(4.0)) - g.mouse.y, -5.0, 5.0)))
+static func _bind(g: WorkBind, good: bool) -> void:
+	if g.step >= 2 and g.fitted > 0.0: return
+	if g is WorkBindHand:
+		if g.step == 0:
+			if g.poke <= 0.0: g.down((g.marks[g.holes.size()] as Vector2) + (Vector2.ZERO if good else Vector2(7, 4))); g.up()
+		elif not g.sewing: g.down(g.needle)
+		else: var to: Vector2 = g.holes[mini(g.at_n, g.holes.size() - 1)]; g.at(g.needle + (to - g.needle).limit_length(7.0) + (Vector2.ZERO if good else Vector2(0, 14.0 * sin(g.age * 9.0))))
+	elif g is WorkBindWheel:
+		if g.step == 0:
+			if not g.on: g.down(g.wheel); return
+			g.at(g.pts[mini(g.idx + (1 if good else 9), g.pts.size() - 1)] + (Vector2.ZERO if good else Vector2(6, 5)))
+		elif not g.pulling:
+			if g.pull < 0.05: g.down(g.HANDLE)
+		elif g.pull >= (0.7 if good else 0.4): g.up()
+	elif g is WorkBindTreadle:
+		var x: float = g.NEEDLE.x + (g._line(g.d + 8.0) if good else 0.0) / 0.75
+		if not g.held: g.down(Vector2(x, 150)); return
+		g.at(Vector2(g.mouse.x + clampf(x - g.mouse.x, -7.0, 7.0), 150))
+static func _mat(g: WorkMat, good: bool) -> void:
+	if g is WorkMatHand:
+		if g.fly >= 0.0 or g.rows.size() >= g.want.size(): return
+		if fmod(g.age, 0.1) > 0.034: return                              # about ten clicks a second at the most
+		if good or g.rows.size() % 2 == 0:
+			for i in 6:
+				if g.lift[i] != g.want[g.rows.size()][i]: g.down(Vector2(g.MAT.position.x + (i + 0.5) * g.CW, g.TABS_Y + 4)); g.up(); return
+		g.down(g.home(g.from_left)); g.up()
+	elif g is WorkMatPedal:
+		if g.fly >= 0.0 or g.rows.size() >= g.want.size() or g.beat > 0.2: return
+		g.down(g.pedal(int(g.want[g.rows.size()]) if good else 0).get_center()); g.up()
+	elif g is WorkMatCards:
+		if not g.hit and g.ph >= (0.99 if good else 0.6): g.down(Vector2(196, 140)); g.up()

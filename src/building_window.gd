@@ -292,12 +292,12 @@ func _action() -> Array:
 	## The one thing you do here yourself, as [label, what it does, can it be done, tooltip, small print], or [] if there is nothing.
 	var mk := makes()
 	match String(d.kind):
-		"press": return ["Print a run by hand", func(): _open_job(print_job()), not G.next_proof(b).is_empty(), "Run the press yourself. Ink the plate, lay the sheet and pull the lever. Prints up to %d proofs at better quality than staff do." % DB.RUN, "up to %d proofs, one grade better" % DB.RUN]
-		"cut": return ["Cut a run by hand", func(): _open_job(cut_job()), not G.line_at(1).is_empty(), "Cut the sheets yourself. Cuts up to %d sheets at better quality than staff do." % DB.RUN, "up to %d sheets, one grade better" % DB.RUN]
+		"press": return ["Print a run by hand", func(): _open_job(print_job()), not G.next_proof(b).is_empty(), "Run the press yourself. Ink the plate, lay the sheet and pull the lever. Prints up to %d proofs at better quality than staff do." % (DB.RUN * G.batch(b)), "up to %d proofs, one grade better" % (DB.RUN * G.batch(b))]
+		"cut": return ["Cut a run by hand", func(): _open_job(cut_job()), not G.line_at(1).is_empty(), "Cut the sheets yourself. Cuts up to %d sheets at better quality than staff do." % (DB.RUN * G.batch(b)), "up to %d sheets, one grade better" % (DB.RUN * G.batch(b))]
 		"ink":
 			var pg := G.mill_pick(b)
-			return ["Grind by hand", func(): _open_job(ink_job(pg)), pg != "", "Grind it yourself to get more ink from the same pigment, at better quality. Grinds %s.%s" % [String(DB.ITEMS[pg][0]).to_lower() if pg != "" else "any pigment you have", ("\nBy hand: " + Jobs.by_hand(ink_job(pg)) + ", by how well you work.") if pg != "" else ""], Jobs.by_hand(ink_job(pg)) if pg != "" else "more ink, better quality"]
-		"seal": return ["Seal a pack by hand", func(): _seal_by_hand(), G.spare_for_packs().size() >= DB.PACK_SIZE, "Seal the pack yourself. A good seal adds up to 20% to its price.", "a good seal sells for more"]
+			return ["Grind by hand", func(): _open_job(ink_job(pg)), pg != "", "Grind it yourself to get more ink from the same pigment. Grinds %s.%s" % [String(DB.ITEMS[pg][0]).to_lower() if pg != "" else "any pigment you have", ("\nBy hand: " + Jobs.by_hand(ink_job(pg)) + ", by how well you work.") if pg != "" else ""], Jobs.by_hand(ink_job(pg)) if pg != "" else "good work makes more ink"]
+		"seal": return ["Seal a pack by hand" if G.batch(b) == 1 else "Seal packs by hand", func(): _seal_by_hand(), G.spare_for_packs().size() >= DB.PACK_SIZE, "Seal the pack yourself. A good seal adds up to 20% to its price." if G.batch(b) == 1 else "Seal up to %d packs in a row yourself. A good seal adds up to 20%% to the price." % G.batch(b), "a good seal sells for more"]
 		"prod", "recipe", "paper":
 			if (mk[0] as Dictionary).is_empty(): return []
 			var hj := Jobs.hand(b, mk); var bh := Jobs.by_hand(hj)
@@ -976,7 +976,7 @@ func _ink(r: VBoxContainer) -> void:
 			for p in ps: var gl := UIKit.icon_label(p, "%d" % G.count(p)); gl.tooltip_text = "%s. Each makes %d %s ink at this mill." % [String(DB.ITEMS[p][0]), G.ink_yield(p, b), String(DB.INK_WORD[k])]; gl.mouse_filter = Control.MOUSE_FILTER_STOP; srow.add_child(gl)
 		v.add_child(srow)
 		var hb := UIKit.button("Grind", func(): _open_job(ink_job(String(G.pigments_for(k)[0]))), "Small"); hb.disabled = ps.is_empty(); hb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		hb.tooltip_text = "Grind by hand to get more ink from the same pigment, at better quality." if not ps.is_empty() else "Nothing to grind. There is no %s in stock." % " or ".join(all); top.add_child(hb)
+		hb.tooltip_text = "Grind by hand to get more ink from the same pigment." if not ps.is_empty() else "Nothing to grind. There is no %s in stock." % " or ".join(all); top.add_child(hb)
 		grid.add_child(cd[0])
 	r.add_child(grid)
 
@@ -1143,7 +1143,7 @@ func _seal_spare(r0: VBoxContainer) -> void:
 	r.add_child(g)
 	r.add_child(UIKit.label("Sold one by one: about %s gold. As a pack: %s gold in one sale." % [Coin.s(worth), Coin.s(G.good_price("booster", G.pack_worth(spare)))], "", true))
 	var row := UIKit.hbox(6); r.add_child(row)
-	var hand := UIKit.button("Seal it by hand", func(): _seal_by_hand(), "GoldButton"); hand.tooltip_text = "Seal the pack yourself. A good seal adds up to 20% to its price."; row.add_child(hand)
+	var hand := UIKit.button("Seal it by hand", func(): _seal_by_hand(), "GoldButton"); hand.tooltip_text = "Seal the pack yourself. A good seal adds up to 20% to its price." if G.batch(b) == 1 else "Seal up to %d packs in a row yourself. A good seal adds up to 20%% to the price." % G.batch(b); row.add_child(hand)
 	row.add_child(UIKit.button("Seal this pack", func(): if G.seal_pack() > 0: Sfx.play("seal", 1.0), "Small"))
 	if n > 1: row.add_child(UIKit.button("Seal all %d packs" % n, func():
 		while G.seal_pack() > 0: pass

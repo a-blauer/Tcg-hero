@@ -27,7 +27,7 @@ var hues := [Color("b8483a"), Color("e8c860"), Color("3a6a8a"), Color("e8dcc0")]
 func begin() -> void:
 	view = "top"; steps = []
 	for i in ROWS: steps.append("Weave row %d" % (i + 1))
-	half = 7.0 * ease; tool_note = "A wider loom weaves more cloth at a time."
+	half = 7.0 * ease; tool_note = "A wider loom: %d batches of cloth at a time." % batch if batch > 1 else ""
 	if opts.has("colours"): hues = opts.colours
 	_new_row()
 

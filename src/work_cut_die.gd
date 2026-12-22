@@ -20,7 +20,7 @@ var lever_a := 0.0
 var tol := 1.6
 
 func begin() -> void:
-	stuff = String(opts.get("stuff", "cards")); view = "top"; batch = maxi(4, batch); n_sheets = sheets_for(4)
+	stuff = String(opts.get("stuff", "cards")); view = "top"; n_sheets = sheets_for(4)
 	steps = ["Line the sheet up inside the die's outline", "Pull the lever to stamp it"]; hint = "Drag the sheet until its cards sit inside the gold outline."
 	tool_note = "Cuts three rounded cards a stamp."; tol = 1.6 * ease; _next()
 
@@ -54,12 +54,12 @@ func tick(dt: float) -> void:
 		w.t += dt * 1.5
 		if float(w.t) >= 1.0: waste.erase(w)
 	if cur >= n_sheets:
-		if off.is_empty() and ending < 0.0: step = steps.size(); hint = "Done. %d cards cut with rounded corners." % out; stepped.emit(); wrap_up(0.6)
+		if off.is_empty() and ending < 0.0: step = steps.size(); hint = "Done. %d cards cut with rounded corners." % out; stepped.emit(); wrap_up(0.45)
 		return
 	if slide < 1.0:
-		slide = minf(1.0, slide + dt * 2.6); pos = Vector2(-150, from.y).lerp(from, smoothstep(0.0, 1.0, slide)); return
+		slide = minf(1.0, slide + dt * 4.2); pos = Vector2(-150, from.y).lerp(from, smoothstep(0.0, 1.0, slide)); return
 	if stamp >= 0.0:
-		var was := stamp; stamp += dt / 0.45
+		var was := stamp; stamp += dt / 0.32
 		if was < 0.5 and stamp >= 0.5:
 			Sfx.play("snip", 0.9)
 			for j in 3: off.append({"k": cur * 3 + j, "x": pos.x + j * PW, "y": pos.y, "t": -j * 0.08})

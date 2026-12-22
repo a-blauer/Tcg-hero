@@ -550,7 +550,7 @@ func _process(dt: float) -> void:
 		if float(m[2]) > 0.7: motes.erase(m)
 	if over and not said_worth and not card_inst.is_empty() and not card_inst.get("worn", false):      # the work is done and the card counted as restored: what it is worth now
 		var ro := G.repair_of(card_inst)                                 # 0.90.0: a customer's card: what they will pay for it
-		said_worth = true; pop("Fee %s" % Coin.s(G.repair_fee(ro)) if not ro.is_empty() else "Now worth %s" % Coin.s(G.card_value(card_inst)), CP + Vector2(CW / 2.0, CH - 30.0), GOLD)
+		said_worth = true; pop("Fee %s" % Coin.s(G.repair_fee(ro)) if not ro.is_empty() else "Now worth %s" % Coin.s(G.card_value(card_inst)), CP + Vector2(CW + 58.0, 20.0), GOLD)
 		if card_inst.get("mint", false): pop("Mint", CP + Vector2(CW / 2.0, 70.0), GREEN)
 
 # ------------------------------------------------------------------ drawing
@@ -691,7 +691,7 @@ func _loupe() -> void:
 	var c := LOUPE; var r := LOUPE_R; var tex := vp.get_texture()
 	shadow_r(c.x + r - 2, c.y + 70, 10, 3, 0.36); cylv(c.x + r - 4, c.y + 20, 6, 52, "wood_dark", 3)
 	shadow_e(c.x + 3, c.y + 5, r + 3, r + 1); ringm(c.x, c.y, r + 4, 5, "brass", 3)
-	disc(c.x, c.y, r, P("ink", 1))
+	disc(c.x, c.y, r, P("ink", 1) if on_card(mouse, 2.0) and reveal < 0.0 else Color(P("ice", 3), 0.28))      # 1.7.1: nothing under it: the bench shows through the glass
 	var q := to_card(mouse)
 	if on_card(mouse, 2.0) and reveal < 0.0:
 		var k := 3.0; var ri := int(r)
@@ -706,7 +706,7 @@ func _loupe() -> void:
 			elif sl > 0.03: R(c.x + (cx0 - q.x) * k, c.y + dy, (cx1 - cx0) * k, 1, Color(P("shadow", 0), minf(0.5, sl * 0.6)))
 			elif z > 1.0: R(c.x + (cx0 - q.x) * k, c.y + dy, (cx1 - cx0) * k, 1, Color(P("foam", 2), 0.2))
 		R(c.x - 6, c.y, 4, 1, Color(P("ui_paper", 4), 0.7)); R(c.x + 3, c.y, 4, 1, Color(P("ui_paper", 4), 0.7)); R(c.x, c.y - 6, 1, 4, Color(P("ui_paper", 4), 0.7)); R(c.x, c.y + 3, 1, 4, Color(P("ui_paper", 4), 0.7))
-	else: _ringc(c.x, c.y, r - 6, 8, Color(P("ink", 3), 0.6), -1, -r * 0.2)                                  # the empty glass, catching a little light
+	else: _ringc(c.x, c.y, r - 3, 4, Color(P("foam", 1), 0.3), -1, -r * 0.2)                                  # the empty glass, catching a little light
 	R(c.x - r * 0.6, c.y - r * 0.62, 10, 2, Color(P("foam", 2), 0.25)); R(c.x - r * 0.68, c.y - r * 0.5, 2, 6, Color(P("foam", 2), 0.2))
 
 func _paint_reveal(t: float) -> void:

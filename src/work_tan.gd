@@ -35,7 +35,7 @@ var art: FieldArt                # 0.92.9: the flesh on the hide, drawn as pixel
 
 func begin() -> void:
 	view = "top"; steps = ["Scrape the hide clean", "Lace it into the frame"]; hint = "Hold and draw the scraper over the hide in long, steady strokes."
-	tool_note = "A bigger frame takes more hides at a time."
+	tool_note = "A bigger frame: %d batches of leather at a time." % batch if batch > 1 else ""
 	# 0.92.9: the hide is drawn (art_src/art96_work.py): a patch is part of it where the drawing covers most of the patch
 	var fl3 := FieldArt.from_texture(spr_tex("hide_fl3"), spr_rect("hide_fl3")); var aw := spr_rect("hide_fl3").size.x
 	art = FieldArt.new(NX * int(CW), NY * int(CW), int(CW), PackedFloat32Array([0.04, 0.36, 0.68]), 0.22, 6.0, rng.randi())

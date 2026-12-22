@@ -1575,7 +1575,7 @@ static func times(cost: Dictionary, n: int) -> Dictionary:
 	return out
 func batch(b: Dictionary) -> int:
 	## How many runs' worth one piece of hand work turns out at this station: its model's own measure.
-	return int(DB.MODEL_BATCH[b.type][tier(b) - 1]) if DB.MODEL_BATCH.has(String(b.get("type", ""))) else 1
+	var a: Array = DB.MODEL_BATCH.get(String(b.get("type", "")), [1]); return int(a[clampi(tier(b), 1, a.size()) - 1])
 func model_why(b: Dictionary) -> String:
 	## Why the next model cannot be fitted yet, or "".
 	var need := Plans.lock(Plans.model_plan(String(b.type), int(b.lvl) + 1))

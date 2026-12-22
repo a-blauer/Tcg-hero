@@ -44,6 +44,9 @@ var rng := RandomNumberGenerator.new()
 var pops := []                  # short words that float up from where something happened
 var ending := -1.0              # counts down from the last touch to the result
 var result_q := 0.0
+var carried := false           # 1.7.1: the button was already down when this piece began (see hold_on): its letting go is caught in _input, as the bench it was pressed on is gone
+var float_at := Vector2(30, 258)       # 1.7.1: where what a piece made rises from: clear of anything the hand is still working at
+var runs_on := false           # 1.7.1: a machine that never stops between pieces: the next run comes straight on, with no shadow over the bench
 var last_piece := {}           # 0.95.0: what the last piece at this bench left for this one: the fire still hot, the press still turning (see leave())
 var view := "side"              # how the bench is seen: from the side (a wall, the bench along the bottom) or from above (the bench top)
 static var _meta := {}          # where each sprite lies in the atlas
@@ -83,6 +86,12 @@ func _gui_input(e: InputEvent) -> void:
 	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed: down(e.position - O)
 		else: at(e.position - O); up()
+
+func hold_on(c: Dictionary) -> void:
+	## Takes the hand over from the piece before, button down and all: a machine that never stops is not let go of between two runs.
+	mouse = c.get("mouse", mouse); held = bool(c.get("held", false)); carried = held
+func _input(e: InputEvent) -> void:
+	if carried and e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed: carried = false; up()
 
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05); age += dt

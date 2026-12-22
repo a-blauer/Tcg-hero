@@ -27,6 +27,9 @@ var best_grade := -1            # the best work done at this sitting
 var grades := []                # how each piece went, in order
 var last_q := 0.0
 var last_scores := []
+var streak := 0                 # 1.7.1: great pieces in a row (a perfect one counts as two)
+var bank := {}                  # the parts of extra things a streak has earned and not yet made whole: item -> amount
+var perfect := false            # the last piece was as good as can be
 var tally := {}                 # item -> how many made at this sitting
 var said := []                  # what the pieces that make no stock made, in words, newest last
 var next_t := -1.0              # counting down from a finished piece to the next one: the work goes on until it is stopped or the stock runs out
@@ -69,6 +72,9 @@ static func bench(kind: String, st := {}) -> WorkGame:
 		"press": set = [WorkPress, WorkPressHand, WorkPressPlaten, WorkPressAuto, WorkPressRotary]
 		"cut": set = [WorkCut, WorkCutShear, WorkCutLever, WorkCutIron, WorkCutDie] if String(st.get("type", "card_cutter")) == "card_cutter" else [WorkCut, WorkCutShear, WorkCutLever]
 		"pour": set = [WorkPour, WorkPourPump, WorkPourTaps]
+		"film": set = [WorkFilmBar, WorkFilmPress, WorkFilmRoll]      # 1.7.1: sleeves are welded, binders stitched and mats woven (they all used to be cut)
+		"bind": set = [WorkBindHand, WorkBindWheel, WorkBindTreadle]
+		"mat": set = [WorkMatHand, WorkMatPedal, WorkMatCards]
 		"smelt": set = [WorkSmelt]
 		"tan": set = [WorkTan]
 		"weave": set = [WorkWeave]
@@ -86,7 +92,7 @@ func can() -> bool:
 func rebuild() -> void:
 	## A fresh bench for the next piece of work. The piece before it, if there was one, fades out over it.
 	if game != null and is_instance_valid(game):
-		if game.over and runs > 0: fade_t = FADE                         # the finished piece is cleared away under a moment's shadow, and the next is there as it lifts
+		if game.over and runs > 0 and not game.runs_on: fade_t = FADE                         # the finished piece is cleared away under a moment's shadow, and the next is there as it lifts
 		game.queue_free()
 	game = bench(String(job.game), b); game.opts = job.get("opts", {}); game.tier = G.tier(b) if b.has("type") else clampi(int(b.get("lvl", 1)), 1, 5); game.ease = G.bench_ease(String(job.game)); game.last_piece = carry
 	game.stepped.connect(_side); game.finished.connect(_done); add_child(game); move_child(game, 0)
@@ -172,6 +178,14 @@ func _so_far() -> void:
 	var gw := UIKit.label(String(GRADES[grade][0]), TONE[grade]); gw.size_flags_horizontal = Control.SIZE_EXPAND_FILL; lr.add_child(gw)
 	var pct := int(roundf(last_q * 100.0)); lr.add_child(UIKit.label("%d%%" % pct, TONE[grade])); side.add_child(lr)
 	var m := UIKit.meter(172, 5); m.value = last_q; m.tooltip_text = "\n".join(last_scores.map(func(sc): return "%s: %d%%" % [String(sc[0]), int(roundf(float(sc[1]) * 100.0))])); m.mouse_filter = Control.MOUSE_FILTER_STOP; side.add_child(m)
+	if has_streak():                                                    # 1.7.1: great work in a row, what it pays now and what it will pay next
+		var sr := UIKit.hbox(4); var ic := UIKit.icon_rect("star"); ic.modulate.a = 1.0 if streak >= int(DB.STREAK[0][0]) else 0.35; sr.add_child(ic)
+		var sw := UIKit.label("%d great in a row" % streak if streak > 0 else "Great work in a row", "LightStrong" if share(streak) > 0.0 else "Dim"); sw.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sr.add_child(sw)
+		var to := ""
+		for rung in DB.STREAK:
+			if to == "" and streak < int(rung[0]): to = "%d: +%d%%" % [int(rung[0]), int(round(float(rung[1]) * 100.0))]
+		sr.add_child(UIKit.label("+%d%%" % int(round(share(streak) * 100.0)) if share(streak) > 0.0 else to, "LightGood" if share(streak) > 0.0 else "Dim"))
+		sr.tooltip_text = "Great pieces in a row give extra on top: 10% at 3, 20% at 6 and 30% at 10. A perfect piece (98% or better) counts as two and teaches you twice as much."; sr.mouse_filter = Control.MOUSE_FILTER_STOP; side.add_child(sr)
 	if out and grade < 2: side.add_child(UIKit.note("Great work needs a score of %d%% or more." % int(FINE * 100) if grade == 1 else "Good work needs a score of %d%% or more." % int(GOOD * 100), "CaptionLight"))
 
 func _pips(word: String, items: Dictionary, need: bool) -> HBoxContainer:
@@ -209,15 +223,37 @@ func _done(q: float) -> void:
 			if int(got[k]) - kept > 0: G.add(String(k), int(got[k]) - kept)
 		made = Jobs.words(got)
 	else: made = ""
+	perfect = q >= DB.PERFECT; var pays := _streak_on(q) if made != "" else 0.0
+	if pays > 0.0:                                                     # 1.7.1: great work in a row gives a share of the work on top; what does not come to a whole thing yet is kept toward the next
+		if job.has("boost"): job.boost.call(pays)
+		var of: Dictionary = got.duplicate() if job.get("makes", {}).size() > 0 else job.get("extra_of", {})
+		for k in of:
+			bank[k] = float(bank.get(k, 0.0)) + float(of[k]) * pays; var ex := int(float(bank[k]) + 0.001)
+			if ex <= 0: continue
+			bank[k] = float(bank[k]) - ex; got[k] = int(got.get(k, 0)) + ex; var kp: int = G.bag_add(String(k), ex) if DB.KEEP.has(String(k)) and not job.has("make") else 0
+			if ex - kp > 0: G.add(String(k), ex - kp)
 	for k in got: tally[k] = int(tally.get(k, 0)) + int(got[k])
 	G.state.stats["handwork"] = int(G.state.stats.get("handwork", 0)) + 1
-	if made != "" and DB.BENCH_PROF.has(String(job.game)): G.prof_gain(String(DB.BENCH_PROF[job.game]), int(DB.PROF_XP[grade]))      # the work teaches the hand that did it
+	if made != "" and DB.BENCH_PROF.has(String(job.game)): G.prof_gain(String(DB.BENCH_PROF[job.game]), int(DB.PROF_XP[grade]) * (2 if perfect else 1))      # the work teaches the hand that did it
 	Sfx.play(["work_rough", "work_good", "work_great"][grade], 0.6); best_grade = maxi(best_grade, grade)
-	if made != "": floats.append({"items": got, "word": String(GRADES[grade][0]), "k": grade, "t": 0.0})
+	if perfect: Sfx.play("glint", 0.6)
 	game.leave(carry)
 	if _next_job().is_empty(): out = true; next_t = -1.0
-	else: next_t = float(TURN.get(String(job.game), NEXT_WAIT))
+	else: next_t = 0.02 if game.runs_on else float(TURN.get(String(job.game), NEXT_WAIT))
+	if made != "": floats.append({"items": got, "word": ("Perfect!" if perfect else String(GRADES[grade][0])) + ("  x%d" % streak if streak >= 3 and has_streak() else ""), "k": 3 if perfect else grade, "t": 0.0, "spark": perfect, "at": Vector2(WorkGame.W / 2.0, 92) if out else game.float_at})      # off to the side while there is more to do, in the middle for the last
 	_side()
+
+func has_streak() -> bool: return not (job.get("makes", {}) as Dictionary).is_empty() or job.has("extra_of") or job.has("boost")      # work that turns out one thing of its own (a sword, a meal plan) has nothing to give a share of
+static func share(n: int) -> float:
+	var s := 0.0
+	for row in DB.STREAK:
+		if n >= int(row[0]): s = float(row[1])
+	return s
+func _streak_on(q: float) -> float:
+	## Counts this piece into the streak. Gives back the share of the work it earns on top.
+	if not has_streak(): return 0.0
+	streak = streak + (2 if q >= DB.PERFECT else 1) if q >= FINE else 0
+	return share(streak)
 
 func stop() -> void:
 	## Stopped by hand: what was made is said once on the way out.
@@ -250,7 +286,7 @@ func _draw_floats() -> void:
 		for k in items: w += 18.0 + f.get_string_size("+%d" % int(items[k]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 4.0
 		var ww := f.get_string_size(String(fl.word), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 12.0
 		w = maxf(w, ww)
-		var c := Vector2(WorkGame.O.x + WorkGame.W / 2.0, WorkGame.O.y + 92.0 - ease_out(t) * 34.0 - (floats.size() - 1 - i) * 4.0)
+		var c := Vector2(WorkGame.O.x + fl.at.x, WorkGame.O.y + fl.at.y - ease_out(t) * 34.0 - (floats.size() - 1 - i) * 4.0)
 		var h := 34.0 if not items.is_empty() else 18.0
 		var r := Rect2(roundf(c.x - w / 2.0), roundf(c.y - h / 2.0), roundf(w), h)
 		layer.draw_rect(r, Color(WorkGame.P("ink", 0), a)); layer.draw_rect(r.grow(-1), Color(WorkGame.P("brass", 2), a)); layer.draw_rect(r.grow(-2), Color(WorkGame.P("ink", 1), 0.95 * a))
@@ -260,14 +296,21 @@ func _draw_floats() -> void:
 				var tex: Texture2D = DB.icon(String(k))
 				if tex != null: layer.draw_texture(tex, Vector2(x, r.position.y + 2), Color(1, 1, 1, a))
 				x += 18.0; var s := "+%d" % int(items[k]); layer.draw_string(f, Vector2(x, r.position.y + 15), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(WorkGame.P("ui_paper", 4), a)); x += f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 4.0
-		var wc: Color = [Color("fc8a7c"), Color("f0c187"), Color("93ea9b")][int(fl.k)]
+		var wc: Color = [Color("fc8a7c"), Color("f0c187"), Color("93ea9b"), WorkGame.P("gold", 5)][int(fl.k)]
+		if fl.get("spark", false):                                     # a perfect piece: gold sparks thrown off the plate
+			for si in 14:
+				var ang := si * TAU / 14.0 + float(si % 3) * 0.2; var far := (26.0 + float(si % 4) * 9.0) * ease_out(t * 1.4); var sp := r.get_center() + Vector2(cos(ang) * (far + r.size.x * 0.4), sin(ang) * far * 0.7)
+				var sz := 2.0 if si % 2 == 0 else 1.0; var sc := Color(WorkGame.P("gold", 5 if si % 2 == 0 else 4), a * clampf(1.3 - t, 0.0, 1.0)); layer.draw_rect(Rect2(roundf(sp.x) - sz, roundf(sp.y), sz * 2.0 + 1.0, 1), sc); layer.draw_rect(Rect2(roundf(sp.x), roundf(sp.y) - sz, 1, sz * 2.0 + 1.0), sc)
 		layer.draw_string(f, Vector2(r.position.x, r.end.y - 4), String(fl.word), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 16, Color(wc, a))
 static func ease_out(t: float) -> float: return 1.0 - pow(1.0 - clampf(t / 1.2, 0.0, 1.0), 3.0)
 
 func _next_job() -> Dictionary:
 	## What the same work would be done on next: the next proofs for the press, the next sheets for the knife, the same recipe for the rest. {} when there is nothing.
-	var fresh = Jobs.for_station(b) if not b.is_empty() and int(b.get("uid", -1)) >= 0 and DB.BUILDINGS.has(String(b.get("type", ""))) and String(job.game) in ["press", "cut", "restore"] else {}      # 0.88.0: and the next worn card
+	var fresh = Jobs.for_station(b) if not b.is_empty() and int(b.get("uid", -1)) >= 0 and DB.BUILDINGS.has(String(b.get("type", ""))) and String(job.game) in ["press", "cut", "restore", "crimp"] else {}      # 0.88.0: and the next worn card
 	if not fresh.is_empty() and not fresh.has("none") and Jobs.why_not(fresh) == "": return fresh
+	if job.has("again"):                                                # 1.7.1: written out afresh for what stock is left, so the last few batches are not left behind
+		var more: Dictionary = job.again.call()
+		return more if Jobs.why_not(more) == "" else {}
 	return job if can() else {}
 
 func _again() -> void:

@@ -50,7 +50,7 @@ static func problems() -> Array:
 			var lo := float(DB.weapon(String(zw.type), clampi(int(floor(eq)), 1, 6)).dmg); var hi := float(DB.weapon(String(zw.type), clampi(int(ceil(eq)), 1, 6)).dmg)
 			if float(zw.dmg) < lo or float(zw.dmg) > hi * 1.15: out.append("%s: hits %.0f, outside its grades' %.0f-%.0f" % [String(zw.name), float(zw.dmg), lo, hi])
 	for st in DB.MODEL_BATCH:
-		for t in range(2, 6):
+		for t in range(2, (DB.MODEL_BATCH[st] as Array).size() + 1):
 			var a2: float = float(DB.MODEL_BATCH[st][t - 2]) * float(DB.TIER_SPEED[t - 1]); var b2: float = float(DB.MODEL_BATCH[st][t - 1]) * float(DB.TIER_SPEED[t])
 			if b2 <= a2: out.append("%s: model %d turns out no more an hour than model %d" % [st, t, t - 1])
 		for t in range(1, DB.TIER_GOLD.size()):

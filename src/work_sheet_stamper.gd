@@ -8,7 +8,7 @@ const AX := Vector2(-4, 58)                # the wheel's axle, which is the cams
 const TX := [36.0, 122.0, 208.0]           # the left edge of each trough
 const TW := 78.0
 const NAMES := ["Break", "Beat", "Fine"]
-const RATE := [0.16, 0.24, 0.32]           # the finer the stuff, the quicker the next trough is done with it
+const RATE := [0.32, 0.42, 0.52]           # the finer the stuff, the quicker the next trough is done with it
 const LEVER := Vector2(346, 62)
 const CHEST := Rect2(304, 176, 82, 50)
 const RAGS := [Color("4a6ea8"), Color("b8483e"), Color("ece4d0"), Color("6a8a4a")]
@@ -19,11 +19,12 @@ var spin := 0.0                 # how fast the wheel turns, 0 to 1
 var turn := 0.0                 # how far the shaft has turned, in turns
 var slots := [{}, {}, {}]       # what lies in each trough: nothing, or a batch and how far it is beaten
 var fly := []                   # batches in the ladle, on their way to the next trough
+var loads := 2                  # 1.7.1: each load of rags is two batches of paper
 var queued := 0                 # batches of rags still to go in
 var load_t := 0.0
 var done := 0                   # batches in the vat
 var wants := [0.6, 0.6, 0.6]
-var band := 0.075
+var band := 0.11
 var sums := [0.0, 0.0, 0.0]
 var bits := []                  # what the stampers throw up
 var sheets := 0.0               # the sheets coming off at the end
@@ -31,10 +32,10 @@ var lever_a := 0.0
 
 func begin() -> void:
 	view = "side"; steps = ["Open the sluice to start the wheel", "Move each batch along when it is in the green"]; hint = "Pull the sluice lever to start the water wheel."
-	tool_note = "Beats rags, %d batches at a time." % maxi(2, batch)
-	batch = maxi(2, batch); band = 0.075 * ease
+	loads = clampi(ceili(batch / 2.0), 1, 3); tool_note = "Beats rags for %d batches at a time." % batch if batch > 1 else "Water does the beating."
+	band = 0.11 * ease
 	for i in 3: wants[i] = rng.randf_range(0.55, 0.75)
-	slots[0] = {"v": 0.0, "seed": rng.randi() % 50}; queued = batch - 1
+	slots[0] = {"v": 0.0, "seed": rng.randi() % 50}; queued = loads - 1
 	if last_piece.get("open", false):                             # 0.95.0: the sluice is still open and the wheel still turning: fresh rags go straight in
 		open = true; lever_a = 1.0; spin = float(last_piece.get("spin", 1.0)); turn = float(last_piece.get("turn", 0.0)); step = 1; hint = "Click a trough when its needle reaches the green."
 func leave(c: Dictionary) -> void: c["open"] = open; c["spin"] = spin; c["turn"] = turn
@@ -82,21 +83,21 @@ func tick(dt: float) -> void:
 	for i in 3:
 		if not (slots[i] as Dictionary).is_empty(): slots[i].v = minf(1.0, float(slots[i].v) + dt * spin * float(RATE[i]))
 	for f in fly.duplicate():
-		f.t += dt / 0.5
+		f.t += dt / 0.36
 		if float(f.t) >= 1.0:
 			fly.erase(f); Sfx.play("paper", 0.5)
 			if int(f.to) < 3: slots[int(f.to)] = {"v": 0.0, "seed": int(f.seed)}
 			else: done += 1; pop("In the vat", spot(3) + Vector2(0, -14), GREEN)
 	if (slots[0] as Dictionary).is_empty() and queued > 0 and open:           # the next batch of rags goes in as soon as the first trough is clear
 		load_t += dt
-		if load_t >= 0.5: queued -= 1; slots[0] = {"v": 0.0, "seed": rng.randi() % 50}; pop("Fresh rags", Vector2(TX[0] + TW / 2.0, 176)); Sfx.play("paper", 0.4)
-	if done >= batch and ending < 0.0:
+		if load_t >= 0.3: queued -= 1; slots[0] = {"v": 0.0, "seed": rng.randi() % 50}; pop("Fresh rags", Vector2(TX[0] + TW / 2.0, 176)); Sfx.play("paper", 0.4)
+	if done >= loads and ending < 0.0:
 		if sheets <= 0.0:
-			for i in 3: mark(NAMES[i], float(sums[i]) / float(batch))
+			for i in 3: mark(NAMES[i], float(sums[i]) / float(loads))
 			step = steps.size(); hint = "The pulp is in the vat. The sheets are done."; stepped.emit()
-		var n0 := int(sheets); sheets += dt * 1.5
+		var n0 := int(sheets); sheets += dt * 5.0
 		if int(sheets) > n0 and n0 < batch: Sfx.play("card", 0.5)
-		if sheets >= float(batch) + 0.2: wrap_up(0.8)
+		if sheets >= float(batch) + 0.2: wrap_up(0.5)
 
 func sx(k: int) -> float: return float(TX[k / 2]) + (24.0 if k % 2 == 0 else 56.0)
 func _stuff(i: int) -> Color:
@@ -147,11 +148,11 @@ func paint() -> void:
 		blk(x - 14, AX.y - 9.0 - up, 11, 6, "wood", 2)                                            # the peg
 		blk(x - 9, 186.0 - up, 18, 17, "iron", 3); R(x - 7, 191.0 - up, 14, 1, P("iron", 1)); rivet(x - 6, 194.0 - up, "iron"); rivet(x + 4, 194.0 - up, "iron")
 	for b in bits: R(float(b.p.x), float(b.p.y), 3, 2, b.c); R(float(b.p.x), float(b.p.y) + 2, 3, 1, tone(b.c, -1))
-	for i in 3:                                                           # the front of each trough, and its gauge on the bench below
-		var x1: float = TX[i]; blk(x1 - 4, 203, TW + 8, 23, "stone", 3); R(x1 - 1, 207, TW + 2, 1, P("stone", 2)); R(x1 + 8, 214, TW - 16, 1, P("stone", 2))
+	for i in 3:                                                           # the front of each trough, and its gauge let into the stone
+		var x1: float = TX[i]; blk(x1 - 4, 203, TW + 8, 23, "stone", 3); R(x1 - 1, 205, TW + 2, 1, P("stone", 2))
 		var full: bool = not (slots[i] as Dictionary).is_empty()
-		meter_h(x1 + 3, 240, TW - 6, float(slots[i].v) if full else 0.0, float(wants[i]) - band, float(wants[i]) + band, "")
-		if not full: R(x1 + 2, 239, TW - 4, 14, Color(P("shadow", 0), 0.55))
+		meter_h(x1 + 3, 208, TW - 6, float(slots[i].v) if full else 0.0, float(wants[i]) - band, float(wants[i]) + band, "")
+		if not full: R(x1 + 2, 207, TW - 4, 14, Color(P("shadow", 0), 0.55))
 		elif open and absf(float(slots[i].v) - float(wants[i])) <= band and not (i < 2 and not (slots[i + 1] as Dictionary).is_empty()):
 			var k2 := absf(sin(age * 5.0)); R(x1 - 6, 181, TW + 12, 2, Color(P("gold", 4), 0.5 + 0.5 * k2)); R(x1 - 6, 224, TW + 12, 2, Color(P("gold", 4), 0.5 + 0.5 * k2))
 			R(x1 - 6, 181, 2, 45, Color(P("gold", 4), 0.5 + 0.5 * k2)); R(x1 + TW + 4, 181, 2, 45, Color(P("gold", 4), 0.5 + 0.5 * k2))   # take this one on: a gold frame round the trough
@@ -165,9 +166,9 @@ func paint() -> void:
 	for n in batch:
 		var t := clampf(sheets - float(n), 0.0, 1.0)
 		if t <= 0.0: continue
-		var y := lerpf(CHEST.position.y + 2.0, 160.0 - n * 9.0, smoothstep(0.0, 1.0, t)); paperm(CHEST.position.x + 3, y, CHEST.size.x - 6, 5, 3)
-	for n2 in batch:                                                      # a pip for every batch, lit as it reaches the vat
-		var pc := Vector2(CHEST.get_center().x - (batch - 1) * 6.0 + n2 * 12.0, CHEST.end.y + 8.0)
+		var y := lerpf(CHEST.position.y + 2.0, 164.0 - n * 7.0, smoothstep(0.0, 1.0, t)); paperm(CHEST.position.x + 3, y, CHEST.size.x - 6, 5, 3)
+	for n2 in loads:                                                      # a pip for every load, lit as it reaches the vat
+		var pc := Vector2(CHEST.get_center().x - (loads - 1) * 6.0 + n2 * 12.0, CHEST.end.y + 8.0)
 		ballm(pc.x, pc.y, 3, "leaf" if n2 < done else "stone", 4 if n2 < done else 1)
 	for f in fly:                                                         # a batch in the ladle
 		var a2 := spot(int(f.from)) + Vector2(0, -26); var b2 := spot(int(f.to)) + Vector2(0, -26); var t2 := smoothstep(0.0, 1.0, float(f.t)); var p := a2.lerp(b2, t2) + Vector2(0, -sin(t2 * PI) * 40.0)

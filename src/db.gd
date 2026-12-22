@@ -820,18 +820,28 @@ const CRAFT_BACK := [0.0, 0.15, 0.3]
 const MODEL_WORDS := ["", "Plain", "Sturdy", "Master's"]                                # for stations off the line: three models
 ## How each model is worked by hand, in a line: what you are told when you think of buying it. Every model is a different machine, and a different piece of work.
 const MODEL_WORK := {
-	"paper_mill": ["Dip the frame, lift it, and rock it level.", "A hoist lifts and levels the sheet. You time the dip.", "Water-driven stampers beat rags. Move each batch on in time. 2 batches.", "A roll beats the pulp. Set how hard it presses. 3 batches.", "Pulp runs onto a moving wire. Set the weight, cut the sheets. 4 batches."],
-	"ink_vat": ["Crush the pigment, stir to the right color, and bottle it.", "Grind the paste smooth on the slab, then scrape it into the jar.", "A cranked mill that can't spill. Turn and watch the color. 2 batches.", "Two steel rolls, three passes. Set the gap for each. 2 batches.", "Three rolls, one pass. Set two gaps and pull the lever. 3 batches."],
-	"card_press": ["Ink each plate, lay the sheet, and pull once per color.", "All colors in one pull. Ink, crank the bed in, and pull.", "Inks and opens by itself. Feed a card each time it opens. 2 runs.", "Lay a sheet and turn the wheel at a steady pace. 2 runs.", "Prints from a roll in one pass. Set the ink keys and start. 3 runs."],
+	"paper_mill": ["Dip the frame, lift it, and rock it level.", "A hoist lifts and levels the sheet. You time the dip.", "Water-driven stampers beat rags. Move each load on in time. 4 batches.", "A roll beats the pulp. Set how hard it presses. 5 batches.", "Pulp runs onto a moving wire. Set the weight, cut the sheets. 6 batches."],
+	"ink_vat": ["Crush the pigment, stir to the right color, and bottle it.", "Grind the paste smooth on the slab, then scrape it into the jar.", "A cranked mill that can't spill. Turn and watch the color. 2 batches.", "Two steel rolls, three passes. Set the gap for each. 4 batches.", "Three rolls, one pass. Hold them fast without overheating. 5 batches."],
+	"card_press": ["Ink each plate, lay the sheet, and pull once per color.", "All colors in one pull. Ink, crank the bed in, and pull.", "Inks and opens by itself. Feed a card each time it opens. 2 runs.", "Lay a sheet and turn the wheel at a steady pace. 2 runs.", "Prints from a roll. Run it fast and keep every ink in the green. 3 runs."],
 	"card_cutter": ["Follow each cut line with the knife.", "A guide lines up each cut. Push the sheet to it and pull the blade.", "Cuts a whole stack. Square it up, then pull the lever in one go. 2 runs.", "Moves the stack for you. Set the clamp and pull the clutch. 3 runs.", "A die cuts three rounded cards at once. Line up and stamp. 4 runs."],
-	"alchemist": ["Pour each ingredient by hand, up to its mark.", "Each pump adds one measure. Count them.", "Everything pours at once. Shut each tap at its mark."], "kitchen": ["Cut, knead or mash, then cook over an open hearth. Watch the heat.", "An iron range: steadier heat than a hearth.", "A steel range: answers the dial fast and holds its heat."],      # 0.88.0: the kitchen cooks the recipe now, not pours it
-	"pack_sealer": ["Seal each edge by hand at a steady speed.", "A belt carries the pack under the jaws. Click to stamp each seam.", "Wraps and seals by itself. Just drop the cards in."],
-	"smelter": ["Pump the bellows to hold the heat, then skim off the slag."], "tannery": ["Scrape the hide clean in steady strokes, then lace it into the frame."], "loom": ["Pass the shuttle, then pack each row with the beater."],
-	"sleeve_cutter": CUT_WORK, "binder_bench": CUT_WORK, "mat_loom": CUT_WORK, "workshop": CUT_WORK}
+	"alchemist": ["Pour each ingredient by hand, up to its mark.", "Each pump adds one measure. Count them.", "Everything pours at once. Shut each tap at its mark."], "kitchen": ["Cut, knead or mash, then cook over an open hearth. Watch the heat.", "An iron range: steadier heat than a hearth. 2 meals at a time.", "A steel range: answers the dial fast and holds its heat. 3 meals."],      # 0.88.0: the kitchen cooks the recipe now, not pours it
+	"pack_sealer": ["Seal each edge by hand at a steady speed.", "A belt carries packs under the jaws. Click to stamp each seam. 2 packs.", "Wraps and seals by itself. Drop the cards into each pocket. 3 packs."],
+	"smelter": ["Pump the bellows to hold the heat, then skim off the slag.", "A bigger crucible pours 2 batches at a time.", "The biggest crucible pours 3 batches at a time."],
+	"tannery": ["Scrape the hide clean in steady strokes, then lace it into the frame.", "A wider frame does 2 batches of leather at a time.", "The widest frame does 3 batches of leather at a time."],
+	"loom": ["Pass the shuttle, then pack each row with the beater.", "A wider loom weaves 2 batches of cloth at a time.", "The widest loom weaves 3 batches of cloth at a time."],
+	# 1.7.1: the three goods stations each have work of their own (they all used to cut)
+	"sleeve_cutter": ["Press the hot bar until the film turns clear, then lift it.", "A foot press seals two seams at once. 2 batches.", "The film feeds itself through hot rollers. Keep the heat right. 3 batches."],
+	"binder_bench": ["Punch the holes along the line, then stitch the cover.", "A stitching wheel spaces the holes. Keep a steady hand. 2 batches.", "A treadle machine sews the cover. Steer it round the corners. 3 batches."],
+	"mat_loom": ["Lift the threads the pattern asks for, then throw the shuttle.", "Pedals lift the threads. Press the right one each row. 2 batches.", "Punched cards set the pattern. Keep time with the loom. 3 batches."],
+	"workshop": CUT_WORK}
 const CUT_WORK := ["Follow each cut line with the knife.", "A guide lines up each cut. Push the sheet to it and pull the blade.", "Cuts a whole stack. Square it up, then pull the lever in one go."]
 ## How many runs' worth one piece of hand work turns out on each model: the better machines do more at a time.
 const MODEL_FIRST := {"card_cutter": 2}     # 1.5.0: a station that starts above its first model: a new Card Cutter is a Board Shear (cutting by hand along dotted lines is gone)
-const MODEL_BATCH := {"paper_mill": [1, 1, 2, 3, 4], "ink_vat": [1, 1, 2, 2, 3], "card_press": [1, 1, 2, 2, 3], "card_cutter": [1, 1, 2, 3, 4]}
+const MODEL_BATCH := {"paper_mill": [1, 1, 4, 5, 6], "ink_vat": [1, 1, 2, 4, 5], "card_press": [1, 1, 2, 2, 3], "card_cutter": [1, 1, 2, 3, 4],
+	"smelter": [1, 2, 3], "tannery": [1, 2, 3], "loom": [1, 2, 3], "kitchen": [1, 2, 3], "sleeve_cutter": [1, 2, 3], "binder_bench": [1, 2, 3], "mat_loom": [1, 2, 3], "pack_sealer": [1, 2, 3]}      # 1.7.1: every better machine turns out more by hand than the one before it (checked: _faster171)
+## 1.7.1: great work in a row pays extra: [pieces in a row, the share of the work given on top]. A perfect piece (PERFECT or better) counts as two.
+const STREAK := [[3, 0.1], [6, 0.2], [10, 0.3]]
+const PERFECT := 0.98
 const TIER_SPEED := [1.0, 1.0, 1.5, 2.2, 3.2, 4.5]
 const TIER_USE := [1.0, 1.0, 1.0, 1.5, 2.0, 2.5]                                         # a finer machine eats more for each thing it makes
 const TIER_GOLD := [0, 200, 900, 3200, 11000]                                             # what the next model costs, by the one you have

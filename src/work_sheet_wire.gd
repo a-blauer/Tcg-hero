@@ -12,7 +12,7 @@ const DIAL := Vector2(96, 90)
 const WY := 166.0                              # the top of the wire, and of the table
 const KNIFE := 292.0                           # where the knife comes down on the table
 const SHEET := 70.0                            # a sheet's length: the mark is this far past the knife
-const SPEED := 80.0
+const SPEED := 92.0
 const AT_TABLE := 261.5                        # how far along the machine the table starts, and the knife is
 const AT_KNIFE := 315.5
 var flow := 0.0                 # how far the slice is open, 0 to 1
@@ -29,7 +29,7 @@ var drips := []
 var puffs := []
 
 func begin() -> void:
-	view = "side"; batch = maxi(4, batch); steps = ["Set the flow so the weight is in the green", "Cut each sheet at the gold mark"]; hint = "Drag the flow lever until the weight is in the green."
+	view = "side"; steps = ["Set the flow so the weight is in the green", "Cut each sheet at the gold mark"]; hint = "Drag the flow lever until the weight is in the green."
 	tool_note = "Makes paper in one strip, %d sheets at a time." % batch
 	want = rng.randf_range(0.45, 0.75); band = 0.08 * ease
 	if last_piece.has("flow"):                                    # 0.95.0: the flow lever stays where it was, the stuff in the chest drifts a little, and the strip keeps coming
@@ -60,11 +60,11 @@ func press(p: Vector2) -> void:
 	if cut >= batch or chop > 0.0 or not Rect2(214, 60, 182, 236).has_point(p): return
 	chop = 0.001; Sfx.play("snip", 0.6)
 	if run < AT_KNIFE + 8.0: pop("Nothing under the knife yet", Vector2(KNIFE, 92), GOLD); return
-	var err := edge_x() - (KNIFE + SHEET); _cut(near(err, 0.0, 3.0 * ease, 14.0), err)
+	var err := edge_x() - (KNIFE + SHEET); _cut(near(err, 0.0, 3.6 * ease, 15.0), err)
 func _cut(q: float, err: float) -> void:
 	sum += q; cut += 1; gone.append({"x": KNIFE, "w": edge_x() - KNIFE, "t": 0.0}); run = AT_KNIFE
 	word(q, "On the mark", "Near the mark", "Cut short" if err < 0.0 else "Cut long", Vector2(KNIFE + 34.0, 140))
-	if cut >= batch: mark("Weight", near(flow, want, band, band * 3.0)); mark("Cutting", sum / float(batch)); hint = "Done. %d sheets cut and stacked." % batch; wrap_up(1.1)
+	if cut >= batch: mark("Weight", near(flow, want, band, band * 3.0)); mark("Cutting", sum / float(batch)); hint = "Done. %d sheets cut and stacked." % batch; wrap_up(0.4)
 func release(_p: Vector2) -> void:
 	if not on_lever: return
 	on_lever = false
@@ -146,14 +146,14 @@ func paint() -> void:
 	var mx := KNIFE + SHEET; R(mx - 1, WY + 2, 3, 9, P("gold", 0)); R(mx, WY + 2, 1, 9, P("gold", 4)); poly(PackedVector2Array([Vector2(mx - 6, WY + 20), Vector2(mx + 7, WY + 20), Vector2(mx + 0.5, WY + 12)]), P("gold", 4)); R(mx - 6, WY + 20, 13, 1, P("gold", 1))
 	if locked and run > AT_TABLE:
 		var ex := minf(edge_x(), 402.0); R(238, WY - 1, ex - 238.0, 3, P("ui_paper", 3)); R(238, WY - 1, ex - 238.0, 1, P("ui_paper", 4)); R(238, WY + 1, ex - 238.0, 1, P("ui_paper", 1))
-		if cut < batch and run > AT_KNIFE: R(ex - 1, WY - 4, 2, 7, P("ink", 1) if absf(ex - mx) > 3.0 * ease else P("leaf", 4))
+		if cut < batch and run > AT_KNIFE: R(ex - 1, WY - 4, 2, 7, P("ink", 1) if absf(ex - mx) > 3.6 * ease else P("leaf", 4))
 	for s2 in gone:                                                           # a cut sheet, lifted off to the rack
 		var t := smoothstep(0.0, 1.0, float(s2.t)); var a := Vector2(float(s2.x), WY - 1.0); var b := Vector2(306, 94.0 - (cut - 1) * 4.0); var q := a.lerp(b, t) + Vector2(0, -sin(t * PI) * 10.0); paperm(q.x, q.y, lerpf(float(s2.w), SHEET + 2.0, t), 4, 3)
 	# the knife: a heavy blade in a steel frame over the table, brought down by a click
 	var ky := 126.0 + 30.0 * sin(clampf(chop, 0.0, 1.0) * PI)
 	spr("web_knife_frame", 0, 0); cylv(KNIFE - 1, 106, 4, ky - 122.0, "steel", 4)      # 0.92.9: drawn: its stand, and the carriage that rides down it
 	spr("web_knife", KNIFE - 10, ky - 17.0)
-	if locked and cut < batch and run > AT_KNIFE and absf(edge_x() - mx) <= 3.0 * ease: cue_ring(Vector2(KNIFE + 1, ky - 6.0), 12.0)
+	if locked and cut < batch and run > AT_KNIFE and absf(edge_x() - mx) <= 3.6 * ease: cue_ring(Vector2(KNIFE + 1, ky - 6.0), 12.0)
 	# the flow box on its stand, the pulp in it, and the slice lever on its face
 	blk(4, BOX.end.y, 36, bench - BOX.end.y, "steel", 2); R(8, BOX.end.y + 6, 28, bench - BOX.end.y - 12.0, Color(P("shadow", 0), 0.3))
 	blk(BOX.position.x, BOX.position.y, BOX.size.x, BOX.size.y, "steel", 3); R(BOX.position.x + 3, BOX.position.y + 3, BOX.size.x - 6, 6, P("ui_paper", 2)); R(BOX.position.x + 3, BOX.position.y + 3, BOX.size.x - 6, 1, P("ui_paper", 4))

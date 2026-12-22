@@ -1060,7 +1060,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171"]
+const TAIL := ["_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -2179,14 +2179,14 @@ func _quickfix() -> void:
 	r5b.up(); check(rigid8, "the pump handle swings on its pivot and never changes length")
 	for i8 in 60: r5b.tick(0.016)
 	check(r5b.scores.size() >= 1 and float(r5b.scores[0][1]) < 0.3, "a stroke too many puts it over the mark (%s)" % str(r5b.scores))
-	open8.call("crimp", {}); await wait(0.2); var r6 = hud.window.game
+	open8.call("crimp", {"packs": 1}); await wait(0.2); var r6 = hud.window.game
 	for s8 in 2:
 		for i8 in 2000:
 			if absf(r6.seam_x(s8) - r6.JX) <= 1.0: break
 			r6.tick(0.016)
 		r6.down(Vector2(100, 100)); r6.up()
 	check(r6.scores.size() == 2 and float(r6.scores[0][1]) > 0.9 and float(r6.scores[1][1]) > 0.9 and r6.sealed == [true, true] and r6.ending >= 0.0 and r6.dents == 0, "the belt sealer: a stamp as each end of the pack passes under the jaws seals it (%s)" % str(r6.scores))
-	open8.call("crimp", {}); await wait(0.2); var r6b = hud.window.game
+	open8.call("crimp", {"packs": 1}); await wait(0.2); var r6b = hud.window.game
 	for i8 in 3000:
 		if r6b.px + r6b.PL / 2.0 >= r6b.JX: break
 		r6b.tick(0.016)
@@ -2843,7 +2843,7 @@ func _plain_ui() -> void:
 	check(int(G.paper_use(vat_c).fiber) == fib_c - 1 and G.ink_yield("woad", mill_c) == yld_c + 1, "perks change the work itself: a sheet takes %d fiber instead of %d, a woad leaf gives %d ink instead of %d" % [fib_c - 1, fib_c, yld_c + 1, yld_c])
 	hud.close_window(false); hud.open(WorkWindow.new(hud, vat_c, {"title": "Paper Vat", "game": "sheet", "uses": {}, "makes": {}, "make": func(_g: int) -> String: return "a sheet"})); await wait(0.2)
 	var xp_c: int = int(G.prof("paper").xp); hud.window.game.settle(1.0); await wait(0.2)
-	check(int(G.prof("paper").xp) == xp_c + int(DB.PROF_XP[2]) and G.prof_level("ink") == 1, "work done by hand at a bench teaches its own profession and no other (+%d papermaking)" % (int(G.prof("paper").xp) - xp_c)); hud.close_window(false)
+	check(int(G.prof("paper").xp) == xp_c + 2 * int(DB.PROF_XP[2]) and G.prof_level("ink") == 1, "work done by hand at a bench teaches its own profession and no other, a perfect piece twice as much (+%d papermaking)" % (int(G.prof("paper").xp) - xp_c)); hud.close_window(false)
 	hud.open(ProfWindow.new(hud, "print")); await wait(0.3); fit("professions, printing")
 	check(_texts(hud.window, []).has("Well-loaded roller") and _texts(hud.window, []).has("Chosen") and _button(hud.window, "Choose") == null and InputMap.has_action("profs"), "the Professions window shows each one's level, its two forks and what you chose")
 	hud.window.prof_sel = "charisma"; hud.window.rebuild(); await settle(hud.window, 0.25); fit("professions, charisma"); hud.close_window(false)
@@ -3031,12 +3031,12 @@ func _machines() -> void:
 		for lv_m in range(1, 6):
 			var gm: WorkGame = WorkWindow.bench(kinds_m[ty_m], {"uid": -92, "type": ty_m, "lvl": lv_m}); names_m[gm.get_script().get_global_name()] = true; gm.free()
 		own_m[ty_m] = names_m.size()
-	for ty2_m in [["alchemist", "pour"], ["pack_sealer", "crimp"], ["sleeve_cutter", "cut"]]:
+	for ty2_m in [["alchemist", "pour"], ["pack_sealer", "crimp"], ["sleeve_cutter", "film"], ["binder_bench", "bind"], ["mat_loom", "mat"]]:
 		var names2_m := {}
 		for lv_m in range(1, 4):
 			var gm2: WorkGame = WorkWindow.bench(ty2_m[1], {"uid": -92, "type": ty2_m[0], "lvl": lv_m}); names2_m[gm2.get_script().get_global_name()] = true; gm2.free()
 		own_m[ty2_m[0]] = names2_m.size()
-	check(own_m == {"paper_mill": 5, "ink_vat": 5, "card_press": 5, "card_cutter": 4, "alchemist": 3, "pack_sealer": 3, "sleeve_cutter": 3}, "every model of every station is worked in its own way: five machines on the paper vat, ink mill and press, four on the card cutter (1.5.0: it starts at the board shear), three on the others (%s)" % str(own_m))
+	check(own_m == {"paper_mill": 5, "ink_vat": 5, "card_press": 5, "card_cutter": 4, "alchemist": 3, "pack_sealer": 3, "sleeve_cutter": 3, "binder_bench": 3, "mat_loom": 3}, "every model of every station is worked in its own way: five machines on the paper vat, ink mill and press, four on the card cutter (1.5.0: it starts at the board shear), three on the others (%s)" % str(own_m))
 	var told_m := true
 	for ty3_m in DB.MODEL_WORK:
 		for line_m in DB.MODEL_WORK[ty3_m]:
@@ -3076,10 +3076,10 @@ func _machines() -> void:
 			"ink_vat": return {"title": Jobs.title(st), "game": "stir", "uses": {"scale": 1}, "makes": {"gilt_leaf": 2}, "opts": {"kind": "berries", "dark": DB.INK_COL["ink_m"], "bit": Color("e06a9a")}, "note": "Good work makes twice the ink. Great work makes twice the ink, one grade better."}
 			"card_press": return {"title": Jobs.title(st), "game": "press", "uses": {}, "makes": {}, "opts": {"cards": demo_m.slice(0, nn), "inks": ["ink_c", "ink_m", "ink_y", "ink_k"]}, "note": "One run prints up to %d proofs. Good work prints them half a grade better than this press does on its own. Great work prints them a full grade better." % nn, "can": func() -> bool: return true, "make": func(_g: int) -> String: return "%d printed sheets, ready to cut" % nn}
 			"card_cutter": return {"title": Jobs.title(st), "game": "cut", "uses": {}, "makes": {}, "opts": {"stuff": "cards", "cards": demo_m.slice(0, nn)}, "note": "One run cuts up to %d cards. Good work cuts them half a grade better than this table does on its own. Great work cuts them a full grade better." % nn, "can": func() -> bool: return true, "make": func(_g: int) -> String: return "%d cards: plain dew slime, plain meadow hopper, plain bramble hen" % nn}
-			"sleeve_cutter": return {"title": Jobs.title(st), "game": "cut", "uses": {"scale": 1}, "makes": {"gilt_leaf": 1}, "opts": {"stuff": "film"}}
+			"sleeve_cutter", "binder_bench", "mat_loom": return {"title": Jobs.title(st), "game": {"sleeve_cutter": "film", "binder_bench": "bind", "mat_loom": "mat"}[ty], "uses": {"scale": 1}, "makes": {"gilt_leaf": 1}, "opts": {}}
 			"alchemist": return {"title": Jobs.title(st), "game": "pour", "uses": {"scale": 1}, "makes": {"gilt_leaf": 1}, "opts": {"pours": 3, "colours": [Color("6ac06a"), Color("8a5ad0"), Color("d05a6a")]}}
 		return {"title": Jobs.title(st), "game": "crimp", "uses": {}, "makes": {}, "opts": {}, "can": func() -> bool: return true, "make": func(_g: int) -> String: return "a booster pack"}
-	for one_m in [["ink_vat", 2], ["ink_vat", 4], ["ink_vat", 5], ["card_press", 2], ["card_press", 3], ["card_press", 4], ["card_press", 5], ["card_cutter", 3], ["card_cutter", 4], ["card_cutter", 5], ["sleeve_cutter", 3], ["alchemist", 3], ["pack_sealer", 3]]:
+	for one_m in [["ink_vat", 2], ["ink_vat", 4], ["ink_vat", 5], ["card_press", 2], ["card_press", 3], ["card_press", 4], ["card_press", 5], ["card_cutter", 3], ["card_cutter", 4], ["card_cutter", 5], ["sleeve_cutter", 1], ["sleeve_cutter", 2], ["sleeve_cutter", 3], ["binder_bench", 1], ["binder_bench", 2], ["binder_bench", 3], ["mat_loom", 1], ["mat_loom", 2], ["mat_loom", 3], ["alchemist", 3], ["pack_sealer", 3]]:
 		var st2_m := {"uid": -93, "type": one_m[0], "lvl": one_m[1]}; var res_m := []
 		for good2_m in [true, false]:
 			G.state.items["scale"] = 9; var job2_m: Dictionary = mk_m.call(one_m[0], one_m[1])
@@ -3104,7 +3104,7 @@ func _machines() -> void:
 		var il0_m: int = int(ink_m.lvl); ink_m.lvl = 5; rich(); var pig_m := G.mill_pick(ink_m)
 		if pig_m != "":
 			var jb_m: Dictionary = Jobs.ink(ink_m, pig_m); var key_m := String(DB.PIGMENT[pig_m][0]); G.state.items[key_m] = 0; var i0_m: int = G.count(key_m); var p0_m: int = G.count(pig_m); var said_m := String(jb_m.make.call(2))
-			check(int(jb_m.uses[pig_m]) == 3 and p0_m - G.count(pig_m) == 3 and G.count(key_m) - i0_m == 3 * 3 * G.ink_yield(pig_m, ink_m) and said_m != "", "the Triple Roll Mill grinds three batches at a time: three pigment in, three triple yields out (%s)" % said_m)
+			check(int(jb_m.uses[pig_m]) == 5 and p0_m - G.count(pig_m) == 5 and G.count(key_m) - i0_m == 5 * 3 * G.ink_yield(pig_m, ink_m) and said_m != "", "the Triple Roll Mill grinds five batches at a time: five pigment in, five triple yields out (%s)" % said_m)
 		ink_m.lvl = il0_m
 	# the work goes on by itself: no Again to click, a way to stop, and it ends when the stock does
 	vat_m.lvl = 1; rich(); G.state.items["fiber"] = int(G.paper_use(vat_m).fiber) * 2; G.state.items["paper"] = 0
@@ -8773,11 +8773,11 @@ func _stations92() -> void:
 	check(said_s92.is_empty(), "no bench writes what to do on the bench itself: a ring, an arrow or a glow shows it, and the plate over the bench says it once (%s)" % ", ".join(said_s92))
 	# every model of every station is a machine of its own (32 benches), each drawn by its own script
 	var kinds_s92 := {}
-	for kind in ["sheet", "stir", "press", "cut", "pour", "crimp", "smelt", "tan", "weave", "forge", "cook", "restore"]:
+	for kind in ["sheet", "stir", "press", "cut", "pour", "crimp", "film", "bind", "mat", "smelt", "tan", "weave", "forge", "cook", "restore"]:
 		for t in range(1, 6):
 			var g2_s92 := WorkWindow.bench(kind, {"lvl": t, "type": "card_cutter"}); kinds_s92[g2_s92.get_script()] = true; g2_s92.free()
 	var g3_s92 := WorkWindow.bench("cut", {"lvl": 1, "type": "sleeve_cutter"}); kinds_s92[g3_s92.get_script()] = true; g3_s92.free()      # the knife and rule: the sleeve cutter's first model still (1.5.0: not the card cutter's)
-	check(kinds_s92.size() == 32, "every model of every station has a bench of its own (%d benches)" % kinds_s92.size())
+	check(kinds_s92.size() == 41, "every model of every station has a bench of its own (%d benches)" % kinds_s92.size())
 	# what a frame of each bench costs to draw: printed, so it can be watched; the check only catches a bench gone badly wrong
 	var cards_s92: Array = []
 	for sp_s92 in DB.species:
@@ -11097,6 +11097,50 @@ func _host160() -> void:
 	check(out_n == 1 and old_d == [0, int(a3.uid), int(a2.uid), int(a4.uid), 0], "an older save's deck with three rarities of one creature keeps the best two (%s)" % str(old_d))
 	for c in [a1, a2, a3, a4]: G.state.cards.erase(c)
 	G.state.erase("host"); G.state.erase("host_next"); G.state["event_day"] = -99; G.state.time = tk; G.state.day = dk; G.state["rep"] = rep_k; G.state.player["deck"] = deck_k; G.deck_sync(); G.state["tour_best"] = best_k; w.town.snack_roll = -1.0
+
+func _benches172() -> void:
+	# ---- 1.7.1: the work by hand: every better machine is faster, great work in a row pays, and a big machine works down to the last batch (suffix _b172)
+	var hud = main.hud; hud.close_window(false); know_plans(); var slow_b172 := []; var told_b172 := []; var cards_b172: Array = []
+	for sp in DB.species:
+		if cards_b172.size() < 12: cards_b172.append(G.make_inst(sp, 1, 1.0))
+	for row in [["paper_mill", "sheet", 5], ["ink_vat", "stir", 5], ["card_press", "press", 5], ["card_cutter", "cut", 5], ["alchemist", "pour", 3], ["pack_sealer", "crimp", 3], ["sleeve_cutter", "film", 3], ["binder_bench", "bind", 3], ["mat_loom", "mat", 3]]:
+		var last_r := 0.0
+		for lv in range(G.first_model(row[0]), int(row[2]) + 1):
+			var st := {"uid": -92, "type": row[0], "lvl": lv}; var nb: int = G.batch(st); var c := {}; var secs := 0.0
+			for piece in 2:                                              # the second piece is the one timed: the machine is running by then, as it is for most of a sitting
+				var g: WorkGame = WorkWindow.bench(row[1], st); g.last_piece = c; g.rng.seed = 7 + lv
+				g.opts = {"cards": cards_b172.slice(0, DB.RUN * nb), "inks": ["ink_c", "ink_m", "ink_y", "ink_k"] if lv > 1 else ["ink_m", "ink_y", "ink_k"], "stuff": "cards", "pours": 3, "colours": [Color.RED, Color.GREEN, Color.BLUE], "kind": "berries", "packs": nb}
+				hud.root.add_child(g); g.rng.seed = 7 + lv; g.set_process(false); var q: float = await BenchBot.run(g, true); secs = g.age + (0.02 if g.runs_on else 0.2); g.leave(c); g.queue_free()
+				if q < 0.9 and not (row[0] == "alchemist" and lv == 1): told_b172.append("%s %d marked %.2f" % [row[0], lv, q])
+			var r := float(nb) / secs; print("B172 %s %d: %d in %.1f s, %.2f a second" % [row[0], lv, nb, secs, r])
+			if r < last_r * 1.03: slow_b172.append("%s %d: %.2f a second after %.2f" % [row[0], lv, r, last_r])
+			last_r = r
+	check(slow_b172.is_empty() and told_b172.is_empty(), "by hand, every better machine turns out more a second than the one before it, and a steady hand does great work on all of them (%s %s)" % [", ".join(slow_b172), ", ".join(told_b172)])
+	# a streak: nothing for two, a tenth on top from the third, kept in parts until it comes to a whole thing; a perfect piece counts as two; anything less than great ends it
+	hud.close_window(false); rich(); var mill = null
+	for b in G.state.buildings:
+		if String(b.type) == "paper_mill": mill = b
+	if mill == null: check(false, "there is a paper station to work"); return
+	var lv0: int = int(mill.lvl); mill.lvl = 3; var perks0: Array = ((G.state.player as Dictionary).get("prof_perks", []) as Array).duplicate(); G.state.player["prof_perks"] = []
+	for h in G.state.crew: h["post"] = ""
+	G.state.items["fiber"] = 500; G.state.items["paper"] = 0; hud.open(WorkWindow.new(hud, mill, Jobs.for_station(mill))); await wait(0.1); var ww = hud.window; var made := []
+	for q in [0.95, 0.95, 0.95, 0.99, 0.95, 0.8, 0.95]:
+		var p0: int = G.count("paper"); ww.game.settle(q); made.append([ww.streak, G.count("paper") - p0]); fit("a streak on the ticket"); await until(func(): return ww.next_t < 0.0 and not ww.game.over, 3.0)
+	check(made == [[1, 12], [2, 12], [3, 13], [5, 13], [6, 14], [0, 8], [1, 12]], "great work in a row pays a tenth on top from the third piece and a fifth from the sixth (parts of a sheet are kept toward the next), a perfect piece counts as two, and a lesser one ends it (%s)" % str(made))
+	# the last few batches: with stuff for six and a machine that takes four, it does four and then two
+	hud.close_window(false); G.state.items["fiber"] = int(G.paper_use(mill).fiber) * 6; hud.open(WorkWindow.new(hud, mill, Jobs.for_station(mill))); await wait(0.1); ww = hud.window; ww.game.settle(0.95)
+	await until(func(): return ww.next_t < 0.0 and not ww.game.over, 3.0); var two: int = int(ww.job.makes.get("paper", 0)); ww.game.settle(0.95); await wait(0.1)
+	check(two == 2 and ww.out and G.count("fiber") == 0, "a big machine goes on down to the last batch there is stuff for (%d batches in the last piece, %d fiber left)" % [two, G.count("fiber")])
+	hud.close_window(false); mill.lvl = lv0; G.state.player["prof_perks"] = perks0
+	# packs in a row
+	var seal_st := {"uid": -92, "type": "pack_sealer", "lvl": 3}
+	var keep_cards: Array = (G.state.cards as Array).duplicate()
+	for i in 21:
+		var ci: Dictionary = G.make_inst(DB.species.keys()[i % 3], 0 if i < 18 else 2, 1.0); ci["uid"] = G.uid(); ci["stall"] = false; G.state.cards.append(ci)
+	var n0: int = G.boosters().size(); var can_n: int = clampi(G.packs_possible(), 0, 3); var jb: Dictionary = Jobs.seal(seal_st)
+	if can_n > 0: jb.make.call(2)
+	check(int(jb.opts.packs) == maxi(1, can_n) and G.boosters().size() == n0 + can_n, "the last pack sealer seals as many packs in a row as there are cards for, up to three (%d possible)" % can_n)
+	G.state.cards = keep_cards
 
 func _bosses171() -> void:
 	# ---- 1.7.0: thirty-six bosses, each with a fight written for it, a floor to fight on and plans to carry (suffix _bo) ----
