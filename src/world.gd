@@ -95,6 +95,7 @@ var chunk_props := {}
 var prop_at := {}
 var harvested := {}
 var layer_img: Array[Image] = []
+var turf := {}                      # 1.7.0: ground -> its four quarters, for the pieces of land (turf_of)
 var decal_img: Image; var decals := {}      # 0.83.0: small marks baked into each zone's ground
 var rim_img: Array[Image] = []
 var mask_fill: Image
@@ -1470,7 +1471,7 @@ static func tone_table() -> Image:
 	var img := Image.create(1024, 512, false, Image.FORMAT_RGBA8)
 	var pj = JSON.parse_string(FileAccess.get_file_as_string("res://data/palette.json"))
 	if not pj is Dictionary: return img
-	for rk in TONE_RAMPS:
+	for rk in TONE_RAMPS + TONE_RAMPS.map(func(q): return q + "_h"):      # and the half steps between (1.7.0)
 		var ramp: Array = pj.ramps.get(rk, [])
 		for st in ramp.size():
 			var c := Color(String(ramp[st])); var r8 := int(round(c.r * 255.0)); var g8 := int(round(c.g * 255.0)); var b8 := int(round(c.b * 255.0))
@@ -1542,6 +1543,17 @@ func _prepare_images(gimg: Image) -> void:
 		var apc = DB.ground_apron.get(DB.ground_order[g])                 # 0.92.0 round 2
 		if apc != null and mask_apron != null:
 			var ai := Image.create(272, 272, false, Image.FORMAT_RGBA8); ai.fill(Color(String(apc))); apron_img[g] = ai
+	var tj = JSON.parse_string(FileAccess.get_file_as_string("res://data/turf.json"))      # 1.7.0: the natural grounds, painted (art171_ground.py): pieces 512 px wide, so no repeat shows on screen
+	if tj is Dictionary and int(tj.get("size", 0)) == 512:
+		var ti: Image = DB.t("world/turf").get_image(); ti.convert(Image.FORMAT_RGBA8)
+		for nm in tj.at:
+			var o := Vector2i(int(tj.at[nm][0]), int(tj.at[nm][1])) * 512; var four := []
+			for q in 4:
+				var pi := Image.create(272, 272, false, Image.FORMAT_RGBA8); var from := Vector2i(q % 2, q / 2) * 256 - Vector2i(8, 8)
+				for a in 3:
+					for b in 3: pi.blit_rect(ti, Rect2i(o, Vector2i(512, 512)), Vector2i(a - 1, b - 1) * 512 - from)
+				four.append(pi)
+			turf[int(gi[nm])] = four
 
 # ------------------------------------------------------------------ tiles and collision
 func tile_of(p: Vector2) -> Vector2i: return Vector2i(int(floor(p.x / T)), int(floor(p.y / T)))
@@ -1577,6 +1589,11 @@ func ability_slot(c) -> bool:
 	for o in creatures:
 		if is_instance_valid(o) and o != c and not o.is_boss and (o.loud() or (o.state == Creature.S_ATTACK and not o.atk_kind in ["bite", "sting", "spit"])) and o.position.distance_to(player.position) < 220.0: busy += 1
 	return busy < cap
+
+func turf_of(l: int, k: Vector2i) -> Image:
+	## The picture of a ground for one piece of the land.
+	return turf[l][posmod(k.x, 2) + 2 * posmod(k.y, 2)] if turf.has(l) else layer_img[l]
+
 func level_at(p: Vector2) -> int:
 	return int(zone.level) if not zone.is_empty() else G.level_of(biome_at(p))
 
@@ -1743,7 +1760,7 @@ func _bake(k: Vector2i) -> void:
 				if c != 15: rim.blit_rect(mask_rim, Rect2i(c * 16, v * 16, 16, 16), Vector2i(i * 16, j * 16))
 				if am != null and c != 15: am.blit_rect(mask_apron, Rect2i(c * 16, v * 16, 16, 16), Vector2i(i * 16, j * 16))
 		if am != null: img.blit_rect_mask(apron_img[l], am, Rect2i(8, 8, 256, 256), Vector2i.ZERO)
-		img.blit_rect_mask(layer_img[l], mask, Rect2i(8, 8, 256, 256), Vector2i.ZERO)
+		img.blit_rect_mask(turf_of(l, k), mask, Rect2i(8, 8, 256, 256), Vector2i.ZERO)
 		if l != rock: img.blit_rect_mask(rim_img[l], rim, Rect2i(8, 8, 256, 256), Vector2i.ZERO)
 	if rock >= 0 and built:                                          # a built place has straight walls: the rock, and the floor right against it, are laid square
 		for j in 16:
@@ -1752,7 +1769,7 @@ func _bake(k: Vector2i) -> void:
 				if not by_rock:
 					for o in [-19, -18, -17, -1, 1, 17, 18, 19]:
 						if g[(j + 1) * 18 + i + 1 + o] == rock: by_rock = true; break
-				if by_rock: img.blit_rect(layer_img[v], Rect2i(8 + i * 16, 8 + j * 16, 16, 16), Vector2i(i * 16, j * 16))
+				if by_rock: img.blit_rect(turf_of(v, k), Rect2i(8 + i * 16, 8 + j * 16, 16, 16), Vector2i(i * 16, j * 16))
 	if ty0 < OH and not decals.is_empty(): _decals(img, tx0, ty0, g)
 	if ty0 < OH and not flats.is_empty():                             # 1.7.0: plowed furrows, painted into the ground itself
 		if flat_img == null:
