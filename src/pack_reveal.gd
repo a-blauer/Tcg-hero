@@ -87,6 +87,7 @@ func _ready() -> void:
 	for i in cards.size():
 		var u := int(cards[i].get("uid", 0)); found.append(G.just_found.has(u)); G.just_found.erase(u)
 		var v := CardView.new(); v.show_card(cards[i]); v.position = _slot(i); v.visible = false; add_child(v); views.append(v); lift.append(0.0)
+	under_sign = Node2D.new(); under_sign.z_index = 2; add_child(under_sign)      # 1.7.0: the bursts, over the cards and beneath what is written over them
 	over = Control.new(); over.mouse_filter = Control.MOUSE_FILTER_IGNORE; over.size = size; over.draw.connect(_draw_over); over.z_index = 3; add_child(over)      # sparks and the flash go over the cards
 	done_btn = UIKit.button("Continue", func(): _finish(), "GoldButton"); done_btn.tooltip_text = "Proofs: print them at the Card Press, then cut them."; done_btn.position = Vector2(320 - 40, 326); done_btn.visible = false; add_child(done_btn)
 	skip_btn = UIKit.button("Reveal all", func(): speed = 7.0; gap = 99.0; skip_btn.visible = false, "Small"); skip_btn.tooltip_text = "Imbue the rest quickly."; skip_btn.position = Vector2(548, 328); skip_btn.visible = cards.size() > 3; add_child(skip_btn)
@@ -157,7 +158,7 @@ func _process(dt: float) -> void:
 			ct += sdt
 			if ct > WIND and not hit and randf() < 0.7:      # it trails light on the way down
 				var col: Color = _ecol(cur); parts.append([_orb_pos(cur) + Vector2(randf_range(-4, 4), randf_range(-6, 0)), Vector2(randf_range(-20, 20), randf_range(-60, -20)), randf_range(0.2, 0.4), col.lerp(Color.WHITE, 0.4), 2.0])
-			if not hit and ct >= WIND + DROP: hit = true; _take(cur)
+			if not hit and ct >= WIND + DROP: hit = true; _take(cur); _strike_fx()
 			if ct >= WIND + DROP + TAKE: made += 1; cur = -1; gap = 0.0
 		else:
 			gap += sdt
@@ -183,8 +184,17 @@ func _orb_pos(i: int) -> Vector2:
 
 func _orb(c: Vector2, r: float, i := 0) -> void:
 	var col: Color = _ecol(i)
-	draw_circle(c, r + 5.0, Color(col.r, col.g, col.b, 0.16)); draw_circle(c, r + 2.0, Color("1a1220")); draw_circle(c, r + 1.0, col.darkened(0.25)); draw_circle(c, r - 1.0, col)
-	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r * 0.62), c + Vector2(r * 0.42, 0), c + Vector2(0, r * 0.62), c + Vector2(-r * 0.42, 0)]), Color(1, 1, 1, 0.85))
+	## 1.7.0: a ball of light in whole pixels: shaded from its lit side, two motes going round it, sparks falling behind it as it drops.
+	var ci := get_canvas_item(); var rp := FxDraw.near_ramp(col); var ph := t * 3.0 + i * 1.7
+	if i == cur and ct > WIND:
+		for k in range(9, 0, -1): var q := c + Vector2(sin(ph * 3.0 + k) * 2.0, -k * 7.0); FxDraw.disc(ci, q, r * (1.0 - k / 10.0), r * (1.0 - k / 10.0), FxDraw.at(rp, 0.75 - k * 0.07))
+	for s in 2:
+		var a := ph + s * PI
+		if sin(a) < 0.0: FxDraw.px(ci, c + Vector2(cos(a) * (r + 6.0), sin(a) * 5.0), FxDraw.at(rp, 0.6), 2)
+	FxDraw.disc(ci, c, r + 2.0, r + 2.0, Color("1a1220")); FxDraw.disc(ci, c, r + 1.0, r + 1.0, FxDraw.at(rp, 0.2)); FxDraw.disc(ci, c + Vector2(-1, -1), r - 1.0, r - 1.0, FxDraw.at(rp, 0.5)); FxDraw.disc(ci, c + Vector2(-2, -2), r * 0.62, r * 0.62, FxDraw.at(rp, 0.78)); FxDraw.disc(ci, c + Vector2(-3, -3), r * 0.28, r * 0.28, Color.WHITE)
+	for s in 2:
+		var a := ph + s * PI
+		if sin(a) >= 0.0: FxDraw.px(ci, c + Vector2(cos(a) * (r + 6.0), sin(a) * 5.0), FxDraw.at(rp, 1.0), 2)
 
 func _blank(p: Vector2, glow: float, i := 0) -> void:
 	## A blank card: the frame is printed, the picture and the words are not there yet (the drawn blank, at its own size).
@@ -193,7 +203,7 @@ func _blank(p: Vector2, glow: float, i := 0) -> void:
 	draw_texture_rect_region(DB.t("ui/cards"), Rect2(p, Vector2(CW, CH)), Rect2(5 * CW, 0, CW, CH))
 	if glow > 0.0:
 		draw_rect(Rect2(p + Vector2(6, 24), Vector2(124, 100)), Color(col.r, col.g, col.b, glow * 0.45))
-		var c := p + Vector2(68, 74); draw_circle(c, minf(glow * 70.0, 46.0), Color(1, 1, 1, glow * 0.35)); draw_circle(c, minf(glow * 40.0, 26.0), Color(1, 1, 1, glow * 0.3))
+		var c := p + Vector2(68, 74); var ci := get_canvas_item(); FxDraw.disc(ci, c, minf(glow * 70.0, 46.0), minf(glow * 70.0, 46.0), Color(1, 1, 1, glow * 0.35)); FxDraw.disc(ci, c, minf(glow * 40.0, 26.0), minf(glow * 40.0, 26.0), Color(1, 1, 1, glow * 0.3))
 
 func _draw() -> void:
 	var f: Font = DB.fonts["Jersey10-Regular"]; var col: Color = _top_col(); var n := cards.size()
@@ -224,9 +234,6 @@ func _draw() -> void:
 		elif made < n: draw_string(f, Vector2(0, 26), "Imbuing card %d of %d" % [mini(made + 1, n), n] if n > 1 else "Imbuing the card", HORIZONTAL_ALIGNMENT_CENTER, 640, 16, Color(1, 1, 1, 0.6))
 
 func _draw_over() -> void:
-	if cur >= 0 and hit:                                             # a ring runs out from where the essence went in
-		var mid: Vector2 = _slot(cur) + Vector2(CW, CH) * Vector2(0.5, 0.33); var q := clampf((ct - WIND - DROP) / TAKE, 0.0, 1.0); var col: Color = _ecol(cur)
-		over.draw_arc(mid, 8.0 + q * CW * 0.7, 0.0, TAU, 40, Color(col.r, col.g, col.b, (1.0 - q) * 0.9).lerp(Color(1, 1, 1, (1.0 - q) * 0.9), 0.5), 2.0)
 	for p in parts: over.draw_rect(Rect2((p[0] - Vector2(p[4], p[4]) / 2.0).round(), Vector2(p[4], p[4])), Color(p[3].r, p[3].g, p[3].b, clampf(p[2] * 2.0, 0.0, 1.0)))
 	var f: Font = DB.fonts["Jersey10-Regular"]
 	for i in found.size():                                           # a card that was a discovery keeps a small NEW tag at its corner
@@ -247,6 +254,14 @@ func _draw_over() -> void:
 		var fs := 24 if sc < 1.12 else 28
 		over.draw_string(f, Vector2(r.position.x, c.y + fs * 0.32), "Discovered!", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs, Color(1.0, 0.95, 0.7, a))
 	if flash > 0.0: over.draw_rect(Rect2(-8, -8, 656, 376), Color(1, 1, 1, flash * 0.55))
+
+var under_sign: Node2D
+func _strike_fx() -> void:
+	## 1.7.0: the essence goes in: a burst in its own colour, and one in the rarity's behind it that grows with how rare the card is; a Mythic goes up in a pillar.
+	var mid: Vector2 = _slot(cur) + Vector2(CW, CH) * Vector2(0.5, 0.33); var v := int(cards[cur].v); var rr: String = ["ice", "rarity_uncommon", "rarity_rare", "rarity_epic", "rarity_mythic"][clampi(v, 0, 4)]
+	FxSheet.play(under_sign, "wave_%d" % [44, 50, 58, 72, 96][clampi(v, 0, 4)], mid, rr); FxSheet.play(under_sign, "burst_big" if v < 2 else "crit_big", mid, FxDraw.near_ramp(_ecol(cur)))
+	if v >= 3: FxSheet.play(under_sign, "pillar", _slot(cur) + Vector2(CW * 0.5, CH - 4.0), rr)
+	for k in v + 1: FxSheet.play(under_sign, "gleam", _slot(cur) + Vector2(randf_range(8, CW - 8), randf_range(10, CH - 10)), "magic_gold", {"wait": 0.25 + k * 0.12})
 
 func _kinds() -> int:
 	var seen := {}

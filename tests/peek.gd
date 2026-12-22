@@ -3276,7 +3276,7 @@ func _ready() -> void:
 		hud.open_menu("Essence"); await wait(0.4); await shot("pack_menu"); hud.close_window()
 		var got := G.imbue_cards(G.state.start_biome, 2, 5); got[4].v = 3
 		hud.open(PackReveal.new(hud, got, G.state.start_biome, 2)); await wait(0.6); await shot("pack_sealed")
-		hud.window._advance(); await wait(0.33); await shot("pack_tear"); await wait(0.12); await shot("pack_take"); await wait(1.2); await shot("pack_dealt")
+		hud.window._advance(); await wait(0.33); await shot("pack_tear"); await wait(0.16); await shot("pack_take"); await wait(1.2); await shot("pack_dealt")
 		hud.window._advance(); await wait(0.35); hud.window._advance(); await wait(0.35); await shot("pack_two")
 		for i in 4: hud.window._advance(); await wait(0.3)
 		await wait(0.2); await shot("pack_last"); await wait(1.0); await shot("pack_done"); hud.close_window()
