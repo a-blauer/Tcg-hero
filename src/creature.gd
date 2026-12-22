@@ -1046,7 +1046,7 @@ func _net_die_now() -> void:
 
 func _death_fx() -> void:
 	## 1.7.0: it goes in a burst and a puff of the ground it stood on, and what was in it rises and comes apart. A boss goes in a pillar of light.
-	var ramp: String = {"fire": "fire", "frost": "ice", "storm": "magic_gold", "water": "magic_blue", "nature": "magic_green", "crystal": "magic_pink", "shadow": "magic_violet"}.get(String(sp.element), "sand"); var mid := position + Vector2(0, -radius)
+	var ramp: String = FxSheet.RAMPS.get(String(sp.element), "sand"); var mid := position + Vector2(0, -radius)
 	FxSheet.play(world.fx_root, "burst_big" if radius > 13.0 or is_boss else "burst", mid, ramp, {"world": world}); FxSheet.play(world.floor_fx, "dust_big" if radius > 13.0 or is_boss else "dust", position + Vector2(0, 3), FxDraw.ground_ramp(world, position))
 	if String(sp.plan) == "blob": FxSheet.play(world.floor_fx, "splat", position, ramp)
 	FxSheet.play(world.fx_root, "soul", position, "magic_teal" if String(sp.element) == "earth" else ramp, {"wait": 0.12, "flip": randf() < 0.5})

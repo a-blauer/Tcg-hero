@@ -11,6 +11,8 @@ void fragment() {
 	vec4 t = texture(TEXTURE, UV); int i = int(floor(t.r * 255.0 / 40.0 + 0.5));
 	COLOR = vec4(ramp[clamp(i, 0, 6)].rgb, step(0.5, t.a) * thin * COLOR.a);
 }"
+## The ramp each element's blows are drawn in.
+const RAMPS := {"fire": "fire", "frost": "ice", "storm": "magic_gold", "water": "magic_blue", "nature": "magic_green", "crystal": "magic_pink", "shadow": "magic_violet"}
 const WAVES := [16, 20, 24, 30, 34, 44, 50, 58, 72, 96]
 const FROSTS := [24, 34, 54, 62, 72]
 static var _tex: Texture2D
@@ -140,7 +142,7 @@ static func blast(world_, pos: Vector2, r: float, el: String) -> void:
 
 static func blow(world_, how: String, pos: Vector2, dir: Vector2, el: String, big := false) -> void:
 	## An enemy's blow, by how it strikes: claws, jaws, a point, a blade, a fist.
-	var ramp: String = {"fire": "fire", "frost": "ice", "storm": "magic_gold", "water": "magic_blue", "nature": "magic_green", "crystal": "magic_pink", "shadow": "magic_violet"}.get(el, "sand"); var c := {"dir": dir, "world": world_}
+	var ramp: String = RAMPS.get(el, "sand"); var c := {"dir": dir, "world": world_}
 	match how:
 		"bite": play(world_.fx_root, "bite", pos + dir * 5.0, "foam" if el in ["", "earth"] else ramp, {"world": world_})
 		"claw": play(world_.fx_root, "claw", pos + dir * 3.0, ramp, c)

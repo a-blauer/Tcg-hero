@@ -770,7 +770,7 @@ func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
 	var weight := {"greatsword": 1.35, "dagger": 0.7}.get(w, 1.0) as float
 	var big: bool = crit or heavy
 	if crit or heavy: FxSheet.play(world.fx_root, "crit" if crit else "burst", at, "magic_gold" if crit else "foam", {"world": world})      # 1.7.0: a critical blow breaks in a gold star, a finisher in a white burst
-	if el != "" and randf() < 0.6: FxSheet.play(world.fx_root, "burst", at, {"fire": "fire", "frost": "ice", "storm": "magic_gold", "water": "magic_blue", "nature": "magic_green", "crystal": "magic_pink", "shadow": "magic_violet"}.get(el, "sand"), {"world": world, "wait": 0.04})
+	if el != "" and randf() < 0.6: FxSheet.play(world.fx_root, "burst", at, FxSheet.RAMPS.get(el, "sand"), {"world": world, "wait": 0.04})
 	world.slashmark(at, dir, (26.0 if big else 16.0) * weight, Color("fff6d0") if crit else Color.WHITE)
 	world.spray(at, dir, (12 if big else 7) + (5 if killed else 0), Creature.ELEM_COL[c.sp.element].lightened(0.4) if is_instance_valid(c) else Color.WHITE, (150.0 if big else 100.0) * weight)
 	# the freeze that sells the blow: three frames for a light cut, six for a finisher, more for a kill
@@ -878,25 +878,28 @@ func _swap() -> void:
 	if was != G.zw_hand() + String(G.state.player.weapon) + str(G.wgrade()): refresh_weapon(); Sfx.play("ui_open", 0.6)
 
 # ------------------------------------------------------------------ looks
+var trail: BladeTrail
+func swing_ramp() -> String:
+	## The colour a swing leaves behind it: gold when the blow is empowered, else the weapon's element, else the region it was made in, else plain steel.
+	if tool != "": return "silver"
+	if empower > 0.0: return "magic_gold"
+	var el: String = G.lead_element()
+	if el != "" and FxSheet.RAMPS.has(el): return FxSheet.RAMPS[el]
+	return FxDraw.near_ramp(DB.ZONE_COL[String(G.weapon_now().zone)]) if G.zw_hand() != "" else "silver"
+
 func _draw() -> void:
-	## The blade's trail: a crescent that grows with the cut and is gone a few frames after it.
-	if state != ATTACK and smear_t > 0.12: return
+	## The blade's trail: a crescent that grows with the cut and is torn away a few frames after it (BladeTrail).
+	if trail == null: trail = BladeTrail.new(); add_child(trail); move_child(trail, 1)
+	trail.visible = false
+	if state != ATTACK and smear_t > 0.16: return
 	if G.state.player.weapon == "crossbow" or (state == ATTACK and atk_t < 0.0): return
 	var k := clampf(atk_t / max(0.01, float(atk[1])), 0.0, 1.0) if state == ATTACK else 1.0
-	var fade := 1.0 if (state == ATTACK and atk_t <= float(atk[1])) else clampf(1.0 - smear_t / 0.1, 0.0, 1.0)
-	if fade <= 0.0: return
-	var e := 1.0 - pow(1.0 - k, 3.0); var a1 = atk_dir.angle() + lerp(swing_from, swing_to, e); var a0 = atk_dir.angle() + lerp(swing_from, swing_to, max(0.0, e - (0.75 if smear_heavy else 0.55)))
-	if atk_full: a0 = a1 - min(TAU, e * TAU * 1.5)
-	var o := Vector2(0, -13); var r1 := smear_reach * 0.98; var r0 := smear_reach * (0.36 if smear_heavy else 0.52); var n := 12
-	var ch = FxDraw.fade(Color("fff6d8") if empower > 0.0 else Color.WHITE); var ci := get_canvas_item()      # 0.92.0: in whole pixels and the palette's whites, stepping down from the blade instead of going see-through
-	for i in n:
-		var t0 := i / float(n); var t1 := (i + 1) / float(n); var b0: float = lerp(a0, a1, t0); var b1: float = lerp(a0, a1, t1)
-		if absf(b1 - b0) < 0.002: continue                                              # the swing has not moved yet: nothing to draw
-		var w0 := lerpf(r1 - 1.0, r0, t0 * t0); var w1 := lerpf(r1 - 1.0, r0, t1 * t1)         # thin at the tail, full at the blade
-		var lv := clampi(int((1.0 - t1) * 3.0 + (1.0 - fade) * 2.0), 0, ch.size() - 1)
-		if lv >= ch.size() - 1 and t1 < 0.4: continue                                   # the dimmest end of the tail is gone first
-		FxDraw.poly(ci, PackedVector2Array([o + Vector2.RIGHT.rotated(b0) * w0, o + Vector2.RIGHT.rotated(b0) * r1, o + Vector2.RIGHT.rotated(b1) * r1, o + Vector2.RIGHT.rotated(b1) * w1]), ch[lv])
-	if fade > 0.5: FxDraw.line(ci, o + Vector2.RIGHT.rotated(a1) * r0, o + Vector2.RIGHT.rotated(a1) * r1, ch[0], 2)
+	var age := 0.0 if (state == ATTACK and atk_t <= float(atk[1])) else clampf(smear_t / 0.15, 0.0, 1.0)
+	if age >= 1.0: return
+	var e := 1.0 - pow(1.0 - k, 3.0); var a1: float = atk_dir.angle() + lerpf(swing_from, swing_to, e); var a0: float = atk_dir.angle() + lerpf(swing_from, swing_to, maxf(0.0, e - (0.95 if smear_heavy else 0.8)))
+	if atk_full: a0 = a1 - minf(TAU * 0.96, e * TAU * 1.5)
+	if absf(a1 - a0) < 0.05: return
+	trail.sweep(Vector2(0, -13), a0, a1, smear_reach * 0.98, smear_reach * (0.40 if smear_heavy else 0.34), age, swing_ramp())
 
 func _wind_to(sgn: float) -> float:
 	## Where the arm is drawn back to before a blow, from the aim. 1.5.1: side on, a downward cut is drawn back up over the shoulder,
@@ -944,7 +947,7 @@ func _animate(dt: float, inp: Vector2) -> void:
 			lean = atk_dir * (3.0 * st - 1.5 * landed); sq = Vector2(1.0 + 0.14 * st, 1.0 - 0.1 * st)
 			if absf(atk_dir.x) < 0.5: sq = Vector2(1.0 - 0.06 * st, 1.0 + 0.1 * st)
 		queue_redraw()
-	elif smear_t < 0.12: queue_redraw()
+	elif smear_t < 0.2: queue_redraw()
 	body.position = Vector2(lean.x, lean.y * 0.5 - cast_hop).round(); body.scale = Vector2.ONE      # 0.92.0: the lunge moves the figure by whole pixels; pixel art is never squashed or stretched
 	if false: pass
 	elif state == CHARGE: ang += sin(anim_t * 40.0) * 0.06 * charge_t - 1.2 * charge_t * (1.0 if wdef().special == "whirl" else 0.0)

@@ -1743,9 +1743,9 @@ func _ready() -> void:
 			G.state.player.wlv[wn] = 3; G.state.player.weapon = wn; p.refresh_weapon()
 			for ad in [["r", Vector2.RIGHT], ["l", Vector2.LEFT], ["d", Vector2.DOWN], ["u", Vector2.UP]]:
 				p.auto_aim = ad[1]; p.aim = ad[1]; p.state = Player.MOVE; p.calm_t = 0.0; p.buffered = 0.0; p.hurt_t = 0.0
-				p._animate(0.0, Vector2.ZERO); await grab.call("%s_%s_0ease" % [wn, ad[0]], p.position + Vector2(0, -10), Vector2(30, 22))
-				for k in 3: p._animate(0.03, ad[1]); await grab.call("%s_%s_1walk%d" % [wn, ad[0], k], p.position + Vector2(0, -10), Vector2(30, 22))
-				p.state = Player.GUARD; p._animate(0.0, Vector2.ZERO); await grab.call("%s_%s_2guard" % [wn, ad[0]], p.position + Vector2(0, -10), Vector2(30, 22))
+				p._animate(0.0, Vector2.ZERO); await grab.call("%s_%s_0ease" % [wn, ad[0]], p.position + Vector2(0, -10), Vector2(54, 46))
+				for k in 3: p._animate(0.03, ad[1]); await grab.call("%s_%s_1walk%d" % [wn, ad[0], k], p.position + Vector2(0, -10), Vector2(54, 46))
+				p.state = Player.GUARD; p._animate(0.0, Vector2.ZERO); await grab.call("%s_%s_2guard" % [wn, ad[0]], p.position + Vector2(0, -10), Vector2(54, 46))
 				p.state = Player.MOVE; p.combo = 0; p.since_dash = 9.0
 				for st in (3 if wn != "dagger" else 4):
 					p.state = Player.MOVE; p.aim = ad[1]; p.reload = 0.0; p.ammo = 9; var c0: int = p.combo; p._begin_attack(); p.knock = Vector2.ZERO
@@ -1753,7 +1753,7 @@ func _ready() -> void:
 					var ts := [-wind, -wind * 0.4, 0.0, a1 * 0.3, a1 * 0.6, a1, a1 + a2 * 0.5, a1 + a2]
 					for ti in ts.size():
 						p.atk_t = float(ts[ti]); p.state = Player.ATTACK; p._animate(0.0, Vector2.ZERO)
-						await grab.call("%s_%s_3c%d_%d" % [wn, ad[0], c0, ti], p.position + Vector2(0, -10), Vector2(30, 22))
+						await grab.call("%s_%s_3c%d_%d" % [wn, ad[0], c0, ti], p.position + Vector2(0, -10), Vector2(54, 46))
 					p.state = Player.MOVE
 					if wn == "crossbow": break
 		p.set_physics_process(true)
