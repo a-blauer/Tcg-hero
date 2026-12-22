@@ -466,7 +466,7 @@ const LAIRS := {
 	"swamp": ["soil", ["tree_dead0", "reeds", "rock_mud", "rowboat"], ["bones", "skull", "barrel"]], "fungal": ["soil", ["shroom_lamp", "rock_moss", "glowshrooms", "stump"], ["mushrooms", "bones", "glowshrooms"]],
 	"steppe": ["soil", ["rock_stone", "bone_pile", "skull_pole", "cairn"], ["bones", "skull", "bone_pile"]], "desert": ["sand", ["pillar_desert", "cactus", "rock_sand", "d_column"], ["urn", "bones", "d_column_fallen"]],
 	"barrens": ["soil", ["grave0", "bone_pile", "grave1", "lm_bone_ribs"], ["bones", "skull", "bone_pile"]], "volcanic": ["soil", ["slag_heap", "rock_ash", "vent", "rock_obsidian"], ["slag_heap", "bones", "vent"]],
-	"crystal": ["soil", ["crystal_c", "rock_glim", "crystal_p", "crystal_heap"], ["crystal_heap", "bones", "rock_glim"]], "tundra": ["path", ["rock_snow", "icespike", "cairn", "rock_snow"], ["bones", "bone_pile", "skull"]]}
+	"crystal": ["soil", ["crystal_c", "rock_glim", "crystal_p", "crystal_c"], ["crystal_p", "bones", "rock_glim"]], "tundra": ["path", ["rock_snow", "icespike", "cairn", "rock_snow"], ["bones", "bone_pile", "skull"]]}
 static func _lair(w: World, b: String, t: Vector2i) -> void:
 	var A: Array = LAIRS[b]; var rx := 13; var ry := 9; w.rings.append([t, 12.6, 9.0, String(A[0]), "lair"]); w.plan_ell(t, rx + 3, ry + 3, "land"); w.plan_clear(t, rx + 3, ry + 3); w.plan_ell(t + Vector2i(1, 0), rx - 2, ry - 2, String(A[0])); w.plan_ell(t + Vector2i(-3, 1), rx - 4, ry - 3, String(A[0]))
 	var ring: Array = A[1]

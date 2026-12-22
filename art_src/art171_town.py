@@ -10,10 +10,11 @@ RP = json.load(open(R + 'data/palette.json'))['ramps']; H = lambda h: tuple(int(
 AT = json.load(open(R + 'data/buildings_atlas.json')); a = np.array(Image.open(SRC).convert('RGBA')); lit = np.array(Image.open(R + 'assets/buildings/buildings_lit.png').convert('RGBA'))[..., 3] > 0
 KEEP = ('stall', 'press', 'printer', 'master', 'ranch', 'farm', 'pen', 'stand', 'shelf', 'gather', 'blimp', 'arena')
 names = [k for k in AT if k.startswith(('shop_', 'city', 'npc_ha', 'npc_ho', 'row', 'works_', 'north_gate')) and not any(q in k for q in KEEP)]
+PALL = sorted({c for r in RAMP.values() for c in r})
 def step(c, d, used):
     best = [(sum(x in used for x in r), n, r.index(c)) for n, r in RAMP.items() if c in r]
     if best: _, n, i = max(best); return RAMP[n][max(0, min(len(RAMP[n]) - 1, i + d))]
-    return tuple(int(max(0, min(255, v * (1.1 if d > 0 else .88)))) for v in c)
+    t = [v * (1.1 if d > 0 else .88) for v in c]; return min(PALL, key=lambda u: sum((u[i] - t[i]) ** 2 for i in range(3)))
 def leaf(i): return RAMP['leaf'][i]
 for j, k in enumerate(names):
     m = AT[k]; x, y, w, h = m['x'], m['y'], m['w'], m['h']; q = a[y:y + h, x:x + w]; L = lit[y:y + h, x:x + w]; near = nd.binary_dilation(L, iterations=2); rg = np.random.RandomState(j * 7 + 3); solid = q[..., 3] > 240

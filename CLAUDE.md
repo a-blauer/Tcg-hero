@@ -31,6 +31,10 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 - **Town:** `art_src/town_plan.py` writes `data/town.json`, read by `src/city_plan.gd`.
 - **Enemies:** `art_src/art170_kit2.py` (painter) and `art170_meadow.py install`. `--peek --only=foes170` shows them.
 - **Staff keep-back:** `G.kept`, `usable`, `by_staff`. **Match speed:** `G.settings.ring_pace`.
+- **Bosses:** `src/boss_book.gd` lists all thirty-six (`<zone>_1` the chief, `_2` the great beast, `_3` the lord): where each is, its ring, its phases, the plans it gives. `src/boss_fight.gd` is the engine (`at`, `wind`, `mark`, `lane`, `pool`, `post`, `roll`, `daze`...); the fights are in `src/fights_green.gd`, `_tide`, `_far`, `_north`, and `src/fights.gd` maps ids to them. Play one with a test player: `--peek --only=boss171 --boss=meadow_1 [--shots]`; check every arena is clear: `--peek --only=rings171`. Never lay anything solid on a ring (`World.on_ring`).
+- **Plans:** `src/plans.gd`: a token for each thing a boss can teach (a station's id, `model:type:n`, `kit:2`, `gear:g`, `tools:n`, `cross:k`). Everything that makes something asks `Plans.known`. Tests call `know_plans()` after a new game. `--peek --only=plans171` photographs every screen that shows them.
+- **Land order:** bake the roads, dump and dress the zones, bake again (it prints "missed" if a place has no road).
+- **Painters:** `art171_beasts.py`, `art171_folk.py`, `art171_serpents.py` (enemies), `art171_wild.py` (wild creatures on two legs, five looks each), `art171_bosses.py`, `art171_roofs.py install` (village buildings, mounds), `art171_town.py` (weathers the town houses from `art_src/town171.png`), `art171_install.py` (trees, rocks).
 
 ## Shipping
 Bump `config/version` in project.godot, add the README entry, import, export "Windows Desktop" and "Linux" presets, load-test (`--headless --quit-after 1500 -- --loadtest=7`), then zip each build folder with the README beside the game.

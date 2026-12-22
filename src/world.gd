@@ -472,6 +472,10 @@ func generate(seed_: int) -> void:
 	RoadNet.lay(self); _lair_floors()                               # 0.88.0: then every road off the main one, to what is worth a road, before anything is set down beside them
 	for b in DB.BIOMES: IslePlan.lay(self, b, 1)
 	ZonePlan.dress(self, 1)
+	for ia in IslePlan.arranged:                                      # 1.7.0: a road laid since runs where something stood: the road has it
+		if placed.has(ia) and not IslePlan.ARCH.has(String(placed[ia])) and plan_hit(Vector2i(int(ia) % N, int(ia) / N), ["road"]):
+			var ft = DB.props[String(placed[ia])].get("foot"); placed.erase(ia); solid_extra.erase(ia)
+			if ft is Array: for fy in int(ft[1]): for fx in range(-int(ft[0]), int(ft[0]) + 1): solid_extra.erase(int(ia) - fy * N + fx)
 	# what is hidden about each zone
 	for i in 12:
 		var b: String = order[i]; var c: Vector2i = centers[b]; var zr := zone_rect(i)
