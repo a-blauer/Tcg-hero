@@ -1982,6 +1982,54 @@ func poi_refresh() -> void:
 		if G.state.poi.has("c%s" % str(id)):
 			if not (live[id] as Array).any(func(n): return is_instance_valid(n) and n.has_meta("open")): _poi_free(id)      # it is put back, open, the next time the ground is looked over
 
+static var _prop_ramps := {}
+static func prop_ramp(id: String, tex: Texture2D, upper: bool, among: Array) -> String:
+	## Which palette ramp a prop's own picture is nearest to (its crown or its foot), so what flies off it is made of it. Worked out once a prop.
+	var key := id + ("u" if upper else "l")
+	if _prop_ramps.has(key): return _prop_ramps[key]
+	var best := String(among[0]); var img: Image = tex.get_image() if tex != null else null
+	if img != null:
+		if img.is_compressed(): img.decompress()
+		var w := img.get_width(); var h := img.get_height(); var sum := Vector3.ZERO; var n := 0
+		for y in range(0 if upper else h * 3 / 4, h / 2 if upper else h, 2):
+			for x in range(0, w, 2):
+				var q := img.get_pixel(x, y)
+				if q.a > 0.9 and q.get_luminance() > 0.12: sum += Vector3(q.r, q.g, q.b); n += 1
+		if n > 0:
+			sum /= n; var bd := 9.0
+			for nm in among:
+				var m := FxDraw.at(nm, 0.55); var d := (Vector3(m.r, m.g, m.b) - sum).length()
+				if d < bd: bd = d; best = nm
+	_prop_ramps[key] = best; return best
+
+const LEAF_RAMPS := ["leaf", "leaf_dark", "leaf_blossom", "leaf_autumn", "leaf_red", "leaf_gold", "leaf_teal", "reed", "moss_fungal", "snow", "crystal_pink"]
+const ROCK_RAMPS := ["stone", "stone_warm", "sandstone", "basalt", "slate", "coal", "rust", "copper", "gold", "crystal_blue", "crystal_violet", "crystal_pink", "salt", "obsidian", "ice", "snow", "magic_teal"]
+func prop_fx(p: Dictionary, kind: String, gone: bool, from: Vector2) -> void:
+	## 1.7.0: what gathering throws up, made of the thing itself: chips off a trunk and leaves out of its crown, rubble off a rock, a plant's own leaves.
+	var pos := Vector2(p.tx * T + 8, p.ty * T + 8); var tex: Texture2D = p.node.texture if p.node and is_instance_valid(p.node) and p.node is Sprite2D else null; var side := pos.x < from.x
+	if kind in ["wood", "loot", "soot"]:
+		FxSheet.play(fx_root, "chips", pos + Vector2(0, -4), "wood_light", {"flip": side})
+		if tex != null and tex.get_height() > 36:
+			var lf := prop_ramp(String(p.id), tex, true, LEAF_RAMPS); FxSheet.play(fx_root, "leaves", pos + Vector2(0, -tex.get_height() * 0.45), lf, {"flip": side})
+			if gone: _topple(p, tex, 1.0 if not side else -1.0, lf)
+	elif kind in ["fiber", "berries", "frostberry", "woad", "marigold", "madder", "saffron", "mushroom", "glowcap", "pumpkin", "lotus", "wheat", "barley", "coconut", "chili", "yam", "starfruit", "pear", "food"]:
+		FxSheet.play(fx_root, "leaves", pos + Vector2(0, -6), prop_ramp(String(p.id), tex, true, LEAF_RAMPS + ["petal_blue", "petal_red", "petal_yellow", "wheat", "berry"]), {"flip": side, "fps": 24.0})
+	elif kind == "soul": FxSheet.play(fx_root, "soul", pos, "magic_teal")
+	else:
+		var rk := prop_ramp(String(p.id), tex, false, ROCK_RAMPS); FxSheet.play(fx_root, "rubble", pos + Vector2(0, -2), rk, {"flip": side}); FxSheet.play(fx_root, "burst", pos + Vector2(signf(from.x - pos.x) * 5.0, -9), "magic_gold", {"fps": 40.0})
+		if gone: FxSheet.play(fx_root, "rubble", pos + Vector2(0, -8), rk, {"flip": not side, "wait": 0.03})
+	if gone and solid_kind(kind): FxSheet.play(floor_fx, "dust", pos + Vector2(0, 3), FxDraw.ground_ramp(self, pos))
+
+static func solid_kind(kind: String) -> bool: return kind in ["wood", "loot", "soot", "stone", "ore", "crystal", "coal", "mithril_ore", "adamant_ore", "salt", "sulphur"]
+func _topple(p: Dictionary, tex: Texture2D, way: float, lf: String) -> void:
+	## A felled tree goes over away from whoever felled it, and is gone in a burst of leaves where its crown comes down.
+	var src: Sprite2D = p.node; var at := Vector2(p.tx * T + 8, p.ty * T + 12); var piv := Node2D.new(); piv.position = at; ents.add_child(piv)
+	var sp := Sprite2D.new(); sp.texture = tex; sp.centered = false; sp.flip_h = src.flip_h; sp.modulate = src.modulate; sp.position = Vector2(-tex.get_width() / 2, -tex.get_height() + 2); piv.add_child(sp)
+	var tw := piv.create_tween(); tw.tween_property(piv, "rotation", way * 1.42, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func():
+		var c := at + Vector2(way * tex.get_height() * 0.7, 0); shake = maxf(shake, 1.6); Sfx.play("thud", 0.5, 0.2); FxSheet.play(floor_fx, "dust_big", c + Vector2(0, 4), FxDraw.ground_ramp(self, c)); FxSheet.play(fx_root, "leaves", c, lf); FxSheet.play(fx_root, "leaves", c + Vector2(-way * 14.0, -4), lf, {"flip": true}))
+	tw.tween_property(sp, "modulate:a", 0.0, 0.16); tw.tween_callback(piv.queue_free)
+
 func _damage_prop(i: int, p: Dictionary, shown := false) -> void:
 	## shown: another player struck it. It shakes and wears down here as it does for them; what falls from it falls in their game.
 	var m: Dictionary = DB.props[p.id]; var bite := 1 if shown else 1 + G.tool_grade()      # a better axe or pick takes more off with every blow
@@ -1995,17 +2043,16 @@ func _damage_prop(i: int, p: Dictionary, shown := false) -> void:
 		var n: Sprite2D = p.node; var tw := create_tween()
 		tw.tween_property(n, "rotation", 0.09, 0.04); tw.tween_property(n, "rotation", -0.06, 0.06); tw.tween_property(n, "rotation", 0.0, 0.06)
 	var pos := Vector2(p.tx * T + 8, p.ty * T + 6)
-	puff(pos, 3, Color("e8dcc0"))
+	prop_fx(p, kind, p.hp <= 0, player.position if player != null and not shown else pos + Vector2(-8, 0))
 	if p.hp <= 0:
 		p.alive = false; prop_at.erase(i); solid[i] = solid[i] & ~2; harvested[i] = int(G.state.day)
 		if p.node and is_instance_valid(p.node): p.node.queue_free()
-		puff(pos, 6, Color("e8dcc0"))
 		if shown: return
 		if not G.state.has("cut"): G.state["cut"] = {}
 		G.state.cut[str(i)] = int(G.state.day)                         # kept with the shop, so it is gone for everyone until tomorrow
 		if kind == "soul":                                             # 0.97.0: a soul jar. What the poachers took from a wild creature, free again: essence to make a card with
 			var jb := biome_at(pos); var jg := G.essence_strength(G.level_of(jb), 2)
-			drop_item("essence", pos + Vector2(0, -2), {"b": jb, "g": jg}); fx("sparkle", 10, pos + Vector2(0, -8), 0, DB.ESSENCE_COL[jg], 18.0); Sfx.play("seal", 0.7)
+			drop_item("essence", pos + Vector2(0, -2), {"b": jb, "g": jg}); FxSheet.play(fx_root, "soul", pos, FxDraw.near_ramp(DB.ESSENCE_COL[jg])); Sfx.play("seal", 0.7)
 			return
 		if kind == "loot":
 			drop_item("gold", pos, {"n": randi_range(1, 3) * level_at(pos)})
@@ -2690,14 +2737,14 @@ func _poi_use(p: Dictionary) -> void:
 			if not zone.is_empty() and String(zone.get("kind", "")) == "delve":      # the one in a dungeon fills you up once a day
 				if poi_day("sp_" + String(zone.biome)) >= int(G.state.day): G.toast.emit("The spring is dry until tomorrow.", "map"); Sfx.play("error"); return
 				G.state.poi["sp_" + String(zone.biome)] = int(G.state.day)
-			player.hp = G.max_hp(); player.mana = G.max_mana(); Sfx.play("heal"); puff(pos + Vector2(0, -8), 10, Color("8af0e0"), 18.0, 0.6); number(pos, "Restored", Color("8af0e0"))
+			player.hp = G.max_hp(); player.mana = G.max_mana(); Sfx.play("heal"); FxSheet.play(fx_root, "heal", player.position, "magic_teal", {"loop_a": 7, "loop_b": 22, "hold": 1.4, "follow": player}); puff(pos + Vector2(0, -8), 10, Color("8af0e0"), 18.0, 0.6); number(pos, "Restored", Color("8af0e0"))
 		"statue":
 			if G.state.poi.has("s%s" % str(p.id)): G.toast.emit("The statue has nothing more to give.", "star"); return
 			G.state.poi["s%s" % str(p.id)] = 1
 			var opts := [["hp", 6, "+6 max health"], ["mana", 4, "+4 max mana"], ["crit", 1, "+1% critical chance"], ["atk", 2, "+2% attack"]]; var o: Array = opts[int(p.id) % 4]
 			for oo in opts:
 				if String(oo[0]) == String(p.get("boon", "")): o = oo
-			G.state.boons[o[0]] = int(G.state.boons[o[0]]) + int(o[1]); G.recalc(); Sfx.play("reward", 0.7); fx("ring", 5, pos + Vector2(0, -16), 0, Color("ffe08a"), 14.0, 1.6)
+			G.state.boons[o[0]] = int(G.state.boons[o[0]]) + int(o[1]); G.recalc(); Sfx.play("reward", 0.7); FxSheet.play(floor_fx, "pillar", pos, "magic_gold")
 			G.toast.emit("The statue grants you %s permanently." % o[2], "star"); _poi_free(p.id)
 		"chest", "relic":
 			if G.state.poi.has(key): return

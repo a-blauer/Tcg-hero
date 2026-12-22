@@ -98,6 +98,7 @@ var played_snap := 0      # how many were played when your turn began (Undo take
 var reveal := {}          # 0.94.0: the card the rival has just played, shown face up beside them for a moment: {"card", "t", "trap"}
 var recap_rects := []     # where each chip of the played list was drawn, newest first (for the tests and the peek)
 var fx_view: SubViewport  # 0.92.0: the effects are drawn at the game's own resolution (640 x 360), so every effect is whole pixels like the art,
+var sheets: RingFx          # 1.7.0: the drawn animations among them
 var fx_canvas: Control    # then laid over the table (premultiplied, as a transparent viewport keeps its colours)
 var fx_rect: TextureRect
 var upper: Control        # 0.92.0: what goes over the effects: the numbers, the rival's row, the tray, the hand, the tips
@@ -124,7 +125,7 @@ func _init(h, config: Dictionary) -> void:
 	table = Control.new(); table.custom_minimum_size = Vector2(TW, TH); table.mouse_filter = Control.MOUSE_FILTER_STOP; table.clip_contents = true
 	fx_view = SubViewport.new(); fx_view.size = Vector2i(int(TW), int(TH)); fx_view.transparent_bg = true; fx_view.disable_3d = true; fx_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	fx_view.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST; add_child(fx_view)
-	fx_canvas = Control.new(); fx_canvas.size = Vector2(TW, TH); fx_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE; fx_canvas.draw.connect(_draw_fx_layer); fx_view.add_child(fx_canvas)
+	fx_canvas = Control.new(); fx_canvas.size = Vector2(TW, TH); fx_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE; fx_canvas.draw.connect(_draw_fx_layer); fx_view.add_child(fx_canvas); sheets = RingFx.new(); fx_canvas.add_child(sheets)
 	fx_rect = TextureRect.new(); fx_rect.texture = fx_view.get_texture(); fx_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE; fx_rect.size = Vector2(TW, TH)
 	var pm := CanvasItemMaterial.new(); pm.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA; fx_rect.material = pm; table.add_child(fx_rect)
 	upper = Control.new(); upper.size = Vector2(TW, TH); upper.mouse_filter = Control.MOUSE_FILTER_IGNORE; upper.draw.connect(_draw_upper); table.add_child(upper)
@@ -1521,85 +1522,16 @@ func _draw_fx(e: Dictionary) -> void:
 	var t: float = float(e.t)
 	if t < 0.0 or String(e.k) == "cue": return
 	var c: CanvasItem = fx_canvas; var u: float = clampf(t / float(e.d), 0.0, 1.0); var a: Vector2 = e.a; var b: Vector2 = e.b; var col: Color = snap_col(e.col); var sd: int = int(e.seed); var r: float = float(e.get("r", 16.0))
+	if sheets.draw(e, c, u, t, a, b, col, sd, r): return      # 1.7.0: most looks are drawn animations now
 	match String(e.k):
-		"orb", "rock":
-			var arc: float = float(e.get("arc", 20.0)); var sz: float = float(e.get("sz", 4.0)) if e.k == "orb" else 10.0
-			for k in 8:
-				var uu: float = u - k * 0.03
-				if uu < 0.0: continue
-				var fade := 1.0 - k / 8.0
-				c.draw_circle(_arc_pt(a, b, arc, uu), sz * (0.5 + 0.5 * fade), Color(col.lerp(Color("5a4a40"), 0.0 if e.k == "orb" else k / 8.0), 0.8 * fade))
-			var hp := _arc_pt(a, b, arc, u)
-			c.draw_circle(hp, sz * 1.9, Color(col.lightened(0.2), 0.28))
-			if e.k == "rock":
-				c.draw_circle(hp, sz * 1.35, Color(1, 0.55, 0.2, 0.45)); c.draw_circle(hp, sz, Color("4a3428")); c.draw_circle(hp + Vector2(-2, -2), sz * 0.55, Color("7a5a40")); c.draw_circle(hp + Vector2(3, 2), sz * 0.25, Color("2a1c18"))
-				for k in 5: c.draw_line(hp, hp + (a - b).normalized().rotated((k - 2) * 0.12) * (sz * 3.0 + k * 3.0), Color(1, 0.7, 0.3, 0.5), 2.0)
-			else: c.draw_circle(hp, sz * 0.6, Color(1, 1, 0.92, 0.95))
 		"arrow":
 			var hp2 := _arc_pt(a, b, 8.0, u); var dv := (_arc_pt(a, b, 8.0, minf(1.0, u + 0.05)) - hp2).normalized()
 			if dv == Vector2.ZERO: dv = (b - a).normalized()
 			c.draw_line(hp2 - dv * 12.0, hp2, Color("8a6a40"), 2.0); c.draw_colored_polygon(PackedVector2Array([hp2 + dv * 4.0, hp2 - dv * 2.0 + Vector2(-dv.y, dv.x) * 3.0, hp2 - dv * 2.0 - Vector2(-dv.y, dv.x) * 3.0]), Color("e8e8f0"))
 			c.draw_line(hp2 - dv * 12.0, hp2 - dv * 9.0 + Vector2(-dv.y, dv.x) * 3.0, col, 1.0); c.draw_line(hp2 - dv * 12.0, hp2 - dv * 9.0 - Vector2(-dv.y, dv.x) * 3.0, col, 1.0)
-		"boom":
-			var k := ease(u, 0.35)
-			c.draw_circle(a, r * (0.3 + 0.7 * k), Color(col.lightened(0.55), (1.0 - u) * 0.7)); c.draw_circle(a, r * 0.5 * (1.0 - u), Color(1, 1, 0.9, 1.0 - u))
-			c.draw_arc(a, r * (0.6 + 0.8 * k), 0, TAU, 28, Color(col, 1.0 - u), 2.0)
-			for i in 12:
-				var an := _rnd(sd, i) * TAU; var dist := r * (0.3 + 1.3 * k) * (0.6 + 0.4 * _rnd(sd, i + 20))
-				c.draw_rect(Rect2(a + Vector2.from_angle(an) * dist - Vector2(1, 1), Vector2(2.5, 2.5)), Color(col.lightened(0.3), 1.0 - u))
-			for i in 4:
-				var an2 := _rnd(sd, i + 40) * TAU; c.draw_circle(a + Vector2.from_angle(an2) * r * 0.6 * k + Vector2(0, -6.0 * u), r * 0.28 * (0.5 + k), Color(0.3, 0.28, 0.3, 0.35 * (1.0 - u)))
-		"spark":
-			for i in 4:
-				var an3 := i * PI / 2.0 + _rnd(sd, i) * 0.4; var ln := r * (0.4 + 0.8 * ease(u, 0.3)) * (1.0 - u * 0.5)
-				c.draw_line(a, a + Vector2.from_angle(an3) * ln, Color(col.lightened(0.4), 1.0 - u), 2.0)
-			c.draw_circle(a, r * 0.35 * (1.0 - u), Color(1, 1, 1, 1.0 - u))
-		"bolt":
-			var pts: Array = e.get("pts", [a, b]); var segs := pts.size() - 1; var w: float = float(e.get("w", 2.0))
-			var fl := int(t * 24.0); var alpha := 1.0 if u < 0.6 else (1.0 - u) / 0.4
-			for sgi in segs:
-				var s0: float = float(sgi) / segs * 0.6
-				if u < s0: continue
-				var p0: Vector2 = pts[sgi]; var p1: Vector2 = pts[sgi + 1]; var nv := (p1 - p0).orthogonal().normalized(); var line := PackedVector2Array()
-				for j in 9:
-					var jj := j / 8.0; var off := 0.0 if j == 0 or j == 8 else (_rnd(sd + fl, j + sgi * 10) - 0.5) * 12.0
-					line.append(p0.lerp(p1, jj) + nv * off)
-				c.draw_polyline(line, Color(col, 0.35 * alpha), w + 3.0); c.draw_polyline(line, Color(1, 1, 1, alpha), w)
-		"motes":
-			var n: int = int(e.get("n", 12))
-			for i in n:
-				var d0 := _rnd(sd, i) * 0.4; var lu := (u - d0) / 0.6
-				if lu <= 0.0 or lu >= 1.0: continue
-				var p := a + Vector2((_rnd(sd, i + 50) - 0.5) * r * 2.0 + sin(lu * 6.0 + i) * 3.0, -lu * r * 2.4)
-				var al := sin(PI * lu)
-				if e.get("plus", false):
-					var pz := 1.4 if e.get("big", false) else 1.0
-					c.draw_rect(Rect2(p + Vector2(-3.5, -1.5) * pz, Vector2(7, 3) * pz), Color(INK, al * 0.5)); c.draw_rect(Rect2(p + Vector2(-2.5, -0.75) * pz, Vector2(5, 1.5) * pz), Color(col, al)); c.draw_rect(Rect2(p + Vector2(-0.75, -2.5) * pz, Vector2(1.5, 5) * pz), Color(col, al))
-				else: c.draw_circle(p, 1.2 + _rnd(sd, i + 70) * 1.3, Color(col, al))
 		"glow":
 			var g := sin(PI * u)
 			for i in 4: c.draw_circle(a, r * (1.0 - i * 0.2), Color(col, 0.09 * g))
-		"bubble", "shatter":
-			if e.k == "bubble":
-				var k2 := minf(1.0, u * 2.6); var rr := r * (ease(k2, 0.4) + 0.12 * sin(PI * k2)); var al2 := 1.0 if u < 0.7 else (1.0 - u) / 0.3
-				c.draw_circle(a, rr, Color(col, 0.18 * al2)); c.draw_arc(a, rr, 0, TAU, 32, Color(col.lightened(0.4), 0.9 * al2), 2.0); c.draw_arc(a, rr * 0.8, PI * 1.1, PI * 1.5, 10, Color(1, 1, 1, 0.8 * al2), 2.0)
-			else:
-				for i in 8:
-					var an4 := i * TAU / 8.0 + _rnd(sd, i) * 0.5; var p2 := a + Vector2.from_angle(an4) * r * (0.9 + 0.8 * u)
-					c.draw_colored_polygon(PackedVector2Array([p2, p2 + Vector2.from_angle(an4 + 2.0) * 4.0, p2 + Vector2.from_angle(an4 - 0.4) * 6.0]), Color(col, 1.0 - u))
-				c.draw_arc(a, r, 0, TAU, 28, Color(col, (1.0 - u) * 0.6), 1.0)
-		"drip":
-			var al3 := 1.0 if u < 0.75 else (1.0 - u) / 0.25; var top := a + Vector2(0, -r - 6)
-			var dust: bool = e.get("dust", false)
-			for i in 5:
-				var px := (i - 2) * r * 0.45 + sin(t * 3.0 + i) * 2.0; var pr := r * (0.32 + 0.12 * _rnd(sd, i)) * minf(1.0, u * 4.0)
-				c.draw_circle(top + Vector2(px, (i % 2) * 3.0), pr, Color(col.darkened(0.15 * (i % 2)), (0.55 if not dust else 0.35) * al3))
-			for i in 7:
-				var d1 := _rnd(sd, i + 10) * 0.5; var lu2 := (u - d1) / 0.45
-				if lu2 <= 0.0 or lu2 >= 1.0: continue
-				var dp := top + Vector2((_rnd(sd, i + 30) - 0.5) * r * 1.6, 4.0 + lu2 * lu2 * (r * 2.0 + 10.0))
-				if dust: c.draw_rect(Rect2(dp, Vector2(2, 2)), Color(col.lightened(0.2), 1.0 - lu2))
-				else: c.draw_circle(dp, 1.8, Color(col.lightened(0.15), 1.0 - lu2 * 0.6)); c.draw_rect(Rect2(dp + Vector2(-0.5, -3), Vector2(1, 3)), Color(col, 0.6 * (1.0 - lu2)))
 		"cards":
 			var n2: int = int(e.get("n", 1))
 			for i in n2:
@@ -1612,20 +1544,6 @@ func _draw_fx(e: Dictionary) -> void:
 				c.draw_rect(Rect2(-6, -8, 12, 16), INK); c.draw_rect(Rect2(-5, -7, 10, 14), col.darkened(0.2) if e.get("back", false) else (bk if back else Color(1, 1, 1, 0.6)))
 				if back or e.get("back", false): c.draw_rect(Rect2(-4, -6, 8, 12), Color("c9973a"), false, 1.0); c.draw_rect(Rect2(-1, -1, 2, 2), Color("dfad65"))
 				c.draw_set_transform(Vector2.ZERO)
-		"stream":
-			var n3: int = int(e.get("n", 10))
-			for i in n3:
-				var lu4 := (u - i * 0.04) / 0.6
-				if lu4 <= 0.0 or lu4 >= 1.0: continue
-				var p4 := _arc_pt(a, b, (_rnd(sd, i) - 0.3) * 50.0, ease(lu4, -1.6))
-				c.draw_circle(p4, 2.5, Color(col, 0.35)); c.draw_circle(p4, 1.3, Color(col.lightened(0.5), 1.0))
-		"jaws":
-			var close := ease(minf(1.0, u / 0.45), 2.6); var al4 := 1.0 if u < 0.75 else (1.0 - u) / 0.25; var sh := Vector2(sin(t * 60.0) * 1.5, 0) if u > 0.45 and u < 0.6 else Vector2.ZERO; var w2 := r
-			for jaw in [-1.0, 1.0]:
-				var y0: float = a.y + jaw * (3.0 + 14.0 * (1.0 - close)); var poly := PackedVector2Array([a + sh + Vector2(-w2, y0 - a.y + jaw * 6.0), a + sh + Vector2(w2, y0 - a.y + jaw * 6.0)])
-				for i in 7: poly.append(Vector2(a.x + sh.x + w2 - i * w2 / 3.0, y0 if i % 2 == 0 else y0 - jaw * 6.0))
-				c.draw_colored_polygon(poly, Color(col.darkened(0.3), al4)); c.draw_polyline(poly, Color(INK, al4), 1.0)
-			if u > 0.45 and u < 0.7: c.draw_circle(a, r * 0.8 * (u - 0.45) / 0.25 + 4.0, Color(1, 1, 1, 0.6 * (0.7 - u) / 0.25))
 		"wash":
 			var half5: bool = String(e.get("sub", "")) == "half"; var k5: float = ease(minf(1.0, u * 1.6), 0.6); var al5 := 1.0 if u < 0.6 else (1.0 - u) / 0.4; var sweep := 1.0 - k5; var rr2: Rect2
 			if half5:                                                        # over one player's half, from a's edge of it towards b's
@@ -1654,24 +1572,6 @@ func _draw_fx(e: Dictionary) -> void:
 			if u > 0.45 and u < 0.75:
 				for i in 6: var an5 := i * TAU / 6.0; c.draw_line(a + Vector2.from_angle(an5) * 6.0, a + Vector2.from_angle(an5) * (8.0 + 30.0 * (u - 0.45)), Color(1, 1, 0.9, (0.75 - u) / 0.3), 1.0)
 			if e.has("icon"): var iy := a.y - 40.0 + 34.0 * ease(minf(1.0, u / 0.45), 2.0); c.draw_texture_rect(DB.icon(String(e.icon)), Rect2(a.x - 8, iy - 8, 16, 16), false, Color(1, 1, 1, al6))
-		"slash":
-			var dv2: Vector2 = Vector2(b).normalized(); var p0 := a - dv2 * 22.0; var grow := minf(1.0, u / 0.3); var al7 := 1.0 if u < 0.5 else (1.0 - u) / 0.5
-			c.draw_line(p0, p0 + dv2 * 44.0 * grow, Color(col, al7 * 0.5), 5.0); c.draw_line(p0, p0 + dv2 * 44.0 * grow, Color(1, 1, 1, al7), 2.0)
-		"claws":
-			for i in 2:
-				var dv3 := Vector2(1, 1).normalized(); var off := Vector2(-8 + i * 12, -4); var g2 := minf(1.0, (u - i * 0.2) / 0.25)
-				if g2 <= 0.0: continue
-				var al8 := 1.0 if u < 0.6 else (1.0 - u) / 0.4
-				for j in 3: c.draw_line(a + off + Vector2(j * 4.0, -12), a + off + Vector2(j * 4.0, -12) + dv3 * 22.0 * g2, Color(col, al8), 2.0)
-		"vortex":
-			var rr3 := r * (1.0 - 0.7 * u); var al9 := sin(PI * u)
-			c.draw_circle(a, rr3 * 0.5, Color(0.1, 0.02, 0.15, 0.8 * al9))
-			for arm in 3:
-				var line2 := PackedVector2Array()
-				for j in 12:
-					var jj2 := j / 11.0; var an6 := t * 9.0 + arm * TAU / 3.0 + jj2 * 3.2
-					line2.append(a + Vector2.from_angle(an6) * rr3 * (1.0 - jj2 * 0.85))
-				c.draw_polyline(line2, Color(col, al9), 2.0)
 		"hail":
 			for p5 in e.get("pts", []):
 				for i in 8:
@@ -1679,17 +1579,6 @@ func _draw_fx(e: Dictionary) -> void:
 					if lu5 <= 0.0 or lu5 >= 1.0: continue
 					var hx: float = (p5 as Vector2).x + (_rnd(sd, i + 40) - 0.5) * 34.0; var hy: float = (p5 as Vector2).y - 70.0 + lu5 * 78.0
 					c.draw_line(Vector2(hx - 3.0, hy - 8.0), Vector2(hx, hy), Color(col, 0.6), 1.0); c.draw_circle(Vector2(hx, hy), 1.6, col)
-		"flames":                                                     # fire along the foot of one player's row
-			var al10 := 1.0 if u < 0.7 else (1.0 - u) / 0.3; var rise := ease(minf(1.0, u * 3.0), 0.5); var base_y: float = float(ROW_Y[int(e.get("side", 1))]) + HAND_CH + 2.0
-			for l in Ring.LANES:
-				for i in 8:
-					var fx0: float = float(LANE_X[l]) - 35.0 + i * 10.0; var hgt := (18.0 + 14.0 * _rnd(sd, i + l * 10)) * rise * (0.8 + 0.25 * sin(t * 18.0 + i))
-					c.draw_colored_polygon(PackedVector2Array([Vector2(fx0 - 7, base_y), Vector2(fx0 + 7, base_y), Vector2(fx0 + sin(t * 10.0 + i) * 3.0, base_y - hgt)]), Color(col, 0.75 * al10))
-					c.draw_colored_polygon(PackedVector2Array([Vector2(fx0 - 3, base_y), Vector2(fx0 + 3, base_y), Vector2(fx0, base_y - hgt * 0.55)]), Color(1, 0.9, 0.4, 0.85 * al10))
-		"ring":
-			c.draw_arc(a, maxf(1.0, r * ease(u, 0.5)), 0, TAU, 40, Color(col, 1.0 - u), 1.0 + 2.0 * (1.0 - u))
-		"beam":
-			var al11 := sin(PI * u); c.draw_line(a, b, Color(col, 0.35 * al11), 6.0); c.draw_line(a, b, Color(col.lightened(0.4), al11), 2.0)
 		"rope":
 			var k4 := ease(minf(1.0, u / 0.5), 2.0); var al12 := 1.0 if u < 0.75 else (1.0 - u) / 0.25
 			for i in 2:
@@ -1714,13 +1603,6 @@ func _draw_fx(e: Dictionary) -> void:
 			var k6 := ease(u, -1.6); var ip := _arc_pt(a, b, 30.0, k6).round(); var al15 := 1.0 if u < 0.85 else (1.0 - u) / 0.15
 			c.draw_circle(ip, 13.0 - 3.0 * k6, Color(col, 0.3 * al15)); c.draw_texture_rect(DB.icon(String(e.icon)), Rect2(ip - Vector2(8, 8), Vector2(16, 16)), false, Color(1, 1, 1, al15))      # 0.92.0: the mark at its own size
 			if u > 0.8: c.draw_arc(b, 8.0 + 20.0 * (u - 0.8), 0, TAU, 20, Color(col, (1.0 - u) * 4.0), 1.5)
-		"shards":
-			var k7 := ease(minf(1.0, u * 2.5), 0.5); var al16 := 1.0 if u < 0.7 else (1.0 - u) / 0.3
-			for i in 6:
-				var an8 := i * TAU / 6.0 + 0.3; var p6 := a + Vector2.from_angle(an8) * r * 0.85
-				var tip := p6 + Vector2.from_angle(an8) * 10.0 * k7
-				c.draw_colored_polygon(PackedVector2Array([p6 + Vector2.from_angle(an8 + 1.57) * 3.0, tip, p6 - Vector2.from_angle(an8 + 1.57) * 3.0]), Color(col, 0.85 * al16))
-			c.draw_circle(a, r * 0.9, Color(col, 0.12 * al16))
 		"fly":                                                        # a card goes back to a hand: it shrinks and turns as it flies
 			var k8 := ease(u, -1.5); var fp := _arc_pt(a, b, 30.0, k8); var sc := 1.0 - 0.6 * k8; var al17 := 1.0 if u < 0.8 else (1.0 - u) / 0.2
 			c.draw_set_transform(fp, k8 * 0.7, Vector2(sc, sc)); c.draw_texture_rect(_face(e.card, HAND_CW), Rect2(-HAND_CW / 2.0, -HAND_CH / 2.0, HAND_CW, HAND_CH), false, Color(1, 1, 1, al17)); c.draw_set_transform(Vector2.ZERO)
@@ -1729,12 +1611,6 @@ func _draw_fx(e: Dictionary) -> void:
 			for i in 4:
 				var an9 := i * TAU / 4.0 + PI / 4.0; var p7 := a + Vector2.from_angle(an9) * (r * 0.75 + 26.0 * (1.0 - k9))
 				c.draw_set_transform(p7 + Vector2.ZERO, an9, Vector2.ONE); c.draw_rect(Rect2(-4, -7, 8, 14), Color(INK, al18)); c.draw_rect(Rect2(-3, -6, 6, 12), Color(col, al18)); c.draw_rect(Rect2(-3, -6, 2, 12), Color(col.lightened(0.3), al18)); c.draw_set_transform(Vector2.ZERO)
-		"spikes":
-			for p8 in e.get("pts", []):
-				var pop := ease(minf(1.0, u * 3.0), 0.4) * (1.0 + 0.2 * sin(PI * minf(1.0, u * 3.0))); var al19 := 1.0 if u < 0.7 else (1.0 - u) / 0.3
-				for i in 3:
-					var sx: float = (p8 as Vector2).x - 12.0 + i * 12.0
-					c.draw_colored_polygon(PackedVector2Array([Vector2(sx - 4, (p8 as Vector2).y), Vector2(sx + 4, (p8 as Vector2).y), Vector2(sx, (p8 as Vector2).y - 14.0 * pop)]), Color(col, al19))
 		"wall":
 			var k10 := ease(minf(1.0, u / 0.4), 0.5); var al20 := 1.0 if u < 0.75 else (1.0 - u) / 0.25; var hgt2 := 46.0 * k10
 			var wr := Rect2(a.x - 8, a.y - hgt2, 16, hgt2)
@@ -1756,32 +1632,7 @@ func _draw_fx(e: Dictionary) -> void:
 			for i in 5:
 				var p1 := a + pv5 * (-16.0 + i * 8.0) - dv5 * (20.0 + 40.0 * u + _rnd(sd, i) * 10.0)
 				c.draw_line(p1, p1 - dv5 * 20.0, Color(col, al22), 1.0)
-		"glint":
-			var g3 := sin(PI * u) * r
-			c.draw_line(a + Vector2(-g3, 0), a + Vector2(g3, 0), Color(col, 0.9), 1.5); c.draw_line(a + Vector2(0, -g3), a + Vector2(0, g3), Color(col, 0.9), 1.5); c.draw_circle(a, 2.0 * sin(PI * u), Color(1, 1, 1))
-		"flare":
-			var al23 := sin(PI * u)
-			for i in 7:
-				var fx1 := a.x - 16.0 + i * 5.3; var hh := (10.0 + 10.0 * _rnd(sd, i)) * (0.8 + 0.3 * sin(t * 16.0 + i))
-				c.draw_colored_polygon(PackedVector2Array([Vector2(fx1 - 4, a.y + 18), Vector2(fx1 + 4, a.y + 18), Vector2(fx1, a.y + 18 - hh * 2.0)]), Color(col, 0.55 * al23))
-		"smoke":
-			for i in 6:
-				var lu6 := (u - _rnd(sd, i) * 0.3) / 0.7
-				if lu6 <= 0.0 or lu6 >= 1.0: continue
-				c.draw_circle(a + Vector2((_rnd(sd, i + 5) - 0.5) * r * 1.6, -lu6 * r * 1.8), r * 0.3 * (0.6 + lu6), Color(col, 0.45 * (1.0 - lu6)))
-		"ripple":
-			for i in 3:
-				var lu7 := u - i * 0.18
-				if lu7 > 0.0: c.draw_arc(a, 4.0 + 24.0 * lu7, 0, TAU, 24, Color(col, (1.0 - lu7) * 0.8), 1.5)
 		# ---- 0.91.0
-		"vines":                                                       # stems that curl up round a creature, with leaves
-			var n4: int = int(e.get("n", 4)); var al24 := 1.0 if u < 0.75 else (1.0 - u) / 0.25; var gr := ease(minf(1.0, u / 0.5), 0.6)
-			for i in n4:
-				var bx3: float = a.x + (i - (n4 - 1) / 2.0) * (r * 1.4 / maxf(1.0, n4 - 1.0)); var stem := PackedVector2Array()
-				for j in 9:
-					var jj3 := j / 8.0 * gr; stem.append(Vector2(bx3 + sin(jj3 * 6.0 + i) * 5.0, a.y + 20.0 - jj3 * (r * 1.8 + 10.0 * _rnd(sd, i))))
-				c.draw_polyline(stem, Color(INK, al24 * 0.6), 3.0); c.draw_polyline(stem, Color(col, al24), 1.5)
-				if gr > 0.5: var lp: Vector2 = stem[6]; c.draw_colored_polygon(PackedVector2Array([lp, lp + Vector2(5, -3), lp + Vector2(2, 2)]), Color(col.lightened(0.3), al24))
 		"swap":                                                        # two arcs that cross: one creature to the other's place
 			var al25 := sin(PI * u); var k11 := ease(u, -1.6)
 			for sgn2 in [1.0, -1.0]:
@@ -1804,14 +1655,6 @@ func _draw_fx(e: Dictionary) -> void:
 				var rr4 := r * (1.6 - 0.9 * ease(clampf(u * 1.5 - i * 0.15, 0.0, 1.0), 0.5))
 				if rr4 > 2.0: c.draw_arc(a, rr4, 0, TAU, 28, Color(col, al28 * (0.9 - 0.25 * i)), 1.5)
 			if u > 0.35: c.draw_line(a + Vector2(-r * 0.6, r * 0.6), a + Vector2(r * 0.6, -r * 0.6), Color(col, al28), 2.5)
-		"trample":                                                     # a line of dust running from the fallen creature to the player
-			var al29 := 1.0 if u < 0.7 else (1.0 - u) / 0.3; var head := ease(minf(1.0, u * 1.6), 0.7)
-			for i in 8:
-				var tt := i / 7.0
-				if tt > head: continue
-				var dp2 := a.lerp(b, tt) + Vector2(0, 14.0 + sin(i * 2.1) * 2.0); var age := clampf((head - tt) * 3.0, 0.0, 1.0)
-				c.draw_circle(dp2 + Vector2(0, -age * 8.0), 5.0 + age * 7.0, Color(col.lightened(0.35), 0.6 * al29 * (1.0 - age * 0.6)))
-				c.draw_rect(Rect2(dp2 + Vector2(-4, -1), Vector2(8, 3)), Color(col.darkened(0.3), 0.9 * al29))
 		"quake":                                                       # cracks that open down the mat between the lanes, from the rail out
 			var al30 := 1.0 if u < 0.7 else (1.0 - u) / 0.3; var reach2 := ease(minf(1.0, u * 2.0), 0.5)
 			for l in 4:
@@ -2457,7 +2300,9 @@ func _draw_table() -> void:
 func _draw_fx_layer() -> void:
 	## 0.92.0: every effect, drawn into the table's own-size picture (fx_view).
 	if s.is_empty(): return
+	sheets.begin()
 	for e in fx: _draw_fx(e)
+	sheets.finish()
 
 func _draw_upper() -> void:
 	## Over the effects: the numbers that pop up, what a held card would do, the rival's row, the tray and the hand, the tips. The drawing

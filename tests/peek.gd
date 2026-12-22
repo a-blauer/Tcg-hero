@@ -766,6 +766,20 @@ func _ready() -> void:
 			var times: Array = {"rush": [0.10, 0.12], "slam": [0.24, 0.2], "cry": [0.2, 0.2], "firebolt": [0.12, 0.2], "nova": [0.2, 0.3], "spark": [0.06, 0.1], "starfall": [0.7, 0.5], "mend": [0.5, 1.0], "ward": [0.5, 0.2], "blink": [0.06, 0.12], "hook": [0.14, 0.12], "thorns": [0.5, 0.5], "step": [0.08, 0.2], "knives": [0.12, 0.14], "smoke": [0.3, 1.0], "mark": [0.3, 1.0], "wolf": [0.6, 0.9], "vines": [0.45, 0.8], "totem": [0.56, 1.0], "stampede": [0.2, 0.16]}[id]
 			await wait(times[0]); await shot("skill_%s_a" % id); await wait(times[1]); await shot("skill_%s_b" % id); await wait(1.6)
 		p.auto_aim = Vector2.ZERO; hud.open_menu("Skills"); await wait(0.5); await shot("skills_page"); hud.window.skill_sel = "nova"; hud.window.rebuild(); await wait(0.4); await shot("skills_page2"); hud.window.skill_sel = "step"; hud.window.rebuild(); await wait(0.4); await shot("skills_page3"); print("SKILLS spills ", UIKit.spills(hud.window)); hud.window.skill_sel = "wolf"; hud.window.rebuild(); await wait(0.4); await shot("skills_page4"); G.state.player.level = 3; G.state.player["skills"] = {"wolf": 1}; hud.window.skill_sel = "mend"; hud.window.rebuild(); await wait(0.4); await shot("skills_page5"); print("SKILLS spills ", UIKit.spills(hud.window)); hud.close_window(false); await wait(0.4); await shot("skills_hud")
+	if only_has("ring170"):                                            # 1.7.0: the card table's looks, a page of them at a time, at four moments
+		var F := OS.get_environment("PEEK_DIR"); G.settings.ring_pace = 1; var rf := RingWindow.new(hud, TradeWindow.town_match("meadow")); hud.open(rf); await wait(2.0)
+		var P := [[["boom", "ff8a2a", {"r": 30.0}], ["boom", "ffe46a", {"r": 13.0}], ["drip", "a060e0", {"r": 16.0}], ["bubble", "8ad0ff", {"r": 26.0}], ["shards", "cff0ff", {"r": 20.0}], ["vines", "5ac060", {"r": 26.0, "n": 6}]],
+			[["vortex", "7a3ad0", {"r": 30.0}], ["slash", "ff5a5a", {}], ["claws", "ff6a3a", {}], ["jaws", "c8c0b8", {"r": 26.0}], ["motes", "5aff8a", {"r": 18.0, "n": 18, "plus": true}], ["flare", "ff5a3a", {"r": 22.0}]],
+			[["orb", "ff7a1a", {"arc": 40.0, "sz": 7.0}], ["bolt", "cfe8ff", {"w": 2.0}], ["rock", "ff7a2a", {}], ["stream", "6aa8ff", {"n": 12}], ["beam", "ff5a6a", {}], ["ring", "ffd07a", {"r": 90.0}]],
+			[["flames", "ff7a1a", {"side": 1}], ["trample", "8a6a48", {}], ["ripple", "6ab8f0", {}], ["glint", "fff6c0", {"r": 12.0}], ["shatter", "bfe6ff", {"r": 24.0}], ["smoke", "5a4a60", {"r": 24.0}]]]
+		for pg in P.size():
+			rf.fx.clear()
+			for i in 6:
+				var at := Vector2(208.0 + (i % 3) * 112.0, 80.0 + (i / 3) * 132.0); var b: Vector2 = Vector2(1, 1) if P[pg][i][0] == "slash" else (at + Vector2(70, -50) if pg == 2 else at + (Vector2(80, 60) if P[pg][i][0] == "trample" else Vector2.ZERO))
+				rf._fx(P[pg][i][0], 0.0, 1.2, at, b, Color(String(P[pg][i][1])), P[pg][i][2])
+			for k in 4: await wait(0.22); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/rt%d_%d.png" % [F, pg, k])
+			await wait(0.6)
+		print("RING170 done")
 	if only_has("fx170"):                                              # 1.7.0: the drawn effects in the world: every element's ground strike at two sizes, every kind of blow, hits, deaths, a level gained
 		var F := OS.get_environment("PEEK_DIR"); w.leave(); w.arrive("meadow"); var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 6.0)) * DB.TILE
 		p.position = home; w._limits(); hud.visible = false; G.state.time = DB.DAY_LEN * 0.45; w.spawn_t = 99999.0; await wait(0.6)
@@ -792,6 +806,12 @@ func _ready() -> void:
 		for c in cs: if is_instance_valid(c): c._die()
 		p._on_level(4)
 		await shoot.call("die", 7, 0.1)
+		await wait(1.0); FxSheet.play(w.fx_root, "coins", p.position + Vector2(40, 0), "gold")
+		var hits := {}
+		for i in w.prop_at.keys():
+			var q: Dictionary = w.prop_at[i]; var hv := str(DB.props[q.id].get("harvest", ""))
+			if q.alive and q.node and is_instance_valid(q.node) and hv not in ["", "<null>"] and absf(q.tx * 16 - p.position.x) < 300.0 and absf(q.ty * 16 - p.position.y) < 160.0: hits[hv] = int(hits.get(hv, 0)) + 1; q.hp = 1 if int(hits[hv]) % 3 != 2 else 99; w._damage_prop(i, q)
+		print("FX170 props ", hits); await shoot.call("prop", 8, 0.09)
 		print("FX170 done")
 	if want("skillfilm"):                                              # every ability, frame by frame: eight moments of each, for looking at closely
 		w.leave(); w.arrive("meadow"); p.position = (Vector2(w.centers["meadow"]) + Vector2(0.5, 3.0)) * DB.TILE; w._limits(); p.iframes = 9999.0; hud.visible = false; await wait(0.6)

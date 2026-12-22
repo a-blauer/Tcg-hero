@@ -182,15 +182,17 @@ def heal():
 
 
 def dome():
-    """A bubble of force round you, with the light sliding over it. Loops."""
-    W, H = 48, 58; N = 24; fr = []; cx, cy = W / 2, 28; X, Y = grid(W, H, cx, cy); d = np.hypot(X / 20, Y / 25)
+    """A bubble of force round you, with the light sliding over it. Loops. The big one is for a card."""
+    for nm, W, H, rx, ry in (('dome', 48, 58, 20, 25), ('dome_big', 100, 124, 46, 58)): _dome(nm, W, H, rx, ry)
+def _dome(nm, W, H, rx, ry):
+    N = 24; fr = []; cx, cy = W / 2, ry + 3; X, Y = grid(W, H, cx, cy); d = np.hypot(X / rx, Y / ry); g = rx / 20
     for f in range(N):
-        t = f / N; a = np.zeros((H, W), np.uint8); a[(d <= 1) & (d > .925)] = 4; a[(d <= .925) & (d > .85)] = 2; top = (d <= 1) & (d > .90) & (Y < -8) & (X < 4); a[top] = 6
-        hx = (X + (np.floor(Y / 8) % 2) * 5) % 10; hexl = ((hx < 1) | (np.abs(Y % 8) < 1)) & (d < .86); band = np.abs(((X + Y * .6) / 60 - t * 2 + 3) % 2 - 1) < .16      # facets, seen only where the light passes
-        a[hexl & band] = 4; a[hexl & (np.abs(((X + Y * .6) / 60 - t * 2 + 3) % 2 - 1) < .07)] = 6
-        gl = np.hypot((X + 8) / 4.6, (Y + 14) / 2.6) < 1; a[gl] = 6; a[np.hypot((X + 12.5) / 1.5, (Y + 8) / 2.2) < 1] = 5
+        t = f / N; a = np.zeros((H, W), np.uint8); px = 1.6 / rx; a[(d <= 1) & (d > 1 - px)] = 4; a[(d <= 1 - px) & (d > 1 - 2 * px)] = 2; top = (d <= 1) & (d > 1 - 1.5 * px) & (Y < -8) & (X < 4); a[top] = 6
+        hx = (X + (np.floor(Y / 8) % 2) * 5) % 10; hexl = ((hx < 1) | (np.abs(Y % 8) < 1)) & (d < 1 - 3 * px); band = np.abs(((X + Y * .6) / (60 * g) - t * 2 + 3) % 2 - 1) < .16      # facets, seen only where the light passes
+        a[hexl & band] = 4; a[hexl & (np.abs(((X + Y * .6) / (60 * g) - t * 2 + 3) % 2 - 1) < .07)] = 6
+        gl = np.hypot((X + 8 * g) / (4.6 * g), (Y + 14 * g) / (2.6 * g)) < 1; a[gl] = 6; a[np.hypot((X + 12.5 * g) / (1.5 * g), (Y + 8 * g) / (2.2 * g)) < 1] = 5
         fr.append(a)
-    keep('dome', fr, 14, 54)
+    keep(nm, fr, 14, 2 * ry + 4)
 
 
 def blink():
@@ -431,6 +433,50 @@ def flame():
     keep('flame', fr, 14, 38)
 
 
+def bits(name, W, H, N, n, seed, shape, up, spread, grav, fps, bounce=0.35, float_=0.0):
+    """Things thrown up from a point, turning over as they go, that land, bounce once and are gone."""
+    r = random.Random(seed); B = [(r.uniform(-1, 1), r.uniform(.45, 1), r.random() * 9, r.uniform(-1, 1), r.uniform(0, .10), r.uniform(-3, 3)) for _ in range(n)]; fr = []; cx, base = W / 2, H - 8
+    for f in range(N):
+        a = np.zeros((H, W), np.uint8)
+        for i, (vx, vy, ph, sp, dl, by) in enumerate(B):
+            t = f / fps - dl
+            if t < 0: continue
+            y0 = 10; T1 = (vy * up + math.sqrt((vy * up) ** 2 + 2 * grav * y0)) / grav; x = cx + vx * spread * min(t, T1 * 1.35); h = y0 + vy * up * t - grav * t * t / 2
+            if float_ and t > T1 * .4: h = max(0, h0(vy, up, grav, y0, T1 * .4) - (t - T1 * .4) * float_); x += math.sin(t * 7 + ph) * 5
+            elif t > T1: q = t - T1; v2 = grav * T1 * bounce * .6; h = max(0, v2 * q - grav * q * q / 2)
+            left = (N - 1 - f) / (N * .22)
+            if left < 1 and (i * 7 % 10) / 10 > left: continue
+            shape(a, x, base + by - h, int(ph + (f if h > 0 else 0) * (1 + abs(sp))) % 4, i)
+        fr.append(a)
+    keep(name, fr, fps, int(base))
+def h0(vy, up, grav, y0, t): return y0 + vy * up * t - grav * t * t / 2
+def px_(a, x, y, rows):
+    for j, row in enumerate(rows):
+        for i, c in enumerate(row):
+            if c != '.': dot(a, x + i - len(row) / 2, y + j - len(rows) / 2, int(c))
+def chips():
+    S = (['65..', '4543', '..32'], ['.65', '554', '43.', '3..'], ['.555.', '34443'], ['6..', '55.', '453', '.32']); bits('chips', 76, 56, 15, 11, 3, lambda a, x, y, k, i: px_(a, x, y, S[k] if i % 3 else S[k][:2]), 118, 78, 420, 22)
+def rubble():
+    S = (['.66.', '6554', '5443', '.32.'], ['.65.', '5543', '4332'], ['66', '53', '32'], ['.65', '554', '432']); bits('rubble', 76, 56, 15, 12, 5, lambda a, x, y, k, i: px_(a, x, y, S[(k // 2 + i) % 4] if i % 2 else ['65', '43']), 112, 72, 470, 22, .45)
+def leaves():
+    S = (['.56.', '4554', '.43.'], ['..6', '.55', '44.', '3..'], ['565'], ['6..', '55.', '.44', '..3']); bits('leaves', 88, 84, 26, 15, 8, lambda a, x, y, k, i: px_(a, x, y, S[(k // 2 + i) % 4]), 120, 62, 300, 18, 0, 34)
+def coins():
+    S = (['.556.', '56665', '56545', '45554', '.444.'], ['.56.', '5655', '4554', '.44.'], ['6', '5', '5', '4'], ['.56.', '5655', '4554', '.44.']); bits('coins', 64, 84, 20, 9, 12, lambda a, x, y, k, i: px_(a, x, y, S[k]), 205, 34, 620, 24, .4)
+
+
+def vortex():
+    """Three arms of dark light winding in on a hole, faster and tighter, until it shuts."""
+    W = 72; N = 18; c = W / 2; fr = []; X, Y = grid(W, W, c, c); D = np.hypot(X, Y / .86); A = np.arctan2(Y / .86, X)
+    for f in range(N):
+        t = f / (N - 1); R = 33 * ease(t * 5) * (1 - max(0, (t - .55) / .45) ** 1.6); a = np.zeros((W, W), np.uint8)
+        if R < 1.5: a[D < 2] = 6; fr.append(a); continue
+        q = D / R; arm = (A * 3 / math.tau + np.log(np.maximum(q, .03)) * 1.25 + t * 6.5) % 1; w = .5 - .28 * q; m = (q < 1) & (arm < w); v = 1 - np.abs(arm - w / 2) / (w / 2 + .01); a[m] = np.clip(np.round(2 + v[m] * 3.4 + (1 - q[m]) * 1.2), 1, 6); a[(q < .30)] = 1; a[(q < .36) & (q >= .30)] = 6
+        r = random.Random(3)
+        for i in range(14): k = (r.random() + t * 1.7) % 1; an = r.uniform(0, math.tau) + k * 3; dot(a, c + math.cos(an) * R * (1.15 - k), c + math.sin(an) * R * (1.15 - k) * .86, 5 if k > .4 else 3, 2 if k < .5 else 1)
+        fr.append(a)
+    keep('vortex', fr, 20, int(c))
+
+
 def bolt():
     """Lightning out of the sky, two shapes of it: white-hot, forked, then its ghost breaking up."""
     W, H = 60, 178; cx, base = W / 2, 166; N = 8
@@ -475,7 +521,7 @@ def coin():
 
 
 def main():
-    for fn in (boom, wave, spikes, frost, burst, heal, dome, blink, smoke, vines, dust, hit, slash, claw, stab, bite, crit, soul, pillar, thorns, splat, flame, bolt, coin): fn()
+    for fn in (boom, wave, spikes, frost, burst, heal, dome, blink, smoke, vines, dust, hit, slash, claw, stab, bite, crit, soul, pillar, thorns, splat, flame, vortex, chips, rubble, leaves, coins, bolt, coin): fn()
     W = 2048; x = y = rh = 0; at = {}; pages = []
     for k, (fr, fps, foot, *turn) in OUT.items():                                                      # frames of one effect run on, wrapping to further rows
         h, w = fr[0].shape; per = W // w; rows = math.ceil(len(fr) / per); at[k] = [y, w, h, turn[0] if turn else len(fr), fps, foot, per, len(fr) // turn[0] if turn else 1]; pages.append((k, y)); y += rows * h
@@ -484,7 +530,7 @@ def main():
         y0, w, h, _, _, _, per, _ = at[k]
         for i, a in enumerate(fr): im[y0 + (i // per) * h:y0 + (i // per) * h + h, (i % per) * w:(i % per) * w + w] = a
     out = np.zeros((y, W, 4), np.uint8); out[..., 0] = out[..., 1] = out[..., 2] = im * 40; out[..., 3] = (im > 0) * 255; Image.fromarray(out).save(ROOT + 'assets/fx/fx2.png'); json.dump(at, open(ROOT + 'data/fx2.json', 'w'), separators=(',', ':'))
-    pal = json.load(open(ROOT + 'data/palette.json'))['ramps']; use = {'boom': 'fire', 'boom_smoke': 'slate', 'wave': 'stone_warm', 'spikes': 'ice', 'frost': 'ice', 'burst': 'magic_gold', 'burst_big': 'magic_gold', 'heal': 'magic_green', 'dome': 'magic_blue', 'blink': 'magic_violet', 'smoke': 'slate', 'vines': 'leaf', 'soul': 'magic_teal', 'pillar': 'magic_gold', 'thorns': 'leaf', 'splat': 'magic_green', 'flame': 'fire', 'dust': 'sand', 'dust_big': 'sand', 'gleam': 'magic_gold'}
+    pal = json.load(open(ROOT + 'data/palette.json'))['ramps']; use = {'boom': 'fire', 'boom_smoke': 'slate', 'wave': 'stone_warm', 'spikes': 'ice', 'frost': 'ice', 'burst': 'magic_gold', 'burst_big': 'magic_gold', 'heal': 'magic_green', 'dome': 'magic_blue', 'blink': 'magic_violet', 'smoke': 'slate', 'vines': 'leaf', 'soul': 'magic_teal', 'pillar': 'magic_gold', 'thorns': 'leaf', 'splat': 'magic_green', 'flame': 'fire', 'dust': 'sand', 'dust_big': 'sand', 'gleam': 'magic_gold', 'chips': 'wood_light', 'rubble': 'stone', 'leaves': 'leaf', 'coins': 'gold'}
     ims = []
     for k, (fr, fps, foot, *turn) in OUT.items():
         if turn: fr = fr[turn[0] * 2:turn[0] * 3]

@@ -767,7 +767,7 @@ func serve(c: Dictionary, price: int, by_player: bool, who := "") -> void:
 	if by_player: G.prof_gain("charisma", 2)
 	price += G.sell_goods(c.get("goods", []), by_player and not c.has("card")); queue.erase(c); c.state = "paid"; c.wait = 1.1; c.goal = s.position
 	if c.has("tag") and is_instance_valid(c.tag): c.tag.queue_free()
-	world.number(s.position + Vector2(0, -34), "+%s gold" % Coin.s(price), Color("ffe08a"), true); world.puff(s.position + Vector2(0, -16), 10, Color("ffe08a"), 16.0, 0.6); Sfx.play("till", 0.9)
+	world.number(s.position + Vector2(0, -34), "+%s gold" % Coin.s(price), Color("ffe08a"), true); FxSheet.play(world.fx_root, "coins", s.position + Vector2(0, 2), "gold"); Sfx.play("till", 0.9)
 	world.number(s.position + Vector2(0, -22), "Thank you!" if not c.get("exact", false) else "Just what I wanted!", Color("8af0d0"))
 	if by_player and who == "": G.toast.emit("Sold: %s for %s gold." % [what, Coin.s(price)], "gold")
 	elif who != "": G.toast.emit("%s sold %s for %s gold." % [who, what, Coin.s(price)], "gold"); last_sale = "Sold: %s for %s gold." % [what, Coin.s(price)]
@@ -1051,7 +1051,7 @@ func _repair_serve(c: Dictionary, by_player: bool, who := "") -> void:
 	else:
 		var o := G.repair_by(int(c.pickup))
 		got = G.pay_repair(o, by_player) if not o.is_empty() else 0
-		world.number(s.position + Vector2(0, -34), "+%s gold" % Coin.s(got), Color("ffe08a"), true); world.puff(s.position + Vector2(0, -16), 10, Color("ffe08a"), 16.0, 0.6); Sfx.play("till", 0.9)
+		world.number(s.position + Vector2(0, -34), "+%s gold" % Coin.s(got), Color("ffe08a"), true); FxSheet.play(world.fx_root, "coins", s.position + Vector2(0, 2), "gold"); Sfx.play("till", 0.9)
 		world.number(s.position + Vector2(0, -22), "Thank you!" if G.repair_late(o) == 0 else "Took a while.", Color("8af0d0") if G.repair_late(o) == 0 else Color("ffb0a0"))
 		if who != "": last_sale = "%s took %s gold for a repair." % [who, Coin.s(got)]
 	if by_player: G.prof_gain("charisma", 2)
@@ -1773,7 +1773,7 @@ func place_at(type: String, t: Vector2i, info := {}) -> bool:
 	if Decor.blocks(type) and not outside(b): world.clear_props(r)
 	if not _small(type): _pave(r); G.state.roads = G.state.roads.filter(func(q): return int(q[2]) >= 0 or not r.grow(2).has_point(Vector2i(int(q[0]), int(q[1]))))
 	_add_node(b); world.rebake(r.grow(2))
-	if Decor.is_decor(type): Sfx.play("place", 1.3); world.puff(nodes[int(b.uid)].position + Vector2(0, -8), 6, Color("fff0b0"), 10.0, 0.4)      # 0.90.0
+	if Decor.is_decor(type): Sfx.play("place", 1.3); FxSheet.play(world.fx_root, "gleam", nodes[int(b.uid)].position + Vector2(0, -10), "magic_gold")      # 0.90.0
 	elif _small(type): Sfx.play("chop", 0.6)
 	else: Sfx.play("place"); world.fx("dust", 4, nodes[int(b.uid)].position, 0, Color.WHITE, 12.0, 3.0); world.shake = 2.0
 	G.flag(""); G.changed.emit(); acted.emit({"do": "place", "uid": int(b.uid), "store": from_store, "cost": {} if from_store else (DB.BUILDINGS[type].cost as Dictionary).duplicate()})
@@ -1795,7 +1795,7 @@ func store(b: Dictionary, quiet := false) -> void:
 	for h in hung_on(int(b.get("uid", 0))): store(h, true)
 	if nodes.has(int(b.uid)): _remove_node(b)
 	G.state.buildings.erase(b); G.unstore(String(b.type), -1)
-	if not quiet: G.changed.emit(); Sfx.play("place", 0.6); world.puff(Vector2((int(b.tx) + 0.5) * T, (int(b.ty) + 0.5) * T), 5, Color("e8dcc0"), 8.0, 0.35)
+	if not quiet: G.changed.emit(); Sfx.play("place", 0.6); FxSheet.play(world.floor_fx, "dust", Vector2((int(b.tx) + 0.5) * T, (int(b.ty) + 1) * T), "sand")
 
 func _remove_node(b: Dictionary) -> void:
 	_solid_b(b, false)
@@ -2282,7 +2282,7 @@ func _entrant_serve(c: Dictionary, by_player: bool, who := "") -> void:
 	if c.has("tag") and is_instance_valid(c.tag): c.tag.queue_free()
 	if fee <= 0:
 		world.number(s.position + Vector2(0, -30), "No seats left?", Color("ffb0a0")); c.state = "out"; c.goal = door(); c.age = 0.0; return
-	world.number(s.position + Vector2(0, -34), "+%s gold" % Coin.s(fee + goods_gold), Color("ffe08a"), true); world.puff(s.position + Vector2(0, -16), 10, Color("ffe08a"), 16.0, 0.6); Sfx.play("till", 0.9)
+	world.number(s.position + Vector2(0, -34), "+%s gold" % Coin.s(fee + goods_gold), Color("ffe08a"), true); FxSheet.play(world.fx_root, "coins", s.position + Vector2(0, 2), "gold"); Sfx.play("till", 0.9)
 	world.number(s.position + Vector2(0, -22), "Where do I sit?" if randf() < 0.3 else "Good luck to me!", Color("8af0d0"))
 	if by_player: G.prof_gain("charisma", 1)
 	if who != "": last_sale = "%s took %s's buy-in." % [who, String(c.ename)]
