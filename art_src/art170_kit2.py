@@ -12,13 +12,17 @@ def ramp(spec):
     """'leaf' (five steps taken evenly from it) or a list like ['leaf:1', 'leaf:3', ...], dark to light."""
     if isinstance(spec, str): r = RAMPS[spec]; return [rgb(r[round(i * (len(r) - 1) / 4)]) for i in range(5)]
     return [rgb(RAMPS[c.split(':')[0]][int(c.split(':')[1])]) for c in spec]
+SCALE = [1.0]      # a giant, a runt and an alpha are drawn at their own size: every solid is worked out again for it, nothing is stretched
+PALL = np.array([rgb(c) for v in RAMPS.values() for c in v], int)
+def pal_near(c): return tuple(int(v) for v in PALL[np.argmin(((PALL - np.array(c)) ** 2).sum(1))])
+def even(v): return 2 * int(round(v / 2))
 L = np.array([-.52, -.68, .52]); L /= np.linalg.norm(L)
 
 
 class Fig:
     def __init__(s, S, ox=0, oy=0):
-        S += 8; ox += 4; oy += 4; s.S = S;       # four pixels to spare all round, cut off at the end
-        s.im = np.zeros((S, S, 3), np.uint8); s.a = np.zeros((S, S), bool); s.dk = np.zeros((S, S, 3), np.uint8); s.Y, s.X = np.mgrid[0:S, 0:S] + .5; s.ox = ox; s.oy = oy
+        k = SCALE[0]; T = even(S * k) if k != 1 else S; s.k = T / S; s.T = T; N = T + 8; s.S = N       # four pixels to spare all round, cut off at the end
+        s.im = np.zeros((N, N, 3), np.uint8); s.a = np.zeros((N, N), bool); s.dk = np.zeros((N, N, 3), np.uint8); q = (np.arange(N) + .5 - 4) / s.k; s.X, s.Y = np.meshgrid(q, q); s.ox = ox; s.oy = oy
     def lay(s, m, nx, ny, r, bias=0., edge=True, flat=None):
         """Lay a part down: m its shape, nx/ny which way its surface faces."""
         if isinstance(r, str) or isinstance(r[0], str): r = ramp(r)
@@ -28,7 +32,7 @@ class Fig:
             over = s.a & ~m; near = np.zeros_like(m)
             for dy, dx in ((0, 1), (1, 0), (0, -1), (-1, 0)): near |= np.roll(np.roll(over, -dy, 0), -dx, 1)
             q = np.where(near & m, 0, q)
-        cols = np.array(r, np.uint8); s.im[m] = cols[q[m]]; s.dk[m] = (np.array(r[0]) * .52 + np.array((14, 10, 22)) * .48).astype(np.uint8); s.a |= m; return m
+        cols = np.array(r, np.uint8); s.im[m] = cols[q[m]]; s.dk[m] = pal_near(np.array(r[0]) * .52 + np.array((14, 10, 22)) * .48); s.a |= m; return m
     def limb(s, a, b, ra, rb, r, **k):
         ax, ay = a[0] + s.ox, a[1] + s.oy; bx, by = b[0] + s.ox, b[1] + s.oy; dx, dy = bx - ax, by - ay; q = max(1e-6, dx * dx + dy * dy); t = np.clip(((s.X - ax) * dx + (s.Y - ay) * dy) / q, 0, 1); rad = ra + (rb - ra) * t; ex = s.X - ax - dx * t; ey = s.Y - ay - dy * t; return s.lay(ex * ex + ey * ey <= rad * rad, ex / rad, ey / rad, r, **k)
     def ball(s, c, rx, ry, r, rot=0., cut=None, **k):
@@ -42,8 +46,11 @@ class Fig:
         if not m.any(): return m
         cx, cy = s.X[m].mean(), s.Y[m].mean(); w = max(1, np.ptp(s.X[m]) / 2 + .5); h = max(1, np.ptp(s.Y[m]) / 2 + .5); return s.lay(m, np.clip(n[0] + (s.X - cx) / w * curve, -.9, .9), np.clip(n[1] + (s.Y - cy) / h * curve, -.9, .9), r, **k)
     def px(s, x, y, c, over=True):
-        x, y = int(round(x + s.ox - .0)), int(round(y + s.oy)); c = rgb(RAMPS[c.split(':')[0]][int(c.split(':')[1])]) if isinstance(c, str) else c
-        if 0 <= x < s.S and 0 <= y < s.S and (s.a[y, x] or not over): s.im[y, x] = c; s.a[y, x] = True
+        x, y = int(round(x + s.ox)), int(round(y + s.oy)); c = rgb(RAMPS[c.split(':')[0]][int(c.split(':')[1])]) if isinstance(c, str) else c
+        x0, x1 = int(round(x * s.k)) + 4, int(round((x + 1) * s.k)) + 4; y0, y1 = int(round(y * s.k)) + 4, int(round((y + 1) * s.k)) + 4
+        for b in range(max(0, y0), min(s.S, max(y1, y0 + 1))):
+            for a in range(max(0, x0), min(s.S, max(x1, x0 + 1))):
+                if s.a[b, a] or not over: s.im[b, a] = c; s.dk[b, a] = s.dk[b, a] if s.dk[b, a].any() else pal_near(np.array(c) * .35); s.a[b, a] = True
     def line(s, a, b, c, over=True):
         n = int(max(abs(b[0] - a[0]), abs(b[1] - a[1]))) + 1
         for i in range(n + 1): s.px(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n, c, over)
@@ -51,7 +58,7 @@ class Fig:
         out = np.zeros((s.S, s.S, 4), np.uint8); out[..., :3] = s.im; out[..., 3] = s.a * 255; e = np.zeros_like(s.a); d = np.zeros_like(s.im)
         for dy, dx in ((0, 1), (1, 0), (0, -1), (-1, 0)):
             q = np.roll(np.roll(s.a, dy, 0), dx, 1) & ~s.a & ~e; q[0 if dy == 1 else slice(0, 0)] = False; d[q] = np.roll(np.roll(s.dk, dy, 0), dx, 1)[q]; e |= q
-        out[e, :3] = d[e]; out[e, 3] = 255; return out[4:-4, 4:-4]
+        out[e, :3] = d[e]; out[e, 3] = 255; out = out[4:-4, 4:-4]; out[0] = out[-1] = 0; out[:, 0] = out[:, -1] = 0; return out
 
 
 def pol(c, a, r): return (c[0] + math.cos(math.radians(a)) * r, c[1] + math.sin(math.radians(a)) * r)
@@ -59,13 +66,15 @@ def knee(a, b, l1, l2, way):
     dx, dy = b[0] - a[0], b[1] - a[1]; d = min(math.hypot(dx, dy), l1 + l2 - .01) or .01; k = (l1 * l1 - l2 * l2 + d * d) / (2 * d); h = math.sqrt(max(0, l1 * l1 - k * k)); return (a[0] + dx / d * k - dy / d * h * way, a[1] + dy / d * k + dx / d * h * way)
 def sheet(frames, name, rows=1, view=5):
     S = frames[0].shape[0]; im = np.concatenate(frames, 1); im = np.concatenate([im] * rows, 0); return im
-def install(name, frames):
-    """Write the sheet and set the enemy's frame size and the box its body fills (its first frame) in data/enemies.json."""
-    S = frames[0].shape[0]; Image.fromarray(np.concatenate(frames, 1)).save(ROOT + 'assets/creatures/%s.png' % name); a = frames[0][..., 3] > 0; ys, xs = np.where(a); core = a.sum(0) > 6; xs = np.where(core)[0]
-    path = ROOT + 'data/enemies.json'; E = json.load(open(path))
-    for e in E:
-        if e['id'] == name: old = e['size'], e['box']; e['size'] = S; e['box'] = [int(xs.min()), int(ys.min()), int(np.ptp(xs)) + 1, int(np.ptp(ys)) + 1]; print(name, old, '->', S, e['box'])
-    json.dump(E, open(path, 'w'))
+def install(name, draw):
+    """Write the sheet and its giant, runt and alpha, and set the enemy's frame size and the box its frames 0 to 5 fill in data/enemies.json."""
+    for v, k in (('', 1.0), ('giant', 1.3), ('runt', .78), ('alpha', 1.755)):
+        SCALE[0] = k; frames = draw(); SCALE[0] = 1.0; Image.fromarray(np.concatenate(frames, 1)).save(ROOT + ('assets/creatures/%s.png' % name if not v else 'assets/creatures/sized/%s_%s.png' % (name, v)))
+        if v: print('  ', v, frames[0].shape[0]); continue
+        S = frames[0].shape[0]; a = np.any([f[..., 3] > 0 for f in frames[:6]], 0); ys, xs = np.where(a); path = ROOT + 'data/enemies.json'; E = json.load(open(path))
+        for e in E:
+            if e['id'] == name: e['size'] = S; e['box'] = [int(xs.min()), int(ys.min()), int(np.ptp(xs)) + 1, int(np.ptp(ys)) + 1]; print(name, S, e['box'], 'feet', int(np.where((frames[0][..., 3] > 0).any(1))[0].max()), 'want', S - 3)
+        json.dump(E, open(path, 'w'))
 def save(name, frames): Image.fromarray(sheet(frames, name)).save(ROOT + 'assets/creatures/%s.png' % name); print(name, len(frames), frames[0].shape)
 def look(sets, path, k=4, bg=(96, 160, 74)):
     S = max(f[0].shape[0] for f in sets); m = Image.new('RGB', (S * 15 * k, S * len(sets) * k), bg)

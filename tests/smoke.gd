@@ -6407,7 +6407,7 @@ func _restore88() -> void:
 	var good_r: float = g_r.result_q; var scores_r := str(g_r.scores)
 	await until(func(): return ww_r.grade >= 0); await wait(0.1); fit("restore bench, result")
 	check(went_r and ww_r.grade == 2 and not ca_r.get("worn", false) and ca_r.get("mint", false) and int(G.state.stats.get("restored", 0)) == rs0_r + 1, "careful work goes through all four steps, restores the card and leaves it mint (%d%%: %s; went %s, grade %d, worn %s, mint %s, restored +%d)" % [int(good_r * 100.0), scores_r, went_r, ww_r.grade, ca_r.get("worn", false), ca_r.get("mint", false), int(G.state.stats.get("restored", 0)) - rs0_r])
-	check(G.count("gel") >= gel0_r - 1 and G.count("gel") <= gel0_r and G.count("paper") >= pap0_r - 1 and G.count("paper") <= pap0_r, "the work uses at most 1 gel and 1 paper")
+	check(G.count("gel") >= gel0_r - 1 and G.count("gel") <= gel0_r and G.count("paper") >= pap0_r - 1 and G.count("paper") <= pap0_r, "the work uses at most 1 gel and 1 paper (gel %d from %d, paper %d from %d)" % [G.count("gel"), gel0_r, G.count("paper"), pap0_r])
 	await until(func(): return hud.window is WorkWindow and hud.window.game is WorkRestore and hud.window.game.card_inst == cb_r)
 	var g2_r = hud.window.game if hud.window is WorkWindow else null
 	check(g2_r is WorkRestore and g2_r.card_inst == cb_r, "the next worn card comes up on the bench by itself")
@@ -10739,7 +10739,7 @@ func _v110() -> void:
 	hud.open(ClassWindow.new(hud)); await wait(0.4); fit("class window"); var cw = hud.window
 	check(cw.find_children("Class_*", "Button", true, false).size() == 5 and UIKit.spills(cw).is_empty(), "the class window shows five classes and nothing in it is cut off")
 	cw.pick = "knight"; cw.choose(); await wait(0.2)
-	check(G.hero_class() == "knight" and hud.window == null and G.max_hp() >= hp0 + 35.0 and G.max_hp() <= hp0 * 1.02 + 50.0 and G.weapon_damage() > d0, "a Knight has 20 more health and three points of Vigor, and two of Might")
+	check(G.hero_class() == "knight" and hud.window == null and G.max_hp() >= hp0 + 35.0 and G.max_hp() <= hp0 * 1.02 + 50.0 and G.weapon_damage() > d0, "a Knight has 20 more health and three points of Vigor, and two of Might (%s; health %.1f from %.1f; blow %.1f from %.1f; window %s)" % [G.hero_class(), G.max_hp(), hp0, G.weapon_damage(), d0, hud.window])
 	G.pick_class("rogue"); check(G.hero_class() == "knight", "a class is chosen once")
 	p0.level = 6; G.recalc()
 	check(G.stat_points() == 10 and G.stat_total("vigor") == 3 + 5, "two points a level to spend, and the class's own stat grows one a level")
@@ -11020,7 +11020,7 @@ func _host160() -> void:
 		await get_tree().process_frame
 	h = G.host(); var you_p: Dictionary = h.people[int(h.you)]; var non := (h.people as Array).filter(func(x): return not x.get("you", false) and String(x.st) == "seated")
 	check(saw_cfg and saw_seat and String(h.phase) == "over" and int(you_p.place) == 1 and G.tour_best(0) == 1 and not G.tour_unlocked(3) and non.is_empty(), "you play your matches from your seat, and win your own Local Open; the others go home")
-	check(int(h.prizes) == G.host_prize(2) + G.host_prize(3) and int(G.state.gold) - g_play == int(h.sales) - s_play - int(h.prizes) and String(h.get("card", "")) != "", "second and third are paid from the buy-ins; first place's share stays in the till, and the champion's card is yours (%s)" % String(h.get("card", "")))
+	check(int(h.prizes) == G.host_prize(2) + G.host_prize(3) and int(G.state.gold) - g_play == int(h.sales) - s_play - int(h.prizes) and String(h.get("card", "")) != "", "second and third are paid from the buy-ins; first place's share stays in the till, and the champion's card is yours (%s; prizes %d of %d; gold %d, sales %d)" % [String(h.get("card", "")), int(h.prizes), G.host_prize(2) + G.host_prize(3), int(G.state.gold) - g_play, int(h.sales) - s_play])
 	for i in 60:
 		await wait(0.25)
 		if w.town.sitters.is_empty(): break

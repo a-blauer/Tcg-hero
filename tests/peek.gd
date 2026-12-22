@@ -4425,29 +4425,9 @@ func _uiart(w, hud, p) -> void:
 			p.position = w._free_near(cc_t + Vector2(sp_t[1], sp_t[2]) * 16.0); w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(0.9); await shot("ua_town_" + String(sp_t[0]))
 		hud.visible = true
 	if "dump" in what:                                                     # 1.7.0: a zone's ground as the game lays it, for the drawing scripts (art_src/zone_*.py): /tmp/zone_<name>.bin and .json
-		var zi := 0; var zb: String = w.order[zi]; var zr: Rect2i = w.zone_rect(zi); zr = Rect2i(zr.position, Vector2i(World.N, World.ZH + 120))
-		var fz := FileAccess.open("/tmp/zone_%s.bin" % zb, FileAccess.WRITE); var row_z := PackedByteArray(); row_z.resize(zr.size.x); var names := {}
-		for k_z in w.gi: names[int(w.gi[k_z])] = String(k_z)
-		for y in range(zr.position.y, zr.end.y):
-			for x in zr.size.x:
-				w._need(x, y); var i_z := y * World.N + x; var g_z := int(w.ground[i_z]); var c_z := 0
-				if w.rock_ids.has(g_z) or g_z == w.gi.ruin_wall: c_z = 3
-				elif g_z == w.gi.water: c_z = 2
-				elif g_z == w.gi.path or g_z == w.gi.bridge: c_z = 1
-				elif g_z == w.gi.sand: c_z = 4
-				if w.kept.has(i_z): c_z += 16
-				if w.cleared.has((y / 2) * World.N + x / 2): c_z += 32
-				if w.placed.has(i_z): c_z += 64
-				row_z[x] = c_z
-			fz.store_buffer(row_z)
-		fz.close(); var out_z := {"w": zr.size.x, "h": zr.size.y, "y0": zr.position.y, "center": [w.centers[zb].x, w.centers[zb].y - zr.position.y], "pois": [], "villages": [], "haunts": [], "stations": {}, "placed": []}
-		for q in w.pois + w.plan_pois:
-			if zr.has_point(Vector2i(int(q.tx), int(q.ty))): out_z.pois.append([String(q.kind), String(q.get("name", "")), int(q.tx), int(q.ty) - zr.position.y])
-		for rc in w.village_rects: if Rect2(zr).intersects(rc): out_z.villages.append([rc.position.x, rc.position.y - zr.position.y, rc.size.x, rc.size.y])
-		for k_z in w.stations: if String(k_z).begins_with(zb): out_z.stations[k_z] = [w.stations[k_z].x, w.stations[k_z].y - zr.position.y]
-		for f in ZonePlan.ZONES[zb].plan: if String(f[0]) == "haunt": out_z.haunts.append([f[1], f[2], f[3], str(f[4])])
-		for i_p in w.placed: if zr.has_point(Vector2i(int(i_p) % World.N, int(i_p) / World.N)): out_z.placed.append([String(w.placed[i_p]), int(i_p) % World.N, int(i_p) / World.N - zr.position.y])
-		out_z["beds"] = w.ore_beds.filter(func(q): return String(q.biome) == zb); FileAccess.open("/tmp/zone_%s.json" % zb, FileAccess.WRITE).store_string(JSON.stringify(out_z)); print("DUMP ", zb, " ", zr)
+		var only_z := "meadow"
+		for a in OS.get_cmdline_user_args(): if a.begins_with("--zones="): only_z = a.split("=")[1]
+		for zb_ in (w.order if only_z == "all" else only_z.split(",")): _dump_zone(w, w.order.find(String(zb_)))
 	if "ring" in what:                                                     # 1.7.0: the card table: the start of a match, a full board, a card picked up, the rules, the end
 		var rw := RingWindow.new(hud, G.regular_match(0)); hud.open(rw); await wait(3.1); await shot("ua_ring_start"); rw.s.spirit[0] = 10; rw.s.spirit[1] = 6
 		for sd in 2:
@@ -6724,3 +6704,29 @@ func _tour92(w, hud, p) -> void:
 	w.arrive("forest"); var mo: Dictionary = w.mouth_of("forest")
 	p.position = Vector2(int(mo.tx) * 16 + 8, (int(mo.ty) + 1) * 16 + 8); w._limits(); await wait(0.5); w.enter(mo); w.spawn_t = 99999.0; w.cam.reset_smoothing(); flush.call(); await wait(2.0); await settle.call(); await shot("tour_dungeon")
 	w.leave()
+
+func _dump_zone(w, zi: int) -> void:
+	var zb: String = w.order[zi]; var zr: Rect2i = w.zone_rect(zi); zr = Rect2i(zr.position, Vector2i(World.N, World.ZH + 120))
+	var fz := FileAccess.open("/tmp/zone_%s.bin" % zb, FileAccess.WRITE); var row_z := PackedByteArray(); row_z.resize(zr.size.x); var names := {}
+	for k_z in w.gi: names[int(w.gi[k_z])] = String(k_z)
+	for y in range(zr.position.y, zr.end.y):
+		for x in zr.size.x:
+			w._need(x, y); var i_z := y * World.N + x; var g_z := int(w.ground[i_z]); var c_z := 0
+			if w.rock_ids.has(g_z) or g_z == w.gi.ruin_wall: c_z = 3
+			elif g_z == w.gi.water or g_z == w.gi.water2 or g_z == w.gi.lava: c_z = 2
+			elif g_z == w.gi.path or g_z == w.gi.bridge: c_z = 1
+			elif g_z == w.gi.sand: c_z = 4
+			elif g_z in [w.gi.ice, w.gi.ruin_floor, w.gi.cave_floor, w.gi.planks, w.gi.soil, w.gi.cobble]: c_z = 5
+			if w.kept.has(i_z): c_z += 16
+			if w.cleared.has((y / 2) * World.N + x / 2): c_z += 32
+			if w.placed.has(i_z): c_z += 64
+			row_z[x] = c_z
+		fz.store_buffer(row_z)
+	fz.close(); var out_z := {"w": zr.size.x, "h": zr.size.y, "y0": zr.position.y, "center": [w.centers[zb].x, w.centers[zb].y - zr.position.y], "pois": [], "villages": [], "haunts": [], "stations": {}, "placed": []}
+	for q in w.pois + w.plan_pois:
+		if zr.has_point(Vector2i(int(q.tx), int(q.ty))): out_z.pois.append([String(q.kind), String(q.get("name", "")), int(q.tx), int(q.ty) - zr.position.y])
+	for rc in w.village_rects: if Rect2(zr).intersects(rc): out_z.villages.append([rc.position.x, rc.position.y - zr.position.y, rc.size.x, rc.size.y])
+	for k_z in w.stations: if String(k_z).begins_with(zb): out_z.stations[k_z] = [w.stations[k_z].x, w.stations[k_z].y - zr.position.y]
+	for f in ZonePlan.ZONES[zb].plan: if String(f[0]) == "haunt": out_z.haunts.append([f[1], f[2], f[3], str(f[4])])
+	for i_p in w.placed: if zr.has_point(Vector2i(int(i_p) % World.N, int(i_p) / World.N)): out_z.placed.append([String(w.placed[i_p]), int(i_p) % World.N, int(i_p) / World.N - zr.position.y])
+	out_z["beds"] = w.ore_beds.filter(func(q): return String(q.biome) == zb); FileAccess.open("/tmp/zone_%s.json" % zb, FileAccess.WRITE).store_string(JSON.stringify(out_z)); print("DUMP ", zb, " ", zr)

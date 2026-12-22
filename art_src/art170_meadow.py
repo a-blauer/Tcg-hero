@@ -53,7 +53,7 @@ def club(f, h, a, r):
     f.line(pol(h, a, 5), pol(pol(h, a, 5), a + 90, 1.6), 'cloth_red:3')
 def cleaver(f, h, a):
     f.limb(pol(h, a + 180, 4), pol(h, a, 1), 1.2, 1.2, 'leather'); u = lambda d, s: pol(pol(h, a, d), a + 90, s)
-    f.plate([u(3, -1.8), u(20, -3.6), u(23, -1), u(19, 3.4), u(11, 2.6), u(3, 1.8)], ['steel:1', 'steel:2', 'steel:3', 'steel:4', 'steel:-1'], n=(-.2, -.35), curve=.5); f.line(u(4, 1.4), u(18, 2.8), 'steel:-1'); f.line(u(2, -3), u(2, 3), 'gold:2', False); f.line(u(3, -3), u(3, 3), 'gold:-2', False); f.px(*u(13, 0), 'steel:0'); f.px(*u(14, 0), 'steel:0')
+    f.plate([u(3, -1.8), u(18, -3.6), u(20.5, -1), u(17, 3.4), u(11, 2.6), u(3, 1.8)], ['steel:1', 'steel:2', 'steel:3', 'steel:4', 'steel:-1'], n=(-.2, -.35), curve=.5); f.line(u(4, 1.4), u(16, 2.8), 'steel:-1'); f.line(u(2, -3), u(2, 3), 'gold:2', False); f.line(u(3, -3), u(3, 3), 'gold:-2', False); f.px(*u(13, 0), 'steel:0'); f.px(*u(14, 0), 'steel:0')
 def bow(f, h, p, r):
     a = p.get('wpn', 0); d = p.get('draw', 0); P = [pol(h, a + t * 74, 10.5 - 3.0 * math.cos(math.radians(t * 90)) * 0) for t in (-1, -.8, -.6, -.4, -.2, 0, .2, .4, .6, .8, 1)]; c = pol(h, a, -7.5 + d * .0); P = [(x + c[0] - h[0], y + c[1] - h[1]) for x, y in P]
     e0, e1 = P[0], P[-1]; mid = pol(((e0[0] + e1[0]) / 2, (e0[1] + e1[1]) / 2), a, -d); f.line(e0, mid, 'petal_white:2', False); f.line(mid, e1, 'petal_white:2', False)
@@ -164,7 +164,7 @@ def slime_king():
             n = 9
             for i in list(range(0, n, 2)) + list(range(1, n, 2)):
                 k = i / (n - 1); X = x0 - 1 + k * (w + 2); rx = 9.5 + 3 * math.sin(i * 2.4 + ph * .5) * .5 + (2.5 if i in (0, n - 1) else 0); ry = 5.4 + 1.5 * math.sin(i * 1.7 + ph) + (0 if i in (0, n - 1) else 1.2); f.ball((X, g + 1.4), rx, ry, cols, bias=-.16, cut=lambda x, y: y < .6)
-                f.im[min(S - 1, int(g + 4 + 1.4 - ry + 2)) + 0, int(X + 4 - rx * .45):int(X + 4 + 1)] = np.where(f.a[min(S - 1, int(g + 4 + 1.4 - ry + 2)), int(X + 4 - rx * .45):int(X + 4 + 1)][:, None], (235, 252, 240), f.im[min(S - 1, int(g + 4 + 1.4 - ry + 2)), int(X + 4 - rx * .45):int(X + 4 + 1)])
+                f.im[min(S - 1, int(g + 4 + 1.4 - ry + 2)) + 0, int(X + 4 - rx * .45):int(X + 4 + 1)] = np.where(f.a[min(S - 1, int(g + 4 + 1.4 - ry + 2)), int(X + 4 - rx * .45):int(X + 4 + 1)][:, None], pal_near((235, 252, 240)), f.im[min(S - 1, int(g + 4 + 1.4 - ry + 2)), int(X + 4 - rx * .45):int(X + 4 + 1)])
             lip = f.done(); m = lip[..., 3] > 0; q = out[row * S:(row + 1) * S, fr * S:(fr + 1) * S]; q[m] = lip[m]
     Image.fromarray(out).save(path); Image.fromarray(out[:S, :S * 9]).save('/tmp/scn/king_after.png'); print('slime king', out.shape)
 
@@ -176,13 +176,12 @@ def cast():
     A = dict(base, tunic='straw', sleeve='straw', sleeve_far=dim('straw'), pants='leather', pants_far=dim('leather'), boot='bark_dark', boot_far=dim('bark_dark'), hat=hood, hatf=hoodf, weapon='club', ox=-1)
     B = dict(base, tunic='cloth_brown', sleeve='cloth_white', sleeve_far=dim('cloth_white'), pants='cloth_navy', pants_far=dim('cloth_navy'), boot='leather', boot_far=dim('leather'), hat=cap, hatf=capf, weapon='bow', quiver=True, ox=-2)
     C = dict(base, k=1.26, skin='skin_hobgoblin', skin_far=dim('skin_hobgoblin'), tunic='leather', sleeve='iron', sleeve_far=dim('iron'), pants='cloth_navy', pants_far=dim('cloth_navy'), boot='iron', boot_far=dim('iron'), hat=helm, hatf=helmf, weapon='cleaver', cape='cloth_red', pauldron=True, ox=-2)
-    out = []
-    for o, kd in ((A, 'club'), (B, 'bow'), (C, 'cleaver')): out.append([goblin(p, o) for p in poses(kd)] + [front(o, False, -1), front(o, False, 1, .6), front(o, True, -1), front(o, True, 1, .6)])
-    return out
+    one = lambda o, kd: ([goblin(p, o) for p in poses(kd)] + [front(o, False, -1), front(o, False, 1, .6), front(o, True, -1), front(o, True, 1, .6)])
+    return [lambda o=o, kd=kd: one(o, kd) for o, kd in ((A, 'club'), (B, 'bow'), (C, 'cleaver'))]
 
 
 if __name__ == '__main__':
-    F = cast() + [hornets()]; look(F, '/tmp/scn/meadow_foes.png', 4)
+    F = cast() + [hornets]; look([d() for d in F], '/tmp/scn/meadow_foes.png', 4)
     if 'install' in sys.argv:
         slime_king()
         for n, fr in zip(('foe_poacher', 'foe_snarer', 'foe_poacher_captain', 'foe_hornet'), F): install(n, fr)

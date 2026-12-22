@@ -11,13 +11,15 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..') + '/'
 class Zone:
     def __init__(z, name):
         z.name = name; j = json.load(open('/tmp/zone_%s.json' % name)); z.j = j; g = np.frombuffer(open('/tmp/zone_%s.bin' % name, 'rb').read(), np.uint8).reshape(j['h'], j['w']); z.g = g; z.h, z.w = g.shape
-        c = g & 15; z.grass = c == 0; z.path = c == 1; z.water = c == 2; z.rock = c == 3; z.sand = c == 4; z.keep = (g & 16) > 0; z.clear = (g & 32) > 0; z.stood = (g & 64) > 0
+        c = g & 15; z.grass = (c == 0) | ((c == 4) if name in ('coast', 'desert') else False); z.path = c == 1; z.water = c == 2; z.rock = c == 3; z.sand = (c == 4) & ~z.grass;
+        if name != 'meadow': z.grass[435:] = False; z.grass[:3] = False                     # below that is the next zone's ground
+        z.keep = (g & 16) > 0; z.clear = (g & 32) > 0; z.stood = (g & 64) > 0
         n, lab = cv2.connectedComponents(z.water.astype(np.uint8), connectivity=4); edge = set(np.unique(lab[:, 0])) | set(np.unique(lab[:, -1])); edge.discard(0); z.sea = np.isin(lab, list(edge)) & z.water
         sea2 = cv2.morphologyEx(z.sea.astype(np.uint8), cv2.MORPH_OPEN, np.ones((13, 13), np.uint8)); z.river = z.water & (cv2.dilate(sea2, np.ones((9, 9), np.uint8)) == 0); z.sea = z.water & ~z.river
         z.d_road = z.dist(z.path); z.d_sea = z.dist(z.sea | (np.arange(z.w)[None, :] < 0)); z.d_river = z.dist(z.river); z.d_rock = z.dist(z.rock); z.d_keep = z.dist(z.keep)
         z.used = cv2.dilate(z.stood.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
         for p in j['pois']: x, y = int(p[2]), int(p[3]); z.used[max(0, y - 4):y + 4, max(0, x - 4):x + 5] = True
-        z.props = {}; z.ground = np.zeros((z.h, z.w), np.uint8); z.kinds = ['', 'soil', 'forest', 'meadow', 'path', 'sand']; z.r = random.Random(170); z.n = 0; z.sites = []
+        z.props = {}; z.ground = np.zeros((z.h, z.w), np.uint8); z.kinds = ['', 'soil', 'forest', 'meadow', 'path', 'sand', 'desert', 'barrens', 'swamp', 'autumn', 'volcanic', 'steppe', 'ruin_floor']; z.r = random.Random(170); z.n = 0; z.sites = []
         z.Y, z.X = np.mgrid[0:z.h, 0:z.w]
     def dist(z, m): return cv2.distanceTransform((~m).astype(np.uint8), cv2.DIST_L2, 5) if m.any() else np.full((z.h, z.w), 999., np.float32)
     def noise(z, cell, seed):
@@ -153,6 +155,26 @@ class Zone:
         for i in range(9): a = i * 2.39996; d = 1.6 + 2.15 * math.sqrt(i); n += z.put(z.r.choice(trees), x + math.cos(a) * d * 1.35, y + math.sin(a) * d, .4)
         for i in range(7): a = z.r.uniform(0, math.tau); d = z.r.uniform(3, 8); z.put('stump', x + math.cos(a) * d * 1.3, y + math.sin(a) * d * .8)
         z.put('log_pile!', x + 9, y + 3, .3); z.put('chop_block!', x + 6, y + 5); z.put('fallen_log!', x - 8, y + 4); z.sites.append({'kind': 'timber', 'id': trees[0], 'x': x, 'y': y, 'name': name}); print('timber', name, best, n)
+    def spread(z, m, n, apart, seed, pad=4, road=5):
+        """n places on open ground, well apart: the ones nearest a road first, so they are come across."""
+        c = [(x, y) for (x, y) in z.poisson(m & z.grass & ~z.clear & ~z.keep & (z.d_road > road) & (z.d_sea > 9) & (z.d_river > 5) & (z.d_rock > 4) & (z.d_keep > 7), 9, seed) if z.free(x, y, pad)]; c.sort(key=lambda q: z.d_road[q[1], q[0]] + z.r.random() * 60); out = []
+        for q in c:
+            if len(out) < n and all((q[0] - o[0]) ** 2 + (q[1] - o[1]) ** 2 > apart * apart for o in out): out.append(q)
+        return out
+    def outcrops(z, m, n, rock, seed, name='Outcrop', dust=None):
+        """Stone to be had: six or seven boulders shouldering up out of the ground together, with rubble round them."""
+        for (x, y) in z.spread(m, n, 74, seed, 4):
+            got = 0
+            if dust: z.ground[z.ell(x, y, 7, 4.6, .3, seed + x) & z.grass] = z.kinds.index(dust)
+            for (dx, dy) in ((0, 0), (-3, 0), (3, 1), (-1, -2), (2, -2), (-4, 2), (0, 2), (5, -1)): got += z.put(rock, x + dx + z.r.choice((0, 0, 1)), y + dy, .2)
+            if got > 3: z.sites.append({'kind': 'stone', 'id': rock, 'x': x, 'y': y})
+    def patch(z, m, n, crop, seed, ground=None, many=22, gap=1.9):
+        """Something that can be eaten, growing wild in a patch."""
+        for (x, y) in z.spread(m, n, 70, seed, 3):
+            q = z.ell(x, y, 7, 4.6, .35, seed + x) & z.grass & ~z.keep & (z.d_road > 2)
+            if ground: z.ground[q] = z.kinds.index(ground)
+            got = sum(z.put(crop, *t) for t in z.poisson(q, gap, seed + y)[:many])
+            if got > 7: z.sites.append({'kind': 'crop', 'id': crop, 'x': int(x), 'y': int(y)})
     def verge(z, seed):
         for (x, y) in z.poisson(z.grass & (z.d_road > 1.6) & (z.d_road < 3.4) & (z.noise(14, seed) > .5), 2.6, seed): z.put(z.r.choice(('grass', 'grass', 'flower_y', 'flower_w', 'fern')), x, y, 0, 1.4)
     def meadowland(z, m, seed):
@@ -179,7 +201,8 @@ class Zone:
         D[z.name] = {'props': {k: [c for q in v for c in q] for k, v in sorted(z.props.items())}, 'ground': runs, 'kinds': z.kinds, 'sites': z.sites}
         json.dump(D, open(path, 'w'), separators=(',', ':')); print(z.name, z.n, 'props', len(runs) // 4, 'runs', os.path.getsize(path) // 1024, 'KB'); print({k: len(v) for k, v in z.props.items()})
     def view(z, out, S=3, x0=310, x1=970):
-        col = np.array([[96, 160, 74], [176, 140, 92], [64, 120, 190], [90, 84, 84], [220, 200, 140]] + [[255, 0, 255]] * 11, np.uint8); im = col[z.g & 15]; im[(z.ground == 1) & z.grass] = (134, 98, 62); im[(z.ground == 2) & z.grass] = (62, 116, 60); im[z.keep] = (im[z.keep] * .8).astype(np.uint8)
+        base = {'meadow': (96, 160, 74), 'forest': (63, 112, 66), 'autumn': (156, 148, 64), 'coast': (230, 207, 150), 'swamp': (85, 104, 60), 'fungal': (60, 100, 100), 'steppe': (180, 172, 92), 'desert': (220, 174, 104), 'barrens': (180, 104, 74), 'volcanic': (76, 64, 70), 'crystal': (138, 120, 180), 'tundra': (220, 230, 240)}[z.name]
+        col = np.array([list(base), [176, 140, 92], [64, 120, 190], [90, 84, 84], [220, 200, 140]] + [[255, 0, 255]] * 11, np.uint8); im = col[z.g & 15]; im[(z.ground == 1) & z.grass] = (134, 98, 62); im[(z.ground == 2) & z.grass] = (62, 116, 60); im[(z.ground == 3) & z.grass] = (104, 164, 80); im[(z.ground > 3) & z.grass] = (im[(z.ground > 3) & z.grass] * .86).astype(np.uint8); im[z.keep] = (im[z.keep] * .8).astype(np.uint8)
         im = cv2.resize(im[:, x0:x1], None, fx=S, fy=S, interpolation=0)
         def c(n): return (20, 80, 26) if n.startswith('tree') else (200, 40, 60) if 'berry' in n else (44, 104, 40) if n.startswith('bush') else (240, 200, 90) if 'crop' in n or 'hay' in n or 'stook' in n else (250, 240, 200) if n.startswith('flower') else (30, 120, 40) if n.startswith('hedge') else (134, 98, 62) if n.startswith('furrow') else (120, 190, 80) if n in ('grass', 'fern', 'reeds', 'drygrass', 'seagrass') else (70, 70, 76) if 'rock' in n or 'stone' in n else (230, 120, 40)
         for q in z.j['placed']:
@@ -210,7 +233,7 @@ def meadow():
     # ---- the downs in flower, the heath above the east shore
     z.drifts(z.ell(640, 84, 66, 50, .2, 13), ['flower_w', 'flower_b', 'flower_y', 'flower_r', 'flower_w'], 60); heath = z.ell(892, 176, 30, 40, .3, 14) & wild
     for (x, y) in z.poisson(heath & z.grass, 3.1, 70): z.put(z.r.choice(('bush_dry!', 'drygrass', 'drygrass', 'flower_b', 'flower_b', 'rock_stone!' if z.r.random() < .3 else 'grass')), x, y)
-    z.banks(80); z.shore(90); rest = z.grass & ~farm & ~heath & ~z.keep & (z.d_keep > 3)
+    z.outcrops(z.grass & ~farm & (z.ground == 0), 9, 'rock_stone', 140); z.banks(80); z.shore(90); rest = z.grass & ~farm & ~heath & ~z.keep & (z.d_keep > 3)
     z.copses(rest & ~woods, 26, OAKS, 100); z.verge(110); z.meadowland(rest & (z.ground == 0), 120)
     # ---- a lone oak on the open ground, a bench under some
     for (x, y) in z.poisson(rest & (z.ground == 0) & (z.d_road > 5) & (z.d_sea > 10) & ~z.clear, 24, 130):
@@ -218,4 +241,47 @@ def meadow():
     z.save(); z.view('/tmp/zv2.png')
 
 
-if __name__ == '__main__': {'meadow': meadow}[sys.argv[1]]()
+# ---- the other eleven, each from its own palette of plants, by the same hand. cover: how much of it is wood; woods: [trees, floor, edge, gap,
+# ground under it]; patches: ground that shows through, by noise; open: tufts on the open ground; drift: sweeps of colour; bank: [tree, reed];
+# stone / crop: what is mined and picked, and in how many places; lone: what stands alone; clutter: what lies about.
+OLD = ('fern', 'mushrooms', 'fallen_log', 'stump')
+WILD = {
+    'forest': dict(cover=.50, woods=[[('tree_darkoak0', 'tree_darkoak1', 'tree_darkoak0'), OLD, ('bush_dark!', 'fern'), 3.1, None], [('tree_pine0', 'tree_pine1'), ('fern', 'fern', 'rock_moss!', 'stump'), ('fern', 'bush_dark!'), 2.9, None]], patches=[('meadow', 24, .70)], open=('fern', 'fern', 'grass', 'mushrooms'), drift=('flower_w', 'fern', 'flower_b', 'glowshrooms'), bank=('tree_willow0', 'reeds'), stone=('rock_moss', 9), crop=('mushrooms', 6), lone=('tree_darkoak0', 'tree_autumn0', 'tree_pine1'), clutter=('stump', 'fallen_log!', 'rock_moss!'), timber=('tree_darkoak0', 'tree_pine0')),
+    'autumn': dict(cover=.44, woods=[[('tree_maple0', 'tree_maple1', 'tree_maple0'), ('grass_russet', 'stump', 'fallen_log', 'mushrooms'), ('bush_ember!', 'grass_russet'), 3.2, 'forest'], [('tree_gold0', 'tree_autumn0', 'tree_gold0'), ('grass_russet', 'grass_russet', 'stump'), ('bush_ember!', 'fern'), 3.3, None]], patches=[('meadow', 26, .76)], open=('grass_russet', 'grass_russet', 'grass'), drift=('flower_y', 'grass_russet', 'flower_r'), bank=('tree_autumn0', 'reeds'), stone=('rock_stone', 9), crop=('pumpkin', 7), lone=('tree_gold0', 'tree_maple1'), clutter=('stump', 'fallen_log!', 'hay_bale!'), timber=('tree_maple0', 'tree_autumn0')),
+    'coast': dict(cover=.20, woods=[[('tree_palm0', 'tree_palm1'), ('seagrass', 'seagrass', 'bush_sea!', 'driftwood'), ('bush_sea!', 'seagrass'), 3.6, 'meadow']], patches=[('meadow', 30, .60)], open=('seagrass', 'seagrass', 'shell', 'drygrass'), drift=('seagrass', 'flower_y', 'shell'), bank=('tree_palm1', 'reeds'), stone=('rock_beach', 10), crop=('crop_coconut', 6), lone=('tree_palm0', 'tree_palm1'), clutter=('driftwood', 'rock_beach!', 'shell', 'bush_sea!'), timber=('tree_palm0', 'tree_palm1')),
+    'swamp': dict(cover=.36, woods=[[('tree_willow0', 'tree_willow1', 'tree_willow0', 'tree_snag0'), ('reeds_rush', 'mushrooms', 'fallen_log', 'fern'), ('bush_swamp!', 'reeds'), 3.4, 'forest']], patches=[('meadow', 28, .80)], open=('reeds_rush', 'reeds', 'grass', 'bush_swamp!'), drift=('reeds', 'reeds_rush', 'flower_b'), bank=('tree_willow1', 'reeds'), stone=('rock_mud', 9), crop=('mushrooms', 6), lone=('tree_snag0', 'tree_willow1'), clutter=('fallen_log!', 'rock_mud!', 'tree_snag0!'), timber=('tree_willow0', 'tree_willow1')),
+    'fungal': dict(cover=.42, woods=[[('tree_shroomtree0', 'tree_shroomtree1'), ('glowshrooms', 'fern', 'mushrooms', 'flower_glow'), ('bush_swamp!', 'flower_glow'), 3.2, 'forest']], patches=[('swamp', 24, .72)], open=('fern', 'flower_glow', 'fern'), drift=('flower_glow', 'flower_glow', 'fern', 'glowshrooms'), bank=('tree_shroomtree1', 'reeds'), stone=('rock_moss', 9), crop=('glowshrooms', 6), lone=('tree_shroomtree0', 'tree_shroomtree1'), clutter=('rock_moss!', 'mushrooms', 'flower_glow'), timber=('tree_shroomtree0', 'tree_shroomtree1')),
+    'steppe': dict(cover=.13, woods=[[('tree_acacia0',), ('drygrass', 'drygrass', 'bush_dry!'), ('bush_dry!', 'drygrass'), 4.2, None]], patches=[('meadow', 34, .66), ('desert', 19, .82)], open=('drygrass', 'drygrass', 'grass'), drift=('drygrass', 'flower_y', 'drygrass', 'flower_w'), bank=('tree_acacia0', 'reeds'), stone=('rock_stone', 10), crop=('crop_barley', 7), lone=('tree_acacia0', 'tree_acacia0', 'standing_stone'), clutter=('rock_stone!', 'bush_dry!', 'standing_stone!'), timber=('tree_acacia0', 'tree_acacia0')),
+    'desert': dict(cover=.10, woods=[[('tree_palm0', 'tree_palm1'), ('drygrass', 'grass', 'bush_dry!'), ('bush_dry!', 'grass'), 3.6, 'meadow']], patches=[('sand', 22, .62), ('barrens', 30, .80)], open=('drygrass', 'drygrass', 'bush_dry!'), drift=('drygrass', 'bones'), bank=('tree_palm0', 'reeds'), stone=('rock_sand', 12), crop=('cactus', 7), lone=('cactus!', 'tree_dead0', 'cactus!'), clutter=('rock_sand!', 'bones', 'skull', 'cactus!'), timber=('tree_palm0', 'tree_dead0')),
+    'barrens': dict(cover=.09, woods=[[('tree_dead0',), ('drygrass', 'bones', 'stump'), ('bush_dry!', 'drygrass'), 4.0, None]], patches=[('desert', 24, .64), ('path', 17, .84)], open=('drygrass', 'drygrass', 'bones'), drift=('drygrass', 'bones', 'skull'), bank=('tree_dead0', 'reeds'), stone=('rock_red', 13), crop=('crop_chili', 7), lone=('tree_dead0', 'cactus!'), clutter=('rock_red!', 'rock_red!', 'bones', 'skull', 'bush_dry!'), timber=('tree_dead0', 'tree_dead0')),
+    'volcanic': dict(cover=.18, woods=[[('tree_charred0',), ('stump', 'rock_ash!', 'bones'), ('rock_ash!', 'stump'), 3.6, None]], patches=[('barrens', 22, .70)], open=('bones', 'drygrass', 'stump'), drift=('drygrass', 'vent'), bank=('tree_charred0', 'vent'), stone=('rock_obsidian', 12), crop=('crop_yam', 7), lone=('tree_charred0',), clutter=('rock_obsidian!', 'rock_ash!', 'rock_ash!', 'vent', 'bones'), timber=('tree_charred0', 'tree_charred0')),
+    'crystal': dict(cover=.24, woods=[[('tree_crystaltree0',), ('flower_glow', 'glowshrooms', 'crystal_c!'), ('flower_glow', 'crystal_p!'), 3.6, None]], patches=[], open=('flower_glow', 'grass', 'flower_glow'), drift=('flower_glow', 'flower_w', 'flower_glow', 'flower_b'), bank=('tree_crystaltree0', 'flower_glow'), stone=('rock_glim', 10), crop=('crop_starfruit', 7), lone=('tree_crystaltree0', 'crystal_p!'), clutter=('crystal_p!', 'crystal_c!', 'rock_glim!'), timber=('crystal_p', 'crystal_c'), timbername='crystal'),
+    'tundra': dict(cover=.36, woods=[[('tree_snowpine0', 'tree_snowpine1'), ('frostgrass', 'rock_snow!', 'fallen_log'), ('frostgrass', 'bush_frost!'), 3.0, None]], patches=[], open=('frostgrass', 'frostgrass', 'frostgrass'), drift=('frostgrass', 'frostgrass'), bank=('tree_snowpine0', 'frostgrass'), stone=('rock_snow', 10), crop=('bush_frost', 7), lone=('tree_snowpine0', 'icespike!'), clutter=('rock_snow!', 'icespike!', 'icespike!'), timber=('tree_snowpine0', 'tree_snowpine1')),
+}
+def wild(name, seed):
+    z = Zone(name); C = WILD[name]; land = z.grass & (z.d_keep > 4); far = land & (z.d_sea > 7)
+    for kind, cell, thr in C['patches']: z.ground[land & (z.noise(cell, seed + 1) > thr) & (z.d_road > 3)] = z.kinds.index(kind)
+    # places for the axe, along the roads
+    for i, (x, y) in enumerate(z.spread(far, 6, 110, seed + 2, 7, 7)): z.timber(x, y, C['timber'], '%s stand %d' % (name, i + 1))
+    # woods where the land rolls that way: great ones and small, cut by the roads, each of one sort of tree
+    n = z.noise(46, seed + 3) * .68 + z.noise(17, seed + 4) * .32; ok = far & (z.d_river > 3) & (z.d_rock > 3); m = np.zeros_like(ok)
+    if ok.any(): m = ok & (n > np.quantile(n[ok], 1 - C['cover']))
+    m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((7, 7), np.uint8)).astype(bool); cnt, lab = cv2.connectedComponents(m.astype(np.uint8))
+    which = z.noise(60, seed + 5)
+    for i, W in enumerate(C['woods']):
+        q = m & ((which > .5) == bool(i)) if len(C['woods']) > 1 else m; z.wood(q, W[0], W[1], W[2], W[3], seed + 20 + i * 9); z.ground[q & (z.ground == 2)] = z.kinds.index(W[4]) if W[4] else 0
+    open_ = land & ~m
+    z.outcrops(open_, C['stone'][1], C['stone'][0], seed + 40); z.patch(open_, C['crop'][1], C['crop'][0], seed + 50)
+    z.drifts(open_ & (z.noise(40, seed + 6) > .60), list(C['drift']), seed + 60, 1.9, .5); z.banks(seed + 70, C['bank'][0], C['bank'][1])
+    if name not in ('coast', 'desert', 'volcanic', 'tundra', 'crystal'): z.shore(seed + 80)
+    z.copses(open_, 16, C['woods'][0][0], seed + 90) if name not in ('desert', 'barrens', 'volcanic') else None
+    for (x, y) in z.poisson(open_ & (z.d_road > 4) & (z.d_sea > 6) & ~z.clear, 15, seed + 100):                                  # what lies about, in twos and threes
+        for _ in range(z.r.choice((1, 2, 2, 3))): z.put(z.r.choice(C['clutter']), x + z.r.randint(-3, 3), y + z.r.randint(-2, 2), .4)
+    for (x, y) in z.poisson(open_ & (z.d_road > 5) & (z.d_sea > 8) & ~z.clear, 23, seed + 110): t = z.r.choice(C['lone']); z.put(t if t.endswith('!') else t + '!', x, y, 1.2)
+    a = z.noise(12, seed + 7)
+    for (x, y) in z.poisson(open_ & (a > .52), 2.8, seed + 120): z.put(z.r.choice(C['open']), x, y)
+    z.save(); z.view('/tmp/zv_%s.png' % name, 2, 260, 1020)
+
+
+if __name__ == '__main__':
+    for nm in sys.argv[1:]: meadow() if nm == 'meadow' else wild(nm, 200 + sorted(WILD).index(nm) * 137)

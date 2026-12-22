@@ -138,7 +138,7 @@ func _banner(q: Vector2, text: String) -> void:
 	taken.append(Rect2(q.x - hw - 9, y0 - 1, hw * 2 + 18, y1 - y0 + 6))
 	draw_string(f, Vector2(roundf(q.x - tw * 0.5), y1 - 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, INK)
 
-const SITE_PIX := {"seam": [".ooo..", "osllo.", "oslgoo", "ogllso", "oooooo"], "timber": [".oooo.", "olwwlo", "owoowo", "owoowo", "olwwlo", ".oooo."], "crop": ["..yo.", ".yyyo", "oyyyo", ".oyo.", "..bo.", "..bo."]}
+const SITE_PIX := {"seam": [".ooo..", "osllo.", "oslgoo", "ogllso", "oooooo"], "stone": ["..oo...", ".osso..", "ossloo.", "osllsso", "ooooooo"], "timber": [".oooo.", "olwwlo", "owoowo", "owoowo", "olwwlo", ".oooo."], "crop": ["..yo.", ".yyyo", "oyyyo", ".oyo.", "..bo.", "..bo."]}
 func _site(q: Vector2, st: Dictionary, gone: bool) -> void:
 	var k := String(st.kind)
 	if k == "garden":
