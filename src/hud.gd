@@ -312,25 +312,49 @@ func open_pause() -> void:
 	add2.call(UIKit.button("Settings", func():
 		UIKit.clear(b); b.add_child(SettingsPanel.new()); w.title_label.text = "Settings"      # 0.90.0: the way back is at the left of the band, where the eye returns
 		var bk := UIKit.button("Back", func(): close_window(false); open_pause(), "Ghost"); bk.size_flags_vertical = Control.SIZE_SHRINK_CENTER; bk.tooltip_text = "Back to the pause menu"; w.head.add_child(bk); w.head.move_child(bk, 0)))
-	if Net.on:                                                       # playing together: who is here, and how others join
-		var nc := UIKit.card(1); b.add_child(nc[0]); nc[1].add_child(UIKit.label("Playing together", "Section")); nc[1].add_child(UIKit.label(", ".join(Net.names()), "", true))
-		if Net.is_host:
-			var crow := UIKit.hbox(6); nc[1].add_child(crow)             # the join code: the one thing a friend needs
-			crow.add_child(UIKit.label("Join code", "Soft")); var code_now: String = Net.join_code() if Net.code_ready() else "..."
-			var cl := UIKit.label(code_now, "Title"); cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; crow.add_child(cl)
-			var cpb := UIKit.button("Copy", func(): DisplayServer.clipboard_set(Net.join_code()); G.toast.emit("Join code copied.", "house"), "Small"); cpb.disabled = not Net.code_ready(); cpb.tooltip_text = "Copy the code, then paste it to your friend."; crow.add_child(cpb)
-			nc[1].add_child(UIKit.label("Friends type this code on the title screen, under Play together.", "Caption", true))
-			nc[1].add_child(UIKit.label({"open": "Your router let the game in: the code works from anywhere.", "asking": "Asking your router to let friends in from elsewhere...", "shut": "Your router would not let the game in by itself: the code works for friends on your own network.", "": ""}[Net.way], "Caption", true))
-	else:
-		var fb := UIKit.button("Let friends join", func():
-			var err = Net.host_start(); close_window(false)
-			toast(err if err != "" else "Friends can join now. Open this menu again to see your address.", "house"))
-		fb.tooltip_text = "Open this game to other players on your network. They join from the title screen."; b.add_child(fb)
+	_together_card(w)
 	b.add_child(HSeparator.new())
 	var out := UIKit.hbox(4); b.add_child(out)                         # the two ways out, kept quiet and apart
 	for o in [["Save and return to title", func(): world.store_player(); G.save_game(); paused = false; get_tree().paused = false; get_tree().root.get_node("Main").show_title()], ["Save and quit", func(): world.store_player(); G.save_game(); get_tree().quit()]]:
 		var ob := UIKit.button(String(o[0]), o[1], "Small"); ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL; out.add_child(ob)
 	open(w); paused = true; get_tree().paused = not Net.on            # playing together the world goes on while you are in a menu
+
+func _together_card(w: GameWindow) -> void:
+	## Playing together (1.9.0): who is here, the code friends join by, and who may not come back.
+	var nc := UIKit.card(2); w.body.add_child(nc[0]); var c: VBoxContainer = nc[1]
+	var again := func(): close_window(false); open_pause()
+	if not Net.on:
+		var row := UIKit.hbox(6); c.add_child(row); var tx := UIKit.vbox(-2); tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(tx)
+		tx.add_child(UIKit.label("Play together", "Strong")); tx.add_child(UIKit.label("Friends join with a code. Only they can get in.", "Caption", true))
+		var fb := UIKit.button("Let friends join", func(): pass, "Small"); fb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(fb)
+		fb.pressed.connect(func():
+			fb.disabled = true; fb.text = "Opening..."; Net.meet.scout(Net.PORT)
+			for i in 30:
+				if Net.meet.scouted(): break
+				await get_tree().create_timer(0.05, true, false, true).timeout
+			var err: String = Net.host_start()
+			if err != "": toast(err, "house")
+			if window == w: again.call())
+		return
+	var all: Array = [[0, Net.my_name + " (you)", ""]]
+	for id in Net.peers: all.append([id, String(Net.peers[id].get("name", "Hero")), String(Net.peers[id].get("area", ""))])
+	c.add_child(UIKit.section("Playing together"))
+	if not Net.is_host: c.add_child(UIKit.label(", ".join(all.map(func(q): return q[1])), "", true)); return
+	for q in all.slice(1):
+		var r := UIKit.hbox(6); c.add_child(r); var nl := UIKit.label(String(q[1])); nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r.add_child(nl); var who := int(q[0])
+		var rb := UIKit.button("Remove", func(): pass, "Small"); rb.tooltip_text = "Send them out. They can't come back unless you let them."; r.add_child(rb)
+		rb.pressed.connect(func():
+			if rb.text == "Remove": rb.text = "Sure?"
+			else: Net.remove(who); again.call())
+	if all.size() == 1: c.add_child(UIKit.label("Open to friends. No one has joined yet.", "Caption"))
+	var crow := UIKit.hbox(6); c.add_child(crow); crow.add_child(UIKit.label("Your code", "Soft")); var cl := UIKit.label(Net.join_code(), "Title"); cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; crow.add_child(cl)
+	var cpb := UIKit.button("Copy", func(): DisplayServer.clipboard_set(Net.join_code()); toast("Code copied. Send it only to friends.", "house"), "Small"); cpb.tooltip_text = "Copy the code, then paste it to your friend."; crow.add_child(cpb)
+	var nb := UIKit.button("New code", func(): Net.fresh_code(); again.call(), "Small"); nb.tooltip_text = "The old code stops working. Friends will need the new one."; crow.add_child(nb)
+	c.add_child(UIKit.label("On the title screen friends pick Play Together and type this. They need it once.", "Caption", true))
+	var orow := UIKit.hbox(6); c.add_child(orow); var ol := UIKit.label("Open to friends whenever you play", "Caption"); ol.size_flags_horizontal = Control.SIZE_EXPAND_FILL; orow.add_child(ol)
+	var ob := UIKit.button("On" if G.state.get("meet_open", false) else "Off", func(): pass, "Small"); ob.custom_minimum_size.x = 34; orow.add_child(ob); ob.pressed.connect(func(): G.state["meet_open"] = not G.state.get("meet_open", false); ob.text = "On" if G.state.meet_open else "Off")
+	for u in (G.state.get("out", {}) as Dictionary).keys().slice(0, 2):
+		var r2 := UIKit.hbox(6); c.add_child(r2); var ul := UIKit.label("%s was removed." % String(G.state.out[u]), "Caption"); ul.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r2.add_child(ul); r2.add_child(UIKit.button("Let back", func(): Net.let_back(String(u)); again.call(), "Small"))
 
 func _offline() -> void:
 	var r: Dictionary = G.offline_report; G.offline_report = {}

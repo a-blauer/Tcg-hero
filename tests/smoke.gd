@@ -4123,15 +4123,21 @@ func _abil51() -> void:
 
 
 func _join52() -> void:
-	# ---- 0.52.0: the join code (suffix _jc) ----
-	var code_jc: String = Net.code_make("84.23.199.7", "192.168.1.20"); var back_jc: Dictionary = Net.code_read(code_jc)
-	var typo_jc := code_jc.substr(0, 3) + ("A" if code_jc[3] != "A" else "B") + code_jc.substr(4)
-	var sloppy_jc := code_jc.to_lower().replace("-", " ").replace("0", "o").replace("1", "l")
-	check(code_jc.length() == 17 and code_jc[5] == "-" and code_jc[11] == "-" and String(back_jc.get("out", "")) == "84.23.199.7" and String(back_jc.get("home", "")) == "192.168.1.20", "a join code is fifteen letters and digits in three groups (%s) and holds both ways to the host" % code_jc)
-	check(Net.code_read(typo_jc).is_empty() and Net.code_read("192.168.1.20").is_empty() and Net.code_read("hello").is_empty() and String(Net.code_read(sloppy_jc).get("out", "")) == "84.23.199.7", "one wrong letter is caught, an address is not mistaken for a code, and a code typed in small letters with O for 0 and L for 1 still reads")
-	var lan_only: Dictionary = Net.code_read(Net.code_make("", "10.0.0.5")); var none_jc := true
+	# ---- 1.9.0: the code friends join by, and the lock on everything sent (suffix _jc) ----
+	var code_jc := NetMeet.new_code(); var none_jc := true
 	for ch in code_jc.replace("-", ""): none_jc = none_jc and not "ILOU".contains(ch)
-	check(String(lan_only.out) == "" and String(lan_only.home) == "10.0.0.5" and none_jc, "a host whose router gives no address out still has a code for their own network, and no code holds an I, L, O or U")
+	check(code_jc.length() == 9 and code_jc[4] == "-" and none_jc and NetMeet.tidy(code_jc) == code_jc and NetMeet.tidy(code_jc.to_lower().replace("-", " ").replace("0", "o").replace("1", "l")) == code_jc, "a shop's code is eight letters and digits, none easily mistaken, however it is typed (%s)" % code_jc)
+	check(NetMeet.tidy("hello") == "" and NetMeet.tidy("192.168.1.20") == "" and Net.join_by("hello") != "" and Net.seek.is_empty(), "what is not a code is turned back with a word on what one looks like")
+	var note_jc := {"k": "open", "a": "84.23.199.7", "p": 24565, "n": "Larkspur"}; var shut_jc := NetMeet._lock(code_jc, note_jc); var other_jc := NetMeet.new_code()
+	check(String(NetMeet._unlock(code_jc, shut_jc).get("a", "")) == "84.23.199.7" and NetMeet._unlock(other_jc, shut_jc).is_empty() and not shut_jc.contains("84.23") and not Marshalls.base64_to_raw(shut_jc).get_string_from_ascii().contains("Larkspur") and not NetMeet.topic(code_jc).contains(code_jc.left(4)), "a note left for friends can be read only with the code, and gives nothing away")
+	var one := NetLink.new(); var two := NetLink.new(); var sec_jc := NetLink.secret(code_jc); var hn := NetLink.chance(16); var jn := NetLink.chance(16)
+	one.lock(2, sec_jc, hn, jn, true); two.lock(1, sec_jc, hn, jn, false); var msg := var_to_bytes({"gold": 500, "bag": range(80)}); var sealed := one._seal(one.keys[2], msg); var spoilt := sealed.duplicate(); spoilt[25] = spoilt[25] ^ 1
+	check(two._open(two.keys[1], spoilt).is_empty() and two._open(two.keys[1], sealed) == msg and two._open(two.keys[1], sealed).is_empty() and one._open(one.keys[2], one._seal(one.keys[2], msg)).is_empty(), "a packet that was tampered with, sent twice, or sent back is thrown away; the real one is read")
+	var thr := NetLink.new(); thr.lock(1, NetLink.secret(other_jc), hn, jn, false)
+	check(thr._open(thr.keys[1], one._seal(one.keys[2], msg)).is_empty() and not sealed.get_string_from_ascii().contains("gold"), "and no one without the code can read what is sent")
+	for q in [one, two, thr]: q.close()
+	check(Net.art_ok("res://assets/actors/merchant.png") and not Net.art_ok("user://evil.png") and not Net.art_ok("res://assets/actors/../../src/net.gd"), "a picture another game names has to be one of this game's own")
+	var sp_jc: String = G.save_path(G.slot); G.save_game(); check(FileAccess.file_exists(sp_jc) and not FileAccess.file_exists(sp_jc + ".new") and JSON.parse_string(FileAccess.get_file_as_string(sp_jc)) is Dictionary, "a save is written aside and then put in place, whole")
 
 
 func _mount53() -> void:

@@ -8,11 +8,13 @@ extends Node
 ##    game moves the creatures and decides what drops; the others are shown the same creatures, strike them by asking the owner,
 ##    and are struck by being told. When the owner leaves, another player there takes over where things stand.
 ##  - A joiner's own record is kept in the host's save, so they come back as they left.
+##  - 1.9.0: only someone with the shop's code gets in, everything sent is locked (NetLink), and friends find each other by the code alone (NetMeet).
 ##  - 1.9.0: whatever a game shows or sounds out in the world is shown and sounded for everyone there (see "what is seen and heard" below, and
 ##    NetShow). What keeps time underground (stones, icicles, spikes) runs on one clock for all (beat). Whoever is struck decides, in their own
 ##    game, whether the blow found them.
 const PORT := 24565
-const SKIP := ["player", "guests", "seats", "saved_at", "play_time", "version"]     # never shared: each tamer's own record, and what only the save file needs
+const CODE_ABC := "0123456789ABCDEFGHJKMNPQRSTVWXYZ"      # no I, L, O or U: read aloud or typed, nothing in it is mistaken for anything else
+const SKIP := ["player", "guests", "seats", "saved_at", "play_time", "version", "meet", "out", "meet_open"]     # never shared: each tamer's own record, and what only the save file needs
 const COUNT := ["gold", "items", "stats", "time"]                            # under these a number is added to, not replaced
 signal roster                   # who is here changed
 signal welcomed(new_here: bool) # the host let us in; true if this tamer has never been in this game before
@@ -20,7 +22,10 @@ signal failed(why: String)
 signal closed(why: String)
 var on := false
 var fx_seen := {}           # the kinds of ability effect other players have shown us (for the tests)
-var way := ""                   # the host's way in from the internet: "" not tried, "asking", "open" (the router opened it: see public), "shut" (it would not)
+signal finding(text: String)    # how the search for a friend's game is going
+var link: NetLink               # the sealed line everything goes over (1.9.0)
+var meet: NetMeet               # how friends find each other (1.9.0)
+var way := ""                   # the router: "" left alone, "asking" it to open, "open" (it did: see public), "shut" (it would not)
 var public := ""                # the address friends elsewhere join by, once the router has said what it is
 var _upnp: UPNP; var _upnp_thread: Thread
 var is_host := false
@@ -55,9 +60,12 @@ var my_uid := 0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	multiplayer.peer_connected.connect(_peer_in); multiplayer.peer_disconnected.connect(_peer_out)
-	multiplayer.connected_to_server.connect(func(): me = multiplayer.get_unique_id(); _patient(1); hello.rpc_id(1, uid, my_name, String(ProjectSettings.get_setting("application/config/version", ""))))
+	multiplayer.connected_to_server.connect(_got_in)
 	multiplayer.connection_failed.connect(_next_try)
-	multiplayer.server_disconnected.connect(func(): _reset(); closed.emit("The host closed the game."))
+	multiplayer.server_disconnected.connect(_line_lost)
+	var sm := multiplayer as SceneMultiplayer
+	sm.auth_callback = _auth; sm.auth_timeout = 12.0; sm.peer_authenticating.connect(_ask_who); sm.peer_authentication_failed.connect(_not_let_in)
+	meet = NetMeet.new(); add_child(meet); meet.word.connect(_word)
 	uid = String(G.settings.get("net_uid", "")); my_name = String(G.settings.get("net_name", "Hero"))
 	if uid == "": uid = "%08x%08x" % [randi(), randi()]; G.settings["net_uid"] = uid; G.save_settings()
 	G.toast.connect(func(text: String, icon: String): if air >= WORLD: show("toast", Sfx.src, [text, icon]))
@@ -109,7 +117,7 @@ func mark(key: String) -> void:
 	marks[key] = beat
 	if on: mark_.rpc(key, beat)
 @rpc("any_peer", "reliable")
-func mark_(key: String, t: float) -> void: marks[key] = t
+func mark_(key: String, t: float) -> void: if _known(): marks[key] = t
 @rpc("authority", "reliable")
 func marks_(all: Dictionary, t: float) -> void: marks = all; beat = t
 
@@ -119,150 +127,198 @@ func client() -> bool: return on and not is_host
 func set_name_(n: String) -> void: my_name = n.strip_edges().substr(0, 14) if n.strip_edges() != "" else "Hero"; G.settings["net_name"] = my_name; G.save_settings()
 
 # ------------------------------------------------------------------ hosting and joining
+## 1.9.0. A shop has one code of eight letters, for good (or until the host makes a new one). It finds the game (NetMeet), it is what a game must know to be let
+## in (_auth), and what everything sent is locked with (NetLink).
+func version() -> String: return String(ProjectSettings.get_setting("application/config/version", ""))
+func join_code() -> String:
+	## This shop's code.
+	if String(G.state.get("meet", "")) == "": G.state["meet"] = NetMeet.new_code()
+	return String(G.state.meet)
+func enet() -> ENetMultiplayerPeer: return link.e if link != null else null
 func host_start() -> String:
 	## Opens this game to others. Returns "" or what went wrong.
 	if on: return ""
-	var p := ENetMultiplayerPeer.new(); var err := p.create_server(PORT, 7)
-	if err != OK: return "Could not open the game to others (port %d is in use, or blocked)." % PORT
-	multiplayer.multiplayer_peer = p; on = true; is_host = true; me = 1; peers.clear(); owners.clear(); shadow = _shared(G.state)
+	var from := meet.scout_done(); link = NetLink.new(); var err := link.e.create_server(PORT, 7)
+	if err != OK: link = null; return "Could not open the game to others (port %d is in use, or blocked)." % PORT
+	G.backup_save()                                                    # whatever friends do, this is there to go back to
+	multiplayer.multiplayer_peer = link; on = true; is_host = true; me = 1; peers.clear(); owners.clear(); shadow = _shared(G.state)
 	if not G.state.has("guests"): G.state["guests"] = {}
-	_open_way(); _assign(); roster.emit(); return ""
+	meet.host_open(join_code(), {"n": String(G.state.town_name), "by": my_name, "v": version(), "a": from.get("a", ""), "p": from.get("p", 0), "h": addresses(), "u": ""})
+	_assign(); roster.emit(); return ""
 
+# ---- being let in ----
+## Each side proves it has the code without saying it: the host sends a number, the friend's game answers with a number of its own and both of them signed with
+## the code; the host checks that, and signs them back the other way round, so the friend knows it is the right shop too. Until this is done the engine reads
+## nothing else from the other side. Five wrong answers from one address and it is not listened to for ten minutes.
+var _nonce := {}                # who is being asked -> the number they were sent
+var _wrong := {}                # address -> [how many wrong answers, when the last]
+func _addr_of(id: int) -> String: var p := enet().get_peer(id) if enet() != null and link.ids.has(id) else null; return p.get_remote_address() if p != null else ""
+func _shut_out(a: String) -> bool: return _wrong.has(a) and int(_wrong[a][0]) >= 5 and Time.get_ticks_msec() - int(_wrong[a][1]) < 600000
+func _ask_who(id: int) -> void:
+	if not is_host: return
+	if _shut_out(_addr_of(id)): link.e.disconnect_peer(id); return
+	var n := NetLink.chance(16); _nonce[id] = n; (multiplayer as SceneMultiplayer).send_auth(id, PackedByteArray([1]) + n)
+func _auth(id: int, d: PackedByteArray) -> void:
+	var sm := multiplayer as SceneMultiplayer
+	if d.is_empty() or link == null: return
+	if is_host and d[0] == 2 and d.size() == 49 and _nonce.has(id):
+		var sec := NetLink.secret(join_code()); var hn: PackedByteArray = _nonce[id]; var jn := d.slice(1, 17); _nonce.erase(id)
+		if not NetLink.same(d.slice(17), NetLink.mac_of(sec, "join".to_utf8_buffer() + hn + jn)):
+			var a := _addr_of(id); var w: Array = _wrong.get(a, [0, 0]); _wrong[a] = [int(w[0]) + 1, Time.get_ticks_msec()]; link.e.disconnect_peer(id); return
+		_wrong.erase(_addr_of(id)); sm.send_auth(id, PackedByteArray([3]) + NetLink.mac_of(sec, "host".to_utf8_buffer() + jn + hn))
+		link.lock(id, sec, hn, jn, true); sm.complete_auth(id)
+	elif not is_host and id == 1 and d[0] == 1 and d.size() == 17 and _nonce.is_empty():
+		var hn2 := d.slice(1); var jn2 := NetLink.chance(16); _nonce = {"h": hn2, "j": jn2}
+		sm.send_auth(1, PackedByteArray([2]) + jn2 + NetLink.mac_of(NetLink.secret(String(seek.code)), "join".to_utf8_buffer() + hn2 + jn2))
+	elif not is_host and id == 1 and d[0] == 3 and d.size() == 33 and _nonce.has("j"):
+		var sec3 := NetLink.secret(String(seek.code))
+		if not NetLink.same(d.slice(1), NetLink.mac_of(sec3, "host".to_utf8_buffer() + PackedByteArray(_nonce.j) + PackedByteArray(_nonce.h))): _give_up("That isn't the game your code is for."); return
+		link.lock(1, sec3, _nonce.h, _nonce.j, false); sm.complete_auth(1)
+func _not_let_in(_id: int) -> void:
+	if on and not is_host: _next_try()
+func _got_in() -> void:
+	me = multiplayer.get_unique_id(); _patient(1); hello.rpc_id(1, uid, my_name, version())
+
+# ---- finding a friend's game ----
+## seek: {"code", "step": "word" waiting for word of it, "knock" both sides knocking, "try" connecting, "t" how long, "tries": [[address, port, our port, seconds]], "helped"}
+var seek := {}
+func games() -> Array: return G.settings.get("net_games", [])      # the shops this player has joined before: {"code", "n", "by"}
+func join_by(text: String) -> String:
+	## Joins by whatever the friend was given: the code, or the code and an address ("ABCD-EFGH 84.12.3.4"). Returns "" or what is wrong with it.
+	var bits := text.strip_edges().replace(",", " ").replace("@", " ").split(" ", false); var addr := ""; var code := ""
+	for b in bits:
+		var a := b.get_slice(":", 0)
+		if a.is_valid_ip_address() or (a.contains(".") and a.length() > 3): addr = b
+		else: code += b
+	code = NetMeet.tidy(code)
+	if code == "": return "A code has eight letters and numbers, like ABCD-EFGH. Ask the host for it."
+	return find(code, addr)
+func find(code: String, addr := "") -> String:
+	if on: leave()
+	stop_looking(); seek = {"code": code, "step": "word", "t": 0.0, "tries": [], "helped": false, "from": randi_range(28000, 58000), "n": ""}
+	if addr != "": seek.tries = [[addr.get_slice(":", 0), int(addr.get_slice(":", 1)) if addr.contains(":") else PORT, 0, 8.0]]; seek.step = "try"; seek["direct"] = true; _try_now(); return ""
+	meet.scout(int(seek.from)); meet.listen_to(code)
+	if meet._ear == null: meet.look_round(true)
+	finding.emit("Looking for the game..."); return ""
+func looking() -> bool: return not seek.is_empty() and not (on and not peers.is_empty())
+func stop_looking() -> void:
+	if not is_host: meet.close()
+	seek = {}; _nonce = {}
+func _word(d: Dictionary) -> void:
+	## Word from the host, left under the code.
+	if seek.is_empty() or is_host: return
+	if String(d.get("k", "")) == "shut" and seek.step == "word": seek.erase("word"); return
+	if String(d.get("k", "")) == "open": seek["word"] = d; seek.n = String(d.get("n", ""))
+func _seek_tick(dt: float) -> void:
+	if seek.is_empty() or is_host: return
+	seek.t = float(seek.t) + dt
+	match String(seek.step):
+		"word":
+			for ip in meet.near:                                        # on this very network: no need to go out and back in
+				if String(meet.near[ip].topic) == NetMeet.topic(String(seek.code)): seek.n = String(meet.near[ip].n); seek["word"] = {"n": meet.near[ip].n, "v": meet.near[ip].v}; seek.tries = [[ip, int(meet.near[ip].p), 0, 6.0]]; seek.step = "try"; _try_now(); return
+			if seek.has("word") and meet.scouted() and float(seek.t) > 0.5:
+				if String(seek.word.get("v", "")) != version(): _give_up("%s is playing version %s. You have %s. Both need the same one." % [String(seek.word.get("by", "The host")), String(seek.word.get("v", "?")), version()]); return
+				var me_at := meet.scout_done(); meet.knock(me_at); seek.step = "knock"; seek.t = 0.0; finding.emit("Found %s. Connecting..." % seek.n)
+			elif float(seek.t) > 5.0: finding.emit("That game isn't open yet. You'll join as soon as it is." if meet.read_ok else "Can't reach the internet. Looking on your own network...")
+		"knock":
+			if float(seek.t) > 1.2:                                       # time for the host's game to have read it, and begun to knock from its side
+				var w: Dictionary = seek.word; var out_: Array = [[String(w.get("a", "")), int(w.get("p", 0)), int(seek.from), 7.0]] if String(w.get("a", "")) != "" else []
+				var home: Array = (w.get("h", []) as Array).map(func(a): return [String(a), PORT, 0, 2.0])
+				seek.tries = home + out_ if String(w.get("a", "?")) == String(meet.seen.get("a", "!")) else out_ + home
+				if String(w.get("u", "")) != "": seek.tries.append([String(w.u), PORT, 0, 5.0])
+				seek.step = "try"; _try_now()
+		"help":
+			if String(seek.word.get("u", "")) != "": seek.tries = [[String(seek.word.u), PORT, 0, 7.0]]; seek.step = "try"; _try_now()
+			elif float(seek.t) > 16.0: _give_up("Found %s, but couldn't get through to it. Try again, or both use the same network." % seek.n)
+		"try":
+			if on and link != null and peers.is_empty() and link.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTING:
+				_try_t += dt
+				if _try_t > _try_long: _next_try()
+var _try_t := 0.0; var _try_long := 6.0
+func _try_now() -> void:
+	if (seek.tries as Array).is_empty(): _next_try(); return
+	var q: Array = seek.tries.pop_front(); _drop_line(); link = NetLink.new(); _nonce = {}; _try_t = 0.0; _try_long = float(q[3])
+	if link.e.create_client(String(q[0]), int(q[1]), 0, 0, 0, int(q[2])) != OK: link = null; _next_try.call_deferred(); return
+	multiplayer.multiplayer_peer = link; on = true; is_host = false
+func _next_try() -> void:
+	## A way in did not answer: the next one, or ask the host's router for help, or give up.
+	if seek.is_empty(): return
+	if not (seek.tries as Array).is_empty(): _try_now(); return
+	_drop_line()
+	if seek.has("word") and not seek.helped and not seek.get("direct", false): seek.helped = true; seek.step = "help"; seek.t = 0.0; meet.knock({"a": meet.seen.get("a", ""), "p": meet.seen.get("p", 0), "help": 1}); finding.emit("Asking %s to open a way in..." % seek.n); return
+	_give_up("Couldn't reach that game. Check the code, and that your friend is hosting.")
+func _give_up(why: String) -> void: _drop_line(); stop_looking(); failed.emit(why)
+func _drop_line() -> void:
+	if on and not is_host: _reset()
+
+# ---- the router: only asked to open when a friend can get in no other way, and for an hour at a time ----
 func _open_way() -> void:
-	## Asks the router to let friends in from the internet (UPnP), so the host has nothing to set up by hand. It takes a few seconds, so it is done aside.
 	if way == "asking" or way == "open": return
 	way = "asking"; public = ""
 	if _upnp_thread != null and _upnp_thread.is_started(): _upnp_thread.wait_to_finish()
 	_upnp_thread = Thread.new(); _upnp_thread.start(_ask_router)
-
 func _ask_router() -> void:
 	var u := UPNP.new(); var ok := false; var addr := ""
 	if u.discover(2500, 2, "InternetGatewayDevice") == UPNP.UPNP_RESULT_SUCCESS and u.get_gateway() != null and u.get_gateway().is_valid_gateway():
-		ok = u.add_port_mapping(PORT, PORT, "TCG Hero", "UDP", 0) == UPNP.UPNP_RESULT_SUCCESS
+		ok = u.add_port_mapping(PORT, PORT, "TCG Hero", "UDP", 3600) == UPNP.UPNP_RESULT_SUCCESS
 		if ok: addr = u.query_external_address()
 	_router_said.call_deferred(u, ok, addr)
-
 func _router_said(u: UPNP, ok: bool, addr: String) -> void:
 	_upnp = u if ok else null; public = addr if ok else ""; way = "open" if ok and addr != "" else "shut"
-	if way == "shut" and on and is_host: _ask_outside()
-	if on and is_host: roster.emit(); G.toast.emit(("Join code %s. It's in your Esc menu." % join_code()) if way == "open" else "Join code %s (local network only). It's in your Esc menu." % join_code(), "house")
-
+	if on and is_host: meet.host_word({"u": public}); roster.emit()
 func _close_way() -> void:
 	if _upnp != null: _upnp.delete_port_mapping(PORT, "UDP"); _upnp = null
 	if way != "asking": way = ""; public = ""
 
-# ---- the join code (0.52.0) ----
-## One code the host reads out or pastes to a friend, in place of an address. It holds both ways to the host's game: the address the internet sees
-## and the address on the host's own network, with a check letter, as fifteen letters and digits: ABCDE-FGHJK-MNPQR. The friend's game tries the
-## likelier way first (the home network if it looks like they share one, otherwise the internet) and then the other. A code cannot get through a
-## router that will not let the game in: it only saves anyone typing an address.
-const CODE_ABC := "0123456789ABCDEFGHJKMNPQRSTVWXYZ"      # no I, L, O or U: read aloud or typed, nothing in it is mistaken for anything else
-var seen_from_out := ""             # the address the internet sees this computer at, asked of a public service when the router will not say
-var _tries := []                    # addresses still to try for the code being joined by
-var _try_t := 0.0                   # how long the try now under way has been going
-
-static func _ip_bytes(a: String) -> Array:
-	var p := a.split("."); return [int(p[0]), int(p[1]), int(p[2]), int(p[3])] if p.size() == 4 and a.is_valid_ip_address() else [0, 0, 0, 0]
-static func code_make(out_addr: String, home_addr: String) -> String:
-	var b: Array = _ip_bytes(out_addr) + _ip_bytes(home_addr); var sum := 7
-	for v in b: sum = (sum * 31 + int(v)) % 251
-	b.append(sum); var bits := ""
-	for v in b:
-		for k in range(7, -1, -1): bits += "1" if (int(v) >> k) & 1 else "0"
-	bits += "000"; var s := ""                                        # 72 bits and three spare make fifteen letters of five bits
-	for i in 15: s += CODE_ABC[("0b" + bits.substr(i * 5, 5)).bin_to_int()]
-	return "%s-%s-%s" % [s.substr(0, 5), s.substr(5, 5), s.substr(10, 5)]
-static func code_read(code: String) -> Dictionary:
-	## {"out": address or "", "home": address or ""} from a join code, or {} if it is not one (a letter wrong, or not a code at all).
-	var s := code.to_upper().replace("-", "").replace(" ", "").replace("O", "0").replace("I", "1").replace("L", "1")
-	if s.length() != 15: return {}
-	var bits := ""
-	for ch in s:
-		var v := CODE_ABC.find(ch)
-		if v < 0: return {}
-		for k in range(4, -1, -1): bits += "1" if (v >> k) & 1 else "0"
-	var b := []
-	for i in 9: b.append(("0b" + bits.substr(i * 8, 8)).bin_to_int())
-	var sum := 7
-	for i in 8: sum = (sum * 31 + int(b[i])) % 251
-	if sum != int(b[8]): return {}
-	var out_a := "%d.%d.%d.%d" % [b[0], b[1], b[2], b[3]]; var home_a := "%d.%d.%d.%d" % [b[4], b[5], b[6], b[7]]
-	return {"out": "" if out_a == "0.0.0.0" else out_a, "home": "" if home_a == "0.0.0.0" else home_a}
-func home_address() -> String:
-	## This computer's address on its own network: a private one if it has one (192.168, 10, 172.16 to 31), else the first it has.
-	var all := addresses()
-	for a in all:
-		var p: Array = _ip_bytes(a)
-		if p[0] == 192 and p[1] == 168 or p[0] == 10 or (p[0] == 172 and p[1] >= 16 and p[1] <= 31): return a
-	return "" if all.is_empty() else String(all[0])
-func join_code() -> String:
-	## The code for the game this computer is hosting.
-	return code_make(public if public != "" else seen_from_out, home_address())
-func code_ready() -> bool: return way != "asking" and (public != "" or seen_from_out != "" or way == "shut")
-func _ask_outside() -> void:
-	## The router would not say what the internet sees this computer as: ask a public service, so the code can still carry it (for a host who has opened the port by hand).
-	var h := HTTPRequest.new(); h.timeout = 6.0; add_child(h)
-	h.request_completed.connect(func(_r, status, _h, body):
-		var a := (body as PackedByteArray).get_string_from_utf8().strip_edges()
-		if status == 200 and a.is_valid_ip_address() and a.count(".") == 3: seen_from_out = a; roster.emit()
-		h.queue_free())
-	if h.request("https://api.ipify.org") != OK: h.queue_free()
-func join_by(text: String) -> String:
-	## Joins by whatever the friend was given: a join code, or an address typed out.
-	var c := code_read(text)
-	if c.is_empty(): _tries = []; return join(text)
-	var mine: Array = _ip_bytes(home_address()); var theirs: Array = _ip_bytes(String(c.home)); var same_house: bool = c.home != "" and mine[0] == theirs[0] and mine[1] == theirs[1] and mine[2] == theirs[2]
-	var order := [c.home, c.out] if same_house else [c.out, c.home]; _tries = order.filter(func(a): return String(a) != "")
-	if _tries.is_empty(): return "That code has no address. Ask the host for a new one."
-	G.settings["net_last"] = text.strip_edges().to_upper(); G.save_settings()
-	return _try_now()
-func _try_now() -> String:
-	var a := String(_tries.pop_front()); if on: leave()
-	var p := ENetMultiplayerPeer.new()
-	if p.create_client(a, PORT) != OK: return _try_now() if not _tries.is_empty() else "That code is not valid."
-	multiplayer.multiplayer_peer = p; on = true; is_host = false; _try_t = 0.0; return ""
-func _next_try() -> void:
-	## A way in did not answer: try the code's other one, or give up.
-	if not _tries.is_empty():
-		var keep := _tries.duplicate(); _reset(); _tries = keep
-		if _try_now() == "": return
-	_reset(); _tries = []
-	failed.emit("Couldn't reach that game. Check the code and the host's router.")
-func _try_tick(dt: float) -> void:
-	# six seconds is long enough for a game that is there to answer: after that, on to the code's other address
-	if on and not is_host and not _tries.is_empty() and multiplayer.multiplayer_peer != null and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTING:
-		_try_t += dt
-		if _try_t > 6.0: multiplayer.multiplayer_peer.close(); _next_try()
-
-func join(address: String) -> String:
-	if on: leave()
-	var p := ENetMultiplayerPeer.new(); var err := p.create_client(address.strip_edges(), PORT)
-	if err != OK: return "That address is not valid."
-	multiplayer.multiplayer_peer = p; on = true; is_host = false; G.settings["net_last"] = address.strip_edges(); G.save_settings(); return ""
+# ---- who may stay ----
+func remove(id: int) -> void:
+	## The host sends someone away. They cannot come back until they are let back.
+	if not is_host or not peers.has(id): return
+	var u := String(peers[id].uid); var nm := String(peers[id].name)
+	if u != "": var out_: Dictionary = G.state.get("out", {}); out_[u] = nm; G.state["out"] = out_
+	refuse.rpc_id(id, "%s has removed you from the game." % my_name); get_tree().create_timer(0.4, true, false, true).timeout.connect(func(): if link != null and link.ids.has(id): link.e.disconnect_peer(id))
+func let_back(u: String) -> void: (G.state.get("out", {}) as Dictionary).erase(u)
+func fresh_code() -> void:
+	## A new code for this shop: whoever has only the old one can no longer find it or get in. Those who are here stay.
+	G.state["meet"] = NetMeet.new_code()
+	if on and is_host: var c := meet.card.duplicate(); meet.close(); meet.host_open(join_code(), c)
+	roster.emit()
 
 func _exit_tree() -> void:
 	_close_way()
 	if _upnp_thread != null and _upnp_thread.is_started(): _upnp_thread.wait_to_finish()
 
+@rpc("authority", "reliable")
+func bye_() -> void: _said_bye = true
+var _said_bye := false
 func leave() -> void:
-	if is_host: _close_way()
-	if client() and world() != null: world().store_player(); record_.rpc_id(1, uid, G.state.player)
-	if multiplayer.multiplayer_peer != null: multiplayer.multiplayer_peer.close()
-	_reset()
+	if is_host:
+		_close_way(); meet.close()
+		if not peers.is_empty(): bye_.rpc(); if enet().host != null: enet().host.flush()
+	if client() and world() != null: world().store_player(); record_.rpc_id(1, uid, G.state.player); if enet().host != null: enet().host.flush()
+	if link != null: link.close()
+	_reset(); stop_looking()
+func _line_lost() -> void:
+	## The host's game is no longer there: closed, or the line between you went.
+	var was: String = String(seek.get("code", "")); var here_: bool = not G.state.is_empty() and world() != null
+	if here_: world().store_player(); kept = {"rec": (G.state.player as Dictionary).duplicate(true), "at": Time.get_ticks_msec(), "code": was}
+	var over := _said_bye; _reset(); closed.emit("The host closed the game." if over or was == "" or not here_ else "")
+var kept := {}                  # this hero as they were when the line dropped, for when it is back
 
 func _reset() -> void:
 	for id in peers:
 		if is_instance_valid(peers[id].get("node")): peers[id].node.queue_free()
 	for k in mirror:
 		if is_instance_valid(mirror[k]): mirror[k].queue_free()
-	peers.clear(); owners.clear(); cre.clear(); pik.clear(); mirror.clear(); till = {}; _said.clear(); marks.clear(); inst_n.clear(); on = false; is_host = false; me = 1; multiplayer.multiplayer_peer = null; roster.emit()
+	if link != null: link.close(); link = null
+	peers.clear(); owners.clear(); cre.clear(); pik.clear(); mirror.clear(); till = {}; _said.clear(); marks.clear(); inst_n.clear(); _nonce = {}; _said_bye = false; on = false; is_host = false; me = 1; multiplayer.multiplayer_peer = null; roster.emit()
 
 func addresses() -> Array:
-	## The addresses others on the same network can join by.
+	## This computer's addresses on its own network, the likeliest first.
 	var out := []
 	for a in IP.get_local_addresses():
 		if a.count(".") == 3 and not a.begins_with("127.") and not a.begins_with("169.254."): out.append(a)
-	return out
+	out.sort_custom(func(x, y): return int(String(x).begins_with("192.168.")) > int(String(y).begins_with("192.168."))); return out.slice(0, 4)
 
 func names() -> Array:
 	var out := [my_name + " (you)"]
@@ -273,10 +329,15 @@ func _patient(id: int) -> void:
 	## 0.92.0: building the world on joining (or on a slow computer, a zone) can hold a game up for several seconds. The network's own default
 	## gives up on a player after about five seconds without an answer, and the joiner was dropped while their world was still being laid out.
 	## Now a player is let go only after 30 seconds without an answer (60 at most for a message that is never answered).
-	var ep := multiplayer.multiplayer_peer as ENetMultiplayerPeer
-	if ep == null: return
-	var pp := ep.get_peer(id)
+	var ep := enet(); var pp := ep.get_peer(id) if ep != null and link.ids.has(id) else null
 	if pp != null: pp.set_timeout(32, 30000, 60000)
+
+func _known() -> bool:
+	## Whether whoever sent the message now being read is one of the players here. (Nothing from anyone else gets this far; this is a second lock on the same door.)
+	return peers.has(multiplayer.get_remote_sender_id())
+static func art_ok(p: String) -> bool:
+	## Whether a picture another game names is one of this game's own.
+	return p.begins_with("res://assets/actors/") and p.ends_with(".png") and not p.contains("..") and ResourceLoader.exists(p)
 
 func _peer_in(id: int) -> void:
 	if is_host: _patient(id)
@@ -293,7 +354,12 @@ func _peer_out(id: int) -> void:
 func hello(uid_: String, name_: String, ver: String) -> void:
 	if not is_host: return
 	var id := multiplayer.get_remote_sender_id()
-	if ver != String(ProjectSettings.get_setting("application/config/version", "")): refuse.rpc_id(id, "The host is playing version %s. You have %s." % [String(ProjectSettings.get_setting("application/config/version", "")), ver]); return
+	if ver != version(): refuse.rpc_id(id, "The host is playing version %s. You have %s." % [version(), ver.substr(0, 12)]); return
+	if uid_.length() < 6 or uid_.length() > 40: return
+	if (G.state.get("out", {}) as Dictionary).has(uid_): refuse.rpc_id(id, "The host has removed you from this game."); return
+	name_ = name_.strip_edges().substr(0, 14) if name_.strip_edges() != "" else "Hero"
+	for old in peers.keys():                                          # the same player, back before their old line was given up: that one goes
+		if String(peers[old].uid) == uid_ and old != id: link.e.disconnect_peer(old); _peer_out(old)
 	peers[id] = {"name": name_.substr(0, 14), "uid": uid_, "av": {}, "node": null, "area": ""}
 	var rec = (G.state.get("guests", {}) as Dictionary).get(uid_)
 	var seats: Array = G.state.get("seats", [])
@@ -305,7 +371,8 @@ func hello(uid_: String, name_: String, ver: String) -> void:
 
 @rpc("authority", "reliable")
 func refuse(why: String) -> void:
-	leave(); failed.emit(why)
+	if world() != null: _said_bye = true; _reset(); stop_looking(); closed.emit(why)
+	else: _give_up(why)
 
 @rpc("authority", "reliable")
 func welcome(shared: Dictionary, rec: Dictionary, owners_: Dictionary, roster__: Dictionary, seat_: int) -> void:
@@ -313,7 +380,10 @@ func welcome(shared: Dictionary, rec: Dictionary, owners_: Dictionary, roster__:
 	seat = seat_; my_uid = _top_uid(G.state, seat * 10000000) - seat * 10000000
 	G.state["player"] = rec if not rec.is_empty() else G.fresh_player()
 	G.state.player["x"] = 0.0; G.state.player["y"] = float((DB.OVER + 10) * DB.TILE)      # you come in at the shop's door
-	G.offline_report = {}; G.recalc(); welcomed.emit(rec.is_empty())
+	if not kept.is_empty() and String(kept.code) == String(seek.get("code", "")) and Time.get_ticks_msec() - int(kept.at) < 180000: rec = kept.rec; G.state["player"] = rec; record_.rpc_id(1, uid, rec)      # back after the line dropped: as they were at that moment
+	kept = {}; G.offline_report = {}; G.recalc()
+	var known: Array = games().filter(func(q): return String(q.code) != String(seek.get("code", ""))); known.push_front({"code": String(seek.get("code", "")), "n": String(G.state.town_name), "by": String(roster__.get(1, "Host"))}); G.settings["net_games"] = known.slice(0, 5); G.save_settings()
+	meet.close(); meet.look_round(false); welcomed.emit(rec.is_empty())
 
 func _top_uid(v, base: int) -> int:
 	## The highest number already given out in a joiner's own range, so they carry on from it.
@@ -348,8 +418,9 @@ func record_now() -> void:
 	w.store_player(); record_.rpc_id(1, uid, G.state.player); t_rec = 6.0
 @rpc("any_peer", "reliable")
 func record_(uid_: String, rec: Dictionary) -> void:
-	## A joiner's own tamer, kept in the host's save.
-	if is_host and uid_ != "": G.state["guests"][uid_] = rec
+	## A joiner's own hero, kept in the host's save: their own, and no one else's.
+	var from := multiplayer.get_remote_sender_id()
+	if is_host and peers.has(from) and String(peers[from].uid) == uid_ and uid_ != "": G.state["guests"][uid_] = rec
 
 # ------------------------------------------------------------------ the shared state
 func _copy(v):
@@ -451,6 +522,7 @@ func changes() -> Array:
 		if not G.state.has(k): ops.append([[k], "del", null])
 	return ops
 
+var link_bytes := 0             # and all told, sealed, since the game started
 var sent := {}                     # bytes sent, by kind, while NET_STATS is set in the environment (a check on how much playing together sends)
 func _count(kind: String, args: Array) -> void:
 	if OS.get_environment("NET_STATS") != "": sent[kind] = int(sent.get(kind, 0)) + var_to_bytes(args).size()
@@ -465,7 +537,8 @@ func _send_ops() -> void:
 @rpc("any_peer", "reliable")
 func ops_(ops: Array) -> void:
 	var from := multiplayer.get_remote_sender_id()
-	if not is_host and from != 1: return
+	if not _known() or (not is_host and from != 1): return
+	ops = ops.filter(func(op): return op is Array and op.size() == 3 and op[0] is Array and not op[0].is_empty() and op[0].size() < 24 and not SKIP.has(String(op[0][0])))      # 1.9.0: nobody can touch another player's hero, the code, or who is let in
 	for op in ops: _apply(G.state, op); _apply(shadow, op)
 	if is_host:
 		for id in peers:
@@ -490,6 +563,7 @@ func _after(ops: Array) -> void:
 
 @rpc("any_peer", "reliable")
 func flag_(key: String) -> void:
+	if not _known(): return
 	## A joiner did something the journal was waiting for: the host's journal is the one that turns the page.
 	if is_host: G.flag(key)
 
@@ -557,6 +631,7 @@ var t_avl := 0.0; var avl_sent := 0; var t_far := 0.0
 
 @rpc("any_peer", "unreliable_ordered", "call_remote", 1)
 func av_(d: Dictionary) -> void:
+	if not _known(): return
 	var id := multiplayer.get_remote_sender_id()
 	if not peers.has(id): return
 	var m := d.duplicate(); m.merge(peers[id].get("look", {}), true)      # 0.92.0: the moving part, with their look laid over it
@@ -564,12 +639,13 @@ func av_(d: Dictionary) -> void:
 
 @rpc("any_peer", "reliable", "call_remote")
 func avl_(d: Dictionary) -> void:
+	if not _known(): return
 	## 0.92.0: their look (face, hair, clothes, what they hold): sent when it changes and every two seconds, so it always arrives whole.
 	## (Sent with the moving part it came to more than one network packet, 15 times a second, and on a busy or poor line it could be lost
 	## every time: then the other player never appeared.)
 	var id := multiplayer.get_remote_sender_id()
 	if not peers.has(id): return
-	peers[id]["look"] = d
+	d["lk"] = Looks.fix(d.get("lk", {})); d["wt"] = String(d.get("wt", "")) if art_ok(String(d.get("wt", ""))) else ""; peers[id]["look"] = d
 	if not (peers[id].av as Dictionary).is_empty(): (peers[id].av as Dictionary).merge(d, true)
 
 func _send_av(dt: float) -> void:
@@ -724,7 +800,9 @@ func folk_(a: String, ids: PackedInt64Array, np: Array) -> void:
 		if f[4] == null: s.frame = mini(int(f[1]), s.hframes * s.vframes - 1); continue
 		var x: Array = f[4]; var e := [id, x[0], x[1], x[2], int(f[1]), f[2], f[3], x[3], x[4], x[5], x[6], x[7], x[8], x[9]]; var h := hash(x)
 		if int(s.get_meta("as", 0)) == h: s.frame = int(f[1]); continue
-		s.set_meta("as", h); var seat := String(e[1]).begins_with("seat:")
+		var seat := String(e[1]).begins_with("seat:")
+		if not art_ok(String(e[1]).trim_prefix("seat:")): continue
+		s.set_meta("as", h)
 		s.texture = Town.seated_tex(String(e[1]).substr(5))[0] if seat else load(String(e[1])); s.centered = not seat; s.hframes = int(e[2]); s.vframes = int(e[3]); s.frame = int(e[4]); s.self_modulate = e[7]; s.offset = e[8]; s.scale = e[9]
 		if float(e[13]) != float(s.get_meta("vary", -2.0)): Looks.vary(s, String(e[1]).substr(5) if seat else String(e[1]), float(e[13]))
 		var labs: Array = e[10]
@@ -764,6 +842,7 @@ func folk_(a: String, ids: PackedInt64Array, np: Array) -> void:
 
 @rpc("any_peer", "reliable")
 func sale_(what: String, cid: int, price: int, text: String) -> void:
+	if not _known(): return
 	## A joiner at the counter: hold the customer while they talk, change the price they agreed, ring it up, or send them away.
 	var w = world(); var from := multiplayer.get_remote_sender_id()
 	if w == null or not is_host: return
@@ -781,6 +860,7 @@ func sale_(what: String, cid: int, price: int, text: String) -> void:
 
 @rpc("any_peer", "reliable")
 func talk_(kind: String, i: int) -> void:
+	if not _known(): return
 	## A joiner spoke to one of the staff or someone in the street: they turn to that player and answer them.
 	var w = world(); var from := multiplayer.get_remote_sender_id()
 	if w == null or not is_host or not peers.has(from) or (peers[from].av as Dictionary).is_empty(): return
@@ -799,6 +879,7 @@ func fx(k: String, pos: Vector2, cfg: Dictionary) -> void:
 
 @rpc("any_peer", "reliable")
 func fx_(k: String, pos: Vector2, c: Dictionary) -> void:
+	if not _known(): return
 	var w = world(); var from := multiplayer.get_remote_sender_id()
 	if w == null or not peers.has(from) or not is_instance_valid(peers[from].get("node")) or not DB.SKILL_FX.has(k): return
 	var cfg := {}
@@ -820,11 +901,13 @@ func chop(i: int) -> void:
 
 @rpc("any_peer", "reliable")
 func chop_(i: int) -> void:
+	if not _known(): return
 	var w = world()
 	if w != null and w.prop_at.has(i) and w.prop_at[i].alive: Sfx.src = Vector2((i % World.N) * 16 + 8, (i / World.N) * 16 + 8); w._damage_prop(i, w.prop_at[i], true); Sfx.src = Vector2.INF      # someone else's axe: heard from where the tree is
 
 @rpc("any_peer", "unreliable_ordered", "call_remote", 3)
 func ents_(a: String, run: bool, ids: PackedStringArray, pids: PackedStringArray, cl: Array, pl: Array, gl: Array) -> void:
+	if not _known(): return
 	var w = world(); var from := multiplayer.get_remote_sender_id()
 	if w == null or a != area(): return
 	hushed += 1
@@ -832,7 +915,7 @@ func ents_(a: String, run: bool, ids: PackedStringArray, pids: PackedStringArray
 		for e in cl:
 			var id := String(e[0]); var c = cre.get(id)
 			if not is_instance_valid(c):
-				if e[1] == null: continue                               # what it is comes with one of the next
+				if e[1] == null or not DB.species.has(String(e[1].get("sp", ""))): continue                               # what it is comes with one of the next
 				c = Creature.new(); c.world = w; c.inst = (e[1] as Dictionary).duplicate(true); c.puppet = true; c.net_id = id; c.position = e[2]; c.net_pos = e[2]; w.ents.add_child(c); w.creatures.append(c); cre[id] = c
 				if c.inst.get("boss", false): w.boss = c
 			elif e[1] != null and c.puppet: c.inst.merge((e[1] as Dictionary), true)
@@ -860,8 +943,9 @@ func hit(c, dmg: float, knock: Vector2, crit: bool, el: String) -> void:
 
 @rpc("any_peer", "reliable")
 func hit_(id: String, dmg: float, knock: Vector2, crit: bool, el: String) -> void:
+	if not _known(): return
 	var c = cre.get(id)
-	if is_instance_valid(c) and not c.puppet: c.take_hit(dmg, knock, crit, el)
+	if is_instance_valid(c) and not c.puppet and is_finite(dmg) and knock.is_finite(): c.take_hit(maxf(0.0, dmg), knock, crit, el)
 
 func afflict(c, what: String, a: float, b: float) -> void:
 	## This player did something to a creature another game runs: stunned it, poisoned it, marked it, dragged it.
@@ -870,6 +954,7 @@ func afflict(c, what: String, a: float, b: float) -> void:
 
 @rpc("any_peer", "reliable")
 func afflict_(id: String, what: String, a: float, b: float) -> void:
+	if not _known(): return
 	var c = cre.get(id)
 	if is_instance_valid(c) and not c.puppet: c.afflict(what, a, b)
 
@@ -878,12 +963,14 @@ func hurt(peer: int, dmg: float, from: Vector2, status: Dictionary = {}, by := "
 	hurt_.rpc_id(peer, dmg, from, status, by, NetShow.warn(shape))
 @rpc("any_peer", "reliable")
 func shove_(v: Vector2) -> void:
+	if not _known(): return
 	## Thrown back by the blow that has just landed: not if it missed.
 	var w = world()
 	if w != null and not w.player.dead and w.player.unhurt < 0.12 and w.player.hold_t <= 0.0: w.player.knock = v.limit_length(420.0)
 
 @rpc("any_peer", "reliable")
 func hurt_(dmg: float, from: Vector2, status: Dictionary, by: String, e: Dictionary) -> void:
+	if not _known(): return
 	## Another game's creature has struck at this hero, as that game sees it. Whether it found them is settled here: where they stand, whether they guard, parry or
 	## dash. What struck is known by name, so a parry stuns it, thorns bite it and its fire burns, as they do for whoever runs it.
 	var w = world(); var st := {}
@@ -906,6 +993,7 @@ func tell(kind: String, args: Array) -> void:
 
 @rpc("any_peer", "reliable")
 func told_(kind: String, args: Array) -> void:
+	if not _known(): return
 	var w = world()
 	if w == null: return
 	relay = false
@@ -925,7 +1013,7 @@ func told_(kind: String, args: Array) -> void:
 			p.dmg = float(args[4]); p.source = cre.get(String(args[5])); p.life = float(args[6])      # 1.9.0: it can strike the hero of this game, and only them: each player is hit by the shots they see
 			if is_instance_valid(p.source) and p.source.ghost != null: p.fight = p.source.ghost
 			w.ents.add_child(p)
-		"toast": G.toast.emit(String(args[0]), String(args[1]))
+		"toast": G.toast.emit(String(args[0]).substr(0, 200), String(args[1]))
 	relay = true
 
 func passes_tell(open: Array) -> void:
@@ -934,6 +1022,7 @@ func passes_tell(open: Array) -> void:
 
 @rpc("any_peer", "reliable")
 func passes_(open: Array) -> void:
+	if not _known(): return
 	var w = world()
 	if w == null: return
 	for k in open: w.pass_open(int(k), false, false)
@@ -945,8 +1034,9 @@ func ask_spawn(inst: Dictionary, pos: Vector2) -> void:
 
 @rpc("any_peer", "reliable")
 func spawn_(inst: Dictionary, pos: Vector2) -> void:
+	if not _known(): return
 	var w = world()
-	if w == null or not mine(): return
+	if w == null or not mine() or not DB.species.has(String(inst.get("sp", ""))): return
 	var tag := String(inst.get("tag", ""))
 	if tag != "":                                                      # one of a kind: not twice
 		for c in w.creatures:
@@ -959,12 +1049,14 @@ func take(p) -> void:
 
 @rpc("any_peer", "reliable")
 func take_(id: String) -> void:
+	if not _known(): return
 	var p = pik.get(id)
 	if not is_instance_valid(p) or p.puppet or p.is_queued_for_deletion(): return
 	took_.rpc_id(multiplayer.get_remote_sender_id(), String(p.item), p.inst); p.queue_free(); pik.erase(id)
 
 @rpc("any_peer", "reliable")
 func took_(item: String, inst: Dictionary) -> void:
+	if not _known(): return
 	var w = world()
 	if w == null: return
 	var tmp := Pickup.new(); tmp.world = w; tmp.item = item; tmp.inst = inst; tmp.position = w.player.position; tmp.age = 1.0
@@ -972,7 +1064,7 @@ func took_(item: String, inst: Dictionary) -> void:
 
 # ------------------------------------------------------------------ every frame
 func _process(dt: float) -> void:
-	_airs.clear(); air = OFF; hushed = 0; _try_tick(dt)
+	_airs.clear(); air = OFF; hushed = 0; _seek_tick(dt)
 	var w = world()
 	if not on or multiplayer.multiplayer_peer == null:
 		if w != null and not get_tree().paused and w.freeze <= 0.0 and not (w.hud != null and w.hud.window_open()): beat += dt

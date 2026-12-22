@@ -224,8 +224,18 @@ func save_game() -> void:
 	if state.is_empty(): return
 	if Net.client(): Net.record_.rpc_id(1, Net.uid, state.player); return      # the save is the host's: a joiner's own tamer is kept in it
 	state.saved_at = Time.get_unix_time_from_system()
-	var f := FileAccess.open(save_path(slot), FileAccess.WRITE)
-	if f: f.store_string(JSON.stringify(state))
+	var f := FileAccess.open(save_path(slot) + ".new", FileAccess.WRITE)      # 1.9.0: written aside and then put in place, so a crash or a full disk cannot leave half a save
+	if f == null or not f.store_string(JSON.stringify(state)): return
+	f.close(); DirAccess.rename_absolute(save_path(slot) + ".new", save_path(slot))
+func backup_path(s: int) -> String: return "user://save_%d_before_friends.json" % s
+func backup_save() -> void:
+	## 1.9.0: the shop as it was before friends were let in, kept beside the save. The Load screen can go back to it.
+	if slot < 0 or state.is_empty() or has_meta("bot"): return
+	save_game(); DirAccess.copy_absolute(save_path(slot), backup_path(slot))
+func restore_backup(s: int) -> bool:
+	## Puts it back, and keeps what it replaces in its place: so this can be undone the same way.
+	if not FileAccess.file_exists(backup_path(s)): return false
+	var spare := "user://save_%d_swap.json" % s; DirAccess.rename_absolute(save_path(s), spare); DirAccess.rename_absolute(backup_path(s), save_path(s)); DirAccess.rename_absolute(spare, backup_path(s)); return true
 
 func save_info(s: int) -> Dictionary:
 	if not FileAccess.file_exists(save_path(s)): return {}

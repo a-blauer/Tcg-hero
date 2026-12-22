@@ -1,6 +1,7 @@
 extends Node
 ## Two games on one machine, one hosting and one joining, each checking what it should see of the other.
 ##   godot --headless --path . -- --nethost      and, a moment later,      godot --headless --path . -- --netjoin
+const CODE := "TEST-C0DE"
 var main; var host := false; var fails := 0; var role := ""
 
 func say(ok: bool, text: String) -> void:
@@ -49,10 +50,12 @@ func shown_in(w, uid: int, limit := 3.0) -> float:
 func dk(key: String) -> int: return int(G.state.get("q", {}).get(key, 0))
 
 func _ready() -> void:
+	if "--stranger" in OS.get_cmdline_user_args(): await _stranger(); return
+	if "--byword" in OS.get_cmdline_user_args(): await _byword(); return
 	main = get_parent(); host = "--nethost" in OS.get_cmdline_user_args(); role = "host" if host else "join"
 	if host: await _host()
 	else: await _join()
-	if OS.get_environment("NET_STATS") != "": print("NET %s SENT in %d s: %s" % [role, Time.get_ticks_msec() / 1000, str(Net.sent)])
+	if OS.get_environment("NET_STATS") != "": print("NET %s SENT in %d s: %s" % [role, Time.get_ticks_msec() / 1000, str(Net.sent) + " over the line: %d bytes" % Net.link_bytes])
 	print("NET %s DONE, failures: %d" % [role, fails]); get_tree().quit()
 
 func _host() -> void:
@@ -63,7 +66,7 @@ func _host() -> void:
 	main.start_game(true)
 	while main.world == null or main.world.player == null: await get_tree().process_frame
 	var w = main.world; var p = w.player; await wait(0.5)
-	say(Net.host_start() == "" and Net.on and Net.is_host and Net.mine(), "the host opens its game to others, and runs the place it stands in")
+	G.state["meet"] = CODE; say(Net.host_start() == "" and Net.on and Net.is_host and Net.mine(), "the host opens its game to others, and runs the place it stands in")
 	say(await until(func(): return Net.peers.size() == 1, 40.0), "someone joins")
 	say(await until(func(): return puppets(w).size() == 1, 15.0), "the host sees the joiner standing in the shop")
 	var jn = puppets(w)[0] if puppets(w).size() > 0 else null
@@ -201,7 +204,7 @@ func _join() -> void:
 	Net.welcomed.connect(func(n): got[0] = true; got[1] = n)
 	var tries := 0
 	while not got[0] and tries < 40:
-		if not Net.on or Net.multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_DISCONNECTED: Net.join_by(Net.code_make("203.0.113.9", "127.0.0.1"))      # by code: the address out on the internet is one nothing answers at, so this also tries the fall back to the home address
+		if not Net.looking() and not Net.on: Net.find(CODE, "127.0.0.1")
 		await wait(1.0); tries += 1
 	say(got[0] and got[1], "the host lets the joiner in, as someone new")
 	say(String(G.state.town_name) == "Larkspur" and int(G.state.gold) == 60 and not G.state.has("guests") and Net.seat == 1, "the joiner is given the host's shop: its name, its gold, and a range of numbers of their own")
@@ -414,7 +417,7 @@ func _join() -> void:
 	G.state.player.level = 7; G.state.player.xp = 33; G.bag().items["potion"] = 5; var look9: Dictionary = (G.state.player.look as Dictionary).duplicate(true)
 	G.save_game(); await wait(1.2); Net.leave(); await wait(1.5); got[0] = false; got[1] = true; tries = 0
 	while not got[0] and tries < 30:
-		if not Net.on or Net.multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_DISCONNECTED: Net.join("127.0.0.1")
+		if not Net.looking() and not Net.on: Net.find(CODE, "127.0.0.1")
 		await wait(1.0); tries += 1
 	say(got[0] and not got[1] and int(G.state.player.level) == 7 and int(G.state.player.xp) == 33 and int(G.bag().items.get("potion", 0)) == 5 and String(G.state.player.look.hair) == "curly" and G.state.player.look == look9 and Net.seat == 1,
 		"the joiner leaves and joins again: the host knows them, they are not asked to make a character, and their tamer comes back as they left it (level %d, %d potions, the same look, the same seat)" % [int(G.state.player.level), int(G.bag().items.get("potion", 0))])
@@ -496,3 +499,38 @@ func _join_show(w, p) -> void:
 	say(await until(func(): return p.hp < hp0, 3.0), "and burns them (%.1f of %.1f)" % [p.hp, hp0]); p.iframes = 99999.0; G.state.q["show_j"] = 3
 	say(await until(func(): return dk("show") >= 4 and (not is_instance_valid(bg) or bg.state == Creature.S_DEAD), 20.0), "the boss falls for the joiner too"); G.state.q["show_j"] = 4
 	G.toast.disconnect(note); G.news.disconnect(note); p.iframes = 0.0
+
+# ---- 1.9.0: strangers, and finding each other by the code alone (dev_tools/fake_board.py stands in for the message board and the STUN server)
+func _stranger() -> void:
+	## --nethost --stranger opens a game; --netjoin --stranger tries to get in without its code, by asking and by talking over the door.
+	main = get_parent(); host = "--nethost" in OS.get_cmdline_user_args(); role = "host" if host else "join"
+	if host:
+		G.new_game("Larkspur", "meadow", 4242, 9); G.state["meet"] = CODE; main.start_game(false); await wait(1.0); say(Net.host_start() == "", "the host opens its game to others, and runs the place it stands in"); var gold := int(G.state.gold)
+		var t := 0.0
+		while t < 45.0 and not Net._wrong.values().any(func(q): return int(q[0]) >= 5): await wait(0.5); t += 0.5
+		say(Net._wrong.values().any(func(q): return int(q[0]) >= 5), "wrong codes are counted (%s)" % str(Net._wrong)); await wait(6.0)
+		say(Net.peers.is_empty() and int(G.state.gold) == gold, "and the stranger never gets in or changes a thing"); say(Net._shut_out("127.0.0.1"), "that address is not listened to for a while")
+	else:
+		var why := [""]; Net.failed.connect(func(w): why[0] = w)
+		for i in 5: why[0] = ""; Net.find("WR0NG-C0D", "127.0.0.1"); await until(func(): return why[0] != "", 8.0)
+		say(why[0] != "" and not Net.on, "a wrong code does not get in (%s)" % why[0])
+		why[0] = ""; Net.find(CODE, "127.0.0.1"); await until(func(): return why[0] != "" or not Net.peers.is_empty(), 5.0); say(Net.peers.is_empty(), "and after five wrong tries not even the right one, for a while")
+		var raw := ENetMultiplayerPeer.new(); raw.create_client("127.0.0.1", Net.PORT); (multiplayer as SceneMultiplayer).auth_callback = Callable(); multiplayer.multiplayer_peer = raw; await wait(2.0)
+		if raw.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED: Net.ops_.rpc_id(1, [[["gold"], "set", 999999]])
+		await wait(2.0); say(true, "a game that skips the question is not heard either")
+	print("NET %s DONE, failures: %d" % [role, fails]); get_tree().quit()
+func _byword() -> void:
+	main = get_parent(); host = "--nethost" in OS.get_cmdline_user_args(); role = "host" if host else "join"
+	if host:
+		G.new_game("Larkspur", "meadow", 4242, 9); G.state["meet"] = CODE; main.start_game(false); await wait(1.0); Net.meet.scout(Net.PORT); say(Net.host_start() == "", "the host opens its game to others, and runs the place it stands in")
+		say(int(Net.meet.seen.get("p", 0)) == Net.PORT, "the host knows how the internet sees it (%s)" % str(Net.meet.seen)); say(await until(func(): return Net.peers.size() == 1, 25.0), "someone comes in by the code alone")
+		say(await until(func(): return Net.peers.values().any(func(q): return not (q.av as Dictionary).is_empty()), 15.0), "and is heard from"); await wait(2.0)
+		var id: int = Net.peers.keys()[0]; Net.link.e.disconnect_peer(id); say(await until(func(): return Net.peers.is_empty(), 10.0), "the line is cut"); say(await until(func(): return Net.peers.size() == 1 and not (Net.peers.values()[0].av as Dictionary).is_empty(), 25.0), "and they are back by themselves")
+		Net.remove(Net.peers.keys()[0]); say(await until(func(): return Net.peers.is_empty(), 10.0), "the host sends them away"); await wait(8.0); say(Net.peers.is_empty() and G.state.out.has("testclient"), "and they stay away"); Net.leave(); await wait(2.0)
+	else:
+		Net.uid = "testclient"; Net.my_name = "Pip"; main.show_title(); await wait(0.5); main.title._together(); await wait(0.5); var got := [false]; Net.welcomed.connect(func(_n): got[0] = true)
+		say(Net.join_by(CODE.to_lower()) == "", "the joiner types the code"); say(await until(func(): return got[0], 25.0), "and is let in (%s)" % str(Net.seek.get("step", "")))
+		G.state.player["look"] = Looks.fix({"hair": "curly"}); main.start_game(false); await wait(1.5); var w = main.world; G.state.player.level = 5
+		say(await until(func(): return main.title != null, 20.0), "the line drops"); say(await until(func(): return main.world != null and main.world != w and main.world.player != null, 30.0), "and the way back in is found without a press"); say(int(G.state.player.level) == 5, "with the hero as they were")
+		say(await until(func(): return main.title != null and not Net.on, 25.0), "sent away, they are back at the title"); var why := [""]; Net.failed.connect(func(x): why[0] = x); Net.join_by(CODE); say(await until(func(): return why[0] != "", 20.0) and why[0].contains("removed"), "and may not come back in (%s)" % why[0])
+	print("NET %s DONE, failures: %d" % [role, fails]); get_tree().quit()

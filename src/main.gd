@@ -50,6 +50,7 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		if world != null and world.player != null: world.store_player(); G.save_game()
+		if Net.on: Net.leave()                                         # 1.9.0: friends are told, and the router's way in is shut
 		get_tree().quit()
 
 func _input(e: InputEvent) -> void:
@@ -75,8 +76,12 @@ func new_game_plus() -> void:
 	start_game(true)
 
 func _net_closed(why: String) -> void:
+	## A shared game is over (why says how), or the line to it dropped (nothing said): then the way back in is looked for.
+	var code: String = String(Net.kept.get("code", ""))
 	if world != null: show_title(); await get_tree().process_frame
-	if title != null and title.has_method("say"): title.say(why)
+	if title == null: return
+	if why == "" and code != "": title.back_in(code)
+	else: title.say(why if why != "" else "The connection was lost.")
 
 func start_game(first_time: bool) -> void:
 	if not Net.closed.is_connected(_net_closed): Net.closed.connect(_net_closed)
@@ -89,6 +94,7 @@ func start_game(first_time: bool) -> void:
 	hud = Hud.new(); hud.world = world; world.hud = hud; add_child(hud)
 	world.setup(first_time)
 	if not first_time: G.apply_offline()
+	if not Net.on and G.state.get("meet_open", false) and not G.has_meta("bot"): Net.meet.scout(Net.PORT); Net.host_start()      # 1.9.0: a shop left open to friends opens to them whenever it is played
 	hud.setup(); G.changed.emit(); G.journal_changed.emit()
 	if first_time: G.save_game(); G.tip("move", "WASD to move. Left mouse to attack."); G.tip("door", "The bottom door leads to the street."); G.tip("skills", "Skill points to spend: press %s. Use abilities with 1 to 6." % G.key_name("skills")); G.tip("journal", "Your goal is under your health bar. %s shows them all." % G.key_name("journal")); G.tip("dash", "Space to dash. Right mouse to block."); G.tip("day", "The shop is open %s to %s. Your bed is upstairs." % [G.clock_text(DB.DAY_START), G.clock_text(DB.SHOP_CLOSE)]); G.tip("shopmenu", "Press %s for the shop menu." % G.key_name("shop"))
 	cl.queue_free()

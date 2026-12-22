@@ -123,45 +123,84 @@ func say(text: String) -> void:
 	var v := _panel("Play Together", 380); v.add_child(UIKit.label(text, "", true)); v.add_child(UIKit.button("OK", _menu, "GoldButton"))
 
 func _together() -> void:
-	## Host one of your shops for others to join, or join someone else's.
+	## Host one of your shops for friends, or join a friend's. 1.9.0: a code of eight letters is all a friend needs, and only the first time: games on this
+	## network and shops you have joined before are listed, one press each.
 	if Net.on: Net.leave()
+	Net.stop_looking(); Net.meet.look_round(true)
 	var v := _panel("Play Together", 470)
 	v.add_child(UIKit.label("One player hosts. Everyone shares that shop, each as their own hero.", "Soft", true))
 	var nrow := UIKit.hbox(6); v.add_child(nrow); nrow.add_child(UIKit.label("Your name"))
 	var name_edit := LineEdit.new(); name_edit.text = Net.my_name; name_edit.max_length = 14; name_edit.custom_minimum_size.x = 120; nrow.add_child(name_edit)
 	v.add_child(UIKit.section("Host"))
-	var any := false
-	var hrow := UIKit.hbox(4); v.add_child(hrow)
+	var any := false; var hrow := UIKit.hbox(4); v.add_child(hrow)
 	for s in 3:
 		var info := G.save_info(s)
 		if info.is_empty(): continue
 		any = true
 		var hb := UIKit.button("Host %s" % String(info.town), func():
-			Net.set_name_(name_edit.text)
+			Net.set_name_(name_edit.text); Net.meet.scout(Net.PORT)
 			if not G.load_game(s): return
 			var err = Net.host_start()
 			if err != "": say(err); return
 			main.start_game(false)); hb.clip_text = true; hb.custom_minimum_size.x = 140; hb.tooltip_text = "%s, day %d." % [String(info.town), int(info.day)]; hrow.add_child(hb)
-	v.add_child(UIKit.note("Your Esc menu then shows a join code for friends.") if any else UIKit.note("No shop to host yet. Start a new game first."))
+	v.add_child(UIKit.note("Your code for friends is then in the Esc menu.") if any else UIKit.note("No shop to host yet. Start a new game first."))
 	v.add_child(UIKit.section("Join"))
-	var jrow := UIKit.hbox(6); v.add_child(jrow); jrow.add_child(UIKit.label("Join code"))
-	var addr := LineEdit.new(); addr.text = String(G.settings.get("net_last", "")); addr.placeholder_text = "ABCDE-FGHJK-MNPQR"; addr.max_length = 60; addr.custom_minimum_size.x = 170; addr.tooltip_text = "From the host's Esc menu. An address works too."; jrow.add_child(addr)
-	var status := UIKit.note(""); var jb := UIKit.button("Join", func(): pass, "GoldButton"); jrow.add_child(jb); v.add_child(status)
-	jb.pressed.connect(func():
+	var jrow := UIKit.hbox(6); v.add_child(jrow); jrow.add_child(UIKit.label("Friend's code"))
+	var code := LineEdit.new(); code.placeholder_text = "ABCD-EFGH"; code.max_length = 60; code.custom_minimum_size.x = 130; code.tooltip_text = "Your friend finds it in their Esc menu."; jrow.add_child(code)
+	var status := UIKit.note(""); status.custom_minimum_size.y = 24; status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; var jb := UIKit.button("Join", func(): pass, "GoldButton"); jrow.add_child(jb)
+	var list := UIKit.vbox(3); v.add_child(list); v.add_child(status)
+	var go := func(text: String):
 		Net.set_name_(name_edit.text)
-		if addr.text.strip_edges() == "": status.text = "Enter the join code shown in the host's Esc menu."; return
-		var typed := addr.text.strip_edges(); var looks_like_code: bool = typed.replace("-", "").replace(" ", "").length() == 15 and not typed.contains(".")
-		if looks_like_code and Net.code_read(typed).is_empty(): status.text = "That code has a letter wrong. Check it against the host's."; return
-		var err = Net.join_by(typed)
-		status.text = err if err != "" else "Looking for the game..."; jb.disabled = err == "")
-	var on_fail := func(why: String): status.text = why; jb.disabled = false
+		if text.strip_edges() == "": status.text = "Type the code from your friend's Esc menu."; return
+		var err: String = Net.join_by(text); status.text = err if err != "" else "Looking for the game..."; jb.text = "Join" if err != "" else "Cancel"
+	jb.pressed.connect(func():
+		if Net.looking(): Net.leave(); Net.stop_looking(); Net.meet.look_round(true); jb.text = "Join"; status.text = ""
+		else: go.call(code.text))
+	code.text_submitted.connect(func(t): if not Net.looking(): go.call(t))
+	var shown := ["?"]; var fill := func():                          # what can be joined with one press: games on this network, then shops joined before
+		if Net.looking(): return
+		var rows := []; var had := {}
+		for q in Net.games(): had[NetMeet.topic(String(q.code))] = q
+		for ip in Net.meet.near:
+			var g: Dictionary = Net.meet.near[ip]; var q = had.get(String(g.topic)); rows.append([String(g.n), "%s is playing on your network" % String(g.by), String(q.code) if q != null else ""])
+		for q in Net.games():
+			if not Net.meet.near.values().any(func(g): return String(g.topic) == NetMeet.topic(String(q.code))): rows.append([String(q.n), "%s's shop, joined before" % String(q.by), String(q.code)])
+		if str(rows) == shown[0]: return
+		shown[0] = str(rows); UIKit.clear(list)
+		for r in rows.slice(0, 3):
+			var row := UIKit.hbox(6); list.add_child(row); var nm := UIKit.label(String(r[0]).substr(0, 18), "Strong"); nm.custom_minimum_size.x = 120; row.add_child(nm)
+			var by := UIKit.label(String(r[1]), "Caption"); by.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(by); var c9 := String(r[2])
+			row.add_child(UIKit.button("Join", func():
+				if c9 != "": go.call(c9)
+				else: status.text = "The first time, type the code from their Esc menu."; code.grab_focus(), "Small"))
+	fill.call(); var tm := Timer.new(); tm.wait_time = 0.6; tm.autostart = true; tm.timeout.connect(fill); v.add_child(tm)
+	var on_fail := func(why: String): status.text = why; jb.text = "Join"; Net.meet.look_round(true)
+	var on_find := func(text: String): status.text = text
 	var on_in := func(new_here: bool):
 		if new_here: _join_look()
 		else: main.start_game(false)
-	Net.failed.connect(on_fail); Net.welcomed.connect(on_in)
+	Net.failed.connect(on_fail); Net.welcomed.connect(on_in); Net.finding.connect(on_find)
 	v.tree_exiting.connect(func():
 		if Net.failed.is_connected(on_fail): Net.failed.disconnect(on_fail)
+		if Net.welcomed.is_connected(on_in): Net.welcomed.disconnect(on_in)
+		if Net.finding.is_connected(on_find): Net.finding.disconnect(on_find)
+		if not Net.on: Net.stop_looking()
+		Net.meet.look_round(false))
+
+func back_in(code: String) -> void:
+	## 1.9.0: the line to the host dropped. The way back is looked for at once, and your hero is as they were.
+	var v := _panel("Connection Lost", 380); var status := UIKit.label("Getting you back in...", "", true); v.add_child(status)
+	var stop := UIKit.button("Stop", func(): Net.leave(); Net.stop_looking(); _menu(), "GoldButton"); v.add_child(stop)
+	var on_find := func(text: String): status.text = text
+	var on_fail := func(why: String): status.text = why; stop.text = "OK"
+	var on_in := func(_n: bool): main.start_game(false)
+	Net.finding.connect(on_find); Net.failed.connect(on_fail); Net.welcomed.connect(on_in)
+	v.tree_exiting.connect(func():
+		if Net.finding.is_connected(on_find): Net.finding.disconnect(on_find)
+		if Net.failed.is_connected(on_fail): Net.failed.disconnect(on_fail)
 		if Net.welcomed.is_connected(on_in): Net.welcomed.disconnect(on_in))
+	var err: String = Net.find(code)
+	if err != "": status.text = err
 
 func _join_look() -> void:
 	## The first time in someone's game: who are you?
@@ -180,7 +219,11 @@ func _load_panel() -> void:
 		c.add_child(UIKit.label(String(info.town), "Strong"))
 		c.add_child(UIKit.label("Day %d  ·  level %d  ·  %s gold  ·  %d cards  ·  played %dh %02dm" % [info.day, info.level, Coin.s(info.gold), info.cards, int(info.time) / 3600, (int(info.time) % 3600) / 60], "Caption"))
 		var lb := UIKit.button("Load", func(): _load(s), "GoldButton"); lb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(lb)
-		var db := UIKit.button("Delete", func(): G.delete_save(s); _load_panel(), "Small"); db.size_flags_vertical = Control.SIZE_SHRINK_CENTER; db.tooltip_text = "Permanently delete this save."; row.add_child(db)
+		if FileAccess.file_exists(G.backup_path(s)):
+			var gb := UIKit.button("Undo", func(): G.restore_backup(s); _load_panel(), "Small"); gb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; gb.tooltip_text = "Go back to this shop as it was before friends last joined. Press again to undo that."; row.add_child(gb)
+		var db := UIKit.button("Delete", func(): pass, "Small"); db.pressed.connect(func():      # 1.9.0: it asks first
+			if db.text == "Delete": db.text = "Sure?"
+			else: G.delete_save(s); _load_panel()); db.size_flags_vertical = Control.SIZE_SHRINK_CENTER; db.tooltip_text = "Permanently delete this save."; row.add_child(db)
 
 func _settings() -> void:
 	var v := _panel("Settings", 380); v.add_child(SettingsPanel.new())
