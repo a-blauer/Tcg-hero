@@ -1148,6 +1148,7 @@ func chart_rect(nm: String) -> Rect2i:
 	if nm.begins_with("region"):                                    # 0.71.0: a whole region: its three zones, one above the other
 		var r0 := int(nm.substr(6)); var a := chart_rect(String(order[r0 * 3])); var c := chart_rect(String(order[r0 * 3 + 2]))
 		return Rect2i(a.position.x, c.position.y, a.size.x, a.end.y - c.position.y)
+	if nm == "city": var up := CITY_MID.y - gate_tile().y + 7; return Rect2i(CITY_MID.x - 45, gate_tile().y - 7, 92, up + 30)      # 1.9.0: the town itself, close enough for every shop to have its name
 	if not DB.BIOMES.has(nm): return isle_rect(nm)
 	var r := zone_rect(maxi(0, order.find(nm))); var half := int((N * 0.5 - 18.0) * PlanScale.K) + 8
 	return Rect2i(N / 2 - half, r.position.y - 12, half * 2, r.size.y + 24)

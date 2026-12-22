@@ -33,6 +33,13 @@ static func item(win, id: String, n: int, tip: String) -> Button:
 	var cl := UIKit.label(str(n), "LightStrong" if n > 0 else "Dim"); cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; cl.add_theme_constant_override("outline_size", 4); cl.add_theme_color_override("font_outline_color", UIKit.NIGHT); cl.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(cl); cl.position = Vector2(2, 21); cl.size = Vector2(36, 16)
 	return b
 
+static func named(win, id: String, n: int, tip: String) -> Button:
+	## 1.9.0: one kind of goods in the crate, with its name.
+	var b := item(win, id, n, tip); b.custom_minimum_size = Vector2(119, 30); b.get_child(0).position = Vector2(4, 2)
+	var c: Label = b.get_child(1); c.position = Vector2(76, 14); c.size = Vector2(38, 15); c.add_theme_font_size_override("font_size", 13)
+	var l := UIKit.label(String(DB.ITEMS[id][0]), "LightStrong" if n > 0 else "Dim"); l.mouse_filter = Control.MOUSE_FILTER_IGNORE; l.clip_text = true; b.add_child(l); l.position = Vector2(32, 0); l.size = Vector2(83, 16)
+	l.add_theme_font_size_override("font_size", CardView.fit(l.get_theme_font("font"), l.text, 82.0, [14, 13, 12, 11, 10, 9])); return b
+
 static func _gear(win, gid: String) -> Button:
 	var gt := GearUI.tile(GearUI.info(gid), gid == win.bag_sel, func(): win.bag_sel = gid; Sfx.play("ui_click", 0.7); win.rebuild(), 40, "Pocket"); gt.custom_minimum_size = Vector2(42, 40); gt.name = "Gear_" + gid.replace(":", "-"); return gt
 
@@ -53,10 +60,10 @@ static func _stock(win, list: VBoxContainer, gear: Array) -> void:
 		list.add_child(_head("Weapons and armor", "%d put away" % gear.size())); var gg := _grid(); list.add_child(gg)
 		for gid in gear: gg.add_child(_gear(win, String(gid)))
 	for grp in GROUPS:
-		list.add_child(_head(String(grp[0]))); var g := _grid(); list.add_child(g)
+		list.add_child(_head(String(grp[0]))); var g := _grid(3); list.add_child(g)
 		for id in grp[1]:
 			if DB.ITEMS.has(id):
-				var pk := item(win, String(id), G.count(id), String(DB.ITEMS[id][0]) + ("" if G.kept(id) <= 0 else "\nStaff: %s" % G.kept_words(id).to_lower())); g.add_child(pk)
+				var pk := named(win, String(id), G.count(id), String(DB.ITEMS[id][0]) + ("" if G.kept(id) <= 0 else "\nStaff: %s" % G.kept_words(id).to_lower())); g.add_child(pk)
 				if G.kept(id) > 0: var lk := TextureRect.new(); lk.texture = DB.icon("lock"); lk.position = Vector2(1, 1); lk.size = Vector2(16, 16); lk.mouse_filter = Control.MOUSE_FILTER_IGNORE; pk.add_child(lk)
 
 static func _tag(win, stock_v: bool, in_shop: bool) -> void:

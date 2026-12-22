@@ -104,12 +104,13 @@ func _roads(f0: Rect2) -> Dictionary:
 			dots.append(pl)
 	road_cache[hk] = {"lines": lines, "dots": dots}; return road_cache[hk]
 
-func _label(q: Vector2, text: String, size := 14, bold := false, force := false, wide := false) -> bool:
+func _label(q: Vector2, text: String, size := 14, bold := false, force := false, wide := false, only := false) -> bool:
 	## A name in ink with a halo of paper. Set where asked, or beside it, or not at all if every place near it is taken (unless forced: then
 	## where asked, if nowhere near it is free). wide: look further afield for room (a zone's name on a region's map).
 	var f: Font = DB.fonts["Jersey15-Regular" if bold else "Jersey10-Regular"]; var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var f0 := _fit(); var offs := [Vector2.ZERO, Vector2(0, 16), Vector2(tw * 0.5 + 8, 6), Vector2(-tw * 0.5 - 8, 6)]
 	if wide: offs = [Vector2.ZERO, Vector2(0, -16), Vector2(0, 16), Vector2(0, -30), Vector2(0, 30), Vector2(0, -44), Vector2(0, 44)]
+	if only: offs = [Vector2.ZERO]
 	if force: offs.append(Vector2.ZERO)
 	for oi in offs.size():
 		var off: Vector2 = offs[oi]; var last := force and oi == offs.size() - 1
@@ -283,10 +284,21 @@ func _draw() -> void:
 			"outpost": _camp(q)
 			"place": _ring(q, false)
 	if isle == "city" and region < 0:
+		var spots := [[_pt(world.shop_door() / DB.TILE), Color("40b0a0"), String(G.state.town_name)]]
 		for th in world.town.things:
-			if th.has("town_shop"): _house(_pt(th.pos / DB.TILE), Color("6a8ad0"))
-			if th.has("lot") and G.lot_owned(String(th.lot)): _house(_pt(th.pos / DB.TILE), Color("e8b840"))
-		_house(_pt(world.shop_door() / DB.TILE), Color("40b0a0"))
+			if th.has("town_shop"): spots.append([_pt(th.pos / DB.TILE), Color("6a8ad0"), String(DB.SHOPS[String(th.town_shop)].name)])
+			if th.has("lot") and G.lot_owned(String(th.lot)): spots.append([_pt(th.pos / DB.TILE), Color("e8b840"), String(G.lot_def(String(th.lot)).name)])
+		var on_map := {}
+		for sp in spots: on_map[Vector2i(sp[0])] = sp                  # (a stall and its door can be the same spot)
+		for k in on_map: taken.append(Rect2((on_map[k][0] as Vector2) - Vector2(6, 7), Vector2(12, 12)))
+		var rows := on_map.values(); rows.sort_custom(func(a, b): return a[0].x < b[0].x)
+		for sp in rows:                                                # 1.9.0: every shop has its name beside it
+			var done := false
+			for sz in [13, 12, 11]:
+				for off in [Vector2(0, 14), Vector2(0, -9), Vector2(18, 14), Vector2(-18, 14), Vector2(18, -9), Vector2(-18, -9), Vector2(0, 23), Vector2(0, -19)]: if _label((sp[0] as Vector2) + off, String(sp[2]), sz, false, false, false, true): done = true; break
+				if done: break
+			if not done: _label((sp[0] as Vector2) + Vector2(0, 14), String(sp[2]), 11, false, true)
+		for k in on_map: _house(on_map[k][0], on_map[k][1])
 	var rg: Dictionary = world.route_goal(isle) if region < 0 else {}
 	if not rg.is_empty(): _flag(_pt(Vector2(rg.t)).round())
 	if hover_place != "" and region < 0: _label(hover_at + Vector2(0, -9), hover_place, 14, true, true)

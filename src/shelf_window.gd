@@ -13,14 +13,14 @@ var group := ""
 var sel := ""                 # the item picked: an item id, "gold" or "essence"
 
 class Tile extends Button:
-	## One kind of goods as a small tile: its mark and how many.
+	## One kind of goods as a small tile: its mark, its name and how many.
 	var id := ""
 	var n := ""
 	var tint := Color.WHITE
 	var picked := false
 	var full := false
 	func _init() -> void:
-		custom_minimum_size = Vector2(52, 24); flat = true; focus_mode = Control.FOCUS_NONE
+		custom_minimum_size = Vector2(112, 24); flat = true; focus_mode = Control.FOCUS_NONE
 		for st in ["normal", "hover", "pressed", "focus", "disabled"]: add_theme_stylebox_override(st, StyleBoxEmpty.new())
 		mouse_entered.connect(queue_redraw); mouse_exited.connect(queue_redraw)
 	func _draw() -> void:
@@ -29,6 +29,8 @@ class Tile extends Button:
 		draw_rect(r, UIKit.BRASS if picked else UIKit.LINE, false, 1.0)
 		draw_texture(DB.icon(id), Vector2(3, 4), tint)
 		var tw := f.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		var nm: String = "Gold" if id == "gold" else ("Essence" if id == "essence" else String(DB.ITEMS[id][0])); var room := size.x - tw - 28.0; var fs: int = CardView.fit(f, nm, room, [16, 15, 14, 13, 12, 11, 10])      # 1.9.0: and its name
+		draw_string(f, Vector2(21, 16), nm, HORIZONTAL_ALIGNMENT_LEFT, room, fs, UIKit.INK)
 		draw_string(f, Vector2(size.x - tw - 4, 17), n, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("8a5a1a") if full else UIKit.INK)
 
 func cover() -> String: return "brown"
@@ -92,7 +94,7 @@ func refresh() -> void:
 	var cols := columns([236, 0]); var left: VBoxContainer = cols[0]; var right: VBoxContainer = cols[1]
 	# ---- your bag
 	left.add_child(UIKit.section("Your bag", UIKit.label("%d of %d slots" % [G.slots_used(), G.bag_slots()], "Soft")))
-	var mine := grid(4); var packs: Array = G.bag().packs
+	var mine := grid(2); var packs: Array = G.bag().packs
 	if group == "" and G.purse() > 0: _tile(mine, "gold", Coin.s(G.purse()), false)
 	if group == "" and not packs.is_empty(): _tile(mine, "essence", str(packs.size()), false, DB.ESSENCE_COL[int(G.bag_stacks()[0].g)])
 	for id in DB.ITEM_ORDER:
@@ -102,7 +104,7 @@ func refresh() -> void:
 	# ---- the stock
 	var n_ess: int = (G.state.get("packs", []) as Array).size()
 	right.add_child(UIKit.section("In stock", UIKit.label("holds %d of each" % G.item_cap(), "Soft")))
-	var theirs := grid(6)
+	var theirs := grid(3)
 	if group == "": _tile(theirs, "gold", Coin.s(int(G.state.gold)), true)
 	if group == "" and n_ess > 0: _tile(theirs, "essence", str(n_ess), true, DB.ESSENCE_COL[int(G.essence_stacks()[0].g)], n_ess >= int(DB.ESSENCE_STOCK))
 	var shown := 0

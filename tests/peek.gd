@@ -1132,6 +1132,13 @@ func _ready() -> void:
 		G.settings["net_games"] = [{"code": "7KQ2-M4XR", "n": "Birchwood", "by": "Mia"}, {"code": "9TRB-0ACD", "n": "Foxglove Cards", "by": "Theo"}]; G.save_game()
 		main.show_title(); await wait(0.8); main.title._together(); Net.meet.near["192.168.1.7"] = {"n": "Larkspur", "by": "Sam", "topic": "x", "v": "", "p": 1, "k": 1, "at": Time.get_ticks_msec() + 600000}; await wait(1.4); await shot("net_title")
 		main.title.back_in("7KQ2-M4XR"); await wait(0.6); await shot("net_back"); Net.stop_looking(); DirAccess.copy_absolute(G.save_path(0), G.backup_path(0)); main.title._load_panel(); await wait(0.4); await shot("net_load"); return
+	if only_has("names190"):                                         # 1.9.0: names on the town's map and in the stock
+		var hud_n = main.hud; var wn = hud_n.world; hud_n.close_window(false); var kn := 0
+		for id in DB.ITEM_ORDER: kn += 1; if kn % 3 == 0: G.bag_add(id, 3 + kn % 11)
+		for id in DB.ITEM_ORDER: G.add(id, 5 + (kn * 7) % 60)
+		if wn.in_shop(): wn.leave()
+		wn.arrive("city") if wn.isle_at(wn.player.position) != "city" else null; await wait(0.4); hud_n.open_menu("Map"); await wait(0.5); await shot("n_map"); hud_n.window.go("Bag"); await wait(0.2); hud_n.window.bag_view = "stock"; hud_n.window.rebuild(); await wait(0.3); await shot("n_stock"); print("S92 CUTS ", UIKit.cuts(hud_n.window))
+		hud_n.close_window(false); hud_n.open(ShelfWindow.new(hud_n)); await wait(0.4); await shot("n_shelf"); hud_n.close_window(false); return
 	if only_has("gear190"): await _gear190(); return                 # 1.9.0: the powers of gear: how they look, and how they read
 	if only_has("habits180"):                                         # 1.8.0: what each habit looks like
 		hud.toasts.visible = false; hud.close_window(); w.arrive("meadow"); await wait(0.3); p.iframes = 99999.0; var hb0: Vector2 = w._free_near(p.position + Vector2(0, 40)); p.position = hb0; w._limits(); w.cam.reset_smoothing()
