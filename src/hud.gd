@@ -178,6 +178,15 @@ func open_decor() -> void:
 	hint.text = ""; decor = DecorScreen.new(self); root.add_child(decor)
 var class_wait := 0.0
 func window_open() -> bool: return window != null
+func doing() -> String:
+	## 1.9.0: what this player is busy with, for the others here to read under their name: nobody has to wonder why a friend stands still.
+	if world != null and world.sleeping: return "Asleep"
+	if decor != null: return "Decorating"
+	if window is RingWindow: return "Playing cards"
+	if window is WorkWindow: return "Working"
+	if window is SaleWindow: return "Serving"
+	if window is PackReveal: return "Opening cards"
+	return "In a menu" if window != null or paused else ""
 
 # ------------------------------------------------------------------ windows
 func open(w: Control) -> void:

@@ -7,9 +7,10 @@ const GRASS := {"meadow": "grass", "forest": "grass", "autumn": "grass_russet", 
 var tufts: Array = []
 var at := Vector2.ZERO
 var world
+var of: Array = []               # 1.9.0: what it was made of, so the other players' games can stand the same one up
 
 static func make(w, pos: Vector2, biome: String) -> LurkPatch:
-	var lp := LurkPatch.new(); lp.world = w; lp.at = pos
+	var lp := LurkPatch.new(); lp.world = w; lp.at = pos; lp.of = ["grass", biome]
 	var id: String = GRASS.get(biome, "grass"); var m: Dictionary = DB.props[id]; var r := RandomNumberGenerator.new(); r.seed = hash(pos)
 	for i in 16:
 		var a := r.randf() * TAU; var k := sqrt(r.randf()); var big := i < 10
@@ -21,7 +22,7 @@ static func make(w, pos: Vector2, biome: String) -> LurkPatch:
 
 static func rubble(w, pos: Vector2, ids: Array) -> LurkPatch:
 	## Below ground there is no grass: an ambush waits behind a heap of what the place is strewn with. Nothing in it stops you.
-	var lp := LurkPatch.new(); lp.world = w; lp.at = pos; var r := RandomNumberGenerator.new(); r.seed = hash(pos)
+	var lp := LurkPatch.new(); lp.world = w; lp.at = pos; lp.of = ["rubble", ids]; var r := RandomNumberGenerator.new(); r.seed = hash(pos)
 	ids = ids.filter(func(id): return DB.props.has(id))
 	for i in 9:
 		if ids.is_empty(): break
@@ -31,7 +32,12 @@ static func rubble(w, pos: Vector2, ids: Array) -> LurkPatch:
 		w.ents.add_child(s); lp.tufts.append(s)
 	return lp
 
+static func again(w, pos: Vector2, what: Array) -> LurkPatch:
+	## 1.9.0: the same patch, in another player's game.
+	return make(w, pos, String(what[1])) if String(what[0]) == "grass" else rubble(w, pos, what[1])
+
 func shake(secs: float) -> void:
+	Net.show("grass", at, [secs])
 	for s in tufts:
 		if not is_instance_valid(s): continue
 		var x0: float = s.position.x; var tw: Tween = s.create_tween()

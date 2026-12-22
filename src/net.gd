@@ -8,6 +8,9 @@ extends Node
 ##    game moves the creatures and decides what drops; the others are shown the same creatures, strike them by asking the owner,
 ##    and are struck by being told. When the owner leaves, another player there takes over where things stand.
 ##  - A joiner's own record is kept in the host's save, so they come back as they left.
+##  - 1.9.0: whatever a game shows or sounds out in the world is shown and sounded for everyone there (see "what is seen and heard" below, and
+##    NetShow). What keeps time underground (stones, icicles, spikes) runs on one clock for all (beat). Whoever is struck decides, in their own
+##    game, whether the blow found them.
 const PORT := 24565
 const SKIP := ["player", "guests", "seats", "saved_at", "play_time", "version"]     # never shared: each tamer's own record, and what only the save file needs
 const COUNT := ["gold", "items", "stats", "time"]                            # under these a number is added to, not replaced
@@ -33,6 +36,16 @@ var mirror := {}                # the host's townsfolk, shown here: id -> Sprite
 var mirror_mark := {}           # 0.90.0: a mark over one of them: id -> Sprite2D
 var n_id := 0
 var t_ops := 0.0; var t_av := 0.0; var t_ent := 0.0; var t_rec := 0.0
+# ---- what is seen and heard (1.9.0) ----
+enum { OFF, HERO, WORLD, SHOP }
+var air := OFF                  # whose doing the code now running is: this game's own hero, the creatures it runs, or the shop's trade. OFF: nobody else's business
+var _airs: Array = []
+var hushed := 0                 # above nothing: what is being made now is made in every game, or was sent by another: it is not sent on
+var _said: Array = []           # seen and heard since the last sending: [kind, where, what..., air]
+var beat := 0.0                 # one clock for everything that keeps time in the world, the same in every game (seconds)
+var _beat_far := 0.0            # how far this game's beat is from the host's, still to be made up
+var t_beat := 0.0
+var marks := {}                 # what has been set off and when, by the beat (a puffball): key -> beat
 var relay := true               # false while showing something another game told us about, so it is not told back
 var last_area := ""
 var till := {}                  # the customer at the head of the line in the host's shop, for a joiner standing at the counter
@@ -47,6 +60,58 @@ func _ready() -> void:
 	multiplayer.server_disconnected.connect(func(): _reset(); closed.emit("The host closed the game."))
 	uid = String(G.settings.get("net_uid", "")); my_name = String(G.settings.get("net_name", "Hero"))
 	if uid == "": uid = "%08x%08x" % [randi(), randi()]; G.settings["net_uid"] = uid; G.save_settings()
+	G.toast.connect(func(text: String, icon: String): if air >= WORLD: show("toast", Sfx.src, [text, icon]))
+	G.news.connect(func(text: String, icon: String): if air >= WORLD: show("news", Sfx.src, [text, icon]))
+
+# ------------------------------------------------------------------ what is seen and heard (1.9.0)
+func air_on(how: int) -> void: _airs.append(air); air = how
+func air_off() -> void: air = _airs.pop_back() if not _airs.is_empty() else OFF
+func live() -> bool: return on and air != OFF and hushed == 0 and not peers.is_empty()
+func show(k: String, at: Vector2, what: Array) -> void:
+	## Something was seen or heard here. It goes to the others with the rest of what this frame made (_send_said).
+	if not live() or _said.size() >= 240: return
+	if at.x == INF:
+		var w = world()
+		if w == null: return
+		at = w.player.position if air != SHOP else w.town.till()
+	_said.append([k, at, what, air])
+
+func _send_said() -> void:
+	if _said.is_empty(): return
+	var list := _said; _said = []; var w = world()
+	if w == null: return
+	var a := area()
+	for id in peers:
+		var av: Dictionary = peers[id].av; var pa := String(peers[id].get("area", ""))
+		if av.is_empty() or pa == "": continue
+		var out := []
+		for e in list:
+			if String(e[0]) in ["toast", "news", "ending", "relic", "plans"]:
+				if int(e[3]) == SHOP or pa == a: out.append([e[0], e[1], e[2]])
+			elif (a if int(e[3]) != SHOP else _area_of(w, e[1])) == pa and (e[1] as Vector2).distance_to(av.p) < 640.0: out.append([e[0], e[1], e[2]])
+		if not out.is_empty(): _count("seen", out); seen_.rpc_id(id, out)
+
+@rpc("any_peer", "reliable", "call_remote", 4)
+func seen_(list: Array) -> void:
+	var w = world(); var from := multiplayer.get_remote_sender_id()
+	if w == null or not peers.has(from): return
+	hushed += 1; relay = false; var was := Sfx.src
+	for e in list: heard_n[String(e[0])] = int(heard_n.get(String(e[0]), 0)) + 1; NetShow.one(w, String(e[0]), e[1], e[2], from)
+	Sfx.src = was; relay = true; hushed -= 1
+var heard_n := {}               # how many of each kind of sight and sound the others have sent (for the tests)
+
+@rpc("authority", "unreliable_ordered", "call_remote", 1)
+func beat_(t: float) -> void:
+	_beat_far = t + 0.03 - beat
+	if absf(_beat_far) > 1.0: beat = t + 0.03; _beat_far = 0.0
+func mark(key: String) -> void:
+	## Something that is set off was set off now: said to everyone, so it goes off for all of them.
+	marks[key] = beat
+	if on: mark_.rpc(key, beat)
+@rpc("any_peer", "reliable")
+func mark_(key: String, t: float) -> void: marks[key] = t
+@rpc("authority", "reliable")
+func marks_(all: Dictionary, t: float) -> void: marks = all; beat = t
 
 func main(): return get_tree().root.get_node_or_null("Main")
 func world(): var m = main(); return m.world if m != null and is_instance_valid(m.world) and m.world.player != null else null
@@ -190,7 +255,7 @@ func _reset() -> void:
 		if is_instance_valid(peers[id].get("node")): peers[id].node.queue_free()
 	for k in mirror:
 		if is_instance_valid(mirror[k]): mirror[k].queue_free()
-	peers.clear(); owners.clear(); cre.clear(); pik.clear(); mirror.clear(); till = {}; on = false; is_host = false; me = 1; multiplayer.multiplayer_peer = null; roster.emit()
+	peers.clear(); owners.clear(); cre.clear(); pik.clear(); mirror.clear(); till = {}; _said.clear(); marks.clear(); inst_n.clear(); on = false; is_host = false; me = 1; multiplayer.multiplayer_peer = null; roster.emit()
 
 func addresses() -> Array:
 	## The addresses others on the same network can join by.
@@ -234,6 +299,8 @@ func hello(uid_: String, name_: String, ver: String) -> void:
 	var seats: Array = G.state.get("seats", [])
 	if not seats.has(uid_): seats.append(uid_); G.state["seats"] = seats
 	welcome.rpc_id(id, _shared(G.state), rec if rec != null else {}, owners, _roster(), seats.find(uid_) + 1)
+	for k in marks.keys(): if beat - float(marks[k]) > 60.0: marks.erase(k)
+	marks_.rpc_id(id, marks, beat)
 	roster_.rpc(_roster()); roster.emit(); G.toast.emit("%s joined the game." % name_.substr(0, 14), "house")
 
 @rpc("authority", "reliable")
@@ -469,19 +536,24 @@ func _owning() -> void:
 		if is_instance_valid(c) and c.puppet:
 			c.puppet = false; c.home = c.position
 			if c.is_boss and BossBook.by_tag(String(c.inst.get("tag", ""))) != "": var at_: Vector2 = c.ghost.home if c.ghost != null else c.position; c.no_ghost(); c.extra.clear(); w.give_fight(c, at_)      # 1.7.0: its fight starts over, in this game
+	_adopt()
+func _adopt() -> void:
+	## Drops whose holder has gone are held by whoever runs the place now.
+	if not on or not mine(): return
+	var there := here()
 	for p in get_tree().get_nodes_in_group("net_pick"):
-		if p.puppet: p.puppet = false
+		if p.puppet and not there.has(p.net_from): p.puppet = false; p.asked = false; p.visible = true
 
 func _avatar() -> Dictionary:
 	var w = world(); var p = w.player
-	return {"a": area(), "p": p.position, "f": p.body.frame, "fl": p.body.flip_h, "lk": p.look, "w": p.worn_now.slice(0, 3), "hp": p.hp, "mh": G.max_hp(), "d": p.dead, "lv": int(G.state.player.level),
+	return {"a": area(), "p": p.position, "v": p.vel + p.knock if p.state != Player.DASH else p.dash_dir * Player.DASH_SPEED * float(G.settings.dash), "st": p.state, "tl": p.tool, "f": p.body.frame, "fl": p.body.flip_h, "lk": p.look, "w": p.worn_now.slice(0, 3), "hp": p.hp, "mh": G.max_hp(), "d": p.dead, "lv": int(G.state.player.level),
 		"wt": String(p.weapon.texture.resource_path) if p.weapon.texture != null else "", "wm": p.weapon.self_modulate, "wo": p.weapon.offset, "h": [p.hand.position, p.hand.rotation, p.weapon.flip_v, p.lz[0], p.hand.visible],
 		"h2": [p.hand2.position, p.hand2.rotation, p.weapon2.flip_v, p.lz[1], p.hand2.visible], "sh": [p.shield.position, p.shield.visible, p.lz[2], p.shield.frame, p.shield.texture == DB.t("actors/w_shield_back_g")], "arm": p.arm_data, "sl": p.sleeve_col, "gl": p.glove_col, "bp": p.body.position, "bs": p.body.scale,
 		"mt": [p.mount_id if p.riding else "", p.mount_f, p.mount_row, p.mount_flip, p.rig.position, p.mount_spr.position, p.leg_cols],
-		"fxs": [p.rage_t, p.ward_hp, p.thorn_t, p.aim, p.snare_t], "ws": w.town.hand_uid() if w.town != null else -1}      # 0.88.0: ws: the station they are working by hand, which runs in everyone's game
+		"fxs": [p.rage_t, p.ward_hp, p.thorn_t, p.aim, p.snare_t, p.ward_flash, p.thorn_flash, p.chill_t, p.burn_t], "do": w.hud.doing(), "ws": w.town.hand_uid() if w.town != null else -1}      # 0.88.0: ws: the station they are working by hand, which runs in everyone's game
 
 const AV_LOOK := ["lk", "w", "sl", "gl", "wt", "wm"]      # 0.92.0: how a player looks changes seldom and is big: it goes reliably, apart from the 15-a-second update
-var t_avl := 0.0; var avl_sent := 0
+var t_avl := 0.0; var avl_sent := 0; var t_far := 0.0
 
 @rpc("any_peer", "unreliable_ordered", "call_remote", 1)
 func av_(d: Dictionary) -> void:
@@ -505,7 +577,11 @@ func _send_av(dt: float) -> void:
 	for k in full:
 		if k in AV_LOOK: look[k] = full[k]
 		else: core[k] = full[k]
-	_count("av", [core]); av_.rpc(core)
+	t_far -= dt; var far := {"a": core.a, "p": core.p, "d": core.d, "lv": core.lv, "hp": core.hp, "mh": core.mh}
+	for id in peers:                                                  # 1.9.0: every move, for those who are with you; where you are, now and then, for the rest
+		if String(peers[id].get("area", "")) == String(core.a): _count("av", [core]); av_.rpc_id(id, core)
+		elif t_far <= 0.0: av_.rpc_id(id, far)
+	if t_far <= 0.0: t_far = 0.25
 	t_avl -= dt; var h := hash(look)
 	if h != avl_sent or t_avl <= 0.0: avl_sent = h; t_avl = 2.0; _count("avl", [look]); avl_.rpc(look)
 
@@ -515,28 +591,54 @@ func _puppets() -> void:
 	if w == null: return
 	var a := area()
 	for id in peers:
-		var pr: Dictionary = peers[id]; var n = pr.get("node"); var same: bool = String(pr.get("area", "")) == a and a != "" and not (pr.av as Dictionary).is_empty() and (pr.av as Dictionary).has("lk")      # 0.92.0: and their look has come
+		var pr: Dictionary = peers[id]; var n = pr.get("node"); var same: bool = String(pr.get("area", "")) == a and a != "" and not (pr.av as Dictionary).is_empty() and (pr.av as Dictionary).has("lk") and (pr.av as Dictionary).has("arm")      # 0.92.0: and their look has come
 		if same and not is_instance_valid(n):
 			n = RemotePlayer.new(); n.world = w; n.peer = id; n.label = String(pr.name); n.position = pr.av.p; w.ents.add_child(n); pr["node"] = n
 		elif not same and is_instance_valid(n): n.queue_free(); pr["node"] = null
 		if same and is_instance_valid(n): n.take(pr.av)
 
 # ------------------------------------------------------------------ creatures, drops and townsfolk
+var inst_n := {}                # creature -> how many times it has been sent: what it is goes with the first few, then once in a while
+var here_was: Array = []
 func _send_ents() -> void:
+	## The creatures this game runs here, the drops it holds, and the ambushes' cover. Whoever runs the place sends the creatures; everyone sends what they dropped.
 	var w = world(); var to := here()
-	if w == null or to.is_empty(): return
-	var a := area(); var cl := []; var pl := []; var np := []
-	if mine():
+	if w == null or to.is_empty(): here_was = []; return
+	if to != here_was: here_was = to; inst_n.clear()
+	var a := area(); var cl := []; var pl := []; var gl := []; var run := mine()
+	if run:
 		for c in w.creatures:
 			if not is_instance_valid(c) or c.puppet or c.state == Creature.S_DEAD: continue
 			if c.net_id == "": n_id += 1; c.net_id = "%d_%d" % [me, n_id]; cre[c.net_id] = c
-			cl.append(c.net_pack())
-		for p in get_tree().get_nodes_in_group("net_pick"):
-			if p.puppet or p.is_queued_for_deletion(): continue
-			if p.net_id == "": n_id += 1; p.net_id = "%d_%d" % [me, n_id]; pik[p.net_id] = p
-			pl.append([p.net_id, p.item, p.inst, p.position])
-	if not mine(): return
-	for id in to: _count("ents", [a, cl, pl]); ents_.rpc_id(id, a, cl, pl)
+			var e: Array = c.net_pack(); var had: Array = inst_n.get(c.net_id, [0, 0, 0]); var h := hash(e.slice(2)); var n := int(had[0])      # had: [times sent, how it was, sendings since it changed]
+			had = [n + 1, h, 0 if h != int(had[1]) else int(had[2]) + 1]; inst_n[c.net_id] = had
+			var word: Array = []                                         # nothing about it has changed: its name in the list is enough, but for once in a while
+			if int(had[2]) < 3 or int(had[2]) % 8 == 0: word = e if n < 6 or n % 40 == 0 else [e[0], null] + e.slice(2)
+			cl.append([String(e[0]), c.position, word, var_to_bytes(word).size(), c.is_boss])
+		for lp in w.lurk_patches: gl.append([lp.at, lp.of])
+	for p in get_tree().get_nodes_in_group("net_pick"):
+		if p.puppet or p.is_queued_for_deletion(): continue
+		if p.net_id == "": n_id += 1; p.net_id = "%d_%d" % [me, n_id]; pik[p.net_id] = p
+		pl.append([p.net_id, p.item, p.inst, p.position])
+	if not run and pl.is_empty() and not had_pl: return
+	had_pl = not pl.is_empty(); var pids := PackedStringArray(pl.map(func(e): return String(e[0])))
+	for id in to:
+		var from_: Vector2 = peers[id].av.p; var near: Array = cl.filter(func(q): return bool(q[4]) or (q[1] as Vector2).distance_to(from_) < SEEN)      # 1.9.0: each is told of what is round them, not of the far end of the zone
+		var ids := PackedStringArray(near.map(func(q): return String(q[0])))
+		var bits: Array = near.filter(func(q): return not (q[2] as Array).is_empty()).map(func(q): return [0, q[2], q[3]]) + pl.map(func(e): return [1, e, 90])
+		for part in _parts(bits, 1000 - ids.size() * 12 - pids.size() * 12):
+			var c1: Array = part.filter(func(e): return e[0] == 0).map(func(e): return e[1]); var p1: Array = part.filter(func(e): return e[0] == 1).map(func(e): return e[1])
+			_count("ents", [a, run, ids, pids, c1, p1, gl]); ents_.rpc_id(id, a, run, ids, pids, c1, p1, gl)
+const SEEN := 760.0
+var had_pl := false
+static func _parts(list: Array, most: int) -> Array:
+	## 1.9.0: a long list cut into pieces that each fit in one network packet: one lost packet then loses a moment of a few things, not of everything.
+	var out := [[]]; var size := 0; most = maxi(500, most)
+	for e in list:
+		var n: int = int(e[2]) if e.size() == 3 else var_to_bytes(e).size()
+		if size + n > most and not (out[-1] as Array).is_empty(): out.append([]); size = 0
+		(out[-1] as Array).append(e); size += n
+	return out
 
 func anyone_in(a: String) -> bool:
 	## Whether any other player is in a place.
@@ -579,7 +681,11 @@ func _send_folk() -> void:
 		var marks := []                                                   # 0.90.0: small marks over a customer (the heart of one the Snack Bar served)
 		for m in n.get_children():
 			if m is Sprite2D and m.has_meta("mark"): marks.append([String(m.get_meta("mark")), m.position])
-		by[a] = (by.get(a, []) as Array) + [[n.get_instance_id(), tp, n.hframes, n.vframes, n.frame, n.position, n.flip_h, n.self_modulate, n.offset, n.scale, labs, who.get(n.get_instance_id(), []), marks, float(n.get_meta("vary", -1.0))]]      # 0.92.0: and the colours a townsperson is dressed in
+		var fid: int = n.get_instance_id(); var fixed := [tp, n.hframes, n.vframes, n.self_modulate, n.offset, n.scale, labs, who.get(fid, []), marks, float(n.get_meta("vary", -1.0))]      # 0.92.0: and the colours a townsperson is dressed in
+		var fh := hash(fixed); var was_f: Array = folk_n.get(fid, [0, 0])      # 1.9.0: where they are goes ten times a second; what they look like and what is written over them, when it changes (a few times over, in case one is lost) and every three seconds
+		if int(was_f[0]) != fh: was_f = [fh, 0]
+		was_f[1] = int(was_f[1]) + 1; folk_n[fid] = was_f
+		by[a] = (by.get(a, []) as Array) + [[fid, n.frame, n.position, n.flip_h, fixed if int(was_f[1]) <= 4 or (int(was_f[1]) + fid) % 30 == 0 else null]]
 	var shop := "z%d" % World.SHOP_SLOT; var head := {}
 	if wanted.has(shop) and not w.town.queue.is_empty() and w.town.queue[0].get("ready", false):      # who is at the counter, so a joiner can serve them
 		var c: Dictionary = w.town.queue[0]
@@ -591,22 +697,36 @@ func _send_folk() -> void:
 			if c.has(k): head[k] = c[k]
 		head["perks"] = [G.perk("read_room") > 0.0]
 	for a in wanted:
-		for id in wanted[a]: _count("folk", [a, by.get(a, []), head]); folk_.rpc_id(id, a, by.get(a, []), head if a == shop else {})
+		if wanted[a] != folk_to.get(a, []): folk_to[a] = wanted[a]; folk_n.clear()      # someone new is looking: they are told everything
+		var list: Array = by.get(a, []); var ids := PackedInt64Array(list.map(func(e): return int(e[0]))); var parts := _parts(list, 1000 - ids.size() * 8)
+		for id in wanted[a]:
+			for part in parts: _count("folk", [a, ids, part]); folk_.rpc_id(id, a, ids, part)
+			if a == shop and hash(head) != till_h or t_till <= 0.0: till_.rpc_id(id, head if a == shop else {})
+	if wanted.has(shop): till_h = hash(head)
+	t_till = 1.0 if t_till <= 0.0 else t_till - 0.1
+var folk_n := {}; var folk_to := {}; var till_h := 0; var t_till := 0.0
+@rpc("authority", "reliable")
+func till_(head: Dictionary) -> void: till = head
 
 ## 0.93.0: the townsfolk and the creatures go as snapshots that may be lost (each one says everything): sent reliably, ten times a second
 ## and many kilobytes each, on a line that dropped a packet they queued up behind one another, and what a player built or hung on the
 ## wall (sent reliably too) waited behind them for seconds.
 @rpc("authority", "unreliable_ordered", "call_remote", 2)
-func folk_(a: String, np: Array, head: Dictionary) -> void:
+func folk_(a: String, ids: PackedInt64Array, np: Array) -> void:
 	var w = world()
 	if w == null or a != area(): return
-	till = head; var seen_n := {}
-	for e in np:
-		var id := int(e[0]); seen_n[id] = true; var s = mirror.get(id)
-		if not is_instance_valid(s): s = Sprite2D.new(); s.set_meta("net_mirror", true); w.ents.add_child(s); mirror[id] = s
-		var seat := String(e[1]).begins_with("seat:")
-		s.texture = Town.seated_tex(String(e[1]).substr(5))[0] if seat else load(String(e[1])); s.centered = not seat; s.hframes = int(e[2]); s.vframes = int(e[3]); s.frame = int(e[4]); s.position = e[5]; s.flip_h = bool(e[6]); s.self_modulate = e[7]; s.offset = e[8]; s.scale = e[9]
-		if e.size() > 13 and float(e[13]) != float(s.get_meta("vary", -2.0)): Looks.vary(s, String(e[1]).substr(5) if seat else String(e[1]), float(e[13]))
+	for f in np:
+		var id := int(f[0]); var s = mirror.get(id)
+		if not is_instance_valid(s):
+			if f[4] == null: continue                                    # how they look comes with one of the next
+			s = Sprite2D.new(); s.set_meta("net_mirror", true); s.position = f[2]; w.ents.add_child(s); mirror[id] = s
+		s.set_meta("to", f[2]); s.flip_h = bool(f[3])
+		if f[4] == null: s.frame = mini(int(f[1]), s.hframes * s.vframes - 1); continue
+		var x: Array = f[4]; var e := [id, x[0], x[1], x[2], int(f[1]), f[2], f[3], x[3], x[4], x[5], x[6], x[7], x[8], x[9]]; var h := hash(x)
+		if int(s.get_meta("as", 0)) == h: s.frame = int(f[1]); continue
+		s.set_meta("as", h); var seat := String(e[1]).begins_with("seat:")
+		s.texture = Town.seated_tex(String(e[1]).substr(5))[0] if seat else load(String(e[1])); s.centered = not seat; s.hframes = int(e[2]); s.vframes = int(e[3]); s.frame = int(e[4]); s.self_modulate = e[7]; s.offset = e[8]; s.scale = e[9]
+		if float(e[13]) != float(s.get_meta("vary", -2.0)): Looks.vary(s, String(e[1]).substr(5) if seat else String(e[1]), float(e[13]))
 		var labs: Array = e[10]
 		if (e[11] as Array).is_empty(): s.remove_meta("talk")
 		else: s.set_meta("talk", e[11])
@@ -617,7 +737,7 @@ func folk_(a: String, np: Array, head: Dictionary) -> void:
 			mirror_mark.erase(id)
 		else:
 			if not is_instance_valid(mk): mk = Sprite2D.new(); mk.scale = Vector2(0.5, 0.5) * Vector2(e[9]); mk.z_index = 2; w.ents.add_child(mk); mirror_mark[id] = mk
-			mk.texture = DB.icon(String(mks[0][0])); mk.position = s.position + Vector2(mks[0][1]) * Vector2(e[9])
+			mk.texture = DB.icon(String(mks[0][0])); mk.set_meta("by", Vector2(mks[0][1]) * Vector2(e[9])); mk.position = s.position + Vector2(mk.get_meta("by"))
 		while s.get_child_count() > labs.size(): var old = s.get_child(s.get_child_count() - 1); s.remove_child(old); old.queue_free()
 		for i in labs.size():
 			var l: Label
@@ -636,7 +756,7 @@ func folk_(a: String, np: Array, head: Dictionary) -> void:
 			if wr != null and (wk.is_empty() or wr.get_meta("kinds", []) != wk): l.remove_child(wr); wr.queue_free(); wr = null
 			if wr == null and not wk.is_empty(): wr = Town.wants_row(wk); l.add_child(wr)
 	for id in mirror.keys():
-		if not seen_n.has(id):
+		if not ids.has(id):
 			if is_instance_valid(mirror[id]): mirror[id].queue_free()
 			mirror.erase(id)
 			if is_instance_valid(mirror_mark.get(id)): mirror_mark[id].queue_free()
@@ -704,30 +824,34 @@ func chop_(i: int) -> void:
 	if w != null and w.prop_at.has(i) and w.prop_at[i].alive: Sfx.src = Vector2((i % World.N) * 16 + 8, (i / World.N) * 16 + 8); w._damage_prop(i, w.prop_at[i], true); Sfx.src = Vector2.INF      # someone else's axe: heard from where the tree is
 
 @rpc("any_peer", "unreliable_ordered", "call_remote", 3)
-func ents_(a: String, cl: Array, pl: Array) -> void:
+func ents_(a: String, run: bool, ids: PackedStringArray, pids: PackedStringArray, cl: Array, pl: Array, gl: Array) -> void:
 	var w = world(); var from := multiplayer.get_remote_sender_id()
 	if w == null or a != area(): return
-	if int(owners.get(a, 0)) == from and not mine():
-		var seen := {}
+	hushed += 1
+	if run and int(owners.get(a, 0)) == from and not mine():
 		for e in cl:
-			var id := String(e[0]); seen[id] = true; var c = cre.get(id)
+			var id := String(e[0]); var c = cre.get(id)
 			if not is_instance_valid(c):
+				if e[1] == null: continue                               # what it is comes with one of the next
 				c = Creature.new(); c.world = w; c.inst = (e[1] as Dictionary).duplicate(true); c.puppet = true; c.net_id = id; c.position = e[2]; c.net_pos = e[2]; w.ents.add_child(c); w.creatures.append(c); cre[id] = c
 				if c.inst.get("boss", false): w.boss = c
+			elif e[1] != null and c.puppet: c.inst.merge((e[1] as Dictionary), true)
 			c.net_take(e)
 		for id in cre.keys():
 			var c = cre[id]
 			if not is_instance_valid(c): cre.erase(id)
-			elif c.puppet and not seen.has(id) and c.state != Creature.S_DEAD: c.queue_free(); cre.erase(id)
-		var seen_p := {}
-		for e in pl:
-			var id := String(e[0]); seen_p[id] = true
-			if not is_instance_valid(pik.get(id)):
-				var p := Pickup.new(); p.world = w; p.item = String(e[1]); p.inst = e[2]; p.position = e[3]; p.puppet = true; p.net_id = id; w.ents.add_child(p); pik[id] = p
-		for id in pik.keys():
-			var p = pik[id]
-			if not is_instance_valid(p): pik.erase(id)
-			elif p.puppet and not seen_p.has(id): p.queue_free(); pik.erase(id)
+			elif c.puppet and not ids.has(id) and c.state != Creature.S_DEAD: c.queue_free(); cre.erase(id)
+		w.net_lurk(gl)
+	for e in pl:
+		var id := String(e[0])
+		if not is_instance_valid(pik.get(id)):
+			var p := Pickup.new(); p.world = w; p.item = String(e[1]); p.inst = e[2]; p.position = e[3]; p.puppet = true; p.net_id = id; p.net_from = from; w.ents.add_child(p); pik[id] = p
+		elif pik[id].puppet: pik[id].net_from = from; if pik[id].position.distance_to(e[3]) > 30.0: pik[id].position = e[3]
+	for id in pik.keys():
+		var p = pik[id]
+		if not is_instance_valid(p): pik.erase(id)
+		elif p.puppet and p.net_from == from and not pids.has(id): p.queue_free(); pik.erase(id)
+	hushed -= 1
 
 func hit(c, dmg: float, knock: Vector2, crit: bool, el: String) -> void:
 	## This player struck a creature another game runs.
@@ -749,18 +873,28 @@ func afflict_(id: String, what: String, a: float, b: float) -> void:
 	var c = cre.get(id)
 	if is_instance_valid(c) and not c.puppet: c.afflict(what, a, b)
 
-func hurt(peer: int, dmg: float, from: Vector2, status: Dictionary = {}) -> void: hurt_.rpc_id(peer, dmg, from, status)
+var shape := {}                 # what is going off, while a creature's blow is being dealt (NetShow.inside)
+func hurt(peer: int, dmg: float, from: Vector2, status: Dictionary = {}, by := "") -> void:
+	hurt_.rpc_id(peer, dmg, from, status, by, NetShow.warn(shape))
+@rpc("any_peer", "reliable")
+func shove_(v: Vector2) -> void:
+	## Thrown back by the blow that has just landed: not if it missed.
+	var w = world()
+	if w != null and not w.player.dead and w.player.unhurt < 0.12 and w.player.hold_t <= 0.0: w.player.knock = v.limit_length(420.0)
 
 @rpc("any_peer", "reliable")
-func hurt_(dmg: float, from: Vector2, status: Dictionary = {}) -> void:
+func hurt_(dmg: float, from: Vector2, status: Dictionary, by: String, e: Dictionary) -> void:
+	## Another game's creature has struck at this hero, as that game sees it. Whether it found them is settled here: where they stand, whether they guard, parry or
+	## dash. What struck is known by name, so a parry stuns it, thorns bite it and its fire burns, as they do for whoever runs it.
 	var w = world(); var st := {}
 	for k in ["net", "slow", "pull"]:                                  # only what an enemy's ability can do, and never for longer than they do it
 		if status.has(k): st[k] = clampf(float(status[k]), 0.0, 4.0)
-	if w != null: w.player.take_hit(dmg, from, null, st)
+	if w == null or w.player.dead or (not e.is_empty() and not NetShow.inside(e, w.player.position)): return
+	var c = cre.get(by); w.player.take_hit(dmg, from, c if is_instance_valid(c) else null, st)
 
 func tell(kind: String, args: Array) -> void:
 	## Something happened here that the others in this place should see too.
-	if not on or not relay: return
+	if not on or not relay or hushed > 0 or (kind == "num" and air != OFF): return
 	if kind == "num" and is_host:                                      # what is said in the shop or the street is for whoever is standing there, wherever the host is
 		var w = world(); var a := _area_of(w, args[0]) if w != null else ""
 		if a != area() and (a == "z%d" % World.SHOP_SLOT or a == "city"):
@@ -787,7 +921,10 @@ func told_(kind: String, args: Array) -> void:
 			var w_k = world()
 			if w_k != null and w_k.player != null: w_k.player.on_kill()
 		"shot":                                                       # 0.88.0: drawn as the shot the host's creature fired (ShotLook)
-			var p := Projectile.new(); p.world = w; p.position = args[0]; p.vel = args[1]; p.col = args[2]; p.look = String(args[3]) if ShotLook.LOOKS.has(String(args[3])) else "wisp"; p.shown = true; w.ents.add_child(p)
+			var p := Projectile.new(); p.world = w; p.position = args[0]; p.vel = args[1]; p.col = args[2]; p.look = String(args[3]) if ShotLook.LOOKS.has(String(args[3])) else "wisp"; p.shown = true
+			p.dmg = float(args[4]); p.source = cre.get(String(args[5])); p.life = float(args[6])      # 1.9.0: it can strike the hero of this game, and only them: each player is hit by the shots they see
+			if is_instance_valid(p.source) and p.source.ghost != null: p.fight = p.source.ghost
+			w.ents.add_child(p)
 		"toast": G.toast.emit(String(args[0]), String(args[1]))
 	relay = true
 
@@ -818,8 +955,7 @@ func spawn_(inst: Dictionary, pos: Vector2) -> void:
 	if inst.get("boss", false): w.boss = c2
 
 func take(p) -> void:
-	var o := int(owners.get(area(), 0))
-	if o != 0 and o != me: take_.rpc_id(o, p.net_id)
+	if p.net_from != 0 and p.net_from != me: take_.rpc_id(p.net_from, p.net_id)
 
 @rpc("any_peer", "reliable")
 func take_(id: String) -> void:
@@ -836,10 +972,17 @@ func took_(item: String, inst: Dictionary) -> void:
 
 # ------------------------------------------------------------------ every frame
 func _process(dt: float) -> void:
-	_try_tick(dt)
-	if not on or multiplayer.multiplayer_peer == null: return
+	_airs.clear(); air = OFF; hushed = 0; _try_tick(dt)
 	var w = world()
+	if not on or multiplayer.multiplayer_peer == null:
+		if w != null and not get_tree().paused and w.freeze <= 0.0 and not (w.hud != null and w.hud.window_open()): beat += dt
+		return
+	var fix := clampf(_beat_far, -0.3 * dt, 0.3 * dt); beat += dt + fix; _beat_far -= fix
 	if w == null: return
+	if is_host:
+		t_beat -= dt
+		if t_beat <= 0.0: t_beat = 1.0; beat_.rpc(beat)
+	_send_said()
 	var a := area()
 	if a != last_area:                                                 # this player has gone somewhere else: what was shown of the last place is not here
 		last_area = a; cre.clear(); pik.clear(); till = {}
@@ -849,14 +992,20 @@ func _process(dt: float) -> void:
 		mirror.clear()
 	t_av -= dt
 	if t_av <= 0.0:
-		t_av = 0.066; _send_av(0.066)
+		t_av = 0.066 if w.player.state == Player.MOVE else 0.033      # 1.9.0: twice as often in the middle of a blow or a dash, so it looks as quick as it is
+		_send_av(t_av)
 		if is_host: _assign()
 	_puppets()
+	for id in mirror:                                                 # 1.9.0: the people of the town walk, not hop from place to place
+		var s = mirror[id]
+		if is_instance_valid(s) and s.has_meta("to"):
+			var to_: Vector2 = s.get_meta("to"); s.position = to_ if s.position.distance_to(to_) > 60.0 else s.position.lerp(to_, 1.0 - exp(-dt * 14.0))
+			if is_instance_valid(mirror_mark.get(id)): mirror_mark[id].position = s.position + Vector2(mirror_mark[id].get_meta("by", Vector2.ZERO))
 	t_ops -= dt
 	if t_ops <= 0.0: t_ops = 0.12; _send_ops()
 	t_ent -= dt
 	if t_ent <= 0.0:
-		t_ent = 0.1; _send_ents(); _send_folk()
+		t_ent = 0.1; _send_ents(); _send_folk(); _adopt()
 		if client():                                                     # the townsfolk are the host's: this game's own stand-ins are not shown
 			for n in w.ents.get_children():
 				if n is Sprite2D and n.texture != null and not n.has_meta("net_mirror") and String(n.texture.resource_path).contains("/actors/"): n.visible = false

@@ -2378,7 +2378,7 @@ func flag(key: String) -> void:
 	var changed_any := false
 	while state.journal < DB.JOURNAL.size() and (DB.JOURNAL[state.journal][0] == key or _already(DB.JOURNAL[state.journal][0])):
 		var reward := goal_reward(int(state.journal))
-		toast.emit("Done: %s. You get %s." % [DB.JOURNAL[state.journal][1], reward_words(reward)], "check")
+		Net.air_on(Net.SHOP); toast.emit("Done: %s. You get %s." % [DB.JOURNAL[state.journal][1], reward_words(reward)], "check"); Net.air_off()
 		give_reward(reward); state.journal += 1; changed_any = true; key = ""
 	if changed_any: journal_changed.emit(); changed.emit()
 
@@ -4670,6 +4670,8 @@ func late_fare() -> int: return int(DB.LATE_FARE) if after_midnight() else 0
 func tick(dt: float) -> void:
 	full_step(dt)                                                    # 0.82.0: each player's own food bar, a joiner's too
 	if Net.client(): return                                           # the clock is the host's
+	Net.air_on(Net.SHOP); _host_tick(dt); Net.air_off()               # 1.9.0: what the clock brings (the shop shutting, a new day, a tournament) is told to everyone playing
+func _host_tick(dt: float) -> void:
 	var h0 := hour(); state.time += dt; state.play_time = float(state.get("play_time", 0.0)) + dt; var h1 := hour()
 	host_tick()                                                       # 1.6.0: the tournament you are hosting
 	if h0 < DB.SHOP_CLOSE - 1.0 and h1 >= DB.SHOP_CLOSE - 1.0: news.emit("The shop and the blimp close at %s." % clock_text(DB.SHOP_CLOSE), "house")
@@ -4699,6 +4701,8 @@ func sleep(late := false) -> Dictionary:
 	recalc(); changed.emit(); return {"fare": fare}
 
 func _new_day() -> void:
+	Net.air_on(Net.SHOP); _day_turns(); Net.air_off()
+func _day_turns() -> void:
 	var ops_news := ops_tick()                                         # the properties did a day's work overnight
 	var door := exhibition_income()
 	if door > 0: earn(door); news.emit("Exhibition Hall: %s gold." % Coin.s(door), "coin")
@@ -4740,7 +4744,7 @@ func add_rep(n: int) -> void:
 	if n == 0 or state.is_empty(): return
 	var before := rep_rank(); state["rep"] = max(0, rep() + n); today()["rep"] = int(today().get("rep", 0)) + n
 	if rep_rank() > before:
-		var r := rep_rank(); news.emit("%s is now a %s." % [state.town_name, String(DB.REP_RANKS[r - 1][1]).to_lower()], "star"); ranked_up.emit(r)
+		var r := rep_rank(); Net.air_on(Net.SHOP); news.emit("%s is now a %s." % [state.town_name, String(DB.REP_RANKS[r - 1][1]).to_lower()], "star"); Net.air_off(); ranked_up.emit(r)
 	changed.emit()
 
 func order_slots() -> int: var r := rep_rank(); return (0 if r < 2 else (1 if r < 4 else (2 if r < 6 else (3 if r < 10 else 4)))) + best_level("preorder_desk")
@@ -4916,7 +4920,7 @@ func note(ev: String, n := 1) -> void:
 	for g in t.goals:
 		if String(g.ev) == ev and not g.done:
 			g.prog = int(g.prog) + n
-			if int(g.prog) >= int(g.n): g.done = true; earn(int(g.gold)); add_rep(int(g.rep)); toast.emit("Goal met: %s  (+%s gold, +%d reputation)" % [String(g.text), Coin.s(int(g.gold)), int(g.rep)], "check")
+			if int(g.prog) >= int(g.n): g.done = true; earn(int(g.gold)); add_rep(int(g.rep)); Net.air_on(Net.SHOP); toast.emit("Goal met: %s  (+%s gold, +%d reputation)" % [String(g.text), Coin.s(int(g.gold)), int(g.rep)], "check"); Net.air_off()
 
 func set_bonus(card: Dictionary) -> float:
 	## A card from an island whose set you have completed is worth a twentieth more: you are known for them.
@@ -5306,10 +5310,18 @@ func rec_level(danger: int) -> int: return 1 + 3 * (danger - 1)      # the tamer
 func level_of(biome: String) -> int: return int(biome_level.get(biome, 1)) + 4 * int(state.get("ngplus", 0))
 
 signal tip_shown(text: String)
+func tips_seen() -> Array:
+	## The hints this player has had. 1.9.0: a joiner has their own list, kept with their hero: what the host has read, they have not.
+	if not Net.client(): return state.tips
+	if not state.player.has("tips"): state.player["tips"] = []
+	return state.player.tips
 func tip(id: String, text: String) -> void:
 	## A short hint, shown once. Every one seen so far is kept in the journal.
-	if state.is_empty() or state.tips.has(id): return
-	state.tips.append(id); var log: Array = state.get("tip_log", []); log.append(text); state["tip_log"] = log; tip_shown.emit(text)
+	if state.is_empty(): return
+	if Net.air == Net.WORLD: Net.show("tip", Sfx.src, [id, text])
+	var had := tips_seen()
+	if had.has(id): return
+	had.append(id); var log: Array = state.get("tip_log", []); log.append(text); state["tip_log"] = log; tip_shown.emit(text)
 
 
 func rebind(action: String, keycode: int, save := true) -> void:

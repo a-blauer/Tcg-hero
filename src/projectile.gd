@@ -58,18 +58,23 @@ func _fly(dt: float) -> void:
 	elif trail <= 0.0: trail = 0.05; world.puff(position + Vector2(0, -8 if not friendly else 0), 1, col if not friendly else Color("fff6d0"), 2.0, 0.2)
 	if life <= 0.0 or (fight != null and (fight.blocks(position) or not fight.inside(position, 0.99))) or world.blocked(position + Vector2(0, 9 if friendly else 0), true): _pop(life <= 0.0); return      # a bolt flies at shoulder height: what stops it is what stands on the ground beneath it
 	if friendly and not shown and world.bolt_prop(position + Vector2(0, 9)): _pop(); return      # 0.94.0: a bolt breaks what grows or stands in its way, as a blade does: you can gather with a crossbow
-	if friendly:
+	if friendly and shown:                                           # 1.9.0: another hero's bolt: it flies and stops here as it does for them, and strikes nothing
+		for c in world.creatures:
+			if is_instance_valid(c) and c.state != Creature.S_DEAD and not hit.has(c) and c.position.distance_to(position + Vector2(0, 6)) < c.radius + 5.0:
+				hit.append(c)
+				if not pierce: queue_free(); return
+	elif friendly:
 		for c in world.creatures:
 			if is_instance_valid(c) and c.state != Creature.S_DEAD and not hit.has(c) and c.position.distance_to(position + Vector2(0, 6)) < c.radius + 5.0:
 				hit.append(c); world.player.bolt_hit(c, dmg, vel.normalized())
 				if not pierce: queue_free(); return
-	elif not shown:
+	else:                                                              # 1.9.0: every game has this shot, and each settles whether it found its own hero: what you see miss you, misses you
 		for p in world.players_here():
 			if not p.dead and p.position.distance_to(position) < 7.0:
+				if p != world.player: _pop(); return
 				var avoided: bool = p.take_hit(dmg, position - vel.normalized() * 6.0, source)
 				if p.iframes > 0.0 and avoided and p.state == Player.DASH: return
 				_pop(); return
-	elif world.player.position.distance_to(position) < 7.0: _pop()
 
 func _pop(spent := false) -> void:
 	if look == "":

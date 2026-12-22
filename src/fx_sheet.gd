@@ -56,6 +56,9 @@ static func play(parent: Node, nm: String, pos: Vector2, ramp: String, cfg := {}
 	if cfg.has("dir"): s.angle = posmod(int(roundf((cfg.dir as Vector2).angle() / TAU * int(I[7]))), int(I[7]))
 	if cfg.has("z"): s.z_index = int(cfg.z)
 	if cfg.has("wait"): s.t = -float(cfg.wait)
+	if Net.live():                                                    # 1.9.0: the others who are here see it too
+		var w = Net.world()
+		if w != null and (parent == w.fx_root or parent == w.floor_fx): Net.show("play", pos, ["fx" if parent == w.fx_root else "floor", nm, ramp, NetShow.clean(cfg)])
 	parent.add_child(s); return s
 
 static func nearest(sizes: Array, r: float) -> int:
@@ -114,6 +117,8 @@ static func stand(world_, nm: String, pos: Vector2, ramp: String, cfg := {}) -> 
 
 static func blast(world_, pos: Vector2, r: float, el: String) -> void:
 	## A patch of ground going off, by element.
+	Net.show("blast", pos, [r, el]); Net.hushed += 1; _blast(world_, pos, r, el); Net.hushed -= 1
+static func _blast(world_, pos: Vector2, r: float, el: String) -> void:
 	var w0 := {"world": world_}; var seed_v := int(pos.x * 7.0 + pos.y * 13.0); var col := {"fire": "fire", "frost": "ice", "storm": "magic_gold", "water": "crystal_blue", "nature": "leaf", "crystal": "magic_pink", "shadow": "magic_violet"}.get(el, "") as String
 	match el:
 		"fire":
@@ -142,6 +147,8 @@ static func blast(world_, pos: Vector2, r: float, el: String) -> void:
 
 static func blow(world_, how: String, pos: Vector2, dir: Vector2, el: String, big := false) -> void:
 	## An enemy's blow, by how it strikes: claws, jaws, a point, a blade, a fist.
+	Net.show("blow", pos, [how, dir, el, big]); Net.hushed += 1; _blow(world_, how, pos, dir, el, big); Net.hushed -= 1
+static func _blow(world_, how: String, pos: Vector2, dir: Vector2, el: String, big: bool) -> void:
 	var ramp: String = RAMPS.get(el, "sand"); var c := {"dir": dir, "world": world_}
 	match how:
 		"bite": play(world_.fx_root, "bite", pos + dir * 5.0, "foam" if el in ["", "earth"] else ramp, {"world": world_})

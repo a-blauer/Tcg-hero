@@ -136,6 +136,8 @@ func _close() -> void:
 	## The ring shuts: thorns, flames, ice or stone stand up all round, and nobody leaves until it is settled.
 	c.extra.append({"kind": "ringline", "pos": home, "rx": rx, "ry": ry, "el": ground_el, "t": 0.0, "dur": 1e9}); raise_ring()
 func raise_ring() -> void:
+	Net.hushed += 1; _raise_ring(); Net.hushed -= 1                    # (each game raises its own)
+func _raise_ring() -> void:
 	var how: Array = RINGS.get(ground_el, ["spike", "sand"]); var n := int(TAU * sqrt((rx * rx + ry * ry) * 0.5) / (21.0 if how[0] == "vine" else 15.0))
 	for i in n:
 		var a := i * TAU / n; var q := rim(a) + Vector2(randf_range(-2, 2), randf_range(-2, 2))
@@ -173,7 +175,8 @@ func toward(lead := 0.0) -> Vector2: var d: Vector2 = yp(lead) - c.position; ret
 func dist() -> float: return c.position.distance_to(you().position)
 func face_you() -> void: c.dir = toward(); c.face = signf(c.dir.x) if absf(c.dir.x) > 0.1 else c.face
 func hurt(p, mult: float, from: Vector2, status := {}, shove := 0.0) -> bool:
-	var missed: bool = p.take_hit(c.atk * mult, from, c, status)
+	Net.shape = {"kind": "near", "pos": c.position, "r": c.radius + 28.0} if not mover.is_empty() else {}
+	var missed: bool = p.take_hit(c.atk * mult, from, c, status); Net.shape = {}
 	if shove > 0.0 and not missed and "knock" in p: p.knock = (p.position - from).normalized() * shove
 	return missed
 
@@ -261,7 +264,7 @@ func beam(pos: Vector2, dir: Vector2, far: float, wide: float, warm: float, life
 	var e := {"kind": "beam", "pos": pos, "dir": dir, "len": far, "full": far, "w": wide, "warm": warm / tempo, "life": life, "spin": spin * tempo, "mult": mult, "look": look, "t": 0.0, "dur": 99.0}; e.merge(o); c.extra.append(e); return e
 func shot(dir: Vector2, speed: float, mult := 0.8, look := "", from := Vector2.INF) -> void:
 	var p := Projectile.new(); p.world = w; p.vel = dir * speed; p.dmg = c.atk * mult; p.col = c.ELEM_COL[c.sp.element]; p.source = c; p.position = (c.position + dir * (c.radius + 2.0)) if from == Vector2.INF else from
-	p.look = look if look != "" else ShotLook.of(String(c.inst.sp), "volley"); p.fight = self; p.life = 3.2; w.ents.add_child(p); Sfx.play("shoot", 0.3); Net.tell("shot", [p.position, p.vel, p.col, p.look])
+	p.look = look if look != "" else ShotLook.of(String(c.inst.sp), "volley"); p.fight = self; p.life = 3.2; w.ents.add_child(p); Sfx.play("shoot", 0.3); Net.tell("shot", [p.position, p.vel, p.col, p.look, p.dmg, c.net_id, p.life])
 func spread(n: int, arc: float, speed: float, mult := 0.8, look := "", dir := Vector2.ZERO) -> void:
 	var d := toward() if dir == Vector2.ZERO else dir
 	for i in n: shot(d.rotated((i - (n - 1) / 2.0) * (arc / maxf(1.0, n - 1))), speed, mult, look)
@@ -274,6 +277,35 @@ func drag(force: float, secs: float, from := Vector2.INF) -> void:
 	c.extra.append({"kind": "drag", "pos": c.position if from == Vector2.INF else from, "r": 1.0, "f": force, "t": 0.0, "dur": secs, "me": from == Vector2.INF})
 func gale(dir: Vector2, force: float, secs: float) -> void: c.extra.append({"kind": "gale", "pos": home, "dir": dir, "f": force, "r": 1.0, "t": 0.0, "dur": secs})
 
+func mine_here() -> Array:
+	## 1.9.0: whom this game settles things for on the ground: its own hero. What spreads, turns, pulls and burns is felt by each player in their own game (feel).
+	return [w.player]
+var felt := {"pool": 0.0, "surge": 0.0}
+func feel(dt: float) -> void:
+	## The same ground, in the game of someone who is only shown this fight: it does to them what they see it do.
+	var p = w.player
+	for k in felt: felt[k] = maxf(0.0, float(felt[k]) - dt)
+	if p == null or p.dead: return
+	for e in c.extra:
+		var o: Vector2 = p.position - Vector2(e.get("pos", Vector2.ZERO))
+		match String(e.kind):
+			"pool":
+				if felt.pool <= 0.0 and p.iframes <= 0.0 and float(e.t) * float(e.dur) > 0.35 and Vector2(o.x, o.y * 1.25).length() < float(e.r) - 1.0:
+					felt.pool = 0.5
+					if float(e.slow) > 0.0: p.afflict({"slow": float(e.slow)}, e.pos)
+					if float(e.mult) > 0.0: hurt(p, float(e.mult), e.pos)
+			"surge":
+				if felt.surge > 0.0 or absf(o.length() - float(e.r)) > float(e.w) * 0.5 + 3.0 or covered(e.pos, p.position): continue
+				if (e.gaps as Array).any(func(g): return absf(angle_difference(o.angle(), float(g[0]))) < float(g[1])): continue
+				felt.surge = 0.35; hurt(p, float(e.mult), e.pos, {}, 160.0)
+			"beam":
+				var along := o.dot(e.dir)
+				if float(e.warm) <= 0.0 and along > 0.0 and along < float(e.len) + 2.0 and absf(o.dot((e.dir as Vector2).orthogonal())) < float(e.w) + 4.0: hurt(p, float(e.mult), e.pos)
+			"drag", "gale":
+				if p.state == Player.DASH or (String(e.kind) == "gale" and covered(p.position - (e.dir as Vector2) * 60.0, p.position)): continue
+				var v: Vector2 = (-o.normalized() * float(e.f) if o.length() > 12.0 else Vector2.ZERO) if String(e.kind) == "drag" else (e.dir as Vector2) * float(e.f)
+				p.position = w.slide(p.position, v * dt, 4.0)
+
 func _ground(dt: float) -> void:
 	## Runs what lies on the ground and stays there. (What is only a warning goes off in Creature._tick_extra.)
 	for e in c.extra.duplicate():
@@ -284,7 +316,7 @@ func _ground(dt: float) -> void:
 				e.t += dt / float(e.dur); e.tick = float(e.tick) - dt
 				if e.t >= 1.0: c.extra.erase(e); continue
 				if float(e.t) * float(e.dur) > 0.35 and float(e.tick) <= 0.0:
-					for p in w.players_here():
+					for p in mine_here():
 						var o: Vector2 = p.position - e.pos; o.y *= 1.25
 						if not p.dead and o.length() < float(e.r) - 1.0 and p.iframes <= 0.0:
 							e.tick = 0.5
@@ -293,7 +325,7 @@ func _ground(dt: float) -> void:
 			"surge":
 				e.r += float(e.v) * dt
 				if e.r > float(e.far): c.extra.erase(e); continue
-				for p in w.players_here():
+				for p in mine_here():
 					var o: Vector2 = p.position - e.pos
 					if p.dead or e.hit.has(p) or absf(o.length() - float(e.r)) > float(e.w) * 0.5 + 3.0: continue
 					var gone := false
@@ -307,14 +339,14 @@ func _ground(dt: float) -> void:
 				e.life = float(e.life) - dt
 				if float(e.life) <= 0.0: c.extra.erase(e); continue
 				e.dir = (e.dir as Vector2).rotated(float(e.spin) * dt); e.len = _reach(e.pos, e.dir, float(e.full), float(e.w))
-				for p in w.players_here():
+				for p in mine_here():
 					var o: Vector2 = p.position - e.pos; var along := o.dot(e.dir)
 					if not p.dead and along > 0.0 and along < float(e.len) + 2.0 and absf(o.dot((e.dir as Vector2).orthogonal())) < float(e.w) + 4.0: hurt(p, float(e.mult), e.pos)
 			"drag", "gale":
 				e.t += dt / float(e.dur)
 				if e.t >= 1.0: c.extra.erase(e); continue
 				if e.get("me", false): e.pos = c.position
-				for p in w.players_here():
+				for p in mine_here():
 					if p.dead or p.state == Player.DASH: continue
 					var o: Vector2 = (e.pos - p.position); var v: Vector2 = (o.normalized() * float(e.f) if o.length() > 12.0 else Vector2.ZERO) if String(e.kind) == "drag" else (e.dir as Vector2) * float(e.f)
 					if String(e.kind) == "gale" and covered(p.position - (e.dir as Vector2) * 60.0, p.position): continue
@@ -439,7 +471,7 @@ func show_props(rolls: Array) -> void:
 		if not inside(p.position, 0.965) and inside(p.position, 1.25): p.position = inner(p.position, 0.96)
 		for q in posts: if p.position.distance_to(q.pos) < float(q.r) + 4.0: p.position = q.pos + (p.position - q.pos).normalized() * (float(q.r) + 4.0)
 func _drop_prop(k) -> void:
-	if is_instance_valid(props.get(k)): FxSheet.play(w.fx_root, "rubble", props[k].position, "stone"); props[k].queue_free()
+	if is_instance_valid(props.get(k)): props[k].queue_free()
 	props.erase(k)
 func unshow() -> void:
 	for k in props.keys(): _drop_prop(k)

@@ -391,6 +391,9 @@ func _aimed_enemy(point: Vector2, reach: float):
 
 # ------------------------------------------------------------------ frame
 func _physics_process(dt: float) -> void:
+	if not Net.on: _tick(dt); return
+	Net.air_on(Net.HERO); _tick(dt); Net.air_off()                    # 1.9.0: what you do is seen and heard by whoever is with you
+func _tick(dt: float) -> void:
 	Sfx.ear = global_position      # everything out in the world is heard from where you stand
 	if tool != "" and state != ATTACK:                          # the tool goes back on the belt a moment after the last blow
 		tool_hold -= dt
@@ -613,6 +616,8 @@ func try_skill(i: int) -> bool:
 	return true
 
 func _whirl_turn(dmg: float, turn: int) -> void:
+	Net.air_on(Net.HERO); _whirl(dmg, turn); Net.air_off()
+func _whirl(dmg: float, turn: int) -> void:
 	if dead or not is_inside_tree(): return
 	for c in world.creatures.duplicate():
 		if is_instance_valid(c) and c.state != Creature.S_DEAD and c.position.distance_to(position) < 40.0 + c.radius: _skill_strike(c, dmg, (c.position - position).normalized(), false)
@@ -640,6 +645,7 @@ func _begin_tool_swing(tw: String) -> void:
 	if tool != tw: _take_tool(tw)
 	tool_hold = 0.7; atk = [0.0, 0.16 * float(G.settings.swing), 0.22 * float(G.settings.swing), 26.0, 0.0, 70.0]; atk_coef = 0.0; atk_wind = 0.12; atk_t = -atk_wind; atk_dir = aim; atk_hit = []; atk_props_done = false; atk_full = false
 	state = ATTACK; combo = 0; combo_reset = 0.6; swing_from = -1.5 * (1.0 if aim.x >= 0.0 else -1.0); swing_to = 0.5 * (1.0 if aim.x >= 0.0 else -1.0); smear_reach = 22.0; smear_heavy = true; smear_t = 9.0
+	if Net.on: _show_swing.call_deferred()
 	if _row_of(aim) != 0: swing_from = 1.5; swing_to = -0.5          # 0.94.0: facing us or away, the tool starts out wide on its own hand's side and comes in to what it strikes (it went from the chest outward)
 	Sfx.play("swing_heavy", 0.5)
 
@@ -679,6 +685,11 @@ func _begin_attack() -> void:
 	swing_from = -half * flip; swing_to = half * flip
 	smear_reach = float(atk[3]); smear_heavy = finisher or dash_attack or wname == "greatsword"; smear_t = 9.0
 	knock = -atk_dir * 26.0                                   # a half-step back as the blade is drawn
+	_show_swing()
+
+func _show_swing() -> void:
+	## 1.9.0: the others here see the blade's trail too, drawn in their own game from the same few numbers.
+	Net.show("swing", position, [atk_dir.angle(), swing_from, swing_to, float(atk[1]), smear_reach, smear_heavy, atk_full, atk_wind, swing_ramp()])
 
 static func _row_of(a: Vector2) -> int:
 	## Which way the figure is drawn for an aim: 0 side on, 1 facing us, 2 facing away (as _animate picks the body's row).
@@ -693,7 +704,7 @@ func _release_swing() -> void:
 
 func _begin_sweep(coef: float, reach: float) -> void:
 	atk = [coef, 0.22, 0.30, reach, 0.0, 360.0]; atk_coef = coef; atk_t = 0.0; atk_wind = 0.0; smear_reach = reach; smear_heavy = true; smear_t = 9.0; atk_dir = aim; atk_hit = []; atk_props_done = false; atk_full = true; state = ATTACK
-	combo = 0; swing_from = 0.0; swing_to = TAU * 1.5
+	combo = 0; swing_from = 0.0; swing_to = TAU * 1.5; _show_swing()
 	Sfx.play("swing_heavy", 0.9); world.shake = 2.0
 	world.fx("ring", 5, position + Vector2(0, -8), 0, Color("d8f4ff"), 22.0, reach / 15.0)
 
@@ -757,7 +768,7 @@ func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
 				"root": c.afflict("root", 1.4)
 	match el:
 		"fire": c.ignite(dmg * 0.12)
-		"frost": c.chill = 2.5
+		"frost": c.afflict("chill", 2.5)
 		"nature": hp = min(G.max_hp(), hp + G.max_hp() * 0.012)
 		"water": mana = min(G.max_mana(), mana + 3.0)
 		"shadow": hp = min(G.max_hp(), hp + dmg * 0.03)
@@ -784,7 +795,7 @@ func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
 
 func _bolt(dir: Vector2, coef: float, pierce: bool) -> void:
 	var p := Projectile.new(); p.world = world; p.friendly = true; p.vel = dir * 380.0; p.dmg = coef; p.pierce = pierce; p.position = position + Vector2(0, -9) + dir * 10.0; p.tex = "actors/w_bolt"
-	world.ents.add_child(p)
+	world.ents.add_child(p); Net.show("bolt", p.position, [p.vel, pierce])
 
 func bolt_hit(c, coef: float, dir: Vector2) -> void: _strike(c, coef * (1.25 if G.has_perk("barbed") else 1.0), dir, false)
 
@@ -797,7 +808,8 @@ func _try_dash(inp: Vector2) -> void:
 	Sfx.play("dash", 0.6); world.fx("dust", 4, position + Vector2(0, -3), 0, Color.WHITE, 18.0)
 
 func _ghost() -> void:
-	var g := Sprite2D.new(); g.texture = body.texture; g.hframes = 17; g.vframes = 3; g.frame = body.frame; g.offset = body.offset; g.flip_h = body.flip_h; g.material = body.material; g.set_meta("net_mirror", true)
+	Net.show("ghost", position, [])
+	var g := Sprite2D.new(); g.set_meta("net_ghost", true); g.texture = body.texture; g.hframes = 17; g.vframes = 3; g.frame = body.frame; g.offset = body.offset; g.flip_h = body.flip_h; g.material = body.material; g.set_meta("net_mirror", true)
 	for nm in worn_spr:                                                # 1.1.2: the afterimage wears what you wear: hair, beard, hat or helm, boots (it was the bare body)
 		var src: Sprite2D = worn_spr[nm]
 		if not src.visible or src.texture == null: continue
@@ -813,6 +825,8 @@ func afflict(status: Dictionary, from: Vector2) -> void:
 	if status.has("pull"): knock = (from - position).normalized() * minf(700.0, 5.5 * from.distance_to(position)); world.fx("ring", 5, position + Vector2(0, -9), 0, Color("ffe08a"), 20.0, 1.1)
 
 func take_hit(dmg: float, from: Vector2, source = null, status: Dictionary = {}) -> bool:
+	var was_src := Sfx.src; Sfx.src = Vector2.INF; Net.air_on(Net.HERO); var out := _take_hit(dmg, from, source, status); Net.air_off(); Sfx.src = was_src; return out
+func _take_hit(dmg: float, from: Vector2, source = null, status: Dictionary = {}) -> bool:
 	## Returns true if the hit was avoided, blocked or parried.
 	if dead or iframes > 0.0: return true
 	if riding: dismount(true)                                          # anything that lands knocks you out of the saddle

@@ -1089,18 +1089,18 @@ func _ready() -> void:
 					for n in w.live[q8.id]:
 						if n is UnderThing:
 							n.stage = 1; n.spr.visible = true; n.gone = n.whole * 0.7
-							for k in 3: n.gone += 45.0; n._process(0.02); await shot("things_%s_%d" % [zz, k])
+							for k in 3: Net.beat = -n.off + n.rest + n._roll_time() * (0.5 + 0.12 * k); n._process(0.02); await shot("things_%s_%d" % [zz, k])
 				"puff":
 					await go8.call(at8 + Vector2(20, 10))
 					for k in 5: await wait(0.3); await shot("things_%s_%d" % [zz, k])
 				"icicle":
 					await go8.call(at8 + Vector2(20, 20))
 					for n in w.live[q8.id]:
-						if n is UnderThing: n.t = 0.0
+						if n is UnderThing: n.off = -Net.beat
 					for n in w.live[q8.id]:
 						if n is UnderThing:
 							for k in 14:
-								n._process(0.1)
+								Net.beat += 0.1; n._process(0.1)
 								if k in [1, 7, 11, 12]: await shot("things_%s_%d" % [zz, k])
 				"switch":
 					await go8.call(at8 + Vector2(-10, 30)); await shot("things_%s_0" % zz); w._poi_use(q8); await wait(0.3); await shot("things_%s_1" % zz)

@@ -6,6 +6,16 @@ var world
 var peer := 0
 var label := "Hero"
 var dead := false
+const ATTACK := Player.ATTACK     # 1.9.0: what an enemy looks for in whoever it is after is the same for every player
+const DASH := Player.DASH
+var tool := ""
+var knock := Vector2.ZERO:        # thrown back: their own game does it, if the blow landed there
+	set(v):
+		knock = Vector2.ZERO
+		if v != Vector2.ZERO and Net.on: Net.shove_.rpc_id(peer, v)
+var moving := Vector2.ZERO        # how fast they were going when last heard of
+var heard := 0.0                  # and how long ago that was
+var hand_to := Vector2.ZERO; var hand2_to := Vector2.ZERO
 var velocity := Vector2.ZERO
 var vel := Vector2.ZERO
 var iframes := 0.0
@@ -54,22 +64,29 @@ func _ready() -> void:
 
 func take(av: Dictionary) -> void:
 	## What the other game last said about its player.
-	goal = av.p; dead = bool(av.d); hp = float(av.hp)
+	if av.p != last_av or bool(av.d) != dead: heard = 0.0
+	if heard == 0.0: goal = av.p; last_av = av.p
+	moving = av.get("v", Vector2.ZERO); state = int(av.get("st", 0)); tool = String(av.get("tl", "")); dead = bool(av.d); hp = float(av.hp); max_hp = maxf(1.0, float(av.get("mh", 1.0)))
+	var busy := String(av.get("do", ""))
 	var w: Array = (av.w as Array).map(func(x): return maxi(0, int(x)))
 	if fig == null or look_now != av.lk or worn_now != w:
 		if fig != null: fig.queue_free()
 		look_now = (av.lk as Dictionary).duplicate(); worn_now = w.duplicate(); fig = Looks.figure(look_now, worn_now, false); rig.add_child(fig)
-	Looks.pose(fig, int(av.f), bool(av.fl)); fig.position = av.bp; fig.scale = av.bs; fig.visible = not dead
+	pose_f = int(av.f); pose_fl = bool(av.fl); Looks.pose(fig, pose_f, pose_fl); fig.position = av.bp; fig.scale = av.bs; fig.visible = not dead
 	var wt := String(av.wt)
 	if wt != "" and wt != wt_now:                                      # 0.92.0: what they hold is a strip of drawn angles, as in their own game
 		wt_now = wt; var rel := wt.trim_prefix("res://assets/").trim_suffix(".png"); Looks.held(weapon, rel); Looks.held(weapon2, rel)
-	hand.position = av.h[0]; Looks.aim_held(hand, weapon, float(av.h[1]), bool(av.h[2])); lz[0] = int(av.h[3]); hand.visible = av.h[4] and not dead
-	hand2.position = av.h2[0]; Looks.aim_held(hand2, weapon2, float(av.h2[1])); lz[1] = int(av.h2[3]); hand2.visible = av.h2[4] and not dead
+	hand_to = av.h[0]; hand2_to = av.h2[0]
+	if hand.position.distance_to(hand_to) > 14.0: hand.position = hand_to
+	Looks.aim_held(hand, weapon, float(av.h[1]), bool(av.h[2])); lz[0] = int(av.h[3]); hand.visible = av.h[4] and not dead
+	if hand2.position.distance_to(hand2_to) > 14.0: hand2.position = hand2_to
+	Looks.aim_held(hand2, weapon2, float(av.h2[1])); lz[1] = int(av.h2[3]); hand2.visible = av.h2[4] and not dead
 	shield.position = av.sh[0]; shield.visible = av.sh[1] and not dead; lz[2] = int(av.sh[2]); shield.frame = clampi(int(av.sh[3]) if (av.sh as Array).size() > 3 else 0, 0, 5); Player._shield_side(shield, (av.sh as Array).size() > 4 and bool(av.sh[4]))
 	arm_data = av.arm; sleeve_col = av.sl; glove_col = av.gl; arms_b.visible = not dead; arms_f.visible = not dead; arms_b.queue_redraw(); arms_f.queue_redraw(); gloves_f.visible = not dead; gloves_f.queue_redraw()
 	Player.stack(rig, fig, [hand, hand2, shield, arms_b, arms_f, gloves_f], lz)
 	var fxs: Array = av.get("fxs", [])
 	snare_t = float(fxs[4]) if fxs.size() >= 5 else 0.0
+	if fxs.size() >= 9: ward_flash = maxf(ward_flash, float(fxs[5])); thorn_flash = maxf(thorn_flash, float(fxs[6]))
 	if fxs.size() >= 4: rage_t = float(fxs[0]); ward_hp = float(fxs[1]); thorn_t = float(fxs[2]); aim = fxs[3]
 	var mt: Array = av.get("mt", []); riding = mt.size() >= 6 and String(mt[0]) != "" and not dead      # their mount, as their own game draws it
 	if riding:
@@ -79,14 +96,47 @@ func take(av: Dictionary) -> void:
 	else: mount_spr.visible = false; mount_back.visible = false
 	seat_legs.visible = riding
 	rig.position = mt[4] if mt.size() >= 6 and not dead else Vector2.ZERO
-	tag.text = "%s  Lv %d" % [label, int(av.lv)]
+	tag.text = "%s  Lv %d" % [label, int(av.lv)] + ("\n" + busy if busy != "" else ""); tag.position.y = -44.0 - (11.0 if busy != "" else 0.0)
+	queue_redraw()
+var last_av := Vector2.INF
+var max_hp := 1.0
+
+# ---- 1.9.0: the trail of their blade, the shadow of their dash, and how they are doing
+var trail: BladeTrail
+var sw: Array = []              # the swing they are in: [aim, from, to, how long, reach, heavy, all round, wind-up, colours]
+var sw_t := 0.0
+func swing(a: Array) -> void: sw = a; sw_t = -float(a[7])
+func _swing(dt: float) -> void:
+	if sw.is_empty(): return
+	if trail == null: trail = BladeTrail.new(); add_child(trail); move_child(trail, 1)
+	sw_t += dt; var long := maxf(0.01, float(sw[3])); trail.visible = false
+	if sw_t < 0.0: return
+	var age := 0.0 if sw_t <= long else (sw_t - long) / 0.15
+	if age >= 1.0 or dead: sw = []; return
+	var e := 1.0 - pow(1.0 - clampf(sw_t / long, 0.0, 1.0), 3.0); var a1: float = float(sw[0]) + lerpf(float(sw[1]), float(sw[2]), e); var a0: float = float(sw[0]) + lerpf(float(sw[1]), float(sw[2]), maxf(0.0, e - (0.95 if sw[5] else 0.8)))
+	if sw[6]: a0 = a1 - minf(TAU * 0.96, e * TAU * 1.5)
+	if absf(a1 - a0) > 0.05: trail.sweep(Vector2(0, -13), a0, a1, float(sw[4]) * 0.98, float(sw[4]) * (0.40 if sw[5] else 0.34), age, String(sw[8]))
+func after_image() -> void:
+	if fig == null: return
+	var g := Node2D.new(); g.set_meta("net_mirror", true); var f2 = Looks.figure(look_now, worn_now, false); g.add_child(f2); Looks.pose(f2, pose_f, pose_fl); f2.position = fig.position; g.position = position; g.modulate = Color(0.5, 0.95, 1.0, 0.5); world.ents.add_child(g)
+	var tw := g.create_tween(); tw.tween_property(g, "modulate:a", 0.0, 0.22); tw.tween_callback(g.queue_free)
+var pose_f := 0; var pose_fl := false
+func _draw() -> void:
+	## Hurt, a friend's health shows over their head, so you can tell who needs a hand.
+	if dead or hp >= max_hp - 0.5: return
+	var y := tag.position.y - 1.0; draw_rect(Rect2(-13, y, 26, 4), Color("1a1220")); draw_rect(Rect2(-12, y + 1, ceilf(24.0 * clampf(hp / max_hp, 0.0, 1.0)), 2), Color("6ae07a") if hp > max_hp * 0.35 else Color("ff6a5a"))
 
 func _process(dt: float) -> void:
-	var before := position
-	position = goal if position.distance_to(goal) > 120.0 else position.lerp(goal, 1.0 - exp(-dt * 16.0))
+	var before := position; heard += dt
+	if heard < 0.2 and not dead: goal = world.slide(goal, moving * dt, 5.0)      # 1.9.0: they go on as they were going until the next word of them comes: smooth, and with no lag to see
+	position = goal if position.distance_to(goal) > 120.0 else position.lerp(goal, 1.0 - exp(-dt * 20.0))
+	hand.position = hand.position.lerp(hand_to, 1.0 - exp(-dt * 40.0)); hand2.position = hand2.position.lerp(hand2_to, 1.0 - exp(-dt * 40.0))
+	ward_flash = maxf(0.0, ward_flash - dt); thorn_flash = maxf(0.0, thorn_flash - dt); _swing(dt)
 	velocity = (position - before) / maxf(dt, 0.001); vel = velocity; hit_cd = maxf(0.0, hit_cd - dt)
 
 func take_hit(dmg: float, from: Vector2, _source = null, status: Dictionary = {}) -> bool:
 	## A creature this game runs has struck this tamer: their own game is told, and decides whether they guarded or dodged.
 	if dead or hit_cd > 0.0: return false
-	hit_cd = 0.12; Net.hurt(peer, dmg, from, status); return false
+	var was: Dictionary = Net.shape
+	if was.is_empty() and _source is Creature: Net.shape = {"kind": "near", "pos": _source.position, "r": position.distance_to(_source.position) + 14.0}      # they may have got away already, in their own game: it looks again (NetShow.inside)
+	hit_cd = 0.12; Net.hurt(peer, dmg, from, status, _source.net_id if _source is Creature else ""); Net.shape = was; return false

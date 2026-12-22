@@ -42,6 +42,8 @@ var lamp: LightSpot = null # 0.92.0: the light an effect carries while it burns 
 
 static func cast(w, k: String, pos: Vector2, cfg := {}) -> SkillFx:
 	if not cfg.get("echo", false): Net.fx(k, pos, cfg)                 # 0.54.0: the other players here are shown it too (it does nothing in their game: see echo)
+	Net.hushed += 1; var f := _cast(w, k, pos, cfg); Net.hushed -= 1; return f
+static func _cast(w, k: String, pos: Vector2, cfg: Dictionary) -> SkillFx:
 	var f := SkillFx.new(); f.world = w; f.kind = k; f.position = pos; f.seed_v = randi()
 	for key in cfg: f.set(key, cfg[key])
 	f.z_index = 40 if k in ["spark", "firebolt", "starfall", "blinkout", "blinkin", "cry", "ward", "mend", "rush", "hook", "knives", "smoke", "mark", "stepin", "thorns"] else 0

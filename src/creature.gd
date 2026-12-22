@@ -195,7 +195,10 @@ static func foot_shadow(r: float) -> Sprite2D:
 func hostile() -> bool: return temper == "hostile" or aggro
 
 func _physics_process(dt: float) -> void:
-	var was_src := Sfx.src; Sfx.src = global_position; _live(dt); Sfx.src = was_src      # what it sounds like depends on how far off it is (Sfx.src)
+	var was_src := Sfx.src; Sfx.src = global_position      # what it sounds like depends on how far off it is (Sfx.src)
+	if puppet or not Net.on: _live(dt)
+	else: Net.air_on(Net.WORLD); _live(dt); Net.air_off()             # 1.9.0: whatever it does is seen and heard in every game here
+	Sfx.src = was_src
 const STAYS := ["pool", "surge", "beam", "drag", "gale", "post", "ringline"]
 var fight: BossFight = null      # 1.7.0: a boss whose fight is written by hand (BossFight): it decides everything it does
 var on_break := Callable()       # for a thing of a boss's: what happens when it is broken
@@ -210,7 +213,7 @@ func _goes_off(e: Dictionary) -> void:
 		for pv in world.players_here():
 			if pv.dead or not test.call(pv.position): continue
 			if fight != null and e.get("block", false) and fight.covered(e.pos, pv.position): continue
-			var dodged: bool = pv.take_hit(atk * float(e.get("mult", 1.1)), e.pos, self, _status(e))
+			Net.shape = e; var dodged: bool = pv.take_hit(atk * float(e.get("mult", 1.1)), e.pos, self, _status(e)); Net.shape = {}
 			if e.has("push") and not dodged and "knock" in pv: pv.knock = (e.dir if e.has("dir") else (pv.position - e.pos).normalized()) * float(e.push)
 	var el := String(e.get("el", sp.element)); Sfx.play("boom", 0.4); world.shake = maxf(world.shake, 2.0)
 	match String(e.kind):
@@ -270,7 +273,7 @@ func _tick_extra(dt: float) -> void:
 				for pv in world.players_here():                             # everyone standing in it
 					if pv.position.distance_to(e.pos) < float(e.r) + 3.0 and pv.position.distance_to(e.pos) > float(e.get("r0", 0.0)) - 2.0:
 						if fight != null and e.get("block", false) and fight.covered(e.pos, pv.position): continue
-						var dodged: bool = pv.take_hit(atk * float(e.get("mult", 1.1)), e.pos, self, _status(e))
+						Net.shape = e; var dodged: bool = pv.take_hit(atk * float(e.get("mult", 1.1)), e.pos, self, _status(e)); Net.shape = {}
 						if e.has("push") and not dodged and "knock" in pv: pv.knock = (pv.position - e.pos).normalized() * float(e.push)
 				if int(e.get("linger", 0)) > 0: extra.append({"kind": "circle", "pos": e.pos, "r": e.r, "t": 0.0, "dur": 0.9, "mult": float(e.get("mult", 1.0)) * 0.8, "linger": int(e.linger) - 1})      # a cloud that hangs: it goes off again
 			else:
@@ -787,7 +790,7 @@ func _attack() -> void:
 			t = 0.3
 			if heal_tg != null and is_instance_valid(heal_tg) and heal_tg.state != S_DEAD:
 				var mend: float = minf(heal_tg.max_hp - heal_tg.hp, heal_tg.max_hp * 0.25); heal_tg.hp += mend; heal_tg.show_bar = 3.0
-				world.number(heal_tg.position + Vector2(0, -heal_tg.radius - 8), "+%d" % int(mend), Color("8af0a0")); FxSheet.play(world.fx_root, "heal", heal_tg.position, "magic_green", {"loop_a": 7, "loop_b": 22, "hold": 1.2, "follow": heal_tg}); Net.tell("puff", [heal_tg.position + Vector2(0, -heal_tg.radius), 8, Color("8af0a0"), 12.0, 0.5]); Sfx.play("pickup", 0.5, 0.3)
+				world.number(heal_tg.position + Vector2(0, -heal_tg.radius - 8), "+%d" % int(mend), Color("8af0a0")); FxSheet.play(world.fx_root, "heal", heal_tg.position, "magic_green", {"loop_a": 7, "loop_b": 22, "hold": 1.2, "follow": heal_tg}); Sfx.play("pickup", 0.5, 0.3)
 		"hex":                                                        # the ground where you stand: it hurts a little and slows you a lot
 			t = 0.3; extra.append({"kind": "circle", "pos": pl.position, "r": 30.0, "t": 0.0, "dur": 0.8, "mult": 0.6, "slow": 3.5})
 		"cloud":                                                      # spores: a patch that goes off, and goes off again, three times
@@ -880,12 +883,12 @@ func _signature(k: String, pl, to: Vector2) -> void:
 const LUNGE := 10.0            # 0.88.0: how far a bite carries it forward: what it reaches is measured from where the lunge ends, not where it began
 func _melee(to: Vector2, mult: float, lunge := 0.0) -> void:
 	FxSheet.blow(world, blow_kind(), position + Vector2(0, -radius * 0.6) + dir * 14.0, dir, String(sp.element), is_boss)
-	if to.length() < 26.0 + radius + lunge and (to.length() < 10.0 or abs(dir.angle_to(to)) < 0.95): world.prey_of(position).take_hit(atk * mult, position, self)
+	if to.length() < 26.0 + radius + lunge and (to.length() < 10.0 or abs(dir.angle_to(to)) < 0.95): Net.shape = {"kind": "near", "pos": position, "r": 34.0 + radius + lunge}; world.prey_of(position).take_hit(atk * mult, position, self); Net.shape = {}
 
 func _shoot(d: Vector2, speed: float, mult: float, by := "") -> void:
 	var p := Projectile.new(); p.world = world; p.vel = d * speed; p.dmg = atk * mult; p.col = ELEM_COL[sp.element]; p.source = self; p.position = position + d * (radius + 2.0)
 	p.look = ShotLook.of(String(inst.sp), by if by != "" else atk_kind)      # 0.88.0: what it fires is drawn as what it is: an arrow, a glob of venom, a rock
-	world.ents.add_child(p); Sfx.play("shoot", 0.3); Net.tell("shot", [p.position, p.vel, p.col, p.look])
+	world.ents.add_child(p); Sfx.play("shoot", 0.3); Net.tell("shot", [p.position, p.vel, p.col, p.look, p.dmg, net_id, p.life])
 
 const OPEN_MORE := 1.3          # what it takes while it is open
 var heavy := false              # the blow it is on was a move with a warning on the ground
@@ -918,6 +921,7 @@ func _recover(time: float) -> void:
 
 func stun(time: float, own := false) -> void:
 	if state == S_DEAD or state == S_TAMING: return
+	if puppet and not is_boss: Net.afflict(self, "stun", time, 0.0); return      # 1.9.0: a joiner's parry or bash stuns it too
 	if is_boss and not own: return                                   # 0.55.0: a boss or an alpha is stunned only by its own exhaustion (see _attack), never by a shout, a parry or a hook
 	tele = {}; state = S_STUN; t = time * (0.6 if armor else 1.0); spr.position.y = 0.0; kv = -dir * 80.0
 
@@ -941,10 +945,11 @@ func calm() -> void:
 		if not resident: home = position
 
 func ignite(d: float) -> void:
+	if puppet: Net.afflict(self, "burn", d, 0.0); return
 	burn = 2.6; burn_dmg = max(burn_dmg, d)
 
 func afflict(what: String, a := 0.0, b := 0.0) -> void:
-	var was_src := Sfx.src; Sfx.src = global_position; _afflict(what, a, b); Sfx.src = was_src      # what it sounds like depends on how far off it is (Sfx.src)
+	var was_src := Sfx.src; Sfx.src = global_position; Net.air_on(Net.WORLD); _afflict(what, a, b); Net.air_off(); Sfx.src = was_src      # what it sounds like depends on how far off it is (Sfx.src)
 func _afflict(what: String, a := 0.0, b := 0.0) -> void:
 	## Something done to this creature besides a blow. Playing together, whoever runs the creature is told, so an ability does the same whoever uses it.
 	if puppet:
@@ -982,7 +987,7 @@ func _next_phase(ph: int) -> void:
 	if spr != null: spr.modulate = Color(1.0, 0.86, 0.8) if ph == 2 else Color(1.0, 0.7, 0.66)
 
 func take_hit(dmg: float, knock: Vector2, crit: bool, el := "") -> void:
-	var was_src := Sfx.src; Sfx.src = global_position; _take_hit(dmg, knock, crit, el); Sfx.src = was_src      # what it sounds like depends on how far off it is (Sfx.src)
+	var was_src := Sfx.src; Sfx.src = global_position; Net.air_on(Net.WORLD); _take_hit(dmg, knock, crit, el); Net.air_off(); Sfx.src = was_src      # what it sounds like depends on how far off it is (Sfx.src)
 func _take_hit(dmg: float, knock: Vector2, crit: bool, el := "") -> void:
 	if state == S_DEAD or state == S_TAMING: return
 	if puppet: Net.hit(self, dmg, knock, crit, el); flash = 0.07; show_bar = 4.0; return      # another game runs this one: it is told of the blow, and says what came of it
@@ -1008,10 +1013,11 @@ func _take_hit(dmg: float, knock: Vector2, crit: bool, el := "") -> void:
 		dmg = min(dmg, 90.0)
 		if hp - dmg < 40.0: hp = max_hp
 	if not aggro: world.band_alert(self)                               # hit one of a band and the rest come too
-	if horn_t > 0.0: horn_t = 0.0; horned = true; aggro = true; G.toast.emit("You knocked the horn out of its hands.", "paw")      # 1.7.0: one blow is enough to stop it (it only used to slow it)
+	if horn_t > 0.0: horn_t = 0.0; horned = true; aggro = true; G.toast.emit("The horn is knocked from its hands.", "paw")      # 1.7.0: one blow is enough to stop it (it only used to slow it)
 	if mark_t > 0.0: dmg *= 1.0 + mark_more
 	if blind > 0.0: crit = true
 	hp -= dmg; flash = 0.07 if not crit else 0.11; show_bar = 4.0; recoil = 1.0 if not armor else 0.5; recoil_dir = signf(knock.x) if absf(knock.x) > 1.0 else recoil_dir
+	Net.show("struck", position, [net_id, flash, recoil, recoil_dir])
 	world.number(position + Vector2(0, -radius), str(int(round(dmg))), Color("ffe08a") if crit else (Color("8a8a96") if guarded else (Color("ff9a4a") if em > 1.0 else (Color("a8a8b0") if em < 1.0 else Color.WHITE))), crit)
 	Sfx.play("c_hurt", 0.5, 0.25)
 	var braced: bool = state == S_WINDUP and not spar                # 0.88.0: set for its own blow, it gives only a little ground. Pushed back out of reach every time it wound up, it hardly ever landed one
@@ -1038,7 +1044,7 @@ func _take_hit(dmg: float, knock: Vector2, crit: bool, el := "") -> void:
 		elif state in [S_IDLE, S_WANDER, S_FLEE]: state = S_CHASE
 
 func _die() -> void:
-	var was_src := Sfx.src; Sfx.src = global_position; _die_now(); Sfx.src = was_src      # what it sounds like depends on how far off it is (Sfx.src)
+	var was_src := Sfx.src; Sfx.src = global_position; Net.air_on(Net.WORLD); _die_now(); Net.air_off(); Sfx.src = was_src      # what it sounds like depends on how far off it is (Sfx.src)
 func _die_now() -> void:
 	if habit != null:
 		if habit.dying(): return                                      # 1.8.0: a thing of bones: not yet
@@ -1112,23 +1118,50 @@ func _die_now() -> void:
 # ------------------------------------------------------------------ playing together
 func net_pack() -> Array:
 	## Everything another game needs to show this creature as it is now.
-	return [net_id, inst, position, hp, max_hp, state, dir, face, view, tele, extra, wind, wind_total, winded, roar, phase, show_bar, aggro, atk_kind, open_t, away_t, hit_run, hit_gap, fight.rollers.map(func(o): return [o.pos, String(o.get("prop", "crate")), o.dir.x < 0.0]) if fight != null else []]      # 0.90.0: the run of blows too, so a joiner sees the stun ring fill
+	return [net_id, inst, position, hp, max_hp, state, dir, face, view, tele, extra.map(NetShow.warn), wind, wind_total, winded, roar, phase, show_bar, aggro, atk_kind, open_t, away_t, hit_run, hit_gap, fight.rollers.map(func(o): return [o.pos, String(o.get("prop", "crate")), o.dir.x < 0.0]) if fight != null else [],      # 0.90.0: the run of blows too, so a joiner sees the stun ring fill
+		_more(), habit.net_pack() if habit != null else []]
+func _more() -> Array:
+	## 1.9.0: what is seldom so: [lookout, horned, hidden, its horn, hastened, striking, how high it is off the ground, who shields it, blinded, marked, how much more, frozen].
+	var out := [lookout, horned, lurk, snappedf(horn_t, 0.01), snappedf(hasten_t, 0.1), snappedf(strike_t, 0.01), roundf(spr.position.y) if state == S_ATTACK else 0.0, linked.net_id if linked != null and is_instance_valid(linked) else "", snappedf(blind, 0.1), snappedf(mark_t, 0.1), mark_more, snappedf(chill, 0.1)]
+	return [] if out == [false, false, false, 0.0, 0.0, 0.0, 0.0, "", 0.0, 0.0, 0.0, 0.0] else out
 
 func net_take(e: Array) -> void:
+	var was_pos := net_pos; var now := Time.get_ticks_msec() / 1000.0; var gap := now - net_at; net_at = now; net_vel = ((e[2] as Vector2) - was_pos) / clampf(gap, 0.06, 0.3) if gap < 0.6 and was_pos.distance_to(e[2]) < 60.0 else Vector2.ZERO
 	net_pos = e[2]; hp = e[3]; max_hp = e[4]; dir = e[6]; face = e[7]; view = e[8]; tele = e[9]; extra = e[10]; wind = e[11]; wind_total = e[12]; winded = e[13]; roar = e[14]; phase = e[15]; show_bar = maxf(show_bar, float(e[16])); aggro = e[17]; atk_kind = e[18]
 	if e.size() > 19: open_t = float(e[19])
-	if e.size() > 20: away_t = float(e[20]); _show_self(away_t <= 0.0)
+	if e.size() > 20: away_t = float(e[20])
 	if e.size() > 22: hit_run = int(e[21]); hit_gap = float(e[22])
 	if e.size() > 23: net_rolls = e[23]
+	var m: Array = e[24] if e.size() > 24 else []
+	if m.is_empty(): m = [false, false, false, 0.0, 0.0, 0.0, 0.0, "", 0.0, 0.0, 0.0, 0.0]
+	lookout = m[0]; horned = m[1]; horn_t = float(m[3]); hasten_t = float(m[4]); strike_t = maxf(strike_t - 0.1, float(m[5])); net_lift = float(m[6]); linked = Net.cre.get(String(m[7])) if String(m[7]) != "" else null; blind = float(m[8]); mark_t = float(m[9]); mark_more = float(m[10]); chill = float(m[11])
+	if lurk != bool(m[2]): lurk = bool(m[2]); visible = not lurk
+	if e.size() > 25 and not (e[25] as Array).is_empty():
+		if habit == null: habit = FoeHabit.shown_for(self)
+		habit.net_take(e[25])
+	_show_self(away_t <= 0.0 and not (habit != null and habit.pile()))
 	if state != S_DEAD: state = e[5]
 
 func _puppet(dt: float) -> void:
 	## Shown, not run: it goes where its own game says it is, and looks as that game says it looks.
 	flash = max(0.0, flash - dt); show_bar = max(0.0, show_bar - dt); anim += dt
 	var before := position
-	position = net_pos if position.distance_to(net_pos) > 90.0 else position.lerp(net_pos, 1.0 - exp(-dt * 14.0))
-	_look(dt, position.distance_to(before) > 8.0 * dt); queue_redraw()
+	if Time.get_ticks_msec() / 1000.0 - net_at < 0.16: net_pos += net_vel * dt      # 1.9.0: it goes on as it was going until the next word of it comes, so it moves as smoothly here as there
+	position = net_pos if position.distance_to(net_pos) > 90.0 else position.lerp(net_pos, 1.0 - exp(-dt * 16.0))
+	for e in extra:                                                   # and what lies on the ground fills, spreads and turns between one word and the next
+		if float(e.get("wait", 0.0)) > 0.0: e["wait"] = float(e.wait) - dt; continue
+		match String(e.kind):
+			"surge": e.r = float(e.r) + float(e.v) * dt
+			"beam": if float(e.warm) > 0.0: e.warm = float(e.warm) - dt
+			"ringline", "post": pass
+			_: e.t = minf(1.0, float(e.t) + dt / maxf(0.05, float(e.dur)))
+		if String(e.kind) == "beam" and float(e.warm) <= 0.0: e.dir = (e.dir as Vector2).rotated(float(e.spin) * dt)
+	if state == S_WINDUP: wind = minf(wind_total, wind + dt); if tele.has("t"): tele.t = wind / maxf(0.01, wind_total)
+	hasten_t = maxf(0.0, hasten_t - dt); horn_t = maxf(0.0, horn_t - dt)
+	if habit != null: habit.shown(dt)
+	_look(dt, position.distance_to(before) > 8.0 * dt); spr.position.y = net_lift if net_lift != 0.0 else (0.0 if lift_was != 0.0 else spr.position.y); lift_was = net_lift; queue_redraw()
 	if is_boss: _arena()
+var net_at := 0.0; var net_vel := Vector2.ZERO; var net_lift := 0.0; var lift_was := 0.0
 var net_rolls: Array = []
 var ghost: BossFight               # 1.7.0: the arena of a fight another game runs, as it is shown here
 func _arena() -> void:
@@ -1136,7 +1169,7 @@ func _arena() -> void:
 	for e in extra: if String(e.kind) == "ringline": line = e
 	if ghost == null and not line.is_empty(): ghost = BossFight.shown_for(self, line)
 	if ghost != null and line.is_empty(): no_ghost()
-	if ghost != null: ghost.show_props(net_rolls)
+	if ghost != null: ghost.show_props(net_rolls); ghost.feel(get_physics_process_delta_time())
 func no_ghost() -> void:
 	if ghost != null: var g := ghost; ghost = null; g.unshow()
 func _exit_tree() -> void: no_ghost()
@@ -1145,7 +1178,7 @@ func net_die() -> void:
 	var was_src := Sfx.src; Sfx.src = global_position; _net_die_now(); Sfx.src = was_src      # what it sounds like depends on how far off it is (Sfx.src)
 func _net_die_now() -> void:
 	if state == S_DEAD: return
-	no_ghost(); state = S_DEAD; tele = {}; extra.clear(); Sfx.play("c_die", 0.6); _death_fx()
+	no_ghost(); state = S_DEAD; tele = {}; extra.clear()             # 1.9.0: how it goes (the burst, the cry) comes with the rest of what is seen there (NetShow)
 	var tw := create_tween().set_parallel(true)
 	_frame(8); tw.tween_property(spr, "modulate:a", 0.0, 0.3); tw.chain().tween_callback(queue_free)      # 0.92.0: hurt frame and fade, no squash
 
@@ -1198,8 +1231,8 @@ func _look(dt: float, moving: bool) -> void:
 	if inst.v >= 2:
 		spark_t -= dt
 		if spark_t <= 0.0:
-			spark_t = [0, 0, 0.9, 0.5, 0.25][inst.v]
-			world.fx("sparkle", 3, position + Vector2(randf_range(-radius, radius), -randf_range(0, radius * 2.0)), 0, DB.RARITY_COL[inst.v].lightened(0.5), 9.0)
+			spark_t = [0, 0, 0.9, 0.5, 0.25][inst.v]; Net.hushed += 1        # (each game gives it its own glitter)
+			world.fx("sparkle", 3, position + Vector2(randf_range(-radius, radius), -randf_range(0, radius * 2.0)), 0, DB.RARITY_COL[inst.v].lightened(0.5), 9.0); Net.hushed -= 1
 	queue_redraw()
 
 func _plate(top: float) -> void:

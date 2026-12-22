@@ -845,7 +845,7 @@ func _customer_tick(dt: float) -> void:
 			reg["in"] = 1; reg["visits"] = int(reg.get("visits", 0)) + 1; reg["day"] = int(G.state.day)
 			var nc := {"n": s, "state": "in", "goal": front_pos(cs, 0.6), "t": 0.0, "age": 0.0, "side": 1.0, "stuck": 0.0, "want": _customer_want() if kind in ["browser", "collector", "patron"] else "", "kind": kind, "isle": String(who.isle), "goods_only": for_goods, "who": reg, "walk": way}
 			customers.append(nc); _snack_first(nc)
-			if world.in_shop() and way.is_empty(): Sfx.play("bell", 0.5)          # the bell over the door: someone has come in
+			if way.is_empty(): bell()          # the bell over the door: someone has come in
 	_host_town(dt)                                                     # 1.6.0: tonight's tournament players: in to buy in, to their seats, and home again
 	if G.clerk() and not queue.is_empty() and queue[0].get("ready", false):                  # the clerk rings them through, one at a time
 		clerk_t += dt
@@ -858,7 +858,7 @@ func _customer_tick(dt: float) -> void:
 			var wk: Array = c.walk; var to_w: Vector2 = wk[0] - s.position
 			if to_w.length() < 2.0:
 				wk.pop_front()
-				if wk.is_empty(): c.age = 0.0; if world.in_shop(): Sfx.play("bell", 0.5)          # the bell over the door: someone has come in
+				if wk.is_empty(): c.age = 0.0; bell()          # the bell over the door: someone has come in
 			else: s.position += to_w.normalized() * minf(44.0 * dt, to_w.length()); s.frame = 2 + int(c.t * 9.0) % 6 + _facing(c, s, to_w)
 			continue
 		var to: Vector2 = c.goal - s.position
@@ -1030,7 +1030,7 @@ func _repair_customer(o: Dictionary, offer: Dictionary) -> Dictionary:
 	if o.is_empty(): c["drop"] = offer; c["price"] = 0
 	else: c["pickup"] = int(o.uid); c["price"] = G.repair_fee(o)
 	customers.append(c)
-	if world.in_shop(): Sfx.play("bell", 0.5)
+	bell()
 	if not G.clerk(): G.tip("repair", "A customer has a card for you to restore. Press E at the counter.")
 	return c
 
@@ -1421,9 +1421,14 @@ func work_here() -> void:
 	var b := station_here()
 	if not b.is_empty(): Jobs.open(world.hud, b, Jobs.for_station(b))
 
+func bell() -> void:
+	## The bell over the door: for whoever is in the shop, whichever of you that is.
+	if world.in_shop(): Sfx.play("bell", 0.5)
+	else: Net.show("sfx", till(), ["bell", 0.5, 0.06])
 func _physics_process(dt: float) -> void:
 	if world.player == null or get_tree().paused: return
 	sim_t += dt; _animate(dt)
+	if not Net.client(): Net.air_on(Net.SHOP)                          # 1.9.0: the shop's trade is seen and heard by whoever is in the shop, and its news by everyone
 	if sim_t >= 0.25:
 		if not Net.client():                                            # the shop's trade is the host's to run
 			if G.shop_hours(): G.sim_buildings(sim_t, 0)                  # the staff work from 6 to 10 and go home for the night
@@ -1433,6 +1438,7 @@ func _physics_process(dt: float) -> void:
 	G.at_shop = shop_live()                                          # someone is in the shop: this tamer, or anyone playing with them
 	if not Net.client() and G.at_shop: _folk_tick(dt)                # playing together the staff are in the host's game, and shown to the others
 	_walker_tick(dt); _customer_tick(dt)
+	if not Net.client(): Net.air_off()
 	if placing != "":
 		_ghost_tick()
 		if is_paving() and not (world.hud != null and world.hud.decor != null and world.hud.decor.over_ui()):      # 0.93.0: not through the Decorate screen's tray
@@ -2268,7 +2274,7 @@ func _entrant(k: int, p: Dictionary) -> Dictionary:
 	var bars := _of_type("snack_bar")
 	if not bars.is_empty() and G.snack_ready() and (snack_roll if snack_roll >= 0.0 else randf()) < 0.35:
 		c["after"] = c.goal; c["after_state"] = "stop"; c.state = "snack"; c.goal = front_pos(bars[randi() % bars.size()], 0.6); c["wait"] = 1.0
-	if world.in_shop() and way.is_empty(): Sfx.play("bell", 0.5)
+	if way.is_empty(): bell()
 	if not G.clerk(): G.tip("buyin", "A tournament player is at the counter. Press E to take the buy-in.")
 	return c
 func _entrant_serve(c: Dictionary, by_player: bool, who := "") -> void:

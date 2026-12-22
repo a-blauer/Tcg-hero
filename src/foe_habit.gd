@@ -39,6 +39,18 @@ static func make(who: Creature) -> FoeHabit:
 	if h.kind == "plates": h.plates = 4 if int(who.sp.tier) >= 3 else 3
 	return h
 
+# 1.9.0: playing together, the other games are shown the same habit: where the shield faces, how many plates are left, whose thread it holds.
+static func shown_for(who: Creature) -> FoeHabit:
+	var h := FoeHabit.new(); h.c = who; h.kind = String(OF.get(String(who.inst.sp), "")); h.used = true; return h
+func net_pack() -> Array:
+	return [snappedf(guard.angle(), 0.02), plates, broken > 0.0, snappedf(on, 0.02), ally.net_id if ally != null and is_instance_valid(ally) else "", used]
+func net_take(e: Array) -> void:
+	guard_to = float(e[0]); plates = int(e[1]); broken = 1.0 if e[2] else 0.0; on = float(e[3]); used = bool(e[5]); ally = Net.cre.get(String(e[4])) if String(e[4]) != "" else null
+	if c.world.player != null and c.aggro and c.position.distance_to(c.world.player.position) < 70.0 and (kind in ["shell", "plates"] or on > 0.0 or ally != null): _tell()
+var guard_to := 0.0
+func shown(dt: float) -> void:
+	guard = guard.rotated(clampf(wrapf(guard_to - guard.angle(), -PI, PI), -6.0 * dt, 6.0 * dt)); on = maxf(0.0, on - dt)
+
 func _tell() -> void:
 	if not said: said = true; G.tip("habit_" + kind, String(TIP[kind]))
 
@@ -99,7 +111,7 @@ func tick(dt: float, pl, to: Vector2, d: float) -> bool:
 			if used:
 				trail += c.position.distance_to(guard); guard = c.position      # guard here: where it was
 				if trail > 26.0 and trail < 400.0:
-					trail = 0.0; var f := UnderThing.new(); f.world = c.world; f.kind = "flame"; f.dmg = c.atk * 0.35; f.position = c.position; c.world.ents.add_child(f)
+					trail = 0.0; UnderThing.drop(c.world, "flame", c.position, c.atk * 0.35)
 				elif trail >= 400.0: trail = 0.0
 	return false
 
@@ -161,7 +173,7 @@ func pile() -> bool: return kind == "rise" and on > 0.0
 func died() -> void:
 	_untie()
 	if kind == "burst":
-		var f := UnderThing.new(); f.world = c.world; f.kind = "blast"; f.dmg = c.atk * 1.1; f.position = c.position; f.p = {"col": {"foe_cultist": "fire", "foe_gourd": "leaf_autumn"}.get(String(c.inst.sp), "magic_green")}; c.world.ents.add_child(f); _tell()
+		UnderThing.drop(c.world, "blast", c.position, c.atk * 1.1, {"col": {"foe_cultist": "fire", "foe_gourd": "leaf_autumn"}.get(String(c.inst.sp), "magic_green")}); _tell()
 func _untie() -> void:
 	if ally != null and is_instance_valid(ally): ally.linked = null; ally.queue_redraw()
 	ally = null

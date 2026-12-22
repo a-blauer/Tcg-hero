@@ -21,6 +21,11 @@ var lit: Node
 var rest := 6.0
 static var sheet := {}
 
+static func drop(w, what: String, at: Vector2, hurt_by: float, more := {}) -> UnderThing:
+	## 1.9.0: a burst or a patch of fire left where something was. Every game here has one of its own: it hurts the hero of that game, and creatures only where they are run.
+	Net.show("thing", at, [what, hurt_by, more]); Net.hushed += 1
+	var f := UnderThing.new(); f.world = w; f.kind = what; f.dmg = hurt_by; f.position = at; f.p = more; w.ents.add_child(f); Net.hushed -= 1; return f
+
 func _ready() -> void:
 	if sheet.is_empty(): sheet = JSON.parse_string(FileAccess.get_file_as_string("res://data/under.json"))
 	spr = Sprite2D.new(); spr.centered = false; add_child(spr)
@@ -28,11 +33,11 @@ func _ready() -> void:
 		"roller":
 			for q in p.path: path.append(Vector2(int(q.x) * 16 + 8, int(q.y) * 16 + 8))
 			for i in path.size() - 1: whole += path[i].distance_to(path[i + 1])
-			rest = float(p.get("rest", 6.0)); t = rest * randf() * 0.6; position = path[0]; spr.visible = false
+			rest = float(p.get("rest", 6.0)); t = rest; position = path[0]; spr.visible = false; off = float(posmod(hash(path[0]), 97)) / 97.0 * (rest + _roll_time())
 		"puff": _look("puff", 0)
 		"blast": spr.visible = false; t = 0.95; Sfx.play("cry_bloop", 0.6)
 		"flame": spr.visible = false; t = 2.4
-		"icicle": spr.visible = false; t = randf_range(1.0, 5.0); y_sort_enabled = false
+		"icicle": spr.visible = false; off = float(posmod(hash(position), 97)) / 97.0 * DROP_GAP; y_sort_enabled = false
 		"glowcap": _look("glowcap", 1 if on() else 0); _glow(Color(0.55, 1.0, 0.9))
 		"gravelight": _look("gravelight", 1 if on() else 0); _glow(Color(0.55, 1.0, 0.6))
 
@@ -46,9 +51,12 @@ func on() -> bool:
 	return done if kind == "glowcap" else not done
 
 func _glow(col: Color) -> void:
+	was_on = on()
 	if on(): lit = world._light(Vector2(0, -20), 1.5, col); add_child(lit)
 
+var was_on := false
 func switched() -> void:
+	was_on = on()
 	if is_instance_valid(lit): lit.queue_free()
 	_look(kind, 1 if on() else 0); _glow(Color(0.55, 1.0, 0.9) if kind == "glowcap" else Color(0.55, 1.0, 0.6))
 	world.puff(position + Vector2(0, -24), 12, Color("a8fff0") if kind == "glowcap" else Color("8a94a0"), 18.0, 0.6)
@@ -56,12 +64,10 @@ func switched() -> void:
 func _still() -> bool: return world == null or world.freeze > 0.0 or (world.hud != null and world.hud.window_open() and not Net.on)
 
 func _hurt(at: Vector2, rx: float, ry: float, amount: float, foes := true, once := false) -> void:
-	for pl in world.players_here():
-		if not is_instance_valid(pl) or pl.dead or (once and struck.has(pl)): continue
-		var d: Vector2 = pl.position - at
-		if (d.x * d.x) / (rx * rx) + (d.y * d.y) / (ry * ry) > 1.0: continue
+	var pl = world.player; var d: Vector2 = pl.position - at             # (each player is hurt by the one in their own game: it is in the same place in all of them)
+	if not pl.dead and not (once and struck.has(pl)) and (d.x * d.x) / (rx * rx) + (d.y * d.y) / (ry * ry) <= 1.0:
 		if once: struck[pl] = true
-		if pl == world.player: pl.take_hit(amount, at)
+		pl.take_hit(amount, at)
 	if not foes or (Net.on and not Net.mine()): return
 	for c in world.creatures.duplicate():
 		if not is_instance_valid(c) or c.state == Creature.S_DEAD or c.fly or c.lurk or (once and struck.has(c)): continue
@@ -86,78 +92,89 @@ func _process(dt: float) -> void:
 			if rest <= 0.0 and t > 0.2 and t < 2.2: rest = 0.45; _hurt(position, 11.0, 8.0, dmg, false)
 			if t <= 0.0: queue_free()
 		"glowcap", "gravelight":
+			if on() != was_on: switched()                                # 1.9.0: someone else has seen to it
 			if on(): t += dt; _look(kind, (1 + int(t * 2.0) % 2) if kind == "glowcap" else 1 + int(t * 7.0) % 3)
 
-func _roll(dt: float) -> void:
-	t -= dt
-	if stage == 0:
+## 1.9.0: a stone, a spore cap and an icicle keep time by one clock that is the same in every player's game (Net.beat), so all of them see the same stone in the
+## same place, and can call out when to run.
+var off := 0.0                # where in its round it stands when the clock starts
+var turn := -1                # which round it is on
+const DROP_GAP := 6.4         # an icicle falls about this often
+func _roll_time() -> float: return 40.0 / 90.0 + maxf(0.0, whole - 40.0) / 150.0
+func _roll(_dt: float) -> void:
+	var one := rest + _roll_time(); var now: float = Net.beat + off; var q := fposmod(now, one); var n := int(floorf(now / one))
+	t = rest - q
+	if q < rest:
+		if stage == 1:                                                  # it has come to the end of its track
+			stage = 0; spr.visible = false; position = path[path.size() - 1]; world.puff(position + Vector2(0, -10), 14, Color("b8a48c"), 22.0, 0.6); world.fx("dust", 4, position, 0, Color.WHITE, 16.0, 1.6)
+			if position.distance_to(world.player.position) < 260.0: Sfx.play("thud", 0.7); world.shake = maxf(world.shake, 2.0)
 		if t <= 0.9 and not spr.visible:                                # it stirs: dust and a rumble before it moves
-			spr.visible = true; spr.modulate = Color(1, 1, 1, 0.0); create_tween().tween_property(spr, "modulate:a", 1.0, 0.4); position = path[0]; _face(path[1] - path[0]); struck.clear()
+			spr.visible = true; spr.modulate = Color(1, 1, 1, 0.0); create_tween().tween_property(spr, "modulate:a", 1.0, 0.4); gone = 0.0; position = path[0]; _face(path[1] - path[0]); struck.clear()
 			world.fx("dust", 4, position, 0, Color.WHITE, 16.0, 1.4)
 			if position.distance_to(world.player.position) < 420.0: Sfx.play("thud", 0.6); G.tip("roller", "A millstone. Step out of its track.")
 		if spr.visible: spr.position.x = 1.0 if int(t * 24.0) % 2 == 0 else -1.0
-		if t <= 0.0: stage = 1; gone = 0.0; spr.position.x = 0.0
 		return
-	gone += dt * (150.0 if gone > 40.0 else 90.0); var left := gone; var i := 0
+	if stage == 0 or turn != n: stage = 1; turn = n; spr.visible = true; spr.modulate.a = 1.0; spr.position.x = 0.0; struck.clear()
+	var was := gone; var u := q - rest; gone = u * 90.0 if u < 40.0 / 90.0 else 40.0 + (u - 40.0 / 90.0) * 150.0
+	var left := gone; var i := 0
 	while i < path.size() - 1 and left > path[i].distance_to(path[i + 1]): left -= path[i].distance_to(path[i + 1]); i += 1
-	if i >= path.size() - 1:
-		stage = 0; t = rest; spr.visible = false; world.puff(position + Vector2(0, -10), 14, Color("b8a48c"), 22.0, 0.6); world.fx("dust", 4, position, 0, Color.WHITE, 16.0, 1.6)
-		if position.distance_to(world.player.position) < 260.0: Sfx.play("thud", 0.7); world.shake = maxf(world.shake, 2.0)
-		return
+	if i >= path.size() - 1: return
 	var dir := path[i + 1] - path[i]; position = path[i] + dir.normalized() * left; _face(dir)
-	if int(gone / 26.0) != int((gone - dt * 150.0) / 26.0): world.fx("dust", 4, position - dir.normalized() * 10.0, 0, Color.WHITE, 16.0, 0.8)
+	if int(gone / 26.0) != int(was / 26.0): world.fx("dust", 4, position - dir.normalized() * 10.0, 0, Color.WHITE, 16.0, 0.8)
 	_hurt(position + Vector2(0, -2), 15.0, 11.0, dmg, true, true)
 
 func _face(dir: Vector2) -> void:
 	queue_redraw(); var side := absf(dir.x) > absf(dir.y) * 0.8; var n := posmod(int(gone / 5.0) * (1 if (dir.x if side else dir.y) > 0.0 else -1), 4)
 	_look("stone_side" if side else "stone_front", n)
 
+func _key() -> String: return "puff_%d_%d" % [int(position.x), int(position.y)]
 func _puff(dt: float) -> void:
-	t += dt
+	## Whole, it breathes; set off, it swells for 0.62 of a second and bursts; its cloud hangs; after fourteen seconds a new one starts, and five later it is whole.
+	var u := 99.0
+	if Net.marks.has(_key()): u = Net.beat - float(Net.marks[_key()])
+	var was := stage; stage = 0 if u > 19.62 or u < 0.0 else (1 if u <= 0.62 else (2 if u <= 14.62 else 3)); t = u if stage != 0 else t + dt
 	match stage:
 		0:
-			_look("puff", int(t * 1.4) % 2)
-			for pl in world.players_here():
-				if is_instance_valid(pl) and not pl.dead and pl.position.distance_to(position) < 27.0: burst(); break
+			_look("puff", int(t * 1.4) % 2); var me = world.player
+			if not me.dead and me.position.distance_to(position) < 27.0: burst()
 		1:
+			if was == 0: Sfx.play("cry_bloop", 0.5)
 			_look("puff", 2 if int(t * 14.0) % 2 == 0 else 3)
-			if t > 0.62:
-				stage = 2; t = 0.0; _look("puff", 4); Sfx.play("boom", 0.45); world.shake = maxf(world.shake, 1.5)
+		2:
+			t = u - 0.62
+			if was == 1:
+				_look("puff", 4); Sfx.play("boom", 0.45); world.shake = maxf(world.shake, 1.5)
 				for k in 3: world.puff(position + Vector2(randf_range(-14, 14), randf_range(-12, 4)), 12, [Color("f4e27a"), Color("c9a8ff"), Color("fff6c8")][k], 34.0, 1.6)
 				_hurt(position, 40.0, 28.0, dmg)
 				if not Net.on or Net.mine():
 					for c in world.creatures:
 						if is_instance_valid(c) and c.state != Creature.S_DEAD and c.position.distance_to(position) < 40.0: c.afflict("poison", dmg * 0.3)
 				queue_redraw()
-		2:
+			elif was != 2: _look("puff", 4)
 			if t < 2.4 and int(t / 0.5) != int((t - dt) / 0.5):         # the cloud hangs a while
 				world.puff(position + Vector2(randf_range(-22, 22), randf_range(-14, 8)), 6, Color("e8dc8a"), 26.0, 1.2); _hurt(position, 34.0, 24.0, dmg * 0.4, false)
-			if t > 14.0: stage = 3; t = 0.0; _look("puff", 5)
-		3:
-			if t > 5.0: stage = 0; t = 0.0
+		3: _look("puff", 5)
 	if stage in [1, 2]: queue_redraw()
 
 func burst() -> void:
-	if kind == "puff" and stage == 0: stage = 1; t = 0.0; Sfx.play("cry_bloop", 0.5); G.tip("puffball", "Puffballs burst when you come close. Enemies choke on them too.")
+	if kind == "puff" and stage == 0 and not (Net.marks.has(_key()) and Net.beat - float(Net.marks[_key()]) < 19.62): Net.mark(_key()); G.tip("puffball", "Puffballs burst when you come close. Enemies choke on them too.")
 
-func _icicle(dt: float) -> void:
-	t -= dt
+func _icicle(_dt: float) -> void:
+	## Its shadow for most of a second, the fall, the shards. It waits its turn in the round, and a little off it, so a ceiling of them never falls as one.
+	var now: float = Net.beat + off; var n := int(floorf(now / DROP_GAP)); var q := fposmod(now, DROP_GAP) - float(posmod(n * 7919 + hash(position), 100)) / 100.0 * 2.6
+	var was := stage; stage = 0 if q < 0.0 or q >= 2.75 else (1 if q < 0.95 else (2 if q < 1.15 else 3))
+	if stage in [1, 2] and was == 0 and not world._near_any(position, 190.0): stage = 0; return      # no one is there to see
 	match stage:
 		0:
-			if t <= 0.0:
-				if world._near_any(position, 150.0): stage = 1; t = 0.95; queue_redraw()
-				else: t = randf_range(0.4, 1.2)
-		1:
-			queue_redraw()
-			if t <= 0.0: stage = 2; t = 0.2; spr.visible = true; _look("icicle", 0); spr.position.y = -150.0
-		2:
-			spr.position.y = -150.0 * maxf(0.0, t / 0.2)
-			if t <= 0.0:
-				stage = 3; t = 1.6; spr.position.y = 0.0; _look("icicle", 1); Sfx.play("mine", 0.6); world.puff(position + Vector2(0, -4), 10, Color("d8f0ff"), 20.0, 0.5); _hurt(position, 14.0, 10.0, dmg); queue_redraw()
-				if position.distance_to(world.player.position) < 120.0: G.tip("icicle", "Watch for shadows. Icicles fall on enemies too.")
+			if was != 0: spr.visible = false; spr.modulate.a = 1.0; queue_redraw()
+		1: t = 0.95 - q; queue_redraw()
+		2: t = 1.15 - q; spr.visible = true; _look("icicle", 0); spr.position.y = -150.0 * maxf(0.0, t / 0.2); queue_redraw()
 		3:
-			if t < 0.4: spr.modulate.a = t / 0.4
-			if t <= 0.0: stage = 0; t = randf_range(3.5, 8.0); spr.visible = false; spr.modulate.a = 1.0
+			t = 2.75 - q; spr.position.y = 0.0
+			if was in [1, 2]:
+				_look("icicle", 1); spr.visible = true; Sfx.play("mine", 0.6); world.puff(position + Vector2(0, -4), 10, Color("d8f0ff"), 20.0, 0.5); _hurt(position, 14.0, 10.0, dmg); queue_redraw()
+				if position.distance_to(world.player.position) < 120.0: G.tip("icicle", "Watch for shadows. Icicles fall on enemies too.")
+			if t < 0.4: spr.modulate.a = clampf(t / 0.4, 0.0, 1.0)
 
 func _draw() -> void:
 	if kind == "icicle" and stage in [1, 2]:                            # the shadow it throws, growing darker, with a rim you cannot miss

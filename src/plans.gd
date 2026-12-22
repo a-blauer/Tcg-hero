@@ -64,9 +64,11 @@ static func drop(world, boss: String, at: Vector2) -> void:
 static func take(boss: String, hud = null) -> void:
 	due().erase(boss); var got := learn(boss)
 	if got.is_empty(): return
-	if hud != null:
+	Net.air_on(Net.SHOP); Net.show("plans", Vector2.INF, [got])        # 1.9.0: the plans are the shop's, and everyone sees what was found
+	if hud != null: found(hud, got)
+	G.news.emit("You learned: %s." % ", ".join(got.map(func(p): return name_of(p))), "hammer"); Net.air_off()
+static func found(hud, got: Array) -> void:
 		for p in got: hud.treasure.show_find({"tex": icon_of(p), "name": "Plans: %s" % name_of(p), "sub": says(p), "col": Color("7ac0ff"), "tier": 5})
-	G.news.emit("You learned: %s." % ", ".join(got.map(func(p): return name_of(p))), "hammer")
 static func settle(hud = null) -> void: for b in due().duplicate(): take(String(b), hud)
 static func beaten(boss: String) -> bool:
 	## Whether its plans have been taken.

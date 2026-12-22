@@ -70,6 +70,7 @@ func heard(vol: float) -> float:
 	return 0.0 if d >= FAR else (vol if d <= NEAR else vol * (1.0 - (d - NEAR) / (FAR - NEAR)))
 
 func play(name: String, vol := 1.0, pitch_var := 0.06) -> void:
+	if Net.live() and not name.begins_with("ui_") and name != "error": Net.show("sfx", src, [name, vol, pitch_var])      # 1.9.0: heard by whoever else is there, from where it is
 	vol = heard(vol)
 	if vol <= 0.0: return
 	played[name] = int(played.get(name, 0)) + 1

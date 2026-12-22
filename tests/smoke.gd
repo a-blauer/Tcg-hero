@@ -3765,7 +3765,7 @@ func _under180() -> void:
 		if th.kind != "gravelight":
 			p.iframes = 0.0; p.hp = G.max_hp(); var hp0: float = p.hp; w.freeze = 0.0
 			for k in 160:
-				p.position = here; p.iframes = 0.0; th._process(0.05)
+				p.position = here; p.iframes = 0.0; Net.beat += 0.05; th._process(0.05)
 				if p.hp < hp0: break
 			check(p.hp < hp0, "  a %s hurts whoever is in the way of it" % th.kind)
 		else: check(th.on(), "  a grave light burns until it is put out")

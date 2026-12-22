@@ -11,6 +11,7 @@ var spr: Sprite2D
 var puppet := false           # playing together: another game holds the real one
 var net_id := ""
 var asked := false
+var net_from := 0             # 1.9.0: which player's game holds it
 
 ## 0.92.0: it lies on the ground: a contact shadow drawn at its size under it, the item bobbing over it in whole pixels, and now and then a
 ## glint off it (gold for coin, its rarity's colour for a card, its own for essence). A card lies in a small pool of its rarity's light,
@@ -95,6 +96,8 @@ func _full() -> void:
 		G.toast.emit("Essence pouch full. Store it at home." if item == "essence" else "Bag full: no room for %s." % String(DB.ITEMS[item][0]).to_lower(), item)
 
 func _collect() -> bool:
+	var was_src := Sfx.src; Sfx.src = position; Net.air_on(Net.HERO); var out := _collected(); Net.air_off(); Sfx.src = was_src; return out
+func _collected() -> bool:
 	if item == "card":
 		var got := G.make_card(inst); world.hud.find_card(got)          # 1.7.0: special finds have the middle of the screen to themselves (Treasure): no line at the side as well
 	elif item == "gear":                                               # 1.1.0: a piece of the zone's gear: yours if you lack it, sold off for gold if you have one

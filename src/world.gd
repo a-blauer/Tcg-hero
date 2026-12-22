@@ -270,7 +270,10 @@ func look_at_boss(who, secs: float) -> void: boss = who; look_t = secs
 var creatures: Array = []
 var boss = null
 var freeze := 0.0
-var shake := 0.0
+var shake := 0.0:                    # 1.9.0: the ground shakes for everyone near it
+	set(v):
+		if v > shake + 0.2 and Net.air == Net.WORLD and Net.live(): Net.show("shake", Sfx.src, [v])
+		shake = v
 var kick_v := Vector2.ZERO          # a shove of the camera in the direction of a blow
 var spawn_t := 0.0
 var poi_t := 0.0
@@ -2219,14 +2222,14 @@ func _damage_prop(i: int, p: Dictionary, shown := false) -> void:
 	p.hp -= bite
 	if not shown:
 		for k_chop in bite: Net.chop(i)
-	var kind: String = m.harvest
+	var kind: String = m.harvest; Net.hushed += 1                      # (every game here plays the blow itself: Net.chop)
 	if kind == "soul": Sfx.play("glint", 0.7)
 	else: Sfx.play("chop" if kind in ["wood", "loot", "soot"] else ("mine" if kind in ["stone", "ore", "crystal", "gilt_leaf", "prism_glass", "moonsilver", "starglass", "azurite", "sulphur", "coal", "lapis", "jet", "carmine", "mithril_ore", "adamant_ore", "salt"] else "rustle"), 0.7)
 	if p.node and is_instance_valid(p.node):
 		var n: Sprite2D = p.node; var tw := create_tween()
 		tw.tween_property(n, "rotation", 0.09, 0.04); tw.tween_property(n, "rotation", -0.06, 0.06); tw.tween_property(n, "rotation", 0.0, 0.06)
 	var pos := Vector2(p.tx * T + 8, p.ty * T + 6)
-	prop_fx(p, kind, p.hp <= 0, player.position if player != null and not shown else pos + Vector2(-8, 0))
+	prop_fx(p, kind, p.hp <= 0, player.position if player != null and not shown else pos + Vector2(-8, 0)); Net.hushed -= 1
 	if p.hp <= 0:
 		p.alive = false; prop_at.erase(i); solid[i] = solid[i] & ~2; harvested[i] = int(G.state.day)
 		if p.node and is_instance_valid(p.node): p.node.queue_free()
@@ -2406,8 +2409,16 @@ func alarm(c: Creature) -> void:
 	G.toast.emit("The alarm is up. More are coming." if woke > 0 else "The horn sounds, and no one answers.", "paw")
 	G.state.stats["alarms"] = int(G.state.stats.get("alarms", 0)) + 1
 
+func net_lurk(list: Array) -> void:
+	## 1.9.0: the ambushes' cover in a place another game runs: the same patches, in the same spots.
+	for lp in lurk_patches.duplicate():
+		if not list.any(func(g): return (g[0] as Vector2).distance_to(lp.at) < 2.0): lp.free_all(); lurk_patches.erase(lp)
+	for g in list:
+		if not lurk_patches.any(func(lp): return (g[0] as Vector2).distance_to(lp.at) < 2.0): lurk_patches.append(LurkPatch.again(self, g[0], g[1]))
+
 func _lurk_sweep() -> void:
 	## A patch of tall grass with no one left lying in it is let go once it is well out of sight.
+	if Net.on and not Net.mine(): return
 	for lp in lurk_patches.duplicate():
 		if creatures.any(func(c): return is_instance_valid(c) and c.lurk_grass == lp and c.lurk): continue
 		if not _near_any(lp.at, 520.0): lp.free_all(); lurk_patches.erase(lp)
@@ -2460,11 +2471,14 @@ func spawn_spar(pos: Vector2) -> void:
 	var c = spawn_creature({"sp": "pasture_ram", "v": 0, "mods": [], "lvl": 1, "spar": true}, pos); c.home = pos
 	G.tip("spar", "Hold right mouse to block. Tap it just before a hit to parry.")
 
+func _tell_all(text: String, icon: String) -> void:
+	## Something to tell everyone who is here, from the game that runs the place.
+	Net.air_on(Net.WORLD); G.toast.emit(text, icon); Net.air_off()
 func spawn_boss(sp: String, lvl: int, pos: Vector2, tag: String) -> Creature:
 	var inst := {"sp": sp, "v": max(2, G.roll_variant(4.0)), "mods": ["elder"] if DB.species[sp].boss else ["giant", "elder"], "lvl": lvl, "boss": true, "tag": tag}
 	if tag.begins_with("isle_"): inst["look"] = 0
 	if tag.begins_with("beast_") and ResourceLoader.exists("res://assets/creatures/beasts/%s.png" % tag.trim_prefix("beast_")): inst["art"] = "beasts/" + tag.trim_prefix("beast_")      # 1.7.0: each great beast its own drawing
-	boss = spawn_creature(inst, pos); give_fight(boss, pos); Sfx.play("boom", 0.8); shake = 4.0; return boss
+	boss = spawn_creature(inst, pos); give_fight(boss, pos); var was_src := Sfx.src; Sfx.src = pos; Net.air_on(Net.WORLD); Sfx.play("boom", 0.8); shake = 4.0; Net.air_off(); Sfx.src = was_src; return boss
 func give_fight(who: Creature, at: Vector2) -> void:
 	## 1.7.0: one of the thirty-six (BossBook) fights by a script of its own, on the ground round this spot.
 	var id := BossBook.by_tag(String(who.inst.get("tag", "")))
@@ -2601,8 +2615,8 @@ func _poi_tick() -> void:
 				hud.place(String(p.name), String(DB.LORE[String(p.name)]) if DB.LORE.has(String(p.name)) else ("%d of %d places in %s" % [places_found(String(p.biome)), places_in(String(p.biome)), String(DB.BIOME[String(p.biome)].name)]))      # 0.84.0: a landmark says what it is; Sfx.play("reward", 0.35)
 		if p.kind == "arena" and zone.is_empty() and (not Net.on or Net.mine()):      # 0.68.0: an optional boss on its own ground. It is there unless it was beaten in the last three days
 			var ab := String(p.biome)
-			if d < 230.0 and not p.get("out", false) and poi_day("isle_" + ab) + 3 <= int(G.state.day) and (boss == null or not is_instance_valid(boss)):
-				p["out"] = true; spawn_boss(String(DB.ISLE_BOSS[ab]), G.level_of(ab) + 2, pos, "isle_" + ab); G.toast.emit("%s rises." % String(DB.ISLE_BOSS_NAME[ab]), "paw")
+			if _near_any(pos, 230.0) and not p.get("out", false) and poi_day("isle_" + ab) + 3 <= int(G.state.day) and (boss == null or not is_instance_valid(boss)):
+				p["out"] = true; spawn_boss(String(DB.ISLE_BOSS[ab]), G.level_of(ab) + 2, pos, "isle_" + ab); _tell_all("%s rises." % String(DB.ISLE_BOSS_NAME[ab]), "paw")
 			elif not _near_any(pos, 900.0) and p.get("out", false):                # everyone has left: it settles, healed, for whoever comes next
 				p["out"] = false
 				if boss != null and is_instance_valid(boss) and String(boss.inst.get("tag", "")) == "isle_" + ab: boss.queue_free(); boss = null
@@ -2631,27 +2645,27 @@ func _poi_tick() -> void:
 		var beast := BossBook.lair(String(p.get("biome", "")), String(p.get("lair", p.get("name", "")))) if p.kind == "rare" and zone.is_empty() else ""
 		if beast != "" and (not Net.on or Net.mine()):                   # 1.7.0: one of the great beasts, in its lair: there until it is beaten, back in three days
 			var bt := BossBook.tag_of(beast)
-			if d < 260.0 and not p.get("out", false) and poi_day(bt) + 3 <= int(G.state.day) and (boss == null or not is_instance_valid(boss)):
+			if _near_any(pos, 260.0) and not p.get("out", false) and poi_day(bt) + 3 <= int(G.state.day) and (boss == null or not is_instance_valid(boss)):
 				p["out"] = true; spawn_boss(String(BossBook.ALL[beast].get("sp", p.sp)), G.level_of(String(p.biome)) + 1, pos, bt)
 			elif not _near_any(pos, 900.0) and p.get("out", false):
 				p["out"] = false
 				if boss != null and is_instance_valid(boss) and String(boss.inst.get("tag", "")) == bt: boss.queue_free(); creatures.erase(boss); boss = null
 			continue
-		if p.kind == "rare" and d < 190.0 and poi_day("rare%s" % str(id)) + 3 <= int(G.state.day) and not p.get("out", false) and (not Net.on or Net.mine()):
+		if p.kind == "rare" and _near_any(pos, 190.0) and poi_day("rare%s" % str(id)) + 3 <= int(G.state.day) and not p.get("out", false) and (not Net.on or Net.mine()):
 			p["out"] = true; var rb = spawn_boss(String(p.sp), G.level_of(String(p.biome)) + 2, pos + Vector2(0, -10), "rare%s" % str(id))
 			if rb != null: rb.inst["title"] = String(p.name)
-		if p.kind == "den" and d < 130.0 and poi_day("k%s" % str(id)) + 2 <= int(G.state.day) and not p.get("out", false):
+		if p.kind == "den" and _near_any(pos, 130.0) and poi_day("k%s" % str(id)) + 2 <= int(G.state.day) and not p.get("out", false) and (not Net.on or Net.mine()):
 			p.out = true; var ids: Array = DB.by_biome[p.biome].duplicate(); ids.sort_custom(func(a, c): return int(DB.species[a].tier) > int(DB.species[c].tier))
 			spawn_boss(ids[randi() % 2], G.level_of(p.biome) + 1, pos + Vector2(0, -14), "k%s" % str(id))
-			G.toast.emit("An Alpha comes out of its den.", "paw")
-		if p.kind == "camp" and d < 150.0 and not p.done:
+			_tell_all("An Alpha comes out of its den.", "paw")
+		if p.kind == "camp" and _near_any(pos, 150.0) and not p.done and (not Net.on or Net.mine()):
 			p.done = true
 			for i in int(p.n):
 				for tries in 10:
 					var cp := pos + Vector2(randf_range(-44, 44), randf_range(-32, 32))
 					if free_at(cp, 8.0):
 						var c = spawn_creature(G.wild_inst(G.roll_species("ruin"), int(zone.level), G.luck_bonus() * 1.5), cp); c.aggro = true; break
-		if p.kind == "bossroom" and d < 170.0 and not p.done and poi_day("d%d" % int(zone.poi)) + 3 <= int(G.state.day):
+		if p.kind == "bossroom" and _near_any(pos, 170.0) and not p.done and (not Net.on or Net.mine()) and poi_day("d%d" % int(zone.poi)) + 3 <= int(G.state.day):
 			p.done = true; var ids: Array = DB.by_biome["boss"].filter(func(x): return x != "boss_final" and not DB.ISLE_BOSS.values().has(x))      # the islands' own bosses stay on their islands
 			spawn_boss("boss_final" if zone.get("vault", false) else ids[int(zone.poi) % ids.size()], int(zone.level) + 1, pos, "vault" if zone.get("vault", false) else "d%d" % int(zone.poi))
 
@@ -2846,7 +2860,7 @@ func _boss_room_tick(p: Dictionary, pos: Vector2, d: float) -> void:
 	if _near_any(pos, 200.0) and not p.get("done", false) and G.state.poi.has("lead_" + b):      # nobody is in here before the gate opens
 		p["done"] = true
 		if back <= 0 and (boss == null or not is_instance_valid(boss)):
-			spawn_boss(String(DB.ISLE_BOSS[b]), int(zone.level) + 2, pos + Vector2(0, -16), tag); G.toast.emit("%s rises." % String(DB.ISLE_BOSS_NAME[b]), "paw")
+			spawn_boss(String(DB.ISLE_BOSS[b]), int(zone.level) + 2, pos + Vector2(0, -16), tag); _tell_all("%s rises." % String(DB.ISLE_BOSS_NAME[b]), "paw")
 		elif back > 0 and d < 200.0: G.toast.emit("%s will be back in %s." % [String(DB.ISLE_BOSS_NAME[b]), "%d days" % back if back > 1 else "a day"], "map")
 
 func _poi_spawn(p: Dictionary, pos: Vector2) -> void:
@@ -2995,20 +3009,20 @@ func _poi_use(p: Dictionary) -> void:
 				drop_item("card", pos + Vector2(randf_range(-8, 8), 3), G.chest_card(String(p.get("biome", biome_at(pos))), lv))
 			if p.kind == "relic" and not G.state.relics.has(zone.biome):
 				G.state.relics.append(zone.biome); G.recalc(); Sfx.play("tame_ok")
-				hud.find_relic(String(zone.biome)); G.flag("")
+				Net.show("relic", player.position, [String(zone.biome)]); hud.find_relic(String(zone.biome)); G.flag("")
 
 func boss_fell(c) -> void:
 	var tag: String = c.inst.get("tag", ""); G.state.poi[tag] = int(G.state.day); G.state.stats.bosses += 1; boss = null
 	var bid := BossBook.by_tag(tag)
 	if bid != "" and not Plans.beaten(bid): Plans.drop(self, bid, c.position + Vector2(0, 6))      # 1.7.0: the plans it carried
 	if tag == "vault":
-		G.state.ended = true; G.flag("vault"); hud.show_ending(); return
+		G.state.ended = true; G.flag("vault"); Net.show("ending", c.position, []); hud.show_ending(); return
 	if tag.begins_with("isle_"):                                     # the boss at the bottom of a zone's dungeon
 		var ib := tag.substr(5); var done: Array = G.state.get("routes", [])
 		if zone.is_empty():                                          # 0.68.0: beaten on its own ground: its relic is yours there and then, with a rare card and a potion
 			for ap in pois:
 				if ap.kind == "arena" and String(ap.biome) == ib: ap["out"] = false
-			if not G.state.relics.has(ib): G.state.relics.append(ib); G.recalc(); hud.find_relic(ib)
+			if not G.state.relics.has(ib): G.state.relics.append(ib); G.recalc(); Net.show("relic", c.position, [ib]); hud.find_relic(ib)
 			var ri := G.make_inst(G.roll_species(ib), G.level_of(ib), 1.0); ri.v = maxi(int(ri.v), 2); drop_item("card", c.position, ri); drop_item("potion", c.position + Vector2(8, 0))
 		else: G.state.stats.dungeons += 1; G.flag("dungeon"); G.state.poi.erase("crelic")      # the reliquary it guarded is shut again (and set down for everyone here by _boss_room_tick)
 		if not done.has(ib):
@@ -3712,23 +3726,27 @@ func fell(c: Creature) -> void:
 	get_tree().create_timer(3.2, false).timeout.connect(func() -> void:
 		risen -= 1
 		if zone.is_empty() or int(zone.get("slot", -1)) != here or G.state.poi.has(String(light.key)) or G.state.poi.has(String(light.ward)): return
-		FxSheet.play(floor_fx, "pillar", where, "magic_green"); var r := spawn_creature(inst, where)
+		Net.air_on(Net.WORLD); FxSheet.play(floor_fx, "pillar", where, "magic_green"); Net.air_off(); var r := spawn_creature(inst, where)
 		if r != null and is_instance_valid(r): r.hp = r.max_hp * 0.5; r.aggro = true)
 
 # ------------------------------------------------------------------ effects
 func fx(sheet: String, frames: int, pos: Vector2, rot := 0.0, col := Color.WHITE, fps := 24.0, scale_ := 1.0, parent: Node = null) -> Node2D:
 	## 0.92.0: drawn in code at the size and angle it is shown, in whole pixels and palette colours (FxBurst): the old sheets were
 	## stretched and turned to fit, which broke their pixels. Dust still lies on the ground (0.59.1): under trees, bushes and everyone.
+	if Net.live() and parent == null: Net.show("fx", pos, [sheet, frames, rot, col, fps, scale_]); Net.hushed += 1; var out := fx(sheet, frames, pos, rot, col, fps, scale_); Net.hushed -= 1; return out      # 1.9.0: for everyone who is here
 	if sheet == "dust" and parent == null: return FxSheet.play(floor_fx, "dust_big" if scale_ >= 1.3 else "dust", pos + Vector2(0, 3), FxDraw.ground_ramp(self, pos), {"flip": randf() < 0.5})      # 1.7.0: a drawn puff of the ground here
 	var b := FxBurst.spawn(self, sheet, pos, col, {"life": frames / maxf(1.0, fps), "size": scale_, "rot": rot})
 	if parent != null and b.get_parent() != parent: b.reparent(parent)
 	return b
 
 func puff(pos: Vector2, n: int, col: Color, spread := 14.0, life := 0.35) -> void:
+	Net.show("puff", pos, [n, col, spread, life])
 	FxBurst.spawn(self, "puff", pos, col, {"size": float(n), "length": spread, "life": life})      # 0.92.0: motes in whole pixels that fade down their own colour (they were stretched squares going see-through)
 
 func number(pos: Vector2, text: String, col: Color, big := false) -> void:
-	Net.tell("num", [pos, text, col, big])
+	if Net.live():
+		if Net.air != Net.HERO or text.left(1) in ["+", "-", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "L"]: Net.show("num", pos, [text, col, big])      # ("No mana" is for the one who has none)
+	else: Net.tell("num", [pos, text, col, big])
 	if not G.settings.numbers and text.is_valid_int(): return
 	var l := Label.new(); l.text = text; l.theme = DB.theme; l.add_theme_color_override("font_color", col)
 	l.add_theme_color_override("font_outline_color", Color("1a1220")); l.add_theme_constant_override("outline_size", 3)
@@ -3747,6 +3765,7 @@ func kick(dir: Vector2, amount: float) -> void:
 
 func spray(pos: Vector2, dir: Vector2, n: int, col: Color, speed := 90.0, arc := 0.8) -> void:
 	## Sparks thrown the way the blow was going: a cone, fast at first, gone in a third of a second.
+	Net.show("spray", pos, [dir, n, col, speed, arc])
 	FxBurst.spawn(self, "spray", pos, col, {"size": float(n), "dir": dir.normalized() if dir != Vector2.ZERO else Vector2.RIGHT, "rot": arc, "length": speed, "life": 0.36})      # 0.92.0: each spark a short streak along its flight, in whole pixels
 
 func slashmark(pos: Vector2, dir: Vector2, length: float, col := Color.WHITE) -> void:

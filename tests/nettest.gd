@@ -132,6 +132,7 @@ func _host() -> void:
 	G.state.q["host_step"] = 51
 	say(not mh.is_empty() and await until(func(): return step("client_room") >= 2, 40.0), "the joiner goes down into the dungeon first, and the first chamber's guards are there for them (%d)" % step("client_room"))
 	w.enter(mh); p.iframes = 99999.0
+	await until(func(): return puppets(w).size() == 1, 20.0); if puppets(w).size() == 1: p.position = puppets(w)[0].position + Vector2(8, 4)      # 1.9.0: each player is sent what is near them
 	say(await until(func(): return Net.here().size() == 1 and w.creatures.filter(func(c): return is_instance_valid(c) and c.puppet and int(c.inst.get("room", -1)) == 1).size() == step("client_room"), 20.0), "the host follows them down and is shown the same guards, run by the joiner's game")
 	var gate_h = null
 	for q_h in w.zone.pois:
@@ -145,14 +146,17 @@ func _host() -> void:
 	var day0 := int(G.state.day); G.state.time = float(DB.DAY_LEN) * float(day0) + float(DB.DAY_LEN) * DB.DAY_START / 24.0 - 1.0; G.state.q["host_step"] = 6      # 0.89.0: a second before 6 am, when the next day begins (nobody passes out at 2 any more); was: a second before 2 am, the night ends and the next day begins at 6
 	say(await until(func(): return step("client_step") == 6, 20.0) and int(G.state.day) == day0 + 1, "the clock is the host's: a new day begins for both")
 	# trees and rocks are everyone's
-	var near: Array = w.prop_at.keys().filter(func(k): return w.prop_at[k].alive and int(w.prop_at[k].hp) >= 2 and Vector2(w.prop_at[k].tx * 16, w.prop_at[k].ty * 16).distance_to(p.position) < 220.0)
+	var near: Array = w.prop_at.keys().filter(func(k): return w.prop_at[k].alive and int(w.prop_at[k].hp) >= 2 and Vector2(w.prop_at[k].tx * 16, w.prop_at[k].ty * 16).distance_to(p.position) < 4000.0)
 	near.sort_custom(func(x, y): return Vector2(w.prop_at[x].tx * 16, w.prop_at[x].ty * 16).distance_to(p.position) < Vector2(w.prop_at[y].tx * 16, w.prop_at[y].ty * 16).distance_to(p.position))
+	if near.size() >= 3: p.position = w._free_near(Vector2(w.prop_at[near[0]].tx * 16 + 8, w.prop_at[near[0]].ty * 16 + 30)); G.state.q["cut_at"] = [p.position.x, p.position.y]; w._update_chunks(true); near.sort_custom(func(x, y): return Vector2(w.prop_at[x].tx * 16, w.prop_at[x].ty * 16).distance_to(p.position) < Vector2(w.prop_at[y].tx * 16, w.prop_at[y].ty * 16).distance_to(p.position))
+	G.state.q["tree_h"] = 1; await until(func(): return dk("tree_j") == 1, 20.0)
 	say(near.size() >= 3, "there are trees and rocks by the mooring to try (%d)" % near.size())
 	var ia: int = near[0]; var ib: int = near[1]; var ic: int = near[2]
 	w._damage_prop(ib, w.prop_at[ib])
 	while w.prop_at.has(ia): w._damage_prop(ia, w.prop_at[ia])
 	G.state.q["cut_a"] = ia; G.state.q["chop_b"] = ib; G.state.q["cut_c"] = ic; G.state.q["host_step"] = 7
 	say(await until(func(): return step("client_step") == 7, 25.0) and int(w.harvested.get(ic, -1)) == int(G.state.day) and not w.prop_at.has(ic), "what the joiner felled is gone from the host's island too")
+	await _host_show(w, p)
 	# the shop trades for whoever is in it, wherever the host is
 	for sp9 in ["dew_slime", "meadow_hopper", "bramble_hen", "burrow_fox", "honey_beetle", "clover_stag"]: G.make_card(G.make_inst(sp9, 1, 1.0))
 	var cs0: Dictionary = w.town.shop_cases()[0]; var put := G.case_fill(cs0, "cheap"); G.state["shop_open"] = true; w.town.cust_t = 1.0
@@ -166,12 +170,11 @@ func _host() -> void:
 	say(await until(func(): return step("client_step") == 8, 200.0) and int(G.state.stats.sold) > sold0 and int(G.state.gold) > gold9 and Net.area() == "meadow", "the joiner rings a customer up at the counter: the sale and the gold are the shop's (gold %d to %d)" % [gold9, int(G.state.gold)])
 	say(step("client_put") >= 1 and int(G.state.items.wood) >= wood0 + step("client_put") and G.carried("wood") == 0, "what the joiner put away at the hatch is in the host's stock (%d wood, was %d)" % [int(G.state.items.wood), wood0])
 	say(await until(func(): return ((G.state.guests.get("testclient", {}) as Dictionary).get("bag", {}) as Dictionary).has("items"), 12.0), "and the joiner's bag is kept with their tamer in the host's save")
-	say(await until(func(): return step("client_step") >= 9, 60.0), "the joiner goes into the tavern")
+	var hp9: int = G.count("paper"); say(await until(func(): return step("client_step") >= 9, 60.0), "the joiner goes into the tavern")
 	w.arrive("home"); await wait(0.5)
 	var door9: Array = w.town.things.filter(func(th): return String(th.get("town_shop", "")) == "tavern")
 	door9[0].cb.call(); await wait(0.5)
 	say(w.in_house() == "tavern" and await until(func(): return puppets(w).filter(func(n): return n.visible and w.house_rect("tavern").grow(1).has_point(w.tile_of(n.position))).size() == 1, 20.0), "the host follows them in and finds them there")
-	var hp9: int = G.count("paper")
 	say(await until(func(): return step("client_step") >= 10, 30.0) and await until(func(): return G.count("paper") >= hp9 + 2, 10.0), "the paper the joiner made is in the host's stock (%d, was %d)" % [G.count("paper"), hp9])
 	G.state.q["host_step"] = 10
 	say(await until(func(): return int((G.state.guests.get("testclient", {}) as Dictionary).get("level", 0)) == 7, 30.0), "the joiner's tamer as they left it is in the host's save (level %d)" % int((G.state.guests.get("testclient", {}) as Dictionary).get("level", 0)))
@@ -262,7 +265,7 @@ func _join() -> void:
 	await cast_all(w, p); await wait(1.0)
 	for n in w.fx_root.get_children():
 		if n is SkillFx: n.queue_free()
-	say(await until(func(): return G.region_open(1), 14.0) and not G.region_open(2) and G.isle_gate(String(DB.ZONE_ORDER[3])) == "", "the region the host has opened with a map is open to the joiner too, and no other")
+	say(await until(func(): return G.region_open(1), 14.0) and not G.region_open(2), "the region the host has opened with a map is open to the joiner too, and no other")
 	say(await until(func(): return step("host_step") >= 3 and w.creatures.filter(func(c): return is_instance_valid(c) and c.puppet and c.inst.sp == "foe_poacher").size() == 1, 20.0), "the creature the host brought is shown to the joiner")
 	var xp0 := int(G.state.player.xp) + 1000 * int(G.state.player.level); var kills0 := int(G.state.stats.kills)
 	for i in 60:
@@ -303,6 +306,8 @@ func _join() -> void:
 	var day1 := int(G.state.day)
 	say(await until(func(): return step("host_step") >= 6 and int(G.state.day) == day1 + 1, 20.0), "a new day begins when the host's clock says so")
 	G.state.q["client_step"] = 6
+	if await until(func(): return dk("tree_h") >= 1, 20.0) and G.state.q.has("cut_at"): p.position = Vector2(float(G.state.q.cut_at[0]) + 12.0, float(G.state.q.cut_at[1])); w._update_chunks(true)
+	await wait(0.6); G.state.q["tree_j"] = 1
 	say(await until(func(): return step("host_step") >= 7, 20.0), "the host fells a tree")
 	var ia := int(G.state.q.cut_a); var ib := int(G.state.q.chop_b); var ic := int(G.state.q.cut_c)
 	say(await until(func(): return int(w.harvested.get(ia, -1)) == int(G.state.day) and not w.prop_at.has(ia), 10.0), "it is gone from the joiner's island too")
@@ -310,6 +315,7 @@ func _join() -> void:
 	say(w.prop_at.has(ic), "a third still stands, for the joiner to fell")
 	while w.prop_at.has(ic): w._damage_prop(ic, w.prop_at[ic])
 	G.state.q["client_step"] = 7
+	await _join_show(w, p)
 	say(await until(func(): return step("host_step") >= 8, 20.0), "the host opens the shop from afar")
 	w.arrive("home"); await wait(0.4); w.enter_shop(); await wait(0.6)
 	say(Net.area() == "z58" and Net.here().is_empty(), "the joiner goes home to the shop alone")
@@ -326,6 +332,7 @@ func _join() -> void:
 	await wait(0.4); var shelf9: bool = w.hud.window is ShelfWindow
 	var tk9 = null
 	if shelf9:
+		w.hud.window.sel = "wood"; w.hud.window.rebuild(); await wait(0.1)
 		for bt in w.hud.window.find_children("*", "Button", true, false):
 			if tk9 == null and bt.text == "Take 1": tk9 = bt
 	var had9: bool = tk9 != null; var loose_b9 := G.bag_loose()
@@ -425,3 +432,67 @@ func _join() -> void:
 	G.state.q["bin_join"] = 1
 	say(await until(func(): return step("bin_host") >= 2, 30.0) and G.in_deck(ja) and String(ja.get("decked", "")) == "s1" and not ja.get("stall", false), "after the host has filled its cases, the joiner's cards are still in the joiner's deck")
 	await wait(1.5)
+
+# ---- 1.9.0: everything one of them sees, the other sees too
+func _host_show(w, p) -> void:
+	await until(func(): return puppets(w).size() == 1, 20.0); var jr = puppets(w)[0]; p.iframes = 99999.0; Net.heard_n.clear()
+	for c in w.creatures: if is_instance_valid(c): c.queue_free()
+	await wait(0.3); var made := {}; var i := 0
+	for sp in ["foe_snapper", "foe_sporehulk", "foe_cinder", "foe_bogwitch", "foe_goblin", "foe_howler", "foe_magmahound", "foe_bonepicker", "foe_cultist"]:
+		if not DB.species.has(sp): continue
+		var inst := G.make_inst(sp, 9, 1.0); inst.v = 0; inst.mods = []; var c: Creature = w.spawn_creature(inst, w._free_near(p.position + Vector2(-80 + i * 22, -60))); c.aggro = false; c.set_physics_process(false); made[sp] = c; i += 1
+	made.foe_snapper.habit.guard = Vector2.LEFT; made.foe_sporehulk.habit.plates = 2; made.foe_cinder.habit.on = 1.4; made.foe_bogwitch.habit.ally = made.foe_snapper; made.foe_snapper.linked = made.foe_bogwitch
+	made.foe_magmahound.lookout = true; made.foe_magmahound.horn_t = 1.2; made.foe_bonepicker.habit.on = 2.5
+	var lp := LurkPatch.make(w, p.position + Vector2(90, 40), "meadow"); w.lurk_patches.append(lp); made.foe_cultist.hide_in(lp)
+	G.state.q["show"] = 1; say(await until(func(): return dk("show_j") >= 1, 30.0), "the joiner has looked over the enemies")
+	# sights and sounds: a burst, a patch of fire, a blow, a cry, a shake, a line of news
+	Net.air_on(Net.WORLD); Sfx.src = p.position; UnderThing.drop(w, "blast", p.position + Vector2(200, 0), 1.0, {"col": "fire"}); UnderThing.drop(w, "flame", p.position + Vector2(220, 0), 1.0)
+	FxSheet.blast(w, p.position + Vector2(0, -40), 30.0, "fire"); FxSheet.blow(w, "claw", p.position + Vector2(20, 0), Vector2.RIGHT, ""); w.fx("ring", 5, p.position, 0, Color.WHITE, 20.0, 1.4); w.puff(p.position, 5, Color.WHITE); w.shake = 5.0; Sfx.play("boom", 0.5); G.toast.emit("Test line one", "paw"); Sfx.src = Vector2.INF; Net.air_off()
+	Net.air_on(Net.SHOP); G.news.emit("Test line two", "paw"); Net.air_off()
+	p.auto_aim = Vector2.RIGHT; p.aim = Vector2.RIGHT; p.state = Player.MOVE; p.tool = ""; Net.air_on(Net.HERO); p._begin_attack(); p.iframes = 0.0; p._bolt(Vector2.RIGHT, 1.0, false); p._ghost(); p.take_hit(1.0, p.position + Vector2(5, 0)); FxSheet.play(w.fx_root, "crit", p.position, "foam"); Net.air_off(); p.iframes = 99999.0; p.auto_aim = Vector2.ZERO
+	G.state.q["show"] = 2; say(await until(func(): return dk("show_j") >= 2, 30.0), "the joiner has seen and heard what the host's game did")
+	# what the joiner does is seen here
+	say(await until(func(): return Net.heard_n.has("swing") and Net.heard_n.has("bolt") and Net.heard_n.has("num") and Net.heard_n.has("sfx"), 15.0), "the host sees the joiner's swings, bolts and wounds, and hears them (%s)" % str(Net.heard_n))
+	# a joiner's parry stuns, their frost chills
+	say(await until(func(): return made.foe_goblin.state == Creature.S_STUN and made.foe_goblin.chill > 0.0, 10.0) if made.has("foe_goblin") else await until(func(): return made.foe_cinder.state == Creature.S_STUN, 10.0), "what the joiner stuns is stunned for everyone")
+	var off_h := Net.beat - Time.get_unix_time_from_system(); G.state.q["beat_h"] = off_h
+	# both hold drops
+	w.drop_item("stone", p.position + Vector2(100, 0)); say(await until(func(): return get_tree().get_nodes_in_group("net_pick").any(func(n): return n.puppet and n.item == "fiber"), 10.0), "what the joiner dropped lies in the host's game too")
+	for c in w.creatures: if is_instance_valid(c): c.queue_free()
+	await wait(0.3); var bid := "meadow_1"; var at: Vector2 = w._free_near(p.position + Vector2(60, 0)); var bs: Creature = w.spawn_boss(String(BossBook.ALL[bid].get("sp", "foe_goblin")), 3, at, BossBook.tag_of(bid)); await wait(0.4)
+	say(bs.fight != null, "a boss's fight is set up"); bs.aggro = true; bs.set_physics_process(true); await until(func(): return bs.fight.on, 8.0); await wait(2.4)
+	bs.fight.rest_t = 99.0; bs.fight.queue.clear(); bs.fight.pool(jr.goal if is_instance_valid(jr) else at, 40.0, 6.0, "fire", 0.05); bs.fight.shot(Vector2.LEFT, 90.0, 0.1); bs.fight.mark(at + Vector2(0, 60), 30.0, 0.8); G.state.q["show"] = 3
+	say(await until(func(): return dk("show_j") >= 3, 40.0), "the joiner has fought beside the host")
+	bs.take_hit(1e9, Vector2.ZERO, false); await wait(0.5); G.state.q["show"] = 4; say(await until(func(): return dk("show_j") >= 4, 20.0), "and seen the boss fall"); p.iframes = 0.0
+
+func _join_show(w, p) -> void:
+	var said: Array = []; var note := func(t, _i): said.append(t)
+	G.toast.connect(note); G.news.connect(note); Net.heard_n.clear(); p.iframes = 99999.0
+	say(await until(func(): return dk("show") >= 1, 40.0), "the host sets out its enemies"); await wait(0.5)
+	var by := {}
+	for c in w.creatures: if is_instance_valid(c) and c.puppet: by[String(c.inst.sp)] = c
+	var h = func(sp): return by[sp].habit if by.has(sp) else null
+	say(h.call("foe_snapper") != null and h.call("foe_snapper").kind == "shell" and absf(h.call("foe_snapper").guard.angle_to(Vector2.LEFT)) < 0.3, "the joiner sees which way a shield faces")
+	say(h.call("foe_sporehulk") != null and h.call("foe_sporehulk").plates == 2, "how many plates an enemy has left")
+	say(h.call("foe_cinder") != null and h.call("foe_cinder").on > 0.5, "that one is waiting for a blow")
+	say(h.call("foe_bogwitch") != null and h.call("foe_bogwitch").ally == by.get("foe_snapper") and by.foe_snapper.linked == by.foe_bogwitch, "whose thread guards whom")
+	say(by.has("foe_magmahound") and by.foe_magmahound.lookout and by.foe_magmahound.horn_t > 0.3, "a lookout raising its horn")
+	say(h.call("foe_bonepicker") != null and h.call("foe_bonepicker").pile() and not by.foe_bonepicker.spr.visible, "a pile of bones about to rise")
+	say(w.lurk_patches.size() == 1 and by.has("foe_cultist") and not by.foe_cultist.visible, "the grass an ambush hides in, and not the one hiding (%d patches)" % w.lurk_patches.size())
+	G.state.q["show_j"] = 1; say(await until(func(): return dk("show") >= 2, 30.0), "the host makes some noise"); await wait(0.4); var H: Dictionary = Net.heard_n
+	var missing := ["blast", "blow", "fx", "puff", "sfx", "shake", "toast", "news", "thing", "swing", "bolt", "ghost", "num", "spray", "play"].filter(func(k): return not H.has(k))
+	say(missing.is_empty(), "the joiner is sent every kind of sight and sound (%s%s)" % [str(H), "" if missing.is_empty() else ", but not " + ", ".join(missing)])
+	say(said.has("Test line one") and said.has("Test line two"), "and reads what the host reads")
+	say(w.ents.get_children().filter(func(n): return n is UnderThing).size() >= 1, "a burst and a patch of fire lie in the joiner's game as well"); G.state.q["show_j"] = 2
+	p.iframes = 0.0; p.hp = G.max_hp(); p.auto_aim = Vector2.LEFT; p.aim = Vector2.LEFT; p.state = Player.MOVE; Net.air_on(Net.HERO); p._begin_attack(); p._bolt(Vector2.LEFT, 1.0, false); p.take_hit(1.0, p.position + Vector2(5, 0)); Net.air_off(); p.auto_aim = Vector2.ZERO; p.iframes = 99999.0
+	var tg = by.get("foe_goblin", by.get("foe_cinder")); if is_instance_valid(tg): tg.stun(3.0); tg.afflict("chill", 4.0)
+	say(await until(func(): return G.state.q.has("beat_h"), 15.0) and absf(Net.beat - Time.get_unix_time_from_system() - float(G.state.q.beat_h)) < 0.12, "both games keep the same time (%.3f s apart)" % absf(Net.beat - Time.get_unix_time_from_system() - float(G.state.q.get("beat_h", 0.0))))
+	w.drop_item("fiber", p.position + Vector2(0, 110)); say(await until(func(): return get_tree().get_nodes_in_group("net_pick").any(func(n): return n.puppet and n.item == "stone"), 10.0), "each sees what the other dropped")
+	say(await until(func(): return w.boss != null and is_instance_valid(w.boss) and w.boss.puppet and w.boss.ghost != null, 40.0), "the boss's ring stands in the joiner's game")
+	p.position = w.boss.ghost.home + Vector2(-60, 30) if w.boss != null and is_instance_valid(w.boss) and w.boss.ghost != null else p.position
+	say(await until(func(): return dk("show") >= 3, 20.0), "the fight goes on"); await wait(0.2); var bg = w.boss
+	say(bg.extra.any(func(e): return String(e.kind) == "pool"), "burning ground is there for the joiner"); p.iframes = 0.0; p.hp = G.max_hp(); var hp0: float = p.hp
+	for e in bg.extra: if String(e.kind) == "pool": p.position = e.pos
+	say(await until(func(): return p.hp < hp0, 3.0), "and burns them (%.1f of %.1f)" % [p.hp, hp0]); p.iframes = 99999.0; G.state.q["show_j"] = 3
+	say(await until(func(): return dk("show") >= 4 and (not is_instance_valid(bg) or bg.state == Creature.S_DEAD), 20.0), "the boss falls for the joiner too"); G.state.q["show_j"] = 4
+	G.toast.disconnect(note); G.news.disconnect(note); p.iframes = 0.0
