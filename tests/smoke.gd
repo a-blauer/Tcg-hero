@@ -4,6 +4,11 @@ var main
 var n := 0
 var fails := 0
 
+func know_plans() -> void:
+	## 1.7.0: these tests were written before a boss carried the plans for a thing: they start knowing how to make everything. (_unlock71 and _bosses171 look at the plans themselves.)
+	var un := []
+	for id in BossBook.ALL: un.append_array(BossBook.ALL[id].gives)
+	G.state["unlocks"] = un; G.state["plans17"] = true
 const STRETCH := ["sun_cobra", "gem_serpent", "archive_serpent", "sea_serpent"]      # 1.7.0: they lie stretched out while they move, longer than the box their picture keeps (cards are framed by it)
 
 func shots_dir() -> String:
@@ -133,7 +138,7 @@ func _ready() -> void:
 		if a.begins_with("--seed="): sd = int(a.split("=")[1])
 	mark("start: title and new game")
 	var t0 := Time.get_ticks_msec()
-	G.new_game("Larkspur", biome, sd, 2); var bag0: Dictionary = G.bag().items.duplicate(); var stock0: Dictionary = G.state.items.duplicate(); var made0: Array = []; main.start_game(true)
+	G.new_game("Larkspur", biome, sd, 2); know_plans(); var bag0: Dictionary = G.bag().items.duplicate(); var stock0: Dictionary = G.state.items.duplicate(); var made0: Array = []; main.start_game(true)
 	while main.world == null or main.world.player == null: await get_tree().process_frame
 	for b0 in G.state.buildings: made0.append(String(b0.type))
 	check(bag0 == {"potion": 2} and stock0.is_empty() and int(G.state.gold) == 60 and not made0.has("card_press") and made0.has("town_hall") and made0.has("market_stall") and not " ".join(DB.INTRO).to_lower().contains("press") and String(DB.JOURNAL[0][2]).contains("cut trees for wood"),
@@ -1055,7 +1060,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170"]
+const TAIL := ["_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -1811,7 +1816,7 @@ func _quickfix() -> void:
 	w.leave(); w.arrive(String(ord[0])); await wait(0.3); var pl9 = w.player; pl9.iframes = 999.0
 	var bz = w.spawn_creature(bi0, pl9.position + Vector2(90, 0)); await wait(0.1)
 	var foe_ref := G.make_inst(String(DB.foes_by_biome[ord[0]][0]), G.level_of(ord[0]), 1.0)
-	check(is_equal_approx(bz.max_hp, DB.BOSS_HP * (1.0 + 0.45 * (G.level_of(ord[0]) - 1)) * G.challenge_hp()) and bz.max_hp < G.c_hp(foe_ref) * 25.0 and bz.atk < G.c_atk(foe_ref) * 4.0, "an island's boss is sized to its island: %d health and %d a blow, where the enemies there have %d and %d" % [int(bz.max_hp), int(bz.atk), int(G.c_hp(foe_ref)), int(G.c_atk(foe_ref))])
+	check(is_equal_approx(bz.max_hp, DB.BOSS_HP * float(BossBook.HEALTH[2]) * (1.0 + 0.45 * (G.level_of(ord[0]) - 1)) * G.challenge_hp()) and bz.max_hp < G.c_hp(foe_ref) * 25.0 and bz.atk < G.c_atk(foe_ref) * 4.0, "an island's boss is sized to its island: %d health and %d a blow, where the enemies there have %d and %d" % [int(bz.max_hp), int(bz.atk), int(G.c_hp(foe_ref)), int(G.c_atk(foe_ref))])
 	var h0z: float = bz.hp; bz.take_hit(100.0, Vector2.ZERO, false); var guarded_dmg: float = h0z - bz.hp
 	bz.winded = 1.0; h0z = bz.hp; bz.take_hit(100.0, Vector2.ZERO, false); var open_dmg: float = h0z - bz.hp; bz.winded = 0.0
 	check(is_equal_approx(guarded_dmg, 100.0) and open_dmg > 130.0, "a boss takes a blow in full; while it is stunned every blow tells (%d against %d)" % [int(guarded_dmg), int(open_dmg)])
@@ -3552,13 +3557,13 @@ func _continent() -> void:
 	for q in w.pois:
 		if q.kind == "rare" and String(q.name) == "Old Bristleback": rare_q = q
 	if rare_q != null:
-		G.state.poi.erase("rare%s" % str(rare_q.id)); rare_q["out"] = false
+		G.state.poi.erase("beast_meadow"); rare_q["out"] = false
 		p.position = w._free_near(Vector2(rare_q.tx * 16 + 8, rare_q.ty * 16 + 90)); w._update_chunks(true); await wait(1.0)
 		var beast = w.boss
-		check(beast != null and is_instance_valid(beast) and G.inst_name(beast.inst) == "Old Bristleback" and int(beast.inst.lvl) == G.level_of(z0) + 2, "a named beast keeps its own lair: %s, two levels above its zone" % (G.inst_name(beast.inst) if beast != null and is_instance_valid(beast) else "nothing came"))
+		check(beast != null and is_instance_valid(beast) and G.inst_name(beast.inst) == "Old Bristleback" and int(beast.inst.lvl) == G.level_of(z0) + 1 and beast.fight != null, "a great beast keeps its own lair: %s, a level above its zone" % (G.inst_name(beast.inst) if beast != null and is_instance_valid(beast) else "nothing came"))
 		if beast != null and is_instance_valid(beast):
 			beast.set_physics_process(false); beast.take_hit(1e9, Vector2.ZERO, false); await wait(1.0)
-			check(w.poi_day("rare%s" % str(rare_q.id)) == int(G.state.day) and not rare_q.get("out", true), "beaten, its lair stands empty for three days")
+			check(w.poi_day("beast_meadow") == int(G.state.day) and not rare_q.get("out", true), "beaten, its lair stands empty for three days")
 	else: check(false, "Old Bristleback has a lair in the Elderwood")
 	# hidden chests
 	_clear_wild(w); var best_c = null; var plain_c = null
@@ -4856,8 +4861,8 @@ func _boss68() -> void:
 		for i_bs in 80:
 			await wait(0.05)
 			if not bo.extra.is_empty() or bo.atk_kind in DB.SIG_KINDS: saw = true
-			if saw and bo.state == Creature.S_RECOVER: break
-		check(saw, "it uses its own move (%s)" % String(DB.BOSS_SIG[String(bo.inst.sp)][1]))
+			if saw and bo.fight != null and bo.fight.on: break
+		check(saw and bo.fight != null and bo.fight.on, "it fights by the script written for it (%s)" % String(bo.inst.get("title", "")))
 		bo.take_hit(bo.max_hp * 50.0, Vector2.ZERO, true); await wait(0.8)
 		check((G.state.get("routes", []) as Array).has(zb) and G.state.relics.has(zb) and not ar.get("out", false), "beaten on its own ground, it counts, and its relic is yours there and then")
 	G.state["routes"] = keep_routes; G.state.relics = keep_rel; G.recalc()
@@ -4914,19 +4919,22 @@ func _kit70() -> void:
 func _unlock71() -> void:
 	# ---- 0.71.0: bosses drop the plans for machines and benches; the map shows each boss and what it gives (suffix _un) ----
 	var w: World = main.world; var keep_un = G.state.get("unlocks", []).duplicate(); var keep_hall: int = int(G.state.hall_level); var keep_b: Array = G.state.buildings.duplicate()
-	var all_ids := {}; var real := true
-	for b_un in DB.BOSS_UNLOCK:
-		for id_un in DB.BOSS_UNLOCK[b_un]:
+	var all_ids := {}; var real := true; var twice := []
+	for b_un in BossBook.ALL:
+		for id_un in BossBook.ALL[b_un].gives:
+			if all_ids.has(id_un): twice.append(id_un)
 			all_ids[id_un] = true
-			if not DB.BUILDINGS.has(id_un): real = false
+			if Plans.name_of(String(id_un)) == String(id_un) or Plans.says(String(id_un)) == "" or Plans.icon_of(String(id_un)) == null: real = false
 	var basics_free := true
 	for id_un in ["town_hall", "card_press", "card_cutter", "paper_mill", "ink_vat", "market_stall"]:
 		if G.unlock_zone(id_un) != "": basics_free = false
-	var two_each := DB.BOSS_UNLOCK.keys().all(func(bu): return (DB.BOSS_UNLOCK[bu] as Array).size() + (1 if G.crossing_of_boss(String(bu)) >= 0 else 0) >= 2)
-	check(real and all_ids.size() == 22 and DB.BOSS_UNLOCK.size() == 12 and basics_free and two_each, "each of the twelve bosses carries the plans for two things or more (22 to build, and the three ways over the barriers); the basic stations of card production are not among them")
+	var lines_un := true                                              # every better machine of the card line, both better versions of the rest, every grade of gear and of tools has a boss that carries it
+	for t_un in DB.MODELS: for n_un in range(maxi(2, G.first_model(String(t_un)) + 1), 6): if Plans.from(Plans.model_plan(String(t_un), n_un)) == "": lines_un = false; print("no boss has ", t_un, " ", n_un)
+	for p_un in ["kit:2", "kit:3", "gear:2", "gear:3", "gear:4", "gear:5", "gear:6", "tools:1", "tools:2", "tools:3", "cross:2", "cross:5", "cross:8"]: if Plans.from(p_un) == "": lines_un = false
+	check(real and twice.is_empty() and BossBook.ALL.size() == 36 and BossBook.ALL.values().all(func(q): return not (q.gives as Array).is_empty()) and basics_free and lines_un, "each of the thirty-six bosses carries plans of its own, and between them they carry every one (%d plans, twice: %s); the basic stations are not among them" % [all_ids.size(), str(twice)])
 	G.state.buildings = G.state.buildings.filter(func(b): return String(b.type) != "sleeve_cutter"); G.state["unlocks"] = []; G.state.hall_level = 9
-	var why_un: String = G.build_lock("sleeve_cutter"); var got_un: Array = G.boss_unlocks("forest"); var again_un: Array = G.boss_unlocks("forest")
-	check(why_un == "Beat The Hollow Stag" and got_un.size() == (DB.BOSS_UNLOCK.forest as Array).size() and again_un.is_empty() and G.build_lock("sleeve_cutter") == "" and G.build_lock("trade_counter").begins_with("Beat "), "a Sleeve Cutter cannot be built at any shop level until the Hollow Stag is beaten; then it can (%s)" % why_un)
+	var why_un: String = G.build_lock("sleeve_cutter"); var got_un: Array = Plans.learn("forest_2"); var again_un: Array = Plans.learn("forest_2")
+	check(why_un == "Beat The Broodmother" and got_un == BossBook.ALL.forest_2.gives and again_un.is_empty() and G.build_lock("sleeve_cutter") == "" and G.build_lock("trade_counter").begins_with("Beat "), "a Sleeve Cutter cannot be built at any shop level until the Broodmother is beaten; then it can (%s)" % why_un)
 	G.state.hall_level = 1; var lv_lock: String = G.build_lock("storehouse")
 	check(lv_lock == "Shop level 2", "what no boss carries is still opened by shop level (%s)" % lv_lock)
 	G.state.erase("unlocks"); G.state.hall_level = 3; var day_k: int = int(G.state.day); G.state.day = 20; G._old_unlocks(); G.state.day = day_k
@@ -4944,12 +4952,12 @@ func _unlock71() -> void:
 	main.hud.open_menu("Map"); await wait(0.4); var tabs_un := []
 	for bt in main.hud.window.find_children("*", "Button", true, false):
 		if String(bt.theme_type_variation) == "Pill": tabs_un.append(String(bt.text))
-	main.hud.window.map_region = 0; main.hud.window.map_boss = String(w.order[2]); main.hud.window.rebuild(); await settle(main.hud.window, 0.6); fit("the Map page with a region boss picked")
+	main.hud.window.map_region = 0; main.hud.window.map_boss = String(w.order[2]) + "_3"; main.hud.window.rebuild(); await settle(main.hud.window, 0.6); fit("the Map page with a region boss picked")
 	G.state["charts"] = [1, 2, 3]; main.hud.window.map_region = -2; main.hud.window.map_boss = ""; main.hud.window.rebuild(); await settle(main.hud.window, 0.4); fit("the Map page with every region charted")      # 0.90.0: five tabs, in rows
-	G.state["charts"] = [1]; main.hud.window.map_region = 0; main.hud.window.map_boss = String(w.order[2]); main.hud.window.rebuild(); await settle(main.hud.window, 0.4)
+	G.state["charts"] = [1]; main.hud.window.map_region = 0; main.hud.window.map_boss = String(w.order[2]) + "_3"; main.hud.window.rebuild(); await settle(main.hud.window, 0.4)
 	var said := ""
 	for lb in main.hud.window.find_children("*", "Label", true, false): said += String(lb.text) + " | "
-	check(tabs_un == ["Here", "Greenlands", "Tidelands"] and said.contains(String(DB.ISLE_BOSS_NAME[String(w.order[2])])) and said.contains("Plans: Pack Sealer. And the plans for a Rope Bridge, to cross the Wide River."), "the map has a tab for each region you can reach and no other, and a boss's mark opens what it is and what it gives (%s)" % ", ".join(tabs_un))
+	check(tabs_un == ["Here", "Greenlands", "Tidelands"] and said.contains(String(BossBook.ALL[String(w.order[2]) + "_3"].name)) and said.contains("Iron Hand Press") and said.contains("Rope Bridge"), "the map has a tab for each region you can reach and no other, and a boss's mark opens what it is and what it gives (%s)" % ", ".join(tabs_un))
 	main.hud.window.map_region = -2; main.hud.window.map_boss = ""; main.hud.close_window(); G.state["charts"] = keep_ch
 	for zb_un in keep_fd: G.town(zb_un)["found"] = keep_fd[zb_un]
 
@@ -5660,11 +5668,11 @@ func _fix79() -> void:
 	G.market()["front"] = ["board"]; var g0 := int(G.state.gold); G._retire_signs()
 	check(int(G.state.gold) - g0 == Coin.q(int(DB.STOREFRONT["board"].cost.gold)) and not (G.market().front as Array).has("board"), "an old Sandwich Board is taken down for the %s gold it cost (given back %s)" % [Coin.s(int(DB.STOREFRONT["board"].cost.gold)), Coin.s(int(G.state.gold) - g0)])
 	G.state.gold = keep_gold; G.market()["front"] = keep_front
-	# a save that beat the Slime King before he carried the Smelter plans is given them
-	var un_fx: Array = keep_un.duplicate(); un_fx.erase("smelter"); G.state["unlocks"] = un_fx; var rt_fx: Array = keep_routes.duplicate()
+	# a save that beat the Slime King before he carried the Alchemy Bench plans is given them
+	var un_fx: Array = keep_un.duplicate(); un_fx.erase("alchemist"); G.state["unlocks"] = un_fx; var rt_fx: Array = keep_routes.duplicate()
 	if not rt_fx.has("meadow"): rt_fx.append("meadow")
-	G.state["routes"] = rt_fx; var locked_fx: bool = not (G.state.unlocks as Array).has("smelter"); G._old_unlocks()
-	check(locked_fx and (G.state.unlocks as Array).has("smelter"), "a save that beat the Slime King before 0.76.0 is given the Smelter plans when it loads")
+	G.state["routes"] = rt_fx; var locked_fx: bool = not (G.state.unlocks as Array).has("alchemist"); G._old_unlocks()
+	check(locked_fx and (G.state.unlocks as Array).has("alchemist"), "a save that beat the Slime King before 0.76.0 is given the Alchemy Bench plans when it loads")
 	G.state["unlocks"] = keep_un; G.state["routes"] = keep_routes
 	# the first of a kind of weapon is for sale at the smith
 	var kind_fx := ""
@@ -6744,6 +6752,7 @@ func _roads88() -> void:
 			for x in range(0, World.N, 16): w._need(x, y)
 		var is_road := func(t: Vector2i) -> bool:
 			if not zr.has_point(t): return false
+			if w.on_ring(t): return true                          # 1.7.0: a road stops at a boss's floor, and goes on from it
 			var gg: int = w.ground[t.y * World.N + t.x]; return (gg == w.gi.path or gg == w.gi.bridge) and w.plan_hit(t, ["road"])
 		var seen := {}; var q2: Array[Vector2i] = []; var c0: Vector2i = w.centers[b_rd]
 		for dy in range(-3, 4):
@@ -11087,6 +11096,63 @@ func _host160() -> void:
 	check(out_n == 1 and old_d == [0, int(a3.uid), int(a2.uid), int(a4.uid), 0], "an older save's deck with three rarities of one creature keeps the best two (%s)" % str(old_d))
 	for c in [a1, a2, a3, a4]: G.state.cards.erase(c)
 	G.state.erase("host"); G.state.erase("host_next"); G.state["event_day"] = -99; G.state.time = tk; G.state.day = dk; G.state["rep"] = rep_k; G.state.player["deck"] = deck_k; G.deck_sync(); G.state["tour_best"] = best_k; w.town.snack_roll = -1.0
+
+func _bosses171() -> void:
+	# ---- 1.7.0: thirty-six bosses, each with a fight written for it, a floor to fight on and plans to carry (suffix _bo) ----
+	var w: World = main.world; var p = w.player; var hud = main.hud; hud.close_window(false); var keep_un: Array = (G.state.get("unlocks", []) as Array).duplicate(); var keep_b: Array = G.state.buildings.duplicate(true); var keep_hp: float = p.hp
+	var plain := []; var long_bo := []; var lost_bo := []; var cluttered := []; var twins := {}
+	for id in BossBook.ALL:
+		var pg := BossBook.page(id); var f := Fights.of(id); var kind_bo := (f.get_script() as Script).get_instance_id()
+		if (f.get_script() as Script).get_base_script() == null or twins.has(kind_bo): plain.append(id)
+		twins[kind_bo] = true
+		if String(pg.how).length() > 90 or String(pg.title).length() > 40 or BossBook.by_tag(BossBook.tag_of(id)) != id: long_bo.append(id)
+		var t: Vector2i = w.boss_spot(id)
+		if t.x < 0: lost_bo.append(id)
+	check(plain.is_empty() and long_bo.is_empty() and lost_bo.is_empty(), "each of the thirty-six bosses has a fight of its own, a line on how it goes, and a place on the map (no fight: %s; too long: %s; nowhere: %s)" % [str(plain), str(long_bo), str(lost_bo)])
+	if not w.zone.is_empty(): w.leave()
+	w.arrive("meadow"); w.spawn_t = 9999.0
+	for id in BossBook.ALL:
+		var pg := BossBook.page(id); if int(pg.rank) == 3 and G.has_dungeon(String(pg.zone)): continue
+		var t: Vector2i = w.boss_spot(id); var hw := float(pg.get("rx", 200.0)) / 16.0; var hh := float(pg.get("ry", 136.0)) / 16.0; var n := 0; p.position = Vector2(t) * 16.0; w._update_chunks(true); await wait(0.1)
+		for y in range(-int(hh), int(hh) + 1):
+			for x in range(-int(hw), int(hw) + 1):
+				if Vector2(x / hw, y / hh).length() < 0.9 and w.blocked(Vector2(t.x + x, t.y + y) * 16.0 + Vector2(8, 8)): n += 1
+		if n > 2: cluttered.append("%s %d" % [id, n])
+	check(cluttered.is_empty(), "nothing solid stands on any boss's floor (%s)" % str(cluttered))
+	for cc in w.creatures: if is_instance_valid(cc): cc.queue_free()
+	w.creatures.clear(); w.boss = null; w.arrive("meadow"); w.spawn_t = 9999.0; await wait(0.2)
+	# one fight, from the first step onto the floor to the plans in hand
+	G.state["unlocks"] = []; G.state["kits"] = {}; p.hp = G.max_hp(); var spot := (Vector2(w.boss_spot("meadow_2")) + Vector2(0.5, 0.5)) * 16.0; G.state.poi.erase("beast_meadow"); p.position = spot + Vector2(0, 175); w._update_chunks(true); p.iframes = 9999.0
+	for q in w.pois: if String(q.kind) == "rare": q["out"] = false
+	await until(func(): return w.boss != null and is_instance_valid(w.boss), 6.0); var bo = w.boss; var up: bool = bo != null and is_instance_valid(bo) and bo.fight != null and String(bo.inst.get("title", "")) == "Old Bristleback"
+	check(up, "walk up to the lair and Old Bristleback is home")
+	if up:
+		var full: float = bo.hp; bo.take_hit(20.0, Vector2.RIGHT, false); check(is_equal_approx(bo.hp, full) and not bo.fight.on, "nothing hurts it from outside, before the fight begins")
+		var by = w.spawn_creature(G.make_inst("foe_poacher", 1, 1.0), spot + Vector2(40, 20)); p.position = spot + Vector2(0, 60); await until(func(): return bo.fight.on, 4.0); check(bo.fight.on and not bo.fight.posts.is_empty() and not bo.fight.ring_fx.is_empty(), "step onto the floor and the ring closes, with boulders standing in it")
+		await until(func(): return bo.fight.intro <= 0.0, 5.0); p.position = spot + Vector2(0, bo.fight.ry + 8.0); await wait(0.15); check(bo.fight.inside(p.position, 0.98), "and there is no walking out of it")
+		await wait(1.2); check(not is_instance_valid(by) or (not by.aggro and not bo.fight.inside(by.position, 1.0)), "everyone else gets out of the ring and watches")
+		p.position = spot + Vector2(0, 50); await until(func(): return bo.fight.busy, 6.0); var marks_bo := false; for i in 60: await wait(0.05); if bo.extra.any(func(e): return not String(e.kind) in ["post", "ringline"]): marks_bo = true; break
+		check(marks_bo, "it says what it is about to do on the ground (%s)" % bo.fight.last)
+		for i in 40: bo.take_hit(bo.max_hp * 0.05, Vector2.RIGHT, false)
+		check(is_equal_approx(bo.hp, bo.max_hp * 0.5), "however hard it is struck it stops at the point where it is roused"); await wait(0.2); check(bo.fight.phase == 2, "and the fight changes there")
+		bo.fight.daze(2.0); check(bo.winded > 0.0 and bo.fight.gets_through(Vector2.RIGHT) == 1.0, "knocked silly, it is wide open"); var stood: Array = bo.fight.posts.map(func(o): return o.node); p.position = bo.position + Vector2(0, 30); bo.take_hit(bo.max_hp * 50.0, Vector2.ZERO, false); await wait(0.6)
+		check(stood.all(func(n): return not is_instance_valid(n)), "beaten, the ring opens and what stood in it is gone")
+		await until(func(): return Plans.known("gear:2"), 18.0); check(Plans.known("gear:2") and Plans.beaten("meadow_2") and not Plans.beaten("meadow_1") and Plans.due().is_empty(), "it drops the plans it carried, and they are learned when picked up")
+	# a better machine: the plans, then the machine, then its place
+	w.arrive("home"); w.enter_shop(false); await wait(0.2); var mill = null
+	for b in G.state.buildings: if String(b.type) == "paper_mill": mill = b
+	if mill != null:
+		mill.lvl = 1; var no_plans: bool = Plans.why("paper_mill", 2) != "" and not G.fit_model(mill) and Plans.upgrades().filter(func(u): return u[0] == "paper_mill").is_empty(); G.state.unlocks.append("model:paper_mill:2"); G.state.gold = 500000
+		for k in Plans.cost("paper_mill", 2): if k != "gold": G.state.items[k] = 99
+		var listed: bool = not Plans.upgrades().filter(func(u): return u[0] == "paper_mill" and u[1] == 2).is_empty(); var made: bool = Plans.make("paper_mill", 2); var held := int(Plans.kits().get("paper_mill:2", 0)); var before := int(mill.lvl); var put: bool = Plans.fit(mill, 2)
+		check(no_plans and listed and made and held == 1 and before == 1 and put and int(mill.lvl) == 2 and Plans.kits().is_empty(), "an Oak Vat can't be built without its plans; with them it is built, waits, and takes the Washtub's place when it is put there")
+		mill.lvl = 1; G.state.unlocks = ["model:paper_mill:2"]; hud.open_decor() if hud.has_method("open_decor") else null; await wait(0.3)
+		if hud.decor != null and is_instance_valid(hud.decor):
+			hud.decor.set_tab("stations"); await wait(0.2); hud.decor.stations.explain_up("paper_mill", 2); await settle(hud.decor, 0.2); fit("the build menu's card for a better machine"); hud.decor.pick_up("paper_mill", 2); check(hud.decor.fitting == ["paper_mill", 2] and hud.decor.fits(mill), "in the build menu it is made and held, and the old vat is marked"); hud.decor.close(); await wait(0.2)
+	# an old save keeps what it could already do
+	G.state["unlocks"] = ["smelter"]; G.state.erase("plans17"); var day_bo := int(G.state.day); G.state.day = 20; var lv_bo := int(G.state.player.level); G.state.player.level = 10; Plans.carry_over(); G.state.day = day_bo; G.state.player.level = lv_bo
+	check(Plans.known("gear:4") and not Plans.known("gear:6") and Plans.known("smelter"), "a save from before the plans keeps every grade its hero was already good enough for")
+	G.state["unlocks"] = keep_un; G.state["plans17"] = true; G.state["kits"] = {}; G.state.buildings = keep_b; p.iframes = 0.0; p.hp = keep_hp; w.spawn_t = 0.0
 
 func _new170() -> void:
 	# an enemy's reach does not follow the size of its picture

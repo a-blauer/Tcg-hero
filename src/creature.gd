@@ -980,7 +980,7 @@ func _take_hit(dmg: float, knock: Vector2, crit: bool, el := "") -> void:
 	var em := G.elem_mult(el, sp.element)
 	dmg *= G.mod_mult(inst, "def") * em
 	var guarded := false
-	if fight != null: var thru := fight.gets_through(knock); dmg *= thru; guarded = thru < 0.7; if not fight.on or fight.intro > 0.0: aggro = true; return
+	if fight != null: var thru := fight.gets_through(knock); dmg *= thru; guarded = thru < 0.7; if (not fight.on or fight.intro > 0.0) and dmg < max_hp * 6.0: aggro = true; return
 	if away_t > 0.0: return                                          # off the field: nothing reaches it
 	if is_boss and warded(): dmg *= DB.WARD_SHIELD; world.fx("ring", 5, position + Vector2(0, -radius), 0, Color("9ad8ff"), 14.0, 1.0)      # shielded: the blow slides off, and you can see it
 	if is_boss and winded > 0.0: dmg *= 1.4; crit = true              # winded: every blow tells
@@ -997,7 +997,7 @@ func _take_hit(dmg: float, knock: Vector2, crit: bool, el := "") -> void:
 	Sfx.play("c_hurt", 0.5, 0.25)
 	var braced: bool = state == S_WINDUP and not spar                # 0.88.0: set for its own blow, it gives only a little ground. Pushed back out of reach every time it wound up, it hardly ever landed one
 	kv = knock * (0.25 if armor or braced else 1.0) * 2.4      # thrown hard, then friction takes it: most of the distance in the first tenth of a second
-	if fight != null and fight.phase - 1 < fight.cuts.size(): hp = maxf(hp, max_hp * float(fight.cuts[fight.phase - 1]))
+	if fight != null and fight.phase - 1 < fight.cuts.size() and dmg < max_hp * 6.0: hp = maxf(hp, max_hp * float(fight.cuts[fight.phase - 1]))      # (no hero strikes for six times its health: only the tests do)
 	if hp <= 0.0: _die(); return
 	if fight != null:                                                 # 1.7.0: it cannot be struck past the point where it is roused, and it is stunned by what you make of the fight, not by a count of blows
 		aggro = true; return

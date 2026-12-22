@@ -60,6 +60,7 @@ static func lay(w: World) -> void:
 	ms = Time.get_ticks_msec() - t0
 	if bake and OS.get_cmdline_user_args().has("--bake-roads"):
 		var f := FileAccess.open(PATH, FileAccess.WRITE); f.store_string(JSON.stringify(fresh, "", false)); f.close(); baked = fresh.duplicate(true)
+		if not misses.is_empty(): print("RoadNet: missed ", misses)
 		print("RoadNet: routed and wrote ", PATH, " in ", ms, " ms")
 
 static func _lay(w: World, b: String, rd: Dictionary) -> void:
@@ -530,7 +531,8 @@ class Grid extends RefCounted:
 			if ar.x <= 0.0 and own != t and w._land(Vector2i(own)) and not w.plan_wet(Vector2i(own)) and not w.solid_extra.has(int(own.y) * World.N + int(own.x)) and own.distance_to(t) < C * 4.0 and _free(own, t): t = own
 			if String(q.kind) == "boards": t = own                 # a footpath meets the boards where they end, even out over the water
 			var cells := _search(starts)
-			if cells.size() < 2: RoadNet.misses.append("%s: %s (no way found)" % [b, q.name]); continue
+			if cells.size() < 2 and near <= C * 1.5: continue      # 1.7.0: nothing to lay: it touches the network where it is
+			if cells.size() < 2: RoadNet.misses.append("%s: %s (no way found) at %s" % [b, q.name, str(q.t)]); continue
 			var from: Vector2 = t if ar.x <= 0.0 else mid(cells[0])
 			var cut := false
 			for c in cells:

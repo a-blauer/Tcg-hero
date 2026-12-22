@@ -471,10 +471,15 @@ static func _lair(w: World, b: String, t: Vector2i) -> void:
 	var A: Array = LAIRS[b]; var rx := 13; var ry := 9; w.rings.append([t, 12.6, 9.0, String(A[0]), "lair"]); w.plan_ell(t, rx + 3, ry + 3, "land"); w.plan_clear(t, rx + 3, ry + 3); w.plan_ell(t + Vector2i(1, 0), rx - 2, ry - 2, String(A[0])); w.plan_ell(t + Vector2i(-3, 1), rx - 4, ry - 3, String(A[0]))
 	var ring: Array = A[1]
 	for i in 15:
-		var a := TAU * i / 15.0; if absf(angle_difference(a, PI * 0.5)) < 0.35 or i % 5 == 4: continue
-		_put(w, String(ring[i % ring.size()]), t + Vector2i(roundi(cos(a) * (rx + 1)), roundi(sin(a) * (ry + 1))), 2)
+		var a := TAU * i / 15.0; if absf(angle_difference(a, PI * 0.5)) < 0.35 or absf(sin(a)) < 0.3 or i % 5 == 4 or (b == "fungal" and sin(a) > 0.0): continue      # open to the south, and at either end
+		var rq := t + Vector2i(roundi(cos(a) * (rx + 1)), roundi(sin(a) * (ry + 1)))
+		if w.village_rects.any(func(vr): return (vr as Rect2).grow(2.0).has_point(Vector2(rq))): continue      # a village next door keeps its own ground
+		_put(w, String(ring[i % ring.size()]), rq, 2)
 	var bits: Array = A[2]
-	for i in 7: _put(w, String(bits[i % bits.size()]), t + Vector2i(roundi(cos(i * 2.4 + 0.7) * (rx + 2)), roundi(sin(i * 2.4 + 0.7) * (ry + 2))), 1)
+	for i in 9:
+		if absf(sin(i * 2.4 + 0.7)) < 0.4 or (b == "fungal" and sin(i * 2.4 + 0.7) > 0.0): continue
+		var bt := t + Vector2i(roundi(cos(i * 2.4 + 0.7) * (rx + 2)), roundi(sin(i * 2.4 + 0.7) * (ry + 2)))
+		if not w.village_rects.any(func(vr): return (vr as Rect2).grow(2.0).has_point(Vector2(bt))): _put(w, String(bits[i % bits.size()]), bt, 1)
 
 static func _camp(w: World, b: String, c: Vector2i, t: Vector2i) -> void:
 	## The camp of a zone's folk, and the one way underground on its island. The mouth of their dungeon stands at the back; a palisade rings the camp, open only to the

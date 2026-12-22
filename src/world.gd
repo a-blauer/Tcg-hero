@@ -446,6 +446,7 @@ func generate(seed_: int) -> void:
 	# One continent, and the same one for everybody: the land is built by hand, so its shape does not turn on the save's seed. The seed still decides what
 	# chance strews over it: which trees stand where, where the chests are hidden.
 	order = DB.ZONE_ORDER.duplicate(); G.zone_order = order.duplicate()
+	dressed.clear(); dress_g.clear()                                 # the sites below are chosen on the bare land, whether this is the first game opened today or the third
 	pond_off.resize(ALLB.size()); pond_off.fill(0); haunts.clear()
 	for b in ZonePlan.ZONES:
 		if not ZonePlan.ZONES[b].get("ponds", true): pond_off[ALLB.find(b)] = 1
