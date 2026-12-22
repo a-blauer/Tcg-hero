@@ -794,6 +794,17 @@ func _ready() -> void:
 		for c in cs: c.queue_free()
 		w.creatures.clear(); var bs = w.spawn_creature(G.make_inst("boss_king_slime", 5, 1.0), p.position + Vector2(-90, -20)); await wait(0.4); bs.set_physics_process(false); bs._frame(7); await wait(0.2); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/e6.png" % F)
 		print("FOES done")
+	if only_has("levels171"):                                          # 1.7.0: the levels of whatever really turns up in each zone, walking about in it
+		p.iframes = 99999.0
+		for z in w.order:
+			w.leave(); w.arrive(z); var seen := {}; w.cam.position_smoothing_enabled = false
+			for k in 14:
+				var q := Vector2(w.centers[z]) + Vector2(cos(k * 2.4), sin(k * 2.4)) * (12.0 + k * 5.0); p.position = w._free_near(q * 16.0); p.iframes = 99999.0; w._update_chunks(true)
+				for s2 in 10: w._spawn_tick()
+				await wait(0.25)
+				for c in w.creatures: if is_instance_valid(c) and c.is_foe: var kk := "%s zone says %d, map zone %s" % [str(int(c.inst.lvl)), w.level_at(c.position), w.biome_at(c.position)]; seen[kk] = int(seen.get(kk, 0)) + 1
+			print("LEVELS ", z, " level ", G.level_of(z), " ", seen)
+		get_tree().quit(); return
 	if only_has("folk171"):                                            # 1.7.0: every zone's own enemies standing on their own ground, the zone's five side by side: at rest and striking (--zones=forest,coast for some)
 		var F := OS.get_environment("PEEK_DIR"); var zs: Array = w.order.duplicate()
 		for a in OS.get_cmdline_user_args(): if a.begins_with("--zones="): zs = Array(a.split("=")[1].split(","))

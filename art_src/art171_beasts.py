@@ -68,7 +68,7 @@ def quadf(o, back, st):
     if m and o.get('tail') != 'fire': [f.plate([(x + d - 2.4, hy - 1), (x + d * 1.3, hy - 4 - o.get('mh', 6) * (1 - abs(d) / 9)), (x + d + 2.4, hy - 1)], m, n=(0, -.3)) for d in (-6, -3, 0, 3, 6)]
     if m and o.get('tail') == 'fire': [flame(f, (x + d, hy - 3), 5.4, st) for d in (-4, 4, 0)]
     if back:
-        t = o.get('tail', 'whip'); f.ball((x, y - 2), B * .9, B * .9, c); t == 'fire' and flame(f, (x, y - 9), 6, st); t in ('whip', 'stub') and f.limb((x, y - 4), (x + 2 * st, y + 5), 1.8, 1, c); t == 'brush' and f.limb((x, y - 4), (x + 2 * st, y + 6), 2.6, 2.2, m)
+        t = o.get('tail', 'whip'); f.ball((x + st * .6, hy - 1), 4.8, 4.4, c); f.ball((x, y - 2), B * .9, B * .9, c); o.get('bones') and [f.line((x, y - 7 + i * 3), (x, y - 6 + i * 3), 'ink:1') for i in range(4)]; t == 'fire' and flame(f, (x, y - 9), 6, st); t in ('whip', 'stub') and f.limb((x, y - 4), (x + 2 * st, y + 5), 1.8, 1, c); t == 'brush' and f.limb((x, y - 4), (x + 2 * st, y + 6), 2.6, 2.2, m)
         [f.plate([(x + s * 1.6, hy - 1), (x + s * 5, hy - 4 - o.get('ear', 5)), (x + s * 6, hy)], c, n=(0, -.2)) for s in (-1, 1) if o.get('ear', 5)]
     else:
         [f.plate([(x + s * 1.6, hy - 2), (x + s * 5, hy - 5 - o.get('ear', 5)), (x + s * 6, hy)], c, n=(0, -.2)) for s in (-1, 1) if o.get('ear', 5)]
@@ -220,13 +220,13 @@ def birdf(o, back, st):
 def ghost(p, back=False, v=0):
     f = fig(); x, y = 32 + p['dx'], 30 + p['bob'] * 1.5 - p['up'] * 2; C = ['water:4', 'ice:1', 'ice:2', 'ice:3', 'foam:2']; w = p['sw'] * 2
     arm = lambda s, h: (f.limb((x + s * 3, y + 5), h, 3, 2, C), [f.line(h, (h[0] + 4, h[1] + d), 'foam:2', False) for d in (-2, 0, 2)])
-    if not v: arm(0, (x + 9 + p['hit'] * 8 - p['up'] * 8, y + 5 - p['up'] * 14 + p['hit']))
+    if not v: arm(0, (x + 9 + p['hit'] * 8 - p['up'] * 19, y + 5 - p['up'] * 13 + p['hit']))
     f.plate([(x - 8, y - 2), (x - 5, y - 9), (x + 1, y - 11), (x + 7, y - 8), (x + 9, y - 1), (x + 9, y + 12), (x + 6 - w, y + 22), (x + 3 - w, y + 16), (x - 1 - w, y + 25), (x - 4 - w, y + 17), (x - 9 - w * 1.4, y + 22), (x - 10, y + 10)], C, n=(-.05, -.1), curve=.85)
     [f.plate([(x + a - 1.6, y - 9 + abs(a) * .4), (x + a, y - 15 + abs(a) * .5), (x + a + 1.6, y - 9 + abs(a) * .4)], 'ice', n=(-.2, -.3)) for a in (-4, 0, 4)]
     if not back:
         for s in ((-1, 1) if v else (0, 1)): e = x + (s * 3.4 if v else 1 + s * 4.6); f.ball((e, y - 1), 2.0, 2.7 if not p['shut'] else .8, 'ink', edge=False); p['shut'] or f.px(e, y - 1, 'magic_blue:4')
         m = x + (0 if v else 3.4); f.ball((m, y + 5 + p['jaw'] * .5), 1.8, 1.4 + p['jaw'], 'ink', edge=False)
-    if not v: arm(1, (x + 11 + p['hit'] * 9 - p['up'] * 14, y + 8 - p['up'] * 17 - p['hit'] * 2))
+    if not v: arm(1, (x + 11 + p['hit'] * 9 + p['up'] * 2, y + 8 - p['up'] * 19 - p['hit'] * 2))
     else: [f.limb((x + s * 8, y + 5), (x + s * 13, y + 11), 2.6, 1.8, C) for s in (-1, 1)]
     return f.done()
 def prism(p, back=False, v=0):
@@ -249,18 +249,37 @@ def wisp(p, back=False, v=0):
 # ------------------------------------------------------------------ without legs, and the rest
 def snake(p, o):
     f = fig(); c = o['col']; x = 26 + p['dx']; h_ = o.get('rise', 16) + p['up'] * 4 - p['hit'] * 8; w = 0 if p['ph'] is None else (1.4, 0, -1.4, 0)[p['ph']]; r = o.get('r', 5.2); gy = G - 3
-    P_ = [(x - 20, gy - 1 + w * .6), (x - 14, gy - r * .5 - w), (x - 6, gy - r * .7 + w * .5), (x + 2, gy - r * .8), (x + 8, gy - r - 2), (x + 9 + p['hit'] * 4, gy - r - h_ * .55), (x + 12 + p['hit'] * 9 - p['up'] * 5, gy - r - h_)]; R = [r * .28, r * .62, r * .92, r, r * .96, r * .86, r * .76]
+    wv = lambda i: 0 if p['ph'] is None else 3.4 * math.sin(p['ph'] * math.pi / 2 - i * 1.5) - 1.6; P_ = [(x - 24, gy - 1 + min(0, wv(0))), (x - 16, gy - r * .5 + wv(1)), (x - 7, gy - r * .7 + wv(2)), (x + 2, gy - r * .8 + wv(3) * .6), (x + 8, gy - r - 2), (x + 9 + p['hit'] * 4, gy - r - h_ * .55), (x + 12 + p['hit'] * 9 - p['up'] * 5, gy - r - h_)]; R = [r * .28, r * .62, r * .92, r, r * .96, r * .86, r * .76]
     for i in range(len(P_) - 1): f.limb(P_[i], P_[i + 1], R[i], R[i + 1], c); o.get('belly') and i > 2 and f.limb((P_[i][0] + R[i] * .5, P_[i][1] + 1), (P_[i + 1][0] + R[i + 1] * .5, P_[i + 1][1] + 1), R[i] * .45, R[i + 1] * .45, o['belly'], edge=False)
     if o.get('fin'):
         for i in range(1, 6): q = P_[i]; n = P_[i + 1]; a = math.degrees(math.atan2(n[1] - q[1], n[0] - q[0])) - 90; t = pol(q, a, R[i] + 4.4); f.plate([pol(q, a - 50, R[i]), t, pol(q, a + 50, R[i])], o['fin'], n=(-.2, -.3))
     if o.get('spots'): [f.ball((P_[i][0] - 1, P_[i][1] - R[i] * .3), 1.7, 1.2, o['spots'], edge=False) for i in range(1, 6)]
-    if o.get('mound'): f.ball((x - 4, G - 1), 21, 5.6, 'desert', cut=lambda u, v: v < 1.4); [f.line((x - 18 + i * 9, G - 4 + i % 2), (x - 13 + i * 9, G - 5 + i % 2), 'desert:6') for i in range(4)]
+    if o.get('mound'): f.ball((x - 4, G - 1), 21, 5.6 if p['ph'] is None else 3.4, 'desert', cut=lambda u, v: v < 1.4); p['ph'] is None and [f.line((x - 18 + i * 9, G - 4 + i % 2), (x - 13 + i * 9, G - 5 + i % 2), 'desert:6') for i in range(4)]
     hx, hy = P_[-1]; hx += 2; j = p['jaw']; z = o.get('hz', 1.); f.limb((hx, hy + 2 + j * .4), (hx + 7 * z, hy + 3 + j * 1.3), 3.0 * z, 1.8 * z, o.get('belly', c), bias=-.1); j and (f.plate([(hx + 1, hy + 1), (hx + 9 * z, hy + 1), (hx + 7 * z, hy + 2 + j * 1.2)], ['ink:0', 'cloth_red:0', 'cloth_red:1', 'cloth_red:2', 'cloth_red:2'], edge=False), teeth(f, hx + 5, hx + 8 * z, hy + 1, 2, 2))
     f.ball((hx, hy), 5.4 * z, 4.6 * z, c); f.limb((hx + 2, hy), (hx + 8 * z, hy + 1), 3.6 * z, 2.2 * z, c, bias=.05); eye(f, hx + 2, hy - 1.6, o.get('eye', 'petal_yellow'), p); o.get('hood') and f.plate([(hx - 4, hy - 3), (hx - 8, hy - 8 - p['up'] * 3), (hx - 1, hy - 5)], o['hood'], n=(-.2, -.3)); o.get('horn') and f.limb((hx + 1, hy - 4), (hx - 1, hy - 8), 1.4, .5, 'marble'); return f.done()
 def snakef(o, back, st):
-    f = fig(); c = o['col']; r = o.get('r', 5.2); x = 32; y = G - 4; f.ball((x + st, y - 1), r * 2.6, r * .9, c); f.ball((x - st, y - r * .9), r * 1.8, r * .85, c); hy = y - r - o.get('rise', 16) * .8; f.limb((x, y - r), (x + st, hy), r * .95, r * .8, c); not back and o.get('belly') and f.limb((x, y - r), (x + st, hy + 3), r * .5, r * .42, o['belly'], edge=False); o.get('fin') and back and [f.plate([(x - 2, hy + 6 + i * 5), (x + st, hy + i * 5), (x + 2, hy + 6 + i * 5)], o['fin']) for i in range(3)]; f.ball((x + st, hy), r * 1.05, r * .92, c)
-    if o.get('mound'): f.ball((x, G - 1), 17, 5.4, 'desert', cut=lambda u, v: v < 1.4)
-    if not back: f.ball((x + st, hy + 2.4), r * .7, r * .5, o.get('belly', c), bias=.05); [eye(f, x + st + s * 3 - .5, hy - 1, o.get('eye', 'petal_yellow')) for s in (-1, 1)]; f.line((x + st - 2, hy + 3), (x + st + 2, hy + 3), 'ink:0')
+    """Coming on or going away: it slithers. The body is drawn out behind in long bends that change sides from one frame to the next, never coiled."""
+    f = fig(); c = o['col']; r = o.get('r', 5.2); x = 32; H = o.get('rise', 16) * .55; w = 7.5 * st
+    # down the ground from the far end to the near one: coming on, the tail is the far end; going away, the head is
+    B = [(x + w * math.sin(i * 1.35 + (0 if st > 0 else .25)) * (.35 + .65 * min(1, i / 2)), G - 38 + i * 6.8) for i in range(6)]
+    rad = [r * k for k in ((.3, .55, .78, .92, 1., 1.) if not back else (1., 1., .92, .78, .55, .28))]
+    def mk(q, k):
+        if o.get('fin'): f.plate([(q[0] - 2.4, q[1] + 2), (q[0] - .4, q[1] - 4.6 * k), (q[0] + 2.4, q[1] + 2)], o['fin'], n=(-.1, -.2))
+        elif o.get('spots'): f.plate([(q[0] - 3 * k, q[1]), (q[0], q[1] - 2 * k), (q[0] + 3 * k, q[1]), (q[0], q[1] + 2 * k)], o['spots'], edge=False)
+    def head(q, hy):
+        if o.get('fin'): [f.plate([(q + s * 4, hy - 2), (q + s * 10, hy - 6), (q + s * 5, hy + 3)], o['fin'], n=(s * .2, -.2)) for s in (-1, 1)]
+        f.ball((q, hy), r * 1.25, r * 1.0, c)
+        if o.get('horn'): [f.limb((q + s * 3, hy - 3), (q + s * 5.4, hy - 8), 1.5, .5, 'marble') for s in (-1, 1)]
+        if back: f.ball((q, hy - 3), r * .8, r * .55, c, bias=.05); o.get('hood') and f.plate([(q - 3, hy - 1), (q, hy - 9), (q + 3, hy - 1), (q, hy + 3)], o['hood'], n=(0, -.2)); return
+        f.ball((q, hy + 3), r * .95, r * .62, o.get('belly', c), bias=.05); f.line((q - 3, hy + 4), (q + 3, hy + 4), 'ink:0'); f.px(q - 3, hy + 5, 'petal_white:4'); f.px(q + 3, hy + 5, 'petal_white:4'); [f.px(q + s, hy + 2, 'ink:0') for s in (-1, 1)]
+        for s in (-1, 1): e = q + s * 4 - .5; f.ball((e + .5, hy - 1.4), 2, 1.8, 'ink', edge=False); f.px(e, hy - 1.4, o.get('eye', 'petal_yellow') + ':4'); f.px(e + 1, hy - 1.4, o.get('eye', 'petal_yellow') + ':3')
+    if back: n = (B[0][0] * .5 + x * .5, B[0][1] - H); f.limb(n, B[0], r * .8, rad[0], c); head(n[0], n[1] - r * .4)      # the head goes first, so it is laid down first
+    for i in range(5): f.limb(B[i], B[i + 1], rad[i], rad[i + 1], c)
+    for i in range(6):
+        mk((B[i][0], B[i][1] - rad[i] * .5), .5 + .5 * rad[i] / r)
+        if i < 5: mk(((B[i][0] + B[i + 1][0]) / 2, (B[i][1] + B[i + 1][1]) / 2 - rad[i] * .5), .5 + .5 * rad[i] / r)
+    if not back:
+        n = (B[5][0] * .5 + x * .5 - w * .35, B[5][1] - H * .8); f.limb(B[5], n, r, r * .8, c); o.get('belly') and f.limb((B[5][0], B[5][1] + 1), (n[0], n[1] + 2), r * .55, r * .5, o['belly'], edge=False); head(n[0], n[1] - r * .4)
     return f.done()
 def leech(p, v=0):
     f = fig(); C = ['berry:0', 'cloth_red:0', 'cloth_red:1', 'cloth_red:2', 'cloth_red:3']; x = 31 + p['dx'] * .7; gy = G - 5

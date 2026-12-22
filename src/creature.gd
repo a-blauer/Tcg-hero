@@ -118,7 +118,7 @@ func _ready() -> void:
 	var sc := G.c_scale(inst)
 	max_hp = G.c_hp(inst) * G.challenge_hp() * G.depth_hp(inst.sp) * (float(DB.PACE.delve_hp) if inst.has("room") and int(sp.tier) < 3 and not inst.get("boss", false) else 1.0); hp = max_hp; atk = G.c_atk(inst) * G.challenge_atk(); spd = G.c_spd(inst)      # a dungeon has many more enemies in it than open country, and each goes down a little faster
 	var bx: Array = sp.get("box", [0, 0, size, size]); drawn_h = float(bx[3])
-	radius = (5.0 if size == 32 else (8.0 if size == 48 else (12.0 if size == 64 else (17.0 if size < 144 else 22.0)))) * sc      # reach and spacing stay as tuned; only the drawing changed size (1.0: a boss redrawn at 144 px is a little wider to walk round)
+	radius = float(sp.body) * sc if sp.has("body") else (5.0 if size == 32 else (8.0 if size == 48 else (12.0 if size == 64 else (17.0 if size < 144 else 22.0)))) * sc      # reach and spacing stay as tuned; only the drawing changed size (1.7.0: an enemy's is set in its data, "body", whatever size its picture is; 1.0: a boss redrawn at 144 px is a little wider to walk round)
 	armor = int(sp.tier) >= 4 or inst.mods.has("giant")
 	temper = sp.temper; atk_kind = sp.attack; is_boss = inst.get("boss", false)
 	if is_boss:
@@ -1105,7 +1105,7 @@ func _plate(top: float) -> void:
 	var y := top - 4.0 - (5.0 if show_bar > 0.0 else 0.0); var over: bool = get_global_mouse_position().distance_to(global_position + Vector2(0, top * 0.5)) < max(16.0, radius + 8.0)
 	if is_foe:
 		if d > 150.0: return
-		var txt := str(int(inst.lvl)); var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x; var x0 := -(tw + 9.0 + fed * 6.0) / 2.0
+		var txt := str(shown_level()); var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x; var x0 := -(tw + 9.0 + fed * 6.0) / 2.0
 		x0 = floorf(x0); y = roundf(y)                                 # 0.92.0: the marks sit on whole pixels, in palette colours (ink 1, magic_red, gold, magic_teal)
 		var lead: bool = int(sp.tier) >= 3
 		_diamond(Vector2(x0 + 3, y - 1), 3, Color("ff5a5a") if not lead else Color("fec665"), Color("feb0a0") if not lead else Color("fee0b8"))
@@ -1123,11 +1123,15 @@ func _plate(top: float) -> void:
 		var gy := roundf(top - 6.0 + roundf(sin(anim * 3.0) * 1.5))      # 0.92.0: bobs a whole pixel at a time
 		_diamond(Vector2(0, gy), 3, DB.RARITY_COL[inst.v], rc)          # 0.92.0: a gem of whole pixels in its rarity's palette steps
 	if over and d < 150.0:
-		var nm := "%s  Lv %d" % [G.inst_name(inst), inst.lvl]
+		var nm := "%s  Lv %d" % [G.inst_name(inst), shown_level()]
 		draw_string_outline(f, Vector2(-90, roundf(y) - 12), nm, HORIZONTAL_ALIGNMENT_CENTER, 180, 16, 3, PLATE_INK); draw_string(f, Vector2(-90, roundf(y) - 12), nm, HORIZONTAL_ALIGNMENT_CENTER, 180, 16, rc)
 
 const PLATE_INK := Color("1f1a28")      # 0.92.0: ink 1, the outline of the marks over a creature
 const GEM_LIT := [Color("cac9cf"), Color("add69a"), Color("9ebeff"), Color("d299f1"), Color("feddae")]      # 0.92.0: each rarity's lightest step
+func shown_level() -> int:
+	## 1.7.0: its level as a hero counts levels (G.rec_level), and never less than its zone's: helpers a boss calls in are weaker, but a 3 in the desert read as a mistake.
+	return G.rec_level(maxi(int(inst.lvl), world.level_at(position)))
+
 func _diamond(c: Vector2, r: int, fill: Color, lit: Color) -> void:
 	## 0.92.0: a small diamond of whole pixels: an ink edge, its body, and its upper left facet catching the light.
 	for dy in range(-r - 1, r + 2):

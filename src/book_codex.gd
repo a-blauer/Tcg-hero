@@ -22,7 +22,7 @@ static func build(win) -> void:
 	for c in list.get_children(): c.custom_minimum_size.y = 36.0 if ids.size() <= 8 else 38.0
 	# ---- the right page
 	if DB.foes_by_biome.has(b):
-		var killed: Dictionary = G.state.get("foes", {}); var lv := UIKit.label("Danger %d" % int(G.biome_level[b]) if G.biome_level.has(b) else "", "Soft"); lv.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; win.put(UIKit.label("Enemies here", "Title"), Vector2(386, 35), Vector2(150, 20)); win.put(lv, Vector2(510, 39), Vector2(108, 15))
+		var killed: Dictionary = G.state.get("foes", {}); var lv := UIKit.label("Level %d" % G.rec_level(int(G.biome_level[b])) if G.biome_level.has(b) else "", "Soft"); lv.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; win.put(UIKit.label("Enemies here", "Title"), Vector2(386, 35), Vector2(150, 20)); win.put(lv, Vector2(510, 39), Vector2(108, 15))
 		var fl: VBoxContainer = win.column(Vector2(384, 58), Vector2(240, 290), 4)
 		for id in DB.foes_by_biome[b]:
 			var s = DB.species[id]; var k := int(killed.get(id, 0)); var z := int(s.size); var row := UIKit.hbox(8); row.custom_minimum_size.y = 50; fl.add_child(row)

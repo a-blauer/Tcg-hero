@@ -88,11 +88,11 @@ def front(o, back=False, step=0, bob=0):
     if not back:
         for s in (-1, 1): e = cx + s * 3.4 * q - .5; f.plate([(e - 2.4, hy - 2.6 - s * .6), (e + 2.6, hy - 2.6 + s * .6), (e + 2, hy + 1), (e - 2, hy + 1)], ['skin_goblin:0'] * 5, edge=False); f.px(e - .5, hy - 1, 'petal_yellow:-1'); f.px(e + .5, hy - 1, 'petal_yellow:-1'); f.px(e - .5, hy, 'petal_yellow:-2'); f.px(e + .5, hy, 'cloth_red:1')
         f.limb((cx - .5, hy), (cx - .5, hy + 3.4 * q), 1.5 * q, 2.0 * q, skin, bias=.12); m = hy + 5.4 * q; f.line((cx - 4 * q, m - 1), (cx + 3.6 * q, m - 1), 'skin_goblin:0'); [f.px(cx + s * 3 * q - .5, m - 1 - i, 'petal_white:-1') for s in (-1, 1) for i in (0, 1)]
-    o['hatf'](f, (cx, hy), q, back, step); h = (cx + 9 * k, ch + 12 * k)
+    o['hatf'](f, (cx, hy), q, back, step); sd = 1 if back else -1; h = (cx + sd * 9 * k, ch + 12 * k)
     if o['weapon'] == 'club': club(f, (h[0], h[1] - 1), -78, None)
     if o['weapon'] == 'cleaver': cleaver(f, h, -84)
-    if o['weapon'] == 'bow': bow(f, (h[0] + 1, h[1] - 3), {'wpn': 0}, None)
-    f.ball(h, 2.3 * q, 2.2 * q, skin); f.ball((cx - 8.6 * k, ch + 12 * k), 2.3 * q, 2.2 * q, skin); return f.done()
+    if o['weapon'] == 'bow': bow(f, (h[0] + sd, h[1] - 3), {'wpn': 0 if back else 180}, None)
+    f.ball(h, 2.3 * q, 2.2 * q, skin); f.ball((cx - sd * 8.6 * k, ch + 12 * k), 2.3 * q, 2.2 * q, skin); return f.done()
 def hoodf(f, h, q, back, st):
     x, y = h; low = 5 if back else -1.8; f.plate([(x - 8.4 * q, y + 2.4), (x - 8 * q, y - 5 * q), (x - 3 * q, y - 9 * q), (x + 3 * q, y - 9 * q), (x + 8 * q, y - 5 * q), (x + 8.4 * q, y + 2.4), (x + 6 * q, y + low), (x, y + low - (0 if back else 1.4)), (x - 6 * q, y + low)], 'leaf_dark', n=(0, -.15), curve=.75); f.px(x + 2, y - 6 * q, 'leaf:-1'); f.px(x + 3, y - 6 * q, 'petal_yellow:-1')
 def capf(f, h, q, back, st):
@@ -101,7 +101,7 @@ def helmf(f, h, q, back, st):
     x, y = h; f.ball((x, y - 3 * q), 8 * q, 6.6 * q, 'steel', cut=lambda u, v: v < (5 if back else 1)); not back and f.line((x - 7.6 * q, y - 2 * q), (x + 7.4 * q, y - 2 * q), 'gold:-2'); f.plate([(x - 2.6 * q, y - 8 * q), (x - 3.4 * q, y - 14 * q), (x, y - 15.5 * q), (x + 3.4 * q, y - 14 * q), (x + 2.6 * q, y - 8 * q)] + ([(x + 2 * q, y + 2), (x - 2 * q, y + 2)] if back else []), 'cloth_red', n=(0, -.15))
 
 
-WALK = [((-5, 0), (5, 0)), ((-1, 2.4), (1, 0)), ((5, 0), (-5, 0)), ((1, 0), (-1, 2.4))]
+WALK = [((-6.6, 0), (6.4, 0)), ((-1, 3.6), (.6, 0)), ((6.4, 0), (-6.6, 0)), ((.6, 0), (-1, 3.6))]
 def poses(kind):
     P = [dict(), dict(bob=1, ear=1, tail=.6)]
     for i, l in enumerate(WALK): s = (1, 0, -1, 0)[i]; P.append(dict(legs=l, bob=(1, -.6, 1, -.6)[i], lean=1.2, ear=(1.6, -1, 1.6, -1)[i], tail=(1.4, -1, 1.4, -1)[i], arm=(7 - s * 2, 7), far=(6 + s * 3, 8), flow=(3, 1, 3, 1)[i]))
@@ -184,4 +184,5 @@ if __name__ == '__main__':
     F = cast() + [hornets]; look([d() for d in F], '/tmp/scn/meadow_foes.png', 4)
     if 'install' in sys.argv:
         slime_king()
-        for n, fr in zip(('foe_poacher', 'foe_snarer', 'foe_poacher_captain', 'foe_hornet'), F): install(n, fr)
+        for n, fr in zip(('foe_poacher', 'foe_snarer', 'foe_poacher_captain', 'foe_hornet'), F):
+            if n in ('foe_snarer', 'foe_hornet'): install(n, fr)      # the other two are drawn on the wider kit now (art171_folk.py)

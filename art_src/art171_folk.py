@@ -11,12 +11,13 @@ def far(r): r = r if isinstance(r, list) else [r + ':%d' % i for i in range(5)];
 def dk(o, i=0): return o['skin'][i]
 
 # ------------------------------------------------------------------ what is held: h the hand, a the way it points
-def _u(h, a): return lambda d, s: pol(pol(h, a, d), a + 90, s)
+FL = [1]      # an edge is always on the +s side: the side a swing leads with (ahead when the thing points up, below when it points ahead). Seen from the front it is turned over, so the edge faces away from the body
+def _u(h, a): return lambda d, s: pol(pol(h, a, d), a + 90, s * FL[0])
 def club(f, h, a, o):
     u = _u(h, a); f.limb(u(-3, 0), u(13, 0), 1.3, 3.7, o.get('wm', 'wood')); f.limb(u(9, 0), u(13, 0), 3.2, 4.0, o.get('wh', 'wood_dark'), bias=.12)
     for d, s in ((9, 1), (12, -1), (14, .4)): f.line(u(d, 3.4 * s), u(d, 5.4 * s), 'steel:4', False)
 def bone(f, h, a, o): u = _u(h, a); f.limb(u(-4, 0), u(12, 0), 1.6, 2.0, 'marble'); [f.ball(u(d, s), 2.4, 2.2, 'marble') for d, s in ((13, -1.8), (13, 1.8), (-4, -1.3), (-4, 1.3))]
-def axe(f, h, a, o): u = _u(h, a); f.limb(u(-5, 0), u(15, 0), 1.2, 1.2, 'wood'); f.plate([u(8, -1), u(6, -8), u(11, -9.5), u(17, -8), u(15, -1)], o.get('wm', 'steel'), n=(-.2, -.35), curve=.4); f.line(u(6, -8), u(17, -8), 'steel:5'); f.plate([u(9, 1), u(11, 4), u(14, 1)], o.get('wm', 'steel'))
+def axe(f, h, a, o): u = _u(h, a); f.limb(u(-5, 0), u(15, 0), 1.2, 1.2, 'wood'); f.plate([u(8, 1), u(5.6, 8), u(11, 9.6), u(17.4, 8), u(15, 1)], o.get('wm', 'steel'), n=(-.2, -.35), curve=.4); f.line(u(6, 8), u(11, 9.2), 'steel:5'); f.line(u(11, 9.2), u(17, 8), 'steel:5'); f.plate([u(9, -1), u(11.4, -4), u(14, -1)], o.get('wm', 'steel'))
 def hammer(f, h, a, o): u = _u(h, a); f.limb(u(-5, 0), u(13, 0), 1.3, 1.3, 'wood_dark'); f.plate([u(10, -6), u(10, 6), u(17, 6), u(17, -6)], o.get('wm', 'iron'), n=(-.15, -.3), curve=.5); f.line(u(10, -4), u(17, -4), o.get('wg', 'fire:3')); f.line(u(10, 4), u(17, 4), o.get('wg', 'fire:3'))
 def pick(f, h, a, o): u = _u(h, a); f.limb(u(-5, 0), u(14, 0), 1.2, 1.2, 'wood'); f.plate([u(12, 0), u(9, -9), u(14, -5), u(16, 0), u(14, 5), u(9, 9)], 'steel', n=(-.2, -.3), curve=.4)
 def sword(f, h, a, o):
@@ -36,11 +37,12 @@ def staff(f, h, a, o):
     elif k == 'crystal': f.plate([u(11, -2.4), u(16, -3.4), u(22, 0), u(16, 3), u(11, 2.4)], c, n=(-.2, -.3), curve=.5); f.line(u(12, -.6), u(20, -.4), c + ':4')
     elif k == 'fire': [f.plate([u(10, -3.4 * z), u(15, -4 * z), u(21 * (.7 + .3 * z), .8), u(15, 3.6 * z), u(10, 3 * z)], ['fire:%d' % i] * 5, edge=False) for z, i in ((1, 2), (.68, 3), (.36, 4))]; f.limb(u(8, -3), u(8, 3), 1.2, 1.2, 'brass')
     elif k == 'cage': f.limb(u(11, 0), u(13, 5), 1, 1, o.get('ws', 'wood_dark')); q = u(13, 5); f.ball((q[0], q[1] + 4), 3, 3.4, c, bias=.1); f.line((q[0] - 3, q[1] + 1), (q[0] + 3, q[1] + 1), 'iron:3', False); f.line((q[0], q[1] + 1), (q[0], q[1] + 7), 'iron:2')
-def scythe(f, h, a, o): u = _u(h, a); n = 1.0 if o.get('big') else .72; f.limb(u(-13 * n, 0), u(15 * n, 0), 1.2, 1.2, 'wood'); f.plate([u(14 * n, 1), u(17 * n, -3), u(15 * n, -11 * n), u(8 * n, -17 * n), u(11 * n, -10 * n), u(12 * n, -2)], o.get('wm', 'steel'), n=(-.2, -.35), curve=.4)
+def scythe(f, h, a, o): u = _u(h, a); n = 1.0 if o.get('big') else .72; f.limb(u(-13 * n, 0), u(15 * n, 0), 1.2, 1.2, 'wood'); f.plate([u(13.4 * n, -1.6), u(17 * n, 2), u(16 * n, 10 * n), u(8 * n, 18 * n), u(11.6 * n, 9.4 * n), u(12 * n, 1.6)], o.get('wm', 'steel'), n=(-.2, -.35), curve=.4); f.line(u(12.4 * n, 3), u(11.8 * n, 9.4 * n), 'steel:5'); f.line(u(11.8 * n, 9.4 * n), u(8.6 * n, 16.6 * n), 'steel:5')      # the blade runs forward from the top of the shaft and hooks down; its inner side cuts
 def shovel(f, h, a, o): u = _u(h, a); f.limb(u(-10, 0), u(12, 0), 1.2, 1.2, 'wood'); f.plate([u(11, -3.4), u(17, -4), u(22, 0), u(17, 4), u(11, 3.4)], 'iron', n=(-.2, -.35), curve=.5)
 def claws(f, h, a, o): [f.line(pol(h, a + d, 2), pol(h, a + d, 6), 'petal_white:3', False) for d in (-32, 0, 32)]
 HELD = dict(club=club, bone=bone, axe=axe, hammer=hammer, pick=pick, sword=sword, dagger=dagger, spear=spear, staff=staff, scythe=scythe, shovel=shovel, claws=claws, cleaver=cleaver)
-WAY = dict(cleaver='sweep', club='chop', bone='chop', axe='chop', hammer='chop', pick='chop', sword='sweep', scythe='sweep', shovel='chop', dagger='stab', claws='stab', spear='thrust', staff='cast')
+TWO = dict(spear=8, scythe=-6, shovel=7, pick=-4, hammer=-4, axe=-4, staff=-6)      # held in both hands: how far along the shaft from the near hand the other one is
+WAY = dict(cleaver='sweep', club='chop', bone='chop', axe='chop', hammer='chop', pick='chop', sword='sweep', scythe='chop', shovel='chop', dagger='stab', claws='stab', spear='thrust', staff='cast')
 
 # ------------------------------------------------------------------ what is worn on the head. s: seen from the side (0), the front (1) or behind (2)
 def hood(f, h, q, p, o, s):
@@ -160,12 +162,15 @@ def person(p, o):
     def leg(ft, col, boot, back):
         foot = (hip[0] + ft[0] + (0 if back else 1), G - 2 - ft[1]); h = (hip[0] + (-1.5 if back else 1), hip[1]); kn = knee(h, foot, ll, ll, -1); f.limb(h, kn, w(3.1), w(2.5), col); f.limb(kn, (foot[0], foot[1] - 1), w(2.3), w(1.8), boot); f.ball((foot[0] + 1.6, foot[1]), r(3.4), r(2.0), boot, cut=lambda x, y: y < 1.6)
     def arm(hand, col, sleeve, back):
-        a = (sh[0] - (2.2 if back else 0), sh[1] + (0 if back else .8)); h = (a[0] + hand[0], a[1] + hand[1]); e = knee(a, h, 6.4 * k, 6.2 * k, 1 if hand[0] * .2 + hand[1] > -3 else -1); f.limb(a, e, w(2.6), w(2.1) * (1.25 if o.get('robe') else 1), sleeve); f.limb(e, h, w(1.9), w(1.7), col); f.ball(h, r(2.4), r(2.3), col); return h
+        a = (sh[0] - (2.2 if back else 0), sh[1] + (0 if back else .8)); q_ = min(1, 12.2 * k / max(.01, math.hypot(*hand))); h = (a[0] + hand[0] * q_, a[1] + hand[1] * q_); e = knee(a, h, 6.4 * k, 6.2 * k, 1 if hand[0] * .2 + hand[1] > -3 else -1); f.limb(a, e, w(2.6), w(2.1) * (1.25 if o.get('robe') else 1), sleeve); f.limb(e, h, w(1.9), w(1.7), col); f.ball(h, r(2.4), r(2.3), col); return h
     lg = p.get('legs', ((-3.5, 0), (3, 0)))
     if o.get('tailc'): b = (hip[0] - 3, hip[1] + 1); P = [b, (b[0] - 7, b[1] + 4 + p.get('tail', 0)), (b[0] - 14, b[1] + 4 + p.get('tail', 0) * 1.4), (b[0] - 19, b[1] + p.get('tail', 0) * 1.8)]; [f.limb(P[i], P[i + 1], (4, 2.9, 1.8)[i] * k, (2.9, 1.8, .7)[i] * k, o['tailc']) for i in (2, 1, 0)]
     if o.get('cape'): f.plate([(chest[0] - 1, chest[1] - 4), (chest[0] - 7 * k, chest[1] + 3), (hip[0] - 9 - fl, G - 6 - abs(fl) * .4), (hip[0] - 3 - fl * .4, G - 4), (hip[0] + 2, hip[1])], o['cape'], n=(-.35, -.1))
     if o.get('shards'): [f.plate([(chest[0] - 3 - i, chest[1] - 3 + i * 4), (chest[0] - 10 - (i % 2) * 2, chest[1] - 8 + i * 4), (chest[0] - 5 - i, chest[1] + 1 + i * 4)], o['shards'], n=(-.3, -.3)) for i in range(3)]
-    fh = arm(p.get('far', (6, 8)), far(skin), far(o['sleeve']), True)
+    fv = p.get('far', (6, 8))
+    if o['weapon'] in TWO and not o.get('off'):                            # the far hand takes hold of the shaft
+        a_ = p.get('arm', (7, 7)); g_ = pol((sh[0] + a_[0], sh[1] + .8 + a_[1]), p.get('wpn', -40), TWO[o['weapon']]); fv = (g_[0] - sh[0] + 2.2, g_[1] - sh[1])
+    fh = arm(fv, far(skin), far(o['sleeve']), True)
     if o.get('off') == 'shield': f.ball((fh[0] + 1, fh[1]), 5 * k, 6.4 * k, o.get('shc', 'wood')); f.ball((fh[0] + 1.4, fh[1]), 1.8, 2, 'steel')
     if not o.get('robe'): leg(lg[0], far(o['pants']), far(o['boot']), True); leg(lg[1], o['pants'], o['boot'], False)
     else:
@@ -206,19 +211,19 @@ def front(o, back=False, step=0, bob=0):
     if o.get('shards') and back: [f.plate([(cx + a - 2, ch + b + 3), (cx + a * 1.6, ch + b - 6), (cx + a + 2, ch + b + 3)], o['shards']) for a, b in ((-4, 1), (4, 0), (0, 5))]
     if o.get('ruff'): f.ball((cx, ch - 2), 8.6 * k, 3.8 * k, o['ruff'], bias=.05)
     if o.get('pauldron'): [f.ball((cx + s * 7 * k, ch - 1), 4 * q, 3.2 * q, o['pauldron'], cut=lambda x, y: y < 2.4) for s in (-1, 1)]
-    headf(f, (cx, hy), q * o.get('hs', 1), o, back, step); h = (cx + 9 * k, ch + 12 * k - (3 if WAY[o['weapon']] in ('cast', 'thrust') else 0)); HELD[o['weapon']](f, h, -90 if WAY[o['weapon']] in ('cast', 'thrust') else -80, o); f.ball(h, 2.3 * q, 2.2 * q, skin); f.ball((cx - 8.6 * k, ch + 12 * k), 2.3 * q, 2.2 * q, skin); return f.done()
+    headf(f, (cx, hy), q * o.get('hs', 1), o, back, step); sd = 1 if back else -1; h = (cx + sd * 9 * k, ch + 12 * k - (3 if WAY[o['weapon']] in ('cast', 'thrust') else 0)); FL[0] = sd; HELD[o['weapon']](f, h, -90 if WAY[o['weapon']] in ('cast', 'thrust') else (-80 if back else -100), o); FL[0] = 1; f.ball(h, 2.3 * q, 2.2 * q, skin); f.ball((cx - sd * 8.6 * k, ch + 12 * k), 2.3 * q, 2.2 * q, skin); o.get('off') == 'shield' and (f.ball((cx - sd * 9 * k, ch + 10 * k), 5 * k, 6.4 * k, o.get('shc', 'wood')), f.ball((cx - sd * 9 * k, ch + 10 * k), 1.8, 2, 'steel')); return f.done()
 
-WALK = [((-5, 0), (5, 0)), ((-1, 2.4), (1, 0)), ((5, 0), (-5, 0)), ((1, 0), (-1, 2.4))]
+WALK = [((-6.6, 0), (6.4, 0)), ((-1, 3.6), (.6, 0)), ((6.4, 0), (-6.6, 0)), ((.6, 0), (-1, 3.6))]
 def poses(way):
     P = [dict(), dict(bob=1, ear=1, tail=.6)]
     for i, l in enumerate(WALK): s = (1, 0, -1, 0)[i]; P.append(dict(legs=l, bob=(1, -.6, 1, -.6)[i], lean=1.2, ear=(1.6, -1, 1.6, -1)[i], tail=(1.4, -1, 1.4, -1)[i], arm=(7 - s * 2, 7), far=(6 + s * 3, 8), flow=(3, 1, 3, 1)[i]))
-    H = dict(lean=-4.5, bob=1, nod=-1, arm=(3, 9), wpn=60, far=(-5, 3), legs=((-3, 0), (6, 0)), ear=-4, shut=1, jaw=1.6, tail=-3, flow=-3)
+    H = dict(lean=-4.5, bob=1, nod=-1, arm=(5, 5), wpn=-14, far=(-5, 3), legs=((-3, 0), (6, 0)), ear=-4, shut=1, jaw=1.6, tail=-3, flow=-3)
     if way == 'chop':
         for q in P: q.setdefault('wpn', -52); q['arm'] = (q.get('arm', (7, 7))[0] + .5, 6.5)
-        A = dict(lean=-2.4, bob=.6, arm=(-4, -9), wpn=-128, far=(8, 4), legs=((-5, 0), (3.5, 0)), ear=-2, jaw=1, tail=-1); B = dict(A, lean=-3.4, bob=1.6, arm=(-6, -9.6), wpn=-146, far=(9, 2), jaw=2, tail=-2, legs=((-6, 0), (4, 0))); C = dict(lean=5.5, bob=2.4, arm=(11, 6), wpn=26, far=(-3, 5), legs=((-8, 0), (6, 0)), ear=4, jaw=2.6, tail=4, flow=5); D = dict(lean=4, bob=3, arm=(8, 10), wpn=52, far=(-2, 6), legs=((-7, 0), (6, 0)), ear=2, tail=2, flow=3)
+        A = dict(lean=-2.4, bob=.6, arm=(-4, -9), wpn=-128, far=(8, 4), legs=((-5, 0), (3.5, 0)), ear=-2, jaw=1, tail=-1); B = dict(A, lean=-3.4, bob=1.6, arm=(-6, -9.6), wpn=-146, far=(9, 2), jaw=2, tail=-2, legs=((-6, 0), (4, 0))); C = dict(lean=5.5, bob=2.4, arm=(11, 6), wpn=26, far=(-3, 5), legs=((-8, 0), (6, 0)), ear=4, jaw=2.6, tail=4, flow=5); D = dict(lean=4, bob=2.4, arm=(10, 5.4), wpn=30, far=(-2, 6), legs=((-7, 0), (6, 0)), ear=2, tail=2, flow=3)
     elif way == 'sweep':
         for q in P: q.setdefault('wpn', -36); q['arm'] = (q.get('arm', (7, 7))[0] + 1, 8)
-        A = dict(lean=-2, bob=1, arm=(-7, 2), wpn=172, far=(10, 1), legs=((-6, 0), (5, 0)), ear=-1, jaw=1, flow=-2); B = dict(A, lean=-3, bob=2, arm=(-9, 1), wpn=180, far=(11, 0), jaw=2, flow=-3); C = dict(lean=5.5, bob=2, arm=(12, 1), wpn=0, far=(-6, 4), legs=((-9, 0), (7, 0)), ear=3, jaw=2.4, tail=3, flow=7); D = dict(lean=4, bob=2, arm=(9, 8), wpn=34, far=(-4, 6), legs=((-7, 0), (6, 0)), ear=2, tail=2, flow=4)
+        A = dict(lean=-2, bob=1, arm=(-7, 2), wpn=172, far=(10, 1), legs=((-6, 0), (5, 0)), ear=-1, jaw=1, flow=-2); B = dict(A, lean=-3, bob=2, arm=(-9, 1), wpn=180, far=(11, 0), jaw=2, flow=-3); C = dict(lean=5.5, bob=2, arm=(12, 1), wpn=0, far=(-6, 4), legs=((-9, 0), (7, 0)), ear=3, jaw=2.4, tail=3, flow=7); D = dict(lean=4, bob=2, arm=(9.6, 5.4), wpn=22, far=(-4, 6), legs=((-7, 0), (6, 0)), ear=2, tail=2, flow=4)
     elif way == 'stab':
         for q in P: q.setdefault('wpn', -10); q['arm'] = (q.get('arm', (7, 7))[0] + 1, 6)
         A = dict(lean=-2, bob=2, arm=(-4, 5), wpn=6, far=(9, 2), legs=((-6, 0), (4, 0)), ear=-1, jaw=1, tail=-1, flow=-2); B = dict(A, lean=-3.4, bob=3.4, arm=(-7, 5), jaw=2); C = dict(lean=7, bob=2.6, arm=(12.4, 2), wpn=4, far=(-6, 2), legs=((-10, 0), (8, 0)), ear=4, jaw=2.6, tail=4, flow=7); D = dict(lean=4.4, bob=2, arm=(9.6, 5), wpn=14, far=(-3, 5), legs=((-7, 0), (6, 0)), ear=2, tail=2, flow=4)
@@ -235,6 +240,7 @@ GOB, HOB = 'skin_goblin', 'skin_hobgoblin'
 def P_(skin, **k): o = dict(skin=sk(skin) if isinstance(skin, str) else skin, k=1.0, hat='none', weapon='club', tunic='leather', pants='cloth_brown', boot='leather', sleeve='cloth_brown'); o.update(k); return o
 BLUE = ['water:1', 'water:3', 'water:5', 'water:6', 'water:7']; SEA = ['water_teal:0', 'water_teal:2', 'water_teal:4', 'water_teal:5', 'water_teal:6']; VIO = ['crystal_violet:0', 'cloth_purple:2', 'cloth_purple:3', 'crystal_violet:3', 'crystal_violet:4']; PALE = ['slate:1', 'slate:3', 'slate:4', 'slate:5', 'ice:4']; LIZ = ['cloth_green:0', 'leaf:2', 'leaf:3', 'leaf:4', 'leaf:5']; TEAL = ['leaf_teal:0', 'leaf_teal:1', 'leaf_teal:2', 'leaf_teal:3', 'leaf_teal:4']; ASH = ['basalt:0', 'basalt:2', 'basalt:3', 'basalt:4', 'basalt:5']; MOLD = ['grass_swamp:1', 'grass_swamp:3', 'grass_swamp:5', 'grass_swamp:6', 'grass_swamp:7']; BONE = ['bark_pale:0', 'marble:0', 'marble:1', 'marble:2', 'marble:4']; SACK = ['wood_light:0', 'wood_light:1', 'wood_light:2', 'wood_light:3', 'wood_light:4']
 FOLK = {
+    'foe_poacher': P_(GOB, weapon='club', hat='hood', hc='leaf_dark', tunic='cloth_yellow', sleeve='cloth_yellow', pants='bark_dark', boot='bark_dark', belt='leather'),
     'foe_poacher_captain': P_(HOB, k=1.24, weapon='cleaver', hat='helm', hc='steel', plume='cloth_red', tunic='leather', chest='steel', pants='cloth_gray', sleeve='leather', boot='iron', cape='cloth_red', pauldron='steel'),
     # Thornwood
     'foe_goblin': P_(GOB, weapon='dagger', hat='hood', hc='grass_forest', tunic='bark', sleeve='grass_forest', cape='grass_forest', ear=.9), 'foe_goblin_spear': P_(GOB, weapon='spear', hat='bandana', hc='cloth_red', tunic='leather', pants='bark_dark', sleeve='skin_goblin', off='shield', sash='cloth_red'),

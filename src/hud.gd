@@ -390,7 +390,7 @@ func _process(dt: float) -> void:
 	fed_icon.modulate = Color(1, 1, 1, 1.0 if G.player_fed() else 0.28); food_bar.value = G.full() / 100.0
 	var dish_h := String(G.state.player.get("dish", "")); fed_icon.tooltip_text = ("Food bar %d%% full: +%d health, %d%% faster%s." % [int(G.full()), int(DB.FED.hp), int(DB.FED.speed), ("; " + DB.ITEMS[dish_h][0] + ": " + DB.stat_short(DB.MEALS[dish_h].buff)) if DB.MEALS.has(dish_h) and not (DB.MEALS[dish_h].buff as Dictionary).is_empty() else ""]) if G.player_fed() else "Your food bar is empty. Eat a meal from your Bag."
 	money.shop_lbl.get_parent().visible = world.in_shop() or money.t_shop > 0.0; money.refresh(); clock_lbl.text = "Day %d  ·  %s" % [G.state.day, G.clock_text()]; clock_lbl.add_theme_color_override("font_color", Color("fc8a7c") if not G.shop_hours() else (Color("fec665") if G.hour() >= DB.SHOP_CLOSE - 1.0 else UIKit.DIM))      # amber in the last hour, red once the day is over
-	var zl: int = world.level_at(p.position); zone_lbl.text = ("%s  Lv %d" % [world.zone_name(p.position), zl]) if zl > 0 else String(world.zone_name(p.position))      # indoors there is no danger to rate
+	var zl: int = world.level_at(p.position); zone_lbl.text = ("%s  Lv %d" % [world.zone_name(p.position), G.rec_level(zl)]) if zl > 0 else String(world.zone_name(p.position))      # indoors there is no danger to rate
 	var bs = world.boss; boss_box.visible = bs != null and is_instance_valid(bs) and bs.state != Creature.S_DEAD and bs.position.distance_to(p.position) < 420.0
 	if boss_box.visible:
 		boss_bar.value = bs.hp / bs.max_hp; boss_lbl.text = String(DB.ISLE_BOSS_NAME[String(bs.inst.tag).substr(5)]) if String(bs.inst.get("tag", "")).begins_with("isle_") else G.inst_name(bs.inst)

@@ -66,10 +66,19 @@ def knee(a, b, l1, l2, way):
     dx, dy = b[0] - a[0], b[1] - a[1]; d = min(math.hypot(dx, dy), l1 + l2 - .01) or .01; k = (l1 * l1 - l2 * l2 + d * d) / (2 * d); h = math.sqrt(max(0, l1 * l1 - k * k)); return (a[0] + dx / d * k - dy / d * h * way, a[1] + dy / d * k + dx / d * h * way)
 def sheet(frames, name, rows=1, view=5):
     S = frames[0].shape[0]; im = np.concatenate(frames, 1); im = np.concatenate([im] * rows, 0); return im
+def flying(name): return any(e['id'] == name and e.get('flying') for e in json.load(open(ROOT + 'data/enemies.json')))
+def grounded(frames):
+    """Move the whole sheet up or down so that its lowest foot is on the row the game stands things on (three up from the bottom of a frame)."""
+    S = frames[0].shape[0]; out = []
+    for g in (range(0, 2), range(2, 6), range(6, 9), range(9, 11), range(11, 13), range(13, 15)):      # standing, walking, the blow, the way back, coming, going: each lot by its own lowest foot
+        low = max(int(np.where((frames[i][..., 3] > 0).any(1))[0].max()) for i in g); d = S - 3 - low
+        for i in g: f = frames[i]; q = np.zeros_like(f); q[max(0, d):S + min(0, d)] = f[max(0, -d):S - max(0, d)]; out.append(q if d else f)
+    return out
 def install(name, draw):
     """Write the sheet and its giant, runt and alpha, and set the enemy's frame size and the box its frames 0 to 5 fill in data/enemies.json."""
     for v, k in (('', 1.0), ('giant', 1.3), ('runt', .78), ('alpha', 1.755)):
-        SCALE[0] = k; frames = draw(); SCALE[0] = 1.0; Image.fromarray(np.concatenate(frames, 1)).save(ROOT + ('assets/creatures/%s.png' % name if not v else 'assets/creatures/sized/%s_%s.png' % (name, v)))
+        SCALE[0] = k; frames = draw(); SCALE[0] = 1.0; frames = frames if flying(name) else grounded(frames)
+        Image.fromarray(np.concatenate(frames, 1)).save(ROOT + ('assets/creatures/%s.png' % name if not v else 'assets/creatures/sized/%s_%s.png' % (name, v)))
         if v: print('  ', v, frames[0].shape[0]); continue
         S = frames[0].shape[0]; a = np.any([f[..., 3] > 0 for f in frames[:6]], 0); ys, xs = np.where(a); path = ROOT + 'data/enemies.json'; E = json.load(open(path))
         for e in E:

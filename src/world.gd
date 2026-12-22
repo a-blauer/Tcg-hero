@@ -2396,7 +2396,7 @@ func route_goal(isle: String) -> Dictionary:
 		var pt := pass_tile(order.find(isle)); return {"t": Vector2(pt), "text": "Walk on north into %s" % String(DB.BIOME[nz].name), "short": "On to %s" % String(DB.BIOME[nz].name)}
 	var m := mouth_of(isle)
 	if m.is_empty():                                                 # 0.68.0: an optional boss: the road leads to its ground, once you are a match for it; before that, to where its zone's enemies hunt
-		if int(G.state.player.level) < G.level_of(isle) + 2:
+		if int(G.state.player.level) < G.rec_level(G.level_of(isle)) + 2:
 			var best := {}; var bd := 1e12
 			for h in haunts:
 				if String(h.biome) != isle or h.get("calm", false): continue

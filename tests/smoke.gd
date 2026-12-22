@@ -4,6 +4,8 @@ var main
 var n := 0
 var fails := 0
 
+const STRETCH := ["sun_cobra", "gem_serpent", "archive_serpent", "sea_serpent"]      # 1.7.0: they lie stretched out while they move, longer than the box their picture keeps (cards are framed by it)
+
 func shots_dir() -> String:
 	## Each run of the tests can have its own folder for screenshots and timings (dev_tools/tests.py runs two at once).
 	return OS.get_environment("SMOKE_OUT") if OS.get_environment("SMOKE_OUT") != "" else "/tmp/shots"
@@ -7981,14 +7983,14 @@ func _cr292() -> void:
 				if ur.size == Vector2i.ZERO: bad_t92.append("%s row %d frame %d empty" % [id, r, f]); continue
 				if ur.position.x < 1 or ur.position.y < 1 or ur.end.x > S - 1 or ur.end.y > S - 1: bad_t92.append("%s row %d frame %d touches its edge" % [id, r, f])
 				if not bool(s.flying) and ur.end.y > S - 1: bad_t92.append("%s row %d frame %d below the ground" % [id, r, f])
-				if f < 6: u = ur if u.size == Vector2i.ZERO else u.merge(ur)
+				if f < (2 if id in STRETCH else 6): u = ur if u.size == Vector2i.ZERO else u.merge(ur)
 				if f in [0, 7, 11]:
 					var o: String = off_pal.call(img, Rect2i(f * S, r * S, S, S))
 					if o != "": bad_t92.append("%s row %d frame %d colour %s" % [id, r, f, o])
 			var low := img.get_region(Rect2i(0, r * S, S, S)).get_used_rect().end.y - 1
 			if not bool(s.flying) and not hover_t92.has(id) and (low < S - 3 or low > S - 2): bad_t92.append("%s row %d stands on row %d" % [id, r, low])
 		var bx: Array = s.box
-		if u.position.x != int(bx[0]) or u.position.y != int(bx[1]) or u.size.x != int(bx[2]) or u.size.y != int(bx[3]): bad_t92.append("%s box %s drawn %s" % [id, str(bx), str(u)])
+		if not (id in STRETCH) and (u.position.x != int(bx[0]) or u.position.y != int(bx[1]) or u.size.x != int(bx[2]) or u.size.y != int(bx[3])): bad_t92.append("%s box %s drawn %s" % [id, str(bx), str(u)])
 	check(bad_t92.is_empty(), "the Tidelands' 24 creatures, 15 enemies and 3 bosses keep their sheets' layout and the palette; every frame is drawn inside its frame, on its feet row, and each box is what frames 0-5 draw %s" % str(bad_t92.slice(0, 4)))
 	# 2. every form is its own picture, and the views toward and away from you are not the same picture
 	var same_t92 := []
@@ -8809,10 +8811,10 @@ func _cr392() -> void:
 			for f in 15:
 				var fr := img.get_region(Rect2i(f * z, r * z, z, z)).get_used_rect()
 				if fr.size.x == 0: bad_empty.append("%s r%d f%d" % [id, r, f]); continue
-				if f < 6: used = fr if used.size.x == 0 else used.merge(fr)
+				if f < (2 if id in STRETCH else 6): used = fr if used.size.x == 0 else used.merge(fr)
 				if f <= 1 and not s0.flying and id != "storm_hawk" and (fr.end.y < z - 4 or fr.end.y > z): bad_feet.append("%s r%d f%d %d" % [id, r, f, fr.end.y])      # standing: its feet on the ground line (the hawk is drawn in the air)
 		var bx: Array = s0.box
-		if used.position.x != int(bx[0]) or used.position.y != int(bx[1]) or used.size.x != int(bx[2]) or used.size.y != int(bx[3]): bad_box.append("%s %s %s" % [id, str(bx), str(used)])
+		if not (id in STRETCH) and (used.position.x != int(bx[0]) or used.position.y != int(bx[1]) or used.size.x != int(bx[2]) or used.size.y != int(bx[3])): bad_box.append("%s %s %s" % [id, str(bx), str(used)])
 		for y in range(0, img.get_height(), 1):                          # every opaque pixel is a colour of the master palette
 			var hit := false
 			for x in img.get_width():
@@ -9269,7 +9271,7 @@ func _cr192() -> void:
 	check(bad_sz.is_empty(), "every Greenlands creature and enemy has a giant, a runt and an alpha sheet drawn at 1.3, 0.78 and 1.755 times its frame (even sizes, palette only) %s" % str(bad_sz.slice(0, 4)))
 	# 3. in the world: the right sheet at 1:1, never scaled, squashed or tipped; struck, it is knocked a whole pixel or two; it dies in its hurt frame
 	var at := w._free_near(p.position + Vector2(90, 0)); var made := []
-	var cases := [["moss_wolf", ["giant"], false, 62], ["burrow_fox", ["runt"], false, 26], ["thistle_boar", ["giant", "elder"], true, 84], ["foe_goblin", ["giant"], false, 62], ["maple_stag", [], false, 64]]
+	var cases := [["moss_wolf", ["giant"], false, 62], ["burrow_fox", ["runt"], false, 26], ["thistle_boar", ["giant", "elder"], true, 84], ["foe_goblin", ["giant"], false, 104], ["maple_stag", [], false, 64]]
 	var bad_rt := []
 	for q in cases:
 		var c = w.spawn_creature({"sp": q[0], "v": 1 if q[0] != "foe_goblin" else 0, "mods": q[1], "lvl": 3, "boss": q[2]}, at); made.append(c); c.set_physics_process(false)
@@ -9373,7 +9375,7 @@ func _cr492() -> void:
 				if f < 6:
 					var ur := img.get_region(cell).get_used_rect(); u = ur if u.size == Vector2i.ZERO else u.merge(ur)
 		var bx: Array = s.box
-		if u.position.x != int(bx[0]) or u.position.y != int(bx[1]) or u.size.x != int(bx[2]) or u.size.y != int(bx[3]): bad_c4.append("%s box %s drawn %s" % [id, str(bx), str(u)])
+		if not (id in STRETCH) and (u.position.x != int(bx[0]) or u.position.y != int(bx[1]) or u.size.x != int(bx[2]) or u.size.y != int(bx[3])): bad_c4.append("%s box %s drawn %s" % [id, str(bx), str(u)])
 		if not bool(s.flying) and not (id in hover_c4) and not (img.get_region(Rect2i(0, 0, S, S)).get_used_rect().end.y in [S - 2, S - 1]): bad_c4.append("%s feet on row %d" % [id, img.get_region(Rect2i(0, 0, S, S)).get_used_rect().end.y - 1])
 		for f in [6, 7, 9, 11, 13]:                                     # a wind-up, a strike, a deep wind-up and the views toward and away are poses of their own
 			if differ.call(img, Rect2i(0, 0, S, S), Rect2i(f * S, 0, S, S)) < S * S / 100: still_c4.append("%s frame %d" % [id, f])
@@ -9391,7 +9393,7 @@ func _cr492() -> void:
 			if im.get_size() != Vector2i(15 * O, rows * O): bad_sz.append("%s_%s %s" % [id, n, im.get_size()]); continue
 			var o: String = off_pal.call(im, Rect2i(0, 0, 15 * O, O))
 			if o != "": bad_sz.append("%s_%s colour %s" % [id, n, o])
-			if not bool(s.flying) and not (id in hover_c4) and im.get_region(Rect2i(0, 0, O, O)).get_used_rect().end.y != O - 1: bad_sz.append("%s_%s feet" % [id, n])
+			if not bool(s.flying) and not (id in hover_c4) and not (im.get_region(Rect2i(0, 0, O, O)).get_used_rect().end.y in [O - 2, O - 1]): bad_sz.append("%s_%s feet" % [id, n])
 	check(bad_sz.is_empty(), "every High Reaches creature and enemy, and every cave and ruin creature, has a giant, a runt and an alpha sheet drawn at 1.3, 0.78 and 1.755 times its frame (even sizes, palette only, feet on its row S - 3) %s" % str(bad_sz.slice(0, 4)))
 	# 3. the two High Reaches mounts keep their backs where the saddle sits (the rider's hip is S - 3 - seat - 6), side on, standing and walking
 	var bad_m := []
@@ -11087,6 +11089,14 @@ func _host160() -> void:
 	G.state.erase("host"); G.state.erase("host_next"); G.state["event_day"] = -99; G.state.time = tk; G.state.day = dk; G.state["rep"] = rep_k; G.state.player["deck"] = deck_k; G.deck_sync(); G.state["tour_best"] = best_k; w.town.snack_roll = -1.0
 
 func _new170() -> void:
+	# an enemy's reach does not follow the size of its picture
+	var body_bad := []
+	for id_b in DB.species:
+		if bool(DB.species[id_b].get("enemy", false)) and not int(DB.species[id_b].get("body", 0)) in [5, 8, 12]: body_bad.append(id_b)
+	check(body_bad.is_empty(), "every enemy's body size is set on its own, not taken from its picture (%s)" % str(body_bad.slice(0, 5)))
+	# levels are shown on the hero's scale
+	var lv_b = main.hud.world.spawn_creature(G.make_inst("foe_raider", 3, 1.0), main.hud.world._free_near((Vector2(main.hud.world.centers["desert"]) + Vector2(10, 10)) * 16.0)) if main.hud.world.zone.is_empty() else null
+	if lv_b != null: check(lv_b.shown_level() == G.rec_level(G.level_of("desert")), "an enemy in the desert shows its zone's level at least, on the hero's scale (%d)" % lv_b.shown_level()); lv_b.queue_free(); main.hud.world.creatures.erase(lv_b)
 	# ---- 1.7.0: what staff leave alone, what staff print, a match told one beat at a time (suffix _n7) ----
 	var hud = main.hud; hud.close_window(false); var keep_items: Dictionary = G.state.items.duplicate(); var keep_cards: Array = G.state.cards.duplicate(); var keep_k = G.state.get("keep", {}).duplicate()
 	# ---- the land: seams, gardens, scenery, marks (suffix _g7)

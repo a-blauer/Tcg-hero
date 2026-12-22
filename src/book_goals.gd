@@ -78,7 +78,7 @@ static func _poster(win, at: Vector2, sz: Vector2) -> void:
 	words(c, String(DB.ISLE_BOSS_NAME[b]) if seen else "Not met yet", Vector2(6, 125), Vector2(sz.x - 12, 17), "Strong", 14, false, HORIZONTAL_ALIGNMENT_CENTER); words(c, String(DB.BIOME[b].name), Vector2(6, 140), Vector2(sz.x - 12, 15), "Soft", 12, false, HORIZONTAL_ALIGNMENT_CENTER)
 	var plans := []
 	for u in DB.BOSS_UNLOCK.get(b, []): plans.append(String(DB.BUILDINGS[u].name))
-	words(c, "Level %d" % (G.level_of(b) + 2), Vector2(6, 154), Vector2(sz.x - 12, 15), "Red", 13, false, HORIZONTAL_ALIGNMENT_CENTER); c.tooltip_text = "Beat it for%s its card." % ((" plans (%s) and" % ", ".join(plans)) if not plans.is_empty() else "")
+	words(c, "Level %d" % G.rec_level(G.level_of(b) + 1), Vector2(6, 154), Vector2(sz.x - 12, 15), "Red", 13, false, HORIZONTAL_ALIGNMENT_CENTER); c.tooltip_text = "Beat it for%s its card." % ((" plans (%s) and" % ", ".join(plans)) if not plans.is_empty() else "")
 
 static func _grid(win, cols: int, y: float) -> GridContainer:
 	var g := GridContainer.new(); g.columns = cols; g.add_theme_constant_override("h_separation", 10); g.add_theme_constant_override("v_separation", 12); var m := MarginContainer.new(); m.add_theme_constant_override("margin_top", 6); m.add_theme_constant_override("margin_left", 3); m.add_child(g); win.put(UIKit.scroll(m, Vector2(606, 346 - y)), Vector2(20, y), Vector2(606, 346 - y)); return g
