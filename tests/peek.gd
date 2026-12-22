@@ -794,6 +794,23 @@ func _ready() -> void:
 		for c in cs: c.queue_free()
 		w.creatures.clear(); var bs = w.spawn_creature(G.make_inst("boss_king_slime", 5, 1.0), p.position + Vector2(-90, -20)); await wait(0.4); bs.set_physics_process(false); bs._frame(7); await wait(0.2); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/e6.png" % F)
 		print("FOES done")
+	if only_has("folk171"):                                            # 1.7.0: every zone's own enemies standing on their own ground, the zone's five side by side: at rest and striking (--zones=forest,coast for some)
+		var F := OS.get_environment("PEEK_DIR"); var zs: Array = w.order.duplicate()
+		for a in OS.get_cmdline_user_args(): if a.begins_with("--zones="): zs = Array(a.split("=")[1].split(","))
+		hud.visible = false; w.spawn_t = 99999.0; w.cam.position_smoothing_enabled = false
+		for z in zs:
+			w.leave(); w.arrive(z); G.state.time = DB.DAY_LEN * 0.45; p.iframes = 99999.0; var ids: Array = DB.foes_by_biome[z].duplicate()
+			for e in DB.species: if bool(DB.species[e].get("enemy", false)) and String(DB.species[e].biome) == z and not ids.has(e): ids.append(e)
+			p.position = w._free_near((Vector2(w.centers[z]) + Vector2(14, 14)) * 16.0); w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(0.9)
+			for cc in w.creatures: if is_instance_valid(cc): cc.queue_free()
+			w.creatures.clear(); var cs := []
+			for i in ids.size(): var c = w.spawn_creature(G.make_inst(ids[i], 3, 1.0), p.position + Vector2(-150 + i * 62, -34)); c.set_physics_process(false); c.set_process(false); cs.append(c)
+			for k in 2:
+				for c in cs: c._frame([0, 7][k])
+				await wait(0.15); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/k_%s_%d.png" % [F, z, k])
+			for c in cs: c.queue_free()
+			w.creatures.clear()
+		print("FOLK done")
 	if only_has("build171"):                                           # 1.7.0: the Stations page of the build screen: early in the game, later on, and with a few of its cards
 		hud.close_window(false); var w171 = hud.world; hud.visible = true
 		if not w171.in_shop(): w171.enter_shop(false); await wait(0.6)
