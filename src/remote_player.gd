@@ -60,6 +60,8 @@ func _ready() -> void:
 	tag = Label.new(); tag.theme = DB.theme; tag.text = label; tag.add_theme_font_override("font", DB.fonts["Jersey10-Regular"]); tag.add_theme_font_size_override("font_size", 16)
 	tag.add_theme_color_override("font_color", Color("d8f0ff")); tag.add_theme_color_override("font_outline_color", Color("1a1220")); tag.add_theme_constant_override("outline_size", 3)
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tag.size = Vector2(80, 12); tag.position = Vector2(-40, -44); tag.z_index = 60; add_child(tag)
+	kn_b = Node2D.new(); kn_b.z_index = -1; kn_b.draw.connect(func(): Knacks.paint(kn_b, kn_look, kn_t, false)); add_child(kn_b)
+	kn_f = Node2D.new(); kn_f.z_index = 2; kn_f.draw.connect(func(): Knacks.paint(kn_f, kn_look, kn_t, true)); add_child(kn_f)
 	goal = position
 
 func take(av: Dictionary) -> void:
@@ -97,7 +99,9 @@ func take(av: Dictionary) -> void:
 	seat_legs.visible = riding
 	rig.position = mt[4] if mt.size() >= 6 and not dead else Vector2.ZERO
 	tag.text = "%s  Lv %d" % [label, int(av.lv)] + ("\n" + busy if busy != "" else ""); tag.position.y = -44.0 - (11.0 if busy != "" else 0.0)
+	kn_look = av.get("kn", []); if kn_look.size() >= 7: rig.modulate.a = 1.0 - 0.6 * float(kn_look[3])
 	queue_redraw()
+var kn_look: Array = []; var kn_t := 0.0; var kn_b: Node2D; var kn_f: Node2D      # what the powers of their gear look like (Knacks.paint)
 var last_av := Vector2.INF
 var max_hp := 1.0
 
@@ -127,7 +131,7 @@ func _draw() -> void:
 	var y := tag.position.y - 1.0; draw_rect(Rect2(-13, y, 26, 4), Color("1a1220")); draw_rect(Rect2(-12, y + 1, ceilf(24.0 * clampf(hp / max_hp, 0.0, 1.0)), 2), Color("6ae07a") if hp > max_hp * 0.35 else Color("ff6a5a"))
 
 func _process(dt: float) -> void:
-	var before := position; heard += dt
+	var before := position; heard += dt; kn_t += dt; kn_b.queue_redraw(); kn_f.queue_redraw()
 	if heard < 0.2 and not dead: goal = world.slide(goal, moving * dt, 5.0)      # 1.9.0: they go on as they were going until the next word of them comes: smooth, and with no lag to see
 	position = goal if position.distance_to(goal) > 120.0 else position.lerp(goal, 1.0 - exp(-dt * 20.0))
 	hand.position = hand.position.lerp(hand_to, 1.0 - exp(-dt * 40.0)); hand2.position = hand2.position.lerp(hand2_to, 1.0 - exp(-dt * 40.0))

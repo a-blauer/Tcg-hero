@@ -624,7 +624,7 @@ func _avatar() -> Dictionary:
 		"wt": String(p.weapon.texture.resource_path) if p.weapon.texture != null else "", "wm": p.weapon.self_modulate, "wo": p.weapon.offset, "h": [p.hand.position, p.hand.rotation, p.weapon.flip_v, p.lz[0], p.hand.visible],
 		"h2": [p.hand2.position, p.hand2.rotation, p.weapon2.flip_v, p.lz[1], p.hand2.visible], "sh": [p.shield.position, p.shield.visible, p.lz[2], p.shield.frame, p.shield.texture == DB.t("actors/w_shield_back_g")], "arm": p.arm_data, "sl": p.sleeve_col, "gl": p.glove_col, "bp": p.body.position, "bs": p.body.scale,
 		"mt": [p.mount_id if p.riding else "", p.mount_f, p.mount_row, p.mount_flip, p.rig.position, p.mount_spr.position, p.leg_cols],
-		"fxs": [p.rage_t, p.ward_hp, p.thorn_t, p.aim, p.snare_t, p.ward_flash, p.thorn_flash, p.chill_t, p.burn_t], "do": w.hud.doing(), "ws": w.town.hand_uid() if w.town != null else -1}      # 0.88.0: ws: the station they are working by hand, which runs in everyone's game
+		"fxs": [p.rage_t, p.ward_hp, p.thorn_t, p.aim, p.snare_t, p.ward_flash, p.thorn_flash, p.chill_t, p.burn_t], "do": w.hud.doing(), "kn": p.kn.look(), "ws": w.town.hand_uid() if w.town != null else -1}      # 0.88.0: ws: the station they are working by hand, which runs in everyone's game
 
 const AV_LOOK := ["lk", "w", "sl", "gl", "wt", "wm"]      # 0.92.0: how a player looks changes seldom and is big: it goes reliably, apart from the 15-a-second update
 var t_avl := 0.0; var avl_sent := 0; var t_far := 0.0
@@ -1004,7 +1004,9 @@ func told_(kind: String, args: Array) -> void:
 		"puff": w.puff(args[0], mini(int(args[1]), 12), args[2], float(args[3]), float(args[4]))
 		"die":
 			var c = cre.get(String(args[0]))
-			if is_instance_valid(c): c.net_die()
+			if is_instance_valid(c):
+				if Time.get_ticks_msec() - c.struck_at < 1500: air_on(HERO); w.player.kn.fell(c, c.position + Vector2(0, -c.radius)); air_off()      # 1.9.0: yours, though another game ran it
+				c.net_die()
 			G.add_xp(int(args[1]))                                       # a kill counts for everyone who was there
 			var w_k = world()
 			if w_k != null and w_k.player != null: w_k.player.on_kill()

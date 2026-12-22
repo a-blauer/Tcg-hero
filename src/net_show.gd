@@ -39,11 +39,13 @@ static func one(w, k: String, at: Vector2, a: Array, from: int) -> void:
 			var c = Net.cre.get(String(a[0]))
 			if is_instance_valid(c) and c.puppet: c.flash = float(a[1]); c.recoil = float(a[2]); c.recoil_dir = float(a[3]); c.show_bar = 4.0
 		"thing":                                                      # a burst or a patch of fire left on the ground: each game has its own, and each player is hurt by the one in theirs
-			if String(a[0]) in ["blast", "flame"]: UnderThing.drop(w, String(a[0]), at, float(a[1]), a[2])
+			if String(a[0]) in ["blast", "flame"]: UnderThing.drop(w, String(a[0]), at, float(a[1]), a[2]).mine = false
 		"grass":
 			for lp in w.lurk_patches: if (lp.at as Vector2).distance_to(at) < 4.0: lp.shake(float(a[0]))
 		"bolt":
 			var p := Projectile.new(); p.world = w; p.friendly = true; p.shown = true; p.vel = a[0]; p.pierce = bool(a[1]); p.position = at; p.tex = "actors/w_bolt"; w.ents.add_child(p)
+		"bit": KnackBit._make(w, String(a[0]), at, a[1])
+		"decoy": Decoy._put(w, at, clampf(float(a[0]), 0.0, 4.0), 1.0 if a[1] else 0.0, false)
 		"swing": if is_instance_valid(who): who.swing(a)
 		"ghost": if is_instance_valid(who): who.after_image()
 		"ending": w.hud.show_ending()

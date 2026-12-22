@@ -413,8 +413,8 @@ func _live(dt: float) -> void:
 		return
 	if fight == null and world.boss != null and is_instance_valid(world.boss) and world.boss.fight != null and world.boss.fight.on and kit_owner != world.boss and state != S_DEAD and position.distance_to(world.boss.fight.home) < 460.0:
 		_watch(world.boss.fight, dt); return
-	if is_boss and fight == null and _kit_tick(dt, world.prey_of(position)): return
-	var pl = world.prey_of(position); var to: Vector2 = pl.position - position; var d := to.length()
+	if is_boss and fight == null and _kit_tick(dt, world.prey_of(position, true)): return
+	var pl = world.prey_of(position, is_boss); var to: Vector2 = pl.position - position; var d := to.length()
 	flash = max(0.0, flash - dt); show_bar = max(0.0, show_bar - dt); stagger_cd = max(0.0, stagger_cd - dt); cd = max(0.0, cd - dt); t -= dt; anim += dt
 	if aggro: abil_cd = max(0.0, abil_cd - dt)
 	open_t = max(0.0, open_t - dt)
@@ -716,7 +716,7 @@ func _windup(to: Vector2) -> void:
 	if loud(): Sfx.play("telegraph", 0.35)
 
 func _attack() -> void:
-	var pl = world.prey_of(position); var to: Vector2 = pl.position - position
+	var pl = world.prey_of(position, is_boss); var to: Vector2 = pl.position - position
 	var prev: Dictionary = tele; tele = {}; state = S_ATTACK; strike_t = 0.3; cd = randf_range(0.9, 1.6) * (1.0 if not weak else 1.3) * (0.6 if hasten_t > 0.0 else 1.0)
 	if is_boss and rush_left <= 0:                                    # the rhythm of the fight: one blow at a time at first; roused, two together; enraged, three. Then it is winded
 		# 0.55.0: one status only. It attacks on and on, a little faster as its health goes; after a long unbroken run (nine to twelve attacks) it is stunned once, and the count starts again
@@ -883,7 +883,7 @@ func _signature(k: String, pl, to: Vector2) -> void:
 const LUNGE := 10.0            # 0.88.0: how far a bite carries it forward: what it reaches is measured from where the lunge ends, not where it began
 func _melee(to: Vector2, mult: float, lunge := 0.0) -> void:
 	FxSheet.blow(world, blow_kind(), position + Vector2(0, -radius * 0.6) + dir * 14.0, dir, String(sp.element), is_boss)
-	if to.length() < 26.0 + radius + lunge and (to.length() < 10.0 or abs(dir.angle_to(to)) < 0.95): Net.shape = {"kind": "near", "pos": position, "r": 34.0 + radius + lunge}; world.prey_of(position).take_hit(atk * mult, position, self); Net.shape = {}
+	if to.length() < 26.0 + radius + lunge and (to.length() < 10.0 or abs(dir.angle_to(to)) < 0.95): Net.shape = {"kind": "near", "pos": position, "r": 34.0 + radius + lunge}; world.prey_of(position, is_boss).take_hit(atk * mult, position, self); Net.shape = {}
 
 func _shoot(d: Vector2, speed: float, mult: float, by := "") -> void:
 	var p := Projectile.new(); p.world = world; p.vel = d * speed; p.dmg = atk * mult; p.col = ELEM_COL[sp.element]; p.source = self; p.position = position + d * (radius + 2.0)
@@ -990,7 +990,7 @@ func take_hit(dmg: float, knock: Vector2, crit: bool, el := "") -> void:
 	var was_src := Sfx.src; Sfx.src = global_position; Net.air_on(Net.WORLD); _take_hit(dmg, knock, crit, el); Net.air_off(); Sfx.src = was_src      # what it sounds like depends on how far off it is (Sfx.src)
 func _take_hit(dmg: float, knock: Vector2, crit: bool, el := "") -> void:
 	if state == S_DEAD or state == S_TAMING: return
-	if puppet: Net.hit(self, dmg, knock, crit, el); flash = 0.07; show_bar = 4.0; return      # another game runs this one: it is told of the blow, and says what came of it
+	if puppet: Net.hit(self, dmg, knock, crit, el); struck_at = Time.get_ticks_msec(); flash = 0.07; show_bar = 4.0; return      # another game runs this one: it is told of the blow, and says what came of it
 	var em := G.elem_mult(el, sp.element)
 	dmg *= G.mod_mult(inst, "def") * em
 	var guarded := false
@@ -1161,6 +1161,7 @@ func _puppet(dt: float) -> void:
 	if habit != null: habit.shown(dt)
 	_look(dt, position.distance_to(before) > 8.0 * dt); spr.position.y = net_lift if net_lift != 0.0 else (0.0 if lift_was != 0.0 else spr.position.y); lift_was = net_lift; queue_redraw()
 	if is_boss: _arena()
+var struck_at := -99999           # when this game's hero last struck it
 var net_at := 0.0; var net_vel := Vector2.ZERO; var net_lift := 0.0; var lift_was := 0.0
 var net_rolls: Array = []
 var ghost: BossFight               # 1.7.0: the arena of a fight another game runs, as it is shown here

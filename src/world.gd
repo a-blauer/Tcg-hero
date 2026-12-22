@@ -2275,7 +2275,7 @@ func _spawn_tick() -> void:
 	creatures = creatures.filter(func(c): return is_instance_valid(c))
 	_lurk_sweep()
 	for c in creatures:
-		if not c.puppet and prey_of(c.position).position.distance_to(c.position) > 640.0 and c.state != Creature.S_TAMING and not c.inst.get("boss", false): c.queue_free()
+		if not c.puppet and prey_of(c.position, true).position.distance_to(c.position) > 640.0 and c.state != Creature.S_TAMING and not c.inst.get("boss", false): c.queue_free()
 	if Net.on and not Net.mine(): return                             # another game runs this place: what lives here is theirs to bring
 	var own_player := player; var all_here := players_here()
 	if all_here.size() > 1:                                           # each tamer here has things come in round them, as one alone would
@@ -2448,8 +2448,11 @@ func players_here() -> Array:
 			if is_instance_valid(n): out.append(n)
 	return out
 
-func prey_of(pos: Vector2):
+var decoys: Array = []
+func prey_of(pos: Vector2, real := false):
 	## The tamer a creature at pos goes for: the nearest one still standing.
+	for d in decoys:                                                  # 1.9.0: a scarecrow left near it is what it goes for
+		if is_instance_valid(d) and not real and not d.dead and d.position.distance_to(pos) < 130.0: return d
 	var best = player; var bd := INF
 	if not Net.on: return best
 	for p in players_here():
@@ -3179,7 +3182,7 @@ func _clear_live() -> void:
 		if is_instance_valid(c): c.queue_free()
 	creatures.clear(); boss = null
 	for lp in lurk_patches: lp.free_all()
-	lurk_patches.clear()
+	lurk_patches.clear(); decoys.clear()
 	for k in chunks.keys(): _drop_chunk(k)
 
 func _put(x: int, y: int, g: int, b: int, s: int) -> void:

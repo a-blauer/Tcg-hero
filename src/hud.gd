@@ -43,7 +43,7 @@ var status_box: HBoxContainer; var status_key := ""      # 0.90.0: what is on yo
 var map_was := true
 var treasure: Treasure           # 1.7.0: the big moment for a special find
 func find_gear(id: String) -> void:
-	var it := GearUI.info(id); var z := String(it.zone); var g := int(it.grade); treasure.show_find({"tex": GearUI.icon_tex(id), "name": String(it.name), "sub": ("%s, from %s" % [String(it.sub), String(DB.BIOME[z].name)]) if z != "" else String(it.sub), "col": DB.ZONE_COL.get(z, DB.GEAR_COL[clampi(g, 1, 6)]), "tier": 3 if z != "" else clampi(g, 1, 5)})
+	var it := GearUI.info(id); var z := String(it.zone); var g := int(it.grade); treasure.show_find({"tex": GearUI.icon_tex(id), "name": String(it.name), "sub": ("%s, from %s. %s" % [String(it.sub), String(DB.BIOME[z].name), String(Knacks.about(id)[0][1])] if String(it.slot) != "weapon" else "%s, from %s" % [String(it.sub), String(DB.BIOME[z].name)]) if z != "" else String(it.sub), "col": DB.ZONE_COL.get(z, DB.GEAR_COL[clampi(g, 1, 6)]), "tier": 3 if z != "" else clampi(g, 1, 5)})
 func find_essence(b: String, g: int) -> void:
 	if g >= 2: treasure.show_find({"tex": UIKit.kit("jar_%d" % g), "name": "%s essence" % String(DB.ESSENCE[g]), "sub": "From %s. Makes a card that is %s or better." % [String(DB.biome_info(b).name), String(DB.ESSENCE[g])], "col": DB.RARITY_COL[g - 1], "tier": g})
 func find_card(c: Dictionary) -> void:

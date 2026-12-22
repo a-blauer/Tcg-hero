@@ -5,6 +5,7 @@ var vel := Vector2.ZERO
 var dmg := 1.0
 var friendly := false
 var pierce := false
+var skips := 0
 var life := 2.2
 var tex := "fx/orb"
 var col := Color.WHITE
@@ -67,6 +68,10 @@ func _fly(dt: float) -> void:
 		for c in world.creatures:
 			if is_instance_valid(c) and c.state != Creature.S_DEAD and not hit.has(c) and c.position.distance_to(position + Vector2(0, 6)) < c.radius + 5.0:
 				hit.append(c); world.player.bolt_hit(c, dmg, vel.normalized())
+				if skips > 0:                                          # 1.9.0: Skipping Bolt: on to whoever else is near
+					skips -= 1; var nx: Array = world.creatures.filter(func(o): return is_instance_valid(o) and o.state != Creature.S_DEAD and not hit.has(o) and o.position.distance_to(position) < 130.0)
+					nx.sort_custom(func(x, y): return x.position.distance_to(position) < y.position.distance_to(position))
+					if not nx.is_empty(): vel = (nx[0].position + Vector2(0, -6) - position).normalized() * vel.length(); life = 1.0; return
 				if not pierce: queue_free(); return
 	else:                                                              # 1.9.0: every game has this shot, and each settles whether it found its own hero: what you see miss you, misses you
 		for p in world.players_here():

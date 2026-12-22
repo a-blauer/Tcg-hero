@@ -72,7 +72,7 @@ func _physics_process(dt: float) -> void:
 		return
 	told.erase(item)
 	if item == "plans" and age > 14.0 and not puppet and _collect(): return      # left lying, they come to you all the same
-	if age > 0.35 and d.length() < 64.0 and not world.player.dead:
+	if age > 0.35 and d.length() < (128.0 if G.knacks.has("Lodestone") else 64.0) and not world.player.dead:
 		vel = vel.lerp(d.normalized() * 240.0, 12.0 * dt)
 		if d.length() < 9.0:
 			if puppet:                                                    # ask the game that holds it: it comes to whoever asked first

@@ -167,7 +167,7 @@ func _bounds() -> void:
 
 # ------------------------------------------------------------------ who it is after
 func you():
-	return w.prey_of(c.position)
+	return w.prey_of(c.position, true)
 func yp(lead := 0.0) -> Vector2:
 	## Where you are, or where you will be in so many seconds if you keep running.
 	var p = you(); return inner(p.position + (p.vel if "vel" in p else Vector2.ZERO) * lead, 0.94)

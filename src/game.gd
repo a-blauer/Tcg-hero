@@ -976,7 +976,7 @@ func zone_set() -> String:
 		if nm != "" and s != nm: return ""
 		nm = s
 	return nm
-const ZONE_SET_BONUS := {"hp": 10.0, "atk": 3.0, "crit": 2.0}      # all four pieces of one zone set, on top of the grade's set bonus
+const ZONE_SET_BONUS := {"hp": 10.0, "atk": 3.0, "crit": 2.0}      # all four pieces of one zone set, on top of the grade's set bonus (1.9.0: and its power: Knacks)
 # ---- 1.1.1: what a class may learn and use. Each class has a school of abilities of its own, and Survival is everyone's. Each fights with two
 # kinds of weapon. The zone sets are heavy or light: Knights and Berserkers wear the heavy, the rest the light. Crafted armor is anyone's.
 func class_school(sc: String) -> bool:
@@ -1848,7 +1848,9 @@ func remove_card(card: Dictionary) -> void:
 	recalc(); changed.emit()
 
 # ------------------------------------------------------------------ player numbers
+var knacks := {}                # 1.9.0: the powers of the gear that is on (Knacks.awake), by name
 func recalc() -> void:
+	knacks = Knacks.awake()
 	bonus = {"hp": 0.0, "def": 0.0, "atk": 0.0, "mana": 0.0, "regen": 0.0, "mend": 0.0, "speed": 0.0, "crit": 0.0, "steal": 0.0, "kin": "", "gold": 0.0, "essence": 0.0, "spell": 0.0}
 	if state.is_empty(): return
 	deck_sync()

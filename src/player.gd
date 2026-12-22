@@ -146,7 +146,11 @@ const SLEEVE_RAMP := ["", "wood_dark", "iron", "steel", "mithril", "leaf_dark", 
 const GLOVE_RAMP := ["", "wood_dark", "iron", "steel", "mithril", "leaf_dark", "adamant"]
 const INK := Color("1f1a28")     # the line round an arm, as round the figure (the palette's ink)
 
+var kn := Knacks.new(self)        # 1.9.0: the powers of what you wear
+var kn_b: Node2D; var kn_f: Node2D
 func _ready() -> void:
+	kn_b = Node2D.new(); kn_b.z_index = -1; kn_b.draw.connect(func(): Knacks.paint(kn_b, kn.look(), anim_t, false)); add_child(kn_b)
+	kn_f = Node2D.new(); kn_f.z_index = 2; kn_f.draw.connect(func(): Knacks.paint(kn_f, kn.look(), anim_t, true)); add_child(kn_f)
 	add_child(Looks.shadow(16, 5))      # 0.92.0: a drawn contact shadow, not a scaled blob
 	var net_o := NetOver.new(); net_o.who = self; net_o.z_index = 4; net_o.visible = false; add_child(net_o)      # 0.57.0: the net, when one has caught them
 	if look.is_empty(): look = Looks.fix(G.state.player.get("look", {}))
@@ -298,7 +302,7 @@ func on_road() -> bool:
 	if not world.zone.is_empty(): return false
 	var g: int = world.ground_at(world.tile_of(position)); return g == world.gi.path or g == world.gi.bridge
 const ROAD_PACE := 1.12
-func speed() -> float: return SPEED * (1.15 if zw_haste > 0.0 else 1.0) * (ROAD_PACE if on_road() else 1.0) * (1.0 + G.bonus.speed / 100.0) * (1.0 + G.skill_v("swift") / 100.0) * (0.7 if chill_t > 0.0 else 1.0) * (0.2 if snare_t > 0.0 else 1.0) * (1.0 + (float(G.mount_def(G.mount()).get("speed", 0.0)) if riding else 0.0))
+func speed() -> float: return SPEED * kn.pace() * (1.15 if zw_haste > 0.0 else 1.0) * (ROAD_PACE if on_road() else 1.0) * (1.0 + G.bonus.speed / 100.0) * (1.0 + G.skill_v("swift") / 100.0) * (0.7 if chill_t > 0.0 else 1.0) * (0.2 if snare_t > 0.0 else 1.0) * (1.0 + (float(G.mount_def(G.mount()).get("speed", 0.0)) if riding else 0.0))
 
 # ---- riding (0.53.0) ----
 func can_ride() -> String:
@@ -380,6 +384,7 @@ func crit_chance() -> float: return 5.0 + float(G.bonus.crit) + G.skill_v("preci
 func on_kill() -> void:
 	## Something you were fighting has gone down.
 	if dead: return
+	kn.kill()
 	if G.skill_rank("thirst") > 0: hp = min(G.max_hp(), hp + G.max_hp() * G.skill_v("thirst") / 100.0)
 	if G.skill_rank("tap") > 0: mana = min(G.max_mana(), mana + G.skill_v("tap"))
 func _aimed_enemy(point: Vector2, reach: float):
@@ -392,7 +397,7 @@ func _aimed_enemy(point: Vector2, reach: float):
 # ------------------------------------------------------------------ frame
 func _physics_process(dt: float) -> void:
 	if not Net.on: _tick(dt); return
-	Net.air_on(Net.HERO); _tick(dt); Net.air_off()                    # 1.9.0: what you do is seen and heard by whoever is with you
+	Net.air_on(Net.HERO); _tick(dt); Net.air_off()                   # 1.9.0: what you do is seen and heard by whoever is with you
 func _tick(dt: float) -> void:
 	Sfx.ear = global_position      # everything out in the world is heard from where you stand
 	if tool != "" and state != ATTACK:                          # the tool goes back on the belt a moment after the last blow
@@ -402,7 +407,7 @@ func _tick(dt: float) -> void:
 	if riding and (dead or not world.zone.is_empty()): dismount()        # indoors and underground you are on foot
 	var locked: bool = world.hud.blocking()
 	iframes = max(0.0, iframes - dt); potion_cd = max(0.0, potion_cd - dt); empower = max(0.0, empower - dt); fury = max(0.0, fury - dt); zw_haste = max(0.0, zw_haste - dt)
-	dash_max = 2 + (1 if int(G.state.player.level) >= 8 else 0) + (1 if G.has_study("wind") else 0) + (1 if G.has_relic("steppe") else 0)
+	dash_max = 2 + (1 if kn.has("Long Road") > 0 else 0) + (1 if int(G.state.player.level) >= 8 else 0) + (1 if G.has_study("wind") else 0) + (1 if G.has_relic("steppe") else 0)
 	snare_t = max(0.0, snare_t - dt); chill_t = max(0.0, chill_t - dt); rage_t = max(0.0, rage_t - dt); ward_flash = max(0.0, ward_flash - dt)
 	ambush_t = max(0.0, ambush_t - dt); blade_t = max(0.0, blade_t - dt); thorn_t = max(0.0, thorn_t - dt); hold_t = max(0.0, hold_t - dt); thorn_flash = max(0.0, thorn_flash - dt)
 	for k in skill_cd: skill_cd[k] = max(0.0, float(skill_cd[k]) - dt)
@@ -423,7 +428,7 @@ func _tick(dt: float) -> void:
 		elif unhurt > 8.0 and not boss_up and hp < G.max_hp() * 0.66: hp = min(G.max_hp() * 0.66, hp + G.max_hp() * 0.025 * dt)
 	if combo_reset <= 0.0 and state != ATTACK: combo = 0
 	if dash_charges < dash_max:
-		dash_cd -= dt * (1.0 + G.bonus.speed / 200.0) * (1.0 + G.skill_v("fleet") / 100.0)
+		dash_cd -= dt * (1.5 if kn.has("Long Road") == 2 else 1.0) * (1.0 + G.bonus.speed / 200.0) * (1.0 + G.skill_v("fleet") / 100.0)
 		if dash_cd <= 0.0: dash_charges += 1; dash_cd = 0.95
 	mana = min(G.max_mana(), mana + G.mana_regen() * dt * (0.0 if state == GUARD else 1.0))
 	if float(G.bonus.get("mend", 0.0)) > 0.0 and not dead and hp > 0.0 and hp < G.max_hp(): hp = minf(G.max_hp(), hp + float(G.bonus.mend) * dt)      # 0.79.0: a meal today: a little health back each second
@@ -459,6 +464,7 @@ func _tick(dt: float) -> void:
 		if Input.is_action_just_pressed("swap") and state == MOVE: _swap()
 		if Input.is_action_just_pressed("interact") and state == MOVE: world.town.interact()
 		if Input.is_action_just_pressed("work") and state == MOVE: world.town.work_here()
+	kn.tick(dt, inp)
 	var special: bool = not locked and Input.is_action_pressed("special")
 	var sp_kind: String = wdef().special
 	var move_mult := 1.0
@@ -474,8 +480,8 @@ func _tick(dt: float) -> void:
 		DASH:
 			dash_t -= dt; ghost_t -= dt
 			if ghost_t <= 0.0: ghost_t = 0.03; _ghost()
-			position = world.slide(position, dash_dir * DASH_SPEED * float(G.settings.dash) * dt, RADIUS)
-			if dash_t <= 0.0: state = MOVE; since_dash = 0.0; vel = dash_dir * speed(); last_dash_len = position.distance_to(dash_from)
+			position = world.slide(position, dash_dir * DASH_SPEED * kn.reach() * float(G.settings.dash) * dt, RADIUS)
+			if dash_t <= 0.0: kn.dashed(); state = MOVE; since_dash = 0.0; vel = dash_dir * speed(); last_dash_len = position.distance_to(dash_from)
 		GUARD:
 			guard_t += dt; move_mult = 0.45
 			if buffered > 0.0 and mana >= 15.0: buffered = 0.0; mana -= 15.0; _begin_sweep(2.5, 46.0)
@@ -533,7 +539,7 @@ func try_skill(i: int) -> bool:
 	var point: Vector2 = get_global_mouse_position() if (pad_aim == Vector2.ZERO and auto_aim == Vector2.ZERO) else position + aim * 90.0
 	var foe = _aimed_enemy(point, 150.0) if id in ["step", "mark"] else null
 	if id == "mark" and foe == null: world.number(position, "No target", Color("ff8a7a")); Sfx.play("error", 0.25); return false
-	mana -= float(d.mana); skill_cd[id] = float(d.cd); calm_t = 0.0; buffered = 0.0
+	mana -= float(d.mana); skill_cd[id] = float(d.cd); kn.cast(id); calm_t = 0.0; buffered = 0.0
 	if state in [ATTACK, GUARD, CHARGE, STANCE]: state = MOVE
 	var v := G.skill_v(id); var power := G.weapon_damage() * (1.0 + G.skill_v("potency") / 100.0) * (1.0 + float(G.bonus.get("spell", 0.0)) / 100.0) * (rage_mult if rage_t > 0.0 else 1.0) * (1.0 + G.skill_v("kin") / 100.0 if summons > 0 else 1.0) * (1.0 + G.skill_v("frenzy") / 100.0 if hp < G.max_hp() * 0.5 else 1.0)
 	var wild := power * (1.0 + G.skill_v("pack") / 100.0)
@@ -669,6 +675,7 @@ func _begin_attack() -> void:
 		state = ATTACK; atk = [1.0, 0.06, 0.12 / haste(), 0, 0, 0]; atk_t = 0.0; atk_wind = 0.0; atk_dir = aim; atk_hit = []; atk_props_done = true; atk_full = false
 		swing_from = 0.0; swing_to = 0.0; return
 	var steps: Array = w.combo
+	twin = dash_attack and kn.has("Twin Fangs") > 0
 	if dash_attack:
 		atk = [float(w.dash) * 1.25, 0.10, 0.16, float(steps[0][3]) + 14.0, 230.0, 50.0]; combo = 1
 	else:
@@ -699,10 +706,13 @@ func _release_swing() -> void:
 	## The wind-up is over: step in and cut.
 	var finisher := smear_heavy
 	knock = atk_dir * float(atk[4]) * 1.25
+	if finisher and combo == 0: kn.finisher()
 	Sfx.play("swing_heavy" if G.state.player.weapon == "greatsword" else ("swing3" if finisher else ("swing1" if combo % 2 else "swing2")), 0.7)
 	if finisher: world.fx("dust", 4, position, 0, Color.WHITE, 18.0); world.kick(atk_dir, 1.5)
 
+var twin := false
 func _begin_sweep(coef: float, reach: float) -> void:
+	twin = false
 	atk = [coef, 0.22, 0.30, reach, 0.0, 360.0]; atk_coef = coef; atk_t = 0.0; atk_wind = 0.0; smear_reach = reach; smear_heavy = true; smear_t = 9.0; atk_dir = aim; atk_hit = []; atk_props_done = false; atk_full = true; state = ATTACK
 	combo = 0; swing_from = 0.0; swing_to = TAU * 1.5; _show_swing()
 	Sfx.play("swing_heavy", 0.9); world.shake = 2.0
@@ -723,6 +733,7 @@ func _attack_tick(dt: float) -> void:
 			if to.length() > float(atk[3]) + c.radius: continue
 			if not atk_full and to.length() > 12.0 and abs(atk_dir.angle_to(to)) > half + 0.2: continue
 			atk_hit.append(c); _strike(c, atk_coef, to.normalized() if to.length() > 1.0 else atk_dir, combo == 0 or atk_full)
+			if twin and is_instance_valid(c) and c.state != Creature.S_DEAD: _strike(c, atk_coef * 0.8, to.normalized().rotated(0.5) if to.length() > 1.0 else atk_dir, false)      # Twin Fangs
 		if not atk_props_done:
 			atk_props_done = true
 			world.hit_props(origin, atk_dir, float(atk[3]) * 0.8, half)
@@ -736,7 +747,8 @@ func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
 	var el := G.lead_element()
 	var dmg := G.weapon_damage() * coef * randf_range(0.92, 1.08)
 	if G.has_perk("backstab") and (c.weak or c.state == Creature.S_STUN): dmg *= 1.4
-	var crit: bool = randf() * 100.0 < crit_chance() or c.blind > 0.0
+	var crit: bool = randf() * 100.0 < crit_chance() or c.blind > 0.0 or kn.sure(c, dir)
+	dmg *= kn.mult(c, heavy, dir); var round_: bool = kn.answer
 	if empower > 0.0: dmg *= 1.5; crit = true; empower = 0.0
 	if ambush_t > 0.0: dmg *= 1.0 + ambush_more; crit = true; ambush_t = 0.0
 	if blade_t > 0.0 and G.skill_rank("spellblade") > 0: dmg *= 1.0 + G.skill_v("spellblade") / 100.0; blade_t = 0.0; world.fx("ring", 5, c.position + Vector2(0, -c.radius), 0, Color("bfa8ff"), 22.0, 1.0)
@@ -749,7 +761,8 @@ func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
 	if crit: dmg *= 2.1 if el == "crystal" else 1.6
 	var w: String = G.state.player.weapon
 	var kb := 150.0 if w == "greatsword" else (60.0 if w == "dagger" else 110.0)
-	c.take_hit(dmg, dir * kb * (1.6 if heavy else 1.0) * (1.8 if el == "earth" else 1.0), crit, el)
+	c.take_hit(dmg, dir * kn.knock(kb * (1.6 if heavy else 1.0) * (1.8 if el == "earth" else 1.0)), crit, el)
+	if round_: kn.blast(position, 48.0, 1.0, 120.0, "", 0.0, c)
 	if quake and is_instance_valid(c): c.stun(1.0)
 	if G.skill_rank("venom") > 0 and is_instance_valid(c): c.afflict("poison", G.weapon_damage() * G.skill_v("venom") / 100.0)
 	if G.zw_hand() != "" and is_instance_valid(c) and c.state != Creature.S_DEAD:      # 1.1.0: the zone's trick, on some blows
@@ -778,6 +791,7 @@ func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
 					o.take_hit(dmg * 0.35, Vector2.ZERO, false, el); world.puff(o.position + Vector2(0, -o.radius), 5, Color("f8e860"), 10.0, 0.25); break
 	var killed: bool = not is_instance_valid(c) or c.state == Creature.S_DEAD
 	var at: Vector2 = c.position + Vector2(0, -c.radius) if is_instance_valid(c) else position + dir * 20.0
+	kn.hit(c, dir, heavy, crit, killed, at)
 	var weight := {"greatsword": 1.35, "dagger": 0.7}.get(w, 1.0) as float
 	var big: bool = crit or heavy
 	if crit or heavy: FxSheet.play(world.fx_root, "crit" if crit else "burst", at, "magic_gold" if crit else "foam", {"world": world})      # 1.7.0: a critical blow breaks in a gold star, a finisher in a white burst
@@ -794,7 +808,7 @@ func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
 	mana = min(G.max_mana(), mana + G.MANA_HIT * (0.5 if G.state.player.weapon == "dagger" else 1.0))
 
 func _bolt(dir: Vector2, coef: float, pierce: bool) -> void:
-	var p := Projectile.new(); p.world = world; p.friendly = true; p.vel = dir * 380.0; p.dmg = coef; p.pierce = pierce; p.position = position + Vector2(0, -9) + dir * 10.0; p.tex = "actors/w_bolt"
+	var p := Projectile.new(); p.world = world; p.friendly = true; p.vel = dir * 380.0; p.dmg = coef; p.pierce = pierce; p.position = position + Vector2(0, -9) + dir * 10.0; p.tex = "actors/w_bolt"; p.skips = 1 if kn.bolt_on() else 0
 	world.ents.add_child(p); Net.show("bolt", p.position, [p.vel, pierce])
 
 func bolt_hit(c, coef: float, dir: Vector2) -> void: _strike(c, coef * (1.25 if G.has_perk("barbed") else 1.0), dir, false)
@@ -804,7 +818,7 @@ func _try_dash(inp: Vector2) -> void:
 	if dash_charges == dash_max: dash_cd = 0.95
 	dash_charges -= 1
 	dash_dir = inp.normalized() if inp.length() > 0.2 else aim
-	dash_from = position; state = DASH; dash_t = DASH_TIME; iframes = max(iframes, IFRAME); ghost_t = 0.0; knock = Vector2.ZERO
+	dash_from = position; state = DASH; dash_t = DASH_TIME; iframes = max(iframes, IFRAME); ghost_t = 0.0; knock = Vector2.ZERO; kn.dash()
 	Sfx.play("dash", 0.6); world.fx("dust", 4, position + Vector2(0, -3), 0, Color.WHITE, 18.0)
 
 func _ghost() -> void:
@@ -837,10 +851,12 @@ func _take_hit(dmg: float, from: Vector2, source = null, status: Dictionary = {}
 	if state == GUARD and facing_it:
 		var cost: float = max(3.0, dmg * 0.4) * (0.5 if G.has_perk("bulwark") else 1.0)
 		if mana >= cost:
-			blocks += 1; mana -= cost; knock = -to.normalized() * 70.0; Sfx.play("block", 0.8); world.shake = 1.5; empower = max(empower, 0.5)
+			kn.blocked(); blocks += 1; mana -= cost; knock = -to.normalized() * 70.0; Sfx.play("block", 0.8); world.shake = 1.5; empower = max(empower, 0.5)
 			world.puff(position + to.normalized() * 8.0 + Vector2(0, -8), 4, Color("d8f4ff")); return true
 		mana = 0.0; dmg *= 0.6; state = MOVE; world.fx("ring", 5, position + Vector2(0, -9), 0, Color("ff8a7a"), 18.0, 1.6); world.fx("sparkle", 8, position + Vector2(0, -9), 0, Color("ff8a7a"), 16.0)
 	dmg *= (1.0 - G.bonus.def / 100.0) * (1.0 - G.skill_v("poise") / 100.0) * (1.0 - G.skill_v("laststand") / 100.0 if hp < G.max_hp() / 3.0 else 1.0) * (1.0 - hold_v / 100.0 if hold_t > 0.0 else 1.0)
+	dmg = kn.guard(dmg, source)
+	if dmg <= 0.0: iframes = 0.65; return true
 	if thorn_t > 0.0 and source != null and is_instance_valid(source) and source is Creature and source.state != Creature.S_DEAD:      # Thorn Guard: what hits you is hit back
 		source.take_hit(thorn_dmg, (source.position - position).normalized() * 170.0, false, G.lead_element()); thorn_flash = 0.2; Sfx.play("hit", 0.6, 0.3)
 	if ward_hp > 0.0:                                                  # the Ward takes it first
@@ -858,11 +874,12 @@ func _take_hit(dmg: float, from: Vector2, source = null, status: Dictionary = {}
 	if state in [STANCE, ATTACK] or (state == CHARGE and wdef().special != "whirl"): state = MOVE      # a tether already thrown still lands: being hit hurts, but it does not undo the catch
 	Sfx.play("hurt", 0.8); world.hitstop(0.06, 4.0); world.number(position, str(int(round(dmg))), Color("ff6a5a"))
 	if not status.is_empty(): afflict(status, from)
+	kn.hurt(source, from)
 	if hp <= 0.0: _die()
 	return false
 
 func _parry(source) -> void:
-	Sfx.play("parry", 0.9); world.hitstop(0.11, 3.0); FxSheet.play(world.fx_root, "crit", position + Vector2(0, -12), "foam", {"world": world}); world.fx("ring", 5, position + Vector2(0, -9), 0, Color("fff6d0"), 20.0, 1.4)
+	kn.blocked(); Sfx.play("parry", 0.9); world.hitstop(0.11, 3.0); FxSheet.play(world.fx_root, "crit", position + Vector2(0, -12), "foam", {"world": world}); world.fx("ring", 5, position + Vector2(0, -9), 0, Color("fff6d0"), 20.0, 1.4)
 	mana = min(G.max_mana(), mana + 12.0); empower = 1.2; iframes = 0.35
 	if G.state.player.weapon == "dagger": fury = 8.0 if G.has_perk("frenzy") else 5.0; state = MOVE
 	if G.has_perk("riposte") and source != null and is_instance_valid(source) and source.has_method("take_hit"): source.take_hit(G.weapon_damage() * 3.0, (source.position - position).normalized() * 120.0, true, G.lead_element())
@@ -883,7 +900,7 @@ func _respawn() -> void:
 
 func _potion() -> void:
 	if potion_cd > 0.0 or hp >= G.max_hp() or G.carried("potion") <= 0: return
-	G.bag_add("potion", -1); hp = min(G.max_hp(), hp + G.max_hp() * (0.7 if G.has_relic("swamp") else 0.45) * (1.0 + G.skill_v("tonic") / 100.0)); potion_cd = 1.5
+	G.bag_add("potion", -1); hp = min(G.max_hp(), hp + G.max_hp() * kn.potion() * (0.7 if G.has_relic("swamp") else 0.45) * (1.0 + G.skill_v("tonic") / 100.0)); potion_cd = 1.5
 	Sfx.play("heal"); world.puff(position + Vector2(0, -10), 8, Color("8af0a0"), 16.0, 0.5)
 
 func _swap() -> void:
@@ -940,6 +957,7 @@ func _animate(dt: float, inp: Vector2) -> void:
 	var row := 0 if state == DASH else _row_of(aim)
 	body.frame = body.frame % 17 + 17 * row
 	body.flip_h = aim.x < 0.0 and row == 0                             # only the side view is turned: facing us or away the figure is not the same on both sides (scarf, deck box)
+	kn_b.queue_redraw(); kn_f.queue_redraw(); rig.modulate.a = 1.0 - 0.6 * kn.fade
 	body.modulate = Color(1, 1, 1, 0.55 + 0.45 * abs(sin(anim_t * 30.0))) if (iframes > 0.0 and state != DASH) else (Color(1.0, 0.8, 0.6) if fury > 0.0 else (Color(1.0, 0.7, 0.55) if burn_t > 0.0 else (Color(0.7, 0.85, 1.0) if chill_t > 0.0 else Color.WHITE)))
 	var ang := aim.angle(); landed = max(0.0, landed - dt * 7.0); smear_t += dt
 	var lean := Vector2.ZERO; var sq := Vector2.ONE

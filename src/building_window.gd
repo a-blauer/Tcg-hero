@@ -1379,6 +1379,7 @@ func _forge(outer: VBoxContainer) -> void:
 		var col := UIKit.vbox(0); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(col)
 		var nm := UIKit.label(String(it.name)); nm.add_theme_color_override("font_color", DB.GEAR_COL[g].darkened(0.45)); col.add_child(nm)
 		col.add_child(UIKit.note("Damage %d" % int(round(float(it.dmg))) + ((",  " + DB.stat_line(it.stats)) if not (it.stats as Dictionary).is_empty() else "")))
+		for mv in Knacks.MOVES.get(w, []): if int(mv[0]) == g: col.add_child(UIKit.label("New move, %s: %s" % [String(mv[1]), String(mv[2])], "Green", true))      # 1.9.0: a better blade does more than hit harder
 		if G.owns_w(w, g):
 			if G.state.player.weapon == w and G.wgrade(w) == g: var il := UIKit.label("In hand", "Green"); il.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(il)
 			else: var ub := UIKit.button("Equip", func(): G.take_up(w, g); hud.world.player.refresh_weapon(); Sfx.play("ui_open", 0.6), "Small"); ub.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(ub)
@@ -1560,6 +1561,7 @@ func _gear(r: VBoxContainer) -> void:
 		var row := UIKit.hbox(5); row.add_child(UIKit.big_icon("g_%s_%d" % [gear_slot, t], 24, not owned and lvl < int(g.level))); var col := UIKit.vbox(0); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(col)
 		var nm := UIKit.label(g.name); nm.add_theme_color_override("font_color", DB.GEAR_COL[t].darkened(0.45)); col.add_child(nm)
 		col.add_child(UIKit.note(DB.stat_line(g.stats)))
+		for q in Knacks.about(String(g.id)): col.add_child(UIKit.label(("Set of four, %s: %s" if gear_slot != "charm" else "%s: %s") % [String(q[0]), String(q[1])], "Green" if q[2] else "Soft", true))
 		if on:
 			var ob := UIKit.button("Unequip", func(): G.unequip(gear_slot); Sfx.play("ui_click"), "Small"); ob.size_flags_vertical = Control.SIZE_SHRINK_CENTER; var wl := UIKit.label("Worn", "Green"); wl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(wl); row.add_child(ob)
 		elif owned:
@@ -1576,7 +1578,7 @@ func _gear(r: VBoxContainer) -> void:
 		list.add_child(row)
 	r.add_child(UIKit.fill(list))
 	var st := G.set_tier()
-	r.add_child(UIKit.label(("%s set: +%d health and +%d%% attack on top." % [DB.GEAR_TIER[st], int(G.SET_HP) * st, int(G.SET_ATK) * st]) if st > 0 else "Wear a helm, body, gloves and boots of the same grade or better for a set bonus.", "Soft", true))
+	r.add_child(UIKit.label(("%s set: +%d health and +%d%% attack on top." % [DB.GEAR_TIER[st], int(G.SET_HP) * st, int(G.SET_ATK) * st]) if st > 0 else "Four pieces of the same grade wake that metal's power.", "Soft", true))
 
 func _grade(r: VBoxContainer) -> void:
 	var have: int = G.count("moonsilver")

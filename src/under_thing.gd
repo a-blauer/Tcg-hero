@@ -19,12 +19,13 @@ var struck := {}              # who this roll has already hit
 var spr: Sprite2D
 var lit: Node
 var rest := 6.0
+var life0 := 2.4; var mine := true      # (1.9.0: this game's own hero lit it, or is shown it)
 static var sheet := {}
 
 static func drop(w, what: String, at: Vector2, hurt_by: float, more := {}) -> UnderThing:
 	## 1.9.0: a burst or a patch of fire left where something was. Every game here has one of its own: it hurts the hero of that game, and creatures only where they are run.
 	Net.show("thing", at, [what, hurt_by, more]); Net.hushed += 1
-	var f := UnderThing.new(); f.world = w; f.kind = what; f.dmg = hurt_by; f.position = at; f.p = more; w.ents.add_child(f); Net.hushed -= 1; return f
+	var f := UnderThing.new(); f.world = w; f.kind = what; f.dmg = hurt_by; f.position = at; f.p = more; f.mine = true; w.ents.add_child(f); Net.hushed -= 1; return f
 
 func _ready() -> void:
 	if sheet.is_empty(): sheet = JSON.parse_string(FileAccess.get_file_as_string("res://data/under.json"))
@@ -36,7 +37,7 @@ func _ready() -> void:
 			rest = float(p.get("rest", 6.0)); t = rest; position = path[0]; spr.visible = false; off = float(posmod(hash(path[0]), 97)) / 97.0 * (rest + _roll_time())
 		"puff": _look("puff", 0)
 		"blast": spr.visible = false; t = 0.95; Sfx.play("cry_bloop", 0.6)
-		"flame": spr.visible = false; t = 2.4
+		"flame": spr.visible = false; t = float(p.get("long", 2.4)); life0 = t
 		"icicle": spr.visible = false; off = float(posmod(hash(position), 97)) / 97.0 * DROP_GAP; y_sort_enabled = false
 		"glowcap": _look("glowcap", 1 if on() else 0); _glow(Color(0.55, 1.0, 0.9))
 		"gravelight": _look("gravelight", 1 if on() else 0); _glow(Color(0.55, 1.0, 0.6))
@@ -89,7 +90,11 @@ func _process(dt: float) -> void:
 		"flame":
 			t -= dt; rest -= dt; queue_redraw()
 			if rest > 0.45: rest = 0.0
-			if rest <= 0.0 and t > 0.2 and t < 2.2: rest = 0.45; _hurt(position, 11.0, 8.0, dmg, false)
+			if rest <= 0.0 and t > 0.2 and t < life0 - 0.2:
+				rest = 0.45
+				if not p.get("friend", false): _hurt(position, 11.0, 8.0, dmg, false)
+				elif mine:                                              # 1.9.0: the hero's own fire: it burns only what is after them, and once for all games
+					for c in world.creatures.duplicate(): if is_instance_valid(c) and c.state != Creature.S_DEAD and not c.fly and c.position.distance_to(position) < c.radius + 11.0: c.take_hit(dmg, Vector2.ZERO, false, "fire")
 			if t <= 0.0: queue_free()
 		"glowcap", "gravelight":
 			if on() != was_on: switched()                                # 1.9.0: someone else has seen to it

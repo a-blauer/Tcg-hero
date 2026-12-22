@@ -92,7 +92,16 @@ static func lines(it: Dictionary) -> String:
 	if float(it.dmg) > 0.0: out.append("Damage %d" % int(round(float(it.dmg))))
 	if not (it.stats as Dictionary).is_empty(): out.append(DB.stat_line(it.stats))
 	if String(it.proc) != "": out.append(String(it.proc).capitalize().substr(0, 1) + String(it.proc).substr(1))
+	for q in Knacks.about(String(it.id)): out.append(power_words(q))
 	return "\n".join(out)
+static func power_words(q: Array) -> String:
+	## One power of a piece of gear in a line: "Bramble Hide (2 pieces): What strikes you up close is struck back."
+	var head := String(q[0]) + (" (%s)" % String(q[3]) if String(q[3]) != "" else "") if String(q[0]) != "" else "All %s" % String(q[3]); return "%s: %s" % [head, String(q[1])]
+static func powers(to: Control, id: String, small := 0) -> void:
+	## 1.9.0: what a piece of gear lets you do, under its numbers: green when it is awake.
+	for q in Knacks.about(id):
+		var l := UIKit.label(power_words(q), "Green" if q[2] else "Soft", true); l.add_theme_constant_override("line_spacing", -3); if small > 0: l.add_theme_font_size_override("font_size", small)
+		to.add_child(l)
 
 class Doll extends Control:
 	var fig: Node2D
@@ -151,6 +160,7 @@ static func detail(win, parent: Control, id: String) -> void:
 		var sb := UIKit.button("Store", func(): Sfx.play("ui_click" if G.gear_store(id) else "error", 0.7), "Small"); sb.name = "StoreGear"; sb.disabled = not in_shop; sb.tooltip_text = "Move to shop storage" if in_shop else "You can only store gear at your shop"; acts.add_child(sb)
 		if zone != "":
 			var gold := G.gear_scrap(id); var sl := UIKit.button("Sell %s" % Coin.s(gold), func(): Sfx.play("coin" if G.gear_sell(id) > 0 else "error", 0.7), "Small"); sl.name = "SellGear"; sl.tooltip_text = "Sell for %s gold. You can't buy it back." % Coin.s(gold); acts.add_child(sl)
+	powers(bv, id, 12)
 
 static func _cmp(name: String, mine: float, theirs: float, worn: bool) -> HBoxContainer:
 	var d := int(round(mine)) - int(round(theirs)); var row := UIKit.hbox(6)

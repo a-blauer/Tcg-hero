@@ -1132,6 +1132,7 @@ func _ready() -> void:
 		G.settings["net_games"] = [{"code": "7KQ2-M4XR", "n": "Birchwood", "by": "Mia"}, {"code": "9TRB-0ACD", "n": "Foxglove Cards", "by": "Theo"}]; G.save_game()
 		main.show_title(); await wait(0.8); main.title._together(); Net.meet.near["192.168.1.7"] = {"n": "Larkspur", "by": "Sam", "topic": "x", "v": "", "p": 1, "k": 1, "at": Time.get_ticks_msec() + 600000}; await wait(1.4); await shot("net_title")
 		main.title.back_in("7KQ2-M4XR"); await wait(0.6); await shot("net_back"); Net.stop_looking(); DirAccess.copy_absolute(G.save_path(0), G.backup_path(0)); main.title._load_panel(); await wait(0.4); await shot("net_load"); return
+	if only_has("gear190"): await _gear190(); return                 # 1.9.0: the powers of gear: how they look, and how they read
 	if only_has("habits180"):                                         # 1.8.0: what each habit looks like
 		hud.toasts.visible = false; hud.close_window(); w.arrive("meadow"); await wait(0.3); p.iframes = 99999.0; var hb0: Vector2 = w._free_near(p.position + Vector2(0, 40)); p.position = hb0; w._limits(); w.cam.reset_smoothing()
 		for c in w.creatures.duplicate():
@@ -6905,3 +6906,32 @@ func _dump_zone(w, zi: int) -> void:
 	for f in ZonePlan.ZONES[zb].plan: if String(f[0]) == "haunt": out_z.haunts.append([f[1], f[2], f[3], str(f[4])])
 	for i_p in w.placed: if zr.has_point(Vector2i(int(i_p) % World.N, int(i_p) / World.N)): out_z.placed.append([String(w.placed[i_p]), int(i_p) % World.N, int(i_p) / World.N - zr.position.y])
 	out_z["beds"] = w.ore_beds.filter(func(q): return String(q.biome) == zb); FileAccess.open("/tmp/zone_%s.json" % zb, FileAccess.WRITE).store_string(JSON.stringify(out_z)); print("DUMP ", zb, " ", zr)
+
+func _gear190() -> void:
+	var hud = main.hud; var w = hud.world; var p = w.player; hud.close_window(false); G.state.player.level = 25; p.iframes = 99999.0; G.state.time = DB.DAY_LEN * 1.5; w.leave(); w.arrive("meadow"); await wait(0.4)
+	var dress := func(z: String, si: int, n: int, charm := 0) -> void:
+		G.state.player["equip"] = {}; var i5 := 0
+		for sl in ["head", "body", "hands", "feet"]: if i5 < n: G.state.player.equip[sl] = DB.zone_armor_id(z, si, sl); i5 += 1
+		if charm > 0: G.state.player.equip["charm"] = "charm_%d" % charm
+		G.recalc()
+	var foes5 := func(n: int) -> Array:
+		for c in w.creatures: if is_instance_valid(c): c.queue_free()
+		await wait(0.1); var out := []
+		for k in n: var c: Creature = w.spawn_creature(G.make_inst("foe_goblin", 3, 1.0), w._free_near(p.position + Vector2(-50 + k * 30, -34 + (k % 2) * 50))); c.max_hp = 4000.0; c.hp = 4000.0; c.set_physics_process(false); out.append(c)
+		return out
+	p.position = w._free_near(p.position + Vector2(-160, 60)); w.cam.reset_smoothing(); await wait(0.4)
+	var fs: Array = await foes5.call(4)
+	dress.call("barrens", 0, 4); p.kn.n["bones"] = 4; dress.call("barrens", 0, 4); await wait(0.2); await shot("g_bones")
+	dress.call("crystal", 0, 4); p.unhurt = 30.0; await wait(0.2); await shot("g_shell"); p.iframes = 0.0; p.take_hit(5.0, p.position + Vector2(9, 0)); await wait(0.12); await shot("g_shell_break")
+	dress.call("swamp", 0, 4); p.unhurt = 0.0; await wait(0.3); await shot("g_mire")
+	dress.call("autumn", 1, 4); p.auto_aim = Vector2.RIGHT; p._try_dash(Vector2.RIGHT); await wait(0.5); await shot("g_decoy")
+	dress.call("volcanic", 1, 4); p.dash_charges = 2; p._try_dash(Vector2.LEFT); await wait(0.45); await shot("g_fire")
+	dress.call("desert", 0, 4); G.state.player.weapon = "sword"; p.atk_dir = Vector2.UP; p.kn.finisher(); await wait(0.25); await shot("g_scorch")
+	dress.call("coast", 1, 4); p.kn.after_dash = 1.0; p.kn.hit(fs[0], Vector2.UP, true, true, false, fs[0].position); await wait(0.16); await shot("g_riptide")
+	dress.call("fungal", 1, 4); p.kn.cast("nova"); await wait(0.5); await shot("g_buds")
+	dress.call("desert", 1, 4); p.kn.calm_t = 9.0; p.auto_aim = Vector2.ZERO; await wait(0.6); await shot("g_unseen")
+	G.state.player["wlv"] = {"greatsword": 1}; G.state.player["wgr"] = {}; G.knacks["Ground Breaker"] = 1; G.state.player.weapon = "greatsword"; p.atk_dir = Vector2.UP; p.kn.finisher(); await wait(0.34); await shot("g_crack")
+	G.state.player.weapon = "sword"; dress.call("forest", 0, 2, 4); G.state.player.equip["hands"] = DB.zone_armor_id("tundra", 1, "hands"); G.state.player.equip["feet"] = DB.zone_armor_id("tundra", 1, "feet"); G.recalc()
+	for id in ["body_115", "head_103", "charm_5"]: G.gain_gear(id)
+	hud.open_menu("Hero"); await wait(0.5); await shot("g_hero"); hud.window.gear_sel = "powers"; hud.window.rebuild(); await wait(0.3); await shot("g_hero_powers"); hud.window.gear_sel = "body"; hud.window.rebuild(); await wait(0.3); await shot("g_hero_peg")
+	hud.window.go("Bag"); await wait(0.3); hud.window.bag_sel = "body_115"; hud.window.rebuild(); await wait(0.3); await shot("g_bag"); hud.close_window(false); return

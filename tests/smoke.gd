@@ -1059,7 +1059,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -3670,6 +3670,55 @@ func _zones() -> void:
 		check(n_zn.cache >= 12 and n_zn.cache <= 18 and      # 0.84.0: one more at each landmark
 			 n_zn.best == 2 and n_zn.statue == 4 and n_zn.rare >= 4 and hunted + w.posts_in(b_zn) >= 6 and calm >= 2 and int(n_zn.get("cave", 0)) == 2, "%s has %d hidden chests (2 of the best kind), a statue for each of the four gifts, %d named beasts, %d hunting grounds and %d quiet places" % [String(DB.BIOME[b_zn].name), n_zn.cache, n_zn.rare, hunted, calm])
 
+func _knacks190() -> void:
+	# ---- 1.9.0: gear that changes how you fight (suffix _kn) ----
+	var hud = main.hud; var w = hud.world; var p = w.player; hud.close_window(false); var eq0: Dictionary = (G.state.player.get("equip", {}) as Dictionary).duplicate(); var wp0: String = G.state.player.weapon; var lv0 := int(G.state.player.level)
+	if not w.zone.is_empty(): w.leave()
+	check(Knacks.SETS.size() == 24 and DB.ZONE_ORDER.all(func(z): return (DB.ZONE_SETS[z] as Array).all(func(s): return Knacks.SETS.has(s))) and Knacks.METALS.size() == 6 and Knacks.CHARMS.size() == 6 and DB.WEAPON_ORDER.all(func(x): return (Knacks.MOVES[x] as Array).size() == 2), "every armor set, metal and charm has a power, and every weapon learns two moves")
+	var names_kn := {}; var long_kn := []
+	for q in Knacks.SETS.values(): names_kn[q[0]] = 1; long_kn.append_array([q[1], q[2]])
+	for q in Knacks.METALS.values() + Knacks.CHARMS.values(): names_kn[q[0]] = 1; long_kn.append(q[1])
+	for m in Knacks.MOVES.values(): for q in m: names_kn[q[1]] = 1; long_kn.append(q[2])
+	check(names_kn.size() == 44 and long_kn.all(func(x): return String(x).length() <= 82), "forty-four powers, each with a name of its own and a line that fits")
+	var wear := func(ids: Array) -> void: G.state.player["equip"] = {}; for id in ids: G.state.player.equip[String(id).split("_")[0]] = id
+	G.state.player["zhand"] = ""; wear.call([DB.zone_armor_id("forest", 0, "head"), DB.zone_armor_id("forest", 0, "body"), DB.zone_armor_id("coast", 1, "hands"), DB.zone_armor_id("coast", 1, "feet"), "charm_4"]); G.recalc()
+	check(int(G.knacks.get("Bramble Hide", 0)) == 1 and int(G.knacks.get("Riptide", 0)) == 1 and G.knacks.has("Weak Point"), "two pieces of one set and two of another wake both powers, and the charm's (%s)" % str(G.knacks))
+	wear.call(DB.zone_armor_ids("forest").slice(0, 4)); G.recalc(); check(int(G.knacks.get("Bramble Hide", 0)) == 2, "all four pieces make it more")
+	wear.call(["head_4", "body_4", "hands_5", "feet_4"]); G.recalc(); check(G.knacks.has("Quick Study") and G.bonus.atk > 0.0, "four crafted pieces wake the power of the lowest metal among them")
+	w.arrive("meadow"); await wait(0.3); var at_kn: Vector2 = w._free_near(p.position); p.position = at_kn; p.hp = G.max_hp(); w.freeze = 0.0
+	var mk_kn := func(off: Vector2) -> Creature: var c: Creature = w.spawn_creature(G.make_inst("foe_goblin", 3, 1.0), at_kn + off); c.max_hp = 1e6; c.hp = 1e6; c.set_physics_process(false); c.aggro = true; return c
+	var clear_kn := func() -> void:
+		for c in w.creatures.duplicate(): if is_instance_valid(c): c.queue_free()
+		w.creatures.clear(); p.kn.t.clear(); p.kn.n.clear(); p.kn.after_dash = 0.0; p.kn.calm_t = 0.0; p.kn.fade = 0.0; p.iframes = 0.0; p.hp = G.max_hp(); p.unhurt = 0.0; p.position = at_kn; p.state = Player.MOVE; p.vel = Vector2.ZERO; p.knock = Vector2.ZERO; p.auto_aim = Vector2.RIGHT; p.aim = Vector2.RIGHT; p.atk_dir = Vector2.RIGHT
+	var only_kn := func(id: String, lv := 1) -> void: clear_kn.call(); G.knacks = {id: lv}
+	p.set_physics_process(false); G.state.player.weapon = "sword"
+	only_kn.call("Bramble Hide", 2); var a: Creature = mk_kn.call(Vector2(16, 0)); p.take_hit(5.0, a.position, a); check(a.hp < 1e6 and a.root > 0.0, "  Bramble Hide: what strikes you is struck back and held")
+	only_kn.call("Bone Shards"); p.kn.kill(); p.kn.kill(); p.kn.kill(); var hp_kn: float = p.hp; p.take_hit(30.0, at_kn + Vector2(9, 0)); check(p.kn.bones() == 1 and p.hp == hp_kn, "  Bone Shards: a kill gives one, two at most, and each stops a hit")
+	only_kn.call("Crystal Shell", 2); p.unhurt = 9.0; a = mk_kn.call(Vector2(20, 0)); hp_kn = p.hp; p.take_hit(30.0, at_kn + Vector2(9, 0)); check(p.hp == hp_kn and a.hp < 1e6 and not p.kn.shell(), "  Crystal Shell: takes the hit whole and bursts")
+	only_kn.call("Unbroken"); p.hp = 20.0; p.take_hit(500.0, at_kn + Vector2(9, 0)); check(not p.dead and p.hp >= 1.0, "  Unbroken: the blow that would fell you does not"); p.iframes = 0.0
+	only_kn.call("Reaping Cut", 2); a = mk_kn.call(Vector2(24, 0)); var b: Creature = mk_kn.call(Vector2(-24, 0)); for i in 3: p._strike(a, 1.0, Vector2.RIGHT, false)
+	check(b.hp < 1e6, "  Reaping Cut: the third hit cuts what is behind you too")
+	only_kn.call("Moss Trail"); a = mk_kn.call(Vector2(10, 0)); p.state = Player.DASH; p.kn.dash(); p.kn.tick(0.05, Vector2.RIGHT); check(a.venom > 0.0, "  Moss Trail: a dash through it poisons it")
+	only_kn.call("Straw Double"); a = mk_kn.call(Vector2(40, 0)); p.kn.dash(); check(w.decoys.size() == 1 and w.prey_of(a.position) == w.decoys[0] and w.prey_of(a.position, true) == p, "  Straw Double: enemies go for the scarecrow, bosses do not"); w.decoys[0].t = 99.0; await wait(0.2); check(w.decoys.is_empty(), "  and it is gone after a while")
+	only_kn.call("Fire Walk"); p.state = Player.DASH; p.kn.dash(); p.position += Vector2(20, 0); p.kn.tick(0.05, Vector2.RIGHT); var fl: Array = w.ents.get_children().filter(func(x): return x is UnderThing and x.p.get("friend", false)); a = mk_kn.call(Vector2(20, 0)); hp_kn = p.hp; await wait(1.0); check(fl.size() >= 1 and a.hp < 1e6 and p.hp == hp_kn, "  Fire Walk: the trail burns enemies and not you")
+	only_kn.call("Riptide", 2); a = mk_kn.call(Vector2(24, 0)); p.kn.after_dash = 1.0; p._strike(a, 1.0, Vector2.RIGHT, false); var bits: Array = w.ents.get_children().filter(func(x): return x is KnackBit and x.kind == "wind"); check(bits.size() == 3 and p.kn.after_dash == 0.0, "  Riptide: three waves after a dash, once")
+	only_kn.call("Unseen"); p.kn.fade = 1.0; a = mk_kn.call(Vector2(24, 0)); check(p.kn.sure(a, Vector2.RIGHT) and p.kn.mult(a, false, Vector2.RIGHT) > 1.3, "  Unseen: the first hit out of hiding is a hard critical")
+	only_kn.call("Gathering Speed"); p.kn.run_t = 3.0; check(p.kn.pace() > 1.15 and p.kn.at_speed(), "  Gathering Speed: running makes you faster")
+	only_kn.call("Breakwater"); a = mk_kn.call(Vector2(20, 0)); p.take_hit(5.0, a.position, a); check(a.hp < 1e6 and a.kv.length() > 50.0, "  Breakwater: being hurt throws them back"); var hp2: float = a.hp; p.iframes = 0.0; p.take_hit(5.0, a.position, a); check(a.hp == hp2, "  but not twice in a row")
+	only_kn.call("Glow Buds"); p.mana = 1.0; p.kn.cast("x"); var bd: Array = w.ents.get_children().filter(func(x): return x is KnackBit and x.kind == "bud"); check(bd.size() == 1, "  Glow Buds: an ability leaves one"); if bd.size() == 1: p.position = bd[0].position; bd[0].t = 1.0; w.freeze = 0.0; await wait(0.4); check(p.mana >= 12.0, "  and walking over it gives mana")
+	only_kn.call("Fresh Start"); p.dash_charges = 0; p.kn.kill(); check(p.dash_charges == 1, "  Fresh Start: a kill gives back a dash")
+	only_kn.call("Quick Study"); p.skill_cd = {"nova": 5.0}; p.kn.kill(); check(is_equal_approx(float(p.skill_cd.nova), 4.0), "  Quick Study: and here a second off every ability"); p.skill_cd = {}
+	only_kn.call("Heavy Hand"); p.kn.after_dash = 1.0; check(p.kn.knock(60.0) >= 140.0, "  Heavy Hand: the first hit after a dash breaks guards")
+	only_kn.call("Falling Star"); a = mk_kn.call(Vector2(24, 0)); b = mk_kn.call(Vector2(44, 0)); for i in 8: p._strike(a, 0.1, Vector2.RIGHT, false)
+	check(b.hp < 1e6, "  Falling Star: the eighth hit brings one down on them all")
+	only_kn.call("Weak Point"); a = mk_kn.call(Vector2(24, 0)); a.face = 1.0; a.view = 0; var back: bool = p.kn.sure(a, Vector2.RIGHT); a.face = -1.0; check(back and not p.kn.sure(a, Vector2.RIGHT), "  Weak Point: from behind, and only from behind")
+	only_kn.call("Cutting Wind"); a = mk_kn.call(Vector2(24, 0)); p.combo = 0; p._strike(a, 1.0, Vector2.RIGHT, true); check(w.ents.get_children().any(func(x): return x is KnackBit and x.kind == "wind" and x.ramp == "foam"), "  Cutting Wind: the last hit sends a blade of wind")
+	only_kn.call("Ground Breaker"); G.state.player.weapon = "greatsword"; a = mk_kn.call(Vector2(60, 0)); p.kn.finisher(); await wait(0.8); check(a.hp < 1e6, "  Ground Breaker: the crack reaches past the blade")
+	only_kn.call("Skipping Bolt"); G.state.player.weapon = "crossbow"; check(not p.kn.bolt_on() and not p.kn.bolt_on() and p.kn.bolt_on(), "  Skipping Bolt: every third one jumps")
+	only_kn.call("Loaded Dash"); p.reload = 0.5; p.ammo = 0; p.kn.dash(); check(p.reload == 0.0 and p.ammo >= 3, "  Loaded Dash: a dash reloads")
+	only_kn.call("Bad Air"); a = mk_kn.call(Vector2(24, 0)); b = mk_kn.call(Vector2(50, 0)); a.venom = 2.0; p.kn.fell(a, a.position); check(b.venom > 0.0, "  Bad Air: the poisoned burst and poison the next")
+	clear_kn.call(); p.set_physics_process(true); G.state.player["equip"] = eq0; G.state.player.weapon = wp0; G.state.player.level = lv0; G.recalc(); p.refresh_weapon(); p.auto_aim = Vector2.ZERO
+	var pg_kn := Knacks.list_now(); check(pg_kn is Array and pg_kn.size() >= 1, "the Hero page lists what is awake and what would be next"); hud.open_menu("Hero"); hud.window.gear_sel = "powers"; hud.window.rebuild(); await wait(0.2); check(UIKit.cuts(hud.window).is_empty(), "  with nothing cut off (%s)" % str(UIKit.cuts(hud.window))); hud.close_window(false)
 func _habits180() -> void:
 	# ---- 1.8.0: how later enemies fight (suffix _hb) ----
 	var hud = main.hud; var w = hud.world; var p = w.player; hud.close_window(false)
