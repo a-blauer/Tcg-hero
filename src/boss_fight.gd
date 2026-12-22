@@ -27,6 +27,8 @@ var mover := {}
 var posts: Array = []            # what stands in the arena: {pos, r, hp, node, prop}
 var guests: Array = []           # what it has called
 var ring_fx: Array = []
+var ring_lt: Array = []                          # the light the ring gives off: seen at night and underground
+const GLOWS := {"fire": Color(1.0, 0.62, 0.3), "frost": Color(0.6, 0.85, 1.0), "crystal": Color(0.95, 0.6, 1.0), "nature": Color(0.62, 1.0, 0.55), "water": Color(0.5, 0.8, 1.0), "shadow": Color(0.72, 0.5, 1.0), "earth": Color(1.0, 0.85, 0.6), "storm": Color(1.0, 0.95, 0.55)}
 var over := false
 var last := ""                   # the move it is on (for the tests, and the debug line)
 var tempo := 1.0                 # how fast it goes about things: a roused boss is a little quicker
@@ -139,7 +141,11 @@ func _close() -> void:
 		var nm := "flame" if how[0] == "flame" else ("vine_%d" % (i % 5) if how[0] == "vine" else "spike_%d" % (i % 4))
 		var I := FxSheet.info(nm); var fr := int(I[3]); var la := 6 if how[0] == "vine" else (2 if how[0] == "flame" else mini(5, fr - 3)); var lb := 12 if how[0] == "vine" else (fr - 3 if how[0] == "flame" else la)
 		ring_fx.append(FxSheet.play(w.floor_fx if sin(a) < 0.0 else w.fx_root, nm, q, String(how[1]), {"wait": 0.25 + 0.7 * absf(wrapf(a - PI / 2.0, -PI, PI)) / PI, "loop_a": la, "loop_b": maxi(la, mini(lb, fr - 2)), "hold": 9999.0, "back": how[0] == "vine", "flip": i % 2 == 0, "fps": 14.0}))
+	for i in 10: var l = w._light(rim(i * TAU / 10.0), 2.5, (GLOWS.get(ground_el, Color.WHITE) as Color).lerp(Color.WHITE, 0.25)); l.energy = 0.5; ring_lt.append(l)
+	var mid = w._light(home, 4.6, (GLOWS.get(ground_el, Color.WHITE) as Color).lerp(Color.WHITE, 0.5)); mid.energy = 0.45; ring_lt.append(mid)
 func _open() -> void:
+	for l in ring_lt: if is_instance_valid(l): l.queue_free()
+	ring_lt.clear()
 	for s in ring_fx:
 		if is_instance_valid(s): s.t = maxf(s.t, 0.0) ; s.hold = 0.0; s.queue_free()
 	ring_fx.clear()

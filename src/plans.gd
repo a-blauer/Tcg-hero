@@ -39,8 +39,8 @@ static func icon_of(p: String) -> Texture2D:
 		"cross": return DB.icon(String(G.CROSSINGS[int(q[1])].item))
 	return DB.fixture_tex(p, 0, 1) if DB.BUILDINGS.has(p) else DB.icon("hammer")
 static func where(p: String) -> String:
-	## "Chief Nettlegrin, in Greenmeadow", or "" for something no boss carries.
-	var id := from(p); return "" if id == "" else "%s, in %s" % [String(BossBook.ALL[id].name), String(DB.BIOME[id.get_slice("_", 0)].name)]
+	## "Chief Nettlegrin in Greenmeadow", or "" for something no boss carries.
+	var id := from(p); return "" if id == "" else "%s in %s" % [String(BossBook.ALL[id].name), String(DB.BIOME[id.get_slice("_", 0)].name)]
 static func lock(p: String) -> String:
 	## Why it cannot be made yet, in a sentence, or "".
 	return "" if known(p) or from(p) == "" else "%s has the plans for this." % where(p)

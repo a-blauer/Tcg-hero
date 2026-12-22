@@ -3446,6 +3446,12 @@ func _gen_delve(p: Dictionary) -> Dictionary:
 	for y in range(boss_c.y + 3, rooms[5].y - 2):                     # and a strip of it from the leader's hall up through the gate: the one path in the place, and it leads to the boss
 		for x in range(boss_c.x - 1, boss_c.x + 2):
 			if _dg[y * W + x] == 2: ground[(by + y) * N + bx + x] = alt
+	# 1.7.0: the boss's chamber has a floor somebody laid: a paved oval with a worn band about it, just as wide as the ring that closes there
+	var pave: int = gi.tomb_floor if b in ["barrens", "desert"] else gi.ruin_floor
+	for y in range(boss_c.y - 11, boss_c.y + 12):
+		for x in range(boss_c.x - 16, boss_c.x + 17):
+			var er := Vector2((x - boss_c.x) / 12.6, (y - boss_c.y) / 8.7).length() + 0.03 * n_det.get_noise_2d(x * 9.0, y * 9.0)
+			if _dg[y * W + x] in [1, 2] and er < 1.14: ground[(by + y) * N + bx + x] = pave if er < 1.0 or absi(x - boss_c.x) < 2 else alt
 	# ---- who is down here. Bands of two or three, all through the place. A camp chamber is held by the zone's folk (f1, f2), a den by its monsters (mA the
 	# lesser, mB the greater); the middle chamber has both. Their leader (f3) keeps the hall with his guard.
 	var danger := int(G.biome_level.get(b, 1)); var big_b: bool = int(DB.species[G.zone_foe(b, "mB")].tier) >= 3; var more: bool = danger >= 4
@@ -3558,8 +3564,9 @@ func _gen_delve(p: Dictionary) -> Dictionary:
 		match kind:
 			"boss":
 				for k in 6: set_down.call("banner_" + b, 5)
-				if lamp != "":
-					for k in 4: set_down.call(lamp, 6)
+				for k in 12:                                            # 1.7.0: pillars and fires by turns, standing round the laid floor
+					var pa := (k + 0.5) * TAU / 12.0; var pq := c + Vector2i(roundi(cos(pa) * 15.6), roundi(sin(pa) * 10.4))
+					if absi(pq.x - c.x) > 3 and _dg[pq.y * W + pq.x] in [1, 2]: _deco(bx + pq.x, by + pq.y, "brazier" if k % 2 == 0 else "pillar_" + b)
 			"camp", "hall":
 				for k in (3 if kind == "hall" else 2): set_down.call("tent_" + b, 5); set_down.call("banner_" + b, 4)
 				if kind == "hall" or ri >= 5: set_down.call("cage")

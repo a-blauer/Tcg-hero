@@ -1150,7 +1150,7 @@ func _look(dt: float, moving: bool) -> void:
 		spr.position = spr.position.lerp(lean, minf(1.0, dt * 30.0))
 	elif not is_boss and atk_kind != "leap": spr.position = spr.position.lerp(Vector2.ZERO, minf(1.0, dt * 30.0))
 	var col := Color.WHITE
-	if flash > 0.0: col = Color(8, 8, 8)
+	if flash > 0.0: col = Color(8, 8, 8) if not is_boss else Color(1.7, 1.6, 1.5)      # 1.7.0: a boss is too big to blink out white at every blow: it brightens
 	elif state == S_STUN: col = Color(0.75, 0.8, 1.0)
 	elif state == S_WINDUP and int(wind * 14.0) % 2 == 0 and wind > wind_total * 0.6: col = Color(1.5, 0.8, 0.8)
 	if state == S_WINDUP and atk_kind == "ambush": col = Color(0.6, 0.6, 0.75, 0.35)      # slipping out of sight

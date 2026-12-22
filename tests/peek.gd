@@ -822,6 +822,9 @@ func _ready() -> void:
 				if String(q.get("biome", "")) != z: continue
 				if (int(pg.rank) == 3 and String(q.kind) == "arena") or (int(pg.rank) == 2 and String(q.kind) == "rare" and String(q.get("lair", "")) == String(pg.at)): spot = Vector2(int(q.tx) * 16 + 8, int(q.ty) * 16 + 8)
 				if int(pg.rank) == 1 and String(q.kind) == "outpost" and String(q.get("key", "")) == String(pg.at): spot = Vector2((int(q.tx) + int(q.chief[0])) * 16 + 8, (int(q.ty) + int(q.chief[1])) * 16 + 10)
+			if spot == Vector2.INF and int(pg.rank) == 3:          # a region's last lord: at the bottom of its dungeon
+				var mo: Dictionary = w.mouth_of(z); if not mo.is_empty(): w.enter(mo); await wait(0.8); for q in w.zone.pois: if q.kind == "dboss": q["done"] = true
+				if not mo.is_empty(): spot = (Vector2(w.zone.lair) + Vector2(0.5, 0.5)) * 16.0
 			if spot == Vector2.INF: spot = (Vector2(w.centers[z]) + Vector2(0.5, 6.0)) * 16.0; print("BOSS ", id, " has no ground of its own up here")
 			G.state.player.level = lv if lv > 0 else G.rec_level(G.level_of(z)) + 1; var gr := clampi(int(floor(float(DB.ZONE_GRADE[G.zone_index(z)]) * (1.0 if int(pg.rank) == 3 else 0.92))), 1, 6)
 			G.add_weapon("sword", gr); G.state.player.weapon = "sword"; G.state.player.wlv["sword"] = 1 + mini(5, G.zone_index(z) / 2)
@@ -877,6 +880,26 @@ func _ready() -> void:
 			G.state.hall_level = lv; hud.open_decor(); await wait(0.7); get_viewport().warp_mouse(Vector2(500, 200)); await wait(0.2); await shot("b171_%d" % lv)
 			for id171 in ["card_press", "pack_sealer", "grading_desk"]: hud.decor.stations.explain(id171); await wait(0.25); await shot("b171_%d_%s" % [lv, id171])
 			hud.decor.close(); await wait(0.3)
+		get_tree().quit(); return
+	if only_has("plans171"):                                           # 1.7.0: everything that shows a boss's plans: the map, the goals page, the plans picked up, the build menu, a station's window and the bench
+		hud.close_window(false); hud.visible = true; w.spawn_t = 99999.0; p.iframes = 99999.0; G.state["unlocks"] = []; G.state["kits"] = {}; G.state["plans17"] = true; G.state.hall_level = 5; G.state.player.level = 12; G.state["charts"] = [0, 1, 2, 3]; G.state.gold = 500000
+		for zz in w.order: G.town(String(zz))["found"] = true
+		for m in DB.ITEM_ORDER: G.state.items[m] = 60
+		w.leave(); w.arrive("meadow"); await wait(0.6); Plans.take("meadow_2", hud); await wait(0.7); await shot("pl_got"); await wait(2.5); await shot("pl_got2"); await wait(6.0)
+		hud.open_menu("Map"); await wait(0.6); hud.window.map_region = 0; hud.window.map_boss = ""; hud.window.rebuild(); await wait(0.5); await shot("pl_map")
+		for id in ["meadow_1", "meadow_2", "forest_3"]: hud.window.map_boss = id; hud.window.rebuild(); await wait(0.5); await shot("pl_map_" + id)
+		hud.window.map_boss = ""; hud.open_menu("Goals"); await wait(0.6); await shot("pl_goals"); hud.close_window(); await wait(0.2)
+		w.arrive("home"); w.enter_shop(false); await wait(0.6)
+		for b in G.state.buildings: if b.has("lvl"): b.lvl = 1
+		hud.open_shop("smith") if hud.has_method("open_shop") else null; await wait(0.6); await shot("pl_smith"); hud.close_window(); await wait(0.2)
+		var mill = null
+		for b in G.state.buildings: if String(b.type) == "paper_mill": mill = b
+		if mill != null: hud.open_building(mill); await wait(0.7); await shot("pl_mill"); hud.close_window(); await wait(0.2)
+		for id in BossBook.ALL: if not id.begins_with("tundra") and not id.begins_with("crystal"): Plans.learn(id)
+		DecorScreen.tab = "stations"; p.position = Vector2(w.shop_rect().get_center()) * 16.0; w._limits(); hud.open_decor(); await wait(0.8); await shot("pl_build")
+		var ups: Array = Plans.upgrades(); print("UPGRADES ", ups)
+		if not ups.is_empty():
+			var u: Array = ups[0]; hud.decor.stations.explain_up(u[0], u[1]); await wait(0.4); await shot("pl_build_up"); hud.decor.pick_up(u[0], u[1]); await wait(0.5); await shot("pl_build_fit")
 		get_tree().quit(); return
 	if only_has("walk170"):                                            # 1.7.0: a zone looked at from a list of places: --at=x:y,x:y in tiles of the zone (--zone=meadow)
 		var F := OS.get_environment("PEEK_DIR"); var zn := "meadow"; var ats := ""

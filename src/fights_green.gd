@@ -166,19 +166,19 @@ class Briarback extends BossFight:
 	func whirl() -> void:                                            # three turns of the axe, each a step nearer: keep backing off, then go in
 		start("whirl"); wind(0.8)
 		for i in 3 if phase == 1 else 4:
-			at(0.25 + i * 0.7, func(): mark(c.position + toward() * 26.0, 44.0 + c.radius * 0.4, 0.55, 1.0, {"el": "", "push": 220.0})); at(0.8 + i * 0.7, func(): run(toward(), 34.0, 220.0, 0.0); c.strike_t = 0.3; FxSheet.blow(w, "slash", c.position + Vector2(0, -8), c.dir, "nature", true))
+			at(0.25 + i * 0.7, func(): mark(c.position + toward() * 26.0, 42.0 + c.radius * 0.4, 0.65, 1.0, {"el": "", "push": 220.0})); at(0.9 + i * 0.7, func(): run(toward(), 34.0, 220.0, 0.0); c.strike_t = 0.3; FxSheet.blow(w, "slash", c.position + Vector2(0, -8), c.dir, "nature", true))
 		end(3.1 if phase == 1 else 3.8, 1.7)
 	func leaps(n: int) -> void:
 		start("leap"); wind(0.7)
-		for i in n: at(0.7 + i * 1.05, func(): var q := yp(0.35); mark(q, 40.0, 0.8, 1.4, {"push": 240.0}); hop(q, 0.8, 44.0, func(): thorns(c.position, i == n - 1)))
-		end(0.7 + n * 1.05 + 0.1, 1.5)
+		for i in n: at(0.7 + i * 1.2, func(): var q := yp(0.35); mark(q, 38.0, 0.9, 1.3, {"push": 240.0}); hop(q, 0.9, 44.0, func(): thorns(c.position, i == n - 1)))
+		end(0.7 + n * 1.2 + 0.1, 1.7)
 	func thorns(p: Vector2, last_one: bool) -> void:
 		pool(p, 26.0, 6.0, "bramble", 0.25, 0.8)
 		if last_one: surge(p, 110.0, 180.0, 0.7, "earth")
 	func hedge() -> void:                                            # brambles run out in lines from him, and stay: the ground is cut up into slices
-		start("hedge"); wind(0.9, 0.01); var a0 := randf() * TAU; var n := 5 if phase == 1 else 7
+		start("hedge"); wind(0.9, 0.01); var a0 := randf() * TAU; var n := 5 if phase == 1 else 6
 		at(0.0, func(): for i in n: lane(c.position, Vector2.RIGHT.rotated(a0 + i * TAU / n), 190.0, 7.0, 0.95, 1.0))
-		at(1.0, func(): c.strike_t = 0.3; for i in n: for k in 5: pool(inner(c.position + Vector2.RIGHT.rotated(a0 + i * TAU / n) * (30.0 + k * 34.0), 0.95), 11.0, 7.0, "bramble", 0.3, 0.8))
+		at(1.0, func(): c.strike_t = 0.3; for i in n: for k in 3: pool(inner(c.position + Vector2.RIGHT.rotated(a0 + i * TAU / n) * (40.0 + k * 50.0), 0.95), 11.0, 5.0, "bramble", 0.3, 0.8))
 		at(1.7, func(): wind(0.7); fan(c.position, c.dir, 0.55, 110.0, 0.7, 1.2, {"push": 260.0})); at(2.4, func(): strike()); end(2.8, 1.3)
 
 class Broodmother extends BossFight:
