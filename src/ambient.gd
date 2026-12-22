@@ -284,7 +284,8 @@ static func _id_map() -> Dictionary:
 		var sid := String(id)
 		var part: bool = (bool(m.get("sway", false)) and int(m.h) < 40 and not bool(m.get("solid", 0))) or sid.begins_with("flower_") or sid in ["fern", "pig_marigold", "pig_woad", "pig_madder", "pig_saffron"]
 		if part: _parts[sid] = true
-		if part or sid in FLOWER_IDS or sid.begins_with("tree_") or sid in CRYSTAL_IDS or sid == "vent": _ids[DB.prop_tex(sid)] = sid
+		if part or sid in FLOWER_IDS or sid.begins_with("tree_") or sid in CRYSTAL_IDS or sid == "vent":
+			for lk in maxi(1, (m.get("looks", []) as Array).size()): _ids[DB.prop_tex(sid, lk)] = sid
 	return _ids
 
 func _think() -> void:

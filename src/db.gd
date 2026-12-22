@@ -1188,10 +1188,11 @@ func fixture_tex(type: String, rot := 0, lvl := 1, frame := 0) -> AtlasTexture:
 	if not tex.has("f:" + k): var m = fatlas[k]; tex["f:" + k] = atlas(sheet_of(m) if m.has("decor") or m.has("decor2") else "buildings/fixtures", Rect2(m.x, m.y, m.w, m.h))
 	return tex["f:" + k]
 
-func prop_tex(id: String) -> AtlasTexture:
-	var key := "p:" + id
-	if not tex.has(key):
-		var m = props[id]; tex[key] = atlas("world/props", Rect2(m.x, m.y, m.w, m.h))
+func prop_tex(id: String, n := 0) -> AtlasTexture:
+	## 1.7.0: trees, rocks and plants have several looks (art171_install.py); n picks one, the same n always the same.
+	var m: Dictionary = props[id]; var lk: Array = m.get("looks", []); var i := posmod(n, lk.size()) if not lk.is_empty() else 0
+	var key := "p:" + id + (":%d" % i if i > 0 else "")
+	if not tex.has(key): tex[key] = atlas("world/looks", Rect2(lk[i][0], lk[i][1], m.w, m.h)) if not lk.is_empty() else atlas("world/props", Rect2(m.x, m.y, m.w, m.h))
 	return tex[key]
 
 func creature_frame(sp: String, v: int, frame: int) -> AtlasTexture:
