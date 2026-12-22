@@ -1,18 +1,16 @@
 class_name BookMap
 ## 1.7.0: the Map page: the chart spread over the table, as large as the table takes, with the paper that explains it pinned beside it.
-static func _boss_panel(right: VBoxContainer, b: String) -> void:
-	## 0.71.0: what a boss is, how its fight goes, and what beating it gives. Shown when its mark on the map is clicked.
-	var id := String(DB.ISLE_BOSS[b]); var beaten: bool = (G.state.get("routes", []) as Array).has(b); var lv := G.level_of(b) + 2
-	right.add_child(UIKit.label(String(DB.ISLE_BOSS_NAME[b]), "Title"))
-	right.add_child(UIKit.label("%s of %s  ·  level %d  ·  %s" % ["Region boss" if G.is_gate(b) else "Boss", String(DB.BIOME[b].name), lv, "beaten" if beaten else "not beaten"], "Gold" if beaten else "Caption", true))
-	right.add_child(UIKit.label(String(DB.BOSS_KIT[id].text), "Soft", true))
-	right.add_child(UIKit.label("%s: %s" % [String(DB.BOSS_SIG[id][1]), String(DB.BOSS_SIG[id][2])], "Soft", true))
-	var names := []
-	for uid in DB.BOSS_UNLOCK.get(b, []): names.append(String(DB.BUILDINGS[uid].name))
-	var gives := "Plans: %s." % " and ".join(names)
-	if G.crossing_of_boss(b) >= 0: gives += " And the plans for a %s, to cross %s." % [String(G.CROSSINGS[G.crossing_of_boss(b)].name), String(G.CROSSINGS[G.crossing_of_boss(b)].barrier)]
-	right.add_child(UIKit.label(gives, "Green" if beaten else "Gold", true))
-	right.add_child(UIKit.label("In its dungeon, past the camp." if G.has_dungeon(b) else "On its own ground, above ground.", "Caption", true))
+static func _boss_panel(right: VBoxContainer, bid: String) -> void:
+	## 1.7.0: a boss: where it is, how its fight goes, and the plans it carries. Shown when its mark on the map is clicked; its two neighbours are a click away.
+	var pg := BossBook.page(bid); var b := String(pg.zone); var done := Plans.beaten(bid); var lv := G.rec_level(G.level_of(b) + (2 if int(pg.rank) == 3 else 1))
+	right.add_child(UIKit.label(String(pg.name), "Title", true)); right.add_child(UIKit.label(String(pg.title), "Soft", true))
+	right.add_child(UIKit.label("%s of %s  ·  level %d%s" % [["", "Chief", "Great beast", "Lord"][int(pg.rank)], String(DB.BIOME[b].name), lv, "  ·  beaten" if done else ""], "Gold" if done else "Caption", true))
+	right.add_child(UIKit.label(String(pg.how), "", true))
+	right.add_child(UIKit.label("Plans it carries" if not done else "Plans you learned", "Section"))
+	for p in pg.gives:
+		var row := UIKit.hbox(4); right.add_child(row); var ic := TextureRect.new(); ic.texture = Plans.icon_of(String(p)); ic.custom_minimum_size = Vector2(20, 20); ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; row.add_child(ic)
+		var l := UIKit.label(Plans.name_of(String(p)), "Green" if Plans.known(String(p)) else "Strong", true); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.tooltip_text = Plans.says(String(p)); l.mouse_filter = Control.MOUSE_FILTER_STOP; row.add_child(l)
+	right.add_child(UIKit.label({1: "In his village.", 2: "In its lair, out in the wild.", 3: "In its dungeon, past the camp." if G.has_dungeon(b) else "On its own ground."}[int(pg.rank)], "Caption", true))
 static func build(win) -> void:
 	var st: Control = win.stage("desk"); var w = win.hud.world; var isle: String = w.isle_at(w.player.position if w.zone.is_empty() else w.return_pos)
 	var mv := MapView.new(); mv.world = w; mv.isle = isle; mv.region = maxi(-1, win.map_region); mv.boss_sel = win.map_boss; mv.show_inks = win.map_inks; mv.box = Vector2(412, 306); win.put(mv, Vector2(14, 38), mv.box)
@@ -23,7 +21,7 @@ static func build(win) -> void:
 	for r in 4:
 		if not G.region_open(r): continue
 		var rb := UIKit.button(String(DB.REGION[r]).trim_prefix("The "), func(): win.map_region = r; win.map_boss = ""; win.rebuild(), "Pill"); rb.disabled = win.map_region == r; rb.tooltip_text = String(DB.REGION[r]); tabs.add_child(rb)
-	if win.map_boss != "" and mv.zones().has(win.map_boss): _boss_panel(right, win.map_boss); return
+	if win.map_boss != "" and mv.zones().has(String(win.map_boss).get_slice("_", 0)): _boss_panel(right, win.map_boss); return
 	if win.map_region >= 0:
 		right.add_child(UIKit.label(String(DB.REGION[win.map_region]), "Title", true)); var zn := []
 		for zb in mv.zones(): zn.append(String(DB.BIOME[zb].name))

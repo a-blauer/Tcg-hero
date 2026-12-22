@@ -81,6 +81,15 @@ var post_pois := []             # 0.97.0: the hostiles' outposts (Outpost), adde
 var post_more := []             # 0.98.0: what the outposts' villages hide (a chief's war chest), after the outposts themselves
 var placed := {}                # tile index -> prop id, set down by hand
 var cleared := {}               # 2 x 2 cell -> true: nothing grows here by chance
+var rings: Array = []            # 1.7.0: the floors bosses fight on: [middle, half its width, half its height, ground], in tiles. Nothing is set down on them and no water runs through
+func on_ring(t: Vector2i, k := 1.0) -> bool: return rings.any(func(r): return (Vector2(t - (r[0] as Vector2i)) / Vector2(float(r[1]), float(r[2]))).length() < k)
+func _dry_rings() -> void:
+	for r in rings:
+		var c: Vector2i = r[0]; var wet := false
+		for y in range(-int(r[2]), int(r[2]) + 1):
+			for x in range(-int(r[1]), int(r[1]) + 1):
+				if on_ring(c + Vector2i(x, y)) and (plan_wet(c + Vector2i(x, y)) or not _land(c + Vector2i(x, y))): wet = true
+		if wet: plan_ell(c, float(r[1]) + 1.6, float(r[2]) + 1.6, "land"); plan_ell(c, float(r[1]), float(r[2]), String(r[3]))
 var village_rects := []         # 0.99.1: each village's map, in tiles, known before anything of its zone is laid (no drawn boards run through one)
 var kept := {}                  # 0.99.0: tile -> true: inside a village, where nothing stands but what its map puts there
 var solid_extra := {}           # tile index -> true: under a landmark
@@ -437,7 +446,7 @@ func generate(seed_: int) -> void:
 	for k in 11: rock_g[k] = int(gi[String(DB.DUNGEON[order[k]].wall)]); rock_ids[rock_g[k]] = true
 	ground.resize(N * NH); biome.resize(N * NH); solid.resize(N * NH); cgen.resize(CW * (NH / 16)); cgen.fill(0); solid.fill(0)
 	stamps.clear(); centers.clear(); pois.clear(); poi_tiles.clear(); blocks.clear(); zone = {}
-	plan_stamps.clear(); plan_n = 0; grottos = 0; plan_pois.clear(); post_pois.clear(); post_more.clear(); pig_patches.clear(); ore_beds.clear(); placed.clear(); cleared.clear(); kept.clear(); village_rects.clear(); solid_extra.clear()
+	plan_stamps.clear(); plan_n = 0; grottos = 0; plan_pois.clear(); post_pois.clear(); post_more.clear(); pig_patches.clear(); ore_beds.clear(); placed.clear(); cleared.clear(); kept.clear(); village_rects.clear(); rings.clear(); solid_extra.clear()
 	_build_map()                                                    # the lie of the land, one sample to every eight tiles: the chart, and what can be walked to
 	centers["city"] = CITY_MID
 	for nm in SMALL_AT: centers[nm] = _find_site(SMALL_AT[nm], 6); stamp_ellipse(centers[nm], 9, 7)
@@ -449,6 +458,7 @@ func generate(seed_: int) -> void:
 	ZonePlan.dress_ground(self)
 	for b in DB.BIOMES: IslePlan.lay(self, b, 0)                    # each zone's old heart: its river, its landmarks, the camp at the mouth of its dungeon
 	ZonePlan.dress(self, 0)                                         # and the country round each heart, for the zones that have been built out by hand
+	_dry_rings()                                                    # 1.7.0: no river laid since runs over a floor that is fought on
 	ZonePlan.more_stations(self)                                    # 1.5.0: each zone's other two stations, now its water and rock are known
 	RoadNet.lay(self)                                               # 0.88.0: then every road off the main one, to what is worth a road, before anything is set down beside them
 	for b in DB.BIOMES: IslePlan.lay(self, b, 1)
@@ -1110,6 +1120,15 @@ func boss_tile(b: String) -> Vector2i:
 	## Where a zone's boss is met: its own ground, or the mouth of the dungeon it is at the bottom of.
 	for p in pois:
 		if String(p.get("biome", "")) == b and p.kind in ["arena", "mouth"]: return Vector2i(int(p.tx), int(p.ty))
+	return Vector2i(-1, -1)
+func boss_spot(id: String) -> Vector2i:
+	## 1.7.0: where one of the thirty-six is found: a chief in his village, a great beast in its lair, a lord on his own ground.
+	var b := id.get_slice("_", 0); var rank := int(id.get_slice("_", 1))
+	if rank == 3: return boss_tile(b)
+	for p in pois:
+		if String(p.get("biome", "")) != b: continue
+		if rank == 1 and String(p.kind) == "outpost" and String(p.get("key", "")) == String(BossBook.ALL[id].at) and p.has("chief"): return Vector2i(int(p.tx) + int(p.chief[0]), int(p.ty) + int(p.chief[1]))
+		if rank == 2 and String(p.kind) == "rare" and BossBook.lair(b, String(p.get("lair", ""))) == id: return Vector2i(int(p.tx), int(p.ty))
 	return Vector2i(-1, -1)
 func chart_col(g: int) -> Color:
 	## The colour a ground has on a map: its own, with water a clear blue and paths a pale sand, so the two things a map is read for stand out.

@@ -794,6 +794,21 @@ func _ready() -> void:
 		for c in cs: c.queue_free()
 		w.creatures.clear(); var bs = w.spawn_creature(G.make_inst("boss_king_slime", 5, 1.0), p.position + Vector2(-90, -20)); await wait(0.4); bs.set_physics_process(false); bs._frame(7); await wait(0.2); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/e6.png" % F)
 		print("FOES done")
+	if only_has("rings171"):                                            # 1.7.0: the ground of all thirty-six fights, drawn in letters: # is something in the way inside the ring
+		for id in BossBook.ALL:
+			var t: Vector2i = w.boss_spot(String(id)); if t.x < 0 or (int(String(id).get_slice("_", 1)) == 3 and G.has_dungeon(String(id).get_slice("_", 0))): continue
+			var rx := int(float(BossBook.ALL[id].get("rx", 200.0)) / 16.0) + 1; var ry := int(float(BossBook.ALL[id].get("ry", 136.0)) / 16.0) + 1; p.position = Vector2(t) * 16.0; w._limits(); w._update_chunks(true); await wait(0.3); var bad := 0; var rows := []
+			for y in range(-ry, ry + 1):
+				var row := ""
+				for x in range(-rx, rx + 1):
+					var ins := Vector2(x * 16.0 / float(BossBook.ALL[id].get("rx", 200.0)), y * 16.0 / float(BossBook.ALL[id].get("ry", 136.0))).length() < 1.0; var hit: bool = w.blocked(Vector2(t.x + x, t.y + y) * 16.0 + Vector2(8, 8)); row += "#" if hit and ins else ("x" if hit else ("." if ins else " ")); bad += 1 if hit and ins else 0
+				rows.append(row)
+			print("RING %s at %s in the way: %d" % [id, t, bad])
+			if OS.get_cmdline_user_args().has("--shots"):
+				hud.visible = false; w.spawn_t = 99999.0; G.state.time = DB.DAY_LEN * 0.45; w.cam.zoom = Vector2.ONE * 0.75; for cc in w.creatures: if is_instance_valid(cc): cc.queue_free()
+				w.creatures.clear(); w.boss = null; w.cam.reset_smoothing(); await wait(0.8); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/r_%s.png" % [OS.get_environment("PEEK_DIR"), id])
+			if bad > 0: for r in rows: print("RING   ", r)
+		get_tree().quit(); return
 	if only_has("boss171"):                                             # 1.7.0: a boss's fight, played by BossBot on the boss's own ground (--boss=meadow_1,meadow_2; --shots to film it; --level=8 for the hero's level)
 		var F := OS.get_environment("PEEK_DIR"); var ids: Array = BossBook.ALL.keys(); var shots := OS.get_cmdline_user_args().has("--shots"); var lv := 0
 		for a in OS.get_cmdline_user_args():

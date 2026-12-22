@@ -18,7 +18,7 @@ func zones() -> Array:
 	if region >= 0: return [String(world.order[region * 3]), String(world.order[region * 3 + 1]), String(world.order[region * 3 + 2])]
 	return [isle] if DB.BIOMES.has(isle) else []
 func _boss_at(b: String) -> Vector2:
-	var t: Vector2i = world.boss_tile(b); return Vector2(-999, -999) if t.x < 0 else _pt(Vector2(t)).round()
+	var t: Vector2i = world.boss_spot(b if "_" in b else b + "_3"); return Vector2(-999, -999) if t.x < 0 else _pt(Vector2(t)).round()
 var hover_place := ""
 var hover_at := Vector2.ZERO
 func _notification(what: int) -> void:
@@ -33,9 +33,10 @@ func _gui_input(ev: InputEvent) -> void:
 		if hb != hover_place: hover_place = hb; hover_at = ha; queue_redraw()
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 		var best := ""; var bd := 11.0
-		for b in zones():
-			var dd: float = _boss_at(b).distance_to(ev.position)
-			if dd < bd: bd = dd; best = b
+		for zb in zones():
+			for b in BossBook.of_zone(String(zb)):
+				var dd: float = _boss_at(String(b)).distance_to(ev.position)
+				if dd < bd: bd = dd; best = String(b)
 		boss_sel = best; boss_picked.emit(best); queue_redraw(); accept_event()
 func _rect() -> Rect2i: return world.chart_rect(key())
 func _fit() -> Rect2:
@@ -243,8 +244,9 @@ func _draw() -> void:
 	for zb in zones():
 		for si in world.zone_stations(zb): marks.append([_pt(Vector2(world.dock_tile(zb, si)) + Vector2(2, 1)).round(), "blimp" if G.station_found(zb, si) else "blimp_far", ""])      # 0.91.0: every station is on the map, even in a zone not yet walked; one not yet found is drawn faint
 		if hid.has(zb): continue
-		var bq := _boss_at(zb)
-		if bq.x > -900.0 and f0.grow(4).has_point(bq): marks.append([bq, "boss", zb])
+		for bid in BossBook.of_zone(String(zb)):                      # 1.7.0: all three of its bosses
+			var bq := _boss_at(String(bid))
+			if bq.x > -900.0 and f0.grow(4).has_point(bq): marks.append([bq, "boss", String(bid)])
 	if region < 0 and not DB.BIOMES.has(isle):
 		if isle != "city" and isle != "arena": marks.append([_pt(Vector2(world.centers[isle])), "isle", "The Vault"])      # 1.2.0: the tournaments are in town now
 		marks.append([_pt(Vector2(world.dock_tile(isle)) + Vector2(2, 1)).round(), "blimp", ""])
@@ -276,7 +278,7 @@ func _draw() -> void:
 			"gate", "isle": _castle(q)
 			"blimp": _blimp(q)
 			"blimp_far": _blimp(q, false)
-			"boss": _boss_mark(q, (G.state.get("routes", []) as Array).has(String(m[2])), boss_sel == String(m[2]), G.is_gate(String(m[2])))
+			"boss": _boss_mark(q, Plans.beaten(String(m[2])), boss_sel == String(m[2]), String(m[2]).ends_with("_3"))
 			"landmark": _pillar(q)
 			"outpost": _camp(q)
 			"place": _ring(q, false)

@@ -66,18 +66,20 @@ static func _today(win) -> void:
 	words(lt, "Special orders come from rank 2." if G.order_slots() == 0 else ("No special orders today." if no == 0 else ("1 special order is waiting. Collectors pay well for the exact card they want." if no == 1 else "%d special orders are waiting. Collectors pay well for the exact card they want." % no)), Vector2(12, 30), Vector2(202, 46), "", 14, true)
 
 static func _poster(win, at: Vector2, sz: Vector2) -> void:
-	## The next boss, as it looks in the world.
-	var b := ""
+	## The next boss to go after, as it looks in the world: the first one, zone by zone, whose plans you do not have.
+	var bid := ""
 	for z in win.hud.world.order if win.hud != null and win.hud.world != null else DB.BIOMES:
-		if not (G.state.get("routes", []) as Array).has(String(z)): b = String(z); break
-	if b == "": return
-	var id := String(DB.ISLE_BOSS[b]); var seen: bool = G.town(b).get("found", false); var c := pinned(win, "note_kraft", at, sz); words(c, "WANTED", Vector2(8, 9), Vector2(sz.x - 16, 26), "Title", 24, false, HORIZONTAL_ALIGNMENT_CENTER)
+		for q in BossBook.of_zone(String(z)):
+			if bid == "" and not Plans.beaten(String(q)): bid = String(q)
+	if bid == "": return
+	var pg := BossBook.page(bid); var b := String(pg.zone); var id: String = String(DB.ISLE_BOSS[b]) if int(pg.rank) == 3 else String(pg.get("sp", G.zone_foe(b, "f2")))
+	var seen: bool = G.town(b).get("found", false); var c := pinned(win, "note_kraft", at, sz); words(c, "WANTED", Vector2(8, 9), Vector2(sz.x - 16, 26), "Title", 24, false, HORIZONTAL_ALIGNMENT_CENTER)
 	var fr := ColorRect.new(); fr.color = Color("30130a"); c.add_child(fr); fr.position = Vector2(12, 40); fr.size = Vector2(sz.x - 24, 82); fr.clip_contents = true; fr.mouse_filter = Control.MOUSE_FILTER_IGNORE; var sky := ColorRect.new(); sky.color = (DB.ZONE_COL[b] as Color).lerp(Color("f3e8cc"), 0.55); fr.add_child(sky); sky.position = Vector2(1, 1); sky.size = fr.size - Vector2(2, 2); sky.clip_contents = true; sky.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var z := int(DB.species[id].size); var tr := TextureRect.new(); tr.texture = DB.atlas("creatures/" + id, Rect2(0, 0, z, z)); tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; tr.mouse_filter = Control.MOUSE_FILTER_IGNORE; var bx: Array = DB.species[id].get("box", [0, 0, z, z]); tr.position = Vector2(roundf(sky.size.x / 2.0 - (float(bx[0]) + float(bx[2]) / 2.0)), minf(roundf(sky.size.y + 6.0 - (float(bx[1]) + float(bx[3]))), roundf(4.0 - float(bx[1])) if float(bx[3]) > 86.0 else 999.0)); sky.add_child(tr)
 	if not seen: tr.modulate = Color(0.1, 0.06, 0.08)
-	words(c, String(DB.ISLE_BOSS_NAME[b]) if seen else "Not met yet", Vector2(6, 125), Vector2(sz.x - 12, 17), "Strong", 14, false, HORIZONTAL_ALIGNMENT_CENTER); words(c, String(DB.BIOME[b].name), Vector2(6, 140), Vector2(sz.x - 12, 15), "Soft", 12, false, HORIZONTAL_ALIGNMENT_CENTER)
+	words(c, String(pg.name) if seen else "Not met yet", Vector2(6, 125), Vector2(sz.x - 12, 17), "Strong", 14, false, HORIZONTAL_ALIGNMENT_CENTER); words(c, String(DB.BIOME[b].name), Vector2(6, 140), Vector2(sz.x - 12, 15), "Soft", 12, false, HORIZONTAL_ALIGNMENT_CENTER)
 	var plans := []
-	for u in DB.BOSS_UNLOCK.get(b, []): plans.append(String(DB.BUILDINGS[u].name))
+	for u in pg.gives: plans.append(Plans.name_of(String(u)))
 	words(c, "Level %d" % G.rec_level(G.level_of(b) + 1), Vector2(6, 154), Vector2(sz.x - 12, 15), "Red", 13, false, HORIZONTAL_ALIGNMENT_CENTER); c.tooltip_text = "Beat it for%s its card." % ((" plans (%s) and" % ", ".join(plans)) if not plans.is_empty() else "")
 
 static func _grid(win, cols: int, y: float) -> GridContainer:

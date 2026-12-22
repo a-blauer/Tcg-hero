@@ -390,6 +390,7 @@ static func _solid_prop(id: String) -> bool:
 	var m: Dictionary = DB.props[id]; return m.get("foot") != null and m.get("harvest") == null
 static func _put_at(w: World, id: String, t: Vector2i, mode: int, second := false) -> bool:
 	## mode 0: strewn (keeps off water, roads and clearings).  1: arranged (keeps off water).  2: exactly here.  3: strewn in a clearing (keeps off water and roads).
+	if w.on_ring(t): return false                                    # 1.7.0: a boss's floor is kept clear
 	if not DB.props.has(id) or t.x < 8 or t.y < 8 or t.x >= World.N - 8 or t.y >= World.OH - 8: return false
 	var i := t.y * World.N + t.x
 	if w.placed.has(i) or w.solid_extra.has(i):
@@ -437,7 +438,7 @@ const ARENAS := {
 static func _arena(w: World, b: String, c: Vector2i, t: Vector2i) -> void:
 	## An optional boss's own ground: an oval floor with a trodden band about it, stones and columns round it with gaps to walk through, something great
 	## standing behind, and a road in from the south between two rows of lights. Nothing stands inside: what the fight needs, it brings.
-	var A: Dictionary = ARENAS.get(b, ARENAS["meadow"]); var rx := 14; var ry := 10
+	var A: Dictionary = ARENAS.get(b, ARENAS["meadow"]); var rx := 14; var ry := 10; w.rings.append([t, 13.2, 9.4, String(A.floor)])
 	w.plan_ell(t, rx + 6, ry + 6, "land"); w.plan_clear(t, rx + 6, ry + 6)
 	if String(A.band) != "grass": w.plan_ell(t, rx + 1, ry + 1, String(A.band))
 	w.plan_ell(t, rx - 1, ry - 1, String(A.floor))
@@ -467,7 +468,7 @@ const LAIRS := {
 	"barrens": ["soil", ["grave0", "bone_pile", "grave1", "lm_bone_ribs"], ["bones", "skull", "bone_pile"]], "volcanic": ["soil", ["slag_heap", "rock_ash", "vent", "rock_obsidian"], ["slag_heap", "bones", "vent"]],
 	"crystal": ["soil", ["crystal_c", "rock_glim", "crystal_p", "crystal_heap"], ["crystal_heap", "bones", "rock_glim"]], "tundra": ["path", ["rock_snow", "icespike", "cairn", "rock_snow"], ["bones", "bone_pile", "skull"]]}
 static func _lair(w: World, b: String, t: Vector2i) -> void:
-	var A: Array = LAIRS[b]; var rx := 13; var ry := 9; w.plan_ell(t, rx + 3, ry + 3, "land"); w.plan_clear(t, rx + 3, ry + 3); w.plan_ell(t + Vector2i(1, 0), rx - 2, ry - 2, String(A[0])); w.plan_ell(t + Vector2i(-3, 1), rx - 4, ry - 3, String(A[0]))
+	var A: Array = LAIRS[b]; var rx := 13; var ry := 9; w.rings.append([t, 12.6, 9.0, String(A[0])]); w.plan_ell(t, rx + 3, ry + 3, "land"); w.plan_clear(t, rx + 3, ry + 3); w.plan_ell(t + Vector2i(1, 0), rx - 2, ry - 2, String(A[0])); w.plan_ell(t + Vector2i(-3, 1), rx - 4, ry - 3, String(A[0]))
 	var ring: Array = A[1]
 	for i in 15:
 		var a := TAU * i / 15.0; if absf(angle_difference(a, PI * 0.5)) < 0.35 or i % 5 == 4: continue

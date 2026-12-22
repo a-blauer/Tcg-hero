@@ -370,7 +370,7 @@ func covered(from: Vector2, to: Vector2) -> bool:
 	## Whether something standing is between the two.
 	for o in posts:
 		var d := to - from; var k: float = clampf((o.pos - from).dot(d) / maxf(1.0, d.length_squared()), 0.0, 1.0)
-		if k > 0.02 and k < 0.98 and (from + d * k).distance_to(o.pos) < float(o.r) + 3.0: return true
+		if k > 0.02 and (1.0 - k) * d.length() > 4.0 and (from + d * k).distance_to(o.pos) < float(o.r) + 3.0: return true
 	return false
 func _reach(from: Vector2, dir: Vector2, far: float, wide: float) -> float:
 	var out := far

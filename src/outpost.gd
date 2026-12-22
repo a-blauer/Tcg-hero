@@ -275,6 +275,7 @@ static func _v_ground(w: World, b: String, key: String, V: Dictionary, t: Vector
 			elif ch == "E": gate = d
 	var poi := {"kind": "outpost", "tx": t.x, "ty": t.y, "biome": b, "slot": -1, "name": String(V.name), "key": key, "hw": W / 2, "hh": H / 2, "guard": ["f1"],
 		"village": true, "folk": folk, "gate": gate}
+	if not chief.is_empty() and BossBook.by_tag("chief_" + key) != "": w.rings.append([t + Vector2i(int(chief[0]), int(chief[1])), 10.0, 7.0, "sand" if b in ["coast", "desert"] else "soil"])      # 1.7.0: his dueling ring
 	if not chief.is_empty() and String(V.chief) != "":
 		var cw := String(V.chief).split(" ", false, 1); poi["chief"] = chief + [cw[0], cw[1] if cw.size() > 1 else ""]
 	w.post_pois.append(poi)

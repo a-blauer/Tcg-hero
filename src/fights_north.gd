@@ -24,11 +24,11 @@ class Hammerhand extends BossFight:
 class SlagGolem extends BossFight:
 	## A heap of slag with a fire in it. Its crust turns every blade. Three quenching pools lie about: lead it through one and the crust cracks.
 	var tubs: Array = []; var cracked := 0.0
-	func setup() -> void: stand = 40.0; plate = 0.22; cracked = 0.0; fill()
+	func setup() -> void: stand = 40.0; plate = 0.34; cracked = 0.0; fill()
 	func fill() -> void: tubs.clear(); for i in 3: var q := rim(PI * 0.5 + i * TAU / 3.0, 0.58); tubs.append(q); pool(q, 28.0, 9999.0, "water", 0.0, 0.0)
 	func roused(_ph: int) -> void: at(1.4, func(): c.extra = c.extra.filter(func(e): return String(e.kind) != "pool"); fill())
 	func tock(dt: float) -> void:
-		cracked = maxf(0.0, cracked - dt); plate = 1.0 if cracked > 0.0 else 0.22
+		cracked = maxf(0.0, cracked - dt); plate = 1.0 if cracked > 0.0 else 0.34
 		if cracked > 0.0: return
 		for q in tubs.duplicate():
 			if c.position.distance_to(q) < 30.0 and String(mover.get("kind", "")) != "hop":
