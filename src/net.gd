@@ -466,7 +466,9 @@ func _owning() -> void:
 	var w = world()
 	if w == null or not mine(): return
 	for c in w.creatures:
-		if is_instance_valid(c) and c.puppet: c.puppet = false; c.home = c.position
+		if is_instance_valid(c) and c.puppet:
+			c.puppet = false; c.home = c.position
+			if c.is_boss and BossBook.by_tag(String(c.inst.get("tag", ""))) != "": var at_: Vector2 = c.ghost.home if c.ghost != null else c.position; c.no_ghost(); c.extra.clear(); w.give_fight(c, at_)      # 1.7.0: its fight starts over, in this game
 	for p in get_tree().get_nodes_in_group("net_pick"):
 		if p.puppet: p.puppet = false
 

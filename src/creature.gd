@@ -1087,13 +1087,14 @@ func _die_now() -> void:
 # ------------------------------------------------------------------ playing together
 func net_pack() -> Array:
 	## Everything another game needs to show this creature as it is now.
-	return [net_id, inst, position, hp, max_hp, state, dir, face, view, tele, extra, wind, wind_total, winded, roar, phase, show_bar, aggro, atk_kind, open_t, away_t, hit_run, hit_gap]      # 0.90.0: the run of blows too, so a joiner sees the stun ring fill
+	return [net_id, inst, position, hp, max_hp, state, dir, face, view, tele, extra, wind, wind_total, winded, roar, phase, show_bar, aggro, atk_kind, open_t, away_t, hit_run, hit_gap, fight.rollers.map(func(o): return [o.pos, String(o.get("prop", "crate")), o.dir.x < 0.0]) if fight != null else []]      # 0.90.0: the run of blows too, so a joiner sees the stun ring fill
 
 func net_take(e: Array) -> void:
 	net_pos = e[2]; hp = e[3]; max_hp = e[4]; dir = e[6]; face = e[7]; view = e[8]; tele = e[9]; extra = e[10]; wind = e[11]; wind_total = e[12]; winded = e[13]; roar = e[14]; phase = e[15]; show_bar = maxf(show_bar, float(e[16])); aggro = e[17]; atk_kind = e[18]
 	if e.size() > 19: open_t = float(e[19])
 	if e.size() > 20: away_t = float(e[20]); _show_self(away_t <= 0.0)
 	if e.size() > 22: hit_run = int(e[21]); hit_gap = float(e[22])
+	if e.size() > 23: net_rolls = e[23]
 	if state != S_DEAD: state = e[5]
 
 func _puppet(dt: float) -> void:
@@ -1102,12 +1103,24 @@ func _puppet(dt: float) -> void:
 	var before := position
 	position = net_pos if position.distance_to(net_pos) > 90.0 else position.lerp(net_pos, 1.0 - exp(-dt * 14.0))
 	_look(dt, position.distance_to(before) > 8.0 * dt); queue_redraw()
+	if is_boss: _arena()
+var net_rolls: Array = []
+var ghost: BossFight               # 1.7.0: the arena of a fight another game runs, as it is shown here
+func _arena() -> void:
+	var line := {}
+	for e in extra: if String(e.kind) == "ringline": line = e
+	if ghost == null and not line.is_empty(): ghost = BossFight.shown_for(self, line)
+	if ghost != null and line.is_empty(): no_ghost()
+	if ghost != null: ghost.show_props(net_rolls)
+func no_ghost() -> void:
+	if ghost != null: var g := ghost; ghost = null; g.unshow()
+func _exit_tree() -> void: no_ghost()
 
 func net_die() -> void:
 	var was_src := Sfx.src; Sfx.src = global_position; _net_die_now(); Sfx.src = was_src      # what it sounds like depends on how far off it is (Sfx.src)
 func _net_die_now() -> void:
 	if state == S_DEAD: return
-	state = S_DEAD; tele = {}; extra.clear(); Sfx.play("c_die", 0.6); _death_fx()
+	no_ghost(); state = S_DEAD; tele = {}; extra.clear(); Sfx.play("c_die", 0.6); _death_fx()
 	var tw := create_tween().set_parallel(true)
 	_frame(8); tw.tween_property(spr, "modulate:a", 0.0, 0.3); tw.chain().tween_callback(queue_free)      # 0.92.0: hurt frame and fade, no squash
 

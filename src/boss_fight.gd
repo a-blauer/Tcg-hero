@@ -134,7 +134,8 @@ func inner(p: Vector2, k := 0.9) -> Vector2: var q := (p - home) / Vector2(rx, r
 const RINGS := {"fire": ["flame", "fire"], "frost": ["spike", "ice"], "crystal": ["spike", "crystal_pink"], "nature": ["vine", "leaf"], "water": ["spike", "crystal_blue"], "shadow": ["spike", "magic_violet"], "earth": ["spike", "sand"], "storm": ["spike", "magic_gold"]}
 func _close() -> void:
 	## The ring shuts: thorns, flames, ice or stone stand up all round, and nobody leaves until it is settled.
-	c.extra.append({"kind": "ringline", "pos": home, "rx": rx, "ry": ry, "el": ground_el, "t": 0.0, "dur": 1e9})
+	c.extra.append({"kind": "ringline", "pos": home, "rx": rx, "ry": ry, "el": ground_el, "t": 0.0, "dur": 1e9}); raise_ring()
+func raise_ring() -> void:
 	var how: Array = RINGS.get(ground_el, ["spike", "sand"]); var n := int(TAU * sqrt((rx * rx + ry * ry) * 0.5) / (21.0 if how[0] == "vine" else 15.0))
 	for i in n:
 		var a := i * TAU / n; var q := rim(a) + Vector2(randf_range(-2, 2), randf_range(-2, 2))
@@ -325,7 +326,7 @@ func roll(pos: Vector2, dir: Vector2, speed: float, r: float, life: float, mult:
 	## A thing that rolls until it stops: a millstone, a ball, a cart. It bounces off the ring and off whatever stands (cfg "bounce", on unless told not).
 	## cfg: "boss" (what happens if it runs into the boss), "each"/"gap" (what it leaves behind it), "back" (it turns round and comes back).
 	var s := Sprite2D.new(); var tx: Texture2D = DB.prop_tex(prop); s.texture = tx; s.offset = Vector2(0, -tx.get_height() * 0.5 + 3.0); s.position = pos; w.ents.add_child(s)
-	var o := {"pos": pos, "dir": dir.normalized(), "v": speed, "r": r, "life": life, "mult": mult, "node": s, "hit": {}, "far": 0.0, "age": 0.0}; o.merge(cfg); rollers.append(o); return o
+	var o := {"prop": prop, "pos": pos, "dir": dir.normalized(), "v": speed, "r": r, "life": life, "mult": mult, "node": s, "hit": {}, "far": 0.0, "age": 0.0}; o.merge(cfg); rollers.append(o); return o
 func stop_roller(o: Dictionary, burst_ := true) -> void:
 	rollers.erase(o)
 	if is_instance_valid(o.node): o.node.queue_free()
@@ -416,3 +417,30 @@ func rows(across: bool, n: int, wide: float, dur: float, mult: float, skip: Arra
 		if across: lane(home + Vector2(-rx * half, ry * k), Vector2.RIGHT, rx * half * 2.0, wide, dur, mult, o)
 		else: lane(home + Vector2(rx * k, -ry * half), Vector2.DOWN, ry * half * 2.0, wide, dur, mult, o)
 func turn(list: Array) -> String: return String(list[step_n % list.size()])      # the next in its order
+
+# ------------------------------------------------------------------ playing together
+# The fight runs in one player's game. In the others it is only shown: the ring, what stands in it and what rolls about are put there from what is sent.
+var props := {}                  # what is shown: key -> Sprite2D
+static func shown_for(who, line: Dictionary) -> BossFight:
+	var f := BossFight.new(); f.c = who; f.w = who.world; f.home = line.pos; f.rx = float(line.rx); f.ry = float(line.ry); f.ground_el = String(line.el); f.on = true; f.raise_ring(); f.w.look_at_boss(who, 1.2)
+	var id := BossBook.by_tag(String(who.inst.get("tag", ""))); if id != "": f.w.hud.boss_card(String(BossBook.ALL[id].name), String(BossBook.ALL[id].title))
+	return f
+func show_props(rolls: Array) -> void:
+	var seen := {}; posts.clear()
+	for e in c.extra:
+		if String(e.kind) == "post": seen["p%s" % str(e.pos)] = [e.pos, e.prop, false]; posts.append({"pos": e.pos, "r": e.r, "hp": 1, "node": null})
+	for i in rolls.size(): seen["r%d" % i] = rolls[i]
+	for k in seen:
+		if not is_instance_valid(props.get(k)): var s := Sprite2D.new(); s.texture = DB.prop_tex(String(seen[k][1])); s.offset = Vector2(0, -s.texture.get_height() * 0.5 + 4.0); s.position = seen[k][0]; w.ents.add_child(s); props[k] = s
+		var q: Sprite2D = props[k]; q.position = q.position.lerp(seen[k][0], 0.4) if String(k).begins_with("r") else seen[k][0]; q.flip_h = bool(seen[k][2])
+	for k in props.keys(): if not seen.has(k): _drop_prop(k)
+	var p = w.player
+	if p != null and not p.dead:
+		if not inside(p.position, 0.965) and inside(p.position, 1.25): p.position = inner(p.position, 0.96)
+		for q in posts: if p.position.distance_to(q.pos) < float(q.r) + 4.0: p.position = q.pos + (p.position - q.pos).normalized() * (float(q.r) + 4.0)
+func _drop_prop(k) -> void:
+	if is_instance_valid(props.get(k)): FxSheet.play(w.fx_root, "rubble", props[k].position, "stone"); props[k].queue_free()
+	props.erase(k)
+func unshow() -> void:
+	for k in props.keys(): _drop_prop(k)
+	posts.clear(); _open()

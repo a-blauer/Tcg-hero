@@ -11131,6 +11131,9 @@ func _bosses171() -> void:
 		var by = w.spawn_creature(G.make_inst("foe_poacher", 1, 1.0), spot + Vector2(40, 20)); p.position = spot + Vector2(0, 60); await until(func(): return bo.fight.on, 4.0); check(bo.fight.on and not bo.fight.posts.is_empty() and not bo.fight.ring_fx.is_empty(), "step onto the floor and the ring closes, with boulders standing in it")
 		await until(func(): return bo.fight.intro <= 0.0, 5.0); p.position = spot + Vector2(0, bo.fight.ry + 8.0); await wait(0.15); check(bo.fight.inside(p.position, 0.98), "and there is no walking out of it")
 		await wait(1.2); check(not is_instance_valid(by) or (not by.aggro and not bo.fight.inside(by.position, 1.0)), "everyone else gets out of the ring and watches")
+		var twin := Creature.new(); twin.world = w; twin.inst = (bo.inst as Dictionary).duplicate(true); twin.puppet = true; twin.position = bo.position; twin.net_pos = bo.position; w.ents.add_child(twin); twin.net_take(bytes_to_var(var_to_bytes(bo.net_pack()))); await wait(0.2)
+		var twin_ok: bool = twin.ghost != null and twin.ghost.props.size() == bo.fight.posts.size() and not twin.ghost.ring_fx.is_empty(); var gh = twin.ghost; twin.queue_free(); await wait(0.1)
+		check(twin_ok and gh.props.is_empty() and gh.ring_fx.is_empty(), "in another player's game the ring and what stands in it are shown, and go when it goes")
 		p.position = spot + Vector2(0, 50); await until(func(): return bo.fight.busy, 6.0); var marks_bo := false; for i in 60: await wait(0.05); if bo.extra.any(func(e): return not String(e.kind) in ["post", "ringline"]): marks_bo = true; break
 		check(marks_bo, "it says what it is about to do on the ground (%s)" % bo.fight.last)
 		for i in 40: bo.take_hit(bo.max_hp * 0.05, Vector2.RIGHT, false)
