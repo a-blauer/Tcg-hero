@@ -55,7 +55,7 @@ func _chain(dt: float) -> void:
 		var x := pocket_x(k); var x0 := x - (run - was)
 		for e in [PL / 2.0 - 4.0, -PL / 2.0 + 4.0]:                         # the jaws come down on the leading end, then the trailing end
 			if x + e >= JX and x0 + e < JX:
-				jaw = 1.0; Sfx.play("clack", 0.4)
+				jaw = 1.0; Sfx.play("clack", 0.4); thump(1.2)
 				for j in 4: puffs.append({"p": Vector2(JX + rng.randf_range(-6.0, 6.0), BELT.position.y + 10.0 + j * 24.0), "t": 0.0})
 		if x > 440.0: full.erase(k); out += 1; Sfx.play("card", 0.3)
 func tick(dt: float) -> void:
@@ -93,7 +93,7 @@ func paint() -> void:
 					R(ex, r.position.y + 5, 8, r.size.y - 10, tone(fc, -2)); for j in 11: R(ex + (j % 2) * 4, r.position.y + 7 + j * 6, 4, 3, P("gold", 4))
 	blk(WRAP - 12, BELT.position.y - 22, 24, BELT.size.y + 44, "steel", 3); cylv(WRAP - 8, BELT.position.y - 18, 16, BELT.size.y + 36, fr, 3)      # the roll of foil over the bed
 	for by in [BELT.position.y - 22.0, BELT.end.y + 10.0]: ballm(WRAP, by + 6.0, 4, "brass", 3)
-	var hot := P("steel", 4).lerp(P("fire", 3), 0.35 + 0.65 * jaw)
+	var hot := P("fire", 3) if jaw > 0.4 else P("copper", 3)
 	blk(JX - 7, BELT.position.y - 16, 14, BELT.size.y + 32, "steel", 3); R(JX - 5, BELT.position.y - 14, 10, BELT.size.y + 28, hot); R(JX - 1, BELT.position.y - 14, 2, BELT.size.y + 28, tone(hot, 1))
 	glow(Vector2(JX, BELT.get_center().y), 40.0, P("fire", 3), 0.12 + 0.3 * jaw)
 	for by in [BELT.position.y - 22.0, BELT.end.y + 8.0]: blk(JX - 12, by, 24, 14, "steel", 2); ballm(JX, by + 7.0, 3, "brass", 3)

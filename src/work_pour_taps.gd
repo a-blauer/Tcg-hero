@@ -19,7 +19,7 @@ var tip := -1.0
 var mix := Color.WHITE
 
 func begin() -> void:
-	view = "side"; n = clampi(int(opts.get("pours", 2)), 2, 3); var all: Array = opts.get("colours", [Color("d59a3e"), Color("efe4c8"), Color("b85a3a")]); band = 0.035 * ease
+	view = "side"; n = clampi(int(opts.get("pours", 2)), 2, 3); var all: Array = opts.get("colours", [Color("d59a3e"), Color("efe4c8"), Color("b85a3a")]); band = 0.045 * ease
 	for i in n: cols.append(all[i % all.size()]); level.append(0.0); want.append(rng.randf_range(0.45, 0.85)); rate.append(rng.randf_range(0.2, 0.34) * (1.0 + 0.25 * i)); open.append(false); shut.append(false)
 	steps = ["Open the taps", "Shut each tap at its gold mark"]; hint = "Click a tap to open it. Click it again to shut it."
 	tool_note = "Everything pours at once."
@@ -42,7 +42,7 @@ func press(p: Vector2) -> void:
 			if step == 0: next_step("Shut each tap as its glass reaches the gold mark.")
 		elif float(level[i]) < 0.08: pop("Let it run", tap(i) + Vector2(0, -22), GOLD)
 		else:
-			open[i] = false; shut[i] = true; var q := near(float(level[i]), float(want[i]), band, 0.12); mark("Measure %d" % (i + 1), q)
+			open[i] = false; shut[i] = true; var q := near(float(level[i]), float(want[i]), band, 0.15); mark("Measure %d" % (i + 1), q)
 			word(q, "To the mark", "Close to the mark", "Over the mark" if float(level[i]) > float(want[i]) else "Short of the mark", Vector2(tx(i), TOP - 2.0)); Sfx.play("fumble", 0.4)
 			if all_shut(): tip = 0.0; step = steps.size(); hint = "All measured. It all goes into the vessel."; stepped.emit(); Sfx.play("pour", 0.5)
 
@@ -68,7 +68,7 @@ func paint() -> void:
 	blk(tx(0) - 48.0, 8, tx(n - 1) - tx(0) + 96.0, 9, "wood_dark", 3); R(tx(0) - 46.0, 9, tx(n - 1) - tx(0) + 92.0, 1, P("brass", 4)); shadow_r(tx(0) - 46.0, 17, tx(n - 1) - tx(0) + 92.0, 2)
 	var gl := tx(0) - 30.0; poly(PackedVector2Array([Vector2(gl, 190), Vector2(VES.position.x + 10, 204), Vector2(VES.position.x + 10, 212), Vector2(gl, 198)]), P("brass", 0)); poly(PackedVector2Array([Vector2(gl + 1, 191), Vector2(VES.position.x + 9, 205), Vector2(VES.position.x + 9, 210), Vector2(gl + 1, 196)]), P("brass", 3))
 	line(Vector2(gl + 1, 191), Vector2(VES.position.x + 9, 205), 1, P("brass", 5))
-	var mx := snap(mix)
+	var mx := snap(mix.lerp(P("cloth_red", 3), clampf(tip, 0.0, 1.0)))      # 1.7.2: it comes together as a red potion, not a gray one
 	if tip > 0.0 and tip < 0.95: line(Vector2(gl + 20, 192), Vector2(VES.position.x + 9, 205), 2, mx); R(VES.position.x + 9, 206, 3, VES.end.y - 212.0, mx)
 	for i in n:
 		var x := tx(i); var c := snap(cols[i]); var lv := float(level[i]) * left
@@ -93,3 +93,5 @@ func paint() -> void:
 	R(VES.position.x, VES.position.y, VES.size.x, VES.size.y, Color(P("slate", 0), 0.55))
 	if tip > 0.0: var vh := roundf((VES.size.y - 4.0) * 0.8 * smoothstep(0.1, 1.0, tip)); R(VES.position.x + 3, VES.end.y - 2.0 - vh, VES.size.x - 6, vh, mx); R(VES.position.x + 3, VES.end.y - 2.0 - vh, VES.size.x - 6, 1, tone(mx, 2))
 	glass_v(VES.position.x, VES.position.y, VES.size.x, VES.size.y)
+
+func prize(c: Vector2) -> Vector2: return show_potion(c)

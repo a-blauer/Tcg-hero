@@ -82,7 +82,7 @@ static func bench(kind: String, st := {}) -> WorkGame:
 		"cook": set = [WorkCook]                                       # 0.88.0: the kitchen cooks: one bench, steadier heat on a better model
 		"restore": set = [WorkRestore]                                  # 0.88.0
 		_: set = [WorkCrimp, WorkCrimpBelt, WorkCrimpPocket]
-	var g: WorkGame = set[mini(t, set.size()) - 1].new(); g.batch = G.batch(st) if not st.is_empty() else 1
+	var g: WorkGame = set[mini(t, set.size()) - 1].new(); g.batch = G.batch(st) if not st.is_empty() else 1; g.tier = t
 	return g
 
 func can() -> bool:

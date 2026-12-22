@@ -114,3 +114,5 @@ func paint() -> void:
 	spr("bottle", br.position.x + 6, br.position.y - 2, Color.WHITE if ready else Color(1, 1, 1, 0.45))
 	plain("Bottle it", br.position.x + 20, br.position.y + 18, P("ink", 0) if ready else P("stone", 0), int(br.size.x) - 24)
 	if ready and ending < 0.0 and absf(shade - want) <= band: cue_ring(br.get_center(), 30.0)      # bottle it now: the colour is in the green
+
+func prize(c: Vector2) -> Vector2: return show_ink(c, dark, batch)

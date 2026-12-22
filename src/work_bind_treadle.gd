@@ -27,14 +27,14 @@ func _line(at: float) -> float:
 	## Where the chalk line runs across the cover, `at` pixels along this piece: long curves, and a tight bend now and then.
 	var x := (seed0 + at) / 100.0; return 34.0 * sin(x * 1.25) + 15.0 * sin(x * 2.9 + 0.7) + 12.0 * tanh(6.0 * sin(x * 0.83 + 2.0))
 func miss() -> float: return _line(d) - steer
-func tol() -> float: return 4.0 * ease
+func tol() -> float: return 5.0 * ease
 
 func tick(dt: float) -> void:
 	speed = move_toward(speed, TOP_V if held else 0.0, dt * (190.0 if held else 330.0)); steer = lerpf(steer, clampf((NEEDLE.x - mouse.x) * 0.75, -78.0, 78.0) * -1.0, minf(1.0, dt * 11.0))
 	if speed < 1.0:
 		if d > 4.0: say("Hold to sew. Move left and right to steer.")
 		return
-	var was := d; d += speed * dt; bob += speed * dt / 8.0; var q := near(miss(), 0.0, tol(), 9.0); good_px += q * (d - was)
+	var was := d; d += speed * dt; bob += speed * dt / 8.0; var q := near(miss(), 0.0, tol(), 12.0); good_px += q * (d - was)
 	if int(d / 7.0) > int(was / 7.0): seam.append([d, steer, q])
 	if fmod(age, 0.1) < dt: Sfx.play("ratchet", 0.08 + 0.08 * speed / TOP_V)
 	if q < 0.4: say("Off the line. Move %s, or ease off." % ("right" if miss() > 0.0 else "left"))

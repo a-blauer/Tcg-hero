@@ -60,10 +60,12 @@ func paint() -> void:
 		elif at_n < holes.size(): cue_ring(holes[at_n], 7.0)
 	trim()
 	if step == 0:                                                                                       # the awl in the hand: its point is where the pointer is
-		var tip := mouse; var up := Vector2(5, -7) * (1.0 - poke); line(tip + Vector2(3, 3), tip + Vector2(20, -10), 2, Color(P("shadow", 0), 0.25)); line(tip + up, tip + up + Vector2(11, -15), 2, P("steel", 4)); lever_arm(tip + up + Vector2(11, -15), tip + up + Vector2(24, -33), 7, 11, "wood", 3); ballm(tip.x + up.x + 25, tip.y + up.y - 34, 6, "wood", 3)
+		var tip := mouse; var up := Vector2(4, 4) * (1.0 - poke); line(tip + Vector2(4, 6), tip + Vector2(26, 32), 3, Color(P("shadow", 0), 0.25)); line(tip + up, tip + up + Vector2(10, 12), 2, P("steel", 4)); lever_arm(tip + up + Vector2(10, 12), tip + up + Vector2(26, 31), 7, 11, "wood", 3)
 	_tools()
 func _tools() -> void:
 	## What lies by the board: a reel of thread and the rings waiting to go on.
 	discm(352, 84, 17, "wood", 3); ringm(352, 84, 12, 6, "cloth_white", 3); ballm(352, 84, 3, "wood_dark", 2)
 	for k in 5: ring(352, 84, 7.0 + k, 1, Color(P("cloth_white", 2), 0.5))
 	if fitted <= 0.5: for k in 3: ringm(344 + k * 11, 150 + (k % 2) * 6, 9, 3, "steel", 4)
+
+func prize(c: Vector2) -> Vector2: return show_binder(c, hide)

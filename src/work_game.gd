@@ -58,6 +58,8 @@ func _init() -> void:
 		if FileAccess.file_exists("res://data/bench2.json"):                              # 0.92.9: the second atlas (art_src/art96_work.py): [x, y, w, h, ox, oy], drawn ox, oy from where it is asked for
 			var m2 = JSON.parse_string(FileAccess.get_file_as_string("res://data/bench2.json"))
 			for k in m2: _meta[k] = [m2[k][0], m2[k][1], m2[k][2], m2[k][3], 2, m2[k][4], m2[k][5]]
+		var m3 = JSON.parse_string(FileAccess.get_file_as_string("res://data/bench3.json"))      # 1.7.2: the third (art_src/art172_bench3.py): worktops, what lies on them and what hangs over them
+		for k in m3: _meta[k] = [m3[k][0], m3[k][1], m3[k][2], m3[k][3], 3]
 	process_mode = Node.PROCESS_MODE_ALWAYS; mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND; size_flags_vertical = Control.SIZE_SHRINK_CENTER
 func _ready() -> void: begin(); stepped.emit()
 
@@ -71,7 +73,10 @@ func moved(_p: Vector2, _rel: Vector2) -> void: pass
 func leave(_c: Dictionary) -> void: pass       # 0.95.0: a piece is done and the next follows straight on: note in c what carries over (read back from `last_piece` in begin())
 
 # ------------------------------------------------------------------ the hand
+static var unsteady := 0.0         # 1.7.2: the tests give the hand a tremble of this many pixels, to see that a bench is fair to a real one
+var _wob := Vector2.ZERO
 func at(p: Vector2) -> void:
+	if unsteady > 0.0: var w := (_wob * 0.8 + Vector2(randfn(0.0, 1.0), randfn(0.0, 1.0)) * unsteady * 0.6); p += w - _wob; _wob = w
 	var rel := p - mouse; mouse = p
 	if not over and ending < 0.0: moved(p, rel)
 func down(p: Vector2) -> void:
@@ -98,6 +103,7 @@ func _process(dt: float) -> void:
 	for k in faces.keys():                                            # 0.95.0: a card picture not drawn lately is let go
 		if age - float(faces[k].used) > 4.0: (faces[k].vp as SubViewport).queue_free(); faces.erase(k)
 	if not over: tick(dt)
+	_thump = move_toward(_thump, 0.0, dt * 14.0); _tick_motes(dt)
 	for p in pops.duplicate():
 		p.t += dt
 		if p.t > 1.1: pops.erase(p)
@@ -115,10 +121,16 @@ func _draw_bench() -> void:
 	_glows.clear()
 	if view == "side": room_side()
 	else: room_top()
-	draw_set_transform(O)                                             # from here on, everything is in the bench's own measure
+	_kick = Vector2(roundf(sin(age * 71.0) * _thump), roundf(cos(age * 93.0) * _thump)) if _thump > 0.4 and bool(G.settings.get("shake", true)) else Vector2.ZERO
+	if view == "side":
+		draw_set_transform(O)
+		for q in setting()[2]: spr(String(q[0]), q[1], q[2])
+	draw_set_transform(O + _kick)                                     # from here on, everything is in the bench's own measure (1.7.2: a heavy blow jolts it)
 	paint()
+	_draw_motes(); _draw_prize()
 	if show_cursor:                                                   # for pictures: where the pointer is, so the tool can be seen to sit on it
 		draw_rect(Rect2(mouse.x - 3, mouse.y, 7, 1), Color(1, 0, 0, 0.9)); draw_rect(Rect2(mouse.x, mouse.y - 3, 1, 7), Color(1, 0, 0, 0.9))
+	if ending >= 0.0: _draw_shine()
 	draw_set_transform(Vector2.ZERO)
 	_light()                                                          # 0.92.0: the lamp's light over it all, the dark at the edges, and the glow of what is hot
 	draw_set_transform(O)
@@ -174,7 +186,7 @@ func wrap_up(delay := 0.8) -> void:
 	## Every step is marked: the result is their average, shown after a moment to look at the work.
 	var sum := 0.0
 	for s in scores: sum += float(s[1])
-	result_q = sum / maxf(1.0, float(scores.size())); ending = delay; step = steps.size(); stepped.emit()
+	result_q = sum / maxf(1.0, float(scores.size())); ending = delay; end_len = delay; step = steps.size(); stepped.emit()
 func settle(q: float) -> void:
 	## Ends the work at a given standard, for a test or for staff standing in.
 	scores = [["Hand", clampf(q, 0.0, 1.0)]]; result_q = clampf(q, 0.0, 1.0); step = steps.size(); over = true; ending = -1.0; finished.emit(result_q)
@@ -533,6 +545,168 @@ func arrow(from: Vector2, to: Vector2) -> void:
 	line(a, e - d * 5.0, 5, P("gold", 0)); poly(PackedVector2Array([e + d * 3.0, e - d * 8.0 + t * 7.0, e - d * 8.0 - t * 7.0]), P("gold", 0))
 	line(a, e - d * 5.0, 3, P("gold", 4)); poly(head, P("gold", 4)); line(a + t * -1.0, e - d * 6.0 + t * -1.0, 1, P("gold", 5))
 
+# ------------------------------------------------------------------ 1.7.2: a place for every trade
+## By script: [the worktop, what lies on it (in screen measure, round the edges where no work is done), what hangs on the wall when the bench is seen from the side (in the bench's measure)].
+const INK_TOP := ["top_slate", [["jar_cyan", 8, 74], ["jar_yellow", 4, 104], ["jar_magenta", 12, 132], ["brush", -6, 196], ["rag", 2, 262], ["note", 470, 318], ["jar_black", 540, 326]], [["shelf_ink", -36, 8]]]
+const PAPER_TOP := ["top_stone", [["bucket", -14, 84], ["rag", 2, 176], ["scraps", 0, 262], ["note", 480, 316]], [["shelf_paper", -36, 26]]]
+const PRESS_TOP := ["top_walnut", [["jar_black", 6, 84], ["jar_cyan", 10, 114], ["brush", -8, 160], ["ruler", -44, 250], ["scraps", 2, 296], ["note", 490, 318], ["pencil", 548, 330]], [["typecase", -38, 16]]]
+const CUT_TOP := ["top_walnut", [["cards", 0, 84], ["scissors", 4, 168], ["ruler", -46, 240], ["scraps", 2, 286], ["pencil", 480, 334], ["mug", 560, 318]], []]
+const PACK_TOP := ["top_maple", [["cards", 0, 72], ["scissors", 4, 296], ["scraps", 60, 316], ["mug", 500, 318], ["note", 560, 316]], []]
+const FILM_TOP := ["top_zinc", [["cards", 0, 72], ["scissors", 2, 268], ["ruler", -40, 326], ["scraps", 480, 322], ["pencil", 556, 334]], []]
+const BIND_TOP := ["planks", [["swatches", -10, 76], ["spool_red", 4, 128], ["spool_white", 8, 160], ["scissors", 2, 210], ["swatches", 500, 316], ["pencil", 566, 336]], []]
+const LOOM_TOP := ["top_floor", [["yarn", -6, 72], ["spool_blue", 6, 130], ["spool_red", 2, 160], ["scissors", 4, 250], ["yarn", 500, 312], ["spool_white", 560, 322]], []]
+const TAN_TOP := ["top_stone", [["salt_bowl", 0, 76], ["bucket", -10, 132], ["rag", 0, 210], ["hide_roll", -20, 280], ["hide_roll", 500, 312]], []]
+const FORGE_TOP := ["top_scorched", [["coal", -6, 74], ["tongs", -14, 130], ["weights", 4, 200], ["rag", 0, 262], ["tool_cup", 500, 316], ["tongs", 552, 324]], [["pegboard", -36, 6]]]
+const LEATHER_TOP := ["planks", [["swatches", -10, 80], ["spool_white", 6, 140], ["tool_cup", 0, 200], ["scissors", 4, 256], ["hide_roll", 500, 312]], [["pegboard", -36, 6]]]
+const CHARM_TOP := ["top_velvet", [["gem_tray", -16, 76], ["candle", 8, 140], ["tool_cup", 2, 190], ["rag", 0, 256], ["gem_tray", 500, 314]], [["pegboard", -36, 6]]]
+const RESTORE_TOP := ["top_baize", [["candle", 8, 76], ["pencil", -6, 130], ["note", -4, 200], ["mug", 4, 262], ["cards", 500, 306], ["note", 556, 316]], []]
+const COOK_TOP := ["top_tile", [], []]
+const POTION_WALL := ["planks", [], [["shelf_potions", -36, 14]]]
+const PLACES := {"WorkStir": INK_TOP, "WorkStirMuller": INK_TOP, "WorkStirMill": ["planks", [], [["shelf_ink", -36, 14], ["apron", 40, 62]]], "WorkStirRoller": INK_TOP, "WorkStirTriple": ["planks", [], [["shelf_ink", 274, 2]]],
+	"WorkSheet": PAPER_TOP, "WorkSheetRig": ["planks", [], [["shelf_paper", -40, 40]]], "WorkSheetStamper": ["planks", [], []], "WorkSheetBeater": PAPER_TOP, "WorkSheetWire": ["planks", [], [["clock", -20, 10]]],
+	"WorkPress": PRESS_TOP, "WorkPressHand": ["planks", [], []], "WorkPressPlaten": PRESS_TOP, "WorkPressAuto": PRESS_TOP, "WorkPressRotary": ["planks", [], [["license", -36, 6]]],
+	"WorkCut": CUT_TOP, "WorkCutShear": CUT_TOP, "WorkCutLever": CUT_TOP, "WorkCutIron": CUT_TOP, "WorkCutDie": CUT_TOP,
+	"WorkPour": ["planks", [], [["shelf_potions", -36, 14], ["license", 346, -2]]], "WorkPourPump": ["planks", [], [["shelf_potions", 214, 2]]], "WorkPourTaps": ["planks", [], [["shelf_potions", 288, 22]]],
+	"WorkCrimp": PACK_TOP, "WorkCrimpBelt": PACK_TOP, "WorkCrimpPocket": PACK_TOP, "WorkFilmBar": FILM_TOP, "WorkFilmPress": FILM_TOP, "WorkFilmRoll": FILM_TOP,
+	"WorkBindHand": BIND_TOP, "WorkBindWheel": BIND_TOP, "WorkBindTreadle": BIND_TOP, "WorkMatHand": LOOM_TOP, "WorkMatPedal": LOOM_TOP, "WorkMatCards": LOOM_TOP, "WorkWeave": LOOM_TOP, "WorkTan": TAN_TOP,
+	"WorkSmelt": FORGE_TOP, "WorkForge": FORGE_TOP, "WorkRestore": RESTORE_TOP, "WorkCook": COOK_TOP}
+func setting() -> Array: return PLACES.get(String((get_script() as Script).get_global_name()), ["planks", [], []])
+
+# ------------------------------------------------------------------ 1.7.2: weight: a jolt, and what a blow throws up
+var _thump := 0.0               # how hard the bench is being jolted, in pixels
+var _kick := Vector2.ZERO
+var _motes := []                # dust, scraps, sparks, steam: {p, v, t, life, k, c}
+func thump(px := 2.0) -> void: _thump = maxf(_thump, px)
+func dust(p: Vector2, n := 6, spread := 16.0, ramp := "ui_paper") -> void:
+	## A puff of dust driven out along the ground from under something heavy.
+	for i in n: var s := -1.0 if i % 2 == 0 else 1.0; _motes.append({"p": p + Vector2(s * rng.randf_range(0.0, spread * 0.5), 0), "v": Vector2(s * rng.randf_range(18.0, 60.0), rng.randf_range(-22.0, -4.0)), "t": 0.0, "life": rng.randf_range(0.3, 0.6), "k": "dust", "c": P(ramp, 3), "r": rng.randf_range(2.0, 4.0)})
+func offcuts(p: Vector2, n := 6, ramp := "ui_paper", s := 3, up := 1.0) -> void:
+	## Trimmings that jump and flutter down.
+	for i in n: _motes.append({"p": p + Vector2(rng.randf_range(-10, 10), 0), "v": Vector2(rng.randf_range(-46, 46), rng.randf_range(-90, -30) * up), "t": 0.0, "life": rng.randf_range(0.5, 0.9), "k": "scrap", "c": P(ramp, s - (i % 2)), "r": 2.0 + float(i % 3)})
+func spark_burst(p: Vector2, n := 8, ramp := "fire") -> void:
+	for i in n: _motes.append({"p": p, "v": Vector2(rng.randf_range(-90, 90), rng.randf_range(-110, -20)), "t": 0.0, "life": rng.randf_range(0.25, 0.5), "k": "spark", "c": P(ramp, 4 + i % 2), "r": 1.0})
+func _tick_motes(dt: float) -> void:
+	for m in _motes.duplicate():
+		m.t += dt
+		if float(m.t) >= float(m.life): _motes.erase(m); continue
+		m.v = (m.v as Vector2) * (1.0 - 3.5 * dt) if m.k == "dust" else m.v + Vector2(0, (260.0 if m.k == "scrap" else 300.0) * dt)
+		if m.k == "scrap": m.v.x *= 1.0 - 2.0 * dt; m.v.y = minf(m.v.y, 60.0)
+		m.p += (m.v as Vector2) * dt
+func _draw_motes() -> void:
+	for m in _motes:
+		var a := 1.0 - float(m.t) / float(m.life); var p: Vector2 = m.p
+		match String(m.k):
+			"dust": disc(p.x, p.y, float(m.r) + (1.0 - a) * 3.0, Color(m.c, 0.34 * a))
+			"scrap": var w := maxf(1.0, absf(sin(float(m.t) * 14.0 + p.x)) * float(m.r)); R(p.x, p.y, w + 1.0, 2, Color(m.c, minf(1.0, a * 2.0))); R(p.x, p.y + 1, w + 1.0, 1, Color(tone(m.c, -1), minf(1.0, a * 2.0)))
+			_: var d: Vector2 = (m.v as Vector2).normalized() * 2.0; line(p, p - d, 1, Color(m.c, a)); R(p.x, p.y, 1, 1, Color(P("fire", 5), a))
+
+static func ease_out_quad(t: float) -> float: return 1.0 - pow(1.0 - clampf(t, 0.0, 1.0), 2.0)
+
+# ------------------------------------------------------------------ 1.7.2: the finished piece has its moment
+var end_len := 1.0              # how long the finish lasts
+var end_t: float:
+	get: return end_len - ending
+func prize(_c: Vector2) -> Vector2: return Vector2.ZERO      # draws what was made, its middle at c, and gives back half its size: (0, 0) if this bench shows it some other way
+var _prize_at := Vector2(196, 128)
+func _draw_prize() -> void:
+	## What was made comes up off the bench into the light: rays behind it, a gleam over it, and sparkles if it was great work.
+	if ending < 0.0 or runs_on: return
+	var t := end_t; var up := ease_out_quad(t / 0.22); var c := _prize_at + Vector2(0, (1.0 - up) * 46.0); var great := result_q >= 0.9
+	if not has_prize() or not has_method("prize"): return
+	draw_rect(Rect2(-O.x - 8, -O.y - 8, SW + 16, SH + 16), Color(P("ink", 0), 0.58 * up))
+	if result_q >= 0.72:
+		for i in 10:                                                       # rays, turning slowly
+			var a0 := i * TAU / 10.0 + age * 0.5; var col := Color(P("gold", 4 if great else 3), (0.12 if great else 0.06) * up)
+			draw_colored_polygon(PackedVector2Array([c, c + Vector2.RIGHT.rotated(a0) * 520.0, c + Vector2.RIGHT.rotated(a0 + 0.3) * 520.0]), col)
+	shadow_e(c.x + 4, _prize_at.y + 74, 46.0 * up, 5); var hs := prize(c.round())
+	if hs != Vector2.ZERO:
+		_gleam(Rect2(c - hs, hs * 2.0), (t - 0.2) / 0.4)
+		if great:
+			for i in 7: var a1 := i * TAU / 7.0 + 0.4; var tt := clampf((t - 0.12 - i * 0.03) / 0.5, 0.0, 1.0); if tt > 0.0 and tt < 1.0: _star(c + Vector2(cos(a1) * (hs.x + 12.0), sin(a1) * (hs.y + 9.0)) * (0.8 + 0.35 * tt), 3.0 * sin(tt * PI))
+var shows_prize := true         # a bench that has no prize() of its own turns this off by not being in the list
+const PRIZED := ["WorkSheet", "WorkSheetRig", "WorkSheetBeater", "WorkStir", "WorkStirMuller", "WorkStirMill", "WorkStirRoller", "WorkPress", "WorkPressHand", "WorkPressPlaten", "WorkPressAuto", "WorkCutShear", "WorkCutLever", "WorkCutIron", "WorkCutDie", "WorkPour", "WorkPourPump", "WorkPourTaps", "WorkCrimp", "WorkCrimpBelt", "WorkFilmBar", "WorkFilmPress", "WorkBindHand", "WorkBindWheel", "WorkMatHand", "WorkMatPedal", "WorkSmelt", "WorkTan", "WorkWeave", "WorkSheetStamper", "WorkSheetWire", "WorkForge"]
+func has_prize() -> bool: return shows_prize and String((get_script() as Script).get_global_name()) in PRIZED
+func _gleam(r: Rect2, t: float) -> void:
+	if t <= 0.0 or t >= 1.0: return
+	for y in int(r.size.y):
+		var x := r.position.x + (r.size.x + r.size.y * 0.5 + 12.0) * t - (r.size.y - y) * 0.5 - 6.0; var x0 := maxf(x, r.position.x); var x1 := minf(x + 9.0, r.end.x)
+		if x1 > x0: draw_rect(Rect2(roundf(x0), r.position.y + y, roundf(x1 - x0), 1), Color(1, 1, 1, 0.34))
+func _star(p: Vector2, r: float) -> void:
+	if r < 0.8: R(p.x, p.y, 1, 1, P("gold", 5)); return
+	var ri := roundf(r); R(p.x - ri, p.y, ri * 2.0 + 1.0, 1, P("gold", 5)); R(p.x, p.y - ri, 1, ri * 2.0 + 1.0, P("gold", 5)); R(p.x - 1, p.y - 1, 3, 3, P("foam", 2))
+func _draw_shine() -> void: pass
+# what the benches make, as it is held up
+func show_paper(c: Vector2, n := 1) -> Vector2:
+	for i in clampi(n, 1, 6):
+		var o := Vector2(-4 + i * 2, 5 - i * 3); var r := Rect2(c.x - 56 + o.x, c.y - 38 + o.y, 112, 76); paperm(r.position.x, r.position.y, r.size.x, r.size.y, 3)
+		for k in 14: R(r.position.x + 3 + k * 8, r.position.y - (k * 5) % 2, 5, 1, P("ui_paper", 4)); R(r.position.x + 5 + k * 8, r.end.y - 1 + (k * 7) % 2, 4, 1, P("ui_paper", 1))      # the ragged edge of a sheet made by hand
+	for k in 9: R(c.x - 40 + (k * 37) % 88, c.y - 28 + (k * 23) % 52, 4 + k % 3, 1, P("ui_paper", 2))      # and the fibers in it
+	return Vector2(58, 40)
+func show_ink(c: Vector2, col: Color, n := 1) -> Vector2:
+	n = clampi(n, 1, 5); var w := 34.0
+	for i in n:
+		var x := c.x - (n * w) / 2.0 + i * w + 2.0; var y := c.y - 26.0; jar_glass(Rect2(x, y + 10, w - 5, 46), 0.86, col); blk(x + 8, y + 2, w - 21, 9, "wood_light", 3); blk(x + 6, y, w - 17, 4, "wood_light", 4)
+		paperm(x + 5, y + 28, w - 15, 15, 3); R(x + 8, y + 32, w - 21, 7, snap(col)); R(x + 8, y + 32, w - 21, 1, tone(col, 2))
+	return Vector2(n * w / 2.0, 30)
+func show_cards(c: Vector2, cards: Array) -> Vector2:
+	var n := clampi(cards.size(), 1, 9); var step_x := 30.0 if n <= 6 else 21.0; var w := (n - 1) * step_x + 48.0
+	for i in n:
+		var r := Rect2(c.x - w / 2.0 + i * step_x, c.y - 40.0 + absf(i - (n - 1) / 2.0) * 2.0, 48, 80); shadow_r(r.position.x + 3, r.position.y + 3, 48, 80, 0.3)
+		if i < cards.size(): real_card(r, cards[i])
+		else: paperm(r.position.x, r.position.y, 48, 80, 3)
+	return Vector2(w / 2.0, 40)
+func show_sheet(c: Vector2, cards: Array) -> Vector2:
+	var r := Rect2(c.x - 80, c.y - 52, 160, 104); paperm(r.position.x, r.position.y, r.size.x, r.size.y, 3); var pl := card_places(r.grow(-3.0), cards.size())
+	for i in cards.size(): real_card(pl[i], cards[i])
+	return Vector2(80, 52)
+func show_potion(c: Vector2) -> Vector2:
+	var red := "cloth_red"; ballm(c.x, c.y + 10, 25, "ice", 2); disc(c.x, c.y + 10, 22, P(red, 1)); disc(c.x, c.y + 10, 21, P(red, 2)); _cap(c.x, c.y + 10, 21, c.x - 6, c.y + 4, 16, P(red, 3)); R(c.x - 21, c.y - 8, 43, 6, Color(P("ice", 2), 0.6)); R(c.x - 17, c.y - 2, 35, 1, P(red, 4))
+	blk(c.x - 8, c.y - 26, 17, 14, "ice", 3); blk(c.x - 10, c.y - 28, 21, 5, "brass", 3); blk(c.x - 6, c.y - 38, 13, 11, "wood_light", 3)
+	for k in 5: var by := c.y + 24 - fmod(age * 16.0 + k * 9.0, 28.0); R(c.x - 12 + (k * 7) % 24, by, 2, 2, P(red, 4))
+	R(c.x - 14, c.y, 3, 9, P("foam", 2)); R(c.x - 12, c.y - 4, 5, 2, P("foam", 1)); paperm(c.x - 11, c.y + 8, 22, 13, 3); R(c.x - 1, c.y + 10, 3, 9, P(red, 2)); R(c.x - 4, c.y + 13, 9, 3, P(red, 2)); return Vector2(27, 38)
+func show_binder(c: Vector2, ramp: String) -> Vector2:
+	shadow_r(c.x - 34, c.y - 40, 78, 90, 0.3); blk(c.x - 38, c.y - 44, 76, 88, ramp, 2, true); cylv(c.x - 38, c.y - 44, 14, 88, ramp, 2); R(c.x + 34, c.y - 40, 3, 80, P("ui_paper", 3)); R(c.x + 35, c.y - 40, 1, 80, P("ui_paper", 1))
+	for k in 3: ringm(c.x - 32, c.y - 28 + k * 28, 6, 3, "steel", 4)
+	for i in 17: R(c.x - 20 + (i % 2), c.y - 38 + i * 4.6, 1, 3, P("cloth_white", 4)); R(c.x + 31, c.y - 38 + i * 4.6, 1, 3, P("cloth_white", 4))
+	for q in [[1, -1], [1, 1]]: var p := c + Vector2(37 * q[0], 43 * q[1]); poly(PackedVector2Array([p, p - Vector2(13 * q[0], 0), p - Vector2(0, 13 * q[1])]), P("brass", 3))
+	shop_mark(c + Vector2(6, 0), 17.0); return Vector2(38, 44)
+func show_pack(c: Vector2, col: Color, n := 1) -> Vector2:
+	var fc := snap(col); var fr := String(step_of(fc)[0]); n = clampi(n, 1, 3); var w := 54.0 + (n - 1) * 34.0
+	for i in n:
+		var x := c.x - w / 2.0 + i * 34.0; var y := c.y - 40.0 + (i % 2) * 3.0; shadow_r(x + 3, y + 4, 54, 80, 0.3); R(x, y, 54, 80, P(fr, 0)); R(x + 1, y + 1, 52, 78, fc); R(x + 1, y + 1, 3, 78, tone(fc, 1)); R(x + 49, y + 1, 4, 78, tone(fc, -1))
+		for e in [y + 1.0, y + 72.0]:
+			R(x + 1, e, 52, 7, tone(fc, -1))
+			for j in 13: R(x + 2 + j * 4, e + (j % 2) * 3, 3, 3, P("gold", 4))
+		blk(x + 8, y + 16, 38, 48, fr, maxi(1, int(step_of(fc)[1]) - 1)); shop_mark(Vector2(x + 27, y + 36), 13.0)
+		for k in 5: ballm(x + 13 + k * 7, y + 57, 2, "gold", 3)
+	return Vector2(w / 2.0, 40)
+func show_sleeves(c: Vector2, n := 3) -> Vector2:
+	for i in n:
+		var x := c.x - n * 21.0 + i * 42.0; var y := c.y - 32.0; shadow_r(x + 3, y + 4, 40, 64, 0.3); card_back(Rect2(x + 3, y + 5, 34, 56)); R(x, y, 40, 64, Color(P("ice", 3), 0.32)); R(x, y, 40, 1, P("ice", 4)); R(x, y, 1, 64, P("ice", 4)); R(x + 39, y, 1, 64, P("ice", 2)); R(x, y + 63, 40, 1, P("ice", 2))
+		for k in 22: R(x + 7 + k * 0.4, y + 8 + k, 3, 1, Color(P("foam", 2), 0.4))
+	return Vector2(n * 21.0, 32)
+func show_bars(c: Vector2, ramp: String, n := 3) -> Vector2:
+	var spots := [Vector2(-54, 8), Vector2(2, 8), Vector2(-26, -12), Vector2(-54, -32), Vector2(2, -32)]
+	for i in clampi(n, 1, 5):
+		var p: Vector2 = c + spots[i]; poly(PackedVector2Array([p + Vector2(8, 0), p + Vector2(44, 0), p + Vector2(52, 19), p + Vector2(0, 19)]), P(ramp, 0)); poly(PackedVector2Array([p + Vector2(9, 1), p + Vector2(43, 1), p + Vector2(45, 7), p + Vector2(7, 7)]), P(ramp, 4)); poly(PackedVector2Array([p + Vector2(7, 8), p + Vector2(45, 8), p + Vector2(50, 18), p + Vector2(2, 18)]), P(ramp, 3)); R(p.x + 4, p.y + 17, 45, 1, P(ramp, 2)); R(p.x + 12, p.y + 2, 16, 1, P("foam", 2))
+	return Vector2(54, 26)
+func show_leather(c: Vector2, ramp: String) -> Vector2:
+	## Finished leather, folded and tied, the top hide's raw edge hanging over the front.
+	var n := top_step(ramp); shadow_r(c.x - 58, c.y - 20, 126, 62, 0.3)
+	for i in 3:
+		var y := c.y + 22 - i * 17.0; var x := c.x - 60.0 + i * 2.0; var w := 120.0 - i * 4.0
+		blk(x, y, w, 17, ramp, mini(n - 1, 2 + i % 2), true); R(x + 3, y + 8, w - 12, 1, P(ramp, 0)); R(x + 3, y + 9, w - 14, 1, P(ramp, mini(n, 4)))      # the fold down its edge
+		disc(x + w - 5, y + 8, 5, P(ramp, mini(n, 3)))
+	poly(PackedVector2Array([c + Vector2(-55, -34), c + Vector2(48, -36), c + Vector2(58, -14), c + Vector2(-58, -11)]), P(ramp, 0)); poly(PackedVector2Array([c + Vector2(-54, -33), c + Vector2(47, -35), c + Vector2(56, -15), c + Vector2(-56, -12)]), P(ramp, mini(n, 4)))
+	var pts := PackedVector2Array([c + Vector2(-58, -13)])
+	for i in 13: pts.append(c + Vector2(-58 + i * 9.6, 6.0 + [0, 5, 3, 9, 4, 12, 7, 2, 8, 5, 10, 3, 0][i]))
+	pts.append(c + Vector2(58, -15)); poly(pts, P(ramp, 0)); var pt2 := PackedVector2Array()
+	for q in pts: pt2.append(q + Vector2(signf(c.x - q.x), -1 if q.y > c.y else 1))
+	poly(pt2, P(ramp, 3)); R(c.x - 50, c.y - 12, 98, 2, P(ramp, mini(n, 5)))
+	for k in 16: R(c.x - 50 + (k * 37) % 100, c.y - 6 + (k * 11) % 12, 3, 1, P(ramp, 2))
+	for x in [c.x - 30, c.x + 26]: R(x, c.y - 36, 4, 74, P("cloth_white", 1)); R(x, c.y - 36, 3, 74, P("cloth_white", 3)); R(x - 3, c.y - 25, 10, 5, P("cloth_white", 4)); R(x - 3, c.y - 21, 10, 1, P("cloth_white", 1))
+	return Vector2(60, 40)
+
 func has_spr(name: String) -> bool: return _meta.has(name)
 func model(name: String) -> String:
 	## The drawing of a piece for the model fitted here: "vat_front@3" for the third, falling back to the nearest lesser one that was drawn.
@@ -540,10 +714,10 @@ func model(name: String) -> String:
 		if _meta.has("%s@%d" % [name, l]): return "%s@%d" % [name, l]
 	return name
 func spr_size(name: String) -> Vector2: return Vector2(_meta[model(name)][2], _meta[model(name)][3])
-static func _atlas(m: Array) -> Texture2D: return DB.t("ui/bench2") if m.size() > 4 else DB.t("ui/bench")
+static func _atlas(m: Array) -> Texture2D: return DB.t("ui/bench") if m.size() < 5 else DB.t("ui/bench%d" % int(m[4]))
 static func _off(m: Array) -> Vector2: return Vector2(m[5], m[6]) if m.size() > 6 else Vector2.ZERO
 func spr(name: String, x: float, y: float, mod := Color.WHITE) -> void:
-	## One drawn piece from the bench atlas, its top left corner at (x, y).
+	## One drawn piece from the bench atlas, its top left corner at (x, y). 1.7.2: a lever's red knob has the hand on it while it is held.
 	var m: Array = _meta[model(name)]; var o := _off(m); draw_texture_rect_region(_atlas(m), Rect2(roundf(x) + o.x, roundf(y) + o.y, m[2], m[3]), Rect2(m[0], m[1], m[2], m[3]), mod)
 func spr_c(name: String, c: Vector2, mod := Color.WHITE) -> void:
 	## 0.92.9: a piece centred on c (whole pixels).
@@ -562,7 +736,7 @@ func tile(name: String, r: Rect2) -> void:
 	while y < r.end.y:
 		var x := r.position.x; var hh := minf(m[3], r.end.y - y)
 		while x < r.end.x:
-			var ww := minf(m[2], r.end.x - x); draw_texture_rect_region(DB.t("ui/bench"), Rect2(x, y, ww, hh), Rect2(m[0], m[1], ww, hh)); x += m[2]
+			var ww := minf(m[2], r.end.x - x); draw_texture_rect_region(_atlas(m), Rect2(x, y, ww, hh), Rect2(m[0], m[1], ww, hh)); x += m[2]
 		y += m[3]
 var round_bg := Color("2e2a36")   # 0.92.0: what shows through the nipped corners of a die-cut card: the bed it lies on
 func card(x: float, y: float, inst: Dictionary, sc := 1.0, veil := 0.0, round := false) -> void:
@@ -578,6 +752,10 @@ func card(x: float, y: float, inst: Dictionary, sc := 1.0, veil := 0.0, round :=
 	if round:                                                         # the die takes a pixel off each corner: what lies under it shows there
 		var e := r.end - Vector2.ONE
 		for c2 in [r.position, Vector2(e.x, r.position.y), Vector2(r.position.x, e.y), e]: R(c2.x, c2.y, 1, 1, round_bg)
+func _falling(r: Rect2, inst: Dictionary, a: float) -> void:
+	## 1.7.2: a cut card on its way into the tray, seen through as it goes (it used to turn into blank paper).
+	R(r.position.x, r.position.y, r.size.x, r.size.y, Color(P("ui_paper", 3), a)); var q := card_in(Rect2(r.position + Vector2(2, 2), Vector2(40, 52)))
+	if not inst.is_empty() and a > 0.05: draw_texture_rect(face_tex(inst, q.size.x), q, false, Color(1, 1, 1, a))
 func card_big(x: float, y: float, inst: Dictionary, veil := 0.0) -> void:
 	## A card in a place twice the size of the small one (80 x 104). 0.95.0: the real card, whole, as tall as its place.
 	var r := card_in(Rect2(x, y, 80, 104))
@@ -622,7 +800,7 @@ func sheet_cards(r: Rect2, cards: Array, shown := 1.0, per_row := 3) -> void:
 func frame_of(fps: float, n: int) -> int: return int(age * fps) % n
 
 # ------------------------------------------------------------------ the room round the bench, and its light
-func room_side() -> void:
+func room_side() -> void:   # (what hangs on the wall is laid over it in _draw_bench)
 	## The whole screen, seen from the side: the back room's wall of dressed stone over a panelled dado, and the workbench along the bottom.
 	## 0.92.0: redrawn to the art guide. The lamps hang above the frame: their warm light is laid over all of it in _light. (The shelf and
 	## the lamps that were drawn here are gone: the title, the plate and the job ticket covered them, and the shelf showed through the ticket.)
@@ -631,7 +809,9 @@ func room_side() -> void:
 	draw_rect(Rect2(0, top - 3, SW, 3), Color(P("shadow", 0), 0.36)); tile("benchside", Rect2(0, top, SW, SH - top))
 func room_top() -> void:
 	## The whole screen, seen from above: the bench top, oak boards running across it. (0.92.0: its edges fall into shade in _light)
-	tile("planks", Rect2(0, 0, SW, SH))
+	## 1.7.2: every trade has a worktop of its own, and its own things lying about round the edges of it (TOPS).
+	var t := setting(); tile(String(t[0]), Rect2(0, 0, SW, SH))
+	for q in t[1]: spr(String(q[0]), q[1], q[2])
 func side_room() -> void: pass                                        # the room is drawn before the bench now: these are kept so older benches still run
 func top_bench() -> void: pass
 static func _soft() -> GradientTexture2D:

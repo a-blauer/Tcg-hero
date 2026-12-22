@@ -36,8 +36,8 @@ static func hand(st: Dictionary, mk: Array) -> Dictionary:
 		"mat_loom": g = "mat"
 		"workshop": o = {"stuff": "board"}
 		"smelter": g = "smelt"; o = {"metal": String((mk[1] as Dictionary).keys()[0]) if not (mk[1] as Dictionary).is_empty() else "ingot"}      # 0.88.0: the bench shows the ore and the bars of the metal being made
-		"tannery": g = "tan"
-		"loom": g = "weave"
+		"tannery": g = "tan"; o = {"leather": String((mk[1] as Dictionary).keys()[0]) if not (mk[1] as Dictionary).is_empty() else "leather"}      # 1.7.2: each region's hide in its own color
+		"loom": g = "weave"; o = {"cloth": String((mk[1] as Dictionary).keys()[0]) if not (mk[1] as Dictionary).is_empty() else "cloth"}
 		"kitchen": g = "cook"; o = {"in": mk[0], "out": mk[1]}      # 0.88.0: the recipe itself is cooked: its ingredients cut, mixed, cooked and served
 		"alchemist": g = "pour"; o = {"pours": 3, "colours": [Color("6ac06a"), Color("8a5ad0"), Color("d05a6a")]}
 	var nb := G.batches(st, mk[0])                                    # a bigger machine takes more in at a time, and gives more out

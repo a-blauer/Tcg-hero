@@ -234,6 +234,17 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.7.2: The workbench, gone over.**
+
+- **Every station sits somewhere of its own.** Ink is mixed on slate, paper is made on wet stone, sleeves are sealed on zinc, cards are restored on green baize, charms are set on velvet, food is cooked on tile. Each has its own things lying about: ink jars, spools, scissors, scraps, a mug, salt, coal, tools on a pegboard.
+- **What you make has its moment.** The finished sheet, bottle, card, potion, pack, binder, mat, bar, hide, bolt of cloth, sword or helm rises off the bench into the light, with sparkles for great work. The big machines that never stop between pieces skip it.
+- **A Loom worth upgrading.** Redrawn with raised threads, moving harness bars and cloth you can see the weave of. The second Loom has a cord: pull it into the green and the shuttle flies across by itself. The third weaves on its own, and you tie the threads that break.
+- **A Tannery worth upgrading.** The second has a long scraper and draws its cords in pairs. The third has a roller of blades and one peg for all four cords. Scale, drake and frost hides show in their own colors.
+- **Better Smelters are better to work.** The ore melts faster and the skimmer is wider with each model, and every fire holds its heat a little longer.
+- **Blows land.** Stampers, guillotines, presses, looms and the forge hammer jolt the bench and throw dust and offcuts. The Screen shake setting turns the jolt off.
+- **Fairer to a real hand.** Every station was played by a test player with a shaky, late hand. Pouring potions, the best binder and mat machines, inking the Proof Press and the bellows were too strict and are easier now.
+- **Fixed:** cut cards no longer turn into blank paper on the way to the tray; the jug's last drops fall instead of hanging in the air, and never outside the glass; the mixed potion comes out red, not gray; the shaker over the second paper vat is bolted to a bar; the Stamper Mill's shaft no longer pokes out of its frame; blades and helmets lie on the bench instead of floating over it; the kitchen's tiles reach the edges of the screen.
+
 **Changes in 1.7.1: Good hands.**
 
 - **Every better machine is faster by hand.** Some upgrades used to be slower to work than the machine they replaced (the Stamper Mill, the Roller Mill, the Iron Guillotine, both better Pack Sealers). All of them now turn out more a minute than the one before, and a check in the tests keeps it that way. The Stamper Mill makes 4 batches at a time, the Beater Engine 5, the Wire Machine 6, the Roller Mill 4 and the Triple Roll Mill 5. The better Pack Sealers seal two and three packs in a row.

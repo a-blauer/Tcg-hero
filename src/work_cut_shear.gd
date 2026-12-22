@@ -65,7 +65,7 @@ func _chop() -> void:
 	var under := left + remaining() - BX                                  # how much of the sheet lies past the blade
 	if under <= 1.0: pop("Nothing under the blade", Vector2(BX, sy - 8.0), GOLD); Sfx.play("fumble", 0.3); return
 	var align := near(stop_left() - left, 0.0, 1.0, 12.0); var firm := near(stroke_t, 0.0, 0.55, 1.2); var sc := align * (0.5 + 0.5 * firm)
-	mark(["First cut", "Second cut", "Third cut"][done], sc); word(sc, "A clean cut", "An okay cut" if align >= 0.9 else "Not lined up", "A rough cut", Vector2(BX, sy - 8.0)); Sfx.play("snip", 0.7)
+	mark(["First cut", "Second cut", "Third cut"][done], sc); word(sc, "A clean cut", "An okay cut" if align >= 0.9 else "Not lined up", "A rough cut", Vector2(BX, sy - 8.0)); Sfx.play("snip", 0.7); thump(3.0); offcuts(Vector2(BX, sy + sh_ * 0.5), 6)
 	off.append({"k": pieces - 1 - done, "w": under, "t": 0.0}); done += 1; left = BX - remaining(); flush = false
 	if done >= pieces - 1: step = steps.size() - 1; hint = "Cut and stacked."; wrap_up(0.9)
 	else: next_step("Lift the arm, push the sheet up to the guide again, and cut.")
@@ -82,7 +82,7 @@ func paint() -> void:
 	shadow_r(left + 3, sy + 4, remaining(), sh_, 0.3)
 	for k in pieces - done: _piece(left + k * pw, k, pw)
 	for o in off:
-		var t := float(o.t); _piece(BX + 1.0, int(o.k), float(o.w), t * 260.0, clampf(1.0 - (t - 0.35) / 0.35, 0.0, 1.0))
+		var t := float(o.t); _piece(BX + 1.0, int(o.k), float(o.w), minf(t * 260.0, 236.0 - sy), clampf(1.0 - (t - 0.3) / 0.3, 0.0, 1.0))
 	blk(BX - 13, 46, 10, 192, "iron", 3); for k in 4: rivet(BX - 9, 61 + k * 52, "iron")      # the clamp that holds the sheet down
 	R(BX - 1, 44, 3, 196, P("iron", 0)); R(BX, 44, 1, 196, P("steel", 5) if arm < 0.9 else P("gold", 4))           # the edge it cuts along
 	blk(BX + 2, 242, 250.0 - BX - 2.0, 18, "wood", 2); R(BX + 5, 245, 250.0 - BX - 8.0, 12, P("wood", 1))      # the tray the pieces drop into
@@ -116,6 +116,7 @@ func _piece(x: float, k: int, w: float, drop := 0.0, a := 1.0) -> void:
 		R(r.position.x, r.position.y, r.size.x, r.size.y, Color(P(ramp, 0), a)); R(r.position.x + 1, r.position.y + 1, r.size.x - 2, r.size.y - 2, Color(P(ramp, 3 if stuff != "film" else 4), a)); R(r.position.x + 1, r.position.y + 1, r.size.x - 2, 1, Color(P(ramp, -1), a))
 		for j in 8: R(r.position.x + 1, r.position.y + 10 + j * 18, r.size.x - 2, 1, Color(P(ramp, 2), a))
 		return
-	paperm(r.position.x, r.position.y, r.size.x, r.size.y, 3)
-	if a < 1.0: R(r.position.x, r.position.y, r.size.x, r.size.y, Color(P("ui_paper", 3), 1.0 - a))
-	if a >= 0.3: card(r.position.x + 2.0, r.position.y + 2.0, card_at(opts.get("cards", []), k), 1.0, 1.0 - a if a < 1.0 else 0.0)
+	if a < 1.0: _falling(r, card_at(opts.get("cards", []), k), a); return
+	paperm(r.position.x, r.position.y, r.size.x, r.size.y, 3); card(r.position.x + 2.0, r.position.y + 2.0, card_at(opts.get("cards", []), k))
+
+func prize(c: Vector2) -> Vector2: return show_cards(c, opts.get("cards", []))

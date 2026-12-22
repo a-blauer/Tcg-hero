@@ -617,8 +617,8 @@ func paint() -> void:
 
 func _counter() -> void:
 	## The kitchen counter: pale stone tiles with dark grout, under everything. 0.92.0: each tile lit along its top and left edge.
-	for ty in 9:
-		for tx in 13:
+	for ty in range(-2, 10):                                                 # 1.7.2: the tiles run on to the edges of the screen (they used to stop at the edge of the bench)
+		for tx in range(-2, 19):
 			var x := -8.0 + tx * 32.0; var y := -6.0 + ty * 32.0
 			R(x, y, 32, 32, P("stone", 1)); R(x + 1, y + 1, 30, 30, P("stone", 3)); R(x + 1, y + 1, 30, 1, P("stone", 4)); R(x + 1, y + 2, 1, 28, P("stone", 4)); R(x + 2, y + 30, 29, 1, P("stone", 2))
 
@@ -790,8 +790,7 @@ func _draw_knead() -> void:
 		var q := DOUGH + Vector2(-14 + hsh(k, knead_n) % 28, -12 + hsh(knead_n, k) % 24); R(q.x, q.y, 3, 2, P("fur_cream", 1)); R(q.x, q.y - 1, 2, 1, P("fur_cream", 4))
 	if smooth > 0.5: R(DOUGH.x - 8, DOUGH.y - 14, 6, 2, Color(P("foam", 2), 0.5 * smooth))                    # a sheen on good dough
 	for k in torn: line(DOUGH + Vector2(-10 + k * 7, -4), DOUGH + Vector2(-6 + k * 7, 8), 1, P("fur_cream", 0))
-	var hand := mouse if kneading else (tip if fold_t > 0.0 else Vector2(-99, -99))                            # the heel of the hand on the dough
-	if kneading: _hand(hand + Vector2(0, 6))
+	var palm := mouse if kneading else (tip if fold_t > 0.0 else Vector2(-99, -99))                            # the heel of the hand on the dough
 	for i in KNEADS: ballm(BOARD.end.x - 14 - (KNEADS - 1 - i) * 10, BOARD.end.y - 10, 3, "gold" if i < knead_n else "wood_light", 3 if i < knead_n else 1)      # the kneads done, out of five
 
 func _draw_cut() -> void:
@@ -1002,14 +1001,8 @@ func _knife(p: Vector2, down: bool) -> void:
 	var tip := c - d * 7.0 + n * 1.0; var heel := c + d * 30.0; var spine_h := heel + n * 9.0; var spine_t := tip + d * 9.0 + n * 6.0
 	if not down: poly(PackedVector2Array([tip + Vector2(2, 5), heel + Vector2(2, 5), spine_h + Vector2(2, 5), spine_t + Vector2(2, 5)]), Color(P("shadow", 0), 0.3))      # its shadow, lifted
 	var fist := heel + d * 13.0 + n * 4.0
-	line(fist + d * 4.0, fist + d * 4.0 + Vector2(16, -28), 13, P("cloth_navy", 0)); line(fist + d * 4.0, fist + d * 4.0 + Vector2(16, -28), 11, P("cloth_navy", 2))      # the forearm, in a sleeve
-	line(fist + d * 6.0 + Vector2(1, -2), fist + d * 6.0 + Vector2(6, -10), 3, P("cloth_navy", 3))
 	_quad(heel + n * 1.5, heel + n * 7.5, heel + n * 7.5 + d * 26.0, heel + n * 1.5 + d * 26.0, 1.0, P("wood_dark", 0)); _quad(heel + n * 2.5, heel + n * 6.5, heel + n * 6.5 + d * 25.0, heel + n * 2.5 + d * 25.0, 0.0, P("wood_dark", 2))      # the handle
 	R((heel + n * 4.5 + d * 23.0).x - 1, (heel + n * 4.5 + d * 23.0).y - 1, 2, 2, P("brass", 4))
-	disc(fist.x, fist.y, 9, P("skin_2", 0)); disc(fist.x, fist.y, 8, P("skin_2", 2)); disc(fist.x - 2, fist.y - 3, 4, P("skin_2", 3))      # the fist round the handle
-	for f in 4:                                                                                                   # the knuckles, along the top of the grip
-		var kq := fist + d * (-6.0 + f * 4.0) + n * 6.0; disc(kq.x, kq.y, 3, P("skin_2", 0)); disc(kq.x, kq.y, 2, P("skin_2", 2))
-	var th := fist - d * 9.0 + n * 6.0; line(fist + n * 4.0, th, 5, P("skin_2", 0)); line(fist + n * 4.0, th, 3, P("skin_2", 2))      # the thumb along the spine, by the bolster
 	var blade := PackedVector2Array([tip, heel, spine_h, spine_t])
 	var mid := (tip + heel + spine_h + spine_t) / 4.0; var out := PackedVector2Array()
 	for q in blade: out.append(q + (q - mid).normalized() * 1.5)
@@ -1023,11 +1016,6 @@ func _quad(a: Vector2, b: Vector2, c2: Vector2, d2: Vector2, grow: float, col: C
 	var m := (a + b + c2 + d2) / 4.0; var pts := PackedVector2Array()
 	for q in [a, b, c2, d2]: pts.append(q + ((q as Vector2) - m).normalized() * grow)
 	poly(pts, col)
-
-func _hand(p: Vector2) -> void:
-	## The heel of a hand pressing down, the fingers above.
-	for f in 4: R(p.x - 9 + f * 5, p.y - 14 - (2 if f == 1 or f == 2 else 0), 5, 10, P("skin_2", 0)); R(p.x - 8 + f * 5, p.y - 13 - (2 if f == 1 or f == 2 else 0), 3, 9, P("skin_2", 2))
-	disc(p.x, p.y, 10, P("skin_2", 0)); disc(p.x, p.y, 9, P("skin_2", 2)); R(p.x - 6, p.y + 4, 12, 3, P("skin_2", 1)); R(p.x - 5, p.y - 6, 4, 2, P("skin_2", 3))
 
 func _props() -> void:
 	## Things that live on a kitchen counter: a salt box and a folded cloth.
@@ -1150,3 +1138,11 @@ func _draw_bowl_dish() -> void:
 		for ch in chunks.slice(0, int(10.0 * fill)): _chunk(String(ch.k), c + Vector2.RIGHT.rotated(float(ch.a)) * float(ch.r) * 0.6 * sqrt(fill), 0.9 if String(ch.k) == "meat" else 0.3, 2.0)
 		for d in salt_dots: R(d.x, d.y + 1, 1, 1, Color(P("shadow", 0), 0.3)); R(d.x, d.y, 1, 1, P("foam", 2))
 	if serve_phase == 0 and not ladle_on: ring(c.x, c.y, 5.0 * ez + 2.0, 1, Color(P("leaf", 5), 0.7))
+
+func _draw_shine() -> void:
+	## 1.7.2: the dish is served: a gleam across the plate and a ring of sparkles for great work.
+	var t := end_t; _gleam(Rect2(MID - Vector2(46, 46), Vector2(92, 92)), (t - 0.15) / 0.5)
+	if result_q < 0.9: return
+	for i in 9:
+		var a := i * TAU / 9.0 + 0.3; var tt := clampf((t - 0.1 - i * 0.05) / 0.6, 0.0, 1.0)
+		if tt > 0.0 and tt < 1.0: _star(MID + Vector2.from_angle(a) * (56.0 + 8.0 * tt), 3.0 * sin(tt * PI))

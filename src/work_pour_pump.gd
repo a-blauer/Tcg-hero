@@ -118,3 +118,5 @@ func paint() -> void:
 	spr("knob_%d" % (1 if on_lever and held else 0), k2.x - 10, k2.y - 10)
 	for k in 7: var sw := PIV + Vector2.RIGHT.rotated(lerpf(-0.8, 0.8, float(k) / 6.0)) * (HL + 14.0); R(sw.x, sw.y, 2, 2, Color(P("ui_paper", 3), 0.25) if k < 6 else P("gold", 4))      # the sweep of the handle: the gold dot is a full stroke
 	if not on_lever and swap <= 0.0 and ending < 0.0 and pending <= 0.0 and layers.size() < need.size() and strokes < int(need[layers.size()]): cue_ring(k2, 12.0)
+
+func prize(c: Vector2) -> Vector2: return show_potion(c)

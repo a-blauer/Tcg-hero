@@ -146,3 +146,5 @@ func paint() -> void:
 			var t := clampf((drained - 0.8 - n * 0.14) / 0.3, 0.0, 1.0)
 			if t <= 0.0: continue
 			var x := lerpf(-70.0, 20.0 + n * 25.0, smoothstep(0.0, 1.0, t)); var y := 222.0 + n * 3.0; shadow_r(x + 2, y + 2, 64, 46); paperm(x, y, 64, 46, 3)
+
+func prize(c: Vector2) -> Vector2: return show_paper(c, batch)

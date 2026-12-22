@@ -100,3 +100,5 @@ func paint() -> void:
 		poly(PackedVector2Array([HUB + Vector2.RIGHT.rotated(0.2) * 54.0, HUB + Vector2.RIGHT.rotated(0.2) * 63.0, HUB + Vector2.RIGHT.rotated(0.36) * 58.0]), P("ui_paper", 3))
 		meter_h(272, 196, 112, speed, LO, HI, "", 3.2); bar_h(272, 218, 112, u, P("leaf", 4), "")
 	elif not laid: R(263, 0, 130, H, Color(P("shadow", 0), 0.45))
+
+func prize(c: Vector2) -> Vector2: return show_sheet(c, opts.get("cards", []))

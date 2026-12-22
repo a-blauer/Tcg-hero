@@ -3,7 +3,7 @@ extends WorkMat
 ## The second Mat Loom: four pedals, each tied to a set of threads. Press the pedal whose pattern matches the next row, and the shuttle
 ## throws itself. The rows to come are on the strip, so a quick foot can be ready for the next.
 
-const SETS := [["000001", "000111", "011111", "110001"], ["100001", "010010", "001100", "111111"], ["110000", "011000", "001100", "000011"], ["010101", "101010", "111000", "000111"]]
+const TIES := [["000001", "000111", "011111", "110001"], ["100001", "010010", "001100", "111111"], ["110000", "011000", "001100", "000011"], ["010101", "101010", "111000", "000111"]]
 const ORDERS := [[0, 1, 2, 3, 3, 2, 1, 0], [3, 0, 1, 2, 2, 1, 0, 3], [0, 1, 0, 2, 2, 3, 2, 1], [2, 3, 1, 0, 0, 1, 3, 2], [1, 3, 0, 3, 2, 0, 2, 1]]
 var set4 := []
 var want := []
@@ -13,7 +13,7 @@ var foot := -1
 var foot_t := 0.0
 
 func begin() -> void:
-	view = "top"; row_h = 15.0; set4 = SETS[rng.randi() % SETS.size()]; want = ORDERS[rng.randi() % ORDERS.size()]; dye = DYES[rng.randi() % DYES.size()]
+	view = "top"; row_h = 15.0; set4 = TIES[rng.randi() % TIES.size()]; want = ORDERS[rng.randi() % ORDERS.size()]; dye = DYES[rng.randi() % DYES.size()]
 	steps = ["Press the pedal that matches the next row", "Weave all eight rows"]; hint = "Press the pedal that matches the marked row of the pattern."
 	tool_note = "The pedals lift the threads. %d batches at a time." % batch if batch > 1 else "The pedals lift the threads for you."
 func pedal(i: int) -> Rect2: return Rect2(62 + i * 64, 236, 56, 26)

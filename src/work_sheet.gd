@@ -78,7 +78,7 @@ func tick(dt: float) -> void:
 
 func paint() -> void:
 	## 0.92.0: the washtub cut through: its far wall, the pulp standing in it (the mould seen through it when it is under), the near walls in
-	## section with their rope hoops, and your two hands on the mould's grips.
+	## section with their rope hoops, and the mould on its two grips.
 	var vx := 50.0; var vy := float(H - 36) - 102.0                                     # the vat stands on the bench, cut through so the pulp shows
 	shadow_e(vx + 122.0, vy + 101.0, 128.0, 4.0)
 	spr("vat_back", vx + 8, vy + 2)
@@ -108,4 +108,6 @@ func _mould() -> void:
 		for i in cols.size():
 			var th2 := roundf(cols[i] * 12.0); var cx := x0 + 12 + roundf(i * 132.0 / 14.0); var cw := roundf((i + 1) * 132.0 / 14.0) - roundf(i * 132.0 / 14.0)
 			R(cx, y - 2.0 - th2, cw, th2, P("ui_paper", 2)); R(cx, y - 2.0 - th2, cw, 1, P("ui_paper", 4))
-	spr("mould", x0, y - 17.0); spr("hand_l", x0 - 5, y - 20.0); spr("hand_r", x0 + 143, y - 20.0)       # the mould, and your hands on its grips
+	spr("mould", x0, y - 17.0)
+
+func prize(c: Vector2) -> Vector2: return show_paper(c, batch)

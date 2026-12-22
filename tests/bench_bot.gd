@@ -24,6 +24,9 @@ static func act(g: WorkGame, good: bool) -> void:
 	elif g is WorkFilm: _film(g, good)
 	elif g is WorkBind: _bind(g, good)
 	elif g is WorkMat: _mat(g, good)
+	elif g is WorkWeave: _weave(g, good)
+	elif g is WorkTan: _tan(g, good)
+	elif g is WorkSmelt: _smelt(g, good)
 	else: _steady(g)
 
 static func run(g: WorkGame, good: bool, limit := 4000, each := Callable()) -> float:
@@ -31,7 +34,7 @@ static func run(g: WorkGame, good: bool, limit := 4000, each := Callable()) -> f
 	var res := [-1.0]; g.finished.connect(func(q: float): res[0] = q)
 	for i in limit:
 		if g.over or float(res[0]) >= 0.0: break
-		if g.ending < 0.0: act(g, good)
+		if g.ending < 0.0 and (WorkGame.unsteady <= 0.0 or randf() < 0.4): act(g, good)      # an unsteady hand is late as well, now by a little, now by more
 		g._process(1.0 / 30.0)
 		if each.is_valid(): await each.call(i)
 	return float(res[0])
@@ -290,9 +293,9 @@ static func _steady(g: WorkGame) -> void:
 			if k3 >= 9: g.up()
 		elif not g.sealing:
 			var w9: int = int(g.get_meta("w", 0)) + 1; g.set_meta("w", w9)
-			if w9 >= 8: g.set_meta("w", 0); g.down(g._start())
+			if w9 >= 8: g.set_meta("w", 0); g.remove_meta("t"); g.down(g._start())
 		else:
-			var dir := 1.0 if g.seam == 0 else -1.0; g.at(Vector2(g.mouse.x + dir * 70.0 / 30.0, g._seam_y()))
+			var dir := 1.0 if g.seam == 0 else -1.0; var was: float = float(g.get_meta("t", g.age)); g.set_meta("t", g.age); g.at(Vector2(g.mouse.x + dir * 70.0 * clampf(g.age - was, 1.0 / 30.0, 0.3), g._seam_y()))
 
 static func _film(g: WorkFilm, good: bool) -> void:
 	if g is WorkFilmBar:
@@ -334,7 +337,7 @@ static func _bind(g: WorkBind, good: bool) -> void:
 	elif g is WorkBindTreadle:
 		var x: float = g.NEEDLE.x + (g._line(g.d + 8.0) if good else 0.0) / 0.75
 		if not g.held: g.down(Vector2(x, 150)); return
-		g.at(Vector2(g.mouse.x + clampf(x - g.mouse.x, -7.0, 7.0), 150))
+		g.at(Vector2(g.mouse.x + clampf(x - g.mouse.x, -11.0, 11.0), 150))
 static func _mat(g: WorkMat, good: bool) -> void:
 	if g is WorkMatHand:
 		if g.fly >= 0.0 or g.rows.size() >= g.want.size(): return
@@ -348,3 +351,62 @@ static func _mat(g: WorkMat, good: bool) -> void:
 		g.down(g.pedal(int(g.want[g.rows.size()]) if good else 0).get_center()); g.up()
 	elif g is WorkMatCards:
 		if not g.hit and g.ph >= (0.99 if good else 0.6): g.down(Vector2(196, 140)); g.up()
+static func _weave(g: WorkWeave, good: bool) -> void:
+	if g.tier >= 3:
+		if g.broken >= 0 and g.broken_t > (0.35 if good else 1.2): g.down(Vector2(g.thread_x(g.broken), g._lane_y(0.0))); g.up()
+		return
+	if g.phase == 0 and g.tier == 2:
+		if g.fly >= 0.0: return
+		if not g.on_cord: g.down(g.cord()); return
+		var w: float = g.want + (0.0 if good else 0.25)
+		if absf(g.tug - w) < 0.02: g.up()
+		else: g.at(g.CORD + Vector2(0, (g.tug + clampf(w - g.tug, -0.09, 0.09)) * g.CORD_L))
+	elif g.phase == 0:
+		if not g.carrying: g.down(g.sh); return
+		var x: float = g.sh.x + (9.0 if g._from_left() else -9.0); g.at(Vector2(x, g._lane_y(x) + (0.0 if good else 12.0)))
+	elif not g.on_beat: g.up(); g.down(Vector2(196, g._beat_y()))
+	else:
+		var to: float = (g._fell() - g._beat_top()) / (g._beat_end() - g._beat_top()) if good else 1.0
+		if absf(g.beat - to) < 0.01: g.up()
+		else: g.at(Vector2(196, lerpf(g._beat_top(), g._beat_end(), move_toward(g.beat, to, 0.07))))
+static func _tan(g: WorkTan, good: bool) -> void:
+	if g.step == 0:
+		var dir: float = float(g.get_meta("dir", 1.0)); var lane: float = g.wide * g.CW * 2.0 + g.CW; var i: int = int(g.get_meta("lane", 0))
+		var y: float = g.HIDE.position.y + minf(g.HIDE.size.y - 4.0, (i + 0.5) * lane); var x0: float = g.HIDE.position.x - 6.0; var x1: float = g.HIDE.end.x + 6.0
+		if not g.scraping: g.down(Vector2(x0 if dir > 0.0 else x1, y)); return
+		if absf(g.mouse.y - y) > 1.0: g.at(Vector2(g.mouse.x, move_toward(g.mouse.y, y, 9.0))); return
+		g.at(g.mouse + Vector2(dir * (8.5 if good else 30.0), 0))
+		if g.mouse.x > x1 or g.mouse.x < x0: g.set_meta("dir", -dir); g.set_meta("lane", (i + 1) % int(ceilf(g.HIDE.size.y / lane)))
+		return
+	if g.grab < 0:
+		g.up()
+		for c in g.cords:
+			if not c.done: g.down(g._peg(c)); return
+		return
+	var c2: Dictionary = g.cords[g.grab]; var to: float = float(c2.want) + (g.SLIP if good else 0.0)
+	if absf(float(c2.pull) - to) < 0.01: g.up()
+	else: g.at(c2.at + c2.dir * (14.0 + 44.0 * move_toward(float(c2.pull), to, 0.09)))
+static func _smelt(g: WorkSmelt, good: bool) -> void:
+	if g.step < 2:
+		if g.lift_t >= 0.0: g.up(); return
+		if not g.grabbing:
+			if g.pump < 0.05 and (g.heat + g.surge < (g.lo + g.hi) / 2.0 if good else true): g.down(g.grip())
+			return
+		if g.pump >= 0.98: g.up()
+		else: g.at(g.mouse + Vector2(0, g._grip_span() * 0.14))
+	elif g.casting < 0.0:
+		# each clump is shoved toward the lip: the blade goes round behind it, then through it
+		var lipv: Vector2 = Vector2.from_angle(g.LIP); var best = null; var far := -1.0
+		for c in g.clumps:
+			if float(c.out) < 0.0:
+				var d: float = ((c.p as Vector2) - g.C - lipv * g.RI).length()
+				if best == null or d > far: far = d; best = c
+		if best == null: return
+		var to_lip: Vector2 = (g.C + lipv * (g.RI + 14.0) - (best.p as Vector2)).normalized(); var behind: Vector2 = (best.p as Vector2) - to_lip * (float(best.r) + g.RS + 5.0)
+		if not g.held:
+			if g.mouse.distance_to(behind) > 3.0: g.at(behind)
+			else: g.set_meta("shove", 0); g.down(behind)
+			return
+		var n: int = int(g.get_meta("shove", 0)) + 1; g.set_meta("shove", n); var sp: float = (130.0 if good else 420.0) / 30.0
+		g.at(g.mouse + (g.C + lipv * (g.RI + 24.0) - g.mouse).limit_length(sp))
+		if g.mouse.distance_to(g.C + lipv * (g.RI + 24.0)) < 3.0 or n > 60: g.up()

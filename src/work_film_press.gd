@@ -28,7 +28,7 @@ func press(p: Vector2) -> void:
 	if cut_t >= 0.0: return
 	if TREADLE.grow(8).has_point(p):
 		if feed < 0.8: pop("Pull the film on first", Vector2(TREADLE.get_center().x, 204), GOLD); return
-		on = true; err = off_px(); Sfx.play("press", 0.5)
+		on = true; err = off_px(); Sfx.play("press", 0.5); thump(1.5)
 	elif Rect2(0, FILM.position.y - 10, 392, FILM.size.y + 20).has_point(p) and melt <= 0.0: on_film = true; grab_x = p.x - feed * 176.0; Sfx.play("grab", 0.4)
 func release(_p: Vector2) -> void:
 	if on_film:
@@ -85,3 +85,5 @@ func paint() -> void:
 	for k4 in PULLS: ballm(TREADLE.get_center().x - 6 + k4 * 12, TREADLE.end.y + 9, 3, "leaf" if k4 < n else ("gold" if k4 == n else "stone"), 4 if k4 <= n else 1)
 	if feed <= 0.02 and not on_film: cue_ring(Vector2(70, y + h / 2.0), 14.0); arrow(Vector2(90, y + h / 2.0), Vector2(124, y + h / 2.0))
 	elif absf(off_px()) <= 5.0 * ease and not on and not on_film and cut_t < 0.0: cue_ring(TREADLE.get_center(), 18.0)
+
+func prize(c: Vector2) -> Vector2: return show_sleeves(c, 4)

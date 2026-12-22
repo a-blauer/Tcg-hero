@@ -28,9 +28,8 @@ func piece(x: float, y: float, k: int, a := 1.0, round := false, w := PW) -> voi
 	## (0.92.0: each stuff in its own material: clear film, leather, woven cloth, board)
 	var r := Rect2(roundf(x), roundf(y), roundf(w), PH)
 	if stuff == "cards":
-		paperm(r.position.x, r.position.y, r.size.x, r.size.y, 3)
-		if a < 1.0: R(r.position.x, r.position.y, r.size.x, r.size.y, Color(P("ui_paper", 3), 1.0 - a))
-		if a >= 0.3: round_bg = P("steel", 2); card(r.position.x + 2.0, r.position.y + 2.0, card_at(opts.get("cards", []), k), 1.0, 1.0 - a if a < 1.0 else 0.0, round)
+		if a < 1.0: _falling(r, card_at(opts.get("cards", []), k), a); return
+		paperm(r.position.x, r.position.y, r.size.x, r.size.y, 3); round_bg = P("steel", 2); card(r.position.x + 2.0, r.position.y + 2.0, card_at(opts.get("cards", []), k), 1.0, 0.0, round)
 		return
 	stuff_patch(r, a)
 func stuff_patch(r: Rect2, a := 1.0) -> void:

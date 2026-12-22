@@ -74,7 +74,7 @@ func tick(dt: float) -> void:
 	var was := turn; turn += dt * spin / 1.5
 	for k in 6:                                                           # a stamper that has just dropped: the thump, and what it throws up
 		if height(k, was) > 0.5 and height(k, turn) <= 0.5 and fposmod(turn + float(ORDER[k]) / 6.0, 1.0) >= 0.8:
-			var ti := k / 2; Sfx.play("place", 0.16)
+			var ti := k / 2; Sfx.play("place", 0.16); thump(1.0); dust(Vector2(sx(k), 184), 2, 10.0, "stone")
 			if not (slots[ti] as Dictionary).is_empty():
 				for j in 3: bits.append({"p": Vector2(sx(k) + rng.randf_range(-8.0, 8.0), 194), "v": Vector2(rng.randf_range(-34.0, 34.0), rng.randf_range(-70.0, -34.0)), "c": _stuff(ti).lightened(0.12)})
 	for b in bits.duplicate():
@@ -127,7 +127,7 @@ func paint() -> void:
 	for ry in [98.0, 150.0]: blk(26, ry, 272, 9, "wood", 3); shadow_r(28, ry + 9, 268, 2)
 	# the shaft, and a cam on it for every stamper
 	cylh(AX.x, AX.y - 5, 300, 10, "wood", 2)
-	for k in 13: R(18 + k * 24 + fposmod(turn * 60.0, 24.0), AX.y - 4, 2, 8, P("iron", 2))            # iron bands round it, going round as it turns
+	for k in 12: R(minf(294.0, 18 + k * 24 + fposmod(turn * 60.0, 24.0)), AX.y - 4, 2, 8, P("iron", 2))            # iron bands round it, going round as it turns
 	for k in 6:
 		var c := Vector2(sx(k) - 12.0, AX.y); var ph := fposmod(turn + float(ORDER[k]) / 6.0, 1.0); var a := -PI / 2.0 - TAU * (ph - 0.8)
 		barm(c, c + Vector2.RIGHT.rotated(a) * 13.0, 5, "iron", 3); ballm(c.x, c.y, 5, "iron", 3)
@@ -182,3 +182,5 @@ func paint() -> void:
 	var kn := knob(); lever_arm(LEVER, kn, 7, 4, "iron", 3); ballm(LEVER.x, LEVER.y, 5, "iron", 3); rivet(LEVER.x - 1, LEVER.y - 1, "brass")
 	spr("knob_%d" % (1 if open else 0), kn.x - 10, kn.y - 10)
 	if not open: cue_ring(kn, 12.0); arrow(kn + Vector2(10, 12), kn + Vector2(10, 32))
+
+func prize(c: Vector2) -> Vector2: return show_paper(c, batch)

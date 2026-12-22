@@ -176,3 +176,5 @@ func paint() -> void:
 	blk(kp.x + 8, kp.y - 4, 26, 7, "wood", 3 if can else 1); rivet(kp.x + 11, kp.y - 2, "brass")
 	if load > 0.0: var lw := clampf(4.0 + 14.0 * load / total0, 4.0, 18.0); R(kp.x - 15, kp.y - 8, lw, 6, paste); R(kp.x - 15, kp.y - 8, lw, 1, tone(paste, 1))
 	if can and not (on_knife and held) and ending < 0.0 and (scraping or grit.is_empty()): cue_ring(kp, 20.0)
+
+func prize(c: Vector2) -> Vector2: return show_ink(c, dark, batch)

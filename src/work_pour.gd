@@ -11,6 +11,7 @@ var layers := []                # [level reached, colour] for each pour so far
 var level := 0.0
 var tilt := 0.0
 var flow := 0.0
+var _sx := 0.0
 var falling := []               # [volume, seconds until it lands]
 var grab_y := -1.0
 var left := 1.0                 # what is still in the jug
@@ -23,7 +24,7 @@ var spilt := false
 func begin() -> void:
 	view = "side"; var n := int(opts.get("pours", 2)); var names := ["first", "second", "third"]
 	for i in n: steps.append("Pour the %s up to the mark" % names[i])
-	hint = "Grab the jug by its handle and drag down to tip it."; tol = 0.024 * ease
+	hint = "Grab the jug by its handle and drag down to tip it."; tol = 0.032 * ease
 	var all: Array = opts.get("colours", [Color("d59a3e"), Color("efe4c8"), Color("b85a3a")]); var at_ := 0.0
 	for i in n:
 		at_ += (0.8 / float(n)) + rng.randf_range(-0.05, 0.05); marks.append(clampf(at_, 0.1, 0.9)); cols.append(all[i % all.size()])
@@ -55,10 +56,10 @@ func tick(dt: float) -> void:
 	var m: float = marks[layers.size()]
 	if tilt < 0.03 and flow <= 0.0 and falling.is_empty() and poured > 0.01:
 		rest += dt
-		if rest > 0.7 and level >= m - 0.1: _set_pour(near(level, m, tol, 0.09))
+		if rest > 0.7 and level >= m - 0.1: _set_pour(near(level, m, tol, 0.14))
 		elif rest > 0.7: say("Not enough yet. Pour a little more.")
 	else: rest = 0.0
-	if left <= 0.0 and flow <= 0.0 and falling.is_empty() and level < m - 0.1: _set_pour(near(level, m, tol, 0.09))
+	if left <= 0.0 and flow <= 0.0 and falling.is_empty() and level < m - 0.1: _set_pour(near(level, m, tol, 0.14))
 
 func _set_pour(sc: float) -> void:
 	var i := layers.size(); mark(["First pour", "Second pour", "Third pour"][i], sc); spilt = false
@@ -91,7 +92,12 @@ func paint() -> void:
 		if i >= layers.size():                                         # one dot for the first mark, two for the second...
 			for d in i + 1: R(VES.position.x + VES.size.x + 21 + d * 4, my - 1, 2, 2, P("gold", 4) if live else P("brass", 2))
 	if flow > 0.0 or not falling.is_empty():                                                         # the stream, wavering a little, and where it lands
-		var sp := _spout(); var wd := clampf(roundf(1.0 + flow * 9.0), 1.0, 5.0); var top := VES.end.y - VES.size.y * level
+		var sp := _spout(); sp.x = maxf(sp.x, VES.position.x + 9.0); var wd := clampf(roundf(1.0 + flow * 9.0), 1.0, 5.0); var top := VES.end.y - VES.size.y * level
+		if flow > 0.0: _sx = sp.x
+		else:                                                          # 1.7.2: once the jug is up, the last of the stream falls away from it (it used to hang in the air)
+			var late := 0.0
+			for f in falling: late = maxf(late, float(f[1]))
+			sp = Vector2(_sx, lerpf(top, sp.y, clampf(late / 0.26, 0.0, 1.0)))
 		var yy := sp.y
 		while yy < top: R(sp.x - wd / 2.0 + (1.0 if int(yy / 6.0 + age * 14.0) % 2 == 0 else 0.0), yy, wd, minf(6.0, top - yy), jc); yy += 6.0
 		R(sp.x - wd / 2.0, sp.y, 1, maxf(2.0, top - sp.y), tone(jc, 2)); spr("splash_%d" % frame_of(14.0, 3), sp.x - 13, top - 12, Color(tone(jc, 2), 0.9))
@@ -106,3 +112,5 @@ func paint() -> void:
 
 func _quad(o: Vector2, a: float, r: Rect2, c: Color) -> void:
 	poly(PackedVector2Array([o + r.position.rotated(a), o + Vector2(r.end.x, r.position.y).rotated(a), o + r.end.rotated(a), o + Vector2(r.position.x, r.end.y).rotated(a)]), c)
+
+func prize(c: Vector2) -> Vector2: return show_potion(c)

@@ -67,7 +67,7 @@ func tick(dt: float) -> void:
 		if stall > 0.3 and not ragged: ragged = true; pop("The blade stopped. The edge is ragged.", Vector2(BX, 96), RED); Sfx.play("fumble", 0.5)
 	else: stall = 0.0
 	if pull < 0.15: armed = true
-	if pull >= 0.98 and armed: armed = false; _chop()
+	if pull >= 0.98 and armed: armed = false; thump(3.0); _chop()
 
 func _under() -> bool:
 	for s in sheets:
@@ -79,7 +79,7 @@ func _chop() -> void:
 	for s in sheets:
 		var g := gap(s); sum += minf(near(g.x, 0.0, 0.6, 9.0), near(g.y, 0.0, 0.6, 9.0))
 		if float(s.x) + int(s.n) * PW > BX + 4.0: s.n = int(s.n) - 1; off.append({"k": int(s.k0) + int(s.n), "x": float(s.x) + int(s.n) * PW, "y": float(s.y), "t": 0.0})
-	var q := sum / float(sheets.size()) * (0.45 if ragged else 1.0); var rag := ragged; ragged = false; stall = 0.0; cuts += 1; mark("First cut" if cuts == 1 else "Second cut", q); Sfx.play("snip", 0.8)
+	var q := sum / float(sheets.size()) * (0.45 if ragged else 1.0); var rag := ragged; ragged = false; stall = 0.0; cuts += 1; mark("First cut" if cuts == 1 else "Second cut", q); Sfx.play("snip", 0.8); offcuts(Vector2(BX, FY + 40.0), 8)
 	word(q, "A clean, straight cut", "A ragged edge" if rag else "A little crooked", "A ragged edge" if rag else "Cut crooked", Vector2(BX, FY + 6.0))
 	if cuts >= 2:                                                         # the last stroke leaves two finished cards from every sheet
 		for s in sheets:
@@ -98,7 +98,7 @@ func paint() -> void:
 		shadow_r(float(s.x) + 2, float(s.y) + 3, int(s.n) * PW, PH, 0.3)
 		for j in int(s.n): piece(float(s.x) + j * PW, float(s.y), int(s.k0) + j)
 	for o in off:
-		var t := clampf(float(o.t), 0.0, 1.0); piece(lerpf(float(o.x), 170.0, t), lerpf(float(o.y), 250.0, t * t), int(o.k), clampf(1.4 - t * 1.4, 0.0, 1.0))
+		var t := clampf(float(o.t), 0.0, 1.0); piece(lerpf(float(o.x), 170.0, t), lerpf(float(o.y), 214.0, t * t), int(o.k), clampf(2.2 - t * 2.2, 0.0, 1.0))
 	var down := pull > 0.5
 	blk(BX - 13, 46, 10, 192, frame_ramp(), 2 if down else 3); for k in 4: rivet(BX - 9, 61 + k * 52, "brass")
 	R(BX - 1, 44, 3, 196, P("steel", 0)); R(BX, 44, 1, 196, P("steel", 5) if pull < 0.9 else P("gold", 4))
@@ -116,3 +116,5 @@ func paint() -> void:
 	var h := handle(); lever_arm(PIV, h, 8, 4, "steel", 3); ballm(PIV.x, PIV.y, 7, frame_ramp(), 3); ballm(PIV.x, PIV.y, 2, "brass", 4)
 	spr("knob_%d" % (1 if on_arm and held else 0), h.x - 10, h.y - 10)
 	if not sheets.is_empty() and flush() and pull < 0.1 and not (on_arm and held): cue_ring(h, 12.0); arrow(h + Vector2(-14, 8), h + Vector2(-14, 28))
+
+func prize(c: Vector2) -> Vector2: return show_cards(c, opts.get("cards", []))

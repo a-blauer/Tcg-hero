@@ -124,7 +124,7 @@ func release(p: Vector2) -> void:
 		if not raising: return
 		raising = false
 		if power < 0.08: power = 0.0; return                                                              # a touch, not a blow
-		swing = 1.0; last_p = power; ring_t = 0.25; Sfx.play("anvil", 0.25 + 0.5 * power)
+		swing = 1.0; last_p = power; ring_t = 0.25; thump(1.5 + 3.0 * power); Sfx.play("anvil", 0.25 + 0.5 * power)
 		for k in int(3 + 8 * power): sparks.append([Vector2(hx + rng.randf_range(-6, 6), hy - 2), Vector2(rng.randf_range(-70, 70), -rng.randf_range(30, 110)) * (0.5 + power), 0.0, _glow(1.0) if sid == "forge" else Color("ffe8a0")])
 		call("_strike_" + sid, power); power = 0.0
 		return
@@ -958,7 +958,7 @@ func _paint_quench() -> void:
 func _blade_bench(show_hilt: float) -> void:
 	## The blade lying on the bench close up, seen from above: its ground edges, and its hilt as far as it is made.
 	var z := _zs(); var bx := _zbx(); var L := float(pieces[shape].L) * z
-	shadow_r(bx - grip_len * z - 12, BY + roundf(_tgt(0.1) * z) + 3, L + grip_len * z + 14, 4, 0.22)        # its shadow on the bench
+	shadow_r(bx + 4, BY - roundf(_tgt(0.1) * z) + 5, L * 0.86, roundf(_tgt(0.1) * z) * 2.0, 0.26); shadow_r(bx - grip_len * z + 2, BY - 2, grip_len * z, 9, 0.26)      # its shadow on the bench, right under it (1.7.2: it lay apart, as if the blade floated)
 	var gr: Array = [float(vals[0]), float(vals[1])] if sid == "grind" else [1.0, 1.0]
 	_piece_draw(shape, bx, BY, 0.0, gr, true, z)
 	var fr := "brass" if grade <= 2 else _mat()
@@ -1024,7 +1024,7 @@ func _paint_plane() -> void:
 	var py := ty if on else minf(m2.y, ty)
 	if m2.x > ST0 - 40 and m2.x < ST1 + 40:
 		shadow_r(m2.x - 22, py, 36, 1, 0.3)
-		spr("plane96", m2.x - 26, py - 27)                                                                  # 0.92.9: a smoothing plane: body, iron under its brass cap, tote and knob
+		spr("plane96", m2.x - 26, py - 27)
 	if not on and marks2.is_empty() and gouge == 0.0 and val == 0.0: cue_ring(Vector2(ST0 + 14, LINE - 8), 12); arrow(Vector2(ST0 + 34, LINE - 26), Vector2(ST0 + 96, LINE - 26))
 	_too_fast(Vector2(m2.x - 4, py - 10))
 
@@ -1197,7 +1197,7 @@ func _round(pts: PackedVector2Array, s: int) -> void:
 func _plate_piece() -> void:
 	## The piece itself, seen from the front, in its metal: a helm, a cuirass, a gauntlet or a greave.
 	var m := _mat(); var s := _ms(); var n := top_step(m); var dk := P(m, maxi(1, s - 1)); var lt := P(m, mini(n, s + 2))
-	shadow_r(120, 206, 152, 5, 0.3)
+	shadow_e(200, 204, 78, 9)
 	match slot:
 		"head":
 			var dome := PackedVector2Array()
@@ -1261,13 +1261,13 @@ func _paint_strap() -> void:
 		var s0: Dictionary = spots[0]; var t0 := _tail(s0); arrow(t0 + (s0.d as Vector2) * 10.0 + (s0.d as Vector2).orthogonal() * 14.0, t0 + (s0.d as Vector2) * 32.0 + (s0.d as Vector2).orthogonal() * 14.0)
 
 # ---- the charm
-func _charm_draw(stone_at: Vector2, rim: float) -> void:
+func _charm_draw(stone_at: Vector2, rim: float, pad := true) -> void:
 	## The charm close up on the jeweler's pad: its frame in its metal, the bail it hangs from, the stone in its bezel.
 	var fr := _frame_ramp(); var fs := 3 if fr != "leaf_dark" else 2; var fn := top_step(fr); var r := _rad(); var sr := _stone_r()
-	blk(112, 22, 168, 222, "leather", 1); R(113, 23, 166, 2, P("leather", 2))                               # 0.92.9: the jeweler's pad, stitched round its edge
-	for k in 26: R(120 + k * 6, 29, 3, 1, P("leather", 3)); R(120 + k * 6, 236, 3, 1, P("leather", 2))
-	for k in 34: R(119, 32 + k * 6, 1, 3, P("leather", 3)); R(272, 32 + k * 6, 1, 3, P("leather", 2))
-	shadow_e(CC.x + 3, CC.y + r + 4, r * 0.8, 3)
+	if pad: blk(112, 22, 168, 222, "leather", 1); R(113, 23, 166, 2, P("leather", 2))                               # 0.92.9: the jeweler's pad, stitched round its edge
+	for k in (26 if pad else 0): R(120 + k * 6, 29, 3, 1, P("leather", 3)); R(120 + k * 6, 236, 3, 1, P("leather", 2))
+	for k in (34 if pad else 0): R(119, 32 + k * 6, 1, 3, P("leather", 3)); R(272, 32 + k * 6, 1, 3, P("leather", 2))
+	if grade != 3 and pad: shadow_e(CC.x + 3, CC.y + r + 2, r * 0.8, 3)
 	var bj := CC + Vector2(0, -r - 12)                                                                      # the bail
 	ringm(bj.x, bj.y, 9, 4, fr, fs)
 	match grade:
@@ -1374,3 +1374,28 @@ func _paint_wedge() -> void:
 	_hammer(hx, wt, true, -1.0)
 	for k in 3: ballm(14 + k * 14, 14, 5, "gold" if k < int(vals[0]) else "iron", 3 if k < int(vals[0]) else 1)      # the blows so far, out of three
 	if int(vals[0]) == 0 and not raising: cue_ring(Vector2(hx, wt - 31), 15)
+
+func prize(c: Vector2) -> Vector2:
+	## 1.7.2: the finished piece, held up whole. It is drawn by the same hand that drew it on the bench, carried to the middle.
+	var hs := Vector2(70, 44); var home_at := Vector2(196, 126)
+	match make:
+		"blade": home_at = Vector2(196, BY); hs = Vector2((float(pieces[shape].L) + grip_len) * _zs() / 2.0 - 20.0, 16)
+		"crossbow": home_at = Vector2((40.0 + _bow_rest() + 22.0) / 2.0, 150); hs = Vector2((_bow_rest() - 18.0) / 2.0 - 16.0, 14)
+		"plate": home_at = Vector2(196, 130); hs = Vector2(62, 60)
+		"charm": home_at = CC; hs = Vector2(_rad() + 4.0, _rad())
+		"tool": hs = Vector2(10, 60)
+	draw_set_transform(O + (c - home_at).round())
+	match make:
+		"blade": _blade_bench(2.0)
+		"crossbow":
+			obj = Vector2(_bow_rest(), 150); _stock_top(); _bow_draw(12.0); var tp := _bow_tips(12.0); var nx := _bow_rest() - 30.0
+			for q in tp: line(q, Vector2(nx, 150), 1, P("cloth_white", 3))
+		"leather":
+			spr("lpiece_%s" % slot, 0, 0)
+			for i in marks2.size():
+				if i + 1 < vals.size() and vals[i] is Vector2: line((vals[i] as Vector2).lerp(vals[i + 1], 0.15), (vals[i] as Vector2).lerp(vals[i + 1], 0.85), 2, P("straw", 3))
+		"plate": _plate_piece()
+		"charm": _charm_draw(CC, 1.0, false)
+		"tool": _hafted(shape, 196, 70, 122)
+	draw_set_transform(O + _kick); return hs
+func setting() -> Array: return LEATHER_TOP if make == "leather" else (CHARM_TOP if make == "charm" else FORGE_TOP)      # 1.7.2: leather on a plain bench, charms on velvet, iron on scorched oak

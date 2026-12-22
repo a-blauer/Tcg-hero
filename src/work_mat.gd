@@ -18,7 +18,7 @@ static func bit(half: String, col: int) -> bool: return half[col if col < 6 else
 func fell() -> float: return MAT.end.y - rows.size() * row_h            # the edge of the cloth
 func lane() -> float: return MAT.position.y + 22.0
 func throw() -> void: fly = 0.0; Sfx.play("dash", 0.18)
-func weave(half: String) -> void: rows.append(half); from_left = not from_left; beat = 1.0; Sfx.play("thud", 0.3)
+func weave(half: String) -> void: rows.append(half); from_left = not from_left; beat = 1.0; Sfx.play("thud", 0.3); thump(1.5)
 
 func cells(half: String, x: float, y: float, cw: float, ch: float, a := 1.0) -> void:
 	for c in N: R(x + c * cw, y, cw, ch, Color(P(dye[1] if bit(half, c) else dye[0], 3 if bit(half, c) else 2), a))
@@ -68,3 +68,15 @@ func weft() -> void:
 func boxes() -> void:
 	## The shelves the shuttle comes to rest on, one each side.
 	for l in [true, false]: var h := home(l); blk(h.x - 21, h.y + 5, 42, 6, "brass", 3); R(h.x - 21, h.y + 11, 42, 2, Color(P("shadow", 0), 0.3))
+
+func prize(c: Vector2) -> Vector2:
+	## The mat off the loom, rolled out: its pattern, a border, a fringe at each end.
+	var w := 156.0; var h := 88.0; shadow_r(c.x - w / 2.0 + 4, c.y - h / 2.0 + 5, w, h, 0.3); blk(c.x - w / 2.0, c.y - h / 2.0, w, h, dye[0], 2); R(c.x - w / 2.0 + 3, c.y - h / 2.0 + 3, w - 6, h - 6, P(dye[1], 3))
+	var rh := (h - 12.0) / maxf(1.0, rows.size())
+	for i in rows.size():
+		var y := c.y + h / 2.0 - 6.0 - (i + 1) * rh
+		cells(rows[i], c.x - w / 2.0 + 6, y, (w - 12.0) / 12.0, ceilf(rh))
+		for k in 24: R(c.x - w / 2.0 + 7 + k * 6, y + (k % 2) * 2, 3, 1, Color(P("shadow", 0), 0.16))
+	for k in 22:
+		for sx in [c.x - w / 2.0 - 5, c.x + w / 2.0]: R(sx, c.y - h / 2.0 + 2 + k * 4, 5, 2, P("cloth_white", 3 - k % 2))
+	return Vector2(w / 2.0, h / 2.0)

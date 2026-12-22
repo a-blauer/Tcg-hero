@@ -119,8 +119,11 @@ func _mould() -> void:
 			var th2 := roundf(cols[i] * 12.0); var cx := x0 + 12 + roundf(i * 132.0 / 14.0); var cw := roundf((i + 1) * 132.0 / 14.0) - roundf(i * 132.0 / 14.0)
 			R(cx, y - 2.0 - th2, cw, th2, P("ui_paper", 2)); R(cx, y - 2.0 - th2, cw, 1, P("ui_paper", 4))
 	spr("mould", x0, y - 17.0)
+	cylh(x0 + 14, y - 21.0, 128, 5, "iron", 3)                                                                # 1.7.2: the bar between the shackles that the shaker is bolted to (it used to hang from nothing)
 	for hx in [x0 + 10.0, x0 + 136.0]: blk(hx, y - 22.0, 10, 7, "iron", 2); R(hx + 3, y - 24.0, 4, 2, P("iron", 1))      # the shackles the chains hook to
 	# the shaker: a brass cam box on the frame, its wheel turning while it runs
 	blk(x0 + 62, y - 27.0, 32, 12, "brass", 2); R(x0 + 64, y - 25.0, 28, 1, P("brass", 4)); rivet(x0 + 64, y - 20.0, "brass"); rivet(x0 + 90, y - 20.0, "brass")
 	var a := age * (26.0 if phase == 1 else 0.0); var c := Vector2(x0 + 78, y - 21.0)
 	discm(c.x, c.y, 4, "iron", 3); R(c.x + roundf(cos(a) * 2.0), c.y + roundf(sin(a) * 2.0), 1, 1, P("ink", 0))
+
+func prize(c: Vector2) -> Vector2: return show_paper(c, batch)

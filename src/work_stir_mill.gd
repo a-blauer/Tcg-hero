@@ -101,3 +101,5 @@ func paint() -> void:
 	if step >= 1 and not open: cue_ring(TAP + Vector2(0, -9), 13.0)
 	shade_gauge(270, 74, 104, shade, want, band, Color("9fb6c6"), dark)
 	for k in PIECES: ballm(282 + k * 14, 118, 4, "stone" if k >= fed else "leaf", 1 if k >= fed else 4)      # a pip for each piece ground
+
+func prize(c: Vector2) -> Vector2: return show_ink(c, dark, batch)

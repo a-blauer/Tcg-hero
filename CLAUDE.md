@@ -24,6 +24,14 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 - A parse error makes the harness hang until its timeout: run `dev_tools/parse_check.sh` first.
 - Two Godot instances at once share user:// saves and settings unless each has its own `XDG_DATA_HOME` (tests.py gives each run its own).
 
+## Added in 1.7.2 (the look of the stations)
+- `WorkGame.PLACES`: each bench's worktop, what lies about on it and what hangs on its wall, by class name (override `setting()` to choose by job). Drawn by `art_src/art172_bench3.py` into `assets/ui/bench3.png`.
+- Weight: `thump(px)`, `dust`, `offcuts`, `spark_burst` in `src/work_game.gd`.
+- The finish: give a bench `prize(c)` (draw the product with its middle at c, return half its size) and put its class in `PRIZED`. `show_*` helpers draw the common products. Machines with `runs_on` skip it.
+- No hands or arms at the stations: the player asked for the tools to move on their own.
+- One script can hold every model of a station: `tier` is set by `WorkWindow.bench` (see `work_weave.gd`, `work_tan.gd`).
+- `--peek --only=shaky172` plays every bench five times with a trembling, late hand (`WorkGame.unsteady`) and prints how it was marked. Run it after changing how strict a bench is: a careful player should mostly score over 0.8.
+
 ## Added in 1.7.1 (hand work)
 - Goods stations: `src/work_film*.gd` (sleeves), `work_bind*.gd` (binders), `work_mat*.gd` (playmats): a shared base and one script a model. `WorkWindow.bench` picks the script by kind (`film`, `bind`, `mat`), `Jobs.hand` names the kind.
 - `DB.MODEL_BATCH` is what one piece by hand turns out, by model. Every better model must turn out more a second than the one before: `_benches172` in the tests plays each with `BenchBot` and checks it. Give any new bench a move in `tests/bench_bot.gd`.

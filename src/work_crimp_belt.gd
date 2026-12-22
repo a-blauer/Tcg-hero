@@ -46,7 +46,7 @@ func press(_p: Vector2) -> void:
 	if ending < 0.0 and clamp_t <= 0.0: stamp()
 
 func stamp() -> void:
-	clamp_t = 0.16; Sfx.play("telegraph", 0.4); var best := -1; var bd := 1e9
+	clamp_t = 0.16; Sfx.play("telegraph", 0.4); thump(1.5); var best := -1; var bd := 1e9
 	for i in 2:
 		var d := absf(seam_x(i) - JX)
 		if not sealed[i] and d < bd: bd = d; best = i
@@ -129,3 +129,5 @@ func _pack(x0: float, cy: float, seals: Array, how2: Array, dents2: int, fc: Col
 				var c: Color = P("gold", 4) if how2[i] >= 0.85 else (P("gold", 2) if how2[i] >= 0.5 else P(fr, 1))
 				R(x + (0 if j % 4 < 2 else 3), p.position.y + 4 + j, 3, 1, c); R(x + (3 if j % 4 < 2 else 0), p.position.y + 4 + j, 3, 1, tone(c, -1))
 	for d in dents2: R(p.position.x + 30 + d * 22, p.position.y + 6, 5, p.size.y - 12, Color(P("shadow", 0), 0.36))
+
+func prize(c: Vector2) -> Vector2: return show_pack(c, foil, packs.size())

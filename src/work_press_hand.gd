@@ -97,7 +97,7 @@ func tick(dt: float) -> void:
 				if said <= 0.0: said = 0.8; pop("Too hard", Vector2(IN, 96), RED)
 		if t_in >= 0.7:
 			var q2 := clampf(t_in / maxf(0.01, t_all) - crush * 0.5, 0.0, 1.0); mark("Impression", q2); word(q2, "A clean print", "An okay print", "A rough print", Vector2(IN, 60))
-			phase = 4; on_bar = false; Sfx.play("press", 0.6); step = steps.size(); hint = "Printed. The bed rolls back out."; stepped.emit()
+			phase = 4; on_bar = false; Sfx.play("press", 0.6); thump(3.0); dust(Vector2(272, 226), 8, 60.0); step = steps.size(); hint = "Printed. The bed rolls back out."; stepped.emit()
 	else:
 		out_t += dt; pull = maxf(0.0, pull - 2.4 * dt); bed = lerpf(bed, OUT, 1.0 - pow(0.02, dt)) if out_t > 0.25 else bed; ang -= dt * 5.0 * clampf((bed - OUT) / 40.0, 0.0, 1.0)
 		if out_t > 2.1 and ending < 0.0: wrap_up(0.6)
@@ -156,3 +156,5 @@ func _print(r: Rect2, a: float) -> void:
 	for k in places.size():
 		var c: Rect2 = places[k]; R(c.position.x - 1, c.position.y - 1, c.size.x + 2, c.size.y + 2, Color(P("ink", 1), a * 0.6))
 		if k < cards.size(): real_card(c, cards[k], Color(1, 1, 1, a))
+
+func prize(c: Vector2) -> Vector2: return show_sheet(c, opts.get("cards", []))

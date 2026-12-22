@@ -1,7 +1,7 @@
 class_name WorkCrimp
 extends WorkGame
 ## The Pack Sealer by hand, seen from above. Slide the cards into the wrapper, then draw the hot crimper along the top edge
-## and back along the bottom at a steady pace: too too slow burns it the foil, too fast leaves the seam weak.
+## and back along the bottom at a steady pace: too slow burns the foil, too fast leaves the seam weak.
 
 const PACK := Rect2(134, 44, 124, 184)
 const CARDS := Vector2(60, 136)
@@ -96,8 +96,10 @@ func paint() -> void:
 		var s0 := _start()
 		if not sealing: cue_ring(s0, 8.0); ballm(s0.x, s0.y, 3, "gold", 4)
 		var cx := _x() if sealing else clampf(mouse.x, 20.0, W - 20.0); var cy := _seam_y() if sealing else clampf(mouse.y, 30.0, H - 20.0)
-		spr("crimper_0", cx - 8, cy - 3, Color(P("shadow", 0), 0.3)); spr("crimper_%d" % (1 if sealing and frame_of(12.0, 3) > 0 else 0), cx - 11, cy - 8)          # the hot jaw, glowing as it seals
+		spr("crimper_0", cx - 8, cy - 3, Color(P("shadow", 0), 0.3)); spr("crimper_%d" % (1 if sealing and frame_of(12.0, 3) > 0 else 0), cx - 11, cy - 8)
 		glow(Vector2(cx, cy + 4), 18 if sealing else 12, P("fire", 3), 0.35 if sealing else 0.2)
 		if sealing and frame_of(10.0, 2) == 0: R(cx - 2 + rng.randf_range(-6.0, 6.0), cy - 10 - rng.randf_range(0.0, 6.0), 2, 2, Color(P("foam", 1), 0.4))        # a wisp off the foil
 		meter_h(280, 70, 100, speed, lo, hi, "", 150.0)
 		R(280, 88, 30, 3, P("ember", 1)); R(350, 88, 30, 3, P("ice", 2))                              # too slow scorches it, too fast leaves it weak
+
+func prize(c: Vector2) -> Vector2: return show_pack(c, foil)

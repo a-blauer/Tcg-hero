@@ -87,3 +87,5 @@ func paint() -> void:
 		line(holes[-1][0], HANDLE + Vector2(-10, -4), 1, P("cloth_white", 4)); ringm(HANDLE.x, HANDLE.y + pull * 8.0, 13, 5, "wood", 4 if pulling else 3)
 		if step == 1: meter_v(340, 48, 92, pull, 0.72 - 0.1 * ease, 0.72 + 0.1 * ease, ""); if not pulling: cue_ring(HANDLE, 18.0)
 	trim()
+
+func prize(c: Vector2) -> Vector2: return show_binder(c, hide)

@@ -11103,7 +11103,7 @@ func _benches172() -> void:
 	var hud = main.hud; hud.close_window(false); know_plans(); var slow_b172 := []; var told_b172 := []; var cards_b172: Array = []
 	for sp in DB.species:
 		if cards_b172.size() < 12: cards_b172.append(G.make_inst(sp, 1, 1.0))
-	for row in [["paper_mill", "sheet", 5], ["ink_vat", "stir", 5], ["card_press", "press", 5], ["card_cutter", "cut", 5], ["alchemist", "pour", 3], ["pack_sealer", "crimp", 3], ["sleeve_cutter", "film", 3], ["binder_bench", "bind", 3], ["mat_loom", "mat", 3]]:
+	for row in [["paper_mill", "sheet", 5], ["ink_vat", "stir", 5], ["card_press", "press", 5], ["card_cutter", "cut", 5], ["alchemist", "pour", 3], ["pack_sealer", "crimp", 3], ["sleeve_cutter", "film", 3], ["binder_bench", "bind", 3], ["mat_loom", "mat", 3], ["smelter", "smelt", 3], ["tannery", "tan", 3], ["loom", "weave", 3]]:
 		var last_r := 0.0
 		for lv in range(G.first_model(row[0]), int(row[2]) + 1):
 			var st := {"uid": -92, "type": row[0], "lvl": lv}; var nb: int = G.batch(st); var c := {}; var secs := 0.0
@@ -11199,7 +11199,9 @@ func _bosses171() -> void:
 			hud.decor.set_tab("stations"); await wait(0.2); hud.decor.stations.explain_up("paper_mill", 2); await settle(hud.decor, 0.2); fit("the build menu's card for a better machine"); hud.decor.pick_up("paper_mill", 2); check(hud.decor.fitting == ["paper_mill", 2] and hud.decor.fits(mill), "in the build menu it is made and held, and the old vat is marked"); hud.decor.close(); await wait(0.2)
 	# an old save keeps what it could already do
 	G.state["unlocks"] = ["smelter"]; G.state.erase("plans17"); var day_bo := int(G.state.day); G.state.day = 20; var lv_bo := int(G.state.player.level); G.state.player.level = 10; Plans.carry_over(); G.state.day = day_bo; G.state.player.level = lv_bo
-	check(Plans.known("gear:4") and not Plans.known("gear:6") and Plans.known("smelter"), "a save from before the plans keeps every grade its hero was already good enough for")
+	var owned_bo := 1
+	for wq in DB.WEAPON_ORDER: owned_bo = maxi(owned_bo, G.wbest(String(wq)))                    # (an earlier group may have left the hero a fine weapon)
+	check(Plans.known("gear:4") and (not Plans.known("gear:6") or owned_bo >= 6) and Plans.known("smelter"), "a save from before the plans keeps every grade its hero was already good enough for")
 	G.state["unlocks"] = keep_un; G.state["plans17"] = true; G.state["kits"] = {}; G.state.buildings = keep_b; p.iframes = 0.0; p.hp = keep_hp; w.spawn_t = 0.0
 
 func _new170() -> void:
@@ -11256,7 +11258,7 @@ func _new170() -> void:
 	for q in sps: G.mark_printed(String(q), 0) if G.has_method("mark_printed") else G.state.printed.merge({"%s:0" % q: true}, true)
 	for i in 40: G.state.packs.append({"b": "meadow", "g": 1})
 	var made := {}; var stopped := false
-	for i in 40:
+	for i in 200:                                                           # enough goes for every card and spell known, whatever an earlier group left known
 		var pl: Array = G.assorted_plan(1, 5, 0, true)
 		if pl.is_empty(): stopped = true; break
 		var kk := String(pl[0]); made[kk] = int(made.get(kk, 0)) + 1; var cc := G.key_card(kk); cc["uid"] = 990000 + i; cc["stall"] = true; G.state.cards.append(cc)

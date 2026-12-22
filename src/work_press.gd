@@ -85,7 +85,7 @@ func evenness(k: String) -> float:
 	for v in lay:
 		if v >= thick(): thick_n += 1
 		elif v >= 2: twice += 1
-	var n := float(lay.size()); return clampf(1.0 - 4.0 * float(thick_n) / n - 1.5 * maxf(0.0, float(twice) / n - 0.34), 0.0, 1.0)
+	var n := float(lay.size()); return clampf(1.0 - 2.4 * float(thick_n) / n - 1.3 * maxf(0.0, float(twice) / n - 0.4), 0.0, 1.0)
 func wipe() -> void:
 	## Wipe the plate on the stone clean to roll it again. It costs a tenth of the quality of the work.
 	if step != 0 or beat > 0.0: return
@@ -164,7 +164,7 @@ func tick(dt: float) -> void:
 		if pull >= band_lo and pull <= band_hi:
 			in_band += dt
 			if in_band >= need_hold():
-				var sc := clampf((need_hold() + 0.3) / maxf(pulled, 0.01), 0.0, 1.0) - crush * 0.6; pull_scores.append(clampf(sc, 0.0, 1.0)); pulls_done += 1; on_lever = false; Sfx.play("press", 0.5)
+				var sc := clampf((need_hold() + 0.3) / maxf(pulled, 0.01), 0.0, 1.0) - crush * 0.6; pull_scores.append(clampf(sc, 0.0, 1.0)); pulls_done += 1; on_lever = false; Sfx.play("press", 0.5); thump(2.5)
 				if pulls_done >= inks.size():
 					var sum := 0.0
 					for s in pull_scores: sum += float(s)
@@ -279,3 +279,5 @@ func _print(r: Rect2) -> void:
 			for q in pulls_done:                                          # each color alone is a flat tint of the card
 				var qc2: Color = DB.INK_COL[inks[q]]; real_card(places[j], cards[j], Color(qc2.r, qc2.g, qc2.b, 0.45))
 		if whole: real_card(places[j], cards[j], Color(1, 1, 1, printed))
+
+func prize(c: Vector2) -> Vector2: return show_sheet(c, opts.get("cards", []))

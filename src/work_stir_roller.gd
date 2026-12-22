@@ -116,3 +116,5 @@ func paint() -> void:
 	lever_arm(GATE, kn, 7, 4, "steel", 3); ballm(GATE.x, GATE.y, 4, "brass", 3)
 	spr("knob_%d" % (1 if running >= 0.0 else 0), kn.x - 10, kn.y - 10)
 	if set_ok and not busy(): cue_ring(kn, 12.0); arrow(kn + Vector2(-14, 14), kn + Vector2(-14, 34))
+
+func prize(c: Vector2) -> Vector2: return show_ink(c, dark, batch)

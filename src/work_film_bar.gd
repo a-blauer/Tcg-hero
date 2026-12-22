@@ -65,3 +65,5 @@ func paint() -> void:
 	for k in mini(3, int(last_piece.get("n", 0))): sleeve(336 + k * 2, 184 - k * 2, 38, 50)
 	if ci >= 3 and pulled <= 0.0: cue_ring(FILM.get_center(), 18.0); arrow(FILM.get_center() + Vector2(24, 0), FILM.get_center() + Vector2(56, 0))
 func leave(c: Dictionary) -> void: c["n"] = int(last_piece.get("n", 0)) + 1
+
+func prize(c: Vector2) -> Vector2: return show_sleeves(c, 3)

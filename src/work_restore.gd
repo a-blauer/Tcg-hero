@@ -581,10 +581,14 @@ func _hand() -> void:
 	if reveal >= 0.0 or not Rect2(-O.x, -O.y + 26, SW, SH - 26).has_point(mouse): return
 	match step:
 		0:
-			if puff < 0.0: _cloth(mouse, held and wiping)
-		1: _folder(press_at + Vector2(0, pressure * 4.0) if pressing >= 0 else mouse, pressing >= 0)
-		2: _brush(mouse, P("cloth_yellow", 4), tracing >= 0)
-		3: _brush(mouse, _ink_col(ink) if ink >= 0 else P("fur_cream", 1), held)
+			if puff < 0.0:
+				_cloth(mouse, held and wiping)
+		1:
+			_folder(press_at + Vector2(0, pressure * 4.0) if pressing >= 0 else mouse, pressing >= 0)
+		2:
+			_brush(mouse, P("cloth_yellow", 4), tracing >= 0)
+		3:
+			_brush(mouse, _ink_col(ink) if ink >= 0 else P("fur_cream", 1), held)
 
 func _tray() -> void:
 	## The tray of tools along the foot of the bench: a cloth, a bone folder, a glue pot with its brush, and a fine brush. The one in use is out of it.

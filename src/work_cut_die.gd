@@ -61,7 +61,7 @@ func tick(dt: float) -> void:
 	if stamp >= 0.0:
 		var was := stamp; stamp += dt / 0.32
 		if was < 0.5 and stamp >= 0.5:
-			Sfx.play("snip", 0.9)
+			Sfx.play("snip", 0.9); thump(3.5); offcuts(DIE.get_center() + Vector2(0, 20), 6)
 			for j in 3: off.append({"k": cur * 3 + j, "x": pos.x + j * PW, "y": pos.y, "t": -j * 0.08})
 			waste.append({"p": pos, "t": 0.0})
 		if stamp >= 1.0:
@@ -85,7 +85,7 @@ func paint() -> void:
 		for j in 3: piece(pos.x + j * PW, pos.y, cur * 3 + j)
 		_marks(pos, P("ink", 1))
 	for o in off:
-		var t2 := clampf(float(o.t), 0.0, 1.0); piece(lerpf(float(o.x), 170.0 + (int(o.k) % 3) * 4.0, t2), lerpf(float(o.y), 250.0, t2 * t2), int(o.k), clampf(1.5 - t2 * 1.5, 0.0, 1.0), true)
+		var t2 := clampf(float(o.t), 0.0, 1.0); piece(lerpf(float(o.x), 170.0 + (int(o.k) % 3) * 4.0, t2), lerpf(float(o.y), 214.0, t2 * t2), int(o.k), clampf(2.2 - t2 * 2.2, 0.0, 1.0), true)
 	var good := lined(); var oc := P("leaf", 5) if good else P("gold", 4)
 	for j in 3:                                                           # the die's outline: where each card will be cut, corners rounded
 		var r := Rect2(DIE.position.x + j * PW, DIE.position.y, PW, PH)
@@ -105,3 +105,5 @@ func paint() -> void:
 	var kn := knob(); lever_arm(LEVER, kn, 7, 4, "steel", 3); ballm(LEVER.x, LEVER.y, 6, "brass", 3)
 	spr("knob_%d" % (1 if stamp >= 0.0 else 0), kn.x - 10, kn.y - 10)
 	if good and not busy(): cue_ring(kn, 13.0)
+
+func prize(c: Vector2) -> Vector2: return show_cards(c, opts.get("cards", []))

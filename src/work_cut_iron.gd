@@ -57,7 +57,7 @@ func tick(dt: float) -> void:
 	if stroke >= 0.0:
 		var was := stroke; stroke += dt / 0.36
 		if was < 0.5 and stroke >= 0.5:                                   # the blade is through
-			Sfx.play("snip", 0.9); left -= 1
+			Sfx.play("snip", 0.9); thump(3.5); offcuts(Vector2(BX, FY + 40.0), 8); left -= 1
 			for i in n_sheets: off.append({"k": i * 3 + left, "x": BX, "y": FY + i * 2.0, "t": 0.0})
 			if cuts >= 2:
 				for i in n_sheets:
@@ -81,7 +81,7 @@ func paint() -> void:
 		shadow_r(x + 2, FY + i * 2.0 + 3, left * PW, PH, 0.3)
 		for j in left: piece(x + j * PW, FY + i * 2.0, i * 3 + j)
 	for o in off:
-		var t := clampf(float(o.t), 0.0, 1.0); piece(lerpf(float(o.x), 190.0, t), lerpf(float(o.y), 250.0, t * t), int(o.k), clampf(1.4 - t * 1.4, 0.0, 1.0))
+		var t := clampf(float(o.t), 0.0, 1.0); piece(lerpf(float(o.x), 190.0, t), lerpf(float(o.y), 214.0, t * t), int(o.k), clampf(2.2 - t * 2.2, 0.0, 1.0))
 	var st := sin(clampf(stroke, 0.0, 1.0) * PI); var gok := absf(grip - want) <= band and not busy()
 	blk(BX - 13, 46, 10, 192, "leaf" if gok else frame_ramp(), 3); for k in 4: rivet(BX - 9, 61 + k * 52, "brass")
 	R(BX - 1, 44, 3, 196, P("steel", 0)); R(BX, 44, 1, 196, P("steel", 5).lerp(P("gold", 4), st))
@@ -99,3 +99,5 @@ func paint() -> void:
 	var kn := knob(); blk(CLUTCH.x - 7, CLUTCH.y - 14, 14, 30, frame_ramp(), 2); cylv(CLUTCH.x - 2, kn.y, 4, CLUTCH.y - kn.y - 12.0, "steel", 4)      # the clutch: a rod that drops into its housing
 	spr("knob_%d" % (1 if stroke >= 0.0 else 0), kn.x - 10, kn.y - 10)
 	if gok and not pressed: cue_ring(kn, 13.0)
+
+func prize(c: Vector2) -> Vector2: return show_cards(c, opts.get("cards", []))

@@ -58,11 +58,11 @@ func press(p: Vector2) -> void:
 		if p.distance_to(knob()) < 18.0 or SLOT.grow(12).has_point(p): on_lever = true; Sfx.play("grab", 0.4); _drag(p)
 		return
 	if cut >= batch or chop > 0.0 or not Rect2(214, 60, 182, 236).has_point(p): return
-	chop = 0.001; Sfx.play("snip", 0.6)
+	chop = 0.001; Sfx.play("snip", 0.6); thump(2.0)
 	if run < AT_KNIFE + 8.0: pop("Nothing under the knife yet", Vector2(KNIFE, 92), GOLD); return
 	var err := edge_x() - (KNIFE + SHEET); _cut(near(err, 0.0, 3.6 * ease, 15.0), err)
 func _cut(q: float, err: float) -> void:
-	sum += q; cut += 1; gone.append({"x": KNIFE, "w": edge_x() - KNIFE, "t": 0.0}); run = AT_KNIFE
+	sum += q; cut += 1; offcuts(Vector2(KNIFE, WY - 4.0), 4); gone.append({"x": KNIFE, "w": edge_x() - KNIFE, "t": 0.0}); run = AT_KNIFE
 	word(q, "On the mark", "Near the mark", "Cut short" if err < 0.0 else "Cut long", Vector2(KNIFE + 34.0, 140))
 	if cut >= batch: mark("Weight", near(flow, want, band, band * 3.0)); mark("Cutting", sum / float(batch)); hint = "Done. %d sheets cut and stacked." % batch; wrap_up(0.4)
 func release(_p: Vector2) -> void:
@@ -165,3 +165,5 @@ func paint() -> void:
 	blk(SLOT.position.x - 4, kn.y - 3, SLOT.size.x + 8, 6, "leaf" if lok else "steel", 3)
 	spr("knob_%d" % (1 if (on_lever and held) or locked else 0), kn.x - 10, kn.y - 10)
 	if not locked and not (on_lever and held): cue_ring(kn, 12.0)
+
+func prize(c: Vector2) -> Vector2: return show_paper(c, batch)

@@ -28,7 +28,7 @@ const C := Vector2(172, 130)              # its middle
 const RI := 70.0                          # the metal inside
 const RO := 80.0                          # the outside of its wall
 const LIP := 2.36                         # which way the lip faces (down and to the left), in radians
-const RS := 10.0                          # the skimmer's blade
+var RS := 10.0                          # the skimmer's blade
 const FAST := 170.0                       # faster than this through the metal and it splashes
 const BREAK := 200.0                      # a clump hit this hard breaks in two
 const POT := Vector2(84, 218)             # the slag pot, a little way off the lip
@@ -76,9 +76,9 @@ var moulds := 3
 var gap := 0.4                  # half the width of the lip, in radians
 
 func begin() -> void:
-	view = "side"; steps = ["Pump the fire up to heat", "Hold the heat while the ore melts", "Skim the slag off the metal"]
+	RS = [10.0, 13.0, 16.0][clampi(tier, 1, 3) - 1]; view = "side"; steps = ["Pump the fire up to heat", "Hold the heat while the ore melts", "Skim the slag off the metal"]
 	hint = "Drag the bellows handle all the way down, then let it rise."
-	tool_note = "A bigger crucible: %d batches of ore at a time." % batch if batch > 1 else ""
+	tool_note = "A hotter fire and a wider skimmer: %d batches at a time." % batch if batch > 1 else ""
 	lo = LO - 0.1 * (ease - 1.0); hi = HI + 0.1 * (ease - 1.0); gap = 0.4 * ease; moulds = clampi(2 + batch, 3, 5)
 	if last_piece.has("heat"):                                    # 0.95.0: straight on from the last melt: the fire is still hot, and fresh ore goes in
 		heat = clampf(float(last_piece.heat) - 0.05, 0.14, 1.0); hint = "The fire is still hot. Keep the rhythm going."
@@ -149,7 +149,7 @@ func _blast(length: float) -> void:
 
 func _fire_tick(dt: float) -> void:
 	var take := surge * (1.0 - exp(-dt * 9.0)); surge -= take; heat += take
-	var bleed := (0.035 + 0.12 * pow(heat, 1.5)) * (1.0 + 0.2 * sin(age * 0.7))     # the fire cools all the time, faster the hotter it is
+	var bleed := (0.028 + 0.096 * pow(heat, 1.5)) * (1.0 + 0.2 * sin(age * 0.7))     # the fire cools all the time, faster the hotter it is
 	heat = clampf(heat - bleed * dt, 0.08, 1.0)
 	flare = maxf(0.0, flare - dt * 2.2); stop_flash = maxf(0.0, stop_flash - dt * 2.5)
 	if rng.randf() < dt * 10.0 * heat:                                               # the fire sparks a little by itself
@@ -180,7 +180,7 @@ func tick(dt: float) -> void:
 			if step == 0: next_step("Keep pumping in a steady rhythm. Hold the needle in the green.")
 		if reached:
 			since += dt
-			if inb: good += dt; melt = minf(1.0, melt + dt * ease / 6.0)
+			if inb: good += dt; melt = minf(1.0, melt + dt * ease / [6.0, 4.6, 3.6][clampi(tier, 1, 3) - 1])      # 1.7.2: a better furnace melts faster, and its skimmer is wider
 			elif heat > hi or since > GRACE: bad += dt
 			if heat > 0.92: burnt += dt; say("Too hot. Let it cool before the next stroke.")
 			elif heat > hi: say("A little hot. Wait a moment.")
@@ -503,3 +503,5 @@ func _clump(p: Vector2, r: float, k: int, a: float) -> void:
 		var o3 := Vector2(float(pt[0]), float(pt[1])).rotated(rot) * r * 0.75; R(p.x + o3.x - r * float(pt[2]) * 0.5, p.y + o3.y - r * float(pt[2]) * 0.55, maxf(1.0, r * float(pt[2]) * 0.6), 1, Color(P("basalt", 4), a))
 	var c1 := Vector2(-0.4, -0.1).rotated(rot) * r; var c2 := Vector2(0.45, 0.2).rotated(rot) * r
 	line(p + c1, p + c2 * 0.4, 1, Color(P("fire", 3), a)); R(p.x + c2.x * 0.4, p.y + c2.y * 0.4, 1, 1, Color(P("fire", 4), a))
+
+func prize(c: Vector2) -> Vector2: return show_bars(c, _bar_ramp(), moulds)

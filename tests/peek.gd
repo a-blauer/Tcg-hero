@@ -3893,6 +3893,7 @@ func _ready() -> void:
 	if only_has("people"): await _people92(w, hud, p)                  # 0.92.0: the people redrawn: lineups, the hero in action, the shop and the square (see _people92)
 	if only_has("cityout"): await _cityout(w, hud, p)                  # 0.92.0: Inkhaven out of doors: fixed spots at noon, golden hour and night (see _cityout)
 	if only_has("world2"): await _world2(w, hud, p)                    # 0.92.0: the Tidelands' art: fixed spots, camps, landmarks, boss grounds, grottos, the dungeon (see _world2)
+	if only_has("shaky172"): await _shaky172(w, hud)                   # 1.7.2: every bench played by an unsteady, late hand: what it is marked, over five goes
 	if only_has("film172"): await _film172(w, hud)                     # 1.7.1: each bench in motion: a frame every few ticks of a steady hand's work, over the end of one piece and into the next (--s92= picks some)
 	if only_has("stations92"): await _stations92(w, hud, p)            # 0.92.0: every station's hand work at every model, at its start, half way and finished (see _stations92)
 	if only_has("cr3"): await _cr3(w, hud, p)                          # 0.92.0: the Drylands' creatures, enemies and bosses at fixed spots, before and after (see _cr3)
@@ -4741,6 +4742,27 @@ func _s92_play(g: WorkGame, tag: String, limit := 3600) -> void:
 		if end_i >= 0 and i == end_i + 8: await shot(tag + "_2end"); break
 	print("S92 %.1fs batch %d %s %s step %d/%d ending %.2f q %.2f" % [float(end_i) / 30.0, g.batch, tag, g.get_script().get_global_name(), g.step, g.steps.size(), g.ending, g.result_q])
 
+func _shaky172(w, hud) -> void:
+	var cards: Array = []
+	for sp in DB.species:
+		if cards.size() < 18: cards.append(G.make_inst(sp, 1, 1.0))
+	WorkGame.unsteady = 2.2
+	for row in [["paper_mill", "sheet", 5], ["ink_vat", "stir", 5], ["card_press", "press", 5], ["card_cutter", "cut", 5], ["alchemist", "pour", 3], ["pack_sealer", "crimp", 3], ["sleeve_cutter", "film", 3], ["binder_bench", "bind", 3], ["mat_loom", "mat", 3], ["smelter", "smelt", 3], ["tannery", "tan", 3], ["loom", "weave", 3]]:
+		if OS.get_cmdline_user_args().has("--shaky=few") and not row[0] in ["card_press", "alchemist", "pack_sealer", "binder_bench", "mat_loom", "smelter"]: continue
+		for lv in range(G.first_model(row[0]), int(row[2]) + 1):
+			var qs := []; var secs := 0.0; var worst := {}
+			for go in 5:
+				seed(go * 31 + lv); var st := {"uid": -92, "type": row[0], "lvl": lv}; var nb: int = G.batch(st); var g: WorkGame = WorkWindow.bench(row[1], st)
+				g.opts = {"cards": cards.slice(0, DB.RUN * nb), "inks": ["ink_c", "ink_m", "ink_y", "ink_k"] if lv > 1 else ["ink_m", "ink_y", "ink_k"], "stuff": "cards", "pours": 3, "colours": [Color.RED, Color.GREEN, Color.BLUE], "kind": "berries", "packs": nb}
+				hud.root.add_child(g); g.rng.seed = 7 + go; g.set_process(false); var q: float = await BenchBot.run(g, true, 6000); qs.append(snappedf(q, 0.01)); secs += g.age
+				for sc in g.scores: var k := String(sc[0]); worst[k] = minf(float(worst.get(k, 1.0)), float(sc[1]))
+				g.queue_free()
+			var low := []
+			for k in worst:
+				if float(worst[k]) < 0.6: low.append("%s %.2f" % [k, worst[k]])
+			print("S92 %s %d: %s  %.1f s  low: %s" % [row[0], lv, str(qs), secs / 5.0, ", ".join(low)]); await get_tree().process_frame
+	WorkGame.unsteady = 0.0
+
 func _film172(w, hud) -> void:
 	var pick := ""; var every := 5; var many := 24
 	for a in OS.get_cmdline_user_args():
@@ -4752,7 +4774,7 @@ func _film172(w, hud) -> void:
 	for sp in DB.species:
 		if cards.size() < 18 and int(DB.species[sp].get("tier", 1)) <= 2: cards.append({"sp": sp, "v": cards.size() % 5, "mods": [], "lvl": 1, "art": 1000 + cards.size() * 37})
 	for k in DB.ITEM_ORDER: G.state.items[k] = 5000
-	for row in [["paper", "paper_mill", "sheet", 5], ["ink", "ink_vat", "stir", 5], ["press", "card_press", "press", 5], ["cut", "card_cutter", "cut", 5], ["pour", "alchemist", "pour", 3], ["crimp", "pack_sealer", "crimp", 3], ["film", "sleeve_cutter", "film", 3], ["bind", "binder_bench", "bind", 3], ["mat", "mat_loom", "mat", 3]]:
+	for row in [["paper", "paper_mill", "sheet", 5], ["ink", "ink_vat", "stir", 5], ["press", "card_press", "press", 5], ["cut", "card_cutter", "cut", 5], ["pour", "alchemist", "pour", 3], ["crimp", "pack_sealer", "crimp", 3], ["film", "sleeve_cutter", "film", 3], ["bind", "binder_bench", "bind", 3], ["mat", "mat_loom", "mat", 3], ["smelt", "smelter", "smelt", 3], ["tan", "tannery", "tan", 3], ["weave", "loom", "weave", 3]]:
 		for lv in range(G.first_model(row[1]), int(row[3]) + 1):
 			if pick != "" and not (row[0] in pick.split(",") or "%s%d" % [row[0], lv] in pick.split(",")): continue
 			var st := {"uid": -92, "type": row[1], "lvl": lv}; var nb: int = G.batch(st)
@@ -4811,7 +4833,9 @@ func _stations92(w, hud, p) -> void:
 		hud.open(WorkWindow.new(hud, {"type": ty, "lvl": lv, "uid": -1}, {"title": String(DB.BUILDINGS[ty].name), "game": game, "uses": {}, "makes": {}, "opts": opts, "can": func() -> bool: return true, "make": func(_g: int) -> String: return "it"}))
 		await wait(0.3); var g: WorkGame = hud.window.game; g.set_process(false); g.pops.clear(); return g
 	var snap := func(g: WorkGame, name: String) -> void:
-		g.pops.clear(); g.queue_redraw(); await wait(0.05); await shot(name)
+		g.pops.clear(); if g.ending >= 0.0: g.ending = maxf(0.05, g.end_len - 0.42)
+		g.queue_redraw(); await wait(0.05)
+		await shot(name)
 	if want92.call("smelt"):
 		for metal in ["ingot", "mithril"]:
 			var g1: WorkGame = await open.call("smelter", "smelt", {"metal": metal}); var tg: String = "s92_smelt_" + String(metal)
@@ -4827,7 +4851,7 @@ func _stations92(w, hud, p) -> void:
 			for i in 160: g1.tick(0.016)
 			await snap.call(g1, tg + "_5end"); hud.close_window(false); await wait(0.1)
 	if want92.call("tan"):
-		var g2: WorkGame = await open.call("tannery", "tan", {}); await snap.call(g2, "s92_tan_0start")
+		var g2: WorkGame = await open.call("tannery", "tan", {"leather": "scaleleather"}, 2); await snap.call(g2, "s92_tan_0start")
 		var H2: Rect2 = g2.HIDE
 		for iy in [0, 1, 2]:
 			var y: float = H2.position.y + iy * 25.0 + 12.5; g2.at(Vector2(H2.position.x - 4.0, y)); g2.down(Vector2(H2.position.x - 4.0, y)); var x: float = H2.position.x - 4.0
@@ -4839,7 +4863,7 @@ func _stations92(w, hud, p) -> void:
 		for i in 20: g2.tick(0.016)
 		await snap.call(g2, "s92_tan_3end"); hud.close_window(false); await wait(0.1)
 	if want92.call("weave"):
-		var g3: WorkGame = await open.call("loom", "weave", {}); await snap.call(g3, "s92_weave_0start")
+		var g3: WorkGame = await open.call("loom", "weave", {"cloth": "starweave"}); await snap.call(g3, "s92_weave_0start")
 		g3.down(g3.sh); var x3: float = g3.sh.x
 		for i in 45: x3 += 3.0; g3.at(Vector2(x3, g3._lane_y(x3)))
 		await snap.call(g3, "s92_weave_1pass")

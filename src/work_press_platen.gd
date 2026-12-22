@@ -67,7 +67,8 @@ func tick(dt: float) -> void:
 			if bool(f.face): done += 1; Sfx.play("card", 0.35)
 	var was := ph; ph = fposmod(ph + dt * spin / PERIOD, 1.0)
 	if was < 0.69 and ph >= 0.69 and spin > 0.5:                              # the platen meets the type
-		hit = 1.0; Sfx.play("press", 0.5)
+		hit = 1.0; Sfx.play("press", 0.5); thump(2.0)
+		if card_on >= 0: dust(Vector2(155, 226), 4, 80.0)
 		if card_on >= 0: printed = true
 		elif fed > 0 and fed < count(): empties += 1; pop("An empty turn", SHUT.get_center() + Vector2(0, -40), GOLD)
 	if was < 0.15 and ph >= 0.15 and printed and card_on >= 0:                # open again: the printed card comes off and goes on the pile
@@ -124,3 +125,5 @@ func paint() -> void:
 	var kn := knob(); lever_arm(LEVER, kn, 7, 4, "steel", 3); ballm(LEVER.x, LEVER.y, 5, "brass", 3)
 	spr("knob_%d" % (1 if on else 0), kn.x - 10, kn.y - 10)
 	if not on: cue_ring(kn, 12.0); arrow(kn + Vector2(10, 12), kn + Vector2(10, 32))
+
+func prize(c: Vector2) -> Vector2: return show_cards(c, cards)
