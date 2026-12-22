@@ -1,0 +1,62 @@
+class_name BossBook
+## 1.7.0: the thirty-six bosses, three to a zone: a chief in his village, a great beast in its lair, and the lord of the zone. Each carries
+## plans of its own (Plans): beat it once and what it carried is yours to learn. "at": where it is: a village's key, a lair's name, or ""
+## for the zone's own boss ground. rx, ry: half the width and height of the ring it fights in. cuts: the shares of its health at which it is
+## roused. how: one line for the map and the book.
+const ALL := {
+	"meadow_1": {"name": "Chief Nettlegrin", "title": "The Snare-Maker of the Lookout", "at": "meadow_lookout", "rx": 150.0, "ry": 104.0, "cuts": [0.5], "el": "nature", "gives": ["smelter"], "how": "He charges after his snares land. Make him run over one."},
+	"meadow_2": {"name": "Old Bristleback", "title": "The Boar Nobody Fenced In", "at": "Old Bristleback", "sp": "thistle_boar", "rx": 190.0, "ry": 130.0, "cuts": [0.5], "el": "nature", "gives": ["gear:2"], "how": "Stand in front of a boulder when it charges, then step aside."},
+	"meadow_3": {"name": "The Slime King", "title": "Lord of Greenmeadow", "at": "", "cuts": [0.66, 0.33], "el": "nature", "gives": ["alchemist", "model:paper_mill:2"], "how": "Watch where he will land. When he splits, kill his heirs before they merge."},
+	"forest_1": {"name": "Warlord Briarback", "title": "Keeper of Thornkeep", "at": "forest_thornkeep", "rx": 150.0, "ry": 104.0, "cuts": [0.5], "el": "nature", "gives": ["tavern"], "how": "Break the drums that rally his warband, or they never stop coming."},
+	"forest_2": {"name": "The Broodmother", "title": "Weaver of the Webwood", "at": "Silkmother", "sp": "boss_broodmother", "rx": 190.0, "ry": 130.0, "cuts": [0.5], "el": "nature", "gives": ["sleeve_cutter", "goods_rack"], "how": "Break her eggs before they hatch. Her web slows you."},
+	"forest_3": {"name": "The Hollow Stag", "title": "Lord of Thornwood", "at": "", "cuts": [0.66, 0.33], "el": "nature", "gives": ["model:ink_vat:2", "model:card_cutter:2"], "how": "Its ghosts run in lanes. Find the empty lane, then strike when it stops."},
+	"autumn_1": {"name": "Miller Grist", "title": "He Grinds What He Reaps", "at": "autumn_mill", "rx": 150.0, "ry": 104.0, "cuts": [0.5], "el": "earth", "gives": ["pack_sealer"], "how": "Walk around with his millstone, and break his flour sacks before he lights them."},
+	"autumn_2": {"name": "Black Wing", "title": "Mother of the Murder", "at": "Carrion Jack", "sp": "foe_murdercrow", "rx": 190.0, "ry": 130.0, "cuts": [0.5], "el": "shadow", "gives": ["window_display"], "how": "She dives at her shadow. Get her to dive into a scarecrow."},
+	"autumn_3": {"name": "The Harvest Warden", "title": "Lord of Emberleaf", "at": "", "cuts": [0.66, 0.33], "el": "fire", "gives": ["model:card_press:2", "kit:2", "cross:2"], "how": "He vanishes in leaves and strikes from behind. Only one of his scarecrows is real."},
+	"coast_1": {"name": "Commodore Bilgewater", "title": "Terror of the Tidelands", "at": "coast_fort", "rx": 150.0, "ry": 104.0, "cuts": [0.5], "el": "water", "gives": ["binder_bench"], "how": "Stay away from his powder kegs, until he is standing next to one."},
+	"coast_2": {"name": "Kingclaw", "title": "The Crab That Ate the Pier", "at": "Kingclaw", "sp": "foe_snapper", "rx": 190.0, "ry": 130.0, "cuts": [0.5], "el": "water", "gives": ["gear:3"], "how": "His shell turns blades. Hit him from behind, or after his claw gets stuck."},
+	"coast_3": {"name": "The Tide Mother", "title": "Lady of the Coast", "at": "", "cuts": [0.66, 0.33], "el": "water", "gives": ["model:paper_mill:3"], "how": "When the sea draws back, hide behind a rock. Break her eggs."},
+	"swamp_1": {"name": "Mother Murkwell", "title": "Head of the Coven", "at": "swamp_coven", "rx": 150.0, "ry": 104.0, "cuts": [0.5], "el": "nature", "gives": ["restoration_table"], "how": "Tip over the cauldron she is brewing in before it boils."},
+	"swamp_2": {"name": "The Great Gulper", "title": "It Swallowed the Ferry", "at": "Maw", "sp": "foe_gulper", "rx": 190.0, "ry": 130.0, "cuts": [0.5], "el": "nature", "gives": ["tools:1"], "how": "When it breathes in, get something else into its mouth."},
+	"swamp_3": {"name": "Old Snapjaw", "title": "Lord of the Mirelands", "at": "", "cuts": [0.66, 0.33], "el": "nature", "gives": ["model:ink_vat:3", "appraisal_desk"], "how": "Follow the bubbles when it goes under. Its bite leaves its flank open."},
+	"fungal_1": {"name": "Spore-Lord Mouldmaw", "title": "Farmer of the Quiet Dead", "at": "fungal_farm", "rx": 150.0, "ry": 104.0, "cuts": [0.5], "el": "nature", "gives": ["trade_counter"], "how": "Cut down the mushrooms he plants before they burst."},
+	"fungal_2": {"name": "Old Rotcap", "title": "The Hill That Woke Up", "at": "The Pale Hulk", "sp": "foe_sporehulk", "rx": 190.0, "ry": 130.0, "cuts": [0.5], "el": "earth", "gives": ["cellar_hatch"], "how": "His fists get stuck when he slams with both. That is your chance."},
+	"fungal_3": {"name": "The Elder Morel", "title": "Lord of the Glowcaps", "at": "", "cuts": [0.66, 0.33], "el": "nature", "gives": ["model:card_press:3", "model:card_cutter:3", "cross:5"], "how": "Rooted in place. Stand on the glowing caps when the air turns bad."},
+	"steppe_1": {"name": "Khan Gorgut the Red", "title": "Rider of the Red Banner", "at": "steppe_warcamp", "rx": 150.0, "ry": 104.0, "cuts": [0.5], "el": "earth", "gives": ["mail_desk"], "how": "He duels fairly while his banner stands. Knock it down at your own risk."},
+	"steppe_2": {"name": "The Hyena Matriarch", "title": "She Laughs Last", "at": "Carrionwing", "sp": "foe_dusthyena", "rx": 190.0, "ry": 130.0, "cuts": [0.5], "el": "earth", "gives": ["gear:4"], "how": "Her pack circles you. When she laughs, turn to face her."},
+	"steppe_3": {"name": "The Storm Sentinel", "title": "Lord of the Skysteppe", "at": "", "cuts": [0.66, 0.33], "el": "storm", "gives": ["model:paper_mill:4"], "how": "Lead the lightning to its own rods. A charged rod shocks it."},
+	"desert_1": {"name": "Merchant-Chief Sabbak", "title": "Everything Has a Price", "at": "desert_market", "rx": 150.0, "ry": 104.0, "cuts": [0.5], "el": "earth", "gives": ["preorder_desk"], "how": "One of his three urns holds him. The one that rattles."},
+	"desert_2": {"name": "The Great Scarab", "title": "Roller of the Sun", "at": "Sandmaw", "sp": "foe_scarab", "rx": 190.0, "ry": 130.0, "cuts": [0.5], "el": "earth", "gives": ["tools:2"], "how": "Let its ball roll into a pillar and bounce back."},
+	"desert_3": {"name": "The Buried Colossus", "title": "Lord of the Sunscar", "at": "", "cuts": [0.66, 0.33], "el": "earth", "gives": ["model:ink_vat:4", "grading_desk"], "how": "When the sandstorm comes, hide behind a pillar. Its stomp brings pillars up."},
+	"barrens_1": {"name": "Digboss Skullhewer", "title": "He Digs, You Lie", "at": "barrens_dig", "rx": 150.0, "ry": 104.0, "cuts": [0.5], "el": "earth", "gives": ["mat_loom"], "how": "Fill his graves by leading his diggers into them."},
+	"barrens_2": {"name": "Gravejaw", "title": "The Hound Under the Hill", "at": "Longrib", "sp": "foe_bonehound", "rx": 190.0, "ry": 130.0, "cuts": [0.5], "el": "shadow", "gives": ["auction_block"], "how": "It buries bones and comes back for them. Break them first."},
+	"barrens_3": {"name": "The Ossuary Walker", "title": "Lord of the Boneyards", "at": "", "cuts": [0.66, 0.33], "el": "shadow", "gives": ["model:card_press:4", "model:card_cutter:4", "kit:3", "cross:8"], "how": "Break its legs one at a time. Each cage has one way out."},
+	"volcanic_1": {"name": "Forge-Master Hammerhand", "title": "The Anvil of the Ashlands", "at": "volcanic_forge", "rx": 150.0, "ry": 104.0, "cuts": [0.5], "el": "fire", "gives": ["gear:5"], "how": "His hammer heats up with every blow. When it glows white, let him miss."},
+	"volcanic_2": {"name": "The Slag Golem", "title": "What the Forges Threw Away", "at": "Slagheart", "sp": "foe_slaggolem", "rx": 190.0, "ry": 130.0, "cuts": [0.5], "el": "fire", "gives": ["vending_machine"], "how": "Lead it through the quench water to crack its crust."},
+	"volcanic_3": {"name": "The Cinder Tyrant", "title": "Lord of the Ashlands", "at": "", "cuts": [0.66, 0.33], "el": "fire", "gives": ["model:paper_mill:5"], "how": "Stand behind the black rocks when it breathes. Fire never burns the same band twice."},
+	"crystal_1": {"name": "Foreman Shardgrinder", "title": "Boss of the Deep Claim", "at": "crystal_mine", "rx": 150.0, "ry": 104.0, "cuts": [0.5], "el": "crystal", "gives": ["tools:3"], "how": "His mine carts run on time. Be between them."},
+	"crystal_2": {"name": "The Great Prism Eye", "title": "It Has Been Watching", "at": "Prismcoil", "sp": "foe_prismeye", "rx": 190.0, "ry": 130.0, "cuts": [0.5], "el": "crystal", "gives": ["museum"], "how": "Its beam bounces off its own mirrors. Break the ones behind you."},
+	"crystal_3": {"name": "The Prism Sovereign", "title": "Lady of the Highlands", "at": "", "cuts": [0.66, 0.33], "el": "crystal", "gives": ["model:ink_vat:5"], "how": "Her crystals shield her. Turn with her beams and break them in order."},
+	"tundra_1": {"name": "Chieftain Grimfrost", "title": "The Last Warm Hearth", "at": "tundra_camp", "rx": 150.0, "ry": 104.0, "cuts": [0.5], "el": "frost", "gives": ["type_desk"], "how": "Stay near a fire when the cold comes. He will try to put them out."},
+	"tundra_2": {"name": "Old Whitemane", "title": "The Avalanche", "at": "Old Frostmane", "sp": "foe_yeti", "rx": 190.0, "ry": 130.0, "cuts": [0.5], "el": "frost", "gives": ["model:card_cutter:5"], "how": "Hide from the avalanche behind the snowballs he throws."},
+	"tundra_3": {"name": "The Glacier Heart", "title": "Lord of the White North", "at": "", "cuts": [0.66, 0.33], "el": "frost", "gives": ["model:card_press:5", "gear:6", "master_press", "hero_statue"], "how": "Ice spires shield it. In the whiteout, run to it, not away."}}
+
+const HEALTH := [0.9, 1.2, 1.7]      # against DB.BOSS_HP: a chief, a great beast, the lord of a zone
+const BLOWS := [0.8, 0.9, 1.0]       # and against DB.BOSS_ATK
+static var _tags := {}
+static func page(id: String) -> Dictionary:
+	var d: Dictionary = (ALL[id] as Dictionary).duplicate(); d["id"] = id; d["zone"] = id.get_slice("_", 0); d["rank"] = int(id.get_slice("_", 1)); return d
+static func tag_of(id: String) -> String:
+	## What its record is kept under (G.state.poi, and the inst's tag).
+	match int(id.get_slice("_", 1)):
+		1: return "chief_" + String(ALL[id].at)
+		2: return "beast_" + id.get_slice("_", 0)
+	return "isle_" + id.get_slice("_", 0)
+static func by_tag(tag: String) -> String:
+	if _tags.is_empty():
+		for id in ALL: _tags[tag_of(id)] = id
+	return String(_tags.get(tag, ""))
+static func lair(b: String, nm: String) -> String:
+	## The great beast that lives in a named lair, or "".
+	var id := b + "_2"; return id if ALL.has(id) and String(ALL[id].at) == nm else ""
+static func of_zone(b: String) -> Array: return [b + "_1", b + "_2", b + "_3"]

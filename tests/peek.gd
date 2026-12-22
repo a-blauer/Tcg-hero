@@ -794,6 +794,33 @@ func _ready() -> void:
 		for c in cs: c.queue_free()
 		w.creatures.clear(); var bs = w.spawn_creature(G.make_inst("boss_king_slime", 5, 1.0), p.position + Vector2(-90, -20)); await wait(0.4); bs.set_physics_process(false); bs._frame(7); await wait(0.2); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/e6.png" % F)
 		print("FOES done")
+	if only_has("boss171"):                                             # 1.7.0: a boss's fight, played by BossBot on the boss's own ground (--boss=meadow_1,meadow_2; --shots to film it; --level=8 for the hero's level)
+		var F := OS.get_environment("PEEK_DIR"); var ids: Array = BossBook.ALL.keys(); var shots := OS.get_cmdline_user_args().has("--shots"); var lv := 0
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--boss="): ids = Array(a.split("=")[1].split(","))
+			if a.begins_with("--level="): lv = int(a.split("=")[1])
+		w.spawn_t = 99999.0; w.cam.position_smoothing_enabled = false; G.state.poi.clear()
+		for id in ids:
+			var pg := BossBook.page(id); var z := String(pg.zone); w.leave(); w.arrive(z); w.spawn_t = 99999.0; G.state.time = DB.DAY_LEN * 0.45; var spot := Vector2.INF
+			for q in w.pois:
+				if String(q.get("biome", "")) != z: continue
+				if (int(pg.rank) == 3 and String(q.kind) == "arena") or (int(pg.rank) == 2 and String(q.kind) == "rare" and String(q.get("name", "")) == String(pg.at)): spot = Vector2(int(q.tx) * 16 + 8, int(q.ty) * 16 + 8)
+				if int(pg.rank) == 1 and String(q.kind) == "outpost" and String(q.get("key", "")) == String(pg.at): spot = Vector2((int(q.tx) + int(q.chief[0])) * 16 + 8, (int(q.ty) + int(q.chief[1])) * 16 + 10)
+			if spot == Vector2.INF: spot = (Vector2(w.centers[z]) + Vector2(0.5, 6.0)) * 16.0; print("BOSS ", id, " has no ground of its own up here")
+			G.state.player.level = lv if lv > 0 else G.rec_level(G.level_of(z)) + 1; G.recalc(); p.hp = G.max_hp(); p.position = w._free_near(spot + Vector2(0, float(pg.get("ry", 136.0)) * 0.75)); w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(0.4)
+			for cc in w.creatures: if is_instance_valid(cc): cc.queue_free()
+			w.creatures.clear(); w.boss = null
+			var bo = w.spawn_boss(String(DB.ISLE_BOSS[z]) if int(pg.rank) == 3 else String(pg.get("sp", G.zone_foe(z, "f2"))), G.level_of(z) + (2 if int(pg.rank) == 3 else 1), spot, BossBook.tag_of(id)); var bot := BossBot.new(); bot.w = w; bot.p = p; bot.c = bo; bot.was_hp = p.hp; p.set_physics_process(false); p.iframes = 0.0
+			var n := 0; var next_shot := 0.0; var guard := 0
+			while is_instance_valid(bo) and bo.state != bo.S_DEAD and bot.t < 300.0 and guard < 30000:
+				if guard % 900 == 0: print("BOSS .. %s t %.0f guard %d hp %d of %d on %s phase %d state %d at %s you %s window %s ms %d" % [id, bot.t, guard, bo.hp, bo.max_hp, bo.fight.on, bo.fight.phase, bo.state, bo.position - spot, p.position - spot, w.hud.window_open(), Time.get_ticks_msec()])
+				guard += 1; await get_tree().physics_frame; var dt := get_physics_process_delta_time()
+				if w.freeze > 0.0: continue
+				p.iframes = maxf(0.0, p.iframes - dt); p.chill_t = maxf(0.0, p.chill_t - dt); p.snare_t = maxf(0.0, p.snare_t - dt); p.dead = false; bot.tick(dt)
+				if p.knock.length() > 5.0: p.position = w.slide(p.position, p.knock * dt, 4.0); p.knock = p.knock.lerp(Vector2.ZERO, minf(1.0, dt * 10.0))
+				if shots and bot.t >= next_shot and n < 60: p._animate(0.03, bot.walk); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/%s_%02d.png" % [F, id, n]); n += 1; next_shot += 0.9
+			print("BOSS ", id, "  ", String(pg.name), " level ", G.level_of(z), " hp ", int(bo.max_hp) if is_instance_valid(bo) else 0, ": ", bot.words()); p.set_physics_process(true)
+		get_tree().quit(); return
 	if only_has("levels171"):                                          # 1.7.0: the levels of whatever really turns up in each zone, walking about in it
 		p.iframes = 99999.0
 		for z in w.order:

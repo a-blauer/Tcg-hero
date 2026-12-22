@@ -19,6 +19,7 @@ func left_of(t: Dictionary) -> float:
 	return (1.0 - clampf(float(t.get("t", 0.0)), 0.0, 1.0)) * w if w > 0.0 else -1.0
 static func shape_of(t: Dictionary) -> String: return String(t.get("shape", "cone")) if String(t.kind) == "quiet" else String(t.kind)
 func is_now(t: Dictionary) -> bool:
+	if String(t.kind) in Creature.STAYS: return false
 	var l := left_of(t); return l >= 0.0 and l <= float(G.settings.get("parry", 0.2)) and String(t.get("col", "")) == ""
 
 var glows: Array = []      # 0.92.0: a faint light under each warning, so it still reads in the dark (only the dark shows it: by day the light map is full)
@@ -32,7 +33,7 @@ func _process(_dt: float) -> void:
 		var list: Array = c.extra.duplicate()
 		if not c.tele.is_empty(): list.append(c.tele)
 		for t in list:
-			if float(t.get("wait", 0.0)) > 0.0 or n >= 12: continue
+			if float(t.get("wait", 0.0)) > 0.0 or n >= 12 or String(t.kind) in ["ringline", "post", "safe", "drag", "gale"]: continue
 			var mid: Vector2 = t.pos; var r := float(t.get("r", 30.0)); var sh := shape_of(t)
 			if sh == "cone": mid = t.pos + Vector2.RIGHT.rotated(t.dir.angle()) * t.r * 0.5; r = t.r * 0.6
 			elif sh == "line": mid = t.pos + t.dir * t.len * 0.5; r = t.len * 0.5
@@ -54,6 +55,7 @@ func _threatens(t: Dictionary, at: Vector2) -> bool:
 	## Whether someone standing at this spot is in the warning's reach (with a little to spare).
 	var rel: Vector2 = at - Vector2(t.pos)
 	match shape_of(t):
+		"safe": return (t.spots as Array).all(func(q): return at.distance_to(q) > float(t.r))
 		"circle": return rel.length() < float(t.r) + 10.0
 		"cone": return rel.length() < float(t.r) + 14.0
 		"line": return rel.dot(t.dir) > -8.0 and rel.dot(t.dir) < float(t.len) + 8.0 and absf(rel.dot(Vector2(t.dir).orthogonal())) < float(t.w) + 12.0
@@ -79,6 +81,7 @@ func _draw() -> void:
 
 func _outer(ci: RID, t: Dictionary, edge: Color) -> void:
 	## The second outline round a warning in its last moment, two pixels out: the mark seems to snap tight.
+	if String(t.kind) == "safe": return
 	match shape_of(t):
 		"circle": FxDraw.ring(ci, t.pos, float(t.r) + 2.0, float(t.r) + 2.0, 1, edge)
 		"cone":
@@ -91,6 +94,7 @@ func _outer(ci: RID, t: Dictionary, edge: Color) -> void:
 			for i in 4: FxDraw.line(ci, q[i], q[(i + 1) % 4], edge)
 
 func _one(ci: RID, t: Dictionary, edge: Color, fill: Color, sweep: Color) -> void:
+	if BossGround.draw(ci, t, Time.get_ticks_msec() / 1000.0): return      # 1.7.0: what lies there in a boss's fight
 	var k: float = clampf(t.t, 0.0, 1.0)
 	if is_now(t): k = 1.0                                             # its moment: the wash fills the whole mark
 	match shape_of(t):

@@ -128,8 +128,6 @@ func _ready() -> void:
 	boss_lbl = UIKit.label("", "TitleLight"); boss_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; boss_lbl.custom_minimum_size.x = 250; boss_lbl.add_theme_constant_override("outline_size", 4); boss_lbl.add_theme_color_override("font_outline_color", UIKit.NIGHT); boss_box.add_child(boss_lbl)
 	var bframe := PanelContainer.new(); bframe.add_theme_stylebox_override("panel", UIKit.piece("hud_boss", 18, 5, 18, 5, 12, 4, 12, 4)); bframe.mouse_filter = Control.MOUSE_FILTER_IGNORE; boss_box.add_child(bframe)      # 0.90.0: the bar in a frame of its own
 	boss_bar = _hud_bar(UIKit.BAR_RED, Vector2.ZERO, Vector2(246, 9)); bframe.add_child(boss_bar)
-	for fr in [0.33, 0.66]:                                             # where it is roused, and where it is enraged
-		var nt := ColorRect.new(); nt.color = UIKit.NIGHT; nt.size = Vector2(1, 9); nt.position = Vector2(roundf(246.0 * fr), 0); nt.mouse_filter = Control.MOUSE_FILTER_IGNORE; boss_bar.add_child(nt)
 	treasure = Treasure.new(); root.add_child(treasure)
 	holder = CenterContainer.new(); holder.set_anchors_preset(Control.PRESET_FULL_RECT); holder.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(holder)
 	tip_box = PanelContainer.new(); tip_box.theme_type_variation = "Dark"; tip_box.mouse_filter = Control.MOUSE_FILTER_STOP; tip_box.visible = false; root.add_child(tip_box)
@@ -225,6 +223,25 @@ func open_tournament() -> void: open(TournamentWindow.new(self))
 # ------------------------------------------------------------------ what you just picked up
 var feed_box: Control
 var feed := []                   # newest last: {"id", "n", "text", "col", "t"}
+var card_box: Control = null
+func boss_card(name: String, title: String) -> void:
+	## 1.7.0: a boss's name, as the fight begins: across the lower part of the screen on a dark band with a gold rule above and below.
+	if card_box != null and is_instance_valid(card_box): card_box.queue_free()
+	card_box = Control.new(); card_box.mouse_filter = Control.MOUSE_FILTER_IGNORE; card_box.position = Vector2(0, 236); card_box.size = Vector2(640, 52); root.add_child(card_box)
+	var band := ColorRect.new(); band.color = Color(UIKit.NIGHT, 0.72); band.size = Vector2(640, 52); band.mouse_filter = Control.MOUSE_FILTER_IGNORE; card_box.add_child(band)
+	for y in [2, 48]:
+		var r := ColorRect.new(); r.color = Color("c89a4a"); r.size = Vector2(300, 1); r.position = Vector2(170, y); r.mouse_filter = Control.MOUSE_FILTER_IGNORE; card_box.add_child(r)
+	var a := UIKit.label(name, "LightTitle"); a.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; a.position = Vector2(40, 5); a.size = Vector2(560, 24); a.add_theme_constant_override("outline_size", 5); a.add_theme_color_override("font_outline_color", UIKit.NIGHT); card_box.add_child(a)
+	var b := UIKit.label(title, "Gold"); b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; b.position = Vector2(40, 29); b.size = Vector2(560, 14); card_box.add_child(b)
+	card_box.modulate.a = 0.0; var tw := create_tween(); tw.tween_property(card_box, "modulate:a", 1.0, 0.25); tw.tween_interval(1.7); tw.tween_property(card_box, "modulate:a", 0.0, 0.5); tw.tween_callback(card_box.queue_free)
+var notches: Array = []
+func _notch(at: Array) -> void:
+	## The marks on a boss's bar: where it is roused.
+	if notches.size() == at.size() and at == notches.map(func(n): return n.get_meta("at")): return
+	for n in notches: n.queue_free()
+	notches.clear()
+	for fr in at:
+		var nt := ColorRect.new(); nt.color = UIKit.NIGHT; nt.size = Vector2(1, 9); nt.position = Vector2(roundf(246.0 * float(fr)), 0); nt.mouse_filter = Control.MOUSE_FILTER_IGNORE; nt.set_meta("at", fr); boss_bar.add_child(nt); notches.append(nt)
 func place(name: String, sub := "") -> void:
 	## The name of a place you have just found.
 	place_lbl.text = name; place_sub.text = sub
@@ -393,7 +410,7 @@ func _process(dt: float) -> void:
 	var zl: int = world.level_at(p.position); zone_lbl.text = ("%s  Lv %d" % [world.zone_name(p.position), G.rec_level(zl)]) if zl > 0 else String(world.zone_name(p.position))      # indoors there is no danger to rate
 	var bs = world.boss; boss_box.visible = bs != null and is_instance_valid(bs) and bs.state != Creature.S_DEAD and bs.position.distance_to(p.position) < 420.0
 	if boss_box.visible:
-		boss_bar.value = bs.hp / bs.max_hp; boss_lbl.text = String(DB.ISLE_BOSS_NAME[String(bs.inst.tag).substr(5)]) if String(bs.inst.get("tag", "")).begins_with("isle_") else G.inst_name(bs.inst)
+		_notch(bs.fight.cuts if bs.fight != null else [0.66, 0.33]); boss_bar.value = bs.hp / bs.max_hp; boss_lbl.text = String(DB.ISLE_BOSS_NAME[String(bs.inst.tag).substr(5)]) if String(bs.inst.get("tag", "")).begins_with("isle_") else (String(bs.inst.title) if bs.inst.has("title") else G.inst_name(bs.inst))
 	slots.weapon[0].texture = DB.icon(String(G.weapon_now().icon))
 	slots.potion[1].text = str(G.carried("potion")); slots.essence[1].text = str(G.bag().packs.size()); slots.essence[1].add_theme_color_override("font_color", Color("f0c187") if G.bag().packs.size() >= G.essence_cap() else UIKit.CREAM)
 	slots.weapon[1].text = ""

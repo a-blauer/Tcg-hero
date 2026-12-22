@@ -12,6 +12,7 @@ var source = null
 var hit := []
 var spr: Sprite2D
 var trail := 0.0
+var fight = null              # 1.7.0: fired in a boss's fight: what stands in the arena stops it
 var shown := false            # playing together: another game's shot, shown here; it strikes nothing
 ## 0.88.0: an enemy's shot is drawn as what it is (ShotLook): an arrow, a glob of venom, a tumbling rock, a flame. Its trail and the way it
 ## breaks on whatever it meets are drawn here too, in whole pixels. How it flies and what it hits are exactly as before.
@@ -55,7 +56,7 @@ func _fly(dt: float) -> void:
 	life -= dt; position += vel * dt; trail -= dt
 	if look != "": age += dt; turn += dt * float(ShotLook.LOOKS[look].get("spin", 0.0)) * (1.0 if vel.x >= 0.0 else -1.0); _trail()
 	elif trail <= 0.0: trail = 0.05; world.puff(position + Vector2(0, -8 if not friendly else 0), 1, col if not friendly else Color("fff6d0"), 2.0, 0.2)
-	if life <= 0.0 or world.blocked(position + Vector2(0, 9 if friendly else 0), true): _pop(life <= 0.0); return      # a bolt flies at shoulder height: what stops it is what stands on the ground beneath it
+	if life <= 0.0 or (fight != null and (fight.blocks(position) or not fight.inside(position, 0.99))) or world.blocked(position + Vector2(0, 9 if friendly else 0), true): _pop(life <= 0.0); return      # a bolt flies at shoulder height: what stops it is what stands on the ground beneath it
 	if friendly and not shown and world.bolt_prop(position + Vector2(0, 9)): _pop(); return      # 0.94.0: a bolt breaks what grows or stands in its way, as a blade does: you can gather with a crossbow
 	if friendly:
 		for c in world.creatures:

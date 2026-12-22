@@ -123,7 +123,11 @@ func _ready() -> void:
 	temper = sp.temper; atk_kind = sp.attack; is_boss = inst.get("boss", false)
 	if is_boss:
 		max_hp *= 0.7 if sp.boss else 3.2; hp = max_hp; radius *= 1.0 if size >= 96 else 1.3; armor = true; temper = "hostile"; aggro = true
-		if String(inst.get("tag", "")).begins_with("isle_"):          # an island's boss is ten enemies' worth of health and hits twice as hard as they do: the danger is in what it does, not in how long it takes
+		var bk := BossBook.by_tag(String(inst.get("tag", "")))
+		if bk != "":                                                    # 1.7.0: the thirty-six: their health and their blows go by their rank and their zone's level, not by the creature they are drawn from
+			var zk := String(BossBook.page(bk).zone); var rk := int(BossBook.page(bk).rank) - 1; var zl2: int = G.level_of(zk)
+			max_hp = float(DB.BOSS_HP) * float(BossBook.HEALTH[rk]) * (1.0 + 0.45 * (zl2 - 1)) * G.challenge_hp() * float(DB.DEPTH_HP.get(zk, 1.0)); hp = max_hp; atk = float(DB.BOSS_ATK) * float(BossBook.BLOWS[rk]) * (1.0 + 0.32 * (zl2 - 1)) * G.challenge_atk(); aggro = false
+		elif String(inst.get("tag", "")).begins_with("isle_"):          # an island's boss is ten enemies' worth of health and hits twice as hard as they do: the danger is in what it does, not in how long it takes
 			var il: int = G.level_of(String(inst.tag).substr(5))
 			max_hp = float(DB.BOSS_HP) * (1.0 + 0.45 * (il - 1)) * G.challenge_hp() * float(DB.DEPTH_HP.get(String(inst.tag).substr(5), 1.0)); hp = max_hp; atk = float(DB.BOSS_ATK) * (1.0 + 0.32 * (il - 1)) * G.challenge_atk()      # and it keeps pace with its zone's enemies
 	var crowd := int(inst.get("crowd", 1))                            # built for the tamers who were in the place when it appeared (World.crowd): more health for each after the first
@@ -190,6 +194,43 @@ func hostile() -> bool: return temper == "hostile" or aggro
 
 func _physics_process(dt: float) -> void:
 	var was_src := Sfx.src; Sfx.src = global_position; _live(dt); Sfx.src = was_src      # what it sounds like depends on how far off it is (Sfx.src)
+const STAYS := ["pool", "surge", "beam", "drag", "gale", "post", "ringline"]
+var fight: BossFight = null      # 1.7.0: a boss whose fight is written by hand (BossFight): it decides everything it does
+var on_break := Callable()       # for a thing of a boss's: what happens when it is broken
+func _status(e: Dictionary) -> Dictionary:
+	var out := {}
+	for k in ["slow", "net", "pull"]:
+		if e.has(k): out[k] = float(e[k])
+	return out
+func _goes_off(e: Dictionary) -> void:
+	## 1.7.0: a lane, a wedge or the whole ground but for a few places goes off, all along itself.
+	var hit_all := func(test: Callable) -> void:
+		for pv in world.players_here():
+			if pv.dead or not test.call(pv.position): continue
+			if fight != null and e.get("block", false) and fight.covered(e.pos, pv.position): continue
+			var dodged: bool = pv.take_hit(atk * float(e.get("mult", 1.1)), e.pos, self, _status(e))
+			if e.has("push") and not dodged and "knock" in pv: pv.knock = (e.dir if e.has("dir") else (pv.position - e.pos).normalized()) * float(e.push)
+	var el := String(e.get("el", sp.element)); Sfx.play("boom", 0.4); world.shake = maxf(world.shake, 2.0)
+	match String(e.kind):
+		"line":
+			var n := maxi(1, int(float(e.len) / 30.0))
+			if not e.get("dry", false):
+				for i in n: FxSheet.blast(world, e.pos + e.dir * (i + 0.5) * float(e.len) / n, clampf(float(e.w) + 2.0, 9.0, 23.0), el)
+			hit_all.call(func(q: Vector2) -> bool: var r: Vector2 = q - e.pos; var a := r.dot(e.dir); return a > -4.0 and a < float(e.len) + 4.0 and absf(r.dot((e.dir as Vector2).orthogonal())) < float(e.w) + 4.0)
+		"cone":
+			if e.get("blade", false): FxSheet.blow(world, "slash", e.pos + Vector2(0, -radius * 0.5) + e.dir * minf(24.0, float(e.r) * 0.4), e.dir, el, true)
+			else:
+				for ring in 3:
+					for i in ring + 1:
+						var a := (float(i) - ring * 0.5) * float(e.half) * 0.8; FxSheet.blast(world, e.pos + (e.dir as Vector2).rotated(a) * float(e.r) * (0.3 + 0.28 * ring), 18.0, el)
+			hit_all.call(func(q: Vector2) -> bool: var r: Vector2 = q - e.pos; return r.length() < float(e.r) + 4.0 and (r.length() < 9.0 or absf((e.dir as Vector2).angle_to(r)) < float(e.half) + 0.06))
+		"safe":
+			var c0: Vector2 = e.pos; world.shake = maxf(world.shake, 6.0)
+			for i in 22:
+				var q := c0 + Vector2.RIGHT.rotated(i * 2.4) * Vector2(float(e.rx), float(e.ry)) * sqrt((i + 0.5) / 22.0) * 0.95
+				if (e.spots as Array).all(func(s): return q.distance_to(s) > float(e.r) + 12.0): FxSheet.blast(world, q, 23.0, el)
+			hit_all.call(func(q: Vector2) -> bool: return (e.spots as Array).all(func(s): return q.distance_to(s) > float(e.r) + 2.0))
+
 func _ground_goes(e: Dictionary) -> void:
 	## 1.7.0: the ground going off, as its element does it: fire erupts, ice drives up crystals, brambles whip out, lightning comes down (FxSheet.blast).
 	## A band (r0 to r) goes off along its middle, so what is safe looks safe.
@@ -215,15 +256,20 @@ func blow_kind() -> String:
 func _tick_extra(dt: float) -> void:
 	## The warnings laid on the ground count down and go off, each in its turn.
 	for e in extra.duplicate():
+		if String(e.kind) in STAYS: continue                             # 1.7.0: what lies there and stays is run by the fight (BossFight._ground)
 		if float(e.get("wait", 0.0)) > 0.0: e["wait"] = float(e.wait) - dt; continue      # not yet: this one shows once the one before it has gone off
 		e.t += dt / float(e.dur)
 		if e.t >= 1.0:
 			extra.erase(e)
-			if e.kind == "circle":
+			if e.has("cb"): (e.cb as Callable).call(e)
+			if e.kind == "cone" or e.kind == "safe" or e.get("hit", false): _goes_off(e)
+			elif e.kind == "circle":
 				_ground_goes(e)
 				for pv in world.players_here():                             # everyone standing in it
 					if pv.position.distance_to(e.pos) < float(e.r) + 3.0 and pv.position.distance_to(e.pos) > float(e.get("r0", 0.0)) - 2.0:
-						pv.take_hit(atk * float(e.get("mult", 1.1)), e.pos, self, {"slow": float(e.slow)} if e.has("slow") else {})
+						if fight != null and e.get("block", false) and fight.covered(e.pos, pv.position): continue
+						var dodged: bool = pv.take_hit(atk * float(e.get("mult", 1.1)), e.pos, self, _status(e))
+						if e.has("push") and not dodged and "knock" in pv: pv.knock = (pv.position - e.pos).normalized() * float(e.push)
 				if int(e.get("linger", 0)) > 0: extra.append({"kind": "circle", "pos": e.pos, "r": e.r, "t": 0.0, "dur": 0.9, "mult": float(e.get("mult", 1.0)) * 0.8, "linger": int(e.linger) - 1})      # a cloud that hangs: it goes off again
 			else:
 				for i in 5: _shoot(e.dir, 190.0 + i * 26.0, 0.7, String(e.get("by", "lines")))      # 0.88.0: drawn as the move that laid the line fires ("by": the Tide Mother's waves are water)
@@ -341,6 +387,15 @@ func _ward_look() -> void:
 		var wc: Color = {"shield": Color("7ac8ff"), "mend": Color("8af0a0"), "raise": Color("d8b0ff")}.get(String(inst.ward), Color.WHITE)
 		var wa := DB.aura_sprite(wc, 40.0, 20.0); wa.position = Vector2(0, 1); add_child(wa); set_meta("ward_spr", ws)
 	if has_meta("ward_spr"): (get_meta("ward_spr") as Sprite2D).modulate = Color(3, 3, 3) if flash > 0.0 else Color.WHITE
+func _watch(f: BossFight, dt: float) -> void:
+	## 1.7.0: a boss's fight is between it and you. Everyone else who lives there gets out of the ring and stands round it, watching.
+	aggro = false; tele = {}; extra.clear(); flash = maxf(0.0, flash - dt); show_bar = 0.0; anim += dt; horn_t = 0.0; kv = Vector2.ZERO; var moving := false; var o := position - f.home
+	if not f.inside(position, 1.16):
+		state = S_IDLE; face = -1.0 if o.x > 0.0 else 1.0; view = (2 if o.y > 0.0 else 1) if absf(o.y) > absf(o.x) else 0
+	else:
+		var before := position; state = S_WANDER; position = world.slide(position, (o.normalized() if o.length() > 1.0 else Vector2.DOWN) * 130.0 * dt, 4.0, fly); moving = true
+		if position.distance_to(before) < 20.0 * dt: position += (o.normalized() if o.length() > 1.0 else Vector2.DOWN) * 130.0 * dt      # over whatever is in the way
+	_look(dt, moving); queue_redraw()
 func _live(dt: float) -> void:
 	if world.freeze > 0.0 or (world.hud.window_open() and not Net.on): return
 	if inst.has("ward"): _ward_look()
@@ -349,7 +404,9 @@ func _live(dt: float) -> void:
 		flash = max(0.0, flash - dt); show_bar = 3.0; anim += dt; queue_redraw()
 		if kit_owner == null or not is_instance_valid(kit_owner) or kit_owner.state == S_DEAD: _die_now(); queue_free()
 		return
-	if is_boss and _kit_tick(dt, world.prey_of(position)): return
+	if fight == null and world.boss != null and is_instance_valid(world.boss) and world.boss.fight != null and world.boss.fight.on and kit_owner != world.boss and state != S_DEAD and position.distance_to(world.boss.fight.home) < 460.0:
+		_watch(world.boss.fight, dt); return
+	if is_boss and fight == null and _kit_tick(dt, world.prey_of(position)): return
 	var pl = world.prey_of(position); var to: Vector2 = pl.position - position; var d := to.length()
 	flash = max(0.0, flash - dt); show_bar = max(0.0, show_bar - dt); stagger_cd = max(0.0, stagger_cd - dt); cd = max(0.0, cd - dt); t -= dt; anim += dt
 	if aggro: abil_cd = max(0.0, abil_cd - dt)
@@ -369,13 +426,17 @@ func _live(dt: float) -> void:
 		venom -= dt; venom_tick -= dt
 		if venom_tick <= 0.0:
 			venom_tick = 1.0; hp -= venom_dmg; world.number(position + Vector2(0, -radius), str(int(max(1.0, venom_dmg))), Color("9ae06a")); show_bar = 3.0; world.puff(position + Vector2(0, -radius), 3, Color("7ac84a"), 8.0, 0.4)
+			if fight != null and fight.phase - 1 < fight.cuts.size(): hp = maxf(hp, max_hp * float(fight.cuts[fight.phase - 1]))
 			if hp <= 0.0 and not spar: _die(); return
 	if burn > 0.0 and state != S_DEAD:
 		burn -= dt; burn_tick -= dt
 		if burn_tick <= 0.0:
 			burn_tick = 0.5; hp -= burn_dmg; world.number(position + Vector2(0, -radius), str(int(max(1.0, burn_dmg))), Color("ff8a2a")); show_bar = 3.0
+			if fight != null and fight.phase - 1 < fight.cuts.size(): hp = maxf(hp, max_hp * float(fight.cuts[fight.phase - 1]))
 			if hp <= 0.0 and not spar: _die(); return
 	_tick_extra(dt)
+	if fight != null:                                                 # 1.7.0: written by hand: the fight does the rest
+		fight.tick(dt); return
 	if lurk and state != S_DEAD:                                     # 1.1.0: lying in the grass
 		if aggro: _spring(pl)                                         # struck, or its party was roused: up it comes
 		elif lurk_t > 0.0:
@@ -919,6 +980,7 @@ func _take_hit(dmg: float, knock: Vector2, crit: bool, el := "") -> void:
 	var em := G.elem_mult(el, sp.element)
 	dmg *= G.mod_mult(inst, "def") * em
 	var guarded := false
+	if fight != null: var thru := fight.gets_through(knock); dmg *= thru; guarded = thru < 0.7; if not fight.on or fight.intro > 0.0: aggro = true; return
 	if away_t > 0.0: return                                          # off the field: nothing reaches it
 	if is_boss and warded(): dmg *= DB.WARD_SHIELD; world.fx("ring", 5, position + Vector2(0, -radius), 0, Color("9ad8ff"), 14.0, 1.0)      # shielded: the blow slides off, and you can see it
 	if is_boss and winded > 0.0: dmg *= 1.4; crit = true              # winded: every blow tells
@@ -935,7 +997,10 @@ func _take_hit(dmg: float, knock: Vector2, crit: bool, el := "") -> void:
 	Sfx.play("c_hurt", 0.5, 0.25)
 	var braced: bool = state == S_WINDUP and not spar                # 0.88.0: set for its own blow, it gives only a little ground. Pushed back out of reach every time it wound up, it hardly ever landed one
 	kv = knock * (0.25 if armor or braced else 1.0) * 2.4      # thrown hard, then friction takes it: most of the distance in the first tenth of a second
+	if fight != null and fight.phase - 1 < fight.cuts.size(): hp = maxf(hp, max_hp * float(fight.cuts[fight.phase - 1]))
 	if hp <= 0.0: _die(); return
+	if fight != null:                                                 # 1.7.0: it cannot be struck past the point where it is roused, and it is stunned by what you make of the fight, not by a count of blows
+		aggro = true; return
 	if is_boss and winded <= 0.0 and state != S_STUN:                 # 0.55.1: the one status. Enough blows landed one after another and it is stunned; a pause of four seconds and the count is lost
 		hit_run += 1; hit_gap = 0.0
 		if hit_run >= stun_need():
@@ -957,6 +1022,8 @@ func _die() -> void:
 	var was_src := Sfx.src; Sfx.src = global_position; _die_now(); Sfx.src = was_src      # what it sounds like depends on how far off it is (Sfx.src)
 func _die_now() -> void:
 	state = S_DEAD; tele = {}; extra.clear()
+	if on_break.is_valid(): on_break.call()
+	if fight != null: fight.finish()
 	if inst.has("ward") or (kit_owner != null and not is_boss):      # a ward or a piece of a boss: it breaks, and leaves nothing
 		world.puff(position + Vector2(0, -8), 12, Color.WHITE, 16.0, 0.5); world.fx("ring", 5, position, 0, Color.WHITE, 16.0, 1.2); Sfx.play("thud", 0.6)
 		if not inst.has("ward"): queue_free()

@@ -230,6 +230,9 @@ var ambient: Ambient                # 0.92.0 (ambient): critters, drifting motes
 var player: Player
 var town: Town
 var cam: Camera2D
+var look_v := Vector2.ZERO       # how far the view leans toward a boss
+var look_t := 0.0
+func look_at_boss(who, secs: float) -> void: boss = who; look_t = secs
 var creatures: Array = []
 var boss = null
 var freeze := 0.0
@@ -1636,10 +1639,14 @@ func _process(dt: float) -> void:
 			water_fen = fen
 			for i in 2: water[i].texture = water_tex[i][fen]
 	kick_v = kick_v.lerp(Vector2.ZERO, 1.0 - exp(-dt * 16.0))
+	var lean := Vector2.ZERO                                         # 1.7.0: in a boss's fight the view leans toward it; as the fight begins it goes most of the way there
+	if boss != null and is_instance_valid(boss) and boss.fight != null and boss.fight.on and boss.state != Creature.S_DEAD and not player.dead:
+		look_t = maxf(0.0, look_t - dt); lean = ((boss.position - player.position) * (0.75 if look_t > 0.0 else 0.24)).limit_length(130.0 if look_t > 0.0 else 44.0)
+	look_v = look_v.lerp(lean, 1.0 - exp(-dt * (4.0 if look_t > 0.0 else 2.4)))
 	if shake > 0.0:
 		shake = max(0.0, shake - dt * 16.0)
-		cam.offset = (Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake + kick_v).round() if G.settings.shake else Vector2.ZERO
-	else: cam.offset = kick_v.round() if G.settings.shake else Vector2.ZERO
+		cam.offset = (Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake + kick_v + look_v).round() if G.settings.shake else look_v.round()
+	else: cam.offset = (kick_v + look_v).round() if G.settings.shake else look_v.round()
 
 func _physics_process(dt: float) -> void:
 	if player == null or get_tree().paused: return
@@ -2378,7 +2385,14 @@ func spawn_spar(pos: Vector2) -> void:
 func spawn_boss(sp: String, lvl: int, pos: Vector2, tag: String) -> Creature:
 	var inst := {"sp": sp, "v": max(2, G.roll_variant(4.0)), "mods": ["elder"] if DB.species[sp].boss else ["giant", "elder"], "lvl": lvl, "boss": true, "tag": tag}
 	if tag.begins_with("isle_"): inst["look"] = 0
-	boss = spawn_creature(inst, pos); Sfx.play("boom", 0.8); shake = 4.0; return boss
+	boss = spawn_creature(inst, pos); give_fight(boss, pos); Sfx.play("boom", 0.8); shake = 4.0; return boss
+func give_fight(who: Creature, at: Vector2) -> void:
+	## 1.7.0: one of the thirty-six (BossBook) fights by a script of its own, on the ground round this spot.
+	var id := BossBook.by_tag(String(who.inst.get("tag", "")))
+	if id == "" or who.puppet: return
+	var pg := BossBook.page(id)
+	if zone.has("boss_rx"): pg["rx"] = float(zone.boss_rx); pg["ry"] = float(zone.boss_ry)
+	who.inst["title"] = String(pg.name); who.fight = BossFight.make(who, self, pg, at)
 
 # ------------------------------------------------------------------ landmarks
 func poi_day(key: String) -> int: return int(G.state.poi.get(key, -99))
@@ -2534,6 +2548,15 @@ func _poi_tick() -> void:
 		if p.kind == "pass" and p.get("shut", false) and (G.state.get("routes", []) as Array).has(String(p.biome)): pass_open(int(p.k), true)
 		if p.kind == "station" and d < 130.0 and not G.station_found(String(p.biome), int(p.get("si", 0))):
 			G.find_station(String(p.biome), int(p.get("si", 0))); G.news.emit("Blimp station found: %s." % String(p.get("name", "a blimp station")), "map"); Sfx.play("confirm", 0.7)
+		var beast := BossBook.lair(String(p.get("biome", "")), String(p.get("name", ""))) if p.kind == "rare" and zone.is_empty() else ""
+		if beast != "" and (not Net.on or Net.mine()):                   # 1.7.0: one of the great beasts, in its lair: there until it is beaten, back in three days
+			var bt := BossBook.tag_of(beast)
+			if d < 260.0 and not p.get("out", false) and poi_day(bt) + 3 <= int(G.state.day) and (boss == null or not is_instance_valid(boss)):
+				p["out"] = true; spawn_boss(String(BossBook.ALL[beast].get("sp", p.sp)), G.level_of(String(p.biome)) + 1, pos, bt)
+			elif not _near_any(pos, 900.0) and p.get("out", false):
+				p["out"] = false
+				if boss != null and is_instance_valid(boss) and String(boss.inst.get("tag", "")) == bt: boss.queue_free(); creatures.erase(boss); boss = null
+			continue
 		if p.kind == "rare" and d < 190.0 and poi_day("rare%s" % str(id)) + 3 <= int(G.state.day) and not p.get("out", false) and (not Net.on or Net.mine()):
 			p["out"] = true; var rb = spawn_boss(String(p.sp), G.level_of(String(p.biome)) + 2, pos + Vector2(0, -10), "rare%s" % str(id))
 			if rb != null: rb.inst["title"] = String(p.name)
@@ -2618,7 +2641,7 @@ func _village_chief(p: Dictionary) -> void:
 	if ResourceLoader.exists("res://assets/creatures/chiefs/%s.png" % String(p.key)): inst["art"] = "chiefs/" + String(p.key)      # 1.0: each chief its own drawing
 	var c = spawn_creature(inst, cp)
 	if boss == null or not is_instance_valid(boss): boss = c
-	c.home = cp; c.resident = true; c.roam = 20.0
+	c.home = cp; c.resident = true; c.roam = 20.0; give_fight(c, cp)
 
 func _garrison(p: Dictionary, pos: Vector2) -> void:
 	## Who guards the mouth of a zone's dungeon: its folk, more of them on the more dangerous islands. Their leader keeps to his hall below.

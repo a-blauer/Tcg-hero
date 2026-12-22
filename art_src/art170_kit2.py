@@ -70,7 +70,7 @@ def flying(name): return any(e['id'] == name and e.get('flying') for e in json.l
 def grounded(frames):
     """Move the whole sheet up or down so that its lowest foot is on the row the game stands things on (three up from the bottom of a frame)."""
     S = frames[0].shape[0]; out = []
-    for g in (range(0, 2), range(2, 6), range(6, 9), range(9, 11), range(11, 13), range(13, 15)):      # standing, walking, the blow, the way back, coming, going: each lot by its own lowest foot
+    for g in (range(0, 1), range(1, 2), range(2, 6), range(6, 9), range(9, 11), range(11, 13), range(13, 15)):      # standing, walking, the blow, the way back, coming, going: each lot by its own lowest foot
         low = max(int(np.where((frames[i][..., 3] > 0).any(1))[0].max()) for i in g); d = S - 3 - low
         for i in g: f = frames[i]; q = np.zeros_like(f); q[max(0, d):S + min(0, d)] = f[max(0, -d):S - max(0, d)]; out.append(q if d else f)
     return out
