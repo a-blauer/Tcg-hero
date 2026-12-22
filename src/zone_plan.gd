@@ -73,11 +73,10 @@ const DRAWN := {
 			["cliff", [[872, 486], [880, 430], [950, 392], [1040, 404], [1092, 462], [1076, 540], [1000, 574], [930, 566], [894, 530]], 3.2],
 			["cliff", [[1076, 40], [1068, 120], [1090, 196], [1136, 214]], 3.0], ["cliff", [[1162, 216], [1206, 204], [1226, 150]], 3.0],
 			# ---- ground
-			["patch", 560, 880, 30, 16, "soil"], ["patch", 690, 850, 34, 14, "soil"], ["patch", 548, 800, 22, 12, "soil"], ["patch", 700, 910, 20, 12, "soil"],
-			["patch", 860, 762, 54, 26, "meadow"], ["patch", 300, 380, 16, 11, "meadow"], ["patch", 1150, 120, 34, 46, "meadow"],
+						["patch", 860, 762, 54, 26, "meadow"], ["patch", 300, 380, 16, 11, "meadow"], ["patch", 1150, 120, 34, 46, "meadow"],
 			["patch", 990, 480, 40, 34, "path"], ["patch", 1000, 150, 16, 11, "soil"],
 			["clear", 620, 190, 130, 74], ["clear", 640, 170, 60, 110], ["clear", 300, 380, 17, 12], ["clear", 172, 452, 12, 9], ["clear", 176, 306, 4, 3], ["clear", 860, 762, 56, 28], ["clear", 1150, 124, 30, 40],
-			["clear", 560, 880, 32, 18], ["clear", 690, 850, 36, 16], ["clear", 548, 800, 24, 14], ["clear", 700, 910, 22, 14], ["clear", 1000, 150, 17, 12],
+			["clear", 1000, 150, 17, 12],
 			# ---- roads and paths
 			["road", [[628, 560], [566, 566], [470, 582], [380, 600], [290, 612], [206, 624], [150, 632]]],
 			["road", [[722, 538], [790, 548], [850, 528], [884, 508]]], ["road", [[790, 548], [856, 610], [950, 660], [1040, 708], [1100, 738], [1146, 742]]],
@@ -88,8 +87,7 @@ const DRAWN := {
 			["track", [[590, 790], [700, 772], [806, 762], [900, 762]]], ["track", [[600, 870], [520, 768], [436, 722], [366, 716]]],
 			["track", [[884, 508], [930, 492], [990, 480]]], ["track", [[980, 156], [1060, 220], [1148, 230], [1150, 190]]],
 			# ---- the Gateway Fields: what the city eats
-			["field", "hay_bale", 540, 872, 6, 3, 7, 6], ["field", "pumpkin", 668, 842, 9, 4, 5, 5], ["field", "bush_berry", 532, 794, 7, 3, 5, 5], ["field", "hay_bale", 686, 904, 5, 3, 7, 5],
-			["one", "scarecrow_post", 560, 866], ["one", "scarecrow_post", 706, 838], ["one", "scarecrow_post", 552, 808], ["set", "well", 650, 904, ""], ["spring", 660, 912],
+						["set", "well", 650, 904, ""], ["spring", 660, 912],
 			["row", "lantern_post", 612, 968, 592, 800, 5, 4],
 			["haunt", 620, 900, 100, {"calm": true}], ["haunt", 640, 560, 34, {"calm": true}],
 			# ---- the Goblin Hedges and Hedge Row: patrols out of the camp
@@ -1046,7 +1044,38 @@ static func dress(w: World, part := -1) -> void:
 					if not (w._land(t + Vector2i(0, 1)) and w._land(t + Vector2i(1, 0)) and w._land(t + Vector2i(-1, 0)) and w._land(t + Vector2i(0, -1))): continue
 					if IslePlan._put(w, "vein_" + kind, t, 1): got.append(t)
 		_ore_beds(w, b, i)
+		dressing(w, b, i)
 
+static var _dress := {}
+static func dress_data() -> Dictionary:
+	if OS.get_cmdline_user_args().has("--undressed"): return {}         # the land alone, for the script that draws the dressing
+	if _dress.is_empty() and FileAccess.file_exists("res://data/dress.json"): _dress = JSON.parse_string(FileAccess.get_file_as_string("res://data/dress.json"))
+	return _dress
+static func dress_ground(w: World) -> void:
+	## 1.7.0: the ground a dressed zone's fields and woods stand on, known before anything is laid (World._wild reads it).
+	w.dress_g.clear(); w.dressed.clear(); w.scenery.clear(); w.sites.clear(); w.flats.clear(); w.seams.clear(); w.seam_of.clear(); w.garden_of.clear(); w.gardens.clear()
+	for b in dress_data():
+		var D: Dictionary = _dress[b]; var y0: int = w.zone_y0(w.order.find(b)); var g: Array = D.ground; w.dressed[b] = true
+		for q in range(0, g.size(), 4):
+			var id := int(w.gi[String(D.kinds[int(g[q + 3])])]); var row := (y0 + int(g[q])) * World.N
+			for x in range(int(g[q + 1]), int(g[q + 2]) + 1): w.dress_g[row + x] = id
+		for st in D.sites: var e: Dictionary = (st as Dictionary).duplicate(); e["biome"] = b; e["tx"] = int(st.x); e["ty"] = int(st.y) + y0; w.sites.append(e)
+static func dressing(w: World, b: String, i: int) -> void:
+	## What stands in a dressed zone (data/dress.json, made by art_src/zone_dress.py). A name that ends in "!" is scenery: it is there to be looked at,
+	## walked round and hidden behind, and an axe does nothing to it.
+	if not dress_data().has(b): return
+	var P: Dictionary = _dress[b].props; var y0: int = w.zone_y0(i); IslePlan.cur = b + " dressing"
+	for q in w.placed.keys():                                         # the trees its plan stood up are scenery as well: the ones to fell stand together, in the timber stands
+		if String(w.placed[q]).begins_with("tree_") and int(q) / World.N >= y0 and int(q) / World.N < y0 + World.ZH: w.scenery[q] = true
+	for id in P:
+		var nm := String(id).trim_suffix("!"); var still := String(id).ends_with("!"); var L: Array = P[id]
+		for q in range(0, L.size(), 2):
+			var t := Vector2i(int(L[q]), y0 + int(L[q + 1]))
+			if w.village_rects.any(func(r): return (r as Rect2).has_point(Vector2(t))): continue
+			if nm.begins_with("furrow"): w.flats[t.y * World.N + t.x] = nm; continue
+			if IslePlan._put_at(w, nm, t, 4) and still: w.scenery[t.y * World.N + t.x] = true
+
+const SEAM := {"ore_salt": 5, "ore_coal": 5}      # 1.7.0: how many pieces a seam runs to (six for the region's ore)
 const LODES := 28              # single lodes of rare material in each zone past the first
 const ORE_BEDS := 8            # 0.91.0: clumps of the region's own ore node in each zone, set by the rock where there is rock
 const COAL_BEDS := 3           # small coal seams in each zone past the Tidelands: the Smelter needs coal for mithril and adamant too
@@ -1083,11 +1112,18 @@ static func _ore_beds(w: World, b: String, i: int) -> void:
 			for q in beds:
 				if Vector2(q - t).length() < 70.0: near = true; break
 			if near and not named: continue
-			var put := 0; var n := rng.randi_range(int(wt[2]), int(wt[3]))
-			for k in 40:
-				if put >= n: break
-				if IslePlan._put(w, String(wt[0]), t + Vector2i(rng.randi_range(-3, 3), rng.randi_range(-2, 2)), 3 if named else 0): put += 1      # a named place may be open ground kept clear
-			if put >= 2:
+			## 1.7.0: the pieces of a bed run into one another: a seam. The first lies open; breaking it uncovers the next, and so on to the pocket at its end
+			## (World.seam_next). So a bed is one place to stand and work, not five rocks to walk between.
+			var n: int = SEAM.get(String(wt[0]), 6); var tiles: Array = []; var at := t; var step := -1 if rng.randf() < 0.5 else 1
+			for k in 60:
+				if tiles.size() >= n: break
+				var q := at + (Vector2i(0, 0) if tiles.is_empty() else Vector2i(step * (2 if rng.randf() < 0.8 else 1), rng.randi_range(-1, 1)))
+				if IslePlan._put(w, String(wt[0]), q, 3 if named else 0): tiles.append(q.y * World.N + q.x); at = q
+				elif rng.randf() < 0.3: step = -step
+			if tiles.size() >= 3:
+				var sid := w.seams.size(); w.seams.append(tiles)
+				for k in tiles.size(): w.seam_of[tiles[k]] = Vector2i(sid, k)
+				w.sites.append({"kind": "seam", "id": String(wt[0]), "tx": t.x, "ty": t.y, "biome": b, "tiles": tiles})
 				made += 1; beds.append(t); w.ore_beds.append({"biome": b, "tx": t.x, "ty": t.y, "id": String(wt[0])})
 				if named: sites.pop_front(); at_site = 0
 static func _by_rock(w: World, t: Vector2i) -> bool:

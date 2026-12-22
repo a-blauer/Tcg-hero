@@ -44,12 +44,12 @@ static var PLANS: Dictionary = PlanScale.plans(DRAWN)      # the plans below, at
 const DRAWN := {
 	# Greenmeadow: a river valley of farms. The mill east over the bridge, the Elder Oak north across the water.
 	"meadow": [
-		["patch", 90, -10, 13, 8, "soil"], ["patch", -62, 44, 15, 10, "soil"], ["lake", -74, -12, 9, 6],
+		["patch", 90, -10, 13, 8, "soil"], ["lake", -74, -12, 9, 6],
 		["river", [[-130, -74], [-70, -50], [-30, -54], [8, -42], [34, -14], [40, 22], [70, 46], [130, 72]], 2.2],
 		["road", [[9, 1], [30, 2], [54, -8], [78, -24]]], ["road", [[0, -7], [-8, -30], [-16, -62], [-30, -84]]], ["road", [[-8, 4], [-30, 22], [-56, 40]]], ["road", [[2, 8], [8, 40], [22, 70]]],
 		["set", "lm_windmill", 80, -28, "The Old Mill"], ["one", "d_sacks", 84, -26], ["one", "d_millstone", 75, -26], ["one", "d_cart", 87, -24], ["one", "d_signpost", 77, -22], ["cache", 87, -25, 2], ["field", "hay_bale", 82, -14, 5, 3, 4, 3], ["one", "scarecrow_post", 98, -6],
 		["set", "lm_elder_oak", -32, -90, "The Elder Oak"], ["one", "d_bench", -26, -86], ["one", "cairn", -39, -87], ["one", "lantern_post", -24, -89], ["cache", -25, -87, 2], ["ring", ["flower_w", "flower_y"], -32, -89, 7, 5, 18], ["ring", ["flower_r", "flower_b"], -32, -89, 11, 8, 26],
-		["field", "bush_berry", -72, 38, 7, 4, 3, 3], ["one", "scarecrow_post", -60, 50], ["row", "hay_bale", -74, 52, -52, 52, 4, 0], ["sight", "Berryfield Farm", -62, 54],
+		["row", "hay_bale", -74, 52, -52, 52, 4, 0], ["sight", "Berryfield Farm", -62, 54],
 		["scatter", ["reeds", "flower_b"], -74, -12, 12, 9, 16], ["sight", "Dewpond", -74, -4], ["sight", "Miller's Bridge", 34, 2],
 		["hold", 24, 78, 1], ["hold", -94, -24], ["hold", 102, 22], ["vein", -96, 56, 7, 5], ["vein", 58, -92, 7, 5]],
 	# Thornwood: thickets with clearings between. The Hollow King in the north-west grove, the old road through the Mossgate to the ruin.
@@ -228,7 +228,7 @@ static func lay_feats(w: World, b: String, feats: Array, c: Vector2i, rng: Rando
 						if _put(w, _pick(f[1], rng), wm + Vector2i(roundi(cos(a) * r * f[4]), roundi(sin(a) * r * f[5])), loose): got += 1
 				"patch": var sk: float = sc.call(f[1], f[2]); w.plan_ell(at.call(f[1], f[2]), f[3] * sk, f[4] * sk, str(f[5]))
 				"lake": var sk: float = sc.call(f[1], f[2]); w.plan_ell(at.call(f[1], f[2]), f[3] * sk, f[4] * sk, liquid if f.size() < 6 else str(f[5]))
-				"river": _line(w, b, c, f[1], float(f[2]), liquid if f.size() < 4 else str(f[3]))
+				"river": _river(w, b, c, f[1], float(f[2]), liquid if f.size() < 4 else str(f[3]))
 				"road": RoadNet.drawn(w, b, c, f[1], 1.15, false)
 				"set":
 					var t: Vector2i = at.call(f[2], f[3]); var m: Dictionary = DB.props[f[1]]; var half := int(m.w) / 32 + 3
@@ -303,15 +303,31 @@ static func _pigments(w: World, b: String, c: Vector2i, rng: RandomNumberGenerat
 	for ci in 4:
 		for step in ([0] if tr == 0 else [0, -1]):
 			var item: String = DB.PIGMENT_TIER[tr + step][ci]; var id := "bush_berry" if item == "berries" else ("ore_coal" if item == "coal" else "pig_" + item); var patches := 0      # 0.91.0: coal for black ink is dug from coal seams, the same as the Smelter's
-			var wanted: int = (9 if ci == most else 7) if step == 0 else 3      # 0.42.0: the zones are ten times the ground the islands were; patches are no thicker on it than they were      # 0.37.0: half of what 0.26.0 planted, which was too many. One patch of each color is still a short walk from the mooring
-			for tries in 60:
+			## 1.7.0: an ink plant grows in a garden: ten to fourteen of one kind in crooked rows, thick enough to take in a few sweeps, and one of them in
+			## bloom each day (World.node_magic). Fewer places than there were, each worth the walk. Berries least of all: they grow on the farms too.
+			var wanted: int = (6 if ci == most else 4) if step == 0 else 2
+			if id == "bush_berry": wanted = mini(wanted, 3)
+			var solid_one: bool = int(DB.props[id].solid) == 1; var many := 8 if solid_one or id == "bush_berry" else rng.randi_range(10, 14)
+			for tries in 90:
 				if patches >= wanted: break
 				var near: bool = step == 0 and patches < 1
-				var a := rng.randf() * TAU; var d := rng.randf_range(11.0, 20.0) if near else rng.randf_range(30.0, 300.0); var mid := c + Vector2i(roundi(cos(a) * d), roundi(sin(a) * d * 0.8)); var placed := 0
-				for k in 40:
-					if placed >= 4: break
-					if _put(w, id, mid + Vector2i(rng.randi_range(-3, 3), rng.randi_range(-2, 2)), 0): placed += 1
-				if placed >= 2: patches += 1; w.pig_patches.append({"biome": b, "tx": mid.x, "ty": mid.y, "ink": ci})
+				var a := rng.randf() * TAU; var d := rng.randf_range(16.0, 28.0) if near else rng.randf_range(40.0, 300.0); var mid := c + Vector2i(roundi(cos(a) * d), roundi(sin(a) * d * 0.8)); var tiles: Array = []; var spots: Array = []
+				if w.gardens.any(func(g): return Vector2(g.mid - mid).length() < 34.0): continue
+				for dy in range(-3, 4):
+					for dx in range(-3, 4):
+						var q := Vector2i(dx * 2 + posmod(dy, 2), dy * (2 if solid_one else 1)); if Vector2(q.x / 6.0, q.y / (5.0 if solid_one else 2.8)).length() < 1.0: spots.append(q)
+				spots.sort_custom(func(x, y): return Vector2(x).length_squared() < Vector2(y).length_squared())
+				var room := 0
+				for q in spots.slice(0, many): if w._land(mid + q) and not w.plan_wet(mid + q) and not w.placed.has((mid.y + q.y) * World.N + mid.x + q.x) and not w.kept.has((mid.y + q.y) * World.N + mid.x + q.x) and not w.plan_hit(mid + q, ["road"]): room += 1
+				if room < many * 3 / 4: continue
+				for q in spots:
+					if tiles.size() >= many: break
+					if _put(w, id, mid + q, 0): tiles.append((mid.y + q.y) * World.N + mid.x + q.x)
+				if tiles.size() < many / 2: continue
+				patches += 1; w.pig_patches.append({"biome": b, "tx": mid.x, "ty": mid.y, "ink": ci})
+				var gid := w.gardens.size(); w.gardens.append({"mid": mid, "tiles": tiles, "id": id})
+				for q in tiles: w.garden_of[q] = gid
+				w.sites.append({"kind": "garden", "id": id, "ink": ci, "tx": mid.x, "ty": mid.y, "biome": b, "tiles": tiles})
 
 static func _pick(v, rng: RandomNumberGenerator) -> String:
 	return str(v[rng.randi() % v.size()]) if v is Array else str(v)
@@ -328,6 +344,27 @@ static func _line(w: World, b: String, c: Vector2i, pts: Array, r: float, g: Str
 		var a := Vector2(pts[i][0], pts[i][1]) * World.PLAN_K; var z := Vector2(pts[i + 1][0], pts[i + 1][1]) * World.PLAN_K; var n := maxi(1, ceili(a.distance_to(z) / 9.0)); var last := Vector2(c) + w.warp(b, a)
 		for j in range(1, n + 1):
 			var nx := Vector2(c) + w.warp(b, a.lerp(z, j / float(n))); w.plan_seg(last, nx, r, g); last = nx
+
+static func _river(w: World, b: String, c: Vector2i, pts: Array, r: float, g: String) -> void:
+	## 1.7.0: a river winds. The places it runs through are the drawn ones; between them it swings from side to side in long bends with shorter ones
+	## on them, and it widens into slow reaches and narrows again. Its two ends stay where they were drawn, so it still meets the lake or the river it
+	## runs into, and it swings no closer to a village than it was drawn.
+	var wp := []
+	for q in pts: wp.append(Vector2(c) + w.warp(b, Vector2(q[0], q[1]) * World.PLAN_K))
+	var cv: Array = ZonePlan.curve(wp, 3.0)
+	if cv.size() < 4: return _line(w, b, c, pts, r, g)
+	var run := [0.0]
+	for i in range(1, cv.size()): run.append(float(run[i - 1]) + (cv[i] as Vector2).distance_to(cv[i - 1]))
+	var whole: float = run[-1]; var salt := float(hash([b, pts[0][0], pts[0][1]]) % 997); var out := []; var wide := []
+	for i in cv.size():
+		var p: Vector2 = cv[i]; var side := ((cv[mini(i + 1, cv.size() - 1)] as Vector2) - (cv[maxi(i - 1, 0)] as Vector2)).normalized().orthogonal(); var d: float = run[i]
+		var ease := clampf(minf(d, whole - d) / 22.0, 0.0, 1.0); var amp := minf(8.0, whole * 0.09) * ease
+		var swing := sin(d * TAU / 58.0 + salt) * 0.62 + sin(d * TAU / 31.0 + salt * 1.7) * 0.30 + w.n_det.get_noise_2d(d * 1.4 + salt * 13.0, salt * 7.0) * 0.55
+		var q := p + side * swing * amp
+		for vr in w.village_rects:
+			if (vr as Rect2).grow(r + 5.0).has_point(q) or (vr as Rect2).grow(r + 5.0).has_point(p): q = p; break
+		out.append(q); wide.append(maxf(1.3, r * (1.0 + 0.42 * sin(d * TAU / 47.0 + salt * 2.3) * ease)))
+	for i in out.size() - 1: w.plan_seg(out[i], out[i + 1], float(wide[i]), g)
 
 static func _sight(w: World, b: String, t: Vector2i, name: String) -> void:
 	if name != "": w.plan_pois.append({"kind": "sight", "tx": t.x, "ty": t.y, "biome": b, "slot": -1, "name": name})
@@ -360,6 +397,7 @@ static func _put_at(w: World, id: String, t: Vector2i, mode: int, second := fals
 	if mode != 2 and (not w._land(t) or w.plan_wet(t)):
 		if mode == 1: misses.append([cur, id, t, "water"])
 		return false
+	if mode == 4 and w.plan_hit(t, ["road"]): return false            # 1.7.0: from a zone's drawn dressing: anywhere but a road
 	if mode == 0 and (w.cleared.has((t.y / 2) * World.N + t.x / 2) or w.plan_hit(t, ["road"])): return false
 	if mode == 1 and _solid_prop(id):
 		if w.plan_hit(t, ["road"]) or w.plan_hit(t + Vector2i(1, 0), ["road"]) or w.plan_hit(t + Vector2i(-1, 0), ["road"]) or w.plan_hit(t + Vector2i(0, 1), ["road"]) or w.plan_hit(t + Vector2i(0, -1), ["road"]): misses.append([cur, id, t, "a road"]); return false      # nothing solid is arranged in a road

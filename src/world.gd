@@ -64,6 +64,16 @@ var haunts: Array = []              # hunting grounds laid by hand: {pos, r, ...
 var pass_t := 0.0
 var stamps := []
 var plan_stamps := {}           # what was laid by hand, filed by 64-tile square: rivers, roads, lakes, fields (see _file)
+var dressed := {}               # 1.7.0: the zones dressed by hand (ZonePlan.dressing): nothing solid grows in them by chance
+var dress_g := {}               # the ground under their fields and woods, by tile
+var flat_img: Image = null
+var flats := {}                 # what lies flat on the ground there (plowed furrows): tile -> prop
+var scenery := {}               # tiles whose tree, bush or crop is only to look at: nothing can be taken from it
+var seams := []                 # 1.7.0: runs of ore: lists of tiles, in the order they are uncovered
+var seam_of := {}               # tile -> (which seam, which piece of it)
+var gardens := []               # ink plants growing together: {mid, tiles, id}
+var garden_of := {}             # tile -> which garden
+var sites := []                 # places to gather, for the chart: {kind, id, tx, ty, biome, name}
 var pig_patches := []           # where the ink plants grow, for the chart: {biome, tx, ty, ink 0..3}
 var ore_beds := []              # 0.91.0: where ore lies in beds (ZonePlan._ore_beds): {biome, tx, ty, id}
 var plan_pois := []             # the places it named, added to the chart after everything older
@@ -432,6 +442,7 @@ func generate(seed_: int) -> void:
 	for b in DB.BIOMES: G.biome_center[b] = Vector2(centers[b])
 	ZonePlan.lay(self)                                              # the road north, the passes, the stations
 	RoadNet.reset()
+	ZonePlan.dress_ground(self)
 	for b in DB.BIOMES: IslePlan.lay(self, b, 0)                    # each zone's old heart: its river, its landmarks, the camp at the mouth of its dungeon
 	ZonePlan.dress(self, 0)                                         # and the country round each heart, for the zones that have been built out by hand
 	ZonePlan.more_stations(self)                                    # 1.5.0: each zone's other two stations, now its water and rock are known
@@ -1238,6 +1249,7 @@ const UNDER_STAND := {0: "forest", 4: "forest", 8: "forest", 10: "meadow", 7: "m
 const IN_GLADE := {1: "meadow", 2: "sand", 5: "barrens", 9: "swamp", 11: "desert", 10: "desert"}      # forest, desert, volcanic, fungal, barrens, steppe
 func _wild(b: int, x: int, y: int) -> int:
 	## The ground of open country in a zone, before anything is laid on it by hand.
+	if dressed.has(ALLB[b]): return int(dress_g.get(y * N + x, gi[DB.BIOME[ALLB[b]].ground]))
 	var lk := n_lake.get_noise_2d(x, y); var dt := n_det.get_noise_2d(x, y)
 	if lk > LAKE[b] and pond_off[b] == 0: return gi.lava if b == 5 else gi.water
 	if b == 2 and dt > 0.4: return gi.sand
@@ -1742,6 +1754,15 @@ func _bake(k: Vector2i) -> void:
 						if g[(j + 1) * 18 + i + 1 + o] == rock: by_rock = true; break
 				if by_rock: img.blit_rect(layer_img[v], Rect2i(8 + i * 16, 8 + j * 16, 16, 16), Vector2i(i * 16, j * 16))
 	if ty0 < OH and not decals.is_empty(): _decals(img, tx0, ty0, g)
+	if ty0 < OH and not flats.is_empty():                             # 1.7.0: plowed furrows, painted into the ground itself
+		if flat_img == null:
+			flat_img = (load("res://assets/world/props.png") as Texture2D).get_image()
+			if flat_img.is_compressed(): flat_img.decompress()
+			flat_img.convert(Image.FORMAT_RGBA8)
+		for j in 16:
+			for i in range(-3, 16):
+				var fq := (ty0 + j) * N + tx0 + i
+				if tx0 + i >= 0 and flats.has(fq): var fm: Dictionary = DB.props[flats[fq]]; img.blend_rect(flat_img, Rect2i(int(fm.x), int(fm.y), int(fm.w), int(fm.h)), Vector2i(i * 16, j * 16))
 	if ty0 >= OH:                         # indoors, floors meet walls and carpets in straight lines
 		for j in 16:
 			for i in 16:
@@ -1810,9 +1831,10 @@ func _gen_props(k: Vector2i) -> Array:
 			if placed.has(i):                                           # set down by hand: always there, exactly there
 				if harvested.has(i) and int(harvested[i]) >= int(G.state.day): continue
 				var pm: Dictionary = DB.props[placed[i]]
-				var pp := {"id": placed[i], "tx": tx, "ty": ty, "hp": int(pm.hp), "alive": true, "node": null}; out.append(pp)
+				if seam_of.has(i) and int((seam_of[i] as Vector2i).y) > 0 and not seam_open(i): continue      # still under the rock: the piece before it has not been broken today
+				var pp := {"id": placed[i], "tx": tx, "ty": ty, "hp": 1 if garden_of.has(i) and int(pm.solid) == 0 else int(pm.hp), "alive": true, "node": null}; out.append(pp)
 				if int(pm.solid) == 1 and (pm.get("foot") == null or pm.harvest != null): solid[i] = solid[i] | 2
-				if pm.harvest != null: prop_at[i] = pp
+				if pm.harvest != null and not scenery.has(i): prop_at[i] = pp
 				continue
 			if ty < OH and cleared.has((ty / 2) * N + tx / 2): continue
 			if ty < OH and in_city(tx, ty): continue                       # nothing grows wild in town: its gardens are planted by hand
@@ -1831,6 +1853,7 @@ func _gen_props(k: Vector2i) -> Array:
 			if ty < OH and poi_tiles.has(ty / 5 * 100000 + tx / 5): continue
 			var d: Dictionary = DB.UNDERGROUND[b] if ty >= OH else DB.BIOME[b]
 			var table: Dictionary = d.props; var dens := float(d.density)
+			if ty < OH and dressed.has(b): continue                       # 1.7.0: everything here was put here
 			# 1.1.3: the open country has shape. Set pieces stand through it (Sights), with clear ground round each; and what grows by chance
 			# grows in stands and leaves glades: where grove() is high the trees stand thick, where it is low nothing stands that you
 			# cannot walk through.
@@ -1878,6 +1901,10 @@ func node_magic(i: int, id: String) -> int:
 	if not zone.is_empty() or i / N >= OH: return 0
 	var m: Dictionary = DB.props.get(id, {})
 	if m.get("harvest") == null or String(m.harvest) == "loot": return 0
+	if garden_of.has(i):                                               # 1.7.0: one plant in every ink garden is in bloom each day
+		var gt: Array = gardens[int(garden_of[i])].tiles; var hb := absi(hash([LAND_SEED, int(garden_of[i]), int(G.state.day), 41]))
+		if gt[hb % gt.size()] == i: return 2 if hb % 100 < 25 else 1
+		return 0
 	if magic_show: return 1 + absi(hash(i)) % 4                       # for looking at them: every one enchanted, the four rarities mixed
 	if float(absi(hash([LAND_SEED, i, int(G.state.day), 6151])) % 100000) / 100000.0 >= float(DB.NODE_ENCHANTED): return 0      # one in 100 is enchanted
 	return G.rare_split(float(absi(hash([LAND_SEED, i, int(G.state.day), 977])) % 100000) / 100000.0)                              # and that one rolls its rarity
@@ -1885,10 +1912,16 @@ func _spawn_prop(k: Vector2i, p: Dictionary) -> void:
 	var m: Dictionary = DB.props[p.id]
 	var s := Sprite2D.new(); s.texture = DB.prop_tex(p.id); s.centered = false; s.offset = Vector2(-int(m.w) / 2, -int(m.h) + 2)
 	s.position = Vector2(p.tx * T + 8, p.ty * T + 13)
+	if p.ty < OH and dressed.has(ALLB[biome[p.ty * N + p.tx]]) and not String(p.id).begins_with("hedge") and not String(p.id).begins_with("crop_") and p.id != "field_gate" and (int(m.solid) == 0 or String(p.id).begins_with("tree_")) and int(m.w) < 64:
+		var hj := absi(hash([p.tx, p.ty, 170])); s.position += Vector2(hj % 11 - 5, (hj / 11) % 9 - 4 if int(m.solid) == 0 else (hj / 11) % 5 - 2); s.flip_h = (hj / 101) % 2 == 0 and int(m.w) < 40      # 1.7.0: nothing that grows stands on a grid
 	if m.sway: s.material = sway_tall if int(m.h) >= 40 else sway_mat      # 0.92.0: a tree's crown moves, its trunk does not
 	ents.add_child(s); p.node = s; chunks[k].nodes.append(s)
 	if p.ty < OH and int(m.h) >= 15 and not (p.id in ["stairs", "vent", "prayer_flags", "rowboat", "driftwood"]): s.add_child(Atmosphere.shadow(s.texture, s.offset))      # whatever stands up throws a shadow
-	p["magic"] = node_magic(p.ty * N + p.tx, p.id) if m.harvest != null else 0
+	var idx: int = p.ty * N + p.tx
+	p["magic"] = node_magic(idx, p.id) if m.harvest != null and not scenery.has(idx) else 0
+	if m.harvest == "wood" and dressed.has(biome_at(s.position)) and p.ty < OH and not scenery.has(idx) and String(p.id).begins_with("tree_"):      # 1.7.0: a tree marked for felling: a pale cut in its bark
+		var bz := Sprite2D.new(); bz.texture = FxDraw.baked("blaze", 7, 8, _paint_blaze); bz.position = Vector2(0, -9); s.add_child(bz)
+	if String(p.id).begins_with("ore_"): s.add_child(SeamGlint.make(self, idx))
 	if int(p.magic) > 0:                                             # enchanted: a pool of light under it in its rarity's color, slowly breathing
 		var au := DB.aura_sprite(DB.AURA_COL[int(p.magic)], clampf(float(m.w) * 1.9, 38.0, 76.0), clampf(float(m.w) * 0.95, 19.0, 36.0)); au.position = Vector2(0, -2); au.z_index = 0; au.show_behind_parent = true; s.add_child(au)      # after the shadow, so the light lies on it
 		var tw := au.create_tween().set_loops(); tw.tween_property(au, "modulate:a", 0.62, 1.3).set_trans(Tween.TRANS_SINE); tw.tween_property(au, "modulate:a", 0.95, 1.3).set_trans(Tween.TRANS_SINE)
@@ -1901,6 +1934,51 @@ func _spawn_prop(k: Vector2i, p: Dictionary) -> void:
 		if kind == "": kind = Lighting.kind_for(String(p.id), warm)
 		var l := Lighting.spot(light_root, kind, s.position + Vector2(0, -up), 2.0 if p.id.begins_with("lm_") else 1.0)
 		chunks[k].nodes.append(l)
+
+static func _paint_blaze(img: Image) -> void:
+	var L := ["..ooo..", ".owwlo.", ".owllo.", "owwllo.", "owlloo.", ".owlo..", ".oolo..", "..oo..."]; var C := {"o": Color("4a2f1e"), "w": Color("fbe8bd"), "l": Color("e0b878")}
+	for y in L.size():
+		for x in String(L[y]).length(): if C.has(L[y][x]): img.set_pixel(x, y, C[L[y][x]])
+
+func seam_open(i: int) -> bool:
+	## Whether a piece of a seam lies uncovered: the one before it has been broken today.
+	var so: Vector2i = seam_of[i]; var before: int = seams[so.x][so.y - 1]
+	return harvested.has(before) and int(harvested[before]) >= int(G.state.day)
+
+func seam_next(i: int, shown := false) -> void:
+	## A piece of a seam is broken: the next one is laid bare, or, at the end, the pocket: the region's rare material and a last handful of ore.
+	var so: Vector2i = seam_of[i]; var run: Array = seams[so.x]; var pos := Vector2((i % N) * T + 8, (i / N) * T + 8)
+	if so.y + 1 >= run.size():
+		if shown: return
+		var rare: String = String(IslePlan.VEIN_ITEM[IslePlan.VEIN_REGION[region_here(pos)]]); var kind: String = String(DB.props[placed[i]].harvest)
+		drop_item(rare, pos + Vector2(0, 4), {}, true)
+		for k in 3: drop_item(kind, pos + Vector2(randf_range(-10, 10), randf_range(0, 8)), {}, true)
+		FxSheet.play(fx_root, "crit", pos + Vector2(0, -8), "magic_gold"); FxSheet.play(fx_root, "gleam", pos + Vector2(0, -12), "magic_gold", {"wait": 0.2}); number(pos, "Rich pocket", Color("ffe08a"), true); Sfx.play("reward", 0.7); return
+	var j: int = run[so.y + 1]
+	if harvested.has(j) and int(harvested[j]) >= int(G.state.day): return
+	var k := Vector2i((j % N) / 16, (j / N) / 16); var pm: Dictionary = DB.props[placed[j]]; var p := {"id": placed[j], "tx": j % N, "ty": j / N, "hp": int(pm.hp), "alive": true, "node": null}
+	if not chunk_props.has(k): return                                  # not made yet: it will be there when it is (_gen_props asks seam_open)
+	chunk_props[k].append(p); solid[j] = solid[j] | 2; prop_at[j] = p; var at := Vector2(p.tx * T + 8, p.ty * T + 8)
+	if chunks.has(k): _spawn_prop(k, p)
+	FxSheet.play(floor_fx, "dust_big", at + Vector2(0, 3), FxDraw.ground_ramp(self, at)); FxSheet.play(fx_root, "rubble", at, "stone", {"flip": j < i})
+
+static func tick_s() -> float: return Time.get_ticks_msec() / 1000.0
+func glinting(i: int) -> bool:
+	## An ore's crack catches the light for a moment every second and a half: strike it then and the blow bites deeper and shakes a piece loose.
+	return fposmod(tick_s() + float(absi(hash(i)) % 100) * 0.015, 1.5) < 0.5
+
+func site_done(st: Dictionary) -> float:
+	## How much of a gathering place has been taken today, 0 to 1. Its tiles are kept once found.
+	if not st.has("tiles"):
+		var L: Array = []; var tr: bool = String(st.kind) == "timber"
+		for y in range(int(st.ty) - 14, int(st.ty) + 15):
+			for x in range(int(st.tx) - 18, int(st.tx) + 19):
+				var i := y * N + x
+				if placed.has(i) and not scenery.has(i) and (String(placed[i]).begins_with("tree_") if tr else String(placed[i]) == String(st.id)): L.append(i)
+		st["tiles"] = L
+	var gone := 0
+	for i in st.tiles: if harvested.has(i) and int(harvested[i]) >= int(G.state.day): gone += 1
+	return gone / maxf(1.0, (st.tiles as Array).size())
 
 func _light(pos: Vector2, scale_: float, col: Color) -> PointLight2D:
 	## A real light: it gives things back their own colours in the dark, instead of laying a pale disc over them.
@@ -2033,6 +2111,8 @@ func _topple(p: Dictionary, tex: Texture2D, way: float, lf: String) -> void:
 func _damage_prop(i: int, p: Dictionary, shown := false) -> void:
 	## shown: another player struck it. It shakes and wears down here as it does for them; what falls from it falls in their game.
 	var m: Dictionary = DB.props[p.id]; var bite := 1 if shown else 1 + G.tool_grade()      # a better axe or pick takes more off with every blow
+	if not shown and String(p.id).begins_with("ore_") and glinting(i):    # 1.7.0: struck on the glint
+		bite += 2; var gp := Vector2(p.tx * T + 8, p.ty * T); drop_item(String(m.harvest), gp + Vector2(randf_range(-6, 6), 8), {}, true); FxSheet.play(fx_root, "gleam", gp, "magic_gold", {"fps": 30.0}); Sfx.play("glint", 0.8); hitstop(0.05, 1.5)
 	p.hp -= bite
 	if not shown:
 		for k_chop in bite: Net.chop(i)
@@ -2047,6 +2127,7 @@ func _damage_prop(i: int, p: Dictionary, shown := false) -> void:
 	if p.hp <= 0:
 		p.alive = false; prop_at.erase(i); solid[i] = solid[i] & ~2; harvested[i] = int(G.state.day)
 		if p.node and is_instance_valid(p.node): p.node.queue_free()
+		if seam_of.has(i): seam_next(i, shown)
 		if shown: return
 		if not G.state.has("cut"): G.state["cut"] = {}
 		G.state.cut[str(i)] = int(G.state.day)                         # kept with the shop, so it is gone for everyone until tomorrow
@@ -2056,6 +2137,9 @@ func _damage_prop(i: int, p: Dictionary, shown := false) -> void:
 			return
 		if kind == "loot":
 			drop_item("gold", pos, {"n": randi_range(1, 3) * level_at(pos)})
+			if kept.has(i):                                              # 1.7.0: a village's stores are worth breaking open: what its people have been hoarding
+				var rg := region_here(pos); var store: Array = ["wood", "stone", "fiber", String(DB.props[DB.ORE_NODE[rg]].harvest), String(DB.PIGMENT_TIER[mini(2, rg)][randi() % 4])]
+				for q in randi_range(2, 3): drop_item(store[randi() % store.size()], pos + Vector2(randf_range(-8, 8), randf_range(-2, 8)))
 			if randf() < 0.25: drop_item(["potion", "berries", "paper", "soot", "food", "dust"][randi() % 6], pos)
 			return
 		## 0.87.0: food you pick (a pumpkin, a mushroom, a handful of berries, an ear of wheat) is one of it: no more, and no tool shakes more loose; a tuft of grass gives one fiber.
@@ -2064,6 +2148,8 @@ func _damage_prop(i: int, p: Dictionary, shown := false) -> void:
 		var n := (1 if picked else (randi_range(1, 2) if kind in ["wood", "stone", "fiber"] else ((3 if randf() < 0.3 else 2) if DB.PIGMENT.has(kind) or lode else (2 if randf() < 0.3 else 1)))) * (2 if G.has_relic("autumn") else 1)      # an ink plant gives two or three
 		if not picked and (kind in ["wood", "stone", "fiber"] or DB.PIGMENT.has(kind)): n += (level_at(pos) - 1) / 3        # the further from home, the more there is in everything
 		if not picked and randf() < DB.TOOL_YIELD * G.tool_grade(): n += 1        # and a better axe or pick shakes one more piece loose now and then
+		if kind == "wood" and dressed.has(biome_at(pos)): n = n * 2 + 1       # 1.7.0: where only the marked trees are felled, each gives what two or three did
+		if garden_of.has(i): n = maxi(1, n - 1)                            # a garden has many plants in it
 		var mg := int(p.get("magic", 0))
 		if mg > 0:                                                         # an enchanted one gives several times as much (1.5.0: a tree too; there are no magic logs)
 			n *= int(DB.NODE_MORE[mg])

@@ -9530,7 +9530,7 @@ func _fxart92() -> void:
 	var n0_fx92: int = w.fx_root.get_child_count(); w.puff(p.position, 8, Color("ffe08a")); w.spray(p.position, Vector2.RIGHT, 9, Color.WHITE, 120.0); w.slashmark(p.position, Vector2.RIGHT, 22.0)
 	var stretched_fx92 := 0
 	for n in made_fx92 + w.fx_root.get_children().slice(n0_fx92):
-		if not n is FxBurst or n.scale != Vector2.ONE or n.rotation != 0.0: stretched_fx92 += 1
+		if not (n is FxBurst or n is FxSheet) or n.scale != Vector2.ONE or n.rotation != 0.0: stretched_fx92 += 1
 	var grew_fx92: int = w.fx_root.get_child_count() - n0_fx92      # counted at once: on a busy machine a short burst can be over before the next look
 	await wait(0.1)
 	check(stretched_fx92 == 0 and made_fx92[3].get_parent() == w.floor_fx and made_fx92[0].get_parent() == w.fx_root and grew_fx92 >= 3, "a ring, a sweep, a blow, dust, a glint, motes, sparks and the cut are each drawn in code at the size and angle they are shown, never a sprite stretched or turned; dust still lies on the ground")

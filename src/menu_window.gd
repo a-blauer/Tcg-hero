@@ -155,4 +155,4 @@ class MapLegend extends Control:
 
 var map_region := -2                # which map the Map page shows: -2 the place you are in, 0 to 3 a whole region
 var map_boss := ""                  # the zone whose boss you clicked
-var map_inks := false               # whether the zone map shows where ink plants grow
+var map_inks := true                # whether the zone map shows the places to gather

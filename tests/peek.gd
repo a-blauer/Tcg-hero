@@ -780,6 +780,17 @@ func _ready() -> void:
 			for k in 4: await wait(0.22); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/rt%d_%d.png" % [F, pg, k])
 			await wait(0.6)
 		print("RING170 done")
+	if only_has("walk170"):                                            # 1.7.0: a zone looked at from a list of places: --at=x:y,x:y in tiles of the zone (--zone=meadow)
+		var F := OS.get_environment("PEEK_DIR"); var zn := "meadow"; var ats := ""
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--zone="): zn = a.split("=")[1]
+			if a.begins_with("--at="): ats = a.split("=")[1]
+		w.leave(); w.arrive(zn); hud.visible = false; G.state.time = DB.DAY_LEN * 0.45; w.spawn_t = 99999.0; w.cam.position_smoothing_enabled = false; var n170 := 0
+		for q in ats.split(","):
+			var xy := q.split(":"); p.position = w._free_near(Vector2(float(xy[0]), float(xy[1]) + w.zone_y0(w.order.find(zn))) * 16.0); p.iframes = 99999.0; w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(0.9)
+			for cc in w.creatures: if is_instance_valid(cc): cc.queue_free()
+			w.creatures.clear(); await wait(0.2); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/w%d.png" % [F, n170]); n170 += 1
+		print("WALK done ", n170)
 	if only_has("fx170"):                                              # 1.7.0: the drawn effects in the world: every element's ground strike at two sizes, every kind of blow, hits, deaths, a level gained
 		var F := OS.get_environment("PEEK_DIR"); w.leave(); w.arrive("meadow"); var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 6.0)) * DB.TILE
 		p.position = home; w._limits(); hud.visible = false; G.state.time = DB.DAY_LEN * 0.45; w.spawn_t = 99999.0; await wait(0.6)

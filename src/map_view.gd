@@ -138,6 +138,20 @@ func _banner(q: Vector2, text: String) -> void:
 	taken.append(Rect2(q.x - hw - 9, y0 - 1, hw * 2 + 18, y1 - y0 + 6))
 	draw_string(f, Vector2(roundf(q.x - tw * 0.5), y1 - 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, INK)
 
+const SITE_PIX := {"seam": [".ooo..", "osllo.", "oslgoo", "ogllso", "oooooo"], "timber": [".oooo.", "olwwlo", "owoowo", "owoowo", "olwwlo", ".oooo."], "crop": ["..yo.", ".yyyo", "oyyyo", ".oyo.", "..bo.", "..bo."]}
+func _site(q: Vector2, st: Dictionary, gone: bool) -> void:
+	var k := String(st.kind)
+	if k == "garden":
+		if gone: draw_rect(Rect2(q - Vector2(3, 3), Vector2(6, 6)), Color(INK, 0.35), false, 1.0)
+		else: _spr("ink%d" % int(st.ink), q)
+		return
+	var tint: Color = {"ore_iron": Color("d08a5a"), "ore_coal": Color("3a3a44"), "ore_mithril": Color("8ccde0"), "ore_adamant": Color("7ac07a"), "ore_salt": Color("f6f4ee")}.get(String(st.id), Color("d08a5a"))
+	var C := {"o": INK, "s": Color("c8c4bc"), "l": Color("9a948c") if k == "seam" else Color("c08a50"), "g": tint, "w": Color("f0cf98"), "y": Color("f0c040"), "b": Color("a8782c")}; var P: Array = SITE_PIX[k]
+	for y in P.size():
+		for x in String(P[y]).length():
+			var ch: String = P[y][x]
+			if ch != "." and (not gone or ch == "o"): draw_rect(Rect2(q + Vector2(x - 3, y - 3), Vector2(1, 1)), Color(C[ch], 0.45 if gone else 1.0))
+
 func _spr(name: String, q: Vector2) -> void:
 	## 0.92.0: one of the map's marks (pixel art: art92_uiart_hud.py), centred on a point and set on whole pixels.
 	var t: AtlasTexture = UIKit.sprite("map_marks", name)
@@ -217,9 +231,9 @@ func _draw() -> void:
 	for ln in rr.lines:
 		if int(ln[2]) == 0: draw_line(ln[0], ln[1], Color("fbf1df"), 1.0)
 	if show_inks and region < 0:
-		for pt in world.pig_patches:
-			if not zones().has(String(pt.biome)): continue
-			_spr("ink%d" % int(pt.ink), _pt(Vector2(pt.tx, pt.ty)))
+		for st in world.sites:                                          # 1.7.0: every place to gather: ink gardens, ore seams, timber, crops. One you have cleared today is a faint outline until it grows back
+			if not zones().has(String(st.biome)) or hid.has(String(st.biome)): continue
+			_site(_pt(Vector2(st.tx, st.ty)).round(), st, world.site_done(st) > 0.7)
 	if region < 0: _banner(Vector2(f0.get_center().x, f0.position.y + 13), String(DB.BIOME[isle].name) if DB.BIOMES.has(isle) else String(world.isle_title(isle)))
 	elif region >= 0: _banner(Vector2(f0.get_center().x, f0.position.y + 13), String(DB.REGION[region]).trim_prefix("The "))
 	var pp := _pt((world.player.position if world.zone.is_empty() else world.return_pos) / DB.TILE)

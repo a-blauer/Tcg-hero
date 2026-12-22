@@ -45,7 +45,7 @@ static func build(win) -> void:
 		if mv.unfound_stations() > 0: lg.rows.insert(lg.rows.size() - 1, ["dock_far", "Station not found yet"])      # 0.91.0
 		if win.map_region < 0: lg.rows += [["goal", "Your task"], ["sight", "Places: %d of %d found" % [w.places_found(isle), w.places_in(isle)]]]      # 0.78.0: point at one for its name
 		if win.map_region < 0: lg.rows.append(["camp", "Outposts: %d of %d found" % [w.posts_found(isle), w.posts_in(isle)]])      # 0.97.0
-		if win.map_inks and win.map_region < 0: lg.rows.append(["inks", "Ink plants"])
+		if win.map_inks and win.map_region < 0: lg.rows.append(["inks", "Gathering"])
 	else: lg.rows.append(["dock", "Blimp dock"])
 	lg.cols = 1; lg.custom_minimum_size = Vector2(0, 15 * lg.rows.size() + 2); right.add_child(lg)
-	if DB.BIOMES.has(isle) and win.map_region < 0: right.add_child(UIKit.button("Ink plants: %s" % ("shown" if win.map_inks else "hidden"), func(): win.map_inks = not win.map_inks; Sfx.play("ui_click", 0.6); win.rebuild(), "Pill"))
+	if DB.BIOMES.has(isle) and win.map_region < 0: right.add_child(UIKit.button("Gathering: %s" % ("shown" if win.map_inks else "hidden"), func(): win.map_inks = not win.map_inks; Sfx.play("ui_click", 0.6); win.rebuild(), "Pill"))
