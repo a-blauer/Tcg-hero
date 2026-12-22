@@ -184,7 +184,7 @@ class Broodmother extends BossFight:
 	func setup() -> void: stand = 66.0; plant(3, 0.72, "web_frame", 11.0, 2, 0.5)
 	func lay(n: int) -> void:
 		for i in n:
-			var q := inner(c.position + Vector2.RIGHT.rotated(randf() * TAU) * randf_range(60.0, 110.0), 0.85); var born := clock; var egg = thing("cocoon_rack", q, 0.022, Callable(), "raise")
+			var q := inner(c.position + Vector2.RIGHT.rotated(randf() * TAU) * randf_range(60.0, 110.0), 0.85); var born := clock; var egg = thing("cocoon_rack", q, 0.009, Callable(), "raise")
 			egg.set_meta("hatch", born + 8.0)
 	func tock(_dt: float) -> void:
 		for e in things("cocoon_rack"):

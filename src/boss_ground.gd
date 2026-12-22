@@ -50,7 +50,7 @@ static func _surge(ci: RID, t: Dictionary, now: float) -> void:
 		var a := TAU * i / n; var gone := false
 		for g in t.gaps:
 			if absf(angle_difference(a, float(g[0]))) < float(g[1]): gone = true
-		if gone: continue
+		if gone or (t.has("home") and ((t.pos + Vector2(cos(a), sin(a)) * r - t.home) / t.half).length() > 0.98): continue
 		var d := Vector2(cos(a), sin(a)); var q: Vector2 = (t.pos + d * r).round(); var tall := 4.0 + 3.0 * absf(sin(i * 1.7 + now * 9.0))
 		FxDraw.px(ci, t.pos + d * (r - w), col(ramp, 1, 0.55), 2)                 # the ground it has just left
 		FxDraw.rect(ci, q.x - 2, q.y - tall, 5, tall + 1, col(ramp, 1)); FxDraw.rect(ci, q.x - 1, q.y - tall, 3, tall, col(ramp, 3)); FxDraw.px(ci, q + Vector2(0, -tall), col(ramp, 5))

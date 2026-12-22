@@ -248,7 +248,7 @@ func pool(pos: Vector2, r: float, life: float, look: String, mult := 0.35, slow 
 			if String(e.kind) == "pool": c.extra.erase(e); break
 func surge(pos: Vector2, speed: float, far: float, mult := 0.9, look := "earth", gaps := [], wide := 7.0) -> void:
 	## A ring that rolls out over the ground: go through a gap in it, or dash through it as it reaches you. gaps: [[angle, half its width], ...].
-	c.extra.append({"kind": "surge", "pos": pos, "r": 8.0, "v": speed * tempo, "far": far, "w": wide, "mult": mult, "look": look, "gaps": gaps, "t": 0.0, "dur": 99.0, "hit": []}); Sfx.play("boom", 0.4)
+	c.extra.append({"kind": "surge", "pos": pos, "r": 8.0, "v": speed * tempo, "far": far, "w": wide, "mult": mult, "look": look, "gaps": gaps, "t": 0.0, "dur": 99.0, "hit": [], "home": home, "half": Vector2(rx, ry)}); Sfx.play("boom", 0.4)
 func beam(pos: Vector2, dir: Vector2, far: float, wide: float, warm: float, life: float, spin := 0.0, mult := 0.8, look := "light", o := {}) -> Dictionary:
 	## A line of light, water or fire that stays, and may turn. Whatever stands in the arena stops it: stand behind something.
 	var e := {"kind": "beam", "pos": pos, "dir": dir, "len": far, "full": far, "w": wide, "warm": warm / tempo, "life": life, "spin": spin * tempo, "mult": mult, "look": look, "t": 0.0, "dur": 99.0}; e.merge(o); c.extra.append(e); return e

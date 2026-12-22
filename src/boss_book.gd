@@ -41,7 +41,7 @@ const ALL := {
 	"tundra_2": {"name": "Old Whitemane", "title": "The Avalanche", "at": "Old Frostmane", "sp": "foe_yeti", "rx": 190.0, "ry": 130.0, "cuts": [0.5], "el": "frost", "gives": ["model:card_cutter:5"], "how": "Hide from the avalanche behind the snowballs he throws."},
 	"tundra_3": {"name": "The Glacier Heart", "title": "Lord of the White North", "at": "", "cuts": [0.66, 0.33], "el": "frost", "gives": ["model:card_press:5", "gear:6", "master_press", "hero_statue"], "how": "Ice spires shield it. In the whiteout, run to it, not away."}}
 
-const HEALTH := [0.9, 1.2, 1.7]      # against DB.BOSS_HP: a chief, a great beast, the lord of a zone
+const HEALTH := [0.75, 1.0, 1.4]      # against DB.BOSS_HP: a chief, a great beast, the lord of a zone
 const BLOWS := [0.8, 0.9, 1.0]       # and against DB.BOSS_ATK
 static var _tags := {}
 static func page(id: String) -> Dictionary:
