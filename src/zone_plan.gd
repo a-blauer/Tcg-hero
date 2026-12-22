@@ -939,7 +939,7 @@ static func more_stations(w: World) -> void:
 		for f in Z.get("plan", []):
 			match String(f[0]):
 				"haunt": keep_off.append([Vector2(float(f[1]), float(f[2]) + y0), float(f[3]) + 14.0])
-				"rare": keep_off.append([Vector2(float(f[3]), float(f[4]) + y0), 16.0])
+				"rare": keep_off.append([Vector2(float(f[3]), float(f[4]) + y0), 19.0 if BossBook.lair(b, str(f[1])) != "" else 16.0])
 		for rc in w.village_rects: keep_off.append([(rc as Rect2).get_center(), (rc as Rect2).size.length() * 0.5 + 16.0])
 		for k in w.stations: keep_off.append([Vector2(w.stations[k]), 60.0])
 		# finding them walks the zone's ground, which takes a while: what was found is kept beside the roads in data/roads.json (--bake-roads),

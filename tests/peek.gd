@@ -804,10 +804,14 @@ func _ready() -> void:
 			var pg := BossBook.page(id); var z := String(pg.zone); w.leave(); w.arrive(z); w.spawn_t = 99999.0; G.state.time = DB.DAY_LEN * 0.45; var spot := Vector2.INF
 			for q in w.pois:
 				if String(q.get("biome", "")) != z: continue
-				if (int(pg.rank) == 3 and String(q.kind) == "arena") or (int(pg.rank) == 2 and String(q.kind) == "rare" and String(q.get("name", "")) == String(pg.at)): spot = Vector2(int(q.tx) * 16 + 8, int(q.ty) * 16 + 8)
+				if (int(pg.rank) == 3 and String(q.kind) == "arena") or (int(pg.rank) == 2 and String(q.kind) == "rare" and String(q.get("lair", "")) == String(pg.at)): spot = Vector2(int(q.tx) * 16 + 8, int(q.ty) * 16 + 8)
 				if int(pg.rank) == 1 and String(q.kind) == "outpost" and String(q.get("key", "")) == String(pg.at): spot = Vector2((int(q.tx) + int(q.chief[0])) * 16 + 8, (int(q.ty) + int(q.chief[1])) * 16 + 10)
 			if spot == Vector2.INF: spot = (Vector2(w.centers[z]) + Vector2(0.5, 6.0)) * 16.0; print("BOSS ", id, " has no ground of its own up here")
-			G.state.player.level = lv if lv > 0 else G.rec_level(G.level_of(z)) + 1; G.recalc(); p.hp = G.max_hp(); p.position = w._free_near(spot + Vector2(0, float(pg.get("ry", 136.0)) * 0.75)); w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(0.4)
+			G.state.player.level = lv if lv > 0 else G.rec_level(G.level_of(z)) + 1; var gr := clampi(int(floor(float(DB.ZONE_GRADE[G.zone_index(z)]) * (1.0 if int(pg.rank) == 3 else 0.92))), 1, 6)
+			G.add_weapon("sword", gr); G.state.player.weapon = "sword"; G.state.player.wlv["sword"] = 1 + mini(5, G.zone_index(z) / 2)
+			if not G.state.player.has("gear"): G.state.player["gear"] = []
+			for sl in DB.GEAR_SLOTS: G.state.player.gear.append("%s_%d" % [sl, gr]); G.equip("%s_%d" % [sl, gr])
+			G.recalc(); p.hp = G.max_hp(); p.position = w._free_near(spot + Vector2(0, float(pg.get("ry", 136.0)) * 0.75)); w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(0.4)
 			for cc in w.creatures: if is_instance_valid(cc): cc.queue_free()
 			w.creatures.clear(); w.boss = null
 			var bo = w.spawn_boss(String(DB.ISLE_BOSS[z]) if int(pg.rank) == 3 else String(pg.get("sp", G.zone_foe(z, "f2"))), G.level_of(z) + (2 if int(pg.rank) == 3 else 1), spot, BossBook.tag_of(id)); var bot := BossBot.new(); bot.w = w; bot.p = p; bot.c = bo; bot.was_hp = p.hp; p.set_physics_process(false); p.iframes = 0.0

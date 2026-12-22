@@ -2548,7 +2548,7 @@ func _poi_tick() -> void:
 		if p.kind == "pass" and p.get("shut", false) and (G.state.get("routes", []) as Array).has(String(p.biome)): pass_open(int(p.k), true)
 		if p.kind == "station" and d < 130.0 and not G.station_found(String(p.biome), int(p.get("si", 0))):
 			G.find_station(String(p.biome), int(p.get("si", 0))); G.news.emit("Blimp station found: %s." % String(p.get("name", "a blimp station")), "map"); Sfx.play("confirm", 0.7)
-		var beast := BossBook.lair(String(p.get("biome", "")), String(p.get("name", ""))) if p.kind == "rare" and zone.is_empty() else ""
+		var beast := BossBook.lair(String(p.get("biome", "")), String(p.get("lair", p.get("name", "")))) if p.kind == "rare" and zone.is_empty() else ""
 		if beast != "" and (not Net.on or Net.mine()):                   # 1.7.0: one of the great beasts, in its lair: there until it is beaten, back in three days
 			var bt := BossBook.tag_of(beast)
 			if d < 260.0 and not p.get("out", false) and poi_day(bt) + 3 <= int(G.state.day) and (boss == null or not is_instance_valid(boss)):

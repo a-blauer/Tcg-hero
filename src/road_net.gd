@@ -183,7 +183,7 @@ class Grid extends RefCounted:
 					var lm := String(w.placed.get((int(q.ty) - 2) * World.N + int(q.tx), ""))
 					if lm.begins_with("lm_"): _add(t + Vector2(0, 1), 1, String(q.name), "landmark", 3.0)      # in front of it
 					else: _add(t, 2, String(q.name), "sight", 8.0)
-				"rare": _add(t + Vector2(0, 3), 2, String(q.name), k, 4.0)
+				"rare": _add(t + Vector2(0, 11 if BossBook.lair(String(q.biome), String(q.get("lair", ""))) != "" else 3), 2, String(q.name), k, 4.0)
 				"statue": _add(t + Vector2(0, 2), 2, "an old statue", k, 3.0)
 				"spring": _add(t + Vector2(0, 2), 2, "a spring", k, 3.0)
 		var posts: Array = w.post_pois.filter(func(q): return String(q.biome) == b)

@@ -203,8 +203,10 @@ static func lay_feats(w: World, b: String, feats: Array, c: Vector2i, rng: Rando
 				"haunt":                                                # a hunting ground: [x, y, r, {what hunts here}]
 					var hd: Dictionary = (f[4] as Dictionary).duplicate(); var hp: Vector2i = at.call(f[1], f[2]); hd["pos"] = Vector2(hp.x * 16 + 8, hp.y * 16 + 8); hd["r"] = float(f[3]) * 16.0; hd["biome"] = b; w.haunts.append(hd)
 				"rare":                                                 # a named beast with a lair of its own: [name, species, x, y]
-					var rt: Vector2i = at.call(f[3], f[4]); w.plan_ell(rt, 5, 4, "land"); w.plan_clear(rt, 4, 3)
-					w.plan_pois.append({"kind": "rare", "tx": rt.x, "ty": rt.y, "biome": b, "slot": -1, "name": str(f[1]), "sp": str(f[2])})
+					var rt: Vector2i = at.call(f[3], f[4]); var great := BossBook.lair(b, str(f[1])) != ""
+					if great: _lair(w, b, rt)                                    # 1.7.0: a great beast's lair is a place to fight in
+					else: w.plan_ell(rt, 5, 4, "land"); w.plan_clear(rt, 4, 3)
+					w.plan_pois.append({"kind": "rare", "tx": rt.x, "ty": rt.y, "biome": b, "slot": -1, "name": str(f[1]) if not great else String(BossBook.ALL[BossBook.lair(b, str(f[1]))].name), "lair": str(f[1]), "sp": str(f[2])})
 				"cache":                                                # a chest hidden on purpose: [x, y, how good (1 to 3)]
 					var ct: Vector2i = at.call(f[1], f[2]); w.plan_clear(ct, 1, 1)
 					w.plan_pois.append({"kind": "chest", "tx": ct.x, "ty": ct.y, "biome": b, "slot": -1, "cache": int(f[3])})
@@ -421,29 +423,57 @@ static func _put_at(w: World, id: String, t: Vector2i, mode: int, second := fals
 	return true
 
 ## 0.68.0: what stands round each optional boss's ground: [floor, what rings it, what stands at the four corners, what lies about]. Each is its zone's own.
+## 1.7.0: the ground of each lord whose fight is out in the open, built by hand: the floor and the band round it, what stands about the ring by
+## turns, what rises behind the lord, the two that mark the way in, what lines the road up to it, and what lies about outside.
 const ARENAS := {
-	"meadow": ["soil", "hay_bale", "banner_meadow", ["barrel", "crate", "dummy"]], "forest": ["soil", "standing_stone", "skull_pole", ["glowshrooms", "stump", "fallen_log"]],
-	"coast": ["sand", "standing_stone", "banner_coast", ["bones", "barrel", "crate"]], "swamp": ["soil", "skull_pole", "banner_swamp", ["bones", "skull", "urn"]],
-	"steppe": ["soil", "standing_stone", "banner_steppe", ["bones", "skull", "hay_bale"]], "desert": ["sand", "standing_stone", "banner_desert", ["urn", "bones", "skull"]],
-	"volcanic": ["soil", "standing_stone", "banner_volcanic", ["bones", "skull", "urn"]], "crystal": ["soil", "standing_stone", "banner_crystal", ["urn", "crate", "bones"]]}
+	"meadow": {"floor": "soil", "band": "path", "ring": ["menhir0", "hedge1", "menhir1", "hedge2"], "back": "lm_moss_arch", "side": ["banner_meadow", "statue"], "gate": "banner_meadow", "way": ["lantern_post", "hedge0"], "bits": ["barrel", "crate", "bones", "stump"]},
+	"forest": {"floor": "soil", "band": "grass", "ring": ["standing_stone", "skull_pole", "menhir1", "tree_dead0"], "back": "lm_hollow_tree", "side": ["skull_pole", "menhir0"], "gate": "banner_forest", "way": ["skull_pole", "glowshrooms"], "bits": ["glowshrooms", "stump", "fallen_log", "bones"]},
+	"coast": {"floor": "sand", "band": "path", "ring": ["d_column", "rock_beach", "standing_stone", "d_column"], "back": "lm_shipwreck", "side": ["anchor", "banner_coast"], "gate": "banner_coast", "way": ["lantern_post", "anchor"], "bits": ["shell", "driftwood", "barrel", "crate"]},
+	"steppe": {"floor": "soil", "band": "path", "ring": ["pillar_steppe", "standing_stone", "menhir1", "standing_stone"], "back": "lm_storm_spire", "side": ["pillar_steppe", "banner_steppe"], "gate": "banner_steppe", "way": ["cairn", "pillar_steppe"], "bits": ["bones", "skull", "d_column_fallen", "hay_bale"]},
+	"desert": {"floor": "sand", "band": "path", "ring": ["pillar_desert", "standing_stone", "pillar_desert", "cactus"], "back": "lm_sand_head", "side": ["lm_obelisk_broken", "banner_desert"], "gate": "pillar_desert", "way": ["brazier", "pillar_desert"], "bits": ["urn", "bones", "skull", "d_column_fallen"]},
+	"volcanic": {"floor": "ruin_floor", "band": "soil", "ring": ["rock_obsidian", "brazier", "d_column", "rock_obsidian"], "back": "lm_obsidian_spire", "side": ["brazier", "banner_volcanic"], "gate": "banner_volcanic", "way": ["brazier", "chain_post"], "bits": ["vent", "bones", "skull", "urn"]},
+	"crystal": {"floor": "ruin_floor", "band": "path", "ring": ["crystal_p", "d_column", "crystal_c", "d_column"], "back": "lm_great_crystal", "side": ["crystal_heap", "banner_crystal"], "gate": "banner_crystal", "way": ["lamp", "crystal_c"], "bits": ["crystal_heap", "urn", "d_column_fallen", "rock_glim"]},
+	"fungal": {"floor": "soil", "band": "grass", "ring": ["shroom_lamp", "standing_stone", "glowshrooms", "menhir1"], "back": "lm_giant_cap", "side": ["shroom_lamp", "banner_fungal"], "gate": "banner_fungal", "way": ["shroom_lamp", "glowshrooms"], "bits": ["mushrooms", "glowshrooms", "bones", "stump"]}}
 static func _arena(w: World, b: String, c: Vector2i, t: Vector2i) -> void:
-	## An optional boss's own ground: an open ring floored like its zone, stones or stakes round it with gaps to walk through, its banners at the corners,
-	## lights between, and a path in from the south. Nothing stands inside the ring: the fight has the whole floor.
-	var A: Array = ARENAS.get(b, ["soil", "standing_stone", "banner_" + b, ["bones"]]); var rx := 14; var ry := 10
-	w.plan_ell(t, rx + 4, ry + 4, "land"); w.plan_ell(t, rx, ry, String(A[0])); w.plan_clear(t, rx + 4, ry + 4)
-	var light := "brazier" if b in ["volcanic", "desert", "steppe", "swamp"] else ("lamp" if b == "crystal" else "lantern_post")
-	for i in 16:
-		var a := TAU * i / 16.0; var q := t + Vector2i(roundi(cos(a) * (rx + 1)), roundi(sin(a) * (ry + 1)))
-		if absf(angle_difference(a, PI * 0.5)) < 0.3: continue                  # the way in, from the south
-		_put(w, light if i % 4 == 2 else String(A[1]), q, 2)
+	## An optional boss's own ground: an oval floor with a trodden band about it, stones and columns round it with gaps to walk through, something great
+	## standing behind, and a road in from the south between two rows of lights. Nothing stands inside: what the fight needs, it brings.
+	var A: Dictionary = ARENAS.get(b, ARENAS["meadow"]); var rx := 14; var ry := 10
+	w.plan_ell(t, rx + 6, ry + 6, "land"); w.plan_clear(t, rx + 6, ry + 6)
+	if String(A.band) != "grass": w.plan_ell(t, rx + 1, ry + 1, String(A.band))
+	w.plan_ell(t, rx - 1, ry - 1, String(A.floor))
+	var ring: Array = A.ring
+	for i in 20:
+		var a := TAU * (i + 0.5) / 20.0; var q := t + Vector2i(roundi(cos(a) * (rx + 2)), roundi(sin(a) * (ry + 2)))
+		if absf(angle_difference(a, PI * 0.5)) < 0.32 or absf(angle_difference(a, -PI * 0.5)) < 0.42: continue      # the way in, from the south; and room for what stands at the back
+		_put(w, String(ring[i % ring.size()]), q, 2)
+	_put(w, String(A.back), t + Vector2i(0, -ry - 2), 2)
 	for sx in [-1, 1]:
-		for sy in [-1, 1]: _put(w, String(A[2]), t + Vector2i(sx * (rx - 1), sy * (ry - 1)) , 2)
-	var bits: Array = A[3]
-	for i in bits.size() * 2: _put(w, String(bits[i % bits.size()]), t + Vector2i(roundi(cos(i * 1.9 + 0.4) * (rx + 3)), roundi(sin(i * 1.9 + 0.4) * (ry + 3))), 1)
+		_put(w, String(A.side[0]), t + Vector2i(sx * 6, -ry - 2), 2); _put(w, String(A.side[1]), t + Vector2i(sx * 9, -ry - 1), 2)
+		_put(w, String(A.gate), t + Vector2i(sx * 4, ry + 1), 2)
+		for k in 3: _put(w, String(A.way[k % 2]), t + Vector2i(sx * 3, ry + 3 + k * 2), 2)
+	var bits: Array = A.bits
+	for i in bits.size() * 3: _put(w, String(bits[i % bits.size()]), t + Vector2i(roundi(cos(i * 1.9 + 0.4) * (rx + 4)), roundi(sin(i * 1.9 + 0.4) * (ry + 4))), 1)
 	var gate := Vector2(t) + Vector2(0, ry + 2)
 	w.plan_seg(Vector2(t) + Vector2(0, ry - 1), gate, 1.3, "road", true, 1)      # 0.88.0: the road on from the gate is RoadNet's
 	w.plan_pois.append({"kind": "hold", "tx": t.x, "ty": t.y + ry + 3, "biome": b, "slot": -1, "big": true, "name": String(DB.ISLE_BOSS_NAME[b]) + "'s ground", "arena": true})
 	w.plan_pois.append({"kind": "arena", "tx": t.x, "ty": t.y, "biome": b, "slot": -1, "name": String(DB.ISLE_BOSS_NAME[b])})
+
+## 1.7.0: the lairs of the twelve great beasts (BossBook): the floor, what stands round it and what it has left lying about.
+const LAIRS := {
+	"meadow": ["soil", ["rock_stone", "tree_oak0", "hedge0", "rock_moss"], ["bones", "stump", "fallen_log"]], "forest": ["soil", ["web_frame", "tree_dead0", "cocoon_rack", "tree_darkoak0"], ["bones", "silk_spools", "skull"]],
+	"autumn": ["soil", ["scarecrow_post", "tree_dead0", "crow_perch", "stook"], ["pumpkin", "bones", "d_sacks"]], "coast": ["sand", ["rock_beach", "d_netrack", "rock_beach", "anchor"], ["shell", "bones", "driftwood", "barrel"]],
+	"swamp": ["soil", ["tree_dead0", "reeds", "rock_mud", "rowboat"], ["bones", "skull", "barrel"]], "fungal": ["soil", ["shroom_lamp", "rock_moss", "glowshrooms", "stump"], ["mushrooms", "bones", "glowshrooms"]],
+	"steppe": ["soil", ["rock_stone", "bone_pile", "skull_pole", "cairn"], ["bones", "skull", "bone_pile"]], "desert": ["sand", ["pillar_desert", "cactus", "rock_sand", "d_column"], ["urn", "bones", "d_column_fallen"]],
+	"barrens": ["soil", ["grave0", "bone_pile", "grave1", "lm_bone_ribs"], ["bones", "skull", "bone_pile"]], "volcanic": ["soil", ["slag_heap", "rock_ash", "vent", "rock_obsidian"], ["slag_heap", "bones", "vent"]],
+	"crystal": ["soil", ["crystal_c", "rock_glim", "crystal_p", "crystal_heap"], ["crystal_heap", "bones", "rock_glim"]], "tundra": ["path", ["rock_snow", "icespike", "cairn", "rock_snow"], ["bones", "bone_pile", "skull"]]}
+static func _lair(w: World, b: String, t: Vector2i) -> void:
+	var A: Array = LAIRS[b]; var rx := 13; var ry := 9; w.plan_ell(t, rx + 3, ry + 3, "land"); w.plan_clear(t, rx + 3, ry + 3); w.plan_ell(t + Vector2i(1, 0), rx - 2, ry - 2, String(A[0])); w.plan_ell(t + Vector2i(-3, 1), rx - 4, ry - 3, String(A[0]))
+	var ring: Array = A[1]
+	for i in 15:
+		var a := TAU * i / 15.0; if absf(angle_difference(a, PI * 0.5)) < 0.35 or i % 5 == 4: continue
+		_put(w, String(ring[i % ring.size()]), t + Vector2i(roundi(cos(a) * (rx + 1)), roundi(sin(a) * (ry + 1))), 2)
+	var bits: Array = A[2]
+	for i in 7: _put(w, String(bits[i % bits.size()]), t + Vector2i(roundi(cos(i * 2.4 + 0.7) * (rx + 2)), roundi(sin(i * 2.4 + 0.7) * (ry + 2))), 1)
 
 static func _camp(w: World, b: String, c: Vector2i, t: Vector2i) -> void:
 	## The camp of a zone's folk, and the one way underground on its island. The mouth of their dungeon stands at the back; a palisade rings the camp, open only to the

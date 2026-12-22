@@ -121,14 +121,14 @@ class SlimeKing extends BossFight:
 		end(6.6, 2.4)
 	func land(p: Vector2) -> void: hide(false); c.position = p; c.spr.position.y = 0.0; w.shake = 7.0; pool(p, 30.0, 8.0, "slime", 0.25, 1.2); var a := randf() * TAU; surge(p, 110.0, 230.0, 0.8, "slime", [[a, 0.5], [a + TAU / 3.0, 0.5], [a + TAU * 2.0 / 3.0, 0.5]])
 	func roused(ph: int) -> void:
-		at(1.5, func(): split(2 + ph))
+		at(1.5, func(): split(1 + ph))
 	func split(n: int) -> void:
 		## He comes apart. Each heir that dies takes a piece of him with it; each that is left after a while goes back and mends him.
 		start("split"); hide(true); heirs.clear(); still = true
 		for i in n:
 			var h = w.spawn_creature({"sp": "gloom_slime", "v": 1, "mods": ["giant"], "lvl": int(c.inst.lvl)}, inner(c.position + Vector2.RIGHT.rotated(i * TAU / n) * 62.0, 0.8))
 			h.aggro = true; h.kit_owner = c; h.max_hp = c.max_hp * 0.055; h.hp = h.max_hp; heirs.append(h); guests.append(h)
-		for i in 7: at(2.0 + i * 2.0, func(): if not heirs.is_empty(): for k in 2 + phase: mark(yp(0.3 * k) + Vector2(randf_range(-30, 30), randf_range(-24, 24)) * k, 20.0, 0.9, 0.8, {"wait": k * 0.2}))
+		for i in 6: at(2.4 + i * 2.4, func(): if not heirs.is_empty(): for k in phase: mark(yp(0.3 * k) + Vector2(randf_range(-30, 30), randf_range(-24, 24)) * k, 20.0, 0.9, 0.8, {"wait": k * 0.2}))
 		at(16.0, func(): merge())
 	func merge() -> void:
 		still = false; heirs = heirs.filter(func(h): return is_instance_valid(h) and h.state != h.S_DEAD); var mid := home
@@ -153,10 +153,10 @@ class Briarback extends BossFight:
 	func tock(dt: float) -> void:
 		beat -= dt
 		if beat <= 0.0:
-			beat = 9.0
+			beat = 11.0
 			for d in things("war_drum"):
 				w.fx("ring", 5, d.position + Vector2(0, -20), 0, Color("ff9a4a"), 16.0, 2.0); Sfx.play("thud", 0.8)
-			if not things("war_drum").is_empty(): call_in(G.zone_foe("forest", "f1"), 1 if phase == 1 else 2, 4)
+			if not things("war_drum").is_empty(): call_in(G.zone_foe("forest", "f1"), 1 if phase == 1 else 2, 5 if phase == 2 else 4)
 	func roused(_ph: int) -> void: at(1.4, func(): if things("war_drum").is_empty(): drums())
 	func next() -> void:
 		match turn(["whirl", "leap", "hedge", "whirl", "leap"] if phase == 1 else ["leap", "whirl", "hedge", "leap", "hedge"]):

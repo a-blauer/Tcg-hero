@@ -61,4 +61,4 @@ func tick(dt: float) -> void:
 		dash_cd = 1.0; var dd := best if best.length() > 0.1 else Vector2.RIGHT; p.position = w.slide(p.position, dd * 50.0, 4.0); p.iframes = maxf(p.iframes, 0.22)
 	if swing <= 0.0 and gap < reach + 4.0 and danger(p.position, 0.2) < 1.0 and (mark == c and c.away_t <= 0.0 or mark != c): swing = 0.42; mark.take_hit(G.weapon_damage(), want.normalized() * 60.0, false, "")
 
-func words() -> String: return "%.0fs, hit %d times for %d%% of its health in all, open %.0fs, dazed %.0fs, phases at %s, moves %s, hit by %s" % [t, hits, int(100.0 * hurt_total / G.max_hp()), open_s, daze_s, str(phases), str(moves), str(by)]
+func words() -> String: return "hero lv %d dmg %.0f hp %.0f def %.0f: " % [int(G.state.player.level), G.weapon_damage(), G.max_hp(), G.bonus.def] + "%.0fs, hit %d times for %d%% of its health in all, open %.0fs, dazed %.0fs, phases at %s, moves %s, hit by %s" % [t, hits, int(100.0 * hurt_total / G.max_hp()), open_s, daze_s, str(phases), str(moves), str(by)]

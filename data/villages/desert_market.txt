@@ -68,21 +68,21 @@ ground
 |    ..,,,,,,,,,,,,ooooooooooooooooooooooooooooo,,,,,,,,,,,...   |
 |   ...,,,,,,,,,,,,ooooooooooooooooooooooooooooo,,,,,,,,,,,...   |
 |   ...,,,,,,,,,,,,ooooooooooooooooooooooooooooo,,,,,,,,,,,...   |
-|   .::::::::::::::ooooooooooooooooooooooooooooo::::::::::::::   |
-|   ...,,,,,..,,,,,ooooooooooooooooooooooooooooo.,,,,,,,.,,...   |
-|   ...,,,,,,..,,,,ooooooooooooooooooooooooooooo.,,,,,,,......   |
-|    ..,,,,,,...,,,ooooooooooooooooooooooooooooo,,,,,,,,,.....   |
-|    ..,,,,,,,...,,ooooooooooooooooooooooooooooo,,,,,,,,,,....   |
-|    ..,,,,,,,,...,ooooooooooooooooooooooooooooo,,,,,,,,,,,...   |
-|    ..,,,,,,,,,,.,ooooooooooooooooooooooooooooo,,,,,,,,,,,...   |
-|    ..,,,,,,,,,,,,oooooooooooooo:oooooooooooooo,,,,,,,,,,,...   |
-|   ...,,,,,,,,,,,,,,,,,,,,,,,,,:::,,,,,,,,,,,,,,,,,,,,.,,,...   |
-|   ...,,,,,,,,,,,,,,,,,,,,,,,,,:::,,,..,,,,,,,,,,,,,,,...,...   |
-|   ...,,,,,....,,,,,,,,,,,,,,,,:::,,,...,,,,,,,,,,,,,.........  |
-|  ....,,,,,.....,,,,,,,,,,,,,..:::,,,....,,,,,,,,,,,,.........  |
-|  ....,,,,......,,,,,,,,,,,,,..:::,,,,....,,,,,,,,............  |
-|  ....,,,,.......,,,,,,,,......:::,,,,,...,,,,,,,.............  |
-|  ....,..........,,,,,,,.......:::.,,,,,,..,,,,,,........,....  |
+|   .::::::::::::::oooooooooooooooooooooooooo:::::::::::::::::   |
+|   ...,,,,,..,,,,,oooooooooooooooooooooooo::::,,,,,,,::::,...   |
+|   ...,,,,,,..,,,,ooooooooooooooooooooooo:::,,sssssss,,:::...   |
+|    ..,,,,,,...,,,oooooooooooooooooooooo::,,sssssssssss,,::..   |
+|    ..,,,,,,,...,,ooooooooooooooooooooo::,,sssssssssssss,,::.   |
+|    ..,,,,,,,,...,oooooooooooooooooooo:::,sssssssssssssss,:::   |
+|    ..,,,,,,,,,,.,oooooooooooooooooooo::,sssssssssssssssss,::   |
+|    ..,,,,,,,,,,,,oooooooooooooo:ooooo::,sssssssssssssssss,::   |
+|   ...,,,,,,,,,,,,,,,,,,,,,,,,,:::,,,,::,sssssssssssssssss,::   |
+|   ...,,,,,,,,,,,,,,,,,,,,,,,,,:::,,,.:::,sssssssssssssss,:::   |
+|   ...,,,,,....,,,,,,,,,,,,,,,,:::,,,..::,,sssssssssssss,,::..  |
+|  ....,,,,,.....,,,,,,,,,,,,,..:::,,,...::,,sssssssssss,,::...  |
+|  ....,,,,......,,,,,,,,,,,,,..:::,,,,...:::,,sssssss,,:::....  |
+|  ....,,,,.......,,,,,,,,......:::,,,,,...::::,,,,,,,::::.....  |
+|  ....,..........,,,,,,,.......:::.,,,,,,..,:::::::::::..,....  |
 |  .............................:::............................  |
 |   ............................:::............................  |
 |   ......     .................:::.............     ..........  |
@@ -105,7 +105,7 @@ things
 |   A                    g            C  g                     F |
 |         a                 u         u                   P    F |
 |                            s       s                         F |
-|               H                B                 x           F |
+|               H                                  x           F |
 |                                                              F |
 |        g                                               g     F |
 |                  k                           k               F |
@@ -116,20 +116,20 @@ things
 |                             7     8                          F |
 |              g       g                   g       g           F |
 |      5             %           w           %             5   F |
-|                         g             g                      F |
+|                         g             gI                 I   F |
 |                             8     7                          F |
 |                                                              F |
-|                     6    6           6    6                  F |
-|          R                  ζ                        R       F |
+|                     6    6           6                       F |
+|          R                  ζ                                F |
 |                                   g                          F |
-|                   b    7               7    b                F |
+|                   b    7                        B            F |
 |    Z           g            η     η                          F |
-|                                                g           Z F |
+|                                                            Z F |
 |              p                                               F |
 |                             δ     δ                          F |
 |                                                              F |
-|                                                              F |
-|        N           R         s   sζ        R           N     F |
+|                                        I                 I   F |
+|        N           R         s   sζ                    N     F |
 |                       j     j                                F |
 |                          J                                   F |
 |            M                  s s                M           F |

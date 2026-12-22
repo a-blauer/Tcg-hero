@@ -56,21 +56,21 @@ ground
 |  ..ss~~ssoooooooooooooooooooooooooooooooos~~~~~~~~~~~~~~~~ |
 |  ..ss~~ssooooooooooooooooooooooooooooooooss~~~~~~~~~~~~~~~~|
 |  .sss~~ssooooooooooooooooooooooooooooooooss~~~~~~~~~~~~~~~~|
-|  .ss~~~ssooooooooooooooooooooooooooooooooss~~~~~~~.~~~~~~~~|
-|  .ss~~~ssooooooooooooooooooooooooooooooooss~~~sssss~   ~~~ |
-|   ss~~~ssooooooooooooooooooooooooooooooooss~~~sssss~       |
-|   ss~~~ssooooooooooooooooooooooooooooooooss~~~ssss~~       |
-|   ss~~~ssooooooooooooooooooooooooooooooooss~~~ssss~        |
-|   ss~~~ssooooooooooooooooooooooooooooooooss~~~ssss~        |
-|   ss~~~ssooooooooooooooooooooooooooooooooss~~~ssss         |
-|   ss~~~ssooooooooooooooooooooooooooooooooss~~~ssss         |
-|   ss~~~ssooooooooooooooooooooooooooooooooss~~~sss          |
-|   ss~~~ssooooooooooooooooooooooooooooooooss~~~sss          |
-|   ss~~~ssooooooooooooooooooooooooooo~~~~oss~~~sss          |
-|   .s~~~ssooooooooooooooooooooooooo~~~~~~~~~~~~ss           |
-|   .s~~~ssooooooooooooooooooooooooo~~~~~~~~~~~~ss           |
-|   .s~~~ssoooooooooooooooooooooooo~~~~~~~~~~~~~s            |
-|   ..~~~ssooooooooooooooooooooooooo~~~~~~~~~~~~s            |
+|  .ss~~~ssooooooooo:::::::::::ooooooooooooss~~~~~~~.~~~~~~~~|
+|  .ss~~~ssooooooo::::,,,,,,,::::ooooooooooss~~~sssss~   ~~~ |
+|   ss~~~ssoooooo:::,,sssssss,,:::oooooooooss~~~sssss~       |
+|   ss~~~ssooooo::,,sssssssssss,,::ooooooooss~~~ssss~~       |
+|   ss~~~ssoooo::,,sssssssssssss,,::oooooooss~~~ssss~        |
+|   ss~~~ssooo:::,sssssssssssssss,:::ooooooss~~~ssss~        |
+|   ss~~~ssooo::,sssssssssssssssss,::ooooooss~~~ssss         |
+|   ss~~~ssooo::,sssssssssssssssss,::ooooooss~~~ssss         |
+|   ss~~~ssooo::,sssssssssssssssss,::ooooooss~~~sss          |
+|   ss~~~ssooo:::,sssssssssssssss,:::ooooooss~~~sss          |
+|   ss~~~ssoooo::,,sssssssssssss,,::oo~~~~oss~~~sss          |
+|   .s~~~ssooooo::,,sssssssssss,,::o~~~~~~~~~~~~ss           |
+|   .s~~~ssoooooo:::,,sssssss,,:::oo~~~~~~~~~~~~ss           |
+|   .s~~~ssooooooo::::,,,,,,,::::oo~~~~~~~~~~~~~s            |
+|   ..~~~ssooooooooo:::::::::::ooooo~~~~~~~~~~~~s            |
 |   ..~~~ssooooooooooooooooooooooooo~~~~~~~~~~~~             |
 |   ..~~~~sssssssssssssssss::sssssssss~~~~~~~~~~             |
 |    ..~~~~sssssssssssssss::::ssssssss~~~~~~~~~              |
@@ -100,21 +100,21 @@ things
 |             7      g      L                                |
 |                                C                           |
 |                      u         u      g                    |
-|        V     j     j      B         H     V                |
+|        V     j     j                H     V                |
 |          g      J                                          |
-|                                    g             v         |
-|               j   j      I                                 |
-|  a     V    N                   b      9  V                |
+|               I                 I  g             v         |
+|               j                                            |
+|  a     V    N                          9  V                |
 |                                   b              A         |
-|                      e   O   e     8                       |
-|               g                                            |
-|        V  5                  g            V                |
-|                 N     g           g x                      |
-|                                p                           |
-|          g            k                                    |
-|        V    N                    x                         |
-|                       ζ   + Y    M                         |
-|           9       R            x                           |
+|                                    8                       |
+|                                                            |
+|        V  5            B                  V                |
+|                                   g x                      |
+|                                                            |
+|          g                                                 |
+|        V    N                                              |
+|                                  M                         |
+|           9   I                xI                          |
 |              M                                             |
 |        V       g      η s  s            @                  |
 |                                                            |
