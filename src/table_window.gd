@@ -11,7 +11,6 @@ func _init(h, player: Dictionary) -> void:
 func why_not() -> String:
 	## Why you cannot sit down right now, or "".
 	if G.funds() < Coin.q(int(p.stake)): return "You need %s gold to buy in." % Coin.s(int(p.stake))
-	if G.deck_count() < 4: return "Put at least four creature cards in your deck first (%s)." % G.key_name("cards")
 	return ""
 
 func refresh() -> void:
@@ -29,13 +28,16 @@ func refresh() -> void:
 	var m: Dictionary = DB.RING_MASTERS.get(String(p.name), {})
 	v.add_child(UIKit.label(("Builds %s." % String(Ring.STYLE[m.style].words)) if not m.is_empty() else ("Plays a %s deck." % String(DB.BIOME[String(p.island)].name)), "CaptionLight", true))
 	var stakes := UIKit.card(2); body.add_child(stakes[0])
-	stakes[1].add_child(_line("Your buy-in", int(p.stake))); stakes[1].add_child(_line("The winner takes", int(p.stake) * 2))
+	if int(p.stake) == 0: stakes[1].add_child(UIKit.label("Your first game is free. They will show you how it goes.", "", true))
+	else: stakes[1].add_child(_line("Your buy-in", int(p.stake))); stakes[1].add_child(_line("The winner takes", int(p.stake) * 2))
+	var lent: int = G.house_lends()                                    # 1.8.0: nobody is turned away for want of cards
+	if lent > 0: body.add_child(UIKit.note("Your deck has %d cards. The house lends you %d plain ones to fill it." % [Ring.DECK - lent, lent] if lent < Ring.DECK else "The house lends you a deck of 20 plain cards.", "Soft"))
 	if DB.REGULARS.any(func(rg): return String(rg[0]) == String(p.name)) and not G.tavern_beaten().has(String(p.name)):
 		body.add_child(UIKit.note("Beat them once and you also win a card from their deck.", "Soft"))
 	var why := why_not()
 	if why != "": body.add_child(UIKit.note(why, "Warn"))
 	var f := footer(); f.add_child(UIKit.button("Leave", func(): hud.close_window(), "Ghost")); f.add_child(UIKit.spacer())
-	var pb := UIKit.button("Play for %s gold" % Coin.s(int(p.stake)), play, "GoldButton"); pb.disabled = why != ""; pb.tooltip_text = why if why != "" else "Both buy-ins go on the table. Win and you take them both; a draw gives yours back."; f.add_child(pb)
+	var pb := UIKit.button("Play" if int(p.stake) == 0 else "Play for %s gold" % Coin.s(int(p.stake)), play, "GoldButton"); pb.disabled = why != ""; pb.tooltip_text = why if why != "" else ("Nothing to lose." if int(p.stake) == 0 else "Both buy-ins go on the table. Win and you take them both; a draw gives yours back."); f.add_child(pb)
 
 func _line(what: String, n: int) -> HBoxContainer:
 	var h := UIKit.hbox(4); h.add_child(UIKit.label(what, "Soft")); h.add_child(UIKit.spacer()); h.add_child(UIKit.icon_rect("gold")); h.add_child(UIKit.label(Coin.s(n), "Strong")); return h

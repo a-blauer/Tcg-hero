@@ -162,6 +162,7 @@ func _arrange() -> void:
 	var pl := UIKit.label("Paint", "Soft"); pl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; f.add_child(pl); f.add_child(sw)
 
 # ------------------------------------------------------------------ the shops of the city
+static func _soften(s: String) -> String: return s.left(1).to_lower() + s.substr(1)      # 1.8.0: only the first letter: the names in it keep their capitals
 static func keeper_face(sh: Dictionary, _px := 4) -> TextureRect:
 	## The shopkeeper's portrait: head and shoulders, at its own size.
 	var t := TextureRect.new(); t.texture = DB.portrait(String(sh.actor)); t.custom_minimum_size = Vector2(64, 64); t.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
@@ -558,7 +559,7 @@ func _hall_line(r: VBoxContainer) -> void:
 	r.add_child(UIKit.fill(list))
 	var later := []
 	for pair in [["grading_desk", "grading"], ["pack_sealer", "sealing packs"]]:
-		later.append("%s (%s)" % [pair[1], "yours" if G.has_building(pair[0]) else ("ready to build" if G.build_lock(pair[0]) == "" else G.build_lock(pair[0]).to_lower())])
+		later.append("%s (%s)" % [pair[1], "yours" if G.has_building(pair[0]) else ("ready to build" if G.build_lock(pair[0]) == "" else _soften(G.build_lock(pair[0])))])
 	r.add_child(UIKit.note("Later, from boss plans: %s." % ", ".join(later)))
 
 func _hall_projects(r: VBoxContainer) -> void:

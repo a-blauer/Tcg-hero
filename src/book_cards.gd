@@ -119,6 +119,7 @@ static func _box(win, st: Control) -> void:
 	var l1 := UIKit.label("Your deck", "Strong"); l1.add_theme_font_size_override("font_size", 15); win.put(l1, Vector2(526, 31), Vector2(98, 16))
 	var l2 := UIKit.label("%d of %d cards" % [n, size], "Caption" if n == size else "Warn"); l2.add_theme_font_size_override("font_size", 12); win.put(l2, Vector2(526, 45), Vector2(98, 14))
 	var tip := "%d creatures, %d spells. Strength %d.\n%s\nThe first eight creatures lend you these. Three from one zone give Kinship." % [G.deck_count(), G.spell_deck().size(), Ring.deck_power(G.ring_deck()), win._bonus_text()]
+	if n < size: tip += "\nAt the tables, the house fills the %d empty places with plain cards. Tournaments want 20 of your own." % (size - n)
 	for l in [l1, l2]: l.tooltip_text = tip; l.mouse_filter = Control.MOUSE_FILTER_STOP
 	var held = _held(win)
 	if held != null: return

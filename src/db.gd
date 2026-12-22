@@ -649,7 +649,7 @@ const TRADERS := {"meadow": ["Hesper Vane", "Fresh faces and fresh cards. Sit, s
 const MENTOR := {
 	"What should I do next?": "",
 	"Where do cards come from?": "Enemies drop sealed essence. Imbue paper with it at the Imbuing Altar in your back room, print the proof at the Card Press, then cut it at the Card Cutter. Staff on Card Production print and cut, and reprint your best sellers, but only you imbue.",
-	"What is in a sealed essence?": "A creature from the zone it came from. Its name is the lowest rarity it can be. Leaders and bosses carry better.",
+	"What is in a sealed essence?": "Any creature from any zone you have visited. Its name is the lowest rarity it can be. Leaders and bosses carry better. Harder zones drop it more often.",
 	"What about the creatures themselves?": "They drop essence too, but less often than enemies.",
 	"How is the shop laid out?": "Front room: counter, cases and anything customers use. Back room (Staff door): stations and stock. The build menu shows where each fixture goes.",
 	"How does the shop sell?": "Flip the door sign to OPEN. Customers pick a card from a Display Case and bring it to the counter. Serve them there, or hire a clerk (H, Staff). A better shop draws more customers.",
@@ -659,7 +659,7 @@ const MENTOR := {
 const CITY := "Inkhaven"            # the name of the home town, used everywhere it is shown
 const INTRO := ["Your grandmother ran a card stall in " + CITY + ". Every card held a creature she had rescued.",
 	"Goblins and worse hunt the creatures now, for their essence. Essence makes cards.",
-	"She left you the stall, a sword and a blimp ticket. The back room is empty.",
+	"She left you the stall, a sword, and her old card press in the back room.",
 	"Beat them, turn essence into cards, grow the shop. And learn what the relics are for."]
 const ENDING := ["The Hollow King falls apart, and the relics go quiet in your pack.", "Whatever it was, it had been draining the world from below for a very long time.", "Your shop is on every map now. The binder is almost full.",
 	"Creatures have been stronger since the Vault opened, and their cards are worth more.", "There is always another card."]
@@ -997,7 +997,7 @@ const WORKS := {
 	"gather": {"name": "Gathering Company", "desc": "A crew brings in raw materials from a region you choose.", "per": [24, 36, 52, 72, 96], "run": [20, 30, 50, 70, 90], "setup": 500, "hall": 1},
 	"paper": {"name": "Paper Mill", "desc": "Makes paper daily.", "per": [60, 100, 160, 240, 340], "run": [30, 50, 80, 120, 170], "setup": 800, "hall": 3},
 	"ink": {"name": "Ink Works", "desc": "Grinds all four inks daily.", "per": [16, 28, 44, 64, 88], "run": [30, 60, 90, 140, 190], "setup": 1200, "hall": 3},
-	"print": {"name": "Essence Cultivator", "desc": "Gathers essence daily from zones whose boss you've beaten.", "per": [6, 10, 16, 22, 30], "run": [40, 70, 110, 160, 220], "setup": 2500, "hall": 3},
+	"print": {"name": "Essence Cultivator", "desc": "Gathers essence every day, once you have beaten a zone boss.", "per": [6, 10, 16, 22, 30], "run": [40, 70, 110, 160, 220], "setup": 2500, "hall": 3},
 	"pack": {"name": "Pack Plant", "desc": "Seals spare Common and Uncommon cards into packs.", "per": [4, 8, 12, 18, 24], "run": [30, 50, 80, 120, 170], "setup": 2000, "hall": 3}}
 ## 0.81.0: what a Gathering Company's crew brings back from each region, and how often each: the scarcer a thing, the more seldom.
 const GATHER_REGION := [[["wood", 30], ["stone", 22], ["fiber", 18], ["berries", 12], ["meat", 6], ["ore", 8], ["hide", 5], ["resin", 3], ["wheat", 4], ["mushroom", 3], ["pumpkin", 2]],
@@ -1040,23 +1040,27 @@ const HALL_UPGRADES := [
 ]
 ## The order was changed in 0.40: going underground and clearing a dungeon come before the goal that needs islands opened, since only bosses open islands.
 const JOURNAL_MOVED := {5: 6, 6: 7, 7: 8, 8: 9, 9: 10, 10: 10, 11: 12, 12: 13, 13: 14}      # where a goal number from an older save is now
+## 1.8.0: the first hour was put in a new order: a card, a sale and a game of cards first (the shop comes with an old press and cutter, and paper and ink
+## for the first few cards), then the vat and the mill. This is where a goal number from a save before that is now.
+const JOURNAL_180 := {0: 0, 1: 1, 2: 1, 3: 1, 4: 2, 5: 3, 6: 6, 7: 8, 8: 9, 9: 10, 10: 11, 11: 12, 12: 13, 13: 14, 14: 15, 15: 15}
+const STARTER := {"paper": 8, "ink_c": 8, "ink_m": 8, "ink_y": 8, "ink_k": 8}      # what is in the stock of a new shop
 const JOURNAL := [
 	["foe", "Collect some essence", "Follow the gold mark out the North Gate and beat an enemy for essence. On the way, cut trees for wood, rocks for stone, grass for fiber."],
-	["press", "Make paper", "Store your finds at the Stock hatch (E): stations use stock. Build a Paper Vat in the back room (B) and make paper (F)."],
-	["blank", "Make ink", "Build an Ink Mill. Grind woad, berries, marigold and soot into the four inks."],
-	["card", "Make your first card", "Imbue paper with essence at the Imbuing Altar, then build a Card Press and a Card Cutter to print it and cut it."],
+	["card", "Make your first card", "Put the essence in Stock (E at the hatch). In the back room, imbue a sheet at the Imbuing Altar, print it at the Card Press, and cut it at the Card Cutter."],
 	["sell", "Make a sale", "Send the card to storage from the Finished Cards bin. Display it in a case, flip the sign to OPEN, and serve."],
-	["cave", "Go underground", "Find a cave or a dungeon and go in. Enemies below drop more essence. Bring potions."],
+	["duel", "Play a game of cards", "Go to the Gilded Hand, the tavern on the square, and sit down with an Easy player. Your first game is free, and the house lends you the cards you lack."],
+	["press", "Make paper", "Your grandmother's paper won't last. Build a Paper Vat in the back room (B) and make paper (F)."],
+	["blank", "Make ink", "Build an Ink Mill. Grind woad, berries, marigold and soot into the four inks."],
 	["five", "Make five more", "Bring home five more essence and make a card from each."],
+	["cave", "Go underground", "Find a cave or a dungeon and go in. Enemies below drop more essence. Bring potions."],
 	["worker", "Hire some help", "Hire someone under Staff in the shop menu (H). They'll serve customers."],
 	["hall2", "Grow the business", "Press H for the shop menu and expand the shop."],
-	["deck", "Build a deck", "Open your cards (C). Put four in your deck."],
+	["deck", "Build a deck", "Open your cards (C) and put ten of your own in your deck. The house stops lending when it reaches 20."],
 	["dungeon", "Clear a dungeon", "Each region's last zone has a dungeon. Beat the boss at its end."],
 	["travel", "See the world", "Set foot in three more zones to the north. A region boss carries the plans for the way over the barrier into the next region."],
 	["study", "Fund a study", "Place Study Shelves and pay for a study."],
 	["bounty", "Take a bounty", "Finish a job from the Heroes' Guild on the square."],
-	["duel", "Play the Ring", "Sit down at a table in the Gilded Hand, the tavern on the square."],
-	["cup", "Play in a tournament", "Fill your deck of 20 cards. Put up Play Tables, announce a tournament there, and play in it yourself."],
+	["cup", "Play in a tournament", "Fill your deck with 20 cards of your own. Put up Play Tables, announce a tournament there, and play in it yourself."],
 	["mythic", "The big one", "Find a Mythic card."],
 	["relics", "Relic hunter", "Recover six relics. Every zone's boss guards one."],
 	["city", "Factory floor", "Grow the shop into a Factory."],
@@ -1064,17 +1068,17 @@ const JOURNAL := [
 ]
 
 ## Each goal again in a few words: the one thing to do now. This is the line that stays at the left of the screen.
-const JOURNAL_NOW := ["Take the North Gate out of town. Beat an enemy", "Put your finds in Stock, then build a Paper Vat", "Build an Ink Mill and grind all four inks", "Build a Card Press and a Card Cutter", "Empty the Finished Cards bin, then display the card",
-	"Go underground: a cave or a dungeon", "Make five more cards", "Hire someone in the shop menu (H)", "Expand the shop in the shop menu (H)", "Put four cards in your deck (C)",
-	"Beat the boss at the end of a dungeon", "Find three more zones", "Place Study Shelves and pay for a study", "Finish a job for the Heroes' Guild", "Play a regular at the Gilded Hand",
-	"Fill your deck and enter the Copper Cup", "Find a Mythic card", "Recover six relics from zone bosses", "Grow the shop into a Factory", "Open the Vault on the Sealed Isle"]
+const JOURNAL_NOW := ["Take the North Gate out of town. Beat an enemy", "Imbue, print and cut a card in the back room", "Empty the Finished Cards bin, then display the card", "Play cards at the Gilded Hand, on the square",
+	"Build a Paper Vat and make paper", "Build an Ink Mill and grind all four inks", "Make five more cards", "Go underground: a cave or a dungeon", "Hire someone in the shop menu (H)", "Expand the shop in the shop menu (H)", "Put ten cards of your own in your deck (C)",
+	"Beat the boss at the end of a dungeon", "Find three more zones", "Place Study Shelves and pay for a study", "Finish a job for the Heroes' Guild",
+	"Fill your deck and play in a tournament", "Find a Mythic card", "Recover six relics from zone bosses", "Grow the shop into a Factory", "Open the Vault on the Sealed Isle"]
 
 ## What finishing each goal gives, in the same order. Mostly the stuff the next goal needs, sometimes reputation or experience, now and then gold:
 ## in 0.25 every one of them paid gold and nothing else.  Keys: items {id: n}, essence [how many, strength], rep, xp, gold.
 const JOURNAL_REWARD := [
-	{"items": {"wood": 10, "stone": 5}}, {"items": {"woad": 3, "berries": 3, "marigold": 3, "soot": 3}}, {"items": {"paper": 4}}, {"essence": [1, 1]}, {"gold": 40, "items": {"potion": 2}},
-	{"essence": [1, 1]}, {"items": {"potion": 3, "ore": 6}}, {"items": {"food": 15}}, {"rep": 40}, {"xp": 75},
-	{"essence": [2, 3]}, {"gold": 150}, {"rep": 60}, {"xp": 150}, {"items": {"gilt_leaf": 2}},
+	{"items": {"wood": 10, "stone": 5}}, {"essence": [2, 1]}, {"gold": 40, "items": {"potion": 2}}, {"items": {"wood": 15, "stone": 10}},
+	{"items": {"woad": 3, "berries": 3, "marigold": 3, "soot": 3}}, {"items": {"paper": 4}}, {"items": {"potion": 3, "ore": 6}}, {"essence": [1, 1]}, {"items": {"food": 15}}, {"rep": 40}, {"xp": 75, "items": {"gilt_leaf": 2}},
+	{"essence": [2, 3]}, {"gold": 150}, {"rep": 60}, {"xp": 150},
 	{"rep": 120}, {"gold": 500}, {"items": {"gilt_leaf": 4, "prism_glass": 2}}, {"gold": 1500}, {"rep": 500}]
 
 var species := {}          # id -> dict

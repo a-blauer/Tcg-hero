@@ -513,7 +513,7 @@ func _physics_process(dt: float) -> void:
 			elif channel_t <= 0.0: state = MOVE
 	if state != DASH:
 		var target := inp * speed() * move_mult
-		vel = vel.lerp(target, min(1.0, 18.0 * dt))
+		vel = vel.lerp(target, min(1.0, (2.6 if world.on_ice(position) else 18.0) * dt))      # 1.8.0: ice underground: you slide
 		knock = knock.lerp(Vector2.ZERO, min(1.0, 9.0 * dt))
 		position = world.slide(position, (vel + knock) * dt, RADIUS)
 	_animate(dt, inp)

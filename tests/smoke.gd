@@ -141,18 +141,18 @@ func _ready() -> void:
 	G.new_game("Larkspur", biome, sd, 2); know_plans(); var bag0: Dictionary = G.bag().items.duplicate(); var stock0: Dictionary = G.state.items.duplicate(); var made0: Array = []; main.start_game(true)
 	while main.world == null or main.world.player == null: await get_tree().process_frame
 	for b0 in G.state.buildings: made0.append(String(b0.type))
-	check(bag0 == {"potion": 2} and stock0.is_empty() and int(G.state.gold) == 60 and not made0.has("card_press") and made0.has("town_hall") and made0.has("market_stall") and not " ".join(DB.INTRO).to_lower().contains("press") and String(DB.JOURNAL[0][2]).contains("cut trees for wood"),
-		"a new shop starts with no materials and no press: a counter, a display case, an empty stock, two potions in your bag and 60 gold, and the story says so (%s)" % str(bag0))
+	check(bag0 == {"potion": 2} and stock0.is_empty() and int(G.state.gold) == 60 and made0.count("card_press") == 1 and made0.count("card_cutter") == 1 and not made0.has("paper_mill") and not made0.has("ink_vat") and G.count("paper") == int(DB.STARTER.paper) and G.count("ink_c") == int(DB.STARTER.ink_c) and made0.has("town_hall") and made0.has("market_stall") and " ".join(DB.INTRO).to_lower().contains("old card press") and String(DB.JOURNAL[0][2]).contains("cut trees for wood"),
+		"a new shop starts with an old press and cutter, paper and ink for the first cards, a counter, a display case, two potions in your bag and 60 gold, and the story says so (%s)" % str(bag0))
 	for k0 in G.OLD_KIT: G.state.items[k0] = int(G.OLD_KIT[k0])        # the checks below were written for a shop that started with some stock
 	G.sure_sale = true                                                  # and for customers who always bought what they picked out
 	mark("a new shop: a counter and a display case out fro")
 	# ---- a new shop: a counter and a display case out front, and an empty back room to fit out
 	var kinds0: Array = G.state.buildings.map(func(bx0): return String(bx0.type))
-	check(kinds0.has("town_hall") and kinds0.has("market_stall") and not DB.LINE.any(func(kx0): return kinds0.has(kx0)) and G.skill_points() == 0, "a new shop has a counter and a display case and no stations yet; a new tamer has no skill points")
+	check(kinds0.has("town_hall") and kinds0.has("market_stall") and DB.LINE.filter(func(kx0): return kinds0.has(kx0)).size() == 2 and G.skill_points() == 0, "a new shop has a counter, a display case, a press and a cutter; a new tamer has no skill points")
 	var afford0 := 0; var wood_0 := int(G.state.items.wood); var stone_0 := int(G.state.items.stone)
 	for kb0 in ["paper_mill", "ink_vat", "card_cutter"]:
 		if wood_0 >= int(DB.BUILDINGS[kb0].cost.wood) and stone_0 >= int(DB.BUILDINGS[kb0].cost.stone): afford0 += 1; wood_0 -= int(DB.BUILDINGS[kb0].cost.wood); stone_0 -= int(DB.BUILDINGS[kb0].cost.stone)
-	check(afford0 == 3 and String(DB.JOURNAL[1][2]).contains("Paper Vat") and String(DB.JOURNAL[3][2]).contains("Card Cutter"), "what you start with builds the vat, the mill and the card cutter; the journal says to build each station in turn")
+	check(afford0 == 3 and String(DB.JOURNAL[4][2]).contains("Paper Vat") and String(DB.JOURNAL[1][2]).contains("Card Cutter"), "what you start with builds the vat, the mill and the card cutter; the journal says to build each station in turn")
 	G.gap_scale = 0.22                                                     # customers at the old pace, so the checks that wait for one do not wait all day
 	main.world._add_line()                                                 # the rest of these checks were written for a shop with its line already built
 	for bl0 in G.state.buildings:
@@ -770,7 +770,7 @@ func _ready() -> void:
 	var spring_far: int = seen_d[(int(spring_d.ty) + 1 - zr.position.y) * zr.size.x + int(spring_d.tx) - zr.position.x] if spring_d != null else -1
 	check(rooms_d.size() >= 20 and foes_d >= 45 and lost_d == 0 and boss_far < 0 and gate_d != null and gate_d.shut and chests_d == 1 and chest_far > 0 and spring_far > 0 and chief_d != null,
 		"the dungeon is one wide place: %d bands of enemies all through it (%d in all, where there were 17), every one of them reachable; one chest and a spring; and the boss's chamber cannot be reached while the gate is shut" % [rooms_d.size(), foes_d])
-	var plan_d: PackedByteArray = w.zone.plan; var least_d := 999999; var built_d: bool = String(DB.DUNGEON[biome].style) == "halls"; var ways_d := 0
+	var plan_d: PackedByteArray = w.zone.plan; var least_d := 999999; var ways_d := 0
 	for rm_d in w.zone.rooms:
 		var rc_d: Vector2i = Vector2i(rm_d.c) - zr.position; var fl_d := 0
 		for yy_d in range(rc_d.y - int(rm_d.ry) - 2, rc_d.y + int(rm_d.ry) + 3):
@@ -785,8 +785,7 @@ func _ready() -> void:
 			var open_d: bool = plan_d[int(rp_d.y) * zr.size.x + int(rp_d.x)] > 0
 			if open_d and not was_d: ways_d += 1
 			was_d = open_d
-	var old_d := 375 if built_d else 216                              # the largest chamber the dungeons had before: 25 by 15 built, or a cave of that span
-	check(w.zone.rooms.size() == 6 and least_d >= old_d * 5 and ways_d >= 4 and zr.size == Vector2i(DB.DELVE_W, DB.DELVE_H), "its six chambers each have more than five times the floor the largest used to have (the smallest has %d tiles, where %d was the most), and the middle one opens %d ways" % [least_d, old_d, ways_d])
+	check(w.zone.rooms.size() == 6 and least_d >= 200 and ways_d >= 2 and zr.size == Vector2i(DB.DELVE_W, DB.DELVE_H), "it has six chambers (the smallest %d tiles), strung on ways of their own, and the middle one opens %d ways" % [least_d, ways_d])
 	var band_d: Dictionary = rooms_d[0]
 	var bp_d := Vector2(band_d.tx * 16 + 8, band_d.ty * 16 + 12); var mid_d: Vector2i = w.zone.rooms[int(band_d.in)].c
 	p.position = w._free_near(bp_d + (Vector2(mid_d.x * 16 + 8, mid_d.y * 16 + 12) - bp_d).normalized() * 150.0); await wait(1.2)
@@ -810,7 +809,7 @@ func _ready() -> void:
 		if is_instance_valid(cc) and int(cc.inst.get("room", -1)) == int(band_d.i): back_d += 1
 	check(back_d == 0, "come back the same day and they are still gone: you start from where you got to")
 	await wait(0.5); var here_c: Vector2i = w.tile_of(p.position)
-	check(w.delve_tex != null and w.chart_seen(here_c) and not w.chart_seen(Vector2i(boss_d.tx, boss_d.ty)) and w.delve_goal() == Vector2i(w.zone.hall), "the chart in the corner fills in as you walk, and its gold mark is on the leader's hall")
+	check(w.delve_tex != null and w.chart_seen(here_c) and not w.chart_seen(Vector2i(boss_d.tx, boss_d.ty)) and w.delve_goal() == (Vector2i(w.zone.hall) if w._next_lock().is_empty() else Vector2i(int(w._next_lock().tx), int(w._next_lock().ty))), "the chart in the corner fills in as you walk, and its gold mark is on what you are to do next")
 	if spring_d != null:
 		p.hp = 1.0; w._poi_use(spring_d); var full_d: bool = p.hp >= G.max_hp() - 0.5; p.hp = 1.0; w._poi_use(spring_d)
 		check(full_d and p.hp <= 1.5 and w._poi_text(spring_d).contains("dry"), "the spring in a dungeon fills you up once a day"); p.hp = G.max_hp()
@@ -1060,7 +1059,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -1795,12 +1794,12 @@ func _quickfix() -> void:
 	pa.lvl = 1; G.state.journal = jr_keep; G.changed.emit()
 	# ---- what the critic's playthrough found, put right
 	var js := int(G.state.journal); var st_keep: Dictionary = G.state.stats.duplicate(); var it_keep: Dictionary = G.state.items.duplicate()
-	G.state.journal = 1; G.state.stats["sheets"] = 0; G.state.stats["ground"] = 0; G.state.stats.pressed = 0; G.state.stats["made"] = 0; G.state.items["paper"] = 0
+	G.state.journal = 4; G.state.stats["sheets"] = 0; G.state.stats["ground"] = 0; G.state.stats.pressed = 0; G.state.stats["made"] = 0; G.state.items["paper"] = 0
 	G.add("paper", 3); G.add("ink_k", 3); G.flag("")
-	var not_by_finding: bool = int(G.state.journal) == 1
+	var not_by_finding: bool = int(G.state.journal) == 4
 	var g_j: int = G.state.gold; G.add_made("paper", 1)
-	check(not_by_finding and int(G.state.journal) == 2 and int(G.state.gold) == g_j and G.count("woad") == int(it_keep.get("woad", 0)) + 3, "paper found on an enemy does not tick off the paper step: pulling a sheet at your own vat does, and the reward is pigment for the next step, not gold (+%d gold, +%d woad)" % [int(G.state.gold) - g_j, G.count("woad") - int(it_keep.get("woad", 0))])
-	G.add_made("ink_y", 2); check(int(G.state.journal) == 3, "and the ink step wants ink ground at your own mill")
+	check(not_by_finding and int(G.state.journal) == 5 and int(G.state.gold) == g_j and G.count("woad") == int(it_keep.get("woad", 0)) + 3, "paper found on an enemy does not tick off the paper step: pulling a sheet at your own vat does, and the reward is pigment for the next step, not gold (+%d gold, +%d woad)" % [int(G.state.gold) - g_j, G.count("woad") - int(it_keep.get("woad", 0))])
+	G.add_made("ink_y", 2); check(int(G.state.journal) == 6, "and the ink step wants ink ground at your own mill")
 	G.state.journal = js; G.state.stats = st_keep; G.state.items = it_keep
 	var ord: Array = G.isle_order(); var routes_keep: Array = (G.state.get("routes", []) as Array).duplicate(); var towns_keep: Dictionary = G.state.towns.duplicate(true)
 	G.state["routes"] = []
@@ -2375,12 +2374,12 @@ func _plain_ui() -> void:
 	var why_unk_p: String = G.reprint_why(key_p)
 	G.mark_printed(sp_p, 1); var line_p: int = G.line().size()
 	var why_ess_p: String = G.reprint_why(key_p); var none_p: Array = G.reprint(key_p)
-	check(why_unk_p.contains("not discovered") and why_ess_p.contains("Greenmeadow Uncommon essence") and none_p.is_empty() and G.line().size() == line_p and not G.reprint_forms().has(unk_p) and G.reprint_forms().has(key_p),
+	check(why_unk_p.contains("not discovered") and why_ess_p.contains("Needs 1 Uncommon essence") and none_p.is_empty() and G.line().size() == line_p and not G.reprint_forms().has(unk_p) and G.reprint_forms().has(key_p),
 		"a card can be reprinted only once it is discovered, and only with its own essence (%s / %s)" % [why_unk_p, why_ess_p])
-	G.state.packs.append({"b": "forest", "g": 2}); G.state.packs.append({"b": "meadow", "g": 3}); var wrong_p: Array = G.reprint(key_p)
+	G.state.packs.append({"b": G.ESS, "g": 1}); G.state.packs.append({"b": G.ESS, "g": 3}); var wrong_p: Array = G.reprint(key_p)
 	G.state.packs.append({"b": "meadow", "g": 2}); G.state.packs.append({"b": "meadow", "g": 2}); var got_p: Array = G.reprint(key_p, 5)
 	check(wrong_p.is_empty() and got_p.size() == 2 and got_p.all(func(c_p): return String(c_p.sp) == sp_p and int(c_p.v) == 1 and (c_p.mods as Array).is_empty() and c_p.get("reprint", false) and float(c_p.bonus) >= 1.0) and G.state.packs.size() == 2 and G.line().size() == line_p + 2,
-		"essence of another zone or rarity will not do; two Greenmeadow Uncommon essence make two plain Uncommon %s proofs, at full worth" % sp_p)
+		"essence of another rarity will not do; two Uncommon essence make two plain Uncommon %s proofs, at full worth" % sp_p)
 	var sid_p := String(Ring.SPELL_ORDER[0]); var skey_p := "s:" + sid_p; var keep_fs_p: Dictionary = G.state.get("found_spells", {}).duplicate(); G.state["found_spells"] = {}; G.state["spells_read"] = true
 	var s_why0_p: String = G.reprint_why(skey_p); G.mark_spell_found(sid_p); G.state.packs.append({"b": "coast", "g": G.spell_rarity(sid_p) + 1}); var s_got_p: Array = G.reprint(skey_p)
 	check(s_why0_p.contains("not discovered") and s_got_p.size() == 1 and String(s_got_p[0].spell) == sid_p and G.reprint_essence(skey_p).b == "", "a spell or utility card you have discovered is reprinted with essence of its rarity from any zone")
@@ -3295,11 +3294,11 @@ func _fixes40() -> void:
 	var hud = main.hud; var w = hud.world; var p = w.player; hud.close_window(false)
 	var order_f4 := []
 	for j_f4 in DB.JOURNAL: order_f4.append(String(j_f4[0]))
-	check(order_f4.find("cave") == 5 and order_f4.find("dungeon") < order_f4.find("travel") and order_f4.find("cave") < order_f4.find("five") and DB.JOURNAL_NOW.size() == 20 and DB.JOURNAL_REWARD.size() == 20 and String(DB.JOURNAL[order_f4.find("travel")][2]).contains("boss") and String(DB.JOURNAL_NOW[order_f4.find("travel")]).contains("zones"), "the goals go underground and clear a dungeon before they ask for more zones, and that goal says a region boss's map opens the next region")
+	check(order_f4.slice(0, 5) == ["foe", "card", "sell", "duel", "press"] and order_f4.find("dungeon") < order_f4.find("travel") and order_f4.find("cave") < order_f4.find("dungeon") and DB.JOURNAL_NOW.size() == 20 and DB.JOURNAL_REWARD.size() == 20 and String(DB.JOURNAL[order_f4.find("travel")][2]).contains("boss") and String(DB.JOURNAL_NOW[order_f4.find("travel")]).contains("zones"), "the goals: essence, a card, a sale and a game of cards first; then a dungeon before they ask for more zones, and that goal says a region boss's map opens the next region")
 	var old_f4 := {"version": 9, "journal": 9}; G._migrate(old_f4); var old2_f4 := {"version": 9, "journal": 13}; G._migrate(old2_f4)
 	var old3_f4 := {"version": 10, "journal": 6, "start_biome": "meadow", "poi": {"f3": 1, "c9": 2, "lead_meadow": 3, "isle_meadow": 3}, "cut": {"5": 1}, "routes": ["meadow"], "towns": {"meadow": {"found": true}, "forest": {"found": true}, "coast": {"found": false}}}; G._migrate(old3_f4)
-	check(int(old_f4.journal) == 10 and int(old_f4.version) == G.SAVE_VERSION and int(old2_f4.journal) == 14, "a save from 0.39 keeps its place in the goals (old goal 9 is now %d, 13 is now %d)" % [int(old_f4.journal), int(old2_f4.journal)])
-	check(int(old3_f4.version) == G.SAVE_VERSION and int(old3_f4.journal) == 6 and not old3_f4.poi.has("f3") and not old3_f4.poi.has("c9") and old3_f4.poi.has("lead_meadow") and old3_f4.poi.has("isle_meadow") and (old3_f4.cut as Dictionary).is_empty() and old3_f4.get("rehome", false) and old3_f4.routes == ["meadow"] and old3_f4.towns.forest.get("station", false) and not old3_f4.towns.coast.get("station", false), "a save from 0.41 comes into the new land with what it won (leaders, bosses, zones cleared) and the stations of every zone it had flown to; what it had found lying about is forgotten, and it wakes at home")
+	check(int(old_f4.journal) == 11 and int(old_f4.version) == G.SAVE_VERSION and int(old2_f4.journal) == 15, "a save from 0.39 keeps its place in the goals (old goal 9 is now %d, 13 is now %d)" % [int(old_f4.journal), int(old2_f4.journal)])
+	check(int(old3_f4.version) == G.SAVE_VERSION and int(old3_f4.journal) == 6 and old3_f4.goals180 and not old3_f4.poi.has("f3") and not old3_f4.poi.has("c9") and old3_f4.poi.has("lead_meadow") and old3_f4.poi.has("isle_meadow") and (old3_f4.cut as Dictionary).is_empty() and old3_f4.get("rehome", false) and old3_f4.routes == ["meadow"] and old3_f4.towns.forest.get("station", false) and not old3_f4.towns.coast.get("station", false), "a save from 0.41 comes into the new land with what it won (leaders, bosses, zones cleared) and the stations of every zone it had flown to; what it had found lying about is forgotten, and it wakes at home")
 	check(is_equal_approx(float(DB.PACE.essence_delve), 0.2) and float(DB.PACE.essence_fed) == 0.0, "an enemy underground has one chance in five of essence, and what an enemy eats adds nothing")
 	var fit_f4 := true; var long_f4 := 0; var worst_f4 := ""; var small_f4 := 99; var jf: Font = DB.fonts["Jersey10-Regular"]
 	for id_f4 in DB.species:
@@ -3331,7 +3330,7 @@ func _fixes40() -> void:
 	if not hud.prompt.visible: saw_off = true
 	if room_f4.prompt_up != hud.prompt.visible: agree_f4 = false
 	check(saw_on and saw_off and agree_f4, "the words under the street door step aside whenever a prompt is on screen (%s, %s, %s)" % [saw_on, saw_off, agree_f4])
-	var keep_j4: int = int(G.state.journal); G.state.journal = 5; hud._quest()
+	var keep_j4: int = int(G.state.journal); G.state.journal = 7; hud._quest()
 	# out in the open: hunting parties
 	if not w.zone.is_empty(): w.leave()
 	w.arrive("meadow"); p.position = (Vector2(w.centers["meadow"]) + Vector2(0.5, 14.0)) * DB.TILE; w._limits(); p.iframes = 99999.0; p.dead = false; await wait(0.5)
@@ -3671,6 +3670,82 @@ func _zones() -> void:
 		check(n_zn.cache >= 12 and n_zn.cache <= 18 and      # 0.84.0: one more at each landmark
 			 n_zn.best == 2 and n_zn.statue == 4 and n_zn.rare >= 4 and hunted + w.posts_in(b_zn) >= 6 and calm >= 2 and int(n_zn.get("cave", 0)) == 2, "%s has %d hidden chests (2 of the best kind), a statue for each of the four gifts, %d named beasts, %d hunting grounds and %d quiet places" % [String(DB.BIOME[b_zn].name), n_zn.cache, n_zn.rare, hunted, calm])
 
+func _open180() -> void:
+	# ---- 1.8.0: the first hour: the house deck, the free first game, and what a new shop is given (suffix _op) ----
+	var hud = main.hud; hud.close_window(false); var cards_op: Array = G.state.cards; var deck_op: Array = (G.state.player.deck as Array).duplicate(); var sd_op: Array = G.spell_deck().duplicate(); var st_op: Dictionary = G.state.stats.duplicate()
+	G.state.cards = []; G.state.player.deck = []
+	for i in G.deck_size(): G.state.player.deck.append(0)
+	G.spell_deck().clear()
+	var count_op := func(d: Array) -> int:
+		var m := {}
+		for c in d: var k: String = ("s:" + String(c.spell)) if c.has("spell") else String(c.sp); m[k] = int(m.get(k, 0)) + 1
+		return m.values().max()
+	var none_op: Array = G.play_deck(); var made_op: Array = none_op.filter(func(c): return not c.has("spell"))
+	check(none_op.size() == Ring.DECK and none_op.all(func(c): return c.get("house", false)) and count_op.call(none_op) <= Ring.COPIES and made_op.size() >= 11 and G.house_lends() == Ring.DECK and G.ring_deck().is_empty(), "with no cards at all you are lent a whole deck: %d creatures and %d spells, never more than two of one" % [made_op.size(), none_op.size() - made_op.size()])
+	for i in 6: var c := G.make_card({"sp": String(DB.by_biome["meadow"][i]), "v": 1, "mods": [], "lvl": 1}); G.state.player.deck[i] = int(c.uid)
+	var six_op: Array = G.play_deck(); check(six_op.size() == Ring.DECK and six_op.filter(func(c): return not c.get("house", false)).size() == 6 and count_op.call(six_op) <= Ring.COPIES and G.house_lends() == Ring.DECK - 6 and G.state.cards.size() == 6, "with six of your own you play all six, and the house lends the other fourteen; none of them become yours")
+	G.state.stats["tav_games"] = 0; G.state.stats["duels"] = 0
+	var easy_op := ""; var fair_op := ""
+	for row in DB.TAVERN_PLAYERS:
+		if int(row[3]) == 0 and easy_op == "": easy_op = String(row[0])
+		if int(row[3]) == 1 and fair_op == "": fair_op = String(row[0])
+	var pe_op: Dictionary = G.tavern_player(easy_op); check(int(pe_op.stake) == 0 and int(G.tavern_player(fair_op).stake) > 0, "the first game against an Easy player is free")
+	var gold_op: int = G.state.gold; var purse_op: int = G.purse(); G.state.gold = 0; G.state.player["purse"] = 0; hud.open(TableWindow.new(hud, pe_op)); await settle(hud.window, 0.3); fit("a table, your first game"); check(hud.window.why_not() == "", "with no gold and six cards you can sit down"); await shot("table_first"); hud.window.play(); await wait(0.5)
+	var rw_op = hud.window; check(rw_op is RingWindow and rw_op.cfg.get("teach", false) and (rw_op.s.deck[0] as Array).size() + (rw_op.s.hand[0] as Array).size() == Ring.DECK, "and the game begins, with a full deck")
+	await until(func(): return rw_op.phase == "you", 20.0); check(rw_op.lesson() != "", "it is taught a line at a time: %s" % rw_op.lesson()); await wait(0.6); await shot("ring_lesson"); hud.close_window(false); await wait(0.3)
+	check(int(G.tavern_player(easy_op).stake) > 0, "after that everyone plays for a stake")
+	for i in [0, 1, 2, 4, 5, 6, 9, 14, 19]: var d_op := {"version": G.SAVE_VERSION, "gold": 100, "journal": i}; G._goals180(d_op); check(int(d_op.journal) == int(DB.JOURNAL_180.get(i, i)) and int(d_op.journal) < 20, "  a save at goal %d goes on at goal %d (%s)" % [i, int(d_op.journal), String(DB.JOURNAL[int(d_op.journal)][1])])
+	G.state.gold = gold_op; G.state.player["purse"] = purse_op; G.state.cards = cards_op; G.state.player.deck = deck_op; G.spell_deck().clear(); G.spell_deck().append_array(sd_op); G.state.stats = st_op; G.changed.emit()
+func _under180() -> void:
+	# ---- 1.8.0: the four dungeons, each its own place, and what moves in them (suffix _un) ----
+	var hud = main.hud; var w = hud.world; var p = w.player; hud.close_window(false)
+	if not w.zone.is_empty(): w.leave()
+	var sizes := {}
+	for zz in ["autumn", "fungal", "barrens", "tundra"]:
+		for k_un in G.state.poi.keys():
+			if String(k_un).begins_with("ward") or String(k_un).begins_with("lead_") or String(k_un).begins_with("r_"): G.state.poi.erase(k_un)
+		var mo: Dictionary = w.mouth_of(zz); w.blocks.erase(int(mo.slot)); p.position = Vector2(int(mo.tx) * 16 + 8, (int(mo.ty) + 1) * 16 + 8); w._limits(); w.enter(mo); p.iframes = 99999.0; await wait(0.3)
+		var z: Dictionary = w.zone; var r: Rect2i = z.rect; var pl: PackedByteArray = z.plan; var flo := 0
+		for v_un in pl: flo += 1 if v_un in [1, 2] else 0
+		sizes[flo] = true; var lock := String(UnderPlans.DELVES[zz].locks); check(String(z.locks) == lock and w.task_here() != "", "%s: its lock is %s, and the task line says so: %s" % [String(DB.DUNGEON[zz].name), lock, w.task_here()])
+		var gates: Array = (z.pois as Array).filter(func(q): return q.kind == "dgate" and q.has("need")); check(gates.size() == 4 and gates.all(func(q): return q.shut and DB.props.has(String(q.look))), "  four inner gates, shut, in a make of their own")
+		for wk in z.wards:
+			var keep: Array = (z.pois as Array).filter(func(q): return String(q.get("ward", "")) == String(wk)); check(keep.size() == (3 if lock != "keepers" else (2 if wk == z.wards[0] else 1)), "  %d keep the lock %s" % [keep.size(), wk])
+			for q in keep:
+				check(not G.state.poi.has(String(wk)) and w.delve_goal() == Vector2i(int(w._next_lock().tx), int(w._next_lock().ty)), "  shut until the last of them, and the gold mark is on the next")
+				if q.kind == "switch": w._poi_use(q)
+				else: w._ward_check(q)
+			check(G.state.poi.has(String(wk)), "  and then it is open")
+		w._poi_tick(); check(gates.all(func(q): return not q.shut), "  all four gates stand open")
+		if zz == "tundra":
+			var ice_t := Vector2i(-1, -1)
+			for y in r.size.y:
+				for x in r.size.x:
+					if ice_t.x < 0 and w.ground[(r.position.y + y) * World.N + r.position.x + x] == w.gi.ice and pl[y * r.size.x + x] in [1, 2]: ice_t = r.position + Vector2i(x, y)
+			check(ice_t.x > 0 and w.on_ice(Vector2(ice_t) * 16.0 + Vector2(8, 8)), "  there is ice to slide on")
+		var th := UnderThing.new(); th.world = w; th.kind = {"autumn": "roller", "fungal": "puff", "barrens": "gravelight", "tundra": "icicle"}[zz]; th.dmg = 10.0; var here: Vector2 = p.position
+		th.p = {"path": [w.tile_of(here) - Vector2i(2, 0), w.tile_of(here) + Vector2i(2, 0)], "rest": 1.0, "key": "nothing", "ward": "nothing"}; th.position = here; w.ents.add_child(th); th.set_process(false)
+		if th.kind != "gravelight":
+			p.iframes = 0.0; p.hp = G.max_hp(); var hp0: float = p.hp; w.freeze = 0.0
+			for k in 160:
+				p.position = here; p.iframes = 0.0; th._process(0.05)
+				if p.hp < hp0: break
+			check(p.hp < hp0, "  a %s hurts whoever is in the way of it" % th.kind)
+		else: check(th.on(), "  a grave light burns until it is put out")
+		th.queue_free(); p.hp = G.max_hp(); p.iframes = 99999.0
+		if zz == "barrens":
+			for k_un in G.state.poi.keys():
+				if String(k_un).begins_with("ward"): G.state.poi.erase(k_un)
+			var li: Dictionary = (z.pois as Array).filter(func(q): return q.kind == "switch")[0]; p.position = w._free_near(Vector2(int(li.tx) * 16 + 8, int(li.ty) * 16 + 40)); await wait(0.3)
+			var dead: Creature = w.spawn_creature(G.make_inst(G.zone_foe("barrens", "f1"), 5, 1.0), p.position + Vector2(20, 10)); dead.inst["delve"] = true; dead.take_hit(1e9, Vector2.ZERO, false); await wait(4.0)
+			var up_un: Array = w.creatures.filter(func(c): return is_instance_valid(c) and c.inst.has("risen")); check(up_un.size() >= 1, "  by a burning grave light the dead get up again")
+			w._poi_use(li)
+			for c in up_un: c.take_hit(1e9, Vector2.ZERO, false)
+			await wait(4.0); check(w.creatures.filter(func(c): return is_instance_valid(c) and c.inst.has("risen") and c.state != Creature.S_DEAD).is_empty(), "  and once it is out they stay down")
+		w.leave(); await wait(0.2)
+	check(sizes.size() == 4, "no two dungeons are dug alike")
+	for k_un in G.state.poi.keys():
+		if String(k_un).begins_with("ward") or String(k_un).begins_with("lead_"): G.state.poi.erase(k_un)
 func _grottos() -> void:
 	# ---- 0.46.0: the secret caves (suffix _gr) ----
 	var hud = main.hud; var w = hud.world; var p = w.player; hud.close_window(false)
@@ -3684,7 +3759,7 @@ func _grottos() -> void:
 	var bad := []; var t0 := Time.get_ticks_msec(); var shapes := {}; var names := {}
 	for q in caves:
 		p.position = Vector2(int(q.tx) * 16 + 8, (int(q.ty) + 2) * 16 + 8); w._limits(); w.enter(q); p.iframes = 99999.0
-		var z: Dictionary = w.zone; var r: Rect2i = z.rect; shapes[int(q.shape)] = true; names[String(z.name)] = true
+		var z: Dictionary = w.zone; var r: Rect2i = z.rect; shapes[String(z.shape)] = true; names[String(z.name)] = true
 		var can := {}; var todo: Array[Vector2i] = [z.entry]; can[z.entry] = true
 		while not todo.is_empty():
 			var c: Vector2i = todo.pop_back()
@@ -3701,7 +3776,7 @@ func _grottos() -> void:
 			okc = okc and near
 		if not okc: bad.append("%s (%d chests, %d bands, %d tiles)" % [String(z.name), chests_gr.size(), band_gr.size(), can.size()])
 		w.leave()
-	check(bad.is_empty() and shapes.size() == 4 and names.size() == 24, "each of the twenty-four is dug in its zone's own rock to one of four shapes, a level above the zone, with a band, a hoard and a lesser chest that can all be walked to from the ladder (%d ms for all of them)%s" % [Time.get_ticks_msec() - t0, "" if bad.is_empty() else "  WRONG: " + "; ".join(bad)])
+	check(bad.is_empty() and shapes.size() == 12 and names.size() == 24, "each of the twenty-four is dug in its zone's own rock to one of twelve plans, a level above the zone, with a band, a hoard and a lesser chest that can all be walked to from the ladder (%d ms for all of them)%s" % [Time.get_ticks_msec() - t0, "" if bad.is_empty() else "  WRONG: " + "; ".join(bad)])
 	# one of them, properly: Badger's Hole, under Greenmeadow
 	var q0: Dictionary = caves.filter(func(q): return String(q.biome) == "meadow")[0]
 	p.position = Vector2(int(q0.tx) * 16 + 8, (int(q0.ty) + 2) * 16 + 8); w._limits(); get_tree().paused = false; await wait(0.6); w._poi_tick()
@@ -4519,7 +4594,17 @@ func _ess61() -> void:
 	# ---- 0.61.0: essence is named by its zone; harder zones also give essence of the gentler ones (suffix _es) ----
 	var order_es: Array = DB.BIOMES.duplicate(); order_es.sort_custom(func(a, b): return int(G.biome_level.get(a, 1)) < int(G.biome_level.get(b, 1)))
 	var z1: String = order_es[0]; var z2: String = order_es[1]; var z5: String = order_es[4]
-	check(G.essence_name(z1, 3) == "%s %s essence" % [String(DB.ESSENCE[3]), String(DB.biome_info(z1).name)] and G.essence_name("cave", 1).contains("Underground"), "an essence is called by its strength and its zone: %s" % G.essence_name(z1, 3))
+	# 1.8.0: five kinds of essence and no more: one for each rarity, whatever zone it fell in. What it becomes is drawn from every zone you have visited
+	check(G.essence_name(z1, 3) == "Rare essence" and G.essence_name(z5, 3) == "Rare essence", "an essence is called by its rarity alone: %s" % G.essence_name(z1, 3))
+	var packs_es: Array = G.state.packs.duplicate(true); var towns_es := {}; var caves_es: int = int(G.state.stats.get("caves", 0)); var line_es: Array = G.line().duplicate(); var only_es: String = G.imbue_only
+	for b in DB.BIOMES: towns_es[b] = bool(G.town(b).found); G.town(b).found = b in [z1, z5]
+	G.state.stats["caves"] = 0; G.imbue_only = "creature"; G.state.packs = [{"b": z1, "g": 1}, {"b": z5, "g": 1}, {"b": "cave", "g": 2}]; G.mix_essence(G.state.packs); check(G.essence_stacks().size() == 2 and int(G.essence_stacks()[1].n) == 2, "essence kept by zone in an older game is one pile now: %s" % str(G.essence_stacks()))
+	var from_es := {}; var n_es := 0
+	for i in 240:
+		var in_es: Dictionary = G._imbue_roll(G.ESS, 1); var bi_es := String(DB.species[in_es.sp].biome); from_es[bi_es] = int(from_es.get(bi_es, 0)) + 1; n_es += 1
+	check(from_es.size() == (2 if String(G.state.start_biome) in [z1, z5] else 3) and from_es.values().all(func(k): return int(k) > 40), "a common essence becomes a creature of any zone you have visited, as often one as another, and none other: %s" % str(from_es))
+	G.state.packs = packs_es; G.state.stats["caves"] = caves_es; G.state["line"] = line_es; G.imbue_only = only_es
+	for b in DB.BIOMES: G.town(b).found = towns_es[b]
 	check(G.earlier_zones(z1).is_empty() and G.earlier_zones(z2).has(z1) and G.earlier_zones(z5).size() >= 3 and not G.earlier_zones(z5).has(z5), "the first zone has no gentler zone behind it; the fifth has %d" % G.earlier_zones(z5).size())
 	var n1 := 0; var n2 := 0; var n5 := 0; var bad_es := false; var k5: int = G.earlier_zones(z5).size(); var seen_es := {}
 	for i in 6000:
@@ -4528,9 +4613,9 @@ func _ess61() -> void:
 		if got_es.size() > 1: bad_es = true
 		for e in got_es:
 			n5 += 1; seen_es[String(e.b)] = true
-			if not G.earlier_zones(z5).has(String(e.b)) or int(e.g) < 1 or int(e.g) > 5: bad_es = true
+			if String(e.b) != G.ESS or int(e.g) < 1 or int(e.g) > 5: bad_es = true
 	check(is_equal_approx(G.bonus_essence_odds(z1), 0.0) and is_equal_approx(G.bonus_essence_odds(z2), 0.03 * G.earlier_zones(z2).size()) and is_equal_approx(G.bonus_essence_odds(z5), 0.03 * k5), "the bonus chance is 3%% for each gentler zone behind you: none in the first zone, %d%% in the fifth" % int(round(G.bonus_essence_odds(z5) * 100.0)))
-	check(n1 == 0 and absf(n2 - 6000 * G.bonus_essence_odds(z2)) < 60 and absf(n5 - 6000 * G.bonus_essence_odds(z5)) < 110 and seen_es.size() == k5 and not bad_es, "one bonus roll a kill: in 6000 kills, %d bonus essence in the second zone and %d in the fifth, never two at once, drawn from every zone before it (%d of %d seen)" % [n2, n5, seen_es.size(), k5])
+	check(n1 == 0 and absf(n2 - 6000 * G.bonus_essence_odds(z2)) < 60 and absf(n5 - 6000 * G.bonus_essence_odds(z5)) < 110 and seen_es.size() == 1 and not bad_es, "one bonus roll a kill: in 6000 kills, %d bonus essence in the second zone and %d in the fifth, never two at once: the harder the zone, the more often" % [n2, n5])
 
 
 func _bin611() -> void:
@@ -6483,6 +6568,7 @@ func _forge88() -> void:
 
 
 func _tavern88() -> void:
+	G.state.stats["tav_games"] = maxi(1, int(G.state.stats.get("tav_games", 0)))      # the free first game has been played (1.8.0)
 	# ---- 0.88.0: the Gilded Hand's tables: a player at each with how hard they are over their head; both buy in, the winner takes the pot (suffix _t8) ----
 	var w: World = main.world; var hud = main.hud; var f_t8: Font = DB.fonts["Jersey10-Regular"]
 	if not w.zone.is_empty(): w.leave()
@@ -6938,7 +7024,7 @@ func _text90() -> void:
 	# a few of the biggest cuts, kept to their point
 	check(String(DB.MENTOR["How does the shop sell?"]).length() < 200 and String(DB.JOURNAL[0][2]).length() < 150 and String(DB.BOSS_KIT["boss_autumn"].text).length() <= 80 and String(DB.SKILLS["firebolt"].desc).length() <= 90, "help pages, journal steps, boss notes and skills say what they need in a line or two")
 	check(String(DB.SKILLS["firebolt"].desc).count("%s") == 1 and String(DB.SKILLS["cry"].desc).contains("%s%%") and (DB.SKILLS["hook"].desc % "1.0").contains("1.0 times"), "skill lines still take their numbers")
-	check(String(DB.MODEL_WORK.paper_mill[2]).contains("stampers") and String(DB.MODEL_WORK.kitchen[0]).contains("Cut") and String(DB.JOURNAL[1][2]).contains("Paper Vat"), "the cut lines keep what other parts of the game look for in them")
+	check(String(DB.MODEL_WORK.paper_mill[2]).contains("stampers") and String(DB.MODEL_WORK.kitchen[0]).contains("Cut") and String(DB.JOURNAL[4][2]).contains("Paper Vat"), "the cut lines keep what other parts of the game look for in them")
 	# the boss's stun: a ring that fills on the ground, no count in words
 	var w = main.world; var hud = main.hud; var p = w.player
 	if w.zone.is_empty(): w.arrive("meadow")

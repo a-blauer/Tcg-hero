@@ -1066,7 +1066,7 @@ func _ready() -> void:
 		G.imbue_cards("meadow", 1, 3); G.imbue_cards("forest", 1, 2); G.imbue_cards("coast", 2, 1)
 		if al != null:
 			hud.open(BuildingWindow.new(hud, al)); await wait(0.6); await shot("m103_altar"); _size("altar", hud.window)
-			hud.window.imbue_sel = "forest:3"; hud.window.rebuild(); await wait(0.5); await shot("m103_altar_forest"); hud.close_window(false)
+			hud.window.imbue_sel = "3"; hud.window.rebuild(); await wait(0.5); await shot("m103_altar_forest"); hud.close_window(false)
 			var keep_p: Array = G.state.packs.duplicate(); G.state.packs.clear()
 			hud.open(BuildingWindow.new(hud, al)); await wait(0.5); await shot("m103_altar_empty"); _size("altar empty", hud.window); hud.close_window(false); G.state.packs = keep_p
 			w.enter_shop(); await wait(0.8)
@@ -1075,6 +1075,81 @@ func _ready() -> void:
 		hud.open(BuildingWindow.new(hud, pb)); await wait(0.5); await shot("m103_press"); _size("press", hud.window)
 		hud.window.press_tab = "Staff and equipment"; hud.window.rebuild(); await wait(0.4); await shot("m103_press_staff"); _size("press staff", hud.window)
 		hud.window.press_tab = "Reprint"; hud.window.rebuild(); await wait(0.4); await shot("m103_press_reprint"); hud.close_window(false)
+	if only_has("things180"):                                         # 1.8.0: what moves, bursts, falls and is switched underground; and the tall rock out of doors
+		hud.toasts.visible = false; hud.close_window()
+		var go8 := func(at: Vector2) -> void: p.position = w._free_near(at); p.iframes = 99999.0; w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(0.5); w._poi_tick()
+		for zz in (["autumn"] if OS.get_cmdline_user_args().has("--short") else ["autumn", "fungal", "barrens", "tundra"]):
+			var mm: Dictionary = w.mouth_of(zz); w.arrive(zz); await wait(0.3); p.position = Vector2(int(mm.tx) * 16 + 8, (int(mm.ty) + 1) * 16 + 8); w._limits(); await wait(0.3); w.enter(mm); p.iframes = 99999.0; await wait(0.4)
+			var want: String = {"autumn": "roller", "fungal": "puff", "barrens": "switch", "tundra": "icicle"}[zz]
+			var some: Array = (w.zone.pois as Array).filter(func(q): return String(q.kind) == want); var q8: Dictionary = some[2 if want != "roller" else 0]; var at8 := Vector2(int(q8.tx) * 16 + 8, int(q8.ty) * 16 + 12)
+			print("S92 THINGS ", zz, " ", w.task_here(), " goal ", w.delve_goal())
+			match want:
+				"roller":
+					await go8.call(at8 + Vector2(40, 30))
+					for n in w.live[q8.id]:
+						if n is UnderThing:
+							n.stage = 1; n.spr.visible = true; n.gone = n.whole * 0.7
+							for k in 3: n.gone += 45.0; n._process(0.02); await shot("things_%s_%d" % [zz, k])
+				"puff":
+					await go8.call(at8 + Vector2(20, 10))
+					for k in 5: await wait(0.3); await shot("things_%s_%d" % [zz, k])
+				"icicle":
+					await go8.call(at8 + Vector2(20, 20))
+					for n in w.live[q8.id]:
+						if n is UnderThing: n.t = 0.0
+					for n in w.live[q8.id]:
+						if n is UnderThing:
+							for k in 14:
+								n._process(0.1)
+								if k in [1, 7, 11, 12]: await shot("things_%s_%d" % [zz, k])
+				"switch":
+					await go8.call(at8 + Vector2(-10, 30)); await shot("things_%s_0" % zz); w._poi_use(q8); await wait(0.3); await shot("things_%s_1" % zz)
+			if OS.get_cmdline_user_args().has("--short"): print("S92 done"); get_tree().quit(); return
+			var gt8: Dictionary = (w.zone.pois as Array).filter(func(q): return q.kind == "dgate")[0]
+			await go8.call(Vector2(int(gt8.tx) * 16 + 8, int(gt8.ty) * 16 + 52)); await shot("things_%s_gate" % zz); w.leave(); await wait(0.2)
+		var n8 := 0
+		for q in w.pois:
+			if q.kind == "pass" and n8 < 2: n8 += 1; await go8.call(Vector2(int(q.tx) * 16 + 8, int(q.ty) * 16 + 70)); await shot("things_ridge_%d" % n8)
+		var seen8 := 0
+		for ty8 in range(200, World.OH - 200, 37):                       # wherever rock stands out of doors with open ground south of it
+			for tx8 in range(200, World.N - 200, 41):
+				if seen8 >= 3 or not w.rock_ids.has(w.ground[ty8 * World.N + tx8]) or w.solid[(ty8 + 6) * World.N + tx8] != 0: continue
+				seen8 += 1; await go8.call(Vector2(tx8 * 16 + 8, ty8 * 16 + 104)); await shot("things_ridge_%d" % seen8)
+		print("S92 THINGS done"); get_tree().quit(); return
+	if only_has("ess180"):                                            # 1.8.0: essence by rarity: the altar's page, the bag's page
+		hud.toasts.visible = false
+		for b in ["forest", "autumn", "coast"]: G.town(b).found = true
+		G.state["packs"] = []; G.bag().packs.clear(); G.state.items["paper"] = 30
+		for q in [[1, 22], [2, 6], [3, 2]]:
+			for k in int(q[1]): G.state.packs.append({"b": G.ESS, "g": int(q[0])}); G.bag().packs.append({"b": G.ESS, "g": int(q[0])})
+		G.imbue_cards(G.ESS, 1, 8); G.state.packs.append_array([{"b": G.ESS, "g": 1}, {"b": G.ESS, "g": 1}])
+		var al8 = null
+		for bb in G.state.buildings:
+			if String(bb.type) == "imbue_altar": al8 = bb
+		hud.open_building(al8); await wait(0.6); await shot("ess_altar"); hud.close_window(false)
+		hud.open(MenuWindow.new(hud, "Essence")); await wait(0.6); await shot("ess_bag"); print("S92 done"); get_tree().quit(); return
+	if only_has("under180"):                                            # 1.8.0: underground: a zone's dungeon and its two caves, each chamber in turn (--zones=autumn,meadow; --bright without the dark; --what=delve or cave; --max=n pictures each)
+		var zu: Array = ["autumn"]; var what_u := ""; var max_u := 99; var bright := OS.get_cmdline_user_args().has("--bright"); hud.toasts.visible = false; hud.close_window()
+		for a2 in OS.get_cmdline_user_args():
+			if a2.begins_with("--zones="): zu = Array(a2.split("=")[1].split(","))
+			if a2.begins_with("--what="): what_u = a2.split("=")[1]
+			if a2.begins_with("--max="): max_u = int(a2.split("=")[1])
+		for z in zu:
+			var ways := []
+			if G.has_dungeon(z) and what_u != "cave": ways.append(w.mouth_of(z))
+			for q in w.pois: if q.kind == "cave" and String(q.get("biome", "")) == z and what_u != "delve": ways.append(q)
+			for q in ways:
+				if not w.zone.is_empty(): w.leave()
+				w.arrive(z); w.spawn_t = 99999.0; await wait(0.2); w.enter(q); p.iframes = 99999.0; w.cam.position_smoothing_enabled = false
+				var name_u := "%s_%s" % [z, "delve" if q.kind == "mouth" else "cave%d" % int(q.slot)]; var spots: Array = [["in", Vector2i(w.zone.entry)]]
+				for r in w.zone.get("rooms", []): spots.append([String(r.get("name", r.get("theme", "room"))), Vector2i(r.c)])
+				if w.zone.has("lair"): spots.append(["lair", Vector2i(w.zone.lair)])
+				for k in mini(spots.size(), max_u):
+					p.position = w._free_near(Vector2(spots[k][1]) * 16.0 + Vector2(8, 24)); p.iframes = 99999.0; w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(0.7)
+					if bright: w.lighting.visible = false; w.modulate_node.color = Color.WHITE
+					w.hud.visible = false; await shot("%s_%02d_%s" % [name_u, k, String(spots[k][0])]); w.hud.visible = true
+				print("S92 UNDER ", name_u, " ", String(w.zone.get("name", "")), " rooms ", spots.size())
+		get_tree().quit(); return
 	if only_has("d110"):                                               # 1.1.0: every zone's dungeon and every cave, checked for its gates and ways and drawn as a chart; then the look of one of each
 		var zl: Array = DB.ZONE_ORDER.duplicate(); var look_z := "meadow"
 		for a2 in OS.get_cmdline_user_args():
@@ -1465,7 +1540,7 @@ func _ready() -> void:
 		for i in 34: G.state.packs.append({"b": zs[i % zs.size()], "g": 1 + (i * 7 % 5) if i % 3 != 0 else 1})
 		G.imbue_only = "creature"
 		hud.open(BuildingWindow.new(hud, pb)); await wait(0.5); await shot("m102_press_imbue"); _size("press imbue", hud.window)
-		hud.window.imbue_sel = "coast:3"; hud.window.rebuild(); await wait(0.4); await shot("m102_press_imbue_coast"); hud.close_window(false)
+		hud.window.imbue_sel = "3"; hud.window.rebuild(); await wait(0.4); await shot("m102_press_imbue_coast"); hud.close_window(false)
 		G.imbue_only = ""
 		var got: Array = G.imbue_cards("meadow", 1, 5)
 		hud.open(PackReveal.new(hud, got, "meadow", 1, pb)); await wait(0.4); await shot("m102_reveal_ready"); hud.window._advance()

@@ -158,13 +158,27 @@ func _header(h: HBoxContainer) -> void:
 func refresh() -> void: pass
 func rebuild() -> void: pass
 
-func my_deck() -> Array:
-	var d := G.ring_deck()
-	return d if d.size() >= 10 else Ring.auto_deck(G.state.cards.filter(func(c): return not c.has("spell")), Ring.DECK, G.spells())      # too thin a deck: the best of what you own is played for you
+func my_deck() -> Array: return G.play_deck()      # 1.8.0: the house lends what your deck lacks
+func lesson() -> String:
+	## 1.8.0: the first game at the tables is taught: one line at a time, for the thing to do now.
+	if not cfg.get("teach", false) or phase != "you" or help: return ""
+	var done := _played(); var mine: int = (s.units[0] as Array).filter(func(u): return u != null).size()
+	match int(s.round):
+		1: return "Now press Fight. Creatures strike the lane across." if done else "Drag a creature into a lane. Its corner number is its cost."
+		2: return "Press Fight when you are ready." if done else "With nobody across from it, a creature hits your rival."
+		3: return "" if done else "Cards with no creature are spells. Hover to read one."
+		4: return "" if done else "Spirit you do not spend is kept for the next round."
+		5: return "" if done or mine == 0 else "Bring the rival's health to 0 to win."
+	return ""
 
 func _start() -> void:
 	var theirs: Array = cfg.get("deck", [])
-	s = Ring.new_game(my_deck(), theirs, rng.randi()); s.hp[0] = G.ring_health(); disp.clear(); queue.clear(); cur = {}; pops.clear(); fx.clear(); show_hp = [int(s.hp[0]), int(s.hp[1])]
+	s = Ring.new_game(my_deck(), theirs, rng.randi())
+	if cfg.get("teach", false):                                        # the first hand you are ever dealt has something to play in it
+		for tries in 40:
+			if (s.hand[0] as Array).filter(func(c): return not Ring.is_spell(c) and Ring.cost_of(s, 0, c) <= 3).size() >= 2: break
+			s = Ring.new_game(my_deck(), theirs, rng.randi())
+	s.hp[0] = G.ring_health(); disp.clear(); queue.clear(); cur = {}; pops.clear(); fx.clear(); show_hp = [int(s.hp[0]), int(s.hp[1])]
 	played.clear(); played_snap = 0; reveal = {}; result = ""; rewards.clear(); b_again.visible = false; b_done.visible = false; sel_card = -1; phase = "busy"; _drop(); ver += 1
 	_open_round()
 
@@ -1902,7 +1916,7 @@ func _draw_back(r: Rect2) -> void:
 
 func _draw_toast() -> void:
 	## One line at a time, over the stands: what is going on, or what the card you hold is waiting for.
-	var t := ""; var col := Color("ffe08a")
+	var t := ""; var col := Color("ffe08a"); var taught := false
 	var hi := _held()
 	if hi >= 0:
 		var card: Dictionary = s.hand[0][hi]; var cost := Ring.cost_of(s, 0, card); col = Color("fff6d0")
@@ -1914,9 +1928,10 @@ func _draw_toast() -> void:
 			else: t = {"foe": "Aim it at a rival creature.", "own": "Aim it at one of your creatures."}.get(String(d.on), "Drop it anywhere on the table." if dragging else "Click the table to play it.")
 		if not dragging and col != Color("ffb0a0"): t += "  Right click puts it back."
 	elif not reveal.is_empty() and tell != "": t = tell; col = Color("fff6d0")
+	elif lesson() != "": t = lesson(); col = Color("fff6d0"); taught = true
 	elif say_t > 0.0: t = say
 	if t == "": return
-	var a: float = 1.0 if hi >= 0 or not reveal.is_empty() else clampf(say_t * 3.0, 0.0, 1.0)
+	var a: float = 1.0 if hi >= 0 or taught or not reveal.is_empty() else clampf(say_t * 3.0, 0.0, 1.0)
 	_pill(Vector2(MID, MID_Y), t, Color(col, a), Color(0.08, 0.06, 0.1, 0.88 * a))
 
 func _card_name(card: Dictionary) -> String: return String(Ring.SPELLS[card.spell].name) if Ring.is_spell(card) else String(Ring.stats(card).name)
@@ -2330,7 +2345,7 @@ func _draw_upper() -> void:
 		var o := over_r; c.draw_rect(Rect2(0, TOP, TW, TH - TOP), Color(0.04, 0.03, 0.06, 0.55)); c.draw_style_box(UIKit.shell_box("navy"), o.grow(8)); c.draw_style_box(UIKit.paper_box(), o)
 		var w := Ring.winner(s); var rc := Color("9a5a08") if w == 0 else (Color("9c1f2b") if w == 1 else UIKit.INK)
 		_str(Vector2(o.position.x, o.position.y + 36), result, rc, o.grow(-10), HORIZONTAL_ALIGNMENT_CENTER, F15, 36, 0, 20)
-		_str(Vector2(o.position.x, o.position.y + 52), "After %d rounds: you have %d health, your rival %d." % [mini(int(s.round), Ring.MAX_ROUNDS), maxi(0, int(s.hp[0])), maxi(0, int(s.hp[1]))], UIKit.INK_SOFT, o.grow(-10), HORIZONTAL_ALIGNMENT_CENTER, F10, 14)
+		_str(Vector2(o.position.x, o.position.y + 52), "After %d round%s: you have %d health, your rival %d." % [mini(int(s.round), Ring.MAX_ROUNDS), "" if int(s.round) == 1 else "s", maxi(0, int(s.hp[0])), maxi(0, int(s.hp[1]))], UIKit.INK_SOFT, o.grow(-10), HORIZONTAL_ALIGNMENT_CENTER, F10, 14)
 		c.draw_rect(Rect2(o.position.x + 60, o.position.y + 58, o.size.x - 120, 1), UIKit.LINE)
 		var y2 := o.position.y + 74.0
 		for line in rewards:

@@ -23,7 +23,8 @@ var rng := RandomNumberGenerator.new()
 var offline_report := {}
 
 func _ready() -> void:
-	if "--smoke" in OS.get_cmdline_user_args() or "--nethost" in OS.get_cmdline_user_args() or "--netjoin" in OS.get_cmdline_user_args(): test_dungeon = String(DB.ZONE_ORDER[0])
+	if "--bake-roads" in OS.get_cmdline_user_args(): pass      # 1.8.0: the roads are baked for the game as it is played, without the tests' extra dungeon (Greenmeadow's were out of date in every build since 1.7.0)
+	elif "--smoke" in OS.get_cmdline_user_args() or "--nethost" in OS.get_cmdline_user_args() or "--netjoin" in OS.get_cmdline_user_args(): test_dungeon = String(DB.ZONE_ORDER[0])
 	rng.randomize(); adopt_old_saves(); load_settings(); _input_map()
 	get_window().size_changed.connect(_window_resized)
 
@@ -185,7 +186,7 @@ func new_game(town_name: String, biome: String, seed_: int, slot_: int) -> void:
 		"items": {}, "line": [], "q": {},      # nothing to build or print with: wood, stone, fiber and pigments all come from the islands
 		"player": {"x": 0.0, "y": 0.0, "hp": 100.0, "level": 1, "xp": 0, "weapon": "sword", "owned": ["sword"], "wlv": {"sword": 1}, "perks": [], "deck": [0, 0, 0, 0, 0, 0, 0, 0], "bag": {"items": {"potion": 2}, "packs": []}},
 		"essences": [], "packs": [], "creatures": [], "cards": [], "codex": {}, "buildings": [], "crew": [], "shop_open": false, "hall_level": 1, "hall": [0, 0], "towns": {}, "seen": {},
-		"journal": 0, "next_uid": 1, "stats": {"kills": 0, "tamed": 0, "pressed": 0, "sold": 0, "earned": 0, "bred": 0, "duels": 0, "duel_wins": 0, "raids": 0, "caves": 0, "dungeons": 0, "bounties": 0, "chests": 0, "bosses": 0}, "saved_at": 0, "play_time": 0.0,
+		"journal": 0, "next_uid": 1, "stats": {"kills": 0, "tamed": 0, "pressed": 0, "sold": 0, "earned": 0, "bred": 0, "duels": 0, "duel_wins": 0, "raids": 0, "caves": 0, "dungeons": 0, "bounties": 0, "chests": 0, "bosses": 0}, "saved_at": 0, "play_time": 0.0, "goals180": true, "starter": true,
 		"relics": [], "studies": [], "ngplus": 0, "renown": 0, "tips": [], "raid_day": 0, "folk": [], "duel_day": {}, "ended": false, "boons": {"hp": 0, "mana": 0, "crit": 0, "atk": 0}, "poi": {}, "bounties": [], "bounty_day": 0, "mount": 0, "roads": [], "decor_store": {}, "decor93": true, "facade": {}, "finish": {}}
 	offline_report = {}; recalc()
 
@@ -378,11 +379,11 @@ func _migrate(d: Dictionary) -> void:
 	if d.has("player") and d.player is Dictionary: own_skills(d.player)
 	if d.has("player") and d.has("cards"): deck_trim(d.cards, (d.player as Dictionary).get("deck", []))
 	## Brings a save from the previous release up to date: everything that did not exist yet starts empty.
-	if int(d.get("version", 1)) >= SAVE_VERSION: return
+	if int(d.get("version", 1)) >= SAVE_VERSION: _goals180(d); return
 	var from_v := int(d.get("version", 1))
 	if from_v >= 9:                                                  # 9 to 10 only moved some goals in the journal; 10 to 11 is the new world, and nothing else
 		if from_v == 9: d["journal"] = int(DB.JOURNAL_MOVED.get(int(d.get("journal", 0)), int(d.get("journal", 0))))
-		_new_world(d); d["version"] = SAVE_VERSION; return
+		_goals180(d); _new_world(d); d["version"] = SAVE_VERSION; return
 	for kv in [["ngplus", 0], ["renown", 0], ["tips", []], ["raid_day", 0], ["folk", []], ["duel_day", {}], ["ended", false]]:
 		if not d.has(kv[0]): d[kv[0]] = kv[1]
 	if not d.player.has("perks"): d.player["perks"] = []
@@ -399,10 +400,10 @@ func _migrate(d: Dictionary) -> void:
 			if DB.species.has(c.sp):
 				d["next_uid"] = int(d.next_uid) + 1
 				d["cards"].append({"uid": int(d.next_uid), "sp": c.sp, "v": int(c.v), "mods": c.get("mods", []), "lvl": int(c.get("lvl", 1)), "grade": "living", "gen": int(c.get("gen", 0)), "stall": false, "show": false, "bond": int(c.get("bond", 0)), "bonus": 1.0, "mint": false})
-		d["creatures"] = []; d["mount"] = 0; d["packs"] = d.get("packs", [])
+		d["creatures"] = []; d["mount"] = 0; d["packs"] = d.get("packs", []); mix_essence(d.packs)
 		d["items"]["fiber"] = int(d.items.get("fiber", 0)) + 4 * int(d.items.get("tether", 0)); d["items"].erase("tether")
 		d["journal"] = 0                    # the journal is walked forward again from what has already been done
-	d["journal"] = int(DB.JOURNAL_MOVED.get(int(d.get("journal", 0)), int(d.get("journal", 0))))
+	d["journal"] = int(DB.JOURNAL_MOVED.get(int(d.get("journal", 0)), int(d.get("journal", 0)))); _goals180(d)
 	if int(d.get("version", 1)) < 7: d["relocate"] = true      # version 5: the town became a shop; version 6: the shop has a front and a back room. Either way, everything is set out afresh
 	_new_world(d)
 	d["version"] = SAVE_VERSION
@@ -562,6 +563,7 @@ func bag() -> Dictionary:
 	var b: Dictionary = state.player.bag
 	if not b.has("items"): b["items"] = {}
 	if not b.has("packs"): b["packs"] = []
+	if not b.packs.is_empty() and String(b.packs[0].get("b", ESS)) != ESS: mix_essence(b.packs)
 	return b
 func carried(id: String) -> int: return int(bag().items.get(id, 0))
 func have(id: String) -> int: return count(id) + carried(id)      # in the stock and in your bag together
@@ -1163,10 +1165,8 @@ func key_card(key: String) -> Dictionary:
 	var p := key.split(":"); var sp := String(p[0]); var bio := String(DB.species[sp].biome)
 	return {"sp": sp, "v": int(p[1]), "mods": [], "lvl": max(1, level_of(bio if DB.BIOMES.has(bio) else state.start_biome)), "grade": "essence", "gen": 0, "bond": 0, "bonus": 1.0}
 func reprint_essence(key: String) -> Dictionary:
-	## The essence a reprint takes, as {"b": zone or "" for any zone, "g": strength}: a creature's own zone, of the card's rarity; a spell, any zone.
-	var c := key_card(key)
-	if c.has("spell"): return {"b": "", "g": int(c.v) + 1}
-	return {"b": String(DB.species[c.sp].biome), "g": int(c.v) + 1}
+	## The essence a reprint takes, as {"b": "" for any, "g": strength}: one of the card's own rarity.
+	return {"b": "", "g": int(key_card(key).v) + 1}                    # 1.8.0: any essence of the card's rarity
 func reprint_stock(key: String) -> int:
 	## How much essence of the kind a reprint takes is in stock.
 	var e := reprint_essence(key); var n := 0
@@ -1175,8 +1175,7 @@ func reprint_stock(key: String) -> int:
 	return n
 func reprint_essence_words(key: String) -> String:
 	var e := reprint_essence(key)
-	if String(e.b) == "": return "%s essence from any zone" % String(DB.ESSENCE[int(e.g)])
-	return "%s %s essence" % [String(DB.biome_info(String(e.b)).name) if DB.BIOMES.has(String(e.b)) else "Underground", String(DB.ESSENCE[int(e.g)])]
+	return "%s essence" % String(DB.ESSENCE[int(e.g)])
 func reprint_why(key: String) -> String:
 	## Why this card cannot be reprinted now, or "".
 	if not key_found(key): return "You have not discovered this card."
@@ -1234,7 +1233,7 @@ func assorted_plan(n: int, top := 5, spell_room := -1, staff := false) -> Array:
 	## all spells: no more than a quarter of it may be (spell_room), unless there is no creature the essence in stock can make. Only essence up
 	## to strength top is used (staff are kept to what you allow them). Returns the keys in the order they would be printed.
 	var stock := {}                                                   # essence in hand, by "zone:strength", as it will be spent
-	for p in state.get("packs", []): var k0 := "%s:%d" % [String(p.b), int(p.g)]; stock[k0] = int(stock.get(k0, 0)) + 1
+	for p in state.get("packs", []): var k0 := "%s:%d" % [ESS, int(p.g)]; stock[k0] = int(stock.get(k0, 0)) + 1
 	if spell_room < 0: spell_room = int(floor(float(n) * ASSORTED_SPELLS))
 	var cands := []; var left := unsold()
 	for k in reprint_forms():
@@ -1400,9 +1399,16 @@ func find(arr: Array, id: int):
 
 # ------------------------------------------------------------------ essence
 func essence_cap() -> int: return DB.ESSENCE_CAP + (30 if has_study("pens") else 0)
-func essence_name(biome: String, strength: int) -> String:
-	## 0.61.0: an essence is called by where it is from, since that decides what it becomes: "Bright Greenmeadow essence".
-	return "%s %s essence" % [String(DB.ESSENCE[clampi(strength, 1, 5)]), String(DB.biome_info(biome).name) if DB.BIOMES.has(biome) else "Underground"]
+const ESS := "any"                # 1.8.0: what an essence's "b" says now. There are five kinds, one for each rarity, whatever zone it came from
+func essence_name(_biome: String, strength: int) -> String: return "%s essence" % String(DB.ESSENCE[clampi(strength, 1, 5)])
+func essence_zones() -> Array:
+	## 1.8.0: where the creatures an essence can become are from: every zone you have set foot in, and the caves once you have been underground.
+	var out: Array = DB.BIOMES.filter(func(b): return bool(town(b).found) or b == String(state.start_biome))
+	if int(state.stats.get("caves", 0)) > 0: out.append_array(["cave", "ruin"])
+	return out
+func mix_essence(packs: Array) -> void:
+	## Essence from a game saved before 1.8.0 was kept by zone: it is all one now.
+	for e in packs: e["b"] = ESS
 func earlier_zones(biome: String) -> Array:
 	## The zones gentler than this one, gentlest first.
 	var out: Array = DB.BIOMES.filter(func(b): return int(biome_level.get(b, 1)) < int(biome_level.get(biome, 1)))
@@ -1416,7 +1422,7 @@ func extra_essence(biome: String, _odds: float, tier: int) -> Array:
 	## 0.61.1: ONE bonus roll a kill, whatever was killed. Its chance grows the deeper you are; what it gives is drawn from all the zones before this one.
 	var out := []; var back := earlier_zones(biome)
 	if not back.is_empty() and randf() < bonus_essence_odds(biome):
-		var b: String = back[randi() % back.size()]; out.append({"b": b, "g": essence_strength(level_of(b), tier)})
+		out.append({"b": ESS, "g": essence_strength(1, tier)})
 	return out
 func essence_strength(_lvl: int, tier: int) -> int:
 	## 0.62.0: what an essence drops as. Rolled on the drop, the same in every zone: Common 88 in 100, Uncommon 9, Rare 2.4, Epic 0.5, Mythic 0.1.
@@ -1444,7 +1450,7 @@ func boss_essence(biome: String, zone := {}) -> int:
 	if not zone.is_empty() and zone.get("vault", false): return 5
 	return int(DB.BOSS_ESSENCE[clampi(danger - 1, 0, DB.BOSS_ESSENCE.size() - 1)])
 
-func add_essence(biome: String, strength: int) -> bool:
+func add_essence(_biome: String, strength: int) -> bool:
 	## A sealed essence goes in your own satchel. False if the satchel is full.
 	if not state.has("packs"): state["packs"] = []
 	if not state.has("crew"):                                                              # saves from before staff were people: the hands they had, given names and posts
@@ -1454,7 +1460,7 @@ func add_essence(biome: String, strength: int) -> bool:
 	for c_ in state.cards: c_.erase("held")
 	if bag().packs.size() >= essence_cap(): return false
 	if has_study("lines") and strength < 5 and randf() < 0.2: strength += 1
-	bag().packs.append({"b": biome, "g": strength}); state.stats["essence"] = int(state.stats.get("essence", 0)) + 1
+	bag().packs.append({"b": ESS, "g": strength}); state.stats["essence"] = int(state.stats.get("essence", 0)) + 1
 	flag("foe"); tip("essence", "Essence. Store it at the Stock hatch at home."); changed.emit(); return true
 
 func essence_stacks() -> Array:
@@ -1463,17 +1469,17 @@ func essence_stacks() -> Array:
 func _stacks(packs: Array) -> Array:
 	var m := {}
 	for e in packs:
-		var k := "%s:%d" % [e.b, int(e.g)]
-		if not m.has(k): m[k] = {"b": e.b, "g": int(e.g), "n": 0}
+		var k := int(e.g)
+		if not m.has(k): m[k] = {"b": ESS, "g": int(e.g), "n": 0}
 		m[k].n += 1
 	var out: Array = m.values(); out.sort_custom(func(a, c): return a.g > c.g if a.g != c.g else a.b < c.b); return out
 
 func _imbue_roll(biome: String, strength: int) -> Dictionary:
 	## The creature an essence turns out to be: which kind, which form, what level.
 	var luck: float = essence_luck(strength) * luck_bonus() * (1.5 if has_study("breed") else 1.0)
-	var pool: String = biome if DB.by_biome.has(biome) else "cave"
+	var zones := essence_zones(); var pool: String = biome if DB.by_biome.has(biome) else String(zones[rng.randi() % zones.size()])      # 1.8.0: any zone you know, by pure chance (a test may name one)
 	var sp := roll_species(pool)                                       # 0.62.0: any creature of the zone, whatever the essence's rarity; its level is the zone's
-	var inst := make_inst(sp, max(1, level_of(biome if DB.BIOMES.has(biome) else state.start_biome)), luck)
+	var inst := make_inst(sp, max(1, level_of(pool if DB.BIOMES.has(pool) else state.start_biome)), luck)
 	inst["v"] = floor_variant(clampi(strength - 1, 0, 4), luck); return inst
 
 # 0.88.0: island boosters (two essence of a completed zone sealed into a pack) are gone: a booster pack is sealed from cards you printed.
@@ -1497,14 +1503,14 @@ func imbue_cards(biome: String, strength: int, n: int) -> Array:
 		if paper_ready() < 1: break
 		var at := -1
 		for k in state.packs.size():
-			if state.packs[k].b == biome and int(state.packs[k].g) == strength: at = k; break
+			if int(state.packs[k].g) == strength: at = k; break
 		if at < 0: break
 		if imbue_only == "spell" or (imbue_only == "" and rng.randf() < SPELL_SHARE):
 			var got_s: Array = imbue_spells(biome, strength, 1)
 			if got_s.is_empty(): break
 			out.append(got_s[0]); continue
 		state.packs.remove_at(at); take_paper()
-		if hall_has(6) and rng.randf() < ARCHIVE_KEEP: state.packs.append({"b": biome, "g": strength})      # the Archive: this one's essence is kept
+		if hall_has(6) and rng.randf() < ARCHIVE_KEEP: state.packs.append({"b": ESS, "g": strength})      # the Archive: this one's essence is kept
 		var inst := _imbue_roll(biome, strength)
 		var bonus := (1.1 if has_study("press") else 1.0) * (1.15 if has_relic("volcanic") else 1.0)
 		var card := {"uid": uid(), "sp": inst.sp, "v": int(inst.v), "mods": inst.mods.duplicate(), "lvl": int(inst.lvl), "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": snappedf(bonus, 0.01), "mint": false, "art": rng.randi() % 10000}
@@ -1653,10 +1659,10 @@ func imbue_spells(biome: String, strength: int, n: int) -> Array:
 		if paper_ready() < 1: break
 		var at := -1
 		for k in state.packs.size():
-			if state.packs[k].b == biome and int(state.packs[k].g) == strength: at = k; break
+			if int(state.packs[k].g) == strength: at = k; break
 		if at < 0: break
 		state.packs.remove_at(at); take_paper(); var id := _spell_roll(strength)
-		if hall_has(6) and rng.randf() < ARCHIVE_KEEP: state.packs.append({"b": biome, "g": strength})
+		if hall_has(6) and rng.randf() < ARCHIVE_KEEP: state.packs.append({"b": ESS, "g": strength})
 		var card := {"uid": uid(), "spell": id, "sp": String(DB.species.keys()[0]), "v": spell_rarity(id), "mods": [], "lvl": 1, "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "art": 0}
 		card["ess"] = [biome, strength]; roll_finish(card, strength)
 		if not spell_found(id): just_found[int(card.uid)] = true; log_found("s:" + id)
@@ -1976,6 +1982,41 @@ func ring_deck() -> Array:
 	var out := deck_cards()
 	for id in spell_deck(): out.append(Ring.spell_card(String(id)))
 	return out
+func play_deck() -> Array:
+	## 1.8.0: the deck as it is played for fun or for a stake: your own cards, and in every empty place a plain card lent by the house. None are lent
+	## in a tournament (ring_deck). They are not yours: they cannot be sold, and add nothing to your hero.
+	var own := ring_deck()
+	if own.size() < 4: own = Ring.auto_deck(state.cards.filter(func(c): return not c.has("spell")), Ring.DECK, spells())      # next to nothing in your deck: the best of what you own is played for you
+	return own + house_cards(Ring.DECK - own.size(), own)
+func house_cards(n: int, own := []) -> Array:
+	## n plain cards for a deck that lacks them: small creatures first, from the first two zones, and a few of the simplest spells. Never a third copy of anything.
+	var out := []; var have := {}
+	if n <= 0: return out
+	for c in own: var k0 := ("s:" + String(c.spell)) if c.has("spell") else String(c.sp); have[k0] = int(have.get(k0, 0)) + 1
+	var creatures: int = own.filter(func(c): return not c.has("spell")).size(); var want: int = clampi(13 - creatures, 0, n)
+	var pool: Array = (DB.by_biome[String(state.start_biome)] as Array) + (DB.by_biome["forest" if String(state.start_biome) != "forest" else "meadow"] as Array)
+	pool.sort_custom(func(a, b): return [int(Ring.stats({"sp": a, "v": 0, "mods": [], "lvl": 1}).cost), String(a)] < [int(Ring.stats({"sp": b, "v": 0, "mods": [], "lvl": 1}).cost), String(b)])
+	var picks := []; var at := 0
+	for turn in 2:                                                     # the cheap and the dear by turns, so the hand can always be played
+		for i in pool.size():
+			at = i / 2 if i % 2 == 0 else pool.size() / 2 + i / 2
+			picks.append(["c", String(pool[mini(at, pool.size() - 1)])])
+	var spells_h: Array = Ring.SPELL_ORDER.filter(func(id): return Ring.rarity_of(String(id)) == 0)
+	for turn in 2:
+		for id in spells_h.slice(0, 5): picks.append(["s", String(id)])
+	for q in picks:
+		if out.size() >= n: break
+		var spell: bool = q[0] == "s"; var k := ("s:" + String(q[1])) if spell else String(q[1])
+		if int(have.get(k, 0)) >= Ring.COPIES or (not spell and want <= 0): continue
+		have[k] = int(have.get(k, 0)) + 1; want -= 0 if spell else 1
+		var c: Dictionary = Ring.spell_card(String(q[1])) if spell else {"sp": String(q[1]), "v": 0, "mods": [], "lvl": 1, "grade": "essence", "gen": 0, "bond": 0, "bonus": 1.0}
+		c["uid"] = -9000 - out.size(); c["house"] = true; out.append(c)
+	for q in picks:                                                    # still short (you own much of what the house has): more of its creatures
+		if out.size() >= n: break
+		if q[0] == "c" and int(have.get(String(q[1]), 0)) < Ring.COPIES: have[String(q[1])] = int(have.get(String(q[1]), 0)) + 1; out.append({"sp": String(q[1]), "v": 0, "mods": [], "lvl": 1, "grade": "essence", "gen": 0, "bond": 0, "bonus": 1.0, "uid": -9000 - out.size(), "house": true})
+	return out
+func house_lends() -> int: return maxi(0, Ring.DECK - ring_deck().size())
+func first_game() -> bool: return int(state.stats.get("tav_games", 0)) == 0 and int(state.stats.get("duels", 0)) == 0      # 1.8.0: the first game at the tables is free, and taught
 func random_spell(top := 6) -> String:
 	var pool: Array = Ring.SPELL_ORDER.filter(func(id): return int(Ring.SPELLS[id].cost) <= top and Ring.rarity_of(id) <= maxi(1, top - 2)); return String(pool[randi() % pool.size()])      # what a win gives: rarer cards only from the stronger players
 func ring_health() -> int: return Ring.HEALTH + (2 if has_study("slot") else 0) + (2 if has_relic("crystal") else 0)
@@ -2335,6 +2376,10 @@ func flag(key: String) -> void:
 		give_reward(reward); state.journal += 1; changed_any = true; key = ""
 	if changed_any: journal_changed.emit(); changed.emit()
 
+func _goals180(d: Dictionary) -> void:
+	## 1.8.0: the goals' new order. A save from before keeps its place in them.
+	if d.get("goals180", false): return
+	d["goals180"] = true; d["journal"] = int(DB.JOURNAL_180.get(int(d.get("journal", 0)), int(d.get("journal", 0))))
 func goal_reward(i: int) -> Dictionary:
 	## What finishing goal number i gives.
 	return DB.JOURNAL_REWARD[i] if i >= 0 and i < DB.JOURNAL_REWARD.size() else {"gold": 50}
@@ -2353,7 +2398,7 @@ func give_reward(r: Dictionary) -> void:
 	if r.has("essence"):
 		for i in int(r.essence[0]):
 			if not state.has("packs"): state["packs"] = []
-			state.packs.append({"b": String(state.start_biome), "g": int(r.essence[1])})      # a reward is never lost to a full satchel
+			state.packs.append({"b": ESS, "g": int(r.essence[1])})      # a reward is never lost to a full satchel
 	if r.has("gold"): earn(r.gold)                                   # the journal is the shop's: its gold goes to the shop, which every player shares
 	if r.has("rep"): add_rep(int(r.rep))
 	if r.has("xp"): add_xp(int(r.xp))
@@ -2377,7 +2422,7 @@ func _already(key: String) -> bool:
 		"cup": return int(state.stats.get("cups", 0)) > 0
 		"vault": return state.ended
 		"worker": return hands() > 0
-		"deck": return deck_count() >= 4
+		"deck": return deck_total() >= 10
 		"travel": return discovered_count() >= 4
 		"sell": return state.stats.sold > 0
 	return false
@@ -4002,7 +4047,7 @@ func ops_tick() -> Array:
 				var got := 0
 				for i in per:
 					if essence_room() <= 0: break
-					var zb: String = zones[rng.randi() % zones.size()]; state.packs.append({"b": zb, "g": essence_strength(level_of(zb), 1)}); got += 1
+					state.packs.append({"b": ESS, "g": essence_strength(1, 1)}); got += 1
 				if got == 0: news.append("%s gathered nothing: essence stock is full." % String(l.name)); continue
 				state.gold -= Coin.q(run); news.append("%s brought in %d essence." % [String(l.name), got])
 			"pack":
@@ -5064,7 +5109,7 @@ func tavern_player(who: String) -> Dictionary:
 	for row in DB.TAVERN_PLAYERS:
 		if String(row[0]) != who: continue
 		var t := int(row[3]); var h := absi(hash(who))
-		return {"name": who, "island": String(row[1]), "skill": float(row[2]), "tier": t, "level": String(DB.TAVERN_TIERS[t][0]), "stake": int(DB.TAVERN_TIERS[t][1]),
+		return {"name": who, "island": String(row[1]), "skill": float(row[2]), "tier": t, "level": String(DB.TAVERN_TIERS[t][0]), "stake": 0 if t == 0 and first_game() else int(DB.TAVERN_TIERS[t][1]),
 			"actor": "actors/villager_" + DB.VILLAGERS[h % DB.VILLAGERS.size()], "hue": float(h % 97) / 97.0}
 	return {}
 
@@ -5116,8 +5161,9 @@ func tavern_deck(p: Dictionary) -> Array:
 func tavern_sit(p: Dictionary) -> Dictionary:
 	## Sit down at a table: the buy-in goes on the table, from your purse first. {} if you cannot cover it.
 	if p.is_empty() or funds() < Coin.q(int(p.stake)) or not pay({"gold": int(p.stake)}): return {}
-	state.stats["tav_games"] = int(state.stats.get("tav_games", 0)) + 1
-	return tavern_match(p)
+	var taught := first_game(); state.stats["tav_games"] = int(state.stats.get("tav_games", 0)) + 1; var cfg := tavern_match(p)
+	if taught: cfg["teach"] = true; cfg["skill"] = 0.35
+	return cfg
 
 func regular_match(i: int) -> Dictionary:
 	## One of the six regulars, for nothing on the table (the tests and the screenshots use it).

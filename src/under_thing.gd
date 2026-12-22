@@ -1,0 +1,157 @@
+class_name UnderThing
+extends Node2D
+## 1.8.0: what moves, bursts, falls and is switched underground (drawn in assets/world/under.png by art_src/art180_under.py).
+##   roller: a millstone that rolls the length of its gallery, rests, and rolls again. It flattens whoever is in the way, on either side.
+##   puff: a puffball. Come near and it swells, then bursts in a cloud that hurts whoever breathes it. A new one grows.
+##   icicle: hangs over a spot. Its shadow shows, then it falls. It falls on trolls too.
+##   glowcap, gravelight: half of a lock (World._switch_use). One is to be woken, the other put out.
+var world
+var kind := ""
+var p := {}                   # its entry in the zone's list of places
+var dmg := 10.0
+var t := 0.0
+var stage := 0
+var path: Array[Vector2] = []
+var gone := 0.0               # how far along its path the stone is
+var whole := 0.0
+var struck := {}              # who this roll has already hit
+var spr: Sprite2D
+var lit: Node
+var rest := 6.0
+static var sheet := {}
+
+func _ready() -> void:
+	if sheet.is_empty(): sheet = JSON.parse_string(FileAccess.get_file_as_string("res://data/under.json"))
+	spr = Sprite2D.new(); spr.centered = false; add_child(spr)
+	match kind:
+		"roller":
+			for q in p.path: path.append(Vector2(int(q.x) * 16 + 8, int(q.y) * 16 + 8))
+			for i in path.size() - 1: whole += path[i].distance_to(path[i + 1])
+			rest = float(p.get("rest", 6.0)); t = rest * randf() * 0.6; position = path[0]; spr.visible = false
+		"puff": _look("puff", 0)
+		"icicle": spr.visible = false; t = randf_range(1.0, 5.0); y_sort_enabled = false
+		"glowcap": _look("glowcap", 1 if on() else 0); _glow(Color(0.55, 1.0, 0.9))
+		"gravelight": _look("gravelight", 1 if on() else 0); _glow(Color(0.55, 1.0, 0.6))
+
+func _look(id: String, n: int) -> void:
+	var m: Dictionary = sheet[id]; var at: Array = m.at[clampi(n, 0, (m.at as Array).size() - 1)]
+	spr.texture = DB.atlas("world/under", Rect2(int(at[0]), int(at[1]), int(m.w), int(m.h))); spr.offset = Vector2(-int(m.w) / 2, -int(m.h) + 4)
+
+func on() -> bool:
+	## A glowcap is lit once it has been woken; a grave light burns until it has been put out.
+	var done: bool = G.state.poi.has(String(p.get("key", "?"))) or G.state.poi.has(String(p.get("ward", "?")))
+	return done if kind == "glowcap" else not done
+
+func _glow(col: Color) -> void:
+	if on(): lit = world._light(Vector2(0, -20), 1.5, col); add_child(lit)
+
+func switched() -> void:
+	if is_instance_valid(lit): lit.queue_free()
+	_look(kind, 1 if on() else 0); _glow(Color(0.55, 1.0, 0.9) if kind == "glowcap" else Color(0.55, 1.0, 0.6))
+	world.puff(position + Vector2(0, -24), 12, Color("a8fff0") if kind == "glowcap" else Color("8a94a0"), 18.0, 0.6)
+
+func _still() -> bool: return world == null or world.freeze > 0.0 or (world.hud != null and world.hud.window_open() and not Net.on)
+
+func _hurt(at: Vector2, rx: float, ry: float, amount: float, foes := true, once := false) -> void:
+	for pl in world.players_here():
+		if not is_instance_valid(pl) or pl.dead or (once and struck.has(pl)): continue
+		var d: Vector2 = pl.position - at
+		if (d.x * d.x) / (rx * rx) + (d.y * d.y) / (ry * ry) > 1.0: continue
+		if once: struck[pl] = true
+		if pl == world.player: pl.take_hit(amount, at)
+	if not foes or (Net.on and not Net.mine()): return
+	for c in world.creatures.duplicate():
+		if not is_instance_valid(c) or c.state == Creature.S_DEAD or c.fly or c.lurk or (once and struck.has(c)): continue
+		var d2: Vector2 = c.position - at
+		if (d2.x * d2.x) / (rx * rx) + (d2.y * d2.y) / (ry * ry) > 1.0: continue
+		if once: struck[c] = true
+		c.take_hit(amount * 1.6, d2.normalized() * 150.0, false)
+
+func _process(dt: float) -> void:
+	if _still(): return
+	match kind:
+		"roller": _roll(dt)
+		"puff": _puff(dt)
+		"icicle": _icicle(dt)
+		"glowcap", "gravelight":
+			if on(): t += dt; _look(kind, (1 + int(t * 2.0) % 2) if kind == "glowcap" else 1 + int(t * 7.0) % 3)
+
+func _roll(dt: float) -> void:
+	t -= dt
+	if stage == 0:
+		if t <= 0.9 and not spr.visible:                                # it stirs: dust and a rumble before it moves
+			spr.visible = true; spr.modulate = Color(1, 1, 1, 0.0); create_tween().tween_property(spr, "modulate:a", 1.0, 0.4); position = path[0]; _face(path[1] - path[0]); struck.clear()
+			world.fx("dust", 4, position, 0, Color.WHITE, 16.0, 1.4)
+			if position.distance_to(world.player.position) < 420.0: Sfx.play("thud", 0.6); G.tip("roller", "A millstone. Step out of its track.")
+		if spr.visible: spr.position.x = 1.0 if int(t * 24.0) % 2 == 0 else -1.0
+		if t <= 0.0: stage = 1; gone = 0.0; spr.position.x = 0.0
+		return
+	gone += dt * (150.0 if gone > 40.0 else 90.0); var left := gone; var i := 0
+	while i < path.size() - 1 and left > path[i].distance_to(path[i + 1]): left -= path[i].distance_to(path[i + 1]); i += 1
+	if i >= path.size() - 1:
+		stage = 0; t = rest; spr.visible = false; world.puff(position + Vector2(0, -10), 14, Color("b8a48c"), 22.0, 0.6); world.fx("dust", 4, position, 0, Color.WHITE, 16.0, 1.6)
+		if position.distance_to(world.player.position) < 260.0: Sfx.play("thud", 0.7); world.shake = maxf(world.shake, 2.0)
+		return
+	var dir := path[i + 1] - path[i]; position = path[i] + dir.normalized() * left; _face(dir)
+	if int(gone / 26.0) != int((gone - dt * 150.0) / 26.0): world.fx("dust", 4, position - dir.normalized() * 10.0, 0, Color.WHITE, 16.0, 0.8)
+	_hurt(position + Vector2(0, -2), 15.0, 11.0, dmg, true, true)
+
+func _face(dir: Vector2) -> void:
+	queue_redraw(); var side := absf(dir.x) > absf(dir.y) * 0.8; var n := posmod(int(gone / 5.0) * (1 if (dir.x if side else dir.y) > 0.0 else -1), 4)
+	_look("stone_side" if side else "stone_front", n)
+
+func _puff(dt: float) -> void:
+	t += dt
+	match stage:
+		0:
+			_look("puff", int(t * 1.4) % 2)
+			for pl in world.players_here():
+				if is_instance_valid(pl) and not pl.dead and pl.position.distance_to(position) < 27.0: burst(); break
+		1:
+			_look("puff", 2 if int(t * 14.0) % 2 == 0 else 3)
+			if t > 0.62:
+				stage = 2; t = 0.0; _look("puff", 4); Sfx.play("boom", 0.45); world.shake = maxf(world.shake, 1.5)
+				for k in 3: world.puff(position + Vector2(randf_range(-14, 14), randf_range(-12, 4)), 12, [Color("f4e27a"), Color("c9a8ff"), Color("fff6c8")][k], 34.0, 1.6)
+				_hurt(position, 40.0, 28.0, dmg)
+				if not Net.on or Net.mine():
+					for c in world.creatures:
+						if is_instance_valid(c) and c.state != Creature.S_DEAD and c.position.distance_to(position) < 40.0: c.afflict("poison", dmg * 0.3)
+				queue_redraw()
+		2:
+			if t < 2.4 and int(t / 0.5) != int((t - dt) / 0.5):         # the cloud hangs a while
+				world.puff(position + Vector2(randf_range(-22, 22), randf_range(-14, 8)), 6, Color("e8dc8a"), 26.0, 1.2); _hurt(position, 34.0, 24.0, dmg * 0.4, false)
+			if t > 14.0: stage = 3; t = 0.0; _look("puff", 5)
+		3:
+			if t > 5.0: stage = 0; t = 0.0
+	if stage in [1, 2]: queue_redraw()
+
+func burst() -> void:
+	if kind == "puff" and stage == 0: stage = 1; t = 0.0; Sfx.play("cry_bloop", 0.5); G.tip("puffball", "Puffballs burst when you come close. Enemies choke on them too.")
+
+func _icicle(dt: float) -> void:
+	t -= dt
+	match stage:
+		0:
+			if t <= 0.0:
+				if world._near_any(position, 150.0): stage = 1; t = 0.95; queue_redraw()
+				else: t = randf_range(0.4, 1.2)
+		1:
+			queue_redraw()
+			if t <= 0.0: stage = 2; t = 0.2; spr.visible = true; _look("icicle", 0); spr.position.y = -150.0
+		2:
+			spr.position.y = -150.0 * maxf(0.0, t / 0.2)
+			if t <= 0.0:
+				stage = 3; t = 1.6; spr.position.y = 0.0; _look("icicle", 1); Sfx.play("mine", 0.6); world.puff(position + Vector2(0, -4), 10, Color("d8f0ff"), 20.0, 0.5); _hurt(position, 14.0, 10.0, dmg); queue_redraw()
+				if position.distance_to(world.player.position) < 120.0: G.tip("icicle", "Watch for shadows. Icicles fall on enemies too.")
+		3:
+			if t < 0.4: spr.modulate.a = t / 0.4
+			if t <= 0.0: stage = 0; t = randf_range(3.5, 8.0); spr.visible = false; spr.modulate.a = 1.0
+
+func _draw() -> void:
+	if kind == "icicle" and stage in [1, 2]:                            # the shadow it throws, growing darker, with a rim you cannot miss
+		var k := 1.0 if stage == 2 else 1.0 - t / 0.95; var r := 5.0 + 8.0 * k; draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.62))
+		draw_circle(Vector2.ZERO, r, Color(0.04, 0.05, 0.12, 0.25 + 0.45 * k)); draw_arc(Vector2.ZERO, r + 1.0, 0.0, TAU, 28, Color(1.0, 0.42, 0.34, 0.45 + 0.5 * k), 1.6)
+	elif kind == "roller" and spr.visible:
+		draw_set_transform(Vector2(0, 1), 0.0, Vector2(1.0, 0.45)); draw_circle(Vector2.ZERO, 18.0, Color(0.05, 0.03, 0.06, 0.5))
+	elif kind == "puff" and stage == 1:
+		draw_set_transform(Vector2(0, -2), 0.0, Vector2(1.0, 0.7)); draw_arc(Vector2.ZERO, 40.0 * minf(1.0, t / 0.5), 0.0, TAU, 40, Color(1.0, 0.42, 0.34, 0.85), 1.6)

@@ -1029,6 +1029,9 @@ func _die_now() -> void:
 		if not inst.has("ward"): queue_free()
 		else: visible = false; set_physics_process(false); world.creatures.erase(self); queue_free()
 		return
+	if inst.has("risen"):                                            # 1.8.0: up again by a grave light: it has nothing left on it, and will be up once more while the light burns
+		Sfx.play("c_die", 0.5); _death_fx(); world.fell(self); return
+	if inst.has("delve"): world.fell(self)
 	for wd in wards:
 		if is_instance_valid(wd): wd.queue_free()
 	for kd in kids:

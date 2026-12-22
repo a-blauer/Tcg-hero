@@ -457,7 +457,7 @@ func _process(dt: float) -> void:
 	# one tip at a time, at the top of the screen, and it stays: fourteen seconds, or until the next one is waiting.
 	# While a window is open the tip steps aside (and its clock stops), so it never sits on top of a button.
 	if window == null: tip_t -= dt
-	if not tip_queue.is_empty() and tip_t < -TIP_GAP and window == null:
+	if not tip_queue.is_empty() and tip_t < -TIP_GAP and window == null and not boss_box.visible:                 # 1.8.0: hints wait until a boss fight is over
 		tip_label.text = tip_queue.pop_front(); tip_t = TIP_TIME; tip_box.reset_size(); Sfx.play("ui_open", 0.4)
 	tip_box.visible = tip_t > 0.0 and window == null and decor == null
 	hint.visible = decor == null; prompt_row.visible = prompt_row.visible and decor == null

@@ -1,26 +1,19 @@
 class_name AltarView
 ## 1.0.3: the Imbuing Altar's page. Only the player imbues, and only here: each essence and a sheet of paper become a proof, which goes to the
-## Card Press to be printed; the first of any card is a discovery. On the left, the essence in the shop's stock as a tray of glowing orbs, a row
-## for each zone and a column for each rarity. On the right, the basin: the essence picked, hanging over the altar's bowl, what it can make, how
-## much of its zone you have found, and the buttons that imbue it. Along the bottom, the cards discovered most recently, and Imbue all.
+## Card Press to be printed; the first of any card is a discovery. On the left, the essence in the shop's stock as a tray of glowing orbs, one
+## row for each rarity (1.8.0: an essence has no zone any more). On the right, the basin: the essence picked, hanging over the altar's bowl, what
+## it can make, how much you have found, and the buttons that imbue it. Along the bottom, the cards discovered most recently, and Imbue all.
 
 const TRAY_W := 316
-const ROW_H := 28
-const HEAD_H := 20
-const ZONE_W := 86
-const CELL_W := 46
+const ROW_H := 29
 const FOOT_H := 60
 
 static func build(win, body: VBoxContainer, altar: Dictionary) -> void:
 	var stacks: Array = G.essence_stacks(); var paper: int = G.paper_ready()
-	var by := {}; var zones := []
-	for s in stacks:
-		var zb := String(s.b)
-		if not by.has(zb): by[zb] = {}; zones.append(zb)
-		by[zb][int(s.g)] = int(s.n)
-	zones.sort_custom(func(x, y): return zone_rank(x) < zone_rank(y))
+	var by := {}
+	for st in stacks: by[int(st.g)] = int(st.n)
 	if stacks.is_empty(): win.imbue_sel = ""
-	elif win.imbue_sel == "" or not stacks.any(func(s): return "%s:%d" % [s.b, int(s.g)] == win.imbue_sel): win.imbue_sel = "%s:%d" % [stacks[0].b, int(stacks[0].g)]      # the strongest first
+	elif not by.has(int(win.imbue_sel)): win.imbue_sel = "%d" % int(stacks[0].g)      # the strongest first
 	var top := UIKit.hbox(6); top.size_flags_vertical = Control.SIZE_EXPAND_FILL; body.add_child(top)
 	# ---- the tray
 	var tray_panel := Tray.new(); tray_panel.custom_minimum_size = Vector2(TRAY_W + 14, 0); tray_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL; top.add_child(tray_panel)
@@ -33,29 +26,26 @@ static func build(win, body: VBoxContainer, altar: Dictionary) -> void:
 		var em := _lbl(G.no_essence_words() + "\n\nEach essence and a sheet of paper make a new card here.", "Jersey10-Regular", 15, Color(1, 0.93, 0.8, 0.7))
 		em.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; em.custom_minimum_size = Vector2(TRAY_W - 10, 0); em.size_flags_vertical = Control.SIZE_EXPAND_FILL; em.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; em.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tv.add_child(em)
 	else:
-		var grid := EssenceGrid.new(); grid.win = win; grid.altar = altar; grid.zones = zones; grid.by = by
-		grid.custom_minimum_size = Vector2(TRAY_W, HEAD_H + zones.size() * ROW_H + 2)
+		var grid := EssenceGrid.new(); grid.win = win; grid.altar = altar; grid.by = by
+		grid.custom_minimum_size = Vector2(TRAY_W, 5 * ROW_H + 2)
 		var sc := ScrollContainer.new(); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.size_flags_vertical = Control.SIZE_EXPAND_FILL; sc.custom_minimum_size = Vector2(TRAY_W, 60); sc.add_child(grid); tv.add_child(sc)
 		var hint := _lbl("Click an orb to pick it. Double-click to imbue one.", "Jersey10-Regular", 13, Color(1, 1, 1, 0.42)); tv.add_child(hint)
 	# ---- the basin
 	var basin := Basin.new(); basin.size_flags_horizontal = Control.SIZE_EXPAND_FILL; basin.size_flags_vertical = Control.SIZE_EXPAND_FILL; basin.clip_contents = true; top.add_child(basin)
-	var pk: PackedStringArray = win.imbue_sel.split(":") if win.imbue_sel != "" else PackedStringArray()
-	var pb := String(pk[0]) if pk.size() == 2 else ""; var pg := int(pk[1]) if pk.size() == 2 else 0; var have := int(by.get(pb, {}).get(pg, 0))
-	basin.g = pg; basin.zone = pb
+	var pg := int(win.imbue_sel); var pb: String = G.ESS; var have := int(by.get(pg, 0)); basin.g = pg
 	var bv := VBoxContainer.new(); bv.add_theme_constant_override("separation", 3); bv.set_anchors_preset(Control.PRESET_FULL_RECT); bv.offset_left = 10; bv.offset_right = -10; bv.offset_top = Basin.ORB_Y + 34; bv.offset_bottom = -8; basin.add_child(bv)
 	if pg <= 0:
 		var nl := _lbl("The bowl is empty.", "Jersey15-Regular", 17, Color(1, 0.93, 0.8, 0.8)); nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; bv.add_child(nl)
 		var nl2 := _lbl("Bring essence home from the wilds.", "Jersey10-Regular", 15, Color(1, 1, 1, 0.5)); nl2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; bv.add_child(nl2)
 	else:
 		var name_row := HBoxContainer.new(); name_row.alignment = BoxContainer.ALIGNMENT_CENTER; name_row.add_theme_constant_override("separation", 6); bv.add_child(name_row)
-		var zl := _lbl(zone_name(pb), "Jersey15-Regular", 17, Color("fbf1df")); name_row.add_child(zl)
-		name_row.add_child(_lbl(String(DB.ESSENCE[pg]), "Jersey15-Regular", 17, (DB.ESSENCE_COL[pg] as Color).lightened(0.15)))
+		name_row.add_child(_lbl("%s essence" % String(DB.ESSENCE[pg]), "Jersey15-Regular", 17, (DB.ESSENCE_COL[pg] as Color).lightened(0.15)))
 		name_row.add_child(_lbl("x%d" % have, "Jersey15-Regular", 17, Color(1, 1, 1, 0.6)))
 		var mk := _lbl("A %s card or better" % String(DB.ESSENCE[pg]), "Jersey10-Regular", 14, Color(1, 1, 1, 0.62)); mk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; bv.add_child(mk)
-		mk.tooltip_text = "A creature of the zone, %s or rarer. One sheet in four is a spell or utility card." % String(DB.ESSENCE[pg]).to_lower(); mk.mouse_filter = Control.MOUSE_FILTER_STOP
-		var fb := FoundBars.new(); fb.zone = pb; fb.g = pg; fb.custom_minimum_size = Vector2(0, 34); bv.add_child(fb)
-		var fc := zone_found(pb)
-		fb.tooltip_text = "%s: %d of %d cards found.\nEach bar is one rarity of its creatures." % [zone_name(pb), int(fc[0]), int(fc[1])]
+		var from: Array = G.essence_zones(); mk.tooltip_text = "Any creature from the zones you have visited: %s.\nOne sheet in four is a spell or utility card." % ", ".join(from.map(func(b): return zone_name(String(b)))); mk.mouse_filter = Control.MOUSE_FILTER_STOP
+		var fb := FoundBars.new(); fb.g = pg; fb.custom_minimum_size = Vector2(0, 34); bv.add_child(fb)
+		var fc := all_found()
+		fb.tooltip_text = "%d of the %d creature cards an essence can make now.\nEach bar is one rarity. Visit more zones to add their creatures." % [int(fc[0]), int(fc[1])]
 		var br := HBoxContainer.new(); br.add_theme_constant_override("separation", 4); bv.add_child(br)
 		var most: int = mini(have, paper)
 		for nn in [1, 5, most]:
@@ -103,8 +93,7 @@ static func imbue(win, altar: Dictionary, zb: String, g: int, n: int) -> void:
 	if got.is_empty(): Sfx.play("error"); return
 	win.hud.open(PackReveal.new(win.hud, got, zb, g, altar))
 
-static func zone_name(zb: String) -> String: return String(DB.biome_info(zb).name).replace("The ", "") if DB.BIOMES.has(zb) else ("Ruins" if zb == "ruin" else "Underground")
-static func zone_rank(zb: String) -> int: var o: Array = G.isle_order(); return o.find(zb) if o.has(zb) else 99 + (1 if zb == "ruin" else 0)
+static func zone_name(zb: String) -> String: return String(DB.biome_info(zb).name).replace("The ", "") if DB.BIOMES.has(zb) else ("the ruins" if zb == "ruin" else "the caves")
 static func zone_found(zb: String, v := -1) -> Array:
 	## [found, of] over a zone's creature forms, or over one rarity of them.
 	var n := 0; var of := 0
@@ -113,6 +102,11 @@ static func zone_found(zb: String, v := -1) -> Array:
 			if v >= 0 and r != v: continue
 			of += 1
 			if G.printed(String(sp), r): n += 1
+	return [n, of]
+static func all_found(v := -1) -> Array:
+	## [found, of] over everything an essence can become, or over one rarity of it.
+	var n := 0; var of := 0
+	for b in G.essence_zones(): var f := zone_found(String(b), v); n += int(f[0]); of += int(f[1])
 	return [n, of]
 static func _lbl(text: String, font: String, size: int, col: Color) -> Label:
 	var l := Label.new(); l.text = text; l.add_theme_font_override("font", DB.fonts[font]); l.add_theme_font_size_override("font_size", size); l.add_theme_color_override("font_color", col)
@@ -140,73 +134,55 @@ class Tray extends Control:
 
 
 class EssenceGrid extends Control:
-	## The essence in stock: a row for each zone, a column for each rarity, each kind an orb with how many there are.
+	## The essence in stock: a row for each rarity, its orb, what it makes and how many there are.
 	var win
 	var altar: Dictionary
-	var zones := []
 	var by := {}
-	var hover := ""
-	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP; mouse_exited.connect(func(): hover = ""; queue_redraw())
+	var hover := 0
+	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP; mouse_exited.connect(func(): hover = 0; queue_redraw())
 	func _process(_dt: float) -> void: queue_redraw()
-	func _cell(row: int, g: int) -> Rect2: return Rect2(AltarView.ZONE_W + (g - 1) * AltarView.CELL_W, AltarView.HEAD_H + row * AltarView.ROW_H, AltarView.CELL_W, AltarView.ROW_H)
-	func _at(p: Vector2) -> String:
-		for i in zones.size():
-			for g in range(1, 6):
-				if _cell(i, g).has_point(p) and int(by[zones[i]].get(g, 0)) > 0: return "%s:%d" % [zones[i], g]
-		return ""
+	func _row(g: int) -> Rect2: return Rect2(2, (5 - g) * AltarView.ROW_H, size.x - 4, AltarView.ROW_H - 2)      # the rarest at the top
+	func _at(p: Vector2) -> int:
+		for g in range(1, 6):
+			if _row(g).has_point(p) and int(by.get(g, 0)) > 0: return g
+		return 0
 	func _get_tooltip(p: Vector2) -> String:
-		var k := _at(p)
-		if k == "":
-			for i in zones.size():
-				if Rect2(0, AltarView.HEAD_H + i * AltarView.ROW_H, AltarView.ZONE_W, AltarView.ROW_H).has_point(p):
-					var fc := AltarView.zone_found(String(zones[i])); return "%s\n%d of its %d cards discovered." % [AltarView.zone_name(String(zones[i])), int(fc[0]), int(fc[1])]
-			for g in range(1, 6):
-				if Rect2(AltarView.ZONE_W + (g - 1) * AltarView.CELL_W, 0, AltarView.CELL_W, AltarView.HEAD_H).has_point(p): return "%s essence: makes a %s card or better." % [String(DB.ESSENCE[g]), String(DB.ESSENCE[g])]
-			return ""
-		var p2 := k.split(":"); return "%d %s %s essence.\nClick to pick it. Double-click to imbue one." % [int(by[p2[0]].get(int(p2[1]), 0)), AltarView.zone_name(p2[0]), String(DB.ESSENCE[int(p2[1])])]
+		for g in range(1, 6):
+			if _row(g).has_point(p): return ("%d %s essence.\nClick to pick it. Double-click to imbue one." % [int(by[g]), String(DB.ESSENCE[g])]) if by.has(g) else ("%s essence: %s%% of what enemies drop.\nYou have none in stock." % [String(DB.ESSENCE[g]), str(DB.ESSENCE_ODDS[g - 1]).trim_suffix(".0")])
+		return ""
 	func _gui_input(e: InputEvent) -> void:
 		if e is InputEventMouseMotion:
 			var h := _at(e.position)
 			if h != hover:
 				hover = h
-				if h != "": Sfx.play("ui_hover", 0.3)
+				if h != 0: Sfx.play("ui_hover", 0.3)
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			var k := _at(e.position)
-			if k == "": return
+			var g := _at(e.position)
+			if g == 0: return
 			accept_event()
-			if e.double_click:
-				var p2 := k.split(":"); AltarView.imbue(win, altar, p2[0], int(p2[1]), 1); return
-			if k != win.imbue_sel: win.imbue_sel = k; Sfx.play("ui_click", 0.5); win.rebuild()
+			if e.double_click: AltarView.imbue(win, altar, G.ESS, g, 1); return
+			if "%d" % g != win.imbue_sel: win.imbue_sel = "%d" % g; Sfx.play("ui_click", 0.5); win.rebuild()
 	func _draw() -> void:
 		var f: Font = DB.fonts["Jersey10-Regular"]; var fb: Font = DB.fonts["Jersey15-Regular"]; var t := AltarView.now()
-		for g in range(1, 6):                                            # the rarities along the top, each in its own colour
-			var hx := AltarView.ZONE_W + (g - 1) * AltarView.CELL_W
-			draw_string(fb, Vector2(hx, 14), String(DB.ESSENCE[g]).left(3) + ".", HORIZONTAL_ALIGNMENT_CENTER, AltarView.CELL_W, 13, (DB.ESSENCE_COL[g] as Color).lightened(0.1))
-		draw_string(fb, Vector2(4, 14), "Zone", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, 0.45))
-		draw_rect(Rect2(2, AltarView.HEAD_H - 3, size.x - 4, 1), Color(0.79, 0.59, 0.23, 0.35))
-		for i in zones.size():
-			var zb := String(zones[i]); var y := AltarView.HEAD_H + i * AltarView.ROW_H
-			if i % 2 == 1: draw_rect(Rect2(2, y, size.x - 4, AltarView.ROW_H), Color(1, 1, 1, 0.025))
-			draw_string(f, Vector2(5, y + 15), AltarView.zone_name(zb), HORIZONTAL_ALIGNMENT_LEFT, AltarView.ZONE_W - 8, 14, Color("fbf1df"))
-			var fc := AltarView.zone_found(zb); var w := AltarView.ZONE_W - 12; var k := float(fc[0]) / maxf(1.0, float(fc[1]))      # how much of the zone is discovered
-			draw_rect(Rect2(5, y + 20, w, 3), Color(1, 1, 1, 0.1)); draw_rect(Rect2(5, y + 20, roundf(w * k), 3), Color("e6b832"))
-			for g in range(1, 6):
-				var n := int(by[zb].get(g, 0)); var r := _cell(i, g); var c := r.position + Vector2(15, r.size.y / 2.0); var key := "%s:%d" % [zb, g]
-				if n <= 0: draw_circle(c, 1.5, Color(1, 1, 1, 0.12)); continue
-				var sel: bool = key == win.imbue_sel; var hov: bool = key == hover
-				if sel:
-					var rr := r.grow_individual(-2, -2, -2, -2)
-					draw_rect(rr, Color(0.9, 0.72, 0.2, 0.16)); draw_rect(rr, Color("e6b832"), false, 1.0)
-				elif hov: draw_rect(r.grow(-2), Color(1, 1, 1, 0.07)); draw_rect(r.grow(-2), Color(1, 1, 1, 0.25), false, 1.0)
-				AltarView.orb(self, c + Vector2(0, roundf(sin(t * 2.0 + i + g) * (1.0 if sel else 0.0))), 6.5 if sel else 5.5, DB.ESSENCE_COL[g], t, 1.0 if (sel or hov) else 0.4)
-				draw_string(fb, Vector2(r.position.x + 24, r.position.y + 19), "%d" % n, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("fff6d0") if sel else Color(1, 1, 1, 0.8))
+		for g in range(1, 6):
+			var r := _row(g); var n := int(by.get(g, 0)); var col: Color = DB.ESSENCE_COL[g]; var sel: bool = "%d" % g == win.imbue_sel; var hov: bool = g == hover; var cy := r.position.y + r.size.y / 2.0
+			draw_rect(r, Color(col.r, col.g, col.b, 0.10 if sel else (0.06 if hov else 0.025)))
+			draw_rect(Rect2(r.position, Vector2(3, r.size.y)), Color(col.r, col.g, col.b, 0.9 if n > 0 else 0.25))
+			if sel: draw_rect(r, Color("e6b832"), false, 1.0)
+			elif hov: draw_rect(r, Color(1, 1, 1, 0.25), false, 1.0)
+			var c := Vector2(r.position.x + 24, cy)
+			if n > 0:
+				AltarView.orb(self, c + Vector2(0, roundf(sin(t * 2.0 + g) * (1.5 if sel else 0.5))), 9.0 if sel else 8.0, col, t, 1.0 if (sel or hov) else 0.4)
+			else: draw_arc(c, 7.0, 0.0, TAU, 20, Color(col.r, col.g, col.b, 0.35), 1.0)
+			draw_string(fb, Vector2(r.position.x + 46, cy - 1), String(DB.ESSENCE[g]), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col.lightened(0.15) if n > 0 else Color(1, 1, 1, 0.35))
+			draw_string(f, Vector2(r.position.x + 46, cy + 12), "Makes a Mythic card" if g == 5 else "Makes a card of %s or better" % String(DB.ESSENCE[g]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 1, 1, 0.5 if n > 0 else 0.25))
+			draw_string(fb, Vector2(r.end.x - 70, cy + 7), "x%d" % n, HORIZONTAL_ALIGNMENT_RIGHT, 60, 19, (Color("fff6d0") if sel else Color(1, 1, 1, 0.85)) if n > 0 else Color(1, 1, 1, 0.2))
 
 
 class Basin extends Control:
 	## The altar's bowl, with the essence picked hanging over it in its own light.
 	const ORB_Y := 44
 	var g := 0
-	var zone := ""
 	var motes := []
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_PASS
@@ -243,15 +219,14 @@ class Basin extends Control:
 
 
 class FoundBars extends Control:
-	## How much of the zone is discovered, rarity by rarity: five bars, the one this essence makes from lit up.
-	var zone := ""
+	## How much of what an essence can become is discovered, rarity by rarity: five bars, those this essence makes lit up.
 	var g := 0
 	func _ready() -> void: mouse_filter = Control.MOUSE_FILTER_STOP
 	func _draw() -> void:
-		var f: Font = DB.fonts["Jersey10-Regular"]; var fc := AltarView.zone_found(zone); var n := 5; var gap := 4.0; var w := (size.x - gap * (n - 1)) / float(n)
-		draw_string(f, Vector2(0, 11), "Found in %s: %d of %d" % [AltarView.zone_name(zone), int(fc[0]), int(fc[1])], HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Color(1, 1, 1, 0.55))
+		var f: Font = DB.fonts["Jersey10-Regular"]; var fc := AltarView.all_found(); var n := 5; var gap := 4.0; var w := (size.x - gap * (n - 1)) / float(n)
+		draw_string(f, Vector2(0, 11), "Creature cards found: %d of %d" % [int(fc[0]), int(fc[1])], HORIZONTAL_ALIGNMENT_CENTER, size.x, 13, Color(1, 1, 1, 0.55))
 		for v in n:
-			var fv := AltarView.zone_found(zone, v); var x := roundf(v * (w + gap)); var k := float(fv[0]) / maxf(1.0, float(fv[1]))
+			var fv := AltarView.all_found(v); var x := roundf(v * (w + gap)); var k := float(fv[0]) / maxf(1.0, float(fv[1]))
 			var col: Color = DB.RARITY_COL[v]; var lit: bool = v >= g - 1
 			draw_rect(Rect2(x, 17, roundf(w), 6), Color(0, 0, 0, 0.35)); draw_rect(Rect2(x, 17, roundf(w * k), 6), col if lit else col.darkened(0.5))
 			draw_rect(Rect2(x, 17, roundf(w), 6), Color(col.r, col.g, col.b, 0.6 if lit else 0.2), false, 1.0)
