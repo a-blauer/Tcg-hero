@@ -960,33 +960,39 @@ func _v3(w, p) -> void:
 	var gg := 0
 	while rw.phase != "over" and gg < 900: await wait(0.2); gg += 1; if rw.phase == "you": Ring.ai_turn(rw.s, 0, 1.0, rw.rng); rw._sync(); rw._fight()
 	check(rw.phase == "over" and G.state.stats.duels == 1, "a full match of the Ring plays out at the table: %s (round %d)" % [rw.result, rw.s.round]); await wait(0.2); await shot("ring_end"); fit("the Ring"); w.hud.close_window()
-	w.hud.open_tournament(); await wait(0.2); fit("tournament"); await shot("tournament"); check(w.hud.window is TournamentWindow, "the tournament steward's table opens"); w.hud.close_window()
-	mark("1.2.0: tournaments are at the Champions' Hall, e")
-	# 1.2.0: tournaments are at the Champions' Hall, every third day from 5 pm: a bracket of eight, harder each round, prizes for the first three
+	w.hud.open_tournament(); await wait(0.2); fit("tournament"); check(w.hud.window is TournamentWindow, "the tournament steward's table opens"); w.hud.close_window()
+	mark("1.6.0: the Regional Championship at the Champions' Hall")
+	# 1.6.0: only the Regional Championship is played at the Champions' Hall, every tenth day from 5 pm: a bracket of eight with the three
+	# masters in it, harder each round, big prizes, and for the champion a holo Mythic card marked with the day. A first or second place in
+	# a Town Cup or a Masters Cup (held at card shops) is the way in.
 	var t_keep: float = G.state.time; var d_keep := int(G.state.day); var g_keep := int(G.state.gold); var pu_keep := G.purse(); G.state.erase("tour"); G.state.erase("tour_best"); G.state.erase("cup_best")
 	for sp_t in Ring.SPELL_ORDER:
 		for k_t in 3:
 			if G.ring_deck().size() < Ring.DECK: G.grant_spell(String(sp_t)); G.deck_spell(String(sp_t), true)
 	G.state.day = 4; G.state.time = DB.DAY_LEN * (3.0 + 18.0 / 24.0); G.state.gold = 50000
-	check(not G.tour_day() and G.tour_in() == 2 and G.tour_why(0).begins_with("Next tournament night"), "no tournament on an ordinary day: '%s'" % G.tour_why(0))
-	G.state.day = 6; G.state.time = DB.DAY_LEN * (5.0 + 12.0 / 24.0)
-	check(G.tour_day() and not G.tour_open() and G.tour_why(0) == "Doors open at 5 pm.", "on a tournament day the doors open at 5 pm: '%s'" % G.tour_why(0))
-	G.state.time = DB.DAY_LEN * (5.0 + 17.5 / 24.0)
-	check(G.tour_open() and G.tour_why(0) == "" and G.tour_why(1) != "" and DB.TOURNEYS.size() == 4, "at 5 pm the Local Open can be entered; the Regional Cup is locked until you place first or second (%s | %s)" % [G.tour_why(0), G.tour_why(1)])
-	G.state.gold = 5000; G.state.player["purse"] = 0; var in_t := G.tour_enter(0); var tr_t: Dictionary = G.tour()
-	check(in_t and int(G.state.gold) == 5000 - Coin.q(int(DB.TOURNEYS[0].fee)) and (tr_t.names as Array).size() == 8 and G.tour_rival() == 1 and G.tour_why(0) != "", "entering pays the buy-in and draws a bracket of eight, you against the second name")
+	check(DB.TOUR_EVERY == 10 and not G.tour_day() and G.tour_in() == 6 and G.tour_why(0).begins_with("Played at card shops") and G.tour_why(3) == "Finish first or second in a Town Cup or a Masters Cup.", "the hall holds only the Regional Championship, every tenth day, and it needs a place in a shop cup: '%s' / '%s'" % [G.tour_why(0), G.tour_why(3)])
+	G.state["tour_best"] = {"0": 1}; var lock0_t := G.tour_unlocked(3); G.state["tour_best"] = {"1": 3}; var lock3_t := G.tour_unlocked(3); G.state["tour_best"] = {"2": 2}
+	check(not lock0_t and not lock3_t and G.tour_unlocked(3) and G.tour_why(3).begins_with("Needs deck strength 108"), "winning a Local Open or coming third is not enough; second in a Masters Cup is: '%s'" % G.tour_why(3))
+	G.state.day = 10; G.state.time = DB.DAY_LEN * (9.0 + 12.0 / 24.0); var open_noon := G.tour_open(); G.state.time = DB.DAY_LEN * (9.0 + 17.5 / 24.0)
+	check(G.tour_day() and G.tour_in() == 0 and not open_noon and G.tour_open(), "on day 10 the doors open at 5 pm")
+	G.state.player["purse"] = 0; G._tour_draw(3); var tr_t: Dictionary = G.tour()
+	check((tr_t.names as Array).size() == 8 and G.tour_rival() == 1 and DB.TOUR_MASTERS.all(func(m_t): return (tr_t.names as Array).has(m_t)), "the bracket is eight, the three masters of the Ring among them, you against the second name")
 	var s0_t: float = G.tour_match().skill; w.hud.open_tournament(); await wait(0.3); fit("tournament bracket"); await shot("tournament_bracket")
 	check(w.hud.window.find_child("Bracket", true, false) != null and w.hud.window.find_child("Play", true, false) != null and (w.hud.window.slot_rects as Dictionary).size() >= 15, "the desk shows tonight's bracket and the match to play"); w.hud.close_window()
 	var l1_t: Array = G.tour_result(true); var s1_t: float = G.tour_match().skill; var l2_t: Array = G.tour_result(true); var s2_t: float = G.tour_match().skill
-	check(int(G.tour().round) == 2 and s1_t > s0_t and s2_t > s1_t and G.tour_slots(1).size() == 4 and G.tour_slots(2).size() == 2 and G.tour_slots(2).has(0), "each win moves you up the bracket and the next opponent is better (%.2f, %.2f, %.2f) %s %s" % [s0_t, s1_t, s2_t, l1_t, l2_t])
-	var lines: Array = G.tour_result(true)
-	check(G.purse() == Coin.q(int(DB.TOURNEYS[0].prize[0])) and int(G.tour().place) == 1 and bool(G.tour().over) and G.tour_best(0) == 1 and G.tour_unlocked(1) and G.tour_why(0) != "", "winning the final pays first prize and opens the next tournament: %s" % " ".join(lines))
-	G.state.erase("tour"); G.state.player["purse"] = 0; G.tour_enter(0); G.tour_result(true); var l3_t: Array = G.tour_result(false)
+	check(int(G.tour().round) == 2 and s1_t > s0_t and s2_t > s1_t and s0_t >= 0.6 and G.tour_slots(1).size() == 4 and G.tour_slots(2).size() == 2 and G.tour_slots(2).has(0), "each win moves you up the bracket, and the opponents are hard from the first (%.2f, %.2f, %.2f) %s %s" % [s0_t, s1_t, s2_t, l1_t, l2_t])
+	var nc_t: int = G.state.cards.size(); var lines: Array = G.tour_result(true); var won_t: Dictionary = G.state.cards[-1] if G.state.cards.size() > nc_t else {}
+	check(G.purse() == Coin.q(int(DB.TOURNEYS[3].prize[0])) and int(DB.TOURNEYS[3].prize[0]) >= 20000 and int(G.tour().place) == 1 and bool(G.tour().over) and G.tour_best(3) == 1, "winning the final pays the big prize: %s" % " ".join(lines))
+	var plain_t: Dictionary = won_t.duplicate(); plain_t.erase("trophy")
+	check(not won_t.is_empty() and int(won_t.v) == 4 and String(won_t.get("finish", "")) == "holo" and int(won_t.get("trophy", -1)) == 10 and G.card_value(won_t) == 2 * G.card_value(plain_t), "and the champion's card: Mythic, holo, marked with the day, worth twice as much (%s)" % str(won_t.get("trophy", "none")))
+	G.state.erase("tour"); G.state.player["purse"] = 0; G._tour_draw(3); G.tour_result(true); var l3_t: Array = G.tour_result(false)
 	check(bool(G.tour().third) and not bool(G.tour().over) and G.tour_rival() > 0 and (G.tour().res[2] as Array).size() == 1, "lose the semi-final and you play the other beaten semi-finalist for third: %s" % " ".join(l3_t))
-	G.tour_result(true); check(int(G.tour().place) == 3 and G.purse() == Coin.q(int(DB.TOURNEYS[0].prize[2])) and G.tour_best(0) == 1, "third place pays third prize, and your best finish stands")
-	G.state.erase("tour"); G.state.player["purse"] = 0; G.tour_enter(0); G.tour_result(true); G.tour_result(true); G.tour_result(false)
-	check(int(G.tour().place) == 2 and G.purse() == Coin.q(int(DB.TOURNEYS[0].prize[1])), "losing the final pays second prize")
-	G.state.erase("tour"); G.state.player["purse"] = 0; G.tour_enter(0); G.tour_result(false); check(int(G.tour().place) == 5 and G.purse() == 0 and bool(G.tour().over), "out in the quarter-final: nothing")
+	G.tour_result(true); check(int(G.tour().place) == 3 and G.purse() == Coin.q(int(DB.TOURNEYS[3].prize[2])) and G.tour_best(3) == 1, "third place pays third prize, and your best finish stands")
+	G.state.erase("tour"); G.state.player["purse"] = 0; G._tour_draw(3); G.tour_result(true); G.tour_result(true); G.tour_result(false)
+	check(int(G.tour().place) == 2 and G.purse() == Coin.q(int(DB.TOURNEYS[3].prize[1])), "losing the final pays second prize")
+	G.state.erase("tour"); G.state.player["purse"] = 0; G._tour_draw(3); G.tour_result(false); check(int(G.tour().place) == 5 and G.purse() == 0 and bool(G.tour().over), "out in the quarter-final: nothing")
+	G.state.erase("tour"); G.state["tour_best"] = {}; G.state.day = 4; w.hud.open_tournament(); await wait(0.25); fit("the Championship's desk"); await shot("tournament")
+	check(w.hud.window.find_child("Tour3", true, false) != null and w.hud.window.find_child("Tour0", true, false) == null and w.hud.window.find_child("Shops", true, false) != null, "the desk shows the Championship alone, and how you have done in the shop cups"); w.hud.close_window()
 	G.state.erase("tour"); G.state.time = t_keep; G.state.day = d_keep; G.state.gold = g_keep; G.state.player["purse"] = pu_keep
 	mark("the blimp")
 	# the blimp
@@ -1044,7 +1050,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_balance140"]
+const TAIL := ["_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -1139,7 +1145,7 @@ func _card(sp: String, v := 0) -> Dictionary:
 	G.state.cards.append(c); return c
 
 func _services() -> void:
-	## Buying worn cards in, restoring them, mail orders, auctions and tournament nights.
+	## Buying worn cards in, restoring them, mail orders, auctions and announcing a tournament.
 	var hud = main.hud; var w = main.world
 	if not w.in_shop(): w.enter_shop(false); await wait(0.3)
 	G.state.hall_level = max(int(G.state.hall_level), 4); var put := {}
@@ -1165,8 +1171,10 @@ func _services() -> void:
 	check(G.lot_cap() >= 1 and not G.card_free(lot), "a card put up for auction is not for sale anywhere else")
 	G.auction_night()
 	check(not G.state.cards.has(lot) and G.state.gold >= g0 + int(lv * 0.9) and G.state.get("auction_last", []).size() >= 1, "overnight the lot is sold to the highest bidder (worth %d, sold: %s)" % [lv, str(G.state.get("auction_last", []))])
-	rich(); G.state["event_next"] = 0; G.state["event_day"] = -99; var gap0: float = G.customer_gap(); var fees: int = G.host_night()
-	check(fees > 0 and G.event_on() and G.customer_gap() < gap0 * 0.6 and G.host_why() != "", "a tournament night takes entry money and fills the shop for the day (%d gold at the door)" % fees)
+	rich(); G.state.erase("host"); G.state.erase("host_next"); G.state["event_day"] = -99; var tk_h: float = G.state.time; G.state.time = DB.DAY_LEN * (int(G.state.day) - 1 + 8.0 / 24.0)
+	var gap0: float = G.customer_gap(); var why0_s := G.host_why(0); var ann_s := G.host_announce(0)
+	check(why0_s == "" and ann_s and G.event_on() and (G.customer_gap() < gap0 * 0.6 or G.launch_on()) and G.host_why(0) != "" and int(G.host().day) == int(G.state.day), "with Play Tables a tournament can be announced for tonight, and it fills the shop for the day ('%s')" % G.host_why(0))
+	G.state.erase("host"); G.state.erase("host_next"); G.state["event_day"] = -99; G.state.time = tk_h
 	for bt in put:
 		if put[bt] != null: print("  window ", bt); hud.open_building(put[bt]); await wait(0.2); fit("building %s" % bt); await shot("svc_" + bt); hud.close_window()
 
@@ -2241,11 +2249,15 @@ func _plain_ui() -> void:
 	check(s1 != null and G.carried("wood") == w0 - 10 and G.count("wood") == stock_w0 and G.funds() == g0 + 10 and _button(hud.window, "Sell all") != null and _texts(hud.window, []).has("Sell from your bag"), "the stall buys cheap materials by the lot (ten wood for 1 gold) with Sell 10 and Sell all on each line, and leaves the shop's stock alone")
 	G.bag_add("wood", -G.carried("wood"))
 	hud.close_window(false)
-	# ---- the tournament: three cups side by side
+	# ---- the tournament: the Regional Championship at the hall, and the three you can hold at your own tables (1.6.0)
 	var tour9 = G.state.get("tour", {}); G.state.erase("tour"); hud.open_tournament(); await wait(0.25); fit("tournament")
 	var tx9: Array = _texts(hud.window, [])
-	check(DB.TOURNEYS.all(func(c9): return tx9.has(String(c9.name))) and tx9.has("Buy-in") and hud.window.find_children("*", "PanelContainer", true, false).filter(func(pc9): return pc9.theme_type_variation in ["Card", "CardOn"]).size() == DB.TOURNEYS.size(), "the hall's desk shows its four tournaments side by side, each with its buy-in and its prizes")
+	check(tx9.has(String(DB.TOURNEYS[3].name)) and tx9.has("Buy-in") and hud.window.find_children("*", "PanelContainer", true, false).filter(func(pc9): return pc9.theme_type_variation in ["Card", "CardOn"]).size() == 2, "the hall's desk shows the Regional Championship with its buy-in and prizes, beside how you have done in the shop cups")
 	if not (tour9 as Dictionary).is_empty(): G.state["tour"] = tour9
+	hud.close_window(false)
+	var host9 = G.state.get("host", {}); G.state.erase("host"); hud.open(HostWindow.new(hud)); await wait(0.25); fit("tournaments at your tables")
+	check(hud.window.find_children("*", "PanelContainer", true, false).filter(func(pc9): return String(pc9.name).begins_with("Host")).size() == 3, "the Play Tables' tournament window shows the three you can hold side by side")
+	if not (host9 as Dictionary).is_empty(): G.state["host"] = host9
 	hud.close_window(false)
 	# ---- settings: three pages, each in groups, each inside the title's panel
 	var sp9 := SettingsPanel.new(); hud.root.add_child(sp9); var big9 := ""
@@ -2430,8 +2442,8 @@ func _plain_ui() -> void:
 		"every stage gives what it says: more customers, door money (%d a day), a deeper vault, faster learning, luckier essence, dearer cards, bigger orders" % G.exhibition_income())
 	var tav_h: Dictionary = {} if G.has_building("tavern") else {"uid": G.uid(), "type": "tavern", "tx": 0, "ty": 0, "lvl": 1}      # the group can run on its own: Play Tables for the night
 	if not tav_h.is_empty(): G.state.buildings.append(tav_h)
-	G.state["grand_hall"] = 5; G.state["event_next"] = 0; G.state["event_day"] = -99; rich(); var why1_h := G.host_why(); var fees_h: int = G.host_night(); G.state["grand_hall"] = 0; G.state["event_next"] = 0; G.state["event_day"] = -99; rich(); var why0_h := G.host_why(); var fees0_h: int = G.host_night()
-	check(fees0_h > 0 and fees_h == fees0_h * 3, "the Tournament Arena triples the entry money of a tournament night (%d against %d; %s / %s)" % [fees_h, fees0_h, why1_h, why0_h])
+	G.state["grand_hall"] = 5; var fees_h: int = G.host_fee(1); G.state["grand_hall"] = 0; var fees0_h: int = G.host_fee(1)
+	check(fees0_h > 0 and fees_h == fees0_h * 3, "the Tournament Arena triples the buy-in at your tournaments (%d against %d)" % [fees_h, fees0_h])
 	if not tav_h.is_empty(): G.state.buildings.erase(tav_h)
 	G.state["grand_hall"] = 4; main.world.leave(); await wait(0.6); var gs_h: Sprite2D = main.world.town.grand; main.world.player.position = gs_h.position + Vector2(0, 12); var near_h: Dictionary = main.world.town.nearest()
 	check(is_instance_valid(gs_h) and gs_h.texture == DB.t("world/grand_hall_2") and String(near_h.get("text", "")) == "The Grand Card Hall", "it stands on the High Street as far as it has been built, and can be walked up to (%s)" % String(near_h.get("text", "")))
@@ -3026,6 +3038,8 @@ func _machines() -> void:
 		if String(b_m.type) == "paper_mill": vat_m = b_m
 	if vat_m == null: check(false, "there is a paper station to work"); return
 	var lvl0_m: int = int(vat_m.lvl); var perks0_m: Array = ((G.state.player as Dictionary).get("prof_perks", []) as Array).duplicate(); G.state.player["prof_perks"] = []      # no perks: they would add sheets the ticket does not show
+	var posts_m := []
+	for h_m in G.state.crew: posts_m.append(String(h_m.get("post", ""))); h_m["post"] = ""      # nobody else making paper meanwhile (a hand at another vat banks sheets of their own)
 	for lv_m in [3, 4, 5]:
 		for good_m in [true, false]:
 			vat_m.lvl = lv_m; rich(); G.state.items["paper"] = 0; var job_m: Dictionary = Jobs.for_station(vat_m); var nb_m: int = G.batch(vat_m)
@@ -3117,6 +3131,7 @@ func _machines() -> void:
 	check(body_m < 0.6 and mo_m.scraping and mo_m.scores.size() == 3 and float(mo_m.scores[1][1]) < 0.6 and had_film_m > 0.0 and mo_m.ending < 0.0, "mulling smooth paste on and on works the body out of it, and the knife has to be used to get it to the jar (body %.2f)" % body_m); mo_m.queue_free()
 	var cp_m := {"uid": -94, "type": "card_press", "lvl": 5}; var cc_m := {"uid": -94, "type": "card_cutter", "lvl": 3}
 	check(String(Jobs.print_run(cp_m).note).contains("up to %d proofs" % (DB.RUN * 3)) and String(Jobs.cut_run(cc_m).note).contains("up to %d cards" % (DB.RUN * 2)), "the bigger presses and cutters take more at a run, and their tickets say so")
+	for i_m in mini(posts_m.size(), G.state.crew.size()): G.state.crew[i_m]["post"] = posts_m[i_m]
 	vat_m.lvl = lvl0_m; G.state.items = keep_items_m; G.state.gold = keep_gold_m; G.changed.emit(); G.state.player["prof_perks"] = perks0_m
 	check(text_spill.is_empty(), "no text is cut short or runs outside its box at any machine (%s)" % ", ".join(text_spill.keys()))
 
@@ -4211,11 +4226,11 @@ func _ring56() -> void:
 	var uniq_rg := func(d: Array) -> bool:
 		var seen := {}
 		for c in d:
-			var k: String = ("s:" + String(c.spell)) if Ring.is_spell(c) else "%s/%d" % [c.sp, int(c.v)]
-			if seen.has(k): return false
-			seen[k] = true
+			var k: String = ("s:" + String(c.spell)) if Ring.is_spell(c) else String(c.sp)      # 1.6.0: two of any card; a creature counts by kind, whatever its rarity
+			if int(seen.get(k, 0)) >= Ring.COPIES: return false
+			seen[k] = int(seen.get(k, 0)) + 1
 		return true
-	check(da_rg.size() == Ring.DECK and db_rg.size() == 20 and uniq_rg.call(da_rg) and uniq_rg.call(db_rg) and da_rg.filter(func(c): return Ring.is_spell(c)).size() == 7, "a rival's deck is twenty cards, thirteen creatures and seven spells or utility cards, and no card is in it twice")
+	check(da_rg.size() == Ring.DECK and db_rg.size() == 20 and uniq_rg.call(da_rg) and uniq_rg.call(db_rg) and da_rg.filter(func(c): return Ring.is_spell(c)).size() == 7, "a rival's deck is twenty cards, thirteen creatures and seven spells or utility cards, and no card is in it more than twice")
 	var s_rg := Ring.new_game(da_rg, db_rg, 3)
 	check(s_rg.hand[0].size() == Ring.HAND and s_rg.deck[0].size() == 20 - Ring.HAND and int(s_rg.spirit[0]) == 3, "you start with %d cards in hand and 3 spirit" % Ring.HAND)      # 0.91.0: was 2 spirit
 	Ring.begin_round(s_rg); check(s_rg.hand[0].size() == Ring.HAND + 1 and int(s_rg.spirit[0]) == 5, "each round you draw one card and gain 2 spirit, keeping what you did not spend")      # 0.91.0: was one more spirit, refilled
@@ -4255,8 +4270,10 @@ func _ring56() -> void:
 	check(Ring.STARTER.is_empty() and G.spells().is_empty() and G.spell_deck().is_empty(), "nobody starts with spell or utility cards")
 	var n0_rg: int = G.state.cards.size(); G.grant_spell("spark", 3)
 	check(G.state.cards.size() == n0_rg + 3 and G.spell_count("spark") == 3 and G.state.cards[-1].has("spell") and G.card_value(G.state.cards[-1]) == G.spell_value("spark"), "a spell card you are given is a card among your cards, worth what a Spark is worth (%s gold)" % Coin.s(G.spell_value("spark")))
-	check(G.deck_spell("spark", true) == "" and G.spell_in_deck("spark") == 1 and G.deck_spell("spark", true) != "", "one Spark goes in the deck; a second cannot: one of any card")
-	var sparks_rg: Array = G.spell_cards("spark"); check(G.in_deck(sparks_rg[0]) and not G.card_free(sparks_rg[0]) and G.card_free(sparks_rg[1]) and G.spell_spares("spark") == 2, "the copy in your deck is kept back; the other two are free to sell")
+	check(G.deck_spell("spark", true) == "" and G.deck_spell("spark", true) == "" and G.spell_in_deck("spark") == 2 and G.deck_spell("spark", true) != "", "two Sparks go in the deck; a third cannot: two of any card (1.6.0)")
+	var sparks_rg: Array = G.spell_cards("spark"); check(G.in_deck(sparks_rg[0]) and G.in_deck(sparks_rg[1]) and not G.card_free(sparks_rg[0]) and not G.card_free(sparks_rg[1]) and G.card_free(sparks_rg[2]) and G.spell_spares("spark") == 1, "the two copies in your deck are kept back; the third is free to sell")
+	G.deck_spell("spark", false); G.deck_sync()
+	check(G.spell_in_deck("spark") == 1 and G.in_deck(sparks_rg[0]) and G.card_free(sparks_rg[1]) and G.spell_spares("spark") == 2, "take one out and it is free to sell again")
 	check(not DB.GOODS_ORDER.has("spellcard") and G.goods_count("spellcard") == 0 and G.spell_value("spark") < G.spell_value("meteor") and G.spell_price("spark") > G.spell_value("spark"), "spell cards are not Goods Rack stock any more; a Meteor is worth more than a Spark, and the tavern asks half as much again")
 	var case_rg = null
 	for b_rg in G.cases():
@@ -4528,7 +4545,10 @@ func _bin611() -> void:
 	check(G.tray_deck_why(a_bn) == "" and G.tray_deck(a_bn) and G.in_deck(a_bn) and not a_bn.has("fresh") and G.fresh_cards().size() == 2, "from the bin a card goes straight into your deck")
 	check(G.tray_deck(s_bn) and G.spell_in_deck("spark") == 1 and not s_bn.has("fresh"), "and so does a spell card")
 	G.tray_store(b_bn); check(not b_bn.has("fresh") and G.card_free(b_bn) and G.binder().has(b_bn), "or into the shop's storage, where it is free to be put on sale")
-	var c_bn: Dictionary = G._finish({"c": mk.call(0), "st": 1, "qs": [3.0, 3.0, 3.0, 3.0]}); check(G.tray_deck_why(c_bn) != "" and G.tray_store_all() == 1 and G.fresh_cards().is_empty(), "a second copy of a card already in the deck cannot join it; the whole bin can be sent to storage at once")
+	var c_bn: Dictionary = G._finish({"c": mk.call(0), "st": 1, "qs": [3.0, 3.0, 3.0, 3.0]}); var d_bn: Dictionary = G._finish({"c": mk.call(0), "st": 1, "qs": [3.0, 3.0, 3.0, 3.0]})
+	var two_bn := G.tray_deck_why(c_bn) == "" and G.tray_deck(c_bn); var why_bn := G.tray_deck_why(d_bn); var all_bn := G.tray_store_all()
+	check(two_bn and why_bn != "" and all_bn == 1 and G.fresh_cards().is_empty(), "a second copy of a card already in the deck can join it, a third cannot (two of any card); the whole bin can be sent to storage at once ('%s')" % why_bn)
+	G.state.player.deck[G.state.player.deck.find(int(c_bn.uid))] = 0; G.deck_sync()
 	check(w.card_bin() == Vector2i(w.back_rect().end.x - 3, w.back_rect().position.y) and w.town.can_place("bench", w.card_bin()) != "" , "the bin stands against the back room's far wall, and nothing can be built in front of it")
 	hud.open(TrayWindow.new(hud)); await wait(0.3); fit("finished cards, empty"); hud.close_window(false)
 	G._finish({"c": mk.call(2), "st": 1, "qs": [3.0, 3.0, 3.0, 3.0]}); G._finish({"c": G.spell_item("hush"), "st": 1, "qs": [3.0, 3.0, 3.0, 3.0]})
@@ -6549,7 +6569,7 @@ func _tavern88() -> void:
 	var c0_t8: int = G.state.cards.size(); var cfg_r: Dictionary = G.tavern_sit(p0_t8); var gr_t8: int = G.funds(); var said_r: Array = cfg_r.on_end.call(0)
 	var c1_t8: int = G.state.cards.size(); var said_r2: Array = G.tavern_sit(p0_t8).on_end.call(0)
 	check(G.ladder() == 1 and c1_t8 == c0_t8 + 1 and G.state.cards.size() == c1_t8 and said_r.size() == 2 and said_r2.size() == 1 and G.funds() == gr_t8 + Coin.q(int(p0_t8.stake)) * 3,
-		"the first win over a regular also earns a card from their deck and counts toward Card sharp; the next win pays the pot alone (%s)" % "; ".join(said_r))
+		"the first win over a regular also earns a card from their deck and counts toward Card sharp; the next win pays the pot alone (%s | ladder %d, cards +%d then +%d, said %d, funds +%d of %d)" % ["; ".join(said_r), G.ladder(), c1_t8 - c0_t8, G.state.cards.size() - c1_t8, said_r2.size(), G.funds() - gr_t8, Coin.q(int(p0_t8.stake)) * 3])
 	G.state["ladder"] = 2; G.state.erase("tav_beat"); check(G.ladder() == 2 and G.tavern_beaten().has(String(DB.REGULARS[1][0])) and not G.tavern_beaten().has(String(DB.REGULARS[2][0])), "an older save keeps its ladder: the regulars it had beaten still count")
 	var hold_t8: int = G.purse(); G.state.gold = 0; G.state.player["purse"] = Coin.q(int(p0_t8.stake)); var cfg_p: Dictionary = G.tavern_sit(p0_t8); var after_t8: int = G.purse(); cfg_p.on_end.call(0)
 	check(after_t8 == 0 and G.purse() == Coin.q(int(p0_t8.stake)) * 2 and int(G.state.gold) == 0, "the buy-in comes out of your own purse and the pot goes back into it: a joiner plays with their own gold")
@@ -7102,6 +7122,12 @@ func _dropoff90() -> void:
 	var c3: Dictionary = tw.customers[-1]; await to_line.call(c3)
 	var ic3 = c3.tag.get_node_or_null("icon") if c3.has("tag") and is_instance_valid(c3.tag) else null
 	check(c3.has("pickup") and ic3 != null and ic3.texture == Town.mark_tex("mail") and String(tw.nearest().get("text", "")).begins_with("Repair pickup"), "they wait at the counter with the envelope and the fee over their head")
+	var open3: bool = G.state.get("shop_open", false); G.state["shop_open"] = false      # nobody else buying (at the Bargain Bin, the Snack Bar) while the fee is counted
+	for c_o in tw.customers.duplicate():
+		if c_o == c3: continue
+		if c_o.has("card"): c_o.card.erase("held")
+		for a_o in c_o.get("also", []): a_o.card.erase("held")
+		tw.queue.erase(c_o); tw.customers.erase(c_o); c_o.n.queue_free()
 	var o3: Dictionary = G.repair_by(int(c3.pickup)); var fee3: int = G.repair_fee(o3); var g0: int = G.state.gold; var nrep: int = int(G.state.stats.get("repairs", 0))
 	hud.open(SaleWindow.new(hud, tw, c3)); await wait(0.3); fit("repair pickup at the counter")
 	var pay_b = null
@@ -7109,6 +7135,7 @@ func _dropoff90() -> void:
 	check(pay_b != null and UIKit.spills(hud.window).is_empty(), "the counter shows the fee, the work and one button to take the money")
 	if pay_b != null: pay_b.pressed.emit(); await wait(0.2)
 	check(G.state.gold == g0 + fee3 and not G.repairs().has(o3) and int(G.state.stats.get("repairs", 0)) == nrep + 1, "they pay the fee (%s) and the order is closed" % Coin.s(fee3))
+	G.state["shop_open"] = open3
 	hud.close_window(false)
 	G.pay_repair(G.pickups_due()[0], false)
 	# --- rough work and late work
@@ -7117,6 +7144,7 @@ func _dropoff90() -> void:
 		var o := G.take_repair({}, "browser", of); o["stage"] = "done"; o["grade"] = grade; G.mail_repair(o); return o
 	var on_time: Dictionary = mk.call(0, 1); var rough: Dictionary = mk.call(0, 0); var late2: Dictionary = mk.call(2, 1); var late9: Dictionary = mk.call(9, 1)
 	check(G.repair_fee(on_time) == 200 and G.repair_fee(rough) == 160 and G.repair_fee(late2) == 120 and G.repair_fee(late9) == 80, "rough work earns less; each day late takes a fifth off, down to 40%% (%d, %d, %d, %d)" % [G.repair_fee(on_time), G.repair_fee(rough), G.repair_fee(late2), G.repair_fee(late9)])
+	for g_dg in G.today().goals: g_dg["done"] = true                    # a day's goal met by the fee would pay reputation of its own
 	G.state["rep"] = maxi(G.rep(), 500); var r0: int = G.rep(); G.pay_repair(late2, false); var r1: int = G.rep(); G.pay_repair(on_time, false)
 	check(r1 < r0 and G.rep() > r1, "a late repair costs reputation; one on time earns it (%d, then %d, then %d; late one %s, %d days late)" % [r0, r1, G.rep(), String(late2.get("stage", "")), G.repair_late(late2)])
 	if G.state.crew.is_empty(): G.add_hands(1)
@@ -7714,6 +7742,9 @@ func _tcg91() -> void:
 	var ord_t9: Array = Ring.order(s); check(int(ord_t9[0][3]) == int(slow.id), "Swift: a Meadow Hopper at speed 1 still strikes before a faster creature without Swift")
 	s = mk.call(); var bat: Dictionary = put.call(s, 0, 1, "gloom_bat"); s.hp[0] = 10; var ab: int = Ring.atk_of(s, 0, bat); Ring._strike(s, 0, 1, bat, [])
 	check(int(s.hp[0]) == 10 + ab and int(s.hp[1]) == Ring.HEALTH - ab, "Lifelink: the Gloom Bat's %d damage to the rival player heals you as much" % ab)
+	s = mk.call(); bat = put.call(s, 0, 1, "gloom_bat"); s.hp[0] = 10; var bv: Dictionary = put.call(s, 1, 1, "meadow_hopper"); var bv0 := int(bv.hp); Ring._strike(s, 0, 1, bat, [])
+	var on_c := int(s.hp[0]); s = mk.call(); bat = put.call(s, 0, 1, "gloom_bat"); s.hp[0] = 10; hen = put.call(s, 1, 0, "bramble_hen"); hh0 = int(hen.hp); Ring._strike(s, 0, 1, bat, [])
+	check(on_c == 10 and int(bv.hp) < bv0 and int(s.hp[0]) == 10 and int(hen.hp) < hh0, "1.6.0: Lifelink heals nothing for a blow on a creature, or on a Guard that took the blow for its player")
 	s = mk.call(); var poke: Dictionary = put.call(s, 0, 0, "meadow_hopper"); poke.hp = 3; poke.max = 3; put.call(s, 1, 0, "prickle_walker"); Ring._strike(s, 0, 0, poke, [])
 	check(int(poke.hp) == 2, "Thorns: what strikes a Prickle Walker takes 1")
 	s = mk.call(); var owl: Dictionary = put.call(s, 1, 0, "hollow_owl"); owl.hp = 20; owl.max = 20; var brute: Dictionary = put.call(s, 0, 0, "pasture_ram"); brute.buff = 4; Ring._strike(s, 0, 0, brute, [])
@@ -10856,3 +10887,180 @@ func _balance140() -> void:
 	for i in got.size():
 		if absf(float(got[i]) - float(DB.TOUR_TARGET[i])) > 12.0: far.append("%s %.0f%% (want %d%%)" % [String(DB.TOURNEYS[i].name), float(got[i]), int(DB.TOUR_TARGET[i])])
 	check(far.is_empty(), "each tournament is as hard as it should be for a deck midway in strength: %s" % ", ".join(got.map(func(x): return "%.0f%%" % float(x))) + ("; off: " + ", ".join(far) if not far.is_empty() else ""))
+
+func _host160() -> void:
+	## 1.6.0: tournaments at your own shop. Announced at the Play Tables; the players come in through the day, buy in at the counter and
+	## sit down at a table; at 5 pm the bracket is drawn and played out at the tables; the top three share the buy-ins and the shop keeps
+	## the rest. You can play in it yourself, free.
+	var hud = main.hud; var w = main.world; var p = w.player
+	if not w.in_shop(): w.enter_shop(false); await wait(0.3)
+	rich(); G.state.erase("host"); G.state.erase("host_next"); G.state["event_day"] = -99; G.state["shop_open"] = true
+	var tk: float = G.state.time; var dk := int(G.state.day); var rep_k := G.rep(); var deck_k: Array = G.state.player.deck.duplicate(); var best_k = G.state.get("tour_best", {}).duplicate()
+	G.state.erase("tour_best"); G.state["rep"] = 0; G.state.time = DB.DAY_LEN * (dk - 1 + 8.0 / 24.0)
+	for b in G.state.buildings.filter(func(x): return x.type == "tavern"): w.town._remove_node(b); G.state.buildings.erase(b)
+	check(G.host_why(0) == "You need Play Tables." and G.host_seats() == 0, "no Play Tables, no tournament: '%s'" % G.host_why(0))
+	var t1 = await _put("tavern")
+	check(t1 != null and G.host_seats() == DB.HOST_SEATS and DB.HOST_SEATS == 4 and G.host_tier_why(0) == "" and G.host_tier_why(1) == "Needs 2 sets of Play Tables." and G.host_tier_why(3) == "Played at the Champions' Hall.", "one set of Play Tables seats four and holds a Local Open; a Town Cup takes two sets; the Championship is at the hall ('%s')" % G.host_tier_why(1))
+	var t2 = await _put("tavern"); var exp_low := G.host_expect(0)
+	if t2 != null:
+		check(G.host_tier_why(1).begins_with("Needs the rank") and G.host_seats() == 8, "with two sets a Town Cup still needs a good name: '%s'" % G.host_tier_why(1))
+		G.state["rep"] = int(DB.REP_RANKS[3][0])
+		check(G.host_tier_why(1) == "" and G.host_expect(0) > exp_low and G.host_expect(0) <= G.host_seats(), "a better-known shop draws more players (%d, then %d), never more than it seats" % [exp_low, G.host_expect(0)])
+	# announced in the afternoon, it is for tomorrow night
+	G.state.time = DB.DAY_LEN * (dk - 1 + 14.0 / 24.0)
+	check(G.host_day() == dk + 1 and G.host_announce(0) and int(G.host().day) == dk + 1 and G.host_why(0).ends_with("tomorrow night.") and not G.host_live(), "announced after 1 pm, it is played tomorrow night: '%s'" % G.host_why(0))
+	G.state.erase("host"); G.state.erase("host_next"); G.state["event_day"] = -99; G.state.time = DB.DAY_LEN * (dk - 1 + 8.0 / 24.0)
+	var gap0: float = G.customer_gap(); var ann := G.host_announce(0); var h: Dictionary = G.host(); var ppl: Array = h.people
+	var sorted_ok := true
+	for k in range(1, ppl.size()): sorted_ok = sorted_ok and float(ppl[k].arrive) >= float(ppl[k - 1].arrive)
+	check(ann and ppl.size() >= 1 and ppl.size() <= G.host_seats() and sorted_ok and float(ppl[-1].arrive) < DB.TOUR_HOUR and G.host_live() and G.event_on() and (G.customer_gap() < gap0 * 0.6 or G.launch_on()) and int(G.state.host_next) == dk + DB.HOST_GAP, "announced in the morning: %d players will come through the day, and the shop is busier for it (gap %.1f to %.1f, launch %s, next %d)" % [ppl.size(), gap0, G.customer_gap(), G.launch_on(), int(G.state.get("host_next", -1))])
+	check(not G.host_announce(0) and G.host_why(0).ends_with("tonight."), "one at a time: '%s'" % G.host_why(0))
+	# you play in it yourself: free
+	var sps: Array = []
+	for sid in DB.species:
+		if String(DB.species[sid].biome) != "boss": sps.append(String(sid))
+	sps.sort_custom(func(a, b): return Ring.power({"sp": a, "v": 4, "mods": [], "lvl": 1}) > Ring.power({"sp": b, "v": 4, "mods": [], "lvl": 1}))
+	var uids := []
+	for k in 8: var cd := _card(sps[k], 4); uids.append(int(cd.uid))
+	var slots_d := []
+	for k in maxi(8, G.deck_size()): slots_d.append(uids[k] if k < uids.size() else 0)
+	G.state.player["deck"] = slots_d
+	for sp_t in Ring.SPELL_ORDER:
+		for k_t in 3:
+			if G.ring_deck().size() < Ring.DECK: G.grant_spell(String(sp_t)); G.deck_spell(String(sp_t), true)
+	var g_in := int(G.state.gold); var why_in := G.host_enter_why()
+	check(why_in == "" and G.host_enter() and int(G.host().you) >= 0 and int(G.state.gold) == g_in and int(G.host().people[int(G.host().you)].seat) >= 0 and G.host_enter_why() == "You are playing in it.", "you put your own name down, free, and your seat is kept ('%s')" % why_in)
+	G.host_withdraw(); check(int(G.host().you) == -1, "and can take it off again"); G.host_enter()
+	if ppl.size() < 3:                                                 # enough for a bracket whatever the dice said
+		for k in 3 - ppl.size(): ppl.append({"name": "Extra %d" % k, "rate": 0.3, "look": k, "hue": 0.2, "arrive": 9.0, "st": "due", "seat": -1, "paid": 0, "place": 0})
+	# the players come in and queue at the counter with the buy-in
+	for pp in ppl: pp["arrive"] = G.hour() - 0.01
+	w.town.snack_roll = 1.0; var ent = null
+	for i in 80:
+		await wait(0.25)
+		for c in w.town.customers:
+			if c.has("entrant") and not c.get("home", false): ent = c
+		if ent != null: break
+	check(ent != null and String(ent.ename) != "", "a tournament player comes in off the street")
+	var at_q := false; var clerks_h := []
+	for h_c in G.state.crew:
+		if String(h_c.get("post", "")) == "counter": clerks_h.append(h_c); h_c["post"] = ""      # nobody else at the counter: you take this one
+	for i in 200:
+		await wait(0.25)
+		if ent == null or not w.town.customers.has(ent): break
+		var q0 = w.town.queue[0] if not w.town.queue.is_empty() else null
+		if q0 != null and q0 != ent and q0.get("ready", false) and w.town.queue.has(ent):      # whoever is ahead of them in the line: another player buys in, a customer is sent off
+			if q0.has("entrant"): w.town.serve(q0, 0, true)
+			else: w.town.walk_out(q0, "Another time.")
+		if q0 == ent and ent.get("ready", false): at_q = true; break
+	if at_q:
+		p.position = w.town.till() - w.town.till_dir() * 14.0; await wait(0.2); var nt: Dictionary = w.town.nearest(); await shot("host_counter")
+		check(String(nt.get("text", "")).begins_with("Take %s's buy-in" % String(ent.ename)), "at the counter they hold out the buy-in: '%s'" % String(nt.get("text", "")))
+		var k_e := int(ent.entrant); var g0 := int(G.state.gold); var goods_e := G.goods_total(ent.get("goods", [])); nt.cb.call()
+		check(String(G.host().people[k_e].st) == "seated" and int(G.state.gold) == g0 + G.host_fee(0) + goods_e and int(G.host().fees) >= G.host_fee(0) and String(ent.state) == "toseat", "taking it puts the buy-in in the till and sends them to a seat (+%s)" % Coin.s(int(G.state.gold) - g0))
+		var sat := false
+		for i in 80:
+			await wait(0.25)
+			if w.town.sitters.has(k_e): sat = true; break
+		var sp_e: Sprite2D = w.town.sitters.get(k_e); var si_e: Dictionary = w.town.seat_info(int(G.host().people[k_e].seat))
+		check(sat and sp_e.texture is ImageTexture and sp_e.has_meta("seat_face") and sp_e.flip_h == (String(si_e.face) == "left"), "and they walk to the Play Tables and sit down, facing across the table")
+	else: check(false, "the tournament player reaches the counter (state %s)" % (String(ent.state) if ent != null else "none"))
+	for h_c in clerks_h: h_c["post"] = "counter"
+	# everyone else buys in; all of them sit where their seat is
+	for k in ppl.size():
+		if String(ppl[k].st) in ["due", "in"]: G.host_register(k)
+	var top_up := 0
+	while G.host_seated().size() < 4 and top_up < 8:                   # enough for a bracket, whoever went home
+		top_up += 1; ppl.append({"name": "Extra %d" % ppl.size(), "rate": 0.3, "look": 2, "hue": 0.2, "arrive": 9.0, "st": "due", "seat": -1, "paid": 0, "place": 0}); G.host_register(ppl.size() - 1)
+	var want := G.host_seated().filter(func(k): return k != int(G.host().you)).size(); var placed_ok := false
+	for i in 120:
+		await wait(0.25)
+		if w.town.sitters.size() == want: placed_ok = true; break
+	var seats_seen := {}; var hips_ok := true
+	for k in w.town.sitters:
+		var sp: Sprite2D = w.town.sitters[k]; var si: Dictionary = w.town.seat_info(int(G.host().people[k].seat)); seats_seen[int(G.host().people[k].seat)] = true
+		var st: Array = Town.seated_tex(String(sp.get_meta("sheet"))); var hx: float = (31.0 - float(st[1].x)) if sp.flip_h else float(st[1].x)
+		if (sp.position + sp.offset + Vector2(hx, float(st[1].y))).distance_to(si.at) > 1.5 or sp.position.y < float(si.base) - 0.1: hips_ok = false
+	check(placed_ok and hips_ok and seats_seen.size() == want, "every player who bought in sits in their own seat, on the chair (%d of %d)" % [w.town.sitters.size(), want])
+	p.position = w.town.mid_of(t1) + Vector2(0, 36); await wait(0.4); await shot("host_seated")
+	var mys: Dictionary = w.town.seat_info(int(G.host().people[int(G.host().you)].seat)); p.position = mys.walk; await wait(0.15)
+	check(String(w.town.nearest().get("text", "")).begins_with("Your seat for the Local Open"), "your own seat is marked: '%s'" % String(w.town.nearest().get("text", "")))
+	hud.open(HostWindow.new(hud)); await wait(0.3); fit("tournament: who has bought in"); await shot("host_register")
+	check(hud.window.find_child("People", true, false) != null and hud.window.find_child("Withdraw", true, false) != null, "the window lists who has bought in, and lets you withdraw"); hud.close_window(false)
+	# 5 pm: the bracket, a round at a time at the tables
+	var n_pl := G.host_seated().size(); G.state.time = DB.DAY_LEN * (dk - 1 + 17.02 / 24.0); G.host_tick(); h = G.host()
+	var size := 4
+	while size < n_pl: size *= 2
+	var pairs_ok := true
+	for m in (h.matches as Array).size():
+		var mm: Dictionary = h.matches[m]
+		if int(mm.b) >= 0 and (int(h.people[int(mm.a)].seat) != m * 2 or int(h.people[int(mm.b)].seat) != m * 2 + 1): pairs_ok = false
+	var byes := (h.draws[0] as Array).count(-1)
+	check(String(h.phase) == "play" and int(h.size) == size and (h.draws[0] as Array).size() == size and byes == size - n_pl and pairs_ok and int(G.state.stats.get("nights", 0)) >= 1, "at 5 pm the bracket is drawn: %d players in %d places, %d byes, each pair at its own table" % [n_pl, size, byes])
+	await wait(4.0); await shot("host_play")
+	hud.open(HostWindow.new(hud)); await wait(0.3); fit("tournament bracket at the shop"); await shot("host_bracket")
+	check(hud.window.find_child("Bracket", true, false) != null and (hud.window.slot_rects as Dictionary).size() >= size, "the window draws the bracket"); hud.close_window(false)
+	var g_play := int(G.state.gold); var s_play := int(h.sales); var guard := 0; var saw_seat := false; var saw_cfg := false
+	while String(G.host().phase) == "play" and guard < 80:
+		guard += 1
+		if G.host_rival() >= 0:
+			if not saw_cfg:
+				var cfg: Dictionary = G.host_match(); saw_cfg = String(cfg.get("title", "")).begins_with("Local Open") and cfg.has("on_end")
+				var ys: Dictionary = w.town.seat_info(int(G.host().people[int(G.host().you)].seat)); p.position = ys.walk; await wait(0.15); saw_seat = String(w.town.nearest().get("text", "")).begins_with("Play your")
+			G.host_result(true)
+		else: G.state.time += DB.DAY_LEN * 0.9 / 24.0; G.host_tick()
+		await get_tree().process_frame
+	h = G.host(); var you_p: Dictionary = h.people[int(h.you)]; var non := (h.people as Array).filter(func(x): return not x.get("you", false) and String(x.st) == "seated")
+	check(saw_cfg and saw_seat and String(h.phase) == "over" and int(you_p.place) == 1 and G.tour_best(0) == 1 and not G.tour_unlocked(3) and non.is_empty(), "you play your matches from your seat, and win your own Local Open; the others go home")
+	check(int(h.prizes) == G.host_prize(2) + G.host_prize(3) and int(G.state.gold) - g_play == int(h.sales) - s_play - int(h.prizes) and String(h.get("card", "")) != "", "second and third are paid from the buy-ins; first place's share stays in the till, and the champion's card is yours (%s)" % String(h.get("card", "")))
+	for i in 60:
+		await wait(0.25)
+		if w.town.sitters.is_empty(): break
+	check(w.town.sitters.is_empty(), "the tables empty when it is over")
+	# called off: under four players, the buy-ins handed back
+	G.state.erase("host"); G.state.erase("host_next"); G.state.day = dk + 5; G.state.time = DB.DAY_LEN * (dk + 4 + 8.0 / 24.0); G.host_announce(0); h = G.host()
+	while (h.people as Array).size() < 4: h.people.append({"name": "Extra %d" % h.people.size(), "rate": 0.3, "look": 2, "hue": 0.2, "arrive": 9.0, "st": "due", "seat": -1, "paid": 0, "place": 0})
+	var g_off := int(G.state.gold)
+	for k in 3: G.host_register(k)
+	for k in range(3, (h.people as Array).size()): h.people[k]["st"] = "left"      # the rest stayed home (a clerk would let them in otherwise)
+	G.at_shop = false; G.state.time = DB.DAY_LEN * (dk + 4 + 17.02 / 24.0); G.host_tick()
+	check(String(G.host().phase) == "off" and int(G.state.gold) == g_off, "three players are too few: it is called off, and the buy-ins are handed back")
+	# you do not come to the table: your opponent waits, then wins
+	G.state.erase("host"); G.state.erase("host_next"); G.state.day = dk + 10; G.state.time = DB.DAY_LEN * (dk + 9 + 8.0 / 24.0); G.host_announce(0); h = G.host()
+	while (h.people as Array).size() < 3: h.people.append({"name": "Extra %d" % h.people.size(), "rate": 0.3, "look": 2, "hue": 0.2, "arrive": 9.0, "st": "due", "seat": -1, "paid": 0, "place": 0})
+	h.people.resize(3)
+	for k in 3: G.host_register(k)
+	G.host_enter(); G.at_shop = false; G.state.time = DB.DAY_LEN * (dk + 9 + 17.02 / 24.0); G.host_tick(); var rv0 := G.host_rival()
+	G.state.time += DB.DAY_LEN * (DB.HOST_LATE + 0.1) / 24.0; G.at_shop = false; G.host_tick()
+	check(rv0 >= 0 and (G.host().log as Array).any(func(l): return String(l).contains("did not come")) and G.host_rival() != rv0, "miss your match and, after a while, it goes to the other player")
+	# nobody to take the money: out of the shop with no one on the counter, they go home again
+	G.state.erase("host"); G.state.erase("host_next"); G.state.day = dk + 15; G.state.time = DB.DAY_LEN * (dk + 14 + 8.0 / 24.0); G.host_announce(0); h = G.host()
+	if (h.people as Array).is_empty(): h.people.append({"name": "Extra", "rate": 0.3, "look": 2, "hue": 0.2, "arrive": 9.0, "st": "due", "seat": -1, "paid": 0, "place": 0})
+	h.people[0]["arrive"] = 8.1; var clerk_on: bool = G.clerk(); G.state.time = DB.DAY_LEN * (dk + 14 + (8.1 + DB.HOST_WAIT + 0.1) / 24.0); G.at_shop = false; G.host_tick()
+	check(clerk_on or String(h.people[0].st) == "left", "with nobody at the counter, a player waits a while and goes home (%s)" % String(h.people[0].st))
+	# a night left unfinished is played out at closing
+	G.state.erase("host"); G.state.erase("host_next"); G.state.day = dk + 20; G.state.time = DB.DAY_LEN * (dk + 19 + 8.0 / 24.0); G.host_announce(0); h = G.host()
+	while (h.people as Array).size() < 4: h.people.append({"name": "Extra %d" % h.people.size(), "rate": 0.3, "look": 2, "hue": 0.2, "arrive": 9.0, "st": "due", "seat": -1, "paid": 0, "place": 0})
+	for k in 4: G.host_register(k)
+	G.state.day = dk + 21; G.state.time = DB.DAY_LEN * (dk + 20 + 7.0 / 24.0)
+	for i in 12: G.at_shop = false; G.host_tick()
+	check(String(G.host().phase) == "over" and (G.host().people as Array).any(func(x): return int(x.place) == 1), "a tournament still going when the day ends is played out")
+	# the windows
+	G.state.erase("host"); G.state.erase("host_next"); G.state.time = DB.DAY_LEN * (dk + 20 + 9.0 / 24.0); hud.open(HostWindow.new(hud)); await wait(0.3); fit("tournaments: the three you can hold"); await shot("host_lobby")
+	var b_an = hud.window.find_child("Host0", true, false); check(b_an != null and hud.window.find_child("Host2", true, false) != null and _button(hud.window, "Announce") != null, "the Play Tables' window offers the three tournaments to announce"); hud.close_window(false)
+	if t1 != null:
+		hud.open_building(t1); await wait(0.3); fit("Play Tables"); check(hud.window.find_child("Tournaments", true, false) != null, "and the Play Tables' own window leads to it"); hud.close_window(false)
+	# 1.6.0: two of any card in a deck: a creature counts by its kind, whatever its rarity
+	var empty_d := []
+	for k in maxi(8, G.deck_size()): empty_d.append(0)
+	G.state.player["deck"] = empty_d; G.deck_sync(); var sp2 := String(DB.by_biome["meadow"][0]); var a1 := _card(sp2, 0); var a2 := _card(sp2, 2); var a3 := _card(sp2, 1); var a4 := _card(String(DB.by_biome["meadow"][1]), 0)
+	var ok1 := G.tray_deck(a1); var ok2 := G.tray_deck(a2); var why3 := G.tray_deck_why(a3); var ok4 := G.tray_deck(a4)
+	check(ok1 and ok2 and why3 == "Two are in your deck already." and ok4 and G.deck_copies(sp2) == 2, "two of a creature go in a deck, a Common and a Rare alike; a third of any rarity does not ('%s')" % why3)
+	var mon: Array = Ring.auto_deck([a1, a2, a3, _card(sp2, 3)], 20); var npc: Array = Ring.npc_deck("meadow", 5, 1.0); var kinds := {}
+	for c in npc:
+		var kk := String(c.get("spell", c.get("sp", ""))); kinds[kk] = int(kinds.get(kk, 0)) + 1
+	check(mon.filter(func(c): return not c.has("spell")).size() == 2 and kinds.values().all(func(v): return int(v) <= Ring.COPIES), "a deck built for you, or for anyone at the tables, keeps to two of any card")
+	var old_d := [int(a1.uid), int(a3.uid), int(a2.uid), int(a4.uid), 0]; var out_n: int = G.deck_trim(G.state.cards, old_d)
+	check(out_n == 1 and old_d == [0, int(a3.uid), int(a2.uid), int(a4.uid), 0], "an older save's deck with three rarities of one creature keeps the best two (%s)" % str(old_d))
+	for c in [a1, a2, a3, a4]: G.state.cards.erase(c)
+	G.state.erase("host"); G.state.erase("host_next"); G.state["event_day"] = -99; G.state.time = tk; G.state.day = dk; G.state["rep"] = rep_k; G.state.player["deck"] = deck_k; G.deck_sync(); G.state["tour_best"] = best_k; w.town.snack_roll = -1.0

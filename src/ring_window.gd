@@ -953,7 +953,8 @@ func _begin(e: Dictionary) -> void:
 		"your_turn":
 			e.d = 0.0; _sync(); snap = Ring.clone(s); played_snap = played.size(); phase = "you"; _forecast(); show_hp = [int(s.hp[0]), int(s.hp[1])]
 			banner = "Your turn"; banner_t = 0.8; banner_d = 0.8
-			_note("You play first this round." if int(s.first) == 0 else "%s has played." % cfg.get("name", "Your rival"))
+			if not (cfg.has("style") and say == String(cfg.style) and say_t > 0.0):      # a master's word on how they play is left to be read first
+				_note("You play first this round." if int(s.first) == 0 else "%s has played." % cfg.get("name", "Your rival"))
 		"summon":
 			e.d = 0.78; var post: Dictionary = e.get("post", s)
 			_summon_fx(int(e.side), int(e.lane), e.get("pre", post), post)

@@ -1642,6 +1642,60 @@ func _ready() -> void:
 			await wait(0.9 + k * 0.6); await shot("holo151_%d" % k)
 		print("H151 done")
 
+	if only_has("host160"):                                            # 1.6.0: a tournament at your own Play Tables: people sitting at every seat, each way the tables turn, and the windows
+		var F6 := "/tmp/h160"; DirAccess.make_dir_recursive_absolute(F6)
+		var w6 = hud.world; hud.close_window(false)
+		if not w6.zone.is_empty(): w6.leave()
+		w6.arrive("home"); w6.enter_shop(false); await wait(0.5); G.state.time = DB.DAY_LEN * (int(G.state.day) - 1 + 11.0 / 24.0); rich_bag(); G.state.gold = 900000; G.add_rep(3000)
+		var grab6 := func(nm: String, at: Vector2, half: Vector2) -> void:
+			await RenderingServer.frame_post_draw
+			var im: Image = get_viewport().get_texture().get_image(); var c := Vector2i(Vector2(im.get_size()) * 0.5 + (at - w6.cam.get_screen_center_position()) * 2.0)
+			im.get_region(Rect2i(c.x - int(half.x) * 2, c.y - int(half.y) * 2, int(half.x) * 4, int(half.y) * 4)).save_png("%s/%s.png" % [F6, nm])
+		var rr6: Rect2i = w6.shop_rect(); var placed6 := []
+		for rot6 in [0, 1, 2, 3]:
+			for b6 in placed6: w6.town._remove_node(b6); G.state.buildings.erase(b6)
+			placed6.clear()
+			for b6 in G.state.buildings.filter(func(x): return x.type == "tavern"): w6.town._remove_node(b6); G.state.buildings.erase(b6)
+			w6.town.place_rot = rot6; var done6 := false
+			for yy in range(rr6.position.y + 2, rr6.end.y - 2):
+				for xx in range(rr6.position.x + 2, rr6.end.x - 2):
+					if not done6 and w6.town.can_place("tavern", Vector2i(xx, yy), rot6, true) == "" and w6.town.place_at("tavern", Vector2i(xx, yy)): placed6.append(G.state.buildings[-1]); done6 = true
+			w6.town.place_rot = 0
+			if not done6: print("H160 no room for rot ", rot6); continue
+			var ppl := []
+			for k6 in DB.HOST_SEATS: ppl.append({"name": "P%d" % k6, "rate": 0.4, "look": k6 * 3, "hue": k6 * 0.13, "arrive": 8.0, "st": "seated", "seat": k6, "paid": 0, "place": 0})
+			G.state["host"] = {"day": int(G.state.day), "tier": 0, "seed": 5, "phase": "reg", "you": -1, "people": ppl, "fees": 0, "sales": 0, "prizes": 0, "size": 0, "draws": [], "wins": [], "matches": [], "semis": [], "log": []}
+			w6.town._clear_sitters(); await wait(0.5)
+			var mid6: Vector2 = w6.town.mid_of(placed6[0]); w6.player.position = mid6 + Vector2(0, 40); w6.cam.reset_smoothing(); await wait(0.5)
+			w6.player.position = mid6 + Vector2(-60, 30); await wait(0.6)
+			await grab6.call("seats_rot%d" % rot6, mid6 + Vector2(0, -6), Vector2(52, 48))
+			print("H160 rot ", rot6, " sitters ", w6.town.sitters.size())
+		await shot("h160_room")
+		for rot6 in [1, 0]:                                             # two more sets of tables, for a bigger tournament
+			w6.town.place_rot = rot6; var done7 := false
+			for yy in range(rr6.position.y + 2, rr6.end.y - 2):
+				for xx in range(rr6.position.x + 2, rr6.end.x - 2):
+					if not done7 and w6.town.can_place("tavern", Vector2i(xx, yy), rot6, true) == "" and w6.town.place_at("tavern", Vector2i(xx, yy)): done7 = true
+			w6.town.place_rot = 0
+		print("H160 tables ", G.count_of("tavern"))
+		# a tournament for real: announced, players at the counter, the bracket
+		G.state.erase("host"); G.state.erase("host_next"); w6.town._clear_sitters(); G.state["shop_open"] = true
+		var tier6 := 0
+		for i6 in 3:
+			if G.host_tier_why(i6) == "": tier6 = i6
+		G.host_announce(tier6); var hh6: Dictionary = G.host(); print("H160 announced ", tier6, " players ", (hh6.people as Array).size())
+		for p6 in hh6.people: p6["arrive"] = G.hour() - 0.01
+		hud.open(HostWindow.new(hud)); await wait(0.5); await shot("h160_register"); _size("host register", hud.window); hud.close_window(false)
+		await wait(5.0); w6.player.position = w6.town.till() + Vector2(-50, 30); await wait(3.0); await shot("h160_counter")
+		for k6 in (hh6.people as Array).size(): G.host_register(k6)
+		await wait(2.0); await shot("h160_seated")
+		G.state.time = DB.DAY_LEN * (int(G.state.day) - 1 + 17.05 / 24.0); G.host_tick(); await wait(3.0); await shot("h160_play")
+		hud.open(HostWindow.new(hud)); await wait(0.5); await shot("h160_bracket"); _size("host bracket", hud.window); hud.close_window(false)
+		G.state.erase("host"); G.state.erase("host_next"); hud.open(HostWindow.new(hud)); await wait(0.5); await shot("h160_lobby"); _size("host lobby", hud.window); hud.close_window(false)
+		G.state["tour_best"] = {"0": 1, "1": 2}; G.state.erase("tour"); hud.open_tournament(); await wait(0.5); await shot("h160_hall"); _size("hall lobby", hud.window); hud.close_window(false)
+		G._tour_draw(3); hud.open_tournament(); await wait(0.5); await shot("h160_hall_bracket"); _size("hall bracket", hud.window); hud.close_window(false); G.state.erase("tour")
+		print("H160 done")
+
 	if only_has("grip152"):                                            # 1.5.0: how each weapon is held and swung, on all four sides: at ease, walking, guarding, and every step of its combo at set moments
 		var F := "/tmp/g152"; DirAccess.make_dir_recursive_absolute(F)
 		w.leave(); w.arrive("meadow"); var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 6.0)) * DB.TILE

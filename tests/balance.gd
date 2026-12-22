@@ -141,7 +141,7 @@ func write_ledger(stats: Dictionary) -> void:
 	var L := []
 	L.append("# The card ledger")
 	L.append("")
-	L.append("Written by `tests/balance.gd` (run it with `--balance`); do not edit by hand. What sets each thing apart comes from `data/card_roles.json`; the rules every card must keep are in CLAUDE.md under \"Card design rules\". \"Win %\" is, over %d simulated matches of random decks between careful players, how often a deck with the card in it won, then how often the player who played it won (the first is the fair measure: a dear card is played late, in games often already won). A card whose decks win more than %d points away from the average of cards of its cost is flagged (dear cards as a whole win a little less: they are a burden early in a match)." % [games, int(BAND)])
+	L.append("Written by `tests/balance.gd` (run it with `--balance`); do not edit by hand. What sets each thing apart comes from `data/card_roles.json`; the rules every card must keep are in CLAUDE.md under \"Card design rules\". \"Win %%\" is, over %d simulated matches of random decks between careful players, how often a deck with the card in it won, then how often the player who played it won (the first is the fair measure: a dear card is played late, in games often already won). A card whose decks win more than %d points away from the average of cards of its cost is flagged (dear cards as a whole win a little less: they are a burden early in a match)." % [games, int(BAND)])
 	L.append("")
 	var mn := means(stats)
 	var wr := func(k: String) -> String:

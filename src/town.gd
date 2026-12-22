@@ -759,8 +759,9 @@ static func wants_row(kinds: Array) -> Control:
 
 func bill(c: Dictionary) -> int:
 	## Everything the customer is paying for: the card at the price agreed, and anything picked up from the Goods Rack.
-	return Coin.q(c.get("price", 0)) + int(c.get("also_gold", 0)) + G.goods_total(c.get("goods", []))
+	return Coin.q(c.get("price", 0)) + int(c.get("also_gold", 0)) + G.goods_total(c.get("goods", [])) + (G.host_fee(int(G.host().get("tier", 0))) if c.has("entrant") else 0)
 func carrying(c: Dictionary) -> String:
+	if c.has("entrant"): return "tournament buy-in" + ("" if (c.get("goods", []) as Array).is_empty() else " and " + G.goods_words(c.goods))      # 1.6.0
 	if c.has("drop"): return "repair drop-off"                         # 0.90.0
 	if c.has("pickup"): return "repair pickup"
 	var goods: Array = c.get("goods", [])
@@ -808,6 +809,7 @@ func serve(c: Dictionary, price: int, by_player: bool, who := "") -> void:
 	if c.get("remote", false): Net.sale_.rpc_id(1, "sell", int(c.cid), price, ""); return      # playing together: the customer is in the host's game, which rings it up
 	if not queue.has(c): return
 	if c.has("drop") or c.has("pickup"): _repair_serve(c, by_player, who); return      # 0.90.0: a card left for repair, or the fee for one
+	if c.has("entrant"): _entrant_serve(c, by_player, who); return     # 1.6.0: a buy-in for tonight's tournament
 	var s: Sprite2D = c.n; var what := carrying(c)
 	if c.has("card"):
 		G.ring_up(c.card, price, String(c.get("kind", "browser")), c.get("exact", false), by_player)
@@ -834,6 +836,7 @@ func walk_out(c: Dictionary, text: String) -> void:
 	if c.has("pickup"):                                               # 0.90.0: they will come back for it tomorrow
 		var po := G.repair_by(int(c.pickup))
 		if not po.is_empty(): po["back"] = int(G.state.day) + 1
+	if c.has("entrant"): G.host_left(int(c.entrant))                  # 1.6.0: gone home without buying in
 	queue.erase(c); c.state = "out"; c.goal = door(); c.age = 0.0
 	if c.has("tag") and is_instance_valid(c.tag): c.tag.queue_free()
 	world.number(c.n.position + Vector2(0, -30), text, Color("ffb0a0"))
@@ -875,7 +878,7 @@ func _customer_tick(dt: float) -> void:
 			for a_ in c.get("also", []): a_.card.erase("held")
 			if c.has("who"): c.who.erase("in")
 			c.n.queue_free()
-		customers.clear(); queue.clear(); return
+		customers.clear(); queue.clear(); _clear_sitters(); return
 	G.cases_tidy(); G.bin_tidy()
 	var cases := shop_cases(); var stocked: int = G.state.cards.filter(func(c): return c.get("stall", false) and not c.get("held", false)).size()
 	cust_t -= dt
@@ -898,6 +901,7 @@ func _customer_tick(dt: float) -> void:
 			var nc := {"n": s, "state": "in", "goal": front_pos(cs, 0.6), "t": 0.0, "age": 0.0, "side": 1.0, "stuck": 0.0, "want": _customer_want() if kind in ["browser", "collector", "patron"] else "", "kind": kind, "isle": String(who.isle), "goods_only": for_goods, "who": reg, "walk": way}
 			customers.append(nc); _snack_first(nc)
 			if world.in_shop() and way.is_empty(): Sfx.play("bell", 0.5)          # the bell over the door: someone has come in
+	_host_town(dt)                                                     # 1.6.0: tonight's tournament players: in to buy in, to their seats, and home again
 	if G.clerk() and not queue.is_empty() and queue[0].get("ready", false):                  # the clerk rings them through, one at a time
 		clerk_t += dt
 		if clerk_t >= 3.5 / (1.5 if G.has_study("patter") else 1.0) / (2.0 if G.project("second_till") else 1.0): clerk_t = 0.0; serve(queue[0], Coin.q(int(queue[0].price) * G.counter_gain()), false)
@@ -983,7 +987,11 @@ func _customer_tick(dt: float) -> void:
 				c.wait -= dt; s.frame = 34 + int(c.t * 3.0) % 2
 				if c.wait <= 0.0:
 					if _snack(s) > 1.0: c["fed"] = true; _happy_mark(c)
-					c.state = "in"; c.goal = c.get("after", door()); c.age = 0.0; c.stuck = 0.0
+					if c.has("entrant") and c.has("snack_got"):
+						if c.get("home", false) and not G.host().is_empty(): G.host()["sales"] = int(G.host().sales) + int(c.snack_got)
+						else: c["sales"] = int(c.get("sales", 0)) + int(c.snack_got)
+						c.erase("snack_got")
+					c.state = String(c.get("after_state", "in")); c.goal = c.get("after", door()); c.age = 0.0; c.stuck = 0.0
 			"queue":
 				c["ready"] = queue.find(c) == 0; s.frame = 34 + int(c.t * 2.0) % 2
 				c["serving"] = maxf(0.0, float(c.get("serving", 0.0)) - dt)
@@ -997,6 +1005,7 @@ func _customer_tick(dt: float) -> void:
 			"paid":
 				c.wait -= dt
 				if c.wait <= 0.0: c.state = "out"; c.goal = door(); c.age = 0.0
+			"toseat": _sit(c)                                            # 1.6.0: at their place at the Play Tables
 			"out":
 				if c.has("who"): c.who.erase("in")
 				customers.erase(c)
@@ -1040,6 +1049,8 @@ func _bin(s: Sprite2D, kind: String) -> bool:
 func _snack(s: Sprite2D) -> float:
 	## A customer joining the line buys a snack if the Snack Bar has food to spare, and waits longer for it.
 	var got := G.snack_sale()
+	for c in customers:
+		if c.n == s and c.has("entrant"): c["snack_got"] = got
 	if got <= 0: return 1.0
 	world.number(s.position + Vector2(0, -44), "+%s snack" % Coin.s(got), Color("c8f0a0")); return float(DB.SNACK_WAIT)
 
@@ -1079,7 +1090,8 @@ func _repair_customer(o: Dictionary, offer: Dictionary) -> Dictionary:
 	return c
 
 func counter_text(c: Dictionary) -> String:
-	## What the interact key says at the counter for a repair; "" for an ordinary sale.
+	## What the interact key says at the counter for a repair or a buy-in; "" for an ordinary sale.
+	if c.has("entrant"): return "Take %s's buy-in: %s gold" % [String(c.get("ename", "a player")), Coin.s(int(c.get("bill", bill(c))))]
 	if c.has("drop"): return "Take in a repair"
 	if c.has("pickup"): return "Repair pickup: %s gold" % Coin.s(int(c.get("bill", bill(c))))
 	return ""
@@ -1366,7 +1378,12 @@ func nearest() -> Dictionary:
 		var pp: Vector2 = world.player.position
 		if Net.client() and not Net.till.is_empty() and pp.distance_to(till() - till_dir() * 14.0) < 38.0:      # playing together: the customer at the counter is in the host's game, and any player may serve them
 			var rc: Dictionary = Net.till.duplicate(true); rc["remote"] = true
+			if rc.has("entrant"): return {"pos": till(), "r": 40.0, "text": counter_text(rc), "cb": func(): serve(rc, 0, true)}      # 1.6.0: a buy-in, taken for the host
 			return {"pos": till(), "r": 40.0, "text": counter_text(rc) if counter_text(rc) != "" else "Serve the %s: %s gold" % [String(rc.what), Coin.s(int(rc.bill))], "cb": func(): world.hud.open(SaleWindow.new(world.hud, self, rc))}
+		if not queue.is_empty() and queue[0].get("ready", false) and queue[0].has("entrant") and pp.distance_to(till() - till_dir() * 14.0) < 38.0:      # 1.6.0: a buy-in: no haggling
+			var ec: Dictionary = queue[0]; return {"pos": till(), "r": 40.0, "text": counter_text(ec), "cb": func(): serve(ec, 0, true)}
+		var seat_t := _your_seat_thing(pp)
+		if not seat_t.is_empty(): return seat_t
 		if not queue.is_empty() and queue[0].get("ready", false) and pp.distance_to(till() - till_dir() * 14.0) < 38.0:
 			return {"pos": till(), "r": 40.0, "text": counter_text(queue[0]) if counter_text(queue[0]) != "" else "Serve the %s: %s gold" % [carrying(queue[0]).to_lower() if not queue[0].has("card") else carrying(queue[0]), Coin.s(bill(queue[0]))], "cb": func(): world.hud.open(SaleWindow.new(world.hud, self, queue[0]))}
 		if world.upstairs_at(pp):                                                                           # 0.74.0: upstairs: the stairs down, a bed and a chest in each bedroom
@@ -2213,3 +2230,187 @@ func _folk_tick(dt: float) -> void:
 			if s.position.distance_to(before) < 0.05: f["stuck"] = float(f.get("stuck", 0.0)) + dt      # held up: after half a second the way is found afresh
 			else: f["stuck"] = 0.0; f["tries"] = 0
 
+
+
+# ------------------------------------------------------------------ 1.6.0: a tournament at your Play Tables
+## The players of a tournament you are hosting come in through the day, queue at the counter with the buy-in (some by way of the Snack
+## Bar or the Goods Rack), and go to a seat at the Play Tables, where they sit until they are beaten. Game holds who they are and where
+## each sits (G.host()); here they are only people to see, rebuilt from that whenever you come back into the shop.
+var sitters := {}          # place in host().people -> the Sprite2D sitting at their seat
+var host_spawn_t := 0.0
+const SEATS := {0: [[5.5, 27.0, 20.0], [37.5, 59.0, 20.0]], 1: [[7.0, 28.0, 21.0], [7.0, 28.0, 53.0]], 2: [[6.5, 28.0, 17.0], [38.5, 60.0, 17.0]], 3: [[6.5, 26.5, 21.0], [6.5, 26.5, 53.0]]}
+## For each way the Play Tables can stand, its two tables: the seat of the chair at the table's left, at its right, and their height, in
+## pixels of the fixture's picture (art92_cityin_fixtures.py: four chairs to a table, so that from any side two of them face each other).
+func play_tables() -> Array:
+	var out: Array = G.state.buildings.filter(func(b): return b.type == "tavern")
+	out.sort_custom(func(a, b): return int(a.uid) < int(b.uid)); return out
+func seat_info(s: int) -> Dictionary:
+	## Seat s: the Play Tables it is at, where the sitter's hips go (world pixels), which way they face (the one at a table's left faces
+	## "right", across the cards), and the floor beside it to walk to. Seats 2m and 2m+1 face each other across one table.
+	var tbl := play_tables(); var set := s / DB.HOST_SEATS
+	if s < 0 or set >= tbl.size(): return {}
+	var b: Dictionary = tbl[set]; var n = nodes.get(int(b.uid))
+	if n == null or not is_instance_valid(n): return {}
+	var rot := posmod(int(b.get("rot", 0)), 4); var j := s % DB.HOST_SEATS; var tb := j / 2; var side := j % 2
+	var row: Array = SEATS[rot][tb]; var at: Vector2 = n.position + n.offset + Vector2(float(row[side]), float(row[2]))
+	var r := rect_of(b); var rr := Rect2(Vector2(r.position) * T, Vector2(r.size) * T); var walk := front_pos(b, 0.6); var bd := INF
+	for cand in [Vector2(at.x, rr.end.y + 7.0), Vector2(at.x, rr.position.y - 5.0), Vector2(rr.position.x - 7.0, at.y + 6.0), Vector2(rr.end.x + 7.0, at.y + 6.0)]:
+		if _free_floor(cand) and cand.distance_to(at) < bd: bd = cand.distance_to(at); walk = cand
+	return {"b": b, "at": at, "face": "right" if side == 0 else "left", "walk": walk, "base": n.position.y + 1.0 + tb, "table": tb}
+static var _seat_tex := {}
+static func seated_tex(path: String) -> Array:
+	## A townsperson sitting on a chair, side on and facing right, made from their own standing picture: the body as it is, the lap
+	## brought forward and the feet under the knees. [texture, where the hips are]. Made once for each sheet.
+	if _seat_tex.has(path): return _seat_tex[path]
+	var src: Image = (DB.t(path) as Texture2D).get_image()
+	if src.is_compressed(): src.decompress()
+	src.convert(Image.FORMAT_RGBA8)
+	var fr := src.get_region(Rect2i(0, 0, 32, 40)); var bot := fr.get_used_rect().end.y - 1
+	var out := Image.create(32, 40, false, Image.FORMAT_RGBA8); out.blit_rect(fr, Rect2i(0, 0, 32, bot - 5), Vector2i.ZERO)
+	for y in [bot - 7, bot - 6]:                                       # the lap: the hips carried forward to the knee
+		var fx := -1
+		for x in 32:
+			if fr.get_pixel(x, y).a > 0.0: fx = x
+		if fx < 1: continue
+		for k in range(1, 5): out.set_pixel(mini(31, fx + k - 1), y, fr.get_pixel(fx - 1, y)); out.set_pixel(mini(31, fx + k), y, fr.get_pixel(fx, y))
+	out.blend_rect(fr, Rect2i(0, bot - 5, 32, 6), Vector2i(4, bot - 5))      # the shins and feet, under the knee
+	var lo := 32; var hi := -1
+	for x in 32:
+		if fr.get_pixel(x, bot - 9).a > 0.0: lo = mini(lo, x); hi = maxi(hi, x)
+	_seat_tex[path] = [ImageTexture.create_from_image(out), Vector2((lo + hi) / 2.0 if hi >= 0 else 15.5, bot - 6)]
+	return _seat_tex[path]
+func _person_tex(p: Dictionary) -> Array:
+	## The sheet and the clothes a tournament player wears: the same every time they are seen.
+	if p.get("master", false): return ["actors/merchant", 0.62]
+	return ["actors/villager_" + DB.TOWNSFOLK[int(p.look) % DB.TOWNSFOLK.size()], float(p.hue)]
+func _standing(p: Dictionary, at: Vector2) -> Sprite2D:
+	var tx := _person_tex(p); var s := Sprite2D.new(); s.texture = DB.t(String(tx[0])); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -17); Looks.vary(s, s.texture.resource_path, float(tx[1]))
+	s.set_meta("sheet", String(tx[0])); s.position = at; s.frame = 17; world.ents.add_child(s); return s
+func _seat_pose(s: Sprite2D, si: Dictionary) -> void:
+	## A sitter, side on, on the chair at one end of a table, facing the one across it: drawn over the Play Tables, their lap at the
+	## table's edge.
+	var path := String(s.get_meta("sheet", s.texture.resource_path)); s.set_meta("sheet", path)
+	var st := seated_tex(path); var hip: Vector2 = st[1]; var left := String(si.face) == "left"
+	s.texture = st[0]; s.hframes = 1; s.vframes = 1; s.frame = 0; s.region_enabled = false; s.centered = false; s.flip_h = left
+	s.position = Vector2(roundf(float(si.at.x)), float(si.base))
+	s.offset = Vector2(-(31.0 - hip.x) if left else -hip.x, roundf(float(si.at.y)) - s.position.y - hip.y); s.set_meta("seat_face", String(si.face))
+func _stand_pose(s: Sprite2D, at: Vector2) -> void:
+	if s.has_meta("sheet"): s.texture = DB.t(String(s.get_meta("sheet")))
+	s.centered = true; s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -17); s.frame = 17; s.flip_h = false; s.position = at; s.remove_meta("seat_face")
+func _sit(c: Dictionary) -> void:
+	## A player has walked to their seat: they sit down, and from now on are a sitter, not a customer.
+	var h := G.host(); var k := int(c.entrant); customers.erase(c); queue.erase(c)
+	if h.is_empty() or k >= (h.people as Array).size() or String(h.people[k].st) != "seated": c.state = "out"; c.goal = door(); c.age = 0.0; customers.append(c); return
+	var si := seat_info(int(h.people[k].seat))
+	if si.is_empty(): c.n.queue_free(); return
+	if sitters.has(k) and is_instance_valid(sitters[k]) and sitters[k] != c.n: sitters[k].queue_free()
+	_seat_pose(c.n, si); c.n.set_meta("seat", int(h.people[k].seat)); sitters[k] = c.n
+func _clear_sitters() -> void:
+	for k in sitters:
+		if is_instance_valid(sitters[k]): sitters[k].queue_free()
+	sitters.clear()
+func _hours(n: float) -> float: return n * DB.DAY_LEN / 24.0
+func _entrant(k: int, p: Dictionary) -> Dictionary:
+	## Player k comes in at the door, perhaps by way of the Snack Bar or the Goods Rack, and queues at the counter to buy in.
+	var e: Vector2i = shop_zone().entry; var s := _standing(p, Vector2(e.x * T, (e.y + 1.5) * T))
+	var way: Array = front.way_in(randf() < 0.5) if front != null and world.in_shop() else []
+	if not way.is_empty(): s.position = way.pop_front()
+	var w := _hours(DB.HOST_WAIT)
+	var c := {"n": s, "state": "stop", "goal": till() + till_dir() * 13.0 * (queue.size() + 1), "t": 0.0, "age": 0.0, "side": 1.0, "stuck": 0.0, "want": "", "kind": "player", "isle": "",
+		"goods": [], "exact": false, "patience": w, "wait0": w, "wait": 0.3, "price": 0, "entrant": k, "ename": String(p.name), "walk": way}
+	if not racks().is_empty() and not G.goods_stock().is_empty() and randf() < 0.3: c["rack_n"] = 1 + randi() % 2; c.goal = front_pos(racks()[randi() % racks().size()], 0.6); c["wait"] = randf_range(1.2, 2.0)
+	customers.append(c)
+	var bars := _of_type("snack_bar")
+	if not bars.is_empty() and G.snack_ready() and (snack_roll if snack_roll >= 0.0 else randf()) < 0.35:
+		c["after"] = c.goal; c["after_state"] = "stop"; c.state = "snack"; c.goal = front_pos(bars[randi() % bars.size()], 0.6); c["wait"] = 1.0
+	if world.in_shop() and way.is_empty(): Sfx.play("bell", 0.5)
+	if not G.clerk(): G.tip("buyin", "A tournament player is at the counter. Press E to take the buy-in.")
+	return c
+func _entrant_serve(c: Dictionary, by_player: bool, who := "") -> void:
+	## The buy-in is paid (with anything else they picked up), and they go to the seat they were given.
+	var s: Sprite2D = c.n; var k := int(c.entrant); var goods_gold := G.goods_total(c.get("goods", []))
+	var ppl: Array = G.host().get("people", [])
+	if k < ppl.size() and String(ppl[k].st) == "seated":                # already in (a friend took the buy-in): no second one
+		queue.erase(c); var si2 := seat_info(int(ppl[k].seat)); c.state = "toseat"; c.goal = si2.walk if not si2.is_empty() else s.position; c.age = 0.0; return
+	var extra := G.sell_goods(c.get("goods", []), by_player) + int(c.get("sales", 0))
+	var fee := G.host_register(k, extra); queue.erase(c)
+	if c.has("tag") and is_instance_valid(c.tag): c.tag.queue_free()
+	if fee <= 0:
+		world.number(s.position + Vector2(0, -30), "No seats left?", Color("ffb0a0")); c.state = "out"; c.goal = door(); c.age = 0.0; return
+	world.number(s.position + Vector2(0, -34), "+%s gold" % Coin.s(fee + goods_gold), Color("ffe08a"), true); world.puff(s.position + Vector2(0, -16), 10, Color("ffe08a"), 16.0, 0.6); Sfx.play("till", 0.9)
+	world.number(s.position + Vector2(0, -22), "Where do I sit?" if randf() < 0.3 else "Good luck to me!", Color("8af0d0"))
+	if by_player: G.prof_gain("charisma", 1)
+	if who != "": last_sale = "%s took %s's buy-in." % [who, String(c.ename)]
+	var si := seat_info(int(G.host().people[k].seat))
+	c.state = "toseat"; c.goal = si.walk if not si.is_empty() else s.position; c.age = 0.0; c.stuck = 0.0
+func _host_town(dt: float) -> void:
+	## Each tick in the shop: players due in come in (one at a time through the door), the seated sit where Game says, and the beaten
+	## stand up and go home.
+	var h := G.host()
+	if h.is_empty() or int(h.day) != int(G.state.day):
+		if not sitters.is_empty(): _send_home(sitters.keys())
+		return
+	var people: Array = h.people; var hr := G.hour(); var mine := {}
+	for c in customers:
+		if c.has("entrant") and not c.get("home", false): mine[int(c.entrant)] = c
+	host_spawn_t -= dt
+	if String(h.phase) == "reg" and G.state.get("shop_open", false) and host_spawn_t <= 0.0:
+		for k in people.size():
+			var p: Dictionary = people[k]
+			if String(p.st) in ["due", "in"] and hr >= float(p.arrive) and not mine.has(k):
+				p["st"] = "in"; mine[k] = _entrant(k, p); host_spawn_t = 1.4; break
+	for k in mine:                                                     # gone home in Game's eyes (they waited too long, or the bracket was drawn)
+		var c: Dictionary = mine[k]
+		if String(people[k].st) == "left" and String(c.state) in ["stop", "queue", "snack"]:
+			if queue.has(c): walk_out(c, "I'll come another night.")
+			else: c.state = "out"; c.goal = door(); c.age = 0.0; c["home"] = true
+		elif String(people[k].st) == "seated" and String(c.state) in ["stop", "queue", "snack", "in"]:      # bought in another way (a friend at the counter took it): straight to their seat
+			queue.erase(c)
+			if c.has("tag") and is_instance_valid(c.tag): c.tag.queue_free()
+			var si0 := seat_info(int(people[k].seat)); c.state = "toseat"; c.goal = si0.walk if not si0.is_empty() else c.n.position; c.age = 0.0; c.stuck = 0.0
+		elif String(c.state) == "toseat" and String(people[k].st) == "seated":      # their seat changed on the way (a new round): to the new one
+			var si1 := seat_info(int(people[k].seat))
+			if not si1.is_empty(): c.goal = si1.walk
+	for k in people.size():                                            # the seated: sitting where they belong
+		var p: Dictionary = people[k]
+		if k == int(h.you) or String(p.st) != "seated" or mine.has(k): continue
+		var si := seat_info(int(p.seat))
+		if si.is_empty(): continue
+		if sitters.has(k) and is_instance_valid(sitters[k]):
+			if int(sitters[k].get_meta("seat", -1)) == int(p.seat): continue
+			var sp: Sprite2D = sitters[k]; sitters.erase(k); _stand_pose(sp, seat_info(int(sp.get_meta("seat", 0))).get("walk", sp.position))      # a new round: to their new table
+			customers.append({"n": sp, "state": "toseat", "goal": si.walk, "t": 0.0, "age": 0.0, "side": 1.0, "stuck": 0.0, "want": "", "kind": "player", "isle": "", "goods": [], "entrant": k, "ename": String(p.name)})
+			continue
+		var s := _standing(p, si.walk); _seat_pose(s, si); s.set_meta("seat", int(p.seat)); sitters[k] = s
+	var gone := []
+	for k in sitters:
+		if k >= people.size() or String(people[k].st) != "seated": gone.append(k)
+	if not gone.is_empty(): _send_home(gone)
+func _send_home(ks: Array) -> void:
+	## Beaten, or the night is over: they get up from the table and go home, now and then by way of the Snack Bar.
+	var h := G.host()
+	for k in ks:
+		var sp = sitters.get(k); sitters.erase(k)
+		if sp == null or not is_instance_valid(sp): continue
+		var at: Vector2 = seat_info(int(sp.get_meta("seat", 0))).get("walk", sp.position + Vector2(0, 10)); _stand_pose(sp, at)
+		var c := {"n": sp, "state": "out", "goal": door(), "t": 0.0, "age": 0.0, "side": 1.0, "stuck": 0.0, "want": "", "kind": "player", "isle": "", "goods": [], "entrant": int(k), "home": true}
+		var bars := _of_type("snack_bar")
+		if not h.is_empty() and not bars.is_empty() and G.snack_ready() and randf() < 0.25:
+			c["after"] = door(); c["after_state"] = "out"; c.state = "snack"; c.goal = front_pos(bars[randi() % bars.size()], 0.6); c["wait"] = 1.0
+		if world.in_shop() and not h.is_empty() and k < (h.people as Array).size() and int(h.people[k].place) > 0 and randf() < 0.6:
+			world.number(at + Vector2(0, -34), ["Good game.", "Next time.", "Well played.", "So close!"][randi() % 4] if int(h.people[k].place) != 1 else "Champion!", Color("e8e0ff"))
+		customers.append(c)
+func _your_seat_thing(pp: Vector2) -> Dictionary:
+	## At your own seat: your next match, when there is one to play, or your place for tonight.
+	var h := G.host()
+	if h.is_empty() or int(h.you) < 0 or int(h.day) != int(G.state.day) or not String(h.phase) in ["reg", "play"]: return {}
+	var si := seat_info(int(h.people[int(h.you)].seat))
+	if si.is_empty() or pp.distance_to(si.walk) > 22.0: return {}
+	var rv := G.host_rival()
+	if rv >= 0:
+		var m := G.host_your_match(); var standing: int = (h.draws[-1] as Array).size()
+		return {"pos": si.walk, "r": 22.0, "text": "Play your %s against %s" % ["match for third" if bool(m.third) else G.host_round_of(standing), String(h.people[rv].name)], "cb": _play_host}
+	return {"pos": si.walk, "r": 22.0, "text": "Your seat for the %s" % String(DB.TOURNEYS[int(h.tier)].name), "cb": func(): world.hud.open(HostWindow.new(world.hud))}
+func _play_host() -> void:
+	var cfg := G.host_match()
+	if not cfg.is_empty(): world.hud.open(RingWindow.new(world.hud, cfg))

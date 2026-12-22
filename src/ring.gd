@@ -43,7 +43,7 @@ const KW := {
 	"trample": ["Trample", "Damage beyond what fells the creature facing it hits the rival player."],
 	"guard": ["Guard", "Rival creatures that would hit you hit it instead, for 1 less."],
 	"swift": ["Swift", "Strikes before creatures without Swift."],
-	"lifelink": ["Lifelink", "You heal as much as the damage it deals."],
+	"lifelink": ["Lifelink", "You heal as much as the damage it deals to the rival player."],
 	"thorns": ["Thorns", "A creature that strikes it takes 1 damage."],
 	"flying": ["Flying", "Creatures that cannot fly and are not ranged deal it only 1 damage."],
 	"stealth": ["Stealth", "Rival cards cannot pick it in the round it is played."],
@@ -176,7 +176,7 @@ static func stats(card: Dictionary) -> Dictionary:
 		"kw": ab[0], "tr": ab[1], "tn": ab[2]}
 
 const DECK := 20                # cards to a deck: creatures, spells and utility together
-const COPIES := 1               # 0.56.0: one of any card in a deck, creature or spell
+const COPIES := 2               # 1.6.0: two of any card in a deck (it was one), a spell by name, a creature by kind whatever its rarity
 const HAND_MAX := 7
 ## Spell cards are used once and gone. Utility cards stay on your side of the table for the rest of the match (one of each at a time), or
 ## give you cards and spirit. kind: "spell" or "utility". on: what it is aimed at ("foe" a rival creature, "own" one of yours, "" nothing).
@@ -194,7 +194,7 @@ const SPELLS := {
 	"snare": {"name": "Snare", "kind": "spell", "cost": 1, "on": "foe", "op": "stun", "n": 1, "text": "Stun a creature. It misses its next attack."},
 	"venom": {"name": "Venom", "kind": "spell", "cost": 1, "on": "foe", "op": "venom", "n": 1, "text": "Deal 1 damage to a creature and poison it: 1 more every round."},
 	"wither": {"name": "Wither", "kind": "spell", "cost": 2, "on": "foe", "op": "atk", "n": -2, "text": "A creature has 2 less attack for the match."},
-	"gust": {"name": "Gust", "kind": "spell", "cost": 2, "on": "foe", "op": "bounce", "n": 1, "text": "Return a rival creature to its owner's hand. Draw a card."},
+	"gust": {"name": "Gust", "kind": "spell", "cost": 3, "on": "foe", "op": "bounce", "n": 1, "text": "Return a rival creature to its owner's hand. Draw a card."},
 	"mend": {"name": "Mend", "kind": "spell", "cost": 1, "on": "own", "op": "heal", "n": 3, "text": "Heal one of your creatures by 3."},
 	"whet": {"name": "Whetstone", "kind": "spell", "cost": 1, "on": "own", "op": "atk", "n": 2, "text": "One of your creatures has +2 attack for the match."},
 	"fury": {"name": "Fury", "kind": "spell", "cost": 2, "on": "own", "op": "atk", "n": 3, "text": "One of your creatures has +3 attack for the match."},
@@ -923,13 +923,13 @@ static func _guard_of(s: Dictionary, side: int) -> int:
 	return best
 
 static func _at_player(s: Dictionary, side: int, lane: int, u: Dictionary, dmg: int, ev: Array, more := {}) -> int:
-	## A creature's blow that would land on the rival player: a Guard takes it instead. Returns what was dealt, for Lifelink.
+	## A creature's blow that would land on the rival player: a Guard takes it instead. Returns what the player took, for Lifelink (1.6.0:
+	## nothing when a Guard took it: Lifelink heals only for damage done to the rival player).
 	var foe := 1 - side; var g := _guard_of(s, foe)
 	if g >= 0:
-		var v = s.units[foe][g]; var hp0 := int(v.hp); var sh: bool = v.shield
 		var e2 := ev.size(); _hurt(s, foe, g, dmg if has_kw(s, u, "pierce") else maxi(1, dmg - 1), ev, [side, lane], "hit", has_kw(s, u, "pierce"))      # 1.4.0: for 1 less
 		if ev.size() > e2: ev[e2]["guard"] = true
-		return 0 if sh and not has_kw(s, u, "pierce") else mini(dmg, hp0)
+		return 0
 	return _face(s, foe, dmg, ev, [side, lane], more)
 
 static func order(s: Dictionary) -> Array:
@@ -955,7 +955,7 @@ static func _strike(s: Dictionary, side: int, lane: int, u: Dictionary, ev: Arra
 		var any := false
 		for l in LANES:
 			var v = s.units[foe][l]
-			if v != null: any = true; var h0 := int(v.hp); _hurt(s, foe, l, max(1, atk - 1), ev, from, "hit", pierce); dealt += mini(max(1, atk - 1), h0)      # 0.56.0: no element bonus on a volley: it was winning 61 games in 100
+			if v != null: any = true; _hurt(s, foe, l, max(1, atk - 1), ev, from, "hit", pierce)      # 0.56.0: no element bonus on a volley: it was winning 61 games in 100
 		if not any: dealt += _at_player(s, side, lane, u, 1 + surge, ev)
 		if life and dealt > 0 and heals(s): s.hp[side] = int(s.hp[side]) + dealt; ev.append({"t": "heal_p", "side": side, "n": dealt, "left": int(s.hp[side]), "id": u.id})
 		return
@@ -969,10 +969,9 @@ static func _strike(s: Dictionary, side: int, lane: int, u: Dictionary, ev: Arra
 	if pat == "sting": tg.poison = 9
 	if has_kw(s, u, "chill"): tg.chill = 2                              # Chill: through the rest of this round and the next
 	if _tr(u) == "hit_steal": tg.buff = int(tg.buff) - int(u.tn); u.buff = int(u.buff) + int(u.tn)
-	var thorny: int = (1 if String(tg.gear) == "thorn_mail" else 0) + (1 if has_kw(s, tg, "thorns") else 0); var tid := int(tg.id); var h1 := int(tg.hp)
+	var thorny: int = (1 if String(tg.gear) == "thorn_mail" else 0) + (1 if has_kw(s, tg, "thorns") else 0); var tid := int(tg.id)
 	var over := _hurt(s, foe, lane, dmg, ev, from, "hit", pierce)
 	var fell: bool = s.units[foe][lane] == null or int(s.units[foe][lane].id) != tid
-	if fell or int(s.units[foe][lane].hp) < h1: dealt += mini(dmg, h1)
 	if fell and _tr(u) == "feast" and s.units[side][lane] != null and int(s.units[side][lane].id) == int(u.id):
 		u.buff = int(u.buff) + int(u.tn); u.max = int(u.max) + int(u.tn); u.hp = int(u.hp) + int(u.tn); _trig_ev(ev, side, lane, u, "Feast", {"left": int(u.hp)})
 	if over > 0 and has_kw(s, u, "trample"): dealt += _at_player(s, side, lane, u, over, ev, {"trample": true})      # 0.91.0: Trample: what was left over goes on through
@@ -1165,12 +1164,12 @@ static func auto_deck(cards: Array, n := DECK, spells := {}) -> Array:
 	var pool := cards.filter(func(c): return not c.has("spell")); pool.sort_custom(func(a, b): return power(a) > power(b))
 	var out := []; var per := {}; var want := mini(12, n); var seen := {}
 	for c in pool:
-		var k := int(stats(c).cost); var key := "%s/%d" % [c.sp, int(c.v)]
-		if seen.has(key): continue                                           # one of any card
-		if int(per.get(k, 0)) < 4 and out.size() < want: out.append(c); per[k] = int(per.get(k, 0)) + 1; seen[key] = true
+		var k := int(stats(c).cost); var key := String(c.sp)
+		if int(seen.get(key, 0)) >= COPIES: continue                         # two of any creature, whatever its rarity
+		if int(per.get(k, 0)) < 4 and out.size() < want: out.append(c); per[k] = int(per.get(k, 0)) + 1; seen[key] = int(seen.get(key, 0)) + 1
 	for c in pool:
-		var key2 := "%s/%d" % [c.sp, int(c.v)]
-		if out.size() < want and not seen.has(key2): out.append(c); seen[key2] = true
+		var key2 := String(c.sp)
+		if out.size() < want and int(seen.get(key2, 0)) < COPIES and not out.has(c): out.append(c); seen[key2] = int(seen.get(key2, 0)) + 1
 	for id in SPELL_ORDER:
 		for i in mini(COPIES, int(spells.get(id, 0))):
 			if out.size() < n: out.append(spell_card(id))
@@ -1199,7 +1198,7 @@ static func built_deck(style: String, biomes: Array, seed_: int, luck: float, lo
 	for i in maxi(looked_at * 2, 30):
 		var inst := G.make_inst(G.roll_species(String(biomes[i % biomes.size()])), 1, luck); pool.append({"sp": inst.sp, "v": inst.v, "mods": inst.mods, "lvl": 1, "grade": "living", "gen": 0})
 	G.rng = keep
-	var out := []; var seen_sp := {}; var seen_el := {}; var seen_card := {}
+	var out := []; var seen_sp := {}; var seen_el := {}
 	for want in st.curve:
 		var best := -1; var best_v := -INF
 		for i in pool.size():
@@ -1207,12 +1206,12 @@ static func built_deck(style: String, biomes: Array, seed_: int, luck: float, lo
 			for k in cs.kw: v += float((st.kw as Dictionary).get(String(k), 0.0))
 			v += float((st.kw as Dictionary).get(String(cs.tr), 0.0))
 			v -= absf(float(int(cs.cost) - int(want))) * 4.0                      # the right cost for this step of the curve matters most
-			if seen_card.has("%s/%d" % [pool[i].sp, int(pool[i].v)]): continue     # one of any card in a deck
+			if int(seen_sp.get(pool[i].sp, 0)) >= COPIES: continue              # two of any creature in a deck, whatever its rarity
 			v -= 1.6 * float(int(seen_sp.get(pool[i].sp, 0)))                    # and not a dozen forms of the same creature
 			if not seen_el.has(String(cs.el)): v += 0.6                         # and not all one element, which one counter would beat
 			if v > best_v: best_v = v; best = i
 		if best < 0: continue
-		var card: Dictionary = pool[best]; pool.remove_at(best); seen_card["%s/%d" % [card.sp, int(card.v)]] = true; seen_sp[card.sp] = int(seen_sp.get(card.sp, 0)) + 1; seen_el[String(stats(card).el)] = true; card["uid"] = -100 - out.size(); out.append(card)
+		var card: Dictionary = pool[best]; pool.remove_at(best); seen_sp[card.sp] = int(seen_sp.get(card.sp, 0)) + 1; seen_el[String(stats(card).el)] = true; card["uid"] = -100 - out.size(); out.append(card)
 	for id in st.spells: out.append(spell_card(String(id)))
 	return out
 
@@ -1230,9 +1229,9 @@ static func npc_deck(biome: String, seed_: int, luck := -1.0) -> Array:
 	if luck < 0.0: luck = 1.0 + 0.4 * lv
 	var have := {}; var tries := 0
 	while out.size() < 13 and tries < 200:
-		tries += 1; var inst := G.make_inst(G.roll_species(biome), 1, luck); var key := "%s/%d" % [inst.sp, int(inst.v)]
-		if have.has(key) and tries < 150: continue                          # one of any card in a deck
-		have[key] = true; out.append({"uid": -100 - out.size(), "sp": inst.sp, "v": inst.v, "mods": inst.mods, "lvl": 1, "grade": "living", "gen": 0})
+		tries += 1; var inst := G.make_inst(G.roll_species(biome), 1, luck); var key := String(inst.sp)
+		if int(have.get(key, 0)) >= COPIES and tries < 150: continue        # two of any creature in a deck, whatever its rarity
+		have[key] = int(have.get(key, 0)) + 1; out.append({"uid": -100 - out.size(), "sp": inst.sp, "v": inst.v, "mods": inst.mods, "lvl": 1, "grade": "living", "gen": 0})
 	G.rng = keep
 	var top := 2 + lv / 2; var pool := []                                 # the dearest card they can have: 2 spirit in the first zone, 6 in the last
 	for id in SPELL_ORDER:

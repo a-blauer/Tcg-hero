@@ -562,7 +562,9 @@ func _send_folk() -> void:
 		if not w.town.walkers[i].child: who[w.town.walkers[i].n.get_instance_id()] = ["w", i, String(w.town.walkers[i].name)]
 	for i in w.town.folk.size(): who[w.town.folk[i].n.get_instance_id()] = ["f", i, String(w.town.folk[i].h.name)]
 	for n in w.ents.get_children():
-		if not (n is Sprite2D) or not n.visible or n.texture == null or n.has_meta("net_mirror") or not String(n.texture.resource_path).contains("/actors/"): continue
+		if not (n is Sprite2D) or not n.visible or n.texture == null or n.has_meta("net_mirror"): continue
+		var tp := "seat:" + String(n.get_meta("sheet")) if n.has_meta("seat_face") else String(n.texture.resource_path)      # 1.6.0: a tournament player sitting at the Play Tables
+		if not (tp.contains("/actors/") or tp.begins_with("seat:")): continue
 		var a := _area_of(w, n.position)
 		if not wanted.has(a): continue
 		var labs := []
@@ -575,7 +577,7 @@ func _send_folk() -> void:
 		var marks := []                                                   # 0.90.0: small marks over a customer (the heart of one the Snack Bar served)
 		for m in n.get_children():
 			if m is Sprite2D and m.has_meta("mark"): marks.append([String(m.get_meta("mark")), m.position])
-		by[a] = (by.get(a, []) as Array) + [[n.get_instance_id(), String(n.texture.resource_path), n.hframes, n.vframes, n.frame, n.position, n.flip_h, n.self_modulate, n.offset, n.scale, labs, who.get(n.get_instance_id(), []), marks, float(n.get_meta("vary", -1.0))]]      # 0.92.0: and the colours a townsperson is dressed in
+		by[a] = (by.get(a, []) as Array) + [[n.get_instance_id(), tp, n.hframes, n.vframes, n.frame, n.position, n.flip_h, n.self_modulate, n.offset, n.scale, labs, who.get(n.get_instance_id(), []), marks, float(n.get_meta("vary", -1.0))]]      # 0.92.0: and the colours a townsperson is dressed in
 	var shop := "z%d" % World.SHOP_SLOT; var head := {}
 	if wanted.has(shop) and not w.town.queue.is_empty() and w.town.queue[0].get("ready", false):      # who is at the counter, so a joiner can serve them
 		var c: Dictionary = w.town.queue[0]
@@ -583,7 +585,7 @@ func _send_folk() -> void:
 			"goods": c.get("goods", []), "haggled": c.get("haggled", false), "behind": w.town.queue.size() - 1}
 		if c.has("card"): head["card"] = c.card
 		w.town.counter_ready(c)                                          # a joiner gets the whole counter: who this is, what they think of the shop, and how the haggling stands
-		for k in ["also_gold", "also_words", "who", "open", "limit", "margin", "pat", "pat0", "settled", "deal", "greeted", "chatted", "names", "crossed", "said", "last", "drop", "pickup"]:      # 0.90.0: and a repair
+		for k in ["also_gold", "also_words", "who", "open", "limit", "margin", "pat", "pat0", "settled", "deal", "greeted", "chatted", "names", "crossed", "said", "last", "drop", "pickup", "entrant", "ename"]:      # 0.90.0: and a repair
 			if c.has(k): head[k] = c[k]
 		head["perks"] = [G.perk("read_room") > 0.0]
 	for a in wanted:
@@ -600,8 +602,9 @@ func folk_(a: String, np: Array, head: Dictionary) -> void:
 	for e in np:
 		var id := int(e[0]); seen_n[id] = true; var s = mirror.get(id)
 		if not is_instance_valid(s): s = Sprite2D.new(); s.set_meta("net_mirror", true); w.ents.add_child(s); mirror[id] = s
-		s.texture = load(String(e[1])); s.hframes = int(e[2]); s.vframes = int(e[3]); s.frame = int(e[4]); s.position = e[5]; s.flip_h = bool(e[6]); s.self_modulate = e[7]; s.offset = e[8]; s.scale = e[9]
-		if e.size() > 13 and float(e[13]) != float(s.get_meta("vary", -2.0)): Looks.vary(s, String(e[1]), float(e[13]))
+		var seat := String(e[1]).begins_with("seat:")
+		s.texture = Town.seated_tex(String(e[1]).substr(5))[0] if seat else load(String(e[1])); s.centered = not seat; s.hframes = int(e[2]); s.vframes = int(e[3]); s.frame = int(e[4]); s.position = e[5]; s.flip_h = bool(e[6]); s.self_modulate = e[7]; s.offset = e[8]; s.scale = e[9]
+		if e.size() > 13 and float(e[13]) != float(s.get_meta("vary", -2.0)): Looks.vary(s, String(e[1]).substr(5) if seat else String(e[1]), float(e[13]))
 		var labs: Array = e[10]
 		if (e[11] as Array).is_empty(): s.remove_meta("talk")
 		else: s.set_meta("talk", e[11])

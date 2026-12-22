@@ -302,7 +302,7 @@ func _examine_card(right: VBoxContainer, c: Dictionary) -> void:
 	else:
 		var b := UIKit.button("Add to deck", func():
 			var slot: int = G.state.player.deck.find(0)
-			if G.deck_cards().any(func(o): return o.sp == c.sp and int(o.v) == int(c.v)): G.toast.emit("That card is in your deck already. One of any card.", "deck"); Sfx.play("error", 0.5); return
+			if G.deck_copies(String(c.sp)) >= Ring.COPIES: G.toast.emit("Two of that creature are in your deck already. Two of any card, of any rarity.", "deck"); Sfx.play("error", 0.5); return
 			if slot >= 0 and slot < G.deck_size() and G.deck_total() < G.deck_size(): G.state.player.deck[slot] = int(c.uid); c.stall = false; c.erase("fresh"); Sfx.play("ui_click", 0.5); G.recalc(); G.flag("deck"); G.changed.emit(), "GoldButton")
 		b.disabled = G.deck_total() >= G.deck_size(); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(b)
 		if b.disabled: b.tooltip_text = "Your deck is full. Take a card out first."

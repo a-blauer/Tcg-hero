@@ -349,11 +349,23 @@ func _fix_151(x) -> void:
 		for k in x: _fix_151(x[k])
 	elif x is Array:
 		for v in x: _fix_151(v)
+static func deck_trim(cards: Array, deck: Array) -> int:
+	## 1.6.0: two of any creature in a deck, whatever its rarity (it was one of each rarity): the weakest past two come out and go back to
+	## the binder. Returns how many came out.
+	var by := {}; var n := 0
+	for i in deck.size():
+		for c in cards:
+			if int(deck[i]) != 0 and int(c.get("uid", 0)) == int(deck[i]) and c.has("sp"): by[c.sp] = (by.get(c.sp, []) as Array) + [[i, int(c.v)]]; break
+	for sp in by:
+		var l: Array = by[sp]; l.sort_custom(func(x, y): return int(x[1]) > int(y[1]))
+		for k in range(Ring.COPIES, l.size()): deck[int(l[k][0])] = 0; n += 1
+	return n
 func _migrate(d: Dictionary) -> void:
 	d["gold"] = Coin.down(int(d.get("gold", 0)) + 5)                  # 0.49.1: the purse holds whole gold (tens underneath): an older save's is rounded to the nearest
 	if d.has("profs") and d.has("player") and not (d.player as Dictionary).has("profs"): d.player["profs"] = d.profs; d.player["prof_perks"] = d.get("prof_perks", [])      # 0.48.0: a profession is each tamer's own
 	d.erase("profs"); d.erase("prof_perks")
 	_fix_150(d); _fix_151(d)
+	if d.has("player") and d.has("cards"): deck_trim(d.cards, (d.player as Dictionary).get("deck", []))
 	## Brings a save from the previous release up to date: everything that did not exist yet starts empty.
 	if int(d.get("version", 1)) >= SAVE_VERSION: return
 	var from_v := int(d.get("version", 1))
@@ -808,6 +820,7 @@ func card_value(card: Dictionary) -> int:
 	if card.has("q"): v *= float(DB.QUALITY_VALUE[clampi(int(card.q), 1, 5)])                # how well it was made: rough work sells for less, fine work for more
 	if card.get("worn", false): v *= WORN                                               # bought in worn: under half price until it is restored
 	if is_promo(card): v = float(promo_price(String(card.promo)))                      # 1.1.0: a promo found out in the world is priced by its zone alone, whatever creature is on it
+	if card.has("trophy"): v *= 2.0                                                    # 1.6.0: a Regional Championship's card: there is no other
 	return int(round(v))
 
 func worn(slot: String) -> String: return String(state.player.get("equip", {}).get(slot, ""))
@@ -1674,20 +1687,20 @@ func who() -> String: return "s%d" % (int(Net.seat) if (Net.on and not Net.is_ho
 func deck_sync() -> void:
 	## Makes the marks on the cards agree with this player's own deck: marks what is in it, clears this player's mark from what is not.
 	if state.is_empty() or not state.has("player"): return
-	var mine := who(); var deck: Array = state.player.get("deck", []); var sd: Array = state.player.get("spell_deck", []); var have := {}
+	var mine := who(); var deck: Array = state.player.get("deck", []); var sd: Array = state.player.get("spell_deck", []); var have := {}      # have: spell -> copies marked (1.6.0: up to two)
 	for c in state.cards:
 		var d := String(c.get("decked", ""))
 		if c.has("spell"):
 			if d == mine:
-				if sd.has(String(c.spell)) and not have.has(String(c.spell)) and not _busy(c): have[String(c.spell)] = true
+				if int(have.get(String(c.spell), 0)) < sd.count(String(c.spell)) and not _busy(c): have[String(c.spell)] = int(have.get(String(c.spell), 0)) + 1
 				else: c.erase("decked")
 		elif deck.has(int(c.uid)) or deck.has(float(c.uid)):
 			if d != mine: c["decked"] = mine
 		elif d == mine: c.erase("decked")
 	for id in sd:
-		if have.has(String(id)): continue
+		if int(have.get(String(id), 0)) >= sd.count(String(id)): continue
 		for c in state.cards:
-			if c.has("spell") and String(c.spell) == String(id) and not _busy(c) and String(c.get("decked", "")) == "": c["decked"] = mine; have[String(id)] = true; break
+			if c.has("spell") and String(c.spell) == String(id) and not _busy(c) and String(c.get("decked", "")) == "": c["decked"] = mine; have[String(id)] = int(have.get(String(id), 0)) + 1; break
 func fresh_cards() -> Array: return state.cards.filter(func(c): return c.get("fresh", false))
 func tray_store(c: Dictionary) -> void: c.erase("fresh"); case_refill(); changed.emit()
 func tray_store_all() -> int:
@@ -1698,8 +1711,8 @@ func tray_store_all() -> int:
 func tray_deck_why(c: Dictionary) -> String:
 	## Why this card cannot go from the bin into your deck, or "" if it can.
 	if deck_total() >= deck_size(): return "Your deck is full: %d cards." % deck_size()
-	if c.has("spell"): return "Already in your deck." if spell_in_deck(String(c.spell)) >= Ring.COPIES else ""
-	if deck_cards().any(func(o): return o.sp == c.sp and int(o.v) == int(c.v)): return "Already in your deck."
+	if c.has("spell"): return "Two are in your deck already." if spell_in_deck(String(c.spell)) >= Ring.COPIES else ""
+	if deck_copies(String(c.sp)) >= Ring.COPIES: return "Two are in your deck already."
 	return "" if state.player.deck.find(0) >= 0 else "Your deck has no empty place."
 func tray_deck(c: Dictionary) -> bool:
 	if tray_deck_why(c) != "": return false
@@ -1740,6 +1753,8 @@ func make_card(inst: Dictionary, grade := "living") -> Dictionary:
 	## A finished card that did not come off your own press: found in a chest, or won.
 	var card := {"uid": uid(), "sp": inst.sp, "v": int(inst.v), "mods": inst.mods.duplicate(), "lvl": int(inst.lvl), "grade": grade, "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false}
 	if inst.has("promo"): card["promo"] = String(inst.promo); card["mint"] = true      # 1.1.0: a promo found in the world comes out of its tin mint
+	if inst.has("finish"): card["finish"] = String(inst.finish)
+	if inst.has("trophy"): card["trophy"] = int(inst.trophy); card["mint"] = true      # 1.6.0: the Regional Championship's card
 	state.cards.append(card); mark_seen(card.sp, card.v); mark_owned(card.sp)
 	if String(DB.species[card.sp].biome) == "boss": mark_printed(String(card.sp), int(card.v))      # 1.0.2: no essence makes a boss's card: having it is discovering it
 	changed.emit(); return card
@@ -1851,6 +1866,9 @@ func spell_deck() -> Array:
 	return d
 func spell_count(id: String) -> int: return spell_cards(id).size()
 func spell_in_deck(id: String) -> int: return spell_deck().count(id)
+func deck_copies(sp: String) -> int:
+	## 1.6.0: how many of this creature are in your deck, of any rarity: two at most (Ring.COPIES).
+	return deck_cards().filter(func(o): return String(o.sp) == sp).size()
 func deck_total() -> int: return deck_count() + spell_deck().size()
 func grant_spell(id: String, n := 1) -> void:
 	for i in n: state.cards.append(spell_item(id))
@@ -1869,7 +1887,7 @@ func tavern_spells() -> Array:
 			if x <= 0.0: out.append(id); pool.erase(id); break
 	var ord: Array = Ring.shown_order(); out.sort_custom(func(a, b): return ord.find(a) < ord.find(b)); return out      # what a customer pays for one, in tenths: 4 gold for a free card, 25 for the dearest. In line with what creature cards fetch
 func spell_price(id: String) -> int: return Coin.q(spell_value(id) * 1.5)                      # what the Gilded Hand asks: half as much again
-func spell_spares(id: String) -> int: return maxi(0, spell_free(id) - (1 if spell_in_deck(id) > 0 else 0))                      # you keep one of each for your own deck: the rest can go on the Goods Rack
+func spell_spares(id: String) -> int: return maxi(0, spell_free(id) - spell_in_deck(id))                      # you keep one of each for your own deck: the rest can go on the Goods Rack
 func spare_spell_ids() -> Array:
 	var out := []
 	if out.is_empty(): return out                                       # 0.60.0: spell cards are not rack goods any more: they sell from cases and binders
@@ -2977,7 +2995,7 @@ func seal_pack(dupes_only := false) -> int:
 	for c in sp: remove_card(c)
 	boosters().append(v); state.stats["packs"] = int(state.stats.get("packs", 0)) + 1; flag("pack"); changed.emit(); return good_price("booster", v)
 
-# ------------------------------------------------------------------ services: buying in, restoring, mail order, auctions, tournament nights
+# ------------------------------------------------------------------ services: buying in, restoring, mail order, auctions
 const WORN := 0.45
 # ------------------------------------------------------------------ the road across each island
 func route_steps(b: String) -> Array:
@@ -3352,20 +3370,292 @@ func auction_night() -> void:
 
 func event_on() -> bool: return int(state.get("event_day", -99)) == int(state.day)
 func _patron_w(k: String) -> float: return float(DB.PATRONS[k].w) * (4.0 if (k == "player" and event_on()) else 1.0)
-func host_cost() -> Dictionary: return {"gold": 150, "food": 6}
-func host_why() -> String:
-	## Why a tournament night cannot be hosted today, or "" if it can.
-	if not has_building("tavern"): return "You need Play Tables."
-	if event_on(): return "Tonight's tournament is already on."
-	if int(state.get("event_next", 0)) > int(state.day): return "Next tournament in %d day%s." % [int(state.event_next) - int(state.day), "" if int(state.event_next) - int(state.day) == 1 else "s"]
-	if not can_pay(host_cost()): return "Needs %s gold for prizes and %d meals." % [Coin.s(int(host_cost().gold)), int(host_cost().food)]
+# ------------------------------------------------------------------ 1.6.0: tournaments at your shop
+## You announce one at the Play Tables, for tonight (up to HOST_NOTICE hours before 5 pm) or tomorrow night; then not again for HOST_GAP
+## days. Through the day its players come in, buy in at the counter (someone has to be there to take the money: you, or whoever you put on
+## the counter), now and then buy something on the way, and take a seat at the Play Tables. At 5 pm the doors close on the bracket and play
+## begins: a round at a time, every match played out at the tables; a loser goes home. How many come is the shop's name and how good it is
+## to be in (host_expect); the buy-ins are the shop's, less what the top three win (HOST_CUT). You can play in it yourself, free.
+## state.host: {day, tier, seed, phase ("reg" registering, "play", "over", "off" called off), you (your place in people, or -1),
+##   people: [{name, rate (how well they play, 0..1), look, hue, arrive (hour), st, seat, paid, place}], with st one of "due" (not here
+##   yet), "in" (in the shop, on the way to the counter), "seated" (bought in, in the bracket), "out" (beaten: going home), "gone", "left"
+##   (went home without buying in),
+##   size (the bracket: 4, 8 or 16 places), draws (for each round, who stands in each place, -1 a bye), wins (each round's winners, match
+##   by match), matches (this round's: {a, b, end (when it is over), win, third}), semis (the two beaten semi-finalists), fees, sales,
+##   prizes, log (what happened, newest last)}
+func host() -> Dictionary: return state.get("host", {})
+func host_live() -> bool: var h := host(); return not h.is_empty() and int(h.day) == int(state.day) and String(h.phase) in ["reg", "play"]
+func host_seats() -> int: return mini(16, DB.HOST_SEATS * count_of("tavern"))      # sixteen at most: the biggest bracket
+func host_fee(i: int) -> int: return Coin.q(int(DB.TOURNEYS[i].fee)) * (3 if hall_has(5) else 1)      # the Grand Card Hall's Tournament Arena: players pay three times as much to play here
+func host_day() -> int: return int(state.day) if hour() < DB.TOUR_HOUR - DB.HOST_NOTICE else int(state.day) + 1
+func host_tier_why(i: int) -> String:
+	## Why the shop cannot put on tournament i, or "" if it can.
+	if i < 0 or i >= 3: return "Played at the Champions' Hall."
+	var hz: Array = DB.TOURNEYS[i].host
+	if count_of("tavern") < int(hz[0]): return "Needs Play Tables." if int(hz[0]) == 1 else "Needs %d sets of Play Tables." % int(hz[0])
+	if rep_rank() < int(hz[1]): return "Needs the rank %s." % String(DB.REP_RANKS[int(hz[1]) - 1][1])
 	return ""
-func host_night() -> int:
-	## A tournament night at the Play Tables: entry money now, and a busy shop full of Ring players for the rest of the day.
-	if host_why() != "": return 0
-	pay(host_cost()); state["event_day"] = int(state.day); state["event_next"] = int(state.day) + 3
-	var fees := 12 * (8 + int(prosperity() / 8.0)) * (3 if hall_has(5) else 1); earn(fees); add_rep(12); state.stats["nights"] = int(state.stats.get("nights", 0)) + 1
-	news.emit("Tournament night: %s gold in entry fees." % Coin.s(fees), "gold"); changed.emit(); return fees
+func host_why(i := 0) -> String:
+	## Why tournament i cannot be announced now, or "" if it can.
+	if count_of("tavern") == 0: return "You need Play Tables."
+	var h := host()
+	if not h.is_empty() and String(h.phase) in ["reg", "play"] and int(h.day) >= int(state.day): return "The %s is %s." % [String(DB.TOURNEYS[int(h.tier)].name), "tonight" if int(h.day) == int(state.day) else "tomorrow night"]
+	if int(state.get("host_next", 0)) > host_day(): return "The next one can be on day %d." % int(state.host_next)
+	return host_tier_why(i)
+func host_expect(i: int) -> int:
+	## How many players a tournament of tier i would draw: more for a better-known shop and a finer one to sit in; fewer, the dearer the
+	## buy-in. Never more than there are seats.
+	var n := 2.0 + 0.9 * rep_rank() + appeal() / 25.0 - 2.5 * i + (1.0 if has_building("snack_bar") else 0.0)
+	return clampi(int(round(n)), 0, host_seats())
+func host_announce(i: int) -> bool:
+	if host_why(i) != "": return false
+	var d := host_day(); var sd := hash([int(state.seed), d, i, 6101]); var r := RandomNumberGenerator.new(); r.seed = sd
+	var n := clampi(int(round(float(host_expect(i)) * r.randf_range(0.85, 1.15))), 0, mini(host_seats(), DB.TOUR_NAMES.size()))
+	var pool: Array = DB.TOUR_NAMES.duplicate(); var people := []
+	var t0: float = DB.DAY_START + 1.0 if d > int(state.day) else maxf(hour() + 0.4, DB.DAY_START + 1.0)
+	for k in n:
+		var j := r.randi() % pool.size(); var nm := String(pool[j]); pool.remove_at(j)
+		people.append({"name": nm, "rate": r.randf() * 0.8, "look": r.randi() % 997, "hue": r.randf(), "arrive": r.randf_range(t0, DB.TOUR_HOUR - 0.3), "st": "due", "seat": -1, "paid": 0, "place": 0})
+	if i == 2 and n >= 6:                                                   # a master of the Ring comes to the Masters Cup
+		var mp: Dictionary = people[r.randi() % n]; mp["name"] = String(DB.TOUR_MASTERS[r.randi() % DB.TOUR_MASTERS.size()]); mp["rate"] = 0.9 + 0.1 * r.randf(); mp["master"] = true
+	people.sort_custom(func(a, b): return float(a.arrive) < float(b.arrive))
+	state["host"] = {"day": d, "tier": i, "seed": sd, "phase": "reg", "you": -1, "people": people, "fees": 0, "sales": 0, "prizes": 0, "size": 0, "draws": [], "wins": [], "matches": [], "semis": [], "log": []}
+	state["host_next"] = d + DB.HOST_GAP; state["event_day"] = d
+	toast.emit("%s announced for %s at 5 pm. About %d players are coming." % [String(DB.TOURNEYS[i].name), "tonight" if d == int(state.day) else "tomorrow", n], "star")
+	changed.emit(); return true
+
+func host_seated() -> Array:
+	## Who has bought in (and you, if you play), as places in people.
+	var h := host(); var out := []
+	for k in (h.get("people", []) as Array).size():
+		if String(h.people[k].st) == "seated": out.append(k)
+	return out
+func _host_free_seat() -> int:
+	var used := {}
+	for k in host_seated(): used[int(host().people[k].seat)] = true
+	for s in host_seats():
+		if not used.has(s): return s
+	return -1
+func host_enter_why() -> String:
+	## Why you cannot play in the tournament you are hosting, or "" if you can.
+	var h := host()
+	if h.is_empty() or String(h.phase) != "reg" or int(h.day) < int(state.day): return "No tournament is taking players."
+	if int(h.you) >= 0: return "You are playing in it."
+	var c: Dictionary = DB.TOURNEYS[int(h.tier)]; var pw := Ring.deck_power(deck_cards().slice(0, 8))
+	if ring_deck().size() < Ring.DECK: return "Needs a full deck of %d cards." % Ring.DECK
+	if pw < int(c.need): return "Needs deck strength %d. Yours is %d." % [int(c.need), pw]
+	if _host_free_seat() < 0: return "Every seat is taken."
+	return ""
+func host_enter() -> bool:
+	## You put your own name down: free (it is your own till), and your seat is kept.
+	if host_enter_why() != "": return false
+	var h: Dictionary = state.host
+	h.people.append({"name": "You", "you": true, "rate": 0.0, "look": 0, "hue": 0.0, "arrive": hour(), "st": "seated", "seat": _host_free_seat(), "paid": 0, "place": 0})
+	h["you"] = h.people.size() - 1; flag("cup"); changed.emit(); return true
+func host_withdraw() -> void:
+	var h := host()
+	if h.is_empty() or String(h.phase) != "reg" or int(h.you) < 0: return
+	h.people[int(h.you)]["st"] = "gone"; h["you"] = -1; changed.emit()
+func host_register(k: int, extra := 0) -> int:
+	## Player k buys in at the counter: the buy-in goes in the till (and whatever else they bought on the way, `extra`, counts toward the
+	## night), and they take a free seat. Returns the buy-in, or 0 if there was no seat or no tournament taking players.
+	var h := host()
+	if h.is_empty() or String(h.phase) != "reg" or k < 0 or k >= (h.people as Array).size(): return 0
+	var p: Dictionary = h.people[k]; var s := _host_free_seat()
+	if s < 0 or String(p.st) in ["seated", "out", "gone"]:
+		p["st"] = "left"; return 0
+	var fee := host_fee(int(h.tier)); state.gold += fee; state.stats.earned += fee; p["st"] = "seated"; p["seat"] = s; p["paid"] = fee
+	h["fees"] = int(h.fees) + fee; h["sales"] = int(h.sales) + extra; add_rep(1); changed.emit(); return fee
+func host_left(k: int) -> void:
+	var h := host()
+	if not h.is_empty() and k >= 0 and k < (h.people as Array).size() and String(h.people[k].st) in ["due", "in"]: h.people[k]["st"] = "left"
+
+func host_tick() -> void:
+	## Runs the tournament you are hosting, whether you are in the shop or not. In the shop the players are people you can watch (Town);
+	## out of it the counter takes the buy-ins if someone is on it, and the matches are played all the same.
+	var h := host()
+	if h.is_empty() or not String(h.phase) in ["reg", "play"]: return
+	if int(h.day) > int(state.day): return
+	var hr := hour(); var late: bool = int(h.day) < int(state.day) or hr >= DB.SHOP_CLOSE
+	if String(h.phase) == "reg":
+		for k in (h.people as Array).size():
+			var p: Dictionary = h.people[k]
+			if not String(p.st) in ["due", "in"]: continue
+			if hr >= float(p.arrive) + DB.HOST_WAIT or late: p["st"] = "left"; continue      # nobody let them in, or nobody took their money: they go home
+			if at_shop or hr < float(p.arrive): continue                        # in the shop they walk in and queue (Town); not here yet
+			if state.get("shop_open", false) and clerk():                       # whoever is on the counter takes the buy-in
+				var extra := 0
+				if randf() < 0.35: extra += snack_sale()
+				host_register(k, extra)
+		if hr >= DB.TOUR_HOUR or late: _host_start()
+		return
+	for m in h.matches:
+		if int(m.win) >= 0: continue
+		var you_in: bool = int(m.a) == int(h.you) or int(m.b) == int(h.you)
+		if you_in and not late and float(state.time) < float(m.end): continue
+		if you_in: _host_settle(m, int(m.b) if int(m.a) == int(h.you) else int(m.a), "%s waited, and won when you did not come to the table." % String(h.people[int(m.b) if int(m.a) == int(h.you) else int(m.a)].name))
+		elif float(state.time) >= float(m.end) or late: _host_settle(m, _host_npc_win(m), "")
+	if (h.matches as Array).all(func(m): return int(m.win) >= 0): _host_next()
+
+func _host_hours(n: float) -> float: return n * DB.DAY_LEN / 24.0
+func _host_start() -> void:
+	## 5 pm: the doors close on the bracket. Too few (under four) and it is called off, every buy-in handed back.
+	var h: Dictionary = state.host; var c: Dictionary = DB.TOURNEYS[int(h.tier)]
+	for p in h.people:
+		if String(p.st) in ["due", "in"]: p["st"] = "left"                   # too late: the bracket is drawn
+	var pl := host_seated()
+	if pl.size() < 4:
+		var back := 0
+		for k in pl: back += int(h.people[k].paid); h.people[k]["st"] = "out"
+		if back > 0: state.gold = maxi(0, int(state.gold) - back)
+		h["phase"] = "off"; h["fees"] = 0; h.log.append("Called off: only %d came." % pl.size())
+		toast.emit("Only %d came to the %s. It is called off, and the buy-ins are handed back." % [pl.size(), String(c.name)], "house"); changed.emit(); return
+	var r := RandomNumberGenerator.new(); r.seed = hash([int(h.seed), 17])
+	for k in range(pl.size() - 1, 0, -1): var j := r.randi() % (k + 1); var tmp = pl[k]; pl[k] = pl[j]; pl[j] = tmp
+	var size := 4
+	while size < pl.size(): size *= 2
+	var draw := []; var byes := size - pl.size(); var q := 0
+	for m in size / 2:                                                  # the byes go one to a match, so nobody gets a walkover against nobody
+		if m < byes: draw.append(pl[q]); draw.append(-1); q += 1
+		else: draw.append(pl[q]); draw.append(pl[q + 1]); q += 2
+	h["size"] = size; h["draws"] = [draw]; h["wins"] = []; h["phase"] = "play"
+	state.stats["nights"] = int(state.stats.get("nights", 0)) + 1
+	h.log.append("%d players. %s." % [pl.size(), host_round_name(size)])
+	toast.emit("The %s begins: %d players. Buy-ins: %s gold." % [String(c.name), pl.size(), Coin.s(int(h.fees))], "star")
+	_host_round(); changed.emit()
+func host_round_name(standing: int) -> String:
+	return {2: "Final", 4: "Semi-finals", 8: "Quarter-finals", 16: "Round of 16"}.get(standing, "Round")
+func host_round_of(standing: int) -> String:
+	## The round one match is in, singular: "the semi-final".
+	return {2: "final", 4: "semi-final", 8: "quarter-final", 16: "first-round match"}.get(standing, "match")
+func _host_round() -> void:
+	## The matches of the round now beginning: the pairs as drawn, with the two beaten semi-finalists playing for third beside the final.
+	## Each pair sits down at its own two facing seats.
+	var h: Dictionary = state.host; var draw: Array = h.draws[-1]; var ms := []; var r := RandomNumberGenerator.new(); r.seed = hash([int(h.seed), draw.size(), 3])
+	for m in draw.size() / 2:
+		var a := int(draw[m * 2]); var b := int(draw[m * 2 + 1])
+		var mm := {"a": a, "b": b, "win": -1, "third": false, "end": float(state.time) + _host_hours(r.randf_range(float(DB.HOST_MATCH[0]), float(DB.HOST_MATCH[1])))}
+		if a == int(h.you) or b == int(h.you): mm["end"] = float(state.time) + _host_hours(DB.HOST_LATE)      # yours waits for you, so long
+		if b < 0: mm["win"] = a; mm["end"] = float(state.time)
+		ms.append(mm)
+	if draw.size() == 2 and (h.semis as Array).size() == 2:
+		var a3 := int(h.semis[0]); var b3 := int(h.semis[1])
+		var m3 := {"a": a3, "b": b3, "win": -1, "third": true, "end": float(state.time) + _host_hours(r.randf_range(float(DB.HOST_MATCH[0]), float(DB.HOST_MATCH[1])))}
+		if a3 == int(h.you) or b3 == int(h.you): m3["end"] = float(state.time) + _host_hours(DB.HOST_LATE)
+		ms.append(m3)
+	for m in ms.size():
+		for side in 2:
+			var who := int(ms[m].a) if side == 0 else int(ms[m].b)
+			if who >= 0: h.people[who]["seat"] = m * 2 + side
+	h["matches"] = ms; h["rstart"] = float(state.time)
+	for m in ms:                                                        # yours: told where and against whom, and how long they will wait
+		if int(m.win) < 0 and (int(m.a) == int(h.you) or int(m.b) == int(h.you)):
+			var rv := int(m.b) if int(m.a) == int(h.you) else int(m.a)
+			toast.emit("Your %s against %s is ready at your Play Tables. They wait until %s." % ["match for third" if bool(m.third) else host_round_of(draw.size()), String(h.people[rv].name), clock_text(fmod(hour() + DB.HOST_LATE, 24.0))], "star")
+func _host_npc_win(m: Dictionary) -> int:
+	## Two players at the table: the better one wins more often, never always.
+	var h := host(); var a := int(m.a); var b := int(m.b); var r := RandomNumberGenerator.new(); r.seed = hash([int(h.seed), a, b, (h.draws as Array).size()])
+	var pa := clampf(0.5 + (float(h.people[a].rate) - float(h.people[b].rate)) * 0.7, 0.12, 0.88)
+	return a if r.randf() < pa else b
+func _host_settle(m: Dictionary, win: int, line: String) -> void:
+	## One match is over: the loser stands up and goes home (now and then by way of the Snack Bar), unless they still play for third.
+	var h: Dictionary = state.host; m["win"] = win; var lose := int(m.b) if win == int(m.a) else int(m.a)
+	var semi: bool = not bool(m.third) and (h.draws[-1] as Array).size() == 4
+	if lose >= 0 and lose != int(h.you) and not semi:
+		h.people[lose]["st"] = "out"
+		if randf() < 0.2 and not at_shop: h["sales"] = int(h.sales) + snack_sale()
+	if lose >= 0 and not semi: h.people[lose]["place"] = (4 if bool(m.third) else ((h.draws[-1] as Array).size() / 2 + 1))
+	h.log.append(line if line != "" else "%s beat %s." % [String(h.people[win].name), String(h.people[lose].name) if lose >= 0 else "nobody"])
+	changed.emit()
+func _host_next() -> void:
+	## Every match of the round is over: the winners go on, or the night is done.
+	var h: Dictionary = state.host; var wins := []
+	for m in h.matches:
+		if bool(m.third): h.people[int(m.win)]["place"] = 3; continue
+		wins.append(int(m.win))
+	h.wins.append(wins)
+	if (h.draws[-1] as Array).size() == 4:                               # the two beaten semi-finalists stay for the match for third
+		var s := []
+		for m in h.matches: s.append(int(m.b) if int(m.win) == int(m.a) else int(m.a))
+		h["semis"] = s
+	if wins.size() == 1:
+		var fin: Dictionary = h.matches[0]; h.people[int(fin.win)]["place"] = 1; h.people[int(fin.b) if int(fin.win) == int(fin.a) else int(fin.a)]["place"] = 2
+		_host_finish(); return
+	h.draws.append(wins); _host_round(); changed.emit()
+func _host_finish() -> void:
+	## The night is over. The top three are paid from the buy-ins (what you would have won stays in the till), everyone goes home, and the
+	## shop's name goes up for having held it.
+	var h: Dictionary = state.host; var c: Dictionary = DB.TOURNEYS[int(h.tier)]; var paid := 0; var champ := ""
+	for k in (h.people as Array).size():
+		var p: Dictionary = h.people[k]; var pl := int(p.place)
+		if pl == 1: champ = String(p.name)
+		if pl >= 1 and pl <= 3 and k != int(h.you):
+			var prize := host_prize(pl); paid += prize; p["won"] = prize
+		if String(p.st) == "seated" and k != int(h.you): p["st"] = "out"
+	state.gold = maxi(0, int(state.gold) - paid); h["prizes"] = paid; h["phase"] = "over"
+	var n := 0
+	for p in h.people:
+		if int(p.place) > 0: n += 1
+	add_rep(6 + 4 * int(h.tier) + n / 2)
+	h.log.append("%s won the %s." % [champ, String(c.name)])
+	if int(h.you) >= 0: _host_your_place(int(h.people[int(h.you)].place))
+	toast.emit("%s won the %s. Buy-ins %s, prizes %s: the shop keeps %s gold." % ["You" if champ == "You" else champ, String(c.name), Coin.s(int(h.fees)), Coin.s(paid), Coin.s(int(h.fees) - paid)], "gold")
+	changed.emit()
+func host_prize(place: int) -> int:
+	## What place 1, 2 or 3 wins: a share of tonight's buy-ins.
+	var h := host()
+	return int(round(float(h.get("fees", 0)) * float(DB.HOST_CUT[place - 1]))) if place >= 1 and place <= 3 else 0
+func _host_your_place(pl: int) -> void:
+	## How you did in your own tournament: the champion's card for winning, fame for placing, and the way into the Regional Championship.
+	var h: Dictionary = state.host; var i := int(h.tier); var c: Dictionary = DB.TOURNEYS[i]
+	var b: Dictionary = state.get("tour_best", {}); var old := tour_best(i)
+	if pl >= 1 and pl <= 3 and (old == 0 or pl < old): b[str(i)] = pl
+	state["tour_best"] = b
+	if pl == 1:
+		var pool := tour_zones(i); var bz: String = pool[absi(hash([int(h.seed), 5])) % pool.size()]
+		var inst := make_inst(roll_species(bz), 1, 3.0); inst.v = maxi(int(inst.v), int(c.v)); var card := make_card(inst); h["card"] = inst_name(card)
+		add_rep(15 + 10 * i); flag("cup")
+	elif pl <= 3: add_rep(6 + 4 * i)
+func host_rival() -> int:
+	## Your opponent in the match you have still to play, as a place in people (-1 if none).
+	var h := host()
+	if h.is_empty() or String(h.phase) != "play" or int(h.you) < 0: return -1
+	for m in h.matches:
+		if int(m.win) >= 0: continue
+		if int(m.a) == int(h.you): return int(m.b)
+		if int(m.b) == int(h.you): return int(m.a)
+	return -1
+func host_your_match() -> Dictionary:
+	for m in host().get("matches", []):
+		if int(m.win) < 0 and (int(m.a) == int(host().you) or int(m.b) == int(host().you)): return m
+	return {}
+func host_match() -> Dictionary:
+	## The match you are about to play at your own tables, for RingWindow.
+	var h := host(); var m := host_your_match(); var rv := host_rival()
+	if m.is_empty() or rv < 0: return {}
+	m["end"] = maxf(float(m.end), float(state.time) + _host_hours(6.0))  # sat down to play: your opponent does not walk off while you do
+	var standing: int = (h.draws[-1] as Array).size(); var rnd: int = 1 if bool(m.third) else clampi(2 - int(round(log(float(standing)) / log(2.0))) + 1, 0, 2)
+	var p: Dictionary = h.people[rv]
+	var cfg := tour_cfg(int(h.tier), rnd, String(p.name), hash([int(h.seed), standing, rv, 7]), float(p.rate), bool(m.third), int(p.look))
+	cfg["again_win"] = "Back to the tables"; cfg["title"] = "%s: %s" % [String(DB.TOURNEYS[int(h.tier)].name), "match for third place" if bool(m.third) else host_round_of(standing)]
+	cfg["on_again"] = func(w): var hh = w.hud; hh.close_window(false); hh.open(HostWindow.new(hh))
+	cfg["on_end"] = func(w: int) -> Array: return host_result(w == 0)
+	return cfg
+func host_result(won: bool) -> Array:
+	## Your match at your own tables is over.
+	var h := host(); var m := host_your_match(); var rv := host_rival()
+	if m.is_empty() or rv < 0: return ["The match is over."]
+	var standing: int = (h.draws[-1] as Array).size(); var third: bool = bool(m.third)
+	_host_settle(m, int(h.you) if won else rv, "%s %s." % ["You beat" if won else "%s beat you" % String(h.people[rv].name), String(h.people[rv].name) if won else "in the %s" % ("match for third" if third else host_round_of(standing))])
+	if (h.matches as Array).all(func(mm): return int(mm.win) >= 0): _host_next()
+	var pl := int(h.people[int(h.you)].place)
+	if String(h.phase) == "over" or pl > 0:
+		if pl == 1: return ["Champion of your own %s!" % String(DB.TOURNEYS[int(h.tier)].name), "A new card: %s. The prize money stays in your till." % String(h.get("card", ""))]
+		if pl == 2: return ["Second in the %s." % String(DB.TOURNEYS[int(h.tier)].name), "Your share of the buy-ins stays in the till."]
+		if pl == 3: return ["Third in the %s." % String(DB.TOURNEYS[int(h.tier)].name), "A good night for the shop's name."]
+		if pl > 0: return ["Out in the %s." % ("match for third" if third else host_round_of(standing)), "Your players play on."]
+	if won: return ["You won your %s." % ("match for third" if third else host_round_of(standing)), "The next round starts when every table is done."]
+	return ["Beaten in the semi-final.", "You play for third place when the final starts."]
 
 # ------------------------------------------------------------------ premises: the window, the sign, the cellar, the loft
 func count_of(type: String) -> int: return state.buildings.filter(func(b): return b.type == type).size()
@@ -3385,13 +3675,13 @@ func footfall() -> float:
 	var ck = hand_at("counter")
 	return 1.0 + appeal_traffic() + float(DB.SIGNS[sign_tier()].traffic) + (0.1 if ck != null and String(ck.get("trade", "")) == "showman" else 0.0)
 # ------------------------------------------------------------------ 1.2.0: tournaments at the Champions' Hall
-## Every third day, from 5 pm: eight players, one bracket. state.tour is the one you are in (or were in, today):
+## 1.6.0: the Regional Championship, every tenth day, from 5 pm: eight players, one bracket. state.tour is the one you are in (or were in, today):
 ## {day, tier, names (eight: you are 0), rate (how good each is), round (0 quarter-final, 1 semi-final, 2 final), res (who won each
 ## match, round by round, as places in `names`), third (you lost your semi-final and play for third), over, place (1..8, 0 while it runs)}.
 ## state.tour_best: {tier: the best place you have finished in it}. The next tournament up opens when you finish first or second.
 func tour_day(d := -1) -> bool: return (int(state.day) if d < 0 else d) % DB.TOUR_EVERY == 0
 func tour_in() -> int:
-	## Days until the next tournament night: 0 tonight (if it is not over for you).
+	## Days until the next Regional Championship: 0 tonight (if it is not over for you).
 	var d := int(state.day)
 	if tour_day(d) and not bool(tour().get("over", false)): return 0
 	return DB.TOUR_EVERY - d % DB.TOUR_EVERY
@@ -3404,20 +3694,27 @@ func tour_best(i: int) -> int:
 	var b: Dictionary = state.get("tour_best", {})
 	if b.has(str(i)): return int(b[str(i)])
 	return 1 if i < 3 and int(state.get("cup_best", -1)) >= i else 0
-func tour_unlocked(i: int) -> bool: return i == 0 or (tour_best(i - 1) >= 1 and tour_best(i - 1) <= 2)
+func tour_unlocked(i: int) -> bool:
+	## 1.6.0: the Regional Championship takes a first or second place in a Town Cup or a Masters Cup (played at your own shop).
+	if i < 3: return i == 0 or (tour_best(i - 1) >= 1 and tour_best(i - 1) <= 2)
+	return (tour_best(1) >= 1 and tour_best(1) <= 2) or (tour_best(2) >= 1 and tour_best(2) <= 2)
 func tour_why(i: int) -> String:
 	## Why you cannot enter tournament i now, or "" if you can.
 	var c: Dictionary = DB.TOURNEYS[i]; var pw := Ring.deck_power(deck_cards().slice(0, 8))
+	if i < 3: return "Played at card shops now: host one at your Play Tables."      # 1.6.0
 	if not tour().is_empty(): return "You have played tonight. The next one is in %d days." % DB.TOUR_EVERY if bool(tour().get("over", false)) else "You are already in tonight's bracket."
-	if not tour_unlocked(i): return "Finish first or second in the %s." % String(DB.TOURNEYS[i - 1].name)
+	if not tour_unlocked(i): return "Finish first or second in a Town Cup or a Masters Cup."
 	if ring_deck().size() < Ring.DECK: return "Needs a full deck of %d cards." % Ring.DECK
 	if pw < int(c.need): return "Needs deck strength %d. Yours is %d." % [int(c.need), pw]
-	if not tour_day(): return "Next tournament night is in %d day%s." % [tour_in(), "" if tour_in() == 1 else "s"]
+	if not tour_day(): return "The next one is in %d day%s." % [tour_in(), "" if tour_in() == 1 else "s"]
 	if hour() < DB.TOUR_HOUR: return "Doors open at 5 pm."
 	if funds() < Coin.q(int(c.fee)): return "You are %s gold short of the buy-in." % Coin.s(Coin.q(int(c.fee)) - funds())
 	return ""
 func tour_enter(i: int) -> bool:
 	if tour_why(i) != "" or not pay({"gold": int(DB.TOURNEYS[i].fee)}): return false
+	_tour_draw(i); return true
+func _tour_draw(i: int) -> void:
+	## Tonight's bracket of eight at the Champions' Hall, you in the first place.
 	var sd := hash([state.seed, state.day, i, 4107]); var r := RandomNumberGenerator.new(); r.seed = sd
 	var pool: Array = DB.TOUR_NAMES.duplicate(); var names := ["You"]; var rate := [0.0]
 	for k in 7:
@@ -3425,7 +3722,7 @@ func tour_enter(i: int) -> bool:
 	if i >= 2:                                                          # the masters play in the top two, in different quarters of the draw, and seldom go out early
 		for k in (3 if i == 3 else 2): var at: int = [7, 3, 5][k]; names[at] = String(DB.TOUR_MASTERS[2 - k] if i == 3 else DB.TOUR_MASTERS[k]); rate[at] = 0.9 + 0.1 * r.randf()
 	state["tour"] = {"day": int(state.day), "tier": i, "names": names, "rate": rate, "seed": sd, "round": 0, "res": [[], [], [], []], "third": false, "over": false, "place": 0}
-	state.stats["cups"] = int(state.stats.get("cups", 0)) + 1; flag("cup"); add_rep(20 + 15 * i); changed.emit(); return true
+	state.stats["cups"] = int(state.stats.get("cups", 0)) + 1; flag("cup"); add_rep(20 + 15 * i); changed.emit()
 func tour_slots(rnd: int) -> Array:
 	## Who stands in each place of a round, as places in `names` (-1: not known yet). Round 0 is the eight as drawn; 3 is the champion.
 	var tr := tour()
@@ -3471,7 +3768,9 @@ func tour_result(won: bool) -> Array:
 			return ["%s won." % String(DB.TOUR_ROUNDS[rnd]), "Next: the %s against %s." % [String(DB.TOUR_ROUNDS[rnd + 1]).to_lower(), String(tr.names[tour_rival()])]]
 		place_of.call(1); gain(int(c.prize[0]))
 		var pool := tour_zones(i); var bz: String = pool[hash([int(tr.seed), 5]) % pool.size()]
-		var inst := make_inst(roll_species(bz), 1, 3.0); inst.v = max(int(inst.v), int(c.v)); var card := make_card(inst)
+		var inst := make_inst(roll_species(bz), 1, 3.0); inst.v = max(int(inst.v), int(c.v))
+		if i == 3: inst["finish"] = "holo"; inst["trophy"] = int(state.day)      # 1.6.0: the Regional Championship's own card: Mythic, holographic, marked with the day it was won. There is no other.
+		var card := make_card(inst)
 		toast.emit("You won the %s!" % String(c.name), "star"); changed.emit()
 		return ["Champion of the %s!" % String(c.name), "%s gold and a new card: %s." % [Coin.s(int(c.prize[0])), inst_name(card)]]
 	if rnd == 0: place_of.call(5); changed.emit(); return ["Out in the quarter-final.", "The buy-in is not refunded."]
@@ -3770,7 +4069,7 @@ func traffic_sources() -> Array:
 	if rank_traffic() > 1.0: out.append(["Reputation perk", "mul", rank_traffic(), "rank %d" % rep_rank()])
 	if float(DB.PRICE_TIERS[price_tier()][2]) != 1.0: out.append(["%s prices" % String(DB.PRICE_TIERS[price_tier()][0]), "mul", 1.0 / float(DB.PRICE_TIERS[price_tier()][2]), ""])
 	if hall_has(10): out.append(["The Hall's dome", "mul", 1.5, "seen from every street"])
-	if event_on(): out.append(["Tournament night", "mul", 1.8, "today only"])
+	if event_on(): out.append(["Tournament at your tables", "mul", 1.8, "today only"])
 	if launch_on(): out.append(["Set launch day", "mul", 2.0, "today only"])
 	if rival_slow(): out.append(["Lost to the rival last week", "mul", 1.0 / 1.08, "this week"])
 	return out
@@ -4240,6 +4539,7 @@ func tick(dt: float) -> void:
 	full_step(dt)                                                    # 0.82.0: each player's own food bar, a joiner's too
 	if Net.client(): return                                           # the clock is the host's
 	var h0 := hour(); state.time += dt; state.play_time = float(state.get("play_time", 0.0)) + dt; var h1 := hour()
+	host_tick()                                                       # 1.6.0: the tournament you are hosting
 	if h0 < DB.SHOP_CLOSE - 1.0 and h1 >= DB.SHOP_CLOSE - 1.0: news.emit("The shop and the blimp close at %s." % clock_text(DB.SHOP_CLOSE), "house")
 	if h0 < DB.SHOP_CLOSE and h1 >= DB.SHOP_CLOSE: _night()
 	if h0 > 12.0 and h1 < 12.0: news.emit("Midnight: the blimp home costs %s gold extra." % Coin.s(int(DB.LATE_FARE)), "map")
@@ -4273,7 +4573,9 @@ func _new_day() -> void:
 	if not ops_news.is_empty(): news.emit("Deliveries are outside your shop door." if not crates().is_empty() else "Deliveries: " + String(ops_news[0]), "house")
 	for dd in DB.DISTRIBUTORS: order(String(dd.id))
 	state["cut"] = {}                                                 # trees and rocks are back
-	if tour_day(): news.emit("Tournament night at the Champions' Hall. Doors open at 5 pm.", "star")      # 1.2.0
+	if tour_day(): news.emit("The Regional Championship is tonight at the Champions' Hall. Doors open at 5 pm.", "star")      # 1.2.0, 1.6.0
+	var hn := host()
+	if not hn.is_empty() and int(hn.day) == int(state.day) and String(hn.phase) == "reg": news.emit("Tonight at 5 pm: your %s. Players buy in at the counter." % String(DB.TOURNEYS[int(hn.tier)].name), "star")
 	var income := 0.0
 	for c in state.cards:
 		if c.get("show", false): income += card_value(c) * 0.03

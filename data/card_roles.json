@@ -12,7 +12,7 @@
   "trample": "The only way extra damage on a creature reaches the player.",
   "guard": "Takes the player's blows for them, a little softened: a wall for the face.",
   "swift": "Strikes before everything but a Quickened creature.",
-  "lifelink": "Turns its damage into the player's health.",
+  "lifelink": "Turns damage to the rival player into its player's health.",
   "thorns": "Hurts whatever strikes it, so attacking it costs something.",
   "flying": "Shrugs off ground blows (1 damage) unless they are ranged or pierce.",
   "stealth": "Cannot be picked by rival cards the round it lands: safe from removal once.",

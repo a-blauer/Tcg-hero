@@ -192,6 +192,7 @@ func _draw() -> void:
 	var gl: String = ("Mint " if card.get("mint", false) else "") + ({"holo": "Holo"}.get(fin, "" if card.get("mint", false) else String(DB.GRADE[String(card.get("grade", "living"))][0])))
 	if card.has("q"): gl = ({"holo": "Holo "}.get(fin, "")) + String(DB.QUALITY[clampi(int(card.q), 1, 5)])      # a card off your own line says how well it was made
 	if String(card.get("promo", "")) != "": gl = "Promo"
+	if card.has("trophy"): gl = "Champion"
 	var footc := LIGHT if full else Color("146169")
 	if DB.BIOME.has(s.biome): draw_colored_polygon(PackedVector2Array([Vector2(11, 209), Vector2(14, 212), Vector2(11, 215), Vector2(8, 212)]), INK0); draw_colored_polygon(PackedVector2Array([Vector2(11, 210), Vector2(13, 212), Vector2(11, 214), Vector2(9, 212)]), DB.BIOME[s.biome].col)
 	draw_string(f, Vector2(17, 217), gl, HORIZONTAL_ALIGNMENT_LEFT, 62, fit(f, gl, 62.0, [16, 14, 13]), footc)

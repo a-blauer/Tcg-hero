@@ -1597,10 +1597,12 @@ func _tavern(r: VBoxContainer) -> void:
 	r.add_child(UIKit.section("The tables"))
 	r.add_child(UIKit.note("The room is %s today." % ["nearly empty", "half full", "busy", "packed"][clampi(int(G.prosperity() / 40.0), 0, 3)], ""))
 	r.add_child(UIKit.note("Play at a table in the Gilded Hand: winner takes the buy-ins."))
-	r.add_child(UIKit.section("Tournament night", UIKit.label("%d hosted" % int(G.state.stats.get("nights", 0)), "Soft")))
-	r.add_child(UIKit.note("Costs %s gold in prizes and %d meals. The shop is twice as busy for the day." % [Coin.s(int(G.host_cost().gold)), int(G.host_cost().food)]))
-	var why := G.host_why(); var hb := UIKit.button("Host one today", func(): if G.host_night() > 0: Sfx.play("reward"), "GoldButton"); hb.disabled = why != ""; r.add_child(hb)
-	if why != "": r.add_child(UIKit.note(why, "Warn" if not G.event_on() else "Green"))
+	r.add_child(UIKit.section("Tournaments", UIKit.label("%d hosted" % int(G.state.stats.get("nights", 0)), "Soft")))      # 1.6.0: held here, at your own tables
+	var hh := G.host(); var line := "Announce one, and players come in to buy in at the counter. %d seats." % G.host_seats()
+	if G.host_live(): line = "The %s is %s." % [String(DB.TOURNEYS[int(hh.tier)].name), "taking players until 5 pm" if String(hh.phase) == "reg" else "being played"]
+	elif not hh.is_empty() and String(hh.phase) == "reg" and int(hh.day) > int(G.state.day): line = "The %s is tomorrow at 5 pm." % String(DB.TOURNEYS[int(hh.tier)].name)
+	r.add_child(UIKit.note(line, "Green" if G.host_live() else ""))
+	var tb := UIKit.button("Tournaments", func(): hud.open(HostWindow.new(hud)), "GoldButton"); tb.name = "Tournaments"; r.add_child(tb)
 
 func _recipe(r: VBoxContainer) -> void:
 	if String(b.type) == "kitchen":                                    # 0.76.0: you eat here too: the button sits on the heading's line

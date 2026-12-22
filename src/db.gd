@@ -576,20 +576,30 @@ const SHOPS := {
 	"guild": {"name": "Heroes' Guild", "what": "Guild hall", "keeper": "Captain Dory", "hello": "Jobs are on the board. We pay when they are done.", "house": "city2_guild", "at": [-17, -10], "actor": "actors/villager_a", "hue": 0.55},
 	"rival": {"name": "Vellum & Vane", "what": "Rival card shop", "keeper": "Corvin Vane", "hello": "Still open? Good. I like having competition.", "house": "city2_rival", "at": [-11, 17], "actor": "actors/merchant", "hue": 0.78},
 	"stable": {"name": "Bridle & Barley", "what": "Mounts", "keeper": "Tobin Reed", "hello": "All saddle-broken. The dear ones are the quick ones.", "house": "npc_stall2_stable", "at": [10, 6], "actor": "actors/villager_b", "hue": 0.1}
-	,"arena": {"name": "Champions' Hall", "what": "Tournaments", "keeper": "Steward Halvard", "hello": "Tournament night is every third day. Doors open at 5 pm.", "house": "city2_arena", "at": [35, -4], "actor": "actors/trader", "hue": 0.15}}
+	,"arena": {"name": "Champions' Hall", "what": "Tournaments", "keeper": "Steward Halvard", "hello": "The Regional Championship is every tenth day. Doors open at 5 pm.", "house": "city2_arena", "at": [35, -4], "actor": "actors/trader", "hue": 0.15}}
 const SHOP_ORDER := ["market", "bakery", "apoth", "smith", "outfit", "exchange", "tavern", "guild", "rival", "stable", "arena"]
-## 1.2.0: the tournaments at the Champions' Hall. Every third day, from 5 pm, eight players and one bracket: a quarter-final, a semi-final
+## 1.2.0: the tournaments at the Champions' Hall (1.6.0: now only the last; the rest are held at card shops). Every third day, from 5 pm, eight players and one bracket: a quarter-final, a semi-final
 ## and the final, with a match for third place between the two who lose their semi-finals. "prize" is gold for 1st, 2nd and 3rd; the
 ## champion also takes a card of rarity "v". "need" is the deck strength asked at the desk; "skill" and "luck" are how the field plays and
 ## how good its decks are in the first round (each round after is harder: TOUR_STEP); "lo".."hi" the zone levels its decks are drawn from.
-const TOUR_EVERY := 3
+const TOUR_EVERY := 10     # 1.6.0: the Regional Championship at the Champions' Hall, every tenth day (it was every third, for all four)
 const TOUR_HOUR := 17.0
 const TOUR_STEP := [0.05, 0.4]      # added to skill and to luck for every round you go up the bracket
 const TOURNEYS := [
-	{"name": "Local Open", "fee": 60, "need": 40, "prize": [420, 150, 75], "v": 2, "skill": 0.18, "luck": 0.2, "lo": 1, "hi": 3},
-	{"name": "Regional Cup", "fee": 200, "need": 65, "prize": [1500, 520, 260], "v": 3, "skill": 0.43, "luck": 1.45, "lo": 3, "hi": 6},
-	{"name": "Masters Cup", "fee": 600, "need": 90, "prize": [4800, 1700, 800], "v": 3, "skill": 0.48, "luck": 1.8, "lo": 5, "hi": 8},
-	{"name": "The Crown", "fee": 1500, "need": 108, "prize": [13000, 4600, 2200], "v": 4, "skill": 0.63, "luck": 2.9, "lo": 7, "hi": 10}]
+	{"name": "Local Open", "fee": 60, "need": 40, "prize": [420, 150, 75], "v": 2, "skill": 0.18, "luck": 0.2, "lo": 1, "hi": 3, "host": [1, 1]},
+	{"name": "Town Cup", "fee": 200, "need": 65, "prize": [1500, 520, 260], "v": 3, "skill": 0.43, "luck": 1.45, "lo": 3, "hi": 6, "host": [2, 4]},
+	{"name": "Masters Cup", "fee": 600, "need": 90, "prize": [4800, 1700, 800], "v": 3, "skill": 0.48, "luck": 1.8, "lo": 5, "hi": 8, "host": [3, 7]},
+	{"name": "Regional Championship", "fee": 1500, "need": 108, "prize": [20000, 7000, 3500], "v": 4, "skill": 0.63, "luck": 2.9, "lo": 7, "hi": 10}]
+## 1.6.0: the first three are played at your own shop, when you host them ("host": how many sets of Play Tables, and the reputation rank,
+## it takes); their "prize" is no longer paid: winners share the buy-ins (HOST_CUT). The last is the Regional Championship at the
+## Champions' Hall, every TOUR_EVERY days: the hardest field, gold prizes, and for the champion a card there is no other of.
+const HOST_SEATS := 4          # players at one set of Play Tables: two tables, two players to a match, face to face
+const HOST_GAP := 3            # days from one tournament you host to the next you can
+const HOST_NOTICE := 4.0       # hours before 5 pm a tournament must be announced to be played that night; later, it is the next night
+const HOST_CUT := [0.35, 0.15, 0.10]      # of the buy-ins taken, what 1st, 2nd and 3rd win; the shop keeps the rest
+const HOST_MATCH := [0.45, 0.85]          # hours a match between two players lasts
+const HOST_LATE := 1.5                    # hours the bracket waits for you to play your match before it goes to your opponent
+const HOST_WAIT := 1.25                   # hours a player waits for someone to take their buy-in before going home
 const TOUR_ROUNDS := ["Quarter-final", "Semi-final", "Final"]
 const TOUR_TARGET := [80, 55, 35, 20]      # 1.4.0: how often a reference deck (a careful player midway in strength, TOUR_REF) should win a match in each tournament
 const TOUR_REF := 80                       # the strength of that deck's eight best cards (Ring.power)
@@ -929,7 +939,7 @@ var BUILDINGS := {
 		"recipes": [{"in": {"wood": 3}, "out": {"soot": 1}}, {"in": {"hide": 1, "resin": 1}, "out": {"sleeves": 2}}]},
 	"alchemist": {"name": "Alchemy Bench", "desc": "Brews potions from berries and gel.", "cost": {"wood": 30, "stone": 40, "gel": 4}, "hall": 2, "kind": "recipe", "rate": 16.0,
 		"recipes": [{"in": {"berries": 3, "gel": 1}, "out": {"potion": 1}}, {"in": {"berries": 5}, "out": {"potion": 1}}, {"in": {"dust": 2, "gel": 1}, "out": {"potion": 2}}]},
-	"tavern": {"name": "Play Tables", "desc": "Customers play the Ring here. Draws more customers.", "cost": {"wood": 120, "stone": 60, "food": 40, "gold": 400}, "hall": 3, "kind": "tavern", "appeal": 12},
+	"tavern": {"name": "Play Tables", "desc": "Customers play the Ring here, and you can hold tournaments. Four seats.", "cost": {"wood": 120, "stone": 60, "food": 40, "gold": 400}, "hall": 3, "kind": "tavern", "appeal": 12},
 	"library": {"name": "Study Shelves", "desc": "Fund studies that improve your hero and shop for good.", "cost": {"wood": 100, "stone": 120, "paper": 30, "gold": 500}, "hall": 2, "kind": "study", "appeal": 8},
 	"museum": {"name": "Card Gallery", "desc": "Visitors pay daily to see your best cards. You keep them.", "cost": {"stone": 200, "wood": 100, "silk": 8, "gold": 1500}, "hall": 4, "kind": "museum", "appeal": 10},
 	"cobble": {"name": "Tiled floor", "desc": "Stone floor. Drag to place, right mouse to remove.", "cost": {"stone": 2}, "hall": 2, "kind": "road", "appeal": 0},
@@ -992,7 +1002,7 @@ const GRAND_HALL := [
 	{"name": "Exhibition Hall", "cost": {"gold": 100000, "stone": 200, "wood": 200}, "gives": "Visitors pay 2% of your ten best cards' value daily."},
 	{"name": "The Vault", "cost": {"gold": 200000, "stone": 200, "steel": 50}, "gives": "Cellar cards gain value up to +100%."},
 	{"name": "Printing School", "cost": {"gold": 350000, "wood": 200, "steel": 40}, "gives": "Your staff learn twice as fast."},
-	{"name": "Tournament Arena", "cost": {"gold": 500000, "stone": 200, "crystal": 100}, "gives": "Tournament nights take three times the entry fees."},
+	{"name": "Tournament Arena", "cost": {"gold": 500000, "stone": 200, "crystal": 100}, "gives": "Players pay three times the buy-in at your tournaments."},
 	{"name": "The Archive", "cost": {"gold": 750000, "wood": 200, "gilt_leaf": 20}, "gives": "One sheet in five is imbued without using its essence."},
 	{"name": "Trade Floor", "cost": {"gold": 1000000, "stone": 200, "prism_glass": 20}, "gives": "Distributors order twice as much and pay 10% more."},
 	{"name": "Observatory", "cost": {"gold": 1500000, "mithril": 60, "moonsilver": 12}, "gives": "Essence gives rare forms 25% more often."},
@@ -1036,7 +1046,7 @@ const JOURNAL := [
 	["study", "Fund a study", "Place Study Shelves and pay for a study."],
 	["bounty", "Take a bounty", "Finish a job from the Heroes' Guild on the square."],
 	["duel", "Play the Ring", "Sit down at a table in the Gilded Hand, the tavern on the square."],
-	["cup", "Enter the tournament", "Fill your deck of 20 cards. Enter a tournament at the Champions' Hall. They run every third day from 5 pm."],
+	["cup", "Play in a tournament", "Fill your deck of 20 cards. Put up Play Tables, announce a tournament there, and play in it yourself."],
 	["mythic", "The big one", "Find a Mythic card."],
 	["relics", "Relic hunter", "Recover six relics. Every zone's boss guards one."],
 	["city", "Factory floor", "Grow the shop into a Factory."],

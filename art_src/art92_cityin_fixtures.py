@@ -246,15 +246,29 @@ def _(v):
     v.rod((7.5, 13.5, 7.5), (32, 13.5, 4.5), .8, RED); v.rod((32, 13.5, 4.5), (56.5, 13.5, 7.5), .8, RED)
 
 
+def chair(v, cx, cy, back):
+    """A small chair, its back on side `back` (l, r, b, f: away from the table)."""
+    x0, y0 = int(cx - 2.5), int(cy - 2.5)
+    for lx in (x0, x0 + 4):
+        for ly in (y0, y0 + 4): v.box(lx, ly, 0, lx + 1, ly + 1, 5, DARKW)
+    v.box(x0, y0, 5, x0 + 5, y0 + 5, 6, RED)
+    if back == 'l': v.box(x0, y0, 6, x0 + 1, y0 + 5, 12, DARKW)
+    elif back == 'r': v.box(x0 + 4, y0, 6, x0 + 5, y0 + 5, 12, DARKW)
+    elif back == 'b': v.box(x0, y0, 6, x0 + 5, y0 + 1, 12, DARKW)
+    else: v.box(x0, y0 + 4, 6, x0 + 5, y0 + 5, 9, DARKW)
+
+
 @fixture('tavern', 4, 2, 30)
 def _(v):
-    v.box(1, 2, 0, 63, 30, 1, '#7a2a3a'); v.box(3, 4, 0, 61, 28, 1, '#963a48')
-    for x0 in (6, 36):
-        table(v, x0, 10, x0 + 22, 22, 10, WOOD); v.box(x0 + 2, 12, 10, x0 + 20, 20, 11, FELT)
-        card_flat(v, x0 + 4, 13, 11, CARDS[0]); card_flat(v, x0 + 10, 14, 11, CARDS[1], 'x'); card_flat(v, x0 + 15, 13, 11, CARDS[3])
-        v.cyl(x0 + 19.5, 19.5, 1.0, 11, 14, ('cloth_white', 4)); v.box(x0 + 19, 19, 14, x0 + 20, 20, 16, ('fire', 5), glow=True)      # 0.92.0: a candle on the table
-        for sx in (x0 + 6, x0 + 16):
-            stool(v, sx, 26); stool(v, sx, 6)
+    """1.6.0: two square card tables on a rug, a chair on every side of each, so that from any side two players sit face to face across a
+    table, in profile, with the cards between them in full view (the tournament seats, Town.seat_info, are the chairs at a table's left
+    and right as it stands)."""
+    v.box(1, 1, 0, 63, 31, 1, '#7a2a3a'); v.box(3, 3, 0, 61, 29, 1, '#963a48')
+    for cx in (16, 48):
+        table(v, cx - 6, 10, cx + 6, 22, 10, WOOD); v.box(cx - 5, 11, 10, cx + 5, 21, 11, FELT)
+        card_flat(v, cx - 4, 13, 11, CARDS[0]); card_flat(v, cx + 1, 14, 11, CARDS[1]); card_flat(v, cx - 2, 18, 11, CARDS[3], 'x')
+        v.cyl(cx + 3.5, 11.5, 1.0, 11, 14, ('cloth_white', 4)); v.box(cx + 3, 11, 14, cx + 4, 12, 16, ('fire', 5), glow=True)      # a candle on the table
+        chair(v, cx - 12, 16, 'l'); chair(v, cx + 12, 16, 'r'); chair(v, cx, 5, 'b'); chair(v, cx, 27, 'f')
 
 
 @fixture('lumber_camp', 3, 1, 34, 4)
