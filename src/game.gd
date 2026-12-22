@@ -999,7 +999,7 @@ func equip_why(id: String) -> String:
 
 func craft_gear(id: String) -> bool:
 	var g := DB.gear(id)
-	if has_gear(id) or int(state.player.level) < int(g.level) or not pay(g.cost, true): return false
+	if has_gear(id) or int(state.player.level) < int(g.level) or Plans.lock("gear:%d" % int(g.tier)) != "" or not pay(g.cost, true): return false
 	if not state.player.has("gear"): state.player["gear"] = []
 	state.player.gear.append(id); state.stats["crafted"] = int(state.stats.get("crafted", 0)) + 1
 	var cur := worn(g.slot)
@@ -1553,6 +1553,8 @@ func model_name(b: Dictionary) -> String:
 	## What machine stands here: the stations of the line have named models, the rest are plain, sturdy or a master's.
 	if DB.MODELS.has(b.type): return String(DB.MODELS[b.type][tier(b) - 1])
 	return ("%s %s" % [DB.MODEL_WORDS[clampi(int(b.lvl), 1, 3)], String(DB.BUILDINGS[b.type].name)]) if int(b.lvl) > 1 else String(DB.BUILDINGS[b.type].name)
+const LEVELLED := ["prod", "press", "recipe", "seal", "restore", "mail", "paper", "ink", "cut", "stall", "rack", "appraise", "auction", "cellar", "bin", "snacks", "decks", "tradein", "preorder", "vending"]
+func levels(b: Dictionary) -> bool: return DB.BUILDINGS.has(b.type) and String(DB.BUILDINGS[b.type].kind) in LEVELLED      # 1.7.0: whether there is a better version of this station at all
 func model_max(b: Dictionary) -> int: return 5 if DB.MODELS.has(b.type) else 3
 func next_model(b: Dictionary) -> String:
 	if int(b.lvl) >= model_max(b): return ""
@@ -1576,15 +1578,20 @@ func batch(b: Dictionary) -> int:
 	return int(DB.MODEL_BATCH[b.type][tier(b) - 1]) if DB.MODEL_BATCH.has(String(b.get("type", ""))) else 1
 func model_why(b: Dictionary) -> String:
 	## Why the next model cannot be fitted yet, or "".
-	if DB.MODELS.has(b.type) and int(state.hall_level) < tier(b) + 1: return "Needs a bigger shop. Expand in the shop menu (H) first."
+	var need := Plans.lock(Plans.model_plan(String(b.type), int(b.lvl) + 1))
+	if need != "": return need                                       # 1.7.0: a better machine is made from plans, and a boss has them (it used to wait on the size of the shop)
+	if int(Plans.kits().get(Plans.kit_key(String(b.type), int(b.lvl) + 1), 0)) > 0: return ""      # made already, and waiting to be put in
 	var c := model_cost(b)
 	if can_pay(c): return ""
 	if funds() < Coin.q(int(c.gold)): return "You can't afford it yet."
 	c.erase("gold"); var far := rare_hint(c)
 	return far if far != "" else "Needs %s (Smelter, Tannery or Loom)." % cost_words(c)
 func fit_model(b: Dictionary) -> bool:
-	if next_model(b) == "" or model_why(b) != "" or not pay(model_cost(b)): return false
-	b.lvl = int(b.lvl) + 1; changed.emit(); return true
+	## Made and put in the old one's place in one go, from the station's own window. (The build menu does the two separately: Plans.make, Plans.fit.)
+	if next_model(b) == "" or model_why(b) != "": return false
+	var n := int(b.lvl) + 1
+	if int(Plans.kits().get(Plans.kit_key(String(b.type), n), 0)) <= 0 and not Plans.make(String(b.type), n): return false
+	return Plans.fit(b, n)
 func paper_use(b: Dictionary) -> Dictionary: return {"fiber": maxi(1, int(ceil(3.0 * float(DB.TIER_USE[tier(b)]))) - int(perk("pulp_saver")))}
 func ink_yield(pig: String, b: Dictionary) -> int:
 	## How much ink one unit of a pigment gives at this mill: the richer the pigment the more, the finer the mill the less.
@@ -1996,13 +2003,11 @@ func gate_relics() -> int:
 	return n
 func unlock_zone(id: String) -> String:
 	## The zone whose boss unlocks a thing for the shop, or "" if nothing but shop level stands in its way.
-	for b in DB.BOSS_UNLOCK:
-		if (DB.BOSS_UNLOCK[b] as Array).has(id): return String(b)
-	return ""
+	return Plans.from(id).get_slice("_", 0)
 func build_lock(id: String) -> String:
 	## Why a thing cannot be built yet, in a few words, or "".
 	var z := unlock_zone(id)
-	if z != "": return "" if ((state.get("unlocks", []) as Array).has(id) or has_building(id)) else "Beat %s" % String(DB.ISLE_BOSS_NAME[z])
+	if z != "": return "" if ((state.get("unlocks", []) as Array).has(id) or has_building(id)) else "Beat %s" % String(BossBook.ALL[Plans.from(id)].name)
 	if int(DB.BUILDINGS[id].hall) > int(state.hall_level): return "Shop level %d" % int(DB.BUILDINGS[id].hall)
 	var d: Dictionary = DB.BUILDINGS[id]                             # 0.90.0: decorations may also wait on reputation, or on a region's map
 	if rep_rank() < int(d.get("rank", 0)): return "Rank %d" % int(d.rank)
@@ -2010,17 +2015,14 @@ func build_lock(id: String) -> String:
 	return ""
 func build_lock_long(id: String) -> String:
 	var z := unlock_zone(id)
-	if z != "": return "%s drops the plans for this. Find it in %s, in %s." % [String(DB.ISLE_BOSS_NAME[z]), String(DB.BIOME[z].name), String(DB.REGION[region_of(z)]).replace("The ", "the ")]
+	if z != "": return "%s has the plans for this. Look in %s, in %s." % [String(BossBook.ALL[Plans.from(id)].name), String(DB.BIOME[z].name), String(DB.REGION[region_of(z)]).replace("The ", "the ")]
 	var d: Dictionary = DB.BUILDINGS[id]
 	if int(d.hall) <= int(state.hall_level) and rep_rank() < int(d.get("rank", 0)): return "Needs reputation rank %d (yours: %d)." % [int(d.rank), rep_rank()]
 	if int(d.hall) <= int(state.hall_level) and int(d.get("region", 0)) > 0 and not region_open(int(d.region)): return "Needs %s opened." % String(DB.REGION[int(d.region)]).replace("The ", "the ")
 	return "Needs shop level %d (yours: %d)." % [int(DB.BUILDINGS[id].hall), int(state.hall_level)]
 func boss_unlocks(biome: String) -> Array:
 	## A zone's boss is beaten: the plans it carried are yours. Returns the names of what is new.
-	var un: Array = (state.get("unlocks", []) as Array).duplicate(); var got := []
-	for id in DB.BOSS_UNLOCK.get(biome, []):
-		if not un.has(id): un.append(id); got.append(String(DB.BUILDINGS[id].name))
-	state["unlocks"] = un; return got
+	return Plans.learn(biome + "_3").map(func(p): return Plans.name_of(String(p)))
 func _no_gatherers() -> void:
 	## 0.81.0: staff no longer go gathering (a Gathering Company does it): anyone a save had out gathering comes back and takes a free post.
 	var back := 0
@@ -2030,14 +2032,17 @@ func _no_gatherers() -> void:
 func _old_unlocks() -> void:
 	## A save from before 0.71.0 keeps everything its shop level had opened, and gets the plans of every boss it has beaten.
 	if state.has("unlocks"):
+		Plans.carry_over()
 		for b in state.get("routes", []): boss_unlocks(String(b))      # 0.79.0: and any save gets plans a beaten boss has come to carry since (the Slime King's Smelter, from 0.76.0)
 		return
 	var un := []
-	for b in DB.BOSS_UNLOCK:
-		for id in DB.BOSS_UNLOCK[b]:
+	for bk in BossBook.ALL:
+		var b := String(bk).get_slice("_", 0)
+		for id in BossBook.ALL[bk].gives:
+			if not DB.BUILDINGS.has(id): continue
 			if int(DB.BUILDINGS[id].hall) <= int(state.hall_level) and int(state.get("day", 1)) > 1: un.append(id)
 			elif (state.get("routes", []) as Array).has(b): un.append(id)
-	state["unlocks"] = un
+	state["unlocks"] = un; Plans.carry_over()
 # ---- 1.5.0: one land. The regions are no longer islands across the sea: a barrier lies between each region and the next, and you build your
 # own way over it with a contraption made at the Crafting Table, from plans the boss of the region's last zone carries. A way once built stays.
 const CROSSINGS := {2: {"item": "rope_bridge", "name": "Rope Bridge", "barrier": "the Wide River", "verb": "Lay a rope bridge across the river",
@@ -2067,7 +2072,7 @@ func stations_found(b: String) -> Array:
 		if station_found(b, si): out.append(si)
 	return out
 func crossing_boss(k: int) -> String: return String(DB.ZONE_ORDER[k])                  # the zone whose boss carries the plans for barrier k
-func crossing_known(k: int) -> bool: return (state.get("routes", []) as Array).has(crossing_boss(k))
+func crossing_known(k: int) -> bool: return Plans.known("cross:%d" % k) or (state.get("routes", []) as Array).has(crossing_boss(k))
 func crossings() -> Array: return state.get("crossings", [])
 func crossing_why(k: int) -> String:
 	## Why the contraption for barrier k cannot be made at the Crafting Table now, or "".
@@ -2176,12 +2181,12 @@ func tool_words(g: int) -> String: return "%d a blow" % (g + 1) + ("" if g == 0 
 func buy_tools() -> bool:
 	## The next grade of axe and pick, bought from the smith out of your own bag and the shop's stock.
 	var g := tool_grade()
-	if g >= DB.TOOLS.size() - 1 or not pay(DB.TOOLS[g + 1].cost, true): return false
+	if g >= DB.TOOLS.size() - 1 or Plans.lock("tools:%d" % (g + 1)) != "" or not pay(DB.TOOLS[g + 1].cost, true): return false
 	state.player["tools"] = g + 1; changed.emit(); return true
 func craft_tools() -> bool:
 	## 0.73.0: the next grade made at your own Crafting Table, from metal and wood.
 	var g := tool_grade()
-	if g >= DB.TOOLS.size() - 1 or not pay(DB.tool_craft(g + 1), true): return false
+	if g >= DB.TOOLS.size() - 1 or Plans.lock("tools:%d" % (g + 1)) != "" or not pay(DB.tool_craft(g + 1), true): return false
 	state.player["tools"] = g + 1; state.stats["crafted"] = int(state.stats.get("crafted", 0)) + 1; changed.emit(); return true
 # ------------------------------------------------------------------ 0.73.0: what the smith and the outfitter have in today
 func wares(shop: String) -> Array:
@@ -2191,7 +2196,7 @@ func wares(shop: String) -> Array:
 	if (state.player.wares as Dictionary).has(shop): return state.player.wares[shop]
 	var r := RandomNumberGenerator.new(); r.seed = int(state.get("seed", 1)) * 131 + int(state.day) * 6007 + (17 if shop == "smith" else 91); var pool := []; var lvl := int(state.player.level)
 	for g in range(1, 7):
-		if int(DB.GEAR_LEVEL[g]) > lvl or not region_open(int(DB.GEAR_REGION[g])): continue      # 0.80.0: nobody sells steel before you have been where it comes from
+		if int(DB.GEAR_LEVEL[g]) > lvl or not region_open(int(DB.GEAR_REGION[g])) or Plans.lock("gear:%d" % g) != "": continue      # 1.7.0: nor a grade nobody here has the plans for      # 0.80.0: nobody sells steel before you have been where it comes from
 		if shop == "smith":
 			for w in DB.WEAPON_ORDER:
 				if not owns_w(w, g): pool.append({"id": "%s_%d" % [w, g], "g": g, "price": int(DB.WARE_WEAPON[g]), "sold": false})
@@ -2288,6 +2293,7 @@ func forge_why(type: String, g := 0) -> String:
 	if g <= 1: return "Bram sells this one at Hammer & Tongs on the square."
 	if owns_w(type, g): return "You own this one."
 	var nx := DB.weapon(type, g)
+	if Plans.lock("gear:%d" % g) != "": return Plans.lock("gear:%d" % g)
 	if int(state.player.level) < int(nx.level): return "Needs hero level %d." % int(nx.level)
 	if not can_pay(nx.cost, true): return rare_hint(nx.cost) if rare_hint(nx.cost) != "" else "Needs " + cost_words(nx.cost) + "."
 	return ""

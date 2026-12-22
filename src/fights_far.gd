@@ -30,7 +30,7 @@ class Gorgut extends BossFight:
 class Matriarch extends BossFight:
 	## A hyena and her pack. They circle; when she laughs, they come from every side at once, in lines. Turn, find the gap, and hit back as they skid past.
 	func setup() -> void: stand = 76.0; pack(2)
-	func pack(n: int) -> void: call_in("foe_dusthyena", n, 3 if phase == 1 else 4, 70.0)
+	func pack(n: int) -> void: call_in("foe_dusthyena", n, 2 if phase == 1 else 3, 70.0)
 	func next() -> void:
 		match turn(["bite", "laugh", "pounce", "bite", "call"] if phase == 1 else ["laugh", "pounce", "bones", "laugh", "bite", "call"]):
 			"laugh": laugh(4 if phase == 1 else 6)
@@ -57,12 +57,12 @@ class StormSentinel extends BossFight:
 	func rods() -> void: for i in 4: if posts.size() < 4: var o := post(rim(PI * 0.25 + i * PI * 0.5, 0.58), "pillar_steppe", 9.0, 99); o["full"] = 0
 	func charge_rod(p: Vector2) -> void:
 		for o in posts:
-			if o.pos.distance_to(p) < 34.0:
+			if o.pos.distance_to(p) < 40.0:
 				o["full"] = int(o.get("full", 0)) + 1; w.fx("ring", 5, o.pos + Vector2(0, -20), 0, Color("f8e860"), 16.0, 1.6)
-				if int(o.full) >= 2: o.node.modulate = Color(1.5, 1.45, 0.7)
+				if int(o.full) >= 1: o.node.modulate = Color(1.5, 1.45, 0.7)
 	func tock(_dt: float) -> void:
 		for o in posts:
-			if int(o.get("full", 0)) >= 2 and c.winded <= 0.0 and c.position.distance_to(o.pos) < 60.0 + c.radius:
+			if int(o.get("full", 0)) >= 1 and c.winded <= 0.0 and c.position.distance_to(o.pos) < 60.0 + c.radius:
 				o["full"] = 0; o.node.modulate = Color.WHITE; for i in 3: FxSheet.blast(w, c.position + Vector2(randf_range(-14, 14), randf_range(-10, 10)), 34.0, "storm")
 				daze(4.0); return
 	func next() -> void:

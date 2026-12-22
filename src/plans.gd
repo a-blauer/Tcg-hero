@@ -1,0 +1,142 @@
+class_name Plans
+## 1.7.0: plans. Every boss (BossBook) carries some; beat it, pick them up, and you know how to make what they show, for good. A plan is written
+## as a short word: a station's id; "model:paper_mill:2" (the next machine in a line); "kit:2" (the better version of every other station);
+## "gear:3" (weapons and armor of a grade); "tools:1"; "cross:2" (the way over a barrier). What you know is kept in G.state.unlocks.
+static func known(p: String) -> bool: return (G.state.get("unlocks", []) as Array).has(p)
+static func from(p: String) -> String:
+	## Which boss carries it, or "".
+	for id in BossBook.ALL:
+		if (BossBook.ALL[id].gives as Array).has(p): return String(id)
+	return ""
+static func model_plan(type: String, n: int) -> String: return "model:%s:%d" % [type, n] if DB.MODELS.has(type) else "kit:%d" % n
+static func gear_plan(g: int) -> String: return "gear:%d" % g
+static func name_of(p: String) -> String:
+	var q := p.split(":")
+	match q[0]:
+		"model": return String(DB.MODELS[q[1]][int(q[2]) - 1])
+		"kit": return "%s stations" % ["", "", "Sturdy", "Master's"][int(q[1])]
+		"gear": return "%s weapons and armor" % String(DB.GEAR_TIER[int(q[1])])
+		"tools": return String(DB.TOOLS[int(q[1])].name)
+		"cross": return String(G.CROSSINGS[int(q[1])].name)
+	return String(DB.BUILDINGS[p].name) if DB.BUILDINGS.has(p) else p
+static func says(p: String) -> String:
+	## What it is good for, and where it is made.
+	var q := p.split(":")
+	match q[0]:
+		"model": return "A better %s. Build it from the build menu (%s)." % [String(DB.BUILDINGS[q[1]].name), G.key_name("build")]
+		"kit": return "A better version of every station that isn't on the card line."
+		"gear": return "Make them at your Crafting Table."
+		"tools": return "Your axe and pick, made better at the Crafting Table."
+		"cross": return "Takes you across %s. Make it at the Crafting Table." % String(G.CROSSINGS[int(q[1])].barrier)
+	var i: Dictionary = StationGuide.INFO.get(p, {}); return String(i.get("short", "New for your shop")) + ". Find it in the build menu (%s)." % G.key_name("build")
+static func icon_of(p: String) -> Texture2D:
+	var q := p.split(":")
+	match q[0]:
+		"model": return DB.fixture_tex(q[1], 0, int(q[2]))
+		"kit": return DB.icon("hammer")
+		"gear": return DB.icon("w_sword_%d" % int(q[1]))
+		"tools": return DB.icon("ingot" if int(q[1]) == 0 else ["ingot", "steel", "mithril", "adamant"][int(q[1])])
+		"cross": return DB.icon(String(G.CROSSINGS[int(q[1])].item))
+	return DB.fixture_tex(p, 0, 1) if DB.BUILDINGS.has(p) else DB.icon("hammer")
+static func where(p: String) -> String:
+	## "Chief Nettlegrin, in Greenmeadow", or "" for something no boss carries.
+	var id := from(p); return "" if id == "" else "%s, in %s" % [String(BossBook.ALL[id].name), String(DB.BIOME[id.get_slice("_", 0)].name)]
+static func lock(p: String) -> String:
+	## Why it cannot be made yet, in a sentence, or "".
+	return "" if known(p) or from(p) == "" else "%s has the plans for this." % where(p)
+static func learn(boss: String) -> Array:
+	## A boss's plans are yours. Returns the ones that are new.
+	var un: Array = (G.state.get("unlocks", []) as Array).duplicate(); var got := []
+	for p in BossBook.ALL[boss].gives:
+		if not un.has(p): un.append(p); got.append(String(p))
+	G.state["unlocks"] = un
+	if not got.is_empty(): G.changed.emit()
+	return got
+static func due() -> Array:
+	## Bosses whose plans have been dropped and not yet picked up.
+	if not G.state.has("plans_due"): G.state["plans_due"] = []
+	return G.state.plans_due
+static func drop(world, boss: String, at: Vector2) -> void:
+	## The plans fall where the boss fell. If they are left lying, they are yours all the same (settle).
+	if beaten(boss): return
+	if not due().has(boss): due().append(boss)
+	world.drop_item("plans", at, {"boss": boss})
+static func take(boss: String, hud = null) -> void:
+	due().erase(boss); var got := learn(boss)
+	if got.is_empty(): return
+	if hud != null:
+		for p in got: hud.treasure.show_find({"tex": icon_of(p), "name": "Plans: %s" % name_of(p), "sub": says(p), "col": Color("7ac0ff"), "tier": 5})
+	G.news.emit("You learned: %s." % ", ".join(got.map(func(p): return name_of(p))), "hammer")
+static func settle(hud = null) -> void: for b in due().duplicate(): take(String(b), hud)
+static func beaten(boss: String) -> bool:
+	## Whether its plans have been taken.
+	return (BossBook.ALL[boss].gives as Array).all(func(p): return known(String(p)))
+static func carry_over() -> void:
+	## A save from before the plans: whatever it had built, wore, or could already have made stays known, and every zone already beaten gives all of its plans.
+	if G.state.has("plans17"): return
+	G.state["plans17"] = true; var un: Array = (G.state.get("unlocks", []) as Array).duplicate(); var add := func(p: String) -> void: if not un.has(p): un.append(p)
+	if int(G.state.get("day", 1)) <= 1 and (G.state.get("routes", []) as Array).is_empty() and int(G.state.player.get("level", 1)) <= 1: return      # a new game starts with nothing
+	for z in G.state.get("routes", []):
+		for id in BossBook.of_zone(String(z)):
+			for p in BossBook.ALL[id].gives: add.call(String(p))
+	for t in DB.MODELS:
+		for n in range(2, 6):
+			if n <= G.best_tier(String(t)) or n <= int(G.state.hall_level): add.call(model_plan(String(t), n))
+	for n in [2, 3]:
+		if int(G.state.hall_level) >= n: add.call("kit:%d" % n)
+	for b in G.state.buildings:
+		if DB.BUILDINGS.has(b.type) and not DB.MODELS.has(b.type):
+			for n in range(2, int(b.get("lvl", 1)) + 1): add.call("kit:%d" % n)
+			if from(String(b.type)) != "": add.call(String(b.type))
+	var best := 1
+	for w in DB.WEAPON_ORDER: best = maxi(best, G.wbest(String(w)))
+	for g in range(2, 7):
+		if g <= best or int(DB.GEAR_LEVEL[g]) <= int(G.state.player.level): add.call("gear:%d" % g)
+	for n in range(1, G.tool_grade() + 1): add.call("tools:%d" % n)
+	if G.tool_grade() < 3 and int(G.state.player.level) >= 5: add.call("tools:%d" % (G.tool_grade() + 1))
+	G.state["unlocks"] = un
+
+# ------------------------------------------------------------------ a better machine, made and then put in the old one's place
+static func kits() -> Dictionary:
+	if not G.state.has("kits"): G.state["kits"] = {}
+	return G.state.kits
+static func kit_key(type: String, n: int) -> String: return "%s:%d" % [type, n]
+static func upgrades() -> Array:
+	## The better machines you know how to make and have a place for, or have made and not yet placed: [[type, model], ...], in the order of the build list.
+	var out := []
+	for g in StationGuide.GROUPS:
+		for t in g[1]:
+			var type := String(t)
+			for n in range(2, 6):
+				if int(kits().get(kit_key(type, n), 0)) > 0 or (known(model_plan(type, n)) and not places(type, n).is_empty() and not known_better(type, n)): out.append([type, n])
+	return out
+static func known_better(type: String, n: int) -> bool: return n + 1 <= (5 if DB.MODELS.has(type) else 3) and known(model_plan(type, n + 1)) and places(type, n + 1).size() == places(type, n).size() and int(kits().get(kit_key(type, n), 0)) == 0
+static func lvl_of(b: Dictionary) -> int: return G.tier(b) if DB.MODELS.has(b.type) else int(b.get("lvl", 1))
+static func places(type: String, n: int) -> Array: return G.state.buildings.filter(func(b): return String(b.type) == type and lvl_of(b) < n and G.levels(b))      # the old machines it could replace
+static func title(type: String, n: int) -> String: return String(DB.MODELS[type][n - 1]) if DB.MODELS.has(type) else "%s %s" % [DB.MODEL_WORDS[n], String(DB.BUILDINGS[type].name)]
+static func gain(type: String, n: int) -> String:
+	## What the better machine does better.
+	if DB.MODELS.has(type):
+		var qual := type in ["card_press", "card_cutter"]                  # only the press and the cutter make better cards on a better model; the vat and the mill just make more, faster
+		var out := ("Makes %s quality instead of %s. " % [String(DB.QUALITY[n]).to_lower(), String(DB.QUALITY[n - 1]).to_lower()] if qual else "") + "Staff work it at x%s the speed of the first model. Uses %d%% more materials per item." % [str(DB.TIER_SPEED[n]), int(round((float(DB.TIER_USE[n]) / float(DB.TIER_USE[n - 1]) - 1.0) * 100.0))]
+		var W: Array = DB.MODEL_WORK.get(type, []); return ("By hand: %s\n%s" % [String(W[n - 1]), out]) if n - 1 < W.size() and String(W[n - 1]) != "" else out
+	return {"rack": "More add-on sales.", "appraise": "One more repair a day.", "auction": "One more auction lot a night.", "mail": "Faster, and one more order.", "cellar": "Holds four more cards.", "bin": "Holds more cards.", "snacks": "Snacks sell for 1 gold more.", "decks": "5% more on featured cards.", "tradein": "One more offer a day.", "preorder": "One more order at a time.", "vending": "Three more packs a night."}.get(String(DB.BUILDINGS[type].kind), "50% faster.")
+static func cost(type: String, n: int) -> Dictionary: return G.model_cost({"type": type, "lvl": n - 1})
+static func why(type: String, n: int) -> String:
+	## Why this machine cannot be made now, or "".
+	var l := lock(model_plan(type, n))
+	if l != "": return l
+	var c := cost(type, n)
+	if G.can_pay(c): return ""
+	if G.funds() < Coin.q(int(c.gold)): return "You can't afford it yet."
+	c.erase("gold"); var far := G.rare_hint(c); return far if far != "" else "Needs %s (Smelter, Tannery or Loom)." % G.cost_words(c)
+static func make(type: String, n: int) -> bool:
+	if why(type, n) != "" or not G.pay(cost(type, n)): return false
+	kits()[kit_key(type, n)] = int(kits().get(kit_key(type, n), 0)) + 1; G.state.stats["crafted"] = int(G.state.stats.get("crafted", 0)) + 1; G.changed.emit(); return true
+static func fit(b: Dictionary, n: int) -> bool:
+	## The new machine goes where the old one stood. What was in it, and who works it, stays.
+	var k := kit_key(String(b.type), n)
+	if int(kits().get(k, 0)) <= 0 or lvl_of(b) >= n: return false
+	kits()[k] = int(kits()[k]) - 1
+	if int(kits()[k]) <= 0: kits().erase(k)
+	b.lvl = n; G.changed.emit(); return true

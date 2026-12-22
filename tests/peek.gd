@@ -816,7 +816,7 @@ func _ready() -> void:
 			w.creatures.clear(); w.boss = null
 			var bo = w.spawn_boss(String(DB.ISLE_BOSS[z]) if int(pg.rank) == 3 else String(pg.get("sp", G.zone_foe(z, "f2"))), G.level_of(z) + (2 if int(pg.rank) == 3 else 1), spot, BossBook.tag_of(id)); var bot := BossBot.new(); bot.w = w; bot.p = p; bot.c = bo; bot.was_hp = p.hp; p.set_physics_process(false); p.iframes = 0.0
 			var n := 0; var next_shot := 0.0; var guard := 0
-			while is_instance_valid(bo) and bo.state != bo.S_DEAD and bot.t < 300.0 and guard < 30000:
+			while is_instance_valid(bo) and bo.state != bo.S_DEAD and bot.t < 260.0 and guard < 26000:
 				if guard % 900 == 0: print("BOSS .. %s t %.0f guard %d hp %d of %d on %s phase %d state %d at %s you %s window %s ms %d" % [id, bot.t, guard, bo.hp, bo.max_hp, bo.fight.on, bo.fight.phase, bo.state, bo.position - spot, p.position - spot, w.hud.window_open(), Time.get_ticks_msec()])
 				guard += 1; await get_tree().physics_frame; var dt := get_physics_process_delta_time()
 				if w.freeze > 0.0: continue

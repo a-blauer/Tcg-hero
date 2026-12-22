@@ -34,6 +34,8 @@ func _ready() -> void:
 		var gid := String(inst.id); var zc: Color = DB.ZONE_COL.get(DB.item_zone(gid), Color.WHITE)
 		spr.texture = GearUI.icon_tex(gid); glint_col = zc.lightened(0.4)
 		var au3 := DB.aura_sprite(zc, 24.0, 10.0); add_child(au3); move_child(au3, 0); FxDraw.glow(self, Vector2(0, -6), zc, 0.5, 0.6)
+	if item == "plans":                                                # 1.7.0: a boss's plans: a sheet of blueprint in a pillar of its own light
+		spr.texture = DB.t("ui/plans"); glint_col = Color("bfe4ff"); var au4 := DB.aura_sprite(Color("6ab8ff"), 40.0, 18.0); add_child(au4); move_child(au4, 0); FxDraw.glow(self, Vector2(0, -8), Color("7ac0ff"), 0.9, 0.9); FxSheet.play(world.floor_fx, "pillar", position, "crystal_blue")
 	if item == "essence":
 		var ec: Color = DB.ESSENCE_COL[int(inst.get("g", 1))]
 		spr.modulate = ec; glint_col = ec.lightened(0.4)
@@ -68,6 +70,7 @@ func _physics_process(dt: float) -> void:
 		if age > 120.0: queue_free()
 		return
 	told.erase(item)
+	if item == "plans" and age > 14.0 and not puppet and _collect(): return      # left lying, they come to you all the same
 	if age > 0.35 and d.length() < 64.0 and not world.player.dead:
 		vel = vel.lerp(d.normalized() * 240.0, 12.0 * dt)
 		if d.length() < 9.0:
@@ -83,7 +86,7 @@ func _room() -> bool:
 	## Whether the one walking over it can carry it: there is always room for gold and old cards.
 	if item == "essence": return G.bag().packs.size() < G.essence_cap()
 	if item == "gear": return G.gear_free() > 0 or G.has_gear(String(inst.id)) or G.zw_owned().has(String(inst.id))      # 1.1.1: it needs a slot, unless it is one you have (that is sold where it lies)
-	if item in ["gold", "card"]: return true
+	if item in ["gold", "card", "plans"]: return true
 	return G.bag_room(item) > 0
 static var told := {}          # the kinds of thing the player has already been told there is no room for, until there is room again
 func _full() -> void:
@@ -98,6 +101,7 @@ func _collect() -> bool:
 		var gid := String(inst.id); var gname := G.gear_name(gid); var zc: Color = DB.ZONE_COL.get(DB.item_zone(gid), Color.WHITE)
 		if G.gain_gear(gid): world.hud.find_gear(gid); Sfx.play("equip", 0.7); FxSheet.play(world.fx_root, "crit", position + Vector2(0, -8), FxDraw.near_ramp(zc))
 		else: var sc := G.gear_scrap(gid); G.gain(sc); world.hud.got("gold", sc); G.toast.emit("Another %s: sold for %s gold." % [gname, Coin.s(sc)], "gold")
+	elif item == "plans": Plans.take(String(inst.boss), world.hud); Sfx.play("reward", 0.9); FxSheet.play(world.fx_root, "gleam", position + Vector2(0, -8), "crystal_blue")
 	elif item == "gold": G.gain(int(inst.get("n", 1))); world.hud.got("gold", int(inst.get("n", 1)))
 	elif item == "essence":
 		if not G.add_essence(inst.get("b", G.state.start_biome), int(inst.get("g", 1))): _full(); return false

@@ -170,9 +170,11 @@ class Briarback extends BossFight:
 		end(3.1 if phase == 1 else 3.8, 1.7)
 	func leaps(n: int) -> void:
 		start("leap"); wind(0.7)
-		for i in n: at(0.7 + i * 1.05, func(): var q := yp(0.35); mark(q, 40.0, 0.8, 1.4, {"push": 240.0}); hop(q, 0.8, 44.0, func(): thorns(c.position)))
+		for i in n: at(0.7 + i * 1.05, func(): var q := yp(0.35); mark(q, 40.0, 0.8, 1.4, {"push": 240.0}); hop(q, 0.8, 44.0, func(): thorns(c.position, i == n - 1)))
 		end(0.7 + n * 1.05 + 0.1, 1.5)
-	func thorns(p: Vector2) -> void: pool(p, 30.0, 8.0, "bramble", 0.3, 0.8); surge(p, 110.0, 180.0, 0.7, "earth")
+	func thorns(p: Vector2, last_one: bool) -> void:
+		pool(p, 26.0, 6.0, "bramble", 0.25, 0.8)
+		if last_one: surge(p, 110.0, 180.0, 0.7, "earth")
 	func hedge() -> void:                                            # brambles run out in lines from him, and stay: the ground is cut up into slices
 		start("hedge"); wind(0.9, 0.01); var a0 := randf() * TAU; var n := 5 if phase == 1 else 7
 		at(0.0, func(): for i in n: lane(c.position, Vector2.RIGHT.rotated(a0 + i * TAU / n), 190.0, 7.0, 0.95, 1.0))

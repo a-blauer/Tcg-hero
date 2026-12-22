@@ -59,6 +59,8 @@ func tick(dt: float) -> void:
 	best = way; walk = walk.lerp(best, 0.35) if randf() < skill else walk; p.position = w.slide(p.position, walk * 92.0 * (0.7 if p.chill_t > 0.0 else 1.0) * dt * (0.0 if p.snare_t > 0.0 else 1.0), 4.0); p.vel = walk * 92.0
 	if danger(p.position, 0.1) > 1.4 and dash_cd <= 0.0 and p.snare_t <= 0.0:
 		dash_cd = 1.0; var dd := best if best.length() > 0.1 else Vector2.RIGHT; p.position = w.slide(p.position, dd * 50.0, 4.0); p.iframes = maxf(p.iframes, 0.22)
-	if swing <= 0.0 and gap < reach + 4.0 and danger(p.position, 0.2) < 1.0 and (mark == c and c.away_t <= 0.0 or mark != c): swing = 0.42; mark.take_hit(G.weapon_damage(), want.normalized() * 60.0, false, "")
+	if swing <= 0.0 and gap < reach + 4.0 and danger(p.position, 0.2) < 1.0 and (mark == c and c.away_t <= 0.0 or mark != c): swing = 0.42; if mark != c: things_hit[String(mark.inst.get("prop", mark.inst.sp))] = int(things_hit.get(String(mark.inst.get("prop", mark.inst.sp)), 0)) + 1
+	if swing == 0.42: mark.take_hit(G.weapon_damage(), want.normalized() * 60.0, false, "")
 
-func words() -> String: return "hero lv %d dmg %.0f hp %.0f def %.0f: " % [int(G.state.player.level), G.weapon_damage(), G.max_hp(), G.bonus.def] + "%.0fs, hit %d times for %d%% of its health in all, open %.0fs, dazed %.0fs, phases at %s, moves %s, hit by %s" % [t, hits, int(100.0 * hurt_total / G.max_hp()), open_s, daze_s, str(phases), str(moves), str(by)]
+var things_hit := {}
+func words() -> String: return "broke at %s; " % str(things_hit) + "hero lv %d dmg %.0f hp %.0f def %.0f: " % [int(G.state.player.level), G.weapon_damage(), G.max_hp(), G.bonus.def] + "%.0fs, hit %d times for %d%% of its health in all, open %.0fs, dazed %.0fs, phases at %s, moves %s, hit by %s" % [t, hits, int(100.0 * hurt_total / G.max_hp()), open_s, daze_s, str(phases), str(moves), str(by)]

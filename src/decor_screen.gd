@@ -261,9 +261,30 @@ func _swatch_tile(key: String, id: String) -> Tile:
 func _finish_tile(part: String, id: String) -> Tile:
 	var t := Tile.new(); t.setup(self, part, id); t.pressed.connect(func(): town.set_finish(room_id, part, id); _show_info()); return t
 
+var fitting: Array = []                   # 1.7.0: a better machine waiting to go where an old one stands: [type, model]
+func pick_up(type: String, n: int) -> void:
+	## A row under "Better machines" clicked: make it if it is not made yet, then click the old one it should replace.
+	deselect()
+	if town.placing != "": town.stop_placing(); picked = ""
+	if fitting == [type, n]: fitting = []; marks.queue_redraw(); _redraw_tiles(); return
+	if int(Plans.kits().get(Plans.kit_key(type, n), 0)) <= 0:
+		var y := Plans.why(type, n)
+		if y != "": G.toast.emit(y, "house"); Sfx.play("error"); return
+		if not Plans.make(type, n): return
+		Sfx.play("build"); G.toast.emit("Built: %s. Now click the one it replaces." % Plans.title(type, n), "hammer")
+	fitting = [type, n]; Sfx.play("ui_click", 1.1); refresh_tray(); marks.queue_redraw()
+func fits(b: Dictionary) -> bool: return not fitting.is_empty() and not b.is_empty() and String(b.type) == String(fitting[0]) and Plans.lvl_of(b) < int(fitting[1])
+func _fit_click() -> void:
+	var b: Dictionary = town.piece_at(town.get_global_mouse_position())
+	if not fits(b): Sfx.play("error", 0.6); G.toast.emit("Click a %s with an older model." % String(DB.BUILDINGS[fitting[0]].name), "house"); return
+	var r := _piece_rect(b); var t := String(fitting[0]); var n := int(fitting[1])
+	if Plans.fit(b, n):
+		Sfx.play("build"); FxSheet.play(world.floor_fx, "dust_big", Vector2(r.get_center().x, r.end.y - 2.0), "sand"); G.toast.emit("The %s is in." % Plans.title(t, n), "hammer")
+		if int(Plans.kits().get(Plans.kit_key(t, n), 0)) <= 0: fitting = []
+		refresh_tray(); marks.queue_redraw()
 func pick(id: String) -> void:
 	## A tile clicked: take the piece up to place it.
-	deselect()
+	deselect(); fitting = []
 	var why := G.build_lock(id)
 	if why != "": G.toast.emit(G.build_lock_long(id), "lock"); Sfx.play("error"); return
 	if G.stored(id) <= 0 and not G.can_pay(DB.BUILDINGS[id].cost): G.toast.emit("You need more materials for the %s." % String(DB.BUILDINGS[id].name), "house"); Sfx.play("error"); return
@@ -388,6 +409,9 @@ func _store(b: Dictionary) -> void:
 
 # ------------------------------------------------------------------ what is drawn over the shop
 func _draw_marks() -> void:
+	if not fitting.is_empty():                                       # every old machine the new one could replace, ringed in gold
+		for b in G.state.buildings:
+			if fits(b): var fr := _piece_rect(b).grow(2); if fr.size.x > 4: marks.draw_rect(fr, Color(1.0, 0.85, 0.4, 0.22)); marks.draw_rect(fr, Color("ffd76a"), false, 1.0)
 	if not hover_piece.is_empty() and (sel.is_empty() or int(hover_piece.uid) != int(sel.uid)) and town.placing == "":
 		var r := _piece_rect(hover_piece); if r.size.x > 0: marks.draw_rect(r.grow(1), Color(1.0, 0.95, 0.75, 0.6), false, 1.0 / zoom)
 	if not sel.is_empty():
@@ -409,7 +433,8 @@ func over_ui() -> bool:
 	return c != null and c != self and is_ancestor_of(c)
 func handle(e: InputEvent) -> void:
 	if e.is_action_pressed("pause") or (e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_ESCAPE):
-		if town.placing != "": town.stop_placing(); picked = ""; _redraw_tiles(); _show_info()
+		if not fitting.is_empty(): fitting = []; marks.queue_redraw(); _redraw_tiles()
+		elif town.placing != "": town.stop_placing(); picked = ""; _redraw_tiles(); _show_info()
 		elif not sel.is_empty(): deselect()
 		else: close()
 		get_viewport().set_input_as_handled(); return
@@ -434,7 +459,8 @@ func handle(e: InputEvent) -> void:
 			return
 		match e.button_index:
 			MOUSE_BUTTON_LEFT:
-				if town.placing != "": town.try_place(); _after_place()
+				if not fitting.is_empty(): _fit_click()
+				elif town.placing != "": town.try_place(); _after_place()
 				else:
 					var b: Dictionary = town.piece_at(town.get_global_mouse_position())
 					if b.is_empty(): deselect()
@@ -442,7 +468,8 @@ func handle(e: InputEvent) -> void:
 						if sel.is_empty() or int(sel.uid) != int(b.uid): select(b)
 						press_at = e.position
 			MOUSE_BUTTON_RIGHT:
-				if town.placing != "": town.stop_placing(); picked = ""; _redraw_tiles(); _show_info()
+				if not fitting.is_empty(): fitting = []; marks.queue_redraw(); _redraw_tiles()
+				elif town.placing != "": town.stop_placing(); picked = ""; _redraw_tiles(); _show_info()
 				else: deselect()
 			MOUSE_BUTTON_WHEEL_UP:
 				if town.placing != "" and town.can_turn(town.placing): town.turn_placing(-1)
@@ -480,6 +507,7 @@ func _process(dt: float) -> void:
 			"stations": "Click a station in the list to place it, or one in the shop to move or remove it.",
 			"outside": "Window pieces go in the panes of the front window; the rest stand on the pavement.",
 			"rooms": "Pick new walls or a new floor for the %s." % String(Decor.ROOMS[room_id]).to_lower()}[tab]
+		if not fitting.is_empty(): t = "Click the %s it should replace.  Right click to keep it for later." % String(DB.BUILDINGS[fitting[0]].name)
 		if not sel.is_empty(): t = "Drag it to move it.  R turns it, F flips it, Delete puts it away.  Right click to let go."
 	elif not town.is_paving(): t = t.replace("Right click to cancel.", "Right click to stop placing.")
 	if hint.text != t: hint.text = t; hint_bg.reset_size()

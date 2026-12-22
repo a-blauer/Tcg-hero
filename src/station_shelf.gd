@@ -31,7 +31,11 @@ func _ready() -> void:
 
 func fill() -> void:
 	UIKit.clear(list); rows = []
-	var nx := StationGuide.good_next()
+	var nx := StationGuide.good_next(); var ups := Plans.upgrades() if only != "new" else []
+	if only == "can": ups = ups.filter(func(u): return int(Plans.kits().get(Plans.kit_key(u[0], u[1]), 0)) > 0 or Plans.why(u[0], u[1]) == "")
+	if not ups.is_empty():
+		list.add_child(_head("Better machines"))
+		for u in ups: var ur := UpRow.new(); ur.setup(self, String(u[0]), int(u[1])); ur.pressed.connect(func(): screen.pick_up(String(u[0]), int(u[1]))); list.add_child(ur); rows.append(ur)
 	if only != "can" and not nx.is_empty():
 		list.add_child(_head("Good next")); for id in nx: _row(id, true)
 	for g in StationGuide.GROUPS:
@@ -39,6 +43,10 @@ func fill() -> void:
 		if ids.is_empty(): continue
 		list.add_child(_head(String(g[0]))); for id in ids: _row(id, false)
 	if rows.is_empty(): list.add_child(UIKit.note("Nothing you can build right now. Gather more materials or raise your shop's level.", "Dim"))
+	if shown.begins_with("up:"):
+		var sp := shown.split(":")
+		if ups.any(func(u): return String(u[0]) == sp[1] and int(u[1]) == int(sp[2])): explain_up(sp[1], int(sp[2])); return
+		shown = ""
 	if shown == "" or not DB.BUILDINGS.has(shown): shown = String(nx[0]) if not nx.is_empty() else "market_stall"
 	explain(shown)
 
@@ -78,6 +86,23 @@ func explain(id: String) -> void:
 	else: _say(body, "Still needed: " + ", ".join(short.map(func(q): return "%s %s" % [Coin.s(int(q[1])) if q[0] == "gold" else str(int(q[1])), StationGuide.item_name(String(q[0])).to_lower()])) + ".", "Red", 11, CARD_W - 14)
 	_settle()
 
+func explain_up(type: String, n: int) -> void:
+	## The card about a better machine: what it replaces, what it does better, what it takes.
+	shown = "up:%s:%d" % [type, n]; UIKit.clear(body); var have := int(Plans.kits().get(Plans.kit_key(type, n), 0)); var old := Plans.places(type, n)
+	var top := UIKit.hbox(6); body.add_child(top); top.add_child(UIKit.well(DB.fixture_tex(type, 0, n), Vector2(58, 50)))
+	var tv := UIKit.vbox(0); tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tv.alignment = BoxContainer.ALIGNMENT_CENTER; top.add_child(tv)
+	_say(tv, Plans.title(type, n), "Strong", 16, CARD_W - 84); _say(tv, "A better %s" % String(DB.BUILDINGS[type].name), "Caption", 11, CARD_W - 84)
+	if have > 0: _say(tv, "Built and ready", "Green", 11, CARD_W - 84)
+	_say(body, Plans.gain(type, n), "", 12, CARD_W - 14)
+	if not old.is_empty(): _say(body, "It replaces your %s. What is in it stays, and so does whoever works there." % G.model_name(old[0]), "Caption", 11, CARD_W - 14)
+	body.add_child(_rule())
+	if have > 0: _say(body, "Click it, then click the one it replaces.", "Green", 12, CARD_W - 14); _settle(); return
+	var c := Plans.cost(type, n); var cg := GridContainer.new(); cg.columns = 2; cg.add_theme_constant_override("h_separation", 6); cg.add_theme_constant_override("v_separation", 0); body.add_child(cg)
+	for k in c:
+		var own: int = G.funds() if k == "gold" else G.count(k); var need := Coin.q(int(c[k])) if k == "gold" else int(c[k]); var low := own < need
+		var il := UIKit.icon_label(k, ("%s gold" % Coin.s(int(c[k]))) if k == "gold" else "%d of %d" % [mini(own, need), need], "Red" if low else "Green"); il.custom_minimum_size.x = (CARD_W - 20) / 2; cg.add_child(il)
+	var y := Plans.why(type, n); _say(body, y if y != "" else "You have everything. Click it to build it.", "Red" if y != "" else "Caption", 11, CARD_W - 14); _settle()
+
 func _settle() -> void: card.reset_size(); card.set_deferred("size", Vector2(CARD_W, 0))
 func _say(to: Control, text: String, v: String, px: int, w: float) -> void:
 	var l := UIKit.label(text, v, true); l.add_theme_font_size_override("font_size", px); l.custom_minimum_size.x = w; to.add_child(l)
@@ -90,7 +115,24 @@ func _goods(what: String, ids: Array) -> void:
 		if not (DB.ITEMS.has(k) or StationGuide.NAMES.has(k)): var wl := UIKit.label(String(k), "Strong"); wl.add_theme_font_size_override("font_size", 12); flow.add_child(wl); continue
 		var il := UIKit.icon_label(k, StationGuide.item_name(k) if ids.size() <= 2 else "", ""); il.tooltip_text = StationGuide.item_name(k); il.mouse_filter = Control.MOUSE_FILTER_STOP; flow.add_child(il)
 
-func _process(_dt: float) -> void: card.visible = screen.town.placing == "" and screen.sel.is_empty()      # out of the way while you place something
+func _process(_dt: float) -> void: card.visible = screen.town.placing == "" and screen.sel.is_empty() and screen.fitting.is_empty()      # out of the way while you place something
+
+class UpRow extends Button:
+	## One better machine in the list.
+	var shelf; var type := ""; var n := 2
+	func setup(s, t: String, m: int) -> void:
+		shelf = s; type = t; n = m; flat = true; focus_mode = Control.FOCUS_NONE; custom_minimum_size = Vector2(192, 34); size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for st in ["normal", "hover", "pressed", "focus", "disabled"]: add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		mouse_entered.connect(func(): shelf.explain_up(type, n); for r in shelf.rows: r.queue_redraw()); mouse_exited.connect(queue_redraw)
+	func _draw() -> void:
+		var on: bool = shelf.screen.fitting == [type, n]; var lit: bool = shelf.shown == "up:%s:%d" % [type, n]; var have := int(Plans.kits().get(Plans.kit_key(type, n), 0)); var y := Plans.why(type, n) if have <= 0 else ""
+		draw_style_box(UIKit.paper_box(Color("fee0b8") if on else UIKit.PAPER_HI if lit else UIKit.PAPER, UIKit.BRASS if on or lit else UIKit.LINE), Rect2(0, 0, size.x, size.y))
+		var view := Rect2(3, 3, 32, 28); draw_rect(view, Color("d4e4f0")); var tex: Texture2D = DB.fixture_tex(type, 0, n); var sz := tex.get_size(); var k := 1.0
+		while sz.x * k > view.size.x + 4.0 or sz.y * k > view.size.y + 6.0: k *= 0.5
+		var dst := Rect2(floorf(view.get_center().x - sz.x * k / 2.0), floorf(view.end.y - 1.0 - sz.y * k), sz.x * k, sz.y * k); var vis := dst.intersection(view); draw_texture_rect_region(tex, vis, Rect2((vis.position - dst.position) / k, vis.size / k))
+		var f: Font = DB.fonts["Jersey10-Regular"]; var f15: Font = DB.fonts["Jersey15-Regular"]; draw_string(f15, Vector2(40, 14), Plans.title(type, n), HORIZONTAL_ALIGNMENT_LEFT, size.x - 42, 14, UIKit.INK)
+		var tail := "Place it" if have > 0 else ("Can build" if y == "" else "Need materials"); var tw := f.get_string_size(tail, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		draw_string(f, Vector2(size.x - tw - 4, 26), tail, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UIKit.GREEN if y == "" else UIKit.RED); draw_string(f, Vector2(40, 26), "Better " + String(DB.BUILDINGS[type].name), HORIZONTAL_ALIGNMENT_LEFT, size.x - tw - 48, 11, UIKit.INK_SOFT)
 
 class Row extends Button:
 	## One station in the list.

@@ -386,7 +386,7 @@ func call_in(sp: String, n: int, most: int, far := 60.0, mods := []) -> Array:
 		var q := inner(c.position + Vector2.RIGHT.rotated(i * TAU / n + randf()) * (c.radius + far), 0.85)
 		var g = w.spawn_creature({"sp": sp, "v": 0, "mods": mods, "lvl": maxi(1, int(c.inst.lvl) - 2), "cub": true}, q)
 		if g == null: continue
-		g.aggro = true; g.kit_owner = c; guests.append(g); out.append(g); w.puff(q, 8, c.ELEM_COL[c.sp.element], 14.0, 0.4)
+		g.aggro = true; g.kit_owner = c; g.atk *= 0.6; g.max_hp *= 0.65; g.hp = g.max_hp; guests.append(g); out.append(g); w.puff(q, 8, c.ELEM_COL[c.sp.element], 14.0, 0.4)
 	return out
 func thing(prop: String, pos: Vector2, share: float, on_break: Callable, glow := "raise") -> Object:
 	## Something of its that you can break: an egg, a totem, a pot. share: how much of the boss's health it takes to break it.

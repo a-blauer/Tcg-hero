@@ -385,19 +385,19 @@ func _equipment(left: VBoxContainer) -> void:
 		if on_line: v.add_child(UIKit.label("This is the best model.", "Caption"))
 	else:
 		var uc := G.model_cost(b); var why := G.model_why(b)
-		var gain: String = {"rack": "More add-on sales.", "appraise": "One more repair a day.", "auction": "One more auction lot a night.", "mail": "Faster, and one more order.", "cellar": "Holds four more cards.", "bin": "Holds more cards.", "snacks": "Snacks sell for 1 gold more.", "decks": "5% more on featured cards.", "tradein": "One more offer a day.", "preorder": "One more order at a time.", "vending": "Three more packs a night."}.get(String(d.kind), "50% faster.")
-		if on_line: gain = ("Makes %s quality instead of %s. " % [String(DB.QUALITY[t + 1]).to_lower(), String(DB.QUALITY[t]).to_lower()] if qual else "") + "Staff work it at x%s the speed of the first model. Uses %d%% more materials per item." % [str(DB.TIER_SPEED[t + 1]), int(round((float(DB.TIER_USE[t + 1]) / float(DB.TIER_USE[t]) - 1.0) * 100.0))]
-		var how: String = String((DB.MODEL_WORK.get(b.type, []) as Array)[int(b.lvl)]) if DB.MODEL_WORK.has(b.type) and int(b.lvl) < (DB.MODEL_WORK[b.type] as Array).size() else ""
-		if how != "": gain = "By hand: %s\n%s" % [how, gain]
-		var crow := UIKit.cost_row(uc)
-		if uc.size() > 2:                                                   # 0.73.0: a model is built from several things: they sit close, and wrap rather than push the panel wider
-			var flow := HFlowContainer.new(); flow.add_theme_constant_override("h_separation", 2); flow.add_theme_constant_override("v_separation", 0); flow.custom_minimum_size.x = 150
-			for ch in crow.get_children(): crow.remove_child(ch); flow.add_child(ch)
-			crow.queue_free(); v.add_child(flow)
-		else: v.add_child(crow)
-		var ub := UIKit.button(("Build the %s" % nx) if nx.length() <= 13 or DB.MODELS.has(b.type) else ("Build the %s model" % String(DB.MODEL_WORDS[clampi(int(b.lvl) + 1, 1, 3)])), func(): if G.fit_model(b): Sfx.play("build"); G.toast.emit("Built the %s." % G.model_name(b), "hammer"), "Small"); ub.disabled = why != ""; ub.clip_text = true
-		ub.tooltip_text = gain + ("\n" + why if why != "" else "\nReplaces the current model.")
-		v.add_child(ub)
+		var gain := Plans.gain(String(b.type), int(b.lvl) + 1); var plan := Plans.lock(Plans.model_plan(String(b.type), int(b.lvl) + 1))
+		if plan != "":                                                    # 1.7.0: nobody here knows how yet: say who does
+			v.add_child(UIKit.label("Next: %s" % nx)); var pr := UIKit.hbox(3); v.add_child(pr); pr.add_child(UIKit.icon_rect("lock")); var pn := UIKit.note(plan); pn.size_flags_horizontal = Control.SIZE_EXPAND_FILL; pr.add_child(pn)
+		else:
+			var crow := UIKit.cost_row(uc)
+			if uc.size() > 2:                                                   # 0.73.0: a model is built from several things: they sit close, and wrap rather than push the panel wider
+				var flow := HFlowContainer.new(); flow.add_theme_constant_override("h_separation", 2); flow.add_theme_constant_override("v_separation", 0); flow.custom_minimum_size.x = 150
+				for ch in crow.get_children(): crow.remove_child(ch); flow.add_child(ch)
+				crow.queue_free(); v.add_child(flow)
+			else: v.add_child(crow)
+			var ub := UIKit.button(("Build the %s" % nx) if nx.length() <= 13 or DB.MODELS.has(b.type) else ("Build the %s model" % String(DB.MODEL_WORDS[clampi(int(b.lvl) + 1, 1, 3)])), func(): if G.fit_model(b): Sfx.play("build"); G.toast.emit("Built the %s." % G.model_name(b), "hammer"), "Small"); ub.disabled = why != ""; ub.clip_text = true
+			ub.tooltip_text = gain + ("\n" + why if why != "" else "\nIt goes where the old one stands.")
+			v.add_child(ub)
 	if G.can_fit(b):                                                      # the fittings bought once for this one station
 		var frow := UIKit.hbox(3); v.add_child(frow); var fl := UIKit.label("Fit", "Caption"); fl.tooltip_text = "Fittings are bought once for each station."; fl.mouse_filter = Control.MOUSE_FILTER_STOP; frow.add_child(fl)
 		for fid in DB.FIT_ORDER:
@@ -1368,7 +1368,9 @@ func _forge(outer: VBoxContainer) -> void:
 		var tbn := UIKit.button("Buy", func():
 			if G.buy_tools(): Sfx.play("anvil"); G.toast.emit("Bought: %s." % String(nt.name), "hammer")
 			else: Sfx.play("error"), "GoldButton")
-		tbn.disabled = not G.can_pay(nt.cost, true); tbn.tooltip_text = (G.rare_hint(nt.cost) if G.rare_hint(nt.cost) != "" else "You are short of something it takes.") if tbn.disabled else "Every tree and rock falls in fewer blows."; tbn.size_flags_vertical = Control.SIZE_SHRINK_CENTER; trow.add_child(tbn)
+		tbn.disabled = not G.can_pay(nt.cost, true); tbn.tooltip_text = (G.rare_hint(nt.cost) if G.rare_hint(nt.cost) != "" else "You are short of something it takes.") if tbn.disabled else "Every tree and rock falls in fewer blows."; tbn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if Plans.lock("tools:%d" % (tg + 1)) != "": tbn.queue_free(); trow.add_child(_no_plans("tools:%d" % (tg + 1)))
+		else: trow.add_child(tbn)
 	else: tcol.add_child(UIKit.note("The best there is: %s." % G.tool_words(tg)))
 	if not table: _wares(r, "smith"); _buy_row(r, "ingot", 5, 60); r.add_child(trow); r.add_child(UIKit.section("Hone a weapon")); r.add_child(tabs)
 	for g in (range(1, 7) if table else []):
@@ -1385,7 +1387,8 @@ func _forge(outer: VBoxContainer) -> void:
 			col.add_child(UIKit.cost_row(it.cost, true))
 			var why := G.forge_why(w, g)
 			if lvl < int(it.level): var ll := UIKit.label("Level %d" % int(it.level), "Soft"); ll.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(ll)
-			if _at_table():
+			if Plans.lock("gear:%d" % g) != "": row.add_child(_no_plans("gear:%d" % g))
+			elif _at_table():
 				var fb := UIKit.button("Forge", func(): _make_weapon(w, g), "GoldButton")
 				fb.disabled = why != ""; fb.tooltip_text = why if why != "" else "You forge it yourself at your table."; fb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(fb)
 			else: var tl := UIKit.label("Forge it at your Crafting Table", "Soft"); tl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(tl)
@@ -1468,7 +1471,12 @@ func _tools(r: VBoxContainer) -> void:
 	col2.add_child(UIKit.label(String(nt.name))); col2.add_child(UIKit.note("%s." % G.tool_words(tg + 1))); col2.add_child(UIKit.cost_row(cost, true))
 	var mb := UIKit.button("Make", func(): _craft_job(String(nt.name), cost, "tool", func() -> bool: return G.tool_grade() == tg and G.can_pay(cost, true), func() -> bool: return G.craft_tools(), {"grade": tg + 1}), "GoldButton")      # 0.88.0: tools have their own work
 	mb.disabled = not G.can_pay(cost, true); mb.tooltip_text = (G.rare_hint(cost) if G.rare_hint(cost) != "" else "You are short of something it takes.") if mb.disabled else "Every tree and rock falls in fewer blows."; mb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row2.add_child(mb)
-	r.add_child(row2); r.add_child(UIKit.note("Hammer & Tongs sells them too."))
+	if Plans.lock("tools:%d" % (tg + 1)) != "": row2.remove_child(mb); mb.queue_free(); row2.add_child(_no_plans("tools:%d" % (tg + 1)))
+	r.add_child(row2); r.add_child(UIKit.note("Hammer & Tongs sells them too, once you have the plans."))
+func _no_plans(p: String) -> Control:
+	## 1.7.0: in place of a button: whose plans this waits for.
+	var v := UIKit.vbox(0); v.size_flags_vertical = Control.SIZE_SHRINK_CENTER; v.custom_minimum_size.x = 104; var h := UIKit.hbox(2); v.add_child(h); h.add_child(UIKit.icon_rect("lock")); h.add_child(UIKit.label("Needs plans", "Soft"))
+	var who := UIKit.note(String(BossBook.ALL[Plans.from(p)].name)); who.tooltip_text = Plans.lock(p); who.mouse_filter = Control.MOUSE_FILTER_STOP; v.add_child(who); return v
 func _crossings(r: VBoxContainer) -> void:
 	## 1.5.0: what gets you over the barrier between one region and the next. Each is used up when it is built, and what it builds stays.
 	r.add_child(UIKit.note("A barrier lies between each region and the next. Each of these builds a way over one, where you use it, for good."))
@@ -1561,6 +1569,7 @@ func _gear(r: VBoxContainer) -> void:
 			cb.disabled = lvl < int(g.level) or not G.can_pay(g.cost, true) or not _at_table()
 			cb.tooltip_text = "Make it at your Crafting Table." if not _at_table() else ("Needs hero level %d" % int(g.level)) if lvl < int(g.level) else (G.rare_hint(g.cost) if G.rare_hint(g.cost) != "" else "You make it yourself. It is put on if it is better.")
 			cb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			if Plans.lock("gear:%d" % t) != "": row.add_child(_no_plans("gear:%d" % t)); cb.queue_free(); list.add_child(row); continue
 			if lvl < int(g.level): var ll := UIKit.label("Level %d" % int(g.level), "Soft"); ll.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(ll)
 			row.add_child(cb)
 		list.add_child(row)

@@ -2910,6 +2910,8 @@ func _poi_use(p: Dictionary) -> void:
 
 func boss_fell(c) -> void:
 	var tag: String = c.inst.get("tag", ""); G.state.poi[tag] = int(G.state.day); G.state.stats.bosses += 1; boss = null
+	var bid := BossBook.by_tag(tag)
+	if bid != "" and not Plans.beaten(bid): Plans.drop(self, bid, c.position + Vector2(0, 6))      # 1.7.0: the plans it carried
 	if tag == "vault":
 		G.state.ended = true; G.flag("vault"); hud.show_ending(); return
 	if tag.begins_with("isle_"):                                     # the boss at the bottom of a zone's dungeon
@@ -2922,8 +2924,6 @@ func boss_fell(c) -> void:
 		else: G.state.stats.dungeons += 1; G.flag("dungeon"); G.state.poi.erase("crelic")      # the reliquary it guarded is shut again (and set down for everyone here by _boss_room_tick)
 		if not done.has(ib):
 			done.append(ib); G.state["routes"] = done; G.add_rep(80)
-			var plans: Array = G.boss_unlocks(ib)                          # 0.71.0: the plans it carried: new things to build in the shop
-			if not plans.is_empty(): G.news.emit("New to build: %s." % " and ".join(plans), "hammer")
 			var mr: int = G.crossing_of_boss(ib)
 			if mr >= 0: G.toast.emit("%s is beaten. It carried the plans for a %s: make one at your Crafting Table to cross %s." % [String(DB.ISLE_BOSS_NAME[ib]), String(G.CROSSINGS[mr].name), String(G.CROSSINGS[mr].barrier)], "map")
 			elif G.is_gate(ib): G.toast.emit("%s is beaten: %d of 4 region bosses down." % [String(DB.ISLE_BOSS_NAME[ib]), G.gates_down()], "star")
@@ -2933,6 +2933,10 @@ func boss_fell(c) -> void:
 	if tag.begins_with("chief_"):                                     # 0.98.0: a village's chief: the war chest in the hall opens, and the chief is back in three days
 		G.state.stats["chiefs"] = int(G.state.stats.get("chiefs", 0)) + 1; drop_item("potion", c.position + Vector2(8, 0))
 		G.toast.emit("%s is beaten. Their war chest can be opened." % String(c.inst.get("title", "The chief")), "star"); return
+	if tag.begins_with("beast_"):                                     # 1.7.0: a great beast: its lair stands empty for three days
+		for p in pois:
+			if String(p.kind) == "rare" and BossBook.lair(String(p.biome), String(p.get("lair", ""))) == bid: p["out"] = false
+		G.state.stats["rares"] = int(G.state.stats.get("rares", 0)) + 1; drop_item("potion", c.position + Vector2(8, 0)); G.toast.emit("%s is beaten." % String(c.inst.get("title", "The beast")), "star"); return
 	if tag.begins_with("rare"):                                       # a named beast: its lair stands empty for three days
 		for p in pois:
 			if "rare%s" % str(p.id) == tag: p["out"] = false
@@ -3045,6 +3049,7 @@ func exit_pos() -> Vector2:
 	return Vector2(zone.entry.x * T + 8, zone.entry.y * T + 8) if not zone.is_empty() else Vector2.ZERO
 
 func leave() -> void:
+	Plans.settle(hud)
 	var from_shop := in_shop(); var from_house := in_house() != ""
 	_clear_live(); zone = {}; player.position = return_pos; player.vel = Vector2.ZERO; _limits(); bake_view(); Sfx.play("ui_close"); G.changed.emit()      # 0.92.0 round 3: out of a dungeon or cave too
 	if from_house: _update_chunks(true); town.room.queue_redraw()

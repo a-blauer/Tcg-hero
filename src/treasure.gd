@@ -18,7 +18,7 @@ func show_find(d: Dictionary) -> void:
 		if String(q.name) == String(d.name): q["n"] = int(q.get("n", 1)) + 1; return
 	if not now.is_empty() and String(now.name) == String(d.name) and t < 1.0: now["n"] = int(now.get("n", 1)) + 1; return
 	queue.append(d)
-	if queue.size() > 4:                                               # a boss's hoard: keep the best
+	if queue.size() > 4 and queue.any(func(q): return int(q.tier) < 5):                                               # a boss's hoard: keep the best
 		queue.sort_custom(func(a, b): return int(a.tier) > int(b.tier)); queue = queue.slice(0, 4)
 
 func long() -> float: return (1.5 + 0.22 * int(now.get("tier", 1))) * (0.62 if not queue.is_empty() else 1.0)
