@@ -455,7 +455,7 @@ func turn(list: Array) -> String: return String(list[step_n % list.size()])     
 var props := {}                  # what is shown: key -> Sprite2D
 static func shown_for(who, line: Dictionary) -> BossFight:
 	var f := BossFight.new(); f.c = who; f.w = who.world; f.home = line.pos; f.rx = float(line.rx); f.ry = float(line.ry); f.ground_el = String(line.el); f.on = true; f.raise_ring(); f.w.look_at_boss(who, 1.2)
-	var id := BossBook.by_tag(String(who.inst.get("tag", ""))); if id != "": f.w.hud.boss_card(String(BossBook.ALL[id].name), String(BossBook.ALL[id].title))
+	var id := BossBook.by_tag(String(who.inst.get("tag", ""))); if id != "": f.cuts = BossBook.ALL[id].get("cuts", [0.5]); f.w.hud.boss_card(String(BossBook.ALL[id].name), String(BossBook.ALL[id].title))
 	return f
 func show_props(rolls: Array) -> void:
 	var seen := {}; posts.clear()

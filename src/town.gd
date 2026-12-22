@@ -1840,7 +1840,9 @@ func net_sync() -> void:
 		if b == null or String(b.type) != String(was.type) or int(b.tx) != int(was.tx) or int(b.ty) != int(was.ty) or posmod(int(b.get("rot", 0)), 4) != int(was.rot) \
 				or int(b.get("row", 0)) != int(was.get("row", 0)) or int(b.get("hang", 0)) != int(was.get("hang", 0)) or int(b.get("pane", -1)) != int(was.get("pane", -1)): _remove_node(was)
 	for uid in want:
-		if not nodes.has(uid): _add_node(want[uid])
+		if not nodes.has(uid):
+			_add_node(want[uid])
+			if world.in_shop() and nodes.has(uid): Net.hushed += 1; world.fx("dust", 4, nodes[uid].position, 0, Color.WHITE, 12.0, 1.6); Sfx.src = nodes[uid].position; Sfx.play("place", 0.6); Sfx.src = Vector2.INF; Net.hushed -= 1      # 1.9.0: set down by a friend: with a thump and some dust, as it is for them
 		else: restyle(want[uid])
 	relook()
 

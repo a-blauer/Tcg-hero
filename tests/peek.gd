@@ -1128,6 +1128,10 @@ func _ready() -> void:
 			if String(bb.type) == "imbue_altar": al8 = bb
 		hud.open_building(al8); await wait(0.6); await shot("ess_altar"); hud.close_window(false)
 		hud.open(MenuWindow.new(hud, "Essence")); await wait(0.6); await shot("ess_bag"); print("S92 done"); get_tree().quit(); return
+	if only_has("net190"):                                           # 1.9.0: playing together: the screens
+		G.settings["net_games"] = [{"code": "7KQ2-M4XR", "n": "Birchwood", "by": "Mia"}, {"code": "9TRB-0ACD", "n": "Foxglove Cards", "by": "Theo"}]; G.save_game()
+		main.show_title(); await wait(0.8); main.title._together(); Net.meet.near["192.168.1.7"] = {"n": "Larkspur", "by": "Sam", "topic": "x", "v": "", "p": 1, "k": 1, "at": Time.get_ticks_msec() + 600000}; await wait(1.4); await shot("net_title")
+		main.title.back_in("7KQ2-M4XR"); await wait(0.6); await shot("net_back"); Net.stop_looking(); DirAccess.copy_absolute(G.save_path(0), G.backup_path(0)); main.title._load_panel(); await wait(0.4); await shot("net_load"); return
 	if only_has("habits180"):                                         # 1.8.0: what each habit looks like
 		hud.toasts.visible = false; hud.close_window(); w.arrive("meadow"); await wait(0.3); p.iframes = 99999.0; var hb0: Vector2 = w._free_near(p.position + Vector2(0, 40)); p.position = hb0; w._limits(); w.cam.reset_smoothing()
 		for c in w.creatures.duplicate():

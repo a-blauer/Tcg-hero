@@ -1064,6 +1064,7 @@ func bed(late := false) -> Dictionary:
 	var off_home: bool = not in_shop() and isle_at(player.position) != "city"
 	if off_home: arrive("home")
 	var res := G.sleep(late and off_home); res["home"] = off_home
+	if Net.on: Net.air_on(Net.SHOP); Net.show("toast", Vector2.INF, ["%s slept through the night. It's morning for everyone." % Net.my_name, "house"]); Net.air_off()
 	if not in_shop(): enter_shop()
 	player.position = _free_near(up_bed_spot(0)); player.vel = Vector2.ZERO; player.hp = G.max_hp(); player.mana = G.max_mana(); player.auto_aim = player.auto_aim; _limits(); bake_view()      # 0.74.0: you wake by your own bed, upstairs (0.92.0 round 3: bake_view)
 	store_player(); G.save_game(); return res
@@ -1702,7 +1703,7 @@ func _process(dt: float) -> void:
 			for i in 2: water[i].texture = water_tex[i][fen]
 	kick_v = kick_v.lerp(Vector2.ZERO, 1.0 - exp(-dt * 16.0))
 	var lean := Vector2.ZERO                                         # 1.7.0: in a boss's fight the view leans toward it; as the fight begins it goes most of the way there
-	if boss != null and is_instance_valid(boss) and boss.fight != null and boss.fight.on and boss.state != Creature.S_DEAD and not player.dead:
+	if boss != null and is_instance_valid(boss) and ((boss.fight != null and boss.fight.on) or boss.ghost != null) and boss.state != Creature.S_DEAD and not player.dead:
 		look_t = maxf(0.0, look_t - dt); lean = ((boss.position - player.position) * (0.75 if look_t > 0.0 else 0.24)).limit_length(130.0 if look_t > 0.0 else 44.0)
 	look_v = look_v.lerp(lean, 1.0 - exp(-dt * (4.0 if look_t > 0.0 else 2.4)))
 	if shake > 0.0:

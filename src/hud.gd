@@ -340,8 +340,9 @@ func _together_card(w: GameWindow) -> void:
 	for id in Net.peers: all.append([id, String(Net.peers[id].get("name", "Hero")), String(Net.peers[id].get("area", ""))])
 	c.add_child(UIKit.section("Playing together"))
 	if not Net.is_host: c.add_child(UIKit.label(", ".join(all.map(func(q): return q[1])), "", true)); return
+	var many: bool = all.size() > 3; var pg := GridContainer.new(); pg.columns = 2 if many else 1; pg.add_theme_constant_override("h_separation", 8); pg.add_theme_constant_override("v_separation", 1); c.add_child(pg)
 	for q in all.slice(1):
-		var r := UIKit.hbox(6); c.add_child(r); var nl := UIKit.label(String(q[1])); nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r.add_child(nl); var who := int(q[0])
+		var r := UIKit.hbox(4); r.size_flags_horizontal = Control.SIZE_EXPAND_FILL; pg.add_child(r); var nl := UIKit.label(String(q[1])); nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r.add_child(nl); var who := int(q[0])
 		var rb := UIKit.button("Remove", func(): pass, "Small"); rb.tooltip_text = "Send them out. They can't come back unless you let them."; r.add_child(rb)
 		rb.pressed.connect(func():
 			if rb.text == "Remove": rb.text = "Sure?"
@@ -350,6 +351,7 @@ func _together_card(w: GameWindow) -> void:
 	var crow := UIKit.hbox(6); c.add_child(crow); crow.add_child(UIKit.label("Your code", "Soft")); var cl := UIKit.label(Net.join_code(), "Title"); cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; crow.add_child(cl)
 	var cpb := UIKit.button("Copy", func(): DisplayServer.clipboard_set(Net.join_code()); toast("Code copied. Send it only to friends.", "house"), "Small"); cpb.tooltip_text = "Copy the code, then paste it to your friend."; crow.add_child(cpb)
 	var nb := UIKit.button("New code", func(): Net.fresh_code(); again.call(), "Small"); nb.tooltip_text = "The old code stops working. Friends will need the new one."; crow.add_child(nb)
+	if many: return
 	c.add_child(UIKit.label("On the title screen friends pick Play Together and type this. They need it once.", "Caption", true))
 	var orow := UIKit.hbox(6); c.add_child(orow); var ol := UIKit.label("Open to friends whenever you play", "Caption"); ol.size_flags_horizontal = Control.SIZE_EXPAND_FILL; orow.add_child(ol)
 	var ob := UIKit.button("On" if G.state.get("meet_open", false) else "Off", func(): pass, "Small"); ob.custom_minimum_size.x = 34; orow.add_child(ob); ob.pressed.connect(func(): G.state["meet_open"] = not G.state.get("meet_open", false); ob.text = "On" if G.state.meet_open else "Off")
@@ -431,7 +433,7 @@ func _tip_tick() -> void:
 func _process(dt: float) -> void:
 	_feed_tick(dt); _tip_tick()
 	if world == null or world.player == null: return
-	if G.ask_class and window == null and not paused and decor == null and G.hero_class() == "" and not G.state.is_empty() and not Net.client() and world.freeze <= 0.0:
+	if G.ask_class and window == null and not paused and decor == null and G.hero_class() == "" and not G.state.is_empty() and world.freeze <= 0.0:
 		class_wait += dt
 		if class_wait > 0.8: class_wait = 0.0; open(ClassWindow.new(self))      # 1.1.0: a hero with no class yet: choose one
 	var p = world.player
@@ -443,7 +445,7 @@ func _process(dt: float) -> void:
 	var zl: int = world.level_at(p.position); zone_lbl.text = ("%s  Lv %d" % [world.zone_name(p.position), G.rec_level(zl)]) if zl > 0 else String(world.zone_name(p.position))      # indoors there is no danger to rate
 	var bs = world.boss; boss_box.visible = bs != null and is_instance_valid(bs) and bs.state != Creature.S_DEAD and bs.position.distance_to(p.position) < 420.0
 	if boss_box.visible:
-		_notch(bs.fight.cuts if bs.fight != null else [0.66, 0.33]); boss_bar.value = bs.hp / bs.max_hp; boss_lbl.text = String(DB.ISLE_BOSS_NAME[String(bs.inst.tag).substr(5)]) if String(bs.inst.get("tag", "")).begins_with("isle_") else (String(bs.inst.title) if bs.inst.has("title") else G.inst_name(bs.inst))
+		_notch(bs.fight.cuts if bs.fight != null else (bs.ghost.cuts if bs.ghost != null else [0.66, 0.33])); boss_bar.value = bs.hp / bs.max_hp; boss_lbl.text = String(DB.ISLE_BOSS_NAME[String(bs.inst.tag).substr(5)]) if String(bs.inst.get("tag", "")).begins_with("isle_") else (String(bs.inst.title) if bs.inst.has("title") else G.inst_name(bs.inst))
 	slots.weapon[0].texture = DB.icon(String(G.weapon_now().icon))
 	slots.potion[1].text = str(G.carried("potion")); slots.essence[1].text = str(G.bag().packs.size()); slots.essence[1].add_theme_color_override("font_color", Color("f0c187") if G.bag().packs.size() >= G.essence_cap() else UIKit.CREAM)
 	slots.weapon[1].text = ""

@@ -51,6 +51,7 @@ func dk(key: String) -> int: return int(G.state.get("q", {}).get(key, 0))
 
 func _ready() -> void:
 	if "--stranger" in OS.get_cmdline_user_args(): await _stranger(); return
+	if "--picture" in OS.get_cmdline_user_args(): await _picture(); return
 	if "--byword" in OS.get_cmdline_user_args(): await _byword(); return
 	main = get_parent(); host = "--nethost" in OS.get_cmdline_user_args(); role = "host" if host else "join"
 	if host: await _host()
@@ -533,4 +534,38 @@ func _byword() -> void:
 		G.state.player["look"] = Looks.fix({"hair": "curly"}); main.start_game(false); await wait(1.5); var w = main.world; G.state.player.level = 5
 		say(await until(func(): return main.title != null, 20.0), "the line drops"); say(await until(func(): return main.world != null and main.world != w and main.world.player != null, 30.0), "and the way back in is found without a press"); say(int(G.state.player.level) == 5, "with the hero as they were")
 		say(await until(func(): return main.title != null and not Net.on, 25.0), "sent away, they are back at the title"); var why := [""]; Net.failed.connect(func(x): why[0] = x); Net.join_by(CODE); say(await until(func(): return why[0] != "", 20.0) and why[0].contains("removed"), "and may not come back in (%s)" % why[0])
+	print("NET %s DONE, failures: %d" % [role, fails]); get_tree().quit()
+
+func _snap(nm: String) -> void:
+	await RenderingServer.frame_post_draw; var im := get_viewport().get_texture().get_image(); im.save_png("/tmp/net190/%s_%s.png" % [nm, role])
+func _picture() -> void:
+	## The same fight, photographed from both games at once (needs a screen: xvfb-run).
+	main = get_parent(); host = "--nethost" in OS.get_cmdline_user_args(); role = "host" if host else "join"; DirAccess.make_dir_recursive_absolute("/tmp/net190"); G.settings["tips"] = false
+	if host:
+		G.new_game("Larkspur", "meadow", 4242, 9); G.state["meet"] = CODE; main.start_game(false); await wait(1.0); var w = main.world; var p = w.player; say(Net.host_start() == "", "the host opens its game to others, and runs the place it stands in")
+		G.state.time = DB.DAY_LEN * (12.0 / 24.0 + 1.0); w.leave(); w.arrive("meadow"); p.iframes = 99999.0; await wait(0.5); await until(func(): return puppets(w).size() == 1, 60.0); await wait(1.0)
+		for c in w.creatures: if is_instance_valid(c): c.queue_free()
+		var made := {}; var i := 0
+		for sp in ["foe_snapper", "foe_sporehulk", "foe_cinder", "foe_bogwitch", "foe_magmahound"]:
+			var inst := G.make_inst(sp, 9, 1.0); inst.v = 0; inst.mods = []; var c: Creature = w.spawn_creature(inst, w._free_near(p.position + Vector2(-90 + i * 45, -50 + (i % 2) * 24))); c.set_physics_process(false); c.aggro = true; made[sp] = c; i += 1
+		made.foe_bogwitch.habit.ally = made.foe_snapper; made.foe_snapper.linked = made.foe_bogwitch; made.foe_cinder.habit.on = 1.4; made.foe_sporehulk.habit.plates = 3; made.foe_magmahound.lookout = true; made.foe_magmahound.horn_t = 1.0
+		await wait(1.0)
+		for k in 3:
+			G.state.q["snap"] = k + 1; await wait(0.35); p.auto_aim = Vector2(0.3, -1).normalized(); p.aim = p.auto_aim; p.state = Player.MOVE; p.tool = ""; Net.air_on(Net.HERO); p._begin_attack(); Net.air_off()
+			Net.air_on(Net.WORLD); Sfx.src = p.position; UnderThing.drop(w, "flame", p.position + Vector2(50, 10), 0.0); FxSheet.blast(w, p.position + Vector2(-70, 20), 30.0, ["fire", "nature", "frost"][k]); Net.air_off(); await wait(0.16); await _snap("fight%d" % k); await wait(0.9)
+		var bid := "meadow_1"; var at: Vector2 = w._free_near(p.position + Vector2(40, -30))
+		for c in w.creatures: if is_instance_valid(c): c.queue_free()
+		var bs: Creature = w.spawn_boss(String(BossBook.ALL[bid].get("sp", "foe_goblin")), 3, at, BossBook.tag_of(bid)); bs.aggro = true; await until(func(): return bs.fight.on, 8.0)
+		for k in 5: await wait(1.3); G.state.q["boss"] = k + 1; await wait(0.12); await _snap("boss%d" % k)
+		main.hud.open_pause(); await wait(0.6); await _snap("esc"); G.state.q["snap"] = 9; await wait(4.0)
+	else:
+		Net.uid = "testclient"; Net.my_name = "Pip"; var got := [false]; Net.welcomed.connect(func(_n): got[0] = true)
+		while not got[0]:
+			if not Net.looking() and not Net.on: Net.find(CODE, "127.0.0.1")
+			await wait(0.5)
+		G.state.player["look"] = Looks.fix({"hair": "curly", "coat": "#5a4a8a", "build": "b", "outfit": "dress", "hat": "straw"}); main.start_game(false); await wait(1.0); var w = main.world; var p = w.player
+		w.leave(); w.arrive("meadow"); p.iframes = 99999.0; await until(func(): return puppets(w).size() == 1, 60.0); p.position = puppets(w)[0].position + Vector2(36, 14); w.cam.reset_smoothing()
+		for k in 3: await until(func(): return dk("snap") >= k + 1, 60.0); await wait(0.35 + 0.2); await _snap("fight%d" % k)
+		for k in 5: await until(func(): return dk("boss") >= k + 1, 60.0); await wait(0.1); await _snap("boss%d" % k)
+		await until(func(): return dk("snap") >= 9, 30.0); await wait(0.5)
 	print("NET %s DONE, failures: %d" % [role, fails]); get_tree().quit()
