@@ -30,7 +30,7 @@ func _holo() -> void:
 	## 1.5.1: a holographic card wears the prism film (HoloFx) over its picture and its border.
 	HoloFx.clear(self)
 	if card.is_empty() or face_down or String(card.get("finish", "")) != "holo": return
-	HoloFx.over(self, Vector2(W, H), holo_window(card), 3.0, 1.0, float(CardArt.seed_of(card) % 97) if not card.has("spell") else 7.0)
+	HoloFx.over(self, Vector2(W, H), holo_window(card), 3.0, 1.0, float(CardArt.seed_of(card) % 97) if not card.has("spell") else 7.0, HoloFx.kind_of(card))
 
 static func holo_window(c: Dictionary) -> Rect2:
 	## Where the foil shows: the picture window (the whole face, for a full-art card).

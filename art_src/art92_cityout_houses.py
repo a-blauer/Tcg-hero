@@ -1,4 +1,4 @@
-# 0.92.0: Inkhaven's homes (row0..row11, each seen four ways: f front door to the street, b back to us, l/r end-on to a lane with the door
+# 0.92.0: Inkhaven's homes (row0..row11, each seen four ways: f front door to the street, b back to us, l/r side-on to a lane with the door
 # in the wall facing it), redrawn to the art guide with the city-out kit. Twelve houses, each its own: a stone cottage, a tall timber-framed
 # house, a thatched cottage, a brick townhouse, a clapboard house with a porch, a shopkeeper's house, a turret house, a tall ochre house
 # with a balcony, a long half-timbered cottage under a mossy roof, a lavender house with a bay window, a stone-and-log house, a rose
@@ -253,85 +253,53 @@ def _keep(seed):
 
 # ------------------------------------------------------------------------------------------------ end-on to a lane (l / r)
 def end_house(i, side, w, h):
-    """The house end-on: its gable end faces us; the long wall with the door is turned toward the lane (side 'r': the lane is to the
-    right, the wall runs back to the right)."""
-    d = D[i]; s = 1 if side == 'r' else -1; seed = 300 + i * 7 + (1 if side == 'l' else 0); sc = SC(w, h, seed)
-    gy = h - 3; L = 19; one = d['storeys'] == 1
-    hw = (h - 46) if one else (h - 47)                                    # as tall as the cell allows: two storeys, two and a half in the tallest
-    floors = 1 if one else (3 if hw >= 56 else 2)
-    fw = w - L - 6                                                        # the gable end's width
-    if s > 0: fx0 = 3; fx1 = fx0 + fw
-    else: fx1 = w - 3; fx0 = fx1 - fw
-    wt = gy - hw + 1
-    kind, rramp, rst, shape = d['roof']
-    rise = (18 if one else 16) if kind != 'thatch' else 19
-    apex_x = (fx0 + fx1) / 2.0; apex_y = wt - rise
-    lift = int(L * Turned.K)
-    # the turned wall (the lane side), lit if it faces left
-    tw = Turned(sc, fx1 if s > 0 else fx0 - 1, gy, L, hw, side=s)
-    wkind, wramp, wst = d['wall']
-    side_st = wst - 1 if s > 0 else wst + 1
-    tmask = tw.area(0, 0, L, hw)
-    if wkind == 'stone' or wkind == 'split':
-        sc.fill(tmask, wramp if wkind == 'stone' else 'stone', side_st)
-        for v in range(5, hw, 6): sc.shade(tw.area(0, v, L, v + 1), -1)
-    elif wkind == 'brick' or wkind == 'nogging':
-        sc.fill(tmask, 'clay', side_st)
-        for v in range(2, hw, 4): sc.shade(tw.area(0, v, L, v + 2) & ((sc.xx // 3) % 2 == 0), -1)
-    elif wkind == 'boards':
-        sc.fill(tmask, wramp, side_st)
-        for v in range(3, hw, 4): sc.shade(tw.area(0, v, L, v + 1), -1)
-    else:
-        sc.fill(tmask, wramp if wkind != 'timber' else wramp, side_st)
-    if wkind in ('timber', 'nogging'):
-        for u in (0, L - 2): tw.box(u, 0, u + 2, hw, 'wood_dark', 2)
-        tw.box(0, hw // 2, L, hw // 2 + 2, 'wood_dark', 2)
-    if wkind == 'split':
-        tw.box(0, hw // 2, L, hw, 'wood_light', side_st - 1); tw.box(0, hw // 2 - 1, L, hw // 2 + 1, 'wood_dark', 2)
-    tw.box(0, 0, L, 3, 'stone', 2 if s > 0 else 4)                        # its footing
-    # the gable end facing us
-    fm = wall_fill(sc, d, fx0, wt, fx1, gy + 1, seed)
-    plinth(sc, fx0, fx1, gy, 3, 'stone', 3)
-    tri = sc.poly([(fx0, wt + 1), (apex_x, apex_y), (fx1, wt + 1)])
-    gk = d['wall'][0]
-    if gk in ('stone', 'brick'): wall_fill(sc, d, fx0, apex_y, fx1, wt + 1, seed + 3, eave=0); sc.clear(sc.rect(fx0, apex_y, fx1, wt + 1) & ~tri)
-    else: sc.fill(tri, d['wall'][1] if gk not in ('split',) else 'wood_light', d['wall'][2] if gk not in ('split', 'nogging') else 2)
-    if gk in ('timber', 'nogging'):
-        frame_timber(sc, d, fx0, wt, fx1, gy - 2, (fx0, fx1 - 2, int(apex_x) - 1), (gy - 21,) if not one else (), ())
-        sc.box(fx0, wt, fx1, wt + 2, 'wood_dark', 2)
-    # the roof: the slope over the lane wall (seen from above), the slope away from it, the barge boards on the gable
-    near = sc.poly([(apex_x, apex_y), (fx1 + (1 if s > 0 else 0), wt) if s > 0 else (fx0, wt), ((fx1 + 1 + L) if s > 0 else (fx0 - 1 - L), wt - lift), (apex_x + s * L, apex_y - lift)])
-    far = sc.poly([(apex_x, apex_y), (fx0 - 1, wt) if s > 0 else (fx1 + 1, wt), ((fx0 - 1 + L) if s > 0 else (fx1 + 1 - L), wt - lift), (apex_x + s * L, apex_y - lift)])
-    far &= ~tri; near &= ~tri
-    cover(sc, far, rramp, rst + (1 if s > 0 else -1), kind, seed + 4, marks=False)
-    cover(sc, near, rramp, rst + (-1 if s > 0 else 1), kind, seed + 5, marks=False)
-    sc.shade(near & ~grow_m(tri, 0), 0)
-    for (x, y) in AK.line_pts(apex_x, apex_y, apex_x + s * L, apex_y - lift): sc.px(x, y, rramp, rst + 1); sc.px(x, y - 1, rramp, rst + 1)      # the ridge
-    for k in (0, 1):                                                       # barge boards on the gable's two raking edges
-        for (x, y) in AK.line_pts(fx0 - 1, wt + 1 - k, apex_x, apex_y - 1 - k): sc.px(x, y, 'wood_dark' if kind != 'thatch' else rramp, 3 - k if kind != 'thatch' else rst)
-        for (x, y) in AK.line_pts(apex_x, apex_y - 1 - k, fx1 + 1, wt + 1 - k): sc.px(x, y, 'wood_dark' if kind != 'thatch' else rramp, 2 - k if kind != 'thatch' else rst - 1)
-    # eave line along the lane wall
-    for u in range(-1, L + 1):
-        sc.px(tw.X(u), tw.Y(u, hw) + 1, 'wood_dark', 1); sc.px(tw.X(u), tw.Y(u, hw) + 2, 'wood_dark', 1)
-    # chimney on the far slope, toward the back
-    cxx = int(apex_x + s * (L - 6)) - 3; cyy = int(apex_y - lift + 2)
-    ch = chimney(sc, cxx, cyy - 7, 6, cyy + 6, d['chim'][0], 3)
-    # openings: the gable end gets windows, the lane wall the door under its hood and a window or two
-    gx = int(apex_x)
-    fl_h = (hw - 4) // floors
-    for f in range(floors):                                               # a window on every floor of the gable end, the lowest with a box of flowers
-        win_d(sc, d, gx - 4, gy - 4 - f * fl_h - 13 + (2 if f == 0 else 0), 8, 10, shut=False, box=(f == 0))
-    win_d(sc, d, gx - 3, apex_y + 6, 6, 6, shut=False, box=False)
-    du = 3
-    tw.door(du, 7, 17, ramp=d['door'][0], st=3, frame='wood_dark', fst=1, hood=rramp if kind != 'thatch' else 'straw')
-    tw.window(12, 7, 4, 9, trim=d['trim'][0], tst=d['trim'][1])
-    for f in range(1, floors):
-        for u in (4, 12): tw.window(u, 4 + f * fl_h + 3, 4, 8, trim=d['trim'][0], tst=d['trim'][1])
-    img, lit, boxes = finish(sc, shadow=((fx0 + fx1) / 2.0 + s * 4, gy + 1.5, fw / 2.0 + 6, 2.2), glow_keep=_keep(seed))
-    dxp = tw.X(du + 3); dyp = tw.Y(du + 3, 0)
-    meta = {'door': [dxp - w // 2, dyp - (h - 2)], 'stand': [29 * s, -5], 'glass': boxes,      # out on the lane, a step from the door
-            'smoke': [int(ch[0]) - w // 2, int(ch[1]) - (h - 2) - 1]}
-    return img, lit, meta
+    """1.7.0: the house side-on: its gable end is square to us and its roof runs away behind it, the way every other building in town stands
+    (it used to be drawn at a slant). The front is in the wall toward the lane (side 'r': to the right), so all that shows of it is the
+    doorstep, the hood over the door and a lantern."""
+    d = D[i]; s = 1 if side == 'r' else -1; seed = 300 + i * 7 + (1 if side == 'l' else 0); sc = SC(w, h, seed); r = random.Random(seed)
+    gy = h - 3; one = d['storeys'] == 1; fx0, fx1 = 5, w - 5; wk, wramp, wst = d['wall']; kind, rramp, rst, shape = d['roof']
+    hw = 25 if one else (48 if h > 100 else 39); wt = gy - hw + 1; rise = 17 if one else 19; ax = (fx0 + fx1) // 2; ay = wt - rise; deep = max(16, ay - 9)
+    ov = 3 if kind == 'thatch' else 2; lx, rx = fx0 - ov, fx1 + ov - 1                                  # the eaves stand out a little
+    fm = wall_fill(sc, d, fx0, wt, fx1, gy + 1, seed, eave=0); plinth(sc, fx0, fx1, gy, 3, 'stone', 3)
+    tri = sc.poly([(fx0, wt + 1), (ax, ay), (fx1 - 1, wt + 1)])
+    if wk in ('stone', 'brick', 'boards'): wall_fill(sc, d, fx0, ay, fx1, wt + 1, seed + 3, eave=0); sc.clear(sc.rect(fx0, ay, fx1, wt + 1) & ~tri)
+    else: sc.fill(tri, wramp if wk not in ('split', 'nogging') else ('wood_light' if wk == 'split' else 'ui_paper'), wst if wk not in ('split', 'nogging') else 2)
+    if wk == 'boards': sc.box(fx0, wt, fx1, wt + 1, 'cloth_white', 3)
+    if wk in ('timber', 'nogging'):
+        frame_timber(sc, d, fx0, wt, fx1, gy - 2, (fx0, fx1 - 2) + (() if one else (ax - 1,)), (wt, gy - 19) if not one else (wt,), ())
+        sc.box(ax - 1, ay + 4, ax + 1, wt, 'wood_dark', 2); sc.box(ax - 9, wt - 8, ax + 9, wt - 6, 'wood_dark', 2)
+    # the roof: two slopes running back from the gable, the left in the light, the right in shade; the rows of tiles lie along the ridge
+    for (sd, x0, x1) in ((-1, lx, ax), (1, ax, rx)):
+        m = sc.poly([(ax, ay - 1), (x0 if sd < 0 else x1, wt + ov - 1), (x0 if sd < 0 else x1, wt + ov - 1 - deep), (ax, ay - 1 - deep)]) & ~tri
+        st = rst + (1 if sd < 0 else -1); sc.fill(m, rramp, st); step = {'thatch': 7, 'slate': 4}.get(kind, 5)
+        for k in range(1, 9):                                             # each row's lip, a column of shadow
+            x = ax + sd * k * step; sc.shade(m & (sc.xx == x), -1)
+            for y in range(ay - deep, wt + 6, 7 if kind != 'thatch' else 9): sc.shade(m & sc.rect(min(x, x + sd * (step - 1)) , y + (3 if k % 2 else 0), max(x, x + sd * (step - 1)) + 1, y + 1 + (3 if k % 2 else 0)), -1)
+        for _ in range(4):                                                # a tile here and there that caught more sun
+            k = r.randint(0, 3); x = ax + sd * (k * step + 1); y = r.randint(ay - deep + 4, wt - 8); sc.shade(m & sc.rect(min(x, x + sd * (step - 2)), y, max(x, x + sd * (step - 2)) + 1, y + 4), 1)
+        if kind == 'moss':
+            for _ in range(3): x = r.randint(min(x0, x1) + 3, max(x0, x1) - 6); y = r.randint(ay - deep + 6, wt - 6); sc.fill(m & sc.rect(x, y, x + 5, y + 2), 'leaf_dark', 4)
+        ex = x0 if sd < 0 else x1; sc.fill(m & (sc.xx == ex), rramp, st - 1)
+    sc.box(ax - 1, ay - 1 - deep, ax + 1, ay, rramp, rst + 1); sc.shade(sc.rect(ax, ay - deep, ax + 1, ay), 1)
+    trim, tst = ('wood_dark', 3) if kind != 'thatch' else (rramp, rst)
+    if d['trim'][0] == 'cloth_white' and wk in ('boards', 'brick'): trim, tst = 'cloth_white', 4
+    for k in (0, 1):                                                       # barge boards down both edges of the gable
+        for (x, y) in AK.line_pts(lx, wt + ov - k, ax, ay - k): sc.px(x, y, trim, tst - k)
+        for (x, y) in AK.line_pts(ax, ay - k, rx, wt + ov - k): sc.px(x, y, trim, tst - 1 - k)
+    # the chimney rides the ridge toward the back, or two of them
+    ch = chimney(sc, ax - 3 + (0 if d['chim'][1] == 'both' else (4 if s < 0 else -5)), ay - deep - 5 + (6 if d['chim'][1] != 'both' else 0), 6, ay - deep + 9 + (6 if d['chim'][1] != 'both' else 0), d['chim'][0], 3)
+    # windows: two to a floor, one up under the gable, flowers below; a cottage has one wide one
+    fl = 1 if one else (3 if hw > 44 else 2); fh = (hw - 3) // fl
+    for f in range(fl):
+        y = gy - 3 - f * fh - (15 if fl > 1 else 16)
+        for wx in ((fx0 + 6, fx1 - 14) if not one else (ax - 14, ax + 6)): win_d(sc, d, wx, y, 8, 10, shut=False, box=(f == (1 if fl > 1 else 0)))
+    win_d(sc, d, ax - 3, wt - (6 if wk in ('timber', 'nogging') else 8), 6, 7, shut=False, box=False)
+    # the front, seen edge-on: the hood, its bracket, the doorstep and a lantern
+    e0 = fx1 if s > 0 else fx0 - 5; hy = gy - 21
+    sc.box(e0, hy, e0 + 5, hy + 2, rramp if kind != 'thatch' else 'straw', rst); sc.box(e0, hy + 2, e0 + 5, hy + 3, 'wood_dark', 1); sc.box(e0 + (1 if s > 0 else 3), hy + 3, e0 + (2 if s > 0 else 4), hy + 7, 'wood_dark', 2)
+    sc.box(e0, gy - 1, e0 + 5, gy + 1, 'stone', 4); sc.box(e0 if s > 0 else e0 + 2, gy - 3, e0 + 3 if s > 0 else e0 + 5, gy - 1, 'stone', 3)
+    img, lit, boxes = finish(sc, shadow=((fx0 + fx1) / 2.0, gy + 1.5, (fx1 - fx0) / 2.0 + 4, 2.2), glow_keep=_keep(seed))
+    return img, lit, {'door': [24 * s, -4], 'stand': [31 * s, -5], 'glass': boxes, 'smoke': [int(ch[0]) - w // 2, int(ch[1]) - (h - 2) - 1]}
 
 def grow_m(m, n): return AK.grow(m, n) if n else m
 

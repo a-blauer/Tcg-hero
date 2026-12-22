@@ -1631,7 +1631,7 @@ func _ready() -> void:
 			if CardPic.has(String(sid)) and not String(sid).begins_with("boss"): sps.append(String(sid))
 			if sps.size() >= 5: break
 		var cs := []
-		for i in 4: cs.append({"uid": 900 + i, "art": 5, "sp": sps[i], "v": [0, 2, 3, 4][i], "mods": [], "lvl": 3, "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "finish": "holo"})
+		for i in 4: cs.append({"uid": 900 + i, "art": 5, "sp": sps[i], "v": [1, 2, 3, 4][i], "mods": [], "lvl": 3, "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "finish": "holo"})
 		var spid: String = Ring.SPELLS.keys()[3]; cs.append({"uid": 950, "spell": spid, "v": 1, "mods": [], "grade": "essence", "finish": "holo"})
 		for i in cs.size():
 			var cv := CardView.new(); cv.position = Vector2(14 + i * 124, 14); cv.scale = Vector2(0.88, 0.88); cl.add_child(cv); cv.show_card(cs[i])
@@ -4349,9 +4349,33 @@ func _uiart(w, hud, p) -> void:
 	if "town" in what:                                                     # 1.7.0: the whole of Inkhaven's quarter from above, then its corners as they are played
 		hud.close_window(false); w.leave(); await wait(0.5); hud.visible = false; var cc_t: Vector2 = Vector2(w.centers["city"]) * 16.0; var z_t: Vector2 = w.cam.zoom; G.state.time = floorf(G.state.time / DB.DAY_LEN) * DB.DAY_LEN + DB.DAY_LEN * 0.45
 		w.cam.zoom = z_t * 0.38; p.position = cc_t + Vector2(0, 60); w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(2.5); await shot("ua_town_all"); w.cam.zoom = z_t
-		for sp_t in [["square", 0, 4], ["west", -24, 4], ["harbor", 30, 14], ["south", 0, 20], ["north", -8, -16], ["east", 34, 4], ["sw", -30, 24], ["nw", -36, -16], ["ne", 30, -18], ["gate", -14, -30]]:
+		for sp_t in [["square", 0, 4], ["west", -24, 4], ["harbor", 47, 25], ["old", -43, -8], ["farm", -48, 37], ["pond", -17, 32], ["orchard", 30, 43]]:
 			p.position = w._free_near(cc_t + Vector2(sp_t[1], sp_t[2]) * 16.0); w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(0.9); await shot("ua_town_" + String(sp_t[0]))
 		hud.visible = true
+	if "dump" in what:                                                     # 1.7.0: a zone's ground as the game lays it, for the drawing scripts (art_src/zone_*.py): /tmp/zone_<name>.bin and .json
+		var zi := 0; var zb: String = w.order[zi]; var zr: Rect2i = w.zone_rect(zi); zr = Rect2i(zr.position, Vector2i(World.N, World.ZH + 120))
+		var fz := FileAccess.open("/tmp/zone_%s.bin" % zb, FileAccess.WRITE); var row_z := PackedByteArray(); row_z.resize(zr.size.x); var names := {}
+		for k_z in w.gi: names[int(w.gi[k_z])] = String(k_z)
+		for y in range(zr.position.y, zr.end.y):
+			for x in zr.size.x:
+				w._need(x, y); var i_z := y * World.N + x; var g_z := int(w.ground[i_z]); var c_z := 0
+				if w.rock_ids.has(g_z) or g_z == w.gi.ruin_wall: c_z = 3
+				elif g_z == w.gi.water: c_z = 2
+				elif g_z == w.gi.path or g_z == w.gi.bridge: c_z = 1
+				elif g_z == w.gi.sand: c_z = 4
+				if w.kept.has(i_z): c_z += 16
+				if w.cleared.has((y / 2) * World.N + x / 2): c_z += 32
+				if w.placed.has(i_z): c_z += 64
+				row_z[x] = c_z
+			fz.store_buffer(row_z)
+		fz.close(); var out_z := {"w": zr.size.x, "h": zr.size.y, "y0": zr.position.y, "center": [w.centers[zb].x, w.centers[zb].y - zr.position.y], "pois": [], "villages": [], "haunts": [], "stations": {}, "placed": []}
+		for q in w.pois + w.plan_pois:
+			if zr.has_point(Vector2i(int(q.tx), int(q.ty))): out_z.pois.append([String(q.kind), String(q.get("name", "")), int(q.tx), int(q.ty) - zr.position.y])
+		for rc in w.village_rects: if Rect2(zr).intersects(rc): out_z.villages.append([rc.position.x, rc.position.y - zr.position.y, rc.size.x, rc.size.y])
+		for k_z in w.stations: if String(k_z).begins_with(zb): out_z.stations[k_z] = [w.stations[k_z].x, w.stations[k_z].y - zr.position.y]
+		for f in ZonePlan.ZONES[zb].plan: if String(f[0]) == "haunt": out_z.haunts.append([f[1], f[2], f[3], str(f[4])])
+		for i_p in w.placed: if zr.has_point(Vector2i(int(i_p) % World.N, int(i_p) / World.N)): out_z.placed.append([String(w.placed[i_p]), int(i_p) % World.N, int(i_p) / World.N - zr.position.y])
+		out_z["beds"] = w.ore_beds.filter(func(q): return String(q.biome) == zb); FileAccess.open("/tmp/zone_%s.json" % zb, FileAccess.WRITE).store_string(JSON.stringify(out_z)); print("DUMP ", zb, " ", zr)
 	if "ring" in what:                                                     # 1.7.0: the card table: the start of a match, a full board, a card picked up, the rules, the end
 		var rw := RingWindow.new(hud, G.regular_match(0)); hud.open(rw); await wait(3.1); await shot("ua_ring_start"); rw.s.spirit[0] = 10; rw.s.spirit[1] = 6
 		for sd in 2:

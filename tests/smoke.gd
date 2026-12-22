@@ -5830,7 +5830,7 @@ func _sides88() -> void:
 		sides_s8 += 1; var at: Vector2 = hn.pos; var door_s8: Vector2 = hn.door
 		var ok_s8: bool = w.free_at(at, 4.0) and at.distance_to(door_s8) <= 20.0 and signf(at.x - door_s8.x) == float(lane_s8)      # out on the lane, beside the door, on the lane's side of it
 		if not ok_s8: bad_s8.append("%s at %s, door %s" % [id_s8, at, door_s8])
-	check(sides_s8 == 0 and bad_s8.is_empty() and not w.town.homes_at.any(func(h): return String(h.face) in ["l", "r"]), "no house stands end-on any more: every one faces you or shows its back (%d end-on), a step from its door as drawn%s" % [sides_s8, "" if bad_s8.is_empty() else ": " + ", ".join(bad_s8)])
+	check(sides_s8 >= 10 and bad_s8.is_empty(), "houses beside a lane that runs up the screen stand side-on to it, the door on the lane (%d of them), and people go in a step from the door%s" % [sides_s8, "" if bad_s8.is_empty() else ": " + ", ".join(bad_s8)])
 	var drawn_s8 := true; var why_s8 := ""
 	for i in 12:
 		for f_s8 in ["l", "r", "b"]:

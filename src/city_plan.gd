@@ -77,8 +77,8 @@ static func ground(dx: int, dy: int) -> String:
 static func street(dx: int, dy: int) -> bool: return ground(dx, dy) != "meadow"
 
 static func houses() -> Array:
-	## Every house: [{id, tx, ty, face, tw, th}]. "f" has its door toward us, "b" stands on the south side of its lane with its back to us.
-	return plan().houses.map(func(h): return {"id": String(h[0]), "tx": int(h[1]), "ty": int(h[2]), "face": String(h[0]).right(1), "tw": 4, "th": 3})
+	## Every house: [{id, tx, ty, face, tw, th}]. "f" has its door toward us, "b" stands on the south side of its lane with its back to us, "l" and "r" are side-on, the door in the wall on that side.
+	return plan().houses.map(func(h): return {"id": String(h[0]), "tx": int(h[1]), "ty": int(h[2]), "face": String(h[0]).right(1), "tw": int(DB.batlas[String(h[0])].tw), "th": int(DB.batlas[String(h[0])].th)})
 
 static func built() -> Array:
 	## The ground every building stands on, for the map: Rect2i each.

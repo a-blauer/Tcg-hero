@@ -23,7 +23,18 @@ def put(pid, x, y, w=0, h=0, solid=None):
     if not h: h = f[1] or 1
     if solid is None: solid = pid not in ('cabbages', 'crop_wheat', 'crop_barley', 'flower_r', 'flower_y', 'flower_w', 'flower_b', 'grass', 'fern', 'lily', 'reeds', 'cat', 'pumpkin', 'mushrooms')
     props.append([pid, x, y, w, h, 1 if solid else 0])
-def house(style, x, y, back=False): houses.append(['row%d_%s' % (style, 'b' if back else 'f'), x, y])
+def house(style, x, y, back=False): houses.append([style, x, y, 'b' if back else ''])
+def turn(g):
+    """Each house is turned to the lane it stands on: its front to us if the lane runs below it, its back if the lane is above, side-on if the
+    lane goes by to the left or right. (A lane below wins a near tie: a front door is worth seeing.)"""
+    out = []
+    for style, x, y, want in houses:
+        near = {}
+        for face, pts in (('f', [(x + i, y + 3 + k) for i in range(4) for k in range(9)]), ('b', [(x + i, y - 1 - k) for i in range(4) for k in range(9)]), ('l', [(x - 1 - k, y + i) for i in range(3) for k in range(9)]), ('r', [(x + 4 + k, y + i) for i in range(3) for k in range(9)])):
+            d = [n for n, (a, b) in ((abs(a - x - 1) + abs(b - y - 1), (a, b)) for a, b in pts) if g[(b + OY) * GW + a + OX] in (1, 2, 3)]; near[face] = min(d) + {'f': -2, 'b': 1}.get(face, -1) if d else 99
+        face = want or min(near, key=near.get)
+        out.append(['row%d_%s' % (style, face), x + (1 if face == 'r' else 0), y - (1 if face in 'lr' else 0)])
+    houses[:] = out
 def row(pid, x, y, n, dx, dy=0):
     for i in range(n): put(pid, x + i * dx, y + i * dy)
 def fence(x, y, w, h, gate=()):
@@ -84,7 +95,7 @@ for (s, x, y) in ((0, -13, -24), (2, -7, -23), (7, -1, -23), (3, 6, -24), (10, 1
 # under the town wall
 for (s, x, y) in ((2, 1, -36), (9, 9, -35), (6, 19, -32), (3, 27, -28), (8, -26, -36)): house(s, x, y)
 # the Old Quarter: close together round the well, none of them in line
-for (s, x, y) in ((4, -50, -18), (1, -47, -21), (6, -38, -15), (9, -53, -12), (0, -37, -10), (11, -57, -7), (3, -38, -25), (5, -31, -25), (8, -48, -28), (7, -34, -34)): house(s, x, y)
+for (s, x, y) in ((4, -50, -18), (1, -47, -21), (6, -38, -15), (9, -53, -12), (0, -37, -10), (11, -57, -7), (3, -37, -25), (5, -31, -25), (8, -48, -28), (7, -34, -34)): house(s, x, y)
 # Tavern Lane and Baker's Row
 for (s, x, y, b) in ((2, -40, 4, 0), (10, -47, 1, 0), (5, -34, 6, 0), (8, -36, 9, 0), (3, -45, 11, 0), (0, -51, 21, 0), (6, -26, 15, 1)): house(s, x, y, bool(b))
 # Mill Lane, the south side: backs to us
@@ -184,7 +195,7 @@ def raster():
     stamp('path'); stamp('cobble'); fill(('cobble', 'tile')); fill(('water',)); fill(('bridge',)); return g
 
 def main():
-    g = raster(); at = lambda x, y: NAMES[g[(y + OY) * GW + x + OX]] if -OX <= x < GW - OX and -OY <= y < GH - OY else 'meadow'; bad = []; taken = {}
+    g = raster(); turn(g); at = lambda x, y: NAMES[g[(y + OY) * GW + x + OX]] if -OX <= x < GW - OX and -OY <= y < GH - OY else 'meadow'; bad = []; taken = {}
     def claim(what, x, y, w, h, street_ok=False):
         for yy in range(y, y + h):
             for xx in range(x, x + w):
@@ -207,7 +218,7 @@ def main():
             x, y = cx + r.randint(-2, 2), cy + r.randint(-2, 2)
             if at(x, y) == 'meadow' and (x, y) not in taken and math.hypot(x, y) < 68 and not any((x + a, y + b) in taken and taken[(x + a, y + b)].split()[0] in ('crop_wheat', 'cabbages') for a in (-1, 0, 1) for b in (-1, 0, 1)): props.append([kind, x, y, 1, 1, 0]); taken[(x, y)] = kind
     print(len(props) - n0, 'wild plants'); json.dump({'note': 'Written by art_src/town_plan.py: change it there.', 'roads': roads, 'areas': areas, 'sites': sites, 'lots': lots, 'hall': hall, 'boards': boards, 'houses': houses, 'props': props}, open(ROOT + 'data/town.json', 'w'), separators=(',', ':'))
-    print(len(houses), 'houses', len(props), 'props', len(roads), 'lanes'); print('\n'.join(sorted(set(bad))[:60])); draw(g, at)
+    print({f: sum(h[0].endswith(f) for h in houses) for f in 'fblr'}); print(len(houses), 'houses', len(props), 'props', len(roads), 'lanes'); print('\n'.join(sorted(set(bad))[:60])); draw(g, at)
 
 def draw(g, at):
     S = 8; x0, y0, x1, y1 = -80, -44, 84, 66; im = Image.new('RGB', ((x1 - x0) * T, (y1 - y0) * T), (28, 60, 110)); d = ImageDraw.Draw(im)

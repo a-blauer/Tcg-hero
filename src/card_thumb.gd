@@ -31,7 +31,7 @@ func setup(i: Dictionary, k: String, mark := "") -> CardThumb:
 		else: tip += "  Lv %d\nWorth %s gold as a card" % [i.lvl, Coin.s(G.value_of(i, "pedigree" if int(i.get("gen", 0)) > 0 else "living"))]
 		tooltip_text = tip
 	HoloFx.clear(self)
-	if k == "card" and String(i.get("finish", "")) == "holo": HoloFx.over(self, Vector2(40, 52), Rect2(4, 4, 32, 34), 2.0, 0.9, float(i.get("uid", 3)) if i.get("uid", 3) is int else 3.0)      # 1.5.1: the prism film, even this small
+	if k == "card" and String(i.get("finish", "")) == "holo": HoloFx.over(self, Vector2(40, 52), Rect2(4, 4, 32, 34), 2.0, 0.9, float(int(i.get("uid", 3)) % 97) if i.get("uid", 3) is int else 3.0, HoloFx.kind_of(i), 0.6)      # 1.5.1: the prism film, even this small
 	queue_redraw(); return self
 
 func _draw() -> void:
