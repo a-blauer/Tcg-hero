@@ -794,6 +794,15 @@ func _ready() -> void:
 		for c in cs: c.queue_free()
 		w.creatures.clear(); var bs = w.spawn_creature(G.make_inst("boss_king_slime", 5, 1.0), p.position + Vector2(-90, -20)); await wait(0.4); bs.set_physics_process(false); bs._frame(7); await wait(0.2); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/e6.png" % F)
 		print("FOES done")
+	if only_has("build171"):                                           # 1.7.0: the Stations page of the build screen: early in the game, later on, and with a few of its cards
+		hud.close_window(false); var w171 = hud.world; hud.visible = true
+		if not w171.in_shop(): w171.enter_shop(false); await wait(0.6)
+		w171.player.position = Vector2(w171.shop_rect().get_center()) * 16.0; w171._limits(); await wait(0.6); DecorScreen.tab = "stations"
+		for lv in [1, 3]:
+			G.state.hall_level = lv; hud.open_decor(); await wait(0.7); get_viewport().warp_mouse(Vector2(500, 200)); await wait(0.2); await shot("b171_%d" % lv)
+			for id171 in ["card_press", "pack_sealer", "grading_desk"]: hud.decor.stations.explain(id171); await wait(0.25); await shot("b171_%d_%s" % [lv, id171])
+			hud.decor.close(); await wait(0.3)
+		get_tree().quit(); return
 	if only_has("walk170"):                                            # 1.7.0: a zone looked at from a list of places: --at=x:y,x:y in tiles of the zone (--zone=meadow)
 		var F := OS.get_environment("PEEK_DIR"); var zn := "meadow"; var ats := ""
 		for a in OS.get_cmdline_user_args():

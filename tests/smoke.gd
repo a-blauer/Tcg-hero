@@ -7533,8 +7533,16 @@ func _decor93() -> void:
 		for k in DecorScreen.DECOR_KINDS: DecorScreen.kind = String(k[0]); ds.set_tab("decor"); await get_tree().process_frame; _decor_fit("decorate, kind " + String(k[0]))
 		DecorScreen.kind = ""; ds.set_tab("decor")
 		var all_ids: Array = ds.decor_ids(); var stations_ok := true
-		for i in 3: DecorScreen.shelf = i; ds.set_tab("stations"); await get_tree().process_frame; stations_ok = stations_ok and ds.shelf_box.get_child_count() == (BuildWindow.SHELVES[i][1] as Array).size()
-		DecorScreen.shelf = 0; ds.set_tab("decor")
+		StationShelf.only = "all"; ds.set_tab("stations"); await get_tree().process_frame; var on_list := {}
+		for g_s in StationGuide.GROUPS: for id_s in g_s[1]: on_list[id_s] = true
+		for i in 3: for id_s in BuildWindow.SHELVES[i][1]: stations_ok = stations_ok and on_list.has(id_s) and StationGuide.INFO.has(id_s) and String(StationGuide.INFO[id_s].says) != "" and String(StationGuide.INFO[id_s].short) != ""
+		for id_s in on_list:
+			ds.stations.explain(id_s); await get_tree().process_frame; await get_tree().process_frame
+			if ds.stations.card.size.y > 318.0 or not UIKit.spills(ds.stations.card).is_empty(): stations_ok = false; print("station card ", id_s, " ", ds.stations.card.size, UIKit.spills(ds.stations.card))
+		var f_s: Font = DB.fonts["Jersey10-Regular"]
+		for id_s in on_list:                                            # no line of a row is cut off
+			if f_s.get_string_size(String(StationGuide.INFO[id_s].why), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > 149.0 or f_s.get_string_size(String(StationGuide.INFO[id_s].short), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > 88.0: stations_ok = false; print("station words too long: ", id_s, " ", f_s.get_string_size(String(StationGuide.INFO[id_s].why), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x, " ", f_s.get_string_size(String(StationGuide.INFO[id_s].short), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x)
+		ds.set_tab("decor")
 		var inside_ids: Array = Decor.CATALOG.keys().filter(func(k): return String(Decor.CATALOG[k].cat) not in ["window", "outside"])
 		check(inside_ids.all(func(k): return all_ids.has(k)) and stations_ok, "the Decorate screen lists every piece for inside on its Decor tab, and every station on its Stations tab")
 		# pick a piece in the tray, place it with a click in the shop, then pick it out and put it away with Delete; Ctrl+Z brings it back

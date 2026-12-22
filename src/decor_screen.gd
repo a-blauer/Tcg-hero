@@ -11,22 +11,22 @@ const TILE := Vector2(50, 60)
 const INFO_W := 156.0
 const PAN := 240.0                       # pixels a second, at zoom 1
 
-static var tab := "decor"                # "decor", "stations", "outside" or "rooms"
+static var tab := "stations"             # "stations", "decor", "outside" or "rooms"
 static var kind := ""                    # Decor: the kind of piece shown ("" for every kind)
 static var theme_set := ""               # Decor: the set shown ("" for every set)
 static var stored_only := false          # Decor and Outside: only what you have put away
-static var shelf := 0                    # Stations: which of the build menu's shelves
 static var out_part := "street"          # Outside: "street", "window" or "front"
 static var room_id := "front"            # Rooms: whose walls and floor
 
 const DECOR_KINDS := [["", "All"], ["furniture", "Furniture"], ["wall", "On walls"], ["rug", "Rugs"], ["plant", "Plants"], ["light", "Lights"], ["showpiece", "Showpieces"], ["part", "Pillars"], ["over", "Ceiling"]]
-const TABS := [["decor", "Decor"], ["stations", "Stations"], ["outside", "Outside"], ["rooms", "Rooms"]]
+const TABS := [["stations", "Stations"], ["decor", "Decor"], ["outside", "Outside"], ["rooms", "Rooms"]]
 
 var hud
 var world
 var town
 var top: PanelContainer
 var tray: PanelContainer
+var stations: StationShelf              # 1.7.0: the Stations page: a list down the side in place of the tray
 var filters: HBoxContainer
 var shelf_box: HBoxContainer
 var scroller: ScrollContainer
@@ -98,8 +98,8 @@ func zoom_steps() -> Array: return G.scale_steps(0.5, 2.0)
 func _apply_zoom(z: float) -> void:
 	## The view stops at the shop's edges, with room under the tray and over the band, so every corner can be brought into the open.
 	var cam: Camera2D = world.cam; zoom = z; cam.zoom = Vector2(z, z)
-	var half := Vector2(320.0, 180.0) / z; var extra_top := TOP_H / z; var extra_bot := TRAY_H / z
-	var b := bounds.grow_individual(0, extra_top, 0, extra_bot)
+	var half := Vector2(320.0, 180.0) / z; var extra_top := TOP_H / z; var extra_bot := (0.0 if tab == "stations" else TRAY_H) / z
+	var b := bounds.grow_individual((StationShelf.W if tab == "stations" else 0.0) / z, extra_top, 0, extra_bot)
 	var cx := b.get_center()
 	cam.limit_left = int(floor(minf(b.position.x, cx.x - half.x))); cam.limit_right = int(ceil(maxf(b.end.x, cx.x + half.x)))
 	cam.limit_top = int(floor(minf(b.position.y, cx.y - half.y))); cam.limit_bottom = int(ceil(maxf(b.end.y, cx.y + half.y)))
@@ -123,7 +123,7 @@ func look_at_px(p: Vector2) -> void:
 func _build_top() -> void:
 	top = PanelContainer.new(); top.theme_type_variation = "HeroSlim"; top.position = Vector2(0, 0); top.size = Vector2(640, TOP_H); top.custom_minimum_size = top.size; top.mouse_filter = Control.MOUSE_FILTER_STOP; add_child(top)
 	var row := UIKit.hbox(2); top.add_child(row)
-	var ttl := UIKit.label("Decorate", "LightStrong"); ttl.add_theme_font_size_override("font_size", 16); ttl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(ttl); row.add_child(UIKit.spacer(8))
+	var ttl := UIKit.label("Build", "LightStrong"); ttl.add_theme_font_size_override("font_size", 16); ttl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(ttl); row.add_child(UIKit.spacer(8))
 	for t in TABS:
 		var b := Button.new(); b.text = String(t[1]); b.theme_type_variation = "Tab"; b.toggle_mode = true; b.focus_mode = Control.FOCUS_NONE
 		b.set_pressed_no_signal(tab == t[0]); b.pressed.connect(set_tab.bind(String(t[0]))); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(b); tab_btns[String(t[0])] = b
@@ -174,6 +174,7 @@ func set_tab(t: String) -> void:
 	for k in tab_btns: tab_btns[k].set_pressed_no_signal(k == t)
 	if t == "outside" and not floor_up: look_at_px(Vector2(float(town.street_rect().get_center().x) * DB.TILE, float(world.shop_rect().end.y) * DB.TILE))
 	if t == "rooms": _look_room()
+	_apply_zoom(zoom)
 	Sfx.play("ui_click", 0.7); refresh_tray(); marks.queue_redraw()
 
 func _pill(text: String, on: bool, cb: Callable, tip := "") -> Button:
@@ -183,6 +184,9 @@ func _pill(text: String, on: bool, cb: Callable, tip := "") -> Button:
 func refresh_tray() -> void:
 	## The row of kinds and the pieces themselves, for the tab you are on.
 	UIKit.clear(filters); UIKit.clear(shelf_box); scroller.scroll_horizontal = 0
+	tray.visible = tab != "stations"
+	var was := stations.shown if stations != null else ""; if stations != null: stations.queue_free(); remove_child(stations); stations = null
+	if tab == "stations": stations = StationShelf.new(self); stations.shown = was; add_child(stations); move_child(stations, 0); _show_info(); return
 	match tab:
 		"decor":
 			for k in DECOR_KINDS: filters.add_child(_pill(String(k[1]), kind == k[0], func(): kind = String(k[0]); Sfx.play("ui_click", 0.5); refresh_tray()))
@@ -194,9 +198,7 @@ func refresh_tray() -> void:
 			filters.add_child(_stored_pill())
 			for id in decor_ids(): shelf_box.add_child(_tile(id))
 		"stations":
-			for i in BuildWindow.SHELVES.size() - 1:
-				filters.add_child(_pill(String(BuildWindow.SHELVES[i][0]), shelf == i, func(): shelf = i; Sfx.play("ui_click", 0.5); refresh_tray()))
-			for id in BuildWindow.SHELVES[shelf][1]: shelf_box.add_child(_tile(id))
+			pass                                                   # the list down the side (StationShelf)
 		"outside":
 			for p in [["street", "Pavement", "Pieces that stand on the pavement outside the windows"], ["window", "Windows", "Displays and boxes in the panes of the front window"], ["front", "Shop front", "The paint and the frames of the front, seen from the street"]]:
 				filters.add_child(_pill(String(p[1]), out_part == p[0], func(): out_part = String(p[0]); Sfx.play("ui_click", 0.5); refresh_tray(), String(p[2])))
@@ -269,11 +271,15 @@ func pick(id: String) -> void:
 	if town.placing != "": town.stop_placing()
 	picked = id; town.start_placing(id); Sfx.play("ui_click", 1.1); _redraw_tiles(); _show_info()
 func _redraw_tiles() -> void:
+	if stations != null: for r in stations.rows: r.queue_redraw()
 	for t in shelf_box.get_children(): t.queue_redraw()
 
 # ------------------------------------------------------------------ the card about a piece
 func _show_info() -> void:
 	if info_box == null: return
+	if stations != null:
+		if not sel.is_empty() and StationGuide.INFO.has(String(sel.type)): stations.explain(String(sel.type))
+		return
 	UIKit.clear(info_box)
 	var id := hover_tile if hover_tile != "" else (String(sel.type) if not sel.is_empty() else picked)
 	if id.begins_with("paint:") or id.begins_with("frame:") or id.begins_with("awning:"): _info_front(id); return
@@ -367,7 +373,7 @@ func _place_sel() -> void:
 	var a: Vector2 = ct * r.position; var bpos: Vector2 = ct * Vector2(r.end.x, r.position.y)
 	var sz := sel_bar.size; var x := (a.x + bpos.x) / 2.0 - sz.x / 2.0; var y := a.y - sz.y - 4.0
 	if y < TOP_H + 18.0: y = (ct * r.end).y + 4.0
-	sel_bar.position = Vector2(clampf(x, 4.0, 636.0 - sz.x), clampf(y, TOP_H + 18.0, 360.0 - TRAY_H - sz.y - 2.0))
+	sel_bar.position = Vector2(clampf(x, 4.0 if stations == null else StationShelf.W + 4.0, 636.0 - sz.x), clampf(y, TOP_H + 18.0, 360.0 - (18.0 if stations != null else TRAY_H) - sz.y - 2.0))
 func _piece_rect(b: Dictionary) -> Rect2:
 	var n = town.nodes.get(int(b.uid))
 	if n == null or not is_instance_valid(n): return Rect2()
@@ -471,13 +477,14 @@ func _process(dt: float) -> void:
 	var t := String(hud.hint.text)
 	if town.placing == "":
 		t = {"decor": "Pick a piece below to place it, or click one in the shop to change it.",
-			"stations": "Pick a station below to place it. Click one in the shop to move, turn or remove it.",
+			"stations": "Click a station in the list to place it, or one in the shop to move or remove it.",
 			"outside": "Window pieces go in the panes of the front window; the rest stand on the pavement.",
 			"rooms": "Pick new walls or a new floor for the %s." % String(Decor.ROOMS[room_id]).to_lower()}[tab]
 		if not sel.is_empty(): t = "Drag it to move it.  R turns it, F flips it, Delete puts it away.  Right click to let go."
 	elif not town.is_paving(): t = t.replace("Right click to cancel.", "Right click to stop placing.")
 	if hint.text != t: hint.text = t; hint_bg.reset_size()
-	hint_bg.position = Vector2(roundf(320.0 - hint_bg.size.x / 2.0), 360.0 - TRAY_H - hint_bg.size.y - 3.0)
+	if stations != null: hint_bg.position = Vector2(roundf((StationShelf.W + 640.0) / 2.0 - hint_bg.size.x / 2.0), 357.0 - hint_bg.size.y)
+	else: hint_bg.position = Vector2(roundf(320.0 - hint_bg.size.x / 2.0), 360.0 - TRAY_H - hint_bg.size.y - 3.0)
 	_refresh_meter()
 
 func _acted(rec: Dictionary) -> void:

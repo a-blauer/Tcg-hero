@@ -2010,7 +2010,7 @@ func build_lock(id: String) -> String:
 	return ""
 func build_lock_long(id: String) -> String:
 	var z := unlock_zone(id)
-	if z != "": return "%s drops the plans for this. Its ground is in %s, in %s." % [String(DB.ISLE_BOSS_NAME[z]), String(DB.BIOME[z].name), String(DB.REGION[region_of(z)])]
+	if z != "": return "%s drops the plans for this. Its ground is in %s, in %s." % [String(DB.ISLE_BOSS_NAME[z]), String(DB.BIOME[z].name), String(DB.REGION[region_of(z)]).replace("The ", "the ")]
 	var d: Dictionary = DB.BUILDINGS[id]
 	if int(d.hall) <= int(state.hall_level) and rep_rank() < int(d.get("rank", 0)): return "Needs reputation rank %d (yours: %d)." % [int(d.rank), rep_rank()]
 	if int(d.hall) <= int(state.hall_level) and int(d.get("region", 0)) > 0 and not region_open(int(d.region)): return "Needs %s opened." % String(DB.REGION[int(d.region)]).replace("The ", "the ")
