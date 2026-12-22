@@ -6399,6 +6399,7 @@ func _restore88() -> void:
 	check(on_r and ww_r.game.card_inst == ca_r and ww_r.game.cv.card == ca_r and ca_r.get("worn", false) and G.count("gel") == gel0_r, "clicking a worn card puts that very card on the bench, drawn as the card page draws it, and nothing is used until the work is done")
 	if not on_r: hud.close_window(false); return
 	check(G.restoring == int(ca_r.uid), "a worker at the table leaves the card on the bench alone")
+	var crew_r: Array = G.state.crew; G.state.crew = []; gel0_r = G.count("gel"); pap0_r = G.count("paper")      # nobody printing cards while the bench's own gel and paper are counted
 	fit("restore bench")
 	var g_r: WorkRestore = ww_r.game; var went_r := true
 	for i_r in 4:
@@ -6408,6 +6409,7 @@ func _restore88() -> void:
 	await until(func(): return ww_r.grade >= 0); await wait(0.1); fit("restore bench, result")
 	check(went_r and ww_r.grade == 2 and not ca_r.get("worn", false) and ca_r.get("mint", false) and int(G.state.stats.get("restored", 0)) == rs0_r + 1, "careful work goes through all four steps, restores the card and leaves it mint (%d%%: %s; went %s, grade %d, worn %s, mint %s, restored +%d)" % [int(good_r * 100.0), scores_r, went_r, ww_r.grade, ca_r.get("worn", false), ca_r.get("mint", false), int(G.state.stats.get("restored", 0)) - rs0_r])
 	check(G.count("gel") >= gel0_r - 1 and G.count("gel") <= gel0_r and G.count("paper") >= pap0_r - 1 and G.count("paper") <= pap0_r, "the work uses at most 1 gel and 1 paper (gel %d from %d, paper %d from %d)" % [G.count("gel"), gel0_r, G.count("paper"), pap0_r])
+	G.state.crew = crew_r
 	await until(func(): return hud.window is WorkWindow and hud.window.game is WorkRestore and hud.window.game.card_inst == cb_r)
 	var g2_r = hud.window.game if hud.window is WorkWindow else null
 	check(g2_r is WorkRestore and g2_r.card_inst == cb_r, "the next worn card comes up on the bench by itself")
@@ -7134,8 +7136,10 @@ func _dropoff90() -> void:
 	var pay_b = null
 	for bt in buttons(hud.window): if String(bt.text).begins_with("Take "): pay_b = bt
 	check(pay_b != null and UIKit.spills(hud.window).is_empty(), "the counter shows the fee, the work and one button to take the money")
+	var goals3: Array = G.today().goals; G.today()["goals"] = []      # the fee can meet a goal of the day, which pays a reward of its own
 	if pay_b != null: pay_b.pressed.emit(); await wait(0.2)
-	check(G.state.gold == g0 + fee3 and not G.repairs().has(o3) and int(G.state.stats.get("repairs", 0)) == nrep + 1, "they pay the fee (%s) and the order is closed" % Coin.s(fee3))
+	G.today()["goals"] = goals3
+	check(G.state.gold == g0 + fee3 and not G.repairs().has(o3) and int(G.state.stats.get("repairs", 0)) == nrep + 1, "they pay the fee (%s) and the order is closed (gold %d to %d, fee %d; still open %s; repairs %d to %d)" % [Coin.s(fee3), g0, G.state.gold, fee3, G.repairs().has(o3), nrep, int(G.state.stats.get("repairs", 0))])
 	G.state["shop_open"] = open3
 	hud.close_window(false)
 	G.pay_repair(G.pickups_due()[0], false)
@@ -10353,7 +10357,7 @@ func _ring94() -> void:
 	check(after_undo == before, "Undo takes your card back off the played list too (%d, was %d)" % [after_undo, before])
 	rw.s.units[0][0] = Ring._unit(rw.s, mine[2]); var saw_reveal := false; var tries := 0; var rb0: int = rw.played.filter(func(q): return int(q.side) == 1).size()
 	while rw.played.filter(func(q): return int(q.side) == 1).size() <= rb0 and tries < 4:
-		rw.s.hand[1] = [Ring.spell_card("fireball"), Ring.spell_card("hush"), theirs[1]]; rw.s.spirit[1] = 12; rw.phase = "busy"; rw._rival_moves(); var g2 := 0; tries += 1
+		rw.s.hand[1] = [Ring.spell_card("fireball"), Ring.spell_card("hush"), theirs[1]]; rw.s.spirit[1] = 12; rw.phase = "busy"; rw.cfg["skill"] = 1.0; rw._rival_moves(); var g2 := 0; tries += 1
 		while (not rw.queue.is_empty() or not rw.cur.is_empty()) and g2 < 200:
 			await wait(0.05); g2 += 1
 			if not rw.reveal.is_empty(): saw_reveal = true
@@ -10734,7 +10738,8 @@ func _v110() -> void:
 	if not w.zone.is_empty(): w.leave()
 	var p0: Dictionary = G.state.player; var keep_p: Dictionary = p0.duplicate(true)
 	# classes and stats
-	p0.erase("class"); p0["stats"] = {}; p0.level = 1; G.recalc(); var hp0 := G.max_hp(); var d0 := G.weapon_damage()
+	p0.erase("class"); p0["stats"] = {}; p0.level = 1; p0["zhand"] = ""; if not p0.owned.has("sword"): p0.owned.append("sword")
+	p0.weapon = "sword"; G.recalc(); var hp0 := G.max_hp(); var d0 := G.weapon_damage()
 	check(G.hero_class() == "" and G.stat_points() == 0 and DB.CLASS_ORDER.size() == 5, "a new hero has no class yet, and no points at level 1")
 	hud.open(ClassWindow.new(hud)); await wait(0.4); fit("class window"); var cw = hud.window
 	check(cw.find_children("Class_*", "Button", true, false).size() == 5 and UIKit.spills(cw).is_empty(), "the class window shows five classes and nothing in it is cut off")
@@ -11126,7 +11131,7 @@ func _new170() -> void:
 	check(made.size() >= 2 and stopped and made.values().max() <= 4, "staff spread their printing over the cards you know and stop when enough copies are unsold (%s)" % str(made))
 	G.state["printed"] = keep_pr; G.state["card_market"] = keep_mk; G.state.packs = keep_pk; G.line().append_array(keep_ln); G.state.cards = keep_cards; G.state.items = keep_items; G.state["keep"] = keep_k
 	# a match: each of the rival's cards is held up before it acts
-	var rw := RingWindow.new(hud, G.regular_match(0)); hud.open(rw); await wait(0.1); rw.s.first = 1; rw.queue.clear(); rw.cur = {}; rw.s.spirit[1] = 10; rw.s.hand[1] = rw.s.hand[1].filter(func(c): return not Ring.is_spell(c)) + rw.s.deck[1].filter(func(c): return not Ring.is_spell(c)).slice(0, 3); rw._rival_moves(); var kinds: Array = rw.queue.map(func(e): return String(e.t)); var ok_n7 := true
+	var rw := RingWindow.new(hud, G.regular_match(0)); hud.open(rw); await wait(0.1); rw.s.first = 1; rw.queue.clear(); rw.cur = {}; rw.s.spirit[1] = 10; rw.s.hand[1] = rw.s.hand[1].filter(func(c): return not Ring.is_spell(c)) + rw.s.deck[1].filter(func(c): return not Ring.is_spell(c)).slice(0, 3); rw.cfg["skill"] = 1.0; rw._rival_moves(); var kinds: Array = rw.queue.map(func(e): return String(e.t)); var ok_n7 := true
 	for i in kinds.size():
 		if kinds[i] in ["summon", "cast"] and (i == 0 or kinds[i - 1] != "show"): ok_n7 = false
 	check(ok_n7 and kinds.has("show"), "every card the rival plays is held up first (%s)" % ", ".join(kinds)); await until(func(): return not rw.reveal.is_empty() and rw.tell != "", 8.0)
