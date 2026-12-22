@@ -3405,6 +3405,7 @@ func _gen_delve(p: Dictionary) -> Dictionary:
 func fx(sheet: String, frames: int, pos: Vector2, rot := 0.0, col := Color.WHITE, fps := 24.0, scale_ := 1.0, parent: Node = null) -> Node2D:
 	## 0.92.0: drawn in code at the size and angle it is shown, in whole pixels and palette colours (FxBurst): the old sheets were
 	## stretched and turned to fit, which broke their pixels. Dust still lies on the ground (0.59.1): under trees, bushes and everyone.
+	if sheet == "dust" and parent == null: return FxSheet.play(floor_fx, "dust_big" if scale_ >= 1.3 else "dust", pos + Vector2(0, 3), FxDraw.ground_ramp(self, pos), {"flip": randf() < 0.5})      # 1.7.0: a drawn puff of the ground here
 	var b := FxBurst.spawn(self, sheet, pos, col, {"life": frames / maxf(1.0, fps), "size": scale_, "rot": rot})
 	if parent != null and b.get_parent() != parent: b.reparent(parent)
 	return b
@@ -3436,7 +3437,7 @@ func spray(pos: Vector2, dir: Vector2, n: int, col: Color, speed := 90.0, arc :=
 
 func slashmark(pos: Vector2, dir: Vector2, length: float, col := Color.WHITE) -> void:
 	## The cut itself: a bright line across the target for three frames. 0.92.0: a blade of light pointed at both ends, in whole pixels (it was a smooth Line2D).
-	FxBurst.spawn(self, "cut", pos, col, {"dir": dir.normalized() if dir != Vector2.ZERO else Vector2.RIGHT, "length": length, "life": 0.1})
+	FxSheet.play(fx_root, "hit" if length >= 20.0 else "hit_s", pos, "foam" if col.s < 0.1 else FxDraw.near_ramp(col), {"dir": dir if dir != Vector2.ZERO else Vector2.RIGHT, "world": self})      # 1.7.0: a drawn cut with its sparks
 
 func hitstop(t: float, shake_amt := 2.0) -> void:
 	freeze = max(freeze, t); shake = max(shake, shake_amt)

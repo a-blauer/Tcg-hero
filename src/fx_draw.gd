@@ -68,13 +68,16 @@ static func fade(col: Color) -> PackedColorArray:
 		if out.size() < 2: out.append(r2[0])
 	_fades[key] = out; return out
 
-static func ground_fade(world, at: Vector2) -> PackedColorArray:
+static func _ground_of(world, at: Vector2) -> Array:
 	## What dust kicked up here is made of: the ground's own colours, lightest first (snow on the tundra, sand in the desert, ash on the volcano).
 	var b := ""
 	if world != null and world.zone.is_empty() and not world.in_shop() and world.in_house() == "": b = String(world.biome_at(at))
 	var rk: Array = {"tundra": ["snow", 7, 5, 3], "desert": ["desert", 7, 5, 4], "barrens": ["barrens", 7, 5, 4], "volcanic": ["ash", 7, 5, 4], "coast": ["sand", 7, 5, 3],
 		"steppe": ["sand", 6, 4, 3], "swamp": ["mud", 7, 5, 4], "crystal": ["ground_crystal", 7, 5, 4], "fungal": ["moss_fungal", 7, 5, 4]}.get(b, ["dirt", 7, 6, 4] if b != "" else ["stone_warm", 5, 4, 3])
-	return PackedColorArray([c(String(rk[0]), int(rk[1])), c(String(rk[0]), int(rk[2])), c(String(rk[0]), int(rk[3]))])
+	return rk
+static func ground_ramp(world, at: Vector2) -> String: return String(_ground_of(world, at)[0])
+static func ground_fade(world, at: Vector2) -> PackedColorArray:
+	var rk := _ground_of(world, at); return PackedColorArray([c(String(rk[0]), int(rk[1])), c(String(rk[0]), int(rk[2])), c(String(rk[0]), int(rk[3]))])
 
 static var _snaps := {}
 static func snap(c2: Color) -> Color:

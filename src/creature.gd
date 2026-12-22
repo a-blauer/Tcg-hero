@@ -190,6 +190,28 @@ func hostile() -> bool: return temper == "hostile" or aggro
 
 func _physics_process(dt: float) -> void:
 	var was_src := Sfx.src; Sfx.src = global_position; _live(dt); Sfx.src = was_src      # what it sounds like depends on how far off it is (Sfx.src)
+func _ground_goes(e: Dictionary) -> void:
+	## 1.7.0: the ground going off, as its element does it: fire erupts, ice drives up crystals, brambles whip out, lightning comes down (FxSheet.blast).
+	## A band (r0 to r) goes off along its middle, so what is safe looks safe.
+	var r := float(e.r); var r0 := float(e.get("r0", 0.0))
+	if r0 <= 0.0: FxSheet.blast(world, e.pos, r, String(sp.element)); return
+	var mid := (r + r0) * 0.5; var n := clampi(int(TAU * mid / 40.0), 6, 16); var here: Vector2 = world.player.position if world.player != null else e.pos
+	for i in n:
+		var at: Vector2 = e.pos + Vector2.RIGHT.rotated(i * TAU / n) * mid
+		if at.distance_to(here) < 360.0: FxSheet.blast(world, at, minf(24.0, (r - r0) * 0.5), String(sp.element))
+
+func blow_kind() -> String:
+	## How this one strikes with its body: jaws, claws, a sting, a blade, a fist.
+	if atk_kind == "sting": return "stab"
+	match String(sp.plan):
+		"quad", "frog", "seal", "serpent": return "bite" if atk_kind != "sweep" else "claw"
+		"bird", "biped", "crab": return "claw"
+		"bug": return "stab"
+		"golem": return "fist"
+		"blob": return "splat"
+		"shroom", "floater": return "fist"
+	return "slash"
+
 func _tick_extra(dt: float) -> void:
 	## The warnings laid on the ground count down and go off, each in its turn.
 	for e in extra.duplicate():
@@ -198,7 +220,7 @@ func _tick_extra(dt: float) -> void:
 		if e.t >= 1.0:
 			extra.erase(e)
 			if e.kind == "circle":
-				world.fx("ring", 5, e.pos, 0, ELEM_COL[sp.element].lightened(0.3), 18.0, float(e.r) / 15.0); world.puff(e.pos, 8, ELEM_COL[sp.element], float(e.r), 0.4)
+				_ground_goes(e)
 				for pv in world.players_here():                             # everyone standing in it
 					if pv.position.distance_to(e.pos) < float(e.r) + 3.0 and pv.position.distance_to(e.pos) > float(e.get("r0", 0.0)) - 2.0:
 						pv.take_hit(atk * float(e.get("mult", 1.1)), e.pos, self, {"slow": float(e.slow)} if e.has("slow") else {})
@@ -245,7 +267,7 @@ func _kit_tick(dt: float, pl) -> bool:
 		boss_pool = DB.aura_sprite(Color(String(DB.BOSS_AIR[inst.sp])), radius * 4.4 + 26.0, radius * 2.2 + 13.0); boss_pool.position = Vector2(0, 1); add_child(boss_pool)
 		if DB.BOSS_SPEED.has(inst.sp): spd *= float(DB.BOSS_SPEED[inst.sp])
 		if kit.get("rooted", false): spd = 0.0
-		for rk in 3: world.fx("ring", 5, position, 0, Color(String(DB.BOSS_AIR[inst.sp])), 14.0, 1.6 + rk * 1.1)      # and it arrives in rings of its own color
+		FxSheet.blast(world, position, 58.0, String(sp.element)); FxSheet.both(world, "wave_96", position, FxDraw.ground_ramp(world, position), {"wait": 0.12})      # and it arrives in rings of its own color
 	_show_self(away_t <= 0.0)
 	match String(kit.mech):
 		"away":
@@ -375,7 +397,7 @@ func _live(dt: float) -> void:
 		if prey != null and is_instance_valid(prey) and prey.state != S_DEAD:
 			var tp: Vector2 = prey.position - position; hunting = true
 			if tp.length() > radius + prey.radius + 7.0: goal = prey.position; state = S_WANDER; t = 1.0
-			elif prey_cd <= 0.0: prey_cd = 1.1; strike_t = 0.3; face = signf(tp.x) if absf(tp.x) > 1.0 else face; world.fx("slash", 5, position + Vector2(0, -radius * 0.6) + tp.normalized() * 10.0, tp.angle(), Color("ffd0c0"), 30.0, 0.45); prey.mauled(atk * 1.6, self)
+			elif prey_cd <= 0.0: prey_cd = 1.1; strike_t = 0.3; face = signf(tp.x) if absf(tp.x) > 1.0 else face; FxSheet.blow(world, blow_kind(), position + Vector2(0, -radius * 0.6) + tp.normalized() * 10.0, tp.normalized(), ""); prey.mauled(atk * 1.6, self)
 		else: prey = null
 	var hurry := false
 	if not aggro and not hunting and state in [S_IDLE, S_WANDER]:      # 1.1.0: on patrol
@@ -443,7 +465,7 @@ func _live(dt: float) -> void:
 					var k := 1.0 - t / 0.34
 					position = leap_from.lerp(goal, clampf(k, 0.0, 1.0)); spr.position.y = -sin(clampf(k, 0.0, 1.0) * PI) * 26.0
 					if k >= 1.0:
-						spr.position.y = 0.0; world.fx("dust", 4, position, 0, Color.WHITE, 16.0, 1.5); world.shake = max(world.shake, 2.0)
+						spr.position.y = 0.0; FxSheet.both(world, "wave_%d" % FxSheet.nearest(FxSheet.WAVES, 24.0 + radius * 0.5), position, FxDraw.ground_ramp(world, position)); FxSheet.play(world.fx_root, "dust_big", position + Vector2(0, 3), FxDraw.ground_ramp(world, position)); world.shake = max(world.shake, 2.0)
 						if pl.position.distance_to(position) < 24.0 + radius * 0.5: pl.take_hit(atk * 1.3, position, self)
 						_recover(0.8)
 				_:
@@ -634,7 +656,7 @@ func _attack() -> void:
 		"bite": t = 0.12; kv = dir * 120.0; _melee(to, 1.0, LUNGE)
 		"sting": t = 0.14; kv = dir * 90.0; sting_more = 1; _melee(to, 0.7, LUNGE * 0.75)
 		"slam":
-			t = 0.2; world.fx("ring", 5, position, 0, ELEM_COL[sp.element].lightened(0.3), 18.0, (34.0 + radius) / 15.0); world.puff(position, 12, ELEM_COL[sp.element], 34.0 + radius, 0.5); world.shake = max(world.shake, 2.5); Sfx.play("boom", 0.45)
+			t = 0.2; FxSheet.blast(world, position, 34.0 + radius, String(sp.element)); world.shake = max(world.shake, 2.5); Sfx.play("boom", 0.45)
 			if to.length() < 34.0 + radius: pl.take_hit(atk * 1.4, position, self)
 		"charge": charge_left = 130.0; charge_hit = false; Sfx.play("dash", 0.4)
 		"rush":                                                       # three charges, one after another, each aimed afresh
@@ -673,8 +695,9 @@ func _attack() -> void:
 					reach = minf(reach, maxf(10.0, along)); pv.take_hit(atk * 0.7, position, self, {"net": 1.6} if atk_kind == "net" else {"pull": 1.0})
 			Thrown.cast(world, atk_kind, position, position + dir * reach); Net.tell("thrown", [atk_kind, position, position + dir * reach])
 		"sweep", "breath", "drain":                                   # a wide swing; a cone of frost that slows; a bite that feeds it
-			t = 0.2; world.fx("slash", 5, position + Vector2(0, -radius * 0.6) + dir * 16.0, dir.angle(), ELEM_COL[sp.element].lightened(0.35), 26.0, 0.9 if atk_kind == "sweep" else 0.6)
-			if atk_kind == "breath": world.puff(position + dir * 34.0, 14, Color("bfe8ff") if String(sp.element) != "fire" else Color("ff8a2a"), 30.0, 0.5)
+			t = 0.2
+			if atk_kind != "breath": FxSheet.blow(world, "slash" if atk_kind == "sweep" else "bite", position + Vector2(0, -radius * 0.6) + dir * 16.0, dir, String(sp.element), atk_kind == "sweep")
+			if atk_kind == "breath": _breathe(float(prev.r), float(prev.half))
 			for pv in world.players_here():
 				var rel2: Vector2 = pv.position - position
 				if rel2.length() < float(prev.r) + 4.0 and (rel2.length() < 10.0 or absf(dir.angle_to(rel2)) < float(prev.half) + 0.1):
@@ -683,7 +706,7 @@ func _attack() -> void:
 		"ambush":                                                     # gone, and then behind you
 			world.puff(position + Vector2(0, -radius), 8, Color("3a3048"), 12.0, 0.4); var spot: Vector2 = prev.pos + dir * (radius + 10.0); dir = -dir; face = -1.0 if dir.x < 0.0 else 1.0
 			position = spot if world.free_at(spot, radius) else (prev.pos if world.free_at(prev.pos, radius) else position); world.puff(position + Vector2(0, -radius), 8, Color("3a3048"), 12.0, 0.4)
-			t = 0.14; kv = dir * 60.0; world.fx("slash", 5, position + Vector2(0, -radius * 0.6) + dir * 12.0, dir.angle(), Color.WHITE, 30.0, 0.7)
+			t = 0.14; kv = dir * 60.0; FxSheet.blow(world, blow_kind(), position + Vector2(0, -radius * 0.6) + dir * 12.0, dir, "shadow")
 			for pv in world.players_here():
 				if pv.position.distance_to(prev.pos) < float(prev.r) + 4.0: pv.take_hit(atk * 1.3, position, self)
 		"rally":                                                      # a shout: its fellows near it strike faster for a while
@@ -694,7 +717,7 @@ func _attack() -> void:
 			t = 0.3
 			if heal_tg != null and is_instance_valid(heal_tg) and heal_tg.state != S_DEAD:
 				var mend: float = minf(heal_tg.max_hp - heal_tg.hp, heal_tg.max_hp * 0.25); heal_tg.hp += mend; heal_tg.show_bar = 3.0
-				world.number(heal_tg.position + Vector2(0, -heal_tg.radius - 8), "+%d" % int(mend), Color("8af0a0")); world.puff(heal_tg.position + Vector2(0, -heal_tg.radius), 8, Color("8af0a0"), 12.0, 0.5); Net.tell("puff", [heal_tg.position + Vector2(0, -heal_tg.radius), 8, Color("8af0a0"), 12.0, 0.5]); Sfx.play("pickup", 0.5, 0.3)
+				world.number(heal_tg.position + Vector2(0, -heal_tg.radius - 8), "+%d" % int(mend), Color("8af0a0")); FxSheet.play(world.fx_root, "heal", heal_tg.position, "magic_green", {"loop_a": 7, "loop_b": 22, "hold": 1.2, "follow": heal_tg}); Net.tell("puff", [heal_tg.position + Vector2(0, -heal_tg.radius), 8, Color("8af0a0"), 12.0, 0.5]); Sfx.play("pickup", 0.5, 0.3)
 		"hex":                                                        # the ground where you stand: it hurts a little and slows you a lot
 			t = 0.3; extra.append({"kind": "circle", "pos": pl.position, "r": 30.0, "t": 0.0, "dur": 0.8, "mult": 0.6, "slow": 3.5})
 		"cloud":                                                      # spores: a patch that goes off, and goes off again, three times
@@ -722,6 +745,14 @@ func _attack() -> void:
 		"burst":
 			t = 0.2
 			for i in (14 if is_boss else 8): _shoot(Vector2.RIGHT.rotated(i * TAU / (14.0 if is_boss else 8.0) + anim), 110.0, 0.8)
+
+func _breathe(r: float, half: float) -> void:
+	## A breath fills the cone it was warned in, near to far: gouts of fire, or cold with crystals left standing in it.
+	var hot := String(sp.element) == "fire"
+	for i in 9:
+		var k := (i / 3 + 1) / 3.0; var d := dir.rotated((float(i % 3) - 1.0) * half * 0.62); var at := position + d * r * k * 0.88
+		if hot: FxSheet.play(world.fx_root, "boom_s", at + Vector2(0, -5), "fire", {"wait": k * 0.16, "world": world})
+		else: FxSheet.stand(world, "spike_%d" % (randi() % 4), at, "ice", {"wait": k * 0.16, "flip": randf() < 0.5, "fps": 22.0}); FxSheet.play(world.fx_root, "dust", at, "ice", {"wait": k * 0.16})
 
 func _signature(k: String, pl, to: Vector2) -> void:
 	## 0.68.0: the twelve moves that belong to one boss each. All of them are laid on the ground as warnings that go off in turn, so each is a pattern
@@ -778,7 +809,7 @@ func _signature(k: String, pl, to: Vector2) -> void:
 
 const LUNGE := 10.0            # 0.88.0: how far a bite carries it forward: what it reaches is measured from where the lunge ends, not where it began
 func _melee(to: Vector2, mult: float, lunge := 0.0) -> void:
-	world.fx("slash", 5, position + Vector2(0, -radius * 0.6) + dir * 14.0, dir.angle(), ELEM_COL[sp.element].lightened(0.35), 30.0, 0.55 * (1.4 if is_boss else 1.0))
+	FxSheet.blow(world, blow_kind(), position + Vector2(0, -radius * 0.6) + dir * 14.0, dir, String(sp.element), is_boss)
 	if to.length() < 26.0 + radius + lunge and (to.length() < 10.0 or abs(dir.angle_to(to)) < 0.95): world.prey_of(position).take_hit(atk * mult, position, self)
 
 func _shoot(d: Vector2, speed: float, mult: float, by := "") -> void:
@@ -935,7 +966,7 @@ func _die_now() -> void:
 		if is_instance_valid(wd): wd.queue_free()
 	for kd in kids:
 		if is_instance_valid(kd): kd.queue_free()
-	Sfx.play("c_die", 0.6); Sfx.play(DB.CRY[sp.plan], 0.5, 0.3); world.puff(position + Vector2(0, -radius), 10, ELEM_COL[sp.element], 18.0, 0.45)
+	Sfx.play("c_die", 0.6); Sfx.play(DB.CRY[sp.plan], 0.5, 0.3); _death_fx()
 	for id in sp.drops:
 		if randf() < float(DB.PACE.loot_foe if is_foe else DB.PACE.loot_creature): world.drop_item(id, position)
 	if is_foe and sp.plan == "humanoid":                               # folk keep tallies of what they take: there is paper and ink on most of them
@@ -1009,9 +1040,17 @@ func net_die() -> void:
 	var was_src := Sfx.src; Sfx.src = global_position; _net_die_now(); Sfx.src = was_src      # what it sounds like depends on how far off it is (Sfx.src)
 func _net_die_now() -> void:
 	if state == S_DEAD: return
-	state = S_DEAD; tele = {}; extra.clear(); Sfx.play("c_die", 0.6); world.puff(position + Vector2(0, -radius), 10, ELEM_COL[sp.element], 18.0, 0.45)
+	state = S_DEAD; tele = {}; extra.clear(); Sfx.play("c_die", 0.6); _death_fx()
 	var tw := create_tween().set_parallel(true)
 	_frame(8); tw.tween_property(spr, "modulate:a", 0.0, 0.3); tw.chain().tween_callback(queue_free)      # 0.92.0: hurt frame and fade, no squash
+
+func _death_fx() -> void:
+	## 1.7.0: it goes in a burst and a puff of the ground it stood on, and what was in it rises and comes apart. A boss goes in a pillar of light.
+	var ramp: String = {"fire": "fire", "frost": "ice", "storm": "magic_gold", "water": "magic_blue", "nature": "magic_green", "crystal": "magic_pink", "shadow": "magic_violet"}.get(String(sp.element), "sand"); var mid := position + Vector2(0, -radius)
+	FxSheet.play(world.fx_root, "burst_big" if radius > 13.0 or is_boss else "burst", mid, ramp, {"world": world}); FxSheet.play(world.floor_fx, "dust_big" if radius > 13.0 or is_boss else "dust", position + Vector2(0, 3), FxDraw.ground_ramp(world, position))
+	if String(sp.plan) == "blob": FxSheet.play(world.floor_fx, "splat", position, ramp)
+	FxSheet.play(world.fx_root, "soul", position, "magic_teal" if String(sp.element) == "earth" else ramp, {"wait": 0.12, "flip": randf() < 0.5})
+	if is_boss: FxSheet.play(world.fx_root, "pillar", position, ramp, {"wait": 0.25}); FxSheet.both(world, "wave_96", position, ramp, {"wait": 0.2})
 
 func charge_trail() -> void:
 	world.fx("dust", 4, position, 0, Color.WHITE, 18.0)

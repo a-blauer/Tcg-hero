@@ -96,7 +96,7 @@ func _collect() -> bool:
 		var got := G.make_card(inst); world.hud.find_card(got)          # 1.7.0: special finds have the middle of the screen to themselves (Treasure): no line at the side as well
 	elif item == "gear":                                               # 1.1.0: a piece of the zone's gear: yours if you lack it, sold off for gold if you have one
 		var gid := String(inst.id); var gname := G.gear_name(gid); var zc: Color = DB.ZONE_COL.get(DB.item_zone(gid), Color.WHITE)
-		if G.gain_gear(gid): world.hud.find_gear(gid); Sfx.play("equip", 0.7); world.fx("ring", 5, position + Vector2(0, -6), 0, zc, 18.0, 1.2)
+		if G.gain_gear(gid): world.hud.find_gear(gid); Sfx.play("equip", 0.7); FxSheet.play(world.fx_root, "crit", position + Vector2(0, -8), FxDraw.near_ramp(zc))
 		else: var sc := G.gear_scrap(gid); G.gain(sc); world.hud.got("gold", sc); G.toast.emit("Another %s: sold for %s gold." % [gname, Coin.s(sc)], "gold")
 	elif item == "gold": G.gain(int(inst.get("n", 1))); world.hud.got("gold", int(inst.get("n", 1)))
 	elif item == "essence":

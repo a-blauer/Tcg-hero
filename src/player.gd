@@ -291,7 +291,7 @@ func refresh_weapon() -> void:
 	combo = 0; ammo = 5 if G.has_perk("quiver") else 3; state = MOVE if not dead else DEAD
 
 func _on_level(l: int) -> void:
-	world.fx("ring", 5, position + Vector2(0, -10), 0, Color("ffe08a"), 14.0, 2.0); world.number(position, "Level %d" % l, Color("ffe08a"), true); Sfx.play("level_up"); G.toast.emit("Level %d. A skill point and %d stat points to spend." % [l, int(DB.STAT_POINTS)], "star")
+	FxSheet.play(world.floor_fx, "pillar", position, "magic_gold", {"follow": self}); FxSheet.both(world, "wave_44", position, "magic_gold"); world.number(position, "Level %d" % l, Color("ffe08a"), true); Sfx.play("level_up"); G.toast.emit("Level %d. A skill point and %d stat points to spend." % [l, int(DB.STAT_POINTS)], "star")
 
 func on_road() -> bool:
 	## 0.72.0: a road is quicker going than open country.
@@ -616,14 +616,15 @@ func _whirl_turn(dmg: float, turn: int) -> void:
 	if dead or not is_inside_tree(): return
 	for c in world.creatures.duplicate():
 		if is_instance_valid(c) and c.state != Creature.S_DEAD and c.position.distance_to(position) < 40.0 + c.radius: _skill_strike(c, dmg, (c.position - position).normalized(), false)
-	world.fx("ring", 5, position + Vector2(0, -8), 0, Color("fff0d0"), 40.0, 1.0); world.fx("dust", 4, position, 0, Color.WHITE, 26.0, 1.4); Sfx.play("swing3", 0.9, 0.1 * turn)
+	for q in 2: FxSheet.play(world.fx_root, "slash_big", position + Vector2(0, -8), "foam", {"dir": Vector2.RIGHT.rotated(turn * 1.3 + q * PI), "world": world})
+	FxSheet.both(world, "wave_44", position, FxDraw.ground_ramp(world, position)); Sfx.play("swing3", 0.9, 0.1 * turn)
 
 func _skill_strike(c, dmg: float, dir: Vector2, heavy: bool) -> void:
 	## A blow from an ability that the body itself delivers: the same freeze, sparks and kick as a sword cut.
 	var crit: bool = randf() * 100.0 < crit_chance()
 	c.take_hit(dmg * (1.6 if crit else 1.0), dir * (170.0 if heavy else 110.0), crit, G.lead_element())
 	var at: Vector2 = c.position + Vector2(0, -c.radius) if is_instance_valid(c) else position
-	world.fx("hit", 4, at, randf() * TAU, Color("fff0b0") if crit else Color.WHITE, 26.0, 1.4)
+	if crit: FxSheet.play(world.fx_root, "crit", at, "magic_gold", {"world": world})
 	world.slashmark(at, dir, 26.0, Color("fff6d0") if crit else Color.WHITE)
 	world.spray(at, dir, 10, Color.WHITE, 150.0); world.hitstop(0.07 + (0.03 if crit else 0.0), 3.6); world.kick(dir, 3.0); Sfx.play("crit" if crit else "hit", 0.8)
 
@@ -768,7 +769,8 @@ func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
 	var at: Vector2 = c.position + Vector2(0, -c.radius) if is_instance_valid(c) else position + dir * 20.0
 	var weight := {"greatsword": 1.35, "dagger": 0.7}.get(w, 1.0) as float
 	var big: bool = crit or heavy
-	world.fx("hit", 4, at, randf() * TAU, Color("fff0b0") if crit else Color.WHITE, 26.0, (1.5 if big else 1.0) * weight)
+	if crit or heavy: FxSheet.play(world.fx_root, "crit" if crit else "burst", at, "magic_gold" if crit else "foam", {"world": world})      # 1.7.0: a critical blow breaks in a gold star, a finisher in a white burst
+	if el != "" and randf() < 0.6: FxSheet.play(world.fx_root, "burst", at, {"fire": "fire", "frost": "ice", "storm": "magic_gold", "water": "magic_blue", "nature": "magic_green", "crystal": "magic_pink", "shadow": "magic_violet"}.get(el, "sand"), {"world": world, "wait": 0.04})
 	world.slashmark(at, dir, (26.0 if big else 16.0) * weight, Color("fff6d0") if crit else Color.WHITE)
 	world.spray(at, dir, (12 if big else 7) + (5 if killed else 0), Creature.ELEM_COL[c.sp.element].lightened(0.4) if is_instance_valid(c) else Color.WHITE, (150.0 if big else 100.0) * weight)
 	# the freeze that sells the blow: three frames for a light cut, six for a finisher, more for a kill
@@ -846,7 +848,7 @@ func take_hit(dmg: float, from: Vector2, source = null, status: Dictionary = {})
 	return false
 
 func _parry(source) -> void:
-	Sfx.play("parry", 0.9); world.hitstop(0.11, 3.0); world.fx("ring", 5, position + Vector2(0, -9), 0, Color("fff6d0"), 20.0, 1.4)
+	Sfx.play("parry", 0.9); world.hitstop(0.11, 3.0); FxSheet.play(world.fx_root, "crit", position + Vector2(0, -12), "foam", {"world": world}); world.fx("ring", 5, position + Vector2(0, -9), 0, Color("fff6d0"), 20.0, 1.4)
 	mana = min(G.max_mana(), mana + 12.0); empower = 1.2; iframes = 0.35
 	if G.state.player.weapon == "dagger": fury = 8.0 if G.has_perk("frenzy") else 5.0; state = MOVE
 	if G.has_perk("riposte") and source != null and is_instance_valid(source) and source.has_method("take_hit"): source.take_hit(G.weapon_damage() * 3.0, (source.position - position).normalized() * 120.0, true, G.lead_element())

@@ -195,6 +195,11 @@ func _impact(spent: bool) -> void:
 	var up := func(sp: float) -> Vector2: return Vector2(randf_range(-1.0, 1.0) * sp, -randf_range(0.5, 1.2) * sp) - fwd * sp * 0.5
 	var ground := position + Vector2(0, 1); var ang := turn if String(L.get("mode", "dir")) == "spin" else vel.angle()      # the way it was pointing as it struck
 	var white := FxDraw.c("foam", 2); var lc := ShotLook.line_col(look)
+	match look:                                                     # 1.7.0: fire bursts and slime splats, drawn
+		"flame", "candle", "fireball", "magma":
+			FxSheet.play(world.fx_root, "boom_s_smoke", at + Vector2(0, -3), "slate"); FxSheet.play(world.fx_root, "boom_s", at, "fire", {"world": world})
+		"spark", "glint", "beam", "wisp", "spirit", "crystal": FxSheet.play(world.fx_root, "burst", at, String(GLOW[look]).split(":")[0], {"world": world})
+	if String(L.get("hit", "")) == "splash" and not spent: FxSheet.play(world.floor_fx, "splat", position, FxDraw.near_ramp(c[0]), {"flip": vel.x < 0.0})
 	match String(L.get("hit", "")):
 		"stick":                                                       # it glances off, turning over as it drops, and a splinter or two flies
 			ghost = {"ang": ang, "spin": randf_range(1.4, 2.2) * (1.0 if randf() < 0.5 else -1.0), "fr": 0, "h0": LIFT, "off": -fwd * 9.0 + Vector2(randf_range(-3, 3), 0), "dur": 0.5}

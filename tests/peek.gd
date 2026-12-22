@@ -766,6 +766,33 @@ func _ready() -> void:
 			var times: Array = {"rush": [0.10, 0.12], "slam": [0.24, 0.2], "cry": [0.2, 0.2], "firebolt": [0.12, 0.2], "nova": [0.2, 0.3], "spark": [0.06, 0.1], "starfall": [0.7, 0.5], "mend": [0.5, 1.0], "ward": [0.5, 0.2], "blink": [0.06, 0.12], "hook": [0.14, 0.12], "thorns": [0.5, 0.5], "step": [0.08, 0.2], "knives": [0.12, 0.14], "smoke": [0.3, 1.0], "mark": [0.3, 1.0], "wolf": [0.6, 0.9], "vines": [0.45, 0.8], "totem": [0.56, 1.0], "stampede": [0.2, 0.16]}[id]
 			await wait(times[0]); await shot("skill_%s_a" % id); await wait(times[1]); await shot("skill_%s_b" % id); await wait(1.6)
 		p.auto_aim = Vector2.ZERO; hud.open_menu("Skills"); await wait(0.5); await shot("skills_page"); hud.window.skill_sel = "nova"; hud.window.rebuild(); await wait(0.4); await shot("skills_page2"); hud.window.skill_sel = "step"; hud.window.rebuild(); await wait(0.4); await shot("skills_page3"); print("SKILLS spills ", UIKit.spills(hud.window)); hud.window.skill_sel = "wolf"; hud.window.rebuild(); await wait(0.4); await shot("skills_page4"); G.state.player.level = 3; G.state.player["skills"] = {"wolf": 1}; hud.window.skill_sel = "mend"; hud.window.rebuild(); await wait(0.4); await shot("skills_page5"); print("SKILLS spills ", UIKit.spills(hud.window)); hud.close_window(false); await wait(0.4); await shot("skills_hud")
+	if only_has("fx170"):                                              # 1.7.0: the drawn effects in the world: every element's ground strike at two sizes, every kind of blow, hits, deaths, a level gained
+		var F := OS.get_environment("PEEK_DIR"); w.leave(); w.arrive("meadow"); var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 6.0)) * DB.TILE
+		p.position = home; w._limits(); hud.visible = false; G.state.time = DB.DAY_LEN * 0.45; w.spawn_t = 99999.0; await wait(0.6)
+		for cc in w.creatures: if is_instance_valid(cc): cc.queue_free()
+		w.creatures.clear(); w.cam.reset_smoothing(); await wait(0.3)
+		var shoot := func(nm: String, n: int, gap: float) -> void:
+			for k in n:
+				await wait(gap); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/%s_%d.png" % [F, nm, k])
+		var E := ["fire", "frost", "nature", "storm", "water", "earth", "crystal", "shadow"]
+		for i in 8: FxSheet.blast(w, home + Vector2(-240 + (i % 4) * 160, -70 + (i / 4) * 130), 26.0 if i % 2 else 50.0, E[i])
+		await shoot.call("blast", 5, 0.09); await wait(1.0)
+		for i in 8: FxSheet.blast(w, home + Vector2(-240 + (i % 4) * 160, -70 + (i / 4) * 130), 50.0 if i % 2 else 26.0, E[i])
+		await shoot.call("blastb", 5, 0.09); await wait(1.0)
+		var B := ["bite", "claw", "stab", "slash", "fist", "splat"]
+		for i in 6:
+			FxSheet.blow(w, B[i], home + Vector2(-250 + i * 100, -110), Vector2.RIGHT, ""); FxSheet.blow(w, B[i], home + Vector2(-250 + i * 100, -30), Vector2(-1, 1).normalized(), "fire"); FxSheet.blow(w, B[i], home + Vector2(-250 + i * 100, 60), Vector2.DOWN, "nature", true)
+		await shoot.call("blow", 5, 0.045); await wait(0.6)
+		var kinds := ["dew_slime", "thistle_boar", "foe_goblin", "clover_stag"]; var cs := []
+		for i in 4: cs.append(w.spawn_creature(G.make_inst(kinds[i], 3, 1.0), home + Vector2(-150 + i * 100, -60)))
+		await wait(0.2)
+		for c in cs: if is_instance_valid(c): c.set_physics_process(false)
+		for i in cs.size(): w.slashmark(cs[i].position + Vector2(0, -8), Vector2.RIGHT, 14.0 + 8.0 * (i % 2)); if i > 1: FxSheet.play(w.fx_root, "crit", cs[i].position + Vector2(0, -8), "magic_gold")
+		await shoot.call("hit", 4, 0.04); await wait(0.4)
+		for c in cs: if is_instance_valid(c): c._die()
+		p._on_level(4)
+		await shoot.call("die", 7, 0.1)
+		print("FX170 done")
 	if want("skillfilm"):                                              # every ability, frame by frame: eight moments of each, for looking at closely
 		w.leave(); w.arrive("meadow"); p.position = (Vector2(w.centers["meadow"]) + Vector2(0.5, 3.0)) * DB.TILE; w._limits(); p.iframes = 9999.0; hud.visible = false; await wait(0.6)
 		G.state.player.level = 20; G.state.player["skills"] = {}
