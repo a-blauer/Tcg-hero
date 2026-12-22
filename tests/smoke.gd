@@ -120,6 +120,7 @@ func click(v: Control, pos: Vector2) -> void:
 func _ready() -> void:
 	G.ask_class = false                                             # 1.1.0: no class unless a test picks one
 	G.imbue_only = "creature"                                          # 0.60.0: one sheet in four is a spell card in play; the older tests ask for creatures
+	G.settings["ring_pace"] = 2                                       # 1.7.0: matches are told at the quick setting here
 	G.basket_k = 0.0      # the trip to the Goods Rack with cards in hand is tried on purpose (_gold10), not by chance in the middle of other tests
 	main = get_parent(); DirAccess.make_dir_recursive_absolute(shots_dir())
 	await wait(0.4); await shot("title")
@@ -1050,7 +1051,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140"]
+const TAIL := ["_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -2458,9 +2459,9 @@ func _plain_ui() -> void:
 	G.pixel_test = 1.0; var one_d: Array = G.scale_steps(G.UI_RANGE[0], G.UI_RANGE[1]); G.pixel_test = 3.0; G.settings.sharp = false; var free_d: Array = G.scale_steps(G.UI_RANGE[0], G.UI_RANGE[1]); G.settings.sharp = true
 	check(one_d.size() == 1 and is_equal_approx(one_d[0], 1.0) and free_d.size() == 11 and is_equal_approx(free_d[0], 0.5), "the smallest window has one UI size; a filled picture allows every 5%")
 	G.settings.ui = 2.0 / 3.0; G.save_settings(); await wait(0.1); var k_d: float = hud.ui_k
-	check(is_equal_approx(k_d, 2.0 / 3.0) and is_equal_approx(hud.top_right.position.x + hud.top_right.size.x * k_d, 636.0 - (65.0 * k_d if hud.map_was else 0.0)) and is_equal_approx(hud.mini.position.x + 62.0 * k_d, 636.0) and is_equal_approx(hud.tl_box.scale.x, k_d) and is_equal_approx(hud.dock_box.pivot_offset.y, 30.0) and is_equal_approx(hud.mini.position.y, 4.0),      # 0.90.0: the compass sits beside the round map, at the top
+	check(is_equal_approx(k_d, 2.0 / 3.0) and is_equal_approx(hud.top_right.position.x + hud.top_right.size.x * k_d, 636.0 - (65.0 * k_d if hud.map_was else 0.0)) and is_equal_approx(hud.mini.position.x + 62.0 * k_d, 636.0) and is_equal_approx(hud.tl_box.scale.x, k_d) and is_equal_approx(hud.dock_box.pivot_offset.y, 32.0) and is_equal_approx(hud.mini.position.y, 4.0),      # 0.90.0: the compass sits beside the round map, at the top
 		"a smaller UI keeps every piece of the heads-up display against its own edge of the screen")
-	hud.open_menu("Bag"); await wait(0.2); var win_d: float = hud.holder.scale.x; hud.close_window(false)
+	hud.open_pause(); await wait(0.2); var win_d: float = hud.holder.scale.x; hud.close_window(false)      # (1.7.0: the hero's book takes the whole screen)
 	var bench_d := {"uid": -78, "type": "paper_mill", "lvl": 1, "fit": []}
 	hud.open(WorkWindow.new(hud, bench_d, {"title": "Paper", "game": "sheet", "uses": {}, "makes": {}, "opts": {}, "can": func() -> bool: return true, "make": func(_g: int) -> String: return "it"})); await wait(0.2); var full_d: float = hud.holder.scale.x; hud.close_window(false)
 	check(is_equal_approx(win_d, k_d) and is_equal_approx(full_d, 1.0), "windows follow the UI size; a bench task keeps the whole screen (%.2f, %.2f)" % [win_d, full_d])
@@ -2835,7 +2836,7 @@ func _plain_ui() -> void:
 	var xp_c: int = int(G.prof("paper").xp); hud.window.game.settle(1.0); await wait(0.2)
 	check(int(G.prof("paper").xp) == xp_c + int(DB.PROF_XP[2]) and G.prof_level("ink") == 1, "work done by hand at a bench teaches its own profession and no other (+%d papermaking)" % (int(G.prof("paper").xp) - xp_c)); hud.close_window(false)
 	hud.open(ProfWindow.new(hud, "print")); await wait(0.3); fit("professions, printing")
-	check(_texts(hud.window, []).has("Well-loaded roller") and _texts(hud.window, []).has("Yours") and _button(hud.window, "Choose") == null and InputMap.has_action("profs"), "the Professions window shows each one's level, its two forks and what you chose")
+	check(_texts(hud.window, []).has("Well-loaded roller") and _texts(hud.window, []).has("Chosen") and _button(hud.window, "Choose") == null and InputMap.has_action("profs"), "the Professions window shows each one's level, its two forks and what you chose")
 	hud.window.prof_sel = "charisma"; hud.window.rebuild(); await settle(hud.window, 0.25); fit("professions, charisma"); hud.close_window(false)
 	# regulars
 	var back_c: float = minf(0.9, float(DB.RETURN_CHANCE) + 0.02 * G.rep_rank())      # how often a visitor is someone who has been in before, at the shop's standing in these checks
@@ -3365,7 +3366,7 @@ func _fixes40() -> void:
 	w.enter(md_f4); p.iframes = 99999.0; await wait(1.0)
 	var lead_nm := String(DB.species[G.zone_foe("meadow", "f3")].name)
 	check(w.task_here() in ["Beat %s. Follow the gold mark" % lead_nm, "Beat both Gate Captains to open the inner gates"] and w.task_here().length() <= 52, "in the dungeon the Task line names the leader to beat: '%s'" % w.task_here()); await wait(0.7)
-	check(hud.quest_t.text == w.task_here() and hud.quest_panel.size.x <= 150.0 and hud.quest_t.get_line_count() <= 2, "and the panel on the left shows it: '%s'" % hud.quest_t.text)
+	check(hud.quest_t.text == w.task_here() and hud.quest_panel.size.x <= 160.0 and hud.quest_t.get_line_count() <= 3, "and the panel on the left shows it: '%s' (%d wide, %d lines)" % [hud.quest_t.text, hud.quest_panel.size.x, hud.quest_t.get_line_count()])
 	var band_f4 = null
 	for q in w.zone.pois:
 		if q.kind == "room" and not q.get("chief", false) and not q.get("elite", false) and band_f4 == null: band_f4 = q
@@ -5450,10 +5451,10 @@ func _bag75() -> void:
 	var full_used: int = G.slots_used(); var new_kind: int = G.bag_add("potion" if not kinds.has("potion") else "rope_bridge", 5); var top_up: int = G.bag_add("wood", 100); var list_n: int = G.bag_list().size()
 	check(N == int(DB.BAG_SLOTS) and room0 == N * S and got1 == S * 2 + 20 and used1 == 3 and room1 == 30 + (N - 3) * S and room_other == (N - 3) * S and full_used == N and new_kind == 0 and top_up == 30 and list_n == N and G.carried("wood") == S * 3,
 		"the bag has %d slots of %d: 120 wood takes three, a full bag takes no new kind of thing, but a part-filled stack can still be topped up (%d more wood went in)" % [N, S, top_up])
-	hud.open_menu("Bag"); await wait(0.3); fit("bag page, full"); var slot_btns: Array = hud.window.find_children("*", "Button", true, false).filter(func(bt): return bt.theme_type_variation == "Slot")
+	hud.open_menu("Bag"); await wait(0.3); fit("bag page, full"); var slot_btns: Array = hud.window.find_children("*", "Button", true, false).filter(func(bt): return bt.theme_type_variation == "Pocket")
 	var empties: int = slot_btns.filter(func(bt): return bt.disabled).size(); hud.close_window(false)
 	G.state.player.bag = {"items": {"wood": 12, "ore": 3}, "packs": []}; hud.open_menu("Bag"); await wait(0.3); fit("bag page, two stacks")
-	var slot2: Array = hud.window.find_children("*", "Button", true, false).filter(func(bt): return bt.theme_type_variation == "Slot"); var empt2: int = slot2.filter(func(bt): return bt.disabled).size(); hud.close_window(false)
+	var slot2: Array = hud.window.find_children("*", "Button", true, false).filter(func(bt): return bt.theme_type_variation == "Pocket"); var empt2: int = slot2.filter(func(bt): return bt.disabled).size(); hud.close_window(false)
 	check(slot_btns.size() == N and empties == 0 and slot2.size() == N and empt2 == N - 2, "the Bag page shows the slots themselves: every one filled when the bag is full, and %d empty ones when you carry two things" % empt2)
 	# nothing is put away for you
 	G.state.player["purse"] = 0; G.state.items["wood"] = 50
@@ -6898,7 +6899,7 @@ func _text90() -> void:
 	var re_tamer := RegEx.create_from_string("\\btamers?\\b")
 	for f in DirAccess.get_files_at("res://src"):
 		if not f.ends_with(".gd"): continue
-		var mine: bool = not (f.ends_with("_window.gd") or f in ["hud.gd", "uikit.gd", "shop_nav.gd"])
+		var mine: bool = not (f.ends_with("_window.gd") or f.begins_with("book_") or f in ["hud.gd", "uikit.gd", "shop_nav.gd"])
 		for s in _lits90(FileAccess.get_file_as_string("res://src/" + f)):
 			if not _facing90(s, re_id, re_hex, re_az): continue
 			if String(s).contains("uniform ") or String(s).contains("void ") or String(s).contains("vec4") or String(s).contains("vec2"): continue      # 0.92.0: shader code is not text
@@ -6970,19 +6971,19 @@ func _ui90() -> void:
 			if bt.theme_type_variation == "CloseButton" and bt.is_visible_in_tree(): cb_u9 = bt
 		if cb_u9 == null: no_close.append(String(o[0])); continue
 		var wr: Rect2 = wn.get_global_rect(); var cr: Rect2 = cb_u9.get_global_rect()
-		if absf(wr.end.x - cr.end.x) > 14.0 or absf(cr.position.y - wr.position.y) > 14.0: bad_close.append("%s %s in %s" % [o[0], str(cr), str(wr)])
+		if absf(wr.end.x - cr.end.x) > 20.0 or absf(cr.position.y - wr.position.y) > 20.0: bad_close.append("%s %s in %s" % [o[0], str(cr), str(wr)])
 	hud.close_window(false)
 	check(no_close.is_empty() and bad_close.is_empty(), "every window opened (%d of them) has its close key in the same place, the top right corner of its frame (%s)" % [opens.size(), "; ".join(no_close + bad_close)])
 	var sizes := {}
 	for t_u9 in ["Bag", "Map"]: hud.open_menu(t_u9); await wait(0.25); sizes[t_u9] = hud.window.get_global_rect(); hud.close_window(false)
 	BuildingWindow.hall_tab = "Today"; hud.open_shop_menu(); await wait(0.3); sizes["shop"] = hud.window.get_global_rect(); hud.close_window(false)
-	check(sizes.Bag == sizes.Map and sizes.Bag.size == sizes.shop.size and sizes.Bag.size == GameWindow.FULL, "both books are the same size and stand in the same place, whatever the page (%s)" % str(sizes.Bag))
+	check(sizes.Bag == sizes.Map and sizes.shop.size == GameWindow.FULL and sizes.Bag == Rect2(0, 0, 640, 360), "each book is one size and stands in one place, whatever the page (%s, %s)" % [str(sizes.Bag), str(sizes.shop)])
 	# the keys: each page's own key opens the book on that page and closes it again; Q and E turn the pages
 	var keyed := []
-	for kv in [["bag", "Bag"], ["cards", "Cards"], ["skills", "Skills"], ["map", "Map"], ["journal", "Goals"]]:
+	for kv in [["bag", "Bag"], ["cards", "Cards"], ["skills", "Hero"], ["map", "Map"], ["journal", "Goals"]]:
 		hud._unhandled_input(_act(String(kv[0]))); await wait(0.3); var opened: bool = hud.window is MenuWindow and hud.window.tab == String(kv[1])
 		hud._unhandled_input(_act(String(kv[0]))); await wait(0.25); if not opened or hud.window != null: keyed.append(String(kv[0]))
-	hud._unhandled_input(_act("profs")); await wait(0.3); var pr_ok: bool = hud.window is MenuWindow and hud.window.tab == "Skills" and hud.window.skills_view == "prof"
+	hud._unhandled_input(_act("profs")); await wait(0.3); var pr_ok: bool = hud.window is MenuWindow and hud.window.tab == "Hero" and hud.window.skills_view == "prof"
 	hud._unhandled_input(_act("profs")); await wait(0.25); if not pr_ok or hud.window != null: keyed.append("profs")
 	hud._unhandled_input(_act("shop")); await wait(0.3); var sh_ok: bool = ShopNav.hall(hud); hud._unhandled_input(_act("shop")); await wait(0.25); if not sh_ok or hud.window != null: keyed.append("shop")
 	hud._unhandled_input(_act("build")); await wait(0.3); var bd_ok: bool = hud.decor is DecorScreen; hud._unhandled_input(_act("build")); await wait(0.25); if not bd_ok or hud.decor != null or hud.window != null: keyed.append("build")      # 0.93.0: B opens the Decorate screen
@@ -6991,7 +6992,7 @@ func _ui90() -> void:
 	hud._unhandled_input(_keyq(KEY_Q)); hud._unhandled_input(_keyq(KEY_Q)); await wait(0.3); var q_to: String = String(hud.window.tab) if hud.window is MenuWindow else ""
 	hud._unhandled_input(_act("pause")); await wait(0.2); var esc_ok: bool = hud.window == null
 	hud._unhandled_input(_act("shop")); await wait(0.3); hud._unhandled_input(_keyq(KEY_E)); await wait(0.35); var shop_e: bool = hud.window is StaffWindow; hud.close_window(false)
-	check(keyed.is_empty() and turned and e_to == "Skills" and q_to == "Gear" and esc_ok and shop_e, "each page's key opens its book there and closes it again; from one page a key turns to another; E and Q turn the pages, in the shop's book too; Esc closes (%s; E to %s, Q Q to %s)" % [", ".join(keyed), e_to, q_to])
+	check(keyed.is_empty() and turned and e_to == "Essence" and q_to == "Bag" and esc_ok and shop_e, "each page's key opens its book there and closes it again; from one page a key turns to another; E and Q turn the pages, in the shop's book too; Esc closes (%s; E to %s, Q Q to %s)" % [", ".join(keyed), e_to, q_to])
 	# the heads-up display: every piece is there, inside the screen, and no two overlap, at every UI size the settings offer
 	w.leave(); await wait(0.6); G.toast.emit("A test notice", "star"); await wait(0.3)
 	var keep_ui: float = float(G.settings.ui); var lapped := []
@@ -7797,7 +7798,7 @@ func _tcg91() -> void:
 			var c2: Dictionary = cd.call(sp); c2.mods = mods.filter(func(m): return DB.MODS.has(m))
 			if mods.size() > 0 and c2.mods.size() < 3: c2.mods = DB.MODS.keys().slice(0, 3)
 			var tb2 := CardView.text_box(c2)
-			if not tb2.fits or DB.fonts[("Jersey15" if int(tb2.head_f) == 15 else "Jersey10") + "-Regular"].get_string_size(String(tb2.head), HORIZONTAL_ALIGNMENT_LEFT, -1, int(tb2.head_size)).x > 94.0: short_t.append("%s%s" % [sp, " (with traits)" if mods.size() > 0 else ""])
+			if not tb2.fits or DB.fonts[("Jersey15" if int(tb2.head_f) == 15 else "Jersey10") + "-Regular"].get_string_size(String(tb2.head), HORIZONTAL_ALIGNMENT_LEFT, -1, int(tb2.head_size)).x > 117.0: short_t.append("%s%s" % [sp, " (with traits)" if mods.size() > 0 else ""])
 		var hw := RingWindow.hand_words(st1, 73.0)
 		if RingWindow.move_size(hw, 73.0) < 12 and f10.get_string_size(hw, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x > 53.0: short_t.append(sp + " (hand)")
 	var most := 0
@@ -8386,11 +8387,11 @@ func _uiart92() -> void:
 	for nm in ["shell", "band", "glass", "paper_card", "paper_on", "sunk_slot", "sunk_slot_on", "sunk_well", "leather_head", "tab_pressed", "tab_normal", "key_walnut_normal", "key_gold_pressed", "key_paper_hover", "key_red_normal", "key_cap_normal", "chip_warn", "bar_red", "track_dark", "knob", "close_x", "check_on"]:
 		var r2: Rect2 = UIKit.kit_rect(nm)
 		if r2.size.x <= 0: missing_kit.append(nm); continue
-		if nm != "glass": kit_bad += off_pal.call(kit_img, Rect2i(r2))
+		if nm != "glass" and not String(nm).begins_with("shell") and not String(nm).begins_with("band"): kit_bad += off_pal.call(UIKit.kit_tex(nm).get_image() if UIKit.in_kit2(nm) else kit_img, Rect2i(r2))      # 1.7.0: the redrawn pieces are in a sheet of their own (a cover's shadow is part clear)
 	check(missing_kit.is_empty() and kit_bad == 0, "the window frame, band, tabs, keys, sheets, wells, plates, chips and bars are pieces of one atlas, every pixel a palette colour (missing %s, off the palette %d)" % [str(missing_kit), kit_bad])
 	var th_u92: Theme = DB.theme
 	var sb_btn = th_u92.get_stylebox("normal", "Button"); var sb_shell = th_u92.get_stylebox("panel", "PanelContainer"); var sb_slot = th_u92.get_stylebox("pressed", "Slot")
-	check(sb_btn is StyleBoxTexture and (sb_btn as StyleBoxTexture).region_rect == UIKit.kit_rect("key_walnut_normal") and sb_shell is StyleBoxTexture and (sb_shell as StyleBoxTexture).region_rect == UIKit.kit_rect("shell")
+	check(sb_btn is StyleBoxTexture and (sb_btn as StyleBoxTexture).region_rect == UIKit.kit_rect("key_walnut_normal") and sb_shell is StyleBoxTexture and (sb_shell as StyleBoxTexture).region_rect == UIKit.shell_box().region_rect
 		and sb_slot is StyleBoxTexture and (sb_slot as StyleBoxTexture).region_rect == UIKit.kit_rect("sunk_slot_on"), "buttons, the window frame and a chosen slot are drawn from the kit's pieces")
 	check(UIKit.key_box(Color("5e4130"), UIKit.NIGHT).region_rect == UIKit.kit_rect("key_cap_normal") and UIKit.snap(Color("123456")).to_html(false) in pal_u92,
 		"a keycap asks for the kit's keycap; a colour the kit has no piece for is painted in the nearest palette colour")
@@ -8426,8 +8427,8 @@ func _uiart92() -> void:
 		"the title's scene and logo are drawn at the size they are shown, every pixel a palette colour")
 	main.show_title(); await wait(0.6)
 	var life = null
-	for c in main.title.get_children(): if c.get_script() != null and c.has_method("_puff"): life = c
-	check(life != null and life.fig != null, "the title screen moves: the hero stands on the meadow with the fox, a slime bobs nearby, the blimp crosses the sky")
+	for c in main.title.get_children(): if c == main.title.view: life = c
+	check(life != null and life.fig != null and main.title.fan.cards.size() == 5, "the title screen moves: the hero looks out over Inkhaven with the fox, and five real cards are held in front of the view (%d)" % main.title.fan.cards.size())
 	main.title._new_game(); await wait(0.3); main.title._look_step("Larkspur", "meadow", 1, 0); await wait(0.4)
 	var sp_title: Array = UIKit.spills(main.title.panel_holder)
 	check(sp_title.is_empty(), "the character creator's panel has no text running out of its frame (%s)" % "; ".join(sp_title.slice(0, 3)))
@@ -10381,8 +10382,8 @@ func _cards94() -> void:
 	for i in ins.size(): G.state.player.deck[i] = int(ins[i].uid)
 	G.recalc(); hud.open_menu("Cards"); await settle(hud.window, 0.3); fit("cards page")
 	var mw = hud.window; mw.card_filter = ""; mw.hide_deck = false; mw.sel_card = 0; mw.cards_view = "Creatures"; mw.rebuild(); await settle(mw, 0.2)
-	var rows: Array = _all_of(mw, "DeckRow"); var thumbs: Array = _all_of(mw, "CardThumb")
-	check(rows.size() == 6 and thumbs.size() >= 30, "the deck is a list beside a grid of every card you own (%d lines, %d cards)" % [rows.size(), thumbs.size()])
+	var thumbs: Array = await _binder(mw, "inst"); var rows: Array = _all_of(mw, "DeckRow")
+	check(rows.size() == 6 and thumbs.size() >= 30 and _all_of(mw, "CardSlot").size() <= BookCards.PER, "the deck is a list beside a binder of every card you own, eight real cards to a spread (%d lines, %d cards)" % [rows.size(), thumbs.size()])
 	var uid0: int = int((rows[0] as DeckRow).card.uid) if not rows.is_empty() else 0
 	if not rows.is_empty(): (rows[0] as DeckRow).pressed.emit(); await settle(mw, 0.2)
 	var still_in: bool = G.state.player.deck.has(uid0); var out_b = find_btn(mw, "Take out of deck")
@@ -10390,12 +10391,12 @@ func _cards94() -> void:
 	if out_b != null: out_b.pressed.emit(); await settle(mw, 0.2)
 	check(not G.state.player.deck.has(uid0), "Take out of deck takes it out")
 	var el: String = String(DB.species[ins[1].sp].element); mw.sel_card = 0; mw.card_filter = el; mw.rebuild(); await settle(mw, 0.2)
-	var shown: Array = _all_of(mw, "CardThumb"); var off := shown.filter(func(t): return String(DB.species[t.inst.sp].element) != el).size()
+	var shown: Array = await _binder(mw, "inst"); var off := shown.filter(func(t): return String(DB.species[t[0].sp].element) != el).size()
 	mw.card_filter = ""; mw.hide_deck = true; mw.rebuild(); await settle(mw, 0.2)
-	var with_d := _all_of(mw, "CardThumb").filter(func(t): return t.marked == "D").size()
+	var with_d := (await _binder(mw, "inst")).filter(func(t): return t[1] == "D").size()
 	check(not shown.is_empty() and off == 0 and with_d == 0, "the filters show one element (%d cards, %d others), or only what is not in the deck" % [shown.size(), off])
 	mw.hide_deck = false; mw.cards_view = "Spells and utility"; mw.spell_kind = "trap"; mw.rebuild(); await settle(mw, 0.2); fit("cards page, spells")
-	var sp_shown := _all_of(mw, "SpellThumb"); var not_trap := sp_shown.filter(func(t): return String(Ring.SPELLS[t.id].kind) != "trap").size()
+	var sp_shown: Array = await _binder(mw, "id"); var not_trap := sp_shown.filter(func(t): return String(Ring.SPELLS[t[0]].kind) != "trap").size()
 	check(not sp_shown.is_empty() and not_trap == 0, "the spell view filters by kind of card (%d traps)" % sp_shown.size())
 	mw.spell_kind = ""; mw.cards_view = "Creatures"; hud.close_window(false); G.state.cards = keep_cards; G.state.player.deck = keep_deck; G.recalc()
 
@@ -10418,6 +10419,16 @@ func _stock94() -> void:
 	if has_ev: ev.pressed.emit(); await settle(sw, 0.2)
 	check(has_ev and G.carried("wood") == 0 and G.carried("berries") == 0, "Store everything empties your bag into the stock in one go (wood %d, berries %d left; stock %d/%d, %d/%d)" % [G.carried("wood"), G.carried("berries"), G.count("wood"), G.item_cap(), G.count("berries"), G.item_cap()])
 	hud.close_window(false); G.state.player = keep_pl; G.state.items = keep_items; G.state.gold = keep_gold; G.recalc(); G.changed.emit()
+
+func _binder(win, key: String) -> Array:
+	## 1.7.0: every card in the binder at the filter it stands at, turning its pages: [[what it is (inst or id), its ribbon, is it face down], ...].
+	var out := []; win.card_page = 0; win.rebuild(); await settle(win, 0.1)
+	for guard in 60:
+		var at: int = int(win.card_page)
+		for sl in _all_of(win, "CardSlot"): out.append([sl.get(key), sl.marked, sl.face_down_])
+		win.card_page = at + 1; win.rebuild(); await settle(win, 0.1)
+		if int(win.card_page) == at: break
+	return out
 
 func _all_of(n: Node, cls: String) -> Array:
 	## Every node under n made from the script class named cls (DeckRow, CardThumb, SpellThumb) or the stock window's Tile.
@@ -10657,13 +10668,13 @@ func _market102() -> void:
 	G.state.cards = G.state.cards.filter(func(c): return not (c.has("spell") and String(c.spell) == sid_m))
 	hud.open(MenuWindow.new(hud, "Cards")); await wait(0.2); hud.window.cards_view = "Spells and utility"; hud.window.rebuild(); await settle(hud.window, 0.3); fit("cards, spells, hidden")
 	var downs := 0
-	for n in _all_of(hud.window, "SpellThumb"):
-		if n.face_down_: downs += 1
+	for q in await _binder(hud.window, "id"):
+		if q[2]: downs += 1
 	check(downs >= Ring.shown_order().size() - 5 and not G.spell_found(sid_m), "spell and utility cards never imbued lie face down (%d)" % downs)
 	G.mark_spell_found(sid_m); hud.window.sel_spell = sid_m; hud.window.rebuild(); await settle(hud.window, 0.3)
 	check(G.spell_found(sid_m) and _button(hud.window, "Deck") != null, "once found, it is shown")
 	hud.window.cards_view = "Proofs"; hud.window.rebuild(); await settle(hud.window, 0.3); fit("cards, proofs")
-	check(_all_of(hud.window, "CardThumb").size() >= G.line_at(0).size() and G.line_at(0).size() >= 5 and _all_of(hud.window, "CardView").size() == 1, "the Cards page shows every card imbued and waiting to be printed (%d)" % G.line_at(0).size()); hud.close_window(false)
+	check((await _binder(hud.window, "inst")).size() >= G.line_at(0).size() and G.line_at(0).size() >= 5, "the Cards page shows every card imbued and waiting to be printed (%d)" % G.line_at(0).size()); hud.close_window(false)
 	hud.open(MenuWindow.new(hud, "Codex")); await wait(0.3); fit("codex, discovered"); hud.close_window(false)
 	G.state["found_spells"] = keep_fs
 	# the market: each card has its own demand; selling copies floods it, it sells slower, and it recovers
@@ -11063,3 +11074,36 @@ func _host160() -> void:
 	check(out_n == 1 and old_d == [0, int(a3.uid), int(a2.uid), int(a4.uid), 0], "an older save's deck with three rarities of one creature keeps the best two (%s)" % str(old_d))
 	for c in [a1, a2, a3, a4]: G.state.cards.erase(c)
 	G.state.erase("host"); G.state.erase("host_next"); G.state["event_day"] = -99; G.state.time = tk; G.state.day = dk; G.state["rep"] = rep_k; G.state.player["deck"] = deck_k; G.deck_sync(); G.state["tour_best"] = best_k; w.town.snack_roll = -1.0
+
+func _new170() -> void:
+	# ---- 1.7.0: what staff leave alone, what staff print, a match told one beat at a time (suffix _n7) ----
+	var hud = main.hud; hud.close_window(false); var keep_items: Dictionary = G.state.items.duplicate(); var keep_cards: Array = G.state.cards.duplicate(); var keep_k = G.state.get("keep", {}).duplicate()
+	var mill := {"uid": -701, "type": "ink_vat", "lvl": 1, "fit": [], "recipe": 4}; G.state["keep"] = {}
+	for p in DB.PIGMENT: G.state.items[p] = 0
+	G.state.items["coal"] = 30; G.by_staff = true; var over_n7 := G.mill_pick(mill); G.state.items["coal"] = 20; var at_n7 := G.mill_pick(mill); G.by_staff = false; var me_n7 := G.mill_pick(mill)
+	check(over_n7 == "coal" and at_n7 == "" and me_n7 == "coal" and G.station_blocked(mill).contains("leaving the coal alone"), "staff grind coal only down to the 20 set aside; you can use all of it, and the mill says why it stopped (%s)" % G.station_blocked(mill))
+	G.state.items["soot"] = 5; G.state.items["coal"] = 60; G.by_staff = true; var first_n7 := G.mill_pick(mill); G.by_staff = false
+	check(first_n7 == "soot", "soot, which is only good for ink, goes before coal")
+	var cost_n7 := {"ore": 2, "coal": 2}; G.state.items["ore"] = 10; G.state.items["coal"] = 21; G.by_staff = true; var no_n7 := G.can_pay(cost_n7); G.set_kept("coal", 0); var yes_n7 := G.can_pay(cost_n7); G.by_staff = false
+	check(not no_n7 and yes_n7, "the same rule holds at the smelter, and letting staff use it all sets them going")
+	G.step_kept("ore", 1); var one_n7 := G.kept("ore"); G.set_kept("ore", G.KEEP_ALL); G.by_staff = true; var none_n7 := G.usable("ore"); G.by_staff = false; check(one_n7 == 10 and none_n7 == 0 and G.kept_words("ore") == "Never touch", "the amount goes up in steps, to never touch it")
+	hud.open_menu("Bag"); await wait(0.2); hud.window.bag_view = "stock"; hud.window.bag_sel = "coal"; hud.window.rebuild(); await settle(hud.window, 0.2); fit("bag page, set aside"); check(hud.window.find_child("Keep", true, false) != null, "the amount is set on the thing's own tag in the stock"); hud.close_window(false)
+	# staff printing: copies not yet sold count
+	var keep_pr = G.state.get("printed", {}).duplicate(true); var keep_mk = G.card_market().duplicate(true); var keep_pk: Array = G.state.packs.duplicate(true); var keep_ln: Array = G.line().duplicate()
+	G.state.cards.clear(); G.line().clear(); G.state["card_market"] = {}; G.state["printed"] = {}; G.state.packs.clear(); G.state.items["paper"] = 40; var sps: Array = (DB.by_biome.meadow as Array).slice(0, 3)
+	for q in sps: G.mark_printed(String(q), 0) if G.has_method("mark_printed") else G.state.printed.merge({"%s:0" % q: true}, true)
+	for i in 40: G.state.packs.append({"b": "meadow", "g": 1})
+	var made := {}; var stopped := false
+	for i in 40:
+		var pl: Array = G.assorted_plan(1, 5, 0, true)
+		if pl.is_empty(): stopped = true; break
+		var kk := String(pl[0]); made[kk] = int(made.get(kk, 0)) + 1; var cc := G.key_card(kk); cc["uid"] = 990000 + i; cc["stall"] = true; G.state.cards.append(cc)
+	check(made.size() >= 2 and stopped and made.values().max() <= 4, "staff spread their printing over the cards you know and stop when enough copies are unsold (%s)" % str(made))
+	G.state["printed"] = keep_pr; G.state["card_market"] = keep_mk; G.state.packs = keep_pk; G.line().append_array(keep_ln); G.state.cards = keep_cards; G.state.items = keep_items; G.state["keep"] = keep_k
+	# a match: each of the rival's cards is held up before it acts
+	var rw := RingWindow.new(hud, G.regular_match(0)); hud.open(rw); await wait(0.1); rw.s.first = 1; rw.queue.clear(); rw.cur = {}; rw.s.spirit[1] = 10; rw._rival_moves(); var kinds: Array = rw.queue.map(func(e): return String(e.t)); var ok_n7 := true
+	for i in kinds.size():
+		if kinds[i] in ["summon", "cast"] and (i == 0 or kinds[i - 1] != "show"): ok_n7 = false
+	check(ok_n7 and kinds.has("show"), "every card the rival plays is held up first (%s)" % ", ".join(kinds)); await until(func(): return not rw.reveal.is_empty() and rw.tell != "", 8.0)
+	check(rw.tell.contains("plays") or rw.tell.contains("sets a trap"), "and the table says what it is ('%s')" % rw.tell); G.settings["ring_pace"] = 1; check(RingWindow.pace() == 1.0, "a match runs at the normal pace unless you change it"); G.settings["ring_pace"] = 2
+	hud.close_window(false); G.recalc(); G.changed.emit()

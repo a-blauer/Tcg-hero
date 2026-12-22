@@ -1307,7 +1307,7 @@ func _case() -> void:
 		"Most valuable": spare.sort_custom(func(x, y): return G.card_value(x) > G.card_value(y))
 		"Cheapest": spare.sort_custom(func(x, y): return G.card_value(x) < G.card_value(y))
 		"By zone": spare.sort_custom(func(x, y): return String(DB.species[x.sp].biome) < String(DB.species[y.sp].biome) if DB.species[x.sp].biome != DB.species[y.sp].biome else G.card_value(x) > G.card_value(y))
-	right.add_child(UIKit.section("Commons and Uncommons" if book else "Your binder", UIKit.label("%d free to sell" % n_all, "Soft")))
+	right.add_child(UIKit.section("Commons and Uncommons" if book else "Your binder", UIKit.label(("%d free" if book else "%d free to sell") % n_all, "Soft")))
 	var fr := UIKit.hbox(3); right.add_child(fr)
 	for f in CASE_FILTERS:
 		var fb := UIKit.button(f, func(): case_filter = f; rebuild(), "Pill"); fb.toggle_mode = true; fb.set_pressed_no_signal(case_filter == f); fr.add_child(fb)

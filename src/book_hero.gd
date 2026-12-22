@@ -106,7 +106,8 @@ static func _tile(win, id: String, at: Vector2, w := 71.0) -> void:
 	var pp := _pips(r, slim); pp.position = Vector2(34 if slim else 37, 5 if slim else 8); bt.add_child(pp)
 	if r == 0 and slim and G.can_learn(id) == "": var dt := TextureRect.new(); dt.texture = UIKit.kit("dot"); dt.mouse_filter = Control.MOUSE_FILTER_IGNORE; bt.add_child(dt); dt.position = Vector2(-3, -3)      # no room for the word: a round of wax
 	elif r == 0:
-		var ready: bool = G.can_learn(id) == ""; var lk := UIKit.label("Learn" if ready else ("Level %d" % int(d.lvl) if int(G.state.player.level) < int(d.lvl) else ""), "Warn" if ready else "Caption"); lk.add_theme_font_size_override("font_size", 11); lk.mouse_filter = Control.MOUSE_FILTER_IGNORE; bt.add_child(lk); lk.position = Vector2(35, 17); lk.size = Vector2(35, 13)
+		var ready: bool = G.can_learn(id) == ""; var lk := UIKit.label("Learn" if ready else ("Level %d" % int(d.lvl) if int(G.state.player.level) < int(d.lvl) else ""), "Warn" if ready else "Caption"); lk.add_theme_font_size_override("font_size", 11); lk.mouse_filter = Control.MOUSE_FILTER_IGNORE; bt.add_child(lk); lk.position = Vector2(0, 18) if slim else Vector2(37, 17); lk.size = Vector2(w, 13) if slim else Vector2(w - 38.0, 13)
+		if slim: lk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; lk.theme_type_variation = "LightStrong"; lk.add_theme_constant_override("outline_size", 4); lk.add_theme_color_override("font_outline_color", UIKit.NIGHT)
 	var nm := UIKit.label(String(d.name), "Strong" if r > 0 else "Soft"); nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; nm.mouse_filter = Control.MOUSE_FILTER_IGNORE; bt.add_child(nm); _fit(nm, w - 5.0); nm.position = Vector2(1, 31); nm.size = Vector2(w - 2.0, 14)
 
 static func _reading(win, id: String) -> void:
