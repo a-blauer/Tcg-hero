@@ -126,7 +126,7 @@ func _ready() -> void:
 		var bk := BossBook.by_tag(String(inst.get("tag", "")))
 		if bk != "":                                                    # 1.7.0: the thirty-six: their health and their blows go by their rank and their zone's level, not by the creature they are drawn from
 			var zk := String(BossBook.page(bk).zone); var rk := int(BossBook.page(bk).rank) - 1; var zl2: int = G.level_of(zk)
-			max_hp = float(DB.BOSS_HP) * float(BossBook.HEALTH[rk]) * (1.0 + 0.45 * (zl2 - 1)) * G.challenge_hp() * float(DB.DEPTH_HP.get(zk, 1.0)); hp = max_hp; atk = float(DB.BOSS_ATK) * float(BossBook.BLOWS[rk]) * (1.0 + 0.32 * (zl2 - 1)) * G.challenge_atk(); aggro = false
+			max_hp = float(DB.BOSS_HP) * float(BossBook.HEALTH[rk]) * (1.0 + 0.45 * (zl2 - 1)) * G.challenge_hp() * float(DB.DEPTH_HP.get(zk, 1.0)); hp = max_hp; radius = [11.0, 19.0, radius][rk]; atk = float(DB.BOSS_ATK) * float(BossBook.BLOWS[rk]) * (1.0 + 0.32 * (zl2 - 1)) * G.challenge_atk(); aggro = false
 		elif String(inst.get("tag", "")).begins_with("isle_"):          # an island's boss is ten enemies' worth of health and hits twice as hard as they do: the danger is in what it does, not in how long it takes
 			var il: int = G.level_of(String(inst.tag).substr(5))
 			max_hp = float(DB.BOSS_HP) * (1.0 + 0.45 * (il - 1)) * G.challenge_hp() * float(DB.DEPTH_HP.get(String(inst.tag).substr(5), 1.0)); hp = max_hp; atk = float(DB.BOSS_ATK) * (1.0 + 0.32 * (il - 1)) * G.challenge_atk()      # and it keeps pace with its zone's enemies

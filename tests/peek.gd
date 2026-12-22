@@ -795,6 +795,7 @@ func _ready() -> void:
 		w.creatures.clear(); var bs = w.spawn_creature(G.make_inst("boss_king_slime", 5, 1.0), p.position + Vector2(-90, -20)); await wait(0.4); bs.set_physics_process(false); bs._frame(7); await wait(0.2); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/e6.png" % F)
 		print("FOES done")
 	if only_has("rings171"):                                            # 1.7.0: the ground of all thirty-six fights, drawn in letters: # is something in the way inside the ring
+		w.leave(); w.arrive("meadow"); w.cam.position_smoothing_enabled = false
 		for id in BossBook.ALL:
 			var t: Vector2i = w.boss_spot(String(id)); if t.x < 0 or (int(String(id).get_slice("_", 1)) == 3 and G.has_dungeon(String(id).get_slice("_", 0))): continue
 			var rx := int(float(BossBook.ALL[id].get("rx", 200.0)) / 16.0) + 1; var ry := int(float(BossBook.ALL[id].get("ry", 136.0)) / 16.0) + 1; p.position = Vector2(t) * 16.0; w._limits(); w._update_chunks(true); await wait(0.3); var bad := 0; var rows := []

@@ -83,6 +83,14 @@ var placed := {}                # tile index -> prop id, set down by hand
 var cleared := {}               # 2 x 2 cell -> true: nothing grows here by chance
 var rings: Array = []            # 1.7.0: the floors bosses fight on: [middle, half its width, half its height, ground], in tiles. Nothing is set down on them and no water runs through
 func on_ring(t: Vector2i, k := 1.0) -> bool: return rings.any(func(r): return (Vector2(t - (r[0] as Vector2i)) / Vector2(float(r[1]), float(r[2]))).length() < k)
+func _lair_floors() -> void:
+	## A road stops at a lair's edge: its floor is laid over the end of it.
+	for r in rings:
+		if r.size() <= 4: continue
+		var c: Vector2i = r[0]; var box := Rect2(Vector2(c) - Vector2(float(r[1]), float(r[2])), Vector2(float(r[1]), float(r[2])) * 2.0)
+		for key in plan_stamps:
+			for st in plan_stamps[key]:
+				if String(st.g) == "road" and not st.has("cut_c") and box.intersects(Rect2(st.x0, st.y0, st.x1 - st.x0 + 1, st.y1 - st.y0 + 1)): st["cut_c"] = c; st["cut_r"] = Vector2(float(r[1]) - 0.6, float(r[2]) - 0.6)
 func _dry_rings() -> void:
 	for r in rings:
 		var c: Vector2i = r[0]; var wet := false
@@ -460,7 +468,7 @@ func generate(seed_: int) -> void:
 	ZonePlan.dress(self, 0)                                         # and the country round each heart, for the zones that have been built out by hand
 	_dry_rings()                                                    # 1.7.0: no river laid since runs over a floor that is fought on
 	ZonePlan.more_stations(self)                                    # 1.5.0: each zone's other two stations, now its water and rock are known
-	RoadNet.lay(self)                                               # 0.88.0: then every road off the main one, to what is worth a road, before anything is set down beside them
+	RoadNet.lay(self); _lair_floors()                               # 0.88.0: then every road off the main one, to what is worth a road, before anything is set down beside them
 	for b in DB.BIOMES: IslePlan.lay(self, b, 1)
 	ZonePlan.dress(self, 1)
 	# what is hidden about each zone
@@ -1372,6 +1380,7 @@ func plan_clear(c: Vector2i, rx: int, ry: int) -> void:
 func _plan_in(st: Dictionary, x: int, y: int) -> bool:
 	## Whether a tile falls inside one laid shape. The edges wander a little, so nothing looks ruled.
 	if x < st.x0 or x > st.x1 or y < st.y0 or y > st.y1: return false
+	if st.has("cut_c") and (Vector2(x - st.cut_c.x, y - st.cut_c.y) / (st.cut_r as Vector2)).length() < 1.0: return false      # 1.7.0: a road stops at a lair
 	if st.k == 2: return (st.m as PackedByteArray)[(y - int(st.y0)) * int(st.w) + (x - int(st.x0))] != 0      # 0.98.0: a drawn map, tile by tile
 	if st.k == 0:
 		var ex: float = (x - st.cx) / st.rx; var ey: float = (y - st.cy) / st.ry
@@ -2404,6 +2413,7 @@ func spawn_spar(pos: Vector2) -> void:
 func spawn_boss(sp: String, lvl: int, pos: Vector2, tag: String) -> Creature:
 	var inst := {"sp": sp, "v": max(2, G.roll_variant(4.0)), "mods": ["elder"] if DB.species[sp].boss else ["giant", "elder"], "lvl": lvl, "boss": true, "tag": tag}
 	if tag.begins_with("isle_"): inst["look"] = 0
+	if tag.begins_with("beast_") and ResourceLoader.exists("res://assets/creatures/beasts/%s.png" % tag.trim_prefix("beast_")): inst["art"] = "beasts/" + tag.trim_prefix("beast_")      # 1.7.0: each great beast its own drawing
 	boss = spawn_creature(inst, pos); give_fight(boss, pos); Sfx.play("boom", 0.8); shake = 4.0; return boss
 func give_fight(who: Creature, at: Vector2) -> void:
 	## 1.7.0: one of the thirty-six (BossBook) fights by a script of its own, on the ground round this spot.
