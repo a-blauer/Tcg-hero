@@ -159,9 +159,9 @@ class Briarback extends BossFight:
 			if not things("war_drum").is_empty(): call_in(G.zone_foe("forest", "f1"), 1 if phase == 1 else 2, 3)
 	func roused(_ph: int) -> void: at(1.4, func(): if things("war_drum").is_empty(): drums())
 	func next() -> void:
-		match turn(["whirl", "leap", "hedge", "whirl", "leap"] if phase == 1 else ["leap", "whirl", "hedge", "leap", "hedge"]):
+		match turn(["whirl", "leap", "hedge", "whirl", "leap"] if phase == 1 else ["leap", "whirl", "hedge", "whirl"]):
 			"whirl": whirl()
-			"leap": leaps(1 if phase == 1 else 3)
+			"leap": leaps(1 if phase == 1 else 2)
 			_: hedge()
 	func whirl() -> void:                                            # three turns of the axe, each a step nearer: keep backing off, then go in
 		start("whirl"); wind(0.8)
@@ -171,7 +171,7 @@ class Briarback extends BossFight:
 	func leaps(n: int) -> void:
 		start("leap"); wind(0.7)
 		for i in n: at(0.7 + i * 1.2, func(): var q := yp(0.35); mark(q, 38.0, 0.9, 1.3, {"push": 240.0}); hop(q, 0.9, 44.0, func(): thorns(c.position, i == n - 1)))
-		end(0.7 + n * 1.2 + 0.1, 1.7)
+		end(0.7 + n * 1.2 + 0.1, 1.7 if n == 1 else 2.4)
 	func thorns(p: Vector2, last_one: bool) -> void:
 		pool(p, 26.0, 6.0, "bramble", 0.25, 0.8)
 		if last_one: surge(p, 110.0, 180.0, 0.7, "earth")

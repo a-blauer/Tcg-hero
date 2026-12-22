@@ -101,7 +101,7 @@ class TideMother extends BossFight:
 class Murkwell extends BossFight:
 	## A witch and her cauldron. It fills as the fight goes on; if it boils over the whole yard is poisoned. Break it first, best while she stirs it.
 	var brew := 0.0
-	func setup() -> void: stand = 88.0; brew = 0.0; pot()
+	func setup() -> void: stand = 72.0; brew = 0.0; pot()
 	func pot() -> void: thing("cauldron", rim(randf() * TAU, 0.45), 0.075, func(): spill())
 	func spill() -> void:
 		if over or not on: return
@@ -117,7 +117,7 @@ class Murkwell extends BossFight:
 			if brew > 18.0 and not busy: boil()
 		elif brew > 5.0 and not busy: brew = 0.0; pot()
 	func next() -> void:
-		match turn(["flasks", "hex", "stir", "swap", "flasks"] if phase == 1 else ["frogs", "flasks", "swap", "stir", "hex", "flasks"]):
+		match turn(["flasks", "hex", "stir", "swap", "flasks"] if phase == 1 else ["frogs", "flasks", "stir", "swap", "flasks", "hex"]):
 			"hex": hex()
 			"stir": stir()
 			"swap": swap()
@@ -125,10 +125,10 @@ class Murkwell extends BossFight:
 			_: flasks()
 	func flasks() -> void:                                           # three flasks: one burns, one freezes, one makes a mire
 		start("flasks"); wind(0.6)
-		for i in 3 if phase == 1 else 5: at(0.55 + i * 0.4, func(): c.strike_t = 0.2; var look: String = ["fire", "frost", "bog"][i % 3]; mark(yp(0.45), 25.0, 0.85, 0.9, {"el": ["fire", "frost", "nature"][i % 3], "cb": func(e): pool(e.pos, 24.0, 6.0, look, 0.3 if look != "frost" else 0.0, 1.2 if look != "fire" else 0.0)}))
-		end(2.6 if phase == 1 else 3.4, 1.0)
+		for i in 3 if phase == 1 else 4: at(0.55 + i * 0.4, func(): c.strike_t = 0.2; var look: String = ["fire", "frost", "bog"][i % 3]; mark(yp(0.45), 25.0, 0.85, 0.9, {"el": ["fire", "frost", "nature"][i % 3], "cb": func(e): pool(e.pos, 24.0, 6.0, look, 0.3 if look != "frost" else 0.0, 1.2 if look != "fire" else 0.0)}))
+		end(2.6 if phase == 1 else 3.0, 1.7)
 	func hex() -> void:                                              # a hex closes in rings round you: be inside the last or outside the first
-		start("hex"); wind(0.8); at(0.4, func(): var q := yp(); for i in 3: band(q, 84.0 - i * 28.0, 112.0 - i * 28.0, 0.9, 0.9, {"wait": i * 0.55, "slow": 2.0, "el": "shadow"})); end(3.0, 1.2)
+		start("hex"); wind(0.8); at(0.4, func(): var q := yp(); for i in 3: band(q, 84.0 - i * 28.0, 112.0 - i * 28.0, 0.9, 0.9, {"wait": i * 0.55, "slow": 2.0, "el": "shadow"})); end(3.0, 1.8)
 	func stir() -> void:                                             # she goes to her pot and stirs: it fills faster, and she is not looking
 		start("stir")
 		if things("cauldron").is_empty(): busy = false; flasks(); return

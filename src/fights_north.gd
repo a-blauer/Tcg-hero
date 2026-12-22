@@ -39,14 +39,14 @@ class SlagGolem extends BossFight:
 				return
 	func next() -> void:
 		if tubs.is_empty() and cracked <= 0.0: fill()
-		match turn(["fist", "walk", "lob", "walk", "slam"] if phase == 1 else ["walk", "slam", "vents", "walk", "lob", "fist"]):
+		match turn(["fist", "walk", "lob", "slam"] if phase == 1 else ["walk", "slam", "vents", "lob", "fist"]):
 			"walk": walk_on()
 			"lob": lob()
 			"slam": slam()
 			"vents": vents()
 			_: fist()
 	func walk_on() -> void:                                          # it comes straight at you, slow, and does not look where it treads
-		start("walk"); at(0.0, func(): c.state = c.S_CHASE); busy = true; for i in 5: at(i * 0.62, func(): run(toward(), 38.0, 90.0 if phase == 1 else 108.0, 0.6, func(): w.shake = 2.0; if phase > 1: pool(c.position, 14.0, 3.5, "fire", 0.4, 0.0))); end(3.4, 0.6)
+		start("walk"); at(0.0, func(): c.state = c.S_CHASE); busy = true; for i in 5: at(i * 0.62, func(): run(toward(), 38.0, 90.0 if phase == 1 else 104.0, 0.38, func(): w.shake = 2.0; if phase > 1: pool(c.position, 14.0, 3.5, "fire", 0.4, 0.0))); end(3.4, 0.6)
 	func fist() -> void: start("fist"); wind(0.85); at(0.0, func(): mark(c.position + c.dir * 36.0, 40.0, 0.85, 1.4, {"push": 260.0, "el": "fire"})); at(0.85, func(): strike(0.3); w.shake = 5.0); end(1.3, 1.6)
 	func lob() -> void: start("lob"); wind(0.7); for i in 6: at(0.6 + i * 0.3, func(): c.strike_t = 0.18; mark(inner(yp(0.5) + Vector2(randf_range(-20, 20), randf_range(-16, 16)), 0.95), 20.0, 0.9, 0.9, {"el": "fire", "cb": func(e): pool(e.pos, 16.0, 4.0, "fire", 0.4, 0.0)})); end(3.0, 1.0)
 	func slam() -> void: start("slam"); wind(1.0, 0.01); at(0.0, func(): mark(c.position, 60.0, 1.0, 1.6, {"push": 300.0, "el": "fire"})); at(1.0, func(): strike(0.35); w.shake = 7.0; surge(c.position, 104.0, 250.0, 0.9, "fire", [[randf() * TAU, 0.5], [randf() * TAU, 0.5]])); end(1.6, 1.9)
