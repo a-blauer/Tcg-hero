@@ -1757,6 +1757,7 @@ func _bake(k: Vector2i) -> void:
 				if c == 0: continue
 				var v := ((tx0 + i) * 7 + (ty0 + j) * 13) % vars
 				mask.blit_rect(mask_fill, Rect2i(c * 16, v * 16, 16, 16), Vector2i(i * 16, j * 16))
+				if g[j * 18 + i] != l and g[j * 18 + i + 1] != l and g[(j + 1) * 18 + i] != l and g[(j + 1) * 18 + i + 1] != l: continue      # 1.7.0: none of this ground here, only one laid over it, which has an edge of its own (a road through sand had a rim of grass wherever there was grass nearby)
 				if c != 15: rim.blit_rect(mask_rim, Rect2i(c * 16, v * 16, 16, 16), Vector2i(i * 16, j * 16))
 				if am != null and c != 15: am.blit_rect(mask_apron, Rect2i(c * 16, v * 16, 16, 16), Vector2i(i * 16, j * 16))
 		if am != null: img.blit_rect_mask(apron_img[l], am, Rect2i(8, 8, 256, 256), Vector2i.ZERO)

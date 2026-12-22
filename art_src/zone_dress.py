@@ -151,7 +151,8 @@ class Zone:
                 if z.free(X, Y, 5, 1) and not z.clear[Y, X] and z.ground[Y, X] == 0 and z.free(X - 7, Y, 1) and z.free(X + 7, Y, 1): best = (X, Y); break
             if best: break
         if not best: print('no room for', name); return
-        x, y = best; z.ground[z.ell(x, y, 9, 6, .25, x) & z.grass & ~z.keep] = 2; n = 0
+        x, y = best; n = 0; fl = {'coast': 3, 'steppe': 3, 'desert': 11, 'barrens': 4, 'volcanic': 0, 'crystal': 0, 'tundra': 0}.get(z.name, 2)      # the floor of the stand: leaf mold, or grass, or trodden earth; none on snow and rock
+        if fl: z.ground[z.ell(x, y, 9, 6, .25, x) & z.grass & ~z.keep] = fl
         for i in range(9): a = i * 2.39996; d = 1.6 + 2.15 * math.sqrt(i); n += z.put(z.r.choice(trees), x + math.cos(a) * d * 1.35, y + math.sin(a) * d, .4)
         for i in range(7): a = z.r.uniform(0, math.tau); d = z.r.uniform(3, 8); z.put('stump', x + math.cos(a) * d * 1.3, y + math.sin(a) * d * .8)
         z.put('log_pile!', x + 9, y + 3, .3); z.put('chop_block!', x + 6, y + 5); z.put('fallen_log!', x - 8, y + 4); z.sites.append({'kind': 'timber', 'id': trees[0], 'x': x, 'y': y, 'name': name}); print('timber', name, best, n)
@@ -278,8 +279,10 @@ def wild(name, seed):
     for (x, y) in z.poisson(open_ & (z.d_road > 4) & (z.d_sea > 6) & ~z.clear, 15, seed + 100):                                  # what lies about, in twos and threes
         for _ in range(z.r.choice((1, 2, 2, 3))): z.put(z.r.choice(C['clutter']), x + z.r.randint(-3, 3), y + z.r.randint(-2, 2), .4)
     for (x, y) in z.poisson(open_ & (z.d_road > 5) & (z.d_sea > 8) & ~z.clear, 23, seed + 110): t = z.r.choice(C['lone']); z.put(t if t.endswith('!') else t + '!', x, y, 1.2)
-    a = z.noise(12, seed + 7)
-    for (x, y) in z.poisson(open_ & (a > .52), 2.8, seed + 120): z.put(z.r.choice(C['open']), x, y)
+    # small growth gathers in clumps with open ground between, and a few strays: spread evenly it reads as wallpaper
+    a = z.noise(9, seed + 7) * .6 + z.noise(24, seed + 8) * .4; lim = np.quantile(a[open_], [.42, .80]) if open_.any() else (.5, .8)
+    for (x, y) in z.poisson(open_ & (a > lim[1]), 2.3, seed + 120): z.put(z.r.choice(C['open']), x, y)
+    for (x, y) in z.poisson(open_ & (a > lim[0]) & (a <= lim[1]), 6.5, seed + 121): z.put(z.r.choice(C['open']), x, y)
     z.save(); z.view('/tmp/zv_%s.png' % name, 2, 260, 1020)
 
 
