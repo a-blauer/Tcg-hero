@@ -18,15 +18,15 @@ var band: PanelContainer
 var head: HBoxContainer            # 0.90.0: the band's row: title, its line, the tabs, then gold and the close key, always in that order
 var tab_row: HBoxContainer         # the page tabs, between the title and the gold
 
-const FULL := Vector2(620, 344)   # 0.90.0: one size for every full window, the books and the stations alike, so nothing jumps as you move between them
+const FULL := Vector2(632, 352)   # 0.90.0: one size for every full window, the books and the stations alike, so nothing jumps as you move between them
 
 func frame(title: String, w: int, h: int) -> void:
 	## Every window is the same shell: a title band, the page, and an action bar along the bottom for the things you can do.
 	if w >= 500: w = int(FULL.x); h = int(FULL.y) if h >= 300 else h
 	custom_minimum_size = Vector2(w, h)
-	add_theme_stylebox_override("panel", _shell())
+	add_theme_stylebox_override("panel", _shell(cover()))
 	var root := UIKit.vbox(0); add_child(root)
-	band = PanelContainer.new(); band.theme_type_variation = "Head"; root.add_child(band)
+	band = PanelContainer.new(); band.theme_type_variation = "Head"; band.add_theme_stylebox_override("panel", UIKit.band_box(cover())); root.add_child(band)
 	head = UIKit.hbox(6); head.custom_minimum_size.y = 22; band.add_child(head)
 	title_label = UIKit.label(title, "TitleLight"); title_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER; head.add_child(title_label)
 	sub_label = UIKit.label("", "CaptionLight"); sub_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER; head.add_child(sub_label)
@@ -37,8 +37,7 @@ func frame(title: String, w: int, h: int) -> void:
 	_bag_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER; _bag_btn.visible = false; head.add_child(_bag_btn); _carry()
 	money = MoneyView.new(false); money.size_flags_vertical = Control.SIZE_SHRINK_CENTER; money.mouse_filter = Control.MOUSE_FILTER_STOP; money.visible = title != "Paused"; head.add_child(money)      # 0.92.11: the shop's gold and your purse, named, as on the main screen
 	_gold = money.shop_lbl
-	var cb := UIKit.button("", func(): hud.close_window(), "CloseButton"); cb.tooltip_text = "Close  (Esc)"; cb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; cb.custom_minimum_size = Vector2(18, 18); cb.name = "Close"
-	cb.icon = close_icon(); cb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER; head.add_child(cb)
+	var cb := UIKit.button("", func(): hud.close_window(), "CloseButton"); cb.tooltip_text = "Close  (Esc)"; cb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; cb.custom_minimum_size = Vector2(20, 20); cb.name = "Close"; head.add_child(cb)      # 1.7.0: a wax seal with its cross pressed in
 	var pad := MarginContainer.new(); pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for side in ["left", "right", "top", "bottom"]: pad.add_theme_constant_override("margin_" + side, 8)
 	pad.add_theme_constant_override("margin_top", 7)
@@ -100,7 +99,8 @@ func cycle(dir: int) -> bool:
 	if is_instance_valid(ts[at]) and is_instance_valid(ts[to]): ts[at].set_pressed_no_signal(false); ts[to].set_pressed_no_signal(true)      # 0.92.10: marked at once, so a second press before the page is laid out again turns on from here
 	return true
 
-static func _shell() -> StyleBox: return UIKit.shell_box()
+static func _shell(c := "green") -> StyleBox: return UIKit.shell_box(c)
+func cover() -> String: return "green"      # 1.7.0: the cloth a window is bound in: green for the shop's own books; others name their own
 
 func _carry() -> void:
 	## While you stand in your shop carrying materials, every window offers to put them away: stations work only from the stock.

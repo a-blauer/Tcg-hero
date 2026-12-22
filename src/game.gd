@@ -1311,7 +1311,7 @@ func demand_word(key: String) -> Array:
 	return ["Flooded", "Bad"]
 func card_name_of(key: String) -> String:
 	if key.begins_with("s:"): return String(Ring.SPELLS[key.substr(2)].name)
-	var c := key_card(key); return "%s %s" % [String(DB.RARITY[int(c.v)]), String(DB.form_name(String(c.sp), int(c.v)))]
+	var c := key_card(key); return "%s %s" % [String(DB.RARITY[int(c.v)]), String(DB.species[String(c.sp)].name)]
 
 func mark_seen(sp: String, v: int) -> void:
 	if not state.codex.has(sp): state.codex[sp] = [false, false, false, false, false]

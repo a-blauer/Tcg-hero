@@ -2102,7 +2102,8 @@ func _spawn_near(player: Node2D) -> void:
 
 # ---- 1.1.0: smarter groups. A party that comes into the open country is one of four things: a hunting party as before, a patrol walking a round, an
 # ambush lying in tall grass, or a party with a lookout posted apart from it. (Creature has what each of them does.)
-const GROUP_ODDS := {"patrol": 0.30, "ambush": 0.20, "lookout": 0.22}      # the rest hunt as they always did
+const GROUP_ODDS := {"patrol": 0.40, "ambush": 0.22, "lookout": 0.05}      # the rest hunt as they always did
+var horn_rest := 0.0               # 1.7.0: after a lookout is met, no wandering party posts another for ten minutes (the clock it is compared with is Time)
 var group_force := ""               # for the tests and the screenshots: every party is this
 var lurk_patches: Array = []
 func group_plan(made: Array, pos: Vector2, b: String, pl: Node2D) -> String:
@@ -2112,7 +2113,7 @@ func group_plan(made: Array, pos: Vector2, b: String, pl: Node2D) -> String:
 	if kind == "":
 		kind = "patrol" if r < float(GROUP_ODDS.patrol) else ("ambush" if r < float(GROUP_ODDS.patrol) + float(GROUP_ODDS.ambush) else ("lookout" if r < float(GROUP_ODDS.patrol) + float(GROUP_ODDS.ambush) + float(GROUP_ODDS.lookout) else "hunt"))
 	if kind == "ambush" and (made.any(func(c): return c.fly) or int(G.biome_level.get(b, 1)) < 2 and group_force == ""): kind = "patrol"      # nothing that flies lies in grass; and Greenmeadow is spared
-	if kind == "lookout" and made.size() < 2: kind = "patrol"
+	if kind == "lookout" and (made.size() < 2 or not made.any(func(c): return c.can_horn()) or (group_force == "" and Time.get_ticks_msec() / 1000.0 < horn_rest)): kind = "patrol"      # 1.7.0: a beast has no horn; and it is a rare thing out in the open
 	match kind:
 		"patrol":
 			var route := patrol_route(pos)
@@ -2123,7 +2124,7 @@ func group_plan(made: Array, pos: Vector2, b: String, pl: Node2D) -> String:
 			var patch := LurkPatch.make(self, pos, b); lurk_patches.append(patch)
 			for i in made.size(): made[i].position = pos + Vector2((i - (made.size() - 1) / 2.0) * 13.0, (i % 2) * 5.0 - 2.0); made[i].home = made[i].position; made[i].hide_in(patch)
 		"lookout":
-			var lk: Creature = made[-1]; var to_pl: Vector2 = (pl.position - pos).normalized()
+			var able: Array = made.filter(func(c): return c.can_horn()); var lk: Creature = able[-1]; horn_rest = Time.get_ticks_msec() / 1000.0 + 600.0; var to_pl: Vector2 = (pl.position - pos).normalized()
 			for tries in 12:
 				var lp := pos + to_pl.rotated(randf_range(-0.9, 0.9)) * randf_range(64.0, 96.0)
 				if free_at(lp, 8.0): lk.position = lp; break
@@ -2437,7 +2438,7 @@ func _village_folk(p: Dictionary) -> void:
 				if free_at(q, 6.0): cp = q; break
 		var inst := G.make_inst(id, lvl, 1.0); inst.v = 0; inst.mods = []; inst["party"] = base + (int(f[0]) + 64) / 12 * 100 + (int(f[1]) + 64) / 10
 		var c = spawn_creature(inst, cp); c.home = cp; c.resident = true; c.roam = float(Outpost.V_FOLK.get(role, 26.0))
-		if role == "s": c.lookout = true                               # 1.1.0: a sentry at its post has a horn, and the whole village in earshot
+		if role == "s": c.lookout = c.can_horn()                               # 1.1.0: a sentry at its post has a horn, and the whole village in earshot
 	# 1.1.0: and a patrol walks the ring of stakes round the village, a second-rank one leading
 	var prx := (float(p.hw) + 5.5) * T; var pry := (float(p.hh) + 4.5) * T; var mid := Vector2(int(p.tx) * T + 8, int(p.ty) * T + 8); var route: Array = []; var a0 := randf() * TAU
 	for i in 10:
@@ -2550,7 +2551,7 @@ func _room_spawn(p: Dictionary, pos: Vector2) -> int:
 	if not made.is_empty():                                          # 1.1.0: what kind of band it is
 		match String(p.get("plan", "")):
 			"lookout":
-				if made.size() >= 2: made[-1].lookout = true; made[-1].roam = 0.0
+				if made.size() >= 2 and made[-1].can_horn(): made[-1].lookout = true; made[-1].roam = 0.0
 			"lurk":
 				if not made.any(func(c): return c.fly):
 					var patch := LurkPatch.rubble(self, pos, ["bone_pile", "bones", "skull"] if int(p.get("vermin", 0)) > 0 or String(p.get("hide", "")) == "bones" else ["crate", "barrel", "urn"]); lurk_patches.append(patch)
@@ -3416,7 +3417,7 @@ func number(pos: Vector2, text: String, col: Color, big := false) -> void:
 	if not G.settings.numbers and text.is_valid_int(): return
 	var l := Label.new(); l.text = text; l.theme = DB.theme; l.add_theme_color_override("font_color", col)
 	l.add_theme_color_override("font_outline_color", Color("1a1220")); l.add_theme_constant_override("outline_size", 3)
-	if big: l.add_theme_font_override("font", DB.fonts["Jersey20-Regular"]); l.add_theme_font_size_override("font_size", 20)
+	if big: l.add_theme_font_override("font", DB.fonts["Jersey15-Regular"]); l.add_theme_font_size_override("font_size", 19)
 	l.position = pos + Vector2(randf_range(-6, 6) - text.length() * 3, -22); fx_root.add_child(l)
 	var tw := l.create_tween().set_parallel(true)
 	tw.tween_property(l, "position:y", l.position.y - 18, 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)

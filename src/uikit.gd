@@ -39,7 +39,15 @@ const DIM := Color("d1c5ad")         # small print on wood (ui_paper 1)
 ## art_src/art92_uiart_kit.py into one atlas (assets/ui/kit.png, data/uikit.json), and sliced here with the margins it was drawn for.
 ## The painters below are kept for a colour the kit has no piece for: they paint in the nearest palette colours.
 static var _kit_map := {}
+static var _kit2 := {}            # 1.7.0: the new pieces (art_src/art170_pieces.py -> assets/ui/kit2.png, data/uikit2.json); a name in both is taken from here
+static func in_kit2(name: String) -> bool:
+	if _kit2.is_empty():
+		var f2 := FileAccess.open("res://data/uikit2.json", FileAccess.READ)
+		if f2 != null: _kit2 = JSON.parse_string(f2.get_as_text())
+	return _kit2.has(name)
+static func kit_tex(name: String) -> Texture2D: return DB.t("ui/kit2" if in_kit2(name) else "ui/kit")
 static func kit_rect(name: String) -> Rect2:
+	if in_kit2(name): var q: Array = _kit2[name]; return Rect2(q[0], q[1], q[2], q[3])
 	if _kit_map.is_empty():
 		var f := FileAccess.open("res://data/uikit.json", FileAccess.READ)
 		if f != null: _kit_map = JSON.parse_string(f.get_as_text())
@@ -48,11 +56,11 @@ static func kit_rect(name: String) -> Rect2:
 static func kit(name: String) -> AtlasTexture:
 	## One piece of the kit as a texture of its own (for an icon slot, a checkbox, the slider knob).
 	var k := "kit:" + name
-	if not _tex.has(k): var a := AtlasTexture.new(); a.atlas = DB.t("ui/kit"); a.region = kit_rect(name); _tex[k] = a
+	if not _tex.has(k): var a := AtlasTexture.new(); a.atlas = kit_tex(name); a.region = kit_rect(name); _tex[k] = a
 	return _tex[k]
 static func piece(name: String, l: int, tp: int, r: int, bt: int, cl: int, ct: int, cr: int, cb: int, tile := false) -> StyleBoxTexture:
 	## A piece of the kit as a nine-slice style box.
-	var sb := StyleBoxTexture.new(); sb.texture = DB.t("ui/kit"); sb.region_rect = kit_rect(name)
+	var sb := StyleBoxTexture.new(); sb.texture = kit_tex(name); sb.region_rect = kit_rect(name)
 	sb.texture_margin_left = l; sb.texture_margin_top = tp; sb.texture_margin_right = r; sb.texture_margin_bottom = bt
 	sb.content_margin_left = cl; sb.content_margin_top = ct; sb.content_margin_right = cr; sb.content_margin_bottom = cb
 	if tile: sb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE; sb.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
@@ -137,7 +145,14 @@ static func key_box(body: Color, edge: Color, state := "normal", mx := 8, top :=
 	var p: int = 1 if st == "pressed" else 0
 	var mat := _near(body, KEY_MAT)
 	if mat != "" and st in ["normal", "hover", "pressed"]:
-		return piece("key_%s_%s" % [mat, "normal" if mat in ["cap", "capl"] else st], 3, 3, 3, 4, mx, top + 1 + p, mx, bot + 1 - p)
+		var nm := "key_%s_%s" % [mat, "normal" if mat in ["cap", "capl"] else st]
+		match mat:                                                    # 1.7.0: brass plates, stitched leather and paper labels, each cut for its own corners
+			"gold": return piece(nm, 6, 5, 6, 6, mx, top + 1 + p, mx, bot + 1 - p)
+			"walnut", "ghost":
+				var lb := piece(nm, 5, 4, 5, 6, mx, top + 1 + p, mx, bot + 1 - p); lb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE; return lb
+			"paper": return piece(nm, 4, 3, 4, 4, mx, top + 1 + p, mx, bot + 1 - p)
+			"red": return piece(nm, 9, 9, 9, 9, mx, top + 1, mx, bot + 1)
+		return piece(nm, 3, 3, 3, 4, mx, top + 1 + p, mx, bot + 1 - p)
 	var k := "key|%s|%s|%s" % [body.to_html(), edge.to_html(), state]
 	var t := _img(k, 10, 14, func(im: Image, w: int, h: int):
 		for y in h:
@@ -174,7 +189,7 @@ static func plate(base: Color, edge: Color, kind := "button", pressed := false) 
 static func paper_box(body := PAPER_HI, edge := LINE, mx := 6, my := 5, bar := Color(0, 0, 0, 0)) -> StyleBoxTexture:
 	## A raised sheet on the page: a hairline edge with nipped corners, a lit top row and a line of shade along its foot. With bar, a strip
 	## of brass down its left side (the chosen one of a list). 0.92.0: the kit's two sheets, the plain one and the chosen one.
-	return piece("paper_on" if bar.a > 0.0 else "paper_card", 4, 3, 3, 3, mx + (3 if bar.a > 0.0 else 0), my, mx, my)
+	return piece("paper_on" if bar.a > 0.0 else "paper_card", 4, 3, 4, 4, mx + (3 if bar.a > 0.0 else 0), my, mx, my)
 
 const SUNK_MAT := {"sunk_slot": Color("ecdcc0"), "sunk_slot_hover": Color("f8ecd4"), "sunk_slot_off": Color("f3e8cc"), "sunk_field": Color("fbf1df")}
 static func sunk_box(body := PAPER_LO, edge := Color("bda375"), mx := 5, my := 5, ring := Color(0, 0, 0, 0)) -> StyleBoxTexture:
@@ -193,17 +208,23 @@ static func leather_box(body := HEAD, mx := 8, my := 6, stitch := true) -> Style
 
 static func glass_box(mx := 6, my := 4) -> StyleBoxTexture:
 	## The plates of the heads-up display: dark walnut you can half see through, a hard outline and a lit top row.
-	return piece("glass", 3, 3, 3, 3, mx, my, mx, my)
+	return piece("glass", 4, 4, 4, 4, mx, my, mx, my)
 
-static func shell_box() -> StyleBoxTexture:
-	## The frame of a window: a walnut molding lit along its top and left, an inlaid brass line, a dark line, then the page. Brass brackets
-	## with a rivet hold each corner. 0.92.0: the page is plain parchment, with the frame's shadow along its top and left (no random tooth).
-	return piece("shell", 12, 12, 12, 12, 7, 7, 7, 7, true)
+static func shell_box(cover := "green") -> StyleBoxTexture:
+	## The frame of a window. 1.7.0: a cloth-bound book: stitched boards in the window's own colour (see GameWindow.cover), brass caps on
+	## the corners, and the page inside with the edges of the pages under it showing at the right and the foot.
+	return piece("shell_" + cover, 16, 16, 16, 16, 10, 8, 13, 13, true)
 
-static func band_box() -> StyleBoxTexture:
-	## The title band: a walnut plank inside the frame, lit along its top, with two runs of grain, and a dark line where the page begins.
-	## Tabs stand on its lower edge; the open one is the colour of the page and joins it.
-	return piece("band", 0, 3, 0, 2, 8, 3, 5, 0)
+static func band_box(cover := "green") -> StyleBoxTexture:
+	## The head of a window: the cloth of its cover, with a gold rule where the page begins. It runs out over the page's edge line on three
+	## sides, so cover and head are one piece.
+	var sb := piece("band_" + cover, 0, 0, 0, 4, 6, 1, 3, 0); sb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	sb.expand_margin_left = 3; sb.expand_margin_right = 5; sb.expand_margin_top = 2; return sb
+
+static func pennant(col: String, state: String) -> StyleBoxTexture:
+	## 1.7.0: a page of the hero's book: a strip of dyed cloth hung over the beam. The open page's hangs lower.
+	var on := state == "pressed"; var sb := piece("pen_%s_%s" % [col, "on" if on else ("hover" if state == "hover" else "off")], 4, 3, 4, 7, 6, 4 if on else 2, 7, 8)
+	sb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE; return sb
 
 static func hero_box() -> StyleBoxTexture:
 	## The plate at the head of a page: walnut leather, so what stands on it reads first.
@@ -280,7 +301,8 @@ static func make_theme() -> Theme:
 		th.set_type_variation(v2[0], "Label"); th.set_color("font_color", v2[0], v2[1])
 	th.set_type_variation("LightStrong", "Label"); th.set_font("font", "LightStrong", DB.fonts["Jersey15-Regular"]); th.set_color("font_color", "LightStrong", CREAM)
 	for tv in [["LightTitle", CREAM], ["BigLight", BRASS_HI], ["Title", INK], ["TitleLight", CREAM], ["BigWarn", RED], ["Big", Color("825106")]]:
-		th.set_type_variation(tv[0], "Label"); th.set_font("font", tv[0], DB.fonts["Jersey20-Regular"]); th.set_font_size("font_size", tv[0], 20); th.set_color("font_color", tv[0], tv[1])
+		th.set_type_variation(tv[0], "Label"); th.set_font("font", tv[0], DB.fonts["Jersey15-Regular"]); th.set_font_size("font_size", tv[0], 19)      # 1.7.0: titles are set in the clear face of the cards, not the blocky one
+		th.set_color("font_color", tv[0], tv[1])
 	th.set_type_variation("Section", "Label"); th.set_font("font", "Section", caps_font()); th.set_font_size("font_size", "Section", 13); th.set_color("font_color", "Section", Color("825106"))      # the small heading over a group of things
 	for sv in ["TitleLight", "LightTitle", "Light", "Gold", "BigLight"]:
 		th.set_color("font_shadow_color", sv, SHADOW); th.set_constant("shadow_offset_x", sv, 1); th.set_constant("shadow_offset_y", sv, 1)
@@ -323,9 +345,12 @@ static func make_theme() -> Theme:
 		var sb := box(st[1], Color(0, 0, 0, 0), 0, 9, 2); sb.content_margin_bottom = 3; th.set_stylebox(st[0], "Tab", sb)
 	th.set_color("font_color", "Tab", DIM); th.set_color("font_hover_color", "Tab", Color.WHITE); th.set_color("font_pressed_color", "Tab", INK); th.set_color("font_hover_pressed_color", "Tab", INK); th.set_color("font_focus_color", "Tab", DIM)
 	th.set_type_variation("Pill", "Button")                                                                                            # a choice among a few, inside the page: filters, sub-tabs
-	for st in [["normal", key_box(PAPER, Color("81634c"), "normal", 7, 0, 1)], ["hover", key_box(PAPER, Color("81634c"), "hover", 7, 0, 1)], ["pressed", key_box(SLATE, NIGHT, "pressed", 7, 0, 1)], ["disabled", flat_key(PAPER_LO, LINE, 7, 0, 1)], ["focus", key_box(PAPER, Color("81634c"), "normal", 7, 0, 1)]]:
+	for st in [["normal", key_box(PAPER, Color("81634c"), "normal", 7, 0, 1)], ["hover", key_box(PAPER, Color("81634c"), "hover", 7, 0, 1)], ["pressed", piece("pill_on", 4, 4, 4, 5, 7, 1, 7, 2)], ["disabled", flat_key(PAPER_LO, LINE, 7, 0, 1)], ["focus", key_box(PAPER, Color("81634c"), "normal", 7, 0, 1)]]:
 		th.set_stylebox(st[0], "Pill", st[1])
 	th.set_color("font_color", "Pill", INK); th.set_color("font_hover_color", "Pill", INK); th.set_color("font_pressed_color", "Pill", CREAM); th.set_color("font_hover_pressed_color", "Pill", CREAM); th.set_color("font_focus_color", "Pill", INK)
+	th.set_type_variation("Pocket", "Button")                                                                                          # 1.7.0: a pocket in the pack: a dark hollow behind a leather lip
+	for st in [["normal", "normal"], ["hover", "hover"], ["pressed", "on"], ["disabled", "off"], ["focus", "normal"], ["hover_pressed", "on"]]: th.set_stylebox(st[0], "Pocket", piece("pocket_" + String(st[1]), 5, 5, 5, 5, 4, 4, 4, 4))
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: th.set_color(c, "Pocket", CREAM)
 	th.set_type_variation("Slot", "Button")
 	for st in [["normal", sunk_box(PAPER_LO, Color("bda375"), 4, 4)], ["hover", sunk_box(Color("f8ecd4"), BRASS_LO, 4, 4)], ["pressed", sunk_box(Color("fee0b8"), BRASS_LO, 4, 4, BRASS)], ["disabled", sunk_box(PAPER, Color("b9a991"), 4, 4)], ["focus", sunk_box(PAPER_LO, Color("bda375"), 4, 4)]]:
 		th.set_stylebox(st[0], "Slot", st[1])

@@ -1210,9 +1210,10 @@ func draw_creature(ci: CanvasItem, sp_id: String, v: int, frame: int, into: Rect
 	ci.draw_texture_rect_region(t("creatures/" + sp_id), Rect2(into.position.x + (into.size.x - w) / 2.0, into.end.y - h, -w if flip else w, h), Rect2(frame * z + float(b[0]), v * z + float(b[1]), float(b[2]), float(b[3])), mod)
 
 func form_name(sp: String, v: int) -> String:
-	var s = species[sp]; var vn: String = s.variants[v]
-	if vn == "": return s.name
-	return (s.name + ", " + vn) if String(s.name).begins_with("The ") else vn + " " + s.name
+	## 1.7.0: a creature by its rarity and its name ("Rare Burrow Fox"). The forms used to have names of their own (Wildmark, Pale, Gilded).
+	var n := String(species[sp].name)
+	if v <= 0: return n
+	return "%s (%s)" % [n, RARITY[v]] if n.begins_with("The ") else "%s %s" % [RARITY[v], n]
 
 func biome_info(b: String) -> Dictionary:
 	return BIOME[b] if BIOME.has(b) else {"name": {"cave": "The Caverns", "ruin": "The Ruins", "boss": "The Deep"}.get(b, b), "town": "", "col": Color("5c5464"), "blurb": ""}

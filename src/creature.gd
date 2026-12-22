@@ -102,6 +102,7 @@ var lookout := false
 var horn_t := 0.0              # blowing the horn: when this runs out the alarm is given
 var horned := false
 const HORN_TIME := 1.6
+func can_horn() -> bool: return is_foe and String(sp.get("plan", "")) == "humanoid"      # 1.7.0: only something with hands can blow a horn: no beast, bug, spider or plant ever does
 const LURK_NEAR := 62.0
 var puppet := false           # playing together: another player's game runs this one, and this is only what it looks like here
 var net_id := ""
@@ -485,7 +486,7 @@ func _live(dt: float) -> void:
 func _notice(d: float, pl) -> void:
 	if pl.dead: return
 	var r := 96.0 + (30.0 if G.is_night() else 0.0) + (70.0 if lookout else 0.0)
-	if lookout and not horned and not aggro and horn_t <= 0.0 and temper == "hostile" and d < r:      # 1.1.0: a lookout does not run at you: it raises the horn
+	if lookout and can_horn() and not horned and not aggro and horn_t <= 0.0 and temper == "hostile" and d < r:      # 1.1.0: a lookout does not run at you: it raises the horn
 		horn_t = HORN_TIME; Sfx.play("horn", 0.9, 0.03); show_bar = 3.0
 		G.tip("lookout", "A lookout is raising its horn. Strike it down before it blows.")
 		return
@@ -895,7 +896,7 @@ func _take_hit(dmg: float, knock: Vector2, crit: bool, el := "") -> void:
 		dmg = min(dmg, 90.0)
 		if hp - dmg < 40.0: hp = max_hp
 	if not aggro: world.band_alert(self)                               # hit one of a band and the rest come too
-	if horn_t > 0.0: horn_t = minf(HORN_TIME, horn_t + 0.3)            # 1.1.0: a blow knocks the horn from its mouth for a moment
+	if horn_t > 0.0: horn_t = 0.0; horned = true; aggro = true; G.toast.emit("You knocked the horn out of its hands.", "paw")      # 1.7.0: one blow is enough to stop it (it only used to slow it)
 	if mark_t > 0.0: dmg *= 1.0 + mark_more
 	if blind > 0.0: crit = true
 	hp -= dmg; flash = 0.07 if not crit else 0.11; show_bar = 4.0; recoil = 1.0 if not armor else 0.5; recoil_dir = signf(knock.x) if absf(knock.x) > 1.0 else recoil_dir

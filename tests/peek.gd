@@ -4270,20 +4270,30 @@ func _uiart(w, hud, p) -> void:
 			p.position = Vector2(int(mo.tx) * 16 + 8, (int(mo.ty) + 1) * 16 + 8); w._limits(); await wait(0.5); w.enter(mo); hush.call(); w.cam.reset_smoothing(); await wait(2.0); await shot("ua_hud_dungeon")
 			w.leave(); await wait(0.5)
 		w.leave(); at_hour.call(13.0); w.enter_shop(false); hush.call(); await wait(0.6)
-	if "book" in what:
+	if "book" in what:                                                 # 1.7.0: the hero's book, every page and every way it can be turned
 		if not w.in_shop(): w.enter_shop(false)
-		for t in MenuWindow.TABS + ["Gear"]:
-			hud.open_menu(t); await wait(0.8); await shot("ua_book_" + String(t).to_lower()); _size("book_" + String(t), hud.window)
-		hud.close_window(false); hud.open_profs(); await wait(0.45); await shot("ua_book_profs"); hud.close_window(false)
-		hud.open_menu("Map"); await wait(0.5); hud.window.map_region = 0; hud.window.rebuild(); await wait(0.6); await shot("ua_book_map_region"); hud.window.map_region = -2; hud.close_window(false)
-		hud.open_menu("Bag"); await wait(0.8)
-		var slot_b: Control = null
-		for bt in hud.window.find_children("*", "Button", true, false):
-			if bt.theme_type_variation == "Slot" and not bt.disabled: slot_b = bt; break
-		if slot_b != null:
-			var c0: Vector2 = slot_b.get_global_rect().get_center()
-			get_viewport().warp_mouse(c0); var mm := InputEventMouseMotion.new(); mm.position = c0; mm.global_position = c0; Input.parse_input_event(mm); await wait(1.4); await shot("ua_tooltip")
-			get_viewport().warp_mouse(Vector2(4, 4))
+		G.state.player.level = 14; G.state.player["class"] = "knight" if DB.CLASSES.has("knight") else String(DB.CLASSES.keys()[0])
+		for gi in ["head_2", "body_3", "feet_2"]: G.gain_gear(gi); G.equip(gi)
+		for gi in ["body_2", "hands_2", "meadow:0", "forest:1", "charm_2"]: G.gain_gear(gi)
+		for q in [["forest", 1], ["forest", 3], ["meadow", 4], ["coast", 2], ["meadow", 5], ["forest", 1]]: G.add_essence(String(q[0]), int(q[1]))
+		for i in 18:
+			var cz: String = ["forest", "meadow", "coast"][i % 3]; G.state.cards.append({"uid": G.uid(), "sp": DB.by_biome[cz][(i * 3) % 8], "v": [1, 0, 2, 3, 1, 0, 4][i % 7], "mods": [], "lvl": 1, "grade": "essence", "gen": 0, "q": 2 + i % 4, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "art": i})
+			G.mark_printed(String(G.state.cards[-1].sp), int(G.state.cards[-1].v))
+		var di := 0
+		for c in G.state.cards:
+			if di < 14 and not c.has("spell") and G.deck_copies(String(c.sp)) < 2 and not G.state.player.deck.has(int(c.uid)): G.state.player.deck[di] = int(c.uid); di += 1
+		for sid in ["spark", "firebolt", "mend", "snap_trap"]:
+			for k in 2: G.state.cards.append({"uid": G.uid(), "spell": sid, "sp": "burrow_fox", "v": Ring.rarity_of(sid), "mods": [], "lvl": 1, "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false})
+			G.mark_spell_found(sid); G.deck_spell(sid, true)
+		G.state["foes"] = {"foe_poacher": 12, "foe_snarer": 4, "foe_hornet": 7}; G.recalc()
+		var turn := func(nm: String, f: Callable) -> void: f.call(hud.window); hud.window.rebuild(); await wait(0.6); await shot("ua_book_" + nm)
+		hud.open_menu("Hero"); await wait(0.7); await shot("ua_book_hero"); await turn.call("hero_peg", func(m): m.gear_sel = "body"); await turn.call("hero_profs", func(m): m.gear_sel = ""; m.skills_view = "prof")
+		hud.open_menu("Bag"); await wait(0.7); await shot("ua_book_bag"); await turn.call("bag_gear", func(m): m.bag_sel = "meadow:0"); await turn.call("bag_stock", func(m): m.bag_view = "stock"; m.bag_sel = "wood")
+		hud.open_menu("Cards"); await wait(0.7); await shot("ua_book_cards"); await turn.call("cards_held", func(m): m.sel_card = int(G.state.cards[-10].uid)); await turn.call("cards_spells", func(m): m.cards_view = "Spells and utility"; m.sel_spell = ""); await turn.call("cards_trap", func(m): m.spell_kind = "trap"; m.sel_spell = "snap_trap")
+		for t in ["Essence", "Codex", "Goals", "Map"]: hud.open_menu(t); await wait(0.7); await shot("ua_book_" + String(t).to_lower())
+		await turn.call("map_region", func(m): m.map_region = 0); hud.window.map_region = -2
+		hud.open_menu("Goals"); await wait(0.5)
+		for t in ["Milestones", "Sets", "Story"]: await turn.call("goals_" + String(t).to_lower(), func(m): m.goal_tab = t)
 		hud.close_window(false)
 	if "shop" in what:
 		if not w.in_shop(): w.enter_shop(false)

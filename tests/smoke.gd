@@ -9817,8 +9817,7 @@ func _cardsframe92() -> void:
 			if f15.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > room and f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > room: bad_t.append(nm)
 			var tb := CardView.text_box(c)
 			if not tb.fits: bad_t.append("%s %d ability" % [sp, v])
-			var vn: String = DB.species[sp].variants[v]; var kt := String(DB.RARITY[v]) + ("  " + vn if vn != "" else "")
-			if f.get_string_size(kt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > 78.0: kt = vn
+			var kt := String(DB.RARITY[v])
 			if f.get_string_size(kt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > 80.0: bad_t.append("%s %d ribbon" % [sp, v])
 	for sid in Ring.SPELL_ORDER:
 		var d: Dictionary = Ring.SPELLS[sid]; var room2 := 87.0 if Ring.rarity_of(sid) == 3 else 97.0

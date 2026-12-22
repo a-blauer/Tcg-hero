@@ -22,7 +22,7 @@ func _ready() -> void:
 func _draw() -> void:
 	draw_rect(Rect2(0, 0, 640, 360), Color("241c2c")); draw_rect(Rect2(0, 0, 640, 34), Color(0.06, 0.04, 0.08, 0.5))
 	if window != null: return
-	draw_style_box(UIKit.band_box(), Rect2(10, 4, 620, 26)); draw_string(DB.fonts["Jersey20-Regular"], Vector2(20, 24), "Station workshop", HORIZONTAL_ALIGNMENT_LEFT, 300, 20, Color("f6ecd2"))
+	draw_style_box(UIKit.band_box(), Rect2(10, 4, 620, 26)); draw_string(DB.fonts["Jersey15-Regular"], Vector2(20, 24), "Station workshop", HORIZONTAL_ALIGNMENT_LEFT, 300, 20, Color("f6ecd2"))
 	draw_string(DB.fonts["Jersey10-Regular"], Vector2(300, 22), "Every station, every model. Pick one and work it.", HORIZONTAL_ALIGNMENT_RIGHT, 320, 16, UIKit.BRASS_HI)
 
 func station(ty: String, lv: int) -> Dictionary: return {"uid": -5, "type": ty, "lvl": lv}

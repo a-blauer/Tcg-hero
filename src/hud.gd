@@ -185,16 +185,17 @@ func close_window(sound := true) -> void:
 
 func open_menu(tab: String) -> void:
 	## A page of the hero's book. Its key again closes the book; from another page of it, the page simply turns (0.90.0).
-	if tab == "Journal": tab = "Goals"
-	if window is MenuWindow and window.tab == tab and not (tab == "Skills" and window.skills_view == "prof"): close_window(); return
+	var prof: bool = tab == "Skills" and window is MenuWindow and window.tab == "Hero" and window.skills_view == "prof"      # K while the professions are showing turns to the skills
+	tab = MenuWindow.page_of(tab)
+	if window is MenuWindow and window.tab == tab and not prof: close_window(); return
 	if window is MenuWindow:
-		if tab == "Skills": window.skills_view = "combat"
+		if prof: window.skills_view = "combat"
 		window.fresh = window.tab != tab; window.tab = tab; Sfx.play("ui_click", 0.7); window.rebuild(); return
 	open(MenuWindow.new(self, tab))
 func open_profs() -> void:
-	## P: the Skills page turned to Professions.
-	if window is MenuWindow and window.tab == "Skills" and window.skills_view == "prof": close_window(); return
-	if window is MenuWindow: window.skills_view = "prof"; window.fresh = true; window.tab = "Skills"; Sfx.play("ui_click", 0.7); window.rebuild(); return
+	## P: the Hero page turned to Professions.
+	if window is MenuWindow and window.tab == "Hero" and window.skills_view == "prof": close_window(); return
+	if window is MenuWindow: window.skills_view = "prof"; window.fresh = true; window.tab = "Hero"; Sfx.play("ui_click", 0.7); window.rebuild(); return
 	open(ProfWindow.new(self))
 func open_shop_menu() -> void:
 	## Everything about running the shop that is not a sale: open and close, staff, marketing, the production line, expansion, projects. From anywhere, on its own key.
@@ -748,7 +749,7 @@ class Vitals extends Control:
 		var gb := UIKit.glass_box(0, 0); draw_style_box(gb, Rect2(18, 0, size.x - 18, 39))
 		var c := Vector2(15, 15); var xp: float = clampf(float(G.state.player.xp) / float(maxi(1, G.xp_need(int(G.state.player.level)))), 0.0, 1.0)
 		draw_texture(medal(int(floorf(xp * 96.0))), Vector2.ZERO)
-		var f: Font = DB.fonts["Jersey20-Regular"]; var lv := str(int(G.state.player.level)); var fs := 20 if lv.length() < 3 else 14
+		var f: Font = DB.fonts["Jersey15-Regular"]; var lv := str(int(G.state.player.level)); var fs := 20 if lv.length() < 3 else 14
 		var w: float = f.get_string_size(lv, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		draw_string_outline(f, Vector2(roundf(c.x - w / 2.0 + 0.5), c.y + 7), lv, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 2, UIKit.NIGHT); draw_string(f, Vector2(roundf(c.x - w / 2.0 + 0.5), c.y + 7), lv, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.BRASS_HI)
 	func _get_tooltip(at: Vector2) -> String:

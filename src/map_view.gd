@@ -125,7 +125,7 @@ func _label(q: Vector2, text: String, size := 14, bold := false, force := false,
 
 func _banner(q: Vector2, text: String) -> void:
 	## The name of the map, on a ribbon across its head. 0.92.0: on whole pixels, in palette colours; the tails have a swallowtail notch.
-	var f: Font = DB.fonts["Jersey20-Regular"]; var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x; var hw := roundf(tw * 0.5 + 10.0)
+	var f: Font = DB.fonts["Jersey15-Regular"]; var tw := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x; var hw := roundf(tw * 0.5 + 10.0)
 	q = q.round(); var y0 := q.y - 9.0; var y1 := q.y + 7.0; var th := int(y1 - y0)
 	for side in [-1, 1]:                                                # the tails, folded behind
 		var inner: float = q.x + side * (hw - 4.0)

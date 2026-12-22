@@ -39,7 +39,9 @@ static func holo_window(c: Dictionary) -> Rect2:
 	return Rect2(1, 1, W - 2, 127) if v >= 4 else (Rect2(1, 22, W - 2, 104) if v >= 3 else ART)
 
 func _process(dt: float) -> void:
-	if not card.is_empty() and is_visible_in_tree(): shine = fmod(shine + dt * 0.45, 1.6); queue_redraw()
+	## A plain card never moves, so it is drawn once; only a rare one, a promo or one with a finish is drawn again as the light crosses it.
+	if card.is_empty() or face_down or card.has("spell") or (int(card.get("v", 0)) < 2 and String(card.get("promo", "")) == "" and not CardMake.made(card)): return
+	if is_visible_in_tree(): shine = fmod(shine + dt * 0.45, 1.6); queue_redraw()
 
 static func trait_text(m: String) -> String:
 	var d: Dictionary = DB.MODS[m]; var parts := []
@@ -158,27 +160,19 @@ func _draw() -> void:
 		var lp := (art.position + Vector2(2, 2)) if not full else Vector2(6, 25)
 		draw_rect(Rect2(lp, Vector2(20, 16)), INK0); draw_rect(Rect2(lp + Vector2(1, 1), Vector2(18, 14)), Color("d0deff")); draw_string(f15, lp + Vector2(1, 13), str(int(card.slab)), HORIZONTAL_ALIGNMENT_CENTER, 18, 16, INK2)
 	# ---- what kind of card: the ribbon under the picture, the attack and health gems at its ends
-	var vn: String = s.variants[v] if v < s.variants.size() else ""
-	var kind_text: String = str(DB.RARITY[v]) + ("  " + vn if vn != "" else "")
-	if f.get_string_size(kind_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > 78.0: kind_text = vn        # the edge and the ribbon already say how rare it is
+	var kind_text := String(DB.RARITY[v])                             # 1.7.0: the rarity in its own word; the made-up names of the forms are gone
 	var rl: Color = Color(DB.RARITY_COL[v]).lightened(0.55) if v > 0 else Color("cac9cf")
 	draw_string(f, Vector2(28, 132), kind_text, HORIZONTAL_ALIGNMENT_CENTER, W - 56, fit(f, kind_text, 78.0, [16, 14, 13]), rl)
 	num(self, Vector2(4, 133), 22, str(st.atk)); num(self, Vector2(109, 133), 22, str(st.hp))
 	# ---- the text box
 	var ec: Color = ELEM_RAMP.get(String(s.element), ELEM_RAMP["earth"])[0] if not full else ELEM_RAMP.get(String(s.element), ELEM_RAMP["earth"])[2]
 	var body := LIGHT if full else INK2; var lore_c := LIGHT_D if full else LORE
-	draw_texture_rect(DB.icon("boot"), Rect2(W - 36, 143, 12, 12), false); draw_string(f, Vector2(W - 24, 153), str(st.spd), HORIZONTAL_ALIGNMENT_LEFT, 16, 16, Color("94c5bc") if full else Color("146169"))
 	var tb := text_box(card)                                         # 0.91.0: its move and keywords on the first line, its own ability under them (see text_box)
-	draw_string(f15 if tb.head_f == 15 else f, Vector2(10, 154), tb.head, HORIZONTAL_ALIGNMENT_LEFT, 94, int(tb.head_size), ec)
+	draw_string(f15 if tb.head_f == 15 else f, Vector2(10, 154), tb.head, HORIZONTAL_ALIGNMENT_LEFT, 118, int(tb.head_size), ec)
 	var y := 154.0
 	for part in tb.parts:
 		for line in part[0]:
 			y += float(part[2]); draw_string(f, Vector2(10, y), line, HORIZONTAL_ALIGNMENT_LEFT, 118, int(part[1]), [body, ec, lore_c][int(part[3])])
-	var lore: Array = _wrap(f, String(s.get("blurb", "")), 114, 9)      # never a part of it: all of the line or none
-	if card.mods.is_empty() and y + 3.0 + 10.0 * lore.size() <= 201.0:      # room to spare, and only if the whole of it fits: a line about the creature itself
-		draw_rect(Rect2(40, y + 4, W - 80, 1), Color("d1c5ad") if not full else Color("9d6c0b"))
-		for line in lore:
-			y += 10.0; draw_string(f, Vector2(10, y + 4), line, HORIZONTAL_ALIGNMENT_CENTER, 116, 16, lore_c)
 	var need := -3.0
 	for i in min(3, card.mods.size()): need += f.get_string_size(String(DB.MODS[card.mods[i]].name), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 11.0
 	var squeeze := minf(1.0, (W - 18.0) / maxf(1.0, need)); var tx := 0.0      # three long traits: the row is drawn a little narrower rather than the last one being dropped
@@ -187,20 +181,26 @@ func _draw() -> void:
 		var tn: String = DB.MODS[card.mods[i]].name; var tw := f.get_string_size(tn, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 8.0
 		draw_rect(Rect2(tx, 190, tw, 13), Color("146169")); draw_rect(Rect2(tx, 190, tw, 1), Color("3a8a8c")); draw_rect(Rect2(tx, 202, tw, 1), Color("043e47")); draw_string(f, Vector2(tx + 4, 200), tn, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("e4f6fa")); tx += tw + 3.0
 	draw_set_transform(Vector2(off))
-	# ---- foot: how it was made, its number in the set, what it is worth
-	var fin := String(card.get("finish", ""))
-	var gl: String = ("Mint " if card.get("mint", false) else "") + ({"holo": "Holo"}.get(fin, "" if card.get("mint", false) else String(DB.GRADE[String(card.get("grade", "living"))][0])))
-	if card.has("q"): gl = ({"holo": "Holo "}.get(fin, "")) + String(DB.QUALITY[clampi(int(card.q), 1, 5)])      # a card off your own line says how well it was made
-	if String(card.get("promo", "")) != "": gl = "Promo"
-	if card.has("trophy"): gl = "Champion"
-	var footc := LIGHT if full else Color("146169")
-	if DB.BIOME.has(s.biome): draw_colored_polygon(PackedVector2Array([Vector2(11, 209), Vector2(14, 212), Vector2(11, 215), Vector2(8, 212)]), INK0); draw_colored_polygon(PackedVector2Array([Vector2(11, 210), Vector2(13, 212), Vector2(11, 214), Vector2(9, 212)]), DB.BIOME[s.biome].col)
-	draw_string(f, Vector2(17, 217), gl, HORIZONTAL_ALIGNMENT_LEFT, 62, fit(f, gl, 62.0, [16, 14, 13]), footc)
+	# ---- foot: its speed, how well it was made (or what makes it special), what it is worth
+	var footc := LIGHT if full else Color("146169"); var vx := 126.0
+	draw_texture(DB.icon("boot"), Vector2(6, 204)); draw_string(f, Vector2(23, 217), str(st.spd), HORIZONTAL_ALIGNMENT_LEFT, 20, 16, Color("94c5bc") if full else Color("146169"))
 	if card.has("grade"):
-		draw_string(f, Vector2(9, 217), Coin.s(G.card_value(card)), HORIZONTAL_ALIGNMENT_RIGHT, 106, 16, Color("fec665") if full else Color("9d6c0b")); draw_texture(DB.icon("gold"), Vector2(116, 205))
+		var worth := Coin.s(G.card_value(card)); vx = 113.0 - f.get_string_size(worth, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		draw_string(f, Vector2(9, 217), worth, HORIZONTAL_ALIGNMENT_RIGHT, 106, 16, Color("fec665") if full else Color("9d6c0b")); draw_texture(DB.icon("gold"), Vector2(116, 205))
+	var gl := made_word(card); var gw := vx - 44.0
+	if gl != "": draw_string(f, Vector2(43, 217), gl, HORIZONTAL_ALIGNMENT_CENTER, gw, fit(f, gl, gw, [16, 15, 14, 13, 12, 11, 10, 9]), footc)
 	CardMake.stock(self, card, Rect2(1, 1, W - 2, H - 2), [Rect2(4, 4, W - 8, 18), Rect2(2, 113, 28, 26), Rect2(W - 30, 113, 28, 26), Rect2(1, 205, W - 2, 20)])      # what the paper is like: never over the name or the numbers
 	draw_set_transform(Vector2.ZERO)
 	cut(self, off, rc if not full else Color("e6b832")); CardMake.edge(self, card, W, H)
+
+static func made_word(c: Dictionary) -> String:
+	## 1.7.0: the one word at the foot of a card that says something about this copy: how well it was printed, or what makes it special.
+	## A card that was simply found has none (it used to say "Living", which meant nothing any more).
+	if c.has("trophy"): return "Champion"
+	if String(c.get("promo", "")) != "": return "Promo"
+	if c.has("q"): return String(DB.QUALITY[clampi(int(c.q), 1, 5)])
+	if c.get("mint", false): return "Mint"
+	return "Holo" if String(c.get("finish", "")) == "holo" else ""
 
 static func text_box(c: Dictionary) -> Dictionary:
 	## 0.91.0: what the text box of a creature card says, measured to fit: a first line with its move and keywords, then its own ability (in
@@ -209,10 +209,10 @@ static func text_box(c: Dictionary) -> Dictionary:
 	var f: Font = DB.fonts["Jersey10-Regular"]; var f15: Font = DB.fonts["Jersey15-Regular"]
 	var st := Ring.stats(c); var mv: Array = Ring.MOVE[st.pat]; var kws := Ring.kw_names(st.kw)
 	var head := String(mv[0]) + (", " + kws if kws != "" else ""); var hf := 15
-	if f15.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > 92.0: hf = 10
-	if f.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > 92.0: head = kws        # the move's own line below names it
+	if f15.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > 116.0: hf = 10
+	if f.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > 116.0: head = kws        # the move's own line below names it
 	var hs := 16
-	if f.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > 92.0: hs = 13          # three keywords: in smaller letters
+	if f.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > 116.0: hs = 13          # three keywords: in smaller letters
 	var bottom := 188.0 if not (c.get("mods", []) as Array).is_empty() else 201.0
 	var trig := Ring.trig_text(String(st.tr), int(st.tn)); var blocks := []
 	if trig != "": blocks.append([trig, 1])

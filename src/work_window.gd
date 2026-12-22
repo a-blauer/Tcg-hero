@@ -44,7 +44,7 @@ func _init(h, building: Dictionary, j: Dictionary) -> void:
 	var plate := Control.new(); plate.mouse_filter = Control.MOUSE_FILTER_IGNORE; plate.set_anchors_preset(Control.PRESET_FULL_RECT); plate.z_index = 1
 	plate.draw.connect(func():                                        # the name of the work on the same brass-edged band every window has, and how it is being done on a tag
 		plate.draw_style_box(UIKit.band_box(), Rect2(36, 4, 400, 26))
-		plate.draw_string(DB.fonts["Jersey20-Regular"], Vector2(46, 24), String(job.title), HORIZONTAL_ALIGNMENT_LEFT, 280, 20, WorkGame.P("ui_paper", 4))      # 0.92.0: the palette's own paper
+		plate.draw_string(DB.fonts["Jersey15-Regular"], Vector2(46, 24), String(job.title), HORIZONTAL_ALIGNMENT_LEFT, 280, 20, WorkGame.P("ui_paper", 4))      # 0.92.0: the palette's own paper
 		var f: Font = DB.fonts["Jersey10-Regular"]; var tag := ("Model %d of %d" % [G.model_no(b), G.model_count(b)]) if b.has("type") and DB.BUILDINGS.has(String(b.type)) and String(DB.BUILDINGS[String(b.type)].kind) != "craft" else "By hand"; var tw: float = f.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		plate.draw_style_box(UIKit.soft(WorkGame.P("ui_slate", 1), UIKit.BRASS_LO, 6, 0, 0), Rect2(428 - tw - 12, 9, tw + 12, 16)); plate.draw_string(f, Vector2(428 - tw - 6, 21), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIKit.BRASS_HI))
 	add_child(plate)
