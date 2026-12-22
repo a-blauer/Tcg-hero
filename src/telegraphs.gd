@@ -49,7 +49,7 @@ func _glow(i: int, at: Vector2, r: float, col: Color, k: float) -> void:
 	## The i-th warning's light: under its middle, as wide as it is, brighter as the moment comes.
 	while glows.size() <= i:
 		var l := Lighting.spot(self, "magic", Vector2.ZERO, 1.0, col); l.pulse = 0.0; l.glow = 0.0; glows.append(l)
-	var g: LightSpot = glows[i]; g.visible = true; g.position = at; g.color = col; g.texture_scale = maxf(24.0, r * 1.15) / 128.0; g.energy = 0.25 + 0.35 * k
+	var g: LightSpot = glows[i]; g.visible = true; g.position = at; g.color = col; g.texture_scale = maxf(24.0, r * 1.15) / 128.0; g.energy = (0.25 + 0.35 * k) * (1.6 if world != null and not world.zone.is_empty() else 1.0)
 
 func _threatens(t: Dictionary, at: Vector2) -> bool:
 	## Whether someone standing at this spot is in the warning's reach (with a little to spare).
@@ -97,6 +97,8 @@ func _one(ci: RID, t: Dictionary, edge: Color, fill: Color, sweep: Color) -> voi
 	if BossGround.draw(ci, t, Time.get_ticks_msec() / 1000.0): return      # 1.7.0: what lies there in a boss's fight
 	var k: float = clampf(t.t, 0.0, 1.0)
 	if is_now(t): k = 1.0                                             # its moment: the wash fills the whole mark
+	# 1.8.0: a move's mark shows its whole reach at once, in a thin wash, with a line two pixels thick round it: on dark ground the old hairline was lost
+	var th := 1 if String(t.kind) == "quiet" else 2; var base := Color(fill, fill.a * (0.42 if th == 2 else 0.2))
 	match shape_of(t):
 		"circle":
 			var p: Vector2 = t.pos; var r := float(t.r); var r0 := float(t.get("r0", 0.0))
@@ -107,23 +109,26 @@ func _one(ci: RID, t: Dictionary, edge: Color, fill: Color, sweep: Color) -> voi
 				FxDraw.ring(ci, p, r, r, 1, edge); FxDraw.ring(ci, p, r0, r0, 1, edge)
 				if wd > 1.0: FxDraw.ring(ci, p, r0 + wd, r0 + wd, 1, sweep)
 				return
+			if k < 1.0: FxDraw.disc(ci, p, r, r, base)
 			if r * k > 0.5: FxDraw.disc(ci, p, r * k, r * k, fill)        # the wash fills in from the middle as the moment comes
-			FxDraw.ring(ci, p, r, r, 1, edge)
+			FxDraw.ring(ci, p, r, r, th, edge)
 			if r * k > 1.5: FxDraw.ring(ci, p, r * k, r * k, 1, sweep)
 		"cone":
 			var p2: Vector2 = t.pos; var a0: float = t.dir.angle() - t.half; var pts := PackedVector2Array([p2]); var pts2 := PackedVector2Array([p2])
 			for i in 13:
 				var a = a0 + t.half * 2.0 * i / 12.0
 				pts.append(p2 + Vector2.RIGHT.rotated(a) * t.r); pts2.append(p2 + Vector2.RIGHT.rotated(a) * t.r * k)
+			if k < 1.0: FxDraw.poly(ci, pts, base)
 			if k > 0.03: FxDraw.poly(ci, pts2, fill)
-			for i in pts.size() - 1: FxDraw.line(ci, pts[i], pts[i + 1], edge)
-			FxDraw.line(ci, pts[pts.size() - 1], p2, edge)
+			for i in pts.size() - 1: FxDraw.line(ci, pts[i], pts[i + 1], edge, th)
+			FxDraw.line(ci, pts[pts.size() - 1], p2, edge, th)
 			if k > 0.05:
 				for i in range(1, pts2.size() - 1): FxDraw.line(ci, pts2[i], pts2[i + 1], sweep)
 		"line":
 			var d: Vector2 = t.dir; var n = d.orthogonal() * t.w
 			var a: Vector2 = t.pos; var b: Vector2 = t.pos + d * t.len
+			if k < 1.0 and t.len > 1.0: FxDraw.poly(ci, PackedVector2Array([a + n, b + n, b - n, a - n]), base)
 			if k > 0.03 and t.len > 1.0: FxDraw.poly(ci, PackedVector2Array([a + n * k, b + n * k, b - n * k, a - n * k]), fill)
 			var q := [a + n, b + n, b - n, a - n]
-			for i in 4: FxDraw.line(ci, q[i], q[(i + 1) % 4], edge)
+			for i in 4: FxDraw.line(ci, q[i], q[(i + 1) % 4], edge, th)
 			if k > 0.08: FxDraw.line(ci, a + n * k, b + n * k, sweep); FxDraw.line(ci, a - n * k, b - n * k, sweep)

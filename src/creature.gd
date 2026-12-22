@@ -127,6 +127,7 @@ func _ready() -> void:
 		if bk != "":                                                    # 1.7.0: the thirty-six: their health and their blows go by their rank and their zone's level, not by the creature they are drawn from
 			var zk := String(BossBook.page(bk).zone); var rk := int(BossBook.page(bk).rank) - 1; var zl2: int = G.level_of(zk)
 			max_hp = float(DB.BOSS_HP) * float(BossBook.HEALTH[rk]) * (1.0 + 0.45 * (zl2 - 1)) * G.challenge_hp() * float(DB.DEPTH_HP.get(zk, 1.0)); hp = max_hp; radius = [11.0, 19.0, radius][rk]; atk = float(DB.BOSS_ATK) * float(BossBook.BLOWS[rk]) * (1.0 + 0.32 * (zl2 - 1)) * G.challenge_atk(); aggro = false
+			max_hp *= float(BossBook.tuned(bk)[0]); hp = max_hp; atk *= float(BossBook.tuned(bk)[1])
 		elif String(inst.get("tag", "")).begins_with("isle_"):          # an island's boss is ten enemies' worth of health and hits twice as hard as they do: the danger is in what it does, not in how long it takes
 			var il: int = G.level_of(String(inst.tag).substr(5))
 			max_hp = float(DB.BOSS_HP) * (1.0 + 0.45 * (il - 1)) * G.challenge_hp() * float(DB.DEPTH_HP.get(String(inst.tag).substr(5), 1.0)); hp = max_hp; atk = float(DB.BOSS_ATK) * (1.0 + 0.32 * (il - 1)) * G.challenge_atk()      # and it keeps pace with its zone's enemies
@@ -136,6 +137,7 @@ func _ready() -> void:
 	if inst.mods.has("gentle"): temper = "passive"
 	home = position; spar = inst.get("spar", false)
 	if spar: max_hp = 240.0; hp = max_hp; atk = 1.0; temper = "hostile"; aggro = true; armor = true
+	if is_foe and not puppet: habit = FoeHabit.make(self)               # 1.8.0
 	shadow = foot_shadow(radius); shadow.z_index = -1; add_child(shadow)      # 0.92.0: an ellipse drawn at its size, not a blob scaled to it
 	if is_boss and size < 96: sc *= 1.35
 	var sheet := sheet_for(String(inst.sp), sc, size)                 # 0.92.0: a giant, a runt or an alpha is drawn from a sheet of its own size: no scaling
@@ -274,6 +276,8 @@ func _tick_extra(dt: float) -> void:
 			else:
 				for i in 5: _shoot(e.dir, 190.0 + i * 26.0, 0.7, String(e.get("by", "lines")))      # 0.88.0: drawn as the move that laid the line fires ("by": the Tide Mother's waves are water)
 # ---- 0.70.0: a boss's kit (DB.BOSS_KIT) ----
+var habit: FoeHabit = null     # 1.8.0: how it fights besides its blows (FoeHabit)
+var linked: Creature = null    # and who is keeping it from harm
 var away_t := 0.0              # off the field: it cannot be seen or hurt, and the ground attacks for it
 var away_cd := 12.0            # until it next leaves
 var away_n := 0.0              # until the next thing happens while it is away
@@ -450,6 +454,7 @@ func _live(dt: float) -> void:
 		horn_t -= dt; face = 1.0 if to.x > 0.0 else -1.0; queue_redraw(); _look(dt, false)
 		if horn_t <= 0.0: horned = true; world.alarm(self); state = S_CHASE; cd = 0.6
 		return
+	if habit != null and state != S_DEAD and habit.tick(dt, pl, to, d): return
 	var hunting := false
 	if sated > 0.0: sated -= dt
 	if is_foe and not aggro and not resident and sated <= 0.0 and state in [S_IDLE, S_WANDER]:        # left alone, an enemy does what it came for: it hunts
@@ -495,6 +500,7 @@ func _live(dt: float) -> void:
 					var hold := want * (0.8 if _ranged() else 1.0) + (4.0 if _ranged() else 9.0)
 					move = (to.orthogonal().normalized() * orbit * (0.3 if is_boss else 0.5) + to.normalized() * clampf((d - hold) / 14.0, -1.0, 1.0) * 0.5) * spd
 				elif d > want: move = to.normalized() * spd
+				if habit != null and not backing: move = habit.steer(dt, move, pl, to, d, want)
 				if d <= want + 6.0 and cd <= 0.0 and not backing:
 					if is_boss or world.attack_slot(self): _windup(to)
 					else: cd = 0.35                                       # others are already at you: it waits its turn
@@ -552,11 +558,14 @@ func _live(dt: float) -> void:
 			if t <= 0.0: state = S_CHASE if aggro else S_IDLE
 		S_TAMING: pass
 		S_DEAD: return
-	if move.length() > 0.1:
+	if aggro or move.length() > 0.1:                                  # 1.8.0: they give each other room, standing or walking, so a band is a crowd you can count and not a pile
+		var push := Vector2.ZERO
 		for c in world.creatures:
-			if c != self and is_instance_valid(c):
-				var off: Vector2 = position - c.position
-				if off.length() < radius + c.radius and off.length() > 0.01: move += off.normalized() * 24.0
+			if c == self or not is_instance_valid(c) or c.state == S_DEAD or absf(c.position.x - position.x) > 60.0: continue
+			var off := Vector2(position.x - c.position.x, (position.y - c.position.y) * 1.35); var room: float = (radius + c.radius) * 1.15 + 5.0; var od := off.length()
+			if od < room: push += (off / od if od > 0.01 else Vector2.RIGHT.rotated(float(get_instance_id() % 7))) * (1.0 - od / room) * 85.0
+		if push.length() > 2.0 and not is_boss and state != S_ATTACK: position = world.slide(position, push.limit_length(70.0) * dt, radius * 0.6, fly)
+	if move.length() > 0.1:
 		face = 1.0 if move.x > 0.0 else (-1.0 if move.x < 0.0 else face)
 	elif state in [S_WINDUP, S_CHASE]: face = 1.0 if to.x > 0.0 else -1.0
 	kv = kv.lerp(Vector2.ZERO, min(1.0, 13.0 * dt))
@@ -982,6 +991,16 @@ func _take_hit(dmg: float, knock: Vector2, crit: bool, el := "") -> void:
 	var guarded := false
 	if fight != null: var thru := fight.gets_through(knock); dmg *= thru; guarded = thru < 0.7; if (not fight.on or fight.intro > 0.0) and dmg < max_hp * 6.0: aggro = true; return
 	if away_t > 0.0: return                                          # off the field: nothing reaches it
+	if linked != null:                                                # 1.8.0: an ally's thread takes most of it
+		if not is_instance_valid(linked) or linked.state == S_DEAD: linked = null
+		else: dmg *= 0.25; guarded = true; world.fx("ring", 5, position + Vector2(0, -radius), 0, Color("c9a8ff"), 14.0, 1.0)
+	if habit != null:
+		if habit.pile():
+			if habit.on < 2.6: habit.on = 0.0; hp = 0.0; _die()        # its bones are broken: it stays down
+			return
+		var worth := habit.struck(knock, crit)
+		if worth < 0.0: aggro = true; return
+		if worth < 1.0: dmg *= worth; guarded = true
 	if is_boss and warded(): dmg *= DB.WARD_SHIELD; world.fx("ring", 5, position + Vector2(0, -radius), 0, Color("9ad8ff"), 14.0, 1.0)      # shielded: the blow slides off, and you can see it
 	if is_boss and winded > 0.0: dmg *= 1.4; crit = true              # winded: every blow tells
 	elif open_t > 0.0: dmg *= OPEN_MORE; crit = true                  # 0.66.0: caught open after its move
@@ -1021,6 +1040,9 @@ func _take_hit(dmg: float, knock: Vector2, crit: bool, el := "") -> void:
 func _die() -> void:
 	var was_src := Sfx.src; Sfx.src = global_position; _die_now(); Sfx.src = was_src      # what it sounds like depends on how far off it is (Sfx.src)
 func _die_now() -> void:
+	if habit != null:
+		if habit.dying(): return                                      # 1.8.0: a thing of bones: not yet
+		habit.died()
 	state = S_DEAD; tele = {}; extra.clear()
 	if on_break.is_valid(): on_break.call()
 	if fight != null: fight.finish()
@@ -1185,17 +1207,21 @@ func _plate(top: float) -> void:
 	## A creature: a gem if it is something better than common. Names show only under the pointer.
 	if state == S_DEAD or is_boss or spar or world.player == null: return
 	var f: Font = DB.fonts["Jersey10-Regular"]; var d: float = position.distance_to(world.player.position)
-	var y := top - 4.0 - (5.0 if show_bar > 0.0 else 0.0); var over: bool = get_global_mouse_position().distance_to(global_position + Vector2(0, top * 0.5)) < max(16.0, radius + 8.0)
+	var y := top - 4.0 - (5.0 if show_bar > 0.0 else 0.0); var mp := get_global_mouse_position(); var md: float = mp.distance_to(global_position + Vector2(0, top * 0.5)); var over: bool = md < max(16.0, radius + 8.0); var quiet := false
 	if is_foe:
 		if d > 150.0: return
-		var txt := str(shown_level()); var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x; var x0 := -(tw + 9.0 + fed * 6.0) / 2.0
+		for o in world.creatures:                                     # 1.8.0: in a crowd of one level it is said once, over whoever leads it; and the pointer names one of them, not all
+			if o == self or not is_instance_valid(o) or not o.is_foe or o.state == S_DEAD or o.position.distance_to(position) > 52.0: continue
+			if over and mp.distance_to(o.global_position + Vector2(0, -o.drawn_h * 0.5)) < md: over = false
+			if o.away_t <= 0.0 and not o.lurk and o.shown_level() == shown_level() and (int(o.sp.tier) > int(sp.tier) or (int(o.sp.tier) == int(sp.tier) and o.get_instance_id() < get_instance_id())): quiet = true
+		var txt := str(shown_level()); var tw := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x if not quiet or over else -3.0; var x0 := -(tw + 9.0 + fed * 6.0) / 2.0
 		x0 = floorf(x0); y = roundf(y)                                 # 0.92.0: the marks sit on whole pixels, in palette colours (ink 1, magic_red, gold, magic_teal)
 		var lead: bool = int(sp.tier) >= 3
 		_diamond(Vector2(x0 + 3, y - 1), 3, Color("ff5a5a") if not lead else Color("fec665"), Color("feb0a0") if not lead else Color("fee0b8"))
 		if lead:                                                      # gold, and crowned: this one gives the orders
 			draw_rect(Rect2(x0, y - 9, 7, 3), PLATE_INK); draw_rect(Rect2(x0 - 1, y - 10, 3, 3), PLATE_INK); draw_rect(Rect2(x0 + 2, y - 11, 3, 4), PLATE_INK); draw_rect(Rect2(x0 + 5, y - 10, 3, 3), PLATE_INK)
 			draw_rect(Rect2(x0 + 1, y - 8, 5, 1), Color("fec665")); draw_rect(Rect2(x0, y - 9, 1, 1), Color("fec665")); draw_rect(Rect2(x0 + 3, y - 10, 1, 2), Color("fec665")); draw_rect(Rect2(x0 + 6, y - 9, 1, 1), Color("fec665"))
-		draw_string_outline(f, Vector2(x0 + 9, y + 3), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 3, PLATE_INK); draw_string(f, Vector2(x0 + 9, y + 3), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("feb0a0"))
+		if not quiet or over: draw_string_outline(f, Vector2(x0 + 9, y + 3), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 3, PLATE_INK); draw_string(f, Vector2(x0 + 9, y + 3), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("feb0a0"))
 		for k in fed:                                                 # a wisp for each creature it has eaten: a small round teal bead
 			var wx := x0 + 12.0 + ceilf(tw) + k * 6.0
 			draw_rect(Rect2(wx, y - 3, 3, 5), PLATE_INK); draw_rect(Rect2(wx - 1, y - 2, 5, 3), PLATE_INK); draw_rect(Rect2(wx, y - 2, 3, 3), Color("48dccc")); draw_rect(Rect2(wx, y - 2, 1, 1), Color("b3feeb"))
@@ -1224,6 +1250,7 @@ func _diamond(c: Vector2, r: int, fill: Color, lit: Color) -> void:
 		if dy < 0: draw_rect(Rect2(c.x - hw, c.y + dy, hw + 1 if dy < -1 else hw, 1), lit)
 
 func _draw() -> void:
+	if habit != null and habit.pile(): habit.draw(get_canvas_item(), 0.0); return
 	if away_t > 0.0: return                                          # off the field: nothing of it is drawn
 	if is_boss and warded():                                         # shielded: a pale shell round it, and a thread to each thing that holds it up
 		var wr := roundf(radius + 9.0 + sin(anim * 4.0)); var wc := Vector2(0, roundf(-radius * 0.7))      # 0.92.0: in whole pixels, in palette colours
@@ -1235,6 +1262,7 @@ func _draw() -> void:
 		var w := 2.0 * roundf((18.0 + radius) / 2.0); draw_rect(Rect2(-w / 2 - 1, top - 1, w + 2, 4), Color("1a1220"))      # 0.92.0: an even width, so the bar sits on whole pixels
 		draw_rect(Rect2(-w / 2, top, ceilf(w * clampf(hp / max_hp, 0.0, 1.0)), 2), Color("6ae0d0") if weak else Color("e04848"))
 	_plate(top)
+	if habit != null: habit.draw(get_canvas_item(), top)
 	if lookout and state != S_DEAD:                                  # 1.1.0: a lookout carries its party's pennant on its back, so you can pick it out
 		var px := roundf(-face * (radius * 0.5 + 2.0)); var py := roundf(-drawn_h - 9.0)
 		draw_rect(Rect2(px - 1, py - 1, 3, drawn_h * 0.6 + 10.0), Color("1a1220")); draw_rect(Rect2(px, py, 1, drawn_h * 0.6 + 8.0), Color("8a5a34"))

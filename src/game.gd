@@ -843,7 +843,7 @@ func inst_name(inst: Dictionary) -> String:
 func value_of(inst: Dictionary, grade := "echo") -> int:
 	if inst.has("spell"): return spell_value(String(inst.spell))
 	var s = DB.species[inst.sp]
-	var v: float = float(s.value) * DB.RARITY_VALUE[inst.v] * mod_mult(inst, "val") * (1.0 + DB.LEVEL_VALUE * (inst.lvl - 1)) * float(DB.GRADE[grade][1])
+	var v: float = float(s.value) * DB.RARITY_VALUE[inst.v] * mod_mult(inst, "val") * (1.0 + DB.LEVEL_VALUE * (inst.lvl - 1)) * float(DB.GRADE[grade][1]) * float(DB.ZONE_PRICE.get(String(s.biome), 1.0))
 	if grade == "pedigree": v *= 1.0 + 0.08 * min(5, int(inst.get("gen", 1)))
 	v *= (1.0 + 0.04 * int(inst.get("bond", 0))) * (1.0 + 0.01 * int(state.get("renown", 0))) * (1.1 if int(state.get("grand_hall", 0)) >= 9 else 1.0)
 	return int(round(v))
@@ -1413,7 +1413,7 @@ func earlier_zones(biome: String) -> Array:
 	## The zones gentler than this one, gentlest first.
 	var out: Array = DB.BIOMES.filter(func(b): return int(biome_level.get(b, 1)) < int(biome_level.get(biome, 1)))
 	out.sort_custom(func(a, b): return int(biome_level.get(a, 1)) < int(biome_level.get(b, 1))); return out
-const ESSENCE_BONUS := 0.03      # 0.61.1: the bonus chance, for each gentler zone behind you: 3% in the second zone, 6% in the third, 33% in the twelfth
+const ESSENCE_BONUS := 0.05      # 0.61.1: the bonus chance, for each gentler zone behind you. 1.8.0: 5% in the second zone, 10% in the third, 55% in the twelfth (it was 3, 6 and 33): now that essence is all of one kind, this is what a harder zone is worth
 func bonus_essence_odds(biome: String) -> float: return ESSENCE_BONUS * float(earlier_zones(biome).size())
 func extra_essence(biome: String, _odds: float, tier: int) -> Array:
 	## 0.61.0: what a kill in this zone gives on top of its own essence: [{b, g}, ...]. One more chance, at the same odds, for each gentler zone
@@ -2356,6 +2356,12 @@ func weapon_damage() -> float:
 	return float(DB.WEAPONS[w].dmg) * (float(DB.zone_weapon(zw_hand()).power) if zw_hand() != "" else float(DB.WEAPON_POWER[wgrade(w)])) * (1.0 + 0.18 * (int(state.player.wlv.get(w, 1)) - 1)) * (1.0 + 0.06 * (state.player.level - 1)) * (1.0 + bonus.atk / 100.0) * (1.0 + skill_v("edge") / 100.0)
 func xp_need(l: int) -> int: return int(30 + 22 * l + 6 * l * l)
 
+func teach(share: float) -> int:
+	## 1.8.0: experience for something other than a fight: a share of what your next level needs. Small shares are kept until they make a whole point.
+	if share <= 0.0 or state.is_empty(): return 0
+	var bits := float(state.player.get("xp_bits", 0.0)) + share * float(xp_need(int(state.player.level))); var n := int(floor(bits)); state.player["xp_bits"] = bits - n
+	if n > 0: add_xp(n)
+	return n
 func add_xp(n: int) -> void:
 	var p = state.player; p.xp += n
 	while p.xp >= xp_need(p.level):
@@ -2992,7 +2998,7 @@ func ring_up(card: Dictionary, price: int, kind := "browser", exact := false, by
 	if rare: note("rare")
 	if exact: note("exact")
 	if by_player: note("served")
-	selling = false
+	teach(float(DB.LEARN.serve if by_player else DB.LEARN.staff)); selling = false
 
 # ------------------------------------------------------------------ goods: sleeves, binders, mats and sealed packs
 func boosters() -> Array:
@@ -3076,6 +3082,7 @@ func sell_goods(list: Array, by_player := false) -> int:
 	var t := today(); t.gold = int(t.gold) + total; t["goods"] = int(t.get("goods", 0)) + n; t.best = max(int(t.best), total)
 	add_rep(n); note("goods", n); note("gold", total)
 	if by_player: note("served")
+	teach(float(DB.LEARN.serve if by_player else DB.LEARN.staff) * 0.5)
 	return total
 func in_deck(card: Dictionary) -> bool:
 	if card.has("spell"):                                              # the deck holds a spell by its name: the copy that is "the one in the deck" carries this player's mark
@@ -3846,7 +3853,7 @@ func _tour_draw(i: int) -> void:
 	if i >= 2:                                                          # the masters play in the top two, in different quarters of the draw, and seldom go out early
 		for k in (3 if i == 3 else 2): var at: int = [7, 3, 5][k]; names[at] = String(DB.TOUR_MASTERS[2 - k] if i == 3 else DB.TOUR_MASTERS[k]); rate[at] = 0.9 + 0.1 * r.randf()
 	state["tour"] = {"day": int(state.day), "tier": i, "names": names, "rate": rate, "seed": sd, "round": 0, "res": [[], [], [], []], "third": false, "over": false, "place": 0}
-	state.stats["cups"] = int(state.stats.get("cups", 0)) + 1; flag("cup"); add_rep(20 + 15 * i); changed.emit()
+	state.stats["cups"] = int(state.stats.get("cups", 0)) + 1; flag("cup"); teach(float(DB.LEARN.cup)); add_rep(20 + 15 * i); changed.emit()
 func tour_slots(rnd: int) -> Array:
 	## Who stands in each place of a round, as places in `names` (-1: not known yet). Round 0 is the eight as drawn; 3 is the champion.
 	var tr := tour()

@@ -153,10 +153,10 @@ class Briarback extends BossFight:
 	func tock(dt: float) -> void:
 		beat -= dt
 		if beat <= 0.0:
-			beat = 11.0
+			beat = 14.0
 			for d in things("war_drum"):
 				w.fx("ring", 5, d.position + Vector2(0, -20), 0, Color("ff9a4a"), 16.0, 2.0); Sfx.play("thud", 0.8)
-			if not things("war_drum").is_empty(): call_in(G.zone_foe("forest", "f1"), 1 if phase == 1 else 2, 5 if phase == 2 else 4)
+			if not things("war_drum").is_empty(): call_in(G.zone_foe("forest", "f1"), 1 if phase == 1 else 2, 3)
 	func roused(_ph: int) -> void: at(1.4, func(): if things("war_drum").is_empty(): drums())
 	func next() -> void:
 		match turn(["whirl", "leap", "hedge", "whirl", "leap"] if phase == 1 else ["leap", "whirl", "hedge", "leap", "hedge"]):

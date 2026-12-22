@@ -1,0 +1,190 @@
+class_name FoeHabit
+extends RefCounted
+## 1.8.0: how an enemy fights besides its blows. The first region's have none: they teach you to read a wind-up. From the second region on each has a
+## habit that asks something of you, and further on more of them do:
+##   shell: carries a shield before it. Go round it, strike as it strikes, or break it with a heavy blow.
+##   plates: its first few blows only crack its plates. Heavy blows crack two.          burst: swells and bursts where it falls. Step away.
+##   pack: gets behind you while another holds you, and is quicker at your back.         burrow: goes under and comes up behind you.
+##   link: keeps an ally from harm while its thread holds. Strike it first.              rise: falls to bones and gets up once. Break the bones.
+##   dodge: springs aside from a swing and strikes back. Wait, or let it come to you.    counter: waits for your blow with its weapon up. Hold off.
+##   blaze: catches fire at half its health, and leaves flames where it runs.
+const OF := {"foe_gourd": "burst", "foe_snapper": "shell", "foe_brineeel": "burrow", "foe_deckhand": "pack", "foe_lizard": "pack", "foe_bogwitch": "link", "foe_gulper": "shell",
+	"foe_rotter": "burst", "foe_moldcrawler": "burst", "foe_sporehulk": "plates", "foe_sporepriest": "link",
+	"foe_marauder": "dodge", "foe_dusthyena": "pack", "foe_vulture": "dodge", "foe_howler": "link", "foe_raider": "shell", "foe_scarab": "burrow", "foe_dunestalker": "burrow", "foe_hexer": "link",
+	"foe_bonepicker": "rise", "foe_bonehound": "rise", "foe_gravewarden": "shell", "foe_gravewisp": "dodge",
+	"foe_cultist": "burst", "foe_cinder": "counter", "foe_magmahound": "blaze", "foe_slaggolem": "plates", "foe_ghoul": "dodge", "foe_cutter": "counter", "foe_shardstalker": "shell", "foe_prismeye": "link",
+	"foe_rimestalker": "dodge", "foe_troll": "plates", "foe_yeti": "plates", "foe_chillwraith": "link"}
+const TIP := {"shell": "Its shield stops you from the front. Get behind it, or break it with a heavy blow.", "plates": "Plates soak up its first few blows. Heavy blows crack two.",
+	"burst": "It swells as it falls. Step away before it bursts.", "pack": "They work together: one holds you while another gets behind.", "burrow": "It went under. Watch the dirt, and move.",
+	"link": "A thread guards its ally. Beat the one holding it first.", "rise": "Bones get up again. Break the pile before they do.", "dodge": "It springs away from a swing. Let it come to you, or strike as it recovers.",
+	"counter": "Its weapon is up, waiting for your blow. Hold off until it drops.", "blaze": "Hurt, it catches fire. Keep out of the flames it leaves."}
+const HINT := {"shell": "Strike it from behind.", "plates": "Heavy blows crack its plates.", "burst": "Bursts where it falls.", "pack": "Gets behind you.", "burrow": "Digs, and comes up behind.", "link": "Shields an ally. Hit it first.",
+	"rise": "Break its bones, or it gets up.", "dodge": "Springs away from a swing.", "counter": "Hold off while it glows.", "blaze": "Catches fire at half health."}
+var c: Creature
+var kind := ""
+var cd := 2.0
+var on := 0.0                 # a stance, a dive, a hop, a fall: how long it has left
+var plates := 0
+var broken := 0.0
+var used := false
+var guard := Vector2.RIGHT    # where the shield faces: it turns slower than you can run
+var ally: Creature = null
+var trail := 0.0
+var said := false
+
+static func make(who: Creature) -> FoeHabit:
+	if not OF.has(String(who.inst.sp)) or who.is_boss or who.inst.has("ward") or who.inst.has("risen") or who.inst.has("cub"): return null      # (a boss's helpers keep to their blows: the boss is enough to watch)
+	var h := FoeHabit.new(); h.c = who; h.kind = String(OF[String(who.inst.sp)]); h.cd = randf_range(1.5, 3.5)
+	if h.kind == "plates": h.plates = 4 if int(who.sp.tier) >= 3 else 3
+	return h
+
+func _tell() -> void:
+	if not said: said = true; G.tip("habit_" + kind, String(TIP[kind]))
+
+func tick(dt: float, pl, to: Vector2, d: float) -> bool:
+	## Once a tick, before it decides anything. True if the habit has it for now.
+	cd -= dt; broken = maxf(0.0, broken - dt)
+	match kind:
+		"shell":
+			var want := to.normalized() if d > 1.0 else guard; guard = guard.rotated(clampf(guard.angle_to(want), -2.3 * dt, 2.3 * dt))
+			if d < 60.0 and c.aggro: _tell()
+		"plates":
+			if d < 60.0 and c.aggro: _tell()
+		"dodge":
+			on = maxf(0.0, on - dt)
+			if cd <= 0.0 and c.aggro and c.state in [Creature.S_CHASE, Creature.S_WANDER] and pl.state == pl.ATTACK and d < 58.0 + c.radius and pl.tool == "" and absf(pl.aim.angle_to(-to)) < 1.1:
+				cd = randf_range(2.4, 3.4)
+				if randf() < 0.75:
+					var side: Vector2 = to.orthogonal().normalized() * (1.0 if randf() < 0.5 else -1.0)
+					if not c.world.free_at(c.position + side * 34.0, c.radius * 0.6, c.fly): side = -side
+					on = 0.24; c.kv = (side - to.normalized() * 0.45).normalized() * 540.0; c.cd = 0.18; c.world.fx("dust", 4, c.position, 0, Color.WHITE, 16.0, 1.0); Sfx.play("dash", 0.45, 0.2); _tell()
+		"counter":
+			if on > 0.0:
+				on -= dt; c.face = 1.0 if to.x > 0.0 else -1.0; c._look(dt, false); c.queue_redraw()
+				if on <= 0.0: cd = randf_range(4.0, 6.0); c.cd = 0.2
+				return on > 0.0
+			if cd <= 0.0 and c.aggro and c.state == Creature.S_CHASE and d < 84.0: on = 1.5; _tell(); Sfx.play("glint", 0.6)
+		"burrow":
+			if on > 0.0:
+				on -= dt; var spot: Vector2 = pl.position - (pl.aim as Vector2) * 26.0
+				if on > 0.35: c.position = c.world.slide(c.position, (spot - c.position).limit_length(175.0 * dt), c.radius * 0.5, false)
+				trail -= dt
+				if trail <= 0.0: trail = 0.09; c.world.fx("dust", 4, c.position, 0, Color.WHITE, 16.0, 0.9)
+				if on <= 0.0:                                          # up it comes, with a mark on the ground
+					c.away_t = 0.0; c._show_self(true); cd = randf_range(5.0, 7.5); c.world.fx("dust", 4, c.position, 0, Color.WHITE, 16.0, 1.6); c.force_kind = "slam"; c._windup(pl.position - c.position)
+				else: c.away_t = 1.0
+				return true
+			if cd <= 0.0 and c.aggro and c.state == Creature.S_CHASE and d > 26.0 and d < 170.0 and not c.world.on_boards(c.position):
+				on = 1.35; c.away_t = 1.0; c._show_self(false); c.world.fx("dust", 4, c.position, 0, Color.WHITE, 16.0, 1.6); Sfx.play("rustle", 0.7); _tell(); return true
+		"link":
+			if broken > 0.0: _untie(); return false
+			if ally != null and (not is_instance_valid(ally) or ally.state == Creature.S_DEAD or ally.position.distance_to(c.position) > 190.0): _untie()
+			if ally == null and cd <= 0.0 and c.aggro:
+				cd = 0.6; var bd := 150.0
+				for o in c.world.creatures:
+					if not is_instance_valid(o) or o.is_queued_for_deletion() or o == c or not o.is_foe or o.is_boss or o.state == Creature.S_DEAD or o.linked != null or (o.habit != null and o.habit.kind == "link"): continue
+					var od: float = o.position.distance_to(c.position)
+					if od < bd: bd = od; ally = o
+				if ally != null: ally.linked = c; _tell(); Sfx.play("ward", 0.4)
+			c.queue_redraw()
+		"rise":
+			if on > 0.0:
+				on -= dt; c.queue_redraw()
+				if on <= 0.0:
+					c.hp = c.max_hp * 0.5; c.state = Creature.S_CHASE; c.cd = 0.5; c._show_self(true); c.show_bar = 3.0; FxSheet.play(c.world.floor_fx, "pillar", c.position, "magic_green"); Sfx.play(DB.CRY[c.sp.plan], 0.5, 0.2)
+				return true
+		"blaze":
+			if not used and c.hp < c.max_hp * 0.5 and c.aggro: used = true; c.spd *= 1.25; _tell(); FxSheet.play(c.world.fx_root, "pillar", c.position, "fire"); Sfx.play("boom", 0.4)
+			if used:
+				trail += c.position.distance_to(guard); guard = c.position      # guard here: where it was
+				if trail > 26.0 and trail < 400.0:
+					trail = 0.0; var f := UnderThing.new(); f.world = c.world; f.kind = "flame"; f.dmg = c.atk * 0.35; f.position = c.position; c.world.ents.add_child(f)
+				elif trail >= 400.0: trail = 0.0
+	return false
+
+func steer(dt: float, move: Vector2, pl, to: Vector2, d: float, want: float) -> Vector2:
+	## While it closes on you: where a pack hunter or a thread holder would rather be.
+	match kind:
+		"pack":
+			var other: Creature = null; var bd := 210.0
+			for o in c.world.creatures:
+				if not is_instance_valid(o) or o == c or not o.is_foe or not o.aggro or o.state == Creature.S_DEAD: continue
+				var od: float = o.position.distance_to(pl.position)
+				if od < bd and (od < d or o.get_instance_id() < c.get_instance_id()): bd = od; other = o
+			if absf((pl.aim as Vector2).angle_to(-to)) > 1.9: c.cd -= dt * 0.8      # your back is turned
+			if other == null: return move
+			_tell(); var spot: Vector2 = pl.position + (pl.position - other.position).normalized() * (want + 8.0); var go := spot - c.position
+			if go.length() < 10.0: return move
+			var arc: Vector2 = go.normalized()
+			if d < want + 34.0 and arc.dot(to.normalized()) > 0.5: arc = (to.orthogonal().normalized() * signf(to.cross(go) if absf(to.cross(go)) > 0.01 else 1.0) + to.normalized() * clampf((d - want - 16.0) / 20.0, -1.0, 0.6)).normalized()      # round you, not through you
+			return arc * c.spd * 1.08
+		"link":
+			if d < 92.0 and ally != null: return (-to.normalized() + to.orthogonal().normalized() * c.orbit * 0.5).normalized() * c.spd * 0.9
+	return move
+
+func struck(knock: Vector2, crit: bool) -> float:
+	## What a blow is worth against it: 1 the whole of it, less if the habit takes some, -1 if it never lands.
+	var hard := knock.length() >= 140.0
+	match kind:
+		"dodge": return -1.0 if on > 0.0 else 1.0
+		"burrow": return -1.0 if on > 0.0 else 1.0
+		"counter":
+			if on <= 0.0: return 1.0
+			on = 0.0; cd = randf_range(4.5, 6.5); var pl = c.world.prey_of(c.position); var to: Vector2 = pl.position - c.position
+			c.world.fx("ring", 5, c.position + Vector2(0, -c.radius), 0, Color("ffe08a"), 20.0, 1.4); Sfx.play("block", 0.9); FxSheet.blow(c.world, c.blow_kind(), c.position + Vector2(0, -c.radius * 0.6) + to.normalized() * 12.0, to.normalized(), ""); c.strike_t = 0.3
+			if to.length() < 74.0: pl.take_hit(c.atk * 1.15, c.position, c)
+			return -1.0
+		"shell":
+			if broken > 0.0 or not c.state in [Creature.S_CHASE, Creature.S_IDLE, Creature.S_WANDER] or knock.length() < 1.0 or absf(guard.angle_to(-knock)) > 1.2: return 1.0
+			if hard:
+				broken = 3.2; c.world.fx("ring", 5, c.position + guard * 9.0 + Vector2(0, -c.radius), 0, Color("ffe08a"), 18.0, 1.3); Sfx.play("thud", 0.7); c.stun(0.9); return 0.6
+			c.world.spray(c.position + guard * 10.0 + Vector2(0, -c.radius), guard, 6, Color("d8e4f0"), 90.0); Sfx.play("block", 0.55, 0.15); return 0.12
+		"plates":
+			if plates <= 0: return 1.0
+			plates = maxi(0, plates - (2 if hard or crit else 1)); c.world.spray(c.position + Vector2(0, -c.radius), -knock.normalized(), 8, col(3), 110.0)
+			if plates == 0: c.world.fx("ring", 5, c.position + Vector2(0, -c.radius), 0, col(4), 22.0, 1.4); c.world.puff(c.position + Vector2(0, -c.radius), 12, col(3), 22.0, 0.5); Sfx.play("mine", 0.7); c.stun(0.7)
+			else: Sfx.play("clack", 0.6, 0.2)
+			return 0.3
+		"link":
+			if hard: broken = 3.0
+	return 1.0
+
+func col(step: int) -> Color: return FxDraw.c({"foe_slaggolem": "fire", "foe_sporehulk": "wood"}.get(String(c.inst.sp), "ice"), step)
+
+func dying() -> bool:
+	## Whether it is not over yet: a thing of bones falls to a pile the first time.
+	if kind != "rise" or used: return false
+	used = true; on = 3.0; c.hp = 1.0; c.state = Creature.S_STUN; c.t = 9.0; c.tele = {}; c._show_self(false); c.show_bar = 0.0; Sfx.play("clack", 0.8); c.world.puff(c.position + Vector2(0, -6), 10, Color("e8e0cc"), 16.0, 0.5); _tell(); return true
+func pile() -> bool: return kind == "rise" and on > 0.0
+
+func died() -> void:
+	_untie()
+	if kind == "burst":
+		var f := UnderThing.new(); f.world = c.world; f.kind = "blast"; f.dmg = c.atk * 1.1; f.position = c.position; f.p = {"col": {"foe_cultist": "fire", "foe_gourd": "leaf_autumn"}.get(String(c.inst.sp), "magic_green")}; c.world.ents.add_child(f); _tell()
+func _untie() -> void:
+	if ally != null and is_instance_valid(ally): ally.linked = null; ally.queue_redraw()
+	ally = null
+
+func draw(ci: RID, top: float) -> void:
+	match kind:
+		"shell":
+			if broken > 0.0 or c.state == Creature.S_DEAD or not c.state in [Creature.S_CHASE, Creature.S_IDLE, Creature.S_WANDER]: return
+			var a := guard.angle(); var rr := roundf(maxf(c.radius + 9.0, c.drawn_h * 0.62)); var mid := Vector2(0, -c.drawn_h * 0.42).round()      # a curved shield of light, out in front of it
+			for q in [[5, "shadow", 0, 0.75, 1.0], [3, "steel", 3, 1.0, 0.94], [1, "steel", 5, 1.0, 0.9]]: FxDraw.ring(ci, mid, rr + (0.0 if int(q[0]) < 5 else 1.0), rr * 0.86, int(q[0]), FxDraw.c(String(q[1]), int(q[2]), float(q[3])), a - float(q[4]), a + float(q[4]))
+		"plates":
+			for i in plates: var x := roundf(-plates * 3.0 + i * 6.0); c.draw_rect(Rect2(x, top - 7, 5, 5), Color("1a1220")); c.draw_rect(Rect2(x + 1, top - 6, 3, 3), col(3)); c.draw_rect(Rect2(x + 1, top - 6, 2, 1), col(4))
+		"counter":
+			if on > 0.0:
+				var k := 0.6 + 0.4 * sin(c.anim * 16.0); var rr := roundf(c.radius + 8.0)
+				for q in [[3, "shadow", 0, 0.6], [2, "magic_gold", 3, k]]: FxDraw.ring(ci, Vector2(0, -c.drawn_h * 0.45).round(), rr, rr * 1.1, int(q[0]), FxDraw.c(String(q[1]), int(q[2]), float(q[3])))
+				c.draw_rect(Rect2(-1, top - 13, 3, 6), Color("1a1220")); c.draw_rect(Rect2(-1, top - 5, 3, 3), Color("1a1220")); c.draw_rect(Rect2(0, top - 12, 1, 4), Color("ffd24a")); c.draw_rect(Rect2(0, top - 4, 1, 1), Color("ffd24a"))
+		"link":
+			if ally != null and is_instance_valid(ally) and c.state != Creature.S_DEAD:
+				var a := Vector2(0, -c.drawn_h * 0.5).round(); var b := (ally.position - c.position + Vector2(0, -ally.drawn_h * 0.5)).round()
+				FxDraw.line(ci, a, b, FxDraw.c("shadow", 0, 0.5), 3); FxDraw.line(ci, a, b, FxDraw.c("magic_violet", 3, 0.7 + 0.3 * sin(c.anim * 9.0)), 1)
+				var m := a.lerp(b, fmod(c.anim * 0.9, 1.0)).round(); FxDraw.px(ci, m, FxDraw.c("magic_violet", 4), 2)
+				var rr := roundf(ally.radius + 8.0); FxDraw.ring(ci, b, rr, rr, 1, FxDraw.c("magic_violet", 3, 0.75))
+		"rise":
+			if on > 0.0:
+				var m: Dictionary = DB.props.bone_pile; var shake := (1.0 if int(c.anim * 20.0) % 2 == 0 else -1.0) if on < 0.8 else 0.0
+				c.draw_texture(DB.prop_tex("bone_pile"), Vector2(-int(m.w) / 2 + shake, -int(m.h) + 3)); c.draw_rect(Rect2(-10, 6, 20, 3), Color("1a1220")); c.draw_rect(Rect2(-9, 7, roundf(18.0 * (1.0 - on / 3.0)), 1), Color("8ae06a"))

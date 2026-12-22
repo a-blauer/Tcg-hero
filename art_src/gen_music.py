@@ -170,7 +170,184 @@ def day_cold():
         if sec == 1: s.line(1, b * 4 + .5, [(d, t) for d, t in mel], 2, 46, .6)   # an echo, half a beat behind
     return s.render(0.36, 2.8)
 
-TRACKS = dict(title=title, town=town, day=day, night=night, dungeon=dungeon, boss=boss, ring=ring, day_warm=day_warm, day_cold=day_cold)
+# ------------------------------------------------------------------ 1.8.0: a tune for each part of the land, and for each kind of boss.
+# The Theme in three-four time, for the woods; and in six-eight, for the sea. Eight bars and eight.
+WA = [(2, 1), (4, 1), (7, 1),  (6, 2), (5, 1),  (2, 3),  (3, 1), (5, 1), (7, 1),  (8, 2), (6, 1),  (9, 1.5), (8, .5), (7, 1),  (5, 1), (6, 1), (4, 1),  (4, 3)]
+WB = [(9, 2), (10, 1),  (9, 1), (7, 1), (4, 1),  (8, 2), (9, 1),  (8, 1), (6, 1), (3, 1),  (7, 1), (8, 1), (9, 1),  (10, 2), (8, 1),  (9, 1), (7, 1), (5, 1),  (7, 3)]
+JA = [(2, 1), (3, 1), (4, 1), (7, 2), (4, 1),  (6, 1), (5, 1), (4, 1), (2, 3),  (3, 1), (4, 1), (5, 1), (7, 2), (5, 1),  (8, 3), (6, 3),
+      (9, 2), (8, 1), (7, 2), (5, 1),  (7, 1), (8, 1), (9, 1), (7, 3),  (8, 2), (6, 1), (5, 1), (4, 1), (3, 1),  (7, 5), (None, 1)]
+JB = [(9, 3), (9, 2), (8, 1),  (7, 2), (8, 1), (9, 3),  (10, 3), (10, 2), (9, 1),  (8, 6),  (9, 1), (8, 1), (7, 1), (5, 2), (4, 1),
+      (7, 2), (8, 1), (9, 2), (7, 1),  (8, 2), (6, 1), (4, 2), (6, 1),  (7, 5), (None, 1)]
+
+def up(notes, by): return [(d + by if d is not None else None, t) for d, t in notes]
+
+def woods():
+    """Thornwood and Emberleaf: an old waltz heard between the trees. Clarinet, then fiddle, over harp and plucked strings."""
+    s = Song(116, 32, 57, 'dorian', 3, seed=31)
+    s.voice(0, 46, 92, 46); s.voice(1, 45, 88, 82); s.voice(2, 71, 98, 60); s.voice(3, 32, 96, 64); s.voice(4, 110, 92, 76); s.voice(5, 48, 70, 64); s.voice(6, 74, 84, 40); s.voice(9, 0, 66, 64, True)
+    ca = [0, 6, 5, 3, 4, 0, 4, 0]; cb = [5, 0, 6, 4, 0, 1, 3, 0]
+    for sec, (ch, mel) in enumerate([(ca, WA), (cb, WB), (ca, WA), (cb, WB)]):
+        b = sec * 8
+        for i, c in enumerate(ch):
+            b0 = (b + i) * 3; t = s.chord(c, 3, 0); s.note(3, b0, 2.6, s.p(c, -2), 84)
+            for k in (1, 2): [s.note(1, b0 + k, .4, key, 58) for key in t]
+            for k, key in enumerate([t[0], t[1], t[2], t[0] + 12, t[2], t[1]]): s.note(0, b0 + k * .5, .9, key, 56 - (8 if k % 2 else 0))
+            if sec >= 1: [s.note(5, b0, 3.05, key, 42 + sec * 3) for key in t]
+            s.drums(9, b + i, {SHAKER: 'x-x-x-', TAMB: '....x.' if i % 2 else '......', WOOD_L: 'x.....'}, 52)
+        s.line(2 if sec % 2 == 0 else 4, b * 3, mel, 1 if sec % 2 == 0 else 0, 88)
+        if sec == 2: s.line(6, b * 3, up(mel, 2), 1, 56)
+        if sec == 3: s.line(2, b * 3, up(mel, -2), 1, 62)
+    return s.render(0.3, 2.2)
+
+def sea():
+    """Saltwind Coast: a jig for a deck. Whistle and squeezebox, fiddle for the turn."""
+    s = Song(318, 48, 62, 'major', 6, seed=37)
+    s.voice(0, 21, 84, 50); s.voice(1, 78, 88, 74); s.voice(2, 32, 100, 64); s.voice(3, 25, 88, 40); s.voice(4, 110, 96, 84); s.voice(5, 105, 76, 90); s.voice(9, 0, 80, 64, True)
+    ca = [0, 5, 3, 4, 5, 0, 4, 0]; cb = [0, 0, 3, 4, 5, 0, 4, 0]
+    for sec, (ch, mel) in enumerate([(ca, JA), (cb, JB), (ca, JA), (cb, JB), (ca, JA), (cb, JB)]):
+        b = sec * 8
+        for i, c in enumerate(ch):
+            b0 = (b + i) * 6; t = s.chord(c, 3, 0)
+            s.note(2, b0, 2.4, s.p(c, -2), 92); s.note(2, b0 + 3, 2.2, s.p(c + 4, -2) if i % 2 else s.p(c, -2), 80)
+            for k in (0, 2, 3, 5): [s.note(3, b0 + k + n * .05, 1.0, key, 72 if k in (0, 3) else 54) for n, key in enumerate(t)]
+            if sec >= 1:
+                for k in (0, 3): [s.note(0, b0 + k, 2.2, key, 50) for key in t]
+            if sec in (3, 5):
+                for k in range(6): s.note(5, b0 + k, .8, [t[0], t[2], t[1] + 12][k % 3], 58)
+            s.drums(9, b + i, {KICK: 'x..x..', TAMB: '..x..x', HAT: 'x-xx-x', WOOD_H: '......' if i % 4 != 3 else '...xxx'}, 66)
+        s.line(1 if sec in (0, 4) else 4, b * 6, mel, 1 if sec in (0, 4) else 0, 90, .88)
+        if sec in (2, 5): s.line(1, b * 6, mel, 1, 70, .88)
+        if sec == 3: s.line(1, b * 6, up(mel, 2), 1, 52, .88)
+    return s.render(0.18, 1.3)
+
+def mire():
+    """The Mirelands and the Mycelium: something large breathing under the reeds. Bassoon and marimba, and small bells that do not keep to the bar."""
+    s = Song(78, 24, 50, 'minor', seed=41)
+    s.voice(0, 12, 88, 44); s.voice(1, 70, 98, 60); s.voice(2, 43, 96, 64); s.voice(3, 8, 74, 92); s.voice(4, 79, 84, 78); s.voice(5, 48, 64, 64); s.voice(6, 108, 72, 28); s.voice(9, 0, 70, 64, True)
+    ca = [0, 5, 3, 4, 0, 3, 6, 5]; cb = [3, 0, 1, 4, 5, 3, 4, 0]
+    for sec, (ch, mel) in enumerate([(ca, A), (cb, B), (ca, A)]):
+        b = sec * 8
+        for i, c in enumerate(ch):
+            b0 = (b + i) * 4; t = s.chord(c, 3, 0); s.note(2, b0, 1.6, s.p(c, -2), 82); s.note(2, b0 + 2.5, 1.2, s.p(c + 4, -2), 66)
+            for k, key in enumerate([t[0], t[2], t[1] + 12, t[2]]): s.note(0, b0 + .5 + k, .4, key, 62 - k * 4); s.note(6, b0 + k, .4, key + 12, 40)
+            [s.note(5, b0, 4.1, key, 42) for key in t]
+            for k in range(3): s.note(3, b0 + s.rnd.choice([.75, 1.25, 1.75, 2.25, 3.25, 3.75]), 1.4, s.p(s.rnd.choice([0, 2, 4, 7]), 2), 40)
+            s.drums(9, b + i, {CONGA_L: 'x.......x.x.....', BONGO_L: '......x.......x.', SHAKER: '....x.......x...'}, 56)
+        slow = [(d if (k % 4 != 1 or t >= 2) else None, t) for k, (d, t) in enumerate(mel)]
+        s.line(1 if sec != 1 else 4, b * 4, slow, 0 if sec != 1 else 1, 84, .95)
+        if sec == 2: s.line(4, b * 4 + 2, slow, 1, 50, .95)
+    return s.render(0.38, 2.8)
+
+def waste():
+    """The Barrens and the Cinderlands: a long road, and heat over it. English horn, plucked lute, slow drums."""
+    s = Song(88, 24, 50, 'phrygian', seed=43)
+    s.voice(0, 107, 88, 46); s.voice(1, 69, 100, 66); s.voice(2, 43, 98, 64); s.voice(3, 48, 70, 64); s.voice(4, 77, 88, 84); s.voice(5, 116, 104, 64); s.voice(6, 52, 60, 64); s.voice(9, 0, 72, 64, True)
+    ca = [0, 5, 1, 6, 0, 3, 6, 0]; cb = [3, 0, 1, 0, 5, 3, 1, 0]
+    for sec, (ch, mel) in enumerate([(ca, A), (cb, B), (ca, A)]):
+        b = sec * 8
+        for i, c in enumerate(ch):
+            b0 = (b + i) * 4; t = s.chord(c, 3, 0); s.note(2, b0, 3.9, s.p(c, -2), 80); s.note(2, b0, 3.9, s.p(c + 4, -2), 58)
+            for k, key in enumerate([t[0], t[1], t[2], t[0] + 12, t[2], t[1], t[2], t[1]]):
+                if k not in (1, 5): s.note(0, b0 + k * .5, .8, key, 66 - (10 if k % 2 else 0))
+            if sec == 1: [s.note(6, b0, 4.1, key, 44) for key in t]
+            [s.note(3, b0, 4.1, key, 38 + sec * 4) for key in t[:2]]
+            s.note(5, b0, 1, 38, 78); s.note(5, b0 + 2.5, 1, 38, 56)
+            if i % 4 == 3: [s.note(5, b0 + 3 + k * .25, .4, 41, 60 + k * 6) for k in range(4)]
+            s.drums(9, b + i, {BONGO_H: '..x..x....x..x..', TAMB: '....x.......x...'}, 48)
+        s.line(1 if sec == 0 else (4 if sec == 1 else 1), b * 4, mel, 0 if sec != 1 else 1, 86, .95)
+        if sec == 2: s.line(4, b * 4, half(mel[:11]), 1, 56)
+    return s.render(0.34, 2.6)
+
+def delve():
+    """The four great dungeons: stone, and a long way down. Low strings walking, a bell, voices that answer the tune."""
+    s = Song(92, 24, 48, 'minor', seed=47)
+    s.voice(0, 43, 104, 54); s.voice(1, 42, 96, 70); s.voice(2, 52, 78, 64); s.voice(3, 14, 84, 40); s.voice(4, 58, 88, 80); s.voice(5, 116, 104, 64); s.voice(6, 44, 66, 50); s.voice(7, 68, 86, 78)
+    ca = [0, 5, 1, 4, 0, 5, 6, 5]; cb = [3, 5, 6, 0, 5, 3, 4, 0]
+    for sec, (ch, mel) in enumerate([(ca, A), (cb, B), (ca, A)]):
+        b = sec * 8
+        for i, c in enumerate(ch):
+            b0 = (b + i) * 4
+            for k, d in enumerate([c, c, c + 2, c + 4, c + 4, c + 2, c + 1, c]): s.note(0, b0 + k * .5, .42, s.p(d, -1), 82 - (14 if k % 2 else 0)); s.note(1, b0 + k * .5, .42, s.p(d, 0), 56 - (12 if k % 2 else 0))
+            t = s.chord(c, 3, 0); [s.note(6, b0, 4.05, key, 40 + sec * 5) for key in t]
+            if sec >= 1: [s.note(2, b0, 4.05, key, 52) for key in t]
+            if i % 4 == 0: s.note(3, b0, 4, s.p(0, 1), 70); s.note(5, b0, 1, 36, 92)
+            if i % 2 == 1: s.note(5, b0 + 2.5, .5, 38, 66); s.note(5, b0 + 3, .5, 38, 78)
+        s.line(7 if sec == 0 else (4 if sec == 1 else 7), b * 4, half(mel[:11]) if sec == 0 else mel, 1 if sec != 1 else 0, 80, .9)
+        if sec == 2: s.line(4, b * 4, up(mel, -7), 0, 70, .9)
+    return s.render(0.42, 3.2)
+
+def boss_chief():
+    """A village's chief: war drums and horns, the whole camp behind him."""
+    s = Song(132, 32, 50, 'dorian', seed=53)
+    s.voice(0, 116, 116, 64); s.voice(1, 60, 104, 56); s.voice(2, 58, 100, 74); s.voice(3, 48, 92, 46); s.voice(4, 109, 70, 90); s.voice(5, 43, 104, 64); s.voice(6, 117, 100, 40); s.voice(9, 0, 90, 64, True)
+    ca = [0, 0, 3, 6, 0, 3, 6, 0]; cb = [3, 0, 6, 4, 0, 3, 6, 0]
+    for sec, (ch, mel) in enumerate([(ca, A), (ca, A), (cb, B), (ca, A)]):
+        b = sec * 8
+        for i, c in enumerate(ch):
+            b0 = (b + i) * 4
+            for k, v in zip((0, .75, 1.5, 2, 2.75, 3.5), (108, 76, 84, 100, 76, 88)): s.note(0, b0 + k, .5, 38 if k not in (1.5, 3.5) else 43, v)
+            for k in (1, 3): s.note(6, b0 + k, .4, 45, 82)
+            for k in range(8): s.note(5, b0 + k * .5, .3, s.p(c if k % 4 != 3 else c + 4, -2), 90 - (14 if k % 2 else 0)); [s.note(3, b0 + k * .5, .22, key, 68 - (12 if k % 2 else 0)) for key in s.chord(c, 2, 0)]
+            if sec == 2: [s.note(4, b0, 4, key, 40) for key in (s.p(0, 0), s.p(4, 0))]
+            s.drums(9, b + i, {KICK: 'x...x...x...x...', SNARE: '..-.x.-...-.x.xx' if i % 4 == 3 else '....x..-....x...', TAMB: 'x.x.x.x.x.x.x.x.'}, 74)
+            if i % 8 == 0: s.note(9, b0, .5, CRASH, 92)
+        if sec == 0:
+            for i in (0, 2, 4, 6): [s.note(1, (b + i) * 4 + k, .6, s.p(d, 0), 96) for k, d in ((0, 0), (1, 4), (1.5, 4), (2, 7), (4, 6), (5, 4))]
+        else: s.line(1 if sec != 2 else 3, b * 4, mel, 0 if sec != 2 else 1, 100, .82)
+        if sec == 3: s.line(2, b * 4, up(mel, -7), 0, 92, .82)
+    return s.render(0.18, 1.5, 1.04)
+
+def boss_beast():
+    """A great beast: seven beats to the bar, so your feet are never quite under you. Low brass that stamps, strings that scurry."""
+    s = Song(168, 32, 49, 'minor', 7, seed=59)
+    s.voice(0, 57, 104, 56); s.voice(1, 58, 108, 70); s.voice(2, 44, 96, 44); s.voice(3, 13, 88, 84); s.voice(4, 116, 114, 64); s.voice(5, 43, 104, 64); s.voice(6, 69, 92, 60); s.voice(9, 0, 88, 64, True)
+    ca = [0, 5, 1, 0, 0, 5, 6, 0]; cb = [2, 0, 3, 0, 2, 0, 3, 5]
+    riff = [(0, 1), (0, .5), (2, .5), (3, 1), (2, 1), (0, 1), (-1, 1), (None, 1)]
+    ta = [(2, 2), (4, 2), (7, 3),  (6, 2), (5, 2), (2, 3),  (3, 2), (5, 2), (8, 3),  (7, 4), (6, 3),  (9, 2), (8, 2), (7, 3),  (5, 2), (7, 2), (9, 3),  (10, 2), (8, 2), (6, 3),  (7, 7)]
+    for sec, ch in enumerate([ca, ca, cb, ca]):
+        b = sec * 8
+        for i, c in enumerate(ch):
+            b0 = (b + i) * 7
+            for d, t, at in [(d, t, sum(x[1] for x in riff[:k])) for k, (d, t) in enumerate(riff)]:
+                if d is not None: s.note(1, b0 + at, t * .7, s.p(c + d, -1), 96); s.note(5, b0 + at, t * .7, s.p(c + d, -2), 92)
+            t = s.chord(c, 3, 0)
+            for k in range(14): s.note(2, b0 + k * .5, .3, [t[0], t[1], t[2], t[1]][k % 4] + (12 if sec % 2 else 0), 58 - (10 if k % 2 else 0))
+            for k, v in ((0, 110), (2, 78), (4, 100), (5, 76), (6, 88)): s.note(4, b0 + k, .5, 36 if k != 6 else 41, v)
+            s.drums(9, b + i, {KICK: 'x...x...x.....', SNARE: '....x.......x.', HAT: 'x.x.x.x.x.x.x.', TOM_L: '...........xxx' if i % 4 == 3 else '..............'}, 76)
+            if i % 8 == 0: s.note(9, b0, .5, CRASH, 94)
+            if sec in (1, 3): s.note(3, b0 + (i % 4) + .5, .3, s.p(c + 4, 2), 70)
+        if sec in (1, 3): s.line(0, b * 7, ta, 0, 98, .88)
+        if sec == 2: s.line(6, b * 7, up(ta, 2), 0, 90, .9)
+        if sec == 3: s.line(6, b * 7, ta, 1, 72, .9)
+    return s.render(0.18, 1.6, 1.04)
+
+def boss_lord():
+    """The lord of a region: the Theme as a judgment. Choir and organ over a driven pulse; it stops for four bars, and comes back higher."""
+    s = Song(144, 40, 50, 'minor', seed=61)
+    s.voice(0, 19, 84, 64); s.voice(1, 52, 104, 60); s.voice(2, 48, 100, 44); s.voice(3, 43, 108, 64); s.voice(4, 47, 114, 64); s.voice(5, 56, 104, 78); s.voice(6, 14, 92, 40); s.voice(7, 45, 90, 86); s.voice(9, 0, 92, 64, True); s.voice(8, 60, 96, 56)
+    cha = [0, 5, 3, 6, 0, 5, 6, 0]; chb = [3, 5, 6, 4, 5, 3, 4, 0]
+    for sec, (ch, mel, lift) in enumerate([(cha, A, 0), (cha, A, 0), (chb, B, 0), ([0, 0, 5, 5, 3, 3, 4, 4], None, 0), (cha, A, 1)]):
+        b = sec * 8; quiet = sec == 3
+        for i, c in enumerate(ch):
+            b0 = (b + i) * 4; t = s.chord(c, 3, 0)
+            [s.note(1, b0, 4.05, key, 58 if quiet else 78) for key in t]
+            if sec != 1: [s.note(0, b0, 4.05, key, 60 if quiet else 72) for key in (s.p(c, -1), t[0], t[2])]
+            if not quiet:
+                for k in range(16): s.note(2, b0 + k * .25, .2, t[0] if k % 4 != 2 else t[2], 78 - (14 if k % 2 else 0))
+                for k in range(8): s.note(3, b0 + k * .5, .4, s.p(c, -2), 96 - (12 if k % 2 else 0)); s.note(7, b0 + k * .5, .25, t[k % 3] + 12, 58)
+                s.drums(9, b + i, {KICK: 'x.x...x.x.x...x.', SNARE: '....X.......X..x', HAT: 'x.x.x.x.x.x.x.x.'}, 82)
+                if i % 4 == 3: s.drums(9, b + i, {TOM_H: '........x.x.....', TOM_L: '............xxx.'}, 92)
+            else:
+                s.note(6, b0, 4, s.p(0 if i % 2 == 0 else 4, 1), 84); [s.note(4, b0 + 2 + k * .5, .5, s.p(0, -1), 50 + i * 6 + k * 4) for k in range(4) if i >= 4]
+            if i % 4 == 0: s.note(9, b0, .5, CRASH, 100 if not quiet else 60); s.note(4, b0, 1.5, s.p(0, -1), 108); s.note(6, b0, 3, s.p(0, 1), 76)
+        if mel is not None:
+            s.line(5 if sec != 1 else 8, b * 4, mel, (0 if sec != 4 else 1) if sec != 1 else 0, 104, .84)
+            if sec in (2, 4): s.line(8, b * 4, up(mel, -2), 0, 92, .84)
+        else: s.line(8, b * 4, half(A[:11]), 0, 78, .95)
+    return s.render(0.24, 2.2, 1.05)
+
+TRACKS = dict(title=title, town=town, day=day, night=night, dungeon=dungeon, boss=boss, ring=ring, day_warm=day_warm, day_cold=day_cold,
+    woods=woods, sea=sea, mire=mire, waste=waste, delve=delve, boss_chief=boss_chief, boss_beast=boss_beast, boss_lord=boss_lord)
 for name, fn in TRACKS.items():
     if only and name not in only: continue
     x = fn(); save_ogg(f'{OUT}/music_{name}.ogg', x, 4)

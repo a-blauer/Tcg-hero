@@ -24,11 +24,11 @@ class Hammerhand extends BossFight:
 class SlagGolem extends BossFight:
 	## A heap of slag with a fire in it. Its crust turns every blade. Three quenching pools lie about: lead it through one and the crust cracks.
 	var tubs: Array = []; var cracked := 0.0
-	func setup() -> void: stand = 40.0; plate = 0.34; cracked = 0.0; fill()
+	func setup() -> void: stand = 40.0; plate = 0.5; cracked = 0.0; fill()
 	func fill() -> void: tubs.clear(); for i in 3: var q := rim(PI * 0.5 + i * TAU / 3.0, 0.58); tubs.append(q); pool(q, 28.0, 9999.0, "water", 0.0, 0.0)
 	func roused(_ph: int) -> void: at(1.4, func(): c.extra = c.extra.filter(func(e): return String(e.kind) != "pool"); fill())
 	func tock(dt: float) -> void:
-		cracked = maxf(0.0, cracked - dt); plate = 1.0 if cracked > 0.0 else 0.34
+		cracked = maxf(0.0, cracked - dt); plate = 1.0 if cracked > 0.0 else 0.5
 		if cracked > 0.0: return
 		for q in tubs.duplicate():
 			if c.position.distance_to(q) < 30.0 and String(mover.get("kind", "")) != "hop":
@@ -127,13 +127,13 @@ class PrismSovereign extends BossFight:
 	func setup() -> void: stand = 96.0; raise_them()
 	func raise_them() -> void:
 		c.wards.clear(); var a := randf() * TAU
-		for i in 3: var g = thing("crystal_c", rim(a + i * TAU / 3.0, 0.62), 0.03, func(): if on and not over: at(0.05, func(): down()), "shield"); c.wards.append(g)
+		for i in 3: var g = thing("crystal_c", rim(a + i * TAU / 3.0, 0.62), 0.02, func(): if on and not over: at(0.05, func(): down()), "shield"); c.wards.append(g)
 	func down() -> void: if c.wards.filter(func(g): return is_instance_valid(g) and g.state != g.S_DEAD).is_empty(): daze(5.0)
 	func roused(_ph: int) -> void: at(1.4, func(): for g in things("crystal_c"): g.on_break = Callable(); guests.erase(g); g._die_now()); at(1.5, func(): raise_them())
 	func tock(dt: float) -> void:
 		var L := things("crystal_c"); lit += dt
 		for i in L.size():
-			var yes := int(lit / 4.0) % L.size() == i; (L[i] as Creature).modulate = Color(1.7, 1.7, 1.7) if yes else Color(0.55, 0.55, 0.7)
+			var yes := int(lit / 5.5) % L.size() == i; (L[i] as Creature).modulate = Color(1.7, 1.7, 1.7) if yes else Color(0.55, 0.55, 0.7)
 			if not yes: L[i].hp = minf(L[i].max_hp, float(L[i].get_meta("was", L[i].max_hp)))
 			L[i].set_meta("was", L[i].hp)
 	func next() -> void:

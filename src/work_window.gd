@@ -223,7 +223,9 @@ func _done(q: float) -> void:
 			if int(got[k]) - kept > 0: G.add(String(k), int(got[k]) - kept)
 		made = Jobs.words(got)
 	else: made = ""
-	perfect = q >= DB.PERFECT; var pays := _streak_on(q) if made != "" else 0.0
+	perfect = q >= DB.PERFECT
+	if q >= FINE: G.teach(float(DB.LEARN.perfect if perfect else DB.LEARN.fine))      # 1.8.0
+	var pays := _streak_on(q) if made != "" else 0.0
 	if pays > 0.0:                                                     # 1.7.1: great work in a row gives a share of the work on top; what does not come to a whole thing yet is kept toward the next
 		if job.has("boost"): job.boost.call(pays)
 		var of: Dictionary = got.duplicate() if job.get("makes", {}).size() > 0 else job.get("extra_of", {})

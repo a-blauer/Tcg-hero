@@ -1059,7 +1059,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -3670,6 +3670,43 @@ func _zones() -> void:
 		check(n_zn.cache >= 12 and n_zn.cache <= 18 and      # 0.84.0: one more at each landmark
 			 n_zn.best == 2 and n_zn.statue == 4 and n_zn.rare >= 4 and hunted + w.posts_in(b_zn) >= 6 and calm >= 2 and int(n_zn.get("cave", 0)) == 2, "%s has %d hidden chests (2 of the best kind), a statue for each of the four gifts, %d named beasts, %d hunting grounds and %d quiet places" % [String(DB.BIOME[b_zn].name), n_zn.cache, n_zn.rare, hunted, calm])
 
+func _habits180() -> void:
+	# ---- 1.8.0: how later enemies fight (suffix _hb) ----
+	var hud = main.hud; var w = hud.world; var p = w.player; hud.close_window(false)
+	if not w.zone.is_empty(): w.leave()
+	var by_hb := {}
+	for id in FoeHabit.OF: by_hb[String(DB.species[id].biome)] = int(by_hb.get(String(DB.species[id].biome), 0)) + 1; check(DB.species.has(id) and FoeHabit.TIP.has(FoeHabit.OF[id]) and String(FoeHabit.HINT[FoeHabit.OF[id]]).length() <= 34, "  %s: %s" % [String(DB.species[id].name), String(FoeHabit.HINT[FoeHabit.OF[id]])])
+	check(not by_hb.has("meadow") and not by_hb.has("forest") and int(by_hb.get("autumn", 0)) == 1 and DB.ZONE_ORDER.slice(3).all(func(b): return int(by_hb.get(b, 0)) >= 3), "the first zones' enemies have no habits, and every zone past the first region has three or four: %s" % str(by_hb))
+	w.arrive("meadow"); await wait(0.3); var at_hb: Vector2 = w._free_near(p.position); p.position = at_hb
+	for c in w.creatures.duplicate():
+		if is_instance_valid(c): c.queue_free()
+	w.creatures.clear(); await wait(0.1); p.iframes = 99999.0; p.hp = G.max_hp()
+	var mk_hb := func(id: String, off: Vector2) -> Creature:
+		var c: Creature = w.spawn_creature(G.make_inst(id, 5, 1.0), at_hb + off); c.aggro = true; c.state = Creature.S_CHASE; c.cd = 99.0; c.set_physics_process(false); return c
+	var to_l := Vector2(-80, 0); var hard_hb := Vector2(-200, 0)       # a blow that throws it to the left comes from the right of it
+	var sh: Creature = mk_hb.call("foe_snapper", Vector2(-40, 0)); sh.habit.guard = Vector2.RIGHT; var h0: float = sh.hp; sh.take_hit(20.0, to_l, false); var front: float = h0 - sh.hp; h0 = sh.hp; sh.take_hit(20.0, -to_l, false); var back: float = h0 - sh.hp; h0 = sh.hp; sh.take_hit(20.0, hard_hb, false); var br: bool = sh.habit.broken > 0.0 and sh.state == Creature.S_STUN; h0 = sh.hp; sh.take_hit(20.0, to_l, false)
+	check(front < back * 0.2 and br and h0 - sh.hp > back * 0.9, "a shell: a blow from the front does %.1f, from behind %.1f; a heavy blow breaks it, and then the front is open" % [front, back]); sh.queue_free()
+	var pl_hb: Creature = mk_hb.call("foe_troll", Vector2(-40, 0)); var n0: int = pl_hb.habit.plates; h0 = pl_hb.hp; pl_hb.take_hit(10.0, to_l, false); var first_hb: float = h0 - pl_hb.hp; pl_hb.take_hit(10.0, to_l, false); pl_hb.take_hit(10.0, to_l, false); h0 = pl_hb.hp; pl_hb.take_hit(10.0, to_l, false); check(n0 == 3 and pl_hb.habit.plates == 0 and h0 - pl_hb.hp > first_hb * 2.5, "plates: three blows crack them (%.1f a blow), then it is hurt in full (%.1f)" % [first_hb, h0 - pl_hb.hp]); pl_hb.queue_free()
+	var ct: Creature = mk_hb.call("foe_cinder", Vector2(-40, 0)); ct.habit.on = 1.0; h0 = ct.hp; p.iframes = 0.0; var php: float = p.hp; ct.take_hit(20.0, to_l, false); check(ct.hp == h0 and p.hp < php, "a counter: strike it while its weapon is up and it is you who is hurt"); h0 = ct.hp; p.iframes = 99999.0; ct.take_hit(20.0, to_l, false); check(ct.hp < h0, "  and when it drops, it can be struck"); ct.queue_free(); p.hp = G.max_hp()
+	var ey: Creature = mk_hb.call("foe_prismeye", Vector2(-60, 0)); var fr: Creature = mk_hb.call("foe_ghoul", Vector2(-40, 20)); fr.habit = null; ey.habit.cd = 0.0; ey.habit.tick(0.1, p, Vector2(60, 0), 60.0); h0 = fr.hp; fr.take_hit(20.0, to_l, false); var ward_hb: float = h0 - fr.hp; check(fr.linked == ey, "a link: its thread goes to an ally"); ey.take_hit(1e9, Vector2.ZERO, false); await wait(0.1); h0 = fr.hp; fr.take_hit(20.0, to_l, false); check(h0 - fr.hp > ward_hb * 3.0, "  which takes a quarter of the harm until the one holding it falls (%.1f, then %.1f)" % [ward_hb, h0 - fr.hp]); fr.queue_free()
+	var bo: Creature = mk_hb.call("foe_bonepicker", Vector2(-40, 0)); bo.take_hit(1e5, to_l, false); check(bo.state != Creature.S_DEAD and bo.habit.pile(), "bones: it falls to a pile")
+	for k in 40: bo.habit.tick(0.1, p, Vector2(40, 0), 40.0)
+	check(not bo.habit.pile() and is_equal_approx(bo.hp, bo.max_hp * 0.5), "  and is up again at half its health"); bo.take_hit(1e5, to_l, false); check(bo.state == Creature.S_DEAD, "  once"); var bo2: Creature = mk_hb.call("foe_bonehound", Vector2(-40, 0)); bo2.take_hit(1e5, to_l, false); bo2.habit.on = 2.0; bo2.take_hit(1.0, to_l, false); check(bo2.state == Creature.S_DEAD, "  or not at all, if its bones are broken")
+	var du: Creature = mk_hb.call("foe_scarab", Vector2(-90, 0)); du.habit.cd = 0.0; du.habit.tick(0.05, p, Vector2(90, 0), 90.0); var under_hb: bool = du.away_t > 0.0; h0 = du.hp; du.take_hit(20.0, to_l, false); var safe_hb: bool = du.hp == h0
+	for k in 40: du.habit.tick(0.05, p, p.position - du.position, du.position.distance_to(p.position))
+	check(under_hb and safe_hb and du.away_t <= 0.0 and du.position.distance_to(p.position) < 60.0, "a digger goes under, where nothing reaches it, and comes up beside you"); du.queue_free()
+	var dg: Creature = mk_hb.call("foe_ghoul", Vector2(-30, 0)); var hop := 0; p.aim = Vector2.LEFT; p.state = p.ATTACK
+	for k in 30: dg.habit.cd = 0.0; dg.habit.on = 0.0; dg.habit.tick(0.01, p, Vector2(30, 0), 30.0); hop += 1 if dg.habit.on > 0.0 else 0
+	p.state = p.MOVE; check(hop >= 12 and hop <= 29, "a dodger springs from most swings, not from every one (%d of 30)" % hop); dg.queue_free()
+	var bu: Creature = mk_hb.call("foe_rotter", Vector2(-10, 0)); bu.take_hit(1e5, to_l, false); var bl_hb: Array = w.ents.get_children().filter(func(n): return n is UnderThing and n.kind == "blast"); check(bl_hb.size() == 1, "one that bursts leaves its body swelling"); p.iframes = 0.0; php = p.hp; w.freeze = 0.0
+	for k in 12:
+		p.iframes = 0.0
+		if is_instance_valid(bl_hb[0]): bl_hb[0]._process(0.1)
+		if p.hp < php: break
+	check(p.hp < php, "  and it hurts whoever stays by it"); p.hp = G.max_hp(); p.iframes = 99999.0
+	for c in w.creatures.duplicate():
+		if is_instance_valid(c): c.queue_free()
+	w.creatures.clear(); await wait(0.2)
 func _open180() -> void:
 	# ---- 1.8.0: the first hour: the house deck, the free first game, and what a new shop is given (suffix _op) ----
 	var hud = main.hud; hud.close_window(false); var cards_op: Array = G.state.cards; var deck_op: Array = (G.state.player.deck as Array).duplicate(); var sd_op: Array = G.spell_deck().duplicate(); var st_op: Dictionary = G.state.stats.duplicate()

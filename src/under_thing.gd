@@ -4,6 +4,7 @@ extends Node2D
 ##   roller: a millstone that rolls the length of its gallery, rests, and rolls again. It flattens whoever is in the way, on either side.
 ##   puff: a puffball. Come near and it swells, then bursts in a cloud that hurts whoever breathes it. A new one grows.
 ##   icicle: hangs over a spot. Its shadow shows, then it falls. It falls on trolls too.
+##   blast: what is left of something that bursts where it falls (FoeHabit).   flame: a patch of fire left by something that burns.
 ##   glowcap, gravelight: half of a lock (World._switch_use). One is to be woken, the other put out.
 var world
 var kind := ""
@@ -29,6 +30,8 @@ func _ready() -> void:
 			for i in path.size() - 1: whole += path[i].distance_to(path[i + 1])
 			rest = float(p.get("rest", 6.0)); t = rest * randf() * 0.6; position = path[0]; spr.visible = false
 		"puff": _look("puff", 0)
+		"blast": spr.visible = false; t = 0.95; Sfx.play("cry_bloop", 0.6)
+		"flame": spr.visible = false; t = 2.4
 		"icicle": spr.visible = false; t = randf_range(1.0, 5.0); y_sort_enabled = false
 		"glowcap": _look("glowcap", 1 if on() else 0); _glow(Color(0.55, 1.0, 0.9))
 		"gravelight": _look("gravelight", 1 if on() else 0); _glow(Color(0.55, 1.0, 0.6))
@@ -73,6 +76,15 @@ func _process(dt: float) -> void:
 		"roller": _roll(dt)
 		"puff": _puff(dt)
 		"icicle": _icicle(dt)
+		"blast":
+			t -= dt; queue_redraw()
+			if t <= 0.0:
+				var rc := String(p.get("col", "magic_green")); world.puff(position + Vector2(0, -4), 14, FxDraw.c(rc, 3), 34.0, 0.7); FxSheet.both(world, "wave_44", position, rc); Sfx.play("boom", 0.55); world.shake = maxf(world.shake, 1.5); _hurt(position, 38.0, 27.0, dmg); queue_free()
+		"flame":
+			t -= dt; rest -= dt; queue_redraw()
+			if rest > 0.45: rest = 0.0
+			if rest <= 0.0 and t > 0.2 and t < 2.2: rest = 0.45; _hurt(position, 11.0, 8.0, dmg, false)
+			if t <= 0.0: queue_free()
 		"glowcap", "gravelight":
 			if on(): t += dt; _look(kind, (1 + int(t * 2.0) % 2) if kind == "glowcap" else 1 + int(t * 7.0) % 3)
 
@@ -151,6 +163,20 @@ func _draw() -> void:
 	if kind == "icicle" and stage in [1, 2]:                            # the shadow it throws, growing darker, with a rim you cannot miss
 		var k := 1.0 if stage == 2 else 1.0 - t / 0.95; var r := 5.0 + 8.0 * k; draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.62))
 		draw_circle(Vector2.ZERO, r, Color(0.04, 0.05, 0.12, 0.25 + 0.45 * k)); draw_arc(Vector2.ZERO, r + 1.0, 0.0, TAU, 28, Color(1.0, 0.42, 0.34, 0.45 + 0.5 * k), 1.6)
+	elif kind == "blast":                                              # the body swelling, and the reach of it
+		var k := 1.0 - t / 0.95; var rc := String(p.get("col", "magic_green")); var ci := get_canvas_item()
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.7)); draw_circle(Vector2.ZERO, 38.0 * k, Color(1.0, 0.36, 0.28, 0.22)); draw_arc(Vector2.ZERO, 38.0, 0.0, TAU, 40, Color(1.0, 0.42, 0.34, 0.9), 1.6)
+		draw_set_transform(Vector2.ZERO); var r := roundf(6.0 + 5.0 * k + (1.0 if int(t * 22.0) % 2 == 0 else 0.0))
+		for q in [[1.0, "shadow", 0], [0.0, rc, 1], [-2.0, rc, 2], [-4.0, rc, 3]]: draw_circle(Vector2(-(1.0 - float(q[0])) * 0.4, -r * 0.8), maxf(1.0, r + float(q[0])), FxDraw.c(String(q[1]), int(q[2])))
+	elif kind == "flame":
+		var f := int(t * 9.0) % 4; var big := 1.0 if t > 0.5 else t / 0.5
+		draw_set_transform(Vector2(0, 1), 0.0, Vector2(1.0, 0.4)); draw_circle(Vector2.ZERO, 11.0 * big, FxDraw.c("fire", 1, 0.55)); draw_set_transform(Vector2.ZERO)
+		for i in 3:                                                    # three tongues, wide at the foot and drawn in toward the tip, which leans to and fro
+			var x: float = -7.0 + i * 7.0; var h := int((float([11, 16, 10][i]) + float((i * 3 + f * 5) % 5)) * big); var lean: float = [-1.0, 0.0, 1.0, 0.0][(f + i) % 4]
+			for y in h:
+				var k := y / float(maxi(1, h)); var w := roundf(7.0 * (1.0 - k) * (0.55 + 0.45 * sin((1.0 - k) * PI)) + 1.0); var cx := roundf(x + lean * k * 3.0)
+				draw_rect(Rect2(cx - floorf(w / 2.0), -y, w, 1), FxDraw.c("fire", 2 if k > 0.72 else 3))
+				if k < 0.55 and w > 3.0: draw_rect(Rect2(cx - floorf(w / 4.0), -y, maxf(1.0, floorf(w / 2.0)), 1), FxDraw.c("fire", 4 if k > 0.25 else 5))
 	elif kind == "roller" and spr.visible:
 		draw_set_transform(Vector2(0, 1), 0.0, Vector2(1.0, 0.45)); draw_circle(Vector2.ZERO, 18.0, Color(0.05, 0.03, 0.06, 0.5))
 	elif kind == "puff" and stage == 1:

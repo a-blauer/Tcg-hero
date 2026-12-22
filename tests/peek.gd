@@ -1128,6 +1128,19 @@ func _ready() -> void:
 			if String(bb.type) == "imbue_altar": al8 = bb
 		hud.open_building(al8); await wait(0.6); await shot("ess_altar"); hud.close_window(false)
 		hud.open(MenuWindow.new(hud, "Essence")); await wait(0.6); await shot("ess_bag"); print("S92 done"); get_tree().quit(); return
+	if only_has("habits180"):                                         # 1.8.0: what each habit looks like
+		hud.toasts.visible = false; hud.close_window(); w.arrive("meadow"); await wait(0.3); p.iframes = 99999.0; var hb0: Vector2 = w._free_near(p.position + Vector2(0, 40)); p.position = hb0; w._limits(); w.cam.reset_smoothing()
+		for c in w.creatures.duplicate():
+			if is_instance_valid(c): c.queue_free()
+		w.creatures.clear(); await wait(0.2); var row8 := [["foe_snapper", -120, -40], ["foe_troll", -60, -44], ["foe_cinder", 0, -50], ["foe_prismeye", 60, -56], ["foe_ghoul", 110, -30], ["foe_bonepicker", -90, 44], ["foe_rotter", -20, 54], ["foe_magmahound", 50, 48]]; var made8 := {}
+		for q in row8:
+			var c: Creature = w.spawn_creature(G.make_inst(String(q[0]), 8, 1.0), hb0 + Vector2(float(q[1]), float(q[2]))); c.set_physics_process(false); c.aggro = true; c.state = Creature.S_CHASE; c.cd = 99.0; made8[String(q[0])] = c
+		made8.foe_snapper.habit.guard = Vector2(1, 0.4).normalized(); made8.foe_cinder.habit.on = 1.4; made8.foe_prismeye.habit.cd = 0.0; made8.foe_prismeye.habit.tick(0.1, p, Vector2(60, 0), 60.0)
+		made8.foe_bonepicker.take_hit(1e5, Vector2(-60, 0), false); made8.foe_bonepicker.habit.on = 1.2; made8.foe_rotter.take_hit(1e5, Vector2.ZERO, false); made8.foe_magmahound.hp = 1.0; made8.foe_magmahound.habit.used = true
+		for k in 3: var fl := UnderThing.new(); fl.world = w; fl.kind = "flame"; fl.dmg = 1.0; fl.position = made8.foe_magmahound.position + Vector2(20 + k * 16, 6); w.ents.add_child(fl)
+		for c in made8.values():
+			if is_instance_valid(c): c.show_bar = 5.0; c.queue_redraw()
+		await wait(0.35); await shot("habits"); print("S92 done"); get_tree().quit(); return
 	if only_has("under180"):                                            # 1.8.0: underground: a zone's dungeon and its two caves, each chamber in turn (--zones=autumn,meadow; --bright without the dark; --what=delve or cave; --max=n pictures each)
 		var zu: Array = ["autumn"]; var what_u := ""; var max_u := 99; var bright := OS.get_cmdline_user_args().has("--bright"); hud.toasts.visible = false; hud.close_window()
 		for a2 in OS.get_cmdline_user_args():

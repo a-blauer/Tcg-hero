@@ -467,10 +467,10 @@ func _process(dt: float) -> void:
 		if save_t > 90.0: save_t = 0.0; world.store_player(); G.save_game()
 	var shop: bool = world.in_shop() or world.in_house() != ""; var under: bool = not world.zone.is_empty() and not shop; var in_town: bool = shop or world.town.near_hall(p.position)
 	var isle: String = world.isle_at(p.position) if world.zone.is_empty() else ""; var b: String = world.biome_at(p.position)
-	var music := "music_night" if G.is_night() else ("music_day_warm" if isle in ["desert", "volcanic", "barrens", "steppe"] else ("music_day_cold" if isle in ["tundra", "crystal"] else "music_day"))
+	var music := "music_night" if G.is_night() else "music_" + String(DB.ZONE_MUSIC.get(isle, "day"))      # 1.8.0: a tune for each part of the land
 	if window is RingWindow or world.in_house() == "arena": music = "music_ring"
-	elif boss_box.visible: music = "music_boss"
-	elif under: music = "music_dungeon"
+	elif boss_box.visible: music = "music_" + BossBook.tune(String(world.boss.inst.get("tag", "")) if world.boss != null and is_instance_valid(world.boss) else "")
+	elif under: music = "music_delve" if String(world.zone.get("kind", "")) == "delve" else "music_dungeon"
 	elif in_town: music = "music_town"
 	Sfx.music(music)
 	var wet: bool = world.weather == "rain" and not under

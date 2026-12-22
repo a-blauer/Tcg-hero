@@ -61,6 +61,15 @@ const PACE := {"xp": 0.5, "customer_base": 150.0, "customer_floor": 9.0, "custom
 	"essence_foe": 0.2, "essence_leader": 0.4, "essence_creature": 0.0, "essence_study": 0.03, "essence_relic": 0.04, "essence_dry": 0.012, "essence_fed": 0.0, "essence_delve": 0.2, "band_pay": 0.67, "delve_hp": 0.8, "delve_loot": 0.5,      # halved in 0.26.0: eight minutes on the first island gave 28
 	"gold_drop": 0.5, "loot_foe": 0.3, "loot_creature": 0.45, "paper_ink": 0.25}
 
+## 1.8.0: the tune of each zone by day (art_src/gen_music.py writes them all; every one has the Theme in it).
+const ZONE_MUSIC := {"meadow": "day", "forest": "woods", "autumn": "woods", "coast": "sea", "swamp": "mire", "fungal": "mire", "steppe": "day_warm", "desert": "day_warm", "barrens": "waste", "volcanic": "waste", "crystal": "day_cold", "tundra": "day_cold"}
+## 1.8.0: what a zone's creatures are worth, over and above their kind and level. Which rare kinds happen to live where had made
+## some zones' cards cheaper than those of the zone before: with these, a Common is worth more in every zone than in the last.
+const ZONE_PRICE := {"meadow": 1.0, "forest": 0.85, "autumn": 1.0, "coast": 0.95, "swamp": 1.3, "fungal": 0.93, "steppe": 0.78, "desert": 1.47, "barrens": 1.12, "volcanic": 0.76, "crystal": 0.98, "tundra": 1.5}
+## 1.8.0: experience from the shop and the card table, as shares of what your next level needs: a sale you ring up yourself, one your staff do, a
+## well-made piece and a perfect one, a match won (and more for a stronger rival) or lost, a tournament won.
+const LEARN := {"serve": 0.006, "staff": 0.0015, "fine": 0.004, "perfect": 0.008, "win": 0.04, "win_skill": 0.12, "loss": 0.02, "cup": 0.25}
+
 const RARITY := ["Common", "Uncommon", "Rare", "Epic", "Mythic"]
 const WILD_RARE := 0.05                             # 0.66.4: one wild creature in 20 is a rarer form; which rarity is then rolled from RARITY_WEIGHT (Uncommon to Mythic)
 const NODE_ENCHANTED := 0.01                        # 0.66.4: one tree, rock or plant in 100 out in the zones is enchanted on a given day; which rarity is then rolled the same way
@@ -654,6 +663,7 @@ const MENTOR := {
 	"How is the shop laid out?": "Front room: counter, cases and anything customers use. Back room (Staff door): stations and stock. The build menu shows where each fixture goes.",
 	"How does the shop sell?": "Flip the door sign to OPEN. Customers pick a card from a Display Case and bring it to the counter. Serve them there, or hire a clerk (H, Staff). A better shop draws more customers.",
 	"How do I fight well?": "Red marks show where a hit will land. Dash through, or block as the mark fills to parry. Only heavy hits, like a combo's last swing, interrupt an attack.",
+	"How do I gain levels?": "Everything you do teaches you something: beating enemies, finding places, ringing up sales yourself, fine work at the stations, and playing cards.",
 	"What is the Ring?": "The card game every trader plays. Creatures fight in lanes. Win once a day in each zone for a free card.",
 	"What are the relics for?": "Each zone boss guards a relic. The four from the region bosses open the Sealed Vault."}
 const CITY := "Inkhaven"            # the name of the home town, used everywhere it is shown
@@ -1007,17 +1017,18 @@ const GATHER_REGION := [[["wood", 30], ["stone", 22], ["fiber", 18], ["berries",
 const DISTRIBUTORS := [{"id": "hartwell", "name": "Hartwell Hobbies", "wants": "common", "base": 20, "pay": 0.75, "rank": 3}, {"id": "lantern", "name": "Blue Lantern Games", "wants": "pack", "base": 4, "pay": 0.85, "rank": 5},
 	{"id": "copper", "name": "Copperline Wholesale", "wants": "uncommon", "base": 10, "pay": 0.8, "rank": 7}]
 ## The Grand Card Hall: the end game. Ten stages, each a fortune, each giving the shop something for good.
+## 1.8.0: a little under half of what it was: the whole of it took thirty to fifty hours at the counter.
 const GRAND_HALL := [
-	{"name": "Foundations", "cost": {"gold": 50000, "stone": 200, "wood": 150}, "gives": "+10% customers."},
-	{"name": "Exhibition Hall", "cost": {"gold": 100000, "stone": 200, "wood": 200}, "gives": "Visitors pay 2% of your ten best cards' value daily."},
-	{"name": "The Vault", "cost": {"gold": 200000, "stone": 200, "steel": 50}, "gives": "Cellar cards gain value up to +100%."},
-	{"name": "Printing School", "cost": {"gold": 350000, "wood": 200, "steel": 40}, "gives": "Your staff learn twice as fast."},
-	{"name": "Tournament Arena", "cost": {"gold": 500000, "stone": 200, "crystal": 100}, "gives": "Players pay three times the buy-in at your tournaments."},
-	{"name": "The Archive", "cost": {"gold": 750000, "wood": 200, "gilt_leaf": 20}, "gives": "One sheet in five is imbued without using its essence."},
-	{"name": "Trade Floor", "cost": {"gold": 1000000, "stone": 200, "prism_glass": 20}, "gives": "Distributors order twice as much and pay 10% more."},
-	{"name": "Observatory", "cost": {"gold": 1500000, "mithril": 60, "moonsilver": 12}, "gives": "Essence gives rare forms 25% more often."},
-	{"name": "Grand Gallery", "cost": {"gold": 2500000, "crystal": 200, "moonsilver": 20}, "gives": "Every card sells for 10% more."},
-	{"name": "The Dome", "cost": {"gold": 5000000, "adamant": 60, "starglass": 10}, "gives": "The Hall is finished. +50% customers, for good."}]
+	{"name": "Foundations", "cost": {"gold": 40000, "stone": 200, "wood": 150}, "gives": "+10% customers."},
+	{"name": "Exhibition Hall", "cost": {"gold": 80000, "stone": 200, "wood": 200}, "gives": "Visitors pay 2% of your ten best cards' value daily."},
+	{"name": "The Vault", "cost": {"gold": 140000, "stone": 200, "steel": 50}, "gives": "Cellar cards gain value up to +100%."},
+	{"name": "Printing School", "cost": {"gold": 220000, "wood": 200, "steel": 40}, "gives": "Your staff learn twice as fast."},
+	{"name": "Tournament Arena", "cost": {"gold": 320000, "stone": 200, "crystal": 100}, "gives": "Players pay three times the buy-in at your tournaments."},
+	{"name": "The Archive", "cost": {"gold": 450000, "wood": 200, "gilt_leaf": 20}, "gives": "One sheet in five is imbued without using its essence."},
+	{"name": "Trade Floor", "cost": {"gold": 600000, "stone": 200, "prism_glass": 20}, "gives": "Distributors order twice as much and pay 10% more."},
+	{"name": "Observatory", "cost": {"gold": 800000, "mithril": 60, "moonsilver": 12}, "gives": "Essence gives rare forms 25% more often."},
+	{"name": "Grand Gallery", "cost": {"gold": 1100000, "crystal": 200, "moonsilver": 20}, "gives": "Every card sells for 10% more."},
+	{"name": "The Dome", "cost": {"gold": 1500000, "adamant": 60, "starglass": 10}, "gives": "The Hall is finished. +50% customers, for good."}]
 static var GRAND_HALL_SITE: Rect2i = CityPlan.hall()                      # on the High Street, south of the square
 const LOFT_COST := {"gold": 8000, "wood": 400, "stone": 300}
 const ASK_HAPPY := "This is exactly what I wanted!"

@@ -43,9 +43,19 @@ const ALL := {
 
 const HEALTH := [0.75, 1.0, 1.4]      # against DB.BOSS_HP: a chief, a great beast, the lord of a zone
 const BLOWS := [0.8, 0.9, 1.0]       # and against DB.BOSS_ATK
+## 1.8.0: and some want a little more or less than their rank says: [health, blows]. Set from what a test player makes of each (--peek --only=boss171):
+## a chief should last it about a minute and a half, a beast two minutes, a lord two and a half, and none should land more than some twenty blows.
+const TUNE := {"meadow_3": [1.0, 0.75], "forest_1": [0.8, 0.9], "forest_2": [0.8, 1.0], "forest_3": [0.75, 0.85], "autumn_1": [1.15, 1.0], "autumn_2": [1.0, 0.7], "coast_1": [1.3, 1.1], "swamp_1": [0.55, 0.85], "steppe_1": [1.25, 1.1], "steppe_2": [1.0, 0.72], "steppe_3": [1.15, 1.1],
+	"desert_1": [0.75, 0.9], "desert_3": [1.0, 0.8], "barrens_1": [1.2, 0.8], "barrens_3": [0.75, 1.0], "volcanic_1": [1.25, 1.1], "volcanic_2": [0.85, 0.75], "volcanic_3": [1.15, 1.1], "crystal_1": [1.2, 1.0], "crystal_2": [0.65, 1.0], "crystal_3": [0.75, 0.9], "tundra_2": [1.0, 0.8], "tundra_3": [1.0, 1.2]}
+static func tuned(id: String) -> Array: return TUNE.get(id, [1.0, 1.0])
 static var _tags := {}
 static func page(id: String) -> Dictionary:
 	var d: Dictionary = (ALL[id] as Dictionary).duplicate(); d["id"] = id; d["zone"] = id.get_slice("_", 0); d["rank"] = int(id.get_slice("_", 1)); return d
+static func tune(tag: String) -> String:
+	## 1.8.0: what is played while a boss is up: a village's chief, a great beast, a zone's lord, or the lord of a whole region.
+	if tag.begins_with("chief_"): return "boss_chief"
+	if tag.begins_with("isle_"): return "boss_lord" if DB.ZONE_ORDER.find(tag.substr(5)) % 3 == 2 else "boss"
+	return "boss_beast" if tag != "vault" else "boss_lord"
 static func tag_of(id: String) -> String:
 	## What its record is kept under (G.state.poi, and the inst's tag).
 	match int(id.get_slice("_", 1)):

@@ -269,6 +269,8 @@ func _finish() -> void:
 	rewards = cfg.on_end.call(w) if cfg.has("on_end") else []
 	if w == 0:                                                         # every win brings a spell or utility card: dearer ones from stronger rivals
 		var got: String = G.random_spell(clampi(2 + int(float(cfg.get("skill", 0.5)) * 5.0), 2, 6)); G.grant_spell(got); rewards = rewards.duplicate(); rewards.append("You win a card: %s." % String(Ring.SPELLS[got].name))
+	var learnt: int = G.teach(float(DB.LEARN.win) + float(DB.LEARN.win_skill) * float(cfg.get("skill", 0.5)) if w == 0 else float(DB.LEARN.loss))
+	if learnt > 0: rewards = rewards.duplicate(); rewards.append("%d experience." % learnt)
 	b_again.visible = cfg.get("can_again", true) or (w == 0 and cfg.has("on_again") and not String(cfg.get("title", "")).ends_with("final") or (w == 0 and String(cfg.get("title", "")).ends_with("semi-final"))); b_again.text = cfg.get("again_win", "Play again") if w == 0 else cfg.get("again", "Play again")
 	if w != 0 and not cfg.get("can_again", true): b_again.visible = false
 	if cfg.get("tour", false): b_again.visible = true; b_again.text = String(cfg.get("again_win", "Back to the bracket"))      # 1.2.0: a tournament match always leads back to the bracket

@@ -24,6 +24,17 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 - A parse error makes the harness hang until its timeout: run `dev_tools/parse_check.sh` first.
 - Two Godot instances at once share user:// saves and settings unless each has its own `XDG_DATA_HOME` (tests.py gives each run its own).
 
+## Added in 1.8.0
+- **Underground:** `src/under_plans.gd` holds every layout as strokes (`CAVES`: twelve, each used by two zones, the second time mirrored; `DELVES`: the four dungeons, with rooms, gates, posts, switches and moving things). `World._dig_plan` digs them, `_lay_under` lays the ground, `_dress_under` furnishes. After any change to a plan: `--peek --only=d110 --nolook` checks every gate and way and draws the charts; `--peek --only=under180 --zones=autumn --what=delve|cave` photographs each chamber; `things180` films what moves.
+- **Moving things:** `src/under_thing.gd` (roller, puff, icicle, glowcap, gravelight, blast, flame), art from `art_src/art180_under.py`. A dungeon's locks are `keepers` (captains, warden) or switches; `World._next_lock` is where the gold mark goes, `_lock_key` how it is saved.
+- **Rock faces:** `art_src/art180_walls.py` paints `assets/world/wall_faces.png` (order in `data/wall_faces.json`); the RELIEF shader in `world.gd` stands them up.
+- **Enemy habits:** `src/foe_habit.gd` (`OF` says which enemy has which). Bosses, wards and puppets have none. `--peek --only=habits180`.
+- **Essence** has no zone: its `b` is always `G.ESS`. What it can become: `G.essence_zones()`. `imbue_cards("meadow", ...)` in a test names a zone; the game always passes `G.ESS`.
+- **House deck:** `G.play_deck()` is what is played at a table (own cards plus `house_cards`); `G.ring_deck()` is the player's own, and what tournaments use.
+- **Goals** were reordered: `DB.JOURNAL_180` maps an older save's place; a state key `goals180` marks a save as moved.
+- **Experience** outside fights goes through `G.teach(share)`, shares in `DB.LEARN`.
+- **Music:** `DB.ZONE_MUSIC` by zone, `BossBook.tune` by boss. Render one track with `python3 gen_music.py woods`.
+
 ## Added in 1.7.2 (the look of the stations)
 - `WorkGame.PLACES`: each bench's worktop, what lies about on it and what hangs on its wall, by class name (override `setting()` to choose by job). Drawn by `art_src/art172_bench3.py` into `assets/ui/bench3.png`.
 - Weight: `thump(px)`, `dust`, `offcuts`, `spark_burst` in `src/work_game.gd`.

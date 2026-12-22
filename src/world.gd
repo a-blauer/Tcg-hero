@@ -1666,6 +1666,7 @@ func blocked(p: Vector2, fly := false) -> bool:
 	if fly: return (s & 4) != 0 or (ty >= OH and (s & 1) != 0)
 	return s != 0
 
+func on_boards(pos: Vector2) -> bool: var t := tile_of(pos); return ground[t.y * N + t.x] == gi.bridge or ground[t.y * N + t.x] == gi.planks
 func on_ice(pos: Vector2) -> bool:
 	if zone.is_empty() or not (String(zone.get("kind", "")) in ["delve", "grotto"]): return false
 	var t := tile_of(pos); return ground[t.y * N + t.x] == gi.ice

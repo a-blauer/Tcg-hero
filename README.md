@@ -1,16 +1,16 @@
 # TCG Hero
 
-You have inherited a card stall on the square in Inkhaven. Walk out of the North Gate, drive off the poachers who hold each zone, win back the essence they have taken from its creatures and imbue blank cards with it,
-and sell them to the customers who walk in. Grow the stall into a card shop, an emporium, a warehouse, a factory.
-Action combat, an incremental business, and a light shop sim in one top-down pixel-art world. Built in Godot 4.6.
+You have inherited a card stall in the city of Inkhaven. Walk out of the North Gate, beat the enemies that hunt each zone's creatures, bring home the essence they carry,
+turn it into trading cards, and sell them. Grow the stall into the biggest card business there is, and find out what the relics are for.
+Action combat, hands-on card making, a shop to run and a card game to play, in one top-down pixel-art world. Built in Godot 4.6.
 
 ## Running it
 
-- **Windows build:** run `TCG Hero.exe`. Nothing to install.
+- **Windows build:** run `TCG Hero.exe`. Nothing to install. **Linux build:** run `tcg-hero.x86_64`.
 - **From source:** open this folder in Godot 4.6 or newer (Project Manager > Import > `project.godot`) and press F5.
   The first open takes a moment while Godot imports the art and sound.
 
-Saves live in Godot's user folder (`%APPDATA%\Godot\app_userdata\TCG Hero` on Windows; saves made when the game was called TCG Tamer are copied across the first time it runs). Three slots, autosave every 90 seconds and on exit.
+Saves live in Godot's user folder (`%APPDATA%\Godot\app_userdata\TCG Hero` on Windows). Three slots, autosave every 90 seconds and on exit. Older saves still load.
 
 ## Controls
 
@@ -20,126 +20,58 @@ Saves live in Godot's user folder (`%APPDATA%\Godot\app_userdata\TCG Hero` on Wi
 | Left mouse | Attack (aim with the mouse; keep clicking to combo) |
 | Right mouse | Weapon special: guard and parry, charge, or volley |
 | Space | Dash (two charges, briefly untouchable) |
+| 1 to 6 | Abilities and items on the bar |
 | E | Use a fixture or a door, talk to someone |
+| F | Work a station by hand |
 | Q | Drink a potion |
 | R | Swap weapon |
 | X | Close the tip and any notices on screen (or click them) |
 | B | Fit out the shop (inside the shop only) |
-| Tab / C / M / J | Bag, cards and deck, map, journal |
+| H | The shop menu: staff, production, growth, prices |
+| Tab / C / M / J | Bag, cards and deck, map, goals |
 | Esc | Pause, or close the open window |
 
-Every key can be changed under Settings, Controls. A controller also works: left stick moves, right stick aims, X attacks, B guards, A dashes, Y uses. Settings, Feel has sliders for dash distance, swing time and the parry window.
+Every key can be changed under Settings, Controls. A controller also works. Settings, Feel has sliders for dash distance, swing time and the parry window, and a Challenge switch (Relaxed, Standard, Hard).
 
-To rearrange the shop, walk up to any fixture, press E and choose Move, Turn or Paint. While you are holding a fixture, R or the mouse wheel turns it to face any of four ways. Carpet, floor tiles, rope barriers and low shelves are laid by holding the left mouse button and removed by holding the right.
+To rearrange the shop, walk up to any fixture, press E and choose Move, Turn or Paint.
+
+## Your first hour
+
+1. **Out of the North Gate.** Beat an enemy for essence. Red marks on the ground show where a blow will land: dash out, or guard at the last instant to parry. On the way, cut trees, break rocks and pick plants.
+2. **Your first card.** Your grandmother left you an old Card Press and a Card Cutter, and paper and ink for the first few cards. Put the essence in Stock, imbue a sheet at the Imbuing Altar, print it, and cut it.
+3. **Your first sale.** Send the card to storage from the Finished Cards bin, display it, flip the sign to OPEN and serve.
+4. **Your first game.** Sit down with an Easy player at the Gilded Hand. The first game is free and is explained as you play. The house lends you plain cards for every empty place in your deck, so you need none of your own.
+5. **Your own supplies.** Build a Paper Vat and an Ink Mill. From there the goals (J) lead on.
 
 ## How the game works
 
-1. **Hunt the hunters.** Every zone has its own enemies: goblins in the meadow and the forest, hobgoblins on the steppe, trolls on the ice. No enemy is human.
-   They hunt the zone's creatures, and you can watch them do it. What they eat stays in them as essence, and comes loose,
-   sealed, when they fall. Every enemy warns before it strikes with a red shape on the ground: dash out of it, guard it, or
-   guard at the last instant to parry. A red diamond and a number mark an enemy and its level; a green wisp beside it is a
-   creature it has already eaten, and one more essence if you bring it down.
-   You can hunt the creatures themselves too. Now and then one leaves essence. That is your choice.
-2. **Imbue.** Sealed essence comes in five strengths, set by how dangerous its carrier was: Faint, Clear, Bright, Radiant,
-   Prismatic. At your Card Press, imbue a blank card with one to create a creature card, or five at once. You do not know which creature
-   it holds until the card takes. Stronger essence holds rarer forms and higher levels.
-3. **Sell.** The shop has two rooms. Out front is the shop floor: counter, display cases, play tables, anything customers use.
-   Through the STAFF door is the back room: the press, pens, staff and stock. Stock cards in a Display Case. While you are in the shop, customers come in off the square, look the case over and buy
-   its best card at full price; a better-furnished shop draws them faster and they pay a little more. Give a case a clerk and it
-   keeps selling at three quarters of the price while you are out. Zone traders still buy: more for cards from far away.
-4. **Travel.** Your front door opens onto the city square. The first zone, Greenmeadow, is a walk out of the North Gate. The twelve zones are
-   grouped in four regions of three: inside a region you walk from one zone into the next, and the blimp on the square flies to every station
-   you have found. A region's boss drops the map you give the blimp pilot to open the next region. The tournament and the Sealed Vault are stops too.
-5. **Play the Ring.** The card game: play a card and the creature itself steps out into one of three lanes and fights. Every trader plays.
-   The tournament on Champions' Isle has three cups for a full deck of eight.
-6. **Grow.** Stall, card shop, emporium, warehouse, factory, card works. Expand on the Grow page of the shop screen (H): each step is a bigger floor, a new
-   front on the street and more fixtures. The fitting-out menu (B) is four shelves of pictures: click one, click Place.
-   The menu says which room each piece belongs in. Wood, stone, fiber, crops and meat come from the zones, or from a
-   Gathering Company: buy The Old Tannery on Mill Row (shop screen, Operations) and its crew brings in a region's raw materials every morning. A Smelter, a Tannery and a Loom turn ore, hides and thread into bars, leather and cloth, a tier for each region; a Crafting Table upstairs
-   is where you make your own weapons, armor and tools. Staff get lockers and a staff room; regulars get Play Tables out front.
-7. **Work.** Stations run themselves. Put staff on one and it turns out a batch every few seconds; its window shows the
-   scene, what goes in and comes out, and one line saying what is holding it up, if anything. There is nothing to time or click.
-9. **Explore.** Each zone hides caves, a ruin with a boss and a relic, Alpha dens, statues, springs and chests. 
-
-Older saves still load: everything you had is set out afresh in the right room, and floor coverings are refunded.
-
-There are 114 species in five forms each (570 distinct creatures), plus eleven traits that change an individual's card.
-
-**Pace.** Essence is scarce on purpose. An enemy that has not fed rarely carries any; one you watched catch a creature carries that creature's essence, every time. Customers come in one at a time, about every half minute at a new shop and faster as the shop grows. Stations work slowly at level 1 and half again as fast for each upgrade. All of these numbers sit together in `PACE` at the top of `src/db.gd`.
-
-**How a card is made.** Every card goes down a line of four stations in the back room. A new shop starts with only a counter and a display case: you build the four stations yourself (press B), and the journal walks you through them. What you start with pays for the Paper Vat, the Ink Mill and the Cutting Table; the Card Press needs a little more wood and stone from the zone.
-
-1. **Paper** at the Paper Vat: fiber is pulled into sheets.
-2. **Ink** at the Ink Mill: pigments are ground into the four printing inks, cyan, magenta, yellow and black.
-3. **Imbue and print** at the Card Press: a sheet is imbued with essence and the creature takes shape on it (a proof); the press then prints it, using each ink by that creature's own colors. A red creature takes magenta and yellow, a blue one cyan; every card takes some black. Your mark on the back takes ink too.
-4. **Cut** at the Cutting Table: the printed sheet is cut down into a finished card.
-
-Foil, holographic finish (which takes prism glass), grading and pack sealing are later steps, as the shop grows. The Production page of the shop screen (H) shows every step, what is waiting there and what is holding it up.
-
-**Your mark.** After naming the shop you draw its mark on a 16 by 16 grid: eleven colors, a mirror, fill, undo, eight marks to start from and eight colors of card back. It is printed on the back of every card and costs no ink. Redraw it any time from the Card Press (the button called Your mark).
-
-**Pigments.** Each ink has three pigments, richer the further from home: cyan from woad leaf, azurite and lapis; magenta from berries, madder root and carmine shell; yellow from marigold, sulfur and saffron; black from soot, coal and jet. One unit gives 2, 4 or 8 ink. Every zone has patches of all four colors at its own level, and everything gathered on a more dangerous zone comes in larger amounts.
-
-**Equipment and quality.** Stations are not leveled up: you fit the next model (Washtub and frame, then Oak Vat, and so on, five for each of the four stations). The next model is built from the materials that machine is made of (a press is mostly metal, a loom mostly cloth) plus some gold: the second model is iron work, the third steel, the fourth mithril and the fifth adamant, so each needs the next region's material. Every model is its own machine: it stands in the back room as itself (a Stamper Mill has its stampers, a Cylinder Press its cylinder and flywheel), and its bench is drawn as that machine when you work it by hand. A machine moves while its station is getting somewhere (stampers rise and fall, flywheels turn, the blade comes down) and stands still when it has no hand or nothing to work on, so you can see at a glance what is running. The other stations come as a plain, a sturdy (oak, shod and edged in iron) and a master's (walnut or blue enamel, edged in brass) build. Each model is faster and does finer work, and uses more for each thing it makes. A card's quality (Rough, Plain, Good, Fine, Pristine) is the average of its paper, its ink, its printing and its cutting, and scales its price from three fifths to nearly one and a half times. Beginner equipment makes Rough cards slowly. Paper and each ink are kept in stock by the grade they were made at, and the finest is used first. To use another grade, press Choose which to use beside the stock in the Card Press's window and pick it: rough paper for cheap cards, say, with the pristine kept back. Paper and ink that were bought or picked up count as Plain. At the press, the proofs waiting are shown in the order they will print; click one to print it first, and click it again to put it back in its place.
-
-**How quality shows on a card.** Each step leaves its own mark. Poor paper is gray and flecked. Poor ink is washed out and patchy. Poor printing leaves one color off its outlines, with blots. A poor cut leaves the border wider on one side than the other, and a rough corner. Good work is clean, fine work has a gloss, and pristine work catches the light. The name and the numbers are never touched, and hovering a card tells you in words how each step went. A Rough card sells for 60% of what a Good one does, Plain 80%, Fine 120% and Pristine 145%.
-
-**Where other things are made.** Nothing is made in the bag. Meals, potions, sleeves, binders, mats, bars, leather and cloth each have a station in the back room; a hand posted there works it, and without one you work a batch yourself from the station's window. The bag tells you which station makes what.
-
-**Special orders** arrive at the Letter Box on the shop floor. **Card dealers** (the Collectors' Exchange and the zone traders) sell cards and do not buy them: the only people who buy your cards are your customers.
-
-**Getting stronger.** Each of the four kinds of weapon has six grades: the smith sells the first of each kind and puts five finished weapons on his rack each morning, and you forge better grades yourself at your Crafting Table. Armor has six grades too, all made at the Crafting Table. The grades are leather, iron, steel, mithril, adamant and starglass, and each is made from its region's materials: the smith and the outfitter only sell a grade once its region is open. The Gear page of the menu shows what you wear and everything you own. Trees are felled with an axe and rocks broken with a pick, which come out by themselves when you strike one with nothing to fight nearby. Resin, flint and salt come only from the trees and rocks of particular zones.
-
-**Materials by region.** Each region has its own raw stuff. Its ore rocks give iron ore in the Greenlands, coal in the Tidelands, mithril ore in the Drylands and adamant ore in the High Reaches; its beasts give hide, scaled hide, drake hide and frost pelts; its grass gives fiber everywhere and, in the later regions, silkweed, sunthread and starthread now and then. The Smelter makes iron bars from iron ore and wood, steel from iron ore and coal, and mithril and adamant from their ores with coal. The Tannery and the Loom turn each region's hide and thread into its own leather and cloth. Each region's ore veins hold one rare material: gilt leaf, prism glass, moonsilver and starglass.
-
-**Working a station by hand.** Staff run the stations on their own, but any of them can be worked by you. Stand at a station and press F (or press Work by hand in its menu) and the bench takes the whole screen: the bench, the room behind it, and a job ticket at the side with what you are making, the steps and, afterwards, how each went. Each kind of work is its own small job done with the mouse: dipping and rocking a sheet at the Paper Vat, crushing and stirring at the Ink Mill, rolling ink, laying the sheet and pulling the lever at the Card Press, cutting along lines at the Cutting Table and the benches, pouring to the mark at the kitchen and the alchemy bench, crimping seams at the Pack Sealer. Nothing is timed against you. On the line, good work doubles what you get from the paper vat or the mill and fine work also makes it a grade finer; a run at the press or the cutting table handles up to three cards and raises their quality by half a grade or a whole one. Elsewhere rough work makes one batch, good work two, fine work three; a pack sealed well sells for up to a fifth more. Better tools fitted to a station change its bench into a different machine. Fine work is every step done well (90 in a hundred or better), good work is most of them (72), and anything less is rough. At the Paper Vat the lift is what is judged: shaking the excess off afterwards does not mend a late one. At the Ink Mill, stirring too hard slops the ink over the rim. At the Card Press the slab holds every color the run's cards call for. Load the roller from one color, roll the whole plate, then the next color; the bars beside the slab show how much of the plate each color covers. A color rolled too thick blots. Press Wipe beside a color to take it off the plate and roll it again: each wipe takes 10% off the quality of that run. A clean plate goes straight on to the sheet; a blotted one waits for you to wipe the color or press Print as it is. A better model of a machine does not change the steps at its bench: the bench is drawn as that machine, the same work comes out a grade finer and it uses more ink. Only the Better tools fitting changes the work itself: with it, the bench is a different machine that does the fiddly part for you (see Changes in 0.18.1).
-
-**The road through each zone.** A gold pennant on your map shows your task. Each zone has a boss: some at the end of a dungeon, some above ground in an arena of their own. Each of the twelve fights in its own way, with moves and a mechanic that suit the creature, and comes back three days after it falls. A boss carries the plans for two things to build. Ordinary enemies have a move for close quarters, one for range, and seasoned ones a third.
-
-**Regions open in order.** The zones of a region are joined: you walk between them. The last boss of a region drops a map; give it to the blimp pilot and the next region opens. Anywhere you have already landed stays open.
-
-**How a boss fights.** A boss is not a wall of health: it is sized to its zone (on the first, about 1,500 health against the 80 to 150 of the enemies there). What makes it hard is what it does.
-- *Guarded and winded.* While it is on the attack only about half of each blow gets through (the numbers show gray). After each run of attacks it stands winded for a second or two, with three motes turning over its head: then every blow tells, for nearly half as much again. Dodge the run, then strike.
-- *Three phases.* At two thirds of its health it is roused, at one third enraged (the notches on its bar). Each time it throws you off with a ring of ground you must get clear of, cannot be hurt for a moment, and calls its own to it. Roused, it strikes twice together before it tires and the ground follows where you are running; enraged, three times, with less warning.
-- *If it is too much:* levels add health and damage, better weapons are forged at your Crafting Table, potions heal, and the Challenge setting eases every fight.
-
-**Enemies take turns.** On the gentler zones only two enemies wind up or strike at you at once (three on the middle zones, four on the hardest). The rest hang back and wait.
-
-**Building the shop up.** Besides better models, each station takes fittings (a wider bench, a feed hopper) and each Display Case can be lit. On the Grow page of the shop screen, Projects lists six grand projects to save for, from the Skylight (6,000 gold) to the Guild Charter (100,000). Once every creature of a zone is printed, the Pack Sealer turns two essence of that zone into a zone booster.
-
-## Asking for help in the game
-
-Wren stands in the street beside your shop door. Talk to her (E) for what to do next, how cards make money, how to fight, how the Ring works and what the relics are for.
-
-Settings, Feel also has a Challenge switch (Relaxed, Standard, Hard) that scales the health and damage of wild creatures.
+- **Essence.** Five kinds: Common, Uncommon, Rare, Epic and Mythic. A Common essence can become any creature from any zone you have visited, of that rarity or better; one in four becomes a spell or utility card. The harder the zone, the more often enemies drop it. Once you have discovered a card, you can reprint it with paper and one essence of its rarity.
+- **Making a card.** Four stations: paper (from fiber), ink (four colors, from plants and minerals), print, cut. Work any station yourself (F): each is its own small job done with the mouse, and good work in a row pays extra. Or hire staff to run it. Better models turn out more. Poor work shows on the card, and lowers its price.
+- **Selling.** Customers pick from your Display Cases and bring the card to the counter. Serve them, or hire a clerk. A better shop draws more of them. Selling many copies of a card lowers what the next one fetches; the market recovers.
+- **The world.** Twelve zones in four regions, one after another to the north, all one open land. Each has villages, caves, great beasts, treasures and a lord. The last zone of a region has a dungeon, and its lord carries the plans for the way into the next region. Blimp stations you have found are on the blimp's round.
+- **Underground.** Twenty-four caves and four great dungeons. The Harvest Barrow is a ring inside a ring, with millstones that still roll. The Mycelium Deeps are islands in a black lake: wake the glowcaps to open the way. In the Ossuary the dead get up again while a grave light burns. In the Troll Ice Caves the floor slides, and icicles fall on you and the trolls alike.
+- **Enemies.** Each has blows of its own, and from the second region on, a habit you must learn: shells you have to get behind, plates to crack, dodgers, diggers, packs that flank, threads that shield an ally, bones that rise once. The Codex says what each does once you have met it.
+- **Bosses.** Thirty-six, three to a zone. Each has its own ground and its own way of fighting, and teaches you plans for new things to build. They come back after three days.
+- **Your hero.** Five classes, abilities from six schools, gear in six grades. Experience comes from fights, from places found, from sales you ring up yourself, from fine work at the stations and from card games.
+- **The shop.** Expand it, fit it out (B), hire and train staff, take orders, restore worn cards, host tournaments, publish your own sets, and build the Grand Card Hall.
 
 ## The Ring, the card game
 
-Every trader plays. Open trade and press Play the Ring (you need four cards; your deck is set under Cards, C).
+- A deck is 20 cards, at most two of any one. For friendly games the house fills the empty places with plain cards. Tournaments want 20 of your own.
+- Three lanes. Creatures, spells and traps cost spirit. You get more each round, and what you do not spend is kept, up to 10.
+- Each round both sides fight. A creature strikes what faces it in its lane; if the lane is clear it strikes the rival player, who has 16 health.
+- "If you fight now" shows what will happen before you press Fight.
+- Every rule and card is listed in `docs/card_ledger.md`.
 
-- Three lanes. Playing a card summons its creature into a lane. Cards cost spirit: 2 in round one, one more each round, up to 6.
-- Each round every creature strikes once, fastest first; ranged creatures strike before all.
-- A creature strikes whatever faces it in its lane. If the lane is clear it strikes the rival player, who has 16 health.
-- Click one of your creatures to rally it: +1 attack this round for 1 spirit.
-- Summon onto a lane you already hold to swap: the old creature goes back in your deck.
-- Each element does +1 against one other. Eight moves: Bite, Charge, Sting, Leap, Slam, Spit, Volley, Burst.
-- The numbers over the field show what will happen if you press Fight now.
-
-The rules live in `src/ring.gd`. `godot --headless --path . -- --ringsim` plays several hundred matches and prints how long they
-run, who wins with what, and how much careful play matters (a careful player beats a careless one in about nine matches of ten).
+Wren stands in the street beside your shop door. Talk to her (E) for what to do next.
 
 ## Sound
 
-All music and effects are made by the scripts in `art_src`: `gen_music.py` writes nine tracks as notes (one theme, recast for each
-place) and plays them on sampled instruments from the GeneralUser GS SoundFont; `gen_sfx.py` builds every effect in layers.
+All music and effects are made by the scripts in `art_src`: `gen_music.py` writes seventeen tracks as notes (one theme, recast for each part of the land, for the dungeons and for each kind of boss) and plays them on sampled instruments from the GeneralUser GS SoundFont; `gen_sfx.py` builds every effect in layers.
 
-## Testing by playing
+## Tests
 
-`tests/playbot.gd` plays the game through the input system: it presses keys, moves the mouse, turns the wheel, sends controller events and clicks, and measures what happens. It also records the game's sound output. `PLAYTEST.txt` holds the latest results.
-
-    xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1280x720 -- --playtest
-
-It writes its findings to `/tmp/play/report.txt` and saves frames of the dash, a sword swing, a pack fight, the shop editor and a match of the Ring to `/tmp/play/`. `tests/smoke.gd` (`-- --smoke`) is the broader pass that checks every system still works.
+`dev_tools/tests.py` runs the checks in `tests/smoke.gd` (see `CLAUDE.md`). `tests/peek.gd` takes screenshots of any part of the game.
 
 ## Project layout
 
@@ -147,8 +79,7 @@ It writes its findings to `/tmp/play/report.txt` and saves frames of the dash, a
 - `assets/` finished art, fonts and sound.
 - `data/` JSON written by the art scripts (species, sprite atlases).
 - `art_src/` the Python scripts that draw every sprite and synthesize every sound. Needs Python 3 with Pillow and NumPy
-  (and ffmpeg for music). Run `gen_creatures.py`, `gen_actors.py`, `gen_world_art.py`, `gen_buildings.py`, `gen_ui.py`,
-  `gen_title.py`, `gen_audio.py` from inside `art_src/`. To add a species, add one entry to `species.py` and rerun `gen_creatures.py`.
+  (and ffmpeg for music). Run them from inside `art_src/`.
 - `tests/smoke.gd` an automated playtest. Run with `godot --path . -- --smoke`.
 
 ## Credits
@@ -233,6 +164,20 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 **Changes in 0.25.3.** Title picture again. The hero now holds the sword raised straight overhead, with a glint at its point. The right side is cleared: the string lights, flower bed, drying line and poles are gone, the house stands further right, and in front of it is one newly drawn printing press: a wooden frame with two rollers, a crank, four pots of ink in a row on top, and a sheet of six cards coming out of the rollers.
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
+
+**Changes in 1.8.0: Below ground, and the first hour.**
+- **The dungeons and caves are rebuilt.** Rock has a face now: brick with burial niches in the Harvest Barrow, stacked skulls in the Ossuary, glowing shelves of fungus in the Deeps, ice in the Troll Caves, and each zone's own stone in its caves. Lights hang on the walls, and it is brighter down there.
+- **Four dungeons, each its own place.** The Harvest Barrow is a ring barrow, with millstones that roll the length of its galleries and scarecrows that are not all straw. The Mycelium Deeps are islands in a black lake, joined by boardwalks; its gates open when you wake the glowcaps, and its puffballs burst when you come close. The Ossuary is a church with a nave, two arms and a choir; while a grave light burns, the dead beside it get up again, and the gates open when the lights are out. The Troll Ice Caves are a frozen gorge with a lake of ice across it; you slide, and icicles fall on you and the trolls alike.
+- **Twelve cave plans** in place of one: a winding burrow, a lake with an island, a spiral, a ring, a warren and more. No two caves in a region are alike.
+- **Essence is one of five kinds: Common, Uncommon, Rare, Epic or Mythic.** It no longer belongs to a zone. An essence can become any creature from any zone you have visited, by pure chance. Reprints take any essence of the card's rarity. Harder zones drop essence more often than before. Essence you already had is sorted by rarity.
+- **A quicker first hour.** Your shop comes with your grandmother's old Card Press and a Card Cutter, and paper and ink for the first few cards, so the first essence you bring home can be a card on sale within minutes. The Paper Vat and Ink Mill come after.
+- **The house deck.** You no longer need cards to sit down at the Gilded Hand. The house lends plain cards for every empty place in your deck. Your first game is free and is explained as you play. Tournaments still want 20 cards of your own.
+- **Enemies fight differently as you go north.** From the second region on they have habits: shells to get behind, plates to crack, dodgers that strike back, diggers that come up behind you, packs that flank, threads that shield an ally, counters you must wait out, bodies that burst, bones that rise once, and hounds that leave fire. The Codex says what each does. Enemies keep apart in a crowd, a crowd shows its level once, and warnings on the ground are thicker and show their whole reach.
+- **Bosses evened out.** The ones that took far longer or hit far harder than the rest have been brought into line.
+- **Prices rise with every zone.** Some zones' cards were worth less than those of the zone before. The Grand Card Hall costs a little under half of what it did.
+- **Experience from the shop.** Ringing up a sale yourself, fine work at a station, card games and tournaments all give experience.
+- **Eight new pieces of music:** the woods, the coast, the mire, the wastes, the great dungeons, and one each for village chiefs, great beasts and the lords of a region.
+- **Fixed:** the roads of Greenmeadow were worked out again at every start, which was slow. Boss names kept no capitals on the Production page. Hints no longer appear during a boss fight. This guide described rules from long ago; it is rewritten.
 
 **Changes in 1.7.2: The workbench, gone over.**
 
