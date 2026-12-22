@@ -902,13 +902,17 @@ func _ready() -> void:
 			var u: Array = ups[0]; hud.decor.stations.explain_up(u[0], u[1]); await wait(0.4); await shot("pl_build_up"); hud.decor.pick_up(u[0], u[1]); await wait(0.5); await shot("pl_build_fit")
 		get_tree().quit(); return
 	if only_has("walk170"):                                            # 1.7.0: a zone looked at from a list of places: --at=x:y,x:y in tiles of the zone (--zone=meadow)
-		var F := OS.get_environment("PEEK_DIR"); var zn := "meadow"; var ats := ""
+		var F := OS.get_environment("PEEK_DIR"); var zn := "meadow"; var ats := ""      # also @village
 		for a in OS.get_cmdline_user_args():
 			if a.begins_with("--zone="): zn = a.split("=")[1]
 			if a.begins_with("--at="): ats = a.split("=")[1]
 		w.leave(); w.arrive(zn); hud.visible = false; G.state.time = DB.DAY_LEN * 0.45; w.spawn_t = 99999.0; w.cam.position_smoothing_enabled = false; var n170 := 0
 		for q in ats.split(","):
-			var xy := q.split(":"); p.position = w._free_near(Vector2(float(xy[0]), float(xy[1]) + w.zone_y0(w.order.find(zn))) * 16.0); p.iframes = 99999.0; w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(0.9)
+			var xy := q.split(":"); var pst := Vector2.ZERO
+			if q.begins_with("@"):                                         # "@meadow_lookout": a village, or "@chapel": the first place whose kind or key it is
+				for o in w.pois: if (String(o.get("key", "")) == q.substr(1) or (String(o.kind) == q.substr(1) and String(o.get("biome", "")) == zn)) and pst == Vector2.ZERO: pst = Vector2(int(o.tx), int(o.ty) + 2)
+				if xy.size() > 2: pst += Vector2(float(xy[1]), float(xy[2]))
+			p.position = w._free_near((pst if pst != Vector2.ZERO else Vector2(float(xy[0]), float(xy[1] if xy.size() > 1 else "0") + w.zone_y0(w.order.find(zn)))) * 16.0); p.iframes = 99999.0; w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(0.9)
 			for cc in w.creatures: if is_instance_valid(cc): cc.queue_free()
 			w.creatures.clear(); await wait(0.2); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/w%d.png" % [F, n170]); n170 += 1
 		print("WALK done ", n170)

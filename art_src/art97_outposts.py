@@ -15,7 +15,7 @@ each.   Run from art_src:   ARTKIT=/root/artkit python3 art97_outposts.py [names
 import sys, os, json, math, random
 import numpy as np
 from PIL import Image
-from art92_cityin_vox import Vox, M, shade, look, PAL, P
+from art92_cityin_vox import Vox, M, shade, look, PAL, P, mid
 
 PREVIEW = os.environ.get('PREVIEW', '/tmp/peek97')
 os.makedirs(PREVIEW, exist_ok=True)
@@ -70,28 +70,86 @@ STYLES = {
 
 # ==================================================================== parts
 
+# 1.7.0: what a roof is laid with, by its color: each kind has its own pattern, worked out along the slope (d: how far down from the ridge) and
+# along the ridge (t).
+COVER = {'cloth_green': 'shingle', 'leather': 'shingle', 'bark': 'shingle', 'cloth_purple': 'shingle', 'cloth_orange': 'tile', 'straw': 'thatch', 'wheat': 'thatch', 'reed': 'thatch', 'slate': 'slate',
+         'cloth_white': 'plank', 'fur_cream': 'hide', 'cloth_gray': 'slate', 'cloth_black': 'slate'}
+MOSS = {'cloth_green': 'leaf', 'leather': 'leaf_dark', 'reed': 'leaf_dark'}
+def rnd(*a):
+    """A number from 0 to 1 for each cell, always the same one."""
+    q = np.zeros_like(np.asarray(a[0], float)) + 3.7
+    for i, k in enumerate(a): q = q * 1.37 + np.asarray(k, float) * (12.9898 + 21.3 * i)
+    q = np.sin(q) * 43758.5453; return q - np.floor(q)
+def blobs(x, y, s, seed=0.):
+    """Soft patches about s across."""
+    gx, gy = np.floor(x / s), np.floor(y / s); fx, fy = x / s - gx, y / s - gy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy)
+    f = lambda a, b: rnd(gx + a, gy + b, np.zeros_like(gx) + seed); return (f(0, 0) * (1 - fx) + f(1, 0) * fx) * (1 - fy) + (f(0, 1) * (1 - fx) + f(1, 1) * fx) * fy
+def cover(kind, d, t, side, small=False):
+    """How many steps lighter or darker than its middle tone each bit of a roof is."""
+    q = np.zeros(d.shape, int); s_ = np.asarray(side, float)
+    if kind in ('shingle', 'slate', 'tile'):
+        c, w = {'shingle': (6, 7), 'slate': (5, 6), 'tile': (6, 5)}[kind]; c -= small; k = np.floor(d / c); o = t + k * (w // 2 + 1) + (rnd(k, s_) * 3).astype(int); i = np.floor(o / w); h = rnd(k, i, s_)
+        q[h < .2] = -1; q[h > .84] = 1; q[(d % c) < 1] += 1 if kind == 'tile' else 0; q[(o % w) < 1] = -1; q[(d % c) >= c - 1] = -2; q[((d % c) >= c - 2) & (h > .7)] = -1
+    elif kind == 'thatch':
+        c = 9 if small else 11; k = np.floor((d + rnd(np.floor(t)) * 3) / c); h = rnd(np.floor(t), k, s_); q[h < .3] = -1; q[h > .72] = 1; e = (d + rnd(np.floor(t)) * 3) % c; q[e >= c - 1.6] = -2; q[(e >= c - 3) & (h < .5)] = -1
+    elif kind == 'plank':
+        w = 5; i = np.floor(t / w); cut = np.floor(rnd(i, s_) * 24) + 8; h = rnd(i, s_, np.floor((d + cut) / 26)); q[h < .3] = -1; q[h > .8] = 1; q[(t % w) < 1] = -2; q[((d + cut) % 26) < 1] = -2; q[((d + cut) % 26 < 3) & ((d + cut) % 26 >= 2) & (np.floor(t) % w == 2)] = -2
+    elif kind == 'hide':
+        a, b = np.floor((t + rnd(np.floor(d / 13)) * 7) / 14), np.floor(d / 13); h = rnd(a, b, s_); q[h < .4] = -1; q[h > .82] = 1; u, w = (t + rnd(b) * 7) % 14, d % 13
+        q[(u < 1) | (w >= 12)] = -2; q[((u >= 1) & (u < 3) & (np.floor(d) % 4 == 0)) | ((w >= 10) & (w < 12) & (np.floor(t) % 4 == 0))] = -2
+    q[blobs(d + s_ * 40, t, 13, 5.) < .3] -= 1
+    return q
+def lay_cover(v, m, col, d, t, side, nrm, moss=None, snow=False, small=False):
+    kind = COVER.get(col[0], 'shingle'); q = cover(kind, d, t, side, small); base = min(col[1], 2)
+    for k in range(-3, 2): v._set(m & (q == k), shade((col[0], base + 1), k - 1 + (1 if kind in ('hide', 'plank') else 0)), nrm=nrm)
+    if moss:
+        n = blobs(d + np.asarray(side, float) * 31, t, 9, 2.); 
+        for a, b in ((.7, 1), (.76, 2), (.86, 3)): v._set(m & (n + (rnd(np.floor(d), np.floor(t)) - .5) * .1 > a), (moss, b + (1 if moss == 'leaf' else 0)), nrm=nrm)
+    if snow:
+        n = blobs(d, t, 11, 7.) + np.clip(1 - d / 9, 0, 1) * .7 + (rnd(np.floor(d), np.floor(t)) - .5) * .06
+        for a, b in ((.72, 4), (.8, 6)): v._set(m & (n > a), ('snow', b), nrm=nrm)
+
 def gable(v, x0, x1, y0, y1, z0, rise, col, end=None, overhang=0):
     """A pitched roof with its ridge running front to back (along y): two slopes, the left one in the light, and the gable end facing
-    the viewer filled with `end` (the hut's own wall stuff). Each slope keeps its true normal, so it shades as one surface."""
+    the viewer filled with `end` (the hut's own wall stuff). Each slope keeps its true normal, so it shades as one surface.
+    1.7.0: laid with shingles, thatch, slates, boards or hides, with a cap along its ridge, moss or snow on it, and a barge board on its gable."""
     X, Y, Z = v._grid(); cx = (x0 + x1) / 2.0; half = (x1 - x0) / 2.0
-    roof_h = z0 + rise * (1.0 - np.abs(X - cx) / half)
+    roof_h = z0 + rise * (1.0 - np.abs(X - cx) / half); d = np.abs(X - cx); t = Y - y0
     m = (X >= x0) & (X < x1) & (Y >= y0 - overhang) & (Y < y1 + overhang) & (Z >= z0) & (Z < roof_h)
-    shell = m & (Z >= roof_h - 3)
-    nrm = (np.sign(X - cx) * rise / half, np.zeros_like(X), np.ones_like(X))
-    v._set(shell, col, nrm=nrm)
-    course = shell & (np.floor(Y) % 4 == 0)                                # the courses of shingle, thatch or canvas: a darker line every 4
-    v._set(course, dk(col), nrm=nrm)
+    shell = m & (Z >= roof_h - 3); f = .74 * rise / half
+    nrm = (np.sign(X - cx) * f, np.zeros_like(X), np.ones_like(X))
+    lay_cover(v, shell, col, d, t, X > cx, nrm, MOSS.get(col[0]), col[0] == 'fur_cream' and v.W < 200 and rise > 13 and end is not None and end[0] in ('ice', 'wood_dark', 'bark', 'wood'), half < 26)
+    ridge = shell & (d < 2.2); v._set(ridge, shade(col, 0), nrm=(np.sign(X - cx) * .2, np.zeros_like(X), np.ones_like(X))); v._set(ridge & (np.floor(t) % 7 == 0), shade(col, -2), nrm=nrm)
+    v._set(shell & (d >= half - 1.2), shade(col, -2), nrm=nrm)               # the eave's edge
     if end is not None:
         inner = (X >= x0 + 2) & (X < x1 - 2) & (Y >= y1 - 2) & (Y < y1) & (Z >= z0) & (Z < roof_h - 2)
-        v._set(inner, end)
+        v._set(inner, end); v._set(inner & (np.floor(X) % 6 == 0), dk(end))
+        v._set((X >= x0) & (X < x1) & (Y >= y1 + overhang - 1) & (Y < y1 + overhang) & (Z >= roof_h - 3) & (Z < roof_h), shade(('wood_dark', 3) if col[0] not in ('slate',) else ('iron', 3), 0))
 
 
 def pyramid(v, cx, cy, r, z0, rise, col):
-    """A four-sided roof coming to a point."""
-    X, Y, Z = v._grid(); dx = X - cx; dy = Y - cy; d = np.maximum(np.abs(dx), np.abs(dy))
-    m = (d <= r) & (Z >= z0) & (Z < z0 + rise * (1.0 - d / r))
-    side = np.abs(dx) >= np.abs(dy)
-    v._set(m, col, nrm=(np.where(side, np.sign(dx), 0) * rise / r, np.where(side, 0, np.sign(dy)) * rise / r, np.ones_like(X)))
+    """A round roof coming to a point, laid in rings (1.7.0: it was four flat sides, which read as a cut-off square from above)."""
+    X, Y, Z = v._grid(); r = r + 1.5; rise = rise + 6; dx, dy = X - cx, Y - cy; d = np.sqrt(dx * dx + dy * dy); h = z0 + rise * (1.0 - d / r); m = (d <= r) & (Z >= z0) & (Z < h); a = np.arctan2(dy, dx)
+    nrm = (dx / np.maximum(d, .5) * .9, dy / np.maximum(d, .5) * .9, np.ones_like(X)); lay_cover(v, m, col, d, a * 9 + 40, np.zeros_like(X), nrm, MOSS.get(col[0]), col[0] == 'fur_cream', True)
+    v._set(m & (d >= r - 1.2), shade(col, -2), nrm=nrm); v.cyl(cx, cy, 1.6, z0 + rise - 3, z0 + rise + 3, ('wood_dark', 2))
+
+
+def flat_roof(v, x0, x1, y0, y1, z, col, seed=1.):
+    """The top of a flat roof: clay smoothed by hand and cracked by the sun, or slabs of cut stone, with what is kept up there."""
+    X, Y, Z = v._grid(); m = (X >= x0) & (X < x1) & (Y >= y0) & (Y < y1) & (Z >= z - 1) & (Z < z) & (v.m >= 0); q = np.zeros(X.shape, int)
+    if col[0] == 'sandstone': n = blobs(X, Y, 11, seed); q[n < .34] = -1; q[n > .74] = 1; c = np.abs(blobs(X, Y, 8, seed + 3) - .5); q[(c < .022) & (blobs(X, Y, 17, seed + 5) > .5)] = -2
+    else: k = np.floor((Y - y0) / 7); o = X - x0 + k * 5; h = rnd(k, np.floor(o / 9)); q[h < .3] = -1; q[h > .8] = 1; q[(o % 9 < 1) | ((Y - y0) % 7 < 1)] = -2
+    for k in range(-2, 2): v._set(m & (q == k), shade(col, k))
+
+
+def masonry(v, ramp_, w=9, h=6):
+    """Cut the plain faces of one stone into courses of blocks, each its own shade, with gaps between them and a chip here and there."""
+    X, Y, Z = v._grid(); top = np.zeros(v.m.shape, bool); top[:, :, :-1] = v.m[:, :, 1:] < 0; top[:, :, -1] = True; k = np.where(top, np.floor(Y / 7) + 40, np.floor(Z / h)); o = np.where(top, X, X + Y) + k * (w // 2 + 1); b = np.floor(o / w); r = rnd(k, b, np.zeros_like(X) + 9); line_ = np.where(top, Y % 7 < 1, Z % h < 1)
+    for t in (2, 3, 4):
+        m = v.m == mid((ramp_, t)); keep = v.n.copy()
+        for q, d in ((r < .26, -1), (r > .82, 1), ((o % w < 1) | line_, -2), ((o % w < 2.2) & (Z % h < 2.2) & ~top & (r > .4) & (r < .52), -1)): v._set(m & q, shade((ramp_, t), d))
+        v.n[m] = keep[m]
+
 
 def stake(v, x, y, z0, z1, r, col, tip, seed=0):
     """One stake of a palisade, driven into the ground, with what tops it."""
@@ -220,14 +278,13 @@ def hut(style):
             v.box(x, y0, 0, x + 3, y1, 23, post)
         v.box(x0, y1 - 3, 0, x1, y1, 2, dk(wl))
         if style in ('desert', 'volcanic', 'barrens'):                     # a flat roof with a parapet, an awning over the door
-            v.box(x0 - 1, y0 - 1, 22, x1 + 1, y1 + 1, 25, dk(wl)); v.box(x0 + 2, y0 + 2, 25, x1 - 2, y1 - 2, 25, wl)
+            v.box(x0 - 1, y0 - 1, 22, x1 + 1, y1 + 1, 25, dk(wl)); flat_roof(v, x0 + 1, x1 - 1, y0 + 1, y1 - 1, 25, wl)
             for x in range(x0, x1 + 1, 6): v.box(x, y1 - 1, 25, x + 3, y1 + 1, 28, dk(wl))
+            v.box(x0 - 1, y0 - 1, 25, x1 + 1, y0 + 1, 27, dk(wl)); v.box(x0 - 1, y0 - 1, 25, x0 + 1, y1, 27, dk(wl)); v.box(x1 - 1, y0 - 1, 25, x1 + 1, y1, 27, dk(wl))
+            v.cyl(16, 18, 3.4, 25, 31, ('clay', 3), taper=-.25); v.cyl(16, 18, 2.2, 31, 32, ('ink', 1)); v.box(36, 14, 25, 50, 24, 26, S['cloth']); v.box(38, 14, 25, 40, 24, 26.4, S['mark'])
             v.box(20, y1 + 1, 16, 44, y1 + 8, 17, rf); v.box(20, y1 + 6, 0, 21, y1 + 8, 16, S['rail']); v.box(43, y1 + 6, 0, 44, y1 + 8, 16, S['rail'])
         else:                                                              # a pitched roof, its eaves well over the walls, the gable end to the front
             gable(v, x0 - 4, x1 + 4, y0 - 2, y1 + 2, 21, 20, rf, end=dk(wl), overhang=0)
-            if style == 'meadow':                                          # a patch of other canvas sewn over a tear
-                X, Y, Z = v._grid(); pm = (np.abs(X - 44) < 5) & (np.abs(Y - 20) < 6) & (v.m >= 0) & (Z > 26)
-                v._set(pm & (Z >= 21 + 20 * (1 - np.abs(X - 32) / 30.0) - 3), S['roof2'], nrm=(np.ones_like(X) * 0.66, np.zeros_like(X), np.ones_like(X)))
             if style in ('swamp', 'autumn'):                               # shaggy thatch eaves
                 for x in range(x0 - 4, x1 + 4, 3): v.box(x, y1 + 1, 19, x + 2, y1 + 3, 22, dk(rf))
         v.box(27, y1, 0, 37, y1 + 1, 15, dkc)                              # the door
@@ -504,6 +561,7 @@ def _(v):
     for x, top in ((18, 40), (26, 28), (34, 36)): v.cut(x, 42, top, x + 8, 46, 80)
     v.cut(18, 42, 0, 28, 46, 20)
     v.box(30, 24, 2, 38, 34, 8, ('stone', 2)); v.box(10, 30, 2, 16, 36, 5, ('stone', 2))
+    masonry(v, 'stone'); v.box(26, 45, 24, 34, 47, 28, ('leaf_dark', 3)); v.box(28, 45, 14, 31, 47, 24, ('leaf_dark', 2)); v.box(8, 45, 34, 12, 47, 46, ('ink', 1)); v.box(36, 45, 14, 40, 47, 26, ('ink', 1)); v.ell(8, 44, 1, 6, 4, 3, ('leaf_dark', 3)); v.ell(40, 45, 1, 5, 3, 2, ('stone', 2)); v.box(3, 45, 48, 14, 47, 50, ('leaf_dark', 3))
 
 
 @model('beacon_false', 2, 2, 48, solid=1, glow=True, light='brazier')
@@ -619,6 +677,8 @@ def pit(v, rock):
     the floor of old paving at the bottom, the shoring timbers, a ladder down and a sieve frame left at the edge."""
     a, b, c = (rock, 2), (rock, 1), (rock, 3)
     v.box(8, 10, 0, 72, 58, 1, b, seam=('x', 8))                         # the floor
+    X, Y, Z = v._grid(); fl = (Z < 1) & (v.m >= 0); k = np.floor((Y - 10) / 8); o = X + k * 6; h = rnd(k, np.floor(o / 11)); d_ = np.minimum(np.minimum(X - 8, 71 - X), np.minimum(Y - 10, 57 - Y)); n = blobs(X, Y, 10, 4.) - np.clip(d_ / 22, 0, .5)      # old paving, half under the dirt still
+    v._set(fl & (h < .4), a); v._set(fl & (h > .85), c); v._set(fl & ((o % 11 < 1) | ((Y - 10) % 8 < 1)), (rock, 1)); v._set(fl & (n > .3), ('soil', 3)); v._set(fl & (n > .3) & (rnd(X, Y) > .9), ('soil', 4)); v._set(fl & (n > .3) & (n < .34), ('soil', 2))
     v.box(8, 8, 0, 72, 10, 12, a)                                          # the far wall, under the lip
     for x in range(8, 72, 9): v.box(x, 8, 0, x + 1, 10, 12, (rock, 1))
     v.box(7, 8, 0, 8, 58, 12, a); v.box(72, 8, 0, 73, 58, 12, a)           # the side walls, seen edge on
@@ -714,10 +774,11 @@ def _(v):
 @model('forge_great', 4, 3, 72, foot=[4, 2], glow=True, light='brazier')
 def _(v):
     """The cult's forge: a stone hearth with a roaring fire, a tall chimney, a bellows at its side and an anvil before it."""
-    st = ('basalt', 3)
-    v.box(6, 8, 0, 46, 34, 22, st, seam=('z', 6)); v.box(4, 6, 22, 48, 36, 25, ('basalt', 2))
-    v.cut(14, 26, 4, 38, 36, 18); v.box(14, 26, 4, 38, 30, 18, ('fire', 3), glow=True); v.ell(26, 30, 8, 9, 3, 5, ('fire', 5), glow=True)
-    v.box(18, 12, 25, 32, 26, 70, st, seam=('z', 6)); v.box(17, 11, 66, 33, 27, 70, ('basalt', 2))
+    st = ('basalt', 4)
+    v.box(6, 8, 0, 46, 34, 22, st, seam=('z', 6)); v.box(4, 6, 22, 48, 36, 25, ('basalt', 3))
+    v.cut(14, 26, 4, 38, 36, 18); v.box(14, 26, 4, 38, 30, 18, ('fire', 3), glow=True); v.ell(26, 30, 8, 9, 3, 5, ('fire', 4), glow=True)
+    v.box(18, 12, 25, 32, 26, 70, st, seam=('z', 6)); v.box(17, 11, 66, 33, 27, 70, ('basalt', 3))
+    masonry(v, 'basalt', 8, 6); v.box(12, 34, 18, 40, 36, 21, ('iron', 3)); v.box(17, 25, 40, 33, 27, 43, ('iron', 2)); [v.box(x, 34, 1, x + 3, 36, 4, ('fire', 4), glow=True) for x in (17, 24, 31)]
     v.box(48, 14, 10, 60, 28, 16, ('leather', 3)); v.box(56, 16, 16, 62, 26, 18, ('wood', 3))
     v.box(22, 40, 0, 32, 46, 8, ('iron', 2)); v.box(18, 40, 8, 36, 46, 12, ('iron', 3)); v.box(34, 41, 9, 40, 45, 11, ('iron', 3))
 

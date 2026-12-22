@@ -101,14 +101,34 @@ static func halo(col: Color, size: float) -> Sprite2D:
 	if halo_mat == null: halo_mat = CanvasItemMaterial.new(); halo_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	var s := Sprite2D.new(); s.texture = DB.t("fx/light2"); s.material = halo_mat; s.modulate = Color(col.r, col.g, col.b, 0.30); s.scale = Vector2.ONE * size; return s
 
-static func shadow(tex: Texture2D, off: Vector2) -> Sprite2D:
+static func shadow(tex: Texture2D, off: Vector2, sheet_ := false) -> Sprite2D:
 	## The shadow something standing throws: its own shape, laid on the ground. Atmosphere swings every one of them with the sun.
 	## 0.92.0 round 3: drawn with smooth filtering, so its edge is soft and its slant has no stair steps (the picture is clipped to its own
 	## cell of the atlas, so nothing next to it bleeds in).
 	var s := Sprite2D.new(); s.texture = tex; s.centered = false; s.offset = off; s.show_behind_parent = true; s.skew = sun[0]; s.scale = Vector2(1, sun[1]); s.modulate = sun[2]; s.add_to_group("sun_shadow")
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	if tex is AtlasTexture: (tex as AtlasTexture).filter_clip = true
+	if not sheet_: var up := _foot(tex); s.position.y = off.y + tex.get_height() - up; s.offset.y = off.y - s.position.y      # 1.7.0: it starts at the thing's own foot, not at the bottom of its picture: nothing floats
 	return s
+static var _feet := {}
+static var _pics := {}
+static func _foot(tex: Texture2D) -> int:
+	## How many empty (or only shaded) rows lie under the lowest solid row of a picture.
+	if _feet.has(tex): return _feet[tex]
+	var img: Image; var r := Rect2i(Vector2i.ZERO, Vector2i(tex.get_size()))
+	if tex is AtlasTexture:
+		var at: Texture2D = (tex as AtlasTexture).atlas; r = Rect2i((tex as AtlasTexture).region)
+		if not _pics.has(at): _pics[at] = at.get_image()
+		img = _pics[at]
+	else: img = tex.get_image()
+	var n := 0
+	if img != null and not img.is_compressed():
+		for y in range(r.end.y - 1, r.position.y - 1, -1):
+			var solid := false
+			for x in range(r.position.x, r.end.x): if img.get_pixel(x, y).a > 0.8: solid = true; break
+			if solid: break
+			n += 1
+	_feet[tex] = n; return n
 
 func where() -> String:
 	if world.in_shop() or world.in_house() != "": return "shop"

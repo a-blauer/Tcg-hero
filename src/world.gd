@@ -2822,8 +2822,8 @@ func _poi_spawn(p: Dictionary, pos: Vector2) -> void:
 		nodes.append(_light(pos + Vector2(0, -10), 1.4, Color(1.0, 0.82, 0.6)))
 		town.things.append({"pos": pos + Vector2(0, 18), "r": 36.0, "text": _poi_text(p), "cb": _poi_use.bind(p), "poi": p.id}); live[p.id] = nodes; return
 	if p.kind == "outpost" and zone.is_empty():                        # 1.1.0: a village is seen from a long way off by the smoke standing over it
-		var sm := CPUParticles2D.new(); sm.texture = DB.t("fx/px"); sm.amount = 26; sm.lifetime = 7.0; sm.position = pos + Vector2(0, -30); sm.direction = Vector2(0.3, -1); sm.spread = 10.0; sm.z_index = 30
-		sm.initial_velocity_min = 22.0; sm.initial_velocity_max = 34.0; sm.gravity = Vector2(4, -3); sm.scale_amount_min = 4.0; sm.scale_amount_max = 9.0; sm.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE; sm.emission_sphere_radius = 10.0
+		var sm := CPUParticles2D.new(); sm.texture = DB.t("fx/puff"); sm.amount = 26; sm.lifetime = 7.0; sm.position = pos + Vector2(0, -30); sm.direction = Vector2(0.3, -1); sm.spread = 10.0; sm.z_index = 30
+		sm.initial_velocity_min = 22.0; sm.initial_velocity_max = 34.0; sm.gravity = Vector2(4, -3); sm.scale_amount_min = 0.57; sm.scale_amount_max = 1.29; sm.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE; sm.emission_sphere_radius = 10.0
 		var ramp := Gradient.new(); ramp.set_color(0, Color(0.16, 0.14, 0.17, 0.55)); ramp.set_color(1, Color(0.36, 0.34, 0.38, 0.0)); sm.color_ramp = ramp; sm.preprocess = 7.0; add_child(sm); nodes.append(sm)
 	if p.kind in ["station", "sight", "hold", "rare", "outpost"] and zone.is_empty(): live[p.id] = nodes; return
 	if p.kind == "dgate":                                              # the gate before the boss: there while their leader lives
@@ -2846,8 +2846,8 @@ func _poi_spawn(p: Dictionary, pos: Vector2) -> void:
 		if p.kind in ["spring", "dungeon", "relic"]: nodes.append(_light(pos + Vector2(0, -8), 1.0, Color(0.7, 1.0, 0.95)))
 		if p.kind in G.FIND_KINDS and not G.state.poi.has("t%s" % str(p.id)):      # 1.1.0: an unfound treasure gives itself away from a distance: smoke off a wreck, a glint off a tin
 			if p.kind == "wreck":
-				var sm := CPUParticles2D.new(); sm.texture = DB.t("fx/px"); sm.amount = 9; sm.lifetime = 3.2; sm.position = Vector2(8, -50); sm.amount = 14; sm.direction = Vector2(0.25, -1); sm.spread = 14.0
-				sm.initial_velocity_min = 8.0; sm.initial_velocity_max = 14.0; sm.gravity = Vector2(3, -2); sm.scale_amount_min = 2.0; sm.scale_amount_max = 4.0; sm.color = Color(0.32, 0.3, 0.34, 0.55)
+				var sm := CPUParticles2D.new(); sm.texture = DB.t("fx/puff"); sm.amount = 9; sm.lifetime = 3.2; sm.position = Vector2(8, -50); sm.amount = 14; sm.direction = Vector2(0.25, -1); sm.spread = 14.0
+				sm.initial_velocity_min = 8.0; sm.initial_velocity_max = 14.0; sm.gravity = Vector2(3, -2); sm.scale_amount_min = 0.29; sm.scale_amount_max = 0.57; sm.color = Color(0.32, 0.3, 0.34, 0.55)
 				var ramp := Gradient.new(); ramp.set_color(0, Color(0.32, 0.3, 0.34, 0.6)); ramp.set_color(1, Color(0.5, 0.48, 0.52, 0.0)); sm.color_ramp = ramp; s.add_child(sm)
 			else: nodes.append(_light(pos + Vector2(0, -10), 0.7, Color(1.0, 0.86, 0.5) if p.kind == "promo" else Color(0.85, 0.75, 1.0)))
 		var th := {"pos": pos + Vector2(0, 4), "r": 26.0 if p.kind in ["chest", "binder", "promo"] else (52.0 if p.kind == "wreck" else 34.0), "text": _poi_text(p), "cb": _poi_use.bind(p), "poi": p.id}

@@ -330,9 +330,9 @@ func house_door(s: Sprite2D, d: Dictionary, face: String) -> Vector2:
 	return s.position + (Vector2(31 if face == "r" else -31, -5) if face in ["l", "r"] else Vector2(int(d.get("dx", 0)), 7))
 
 func _chimney(s: Sprite2D, d: Dictionary) -> void:
-	var sm := CPUParticles2D.new(); sm.texture = DB.t("fx/px"); sm.amount = 6; sm.lifetime = 3.0; sm.position = Vector2(-int(d.w) / 2 + int(d.w) * 0.72, -int(d.h) + 3); sm.z_index = 1; sm.direction = Vector2(0.35, -1); sm.spread = 12.0
+	var sm := CPUParticles2D.new(); sm.texture = DB.t("fx/puff"); sm.amount = 6; sm.lifetime = 3.0; sm.position = Vector2(-int(d.w) / 2 + int(d.w) * 0.72, -int(d.h) + 3); sm.z_index = 1; sm.direction = Vector2(0.35, -1); sm.spread = 12.0
 	if d.has("smoke"): sm.position = Vector2(float(d.smoke[0]), float(d.smoke[1]))      # 0.88.0: from the chimney as it is drawn
-	sm.gravity = Vector2.ZERO; sm.initial_velocity_min = 5.0; sm.initial_velocity_max = 9.0; sm.scale_amount_min = 1.0; sm.scale_amount_max = 2.0; sm.color = Color(0.92, 0.9, 0.88, 0.45); s.add_child(sm)
+	sm.gravity = Vector2.ZERO; sm.initial_velocity_min = 5.0; sm.initial_velocity_max = 9.0; sm.scale_amount_min = 0.14; sm.scale_amount_max = 0.29; sm.color = Color(0.92, 0.9, 0.88, 0.45); s.add_child(sm)
 	chimneys.append(s.position + sm.position); chimney_lit.append(s.has_meta("lit"))
 	sm.add_to_group("chimney_smoke"); sm.emitting = Ambient.life_mode() == "off"      # 0.92.0 (ambient): Ambient draws the smoke on whole pixels; this is the smoke on Scene life Off
 
@@ -1298,8 +1298,8 @@ func _add_node(b: Dictionary) -> void:
 	elif b.type in ["town_hall", "forge", "kitchen", "smelter", "alchemist", "library", "museum", "lamp", "brazier", "fountain", "tavern"] and not DB.fatlas.has(DB.look(String(b.type), int(b.get("lvl", 1))) + "_0"):
 		var l: PointLight2D = world._town_light(s.position + Vector2(0, -12 if b.type != "lamp" else -24), 1.2 if b.type != "lamp" else 1.6, Color(1.0, 0.8, 0.5)); s.set_meta("light", l); if b.type == "lamp": l.texture_scale *= 1.5
 	if b.type in ["kitchen", "smelter", "alchemist"]:                 # 0.88.0: smoke from the chimney (vapour off the flasks) only while it is being worked
-		var sm := CPUParticles2D.new(); sm.texture = DB.t("fx/px"); sm.amount = 7; sm.lifetime = 2.4; sm.position = Vector2(0, -int(d.h) + 6); sm.z_index = 1; sm.direction = Vector2(0.3, -1); sm.spread = 14.0
-		sm.gravity = Vector2.ZERO; sm.initial_velocity_min = 6.0; sm.initial_velocity_max = 10.0; sm.scale_amount_min = 1.0; sm.scale_amount_max = 2.0; sm.color = Color(0.92, 0.9, 0.88, 0.55); s.add_child(sm)
+		var sm := CPUParticles2D.new(); sm.texture = DB.t("fx/puff"); sm.amount = 7; sm.lifetime = 2.4; sm.position = Vector2(0, -int(d.h) + 6); sm.z_index = 1; sm.direction = Vector2(0.3, -1); sm.spread = 14.0
+		sm.gravity = Vector2.ZERO; sm.initial_velocity_min = 6.0; sm.initial_velocity_max = 10.0; sm.scale_amount_min = 0.14; sm.scale_amount_max = 0.29; sm.color = Color(0.92, 0.9, 0.88, 0.55); s.add_child(sm)
 		if b.type == "smelter": sm.amount = 10; sm.color = Color(0.55, 0.52, 0.52, 0.6); sm.initial_velocity_max = 13.0
 		if b.type == "alchemist": sm.amount = 5; sm.lifetime = 1.6; sm.position = Vector2(0, -int(d.h) + 10); sm.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE; sm.emission_rect_extents = Vector2(int(d.w) / 3.0, 1); sm.color = Color(0.85, 0.95, 0.9, 0.4); sm.initial_velocity_min = 4.0; sm.initial_velocity_max = 7.0
 		sm.emitting = false; s.set_meta("smoke", sm)

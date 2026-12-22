@@ -164,7 +164,7 @@ func _ready() -> void:
 	arms_f = Node2D.new(); arms_f.draw.connect(_draw_arms.bind(true)); rig.add_child(arms_f)
 	gloves_f = Node2D.new(); gloves_f.draw.connect(func(): draw_arms(gloves_f, arm_data, true, sleeve_col, glove_col, 2)); rig.add_child(gloves_f)
 	shield = Sprite2D.new(); shield.texture = DB.t("actors/w_shield_g"); shield.hframes = 6; shield.position = Vector2(0, -8); rig.add_child(shield)      # after the arms: it is strapped over the forearm (0.92.0: one picture per grade)
-	body_shadow = Atmosphere.shadow(body.texture, body.offset); body_shadow.hframes = 17; body_shadow.vframes = 3; body.add_child(body_shadow)
+	body_shadow = Atmosphere.shadow(body.texture, body.offset, true); body_shadow.hframes = 17; body_shadow.vframes = 3; body.add_child(body_shadow)
 	lantern = world._light(Vector2.ZERO, 2.4, Color(1.0, 0.86, 0.62)); lantern.get_parent().remove_child(lantern); add_child(lantern); lantern.position = Vector2(0, -14); lantern.remove_from_group("night_light"); lantern.add_to_group("lantern_light")
 	hp = min(float(G.state.player.hp), G.max_hp()); mana = G.max_mana()
 	if hp <= 0.0: hp = G.max_hp()

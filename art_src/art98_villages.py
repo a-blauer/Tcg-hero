@@ -14,7 +14,7 @@ import sys, os, json, math, random
 import numpy as np
 from PIL import Image
 from art92_cityin_vox import Vox, M, shade, look, PAL, P
-from art97_outposts import STYLES, gable, pyramid, stake
+from art97_outposts import STYLES, gable, pyramid, stake, flat_roof
 
 PREVIEW = os.environ.get('PREVIEW', '/tmp/peek98')
 os.makedirs(PREVIEW, exist_ok=True)
@@ -111,12 +111,6 @@ def hall(style):
             for x in (x0, x0 + 24, x0 + 48, x0 + 72, x1 - 4): v.box(x, y0, 4, x + 4, y1 + 1, 38, post)       # its frame
         v.box(x0, y1 - 1, 34, x1, y1 + 1, 38, rail)
         gable(v, x0 - 6, x1 + 6, y0 - 4, y1 + 4, 36, 30, rf, end=dk(wl), overhang=0)
-        X, Y, Z = v._grid()                                                # patches on the roof: thatch showing through, or moss
-        top = 36 + 30 * (1 - np.abs(X - 56) / 56.0)
-        for (px, py, pr) in ((30, 22, 6), (82, 34, 7), (60, 16, 5)):
-            pm = (np.abs(X - px) < pr) & (np.abs(Y - py) < pr - 1) & (v.m >= 0) & (Z > 40)
-            patch = {'meadow': r2, 'forest': ('leaf_dark', 3), 'swamp': ('leaf_dark', 3), 'tundra': ('snow', 4), 'crystal': ('slate', 2), 'coast': ('cloth_white', 2)}.get(style, r2)
-            v._set(pm & (Z >= top - 3), patch, nrm=(np.sign(X - 56) * .54, np.zeros_like(X), np.ones_like(X)))
         crest(v, F['crest'], 56, y1 + 4, 66)                               # on the gable's peak: what the clan hangs there
         # the porch: a deck in front of the door on carved posts, under its own small roof
         v.box(36, y1, 0, 76, y1 + 18, 4, rail, seam=('x', 5))
@@ -195,10 +189,10 @@ def hall_flat(style):
         sm = ('z', 6) if style != 'desert' else ('z', 9)
         v.box(x0 - 2, y0 - 2, 0, x1 + 2, y1 + 2, 4, dk(wl), seam=('x', 8))
         v.box(x0, y0, 4, x1, y1, 34, wl, seam=sm)
-        v.box(x0 - 1, y0 - 1, 34, x1 + 1, y1 + 1, 37, dk(wl)); v.box(x0 + 2, y0 + 2, 37, x1 - 2, y1 - 2, 37, wl)
+        v.box(x0 - 1, y0 - 1, 34, x1 + 1, y1 + 1, 37, dk(wl)); flat_roof(v, x0 + 1, x1 - 1, y0 + 1, y1 - 1, 37, wl)
         for x in range(x0, x1, 7): v.box(x, y1 - 2, 37, x + 4, y1 + 1, 41, dk(wl)); v.box(x, y0 - 1, 37, x + 4, y0 + 2, 41, dk(wl))
         tx0, tx1 = x1 - 36, x1 - 4                                          # the chief's storey, over the east end
-        v.box(tx0, y0 + 4, 37, tx1, y1 - 8, 58, wl, seam=sm); v.box(tx0 - 1, y0 + 3, 58, tx1 + 1, y1 - 7, 61, dk(wl))
+        v.box(tx0, y0 + 4, 37, tx1, y1 - 8, 58, wl, seam=sm); v.box(tx0 - 1, y0 + 3, 58, tx1 + 1, y1 - 7, 61, dk(wl)); flat_roof(v, tx0 + 1, tx1 - 1, y0 + 5, y1 - 9, 61, wl, 4.)
         for x in range(tx0, tx1, 6): v.box(x, y1 - 9, 61, x + 3, y1 - 7, 64, dk(wl))
         for x in (tx0 + 4, tx1 - 10): v.box(x, y1 - 8, 44, x + 6, y1 - 7, 53, win, glow=style == 'volcanic'); v.box(x - 1, y1 - 8, 53, x + 7, y1 - 6, 55, rail)
         banner_pair(v, (tx0 + 12,), y1 - 8, 57, S['cloth'], S['mark'])
@@ -386,7 +380,7 @@ def store(style):
         v.box(4, 6, 22, 44, 40, 26, rail, seam=('x', 4))
         v.box(6, 8, 26, 42, 38, 42, wall, seam=('x', 5) if F['walls'] == 'planks' else ('z', 4))
         if F['hall'] == 'flat':                                            # a flat roof with a lip, as they build in the dry country
-            v.box(4, 6, 42, 44, 40, 46, dk(wall)); v.box(7, 9, 46, 41, 37, 46, wall)
+            v.box(4, 6, 42, 44, 40, 46, dk(wall)); flat_roof(v, 6, 42, 8, 38, 46, wall)
             for x in range(4, 44, 7): v.box(x, 38, 46, x + 3, 40, 49, dk(wall))
         else:
             gable(v, 2, 46, 4, 42, 42, 14, S['roof'], end=dk(wall), overhang=0)
