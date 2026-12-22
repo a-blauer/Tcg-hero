@@ -173,7 +173,7 @@ func draw(ci: RID, top: float) -> void:
 			var a := guard.angle(); var rr := roundf(maxf(c.radius + 9.0, c.drawn_h * 0.62)); var mid := Vector2(0, -c.drawn_h * 0.42).round()      # a curved shield of light, out in front of it
 			for q in [[5, "shadow", 0, 0.75, 1.0], [3, "steel", 3, 1.0, 0.94], [1, "steel", 5, 1.0, 0.9]]: FxDraw.ring(ci, mid, rr + (0.0 if int(q[0]) < 5 else 1.0), rr * 0.86, int(q[0]), FxDraw.c(String(q[1]), int(q[2]), float(q[3])), a - float(q[4]), a + float(q[4]))
 		"plates":
-			for i in plates: var x := roundf(-plates * 3.0 + i * 6.0); c.draw_rect(Rect2(x, top - 7, 5, 5), Color("1a1220")); c.draw_rect(Rect2(x + 1, top - 6, 3, 3), col(3)); c.draw_rect(Rect2(x + 1, top - 6, 2, 1), col(4))
+			for i in plates: var x := roundf(-plates * 3.0 + i * 6.0); c.draw_rect(Rect2(x, top + 4, 5, 5), Color("1a1220")); c.draw_rect(Rect2(x + 1, top + 5, 3, 3), col(3)); c.draw_rect(Rect2(x + 1, top + 5, 2, 1), col(4))
 		"counter":
 			if on > 0.0:
 				var k := 0.6 + 0.4 * sin(c.anim * 16.0); var rr := roundf(c.radius + 8.0)
