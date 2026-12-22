@@ -55,7 +55,9 @@ static func _stock(win, list: VBoxContainer, gear: Array) -> void:
 	for grp in GROUPS:
 		list.add_child(_head(String(grp[0]))); var g := _grid(); list.add_child(g)
 		for id in grp[1]:
-			if DB.ITEMS.has(id): g.add_child(item(win, String(id), G.count(id), String(DB.ITEMS[id][0])))
+			if DB.ITEMS.has(id):
+				var pk := item(win, String(id), G.count(id), String(DB.ITEMS[id][0]) + ("" if G.kept(id) <= 0 else "\nStaff: %s" % G.kept_words(id).to_lower())); g.add_child(pk)
+				if G.kept(id) > 0: var lk := TextureRect.new(); lk.texture = DB.icon("lock"); lk.position = Vector2(1, 1); lk.size = Vector2(16, 16); lk.mouse_filter = Control.MOUSE_FILTER_IGNORE; pk.add_child(lk)
 
 static func _tag(win, stock_v: bool, in_shop: bool) -> void:
 	## The tag: the thing you picked.
@@ -81,6 +83,11 @@ static func _tag(win, stock_v: bool, in_shop: bool) -> void:
 		for o in goes:
 			var cb := Button.new(); cb.theme_type_variation = "Slot"; cb.focus_mode = Control.FOCUS_NONE; cb.custom_minimum_size = Vector2(32, 32); cb.tooltip_text = String(DB.ITEMS[o][0]); cb.icon = MenuWindow.slot_icon(String(o)); cb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER; cb.pressed.connect(func(): win.bag_sel = String(o); Sfx.play("ui_click", 0.7); win.rebuild()); UIKit.juice(cb); ur.add_child(cb)
 	if made_at.is_empty() and goes.is_empty(): r.add_child(UIKit.note("Used for building, and sold on the square."))
+	if G.staff_uses(id):                                              # 1.7.0: how much of it staff leave for you
+		r.add_child(_sub("Staff")); var kr := UIKit.hbox(3); kr.name = "Keep"; r.add_child(kr); var kn: int = G.kept(id)
+		var kd := UIKit.button("-", func(): G.step_kept(id, -1); Sfx.play("ui_click", 0.6); win.rebuild(), "Small"); kd.name = "Less"; kd.disabled = kn <= 0; kd.custom_minimum_size.x = 20; kd.tooltip_text = "Let staff use more"; kr.add_child(kd)
+		var kl := UIKit.label(G.kept_words(id), "Strong"); kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; kl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; kl.mouse_filter = Control.MOUSE_FILTER_STOP; kl.tooltip_text = "How many staff leave in the shop's stock. You can use all of it yourself."; kr.add_child(kl)
+		var ku := UIKit.button("+", func(): G.step_kept(id, 1); Sfx.play("ui_click", 0.6); win.rebuild(), "Small"); ku.name = "More"; ku.disabled = kn >= G.KEEP_ALL; ku.custom_minimum_size.x = 20; ku.tooltip_text = "Set more aside for yourself"; kr.add_child(ku)
 	r.add_child(UIKit.spacer(1, 2)); var acts := UIKit.hbox(4); r.add_child(acts)
 	if DB.MEALS.has(id): var eb := UIKit.button("Eat", func(): Sfx.play("pickup" if G.eat(in_shop, id) else "error", 0.7); win.rebuild(), "GoldButton"); eb.disabled = G.eat_why(in_shop, id) != ""; eb.tooltip_text = G.eat_why(in_shop, id); acts.add_child(eb)
 	var mb := UIKit.button("Take 10" if stock_v else "Store all", func():

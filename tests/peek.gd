@@ -4331,6 +4331,40 @@ func _uiart(w, hud, p) -> void:
 		Engine.time_scale = 1.0; G.gap_scale = 1.0
 		if got_s: hud.open(SaleWindow.new(hud, w.town, w.town.queue[0])); await wait(0.5); await shot("ua_sale"); hud.close_window(false)
 		G.state["shop_open"] = false
+	if "shared" in what:                                                   # what staff and you both draw on, and for what
+		var n_s := 0
+		for id in DB.ITEMS:
+			var outs := {}
+			for tp in DB.BUILD_ORDER:
+				if DB.BUILDINGS.has(tp):
+					for rc in G._station_recipes(tp):
+						if (rc[0] as Dictionary).has(id):
+							for k in rc[1]: outs[k] = true
+			if outs.is_empty(): continue
+			var blds := []
+			for tp in DB.BUILDINGS:
+				if (DB.BUILDINGS[tp].get("cost", {}) as Dictionary).has(id): blds.append(tp)
+			if outs.size() > 1 or not blds.is_empty(): n_s += 1; print("SHARED ", id, " -> ", outs.keys(), " builds:", blds.size(), " staffed: ", G.staff_uses(id))
+		print("SHARED TOTAL ", n_s)
+	if "ring" in what:                                                     # 1.7.0: the card table: the start of a match, a full board, a card picked up, the rules, the end
+		var rw := RingWindow.new(hud, G.regular_match(0)); hud.open(rw); await wait(2.4); await shot("ua_ring_start"); rw.s.spirit[0] = 10; rw.s.spirit[1] = 6
+		for sd in 2:
+			for l in 3:
+				for i in rw.s.hand[sd].size():
+					if rw.s.units[sd][l] == null and Ring.can_summon(rw.s, sd, i, l) == "": rw._log_play(sd, rw.s.hand[sd][i]); Ring.summon(rw.s, sd, i, l); break
+		rw.s.hand[0].append(Ring.spell_card("firebolt")); rw.s.hand[0].append(Ring.spell_card("ward")); rw.s.spirit[0] = 7; rw.s.aura[0] = ["banner"] if Ring.SPELLS.has("banner") else []; rw.s.hp[0] = 14; rw.s.hp[1] = 9
+		rw._sync(); rw._forecast(); var g_y := 0
+		while rw.phase != "you" and g_y < 80: await wait(0.2); g_y += 1
+		await wait(1.4); await shot("ua_ring_full"); rw.hover_card = 0; await wait(0.3); await shot("ua_ring_hover"); rw.hover_card = -1; rw.sel_card = rw.s.hand[0].size() - 2; await wait(0.3); await shot("ua_ring_aim"); rw.sel_card = -1
+		rw.help = true; await wait(0.3); await shot("ua_ring_help"); rw.help = false; rw._fight(); var gd := 0
+		while rw.phase == "busy" and gd < 120:
+			if gd % 4 == 0 and gd < 60: await shot("ua_ring_f%02d" % gd)
+			await wait(0.2); gd += 1
+		gd = 0; G.settings.ring_pace = 2
+		while rw.phase != "over" and gd < 30:
+			if rw.phase == "you": Ring.ai_turn(rw.s, 0, 1.0, rw.rng); rw._sync(); rw._fight()
+			await wait(1.0); gd += 1
+		await wait(1.0); await shot("ua_ring_over"); hud.close_window(false); await wait(0.3)
 	if "screens" in what:
 		hud.close_window(false); at_hour.call(14.0)
 		var fl := Flight.new(); fl.hud = hud; fl.dest = "forest"; fl.t = 0.9; hud.root.add_child(fl); await wait(0.5); await shot("ua_flight"); await wait(3.0)

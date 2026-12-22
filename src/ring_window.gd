@@ -104,6 +104,16 @@ var upper: Control        # 0.92.0: what goes over the effects: the numbers, the
 var faces := {}           # 0.95.0: the real card, drawn by CardView into a picture of its own, by card and size: key -> {vp, cv, used}
 const HAND_CW := 62.0     # 0.95.0: a card in the hand is the real card, small (62 x 103); pointed at, it is shown full size
 const HAND_CH := 103.0
+## 1.7.0: how fast a match is told. The rival's cards come one at a time, each held up full size beside the mat with a line to what it is
+## aimed at; blows are told one by one in words. Settings has three speeds; holding the mouse button or Space hurries things along.
+const PACES := [["Slow", 0.7], ["Normal", 1.0], ["Fast", 2.0]]
+const SHOWN := Rect2(502, 24, 136, 227)      # where the rival's card is held up: over the decks and the Fight key, which are not in use then
+var tell := ""                # what is happening right now, in words
+var hurry := false
+static func pace() -> float: return float(PACES[clampi(int(G.settings.get("ring_pace", 1)), 0, PACES.size() - 1)][1])
+func _speed() -> float:
+	var held_b: bool = phase == "busy" and is_inside_tree() and (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_physical_key_pressed(KEY_SPACE)) and cur_t > 0.12
+	return pace() * (4.0 if phase == "busy" and (hurry or held_b) else 1.0)
 
 func cover() -> String: return "navy"
 func _init(h, config: Dictionary) -> void:
@@ -169,17 +179,19 @@ func _rival_moves() -> void:
 	var acts := Ring.ai_turn(s, 1, float(cfg.get("skill", 0.5)), rng, int(cfg.get("deep", 0)))
 	(s.notes as Array).resize(n0)
 	var st := pre
+	if not acts.is_empty(): queue.append({"t": "msg", "text": "%s's turn" % _short_name(), "d": 1.1})
 	for a in acts:
 		var e := {"t": "summon", "side": 1, "lane": a[1]} if a[0] == "summon" else {"t": "cast", "side": 1, "at": a[1], "card": a[2]}
 		var before := Ring.clone(st); var hi: int = (st.hand[1] as Array).find(a[2])
 		if hi >= 0: Ring.play(st, 1, ["summon", hi, a[1]] if a[0] == "summon" else ["cast", hi, a[1]])
+		queue.append({"t": "show", "card": a[2], "at": a[1] if a[0] == "cast" else [1, int(a[1])], "summon": a[0] == "summon"})
 		e["pre"] = before; e["post"] = Ring.clone(st); e["notes"] = (st.notes as Array).duplicate(); st.notes = []
 		queue.append(e)
-	if acts.is_empty(): queue.append({"t": "msg", "text": "%s holds." % cfg.get("name", "The rival"), "d": 0.5, "small": true})
+	if acts.is_empty(): queue.append({"t": "msg", "text": "%s plays nothing." % _short_name(), "d": 1.2})
 
 func _open_round() -> void:
 	if int(s.round) == 1 and cfg.has("style"): say = String(cfg.style); say_t = 6.0      # a master's deck is no secret: everyone in the tavern knows how they play
-	queue.append({"t": "msg", "text": "Round %d" % s.round, "d": 0.55})
+	queue.append({"t": "msg", "text": "Round %d" % s.round, "d": 1.0})
 	if int(s.first) == 1: _rival_moves()
 	queue.append({"t": "your_turn"})
 
@@ -279,10 +291,9 @@ func _unit_at(side: int, lane: int):
 
 # ------------------------------------------------------------------ input
 func _log_play(side: int, card: Dictionary) -> void:
-	## 0.94.0: a card goes on the list of what was played; the rival's is also shown face up beside them for a moment (a trap, face down).
+	## 0.94.0: a card goes on the list of what was played.
 	var trap: bool = Ring.is_spell(card) and String(Ring.SPELLS[card.spell].kind) == "trap"
 	played.append({"side": side, "card": card, "round": int(s.round), "trap": trap})
-	if side == 1: reveal = {"card": card, "t": 0.0, "trap": trap}
 func _hidden(pl: Dictionary) -> bool: return bool(pl.trap) and int(pl.side) == 1 and (s.trap[1] as Array).has(String(pl.card.spell))
 func recap_rect(i: int) -> Rect2: return recap_rects[i] if i < recap_rects.size() else Rect2()
 
@@ -319,6 +330,7 @@ func _table_input(e: InputEvent) -> void:
 	if not e.pressed: return
 	if help: help = false; return
 	if e.button_index == MOUSE_BUTTON_RIGHT: sel_card = -1; _drop(); return
+	if e.button_index == MOUSE_BUTTON_LEFT and phase == "busy": hurry = true; return
 	if e.button_index != MOUSE_BUTTON_LEFT or phase != "you": return
 	var hc := _card_at(e.position)
 	if hc >= 0: press_i = hc; press_at = e.position; return
@@ -496,7 +508,7 @@ func _summon_fx(side: int, lane: int, pre: Dictionary, post: Dictionary) -> void
 	_sync(post, 0.25 + fly); Sfx.play("card", 0.5)
 	if nu0 != null and disp.has(int(nu0.id)):
 		var v0: int = clampi(int(nu0.card.get("v", 0)), 0, 4); var rc: Color = DB.RARITY_COL[v0]; disp[int(nu0.id)].born = -fly * 3.2
-		_fx("cardfly", 0.0, fly, (mouse if side == 0 and mouse.y > TOP else _hand_at(side)), ctr, pc.lightened(0.3), {"card": nu0.card, "flip": side == 1, "arc": 22.0 if side == 0 else -14.0, "spin": 0.45 if side == 0 else -0.35})
+		_fx("cardfly", 0.0, fly, (mouse if side == 0 and mouse.y > TOP else (_hand_at(0) if side == 0 else SHOWN.get_center())), ctr, pc.lightened(0.3), {"card": nu0.card, "flip": false, "arc": 22.0 if side == 0 else -14.0, "spin": 0.45 if side == 0 else -0.35})
 		_fx("slam", fly, 0.5, ctr, ctr, rc.lightened(0.25)); _shake(fly, 1.6 + 0.5 * v0); _snd(fly, "thud", 0.5); _snd(fly, "summon", 0.7)
 		if v0 >= 2:
 			_fx("rays", fly - 0.04, 0.8, ctr, ctr, rc.lightened(0.35), {"n": 6 + v0 * 2})
@@ -531,7 +543,7 @@ func _play_fx(side: int, card: Dictionary, at: Array, pre: Dictionary, post: Dic
 	var id := String(card.spell); var d: Dictionary = Ring.SPELLS[id]; var diff := _diff(pre, post); fx_tag = id
 	var hushed: bool = String(d.kind) == "spell" and id != "dispel" and (pre.trap[1 - side] as Array).has("hush") and not (post.trap[1 - side] as Array).has("hush")
 	var hit := 0.3; var show := 0.5                                       # 1.2.1: the card is shown in the middle of the table first, then burns away as its effect begins
-	_fx("spellcard", 0.0, 0.85, (mouse if side == 0 and mouse.y > TOP else _hand_at(side)), Vector2(MID, MID_Y), _spell_col(id), {"card": card, "back": side == 1 and String(d.kind) == "trap"}); Sfx.play("card", 0.5); _snd(0.2, "ward", 0.35)
+	_fx("spellcard", 0.0, 0.85, (mouse if side == 0 and mouse.y > TOP else (_hand_at(0) if side == 0 else SHOWN.get_center())), Vector2(MID, MID_Y), _spell_col(id), {"card": card, "back": side == 1 and String(d.kind) == "trap"}); Sfx.play("card", 0.5); _snd(0.2, "ward", 0.35)
 	fx_lag = show
 	if hushed:                                                          # Hush: the spell is spent and does nothing
 		_fx("fizzle", 0.0, 0.6, _hero_at(side) + Vector2(40, -10), Vector2.ZERO, Color("b8b0c0"), {"r": 14.0})
@@ -898,14 +910,13 @@ func _recipe(side: int, id: String, at: Array, pre: Dictionary, diff: Dictionary
 # ------------------------------------------------------------------ animation
 func _process(dt: float) -> void:
 	super._process(dt)
-	tick += dt; say_t -= dt; banner_t -= dt; hand_hide_t -= dt
+	tick += dt; say_t -= dt; dt *= _speed(); banner_t -= dt; hand_hide_t -= dt
 	for k in faces.keys():                                           # a card face not drawn lately stops being painted, then is let go
 		var fe: Dictionary = faces[k]; var idle: float = tick - float(fe.used)
 		if idle > 6.0: (fe.vp as SubViewport).queue_free(); faces.erase(k)
 		else: (fe.vp as SubViewport).render_target_update_mode = SubViewport.UPDATE_ALWAYS if idle < 0.5 else SubViewport.UPDATE_DISABLED
 	if not reveal.is_empty():
 		reveal.t = float(reveal.t) + dt
-		if float(reveal.t) > REVEAL_D: reveal = {}
 	if hand_hide_t <= 0.0: hand_hide = 0
 	shake = maxf(0.0, shake - dt * 14.0)
 	shake_off = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake if shake > 0.05 else Vector2.ZERO
@@ -938,33 +949,39 @@ func _process(dt: float) -> void:
 	if cur.is_empty() and not queue.is_empty(): cur = queue.pop_front(); cur_t = 0.0; cur_done = false; _begin(cur)
 	if not cur.is_empty():
 		cur_t += dt; _run(cur, cur_t)
-		if cur_t >= float(cur.get("d", 0.0)): _end(cur); cur = {}
+		if cur_t >= float(cur.get("d", 0.0)): _end(cur); cur = {}; hurry = false
 	if phase != "you" and (dragging or sel_card >= 0): sel_card = -1; _drop()
-	b_fight.disabled = phase != "you"; b_undo.disabled = phase != "you" or not _played(); b_fight.visible = phase != "over" and not help; b_undo.visible = phase != "over" and not help
+	b_fight.disabled = phase != "you"; b_undo.disabled = phase != "you" or not _played(); b_fight.visible = phase == "you" and not help; b_undo.visible = b_fight.visible
 	table.queue_redraw(); fx_canvas.queue_redraw(); upper.queue_redraw(); fx_rect.position = shake_off.round()
 
 func _played() -> bool: return not snap.is_empty() and (s.hand[0].size() != snap.hand[0].size() or int(s.spirit[0]) != int(snap.spirit[0]))
 
 func _begin(e: Dictionary) -> void:
+	if String(e.t) != "show" and not reveal.is_empty() and not String(e.t) in ["summon", "cast"]: reveal = {}
+	var words := _words(e)
+	if words != "": tell = words
 	match String(e.t):
+		"show":                                                          # 1.7.0: the rival's card is held up to be read before it does anything
+			var spell_s: bool = Ring.is_spell(e.card); var trap_s: bool = spell_s and String(Ring.SPELLS[e.card.spell].kind) == "trap"
+			e.d = 1.7 if trap_s else (2.5 if spell_s else 1.9); reveal = {"card": e.card, "t": 0.0, "trap": trap_s, "at": e.at, "summon": e.summon}; Sfx.play("card", 0.6)
 		"msg":
 			e.d = float(e.d)
 			if e.get("small", false): _note(String(e.text))
 			else: banner = e.text; banner_t = float(e.d); banner_d = float(e.d)
 		"your_turn":
-			e.d = 0.0; _sync(); snap = Ring.clone(s); played_snap = played.size(); phase = "you"; _forecast(); show_hp = [int(s.hp[0]), int(s.hp[1])]
-			banner = "Your turn"; banner_t = 0.8; banner_d = 0.8
+			e.d = 0.0; tell = ""; _sync(); snap = Ring.clone(s); played_snap = played.size(); phase = "you"; _forecast(); show_hp = [int(s.hp[0]), int(s.hp[1])]
+			banner = "Your turn"; banner_t = 1.2; banner_d = 1.2
 			if not (cfg.has("style") and say == String(cfg.style) and say_t > 0.0):      # a master's word on how they play is left to be read first
 				_note("You play first this round." if int(s.first) == 0 else "%s has played." % cfg.get("name", "Your rival"))
 		"summon":
-			e.d = 0.78; var post: Dictionary = e.get("post", s)
+			reveal = {}; e.d = 1.35; var post: Dictionary = e.get("post", s)
 			_summon_fx(int(e.side), int(e.lane), e.get("pre", post), post)
 			var su = (post.units[int(e.side)] as Array)[int(e.lane)]
 			if su != null: _log_play(int(e.side), su.card)
 			for nt in e.get("notes", []): _note(("Your " if int(nt.side) == 0 else "Their ") + String(nt.text))
 		"cast":
 			var post2: Dictionary = e.get("post", s); var trap: bool = String(Ring.SPELLS[e.card.spell].kind) == "trap"
-			e.d = 1.35; _play_fx(int(e.side), e.card, e.at, e.get("pre", post2), post2); _log_play(int(e.side), e.card)
+			reveal = {}; e.d = 2.0; _play_fx(int(e.side), e.card, e.at, e.get("pre", post2), post2); _log_play(int(e.side), e.card)
 			_note("%s sets a trap." % cfg.get("name", "Your rival") if trap else "%s plays %s." % [cfg.get("name", "Your rival"), String(Ring.SPELLS[e.card.spell].name)])
 			for nt in e.get("notes", []): _note(("Your " if int(nt.side) == 0 else "Their ") + String(nt.text))
 		"clash":
@@ -982,48 +999,81 @@ func _begin(e: Dictionary) -> void:
 				if int(nt4.at) >= evs.size(): queue.append({"t": "note", "side": nt4.side, "text": nt4.text})
 			queue.append({"t": "round_end"})
 		"note":
-			e.d = 0.25; _note(("Your " if int(e.side) == 0 else "Their ") + String(e.text)); Sfx.play("crit", 0.5, 0.2)
-		"act": e.d = 0.2
+			e.d = 1.3; _note(("Your " if int(e.side) == 0 else "Their ") + String(e.text)); Sfx.play("crit", 0.5, 0.2)
+		"act": e.d = 0.35
 		"hit", "splash":
-			e.d = 0.36 if e.t == "hit" else 0.22; _shot(e)
+			e.m = 0.42; e.d = 0.95 if e.t == "hit" else 0.6; _shot(e)
 			if e.get("guard", false): _pop(0.1, _unit_mid(int(e.side), int(e.lane)) + Vector2(0, -36), "Guard", Color("c8e0ff"))      # 0.91.0: it took a blow meant for the player
 		"face":
-			e.d = 0.44; _shot(e)
+			e.m = 0.5; e.d = 1.15; _shot(e)
 			if e.get("trample", false):                                  # 0.91.0: Trample: what was left of the blow runs on to the player
 				var f0: Array = e.get("from", [])
 				if f0.size() == 2: _fx("trample", 0.0, 0.55, _unit_mid(int(e.side), int(f0[1])), _hero_at(int(e.side)), Color("8a6a48")); _pop(0.0, _unit_mid(int(e.side), int(f0[1])) + Vector2(0, -6), "Trample", Color("ffd08a"), true)
 				_shake(0.15, 2.5); Sfx.play("thud", 0.6)
 		"trig":                                                           # 0.91.0: a creature's own ability goes off
-			e.d = 0.34; var tp := _unit_mid(int(e.side), int(e.lane))
+			e.d = 1.1; var tp := _unit_mid(int(e.side), int(e.lane))
 			_fx("glow", 0.0, 0.45, tp, tp, Color("ffe08a"), {"r": 24.0}); _pop(0.0, tp + Vector2(0, -30), String(e.text), Color("ffe08a")); Sfx.play("bell", 0.3)
 			if e.has("left") and disp.has(int(e.id)): disp[int(e.id)].hp = int(e.left); disp[int(e.id)].max = maxi(int(disp[int(e.id)].max), int(e.left))
 			if e.has("php"): show_hp[int(e.php[0])] = int(e.php[1])
 		"heal_p":                                                         # Lifelink
-			e.d = 0.26; var hh := _hero_at(int(e.side)); show_hp[int(e.side)] = int(e.left)
+			e.d = 0.85; var hh := _hero_at(int(e.side)); show_hp[int(e.side)] = int(e.left)
 			if disp.has(int(e.id)): _fx("stream", 0.0, 0.5, _unit_mid(int(disp[int(e.id)].side), int(disp[int(e.id)].lane)), hh, Color("7ae0a0"), {"n": 8})
 			_pop(0.15, hh + Vector2(0, -26), "+%d" % int(e.n), Color("a8f0a8")); Sfx.play("heal", 0.35)
 		"zap":                                                            # Thunderstorm, or a creature's own end-of-round bolt
-			e.d = 0.26; var zp := _unit_mid(int(e.side), int(e.lane)); var f1: Array = e.get("from", [])
+			e.d = 0.85; var zp := _unit_mid(int(e.side), int(e.lane)); var f1: Array = e.get("from", [])
 			_fx("bolt", 0.0, 0.3, (_unit_mid(int(f1[0]), int(f1[1])) if f1.size() == 2 else zp + Vector2(6, -70)), zp, Color("cfe8ff"), {"w": 1.0}); Sfx.play("crit", 0.35)
 			if disp.has(int(e.id)): disp[int(e.id)].hp = int(e.left); disp[int(e.id)].flash = 1.0; _pop(0.0, zp + Vector2(0, -22), "-%d" % int(e.dmg), Color("cfe8ff"))
 		"spell":
-			e.d = 0.45; fx_tag = "pitfall"; _fx("jaws", 0.0, 0.5, _unit_mid(int(e.side), int(e.lane)), Vector2.ZERO, Color("c8c0b8"), {"r": 22.0}); _snd(0.2, "clack", 0.8); fx_tag = ""
+			e.m = 0.45; e.d = 1.1; fx_tag = "pitfall"; _fx("jaws", 0.0, 0.5, _unit_mid(int(e.side), int(e.lane)), Vector2.ZERO, Color("c8c0b8"), {"r": 22.0}); _snd(0.2, "clack", 0.8); fx_tag = ""
 		"block":
-			e.d = 0.3; _fx("shatter", 0.0, 0.45, _unit_mid(int(e.side), int(e.lane)), Vector2.ZERO, Color("bfe6ff"), {"r": 24.0}); Sfx.play("block", 0.6)
+			e.d = 0.9; _fx("shatter", 0.0, 0.45, _unit_mid(int(e.side), int(e.lane)), Vector2.ZERO, Color("bfe6ff"), {"r": 24.0}); Sfx.play("block", 0.6)
 			_pop(0.0, _unit_mid(int(e.side), int(e.lane)) + Vector2(0, -22), "Blocked", Color("bfe6ff"))
 			if disp.has(int(e.id)): disp[int(e.id)].shield = false
 		"poison":
-			e.d = 0.28
+			e.d = 0.8
 			if disp.has(int(e.id)): _fx("drip", 0.0, 0.5, _unit_mid(int(e.side), int(e.lane)), Vector2.ZERO, Color("a060e0"), {"r": 10.0})
 		"stunned":
-			e.d = 0.34; var sp9 := unit_pos(int(e.side), int(e.lane)) + Vector2(0, -44); _fx("motes", 0.0, 0.5, sp9, sp9 + Vector2(0, -8), Color("fff6a0"), {"r": 14.0, "n": 8})      # 0.90.0: the stars burst as the blow is missed; no word
+			e.d = 1.0; var sp9 := unit_pos(int(e.side), int(e.lane)) + Vector2(0, -44); _fx("motes", 0.0, 0.5, sp9, sp9 + Vector2(0, -8), Color("fff6a0"), {"r": 14.0, "n": 8})      # 0.90.0: the stars burst as the blow is missed; no word
 			if disp.has(int(e.id)): disp[int(e.id)].stun = false
 		"fall":
-			e.d = 0.42; Sfx.play("c_die", 0.5)
+			e.m = 0.45; e.d = 0.9; Sfx.play("c_die", 0.5)
 			if disp.has(int(e.id)):
 				var fc0 := slot_rect(int(e.side), int(e.lane)).get_center()
 				_fx("smoke", 0.1, 0.6, fc0, Vector2.ZERO, Color("d8d0c0"), {"r": 22.0}); _fx("shards", 0.05, 0.5, fc0, Vector2.ZERO, Color("e8e0d0"), {"r": 26.0})
-		"round_end": e.d = 0.25
+		"round_end": e.d = 0.5
+
+func _who(id: int, cap := true) -> String:
+	## A creature in play by name, with whose it is when it is yours.
+	if not disp.has(id): return "It" if cap else "it"
+	var d: Dictionary = disp[id]; var nm := _card_name(d.card); return nm if int(d.side) == 1 else (("Your " if cap else "your ") + nm)
+
+func _words(e: Dictionary) -> String:
+	## 1.7.0: one beat of the match in plain words, for the slip beside the mat (and the strap, while the rival's card is held up).
+	var id := int(e.get("id", -1))
+	match String(e.t):
+		"show":
+			var nm := _card_name(e.card); var me := _short_name()
+			if reveal_trap(e.card): return "%s sets a trap face down." % me
+			if e.get("summon", false): return "%s plays %s." % [me, nm]
+			var at: Array = e.at; var u = _unit_at(int(at[0]), int(at[1])) if at.size() == 2 and int(at[0]) >= 0 else null
+			return "%s plays %s." % [me, nm] if u == null else "%s plays %s on %s." % [me, nm, _who(int(u.id), false)]
+		"act": return "%s attacks." % _who(id)
+		"hit", "splash":
+			var a = _attacker(e); var by := _who(int(a.id)) if a != null else "The blow"
+			return "%s %s %s for %d." % [by, "hits" if e.t == "hit" else "also hits", _who(id, false), int(e.get("dmg", 0))]
+		"face":
+			var a2 = _attacker(e); return "%s hits %s for %d." % [_who(int(a2.id)) if a2 != null else "The blow", "you" if int(e.side) == 0 else _short_name(), int(e.dmg)]
+		"trig": return "%s: %s." % [_who(id), String(e.text)]
+		"heal_p": return "%s %d health." % ["You gain" if int(e.side) == 0 else "%s gains" % _short_name(), int(e.n)]
+		"zap": return "%s is struck for %d." % [_who(id), int(e.dmg)]
+		"spell": return "A trap catches %s." % _who(id, false)
+		"block": return "%s blocks the blow." % _who(id)
+		"poison": return "Poison hurts %s." % _who(id, false)
+		"stunned": return "%s is stunned and cannot attack." % _who(id)
+		"fall": return "%s falls." % _who(id)
+		"note": return ("Your " if int(e.side) == 0 else "Their ") + String(e.text)
+	return ""
+func reveal_trap(card: Dictionary) -> bool: return Ring.is_spell(card) and String(Ring.SPELLS[card.spell].kind) == "trap"
 
 func _shot(e: Dictionary) -> void:
 	## A creature's own strike: a ranged one sends its shot across; every blow lands with a spark in the striker's color.
@@ -1031,7 +1081,7 @@ func _shot(e: Dictionary) -> void:
 	if a == null: return
 	var from := _unit_mid(int(a.side), int(a.lane)); var to := _hero_at(int(e.side)) if e.t == "face" else _unit_mid(int(e.side), int(e.lane))
 	var col: Color = Creature.ELEM_COL.get(String(a.st.el), Color.WHITE)
-	var land := float(e.d) * 0.3
+	var land := float(e.m) * 0.3
 	if String(a.st.pat) in ["spit", "volley"]: _fx("orb", 0.0, land, from, to, col, {"arc": 14.0 if String(a.st.pat) == "spit" else 26.0, "sz": 2.5})
 	_fx("spark", land, 0.25, to, Vector2.ZERO, col, {"r": 10.0 if e.t != "splash" else 6.0})
 	if e.t != "splash": _fx("ring", land, 0.3, to, to, col.lightened(0.3), {"r": 20.0}); _fx("slash", land - 0.03, 0.28, to, Vector2(1, -0.6) if int(a.side) == 0 else Vector2(-1, 0.6), Color.WHITE)
@@ -1047,12 +1097,12 @@ func _run(e: Dictionary, t: float) -> void:
 		"hit", "splash", "face", "spell":
 			var a = _attacker(e)
 			if a != null and e.t != "splash" and not String(a.st.pat) in ["spit", "volley"]:
-				var k := t / float(e.d); var from0 := slot_rect(int(a.side), int(a.lane)).get_center()
+				var k := minf(1.0, t / float(e.m)); var from0 := slot_rect(int(a.side), int(a.lane)).get_center()
 				var to0: Vector2 = (_hero_at(int(e.side)) + Vector2(20, 0)) if e.t == "face" else slot_rect(int(e.side), int(e.lane)).get_center()
 				var vec := to0 - from0; var reach := clampf(vec.length() - (64.0 if e.t != "face" else 30.0), 14.0, 120.0)
 				var o := vec.normalized() * reach * (smoothstep(0.0, 0.3, k) - smoothstep(0.45, 1.0, k)); a.frame = 7 if k < 0.6 else 0; a.ox = o.x; a.oy = o.y
-			elif a != null and e.t != "splash": a.frame = 7 if t / float(e.d) < 0.5 else 0
-			if t >= float(e.d) * (0.3 if e.t != "spell" else 0.45) and not cur_done:
+			elif a != null and e.t != "splash": a.frame = 7 if t / float(e.m) < 0.5 else 0
+			if t >= float(e.m) * (0.3 if e.t != "spell" else 0.45) and not cur_done:
 				cur_done = true
 				if e.t == "face":
 					show_hp[int(e.side)] = int(e.left); hurt_t[int(e.side)] = 0.35; Sfx.play("hurt", 0.7); Sfx.play("thud", 0.5); shake = maxf(shake, 1.5)
@@ -1069,7 +1119,7 @@ func _run(e: Dictionary, t: float) -> void:
 				cur_done = true; var d3: Dictionary = disp[int(e.id)]; d3.hp = int(e.left); d3.flash = 1.0
 				_pop(0.0, _unit_mid(int(d3.side), int(d3.lane)) + Vector2(0, -22), "-1 poison", Color("c08aff")); Sfx.play("hit", 0.3)
 		"fall":
-			if disp.has(int(e.id)): disp[int(e.id)].alpha = 1.0 - t / float(e.d); disp[int(e.id)].frame = 8
+			if disp.has(int(e.id)): disp[int(e.id)].alpha = maxf(0.0, 1.0 - t / float(e.m)); disp[int(e.id)].frame = 8
 
 func _end(e: Dictionary) -> void:
 	match String(e.t):
@@ -1130,11 +1180,11 @@ func _pill(center: Vector2, text: String, col: Color, bg := Color(0.08, 0.06, 0.
 
 # ------------------------------------------------------------------ drawing: the arena
 func _draw_arena() -> void:
-	## 1.2.1: the table is one drawn picture (assets/ui/ring_table.png, art_src/art120_ring_table.py), the field running up and down: the
+	## 1.7.0: the table is one drawn picture (assets/ui/ring_table.png, art_src/art170_ring.py): planks, a sewn cloth mat, the strap between: the
 	## rival's row along the top, yours along the bottom, a brass rail between. The candles burn, dust drifts in their light, the rail
 	## glows on your side while it is your turn; a field lies over the mat while it lasts.
 	var c := table
-	c.draw_texture(DB.t("ui/ring_table"), Vector2(0, TOP))
+	c.draw_texture(DB.t("ui/ring_table"), Vector2.ZERO)
 	for cp in [Vector2(528, 314), Vector2(620, 300)]:
 		_pdisc(c, cp + Vector2(0, 2), 13.0 + sin(tick * 5.0 + cp.x), Color(1.0, 0.78, 0.35, 0.07)); _candle(cp, int(tick * 7.0 + cp.x) % 3)
 	for i in 16:                                                          # dust in the candlelight, rising slowly
@@ -1184,7 +1234,7 @@ func _draw_piles() -> void:
 	for sd in 2:
 		var n: int = s.deck[sd].size(); var at := Vector2(605, ROW_Y[sd] + (7 if sd == 1 else 72))
 		for k in clampi(ceili(n / 5.0), 0, 3): card_back(c, Rect2(at + Vector2(-k, -k), Vector2(18, 24)))
-		_pill(at + Vector2(-22, 12), str(n), PAPER if n > 0 else Color("8a8090"), Color(0.08, 0.06, 0.1, 0.85), 13)
+		_str(at + Vector2(-34, 17), str(n), PAPER if n > 0 else Color("d1c5ad"), Rect2(at.x - 42, 0, 28, 0), HORIZONTAL_ALIGNMENT_RIGHT, F15, 16, 5)
 
 static func gem(c: CanvasItem, at: Vector2, col: Color, lit := true) -> void:
 	## A crystal of spirit: a small cut stone, lit on its upper left.
@@ -1249,24 +1299,25 @@ static func _pring(c: CanvasItem, at: Vector2, r: float, col: Color) -> void:
 func _draw_heroes() -> void:
 	## Each player in a framed seat on the left, beside their own row: their health under them, and beside them what they have in play
 	## for the rest of the match (utility cards by their mark; traps, the rival's face down).
-	var c := table; icon_rects.clear()
+	var c := table; icon_rects.clear(); var worn := []
+	for sl in ["body", "head", "feet"]: var gid := G.worn(sl); var gt := int(gid.split("_")[1]) if gid != "" else 0; worn.append(DB.gear_art(gt) if gt >= 100 else gt)
 	for side in 2:
 		var tx: float = SEAT_X; var top: float = ROW_Y[side] + 2.0; var feet: float = top + 55.0
 		var sh := Vector2(randf_range(-2, 2), randf_range(-2, 2)) if hurt_t[side] > 0.0 else Vector2.ZERO
 		var tint := Color(3, 1.4, 1.4) if hurt_t[side] > 0.0 else Color.WHITE
-		c.draw_rect(Rect2(tx - 7, feet, 15, 3), Color(0.1, 0.08, 0.14, 0.36)); c.draw_rect(Rect2(tx - 5, feet - 1, 11, 5), Color(0.1, 0.08, 0.14, 0.2))
-		var tex: Texture2D = Looks.baked(G.state.player.get("look", {})) if side == 0 else DB.t(String(cfg.get("actor", "actors/trader"))); var fh := 40
-		c.draw_texture_rect_region(tex, Rect2((Vector2(tx - 16, feet - 37) + sh).round(), Vector2(32, fh)), Rect2((int(tick * 1.5) % 2) * 32, 0, 32, fh), tint)
-		var pr := Rect2(tx - 32, top + 68, 64, 30)
-		c.draw_style_box(UIKit.soft(GLASS, (MINE if side == 0 else THEIRS).darkened(0.35), 4, 0, 0), pr)
+		var tex: Texture2D = Looks.baked(G.state.player.get("look", {}), worn) if side == 0 else DB.t(String(cfg.get("actor", "actors/trader")))      # 1.7.0: head and shoulders, facing you, in a frame
+		var bob := 1.0 if fmod(tick + side * 0.7, 2.4) < 1.2 else 0.0; var win := Rect2(tx - 26, top + 4, 52, 54); var row := 40 if tex.get_height() >= 120 else 0; var fallen: bool = int(show_hp[side]) <= 0
+		var src := Rect2(3, row + 8, 26, 27); var dst := win; dst.position += sh; dst.position.y += bob; dst.size.y -= bob; src.size.y -= bob / 2.0
+		c.draw_texture_rect_region(tex, Rect2(dst.position.round(), dst.size), src, Color(0.5, 0.45, 0.55) if fallen else tint)
+		var pr := Rect2(tx - 32, top + 67, 64, 30)
 		c.draw_texture_rect(DB.icon("heart"), Rect2(tx - 28, pr.position.y + 4, 16, 16), false)
-		_str(Vector2(tx - 9, pr.position.y + 20), str(show_hp[side]), Color("ff8a8a") if show_hp[side] <= 5 else Color.WHITE, Rect2(tx - 10, 0, 40, 0), HORIZONTAL_ALIGNMENT_LEFT, F20, 20)
-		var hb := Rect2(tx - 27, pr.position.y + 23, 54, 3); var ratio: float = clampf(show_hp[side] / float(maxi(Ring.HEALTH, int(s.hp[side]))), 0.0, 1.0)
-		c.draw_rect(hb, Color("2a2030")); c.draw_rect(Rect2(hb.position, Vector2(hb.size.x * ratio, 3)), Color("e04848"))
+		_str(Vector2(tx - 9, pr.position.y + 19), str(show_hp[side]), Color("ff9a8a") if show_hp[side] <= 5 else Color.WHITE, Rect2(tx - 10, 0, 40, 0), HORIZONTAL_ALIGNMENT_LEFT, F20, 20, 6)
+		var hb := Rect2(tx - 27, pr.position.y + 22, 54, 4); var ratio: float = clampf(show_hp[side] / float(maxi(Ring.HEALTH, int(s.hp[side]))), 0.0, 1.0)
+		c.draw_rect(hb.grow(1), P_INK); c.draw_rect(hb, Color("3b0f1a")); c.draw_rect(Rect2(hb.position, Vector2(hb.size.x * ratio, 4)), Color("c32d3f")); c.draw_rect(Rect2(hb.position, Vector2(hb.size.x * ratio, 1)), Color("ff8a7a"))
 		var lost := _hero_loss(side)                                     # what a fight would cost this player
 		if lost > 0:
 			var keep: float = clampf((show_hp[side] - lost) / float(maxi(Ring.HEALTH, int(s.hp[side]))), 0.0, 1.0)
-			c.draw_rect(Rect2(hb.position.x + hb.size.x * keep, hb.position.y, hb.size.x * (ratio - keep), 3), Color(1, 0.85, 0.6, 0.5 + 0.4 * sin(tick * 7.0)))
+			c.draw_rect(Rect2(hb.position.x + hb.size.x * keep, hb.position.y, hb.size.x * (ratio - keep), 4), Color(1, 0.85, 0.6, 0.5 + 0.4 * sin(tick * 7.0)))
 			_pill(Vector2(tx, top + 8), "-%d" % lost, Color("ffb08a"))
 		var marks := []
 		for a in s.aura[side]: marks.append({"id": String(a), "kind": "aura"})
@@ -1276,7 +1327,7 @@ func _draw_heroes() -> void:
 		for i in marks.size():
 			var r := Rect2(110 + (i % 2) * 18, roundf(top + (i / 2) * stepy), 16, 16); var m: Dictionary = marks[i]      # two columns beside the seat, each mark at its own 16 pixels
 			var kc: Color = SpellFace.KIND_DARK["trap" if m.kind == "trap" else "utility"]
-			c.draw_rect(r.grow(1), Color("141019")); c.draw_rect(r, kc)
+			c.draw_rect(r, kc)
 			if m.kind == "trap" and side == 1: c.draw_rect(Rect2(r.position + Vector2(4, 3), Vector2(8, 10)), Color("b4643a")); c.draw_rect(Rect2(r.position + Vector2(5, 4), Vector2(6, 8)), Color("c58355"))      # face down
 			else: c.draw_texture(DB.icon(String(Ring.SPELL_ICON[m.id])), r.position)
 			icon_rects.append({"rect": r, "side": side, "id": m.id, "kind": m.kind})
@@ -1938,8 +1989,8 @@ func _card_state(i: int, r: Rect2) -> void:
 # ------------------------------------------------------------------ drawing: the frame around the arena
 func _draw_top() -> void:
 	## Along the top: the rival, the cards in their hand (face down) and their spirit; the field, if any; the round.
-	var c := table; c.draw_rect(Rect2(0, 0, TW, TOP), Color("120e17")); c.draw_rect(Rect2(0, TOP - 1, TW, 1), UIKit.BRASS_LO)
-	var nm := String(cfg.get("name", "Rival")); var x := 6.0 + _str(Vector2(6, 14), nm, THEIRS, Rect2(6, 0, 200, 0)) + 8.0
+	var c := table
+	var nm := String(cfg.get("name", "Rival")); var x := 6.0 + _str(Vector2(8, 14), nm, Color("ffd0b0"), Rect2(8, 0, 200, 0), HORIZONTAL_ALIGNMENT_LEFT, F15, 16, 5) + 8.0
 	var nh: int = s.hand[1].size(); rv_hand_x = x + nh * 4.0
 	for i in nh: c.draw_rect(Rect2(x + i * 8, 4, 7, 11), INK); c.draw_rect(Rect2(x + 1 + i * 8, 5, 5, 9), Color("871d29")); c.draw_rect(Rect2(x + 2 + i * 8, 6, 3, 7), Color("c9973a")); c.draw_rect(Rect2(x + 3 + i * 8, 7, 1, 5), Color("871d29"))      # 0.92.0: the rival's cards, backs up
 	x += nh * 8 + 8.0; var cap: int = maxi(int(s.spirit[1]), Ring.CAP); var inc1: int = mini(Ring.CAP, int(s.spirit[1]) + maxi(0, Ring.income(s, 1)))      # 0.91.0: spirit is banked: all ten places, and the ones next round fills ringed
@@ -1949,7 +2000,7 @@ func _draw_top() -> void:
 		if i < int(s.spirit[1]): c.draw_rect(Rect2(pc1.round() + Vector2(-1, -2), Vector2(2, 1)), Color("84bffb"))
 		if i >= int(s.spirit[1]) and i < inc1: _pring(c, pc1, 2.5, Color(0.55, 0.7, 1.0, 0.55))
 	x += cap * pstep + 10.0
-	var rr := Rect2(top_right - 58, 2, 58, 15); c.draw_style_box(UIKit.soft(Color("3a2f48"), UIKit.BRASS_LO, 6, 0, 0), rr); _str(Vector2(rr.position.x, 14), "Round %d" % s.round, UIKit.BRASS_HI, rr, HORIZONTAL_ALIGNMENT_CENTER)
+	var rr := Rect2(top_right - 58, 2, 58, 15); c.draw_style_box(UIKit.piece("paper_card", 5, 5, 5, 5, 0, 0, 0, 0), rr); _str(Vector2(rr.position.x, 14), "Round %d" % s.round, UIKit.INK, rr, HORIZONTAL_ALIGNMENT_CENTER, F15, 14)
 	var right := rr.position.x - 6.0
 	if String(s.field) != "":                                            # the field, beside the round
 		var fn: String = String(Ring.SPELLS[s.field].name); var fw: float = DB.fonts[F10].get_string_size(fn, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 24.0; var fr := Rect2(rr.position.x - 6 - fw, 2, fw, 15)
@@ -1962,7 +2013,7 @@ func _draw_recap(x: float, right: float) -> void:
 	## brighter. Point at one to read the card.
 	var c := table; recap_rects.clear()
 	if played.is_empty() or right - x < 60.0: return
-	var lw := _str(Vector2(x, 14), "Played", UIKit.DIM, Rect2(x, 0, 40, 0), HORIZONTAL_ALIGNMENT_LEFT, F10, 13); x += lw + 5.0
+	var lw := _str(Vector2(x, 14), "Played", UIKit.PAPER, Rect2(x, 0, 40, 0), HORIZONTAL_ALIGNMENT_LEFT, F10, 14, 4); x += lw + 5.0
 	var last_round := -1
 	for k in range(played.size() - 1, -1, -1):
 		var pl: Dictionary = played[k]
@@ -1985,21 +2036,26 @@ func _chip_face(r: Rect2, pl: Dictionary) -> void:
 	elif CardPic.has(String(card.sp)): CardPic.draw_crop(c, String(card.sp), int(card.v), r)
 	else: DB.draw_creature(c, card.sp, int(card.v), 0, r, Color.WHITE, false, 1)
 
-const REVEAL_D := 2.2
 func _draw_reveal() -> void:
-	## 0.94.0: the card the rival just played, face up beside them (a trap face down), flying in from their hand, held, then faded.
+	## 1.7.0: the card the rival is about to play, held up full size beside the mat (a trap face down), and a line from it to where it goes.
 	if reveal.is_empty() or phase == "over": return
-	var c := table; var t: float = float(reveal.t); var k: float = ease(clampf(t / 0.2, 0.0, 1.0), 0.4); var a: float = clampf((REVEAL_D - t) / 0.3, 0.0, 1.0)
-	var home := Rect2(SIDE_X, ROW_Y[1] - 2.0, HAND_CW, HAND_CH); var from := Rect2(rv_hand_x - 12.0, 0, 24, 40)
-	var r := Rect2(from.position.lerp(home.position, k).round(), from.size.lerp(home.size, k).round())
-	if a < 1.0: c.draw_set_transform(Vector2(roundf(96.0 * (1.0 - a) * (1.0 - a)), 0))      # it leaves by sliding off the table's right edge
-	if bool(reveal.trap):
-		_hand_frame(r, SpellFace.KIND_COL["trap"].darkened(0.2)); c.draw_rect(r.grow(-2), Color("5a2a1a"))
-		c.draw_rect(Rect2(r.get_center() + Vector2(-12, -18), Vector2(24, 30)), Color("b4643a")); c.draw_rect(Rect2(r.get_center() + Vector2(-9, -15), Vector2(18, 24)), Color("c58355"))
-		if r.size.x > 50.0: _str(Vector2(r.position.x, r.end.y - 6), "Trap", PAPER, r, HORIZONTAL_ALIGNMENT_CENTER, F10, 16)
-	elif r.size.x > 50.0: _draw_card(-1, r, reveal.card)
-	else: _hand_frame(r, THEIRS.darkened(0.3))
-	c.draw_set_transform(Vector2.ZERO)
+	var c := table; var t: float = float(reveal.t); var k: float = ease(clampf(t / 0.28, 0.0, 1.0), 0.35)
+	var from := Rect2(rv_hand_x - 12.0, 0, 24, 40); var r := Rect2(from.position.lerp(SHOWN.position, k).round(), from.size.lerp(SHOWN.size, k).round())
+	var at: Array = reveal.get("at", []); var a := clampf((t - 0.3) / 0.25, 0.0, 1.0); var pulse := 0.5 + 0.5 * sin(tick * 5.0)
+	if a > 0.0 and at.size() == 2 and int(at[0]) >= 0:
+		var tr := slot_rect(int(at[0]), int(at[1])).grow(3.0 + pulse); var foe: bool = int(at[0]) == 0; var col := Color("ff8a6a") if foe else Color("ffe08a")
+		c.draw_rect(tr, Color(col, 0.16 * a)); c.draw_rect(tr, Color(INK, 0.5 * a), false, 4.0); c.draw_rect(tr, Color(col, a), false, 2.0)
+		var p0 := Vector2(SHOWN.position.x, SHOWN.position.y + 90.0); var p1 := Vector2(tr.end.x + 3.0, clampf(p0.y, tr.position.y + 12.0, tr.end.y - 12.0)) if p0.x > tr.end.x + 8.0 else tr.get_center(); _arrow(p0, p0.lerp(p1, a), col)
+	c.draw_rect(Rect2(r.position + Vector2(3, 5), r.size), Color(0, 0, 0, 0.45))
+	if bool(reveal.trap): _draw_back(r)
+	elif r.size.x > 100.0: _draw_face(reveal.card, r)
+	else: _draw_back(r)
+
+func _draw_back(r: Rect2) -> void:
+	## A card face down, at any size.
+	var c := table; c.draw_rect(r.grow(1), P_INK); c.draw_rect(r, Color("871d29")); c.draw_rect(r.grow(-r.size.x * 0.05), Color("f3e8cc"), false, 1.0); c.draw_rect(r.grow(-r.size.x * 0.08), Color("c9973a"), false, 1.0)
+	var m := r.get_center().round(); var q := roundf(r.size.x * 0.2)
+	c.draw_colored_polygon(PackedVector2Array([m + Vector2(0, -q), m + Vector2(q * 0.75, 0), m + Vector2(0, q), m + Vector2(-q * 0.75, 0)]), Color("c9973a")); c.draw_colored_polygon(PackedVector2Array([m + Vector2(0, -q * 0.6), m + Vector2(q * 0.45, 0), m + Vector2(0, q * 0.6), m + Vector2(-q * 0.45, 0)]), Color("5a121c"))
 
 func _draw_toast() -> void:
 	## One line at a time, over the stands: what is going on, or what the card you hold is waiting for.
@@ -2014,9 +2070,10 @@ func _draw_toast() -> void:
 			if Ring.targets(s, 0, card).is_empty(): t = Ring.can_cast(s, 0, hi, [-1, -1]) + "."; col = Color("ffb0a0")
 			else: t = {"foe": "Aim it at a rival creature.", "own": "Aim it at one of your creatures."}.get(String(d.on), "Drop it anywhere on the table." if dragging else "Click the table to play it.")
 		if not dragging and col != Color("ffb0a0"): t += "  Right click puts it back."
+	elif not reveal.is_empty() and tell != "": t = tell; col = Color("fff6d0")
 	elif say_t > 0.0: t = say
 	if t == "": return
-	var a: float = 1.0 if hi >= 0 else clampf(say_t * 3.0, 0.0, 1.0)
+	var a: float = 1.0 if hi >= 0 or not reveal.is_empty() else clampf(say_t * 3.0, 0.0, 1.0)
 	_pill(Vector2(MID, MID_Y), t, Color(col, a), Color(0.08, 0.06, 0.1, 0.88 * a))
 
 func _card_name(card: Dictionary) -> String: return String(Ring.SPELLS[card.spell].name) if Ring.is_spell(card) else String(Ring.stats(card).name)
@@ -2024,13 +2081,13 @@ func _card_name(card: Dictionary) -> String: return String(Ring.SPELLS[card.spel
 func _draw_tray() -> void:
 	## Your side: your spirit on the left, what a fight would do beside Fight, and your hand along the near edge.
 	var c := table
-	if phase == "you": c.draw_rect(Rect2(HAND_X, TRAY + 12, HAND_W, 1), Color(1, 0.85, 0.4, 0.35 + 0.3 * sin(tick * 3.0)))
-	var sr := SPIRIT_R; c.draw_style_box(UIKit.soft(Color("120e17"), Color("3a5a90"), 4, 0, 0), sr)
-	_str(Vector2(sr.position.x + 7, sr.position.y + 13), "Spirit", MINE, Rect2(sr.position.x + 6, 0, 60, 0))
+	if phase == "you": c.draw_rect(Rect2(HAND_X + 4, TRAY + 9, HAND_W - 8, 1), Color(1, 0.85, 0.4, 0.45 + 0.3 * sin(tick * 3.0)))
+	var sr := SPIRIT_R
+	_str(Vector2(sr.position.x + 8, sr.position.y + 15), "Spirit", Color("a8d4ff"), Rect2(sr.position.x + 6, 0, 60, 0), HORIZONTAL_ALIGNMENT_LEFT, F15, 16, 5)
 	var sp := int(s.spirit[0]); var cap: int = maxi(sp, Ring.CAP); var inc := maxi(0, Ring.income(s, 0)); var next_at: int = mini(Ring.CAP, sp + inc)      # 0.91.0: banked spirit, out of ten, and what next round adds
-	var nw := _str(Vector2(sr.position.x + 8, sr.position.y + 48), str(sp), Color.WHITE if sp > 0 else Color("8a8090"), Rect2(sr.position.x + 6, 0, 50, 0), HORIZONTAL_ALIGNMENT_LEFT, F20, 40)
-	_str(Vector2(sr.position.x + 12 + nw, sr.position.y + 34), "of %d" % cap, Color("8aa0c8"), Rect2(sr.position.x + 10 + nw, 0, sr.end.x - sr.position.x - 14 - nw, 0))
-	_str(Vector2(sr.position.x + 12 + nw, sr.position.y + 47), ("+%d next" % (next_at - sp)) if next_at > sp else "full", Color("a8c8ff") if next_at > sp else Color("ffe08a"), Rect2(sr.position.x + 10 + nw, 0, sr.end.x - sr.position.x - 14 - nw, 0), HORIZONTAL_ALIGNMENT_LEFT, F10, 13)
+	var nw := _str(Vector2(sr.position.x + 8, sr.position.y + 48), str(sp), Color.WHITE if sp > 0 else Color("8a8090"), Rect2(sr.position.x + 6, 0, 50, 0), HORIZONTAL_ALIGNMENT_LEFT, F20, 40, 8)
+	_str(Vector2(sr.position.x + 13 + nw, sr.position.y + 33), "of %d" % cap, UIKit.PAPER, Rect2(sr.position.x + 11 + nw, 0, sr.end.x - sr.position.x - 15 - nw, 0), HORIZONTAL_ALIGNMENT_LEFT, F10, 16, 5)
+	_str(Vector2(sr.position.x + 12 + nw, sr.position.y + 47), ("+%d next" % (next_at - sp)) if next_at > sp else "full", Color("a8c8ff") if next_at > sp else Color("ffe08a"), Rect2(sr.position.x + 10 + nw, 0, sr.end.x - sr.position.x - 14 - nw, 0), HORIZONTAL_ALIGNMENT_LEFT, F10, 14, 5)
 	var hi := _held(); var spend := 0
 	if hi >= 0: spend = Ring.cost_of(s, 0, s.hand[0][hi])
 	var step: float = minf(11.0, 108.0 / maxf(1.0, cap))
@@ -2040,18 +2097,18 @@ func _draw_tray() -> void:
 		if not full and i < next_at: _pring(c, pc, 3.0, Color(0.6, 0.75, 1.0, 0.7))      # what next round brings
 		if spend > sp and i >= sp and i < spend: _pring(c, pc, 4.0, Color("ff5a5a"))
 	# above Fight: whose turn it is, or what a fight would do
-	var fr := fore_rect(); c.draw_style_box(UIKit.soft(Color("120e17"), Color("4a3d5a") if _preview().is_empty() else Color("c8a040"), 4, 0, 0), fr)
+	var fr := fore_rect() if phase != "busy" else Rect2(SIDE_X, MID_Y - 14.0, 130, 88)
+	if reveal.is_empty() and phase != "over": c.draw_style_box(UIKit.piece("paper_card" if _preview().is_empty() else "paper_on", 5, 5, 5, 5, 0, 0, 0, 0), fr)
 	if phase == "you":
-		_str(Vector2(fr.position.x, fr.position.y + 11), "If you fight now", UIKit.DIM, fr, HORIZONTAL_ALIGNMENT_CENTER, F10, 13)
+		_str(Vector2(fr.position.x, fr.position.y + 11), "If you fight now", UIKit.INK_SOFT, fr, HORIZONTAL_ALIGNMENT_CENTER, F10, 13)
 		for sd in 2:
 			var lost := _hero_loss(sd); var cx: float = fr.position.x + 4 + sd * (fr.size.x - 8) / 2.0; var half := (fr.size.x - 8) / 2.0
 			var who := "You" if sd == 0 else "Rival"; var num := ("-%d" % lost) if lost > 0 else "0"
-			_str(Vector2(cx, fr.end.y - 6), "%s %s" % [who, num], (Color("ffb08a") if lost > 0 else Color("a8d8a8")) if sd == 0 else (Color("ffe08a") if lost > 0 else UIKit.DIM), Rect2(cx, 0, half, 0), HORIZONTAL_ALIGNMENT_CENTER, F10, 16)
-	elif phase == "busy":
-		var evs := [cur] + queue; var what := "Round %d" % int(s.round)
-		if evs.any(func(q): return String(q.get("t", "")) in ["clash", "act", "hit", "splash", "face", "fall", "poison", "stunned", "block", "spell", "note", "round_end", "trig", "heal_p", "zap"]): what = "Fighting"
-		elif evs.any(func(q): return String(q.get("t", "")) in ["summon", "cast"]): what = "%s's turn" % _short_name()
-		_str(Vector2(fr.position.x, fr.position.y + fr.size.y / 2.0 + 5.0), what, PAPER, fr.grow(-4), HORIZONTAL_ALIGNMENT_CENTER)
+			_str(Vector2(cx, fr.end.y - 6), "%s %s" % [who, num], (Color("9c1f2b") if lost > 0 else UIKit.GREEN) if sd == 0 else (Color("9a4a08") if lost > 0 else UIKit.INK_SOFT), Rect2(cx, 0, half, 0), HORIZONTAL_ALIGNMENT_CENTER, F15, 16)
+	elif phase == "busy" and reveal.is_empty():                           # 1.7.0: the slip says what is happening, blow by blow
+		var nowt := tell if tell != "" else "Round %d" % int(s.round); var ls := wrap_text(nowt, fr.size.x - 14.0, F15, 16)
+		for k in mini(4, ls.size()): _str(Vector2(fr.position.x, fr.get_center().y - mini(4, ls.size()) * 7.5 + 7.0 + k * 15.0), String(ls[k]), UIKit.INK, fr.grow(-6), HORIZONTAL_ALIGNMENT_CENTER, F15, 16)
+		_str(Vector2(fr.position.x, fr.end.y - 5), "Click to hurry", UIKit.INK_SOFT, fr, HORIZONTAL_ALIGNMENT_CENTER, F10, 12)
 	# the hand
 	var shown: int = s.hand[0].size() - hand_hide
 	for i in shown:
@@ -2060,11 +2117,13 @@ func _draw_tray() -> void:
 		if (i == hover_card or i == sel_card) and not (dragging and i == sel_card and not _aimed(i)): _draw_card(i)
 	if dragging and hi >= 0 and not _aimed(hi):
 		var hr := hand_rect(hi); c.draw_rect(hr, Color(1, 1, 1, 0.06)); c.draw_rect(hr, Color(1, 0.88, 0.5, 0.5), false, 1.0)
-	if s.hand[0].is_empty(): _str(Vector2(HAND_X, TRAY + 50), "No cards in hand", Color("8a8090"), Rect2(HAND_X, 0, HAND_W, 0), HORIZONTAL_ALIGNMENT_CENTER)
+	if s.hand[0].is_empty(): _str(Vector2(HAND_X, TRAY + 50), "No cards in hand", Color("d1c5ad"), Rect2(HAND_X, 0, HAND_W, 0), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _short_name() -> String:
 	var nm := String(cfg.get("name", "Rival")); var cut := nm.find(",")
 	if cut > 0: nm = nm.left(cut)
+	if nm.contains(" the "): nm = nm.get_slice(" the ", 0)
+	elif nm.get_slice_count(" ") == 2 and not nm.begins_with("The "): nm = nm.get_slice(" ", 0)      # 1.7.0: by first name
 	return nm if DB.fonts[F10].get_string_size(nm + "'s turn", HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x <= 92.0 else "Rival"
 
 func _stuck(hi: int) -> bool:
@@ -2366,8 +2425,8 @@ const RULES := ["Play cards with your spirit, then press Fight. You gain 2 spiri
 
 func _draw_help() -> void:
 	## How to play, over the whole table: the lines are measured, and set smaller if they would not all fit.
-	var c := table; var hr := Rect2(40, 34, TW - 80, TH - 60); c.draw_rect(Rect2(0, TOP, TW, TH - TOP), Color(0.04, 0.03, 0.06, 0.5)); c.draw_style_box(UIKit.soft(GLASS, UIKit.BRASS, 5, 0, 0, 0.5), hr)
-	_str(Vector2(hr.position.x, hr.position.y + 20), "How to play the Ring", UIKit.BRASS_HI, hr, HORIZONTAL_ALIGNMENT_CENTER, F15, 16)
+	var c := table; var hr := Rect2(40, 34, TW - 80, TH - 60); c.draw_rect(Rect2(0, TOP, TW, TH - TOP), Color(0.04, 0.03, 0.06, 0.5)); c.draw_style_box(UIKit.shell_box("navy"), hr.grow(8)); c.draw_style_box(UIKit.paper_box(), hr)
+	_str(Vector2(hr.position.x, hr.position.y + 20), "How to play the Ring", UIKit.INK, hr, HORIZONTAL_ALIGNMENT_CENTER, F15, 20)
 	var size := 16; var lh := 13.0; var sets := []
 	while size >= 12:
 		sets = []; var tot := 0.0
@@ -2376,11 +2435,11 @@ func _draw_help() -> void:
 		size -= 1; lh -= 0.5
 	var y := hr.position.y + 40.0
 	for ls in sets:
-		c.draw_circle(Vector2(hr.position.x + 15, y - 4), 2.0, UIKit.BRASS)
-		for ln in ls: _str(Vector2(hr.position.x + 24, y), String(ln), PAPER, Rect2(hr.position.x + 24, 0, hr.size.x - 36, 0), HORIZONTAL_ALIGNMENT_LEFT, F10, size); y += lh
+		c.draw_circle(Vector2(hr.position.x + 15, y - 4), 2.0, UIKit.RED)
+		for ln in ls: _str(Vector2(hr.position.x + 24, y), String(ln), UIKit.INK, Rect2(hr.position.x + 24, 0, hr.size.x - 36, 0), HORIZONTAL_ALIGNMENT_LEFT, F10, size); y += lh
 		y += 5.0
 	if y - lh > hr.end.y - 16.0 and not log_off: spill.append("help")
-	_str(Vector2(hr.position.x, hr.end.y - 6), "Click anywhere to close", Color("8a8090"), hr, HORIZONTAL_ALIGNMENT_CENTER, F10, 13)
+	_str(Vector2(hr.position.x, hr.end.y - 6), "Click anywhere to close", UIKit.INK_SOFT, hr, HORIZONTAL_ALIGNMENT_CENTER, F10, 13)
 
 # ------------------------------------------------------------------ drawing: all of it
 func _draw_table() -> void:
@@ -2417,17 +2476,18 @@ func _draw_upper() -> void:
 	_draw_top(); _draw_toast()
 	if banner_t > 0.0:
 		var ba := clampf(minf(banner_t, banner_d - banner_t) * 6.0, 0.0, 1.0)
-		c.draw_rect(Rect2(BOARD.position.x, MID_Y - 17, BOARD.size.x, 34), Color(0.05, 0.03, 0.08, 0.75 * ba)); c.draw_rect(Rect2(BOARD.position.x, MID_Y - 17, BOARD.size.x, 1), Color(UIKit.BRASS, 0.6 * ba)); c.draw_rect(Rect2(BOARD.position.x, MID_Y + 16, BOARD.size.x, 1), Color(UIKit.BRASS, 0.6 * ba))
-		_str(Vector2(BOARD.position.x, MID_Y + 10), banner, Color(Color("fff6d0") if banner != "Your turn" else Color("ffe08a"), ba), Rect2(BOARD.position.x, 0, BOARD.size.x, 0), HORIZONTAL_ALIGNMENT_CENTER, F20, 32, 3)
-	_draw_reveal(); _draw_tray(); _draw_held(); _draw_tip()
+		var bw: float = maxf(170.0, DB.fonts[F15].get_string_size(banner, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 70.0) * (0.55 + 0.45 * ba); var br := Rect2(roundf(MID - bw / 2.0), MID_Y - 18, roundf(bw), 34)      # 1.7.0: a ribbon unrolled over the strap
+		c.draw_set_transform(Vector2(0, 0)); var bs := UIKit.piece("ribbon_wide", 20, 8, 20, 8, 0, 0, 0, 0).duplicate() as StyleBoxTexture; bs.modulate_color = Color(1, 1, 1, ba); c.draw_style_box(bs, br)
+		_str(Vector2(br.position.x, MID_Y + 6), banner, Color(Color("fff6d0"), ba), br.grow(-16), HORIZONTAL_ALIGNMENT_CENTER, F15, 24, 5)
+	_draw_tray(); _draw_reveal(); _draw_held(); _draw_tip()
 	if help: _draw_help()
 	if phase == "over":
-		var o := over_r; c.draw_rect(Rect2(0, TOP, TW, TH - TOP), Color(0.04, 0.03, 0.06, 0.55)); c.draw_style_box(UIKit.soft(GLASS, UIKit.BRASS, 5, 0, 0, 0.5), o)
-		var w := Ring.winner(s); var rc := Color("ffe08a") if w == 0 else (Color("ff9a8a") if w == 1 else PAPER)
-		_str(Vector2(o.position.x, o.position.y + 36), result, rc, o.grow(-10), HORIZONTAL_ALIGNMENT_CENTER, F20, 40, 0, 20)
-		_str(Vector2(o.position.x, o.position.y + 52), "After %d rounds: you have %d health, your rival %d." % [mini(int(s.round), Ring.MAX_ROUNDS), maxi(0, int(s.hp[0])), maxi(0, int(s.hp[1]))], UIKit.DIM, o.grow(-10), HORIZONTAL_ALIGNMENT_CENTER, F10, 13)
-		c.draw_rect(Rect2(o.position.x + 60, o.position.y + 58, o.size.x - 120, 1), UIKit.BRASS_LO)
+		var o := over_r; c.draw_rect(Rect2(0, TOP, TW, TH - TOP), Color(0.04, 0.03, 0.06, 0.55)); c.draw_style_box(UIKit.shell_box("navy"), o.grow(8)); c.draw_style_box(UIKit.paper_box(), o)
+		var w := Ring.winner(s); var rc := Color("9a5a08") if w == 0 else (Color("9c1f2b") if w == 1 else UIKit.INK)
+		_str(Vector2(o.position.x, o.position.y + 36), result, rc, o.grow(-10), HORIZONTAL_ALIGNMENT_CENTER, F15, 36, 0, 20)
+		_str(Vector2(o.position.x, o.position.y + 52), "After %d rounds: you have %d health, your rival %d." % [mini(int(s.round), Ring.MAX_ROUNDS), maxi(0, int(s.hp[0])), maxi(0, int(s.hp[1]))], UIKit.INK_SOFT, o.grow(-10), HORIZONTAL_ALIGNMENT_CENTER, F10, 14)
+		c.draw_rect(Rect2(o.position.x + 60, o.position.y + 58, o.size.x - 120, 1), UIKit.LINE)
 		var y2 := o.position.y + 74.0
 		for line in rewards:
-			for ln in wrap_text(String(line), o.size.x - 24.0, F10, 16): _str(Vector2(o.position.x, y2), String(ln), PAPER, o.grow(-12), HORIZONTAL_ALIGNMENT_CENTER); y2 += 13.0
+			for ln in wrap_text(String(line), o.size.x - 24.0, F10, 16): _str(Vector2(o.position.x, y2), String(ln), UIKit.INK, o.grow(-12), HORIZONTAL_ALIGNMENT_CENTER); y2 += 13.0
 	table = base

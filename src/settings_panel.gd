@@ -99,7 +99,8 @@ func _fill() -> void:
 				var cb := UIKit.button(["Relaxed", "Standard", "Hard"][i], func(): G.settings.challenge = i; G.save_settings(); _fill(), "Pill"); cb.toggle_mode = true; cb.set_pressed_no_signal(int(G.settings.get("challenge", 1)) == i); ch.add_child(cb)
 			ch.add_child(UIKit.spacer()); ch.add_child(UIKit.button("Reset to defaults", func(): G.settings.dash = 1.0; G.settings.swing = 1.0; G.settings.parry = 0.20; G.settings.challenge = 1; G.save_settings(); _fill(), "Small"))
 			dif.add_child(UIKit.label("Enemy health and damage, from now on.", "Caption"))
-			page.add_child(UIKit.label("Try these on a Training Dummy.", "Soft"))
+			var rp := _group("Card game"); var ri := clampi(int(G.settings.get("ring_pace", 1)), 0, 2)      # 1.7.0
+			_stepper(rp, "Match speed", String(RingWindow.PACES[ri][0]), ri > 0, ri < 2, func(d): G.settings.ring_pace = clampi(ri + d, 0, 2); G.save_settings(), "How long each play is shown")
 		"Controls":
 			page.add_child(UIKit.label("Click an action, then press the key you want.", "Soft"))
 			var g := GridContainer.new(); g.columns = 4; g.add_theme_constant_override("h_separation", 8); g.add_theme_constant_override("v_separation", 2)

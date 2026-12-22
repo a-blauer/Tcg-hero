@@ -511,12 +511,36 @@ func add(id: String, n: int, quiet := true) -> int:
 	if not quiet and got > 0: toast.emit("+%d %s" % [got, DB.ITEMS[id][0]], id)
 	changed.emit(); return got
 
+## 1.7.0: how much of each thing staff leave alone in the shop's stock. You can always use all of it yourself. Coal starts with 20 set
+## aside: steel and everything after it needs coal, and staff used to grind the lot into black ink.
+const KEEP_START := {"coal": 20}
+const KEEP_ALL := 999999
+const KEEP_STEPS := [0, 10, 20, 30, 50, 75, 100, 150, 200, 300, 500, KEEP_ALL]
+var by_staff := false            # set while staff are the ones taking from the stock (sim_buildings)
+func kept(id: String) -> int: return int((state.get("keep", {}) as Dictionary).get(id, KEEP_START.get(id, 0)))
+func set_kept(id: String, n: int) -> void:
+	if not state.has("keep"): state["keep"] = {}
+	state.keep[id] = clampi(n, 0, KEEP_ALL); changed.emit()
+func step_kept(id: String, by: int) -> void:
+	var i := 0
+	for k in KEEP_STEPS.size():
+		if KEEP_STEPS[k] <= kept(id): i = k
+	set_kept(id, KEEP_STEPS[clampi(i + by, 0, KEEP_STEPS.size() - 1)])
+func kept_words(id: String) -> String: var n := kept(id); return "Take any" if n <= 0 else ("Never touch" if n >= KEEP_ALL else "Leave %d" % n)
+func usable(id: String) -> int: return maxi(0, count(id) - kept(id)) if by_staff else count(id)      # what whoever is working may take
+func staff_uses(id: String) -> bool: return DB.PIGMENT.has(id) or DB.MEALS.has(id) or not goes_into(id).is_empty()
+func set_aside(cost: Dictionary) -> String:
+	## "Staff are leaving 20 coal alone.": why staff cannot take a cost that the stock could cover, or "".
+	for k in cost:
+		if k != "gold" and count(k) >= int(cost[k]) and count(k) - kept(k) < int(cost[k]): return "Staff are leaving the %s alone, as you asked." % String(DB.ITEMS[k][0]).to_lower()
+	return ""
+
 func can_pay(cost: Dictionary, own := false) -> bool:
 	## Whether the shop's stock (and its gold) covers a cost. With own, what you carry counts too: for things you buy for yourself.
 	for k in cost:
 		if k == "gold":
 			if funds() < Coin.q(cost[k]): return false
-		elif (have(k) if own else count(k)) < cost[k]: return false
+		elif (have(k) if own else usable(k)) < cost[k]: return false
 	return true
 
 func pay(cost: Dictionary, own := false) -> bool:
@@ -1185,7 +1209,25 @@ func reprint(key: String, n := 1) -> Array:
 	return out
 
 const ASSORTED_SPELLS := 0.25  # 1.0.3: at most this share of an assorted run is spell and utility cards, as at the altar; more only if no creature can be made
-func assorted_plan(n: int, top := 5, spell_room := -1) -> Array:
+func unsold() -> Dictionary:
+	## 1.7.0: how many copies of each card are made and not sold yet, by market key: on the line, in the bin, on the shelves and in the
+	## binder, less one of each for your own collection.
+	var out := {}
+	for e in line(): var k := mkey(e.c); out[k] = int(out.get(k, 0)) + 1
+	var mine := {}
+	for c in state.get("cards", []):
+		if c.get("worn", false) or not (c.has("spell") or c.has("sp")): continue
+		var k := mkey(c)
+		if not c.get("stall", false) and not mine.has(k): mine[k] = true; continue
+		out[k] = int(out.get(k, 0)) + 1
+	return out
+func staff_enough(key: String, have_n: int) -> bool:
+	## Whether staff should stop printing a card for now: they keep three on hand, and three days' worth of one that is selling.
+	var e: Dictionary = card_market().get(key, {}); var w: Array = e.get("w", []); var days: Array = w.slice(-3); var sold := int(e.get("n", 0))
+	for q in days: sold += int(q)
+	return have_n >= 3 + sold
+
+func assorted_plan(n: int, top := 5, spell_room := -1, staff := false) -> Array:
 	## 1.0.2: "Assorted, high demand": up to n reprints chosen for you from the essence and paper in stock, the dearest on today's market first.
 	## Each copy already chosen counts against its card as a sale would, so the run spreads over several cards rather than flooding one.
 	## 1.0.3: mostly creatures. Spells take any zone's essence and are worth more than a cheap creature, so a run left to price alone was nearly
@@ -1194,11 +1236,13 @@ func assorted_plan(n: int, top := 5, spell_room := -1) -> Array:
 	var stock := {}                                                   # essence in hand, by "zone:strength", as it will be spent
 	for p in state.get("packs", []): var k0 := "%s:%d" % [String(p.b), int(p.g)]; stock[k0] = int(stock.get(k0, 0)) + 1
 	if spell_room < 0: spell_room = int(floor(float(n) * ASSORTED_SPELLS))
-	var cands := []
+	var cands := []; var left := unsold()
 	for k in reprint_forms():
+		if staff and staff_enough(String(k), int(left.get(String(k), 0))): continue
 		var c := key_card(String(k)); var e0 := reprint_essence(String(k))
 		if int(e0.g) <= top: cands.append([String(k), float(card_value(c)), sale_weight(c), e0])
 	var plan := []; var extra := {}; var paper := paper_ready(); var spells := 0
+	for cd in cands: extra[cd[0]] = int(left.get(cd[0], 0)) * float(cd[2])      # 1.7.0: copies made and not yet sold will pull the price down just as sales do, so they count already
 	for i in n:
 		if paper < 1: break
 		var pick := _assorted_pick(cands, stock, extra, spells < spell_room)
@@ -1549,8 +1593,12 @@ func pigments_for(ink: String) -> Array:
 	## The pigments in stock that grind to this ink, poorest first, so the rich ones are kept for when they are needed.
 	var out := []
 	for p in DB.PIGMENT:
-		if String(DB.PIGMENT[p][0]) == ink and count(p) > 0: out.append(p)
-	out.sort_custom(func(a, c): return int(DB.PIGMENT[a][1]) < int(DB.PIGMENT[c][1])); return out
+		if String(DB.PIGMENT[p][0]) == ink and usable(p) > 0: out.append(p)
+	out.sort_custom(func(a, c): return int(DB.PIGMENT[a][1]) + (100 if _wanted_elsewhere(a) else 0) < int(DB.PIGMENT[c][1]) + (100 if _wanted_elsewhere(c) else 0)); return out      # 1.7.0: what is only good for ink goes first; coal last
+var _elsewhere := {}
+func _wanted_elsewhere(pig: String) -> bool:
+	if not _elsewhere.has(pig): _elsewhere[pig] = goes_into(pig).any(func(o): return not String(o).begins_with("ink_"))
+	return _elsewhere[pig]
 func mill_pick(b: Dictionary) -> String:
 	## Which pigment the mill takes next: the one set on it, or whatever makes the ink you are shortest of.
 	var want := int(b.get("recipe", 0))
@@ -1563,7 +1611,7 @@ func mill_pick(b: Dictionary) -> String:
 	return best
 func grind(b: Dictionary, pig: String, _unused := 0.0, mult := 1, more := 0) -> int:
 	## Grinds one unit of a pigment into its ink: its usual yield, mult times over, and more besides. Returns how much ink came of it.
-	if pig == "" or count(pig) < 1: return 0
+	if pig == "" or usable(pig) < 1: return 0
 	var ink := String(DB.PIGMENT[pig][0])
 	if count(ink) >= item_cap(): return 0
 	state.items[pig] = count(pig) - 1; return add_made(ink, ink_yield(pig, b) * mult + more)
@@ -2527,12 +2575,15 @@ func station_blocked(b: Dictionary) -> String:
 		if line_at(0).is_empty(): return "No proofs waiting. Imbue essence at the Imbuing Altar, or reprint a card."
 		return "" if not next_proof(b).is_empty() else "The next proof needs more %s ink. Grind some at the Ink Mill." % " and ".join(short_ink(b))
 	if d.kind == "cut": return "" if not line_at(1).is_empty() else "No printed sheets waiting to be cut."
+	if d.kind == "ink":                                                # 1.7.0: staff may be leaving the last of it for you
+		by_staff = true; var sp := mill_pick(b); by_staff = false
+		if sp == "" and mill_pick(b) != "": return set_aside({mill_pick(b): 1})
 	if d.kind == "ink" and mill_pick(b) == "": return "No pigment to grind. It comes from flowers, berries and burnt stumps."
 	for k in r[1]:
 		if count(k) >= cap: return "Storage full (%d of %d %s). Build Stock Shelves." % [count(k), cap, String(DB.ITEMS[k][0]).to_lower()]
 	for k in r[0]:
 		if count(k) < int(r[0][k]): return "Needs %d %s. You have %d." % [r[0][k], String(DB.ITEMS[k][0]).to_lower(), count(k)]
-	return ""
+	return set_aside(r[0])
 
 func best_post(h: Dictionary) -> String:
 	## Where a hand with nothing to do is most use: the counter if nobody minds it, then a station that suits their knack, then any empty station.
@@ -2592,7 +2643,7 @@ func staff_reprint() -> String:
 	var tally: Array = state.get("staff_rp", [0, 0]); var room := 1 if int(tally[1]) * 3 < int(tally[0]) else 0
 	var sig := [Engine.get_process_frames(), state.get("packs", []).size(), paper_ready(), line_top(), room, state.get("printed", {}).size(), state.get("found_spells", {}).size()]
 	if sig == _srp_sig: return _srp                                    # asked several times a tick: worked out once
-	var plan := assorted_plan(1, line_top(), room)
+	var plan := assorted_plan(1, line_top(), room, true)
 	_srp_sig = sig; _srp = String(plan[0]) if not plan.is_empty() else ""; return _srp
 func line_essence() -> Dictionary:
 	## Kept for older callers: the essence the next staff reprint would use, as {b, g}, or {}.
@@ -2642,7 +2693,7 @@ func _line_can(h: Dictionary, b: Dictionary) -> bool:
 		"cut": return not line_at(1).is_empty()
 		"print": return not next_proof(b).is_empty()
 		"reprint": return paper_ready() >= 1 and line_at(0).size() < LINE_AHEAD and staff_reprint() != ""
-		"ink": var pg := String(h.get("pig", "")); return pg != "" and count(pg) > 0 and count(String(DB.PIGMENT[pg][0])) < item_cap()
+		"ink": var pg := String(h.get("pig", "")); return pg != "" and usable(pg) > 0 and count(String(DB.PIGMENT[pg][0])) < item_cap()
 		"paper": return _line_paper_ok(b)
 	return false
 func line_machine(h: Dictionary) -> Variant:
@@ -2704,20 +2755,31 @@ func line_doing(h: Dictionary) -> String:
 func line_why() -> String:
 	## Why Card Production has nothing to do, in a few words: "out of fiber". "" when someone is at work.
 	if line_hands().any(func(h): return line_doing(h) != ""): return ""
+	var was := by_staff; by_staff = true; var why := _line_why(); by_staff = was; return why
+func _line_why() -> String:
 	if line_cap() == 0: return line_needs()
 	if not line_machines().any(func(m): return m.get("on", true)): return "switched off"
 	var presses := line_machines("press")
 	if not presses.is_empty() and not line_at(0).is_empty() and next_proof(presses[0]).is_empty() and _line_short_pig() == "":      # proofs wait for an ink nobody can grind
 		var short := short_ink(presses[0])
-		return "out of %s ink" % String(short[0]) if not short.is_empty() else "out of ink"
+		return ("%s ink materials set aside" % String(short[0]) if _pig_aside(presses[0]) else "out of %s ink" % String(short[0])) if not short.is_empty() else "out of ink"
 	if line_top() > 0 and line_at(0).is_empty():                       # 1.0.3: nothing waiting, so staff would reprint: what stops them
 		if essence_stacks().is_empty(): return "out of essence"
-		if paper_ready() >= 1 and staff_reprint() == "": return "nothing to reprint" if reprint_forms().is_empty() else "no essence it may use"
+		if paper_ready() >= 1 and staff_reprint() == "":
+			if reprint_forms().is_empty(): return "nothing to reprint"
+			return "enough of every card on hand" if not assorted_plan(1, line_top()).is_empty() else "no essence it may use"
 	if paper_ready() < 1:
 		if line_machines("paper").is_empty(): return "needs a Paper Vat"
 		return "out of fiber" if count("fiber") < int(paper_use(line_machines("paper")[0]).fiber) else "storage full"
 	if line_machines("press").is_empty(): return "needs a Card Press"
 	return "waiting"
+func _pig_aside(press: Dictionary) -> bool:
+	## Whether the ink a proof waits for could be ground, if staff were not leaving its pigment alone.
+	for e in proofs():
+		var c := ink_cost(e.c, press)
+		for k in c:
+			if count(k) < int(c[k]) and DB.PIGMENT.keys().any(func(p): return String(DB.PIGMENT[p][0]) == String(k) and count(p) > 0): return true
+	return false
 func line_status() -> String:
 	## What Card Production is doing now, for the Staff screen: what the first at work is doing, or why nobody is.
 	for h in line_hands():
@@ -4274,7 +4336,7 @@ func feed_staff() -> int:
 		if fed(h) or String(h.get("post", "")) == "": continue          # whoever has no work today eats at home
 		var m := ""                                                   # 0.82.0: the plainest meal there is; the good dishes are saved for you
 		for mo in DB.MEAL_ORDER:
-			if m == "" and count(mo) > 0: m = mo
+			if m == "" and usable(mo) > 0: m = mo
 		if m == "": break
 		h["fed"] = int(state.day); n += 1
 		state["meal_n"] = int(state.get("meal_n", 0)) + 1
@@ -4313,7 +4375,7 @@ func sim_buildings(dt: float, boost_uid: int) -> void:
 	dock_step(dt)                                                    # the crates by the door are carried in one at a time by whoever is on Deliveries
 	task_step(dt)                                                    # 1.5.0: someone sent to a station goes back to their own work once it has none
 	# (0.81.0: no gathering by staff: see the Gathering Company)
-	assign_workers()
+	assign_workers(); by_staff = true
 	feed_staff()                                                     # 0.76.0: a meal a day each, taken from the stock as soon as there is one
 	hungry = state.crew.any(func(h): return String(h.get("post", "")) != "" and not fed(h))
 	line_step(dt)                                                    # 0.88.0: Card Production works the vat, the mill, the press and the table itself
@@ -4324,7 +4386,7 @@ func sim_buildings(dt: float, boost_uid: int) -> void:
 		var d: Dictionary = DB.BUILDINGS[b.type]; var id := int(b.uid)
 		var boosted := id == boost_uid
 		var alone: bool = not staffed.has(id) and not boosted and has_fit(b, "hopper")      # a feed hopper keeps it going with nobody there
-		var works: bool = staffed.has(id) or boosted or alone
+		var works: bool = staffed.has(id) or boosted or alone; by_staff = not boosted
 		if on_line(b): works = alone or boosted                          # 0.88.0: a line machine with someone at it was worked in line_step
 		var speed := (0.4 if alone else 1.0) * (1.25 if project("line_shaft") else 1.0) * lvl_speed(b) * knack_speed(b) * skill_speed(b) * mood() * (DB.HUNGRY_PACE if (not boosted and not fed_at(b)) else 1.0) * (4.0 if boosted else 1.0) * (1.2 if has_relic("fungal") else 1.0)
 		if d.kind == "stall" and has_study("patter"): speed *= 1.5
@@ -4428,6 +4490,7 @@ func sim_buildings(dt: float, boost_uid: int) -> void:
 					if passes(c): continue                               # 1.0.2: a card the town has seen plenty of lately sits a while longer
 					var price := int(market_price(c) * 0.75); market_sold(c)
 					remove_card(c); earn(price); state.stats.sold += 1; b.sold = int(b.get("sold", 0)) + price
+	by_staff = false
 
 # ------------------------------------------------------------------ npc towns and prices
 func town(biome: String) -> Dictionary:
