@@ -310,9 +310,9 @@ static func _pigments(w: World, b: String, c: Vector2i, rng: RandomNumberGenerat
 			var solid_one: bool = int(DB.props[id].solid) == 1; var many := 8 if solid_one or id == "bush_berry" else rng.randi_range(10, 14)
 			for tries in 90:
 				if patches >= wanted: break
-				var near: bool = step == 0 and patches < 1
-				var a := rng.randf() * TAU; var d := rng.randf_range(16.0, 28.0) if near else rng.randf_range(40.0, 300.0); var mid := c + Vector2i(roundi(cos(a) * d), roundi(sin(a) * d * 0.8)); var tiles: Array = []; var spots: Array = []
-				if w.gardens.any(func(g): return Vector2(g.mid - mid).length() < 34.0): continue
+				var near: bool = step == 0 and patches < 1 and tries < 50
+				var a := rng.randf() * TAU; var d := rng.randf_range(16.0, 36.0) if near else rng.randf_range(40.0, 300.0); var mid := c + Vector2i(roundi(cos(a) * d), roundi(sin(a) * d * 0.8)); var tiles: Array = []; var spots: Array = []
+				if w.gardens.any(func(g): return Vector2(g.mid - mid).length() < (16.0 if near else 34.0)): continue
 				for dy in range(-3, 4):
 					for dx in range(-3, 4):
 						var q := Vector2i(dx * 2 + posmod(dy, 2), dy * (2 if solid_one else 1)); if Vector2(q.x / 6.0, q.y / (5.0 if solid_one else 2.8)).length() < 1.0: spots.append(q)

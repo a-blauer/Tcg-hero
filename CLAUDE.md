@@ -24,6 +24,14 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 - A parse error makes the harness hang until its timeout: run `dev_tools/parse_check.sh` first.
 - Two Godot instances at once share user:// saves and settings unless each has its own `XDG_DATA_HOME` (tests.py gives each run its own).
 
+## Added in 1.7.0
+- **Effects:** `art_src/art170_fx.py` draws every effect as grayscale steps into `assets/fx/fx2.png` (`data/fx2.json`); `src/fx_sheet.gd` plays them in any palette ramp. `FxSheet.blast` is an element striking the ground, `FxSheet.blow` an enemy's blow, `src/blade_trail.gd` the hero's swing, `src/ring_fx.gd` the card table. Film them with `--peek --only=fx170`, `ring170`, `skillfilm`.
+- **Zones:** `art_src/zone_dress.py <zone>` dresses a zone from a land-use map into `data/dress.json`. First dump the bare land: `--peek --only=uiart --what=dump --undressed`. After changing rivers, roads or villages: bake the roads, dump, dress. A prop name ending in "!" is scenery (cannot be gathered). Walk a zone with `--peek --only=walk170 --zone=meadow --at=x:y,x:y`.
+- **Gathering:** `World.seams`, `gardens`, `scenery`, `sites` (what the map marks).
+- **Town:** `art_src/town_plan.py` writes `data/town.json`, read by `src/city_plan.gd`.
+- **Enemies:** `art_src/art170_kit2.py` (painter) and `art170_meadow.py install`. `--peek --only=foes170` shows them.
+- **Staff keep-back:** `G.kept`, `usable`, `by_staff`. **Match speed:** `G.settings.ring_pace`.
+
 ## Shipping
 Bump `config/version` in project.godot, add the README entry, import, export "Windows Desktop" and "Linux" presets, load-test (`--headless --quit-after 1500 -- --loadtest=7`), then zip each build folder with the README beside the game.
 

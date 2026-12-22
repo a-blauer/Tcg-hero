@@ -234,6 +234,19 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.7.0: Made by hand.**
+
+- **Menus and screens redrawn.** The title, the sleep screen, the hero's book (hero, pack, cards, binder, deck box, goals, map), the HUD and the card table are all new. Special finds pop up in the middle of the screen.
+- **Every effect redrawn.** Weapon swings, hits, critical blows, every ability, enemy blows, deaths, leveling up, spells at the card table, opening packs, chopping and mining. Each element strikes the ground in its own way: fire erupts, ice drives up crystals, brambles whip out, lightning comes down. Felled trees topple.
+- **New holo foil.** Each rarity has its own stamping, and it moves with the light.
+- **Greenmeadow laid out again.** Winding rivers, hedged farms with gates and orchards, named woods, flowering downs, a heath and a shore. The hedge goblins, their archers and captain and the Blight Hornet are redrawn, and the Slime King sits in a pool of himself. Rivers wind in every zone.
+- **Gathering is quicker and has more to it.** Ore lies in seams: breaking one piece uncovers the next, with a rare find at the end. Strike when the crack glints for a harder blow and an extra piece. Ink plants grow in gardens you can sweep through, and one plant in each blooms every day. In Greenmeadow only trees with a cut in the bark can be felled, and each gives more. Barrels and crates in goblin villages hold materials. There are far fewer berry bushes. The map marks every place to gather and shows which are used up for the day.
+- **Inkhaven has a real plan.** New lanes, square, park and docks. Houses face their lanes, so you see fronts, sides and backs.
+- **The card table takes its time.** The rival's cards are held up before they act, each blow is told beside the mat, and Settings has a match speed.
+- **Staff leave your materials alone.** Set how much of each material to keep back in your pack; coal starts at 20. Staff also count unsold copies before printing a card again.
+- **Kinder restoration.** Dust lifts before paint does, and each faded spot is one color.
+- **Fixed.** Spirit wolves and stampeding elk facing left were drawn off to one side.
+
 **Changes in 1.6.0: Tournaments at your shop.**
 
 - **You hold tournaments now.** Put up Play Tables, then open them (or their Tournaments button) and announce a Local Open, a Town Cup or a Masters Cup. Announce one before 1 pm and it is played that night at 5 pm; later, and it is the next night. After that you wait 3 days to announce the next one.

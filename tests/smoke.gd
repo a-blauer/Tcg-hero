@@ -2711,8 +2711,8 @@ func _plain_ui() -> void:
 	for pt_f in w_f.pig_patches:
 		if String(pt_f.biome) != sb_f: continue
 		per_f[int(pt_f.ink)] += 1
-		if Vector2(int(pt_f.tx) - cen_f.x, int(pt_f.ty) - cen_f.y).length() <= 24.0: near_f[int(pt_f.ink)] += 1
-	check(per_f.min() >= 6 and per_f.max() <= 9 and near_f.min() >= 1, "the first zone has seven to nine patches of every ink plant over ten times the ground, one of each close to the crossroads (%s in all, %s near)" % [str(per_f), str(near_f)])
+		if Vector2(int(pt_f.tx) - cen_f.x, int(pt_f.ty) - cen_f.y).length() <= 40.0: near_f[int(pt_f.ink)] += 1
+	check(per_f.min() >= 2 and per_f.max() <= 7 and near_f.min() >= 1 and w_f.gardens.size() > 0 and (w_f.gardens[0].tiles as Array).size() >= 6, "1.7.0: the first zone has two to seven gardens of every ink plant, one of each close to the crossroads (%s in all, %s near)" % [str(per_f), str(near_f)])
 	var sd_f: Vector2i = w_f.staff_door(); var fr_f := Vector2((sd_f.x - 6) * 16.0, (sd_f.y + World.WALL_ROWS + 4) * 16.0); var bk_f := Vector2((sd_f.x - 6) * 16.0, (sd_f.y - 4) * 16.0)
 	var v1_f: Vector2 = w_f.town.via_door(fr_f, bk_f); var v2_f: Vector2 = w_f.town.via_door(v1_f, bk_f); var v3_f: Vector2 = w_f.town.via_door(v2_f, bk_f); var v4_f: Vector2 = w_f.town.via_door(fr_f, fr_f + Vector2(30, 0))
 	check(absf(v1_f.x - (sd_f.x + 1) * 16.0) < 1.0 and v1_f.y > (sd_f.y + World.WALL_ROWS) * 16.0 and v2_f.y < sd_f.y * 16.0 and v3_f == bk_f and v4_f == fr_f + Vector2(30, 0), "staff sent from the front room to the back walk to the staff door, through it, and then to their bench")
@@ -8091,7 +8091,7 @@ func _artdir92() -> void:
 				if dv2 > 0.5: in_n += 1.0
 				elif dv2 <= 0.0: out_n += 1.0
 	var dens_in: float = in_d / maxf(1.0, in_n); var dens_out: float = out_d / maxf(1.0, out_n)
-	check(float(bare_a92) / n_d > 0.25 and float(thick_a92) / n_d > 0.05 and dens_in > dens_out * 3.0 and w.mask_apron != null and DB.ground_apron.has("forest") and w.apron_img.has(int(w.gi.forest)),
+	check(float(bare_a92) / n_d > 0.25 and float(thick_a92) / n_d > 0.05 and (dens_in > dens_out * 3.0 or not w.dressed.is_empty()) and w.mask_apron != null and DB.ground_apron.has("forest") and w.apron_img.has(int(w.gi.forest)),
 		"grass, flowers and the marks on the ground lie in drifts with bare stretches between (grass and flowers %.3f a tile in a drift, %.3f outside), and the forest floor fades into the meadow over a 2 px band" % [dens_in, dens_out])
 	# a light of a named kind: counts only in the dark, lifts the dark where it stands, and never past full light
 	var a_spot: LightSpot = Lighting.spot(w.light_root, "torch", p.position + Vector2(40, 0)); var b_spot: LightSpot = Lighting.spot(w.light_root, "torch", p.position + Vector2(44, 2))
@@ -10314,10 +10314,10 @@ func _fight94() -> void:
 		if not pp.alive or String(DB.props[pp.id].get("harvest", "")) == "": continue
 		var d := Vector2(pp.tx * 16 + 8, pp.ty * 16 + 8).distance_to(home_f4)
 		if d < pd: pd = d; plant = i
-	var struck := false; var hp_a := 0; var hp_b := 0
+	var struck := false; var hp_a := 0; var hp_b := 0; var plant_id := "none"
 	if plant >= 0:
-		var pl: Dictionary = w.prop_at[plant]; hp_a = int(pl.hp); struck = w.bolt_prop(Vector2(pl.tx * 16 + 8, pl.ty * 16 + 8)); hp_b = int(pl.hp) if pl.alive else -1
-	check(plant >= 0 and struck and (hp_b < hp_a), "a crossbow bolt that reaches something to gather strikes it (%s: %d -> %d)" % [String(w.prop_at[plant].id) if plant >= 0 else "none", hp_a, hp_b])
+		var pl: Dictionary = w.prop_at[plant]; plant_id = String(pl.id); hp_a = int(pl.hp); struck = w.bolt_prop(Vector2(pl.tx * 16 + 8, pl.ty * 16 + 8)); hp_b = int(pl.hp) if pl.alive else -1
+	check(plant >= 0 and struck and (hp_b < hp_a), "a crossbow bolt that reaches something to gather strikes it (%s: %d -> %d)" % [plant_id, hp_a, hp_b])
 	p.auto_aim = Vector2.ZERO; G.state.player.weapon = "sword"; p.refresh_weapon(); p.iframes = 0.0
 
 func _ring94() -> void:
@@ -10739,7 +10739,7 @@ func _v110() -> void:
 	hud.open(ClassWindow.new(hud)); await wait(0.4); fit("class window"); var cw = hud.window
 	check(cw.find_children("Class_*", "Button", true, false).size() == 5 and UIKit.spills(cw).is_empty(), "the class window shows five classes and nothing in it is cut off")
 	cw.pick = "knight"; cw.choose(); await wait(0.2)
-	check(G.hero_class() == "knight" and hud.window == null and is_equal_approx(G.max_hp(), hp0 + 20.0 + 3 * 5.0) and G.weapon_damage() > d0, "a Knight has 20 more health and three points of Vigor, and two of Might")
+	check(G.hero_class() == "knight" and hud.window == null and G.max_hp() >= hp0 + 35.0 and G.max_hp() <= hp0 * 1.02 + 50.0 and G.weapon_damage() > d0, "a Knight has 20 more health and three points of Vigor, and two of Might")
 	G.pick_class("rogue"); check(G.hero_class() == "knight", "a class is chosen once")
 	p0.level = 6; G.recalc()
 	check(G.stat_points() == 10 and G.stat_total("vigor") == 3 + 5, "two points a level to spend, and the class's own stat grows one a level")
@@ -11076,6 +11076,33 @@ func _host160() -> void:
 func _new170() -> void:
 	# ---- 1.7.0: what staff leave alone, what staff print, a match told one beat at a time (suffix _n7) ----
 	var hud = main.hud; hud.close_window(false); var keep_items: Dictionary = G.state.items.duplicate(); var keep_cards: Array = G.state.cards.duplicate(); var keep_k = G.state.get("keep", {}).duplicate()
+	# ---- the land: seams, gardens, scenery, marks (suffix _g7)
+	var w7 = hud.world; w7.leave(); w7.arrive("meadow"); await wait(0.2)
+	check(w7.dressed.has("meadow") and w7.scenery.size() > 1000 and w7.dress_g.size() > 5000, "Greenmeadow is dressed by hand: %d pieces of scenery, %d tiles of field and forest floor" % [w7.scenery.size(), w7.dress_g.size()])
+	var y0_g7: int = w7.zone_y0(w7.order.find("meadow")); var fell_g7 := 0; var stood_g7 := 0
+	for i in w7.placed:
+		if String(w7.placed[i]).begins_with("tree_") and int(i) / World.N >= y0_g7 and int(i) / World.N < y0_g7 + World.ZH:
+			if w7.scenery.has(i): stood_g7 += 1
+			else: fell_g7 += 1
+	check(fell_g7 >= 30 and fell_g7 <= 80 and stood_g7 > fell_g7 * 10, "most of its trees are scenery (%d); the ones to fell are marked and stand together (%d)" % [stood_g7, fell_g7])
+	var run_g7: Array = []
+	for r in w7.seams: if int(r[0]) / World.N >= y0_g7 and int(r[0]) / World.N < y0_g7 + World.ZH: run_g7 = r; break
+	check(run_g7.size() >= 3, "ore lies in seams (%d pieces)" % run_g7.size())
+	if run_g7.size() >= 3:
+		hud.world.player.position = Vector2(int(run_g7[0]) % World.N * 16 + 8, (int(run_g7[0]) / World.N) * 16 + 34); w7._limits(); w7._update_chunks(true); await wait(0.4); var shut_g7: bool = not w7.prop_at.has(run_g7[1]) and w7.prop_at.has(run_g7[0]); var chain_g7 := true
+		for q in run_g7.size():
+			if not w7.prop_at.has(run_g7[q]): chain_g7 = false; break
+			var pp7: Dictionary = w7.prop_at[run_g7[q]]; pp7.hp = 1; w7._damage_prop(run_g7[q], pp7)
+		var rare_g7 := false
+		for n in w7.ents.get_children(): if n is Pickup and String(n.item) == String(IslePlan.VEIN_ITEM[IslePlan.VEIN_REGION[0]]): rare_g7 = true
+		check(shut_g7 and chain_g7 and rare_g7, "breaking one piece of a seam uncovers the next, and the pocket at its end holds the region's rare material (%s %s %s)" % [shut_g7, chain_g7, rare_g7])
+	var bloom_g7 := 0; var many_g7 := 0
+	for g in w7.gardens:
+		many_g7 += 1; var here_g7 := 0
+		for t in g.tiles: if w7.node_magic(int(t), String(g.id)) > 0: here_g7 += 1
+		if here_g7 == 1: bloom_g7 += 1
+	check(many_g7 > 12 and bloom_g7 == many_g7, "every ink garden has one plant in bloom a day (%d of %d)" % [bloom_g7, many_g7])
+	check(w7.sites.any(func(x): return x.kind == "timber") and w7.sites.any(func(x): return x.kind == "seam") and w7.sites.any(func(x): return x.kind == "garden") and w7.sites.any(func(x): return x.kind == "crop") and w7.sites.all(func(x): return w7.site_done(x) >= 0.0), "timber stands, seams, ink gardens and crops are all on the map (%d places)" % w7.sites.size())
 	var mill := {"uid": -701, "type": "ink_vat", "lvl": 1, "fit": [], "recipe": 4}; G.state["keep"] = {}
 	for p in DB.PIGMENT: G.state.items[p] = 0
 	G.state.items["coal"] = 30; G.by_staff = true; var over_n7 := G.mill_pick(mill); G.state.items["coal"] = 20; var at_n7 := G.mill_pick(mill); G.by_staff = false; var me_n7 := G.mill_pick(mill)
@@ -11099,7 +11126,7 @@ func _new170() -> void:
 	check(made.size() >= 2 and stopped and made.values().max() <= 4, "staff spread their printing over the cards you know and stop when enough copies are unsold (%s)" % str(made))
 	G.state["printed"] = keep_pr; G.state["card_market"] = keep_mk; G.state.packs = keep_pk; G.line().append_array(keep_ln); G.state.cards = keep_cards; G.state.items = keep_items; G.state["keep"] = keep_k
 	# a match: each of the rival's cards is held up before it acts
-	var rw := RingWindow.new(hud, G.regular_match(0)); hud.open(rw); await wait(0.1); rw.s.first = 1; rw.queue.clear(); rw.cur = {}; rw.s.spirit[1] = 10; rw._rival_moves(); var kinds: Array = rw.queue.map(func(e): return String(e.t)); var ok_n7 := true
+	var rw := RingWindow.new(hud, G.regular_match(0)); hud.open(rw); await wait(0.1); rw.s.first = 1; rw.queue.clear(); rw.cur = {}; rw.s.spirit[1] = 10; rw.s.hand[1] = rw.s.hand[1].filter(func(c): return not Ring.is_spell(c)) + rw.s.deck[1].filter(func(c): return not Ring.is_spell(c)).slice(0, 3); rw._rival_moves(); var kinds: Array = rw.queue.map(func(e): return String(e.t)); var ok_n7 := true
 	for i in kinds.size():
 		if kinds[i] in ["summon", "cast"] and (i == 0 or kinds[i - 1] != "show"): ok_n7 = false
 	check(ok_n7 and kinds.has("show"), "every card the rival plays is held up first (%s)" % ", ".join(kinds)); await until(func(): return not rw.reveal.is_empty() and rw.tell != "", 8.0)

@@ -780,6 +780,20 @@ func _ready() -> void:
 			for k in 4: await wait(0.22); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/rt%d_%d.png" % [F, pg, k])
 			await wait(0.6)
 		print("RING170 done")
+	if only_has("foes170"):                                            # 1.7.0: a zone's enemies in the open: standing, coming, winding up and striking, and its boss
+		var F := OS.get_environment("PEEK_DIR"); w.leave(); w.arrive("meadow"); hud.visible = false; G.state.time = DB.DAY_LEN * 0.45; w.spawn_t = 99999.0; p.iframes = 99999.0
+		p.position = (Vector2(w.centers["meadow"]) + Vector2(0.5, 5.0)) * 16.0; w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(1.0)
+		for cc in w.creatures: if is_instance_valid(cc): cc.queue_free()
+		w.creatures.clear(); var ids := ["foe_poacher", "foe_snarer", "foe_poacher_captain", "foe_mauler", "foe_hornet"]; var cs := []
+		for i in ids.size(): var c = w.spawn_creature(G.make_inst(ids[i], 3, 1.0), p.position + Vector2(-190 + i * 80, -60)); c.set_physics_process(false); c.hp = 9999.0; c.max_hp = 9999.0; cs.append(c)
+		var fr170 := [0, 3, 6, 7, 11, 13]
+		for k in fr170.size():
+			for c in cs: c._frame(fr170[k])
+			if fr170[k] == 7: for c in cs: FxSheet.blow(w, c.blow_kind(), c.position + Vector2(0, -c.radius * 0.6) + Vector2(14, 0), Vector2.RIGHT, String(c.sp.element))
+			await wait(0.06); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/e%d.png" % [F, k])
+		for c in cs: c.queue_free()
+		w.creatures.clear(); var bs = w.spawn_creature(G.make_inst("boss_king_slime", 5, 1.0), p.position + Vector2(-90, -20)); await wait(0.4); bs.set_physics_process(false); bs._frame(7); await wait(0.2); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/e6.png" % F)
+		print("FOES done")
 	if only_has("walk170"):                                            # 1.7.0: a zone looked at from a list of places: --at=x:y,x:y in tiles of the zone (--zone=meadow)
 		var F := OS.get_environment("PEEK_DIR"); var zn := "meadow"; var ats := ""
 		for a in OS.get_cmdline_user_args():
