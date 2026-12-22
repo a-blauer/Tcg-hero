@@ -42,10 +42,10 @@ static func build(win, body: VBoxContainer, altar: Dictionary) -> void:
 		name_row.add_child(_lbl("%s essence" % String(DB.ESSENCE[pg]), "Jersey15-Regular", 17, (DB.ESSENCE_COL[pg] as Color).lightened(0.15)))
 		name_row.add_child(_lbl("x%d" % have, "Jersey15-Regular", 17, Color(1, 1, 1, 0.6)))
 		var mk := _lbl("A %s card or better" % String(DB.ESSENCE[pg]), "Jersey10-Regular", 14, Color(1, 1, 1, 0.62)); mk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; bv.add_child(mk)
-		var from: Array = G.essence_zones(); mk.tooltip_text = "Any creature from the zones you have visited: %s.\nOne sheet in four is a spell or utility card." % ", ".join(from.map(func(b): return zone_name(String(b)))); mk.mouse_filter = Control.MOUSE_FILTER_STOP
+		var from: Array = G.essence_zones(); mk.tooltip_text = "From %s.\nOne sheet in four is a spell or utility card." % ", ".join(from.map(func(b): return zone_name(String(b)))); mk.mouse_filter = Control.MOUSE_FILTER_STOP
 		var fb := FoundBars.new(); fb.g = pg; fb.custom_minimum_size = Vector2(0, 34); bv.add_child(fb)
 		var fc := all_found()
-		fb.tooltip_text = "%d of the %d creature cards an essence can make now.\nEach bar is one rarity. Visit more zones to add their creatures." % [int(fc[0]), int(fc[1])]
+		fb.tooltip_text = "%d of the %d cards an essence can make now.\nVisit more zones to add their creatures." % [int(fc[0]), int(fc[1])]
 		var br := HBoxContainer.new(); br.add_theme_constant_override("separation", 4); bv.add_child(br)
 		var most: int = mini(have, paper)
 		for nn in [1, 5, most]:

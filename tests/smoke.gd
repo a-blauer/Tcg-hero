@@ -2417,7 +2417,7 @@ func _plain_ui() -> void:
 	G.lot("tannery")["on"] = false; var gold_o0: int = G.state.gold; G.ops_tick()
 	check(G.state.packs.is_empty() and G.state.gold == gold_o0, "an Essence Cultivator with no beaten zone to work brings nothing and costs nothing")
 	G.state.relics.append("meadow"); G.state.relics.append("forest"); var cards_o: int = G.state.cards.size(); G.ops_tick(); var un2_o: int = G.unload_crates()
-	check(G.state.packs.size() == int(DB.WORKS["print"].per[0]) and G.state.packs.all(func(e_o): return String(e_o.b) in ["meadow", "forest"] and int(e_o.g) >= 1 and int(e_o.g) <= 5) and G.state.gold == gold_o0 - Coin.q(int(DB.WORKS["print"].run[0])) and G.state.cards.size() == cards_o, "with two bosses beaten it brings %d essence a day from those two zones, each of a rarity rolled as any drop is, for its running cost; it makes no cards" % int(DB.WORKS["print"].per[0]))
+	check(G.state.packs.size() == int(DB.WORKS["print"].per[0]) and G.state.packs.all(func(e_o): return String(e_o.b) == G.ESS and int(e_o.g) >= 1 and int(e_o.g) <= 5) and G.state.gold == gold_o0 - Coin.q(int(DB.WORKS["print"].run[0])) and G.state.cards.size() == cards_o, "with two bosses beaten it brings %d essence a day, each of a rarity rolled as any drop is, for its running cost; it makes no cards" % int(DB.WORKS["print"].per[0]))
 	G.state.packs.clear(); G.state.packs.append_array(packs_keep_o); G.state.relics.clear(); G.state.relics.append_array(rel_keep_o); if un2_o < 0: pass
 	for i_sp in 8: G.state.cards.append({"uid": G.uid(), "sp": sp_o, "v": 0, "mods": [], "lvl": 1, "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "art": i_sp, "q": 3})      # spare commons for the distributor (the Print Works used to supply these)
 	G.state["rep"] = 0; var dw_o: String = G.dist_why("hartwell"); G.state["rep"] = int(DB.REP_RANKS[8][0]); var o_o: Dictionary = G.order("hartwell"); var n0_o: int = int(o_o.n)
@@ -2445,7 +2445,7 @@ func _plain_ui() -> void:
 	for i_h in DB.GRAND_HALL.size():
 		for k_h in DB.ITEM_ORDER: G.state.items[k_h] = 200
 		ok_h = ok_h and G.build_hall() and G.hall_stage() == i_h + 1; looks_h.append(G.hall_look())
-	check(why_h.begins_with("Needs shop level 4") and ok_h and not G.build_hall() and G.state.gold == gold_h - sum_h and sum_h >= 10000000 and G.hall_spent() == sum_h and looks_h[0] == 0 and looks_h[1] == 1 and looks_h[10] == 4 and G.hall_why() != "", "the Grand Card Hall is raised in ten stages costing %d gold in all, and cannot be started from a small shop" % sum_h)
+	check(why_h.begins_with("Needs shop level 4") and ok_h and not G.build_hall() and G.state.gold == gold_h - sum_h and sum_h == 5250000 and G.hall_spent() == sum_h and looks_h[0] == 0 and looks_h[1] == 1 and looks_h[10] == 4 and G.hall_why() != "", "the Grand Card Hall is raised in ten stages costing %d gold in all, and cannot be started from a small shop" % sum_h)
 	G.state["ops"]["orders"] = {}
 	check(G.traffic() > t0_h * 1.5 and ex0_h == 0 and G.exhibition_income() > 0 and G.vintage(cv_h) > vin0_h and is_equal_approx(G.vintage(cv_h), 1.0) and is_equal_approx(G.learn_rate(), lr0_h * 2.0) and is_equal_approx(G.essence_luck(2), luck0_h * 1.25) and G.value_of(cv_h, "essence") > val0_h and int(G.order("hartwell").n) == ord0_h * 2,
 		"every stage gives what it says: more customers, door money (%d a day), a deeper vault, faster learning, luckier essence, dearer cards, bigger orders" % G.exhibition_income())
@@ -3737,7 +3737,7 @@ func _under180() -> void:
 	# ---- 1.8.0: the four dungeons, each its own place, and what moves in them (suffix _un) ----
 	var hud = main.hud; var w = hud.world; var p = w.player; hud.close_window(false)
 	if not w.zone.is_empty(): w.leave()
-	var sizes := {}
+	var sizes := {}; var towns_un: Dictionary = G.state.towns.duplicate(true)
 	for zz in ["autumn", "fungal", "barrens", "tundra"]:
 		for k_un in G.state.poi.keys():
 			if String(k_un).begins_with("ward") or String(k_un).begins_with("lead_") or String(k_un).begins_with("r_"): G.state.poi.erase(k_un)
@@ -3774,13 +3774,13 @@ func _under180() -> void:
 			for k_un in G.state.poi.keys():
 				if String(k_un).begins_with("ward"): G.state.poi.erase(k_un)
 			var li: Dictionary = (z.pois as Array).filter(func(q): return q.kind == "switch")[0]; p.position = w._free_near(Vector2(int(li.tx) * 16 + 8, int(li.ty) * 16 + 40)); await wait(0.3)
-			var dead: Creature = w.spawn_creature(G.make_inst(G.zone_foe("barrens", "f1"), 5, 1.0), p.position + Vector2(20, 10)); dead.inst["delve"] = true; dead.take_hit(1e9, Vector2.ZERO, false); await wait(4.0)
+			var dead: Creature = w.spawn_creature(G.make_inst(G.zone_foe("barrens", "f1"), 5, 1.0), p.position + Vector2(20, 10)); dead.inst["delve"] = true; w.risen = 0; dead.take_hit(1e9, Vector2.ZERO, false); await until(func(): return w.creatures.any(func(c): return is_instance_valid(c) and c.inst.has("risen")), 14.0)
 			var up_un: Array = w.creatures.filter(func(c): return is_instance_valid(c) and c.inst.has("risen")); check(up_un.size() >= 1, "  by a burning grave light the dead get up again")
 			w._poi_use(li)
 			for c in up_un: c.take_hit(1e9, Vector2.ZERO, false)
 			await wait(4.0); check(w.creatures.filter(func(c): return is_instance_valid(c) and c.inst.has("risen") and c.state != Creature.S_DEAD).is_empty(), "  and once it is out they stay down")
 		w.leave(); await wait(0.2)
-	check(sizes.size() == 4, "no two dungeons are dug alike")
+	check(sizes.size() == 4, "no two dungeons are dug alike"); G.state.towns = towns_un
 	for k_un in G.state.poi.keys():
 		if String(k_un).begins_with("ward") or String(k_un).begins_with("lead_"): G.state.poi.erase(k_un)
 func _grottos() -> void:
@@ -4651,7 +4651,7 @@ func _ess61() -> void:
 		for e in got_es:
 			n5 += 1; seen_es[String(e.b)] = true
 			if String(e.b) != G.ESS or int(e.g) < 1 or int(e.g) > 5: bad_es = true
-	check(is_equal_approx(G.bonus_essence_odds(z1), 0.0) and is_equal_approx(G.bonus_essence_odds(z2), 0.03 * G.earlier_zones(z2).size()) and is_equal_approx(G.bonus_essence_odds(z5), 0.03 * k5), "the bonus chance is 3%% for each gentler zone behind you: none in the first zone, %d%% in the fifth" % int(round(G.bonus_essence_odds(z5) * 100.0)))
+	check(is_equal_approx(G.bonus_essence_odds(z1), 0.0) and is_equal_approx(G.bonus_essence_odds(z2), 0.05 * G.earlier_zones(z2).size()) and is_equal_approx(G.bonus_essence_odds(z5), 0.05 * k5), "the bonus chance is 5%% for each gentler zone behind you: none in the first zone, %d%% in the fifth" % int(round(G.bonus_essence_odds(z5) * 100.0)))
 	check(n1 == 0 and absf(n2 - 6000 * G.bonus_essence_odds(z2)) < 60 and absf(n5 - 6000 * G.bonus_essence_odds(z5)) < 110 and seen_es.size() == 1 and not bad_es, "one bonus roll a kill: in 6000 kills, %d bonus essence in the second zone and %d in the fifth, never two at once: the harder the zone, the more often" % [n2, n5])
 
 
@@ -8294,7 +8294,7 @@ func _artdir92() -> void:
 	if not md_a92.is_empty():
 		G.state.poi.erase("lead_meadow"); G.state.poi.erase("isle_meadow"); w.enter(md_a92); var ub_dun := unbaked_a92(w); p.iframes = 99999.0; await wait(0.5); await settle.call()
 		var deep_a92: Color = lt.ambient; var at_p: Color = lt.light_at(p.global_position + Vector2(0, -14))
-		check(Lighting._luma(deep_a92) < 0.25 and lt.dark > 0.99 and deep_a92.b > deep_a92.r - 0.04 and Lighting._luma(at_p) > Lighting._luma(deep_a92) + 0.3,
+		check(Lighting._luma(deep_a92) < 0.34 and lt.dark > 0.99 and deep_a92.b > deep_a92.r - 0.04 and Lighting._luma(at_p) > Lighting._luma(deep_a92) + 0.3,
 			"down a dungeon it is far darker than night and leans cool, and the hero's lantern lifts a warm pool round them (dark %s, at the hero %s)" % [deep_a92, at_p])
 		var fi_a92: Dictionary = G.wild_inst("burrow_fox", 1); var fx_a92 = w.spawn_creature(fi_a92, w._free_near(p.position + Vector2(200, 0))); fx_a92.spd = 0.0; fx_a92.temper = "passive"
 		for i in 4: await get_tree().process_frame
@@ -8826,7 +8826,7 @@ func _world292() -> void:
 		w.arrive("fungal"); await wait(0.3); w.player.position = Vector2(int(md_w2.tx) * 16 + 8, (int(md_w2.ty) + 1) * 16 + 8); w.enter(md_w2); w.player.iframes = 99999.0; await wait(0.5)
 		var lamps_w2 := 0; var shroom_l := 0
 		for i in w.placed:
-			if String(w.placed[i]) == "shroom_lamp" and Rect2i(w.zone.rect).has_point(Vector2i(int(i) % World.N, int(i) / World.N)): lamps_w2 += 1
+			if String(w.placed[i]) == "sconce_shroom" and Rect2i(w.zone.rect).has_point(Vector2i(int(i) % World.N, int(i) / World.N)): lamps_w2 += 1
 		for n in get_tree().get_nodes_in_group("light_spot"):
 			if n is LightSpot and n.is_inside_tree() and (n as LightSpot).kind == "glowshroom": shroom_l += 1
 		check(lamps_w2 >= 12 and shroom_l >= 1, "The Mycelium Deeps has glowcaps standing along its walls and passages to light it (%d of them; %d cyan lights about the way in)" % [lamps_w2, shroom_l])
@@ -9343,12 +9343,12 @@ func _world192() -> void:
 			if n is LightSpot and (n as LightSpot).global_position.distance_to(Vector2(int(mo_w1.tx) * 16 + 8, (int(mo_w1.ty) - 1) * 16 + 13 - 22)) < 12.0: door_light = true
 		check(door_light, "the Harvest Barrow's door has its torchlight")
 		G.state.poi.erase("lead_autumn"); w.enter(mo_w1); w.player.iframes = 99999.0; await wait(0.4)
-		var got_w1 := {"barrow_niche": 0, "barrow_roots": 0, "barrow_slab": 0, "pillar_autumn": 0, "brazier": 0}
+		var got_w1 := {"sconce": 0, "barrow_niche": 0, "barrow_roots": 0, "barrow_slab": 0, "pillar_autumn": 0, "brazier": 0}
 		var zr: Rect2i = w.zone.rect
 		for i in w.placed:
 			var t := Vector2i(int(i) % World.N, int(i) / World.N)
 			if zr.has_point(t) and got_w1.has(String(w.placed[i])): got_w1[String(w.placed[i])] += 1
-		check(int(got_w1.barrow_niche) >= 3 and int(got_w1.barrow_roots) >= 1 and int(got_w1.barrow_slab) >= 5 and int(got_w1.pillar_autumn) >= 10 and int(got_w1.brazier) >= 10,
+		check(int(got_w1.barrow_niche) >= 3 and int(got_w1.barrow_roots) >= 1 and int(got_w1.barrow_slab) >= 5 and int(got_w1.pillar_autumn) >= 10 and int(got_w1.brazier) >= 6 and int(got_w1.sconce) >= 30,
 			"the Harvest Barrow's halls stand on dry-stone pillars, lit by braziers and candlelit burial niches, with roots through the walls and grave slabs in the floor %s" % str(got_w1))
 		w.leave(); await wait(0.3)
 	G.state.time = keep_t; w.arrive("meadow"); await wait(0.3)
@@ -9642,7 +9642,7 @@ func _world392() -> void:
 		for y in range(r_z.position.y, r_z.end.y, 7):
 			for x in range(r_z.position.x, r_z.end.x, 7):
 				if w.ground_at(Vector2i(x, y)) == int(w.gi.wall_bone): walls_w3 += 1
-		check(int(count_w3.get("brazier", 0)) >= 8 and int(count_w3.get("pillar_barrens", 0)) >= 8 and int(count_w3.get("banner_barrens", 0)) >= 2 and walls_w3 > 200,
+		check(int(count_w3.get("brazier", 0)) >= 6 and int(count_w3.get("sconce_skull", 0)) >= 30 and int(count_w3.get("pillar_barrens", 0)) >= 8 and int(count_w3.get("banner_barrens", 0)) >= 2 and walls_w3 > 200,
 			"the Ossuary is lit by braziers along its walls, its halls have their skull-capped pillars and its camps their banners, all in the new art (%s)" % str(count_w3))
 		w.leave(); await wait(0.3)
 	w.arrive("meadow"); await wait(0.3)

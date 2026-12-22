@@ -54,7 +54,7 @@ const CAVES := [
 ##   posts: the bands between the chambers: x, y, who (camp: the zone's folk, den: its monsters), how it waits ("" standing about, "lurk", "lookout")
 ##   locks: "keepers" (captains, then a warden) or what is to be switched (UnderThing), with where each one stands: x, y, which lock
 const DELVES := {
-	"autumn": {"idea": "A ring barrow: three rings, one inside another, with the old lord's hall at the heart. Scarecrows that are not all straw, and millstones that still roll.",
+	"autumn": {      # A ring barrow: three rings, one inside another, with the old lord's hall at the heart. Scarecrows that are not all straw, and millstones that still roll.
 		"entry": [104, 244], "fore": [104, 228], "locks": "keepers", "hide": "scarecrow",
 		"dig": [["h", 104, 244, 6, 4], ["s", [[104, 244], [104, 212]], 2.4], ["h", 104, 229, 13, 6], ["o", 104, 118, 82, 92, 5.0, 0, 360], ["h", 40, 184, 16, 10], ["h", 168, 184, 16, 10], ["h", 21, 118, 9, 13], ["h", 187, 118, 9, 13],
 			["o", 104, 118, 50, 56, 5.0, 0, 360], ["h", 104, 174, 19, 8], ["h", 104, 139, 28, 10], ["r", 104, 99, 21, 13], ["h", 54, 84, 9, 9], ["h", 154, 84, 9, 9],
@@ -66,7 +66,7 @@ const DELVES := {
 		"posts": [[104, 228, "camp", ""], [72, 203, "den", "lurk"], [136, 203, "camp", "lurk"], [21, 118, "den", ""], [187, 118, "camp", "lookout"], [28, 74, "camp", "lurk"], [180, 74, "den", "lurk"], [104, 27, "camp", ""], [104, 12, "den", "lurk"], [26, 30, "den", ""], [182, 30, "camp", ""], [104, 62, "camp", "lookout"], [58, 146, "den", "lurk"], [150, 146, "camp", ""]],
 		"cells": [[26, 29], [182, 29], [104, 11], [11, 154], [196, 154]], "traps": [[104, 217, "h"], [54, 33, "h"], [154, 33, "h"], [62, 118, "v"], [146, 118, "v"], [46, 126, "v"], [162, 126, "v"]],
 		"things": [["roller", [[52, 47], [34, 70], [24, 94], [21, 110]], 6.5], ["roller", [[156, 47], [174, 70], [184, 94], [187, 110]], 6.5], ["roller", [[104, 236], [104, 214]], 5.0], ["roller", [[70, 77], [58, 98], [54, 122], [58, 142], [70, 158]], 7.0], ["roller", [[138, 158], [150, 142], [154, 122], [150, 98], [138, 77]], 7.0]]},
-	"fungal": {"idea": "A black lake under the marsh, and islands in it. The gates are grown shut, and open to light: wake the glowcaps.",
+	"fungal": {      # A black lake under the marsh, and islands in it. The gates are grown shut, and open to light: wake the glowcaps.
 		"entry": [104, 247], "fore": [104, 234], "locks": "glowcap", "hide": "mushrooms",
 		"dig": [["r", 104, 246, 8, 5], ["w", [[104, 246], [104, 234]], 2.6], ["P", 104, 146, 94, 82], ["r", 104, 231, 18, 8], ["b", [[104, 226], [104, 204]]], ["r", 104, 202, 12, 7], ["b", [[96, 202], [56, 198]]], ["b", [[112, 202], [152, 198]]], ["r", 48, 198, 17, 11], ["r", 160, 198, 17, 11],
 			["b", [[48, 190], [48, 160]]], ["b", [[160, 190], [160, 160]]], ["r", 48, 156, 12, 7], ["r", 160, 156, 12, 7], ["b", [[56, 156], [88, 151]]], ["b", [[152, 156], [120, 151]]], ["r", 104, 150, 20, 11], ["b", [[42, 154], [24, 146]]], ["r", 22, 142, 8, 6], ["b", [[166, 154], [184, 146]]], ["r", 186, 142, 8, 6],
@@ -77,7 +77,7 @@ const DELVES := {
 		"posts": [[104, 231, "camp", ""], [104, 202, "den", ""], [74, 176, "den", "lurk"], [134, 176, "den", "lurk"], [48, 156, "den", ""], [160, 156, "camp", "lookout"], [104, 118, "den", "lurk"], [40, 204, "den", "lurk"], [168, 204, "camp", ""], [38, 112, "camp", ""], [170, 112, "den", "lurk"], [92, 156, "camp", ""], [116, 88, "camp", ""]],
 		"switches": [[38, 194, 1], [170, 194, 1], [104, 199, 1], [104, 145, 2], [40, 153, 2], [168, 153, 2]], "cells": [], "traps": [],
 		"things": [["puff", 97, 233], ["puff", 112, 230], ["puff", 98, 205], ["puff", 111, 200], ["puff", 54, 203], ["puff", 44, 201], ["puff", 154, 203], ["puff", 165, 192], ["puff", 72, 175], ["puff", 136, 177], ["puff", 53, 158], ["puff", 155, 158], ["puff", 96, 146], ["puff", 113, 154], ["puff", 54, 105], ["puff", 43, 112], ["puff", 154, 105], ["puff", 165, 112], ["puff", 92, 88], ["puff", 117, 80], ["puff", 104, 116], ["puff", 24, 86], ["puff", 184, 86]]},
-	"barrens": {"idea": "A great church of bones, with a nave, two arms and a choir. While a grave light burns, the dead beside it will not stay down.",
+	"barrens": {      # A great church of bones, with a nave, two arms and a choir. While a grave light burns, the dead beside it will not stay down.
 		"entry": [104, 247], "fore": [104, 236], "locks": "gravelight", "hide": "bones",
 		"dig": [["h", 104, 246, 7, 5], ["s", [[104, 246], [104, 230]], 2.4], ["h", 104, 233, 16, 6], ["h", 104, 200, 13, 30], ["s", [[104, 218], [42, 218]], 2.4], ["s", [[104, 218], [166, 218]], 2.4], ["h", 40, 210, 14, 11], ["h", 168, 210, 14, 11],
 			["s", [[34, 202], [34, 152]], 2.4], ["s", [[174, 202], [174, 152]], 2.4], ["h", 104, 148, 78, 6], ["h", 104, 148, 17, 11], ["s", [[26, 148], [12, 148]], 1.6], ["h", 11, 147, 6, 6], ["s", [[182, 148], [196, 148]], 1.6], ["h", 197, 147, 6, 6],
@@ -89,7 +89,7 @@ const DELVES := {
 		"posts": [[104, 233, "camp", ""], [104, 208, "den", ""], [104, 184, "camp", ""], [77, 201, "den", "lurk"], [131, 186, "den", "lurk"], [46, 215, "den", "lurk"], [162, 215, "camp", ""], [66, 148, "camp", ""], [142, 148, "den", "lurk"], [104, 116, "den", ""], [36, 148, "den", ""], [172, 148, "camp", "lookout"], [62, 82, "camp", ""], [146, 82, "den", ""]],
 		"switches": [[40, 203, 1], [168, 203, 1], [104, 174, 1], [104, 141, 2], [48, 145, 2], [160, 145, 2]], "cells": [[77, 186], [77, 201], [131, 186], [131, 201], [104, 116]], "traps": [[74, 218, "v"], [134, 218, "v"], [19, 148, "v"], [189, 148, "v"], [54, 88, "h"], [154, 88, "h"]],
 		"aisle": [[104, 178, 222], [104, 144, 152]], "things": []},
-	"tundra": {"idea": "A frozen gorge that doubles back on itself, with a lake of ice across the middle of it. What hangs from the roof falls on whoever is under it.",
+	"tundra": {      # A frozen gorge that doubles back on itself, with a lake of ice across the middle of it. What hangs from the roof falls on whoever is under it.
 		"entry": [104, 247], "fore": [104, 236], "locks": "keepers", "hide": "snow",
 		"dig": [["r", 104, 246, 8, 5], ["w", [[104, 246], [100, 234]], 3.0], ["r", 100, 232, 14, 6], ["w", [[100, 230], [64, 224], [36, 210], [30, 200]], 5.4], ["w", [[100, 230], [140, 226], [172, 212], [180, 200]], 5.4], ["r", 32, 200, 16, 11], ["r", 176, 200, 16, 11],
 			["w", [[50, 206], [84, 200], [122, 204], [158, 206]], 4.2], ["s", [[60, 196], [60, 160]], 2.4], ["s", [[148, 196], [148, 160]], 2.4], ["w", [[50, 206], [60, 197]], 3.0], ["w", [[158, 206], [148, 197]], 3.0],

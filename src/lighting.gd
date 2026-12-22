@@ -102,8 +102,8 @@ const NIGHT_LIFT := Color(0.012, 0.030, 0.068)      # round 2: what the warm map
 const GOLD_LIFT := Color(0.085, 0.045, 0.030)       # and at golden hour (round 3): a peach-gold glow over everything, laid like a screen: it lifts red and green and
                                                     # not blue, so greens grow brighter and richer, not grey (the violet goes into the shadows: Atmosphere)
 const DEEP_LIFT := Color(0.006, 0.012, 0.024)
-const DEEP := 0.44                  # a dungeon is this much as bright as its DB.DUNGEON "dark" colour, plus DEEP_COOL: torches matter down there (round 2: was 0.24)
-const DEEP_COOL := Color(0.05, 0.065, 0.105)     # and the dark leans blue, so a torch's warm pool stands out against it
+const DEEP := 0.38                  # a dungeon is this much as bright as its DB.DUNGEON "dark" colour, plus DEEP_COOL: torches matter down there (round 2: was 0.24)
+const DEEP_COOL := Color(0.04, 0.055, 0.115)     # and the dark leans blue, so a torch's warm pool stands out against it
 const LANTERN_DEEP := 1.25          # round 2: underground the hero's lantern reaches this much further
 const RIM_K := 0.55                 # round 2: how bright the cool rim on creatures is in full dark (RIM_SHADER)
 const CAVE := Color(0.13, 0.14, 0.20)

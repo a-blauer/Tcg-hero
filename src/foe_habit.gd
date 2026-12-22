@@ -34,6 +34,7 @@ var said := false
 
 static func make(who: Creature) -> FoeHabit:
 	if not OF.has(String(who.inst.sp)) or who.is_boss or who.inst.has("ward") or who.inst.has("risen") or who.inst.has("cub"): return null      # (a boss's helpers keep to their blows: the boss is enough to watch)
+	if String(OF[String(who.inst.sp)]) == "rise" and who.world != null and String(who.world.zone.get("locks", "")) == "gravelight": return null      # in the Ossuary it is the grave lights that raise them
 	var h := FoeHabit.new(); h.c = who; h.kind = String(OF[String(who.inst.sp)]); h.cd = randf_range(1.5, 3.5)
 	if h.kind == "plates": h.plates = 4 if int(who.sp.tier) >= 3 else 3
 	return h
