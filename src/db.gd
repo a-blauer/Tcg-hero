@@ -976,12 +976,12 @@ const STOREFRONT := {
 	"led": {"name": "LED Sign", "desc": "A lit sign over the door that can be read from across the square.", "cost": {"gold": 6000, "ore": 60, "crystal": 30}, "traffic": 0.6, "rank": 6}}
 const BOARDS := ["bakery", "apoth", "smith", "outfit", "tavern", "guild"]      # six notice boards (named for the shops they once stood beside: saves keep those names)
 ## Where each stands, in tiles from the middle of the square (0.48.0): one at each corner of the quarter you can walk, one half way down each side street.
-const BOARD_AT := {"guild": [-29, -13], "tavern": [31, -12], "bakery": [-31, 11], "smith": [31, 11], "outfit": [-11, 23], "apoth": [11, 23]}
+static var BOARD_AT: Dictionary = CityPlan.spots("boards")
 ## Operations: buildings in the city you can buy and set up as workshops, and the distributors who buy in bulk.
 const LOTS := [{"id": "tannery", "name": "The Old Tannery", "price": 2500, "hall": 1},      # 0.81.0: the first is cheap and open from the start, for a Gathering Company
 	 {"id": "shed", "name": "Riverside Shed", "price": 9000, "hall": 3}, {"id": "barn", "name": "Mill Lane Barn", "price": 18000, "hall": 4},
 	{"id": "store", "name": "Dockside Store", "price": 35000, "hall": 4}, {"id": "yard", "name": "Coopers' Yard", "price": 60000, "hall": 5}, {"id": "works", "name": "Lantern Row Works", "price": 100000, "hall": 5}]
-const LOT_SITES := {"tannery": [-29, 19], "shed": [-24, 19], "barn": [-19, 19], "store": [17, 19], "yard": [22, 19], "works": [27, 19]}      # where each stands on Mill Row, the street south of the square: its top-left tile from the middle of the city
+static var LOT_SITES: Dictionary = CityPlan.spots("lots")      # where each stands on Mill Row, the street south of the square: its top-left tile from the middle of the city
 const WORKS_ORDER := ["gather", "paper", "ink", "print", "pack"]
 const WORKS := {
 	"gather": {"name": "Gathering Company", "desc": "A crew brings in raw materials from a region you choose.", "per": [24, 36, 52, 72, 96], "run": [20, 30, 50, 70, 90], "setup": 500, "hall": 1},
@@ -1008,7 +1008,7 @@ const GRAND_HALL := [
 	{"name": "Observatory", "cost": {"gold": 1500000, "mithril": 60, "moonsilver": 12}, "gives": "Essence gives rare forms 25% more often."},
 	{"name": "Grand Gallery", "cost": {"gold": 2500000, "crystal": 200, "moonsilver": 20}, "gives": "Every card sells for 10% more."},
 	{"name": "The Dome", "cost": {"gold": 5000000, "adamant": 60, "starglass": 10}, "gives": "The Hall is finished. +50% customers, for good."}]
-const GRAND_HALL_SITE := Rect2i(3, 10, 8, 7)                      # on the High Street, south of the square
+static var GRAND_HALL_SITE: Rect2i = CityPlan.hall()                      # on the High Street, south of the square
 const LOFT_COST := {"gold": 8000, "wood": 400, "stone": 300}
 const ASK_HAPPY := "This is exactly what I wanted!"
 const FRONT := ["town_hall", "mailbox", "market_stall", "tavern", "museum", "goods_rack", "appraisal_desk", "auction_block", "window_display", "bargain_bin", "singles_binder", "snack_bar", "deck_table", "trade_counter", "preorder_desk", "vending_machine"]      # fixtures customers use: they go on the shop floor

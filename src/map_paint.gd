@@ -194,14 +194,13 @@ static func _trees(w: World) -> PackedByteArray:
 	return tree_grid
 
 static func _city(w: World, r: Rect2i, step: float, img: Image) -> void:
-	## The city as a town plan: its built-up blocks hatched in roof red, inside the streets drawn above.
+	## The city as a town plan: every house in roof red, among the lanes drawn above.
 	var roof := Color("b47a5a"); var dark := Color("8a5440")
-	for b in CityPlan.blocks():
+	for b in CityPlan.built():
 		var br: Rect2i = b; var a := Vector2(World.CITY_MID + br.position - r.position) / step; var z := Vector2(World.CITY_MID + br.end - r.position) / step
 		for y in range(maxi(0, int(a.y)), mini(img.get_height(), int(z.y))):
 			for x in range(maxi(0, int(a.x)), mini(img.get_width(), int(z.x))):
 				var t := Vector2i(r.position.x + int((x + 0.5) * step), r.position.y + int((y + 0.5) * step))
-				if w._tile(t.x, t.y) != w.gi.meadow: continue
 				img.set_pixel(x, y, dark if (x + y) % 3 == 0 or y == int(a.y) or x == int(a.x) else roof)
 
 static func mini_col(w: World, t: Vector2i) -> Color:

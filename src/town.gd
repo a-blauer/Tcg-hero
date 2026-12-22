@@ -206,45 +206,17 @@ func _build_city() -> void:
 	if glow != null: glow.add_file(grand, "world/grand_hall_%d" % G.hall_look(), true)      # 0.92.0
 	_solid(Rect2i(c.x + gs.position.x, c.y + gs.end.y - 3, gs.size.x, 3), true)
 	for lot in DB.LOTS: _add_lot(String(lot.id))
-	for h in CityPlan.houses(int(G.state.seed) + 77, taken):
+	for h in CityPlan.houses():
+		taken.append(Rect2i(int(h.tx), int(h.ty), int(h.tw), int(h.th)))
 		homes_at.append(h)
 		var s := _dress(String(h.id), c + Vector2i(int(h.tx), int(h.ty)), (int(h.tx) * 7 + int(h.ty) * 13 + 70) % 10 < (6 if h.face == "b" else 8)); var d: Dictionary = DB.batlas[h.id]      # 0.92.0: lit or not by where it stands, so every player sees the same windows lit
 		if randf() < 0.6: _chimney(s, d)
 		var inside: bool = CityPlan.WALK.grow(-2).encloses(Rect2i(int(h.tx), int(h.ty), int(h.tw), int(h.th)))
 		if inside and h.face in ["f", "l", "r"]: haunts.append({"pos": house_door(s, d, String(h.face)), "face": "up" if h.face == "f" else "side", "home": true, "house": String(h.id), "door": s.position + (Vector2(float(d.door[0]), float(d.door[1])) if d.has("door") else Vector2.ZERO)})      # 0.88.0: at the door as it is drawn
-	# gardens: what grows between the houses
-	var rng := RandomNumberGenerator.new(); rng.seed = int(G.state.seed) + 78
 	built = taken.duplicate()                                              # 1.1.0: every building's ground, so nothing tall is stood in front of one
-	var decor: Array = CityPlan.DECOR.filter(func(it): return not hides(Vector2i(int(it[1]), int(it[2])), tall_of(String(it[0]))))
-	for it in decor: taken.append(Rect2i(int(it[1]), int(it[2]), int(it[3]), int(it[4])))      # what was placed by hand comes first
-	var gardens: Array = CityPlan.gardens()
-	for gi in gardens.size(): _garden(c, gardens[gi], gi, taken)          # 1.1.0: each garden of the quarter is laid out as a garden is: an orchard, a kitchen patch, a little park
-	for b in CityPlan.blocks():
-		var r: Rect2i = b
-		for i in int(r.get_area() / (15.0 if CityPlan.WALK.encloses(r) else 34.0)):
-			var t := Vector2i(rng.randi_range(r.position.x + 1, r.end.x - 2), rng.randi_range(r.position.y + 1, r.end.y - 2)) if CityPlan.WALK.encloses(r) else Vector2i(rng.randi_range(r.position.x + 1, r.end.x - 2), rng.randi_range(r.position.y + 3, r.end.y - 3)); var hit := false
-			for tk in taken:
-				if (tk as Rect2i).grow(1).has_point(t): hit = true
-			if hit or CityPlan.street(t.x, t.y): continue
-			var pid: String = ["tree_oak0", "tree_oak1", "tree_blossom0", "tree_maple0", "flowerbed", "tree_oak0", "bush_green"][rng.randi() % 7]
-			if not DB.props.has(pid) or hides(t, tall_of(pid)): continue
-			_prop(pid, c + t, 1 if pid != "flowerbed" else 2, 1); taken.append(Rect2i(t.x, t.y, 1, 1))
-	# the square
-	# kept open: one fountain in the middle and everything else against the edges, so there is a clear walk from every door to every other
-	for it in decor:
-		if DB.props.has(it[0]): _prop(String(it[0]), c + Vector2i(it[1], it[2]), it[3], it[4])
+	for it in CityPlan.DECOR:                                              # 1.7.0: every tree, bench, fence and barrel of the town, each set down by hand (art_src/town_plan.py)
+		if DB.props.has(it[0]): _prop(String(it[0]), c + Vector2i(it[1], it[2]), it[3], it[4], bool(it[5])); taken.append(Rect2i(it[1], it[2], it[3], it[4]))
 	_clutter(c, taken)                                                     # 0.92.0: the city lived in
-	# lamps along the lanes, where nothing else stands, and a way to tell where each street stops
-	var lamp_at := func(t: Vector2i) -> void:
-		if CityPlan.PLAZA.grow(2).has_point(t) or CityPlan.street(t.x, t.y) or not CityPlan.WALK.grow(-1).has_point(t): return
-		for tk in taken:
-			if (tk as Rect2i).grow(1).has_point(t): return
-		if hides(t, 2): return
-		_prop("lamp", c + t, 1, 1); taken.append(Rect2i(t.x, t.y, 1, 1))
-	for x in [-32, -14, 14, 32]:
-		for y in range(-25, 36, 10): lamp_at.call(Vector2i(int(x) + 2, y))
-	for y in [-14, 2, 22]:
-		for x in range(-43, 46, 10): lamp_at.call(Vector2i(x, int(y) - 2))
 	# 0.92.8: the whole walled city is open to walk: no barriers at the quarter's street ends and no unseen walls round it or along Gate Street
 	for side in [-3, 3]:
 		if DB.props.has("lamp"): _prop("lamp", c + Vector2i(World.GATE_DX + side, World.WALL_DY + 3), 1, 1)
@@ -253,12 +225,13 @@ func _build_city() -> void:
 		var gd: Dictionary = DB.batlas["north_gate"]; var gt := Sprite2D.new(); gt.texture = DB.building_tex("north_gate"); gt.centered = false
 		gt.offset = Vector2(-int(gd.w) / 2, -int(gd.h) + 2); gt.position = Vector2((c.x + World.GATE_DX + 0.5) * T, (c.y + World.WALL_DY + 2) * T); world.ents.add_child(gt)
 		gt.add_child(Atmosphere.shadow(gt.texture, gt.offset)); _lights_of(gt, gd)
-	# people on the streets beyond, going about their day where you cannot follow
+	# people going up and down the lanes and tracks, about their day
+	var tracks: Array = CityPlan.plan().roads.filter(func(r): return (r.p as Array).size() >= 5)
 	for i in 14:
 		var s := Sprite2D.new(); s.texture = DB.t("actors/villager_" + DB.TOWNSFOLK[i % DB.TOWNSFOLK.size()]); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -17); Looks.vary(s, s.texture.resource_path, fmod(i * 0.31, 1.0))
-		var along_x: bool = i % 2 == 0; var lane: int = [-30, 38, -30, 38, 54, 38, -30][i % 7] if along_x else [-50, 50, -50, 50, -68, 68, 50][i % 7]
-		var a := Vector2((c.x + (-66 if along_x else lane)) * T, (c.y + (lane if along_x else -30)) * T); var b2 := Vector2((c.x + (66 if along_x else lane)) * T, (c.y + (lane if along_x else 44)) * T)
-		s.position = a.lerp(b2, randf()); world.ents.add_child(s); far_folk.append({"n": s, "a": a, "b": b2, "to_b": randf() < 0.5, "t": randf() * 4.0, "speed": randf_range(22.0, 34.0)})
+		var rd: Dictionary = tracks[i % tracks.size()]; var pts := PackedVector2Array()
+		for v in CityPlan.line_of(rd.p, 1.5): pts.append((Vector2(c) + v + Vector2(0.5, 0.5)) * T)
+		var at := randi() % pts.size(); s.position = pts[at]; world.ents.add_child(s); far_folk.append({"n": s, "pts": pts, "i": at, "to_b": randf() < 0.5, "t": randf() * 4.0, "speed": randf_range(22.0, 34.0)})
 	facade = _dress(front_id(), c + Vector2i(-3, -8), true); _front()
 	things.append({"pos": world.shop_door() + Vector2(0, -6), "r": 26.0, "text": "Enter %s" % G.state.town_name, "cb": world.enter_shop, "shop": true})
 	haunts.append({"pos": world.shop_door() + Vector2(14, 12), "face": "up", "home": false})
@@ -291,41 +264,11 @@ func hides(t: Vector2i, tall: int) -> bool:
 		if t.x >= r.position.x - 1 and t.x <= r.end.x and t.y >= r.end.y and t.y < r.end.y + tall: return true
 	return false
 
-func _garden(c: Vector2i, r: Rect2i, i: int, taken: Array) -> void:
-	## 1.1.0: one garden of the quarter, laid out by its kind. Everything keeps off the streets, off what is already there, and out from in
-	## front of the houses.
-	var put := func(id: String, t: Vector2i, w := 1) -> bool:
-		if not DB.props.has(id) or not r.grow(-1).has_point(t) or CityPlan.street(t.x, t.y) or hides(t, tall_of(id)): return false
-		for k in w:
-			for tk in taken:
-				if (tk as Rect2i).grow(1).has_point(t + Vector2i(k, 0)): return false
-		_prop(id, c + t, w, 1); taken.append(Rect2i(t.x, t.y, w, 1)); return true
-	var mid := r.position + r.size / 2
-	match i % 5:
-		0:                                                             # an orchard: blossom trees in rows, a bench under them
-			for y in range(r.position.y + 2, r.end.y - 1, 4):
-				for x in range(r.position.x + 2, r.end.x - 1, 4): put.call("tree_blossom0", Vector2i(x, y))
-			put.call("bench", Vector2i(mid.x - 1, r.end.y - 2), 2)
-		1:                                                             # a kitchen garden: beds in a row, a well, hay for the beasts
-			for x in range(r.position.x + 2, r.end.x - 2, 3): put.call("flowerbed", Vector2i(x, mid.y), 2)
-			put.call("well", Vector2i(r.position.x + 2, r.position.y + 2)); put.call("hay_bale", Vector2i(r.end.x - 3, r.position.y + 2)); put.call("barrel", Vector2i(r.end.x - 3, r.end.y - 2))
-			put.call("tree_oak0", Vector2i(r.end.x - 3, mid.y - 2))
-		2:                                                             # a little park: one great oak, a bench either side, flowers at its foot
-			put.call("tree_oak1", mid); put.call("bench", mid + Vector2i(-4, 1), 2); put.call("bench", mid + Vector2i(3, 1), 2)
-			put.call("flowerbed", mid + Vector2i(-1, 3), 2); put.call("bush_green", Vector2i(r.position.x + 2, r.position.y + 2)); put.call("bush_green", Vector2i(r.end.x - 3, r.position.y + 2))
-		3:                                                             # a flower walk: maples at the ends, beds between them
-			put.call("tree_maple0", Vector2i(r.position.x + 2, mid.y)); put.call("tree_maple0", Vector2i(r.end.x - 3, mid.y))
-			for x in range(r.position.x + 5, r.end.x - 5, 3): put.call("flowerbed", Vector2i(x, mid.y + 1), 2)
-			put.call("bench", Vector2i(mid.x - 1, mid.y - 2), 2)
-		4:                                                             # a yard: an oak for shade, a well, a few things stood about
-			put.call("tree_oak0", Vector2i(r.position.x + 2, r.position.y + 3)); put.call("well", mid); put.call("bush_berry", Vector2i(r.end.x - 3, r.end.y - 2))
-			put.call("tree_blossom0", Vector2i(r.end.x - 3, r.position.y + 3)); put.call("bench", Vector2i(mid.x - 1, r.end.y - 2), 2)
-
-func _prop(id: String, tl: Vector2i, tw: int, th: int) -> Sprite2D:
+func _prop(id: String, tl: Vector2i, tw: int, th: int, solid := true) -> Sprite2D:
 	## A lamp, a tree, a bench: something that stands in the street and is in the way.
 	var m: Dictionary = DB.props[id]
 	var ps := Sprite2D.new(); ps.texture = DB.prop_tex(id); ps.centered = false; ps.offset = Vector2(-int(m.w) / 2, -int(m.h) + 2); ps.position = Vector2((tl.x + tw / 2.0) * T, (tl.y + th) * T); world.ents.add_child(ps)
-	_solid(Rect2i(tl.x, tl.y, tw, th), true)
+	if solid: _solid(Rect2i(tl.x, tl.y, tw, th), true)
 	if id == "lamp": Lighting.spot(world.light_root, "street_lamp", ps.position + Vector2(0, -2))      # 0.92.0: a street lamp: a small bright pool round its foot, its glow at its head (round 2), the street between lamps stays blue
 	for l in m.get("lamps", []): Lighting.spot(world.light_root, "lamp", ps.position + Vector2(float(l[0]), float(l[1])), 0.8)      # 0.92.0: lamps drawn as part of a prop (the big fountain's)
 	if id in ["fountain", "fountain_square", "bench", "well"] and CityPlan.WALK.grow(-2).has_point(tl - world.centers["city"]): haunts.append({"pos": ps.position + Vector2(randf_range(-10, 10), 9), "face": "front", "home": false})
@@ -703,8 +646,10 @@ func _walker_tick(dt: float) -> void:
 				if f.stuck > 0.6: f.stuck = 0.0; f.goal = s.position; f.wait = 0.2      # walked into something: think again
 			else: f.stuck = 0.0
 	for f in far_folk:                                                          # up their street and back again
-		var s: Sprite2D = f.n; f.t += dt; var goal: Vector2 = f.b if f.to_b else f.a; var to2: Vector2 = goal - s.position
-		if to2.length() < 4.0: f.to_b = not f.to_b
+		var s: Sprite2D = f.n; f.t += dt; var goal: Vector2 = f.pts[f.i]; var to2: Vector2 = goal - s.position
+		if to2.length() < 4.0:
+			f.i = int(f.i) + (1 if f.to_b else -1)
+			if int(f.i) < 0 or int(f.i) >= f.pts.size(): f.to_b = not f.to_b; f.i = clampi(int(f.i), 0, f.pts.size() - 1)
 		else: s.position += to2.normalized() * float(f.speed) * dt; s.frame = 2 + int(f.t * 8.0) % 6 + _facing(f, s, to2)
 		s.visible = not night
 var queue := []             # customers at the counter with a card in hand, first come first served

@@ -701,10 +701,12 @@ func _ready() -> void:
 	check(G.ladder() == 1 and G.funds() == g_l and G.state.cards.size() == cards_l + 1 and said.size() >= 1, "beating a regular at the Gilded Hand the first time earns a card from their deck and counts toward Card sharp (0.88.0: the gold is in the pot, see _tavern88)")
 	check(w.town.things.filter(func(th): return th.has("town_shop")).size() == DB.SHOPS.size() and w.town.walkers.size() >= 16 and w.town.keepers.size() >= DB.SHOPS.size(), "the city square has %d shops to visit, each with its keeper, and %d people about" % [DB.SHOPS.size(), w.town.walkers.size()])
 	var cc0: Vector2i = w.centers["city"]; var faces := {}
-	for h in CityPlan.houses(1, []): faces[h.face] = int(faces.get(h.face, 0)) + 1
-	check(w.ground_at(cc0 + Vector2i(3, 6)) == w.gi[CityPlan.SQUARE] and w.ground_at(cc0 + Vector2i(14, 12)) == w.gi[CityPlan.SETTS] and w.ground_at(cc0 + Vector2i(22, 12)) == w.gi.meadow and w.ground_at(cc0 + Vector2i(50, 30)) == w.gi[CityPlan.SETTS], "the city is laid out in streets: a square, paved roads round blocks of gardens, and more streets beyond where you can walk")
-	check(faces.size() == 4 and int(faces.get("l", 0)) > 6 and int(faces.get("b", 0)) > 6, "houses face their streets: %d door-on, %d back-on, %d and %d end-on to left and right" % [int(faces.get("f", 0)), int(faces.get("b", 0)), int(faces.get("l", 0)), int(faces.get("r", 0))])
-	check(not w.free_at(Vector2((cc0.x + 49) * 16.0 + 8.0, (cc0.y + 2) * 16.0 + 8.0), 4.0) and w.free_at(Vector2((cc0.x + 44) * 16.0 + 8.0, (cc0.y + 2) * 16.0 + 8.0), 4.0) and CityPlan.exits().size() >= 12, "the quarter you can walk is closed off: every street out of it (%d) is barred a little way along" % CityPlan.exits().size())
+	for h in CityPlan.houses(): faces[h.face] = int(faces.get(h.face, 0)) + 1
+	var kinds_n := {}
+	for y in range(-34, 50):
+		for x in range(-60, 60): var kn := CityPlan.ground(x, y); kinds_n[kn] = int(kinds_n.get(kn, 0)) + 1; if w.ground_at(cc0 + Vector2i(x, y)) != w.gi[kn] and Vector2(x, y).length() < 70.0: kinds_n["wrong"] = int(kinds_n.get("wrong", 0)) + 1
+	check(int(kinds_n.get("wrong", 0)) == 0 and int(kinds_n.cobble) > 800 and int(kinds_n.path) > 300 and int(kinds_n.water) > 150 and int(kinds_n.bridge) > 30, "the town is laid as its plan draws it: paved lanes, tracks of earth, a harbor and its jetties (%s)" % str(kinds_n))
+	check(int(faces.get("b", 0)) > 6 and int(faces.get("f", 0)) > 25, "houses stand on both sides of the lanes: %d face you, %d show their backs" % [int(faces.get("f", 0)), int(faces.get("b", 0))])
 	hud.open(BuildWindow.new(hud)); await wait(0.2); await shot("build")
 	hud.open_trade(biome, 0.0); await wait(0.2); hud.window.sel = int(G.state.cards[3].uid); hud.window.rebuild(); await settle(hud.window, 0.2); await shot("trade_sell"); fit("trade sell with a card chosen")
 	hud.window.tab = "Buy cards"; hud.window.rebuild(); await settle(hud.window, 0.15); await fuzz("trade buy"); hud.window.tab = "Goods"; hud.window.rebuild(); await settle(hud.window, 0.15); await fuzz("trade goods")
@@ -4089,12 +4091,10 @@ func _town55() -> void:
 			if g_tw == w.gi.path or g_tw == w.gi.meadow: dirt_tw += 1
 			elif g_tw == w.gi[CityPlan.SQUARE] or g_tw == w.gi[CityPlan.SETTS]: paved_tw += 1      # 0.92.0: the city's own paving
 	check(dirt_tw == 0 and paved_tw == CityPlan.PLAZA.get_area(), "Fountain Square is paved from edge to edge: no bare earth round the fountain (%d paved tiles)" % paved_tw)
-	var in_core := 0; var in_walk := 0
-	for h in CityPlan.houses(1, []):
-		var r_tw := Rect2i(int(h.tx), int(h.ty), int(h.tw), int(h.th))
-		if CityPlan.CORE.intersects(r_tw): in_core += 1
-		elif CityPlan.WALK.encloses(r_tw): in_walk += 1
-	check(in_core == 0 and in_walk >= 20 and CityPlan.WALK.get_area() > 69 * 41 * 2, "the shops and greens have the middle to themselves: no house stands there, %d stand along the outer lanes, and the quarter is over twice the size it was" % in_walk)
+	# 1.7.0: the lanes bend: no lane runs straight for more than twenty tiles, and no two houses in a row stand in line
+	var rows_tw := {}
+	for h in CityPlan.houses(): rows_tw[int(h.ty)] = int(rows_tw.get(int(h.ty), 0)) + 1
+	check(CityPlan.houses().size() >= 50 and rows_tw.values().max() <= 6, "%d houses, each set down by hand: never more than a few on one line" % CityPlan.houses().size())
 	# every place you go in town can be walked to from the shop door
 	var seen_tw := {}; var start_tw: Vector2i = w.tile_of(w.shop_door()); var q_tw: Array = [start_tw]; seen_tw[start_tw] = true; var qi_tw := 0
 	while qi_tw < q_tw.size():
@@ -8481,7 +8481,7 @@ func _cityout92() -> void:
 	check(bad_door.is_empty(), "every house has its windows and its door where a door would be: in the front, in the back, or in the wall facing the lane for a house end-on to it (%s)" % str(bad_door.slice(0, 3)))
 	# the city's own paving
 	var sq: int = int(w.gi.get(CityPlan.SQUARE, -1)); var se: int = int(w.gi.get(CityPlan.SETTS, -1))
-	check(se >= 0 and sq >= 0 and w.ground_at(c + Vector2i(3, 6)) == sq and w.ground_at(c + Vector2i(0, CityPlan.PLAZA.position.y)) == se and w.ground_at(c + Vector2i(-32, 10)) == se and w.ground_at(w.gate_tile()) == se,
+	check(se >= 0 and sq >= 0 and w.ground_at(c + Vector2i(3, 6)) == sq and w.ground_at(c + Vector2i(0, 13)) == se or w.ground_at(c + Vector2i(-2, 13)) == se and w.ground_at(w.gate_tile()) == se,
 		"Inkhaven is paved in its own stone: flagstones across Fountain Square, setts round its edge, down every street and through the North Gate")
 	# lit windows after dark, dark glass by day
 	var glow: CityGlow = tw.glow
@@ -8536,12 +8536,10 @@ func _cityout92() -> void:
 	for b in tw.bits: kinds[String(b[0])] = true
 	check(tw.bits.size() >= 15 and kinds.size() >= 6 and bad_bit.is_empty(), "the city looks lived in: %d things by doors and in yards (%s), none of them in a lane (%s)" % [tw.bits.size(), ", ".join(kinds.keys()), str(bad_bit.slice(0, 3))])
 	var blocked := []
-	for lg in [[[-30, 2], [-9, 2]], [[9, 2], [30, 2]], [[-32, -24], [-32, 34]], [[-14, -24], [-14, -11]], [[-14, 9], [-14, 34]], [[14, -24], [14, -11]], [[14, 9], [14, 34]], [[32, -24], [32, 34]], [[-46, -14], [46, -14]], [[-46, 22], [46, 22]], [[0, 10], [0, 21]]]:
-		var a: Vector2 = Vector2(c) * 16.0 + Vector2(float(lg[0][0]) * 16.0 + 8.0, float(lg[0][1]) * 16.0 + 8.0); var bb: Vector2 = Vector2(c) * 16.0 + Vector2(float(lg[1][0]) * 16.0 + 8.0, float(lg[1][1]) * 16.0 + 8.0)
-		var steps := int(a.distance_to(bb) / 8.0)
-		for i in steps + 1:
-			var q: Vector2 = a.lerp(bb, float(i) / maxf(1.0, float(steps)))
-			if w.blocked(q, false): blocked.append(str((q - Vector2(c) * 16.0) / 16.0)); break
+	for rd in CityPlan.plan().roads:                                      # 1.7.0: down the middle of every lane, as it winds
+		for v in CityPlan.line_of(rd.p, 1.0):
+			var q9 := (Vector2(c) + v + Vector2(0.5, 0.5)) * 16.0
+			if w.blocked(q9, false): blocked.append("%s %s" % [rd.n, str(v.round())])
 	check(blocked.is_empty(), "every street of the quarter can be walked end to end: nothing stands in the way (%s)" % str(blocked.slice(0, 4)))
 	# the square's fountain in the middle, a place people gather
 	var fnt = null

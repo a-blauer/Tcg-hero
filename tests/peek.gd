@@ -4346,8 +4346,14 @@ func _uiart(w, hud, p) -> void:
 				if (DB.BUILDINGS[tp].get("cost", {}) as Dictionary).has(id): blds.append(tp)
 			if outs.size() > 1 or not blds.is_empty(): n_s += 1; print("SHARED ", id, " -> ", outs.keys(), " builds:", blds.size(), " staffed: ", G.staff_uses(id))
 		print("SHARED TOTAL ", n_s)
+	if "town" in what:                                                     # 1.7.0: the whole of Inkhaven's quarter from above, then its corners as they are played
+		hud.close_window(false); w.leave(); await wait(0.5); hud.visible = false; var cc_t: Vector2 = Vector2(w.centers["city"]) * 16.0; var z_t: Vector2 = w.cam.zoom; G.state.time = floorf(G.state.time / DB.DAY_LEN) * DB.DAY_LEN + DB.DAY_LEN * 0.45
+		w.cam.zoom = z_t * 0.38; p.position = cc_t + Vector2(0, 60); w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(2.5); await shot("ua_town_all"); w.cam.zoom = z_t
+		for sp_t in [["square", 0, 4], ["west", -24, 4], ["harbor", 30, 14], ["south", 0, 20], ["north", -8, -16], ["east", 34, 4], ["sw", -30, 24], ["nw", -36, -16], ["ne", 30, -18], ["gate", -14, -30]]:
+			p.position = w._free_near(cc_t + Vector2(sp_t[1], sp_t[2]) * 16.0); w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(0.9); await shot("ua_town_" + String(sp_t[0]))
+		hud.visible = true
 	if "ring" in what:                                                     # 1.7.0: the card table: the start of a match, a full board, a card picked up, the rules, the end
-		var rw := RingWindow.new(hud, G.regular_match(0)); hud.open(rw); await wait(2.4); await shot("ua_ring_start"); rw.s.spirit[0] = 10; rw.s.spirit[1] = 6
+		var rw := RingWindow.new(hud, G.regular_match(0)); hud.open(rw); await wait(3.1); await shot("ua_ring_start"); rw.s.spirit[0] = 10; rw.s.spirit[1] = 6
 		for sd in 2:
 			for l in 3:
 				for i in rw.s.hand[sd].size():
@@ -4355,7 +4361,8 @@ func _uiart(w, hud, p) -> void:
 		rw.s.hand[0].append(Ring.spell_card("firebolt")); rw.s.hand[0].append(Ring.spell_card("ward")); rw.s.spirit[0] = 7; rw.s.aura[0] = ["banner"] if Ring.SPELLS.has("banner") else []; rw.s.hp[0] = 14; rw.s.hp[1] = 9
 		rw._sync(); rw._forecast(); var g_y := 0
 		while rw.phase != "you" and g_y < 80: await wait(0.2); g_y += 1
-		await wait(1.4); await shot("ua_ring_full"); rw.hover_card = 0; await wait(0.3); await shot("ua_ring_hover"); rw.hover_card = -1; rw.sel_card = rw.s.hand[0].size() - 2; await wait(0.3); await shot("ua_ring_aim"); rw.sel_card = -1
+		await wait(1.4); await shot("ua_ring_full")
+		rw.phase = "busy"; rw.queue.append({"t": "show", "card": Ring.spell_card("firebolt"), "at": [0, 1], "summon": false}); await wait(1.1); await shot("ua_ring_shown"); await wait(2.0); rw.tell = ""; rw.reveal = {}; rw.phase = "you"; rw.hover_card = 0; await wait(0.3); await shot("ua_ring_hover"); rw.hover_card = -1; rw.sel_card = rw.s.hand[0].size() - 2; await wait(0.3); await shot("ua_ring_aim"); rw.sel_card = -1
 		rw.help = true; await wait(0.3); await shot("ua_ring_help"); rw.help = false; rw._fight(); var gd := 0
 		while rw.phase == "busy" and gd < 120:
 			if gd % 4 == 0 and gd < 60: await shot("ua_ring_f%02d" % gd)
