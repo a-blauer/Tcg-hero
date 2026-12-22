@@ -6,6 +6,7 @@ extends GameWindow
 var pick := 0
 var tab := "Cards"
 
+func cover() -> String: return "brown"
 func _init(h) -> void:
 	hud = h; frame("Finished cards", 604, 332); sub_label.text = "fresh off the Card Cutter"; rebuild()
 

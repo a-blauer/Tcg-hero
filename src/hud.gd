@@ -41,6 +41,15 @@ var rep_row: Control; var prompt_row: Control; var prompt_key: Control; var prom
 var calm := 1.0          # 0.90.0: how far the vitals and the action bar have faded back (1: fully shown)
 var status_box: HBoxContainer; var status_key := ""      # 0.90.0: what is on you, as icons
 var map_was := true
+var treasure: Treasure           # 1.7.0: the big moment for a special find
+func find_gear(id: String) -> void:
+	var it := GearUI.info(id); var z := String(it.zone); var g := int(it.grade); treasure.show_find({"tex": GearUI.icon_tex(id), "name": String(it.name), "sub": ("%s, from %s" % [String(it.sub), String(DB.BIOME[z].name)]) if z != "" else String(it.sub), "col": DB.ZONE_COL.get(z, DB.GEAR_COL[clampi(g, 1, 6)]), "tier": 3 if z != "" else clampi(g, 1, 5)})
+func find_essence(b: String, g: int) -> void:
+	if g >= 2: treasure.show_find({"tex": UIKit.kit("jar_%d" % g), "name": "%s essence" % String(DB.ESSENCE[g]), "sub": "From %s. Makes a card that is %s or better." % [String(DB.biome_info(b).name), String(DB.ESSENCE[g])], "col": DB.RARITY_COL[g - 1], "tier": g})
+func find_card(c: Dictionary) -> void:
+	treasure.show_find({"card": c, "name": G.inst_name(c), "sub": "A card for your binder", "col": DB.RARITY_COL[clampi(int(c.get("v", 0)), 0, 4)], "tier": clampi(int(c.get("v", 0)) + 1, 1, 5)})
+func find_relic(b: String) -> void:
+	treasure.show_find({"tex": UIKit.sprite("map_marks", "boss_done_big") if DB.icon24("relic") == null else DB.icon24("relic"), "name": String(DB.RELICS[b][0]), "sub": String(DB.RELICS[b][1]), "col": Color("ffd04a"), "tier": 5})
 var decor = null         # 0.93.0: the Decorate screen, while it is open
 var bits := []           # the pieces of the heads-up display that step aside while a window is open
 
@@ -55,46 +64,48 @@ func _ready() -> void:
 	# 0.90.0: the heads-up display, made over. Vitals top left (a brass level medallion with experience round its rim, health with its figure
 	# in it, mana and dash, the food bowl); the task under them as one line; the compass top right (gold, day and time, the place, and the
 	# round map); the action bar bottom centre with its keys on it; the prompt above it as a key and a few words. See UI_DESIGN.md.
-	var tl := Vitals.new(); tl.hud = self; tl.position = Vector2(4, 4); tl.size = Vector2(152, 40); tl.custom_minimum_size = tl.size; tl.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(tl); bits.append(tl); tl_box = tl
-	hp_bar = _hud_bar(UIKit.BAR_RED, Vector2(36, 4), Vector2(112, 11)); tl.add_child(hp_bar)
+	var tl := Vitals.new(); tl.hud = self; tl.position = Vector2(4, 4); tl.size = Vector2(170, 47); tl.custom_minimum_size = tl.size; tl.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(tl); bits.append(tl); tl_box = tl
+	hp_bar = _hud_bar(UIKit.BAR_RED, Vector2(42, 6), Vector2(116, 9)); hp_bar.visible = false; tl.add_child(hp_bar)      # 1.7.0: Vitals draws the bars itself (with what a blow has just taken still showing pale); these keep the figures
 	hp_lbl = UIKit.label("", "Light"); hp_lbl.add_theme_font_size_override("font_size", 11); hp_lbl.add_theme_constant_override("outline_size", 3); hp_lbl.add_theme_color_override("font_outline_color", UIKit.NIGHT); hp_lbl.remove_theme_constant_override("shadow_offset_x")
-	hp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; hp_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; hp_lbl.position = Vector2(40, 1); hp_lbl.size = Vector2(104, 16); hp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE; tl.add_child(hp_lbl)
-	mp_bar = _hud_bar(UIKit.BAR_BLUE, Vector2(36, 17), Vector2(80, 6)); tl.add_child(mp_bar)
-	pips = Control.new(); pips.position = Vector2(118, 15); pips.size = Vector2(32, 10); pips.custom_minimum_size = pips.size; pips.draw.connect(_draw_pips); pips.mouse_filter = Control.MOUSE_FILTER_IGNORE; tl.add_child(pips)
-	fed_icon = UIKit.icon_rect("food"); fed_icon.mouse_filter = Control.MOUSE_FILTER_STOP; fed_icon.position = Vector2(33, 23); fed_icon.size = Vector2(16, 16); tl.add_child(fed_icon)      # 0.76.0: lit when you have eaten today
-	food_bar = _hud_bar(UIKit.BAR_FOOD, Vector2(50, 29), Vector2(40, 5)); food_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE; tl.add_child(food_bar)      # 0.82.0: the food bar
+	hp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; hp_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; hp_lbl.position = Vector2(47, 2); hp_lbl.size = Vector2(104, 16); hp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE; tl.add_child(hp_lbl)
+	mp_bar = _hud_bar(UIKit.BAR_BLUE, Vector2(42, 19), Vector2(80, 6)); mp_bar.visible = false; tl.add_child(mp_bar)
+	pips = Control.new(); pips.position = Vector2(132, 17); pips.size = Vector2(32, 10); pips.custom_minimum_size = pips.size; pips.draw.connect(_draw_pips); pips.mouse_filter = Control.MOUSE_FILTER_IGNORE; tl.add_child(pips)
+	fed_icon = UIKit.icon_rect("food"); fed_icon.mouse_filter = Control.MOUSE_FILTER_STOP; fed_icon.position = Vector2(42, 25); fed_icon.size = Vector2(16, 16); tl.add_child(fed_icon)      # 0.76.0: lit when you have eaten today
+	food_bar = _hud_bar(UIKit.BAR_FOOD, Vector2(60, 31), Vector2(40, 5)); food_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE; tl.add_child(food_bar)      # 0.82.0: the food bar
 	xp_bar = UIKit.bar("bar_xp", 30, 4); xp_bar.visible = false; tl.add_child(xp_bar)      # experience is the arc round the medallion (Vitals draws it); the bar is kept for anything that reads it
 	lv_lbl = UIKit.label("", "Gold"); lv_lbl.visible = false; tl.add_child(lv_lbl)
 	tl.tooltip_text = ""
-	var tr := PanelContainer.new(); tr.theme_type_variation = "Dark"; root.add_child(tr); tr.position = Vector2(480, 4); top_right = tr; bits.append(tr); tr.mouse_filter = Control.MOUSE_FILTER_PASS
+	var tr := PanelContainer.new(); tr.add_theme_stylebox_override("panel", UIKit.box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 5, 1)); root.add_child(tr); tr.position = Vector2(480, 4); top_right = tr; bits.append(tr); tr.mouse_filter = Control.MOUSE_FILTER_PASS
 	var v2 := UIKit.vbox(-3); tr.add_child(v2)
 	money = MoneyView.new(true); money.mouse_filter = Control.MOUSE_FILTER_STOP; v2.add_child(money); gold_lbl = money.shop_lbl; purse_lbl = money.purse_lbl      # 0.92.11: the shop's gold and your purse, each on its own named line
 	clock_lbl = UIKit.label("", "CaptionLight"); clock_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; v2.add_child(clock_lbl)
 	zone_lbl = UIKit.label("", "Light"); zone_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; zone_lbl.add_theme_font_size_override("font_size", 13); v2.add_child(zone_lbl)
 	var rr := UIKit.hbox(3); rr.alignment = BoxContainer.ALIGNMENT_END; v2.add_child(rr); rep_lbl = UIKit.label("", "LightWarn"); rep_lbl.add_theme_font_size_override("font_size", 12); rr.add_child(rep_lbl); rep_bar = UIKit.bar("bar_xp", 40, 4); rep_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER; rep_bar.visible = false; rr.add_child(rep_bar)      # 0.90.0: only when a goal waits to be claimed
 	rep_row = rr
+	for l in [zone_lbl, clock_lbl, rep_lbl] + money.find_children("*", "Label", true, false): l.add_theme_constant_override("outline_size", 4); l.add_theme_color_override("font_outline_color", UIKit.NIGHT)      # 1.7.0: no box: the words stand on the world, each with a dark edge
+	v2.move_child(zone_lbl, 0); zone_lbl.add_theme_font_override("font", DB.fonts["Jersey15-Regular"]); zone_lbl.add_theme_font_size_override("font_size", 15)
 	mini = Control.new(); mini.custom_minimum_size = Vector2(62, 62); mini.size = Vector2(62, 62); mini.position = Vector2(640 - 66, 4); mini.draw.connect(_draw_mini); mini.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(mini); bits.append(mini)
-	var q := PanelContainer.new(); q.theme_type_variation = "Dark"; q.custom_minimum_size = Vector2(0, 0); q.position = Vector2(4, 48); root.add_child(q); q.mouse_filter = Control.MOUSE_FILTER_STOP
+	var q := PanelContainer.new(); q.add_theme_stylebox_override("panel", UIKit.piece("hud_task", 8, 5, 14, 6, 6, 1, 13, 4)); q.custom_minimum_size = Vector2(0, 0); q.position = Vector2(4, 48); root.add_child(q); q.mouse_filter = Control.MOUSE_FILTER_STOP
 	quest_panel = q; bits.append(q)
 	var qh := UIKit.hbox(4); q.add_child(qh); var pin := Control.new(); pin.custom_minimum_size = Vector2(5, 9); pin.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; pin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pin.draw.connect(func(): pin.draw_rect(Rect2(1, 3, 3, 5), UIKit.BRASS_LO); pin.draw_rect(Rect2(2, 2, 1, 7), UIKit.BRASS); pin.draw_rect(Rect2(1, 4, 3, 2), UIKit.BRASS); pin.draw_rect(Rect2(2, 4, 1, 1), UIKit.BRASS_HI)); qh.add_child(pin)
-	quest_t = UIKit.label("", "Light", true); quest_t.add_theme_font_size_override("font_size", 13); quest_t.custom_minimum_size.x = 128; quest_t.size = Vector2(128, 0); qh.add_child(quest_t); quest_d = UIKit.label("", "CaptionLight", true); quest_d.visible = false      # the task, in a few words, always there at the left; the long version is in the journal and in this line's tooltip
-	var dock := CenterContainer.new(); dock.position = Vector2(0, 328); dock.size = Vector2(640, 30); dock.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(dock); bits.append(dock); dock_box = dock
-	var belt := PanelContainer.new(); belt.add_theme_stylebox_override("panel", UIKit.glass_box(5, 3)); belt.mouse_filter = Control.MOUSE_FILTER_IGNORE; dock.add_child(belt); var belt_row := UIKit.hbox(5); belt_row.mouse_filter = Control.MOUSE_FILTER_IGNORE; belt.add_child(belt_row)
+	pin.custom_minimum_size = Vector2(9, 9); pin.draw.connect(func(): pin.draw_texture(UIKit.kit("pin_red"), Vector2(-1, 4))); qh.add_child(pin)
+	quest_t = UIKit.label("", "Strong", true); quest_t.add_theme_font_size_override("font_size", 13); quest_t.add_theme_constant_override("line_spacing", -4); quest_t.custom_minimum_size.x = 112; quest_t.size = Vector2(112, 0); qh.add_child(quest_t); quest_d = UIKit.label("", "CaptionLight", true); quest_d.visible = false      # the task, in a few words, always there at the left; the long version is in the journal and in this line's tooltip
+	var dock := CenterContainer.new(); dock.position = Vector2(0, 326); dock.size = Vector2(640, 32); dock.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(dock); bits.append(dock); dock_box = dock
+	var belt := PanelContainer.new(); belt.add_theme_stylebox_override("panel", UIKit.piece("hud_belt", 12, 6, 12, 6, 11, 2, 11, 3, true)); belt.mouse_filter = Control.MOUSE_FILTER_IGNORE; dock.add_child(belt); var belt_row := UIKit.hbox(5); belt_row.mouse_filter = Control.MOUSE_FILTER_IGNORE; belt.add_child(belt_row)
 	var hb := UIKit.hbox(5); belt_row.add_child(hb)
 	for s in [["weapon", "sword", G.key_name("swap")], ["potion", "potion", G.key_name("potion")], ["essence", "essence", ""]]:
-		var cell := Control.new(); cell.custom_minimum_size = Vector2(22, 22); cell.mouse_filter = Control.MOUSE_FILTER_STOP; hb.add_child(cell)
-		var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UIKit.sunk_box(UIKit.WOOD_LO, UIKit.NIGHT, 2, 2)); p.size = Vector2(22, 22); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; cell.add_child(p)
-		var ic := UIKit.icon_rect(s[1]); ic.position = Vector2(3, 3); ic.size = Vector2(16, 16); cell.add_child(ic)
+		var cell := Control.new(); cell.custom_minimum_size = Vector2(24, 24); cell.mouse_filter = Control.MOUSE_FILTER_STOP; hb.add_child(cell)
+		var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UIKit.piece("hud_pouch", 4, 4, 4, 4, 0, 0, 0, 0)); p.size = Vector2(24, 24); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; cell.add_child(p)
+		var ic := UIKit.icon_rect(s[1]); cell.add_child(ic); ic.position = Vector2(4, 4); ic.size = Vector2(16, 16)
 		var n := UIKit.label("", "Light"); n.add_theme_font_size_override("font_size", 11); n.add_theme_constant_override("outline_size", 3); n.add_theme_color_override("font_outline_color", UIKit.NIGHT); n.remove_theme_constant_override("shadow_offset_x")
-		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; n.position = Vector2(-10, 10); n.size = Vector2(31, 13); n.mouse_filter = Control.MOUSE_FILTER_IGNORE; cell.add_child(n)
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; n.position = Vector2(-8, 11); n.size = Vector2(31, 13); n.mouse_filter = Control.MOUSE_FILTER_IGNORE; cell.add_child(n)
 		if String(s[2]) != "": var kc := GameWindow.keycap(String(s[2]).left(1)); kc.position = Vector2(-3, -5); kc.mouse_filter = Control.MOUSE_FILTER_IGNORE; cell.add_child(kc)
 		cell.tooltip_text = {"weapon": "Weapon  (%s to swap)" % G.key_name("swap"), "potion": "Potions  (%s to drink)" % G.key_name("potion"), "essence": "Sealed essence you carry"}[s[0]]
 		slots[s[0]] = [ic, n, s[2]]
-	var bsep := ColorRect.new(); bsep.color = UIKit.WOOD_HI; bsep.custom_minimum_size = Vector2(1, 18); bsep.size_flags_vertical = Control.SIZE_SHRINK_CENTER; belt_row.add_child(bsep)
+	var bsep := ColorRect.new(); bsep.color = Color("411907"); bsep.custom_minimum_size = Vector2(1, 18); bsep.size_flags_vertical = Control.SIZE_SHRINK_CENTER; belt_row.add_child(bsep)
 	var sb := UIKit.hbox(3); belt_row.add_child(sb)                      # the ability bar, beside the belt
 	for i in G.BAR:
-		var ic := SkillIcon.new().setup("", 22); ic.key = str(i + 1); ic.mouse_filter = Control.MOUSE_FILTER_STOP; sb.add_child(ic); skill_icons.append(ic)
+		var ic := SkillIcon.new().setup("", 24); ic.key = str(i + 1); ic.mouse_filter = Control.MOUSE_FILTER_STOP; sb.add_child(ic); skill_icons.append(ic)
 	var pdock := CenterContainer.new(); pdock.position = Vector2(0, 306); pdock.size = Vector2(640, 20); pdock.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(pdock); pdock_box = pdock
 	var prow := PanelContainer.new(); prow.add_theme_stylebox_override("panel", UIKit.glass_box(4, 2)); prow.mouse_filter = Control.MOUSE_FILTER_IGNORE; pdock.add_child(prow); prompt_row = prow
 	var ph := UIKit.hbox(4); ph.mouse_filter = Control.MOUSE_FILTER_IGNORE; prow.add_child(ph)
@@ -115,10 +126,11 @@ func _ready() -> void:
 	death = UIKit.label("You were knocked out", "TitleLight"); death.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; death.size = Vector2(640, 24); death.position = Vector2(0, 150); death.visible = false; root.add_child(death)
 	boss_box = UIKit.vbox(-1); boss_box.position = Vector2(195, 4); boss_box.visible = false; root.add_child(boss_box)
 	boss_lbl = UIKit.label("", "TitleLight"); boss_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; boss_lbl.custom_minimum_size.x = 250; boss_lbl.add_theme_constant_override("outline_size", 4); boss_lbl.add_theme_color_override("font_outline_color", UIKit.NIGHT); boss_box.add_child(boss_lbl)
-	var bframe := PanelContainer.new(); bframe.add_theme_stylebox_override("panel", UIKit.leather_box(Color("2b1d14"), 2, 2, false)); bframe.mouse_filter = Control.MOUSE_FILTER_IGNORE; boss_box.add_child(bframe)      # 0.90.0: the bar in a frame of its own
+	var bframe := PanelContainer.new(); bframe.add_theme_stylebox_override("panel", UIKit.piece("hud_boss", 18, 5, 18, 5, 12, 4, 12, 4)); bframe.mouse_filter = Control.MOUSE_FILTER_IGNORE; boss_box.add_child(bframe)      # 0.90.0: the bar in a frame of its own
 	boss_bar = _hud_bar(UIKit.BAR_RED, Vector2.ZERO, Vector2(246, 9)); bframe.add_child(boss_bar)
 	for fr in [0.33, 0.66]:                                             # where it is roused, and where it is enraged
 		var nt := ColorRect.new(); nt.color = UIKit.NIGHT; nt.size = Vector2(1, 9); nt.position = Vector2(roundf(246.0 * fr), 0); nt.mouse_filter = Control.MOUSE_FILTER_IGNORE; boss_bar.add_child(nt)
+	treasure = Treasure.new(); root.add_child(treasure)
 	holder = CenterContainer.new(); holder.set_anchors_preset(Control.PRESET_FULL_RECT); holder.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(holder)
 	tip_box = PanelContainer.new(); tip_box.theme_type_variation = "Dark"; tip_box.mouse_filter = Control.MOUSE_FILTER_STOP; tip_box.visible = false; root.add_child(tip_box)
 	tip_box.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND; tip_box.tooltip_text = "Click or press X to close. Tips are kept in Goals, Story."
@@ -137,9 +149,9 @@ func _lay() -> void:
 	var k := G.ui_scale(); ui_k = k; var sc := Vector2(k, k)
 	for c in [tl_box, top_right, mini, quest_panel, dock_box, pdock_box, feed_box, status_lbl, hint, toasts, boss_box, tip_box]: c.scale = sc
 	toasts.position = Vector2(636.0 - 200.0 * k, 4.0 + 70.0 * k); mini.position = Vector2(636.0 - 62.0 * k, 4.0); _lay_right()
-	quest_panel.position = Vector2(4, 4.0 + 43.0 * k)
+	quest_panel.position = Vector2(4, 4.0 + 50.0 * k)
 	status_lbl.position = Vector2(4.0 + 6.0 * k, 4.0 + 40.0 * k)
-	dock_box.pivot_offset = Vector2(320, 30); dock_box.position.y = 328.0
+	dock_box.pivot_offset = Vector2(320, 32); dock_box.position.y = 326.0
 	pdock_box.pivot_offset = Vector2(320, 20); pdock_box.position.y = 336.0 - 34.0 * k
 	feed_box.pivot_offset = Vector2(0, 64); feed_box.position.y = 294.0 - 58.0 * k
 	hint.pivot_offset = Vector2(200, 0); hint.position.y = 4.0 + 44.0 * k
@@ -377,7 +389,7 @@ func _process(dt: float) -> void:
 	lv_lbl.text = str(int(G.state.player.level)); xp_bar.value = float(G.state.player.xp) / G.xp_need(int(G.state.player.level))
 	fed_icon.modulate = Color(1, 1, 1, 1.0 if G.player_fed() else 0.28); food_bar.value = G.full() / 100.0
 	var dish_h := String(G.state.player.get("dish", "")); fed_icon.tooltip_text = ("Food bar %d%% full: +%d health, %d%% faster%s." % [int(G.full()), int(DB.FED.hp), int(DB.FED.speed), ("; " + DB.ITEMS[dish_h][0] + ": " + DB.stat_short(DB.MEALS[dish_h].buff)) if DB.MEALS.has(dish_h) and not (DB.MEALS[dish_h].buff as Dictionary).is_empty() else ""]) if G.player_fed() else "Your food bar is empty. Eat a meal from your Bag."
-	money.refresh(); clock_lbl.text = "Day %d  ·  %s" % [G.state.day, G.clock_text()]; clock_lbl.add_theme_color_override("font_color", Color("fc8a7c") if not G.shop_hours() else (Color("fec665") if G.hour() >= DB.SHOP_CLOSE - 1.0 else UIKit.DIM))      # amber in the last hour, red once the day is over
+	money.shop_lbl.get_parent().visible = world.in_shop() or money.t_shop > 0.0; money.refresh(); clock_lbl.text = "Day %d  ·  %s" % [G.state.day, G.clock_text()]; clock_lbl.add_theme_color_override("font_color", Color("fc8a7c") if not G.shop_hours() else (Color("fec665") if G.hour() >= DB.SHOP_CLOSE - 1.0 else UIKit.DIM))      # amber in the last hour, red once the day is over
 	var zl: int = world.level_at(p.position); zone_lbl.text = ("%s  Lv %d" % [world.zone_name(p.position), zl]) if zl > 0 else String(world.zone_name(p.position))      # indoors there is no danger to rate
 	var bs = world.boss; boss_box.visible = bs != null and is_instance_valid(bs) and bs.state != Creature.S_DEAD and bs.position.distance_to(p.position) < 420.0
 	if boss_box.visible:
@@ -407,7 +419,7 @@ func _process(dt: float) -> void:
 	if task_t <= 0.0:                                                  # the line follows you: underground it is the dungeon's own task, back outside it is the journal's again
 		task_t = 0.5
 		if world != null and int(G.state.journal) < DB.JOURNAL.size() and quest_t.text != _task_text(): quest_t.text = _task_text(); quest_show = 3.0; quest_panel.reset_size()
-	quest_show -= dt; quest_panel.self_modulate.a = 0.45; quest_t.modulate = Color(1.3, 1.2, 0.8) if quest_show > 0.0 and fmod(quest_show, 0.6) > 0.3 else Color.WHITE
+	quest_show -= dt; quest_panel.self_modulate = Color(1.0, 0.86, 0.62) if quest_show > 0.0 and fmod(quest_show, 0.6) > 0.3 else Color.WHITE
 	quest_panel.tooltip_text = quest_d.text
 	news_gap -= dt
 	if not news_queue.is_empty() and news_gap <= 0.0 and toasts.get_child_count() == 0 and window == null:
@@ -422,7 +434,7 @@ func _process(dt: float) -> void:
 	# 0.90.0: in the shop or a house, at full health and out of a fight, the vitals and the action bar step back; anything happening brings them up
 	var quiet: bool = (world.in_shop() or world.in_house() != "") and p.hp >= G.max_hp() - 0.5 and not boss_box.visible
 	calm = move_toward(calm, 0.55 if quiet else 1.0, dt * 2.5); tl_box.modulate.a = calm; dock_box.modulate.a = lerpf(0.7, 1.0, (calm - 0.55) / 0.45)
-	tl_box.queue_redraw()
+	(tl_box as Vitals).step(dt); tl_box.queue_redraw()
 	death.visible = p.dead
 	G.set_meta("aim", not blocking())
 	# one tip at a time, at the top of the screen, and it stays: fourteen seconds, or until the next one is waiting.
@@ -460,7 +472,7 @@ func _process(dt: float) -> void:
 		for e2 in st:
 			var cell := PanelContainer.new(); cell.add_theme_stylebox_override("panel", UIKit.glass_box(1, 1)); cell.tooltip_text = String(e2[1]); cell.mouse_filter = Control.MOUSE_FILTER_STOP
 			var ic2 := UIKit.icon_rect(String(e2[0])); cell.add_child(ic2); status_box.add_child(cell)
-	status_lbl.text = ""; status_box.position = Vector2(4.0 + 158.0 * ui_k, 4.0 + 4.0 * ui_k); status_box.scale = Vector2(ui_k, ui_k)
+	status_lbl.text = ""; status_box.position = Vector2(4.0 + 176.0 * ui_k, 4.0 + 4.0 * ui_k); status_box.scale = Vector2(ui_k, ui_k)
 	sky.visible = not under and not shop and (world.weather != "clear" or (world.atmos != null and not world.atmos.haze().is_empty()))      # 1.1.3: a zone's own haze lies over it in any weather
 	if sky.visible and not get_tree().paused:
 		var w: String = world.weather; var fall := Vector2(-90, 420) if w == "rain" else (Vector2(-18, 46) if w in ["snow", "ash"] else (Vector2(120, 14) if w == "dust" else (Vector2(-30, 26) if w == "leaves" else Vector2(6, -12))))
@@ -679,6 +691,8 @@ func _mini_you() -> void:
 	if ar != null: mini.draw_texture(ar, Vector2(26, 26))
 	var rim: AtlasTexture = UIKit.sprite("hud", "mini_rim")
 	if rim != null: mini.draw_texture(rim, Vector2(0, -4))
+	var h := G.hour(); var day := h >= 6.0 and h < 20.0; var a := (h / 24.0) * TAU + PI / 2.0; var o := (Vector2(31, 31) + Vector2(cos(a), sin(a)) * 29.0).round()      # 1.7.0: the time of day: the sun or the moon on the rim, at the top at noon and at the foot at midnight
+	mini.draw_circle(o, 5.0, Color("201109")); mini.draw_circle(o, 4.0, Color("fec665") if day else Color("a8c0ff")); mini.draw_circle(o + (Vector2(-1, -1) if day else Vector2(1.5, -1)), 1.6 if day else 2.4, Color("fff6d8") if day else Color("232750"))
 
 var mini_tex: ImageTexture
 var mini_dtex: ImageTexture; var mini_dms := 0      # 0.90.0: underground, the round window on the chart
@@ -708,9 +722,9 @@ func toast(text: String, icon := "star") -> void:
 	for c in toasts.get_children():                                    # the same thing twice is said once
 		if c.has_meta("text") and String(c.get_meta("text")) == text and not c.is_queued_for_deletion(): return
 	if toasts.get_child_count() >= 2: toasts.get_child(0).queue_free()
-	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UIKit.glass_box(6, 3)); p.mouse_filter = Control.MOUSE_FILTER_STOP; p.set_meta("text", text)
+	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UIKit.piece("hud_notice", 7, 4, 6, 6, 9, 2, 6, 5)); p.mouse_filter = Control.MOUSE_FILTER_STOP; p.set_meta("text", text)
 	p.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND; p.gui_input.connect(func(ev): if ev is InputEventMouseButton and ev.pressed: p.queue_free())
-	var h := UIKit.hbox(5); p.add_child(h); var ic := UIKit.icon_rect(icon); ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; h.add_child(ic); var l := UIKit.label(text, "Light", true); l.add_theme_font_size_override("font_size", 13); l.custom_minimum_size.x = 168; h.add_child(l)
+	var h := UIKit.hbox(5); p.add_child(h); var ic := UIKit.icon_rect(icon); ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; h.add_child(ic); var l := UIKit.label(text, "", true); l.add_theme_font_size_override("font_size", 13); l.add_theme_constant_override("line_spacing", -3); l.custom_minimum_size.x = 164; h.add_child(l)
 	toasts.add_child(p); p.modulate.a = 0.0; p.create_tween().tween_property(p, "modulate:a", 1.0, 0.15)      # it fades up
 	var tw := p.create_tween(); tw.tween_interval(2.0 + text.length() * 0.03); tw.tween_property(p, "modulate:a", 0.0, 0.5); tw.tween_callback(p.queue_free)      # long enough to read: longer lines stay longer
 
@@ -726,32 +740,58 @@ class Vitals extends Control:
 	## pixels), in palette steps: a dark rim, the brass ring lit on its upper left, gold where the level's experience has reached, a dark line,
 	## and the walnut disc. It is made again only when the arc moves on by a step.
 	var hud
-	static var _medals := {}
-	static func medal(q: int) -> ImageTexture:
-		if _medals.has(q): return _medals[q]
-		var im := Image.create(31, 31, false, Image.FORMAT_RGBA8); var xp := q / 96.0
-		for y in 31:
-			for x in 31:
-				var dx := x + 0.5 - 15.5; var dy := y + 0.5 - 15.5; var d := sqrt(dx * dx + dy * dy); var lit := dx + dy < 0.0; var c := Color(0, 0, 0, 0)
-				if d > 15.6: continue
-				elif d > 14.5: c = Color("201109")
-				elif d > 11.4:
-					var t := fposmod(atan2(dx, -dy) / TAU, 1.0)
-					if t <= xp and xp > 0.0: c = (Color("fee0b8") if d > 13.4 else Color("fec665")) if lit else (Color("e6b832") if d > 12.4 else Color("c08f1d"))
-					else: c = (Color("a57018") if d > 13.4 else Color("825106")) if lit else (Color("825106") if d > 12.4 else Color("603604"))
-				elif d > 10.4: c = Color("201109")
-				elif d > 9.3 and lit: c = Color("6a4630")
-				elif d > 9.3: c = Color("2d1b12")
-				else: c = Color("4b2a1b") if (lit and d > 7.0) else Color("3b281c")
+	var hp_s := -1.0         # the bar as it is drawn: it runs to the figure, and what a blow took stays pale behind it for a moment
+	var hp_g := -1.0
+	var mp_s := -1.0
+	var hold := 0.0
+	func step(dt: float) -> void:
+		var h: float = hud.hp_bar.value; var m: float = hud.mp_bar.value
+		if hp_s < 0.0: hp_s = h; hp_g = h; mp_s = m
+		if h < hp_s - 0.004: hold = 0.45
+		hp_s = move_toward(hp_s, h, dt * 3.0); mp_s = move_toward(mp_s, m, dt * 3.0); hold -= dt
+		if hold <= 0.0: hp_g = move_toward(hp_g, hp_s, dt * 0.8)
+		hp_g = maxf(hp_g, hp_s)
+	static var _faces := {}
+	static func face() -> ImageTexture:
+		## 1.7.0: you, as you look now, helm and all, in a round window: your own figure's head at twice its size.
+		var look: Dictionary = G.state.player.get("look", {}); var worn := [0, 0, 0]; var i := 0
+		for slot in ["body", "head", "feet"]:
+			var gid := G.worn(slot); var tr := int(gid.split("_")[1]) if gid != "" else 0
+			if tr >= 100 and not Looks.zone_art(["body", "helm", "boots"][i], tr, Looks.fix(look)): tr = DB.gear_art(tr)
+			worn[i] = tr; i += 1
+		var k := str(look) + str(worn)
+		if _faces.has(k): return _faces[k]
+		var src: Image = Looks.baked(look, worn).get_image().get_region(Rect2i(0, 40, 32, 40)); var top := 0
+		while top < 30 and src.get_region(Rect2i(8, top, 16, 1)).is_invisible(): top += 1
+		var im := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+		for y in 32:
+			for x in 32:
+				var d := Vector2(x - 15.5, y - 15.5).length()
+				if d > 16.2: continue
+				var c := Color("3a8a8c") if d < 12.0 or (x + y) % 2 == 0 else Color("146169"); var q := src.get_pixel(clampi(8 + x / 2, 0, 31), clampi(top - 1 + y / 2, 0, 39))
+				if q.a > 0.5: c = q
 				im.set_pixel(x, y, c)
-		_medals[q] = ImageTexture.create_from_image(im); return _medals[q]
+		if _faces.size() > 24: _faces.clear()
+		_faces[k] = ImageTexture.create_from_image(im); return _faces[k]
+	func _fill(at: Vector2, w: float, h: int, v: float, cols: Array) -> void:
+		## A bar cut to a point, lit along its top.
+		var n := int(roundf(w * clampf(v, 0.0, 1.0)))
+		if n <= 0: return
+		for y in h:
+			var inset := absi(y - h / 2); var len := mini(n, int(w) - inset)
+			if len > 0: draw_rect(Rect2(at.x, at.y + y, len, 1), cols[2] if y == 0 else (cols[0] if y == h - 1 else cols[1]))
+		if v < 0.995 and v > 0.02: draw_rect(Rect2(at.x + mini(n, int(w) - h / 2) - 1, at.y + 1, 1, h - 2), cols[3])
 	func _draw() -> void:
-		var gb := UIKit.glass_box(0, 0); draw_style_box(gb, Rect2(18, 0, size.x - 18, 39))
-		var c := Vector2(15, 15); var xp: float = clampf(float(G.state.player.xp) / float(maxi(1, G.xp_need(int(G.state.player.level)))), 0.0, 1.0)
-		draw_texture(medal(int(floorf(xp * 96.0))), Vector2.ZERO)
-		var f: Font = DB.fonts["Jersey15-Regular"]; var lv := str(int(G.state.player.level)); var fs := 20 if lv.length() < 3 else 14
-		var w: float = f.get_string_size(lv, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		draw_string_outline(f, Vector2(roundf(c.x - w / 2.0 + 0.5), c.y + 7), lv, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 2, UIKit.NIGHT); draw_string(f, Vector2(roundf(c.x - w / 2.0 + 0.5), c.y + 7), lv, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UIKit.BRASS_HI)
+		draw_texture(UIKit.kit("hud_hp"), Vector2(38, 4)); draw_texture(UIKit.kit("hud_mp"), Vector2(38, 18))
+		if hp_g > hp_s: _fill(Vector2(38, 6), 120.0, 9, hp_g, [Color("e0b0a0"), Color("fbd9c4"), Color("ffffff"), Color("ffffff")])
+		_fill(Vector2(38, 6), 120.0, 9, hp_s, [Color("8b0a2b"), Color("c32d3f"), Color("ff5a5a"), Color("feb0a0")] if hp_s > 0.25 or fmod(Time.get_ticks_msec() / 1000.0, 0.7) < 0.4 else [Color("c32d3f"), Color("ff5a5a"), Color("fc8a7c"), Color("ffffff")])
+		_fill(Vector2(38, 20), 89.0, 5, mp_s, [Color("224890"), Color("3b73c4"), Color("5aa6ff"), Color("b0d8fd")])
+		draw_texture(face(), Vector2(5, 5)); draw_texture(UIKit.kit("hud_medal"), Vector2.ZERO)
+		var xp: float = clampf(float(G.state.player.xp) / float(maxi(1, G.xp_need(int(G.state.player.level)))), 0.0, 1.0); var steps := int(xp * 72.0)      # experience: gold running round the ring from the top
+		for i in steps:
+			var a := i / 72.0 * TAU - PI / 2.0; var v := Vector2(20.5, 20.5) + Vector2(cos(a), sin(a)) * 18.0
+			if v.y < 33.0 or v.x < 11.0 or v.x > 30.0: draw_rect(Rect2(v.floor(), Vector2(2, 2)), Color("fec665") if (cos(a) + sin(a)) < 0.3 else Color("e6b832"))
+		var f: Font = DB.fonts["Jersey15-Regular"]; var lv := str(int(G.state.player.level)); draw_string(f, Vector2(11, 43), lv, HORIZONTAL_ALIGNMENT_CENTER, 20, 12, UIKit.BRASS_HI)
 	func _get_tooltip(at: Vector2) -> String:
-		if at.distance_to(Vector2(15, 15)) < 16.0: return "Level %d  ·  %d of %d experience" % [int(G.state.player.level), int(G.state.player.xp), G.xp_need(int(G.state.player.level))]
+		if at.distance_to(Vector2(21, 21)) < 21.0: return "Level %d  ·  %d of %d experience" % [int(G.state.player.level), int(G.state.player.xp), G.xp_need(int(G.state.player.level))]
 		return ""

@@ -12,6 +12,8 @@ var temper_w := ""
 
 var shop := ""            # set when this is one of the city's shops, not a fixture of your own
 
+const SHOP_CLOTH := {"smith": "navy", "outfit": "purple", "market": "red", "tavern": "red", "arena": "purple"}
+func cover() -> String: return String(SHOP_CLOTH.get(shop, "teal")) if shop != "" else ("green" if ShopNav.TABS.has(hall_tab) and String(b.get("type", "")) == "town_hall" else "brown")      # the shop's own book is green, its stations leather, and every other shop has its own cloth
 func _init(h, building: Dictionary) -> void:
 	watch_sales = true                                              # 0.88.0: the bin, the counter and the shop pages show what sells
 	hud = h; b = building
@@ -443,6 +445,8 @@ func _hall_today(r: VBoxContainer) -> void:
 	## Today: the door, what needs you, and the day's figures.
 	var town = hud.world.town; var open: bool = G.state.get("shop_open", false); var night: bool = not G.shop_hours(); var rk := G.rep_rank(); var span := G.rep_span()
 	var hp := UIKit.hero(8); r.add_child(hp[0])
+	var sg := TextureButton.new(); sg.texture_normal = UIKit.kit("sign_open" if open and not night else "sign_closed"); sg.custom_minimum_size = Vector2(74, 46); sg.focus_mode = Control.FOCUS_NONE; sg.disabled = night; sg.tooltip_text = "The sign on the door. Click to turn it." if not night else "Closed for the night."; sg.pressed.connect(func(): town.flip_sign()); hp[1].add_child(sg); UIKit.juice(sg)      # 1.7.0: the sign itself
+	var sgl := UIKit.label("Open" if open and not night else "Closed", "LightStrong"); sgl.add_theme_font_size_override("font_size", 17); sgl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; sgl.mouse_filter = Control.MOUSE_FILTER_IGNORE; sg.add_child(sgl); sgl.position = Vector2(4, 19); sgl.size = Vector2(66, 20)
 	var stt := UIKit.status(("Closed until %s" % G.clock_text(DB.DAY_START)) if night else ("Open until %s" % G.clock_text(DB.SHOP_CLOSE) if open else "Closed"), "warn" if night else ("good" if open else "off")); stt.custom_minimum_size.x = 132; stt.size_flags_vertical = Control.SIZE_SHRINK_CENTER; hp[1].add_child(stt)
 	var sb := UIKit.button("Go to bed" if night else ("Close the shop" if open else "Open the shop"), func():
 		if night: var ww = hud.world; hud.close_window(false); ww.go_to_bed(false)

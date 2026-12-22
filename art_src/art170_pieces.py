@@ -58,14 +58,14 @@ def brass(state):
         return C('gold', 3 + k) if state != 'pressed' else C('gold', 2)
     return paint(w, h, ins, col)
 def stitched(r, b, state, thread, lip):
-    """An ordinary key: a strap of leather with a running stitch along its head and foot, rounded ends, and a thickness it sinks onto."""
+    """An ordinary key: a strap of leather stitched down at both ends (clear of the words on it), rounded ends, and a thickness it sinks onto."""
     w, h = 18, 18; k = 1 if state == 'hover' else 0; pr = state == 'pressed'; ins = shape(w, h, 2)
     def col(x, y):
         d = min(x, y, w - 1 - x, h - 1 - y)
         if d == 0 or min(x, w - 1 - x) + min(y, h - 1 - y) == 2: return INK
         if not pr and y >= h - 3: return C(r, lip) if y == h - 2 else C(r, max(0, b - 1))
         if y == 1: return C(r, b + 2 + k) if not pr else C(r, max(0, b - 1))
-        if y in (3, h - 5 if not pr else h - 4) and 3 <= x < w - 3 and (x - 3) % 4 < 2: return thread
+        if x in (3, w - 4) and 3 <= y < h - 4 and (y - 3) % 4 < 2: return thread
         if x == 1: return C(r, b + 1 + k)
         return C(r, b + k)
     return paint(w, h, ins, col)
@@ -253,6 +253,62 @@ def index(on):
     """An index card sticking out of the album's side, 40 x 20 (nine-slice 6)."""
     im = new(w=40, h=20); q = ImageDraw.Draw(im); q.polygon([(3, 0), (39, 0), (39, 19), (3, 19), (0, 16), (0, 3)], fill=INK); q.polygon([(4, 1), (39, 1), (39, 18), (4, 18), (1, 15), (1, 4)], fill=C('ui_paper', 3 if on else 1)); q.line([(4, 1), (39, 1)], fill=C('ui_paper', 4 if on else 2)); q.line([(4, 18), (39, 18)], fill=C('ui_paper', 1 if on else 0)); return im
 P['index_on'] = index(True); P['index_off'] = index(False)
+
+
+# ---- the heads-up display
+def track(w, h, tip):
+    """The dark channel a bar runs in, cut to a point at its far end, with a brass edge under it."""
+    im = new(w=w, h=h); q = ImageDraw.Draw(im); m = h // 2; pts = [(0, 0), (w - 1 - tip, 0), (w - 1, m), (w - 1 - tip, h - 1), (0, h - 1)]
+    q.polygon(pts, fill=C('ink', 0), outline=INK); q.polygon([(0, 1), (w - 2 - tip, 1), (w - 3, m), (w - 2 - tip, h - 2), (0, h - 2)], fill=C('ui_walnut', 0)); q.line([(0, 1), (w - 2 - tip, 1)], fill=C('ink', 1)); return im
+P['hud_hp'] = track(124, 13, 6); P['hud_mp'] = track(92, 9, 4)
+def medal():
+    """The brass ring round your portrait, 42 x 42, with the plate your level is stamped on under it."""
+    im = new(w=42, h=46); px = im.load()
+    for y in range(42):
+        for x in range(42):
+            dx, dy = x - 20.5, y - 20.5; d = math.hypot(dx, dy); lit = dx + dy < 0
+            if d > 20.9 or d < 15.2: continue
+            if d > 19.9 or d < 16.1: c = INK
+            elif d > 19: c = C('brass', 5) if lit else C('brass', 1)
+            elif d > 17: c = C('brass', 3) if lit else C('brass', 2)
+            else: c = C('brass', 1) if lit else C('brass', 4)
+            px[x, y] = c
+    q = ImageDraw.Draw(im); q.polygon([(11, 32), (30, 32), (30, 41), (26, 45), (15, 45), (11, 41)], fill=C('brass', 2), outline=INK); q.polygon([(13, 34), (28, 34), (28, 40), (25, 43), (16, 43), (13, 40)], fill=C('ui_walnut', 0)); q.line([(12, 33), (29, 33)], fill=C('gold', 5)); return im
+P['hud_medal'] = medal()
+def taskslip():
+    """What to do next: a slip of paper with a pointed end, 40 x 22 (nine-slice 8, 5, 14, 5)."""
+    im = new(w=40, h=22); q = ImageDraw.Draw(im); q.polygon([(2, 3), (29, 3), (39, 12), (29, 21), (2, 21)], fill=(16, 8, 20, 90)); q.polygon([(0, 0), (28, 0), (38, 10), (28, 19), (0, 19)], fill=C('ui_paper', 2), outline=INK); q.line([(1, 1), (27, 1)], fill=C('ui_paper', 4)); q.line([(1, 18), (27, 18)], fill=C('ui_paper', 0)); return im
+P['hud_task'] = taskslip()
+def belt():
+    """Your belt: thick leather with a stitched edge, 36 x 30 (nine-slice 12, 6, 12, 6, tiled)."""
+    im = new(w=36, h=30); q = ImageDraw.Draw(im); q.rounded_rectangle([0, 0, 35, 29], 4, fill=INK); q.rounded_rectangle([1, 1, 34, 27], 3, fill=C('leather', 1)); q.line([(4, 1), (31, 1)], fill=C('leather', 3)); q.line([(4, 28), (31, 28)], fill=C('leather', 0))
+    for x in range(12, 24, 4): rect(im, x, 3, 2, 1, C('straw', 2)); rect(im, x, 25, 2, 1, C('straw', 2))
+    for x in (5, 29): rect(im, x, 13, 2, 3, C('brass', 4)); rect(im, x, 13, 1, 1, C('gold', 5)); rect(im, x, 16, 2, 1, C('brass', 0))
+    return im
+P['hud_belt'] = belt()
+def pouch(on):
+    """A loop on the belt that holds one thing, 24 x 24 (nine-slice 4)."""
+    im = new(w=24, h=24); q = ImageDraw.Draw(im); q.rounded_rectangle([0, 0, 23, 23], 2, fill=INK); q.rounded_rectangle([1, 1, 22, 22], 1, fill=C('brass', 3 if on else 2)); q.line([(2, 1), (21, 1)], fill=C('brass', 5 if on else 4)); q.line([(1, 2), (1, 21)], fill=C('brass', 4)); q.line([(2, 22), (21, 22)], fill=C('brass', 0)); rect(im, 3, 3, 18, 18, INK); rect(im, 4, 4, 16, 16, C('ui_walnut', 0)); rect(im, 4, 4, 16, 1, INK); return im
+P['hud_pouch'] = pouch(False); P['hud_pouch_on'] = pouch(True)
+def bossbar():
+    """The frame of a boss's health: dark iron with a brass claw at each end, 60 x 17 (nine-slice 18, 5, 18, 5)."""
+    im = new(w=60, h=17); q = ImageDraw.Draw(im); rect(im, 9, 2, 42, 13, INK); rect(im, 10, 3, 40, 11, C('brass', 2)); rect(im, 10, 3, 40, 1, C('brass', 5)); rect(im, 10, 13, 40, 1, C('brass', 0)); rect(im, 11, 5, 38, 7, INK)
+    for f in (0, 1):
+        g = lambda pts: [(59 - x, y) for x, y in pts] if f else pts
+        q.polygon(g([(0, 8), (10, 0), (14, 0), (11, 8), (14, 16), (10, 16)]), fill=C('brass', 3), outline=INK); q.line(g([(2, 8), (10, 1)]), fill=C('brass', 5)); q.polygon(g([(5, 8), (8, 5), (11, 8), (8, 11)]), fill=C('cloth_red', 2), outline=INK); im.putpixel(g([(8, 7)])[0], C('cloth_red', 4))
+    return im
+P['hud_boss'] = bossbar()
+def notice():
+    """A notice: a paper slip with a red thread down its side and its shadow under it, 24 x 22 (nine-slice 7, 4, 6, 6)."""
+    im = new(w=24, h=22); rect(im, 2, 3, 22, 19, (16, 8, 20, 90)); rect(im, 0, 0, 22, 19, INK); rect(im, 1, 1, 20, 17, C('ui_paper', 2)); rect(im, 1, 1, 20, 1, C('ui_paper', 4)); rect(im, 1, 17, 20, 1, C('ui_paper', 0)); rect(im, 1, 1, 3, 17, C('cloth_red', 2)); rect(im, 1, 1, 1, 17, C('cloth_red', 3)); return im
+P['hud_notice'] = notice()
+def shopsign(on):
+    """The sign on the shop's door, hung on a cord, 74 x 46."""
+    im = new(w=74, h=46); q = ImageDraw.Draw(im); q.line([(36, 1), (12, 15)], fill=INK, width=3); q.line([(37, 1), (61, 15)], fill=INK, width=3); q.line([(36, 1), (12, 15)], fill=C('straw', 3)); q.line([(37, 1), (61, 15)], fill=C('straw', 3)); rect(im, 34, 0, 6, 4, INK); rect(im, 35, 0, 4, 3, C('brass', 4))
+    r = 'cloth_green' if on else 'cloth_red'; q.rounded_rectangle([0, 14, 73, 45], 4, fill=INK); q.rounded_rectangle([1, 15, 72, 44], 3, fill=C('wood', 3)); q.line([(4, 15), (69, 15)], fill=C('wood', 5)); q.rounded_rectangle([4, 18, 69, 41], 2, fill=INK); q.rounded_rectangle([5, 19, 68, 40], 1, fill=C(r, 1)); q.line([(6, 19), (67, 19)], fill=C(r, 0)); q.rectangle([7, 21, 66, 38], outline=C('gold', 3))
+    for x in (12, 61): rect(im, x - 1, 15, 3, 3, C('brass', 4)); im.putpixel((x, 16), INK)
+    return im
+P['sign_open'] = shopsign(True); P['sign_closed'] = shopsign(False)
 
 
 def main():

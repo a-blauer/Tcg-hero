@@ -9,6 +9,7 @@ const BH := 214.0
 var board: Control
 var slot_rects := {}                 # "round:place" -> where that name is drawn on the board (for the tests)
 
+func cover() -> String: return "purple"
 func _init(h) -> void:
 	hud = h; frame("Tournaments", 612, 0); rebuild()
 

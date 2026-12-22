@@ -349,6 +349,16 @@ func _fix_151(x) -> void:
 		for k in x: _fix_151(x[k])
 	elif x is Array:
 		for v in x: _fix_151(v)
+static func own_skills(pl: Dictionary) -> void:
+	## 1.7.0: skills of another class than your own (learned before you had one) are given back as points to spend again.
+	var cl := String(pl.get("class", ""))
+	if not DB.CLASSES.has(cl): return
+	var sk: Dictionary = pl.get("skills", {}); var bar: Array = pl.get("bar", [])
+	for k in sk.keys():
+		if not DB.SKILLS.has(k) or not String(DB.SKILLS[k].school) in [String(DB.CLASSES[cl].school), String(DB.SHARED_SCHOOL)]:
+			sk.erase(k)
+			for i in bar.size():
+				if String(bar[i]) == String(k): bar[i] = ""
 static func deck_trim(cards: Array, deck: Array) -> int:
 	## 1.6.0: two of any creature in a deck, whatever its rarity (it was one of each rarity): the weakest past two come out and go back to
 	## the binder. Returns how many came out.
@@ -365,6 +375,7 @@ func _migrate(d: Dictionary) -> void:
 	if d.has("profs") and d.has("player") and not (d.player as Dictionary).has("profs"): d.player["profs"] = d.profs; d.player["prof_perks"] = d.get("prof_perks", [])      # 0.48.0: a profession is each tamer's own
 	d.erase("profs"); d.erase("prof_perks")
 	_fix_150(d); _fix_151(d)
+	if d.has("player") and d.player is Dictionary: own_skills(d.player)
 	if d.has("player") and d.has("cards"): deck_trim(d.cards, (d.player as Dictionary).get("deck", []))
 	## Brings a save from the previous release up to date: everything that did not exist yet starts empty.
 	if int(d.get("version", 1)) >= SAVE_VERSION: return
@@ -850,7 +861,7 @@ func stat_reset() -> bool:
 func pick_class(id: String) -> void:
 	## Chosen once. A new hero starts with the class's weapon in hand; one who has been at it a while keeps what they carry.
 	if not DB.CLASSES.has(id) or hero_class() != "": return
-	state.player["class"] = id; var w := String(DB.CLASSES[id].weapon)
+	state.player["class"] = id; own_skills(state.player); var w := String(DB.CLASSES[id].weapon)
 	if int(state.player.level) <= 1 and int(state.stats.get("kills", 0)) == 0 and state.player.owned == ["sword"] and w != "sword":
 		state.player.owned = [w]; state.player.wlv = {w: 1}; state.player["wgot"] = ["%s_1" % w]; state.player["wbest"] = {w: 1}; state.player["wgrade"] = {w: 1}; state.player.weapon = w
 	if not class_weapon(String(state.player.weapon)):                 # an older hero whose weapon is not their class's: the class's own, as good as their best

@@ -40,6 +40,7 @@ static func appeal_meter(light := true) -> Control:
 	v.tooltip_text = ("Next: %s at %d." % [Decor.level_name(float(span[1])), int(span[1])] if float(span[1]) > 0.0 else "The highest level.") + " +%d%% customers." % int(round(G.appeal_traffic() * 100.0))
 	v.mouse_filter = Control.MOUSE_FILTER_STOP; return v
 
+func cover() -> String: return "brown"
 func _init(h) -> void:
 	hud = h; frame("Build", 566, 318)
 	var want := _first_open()                         # whatever the journal is asking for comes up first, until it is built

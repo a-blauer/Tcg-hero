@@ -107,9 +107,10 @@ class Doll extends Control:
 			var gid := G.worn(slot); var tr := int(gid.split("_")[1]) if gid != "" else 0
 			if tr >= 100 and not Looks.zone_art(["body", "helm", "boots"][t.size()], tr, look): tr = DB.gear_art(tr)
 			t.append(tr)
-		fig = Looks.figure(look, t, true); fig.scale = Vector2(2, 2); fig.position = Vector2(36, 82); add_child(fig); Looks.pose(fig, 0)
+		fig = Looks.figure(look, t, true); fig.scale = Vector2(2, 2); fig.position = Vector2(36, 82); add_child(fig); Looks.pose(fig, 17)
 	func _draw() -> void:
-		if not plain: draw_rect(Rect2(6, 80, 60, 6), Color(0, 0, 0, 0.18))
+		if not plain: draw_rect(Rect2(6, 80, 60, 6), Color(0, 0, 0, 0.18)); return
+		for r in [[-15, 80, 30], [-19, 81, 38], [-20, 82, 40], [-19, 83, 38], [-14, 84, 28]]: draw_rect(Rect2(36 + int(r[0]), int(r[1]), int(r[2]), 1), Color(0.1, 0.05, 0.05, 0.38))
 
 static func detail(win, parent: Control, id: String) -> void:
 	## One weapon or piece of armor, beside what is on in its place: what it does, and what you can do with it (equip it, take it off, put it

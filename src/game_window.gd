@@ -27,7 +27,7 @@ func frame(title: String, w: int, h: int) -> void:
 	add_theme_stylebox_override("panel", _shell(cover()))
 	var root := UIKit.vbox(0); add_child(root)
 	band = PanelContainer.new(); band.theme_type_variation = "Head"; band.add_theme_stylebox_override("panel", UIKit.band_box(cover())); root.add_child(band)
-	head = UIKit.hbox(6); head.custom_minimum_size.y = 22; band.add_child(head)
+	head = UIKit.hbox(6); head.custom_minimum_size.y = 25; band.add_child(head)
 	title_label = UIKit.label(title, "TitleLight"); title_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER; head.add_child(title_label)
 	sub_label = UIKit.label("", "CaptionLight"); sub_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER; head.add_child(sub_label)
 	tab_row = UIKit.hbox(1); tab_row.size_flags_vertical = Control.SIZE_SHRINK_END; head.add_child(tab_row)

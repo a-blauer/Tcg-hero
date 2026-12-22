@@ -35,30 +35,42 @@ def deckbox(im, x, y, w, h):
 
 
 def hero():
-    """The wardrobe corner of the training hall: a curtain behind a round stand, pegs either side, a slate of figures under it; and the
+    """The archway of the training hall, with the fields behind you, pegs either side and a slate of figures under it; and the
     manual of arms lying open beside it."""
     im = wood(640, 360, 31, 26, 'wood_dark', 1, True); d = ImageDraw.Draw(im)
     lamplight(im, 156, 110, [230, 170, 120], a=16); vignette(im, 16); d = ImageDraw.Draw(im)
-    # the alcove and its curtain
-    x0, y0, w, h = 78, 28, 156, 172
-    rect(im, x0 - 5, y0 - 4, w + 10, h + 8, INK); rect(im, x0 - 4, y0 - 3, w + 8, h + 6, C('wood', 2)); rect(im, x0 - 4, y0 - 3, w + 8, 1, C('wood', 5)); rect(im, x0 - 4, y0 - 3, 1, h + 6, C('wood', 4)); rect(im, x0 - 1, y0, w + 2, h, INK)
-    for x in range(w):
-        f = math.sin(x / 7.0 + math.sin(x / 23.0)) ; k = 0 if f < -.55 else (1 if f < .5 else 2)
-        rect(im, x0 + x, y0 + 1, 1, h - 2, C('cloth_navy', k + 0))
-    for sx in (0, 1):                                              # drapes tied back at the sides
-        for y in range(h - 2):
-            ww = int(26 - 13 * math.sin(min(1, y / 96) * math.pi / 2 + (0 if y < 96 else (y - 96) / 74 * math.pi / 2)) ** 2) if y < 170 else 26
-            for x in range(ww):
-                k = 1 if (x + y // 30) % 7 < 3 else (2 if (x + y // 30) % 7 < 5 else 0)
-                xx = x0 + x if sx == 0 else x0 + w - 1 - x; im.putpixel((xx, y0 + 1 + y), C('cloth_red', k))
-            xx = x0 + ww if sx == 0 else x0 + w - 1 - ww; im.putpixel((xx, y0 + 1 + y), INK)
-        bx = x0 + 1 if sx == 0 else x0 + w - 16; rect(im, bx, y0 + 95, 15, 5, INK); rect(im, bx, y0 + 96, 15, 3, C('gold', 3)); rect(im, bx, y0 + 96, 15, 1, C('gold', 5))
-    for x in range(x0, x0 + w, 12):                                # the pelmet
-        rect(im, x, y0, 12, 9, C('cloth_red', 1)); d.pieslice([x, y0 + 2, x + 11, y0 + 14], 0, 180, fill=C('cloth_red', 2), outline=INK); rect(im, x, y0, 12, 2, C('gold', 3))
-    rect(im, x0, y0 + h - 34, w, 33, C('wood', 1)); rect(im, x0, y0 + h - 34, w, 1, INK)
-    for k in range(1, 5): rect(im, x0, y0 + h - 34 + k * 7, w, 1, C('wood', 0)); rect(im, x0, y0 + h - 33 + k * 7, w, 1, C('wood', 2))
-    lamplight(im, 156, 120, [70, 65, 60, 55, 50, 45, 40, 34, 28], (255, 214, 150), 6, 1.25); d = ImageDraw.Draw(im)
-    d.ellipse([112, 170, 200, 194], fill=INK); d.ellipse([113, 169, 199, 191], fill=C('wood', 1)); d.ellipse([113, 165, 199, 187], fill=INK); d.ellipse([114, 165, 198, 186], fill=C('wood', 4)); d.ellipse([118, 167, 194, 184], fill=C('wood', 3)); d.ellipse([124, 169, 188, 182], outline=C('brass', 3))
+    # a stone archway that looks out over the fields north of the city, with a flagged step to stand on
+    x0, y0, w, h = 78, 28, 156, 172; r = random.Random(12); v = new(w=w, h=h); hz = 104
+    bands = [C('cloth_blue', 2), C('cloth_blue', 3), C('water', 6), C('water', 7), C('ice', 3), C('ice', 4), C('foam', 1)]
+    for y in range(hz): b = y / hz * (len(bands) - 1); k = int(b); [v.putpixel((x, y), bands[min(len(bands) - 1, k + (1 if (b - k) > ((x * 7 + y * 13) % 16) / 16 else 0))]) for x in range(w)]
+    q = ImageDraw.Draw(v)
+    for cx, cy, s_ in ((38, 40, 1.0), (112, 58, 1.2), (70, 74, .7)):   # clouds: lit above, pale blue under
+        for dx, dy, rr in ((-14, 2, 6), (-6, -3, 9), (5, -1, 8), (14, 3, 5)): q.ellipse([cx + dx * s_ - rr * s_, cy + dy * s_ - rr * s_ * .7 + 2, cx + dx * s_ + rr * s_, cy + dy * s_ + rr * s_ * .7 + 2], fill=C('ice', 2))
+        for dx, dy, rr in ((-14, 2, 6), (-6, -3, 9), (5, -1, 8), (14, 3, 5)): q.ellipse([cx + dx * s_ - rr * s_, cy + dy * s_ - rr * s_ * .7, cx + dx * s_ + rr * s_, cy + dy * s_ + rr * s_ * .55], fill=C('foam', 2))
+        rect(v, int(cx - 20 * s_), int(cy + 5 * s_), int(40 * s_), 6, bands[3] if cy < 50 else bands[4])
+    hill = lambda ramp, i, base, amp, f, ph, lit: [(rect(v, x, int(base + amp * math.sin(x / f + ph) + amp * .4 * math.sin(x / (f * .37))), 1, h, C(ramp, i)), rect(v, x, int(base + amp * math.sin(x / f + ph) + amp * .4 * math.sin(x / (f * .37))), 1, 2, C(ramp, lit))) for x in range(w)]
+    hill('cloth_navy', 3, 90, 9, 19, 1.0, 4); hill('leaf_dark', 3, 102, 5, 24, 2.2, 4)
+    for tx in range(4, w, 9): ty = int(104 + 5 * math.sin(tx / 24 + 2.2)); q.ellipse([tx - 5, ty - 5, tx + 5, ty + 5], fill=C('leaf_dark', 2)); q.arc([tx - 5, ty - 5, tx + 5, ty + 5], 180, 280, fill=C('leaf_dark', 4))
+    hill('grass_meadow', 4, 114, 3, 30, .4, 5); hill('grass_meadow', 3, 126, 3, 22, 3, 4)
+    for x in range(w): c = int(116 + 3 * math.sin(x / 11)); rect(v, int(78 + 22 * math.sin(x / w * 5)) if False else x, 0, 0, 0, INK)
+    for y in range(116, 142): m = 76 + 14 * math.sin((y - 116) / 9); rect(v, int(m - (y - 112) * .22), y, int((y - 110) * .44) + 2, 1, C('dirt', 5)); rect(v, int(m - (y - 112) * .22), y, 1, 1, C('dirt', 3))
+    for _ in range(46): fx = r.randint(2, w - 3); fy = r.randint(118, 138); rect(v, fx, fy, 1, 1, r.choice([C('petal_yellow', 3), C('petal_white', 4), C('petal_red', 3), C('grass_meadow', 6), C('grass_meadow', 1)]))
+    # the flagged step
+    rect(v, 0, 140, w, h - 140, C('stone_warm', 3)); rect(v, 0, 140, w, 1, C('stone_warm', 5)); rect(v, 0, 139, w, 1, INK)
+    for k, yy in enumerate((149, 160, 171)):
+        rect(v, 0, yy, w, 1, C('stone_warm', 1)); rect(v, 0, yy + 1, w, 1, C('stone_warm', 4)); n = 5 - k
+        for a in range(n + 1): xx = int(a * w / n + (k % 2) * 12 - 8); rect(v, xx, yy - 9, 1, 9, C('stone_warm', 1)); rect(v, xx + 1, yy - 9, 1, 9, C('stone_warm', 4))
+    # the arch: dressed stones either side and a curve of voussoirs over it
+    ar = new(w=w, h=h); a = ImageDraw.Draw(ar); rect(ar, 0, 0, w, h, C('stone_warm', 2)); a.rectangle([15, 60, w - 16, h], fill=T); a.pieslice([15, 9, w - 16, 111], 180, 360, fill=T)
+    for y in range(60, h, 14):
+        for sx in (0, w - 15): rect(ar, sx, y, 15, 1, C('stone_warm', 0)); rect(ar, sx, y + 1, 15, 1, C('stone_warm', 4)); rect(ar, sx + (7 if (y // 14) % 2 else 11), y + 1, 1, 13, C('stone_warm', 1))
+    for k in range(13):
+        t = math.pi + math.pi * k / 12; cx, cy = w / 2 - .5, 60; a.line([(cx + 62 * math.cos(t), cy + 51 * math.sin(t)), (cx + 80 * math.cos(t), cy + 66 * math.sin(t))], fill=C('stone_warm', 0))
+    a.arc([0, -6, w - 1, 126], 180, 360, fill=C('stone_warm', 0)); a.arc([14, 8, w - 15, 112], 180, 360, fill=INK); a.arc([13, 7, w - 14, 113], 180, 360, fill=C('stone_warm', 4)); rect(ar, 14, 60, 1, h, INK); rect(ar, w - 15, 60, 1, h, INK); rect(ar, 13, 60, 1, h, C('stone_warm', 4)); rect(ar, w - 14, 60, 1, h, C('stone_warm', 1))
+    a.polygon([(w // 2 - 8, 0), (w // 2 + 8, 0), (w // 2 + 6, 13), (w // 2 - 6, 13)], fill=C('stone_warm', 4), outline=INK); dith(ar, (0, 0, w, h), C('stone_warm', 1), .03, 5); dith(ar, (0, 0, w, h), C('stone_warm', 3), .04, 6)
+    for x, y, L in ((3, 60, 34), (9, 58, 22), (w - 6, 60, 28), (w - 12, 59, 40)):          # ivy down the jambs
+        for k in range(L): xx = x + int(2 * math.sin(k / 3)); ar.putpixel((min(w - 1, max(0, xx)), y + k), C('leaf', 1)); (rect(ar, max(0, xx - 2 + (k // 4) % 2 * 3), y + k, 2, 2, C('leaf', 3 if k % 8 else 5)) if k % 4 == 0 else None)
+    over(v, ar); shade(v, 15, 120, 1, 1, 1); rect(im, x0 - 2, y0 - 2, w + 4, h + 4, INK); im.paste(v, (x0, y0)); d = ImageDraw.Draw(im)
     # six pegs with a painted plaque behind each
     for k in range(6):
         px = 16 if k < 3 else 250; py = 32 + (k % 3) * 57; q = hide(46, 46, 'wood', 2, 5, 40 + k, None); drop(im, q, px, py, 100, 2, 3)

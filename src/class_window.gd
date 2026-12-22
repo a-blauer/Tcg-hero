@@ -4,6 +4,7 @@ extends GameWindow
 ## weapon it starts with, a stat that grows by itself each level, and a small gift of its own. It cannot be closed without choosing.
 var pick := "knight"
 
+func cover() -> String: return "red"
 func _init(h) -> void:
 	hud = h; frame("Choose your class", 604, 340); sub_label.text = "this is for good"; fixed = true
 	var xb = find_child("Close*", true, false)

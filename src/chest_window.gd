@@ -4,6 +4,7 @@ extends GameWindow
 ## is used by the shop: it is yours.
 var idx := 0
 
+func cover() -> String: return "brown"
 func _init(h, i: int) -> void:
 	hud = h; idx = i; frame("Chest", 604, 332); sub_label.text = "bedroom %d" % (i + 1); rebuild()
 

@@ -5,6 +5,7 @@ extends GameWindow
 var editor: LogoEditor
 var b: Dictionary
 
+func cover() -> String: return "navy"
 func _init(h, building := {}) -> void:
 	hud = h; b = building; frame("Your logo", 470, 268); sub_label.text = "printed on the back of every card"; rebuild()
 func _mark() -> void: _purse()

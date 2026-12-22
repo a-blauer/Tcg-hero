@@ -9,6 +9,7 @@ var town
 var c: Dictionary
 var seen := ""                  # playing together: the last state of the counter this window drew
 
+func cover() -> String: return "red"
 func _init(h, t, cust: Dictionary) -> void:
 	hud = h; town = t; c = cust
 	frame("At the counter", 480, 292); refresh()

@@ -4,6 +4,7 @@ extends GameWindow
 ## puts the buy-in on the table and the winner takes both. Play, or leave them to their drink.
 var p := {}
 
+func cover() -> String: return "red"
 func _init(h, player: Dictionary) -> void:
 	hud = h; p = player; frame(String(p.name), 300, 0); rebuild()
 

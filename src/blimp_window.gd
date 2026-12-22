@@ -7,6 +7,7 @@ var sel := ""
 var sel_si := -1                  # 1.5.0: which of the picked zone's stations to land at
 var here := ""
 
+func cover() -> String: return "teal"
 func _init(h) -> void:
 	hud = h; here = hud.world.isle_at(hud.world.player.position) if hud.world.zone.is_empty() else ""
 	if here == "city": here = "home"

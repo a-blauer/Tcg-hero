@@ -105,6 +105,7 @@ var faces := {}           # 0.95.0: the real card, drawn by CardView into a pict
 const HAND_CW := 62.0     # 0.95.0: a card in the hand is the real card, small (62 x 103); pointed at, it is shown full size
 const HAND_CH := 103.0
 
+func cover() -> String: return "navy"
 func _init(h, config: Dictionary) -> void:
 	hud = h; cfg = config; rng.randomize()
 	frame("%s  -  %s" % [cfg.get("title", "The Ring"), cfg.get("name", "a rival")], 624, 0)

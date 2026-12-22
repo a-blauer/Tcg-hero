@@ -4,6 +4,7 @@ extends GameWindow
 ## so you can tell who to take. Whoever you send works here until there is nothing left to do, then goes back to their own job.
 var b: Dictionary
 
+func cover() -> String: return "brown"
 func _init(h, building: Dictionary) -> void:
 	hud = h; b = building; frame("Send someone here", 430, 0)
 	sub_label.text = Jobs.title(b) if not G.on_line(b) else "Card Production"; rebuild()

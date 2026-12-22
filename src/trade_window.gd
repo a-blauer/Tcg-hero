@@ -10,6 +10,7 @@ var tabs_box: HBoxContainer
 
 var mode := "all"         # "cards": the Collectors' Exchange; "goods": the market stall; "all": both, as the old island traders were
 
+func cover() -> String: return "red"
 func _init(h, b: String, f: float, m := "all") -> void:
 	hud = h; biome = b; fee = f; mode = m
 	if mode == "goods": tab = "Goods"

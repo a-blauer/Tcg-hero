@@ -4,6 +4,7 @@ extends GameWindow
 
 var topic := "What should I do next?"
 
+func cover() -> String: return "teal"
 func _init(h) -> void:
 	hud = h; frame("Wren", 604, 332); rebuild()
 

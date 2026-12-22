@@ -15,7 +15,7 @@ static func build(win) -> void:
 
 # ------------------------------------------------------------------ you
 static func _you(win, st: Control) -> void:
-	var doll := GearUI.Doll.new(); win.put(doll, Vector2(156 - 36, 84), Vector2(72, 92)); doll.dress(); doll.plain = true
+	var doll := GearUI.Doll.new(); win.put(doll, Vector2(156 - 36, 93), Vector2(72, 92)); doll.dress(); doll.plain = true
 	var cl := G.hero_class(); var nm := UIKit.label("Level %d %s" % [int(G.state.player.level), String(DB.CLASSES[cl].name)] if cl != "" else "Level %d" % int(G.state.player.level), "LightTitle")
 	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; nm.add_theme_font_size_override("font_size", 15); nm.add_theme_constant_override("outline_size", 4); nm.add_theme_color_override("font_outline_color", UIKit.NIGHT); win.put(nm, Vector2(80, 46), Vector2(152, 18))
 	for pg in PEGS:
@@ -91,22 +91,12 @@ static func _skills(win, st: Control) -> void:
 		var sec := UIKit.section(["Abilities", "Passives", "Survival"][si]); sec.get_child(1).uppercase = false; win.put(sec, Vector2(330, y), Vector2(290, 14)); y += 15.0
 		var tw: float = minf(71.0, floorf((292.0 - 2.0 * (ids.size() - 1)) / ids.size()))
 		for i in ids.size(): _tile(win, String(ids[i]), Vector2(330 + i * (tw + 2.0), y), tw)
-		y += 50.0
-	var old := []                                                    # from before you had a class
-	for sc in DB.SCHOOL_ORDER:
-		if sc == mine or sc == DB.SHARED_SCHOOL: continue
-		for id in DB.SKILL_ORDER[sc]:
-			if G.skill_rank(id) > 0: old.append(String(id))
-	if not old.is_empty():
-		win.put(UIKit.label("From before", "Caption"), Vector2(330, y + 2), Vector2(64, 13))
-		for i in mini(old.size(), 10):
-			var oid: String = old[i]; var ob := Button.new(); ob.flat = true; ob.name = "Skill_" + oid; ob.focus_mode = Control.FOCUS_NONE; ob.tooltip_text = String(DB.SKILLS[oid].name); ob.pressed.connect(func(): win.skill_sel = oid; Sfx.play("ui_click", 0.7); win.rebuild())
-			var oi := SkillIcon.new().setup(oid, 18); oi.chosen = oid == win.skill_sel; oi.mouse_filter = Control.MOUSE_FILTER_IGNORE; ob.add_child(oi); win.put(ob, Vector2(396 + i * 22, y), Vector2(18, 18))
+		y += 53.0
 	_reading(win, String(win.skill_sel))
 
 static func _fit(l: Label, w: float) -> void:
 	## A name in the largest letters that fit its place.
-	l.add_theme_font_size_override("font_size", CardView.fit(l.get_theme_font("font"), l.text, w, [12, 11, 10, 9]))
+	l.clip_text = true; l.add_theme_font_size_override("font_size", CardView.fit(l.get_theme_font("font"), l.text, w, [13, 12, 11, 10, 9]))
 static func _tile(win, id: String, at: Vector2, w := 71.0) -> void:
 	var d: Dictionary = DB.SKILLS[id]; var r := G.skill_rank(id); var on: bool = id == win.skill_sel
 	var bt := Button.new(); bt.name = "Skill_" + id; bt.focus_mode = Control.FOCUS_NONE; bt.toggle_mode = true; bt.button_pressed = on; bt.theme_type_variation = "Slot"; bt.pressed.connect(func(): Sfx.play("ui_click", 0.7); win.skill_sel = id; win.rebuild()); UIKit.juice(bt); win.put(bt, at, Vector2(w, 47)); var slim := w < 66.0
@@ -122,13 +112,13 @@ static func _tile(win, id: String, at: Vector2, w := 71.0) -> void:
 static func _reading(win, id: String) -> void:
 	## The skill you clicked: what it does, its key, and the point that ranks it up.
 	var sd: Dictionary = DB.SKILLS[id]; var sr := G.skill_rank(id)
-	var pc := PanelContainer.new(); pc.theme_type_variation = "Card"; win.put(pc, Vector2(328, 277), Vector2(294, 68))
-	var n := UIKit.label(String(sd.name), "Strong"); n.add_theme_font_size_override("font_size", 15); win.put(n, Vector2(335, 279), Vector2(110, 17))
+	var pc := PanelContainer.new(); pc.theme_type_variation = "Card"; win.put(pc, Vector2(328, 268), Vector2(294, 77))
+	var n := UIKit.label(String(sd.name), "Strong"); n.add_theme_font_size_override("font_size", 15); win.put(n, Vector2(335, 270), Vector2(110, 17))
 	var facts := "Rank %d of 3" % sr
 	if sd.active: facts += "   %d mana, %s s" % [int(sd.mana), str(sd.cd)]
-	var fl := UIKit.label(facts, "Soft"); fl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; fl.tooltip_text = "How much mana it takes, and the seconds before you can use it again."; win.put(fl, Vector2(446, 280), Vector2(170, 15))
+	var fl := UIKit.label(facts, "Soft"); fl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; fl.tooltip_text = "How much mana it takes, and the seconds before you can use it again."; win.put(fl, Vector2(446, 271), Vector2(170, 15))
 	var now_v := str(sd.v[max(0, sr - 1)]); var nxt_v := str(sd.v[min(2, sr)])
-	var dl := UIKit.label(String(sd.desc) % (now_v if sr > 0 else nxt_v) + ("" if sr == 0 or sr >= 3 else " Next rank: %s." % nxt_v), "", true); dl.add_theme_font_size_override("font_size", 13); dl.add_theme_constant_override("line_spacing", -3); win.put(dl, Vector2(335, 295), Vector2(282, 28))
+	var dl := UIKit.label(String(sd.desc) % (now_v if sr > 0 else nxt_v) + ("" if sr == 0 or sr >= 3 else " Next rank: %s." % nxt_v), "", true); dl.add_theme_constant_override("line_spacing", -3); win.put(dl, Vector2(335, 287), Vector2(282, 32))
 	if sd.active and sr > 0:
 		var kl := UIKit.label("Key", "Soft"); win.put(kl, Vector2(335, 326), Vector2(22, 15))
 		for i in G.BAR:

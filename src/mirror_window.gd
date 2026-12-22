@@ -4,6 +4,7 @@ extends GameWindow
 ## clothes). Nothing changes until you keep the new look; closing the window leaves you as you were.
 var ed: LookEditor
 
+func cover() -> String: return "purple"
 func _init(h) -> void:
 	hud = h; frame("The mirror", 604, 332); sub_label.text = "change how you look"; fixed = true      # laid out once: a change in the game must not throw away a look half chosen
 	ed = LookEditor.new(G.state.player.get("look", {})); ed.size_flags_vertical = Control.SIZE_EXPAND_FILL; body.add_child(ed)

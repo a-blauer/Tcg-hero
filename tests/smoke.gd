@@ -8395,8 +8395,8 @@ func _uiart92() -> void:
 	check(UIKit.key_box(Color("5e4130"), UIKit.NIGHT).region_rect == UIKit.kit_rect("key_cap_normal") and UIKit.snap(Color("123456")).to_html(false) in pal_u92,
 		"a keycap asks for the kit's keycap; a colour the kit has no piece for is painted in the nearest palette colour")
 	# the HUD: the medallion, the round map's rim and arrows, the dash pips, all on whole pixels
-	var med: ImageTexture = Hud.Vitals.medal(48)
-	check(med.get_width() == 31 and med.get_height() == 31 and off_pal.call(med.get_image(), Rect2i(0, 0, 31, 31)) == 0, "the level medallion is a 31 px picture in palette colours, made again only when the experience arc moves on")
+	var med: ImageTexture = Hud.Vitals.face()
+	check(med.get_width() == 32 and Hud.Vitals.face() == med and UIKit.in_kit2("hud_medal"), "your portrait is made once for each way you look and kept")
 	var miss_h := []
 	for nm in ["mini_rim", "m_goal", "m_exit", "m_station", "m_mouth", "m_home"] + range(8).map(func(i): return "arrow_%d" % i):
 		if UIKit.sprite("hud", String(nm)) == null: miss_h.append(nm)

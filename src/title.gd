@@ -10,25 +10,31 @@ var pick := "meadow"
 var slot_pick := 0
 var new_look := {}              # the tamer being made for a new game
 
+var view: Vista
+var fan: Fan
+var board: TextureRect
 func _ready() -> void:
+	## 1.7.0: a view over Inkhaven at dusk from the hill you stand on, a hand of real cards held up in front of it (a different five each
+	## time), and the menu on a shop sign hung from two chains.
 	set_anchors_preset(Control.PRESET_FULL_RECT); theme = DB.theme
-	var bg := TextureRect.new(); bg.texture = DB.t("ui/title_bg"); bg.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(bg)
-	add_child(Life.new())                                               # 0.92.0: the scene moves: the hero and the fox, a slime, the blimp, smoke, the lit windows, motes in the air
-	var fl := CPUParticles2D.new(); fl.texture = DB.t("fx/px"); fl.amount = 22; fl.lifetime = 7.0; fl.position = Vector2(320, 318); fl.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE; fl.emission_rect_extents = Vector2(320, 40)
+	view = Vista.new(); add_child(view)
+	var fl := CPUParticles2D.new(); fl.texture = DB.t("fx/px"); fl.amount = 26; fl.lifetime = 7.0; fl.position = Vector2(320, 318); fl.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE; fl.emission_rect_extents = Vector2(320, 40)
 	fl.direction = Vector2(0.4, -1); fl.spread = 35.0; fl.gravity = Vector2.ZERO; fl.initial_velocity_min = 3.0; fl.initial_velocity_max = 8.0; fl.color = Color("fec665"); add_child(fl)
-	var logo := TextureRect.new(); logo.texture = DB.t("ui/logo"); logo.position = Vector2(120, 14); add_child(logo)
-	var tw := logo.create_tween().set_loops(); tw.tween_property(logo, "position:y", 18.0, 1.6).set_trans(Tween.TRANS_SINE); tw.tween_property(logo, "position:y", 14.0, 1.6).set_trans(Tween.TRANS_SINE)
-	menu_plate = PanelContainer.new(); menu_plate.add_theme_stylebox_override("panel", UIKit.leather_box(UIKit.HEAD, 7, 7))      # 0.90.0: the stitched walnut plate every page of the game uses
-	menu_plate.theme_type_variation = ""; menu_plate.position = Vector2(226, 130); menu_plate.custom_minimum_size.x = 188; add_child(menu_plate)      # the menu, on a plate of dark glass so it reads over the meadow
-	menu = UIKit.vbox(4); menu_plate.add_child(menu)
-	var ver := UIKit.label("Version %s" % String(ProjectSettings.get_setting("application/config/version", "")), "Light"); ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ver.size = Vector2(120, 14); ver.position = Vector2(506, 342); add_child(ver)
-	panel_holder = CenterContainer.new(); panel_holder.position = Vector2.ZERO; panel_holder.size = Vector2(640, 360); panel_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(panel_holder)      # the title is not inside a sized parent, so the holder is given the screen outright: panels sit in the middle of it
+	fan = Fan.new(); add_child(fan)
+	var logo := TextureRect.new(); logo.texture = DB.t("ui/logo"); logo.position = Vector2(222, 10); add_child(logo)
+	var tw := logo.create_tween().set_loops(); tw.tween_property(logo, "position:y", 14.0, 1.6).set_trans(Tween.TRANS_SINE); tw.tween_property(logo, "position:y", 10.0, 1.6).set_trans(Tween.TRANS_SINE)
+	board = TextureRect.new(); board.texture = DB.t("ui/title_board"); board.position = Vector2(18, 96); board.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(board)
+	for k in 3: var ch := TextureRect.new(); ch.texture = DB.atlas("ui/title_board", Rect2(0, 5, 184, 35)); ch.position = Vector2(0, -35 * (k + 1) + 5); ch.mouse_filter = Control.MOUSE_FILTER_IGNORE; board.add_child(ch)
+	menu_plate = PanelContainer.new(); menu_plate.add_theme_stylebox_override("panel", StyleBoxEmpty.new()); menu_plate.position = Vector2(32, 151); menu_plate.custom_minimum_size.x = 156; add_child(menu_plate)
+	menu = UIKit.vbox(3); menu_plate.add_child(menu)
+	var ver := UIKit.label("Version %s" % String(ProjectSettings.get_setting("application/config/version", "")), "Light"); ver.size = Vector2(120, 14); ver.position = Vector2(8, 342); add_child(ver)
+	panel_holder = CenterContainer.new(); panel_holder.position = Vector2.ZERO; panel_holder.size = Vector2(640, 360); panel_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(panel_holder)      # the title is not inside a sized parent, so it is given the screen's size outright
 	G.settings_changed.connect(_lay); _lay()
 	_menu()
 
 func _lay() -> void:
-	## The UI size setting: the menu and its panels shrink toward the middle of the screen.
-	var k := G.ui_scale(); menu_plate.pivot_offset = Vector2(94, 0); menu_plate.scale = Vector2(k, k); panel_holder.pivot_offset = Vector2(320, 180); panel_holder.scale = Vector2(k, k)
+	## The UI size setting: the panels shrink toward the middle of the screen (the sign is part of the picture and keeps its size).
+	var k := G.ui_scale(); panel_holder.pivot_offset = Vector2(320, 180); panel_holder.scale = Vector2(k, k)
 
 func _latest() -> int:
 	var best := -1; var bt := -1.0
@@ -39,7 +45,7 @@ func _latest() -> int:
 	return best
 
 func _menu() -> void:
-	UIKit.clear(menu); UIKit.clear(panel_holder); menu_plate.visible = true
+	UIKit.clear(menu); UIKit.clear(panel_holder); menu_plate.visible = true; board.visible = true; fan.visible = true
 	var latest := _latest()
 	if latest >= 0:                                                     # the game you were last in, by name, and one press to be back in it
 		var info := G.save_info(latest); var cb := UIKit.button("Continue", func(): _load(latest), "Primary"); menu.add_child(cb)
@@ -49,12 +55,12 @@ func _menu() -> void:
 	menu.add_child(UIKit.button("Play Together", _together))
 	var low := UIKit.hbox(3); menu.add_child(low)                       # the rest, kept small
 	for o in [["Settings", _settings], ["Credits", _credits], ["Quit", func(): get_tree().quit()]]:
-		var ob := UIKit.button(String(o[0]), o[1], "Ghost"); ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL; low.add_child(ob)
+		var ob := UIKit.button(String(o[0]), o[1], "Small"); ob.add_theme_font_size_override("font_size", 12); ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL; low.add_child(ob)
 	menu_plate.reset_size()
 
 func _panel(title: String, w: int) -> VBoxContainer:
 	## A panel over the title: the same frame and title band as every window in the game, with the way back on the band.
-	UIKit.clear(panel_holder); menu_plate.visible = false
+	UIKit.clear(panel_holder); menu_plate.visible = false; board.visible = false; fan.visible = false
 	var p := PanelContainer.new(); p.custom_minimum_size = Vector2(w, 0); p.add_theme_stylebox_override("panel", UIKit.shell_box()); panel_holder.add_child(p)
 	var col := UIKit.vbox(0); p.add_child(col)
 	var band := PanelContainer.new(); band.add_theme_stylebox_override("panel", UIKit.band_box()); col.add_child(band)
@@ -190,43 +196,63 @@ func _credits() -> void:
 	v.add_child(UIKit.label("Combat is inspired by Sephiria by TEAM HORAY.", "Soft", true))
 
 
-class Life extends Control:
-	## 0.92.0: what moves on the title screen, all of it at the game's own scale on whole pixels: the hero (the same layered figure the
-	## game draws) idling on the grass with the Burrow Fox beside them and a dew slime bobbing a little way off (an adventure about to
-	## start); the blimp crossing the sky; smoke from the shop's chimney; the shop's lit windows breathing a little; nothing is scaled.
+class Fan extends Control:
+	## Five real cards held in a hand over the view: they sway a little, and the one you point at comes up. A different five each time.
+	const R := 384.0
+	const PIVOT := Vector2(436, 642)
+	var cards: Array = []
 	var t := 0.0
-	var fig: Node2D
+	var up := -1
 	func _ready() -> void:
 		set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
-		fig = Looks.figure(Looks.fix({}), [0, 0, 0], true); fig.position = Vector2(262, 306); add_child(fig)
+		var pool: Array = DB.species_list.filter(func(q): return CardPic.has(String(q)) and String(DB.species[q].biome) != "boss"); pool.shuffle(); var el := {}
+		for q in pool:
+			if cards.size() >= 5: break
+			if el.has(DB.species[q].element): continue                     # five elements, so the hand is five colours
+			el[DB.species[q].element] = true; var c := CardView.new(); c.show_card({"uid": hash(q) % 9999, "sp": String(q), "v": [2, 3, 4, 3, 1][cards.size()], "mods": [], "lvl": 1, "gen": 0}); c.pivot_offset = Vector2(68, 113); c.scale = Vector2(0.86, 0.86); c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR; add_child(c); cards.append([c, 0.0])
 	func _process(dt: float) -> void:
-		t += dt
-		if fig != null: Looks.pose(fig, int(t * 1.6) % 2)
-		queue_redraw()
+		t += dt; var m := get_local_mouse_position(); var was := up; up = -1
+		if m.y > 176.0 and m.x > 226.0 and is_visible_in_tree():
+			for i in cards.size():
+				var c0: CardView = cards[i][0]; var q := (m - (c0.position + c0.pivot_offset)).rotated(-c0.rotation)
+				if absf(q.x) < 58.0 and q.y > -98.0: up = i                  # the frontmost under the pointer
+		if up != was and up >= 0: Sfx.play("card", 0.35)
+		for i in cards.size():
+			var c: CardView = cards[i][0]; cards[i][1] = move_toward(float(cards[i][1]), 1.0 if i == up else 0.0, dt * 6.0); var l := smoothstep(0.0, 1.0, float(cards[i][1])); var deal := 1.0 - pow(1.0 - clampf((t - 0.15 - i * 0.09) / 0.55, 0.0, 1.0), 3.0)
+			var a := deg_to_rad((i - 2) * 10.5 + sin(t * 0.7 + i * 0.8) * 0.7) * deal; var ctr := PIVOT + Vector2(sin(a), -cos(a)) * (R + l * 44.0) + Vector2(0, (1.0 - deal) * 260.0 + sin(t * 0.9 + i) * 1.2)
+			c.position = ctr - c.pivot_offset; c.rotation = a * (1.0 - l * 0.55); c.z_index = 1 if l > 0.3 else 0
+
+
+class Vista extends Control:
+	## The view, in layers that slide a little against one another with the pointer: sky, mountains, the city, the fields, the brow of the hill.
+	## On the hill the hero looks out with a fox beside them; stars twinkle, windows go on and off, and the blimp crosses the sunset.
+	var t := 0.0
+	var fig: Node2D
+	var look := Vector2.ZERO
+	func _ready() -> void:
+		set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fig = Looks.figure(Looks.fix({}), [0, 0, 0], true); add_child(fig); Looks.pose(fig, 34)
+	func _process(dt: float) -> void:
+		t += dt; look = look.lerp(((get_local_mouse_position() - Vector2(320, 180)) / Vector2(320, 180)).clamp(-Vector2.ONE, Vector2.ONE), minf(1.0, dt * 2.5)); queue_redraw()
 	func _shadow(cx: int, cy: int, w: int) -> void:
 		## A contact shadow: rows of the shadow colour at one alpha, an ellipse w wide and a third as tall.
-		var h := maxi(2, w / 3); var col := Color(0.102, 0.078, 0.141, 0.36)
+		var h := maxi(2, w / 3); var col := Color(0.05, 0.04, 0.08, 0.45)
 		for r in h:
 			var k := 1.0 - pow((r + 0.5 - h / 2.0) / (h / 2.0), 2.0); var hw := int(roundf(w / 2.0 * sqrt(maxf(k, 0.0))))
 			if hw > 0: draw_rect(Rect2(cx - hw, cy - h / 2 + r, hw * 2, 1), col)
-	func _puff(c: Vector2, r: int, col: Color) -> void:
-		## A round puff on whole pixels (rows of rectangles), not a smooth circle finer than the art's pixels.
-		for dy in range(-r, r + 1):
-			var hw := int(floorf(sqrt(maxf(0.0, r * r - dy * dy)) + 0.5))
-			if hw > 0: draw_rect(Rect2(c.x - hw, c.y + dy, hw * 2, 1), col)
 	func _draw() -> void:
-		var bx := fposmod(-60.0 + t * 9.0, 760.0) - 60.0; var by := 92.0 + roundf(sin(t * 0.9) * 1.0)      # the blimp, slowly across the sky
-		draw_texture(DB.t("ui/title_blimp"), Vector2(roundf(bx), by))
-		for k in 4:                                                     # chimney smoke: puffs that rise, drift and fade
-			var a := fposmod(t * 0.35 + k * 0.25, 1.0); var r := 2.0 + a * 4.0
-			var c := Vector2(594.0 + a * 14.0 + sin(t + k) * 1.0, 150.0 - a * 46.0).round()
-			_puff(c, int(roundf(r)), Color(0.89, 0.86, 0.93, 0.55 * (1.0 - a)))
-		var glow := 0.08 + 0.05 * sin(t * 2.1) + 0.03 * sin(t * 5.3)       # the lit windows breathe
-		draw_rect(Rect2(461, 263, 89, 24), Color(1.0, 0.78, 0.45, glow)); draw_rect(Rect2(586, 262, 16, 34), Color(1.0, 0.78, 0.45, glow))
-		_shadow(262, 306, 16); _shadow(236, 307, 20); _shadow(330, 311, 16)
-		var ff: int = int(t * 1.6) % 2                                  # the fox, idling beside the hero
-		var fox: Texture2D = DB.creature_frame("burrow_fox", 0, ff)
-		draw_texture_rect(fox, Rect2(220, 284, 32, 32), false)
-		var sf: int = int(t * 2.0) % 2                                  # and a slime, a little way off: trouble, but small
-		var sl: Texture2D = DB.creature_frame("dew_slime", 0, sf)
-		draw_texture_rect(sl, Rect2(314, 288, 32, 32), false)
+		draw_texture(DB.t("ui/title_sky"), Vector2.ZERO)
+		for i in 26:                                                    # stars that come and go
+			var s := hash(i * 77 + 5); var p := Vector2(s % 640, (s / 640) % 96); var a := maxf(0.0, sin(t * (0.6 + (s % 7) * 0.13) + i))
+			draw_rect(Rect2(p, Vector2.ONE), Color(0.82, 0.88, 1.0, a)); if i % 5 == 0: draw_rect(Rect2(p - Vector2(1, 0), Vector2(3, 1)), Color(0.7, 0.8, 1.0, a * 0.6)); draw_rect(Rect2(p - Vector2(0, 1), Vector2(1, 3)), Color(0.7, 0.8, 1.0, a * 0.6))
+		var bx := fposmod(300.0 + t * 7.0, 760.0) - 60.0
+		draw_texture(DB.t("ui/title_far"), Vector2(-30 - look.x * 3.0, 0).round())
+		draw_texture(DB.t("ui/title_blimp"), Vector2(roundf(bx), 128.0 + roundf(sin(t * 0.9))))
+		var cx := roundf(-30 - look.x * 6.0); draw_texture(DB.t("ui/title_city"), Vector2(cx, 0))
+		for i in 9:                                                     # a few windows go dark and light again
+			var s := hash(i * 31 + 9); if sin(t * 0.35 + (s % 60)) > 0.55: continue
+			draw_rect(Rect2(cx + 250 + s % 280, 214 + (s / 300) % 24, 2, 3), Color("ffdc78"))
+		draw_texture(DB.t("ui/title_mid"), Vector2(-60 - look.x * 11.0, 0).round())
+		var fx := roundf(-80 - look.x * 18.0); draw_texture(DB.t("ui/title_front"), Vector2(fx, 0)); var hx := fx + 306.0; var hy := 312.0
+		_shadow(int(hx), int(hy), 16); _shadow(int(hx) - 24, int(hy) + 2, 20); fig.position = Vector2(hx, hy)
+		draw_texture_rect(DB.creature_frame("burrow_fox", 0, int(t * 1.6) % 2), Rect2(hx - 40, hy - 21, 32, 32), false)

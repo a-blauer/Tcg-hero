@@ -2732,7 +2732,7 @@ func _poi_use(p: Dictionary) -> void:
 				drop_item("card", pos + Vector2(randf_range(-8, 8), 3), G.chest_card(String(p.get("biome", biome_at(pos))), lv))
 			if p.kind == "relic" and not G.state.relics.has(zone.biome):
 				G.state.relics.append(zone.biome); G.recalc(); Sfx.play("tame_ok")
-				G.toast.emit("Relic recovered: %s." % DB.RELICS[zone.biome][0], "crystal"); G.flag("")
+				hud.find_relic(String(zone.biome)); G.flag("")
 
 func boss_fell(c) -> void:
 	var tag: String = c.inst.get("tag", ""); G.state.poi[tag] = int(G.state.day); G.state.stats.bosses += 1; boss = null
@@ -2743,7 +2743,7 @@ func boss_fell(c) -> void:
 		if zone.is_empty():                                          # 0.68.0: beaten on its own ground: its relic is yours there and then, with a rare card and a potion
 			for ap in pois:
 				if ap.kind == "arena" and String(ap.biome) == ib: ap["out"] = false
-			if not G.state.relics.has(ib): G.state.relics.append(ib); G.recalc(); Sfx.play("tame_ok"); G.toast.emit("Relic recovered: %s." % DB.RELICS[ib][0], "crystal")
+			if not G.state.relics.has(ib): G.state.relics.append(ib); G.recalc(); hud.find_relic(ib)
 			var ri := G.make_inst(G.roll_species(ib), G.level_of(ib), 1.0); ri.v = maxi(int(ri.v), 2); drop_item("card", c.position, ri); drop_item("potion", c.position + Vector2(8, 0))
 		else: G.state.stats.dungeons += 1; G.flag("dungeon"); G.state.poi.erase("crelic")      # the reliquary it guarded is shut again (and set down for everyone here by _boss_room_tick)
 		if not done.has(ib):

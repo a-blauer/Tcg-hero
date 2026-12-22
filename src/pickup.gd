@@ -93,15 +93,17 @@ func _full() -> void:
 
 func _collect() -> bool:
 	if item == "card":
-		G.make_card(inst); world.number(position, "Old card: " + G.inst_name(inst), DB.RARITY_COL[inst.v].lightened(0.3)); G.toast.emit("Found an old card: %s." % G.inst_name(inst), "cards")
+		var got := G.make_card(inst); world.hud.find_card(got)          # 1.7.0: special finds have the middle of the screen to themselves (Treasure): no line at the side as well
 	elif item == "gear":                                               # 1.1.0: a piece of the zone's gear: yours if you lack it, sold off for gold if you have one
 		var gid := String(inst.id); var gname := G.gear_name(gid); var zc: Color = DB.ZONE_COL.get(DB.item_zone(gid), Color.WHITE)
-		if G.gain_gear(gid): world.number(position, gname, zc.lightened(0.3)); G.toast.emit("Found %s. It is in your pack." % gname, "shield"); Sfx.play("equip", 0.7); world.fx("ring", 5, position + Vector2(0, -6), 0, zc, 18.0, 1.2)
+		if G.gain_gear(gid): world.hud.find_gear(gid); Sfx.play("equip", 0.7); world.fx("ring", 5, position + Vector2(0, -6), 0, zc, 18.0, 1.2)
 		else: var sc := G.gear_scrap(gid); G.gain(sc); world.hud.got("gold", sc); G.toast.emit("Another %s: sold for %s gold." % [gname, Coin.s(sc)], "gold")
 	elif item == "gold": G.gain(int(inst.get("n", 1))); world.hud.got("gold", int(inst.get("n", 1)))
 	elif item == "essence":
 		if not G.add_essence(inst.get("b", G.state.start_biome), int(inst.get("g", 1))): _full(); return false
-		world.hud.got("essence", 1, G.essence_name(String(inst.get("b", G.state.start_biome)), int(inst.get("g", 1))), DB.ESSENCE_COL[int(inst.get("g", 1))]); world.puff(position, 6, DB.ESSENCE_COL[int(inst.get("g", 1))], 12.0, 0.4)
+		if int(inst.get("g", 1)) >= 2: world.hud.find_essence(String(inst.get("b", G.state.start_biome)), int(inst.get("g", 1)))
+		else: world.hud.got("essence", 1, G.essence_name(String(inst.get("b", G.state.start_biome)), int(inst.get("g", 1))), DB.ESSENCE_COL[int(inst.get("g", 1))])
+		world.puff(position, 6, DB.ESSENCE_COL[int(inst.get("g", 1))], 12.0, 0.4)
 	else:
 		if G.bag_add(item, 1) < 1: _full(); return false
 		world.hud.got(item, 1)

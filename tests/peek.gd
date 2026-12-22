@@ -4260,6 +4260,8 @@ func _uiart(w, hud, p) -> void:
 		p.hp = G.max_hp() * 0.55; p.mana = G.max_mana() * 0.4; p.skill_cd["rush"] = 2.5; p.burn_t = 3.0; await wait(0.4); await shot("ua_hud_fight")
 		var bo = w.spawn_boss(String(DB.ISLE_BOSS["meadow"]), 5, p.position + Vector2(120, 0), "isle_meadow"); bo.hp = bo.max_hp * 0.7; await wait(0.6); await shot("ua_hud_boss")
 		bo.queue_free(); w.boss = null; foe.queue_free(); w.creatures.clear(); await wait(0.3)
+		hud.find_gear("meadow:0"); await wait(0.9); await shot("ua_find_gear"); hud.treasure.now = {}; hud.find_essence("meadow", 3); await wait(0.9); await shot("ua_find_essence"); hud.treasure.now = {}
+		hud.find_card({"uid": 1, "sp": "moss_wolf", "v": 3, "mods": [], "lvl": 1, "grade": "living"}); await wait(1.0); await shot("ua_find_card"); hud.find_relic("meadow"); await wait(2.4); await shot("ua_find_relic"); await wait(2.0)
 		at_hour.call(22.5); p.hp = G.max_hp(); hush.call(); await wait(2.4); await shot("ua_hud_night")
 		at_hour.call(12.0); var zd := "meadow"
 		for zb in DB.BIOMES:
@@ -4272,7 +4274,7 @@ func _uiart(w, hud, p) -> void:
 		w.leave(); at_hour.call(13.0); w.enter_shop(false); hush.call(); await wait(0.6)
 	if "book" in what:                                                 # 1.7.0: the hero's book, every page and every way it can be turned
 		if not w.in_shop(): w.enter_shop(false)
-		G.state.player.level = 14; G.state.player["class"] = "knight" if DB.CLASSES.has("knight") else String(DB.CLASSES.keys()[0])
+		G.state.player.level = 14; G.state.player["skills"] = {"bash": 2, "hook": 1, "vigor": 2, "mend": 1}; G.state.player["class"] = "knight"; G.bind_skill("bash", 0); G.bind_skill("hook", 1); G.bind_skill("mend", 3)
 		for gi in ["head_2", "body_3", "feet_2"]: G.gain_gear(gi); G.equip(gi)
 		for gi in ["body_2", "hands_2", "meadow:0", "forest:1", "charm_2"]: G.gain_gear(gi)
 		for q in [["forest", 1], ["forest", 3], ["meadow", 4], ["coast", 2], ["meadow", 5], ["forest", 1]]: G.add_essence(String(q[0]), int(q[1]))
@@ -4301,7 +4303,7 @@ func _uiart(w, hud, p) -> void:
 		for t in ["Today", "Staff", "Production"]:
 			ShopNav.go(hud, t); await wait(0.45); await shot("ua_shop_" + String(t).to_lower())
 		hud.close_window(false)
-		hud._unhandled_input(_key("build")); await wait(0.45); await shot("ua_build"); hud.close_window(false)
+		hud._unhandled_input(_key("build")); await wait(0.45); await shot("ua_build"); hud.close_window(false); hud._unhandled_input(_key("build")); await wait(0.3)
 		hud.open(ShelfWindow.new(hud)); await wait(0.4); await shot("ua_stock"); hud.close_window(false)
 		for t in ["card_press", "paper_mill"]:
 			for b in G.state.buildings:
@@ -4333,7 +4335,7 @@ func _uiart(w, hud, p) -> void:
 		hud.close_window(false); at_hour.call(14.0)
 		var fl := Flight.new(); fl.hud = hud; fl.dest = "forest"; fl.t = 0.9; hud.root.add_child(fl); await wait(0.5); await shot("ua_flight"); await wait(3.0)
 		at_hour.call(23.0); await wait(0.3); var fl2 := Flight.new(); fl2.hud = hud; fl2.dest = "home"; fl2.t = 0.9; hud.root.add_child(fl2); await wait(0.5); await shot("ua_flight_night"); await wait(3.0)
-		var sl := Sleep.new(); sl.hud = hud; sl.t = 0.8; hud.root.add_child(sl); await wait(0.3); await shot("ua_sleep_a"); await wait(1.2); await shot("ua_sleep_b"); await wait(3.0)
+		var sl := Sleep.new(); sl.hud = hud; sl.t = 0.8; hud.root.add_child(sl); await wait(0.6); await shot("ua_sleep_a"); await wait(1.0); await shot("ua_sleep_c"); await wait(1.5); await shot("ua_sleep_b"); await wait(3.0)
 		w.sleeping = false; get_tree().paused = false
 	if "title" in what:
 		main.show_title(); await wait(1.0); await shot("ua_title"); var tt = main.title

@@ -31,6 +31,7 @@ class Tile extends Button:
 		var tw := f.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		draw_string(f, Vector2(size.x - tw - 4, 17), n, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("8a5a1a") if full else UIKit.INK)
 
+func cover() -> String: return "brown"
 func _init(h) -> void:
 	hud = h; frame("Shop stock", 604, 332); sub_label.text = "what your stations and staff work from"
 	if G.purse() > 0: sel = "gold"
