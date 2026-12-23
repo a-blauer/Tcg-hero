@@ -49,7 +49,7 @@ class SlagGolem extends BossFight:
 		start("walk"); at(0.0, func(): c.state = c.S_CHASE); busy = true; for i in 5: at(i * 0.62, func(): run(toward(), 38.0, 90.0 if phase == 1 else 104.0, 0.38, func(): w.shake = 2.0; if phase > 1: pool(c.position, 14.0, 3.5, "fire", 0.4, 0.0))); end(3.4, 0.6)
 	func fist() -> void: start("fist"); wind(0.85); at(0.0, func(): mark(c.position + c.dir * 36.0, 40.0, 0.85, 1.4, {"push": 260.0, "el": "fire"})); at(0.85, func(): strike(0.3); w.shake = 5.0); end(1.3, 1.6)
 	func lob() -> void: start("lob"); wind(0.7); for i in 6: at(0.6 + i * 0.3, func(): c.strike_t = 0.18; mark(inner(yp(0.5) + Vector2(randf_range(-20, 20), randf_range(-16, 16)), 0.95), 20.0, 0.9, 0.9, {"el": "fire", "cb": func(e): pool(e.pos, 16.0, 4.0, "fire", 0.4, 0.0)})); end(3.0, 1.0)
-	func slam() -> void: start("slam"); wind(1.0, 0.01); at(0.0, func(): mark(c.position, 60.0, 1.0, 1.6, {"push": 300.0, "el": "fire"})); at(1.0, func(): strike(0.35); w.shake = 7.0; surge(c.position, 104.0, 250.0, 0.9, "fire", [[randf() * TAU, 0.5], [randf() * TAU, 0.5]])); end(1.6, 1.9)
+	func slam() -> void: start("slam"); wind(1.0, 0.01); at(0.0, func(): mark(c.position, 60.0, 1.0, 1.6, {"push": 300.0, "el": "fire"})); at(1.0, func(): strike(0.35); w.shake = 7.0; fissures(4, 1.5, 240.0, "fire", 0.9)); end(1.6, 1.9)
 	func vents() -> void: start("vents"); wind(0.9, 0.01); at(0.0, func(): for i in 5: band(c.position, 30.0 + i * 34.0, 64.0 + i * 34.0, 0.95, 1.0, {"wait": 0.0 if i % 2 == 0 else 1.0, "el": "fire"})); at(1.0, func(): strike(0.3)); at(2.0, func(): strike(0.3)); end(2.5, 1.4)
 
 class CinderTyrant extends BossFight:
@@ -71,7 +71,7 @@ class CinderTyrant extends BossFight:
 		start("breath"); at(0.0, func(): if posts.is_empty(): rocks()); at(0.1, func(): hop(home + Vector2(0, -10), 0.5, 30.0)); var way := 1.0 if randf() < 0.5 else -1.0
 		at(0.65, func(): wind(1.2, 0.01); cry(1.0); beam(home + Vector2(0, -10), toward().rotated(-way * 0.7), 230.0, 12.0, 1.2, 3.6, way * (1.05 if phase < 3 else 1.3), 1.3, "fire", {"me": true})); at(1.85, func(): c.state = c.S_ATTACK; c.strike_t = 3.6); at(5.4, func(): for o in posts.duplicate(): break_post(o)); end(5.6, 2.4)
 	func charge(n: int) -> void: start("charge"); for i in n: at(i * 1.7, func(): wind(0.9); lane(c.position, c.dir, 400.0, 19.0, 0.9, 0.0, {"dry": true, "aim": true})); at(0.9 + i * 1.7, func(): run(c.dir, 400.0, 400.0, 1.4, Callable(), {"crash": func(o): if o != null: daze(3.2), "each": func(p): pool(p, 14.0, 4.5, "fire", 0.4, 0.0), "gap": 24.0})); end(n * 1.7 + 0.5, 1.4)
-	func wing() -> void: start("wing"); wind(0.8); at(0.8, func(): c.state = c.S_ATTACK; c.strike_t = 2.4; drag(-74.0, 2.4)); for i in 5: at(1.0 + i * 0.4, func(): burst(12, 105.0, 0.7, "flame", randi() % 12, 3)); end(3.6, 1.8)
+	func wing() -> void: start("wing"); wind(0.8); at(0.8, func(): c.state = c.S_ATTACK; c.strike_t = 2.4; drag(-74.0, 2.4)); for i in 5: at(1.0 + i * 0.4, func(): spread(3 + i % 2, 0.7, 150.0, 0.7, "flame")); end(3.6, 1.8)
 	func sky() -> void:                                              # it goes up, and the mountain falls; then it lands on you
 		start("sky"); wind(0.8, 0.01); cry(1.0); at(0.7, func(): hop(c.position, 0.5, 220.0, func(): hide(true))); for i in 16: at(1.3 + i * 0.2, func(): mark(yp(0.4) if i % 4 == 0 else rim(randf() * TAU, sqrt(randf()) * 0.92), 23.0, 0.95, 1.0, {"el": "fire"}))
 		at(4.6, func(): mark(yp(), 56.0, 1.6, 1.9, {"follow": 0.45, "pace": 98.0, "el": "fire", "push": 320.0, "cb": func(e): hide(false); c.position = e.pos; w.shake = 8.0; surge(e.pos, 120.0, 260.0, 0.9, "fire", [[randf() * TAU, 0.6]])})); end(6.8, 2.6)
@@ -118,7 +118,7 @@ class PrismEye extends BossFight:
 		if phase > 1: at(1.3, func(): wind(0.8, 0.01); var q := yp(0.3); for m in things("crystal_p"): var a: Vector2 = m.position; lane(a, (q - a).normalized(), 330.0, 7.0, 0.85, 1.1, {"el": "crystal"})); at(2.15, func(): strike(0.3))
 		end(1.6 if phase == 1 else 2.7, 1.5)
 	func stare() -> void: start("stare"); wind(1.0, 1.2); at(0.0, func(): beam(c.position, c.dir, 260.0, 8.0, 1.0, 2.8, 0.55 if randf() < 0.5 else -0.55, 1.1, "light", {"me": true})); at(1.0, func(): c.state = c.S_ATTACK; c.strike_t = 2.8); end(4.0, 1.9)
-	func rings() -> void: start("rings"); wind(0.8, 0.01); var g := randi() % 18; for i in 3: at(0.7 + i * 0.6, func(): c.strike_t = 0.2; burst(18, 92.0, 0.7, "glint", g + i * 6, 4)); end(2.7, 1.3)
+	func rings() -> void: start("rings"); wind(0.8, 0.01); var g := randi() % 18; for i in 2: at(0.7 + i * 0.8, func(): c.strike_t = 0.2; burst(18, 92.0, 0.7, "glint", g + i * 6, 4)); end(2.5, 1.3)
 	func wheel() -> void: start("wheel"); at(0.0, func(): hop(home, 0.6, 16.0)); at(0.65, func(): wind(0.9, 0.01); var a := randf() * TAU; var way := 0.6 if randf() < 0.5 else -0.6; for i in 3: beam(home, Vector2.RIGHT.rotated(a + i * TAU / 3.0), 215.0, 6.0, 0.95, 5.2, way, 1.0, "light", {"me": true})); at(1.6, func(): c.state = c.S_ATTACK; c.strike_t = 5.0); at(4.0, func(): for e in c.extra: if String(e.kind) == "beam": e.spin = -float(e.spin)); end(6.9, 2.2)
 
 class PrismSovereign extends BossFight:
@@ -149,9 +149,9 @@ class PrismSovereign extends BossFight:
 	func beams() -> void: start("beams"); at(0.0, func(): hop(home, 0.6, 24.0)); at(0.65, func(): wind(1.0, 0.01); var a := randf() * TAU; var n := 3 if phase < 3 else 4; var way := 0.62 if randf() < 0.5 else -0.62; for i in n: beam(home, Vector2.RIGHT.rotated(a + i * TAU / n), 215.0, 7.0, 1.05, 4.6, way, 1.1, "light", {"me": true})); at(1.7, func(): c.state = c.S_ATTACK; c.strike_t = 4.5); end(6.4, 2.1)
 	func steps() -> void:                                            # she steps from place to place, and each place she leaves goes off
 		start("steps"); for i in 3 if phase == 1 else 4: at(0.1 + i * 0.8, func(): mark(c.position, 40.0, 0.95, 1.2, {"el": "crystal", "push": 200.0}); blink(yp() + Vector2.RIGHT.rotated(randf() * TAU) * 78.0); c.strike_t = 0.2; spread(3, 0.5, 140.0, 0.7, "crystal")); end(0.6 + (3 if phase == 1 else 4) * 0.8, 1.6)
-	func nova() -> void: start("nova"); wind(1.0, 0.01); for i in 3: at(0.9 + i * 0.7, func(): c.strike_t = 0.2; w.shake = 3.0; var a := randf() * TAU; surge(c.position, 104.0, 270.0, 0.9, "light", [[a, 0.4], [a + TAU / 3.0, 0.4], [a + TAU * 2.0 / 3.0, 0.4]])); end(3.4, 1.4)
+	func nova() -> void: start("nova"); wind(1.0, 0.01); for i in 3: at(0.9 + i * 0.75, func(): c.strike_t = 0.2; w.shake = 3.0; var a := randf() * PI; for k in 3: var d := Vector2.from_angle(a + k * PI / 3.0); lane(yp(0.2) - d * 150.0, d, 300.0, 9.0, 0.8, 0.9, {"el": "crystal"})); end(3.4, 1.4)
 	func lances() -> void: start("lances"); wind(0.9, 0.01); for r in 3: at(0.4 + r * 1.0, func(): var gap := randi() % 6; rows(r % 2 == 0, 7, 12.0, 0.95, 1.0, [gap, gap + 1], {"el": "crystal"})); end(3.8, 1.5)
-	func mirror() -> void: start("mirror"); at(0.0, func(): hop(home, 0.6, 24.0)); at(0.65, func(): wind(2.0, 0.01); cry(1.0); var a := randf() * TAU; shelter([rim(a, 0.6), rim(a + PI, 0.6)], 25.0, 2.1, 1.8, {"el": "crystal"})); at(2.8, func(): strike(0.4)); at(2.9, func(): burst(20, 96.0, 0.7, "glint", randi() % 20, 4)); end(3.6, 2.4)
+	func mirror() -> void: start("mirror"); at(0.0, func(): hop(home, 0.6, 24.0)); at(0.65, func(): wind(2.0, 0.01); cry(1.0); var a := randf() * TAU; shelter([rim(a, 0.6), rim(a + PI, 0.6)], 25.0, 2.1, 1.8, {"el": "crystal"})); at(2.8, func(): strike(0.4)); at(2.9, func(): spread(5, 1.0, 130.0, 0.7, "glint")); end(3.6, 2.4)
 
 # ================================================================== the north
 class Grimfrost extends BossFight:
@@ -171,7 +171,7 @@ class Grimfrost extends BossFight:
 		start("snow"); wind(0.7); at(0.6, func(): c.strike_t = 0.2; if posts.size() > 1: var o: Dictionary = posts[randi() % posts.size()]; mark(o.pos, 24.0, 1.1, 0.6, {"el": "frost", "slow": 1.5, "cb": func(_e): if posts.has(o): break_post(o)})); for i in 4: at(0.8 + i * 0.4, func(): c.strike_t = 0.2; mark(yp(0.4), 24.0, 0.85, 0.9, {"el": "frost", "slow": 1.5})); end(3.0, 1.1)
 	func cold() -> void:
 		start("cold"); at(0.0, func(): if posts.is_empty(): fires()); wind(2.4, 0.01); cry(1.0); at(0.1, func(): shelter(posts.map(func(o): return o.pos), 30.0, 2.4, 1.8, {"el": "frost", "slow": 3.0})); at(2.5, func(): strike(0.4)); end(3.0, 1.9)
-	func leap(n: int) -> void: start("leap"); wind(0.7); for i in n: at(0.65 + i * 1.1, func(): var q := yp(0.35); mark(q, 42.0, 0.88, 1.4, {"push": 260.0, "el": "frost"}); hop(q, 0.88, 46.0, func(): surge(c.position, 112.0, 200.0, 0.8, "frost"))); end(0.8 + n * 1.1, 1.7)
+	func leap(n: int) -> void: start("leap"); wind(0.7); for i in n: at(0.65 + i * 1.1, func(): var q := yp(0.35); mark(q, 42.0, 0.88, 1.4, {"push": 260.0, "el": "frost"}); hop(q, 0.88, 46.0, func(): spread(3, 0.6, 150.0, 0.6, "snowflake"))); end(0.8 + n * 1.1, 1.7)
 	func wall() -> void: start("wall"); wind(0.8, 0.01); at(0.3, func(): var a := toward().angle(); for i in 5: lane(c.position, Vector2.RIGHT.rotated(a + (i - 2) * 0.42), 210.0, 9.0, 0.95, 1.0, {"el": "frost", "slow": 1.5})); at(1.3, func(): strike(0.3)); end(1.9, 1.3)
 
 class Whitemane extends BossFight:
@@ -189,8 +189,8 @@ class Whitemane extends BossFight:
 	func avalanche() -> void:                                        # it comes from the north and takes everything with it
 		start("slide"); at(0.0, func(): if posts.is_empty(): post(rim(randf() * TAU, 0.3), "rock_snow", 14.0, 2)); at(0.1, func(): hop(rim(-PI * 0.5, 0.78), 0.6, 30.0)); at(0.75, func(): wind(2.1, 0.01); cry(1.0); w.shake = 4.0; mark(home + Vector2(0, -900.0), 1300.0, 2.2, 1.9, {"block": true, "push": 320.0, "el": "frost"}); gale(Vector2.DOWN, 30.0, 2.2))
 		at(1.8, func(): w.shake = 5.0); at(3.0, func(): strike(0.5); w.shake = 8.0; for i in 18: FxSheet.blast(w, rim(randf() * TAU, sqrt(randf()) * 0.95), 23.0, "frost"); for o in posts.duplicate(): break_post(o)); end(3.6, 2.4)
-	func leaps(n: int) -> void: start("leap"); wind(0.6); for i in n: at(0.55 + i * 1.0, func(): var q := yp(0.4); mark(q, 40.0, 0.82, 1.3, {"push": 240.0}); hop(q, 0.82, 44.0, func(): burst(8, 100.0, 0.6, "snowflake"))); end(0.6 + n * 1.0, 1.7)
-	func roar() -> void: start("roar"); wind(0.9, 0.01); cry(1.0); for i in 3: at(0.8 + i * 0.6, func(): c.strike_t = 0.4; surge(c.position, 126.0, 270.0, 0.8, "frost", [[randf() * TAU, 0.6]])); end(2.9, 1.6)
+	func leaps(n: int) -> void: start("leap"); wind(0.6); for i in n: at(0.55 + i * 1.0, func(): var q := yp(0.4); mark(q, 40.0, 0.82, 1.3, {"push": 240.0}); hop(q, 0.82, 44.0, func(): spread(3, 0.7, 130.0, 0.6, "snowflake"))); end(0.6 + n * 1.0, 1.7)
+	func roar() -> void: start("roar"); wind(0.9, 0.01); cry(1.0); for i in 3: at(0.8 + i * 0.6, func(): c.strike_t = 0.4; rain_down(4, 20.0, "frost", 0.9)); end(2.9, 1.6)
 
 class GlacierHeart extends BossFight:
 	## The cold itself. Ice spires shield it. When the white comes down, only the ground at its feet is clear, and it knows you are there.
@@ -208,7 +208,7 @@ class GlacierHeart extends BossFight:
 			"rain": rain()
 			"freeze": freeze()
 			_: fists()
-	func fists() -> void: start("fists"); for i in 2: at(i * 1.0, func(): wind(0.8); mark(c.position + c.dir * 42.0, 40.0, 0.8, 1.2, {"push": 220.0})); at(0.8 + i * 1.0, func(): strike(0.2); w.shake = 5.0); at(2.0, func(): wind(1.0, 0.01); mark(c.position, 66.0, 1.0, 1.6, {"push": 300.0})); at(3.0, func(): strike(0.35); w.shake = 7.0; surge(c.position, 112.0, 260.0, 0.9, "frost", [[randf() * TAU, 0.5], [randf() * TAU, 0.5]])); end(3.6, 2.2)
+	func fists() -> void: start("fists"); for i in 2: at(i * 1.0, func(): wind(0.8); mark(c.position + c.dir * 42.0, 40.0, 0.8, 1.2, {"push": 220.0})); at(0.8 + i * 1.0, func(): strike(0.2); w.shake = 5.0); at(2.0, func(): wind(1.0, 0.01); mark(c.position, 66.0, 1.0, 1.6, {"push": 300.0})); at(3.0, func(): strike(0.35); w.shake = 7.0; fissures(4, 1.5, 250.0, "frost", 0.9)); end(3.6, 2.2)
 	func lances() -> void:                                           # spears of ice up out of the floor, in lines that walk toward you
 		start("lances"); wind(0.9, 0.01); for r in 3: at(0.4 + r * 0.8, func(): var d := toward(0.2); for k in 3: var o: Vector2 = c.position + d.orthogonal() * (k - 1) * 40.0; lane(o, d, 260.0, 9.0, 0.9, 1.0, {"el": "frost", "slow": 1.5})); end(3.4, 1.4)
 	func white() -> void:                                            # the whiteout: run to it, then get away from its feet

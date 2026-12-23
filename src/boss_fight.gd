@@ -272,6 +272,18 @@ func burst(n: int, speed: float, mult := 0.7, look := "", gap := -1, wide := 3, 
 	for i in n:
 		if gap >= 0 and posmod(i - gap, n) < wide: continue
 		shot(Vector2.RIGHT.rotated(i * TAU / n + off), speed, mult, look, from)
+func fissure(pos: Vector2, dir: Vector2, far: float, el := "earth", mult := 0.9, step := 25.0) -> void:
+	## 1.10.1: the ground breaks open in a line that runs away from it, piece by piece: step off the line. (In place of the rings so many of them used to send out.)
+	for i in int(far / step):
+		var q := pos + dir * (18.0 + i * step)
+		if inside(q, 1.05): at(i * 0.07, func(): mark(q, 14.0, 0.6, mult, {"el": el}))
+func fissures(n: int, arc: float, far: float, el := "earth", mult := 0.9, from := Vector2.INF) -> void:
+	## Several of them, spread in front of it towards you.
+	var p: Vector2 = c.position if from == Vector2.INF else from; var d := (yp(0.2) - p).normalized()
+	for i in n: fissure(p, d.rotated((i - (n - 1) / 2.0) * (arc / maxf(1.0, n - 1))), far, el, mult)
+func rain_down(n: int, r: float, el: String, mult := 0.9) -> void:
+	## Things come down round you, one on you and the rest where you might step.
+	for i in n: mark(inner(yp(0.3) + (Vector2.ZERO if i == 0 else Vector2.from_angle(randf() * TAU) * randf_range(r * 1.8, r * 4.2)), 0.95), r, 0.85, mult, {"el": el})
 func drag(force: float, secs: float, from := Vector2.INF) -> void:
 	## Everyone is drawn toward a place (or, with a force below nothing, blown away from it) for a while: walk against it, or dash.
 	c.extra.append({"kind": "drag", "pos": c.position if from == Vector2.INF else from, "r": 1.0, "f": force, "t": 0.0, "dur": secs, "me": from == Vector2.INF})

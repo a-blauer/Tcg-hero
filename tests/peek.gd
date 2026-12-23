@@ -1163,6 +1163,7 @@ func _ready() -> void:
 	if only_has("door211"): await _door211(); return
 	if only_has("ore211"): await _ore211(); return
 	if only_has("faces211"): await _faces211(); return
+	if only_has("hud211"): await _hud211(); return
 	if only_has("face210"): await _face210(); return
 	if only_has("size190"): await _size190(); return                 # 1.9.0: the interface larger than normal
 	if only_has("names190"):                                         # 1.9.0: names on the town's map and in the stock
@@ -7238,3 +7239,7 @@ func _faces211() -> void:
 			await wait(0.3); await shot("faces_%d" % pg); pg += 1; n = 0
 			for k in hold.get_children(): if k != bg: k.queue_free()
 	hold.queue_free()
+func _hud211() -> void:
+	## The corner of the screen: the hero's face, and the plus while points are unspent.
+	var hud = main.hud; var w = hud.world; hud.close_window(false); if not w.in_shop(): w.enter_shop(); await wait(0.6)
+	G.state.player.level = 6; G.recalc(); G.changed.emit(); await wait(1.2); await shot("hud_spend"); hud.open_menu("Hero"); await wait(0.5); await shot("hud_hero"); hud.close_window(false)

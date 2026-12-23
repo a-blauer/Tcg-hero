@@ -56,13 +56,13 @@ class Kingclaw extends BossFight:
 		for i in 2 if phase == 1 else 3: at(i * 1.45, func(): wind(0.75); var d := toward().rotated(0.12 * (1 if i % 2 else -1)); lane(c.position, d, 330.0, 19.0, 0.75, 0.0, {"dry": true}); c.set_meta("way", d)); at(0.75 + i * 1.45, func(): run(c.get_meta("way"), 330.0, 380.0, 1.2, Callable(), {"crash": func(o): if o != null: daze(3.0); plate_front = 0.2}))
 		end(3.2 if phase == 1 else 4.6, 1.3)
 	func bubbles() -> void:
-		start("bubbles"); wind(0.7, 0.01); var g := randi() % 14
-		for i in 4: at(0.7 + i * 0.5, func(): c.strike_t = 0.2; burst(14, 72.0 + i * 8.0, 0.6, "bubble", g + i * 5, 3, i * 0.2))
+		start("bubbles"); wind(0.7, 0.01); c.dir = toward()
+		for i in 4: at(0.7 + i * 0.5, func(): c.strike_t = 0.2; spread(4 + i % 2, 1.0, 84.0 + i * 8.0, 0.6, "bubble"))
 		end(3.0, 1.1)
 	func pinch() -> void: start("pinch"); wind(0.65); at(0.0, func(): for s in [-1.0, 1.0]: fan(c.position, c.dir.rotated(s * 0.95), 0.6, 60.0, 0.65, 1.0, {"push": 160.0})); at(0.65, func(): strike(0.2)); at(0.8, func(): wind(0.5); fan(c.position, c.dir, 0.42, 72.0, 0.5, 1.3)); at(1.3, func(): strike(0.2)); end(1.6, 1.2)
 	func dig() -> void:                                              # under the sand, and up beneath you, three times; the hole fills with sea
 		start("dig"); wind(0.7, 0.01); at(0.7, func(): w.puff(c.position, 16, Color("e8d0a0"), 30.0, 0.6); hide(true))
-		for i in 3: at(1.0 + i * 1.5, func(): mark(yp(), 38.0, 1.45, 1.4, {"follow": 0.45, "pace": 96.0, "push": 240.0, "cb": func(e): hide(false); c.position = e.pos; w.shake = 5.0; pool(e.pos, 26.0, 8.0, "water", 0.0, 0.8); burst(10, 90.0, 0.5, "bubble")})); if i < 2: at(2.62 + i * 1.5 - 0.1, func(): hide(true))
+		for i in 3: at(1.0 + i * 1.5, func(): mark(yp(), 38.0, 1.45, 1.4, {"follow": 0.45, "pace": 96.0, "push": 240.0, "cb": func(e): hide(false); c.position = e.pos; w.shake = 5.0; pool(e.pos, 26.0, 8.0, "water", 0.0, 0.8)})); if i < 2: at(2.62 + i * 1.5 - 0.1, func(): hide(true))
 		end(5.6, 2.0)
 	func ended() -> void: hide(false)
 
@@ -93,7 +93,7 @@ class TideMother extends BossFight:
 		start("wave"); at(0.0, func(): hop(rim(-PI * 0.5, 0.66), 0.6, 16.0)); at(0.65, func(): wind(2.1, 0.01); cry(1.0); gale(Vector2.UP, 26.0, 1.9); if posts.is_empty(): post(rim(PI * 0.5, 0.4), "rock_beach", 14.0, 2); mark(c.position, 400.0, 2.1, 1.9, {"block": true, "push": 340.0, "quiet_fx": true}))
 		at(2.75, func(): strike(0.5); w.shake = 7.0; surge(c.position, 260.0, 420.0, 0.0, "water", [], 10.0)); at(2.9, func(): if posts.size() > 2: break_post(posts[randi() % posts.size()])); end(3.3, 2.2)
 	func whirl() -> void:                                            # a whirlpool round her: walk against it, and be out when it shuts
-		start("whirl"); wind(0.6, 0.01); at(0.6, func(): drag(58.0, 3.0); c.state = c.S_ATTACK; c.strike_t = 3.0); at(2.0, func(): mark(c.position, 78.0, 1.6, 1.6, {"push": 260.0})); for i in 3: at(1.0 + i * 0.7, func(): burst(10, 84.0, 0.6, "bubble", -1, 0, i * 0.3))
+		start("whirl"); wind(0.6, 0.01); at(0.6, func(): drag(58.0, 3.0); c.state = c.S_ATTACK; c.strike_t = 3.0); at(2.0, func(): mark(c.position, 78.0, 1.6, 1.6, {"push": 260.0})); for i in 3: at(1.0 + i * 0.7, func(): spread(4, 0.9, 96.0, 0.6, "bubble"))
 		end(3.8, 1.9)
 	func jets() -> void: start("jets"); at(0.0, func(): hop(home, 0.5, 16.0)); at(0.5, func(): wind(0.9, 0.01); var a := randf() * TAU; for i in 2: beam(home, Vector2.RIGHT.rotated(a + i * PI), 210.0, 8.0, 0.95, 4.6, 0.62, 1.0, "water", {"me": true})); at(1.4, func(): c.state = c.S_ATTACK; c.strike_t = 4.5); end(6.1, 2.0)
 
@@ -133,7 +133,7 @@ class Murkwell extends BossFight:
 		start("stir")
 		if things("cauldron").is_empty(): busy = false; flasks(); return
 		at(0.0, func(): hop(pot_at + Vector2(26, 4), 0.6, 20.0)); at(0.7, func(): c.state = c.S_RECOVER; c.t = 3.4; c.open_t = 3.4; brew += 3.0; cry(0.6)); for i in 3: at(1.2 + i * 0.9, func(): mark(yp(0.3), 22.0, 0.9, 0.7, {"el": "nature"})); end(4.1)
-	func swap() -> void: start("swap"); wind(0.5); at(0.5, func(): var q: Vector2 = c.position; blink(home * 2.0 - q if q.distance_to(home) > 50.0 else rim(randf() * TAU, 0.7)); mark(q, 40.0, 0.7, 1.0, {"el": "shadow"}); burst(12, 92.0, 0.6, "wisp", randi() % 12, 3)); at(1.2, func(): wind(0.5); spread(3, 0.5, 140.0, 0.7, "wisp")); end(2.0, 1.2)
+	func swap() -> void: start("swap"); wind(0.5); at(0.5, func(): var q: Vector2 = c.position; blink(home * 2.0 - q if q.distance_to(home) > 50.0 else rim(randf() * TAU, 0.7)); mark(q, 40.0, 0.7, 1.0, {"el": "shadow"}); spread(4, 1.0, 105.0, 0.6, "wisp")); at(1.2, func(): wind(0.5); spread(3, 0.5, 140.0, 0.7, "wisp")); end(2.0, 1.2)
 	func frogs() -> void: start("frogs"); wind(0.9, 0.01); cry(1.0); at(0.9, func(): strike(); call_in("bog_toad", 2, 3)); end(1.4, 0.8)
 	func boil() -> void:                                             # too late: the yard goes under, but for three dry stones
 		start("boil"); brew = 0.0; wind(1.9, 0.01); cry(1.0); at(0.0, func(): var a := randf() * TAU; shelter([rim(a, 0.6), rim(a + TAU / 3.0, 0.6), rim(a + TAU * 2.0 / 3.0, 0.6)], 22.0, 2.2, 1.9)); end(2.6, 0.8)
@@ -162,7 +162,7 @@ class GreatGulper extends BossFight:
 		strike(0.3); FxSheet.blow(w, "bite", c.position + Vector2(0, -10), toward(), "nature", true)
 		for p in w.players_here():
 			if p.position.distance_to(c.position) < 62.0 + c.radius * 0.5: hurt(p, 2.0, c.position, {}, 320.0)
-	func hops(n: int) -> void: start("hop"); wind(0.6); for i in n: at(0.55 + i * 0.95, func(): var q := yp(0.4); mark(q, 38.0, 0.78, 1.2, {"push": 200.0}); hop(q, 0.78, 40.0, func(): surge(c.position, 105.0, 130.0, 0.7, "earth"); pool(c.position, 22.0, 6.0, "bog", 0.0, 1.0))); end(0.6 + n * 0.95, 1.7)
+	func hops(n: int) -> void: start("hop"); wind(0.6); for i in n: at(0.55 + i * 0.95, func(): var q := yp(0.4); mark(q, 38.0, 0.78, 1.2, {"push": 200.0}); hop(q, 0.78, 40.0, func(): pool(c.position, 22.0, 6.0, "bog", 0.0, 1.0))); end(0.6 + n * 0.95, 1.7)
 	func tongue() -> void:                                           # the tongue: a long lane; if it gets you, the jaws are next
 		start("tongue")
 		for i in 1 if phase == 1 else 2: at(i * 1.3, func(): wind(0.75); lane(c.position, c.dir, 200.0, 9.0, 0.75, 0.5, {"aim": true, "pull": 1.0, "dry": true})); at(0.75 + i * 1.3, func(): strike(0.35); FxDraw.flash(w.fx_root, c.position + c.dir * 60.0, Color("ff8aa0"), 0.6)); at(0.95 + i * 1.3, func(): fan(c.position, toward(), 0.9, 54.0, 0.4, 1.3, {"blade": true, "el": ""}))
@@ -182,7 +182,7 @@ class OldSnapjaw extends BossFight:
 			_: bite()
 	func bite() -> void:
 		start("bite"); wind(0.65); at(0.0, func(): fan(c.position, c.dir, 0.55, 92.0, 0.65, 1.5, {"aim": true, "blade": true, "el": ""})); at(0.65, func(): strike(0.3); run(c.dir, 30.0, 240.0, 0.0); FxSheet.blow(w, "bite", c.position + c.dir * 50.0, c.dir, "nature", true)); end(1.1, 1.9)
-	func tail() -> void: start("tail"); wind(0.7, 0.01); at(0.0, func(): band(c.position, 34.0, 92.0, 0.75, 1.2, {"push": 280.0, "el": "water"})); at(0.75, func(): strike(0.3); surge(c.position, 120.0, 220.0, 0.8, "water", [[randf() * TAU, 0.6]])); end(1.5, 1.2)
+	func tail() -> void: start("tail"); wind(0.7, 0.01); at(0.0, func(): band(c.position, 34.0, 92.0, 0.75, 1.2, {"push": 280.0, "el": "water"})); at(0.75, func(): strike(0.3); spread(3, 0.5, 140.0, 0.6, "bubble")); end(1.5, 1.2)
 	func sink(n: int) -> void:
 		start("sink"); wind(0.6, 0.01); at(0.6, func(): pool(c.position, 34.0, 3.0, "bog", 0.0, 0.6); hide(true))
 		for i in n:
@@ -233,10 +233,10 @@ class OldRotcap extends BossFight:
 			_: fists()
 	func fists() -> void:                                            # left, right, and both: the last one sticks
 		start("fists"); wind(0.8); at(0.0, func(): mark(c.position + c.dir.rotated(-0.6) * 48.0, 34.0, 0.85, 1.1)); at(0.85, func(): strike(0.2); w.shake = 4.0); at(1.05, func(): wind(0.7); mark(c.position + c.dir.rotated(0.6) * 48.0, 34.0, 0.7, 1.1)); at(1.75, func(): strike(0.2); w.shake = 4.0)
-		at(2.0, func(): wind(1.1, 0.01); mark(c.position + c.dir * 50.0, 52.0, 1.1, 1.7, {"push": 300.0})); at(3.1, func(): strike(0.4); w.shake = 7.0; surge(c.position + c.dir * 50.0, 100.0, 230.0, 0.8, "earth", [[randf() * TAU, 0.5], [randf() * TAU, 0.5]]); plate = 1.0); end(3.4, 3.0)
+		at(2.0, func(): wind(1.1, 0.01); mark(c.position + c.dir * 50.0, 52.0, 1.1, 1.7, {"push": 300.0})); at(3.1, func(): strike(0.4); w.shake = 7.0; fissures(3, 0.9, 200.0, "earth", 0.8, c.position + c.dir * 50.0); plate = 1.0); end(3.4, 3.0)
 	func march() -> void: start("march"); wind(0.9, 0.01); var n := 3 if phase == 1 else 5; at(0.0, func(): for a in n: for i in 7: mark(inner(c.position + toward().rotated((a - (n - 1) / 2.0) * 0.5) * (34.0 + i * 32.0), 0.97), 18.0, 0.6, 1.0, {"wait": 0.4 + i * 0.16, "el": "earth"})); at(0.9, func(): strike(0.5)); end(2.4, 1.3)
 	func rain() -> void: start("rain"); wind(0.8, 0.01); cry(1.0); for i in 10 if phase == 1 else 15: at(0.6 + i * 0.2, func(): mark(yp(0.4) if i % 3 == 0 else rim(randf() * TAU, sqrt(randf()) * 0.9), 21.0, 0.95, 0.9, {"el": "nature", "cb": func(e): if randf() < 0.4: pool(e.pos, 20.0, 5.0, "spore", 0.25, 0.6)})); end(3.4 if phase == 1 else 4.4, 1.2)
-	func stomp() -> void: start("stomp"); wind(0.8, 0.01); for i in 3: at(0.7 + i * 0.7, func(): strike(0.2); w.shake = 5.0; surge(c.position, 112.0, 260.0, 0.9, "earth")); end(2.8, 1.6)
+	func stomp() -> void: start("stomp"); wind(0.8, 0.01); for i in 2: at(0.7 + i * 0.9, func(): strike(0.2); w.shake = 5.0; surge(c.position, 112.0, 260.0, 0.9, "earth")); end(2.6, 1.6)
 	func cap() -> void:                                              # it throws its own cap: it bounces about for a while, and it is bald until it is done
 		start("cap"); wind(0.9); at(0.9, func(): strike(); plate = 1.0; roll(c.position + toward() * 30.0, toward(), 150.0, 15.0, 7.0, 1.1, "rock_mud")); end(1.5, 1.6)
 

@@ -38,6 +38,7 @@ var rep_lbl: Label; var rep_bar: ProgressBar; var rep_t := 0.0
 var tl_box: Control; var dock_box: Control; var pdock_box: Control
 var ui_k := 1.0          # the size the heads-up display and its windows are drawn at
 var rep_row: Control; var prompt_row: Control; var prompt_key: Control; var prompt_key2: Control; var prompt2: Label      # 0.90.0
+var spend: Spend
 var calm := 1.0          # 0.90.0: how far the vitals and the action bar have faded back (1: fully shown)
 var status_box: HBoxContainer; var status_key := ""      # 0.90.0: what is on you, as icons
 var map_was := true
@@ -74,6 +75,7 @@ func _ready() -> void:
 	food_bar = _hud_bar(UIKit.BAR_FOOD, Vector2(60, 31), Vector2(40, 5)); food_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE; tl.add_child(food_bar)      # 0.82.0: the food bar
 	xp_bar = UIKit.bar("bar_xp", 30, 4); xp_bar.visible = false; tl.add_child(xp_bar)      # experience is the arc round the medallion (Vitals draws it); the bar is kept for anything that reads it
 	lv_lbl = UIKit.label("", "Gold"); lv_lbl.visible = false; tl.add_child(lv_lbl)
+	spend = Spend.new(); spend.hud = self; spend.position = Vector2(27, -2); spend.size = Vector2(17, 17); spend.visible = false; tl.add_child(spend)      # 1.10.1: points nobody has spent yet
 	tl.tooltip_text = ""
 	var tr := PanelContainer.new(); tr.add_theme_stylebox_override("panel", UIKit.box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 5, 1)); root.add_child(tr); tr.position = Vector2(480, 4); top_right = tr; bits.append(tr); tr.mouse_filter = Control.MOUSE_FILTER_PASS
 	var v2 := UIKit.vbox(-3); tr.add_child(v2)
@@ -447,7 +449,7 @@ func _process(dt: float) -> void:
 		if class_wait > 0.8: class_wait = 0.0; open(ClassWindow.new(self))      # 1.1.0: a hero with no class yet: choose one
 	var p = world.player
 	hp_bar.value = p.hp / G.max_hp(); mp_bar.value = p.mana / G.max_mana(); hp_lbl.text = "%d/%d" % [ceil(p.hp), G.max_hp()]
-	lv_lbl.text = str(int(G.state.player.level)); xp_bar.value = float(G.state.player.xp) / G.xp_need(int(G.state.player.level))
+	spend.tick(dt); lv_lbl.text = str(int(G.state.player.level)); xp_bar.value = float(G.state.player.xp) / G.xp_need(int(G.state.player.level))
 	fed_icon.modulate = Color(1, 1, 1, 1.0 if G.player_fed() else 0.28); food_bar.value = G.full() / 100.0
 	var dish_h := String(G.state.player.get("dish", "")); fed_icon.tooltip_text = ("Food bar %d%% full: +%d health, %d%% faster%s." % [int(G.full()), int(DB.FED.hp), int(DB.FED.speed), ("; " + DB.ITEMS[dish_h][0] + ": " + DB.stat_short(DB.MEALS[dish_h].buff)) if DB.MEALS.has(dish_h) and not (DB.MEALS[dish_h].buff as Dictionary).is_empty() else ""]) if G.player_fed() else "Your food bar is empty. Eat a meal from your Bag."
 	money.shop_lbl.get_parent().visible = world.in_shop() or money.t_shop > 0.0; money.refresh(); clock_lbl.text = "Day %d  ·  %s" % [G.state.day, G.clock_text()]; clock_lbl.add_theme_color_override("font_color", Color("fc8a7c") if not G.shop_hours() else (Color("fec665") if G.hour() >= DB.SHOP_CLOSE - 1.0 else UIKit.DIM))      # amber in the last hour, red once the day is over
@@ -856,3 +858,24 @@ class Vitals extends Control:
 	func _get_tooltip(at: Vector2) -> String:
 		if at.distance_to(Vector2(21, 21)) < 21.0: return "Level %d  ·  %d of %d experience" % [int(G.state.player.level), int(G.state.player.xp), G.xp_need(int(G.state.player.level))]
 		return ""
+
+class Spend extends Control:
+	## 1.10.1: a small gold plus on the rim of the level medal while there are stat or skill points to spend, breathing slowly. A click opens the page they are spent on.
+	var hud; var t := 0.0; var look := 0.0
+	func _init() -> void: mouse_filter = Control.MOUSE_FILTER_STOP; mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	func tick(dt: float) -> void:
+		t += dt; look -= dt
+		if look <= 0.0:
+			look = 0.4; var st: int = maxi(0, G.stat_points()); var sk: int = maxi(0, G.skill_points()); visible = st + sk > 0; var says := []
+			if st > 0: says.append("%d stat point%s" % [st, "" if st == 1 else "s"])
+			if sk > 0: says.append("%d skill point%s" % [sk, "" if sk == 1 else "s"])
+			tooltip_text = "You have %s to spend. Press %s." % [" and ".join(says), G.key_name("skills")]
+		if visible: queue_redraw()
+	func _gui_input(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: accept_event(); hud.open_menu("Hero")
+	func _draw() -> void:
+		var c := Vector2(8, 8); var g := 0.5 + 0.5 * sin(t * 3.2); draw_circle(c, 8.0 + g, Color(1.0, 0.85, 0.35, 0.16 + 0.14 * g))
+		for r in [[7.0, UIKit.NIGHT], [6.0, Color("9d6c0b")], [5.0, Color("e6b832").lerp(Color("fff2c0"), 0.35 * g)]]:      # a disc in whole pixels: dark ring, brass, gold
+			for y in range(-int(r[0]), int(r[0]) + 1):
+				var w := int(sqrt(float(r[0] * r[0]) + 2.0 - y * y)); draw_rect(Rect2(c.x - w, c.y + y, w * 2 + 1, 1), r[1])
+		draw_rect(Rect2(c.x - 3, c.y - 1, 7, 3), UIKit.NIGHT); draw_rect(Rect2(c.x - 1, c.y - 3, 3, 7), UIKit.NIGHT)

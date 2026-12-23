@@ -76,7 +76,7 @@ class StormSentinel extends BossFight:
 		start("hunt"); wind(0.7, 0.01); cry(0.8)
 		for i in 4 if phase == 1 else 6: at(0.4 + i * (0.9 if phase == 1 else 0.75), func(): c.strike_t = 0.25; mark(yp(), 26.0, 1.25, 1.1, {"follow": 0.4, "pace": 92.0, "el": "storm", "cb": func(e): charge_rod(e.pos)}))
 		end(4.6 if phase == 1 else 5.6, 1.2)
-	func slam() -> void: start("slam"); wind(0.95); at(0.0, func(): mark(c.position + c.dir * 34.0, 56.0, 0.95, 1.5, {"push": 260.0})); at(0.95, func(): strike(0.35); w.shake = 6.0; surge(c.position, 118.0, 240.0, 0.9, "spark", [[toward().angle() + 0.9, 0.45], [toward().angle() - 0.9, 0.45]])); end(1.5, 1.9)
+	func slam() -> void: start("slam"); wind(0.95); at(0.0, func(): mark(c.position + c.dir * 34.0, 56.0, 0.95, 1.5, {"push": 260.0})); at(0.95, func(): strike(0.35); w.shake = 6.0; fissures(3, 1.1, 230.0, "storm", 0.9)); end(1.5, 1.9)
 	func cross() -> void: start("cross"); wind(0.8, 0.01); var a := toward().angle(); for r in 3: at(0.3 + r * 0.95, func(): for i in 4: lane(c.position, Vector2.RIGHT.rotated(a + i * PI * 0.5 + r * PI * 0.25), 260.0, 10.0, 0.85, 1.0, {"el": "storm"})); end(3.6, 1.5)
 	func arc() -> void:                                              # lightning runs from rod to rod, round the ring, then across it
 		start("arc"); wind(0.9, 0.01)
@@ -140,7 +140,7 @@ class GreatScarab extends BossFight:
 			"horn": horn()
 			_: push()
 	func push() -> void: start("push"); wind(1.0); lane(c.position, c.dir, 330.0, 15.0, 1.0, 0.0, {"dry": true, "aim": true}); at(1.0, func(): strike(0.3); ball(c.dir)); at(1.5, func(): if phase > 1: wind(0.6)); at(2.1, func(): if phase > 1: strike(0.2); ball(toward(), 150.0)); end(2.6, 1.2)
-	func wings(n: int) -> void: start("wings"); wind(0.6); for i in n: at(0.55 + i * 1.0, func(): var q := yp(0.4); mark(q, 38.0, 0.85, 1.3, {"push": 240.0}); hop(q, 0.85, 60.0, func(): burst(10, 95.0, 0.5, "gust"))); end(0.6 + n * 1.0, 1.6)
+	func wings(n: int) -> void: start("wings"); wind(0.6); for i in n: at(0.55 + i * 1.0, func(): var q := yp(0.4); mark(q, 38.0, 0.85, 1.3, {"push": 240.0}); hop(q, 0.85, 60.0, func(): spread(3, 0.55, 135.0, 0.5, "gust"))); end(0.6 + n * 1.0, 1.6)
 	func sand() -> void: start("sand"); wind(0.7); at(0.7, func(): c.state = c.S_ATTACK; c.strike_t = 1.8); var way := 1.0 if randf() < 0.5 else -1.0; for i in 6: at(0.4 + i * 0.3, func(): fan(c.position, toward().rotated(way * (i - 2.5) * 0.3), 0.3, 120.0, 0.55, 0.8, {"slow": 1.5, "el": "earth"})); end(3.0, 1.2)
 	func horn() -> void: start("horn"); wind(0.75); at(0.0, func(): fan(c.position, c.dir, 0.6, 70.0, 0.75, 1.4, {"aim": true, "push": 360.0, "blade": true, "el": ""})); at(0.75, func(): strike(0.3); run(c.dir, 34.0, 260.0, 0.0)); end(1.3, 1.6)
 
@@ -188,7 +188,7 @@ class Skullhewer extends BossFight:
 	func shovel() -> void: start("shovel"); wind(0.7); at(0.0, func(): fan(c.position, c.dir, 1.2, 58.0, 0.7, 1.0, {"blade": true, "aim": true, "el": "", "push": 200.0})); at(0.7, func(): strike(0.2)); at(1.0, func(): wind(0.85); lane(c.position, c.dir, 92.0, 15.0, 0.85, 1.6, {"aim": true})); at(1.85, func(): strike(0.35); w.shake = 5.0); end(2.2, 1.9)
 	func skulls() -> void: start("skulls"); wind(0.7); for i in 3: at(0.6 + i * 0.55, func(): c.strike_t = 0.2; roll(c.position + toward() * 16.0, toward(0.2).rotated((i - 1) * 0.35), 165.0, 8.0, 3.4, 0.8, "skull")); end(2.6, 1.2)
 	func wake() -> void:                                             # hands come up out of every grave still open
-		start("wake"); wind(0.9, 0.01); cry(1.0); at(0.3, func(): for q in graves: mark(q, 40.0, 1.0, 1.1, {"net": 0.8, "el": "shadow"}); if graves.is_empty(): mark(yp(), 34.0, 0.9, 1.0, {"el": "shadow"})); at(1.3, func(): strike()); at(1.4, func(): for q in graves: burst(8, 92.0, 0.6, "bone", -1, 0, randf(), q)); end(2.4, 1.3)
+		start("wake"); wind(0.9, 0.01); cry(1.0); at(0.3, func(): for q in graves: mark(q, 40.0, 1.0, 1.1, {"net": 0.8, "el": "shadow"}); if graves.is_empty(): mark(yp(), 34.0, 0.9, 1.0, {"el": "shadow"})); at(1.3, func(): strike()); at(1.4, func(): for q in graves: shot((yp(0.2) - q).normalized(), 135.0, 0.7, "bone", q)); end(2.4, 1.3)
 
 class Gravejaw extends BossFight:
 	## A hound that buries its bones and comes back for them. A bone it eats is a wound healed: dig them up before it does.
@@ -202,7 +202,7 @@ class Gravejaw extends BossFight:
 			"ghosts": ghosts()
 			_: chain(2 if phase == 1 else 3)
 	func chain(n: int) -> void: start("chain"); for i in n: at(i * 0.95, func(): wind(0.6 if i > 0 else 0.8); lane(c.position, c.dir, 200.0, 14.0, 0.6 if i > 0 else 0.8, 0.0, {"dry": true, "aim": true})); at((0.8 if i == 0 else 0.6) + i * 0.95, func(): run(c.dir, 200.0, 430.0, 1.1)); end(n * 0.95 + 0.7, 1.7)
-	func howl() -> void: start("howl"); wind(0.9, 0.01); cry(1.0); for i in 3: at(0.8 + i * 0.6, func(): c.strike_t = 0.4; var a := randf() * TAU; surge(c.position, 124.0, 260.0, 0.8, "shadow", [[a, 0.5], [a + PI, 0.5]])); end(2.9, 1.3)
+	func howl() -> void: start("howl"); wind(0.9, 0.01); cry(1.0); for i in 3: at(0.8 + i * 0.6, func(): c.strike_t = 0.4; var q := rim(randf() * TAU, 0.98); lane(q, (yp(0.2) - q).normalized(), 380.0, 13.0, 0.85, 1.0, {"el": "shadow"})); end(2.9, 1.3)
 	func fetch() -> void:                                            # it goes for a bone, straight there; what is in the way is in the way
 		start("fetch"); var B := things("bone_pile"); if B.is_empty(): at(0.0, func(): opening(2.4); cry(0.4)); end(2.4); return
 		var b = B[randi() % B.size()]; var q := Vector2(b.position); at(0.0, func(): c.state = c.S_WINDUP; c.wind = 0.0; c.wind_total = 1.1; turn_rate = 0.001; c.dir = (q - c.position).normalized(); lane(c.position, c.dir, c.position.distance_to(q), 14.0, 1.1, 0.0, {"dry": true}))

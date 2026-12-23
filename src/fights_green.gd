@@ -82,7 +82,7 @@ class Bristleback extends BossFight:
 			strike(0.4); w.shake = 6.0; surge(c.position, 115.0, 260.0, 0.9, "earth")
 			for i in 2:
 				if posts.size() < 4: var q := inner(home + Vector2.RIGHT.rotated(randf() * TAU) * Vector2(rx, ry) * 0.55, 0.8); mark(q, 18.0, 1.1, 1.0, {"cb": func(e): post(e.pos, "menhir1", 13.0)}))
-		at(1.6, func(): surge(c.position, 115.0, 260.0, 0.9, "earth")); end(2.6, 1.3)
+		at(1.5, func(): strike(0.3); fissures(3, 1.0, 240.0)); end(2.6, 1.3)
 
 class SlimeKing extends BossFight:
 	## He bounds about and leaves himself all over the floor. Roused, he comes apart into his heirs; at the last he goes up, and comes down as the sky.
@@ -102,16 +102,16 @@ class SlimeKing extends BossFight:
 				var q := inner(c.position + (yp(0.45) - c.position).limit_length(130.0), 0.85); mark(q, 32.0 + c.radius * 0.5, 0.72, 1.2, {"push": 200.0}); hop(q, 0.72, 34.0, func(): splat(24.0)))
 		end(0.6 + n * 0.95 + 0.1, 1.5)
 	func splat(r: float) -> void: pool(c.position, r, 9.0, "slime", 0.0 if phase == 1 else 0.25, 1.2); w.shake = 4.0
-	func spit() -> void:                                             # he swells, and lets go three rings of slime, the gap moving round
-		start("spit"); wind(0.9, 0.01); var g := randi() % 16
-		for i in (3 if phase < 3 else 4): at(0.9 + i * 0.55, func(): c.strike_t = 0.25; burst(16, 88.0, 0.7, "slime", g + i * 3, 4))
+	func spit() -> void:                                             # he swells, and spits gobs that come down round you and stay
+		start("spit"); wind(0.9, 0.01)
+		for i in (3 if phase < 3 else 4): at(0.9 + i * 0.55, func(): c.strike_t = 0.25; for k in 2: var q := inner(yp(0.4) + (Vector2.ZERO if k == 0 else Vector2.from_angle(randf() * TAU) * 60.0), 0.95); mark(q, 22.0, 0.8, 0.9, {"cb": func(e): pool(e.pos, 20.0, 6.0, "slime", 0.2, 1.1)}))
 		end(3.0, 1.1)
 	func belly() -> void:                                            # close in and he sits on you: a wide slam with a hollow just under him
 		start("belly"); at(0.0, func(): hop(c.position + toward() * minf(60.0, dist() * 0.7), 0.5, 20.0)); at(0.55, func(): wind(1.1, 0.01); band(c.position, 30.0, 86.0, 1.1, 1.5, {"push": 260.0}))
-		at(1.65, func(): strike(0.4); w.shake = 6.0; surge(c.position, 105.0, 240.0, 0.8, "slime")); end(2.3, 1.7)
-	func wave() -> void:                                             # three rings of slime, each with two ways through
+		at(1.65, func(): strike(0.4); w.shake = 6.0; splat(34.0)); end(2.3, 1.7)
+	func wave() -> void:                                             # two rings of slime, each with two ways through
 		start("wave"); wind(0.8, 0.01)
-		for i in 3: at(0.8 + i * 0.8, func(): c.strike_t = 0.3; var a := randf() * TAU; w.shake = 3.0; surge(c.position, 96.0, 270.0, 0.9, "slime", [[a, 0.42], [a + PI, 0.42]]))
+		for i in 2: at(0.8 + i * 1.0, func(): c.strike_t = 0.3; var a := randf() * TAU; w.shake = 3.0; surge(c.position, 96.0, 270.0, 0.9, "slime", [[a, 0.42], [a + PI, 0.42]]))
 		end(3.3, 1.2)
 	func sky() -> void:                                              # gone up; his shadow hunts you; and down
 		start("sky"); wind(0.7, 0.01); at(0.7, func(): hop(c.position + Vector2(0, -1), 0.45, 200.0, func(): hide(true)))
@@ -119,7 +119,7 @@ class SlimeKing extends BossFight:
 			at(1.2 + i * 1.75, func(): mark(yp() + Vector2(0, 40), 44.0, 1.6, 1.6, {"follow": 0.45, "pace": 98.0, "push": 260.0, "cb": func(e): land(e.pos)}))
 			if i < 2: at(1.2 + i * 1.75 + 1.72, func(): hide(true))
 		end(6.6, 2.4)
-	func land(p: Vector2) -> void: hide(false); c.position = p; c.spr.position.y = 0.0; w.shake = 7.0; pool(p, 30.0, 8.0, "slime", 0.25, 1.2); var a := randf() * TAU; surge(p, 110.0, 230.0, 0.8, "slime", [[a, 0.5], [a + TAU / 3.0, 0.5], [a + TAU * 2.0 / 3.0, 0.5]])
+	func land(p: Vector2) -> void: hide(false); c.position = p; c.spr.position.y = 0.0; w.shake = 7.0; pool(p, 30.0, 8.0, "slime", 0.25, 1.2); spread(3, 0.7, 120.0, 0.6, "slime")
 	func roused(ph: int) -> void:
 		at(1.5, func(): split(1 + ph))
 	func split(n: int) -> void:
@@ -174,7 +174,7 @@ class Briarback extends BossFight:
 		end(0.7 + n * 1.2 + 0.1, 1.7 if n == 1 else 2.4)
 	func thorns(p: Vector2, last_one: bool) -> void:
 		pool(p, 26.0, 6.0, "bramble", 0.25, 0.8)
-		if last_one: surge(p, 110.0, 180.0, 0.7, "earth")
+		if last_one: fissures(3, 1.2, 170.0, "nature", 0.7, p)
 	func hedge() -> void:                                            # brambles run out in lines from him, and stay: the ground is cut up into slices
 		start("hedge"); wind(0.9, 0.01); var a0 := randf() * TAU; var n := 5 if phase == 1 else 6
 		at(0.0, func(): for i in n: lane(c.position, Vector2.RIGHT.rotated(a0 + i * TAU / n), 190.0, 7.0, 0.95, 1.0))
@@ -245,7 +245,7 @@ class HollowStag extends BossFight:
 		end(0.6 + n * 1.35 + 0.3, 1.0)
 	func sweep() -> void:                                            # antlers low, twice, then it rears and stamps
 		start("sweep"); wind(0.6); at(0.0, func(): fan(c.position, c.dir, 1.15, 62.0, 0.6, 1.1, {"blade": true, "push": 240.0})); at(0.6, func(): strike(0.2)); at(0.85, func(): wind(0.5); fan(c.position, c.dir, 1.15, 62.0, 0.5, 1.1, {"blade": true, "push": 240.0}))
-		at(1.35, func(): strike(0.2)); at(1.6, func(): wind(0.8, 0.01); mark(c.position, 58.0, 0.8, 1.4)); at(2.4, func(): strike(0.4); surge(c.position, 120.0, 240.0, 0.8, "light")); end(2.8, 1.6)
+		at(1.35, func(): strike(0.2)); at(1.6, func(): wind(0.8, 0.01); mark(c.position, 58.0, 0.8, 1.4)); at(2.4, func(): strike(0.4); fissures(3, 1.0, 230.0, "nature", 0.8)); end(2.8, 1.6)
 	func three() -> void:                                            # three stags at the edge of the trees. Only one casts a shadow: it is the one that hits, and the one to hit
 		start("three"); wind(0.6, 0.01); at(0.6, func(): hide(true); w.puff(c.position, 16, Color("9af0d0"), 26.0, 0.6))
 		at(1.0, func():
