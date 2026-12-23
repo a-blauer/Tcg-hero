@@ -2,7 +2,7 @@ class_name SettingsPanel
 extends VBoxContainer
 ## Sound, screen, combat feel and key bindings. Used from the title screen and the pause menu.
 
-const ACTIONS := [["move_up", "Move up"], ["move_down", "Move down"], ["move_left", "Move left"], ["move_right", "Move right"], ["dash", "Dash"], ["interact", "Interact"], ["work", "Work a station"], ["mount", "Mount or dismount"], ["potion", "Use potion"],
+const ACTIONS := [["move_up", "Move up"], ["move_down", "Move down"], ["move_left", "Move left"], ["move_right", "Move right"], ["dash", "Dash, hold to run"], ["interact", "Interact"], ["work", "Work a station"], ["potion", "Use potion"],
 	["swap", "Swap weapon"], ["build", "Build"], ["bag", "Bag"], ["cards", "Cards and deck"], ["map", "Map"], ["journal", "Journal"], ["shop", "Shop menu"], ["profs", "Professions"]]
 var tab := "Display"
 var waiting := ""

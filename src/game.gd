@@ -43,7 +43,7 @@ func adopt_old_saves(here := "", base := "") -> int:
 
 func _input_map() -> void:
 	var keys := {"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT], "move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN], "dash": [KEY_SPACE, KEY_SHIFT],
-		"interact": [KEY_E], "potion": [KEY_Q], "skill1": [KEY_1], "skill2": [KEY_2], "skill3": [KEY_3], "skill4": [KEY_4], "skill5": [KEY_5], "skill6": [KEY_6], "skills": [KEY_K], "bag": [KEY_TAB, KEY_I], "cards": [KEY_C], "map": [KEY_M], "journal": [KEY_J], "shop": [KEY_H], "profs": [KEY_P], "build": [KEY_B], "swap": [KEY_R], "work": [KEY_F], "mount": [KEY_Z], "pause": [KEY_ESCAPE]}
+		"interact": [KEY_E], "potion": [KEY_Q], "skill1": [KEY_1], "skill2": [KEY_2], "skill3": [KEY_3], "skill4": [KEY_4], "skill5": [KEY_5], "skill6": [KEY_6], "skills": [KEY_K], "bag": [KEY_TAB, KEY_I], "cards": [KEY_C], "map": [KEY_M], "journal": [KEY_J], "shop": [KEY_H], "profs": [KEY_P], "build": [KEY_B], "swap": [KEY_R], "work": [KEY_F], "pause": [KEY_ESCAPE]}
 	for a in keys:
 		if not InputMap.has_action(a): InputMap.add_action(a)
 		for k in keys[a]:
@@ -386,7 +386,8 @@ func _migrate(d: Dictionary) -> void:
 	if d.has("profs") and d.has("player") and not (d.player as Dictionary).has("profs"): d.player["profs"] = d.profs; d.player["prof_perks"] = d.get("prof_perks", [])      # 0.48.0: a profession is each tamer's own
 	d.erase("profs"); d.erase("prof_perks")
 	_fix_150(d); _fix_151(d)
-	if d.has("player") and d.player is Dictionary: own_skills(d.player)
+	if d.has("player") and d.player is Dictionary: own_skills(d.player); _soles(d.player)
+	for gu in d.get("guests", {}): if d.guests[gu] is Dictionary: _soles(d.guests[gu])
 	if d.has("player") and d.has("cards"): deck_trim(d.cards, (d.player as Dictionary).get("deck", []))
 	## Brings a save from the previous release up to date: everything that did not exist yet starts empty.
 	if int(d.get("version", 1)) >= SAVE_VERSION: _goals180(d); return
@@ -2212,23 +2213,17 @@ func learn(id: String) -> bool:
 		for i in BAR:
 			if String(bar[i]) == "": bar[i] = id; break
 	recalc(); changed.emit(); return true
-func mount_def(id: String) -> Dictionary:
-	for m in DB.MOUNTS:
-		if String(m.id) == id: return m
-	return {}
-func mounts_owned() -> Array: return state.player.get("mounts", []) if not state.is_empty() else []
-func mount() -> String:
-	## The mount this tamer rides: the one they chose, if they still own it.
-	var id := String(state.player.get("mount", "")) if not state.is_empty() else ""
-	return id if mounts_owned().has(id) else ""
-func buy_mount(id: String) -> bool:
-	## Bought from the stable out of the shop's purse; the mount is the tamer's own. The one just bought is the one you ride.
-	var m := mount_def(id)
-	if m.is_empty() or mounts_owned().has(id) or not pay({"gold": int(m.price)}): return false
-	if not state.player.has("mounts"): state.player["mounts"] = []
-	state.player.mounts.append(id); state.player["mount"] = id; changed.emit(); return true
-func choose_mount(id: String) -> void:
-	if mounts_owned().has(id) and mount() != id: state.player["mount"] = id; changed.emit()
+func soles() -> int: return clampi(int(state.player.get("soles", 0)), 0, DB.SOLES.size()) if not state.is_empty() else 0      # which pair you have on: 0 none, 1 the first
+func run_pace() -> float: return 1.0 + (float(DB.SOLES[soles() - 1].speed) if soles() > 0 else DB.RUN_PACE)      # how much faster than a walk you run
+func buy_soles(n: int) -> bool:
+	## Pair n (1 the first), out of the shop's purse. A better pair takes the place of the one you had.
+	if n <= soles() or n > DB.SOLES.size() or not pay({"gold": int(DB.SOLES[n - 1].price)}): return false
+	state.player["soles"] = n; changed.emit(); return true
+func _soles(pl: Dictionary) -> void:
+	## A hero from before 1.10.0: the dearest mount they had bought becomes the pair of soles of the same standing.
+	if not pl.has("mounts"): return
+	for k in 6: if (pl.mounts as Array).has(["woolly_yak", "plains_bison", "elder_bear", "maple_stag", "dune_strider", "winter_elk"][k]): pl["soles"] = maxi(int(pl.get("soles", 0)), k + 1)
+	pl.erase("mounts"); pl.erase("mount")
 func tool_grade() -> int: return clampi(int(state.player.get("tools", 0)), 0, DB.TOOLS.size() - 1) if not state.is_empty() else 0
 func tool_words(g: int) -> String: return "%d a blow" % (g + 1) + ("" if g == 0 else ", %d%% more often an extra piece" % int(DB.TOOL_YIELD * 100.0 * g))
 func buy_tools() -> bool:

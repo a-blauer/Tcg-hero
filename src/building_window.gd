@@ -1328,23 +1328,17 @@ func _case() -> void:
 
 var forge_kind := ""
 func _stable(right: VBoxContainer) -> void:
-	## Bridle & Barley: the mounts, cheapest first. The dearer, the faster. What you own you can ride; one of them is the one you ride now.
-	right.add_child(UIKit.note("Ride outdoors with %s." % G.key_name("mount")))
-	var r := UIKit.vbox(3); var mine: Array = G.mounts_owned()
-	for m in DB.MOUNTS:
-		var id := String(m.id); var own: bool = mine.has(id); var row := UIKit.hbox(6)
-		var pic := TextureRect.new(); var at := AtlasTexture.new(); var sz := int(DB.species[id].size); at.atlas = DB.t("creatures/" + id); at.region = Rect2(0, 0, sz, sz); pic.texture = at
-		pic.custom_minimum_size = Vector2(34, 30); pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; row.add_child(pic)
-		var col := UIKit.vbox(0); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(col)
-		var head := UIKit.hbox(6); col.add_child(head); head.add_child(UIKit.label(String(m.name))); head.add_child(UIKit.label("%d%% faster than on foot" % int(round(float(m.speed) * 100.0)), "Green"))
-		col.add_child(UIKit.note(String(m.say)))
-		if own:
-			var riding_it: bool = G.mount() == id
-			var cb := UIKit.button("Yours" if riding_it else "Ride this one", func(): G.choose_mount(id); Sfx.play("ui_click"), "Small"); cb.disabled = riding_it; cb.tooltip_text = "This is the mount you ride." if riding_it else "Make this the mount you ride."; cb.custom_minimum_size.x = 84; cb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(cb)
+	## Stride & Sole: six pairs of running soles, each quicker than the last. You wear the best you have bought.
+	right.add_child(UIKit.note("Hold %s to run. You run %d%% faster than you walk." % [G.key_name("dash"), int(round((G.run_pace() - 1.0) * 100.0))]))
+	var r := UIKit.vbox(4)
+	for k in DB.SOLES.size():
+		var m: Dictionary = DB.SOLES[k]; var row := UIKit.hbox(8); row.add_child(UIKit.well(DB.icon(String(m.icon)), Vector2(26, 26)))
+		var col := UIKit.vbox(0); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(col); var head := UIKit.hbox(6); col.add_child(head); head.add_child(UIKit.label(String(m.name))); head.add_child(UIKit.label("+%d%%" % int(round(float(m.speed) * 100.0)), "Green")); col.add_child(UIKit.note(String(m.say)))
+		if k + 1 <= G.soles(): row.add_child(UIKit.label("On your feet" if k + 1 == G.soles() else "Worn out", "Green" if k + 1 == G.soles() else "Soft"))
 		else:
 			var cost := {"gold": int(m.price)}; row.add_child(UIKit.cost_row(cost, true))
 			var bb := UIKit.button("Buy", func():
-				if G.buy_mount(id): Sfx.play("reward", 0.6); G.toast.emit("%s is yours. Press %s out of doors to ride." % [String(m.name), G.key_name("mount")], "house")
+				if G.buy_soles(k + 1): Sfx.play("reward", 0.6); G.toast.emit("%s fitted. Hold %s to run." % [String(m.name), G.key_name("dash")], "house")
 				else: Sfx.play("error"), "GoldButton")
 			bb.disabled = not G.can_pay(cost); bb.tooltip_text = "You need %s gold." % Coin.s(int(m.price)) if bb.disabled else "Buy the %s." % String(m.name); bb.custom_minimum_size.x = 50; bb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(bb)
 		r.add_child(row)

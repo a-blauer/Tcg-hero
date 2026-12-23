@@ -496,17 +496,16 @@ const PROFS := {"paper": ["Papermaking", "paper", "Pull sheets by hand at the Pa
 const TOOLS := [{"name": "Iron tools", "cost": {}}, {"name": "Steel tools", "cost": {"gold": 400, "steel": 6}}, {"name": "Mithril tools", "cost": {"gold": 1500, "mithril": 8}}, {"name": "Adamant tools", "cost": {"gold": 5000, "adamant": 10}}]
 const TOOL_YIELD := 0.15           # the chance of one more piece, for each grade above iron
 const SKILL_FX := ["rush", "slam", "cry", "firebolt", "nova", "spark", "starfall", "mend", "ward", "blinkout", "blinkin", "hook", "thorns", "stepin", "knives", "smoke", "mark", "wolf", "vines", "totem", "stampede", "wardbreak"]      # the effects one player may show another
-## Mounts, cheapest first: the dearer the mount, the faster it goes. speed is how much faster than on foot. seat is how high the rider sits, and cut the height below which the mount is drawn over
-## the rider (its back, seen side on or from behind); seat_f and cut_f are the same seen from the front, where its head is before the rider. girth is half its width seen end on: where the rider's legs hang.
-## Each is one of the creatures of the zones, drawn with its own sprite. Bought at the stable stall on the square; ridden out of doors (key Z).
-## 0.92.0 (cr1): the Elder Bear and the Maple Stag were redrawn: their seat and cut follow their new backs (rows 38 and 35 of the frame).
-const MOUNTS := [
-	{"id": "woolly_yak", "girth": 10, "name": "Woolly Yak", "price": 800, "speed": 0.20, "seat": 21, "cut": 27, "seat_f": 19, "cut_f": 30, "say": "Steady, stubborn, and never in a hurry."},
-	{"id": "plains_bison", "girth": 9, "name": "Plains Bison", "price": 2000, "speed": 0.28, "seat": 22, "cut": 30, "seat_f": 20, "cut_f": 32, "say": "Goes where it is pointed. Mostly."},
-	{"id": "elder_bear", "girth": 7, "name": "Elder Bear", "price": 4500, "speed": 0.36, "seat": 17, "cut": 23, "seat_f": 16, "cut_f": 27, "say": "Runs all day and asks for nothing but supper."},
-	{"id": "maple_stag", "girth": 4, "name": "Maple Stag", "price": 9000, "speed": 0.44, "seat": 20, "cut": 26, "seat_f": 19, "cut_f": 31, "say": "Light on its feet, quick through the woods."},
-	{"id": "dune_strider", "girth": 5, "name": "Dune Strider", "price": 18000, "speed": 0.52, "seat": 19, "cut": 25, "seat_f": 19, "cut_f": 33, "say": "Two legs, and faster than most things on four."},
-	{"id": "winter_elk", "girth": 4, "name": "Winter Elk", "price": 40000, "speed": 0.60, "seat": 18, "cut": 24, "seat_f": 20, "cut_f": 32, "say": "Nothing north of the city can keep up with it."}]
+## 1.10.0: running soles, cheapest first: each pair makes your run quicker than the one before. (They took the place of the mounts, and a mount already
+## bought became the pair of the same standing: Game._soles.) Sold at Stride & Sole, on the square.
+const RUN_PACE := 0.45                  # how much faster than a walk a plain run is
+const SOLES := [
+	{"name": "Cork Soles", "price": 800, "speed": 0.52, "icon": "wood", "say": "Light, springy, and good for a season."},
+	{"name": "Hide Soles", "price": 2000, "speed": 0.60, "icon": "hide", "say": "Grips wet cobbles and wetter grass."},
+	{"name": "Resin Soles", "price": 4500, "speed": 0.68, "icon": "resin", "say": "They give a little back with every step."},
+	{"name": "Feather Soles", "price": 9000, "speed": 0.76, "icon": "feather", "say": "You will look down to see if they're there."},
+	{"name": "Prism Soles", "price": 18000, "speed": 0.84, "icon": "prism_glass", "say": "Leave them by the door. Not near the window."},
+	{"name": "Starglass Soles", "price": 40000, "speed": 0.95, "icon": "starglass", "say": "I made one pair. Then I made these."}]
 const PROF_ORDER := ["paper", "ink", "print", "cut", "charisma"]
 const PROF_MAX := 10
 const PROF_TIERS := [3, 6, 10]        # the levels at which you pick one of two perks (the third, at mastery, since 0.50.0)
@@ -584,7 +583,7 @@ const SHOPS := {
 	"tavern": {"name": "The Gilded Hand", "what": "Tavern", "keeper": "Old Thrum", "hello": "Everyone in here plays cards. Sit down if you brought a deck.", "house": "city2_tavern", "at": [-27, -5], "actor": "actors/villager_d", "hue": 0.12},
 	"guild": {"name": "Heroes' Guild", "what": "Guild hall", "keeper": "Captain Dory", "hello": "Jobs are on the board. We pay when they are done.", "house": "city2_guild", "at": [-17, -10], "actor": "actors/villager_a", "hue": 0.55},
 	"rival": {"name": "Vellum & Vane", "what": "Rival card shop", "keeper": "Corvin Vane", "hello": "Still open? Good. I like having competition.", "house": "city2_rival", "at": [-11, 17], "actor": "actors/merchant", "hue": 0.78},
-	"stable": {"name": "Bridle & Barley", "what": "Mounts", "keeper": "Tobin Reed", "hello": "All saddle-broken. The dear ones are the quick ones.", "house": "npc_stall2_stable", "at": [10, 6], "actor": "actors/villager_b", "hue": 0.1}
+	"stable": {"name": "Stride & Sole", "what": "Running soles", "keeper": "Tobin Reed", "hello": "Good soles, quick feet. The dear ones are the quick ones.", "house": "npc_stall2_stable", "at": [10, 6], "actor": "actors/villager_b", "hue": 0.1}
 	,"arena": {"name": "Champions' Hall", "what": "Tournaments", "keeper": "Steward Halvard", "hello": "The Regional Championship is every tenth day. Doors open at 5 pm.", "house": "city2_arena", "at": [35, -4], "actor": "actors/trader", "hue": 0.15}}
 const SHOP_ORDER := ["market", "bakery", "apoth", "smith", "outfit", "exchange", "tavern", "guild", "rival", "stable", "arena"]
 ## 1.2.0: the tournaments at the Champions' Hall (1.6.0: now only the last; the rest are held at card shops). Every third day, from 5 pm, eight players and one bracket: a quarter-final, a semi-final

@@ -102,19 +102,11 @@ var ward_flash := 0.0
 var ember_t := 0.0
 
 var body: Sprite2D
-var rig: Node2D                 # everything of the tamer that is drawn, bar the shadow: lifted as one when they sit a mount
-var riding := false             # on a mount (see DB.MOUNTS): faster, and hands off the sword
-var mount_spr: Sprite2D         # the mount's body below the rider, drawn over their legs
-var mount_back: Sprite2D
-var seat_legs: Node2D           # the rider's legs astride the mount, drawn over its flank
-var leg_cols := [[], []]          # trousers, boots: [line, shade, mid, light] of each (0.92.0)
-var mount_f := 0
-var mount_row := 0
-var mount_flip := false
-var mount_id := ""              # which mount the sprite is showing
-var mount_t := 0.0              # its walk cycle
-var mount_hop := 0.0            # the little jump of getting up or down, 1 fading to 0
-var mount_cd := 0.0             # a moment before you can get up again after being knocked off
+var rig: Node2D                 # everything of the tamer that is drawn, bar the shadow: moved as one when they run
+var running := false            # 1.10.0: hold the dash key to run
+var run_k := 0.0                # how far into a run you are, 0 to 1: it takes a stride or two to get going, and less to stop
+var run_t := 0.0
+var run_wait := 0.0             # a blow breaks your stride: a moment before you can run again
 var hoof_t := 0.0
 var hand: Node2D
 var weapon: Sprite2D
@@ -154,11 +146,8 @@ func _ready() -> void:
 	add_child(Looks.shadow(16, 5))      # 0.92.0: a drawn contact shadow, not a scaled blob
 	var net_o := NetOver.new(); net_o.who = self; net_o.z_index = 4; net_o.visible = false; add_child(net_o)      # 0.57.0: the net, when one has caught them
 	if look.is_empty(): look = Looks.fix(G.state.player.get("look", {}))
-	mount_back = Sprite2D.new(); mount_back.region_enabled = true; mount_back.visible = false; add_child(mount_back)      # the whole mount, behind the rider
 	rig = Node2D.new(); add_child(rig); rig.add_child(Node2D.new())      # a blank first child, where the shadow is in the list stack() sorts
 	body = Sprite2D.new(); body.texture = DB.t("actors/hero_body_0"); body.hframes = 17; body.vframes = 3; body.offset = Vector2(0, -17); body.material = Looks.material(look); rig.add_child(body)
-	mount_spr = Sprite2D.new(); mount_spr.region_enabled = true; mount_spr.visible = false; add_child(mount_spr)      # after the rig: it is drawn over the rider's legs
-	seat_legs = Node2D.new(); seat_legs.visible = false; seat_legs.draw.connect(func(): draw_seat(seat_legs, mount_row, mount_flip, mount_id, leg_cols)); add_child(seat_legs)
 	for nm in ["eyes", "marks", "eyewear", "hair", "beard", "boots", "helm", "hat"]:      # the face, hair, and what is worn on the feet and the head, are laid over the body, frame for frame, and take its colours
 		var o := Sprite2D.new(); o.hframes = 17; o.vframes = 3; o.offset = body.offset; o.visible = false; o.use_parent_material = true; body.add_child(o); worn_spr[nm] = o
 	hand = Node2D.new(); hand.position = Vector2(0, -9); rig.add_child(hand)
@@ -302,82 +291,24 @@ func on_road() -> bool:
 	if not world.zone.is_empty(): return false
 	var g: int = world.ground_at(world.tile_of(position)); return g == world.gi.path or g == world.gi.bridge
 const ROAD_PACE := 1.12
-func speed() -> float: return SPEED * kn.pace() * (1.15 if zw_haste > 0.0 else 1.0) * (ROAD_PACE if on_road() else 1.0) * (1.0 + G.bonus.speed / 100.0) * (1.0 + G.skill_v("swift") / 100.0) * (0.7 if chill_t > 0.0 else 1.0) * (0.2 if snare_t > 0.0 else 1.0) * (1.0 + (float(G.mount_def(G.mount()).get("speed", 0.0)) if riding else 0.0))
+func speed() -> float: return SPEED * kn.pace() * (1.15 if zw_haste > 0.0 else 1.0) * (ROAD_PACE if on_road() else 1.0) * (1.0 + G.bonus.speed / 100.0) * (1.0 + G.skill_v("swift") / 100.0) * (0.7 if chill_t > 0.0 else 1.0) * (0.2 if snare_t > 0.0 else 1.0) * lerpf(1.0, G.run_pace(), run_k)
 
-# ---- riding (0.53.0) ----
-func can_ride() -> String:
-	## "" if you can get on your mount here and now, or why not.
-	if G.mount() == "": return "No mount. Bridle & Barley sells them."
-	if dead or state != MOVE: return "Not now."
-	if not world.zone.is_empty(): return "There is no room to ride in here."
-	if mount_cd > 0.0: return "Give it a moment."
-	return ""
-func toggle_mount() -> void:
-	if riding: dismount(); return
-	var why := can_ride()
-	if why != "": G.toast.emit(why, "house"); Sfx.play("error", 0.5); return
-	riding = true; mount_hop = 1.0; hoof_t = 0.0; _put_tool_away(); Sfx.play("thud", 0.5, 0.2); world.fx("dust", 5, position, 0, Color.WHITE, 12.0, 1.2)
-func dismount(thrown := false) -> void:
-	## Down off the mount: on purpose, because you reached for your sword, or because something knocked you off it.
-	if not riding: return
-	riding = false; mount_hop = 1.0; mount_cd = 1.2 if thrown else 0.0; vel = vel.limit_length(SPEED); world.fx("dust", 5, position, 0, Color.WHITE, 12.0, 1.2); Sfx.play("step", 0.6, 0.2)
-static func draw_seat(node: Node2D, row: int, flip: bool, id: String, cols: Array) -> void:
-	## The rider's legs astride the mount, from the hip (the node's origin). Side on: the near thigh forward along its back, the shin down its flank,
-	## the boot at the bottom. From behind: a thigh out to each side and a shin down each flank. From the front the thighs are behind its head.
-	## 0.92.0: drawn as pixel art in the trousers' and boots' own tones, with the line the figure is outlined in.
-	var m: Dictionary = G.mount_def(id)
-	if m.is_empty() or (cols[0] as Array).size() < 4 or (cols[1] as Array).size() < 4: return
-	var cloth: Array = cols[0]; var boot: Array = cols[1]; var px := {}       # Vector2i -> [tones, step]
-	if row == 0:
-		for x in range(-2, 4): px[Vector2i(x, -1)] = [cloth, 3]; px[Vector2i(x, 0)] = [cloth, 2]          # the thigh along its back, lit on top
-		for y in range(1, 5): px[Vector2i(2, y)] = [cloth, 3]; px[Vector2i(3, y)] = [cloth, 2]            # the shin down its flank
-		for x in range(2, 6): px[Vector2i(x, 5)] = [boot, 3 if x < 4 else 2]; px[Vector2i(x, 6)] = [boot, 1]      # the boot, toe forward
-		px[Vector2i(2, 4)] = [boot, 3]; px[Vector2i(3, 4)] = [boot, 2]
-		if flip:
-			var mir := {}
-			for q in px: mir[Vector2i(-q.x - 1, q.y)] = px[q]
-			px = mir
-	else:
-		var g := int(m.girth)
-		for sd in [-1, 1]:
-			var x0: int = g if sd > 0 else -g - 2                               # a knee at each flank, the shin and boot hanging below it
-			for y in range(0, 4): px[Vector2i(x0, y)] = [cloth, 3]; px[Vector2i(x0 + 1, y)] = [cloth, 2]
-			for y in range(4, 6): px[Vector2i(x0, y)] = [boot, 3]; px[Vector2i(x0 + 1, y)] = [boot, 2 if y == 4 else 1]
-	for q in px:
-		for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			if not px.has(q + o): node.draw_rect(Rect2(Vector2(q + o), Vector2.ONE), INK)
-	for q in px: node.draw_rect(Rect2(Vector2(q), Vector2.ONE), (px[q][0] as Array)[px[q][1]])
-static func mount_pose(back: Sprite2D, front: Sprite2D, id: String, f: int, row: int, flip: bool) -> void:
-	## Shows mount id at frame f. The whole animal is drawn behind the rider, and the part of it below the cut line again in front of them:
-	## that hides the rider's legs behind its back, and leaves antlers and a raised head behind the rider when they should be.
-	var m: Dictionary = G.mount_def(id)
-	if m.is_empty(): back.visible = false; front.visible = false; return
-	var size := int(DB.species[id].size); var tex := DB.t("creatures/" + id); var cut := int(m.cut_f if row == 1 else m.cut)
-	back.texture = tex; front.texture = tex; back.flip_h = flip; front.flip_h = flip; back.visible = true; front.visible = true
-	back.region_rect = Rect2(f * size, 0, size, size); back.offset = Vector2(0, -size / 2.0 + 3)
-	front.region_rect = Rect2(f * size, size - 3 - cut, size, cut + 3); front.offset = Vector2(0, -cut + (cut + 3) / 2.0)
-func _mount_draw(dt: float, inp: Vector2, row: int) -> void:
-	## The mount under the rider, and the rider lifted onto its back. The mount is one of the zone creatures, with its own frames: standing, walking
-	## side on, coming toward us, going away.
-	mount_hop = maxf(0.0, mount_hop - dt * 4.5); mount_cd = maxf(0.0, mount_cd - dt)
-	var hop := sin(mount_hop * PI) * 7.0
-	var m: Dictionary = G.mount_def(G.mount())
-	if riding and m.is_empty(): riding = false
-	if not riding:
-		mount_spr.visible = false; mount_back.visible = false; seat_legs.visible = false; mount_id = ""; rig.position = Vector2(0, -hop if mount_hop > 0.0 else 0.0).round(); return
-	mount_id = String(m.id)
-	var moving: bool = inp.length() > 0.1 and vel.length() > 8.0
-	if moving: mount_t += dt * (0.6 + vel.length() / 90.0)
-	if row == 0: mount_f = (2 + int(mount_t * 8.0) % 4) if moving else int(anim_t * 1.6) % 2
-	else: mount_f = (11 if row == 1 else 13) + (int(mount_t * 7.0) % 2 if moving else 0)
-	mount_row = row; mount_flip = row == 0 and aim.x < 0.0
-	mount_pose(mount_back, mount_spr, mount_id, mount_f, row, mount_flip)
-	var gait := sin(mount_t * 16.0) if moving else 0.0                  # the rider rises and falls with the stride
-	rig.position = Vector2(0, -float(m.seat_f if row == 1 else m.seat) - hop + gait).round(); mount_spr.position = Vector2(0, -hop * 0.4).round(); mount_back.position = mount_spr.position
-	leg_cols = [Looks.look_tones(look, "legs"), Looks.look_tones(look, "boot") if worn_now[2] <= 0 else Looks.metal_tones(int(worn_now[2]), SLEEVE_RAMP)]; seat_legs.position = rig.position + Vector2(0, -6); seat_legs.visible = true; seat_legs.queue_redraw()
-	if moving:
-		hoof_t -= dt
-		if hoof_t <= 0.0: hoof_t = 0.2; Sfx.play("step", 0.4, 0.15); world.fx("dust", 1, position + Vector2(-signf(vel.x) * 6.0, 1), 0, Color.WHITE, 6.0, 0.8)
+# ---- running (1.10.0) ----
+func _run_tick(dt: float, inp: Vector2, locked: bool) -> void:
+	## Tap the dash key to dash. Keep it held and you come out of the dash running, and run for as long as you hold it. An attack, a guard or an ability
+	## slows you to a walk while it lasts; a blow breaks your stride.
+	run_wait = maxf(0.0, run_wait - dt); var held: bool = not locked and not dead and Input.is_action_pressed("dash") and inp.length() > 0.1
+	running = held and state == MOVE and run_wait <= 0.0 and snare_t <= 0.0
+	if state == DASH: run_k = 0.75 if held else 0.0
+	else: run_k = move_toward(run_k, 1.0 if running else 0.0, dt * (3.4 if running else 7.0))
+	if run_k > 0.4 and vel.length() > 30.0 and state == MOVE:
+		run_t -= dt
+		if run_t <= 0.0: run_t = 0.17; Sfx.play("step", 0.42, 0.15); world.fx("dust", 2, position + Vector2(-signf(vel.x) * 5.0, 1), 0, Color.WHITE, 8.0, 0.9)
+
+func _run_draw(row: int) -> void:
+	## Into the wind: the whole figure leans the way it is going, and bounds with each stride.
+	var k := run_k if state == MOVE and vel.length() > 30.0 else 0.0
+	rig.position = Vector2(0, -absf(sin(anim_t * 17.0)) * 2.4 * k).round(); rig.rotation = (signf(vel.x) * 0.10 * k) if row == 0 and absf(vel.x) > 20.0 else 0.0
 
 func haste() -> float: return (1.6 if fury > 0.0 else 1.0) * (1.0 + G.skill_v("quick") / 100.0)
 func crit_chance() -> float: return 5.0 + float(G.bonus.crit) + G.skill_v("precision")
@@ -404,7 +335,6 @@ func _tick(dt: float) -> void:
 		tool_hold -= dt
 		if tool_hold <= 0.0 or dead: _put_tool_away()
 	if world.freeze > 0.0 or world.hud == null: return
-	if riding and (dead or not world.zone.is_empty()): dismount()        # indoors and underground you are on foot
 	var locked: bool = world.hud.blocking()
 	iframes = max(0.0, iframes - dt); potion_cd = max(0.0, potion_cd - dt); empower = max(0.0, empower - dt); fury = max(0.0, fury - dt); zw_haste = max(0.0, zw_haste - dt)
 	dash_max = 2 + (1 if kn.has("Long Road") > 0 else 0) + (1 if int(G.state.player.level) >= 8 else 0) + (1 if G.has_study("wind") else 0) + (1 if G.has_relic("steppe") else 0)
@@ -454,8 +384,6 @@ func _tick(dt: float) -> void:
 		last_mp = mp
 		if pad_aim != Vector2.ZERO: aim = pad_aim
 		if auto_aim != Vector2.ZERO: aim = auto_aim
-		if Input.is_action_just_pressed("mount") and state == MOVE: toggle_mount()
-		if riding and (Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("dash") or Input.is_action_just_pressed("special") or Input.is_action_just_pressed("work") or Input.is_action_just_pressed("swap")): dismount()      # hands to the sword: you are down before the blow
 		if Input.is_action_just_pressed("attack"): buffered = 0.18
 		if Input.is_action_just_pressed("dash") and state != CHANNEL: _try_dash(inp)
 		if Input.is_action_just_pressed("potion"): _potion()
@@ -464,7 +392,7 @@ func _tick(dt: float) -> void:
 		if Input.is_action_just_pressed("swap") and state == MOVE: _swap()
 		if Input.is_action_just_pressed("interact") and state == MOVE: world.town.interact()
 		if Input.is_action_just_pressed("work") and state == MOVE: world.town.work_here()
-	kn.tick(dt, inp)
+	kn.tick(dt, inp); _run_tick(dt, inp, locked)
 	var special: bool = not locked and Input.is_action_pressed("special")
 	var sp_kind: String = wdef().special
 	var move_mult := 1.0
@@ -532,7 +460,6 @@ func try_skill(i: int) -> bool:
 	## Use the ability on key i of the bar, if there is one, it is ready, and there is the mana for it.
 	var id := String(G.skill_bar()[i]); var r := G.skill_rank(id) if id != "" else 0
 	if r <= 0 or dead or state in [DASH, CAST, CHANNEL]: return false
-	if riding: dismount()                                              # abilities are used on your own two feet
 	var d: Dictionary = DB.SKILLS[id]
 	if float(skill_cd.get(id, 0.0)) > 0.0: Sfx.play("error", 0.25); return false
 	if mana < float(d.mana): world.number(position, "No mana", Color("8ab4ff")); Sfx.play("error", 0.25); return false
@@ -843,7 +770,7 @@ func take_hit(dmg: float, from: Vector2, source = null, status: Dictionary = {})
 func _take_hit(dmg: float, from: Vector2, source = null, status: Dictionary = {}) -> bool:
 	## Returns true if the hit was avoided, blocked or parried.
 	if dead or iframes > 0.0: return true
-	if riding: dismount(true)                                          # anything that lands knocks you out of the saddle
+	run_k = 0.0; run_wait = 0.4                                        # a blow breaks your stride
 	var to := from - position
 	var facing_it: bool = to.length() < 1.0 or abs(aim.angle_to(to)) < 1.45
 	if (state == GUARD and facing_it and guard_t <= float(G.settings.parry)) or (state == STANCE and stance_t <= float(G.settings.parry) + 0.08):
@@ -948,11 +875,10 @@ func _animate(dt: float, inp: Vector2) -> void:
 	elif state == ATTACK and atk_t < float(atk[1]) + 0.08: body.frame = 10 + (combo % 2)
 	elif state in [GUARD, STANCE, CHARGE]: body.frame = 12
 	elif state == CHANNEL: body.frame = 13 + int(anim_t * 6.0) % 2
-	elif riding: body.frame = 0                                        # sitting: no walking legs, no footsteps
 	elif inp.length() > 0.1 and state != CHANNEL and state != STANCE: 
-		body.frame = 2 + int(anim_t * 11.0) % 6
+		body.frame = 2 + int(anim_t * (17.0 if run_k > 0.4 else 11.0)) % 6
 		step_t -= dt
-		if step_t <= 0.0: step_t = 0.28; Sfx.play("step", 0.35, 0.2)
+		if step_t <= 0.0 and run_k <= 0.4: step_t = 0.28; Sfx.play("step", 0.35, 0.2)
 	else: body.frame = int(anim_t * 2.0) % 2
 	var row := 0 if state == DASH else _row_of(aim)
 	body.frame = body.frame % 17 + 17 * row
@@ -1125,7 +1051,7 @@ func _animate(dt: float, inp: Vector2) -> void:
 	arm_data = [[s_main, h_main, arm_front, false, out_m, hang, hinge], [s_off, h_off, off_front, row == 0 and not off_front, out_o, hang, hinge]]
 	arms_f.visible = not dead; arms_b.visible = not dead; gloves_f.visible = not dead; arms_f.queue_redraw(); arms_b.queue_redraw(); gloves_f.queue_redraw()
 	stack(rig, body, [hand, hand2, shield, arms_b, arms_f, gloves_f], lz)
-	_mount_draw(dt, inp, row)
+	_run_draw(row)
 	body_shadow.frame = body.frame; body_shadow.flip_h = body.flip_h
 	body.visible = not dead
 	lantern.texture_scale = (1.4 if not world.zone.is_empty() else 1.3) * (1.0 + 0.012 * sin(anim_t * 5.0))      # the lantern breathes, barely (0.92.0: reaches 170 px, not 290: the light map's pool is fuller)

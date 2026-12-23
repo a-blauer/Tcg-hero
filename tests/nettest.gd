@@ -106,10 +106,10 @@ func _host() -> void:
 	w.leave(); w.arrive("meadow"); p.iframes = 9999.0; await wait(0.5); G.state["charts"] = [1]; G.state.q["host_step"] = 2      # the host has the first pass open: so has anyone playing with them
 	say(await until(func(): return puppets(w).size() == 1 and Net.here().size() == 1, 20.0), "both fly to Greenmeadow and see each other there")
 	say(Net.mine() and int(Net.owners.get("meadow", 0)) == 1, "the host, there first, runs the island")
-	G.state.player["mounts"] = ["winter_elk"]; G.state.player["mount"] = "winter_elk"; p.toggle_mount(); await wait(0.2)      # 0.53.0: mounts are seen by the other player
+	Input.action_press("dash"); Input.action_press("move_left"); await wait(0.6)      # 1.10.0: running is seen by the other player
 	var jr = puppets(w)[0]
-	say(p.riding and await until(func(): return is_instance_valid(jr) and jr.riding and jr.mount_id == "woolly_yak" and jr.mount_back.visible and jr.rig.position.y < -10.0, 25.0), "the host, on an elk, sees the joiner ride up on a yak")
-	await wait(2.0); p.dismount(); say(await until(func(): return is_instance_valid(jr) and not jr.riding and not jr.mount_back.visible and jr.rig.position.y > -2.0, 15.0), "and sees them get down again")
+	say(p.running and await until(func(): return is_instance_valid(jr) and jr.rig.rotation != 0.0, 25.0), "the host, running, sees the joiner run")
+	await wait(2.0); Input.action_release("dash"); Input.action_release("move_left"); say(await until(func(): return is_instance_valid(jr) and jr.rig.rotation == 0.0, 15.0), "and sees them slow to a stop")
 	Net.fx_seen = {}; await cast_all(w, p)
 	say(await until(func(): return Net.fx_seen.size() >= 18, 40.0), "the host is shown the joiner's abilities as they use them (%d kinds of effect: %s)" % [Net.fx_seen.size(), ", ".join(Net.fx_seen.keys())])
 	await wait(1.0)
@@ -261,9 +261,9 @@ func _join() -> void:
 	say(await until(func(): return step("host_step") >= 2, 30.0), "the host goes to the island")
 	w.leave(); w.arrive("meadow"); p.iframes = 9999.0; await wait(0.5)
 	say(await until(func(): return puppets(w).size() == 1 and int(Net.owners.get("meadow", 0)) == 1, 20.0) and not Net.mine(), "the joiner follows, and is shown the island the host runs")
-	G.state.player["mounts"] = ["woolly_yak"]; G.state.player["mount"] = "woolly_yak"; p.toggle_mount(); var hr = puppets(w)[0]
-	say(p.riding and await until(func(): return is_instance_valid(hr) and hr.riding and hr.mount_id == "winter_elk" and hr.mount_spr.visible and hr.rig.position.y < -10.0, 15.0), "the joiner, on a yak of their own, sees the host sitting an elk")
-	await wait(2.5); p.dismount(); say(not p.riding and await until(func(): return is_instance_valid(hr) and not hr.riding, 15.0), "both get down, and each sees the other on foot")
+	Input.action_press("dash"); Input.action_press("move_right"); await wait(0.6); var hr = puppets(w)[0]
+	say(p.running and await until(func(): return is_instance_valid(hr) and hr.rig.rotation != 0.0, 15.0), "the joiner, running, sees the host run")
+	await wait(2.5); Input.action_release("dash"); Input.action_release("move_right"); say(await until(func(): return is_instance_valid(hr) and hr.rig.rotation == 0.0, 15.0), "both stop, and each sees the other standing")
 	var hp_fx: float = p.hp; var foes_fx: Array = w.creatures.filter(func(c): return is_instance_valid(c)).map(func(c): return c.hp)
 	say(await until(func(): return Net.fx_seen.size() >= 18, 40.0), "the joiner is shown the host's abilities as they use them (%d kinds of effect: %s)" % [Net.fx_seen.size(), ", ".join(Net.fx_seen.keys())])
 	say(echoes(w) >= 1 and w.freeze <= 0.0, "they are drawn in the joiner's game (%d still showing), and do not stop it" % echoes(w))

@@ -4190,68 +4190,36 @@ func _join52() -> void:
 
 
 func _mount53() -> void:
-	# ---- 0.53.0: the mount shop, and riding (suffix _mt) ----
+	# ---- 1.10.0: running, and the soles that make it quicker (it took the place of the mounts; suffix _mt) ----
 	var w: World = main.world; var p: Player = w.player; var hud: Hud = main.hud
-	var rise_mt := true; var art_mt := true
-	for i in DB.MOUNTS.size():
-		var m: Dictionary = DB.MOUNTS[i]
-		if i > 0: rise_mt = rise_mt and int(m.price) > int(DB.MOUNTS[i - 1].price) and float(m.speed) > float(DB.MOUNTS[i - 1].speed)
-		art_mt = art_mt and DB.species.has(String(m.id)) and DB.t("creatures/" + String(m.id)) != null and int(m.price) == Coin.q(int(m.price)) and int(m.cut) < int(DB.species[String(m.id)].size) - 3 and int(m.cut_f) <= int(DB.species[String(m.id)].size) - 3
-	check(DB.MOUNTS.size() == 6 and rise_mt and art_mt, "six mounts are for sale, each dearer and faster than the one before, each with its own sprite and a whole-gold price")
-	check(DB.SHOPS.has("stable") and DB.SHOP_ORDER.has("stable") and CityPlan.SITES.has("stable") and InputMap.has_action("mount"), "the stable has a stall on the square, and riding has a key of its own")
+	var rise_mt := true
+	for i in range(1, DB.SOLES.size()): rise_mt = rise_mt and int(DB.SOLES[i].price) > int(DB.SOLES[i - 1].price) and float(DB.SOLES[i].speed) > float(DB.SOLES[i - 1].speed)
+	check(DB.SOLES.size() == 6 and rise_mt and float(DB.SOLES[0].speed) > DB.RUN_PACE and DB.SOLES.all(func(m): return DB.icon(String(m.icon)) != null and int(m.price) == Coin.q(int(m.price))), "six pairs of soles, each dearer and quicker than the one before")
+	check(not InputMap.has_action("mount") and String(DB.SHOPS.stable.name) == "Stride & Sole" and CityPlan.SITES.has("stable"), "there are no mounts and no key for them; the stall sells soles")
 	if not w.zone.is_empty(): w.leave()
-	await wait(0.4); G.state.player["mounts"] = []; G.state.player["mount"] = ""; p.riding = false; p.mount_cd = 0.0; p.state = Player.MOVE; p.iframes = 0.0
-	p.position = (Vector2(w.centers["city"]) + Vector2(0.5, 4.5)) * DB.TILE; await wait(0.2)
-	p.toggle_mount(); check(not p.riding and p.can_ride() != "", "with no mount, the key tells you where to buy one and nothing else happens")
-	G.state.player["purse"] = 0; G.state.gold = 100; check(not G.buy_mount("woolly_yak") and G.mounts_owned().is_empty() and G.state.gold == 100, "a mount you cannot pay for is not sold")
-	G.state.gold = 3000; var ok_mt: bool = G.buy_mount("woolly_yak")
-	check(ok_mt and G.state.gold == 2200 and G.mount() == "woolly_yak" and not G.buy_mount("woolly_yak") and G.state.gold == 2200, "the yak costs 80 gold from the purse, is yours at once, and cannot be bought twice")
-	G.buy_mount("plains_bison"); check(G.mount() == "plains_bison" and G.state.gold == 200 and G.mounts_owned().size() == 2, "a second mount becomes the one you ride")
-	G.choose_mount("woolly_yak"); G.choose_mount("winter_elk"); check(G.mount() == "woolly_yak", "you can go back to one you own, and not to one you do not")
-	hud.open_shop("stable"); await wait(0.3); var win_mt = hud.window
-	var buys_mt := 0; var mine_mt := 0
-	if win_mt != null:
-		for b in win_mt.find_children("*", "Button", true, false):
-			if b.text == "Buy": buys_mt += 1
-			if b.text in ["Yours", "Ride this one"]: mine_mt += 1
-	check(win_mt is BuildingWindow and buys_mt == 4 and mine_mt == 2, "the stable's page lists all six: four to buy, two already yours (%d, %d)" % [buys_mt, mine_mt])
-	hud.close_window(false); await wait(0.2)
-	var walk_mt: float = p.speed(); p.toggle_mount(); await wait(0.1)
-	check(p.riding and is_equal_approx(p.speed(), walk_mt * 1.2) and p.mount_spr.visible and p.mount_back.visible and p.rig.position.y < -10.0, "on the yak you sit up on its back and go a fifth faster")
-	G.state.player.mounts.append("winter_elk"); G.choose_mount("winter_elk"); await wait(0.1)
-	check(is_equal_approx(p.speed(), walk_mt * 1.6) and p.mount_id == "winter_elk", "change to the elk and you go three fifths faster, on the elk")
-	# a real ride: hold a direction and measure the ground covered
-	p.position = (Vector2(w.centers["city"]) + Vector2(-6.5, 7.5)) * DB.TILE; await wait(0.1); var from_mt: Vector2 = p.position
-	Input.action_press("move_right"); await wait(1.0); Input.action_release("move_right"); var rode_mt: float = p.position.x - from_mt.x; await wait(0.2)
-	p.dismount(); await wait(0.5); p.position = from_mt; await wait(0.1)
-	Input.action_press("move_right"); await wait(1.0); Input.action_release("move_right"); var walked_mt: float = p.position.x - from_mt.x; await wait(0.2)
-	check(walked_mt > 40.0 and rode_mt > walked_mt * 1.4 and rode_mt < walked_mt * 1.8, "ridden for a second the elk covers about 1.6 times the ground you cover on foot (%.0f against %.0f)" % [rode_mt, walked_mt])
-	check(not p.riding and not p.mount_spr.visible and not p.mount_back.visible, "getting down puts the mount away")
-	await wait(0.4); check(p.rig.position == Vector2.ZERO, "and you stand on the ground again")
-	p.toggle_mount(); await wait(0.1); p.take_hit(1.0, p.position + Vector2(20, 0)); await wait(0.1)
-	check(not p.riding and p.can_ride() != "", "a blow knocks you off, and it is a moment before you can get back up")
-	await until(func(): return p.can_ride() == "", 6.0); p.hp = 9999.0; p.iframes = 0.0; p.state = Player.MOVE; p.toggle_mount(); await wait(0.1); var up_mt: bool = p.riding      # the game's own clock, not the wall's: a busy machine runs it slower
-	Input.action_press("attack"); await until(func(): return not p.riding, 3.0); Input.action_release("attack"); await wait(0.2)
-	check(up_mt and not p.riding, "reaching for your sword puts you on your feet (%s)" % up_mt)
-	p.state = Player.MOVE; p.toggle_mount(); await wait(0.1); var up2_mt: bool = p.riding; hud.open_shop("stable"); await wait(0.2)
-	check(up2_mt and not p.riding, "you get down to talk to a shopkeeper"); hud.close_window(false); await wait(0.2)
-	p.toggle_mount(); await wait(0.1); var up3_mt: bool = p.riding; w.enter_shop(); await wait(0.6)
-	check(up3_mt and not p.riding and not w.zone.is_empty(), "you do not ride into the shop")
-	p.toggle_mount(); check(not p.riding, "and cannot mount indoors")
-	w.leave(); await wait(0.4)
-	# the ground keeps up with the fastest mount: carried across a zone at elk speed, nothing on screen is ever still unpainted
+	await wait(0.4); G.state.player.erase("soles"); p.state = Player.MOVE; p.iframes = 0.0; p.run_k = 0.0; p.position = (Vector2(w.centers["city"]) + Vector2(0.5, 4.5)) * DB.TILE; await wait(0.2)
+	var walk_mt: float = p.speed(); G.state.player["purse"] = 0; G.state.gold = 100; check(not G.buy_soles(1) and G.soles() == 0 and G.state.gold == 100, "a pair you cannot pay for is not sold")
+	G.state.gold = 3000; check(G.buy_soles(1) and G.state.gold == 2200 and G.soles() == 1 and not G.buy_soles(1) and is_equal_approx(G.run_pace(), 1.0 + float(DB.SOLES[0].speed)), "the cork soles cost 80 gold, are on your feet at once, and cannot be bought twice")
+	hud.open_shop("stable"); await wait(0.3); fit("stride and sole"); var tx_mt := _texts(hud.window, []); check(tx_mt.has("On your feet") and tx_mt.has("Starglass Soles") and hud.window.find_children("*", "Button", true, false).filter(func(b): return b.text == "Buy").size() == 5, "the stall lists all six: one worn, five to buy"); hud.close_window(false); await wait(0.2)
+	# a real run: the key held, a direction held, and the ground covered measured against a walk
+	G.state.player.erase("soles"); p.position = (Vector2(w.centers["city"]) + Vector2(-6.5, 7.5)) * DB.TILE; p.dash_charges = 0; p.dash_cd = 99.0; await wait(0.1); var from_mt: Vector2 = p.position
+	Input.action_press("move_right"); await wait(1.0); var walked_mt: float = p.position.x - from_mt.x; Input.action_release("move_right"); await wait(0.3); p.position = from_mt; p.dash_charges = 0; p.dash_cd = 99.0
+	Input.action_press("dash"); Input.action_press("move_right"); await until(func(): return p.run_k >= 1.0, 3.0); var full_mt: Vector2 = p.position; var ran_mt: bool = p.running; await wait(1.0); var run_mt: float = p.position.x - full_mt.x; Input.action_release("move_right"); Input.action_release("dash"); await wait(0.4)
+	check(ran_mt and walked_mt > 40.0 and run_mt > walked_mt * 1.25 and run_mt < walked_mt * 1.75, "with the dash key held you run, at about 1.45 times a walk (%.0f against %.0f)" % [run_mt, walked_mt])
+	check(not p.running and p.run_k < 0.05 and p.rig.position == Vector2.ZERO and is_equal_approx(p.speed(), walk_mt), "let go and you are walking again")
+	p.dash_charges = 2; p.dash_cd = 0.0; Input.action_press("move_right"); Input.action_press("dash"); await wait(0.03); var dashed_mt: bool = p.state == Player.DASH; await until(func(): return p.running, 2.0); check(dashed_mt and p.running, "one press does both: a dash, and then the run out of it")
+	p.iframes = 0.0; p.hp = G.max_hp(); p.take_hit(1.0, p.position + Vector2(20, 0)); await wait(0.05); var broke_mt: bool = not p.running; Input.action_release("dash"); Input.action_release("move_right"); await wait(0.3); check(broke_mt, "a blow breaks your stride"); p.hp = G.max_hp()
+	var old_mt := {"mounts": ["woolly_yak", "maple_stag"], "mount": "woolly_yak"}; G._soles(old_mt); check(int(old_mt.soles) == 4 and not old_mt.has("mounts") and not old_mt.has("mount"), "a hero who had bought a stag before finds the fourth pair of soles on their feet")
+	# the ground keeps up with the fastest runner: carried across a zone at that speed, nothing on screen is ever still unpainted
 	w.arrive("meadow"); p.iframes = 99999.0; p.position = Vector2(200.0, (w.zone_y0(0) + 300) * 16.0); w._limits(); w._update_chunks(true); await wait(0.5)
-	var bare_mt := 0; var frames_mt := 0; var pace_mt: float = walk_mt * 1.6
+	var bare_mt := 0; var frames_mt := 0; var pace_mt: float = walk_mt * 1.95
 	while p.position.x < 200.0 + pace_mt * 8.0:
 		await get_tree().process_frame; p.position.x += pace_mt * get_process_delta_time(); frames_mt += 1
 		for cy in range(int((p.position.y - 190.0) / 256.0), int((p.position.y + 190.0) / 256.0) + 1):
 			for cx in range(int((p.position.x - 330.0) / 256.0), int((p.position.x + 330.0) / 256.0) + 1):
 				if cx >= 0 and (not w.chunks.has(Vector2i(cx, cy)) or w.chunks[Vector2i(cx, cy)].sprite == null): bare_mt += 1
-	check(bare_mt == 0 and frames_mt >= 24, "eight seconds at the elk's pace across the meadow: the ground on screen is always painted (%d bare, %d frames)" % [bare_mt, frames_mt])
+	check(bare_mt == 0 and frames_mt >= 24, "eight seconds at the fastest run across the meadow: the ground on screen is always painted (%d bare, %d frames)" % [bare_mt, frames_mt])
 	w.leave(); await wait(0.4)
-	var saved_mt: Dictionary = JSON.parse_string(JSON.stringify(G.state.player))
-	check(saved_mt.mounts.size() == 3 and String(saved_mt.mount) == "winter_elk", "your mounts are part of your tamer, and are saved with them")
-
 
 func _town55() -> void:
 	# ---- 0.55.0: the town laid out by hand, staff who find their way, calmer enemies, one stun for bosses (suffix _tw) ----
@@ -4488,7 +4456,7 @@ func _foe57() -> void:
 	await wait(0.4); var home_fa: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 3.0)) * DB.TILE
 	for cc in w.creatures:
 		if is_instance_valid(cc): cc.queue_free()
-	w.creatures.clear(); w.spawn_t = 99999.0; p.position = home_fa; p.iframes = 0.0; p.hp = G.max_hp(); p.state = Player.MOVE; p.riding = false; p.ward_hp = 0.0; await wait(0.2)
+	w.creatures.clear(); w.spawn_t = 99999.0; p.position = home_fa; p.iframes = 0.0; p.hp = G.max_hp(); p.state = Player.MOVE; p.ward_hp = 0.0; await wait(0.2)
 	# a net: it holds you
 	var f_fa = w.spawn_creature(G.make_inst("foe_snarer", 3, 1.0), home_fa + Vector2(70, 0)); f_fa.aggro = true; f_fa.atk = 1.0; f_fa.abil_cd = 0.0; f_fa.set_physics_process(false)
 	f_fa.force_kind = "net"; f_fa._windup(p.position - f_fa.position); check(f_fa.tele.get("kind", "") == "line", "A Goblin Archer's net is warned of along a line"); f_fa.tele.t = 1.0; p.iframes = 0.0; var sp0_fa: float = p.speed(); f_fa._attack()
@@ -6250,7 +6218,7 @@ func _foes88() -> void:
 	await wait(0.4); var home_f88: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 3.0)) * DB.TILE
 	for cc in w.creatures:
 		if is_instance_valid(cc): cc.queue_free()
-	w.creatures.clear(); w.spawn_t = 99999.0; p.position = home_f88; p.state = Player.MOVE; p.riding = false; p.hp = G.max_hp(); p.iframes = 9999.0; await wait(0.2)
+	w.creatures.clear(); w.spawn_t = 99999.0; p.position = home_f88; p.state = Player.MOVE; p.hp = G.max_hp(); p.iframes = 9999.0; await wait(0.2)
 	var fired_ok := true; var why_f88 := ""
 	for sp_f88 in ["foe_snarer", "sun_cobra", "acorn_squirrel", "ice_golem", "soot_bat"]:
 		var c_f88 = w.spawn_creature(G.make_inst(sp_f88, 3, 1.0), p.position + Vector2(60, 0)); c_f88.set_physics_process(false); c_f88.atk_kind = "spit"
@@ -9029,15 +8997,6 @@ func _cr392() -> void:
 	check(is_instance_valid(bs) and int(bs.spr.region_rect.position.y) == 0 and bs.spr.region_rect.size == Vector2(float(DB.species["boss_desert"].size), float(DB.species["boss_desert"].size)), "an island's boss is drawn from its own (first) row, in its own colours, whatever form it rolled")
 	if is_instance_valid(bs): bs.queue_free()
 	w.boss = null; w.creatures.clear()
-	# the two mounts from the Drylands still carry the hero: the back where the rider sits is where the saddle line says
-	var seat_ok := true
-	for mid in ["plains_bison", "dune_strider"]:
-		var m: Dictionary = G.mount_def(mid); var z := int(DB.species[mid].size); var img2: Image = DB.t("creatures/" + mid).get_image(); img2.convert(Image.FORMAT_RGBA8)
-		var top := -1
-		for y in z:
-			if img2.get_pixel(z / 2, y).a > 0.5: top = y; break
-		if top < 0 or absi((z - 3 - int(m.cut)) - top) > 1: seat_ok = false; print("  seat ", mid, " top ", top, " cut row ", z - 3 - int(m.cut))
-	check(seat_ok, "the bison's and the strider's backs stand at the rider's saddle line (DB.MOUNTS cut), so the hero sits astride them")
 	# the giant, the runt and the alpha of each creature and enemy (not the bosses): sheets of their own, drawn at that size
 	var sz_bad := []; var sz_pal := []; var sz_feet := []; var sz_n := 0; var sz_k := {"giant": 1.3, "runt": 0.78, "alpha": 1.755}      # creature.gd's SIZED
 	for id in uniq_c3:
@@ -9491,16 +9450,6 @@ func _cr192() -> void:
 	if plain_id != "":
 		var c2 = w.spawn_creature({"sp": plain_id, "v": 0, "mods": ["giant"], "lvl": 3}, at); made.append(c2); c2.set_physics_process(false)
 		check(c2.cell == int(DB.species[plain_id].size) and is_equal_approx(c2.base_scale, 1.3) and is_equal_approx(c2.spr.scale.x, 1.3), "a giant %s, whose giant sheet is not drawn yet, falls back to its plain sheet scaled 1.3 (and is not squashed or tipped when struck)" % plain_id)
-	# 5. the two Greenlands mounts keep their backs where the saddle sits (the rider's hip is S - 3 - seat - 6)
-	var bad_m := []
-	for m in DB.MOUNTS:
-		if not (String(m.id) in ["elder_bear", "maple_stag"]): continue
-		var S := int(DB.species[m.id].size); var img: Image = DB.t("creatures/" + String(m.id)).get_image(); img.convert(Image.FORMAT_RGBA8)
-		var top := -1
-		for y in S:
-			if img.get_pixel(S / 2, y).a > 0.0: top = y; break
-		if absi(top - (S - 3 - int(m.seat) - 6)) > 3: bad_m.append("%s back at row %d, seat row %d" % [m.id, top, S - 3 - int(m.seat) - 6])
-	check(bad_m.is_empty(), "the Elder Bear's and the Maple Stag's backs are where the rider sits %s" % str(bad_m))
 	for c in made:
 		if is_instance_valid(c): c.queue_free()
 	await wait(0.4)
@@ -9583,17 +9532,6 @@ func _cr492() -> void:
 			if o != "": bad_sz.append("%s_%s colour %s" % [id, n, o])
 			if not bool(s.flying) and not (id in hover_c4) and not (im.get_region(Rect2i(0, 0, O, O)).get_used_rect().end.y in [O - 2, O - 1]): bad_sz.append("%s_%s feet" % [id, n])
 	check(bad_sz.is_empty(), "every High Reaches creature and enemy, and every cave and ruin creature, has a giant, a runt and an alpha sheet drawn at 1.3, 0.78 and 1.755 times its frame (even sizes, palette only, feet on its row S - 3) %s" % str(bad_sz.slice(0, 4)))
-	# 3. the two High Reaches mounts keep their backs where the saddle sits (the rider's hip is S - 3 - seat - 6), side on, standing and walking
-	var bad_m := []
-	for m in DB.MOUNTS:
-		if not (String(m.id) in ["woolly_yak", "winter_elk"]): continue
-		var S := int(DB.species[m.id].size); var img: Image = DB.t("creatures/" + String(m.id)).get_image(); img.convert(Image.FORMAT_RGBA8)
-		for f in [0, 1, 2, 3, 4, 5]:
-			var top := -1
-			for y in S:
-				if img.get_pixel(f * S + S / 2, y).a > 0.0: top = y; break
-			if absi(top - (S - 3 - int(m.seat) - 6)) > 4: bad_m.append("%s frame %d back at row %d, seat row %d" % [m.id, f, top, S - 3 - int(m.seat) - 6])
-	check(bad_m.is_empty(), "the Woolly Yak's and the Winter Elk's backs are where the rider sits, standing and walking %s" % str(bad_m))
 	# 4. in the world: each comes out of its sheet at the size it is drawn, and the card field crops it to its box
 	var p = w.player; w.arrive("tundra"); p.iframes = 99999.0; await wait(0.3)
 	var at := w._free_near(p.position + Vector2(90, 0)); var bad_w := []

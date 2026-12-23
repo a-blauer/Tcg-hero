@@ -339,10 +339,10 @@ def stall(w, h, kind):
         for sx in (x0 - 1, x1 - 6):
             sc.box(sx, gy - 7, sx + 6, gy + 1, 'cloth_white', 2); sc.box(sx + 1, gy - 8, sx + 5, gy - 6, 'cloth_white', 3)
     else:
-        sc.box(x0 + 4, gy - 19, x0 + 20, gy - 12, 'straw', 3); sc.hline(x0 + 4, x0 + 20, gy - 19, 'straw', 4); sc.hline(x0 + 4, x0 + 20, gy - 15, 'straw', 2)
-        sc.box(x1 - 24, gy - 20, x1 - 10, gy - 15, 'leather', 3); sc.box(x1 - 22, gy - 22, x1 - 13, gy - 20, 'leather', 4); sc.box(x1 - 18, gy - 15, x1 - 16, gy - 12, 'leather', 2)
-        sc.box(x0 + 26, gy - 16, x0 + 30, gy - 15, 'iron', 4); sc.box(x0 + 26, gy - 15, x0 + 27, gy - 12, 'iron', 3); sc.box(x0 + 29, gy - 15, x0 + 30, gy - 12, 'iron', 3)      # a horseshoe stood on the counter
-        sc.box(x1 - 8, gy - 6, x1 + 1, gy + 1, 'wood', 2); sc.box(x1 - 7, gy - 5, x1, gy - 3, 'water', 3)
+        for k, c in enumerate(('leather', 'cloth_red', 'cloth_navy', 'fur_fox')):      # 1.10.0: a row of boots on the counter, a lit lamp, laces hung up
+            bx = x0 + 5 + k * 13; sc.box(bx, gy - 20, bx + 5, gy - 14, c, 3); sc.vline(bx, gy - 20, gy - 14, c, 4); sc.box(bx, gy - 15, bx + 9, gy - 12, c, 3); sc.hline(bx, bx + 9, gy - 13, 'wood_dark', 1); sc.hline(bx, bx + 5, gy - 20, 'fur_cream', 4)
+        for k, c in enumerate(('cloth_red', 'gold', 'cloth_teal')): sc.vline(x1 - 12 + k * 3, 13, 19 + k % 2, c, 3)
+        sc.box(x1 - 9, gy - 7, x1 + 1, gy + 1, 'wood_light', 2); sc.hline(x1 - 9, x1 + 1, gy - 7, 'wood_light', 4); sc.box(x1 - 7, gy - 10, x1 - 2, gy - 7, 'leather', 3)
     img, lit, boxes = finish(sc, shadow=(w / 2.0, gy + 1.5, w / 2.0 - 2, 2.2))
     return img, lit, {'glass': []}
 

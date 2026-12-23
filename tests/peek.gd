@@ -1152,6 +1152,7 @@ func _ready() -> void:
 	if only_has("harvest200"): await _harvest200(); return
 	if only_has("gate200"): await _gate200(); return
 	if only_has("sky200"): await _sky200(); return
+	if only_has("run200"): await _run200(); return
 	if only_has("size190"): await _size190(); return                 # 1.9.0: the interface larger than normal
 	if only_has("names190"):                                         # 1.9.0: names on the town's map and in the stock
 		var hud_n = main.hud; var wn = hud_n.world; hud_n.close_window(false); var kn := 0
@@ -2430,16 +2431,16 @@ func _ready() -> void:
 		await wait(0.5); G.state.time = DB.DAY_LEN * 3.45; hud.visible = false; G.state.player["mounts"] = []
 		var spot: Vector2 = (Vector2(w.centers["city"]) + Vector2(0.5, 4.5)) * DB.TILE      # open meadow: no townsfolk in the picture
 		p.position = spot; await wait(1.5)
-		for m in DB.MOUNTS:
-			G.state.player.mounts.append(String(m.id)); G.state.player["mount"] = String(m.id); p.position = spot; p.riding = false; p.mount_cd = 0.0; p.state = Player.MOVE; w.cam.reset_smoothing(); await wait(0.2)
-			p.toggle_mount(); await wait(0.5)
+		for m in []:
+			G.state.player.mounts.append(String(m.id)); G.state.player["mount"] = String(m.id); p.position = spot; p.state = Player.MOVE; w.cam.reset_smoothing(); await wait(0.2)
+			await wait(0.5)
 			for view in [["r", Vector2.RIGHT, ""], ["d", Vector2.DOWN, ""], ["u", Vector2.UP, ""], ["run_r", Vector2.RIGHT, "move_right"], ["run_l", Vector2.LEFT, "move_left"], ["run_d", Vector2.DOWN, "move_down"]]:
 				p.position = spot; p.auto_aim = view[1]
 				if String(view[2]) != "": Input.action_press(String(view[2]))
 				await wait(0.45); await shot("mount_%s_%s" % [String(m.id), String(view[0])])
 				if String(view[2]) != "": Input.action_release(String(view[2]))
 				await wait(0.1)
-			p.dismount(); await wait(0.3)
+			await wait(0.3)
 		p.auto_aim = Vector2.ZERO; hud.visible = true
 		var site: Array = CityPlan.SITES["stable"]; p.position = (Vector2(w.centers["city"]) + Vector2(float(site[1]) + 1.5, float(site[2]) + 3.2)) * DB.TILE; w.cam.reset_smoothing(); await wait(0.6); await shot("mount_stall")
 		G.state.gold = 100000; G.state.player["mounts"] = ["woolly_yak", "elder_bear"]; G.state.player["mount"] = "elder_bear"; hud.open_shop("stable"); await wait(0.5); await shot("mount_shop"); hud.close_window(false)
@@ -4490,12 +4491,12 @@ func _people92(w, hud, p) -> void:
 		for gid in ["body_4", "head_4", "feet_4", "hands_4"]: G.equip(gid)      # back in mithril to ride, as before
 		G.state.player.wgrade["sword"] = 3; p.refresh_weapon()
 		for mid in ["woolly_yak", "winter_elk"]:
-			G.state.player["mounts"] = ["woolly_yak", "winter_elk"]; G.state.player["mount"] = mid; p.state = Player.MOVE; p.mount_cd = 0.0
-			if not p.riding: p.toggle_mount()
+			G.state.player["mounts"] = ["woolly_yak", "winter_elk"]; G.state.player["mount"] = mid; p.state = Player.MOVE
+			pass
 			p.auto_aim = Vector2(-1, 0); Input.action_press("move_left"); await wait(0.5); await shot("%s_ride_%s" % [tag, mid]); Input.action_release("move_left")
 			p.auto_aim = Vector2(0, 1); Input.action_press("move_down"); await wait(0.4); await shot("%s_ride_%s_down" % [tag, mid]); Input.action_release("move_down"); await wait(0.2)
 			p.auto_aim = Vector2.ZERO
-		if p.riding: p.dismount()
+		pass
 		G.state.player["equip"] = {}; G.recalc(); G.changed.emit()
 	if "shop" in what:
 		if not w.zone.is_empty(): w.leave()
@@ -5081,13 +5082,13 @@ func _cr3(w, hud, p) -> void:
 		if "mount" in what and z in ["steppe", "desert"]:                # the hero astride the zone's mount: side on both ways, toward you, away
 			var mt: String = "plains_bison" if z == "steppe" else "dune_strider"
 			clear_all.call(); p.position = spot + Vector2(0, 30); w._limits(); w.cam.reset_smoothing(); at_hour.call(12.0)
-			G.state.player["mounts"] = [mt]; G.state.player["mount"] = mt; p.mount_cd = 0.0; p.state = Player.MOVE
-			if not p.riding: p.toggle_mount()
+			G.state.player["mounts"] = [mt]; G.state.player["mount"] = mt; p.state = Player.MOVE
+			pass
 			for dv in [[Vector2.RIGHT, "r"], [Vector2.LEFT, "l"], [Vector2.DOWN, "f"], [Vector2.UP, "b"]]:
 				p.auto_aim = dv[0]; await wait(1.0); await shot("%s_%s_mount_%s" % [tag, z, dv[1]])
 			p.auto_aim = Vector2.ZERO
-			if p.riding: p.dismount()
-			p.mount_cd = 0.0; G.state.player["mounts"] = []; G.state.player["mount"] = ""
+			pass
+			G.state.player["mounts"] = []; G.state.player["mount"] = ""
 		if "open" in what:                                               # the boss on open ground, with the hero for scale
 			clear_all.call(); p.position = spot + Vector2(-90, 30); w.cam.reset_smoothing()
 			pin.call(String(DB.ISLE_BOSS[z]), spot + Vector2(40, 30), 0)
@@ -5587,11 +5588,11 @@ func _cr1(w, hud, p) -> void:
 		w.arrive("meadow"); at_hour.call(12.0); hush.call(); var spot: Vector2 = (Vector2(w.centers["city"]) + Vector2(0.5, 4.5)) * DB.TILE
 		p.position = spot; await wait(1.0)
 		for id in ["elder_bear", "maple_stag"]:
-			G.state.player["mounts"] = [id]; G.state.player["mount"] = id; p.position = spot; p.riding = false; p.mount_cd = 0.0; p.state = Player.MOVE; w.cam.reset_smoothing(); await wait(0.2)
-			p.toggle_mount(); await wait(0.5)
+			G.state.player["mounts"] = [id]; G.state.player["mount"] = id; p.position = spot; p.state = Player.MOVE; w.cam.reset_smoothing(); await wait(0.2)
+			await wait(0.5)
 			for view in [["r", Vector2.RIGHT], ["d", Vector2.DOWN], ["u", Vector2.UP]]:
 				p.position = spot; p.auto_aim = view[1]; await wait(0.45); await shot("cr1_mount_%s_%s" % [id, String(view[0])])
-			p.dismount(); await wait(0.3)
+			await wait(0.3)
 		p.auto_aim = Vector2.ZERO
 	if "field" in what:                                                 # how the card field draws each of them
 		var fs := FieldSheet.new(); var all_ids := []
@@ -5942,11 +5943,11 @@ func _cr4(w, hud, p) -> void:
 		w.arrive("tundra"); at_hour.call(12.0); hush.call(); clear.call(); var spot: Vector2 = w._free_near(mid.call("tundra"))
 		p.position = spot; w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(1.0)
 		for id in ["woolly_yak", "winter_elk"]:
-			G.state.player["mounts"] = [id]; G.state.player["mount"] = id; p.position = spot; p.riding = false; p.mount_cd = 0.0; p.state = Player.MOVE; w.cam.reset_smoothing(); await wait(0.2)
-			p.toggle_mount(); await wait(0.5)
+			G.state.player["mounts"] = [id]; G.state.player["mount"] = id; p.position = spot; p.state = Player.MOVE; w.cam.reset_smoothing(); await wait(0.2)
+			await wait(0.5)
 			for view in [["r", Vector2.RIGHT], ["d", Vector2.DOWN], ["u", Vector2.UP]]:
 				p.position = spot; p.auto_aim = view[1]; await wait(0.45); await shot("cr4_mount_%s_%s" % [id, String(view[0])])
-			p.dismount(); await wait(0.3)
+			await wait(0.3)
 		p.auto_aim = Vector2.ZERO
 	if "field" in what:                                                 # how the card field draws each of them
 		var fs := Cr4Field.new(); var all_ids := []
@@ -7053,3 +7054,17 @@ func _sky200() -> void:
 			while is_instance_valid(fl_s): await get_tree().process_frame
 	if _sky_what in ["", "title"]: main.show_title(); await wait(1.6); await shot("k_title"); await wait(1.0); Input.warp_mouse(Vector2(1100, 600)); await wait(0.8); await shot("k_title_up")
 var _sky_what := ""
+
+
+func _run200() -> void:
+	## Running, on all four sides; and the stall that sells the soles.
+	var hud = main.hud; var w = hud.world; hud.close_window(false); if w.in_shop(): w.leave()
+	w.arrive("meadow"); await wait(0.5); G.state.time = DB.DAY_LEN * 1.45; var p: Player = w.player; p.iframes = 99999.0; G.state.gold = 5000
+	var g: Vector2i = w.gate_tile(); var spot := Vector2(g.x * 16 + 100, g.y * 16 - 480)
+	for d in ["right", "left", "down", "up"]:
+		p.position = spot; w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); p.dash_charges = 0; p.auto_aim = {"right": Vector2.RIGHT, "left": Vector2.LEFT, "down": Vector2.DOWN, "up": Vector2.UP}[d]
+		Input.action_press("dash"); Input.action_press("move_" + d); await wait(0.75)
+		for k in 3: await shot("run_%s_%d" % [d, k]); await wait(0.03)
+		Input.action_release("dash"); Input.action_release("move_" + d); await wait(0.2)
+	p.auto_aim = Vector2.ZERO; hud.open_shop("stable"); await wait(0.5); await shot("run_shop"); hud.close_window(false)
+	w.leave(); w.arrive("city"); var site: Array = CityPlan.SITES["stable"]; p.position = (Vector2(w.centers["city"]) + Vector2(float(site[1]) + 1.5, float(site[2]) + 3.2)) * DB.TILE; w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(0.6); await shot("run_stall")

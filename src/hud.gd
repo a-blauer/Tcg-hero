@@ -296,7 +296,6 @@ func fly_to(nm: String, si := -1) -> void:
 func open_trade(biome: String, fee: float) -> void: open(TradeWindow.new(self, biome, fee))
 func open_shop(id: String) -> void:
 	## One of the shops on the city square.
-	if world.player.riding: world.player.dismount()                  # you get down to talk to a shopkeeper
 	if id == "arena": open_tournament(); return                        # 1.2.0: the steward's desk at the Champions' Hall
 	if id in ["market", "exchange"]: open(TradeWindow.new(self, String(G.state.start_biome), 0.0, "goods" if id == "market" else "cards"))
 	else: open(BuildingWindow.new(self, {"shop": id, "uid": -1, "lvl": 1, "type": ""}))
