@@ -74,6 +74,8 @@ var seams := []                 # 1.7.0: runs of ore: lists of tiles, in the ord
 var seam_of := {}               # tile -> (which seam, which piece of it)
 var gardens := []               # ink plants growing together: {mid, tiles, id}
 var garden_of := {}             # tile -> which garden
+var once := {}                  # tiles whose tree, rock or plant never grows back once it is taken: the common outside the North Gate (1.10.1)
+const NEVER := 1 << 30          # the day such a one is back
 var sites := []                 # places to gather, for the chart: {kind, id, tx, ty, biome, name}
 var pig_patches := []           # where the ink plants grow, for the chart: {biome, tx, ty, ink 0..3}
 var ore_beds := []              # 0.91.0: where ore lies in beds (ZonePlan._ore_beds): {biome, tx, ty, id}
@@ -341,7 +343,9 @@ func setup(first_time: bool) -> void:
 	if not G.state.get("table_given", false) and not Net.client():    # 0.74.0: every shop has a Crafting Table upstairs from the start; a save that has none is given one, once
 		G.state["table_given"] = true
 		if G.count_of("craft_table") == 0: var ur0 := up_rect(); G.state.buildings.append({"uid": G.uid(), "type": "craft_table", "tx": ur0.position.x + 5, "ty": ur0.position.y, "lvl": 1, "prog": 0.0, "on": true, "rot": 0})
-	for k in (G.state.get("cut", {}) as Dictionary): harvested[int(k)] = int(G.state.cut[k])      # what was felled earlier today stays felled
+	for k in (G.state.get("cut", {}) as Dictionary):
+		if once.has(int(k)): G.state.cut[k] = NEVER
+		harvested[int(k)] = int(G.state.cut[k])      # what was felled earlier today stays felled
 	if G.state.get("relocate", false): _relocate()
 	town.build_all()
 	player = Player.new(); player.world = self; player.position = Vector2(G.state.player.x, G.state.player.y); ents.add_child(player)
@@ -482,7 +486,7 @@ func generate(seed_: int) -> void:
 	for k in 11: rock_g[k] = int(gi[String(DB.DUNGEON[order[k]].wall)]); rock_ids[rock_g[k]] = true
 	ground.resize(N * NH); biome.resize(N * NH); solid.resize(N * NH); cgen.resize(CW * (NH / 16)); cgen.fill(0); solid.fill(0)
 	stamps.clear(); centers.clear(); pois.clear(); poi_tiles.clear(); blocks.clear(); zone = {}
-	plan_stamps.clear(); plan_n = 0; grottos = 0; plan_pois.clear(); post_pois.clear(); post_more.clear(); pig_patches.clear(); ore_beds.clear(); placed.clear(); cleared.clear(); kept.clear(); village_rects.clear(); rings.clear(); solid_extra.clear()
+	once.clear(); plan_stamps.clear(); plan_n = 0; grottos = 0; plan_pois.clear(); post_pois.clear(); post_more.clear(); pig_patches.clear(); ore_beds.clear(); placed.clear(); cleared.clear(); kept.clear(); village_rects.clear(); rings.clear(); solid_extra.clear()
 	_build_map()                                                    # the lie of the land, one sample to every eight tiles: the chart, and what can be walked to
 	centers["city"] = CITY_MID
 	for nm in SMALL_AT: centers[nm] = _find_site(SMALL_AT[nm], 6); stamp_ellipse(centers[nm], 9, 7)
@@ -2237,12 +2241,12 @@ func _damage_prop(i: int, p: Dictionary, shown := false) -> void:
 	var pos := Vector2(p.tx * T + 8, p.ty * T + 6)
 	prop_fx(p, kind, p.hp <= 0, player.position if player != null and not shown else pos + Vector2(-8, 0)); Net.hushed -= 1
 	if p.hp <= 0:
-		p.alive = false; prop_at.erase(i); solid[i] = solid[i] & ~2; harvested[i] = int(G.state.day)
+		p.alive = false; prop_at.erase(i); solid[i] = solid[i] & ~2; harvested[i] = NEVER if once.has(i) else int(G.state.day)
 		if p.node and is_instance_valid(p.node): p.node.queue_free()
 		if seam_of.has(i): seam_next(i, shown)
 		if shown: return
 		if not G.state.has("cut"): G.state["cut"] = {}
-		G.state.cut[str(i)] = int(G.state.day)                         # kept with the shop, so it is gone for everyone until tomorrow
+		G.state.cut[str(i)] = int(harvested[i])                         # kept with the shop, so it is gone for everyone until tomorrow
 		if kind == "soul":                                             # 0.97.0: a soul jar. What the poachers took from a wild creature, free again: essence to make a card with
 			var jb := biome_at(pos); var jg := G.essence_strength(G.level_of(jb), 2)
 			drop_item("essence", pos + Vector2(0, -2), {"b": jb, "g": jg}); FxSheet.play(fx_root, "soul", pos, FxDraw.near_ramp(DB.ESSENCE_COL[jg])); Sfx.play("seal", 0.7)

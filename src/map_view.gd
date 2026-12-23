@@ -235,7 +235,8 @@ func _draw() -> void:
 	if show_inks and region < 0:
 		for st in world.sites:                                          # 1.7.0: every place to gather: ink gardens, ore seams, timber, crops. One you have cleared today is a faint outline until it grows back
 			if not zones().has(String(st.biome)) or hid.has(String(st.biome)): continue
-			_site(_pt(Vector2(st.tx, st.ty)).round(), st, world.site_done(st) > 0.7)
+			var spent: bool = world.site_done(st) > 0.7
+			if not (spent and st.get("once", false)): _site(_pt(Vector2(st.tx, st.ty)).round(), st, spent)      # 1.10.1: what never grows back comes off the map
 	if region < 0: _banner(Vector2(f0.get_center().x, f0.position.y + 13), String(DB.BIOME[isle].name) if DB.BIOMES.has(isle) else String(world.isle_title(isle)))
 	elif region >= 0: _banner(Vector2(f0.get_center().x, f0.position.y + 13), String(DB.REGION[region]).trim_prefix("The "))
 	var pp := _pt((world.player.position if world.zone.is_empty() else world.return_pos) / DB.TILE)

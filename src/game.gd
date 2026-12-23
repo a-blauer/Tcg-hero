@@ -4715,7 +4715,9 @@ func _day_turns() -> void:
 	if door > 0: earn(door); news.emit("Exhibition Hall: %s gold." % Coin.s(door), "coin")
 	if not ops_news.is_empty(): news.emit("Deliveries are outside your shop door." if not crates().is_empty() else "Deliveries: " + String(ops_news[0]), "house")
 	for dd in DB.DISTRIBUTORS: order(String(dd.id))
-	state["cut"] = {}                                                 # trees and rocks are back
+	var gone := {}                                                    # trees and rocks are back, all but the ones that never grow again (World.once)
+	for k in state.get("cut", {}): if int(state.cut[k]) >= World.NEVER: gone[k] = state.cut[k]
+	state["cut"] = gone
 	if tour_day(): news.emit("The Regional Championship is tonight at the Champions' Hall. Doors open at 5 pm.", "star")      # 1.2.0, 1.6.0
 	var hn := host()
 	if not hn.is_empty() and int(hn.day) == int(state.day) and String(hn.phase) == "reg": news.emit("Tonight at 5 pm: your %s. Players buy in at the counter." % String(DB.TOURNEYS[int(hn.tier)].name), "star")

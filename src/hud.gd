@@ -814,7 +814,8 @@ class Vitals extends Control:
 		hp_g = maxf(hp_g, hp_s)
 	static var _faces := {}
 	static func face() -> ImageTexture:
-		## 1.7.0: you, as you look now, helm and all, in a round window: your own figure's head at twice its size.
+		## 1.7.0: you, as you look now, helm and all, in a round window: your own figure's head. 1.10.1: at one and a half times its size, so the whole
+		## face shows, hair to chin, above the plate with your level. (At twice its size only the forehead fitted.) Two texels to a pixel of the screen.
 		var look: Dictionary = G.state.player.get("look", {}); var worn := [0, 0, 0]; var i := 0
 		for slot in ["body", "head", "feet"]:
 			var gid := G.worn(slot); var tr := int(gid.split("_")[1]) if gid != "" else 0
@@ -822,14 +823,13 @@ class Vitals extends Control:
 			worn[i] = tr; i += 1
 		var k := str(look) + str(worn)
 		if _faces.has(k): return _faces[k]
-		var src: Image = Looks.baked(look, worn).get_image().get_region(Rect2i(0, 40, 32, 40)); var top := 0
-		while top < 30 and src.get_region(Rect2i(8, top, 16, 1)).is_invisible(): top += 1
-		var im := Image.create(32, 32, false, Image.FORMAT_RGBA8)
-		for y in 32:
-			for x in 32:
-				var d := Vector2(x - 15.5, y - 15.5).length()
+		var src: Image = Looks.baked(look, worn).get_image().get_region(Rect2i(0, 40, 32, 40))
+		var im := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+		for y in 64:
+			for x in 64:
+				var d := Vector2(x - 31.5, y - 31.5).length() / 2.0
 				if d > 16.2: continue
-				var c := Color("3a8a8c") if d < 12.0 or (x + y) % 2 == 0 else Color("146169"); var q := src.get_pixel(clampi(8 + x / 2, 0, 31), clampi(top - 1 + y / 2, 0, 39))
+				var c := Color("3a8a8c") if d < 12.0 or (x / 2 + y / 2) % 2 == 0 else Color("146169"); var q := src.get_pixel(clampi(5 + (x + 2) / 3, 0, 31), clampi(2 + y / 3, 0, 39))
 				if q.a > 0.5: c = q
 				im.set_pixel(x, y, c)
 		if _faces.size() > 24: _faces.clear()
@@ -847,7 +847,7 @@ class Vitals extends Control:
 		if hp_g > hp_s: _fill(Vector2(38, 6), 120.0, 9, hp_g, [Color("e0b0a0"), Color("fbd9c4"), Color("ffffff"), Color("ffffff")])
 		_fill(Vector2(38, 6), 120.0, 9, hp_s, [Color("8b0a2b"), Color("c32d3f"), Color("ff5a5a"), Color("feb0a0")] if hp_s > 0.25 or fmod(Time.get_ticks_msec() / 1000.0, 0.7) < 0.4 else [Color("c32d3f"), Color("ff5a5a"), Color("fc8a7c"), Color("ffffff")])
 		_fill(Vector2(38, 20), 89.0, 5, mp_s, [Color("224890"), Color("3b73c4"), Color("5aa6ff"), Color("b0d8fd")])
-		draw_texture(face(), Vector2(5, 5)); draw_texture(UIKit.kit("hud_medal"), Vector2.ZERO)
+		draw_texture_rect(face(), Rect2(5, 5, 32, 32), false); draw_texture(UIKit.kit("hud_medal"), Vector2.ZERO)
 		var xp: float = clampf(float(G.state.player.xp) / float(maxi(1, G.xp_need(int(G.state.player.level)))), 0.0, 1.0); var steps := int(xp * 72.0)      # experience: gold running round the ring from the top
 		for i in steps:
 			var a := i / 72.0 * TAU - PI / 2.0; var v := Vector2(20.5, 20.5) + Vector2(cos(a), sin(a)) * 18.0

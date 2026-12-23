@@ -1159,6 +1159,7 @@ func _ready() -> void:
 	if only_has("calm200"): await _calm200(); return
 	if only_has("town200"): await _town200(); return
 	if only_has("wild200"): await _wild200(); return
+	if only_has("face210"): await _face210(); return
 	if only_has("size190"): await _size190(); return                 # 1.9.0: the interface larger than normal
 	if only_has("names190"):                                         # 1.9.0: names on the town's map and in the stock
 		var hud_n = main.hud; var wn = hud_n.world; hud_n.close_window(false); var kn := 0
@@ -7175,3 +7176,10 @@ func _wild200() -> void:
 			await shot("wild_%d" % pg); pg += 1; x = -290.0; y = -110.0
 			for m in made: m.queue_free()
 			made = []; w.creatures.clear(); await wait(0.1)
+
+func _face210() -> void:
+	## The hero's portrait in several looks and hats, beside the sprite it is cut from.
+	await wait(0.5); var im := Image.create(32 * 8, 40, false, Image.FORMAT_RGBA8); var n := 0
+	for w in [[0, 0, 0], [1, 1, 1], [3, 3, 3], [5, 5, 5], [6, 6, 6]]:
+		var b: Image = Looks.baked(G.state.player.get("look", {}), w).get_image(); b.convert(Image.FORMAT_RGBA8); im.blit_rect(b, Rect2i(0, 40, 32, 40), Vector2i(n * 32, 0)); n += 1
+	DirAccess.make_dir_recursive_absolute("/tmp/face"); im.save_png("/tmp/face/src.png")

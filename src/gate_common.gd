@@ -3,7 +3,7 @@ extends RefCounted
 ## 1.10.0: the Gateway Common: the first thing outside the North Gate, and everything a new shop's stations are built from and fed with, laid by hand in
 ## sight of the wall. West of the road the woodlot, east of it the stone field, and beyond them, either side, a bed of each plant the four inks are ground
 ## from. A new hero who walks out for five minutes comes home with enough for the Paper Vat, the Ink Mill and a week of cards. Each piece is
-## [prop, x, y] in tiles from the gate, north being less. Like everything else it grows back overnight.
+## [prop, x, y] in tiles from the gate, north being less. It is there to start a shop with, once: what is taken from it does not grow back (World.once).
 const WOODLOT := [["tree_oak0", -9, -9], ["tree_oak1", -13, -8], ["tree_oak0", -17, -10], ["tree_oak1", -11, -13], ["tree_oak0", -15, -14], ["tree_oak0", -20, -14], ["tree_oak1", -8, -17], ["tree_oak0", -12, -18], ["tree_oak1", -17, -18], ["tree_oak0", -21, -19],
 	["tree_oak0", -14, -22], ["tree_oak1", -19, -23], ["fallen_log", -10, -11], ["fallen_log", -18, -12], ["stump", -13, -11], ["stump", -15, -16], ["stump", -9, -14], ["stump", -17, -21], ["log_pile", -6, -12], ["chop_block", -7, -10], ["lantern_post", -5, -9],
 	["fern", -11, -16], ["fern", -16, -12], ["fern", -20, -17], ["mushrooms", -12, -20], ["mushrooms", -18, -16], ["fern", -14, -19]]
@@ -26,15 +26,15 @@ static func dress(w: World) -> void:
 		for p in L:
 			for step in [Vector2i.ZERO, Vector2i(signi(int(p[1])), 0), Vector2i(signi(int(p[1])) * 2, 0), Vector2i(0, -1)]:
 				var t: Vector2i = g + Vector2i(int(p[1]), int(p[2])) + step
-				if Landing._free(w, String(p[0]), t, int(DB.props[p[0]].solid) == 1): IslePlan._put_at(w, String(p[0]), t, 2, true); break
+				if Landing._free(w, String(p[0]), t, int(DB.props[p[0]].solid) == 1): IslePlan._put_at(w, String(p[0]), t, 2, true); w.once[t.y * World.N + t.x] = true; break
 	var rng := RandomNumberGenerator.new(); rng.seed = 1100
 	for b in BEDS:
 		var id := String(b[0]); var mid: Vector2i = g + Vector2i(int(b[1]), int(b[2])); var tiles: Array = []; var many := 7 if int(DB.props[id].solid) == 1 or id == "bush_berry" else 11
 		for q in IslePlan._patch(rng, many + 5, int(DB.props[id].solid) == 1, id):
-			if tiles.size() < many and Landing._free(w, id, mid + q, false) and IslePlan._put_at(w, id, mid + q, 2, true): tiles.append((mid.y + q.y) * World.N + mid.x + q.x)
+			if tiles.size() < many and Landing._free(w, id, mid + q, false) and IslePlan._put_at(w, id, mid + q, 2, true): tiles.append((mid.y + q.y) * World.N + mid.x + q.x); w.once[(mid.y + q.y) * World.N + mid.x + q.x] = true
 		if tiles.is_empty(): continue
 		var gid := w.gardens.size(); w.gardens.append({"mid": mid, "tiles": tiles, "id": id}); w.pig_patches.append({"biome": "meadow", "tx": mid.x, "ty": mid.y, "ink": int(b[3])})
 		for i in tiles: w.garden_of[i] = gid
-		w.sites.append({"kind": "garden", "id": id, "ink": int(b[3]), "tx": mid.x, "ty": mid.y, "biome": "meadow", "tiles": tiles})
-	w.sites.append({"kind": "timber", "id": "tree_oak0", "tx": g.x - 14, "ty": g.y - 15, "biome": "meadow", "name": "Gateway Woodlot"})
-	w.sites.append({"kind": "stone", "id": "rock_stone", "tx": g.x + 14, "ty": g.y - 10, "biome": "meadow", "name": "Gateway Stones"})
+		w.sites.append({"kind": "garden", "id": id, "ink": int(b[3]), "tx": mid.x, "ty": mid.y, "biome": "meadow", "tiles": tiles, "once": true})
+	w.sites.append({"kind": "timber", "id": "tree_oak0", "tx": g.x - 14, "ty": g.y - 15, "biome": "meadow", "name": "Gateway Woodlot", "once": true})
+	w.sites.append({"kind": "stone", "id": "rock_stone", "tx": g.x + 14, "ty": g.y - 10, "biome": "meadow", "name": "Gateway Stones", "once": true})
