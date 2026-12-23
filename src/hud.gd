@@ -44,8 +44,8 @@ var map_was := true
 var treasure: Treasure           # 1.7.0: the big moment for a special find
 func find_gear(id: String) -> void:
 	var it := GearUI.info(id); var z := String(it.zone); var g := int(it.grade); treasure.show_find({"tex": GearUI.icon_tex(id), "name": String(it.name), "sub": ("%s, from %s. %s" % [String(it.sub), String(DB.BIOME[z].name), String(Knacks.about(id)[0][1])] if String(it.slot) != "weapon" else "%s, from %s" % [String(it.sub), String(DB.BIOME[z].name)]) if z != "" else String(it.sub), "col": DB.ZONE_COL.get(z, DB.GEAR_COL[clampi(g, 1, 6)]), "tier": 3 if z != "" else clampi(g, 1, 5)})
-func find_essence(b: String, g: int) -> void:
-	if g >= 2: treasure.show_find({"tex": UIKit.kit("jar_%d" % g), "name": "%s essence" % String(DB.ESSENCE[g]), "sub": "From %s. Makes a card that is %s or better." % [String(DB.biome_info(b).name), String(DB.ESSENCE[g])], "col": DB.RARITY_COL[g - 1], "tier": g})
+func find_essence(_b: String, g: int) -> void:
+	if g >= 2: treasure.show_find({"tex": UIKit.kit("jar_%d" % g), "name": "%s essence" % String(DB.ESSENCE[g]), "sub": "Makes a card that is %s or better" % String(DB.ESSENCE[g]), "col": DB.RARITY_COL[g - 1], "tier": g})
 func find_card(c: Dictionary) -> void:
 	treasure.show_find({"card": c, "name": G.inst_name(c), "sub": "A card for your binder", "col": DB.RARITY_COL[clampi(int(c.get("v", 0)), 0, 4)], "tier": clampi(int(c.get("v", 0)) + 1, 1, 5)})
 func find_relic(b: String) -> void:

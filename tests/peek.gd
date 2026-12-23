@@ -1151,6 +1151,7 @@ func _ready() -> void:
 		return
 	if only_has("harvest200"): await _harvest200(); return
 	if only_has("gate200"): await _gate200(); return
+	if only_has("sky200"): await _sky200(); return
 	if only_has("size190"): await _size190(); return                 # 1.9.0: the interface larger than normal
 	if only_has("names190"):                                         # 1.9.0: names on the town's map and in the stock
 		var hud_n = main.hud; var wn = hud_n.world; hud_n.close_window(false); var kn := 0
@@ -7027,3 +7028,23 @@ func _harvest200() -> void:
 			p.auto_aim = Vector2(0, -1); p.aim = Vector2(0, -1); p.buffered = 0.18; Input.action_press("attack"); await wait(0.06); Input.action_release("attack"); await wait(0.5); n += 1
 		var gone: bool = not w.prop_at.has(i); await wait(0.9)
 		print("HARV %s present %s hp %d swings %d gone %s bag %s" % [k, here, hp0, n, gone, str(G.bag().items if G.bag().has("items") else G.bag())])
+
+
+func _sky200() -> void:
+	## The notable item popup, the blimp's chart, the flight, and the title screen.
+	var hud = main.hud; var w = hud.world; hud.close_window(false); if w.in_shop(): w.leave()
+	w.arrive("meadow"); await wait(0.5); G.state.time = DB.DAY_LEN * 1.45; w.player.iframes = 99999.0
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--what="): _sky_what = a.substr(7)
+	if _sky_what in ["", "find"]:
+		await wait(2.0); hud.find_gear("meadow:0"); await wait(0.9); await shot("k_find_gear"); hud.treasure.now = {}; hud.find_essence("meadow", 3); await wait(0.9); await shot("k_find_essence"); hud.treasure.now = {}
+		hud.find_card({"uid": 1, "sp": "moss_wolf", "v": 3, "mods": [], "lvl": 1, "grade": "living"}); await wait(1.0); await shot("k_find_card"); hud.treasure.now = {}
+	if _sky_what in ["", "blimp"]:
+		for z in ["meadow", "forest", "autumn", "coast"]: G.town(z)["found"] = true; G.town(z)["station"] = true
+		G.state.towns.meadow["land"] = [true, true, false]; G.state.gold = 5000; hud.open_blimp(); await wait(0.6); await shot("k_blimp"); hud.window.sel = "forest"; hud.window.rebuild(); await wait(0.4); await shot("k_blimp2"); hud.window.sel = "desert"; hud.window.rebuild(); await wait(0.4); await shot("k_blimp3"); hud.window.sel = "home"; hud.window.rebuild(); await wait(0.4); await shot("k_blimp4"); hud.close_window(false)
+	if _sky_what in ["", "flight"]:
+		for z in ["forest", "home", "coast"]:
+			hud.fly_to(z, 0)
+			for k in 9: await get_tree().create_timer(0.62, true).timeout; await shot("k_fly_%s_%d" % [z, k])
+			await wait(1.5)
+	if _sky_what in ["", "title"]: main.show_title(); await wait(1.6); await shot("k_title"); await wait(1.0); Input.warp_mouse(Vector2(1100, 600)); await wait(0.8); await shot("k_title_up")
+var _sky_what := ""
