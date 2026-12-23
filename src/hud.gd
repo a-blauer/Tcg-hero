@@ -153,7 +153,9 @@ func _lay() -> void:
 	pdock_box.pivot_offset = Vector2(320, 20); pdock_box.position.y = 336.0 - 34.0 * k
 	feed_box.pivot_offset = Vector2(0, 64); feed_box.position.y = 294.0 - 58.0 * k
 	hint.pivot_offset = Vector2(200, 0); hint.position.y = 4.0 + 44.0 * k
-	boss_box.pivot_offset = Vector2(125, 0)
+	boss_box.pivot_offset = Vector2(125, 0); boss_box.position.y = 4.0 if k <= 1.0 else 6.0 + 50.0 * k      # 1.9.0: larger than normal there is no room for it between the vitals and the compass: it goes under them
+	for pl in [[place_lbl, 70.0], [place_sub, 94.0]]: pl[0].pivot_offset = Vector2(200, 0); pl[0].scale = sc if k > 1.0 else Vector2.ONE; pl[0].position.y = float(pl[1]) if k <= 1.0 else 212.0 + (float(pl[1]) - 70.0) * k      # the notices reach the middle then, so the name comes up lower
+	DB.theme.set_font_size("font_size", "TooltipLabel", roundi(13.0 * maxf(1.0, k)))
 	_size_window()
 
 func _lay_right() -> void:
@@ -161,10 +163,17 @@ func _lay_right() -> void:
 	var k := ui_k; top_right.reset_size(); top_right.position = Vector2(636.0 - (65.0 * k if map_was else 0.0) - top_right.size.x * k, 4.0)
 	toasts.position = Vector2(636.0 - 200.0 * k, maxf(4.0 + 70.0 * k, 4.0 + (top_right.size.y + 3.0) * k))      # 0.92.11: notices start under the compass, however many lines it has
 
+func _slide(dt: float) -> void:
+	## A window's height is only known once it has been laid out, and changes with its page.
+	if window.size != _sized: _sized = window.size; _size_window()
+	else: Slide.step(holder, window, dt)
+var _sized := Vector2.ZERO
+
 func _size_window() -> void:
 	## A window follows the UI size, except the ones that take the whole screen (a bench task, a pack being opened).
-	var full: bool = window != null and window.custom_minimum_size.x >= 640.0 and window.custom_minimum_size.y >= 360.0
-	holder.pivot_offset = Vector2(320, 180); holder.scale = Vector2.ONE if full else Vector2(ui_k, ui_k)
+	var full: bool = window != null and window.custom_minimum_size.x >= 640.0 and window.custom_minimum_size.y >= 360.0 and not (window is MenuWindow and ui_k > 1.0)      # the hero's book fills the screen as it is; larger, it slides
+	var kw := 1.0 if full else (ui_k if window == null else Slide.pick(window.size.max(window.custom_minimum_size), ui_k, window is RingWindow))
+	holder.pivot_offset = Vector2(320, 180); holder.scale = Vector2(kw, kw); Slide.step(holder, window, -1.0)
 
 func setup() -> void:
 	if not G.offline_report.is_empty(): _offline()
@@ -432,6 +441,7 @@ func _tip_tick() -> void:
 	if w != h.tooltip_text: h.tooltip_text = w
 func _process(dt: float) -> void:
 	_feed_tick(dt); _tip_tick()
+	if ui_k > 1.0 and window != null: _slide(dt)
 	if world == null or world.player == null: return
 	if G.ask_class and window == null and not paused and decor == null and G.hero_class() == "" and not G.state.is_empty() and world.freeze <= 0.0:
 		class_wait += dt
@@ -449,7 +459,7 @@ func _process(dt: float) -> void:
 	slots.weapon[0].texture = DB.icon(String(G.weapon_now().icon))
 	slots.potion[1].text = str(G.carried("potion")); slots.essence[1].text = str(G.bag().packs.size()); slots.essence[1].add_theme_color_override("font_color", Color("f0c187") if G.bag().packs.size() >= G.essence_cap() else UIKit.CREAM)
 	slots.weapon[1].text = ""
-	for bit in bits: bit.visible = window == null and decor == null      # a window has the screen to itself, and so does the Decorate screen
+	for bit in bits: bit.visible = window == null and decor == null and not (bit == quest_panel and boss_box.visible and ui_k > 1.0)      # a window has the screen to itself, and so does the Decorate screen
 	var map_on: bool = not (world.in_shop() or world.in_house() != "")      # 0.90.0: indoors there is nothing to map: the round map steps aside and the compass moves into the corner
 	if mini.visible and not map_on: mini.visible = false
 	if map_on != map_was: map_was = map_on; _lay_right()

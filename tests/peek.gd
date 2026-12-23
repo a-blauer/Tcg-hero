@@ -1149,6 +1149,7 @@ func _ready() -> void:
 				for c9 in wl.creatures: if is_instance_valid(c9): c9.queue_free()
 				await shot("%s_%s_%d" % [wh, z9, k9])
 		return
+	if only_has("size190"): await _size190(); return                 # 1.9.0: the interface larger than normal
 	if only_has("names190"):                                         # 1.9.0: names on the town's map and in the stock
 		var hud_n = main.hud; var wn = hud_n.world; hud_n.close_window(false); var kn := 0
 		for id in DB.ITEM_ORDER: kn += 1; if kn % 3 == 0: G.bag_add(id, 3 + kn % 11)
@@ -6959,3 +6960,18 @@ func _gear190() -> void:
 	for id in ["body_115", "head_103", "charm_5"]: G.gain_gear(id)
 	hud.open_menu("Hero"); await wait(0.5); await shot("g_hero"); hud.window.gear_sel = "powers"; hud.window.rebuild(); await wait(0.3); await shot("g_hero_powers"); hud.window.gear_sel = "body"; hud.window.rebuild(); await wait(0.3); await shot("g_hero_peg")
 	hud.window.go("Bag"); await wait(0.3); hud.window.bag_sel = "body_115"; hud.window.rebuild(); await wait(0.3); await shot("g_bag"); hud.close_window(false); return
+
+
+func _size190() -> void:
+	## The heads-up display and windows at 150%, the pointer at one corner and the other.
+	var hud = main.hud; var w = hud.world; hud.close_window(false); if w.in_shop(): w.leave()
+	w.arrive("meadow"); G.state.time = DB.DAY_LEN * 1.45; await wait(0.6)
+	for k in [1.0, 1.5]:
+		G.settings.ui = k; G.save_settings(); await wait(0.4); G.toast.emit("A notice about something that has happened", "star"); hud.place("Wrensong Farm", "Greenmeadow"); await wait(0.9); await shot("s_hud_%d" % int(k * 100))
+	for m in [Vector2(20, 20), Vector2(320, 180), Vector2(620, 340)]:
+		Input.warp_mouse(m); hud.open_menu("Bag"); await wait(0.8); await shot("s_bag_%d" % int(m.x)); hud.close_window(false)
+	hud.open_pause(); await wait(0.5); await shot("s_pause"); hud.close_window(false)
+	var sp := SettingsPanel.new(); hud.close_window(false); sp.queue_free()
+	hud.open(BuildWindow.new(hud)); await wait(0.6); await shot("s_build"); hud.close_window(false)
+	G.settings.ui_fit = true; hud.open_menu("Map"); await wait(0.5); await shot("s_fit"); hud.close_window(false); G.settings.ui_fit = false
+	G.settings.ui = 1.0; G.save_settings()

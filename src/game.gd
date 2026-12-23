@@ -126,7 +126,7 @@ func snap_scale(v: float, lo: float, hi: float) -> float:
 		if absf(x - v) < gap - 0.0001: gap = absf(x - v); best = x
 	return best
 
-const UI_RANGE := [0.5, 1.0]
+const UI_RANGE := [0.5, 1.5]       # 1.9.0: larger than normal too (Slide sees to the windows that would not fit)
 const ZOOM_RANGE := [0.66, 2.0]
 func ui_scale() -> float: return snap_scale(float(settings.get("ui", 1.0)), UI_RANGE[0], UI_RANGE[1])
 func view_zoom() -> float: return snap_scale(float(settings.get("zoom", 1.0)), ZOOM_RANGE[0], ZOOM_RANGE[1])

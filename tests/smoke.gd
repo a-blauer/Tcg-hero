@@ -2463,9 +2463,9 @@ func _plain_ui() -> void:
 	# ---- 0.22.1 display: screen mode, window size, sharp or filled picture, game zoom and UI size
 	var keep_d: Dictionary = G.settings.duplicate(true); G.pixel_test = 3.0; G.settings.sharp = true
 	var ui3_d: Array = G.scale_steps(G.UI_RANGE[0], G.UI_RANGE[1]); var zm3_d: Array = G.scale_steps(G.ZOOM_RANGE[0], G.ZOOM_RANGE[1]); G.settings.ui = 0.7
-	check(ui3_d.size() == 2 and is_equal_approx(ui3_d[0], 2.0 / 3.0) and zm3_d.size() == 5 and is_equal_approx(zm3_d[0], 2.0 / 3.0) and is_equal_approx(zm3_d[-1], 2.0) and is_equal_approx(G.ui_scale(), 2.0 / 3.0), "with sharp pixels, sizes stop on whole screen pixels (UI %s, zoom %s)" % [str(ui3_d), str(zm3_d)])
+	check(ui3_d.size() == 3 and is_equal_approx(ui3_d[0], 2.0 / 3.0) and is_equal_approx(ui3_d[-1], 4.0 / 3.0) and zm3_d.size() == 5 and is_equal_approx(zm3_d[0], 2.0 / 3.0) and is_equal_approx(zm3_d[-1], 2.0) and is_equal_approx(G.ui_scale(), 2.0 / 3.0), "with sharp pixels, sizes stop on whole screen pixels (UI %s, zoom %s)" % [str(ui3_d), str(zm3_d)])
 	G.pixel_test = 1.0; var one_d: Array = G.scale_steps(G.UI_RANGE[0], G.UI_RANGE[1]); G.pixel_test = 3.0; G.settings.sharp = false; var free_d: Array = G.scale_steps(G.UI_RANGE[0], G.UI_RANGE[1]); G.settings.sharp = true
-	check(one_d.size() == 1 and is_equal_approx(one_d[0], 1.0) and free_d.size() == 11 and is_equal_approx(free_d[0], 0.5), "the smallest window has one UI size; a filled picture allows every 5%")
+	check(one_d.size() == 1 and is_equal_approx(one_d[0], 1.0) and free_d.size() == 21 and is_equal_approx(free_d[0], 0.5), "the smallest window has one UI size; a filled picture allows every 5%")
 	G.settings.ui = 2.0 / 3.0; G.save_settings(); await wait(0.1); var k_d: float = hud.ui_k
 	check(is_equal_approx(k_d, 2.0 / 3.0) and is_equal_approx(hud.top_right.position.x + hud.top_right.size.x * k_d, 636.0 - (65.0 * k_d if hud.map_was else 0.0)) and is_equal_approx(hud.mini.position.x + 62.0 * k_d, 636.0) and is_equal_approx(hud.tl_box.scale.x, k_d) and is_equal_approx(hud.dock_box.pivot_offset.y, 32.0) and is_equal_approx(hud.mini.position.y, 4.0),      # 0.90.0: the compass sits beside the round map, at the top
 		"a smaller UI keeps every piece of the heads-up display against its own edge of the screen")
@@ -7187,7 +7187,7 @@ func _ui90() -> void:
 	# the heads-up display: every piece is there, inside the screen, and no two overlap, at every UI size the settings offer
 	w.leave(); await wait(0.6); G.toast.emit("A test notice", "star"); await wait(0.3)
 	var keep_ui: float = float(G.settings.ui); var lapped := []
-	for pk in [[1.0, 1.0], [4.0, 0.75], [3.0, 2.0 / 3.0], [4.0, 0.5]]:
+	for pk in [[1.0, 1.0], [4.0, 0.75], [3.0, 2.0 / 3.0], [4.0, 0.5], [3.0, 4.0 / 3.0], [2.0, 1.5]]:
 		G.pixel_test = float(pk[0]); G.settings.ui = float(pk[1]); G.save_settings(); await wait(0.4)
 		var parts := {"vitals": _hud_rect(hud.tl_box), "task": _hud_rect(hud.quest_panel), "compass": _hud_rect(hud.top_right), "map": _hud_rect(hud.mini), "bar": _hud_rect(hud.dock_box.get_child(0)), "prompt": _hud_rect(hud.prompt_row) if hud.prompt_row.is_visible_in_tree() else Rect2()}
 		if hud.toasts.get_child_count() > 0: parts["notice"] = _hud_rect(hud.toasts.get_child(0))

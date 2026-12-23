@@ -34,7 +34,23 @@ func _ready() -> void:
 
 func _lay() -> void:
 	## The UI size setting: the panels shrink toward the middle of the screen (the sign is part of the picture and keeps its size).
-	var k := G.ui_scale(); panel_holder.pivot_offset = Vector2(320, 180); panel_holder.scale = Vector2(k, k)
+	var k := G.ui_scale(); panel_holder.pivot_offset = Vector2(320, 180)
+	var p: Control = null
+	for c in panel_holder.get_children(): if not c.is_queued_for_deletion(): p = c
+	if p != null and k > 1.0: k = Slide.pick(p.size.max(p.custom_minimum_size), k)
+	panel_holder.scale = Vector2(k, k); Slide.step(panel_holder, p, -1.0); _sized = p.size if p != null else Vector2.ZERO
+	big = G.ui_scale() > 1.0
+var big := false
+func _process(dt: float) -> void: if big: _slide(dt)
+var _sized := Vector2.ZERO
+
+func _slide(dt: float) -> void:
+	## 1.9.0: a panel larger than the screen follows the pointer (Slide).
+	var p: Control = null
+	for c in panel_holder.get_children(): if not c.is_queued_for_deletion(): p = c
+	if p == null: return
+	if p.size != _sized: _lay()
+	else: Slide.step(panel_holder, p, dt)
 
 func _latest() -> int:
 	var best := -1; var bt := -1.0
