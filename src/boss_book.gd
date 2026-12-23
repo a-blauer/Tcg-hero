@@ -84,10 +84,13 @@ static func picture(id: String) -> AtlasTexture:
 	if not _boxes.has(id): _boxes[id] = DB.t("creatures/" + sh).get_image().get_region(Rect2i(0, 0, z, z)).get_used_rect()
 	return DB.atlas("creatures/" + sh, Rect2(_boxes[id]))
 static func framed(id: String, sz: Vector2, k := 1.0) -> Control:
-	## Its portrait: stood on its zone's color in a dark frame. k: how large it is drawn (0.5 for the small ones). One too tall for the frame shows its head and shoulders.
+	## Its portrait: stood on its zone's color in a dark frame. k: how large it is drawn (0.5 for the small ones). One too tall for a small frame shows its head and shoulders.
 	var fr := ColorRect.new(); fr.color = Color("30130a"); fr.custom_minimum_size = sz; fr.size = sz; fr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sky := ColorRect.new(); sky.color = (DB.ZONE_COL[id.get_slice("_", 0)] as Color).lerp(Color("f3e8cc"), 0.55); fr.add_child(sky); sky.position = Vector2(1, 1); sky.size = sz - Vector2(2, 2); sky.clip_contents = true; sky.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var gr := ColorRect.new(); gr.color = sky.color.darkened(0.16); sky.add_child(gr); gr.position = Vector2(0, roundf(sky.size.y * 0.8)); gr.size = sky.size; gr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tr := TextureRect.new(); tr.name = "face"; tr.texture = picture(id); tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; tr.mouse_filter = Control.MOUSE_FILTER_IGNORE; sky.add_child(tr)
-	var d: Vector2 = tr.texture.get_size() * k; tr.size = d; tr.position = Vector2(roundf((sky.size.x - d.x) / 2.0), 3.0 if d.y > sky.size.y - 5.0 else roundf(sky.size.y - 4.0 - d.y))
+	var d: Vector2 = tr.texture.get_size() * k
+	if k == 1.0 and (d.y > sky.size.y - 6.0 or d.x > sky.size.x - 6.0):   # 1.10.1: all of it, feet and horns, drawn a little smaller rather than cut off
+		d = (d * minf((sky.size.y - 6.0) / d.y, (sky.size.x - 6.0) / d.x)).floor(); tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	tr.size = d; tr.position = Vector2(roundf((sky.size.x - d.x) / 2.0), 3.0 if d.y > sky.size.y - 5.0 else roundf(sky.size.y - 4.0 - d.y))
 	return fr

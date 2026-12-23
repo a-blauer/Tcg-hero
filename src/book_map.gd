@@ -3,7 +3,7 @@ class_name BookMap
 static func _boss_panel(right: VBoxContainer, bid: String) -> void:
 	## 1.7.0: a boss: where it is, how its fight goes, and the plans it carries. Shown when its mark on the map is clicked; its two neighbours are a click away.
 	var pg := BossBook.page(bid); var b := String(pg.zone); var done := Plans.beaten(bid); var known: bool = G.town(b).get("found", false)
-	var pic := BossBook.framed(bid, Vector2(166, 62)); pic.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; right.add_child(pic)
+	var pic := BossBook.framed(bid, Vector2(166, 88)); pic.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; right.add_child(pic)
 	if not known: pic.get_child(0).get_node("face").modulate = Color(0.1, 0.06, 0.08)
 	right.add_child(UIKit.label(String(pg.name), "Title", true)); right.add_child(UIKit.label(String(pg.title), "Soft", true))
 	var at_: String = {1: "in the village", 2: "in its lair", 3: "in its dungeon" if G.has_dungeon(b) else "in its arena"}[int(pg.rank)]

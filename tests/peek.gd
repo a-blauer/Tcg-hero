@@ -1162,6 +1162,7 @@ func _ready() -> void:
 	if only_has("tags211"): await _tags211(); return
 	if only_has("door211"): await _door211(); return
 	if only_has("ore211"): await _ore211(); return
+	if only_has("faces211"): await _faces211(); return
 	if only_has("face210"): await _face210(); return
 	if only_has("size190"): await _size190(); return                 # 1.9.0: the interface larger than normal
 	if only_has("names190"):                                         # 1.9.0: names on the town's map and in the stock
@@ -7227,3 +7228,13 @@ func _ore211() -> void:
 		while q.alive and st < 4:
 			w._damage_prop(at, q)
 			if World.chip_stage(q) != st and q.alive: st = World.chip_stage(q); await wait(0.25 if st % 2 == 1 else 0.7); await shot("ore_%s_%d" % [z[1], st])
+func _faces211() -> void:
+	## Every boss as the Map page frames it.
+	var hold := Control.new(); main.hud.add_child(hold); var bg := ColorRect.new(); bg.color = Color("f0e2bd"); bg.size = Vector2(640, 360); hold.add_child(bg); var n := 0; var pg := 0
+	for bid in BossBook.ALL:
+		var f := BossBook.framed(bid, Vector2(166, 86)); f.position = Vector2(16 + (n % 3) * 205, 1 + (n / 3) * 88); hold.add_child(f); f.size = Vector2(166, 86)
+		var l := UIKit.label(String(BossBook.ALL[bid].name)); l.visible = false; hold.add_child(l); n += 1
+		if n == 12:
+			await wait(0.3); await shot("faces_%d" % pg); pg += 1; n = 0
+			for k in hold.get_children(): if k != bg: k.queue_free()
+	hold.queue_free()
