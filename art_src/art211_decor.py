@@ -152,7 +152,7 @@ def _(v):
 def _(v):
     r = '#c02f45'; v.box(4, 2, 0, 28, 14, 14, r); v.box(5, 3, 14, 27, 5, 36, '#8ab0d0'); v.box(5, 5, 14, 27, 13, 15, '#5a78a8')
     for x in (4, 26): v.box(x, 2, 14, x + 2, 14, 36, r)
-    v.box(3, 1, 36, 29, 15, 42, r); v.box(5, 14, 37, 27, 15, 41, GOLD, glow=True); v.paint('f', 8, 40, ['r.rrr.rrr.r.rrr.', 'r.r.r.r.r.r.r.r.', 'r.rrr.r.r.r.rrr.'], {'r': r}); r2 = random.Random(6)
+    v.box(3, 1, 36, 29, 15, 42, r); v.box(5, 14, 37, 27, 15, 41, GOLD, glow=True); v.paint('f', 9, 40, ['.r....r....r.', 'rrr..rrr..rrr', '.r....r....r.'], {'r': r}); r2 = random.Random(6)
     for i in range(16):
         x, y, z = r2.uniform(8, 24), r2.uniform(7, 12), 15 + r2.uniform(0, 5); c = [('cloth_pink', 3), ('petal_yellow', 3), ('leaf', 4), ('cloth_blue', 3), ('cloth_purple', 3)][i % 5]; v.ell(x, y, z, 2.4, 2, 2.2, c); v.box(x - 1, y + 2, z, x, y + 3, z + 1, '#1a1418', flat=True)
     v.rod((17, 8, 36), (17, 8, 28), .7, IRON); [v.rod((17, 8, 28), (17 + s * 2.4, 9, 24), .7, IRON) for s in (-1, 1)]

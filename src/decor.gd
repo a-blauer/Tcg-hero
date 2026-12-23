@@ -401,15 +401,15 @@ static func breakdown(state: Dictionary, extra := {}) -> Dictionary:
 	var curb := out_pts + paint
 	return {"total": shop + curb, "shop": shop, "curb": curb, "rows": rows, "sets": sets, "pieces": per, "cats": cats.keys(), "extra": float(per.get(-1, 0.0))}
 static func _spread(pieces: Array, state: Dictionary) -> float:
-	## The shop floor in three, end to end: each third with a few pieces in it counts, and all three more.
+	## The shop floor in three, end to end: each third with a few different pieces in it counts, and all three more. (1.10.1: different: a row of one chair is no dressing.)
 	if world_ref == null or not is_instance_valid(world_ref): return 0.0
-	var fr: Rect2i = world_ref.shop_rect(); var n := [0, 0, 0]; var by := {}
+	var fr: Rect2i = world_ref.shop_rect(); var kinds := [{}, {}, {}]; var by := {}
 	for b in state.get("buildings", []): by[int(b.get("uid", 0))] = b
 	for p in pieces:
 		if String(p[2]) not in ["front", "street"] or not by.has(int(p[0])): continue
 		var b: Dictionary = by[int(p[0])]; var at: Dictionary = DB.fix(String(b.type), int(b.get("rot", 0))); var cx := float(b.tx) + float(at.tw) / 2.0
-		n[clampi(int((cx - fr.position.x) * 3.0 / float(fr.size.x)), 0, 2)] += 1
-	var full: int = n.filter(func(k): return k >= SPREAD_N).size()
+		kinds[clampi(int((cx - fr.position.x) * 3.0 / float(fr.size.x)), 0, 2)][String(p[1])] = true
+	var full: int = kinds.filter(func(k): return k.size() >= SPREAD_N).size()
 	return SPREAD * full + (SPREAD_ALL if full == 3 else 0.0)
 static func traffic_mix(shop: float, curb: float) -> float: return traffic_of(curb * CURB_TRAFFIC + shop * SHOP_TRAFFIC)
 static func _where_k(w: String) -> float: return STREET_K if w == "street" else (1.0 if w in ["front", "out"] else BACK_K)

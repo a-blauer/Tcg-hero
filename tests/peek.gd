@@ -492,7 +492,7 @@ func _ready() -> void:
 		hud.open(StaffWindow.new(hud)); await wait(0.3)
 		if not lh.is_empty(): hud.window.pick = lh[0]; hud.window.rebuild(); await wait(0.3)
 		await shot("cl88_staff"); _size("staff", hud.window); hud.close_window(false)
-		var hn = G.new_hand(); hn["post"] = ""; G.state.crew.append(hn); hud.open(StaffWindow.new(hud)); await wait(0.3); hud.window.pick = hn; hud.window.rebuild(); await wait(0.3); await shot("cl88_staff_idle"); _size("staff idle", hud.window); hud.close_window(false); G.state.crew.erase(hn)
+		var hn = G.new_hand(); hn["post"] = ""; G.state.crew.append(hn); hud.open(StaffWindow.new(hud)); await wait(0.3); hud.window.pick = hn; hud.window.rebuild(); await wait(0.3); await shot("cl88_staff_idle"); _size("staff without a job", hud.window); hud.close_window(false); G.state.crew.erase(hn)
 		G.set_restock("on", true); G.set_restock("r", [true, true, false, false, false]); G.set_restock("hi", 20)
 		hud.open(TrayWindow.new(hud)); await wait(0.3); await shot("cl88_bin"); _size("bin", hud.window)
 		hud.window.tab = "Restock"; hud.window.rebuild(); await wait(0.3); await shot("cl88_restock"); _size("restock", hud.window); hud.close_window(false)
@@ -2747,7 +2747,7 @@ func _ready() -> void:
 		hud.open_building(by["ink_vat"]); await wait(0.4); await shot("line_mill"); hud.close_window()
 		hud.open_building(by["paper_mill"]); await wait(0.4); await shot("line_vat"); hud.close_window()
 		G.cut_next(by["card_cutter"]); by["paper_mill"].lvl = 3; G.state.hall_level = 4
-		hud.open_building(by["town_hall"]); await wait(0.3); hud.window.hall_tab = "The line"; hud.window.rebuild(); await wait(0.4); await shot("line_counter"); hud.close_window()
+		hud.open_building(by["town_hall"]); await wait(0.3); hud.window.hall_tab = "Production line"; hud.window.rebuild(); await wait(0.4); await shot("line_counter"); hud.close_window()
 		hud.open_menu("Cards"); await wait(0.4); await shot("line_cards"); hud.close_window()
 		w.leave(); w.arrive(String(G.state.start_biome)); await wait(0.6)
 		var best = null

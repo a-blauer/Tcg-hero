@@ -215,15 +215,15 @@ static func text_box(c: Dictionary) -> Dictionary:
 	## {tags: [{word, r, says, family, mark, sz}], top: the line the words start from, lines, size, step, fits: its ability is all there}.
 	var f: Font = DB.fonts["Jersey10-Regular"]; var st := Ring.stats(c); var mv: Array = Ring.MOVE[st.pat]
 	var bottom := 188.0 if not (c.get("mods", []) as Array).is_empty() else 201.0; var trig := Ring.trig_text(String(st.tr), int(st.tn)); var best := {}
-	for look in [[16, true, 16], [16, false, 16], [13, false, 16], [16, false, 13], [13, false, 13]]:      # [the tags' letters, marks, the words' letters]
+	for look in [[16, true, 16], [16, false, 16], [13, false, 16], [16, false, 13], [13, false, 13], [13, false, 13, 7.0]]:      # [the tags' letters, marks, the words' letters, and last of all set a little closer]
 		var tags := [{"word": String(mv[0]), "says": String(mv[1]), "family": "attack", "mark": ""}]
 		for k in Ring.KW_ORDER:
 			if (st.kw as Array).has(k): tags.append({"word": String(Ring.KW[k][0]), "says": String(Ring.KW[k][1]), "family": String(CardTag.KIND[k]), "mark": k if look[1] else ""})
-		var x := 9.0; var y := 143.0
+		var x0 := 9.0 if look.size() < 4 else 7.0; var gap := 2.0 if look.size() < 4 else 1.0; var x := x0; var y := 143.0
 		for t in tags:
 			var w := CardTag.width(f, t.word, t.mark != "", look[0])
-			if x + w > W - 8.0 and x > 9.0: x = 9.0; y += CardTag.H + 2.0
-			t["r"] = Rect2(x, y, w, CardTag.H); t["sz"] = look[0]; x += w + 2.0
+			if x + w > W - 8.0 and x > x0: x = x0; y += CardTag.H + 2.0
+			t["r"] = Rect2(x, y, w, CardTag.H); t["sz"] = look[0]; x += w + gap
 		var step := 11.0 if int(look[2]) == 16 else 9.0; var top := y + CardTag.H + 1.0; var lines := wrap_at(f, trig, 116.0, look[2]) if trig != "" else []
 		best = {"tags": tags, "top": top, "lines": lines, "size": look[2], "step": step, "fits": top + step * lines.size() <= bottom}
 		if best.fits: break
