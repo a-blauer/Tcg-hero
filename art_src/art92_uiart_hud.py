@@ -75,6 +75,7 @@ MINI = {   # the round map's marks
     'm_station': (["oooooo", "oOOOOo", "oOPPOo", "oOOOOo", "oooooo", ".oddo.", "..oo.."], {'o': O, 'O': C('cloth_orange', 3), 'P': C('cloth_orange', 4), 'd': C('wood', 2)}),
     'm_station_far': (["......", ".cccc.", ".cPPc.", ".cccc.", "......", "..cc..", "......"], {'c': C('sand', 3), 'P': C('sand', 5)}),
     'm_mouth': (["oooooo", "oWWWWo", "oWkkWo", "oWkkWo", "oWkkWo", "oooooo"], {'o': O, 'W': C('ui_paper', 4), 'k': C('ui_walnut', 1)}),
+    'm_cave': ([".oooo.", "oLSSSo", "oSkkSo", "oSkkSo", "oooooo"], {'o': O, 'L': C('stone', 4), 'S': C('stone', 3), 'k': C('ui_walnut', 0)}),      # 1.10.2: a secret cave
     'm_chest': (["ooo", "oGo", "ooo"], {'o': O, 'G': C('gold', 4)}),
     'm_spring': (["ooo", "oTo", "ooo"], {'o': O, 'T': C('magic_teal', 3)}),
     'm_home': (["oooo", "oTTo", "oTTo", "oooo"], {'o': O, 'T': C('magic_teal', 2)}),
@@ -97,6 +98,8 @@ MARKS = {   # the Map page's marks
               "oWo........", "oWo........", "oWo........", "oWo........", "ooo........"], {'o': C('ui_walnut', 1), 'W': C('ui_paper', 4), 'G': C('gold', 4), 'H': C('gold', 5), 'g': C('gold', 3)}),
     'camp': (["....o....", "...oRo...", "..oRRro..", "..oRrro..", ".oRRrrro.", ".oRRorro.", "oRRRoorro", "ooooooooo"], {'o': C('ui_walnut', 1), 'R': C('cloth_red', 3), 'r': C('cloth_red', 2)}),
     'mouth': (["oooooooooo", "oSSSSSSSSo", "oSSkkkkSSo", "oSkkkkkkSo", "oSkkkkkkSo", "oSkkkkkkSo", "oSkkkkkkSo", "oooooooooo"], {'o': C('ui_walnut', 1), 'S': C('stone', 3), 'k': C('ui_walnut', 0)}),
+    'cave': (["...ooooo...", "..oLLLSSo..", ".oLLSSSSSo.", ".oLSkkkSSo.", "oLSkkkkkSso", "oSSkkkkkSso", "oSskkkkksso", "ooooooooooo"],
+             {'o': C('ui_walnut', 1), 'L': C('stone', 4), 'S': C('stone', 3), 's': C('stone', 2), 'k': C('ui_walnut', 0)}),      # 1.10.2: a mound of rock with a way in
     'road': (["ooooooooooooooo", "WWWWWWWWWWWWWWW", "ooooooooooooooo"], {'o': C('ui_walnut', 1), 'W': C('ui_paper', 4)}),
     'track': (["o.o.o.o.o.o.o.o"], {'o': C('ui_walnut', 2)}),
 }

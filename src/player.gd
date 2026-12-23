@@ -334,7 +334,12 @@ func _tick(dt: float) -> void:
 	if tool != "" and state != ATTACK:                          # the tool goes back on the belt a moment after the last blow
 		tool_hold -= dt
 		if tool_hold <= 0.0 or dead: _put_tool_away()
-	if world.freeze > 0.0 or world.hud == null: return
+	if world.freeze > 0.0 or world.hud == null:
+		if world.hud != null and not world.hud.blocking():             # 1.10.2: a key pressed in the beat a blow holds the picture still counts once it moves again (it was lost)
+			for a in ["attack", "special", "dash"]: if Input.is_action_just_pressed(a): late[a] = true
+		return
+	var held_back := late; late = {}
+	var pressed := func(a: String) -> bool: return held_back.has(a) or Input.is_action_just_pressed(a)
 	var locked: bool = world.hud.blocking()
 	iframes = max(0.0, iframes - dt); potion_cd = max(0.0, potion_cd - dt); empower = max(0.0, empower - dt); fury = max(0.0, fury - dt); zw_haste = max(0.0, zw_haste - dt)
 	dash_max = 2 + (1 if kn.has("Long Road") > 0 else 0) + (1 if int(G.state.player.level) >= 8 else 0) + (1 if G.has_study("wind") else 0) + (1 if G.has_relic("steppe") else 0)
@@ -384,8 +389,8 @@ func _tick(dt: float) -> void:
 		last_mp = mp
 		if pad_aim != Vector2.ZERO: aim = pad_aim
 		if auto_aim != Vector2.ZERO: aim = auto_aim
-		if Input.is_action_just_pressed("attack"): buffered = 0.18
-		if Input.is_action_just_pressed("dash") and state != CHANNEL: _try_dash(inp)
+		if pressed.call("attack"): buffered = 0.18
+		if pressed.call("dash") and state != CHANNEL: _try_dash(inp)
 		if Input.is_action_just_pressed("potion"): _potion()
 		for i in G.BAR:
 			if Input.is_action_just_pressed("skill%d" % (i + 1)): try_skill(i)
@@ -396,13 +401,15 @@ func _tick(dt: float) -> void:
 	var special: bool = not locked and Input.is_action_pressed("special")
 	var sp_kind: String = wdef().special
 	var move_mult := 1.0
+	atk_owed = maxf(0.0, atk_owed - dt)
+	if state == ATTACK and not locked and sp_kind in ["guard", "parry"] and pressed.call("special"): _break_off(sp_kind)
 	match state:
 		MOVE:
 			if special and sp_kind == "guard": state = GUARD; guard_t = 0.0
 			elif special and sp_kind == "whirl" and mana >= 10.0: state = CHARGE; charge_t = 0.0
 			elif special and sp_kind == "volley" and mana >= 12.0: state = CHARGE; charge_t = 0.0
-			elif not locked and Input.is_action_just_pressed("special") and sp_kind == "parry": state = STANCE; stance_t = 0.0
-			elif buffered > 0.0: _begin_attack()
+			elif not locked and pressed.call("special") and sp_kind == "parry": state = STANCE; stance_t = 0.0
+			elif buffered > 0.0 and atk_owed <= 0.0: _begin_attack()
 		ATTACK:
 			move_mult = 0.25; _attack_tick(dt)
 		DASH:
@@ -412,7 +419,7 @@ func _tick(dt: float) -> void:
 			if dash_t <= 0.0: kn.dashed(); state = MOVE; since_dash = 0.0; vel = dash_dir * speed(); last_dash_len = position.distance_to(dash_from)
 		GUARD:
 			guard_t += dt; move_mult = 0.45
-			if buffered > 0.0 and mana >= 15.0: buffered = 0.0; mana -= 15.0; _begin_sweep(2.5, 46.0)
+			if buffered > 0.0 and mana >= 15.0 and atk_owed <= 0.0: buffered = 0.0; mana -= 15.0; _begin_sweep(2.5, 46.0)
 			elif not special: state = MOVE
 		CHARGE:
 			charge_t = min(1.0, charge_t + dt / (1.0 if sp_kind == "whirl" else 0.55)); move_mult = 0.35
@@ -644,6 +651,16 @@ func _begin_sweep(coef: float, reach: float) -> void:
 	combo = 0; swing_from = 0.0; swing_to = TAU * 1.5; _show_swing()
 	Sfx.play("swing_heavy", 0.9); world.shake = 2.0
 	world.fx("ring", 5, position + Vector2(0, -8), 0, Color("d8f4ff"), 22.0, reach / 15.0)
+
+var late := {}                     # 1.10.2: what was pressed while a blow held the picture still
+var atk_owed := 0.0                # how long a swing you broke off keeps the next one waiting
+func _break_off(kind: String) -> void:
+	## 1.10.2: a swing given up, at any point of it, for a block (or a parry, with the daggers): the shield is up at once. The next swing comes no
+	## sooner than it would have, so breaking off is a way to defend and not a way to attack faster.
+	atk_owed = maxf(0.0, float(atk[1]) + float(atk[2]) * 0.45 - atk_t); buffered = 0.0; smear_t = 9.0; atk_full = false
+	if tool != "": _put_tool_away()
+	if kind == "guard": state = GUARD; guard_t = 0.0
+	else: state = STANCE; stance_t = 0.0
 
 func _attack_tick(dt: float) -> void:
 	var was := atk_t; atk_t += dt

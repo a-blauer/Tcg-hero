@@ -33,6 +33,8 @@ func _lay_tags() -> void:
 	if hints and not card.is_empty() and not card.has("spell") and not face_down and DB.species.has(card.get("sp", "")):
 		var off := Vector2(CardMake.miscut(card))
 		for t in text_box(card).tags + trait_tags(card): out.append({"r": Rect2(t.r.position + off, t.r.size), "title": t.word, "says": t.says})
+		var ft := foot(card); var ms := made_says(card)              # 1.10.2: and the word at its foot
+		if not ms.is_empty(): out.append({"r": Rect2(ft.r.position + off, ft.r.size), "title": ms[0], "says": ms[1]})
 	CardTag.lay(self, out)
 	if spell_face != null: spell_face.hints = hints and not face_down
 
@@ -49,9 +51,18 @@ static func holo_window(c: Dictionary) -> Rect2:
 	return Rect2(1, 1, W - 2, 127) if v >= 4 else (Rect2(1, 22, W - 2, 104) if v >= 3 else ART)
 
 func _process(dt: float) -> void:
-	## A plain card never moves, so it is drawn once; only a rare one, a promo or one with a finish is drawn again as the light crosses it.
-	if card.is_empty() or face_down or card.has("spell") or (int(card.get("v", 0)) < 2 and String(card.get("promo", "")) == "" and not CardMake.made(card)): return
+	## A plain card never moves, so it is drawn once; only a mythic one (its border) and a promo (its stars) are drawn again.
+	if face_down or not moves(card): return
 	if is_visible_in_tree(): shine = fmod(shine + dt * 0.45, 1.6); queue_redraw()
+
+static func moves(c: Dictionary) -> bool: return not c.is_empty() and not c.has("spell") and (int(c.get("v", 0)) >= 4 or String(c.get("promo", "")) != "")
+func _gilt(t: float) -> void:
+	## Two short lights going round the gold border, one on the far side from the other.
+	var w := W - 3.0; var h := H - 3.0; var all := 2.0 * (w + h)
+	for side in 2:
+		for k in 16:
+			var p := fposmod(t * all * 0.5 + side * all * 0.5 - k * 3.0, all); var at := Vector2(p, 0) if p < w else (Vector2(w, p - w) if p < w + h else (Vector2(w - (p - w - h), h) if p < 2.0 * w + h else Vector2(0, all - p)))
+			draw_rect(Rect2(at.round(), Vector2(3, 3)), Color(1.0, 0.98, 0.86, 0.75 * (1.0 - k / 16.0)))
 
 static func trait_text(m: String) -> String: return "%s: %s" % [DB.MODS[m].name, trait_says(m)]
 static func trait_says(m: String) -> String:
@@ -111,8 +122,9 @@ static func badge(ci: CanvasItem, c: Vector2, element: String) -> void:
 	ci.draw_circle(c, 10.0, INK0); ci.draw_circle(c, 9.0, e[1]); ci.draw_arc(c, 8.0, PI * 1.05, PI * 1.7, 8, e[2], 1.0); ci.draw_arc(c, 8.0, PI * 0.05, PI * 0.7, 8, e[0], 1.0)
 	ci.draw_texture(DB.icon("el_" + element), (c - Vector2(8, 8)).round())
 
-static func finish(ci: CanvasItem, card: Dictionary, win: Rect2, t: float, v: int) -> void:
-	## A promo's stars and the slow light of a rare card, laid over the picture (before the frame goes on). 1.5.1: a holographic card's
+static func finish(ci: CanvasItem, card: Dictionary, win: Rect2, t: float) -> void:
+	## A promo's stars, laid over the picture (before the frame goes on). 1.10.2: a light moving over a card's picture means one thing, that it is
+	## holographic, so a rare card and a well-made one have none. 1.5.1: a holographic card's
 	## film is HoloFx, a shader laid over the finished card (it needs to see the picture under it).
 	if String(card.get("promo", "")) != "":                        # 1.1.0: a promo found out in the world: stars drifting over the picture, and its stamp
 		for i in 9:
@@ -122,11 +134,6 @@ static func finish(ci: CanvasItem, card: Dictionary, win: Rect2, t: float, v: in
 		var sp := Vector2(win.position.x + 4, win.end.y - 14)
 		ci.draw_rect(Rect2(sp, Vector2(31, 11)), INK0); ci.draw_rect(Rect2(sp + Vector2(1, 1), Vector2(29, 9)), Color("e6b832")); ci.draw_rect(Rect2(sp + Vector2(1, 1), Vector2(29, 1)), Color("fec665"))
 		ci.draw_string(DB.fonts["Jersey10-Regular"], sp + Vector2(0, 9), "PROMO", HORIZONTAL_ALIGNMENT_CENTER, 31, 12, INK0)
-	if v >= 2 and t < 1.0:                                         # rare and better: a slow band of light across the picture
-		var sx := roundf(win.position.x + t * (win.size.x + 40.0) - 20.0)
-		for k in 2:
-			var x0 := sx + k * 6.0
-			if x0 > win.position.x + 2 and x0 < win.end.x - 2: ci.draw_line(Vector2(x0, win.position.y), Vector2(maxf(win.position.x, x0 - 26.0), win.end.y), Color(1, 0.97, 0.88, 0.10 if k == 0 else 0.06), 3.0 if k == 0 else 1.0)
 
 static func cut(ci: CanvasItem, off: Vector2i, band: Color, w := W, h := H) -> void:
 	## A bad cut: the print sits off the middle of the card, so the border is wider on one side; the card's own edge is drawn again.
@@ -160,12 +167,10 @@ func _draw() -> void:
 		CardArt.slip = Vector2.ZERO
 		if full: draw_rect(Rect2(1, 128, W - 2, H - 129), Color("2b2536"))                         # an older picture covers only the top: the rest of the face is dark
 	var win := art if not full else Rect2(1, 1, W - 2, 127)
-	CardMake.picture(self, card, win, shine)                                                 # thin ink, blots, or a gloss: how it was inked and printed
-	finish(self, card, win, shine, v)
+	CardMake.picture(self, card, win)                                                        # thin ink and blots: how it was inked and printed
+	finish(self, card, win, shine)
 	draw_texture_rect_region(DB.t("ui/cards"), Rect2(0, 0, W, H), frame_src(0, v))
-	if full:                                                       # mythic: a slow gold sheen runs along the border
-		var gx := roundf(fmod(shine * 120.0, 320.0) - 40.0)
-		for k in 3: draw_line(Vector2(gx + k * 2.0, 0), Vector2(gx + k * 2.0 - 40.0, H), Color(1.0, 0.94, 0.7, 0.16 - 0.04 * k), 1.0)
+	if full: _gilt(shine / 1.6)                                    # mythic: a light runs round its gold border (1.10.2: along the border alone; it used to cross the picture)
 	# ---- the face: the cost on its coin, the name on its plate
 	num(self, Vector2(6, 21), 20, str(st.cost))
 	var nm: String = s.name; var room := 87.0 if wide and not full else 97.0; var ncol := LIGHT if full else INK2
@@ -189,17 +194,38 @@ func _draw() -> void:
 	for line in tb.lines: y += float(tb.step); draw_string(f, Vector2(10, y), line, HORIZONTAL_ALIGNMENT_LEFT, 118, int(tb.size), body)
 	for t in trait_tags(card): CardTag.paint(self, t.r, t.word, "trait", "", t.sz)
 	# ---- foot: its speed, how well it was made (or what makes it special), what it is worth
-	var footc := LIGHT if full else Color("146169"); var vx := 126.0
+	var footc := LIGHT if full else Color("146169")
 	draw_texture(DB.icon("boot"), Vector2(6, 204)); draw_string(f, Vector2(23, 217), str(st.spd), HORIZONTAL_ALIGNMENT_LEFT, 20, 16, Color("94c5bc") if full else Color("146169"))
 	if card.has("grade"):
-		var worth := Coin.s(G.card_value(card)); vx = 113.0 - f.get_string_size(worth, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		var worth := Coin.s(G.card_value(card))
 		draw_string(f, Vector2(9, 217), worth, HORIZONTAL_ALIGNMENT_RIGHT, 106, 16, Color("fec665") if full else Color("9d6c0b")); draw_texture(DB.icon("gold"), Vector2(116, 205))
-	var gl := made_word(card); var gw := vx - 44.0
-	if gl != "": draw_string(f, Vector2(43, 217), gl, HORIZONTAL_ALIGNMENT_CENTER, gw, fit(f, gl, gw, [16, 15, 14, 13, 12, 11, 10, 9]), footc)
+	var ft := foot(card)
+	if ft.word != "": draw_string(f, Vector2(43, 217), ft.word, HORIZONTAL_ALIGNMENT_CENTER, ft.w, ft.size, footc)
 	CardMake.stock(self, card, Rect2(1, 1, W - 2, H - 2), [Rect2(4, 4, W - 8, 18), Rect2(2, 113, 28, 26), Rect2(W - 30, 113, 28, 26), Rect2(1, 205, W - 2, 20)])      # what the paper is like: never over the name or the numbers
 	draw_set_transform(Vector2.ZERO)
 	cut(self, off, rc if not full else Color("e6b832")); CardMake.edge(self, card, W, H)
 
+static func foot(c: Dictionary) -> Dictionary:
+	## The word at the foot of a card, between its speed and its worth: {word, w: the room it has, size, r: where it falls}.
+	var f: Font = DB.fonts["Jersey10-Regular"]; var word := made_word(c); var vx := 126.0
+	if c.has("grade"): vx = 113.0 - f.get_string_size(Coin.s(G.card_value(c)), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	var w := vx - 44.0; var sz := fit(f, word, w, [16, 15, 14, 13, 12, 11, 10, 9]); var ww := minf(w, ceilf(f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x))
+	return {"word": word, "w": w, "size": sz, "r": Rect2(roundf(43.0 + (w - ww) / 2.0) - 2.0, 205.0, ww + 4.0, 14.0)}
+static func made_says(c: Dictionary) -> Array:
+	## 1.10.2: what that word means, for when it is pointed at: [its title, what it says], or [] if the card has none.
+	if c.has("trophy"): return ["Champion", "Won at the Regional Championship. It is the only one."]
+	if String(c.get("promo", "")) != "": return ["Promo", "Found in %s. It is the only one." % String(DB.biome_info(String(c.promo)).name)]
+	var out := []; var holo := String(c.get("finish", "")) == "holo"
+	if c.has("q"):
+		out.append("%s quality" % String(DB.QUALITY[clampi(int(c.q), 1, 5)])); out.append("How well this copy was printed and cut.\n%s\nIt makes no difference in a match." % quality_price(int(c.q)))
+	elif c.get("mint", false): out = ["Mint", "A perfect copy."]
+	elif holo: out = ["Holographic", ""]
+	else: return []
+	if c.get("mint", false): out[1] += "\nMint: it always grades 8 or better."
+	if holo: out[1] += ("\nHolographic: s" if out[1] != "" else "S") + "ells for %d%% more." % int(round((float(DB.FINISH.holo[1]) - 1.0) * 100.0))
+	return out
+static func quality_price(q: int) -> String:
+	var d := int(round((float(DB.QUALITY_VALUE[clampi(q, 1, 5)]) - 1.0) * 100.0)); return "Sells for the normal price." if d == 0 else "Sells for %d%% %s." % [absi(d), "more" if d > 0 else "less"]
 static func made_word(c: Dictionary) -> String:
 	## 1.7.0: the one word at the foot of a card that says something about this copy: how well it was printed, or what makes it special.
 	## A card that was simply found has none (it used to say "Living", which meant nothing any more).

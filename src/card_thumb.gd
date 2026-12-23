@@ -26,7 +26,7 @@ func setup(i: Dictionary, k: String, mark := "") -> CardThumb:
 		if String(i.get("promo", "")) != "": tip += "\nPromo: found in %s. It is the only one." % String(DB.biome_info(String(i.promo)).name)
 		if i.has("trophy"): tip += "\nWon at the Regional Championship on day %d. It is the only one." % int(i.trophy)
 		if i.get("reprint", false): tip += ("\nReprint: sells for %d%% of a first print" % int(G.REPRINT_WORTH * 100.0)) if float(i.get("bonus", 1.0)) < 0.7 else "\nReprint"
-		if k == "card" and i.has("q"): tip += "\n%s work" % String(DB.QUALITY[clampi(int(i.q), 1, 5)]) + ("\n" + CardMake.words(i) if CardMake.made(i) else "")
+		if k == "card" and i.has("q"): tip += "\n%s quality. %s" % [String(DB.QUALITY[clampi(int(i.q), 1, 5)]), CardView.quality_price(int(i.q))] + ("\n" + CardMake.words(i) if CardMake.made(i) else "")
 		if k == "card": tip += ("\n" + String(DB.FINISH[i.finish][0]) if String(i.get("finish", "")) != "" else "") + ("\nGraded %d" % int(i.slab) if int(i.get("slab", 0)) > 0 else "") + ("\nWorn. Restore it to get its full value." if i.get("worn", false) else "") + ("\nAged %d nights: +%d%%" % [int(i.laid), int(G.vintage(i) * 100.0)] if int(i.get("laid", 0)) > 0 else "") + ("\n%s magic paper: +%d%%" % [String(DB.RARITY[int(i.magic)]), int(G.magic_of(i) * 100.0)] if int(i.get("magic", 0)) > 0 else "") + "\nWorth %s gold" % Coin.s(G.card_value(i)) + "\nMarket today: %s gold (%s)" % [Coin.s(G.market_price(i)), String(G.demand_word(G.mkey(i))[0]).to_lower()]
 		else: tip += "  Lv %d\nWorth %s gold as a card" % [i.lvl, Coin.s(G.value_of(i, "pedigree" if int(i.get("gen", 0)) > 0 else "living"))]
 		tooltip_text = tip
@@ -65,7 +65,7 @@ static func face(ci: CanvasItem, inst: Dictionary, kind := "card") -> void:
 		var sh = CardArt.shot(inst) if kind == "card" else {"flip": false}
 		DB.draw_creature(ci, inst.sp, v, CardArt.frame_of(inst) if kind == "card" else 0, Rect2(4, 5, 32, 31), Color.WHITE, bool(sh.flip), 2)
 	if kind == "card" and CardMake.made(inst):                                                # dull where the ink or paper was poor
-		CardMake.picture(ci, inst, Rect2(4, 4, 32, 34), 0.0)
+		CardMake.picture(ci, inst, Rect2(4, 4, 32, 34))
 		var dull := maxi(0, -CardMake.step(inst, 0))
 		if dull > 0: ci.draw_rect(Rect2(4, 4, 32, 34), Color(0.82, 0.77, 0.68, 0.12 * dull))
 	ci.draw_texture_rect_region(DB.t("ui/card_thumbs"), Rect2(0, 0, 40, 52), Rect2(v * 40, 0, 40, 52))
@@ -89,5 +89,4 @@ static func face(ci: CanvasItem, inst: Dictionary, kind := "card") -> void:
 	if String(inst.get("promo", "")) != "":                                                  # 1.1.0: a promo: gold along its edges, and a star in the picture's corner
 		ci.draw_rect(Rect2(2, 2, 36, 1), Color("e6b832")); ci.draw_rect(Rect2(2, 49, 36, 1), Color("e6b832"))
 		ci.draw_rect(Rect2(28, 28, 9, 9), ink); ci.draw_texture_rect(DB.icon("star"), Rect2(29, 29, 7, 7), false)
-	if kind == "card" and int(inst.get("q", 3)) >= 5: ci.draw_rect(Rect2(5, 33, 5, 1), Color("fff2dc")); ci.draw_rect(Rect2(7, 31, 1, 5), Color("fff2dc"))      # pristine: it catches the light
 	if int(inst.get("slab", 0)) > 0: ci.draw_rect(Rect2(13, 0, 14, 10), ink); ci.draw_rect(Rect2(14, 1, 12, 8), Color("d0deff")); ci.draw_string(f, Vector2(14, 9), str(int(inst.slab)), HORIZONTAL_ALIGNMENT_CENTER, 12, 16, ink)

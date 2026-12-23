@@ -175,6 +175,13 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.10.2: Shine, caves and shields.**
+
+- **A shine means holographic.** Rare cards no longer have a band of light, and Fine and Pristine cards no longer have a gloss. The light on a Mythic card stays on its gold border.
+- **Quality explained.** Point at the word at the bottom of a card (Good, Fine, Promo...) to see what it means and what it does to the price.
+- **Caves on the map.** Every zone's two caves have a small mark on the zone map, the region map and the round map. Point at one on the zone map for its name.
+- **Block at any time.** Pressing block in the middle of a swing cancels the swing and raises your shield. With daggers it parries. Keys pressed during the short pause when a hit lands are no longer lost.
+
 **Changes in 1.10.1: Dressing the shop.**
 
 - **Decorations.** Fifty-four new pieces, among them a beast skeleton, a koi pond, a grand piano, a model railway, a prize machine and an antique hand press, and a new set, Monster Museum. Crates, bales, barrels and brooms are gone from the list; an older save gets back everything they cost. The first of a piece counts in full, a second for half, and any more add nothing.

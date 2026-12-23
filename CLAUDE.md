@@ -24,6 +24,11 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 - A parse error makes the harness hang until its timeout: run `dev_tools/parse_check.sh` first.
 - Two Godot instances at once share user:// saves and settings unless each has its own `XDG_DATA_HOME` (tests.py gives each run its own).
 
+## Added in 1.10.2
+- **Shine:** light moving over a card's picture is for holographic cards only (`HoloFx`). `CardView.moves` says which cards are redrawn (Mythic: its border, `_gilt`; promo: its stars). The word at a card's foot: `foot`, `made_word`, `made_says`. `--peek --only=shine212` (cards, and the caves on the maps).
+- **Caves on the maps:** marks `cave` (map_marks) and `m_cave` (hud), painted by `art_src/art92_uiart_hud.py`.
+- **Blocking:** `Player._break_off` gives up a swing for a block or a parry; `atk_owed` keeps the next swing from coming sooner. `Player.late` holds keys pressed while a blow freezes the picture.
+
 ## Added in 1.10.1
 - **Text:** plain, everyday American English. Write what a person would say; no quaint or clipped phrasing ("Barred", "On your feet"). Tests look for some lines word for word.
 - **Decor:** `src/decor.gd` (`CATALOG`, `THEMES`, `COPIES`: what a second and third copy count for, `RETIRED`: pieces refunded from older saves). The third sheet is `art_src/art211_decor.py` (`python3 art211_decor.py sheet [ids]` draws to /tmp/dec3.png, without a word it installs `assets/buildings/decor3.png`). `--peek --only=dress211` (four dressed shops), `dec211` (the Build screen).

@@ -6,7 +6,7 @@ class_name CardMake
 
 const STEPS := ["Paper", "Ink", "Printing", "Cutting"]
 const SAY := [["gray and speckled", "a little dull", "clean", "bright", "bright and clean"], ["washed out and patchy", "a little thin", "even", "rich", "rich and even"],
-	["badly misaligned and smudged", "slightly misaligned", "true", "crisp", "perfectly aligned"], ["badly off center with a rough corner", "a little off center", "square", "even", "perfectly even"]]
+	["badly misaligned and smudged", "slightly misaligned", "clean", "crisp", "perfectly aligned"], ["badly off center with a rough corner", "a little off center", "straight", "even", "perfectly even"]]
 
 static func made(card: Dictionary) -> bool: return card.has("qs") and (card.qs as Array).size() >= 4
 static func step(card: Dictionary, i: int) -> int:
@@ -48,8 +48,8 @@ static func slipped(ci: CanvasItem, card: Dictionary, win: Rect2) -> void:
 	if sl.x != 0.0: ci.draw_rect(Rect2(win.end.x - 1 if sl.x > 0 else win.position.x - absf(sl.x) + 1, win.position.y, absf(sl.x), win.size.y), Color(col, 0.75))
 	if sl.y != 0.0: ci.draw_rect(Rect2(win.position.x, win.end.y - 1 if sl.y > 0 else win.position.y - absf(sl.y) + 1, win.size.x, absf(sl.y)), Color(col, 0.75))
 
-static func picture(ci: CanvasItem, card: Dictionary, win: Rect2, t: float) -> void:
-	## Laid over the picture once it is painted: thin ink, blots, and on the best cards a gloss.
+static func picture(ci: CanvasItem, card: Dictionary, win: Rect2) -> void:
+	## Laid over the picture once it is painted: thin ink and blots. (1.10.2: good work has no gloss: a shine means a holographic card.)
 	if not made(card): return
 	var ink := step(card, 1); var pr := step(card, 2); var paper := Color("f6ecd2")
 	if ink < 0:
@@ -65,13 +65,6 @@ static func picture(ci: CanvasItem, card: Dictionary, win: Rect2, t: float) -> v
 			ci.draw_rect(Rect2(p2, Vector2(s + 1, s)), Color(0.1, 0.07, 0.12, 0.7)); ci.draw_rect(Rect2(p2 + Vector2(-1, 0), Vector2(1, 1)), Color(0.1, 0.07, 0.12, 0.4))
 		if pr == -2:                                                                             # and a pale band where the roller ran dry
 			var by := roundf(r2.randf_range(win.position.y + 18, win.end.y - 26)); ci.draw_rect(Rect2(win.position.x, by, win.size.x, 3), Color(paper, 0.2)); ci.draw_rect(Rect2(win.position.x, by + 3, win.size.x, 1), Color(paper, 0.1))
-	if int(card.get("q", 3)) >= 4:                                                               # fine work has a gloss on it
-		for k in 2:
-			var gx := win.position.x + 22.0 + k * 13.0
-			ci.draw_line(Vector2(minf(gx + 26.0, win.end.x), win.position.y), Vector2(gx, win.position.y + 26.0), Color(1, 1, 1, 0.07 if k == 0 else 0.04), 3.0 if k == 0 else 1.0)
-	if int(card.get("q", 3)) >= 5:                                                               # and pristine work catches the light
-		var gp := win.position + Vector2(9, 9); var a := 0.45 + 0.45 * sin(t * 2.4)
-		ci.draw_rect(Rect2(gp.x - 3, gp.y, 7, 1), Color(1, 1, 1, a)); ci.draw_rect(Rect2(gp.x, gp.y - 3, 1, 7), Color(1, 1, 1, a)); ci.draw_rect(Rect2(gp.x - 1, gp.y - 1, 3, 3), Color(1, 1, 1, a * 0.5))
 
 static func stock(ci: CanvasItem, card: Dictionary, face: Rect2, keep: Array) -> void:
 	## Laid over the whole face: what the paper itself is like. `keep` are the places that hold the name and the numbers, left clean.

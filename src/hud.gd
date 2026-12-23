@@ -734,6 +734,10 @@ func _draw_mini() -> void:
 		if not mo.is_empty():                                           # the way into the dungeon: a dark arch
 			var mq: Vector2 = at.call(Vector2(mo.tx, mo.ty), false)
 			if on.call(mq): _mspr("m_mouth", mq)
+		for cv in world.pois:                                          # 1.10.2: the caves
+			if cv.kind != "cave" or String(cv.biome) != here: continue
+			var vq: Vector2 = at.call(Vector2(cv.tx, cv.ty), false)
+			if on.call(vq): _mspr("m_cave", vq)
 		for si in world.zone_stations(here):                           # the blimp stations: orange once found, faint before (1.5.0: three to a zone)
 			var sq: Vector2 = at.call(Vector2(world.dock_tile(here, si)) + Vector2(2, 1), false); var found: bool = G.station_found(here, si)
 			if on.call(sq): _mspr("m_station" if found else "m_station_far", sq)

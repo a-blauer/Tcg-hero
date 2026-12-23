@@ -1059,7 +1059,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -11395,6 +11395,37 @@ func _new170() -> void:
 	check(rw.tell.contains("plays") or rw.tell.contains("sets a trap"), "and the table says what it is ('%s')" % rw.tell); G.settings["ring_pace"] = 1; check(RingWindow.pace() == 1.0, "a match runs at the normal pace unless you change it"); G.settings["ring_pace"] = 2
 	hud.close_window(false); G.recalc(); G.changed.emit()
 
+func _new212() -> void:
+	# ---- 1.10.2: a shine means holo, the word at a card's foot, caves on the maps, a swing broken off for a block ----
+	var hud = main.hud; var w: World = main.world; hud.close_window(false); rich()
+	var mk := func(v: int, q: int, more: Dictionary) -> Dictionary: var c := {"uid": 9, "sp": "elder_bear", "v": v, "mods": [], "lvl": 1, "grade": "essence", "q": q, "qs": [3, 3, q, q]}; c.merge(more); return c
+	check(not CardView.moves(mk.call(2, 5, {})) and not CardView.moves(mk.call(3, 4, {})) and CardView.moves(mk.call(4, 3, {})) and CardView.moves(mk.call(0, 3, {"promo": "meadow"})), "a Rare or Epic card and a well-made one hold still: only a Mythic border and a promo's stars move")
+	var said := []
+	for q in range(1, 6): said.append(CardView.made_says(mk.call(1, q, {})))
+	check(said.all(func(s): return String(s[0]).ends_with(" quality") and String(s[1]).contains("Sells for")) and String(said[2][1]).contains("normal price") and String(said[0][1]).contains("40% less") and String(said[4][1]).contains("45% more"), "each quality says what it does to the price (%s)" % str(said.map(func(s): return s[0])))
+	var plain: Dictionary = mk.call(1, 3, {}); plain.erase("q"); plain.erase("qs")
+	check(CardView.made_says(plain).is_empty() and CardView.made_says(mk.call(1, 3, {"finish": "holo"}))[1].contains("Holographic") and CardView.made_says(mk.call(0, 3, {"promo": "meadow"}))[0] == "Promo", "a holographic card says so there too, a promo says where it was found, and a found card has nothing to say")
+	var cv := CardView.new(); hud.root.add_child(cv); cv.show_card(mk.call(2, 4, {})); await get_tree().process_frame; var tag = cv.get_children().filter(func(k): return k is CardTag and String(k.get_meta("tag")) == "Fine quality")
+	check(tag.size() == 1 and Rect2(0, 0, CardView.W, CardView.H).encloses(Rect2(tag[0].position, tag[0].size)) and tag[0].position.y > 200.0, "the word at the foot can be pointed at"); cv.queue_free()
+	# caves
+	w.leave(); w.arrive("meadow"); await wait(0.5); G.town("meadow")["found"] = true; var bare := []
+	for b in DB.BIOMES: if w.pois.filter(func(q): return q.kind == "cave" and String(q.biome) == String(b)).size() < 2: bare.append(b)
+	var mv := MapView.new(); mv.world = w; mv.isle = "meadow"; hud.root.add_child(mv); await wait(0.2); var on_map: Array = mv.drawn.filter(func(m): return m[0] == "cave"); var cave: Dictionary = w.pois.filter(func(q): return q.kind == "cave" and String(q.biome) == "meadow")[0]
+	var mo := InputEventMouseMotion.new(); mo.position = mv._pt(Vector2(cave.tx, cave.ty)); mv._gui_input(mo)
+	check(bare.is_empty() and on_map.size() == 2 and mv.hover_place == "Cave: " + String(cave.name) and UIKit.sprite("map_marks", "cave") != null and UIKit.sprite("hud", "m_cave") != null, "both caves of a zone are on its map from the start, and say their names (%d; %s)" % [on_map.size(), mv.hover_place]); mv.queue_free()
+	# blocking in the middle of a swing
+	var p = w.player; G.state.player.weapon = "sword"; for c in w.creatures.duplicate(): c.queue_free()
+	w.creatures.clear(); await wait(0.6); p.auto_aim = Vector2.RIGHT; var cut_at := []
+	for at in ["wind-up", "swing", "recovery"]:
+		p.mana = G.max_mana(); p.state = Player.MOVE; p.atk_owed = 0.0; p.combo = 0; p._begin_attack(); var need: float = {"wind-up": -1.0, "swing": 0.04, "recovery": float(p.atk[1]) + 0.03}[at]
+		if p.tool != "": p._put_tool_away(); p.state = Player.ATTACK
+		p.atk_t = p.atk_t if need < 0.0 else need; Input.action_press("special"); await get_tree().process_frame; await get_tree().process_frame; cut_at.append(p.state == Player.GUARD)
+		var owed: float = p.atk_owed; Input.action_release("special"); p.buffered = 0.18; await get_tree().process_frame; await get_tree().process_frame; cut_at.append(owed <= 0.0 or p.state != Player.ATTACK or p.atk_owed <= 0.0); await wait(0.6)
+	check(not cut_at.has(false), "a block breaks off a swing in its wind-up, in the cut and after it, and the next swing comes no sooner for it (%s)" % str(cut_at))
+	p.state = Player.MOVE; p.atk_owed = 0.0; p._begin_attack(); p.atk_t = 0.02; w.freeze = 5.0; Input.action_press("special"); await get_tree().physics_frame; await get_tree().physics_frame; var held: bool = p.state == Player.ATTACK and p.late.has("special"); w.freeze = 0.0; await until(func(): return p.state == Player.GUARD, 1.0)
+	check(held and p.state == Player.GUARD, "and pressed in the beat a blow holds the picture still, it is not lost"); Input.action_release("special"); await wait(0.3)
+	G.state.player.weapon = "dagger"; p.state = Player.MOVE; p.atk_owed = 0.0; p._begin_attack(); Input.action_press("special"); await get_tree().process_frame; await get_tree().process_frame; var st: bool = p.state == Player.STANCE; Input.action_release("special"); await wait(0.7)
+	G.state.player.weapon = "sword"; p.state = Player.MOVE; p.auto_aim = Vector2.ZERO; check(st, "with the daggers it is the parry that breaks off the swing")
 func _new211() -> void:
 	# ---- 1.10.1: decor and trying finishes on, the common by the gate, the tips, the doorways, tags on the cards, the card you win, the gear page ----
 	var hud = main.hud; var w: World = main.world; hud.close_window(false); rich(); G.state["rep"] = 9000; G.state["charts"] = [1, 2, 3]; G.state.hall_level = maxi(2, int(G.state.hall_level))

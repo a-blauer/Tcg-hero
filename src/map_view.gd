@@ -27,9 +27,9 @@ func _gui_input(ev: InputEvent) -> void:
 	if ev is InputEventMouseMotion and region < 0:                     # 0.78.0: the place under the pointer says its name
 		var hb := ""; var hd := 9.0; var ha := Vector2.ZERO
 		for q in world.pois:
-			if q.kind != "sight" or String(q.get("name", "")) == "" or not zones().has(String(q.get("biome", ""))) or not G.state.poi.has("f%d" % int(q.id)): continue
+			if String(q.get("name", "")) == "" or not zones().has(String(q.get("biome", ""))) or not (q.kind == "cave" or (q.kind == "sight" and G.state.poi.has("f%d" % int(q.id)))): continue
 			var lq := _pt(Vector2(q.tx, q.ty)); var dd2: float = lq.distance_to(ev.position)
-			if dd2 < hd: hd = dd2; hb = String(q.name); ha = lq
+			if dd2 < hd: hd = dd2; hb = ("Cave: " if q.kind == "cave" else "") + String(q.name); ha = lq
 		if hb != hover_place: hover_place = hb; hover_at = ha; queue_redraw()
 	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 		var best := ""; var bd := 11.0
@@ -256,6 +256,8 @@ func _draw() -> void:
 		if q.kind != "sight" or not zones().has(String(q.get("biome", ""))) or hid.has(String(q.biome)) or not G.state.poi.has("f%d" % int(q.id)): continue
 		var lm := String(world.placed.get((int(q.ty) - 2) * World.N + int(q.tx), "")).begins_with("lm_")
 		if lm or region < 0: marks.append([_pt(Vector2(q.tx, q.ty)).round(), "landmark" if lm else "place", String(q.get("name", ""))])
+	for q in world.pois:                                                # 1.10.2: the caves, found or not: a mound of rock with a way in. Point at one for its name
+		if q.kind == "cave" and zones().has(String(q.get("biome", ""))) and not hid.has(String(q.biome)): marks.append([_pt(Vector2(q.tx, q.ty)).round(), "cave", String(q.get("name", ""))])
 	var posts := []                                                     # 0.97.0: the hostiles' outposts you have been inside: their walls drawn to size, a camp mark and the name
 	for q in world.pois:
 		if q.kind != "outpost" or not zones().has(String(q.get("biome", ""))) or hid.has(String(q.biome)) or not G.state.poi.has("f%d" % int(q.id)): continue
@@ -284,6 +286,7 @@ func _draw() -> void:
 			"landmark": _pillar(q)
 			"outpost": _camp(q)
 			"place": _ring(q, false)
+			"cave": _spr("cave", q)
 	if isle == "city" and region < 0:
 		var spots := [[_pt(world.shop_door() / DB.TILE), Color("40b0a0"), String(G.state.town_name)]]
 		for th in world.town.things:

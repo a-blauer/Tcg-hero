@@ -83,7 +83,7 @@ static func thumb(ci: CanvasItem, spell_id: String, c: Dictionary = {}) -> void:
 	## 40 x 52, drawn at the origin of whatever is drawing: the small frame of its kind and rarity, a part of its picture, its kind, its cost.
 	var f: Font = DB.fonts["Jersey10-Regular"]; var d: Dictionary = Ring.SPELLS[spell_id]; var k := String(d.kind); var v := Ring.rarity_of(spell_id)
 	if not picture_crop(ci, spell_id, Rect2(4, 4, 32, 34)): icon_picture(ci, spell_id, Rect2(4, 4, 32, 34))
-	if not c.is_empty(): CardMake.picture(ci, c, Rect2(4, 4, 32, 34), 0.0)
+	if not c.is_empty(): CardMake.picture(ci, c, Rect2(4, 4, 32, 34))
 	ci.draw_texture_rect_region(DB.t("ui/card_thumbs"), Rect2(0, 0, 40, 52), Rect2(clampi(v, 0, 4) * 40, int(KIND_ROW.get(k, 1)) * 52, 40, 52))
 	ci.draw_string(f, Vector2(3, 47), kind_words(spell_id), HORIZONTAL_ALIGNMENT_CENTER, 34, 13, Color("f8ecd4"))
 	gem(ci, Vector2(33, 34), spell_id, 3.0)
@@ -99,7 +99,7 @@ func _draw() -> void:
 	if picture(self, id, win.position):
 		if not card.is_empty(): CardMake.slipped(self, card, win)
 	else: icon_picture(self, id, win)
-	if not card.is_empty(): CardMake.picture(self, card, win, 1.2); CardView.finish(self, card, win, 1.2, 0)
+	if not card.is_empty(): CardMake.picture(self, card, win); CardView.finish(self, card, win, 1.2)
 	draw_texture_rect_region(DB.t("ui/cards"), Rect2(0, 0, W, H), CardView.frame_src(int(KIND_ROW.get(k, 1)), v))
 	# the name, and what it costs
 	CardView.num(self, Vector2(6, 21), 20, str(int(d.cost)))

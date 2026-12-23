@@ -1160,6 +1160,7 @@ func _ready() -> void:
 	if only_has("town200"): await _town200(); return
 	if only_has("wild200"): await _wild200(); return
 	if only_has("tags211"): await _tags211(); return
+	if only_has("shine212"): await _shine212(); return
 	if only_has("door211"): await _door211(); return
 	if only_has("ore211"): await _ore211(); return
 	if only_has("faces211"): await _faces211(); return
@@ -7192,6 +7193,23 @@ func _face210() -> void:
 	for w in [[0, 0, 0], [1, 1, 1], [3, 3, 3], [5, 5, 5], [6, 6, 6]]:
 		var b: Image = Looks.baked(G.state.player.get("look", {}), w).get_image(); b.convert(Image.FORMAT_RGBA8); im.blit_rect(b, Rect2i(0, 40, 32, 40), Vector2i(n * 32, 0)); n += 1
 	DirAccess.make_dir_recursive_absolute("/tmp/face"); im.save_png("/tmp/face/src.png")
+func _shine212() -> void:
+	## 1.10.2: cards that are not holographic hold still; the word at the foot says what it means; the caves on the maps.
+	var hud = main.hud; var hold := Control.new(); hold.set_anchors_preset(Control.PRESET_FULL_RECT); hud.root.add_child(hold); var bg := ColorRect.new(); bg.color = Color("5a4a63"); bg.size = Vector2(640, 360); hold.add_child(bg)
+	var x := 14.0; var first: CardView = null
+	for q in [["elder_bear", 2, 5, ""], ["elder_bear", 3, 4, ""], ["elder_morel", 4, 5, ""], ["elder_bear", 2, 3, "holo"]]:
+		var c := {"uid": 5, "sp": q[0], "v": q[1], "mods": [], "lvl": 1, "grade": "essence", "q": q[2], "qs": [3, 3, q[2], q[2]]}
+		if q[3] != "": c["finish"] = q[3]
+		var v := CardView.new(); v.show_card(c); v.position = Vector2(x, 60); hold.add_child(v); x += 154.0
+		first = v
+	for i in 3: await wait(0.5); await shot("shine_%d" % i)
+	var tag: CardTag = first.get_children().filter(func(k): return k is CardTag)[-1]; var at: Vector2 = tag.get_global_transform_with_canvas() * (tag.size / 2.0)
+	var mm := InputEventMouseMotion.new(); mm.position = get_viewport().get_final_transform() * at; mm.global_position = mm.position; Input.parse_input_event(mm); await wait(1.4); await shot("shine_tip"); hold.queue_free()
+	var w = main.world; w.leave(); w.arrive("meadow"); await wait(0.8); G.town("meadow")["found"] = true; G.town("forest")["found"] = true
+	var cave: Dictionary = w.pois.filter(func(q): return q.kind == "cave" and q.biome == "meadow")[0]; w.player.position = Vector2(cave.tx + 6, cave.ty + 6) * 16.0; await wait(1.2); await shot("cave_mini")
+	hud.open_menu("Map"); await wait(0.6); var win = hud.window; await shot("cave_zone")
+	var mv: MapView = win.find_children("*", "", true, false).filter(func(k): return k is MapView)[0]; var mo := InputEventMouseMotion.new(); mo.position = mv._pt(Vector2(cave.tx, cave.ty)); mv._gui_input(mo); await wait(0.2); await shot("cave_name")
+	win.map_region = 0; win.rebuild(); await wait(0.6); await shot("cave_region")
 func _tags211() -> void:
 	var hud = main.hud
 	## 1.10.1: the tags on cards: creatures with one, two and three keywords, with traits, a full-art card, gear that gives a keyword; and one pointed at.
