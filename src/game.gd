@@ -289,6 +289,7 @@ func _retire_finish() -> void:
 	state.buildings = state.buildings.filter(func(b): return not FINISH_STATIONS.has(String(b.type)))
 	tip("finish150", "Cards now have a chance to come out holographic. Your finishing stations were refunded.")
 func _retire_fixtures() -> void:
+	if state.has("decor_gone"): tip("decor211", "Crates, barrels and brooms are no longer decorations. Yours were refunded."); state.erase("decor_gone")
 	_retire_market90(); _retire_signs(); _old_charts(); _old_unlocks(); _own_chests(); _no_gatherers()
 	_retire_finish()
 	_no_offers()                                                       # 0.90.0
@@ -390,6 +391,7 @@ func _migrate(d: Dictionary) -> void:
 	for gu in d.get("guests", {}): if d.guests[gu] is Dictionary: _soles(d.guests[gu])
 	if d.has("player") and d.has("cards"): deck_trim(d.cards, (d.player as Dictionary).get("deck", []))
 	## Brings a save from the previous release up to date: everything that did not exist yet starts empty.
+	decor_retire(d)
 	if int(d.get("version", 1)) >= SAVE_VERSION: _goals180(d); return
 	var from_v := int(d.get("version", 1))
 	if from_v >= 9:                                                  # 9 to 10 only moved some goals in the journal; 10 to 11 is the new world, and nothing else
@@ -2391,6 +2393,23 @@ func flag(key: String) -> void:
 		give_reward(reward); state.journal += 1; changed_any = true; key = ""
 	if changed_any: journal_changed.emit(); changed.emit()
 
+func decor_retire(d: Dictionary) -> void:
+	## 1.10.1: crates, bales, barrels and brooms are no decorations any more. Any set out or in storage are taken down, and everything each cost is back in the shop.
+	if d.get("decor211", false): return
+	d["decor211"] = true; var n := 0; var got := {}
+	for b in (d.get("buildings", []) as Array).duplicate():
+		if Decor.RETIRED.has(String(b.type)):
+			(d.buildings as Array).erase(b); n += 1
+			for k in Decor.RETIRED[String(b.type)]: got[k] = int(got.get(k, 0)) + int(Decor.RETIRED[String(b.type)][k])
+	for id in (d.get("decor_store", {}) as Dictionary).keys():
+		if Decor.RETIRED.has(String(id)):
+			var m := int(d.decor_store[id]); d.decor_store.erase(id); n += m
+			for k in Decor.RETIRED[String(id)]: got[k] = int(got.get(k, 0)) + m * int(Decor.RETIRED[String(id)][k])
+	if n == 0: return
+	for k in got:
+		if k == "gold": d["gold"] = int(d.get("gold", 0)) + int(got[k])
+		else: d["items"][k] = int((d.get("items", {}) as Dictionary).get(k, 0)) + int(got[k])
+	d["decor_gone"] = n
 func goal_now(at_counter := 0) -> String:
 	## 1.10.1: the one thing to do next for the goal in hand, worked out from how things stand, so the line on the left never goes stale:
 	## a card's way from essence to the cutter, and from the bin to the customer's hands. at_counter: how many customers wait to be served.

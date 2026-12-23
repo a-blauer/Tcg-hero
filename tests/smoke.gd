@@ -7513,12 +7513,12 @@ func _decor90() -> void:
 	var p_front: float = pts.call(f1); var a1 := G.appeal(true)
 	var f2: Dictionary = put.call("d_fern", mid + Vector2i(2, 0)); var f3: Dictionary = put.call("d_fern", mid + Vector2i(4, 0)); var cp: Array = [pts.call(f1), pts.call(f2), pts.call(f3)]; cp.sort(); cp.reverse()
 	var fb: Dictionary = put.call("d_fern", Vector2i(bk.position.x + 3, bk.position.y + 5)); var p_back: float = pts.call(fb)
-	var st: Dictionary = put.call("d_kegs", Vector2i(fr.position.x + 3, fr.end.y - 1)); var p_street: float = pts.call(st)
-	check(is_equal_approx(p_front, 3.0) and a1 - a0 >= 3.0 + Decor.VARIETY - 0.01 and is_equal_approx(float(cp[1]), 3.0 * Decor.COPY_K) and is_equal_approx(float(cp[2]), 3.0 * Decor.COPY_K * Decor.COPY_K) and p_back < 0.5 and is_equal_approx(p_street, 4.0 * Decor.STREET_K),
-		"a piece's appeal counts in full on the shop floor, a quarter more near the front (%.2f), little out back (%.2f); each copy counts less (%s)" % [p_street, p_back, str(cp)])
+	var st: Dictionary = put.call("d_wine_rack", Vector2i(fr.position.x + 3, fr.end.y - 1)); var p_street: float = pts.call(st)
+	check(is_equal_approx(p_front, 3.0) and a1 - a0 >= 3.0 + Decor.VARIETY - 0.01 and is_equal_approx(float(cp[1]), 1.5) and is_equal_approx(float(cp[2]), 0.0) and is_equal_approx(p_back, 0.0) and is_equal_approx(p_street, 7.0 * Decor.STREET_K),
+		"a piece's appeal counts in full on the shop floor, a quarter more near the front (%.2f), nothing for a fourth out back (%.2f); a second copy counts for half and a third for nothing (%s)" % [p_street, p_back, str(cp)])
 	var sets0: int = int(G.appeal_info(true).sets.get("tavern", 0)); var tv := []
-	for it in [["d_barrel_table", 8, 6], ["d_settle", 12, 7], ["d_rag_rug", 20, 5]]: tv.append(put.call(String(it[0]), fr.position + Vector2i(int(it[1]), int(it[2]))))
-	var inf3 := G.appeal_info(true); var row3: Array = inf3.rows.filter(func(r): return String(r[0]).begins_with("Rustic Tavern"))
+	for it in [["d_tavern_table", 7, 6], ["d_settle", 12, 7], ["d_rag_rug", 20, 5]]: tv.append(put.call(String(it[0]), fr.position + Vector2i(int(it[1]), int(it[2]))))
+	var inf3 := G.appeal_info(true); var row3: Array = inf3.rows.filter(func(r): return String(r[0]).begins_with("Cozy Tavern"))
 	for it in [["d_hearth", 0, 0], ["d_antlers", 4, 0]]: tv.append(put.call(String(it[0]), fr.position + Vector2i(int(it[1]), int(it[2]))))
 	var inf5 := G.appeal_info(true)
 	check(sets0 == 1 and int(inf3.sets.tavern) == 4 and not row3.is_empty() and is_equal_approx(float(row3[0][1]), 5.0) and int(inf5.sets.tavern) == 6 and is_equal_approx(Decor.set_bonus(6), 12.0) and inf5.cats.size() >= 4,
@@ -7609,8 +7609,8 @@ func _decor_fit(label: String) -> void:
 	## 0.93.0: the Decorate screen's band, tray, piece tools and hint each sit on the screen, with no text running out of what holds it.
 	var ds = main.hud.decor
 	if ds == null: return
-	for c in [ds.top, ds.tray, ds.sel_bar, ds.hint_bg]:
-		if not c.visible: continue
+	for c in [ds.top, ds.shelf.card if ds.shelf != null else ds.stations.card, ds.sel_bar, ds.hint_bg, ds.try_bar]:
+		if c == null or not c.visible: continue
 		var r: Rect2 = c.get_global_rect()
 		if (r.position.y < -0.5 or r.end.y > 360.5 or r.position.x < -0.5 or r.end.x > 640.5) and not spill.has(label): spill[label] = r; print("  SPILL ", label, " ", c.name, " ", r)
 	var inner: Array = UIKit.spills(ds)
@@ -9181,9 +9181,10 @@ func _cityin92() -> void:
 	var bad_rc := []; var n_views := 0; var n_frames := 0; var models := {}
 	for k in DB.fatlas:
 		var m: Dictionary = DB.fatlas[k]; var img: Image = dc_img if m.has("decor") else fx_img
-		if m.has("decor2"): img = d2_img      # 0.93.0: the redrawn and new decorations have a sheet of their own
+		if m.has("decor2"): img = d2_img
+		if m.has("decor3"): img = DB.t("buildings/decor3").get_image()      # 0.93.0: the redrawn and new decorations have a sheet of their own
 		if not Rect2i(Vector2i.ZERO, img.get_size()).encloses(Rect2i(int(m.x), int(m.y), int(m.w), int(m.h))): bad_rc.append(k)
-		if not m.has("decor") and not m.has("decor2"):
+		if not m.has("decor") and not m.has("decor2") and not m.has("decor3"):
 			if String(k).contains("_f"): n_frames += 1
 			else: n_views += 1; models[String(k).left(-2)] = int(models.get(String(k).left(-2), 0)) + 1
 	var not4 := models.keys().filter(func(q): return int(models[q]) != 4)

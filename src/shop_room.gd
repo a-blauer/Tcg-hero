@@ -62,6 +62,7 @@ static func load_pieces() -> void:
 # ------------------------------------------------------------------ 0.93.0: finishes
 static func finish_of(room: String, part: String) -> String:
 	## The finish chosen for a room's walls or floor ("" for a floor left as its boards).
+	if not Decor.trying.is_empty() and String(Decor.trying.part) == part and String(Decor.trying.room) == room: return String(Decor.trying.id)
 	var f: Dictionary = (G.state.get("finish", {}) as Dictionary).get(room, {}) if not G.state.is_empty() else {}
 	var v := String(f.get(part, ""))
 	if part == "wall" and not Decor.WALL_FINISHES.has(v): v = String(Decor.DEFAULT_WALL.get(room, "wainscot"))

@@ -1167,6 +1167,8 @@ func _ready() -> void:
 	if only_has("beat211"): await _beat211(); return
 	if only_has("prize211"): await _prize211(); return
 	if only_has("bar211"): await _bar211(); return
+	if only_has("dec211"): await _dec211(); return
+	if only_has("dress211"): await _dress211(); return
 	if only_has("face210"): await _face210(); return
 	if only_has("size190"): await _size190(); return                 # 1.9.0: the interface larger than normal
 	if only_has("names190"):                                         # 1.9.0: names on the town's map and in the stock
@@ -4250,7 +4252,7 @@ func _decor93(w, hud, p) -> void:
 
 func _d90_put(w, type: String, t: Vector2i, rot := 0) -> void:
 	w.town.place_rot = rot; var why: String = w.town.can_place(type, t, rot, true)
-	if why != "": print("DECOR90 cannot place %s at %s: %s" % [type, str(t), why]); return
+	if why != "": print("HARV DECOR90 cannot place %s at %s: %s" % [type, str(t), why]); return
 	w.town.place_at(type, t)
 func _decor90(w, hud, p) -> void:
 	G.state.hall_level = 4; G.state.gold = 900000; G.state["rep"] = 9000; G.state["charts"] = [1, 2, 3]
@@ -7278,3 +7280,37 @@ func _bar211() -> void:
 	w.enter_house("tavern", w.player.position); await wait(1.2); w.player.position += Vector2(0, -60); await wait(0.6); await shot("bar_room"); hud.visible = false; await wait(0.2); await shot("bar_room2")
 	for id in ["arena", "bakery", "guild"]: w.leave(); await wait(0.3); w.enter_house(id, w.player.position); await wait(1.0); await shot("room_" + id)
 	hud.visible = true
+func _dress211() -> void:
+	## 1.10.1: a dressed shop in four of the sets, with the pieces of the third sheet. --peek --only=dress211
+	var w = main.world; var hud = main.hud; var p = w.player; G.state.hall_level = 2; G.state.gold = 900000; G.state["rep"] = 9000; G.state["charts"] = [1, 2, 3]; G.state["tips"] = {}
+	for k in DB.ITEM_ORDER: G.state.items[k] = 900
+	if not w.in_shop(): w.enter_shop(false)
+	w.rebuild_shop(); await wait(0.4); var fr: Rect2i = w.shop_rect(); print("HARV front ", fr); hud.visible = false; p.position = Vector2(fr.position.x + fr.size.x * 0.5, fr.position.y + 6.0) * 16.0; w._limits(); w.cam.zoom = Vector2(1.45, 1.45)
+	for b in G.state.buildings.duplicate():
+		if not Decor.is_decor(String(b.type)): print("HARV has ", b.type, " ", b.tx - fr.position.x, ",", b.ty - fr.position.y)
+	var stall_b: Array = G.state.buildings.filter(func(b): return b.type == "market_stall")
+	for b in stall_b: w.town._remove_node(b); G.state.buildings.erase(b)
+	var sets := {
+		"museum": ["navy", "", [["d_dragon_skull", 10, 0], ["d_fossil", 14, 0], ["d_boar_head", 19, 0], ["d_plush_shelf", 22, 0], ["d_skeleton", 1, 4], ["d_dragon_egg", 6, 3], ["d_geode", 8, 3], ["d_slime_lamp", 0, 3], ["d_slime_lamp", 25, 3], ["d_beast_rug", 16, 5], ["d_paper_dragon", 20, 5], ["d_chess_table", 20, 7], ["d_stone_guardian", 4, 13], ["d_stone_guardian", 20, 13], ["d_big_plush", 23, 4], ["d_beast_rug", 3, 8]]],
+		"tavern": ["", "", [["d_boar_head", 19, 0], ["d_shields", 14, 0], ["d_antlers", 22, 0], ["d_wine_rack", 24, 1], ["d_hearth", 0, 2], ["d_tavern_table", 5, 3], ["d_tavern_table", 5, 7], ["d_rag_rug", 0, 5], ["d_settle", 0, 5], ["d_gramophone", 19, 2], ["d_chess_table", 17, 5], ["d_beanbag", 24, 5], ["d_cactus", 25, 4], ["d_harvest_table", 20, 7], ["d_lantern_hook", 10, 0]]],
+		"print": ["green", "", [["d_type_case", 14, 0], ["d_ink_shelf", 10, 0], ["d_paint_tide", 19, 0], ["d_paint_dry", 22, 0], ["d_antique_press", 1, 4], ["d_card_tower", 5, 4], ["d_drying_line", 3, 7], ["d_big_rug", 18, 6], ["d_giant_card", 19, 3], ["d_prize_machine", 23, 3], ["d_palm", 25, 7], ["d_palm", 0, 8], ["d_armchair", 18, 6], ["d_armchair", 20, 6]]],
+		"grand": ["", "parquet", [["d_stained_glass", 13, 0], ["d_grand_piano", 1, 4], ["d_marble_bust", 5, 3], ["d_marble_bust", 8, 3], ["d_koi_pond", 21, 6], ["d_mushroom_lamp", 25, 6], ["d_flower_arch", 21, 2], ["d_model_railway", 5, 7], ["d_floating_books", 16, 5], ["d_rune_circle", 15, 6], ["d_telescope", 19, 4], ["d_treasure_chest", 1, 8]]]}
+	for nm in sets:
+		_d90_clear(w); G.state["finish"] = {}; var fin: Array = sets[nm]
+		if fin[0] != "" and Decor.WALL_FINISHES.has(fin[0]): w.town.set_finish("front", "wall", fin[0])
+		if fin[1] != "": w.town.set_finish("front", "floor", fin[1])
+		for it in fin[2]: _d90_put(w, String(it[0]), fr.position + Vector2i(int(it[1]), int(it[2])))
+		w.town.net_look(); print("HARV ", nm, " appeal ", int(G.appeal(true))); G.state.time = DB.DAY_LEN * 0.4; await wait(1.2); await shot("dress_" + nm)
+
+func _dec211() -> void:
+	## The Decorate screen, tab by tab.
+	var hud = main.hud; var w = hud.world; hud.close_window(false); G.state.hall_level = 4; G.state.gold = 90000; G.state["rep"] = 9000; G.state["charts"] = [1, 2, 3]
+	for k in DB.ITEM_ORDER: G.state.items[k] = 300
+	w.rebuild_shop(); w.town.refresh_facade(); G.state.time = DB.DAY_LEN * 1.45; if not w.in_shop(): w.enter_shop()
+	await wait(0.6); hud.open_decor(); await wait(0.6); var ds = hud.decor
+	for t in ["stations", "decor", "outside", "rooms"]: ds.set_tab(t); await wait(0.8); await shot("dec_" + t)
+	ds.set_tab("decor"); await wait(0.3); ds.pick("d_koi_pond"); await wait(0.6); await shot("dec_pick")
+	ds.set_tab("rooms"); await wait(0.4)
+	if ds.has_method("try_on"): ds.try_on("wall", "leafy"); await wait(0.6); await shot("dec_finish"); ds.drop_try()
+	DecorScreen.theme_set = "wild"; ds.set_tab("decor"); await wait(0.6); await shot("dec_set"); DecorScreen.theme_set = ""
+	DecorScreen.out_part = "front"; ds.set_tab("outside"); ds.try_on("paint", "plum"); await wait(0.7); await shot("dec_front"); ds.drop_try()

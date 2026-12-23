@@ -306,7 +306,7 @@ func set_place_hint(why: String) -> void:
 	elif world.town.is_paving(): hint.text = "Hold left mouse to place.  Hold right mouse to remove.  Press Esc when done."
 	else:
 		var turn := "Press R or use the mouse wheel to turn it.  " if world.town.can_turn(world.town.placing) else ""
-		var out := "Right-click to put it back." if not world.town.moving.is_empty() else "Right click to cancel."
+		var out := "Right-click to put it back." if not world.town.moving.is_empty() else "Right-click to cancel."
 		hint.text = ("Left-click to place it.  " + turn + out) if why == "" else (why + ".  " + turn + out)
 
 func open_pause() -> void:

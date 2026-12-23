@@ -1036,7 +1036,7 @@ func side_of(type: String) -> String:      # 0.90.0: not static: BUILDINGS is a 
 	## Where a fixture may stand: "front" (the shop floor), "back" (the back room) or "any" (decor and floor coverings).
 	if FRONT.has(type): return "front"
 	return "any" if BUILDINGS[type].kind in ["decor", "road"] else "back"
-const BUILD_ORDER := ["road", "cobble", "fence", "hedge", "oak", "blossom", "crates", "brazier", "stone_marker", "training_yard", "cottage", "craft_table", "smelter", "tannery", "loom", "card_press", "card_cutter", "well", "bench", "flowerbed", "kitchen", "library", "storehouse", "paper_mill", "ink_vat", "grading_desk", "master_press", "market_stall", "bargain_bin", "window_display", "goods_rack", "singles_binder", "snack_bar", "deck_table", "trade_counter", "preorder_desk", "vending_machine", "cellar_hatch", "sleeve_cutter", "pack_sealer", "lamp", "townhouse", "binder_bench", "appraisal_desk", "restoration_table", "mat_loom", "mail_desk", "type_desk", "auction_block", "alchemist", "tavern", "museum", "fountain", "hero_statue"]
+const BUILD_ORDER := ["road", "cobble", "fence", "hedge", "oak", "blossom", "brazier", "stone_marker", "training_yard", "cottage", "craft_table", "smelter", "tannery", "loom", "card_press", "card_cutter", "well", "bench", "flowerbed", "kitchen", "library", "storehouse", "paper_mill", "ink_vat", "grading_desk", "master_press", "market_stall", "bargain_bin", "window_display", "goods_rack", "singles_binder", "snack_bar", "deck_table", "trade_counter", "preorder_desk", "vending_machine", "cellar_hatch", "sleeve_cutter", "pack_sealer", "lamp", "townhouse", "binder_bench", "appraisal_desk", "restoration_table", "mat_loom", "mail_desk", "type_desk", "auction_block", "alchemist", "tavern", "museum", "fountain", "hero_statue"]
 const DECOR_SIZE := {"well": [1, 1], "lamp": [1, 1], "bench": [2, 1], "flowerbed": [2, 1], "fountain": [3, 1], "hero_statue": [2, 2], "road": [1, 1], "cobble": [1, 1], "fence": [1, 1], "hedge": [1, 1], "oak": [1, 1], "blossom": [1, 1], "crates": [1, 1], "stone_marker": [1, 1], "brazier": [1, 1], "training_yard": [1, 1]}
 const DECOR_PROP := {"hedge": "bush_green", "oak": "tree_oak0", "blossom": "tree_blossom0", "crates": "crate", "stone_marker": "standing_stone", "brazier": "torch", "training_yard": "dummy"}
 const TINTS := [["Natural", Color(1, 1, 1)], ["Warm", Color(1.0, 0.9, 0.78)], ["Cool", Color(0.82, 0.92, 1.0)], ["Mossy", Color(0.86, 1.0, 0.84)], ["Rose", Color(1.0, 0.86, 0.9)], ["Dusk", Color(0.84, 0.8, 0.96)], ["Honey", Color(1.0, 0.84, 0.58)], ["Sea", Color(0.68, 0.86, 0.94)], ["Ember", Color(1.0, 0.7, 0.6)], ["Ash", Color(0.8, 0.78, 0.76)]]      # 0.93.0: four more paints, added at the end so saved choices keep their colour
@@ -1126,6 +1126,8 @@ func _ready() -> void:
 	for k in dat: var m1: Dictionary = dat[k]; m1["decor"] = true; fatlas[k] = m1
 	dat = _json("res://data/decor2_atlas.json")                          # 0.93.0: the redrawn and new pieces (art_src/art93_decor.py) take the place of the old pictures
 	for k in dat: var m2: Dictionary = dat[k]; m2["decor2"] = true; fatlas[k] = m2
+	dat = _json("res://data/decor3_atlas.json")                          # 1.10.1: the third sheet (art_src/art211_decor.py)
+	for k in dat: var m3: Dictionary = dat[k]; m3["decor3"] = true; fatlas[k] = m3
 	for k in fatlas:                       # shop fixtures are drawn from four sides; the view that faces you is the one menus show
 		if String(k).ends_with("_0") and BUILDINGS.has(String(k).left(-2)): var m0: Dictionary = fatlas[k].duplicate(); m0["fix"] = true; batlas[String(k).left(-2)] = m0
 	icons = _json("res://data/icons.json")
@@ -1175,7 +1177,7 @@ func icon24(id: String) -> AtlasTexture:
 	return tex[key]
 
 func sheet_of(m: Dictionary) -> String:
-	return "buildings/decor2" if m.has("decor2") else "buildings/decor"
+	return "buildings/decor3" if m.has("decor3") else ("buildings/decor2" if m.has("decor2") else "buildings/decor")
 
 func atlas(path: String, r: Rect2) -> AtlasTexture:
 	var a := AtlasTexture.new(); a.atlas = t(path); a.region = r; return a
@@ -1185,7 +1187,7 @@ func building_tex(id: String) -> AtlasTexture:
 	if not tex.has(key):
 		var m = batlas[id]
 		if id in ["road", "cobble"]: tex[key] = atlas("world/ground", Rect2(ground_order.find("rug" if id == "road" else "tile") * 128, 0, 16, 16))
-		else: tex[key] = atlas("world/props" if m.has("props") else (sheet_of(m) if m.has("decor") or m.has("decor2") else ("buildings/fixtures" if m.has("fix") else "buildings/buildings")), Rect2(m.x, m.y, m.w, m.h))
+		else: tex[key] = atlas("world/props" if m.has("props") else (sheet_of(m) if m.has("decor") or m.has("decor2") or m.has("decor3") else ("buildings/fixtures" if m.has("fix") else "buildings/buildings")), Rect2(m.x, m.y, m.w, m.h))
 	return tex[key]
 
 ## Which way a fixture faces for each quarter turn: toward you, left, away, right.
@@ -1209,7 +1211,7 @@ func fixture_tex(type: String, rot := 0, lvl := 1, frame := 0) -> AtlasTexture:
 	var k := "%s_%d" % [look(type, lvl), posmod(rot, 4)]
 	if frame > 0 and fatlas.has("%s_f%d" % [k, frame]): k = "%s_f%d" % [k, frame]
 	if not fatlas.has(k): return building_tex(type)
-	if not tex.has("f:" + k): var m = fatlas[k]; tex["f:" + k] = atlas(sheet_of(m) if m.has("decor") or m.has("decor2") else "buildings/fixtures", Rect2(m.x, m.y, m.w, m.h))
+	if not tex.has("f:" + k): var m = fatlas[k]; tex["f:" + k] = atlas(sheet_of(m) if m.has("decor") or m.has("decor2") or m.has("decor3") else "buildings/fixtures", Rect2(m.x, m.y, m.w, m.h))
 	return tex["f:" + k]
 
 func prop_tex(id: String, n := 0) -> AtlasTexture:

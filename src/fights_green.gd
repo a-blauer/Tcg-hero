@@ -104,7 +104,7 @@ class SlimeKing extends BossFight:
 	func splat(r: float) -> void: pool(c.position, r, 9.0, "slime", 0.0 if phase == 1 else 0.25, 1.2); w.shake = 4.0
 	func spit() -> void:                                             # he swells, and spits gobs that come down round you and stay
 		start("spit"); wind(0.9, 0.01)
-		for i in (3 if phase < 3 else 4): at(0.9 + i * 0.55, func(): c.strike_t = 0.25; for k in 2: var q := inner(yp(0.4) + (Vector2.ZERO if k == 0 else Vector2.from_angle(randf() * TAU) * 60.0), 0.95); mark(q, 22.0, 0.8, 0.9, {"cb": func(e): pool(e.pos, 20.0, 6.0, "slime", 0.2, 1.1)}))
+		for i in (3 if phase < 3 else 4): at(0.9 + i * 0.55, func(): c.strike_t = 0.25; for k in 2: var q := inner(yp(0.25) + (Vector2.ZERO if k == 0 else Vector2.from_angle(randf() * TAU) * 60.0), 0.95); mark(q, 20.0, 0.9, 0.9, {"cb": func(e): pool(e.pos, 18.0, 5.0, "slime", 0.2, 1.1)}))
 		end(3.0, 1.1)
 	func belly() -> void:                                            # close in and he sits on you: a wide slam with a hollow just under him
 		start("belly"); at(0.0, func(): hop(c.position + toward() * minf(60.0, dist() * 0.7), 0.5, 20.0)); at(0.55, func(): wind(1.1, 0.01); band(c.position, 30.0, 86.0, 1.1, 1.5, {"push": 260.0}))

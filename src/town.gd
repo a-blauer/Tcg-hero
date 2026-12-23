@@ -1234,8 +1234,8 @@ func keep_street() -> void:
 ## pots, the bargain crate, the bench and the lamps out front are placed where they stood (anything that no longer fits is put away), the
 ## window boxes go in the shop window, and a shop that has been open a while is given the shelves, frames and odds and ends that used to
 ## line its walls, in storage, to set out wherever the player likes.
-const STOOP_AS := {"board": "d_chalk_board", "pot": "d_fern_urn", "bargain": "d_bargain_crate", "bench": "d_street_bench", "lamp": "d_street_lamp"}
-const OLD_CLUTTER := {"d_card_case": 2, "d_proof_frame": 2, "d_poster": 1, "d_orders_board": 1, "d_stock_shelf": 2, "d_tool_pegs": 2, "d_card_boxes": 2, "d_broom": 1, "d_mop_bucket": 1, "d_paper_rolls": 1, "d_blank_crate": 2, "d_cat_chair": 1, "d_fern": 1}
+const STOOP_AS := {"board": "d_chalk_board", "pot": "d_fern_urn", "bargain": "d_card_spinner", "bench": "d_street_bench", "lamp": "d_street_lamp"}
+const OLD_CLUTTER := {"d_card_case": 2, "d_proof_frame": 2, "d_poster": 1, "d_cat_chair": 1, "d_fern": 1}
 func migrate93() -> void:
 	if G.state.get("decor93", false) or Net.client() or world == null: return
 	G.state["decor93"] = true; G.state["street_y"] = world.shop_rect().end.y
