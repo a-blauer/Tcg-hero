@@ -160,7 +160,7 @@ func _host() -> void:
 	while w.prop_at.has(ia): w._damage_prop(ia, w.prop_at[ia])
 	G.state.q["cut_a"] = ia; G.state.q["chop_b"] = ib; G.state.q["cut_c"] = ic; G.state.q["host_step"] = 7
 	say(await until(func(): return step("client_step") == 7, 25.0) and int(w.harvested.get(ic, -1)) == int(G.state.day) and not w.prop_at.has(ic), "what the joiner felled is gone from the host's island too")
-	await _host_show(w, p)
+	await _host_show(w, p); var own_wood := G.carried("wood")            # what a boss left them is their own
 	# the shop trades for whoever is in it, wherever the host is
 	for sp9 in ["dew_slime", "meadow_hopper", "bramble_hen", "burrow_fox", "honey_beetle", "clover_stag"]: G.make_card(G.make_inst(sp9, 1, 1.0))
 	var cs0: Dictionary = w.town.shop_cases()[0]; var put := G.case_fill(cs0, "cheap"); G.state["shop_open"] = true; w.town.cust_t = 1.0
@@ -172,7 +172,7 @@ func _host() -> void:
 	say(await until(func(): return w.town.customers.size() >= 1, 40.0) and not w.in_shop() and w.town.shop_live(), "with the joiner in the shop, customers come in, though the host is away")
 	say(w.crowd() == 1 and w.more(3) == 3, "and with the joiner back in the shop, the zone's enemies are counted and built for the one tamer who is out there")
 	say(await until(func(): return step("client_step") == 8, 200.0) and int(G.state.stats.sold) > sold0 and int(G.state.gold) > gold9 and Net.area() == "meadow", "the joiner rings a customer up at the counter: the sale and the gold are the shop's (gold %d to %d)" % [gold9, int(G.state.gold)])
-	say(step("client_put") >= 1 and int(G.state.items.wood) >= wood0 + step("client_put") and G.carried("wood") == 0, "what the joiner put away at the hatch is in the host's stock (%d wood, was %d)" % [int(G.state.items.wood), wood0])
+	say(step("client_put") >= 1 and int(G.state.items.wood) >= wood0 + step("client_put") and G.carried("wood") == own_wood, "what the joiner put away at the hatch is in the host's stock (%d wood, was %d)" % [int(G.state.items.wood), wood0])
 	say(await until(func(): return ((G.state.guests.get("testclient", {}) as Dictionary).get("bag", {}) as Dictionary).has("items"), 12.0), "and the joiner's bag is kept with their tamer in the host's save")
 	var hp9: int = G.count("paper"); say(await until(func(): return step("client_step") >= 9, 60.0), "the joiner goes into the tavern")
 	w.arrive("home"); await wait(0.5)
