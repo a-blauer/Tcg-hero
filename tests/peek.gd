@@ -1155,6 +1155,7 @@ func _ready() -> void:
 	if only_has("run200"): await _run200(); return
 	if only_has("size200"): await _shopsize200(); return
 	if only_has("float200"): await _float200(); return
+	if only_has("calm200"): await _calm200(); return
 	if only_has("size190"): await _size190(); return                 # 1.9.0: the interface larger than normal
 	if only_has("names190"):                                         # 1.9.0: names on the town's map and in the stock
 		var hud_n = main.hud; var wn = hud_n.world; hud_n.close_window(false); var kn := 0
@@ -7101,3 +7102,30 @@ func _float200() -> void:
 		var s := Sprite2D.new(); s.texture = DB.prop_tex(id, 0); s.centered = false; s.offset = Vector2(-int(m.w) / 2, -int(m.h) + 2); s.position = Vector2(x + int(m.w) / 2.0 + 3.0, y + 74.0); root.add_child(s)
 		if not (id in ["stairs", "vent", "prayer_flags", "rowboat", "driftwood"]): s.add_child(Atmosphere.shadow(s.texture, s.offset))
 		x += float(m.w) + 12.0; rowh = 74.0
+
+func _calm200() -> void:
+	## A crowd attacking: what its warnings look like (1.10.0).
+	var hud = main.hud; var w = hud.world; hud.close_window(false); var p: Player = w.player; p.iframes = 99999.0; G.state.time = DB.DAY_LEN * 1.45
+	w.arrive("meadow"); await wait(1.0); var at: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 3.0)) * 16.0; w.spawn_t = 99999.0; p.position = at; w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(0.5)
+	for c in w.creatures.duplicate(): if is_instance_valid(c) and c.position.distance_to(at) < 500.0: w.creatures.erase(c); c.queue_free()
+	var mine := []; var ids: Array = ["foe_poacher", "foe_poacher", "foe_brute", "foe_poacher", "foe_archer", "foe_shaman"]; print("HARV all ", DB.species.keys().filter(func(k): return String(k).begins_with("foe_")).slice(0, 12))
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--foes="): ids = Array(a.substr(7).split(","))
+	for i in ids.size():
+		if not DB.species.has(ids[i]): ids[i] = DB.species.keys().filter(func(k): return String(k).begins_with("foe_"))[i % 6]
+		var c = w.spawn_creature(G.make_inst(ids[i], 4, 1), at + Vector2.RIGHT.rotated(TAU * i / ids.size()) * 52.0); c.is_foe = true; c.aggro = true; mine.append(c)
+	print("HARV foes ", ids); var n := 0; var best := []
+	for f in 500:
+		await get_tree().physics_frame
+		if f == 60: for c in mine.slice(1): if is_instance_valid(c): c.set_physics_process(false)
+		if f > 60 and mine[0].state == Creature.S_WINDUP and n < 14 and f % 5 == 0: await shot("wind_%02d" % n); n += 1
+		p.hp = G.max_hp(); G.state.hp = p.hp
+		for c in mine: if is_instance_valid(c): c.hp = c.max_hp
+		var lit := 0; var loud := 0
+		for c in mine: if is_instance_valid(c) and c.state == Creature.S_WINDUP: lit += 1; loud += 1 if c.loud() else 0
+		if (lit >= 2 or loud >= 1) and f % 9 == 0 and n < 10: await shot("calm_%02d" % n); n += 1
+	# the joined mark, whatever the rules allow: three moves at once
+	for c in mine: c.queue_free()
+	await wait(0.3); p.position = at; w._limits(); w.cam.reset_smoothing(); var c2 = w.spawn_creature(G.make_inst(ids[0], 4, 1), at + Vector2(60, 0)); c2.is_foe = true; c2.set_physics_process(false)
+	for q in [["circle", Vector2(-20, 0), 40.0], ["circle", Vector2(25, 18), 34.0], ["circle", Vector2(10, -34), 28.0]]: c2.extra.append({"kind": "circle", "pos": at + q[1], "r": q[2], "t": 0.45, "dur": 1.0})
+	c2.extra.append({"kind": "line", "pos": at + Vector2(60, 0), "dir": Vector2(-1, 0.15).normalized(), "len": 130.0, "w": 9.0, "t": 0.7, "dur": 1.0}); await wait(0.1); await shot("calm_join")
+	c2.extra[1].t = 0.95; await wait(0.1); await shot("calm_join_now")

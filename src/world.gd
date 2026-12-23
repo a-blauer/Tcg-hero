@@ -1641,17 +1641,19 @@ func zone_name(p: Vector2) -> String:
 	if zone.kind == "delve": return String(DB.DUNGEON[zone.biome].name)
 	if zone.kind == "grotto": return String(zone.name)
 	return ("Caverns under " if zone.kind == "cave" else "Ruins under ") + DB.BIOME[zone.biome].name
+var last_wind := 0                 # the frame someone last began to wind up a blow
 func attack_slot(c) -> bool:
 	## Enemies take turns: only so many may be winding up or striking at you at once, fewer on the gentler islands. The rest hang back and wait.
 	if player == null: return true
+	if absi(Engine.get_physics_frames() - last_wind) < 16: return false      # 1.10.0: and never two in the same breath: the blows of a crowd come one after another, so each can be read
 	var lv := level_at(player.position); var cap := 2 if lv <= 2 else (3 if lv <= 5 else 4); var busy := 0
 	for o in creatures:
 		if is_instance_valid(o) and o != c and not o.is_boss and o.aggro and o.state in [Creature.S_WINDUP, Creature.S_ATTACK] and o.position.distance_to(player.position) < 170.0: busy += 1
 	return busy < cap
 func ability_slot(c) -> bool:
-	## Only so many enemies may be marking the ground with a warning at once: one on the gentle ground, two further out, three in the far north.
+	## Only so many enemies may be marking the ground with a warning at once: one, and two in the far north (1.10.0: it was up to three).
 	if player == null: return true
-	var lv := level_at(player.position); var cap := 1 if lv <= 4 else (2 if lv <= 8 else 3); var busy := 0
+	var lv := level_at(player.position); var cap := 1 if lv <= 7 else 2; var busy := 0
 	for o in creatures:
 		if is_instance_valid(o) and o != c and not o.is_boss and (o.loud() or (o.state == Creature.S_ATTACK and not o.atk_kind in ["bite", "sting", "spit"])) and o.position.distance_to(player.position) < 220.0: busy += 1
 	return busy < cap

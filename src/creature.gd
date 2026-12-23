@@ -590,7 +590,7 @@ func _notice(d: float, pl) -> void:
 		if state != S_CHASE: cd = min(cd, 0.4)
 		if state != S_CHASE and not puppet: world.band_alert(self)
 		state = S_CHASE; aggro = true
-		if not spar: G.tip("telegraph", "Red marks show where a hit will land. Dash out.")
+		if not spar: G.tip("telegraph", "It flashes gold as it strikes: block then. Red ground is about to be hit: step off.")
 		if is_foe: G.tip("foe", "Enemies drop essence, and their camps keep it in jars. Break the jars.")
 
 func _find_prey():
@@ -679,7 +679,7 @@ func _windup(to: Vector2) -> void:
 			atk_kind = plain()
 			if abil_cd <= 0.0: abil_cd = 1.2                           # someone else has the floor: it asks again shortly
 			if to.length() > _range_of(atk_kind) + 8.0: cd = 0.25; return      # it had come to ability distance: it closes in first
-	state = S_WINDUP; wind = 0.0; locked = false; dir = to.normalized() if to.length() > 1.0 else Vector2.RIGHT
+	state = S_WINDUP; wind = 0.0; locked = false; dir = to.normalized() if to.length() > 1.0 else Vector2.RIGHT; world.last_wind = Engine.get_physics_frames()
 	var base: float = {"bite": 0.6, "sting": 0.48, "slam": 0.8, "charge": 0.7, "leap": 0.7, "burst": 0.75, "spit": 0.5, "volley": 0.7, "summon": 0.9, "spin": 0.8, "rain": 0.6, "lines": 0.6, "quake": 0.9, "cross": 0.7, "nova": 0.85, "pools": 0.6, "cage": 0.7, "rush": 0.6,
 		"net": 0.75, "harpoon": 0.75, "rally": 0.8, "heal": 0.9, "hex": 0.6, "ambush": 0.6, "breath": 0.75, "drain": 0.55, "cloud": 0.7, "sweep": 0.75}.get(atk_kind, 1.0)      # a boss's own move takes a full second to gather
 	if hasten_t > 0.0: base *= 0.8                                    # rallied by its captain
@@ -1224,9 +1224,9 @@ func _look(dt: float, moving: bool) -> void:
 	var col := Color.WHITE
 	if flash > 0.0: col = Color(8, 8, 8) if not is_boss else Color(1.7, 1.6, 1.5)      # 1.7.0: a boss is too big to blink out white at every blow: it brightens
 	elif state == S_STUN: col = Color(0.75, 0.8, 1.0)
-	elif state == S_WINDUP and int(wind * 14.0) % 2 == 0 and wind > wind_total * 0.6: col = Color(1.5, 0.8, 0.8)
 	if state == S_WINDUP and atk_kind == "ambush": col = Color(0.6, 0.6, 0.75, 0.35)      # slipping out of sight
 	if hasten_t > 0.0 and int(anim * 6.0) % 3 == 0 and flash <= 0.0: col = Color(col.r * 1.25, col.g * 1.15, col.b * 0.8, col.a)      # rallied: a warm flicker
+	_rim_tick(col.a)
 	spr.modulate = col; FxDraw.flash_on(spr, flash > 0.0)      # 0.92.0: a blow turns it one clean white for its frames (Color(8, 8, 8) alone left coloured fringes)
 	if aura != null: aura.modulate.a = (0.62 + 0.14 * sin(anim * 2.2)) * (0.0 if state == S_DEAD else 1.0)
 	if inst.v >= 2:
@@ -1235,6 +1235,30 @@ func _look(dt: float, moving: bool) -> void:
 			spark_t = [0, 0, 0.9, 0.5, 0.25][inst.v]; Net.hushed += 1        # (each game gives it its own glitter)
 			world.fx("sparkle", 3, position + Vector2(randf_range(-radius, radius), -randf_range(0, radius * 2.0)), 0, DB.RARITY_COL[inst.v].lightened(0.5), 9.0); Net.hushed -= 1
 	queue_redraw()
+
+var rim: Array = []              # 1.10.0: four copies of its shape behind it, a pixel out each way: the edge of light a wind-up shows by
+static var _rim_mat: ShaderMaterial
+func _rim_tick(see: float) -> void:
+	## An enemy about to strike lights up round its edge: ember red as it gathers, gold in the moment to block. A crowd stays readable, since only
+	## those who are striking are lit, and nothing is laid on the ground for a plain blow.
+	var on: bool = state == S_WINDUP and see > 0.5 and wind_total > 0.0 and not is_deco()
+	if not on:
+		for r in rim: r.visible = false
+		return
+	if _rim_mat == null:
+		var sh := Shader.new(); sh.code = "shader_type canvas_item;\nrender_mode unshaded;\nvarying vec4 tone;\nvoid vertex() { tone = COLOR; }\nvoid fragment() { COLOR = vec4(tone.rgb, step(0.5, texture(TEXTURE, UV).a) * tone.a); }"
+		_rim_mat = ShaderMaterial.new(); _rim_mat.shader = sh
+	if rim.is_empty():
+		for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]: var q := Sprite2D.new(); q.show_behind_parent = true; q.material = _rim_mat; q.position = d; q.centered = spr.centered; spr.add_child(q); rim.append(q)
+	var k := clampf(wind / wind_total, 0.0, 1.0); var now: bool = (1.0 - k) * wind_total <= float(G.settings.get("parry", 0.2)) and String(tele.get("col", "")) == ""
+	var c := Color("fff0a0") if now else Color("c83a34").lerp(Color("ff9a4a"), k); if not now: c.a = clampf(0.35 + k * 1.1, 0.0, 1.0)
+	if String(tele.get("col", "")) == "heal": c = Color("8af07a")
+	elif String(tele.get("col", "")) == "buff": c = Color("ffd24a")
+	for r in rim:
+		r.visible = true; r.modulate = c; r.offset = spr.offset; r.flip_h = spr.flip_h
+		if r.texture != spr.texture: r.texture = spr.texture; r.hframes = spr.hframes; r.vframes = spr.vframes
+		r.region_enabled = spr.region_enabled; r.region_rect = spr.region_rect; r.frame = spr.frame
+func is_deco() -> bool: return spar
 
 func _plate(top: float) -> void:
 	## Very little is written over anything. An enemy: a red mark and its level, and a wisp for each creature it has eaten.

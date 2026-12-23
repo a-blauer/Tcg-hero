@@ -194,6 +194,14 @@ static func merge(sp: PackedInt32Array) -> PackedInt32Array:
 	## Spans that overlap made into one shape: each pixel once, so a see-through shape has no darker seams where its parts cross.
 	return _spans(_rows(sp))
 
+static func rim(sp: PackedInt32Array) -> PackedInt32Array:
+	## 1.10.0: the outline of a shape, just inside it: every pixel with nothing on one of its four sides.
+	var out := PackedInt32Array()
+	for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		var m := sp.duplicate()
+		for i in range(0, m.size(), 3): m[i] += d.x; m[i + 1] += d.x; m[i + 2] += d.y
+		out.append_array(cut(sp, m))
+	return merge(out)
 static func cut(a: PackedInt32Array, b: PackedInt32Array) -> PackedInt32Array:
 	## The pixels of a that are not in b.
 	var ra := _rows(a); var rb := _rows(b)
