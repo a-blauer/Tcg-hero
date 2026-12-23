@@ -1164,6 +1164,8 @@ func _ready() -> void:
 	if only_has("ore211"): await _ore211(); return
 	if only_has("faces211"): await _faces211(); return
 	if only_has("hud211"): await _hud211(); return
+	if only_has("beat211"): await _beat211(); return
+	if only_has("prize211"): await _prize211(); return
 	if only_has("face210"): await _face210(); return
 	if only_has("size190"): await _size190(); return                 # 1.9.0: the interface larger than normal
 	if only_has("names190"):                                         # 1.9.0: names on the town's map and in the stock
@@ -7243,3 +7245,27 @@ func _hud211() -> void:
 	## The corner of the screen: the hero's face, and the plus while points are unspent.
 	var hud = main.hud; var w = hud.world; hud.close_window(false); if not w.in_shop(): w.enter_shop(); await wait(0.6)
 	G.state.player.level = 6; G.recalc(); G.changed.emit(); await wait(1.2); await shot("hud_spend"); hud.open_menu("Hero"); await wait(0.5); await shot("hud_hero"); hud.close_window(false)
+func _beat211() -> void:
+	## The panel beside the mat through a round of the card game.
+	var hud = main.hud; hud.close_window(false); var rw := RingWindow.new(hud, TradeWindow.town_match("meadow")); hud.open(rw); await wait(2.0); var n := 0; var seen := ""
+	for rnd in 4:
+		var guard := 0
+		while rw.phase != "you" and guard < 400: await wait(0.05); guard += 1
+		rw.s.spirit[0] = 10; var tries := 0
+		while tries < 8:
+			tries += 1; var did := false
+			for hi in rw.s.hand[0].size():
+				var tg: Array = Ring.targets(rw.s, 0, rw.s.hand[0][hi]) if Ring.is_spell(rw.s.hand[0][hi]) else [0, 1, 2, 3, 4].filter(func(l): return l < rw.s.units[0].size() and rw.s.units[0][l] == null).map(func(l): return [0, l])
+				if not tg.is_empty() and rw._why(hi, tg[0]) == "": rw._commit(hi, tg[0]); did = true; await wait(0.3); break
+			if not did: break
+		await wait(0.6); rw._fight(); guard = 0
+		while rw.phase == "busy" and guard < 260 and n < 16:
+			await wait(0.12); guard += 1
+			if rw.tell != seen and rw.tell != "" and rw.beat_t > 0.25: seen = rw.tell; await shot("beat_%02d" % n); print("HARV ", seen); n += 1
+		if n >= 16: break
+	hud.close_window(false)
+func _prize211() -> void:
+	## A match won: the card it brings, turned over and read.
+	var hud = main.hud; hud.close_window(false); var rw := RingWindow.new(hud, TradeWindow.town_match("meadow")); hud.open(rw); await wait(1.6); rw.queue.clear(); rw.s.hp[1] = 0; rw.s.hp[0] = 9; rw._finish(); await wait(0.45); await shot("prize_0"); await wait(1.2); await shot("prize_1")
+	for k in rw.get_children(): if k is PrizeCard: k.b.pressed.emit()
+	await wait(0.5); await shot("prize_2"); hud.close_window(false)

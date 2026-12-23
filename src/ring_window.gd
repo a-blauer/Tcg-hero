@@ -109,6 +109,9 @@ const HAND_CH := 103.0
 ## aimed at; blows are told one by one in words. Settings has three speeds; holding the mouse button or Space hurries things along.
 const PACES := [["Slow", 0.7], ["Normal", 1.0], ["Fast", 2.0]]
 const SHOWN := Rect2(502, 24, 136, 227)      # where the rival's card is held up: over the decks and the Fight key, which are not in use then
+var beat := {}                  # 1.10.1: who does what to whom at the moment, for the panel beside the mat (_draw_beat)
+var beat_t := 0.0
+var skip_on := false            # the pointer is on its Skip button
 var tell := ""                # what is happening right now, in words
 var hurry := false
 static func pace() -> float: return float(PACES[clampi(int(G.settings.get("ring_pace", 1)), 0, PACES.size() - 1)][1])
@@ -266,11 +269,15 @@ func _finish() -> void:
 	result = "It's a draw." if w < 0 else ("You win!" if w == 0 else "%s wins." % cfg.get("name", "Your opponent"))
 	if w == 0: G.state.stats.duel_wins += 1; G.add_rep(3); Sfx.play("win")
 	else: Sfx.play("lose")
+	var had := {}                                                      # 1.10.1: whatever new card is among yours afterwards is shown at full size
+	for q in G.state.cards: had[int(q.uid)] = true
 	rewards = cfg.on_end.call(w) if cfg.has("on_end") else []
 	if w == 0:                                                         # every win brings a spell or utility card: dearer ones from stronger rivals
 		var got: String = G.random_spell(clampi(2 + int(float(cfg.get("skill", 0.5)) * 5.0), 2, 6)); G.grant_spell(got); rewards = rewards.duplicate(); rewards.append("You win a card: %s." % String(Ring.SPELLS[got].name))
 	var learnt: int = G.teach(float(DB.LEARN.win) + float(DB.LEARN.win_skill) * float(cfg.get("skill", 0.5)) if w == 0 else float(DB.LEARN.loss))
 	if learnt > 0: rewards = rewards.duplicate(); rewards.append("%d experience." % learnt)
+	var won: Array = G.state.cards.filter(func(q): return not had.has(int(q.uid)))
+	if not won.is_empty(): var pz := PrizeCard.new(won, "You won a card!" if won.size() == 1 else "You won %d cards!" % won.size()); add_child(pz); pz.z_index = 50
 	b_again.visible = cfg.get("can_again", true) or (w == 0 and cfg.has("on_again") and not String(cfg.get("title", "")).ends_with("final") or (w == 0 and String(cfg.get("title", "")).ends_with("semi-final"))); b_again.text = cfg.get("again_win", "Play again") if w == 0 else cfg.get("again", "Play again")
 	if w != 0 and not cfg.get("can_again", true): b_again.visible = false
 	if cfg.get("tour", false): b_again.visible = true; b_again.text = String(cfg.get("again_win", "Back to the bracket"))      # 1.2.0: a tournament match always leads back to the bracket
@@ -325,7 +332,7 @@ func _drop() -> void: dragging = false; press_i = -1; aim = []; prev = {}; prev_
 
 func _table_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion:
-		mouse = e.position; _hover(e.position)
+		mouse = e.position; skip_on = phase == "busy" and skip_rect().has_point(e.position); _hover(e.position)
 		if press_i >= 0 and phase == "you" and (e.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0 and not dragging and e.position.distance_to(press_at) > 5.0:
 			dragging = true; sel_card = press_i; hover_card = -1; Sfx.play("card", 0.4)
 		if _held() >= 0: aim = _aim_at(_held(), e.position)
@@ -927,7 +934,7 @@ func _recipe(side: int, id: String, at: Array, pre: Dictionary, diff: Dictionary
 # ------------------------------------------------------------------ animation
 func _process(dt: float) -> void:
 	super._process(dt)
-	tick += dt; say_t -= dt; dt *= _speed(); banner_t -= dt; hand_hide_t -= dt
+	tick += dt; beat_t += dt; say_t -= dt; dt *= _speed(); banner_t -= dt; hand_hide_t -= dt
 	for k in faces.keys():                                           # a card face not drawn lately stops being painted, then is let go
 		var fe: Dictionary = faces[k]; var idle: float = tick - float(fe.used)
 		if idle > 6.0: (fe.vp as SubViewport).queue_free(); faces.erase(k)
@@ -976,7 +983,7 @@ func _played() -> bool: return not snap.is_empty() and (s.hand[0].size() != snap
 func _begin(e: Dictionary) -> void:
 	if String(e.t) != "show" and not reveal.is_empty() and not String(e.t) in ["summon", "cast"]: reveal = {}
 	var words := _words(e)
-	if words != "": tell = words
+	if words != "": tell = words; beat = _beat_of(e); beat_t = 0.0
 	match String(e.t):
 		"show":                                                          # 1.7.0: the rival's card is held up to be read before it does anything
 			var spell_s: bool = Ring.is_spell(e.card); var trap_s: bool = spell_s and String(Ring.SPELLS[e.card.spell].kind) == "trap"
@@ -986,7 +993,7 @@ func _begin(e: Dictionary) -> void:
 			if e.get("small", false): _note(String(e.text))
 			else: banner = e.text; banner_t = float(e.d); banner_d = float(e.d)
 		"your_turn":
-			e.d = 0.0; tell = ""; _sync(); snap = Ring.clone(s); played_snap = played.size(); phase = "you"; _forecast(); show_hp = [int(s.hp[0]), int(s.hp[1])]
+			e.d = 0.0; tell = ""; beat = {}; _sync(); snap = Ring.clone(s); played_snap = played.size(); phase = "you"; _forecast(); show_hp = [int(s.hp[0]), int(s.hp[1])]
 			banner = "Your turn"; banner_t = 1.2; banner_d = 1.2
 			if not (cfg.has("style") and say == String(cfg.style) and say_t > 0.0):      # a master's word on how they play is left to be read first
 				_note("You play first this round." if int(s.first) == 0 else "%s has played." % cfg.get("name", "Your opponent"))
@@ -1090,6 +1097,63 @@ func _words(e: Dictionary) -> String:
 		"fall": return "%s dies." % _who(id)
 		"note": return ("Your " if int(e.side) == 0 else "Their ") + String(e.text)
 	return ""
+func _beat_of(e: Dictionary) -> Dictionary:
+	## 1.10.1: the same beat as a picture: {a: who acts, b: whom it reaches, n: how much, k: "hit", "heal" or "" , mine: whose doing it is}. Each of
+	## a and b is {card} for a creature or {hero: side} for a player.
+	var one := func(id: int) -> Dictionary: return {"card": disp[id].card, "side": int(disp[id].side)} if disp.has(id) else {}
+	var a = _attacker(e); var out := {"a": {"card": a.card, "side": int(a.side)} if a != null else {}, "b": {}, "n": 0, "k": "", "round": int(s.round)}
+	match String(e.t):
+		"show": out.a = {"hero": 1}; out.b = {"card": e.card, "side": 1, "down": reveal_trap(e.card)}
+		"act": out.a = one.call(int(e.id))
+		"hit", "splash", "zap", "poison": out.b = one.call(int(e.id)); out.n = int(e.get("dmg", 0)); out.k = "hit"
+		"face": out.b = {"hero": int(e.side)}; out.n = int(e.dmg); out.k = "hit"
+		"heal_p": out.b = {"hero": int(e.side)}; out.n = int(e.n); out.k = "heal"
+		"trig", "stunned", "block", "fall", "spell": out.a = one.call(int(e.get("id", -1)))
+	var who: Dictionary = out.a if not (out.a as Dictionary).is_empty() else out.b
+	out["mine"] = int(who.get("side", who.get("hero", -1))) if not who.is_empty() else -1
+	return out
+func beat_rect() -> Rect2: return Rect2(SIDE_X - 2.0, MID_Y - 34.0, 134, 112)
+func skip_rect() -> Rect2: var r := beat_rect(); return Rect2(r.end.x - 47.0, r.end.y - 17.0, 42, 13)
+func _draw_beat() -> void:
+	## 1.10.1: the panel that follows the fight: a strip in the color of whose doing it is, the two sides of the blow as pictures with the damage
+	## between them, what happened in words, and a small Skip button.
+	var c := table; var r := beat_rect(); var mine := int(beat.get("mine", -1)); var col: Color = [Color("2f5f96"), Color("8a2f34"), Color("5a4a63")][mine if mine >= 0 else 2]
+	c.draw_rect(Rect2(r.position + Vector2(2, 3), r.size), Color(0, 0, 0, 0.35))
+	c.draw_rect(Rect2(r.position + Vector2(1, 0), r.size - Vector2(2, 0)), INK); c.draw_rect(Rect2(r.position + Vector2(0, 1), r.size - Vector2(0, 2)), INK)      # a dark plate, its corners off, a thread of brass inside it
+	c.draw_rect(r.grow(-1), Color("2a2233")); c.draw_rect(r.grow(-2), Color("8a6a34"), false, 1.0)
+	var top := Rect2(r.position + Vector2(3, 3), Vector2(r.size.x - 6, 14)); c.draw_rect(top, col); c.draw_rect(Rect2(top.position, Vector2(top.size.x, 1)), col.lightened(0.3)); c.draw_rect(Rect2(top.position.x, top.end.y - 1, top.size.x, 1), col.darkened(0.35))
+	var head := "Round %d" % int(s.round) if mine < 0 else ("Your side" if mine == 0 else "Opponent's side")
+	_str(Vector2(top.position.x, top.end.y - 3), head, UIKit.CREAM, top, HORIZONTAL_ALIGNMENT_CENTER, F15, 14)
+	var y := top.end.y + 4.0; var A: Dictionary = beat.get("a", {}); var B: Dictionary = beat.get("b", {}); var mid := r.get_center().x
+	if not A.is_empty() and not B.is_empty(): _beat_pic(Rect2(r.position.x + 9, y, 36, 36), A); _beat_pic(Rect2(r.end.x - 45, y, 36, 36), B)
+	elif not A.is_empty() or not B.is_empty(): _beat_pic(Rect2(mid - 18, y, 36, 36), A if not A.is_empty() else B)
+	var pair := not A.is_empty() and not B.is_empty(); var k := String(beat.get("k", ""))
+	if pair:                                                             # an arrow from one to the other, the number over it
+		var g := clampf(beat_t * 5.0, 0.0, 1.0); var ax := mid - 13.0; var bx := ax + 26.0 * g; var ay := y + 27.0; var acol := Color("ff9a7a") if k == "hit" else Color("f0c187")
+		c.draw_rect(Rect2(ax, ay - 1, maxf(0.0, bx - ax - 4.0), 3), INK); c.draw_rect(Rect2(ax, ay, maxf(0.0, bx - ax - 4.0), 1), acol)
+		for i in 5: c.draw_rect(Rect2(bx - 1 - i, ay - i, 1, i * 2 + 1), acol)
+	if int(beat.get("n", 0)) > 0:
+		var up := 1.0 - clampf(beat_t * 6.0, 0.0, 1.0); var nx := Rect2(mid - 20, 0, 40, 0) if pair else Rect2(mid + 18, 0, 36, 0)
+		_str(Vector2(nx.position.x, y + 18.0 - up * 5.0), ("-%d" if k == "hit" else "+%d") % int(beat.n), Color("ff8a7a") if k == "hit" else Color("9ae07a"), nx, HORIZONTAL_ALIGNMENT_CENTER, F20, 20, 5)
+	var words := tell if tell != "" else "Round %d begins." % int(s.round); var ls := wrap_text(words, r.size.x - 14.0, F10, 16); var ty := y + 48.0 if not (A.is_empty() and B.is_empty()) else y + 34.0
+	for i in mini(3, ls.size()): _str(Vector2(r.position.x + 7, ty + i * 11.0), String(ls[i]), UIKit.CREAM, Rect2(r.position.x + 7, 0, r.size.x - 14, 0), HORIZONTAL_ALIGNMENT_CENTER, F10, 16)
+	var sk := skip_rect(); c.draw_rect(sk, INK); c.draw_rect(sk.grow(-1), Color("b8862b") if skip_on or hurry else Color("4a3c56")); c.draw_rect(Rect2(sk.position + Vector2(1, 1), Vector2(sk.size.x - 2, 1)), Color("e6b832") if skip_on or hurry else Color("6a5a7a"))
+	_str(Vector2(sk.position.x + 4, sk.end.y - 3), "Skip", UIKit.CREAM, Rect2(sk.position.x + 4, 0, 24, 0), HORIZONTAL_ALIGNMENT_LEFT, F10, 13)
+	for i in 2:
+		for q in 4: c.draw_rect(Rect2(sk.end.x - 12 + i * 5 + q, sk.position.y + 3 + q, 1, 7 - q * 2), UIKit.CREAM)
+func _beat_pic(r: Rect2, one: Dictionary) -> void:
+	## One side of a blow: the creature's or card's own picture in a small frame, or the player.
+	var c := table; var side := int(one.get("side", one.get("hero", 0))); var rim: Color = Color("5a90d0") if side == 0 else Color("d05a52"); c.draw_rect(r.grow(1), INK); c.draw_rect(r, rim); var inn := r.grow(-2)
+	c.draw_rect(inn, Color("171320"))
+	if one.has("hero"):
+		var worn := []
+		for sl in ["body", "head", "feet"]: var gid := G.worn(sl); var gt := int(gid.split("_")[1]) if gid != "" else 0; worn.append(DB.gear_art(gt) if gt >= 100 else gt)
+		var tex: Texture2D = Looks.baked(G.state.player.get("look", {}), worn) if side == 0 else DB.t(String(cfg.get("actor", "actors/trader")))
+		c.draw_texture_rect_region(tex, inn, Rect2(4, 7 + (40 if tex.get_height() >= 120 else 0), 24, 24)); return
+	if bool(one.get("down", false)): _draw_back(inn); return
+	var card: Dictionary = one.card
+	if Ring.is_spell(card): SpellFace.picture_crop(c, String(card.spell), inn)
+	else: CardPic.draw_crop(c, String(card.sp), clampi(int(card.v), 0, 4), inn)
 func reveal_trap(card: Dictionary) -> bool: return Ring.is_spell(card) and String(Ring.SPELLS[card.spell].kind) == "trap"
 
 func _shot(e: Dictionary) -> void:
@@ -1936,7 +2000,7 @@ func _draw_toast() -> void:
 	var a: float = 1.0 if hi >= 0 or taught or not reveal.is_empty() else clampf(say_t * 3.0, 0.0, 1.0)
 	_pill(Vector2(MID, MID_Y), t, Color(col, a), Color(0.08, 0.06, 0.1, 0.88 * a))
 
-func _card_name(card: Dictionary) -> String: return String(Ring.SPELLS[card.spell].name) if Ring.is_spell(card) else String(Ring.stats(card).name)
+func _card_name(card: Dictionary) -> String: return String(Ring.SPELLS[card.spell].name) if Ring.is_spell(card) else String(DB.species[card.sp].name)      # 1.10.1: by its plain name: its rarity and traits are on the card
 
 func _draw_tray() -> void:
 	## Your side: your spirit on the left, what a fight would do beside Fight, and your hand along the near edge.
@@ -1958,17 +2022,14 @@ func _draw_tray() -> void:
 		if spend > sp and i >= sp and i < spend: _pring(c, pc, 4.0, Color("ff5a5a"))
 	# above Fight: whose turn it is, or what a fight would do
 	var fr := fore_rect() if phase != "busy" else Rect2(SIDE_X, MID_Y - 14.0, 130, 88)
-	if reveal.is_empty() and phase != "over": c.draw_style_box(UIKit.piece("paper_card" if _preview().is_empty() else "paper_on", 5, 5, 5, 5, 0, 0, 0, 0), fr)
+	if reveal.is_empty() and phase == "busy": _draw_beat()
+	elif reveal.is_empty() and phase != "over": c.draw_style_box(UIKit.piece("paper_card" if _preview().is_empty() else "paper_on", 5, 5, 5, 5, 0, 0, 0, 0), fr)
 	if phase == "you":
 		_str(Vector2(fr.position.x, fr.position.y + 11), "If you fight now", UIKit.INK_SOFT, fr, HORIZONTAL_ALIGNMENT_CENTER, F10, 13)
 		for sd in 2:
 			var lost := _hero_loss(sd); var cx: float = fr.position.x + 4 + sd * (fr.size.x - 8) / 2.0; var half := (fr.size.x - 8) / 2.0
 			var who := "You" if sd == 0 else "Opponent"; var num := ("-%d" % lost) if lost > 0 else "0"
 			_str(Vector2(cx, fr.end.y - 6), "%s %s" % [who, num], (Color("9c1f2b") if lost > 0 else UIKit.GREEN) if sd == 0 else (Color("9a4a08") if lost > 0 else UIKit.INK_SOFT), Rect2(cx, 0, half, 0), HORIZONTAL_ALIGNMENT_CENTER, F15, 16)
-	elif phase == "busy" and reveal.is_empty():                           # 1.7.0: the slip says what is happening, blow by blow
-		var nowt := tell if tell != "" else "Round %d" % int(s.round); var ls := wrap_text(nowt, fr.size.x - 14.0, F15, 16)
-		for k in mini(4, ls.size()): _str(Vector2(fr.position.x, fr.get_center().y - mini(4, ls.size()) * 7.5 + 7.0 + k * 15.0), String(ls[k]), UIKit.INK, fr.grow(-6), HORIZONTAL_ALIGNMENT_CENTER, F15, 16)
-		_str(Vector2(fr.position.x, fr.end.y - 5), "Click to skip", UIKit.INK_SOFT, fr, HORIZONTAL_ALIGNMENT_CENTER, F10, 12)
 	# the hand
 	var shown: int = s.hand[0].size() - hand_hide
 	for i in shown:
