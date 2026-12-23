@@ -1157,6 +1157,7 @@ func _ready() -> void:
 	if only_has("float200"): await _float200(); return
 	if only_has("calm200"): await _calm200(); return
 	if only_has("town200"): await _town200(); return
+	if only_has("wild200"): await _wild200(); return
 	if only_has("size190"): await _size190(); return                 # 1.9.0: the interface larger than normal
 	if only_has("names190"):                                         # 1.9.0: names on the town's map and in the stock
 		var hud_n = main.hud; var wn = hud_n.world; hud_n.close_window(false); var kn := 0
@@ -7156,3 +7157,20 @@ func _town200() -> void:
 		if f % 20 == 0: await get_tree().process_frame
 	print("HARV town: walked %.0f s, held up %.1f s, longest %.2f s (%s), gave up %d times, %.0f us a frame; " % [going, still, worst, worst_at, gave, float(cost) / 7200.0], did)
 	var wk := where.keys(); wk.sort_custom(func(a, b): return where[a] > where[b]); for q in wk.slice(0, 24): print("HARV jam ", where[q], " ", q)
+
+func _wild200() -> void:
+	## The wild creatures as they stand in the world, page by page.
+	var hud = main.hud; var w = hud.world; hud.close_window(false); var p: Player = w.player; p.iframes = 99999.0; G.state.time = DB.DAY_LEN * 1.45; w.arrive("meadow"); await wait(1.0)
+	var at: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 3.0)) * 16.0; w.spawn_t = 99999.0; p.position = at; w._limits(); w.cam.reset_smoothing(); hud.root.visible = false; p.visible = false
+	for c in w.creatures.duplicate(): c.queue_free()
+	w.creatures.clear(); await wait(0.2)
+	var ids: Array = DB.species.keys().filter(func(k): return not DB.species[k].get("enemy", false) and not DB.species[k].get("boss", false)); var x := -290.0; var y := -110.0; var made := []; var pg := 0
+	for id in ids:
+		var c = w.spawn_creature(G.make_inst(id, 5, 1), at + Vector2(x, y)); c.set_physics_process(false); made.append(c); x += 58.0
+		if x > 300.0: x = -290.0; y += 62.0
+		if y > 160.0 or id == ids[-1]:
+			for f in 4: await get_tree().process_frame
+			for k in made.size(): made[k]._look(0.1, k % 2 == 0)
+			await shot("wild_%d" % pg); pg += 1; x = -290.0; y = -110.0
+			for m in made: m.queue_free()
+			made = []; w.creatures.clear(); await wait(0.1)
