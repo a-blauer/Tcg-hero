@@ -305,7 +305,9 @@ func _line_lost() -> void:
 	var over := _said_bye; _reset(); closed.emit("The host closed the game." if over or was == "" or not here_ else "")
 var kept := {}                  # this hero as they were when the line dropped, for when it is back
 
+var _up := 0
 func _reset() -> void:
+	_up = 0
 	for id in peers:
 		if is_instance_valid(peers[id].get("node")): peers[id].node.queue_free()
 	for k in mirror:
@@ -325,12 +327,13 @@ func names() -> Array:
 	for id in peers: out.append(String(peers[id].get("name", "Hero")))
 	return out
 
-func _patient(id: int) -> void:
+func _patient(id: int, secs := 120) -> void:
 	## 0.92.0: building the world on joining (or on a slow computer, a zone) can hold a game up for several seconds. The network's own default
 	## gives up on a player after about five seconds without an answer, and the joiner was dropped while their world was still being laid out.
-	## Now a player is let go only after 30 seconds without an answer (60 at most for a message that is never answered).
+	## Now a player is let go only after 30 seconds without an answer.
+	## 1.9.0: two minutes until their world is up and they have been heard from: a slow computer can take longer than 30 seconds over it.
 	var ep := enet(); var pp := ep.get_peer(id) if ep != null and link.ids.has(id) else null
-	if pp != null: pp.set_timeout(32, 30000, 60000)
+	if pp != null: pp.set_timeout(32, secs * 1000, secs * 1000 + 30000)
 
 func _known() -> bool:
 	## Whether whoever sent the message now being read is one of the players here. (Nothing from anyone else gets this far; this is a second lock on the same door.)
@@ -636,6 +639,7 @@ func av_(d: Dictionary) -> void:
 	if not peers.has(id): return
 	var m := d.duplicate(); m.merge(peers[id].get("look", {}), true)      # 0.92.0: the moving part, with their look laid over it
 	peers[id].av = m; peers[id].area = String(d.get("a", ""))
+	if is_host and not peers[id].has("up"): peers[id]["up"] = true; _patient(id, 30)
 
 @rpc("any_peer", "reliable", "call_remote")
 func avl_(d: Dictionary) -> void:
@@ -1071,6 +1075,9 @@ func _process(dt: float) -> void:
 	if not on or multiplayer.multiplayer_peer == null:
 		if w != null and not get_tree().paused and w.freeze <= 0.0 and not (w.hud != null and w.hud.window_open()): beat += dt
 		return
+	if not is_host and w != null and _up < 120:
+		_up += 1
+		if _up == 120: _patient(1, 30)                               # the world is up and running: an ordinary watch on the line from here
 	var fix := clampf(_beat_far, -0.3 * dt, 0.3 * dt); beat += dt + fix; _beat_far -= fix
 	if w == null: return
 	if is_host:
