@@ -88,7 +88,7 @@ func _ticket(right: VBoxContainer) -> void:
 	# the view, with the place's name across its foot
 	var pic := Control.new(); pic.custom_minimum_size = Vector2(228, 92); pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; right.add_child(pic); var lock := shut(sel); var nm := sel
 	pic.draw.connect(func():
-		var w := pic.size.x; var tx := DB.t("ui/vista/" + nm); var src := Vector2(430 - w / 2.0, 176)
+		var w := pic.size.x; var tx := DB.t("ui/vista/" + nm); var src := Vector2(600 - w / 2.0, 176)
 		pic.draw_rect(Rect2(0, 0, w, 92), UIKit.NIGHT)
 		for k in 4: pic.draw_texture_rect_region(tx, Rect2(1, 1, w - 2, 90), Rect2(src.x, src.y + k * 360 - (8 if nm in ["home", "volcanic"] else 0), w - 2, 90), Color(0.5, 0.5, 0.6) if lock else Color.WHITE)
 		pic.draw_rect(Rect2(1, 66, w - 2, 25), Color(UIKit.NIGHT, 0.74)))

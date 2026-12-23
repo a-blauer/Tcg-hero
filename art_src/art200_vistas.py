@@ -113,7 +113,10 @@ def near(z):
     im = new(w=W); r = random.Random(z['seed'] + 13); g = z['near']; f = lambda x: 318 + 8 * math.sin(x / 97 + z['seed'] * 2) + 3 * math.sin(x / 37)
     hill(im, f, g['ramp'], g['i'], g['i'] + 2, r); th = []
     for id, n in g['trees']:
-        for q in range(n): x = r.randint(4, W - 4); th.append((f(x) + r.randint(2, 30), x, id))
+        for q in range(n):
+            x = r.randint(4, W - 4)
+            if PROPS[id]['h'] > 40 and 200 < x < 590: x = (x + 420) % W if (x + 420) % W < 180 or (x + 420) % W > 620 else 90      # nothing tall between you and the ship
+            th.append((f(x) + r.randint(2, 30), x, id))
     for y, x, id in sorted(th): sp = air(prop(id, r.randint(0, 3)), (18, 14, 34), .16); foot(im, x, int(y), sp.width); over(im, sp, x - sp.width // 2, int(y) - sp.height + 2)
     return im
 
@@ -147,21 +150,21 @@ Z = {
  'vault': dict(sky=[('cloth_navy', 0), ('cloth_navy', 1), ('cloth_blue', 0), ('cloth_blue', 1), ('water', 4), ('water', 5)], sun=(560, 86, 22, ('foam', 0)), stars=True, clouds=5, cl=DIM, far=[('spires', 244, 30, 6, ('cloth_navy', 1), ('cloth_navy', 3), None)],
     mid=dict(ramp='slate', i=2, water='water', wi=2, trees=[('rock_beach', 9), ('standing_stone', 7), ('tree_dead0', 4)]), mark='lm_sunk_chapel', near=dict(ramp='slate', i=1, trees=[('rock_beach', 6), ('menhir0', 3), ('seagrass', 18), ('driftwood', 5), ('lantern_post', 2)])),
 }
-for i, k in enumerate(Z): Z[k]['seed'] = 11 + i * 7; Z[k].setdefault('at', 430)
+for i, k in enumerate(Z): Z[k]['seed'] = 11 + i * 7; Z[k].setdefault('at', 600)      # to the right of where the ship lifts off and sets down
 
 def home():
     """Inkhaven by day: its wall and towers from the title's own picture, under a clear sky."""
-    z = dict(Z['meadow'], seed=3, sun=(250, 80, 20, ('fire', 5)), at=430); L = [sky(z), far(z)]; c = Image.open(ROOT + 'assets/ui/title_city.png').convert('RGBA'); a = np.array(c).astype(int)
+    z = dict(Z['meadow'], seed=3, sun=(250, 80, 20, ('fire', 5)), at=600); L = [sky(z), far(z)]; c = Image.open(ROOT + 'assets/ui/title_city.png').convert('RGBA'); a = np.array(c).astype(int)
     m = a[..., 3] > 0; k = np.array([[1.28, 1.24, 1.16]]); a[m, :3] = np.clip(a[m, :3] * k + 38, 0, 255); o = np.array(c)
     for y, x in zip(*np.nonzero(m)): o[y, x, :3] = snap(a[y, x, :3])
-    o[236:254, :, :] = np.where((np.arange(700)[None, :, None] < 205) | (np.arange(700)[None, :, None] > 566), 0, o[236:254]); city = Image.fromarray(o, 'RGBA'); mm = new(w=W); r = random.Random(4); f = lambda x: 258 + 5 * math.sin(x / 80); over(mm, city, 44, 8); hill(mm, f, 'grass_meadow', 4, 6, r)
-    for q in range(15): x = r.randint(8, W - 8); y = f(x) + r.randint(6, 34); sp = air(prop(r.choice(['tree_oak0', 'tree_blossom0', 'tree_oak1']), q), C(*z['sky'][-1]), .25); foot(mm, x, int(y), 50); (abs(x - 430) > 60) and over(mm, sp, x - 30, int(y) - sp.height + 2)
+    o[236:254, :, :] = np.where((np.arange(700)[None, :, None] < 205) | (np.arange(700)[None, :, None] > 566), 0, o[236:254]); city = Image.fromarray(o, 'RGBA'); mm = new(w=W); r = random.Random(4); f = lambda x: 258 + 5 * math.sin(x / 80); over(mm, city, 214, 8); hill(mm, f, 'grass_meadow', 4, 6, r)
+    for q in range(15): x = r.randint(8, W - 8); y = f(x) + r.randint(6, 34); sp = air(prop(r.choice(['tree_oak0', 'tree_blossom0', 'tree_oak1']), q), C(*z['sky'][-1]), .25); foot(mm, x, int(y), 50); (abs(x - 600) > 60) and over(mm, sp, x - 30, int(y) - sp.height + 2)
     L += [mm, near(z)]; return L
 
 def make(name):
     z = Z.get(name); L = home() if name == 'home' else [sky(z), far(z), mid(z), near(z)]; os.makedirs(ROOT + 'assets/ui/vista', exist_ok=True)
     s = Image.new('RGBA', (W, H * 4)); [s.paste(l, (0, i * H)) for i, l in enumerate(L)]; s.save(ROOT + 'assets/ui/vista/%s.png' % name)
-    o = L[0].copy(); [o.alpha_composite(l) for l in L[1:]]; at = 430; top = {'home': 158, 'volcanic': 150, 'forest': 136, 'fungal': 138, 'steppe': 156, 'desert': 182, 'barrens': 170}.get(name, 150)
+    o = L[0].copy(); [o.alpha_composite(l) for l in L[1:]]; at = 600; top = {'home': 158, 'volcanic': 150, 'forest': 136, 'fungal': 138, 'steppe': 156, 'desert': 182, 'barrens': 170}.get(name, 150)
     c = o.crop((at - 84, top, at + 84, top + 108)); c = c.crop((0, 0, 168, 108)); c.save(ROOT + 'assets/ui/vista/%s_card.png' % name); return o
 
 def ship():
