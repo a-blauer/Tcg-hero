@@ -43,7 +43,7 @@ const CATALOG := {
 	# ---- Rustic Tavern
 	"d_rag_rug": {"name": "Rag Rug", "cost": {"fiber": 8, "berries": 3}, "appeal": 3, "theme": "tavern", "cat": "rug", "hall": 1},
 	"d_antlers": {"name": "Mounted Antlers", "cost": {"wood": 4, "hide": 3}, "appeal": 4, "theme": "tavern", "cat": "wall", "hall": 1},
-	"d_settle": {"name": "High-backed Settle", "cost": {"wood": 16, "hide": 2}, "appeal": 5, "theme": "tavern", "cat": "furniture", "hall": 1},
+	"d_settle": {"name": "High-Back Bench", "cost": {"wood": 16, "hide": 2}, "appeal": 5, "theme": "tavern", "cat": "furniture", "hall": 1},
 	"d_lantern_hook": {"name": "Wall Lantern", "cost": {"ore": 1, "wood": 2}, "appeal": 3, "theme": "tavern", "cat": "wall", "hall": 1, "light": true},
 	"d_shields": {"name": "Crossed Shields", "cost": {"wood": 10, "ingot": 3}, "appeal": 6, "theme": "tavern", "cat": "wall", "hall": 2},
 	"d_drying_herbs": {"name": "Drying Herbs", "cost": {"fiber": 4, "marigold": 2}, "appeal": 2, "theme": "tavern", "cat": "wall", "hall": 1},
@@ -97,7 +97,7 @@ const CATALOG := {
 	"d_airship_model": {"name": "Airship Model", "cost": {"wood": 8, "cloth": 6, "ingot": 3}, "appeal": 9, "theme": "steam", "cat": "furniture", "hall": 3},
 	"d_automaton": {"name": "Clockwork Automaton", "cost": {"steel": 10, "ingot": 10, "gilt_leaf": 2, "gold": 900}, "appeal": 18, "theme": "steam", "cat": "showpiece", "hall": 4, "light": true},
 	# ---- Royal Court
-	"well": {"name": "Longcase Clock", "cost": {"stone": 30}, "appeal": 3, "theme": "royal", "cat": "furniture", "hall": 1},
+	"well": {"name": "Grandfather Clock", "cost": {"stone": 30}, "appeal": 3, "theme": "royal", "cat": "furniture", "hall": 1},
 	"d_red_runner": {"name": "Red Carpet", "cost": {"cloth": 10, "madder": 3}, "appeal": 5, "theme": "royal", "cat": "rug", "hall": 2, "rank": 5},
 	"d_royal_banner": {"name": "Royal Banner", "cost": {"silk": 3, "gilt_leaf": 1}, "appeal": 5, "theme": "royal", "cat": "wall", "hall": 2, "rank": 5},
 	"d_gilt_candelabrum": {"name": "Gilded Candelabrum", "cost": {"gilt_leaf": 2, "ingot": 3}, "appeal": 7, "theme": "royal", "cat": "light", "hall": 2, "rank": 5, "light": true},
@@ -368,7 +368,7 @@ static func breakdown(state: Dictionary, extra := {}) -> Dictionary:
 	var var_pts: float = VARIETY * cats.size()
 	if var_pts > 0.0: rows.append(["Variety", var_pts, "%d kinds of piece" % cats.size()])
 	var spread := _spread(pieces, state)                                  # 0.93.0: a shop dressed from end to end, not in one corner
-	if spread > 0.0: rows.append(["Dressed end to end", spread, "pieces across the shop floor"])
+	if spread > 0.0: rows.append(["Decorated wall to wall", spread, "pieces across the shop floor"])
 	var fin := 0.0                                                         # 0.93.0: each room's walls and floor
 	for room in ROOMS:
 		var f: Dictionary = (state.get("finish", {}) as Dictionary).get(room, {})
@@ -383,12 +383,12 @@ static func breakdown(state: Dictionary, extra := {}) -> Dictionary:
 		if c.get("win", false) and win_cap > 0: win += WINDOW_CARD * (1 + int(c.v))
 		if c.get("show", false): gal += 1.0 + int(c.v) * 1.5
 	if win > 0.0: rows.append(["Window display", win, "rarer cards count for more"])
-	if gal > 0.0: rows.append(["Card Gallery", gal, "cards on show"])
+	if gal > 0.0: rows.append(["Card Gallery", gal, "cards on display"])
 	var floor_n := 0
 	for r in state.get("roads", []):
 		if world_ref == null or String(world_ref.shop_side(Vector2i(int(r[0]), int(r[1])))) == "front": floor_n += 1
 	var flo := minf(10.0, floor_n * 0.1)
-	if flo > 0.0: rows.append(["Flooring", flo, "carpet and tiles"])
+	if flo > 0.0: rows.append(["Flooring", flo, "flooring"])
 	var sky := SKYLIGHT if (state.get("projects", []) as Array).has("skylight") else 0.0
 	if sky > 0.0: rows.append(["Skylight", sky, ""])
 	var shop := deco - out_pts + set_pts + var_pts + spread + fin + fix_pts + win + gal + flo + sky

@@ -123,7 +123,7 @@ func _build_top() -> void:
 	row.add_child(UIKit.spacer()); row.get_child(row.get_child_count() - 1).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	meter = Control.new(); meter.custom_minimum_size = Vector2(212, 22); meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER; meter.mouse_filter = Control.MOUSE_FILTER_STOP; meter.draw.connect(_draw_meter); row.add_child(meter)
 	row.add_child(UIKit.spacer(6))
-	undo_btn = UIKit.button("Undo", undo, "Ghost"); undo_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER; undo_btn.tooltip_text = "Take back the last change (Ctrl+Z)"; row.add_child(undo_btn)
+	undo_btn = UIKit.button("Undo", undo, "Ghost"); undo_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER; undo_btn.tooltip_text = "Undo the last change (Ctrl+Z)"; row.add_child(undo_btn)
 	var done := UIKit.button("Done", close, "GoldButton"); done.size_flags_vertical = Control.SIZE_SHRINK_CENTER; done.tooltip_text = "Back to the shop (B or Esc)"; row.add_child(done)
 
 func _draw_meter() -> void:
@@ -140,7 +140,7 @@ func _draw_meter() -> void:
 	for it in [["Inside", float(info_d.get("shop", 0.0))], ["Street", float(info_d.get("curb", 0.0))]]:
 		meter.draw_string(f, Vector2(x, 9), String(it[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UIKit.DIM)
 		meter.draw_string(f15, Vector2(x, 20), str(int(it[1])), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIKit.CREAM); x += 38.0
-	meter.tooltip_text = "\n".join(["Inside: the shop itself. It keeps customers browsing and spending.", "Street: the windows, pavement and paint. It brings far more people in.", "%s +%d%% customers from appeal."]) % [("Next level: %s at %d." % [Decor.level_name(float(span[1])), int(span[1])]) if float(span[1]) > 0.0 else "This is the highest level.", int(round(G.appeal_traffic() * 100.0))]
+	meter.tooltip_text = "\n".join(["Inside: the shop itself. It keeps customers browsing and spending.", "Street: the windows, the sidewalk and the paint. It brings far more people in.", "%s +%d%% customers from appeal."]) % [("Next level: %s at %d." % [Decor.level_name(float(span[1])), int(span[1])]) if float(span[1]) > 0.0 else "This is the highest level.", int(round(G.appeal_traffic() * 100.0))]
 func _refresh_meter() -> void:
 	if meter != null: meter.queue_redraw()
 	if undo_btn != null: undo_btn.disabled = undo_stack.is_empty()
@@ -267,10 +267,10 @@ func _where(id: String) -> String:
 			"wall": return "On a wall, %s, %d wide" % ["both rows" if Decor.is_tall(id) else "high or eye level", int(at.tw)]
 			"rug": return "On the floor, under things"
 			"over": return "Hangs from the ceiling"
-			"window": return "In the window box" if Decor.slot(id) == "box" else "In a pane of the front window"
-			"street": return "On the pavement outside"
-			"part": return "Stands; its face takes wall pieces"
-		if DB.BUILDINGS[id].get("drag", false): return "Laid tile by tile: hold to paint"
+			"window": return "In the window box" if Decor.slot(id) == "box" else "In the front window"
+			"street": return "On the sidewalk outside"
+			"part": return "A freestanding wall. Hang wall pieces on it."
+		if DB.BUILDINGS[id].get("drag", false): return "Placed tile by tile. Hold to keep placing."
 		return "Stands on the floor, %d by %d" % [int(at.tw), int(at.th)]
 	return "%s, %d by %d" % [{"front": "Shop floor", "back": "Back room", "any": "Either room"}[DB.side_of(id)], int(at.tw), int(at.th)]
 # ------------------------------------------------------------------ a piece in the shop, picked out
@@ -288,14 +288,14 @@ func _fill_sel() -> void:
 	var nm := UIKit.label(String(DB.BUILDINGS[type].name), "LightStrong"); nm.add_theme_font_size_override("font_size", 13); nm.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(nm); row.add_child(UIKit.spacer(4))
 	var add := func(text: String, cb: Callable, tip: String, kind_v := "Small") -> Button:
 		var bt := UIKit.button(text, cb, kind_v); bt.tooltip_text = tip; bt.add_theme_font_size_override("font_size", 12); bt.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(bt); return bt
-	add.call("Move", func(): _move(b), "Pick it up and set it down somewhere else. You can also drag it.")
-	if town.can_turn(type): add.call("Turn", func(): _turn(b), "Turn it a quarter (R)")
-	if town.can_flip(b) and not counter: add.call("Flip", func(): town.flip_piece(b), "Face it the other way (F)")
+	add.call("Move", func(): _move(b), "Move it somewhere else. You can also drag it.")
+	if town.can_turn(type): add.call("Turn", func(): _turn(b), "Rotate it (R)")
+	if town.can_flip(b) and not counter: add.call("Flip", func(): town.flip_piece(b), "Flip it (F)")
 	if not counter and Decor.spot(type) not in ["window"]:
-		var pb: Button = add.call("Paint", func(): sel_swatches.visible = not sel_swatches.visible; sel_bar.reset_size(); _place_sel(), "Tint it another shade")
+		var pb: Button = add.call("Paint", func(): sel_swatches.visible = not sel_swatches.visible; sel_bar.reset_size(); _place_sel(), "Change its color")
 		pb.toggle_mode = true
 	if deco: add.call("Store", func(): _store(b), "Put it away in storage, free to place again (Delete)")
-	elif not counter: add.call("Remove", func(): _store(b), "Take it down. Half of what it cost comes back (Delete)", "Small")
+	elif not counter: add.call("Remove", func(): _store(b), "Remove it. You get back half of what it cost (Delete)", "Small")
 	sel_swatches = UIKit.hbox(2); sel_swatches.visible = false; v.add_child(sel_swatches)
 	for i in DB.TINTS.size():
 		var sw := UIKit.swatch(Color("d8c49c") * DB.TINTS[i][1] if i > 0 else Color("d8c49c"), int(b.get("tint", 0)) % DB.TINTS.size() == i, func(): town.repaint(b, i); _fill_sel(); sel_swatches.visible = true; sel_bar.reset_size(); _place_sel())

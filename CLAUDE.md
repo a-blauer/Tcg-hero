@@ -24,6 +24,19 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 - A parse error makes the harness hang until its timeout: run `dev_tools/parse_check.sh` first.
 - Two Godot instances at once share user:// saves and settings unless each has its own `XDG_DATA_HOME` (tests.py gives each run its own).
 
+## Added in 1.10.1
+- **Text:** plain, everyday American English. Write what a person would say; no quaint or clipped phrasing ("Barred", "On your feet"). Tests look for some lines word for word.
+- **Decor:** `src/decor.gd` (`CATALOG`, `THEMES`, `COPIES`: what a second and third copy count for, `RETIRED`: pieces refunded from older saves). The third sheet is `art_src/art211_decor.py` (`python3 art211_decor.py sheet [ids]` draws to /tmp/dec3.png, without a word it installs `assets/buildings/decor3.png`). `--peek --only=dress211` (four dressed shops), `dec211` (the Build screen).
+- **Build screen:** `src/decor_screen.gd`, with `station_shelf.gd` (Stations) and `decor_shelf.gd` (the other three pages). A finish being tried on is `Decor.trying`, read by `Decor.facade` and `ShopRoom.finish_of`; `try_on`, `drop_try`, `confirm_try`.
+- **Doorways:** `src/doorway.gd`, the part of a door that stands in front of people. `ShopRoom._sync_doors`. `--peek --only=door211`.
+- **Card tags:** `src/card_tag.gd`; `CardView.text_box` lays out a creature's tags and words. `--peek --only=tags211`. A won card: `src/prize_card.gd`.
+- **Ore:** `art_src/art211_ore.py`; an ore prop has `chips` (its five stages); `World.chip_stage`, `G.state.chips`. `--peek --only=ore211`.
+- **Once-only resources:** `World.once` (laid by `gate_common.gd`), `World.NEVER`.
+- **Station scoring:** `WorkGame.near()` is 1 at the middle of the green and 0.8 at its edge; `given(name)` marks a free step, which is not counted; `sum_up()` weighs the worst step as a third.
+- **Bosses:** use `fissure`, `fissures`, `rain_down` (`boss_fight.gd`) before another ring of shots. The player asked for fewer rings.
+- **The next step:** `G.goal_now(customers waiting)` is the line on the left.
+- **Seats indoors:** `World.STOOLS`, `seat_at`, `perch`.
+
 ## Added in 1.10.0
 - **Wild creatures:** `art_src/art200_kit.py` (shared: poses, fur, horns, `install`), `art200_beasts.py`, `art200_more.py`, `art200_birds.py`, `art200_small.py`; the five color looks of each are in `art200_looks.txt` (main, second and accent ramp, a look each). `python3 art200_beasts.py view|looks [names]` draws to /tmp/v.png; without a word it installs the sheet, its giant, runt and alpha, and the box in `data/creatures.json`. `body` there is the reach, kept apart from the picture's size. The card art is separate and must not change. `--peek --only=wild200`.
 - **Townspeople:** `src/town_life.gd` (homes, hours, errands, an AStarGrid2D over the streets). Places to go are `Town.haunts` with a `kind` (shop, home, window, stall, bench, fountain). `Town._solid` marks the grid stale. `--peek --only=town200` runs a day fast and prints who was held up. Customers in the shop use `shop_path`, as staff do.

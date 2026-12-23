@@ -11453,7 +11453,7 @@ func _new211() -> void:
 		if (tb.tags as Array).any(func(q): return String(q.says) == ""): bare.append(sp)
 		if not bool(tb.fits): cut.append(sp)
 		c["mods"] = ["elder"]; tb = CardView.text_box(c)                  # (a card with a trait has a line less)
-		if not bool(tb.fits): cut.append(sp + " with a trait"); print("DBG ", sp, tb)
+		if not bool(tb.fits): cut.append(sp + " with a trait")
 	check(bare.is_empty() and cut.is_empty(), "every keyword on a card is a tag with its meaning, and every ability fits (%s / %s)" % [str(bare.slice(0, 4)), str(cut.slice(0, 4))])
 	# a card you win is held up to be read before the match closes
 	var pz = load("res://src/prize_card.gd").new([G.make_inst(DB.species.keys()[0], 2, 1.0)]); hud.add_child(pz); await wait(0.9); var says: String = pz.title.text + " / " + pz.b.text; var up: bool = pz.view != null and not pz.view.face_down and UIKit.spills(pz).is_empty(); var shut := [false]; pz.closed.connect(func(): shut[0] = true); pz._next(); await wait(0.1)

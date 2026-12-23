@@ -19,21 +19,21 @@ Saves live in Godot's user folder (`%APPDATA%\Godot\app_userdata\TCG Hero` on Wi
 | W A S D | Move |
 | Left mouse | Attack (aim with the mouse; keep clicking to combo) |
 | Right mouse | Weapon special: guard and parry, charge, or volley |
-| Space | Tap to dash (two charges, briefly untouchable); hold to run |
+| Space | Tap to dash (two charges; nothing can hit you for a moment); hold to run |
 | 1 to 6 | Abilities and items on the bar |
 | E | Use a fixture or a door, talk to someone |
 | F | Work a station by hand |
 | Q | Drink a potion |
 | R | Swap weapon |
 | X | Close the tip and any notices on screen (or click them) |
-| B | Fit out the shop (inside the shop only) |
+| B | Build and decorate (inside the shop only) |
 | H | The shop menu: staff, production, growth, prices |
 | Tab / C / M / J | Bag, cards and deck, map, goals |
 | Esc | Pause, or close the open window |
 
 Every key can be changed under Settings, Controls. A controller also works. Settings, Feel has sliders for dash distance, swing time and the parry window, and a Challenge switch (Relaxed, Standard, Hard).
 
-To rearrange the shop, walk up to any fixture, press E and choose Move, Turn or Paint.
+To rearrange the shop, press B and click a piece to move, rotate, recolor or store it.
 
 ## Playing together
 
@@ -56,14 +56,14 @@ Up to eight players in one shop, over the internet or at home. Everyone needs th
 ## How the game works
 
 - **Essence.** Five kinds: Common, Uncommon, Rare, Epic and Mythic. A Common essence can become any creature from any zone you have visited, of that rarity or better; one in four becomes a spell or utility card. The harder the zone, the more often enemies drop it. Once you have discovered a card, you can reprint it with paper and one essence of its rarity.
-- **Making a card.** Four stations: paper (from fiber), ink (four colors, from plants and minerals), print, cut. Work any station yourself (F): each is its own small job done with the mouse, and good work in a row pays extra. Or hire staff to run it. Better models turn out more. Poor work shows on the card, and lowers its price.
+- **Making a card.** Four stations: paper (from fiber), ink (four colors, from plants and minerals), print, cut. Work any station yourself (F): each is a short job done with the mouse, and a streak of good work pays extra. Or hire staff to run it. Better models turn out more. Poor work shows on the card, and lowers its price.
 - **Selling.** Customers pick from your Display Cases and bring the card to the counter. Serve them, or hire a clerk. A better shop draws more of them. Selling many copies of a card lowers what the next one fetches; the market recovers.
-- **The world.** Twelve zones in four regions, one after another to the north, all one open land. Each has villages, caves, great beasts, treasures and a lord. The last zone of a region has a dungeon, and its lord carries the plans for the way into the next region. Blimp stations you have found are on the blimp's round.
+- **The world.** Twelve zones in four regions, one after another to the north, all one open land. Each has villages, caves, great beasts, treasures and a lord. The last zone of a region has a dungeon, and its lord carries the plans for the way into the next region. The blimp flies you to any station you have found.
 - **Underground.** Twenty-four caves and four great dungeons. The Harvest Barrow is a ring inside a ring, with millstones that still roll. The Mycelium Deeps are islands in a black lake: wake the glowcaps to open the way. In the Ossuary the dead get up again while a grave light burns. In the Troll Ice Caves the floor slides, and icicles fall on you and the trolls alike.
-- **Enemies.** Each has blows of its own, and from the second region on, a habit you must learn: shells you have to get behind, plates to crack, dodgers, diggers, packs that flank, threads that shield an ally, bones that rise once. The Codex says what each does once you have met it.
+- **Enemies.** Each has its own attacks. From the second region on, each also has a habit to learn: some have shells you must get behind or plates to crack, some dodge or dig, some flank in packs, some shield an ally, and some rise again once. The Codex says what each does once you have met it.
 - **Bosses.** Thirty-six, three to a zone. Each has its own ground and its own way of fighting, and teaches you plans for new things to build. They come back after three days.
-- **Your hero.** Five classes, abilities from six schools, gear in six grades. Experience comes from fights, from places found, from sales you ring up yourself, from fine work at the stations and from card games.
-- **The shop.** Expand it, fit it out (B), hire and train staff, take orders, restore worn cards, host tournaments, publish your own sets, and build the Grand Card Hall.
+- **Your hero.** Five classes, abilities from six schools, gear in six grades. Experience comes from fights, finding places, serving customers yourself, good work at the stations and card games.
+- **The shop.** Expand it, build and decorate (B), hire and train staff, take orders, restore worn cards, host tournaments, publish your own sets, and build the Grand Card Hall.
 
 ## The Ring, the card game
 
@@ -174,6 +174,19 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 **Changes in 0.25.3.** Title picture again. The hero now holds the sword raised straight overhead, with a glint at its point. The right side is cleared: the string lights, flower bed, drying line and poles are gone, the house stands further right, and in front of it is one newly drawn printing press: a wooden frame with two rollers, a crank, four pots of ink in a row on top, and a sheet of six cards coming out of the rollers.
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
+
+**Changes in 1.10.1: Dressing the shop.**
+
+- **Decorations.** Fifty-four new pieces, among them a beast skeleton, a koi pond, a grand piano, a model railway, a prize machine and an antique hand press, and a new set, Monster Museum. Crates, bales, barrels and brooms are gone from the list; an older save gets back everything they cost. The first of a piece counts in full, a second for half, and any more add nothing.
+- **Build screen.** Decor, Outside and Rooms are lists like Stations, with a name, what the piece would add, and whether you can place it. Filter by kind, by set, or by what you can place now. Walls, floors and shop front colors are previewed first and only paid for when you confirm.
+- **Text.** Every line in the game was read again and about 1,750 were rewritten in plain English.
+- **Cards.** Attacks and keywords are tags. Point at one to see what it does. A card won in a match is held up to be read. The Gilded Hand sells spells as cards.
+- **Card matches.** The panel in the middle shows who is acting, on what, and what came of it.
+- **Resources.** Ore stands as one large rock that wears down as you mine it. Crops in fields are scenery, and what grows just outside the North Gate does not grow back.
+- **Work by hand.** Only the middle of the green counts as perfect, and one poor step costs more than it did.
+- **Bosses.** Most rings of shots are replaced by cracks in the ground, falling rocks and aimed attacks. Old Bristleback was repainted, and boss pictures show the whole boss.
+- **People and doors.** Guests at the tavern, the bakery and the arena sit on their seats. You walk under the frame of the staff doorway, the loft stair and the bedrooms.
+- **Smaller things.** Your portrait shows your face. A gold plus on your level shows unspent points. The tip on the left follows a card all the way to its sale. Long gear descriptions stay on the page.
 
 **Changes in 1.10.0: Room to breathe.**
 - **Your shop looks its size.** Six new shop fronts, about twice as wide as before, with a tall glass front, full shelves behind it and an open doorway. From inside, the Guild and the Exchange next door stand at their true size too.
