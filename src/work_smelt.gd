@@ -194,7 +194,7 @@ func tick(dt: float) -> void:
 
 # ---------------------------------------------------------------- the slag
 func _to_skim() -> void:
-	view = "top"; pops.clear(); next_step("Push the slag out over the edge. Go slowly, or the metal splashes.")
+	view = "top"; pops.clear(); next_step("Push the slag out slowly, or the metal splashes.")
 	var n := 6 + mini(batch, 3)
 	for i in n:
 		for tries in 40:
@@ -224,7 +224,7 @@ func _skim_tick(dt: float) -> void:
 			if rng.randf() < dt * 30.0 * minf(over, 2.0):
 				var dir := rel.normalized().rotated(rng.randf_range(-0.6, 0.6)) if rel.length() > 0.1 else Vector2.RIGHT.rotated(rng.randf() * TAU)
 				drops.append([blade, dir * rng.randf_range(60, 150), 0.0]); Sfx.play("water", 0.25)
-		elif fast_t <= 0.0: say("Push the slag out over the edge. Go slowly, or the metal splashes.")
+		elif fast_t <= 0.0: say("Push the slag out slowly, or the metal splashes.")
 	for c in clumps:
 		if float(c.out) >= 0.0: c.out = float(c.out) + dt; continue
 		c.v = (c.v as Vector2) * exp(-dt * 3.5); var d: Vector2 = c.p - C

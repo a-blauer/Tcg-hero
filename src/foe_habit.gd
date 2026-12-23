@@ -19,7 +19,7 @@ const TIP := {"shell": "Its shield blocks attacks from the front. Get behind it,
 	"link": "It is shielding an ally through that thread. Kill it first.", "rise": "Skeletons get back up. Break the bone pile before they do.", "dodge": "It jumps away when you swing. Let it come to you, or attack right after it lands.",
 	"counter": "It is ready to counter your next attack. Wait until it lowers its weapon.", "blaze": "It catches fire when it is hurt. Stay out of the flames it leaves behind."}
 const HINT := {"shell": "Attack it from behind.", "plates": "Heavy attacks break its armor.", "burst": "Explodes when it dies.", "pack": "Tries to get behind you.", "burrow": "Digs, and comes up behind you.", "link": "Shields an ally. Attack it first.",
-	"rise": "Break its bones, or it will get back up.", "dodge": "Jumps away when you swing.", "counter": "Don't attack while it glows.", "blaze": "Catches fire at half health."}
+	"rise": "Break its bones or it rises again.", "dodge": "Jumps away when you swing.", "counter": "Don't attack while it glows.", "blaze": "Catches fire at half health."}
 var c: Creature
 var kind := ""
 var cd := 2.0

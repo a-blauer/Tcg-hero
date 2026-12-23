@@ -58,7 +58,7 @@ func tick(dt: float) -> void:
 			else: pour = 0.0; step = steps.size(); hint = "Three passes done. It goes into the jars."; stepped.emit()
 	elif back >= 0.0:
 		back += dt / 0.35
-		if back >= 1.0: back = -1.0; Sfx.play("clack", 0.3); next_step("Now a smaller gap. Turn the wheel to the new green, then pull the gate.")
+		if back >= 1.0: back = -1.0; Sfx.play("clack", 0.3); next_step("Now a smaller gap. Turn the wheel to the green and pull the gate.")
 	elif pour >= 0.0:
 		pour += dt / 0.7
 		if pour >= 1.0 and ending < 0.0: Sfx.play("pour", 0.5); wrap_up(0.5)

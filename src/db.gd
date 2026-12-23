@@ -729,7 +729,7 @@ const ITEMS := {
 	"silk": ["Silk", "Woven silkweed. Used for steel gear and better machine felts."], "sunweave": ["Sunweave", "Woven sunthread. Used for mithril gear."],
 	"starweave": ["Starweave", "Woven starthread. Used for adamant and starglass gear."],
 	"resin": ["Resin", "From trees in wet zones. Used to glue sleeves and binders."], "flint": ["Flint", "From rocks in dry zones. Used to upgrade weapons."],
-	"salt": ["Salt", "From white salt deposits on the coast and in the desert and tundra. Preserves food."], "coal": ["Coal", "From coal seams, mostly in the Tidelands. Used to smelt steel and better metals. Grinds into 5 black ink."],
+	"salt": ["Salt", "From white salt deposits on the coast and in the desert and tundra. Preserves food."], "coal": ["Coal", "From black coal rocks, mostly in the Tidelands. Used to smelt steel and better metals. Grinds into 5 black ink."],
 	"wood": ["Wood", "Timber from trees. Used in most buildings."], "stone": ["Stone", "Cut from rocks and quarries."], "fiber": ["Fiber", "Grass and reeds. Made into paper, and woven into linen."],
 	"ore": ["Iron Ore", "From rust-streaked rocks in the Greenlands. Smelts into iron, or steel with coal."], "crystal": ["Crystal", "Crystal shards from the Glimmer Highlands. Used in high-grade work."], "berries": ["Berries", "Grind them into 3 magenta ink, or use them in food and potions."],
 	"hide": ["Hide", "From animals in the Greenlands. Tans into leather."], "meat": ["Meat", "Cooked into meals."], "feather": ["Feather", "Light and soft."], "shell": ["Shell", "Hard pieces of shell from crabs and insects."],
@@ -1078,7 +1078,7 @@ const JOURNAL := [
 ]
 
 ## Each goal again in a few words: the one thing to do now. This is the line that stays at the left of the screen.
-const JOURNAL_NOW := ["Take the North Gate out of town. Beat an enemy", "Imbue, print and cut a card in the back room", "Put your card on sale, open the shop and serve a customer", "Play cards at the Gilded Hand on the square",
+const JOURNAL_NOW := ["Take the North Gate out of town. Beat an enemy", "Imbue, print and cut a card in the back room", "Display your card, open the shop and make a sale", "Play cards at the Gilded Hand on the square",
 	"Build a Paper Vat and make paper", "Build an Ink Mill and grind all four inks", "Make five more cards", "Go underground, into a cave or a dungeon", "Hire someone in the shop menu (H)", "Expand the shop from the shop menu (H)", "Put ten of your own cards in your deck (C)",
 	"Beat the boss at the end of a dungeon", "Find three more zones", "Place Study Shelves and pay for a study", "Finish a job for the Heroes' Guild",
 	"Fill your deck and play in a tournament", "Find a Mythic card", "Recover six relics from zone bosses", "Grow the shop into a Factory", "Open the Vault on the Sealed Isle"]

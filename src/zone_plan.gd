@@ -1097,7 +1097,7 @@ static func _ore_beds(w: World, b: String, i: int) -> void:
 		var made := 0; var at_site := 0
 		for tries in 700:
 			if made >= int(wt[1]): break
-			if not sites.is_empty() and at_site >= 40: sites.pop_front(); at_site = 0      # a named place where no bed will lie: the next, or anywhere
+			if not sites.is_empty() and at_site >= 160: sites.pop_front(); at_site = 0      # a named place where no bed will lie: the next, or anywhere
 			var named := not sites.is_empty(); var t: Vector2i
 			if named: at_site += 1; t = (sites[0] as Vector2i) + Vector2i(rng.randi_range(-9, 9), rng.randi_range(-6, 6))      # on the dry ground at the place itself
 			elif not cliffs.is_empty() and tries < 400:                  # at the foot of a cliff, a few tiles out from its face, first
@@ -1110,7 +1110,7 @@ static func _ore_beds(w: World, b: String, i: int) -> void:
 				if Vector2(q - t).length() < 70.0: near = true; break
 			if near and not named: continue
 			## 1.10.1: a bed is one big rock (World.chip_stage), worn down where it stands. Its tile and the ones either side of it lie in one block of the map.
-			if t.x % 16 < 1 or t.x % 16 > 14 or not IslePlan.free_row(w, t, 2): continue
+			if t.x % 16 < 1 or t.x % 16 > 14 or not (IslePlan.free_row(w, t, 2) or (named and at_site > 60 and _on_rim(w, t))): continue
 			if IslePlan._put(w, String(wt[0]) + "_big", t, 3 if named else 0):
 				for dy in [-1, 0]: for o in [-2, -1, 1, 2]: w.beside[(t.y + dy) * World.N + t.x + o] = true      # nothing grows inside it
 				w.beside[(t.y - 1) * World.N + t.x] = true
@@ -1118,6 +1118,13 @@ static func _ore_beds(w: World, b: String, i: int) -> void:
 				w.sites.append({"kind": "seam", "id": String(wt[0]), "tx": t.x, "ty": t.y, "biome": b, "tiles": tiles})
 				made += 1; beds.append(t); w.ore_beds.append({"biome": b, "tx": t.x, "ty": t.y, "id": String(wt[0])})
 				if named: sites.pop_front(); at_site = 0
+static func _on_rim(w: World, t: Vector2i) -> bool:
+	## Room for a salt rock at the rim of a salt pan: dry where it stands, nothing else about it.
+	for dy in range(-1, 2):
+		for dx in range(-2, 3):
+			var q := t + Vector2i(dx, dy); var i := q.y * World.N + q.x
+			if w.placed.has(i) or w.solid_extra.has(i) or (dy == 0 and absi(dx) < 2 and w.plan_wet(q)): return false
+	return true
 static func _by_rock(w: World, t: Vector2i) -> bool:
 	## Whether a cliff or an outcrop stands within a few tiles.
 	for o in [Vector2i(4, 0), Vector2i(-4, 0), Vector2i(0, 4), Vector2i(0, -4), Vector2i(3, 3), Vector2i(-3, 3), Vector2i(3, -3), Vector2i(-3, -3), Vector2i(8, 0), Vector2i(-8, 0), Vector2i(0, 7), Vector2i(0, -7), Vector2i(6, 5), Vector2i(-6, 5), Vector2i(6, -5), Vector2i(-6, -5)]:
