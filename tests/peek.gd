@@ -1143,7 +1143,7 @@ func _ready() -> void:
 			if wh == "st": at9 = wl.zone_stations(z9).map(func(si): return wl.dock_pos(z9, si) + Vector2(0, 10))
 			else:
 				var src9: Array = (wl.gardens.map(func(g): return g.tiles) if wh == "gd" else wl.seams).filter(func(ts): return not ts.is_empty() and wl.biome_at(Vector2(ts[0] % World.N * 16, ts[0] / World.N * 16)) == z9)
-				for q9 in src9.slice(0, 4): var m9 := Vector2.ZERO; for i9 in q9: m9 += Vector2(i9 % World.N * 16 + 8, i9 / World.N * 16 + 8) / q9.size(); if q9.size() > 0: at9.append(m9)
+				for q9 in src9.slice(0, 4): at9.append(q9.reduce(func(m9, i9): return m9 + Vector2(i9 % World.N * 16 + 8, i9 / World.N * 16 + 8) / q9.size(), Vector2.ZERO))
 			for k9 in at9.size():
 				wl.arrive(z9); pl0.position = at9[k9]; pl0.iframes = 99999.0; pl0.visible = wh == "st"; wl._limits(); wl._update_chunks(true); wl.cam.reset_smoothing(); await wait(0.5)
 				for c9 in wl.creatures: if is_instance_valid(c9): c9.queue_free()
