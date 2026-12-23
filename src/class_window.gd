@@ -14,12 +14,12 @@ func _init(h) -> void:
 func _fill() -> void:
 	for c in body.get_children(): c.queue_free()
 	var fresh: bool = int(G.state.player.level) <= 1 and int(G.state.stats.get("kills", 0)) == 0
-	var row := UIKit.hbox(4); row.size_flags_vertical = Control.SIZE_EXPAND_FILL; body.add_child(row)
+	var row := UIKit.hbox(6); row.alignment = BoxContainer.ALIGNMENT_CENTER; row.size_flags_vertical = Control.SIZE_EXPAND_FILL; body.add_child(row)
 	for id in DB.CLASS_ORDER:
 		var c: Dictionary = DB.CLASSES[id]
 		var b := Button.new(); b.theme_type_variation = "Slot"; b.toggle_mode = true; b.set_pressed_no_signal(id == pick); b.focus_mode = Control.FOCUS_NONE; b.custom_minimum_size = Vector2(112, 250); b.name = "Class_" + String(id)
 		b.pressed.connect(func(): pick = String(id); Sfx.play("ui_click", 0.7); _fill()); UIKit.juice(b); row.add_child(b)
-		var v := UIKit.vbox(3); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.position = Vector2(6, 6); v.size = Vector2(100, 238); b.add_child(v)
+		var v := UIKit.vbox(2); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.position = Vector2(6, 6); v.size = Vector2(100, 238); b.add_child(v)
 		var top := UIKit.hbox(4); top.alignment = BoxContainer.ALIGNMENT_CENTER; top.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_child(top)
 		top.add_child(UIKit.big_icon("w_%s_1" % String(c.weapon), 24))
 		var nm := UIKit.label(String(c.name), "Title"); nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; nm.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_child(nm)
