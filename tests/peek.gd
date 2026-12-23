@@ -1132,6 +1132,23 @@ func _ready() -> void:
 		G.settings["net_games"] = [{"code": "7KQ2-M4XR", "n": "Birchwood", "by": "Mia"}, {"code": "9TRB-0ACD", "n": "Foxglove Cards", "by": "Theo"}]; G.save_game()
 		main.show_title(); await wait(0.8); main.title._together(); Net.meet.near["192.168.1.7"] = {"n": "Larkspur", "by": "Sam", "topic": "x", "v": "", "p": 1, "k": 1, "at": Time.get_ticks_msec() + 600000}; await wait(1.4); await shot("net_title")
 		main.title.back_in("7KQ2-M4XR"); await wait(0.6); await shot("net_back"); Net.stop_looking(); DirAccess.copy_absolute(G.save_path(0), G.backup_path(0)); main.title._load_panel(); await wait(0.4); await shot("net_load"); return
+	if only_has("land190"):                                          # 1.9.0: every blimp landing, and gathering patches: --zones=a,b --what=st|gd|sm
+		var hl = main.hud; var wl = hl.world; var pl0 = wl.player; hl.close_window(false); if wl.in_shop(): wl.leave()
+		G.state.time = DB.DAY_LEN * 1.5; hl.root.visible = false; var zs9: Array = DB.ZONE_ORDER; var wh := "st"
+		for a9 in OS.get_cmdline_user_args():
+			if a9.begins_with("--zones="): zs9 = Array(a9.substr(8).split(","))
+			if a9.begins_with("--what="): wh = a9.substr(7)
+		for z9 in zs9:
+			var at9: Array = []
+			if wh == "st": at9 = wl.zone_stations(z9).map(func(si): return wl.dock_pos(z9, si) + Vector2(0, 10))
+			else:
+				var src9: Array = (wl.gardens.map(func(g): return g.tiles) if wh == "gd" else wl.seams).filter(func(ts): return not ts.is_empty() and wl.biome_at(Vector2(ts[0] % World.N * 16, ts[0] / World.N * 16)) == z9)
+				for q9 in src9.slice(0, 4): var m9 := Vector2.ZERO; for i9 in q9: m9 += Vector2(i9 % World.N * 16 + 8, i9 / World.N * 16 + 8) / q9.size(); if q9.size() > 0: at9.append(m9)
+			for k9 in at9.size():
+				wl.arrive(z9); pl0.position = at9[k9]; pl0.iframes = 99999.0; pl0.visible = wh == "st"; wl._limits(); wl._update_chunks(true); wl.cam.reset_smoothing(); await wait(0.5)
+				for c9 in wl.creatures: if is_instance_valid(c9): c9.queue_free()
+				await shot("%s_%s_%d" % [wh, z9, k9])
+		return
 	if only_has("names190"):                                         # 1.9.0: names on the town's map and in the stock
 		var hud_n = main.hud; var wn = hud_n.world; hud_n.close_window(false); var kn := 0
 		for id in DB.ITEM_ORDER: kn += 1; if kn % 3 == 0: G.bag_add(id, 3 + kn % 11)

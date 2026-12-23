@@ -911,7 +911,7 @@ static func lay(w: World) -> void:
 		# zone's own (as it always was), laid here; the other two (more_stations) lie in the zone's west and east, once its water and rock are known.
 		var want0: Vector2i = (Vector2i(int(Z.station[0]), int(Z.station[1]) + w.zone_y0(i)) if Z.has("station") else w.centers[b] + Vector2i(int(World.STATION[i][0]), int(World.STATION[i][1]))) if i > 0 else w.centers[b] + Vector2i(220, 120)
 		var site := w._find_site(want0, 8)
-		w.plan_ell(site, 9.0, 7.0, "land"); w.plan_ell(site, 7.0, 5.0, "path"); w.plan_clear(site, 9, 7)
+		Landing.ground(w, site, b, 0)
 		w.stations[b] = site + Vector2i(-1, -2)
 		if i > 0 and not Z.has("station"): wander(w, heart, Vector2(site) + Vector2(0, 3), 1.15, i * 11 + 3, _camp_of(w, b))
 		w.plan_pois.append({"kind": "station", "si": 0, "tx": site.x, "ty": site.y + 2, "biome": b, "slot": -1, "name": World.station_name(b, 0)})
@@ -954,7 +954,7 @@ static func more_stations(w: World) -> void:
 		RoadNet.fresh.stations[b] = {"sig": sig, "s": sites.map(func(s): return [s.x, s.y])}
 		for si in [1, 2]:
 			var site: Vector2i = sites[si - 1]
-			w.plan_ell(site, 9.0, 7.0, "land"); w.plan_ell(site, 7.0, 5.0, "path"); w.plan_clear(site, 9, 7)
+			Landing.ground(w, site, b, si)
 			w.stations["%s#%d" % [b, si]] = site + Vector2i(-1, -2)
 			w.plan_pois.append({"kind": "station", "si": si, "tx": site.x, "ty": site.y + 2, "biome": b, "slot": -1, "name": World.station_name(b, si)})
 
@@ -1114,12 +1114,13 @@ static func _ore_beds(w: World, b: String, i: int) -> void:
 			if near and not named: continue
 			## 1.7.0: the pieces of a bed run into one another: a seam. The first lies open; breaking it uncovers the next, and so on to the pocket at its end
 			## (World.seam_next). So a bed is one place to stand and work, not five rocks to walk between.
-			var n: int = SEAM.get(String(wt[0]), 6); var tiles: Array = []; var at := t; var step := -1 if rng.randf() < 0.5 else 1
+			var n: int = SEAM.get(String(wt[0]), 6); var tiles: Array = []; var at := t; var way := rng.randf_range(-0.7, 0.7) + (0.0 if rng.randf() < 0.5 else PI); var turn := rng.randf_range(-0.35, 0.35)      # 1.9.0: a vein bends as it goes; it does not run along a ruler
 			for k in 60:
 				if tiles.size() >= n: break
-				var q := at + (Vector2i(0, 0) if tiles.is_empty() else Vector2i(step * (2 if rng.randf() < 0.8 else 1), rng.randi_range(-1, 1)))
-				if IslePlan._put(w, String(wt[0]), q, 3 if named else 0): tiles.append(q.y * World.N + q.x); at = q
-				elif rng.randf() < 0.3: step = -step
+				var q := at + (Vector2i(0, 0) if tiles.is_empty() else Vector2i(roundi(cos(way) * rng.randf_range(1.5, 2.4)), roundi(sin(way) * rng.randf_range(1.0, 1.9))))
+				if tiles.size() > 0 and q == at: way += 0.4; continue
+				if IslePlan._put(w, String(wt[0]), q, 3 if named else 0): tiles.append(q.y * World.N + q.x); at = q; way += turn + rng.randf_range(-0.35, 0.35)
+				else: way += rng.randf_range(-1.1, 1.1)
 			if tiles.size() >= 3:
 				var sid := w.seams.size(); w.seams.append(tiles)
 				for k in tiles.size(): w.seam_of[tiles[k]] = Vector2i(sid, k)

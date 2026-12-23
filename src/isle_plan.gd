@@ -315,10 +315,7 @@ static func _pigments(w: World, b: String, c: Vector2i, rng: RandomNumberGenerat
 				var near: bool = step == 0 and patches < 1 and tries < 50
 				var a := rng.randf() * TAU; var d := rng.randf_range(16.0, 36.0) if near else rng.randf_range(40.0, 300.0); var mid := c + Vector2i(roundi(cos(a) * d), roundi(sin(a) * d * 0.8)); var tiles: Array = []; var spots: Array = []
 				if w.gardens.any(func(g): return Vector2(g.mid - mid).length() < (16.0 if near else 34.0)): continue
-				for dy in range(-3, 4):
-					for dx in range(-3, 4):
-						var q := Vector2i(dx * 2 + posmod(dy, 2), dy * (2 if solid_one else 1)); if Vector2(q.x / 6.0, q.y / (5.0 if solid_one else 2.8)).length() < 1.0: spots.append(q)
-				spots.sort_custom(func(x, y): return Vector2(x).length_squared() < Vector2(y).length_squared())
+				spots = _patch(rng, many + 6, solid_one, id)
 				var room := 0
 				for q in spots.slice(0, many): if w._land(mid + q) and not w.plan_wet(mid + q) and not w.placed.has((mid.y + q.y) * World.N + mid.x + q.x) and not w.kept.has((mid.y + q.y) * World.N + mid.x + q.x) and not w.plan_hit(mid + q, ["road"]): room += 1
 				if room < many * 3 / 4: continue
@@ -330,6 +327,35 @@ static func _pigments(w: World, b: String, c: Vector2i, rng: RandomNumberGenerat
 				var gid := w.gardens.size(); w.gardens.append({"mid": mid, "tiles": tiles, "id": id})
 				for q in tiles: w.garden_of[q] = gid
 				w.sites.append({"kind": "garden", "id": id, "ink": ci, "tx": mid.x, "ty": mid.y, "biome": b, "tiles": tiles})
+
+static func _patch(rng: RandomNumberGenerator, n: int, wide: bool, id: String) -> Array:
+	## 1.9.0: how a patch of one plant grows: not in rows. One of four habits: a clump thick in the middle, two clumps run together, a drift that bends
+	## across the ground, or (what grows from a web of threads under the soil) a ring. Each plant after the first seeds itself a step or two from one
+	## already there, no two stand shoulder to shoulder in a line, and one or two stray off on their own.
+	var out: Array = [Vector2i.ZERO]; var gap := 2 if wide else 1; var habit := rng.randi_range(0, 2)
+	if (id.contains("cap") or id.contains("shroom")) and rng.randf() < 0.7: habit = 3
+	var lean := rng.randf_range(-0.7, 0.7); var second := Vector2(rng.randf_range(4.0, 5.5) * (1.0 if rng.randf() < 0.5 else -1.0), rng.randf_range(-2.0, 2.0)); var bend := rng.randf_range(-0.05, 0.05)
+	if habit == 3: out.clear()
+	var r3 := 3.6 if not wide else 4.6; var a0 := rng.randf() * TAU
+	for tries in 600:
+		if out.size() >= n: break
+		var q := Vector2i.ZERO
+		match habit:
+			3: var a := a0 + rng.randf() * TAU * 0.86; q = Vector2i(roundi(cos(a) * r3 * rng.randf_range(0.9, 1.15)), roundi(sin(a) * r3 * 0.72 * rng.randf_range(0.9, 1.15)))
+			2: var u := rng.randf_range(-7.0, 7.0); q = Vector2i(roundi(u), roundi(u * lean * 0.5 + u * u * bend + rng.randf_range(-1.3, 1.3)))
+			_:
+				var from: Vector2i = out[rng.randi() % out.size()]; var a := rng.randf() * TAU; var d := rng.randf_range(1.2, 2.6) * (1.5 if wide else 1.0); q = from + Vector2i(roundi(cos(a) * d * 1.2), roundi(sin(a) * d))
+				var c := Vector2.ZERO if habit == 0 or tries % 2 == 0 else second
+				if Vector2((q.x - c.x) / (4.6 if habit == 0 else 3.4), (q.y - c.y) / (3.4 if habit == 0 else 2.6)).length() > rng.randf_range(0.75, 1.15) * (1.3 if wide else 1.0): continue
+		var ok := true
+		for o in out:
+			var e := (q - (o as Vector2i)).abs()
+			if e.x + e.y < gap + 1 and not (gap == 1 and e == Vector2i(1, 1)) or (e.y == 0 and e.x < gap + 1) or (e.x == 0 and e.y < gap + 1): ok = false; break
+		if ok: out.append(q)
+	if out.size() > 6:                                               # the strays
+		var a := rng.randf() * TAU
+		for k in 2: out.insert(5 + k, Vector2i(roundi(cos(a + k * 1.9) * rng.randf_range(6.0, 7.5)), roundi(sin(a + k * 1.9) * rng.randf_range(4.0, 5.0))))
+	return out
 
 static func _pick(v, rng: RandomNumberGenerator) -> String:
 	return str(v[rng.randi() % v.size()]) if v is Array else str(v)
@@ -400,6 +426,7 @@ static func _put_at(w: World, id: String, t: Vector2i, mode: int, second := fals
 	if mode != 2 and (not w._land(t) or w.plan_wet(t)):
 		if mode == 1: misses.append([cur, id, t, "water"])
 		return false
+	if mode != 2 and w.pads.has(i): return false                      # 1.9.0: a blimp landing's yard is furnished by hand (Landing)
 	if mode == 4 and w.plan_hit(t, ["road"]): return false            # 1.7.0: from a zone's drawn dressing: anywhere but a road
 	if mode == 0 and (w.cleared.has((t.y / 2) * World.N + t.x / 2) or w.plan_hit(t, ["road"])): return false
 	if mode == 1 and _solid_prop(id):

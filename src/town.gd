@@ -1101,7 +1101,7 @@ func _erase_at(t: Vector2i) -> void:
 			if DB.BUILDINGS[b.type].get("drag", false) and int(b.tx) == t.x and int(b.ty) == t.y: demolish(b); return
 
 func _dock(nm: String, si := 0) -> void:
-	var dt: Vector2i = world.dock_tile(nm, si); _npc_building("blimp_dock", dt)
+	var dt: Vector2i = world.dock_tile(nm, si); _npc_building("blimp_dock_%s_%d" % [nm, si] if DB.batlas.has("blimp_dock_%s_%d" % [nm, si]) else "blimp_dock", dt)      # 1.9.0: each landing its own
 	things.append({"pos": world.dock_pos(nm, si), "r": 30.0, "text": "Board the blimp", "cb": world.hud.open_blimp})
 
 func _npc_building(id: String, t: Vector2i) -> void:

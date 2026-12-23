@@ -65,6 +65,7 @@ var pass_t := 0.0
 var stamps := []
 var plan_stamps := {}           # what was laid by hand, filed by 64-tile square: rivers, roads, lakes, fields (see _file)
 var dressed := {}               # 1.7.0: the zones dressed by hand (ZonePlan.dressing): nothing solid grows in them by chance
+var pads := {}                  # 1.9.0: the tiles of the blimp landings' yards (Landing): only what stands there on purpose does
 var dress_g := {}               # the ground under their fields and woods, by tile
 var flat_img: Image = null
 var flats := {}                 # what lies flat on the ground there (plowed furrows): tile -> prop
@@ -471,7 +472,7 @@ func generate(seed_: int) -> void:
 	# One continent, and the same one for everybody: the land is built by hand, so its shape does not turn on the save's seed. The seed still decides what
 	# chance strews over it: which trees stand where, where the chests are hidden.
 	order = DB.ZONE_ORDER.duplicate(); G.zone_order = order.duplicate()
-	dressed.clear(); dress_g.clear()                                 # the sites below are chosen on the bare land, whether this is the first game opened today or the third
+	dressed.clear(); dress_g.clear(); pads.clear()                                 # the sites below are chosen on the bare land, whether this is the first game opened today or the third
 	pond_off.resize(ALLB.size()); pond_off.fill(0); haunts.clear()
 	for b in ZonePlan.ZONES:
 		if not ZonePlan.ZONES[b].get("ponds", true): pond_off[ALLB.find(b)] = 1
@@ -494,7 +495,7 @@ func generate(seed_: int) -> void:
 	ZonePlan.dress(self, 0)                                         # and the country round each heart, for the zones that have been built out by hand
 	_dry_rings()                                                    # 1.7.0: no river laid since runs over a floor that is fought on
 	ZonePlan.more_stations(self)                                    # 1.5.0: each zone's other two stations, now its water and rock are known
-	RoadNet.lay(self); _lair_floors()                               # 0.88.0: then every road off the main one, to what is worth a road, before anything is set down beside them
+	RoadNet.lay(self); Landing.dress(self); _lair_floors()                               # 0.88.0: then every road off the main one, to what is worth a road, before anything is set down beside them
 	for b in DB.BIOMES: IslePlan.lay(self, b, 1)
 	ZonePlan.dress(self, 1)
 	for ia in IslePlan.arranged:                                      # 1.7.0: a road laid since runs where something stood: the road has it
