@@ -19,7 +19,7 @@ Saves live in Godot's user folder (`%APPDATA%\Godot\app_userdata\TCG Hero` on Wi
 | W A S D | Move |
 | Left mouse | Attack (aim with the mouse; keep clicking to combo) |
 | Right mouse | Weapon special: guard and parry, charge, or volley |
-| Space | Dash (two charges, briefly untouchable) |
+| Space | Tap to dash (two charges, briefly untouchable); hold to run |
 | 1 to 6 | Abilities and items on the bar |
 | E | Use a fixture or a door, talk to someone |
 | F | Work a station by hand |
@@ -47,7 +47,7 @@ Up to eight players in one shop, over the internet or at home. Everyone needs th
 
 ## Your first hour
 
-1. **Out of the North Gate.** Beat an enemy for essence. Red marks on the ground show where a blow will land: dash out, or guard at the last instant to parry. On the way, cut trees, break rocks and pick plants.
+1. **Out of the North Gate.** Beat an enemy for essence. An enemy lights up as it winds up and flashes gold as it strikes: dash away, or guard on the flash to parry. Red ground is about to be hit: step off it. There are trees, rocks and all four ink plants just outside the gate, enough for your first stations.
 2. **Your first card.** Your grandmother left you an old Card Press and a Card Cutter, and paper and ink for the first few cards. Put the essence in Stock, imbue a sheet at the Imbuing Altar, print it, and cut it.
 3. **Your first sale.** Send the card to storage from the Finished Cards bin, display it, flip the sign to OPEN and serve.
 4. **Your first game.** Sit down with an Easy player at the Gilded Hand. The first game is free and is explained as you play. The house lends you plain cards for every empty place in your deck, so you need none of your own.
@@ -174,6 +174,19 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 **Changes in 0.25.3.** Title picture again. The hero now holds the sword raised straight overhead, with a glint at its point. The right side is cleared: the string lights, flower bed, drying line and poles are gone, the house stands further right, and in front of it is one newly drawn printing press: a wooden frame with two rollers, a crank, four pots of ink in a row on top, and a sheet of six cards coming out of the rollers.
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
+
+**Changes in 1.10.0: Room to breathe.**
+- **Your shop looks its size.** Six new shop fronts, about twice as wide as before, with a tall glass front, full shelves behind it and an open doorway. From inside, the Guild and the Exchange next door stand at their true size too.
+- **What you can gather is plain.** Every tree in every zone can now be cut down, and so can ferns, stumps, driftwood and sheaves. Whatever your next swing will take is outlined, with a picture of what it gives.
+- **A gentler start.** Just outside the North Gate there are now a small wood, a stand of rocks and beds of all four ink plants.
+- **Nothing floats.** Every shadow starts under the middle of the thing that throws it, with a dark shade where it touches the ground.
+- **Running instead of mounts.** Hold Space to run; tap it to dash as before. Bridle & Barley is now Stride & Sole, which sells soles that make you run faster. A mount you owned has become the soles of the same rank.
+- **Calmer fights.** A plain blow no longer marks the ground. The enemy itself lights up red as it winds up and flashes gold at the moment to block. Only big moves mark the ground, marks that overlap join into one shape with one outline, and enemies start their blows one after another.
+- **Ninety creatures painted again.** Every wild creature that was still in the older style has been redrawn from every side, in all five of its color looks, to match the newer ones. The art on the cards has not changed.
+- **Townspeople with somewhere to be.** Each has a home and hours of their own. They follow the streets round the buildings, go into shops and come out again, sit on benches, look in windows, stop to talk, and go home at dusk. The children play tag. Customers in your shop find their way round the fixtures.
+- **A better blimp.** The chart is now a page of painted views, one for each station, with a ticket showing where you will land. The flight takes off from where you are, climbs through the clouds and comes down over where you are going. Press any key to skip it.
+- **The title screen** shows the town again: the cards are a small fan in the corner, and grow when you point at them.
+- **Notable finds** are a small note at the top of the screen.
 
 **Changes in 1.9.0: Playing together, and gear with powers.**
 - **Everyone sees everything.** Playing together was gone through from end to end. What one player sees and hears, everyone standing there sees and hears: every swing, dash, ability, blow, burst, warning on the ground, trap, rolling stone, drop, customer, sale, bell and notice, and every part of a boss fight. Enemies and townsfolk walk smoothly on every screen. A blow is judged in the game of the hero it is aimed at, so what you dodge on your screen misses you. Friends' names show what they are busy with.

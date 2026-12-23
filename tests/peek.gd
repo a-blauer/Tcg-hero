@@ -1151,6 +1151,7 @@ func _ready() -> void:
 		return
 	if only_has("harvest200"): await _harvest200(); return
 	if only_has("gate200"): await _gate200(); return
+	if only_has("dock200"): G.state.time = DB.DAY_LEN * (1.0 + 23.0 / 24.0); main.hud.open_blimp(); await wait(0.5); await shot("dock_night"); return
 	if only_has("sky200"): await _sky200(); return
 	if only_has("run200"): await _run200(); return
 	if only_has("size200"): await _shopsize200(); return

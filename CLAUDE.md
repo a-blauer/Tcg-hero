@@ -24,6 +24,16 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 - A parse error makes the harness hang until its timeout: run `dev_tools/parse_check.sh` first.
 - Two Godot instances at once share user:// saves and settings unless each has its own `XDG_DATA_HOME` (tests.py gives each run its own).
 
+## Added in 1.10.0
+- **Wild creatures:** `art_src/art200_kit.py` (shared: poses, fur, horns, `install`), `art200_beasts.py`, `art200_more.py`, `art200_birds.py`, `art200_small.py`; the five color looks of each are in `art200_looks.txt` (main, second and accent ramp, a look each). `python3 art200_beasts.py view|looks [names]` draws to /tmp/v.png; without a word it installs the sheet, its giant, runt and alpha, and the box in `data/creatures.json`. `body` there is the reach, kept apart from the picture's size. The card art is separate and must not change. `--peek --only=wild200`.
+- **Townspeople:** `src/town_life.gd` (homes, hours, errands, an AStarGrid2D over the streets). Places to go are `Town.haunts` with a `kind` (shop, home, window, stall, bench, fountain). `Town._solid` marks the grid stale. `--peek --only=town200` runs a day fast and prints who was held up. Customers in the shop use `shop_path`, as staff do.
+- **Warnings:** `src/telegraphs.gd` draws only moves, all of a tone merged into one shape (`spans_of`, `FxDraw.rim`); a plain blow shows on the enemy (`Creature.rim`). `World.attack_slot` keeps blows apart, `ability_slot` caps moves. `--peek --only=calm200`.
+- **Shadows:** `Atmosphere.stand` reads the ground a picture covers; `shadow` hinges there and adds the contact shade. `--peek --only=float200 --hour=10`.
+- **Shop fronts:** `art_src/art200_fronts.py` (cells `front2_1..6`, `next_guild`, `next_exchange`); the glass and doorway are drawn by `ShopFront.FacadeFront` over the plain bottom 40 rows. `--peek --only=size200 --levels=1,6`.
+- **Gathering:** `src/reach_mark.gd` (the outline on what the next swing takes), `src/gate_common.gd` (the wood, rocks and ink beds by the North Gate). `ZonePlan.dressing`: only props that give nothing are scenery.
+- **Running:** hold the dash key (`Player.running`, `_run_tick`); `G.soles()`, `G.run_pace()`, `DB.SOLES`. There are no mounts.
+- **Blimp:** `art_src/art200_vistas.py` (views, ship), `src/blimp_window.gd`, `src/flight.gd`.
+
 ## Added in 1.9.0
 - **Playing together, the rule: whatever a player can see or hear, everyone there must.** Anything that draws an effect, plays a sound or says something goes out by itself when it is made inside a scope: `Net.air_on(Net.HERO|WORLD|SHOP)` ... `Net.air_off()`. HERO: my own doings. WORLD: only the game that runs the place says it. SHOP: the host. Outside a scope use `Net.show(kind, at, args)`; `NetShow` (`src/net_show.gd`) plays them in the other games and checks every value first (`clean`). Moving things run on `Net.beat`, the shared clock. Each game settles hits on its own hero (`hurt_`, `NetShow.inside`).
 - **Layers:** `src/net_meet.gd` (finding: the code, the message board, STUN, the local network), `src/net_link.gd` (the line: every packet AES-256 and signed, keys of its own for each connection), `src/net.gd` (who may come in: a challenge both ways from the code; then the game). Never send anything before `_got_in`. Never trust a value from another game: check it where it arrives.

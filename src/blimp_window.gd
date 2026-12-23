@@ -7,8 +7,8 @@ extends GameWindow
 var sel := ""
 var sel_si := -1                  # 1.5.0: which of the picked zone's stations to land at
 var here := ""
-const CELL := Vector2(86, 58)
-const STEP := Vector2(91, 73)
+const CELL := Vector2(84, 56)
+const STEP := Vector2(88, 70)
 
 func cover() -> String: return "teal"
 func _init(h) -> void:
@@ -45,10 +45,11 @@ func cell_of(nm: String) -> Vector2:
 	var i := G.isle_order().find(nm); return Vector2(1 + i % 3, 3 - i / 3)
 
 func refresh() -> void:
-	var cols := columns([372, 0]); var left: VBoxContainer = cols[0]; var right: VBoxContainer = cols[1]; left.add_theme_constant_override("separation", 2)
-	if night(): left.add_child(UIKit.note("The dock is shut for the night. %s" % ("Flights leave again at %s." % G.clock_text(DB.DAY_START) if here == "home" else "The only flight is the one home." + (" After midnight it costs %s gold." % Coin.s(int(DB.LATE_FARE))))))
-	var ch := Control.new(); ch.custom_minimum_size = Vector2(366, 292 if not night() else 276); ch.draw.connect(_paint_chart.bind(ch)); left.add_child(ch)
+	var cols := columns([354, 0]); var left: VBoxContainer = cols[0]; var right: VBoxContainer = cols[1]; left.add_theme_constant_override("separation", 2)
+	var ch := Control.new(); ch.custom_minimum_size = Vector2(350, 280); ch.draw.connect(_paint_chart.bind(ch)); left.add_child(ch)
 	for nm in stops(): ch.add_child(_cell(nm))
+	if night():                                                       # in the open sea between home and the Sealed Isle, where the chart has nothing
+		var nl := UIKit.label("The dock is shut for the night. %s" % ("Flights leave again at %s." % G.clock_text(DB.DAY_START) if here == "home" else "The only flight is the one home." + (" After midnight it costs %s gold." % Coin.s(int(DB.LATE_FARE)))), "Warn", true); nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; nl.vertical_alignment = VERTICAL_ALIGNMENT_TOP; nl.custom_minimum_size.x = 80; ch.add_child(nl); nl.set_anchors_preset(Control.PRESET_TOP_LEFT); nl.position = Vector2(1, STEP.y + 14.0); nl.size = Vector2(80, 130)
 	_ticket(right)
 
 func _paint_chart(ch: Control) -> void:
@@ -86,20 +87,20 @@ func _ticket(right: VBoxContainer) -> void:
 	right.add_theme_constant_override("separation", 3)
 	if sel == "": sel = "home"
 	# the view, with the place's name across its foot
-	var pic := Control.new(); pic.custom_minimum_size = Vector2(228, 92); pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; right.add_child(pic); var lock := shut(sel); var nm := sel
+	var pic := Control.new(); pic.custom_minimum_size = Vector2(216, 78); pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; right.add_child(pic); var lock := shut(sel); var nm := sel
 	pic.draw.connect(func():
 		var w := pic.size.x; var tx := DB.t("ui/vista/" + nm); var src := Vector2(600 - w / 2.0, 176)
-		pic.draw_rect(Rect2(0, 0, w, 92), UIKit.NIGHT)
-		for k in 4: pic.draw_texture_rect_region(tx, Rect2(1, 1, w - 2, 90), Rect2(src.x, src.y + k * 360 - (8 if nm in ["home", "volcanic"] else 0), w - 2, 90), Color(0.5, 0.5, 0.6) if lock else Color.WHITE)
-		pic.draw_rect(Rect2(1, 66, w - 2, 25), Color(UIKit.NIGHT, 0.74)))
-	var tl := UIKit.label(title_of(sel), "LightTitle"); tl.position = Vector2(7, 66); tl.size = Vector2(214, 24); pic.add_child(tl)
+		pic.draw_rect(Rect2(0, 0, w, 78), UIKit.NIGHT)
+		for k in 4: pic.draw_texture_rect_region(tx, Rect2(1, 1, w - 2, 76), Rect2(src.x, src.y + k * 360 - (8 if nm in ["home", "volcanic"] else 0) + 8, w - 2, 76), Color(0.5, 0.5, 0.6) if lock else Color.WHITE)
+		pic.draw_rect(Rect2(1, 52, w - 2, 25), Color(UIKit.NIGHT, 0.74)))
+	var tl := UIKit.label(title_of(sel), "LightTitle"); tl.position = Vector2(7, 52); tl.size = Vector2(214, 24); pic.add_child(tl)
 	if DB.BIOMES.has(sel):
-		var lv := UIKit.label("Level %d" % G.rec_level(G.level_of(sel)), {"Green": "LightGood", "Gold": "LightWarn", "Red": "LightBad"}[_danger_kind(sel)]); lv.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; lv.anchor_right = 1.0; lv.offset_left = 100; lv.offset_right = -7; lv.position.y = 70; pic.add_child(lv)
+		var lv := UIKit.label("Level %d" % G.rec_level(G.level_of(sel)), {"Green": "LightGood", "Gold": "LightWarn", "Red": "LightBad"}[_danger_kind(sel)]); lv.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; lv.anchor_right = 1.0; lv.offset_left = 100; lv.offset_right = -7; lv.offset_top = 56; lv.offset_bottom = 74; pic.add_child(lv)
 	var why := ""
 	if sel == "home": why = "Home. %s is on the square." % G.state.town_name
 	elif sel == "vault": why = "A door with four slots, one per region relic. You have %d of 4." % G.gate_relics()
 	else: why = String(DB.BIOME[sel].blurb) + (" Much too strong for you yet." if int(G.state.player.level) < G.rec_level(G.level_of(sel)) - 3 else "")
-	var wl := UIKit.label(why, "Soft", true); wl.custom_minimum_size.x = 226; right.add_child(wl)
+	var wl := UIKit.label(why, "Soft", true); wl.custom_minimum_size.x = 214; right.add_child(wl)
 	if DB.BIOMES.has(sel): right.add_child(_zone_map())
 	else: right.add_child(UIKit.spacer(0, 2))
 	var gap := Control.new(); gap.size_flags_vertical = Control.SIZE_EXPAND_FILL; gap.mouse_filter = Control.MOUSE_FILTER_IGNORE; right.add_child(gap)
@@ -139,5 +140,5 @@ func _zone_map() -> Control:
 				pin.draw_circle(Vector2(9, 9), q + 1.5, UIKit.NIGHT); pin.draw_circle(Vector2(9, 9), q, c); pin.draw_string(DB.fonts["Jersey10-Regular"], Vector2(0, 13), str(si + 1) if ok else "?", HORIZONTAL_ALIGNMENT_CENTER, 18, 11, UIKit.NIGHT))
 		var sb := UIKit.button(("%d  %s" % [si + 1, String(World.STATION_WORDS[si])]) if ok else "?", func(): sel_si = si; rebuild(), "Pill"); sb.toggle_mode = true; sb.set_pressed_no_signal(ok and si == sel_si); sb.disabled = not ok; sb.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		sb.tooltip_text = World.station_name(nm, si) if ok else "Not found yet. Walk up to it once and the blimp flies there."; names.add_child(sb)
-	var pr := G.set_progress(sel); names.add_child(UIKit.label("Cards %d of %d" % [int(pr[0]), int(pr[1])], "Caption"))
+	names.add_child(UIKit.label("Goals %d of %d" % [G.route_done(sel), G.route_steps(sel).size()], "Caption")); var pr := G.set_progress(sel); names.add_child(UIKit.label("Cards %d of %d" % [int(pr[0]), int(pr[1])], "Caption"))
 	return row

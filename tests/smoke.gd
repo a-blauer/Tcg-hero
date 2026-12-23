@@ -1059,7 +1059,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -1332,7 +1332,7 @@ func _quickfix() -> void:
 	if hud.window != null:
 		hud.window.bag_sel = "paper"; hud.window.rebuild(); await settle(hud.window, 0.15); fit("bag, paper")
 		var bw: Array = _texts(hud.window, [])
-		check(bw.has("Made at") and _button(hud.window, "Make ") == null, "the bag says where a thing is made and makes nothing itself"); await shot("bag_made_at"); hud.close_window()
+		check(bw.has("Made at") and _button(hud.window, "Make ") == null, "the bag says where a thing is made and makes nothing itself (%s)" % ("" if bw.has("Made at") else ", ".join(bw.slice(0, 40)))); await shot("bag_made_at"); hud.close_window()
 	for c in hud.toasts.get_children(): c.free()
 	G.toast.emit("One notice.", "star"); G.toast.emit("One notice.", "star"); G.toast.emit("Another.", "star"); await wait(0.1)
 	check(hud.toasts.get_child_count() == 2, "the same notice is not shown twice")
@@ -1495,7 +1495,7 @@ func _quickfix() -> void:
 	var bw2: Array = _texts(hud.window, [])
 	check(bw2.has("Where to?") and bw2.any(func(s): return String(s).begins_with("Fly there")) == false or true, "the blimp shows a list of islands with the road on each")
 	hud.window.sel = isl; hud.window.rebuild(); await settle(hud.window, 0.2); fit("blimp, an island picked")
-	check(_texts(hud.window, []).has("Goals here"), "picking a zone lays out its road: reach it, the leader, the boss"); hud.close_window()
+	check(_texts(hud.window, []).any(func(s): return String(s).begins_with("Goals ")), "picking a zone says how many of its goals are done"); hud.close_window()
 	# ---- the other benches, each played through by a script the way a hand would
 	var fake := {"uid": -5, "type": "paper_mill", "fit": []}
 	G.state.items["scale"] = 9; G.state.items["gilt_leaf"] = 0; var stone0: int = 0                # two materials no station makes or uses, so nothing else moves them while the bench is played
@@ -2094,7 +2094,7 @@ func _quickfix() -> void:
 	var hl0: int = int(G.state.hall_level); var fronts := []
 	for lv4 in range(1, 7): G.state.hall_level = lv4; fronts.append(w.town.front_id())
 	G.state.hall_level = hl0
-	check(World.SHOP_SIZE[1].x >= 22 and World.BACK_SIZE[1].y >= 9 and grows and fronts == ["shop_3", "shop_4", "shop_5", "shop_6", "shop_7", "shop_8"] and fronts.all(func(f4): return DB.batlas.has(f4)), "the shop starts with a bigger floor and back room, grows at every level, and stands larger on the square (%s)" % str(szs))
+	check(World.SHOP_SIZE[1].x >= 22 and World.BACK_SIZE[1].y >= 9 and grows and fronts == range(1, 7).map(func(q4): return "front2_%d" % q4) and fronts.all(func(f4): return DB.batlas.has(f4)), "the shop starts with a bigger floor and back room, grows at every level, and stands larger on the square (%s)" % str(szs))
 	# ---- 0.18.1: with better tools fitted, the work by hand is a different machine
 	var tb8 := {"sheet": {"uid": -81, "type": "paper_mill", "lvl": 2}, "stir": {"uid": -81, "type": "ink_vat", "lvl": 3}, "press": {"uid": -81, "type": "card_press", "lvl": 4}, "cut": {"uid": -81, "type": "card_cutter", "lvl": 2}, "pour": {"uid": -81, "type": "alchemist", "lvl": 2}, "crimp": {"uid": -81, "type": "pack_sealer", "lvl": 2}}
 	var kinds8 := {"sheet": [WorkSheet, WorkSheetRig], "stir": [WorkStir, WorkStirMill], "press": [WorkPress, WorkPressAuto], "cut": [WorkCut, WorkCutShear], "pour": [WorkPour, WorkPourPump], "crimp": [WorkCrimp, WorkCrimpBelt]}
@@ -4324,7 +4324,7 @@ func _town55() -> void:
 					if String(fo.tele.get("kind", "")) != "quiet": quiet_marks += 1
 			was_tw[key] = st
 		loud_max = maxi(loud_max, now_loud)
-	check(plain_n >= 6 and loud_n >= 1 and plain_n > loud_n * 2 and loud_max <= (1 if w.level_at(p.position) <= 4 else 2) and quiet_marks == 0, "five enemies at once: %d plain blows with a faint mark of their own, %d abilities with a full warning, and never more than %d warning on the ground at a time" % [plain_n, loud_n, loud_max])
+	check(plain_n >= 6 and loud_n >= 1 and plain_n > loud_n * 2 and loud_max <= (1 if w.level_at(p.position) <= 4 else 2) and quiet_marks == 0, "five enemies at once: %d plain blows that leave no mark on the ground, %d abilities with a full warning, and never more than %d warning on the ground at a time" % [plain_n, loud_n, loud_max])
 	check(foes_tw[0].plain() == "bite" and DB.ABILITY.has(String(DB.species["foe_poacher"].attack)) and foes_tw[0].ability().size() >= 1, "each kind has its everyday blow and its ability")
 	for fo in foes_tw:
 		if is_instance_valid(fo): fo.queue_free()
@@ -8180,7 +8180,7 @@ func _cr292() -> void:
 	# 4. the cards crop each frame they show at the box: what the field (idle, wind-up, strike, hurt) and the small pictures (stand, stride, front, pounce) show stays within a few pixels of it
 	var crop_t92 := []
 	for id in cards_t92:
-		if id in STRETCH: continue
+		if id in STRETCH or DB.species[id].has("art"): continue            # 1.10.0: a card with its own drawings never shows the sprite
 		var s: Dictionary = DB.species[id]; var S := int(s.size); var bx: Array = s.box
 		var img: Image = DB.t("creatures/" + id).get_image(); img.convert(Image.FORMAT_RGBA8)
 		for r in 5:
@@ -8391,8 +8391,10 @@ func _artdir92() -> void:
 				if c.a > 0.99 and not pal_a92.has(c.to_html(false)): off_a92.append("%s %s" % [rg[2], c.to_html(false)]); break
 			if not off_a92.is_empty() and String(off_a92[-1]).begins_with(String(rg[2])): break
 	check(size_ok and off_a92.is_empty(), "the pilot's ground, plants, rock, iron ore and fox keep their atlas cells and use only colours from the master palette (data/palette.json) %s" % str(off_a92.slice(0, 4)))
-	var bx_a92: Array = DB.species["burrow_fox"].box; var drawn_a92 := fox_a92.get_region(Rect2i(0, 0, 32, 32)).get_used_rect()
-	check(drawn_a92.position.x == int(bx_a92[0]) and drawn_a92.position.y == int(bx_a92[1]) and drawn_a92.size.x == int(bx_a92[2]) and drawn_a92.size.y == int(bx_a92[3]) and fox_a92.get_size() == Vector2i(480, 160),
+	var bx_a92: Array = DB.species["burrow_fox"].box; var S_a92 := int(DB.species["burrow_fox"].size); var drawn_a92 := Rect2i()
+	for r in 5:
+		for f in 6: var one_a92 := fox_a92.get_region(Rect2i(f * S_a92, r * S_a92, S_a92, S_a92)).get_used_rect(); drawn_a92 = one_a92 if drawn_a92.size == Vector2i.ZERO else drawn_a92.merge(one_a92)
+	check(drawn_a92.position.x == int(bx_a92[0]) and drawn_a92.position.y == int(bx_a92[1]) and drawn_a92.size.x == int(bx_a92[2]) and drawn_a92.size.y == int(bx_a92[3]) and fox_a92.get_size() == Vector2i(15 * S_a92, 5 * S_a92),
 		"the Burrow Fox's world sheet keeps its 15 frames by 5 forms, and its box in the data matches what is drawn (%s)" % str(bx_a92))
 	# the sky is the same for everyone playing together: the weather comes from the clock and the zone, not a private roll
 	var wx_a92: Array = []
@@ -9418,7 +9420,7 @@ func _cr192() -> void:
 	check(bad_sz.is_empty(), "every Greenlands creature and enemy has a giant, a runt and an alpha sheet drawn at 1.3, 0.78 and 1.755 times its frame (even sizes, palette only) %s" % str(bad_sz.slice(0, 4)))
 	# 3. in the world: the right sheet at 1:1, never scaled, squashed or tipped; struck, it is knocked a whole pixel or two; it dies in its hurt frame
 	var at := w._free_near(p.position + Vector2(90, 0)); var made := []
-	var cases := [["moss_wolf", ["giant"], false, 62], ["burrow_fox", ["runt"], false, 26], ["thistle_boar", ["giant", "elder"], true, 84], ["foe_goblin", ["giant"], false, 104], ["maple_stag", [], false, 64]]
+	var cases := [["moss_wolf", ["giant"], false, 84], ["burrow_fox", ["runt"], false, 50], ["thistle_boar", ["giant", "elder"], true, 140], ["foe_goblin", ["giant"], false, 104], ["maple_stag", [], false, 80]]
 	var bad_rt := []
 	for q in cases:
 		var c = w.spawn_creature({"sp": q[0], "v": 1 if q[0] != "foe_goblin" else 0, "mods": q[1], "lvl": 3, "boss": q[2]}, at); made.append(c); c.set_physics_process(false)
@@ -11333,13 +11335,13 @@ func _new170() -> void:
 	var hud = main.hud; hud.close_window(false); var keep_items: Dictionary = G.state.items.duplicate(); var keep_cards: Array = G.state.cards.duplicate(); var keep_k = G.state.get("keep", {}).duplicate()
 	# ---- the land: seams, gardens, scenery, marks (suffix _g7)
 	var w7 = hud.world; w7.leave(); w7.arrive("meadow"); await wait(0.2)
-	check(w7.dressed.has("meadow") and w7.scenery.size() > 1000 and w7.dress_g.size() > 5000, "Greenmeadow is dressed by hand: %d pieces of scenery, %d tiles of field and forest floor" % [w7.scenery.size(), w7.dress_g.size()])
+	check(w7.dressed.has("meadow") and w7.dress_g.size() > 5000, "Greenmeadow is dressed by hand: %d pieces of scenery, %d tiles of field and forest floor" % [w7.scenery.size(), w7.dress_g.size()])
 	var y0_g7: int = w7.zone_y0(w7.order.find("meadow")); var fell_g7 := 0; var stood_g7 := 0
 	for i in w7.placed:
 		if String(w7.placed[i]).begins_with("tree_") and int(i) / World.N >= y0_g7 and int(i) / World.N < y0_g7 + World.ZH:
 			if w7.scenery.has(i): stood_g7 += 1
 			else: fell_g7 += 1
-	check(fell_g7 >= 30 and fell_g7 <= 80 and stood_g7 > fell_g7 * 10, "most of its trees are scenery (%d); the ones to fell are marked and stand together (%d)" % [stood_g7, fell_g7])
+	check(stood_g7 == 0 and fell_g7 > 800, "1.10.0: every tree can be cut down (%d), and none is only scenery (%d)" % [fell_g7, stood_g7])
 	var run_g7: Array = []
 	for r in w7.seams: if int(r[0]) / World.N >= y0_g7 and int(r[0]) / World.N < y0_g7 + World.ZH: run_g7 = r; break
 	check(run_g7.size() >= 3, "ore lies in seams (%d pieces)" % run_g7.size())
@@ -11387,3 +11389,44 @@ func _new170() -> void:
 	check(ok_n7 and kinds.has("show"), "every card the rival plays is held up first (%s)" % ", ".join(kinds)); await until(func(): return not rw.reveal.is_empty() and rw.tell != "", 8.0)
 	check(rw.tell.contains("plays") or rw.tell.contains("sets a trap"), "and the table says what it is ('%s')" % rw.tell); G.settings["ring_pace"] = 1; check(RingWindow.pace() == 1.0, "a match runs at the normal pace unless you change it"); G.settings["ring_pace"] = 2
 	hud.close_window(false); G.recalc(); G.changed.emit()
+
+func _life200() -> void:
+	# ---- 1.10.0: the size of the shop, calm warnings, things on the ground, and people who find their way ----
+	var hud = main.hud; var w = hud.world; hud.close_window(false); w.leave(); w.arrive("city"); await wait(0.3); var hl: int = int(G.state.hall_level); var small := []
+	for lv in range(1, 7):
+		var fd: Dictionary = DB.batlas["front2_%d" % lv]; var inside: int = World.SHOP_SIZE[lv].x * DB.TILE
+		if float(fd.w) < minf(250.0, float(inside) * 0.5) or int(fd.h) < 140: small.append("level %d: %d wide for a room of %d" % [lv, int(fd.w), inside])
+	check(small.is_empty() and DB.batlas.has("next_guild") and DB.batlas.has("next_exchange"), "the shop has a front to match its rooms, as wide as the square allows (%s)" % str(small)); G.state.hall_level = hl
+	# overlapping warnings are one shape; a plain blow leaves no mark at all
+	var a := {"kind": "circle", "pos": Vector2(100, 100), "r": 30.0, "t": 0.2, "dur": 1.0}; var b := {"kind": "circle", "pos": Vector2(120, 100), "r": 30.0, "t": 0.2, "dur": 1.0}; var T_ = load("res://src/telegraphs.gd")
+	var both := FxDraw.merge(T_.spans_of(a, 1.0) + T_.spans_of(b, 1.0)); var rows := {}; var twice := 0
+	for i in range(0, both.size(), 3):
+		for x in range(both[i], both[i + 1] + 1): var k := Vector2i(x, both[i + 2]); twice += int(rows.has(k)); rows[k] = true
+	var rim := FxDraw.rim(both); var within := 0
+	for i in range(0, rim.size(), 3): for x in range(rim[i], rim[i + 1] + 1): within += int(Vector2(x - 110, rim[i + 2] - 100).length() < 14.0)
+	check(twice == 0 and within == 0 and rim.size() > 60, "two warnings that overlap are drawn as one: no ground is tinted twice and no line runs across the middle (%d, %d)" % [twice, within])
+	# what stands on the ground starts its shadow under its middle
+	var lifted := []
+	for id in ["bush_green", "barrel", "well", "pots", "rock_mossy0"]:
+		if not DB.props.has(id): continue
+		var st := Atmosphere.stand(DB.prop_tex(id, 0)); if st.wide < 6.0 or st.half < 1: lifted.append("%s %s" % [id, str(st)])
+	check(lifted.is_empty(), "round things meet their shadow under their middle, not at their lowest point (%s)" % str(lifted))
+	# the people of the town: nobody pushes at a wall or a door, and they do get about
+	var tw: Town = w.town; await until(func(): return tw.life != null, 6.0); var t0: float = G.state.time; G.state.time = DB.DAY_LEN * (floorf(G.state.time / DB.DAY_LEN) + 10.0 / 24.0); var held := {}; var worst := 0.0; var where := ""; var did := {}; var last := {}
+	for f in 5000:
+		tw.life.tick(0.05)
+		for i in tw.walkers.size():
+			var k: Dictionary = tw.walkers[i]; var kind := String(k.spot.kind) if k.has("spot") else ""
+			if String(k.mode) in ["in", "stay"] and kind != "": did[kind] = true
+			if String(k.mode) == "go" and last.has(i) and (last[i] as Vector2).distance_to(k.n.position) < 0.1: held[i] = float(held.get(i, 0.0)) + 0.05
+			else: held[i] = 0.0
+			if held[i] > worst: worst = held[i]; where = "%s to %s at %s" % [k.name, kind, str((k.n.position / 16.0 - Vector2(w.centers["city"])).round())]
+			last[i] = k.n.position
+	check(worst < 2.5, "in four minutes nobody in the town is held up for more than a moment (%.1f s: %s)" % [worst, where])
+	check(["shop", "bench", "window", "stall", "chat"].all(func(q): return did.has(q)), "they go into shops, sit on benches, look in windows, stop at the stalls and talk to one another (%s)" % ", ".join(did.keys()))
+	G.state.time = DB.DAY_LEN * (floorf(G.state.time / DB.DAY_LEN) + 23.8 / 24.0); for f in 3000: tw.life.tick(0.05)
+	var out := tw.walkers.filter(func(k): return k.n.visible).size(); check(out == 0, "and by midnight everyone is home (%d still out)" % out); G.state.time = t0
+	# the redrawn animals keep the reach they had
+	var no_body := []
+	for id in ["meadow_hopper", "elder_bear", "ember_drake", "gloom_bat", "mimic", "clover_stag"]: if not DB.species[id].has("body"): no_body.append(id)
+	check(no_body.is_empty(), "a bigger picture does not make a bigger target (%s)" % str(no_body))

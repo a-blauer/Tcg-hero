@@ -15,7 +15,7 @@ def ramp(spec):
 SCALE = [1.0]      # a giant, a runt and an alpha are drawn at their own size: every solid is worked out again for it, nothing is stretched
 PALL = np.array([rgb(c) for v in RAMPS.values() for c in v], int)
 def pal_near(c): return tuple(int(v) for v in PALL[np.argmin(((PALL - np.array(c)) ** 2).sum(1))])
-def even(v): return 2 * int(round(v / 2))
+def even(v): r = int(math.floor(v + .5)); return r + r % 2      # (as the game's own checks work a sized frame out)
 L = np.array([-.52, -.68, .52]); L /= np.linalg.norm(L)
 
 
