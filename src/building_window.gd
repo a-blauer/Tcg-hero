@@ -200,30 +200,27 @@ func _counter(r: VBoxContainer) -> void:
 	r.add_child(UIKit.note("Restocked every morning. %s" % ("You can brew your own at an Alchemy Bench in your back room." if shop == "apoth" else "You can cook your own at a Staff Kitchen in your back room.")))
 
 var tav_tab := "Cards for sale"      # 0.88.0: the bar sells cards only; the regulars are at the tables
+var card_sel := ""                   # 1.10.1: the card on the bar you are looking at
 func _spell_shop(r: VBoxContainer) -> void:
-	## Spell and utility cards, cheapest first: what each does, how many you own, and what one more costs.
-	r.add_child(UIKit.note("Ten cards a day, with new ones every morning."))
-	var list := UIKit.vbox(2)
-	for id in G.tavern_spells():
-		var sd: Dictionary = Ring.SPELLS[id]; var row := UIKit.hbox(4); var price: int = G.spell_price(id)
-		var ic := TextureRect.new(); ic.texture = DB.icon(String(Ring.SPELL_ICON[id])); ic.custom_minimum_size = Vector2(16, 16); ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; row.add_child(ic)
-		var col := UIKit.vbox(0); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(col)
-		var hd := UIKit.hbox(6); col.add_child(hd); var nm := UIKit.label("%s  (%d spirit)" % [String(sd.name), int(sd.cost)]); nm.add_theme_color_override("font_color", SpellFace.col_of(id).darkened(0.25)); hd.add_child(nm)
-		hd.add_child(UIKit.label("%s %s" % [String(DB.RARITY[Ring.rarity_of(id)]), SpellFace.kind_words(id).to_lower()], "Caption"))
-		hd.add_child(UIKit.label("you own %d" % G.spell_count(id), "Caption"))
-		col.add_child(UIKit.note(String(sd.text)))
-		row.add_child(UIKit.cost_row({"gold": price}, true))
-		var bb := UIKit.button("Buy", func():
-			if G.buy_spell(id): Sfx.play("reward", 0.5)
-			else: Sfx.play("error"), "GoldButton")
-		bb.disabled = not G.can_pay({"gold": price}); bb.custom_minimum_size.x = 46; bb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; bb.tooltip_text = ("You need %s gold." % Coin.s(price)) if bb.disabled else "Buy one %s." % String(sd.name); row.add_child(bb)
-		list.add_child(row)
-	r.add_child(UIKit.fill(UIKit.scroll(list, Vector2(300, 190))))
+	## 1.10.1: today's ten cards laid out as cards, each with its price on a tag under it, and the one you point out at full size beside them.
+	var ids: Array = G.tavern_spells()
+	if not ids.has(card_sel): card_sel = String(ids[0])
+	var h := UIKit.hbox(1); r.add_child(h); var g := GridContainer.new(); g.columns = 3; g.add_theme_constant_override("h_separation", -4); g.add_theme_constant_override("v_separation", 2)
+	for id in ids:
+		var sid := String(id); var price: int = G.spell_price(sid); var v := UIKit.vbox(-2); var sl := CardSlot.new().setup_spell(sid, 1); sl.selected = sid == card_sel; sl.name = "Sale_" + sid
+		sl.pressed.connect(func(): card_sel = sid; Sfx.play("ui_click", 0.6); rebuild()); v.add_child(sl)
+		var tag := UIKit.hbox(1); tag.alignment = BoxContainer.ALIGNMENT_CENTER; tag.add_child(UIKit.icon_rect("gold")); var pl := UIKit.label(Coin.s(price), "Strong" if G.can_pay({"gold": price}) else "Warn"); tag.add_child(pl); v.add_child(tag); g.add_child(v)
+	h.add_child(UIKit.scroll(g, Vector2(290, 262)))
+	var side := UIKit.vbox(3); side.custom_minimum_size.x = 136; h.add_child(side); var face := SpellFace.new(); face.show_spell(card_sel); side.add_child(face); face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var own: int = G.spell_count(card_sel); var ol := UIKit.label("You do not own this card yet." if own == 0 else "You own %d." % own, "Green" if own == 0 else "Soft"); ol.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; ol.add_theme_font_size_override("font_size", 13); side.add_child(ol)
+	var cost: int = G.spell_price(card_sel); var short: int = cost - int(G.funds())
+	var bb := UIKit.button("Buy for %s gold" % Coin.s(cost) if short <= 0 else "You need %s more gold" % Coin.s(short), func(): Sfx.play("reward" if G.buy_spell(card_sel) else "error", 0.5), "GoldButton"); bb.name = "BuyCard"
+	bb.disabled = short > 0; bb.tooltip_text = "Buy one %s." % String(Ring.SPELLS[card_sel].name); side.add_child(bb)
 
 func _regulars(r: VBoxContainer, left: VBoxContainer) -> void:
 	## The bar: cards for the Ring over the counter, and a round of drinks for anyone who knows where things are hidden. 0.88.0: the games
 	## themselves are at the tables: walk up to whoever is sitting there.
-	r.add_child(UIKit.section("Cards for sale")); _spell_shop(r)
+	r.add_child(UIKit.section("Cards for sale", UIKit.label("Ten new cards every morning", "Soft"))); _spell_shop(r)
 	var cost := 30 + 10 * int(G.state.hall_level)
 	left.add_child(UIKit.section("Gossip"))
 	var bb := UIKit.button("Buy a round: %s" % Coin.s(cost), func(): if G.pay({"gold": cost}): rumour = G.rumour(hud.world); Sfx.play("coin"); rebuild(), "Small"); bb.disabled = G.funds() < Coin.q(cost); bb.tooltip_text = "Travelers will tell you where to find caves, ruins and dens."; left.add_child(bb)

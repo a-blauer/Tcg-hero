@@ -1166,6 +1166,7 @@ func _ready() -> void:
 	if only_has("hud211"): await _hud211(); return
 	if only_has("beat211"): await _beat211(); return
 	if only_has("prize211"): await _prize211(); return
+	if only_has("bar211"): await _bar211(); return
 	if only_has("face210"): await _face210(); return
 	if only_has("size190"): await _size190(); return                 # 1.9.0: the interface larger than normal
 	if only_has("names190"):                                         # 1.9.0: names on the town's map and in the stock
@@ -7269,3 +7270,11 @@ func _prize211() -> void:
 	var hud = main.hud; hud.close_window(false); var rw := RingWindow.new(hud, TradeWindow.town_match("meadow")); hud.open(rw); await wait(1.6); rw.queue.clear(); rw.s.hp[1] = 0; rw.s.hp[0] = 9; rw._finish(); await wait(0.45); await shot("prize_0"); await wait(1.2); await shot("prize_1")
 	for k in rw.get_children(): if k is PrizeCard: k.b.pressed.emit()
 	await wait(0.5); await shot("prize_2"); hud.close_window(false)
+func _bar211() -> void:
+	## The Gilded Hand: the cards over the bar, and who sits where.
+	var hud = main.hud; var w = hud.world; hud.close_window(false); G.state.gold = 5000; G.state.time = DB.DAY_LEN * 1.62; hud.open_shop("tavern"); await wait(0.6); await shot("bar_0")
+	if "card_sel" in hud.window: hud.window.card_sel = G.tavern_spells()[3]; hud.window.rebuild(); await wait(0.4); await shot("bar_1")
+	hud.close_window(false); await wait(0.3); if w.in_shop(): w.leave(); await wait(0.5)
+	w.enter_house("tavern", w.player.position); await wait(1.2); w.player.position += Vector2(0, -60); await wait(0.6); await shot("bar_room"); hud.visible = false; await wait(0.2); await shot("bar_room2")
+	for id in ["arena", "bakery", "guild"]: w.leave(); await wait(0.3); w.enter_house(id, w.player.position); await wait(1.0); await shot("room_" + id)
+	hud.visible = true

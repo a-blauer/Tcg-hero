@@ -828,8 +828,8 @@ const HOUSE_DRESS := {
 		["i", "in_mannequin", 16, 3], ["i", "in_mannequin_b", 18, 3], ["i", "in_sewing", 3, 6], ["i", "in_armchair", 14, 7], ["i", "in_armchair", 16, 7], ["i", "in_plant", 0, 9], ["i", "in_plant", 19, 9]],
 	"exchange": [["r", "rug_blue", 9, 5], ["i", "in_packs", 1, 0], ["i", "in_packs", 19, 0], ["i", "in_cardcase", 1, 3], ["i", "in_cardcase", 18, 3], ["i", "in_rope", 8, 4], ["i", "in_rope", 13, 4],
 		["i", "in_pedestal", 6, 5], ["i", "in_pedestal", 15, 5], ["i", "in_cardcase", 1, 6], ["i", "in_cardcase", 18, 6], ["i", "in_armchair", 5, 8], ["i", "in_armchair", 16, 8], ["i", "in_plant", 0, 9], ["i", "in_plant", 21, 9]],
-	"tavern": [["r", "rug_hide", 1, 1], ["i", "in_kegs", 18, 0], ["i", "in_kegs", 21, 0], ["i", "in_stool", 9, 3], ["i", "in_stool", 14, 3], ["i", "in_table_tavern", 2, 4], ["i", "in_table_tavern", 16, 4],
-		["i", "in_table_tavern", 6, 7], ["i", "in_table_tavern", 19, 7], ["i", "in_table_tavern", 2, 9], ["i", "in_bench", 17, 10], ["p", "barrel", 23, 3], ["i", "in_plant", 0, 11], ["i", "in_plant", 23, 11]],
+	"tavern": [["r", "rug_hide", 1, 1], ["i", "in_kegs", 18, 0], ["i", "in_kegs", 21, 0], ["i", "in_stool", 9, 3], ["i", "in_stool", 14, 3], ["i", "in_playtable", 1, 4], ["i", "in_playtable", 16, 4],
+		["i", "in_playtable", 6, 7], ["i", "in_playtable", 19, 7], ["i", "in_playtable", 1, 9], ["i", "in_bench", 17, 10], ["p", "barrel", 23, 3], ["i", "in_plant", 0, 11], ["i", "in_plant", 23, 11]],
 	"guild": [["r", "rug_red", 9, 6], ["i", "in_chest", 1, 0], ["i", "in_chest", 2, 0], ["i", "in_banner", 7, 0], ["i", "in_banner", 14, 0], ["i", "in_weapons", 16, 0], ["i", "in_armor", 19, 0], ["i", "in_armor", 20, 0],
 		["i", "in_table_map", 2, 5], ["i", "in_trophy", 17, 5], ["i", "in_dummy", 19, 6], ["i", "in_dummy", 20, 8], ["i", "in_bench", 2, 9], ["i", "in_bench", 15, 9], ["i", "in_plant", 0, 10], ["i", "in_plant", 21, 10]],
 	# 1.2.0: the Champions' Hall: the desk under two bracket boards and the Ring's banners, the prizes on their podium, eight numbered tables
@@ -845,20 +845,20 @@ const HOUSE_DRESS := {
 		["i", "in_pedestal", 6, 6], ["i", "in_pedestal", 13, 6], ["i", "in_plant", 0, 9], ["i", "in_plant", 19, 9]]}
 ## Who else is in, besides the keeper: [x, y in tiles from the room's corner, the frame they stand in, turned the other way, and what they do: "work" at something, "look" along a shelf, or "" sitting still].
 const HOUSE_FOLK := {
-	"bakery": [[2.1, 7.4, 17, false, ""], [16.9, 7.4, 17, true, ""], [2.5, 4.7, 34, false, "look"], [16.0, 1.4, 49, false, "work"]],
+	"bakery": [["l", "in_table_tea", 0, false, "seat"], ["r", "in_table_tea", 1, false, "seat"], [2.5, 4.7, 34, false, "look"], [16.0, 1.4, 49, false, "work"]],
 	"apoth": [[4.0, 7.6, 34, false, "look"], [15.5, 5.6, 49, false, "work"], [17.5, 7.9, 0, false, ""]],
 	"smith": [[5.0, 6.8, 49, false, "work"], [2.5, 1.7, 34, false, "look"], [16.0, 6.6, 34, false, "look"]],
 	"outfit": [[2.5, 4.8, 34, false, "look"], [16.5, 7.9, 0, false, ""], [4.5, 7.6, 49, false, "work"], [17.5, 4.8, 34, false, "look"]],
 	"exchange": [[2.5, 4.7, 34, false, "look"], [19.5, 7.7, 34, false, "look"], [6.5, 6.7, 34, false, "look"], [5.5, 8.9, 0, false, ""]],
-	"tavern": [[9.5, 3.9, 34, false, ""], [21.0, 1.4, 49, false, "work"]],      # 0.88.0: those at the tables are the players you can sit down with (TAVERN_SEATS)
+	"tavern": [[9, 3, 34, false, "stool"], [21.0, 1.4, 49, false, "work"]],      # 0.88.0: those at the tables are the players you can sit down with (TAVERN_SEATS)
 	"guild": [[3.0, 5.0, 0, false, ""], [5.0, 5.0, 0, false, ""], [19.5, 7.8, 49, false, "work"], [17.5, 6.7, 34, false, "look"], [3.5, 9.9, 0, false, ""]],
 	"rival": [[2.5, 5.7, 34, false, "look"], [17.5, 5.7, 34, false, "look"], [13.5, 7.7, 34, false, "look"]],
 	# 1.2.0: two players at each of six tables, facing each other; a judge walking the aisle; people on the benches and at the bracket
-	"arena": [[2.2, 5.4, 17, false, ""], [4.8, 5.4, 17, true, ""], [7.2, 5.4, 17, false, ""], [9.8, 5.4, 17, true, ""], [2.2, 9.4, 17, false, ""], [4.8, 9.4, 17, true, ""],
-		[18.2, 5.4, 17, false, ""], [20.8, 5.4, 17, true, ""], [23.2, 9.4, 17, false, ""], [25.8, 9.4, 17, true, ""], [23.2, 5.4, 17, false, ""], [25.8, 5.4, 17, true, ""],
+	"arena": [["l", "in_playtable", 0, false, "seat"], ["r", "in_playtable", 0, false, "seat"], ["l", "in_playtable", 1, false, "seat"], ["r", "in_playtable", 1, false, "seat"], ["l", "in_playtable", 2, false, "seat"], ["r", "in_playtable", 2, false, "seat"],
+		["l", "in_playtable", 3, false, "seat"], ["r", "in_playtable", 3, false, "seat"], ["l", "in_playtable", 4, false, "seat"], ["r", "in_playtable", 4, false, "seat"], ["l", "in_playtable", 5, false, "seat"], ["r", "in_playtable", 5, false, "seat"],
 		[13.0, 6.6, 34, false, "look"], [8.5, 2.0, 34, false, "look"], [21.5, 2.0, 34, true, "look"], [3.0, 12.8, 0, false, ""], [6.0, 12.8, 0, false, ""], [9.0, 14.8, 0, false, ""], [3.0, 14.8, 0, false, ""], [26.5, 14.0, 34, true, "look"]]}
-## 0.88.0: the Gilded Hand's five tables, one player at each: [x, y where they sit, turned the other way, the table's top-left tile], in tiles from the room's corner.
-const TAVERN_SEATS := [[2.1, 5.4, false, 2, 4], [17.9, 5.4, true, 16, 4], [7.0, 8.4, false, 6, 7], [20.0, 8.4, false, 19, 7], [3.0, 10.4, false, 2, 9]]
+## 0.88.0: the Gilded Hand's five tables, one player at each: [which of its two stools they sit on, the table's top-left tile], in tiles from the room's corner. The other stool is yours.
+const TAVERN_SEATS := [["l", 1, 4], ["r", 16, 4], ["l", 6, 7], ["r", 19, 7], ["l", 1, 9]]
 ## Where the fire is in each room, for its glow: in tiles from the room's corner (a back wall's hearth sits just above the first row).
 const HOUSE_GLOW := {"bakery": [[10.0, -0.6]], "smith": [[10.0, -0.4]], "tavern": [[2.0, -0.3]], "apoth": [[4.0, 6.0]]}      # 0.92.0: no longer read: each fire and lamp is lit where it is drawn (ShopRoom, props.json "light")
 
@@ -1004,6 +1004,14 @@ func _house_dress(id: String) -> void:
 		ents.add_child(s); nodes.append(s)
 	var n_f := 0
 	for f in HOUSE_FOLK.get(id, []):                                    # 0.86.0: customers at the shelves and the tables, and someone at work
+		if String(f[4]) in ["seat", "stool"]:                           # 1.10.1: sitting, properly: on a stool of one of the room's tables, or up at the bar
+			var sp := Sprite2D.new(); var path := "actors/villager_" + String(DB.VILLAGERS[(hash(id) + n_f * 7) % DB.VILLAGERS.size()])
+			if String(f[4]) == "seat":
+				var tb: Array = nodes.filter(func(q): return q is Sprite2D and String(q.get_meta("prop", "")) == String(f[1]))
+				if int(f[2]) >= tb.size(): sp.free(); n_f += 1; continue
+				seat_at(sp, path, tb[int(f[2])], String(f[0]))
+			else: perch(sp, path, Vector2((r.position.x + int(f[0]) + 0.5) * T, (r.position.y + int(f[1]) + 1) * T))
+			Looks.vary(sp, path, fmod(0.07 + n_f * 0.23, 1.0)); sp.set_meta("net_mirror", true); sp.set_meta("folk", true); ents.add_child(sp); nodes.append(sp); n_f += 1; continue
 		var g := Sprite2D.new(); g.texture = DB.t("actors/villager_" + DB.VILLAGERS[(hash(id) + n_f * 7) % DB.VILLAGERS.size()]); g.hframes = 17; g.vframes = 3; g.offset = Vector2(0, -17); g.frame = int(f[2]); g.flip_h = bool(f[3])
 		Looks.vary(g, g.texture.resource_path, fmod(0.07 + n_f * 0.23, 1.0)); g.position = Vector2((r.position.x + float(f[0])) * T, (r.position.y + float(f[1])) * T); g.set_meta("net_mirror", true); g.set_meta("folk", true)
 		ents.add_child(g); nodes.append(g); n_f += 1
@@ -1011,7 +1019,7 @@ func _house_dress(id: String) -> void:
 		elif String(f[4]) == "look":                                     # browsing: a step along the shelf and back, now and then
 			var tl := g.create_tween().set_loops(); var x0 := g.position.x
 			tl.tween_interval(2.0 + n_f * 0.7); tl.tween_property(g, "position:x", x0 + 6.0, 0.6); tl.tween_interval(2.4); tl.tween_property(g, "position:x", x0, 0.6)
-	if id == "tavern": nodes.append_array(_tavern_tables())
+	if id == "tavern": nodes.append_array(_tavern_tables(nodes.filter(func(q): return q is Sprite2D and String(q.get_meta("prop", "")) == "in_playtable")))
 	for s2 in nodes.duplicate():                                         # 0.92.0: what glows in the room lights it (a counter's lamp, the cauldron's brew); the fires and lamps on the back wall are ShopRoom's
 		if s2 is Sprite2D and s2.has_meta("prop"):
 			var pm: Dictionary = DB.props.get(String(s2.get_meta("prop")), {})
@@ -1025,19 +1033,33 @@ func _house_dress(id: String) -> void:
 	live["house"] = nodes
 	G.toast.emit("%s: %s" % [String(sh.keeper), String(sh.hello)], "house")
 
-func _tavern_tables() -> Array:
+## Where the hips of someone on a table's left and right stool go, in pixels of the table's picture (art92_cityin_props.py).
+const STOOLS := {"in_playtable": [Vector2(5.0, 22.0), Vector2(45.0, 22.0)], "in_table_tea": [Vector2(4.0, 17.0), Vector2(30.0, 17.0)]}
+func seat_at(s: Sprite2D, path: String, table: Sprite2D, side: String) -> void:
+	## Sits someone side on at a table, facing across it: hips on the stool, lap at the table's edge, drawn over it.
+	var st := Town.seated_tex(path); var hip: Vector2 = st[1]; var left := side == "r"; var o: Vector2 = STOOLS[String(table.get_meta("prop"))][1 if left else 0]; var at := table.position + table.offset + o
+	s.texture = st[0]; s.centered = false; s.flip_h = left; s.position = Vector2(roundf(at.x), table.position.y + 1.0); s.offset = Vector2(-(31.0 - hip.x) if left else -hip.x, roundf(at.y) - s.position.y - hip.y); s.set_meta("seat", side)
+func perch(s: Sprite2D, path: String, foot: Vector2) -> void:
+	## Someone up on a bar stool, their back to the room: all of them above the hips, set on its cushion. foot: the middle of the stool's tile, at its near edge.
+	var im: Image = (DB.t(path) as Texture2D).get_image()
+	if im.is_compressed(): im.decompress()
+	im.convert(Image.FORMAT_RGBA8); var fr := im.get_region(Rect2i(0, 80, 32, 40)); var bot := fr.get_used_rect().end.y - 1; var cut := fr.get_region(Rect2i(0, 0, 32, bot - 4))
+	s.texture = ImageTexture.create_from_image(cut); s.centered = false; s.position = foot + Vector2(0, 1); s.offset = Vector2(-16, -20 - cut.get_height()); s.set_meta("seat", "stool")
+
+func _tavern_tables(tables: Array) -> Array:
 	## 0.88.0: today's players at the Gilded Hand, one at each table, with how hard they are written small over their heads. Walk up to a
-	## table to see their buy-in and sit down.
+	## table to see their buy-in and sit down. 1.10.1: they sit on one of its stools, side on, with the cards between you.
 	var nodes := []; var r := house_rect("tavern"); var players: Array = G.tavern_tables()
 	for i in mini(players.size(), TAVERN_SEATS.size()):
-		var pl: Dictionary = players[i]; var st: Array = TAVERN_SEATS[i]; var tier: Array = DB.TAVERN_TIERS[int(pl.tier)]
-		var g := Sprite2D.new(); g.texture = DB.t(String(pl.actor)); g.hframes = 17; g.vframes = 3; g.offset = Vector2(0, -17); g.frame = 17; g.flip_h = bool(st[2])
-		Looks.vary(g, String(pl.actor), float(pl.hue)); g.position = Vector2((r.position.x + float(st[0])) * T, (r.position.y + float(st[1])) * T)
+		var pl: Dictionary = players[i]; var st: Array = TAVERN_SEATS[i]; var tier: Array = DB.TAVERN_TIERS[int(pl.tier)]; var g := Sprite2D.new()
+		var tb: Array = tables.filter(func(q): return tile_of(q.position - Vector2(0, 4)) == Vector2i(r.position.x + int(st[1]) + 1, r.position.y + int(st[2]) + 1))
+		if tb.is_empty(): g.free(); continue
+		seat_at(g, String(pl.actor), tb[0], String(st[0])); Looks.vary(g, String(pl.actor), float(pl.hue))
 		g.set_meta("net_mirror", true); g.set_meta("folk", true); g.set_meta("table_player", String(pl.name)); ents.add_child(g); nodes.append(g)
 		var tag := Label.new(); tag.theme = DB.theme; tag.text = String(tier[0]); tag.add_theme_font_override("font", DB.fonts["Jersey10-Regular"]); tag.add_theme_font_size_override("font_size", 16)
 		tag.add_theme_color_override("font_color", tier[2]); tag.add_theme_color_override("font_outline_color", Color("1a1220")); tag.add_theme_constant_override("outline_size", 4)
-		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tag.size = Vector2(60, 14); tag.position = Vector2(-30, -50); tag.z_index = 40; tag.name = "tier"; g.add_child(tag)
-		var at := Vector2((r.position.x + int(st[3]) + 1.0) * T, (r.position.y + int(st[4]) + 1.0) * T)
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tag.size = Vector2(60, 14); tag.position = Vector2(-30, g.offset.y - 13.0); tag.z_index = 40; tag.name = "tier"; g.add_child(tag)
+		var at := Vector2((r.position.x + int(st[1]) + 1.5) * T, (r.position.y + int(st[2]) + 1.0) * T)
 		town.things.append({"pos": at, "r": 34.0, "text": "Play %s  (%s, %s gold buy-in)" % [String(pl.name), String(tier[0]), Coin.s(int(pl.stake))], "cb": func(): hud.open(TableWindow.new(hud, pl)), "poi": "house", "table": String(pl.name)})
 	return nodes
 

@@ -6647,7 +6647,7 @@ func _tavern88() -> void:
 	var bar_ok := false
 	if not bar_t8.is_empty():
 		bar_t8[0].cb.call(); await wait(0.3); fit("the bar at the Gilded Hand")
-		bar_ok = buttons(hud.window).all(func(bt): return not String(bt.text).begins_with("Play")) and buttons(hud.window).any(func(bt): return String(bt.text) == "Buy"); hud.close_window(false)
+		bar_ok = buttons(hud.window).all(func(bt): return not String(bt.text).begins_with("Play")) and buttons(hud.window).any(func(bt): return bt.name == "BuyCard") and buttons(hud.window).filter(func(bt): return bt is CardSlot).size() == 10; hud.close_window(false)
 	check(bar_ok, "Old Thrum behind the bar still sells cards for the Ring, and no longer starts games")
 	# who sits there changes by the day, the same for everyone on the same day; a Master on some days
 	var changes_t8 := 0; var masters_t8 := 0; var tiers_ok := true
