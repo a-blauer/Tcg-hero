@@ -283,12 +283,12 @@ static func wframe(ang: float) -> int:
 
 static func held(spr: Sprite2D, path: String) -> void:
 	## Puts a held thing's strip of angles on a sprite: the grip is at the middle of each cell (see art_src/art92_people_gear.py).
-	var tex := DB.t(path); spr.texture = tex; spr.hframes = WEAPON_ANGLES if tex.get_width() > tex.get_height() * 4 else 1
-	var cell := tex.get_height(); spr.centered = false; spr.offset = Vector2(-cell / 2, -cell / 2); spr.flip_v = false; spr.flip_h = false; spr.self_modulate = Color.WHITE
+	var tex := DB.t(path); spr.texture = tex; var strip: bool = tex.get_width() % WEAPON_ANGLES == 0 and tex.get_width() / WEAPON_ANGLES >= 20 and tex.get_height() % (tex.get_width() / WEAPON_ANGLES) == 0      # 1.12.0: a bow's has rows, one for each step of the draw
+	var cell := tex.get_width() / WEAPON_ANGLES if strip else tex.get_height(); spr.hframes = WEAPON_ANGLES if strip else 1; spr.vframes = tex.get_height() / cell;  spr.centered = false; spr.offset = Vector2(-cell / 2, -cell / 2); spr.flip_v = false; spr.flip_h = false; spr.self_modulate = Color.WHITE
 
-static func aim_held(hand: Node2D, spr: Sprite2D, ang: float, mirror := false) -> void:
+static func aim_held(hand: Node2D, spr: Sprite2D, ang: float, mirror := false, row := 0) -> void:
 	## Points a held thing: the hand keeps the angle (other code reads it), the picture shows the angle drawn nearest and is never turned.
 	## 0.92.11: mirror shows it turned over along its own length (an axe's edge on the other side of the handle): the picture drawn at the
 	## opposite angle, flipped top to bottom about the grip, is exactly that.
 	hand.rotation = ang; spr.rotation = -ang; spr.flip_v = mirror
-	if spr.hframes > 1: spr.frame = wframe(-ang if mirror else ang)
+	if spr.hframes > 1: spr.frame = clampi(row, 0, spr.vframes - 1) * WEAPON_ANGLES + wframe(-ang if mirror else ang)

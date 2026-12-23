@@ -30,10 +30,10 @@ func _fill() -> void:
 			for k in 4:
 				var pip := ColorRect.new(); pip.custom_minimum_size = Vector2(8, 6); pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER; pip.color = Color("c08f1d") if k < n else Color(0.1, 0.07, 0.12, 0.25); pip.mouse_filter = Control.MOUSE_FILTER_IGNORE; sr.add_child(pip)
 		var sc := UIKit.label("%s · %s armor" % [String(DB.SCHOOLS[c.school][0]), "heavy" if c.heavy else "light"], "Gold"); sc.mouse_filter = Control.MOUSE_FILTER_IGNORE; sc.custom_minimum_size.x = 100; v.add_child(sc)
-		var wl: Array = (c.weapons as Array).map(func(wn): return String({"sword": "Sword", "greatsword": "Greatsword", "dagger": "Daggers", "crossbow": "Crossbow"}[wn])); var ws := UIKit.label(", ".join(wl), "Soft"); ws.mouse_filter = Control.MOUSE_FILTER_IGNORE; ws.custom_minimum_size.x = 100; v.add_child(ws)
+		var wl: Array = (c.weapons as Array).map(func(wn): return String({"sword": "Sword", "greatsword": "Greatsword", "dagger": "Daggers", "crossbow": "Crossbow", "bow": "Bow", "axes": "Axes", "cannon": "Cannon", "staff": "Staff", "wand": "Wand"}[wn])); var ws := UIKit.label(", ".join(wl), "Soft", true); ws.custom_minimum_size.x = 100; ws.add_theme_constant_override("line_spacing", -3); ws.mouse_filter = Control.MOUSE_FILTER_IGNORE; ws.custom_minimum_size.x = 100; v.add_child(ws)
 		var pk := UIKit.label(String(c.perk_text), "Green", true); pk.mouse_filter = Control.MOUSE_FILTER_IGNORE; pk.custom_minimum_size.x = 100; v.add_child(pk)
 	var c2: Dictionary = DB.CLASSES[pick]; var f := UIKit.hbox(8); body.add_child(f)
-	var say := UIKit.label(("Starts with the %s. " % String(DB.WEAPONS[c2.weapon].name).to_lower() if fresh else "You keep your weapons. ") + "The gold stat goes up by one every level. You also get %d points to spend." % int(DB.STAT_POINTS), "Soft"); say.size_flags_horizontal = Control.SIZE_EXPAND_FILL; say.clip_text = true; f.add_child(say)
+	var say := UIKit.label(("Starts with the %s. " % String(DB.WEAPONS[c2.weapon].name).to_lower() if fresh else "You keep your weapons. ") + "The gold stat grows by one each level. You also get %d points to spend." % int(DB.STAT_POINTS), "Soft"); say.size_flags_horizontal = Control.SIZE_EXPAND_FILL; say.clip_text = true; f.add_child(say)
 	var go := UIKit.button("Be a %s" % String(c2.name), choose, "GoldButton"); go.name = "Choose"; f.add_child(go)
 
 func choose() -> void:

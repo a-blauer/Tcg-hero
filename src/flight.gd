@@ -21,7 +21,7 @@ func _ready() -> void:
 	if brisk(): LEN = 3.2
 	from = _view(hud.world.isle_at(hud.world.player.position) if hud.world.zone.is_empty() else "home"); to = _view(dest); night = G.is_night()
 	var w := [0, 0, 0]; var i := 0
-	for sl in ["body", "head", "feet"]: var gid := G.worn(sl); w[i] = DB.gear_art(int(gid.split("_")[1])) if gid != "" and int(gid.split("_")[1]) >= 100 else (int(gid.split("_")[1]) if gid != "" else 0); i += 1
+	for sl in ["body", "head", "feet"]: var gid := G.worn(sl); w[i] = DB.gear_art(DB.gear_no(gid)) if gid != "" and DB.gear_no(gid) >= 100 else (DB.gear_no(gid) if gid != "" else 0); i += 1
 	fig = Looks.figure(Looks.fix(G.state.player.get("look", {})), w, true); add_child(fig); Looks.pose(fig, 0)
 	ship = Sprite2D.new(); ship.texture = DB.t("ui/airship"); ship.hframes = 4; ship.centered = false; add_child(ship)
 	face = Control.new(); face.set_anchors_preset(Control.PRESET_FULL_RECT); face.mouse_filter = Control.MOUSE_FILTER_IGNORE; face.draw.connect(_draw_front); add_child(face)

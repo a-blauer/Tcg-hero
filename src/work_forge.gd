@@ -16,6 +16,10 @@ const PLANS := {
 	"plate": [["shape", "Hammer the plate over the form"], ["rivet", "Rivet the plates together"], ["strap", "Fasten the straps"]],
 	"charm": [["set", "Set the stone"], ["solder", "Solder the loop"], ["polish", "Polish the piece"]],
 	"tool": [["forge", "Heat and hammer the heads"], ["wedge", "Attach the heads to the handles"]],
+	"bow": [["plane", "Plane the wood down to the line"], ["brace", "Bend the bow and string it"]],      # 1.12.0: the five new kinds
+	"axes": [["forge", "Heat and hammer an axe head"], ["wedge", "Attach both heads to their handles"]],
+	"cannon": [["plane", "Plane the stock down to the line"], ["bands", "Drive the bands onto the barrel"]],
+	"staff": [["plane", "Plane the wood down to the line"], ["set", "Set the crystal"], ["polish", "Polish the crystal"]],
 }
 const METAL := [Color("a6a8b6"), Color("a6a8b6"), Color("b6bec8"), Color("8ea4c0"), Color("98e0e6"), Color("68c898"), Color("c2a6f6")]
 const STONE := [Color("e05a4a"), Color("58c060"), Color("e05a4a"), Color("4a7ae0"), Color("bff4ff"), Color("3ad88a"), Color("b07af0")]
@@ -86,7 +90,7 @@ var riv: Array = []             # the rivets as they were set
 func begin() -> void:
 	var k := String(opts.get("kind", "blade")); wtype = String(opts.get("type", "sword")); slot = String(opts.get("slot", "body")); grade = clampi(int(opts.get("grade", 2)), 1, 6)
 	match k:
-		"blade": make = "crossbow" if wtype == "crossbow" else "blade"
+		"blade": make = {"crossbow": "crossbow", "bow": "bow", "axes": "axes", "cannon": "cannon", "staff": "staff", "wand": "staff"}.get(wtype, "blade")
 		"armor": make = "charm" if slot == "charm" else ("leather" if grade <= 1 else "plate")
 		"tool": make = "tool"
 		_: make = k if PLANS.has(k) else "blade"
@@ -95,7 +99,8 @@ func begin() -> void:
 	steps = []
 	for s in PLANS[make]: steps.append(String(s[1]))
 	tool_note = {"blade": "Hammer it when it is orange. Cool it when it is cherry red.", "crossbow": "Work with the grain, never against it.", "leather": "A sharp knife and a steady hand make a clean edge.",
-		"plate": "Only hit the spots where the plate is raised.", "charm": "Use small, gentle movements.", "tool": "A wedge driven in flat keeps the head on its handle."}[make]
+		"plate": "Only hit the spots where the plate is raised.", "charm": "Use small, gentle movements.", "tool": "A wedge driven in flat keeps the head on its handle.",
+		"bow": "Bend the bow slowly. The string goes in the notches.", "axes": "Both axes should weigh the same.", "cannon": "Tight bands keep the barrel from splitting.", "staff": "Handle the crystal gently."}[make]
 	_start()
 
 func _start() -> void:
@@ -109,7 +114,7 @@ func _advance() -> void:
 	next_step(""); _start(); stepped.emit()
 
 func _phase(new_hint: String) -> void: ph += 1; t_ph = 0.0; say(new_hint)
-func _hammer_step() -> bool: return (sid == "forge" and ph == 1) or sid in ["shape", "rivet", "wedge"]
+func _hammer_step() -> bool: return (sid == "forge" and ph == 1) or sid in ["shape", "rivet", "wedge", "bands"]
 
 # ------------------------------------------------------------------ the hand
 func press(p: Vector2) -> void:
@@ -268,7 +273,7 @@ func _outline_draw(sh: String, x0: float, cy: float) -> void:
 
 # ------------------------------------------------------------------ the blade and the tool heads: heat, then hammer
 func _begin_forge() -> void:
-	_new_piece("axe" if make == "tool" else wtype); heat = 0.0
+	_new_piece("axe" if make in ["tool", "axes"] else wtype); heat = 0.0; heads = 0
 	say("Hold to keep the bar in the coals. Let go when it is orange.")
 func _press_forge(_p: Vector2) -> void:
 	if ph == 0: Sfx.play("grab", 0.4)
@@ -299,7 +304,7 @@ func _strike_forge(p: float) -> void:
 		if not k.done: return
 	var sum := 0.0
 	for k in spots: sum += float(k.sc)
-	var nm := "Hammering" if make != "tool" else ("Axe head" if shape == "axe" else "Pick head")
+	var nm := "Hammering" if make not in ["tool", "axes"] else ("Axe head" if shape == "axe" else "Pick head")
 	mark(nm, sum / float(spots.size()) - 0.08 * misses); misses = 0
 	if make == "tool" and shape == "axe": _new_piece("pick"); say("Now the pick head. Spread each mark to the outline."); return
 	_advance()
@@ -788,6 +793,80 @@ func _moved_polish(p: Vector2, rel: Vector2) -> void:
 		for c in cols: c[1] = 0.0
 		var sc := clampf(1.0 - 0.12 * gouge, 0.0, 1.0); mark("Polish", sc); word(sc, "Shiny", "A few scratches", "Scratched", CC + Vector2(0, -52)); _advance()
 
+# ------------------------------------------------------------------ 1.12.0: a bow bent and strung, and a cannon's barrel banded
+var heads := 0                  # the axe heads fitted so far
+const BOW_C := Vector2(196, 126)
+func big_arm(kd: String, c: Vector2) -> void:
+	## The weapon as it will be, large (assets/ui/arms_big.png, art_src/art220_icons.py).
+	var i := ["bow", "axes", "cannon", "staff", "wand"].find(kd); if i < 0: return
+	draw_texture_rect_region(DB.t("ui/arms_big"), Rect2((c - Vector2(95, 75)).round(), Vector2(190, 150)), Rect2((grade - 1) * 190, i * 150, 190, 150))
+func _bow_notch(low: bool, bent: float) -> Vector2: return BOW_C + Vector2(-20.0 - 16.0 * bent, (62.0 - 7.0 * bent) * (1.0 if low else -1.0))
+func _begin_brace() -> void: obj = Vector2(96, 40); val = 0.0; vals = []; say("Drag the loop onto the notch at the top.")
+func _press_brace(p: Vector2) -> void:
+	if ph == 0 and p.distance_to(obj) < 20.0: drag = 0; grab_off = p - obj; Sfx.play("grab", 0.4)
+	elif ph == 1 and p.distance_to(obj) < 22.0: drag = 1; grab_off = p - obj; Sfx.play("grab", 0.4)
+	elif ph == 2 and absf(p.x - (_bow_notch(false, 1.0).x)) < 26.0 and absf(p.y - BOW_C.y) < 60.0 and done_t < 0.0: Sfx.play("bow", 0.7); thump(2.0); done_t = 0.0; say("Done."); wrap_up(1.2)
+func _moved_brace(p: Vector2, _rel: Vector2) -> void:
+	if drag < 0 or not held: return
+	obj = p - grab_off
+	if drag == 1:                                                                                          # the bow bends as the loop is brought up to it
+		var was := val; val = clampf((60.0 - (obj.y - BOW_C.y - 20.0)) / 34.0, 0.0, 1.0)
+		if int(was * 8.0) != int(val * 8.0): Sfx.play("draw", 0.25)
+func _release_brace(_p: Vector2) -> void:
+	var d := drag; drag = -1
+	if d < 0: return
+	var at := _bow_notch(d == 1, val if d == 1 else 0.0); var off_by := obj.distance_to(at)
+	if off_by > 26.0:
+		if d == 1: obj = BOW_C + Vector2(-34, 84); val = 0.0
+		return
+	var sc := near(off_by, 0.0, 3.0 * ease, 16.0); vals.append(sc); obj = at; Sfx.play("clack", 0.5); word(sc, "In the notch", "Almost centered", "Barely on", at + Vector2(-40, 0))
+	if d == 0: _phase("Bend the bow: drag the other loop up to the lower notch."); obj = BOW_C + Vector2(-34, 84)
+	else: mark("Stringing", (float(vals[0]) + sc) / 2.0); val = 1.0; _phase("Click the string to test it.")
+func _paint_brace() -> void:
+	shadow_r(60, SURF - 3, 270, 3, 0.3); var top := _bow_notch(false, val); var low := _bow_notch(true, val); var m := {1: "wood", 2: "wood_dark", 3: "leather", 4: "mithril", 5: "leaf_dark", 6: "adamant"}[grade] as String
+	for sd in [-1.0, 1.0]:                                                                                  # the stave: thick at the grip, thinner toward each tip
+		var prev := BOW_C; var tip := top if sd < 0.0 else low
+		for w in [[12.0, 0], [8.0, 3], [3.0, 5]]:
+			prev = BOW_C
+			for i in range(1, 15): var a := i / 14.0; var q := Vector2(lerpf(BOW_C.x, tip.x, a * a), lerpf(BOW_C.y, tip.y, a)); line(prev, q, float(w[0]) * (1.0 - 0.45 * a), P(m, int(w[1]))); prev = q
+		ballm(tip.x, tip.y, 4, "iron", 3)
+	blk(BOW_C.x - 7, BOW_C.y - 15, 14, 30, "leather", 3)
+	for k in 5: R(BOW_C.x - 7, BOW_C.y - 13 + k * 6, 14, 1, P("leather", 1))
+	var sc2 := P("cloth_white", 4); var a0 := top if ph > 0 else obj; var a1 := obj if ph == 1 else (low if ph == 2 else obj + Vector2(8, 96))
+	if ph == 2 and done_t >= 0.0: var j := sin(done_t * 90.0) * 5.0 * maxf(0.0, 1.0 - done_t * 2.0); line(a0, Vector2((a0.x + a1.x) / 2.0 + j, BOW_C.y), 1, sc2); line(Vector2((a0.x + a1.x) / 2.0 + j, BOW_C.y), a1, 1, sc2)
+	else: line(a0, a1, 1, sc2)
+	ring(a0.x, a0.y, 4.0, 1.5, sc2); ring(a1.x, a1.y, 4.0, 1.5, sc2)
+	if ph < 2:
+		var want := top if ph == 0 else low; ring(want.x, want.y, 10.0 + sin(age * 5.0), 1.0, P("leaf", 5))
+		if drag < 0: cue_ring(obj, 12); arrow(obj.lerp(want, 0.2), obj.lerp(want, 0.75))
+	elif done_t < 0.0: cue_ring(Vector2(top.x, BOW_C.y), 12)
+
+const BAND_X := [150.0, 214.0, 278.0]
+func _begin_bands() -> void: heads = 0; vals = [0]; val = 0.0; hx = 84.0; hy = 96.0; say("Drive each band to its mark with three hits or fewer.")
+func _band_now() -> float: return lerpf(84.0, float(BAND_X[heads]), val)
+func _aim_bands(p: Vector2) -> void: hx = clampf(p.x, 60.0, 320.0); hy = 96.0; aim = 0 if absf(hx - _band_now()) < 12.0 else -1
+func _strike_bands(p: float) -> void:
+	if aim < 0: misses += 1; pop("Missed the band", Vector2(hx, 64), RED); return
+	val += p * 0.62; vals[0] = int(vals[0]) + 1; Sfx.play("anvil", 0.3)
+	var off_by := absf(val - 1.0)
+	if off_by <= 0.05 * ease or val > 1.0 or int(vals[0]) >= 3:
+		var sc := clampf(near(val, 1.0, 0.05 * ease, 0.34) - 0.06 * misses, 0.0, 1.0); mark("Band %d" % (heads + 1), sc); word(sc, "On the mark", "Close to the mark", "Past the mark" if val > 1.0 else "Too loose", Vector2(_band_now(), 64))
+		vals.append(val); val = 0.0; vals[0] = 0; misses = 0; heads += 1
+		if heads >= 3: heads = 2; val = float(vals[3]); vals[0] = 3; _advance()
+		else: say("Now the next band.")
+		return
+	pop("Keep going", Vector2(_band_now(), 64), GOLD)
+func _paint_bands() -> void:
+	shadow_r(54, SURF - 3, 290, 3, 0.36); var m := _mat(); var s := _ms()
+	blk(92, 158, 24, SURF - 158 + 1, "wood", 2); blk(286, 158, 24, SURF - 158 + 1, "wood", 2)                # the cradle it lies in
+	cylh(60, 112, 262, 48, m, s); cylh(318, 106, 22, 60, m, s); cylh(52, 118, 12, 36, m, maxi(1, s - 1))        # the barrel, its flared mouth, its breech
+	for i in 3: R(float(BAND_X[i]) + 5, 104, 1, 64, P("leaf", 5) if i == heads else P("gold", 4))             # the marks
+	for i in heads: var bx := lerpf(84.0, float(BAND_X[i]), float(vals[i + 1])); cylh(bx - 5, 108, 11, 56, "brass", 3)
+	if heads < 3 and (vals.size() <= 3): cylh(_band_now() - 5, 108, 11, 56, "brass", 4)
+	_hammer(hx, 108.0, true, -1.0)
+	for k in 3: ballm(14 + k * 14, 14, 5, "gold" if k < int(vals[0]) else "iron", 3 if k < int(vals[0]) else 1)
+	if int(vals[0]) == 0 and heads == 0 and not raising: cue_ring(Vector2(_band_now(), 76), 15)
+
 # ------------------------------------------------------------------ tools: the heads onto their hafts, and a wedge driven flush in each
 func _begin_wedge() -> void:
 	shape = "axe"; val = 0.0; vals = [0]; hx = HX; hy = 90; say("Drive the wedge in flat with three hits or fewer.")
@@ -796,7 +875,7 @@ func _aim_wedge(p: Vector2) -> void: hx = clampf(p.x, HX - 40.0, HX + 40.0); hy 
 func _strike_wedge(p: float) -> void:
 	if aim < 0: misses += 1; pop("Missed the wedge", Vector2(hx, hy - 30), RED); return
 	val += p * 0.55; vals[0] = int(vals[0]) + 1; Sfx.play("thud", 0.5)
-	var nm := "Axe wedge" if shape == "axe" else "Pick wedge"
+	var nm := ("Axe wedge" if shape == "axe" else "Pick wedge") if make != "axes" else ("First axe" if heads == 0 else "Second axe")
 	if val > 1.0 + 0.1:
 		mark(nm, 0.15); val = 1.12; pop("The handle split", Vector2(HX, 44), RED); Sfx.play("fumble", 0.5); _next_wedge(); return
 	if absf(val - 1.0) <= 0.04 * ease or int(vals[0]) >= 3:
@@ -804,6 +883,9 @@ func _strike_wedge(p: float) -> void:
 	pop("Keep going", Vector2(HX, 50), GOLD)
 func _next_wedge() -> void:
 	misses = 0
+	if make == "axes":
+		if heads == 0: heads = 1; val = 0.0; vals = [0]; say("Now the second axe. Three hits or fewer."); return
+		_advance(); return
 	if shape == "axe": shape = "pick"; val = 0.0; vals = [0]; say("Now the pick. Drive its wedge in flat with three hits."); return
 	_advance()
 
@@ -1008,7 +1090,14 @@ func _stock_side(top: Callable) -> void:
 	## The stock seen from the side, lying on two trestles: the butt sweeping down at the left, the flat fore-stock the bolt runs along.
 	shadow_r(54, SURF - 3, 234, 3, 0.36)
 	blk(58, 172, 22, SURF - 172 + 1, "wood", 2); blk(262, 146, 22, SURF - 146 + 1, "wood", 2)     # the trestles it rests on
-	spr("xstock_side", 0, 0)                                                                               # 0.92.9: a carved tiller and butt with an iron butt plate
+	if make == "crossbow": spr("xstock_side", 0, 0)                                                        # 0.92.9: a carved tiller and butt with an iron butt plate
+	elif make == "cannon":                                                                                 # 1.12.0: a short stock with a heavy butt
+		cylh(ST0 - 8, LINE, ST1 - ST0 + 12, 24, "wood", 3); cylh(52, LINE - 4, 58, 40, "wood", 3); blk(44, LINE - 6, 10, 44, _mat(), _ms())
+		for k in 5: R(ST0 + 12 + k * 44, LINE + 9, 22, 1, P("wood", 2))
+	else:                                                                                                  # a bow's stave or a staff: one long piece, rounded underneath
+		cylh(ST0 - 44, LINE, ST1 - ST0 + 80, 17 if make == "bow" else 20, "wood", 3)
+		for k in 6: R(ST0 - 30 + k * 48, LINE + 8, 26, 1, P("wood", 2))
+		blk(ST0 - 48, LINE + 1, 5, 15, "wood_light", 3); blk(ST1 + 34, LINE + 1, 5, 15, "wood_light", 3)
 	for x in range(int(ST0), int(ST1)):
 		var ty: float = top.call(float(x))
 		if ty < LINE: R(x, ty, 1, LINE - ty, P("wood_light", 3)); R(x, ty, 1, 1, P("wood_light", 4))          # raw wood still standing proud of the line
@@ -1369,7 +1458,9 @@ func _paint_wedge() -> void:
 	if val > 1.05: line(Vector2(HX, 106), Vector2(HX - 2, 170), 1, P("ink", 0)); line(Vector2(HX - 2, 170), Vector2(HX + 1, 178), 1, P("ink", 0))      # split
 	blk(222, 40, 96, 10, "wood_dark", 3)                                                                    # the rack on the wall, and the other head: on the bench waiting, or hafted and hung up
 	for k in 2: blk(246 + k * 32, 50, 4, 8, "iron", 3)
-	if hs == "axe": _piece_draw("pick", 226, SURF - 7, 0.0, [0.0, 0.0], false)
+	if make == "axes" and heads == 1: _hafted("axe", 262, 58, 128)
+	elif make == "axes": _piece_draw("axe", 226, SURF - 7, 0.0, [0.0, 0.0], false)
+	elif hs == "axe": _piece_draw("pick", 226, SURF - 7, 0.0, [0.0, 0.0], false)
 	else: _hafted("axe", 262, 58, 128)
 	_hammer(hx, wt, true, -1.0)
 	for k in 3: ballm(14 + k * 14, 14, 5, "gold" if k < int(vals[0]) else "iron", 3 if k < int(vals[0]) else 1)      # the blows so far, out of three
@@ -1384,6 +1475,7 @@ func prize(c: Vector2) -> Vector2:
 		"plate": home_at = Vector2(196, 130); hs = Vector2(62, 60)
 		"charm": home_at = CC; hs = Vector2(_rad() + 4.0, _rad())
 		"tool": hs = Vector2(10, 60)
+		"bow", "axes", "cannon", "staff": draw_set_transform(O); big_arm(wtype, c); draw_set_transform(O + _kick); return {"bow": Vector2(24, 70), "axes": Vector2(34, 54), "cannon": Vector2(78, 30), "staff": Vector2(92, 30) if wtype == "staff" else Vector2(72, 30)}[make]
 	draw_set_transform(O + (c - home_at).round())
 	match make:
 		"blade": _blade_bench(2.0)

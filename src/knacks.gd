@@ -1,10 +1,10 @@
 class_name Knacks
 extends RefCounted
-## 1.9.0: gear that changes how you fight. Every zone's armor set has a power of its own: two pieces of it wake the power, all four make it more. Two and two gives
-## you two. The six metals made at the Crafting Table have one each for a whole set, every charm does something, and a weapon learns a new move at its third
+## 1.9.0: gear that changes how you fight. Armor found out in the zones can carry a power (1.12.0: any piece, any power, as a modifier it dropped with: Mods; until
+## then each belonged to one zone's set): one piece wakes it, and a second piece with the same power makes it more. The six metals made at the Crafting Table have one each for a whole set, every charm does something, and a weapon learns a new move at its third
 ## grade (Steel) and its fifth (Adamant). The words are here (SETS, METALS, CHARMS, MOVES) and so is what they do: the hero tells its Knacks what happens
 ## (a dash, a blow, a wound, a kill) and they answer. Numbers go by the damage of the weapon in hand, so a power is worth as much late as early.
-const SETS := {      # set: [the power's name, what two pieces do, what all four do]
+const SETS := {      # the set it used to belong to: [the power's name, what one piece with it does, what two do]
 	"Meadowguard": ["Deep Roots", "Stand still for a second to take 25% less damage.", "Stand still for a second to take 40% less damage and slowly heal."],
 	"Wildflower": ["Fresh Start", "Each kill gives you back one dash.", "Each kill gives you back all your dashes and speeds you up for 3 seconds."],
 	"Thornbark": ["Bramble Hide", "Enemies that hit you up close take damage.", "Enemies that hit you up close take heavy damage and are held in place."],
@@ -47,15 +47,22 @@ const MOVES := {     # weapon: [[from which grade, name, what it does], ...]
 	"sword": [[3, "Cutting Wind", "The last hit of a combo sends a blade of wind forward."], [5, "Counterattack", "After a block or a parry, your next hit damages all enemies around you."]],
 	"greatsword": [[3, "Ground Breaker", "The last hit of a combo cracks the ground in front of you."], [5, "Undertow", "Charging a whirlwind pulls enemies toward you."]],
 	"dagger": [[3, "Twin Fangs", "A dash attack hits twice."], [5, "Shadow Cut", "A critical hit gives you back a dash. 2 second cooldown."]],
-	"crossbow": [[3, "Ricochet", "Every third bolt bounces to a second enemy."], [5, "Loaded Dash", "A dash reloads your crossbow."]]}
+	"crossbow": [[3, "Ricochet", "Every third bolt bounces to a second enemy."], [5, "Loaded Dash", "A dash reloads your crossbow."]],
+	"bow": [[3, "Second String", "Every fourth arrow is followed by another."], [5, "Long Shot", "Arrows that hit from far away are always critical."]],
+	"axes": [[3, "Bounce", "Every third throw bounces to a second enemy."], [5, "Whirl Home", "Axes you call back by dashing hit everything on the way."]],
+	"cannon": [[3, "Hot Shot", "Every third shot sets enemies on fire."], [5, "Kickback", "A dash reloads your hand cannon."]],
+	"staff": [[3, "Overflow", "Your third cast throws out three smaller bolts."], [5, "Stillness", "Pushing enemies away also freezes them in place."]],
+	"wand": [[3, "Footnote", "Every fourth spark splits in two."], [5, "Open Book", "A critical hit gathers a mote for you."]]}
 
 # ------------------------------------------------------------------ what is awake
 static func worn_now() -> Dictionary:
 	## {"set": {set name: pieces}, "metal": grade, "charm": grade}
-	var sets := {}; var metal := 9
+	var sets := {}; var metal := 9                                     # 1.12.0: "set" counts the pieces that carry each power, by the power's old set (Mods.POWER)
 	for slot in ["head", "body", "hands", "feet"]:
-		var id: String = G.worn(slot); var t := int(id.split("_")[1]) if id != "" else 0
-		if t >= 100: var s := String(DB.gear(id).set); sets[s] = int(sets.get(s, 0)) + 1; metal = 0
+		var id: String = G.worn(slot); var t := DB.gear_no(id)
+		if t >= 100:
+			for k in Mods.read(id).keys: if Mods.POWER.has(k): var s := String(Mods.POWER[k][0]); sets[s] = int(sets.get(s, 0)) + 1
+			metal = 0
 		else: metal = mini(metal, t)
 	var ch: String = G.worn("charm"); return {"set": sets, "metal": metal, "charm": int(ch.split("_")[1]) if ch != "" else 0}
 static func awake() -> Dictionary:
@@ -63,7 +70,7 @@ static func awake() -> Dictionary:
 	var out := {}
 	if G.state.is_empty(): return out
 	var w := worn_now()
-	for s in w.set: if int(w.set[s]) >= 2: out[String(SETS[s][0])] = 2 if int(w.set[s]) >= 4 else 1
+	for s in w.set: out[String(SETS[s][0])] = 2 if int(w.set[s]) >= 2 else 1
 	if METALS.has(int(w.metal)): out[String(METALS[int(w.metal)][0])] = 1
 	if CHARMS.has(int(w.charm)): out[String(CHARMS[int(w.charm)][0])] = 1
 	var wp: Dictionary = G.weapon_now(); var type := String(wp.get("type", G.state.player.weapon))
@@ -74,9 +81,8 @@ static func list_now() -> Array:
 	var out := []; var w := worn_now(); var next := []
 	for s in w.set:
 		var c := int(w.set[s]); var q: Array = SETS[s]
-		if c >= 4: out.append([String(q[0]), String(q[2]), true])
-		elif c >= 2: out.append([String(q[0]), String(q[1]), true])
-		else: next.append(["%s set, one more piece" % s, String(q[1]), false])
+		if c >= 2: out.append([String(q[0]), String(q[2]), true])
+		else: out.append([String(q[0]), String(q[1]), true]); next.append(["%s, one more piece" % String(q[0]), String(q[2]), false])
 	var m := int(w.metal)
 	if METALS.has(m): out.append([String(METALS[m][0]), String(METALS[m][1]), true])
 	if CHARMS.has(int(w.charm)): out.append([String(CHARMS[int(w.charm)][0]), String(CHARMS[int(w.charm)][1]), true])
@@ -92,12 +98,15 @@ static func about(id: String) -> Array:
 		var wp: Dictionary = DB.zone_weapon(id) if ":" in id else DB.weapon(id.split("_")[0], int(id.split("_")[1]))
 		for m in MOVES.get(String(wp.type), []): if int(wp.grade) >= int(m[0]): out.append([String(m[1]), String(m[2]), true, ""])
 		return out
-	var t := int(id.split("_")[1]); var slot := id.split("_")[0]; var w := worn_now()
+	var t := DB.gear_no(id); var slot := id.split("_")[0]; var w := worn_now()
 	if slot == "charm":
 		if CHARMS.has(t): out.append([String(CHARMS[t][0]), String(CHARMS[t][1]), int(w.charm) == t, ""])
 	elif t >= 100:
-		var s := String(DB.gear(id).set); var n := int(w.set.get(s, 0)); var p: Array = SETS[s]
-		out.append([String(p[0]), String(p[1]), n >= 2 and n < 4, "2 pieces"]); out.append(["", String(p[2]), n >= 4, "4 pieces"])
+		var on_me: bool = G.worn(slot) == id
+		for k in Mods.read(id).keys:
+			if not Mods.POWER.has(k): continue
+			var s := String(Mods.POWER[k][0]); var n := int(w.set.get(s, 0)); var p: Array = SETS[s]
+			out.append([String(p[0]), String(p[1]), on_me and n < 2, ""]); out.append(["", String(p[2]), on_me and n >= 2, "with 2 pieces"])
 	elif METALS.has(t): out.append([String(METALS[t][0]), String(METALS[t][1]), on.has(String(METALS[t][0])), "4 pieces"])
 	return out
 
@@ -153,7 +162,7 @@ func at_speed() -> bool: return has("Gathering Speed") > 0 and pace() >= (1.17 i
 func reach() -> float: return 1.5 if has("Long Stride") > 0 else 1.0
 func dash() -> void:
 	passed.clear(); trail_at = p.position; calm_t = minf(calm_t, 0.5) if fade > 0.0 else calm_t
-	if has("Loaded Dash") > 0 and G.state.player.weapon == "crossbow": p.reload = 0.0; p.ammo = 5 if G.has_perk("quiver") else 3
+	if has("Loaded Dash") > 0 and G.state.player.weapon == "crossbow": p.reload = 0.0; p.ammo = p.arms.full_ammo()
 	var sd := has("Scarecrow Decoy")
 	if sd > 0 and ready("Scarecrow Decoy", 8.0 if sd == 1 else 6.0): Decoy.stand(p.world, p.position, 2.0 if sd == 1 else 3.0, W() * 1.6 if sd == 2 else 0.0)
 func _dashing() -> void:

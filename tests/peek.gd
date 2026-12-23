@@ -1149,30 +1149,34 @@ func _ready() -> void:
 				for c9 in wl.creatures: if is_instance_valid(c9): c9.queue_free()
 				await shot("%s_%s_%d" % [wh, z9, k9])
 		return
-	if only_has("harvest200"): await _harvest200(); return
-	if only_has("gate200"): await _gate200(); return
+	if only_has("harvest200"): await _harvest200(); get_tree().quit(); return
+	if only_has("gate200"): await _gate200(); get_tree().quit(); return
 	if only_has("dock200"): G.state.time = DB.DAY_LEN * (1.0 + 23.0 / 24.0); main.hud.open_blimp(); await wait(0.5); await shot("dock_night"); return
-	if only_has("sky200"): await _sky200(); return
-	if only_has("run200"): await _run200(); return
-	if only_has("size200"): await _shopsize200(); return
-	if only_has("float200"): await _float200(); return
-	if only_has("calm200"): await _calm200(); return
-	if only_has("town200"): await _town200(); return
-	if only_has("wild200"): await _wild200(); return
-	if only_has("tags211"): await _tags211(); return
-	if only_has("shine212"): await _shine212(); return
-	if only_has("heavy300"): await _heavy300(); return
-	if only_has("door211"): await _door211(); return
-	if only_has("ore211"): await _ore211(); return
-	if only_has("faces211"): await _faces211(); return
-	if only_has("hud211"): await _hud211(); return
-	if only_has("beat211"): await _beat211(); return
-	if only_has("prize211"): await _prize211(); return
-	if only_has("bar211"): await _bar211(); return
-	if only_has("dec211"): await _dec211(); return
-	if only_has("dress211"): await _dress211(); return
-	if only_has("face210"): await _face210(); return
-	if only_has("size190"): await _size190(); return                 # 1.9.0: the interface larger than normal
+	if only_has("sky200"): await _sky200(); get_tree().quit(); return
+	if only_has("run200"): await _run200(); get_tree().quit(); return
+	if only_has("size200"): await _shopsize200(); get_tree().quit(); return
+	if only_has("float200"): await _float200(); get_tree().quit(); return
+	if only_has("calm200"): await _calm200(); get_tree().quit(); return
+	if only_has("town200"): await _town200(); get_tree().quit(); return
+	if only_has("wild200"): await _wild200(); get_tree().quit(); return
+	if only_has("tags211"): await _tags211(); get_tree().quit(); return
+	if only_has("shine212"): await _shine212(); get_tree().quit(); return
+	if only_has("heavy300"): await _heavy300(); get_tree().quit(); return
+	if only_has("arms220"): await _arms220(); get_tree().quit(); return
+	if only_has("show220"): await _show220(); get_tree().quit(); return
+	if only_has("gear220"): await _gear220(); get_tree().quit(); return
+	if only_has("bench220"): await _bench220(); get_tree().quit(); return
+	if only_has("door211"): await _door211(); get_tree().quit(); return
+	if only_has("ore211"): await _ore211(); get_tree().quit(); return
+	if only_has("faces211"): await _faces211(); get_tree().quit(); return
+	if only_has("hud211"): await _hud211(); get_tree().quit(); return
+	if only_has("beat211"): await _beat211(); get_tree().quit(); return
+	if only_has("prize211"): await _prize211(); get_tree().quit(); return
+	if only_has("bar211"): await _bar211(); get_tree().quit(); return
+	if only_has("dec211"): await _dec211(); get_tree().quit(); return
+	if only_has("dress211"): await _dress211(); get_tree().quit(); return
+	if only_has("face210"): await _face210(); get_tree().quit(); return
+	if only_has("size190"): await _size190(); get_tree().quit(); return                 # 1.9.0: the interface larger than normal
 	if only_has("names190"):                                         # 1.9.0: names on the town's map and in the stock
 		var hud_n = main.hud; var wn = hud_n.world; hud_n.close_window(false); var kn := 0
 		for id in DB.ITEM_ORDER: kn += 1; if kn % 3 == 0: G.bag_add(id, 3 + kn % 11)
@@ -1180,7 +1184,7 @@ func _ready() -> void:
 		if wn.in_shop(): wn.leave()
 		wn.arrive("city") if wn.isle_at(wn.player.position) != "city" else null; await wait(0.4); hud_n.open_menu("Map"); await wait(0.5); await shot("n_map"); hud_n.window.go("Bag"); await wait(0.2); hud_n.window.bag_view = "stock"; hud_n.window.rebuild(); await wait(0.3); await shot("n_stock"); print("S92 CUTS ", UIKit.cuts(hud_n.window))
 		hud_n.close_window(false); hud_n.open(ShelfWindow.new(hud_n)); await wait(0.4); await shot("n_shelf"); hud_n.close_window(false); return
-	if only_has("gear190"): await _gear190(); return                 # 1.9.0: the powers of gear: how they look, and how they read
+	if only_has("gear190"): await _gear190(); get_tree().quit(); return                 # 1.9.0: the powers of gear: how they look, and how they read
 	if only_has("habits180"):                                         # 1.8.0: what each habit looks like
 		hud.toasts.visible = false; hud.close_window(); w.arrive("meadow"); await wait(0.3); p.iframes = 99999.0; var hb0: Vector2 = w._free_near(p.position + Vector2(0, 40)); p.position = hb0; w._limits(); w.cam.reset_smoothing()
 		for c in w.creatures.duplicate():
@@ -7217,6 +7221,129 @@ func _burst300(nm: String, n: int) -> void:
 	for k in n:
 		await RenderingServer.frame_post_draw; var im: Image = get_viewport().get_texture().get_image(); var z: float = float(im.get_width()) / 640.0
 		var c := Vector2i((Vector2(320, 180) + (main.world.player.position + Vector2(0, -8) - main.world.cam.get_screen_center_position())) * z); im.get_region(Rect2i(c.x - int(80 * z), c.y - int(56 * z), int(160 * z), int(112 * z))).save_png("%s/%s%d.png" % [OS.get_environment("PEEK_DIR"), nm, k])
+func _arms220() -> void:
+	## 1.12.0: how a weapon is held and used, a sheet each: a row for each side, a column every few hundredths of a second, in slow motion.
+	## --ids=bow,meadow:3 (a kind, its third grade, or a zone weapon), --what=rest,tap,charge,special, --sides=r,l,d,u, --every=0.045, --n=8, --grade=3
+	var hud = main.hud; var w: World = main.world; var p = w.player; w.leave(); w.arrive("meadow"); var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 6.0)) * 16.0
+	p.position = home; w._limits(); hud.visible = false; G.state.player.level = 20; G.state.time = DB.DAY_LEN * 0.45; w.spawn_t = 99999.0; var ids: Array = ["bow"]; var what: Array = ["tap"]; var sides: Array = ["r", "l", "d", "u"]; var every := 0.045; var n := 8; var gr := 3
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--ids="): ids = Array(a.split("=")[1].split(","))
+		if a.begins_with("--what="): what = Array(a.split("=")[1].split(","))
+		if a.begins_with("--sides="): sides = Array(a.split("=")[1].split(","))
+		if a.begins_with("--every="): every = float(a.split("=")[1])
+		if a.begins_with("--n="): n = int(a.split("=")[1])
+		if a.begins_with("--grade="): gr = int(a.split("=")[1])
+	G.state.player["class"] = ""; await wait(0.8); var DIR := {"r": Vector2.RIGHT, "l": Vector2.LEFT, "d": Vector2.DOWN, "u": Vector2.UP, "x": Vector2(0.8, 0.6), "y": Vector2(-0.8, -0.6)}
+	for id in ids:
+		give220(String(id), gr); p.refresh_weapon(); var ranged: bool = p.arms.shoots()
+		for wh in what:
+			var sheet := Image.create(n * 220, sides.size() * 168, false, Image.FORMAT_RGBA8); var ri := 0
+			for sd in sides:
+				for cc in w.creatures: if is_instance_valid(cc): cc.queue_free()
+				w.creatures.clear(); for q in w.ents.get_children(): if q is HeroShot or q is Projectile: q.queue_free()
+				var d: Vector2 = DIR[sd]; p.position = home; p.vel = Vector2.ZERO; p.knock = Vector2.ZERO; p.auto_aim = d; p.aim = d; p.state = Player.MOVE; p.tool = ""; p.combo = 0; p.reload = 0.0; p.arms.reset(); p.ammo = p.arms.full_ammo(); p.iframes = 0.0; p.since_dash = 9.0; p.mana = 200.0; p.arms.fought = 9.0; w.freeze = 0.0; w.cam.reset_smoothing()
+				var c = w.spawn_creature({"sp": "moss_wolf", "v": 0, "mods": [], "lvl": 90}, home + d * (75.0 if ranged else 36.0)); c.max_hp = 1e7; c.hp = 1e7; await wait(0.25); c.set_physics_process(false); p.kn.t.clear()
+				match String(wh):
+					"tap": p.buffered = 0.2
+					"charge": p.state = Player.CHARGE; p.charge_by = "hold"; p.charge_t = 0.0; Input.action_press("attack"); p.held_on = true
+					"special": Input.action_press("special")
+					"walk": Input.action_press({"r": "move_right", "l": "move_left", "d": "move_down", "u": "move_up"}.get(sd, "move_right"))
+				Engine.time_scale = 0.12; var t0: float = p.anim_t; var ci := 0; var let_go := false; var guard := 0
+				var span: float = every * n; if String(wh) == "charge": span = float(p.wdef().charge.time) + every * n
+				while ci < n and guard < 4000:
+					guard += 1; await RenderingServer.frame_post_draw; var t: float = p.anim_t - t0
+					if String(wh) == "charge" and not let_go and p.charge_t >= 1.0 and ci >= 2: Input.action_release("attack"); let_go = true; t0 = p.anim_t - every * 2.0; t = every * 2.0
+					if String(wh) == "special" and ci >= (n / 2 if String(p.wdef().special) == "motes" else 1): Input.action_release("special")
+					if String(wh) == "tap" and p.state == Player.MOVE and p.reload <= 0.0: p.buffered = 0.2
+					var due: float = every * ci if String(wh) != "charge" or let_go else [0.45, 0.95][mini(ci, 1)] * float(p.wdef().charge.time)
+					if String(wh) == "charge" and not let_go and ci >= 2: continue
+					if t < due: continue
+					var im: Image = get_viewport().get_texture().get_image(); var z: float = float(im.get_width()) / 640.0
+					var at := Vector2i((Vector2(320, 180) + (home + Vector2(0, -12) - w.cam.get_screen_center_position())) * z); var cut := im.get_region(Rect2i(at.x - int(55 * z), at.y - int(42 * z), int(110 * z), int(84 * z))); cut.convert(Image.FORMAT_RGBA8); if cut.get_width() != 220: cut.resize(220, 168, Image.INTERPOLATE_NEAREST)
+					sheet.blit_rect(cut, Rect2i(0, 0, 220, 168), Vector2i(ci * 220, ri * 168)); ci += 1
+				Engine.time_scale = 1.0; for ac in ["attack", "special", "move_right", "move_left", "move_down", "move_up"]: Input.action_release(ac)
+				await wait(0.5); print("HARV ", id, " ", wh, " ", sd, " dealt ", snappedf((1e7 - c.hp) / G.weapon_damage(), 0.01) if is_instance_valid(c) else -1.0, " blows, state ", p.state); ri += 1
+			sheet.save_png("%s/%s_%s.png" % [OS.get_environment("PEEK_DIR"), String(id).replace(":", "_"), wh])
+const BENCH_IDS := ["sword", "greatsword", "dagger", "crossbow", "bow", "axes", "cannon", "staff", "wand", "meadow:0", "meadow:1", "meadow:2", "meadow:3", "meadow:4", "meadow:5", "forest:0", "forest:1", "forest:2", "forest:3", "forest:4", "forest:5", "autumn:0", "autumn:1", "autumn:2", "autumn:3", "autumn:4", "autumn:5"]
+func _bench220() -> void:
+	## 1.12.0: every weapon against the same practice targets, as if all were of one grade: damage a second. godot --headless --fixed-fps 60 --path . -- --peek --only=bench220
+	## [--ids=a,b] [--secs=10]. one: a single target, up close. held: the same, charging every attack. five: a group of five. heldfive. far: a single target 95 pixels
+	## off (melee has none). right: one use of the right button's move on the group, against its mana.
+	var hud = main.hud; var w: World = main.world; var p = w.player; w.leave(); w.arrive("meadow"); var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 6.0)) * 16.0
+	hud.visible = false; G.state.player.level = 20; w.spawn_t = 99999.0; G.state.player["class"] = ""; G.state.player.deck = G.state.player.deck.map(func(_x): return 0); var ids: Array = BENCH_IDS; var secs := 10.0; await wait(0.3)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--ids="): ids = Array(a.split("=")[1].split(","))
+		if a.begins_with("--secs="): secs = float(a.split("=")[1])
+	hud.process_mode = Node.PROCESS_MODE_DISABLED; w.town.process_mode = Node.PROCESS_MODE_DISABLED; var t0 := Time.get_ticks_msec()
+	for id in ids:
+		var out := []
+		for sc in ["one", "held", "five", "heldfive", "far"]:
+			if sc == "far" and not Arsenal.SHOOTS.has(DB.zone_weapon(id).type if ":" in id else id): out.append("%8s" % "-"); continue
+			out.append("%8.1f" % await bench220(String(id), String(sc), secs, home))
+		print("HARV %-10s" % id, " ".join(out), "   ", DB.zone_weapon(id).name if ":" in id else id, "  ", (Time.get_ticks_msec() - t0) / 1000, "s")
+func bench220(id: String, sc: String, secs: float, home: Vector2) -> float:
+	var w: World = main.world; var p = w.player; give220(id, 2); p.refresh_weapon(); var at := [Vector2(95, 0)] if sc == "far" else ([Vector2(27, 0)] if not sc.ends_with("five") else [Vector2(27, 0), Vector2(36, -20), Vector2(36, 20), Vector2(50, -4), Vector2(16, -26)])
+	for q in w.ents.get_children(): if q is HeroShot or q is Projectile or q is UnderThing: q.queue_free()
+	for cc in w.creatures: if is_instance_valid(cc): cc.queue_free()
+	w.creatures.clear(); await get_tree().physics_frame; var made := []
+	for o in at: var c = w.spawn_creature({"sp": "moss_wolf", "v": 0, "mods": [], "lvl": 60}, home + o); c.max_hp = 1e9; c.hp = 1e9; c.set_physics_process(false); made.append(c)
+	p.position = home; p.auto_aim = Vector2.RIGHT; p.aim = Vector2.RIGHT; p.state = Player.MOVE; p.combo = 0; p.reload = 0.0; p.arms.reset(); p.ammo = p.arms.full_ammo(); p.iframes = 999.0; w.freeze = 0.0; Input.action_release("attack"); p.charge_by = ""; var t := 0.0; var down := false; var up_t := 0.0; var n := 0
+	while t < secs:
+		await get_tree().physics_frame; t += 1.0 / 60.0; p.position = home; p.knock = Vector2.ZERO; p.mana = 200.0; w.spawn_t = 99999.0
+		for k in made.size(): if is_instance_valid(made[k]): made[k].position = home + at[k]
+		if not sc.begins_with("held"): p.buffered = 0.18
+		elif not down:
+			up_t -= 1.0 / 60.0
+			if up_t <= 0.0 and p.state == Player.MOVE and p.reload <= 0.0 and p.arms.away() < 2: Input.action_press("attack"); p.buffered = 0.18; down = true; n += 1
+		elif p.state == Player.CHARGE and p.charge_t >= 1.0: Input.action_release("attack"); down = false; up_t = 0.05
+	Input.action_release("attack"); var hurt := 0.0
+	for c in made: if is_instance_valid(c): hurt += 1e9 - c.hp; c.queue_free()
+	w.creatures.clear(); return hurt / secs / (G.weapon_damage(true) / float(DB.WEAPONS[String(G.state.player.weapon)].dmg))
+func _show220() -> void:
+	## 1.12.0: the new weapons in a fight, as a player sees them (--ids=bow:charge:0.10, ... : a weapon, what is done with it, and how long after the picture is taken); and each on your back in the shop.
+	var hud = main.hud; var w: World = main.world; var p = w.player; G.state.player.level = 20; G.state.time = DB.DAY_LEN * 0.4; w.spawn_t = 99999.0; hud.toasts.visible = false; G.state.player["class"] = ""; G.state.tips = []
+	for t in ["bow", "axes", "cannon", "staff", "wand", "crossbow"]:
+		give220(t, 4); p.refresh_weapon(); p.auto_aim = Vector2(0.9, 0.3).normalized(); await wait(1.6); var im: Image = get_viewport().get_texture().get_image(); var c := Vector2i((Vector2(320, 180) + (p.position + Vector2(0, -12) - w.cam.get_screen_center_position())) * 2.0); im.get_region(Rect2i(c.x - 60, c.y - 50, 120, 100)).save_png("%s/back_%s.png" % [OS.get_environment("PEEK_DIR"), t])
+	w.leave(); w.arrive("meadow"); var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(-26.5, 14.0)) * 16.0; home = w._free_near(home); p.position = home; w._limits(); await wait(0.8); var ids: Array = ["bow:charge:0.12", "axes:special:0.22", "cannon:tap:0.05", "staff:charge:0.30", "wand:special:0.9", "meadow_1:charge:0.20", "forest_4:charge:0.40", "autumn_4:charge:0.80", "autumn_1:charge:0.42", "meadow_4:charge:0.6", "forest_5:charge:0.6", "meadow_0:charge:0.2"]
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--ids="): ids = Array(a.split("=")[1].split(","))
+	for q in ids:
+		var pt := String(q).split(":"); var id := String(pt[0]).replace("_", ":"); give220(id, 4); p.refresh_weapon()
+		for cc in w.creatures: if is_instance_valid(cc): cc.queue_free()
+		w.creatures.clear(); p.position = home; p.state = Player.MOVE; p.arms.reset(); p.reload = 0.0; p.ammo = p.arms.full_ammo(); p.mana = G.max_mana(); p.hp = G.max_hp(); p.iframes = 99.0; var near: bool = not p.arms.shoots(); var k := 0.55 if near else 1.0
+		for o in [["foe_goblin", 70, -10], ["foe_goblin", 96, 22], ["foe_goblin", 84, -36], ["foe_goblin", 60, 40]]: var c = w.spawn_creature(G.make_inst(o[0], 20, 1.0), home + Vector2(o[1], o[2]) * k); c.set_physics_process(false); c.max_hp = 1e5; c.hp = 1e5; c.face = -1.0
+		p.auto_aim = Vector2(1, 0.05).normalized(); w.cam.reset_smoothing(); await wait(0.5); p.iframes = 0.0
+		if String(pt[1]) == "tap": p.buffered = 0.2
+		elif String(pt[1]) == "special": Input.action_press("special")
+		else: p.arms.fought = 0.0; p._heavy()
+		var t0: float = p.anim_t; Engine.time_scale = 0.2
+		while p.anim_t - t0 < float(pt[2]): await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/show_%s.png" % [OS.get_environment("PEEK_DIR"), String(pt[0])]); Engine.time_scale = 1.0; Input.action_release("special"); await wait(0.9)
+func _gear220() -> void:
+	## 1.12.0: gear with modifiers and levels: the Bag, the Hero page, what pops up when one is found; the forge with nine kinds; the steps of the new ones; the classes.
+	var hud = main.hud; var w: World = main.world; seed(7); G.state.player.level = 22; G.state.player["class"] = "ranger"; rich_bag(); G.add_weapon("bow", 3); G.take_up("bow", 3)
+	var got := ["forest:3~2~burn.eager", "autumn:5~0~sharp", "meadow:3~5~keen.cruel.quick", "forest:4~1~arcane", "autumn:1", "head_103~3~hearty.moss", "body_103~1~moss", "hands_105~0~mighty.keen", "feet_101~4~fleet.fresh.sturdy", "head_100"]
+	for id in got: G.gain_gear(id)
+	G.take_zw("meadow:3~5~keen.cruel.quick"); G.equip("head_103~3~hearty.moss"); G.equip("body_103~1~moss"); w.player.refresh_weapon(); w.player._wear(); G.recalc(); await wait(0.4)
+	hud.open_menu("Bag"); await wait(0.4); var win = hud.window; win.bag_sel = "forest:3~2~burn.eager"; win.rebuild(); await wait(0.4); await shot("g_bag"); win.bag_sel = "feet_101~4~fleet.fresh.sturdy"; win.rebuild(); await wait(0.3); await shot("g_bag2")
+	win.go("Hero"); await wait(0.4); await shot("g_hero"); win.gear_sel = "weapon"; win.rebuild(); await wait(0.3); await shot("g_hero2"); win.gear_sel = "head"; win.rebuild(); await wait(0.3); await shot("g_hero3"); hud.close_window(false); await wait(0.2)
+	hud.find_gear("forest:2~4~poison.quick.cruel"); await wait(0.9); await shot("g_find"); await wait(2.0)
+	for t in ["bow", "axes", "cannon", "staff"]:
+		var g := WorkForge.new(); g.opts = {"kind": "blade", "type": t, "grade": 3}; var hold := Control.new(); hold.set_anchors_preset(Control.PRESET_FULL_RECT); hud.root.add_child(hold); g.position = Vector2(120, 60); g.size = Vector2(400, 240); hold.add_child(g); await wait(0.4); await shot("g_f_%s_0" % t)
+		g.step = 1; if t == "axes": g._new_piece("axe")
+		g._start()
+		await wait(0.4); await shot("g_f_%s_1" % t); hold.queue_free(); await wait(0.1)
+	hud.open(BuildingWindow.new(hud, {"shop": "smith", "uid": -1, "lvl": 1, "type": ""})); await wait(0.5); await shot("g_smith"); hud.close_window(false); await wait(0.2)
+	hud.open(BuildingWindow.new(hud, {"type": "craft_table", "uid": 999, "lvl": 1, "tx": 0, "ty": 0})); await wait(0.5); await shot("g_table"); hud.close_window(false); await wait(0.2)
+	hud.open(ClassWindow.new(hud)); await wait(0.5); await shot("g_class")
+func give220(id: String, gr := 3) -> void:
+	## Puts a weapon in the hero's hand: a kind (its grade gr), or a zone weapon.
+	G.state.player["zhand"] = ""
+	if ":" in id:
+		if not G.state.player.has("zw"): G.state.player["zw"] = []
+		if not G.state.player.zw.has(id): G.state.player.zw.append(id)
+		G.state.player.level = maxi(int(G.state.player.level), int(DB.zone_weapon(id).level)); G.state.player.erase("stored"); G.take_zw(id)
+	else: G.add_weapon(id, gr); G.take_up(id, gr)
+	G.recalc()
 func _shine212() -> void:
 	## 1.10.2: cards that are not holographic hold still; the word at the foot says what it means; the caves on the maps.
 	var hud = main.hud; var hold := Control.new(); hold.set_anchors_preset(Control.PRESET_FULL_RECT); hud.root.add_child(hold); var bg := ColorRect.new(); bg.color = Color("5a4a63"); bg.size = Vector2(640, 360); hold.add_child(bg)

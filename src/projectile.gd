@@ -97,6 +97,7 @@ func _process(_dt: float) -> void:
 func _draw() -> void:
 	var ci := get_canvas_item(); FxDraw.snap_origin(ci, self)
 	if look == "":
+		if friendly and tex != "fx/orb": draw_set_transform(global_position.round() - global_position + Vector2(0, -4))      # 1.12.0: level with the crossbow that sent it
 		if friendly and tex != "fx/orb":                              # 0.92.0: the bolt, drawn at its angle
 			if big:                                                     # 1.11.0: a heavy bolt: a streak of gold behind it
 				var b0 := -vel.normalized(); for k in 3: FxDraw.streak(ci, b0 * (34.0 - k * 9.0), Vector2.ZERO, 1.0, 5.0 - k, FxDraw.ramp("magic_gold")[clampi(3 + k, 0, FxDraw.ramp("magic_gold").size() - 1)])

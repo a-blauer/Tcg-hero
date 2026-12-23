@@ -2184,6 +2184,17 @@ func hit_props(origin: Vector2, dir: Vector2, reach: float, half_angle: float) -
 			struck = true; _damage_prop(i, p)
 	return struck
 
+func fell_near(at: Vector2, r: float) -> void:
+	## 1.12.0: the Woodcutter Greataxe's charged chop: every tree in reach comes down in the one blow.
+	var c := tile_of(at); var rt := int(ceil(r / T)) + 1; var done := {}
+	for ty in range(c.y - rt, c.y + rt + 1):
+		for tx in range(c.x - rt, c.x + rt + 1):
+			if tx < 0 or ty < 0 or tx >= N or ty >= NH or not prop_at.has(ty * N + tx): continue
+			var p: Dictionary = prop_at[ty * N + tx]
+			if not p.alive or Vector2(tx * T + 8, ty * T + 8).distance_to(at) > r + 6.0 or done.has(p.ty * N + p.tx): continue
+			done[p.ty * N + p.tx] = true; var n := 0; var tree: bool = String(DB.props[p.id].get("harvest", "")) == "wood"
+			_damage_prop(ty * N + tx, p)
+			while tree and p.alive and n < 14: n += 1; _damage_prop(ty * N + tx, p)
 func bolt_prop(at: Vector2) -> bool:
 	## 0.94.0: a bolt that reaches something to gather (a plant, a bush, a tree, a rock) strikes it, once, as a blow would. True if it did.
 	var c := tile_of(at)
@@ -2529,7 +2540,7 @@ func spawn_spar(pos: Vector2) -> void:
 	for c in creatures:
 		if is_instance_valid(c) and c.spar: c.queue_free()
 	var c = spawn_creature({"sp": "pasture_ram", "v": 0, "mods": [], "lvl": 1, "spar": true}, pos); c.home = pos
-	G.tip("spar", "Hold right mouse to block. Tap it just before a hit to parry.")
+	G.tip("spar", "Hold right mouse to block. Tap it just before a hit to parry." if String(Arsenal.now().special) == "guard" else String(Arsenal.now().desc))
 
 func _tell_all(text: String, icon: String) -> void:
 	## Something to tell everyone who is here, from the game that runs the place.

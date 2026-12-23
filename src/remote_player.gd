@@ -69,10 +69,10 @@ func take(av: Dictionary) -> void:
 		wt_now = wt; var rel := wt.trim_prefix("res://assets/").trim_suffix(".png"); Looks.held(weapon, rel); Looks.held(weapon2, rel)
 	hand_to = av.h[0]; hand2_to = av.h2[0]
 	if hand.position.distance_to(hand_to) > 14.0: hand.position = hand_to
-	Looks.aim_held(hand, weapon, float(av.h[1]), bool(av.h[2])); lz[0] = int(av.h[3]); hand.visible = av.h[4] and not dead
+	Looks.aim_held(hand, weapon, float(av.h[1]), bool(av.h[2]), int(av.h[5]) if (av.h as Array).size() > 5 else 0); lz[0] = int(av.h[3]); hand.visible = av.h[4] and not dead
 	if hand2.position.distance_to(hand2_to) > 14.0: hand2.position = hand2_to
 	Looks.aim_held(hand2, weapon2, float(av.h2[1])); lz[1] = int(av.h2[3]); hand2.visible = av.h2[4] and not dead
-	shield.position = av.sh[0]; shield.visible = av.sh[1] and not dead; lz[2] = int(av.sh[2]); shield.frame = clampi(int(av.sh[3]) if (av.sh as Array).size() > 3 else 0, 0, 5); Player._shield_side(shield, (av.sh as Array).size() > 4 and bool(av.sh[4]))
+	shield.position = av.sh[0]; shield.visible = av.sh[1] and not dead; lz[2] = int(av.sh[2]); Player._shield_side(shield, (av.sh as Array).size() > 4 and bool(av.sh[4]), int(av.sh[3]) if (av.sh as Array).size() > 3 else 0); shield.flip_h = (av.sh as Array).size() > 5 and bool(av.sh[5])
 	arm_data = av.arm; sleeve_col = av.sl; glove_col = av.gl; arms_b.visible = not dead; arms_f.visible = not dead; arms_b.queue_redraw(); arms_f.queue_redraw(); gloves_f.visible = not dead; gloves_f.queue_redraw()
 	Player.stack(rig, fig, [hand, hand2, shield, arms_b, arms_f, gloves_f], lz)
 	var fxs: Array = av.get("fxs", [])
@@ -83,6 +83,7 @@ func take(av: Dictionary) -> void:
 	tag.text = "%s  Lv %d" % [label, int(av.lv)] + ("\n" + busy if busy != "" else ""); tag.position.y = -44.0 - (11.0 if busy != "" else 0.0)
 	kn_look = av.get("kn", []); if kn_look.size() >= 7: rig.modulate.a = 1.0 - 0.6 * float(kn_look[3])
 	queue_redraw()
+var motes: Array = []              # 1.12.0: the motes going round a friend with a wand
 var kn_look: Array = []; var kn_t := 0.0; var kn_b: Node2D; var kn_f: Node2D      # what the powers of their gear look like (Knacks.paint)
 var last_av := Vector2.INF
 var max_hp := 1.0

@@ -8,7 +8,7 @@ const SLOT_NAME := {"weapon": "Weapon", "head": "Head", "body": "Body", "hands":
 static func is_gear(id: String) -> bool:
 	## Whether an id is a weapon or a piece of armor (and not a material or a made thing).
 	if ":" in id: return DB.ZONE_SETS.has(id.split(":")[0])
-	var parts := id.split("_"); return parts.size() == 2 and parts[1].is_valid_int() and (DB.WEAPONS.has(parts[0]) or DB.GEAR_WEIGHT.has(parts[0]))
+	var parts := DB.bare(id).split("_"); return parts.size() == 2 and parts[1].is_valid_int() and (DB.WEAPONS.has(parts[0]) or DB.GEAR_WEIGHT.has(parts[0]))
 static func slot_of(id: String) -> String: return "weapon" if (":" in id or DB.WEAPONS.has(id.split("_")[0])) else String(id.split("_")[0])
 static func icon_of(id: String) -> String:
 	if ":" in id: return String(DB.zone_weapon(id).icon)
@@ -19,7 +19,7 @@ static func icon_tex(id: String) -> Texture2D:
 	## The 24 px picture of a weapon or piece of armor: a zone piece has its own (assets/ui/zgear.png, drawn by art_src/art111_zone_icons.py).
 	var z := DB.item_zone(id)
 	if z != "" and zsheet() != null:
-		var zi := DB.ZONE_ORDER.find(z); var col: int = int(id.split(":")[1]) if ":" in id else 4 + ((int(id.split("_")[1]) - 100) % 2) * 4 + ["head", "body", "hands", "feet"].find(id.split("_")[0])
+		var zi := DB.ZONE_ORDER.find(z); var wk: int = int(DB.bare(id).split(":")[1]) if ":" in id else -1; var col: int = (wk if wk < 4 else wk + 8) if wk >= 0 else 4 + ((DB.gear_no(id) - 100) % 2) * 4 + ["head", "body", "hands", "feet"].find(id.split("_")[0])      # (1.12.0: the magic and the extra weapon are the thirteenth and fourteenth pictures of a row)
 		var at := AtlasTexture.new(); at.atlas = zsheet(); at.region = Rect2(col * 24, zi * 24, 24, 24); return at
 	var b24: Texture2D = DB.icon24(icon_of(id)); return b24 if b24 != null else DB.icon(icon_of(id))
 static func worn_tex(id: String) -> Texture2D:
@@ -28,7 +28,7 @@ static func worn_tex(id: String) -> Texture2D:
 	if ":" in id or G.state.is_empty(): return null
 	var parts := id.split("_"); var k := ["body", "head", "feet"].find(parts[0])
 	if k < 0 or parts.size() < 2: return null
-	var worn := [0, 0, 0]; worn[k] = int(parts[1])
+	var worn := [0, 0, 0]; worn[k] = DB.gear_no(id)
 	var at := AtlasTexture.new(); at.atlas = Looks.baked(G.state.player.get("look", {}), worn); at.region = Rect2(0, 40, 32, 40); return at
 static var _zs: Texture2D = null
 static var _zs_tried := false
@@ -44,10 +44,10 @@ static func info(id: String) -> Dictionary:
 		var d: Dictionary = DB.zone_weapon(id) if ":" in id else DB.weapon(id.split("_")[0], int(id.split("_")[1]))
 		var hone := int(G.state.player.wlv.get(String(d.type), 1)) - 1
 		var in_hand: bool = (G.zw_hand() == id) if ":" in id else (G.zw_hand() == "" and String(G.state.player.weapon) == String(d.type) and G.wgrade(String(d.type)) == int(d.grade))
-		return {"id": id, "slot": slot, "name": String(d.name) + (" +%d" % hone if hone > 0 else ""), "zone": zone, "level": int(d.level), "stats": d.stats, "dmg": float(d.dmg) * (1.0 + 0.18 * hone), "sub": String(d.kind), "worn": in_hand,
-			"proc": String(d.proc[2]) if d.has("proc") else "", "desc": String(d.desc), "type": String(d.type), "grade": int(d.grade)}
+		return {"id": id, "slot": slot, "name": String(d.name), "zone": zone, "hone": hone, "heavy": String(Arsenal.style(id if ":" in id else "", String(d.type)).heavy), "level": int(d.level), "stats": d.stats, "dmg": float(d.dmg) * (1.0 + 0.18 * hone), "sub": String(d.kind), "worn": in_hand,
+			"mods": Mods.lines(id), "rank": Mods.rank(id), "desc": String(d.desc), "type": String(d.type), "grade": int(d.grade)}
 	var g := DB.gear(id)
-	return {"id": id, "slot": slot, "name": String(g.name), "zone": zone, "level": int(g.level), "stats": g.stats, "dmg": 0.0, "sub": ("%s set" % String(g.set)) if g.has("set") else String(SLOT_NAME[slot]), "worn": G.worn(slot) == id, "proc": "", "desc": "", "grade": G.gear_grade(id)}
+	return {"id": id, "slot": slot, "name": String(g.name), "zone": zone, "level": int(g.level), "stats": g.stats, "dmg": 0.0, "sub": ("Light armor" if g.light else "Heavy armor") if g.has("set") else String(SLOT_NAME[slot]), "worn": G.worn(slot) == id, "mods": Mods.lines(id), "rank": Mods.rank(id), "hone": 0, "desc": "", "grade": G.gear_grade(id)}
 static func pack(slot := "") -> Array:
 	## Everything you own that is worn or wielded, best first; only one place's worth if a place is named.
 	var st: Array = G.gear_stored(); var ids: Array = G.gear_all().filter(func(id): return not st.has(id))      # 1.1.1: what is on you and what is in your bag; what is put away at the shop is not
@@ -82,6 +82,13 @@ static func tile(it: Dictionary, on: bool, cb: Callable, px := 34, look := "Slot
 	var zone := String(it.zone)
 	if zone != "":                                                    # a zone's own: its colour under it, and over its picture
 		var bar := ColorRect.new(); bar.color = DB.ZONE_COL[zone]; bar.position = Vector2(4, px - 6); bar.size = Vector2(px - 6, 2); bar.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(bar)
+	var md := Mods.read(String(it.id))                                # 1.12.0: its level in the corner, and a pip for each modifier
+	if int(md.plus) > 0:
+		var pl := UIKit.label("+%d" % int(md.plus), "Strong"); pl.add_theme_color_override("font_color", Color("fff2c8")); pl.add_theme_color_override("font_outline_color", Color("1a1220")); pl.add_theme_constant_override("outline_size", 4)
+		pl.position = Vector2(px - 16, px - 20); pl.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(pl)
+	for i in (md.keys as Array).size():
+		var pb := ColorRect.new(); pb.color = Color("1a1220"); pb.position = Vector2(3, 3 + i * 6); pb.size = Vector2(5, 5); pb.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(pb)
+		var pc := ColorRect.new(); pc.color = (RANK_COL[Mods.rank(String(it.id))] as Color).lightened(0.45); pc.position = Vector2(1, 1); pc.size = Vector2(3, 3); pc.mouse_filter = Control.MOUSE_FILTER_IGNORE; pb.add_child(pc)
 	if it.worn:
 		var dot := ColorRect.new(); dot.color = Color("1a1220"); dot.position = Vector2(px - 8, 3); dot.size = Vector2(6, 6); dot.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(dot)
 		var d2 := ColorRect.new(); d2.color = Color("7dff8a"); d2.position = Vector2(1, 1); d2.size = Vector2(4, 4); d2.mouse_filter = Control.MOUSE_FILTER_IGNORE; dot.add_child(d2)
@@ -91,12 +98,21 @@ static func lines(it: Dictionary) -> String:
 	var out: Array = []
 	if float(it.dmg) > 0.0: out.append("Damage %d" % int(round(float(it.dmg))))
 	if not (it.stats as Dictionary).is_empty(): out.append(DB.stat_line(it.stats))
-	if String(it.proc) != "": out.append(String(it.proc).capitalize().substr(0, 1) + String(it.proc).substr(1))
+	out.append_array(it.mods)
 	for q in Knacks.about(String(it.id)): out.append(power_words(q))
 	return "\n".join(out)
+const RANK_COL := [Color("6a5a48"), Color("3f7a3a"), Color("2f62b0"), Color("7a3fae"), Color("b06a10")]      # 1.12.0: how good a roll a piece is: plain, then as the cards' rarities go
+static func mod_rows(to: Control, it: Dictionary, small := 0) -> void:
+	## A piece's modifiers, a line each with a small mark in the colour of how good a roll it is.
+	for l in it.mods:
+		var row := UIKit.hbox(4); var dot := Control.new(); dot.custom_minimum_size = Vector2(5, 14); var c: Color = RANK_COL[int(it.rank)]
+		dot.draw.connect(func(): dot.draw_rect(Rect2(1, 5, 3, 5), c); dot.draw_rect(Rect2(0, 6, 5, 3), c)); row.add_child(dot)
+		var t := UIKit.label(String(l), "Green", true); t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; t.add_theme_constant_override("line_spacing", -3)
+		if small > 0: t.add_theme_font_size_override("font_size", small)
+		row.add_child(t); to.add_child(row)
 static func power_words(q: Array) -> String:
 	## One power of a piece of gear in a line: "Bramble Hide (2 pieces): What strikes you up close is struck back."
-	var head := String(q[0]) + (" (%s)" % String(q[3]) if String(q[3]) != "" else "") if String(q[0]) != "" else "All %s" % String(q[3]); return "%s: %s" % [head, String(q[1])]
+	var head := String(q[0]) + (" (%s)" % String(q[3]) if String(q[3]) != "" else "") if String(q[0]) != "" else "2 pieces" if String(q[3]) == "with 2 pieces" else "All %s" % String(q[3]); return "%s: %s" % [head, String(q[1])]
 static func powers(to: Control, id: String, small := 0) -> void:
 	## 1.9.0: what a piece of gear lets you do, under its numbers: green when it is awake.
 	for q in Knacks.about(id):
@@ -113,7 +129,7 @@ class Doll extends Control:
 		if fig != null: fig.queue_free()
 		var look: Dictionary = Looks.fix(G.state.player.get("look", {})); var t: Array = []
 		for slot in ["body", "head", "feet"]:
-			var gid := G.worn(slot); var tr := int(gid.split("_")[1]) if gid != "" else 0
+			var gid := G.worn(slot); var tr := DB.gear_no(gid) if gid != "" else 0
 			if tr >= 100 and not Looks.zone_art(["body", "helm", "boots"][t.size()], tr, look): tr = DB.gear_art(tr)
 			t.append(tr)
 		fig = Looks.figure(look, t, true); fig.scale = Vector2(2, 2); fig.position = Vector2(36, 82); add_child(fig); Looks.pose(fig, 17)
@@ -146,7 +162,9 @@ static func detail(win, parent: Control, id: String) -> void:
 	for k in (cur.get("stats", {}) as Dictionary):
 		if not keys.has(k): keys.append(k)
 	for k in keys: bv.add_child(_cmp(String(STAT_LABEL.get(k, k)), float(it.stats.get(k, 0.0)), float(cur.get("stats", {}).get(k, 0.0)), it.worn))
-	if String(it.proc) != "": bv.add_child(UIKit.label(String(it.proc).substr(0, 1).to_upper() + String(it.proc).substr(1) + ".", "Green", true))
+	if int(it.get("hone", 0)) > 0: bv.add_child(UIKit.label("Smith's upgrades: +%d of 5" % int(it.hone), "Soft", true))
+	mod_rows(bv, it)
+	if String(it.slot) == "weapon": bv.add_child(UIKit.label(String(it.heavy), "Soft", true))
 	if why != "": bv.add_child(UIKit.label(why, "Warn", true))      # 1.10.1: it wraps: one long line used to push the whole page past its edge, the numbers with it
 	var acts := HFlowContainer.new(); acts.add_theme_constant_override("h_separation", 4); acts.add_theme_constant_override("v_separation", 4); bv.add_child(acts)
 	if it.worn:

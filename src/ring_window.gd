@@ -1147,7 +1147,7 @@ func _beat_pic(r: Rect2, one: Dictionary) -> void:
 	c.draw_rect(inn, Color("171320"))
 	if one.has("hero"):
 		var worn := []
-		for sl in ["body", "head", "feet"]: var gid := G.worn(sl); var gt := int(gid.split("_")[1]) if gid != "" else 0; worn.append(DB.gear_art(gt) if gt >= 100 else gt)
+		for sl in ["body", "head", "feet"]: var gid := G.worn(sl); var gt := DB.gear_no(gid) if gid != "" else 0; worn.append(DB.gear_art(gt) if gt >= 100 else gt)
 		var tex: Texture2D = Looks.baked(G.state.player.get("look", {}), worn) if side == 0 else DB.t(String(cfg.get("actor", "actors/trader")))
 		c.draw_texture_rect_region(tex, inn, Rect2(4, 7 + (40 if tex.get_height() >= 120 else 0), 24, 24)); return
 	if bool(one.get("down", false)): _draw_back(inn); return
@@ -1381,7 +1381,7 @@ func _draw_heroes() -> void:
 	## Each player in a framed seat on the left, beside their own row: their health under them, and beside them what they have in play
 	## for the rest of the match (utility cards by their mark; traps, the rival's face down).
 	var c := table; icon_rects.clear(); var worn := []
-	for sl in ["body", "head", "feet"]: var gid := G.worn(sl); var gt := int(gid.split("_")[1]) if gid != "" else 0; worn.append(DB.gear_art(gt) if gt >= 100 else gt)
+	for sl in ["body", "head", "feet"]: var gid := G.worn(sl); var gt := DB.gear_no(gid) if gid != "" else 0; worn.append(DB.gear_art(gt) if gt >= 100 else gt)
 	for side in 2:
 		var tx: float = SEAT_X; var top: float = ROW_Y[side] + 2.0; var feet: float = top + 55.0
 		var sh := Vector2(randf_range(-2, 2), randf_range(-2, 2)) if hurt_t[side] > 0.0 else Vector2.ZERO

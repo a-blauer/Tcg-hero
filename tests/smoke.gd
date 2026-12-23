@@ -1059,7 +1059,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -3679,11 +3679,12 @@ func _knacks190() -> void:
 	for q in Knacks.SETS.values(): names_kn[q[0]] = 1; long_kn.append_array([q[1], q[2]])
 	for q in Knacks.METALS.values() + Knacks.CHARMS.values(): names_kn[q[0]] = 1; long_kn.append(q[1])
 	for m in Knacks.MOVES.values(): for q in m: names_kn[q[1]] = 1; long_kn.append(q[2])
-	check(names_kn.size() == 44 and long_kn.all(func(x): return String(x).length() <= 82), "forty-four powers, each with a name of its own and a line that fits")
+	check(names_kn.size() == 54 and long_kn.all(func(x): return String(x).length() <= 82), "fifty-four powers, each with a name of its own and a line that fits")
 	var wear := func(ids: Array) -> void: G.state.player["equip"] = {}; for id in ids: G.state.player.equip[String(id).split("_")[0]] = id
-	G.state.player["zhand"] = ""; wear.call([DB.zone_armor_id("forest", 0, "head"), DB.zone_armor_id("forest", 0, "body"), DB.zone_armor_id("coast", 1, "hands"), DB.zone_armor_id("coast", 1, "feet"), "charm_4"]); G.recalc()
-	check(int(G.knacks.get("Bramble Hide", 0)) == 1 and int(G.knacks.get("Riptide", 0)) == 1 and G.knacks.has("Weak Point"), "two pieces of one set and two of another wake both powers, and the charm's (%s)" % str(G.knacks))
-	wear.call(DB.zone_armor_ids("forest").slice(0, 4)); G.recalc(); check(int(G.knacks.get("Bramble Hide", 0)) == 2, "all four pieces make it more")
+	G.state.player["zhand"] = ""; wear.call([DB.zone_armor_id("forest", 0, "head") + "~0~bramble", DB.zone_armor_id("forest", 0, "body"), DB.zone_armor_id("coast", 1, "hands") + "~2~hearty.riptide", DB.zone_armor_id("coast", 1, "feet"), "charm_4"]); G.recalc()
+	check(int(G.knacks.get("Bramble Hide", 0)) == 1 and int(G.knacks.get("Riptide", 0)) == 1 and G.knacks.has("Weak Point") and G.knacks.size() == 3, "a piece with a power wakes it, and a charm its own (%s)" % str(G.knacks))
+	wear.call([DB.zone_armor_id("forest", 0, "head") + "~0~bramble", DB.zone_armor_id("coast", 0, "body") + "~1~bramble"]); G.recalc(); check(int(G.knacks.get("Bramble Hide", 0)) == 2, "a second piece with the same power makes it more, wherever it is from")
+	wear.call(DB.zone_armor_ids("forest").slice(0, 4)); G.recalc(); check(G.knacks.is_empty(), "and four plain pieces from one zone do nothing special")
 	wear.call(["head_4", "body_4", "hands_5", "feet_4"]); G.recalc(); check(G.knacks.has("Quick Study") and G.bonus.atk > 0.0, "four crafted pieces wake the power of the lowest metal among them")
 	w.arrive("meadow"); await wait(0.3); var at_kn: Vector2 = w._free_near(p.position); p.position = at_kn; p.hp = G.max_hp(); w.freeze = 0.0
 	var mk_kn := func(off: Vector2) -> Creature: var c: Creature = w.spawn_creature(G.make_inst("foe_goblin", 3, 1.0), at_kn + off); c.max_hp = 1e6; c.hp = 1e6; c.set_physics_process(false); c.aggro = true; return c
@@ -5355,6 +5356,28 @@ func forge_step(g, good: bool, part := 1.0) -> void:
 						if g.sid != "polish": return
 						if part < 1.0 and g.val >= 0.5: return
 			g.up()
+		"brace":                                                          # 1.12.0: a bow strung: a loop on each notch, then a click to try it
+			if g.ph == 0:
+				g.down(g.obj); if part < 0.5: g.at(g.obj.lerp(g._bow_notch(false, 0.0), 0.5)); return
+				g.at(g._bow_notch(false, 0.0) + (Vector2.ZERO if good else Vector2(14, 6))); g.up()
+			if g.ph == 1:
+				g.down(g.obj); var to_b: Vector2 = g._bow_notch(true, 1.0) + (Vector2.ZERO if good else Vector2(13, 6))
+				for k in 12: g.at(g.obj.lerp(to_b, (k + 1) / 12.0)); g.tick(0.016)
+				if part < 1.0: return
+				g.up()
+			if g.ph == 2: g.down(Vector2(g._bow_notch(false, 1.0).x, g.BOW_C.y)); g.up()
+		"bands":
+			for band in 3:
+				var hits_b := 0; var now_b: int = g.scores.size()
+				while g.sid == "bands" and hits_b < 3 and g.scores.size() == now_b:
+					var want_b: float = minf(0.95, (1.0 - g.val) / 0.62) if good else 0.28
+					g.at(Vector2(g._band_now(), 60)); g.down(Vector2(g._band_now(), 60))
+					for i in 400:
+						g.tick(0.016)
+						if g.power >= want_b: break
+					g.up(); hits_b += 1
+					for i in 60: g.tick(0.016)
+				if part < 1.0: return
 		"wedge":
 			for head in 2:
 				var blows := 0
@@ -5739,11 +5762,13 @@ func _tier80() -> void:
 	G.state.player.bag.items.erase("steel"); G.state.items["steel"] = 0; var hint_t8: String = G.rare_hint({"steel": 4})
 	check(hint_t8.contains("Tidelands") and hint_t8.contains("coal"), "short of steel, you are told where it comes from (%s)" % hint_t8)
 	# the rack sells nothing of a region you have not opened
+	var fd_t8 := {}; for zt8 in DB.ZONE_ORDER.slice(3): fd_t8[zt8] = G.town(String(zt8)).get("found", false); G.town(String(zt8))["found"] = false      # (whoever ran before may have walked there)
 	G.state["charts"] = []; G.state.player.level = 30; G.state.player.erase("wares"); var hi_g := 0
 	for it in G.wares("smith") + G.wares("outfit"): hi_g = maxi(hi_g, int(it.g))
 	G.state["charts"] = [1, 2, 3]; G.state.player.erase("wares"); var hi_open := 0
 	for it in G.wares("smith") + G.wares("outfit"): hi_open = maxi(hi_open, int(it.g))
 	check(hi_g <= 2 and hi_open >= 4, "the smith and the outfitter only offer grades from regions you have opened (best %d with only the Greenlands, %d with all four)" % [hi_g, hi_open])
+	for zt8 in fd_t8: G.town(String(zt8))["found"] = fd_t8[zt8]
 	G.state.items = keep_items; G.state.player = keep_pl
 	if keep_ch == null: G.state.erase("charts")
 	else: G.state["charts"] = keep_ch
@@ -6584,7 +6609,9 @@ func _forge88() -> void:
 		[{"kind": "blade", "type": "dagger", "grade": 2}, "blade", ["forge", "quench", "grind", "hilt"]], [{"kind": "blade", "type": "crossbow", "grade": 4}, "crossbow", ["plane", "string", "trigger"]],
 		[{"kind": "armor", "slot": "body", "grade": 1}, "leather", ["cut", "punch", "stitch"]], [{"kind": "armor", "slot": "hands", "grade": 1}, "leather", ["cut", "punch", "stitch"]], [{"kind": "armor", "slot": "feet", "grade": 1}, "leather", ["cut", "punch", "stitch"]],
 		[{"kind": "armor", "slot": "head", "grade": 2}, "plate", ["shape", "rivet", "strap"]], [{"kind": "armor", "slot": "body", "grade": 6}, "plate", ["shape", "rivet", "strap"]],
-		[{"kind": "armor", "slot": "charm", "grade": 3}, "charm", ["set", "solder", "polish"]], [{"kind": "tool", "grade": 2}, "tool", ["forge", "wedge"]]]
+		[{"kind": "armor", "slot": "charm", "grade": 3}, "charm", ["set", "solder", "polish"]], [{"kind": "tool", "grade": 2}, "tool", ["forge", "wedge"]],
+		[{"kind": "blade", "type": "bow", "grade": 3}, "bow", ["plane", "brace"]], [{"kind": "blade", "type": "axes", "grade": 4}, "axes", ["forge", "wedge"]], [{"kind": "blade", "type": "cannon", "grade": 3}, "cannon", ["plane", "bands"]],
+		[{"kind": "blade", "type": "staff", "grade": 5}, "staff", ["plane", "set", "polish"]], [{"kind": "blade", "type": "wand", "grade": 2}, "staff", ["plane", "set", "polish"]]]
 	var said_f8b := []; var bad_f8b := []
 	for c_f8b in cases_f8b:
 		var qs_f8b := []; var seen_f8b := []; var made_f8b := ""
@@ -10899,7 +10926,7 @@ func _v110() -> void:
 		last_d = wd; last_hp = bh
 		for k in 4:
 			if not ResourceLoader.exists("res://assets/%s.png" % String(DB.zone_weapon("%s:%d" % [zb, k]).strip)): rising = false
-	check(names.size() == 12 * 12 and rising, "144 pieces of zone gear, each with its own name and picture, stronger zone by zone (%d names)" % names.size())
+	check(names.size() == 12 * 8 + 12 * 5 + 3 and rising, "159 pieces of zone gear, each with its own name and picture, stronger zone by zone (%d names)" % names.size())
 	var top_c: float = DB.weapon("sword", 6).dmg; var top_z: float = DB.zone_weapon("tundra:0").dmg
 	check(top_z > top_c and top_z < top_c * 1.15 and float(DB.zone_weapon("meadow:0").dmg) < float(DB.weapon("sword", 1).dmg) * 1.15, "a zone weapon is a little better than the forged one of its grade, never far ahead")
 	p0["gear"] = []; p0["zw"] = []; p0["zhand"] = ""; p0["equip"] = {}; p0.level = 30; G.recalc()
@@ -10917,7 +10944,7 @@ func _v110() -> void:
 	G.gain_gear("swamp:2")
 	for sl in ["head", "body", "hands", "feet"]: G.gain_gear(DB.zone_armor_id("swamp", 0, sl)); G.equip(DB.zone_armor_id("swamp", 0, sl))
 	w.player._wear(); await wait(0.1)
-	check(G.zone_set() == "Bogiron" and G.set_tier() == 3 and w.player.body.texture.resource_path.contains("hero_body") and w.player.body.texture.resource_path.contains("108"), "four pieces of one zone set are a set, worn in their own picture")
+	check(G.set_tier() == 3 and w.player.body.texture.resource_path.contains("hero_body") and w.player.body.texture.resource_path.contains("108"), "zone armor counts toward a grade's set, and is worn in its own picture")
 	p0.level = 2; G.unequip("body"); check(G.equip_why("body_108") != "" and G.worn("body") == "", "zone gear asks for the level of its zone"); p0.level = 30
 	G.gear_luck = 1000.0; var got_a := 0; var got_w := 0
 	for i in 200:
@@ -11395,9 +11422,101 @@ func _new170() -> void:
 	check(rw.tell.contains("plays") or rw.tell.contains("sets a trap"), "and the table says what it is ('%s')" % rw.tell); G.settings["ring_pace"] = 1; check(RingWindow.pace() == 1.0, "a match runs at the normal pace unless you change it"); G.settings["ring_pace"] = 2
 	hud.close_window(false); G.recalc(); G.changed.emit()
 
+func _new220() -> void:
+	# ---- 1.12.0: nine kinds of weapon, the Greenlands' own handling, and gear that rolls modifiers and levels ----
+	var kept_p: Dictionary = G.state.player.duplicate(true); var hud = main.hud; var w: World = main.world; hud.close_window(false); rich(); w.leave(); w.arrive("meadow"); var p = w.player; w.spawn_t = 99999.0; G.state.player.level = 20; G.recalc(); await wait(0.5)
+	var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 6.0)) * 16.0; var weapon0: String = G.state.player.weapon; var zh0 := G.zw_hand(); var cl0 := G.hero_class(); G.state.player["class"] = ""
+	# every kind is whole: names, pictures, tricks, moves, a class that uses it
+	var short := []; var names := {}
+	for t in DB.WEAPON_ORDER:
+		for g in range(1, 7):
+			names[String(DB.weapon(t, g).name)] = 1
+			if DB.icon("w_%s_%d" % [t, g]) == null or DB.icon24("w_%s_%d" % [t, g]) == null or not ResourceLoader.exists("res://assets/actors/wr_%s_%d.png" % [t, g]): short.append("%s_%d has no picture" % [t, g])
+		if (DB.PERKS.get(t, []) as Array).size() != 2 or (Knacks.MOVES.get(t, []) as Array).size() != 2: short.append(t + " has no tricks")
+		if not DB.CLASSES.values().any(func(c): return (c.weapons as Array).has(t)): short.append(t + " is nobody's")
+		if String(DB.WEAPONS[t].desc).length() > 90 or String(DB.WEAPONS[t].heavy).length() > 90: short.append(t + " says too much")
+	for z in DB.ZONE_ORDER:
+		for id in DB.zone_weapon_ids(z):
+			var d := DB.zone_weapon(id); names[String(d.name)] = 1
+			if not ResourceLoader.exists("res://assets/%s.png" % String(d.strip)): short.append(id + " has no picture")
+			if String(d.desc).length() > 90 or String(d.heavy).length() > 90: short.append(id + " says too much")
+	var all_n := DB.WEAPON_ORDER.size() * 6; for z in DB.ZONE_ORDER: all_n += DB.zone_weapon_ids(z).size()
+	check(short.is_empty() and names.size() == all_n, "nine kinds of weapon in six grades and %d from the zones, each with a name, a picture and a charged attack%s" % [all_n - 54, "" if short.is_empty() else ": " + "; ".join(short.slice(0, 6))])
+	var ids_h := {}; for id in Arsenal.OWN: if (Arsenal.OWN[id] as Dictionary).has("charge"): ids_h[String(Arsenal.OWN[id].charge.id)] = id
+	check(ids_h.size() == 18, "all eighteen weapons of the Greenlands have a charged attack nothing else has")
+	# none is worth much more than another (the practice yard, --peek --only=bench220, is the true measure; this catches a slip of the pen)
+	var odd := []; var rate := func(st: Dictionary) -> float:
+		var hurt := 0.0; var secs := 0.0; var shoots: bool = Arsenal.SHOOTS.has(String(st.type)); var slow: float = {"greatsword": 1.5, "dagger": 0.6}.get(String(st.type), 1.0)
+		for i in (st.combo as Array).size():
+			var r: Array = st.combo[i]; var last: bool = i == (st.combo as Array).size() - 1
+			hurt += float(r[0]) * float((st.get("shot", {}) as Dictionary).get("n", 1)) * (1.0 + float((st.get("shot", {}) as Dictionary).get("back", 0.0)))
+			secs += float(r[1]) + (float(r[2]) if shoots else float(r[2]) * 0.45 + (0.085 if last else 0.05) * slow)
+		if st.has("reload"): secs += float(st.reload) / float(st.get("ammo", 1))
+		return hurt * float(st.dmg) / secs
+	var said := []
+	for q in DB.WEAPON_ORDER.map(func(t): return ["", t]) + DB.ZONE_ORDER.slice(0, 3).reduce(func(a, z): return a + DB.zone_weapon_ids(z).map(func(id): return [id, DB.zone_weapon(id).type]), []):
+		var st := Arsenal.style(String(q[0]), String(q[1])); var v: float = rate.call(st); var band: Array = {"sword": [40, 47], "greatsword": [40, 48], "dagger": [44, 52], "crossbow": [20, 32], "bow": [26, 36], "axes": [54, 86], "cannon": [28, 40], "staff": [26, 34], "wand": [30, 36]}[String(q[1])]
+		if v < float(band[0]) or v > float(band[1]): odd.append("%s %.0f" % [String(q[0]) if String(q[0]) != "" else String(q[1]), v])
+	check(odd.is_empty(), "on paper every weapon does about what its kind does in a second%s" % ("" if odd.is_empty() else ": " + ", ".join(odd)))
+	# the yard: each new kind shoots, answers the right button, and lets go a charged attack; each of the Greenlands' charged attacks strikes
+	var clear := func() -> void:
+		for c in w.creatures.duplicate(): if is_instance_valid(c): c.queue_free()
+		w.creatures.clear(); for s in w.ents.get_children(): if s is HeroShot: s.queue_free()
+		p.position = home; p.vel = Vector2.ZERO; p.knock = Vector2.ZERO; p.state = Player.MOVE; p.tool = ""; p.combo = 0; p.reload = 0.0; p.arms.reset(); p.ammo = p.arms.full_ammo(); p.buffered = 0.0; p.atk_owed = 0.0; p.since_dash = 9.0; p.held_on = false; p.charge_by = ""; p.iframes = 99.0; p.hp = G.max_hp(); p.mana = G.max_mana(); w.freeze = 0.0
+	var foe := func(at: Vector2): var c = w.spawn_creature(G.make_inst("moss_wolf", 60, 1.0), home + at); c.max_hp = 1e7; c.hp = 1e7; c.set_physics_process(false); return c
+	p.auto_aim = Vector2.RIGHT; var why := []
+	for t in ["bow", "axes", "cannon", "staff", "wand"]:
+		G.add_weapon(t, 3); G.take_up(t, 3); p.refresh_weapon(); clear.call(); await wait(0.05); var c = foe.call(Vector2(60, 0)); p.buffered = 0.3; await until(func(): return c.hp < 1e7, 2.0)
+		if c.hp >= 1e7: why.append(t + " missed")
+		var h1: float = c.hp; await until(func(): return p.state == Player.MOVE and p.arms.away() == 0 and p.reload <= 0.0, 3.0); p.mana = G.max_mana(); var m0: float = p.mana; Input.action_press("special"); await wait(0.5); Input.action_release("special"); await until(func(): return c.hp < h1, 2.5)
+		if c.hp >= h1: why.append(t + "'s right button did nothing")
+		if p.mana >= m0 - 1.0: why.append(t + "'s right button was free")
+		await until(func(): return p.state == Player.MOVE and p.arms.away() == 0 and p.reload <= 0.0, 3.0); var h2: float = c.hp; p.position = home; p.arms.heavy(String(p.wdef().charge.id)); await until(func(): return c.hp < h2, 2.5)
+		if c.hp >= h2: why.append(t + "'s charged attack missed")
+	check(why.is_empty(), "a bow, axes, a hand cannon, a staff and a wand each shoot, have a move on the right button, and a charged attack%s" % ("" if why.is_empty() else ": " + ", ".join(why)))
+	why = []
+	for z in DB.ZONE_ORDER.slice(0, 3):
+		for id in DB.zone_weapon_ids(z):
+			if not G.zw_owned().has(id): G.gain_gear(id)
+			G.state.player.erase("stored"); G.take_zw(id); p.refresh_weapon(); clear.call(); await wait(0.05); var c2 = foe.call(Vector2(30, 0)); var h3: float = c2.hp; p.arms.fought = 9.0; p._heavy(); await until(func(): return c2.hp < h3, 2.5)
+			if c2.hp >= h3: why.append("%s (%s)" % [String(DB.zone_weapon(id).name), String(p.wdef().charge.id)])
+			await until(func(): return p.state == Player.MOVE, 2.0)
+			if p.state != Player.MOVE or p.face != Vector2.ZERO: why.append(id + " did not finish")
+	check(why.is_empty(), "each of the Greenlands' charged attacks strikes, and ends%s" % ("" if why.is_empty() else ": " + ", ".join(why)))
+	var lark: Array = DB.ZONE_ORDER.slice(0, 3).reduce(func(a, z): return a + DB.zone_weapon_ids(z), []).filter(func(id): return String(Arsenal.style(id, String(DB.zone_weapon(id).type)).get("charge", {}).get("id", "")) == "lark"); why = []
+	for at in [Vector2(22, 0), Vector2(30, 14), Vector2(-26, -8), Vector2(6, 30), Vector2(-4, -34), Vector2(70, 20)]:
+		G.take_zw(lark[0]); p.refresh_weapon(); clear.call(); await wait(0.05); var c3 = foe.call(at); var h4: float = c3.hp; p.auto_aim = at.normalized(); p.aim = p.auto_aim; p.arms.fought = 9.0; p._heavy(); await until(func(): return c3.hp < h4, 2.5)
+		if c3.hp >= h4: why.append(str(at))
+		await until(func(): return p.state == Player.MOVE, 2.0)
+	p.auto_aim = Vector2.ZERO; check(why.is_empty(), "the lark arrow finds someone close by, wherever they stand%s" % ("" if why.is_empty() else ": missed at " + ", ".join(why)))
+	G.take_up("axes", 3); p.refresh_weapon(); clear.call(); await wait(0.05)
+	var most := 0; await until(func(): p.buffered = 0.3; most = maxi(most, p.arms.away()); return p.arms.away() == 2, 2.0); var two: int = p.arms.away(); p.buffered = 0.3; var third: bool = p.arms.begin(false)
+	check(two == 2 and not third, "two axes, and no third until one is back"); p.state = Player.MOVE; p.buffered = 0.0; await until(func(): return p.arms.away() == 0, 3.0); check(p.arms.away() == 0 and p.hand.visible and p.hand2.visible, "and both come home to the hands that threw them")
+	check(HeroShot.safe({"coef": 50.0, "life": INF, "seeds": 9999, "flames": 99, "r": 9000.0, "ramp": "fire", "strip": "../x"}) == {"coef": 0.0, "r": 90.0, "ramp": "fire"}, "a shot another game sends does no harm here, and only what makes sense of it is kept")
+	# modifiers and levels
+	seed(11); var plain := 0; var plus := {}; var three := 0; var pw := 0; var bad := []
+	for i in 600:
+		var base: String = "forest:%d" % (i % 6) if i % 2 == 0 else "body_%d" % (100 + i % 24); var id := Mods.roll(base, "foe" if i % 3 else "boss"); var m := Mods.read(id); var d2: Dictionary = DB.zone_weapon(id) if ":" in id else DB.gear(id)
+		if DB.bare(id) != base or Mods.write(base, int(m.plus), m.keys) != id: bad.append(id)
+		plus[int(m.plus)] = int(plus.get(int(m.plus), 0)) + 1; if (m.keys as Array).is_empty(): plain += 1
+		if (m.keys as Array).size() == 3: three += 1
+		if not (":" in id) and (m.keys as Array).any(func(k): return Mods.POWER.has(k)): pw += 1
+		if (int(m.plus) > 0) != String(d2.name).ends_with("+%d" % int(m.plus)): bad.append(String(d2.name))
+		for l in Mods.lines(id): if String(l).contains("%d") or String(l).length() > 82: bad.append(l)
+	check(bad.is_empty() and plain > 20 and three > 30 and pw > 30 and plus.size() == 6 and int(plus[0]) > int(plus[1]) and int(plus[1]) > int(plus[3]) and int(plus[3]) > int(plus[5]), "what drops is rolled: up to three modifiers, now and then a power, and some of it +1 to +5, the higher the rarer (%s)%s" % [str(plus), "" if bad.is_empty() else ": " + str(bad.slice(0, 4))])
+	var a0 := DB.zone_weapon("forest:0"); var a5 := DB.zone_weapon("forest:0~5~keen"); check(float(a5.dmg) > float(a0.dmg) * 1.1 and float(a5.dmg) < float(a0.dmg) * 1.25 and float(a5.stats.crit) > float(a0.stats.crit) and String(a5.name) == "Keen Bramble Saber +5" and float(DB.gear("body_102~3~").stats.hp) > float(DB.gear("body_102").stats.hp), "each level makes a piece slightly better: +5 is worth %d%% more damage" % int(round(100.0 * (float(a5.dmg) / float(a0.dmg) - 1.0))))
+	G.gain_gear("meadow:3~2~quick.burn"); G.state.player.erase("stored"); G.take_zw("meadow:3~2~quick.burn"); p.refresh_weapon(); G.recalc(); check(G.wm("quick") == 9.0 and G.wm("burn") == 28.0 and p.haste() > 1.08, "a weapon's modifiers work while it is in your hand (%s)" % str(G.wmod))
+	clear.call(); await wait(0.05); var c3 = foe.call(Vector2(40, 0)); for i in 60: if is_instance_valid(c3): p._strike(c3, 1.0, Vector2.RIGHT, false)
+	check(c3.burn > 0.0 if "burn" in c3 else true, "and what it does on a hit, it does")
+	var old := {"class": "sage", "owned": ["sword"], "wlv": {"sword": 3}, "wgot": ["sword_1", "sword_4"], "zw": ["swamp:2", "tundra:1"], "gear": ["body_108", "head_3"], "stored": ["tundra:1"], "equip": {"body": "body_108", "head": "head_3"}, "zhand": "swamp:2"}; G._arms112(old)
+	check(old.zw == ["swamp:2~0~poison", "tundra:1~0~root"] and old.gear == ["body_108~0~mire", "head_3"] and old.stored == ["tundra:1~0~root"] and old.equip.body == "body_108~0~mire" and old.zhand == "swamp:2~0~poison", "gear found before keeps what it did, as its own modifier")
+	check((old.owned as Array).has("staff") and int(old.wbest.staff) == 4 and int(old.wlv.staff) == 3, "and a Sage who fought with a sword is given a staff as good")
+	G.state.player["class"] = "sage"; G.take_up("staff", 3); G.recalc(); var wd1: float = G.weapon_damage(); var wd2: float = G.weapon_damage(true); check(wd1 > wd2, "a staff hits harder with ability damage (%.1f, not %.1f), which an ability does not count twice" % [wd1, wd2])
+	clear.call(); G.state.player = kept_p; p.auto_aim = Vector2.ZERO; p.iframes = 0.0; p.refresh_weapon(); G.recalc(); w.leave(); var _z := [zh0, weapon0, cl0]      # (as it was: what a group picks up fills the bag for the next)
 func _new300() -> void:
 	# ---- 1.11.0: charged attacks: hold the attack button after a swing, let go when the weapon flashes ----
 	var hud = main.hud; var w: World = main.world; hud.close_window(false); rich(); w.leave(); w.arrive("meadow"); var p = w.player; w.spawn_t = 99999.0; G.state.player.level = 20; G.recalc(); await wait(0.5)
+	var kept_p: Dictionary = G.state.player.duplicate(true)
 	var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 6.0)) * 16.0; var weapon0: String = G.state.player.weapon
 	for wn in DB.WEAPON_ORDER: if not G.state.player.owned.has(wn): G.state.player.owned.append(wn); G.state.player.wlv[wn] = 3
 	var clear := func() -> void:
@@ -11421,10 +11540,9 @@ func _new300() -> void:
 		clear.call(); p.state = Player.CHARGE; p.charge_by = "hold"; p.charge_t = 0.5; await get_tree().physics_frame; await get_tree().physics_frame; if p.state != Player.ATTACK or p.charged: why.append("early: no plain swing")
 		clear.call(); p.state = Player.CHARGE; p.charge_by = "hold"; p.charge_t = 0.05; await get_tree().physics_frame; await get_tree().physics_frame; if p.state != Player.MOVE: why.append("at once: something came of it")
 		# it does less a second than clicking through the combo does: it is for its weight
-		var d: Dictionary = DB.WEAPONS[wn]; var t := 0.0; var sum := 0.0; var mult: float = {"greatsword": 1.5, "dagger": 0.6}.get(wn, 1.0)
-		for i in d.combo.size(): sum += float(d.combo[i][0]); t += float(d.combo[i][1]) + float(d.combo[i][2]) * 0.45 + (0.085 if i == d.combo.size() - 1 else 0.05) * mult
-		if wn == "crossbow": sum = 3.0; t = 0.18 * 3.0 + 0.7
-		var one: Array = d.combo[0]; var ch: Dictionary = d.charge; var ct: float = float(one[1]) + float(one[2]) + float(ch.time) + 0.45; var cs: float = float(one[0]) + float(ch.coef) * (2.0 if wn == "dagger" else 1.0)
+		var d: Dictionary = DB.WEAPONS[wn]; var t := 0.0; var sum := 0.0; var mult: float = {"greatsword": 1.5, "dagger": 0.6}.get(wn, 1.0); var shoots: bool = Arsenal.SHOOTS.has(wn); var load_s: float = float(d.get("reload", 0.0)) / float(d.get("ammo", 1)); var many: float = float((d.get("shot", {}) as Dictionary).get("n", 1)) * (1.0 + float((d.get("shot", {}) as Dictionary).get("back", 0.0)))
+		for i in d.combo.size(): sum += float(d.combo[i][0]) * many; t += (float(d.combo[i][1]) + float(d.combo[i][2]) + load_s) if shoots else float(d.combo[i][1]) + float(d.combo[i][2]) * 0.45 + (0.085 if i == d.combo.size() - 1 else 0.05) * mult
+		var one: Array = d.combo[0]; var ch: Dictionary = d.charge; var ct: float = float(one[1]) + float(one[2]) + float(ch.time) + 0.45 + load_s * 2.0; var cs: float = float(one[0]) * many + float(ch.coef) * (2.0 if wn == "dagger" else 1.0) * (1.4 if wn == "axes" else 1.0)
 		if cs / ct > sum / t * 1.1 or cs / ct < sum / t * 0.4: slow.append("%s %.1f against %.1f" % [wn, cs / ct, sum / t])
 		if not why.is_empty(): rows.append("%s: %s" % [wn, ", ".join(why)])
 	check(rows.is_empty(), "each weapon: hold for a charge after the swing, let go for its heavy attack (%s)" % str(rows)); check(slow.is_empty(), "a charged attack is worth its time, and no more than a combo (%s)" % str(slow))
@@ -11444,6 +11562,8 @@ func _new300() -> void:
 	check(guard and hurt and dashed, "a block, a dash or being hit ends a charge (%s)" % str([guard, hurt, dashed]))
 	check(DB.WEAPON_ORDER.all(func(q): return String(DB.WEAPONS[q].heavy).begins_with("Charged attack: ") and String(DB.WEAPONS[q].heavy).length() <= 90), "every weapon says what its charged attack does")
 	clear.call(); p.auto_aim = Vector2.ZERO; G.state.player.weapon = weapon0; p.refresh_weapon()
+	G.state.player = kept_p; p.refresh_weapon(); G.recalc()
+
 func _new212() -> void:
 	# ---- 1.10.2: a shine means holo, the word at a card's foot, caves on the maps, a swing broken off for a block ----
 	var hud = main.hud; var w: World = main.world; hud.close_window(false); rich()

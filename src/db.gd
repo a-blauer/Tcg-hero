@@ -123,16 +123,16 @@ const STAT_TEXT := {"hp": "+%d health", "def": "%d%% less damage taken", "atk": 
 # ---- 1.1.0: the hero's class and the four stats points go into at each level.
 const CLASS_ORDER := ["knight", "berserker", "rogue", "ranger", "sage"]
 const CLASSES := {
-	"knight": {"school": "guard", "weapons": ["sword", "greatsword"], "heavy": true, "name": "Knight", "weapon": "sword", "grow": "vigor", "base": {"vigor": 3, "might": 2}, "perk": {"hp": 20.0, "def": 5.0},
+	"knight": {"school": "guard", "weapons": ["sword", "greatsword", "cannon"], "heavy": true, "name": "Knight", "weapon": "sword", "grow": "vigor", "base": {"vigor": 3, "might": 2}, "perk": {"hp": 20.0, "def": 5.0},
 		"desc": "Sword and shield. Built to take hits and keep fighting.", "perk_text": "+20 health, +5% guard"},
-	"berserker": {"school": "arms", "weapons": ["greatsword", "sword"], "heavy": true, "name": "Berserker", "weapon": "greatsword", "grow": "might", "base": {"might": 4, "vigor": 1}, "perk": {"atk": 8.0},
+	"berserker": {"school": "arms", "weapons": ["greatsword", "sword", "axes"], "heavy": true, "name": "Berserker", "weapon": "greatsword", "grow": "might", "base": {"might": 4, "vigor": 1}, "perk": {"atk": 8.0},
 		"desc": "A greatsword with wide, heavy swings. Hits the hardest.", "perk_text": "+8% attack"},
-	"rogue": {"school": "shadow", "weapons": ["dagger", "crossbow"], "heavy": false, "name": "Rogue", "weapon": "dagger", "grow": "finesse", "base": {"finesse": 4, "might": 1}, "perk": {"crit": 6.0, "speed": 4.0},
+	"rogue": {"school": "shadow", "weapons": ["dagger", "crossbow", "axes"], "heavy": false, "name": "Rogue", "weapon": "dagger", "grow": "finesse", "base": {"finesse": 4, "might": 1}, "perk": {"crit": 6.0, "speed": 4.0},
 		"desc": "Twin daggers. Fast, with deadly critical hits.", "perk_text": "+6% critical, +4% speed"},
-	"ranger": {"school": "wild", "weapons": ["crossbow", "dagger"], "heavy": false, "name": "Ranger", "weapon": "crossbow", "grow": "finesse", "base": {"finesse": 3, "might": 2}, "perk": {"crit": 3.0, "atk": 4.0, "essence": 5.0},
-		"desc": "A crossbow. Fights from a distance.", "perk_text": "+4% attack, +3% crit, +5% essence"},
-	"sage": {"school": "arcane", "weapons": ["sword", "dagger"], "heavy": false, "name": "Sage", "weapon": "sword", "grow": "spirit", "base": {"spirit": 4, "vigor": 1}, "perk": {"mana": 20.0, "spell": 10.0},
-		"desc": "Carries a sword, but relies on abilities.", "perk_text": "+20 mana, +10% ability damage"},
+	"ranger": {"school": "wild", "weapons": ["bow", "crossbow", "cannon", "dagger"], "heavy": false, "name": "Ranger", "weapon": "bow", "grow": "finesse", "base": {"finesse": 3, "might": 2}, "perk": {"crit": 3.0, "atk": 4.0, "essence": 5.0},
+		"desc": "A bow. Fights from a distance.", "perk_text": "+4% attack, +3% crit, +5% essence"},
+	"sage": {"school": "arcane", "weapons": ["staff", "wand", "sword", "dagger"], "heavy": false, "name": "Sage", "weapon": "staff", "grow": "spirit", "base": {"spirit": 4, "vigor": 1}, "perk": {"mana": 20.0, "spell": 10.0},
+		"desc": "A magic staff, and the strongest abilities.", "perk_text": "+20 mana, +10% ability damage"},
 }
 const STATS := ["might", "vigor", "finesse", "spirit"]
 const STAT_NAME := {"might": "Might", "vigor": "Vigor", "finesse": "Finesse", "spirit": "Spirit"}
@@ -148,21 +148,18 @@ const ZONE_SETS := {"meadow": ["Meadowguard", "Wildflower"], "forest": ["Thornba
 	"swamp": ["Bogiron", "Mirefoot"], "fungal": ["Sporeshell", "Glowcap"], "steppe": ["Windrider", "Nomad"], "desert": ["Sunforged", "Dunecloak"],
 	"barrens": ["Bonewall", "Dustwalker"], "volcanic": ["Emberplate", "Cinderwrap"], "crystal": ["Prismguard", "Glimmerweave"], "tundra": ["Frostbound", "Snowstalker"]}
 const ZONE_PIECE := [{"head": "Helm", "body": "Plate", "hands": "Gauntlets", "feet": "Greaves"}, {"head": "Hood", "body": "Tunic", "hands": "Gloves", "feet": "Boots"}]
-const ZONE_WEAPONS := {      # sword kind, greatsword kind, dagger kind, crossbow kind
-	"meadow": ["Clover Blade", "Haymaker Scythe", "Shearing Knives", "Lark Bow"], "forest": ["Bramble Saber", "Woodcutter Greataxe", "Thorn Fangs", "Yew Longbow"],
-	"autumn": ["Harvest Falchion", "Pumpkin Maul", "Reaping Sickles", "Cider Crossbow"], "coast": ["Coral Cutlass", "Anchor Maul", "Shell Knives", "Harpoon Thrower"],
-	"swamp": ["Leech Blade", "Bog Cleaver", "Viper Fangs", "Reed Crossbow"], "fungal": ["Mycelium Blade", "Capbreaker", "Spore Needles", "Puffball Launcher"],
-	"steppe": ["Steppe Saber", "Horselord Glaive", "Twin Kukris", "Horn Bow"], "desert": ["Sun Khopesh", "Obelisk Hammer", "Scorpion Stings", "Sunshot"],
-	"barrens": ["Bone Saw", "Rib Cleaver", "Vulture Talons", "Marrow Bow"], "volcanic": ["Magma Edge", "Basalt Maul", "Ember Fangs", "Firespitter"],
-	"crystal": ["Prism Blade", "Geode Crusher", "Shard Knives", "Lightcaster"], "tundra": ["Rime Blade", "Glacier Greataxe", "Icicle Fangs", "Frostbite Bow"]}
-## The zone's trick: what a blow from one of its weapons may also do. [what, chance, words]
-const ZONE_PROC := {"meadow": ["mend", 0.20, "20% chance on hit to heal you a little"], "forest": ["poison", 0.25, "25% chance on hit to poison"], "autumn": ["mark", 0.20, "20% chance on hit to mark. Marked enemies take 20% more damage"],
-	"coast": ["chill", 0.30, "30% chance on hit to slow"], "swamp": ["poison", 0.40, "40% chance on hit to poison"], "fungal": ["blind", 0.12, "12% chance on hit to stun"],
-	"steppe": ["haste", 0.25, "25% chance on hit to speed you up"], "desert": ["burn", 0.30, "30% chance on hit to burn"], "barrens": ["leech", 0.30, "30% chance on hit to steal health"],
-	"volcanic": ["burn", 0.50, "50% chance on hit to burn"], "crystal": ["mark", 0.35, "35% chance on hit to mark. Marked enemies take 25% more damage"], "tundra": ["root", 0.18, "18% chance on hit to freeze the enemy in place"]}
+const ZONE_WEAPONS := {      # 1.12.0: a sword kind, a greatsword kind, a dagger kind, something that shoots, something magic, and in the Greenlands something else to throw or fire (ZW_TYPES)
+	"meadow": ["Clover Blade", "Haymaker Scythe", "Shearing Knives", "Lark Bow", "Daisy Wand", "Lucky Horseshoes"], "forest": ["Bramble Saber", "Woodcutter Greataxe", "Thorn Fangs", "Yew Longbow", "Elderwood Staff", "Woodsman's Hatchets"],
+	"autumn": ["Harvest Falchion", "Pumpkin Maul", "Reaping Sickles", "Cider Crossbow", "Lantern Staff", "Scattergourd"], "coast": ["Coral Cutlass", "Anchor Maul", "Shell Knives", "Harpoon Thrower", "Pearl Wand"],
+	"swamp": ["Leech Blade", "Bog Cleaver", "Viper Fangs", "Reed Crossbow", "Willow Staff"], "fungal": ["Mycelium Blade", "Capbreaker", "Spore Needles", "Puffball Launcher", "Toadstool Wand"],
+	"steppe": ["Steppe Saber", "Horselord Glaive", "Twin Kukris", "Horn Bow", "Windcaller Staff"], "desert": ["Sun Khopesh", "Obelisk Hammer", "Scorpion Stings", "Sunshot", "Scarab Wand"],
+	"barrens": ["Bone Saw", "Rib Cleaver", "Vulture Talons", "Marrow Bow", "Bone Staff"], "volcanic": ["Magma Edge", "Basalt Maul", "Ember Fangs", "Firespitter", "Cinder Wand"],
+	"crystal": ["Prism Blade", "Geode Crusher", "Shard Knives", "Lightcaster", "Prism Staff"], "tundra": ["Rime Blade", "Glacier Greataxe", "Icicle Fangs", "Frostbite Bow", "Snowflake Wand"]}
 const ZONE_COL := {"meadow": Color("8fd06a"), "forest": Color("3f9a52"), "autumn": Color("e08a2e"), "coast": Color("4fb8d8"), "swamp": Color("7a9a4a"), "fungal": Color("b07ae0"),
 	"steppe": Color("d8c070"), "desert": Color("f0c040"), "barrens": Color("c8b8a0"), "volcanic": Color("f05a30"), "crystal": Color("7ae0f0"), "tundra": Color("b8dcff")}
-const ZW_KINDS := ["sword", "greatsword", "dagger", "crossbow"]
+const ZW_TYPES := {"meadow": ["bow", "wand", "axes"], "forest": ["bow", "staff", "axes"], "autumn": ["crossbow", "staff", "cannon"], "coast": ["crossbow", "wand"], "swamp": ["crossbow", "staff"], "fungal": ["cannon", "wand"],
+	"steppe": ["bow", "staff"], "desert": ["cannon", "wand"], "barrens": ["bow", "staff"], "volcanic": ["cannon", "wand"], "crystal": ["crossbow", "staff"], "tundra": ["bow", "wand"]}      # the kinds of a zone's fourth weapon and on: the first three are always a sword, a greatsword and daggers
+static func zone_weapon_type(zone: String, k: int) -> String: return String((["sword", "greatsword", "dagger"] + (ZW_TYPES[zone] as Array))[k])
 static func lerp_list(l: Array, x: float) -> float:
 	var i := clampi(int(floor(x)), 0, l.size() - 1); var j := mini(i + 1, l.size() - 1); return lerpf(float(l[i]), float(l[j]), clampf(x - i, 0.0, 1.0))
 static func zone_armor_id(zone: String, set_i: int, slot: String) -> String: return "%s_%d" % [slot, 100 + ZONE_ORDER.find(zone) * 2 + set_i]
@@ -171,15 +168,21 @@ static func zone_armor_ids(zone: String) -> Array:
 	for s in 2:
 		for slot in ["head", "body", "hands", "feet"]: out.append(zone_armor_id(zone, s, slot))
 	return out
-static func zone_weapon_ids(zone: String) -> Array: return [zone + ":0", zone + ":1", zone + ":2", zone + ":3"]
+static func zone_weapon_ids(zone: String) -> Array: return range((ZONE_WEAPONS[zone] as Array).size()).map(func(k): return "%s:%d" % [zone, k])
 static func zone_weapon(id: String) -> Dictionary:
-	## Everything about one zone weapon: "swamp:2" is the swamp's dagger-kind. The same shape as weapon() gives, with the zone's trick.
-	var parts := id.split(":"); var zone: String = parts[0]; var k := int(parts[1]); var zi := ZONE_ORDER.find(zone); var eq: float = ZONE_GRADE[zi]; var type: String = ZW_KINDS[k]; var base: Dictionary = WEAPONS[type]
-	var stats := {"crit": roundf(2.0 * eq)}
+	## Everything about one zone weapon: "swamp:2" is the swamp's dagger-kind. The same shape as weapon() gives. 1.12.0: with its level and modifiers
+	## (Mods), if its id says it has any, and handling as its own style says (Arsenal).
+	var parts := bare(id).split(":"); var zone: String = parts[0]; var k := clampi(int(parts[1]), 0, (ZONE_WEAPONS[zone] as Array).size() - 1); var zi := ZONE_ORDER.find(zone); var eq: float = ZONE_GRADE[zi]; var type := zone_weapon_type(zone, k); var base: Dictionary = Arsenal.style("%s:%d" % [zone, k], type)
+	var m := Mods.read(id); var up := 1.0 + Mods.EACH_W * int(m.plus); var stats := {"crit": roundf(2.0 * eq)}
 	if eq >= 3.0: stats["atk"] = roundf(1.5 * (eq - 2.0))
-	return {"id": id, "zone": zone, "k": k, "type": type, "grade": clampi(int(floor(eq)), 1, 6), "name": String(ZONE_WEAPONS[zone][k]), "dmg": float(base.dmg) * lerp_list(WEAPON_POWER, eq) * 1.06, "power": lerp_list(WEAPON_POWER, eq) * 1.06,
-		"stats": stats, "cost": {}, "level": int(round(lerp_list(GEAR_LEVEL, eq))), "icon": "w_%s_%d" % [type, clampi(int(round(eq)), 1, 6)], "desc": String(base.desc), "kind": String(base.name), "proc": ZONE_PROC[zone], "strip": "actors/wz_%s_%d" % [zone, k]}
+	var ms := Mods.stats(m, false, eq)
+	for s in ms: stats[s] = float(stats.get(s, 0.0)) + float(ms[s])
+	return {"id": id, "zone": zone, "k": k, "type": type, "grade": clampi(int(floor(eq)), 1, 6), "name": Mods.title(String(ZONE_WEAPONS[zone][k]), m, false), "dmg": float(base.dmg) * lerp_list(WEAPON_POWER, eq) * 1.06 * up, "power": lerp_list(WEAPON_POWER, eq) * 1.06 * up,
+		"stats": stats, "cost": {}, "level": int(round(lerp_list(GEAR_LEVEL, eq))), "icon": "w_%s_%d" % [type, clampi(int(round(eq)), 1, 6)], "desc": String(base.desc), "heavy": String(base.heavy), "kind": String(base.name), "eq": eq, "plus": int(m.plus), "mods": m.keys, "strip": "actors/wz_%s_%d" % [zone, k]}
+static func bare(id: String) -> String: return id.get_slice("~", 0)      # 1.12.0: an id without its modifiers and level (Mods)
+static func gear_no(id: String) -> int: return int(bare(id).get_slice("_", 1)) if id != "" else 0      # the number in a piece of armor's id: its grade, or 100 and up for a zone's
 static func item_zone(id: String) -> String:
+	id = bare(id)
 	## The zone a piece of gear or a weapon is from: "" for what is bought or made.
 	if ":" in id: return id.split(":")[0]
 	var parts := id.split("_")
@@ -191,7 +194,7 @@ static func gear_art(tier: int) -> int:
 
 static func gear(id: String) -> Dictionary:
 	## Everything about one piece of gear, worked out from its name: "body_3" is the third grade of body armour.
-	var parts := id.split("_"); var slot: String = parts[0]; var t := int(parts[1]); var w: float = GEAR_WEIGHT[slot]; var stats := {}
+	var parts := bare(id).split("_"); var slot: String = parts[0]; var t := int(parts[1]); var w: float = GEAR_WEIGHT[slot]; var stats := {}
 	if t >= 100:                                                      # 1.1.0: a zone's set: heavy (even) or light (odd), worth a little more than the crafted grade beside it
 		var zi := (t - 100) / 2; var light := (t - 100) % 2 == 1; var eq: float = ZONE_GRADE[zi] * 1.1; var zone: String = ZONE_ORDER[zi]
 		if not light:
@@ -206,8 +209,11 @@ static func gear(id: String) -> Dictionary:
 				"body": stats = {"hp": 11.0 * eq, "crit": 1.6 * eq, "speed": 1.4 * eq}
 				"hands": stats = {"atk": 4.0 * eq, "crit": 1.4 * eq}
 				"feet": stats = {"speed": 2.2 * eq, "hp": 3.5 * eq}
-		for k in stats: stats[k] = maxf(1.0, roundf(float(stats[k])))
-		return {"id": id, "slot": slot, "tier": t, "name": "%s %s" % [String(ZONE_SETS[zone][1 if light else 0]), String(ZONE_PIECE[1 if light else 0][slot])], "stats": stats, "cost": {},
+		var m := Mods.read(id); var eg: float = ZONE_GRADE[zi]                   # 1.12.0: its level, and its own modifiers
+		for k in stats: stats[k] = maxf(1.0, roundf(float(stats[k]) * (1.0 + Mods.EACH_A * int(m.plus)) + (0.3 if int(m.plus) > 0 else 0.0)))
+		var ms := Mods.stats(m, true, eg)
+		for k in ms: stats[k] = float(stats.get(k, 0.0)) + float(ms[k])
+		return {"id": id, "slot": slot, "tier": t, "name": Mods.title("%s %s" % [String(ZONE_SETS[zone][1 if light else 0]), String(ZONE_PIECE[1 if light else 0][slot])], m, true), "stats": stats, "cost": {}, "eq": eg, "plus": int(m.plus),
 			"level": int(round(lerp_list(GEAR_LEVEL, ZONE_GRADE[zi]))), "zone": zone, "set": String(ZONE_SETS[zone][1 if light else 0]), "grade": clampi(int(floor(ZONE_GRADE[zi])), 1, 6), "light": light}
 	match slot:
 		"head": stats = {"hp": 6.0 * t, "crit": 1.0 * t}
@@ -388,6 +394,11 @@ const PERKS := {
 	"greatsword": [["momentum", "Momentum", "The third swing hits 50% harder.", 2, 600], ["quake", "Quake", "A full whirlwind stuns every enemy it hits.", 4, 2400]],
 	"dagger": [["backstab", "Backstab", "You do 40% more damage to stunned enemies.", 2, 600], ["frenzy", "Frenzy", "Fury lasts eight seconds.", 4, 2400]],
 	"crossbow": [["quiver", "Deep Quiver", "You can fire five bolts before reloading.", 2, 600], ["barbed", "Barbed Bolts", "Your bolts do 25% more damage.", 4, 2400]],
+	"bow": [["steady", "Steady Aim", "Arrows do up to 30% more damage the farther they fly.", 2, 600], ["fleetfoot", "Moving Target", "Drawing your bow no longer slows you.", 4, 2400]],
+	"axes": [["bothways", "Return Blade", "Axes do 40% more damage on the way back.", 2, 600], ["goodcatch", "Quick Hands", "Catching an axe speeds up your attacks for 2 seconds.", 4, 2400]],
+	"cannon": [["quickload", "Quick Loader", "You reload 25% faster.", 2, 600], ["grapeshot", "Grapeshot", "Each shot fires two more pellets.", 4, 2400]],
+	"staff": [["manaflow", "Mana Flow", "Each hit restores one more mana.", 2, 600], ["widecast", "Wide Blast", "Your third cast bursts over a wider area.", 4, 2400]],
+	"wand": [["fifth", "Extra Page", "You can gather two more motes.", 2, 600], ["resonance", "Resonance", "Every fifth spark does double damage.", 4, 2400]],
 }
 const LEAD_TEXT := {"fire": "hits burn", "frost": "hits slow", "storm": "hits jump to a second enemy", "nature": "hits heal you a little", "earth": "hits knock back further",
 	"water": "hits restore mana", "crystal": "critical hits do much more damage", "shadow": "hits heal you for part of the damage"}
@@ -863,23 +874,43 @@ const RUN := 3                                                                  
 const WEAPONS := {
 	"sword": {"name": "Sword and Shield", "tex": "w_sword", "desc": "Three-hit combo. Hold right mouse to block, even mid-swing. Time it right to parry.",
 		"combo": [[1.0, 0.11, 0.17, 34, 62, 90], [1.0, 0.11, 0.17, 34, 62, 80], [1.7, 0.16, 0.30, 40, 80, 150]], "dash": 0.9, "special": "guard", "dmg": 10, "cost": {},
-		"charge": {"time": 0.55, "coef": 3.2, "slow": 0.5}, "heavy": "Charged attack: a long lunge that breaks shields."},
+		"knock": 110.0, "perhit": 1.0, "charge": {"id": "lunge", "time": 0.55, "coef": 3.2, "slow": 0.5}, "heavy": "Charged attack: a long lunge that breaks shields."},
 	"greatsword": {"name": "Greatsword", "tex": "w_greatsword", "desc": "Slow, wide swings that stagger. Hold right mouse to charge a whirlwind.",
 		"combo": [[1.75, 0.20, 0.30, 46, 85, 110], [1.75, 0.20, 0.30, 46, 85, 110], [2.3, 0.26, 0.42, 50, 110, 170]], "dash": 1.25, "special": "whirl", "dmg": 11, "cost": {"gold": 300, "ore": 12, "wood": 10},
-		"charge": {"time": 0.85, "coef": 4.2, "slow": 0.4}, "heavy": "Charged attack: a slam that stuns everything in front of you."},
+		"knock": 150.0, "perhit": 1.0, "charge": {"id": "slam", "time": 0.85, "coef": 4.2, "slow": 0.4}, "heavy": "Charged attack: a slam that stuns everything in front of you."},
 	"dagger": {"name": "Twin Daggers", "tex": "w_dagger", "desc": "Five quick cuts. Tap right mouse to parry. A parry makes you attack faster.",
 		"combo": [[0.6, 0.06, 0.09, 31, 55, 60], [0.6, 0.06, 0.09, 31, 55, 60], [0.6, 0.06, 0.09, 31, 55, 60], [0.7, 0.06, 0.10, 31, 55, 70], [1.3, 0.10, 0.22, 35, 70, 130]], "dash": 1.1, "special": "parry", "dmg": 10, "cost": {"gold": 420, "ore": 16, "hide": 8},
-		"charge": {"time": 0.45, "coef": 1.3, "slow": 0.6}, "heavy": "Charged attack: dash through enemies and cut each one twice."},
+		"knock": 60.0, "perhit": 0.5, "charge": {"id": "flit", "time": 0.45, "coef": 1.3, "slow": 0.6}, "heavy": "Charged attack: dash through enemies and cut each one twice."},
 	"crossbow": {"name": "Crossbow", "tex": "w_crossbow", "desc": "Three shots, then reload. Hold right mouse for a piercing volley.",
-		"combo": [[1.0, 0.10, 0.16, 0, 0, 0]], "dash": 0.8, "special": "volley", "dmg": 9, "cost": {"gold": 520, "ore": 14, "wood": 20, "feather": 10},
-		"charge": {"time": 0.65, "coef": 2.6, "slow": 0.5}, "heavy": "Charged attack: one heavy bolt that throws an enemy back."},
+		"combo": [[1.0, 0.0, 0.12, 0, 0, 0]], "dash": 1.0, "special": "volley", "sp_mana": 12.0, "shot": {}, "dmg": 9, "cost": {"gold": 520, "ore": 14, "wood": 20, "feather": 10},
+		"ammo": 3, "reload": 0.7, "knock": 110.0, "perhit": 1.0, "charge": {"id": "heavybolt", "time": 0.65, "coef": 2.6, "slow": 0.5}, "heavy": "Charged attack: one heavy bolt that throws an enemy back."},
+	# 1.12.0: five more. A row of "combo" for these is [how hard, seconds to draw or raise it, seconds after, 0, 0, 0] (Arsenal)
+	"bow": {"name": "Bow", "tex": "w_bow", "desc": "Quick arrows, no reload. Right mouse: jump back and shoot three.",
+		"combo": [[1.10, 0.15, 0.17, 0, 0, 0]], "dash": 1.0, "special": "hop", "sp_mana": 12.0, "dmg": 9, "cost": {"gold": 420, "wood": 24, "fiber": 12, "feather": 8}, "shot": {"kind": "arrow", "speed": 440.0, "life": 0.68}, "knock": 80.0, "perhit": 1.0,
+		"charge": {"id": "fulldraw", "time": 0.70, "coef": 2.8, "slow": 0.5}, "heavy": "Charged attack: a full draw that goes through every enemy in line."},
+	"axes": {"name": "Throwing Axes", "tex": "w_axes", "desc": "Throw one from each hand. They come back and hit again. Right mouse: throw both.",
+		"combo": [[1.18, 0.10, 0.12, 0, 0, 0]], "dash": 1.1, "special": "cross", "sp_mana": 12.0, "dmg": 10, "cost": {"gold": 420, "ore": 14, "wood": 12, "hide": 6}, "shot": {"kind": "axe", "speed": 300.0, "range": 100.0, "back": 0.5}, "knock": 70.0, "perhit": 0.6,
+		"charge": {"id": "bigthrow", "time": 0.60, "coef": 2.3, "slow": 0.5}, "heavy": "Charged attack: a heavy throw that breaks shields and comes back."},
+	"cannon": {"name": "Hand Cannon", "tex": "w_cannon", "desc": "A spray of shot, strongest up close, then a reload. Right mouse: roll a bomb.",
+		"combo": [[0.57, 0.06, 0.16, 0, 0, 0]], "ammo": 1, "reload": 0.62, "dash": 1.0, "special": "bomb", "sp_mana": 14.0, "dmg": 9, "cost": {"gold": 560, "ore": 20, "wood": 10, "coal": 6}, "shot": {"kind": "pellet", "n": 5, "fan": 0.34, "speed": 430.0, "life": 0.26}, "knock": 60.0, "perhit": 0.3,
+		"charge": {"id": "ball", "time": 0.80, "coef": 2.9, "slow": 0.4}, "heavy": "Charged attack: a cannonball that explodes on whatever it hits."},
+	"staff": {"name": "Staff", "tex": "w_staff", "desc": "Two bolts of magic, then an orb that bursts. Right mouse: push everything away.",
+		"combo": [[1.0, 0.12, 0.17, 0, 0, 0], [1.0, 0.12, 0.17, 0, 0, 0], [1.45, 0.20, 0.26, 0, 0, 0]], "dash": 1.0, "special": "wave", "sp_mana": 10.0, "dmg": 9, "cost": {"gold": 420, "wood": 20, "crystal": 6}, "shot": {"kind": "bolt", "speed": 290.0, "life": 0.75, "ramp": "magic_blue"}, "knock": 70.0, "perhit": 0.8,
+		"charge": {"id": "orb", "time": 0.80, "coef": 3.0, "slow": 0.45}, "heavy": "Charged attack: a huge slow orb that bursts over a wide area."},
+	"wand": {"name": "Wand and Tome", "tex": "w_wand", "desc": "Fast sparks that turn toward enemies. Hold right mouse: gather motes, let go to send them.",
+		"combo": [[0.78, 0.06, 0.125, 0, 0, 0]], "dash": 0.8, "special": "motes", "sp_mana": 3.0, "dmg": 8, "cost": {"gold": 420, "wood": 8, "fiber": 10, "crystal": 8}, "shot": {"kind": "spark", "speed": 270.0, "life": 0.85, "ramp": "magic_violet", "turn": 4.2}, "knock": 40.0, "perhit": 0.5,
+		"charge": {"id": "ray", "time": 0.70, "coef": 2.5, "slow": 0.5}, "heavy": "Charged attack: a beam of light that hits everything in a line."},
 }
-const WEAPON_ORDER := ["sword", "greatsword", "dagger", "crossbow"]
+const SP_NAME := {"guard": "Block", "whirl": "Whirlwind", "parry": "Parry", "volley": "Volley", "hop": "Jump back", "cross": "Throw both", "bomb": "Roll a bomb", "wave": "Push away", "motes": "Gather motes"}      # the right button's move of each kind
+const WEAPON_ORDER := ["sword", "greatsword", "dagger", "crossbow", "bow", "axes", "cannon", "staff", "wand"]
 ## Every kind of weapon comes in six grades: the first bought from the smith, the rest forged one after another at your own Crafting Table. The kind decides how it fights; the grade, how hard it hits.
 const WEAPON_NAMES := {"sword": ["", "Militia Sword", "Iron Longsword", "Steel Falchion", "Mithril Blade", "Adamant Saber", "Starglass Edge"],
 	"greatsword": ["", "Old Claymore", "Iron Zweihander", "Steel Greatblade", "Mithril Cleaver", "Adamant Greatsword", "Starglass Colossus"],
 	"dagger": ["", "Twin Knives", "Iron Stilettos", "Steel Fangs", "Mithril Kris", "Adamant Talons", "Starglass Needles"],
-	"crossbow": ["", "Hunting Crossbow", "Iron Arbalest", "Steel Repeater", "Mithril Longshot", "Adamant Ballista", "Starglass Piercer"]}
+	"crossbow": ["", "Hunting Crossbow", "Iron Arbalest", "Steel Repeater", "Mithril Longshot", "Adamant Ballista", "Starglass Piercer"],
+	"bow": ["", "Hunting Bow", "Iron Recurve", "Steel Warbow", "Mithril Longbow", "Adamant Greatbow", "Starglass Arc"], "axes": ["", "Throwing Hatchets", "Iron Tomahawks", "Steel Throwing Axes", "Mithril Whirlers", "Adamant Choppers", "Starglass Crescents"],
+	"cannon": ["", "Hand Cannon", "Iron Blunderbuss", "Steel Thunderer", "Mithril Culverin", "Adamant Bombard", "Starglass Mortar"], "staff": ["", "Apprentice Staff", "Iron Crook", "Steel Scepter", "Mithril Rod", "Adamant Greatstaff", "Starglass Pillar"],
+	"wand": ["", "Hazel Wand", "Iron Wand", "Steel Wand", "Mithril Wand", "Adamant Wand", "Starglass Wand"]}
 const WEAPON_POWER := [0.0, 1.0, 1.4, 1.9, 2.6, 3.5, 4.6]
 ## How much more health the wild things of a zone have than their level alone gives them. A tamer who keeps blade and armor up to date gains attack faster
 ## than a level gives an enemy health: in Thornwood an enemy takes about eight blows, and without this one in the Glimmer Highlands took two, so nothing

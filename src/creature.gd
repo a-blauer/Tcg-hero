@@ -61,7 +61,8 @@ var winded := 0.0             # after a run of attacks it stands winded: the tim
 var boss_n := 0               # attacks made, for the rhythm of each phase
 var wind_next := false
 var stun_at := 0                # unused since 0.55.1 (kept for old tests)
-var hit_run := 0                # blows the players have landed on it one after another
+static var blow_part := 1.0      # 1.12.0: how much of a whole blow the one being struck counts as: a wand's spark is half, a pellet less, so that no weapon stuns a boss twice as fast as the rest
+var hit_run := 0.0                # blows the players have landed on it one after another
 var hit_gap := 0.0              # how long since the last of them: four seconds without one and the run is lost
 func stun_need() -> int:
 	## How many blows in a row stun a boss or an alpha: DB.BOSS_STUN_HITS for one player, and as many again for each other player it was built for.
@@ -990,7 +991,7 @@ func take_hit(dmg: float, knock: Vector2, crit: bool, el := "") -> void:
 	var was_src := Sfx.src; Sfx.src = global_position; Net.air_on(Net.WORLD); _take_hit(dmg, knock, crit, el); Net.air_off(); Sfx.src = was_src      # what it sounds like depends on how far off it is (Sfx.src)
 func _take_hit(dmg: float, knock: Vector2, crit: bool, el := "") -> void:
 	if state == S_DEAD or state == S_TAMING: return
-	if puppet: Net.hit(self, dmg, knock, crit, el); struck_at = Time.get_ticks_msec(); flash = 0.07; show_bar = 4.0; return      # another game runs this one: it is told of the blow, and says what came of it
+	if puppet: Net.hit(self, dmg, knock, crit, el, blow_part); struck_at = Time.get_ticks_msec(); flash = 0.07; show_bar = 4.0; return      # another game runs this one: it is told of the blow, and says what came of it
 	var em := G.elem_mult(el, sp.element)
 	dmg *= G.mod_mult(inst, "def") * em
 	var guarded := false
@@ -1027,7 +1028,7 @@ func _take_hit(dmg: float, knock: Vector2, crit: bool, el := "") -> void:
 	if fight != null:                                                 # 1.7.0: it cannot be struck past the point where it is roused, and it is stunned by what you make of the fight, not by a count of blows
 		aggro = true; return
 	if is_boss and winded <= 0.0 and state != S_STUN:                 # 0.55.1: the one status. Enough blows landed one after another and it is stunned; a pause of four seconds and the count is lost
-		hit_run += 1; hit_gap = 0.0
+		hit_run += blow_part; hit_gap = 0.0
 		if hit_run >= stun_need():
 			hit_run = 0; winded = 2.6; state = S_STUN; t = winded; tele = {}; extra.clear(); rush_left = 0; spin_left = 0; charge_left = 0.0; spr.position.y = 0.0
 			world.fx("ring", 5, position + Vector2(0, -radius), 0, Color("ffe08a"), 20.0, 1.3); Sfx.play("thud", 0.5); return
@@ -1131,7 +1132,7 @@ func net_take(e: Array) -> void:
 	net_pos = e[2]; hp = e[3]; max_hp = e[4]; dir = e[6]; face = e[7]; view = e[8]; tele = e[9]; extra = e[10]; wind = e[11]; wind_total = e[12]; winded = e[13]; roar = e[14]; phase = e[15]; show_bar = maxf(show_bar, float(e[16])); aggro = e[17]; atk_kind = e[18]
 	if e.size() > 19: open_t = float(e[19])
 	if e.size() > 20: away_t = float(e[20])
-	if e.size() > 22: hit_run = int(e[21]); hit_gap = float(e[22])
+	if e.size() > 22: hit_run = float(e[21]); hit_gap = float(e[22])
 	if e.size() > 23: net_rolls = e[23]
 	var m: Array = e[24] if e.size() > 24 else []
 	if m.is_empty(): m = [false, false, false, 0.0, 0.0, 0.0, 0.0, "", 0.0, 0.0, 0.0, 0.0]

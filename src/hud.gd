@@ -44,7 +44,10 @@ var status_box: HBoxContainer; var status_key := ""      # 0.90.0: what is on yo
 var map_was := true
 var treasure: Treasure           # 1.7.0: the big moment for a special find
 func find_gear(id: String) -> void:
-	var it := GearUI.info(id); var z := String(it.zone); var g := int(it.grade); treasure.show_find({"tex": GearUI.icon_tex(id), "name": String(it.name), "sub": ("%s, from %s. %s" % [String(it.sub), String(DB.BIOME[z].name), String(Knacks.about(id)[0][1])] if String(it.slot) != "weapon" else "%s, from %s" % [String(it.sub), String(DB.BIOME[z].name)]) if z != "" else String(it.sub), "col": DB.ZONE_COL.get(z, DB.GEAR_COL[clampi(g, 1, 6)]), "tier": 3 if z != "" else clampi(g, 1, 5)})
+	var it := GearUI.info(id); var z := String(it.zone); var g := int(it.grade); var from := "%s, from %s" % [String(it.sub), String(DB.BIOME[z].name)] if z != "" else String(it.sub)
+	for q in Knacks.about(id): if String(it.slot) != "weapon" and String(q[0]) != "": from = String(q[1]); break      # 1.12.0: its power, or else its first modifier
+	if from.begins_with(String(it.sub)) and not (it.mods as Array).is_empty(): from = ". ".join((it.mods as Array).slice(0, 2)) + "."
+	treasure.show_find({"tex": GearUI.icon_tex(id), "name": String(it.name), "sub": from, "col": DB.ZONE_COL.get(z, DB.GEAR_COL[clampi(g, 1, 6)]), "tier": clampi(2 + int(it.rank), 2, 5) if z != "" else clampi(g, 1, 5)})
 func find_essence(_b: String, g: int) -> void:
 	if g >= 2: treasure.show_find({"tex": UIKit.kit("jar_%d" % g), "name": "%s essence" % String(DB.ESSENCE[g]), "sub": "Makes a card that is %s or better" % String(DB.ESSENCE[g]), "col": DB.RARITY_COL[g - 1], "tier": g})
 func find_card(c: Dictionary) -> void:
@@ -448,7 +451,7 @@ func _process(dt: float) -> void:
 		class_wait += dt
 		if class_wait > 0.8: class_wait = 0.0; open(ClassWindow.new(self))      # 1.1.0: a hero with no class yet: choose one
 	var p = world.player
-	hp_bar.value = p.hp / G.max_hp(); mp_bar.value = p.mana / G.max_mana(); hp_lbl.text = "%d/%d" % [ceil(p.hp), G.max_hp()]
+	hp_bar.value = p.hp / G.max_hp(); mp_bar.value = p.mana / G.max_mana(); hp_lbl.text = "%d/%d" % [mini(ceili(p.hp), ceili(G.max_hp())), ceili(G.max_hp())]
 	spend.tick(dt); lv_lbl.text = str(int(G.state.player.level)); xp_bar.value = float(G.state.player.xp) / G.xp_need(int(G.state.player.level))
 	fed_icon.modulate = Color(1, 1, 1, 1.0 if G.player_fed() else 0.28); food_bar.value = G.full() / 100.0
 	var dish_h := String(G.state.player.get("dish", "")); fed_icon.tooltip_text = ("Food bar %d%% full: +%d health, %d%% faster%s." % [int(G.full()), int(DB.FED.hp), int(DB.FED.speed), ("; " + DB.ITEMS[dish_h][0] + ": " + DB.stat_short(DB.MEALS[dish_h].buff)) if DB.MEALS.has(dish_h) and not (DB.MEALS[dish_h].buff as Dictionary).is_empty() else ""]) if G.player_fed() else "Your food bar is empty. Eat a meal from your Bag."
@@ -824,7 +827,7 @@ class Vitals extends Control:
 		## face shows, hair to chin, above the plate with your level. (At twice its size only the forehead fitted.) Two texels to a pixel of the screen.
 		var look: Dictionary = G.state.player.get("look", {}); var worn := [0, 0, 0]; var i := 0
 		for slot in ["body", "head", "feet"]:
-			var gid := G.worn(slot); var tr := int(gid.split("_")[1]) if gid != "" else 0
+			var gid := G.worn(slot); var tr := DB.gear_no(gid) if gid != "" else 0
 			if tr >= 100 and not Looks.zone_art(["body", "helm", "boots"][i], tr, Looks.fix(look)): tr = DB.gear_art(tr)
 			worn[i] = tr; i += 1
 		var k := str(look) + str(worn)

@@ -14,7 +14,7 @@ the mix sheet's business (art_src/mix_audio.py), not the file's.
 import sys, os, zlib, wave, numpy as np
 from kit import SR, kloud, fade_ends, limit, hp
 from reg import REG, LIMIT
-import sounds_shop, sounds_fight, sounds_life  # noqa: F401  (they register their recipes)
+import sounds_shop, sounds_fight, sounds_life, sounds_arms  # noqa: F401  (they register their recipes)
 
 CEIL = 10 ** (-1.0 / 20)
 

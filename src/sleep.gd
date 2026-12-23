@@ -16,7 +16,7 @@ const DAWN := 2.3               # when the new day begins
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT); process_mode = Node.PROCESS_MODE_ALWAYS; mouse_filter = Control.MOUSE_FILTER_STOP; theme = DB.theme
 	var w := [0, 0, 0]; var i := 0
-	for sl in ["body", "head", "feet"]: var gid := G.worn(sl); w[i] = DB.gear_art(int(gid.split("_")[1])) if gid != "" and int(gid.split("_")[1]) >= 100 else (int(gid.split("_")[1]) if gid != "" else 0); i += 1
+	for sl in ["body", "head", "feet"]: var gid := G.worn(sl); w[i] = DB.gear_art(DB.gear_no(gid)) if gid != "" and DB.gear_no(gid) >= 100 else (DB.gear_no(gid) if gid != "" else 0); i += 1
 	fig = Looks.figure(Looks.fix(G.state.player.get("look", {})), w, true); fig.position = Vector2(498, 330); fig.modulate.a = 0.0; add_child(fig); Looks.pose(fig, 17)
 	get_tree().paused = true; Sfx.play("ui_close", 0.5)
 

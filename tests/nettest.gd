@@ -459,6 +459,7 @@ func _host_show(w, p) -> void:
 	G.state.q["show"] = 2; say(await until(func(): return dk("show_j") >= 2, 30.0), "the joiner has seen and heard what the host's game did")
 	# what the joiner does is seen here
 	say(await until(func(): return Net.heard_n.has("swing") and Net.heard_n.has("bolt") and Net.heard_n.has("num") and Net.heard_n.has("sfx"), 15.0), "the host sees the joiner's swings, bolts and wounds, and hears them (%s)" % str(Net.heard_n))
+	say(await until(func(): return Net.heard_n.has("hshot") and Net.heard_n.has("motes_go") and Net.heard_n.has("clear") and Net.heard_n.has("hbeam"), 20.0), "and their arrows, motes and axes, the wave that breaks shots and the beam (%s)" % str(Net.heard_n.keys().filter(func(k): return k in ["hshot", "motes_go", "clear", "hbeam"])))
 	# a joiner's parry stuns, their frost chills
 	say(await until(func(): return made.foe_goblin.state == Creature.S_STUN and made.foe_goblin.chill > 0.0, 10.0) if made.has("foe_goblin") else await until(func(): return made.foe_cinder.state == Creature.S_STUN, 10.0), "what the joiner stuns is stunned for everyone")
 	var off_h := Net.beat - Time.get_unix_time_from_system(); G.state.q["beat_h"] = off_h
@@ -491,6 +492,15 @@ func _join_show(w, p) -> void:
 	say(said.has("Test line one") and said.has("Test line two"), "and reads what the host reads")
 	say(w.ents.get_children().filter(func(n): return n is UnderThing).size() >= 1, "a burst and a patch of fire lie in the joiner's game as well"); G.state.q["show_j"] = 2
 	p.iframes = 0.0; p.hp = G.max_hp(); p.auto_aim = Vector2.LEFT; p.aim = Vector2.LEFT; p.state = Player.MOVE; Net.air_on(Net.HERO); p._begin_attack(); p._bolt(Vector2.LEFT, 1.0, false); p.take_hit(1.0, p.position + Vector2(5, 0)); Net.air_off(); p.auto_aim = Vector2.ZERO; p.iframes = 99999.0
+	# 1.12.0: the joiner takes up a bow, a wand and axes: what they shoot, and how they hold them
+	var cl_k: String = G.state.player.get("class", ""); var wp_k: String = G.state.player.weapon; G.state.player["class"] = ""
+	for q in [["bow", "tap"], ["wand", "motes"], ["axes", "tap"], ["staff", "wave"]]:
+		await get_tree().create_timer(0.4).timeout; G.add_weapon(String(q[0]), 3); G.take_up(String(q[0]), 3); p.refresh_weapon(); p.state = Player.MOVE; p.mana = G.max_mana(); p.arms.fought = 0.0
+		if q[1] == "tap": p.buffered = 0.3
+		elif q[1] == "motes": Net.air_on(Net.HERO); p.arms.gather(false); p.arms.gather(false); Net.air_off(); await get_tree().create_timer(0.3).timeout; Net.air_on(Net.HERO); p.arms.send_motes(); Net.air_off()
+		else: Net.air_on(Net.HERO); p.arms.special("wave"); Net.air_off()
+		await get_tree().create_timer(0.8).timeout
+	Net.air_on(Net.HERO); p.arms._ray(Vector2.LEFT, 1.0, 60.0, "magic_violet"); Net.air_off(); G.state.player["class"] = cl_k; G.take_up(wp_k); p.refresh_weapon()
 	var tg = by.get("foe_goblin", by.get("foe_cinder")); if is_instance_valid(tg): tg.stun(3.0); tg.afflict("chill", 4.0)
 	say(await until(func(): return G.state.q.has("beat_h"), 15.0) and absf(Net.beat - Time.get_unix_time_from_system() - float(G.state.q.beat_h)) < 0.12, "both games keep the same time (%.3f s apart)" % absf(Net.beat - Time.get_unix_time_from_system() - float(G.state.q.get("beat_h", 0.0))))
 	w.drop_item("fiber", p.position + Vector2(0, 110)); say(await until(func(): return get_tree().get_nodes_in_group("net_pick").any(func(n): return n.puppet and n.item == "stone"), 10.0), "each sees what the other dropped")

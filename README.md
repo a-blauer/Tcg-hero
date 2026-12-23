@@ -19,7 +19,7 @@ Saves live in Godot's user folder (`%APPDATA%\Godot\app_userdata\TCG Hero` on Wi
 | W A S D | Move |
 | Left mouse | Attack (aim with the mouse; keep clicking to combo) |
 | Hold left mouse | Charge a heavy attack after a swing. Let go when your weapon flashes |
-| Right mouse | Weapon special: guard and parry, charge, or volley |
+| Right mouse | Your weapon's special move: block, whirlwind, parry, volley, jump back, throw both axes, roll a bomb, push enemies away, or gather motes |
 | Space | Tap to dash (two charges; nothing can hit you for a moment); hold to run |
 | 1 to 6 | Abilities and items on the bar |
 | E | Use a fixture or a door, talk to someone |
@@ -175,6 +175,26 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 **Changes in 0.25.3.** Title picture again. The hero now holds the sword raised straight overhead, with a glint at its point. The right side is cleared: the string lights, flower bed, drying line and poles are gone, the house stands further right, and in front of it is one newly drawn printing press: a wooden frame with two rollers, a crank, four pots of ink in a row on top, and a sheet of six cards coming out of the rollers.
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
+
+**Changes in 1.12.0: New weapons, and gear that rolls modifiers.**
+
+- **Five new kinds of weapon**, each in six grades you can make, with its own hold, animations, sounds, right-button move and charged attack:
+  - **Bow:** quick arrows with no reload. Right button: jump back and shoot three. Charged: a full draw that goes through every enemy in line.
+  - **Throwing Axes:** one in each hand. They fly out, come back to your hand and hit both ways. Right button: throw both. Charged: a heavy throw that breaks shields.
+  - **Hand Cannon:** a spray of shot, strongest up close, then a reload. Right button: roll a bomb. Charged: a cannonball that explodes.
+  - **Staff:** two bolts of magic, then an orb that bursts. Right button: push enemies away and break their shots. Charged: a huge slow orb.
+  - **Wand and Tome:** fast sparks that turn toward enemies. Right button: gather motes, then send them. Charged: a beam that hits everything in a line.
+- **Classes:** Sages now start with a staff and can use staffs, wands, swords and daggers. Rangers start with a bow and can also use crossbows, hand cannons and daggers. Knights can use hand cannons. Berserkers and Rogues can use throwing axes. A Sage from an older save gets a staff as good as their best weapon.
+- **Magic weapons** grow with ability damage (Spirit) as well as attack.
+- **All 18 weapons of the Greenlands handle differently**, and each has a charged attack nothing else has. The Haymaker Scythe drags enemies in, the Shearing Knives always land a critical hit, the Lark Bow's arrow swoops through three enemies, the Woodcutter Greataxe fells a tree in one chop, the Pumpkin Maul throws burning seeds, and so on.
+- **Fifteen new zone weapons:** a staff or wand in every zone, and an extra ranged weapon in each Greenlands zone. The bows of the zones are now real bows, and three of the zones' launchers are hand cannons.
+- **Weapons and armor from enemies and chests now roll random modifiers.** They no longer do what their zone's gear does. A piece can have up to three: burn, poison, freeze, steal health, attack faster, charge sooner, more damage to bosses, more health, more speed and others. The powers that belonged to the zones' armor sets can now turn up on any piece of armor. One piece wakes a power and a second piece with the same power makes it stronger.
+- **Some of it comes as +1 to +5.** Each level raises the whole piece a little: 3% more damage for a weapon, 5% for armor, and 5% for its modifiers. Bosses and hidden chests drop better pieces.
+- **Gear you already have keeps the effect it had**, as its own modifier.
+- **Balance:** every weapon was measured against the same targets and tuned, so that none stands out from the others of its grade.
+- The crossbow is now loaded on screen between volleys, archers carry a quiver, and the greatsword's whirlwind turns the whole figure.
+- The Crafting Table has new steps for the new weapons: stringing a bow, fitting two axe heads, banding a cannon barrel, and setting a crystal.
+- **Fixed:** your health could read one point above its maximum.
 
 **Changes in 1.11.0: Charged attacks.**
 

@@ -45,7 +45,7 @@ static func problems() -> Array:
 		for g in range(2, 7):
 			if float(DB.weapon(type, g).dmg) <= float(DB.weapon(type, g - 1).dmg): out.append("%s: grade %d hits no harder than grade %d" % [type, g, g - 1])
 	for zone in DB.ZONE_ORDER:
-		for k in 4:
+		for k in (DB.ZONE_WEAPONS[zone] as Array).size():
 			var zw := DB.zone_weapon("%s:%d" % [zone, k]); var eq: float = DB.ZONE_GRADE[DB.ZONE_ORDER.find(zone)]
 			var lo := float(DB.weapon(String(zw.type), clampi(int(floor(eq)), 1, 6)).dmg); var hi := float(DB.weapon(String(zw.type), clampi(int(ceil(eq)), 1, 6)).dmg)
 			if float(zw.dmg) < lo or float(zw.dmg) > hi * 1.15: out.append("%s: hits %.0f, outside its grades' %.0f-%.0f" % [String(zw.name), float(zw.dmg), lo, hi])

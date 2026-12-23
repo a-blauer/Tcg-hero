@@ -469,6 +469,7 @@ func _fix_types() -> void:
 	state.buildings = keep_b; state.erase("creatures"); state.erase("mount")
 	var p = state.player
 	p.level = int(p.level); p.xp = int(p.xp)
+	_arms112(p)
 	for i in p.deck.size(): p.deck[i] = int(p.deck[i])
 	for k in p.wlv: p.wlv[k] = int(p.wlv[k])
 	for arr in [state.essences, state.cards]:
@@ -490,6 +491,22 @@ func _fix_types() -> void:
 		for k in ["v", "n", "prog", "reward"]: bo[k] = int(bo[k])
 	for b in state.buildings: b.recipe = int(b.get("recipe", 0))
 	for k in state.stats: state.stats[k] = int(state.stats[k])
+
+func _arms112(p: Dictionary) -> void:
+	## 1.12.0, once for each hero: gear found before keeps what it did, as its own modifier (Mods.keep); and a Sage, who had to make do with a sword,
+	## gets a staff as good as the best weapon they own.
+	if p.get("arms112", false): return
+	p["arms112"] = true; Mods.keep_all(p)
+	if String(p.get("class", "")) == "sage" and not (p.owned as Array).has("staff"):
+		var best := 1
+		for id in p.get("wgot", []): best = maxi(best, clampi(int(String(id).get_slice("_", 1)), 1, 6))
+		p.owned.append("staff"); p.wlv["staff"] = 1
+		for l in ["sword", "dagger"]: p.wlv["staff"] = maxi(int(p.wlv.staff), int(p.wlv.get(l, 1)))      # and what the smith did for the old one
+		if not p.has("wgot"): p["wgot"] = []
+		p.wgot.append("staff_%d" % best); p["arms112_staff"] = best
+		for d in ["wbest", "wgrade"]:
+			if not p.has(d): p[d] = {}
+			p[d]["staff"] = best
 
 func apply_offline() -> void:
 	offline_report = {}; return                                        # 0.55.0: nothing is gathered, made or sold while the game is shut. The shop stands as you left it
@@ -933,18 +950,22 @@ func gain_gear(id: String) -> bool:
 func gear_name(id: String) -> String: return String(DB.zone_weapon(id).name) if ":" in id else String(DB.gear(id).name)
 const GEAR_DROP := {"foe": 0.012, "lead": 0.05, "boss": 0.35, "chest": 0.05, "cache": 0.10}      # the chance of a piece of the zone's gear: an enemy, a leader or elder, a boss; a chest in the open, a hidden one
 func roll_gear(zone: String, what: String) -> String:
-	## "" or the id of a piece of the zone's gear that drops: armor twice as often as a weapon, and pieces you lack before ones you have.
+	## "" or the id of a piece of the zone's gear that drops: armor more often than a weapon, and kinds you lack a little before ones you have.
 	if not DB.ZONE_SETS.has(zone) or randf() >= float(GEAR_DROP[what]) * gear_luck: return ""
 	var pool: Array = DB.zone_armor_ids(zone) if randf() < 0.62 else DB.zone_weapon_ids(zone)
 	var mine: Array = pool.filter(func(id): return class_why(String(id)) == "")      # 1.1.1: three drops in four are something your class can use
 	if not mine.is_empty() and randf() < 0.75: pool = mine
-	var lack: Array = pool.filter(func(id): return not (zw_owned().has(id) or has_gear(id)))
-	var from: Array = lack if not lack.is_empty() and randf() < 0.7 else pool
-	return String(from[randi() % from.size()])
+	var mine_b: Array = (zw_owned() + state.player.get("gear", [])).map(func(id): return DB.bare(String(id)))
+	var lack: Array = pool.filter(func(id): return not mine_b.has(id))
+	var from: Array = lack if not lack.is_empty() and randf() < 0.5 else pool
+	return Mods.roll(String(from[randi() % from.size()]), what)      # 1.12.0: each one as it falls, with modifiers and a level of its own
 var gear_luck := 1.0               # for the tests
 func gear_scrap(id: String) -> int:
-	## What a second copy of a piece is worth in gold: it is sold off on the spot.
-	var lv: int = int(DB.zone_weapon(id).level) if ":" in id else int(DB.gear(id).level); return (30 + 22 * lv) * 10
+	## What a piece is worth in gold. (Another exactly like one you have is sold off on the spot.)
+	var lv: int = int(DB.zone_weapon(id).level) if ":" in id else int(DB.gear(id).level); return int(round((30 + 22 * lv) * Mods.worth(id))) * 10
+var wmod := {}                      # 1.12.0: what the modifiers of the weapon in hand do in a fight (Mods.fights)
+func wm(k: String) -> float: return float(wmod.get(k, 0.0))
+func magic_hand() -> bool: return Arsenal.MAGIC.has(String(state.player.weapon))
 func swap_weapon() -> void:
 	## The next weapon you own: each kind you have bought or forged, then each zone weapon.
 	var hand: Array = []; var st: Array = gear_stored()
@@ -968,18 +989,7 @@ func set_tier() -> int:
 	return m
 func gear_grade(id: String) -> int:
 	## The grade a piece counts as: its own, or for a zone's piece the crafted grade it stands beside.
-	var tr := int(id.split("_")[1]); return tr if tr < 100 else int(DB.gear(id).grade)
-func zone_set() -> String:
-	## The name of the zone set you have all four pieces of on, or "".
-	var nm := ""
-	for slot in ["head", "body", "hands", "feet"]:
-		var gid := worn(slot)
-		if gid == "" or int(gid.split("_")[1]) < 100: return ""
-		var s := String(DB.gear(gid).set)
-		if nm != "" and s != nm: return ""
-		nm = s
-	return nm
-const ZONE_SET_BONUS := {"hp": 10.0, "atk": 3.0, "crit": 2.0}      # all four pieces of one zone set, on top of the grade's set bonus (1.9.0: and its power: Knacks)
+	var tr := DB.gear_no(id); return tr if tr < 100 else int(DB.gear(id).grade)
 # ---- 1.1.1: what a class may learn and use. Each class has a school of abilities of its own, and Survival is everyone's. Each fights with two
 # kinds of weapon. The zone sets are heavy or light: Knights and Berserkers wear the heavy, the rest the light. Crafted armor is anyone's.
 func class_school(sc: String) -> bool:
@@ -994,7 +1004,7 @@ func class_why(id: String) -> String:
 	## "" if your class can use this weapon or piece of armor; otherwise who can.
 	var cl := hero_class()
 	if cl == "": return ""
-	var parts := id.split("_"); var type := String(DB.zone_weapon(id).type) if ":" in id else (parts[0] if DB.WEAPONS.has(parts[0]) else "")
+	var parts := DB.bare(id).split("_"); var type := String(DB.zone_weapon(id).type) if ":" in id else (parts[0] if DB.WEAPONS.has(parts[0]) else "")
 	if type != "":
 		if class_weapon(type): return ""
 		var who: Array = []
@@ -1870,7 +1880,8 @@ func recalc() -> void:
 		for k in DB.FED: bonus[k] += float(DB.FED[k])
 		var dish_b: Dictionary = DB.MEALS.get(String(state.player.get("dish", "")), {}).get("buff", {})
 		for k in dish_b: bonus[k] = float(bonus.get(k, 0.0)) + float(dish_b[k])
-	var wt: Dictionary = weapon_now().stats                           # what the weapon in hand brings, beyond its edge (1.1.0: a zone weapon has its own)
+	var wnow := weapon_now(); wmod = Mods.fights(Mods.read(zw_hand()), float(wnow.get("eq", 1.0))) if zw_hand() != "" else {}
+	var wt: Dictionary = wnow.stats                           # what the weapon in hand brings, beyond its edge (1.1.0: a zone weapon has its own)
 	for k in wt: bonus[k] += float(wt[k])
 	var cl := hero_class()                                            # 1.1.0: the class, and the points put into the four stats
 	if cl != "":
@@ -1880,8 +1891,6 @@ func recalc() -> void:
 		for k in DB.STAT_GIVE[s]: bonus[k] += float(DB.STAT_GIVE[s][k]) * pts
 	var m := set_tier()
 	if m > 0: bonus.hp += SET_HP * m; bonus.atk += SET_ATK * m       # a matched set is worth more than its pieces
-	if zone_set() != "":
-		for k in ZONE_SET_BONUS: bonus[k] += float(ZONE_SET_BONUS[k])
 	var per_biome := {}
 	bonus.hp += float(state.boons.hp) + (25.0 if has_study("hide") else 0.0) + (40.0 if has_relic("tundra") else 0.0)
 	bonus.mana += float(state.boons.mana); bonus.crit += float(state.boons.crit) + (6.0 if has_relic("barrens") else 0.0)
@@ -2251,6 +2260,7 @@ func wares(shop: String) -> Array:
 		if int(DB.GEAR_LEVEL[g]) > lvl or not region_open(int(DB.GEAR_REGION[g])) or Plans.lock("gear:%d" % g) != "": continue      # 1.7.0: nor a grade nobody here has the plans for      # 0.80.0: nobody sells steel before you have been where it comes from
 		if shop == "smith":
 			for w in DB.WEAPON_ORDER:
+				if not class_weapon(w): continue                              # 1.12.0: with nine kinds, he sets out the ones you can use
 				if not owns_w(w, g): pool.append({"id": "%s_%d" % [w, g], "g": g, "price": int(DB.WARE_WEAPON[g]), "sold": false})
 		else:
 			for sl in DB.GEAR_SLOTS:
@@ -2335,9 +2345,8 @@ func wgrade(type := "") -> int:
 func weapon_now() -> Dictionary: return DB.zone_weapon(zw_hand()) if zw_hand() != "" else DB.weapon(String(state.player.weapon), wgrade())
 func weapon_label(type: String) -> String:
 	if zw_hand() != "" and String(DB.zone_weapon(zw_hand()).type) == type:
-		var hz := int(state.player.wlv.get(type, 1)) - 1; return String(DB.zone_weapon(zw_hand()).name) + (" +%d" % hz if hz > 0 else "")
-	var hone := int(state.player.wlv.get(type, 1)) - 1
-	return String(DB.weapon(type, wgrade(type)).name) + (" +%d" % hone if hone > 0 else "")
+		return String(DB.zone_weapon(zw_hand()).name)      # 1.12.0: a +2 in a name is the level it was found with (Mods); the smith's upgrades are listed apart
+	return String(DB.weapon(type, wgrade(type)).name)
 func forge_why(type: String, g := 0) -> String:
 	## "" if that grade of this kind can be forged now; otherwise why not. With no grade named: the next one above your best.
 	if g == 0: g = wbest(type) + 1
@@ -2362,9 +2371,11 @@ func take_up(type: String, grade := 0) -> void:
 	if grade <= 0 or not owns_w(type, grade): grade = wbest(type)
 	if not state.player.has("wgrade"): state.player["wgrade"] = {}
 	state.player.wgrade[type] = grade; state.player.weapon = type; state.player["zhand"] = ""; recalc(); changed.emit()
-func weapon_damage() -> float:
-	var w: String = state.player.weapon
-	return float(DB.WEAPONS[w].dmg) * (float(DB.zone_weapon(zw_hand()).power) if zw_hand() != "" else float(DB.WEAPON_POWER[wgrade(w)])) * (1.0 + 0.18 * (int(state.player.wlv.get(w, 1)) - 1)) * (1.0 + 0.06 * (state.player.level - 1)) * (1.0 + bonus.atk / 100.0) * (1.0 + skill_v("edge") / 100.0)
+func weapon_damage(for_ability := false) -> float:
+	## What one plain blow of the weapon in hand does. 1.12.0: a staff or a wand grows with ability damage as well as attack, as other weapons do with
+	## attack alone; an ability counts ability damage itself, so it asks for the weapon without it.
+	var w: String = state.player.weapon; var more: float = bonus.atk + (0.8 * float(bonus.get("spell", 0.0)) if magic_hand() and not for_ability else 0.0)
+	return float(DB.WEAPONS[w].dmg) * (float(DB.zone_weapon(zw_hand()).power) if zw_hand() != "" else float(DB.WEAPON_POWER[wgrade(w)])) * (1.0 + 0.18 * (int(state.player.wlv.get(w, 1)) - 1)) * (1.0 + 0.06 * (state.player.level - 1)) * (1.0 + more / 100.0) * (1.0 + skill_v("edge") / 100.0) * (1.0 + wm("sharp") / 100.0)
 func xp_need(l: int) -> int: return int(30 + 22 * l + 6 * l * l)
 
 func teach(share: float) -> int:

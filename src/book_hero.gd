@@ -35,10 +35,10 @@ static func _slate(win, st: Control) -> void:
 	if win.gear_sel != "": _worn(win, st, String(win.gear_sel)); return
 	var cl := G.hero_class(); var pts := G.stat_points(); var y := 213.0
 	var h := UIKit.label("Stats", "Strong"); win.put(h, Vector2(26, y), Vector2(80, 16))
-	var zs := G.zone_set(); var tr := G.set_tier(); var sw := ("%s set" % zs) if zs != "" else (("%s set" % String(DB.GEAR_TIER[tr])) if tr > 0 else "")
+	var tr := G.set_tier(); var sw := ("%s set" % String(DB.GEAR_TIER[tr])) if tr > 0 else ""
 	var pw := UIKit.button("Powers  %d" % G.knacks.size(), func(): win.gear_sel = "powers"; Sfx.play("ui_click", 0.7); win.rebuild(), "Small"); pw.name = "Powers"; pw.tooltip_text = "Special effects from your gear."; win.put(pw, Vector2(66, y - 1), Vector2(70, 18))
 	var pl := UIKit.label("%d points to spend" % pts if pts > 0 else sw, "Warn" if pts > 0 else "Green"); pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; pl.mouse_filter = Control.MOUSE_FILTER_STOP; win.put(pl, Vector2(140, y), Vector2(144, 16))
-	pl.tooltip_text = "You get %d points each level." % int(DB.STAT_POINTS) if pts > 0 else "Wearing four pieces of the same grade or better gives +%d health and +%d%% attack per grade.\nWearing all four pieces of a zone set gives +10 health, +3%% attack and +2%% critical chance." % [int(G.SET_HP), int(G.SET_ATK)]
+	pl.tooltip_text = "You get %d points each level." % int(DB.STAT_POINTS) if pts > 0 else "Wearing four pieces of the same grade or better gives +%d health and +%d%% attack per grade." % [int(G.SET_HP), int(G.SET_ATK)]
 	y += 18.0
 	for s in DB.STATS:
 		var row := UIKit.hbox(5); row.tooltip_text = String(DB.STAT_WORDS[s]) + ("\nYour class adds one point to this every level." if cl != "" and String(DB.CLASSES[cl].grow) == s else ""); row.mouse_filter = Control.MOUSE_FILTER_STOP; win.put(row, Vector2(24, y), Vector2(264, 19)); y += 19.0
@@ -51,7 +51,7 @@ static func _slate(win, st: Control) -> void:
 		var plus := UIKit.button("+", func(): Sfx.play("confirm" if G.stat_add(String(s)) else "error", 0.6), "GoldButton" if pts > 0 else "Small"); plus.custom_minimum_size = Vector2(22, 18); plus.size_flags_vertical = Control.SIZE_SHRINK_CENTER; plus.disabled = pts <= 0; plus.name = "Plus_" + String(s); plus.visible = true
 		plus.tooltip_text = "Put a point into %s" % String(DB.STAT_NAME[s]) if pts > 0 else "No points to spend. You get %d each level." % int(DB.STAT_POINTS); row.add_child(plus)
 	y += 4.0; var i := 0
-	for kvp in [["Damage", str(int(round(G.weapon_damage()))), "How much damage one hit does before criticals."], ["Health", str(int(G.max_hp())), "How much damage you can take."], ["Mana", str(int(G.max_mana())), "Used for abilities."], ["Critical", "%d%%" % int(round(float(G.bonus.crit))), "The chance that a hit does extra damage."], ["Speed", "+%d%%" % int(round(float(G.bonus.speed))), "How much faster you move."], ["Guard", "%d%%" % int(round(float(G.bonus.def))), "How much less damage you take."]]:
+	for kvp in [["Damage", str(int(round(G.weapon_damage()))), "How much damage one hit does before criticals."], ["Health", str(ceili(G.max_hp())), "How much damage you can take."], ["Mana", str(int(G.max_mana())), "Used for abilities."], ["Critical", "%d%%" % int(round(float(G.bonus.crit))), "The chance that a hit does extra damage."], ["Speed", "+%d%%" % int(round(float(G.bonus.speed))), "How much faster you move."], ["Guard", "%d%%" % int(round(float(G.bonus.def))), "How much less damage you take."]]:
 		var k2 := UIKit.kv(String(kvp[0]), String(kvp[1]), "Strong"); k2.tooltip_text = String(kvp[2]); k2.mouse_filter = Control.MOUSE_FILTER_STOP; win.put(k2, Vector2(26 + (i % 3) * 90, y + (i / 3) * 16), Vector2(78, 15)); i += 1
 
 static func _powers(win, st: Control) -> void:
@@ -77,8 +77,7 @@ static func _worn(win, st: Control, sl: String) -> void:
 		for k in it.stats: rows.append([String(GearUI.STAT_LABEL.get(k, k)), str(int(round(float(it.stats[k]))))])
 		for r in rows: win.put(UIKit.kv(String(r[0]), String(r[1]), "Strong"), Vector2(26 + (i % 2) * 134, y + (i / 2) * 16), Vector2(122, 15)); i += 1
 		y += ceilf(rows.size() / 2.0) * 16.0 + 2.0
-		if String(it.proc) != "": win.put(UIKit.label(String(it.proc).substr(0, 1).to_upper() + String(it.proc).substr(1) + ".", "Green", true), Vector2(26, y), Vector2(258, 30)); y += 15.0
-		var pv := UIKit.vbox(0); GearUI.powers(pv, String(it.id), 12); win.put(UIKit.scroll(pv, Vector2(260, maxf(20.0, 320.0 - y))), Vector2(26, y), Vector2(260, maxf(20.0, 320.0 - y)))
+		var pv := UIKit.vbox(0); GearUI.mod_rows(pv, it, 12); GearUI.powers(pv, String(it.id), 12); win.put(UIKit.scroll(pv, Vector2(260, maxf(20.0, 320.0 - y))), Vector2(26, y), Vector2(260, maxf(20.0, 320.0 - y)))
 	var gb := UIKit.button("Open your Bag", func(): win.bag_view = "bag"; win.go("Bag"), "GoldButton" if it.is_empty() else ""); gb.name = "ToBag"; gb.tooltip_text = "Weapons and armor are equipped from your Bag."; win.put(gb, Vector2(24, 324), Vector2(104, 20))
 	if not it.is_empty() and sl != "weapon":
 		var ob := UIKit.button("Take off", func(): G.unequip(sl); Sfx.play("ui_click"), ""); ob.name = "TakeOff"; ob.disabled = G.gear_free() <= 0; ob.tooltip_text = "Your bag is full" if ob.disabled else "Moves it to your bag"; win.put(ob, Vector2(132, 324), Vector2(72, 20))
