@@ -183,7 +183,7 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 - **Names where they were missing.** The town map names the shops. The stock page names every item.
 - **Thirty-six landings.** Every blimp landing is a place of its own. Each zone builds its docks from what it has and paints its blimp its own way, its three landings are of three makes, and each yard holds its own people's things.
 - **Patches grow like plants.** Ink plants grow in clumps, drifts and rings, not in rows, and ore seams bend as they go.
-- **A larger interface.** UI size goes up to 150%. A window too big for the screen at that size follows the pointer: move toward an edge to see that side. Or choose "Fit the screen" under Settings, Display.
+- **A larger interface.** UI size goes up to 150%. A window too big for the screen at that size follows the pointer: move toward an edge to see that side. Or choose "Whole on screen" under Settings, Display.
 - **Deleting a saved game** asks twice.
 
 **Changes in 1.8.0: Below ground, and the first hour.**

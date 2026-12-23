@@ -27,4 +27,7 @@ static func step(holder: Control, win: Control, dt: float) -> void:
 	## Each frame: follow the pointer. dt below 0: be there at once (a window just opened, or the size just changed).
 	var k: float = holder.scale.x; var to := aim(win.size.max(win.custom_minimum_size), k, holder.get_viewport().get_mouse_position()) if win != null and k > 1.0 else Vector2.ZERO
 	var at := to if dt < 0.0 or holder.position.distance_to(to) < 0.4 else holder.position.lerp(to, 1.0 - exp(-22.0 * dt)); var s := G.pixel_scale()
-	holder.position = (at * s).round() / s
+	at = (at * s).round() / s
+	# set by its edges, never by "position": that would also fix whatever size a tall page has stretched the holder to for a moment
+	var far := Vector2.ZERO if holder.anchor_right > 0.5 else ROOM
+	holder.offset_left = at.x; holder.offset_top = at.y; holder.offset_right = at.x + far.x; holder.offset_bottom = at.y + far.y

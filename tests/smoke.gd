@@ -3734,7 +3734,7 @@ func _habits180() -> void:
 		var c: Creature = w.spawn_creature(G.make_inst(id, 5, 1.0), at_hb + off); c.aggro = true; c.state = Creature.S_CHASE; c.cd = 99.0; c.set_physics_process(false); return c
 	var to_l := Vector2(-80, 0); var hard_hb := Vector2(-200, 0)       # a blow that throws it to the left comes from the right of it
 	var sh: Creature = mk_hb.call("foe_snapper", Vector2(-40, 0)); sh.habit.guard = Vector2.RIGHT; var h0: float = sh.hp; sh.take_hit(20.0, to_l, false); var front: float = h0 - sh.hp; h0 = sh.hp; sh.take_hit(20.0, -to_l, false); var back: float = h0 - sh.hp; h0 = sh.hp; sh.take_hit(20.0, hard_hb, false); var br: bool = sh.habit.broken > 0.0 and sh.state == Creature.S_STUN; h0 = sh.hp; sh.take_hit(20.0, to_l, false)
-	check(front < back * 0.2 and br and h0 - sh.hp > back * 0.9, "a shell: a blow from the front does %.1f, from behind %.1f; a heavy blow breaks it, and then the front is open" % [front, back]); sh.queue_free()
+	check(front < back * 0.2 and br and h0 - sh.hp > back * 0.9, "a shell: a blow from the front does %.1f, from behind %.1f; a heavy blow breaks it, and then the front is open (%s, %.1f of %.1f left)" % [front, back, br, sh.hp, sh.max_hp]); sh.queue_free()
 	var pl_hb: Creature = mk_hb.call("foe_troll", Vector2(-40, 0)); var n0: int = pl_hb.habit.plates; h0 = pl_hb.hp; pl_hb.take_hit(10.0, to_l, false); var first_hb: float = h0 - pl_hb.hp; pl_hb.take_hit(10.0, to_l, false); pl_hb.take_hit(10.0, to_l, false); h0 = pl_hb.hp; pl_hb.take_hit(10.0, to_l, false); check(n0 == 3 and pl_hb.habit.plates == 0 and h0 - pl_hb.hp > first_hb * 2.5, "plates: three blows crack them (%.1f a blow), then it is hurt in full (%.1f)" % [first_hb, h0 - pl_hb.hp]); pl_hb.queue_free()
 	var ct: Creature = mk_hb.call("foe_cinder", Vector2(-40, 0)); ct.habit.on = 1.0; h0 = ct.hp; p.iframes = 0.0; var php: float = p.hp; ct.take_hit(20.0, to_l, false); check(ct.hp == h0 and p.hp < php, "a counter: strike it while its weapon is up and it is you who is hurt"); h0 = ct.hp; p.iframes = 99999.0; ct.take_hit(20.0, to_l, false); check(ct.hp < h0, "  and when it drops, it can be struck"); ct.queue_free(); p.hp = G.max_hp()
 	var ey: Creature = mk_hb.call("foe_prismeye", Vector2(-60, 0)); var fr: Creature = mk_hb.call("foe_ghoul", Vector2(-40, 20)); fr.habit = null; ey.habit.cd = 0.0; ey.habit.tick(0.1, p, Vector2(60, 0), 60.0); h0 = fr.hp; fr.take_hit(20.0, to_l, false); var ward_hb: float = h0 - fr.hp; check(fr.linked == ey, "a link: its thread goes to an ally"); ey.take_hit(1e9, Vector2.ZERO, false); await wait(0.1); h0 = fr.hp; fr.take_hit(20.0, to_l, false); check(h0 - fr.hp > ward_hb * 3.0, "  which takes a quarter of the harm until the one holding it falls (%.1f, then %.1f)" % [ward_hb, h0 - fr.hp]); fr.queue_free()
@@ -6272,7 +6272,7 @@ func _foes88() -> void:
 	await wait(1.4); check(not is_instance_valid(pr3_f88), "and the splash clears away")
 	# playing together: a joiner is shown the same shot
 	var before2_f88 := w.ents.get_children().filter(func(n): return n is Projectile).size()
-	Net.told_("shot", [p.position + Vector2(80, 0), Vector2(-150, 0), Color.WHITE, "acorn"]); Net.told_("shot", [p.position + Vector2(80, 30), Vector2(-150, 0), Color.WHITE, "orb"])
+	Net.told_("shot", [p.position + Vector2(80, 0), Vector2(-150, 0), Color.WHITE, "acorn", 5.0, "", 3.0]); Net.told_("shot", [p.position + Vector2(80, 30), Vector2(-150, 0), Color.WHITE, "orb", 5.0, "", 3.0])
 	var shown_f88 := w.ents.get_children().filter(func(n): return n is Projectile and n.shown)
 	check(shown_f88.size() >= 2 and w.ents.get_children().filter(func(n): return n is Projectile).size() == before2_f88 + 2 and shown_f88[-2].look == "acorn" and shown_f88[-1].look == "wisp", "a shot told to a joiner is drawn there as the same thing (an acorn), and a name it does not know is still drawn, never as the plain ball")
 	for n_f88 in shown_f88: n_f88.queue_free()
@@ -10936,7 +10936,7 @@ func _v110() -> void:
 	if not w.zone.is_empty(): w.leave()
 	var p0: Dictionary = G.state.player; var keep_p: Dictionary = p0.duplicate(true)
 	# classes and stats
-	p0.erase("class"); p0["stats"] = {}; p0.level = 1; p0["zhand"] = ""; if not p0.owned.has("sword"): p0.owned.append("sword")
+	p0.erase("class"); p0["stats"] = {}; p0["equip"] = {}; p0.level = 1; p0["zhand"] = ""; if not p0.owned.has("sword"): p0.owned.append("sword")
 	p0.weapon = "sword"; G.recalc(); var hp0 := G.max_hp(); var d0 := G.weapon_damage()
 	check(G.hero_class() == "" and G.stat_points() == 0 and DB.CLASS_ORDER.size() == 5, "a new hero has no class yet, and no points at level 1")
 	hud.open(ClassWindow.new(hud)); await wait(0.4); fit("class window"); var cw = hud.window

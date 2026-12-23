@@ -82,7 +82,7 @@ func _fill() -> void:
 			_scale(szc, "UI size", "ui", G.UI_RANGE, "Bars, menus and windows")
 			if G.ui_scale() > 1.0:                                       # 1.9.0: what becomes of a window that would not fit at that size
 				var fit := bool(G.settings.get("ui_fit", false))
-				_stepper(szc, "Big windows", "Fit the screen" if fit else "Follow the pointer", not fit, fit, func(_d): G.settings.ui_fit = not fit; G.save_settings(), "As large as there is room for" if fit else "Move to an edge to see that side")
+				_stepper(szc, "Big windows", "Whole on screen" if fit else "Follow the pointer", not fit, fit, func(_d): G.settings.ui_fit = not fit; G.save_settings(), "As large as there is room for" if fit else "Move to an edge to see that side")
 		"Sound & effects":
 			var snd := _group("Sound")
 			_slider(snd, "Master volume", "master", 0.0, 1.0, 0.05); _slider(snd, "Music", "music", 0.0, 1.0, 0.05); _slider(snd, "Sound effects", "sfx", 0.0, 1.0, 0.05)

@@ -663,7 +663,7 @@ const MENTOR := {
 	"How is the shop laid out?": "Front room: counter, cases and anything customers use. Back room (Staff door): stations and stock. The build menu shows where each fixture goes.",
 	"How does the shop sell?": "Flip the door sign to OPEN. Customers pick a card from a Display Case and bring it to the counter. Serve them there, or hire a clerk (H, Staff). A better shop draws more customers.",
 	"How do I fight well?": "Red marks show where a hit will land. Dash through, or block as the mark fills to parry. Only heavy hits, like a combo's last swing, interrupt an attack.",
-	"How do I gain levels?": "Fight, find new places, ring up sales yourself, do good work at the stations, play cards.",
+	"How do I gain levels?": "Fight, find new places, make sales yourself, do good work at the stations, play cards.",
 	"What is the Ring?": "The card game every trader plays. Creatures fight in lanes. Win once a day in each zone for a free card.",
 	"What are the relics for?": "Each zone boss guards a relic. The four from the region bosses open the Sealed Vault."}
 const CITY := "Inkhaven"            # the name of the home town, used everywhere it is shown

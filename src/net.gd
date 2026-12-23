@@ -334,7 +334,7 @@ func _patient(id: int) -> void:
 
 func _known() -> bool:
 	## Whether whoever sent the message now being read is one of the players here. (Nothing from anyone else gets this far; this is a second lock on the same door.)
-	return peers.has(multiplayer.get_remote_sender_id())
+	var from := multiplayer.get_remote_sender_id(); return from == 0 or peers.has(from)      # 0: not a message at all, but this game itself
 static func art_ok(p: String) -> bool:
 	## Whether a picture another game names is one of this game's own.
 	return p.begins_with("res://assets/actors/") and p.ends_with(".png") and not p.contains("..") and ResourceLoader.exists(p)

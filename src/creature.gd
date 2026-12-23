@@ -1050,7 +1050,7 @@ func _die_now() -> void:
 		if habit.dying(): return                                      # 1.8.0: a thing of bones: not yet
 		habit.died()
 	state = S_DEAD; tele = {}; extra.clear()
-	if on_break.is_valid(): on_break.call()
+	if on_break.is_valid() and (kit_owner == null or is_instance_valid(kit_owner)) and on_break.get_object() != null: on_break.call()      # 1.9.0: nothing answers for a boss that is gone
 	if fight != null: fight.finish()
 	if inst.has("ward") or (kit_owner != null and not is_boss):      # a ward or a piece of a boss: it breaks, and leaves nothing
 		world.puff(position + Vector2(0, -8), 12, Color.WHITE, 16.0, 0.5); world.fx("ring", 5, position, 0, Color.WHITE, 16.0, 1.2); Sfx.play("thud", 0.6)
