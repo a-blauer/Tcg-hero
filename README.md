@@ -18,6 +18,7 @@ Saves live in Godot's user folder (`%APPDATA%\Godot\app_userdata\TCG Hero` on Wi
 | --- | --- |
 | W A S D | Move |
 | Left mouse | Attack (aim with the mouse; keep clicking to combo) |
+| Hold left mouse | Charge a heavy attack after a swing. Let go when your weapon flashes |
 | Right mouse | Weapon special: guard and parry, charge, or volley |
 | Space | Tap to dash (two charges; nothing can hit you for a moment); hold to run |
 | 1 to 6 | Abilities and items on the bar |
@@ -174,6 +175,16 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 **Changes in 0.25.3.** Title picture again. The hero now holds the sword raised straight overhead, with a glint at its point. The right side is cleared: the string lights, flower bed, drying line and poles are gone, the house stands further right, and in front of it is one newly drawn printing press: a wooden frame with two rollers, a crank, four pots of ink in a row on top, and a sheet of six cards coming out of the rollers.
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
+
+**Changes in 1.11.0: Charged attacks.**
+
+- **Every weapon has a charged heavy attack.** Attack, keep holding the button, and let go when your weapon flashes. Let go early and you make a normal swing. You walk slower while charging, and a block, a dash or being hit ends it (the Greatsword keeps charging through hits).
+  - **Sword and Shield:** a long lunge that breaks shields.
+  - **Greatsword:** a slam that hits and stuns everything around the spot.
+  - **Twin Daggers:** a dash through enemies that cuts each one twice.
+  - **Crossbow:** one heavy bolt that throws an enemy back.
+- **Heavy attacks are heavy with every weapon.** The last hit of a combo, an attack right after a dash, and a charged attack all interrupt enemies and break shields and armor. Dash attacks, and heavy hits with the daggers, used to be too light.
+- The Finisher skill now adds damage to every heavy attack. The smith and the Crafting Table say what each weapon's charged attack does.
 
 **Changes in 1.10.2: Shine, caves and shields.**
 

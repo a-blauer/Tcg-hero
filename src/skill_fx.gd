@@ -197,7 +197,7 @@ func _run(dt: float) -> void:
 	bits = bits.filter(func(b): return b[2] > 0.0)
 	if owner_p != null and is_instance_valid(owner_p) and kind in ["mend", "ward", "cry", "thorns"]: position = owner_p.position
 	if kind == "rush" and echo and t < 0.2 and owner_p != null and is_instance_valid(owner_p): position = owner_p.position
-	if kind == "rush" and not echo and owner_p != null and is_instance_valid(owner_p) and owner_p.state == Player.CAST and owner_p.cast_kind == "rush": position = owner_p.position; t = 0.0      # it follows the charge at full strength, and fades once the charge is done
+	if kind == "rush" and not echo and owner_p != null and is_instance_valid(owner_p) and owner_p.state == Player.CAST and owner_p.cast_kind in ["rush", "flit"]: position = owner_p.position; t = 0.0      # it follows the charge at full strength, and fades once the charge is done
 	match kind:
 		"slam":
 			if was < 0.22 and t >= 0.22:                                      # the blow lands

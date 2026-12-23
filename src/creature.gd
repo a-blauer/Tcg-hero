@@ -1079,6 +1079,7 @@ func _die_now() -> void:
 	if G.has_study("hand"): xp = int(ceil(float(xp) * 1.2))            # 0.63.0: Clean Kill is experience now (it was more essence)
 	G.add_xp(xp); Net.tell("die", [net_id, xp]); world.player.on_kill()
 	G.state.stats.kills += 1; G.note_kill(inst.sp)
+	if int(G.state.stats.kills) >= 4: G.tip("heavy", "Keep holding attack after a swing to charge a heavy hit. Let go when your weapon flashes.")
 	# Essence. An enemy carries the essence of what it has eaten: one for every creature you watched it catch. One that has not fed only now and
 	# then has any, a leader more often, a creature hardly ever. The very first enemy you beat always has one, so the first trip is never empty.
 	var where: String = sp.biome if DB.BIOMES.has(sp.biome) else world.biome_at(position)

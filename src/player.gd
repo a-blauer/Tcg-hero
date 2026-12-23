@@ -11,6 +11,7 @@ const DASH_SPEED := 340.0
 const DASH_TIME := 0.16
 const IFRAME := 0.22
 const PARRY_WINDOW := 0.20
+const HEAVY_KNOCK := 142.0       # what makes a blow a heavy one to whoever it lands on (FoeHabit.struck, Creature.take_hit: 140)
 
 var world
 var hp := 100.0
@@ -40,6 +41,11 @@ var atk_full := false
 var buffered := 0.0
 var guard_t := 0.0
 var charge_t := 0.0
+var charge_by := ""            # 1.11.0: what is being charged: "" the right button's move (a whirlwind, a volley), "hold" the attack button's heavy attack
+var held_on := false           # the attack button has been down since the swing (or shot) it made
+var charged := false           # the blow under way is a charged one
+var thrust := false            # ... and it is a thrust, not a cut: the point goes where you aim
+var slam := false              # ... or a slam: it strikes the ground, and all round where it lands
 var stance_t := 0.0
 var empower := 0.0
 var fury := 0.0
@@ -370,6 +376,9 @@ func _tick(dt: float) -> void:
 	if reload > 0.0:
 		reload -= dt
 		if reload <= 0.0: ammo = 5 if G.has_perk("quiver") else 3
+	if flit_t > 0.0 and not dead:                                      # and the second cut, a beat after you are past
+		flit_t -= dt
+		if flit_t <= 0.0: _flit_back()
 	if volley_n > 0 and not dead:                                      # a volley: the next bolt of it
 		volley_t -= dt
 		if volley_t <= 0.0: volley_n -= 1; volley_t = 0.09; _bolt(volley_dir, 1.1, true); Sfx.play("shoot", 0.9); knock = -volley_dir * 30.0
@@ -402,14 +411,18 @@ func _tick(dt: float) -> void:
 	var sp_kind: String = wdef().special
 	var move_mult := 1.0
 	atk_owed = maxf(0.0, atk_owed - dt)
-	if state == ATTACK and not locked and sp_kind in ["guard", "parry"] and pressed.call("special"): _break_off(sp_kind)
+	if (state == ATTACK or (state == CHARGE and charge_by == "hold")) and not locked and sp_kind in ["guard", "parry"] and pressed.call("special"): _break_off(sp_kind)
+	var hold: bool = not locked and Input.is_action_pressed("attack")
+	if not hold: held_on = false
 	match state:
 		MOVE:
 			if special and sp_kind == "guard": state = GUARD; guard_t = 0.0
-			elif special and sp_kind == "whirl" and mana >= 10.0: state = CHARGE; charge_t = 0.0
-			elif special and sp_kind == "volley" and mana >= 12.0: state = CHARGE; charge_t = 0.0
+			elif special and sp_kind == "whirl" and mana >= 10.0: state = CHARGE; charge_t = 0.0; charge_by = ""
+			elif special and sp_kind == "volley" and mana >= 12.0: state = CHARGE; charge_t = 0.0; charge_by = ""
 			elif not locked and pressed.call("special") and sp_kind == "parry": state = STANCE; stance_t = 0.0
 			elif buffered > 0.0 and atk_owed <= 0.0: _begin_attack()
+			elif hold and held_on and atk_owed <= 0.0 and reload <= 0.0 and tool == "": state = CHARGE; charge_t = 0.0; charge_by = "hold"      # 1.11.0: still holding: the next one is charged
+		CHARGE when charge_by == "hold": move_mult = _charge_tick(dt, hold, special, sp_kind)
 		ATTACK:
 			move_mult = 0.25; _attack_tick(dt)
 		DASH:
@@ -445,11 +458,19 @@ func _tick(dt: float) -> void:
 				for c in world.creatures:
 					if is_instance_valid(c) and c.state != Creature.S_DEAD and not cast_hit.has(c) and c.position.distance_to(position) < c.radius + 13.0:
 						cast_hit.append(c); _skill_strike(c, cast_dmg, cast_dir, true)
+			elif cast_kind == "flit":                                      # 1.11.0: the daggers' charged attack: through them, a cut as you pass
+				ghost_t -= dt
+				if ghost_t <= 0.0: ghost_t = 0.03; _ghost()
+				position = world.slide(position, cast_dir * 88.0 / cast_len * dt, RADIUS)
+				for c in world.creatures:
+					if is_instance_valid(c) and c.state != Creature.S_DEAD and not cast_hit.has(c) and c.position.distance_to(position) < c.radius + 14.0:
+						cast_hit.append(c); charged = true; _strike(c, cast_dmg, cast_dir, true); charged = false
 			elif cast_kind == "slam": cast_hop = sin(clampf(k / 0.55, 0.0, 1.0) * PI) * 16.0      # up, and down again as the blow lands
 			if cast_t <= 0.0:
 				if cast_kind == "rush":
 					vel = cast_dir * speed(); since_dash = 0.0
 					if G.skill_rank("rush") >= 3 and not cast_hit.is_empty(): empower = 1.5
+				if cast_kind == "flit": vel = cast_dir * speed() * 0.5; since_dash = 9.0; flit_again = cast_hit.duplicate(); flit_t = 0.11
 				cast_hop = 0.0; cast_kind = ""; state = MOVE
 		CHANNEL:
 			move_mult = 0.0; channel_t -= dt
@@ -583,6 +604,7 @@ func _tool_wanted() -> String:
 func _begin_tool_swing(tw: String) -> void:
 	## An overhead blow with the axe or the pick, down and forward onto what is in front of you.
 	if tool != tw: _take_tool(tw)
+	charged = false; thrust = false; slam = false; held_on = false      # (nothing is charged with a tool in hand)
 	tool_hold = 0.7; atk = [0.0, 0.16 * float(G.settings.swing), 0.22 * float(G.settings.swing), 26.0, 0.0, 70.0]; atk_coef = 0.0; atk_wind = 0.12; atk_t = -atk_wind; atk_dir = aim; atk_hit = []; atk_props_done = false; atk_full = false
 	state = ATTACK; combo = 0; combo_reset = 0.6; swing_from = -1.5 * (1.0 if aim.x >= 0.0 else -1.0); swing_to = 0.5 * (1.0 if aim.x >= 0.0 else -1.0); smear_reach = 22.0; smear_heavy = true; smear_t = 9.0
 	if Net.on: _show_swing.call_deferred()
@@ -600,7 +622,8 @@ func _begin_attack() -> void:
 	var tw := _tool_wanted()
 	if tw != "": _begin_tool_swing(tw); return                # a tree or a rock and nothing to fight: out comes the axe or the pick, for an overhead blow
 	if tool != "": _put_tool_away()
-	var w := wdef(); var dash_attack := since_dash < 0.22
+	charged = false; thrust = false; slam = false; held_on = Input.is_action_pressed("attack") and not world.in_shop() and world.in_house() == ""
+	var w := wdef(); var dash_attack := since_dash < 0.22; atk_dash = dash_attack
 	if G.state.player.weapon == "crossbow":
 		if reload > 0.0: return
 		_bolt(aim, float(w.dash) * 1.6 if dash_attack else 1.0, false)      # 0.94.0: one bolt to a pull of the trigger, out of a dash too (it was two, splayed)
@@ -640,13 +663,14 @@ func _release_swing() -> void:
 	## The wind-up is over: step in and cut.
 	var finisher := smear_heavy
 	knock = atk_dir * float(atk[4]) * 1.25
-	if finisher and combo == 0: kn.finisher()
+	if finisher and combo == 0 and not charged: kn.finisher()
+	if thrust: FxSheet.play(world.fx_root, "stab", position + atk_dir * 34.0 + Vector2(0, -11), swing_ramp(), {"dir": atk_dir, "world": world}); world.shake = maxf(world.shake, 1.5)
 	Sfx.play("swing_heavy" if G.state.player.weapon == "greatsword" else ("swing3" if finisher else ("swing1" if combo % 2 else "swing2")), 0.7)
 	if finisher: world.fx("dust", 4, position, 0, Color.WHITE, 18.0); world.kick(atk_dir, 1.5)
 
 var twin := false
 func _begin_sweep(coef: float, reach: float) -> void:
-	twin = false
+	twin = false; charged = false; thrust = false; slam = false; atk_dash = false
 	atk = [coef, 0.22, 0.30, reach, 0.0, 360.0]; atk_coef = coef; atk_t = 0.0; atk_wind = 0.0; smear_reach = reach; smear_heavy = true; smear_t = 9.0; atk_dir = aim; atk_hit = []; atk_props_done = false; atk_full = true; state = ATTACK
 	combo = 0; swing_from = 0.0; swing_to = TAU * 1.5; _show_swing()
 	Sfx.play("swing_heavy", 0.9); world.shake = 2.0
@@ -667,7 +691,9 @@ func _attack_tick(dt: float) -> void:
 	if was < 0.0 and atk_t >= 0.0 and G.state.player.weapon != "crossbow" and not atk_full: _release_swing()
 	if atk_t < 0.0: return
 	var swing := float(atk[1]); var rec := float(atk[2])
-	if was <= swing and atk_t > swing: smear_t = 0.0
+	if was <= swing and atk_t > swing:
+		smear_t = 0.0
+		if slam: _slam_land()
 	if atk_t <= swing and atk_t >= swing * (0.0 if atk_full else 0.3) and float(atk[3]) > 0.0:      # the blow lands as the blade comes across, not the instant it starts
 		var half := PI if atk_full else deg_to_rad(float(atk[5])) * 0.5
 		var origin := position + Vector2(0, -6)
@@ -676,7 +702,7 @@ func _attack_tick(dt: float) -> void:
 			var to: Vector2 = c.position + Vector2(0, -c.radius * 0.6) - origin
 			if to.length() > float(atk[3]) + c.radius: continue
 			if not atk_full and to.length() > 12.0 and abs(atk_dir.angle_to(to)) > half + 0.2: continue
-			atk_hit.append(c); _strike(c, atk_coef, to.normalized() if to.length() > 1.0 else atk_dir, combo == 0 or atk_full)
+			atk_hit.append(c); _strike(c, atk_coef, to.normalized() if to.length() > 1.0 else atk_dir, combo == 0 or atk_full or atk_dash or charged)      # (1.11.0: an attack out of a dash is a heavy one, as the game has always said)
 			if twin and is_instance_valid(c) and c.state != Creature.S_DEAD: _strike(c, atk_coef * 0.8, to.normalized().rotated(0.5) if to.length() > 1.0 else atk_dir, false)      # Twin Fangs
 		if not atk_props_done:
 			atk_props_done = true
@@ -686,6 +712,61 @@ func _attack_tick(dt: float) -> void:
 	elif atk_t > swing + rec:
 		state = MOVE
 		if buffered > 0.0: _begin_attack()
+
+var atk_dash := false              # the swing under way came out of a dash
+
+# ------------------------------------------------------------------ 1.11.0: charged attacks
+var flit_again := []; var flit_t := 0.0
+func _charge_tick(dt: float, hold: bool, special: bool, sp_kind: String) -> float:
+	## The attack button is still down after a swing: the weapon is drawn back, and flashes once it is ready. Let go then for the heavy attack;
+	## let go sooner and it is a plain swing. How far you are slowed is what this gives back.
+	var ch: Dictionary = wdef().charge; var was := charge_t; charge_t = minf(1.0, charge_t + dt * haste() / float(ch.time))
+	if was < 1.0 and charge_t >= 1.0:
+		Sfx.play("glint", 0.8); FxSheet.play(world.fx_root, "gleam", weapon_tip(), "magic_gold", {"world": world})
+	if special and sp_kind in ["whirl", "volley"] and mana >= (10.0 if sp_kind == "whirl" else 12.0): charge_by = ""; charge_t = 0.0; return float(ch.slow)      # the other button's move instead
+	if not hold:
+		state = MOVE; charge_by = ""
+		if charge_t >= 1.0: _heavy()
+		elif charge_t >= 0.4: _begin_attack()
+	return float(ch.slow)
+func weapon_tip() -> Vector2: return position + hand.position + Vector2.from_angle(aim.angle() if thrust_pose() else -PI / 2.0) * 16.0
+func thrust_pose() -> bool: return G.state.player.weapon != "greatsword"
+func _heavy() -> void:
+	## The charged attack of the weapon in hand.
+	var ch: Dictionary = wdef().charge; var wname: String = G.state.player.weapon; var k: float = float(G.settings.swing) / haste()
+	buffered = 0.0; twin = false; atk_dash = false; atk_full = false; atk_hit = []; atk_dir = aim; combo = 1; held_on = false
+	match wname:
+		"crossbow":
+			charged = false; thrust = false; slam = false; _bolt(aim, float(ch.coef), false, true); ammo -= 1; knock = -aim * 130.0; world.kick(-aim, 3.0); world.shake = 2.5
+			Sfx.play("shoot", 1.0); Sfx.play("swing_heavy", 0.5); FxSheet.play(world.fx_root, "burst", position + aim * 18.0 + Vector2(0, -10), "magic_gold", {"world": world})
+			if ammo <= 0: reload = 0.7
+			state = ATTACK; atk = [1.0, 0.06, 0.26 * k, 0, 0, 0]; atk_t = 0.0; atk_wind = 0.0; atk_props_done = true; swing_from = 0.0; swing_to = 0.0
+		"dagger":
+			charged = false; thrust = false; slam = false; state = CAST; cast_kind = "flit"; cast_len = 0.15; cast_t = cast_len; cast_dir = aim; cast_from = position; cast_dmg = float(ch.coef); cast_hit = []; iframes = maxf(iframes, 0.28); knock = Vector2.ZERO; ghost_t = 0.0
+			SkillFx.cast(world, "rush", position, {"to": position, "owner_p": self}); Sfx.play("dash", 0.7); Sfx.play("swing3", 0.7)
+		"greatsword":
+			charged = true; thrust = false; slam = true; state = ATTACK; atk = [float(ch.coef), 0.17 * k, 0.40 * k, 0.0, 150.0, 0.0]; atk_coef = float(ch.coef); atk_wind = 0.12 * k; atk_t = -atk_wind; atk_props_done = true
+			var s := 1.0 if aim.x >= 0.0 else -1.0; swing_from = -1.9 * s; swing_to = 0.45 * s; smear_reach = 50.0; smear_heavy = true; smear_t = 9.0
+			if _row_of(aim) != 0: swing_from = 2.5 if aim.y > 0.0 else 1.7; swing_to = -0.35      # (facing us or away: out wide on its own hand's side and down onto the spot)
+			combo_reset = 0.7; knock = -atk_dir * 26.0; _show_swing()
+		_:
+			charged = true; thrust = true; slam = false; state = ATTACK; atk = [float(ch.coef), 0.13 * k, 0.30 * k, 58.0, 330.0, 34.0]; atk_coef = float(ch.coef); atk_wind = 0.05 * k; atk_t = -atk_wind; atk_props_done = false
+			swing_from = 0.0; swing_to = 0.0; smear_reach = 58.0; smear_heavy = true; smear_t = 9.0; combo_reset = 0.6; _show_swing()
+func _slam_land() -> void:
+	## The greatsword comes down: everything round the spot is struck and stunned, and the ground shows it.
+	var at := position + atk_dir * 32.0; var r := 40.0; var gr := FxDraw.ground_ramp(world, at)
+	FxSheet.play(world.floor_fx, "wave_%d" % FxSheet.nearest(FxSheet.WAVES, r), at, gr, {"world": world}); FxSheet.play(world.floor_fx, "dust_big", at + Vector2(0, 3), gr); FxSheet.play(world.fx_root, "rubble", at, gr, {"world": world})
+	Sfx.play("thud", 1.0); Sfx.play("boom", 0.45); world.shake = maxf(world.shake, 5.0); world.kick(Vector2.DOWN, 3.0)
+	for c in world.creatures.duplicate():
+		if not is_instance_valid(c) or c.state == Creature.S_DEAD or c.position.distance_to(at) > r + c.radius: continue
+		var to: Vector2 = c.position - at; _strike(c, atk_coef, to.normalized() if to.length() > 4.0 else atk_dir, true)
+		if is_instance_valid(c) and c.state != Creature.S_DEAD: c.stun(0.9)
+	world.hit_props(at, atk_dir, r * 0.7, PI)
+func _flit_back() -> void:
+	flit_t = 0.0; charged = true
+	for c in flit_again:
+		if is_instance_valid(c) and c.state != Creature.S_DEAD and c.position.distance_to(position) < 150.0: _strike(c, float(DB.WEAPONS.dagger.charge.coef), (c.position - position).normalized().rotated(0.7), true)
+	charged = false; flit_again = []
 
 func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
 	var el := G.lead_element()
@@ -705,7 +786,8 @@ func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
 	if crit: dmg *= 2.1 if el == "crystal" else 1.6
 	var w: String = G.state.player.weapon
 	var kb := 150.0 if w == "greatsword" else (60.0 if w == "dagger" else 110.0)
-	c.take_hit(dmg, dir * kn.knock(kb * (1.6 if heavy else 1.0) * (1.8 if el == "earth" else 1.0)), crit, el)
+	if heavy: kb = maxf(kb * (2.4 if charged and w == "crossbow" else 1.6), HEAVY_KNOCK)      # 1.11.0: any heavy attack is one, whatever the weapon: a dagger's used to be too light to break a shield
+	c.take_hit(dmg, dir * kn.knock(kb * (1.8 if el == "earth" else 1.0)), crit, el)
 	if round_: kn.blast(position, 48.0, 1.0, 120.0, "", 0.0, c)
 	if quake and is_instance_valid(c): c.stun(1.0)
 	if G.skill_rank("venom") > 0 and is_instance_valid(c): c.afflict("poison", G.weapon_damage() * G.skill_v("venom") / 100.0)
@@ -745,17 +827,17 @@ func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
 	# the freeze that sells the blow: three frames for a light cut, six for a finisher, more for a kill
 	world.hitstop(((0.10 if heavy else 0.055) + (0.03 if crit else 0.0) + (0.04 if killed else 0.0)) * weight, (4.2 if big else 1.6) * weight + (1.0 if killed else 0.0))
 	world.kick(dir, (3.5 if big else 1.5) * weight)
-	landed = 1.0; knock *= 0.35                                # the blade bites: the lunge stops short
+	landed = 1.0; knock *= 0.35 if not thrust or not charged else 0.85      # (a lunge carries through)
 	Sfx.play("crit" if crit else "hit", 0.8)
 	if big: Sfx.play("thud", 0.7)
 	if G.bonus.steal > 0.0: hp = min(G.max_hp(), hp + minf(dmg * minf(G.bonus.steal, DB.STEAL_CAP) / 100.0, G.max_hp() * DB.STEAL_HIT))      # 0.67.0: capped twice over
 	mana = min(G.max_mana(), mana + G.MANA_HIT * (0.5 if G.state.player.weapon == "dagger" else 1.0))
 
-func _bolt(dir: Vector2, coef: float, pierce: bool) -> void:
-	var p := Projectile.new(); p.world = world; p.friendly = true; p.vel = dir * 380.0; p.dmg = coef; p.pierce = pierce; p.position = position + Vector2(0, -9) + dir * 10.0; p.tex = "actors/w_bolt"; p.skips = 1 if kn.bolt_on() else 0
-	world.ents.add_child(p); Net.show("bolt", p.position, [p.vel, pierce])
+func _bolt(dir: Vector2, coef: float, pierce: bool, big := false) -> void:
+	var p := Projectile.new(); p.world = world; p.friendly = true; p.vel = dir * (520.0 if big else 380.0); p.big = big; p.dmg = coef; p.pierce = pierce; p.position = position + Vector2(0, -9) + dir * 10.0; p.tex = "actors/w_bolt"; p.skips = 1 if kn.bolt_on() else 0
+	world.ents.add_child(p); Net.show("bolt", p.position, [p.vel, pierce, big])
 
-func bolt_hit(c, coef: float, dir: Vector2) -> void: _strike(c, coef * (1.25 if G.has_perk("barbed") else 1.0), dir, false)
+func bolt_hit(c, coef: float, dir: Vector2, big := false) -> void: charged = big; _strike(c, coef * (1.25 if G.has_perk("barbed") else 1.0), dir, big); charged = false
 
 func _try_dash(inp: Vector2) -> void:
 	if dash_charges <= 0 or state == DASH or dead: return
@@ -890,6 +972,7 @@ func _animate(dt: float, inp: Vector2) -> void:
 	elif state == DASH: body.frame = 8
 	elif state == ATTACK and atk_t < 0.0: body.frame = 12
 	elif state == ATTACK and atk_t < float(atk[1]) + 0.08: body.frame = 10 + (combo % 2)
+	elif state == CAST and cast_kind == "flit": body.frame = 8
 	elif state in [GUARD, STANCE, CHARGE]: body.frame = 12
 	elif state == CHANNEL: body.frame = 13 + int(anim_t * 6.0) % 2
 	elif inp.length() > 0.1 and state != CHANNEL and state != STANCE: 
@@ -946,7 +1029,12 @@ func _animate(dt: float, inp: Vector2) -> void:
 		var k2 := clampf(atk_t / max(0.01, float(atk[1])), 0.0, 1.0)
 		reach = 3.6 if atk_t < 0.0 else ((lerpf(6.2, 8.2, 1.0 - pow(1.0 - k2, 2.0)) if atk_t <= float(atk[1]) else lerpf(8.2, 6.8, clampf((atk_t - float(atk[1])) / maxf(0.01, float(atk[2])), 0.0, 1.0))) - 1.2 * landed);      # 1.5.1: the arm reaches its full length at the hit low = Vector2(0, 2.0) if wname == "dagger" else Vector2.ZERO      # (a dagger is thrust at the body, below the shoulder)                                   # drawn in to wind up, thrown out to full reach as the cut starts
 	elif state in [GUARD, STANCE]: reach = 3.8; low = Vector2(0, 1)
+	elif state == CHARGE and charge_by == "hold" and wname != "greatsword": reach = lerpf(5.0, 1.6, minf(1.0, charge_t * 2.0)) + (sin(anim_t * 40.0) * 0.3 if charge_t >= 1.0 else 0.0); low = Vector2(0, 1.5)      # 1.11.0: the hand drawn back, the point ahead
+	elif state == CHARGE and charge_by == "hold" or (state == ATTACK and slam and atk_t < 0.0):      # 1.11.0: the greatsword heaved up over the shoulder, higher as it charges
+		var up := charge_t if state == CHARGE else 1.0; reach = 5.0 + 2.6 * up + (sin(anim_t * 40.0) * 0.3 if up >= 1.0 else 0.0); low = Vector2(0, -1)
+		ang = aim.angle() - side * lerpf(0.5, 1.75, up) if row == 0 else -PI / 2 + 0.3 * signf(s_main.x - base.x + 0.01); in_front = row == 1
 	elif state == CHARGE: reach = 4.2 + sin(anim_t * 40.0) * 0.3 * charge_t; low = Vector2(0, -1)
+	elif state == CAST and cast_kind == "flit": ang = cast_dir.angle(); reach = 7.5; low = Vector2(0, 1); in_front = true
 	elif state == CHANNEL: ang = -PI / 2 + 0.35 * side; reach = 6.5; low = Vector2.ZERO; in_front = true                     # held up
 	elif state == DASH: ang = dash_dir.angle() + PI - 0.5 * side; reach = 4.5; low = Vector2(0, 2); in_front = false         # trailing behind
 	if state in [ATTACK, CHARGE] and wtex in ["w_sword", "w_greatsword"] and not atk_full:       # 1.5.0: a blade raised for a cut is raised over the head, arms long, not held up in front of the face
@@ -981,7 +1069,9 @@ func _animate(dt: float, inp: Vector2) -> void:
 			var wA: float = 0.0 if atk_t < 0.0 else (eA if atk_t <= float(atk[1]) else 1.0)
 			var rA := clampf((atk_t - float(atk[1])) / maxf(0.01, float(atk[2])), 0.0, 1.0) if atk_t > float(atk[1]) else 0.0
 			var k0A := clampf(1.0 + atk_t / maxf(0.01, atk_wind), 0.0, 1.0) if atk_t < 0.0 else 1.0
-			if wname == "dagger":                                                          # a stab: the point drawn back a little, then driven in line with the forearm
+			if slam: want_on = true; want = ang if atk_t >= 0.0 else (-PI / 2 - side * 0.95 if row == 0 else -PI / 2 + 0.45 * signf(s_main.x - base.x + 0.01))      # 1.11.0: the blade in one line with the arms as it comes down
+			elif thrust: want_on = true; want = atk_dir.angle(); rot = 0.0                    # 1.11.0: a lunge: the point goes straight at it
+			elif wname == "dagger":                                                          # a stab: the point drawn back a little, then driven in line with the forearm
 				var Td := lerpf(25.0, 50.0, k0A) if atk_t < 0.0 else (lerpf(50.0, 5.0, wA) if rA <= 0.0 else lerpf(5.0, 25.0, rA))
 				if combo % 2 == 1: rot2 = -side * deg_to_rad(Td); want_on = true      # (the other hand waits at the ready)
 				else: rot = -side * deg_to_rad(Td)
@@ -992,6 +1082,8 @@ func _animate(dt: float, inp: Vector2) -> void:
 				rot = -sgA * deg_to_rad(L)
 		elif state == GUARD: want = aim.angle() - side * 1.15                                  # up and ahead behind the shield
 		elif state == STANCE: want = aim.angle() - side * 0.5
+		elif state == CHARGE and charge_by == "hold": want = aim.angle() if wname != "greatsword" else (-PI / 2 - side * 0.95 if row == 0 else -PI / 2 + 0.45 * signf(s_main.x - base.x + 0.01)); want2 = want
+		elif state == CAST and cast_kind == "flit": want = cast_dir.angle() - side * 0.2; want2 = cast_dir.angle() + side * 0.2
 		elif state == CHARGE: want = aim.angle() - side * 2.3                                 # drawn back, the blade over the shoulder
 		elif state == CHANNEL: want = -PI / 2 + 0.2 * side
 		elif state == DASH: want = aim.angle() + PI - 0.3 * side                              # trailing behind as you run

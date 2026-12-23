@@ -1348,7 +1348,7 @@ func _forge(outer: VBoxContainer) -> void:
 	if _at_table(): outer.add_child(tabs)
 	for w in DB.WEAPON_ORDER:
 		var tb := UIKit.button(String({"Sword and Shield": "Sword", "Twin Daggers": "Daggers"}.get(String(DB.WEAPONS[w].name), String(DB.WEAPONS[w].name))), func(): forge_kind = w; rebuild(), "Pill"); tb.toggle_mode = true; tb.set_pressed_no_signal(w == forge_kind)
-		tb.icon = DB.icon(String(DB.weapon(w, max(1, G.wbest(w))).icon)); tb.tooltip_text = String(DB.WEAPONS[w].desc) + ("" if G.wbest(w) > 0 else "\nYou do not own one."); tabs.add_child(tb)
+		tb.icon = DB.icon(String(DB.weapon(w, max(1, G.wbest(w))).icon)); tb.tooltip_text = "%s\n%s" % [String(DB.WEAPONS[w].desc), String(DB.WEAPONS[w].heavy)] + ("" if G.wbest(w) > 0 else "\nYou do not own one."); tabs.add_child(tb)
 	var w := forge_kind; var wd: Dictionary = DB.WEAPONS[w]; var best := G.wbest(w); var lvl := int(G.state.player.level)
 	var r := UIKit.vbox(3); var table := _at_table()
 	# the axe and pick: the smith makes those too. One row at the head of the list: what you carry, and the next grade
@@ -1365,6 +1365,7 @@ func _forge(outer: VBoxContainer) -> void:
 		else: trow.add_child(tbn)
 	else: tcol.add_child(UIKit.note("You already have the best: %s." % G.tool_words(tg)))
 	if not table: _wares(r, "smith"); _buy_row(r, "ingot", 5, 60); r.add_child(trow); r.add_child(UIKit.section("Upgrade a weapon")); r.add_child(tabs)
+	r.add_child(UIKit.note(String(wd.desc))); r.add_child(UIKit.note(String(wd.heavy)))      # 1.11.0: how this kind fights, and its charged attack
 	for g in (range(1, 7) if table else []):
 		var it := DB.weapon(w, g); var row := UIKit.hbox(5); row.add_child(UIKit.big_icon(String(it.icon), 24, g > best + 1))
 		var col := UIKit.vbox(0); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(col)
@@ -1388,7 +1389,7 @@ func _forge(outer: VBoxContainer) -> void:
 		r.add_child(row)
 	if not G.owns_w(w, 1) and not table:                               # 0.79.0: the first of a kind is always for sale here, for what it has always cost
 		var it1 := DB.weapon(w, 1); var brow := UIKit.hbox(5); brow.add_child(UIKit.big_icon(String(it1.icon), 24, false)); var bcol := UIKit.vbox(0); bcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL; brow.add_child(bcol)
-		bcol.add_child(UIKit.label(String(it1.name))); bcol.add_child(UIKit.note("Damage %d. %s" % [int(round(float(it1.dmg))), String(wd.desc)])); bcol.add_child(UIKit.cost_row(it1.cost, true))
+		bcol.add_child(UIKit.label(String(it1.name))); bcol.add_child(UIKit.note("Damage %d" % int(round(float(it1.dmg))))); bcol.add_child(UIKit.cost_row(it1.cost, true))
 		var bb1 := UIKit.button("Buy", func(): if G.pay(it1.cost, true): G.add_weapon(w, 1); G.recalc(); Sfx.play("anvil"); G.toast.emit("Bought: %s. Press R to swap weapons." % String(it1.name), "sword"); G.changed.emit(), "GoldButton")
 		bb1.disabled = not G.can_pay(it1.cost, true); bb1.size_flags_vertical = Control.SIZE_SHRINK_CENTER; brow.add_child(bb1); r.add_child(brow)
 	if best > 0 and not table:

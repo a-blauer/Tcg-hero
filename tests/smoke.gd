@@ -1059,7 +1059,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -11395,6 +11395,55 @@ func _new170() -> void:
 	check(rw.tell.contains("plays") or rw.tell.contains("sets a trap"), "and the table says what it is ('%s')" % rw.tell); G.settings["ring_pace"] = 1; check(RingWindow.pace() == 1.0, "a match runs at the normal pace unless you change it"); G.settings["ring_pace"] = 2
 	hud.close_window(false); G.recalc(); G.changed.emit()
 
+func _new300() -> void:
+	# ---- 1.11.0: charged attacks: hold the attack button after a swing, let go when the weapon flashes ----
+	var hud = main.hud; var w: World = main.world; hud.close_window(false); rich(); w.leave(); w.arrive("meadow"); var p = w.player; w.spawn_t = 99999.0; G.state.player.level = 20; G.recalc(); await wait(0.5)
+	var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 6.0)) * 16.0; var weapon0: String = G.state.player.weapon
+	for wn in DB.WEAPON_ORDER: if not G.state.player.owned.has(wn): G.state.player.owned.append(wn); G.state.player.wlv[wn] = 3
+	var clear := func() -> void:
+		for c in w.creatures.duplicate(): if is_instance_valid(c): c.queue_free()
+		w.creatures.clear(); p.position = home; p.vel = Vector2.ZERO; p.knock = Vector2.ZERO; p.state = Player.MOVE; p.tool = ""; p.combo = 0; p.reload = 0.0; p.ammo = 3; p.buffered = 0.0; p.atk_owed = 0.0; p.since_dash = 9.0; p.held_on = false; p.charge_by = ""; p.iframes = 0.0; p.hp = G.max_hp(); w.freeze = 0.0
+	var foe := func(sp: String, at: Vector2): var c = w.spawn_creature(G.make_inst(sp, 60, 1.0), home + at); c.aggro = true; c.set_physics_process(false); return c
+	var rows := []; var slow := []; p.auto_aim = Vector2.RIGHT
+	for wn in DB.WEAPON_ORDER:
+		G.state.player.weapon = wn; p.refresh_weapon(); clear.call(); await wait(0.1); var why := []
+		# held: a swing, then the charge, then on letting go the heavy attack
+		Input.action_press("attack"); await until(func(): return p.state == Player.ATTACK, 1.0); if p.state != Player.ATTACK: why.append("no first swing")
+		await until(func(): return p.state == Player.CHARGE and p.charge_by == "hold", 2.5); if p.state != Player.CHARGE: why.append("no charge")
+		await until(func(): return p.charge_t >= 1.0, 2.5); if p.charge_t < 1.0: why.append("never ready")
+		var a = foe.call("moss_wolf", Vector2(34, 0)); var b = foe.call("moss_wolf", Vector2(48, 4)); await wait(0.05); var ha: float = a.hp; var hb: float = b.hp; Input.action_release("attack"); await until(func(): return p.state != Player.CHARGE, 1.0); await wait(0.7)
+		if not is_instance_valid(a) or a.hp >= ha: why.append("missed")
+		if wn in ["greatsword", "dagger", "sword"] and is_instance_valid(b) and b.hp >= hb: why.append("only one struck")
+		if wn == "greatsword" and is_instance_valid(a) and a.state != Creature.S_STUN and a.state != Creature.S_DEAD: why.append("not stunned")
+		if wn == "dagger" and p.position.x < home.x + 50.0: why.append("not carried through")
+		if p.state == Player.CHARGE or p.charge_by == "hold": why.append("still charging")
+		# let go early: a plain swing; let go at once: nothing
+		clear.call(); p.state = Player.CHARGE; p.charge_by = "hold"; p.charge_t = 0.5; await get_tree().physics_frame; await get_tree().physics_frame; if p.state != Player.ATTACK or p.charged: why.append("early: no plain swing")
+		clear.call(); p.state = Player.CHARGE; p.charge_by = "hold"; p.charge_t = 0.05; await get_tree().physics_frame; await get_tree().physics_frame; if p.state != Player.MOVE: why.append("at once: something came of it")
+		# it does less a second than clicking through the combo does: it is for its weight
+		var d: Dictionary = DB.WEAPONS[wn]; var t := 0.0; var sum := 0.0; var mult: float = {"greatsword": 1.5, "dagger": 0.6}.get(wn, 1.0)
+		for i in d.combo.size(): sum += float(d.combo[i][0]); t += float(d.combo[i][1]) + float(d.combo[i][2]) * 0.45 + (0.085 if i == d.combo.size() - 1 else 0.05) * mult
+		if wn == "crossbow": sum = 3.0; t = 0.18 * 3.0 + 0.7
+		var one: Array = d.combo[0]; var ch: Dictionary = d.charge; var ct: float = float(one[1]) + float(one[2]) + float(ch.time) + 0.45; var cs: float = float(one[0]) + float(ch.coef) * (2.0 if wn == "dagger" else 1.0)
+		if cs / ct > sum / t * 1.1 or cs / ct < sum / t * 0.4: slow.append("%s %.1f against %.1f" % [wn, cs / ct, sum / t])
+		if not why.is_empty(): rows.append("%s: %s" % [wn, ", ".join(why)])
+	check(rows.is_empty(), "each weapon: hold for a charge after the swing, let go for its heavy attack (%s)" % str(rows)); check(slow.is_empty(), "a charged attack is worth its time, and no more than a combo (%s)" % str(slow))
+	# what is called heavy is heavy, with every weapon: it breaks a shield
+	var held := []
+	for wn in DB.WEAPON_ORDER:
+		G.state.player.weapon = wn; p.refresh_weapon(); clear.call(); var s = foe.call("foe_snapper", Vector2(30, 0)); s.state = Creature.S_CHASE; s.habit.guard = Vector2.LEFT; s.habit.broken = 0.0; p.charged = true; p._strike(s, 0.2, Vector2.RIGHT, true); p.charged = false
+		if not is_instance_valid(s) or s.habit.broken <= 0.0: held.append(wn)
+		clear.call(); s = foe.call("foe_snapper", Vector2(30, 0)); s.state = Creature.S_CHASE; s.habit.guard = Vector2.LEFT; s.habit.broken = 0.0; p._strike(s, 0.2, Vector2.RIGHT, false)
+		if wn in ["sword", "dagger", "crossbow"] and s.habit.broken > 0.0: held.append(wn + " with a light one")
+	check(held.is_empty(), "a heavy attack breaks a shield whatever it is made with, and a light one does not (%s)" % str(held))
+	G.state.player.weapon = "sword"; p.refresh_weapon(); clear.call(); var sn = foe.call("foe_snapper", Vector2(30, 0)); sn.state = Creature.S_CHASE; sn.habit.guard = Vector2.LEFT; p.since_dash = 0.0; p._begin_attack(); await until(func(): return not is_instance_valid(sn) or sn.habit.broken > 0.0, 1.0)
+	check(is_instance_valid(sn) and sn.habit.broken > 0.0, "and so does an attack straight out of a dash, as the game says")
+	# what stops a charge
+	clear.call(); p.state = Player.CHARGE; p.charge_by = "hold"; p.charge_t = 0.5; Input.action_press("attack"); Input.action_press("special"); await get_tree().physics_frame; await get_tree().physics_frame; var guard: bool = p.state == Player.GUARD; Input.action_release("special"); Input.action_release("attack"); await wait(0.1)
+	clear.call(); p.state = Player.CHARGE; p.charge_by = "hold"; p.charge_t = 0.9; p.take_hit(5.0, home + Vector2(10, 0), null); var hurt: bool = p.state == Player.MOVE; clear.call(); p.state = Player.CHARGE; p.charge_by = "hold"; p._try_dash(Vector2.LEFT); var dashed: bool = p.state == Player.DASH; await wait(0.4)
+	check(guard and hurt and dashed, "a block, a dash or being hit ends a charge (%s)" % str([guard, hurt, dashed]))
+	check(DB.WEAPON_ORDER.all(func(q): return String(DB.WEAPONS[q].heavy).begins_with("Charged attack: ") and String(DB.WEAPONS[q].heavy).length() <= 90), "every weapon says what its charged attack does")
+	clear.call(); p.auto_aim = Vector2.ZERO; G.state.player.weapon = weapon0; p.refresh_weapon()
 func _new212() -> void:
 	# ---- 1.10.2: a shine means holo, the word at a card's foot, caves on the maps, a swing broken off for a block ----
 	var hud = main.hud; var w: World = main.world; hud.close_window(false); rich()

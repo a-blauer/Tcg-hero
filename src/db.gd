@@ -345,7 +345,7 @@ const SKILLS := {
 	"whirl": {"name": "Whirlwind", "school": "arms", "active": true, "lvl": 10, "mana": 18, "cd": 9.0, "v": [1.1, 1.35, 1.6], "desc": "Spin twice. Each turn hits every nearby enemy for %s times weapon damage."},
 	"frenzy": {"name": "Frenzy", "school": "arms", "active": false, "lvl": 9, "v": [10, 18, 26], "desc": "When you are below half health, you do %s%% more damage."},
 	"poise": {"name": "Poise", "school": "guard", "active": false, "lvl": 3, "v": [5, 10, 15], "desc": "You take %s%% less damage."},
-	"finish": {"name": "Finisher", "school": "arms", "active": false, "lvl": 6, "v": [15, 30, 45], "desc": "The last hit of a combo does %s%% more damage."},
+	"finish": {"name": "Finisher", "school": "arms", "active": false, "lvl": 6, "v": [15, 30, 45], "desc": "Heavy attacks do %s%% more damage."},
 	"thirst": {"name": "Bloodthirst", "school": "arms", "active": false, "lvl": 5, "v": [3, 5, 7], "desc": "Each kill heals %s%% of your health."},
 	"firebolt": {"name": "Firebolt", "school": "arcane", "active": true, "lvl": 1, "mana": 10, "cd": 2.2, "v": [1.4, 1.8, 2.2], "desc": "A bolt that explodes for %s times weapon damage and sets enemies on fire."},
 	"nova": {"name": "Frost Nova", "school": "arcane", "active": true, "lvl": 4, "mana": 16, "cd": 8.0, "v": [1.0, 1.3, 1.6], "desc": "A burst of ice around you: %s times weapon damage, and it slows. Rank 3 freezes."},
@@ -661,7 +661,7 @@ const MENTOR := {
 	"What about the creatures themselves?": "They drop essence too, but less often than enemies.",
 	"How is the shop laid out?": "The front room has the counter, the display cases and anything customers use. The back room (through the Staff door) has your stations and stock. The build menu shows where each fixture goes.",
 	"How does the shop sell?": "Flip the door sign to OPEN. Customers bring cards from your Display Cases to the counter. Serve them yourself or hire a clerk (press H, then Staff). A better shop attracts more customers.",
-	"How do I fight well?": "Enemies flash gold right before they hit. Dash away, or block at that moment to parry. Red ground is about to be hit by a big attack, so get off it. Only heavy hits, like the last swing of a combo, interrupt an enemy's attack.",
+	"How do I fight well?": "Enemies flash gold right before they hit. Dash away, or block at that moment to parry. Red ground is about to be hit by a big attack, so get off it. Heavy attacks interrupt enemies and break shields. The last hit of a combo is heavy, and so is an attack right after a dash. You can also charge one: keep holding the attack button after a swing, and let go when your weapon flashes.",
 	"How do I gain levels?": "Fight enemies, find new places, serve customers, work the stations well, and play cards.",
 	"What is the Ring?": "The card game everyone here plays. Your first win each day in each zone earns a card.",
 	"What are the relics for?": "Each zone boss guards a relic. The four from the region bosses open the Sealed Vault."}
@@ -862,13 +862,17 @@ const RUN := 3                                                                  
 
 const WEAPONS := {
 	"sword": {"name": "Sword and Shield", "tex": "w_sword", "desc": "Three-hit combo. Hold right mouse to block, even mid-swing. Time it right to parry.",
-		"combo": [[1.0, 0.11, 0.17, 34, 62, 90], [1.0, 0.11, 0.17, 34, 62, 80], [1.7, 0.16, 0.30, 40, 80, 150]], "dash": 0.9, "special": "guard", "dmg": 10, "cost": {}},
+		"combo": [[1.0, 0.11, 0.17, 34, 62, 90], [1.0, 0.11, 0.17, 34, 62, 80], [1.7, 0.16, 0.30, 40, 80, 150]], "dash": 0.9, "special": "guard", "dmg": 10, "cost": {},
+		"charge": {"time": 0.55, "coef": 3.2, "slow": 0.5}, "heavy": "Charged attack: a long lunge that breaks shields."},
 	"greatsword": {"name": "Greatsword", "tex": "w_greatsword", "desc": "Slow, wide swings that stagger. Hold right mouse to charge a whirlwind.",
-		"combo": [[1.75, 0.20, 0.30, 46, 85, 110], [1.75, 0.20, 0.30, 46, 85, 110], [2.3, 0.26, 0.42, 50, 110, 170]], "dash": 1.25, "special": "whirl", "dmg": 11, "cost": {"gold": 300, "ore": 12, "wood": 10}},
+		"combo": [[1.75, 0.20, 0.30, 46, 85, 110], [1.75, 0.20, 0.30, 46, 85, 110], [2.3, 0.26, 0.42, 50, 110, 170]], "dash": 1.25, "special": "whirl", "dmg": 11, "cost": {"gold": 300, "ore": 12, "wood": 10},
+		"charge": {"time": 0.85, "coef": 4.2, "slow": 0.4}, "heavy": "Charged attack: a slam that stuns everything in front of you."},
 	"dagger": {"name": "Twin Daggers", "tex": "w_dagger", "desc": "Five quick cuts. Tap right mouse to parry. A parry makes you attack faster.",
-		"combo": [[0.6, 0.06, 0.09, 31, 55, 60], [0.6, 0.06, 0.09, 31, 55, 60], [0.6, 0.06, 0.09, 31, 55, 60], [0.7, 0.06, 0.10, 31, 55, 70], [1.3, 0.10, 0.22, 35, 70, 130]], "dash": 1.1, "special": "parry", "dmg": 10, "cost": {"gold": 420, "ore": 16, "hide": 8}},
+		"combo": [[0.6, 0.06, 0.09, 31, 55, 60], [0.6, 0.06, 0.09, 31, 55, 60], [0.6, 0.06, 0.09, 31, 55, 60], [0.7, 0.06, 0.10, 31, 55, 70], [1.3, 0.10, 0.22, 35, 70, 130]], "dash": 1.1, "special": "parry", "dmg": 10, "cost": {"gold": 420, "ore": 16, "hide": 8},
+		"charge": {"time": 0.45, "coef": 1.3, "slow": 0.6}, "heavy": "Charged attack: dash through enemies and cut each one twice."},
 	"crossbow": {"name": "Crossbow", "tex": "w_crossbow", "desc": "Three shots, then reload. Hold right mouse for a piercing volley.",
-		"combo": [[1.0, 0.10, 0.16, 0, 0, 0]], "dash": 0.8, "special": "volley", "dmg": 9, "cost": {"gold": 520, "ore": 14, "wood": 20, "feather": 10}},
+		"combo": [[1.0, 0.10, 0.16, 0, 0, 0]], "dash": 0.8, "special": "volley", "dmg": 9, "cost": {"gold": 520, "ore": 14, "wood": 20, "feather": 10},
+		"charge": {"time": 0.65, "coef": 2.6, "slow": 0.5}, "heavy": "Charged attack: one heavy bolt that throws an enemy back."},
 }
 const WEAPON_ORDER := ["sword", "greatsword", "dagger", "crossbow"]
 ## Every kind of weapon comes in six grades: the first bought from the smith, the rest forged one after another at your own Crafting Table. The kind decides how it fights; the grade, how hard it hits.

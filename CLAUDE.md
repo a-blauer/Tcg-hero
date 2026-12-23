@@ -24,6 +24,9 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 - A parse error makes the harness hang until its timeout: run `dev_tools/parse_check.sh` first.
 - Two Godot instances at once share user:// saves and settings unless each has its own `XDG_DATA_HOME` (tests.py gives each run its own).
 
+## Added in 1.11.0
+- **Charged attacks:** `DB.WEAPONS[..].charge` (time, coef, slow) and `.heavy` (its line of text). `Player`: `held_on` (the button is still down after a swing), state `CHARGE` with `charge_by == "hold"` (`""` is the right button's whirlwind or volley), `_charge_tick`, `_heavy`, `_slam_land`, `_flit_back`; flags `charged`, `thrust`, `slam`, `atk_dash`. A blow is heavy to whoever it lands on at a knock of 140 or more: `HEAVY_KNOCK`. `--peek --only=heavy300 [--weapon=sword] [--sides=r,l]` films them on all four sides.
+
 ## Added in 1.10.2
 - **Shine:** light moving over a card's picture is for holographic cards only (`HoloFx`). `CardView.moves` says which cards are redrawn (Mythic: its border, `_gilt`; promo: its stars). The word at a card's foot: `foot`, `made_word`, `made_says`. `--peek --only=shine212` (cards, and the caves on the maps).
 - **Caves on the maps:** marks `cave` (map_marks) and `m_cave` (hud), painted by `art_src/art92_uiart_hud.py`.

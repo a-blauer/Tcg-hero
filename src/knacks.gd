@@ -144,7 +144,7 @@ func tick(dt: float, inp: Vector2) -> void:
 	if mi > 0 and ready("Mire", 0.4):
 		for c in foes(p.position, 58.0):
 			c.afflict("chill", 0.7); if mi == 2: c.afflict("mark", 0.7, 0.15)
-	if has("Undertow") > 0 and p.state == Player.CHARGE and p.wdef().special == "whirl" and p.charge_t > 0.2 and ready("Undertow", 0.25):
+	if has("Undertow") > 0 and p.state == Player.CHARGE and p.charge_by == "" and p.wdef().special == "whirl" and p.charge_t > 0.2 and ready("Undertow", 0.25):
 		for c in foes(p.position, 110.0): if c.position.distance_to(p.position) > 30.0: c.afflict("pull", c.position.move_toward(p.position, 20.0).x, c.position.move_toward(p.position, 20.0).y)
 		p.world.fx("ring", 5, p.position + Vector2(0, -4), 0, Color("d8f4ff"), 14.0, 2.6)
 	if p.state == Player.DASH: _dashing()
@@ -198,7 +198,7 @@ func hit(c, dir: Vector2, heavy: bool, crit: bool, killed: bool, at: Vector2) ->
 			if o != c: left -= 1; KnackBit.shard(p.world, at, o, W() * 0.6)
 		if has("Shadow Cut") > 0 and p.dash_charges < p.dash_max and ready("Shadow Cut", 2.0): p.dash_charges += 1; p.world.fx("ring", 5, p.position + Vector2(0, -8), 0, Color("bfa8ff"), 22.0, 1.0)
 	if answer: answer = false; for q2 in 2: FxSheet.play(p.world.fx_root, "slash_big", p.position + Vector2(0, -8), "magic_gold", {"dir": dir.rotated(q2 * PI), "world": p.world})
-	elif heavy and has("Cutting Wind") > 0 and p.combo == 0 and G.state.player.weapon == "sword" and ready("Cutting Wind", 0.3): gust(p.atk_dir, 0.8, "foam")
+	elif heavy and not p.charged and has("Cutting Wind") > 0 and p.combo == 0 and G.state.player.weapon == "sword" and ready("Cutting Wind", 0.3): gust(p.atk_dir, 0.8, "foam")
 	after_dash = 0.0
 	if killed: fell(c, at)
 func fell(c, at: Vector2) -> void:

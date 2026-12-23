@@ -1161,6 +1161,7 @@ func _ready() -> void:
 	if only_has("wild200"): await _wild200(); return
 	if only_has("tags211"): await _tags211(); return
 	if only_has("shine212"): await _shine212(); return
+	if only_has("heavy300"): await _heavy300(); return
 	if only_has("door211"): await _door211(); return
 	if only_has("ore211"): await _ore211(); return
 	if only_has("faces211"): await _faces211(); return
@@ -7193,6 +7194,29 @@ func _face210() -> void:
 	for w in [[0, 0, 0], [1, 1, 1], [3, 3, 3], [5, 5, 5], [6, 6, 6]]:
 		var b: Image = Looks.baked(G.state.player.get("look", {}), w).get_image(); b.convert(Image.FORMAT_RGBA8); im.blit_rect(b, Rect2i(0, 40, 32, 40), Vector2i(n * 32, 0)); n += 1
 	DirAccess.make_dir_recursive_absolute("/tmp/face"); im.save_png("/tmp/face/src.png")
+func _heavy300() -> void:
+	## 1.11.0: the charged attack of each weapon, on all four sides: drawn back, ready, and as it lands on a dummy. --weapon=sword, --sides=r,l for some of them.
+	var hud = main.hud; var w: World = main.world; var p = w.player; w.leave(); w.arrive("meadow"); var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 6.0)) * 16.0
+	p.position = home; w._limits(); hud.visible = false; G.state.player.level = 20; G.recalc(); G.state.time = DB.DAY_LEN * 0.45; w.spawn_t = 99999.0; await wait(0.8)
+	var only_w := ""; var sides := "r,l,d,u"
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--weapon="): only_w = a.split("=")[1]
+		if a.begins_with("--sides="): sides = a.split("=")[1]
+	for wn in ["sword", "greatsword", "dagger", "crossbow"]:
+		if only_w != "" and only_w != wn: continue
+		if not G.state.player.owned.has(wn): G.state.player.owned.append(wn)
+		G.state.player.wlv[wn] = 3; G.state.player.weapon = wn; p.refresh_weapon()
+		for ad in [["r", Vector2.RIGHT], ["l", Vector2.LEFT], ["d", Vector2.DOWN], ["u", Vector2.UP]]:
+			if not sides.split(",").has(String(ad[0])): continue
+			for cc in w.creatures: if is_instance_valid(cc): cc.queue_free()
+			w.creatures.clear(); p.position = home; p.vel = Vector2.ZERO; p.knock = Vector2.ZERO; p.auto_aim = ad[1]; p.aim = ad[1]; p.state = Player.MOVE; p.tool = ""; p.combo = 0; p.reload = 0.0; p.ammo = 3; p.iframes = 0.0; p.since_dash = 9.0; w.cam.reset_smoothing()
+			var c = w.spawn_creature({"sp": "moss_wolf", "v": 0, "mods": [], "lvl": 60}, home + (ad[1] as Vector2) * (46.0 if wn != "crossbow" else 90.0)); await wait(0.3); c.set_physics_process(false); var hp0: float = c.hp
+			p.state = Player.CHARGE; p.charge_by = "hold"; p.charge_t = 0.3; Input.action_press("attack"); p.held_on = true; await _burst300("%s_%s_a" % [wn, ad[0]], 1); p.charge_t = 0.97; await wait(0.12); await _burst300("%s_%s_b" % [wn, ad[0]], 1)
+			c.set_physics_process(true); Input.action_release("attack"); await get_tree().physics_frame; await _burst300("%s_%s_c" % [wn, ad[0]], 6); await wait(0.5); print("HARV ", wn, " ", ad[0], " hurt ", int(hp0 - c.hp) if is_instance_valid(c) else -1, " of ", int(G.weapon_damage()), " a blow, thrown ", int(c.position.distance_to(home + ad[1] * 46.0)) if is_instance_valid(c) else 0, " state ", c.state if is_instance_valid(c) else -1)
+func _burst300(nm: String, n: int) -> void:
+	for k in n:
+		await RenderingServer.frame_post_draw; var im: Image = get_viewport().get_texture().get_image(); var z: float = float(im.get_width()) / 640.0
+		var c := Vector2i((Vector2(320, 180) + (main.world.player.position + Vector2(0, -8) - main.world.cam.get_screen_center_position())) * z); im.get_region(Rect2i(c.x - int(80 * z), c.y - int(56 * z), int(160 * z), int(112 * z))).save_png("%s/%s%d.png" % [OS.get_environment("PEEK_DIR"), nm, k])
 func _shine212() -> void:
 	## 1.10.2: cards that are not holographic hold still; the word at the foot says what it means; the caves on the maps.
 	var hud = main.hud; var hold := Control.new(); hold.set_anchors_preset(Control.PRESET_FULL_RECT); hud.root.add_child(hold); var bg := ColorRect.new(); bg.color = Color("5a4a63"); bg.size = Vector2(640, 360); hold.add_child(bg)

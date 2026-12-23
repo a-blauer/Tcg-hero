@@ -5,6 +5,7 @@ var vel := Vector2.ZERO
 var dmg := 1.0
 var friendly := false
 var pierce := false
+var big := false              # 1.11.0: a charged crossbow's heavy bolt
 var skips := 0
 var life := 2.2
 var tex := "fx/orb"
@@ -56,7 +57,7 @@ func _fly(dt: float) -> void:
 		return
 	life -= dt; position += vel * dt; trail -= dt
 	if look != "": age += dt; turn += dt * float(ShotLook.LOOKS[look].get("spin", 0.0)) * (1.0 if vel.x >= 0.0 else -1.0); _trail()
-	elif trail <= 0.0: trail = 0.05; world.puff(position + Vector2(0, -8 if not friendly else 0), 1, col if not friendly else Color("fff6d0"), 2.0, 0.2)
+	elif trail <= 0.0: trail = 0.05 if not big else 0.015; world.puff(position + Vector2(0, -8 if not friendly else 0), 1, col if not friendly else (Color("ffd070") if big else Color("fff6d0")), 2.0, 0.2 if not big else 0.3)
 	if life <= 0.0 or (fight != null and (fight.blocks(position) or not fight.inside(position, 0.99))) or world.blocked(position + Vector2(0, 9 if friendly else 0), true): _pop(life <= 0.0); return      # a bolt flies at shoulder height: what stops it is what stands on the ground beneath it
 	if friendly and not shown and world.bolt_prop(position + Vector2(0, 9)): _pop(); return      # 0.94.0: a bolt breaks what grows or stands in its way, as a blade does: you can gather with a crossbow
 	if friendly and shown:                                           # 1.9.0: another hero's bolt: it flies and stops here as it does for them, and strikes nothing
@@ -67,7 +68,7 @@ func _fly(dt: float) -> void:
 	elif friendly:
 		for c in world.creatures:
 			if is_instance_valid(c) and c.state != Creature.S_DEAD and not hit.has(c) and c.position.distance_to(position + Vector2(0, 6)) < c.radius + 5.0:
-				hit.append(c); world.player.bolt_hit(c, dmg, vel.normalized())
+				hit.append(c); world.player.bolt_hit(c, dmg, vel.normalized(), big)
 				if skips > 0:                                          # 1.9.0: Skipping Bolt: on to whoever else is near
 					skips -= 1; var nx: Array = world.creatures.filter(func(o): return is_instance_valid(o) and o.state != Creature.S_DEAD and not hit.has(o) and o.position.distance_to(position) < 130.0)
 					nx.sort_custom(func(x, y): return x.position.distance_to(position) < y.position.distance_to(position))
@@ -97,6 +98,8 @@ func _draw() -> void:
 	var ci := get_canvas_item(); FxDraw.snap_origin(ci, self)
 	if look == "":
 		if friendly and tex != "fx/orb":                              # 0.92.0: the bolt, drawn at its angle
+			if big:                                                     # 1.11.0: a heavy bolt: a streak of gold behind it
+				var b0 := -vel.normalized(); for k in 3: FxDraw.streak(ci, b0 * (34.0 - k * 9.0), Vector2.ZERO, 1.0, 5.0 - k, FxDraw.ramp("magic_gold")[clampi(3 + k, 0, FxDraw.ramp("magic_gold").size() - 1)])
 			var bt := FxSprites.turned(tex, vel.angle()); draw_texture(bt, (-bt.get_size() * 0.5).round())
 		return
 	var L: Dictionary = ShotLook.LOOKS[look]
