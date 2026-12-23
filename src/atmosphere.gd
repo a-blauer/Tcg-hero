@@ -108,8 +108,45 @@ static func shadow(tex: Texture2D, off: Vector2, sheet_ := false) -> Sprite2D:
 	var s := Sprite2D.new(); s.texture = tex; s.centered = false; s.offset = off; s.show_behind_parent = true; s.skew = sun[0]; s.scale = Vector2(1, sun[1]); s.modulate = sun[2]; s.add_to_group("sun_shadow")
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	if tex is AtlasTexture: (tex as AtlasTexture).filter_clip = true
-	if not sheet_: var up := _foot(tex); s.position.y = off.y + tex.get_height() - up; s.offset.y = off.y - s.position.y      # 1.7.0: it starts at the thing's own foot, not at the bottom of its picture: nothing floats
+	if sheet_: return s
+	# 1.10.0: it starts at the middle of the ground the thing covers. It used to start at the lowest row of the picture, so a round bush or a well met
+	# its shadow at one point only, with lit ground to either side: they seemed to float.
+	var st := stand(tex); s.position.y = off.y + tex.get_height() - st.up - st.half; s.offset.y = off.y - s.position.y
+	if st.wide >= 7.0 and st.wide <= 110.0:                            # and the dark right under it, where no light comes from any side
+		var c := Sprite2D.new(); c.texture = _under(); c.show_behind_parent = true; c.scale = Vector2((st.wide + 5.0) / 32.0, clampf(st.half * 2.0 + 4.0, 5.0, 30.0) / 16.0); c.modulate = Color("1a1830", 0.62)
+		c.position = Vector2(off.x + st.mid, s.position.y + 0.5); s.set_meta("under", c); s.ready.connect(_settle.bind(s, c, off.x * 2.0 + tex.get_width()), CONNECT_ONE_SHOT)
 	return s
+static func _settle(s: Sprite2D, c: Sprite2D, across: float) -> void:
+	var p := s.get_parent()
+	if p == null: c.queue_free(); return
+	if p is Sprite2D and (p as Sprite2D).flip_h: s.flip_h = true; c.position.x = across - c.position.x      # a thing turned round has its shadow turned round
+	p.add_child.call_deferred(c)
+static var _blot: Texture2D
+static func _under() -> Texture2D:
+	if _blot == null:
+		var img := Image.create(32, 16, false, Image.FORMAT_RGBA8)
+		for y in 16: for x in 32: var d := Vector2((x + 0.5) / 16.0 - 1.0, (y + 0.5) / 8.0 - 1.0).length(); img.set_pixel(x, y, Color(1, 1, 1, clampf((1.0 - d) * 2.6, 0.0, 1.0)))
+		_blot = ImageTexture.create_from_image(img)
+	return _blot
+static var _stands := {}
+static func stand(tex: Texture2D) -> Dictionary:
+	## The ground a thing covers, read off its picture: `up` rows of nothing under it, then a base `wide` across with its middle at `mid`, whose front half is `half` rows deep.
+	if _stands.has(tex): return _stands[tex]
+	var up := _foot(tex); var img: Image = tex.get_image() if not (tex is AtlasTexture) else _pics.get((tex as AtlasTexture).atlas); var r := Rect2i(Vector2i.ZERO, Vector2i(tex.get_size()))
+	if tex is AtlasTexture: r = Rect2i((tex as AtlasTexture).region)
+	var wide := 0.0; var mid := r.size.x / 2.0; var half := 0; var still := 0
+	if img != null and not img.is_compressed():
+		for k in range(0, mini(26, r.size.y - up)):
+			var y := r.end.y - 1 - up - k; var a := -1; var b := -1
+			for x in range(r.position.x, r.end.x): if img.get_pixel(x, y).a > 0.8: b = x; if a < 0: a = x
+			if a < 0: break
+			var w := float(b - a + 1)
+			if k > 1 and k > 0.23 * maxf(wide, w): break
+			if w > wide + 0.5: wide = w; mid = (a + b + 1) / 2.0 - r.position.x; half = k; still = 0
+			else:
+				still += 1
+				if still >= 3: break
+	_stands[tex] = {"up": up, "wide": wide, "mid": mid, "half": half}; return _stands[tex]
 static var _feet := {}
 static var _pics := {}
 static func _foot(tex: Texture2D) -> int:

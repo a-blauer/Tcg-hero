@@ -1154,6 +1154,7 @@ func _ready() -> void:
 	if only_has("sky200"): await _sky200(); return
 	if only_has("run200"): await _run200(); return
 	if only_has("size200"): await _shopsize200(); return
+	if only_has("float200"): await _float200(); return
 	if only_has("size190"): await _size190(); return                 # 1.9.0: the interface larger than normal
 	if only_has("names190"):                                         # 1.9.0: names on the town's map and in the stock
 		var hud_n = main.hud; var wn = hud_n.world; hud_n.close_window(false); var kn := 0
@@ -7081,3 +7082,22 @@ func _shopsize200() -> void:
 		w.town.refresh_facade(); p.position = w.shop_door() + Vector2(0, 6); w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(1.0); hud.root.visible = false; await shot("ss_street_%s" % lv); hud.root.visible = true
 		w.enter_shop(); await wait(2.0); var r: Rect2i = w.shop_rect(); p.position = Vector2((r.position.x + r.size.x / 2) * 16.0, (r.end.y - 2) * 16.0); w._limits(); w.cam.reset_smoothing(); await wait(0.6); await shot("ss_in_%s" % lv)
 		p.position = Vector2((r.position.x + 2) * 16.0, (r.end.y - 4) * 16.0); w.cam.zoom = Vector2(0.67, 0.67); w._limits(); w.cam.reset_smoothing(); await wait(0.6); await shot("ss_wide_%s" % lv); w.cam.zoom = Vector2.ONE; w._limits()
+
+func _float200() -> void:
+	## Every prop stood on bare grass with its shadow, page by page, to see that nothing floats: --hour=10
+	var hud = main.hud; var w = hud.world; hud.close_window(false); var hr := 10.0
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--hour="): hr = float(a.substr(7))
+	G.state.time = DB.DAY_LEN * (1.0 + hr / 24.0); await wait(1.0); hud.root.visible = false
+	var ids: Array = DB.props.keys().filter(func(k): return int(DB.props[k].h) >= 13 and int(DB.props[k].w) <= 80); ids.sort(); var pg := 0; var root: Node2D
+	var tl: Vector2 = w.cam.get_screen_center_position() - Vector2(320, 180); var x := 0.0; var y := 0.0; var rowh := 0.0; var idx := []
+	for id in ids + [""]:
+		var m: Dictionary = DB.props.get(id, {"w": 9999, "h": 0})
+		if root == null or x + float(m.w) + 10.0 > 636.0:
+			x = 6.0; y += rowh + 9.0; rowh = 0.0
+			if root == null or y + 60.0 > 356.0 or id == "":
+				if root != null: await wait(0.3); await shot("fl_%02d" % pg); pg += 1; root.queue_free(); idx = []
+				if id == "": break
+				root = Node2D.new(); root.z_index = 500; root.position = tl; w.add_child(root); var bg := ColorRect.new(); bg.color = Color("6a9a3c"); bg.size = Vector2(640, 360); root.add_child(bg); y = 4.0
+		var s := Sprite2D.new(); s.texture = DB.prop_tex(id, 0); s.centered = false; s.offset = Vector2(-int(m.w) / 2, -int(m.h) + 2); s.position = Vector2(x + int(m.w) / 2.0 + 3.0, y + 74.0); root.add_child(s)
+		if not (id in ["stairs", "vent", "prayer_flags", "rowboat", "driftwood"]): s.add_child(Atmosphere.shadow(s.texture, s.offset))
+		x += float(m.w) + 12.0; rowh = 74.0
