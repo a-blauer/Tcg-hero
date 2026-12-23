@@ -499,10 +499,12 @@ func generate(seed_: int) -> void:
 	ZonePlan.dress(self, 0)                                         # and the country round each heart, for the zones that have been built out by hand
 	_dry_rings()                                                    # 1.7.0: no river laid since runs over a floor that is fought on
 	GateCommon.ground(self)
+	if G.has_meta("yard"): Yard.ground(self)
 	ZonePlan.more_stations(self)                                    # 1.5.0: each zone's other two stations, now its water and rock are known
 	RoadNet.lay(self); Landing.dress(self); GateCommon.dress(self); _lair_floors()                               # 0.88.0: then every road off the main one, to what is worth a road, before anything is set down beside them
-	for b in DB.BIOMES: IslePlan.lay(self, b, 1)
+	for b in DB.BIOMES: if b == "meadow" or not G.has_meta("yard"): IslePlan.lay(self, b, 1)
 	ZonePlan.dress(self, 1)
+	if G.has_meta("yard"): Yard.dress(self)
 	for ia in IslePlan.arranged:                                      # 1.7.0: a road laid since runs where something stood: the road has it
 		if placed.has(ia) and not IslePlan.ARCH.has(String(placed[ia])) and plan_hit(Vector2i(int(ia) % N, int(ia) / N), ["road"]):
 			var ft = DB.props[String(placed[ia])].get("foot"); placed.erase(ia); solid_extra.erase(ia)

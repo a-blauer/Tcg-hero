@@ -24,6 +24,11 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 - A parse error makes the harness hang until its timeout: run `dev_tools/parse_check.sh` first.
 - Two Godot instances at once share user:// saves and settings unless each has its own `XDG_DATA_HOME` (tests.py gives each run its own).
 
+## The practice yard (after 1.12.0)
+- `--yard` on the command line, or a build with the feature `yard`: the real game in a fenced yard in the Greenmeadow, with every weapon, ability, talent, modifier and armor power to try, and a damage meter. `src/yard.gd` (the ground, the dummies, what is in hand, the meter), `src/yard_panel.gd` (the panel), `src/yard_touch.gd` (a phone's controls). `G.has_meta("yard")` marks it: only the Greenmeadow is dressed then, so it opens fast. A dummy is an ordinary enemy with the habit `Yard.Straw`.
+- Checks and pictures: `godot --path . -- --yard --yard-peek [--quick]` (tests/yard_peek.gd, into PEEK_DIR): takes up every zone weapon and uses every ability on a dummy.
+- Browser build: `--export-release "WebYard" ../build_yard/index.html`, then `web_pack.py` with the yard's page. It is the artifact "TCG Hero: Practice Yard". Anything new it needs from `assets/` must not be in that preset's exclude list (most creatures are).
+
 ## Added in 1.12.0
 - **Weapons:** nine kinds in `DB.WEAPONS`. How one handles is asked of `Arsenal.style(id, type)` (`src/arsenal.gd`; `Player.wdef()` is the one in hand), never of `DB.WEAPONS`: a zone weapon may have its own combo, reach, `shot` and `charge` there (`Arsenal.OWN`; so far the Greenlands' eighteen). `Arsenal.SHOOTS`: kinds whose attack flies; `MAGIC`: kinds that grow with ability damage (`G.weapon_damage(true)` is without it, for abilities).
 - `src/arms.gd` (`Player.arms`): shooting (`begin`, `loose`), the right button's moves (`special`), every charged attack that is one weapon's own (`heavy`, by `charge.id`). `src/hero_shot.gd`: everything that flies, a table of settings `d` each; every game has its own copy (`Net.show "hshot"`, cleaned by `safe`), only the hero's own strikes (`Arms.struck`). `src/hero_beam.gd`: the wand's beam.

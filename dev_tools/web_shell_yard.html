@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>TCG Hero: Practice Yard</title>
+<meta name="claude:search" content="A playable practice yard from the pixel-art game TCG Hero. Take up any of its 117 weapons, set any ability on keys 1 to 6, turn talents, gear modifiers and armor powers on and off, and try them on straw dummies or on enemies that fight back, with a damage meter. A combat sandbox, weapon tester or training room, with keyboard and mouse or touch.">
+<style>
+@font-face{font-family:Jersey;src:url(jersey15.ttf);font-display:block}
+:root{color-scheme:dark;--ground:#1c1017;--ink:#f6ecd2;--soft:#cdbd94;--brass:#ecb632;--edge:#8a5c10}
+html,body{margin:0;height:100%;background:var(--ground);color:var(--ink);font:17px/1.35 Jersey,system-ui,sans-serif;overflow:hidden;touch-action:none}
+#canvas{display:block;width:100vw;height:100vh;height:100dvh;outline:none;image-rendering:pixelated;touch-action:none}
+#status{position:fixed;inset:0;display:flex;align-items:flex-end;background:var(--ground) url(yard.png) center/cover no-repeat;image-rendering:pixelated}
+#foot{width:100%;box-sizing:border-box;padding:18px clamp(16px,4vw,44px) 22px;background:rgba(28,16,23,.93);border-top:2px solid var(--edge);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 36px;align-items:end}
+#foot h1{font-weight:400;font-size:clamp(30px,5vw,46px);line-height:1;margin:0 0 10px}
+#bar{height:14px;border:2px solid var(--edge);background:#0f080c}
+#fill{height:100%;width:0;background:var(--brass)}
+#msg{margin:8px 0 0;font-size:19px;color:var(--soft);min-height:1.35em}
+#err{margin:0;color:#f49082;font-size:19px}#err:empty{display:none}
+dl{display:grid;grid-template-columns:auto auto;gap:1px 14px;margin:0;font-size:18px}dt{color:var(--brass)}dd{margin:0}
+#turn{display:none;position:fixed;left:0;right:0;bottom:calc(50% - 28.125vw - 64px);text-align:center;font-size:17px;color:var(--soft);pointer-events:none;padding:0 16px}
+@media (orientation:portrait){#turn.on{display:block}}
+@media (max-width:640px){#foot{grid-template-columns:minmax(0,1fr)}dl{font-size:17px}}
+@media (hover:none){dl{display:none}}
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="turn">Turn your phone sideways for a bigger picture.</div>
+<div id="status"><div id="foot">
+  <div>
+    <h1>TCG Hero: Practice Yard</h1>
+    <div id="bar"><div id="fill"></div></div>
+    <p id="msg">Loading…</p>
+    <p id="err"></p>
+  </div>
+  <dl><dt>WASD</dt><dd>Move</dd><dt>Left mouse</dt><dd>Attack. Hold to charge</dd><dt>Right mouse</dt><dd>The weapon's own move</dd><dt>Space</dt><dd>Dash. Hold to run</dd><dt>1 to 6</dt><dd>Abilities</dd></dl>
+</div></div>
+<script src="index.js"></script>
+<script>
+const CONFIG = /*CONFIG*/;
+const SIZES = /*SIZES*/;
+const PACKED = {'index.wasm': ['engine.txt', 'application/wasm'], 'index.pck': ['game.txt', 'application/octet-stream']};
+const total = Object.values(SIZES).reduce((a, b) => a + b, 0);
+const got = {};
+const $ = id => document.getElementById(id);
+const fill = $('fill'), msg = $('msg'), err = $('err'), statusBox = $('status');
+function progress() {
+  const n = Object.values(got).reduce((a, b) => a + b, 0);
+  fill.style.width = Math.min(100, Math.round(100 * n / total)) + '%';
+  msg.textContent = n < total ? 'Loading: ' + (n / 1048576).toFixed(1) + ' of ' + (total / 1048576).toFixed(1) + ' MB' : 'Setting up the yard. This takes a few seconds.';
+}
+const realFetch = window.fetch.bind(window);
+async function unpack(file, type) {
+  // The engine and the game pack are stored as gzip in base64 text: fetch, count the bytes for the bar, decode, and unzip in the browser.
+  const res = await realFetch(file);
+  if (!res.ok) throw new Error('Could not load ' + file + ' (' + res.status + ')');
+  const reader = res.body.getReader(); const parts = []; got[file] = 0;
+  for (;;) { const {done, value} = await reader.read(); if (done) break; parts.push(value); got[file] = Math.min(SIZES[file], got[file] + value.length); progress(); }
+  got[file] = SIZES[file]; progress();
+  const bin = atob(await new Blob(parts).text()); const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const buf = await new Response(stream).arrayBuffer();
+  return new Response(buf, {status: 200, headers: {'Content-Type': type, 'Content-Length': String(buf.byteLength)}});
+}
+window.fetch = function (input, init) {
+  const url = String((input && input.url) || input).split('?')[0];
+  for (const name in PACKED) if (url.endsWith(name)) return unpack(PACKED[name][0], PACKED[name][1]);
+  return realFetch(input, init);
+};
+function fail(e) { err.textContent = 'This could not start here: ' + (e && e.message ? e.message : e); msg.textContent = ''; }
+// The game calls this once the yard stands: until then its loading screen would only be a blank.
+window.yardReady = () => { statusBox.style.display = 'none'; $('turn').className = 'on'; $('canvas').focus(); };
+addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('keydown', e => { if (e.key === 'Tab') e.preventDefault(); });
+$('canvas').addEventListener('pointerdown', () => $('canvas').focus());
+if (typeof DecompressionStream === 'undefined') fail('this browser is too old to unpack the game. Try a current Chrome, Safari, Firefox or Edge.');
+else if (!Engine.isWebGLAvailable()) fail('WebGL 2 is not available in this browser.');
+else new Engine(CONFIG).startGame({}).catch(fail);
+</script>
+</body>
+</html>

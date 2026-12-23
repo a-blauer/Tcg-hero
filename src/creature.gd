@@ -1265,7 +1265,7 @@ func is_deco() -> bool: return spar
 func _plate(top: float) -> void:
 	## Very little is written over anything. An enemy: a red mark and its level, and a wisp for each creature it has eaten.
 	## A creature: a gem if it is something better than common. Names show only under the pointer.
-	if state == S_DEAD or is_boss or spar or world.player == null: return
+	if state == S_DEAD or is_boss or spar or inst.has("straw") or world.player == null: return
 	var f: Font = DB.fonts["Jersey10-Regular"]; var d: float = position.distance_to(world.player.position)
 	var y := top - 4.0 - (5.0 if show_bar > 0.0 else 0.0); var mp := get_global_mouse_position(); var md: float = mp.distance_to(global_position + Vector2(0, top * 0.5)); var over: bool = md < max(16.0, radius + 8.0); var quiet := false
 	if is_foe:

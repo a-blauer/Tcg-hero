@@ -353,7 +353,7 @@ func _tick(dt: float) -> void:
 			for a in ["attack", "special", "dash"]: if Input.is_action_just_pressed(a): late[a] = true
 		return
 	var held_back := late; late = {}
-	var pressed := func(a: String) -> bool: return held_back.has(a) or Input.is_action_just_pressed(a)
+	var pressed := func(a: String) -> bool: return (held_back.has(a) or Input.is_action_just_pressed(a)) and not (hands_off and a in ["attack", "special"])
 	var locked: bool = world.hud.blocking()
 	iframes = max(0.0, iframes - dt); potion_cd = max(0.0, potion_cd - dt); empower = max(0.0, empower - dt); fury = max(0.0, fury - dt); zw_haste = max(0.0, zw_haste - dt)
 	dash_max = 2 + (1 if kn.has("Long Road") > 0 else 0) + (1 if int(G.state.player.level) >= 8 else 0) + (1 if G.has_study("wind") else 0) + (1 if G.has_relic("steppe") else 0)
@@ -416,12 +416,12 @@ func _tick(dt: float) -> void:
 		if Input.is_action_just_pressed("interact") and state == MOVE: world.town.interact()
 		if Input.is_action_just_pressed("work") and state == MOVE: world.town.work_here()
 	kn.tick(dt, inp); _run_tick(dt, inp, locked)
-	var special: bool = not locked and Input.is_action_pressed("special")
+	var special: bool = not locked and Input.is_action_pressed("special") and not (hands_off and state == MOVE)
 	var sp_kind: String = wdef().special
 	var move_mult := 1.0
 	atk_owed = maxf(0.0, atk_owed - dt)
 	if (state == ATTACK or (state == CHARGE and charge_by == "hold")) and not locked and sp_kind in ["guard", "parry"] and pressed.call("special"): _break_off(sp_kind)
-	var hold: bool = not locked and Input.is_action_pressed("attack")
+	var hold: bool = not locked and Input.is_action_pressed("attack") and not (hands_off and state == MOVE)
 	if not hold: held_on = false
 	match state:
 		MOVE:
@@ -691,6 +691,7 @@ func _begin_sweep(coef: float, reach: float) -> void:
 	Sfx.play("swing_heavy", 0.9); world.shake = 2.0
 	world.fx("ring", 5, position + Vector2(0, -8), 0, Color("d8f4ff"), 22.0, reach / 15.0)
 
+var hands_off := false                  # the pointer is on a panel that stays open while you play (Yard): a click there is not a swing
 var arms := Arms.new(self)         # 1.12.0: bows, axes, cannons, staffs, wands, and every charged attack that is one weapon's own
 var reload_all := 1.0              # how long the reload under way takes in all
 var cast_far := 0.0                # how far a leap carries

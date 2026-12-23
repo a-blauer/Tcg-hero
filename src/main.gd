@@ -18,6 +18,12 @@ func _ready() -> void:
 		G.set_meta("bot", true); G.new_game("Workshop", "meadow", 4242, 9); var ar := Arcade.new(); ar.name = "Arcade"; add_child(ar)
 		if "--arcade-peek" in OS.get_cmdline_user_args(): add_child(load("res://tests/arcade_peek.gd").new())
 		return
+	if OS.has_feature("yard") or "--yard" in OS.get_cmdline_user_args():      # the practice yard: every weapon and ability to try (Yard)
+		G.set_meta("bot", true); G.set_meta("yard", true); G.new_game("Practice yard", "meadow", 4242, 9); await start_game(true)
+		var yd := Yard.new(); yd.name = "Yard"; add_child(yd); yd.begin(self)
+		if OS.has_feature("web"): await get_tree().process_frame; await get_tree().process_frame; JavaScriptBridge.eval("window.yardReady && window.yardReady()")
+		if "--yard-peek" in OS.get_cmdline_user_args(): add_child(load("res://tests/yard_peek.gd").new())
+		return
 	show_title()
 	if "--loadall" in OS.get_cmdline_user_args():
 		for dir in ["res://src", "res://tests"]:

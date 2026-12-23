@@ -1026,7 +1026,7 @@ static func dress(w: World, part := -1) -> void:
 	## part 0: the ground of every zone; part 1: what is set down on it (0.88.0: RoadNet lays the roads between the two).
 	for i in 12:
 		var b: String = w.order[i]
-		if not ZONES.has(b): continue
+		if not ZONES.has(b) or (part == 1 and i > 0 and G.has_meta("yard")): continue      # (the practice yard is in the Greenmeadow: nobody sees the rest)
 		var rng := RandomNumberGenerator.new(); rng.seed = hash([World.LAND_SEED, b, 78])
 		IslePlan.lay_feats(w, b, ZONES[b].plan, Vector2i(0, w.zone_y0(i)), rng, [0] if part == 0 else ([1, 2] if part == 1 else [0, 1, 2]))
 		if part == 0: continue
