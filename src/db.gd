@@ -347,25 +347,25 @@ const SKILLS := {
 	"poise": {"name": "Poise", "school": "guard", "active": false, "lvl": 3, "v": [5, 10, 15], "desc": "You take %s%% less damage."},
 	"finish": {"name": "Finisher", "school": "arms", "active": false, "lvl": 6, "v": [15, 30, 45], "desc": "The last hit of a combo does %s%% more damage."},
 	"thirst": {"name": "Bloodthirst", "school": "arms", "active": false, "lvl": 5, "v": [3, 5, 7], "desc": "Each kill heals %s%% of your health."},
-	"firebolt": {"name": "Firebolt", "school": "arcane", "active": true, "lvl": 1, "mana": 10, "cd": 2.2, "v": [1.4, 1.8, 2.2], "desc": "An exploding bolt that does %s times weapon damage, or half that to enemies beside the target. Sets them on fire."},
-	"nova": {"name": "Frost Nova", "school": "arcane", "active": true, "lvl": 4, "mana": 16, "cd": 8.0, "v": [1.0, 1.3, 1.6], "desc": "Ice bursts out from you, doing %s times weapon damage and slowing enemies. Rank 3 freezes them."},
+	"firebolt": {"name": "Firebolt", "school": "arcane", "active": true, "lvl": 1, "mana": 10, "cd": 2.2, "v": [1.4, 1.8, 2.2], "desc": "A bolt that explodes for %s times weapon damage and sets enemies on fire."},
+	"nova": {"name": "Frost Nova", "school": "arcane", "active": true, "lvl": 4, "mana": 16, "cd": 8.0, "v": [1.0, 1.3, 1.6], "desc": "A burst of ice around you: %s times weapon damage, and it slows. Rank 3 freezes."},
 	"spark": {"name": "Chain Spark", "school": "arcane", "active": true, "lvl": 6, "mana": 14, "cd": 5.0, "v": [1.3, 1.6, 1.9], "desc": "Lightning for %s times weapon damage that jumps to nearby enemies."},
-	"starfall": {"name": "Starfall", "school": "arcane", "active": true, "lvl": 10, "mana": 24, "cd": 12.0, "v": [1.3, 1.5, 1.7], "desc": "Burning shards fall where you aim, each doing %s times weapon damage. You get more at each rank."},
+	"starfall": {"name": "Starfall", "school": "arcane", "active": true, "lvl": 10, "mana": 24, "cd": 12.0, "v": [1.3, 1.5, 1.7], "desc": "Burning shards fall where you aim, each for %s times weapon damage. More at each rank."},
 	"focus": {"name": "Deep Well", "school": "arcane", "active": false, "lvl": 2, "v": [10, 20, 30], "desc": "Gives you %s more mana."},
 	"flow": {"name": "Flow", "school": "arcane", "active": false, "lvl": 5, "v": [20, 40, 60], "desc": "Mana regenerates %s%% faster."},
 	"potency": {"name": "Potency", "school": "arcane", "active": false, "lvl": 7, "v": [10, 20, 30], "desc": "Your abilities do %s%% more damage."},
 	"spellblade": {"name": "Spellblade", "school": "arcane", "active": false, "lvl": 9, "v": [30, 50, 70], "desc": "After an ability, your next hit does %s%% more damage."},
 	"step": {"name": "Shadowstep", "school": "shadow", "active": true, "lvl": 1, "mana": 10, "cd": 6.0, "v": [60, 90, 120], "desc": "Appear behind an enemy. Your next hit is a critical that does %s%% more damage."},
-	"knives": {"name": "Fan of Knives", "school": "shadow", "active": true, "lvl": 4, "mana": 14, "cd": 6.0, "v": [0.45, 0.5, 0.55], "desc": "Throw a fan of poisoned knives, each doing %s times weapon damage. You get more at each rank."},
+	"knives": {"name": "Fan of Knives", "school": "shadow", "active": true, "lvl": 4, "mana": 14, "cd": 6.0, "v": [0.45, 0.5, 0.55], "desc": "Throw a fan of poisoned knives, each for %s times weapon damage. More at each rank."},
 	"smoke": {"name": "Smoke Bomb", "school": "shadow", "active": true, "lvl": 7, "mana": 16, "cd": 20.0, "v": [2.0, 2.5, 3.0], "desc": "Blinds nearby enemies for %s seconds. They can't act, and every hit on them is a critical."},
-	"mark": {"name": "Death Mark", "school": "shadow", "active": true, "lvl": 10, "mana": 12, "cd": 12.0, "v": [15, 22, 30], "desc": "A marked enemy takes %s%% more damage for 8 seconds. If it dies, the mark moves to another enemy."},
+	"mark": {"name": "Death Mark", "school": "shadow", "active": true, "lvl": 10, "mana": 12, "cd": 12.0, "v": [15, 22, 30], "desc": "A marked enemy takes %s%% more damage for 8 seconds. If it dies, the mark moves on."},
 	"venom": {"name": "Venom", "school": "shadow", "active": false, "lvl": 2, "v": [8, 12, 16], "desc": "Your hits poison enemies for %s%% of weapon damage per second for 3 seconds."},
 	"precision": {"name": "Precision", "school": "shadow", "active": false, "lvl": 3, "v": [4, 8, 12], "desc": "Your critical chance is %s%% higher."},
 	"ambush": {"name": "Ambush", "school": "shadow", "active": false, "lvl": 5, "v": [20, 35, 50], "desc": "You do %s%% more damage to enemies at full health."},
 	"quick": {"name": "Quick Hands", "school": "shadow", "active": false, "lvl": 8, "v": [6, 12, 18], "desc": "You attack %s%% faster."},
 	"wolf": {"name": "Spirit Wolf", "school": "wild", "active": true, "lvl": 1, "mana": 20, "cd": 20.0, "v": [0.5, 0.65, 0.8], "desc": "A spirit wolf fights for you for 14 seconds. Each bite does %s times weapon damage."},
 	"vines": {"name": "Grasping Vines", "school": "wild", "active": true, "lvl": 4, "mana": 16, "cd": 10.0, "v": [0.4, 0.5, 0.6], "desc": "Vines hold enemies in place for 3 seconds and do %s times weapon damage per second."},
-	"totem": {"name": "Storm Totem", "school": "wild", "active": true, "lvl": 7, "mana": 20, "cd": 18.0, "v": [0.45, 0.55, 0.65], "desc": "A totem that lasts 12 seconds and zaps the nearest enemy every second for %s times weapon damage."},
+	"totem": {"name": "Storm Totem", "school": "wild", "active": true, "lvl": 7, "mana": 20, "cd": 18.0, "v": [0.45, 0.55, 0.65], "desc": "For 12 seconds, a totem zaps the nearest enemy each second for %s times weapon damage."},
 	"stampede": {"name": "Stampede", "school": "wild", "active": true, "lvl": 10, "mana": 22, "cd": 14.0, "v": [1.4, 1.8, 2.2], "desc": "Spirit beasts charge in a line, doing %s times weapon damage and knocking enemies down."},
 	"pack": {"name": "Pack Leader", "school": "wild", "active": false, "lvl": 2, "v": [15, 25, 35], "desc": "Your wolf, vines, totem and stampede do %s%% more damage."},
 	"tap": {"name": "Essence Tap", "school": "wild", "active": false, "lvl": 3, "v": [4, 7, 10], "desc": "Each kill restores %s mana."},
@@ -443,7 +443,7 @@ const BOSS_UNLOCK := {"meadow": ["alchemist", "smelter"], "forest": ["sleeve_cut
 const BOSS_PLAIN := {"boss_king_slime": "leap", "boss_hollow_stag": "charge", "boss_autumn": "sweep", "boss_coast": "spit", "boss_swamp": "bite", "boss_fungal": "spit", "boss_steppe": "slam", "boss_desert": "slam", "boss_barrens": "sting", "boss_volcanic": "bite", "boss_crystal": "spit", "boss_tundra": "sweep"}
 const BOSS_SPEED := {"boss_coast": 0.45, "boss_tundra": 0.7, "boss_desert": 0.75, "boss_volcanic": 1.2, "boss_hollow_stag": 1.15, "boss_crystal": 1.1}      # how fast each gets about, against the usual
 const BOSS_AIR := {"boss_king_slime": "8ae06a", "boss_hollow_stag": "9af0d0", "boss_autumn": "ff9a3a", "boss_coast": "8ad0ff", "boss_swamp": "7aa05a", "boss_fungal": "d0a0ff", "boss_steppe": "f8e860", "boss_desert": "e8c880", "boss_barrens": "e8e0d0", "boss_volcanic": "ff6a2a", "boss_crystal": "f08ad8", "boss_tundra": "c8f0ff"}      # what drifts off each as it stands: slime, wisps, leaves, spray, spores, sparks, sand, bone dust, embers, glints, snow
-const BOSS_KIT := {"boss_king_slime": {"mech": "split", "text": "Hops and lands hard. When it gets angry, it splits. Kill every slime before they merge."}, "boss_fungal": {"mech": "split", "text": "It cannot move. When it gets angry, it breaks into small mushrooms. Kill them before they grow back together.", "rooted": true}, "boss_hollow_stag": {"mech": "wards", "ward": "mend", "prop": "standing_stone", "text": "Charges again and again. Its spirit stones heal it, so break them between charges."}, "boss_barrens": {"mech": "wards", "ward": "raise", "prop": "skull_pole", "text": "Stabs and leaps. Its bone totems raise the dead, so break them."}, "boss_crystal": {"mech": "wards", "ward": "shield", "prop": "crystal_p", "text": "Attacks with light from a distance. Its crystals shield it, so break them first."}, "boss_tundra": {"mech": "wards", "ward": "shield", "prop": "icespike", "text": "Slow and tough. Ice spires shield it and its breath slows you. Break the spires."}, "boss_swamp": {"mech": "away", "text": "Sinks into the swamp and comes up underneath you. Keep moving."}, "boss_desert": {"mech": "away", "text": "Burrows, then bursts out of the ground under you, again and again."}, "boss_coast": {"mech": "wards", "ward": "raise", "prop": "shell", "text": "Barely moves, but its eggs keep hatching. Break them, then move in close."}, "boss_autumn": {"mech": "blink", "text": "Vanishes into leaves and appears behind you. Turn around and step out of the way of the scythe."}, "boss_steppe": {"mech": "storm", "text": "Lightning chases you for the whole fight. Never stand still."}, "boss_volcanic": {"mech": "trail", "text": "Never stops charging, and leaves a trail of fire. Don't get trapped."}}
+const BOSS_KIT := {"boss_king_slime": {"mech": "split", "text": "Hops and lands hard. When it gets angry, it splits. Kill every slime before they merge."}, "boss_fungal": {"mech": "split", "text": "It cannot move. When angry, it splits into small mushrooms. Kill them before they rejoin.", "rooted": true}, "boss_hollow_stag": {"mech": "wards", "ward": "mend", "prop": "standing_stone", "text": "Charges again and again. Its spirit stones heal it, so break them between charges."}, "boss_barrens": {"mech": "wards", "ward": "raise", "prop": "skull_pole", "text": "Stabs and leaps. Its bone totems raise the dead, so break them."}, "boss_crystal": {"mech": "wards", "ward": "shield", "prop": "crystal_p", "text": "Attacks with light from a distance. Its crystals shield it, so break them first."}, "boss_tundra": {"mech": "wards", "ward": "shield", "prop": "icespike", "text": "Slow and tough. Ice spires shield it and its breath slows you. Break the spires."}, "boss_swamp": {"mech": "away", "text": "Sinks into the swamp and comes up underneath you. Keep moving."}, "boss_desert": {"mech": "away", "text": "Burrows, then bursts out of the ground under you, again and again."}, "boss_coast": {"mech": "wards", "ward": "raise", "prop": "shell", "text": "Barely moves, but its eggs keep hatching. Break them, then move in close."}, "boss_autumn": {"mech": "blink", "text": "Vanishes into leaves and appears behind you. Turn around and dodge the scythe."}, "boss_steppe": {"mech": "storm", "text": "Lightning chases you for the whole fight. Never stand still."}, "boss_volcanic": {"mech": "trail", "text": "Never stops charging, and leaves a trail of fire. Don't get trapped."}}
 const WARD_SHIELD := 0.15        # what a shielded boss takes of each blow
 const BOSS_SIG := {"boss_king_slime": ["bounce", "Royal Bounce", "Leaps at you three times, landing on each mark."], "boss_hollow_stag": ["stampede", "Ghost Stampede", "Ghost stags charge in lanes. One lane is clear."], "boss_autumn": ["leafstorm", "Leafstorm", "A spiral of leaves. Move along with it."], "boss_coast": ["tide", "Riptide", "Three waves, each with a gap. Run through the gaps."], "boss_swamp": ["gulp", "The Gulp", "Pulls you in, then bites. Break away at the last moment."], "boss_fungal": ["bloom", "Spore Bloom", "A ring of spores closes in three times, then stays for a while."], "boss_steppe": ["storm", "Chain Lightning", "Six lightning strikes chase you."], "boss_desert": ["burrow", "Sandburst", "It sinks into the sand and bursts out underneath you."], "boss_barrens": ["bonecage", "Bone Cage", "Three rings of bone close in. Each one has one way out."], "boss_volcanic": ["eruption", "Eruption", "Strips of fire erupt, first one set and then the other."], "boss_crystal": ["prism", "Prism Beams", "Three beams of light rotate around it. Move with them."], "boss_tundra": ["blizzard", "Whiteout", "Everything far away from it freezes. Run in close, then dodge its slam."]}
 const SIG_KINDS := ["bounce", "stampede", "leafstorm", "tide", "gulp", "bloom", "storm", "burrow", "bonecage", "eruption", "prism", "blizzard"]
@@ -558,7 +558,7 @@ const BUY_CHANCE := {"browser": 0.55, "kid": 0.65, "player": 0.7, "collector": 0
 const BUY_EXACT := 0.2             # added when the case holds exactly what they came in asking for
 const BUY_GOODS := 0.8             # someone who came in for sleeves or a binder nearly always leaves with them
 const LOOKING := ["Just looking, thanks.", "Maybe next time.", "I'll think about it.", "Only browsing today.", "Not today."]
-const PRICE_TIERS := [["Bargain", 0.85, 0.72, "Prices are 15% lower. Many more customers come in, and each sale gives 50% more reputation."], ["Fair", 1.0, 1.0, "Normal prices."], ["Premium", 1.2, 1.0, "Prices are 20% higher. 1 in 4 customers walks away."]]
+const PRICE_TIERS := [["Bargain", 0.85, 0.72, "Prices are 15% lower. More customers come, and each sale gives 50% more reputation."], ["Fair", 1.0, 1.0, "Normal prices."], ["Premium", 1.2, 1.0, "Prices are 20% higher. 1 in 4 customers walks away."]]
 ## Daily goals: [id, what counts, how many (low, high), words, gold a point]. Three are drawn each morning.
 const DAILY := [["sold", "sold", 2, 6, "Sell %d cards", 10], ["gold", "gold", 80, 500, "Earn %s gold from sales", 0.2], ["served", "served", 2, 5, "Serve %d customers yourself", 10], ["opened", "opened", 2, 5, "Imbue %d cards", 9],
 	["kills", "kills", 8, 24, "Beat %d enemies in the zones", 3], ["rare", "rare", 1, 2, "Sell %d Rare or better cards", 35], ["happy", "exact", 1, 3, "Sell %d customers the exact card they wanted", 22], ["order", "order", 1, 1, "Fill %d special order", 45], ["goods", "goods", 2, 6, "Sell %d sleeves, binders, mats or packs", 7]]
@@ -660,16 +660,16 @@ const MENTOR := {
 	"What is in a sealed essence?": "It can become any creature from any zone you have visited. The name of the essence is the lowest rarity it can make. Leaders and bosses carry better essence, and harder zones drop it more often.",
 	"What about the creatures themselves?": "They drop essence too, but less often than enemies.",
 	"How is the shop laid out?": "The front room has the counter, the display cases and anything customers use. The back room (through the Staff door) has your stations and stock. The build menu shows where each fixture goes.",
-	"How does the shop sell?": "Flip the door sign to OPEN. Customers pick a card from a Display Case and bring it to the counter. You can serve them yourself or hire a clerk (press H, then Staff). A better shop attracts more customers.",
+	"How does the shop sell?": "Flip the door sign to OPEN. Customers bring cards from your Display Cases to the counter. Serve them yourself or hire a clerk (press H, then Staff). A better shop attracts more customers.",
 	"How do I fight well?": "Enemies flash gold right before they hit. Dash away, or block at that moment to parry. Red ground is about to be hit by a big attack, so get off it. Only heavy hits, like the last swing of a combo, interrupt an enemy's attack.",
-	"How do I gain levels?": "Fight enemies, find new places, make sales yourself, do good work at the stations, and play cards.",
-	"What is the Ring?": "It's the card game everyone here plays. Creatures fight in lanes. Win once a day in each zone to get a free card.",
+	"How do I gain levels?": "Fight enemies, find new places, serve customers, work the stations well, and play cards.",
+	"What is the Ring?": "The card game everyone here plays. Your first win each day in each zone earns a card.",
 	"What are the relics for?": "Each zone boss guards a relic. The four from the region bosses open the Sealed Vault."}
 const CITY := "Inkhaven"            # the name of the home town, used everywhere it is shown
 const INTRO := ["Your grandmother ran a card stall in " + CITY + ". Every card showed a creature she had rescued.",
-	"Now goblins and worse are hunting those creatures for their essence, and essence is what cards are made from.",
+	"Now goblins and other monsters hunt them for essence, which is what cards are made from.",
 	"She left you the stall, a sword, and her old card press in the back room.",
-	"Beat them, turn their essence into cards, and grow the shop. And find out what the relics are for."]
+	"Beat the monsters, turn their essence into cards, and grow the shop."]
 const ENDING := ["The Hollow King falls apart, and the relics in your bag go quiet.", "Whatever it was, it had been draining the world from below for a very long time.", "Your shop is on every map now. The binder is almost full.",
 	"Creatures have been stronger since the Vault opened, and their cards are worth more.", "There is always another card to find."]
 const TIERS := ["", "Stall", "Card Shop", "Emporium", "Warehouse", "Factory", "Card Works"]
@@ -729,14 +729,14 @@ const ITEMS := {
 	"silk": ["Silk", "Woven silkweed. Used for steel gear and better machine felts."], "sunweave": ["Sunweave", "Woven sunthread. Used for mithril gear."],
 	"starweave": ["Starweave", "Woven starthread. Used for adamant and starglass gear."],
 	"resin": ["Resin", "From trees in wet zones. Used to glue sleeves and binders."], "flint": ["Flint", "From rocks in dry zones. Used to upgrade weapons."],
-	"salt": ["Salt", "From white salt deposits on the coast and in the desert and tundra. Preserves food."], "coal": ["Coal", "From black coal rocks, mostly in the Tidelands. Used to smelt steel and better metals. Grinds into 5 black ink."],
+	"salt": ["Salt", "From white salt deposits on the coast and in the desert and tundra. Preserves food."], "coal": ["Coal", "From black coal rocks, mostly in the Tidelands. Smelts steel, or grinds into 5 black ink."],
 	"wood": ["Wood", "Timber from trees. Used in most buildings."], "stone": ["Stone", "Cut from rocks and quarries."], "fiber": ["Fiber", "Grass and reeds. Made into paper, and woven into linen."],
 	"ore": ["Iron Ore", "From rust-streaked rocks in the Greenlands. Smelts into iron, or steel with coal."], "crystal": ["Crystal", "Crystal shards from the Glimmer Highlands. Used in high-grade work."], "berries": ["Berries", "Grind them into 3 magenta ink, or use them in food and potions."],
 	"hide": ["Hide", "From animals in the Greenlands. Tans into leather."], "meat": ["Meat", "Cooked into meals."], "feather": ["Feather", "Light and soft."], "shell": ["Shell", "Hard pieces of shell from crabs and insects."],
 	"gel": ["Gel", "Slime residue. Used for potions, sleeves and restoring worn cards."], "dust": ["Glimmer Dust", "Fine powder left behind by strange creatures."], "scale": ["Scale", "Tough serpent scales."],
 	"rope_bridge": ["Rope Bridge", "Rolled-up planks and rope. Use it at the Wide River to build a bridge."], "climbing_rig": ["Climbing Rig", "Pitons and a rope ladder. Use it at the Sheer Cliffs to make a way up."],
 	"cooling_charge": ["Cooling Charge", "A salt bomb that hardens lava. Use it at the Lava Flow to make a path across."],
-	"gilt_leaf": ["Gilt Leaf", "Gold leaf from glowing veins in the Greenlands. Used for gilded signs and the best fittings."], "prism_glass": ["Prism Glass", "Rainbow glass from glowing veins in the Tidelands."],
+	"gilt_leaf": ["Gilt Leaf", "Gold leaf from glowing veins in the Greenlands. Used for signs and the best fixtures."], "prism_glass": ["Prism Glass", "Rainbow glass from glowing veins in the Tidelands."],
 	"moonsilver": ["Moonsilver", "Pale, shining metal from glowing veins in the Drylands."], "starglass": ["Starglass", "Dark glass full of lights, from glowing veins in the High Reaches."],
 	"paper": ["Paper", "Made from fiber. Imbue it with essence to make a card."], "ink": ["Old ink", "Leftover ink from before inks came in four colors."], "blank_card": ["Blank Card", "Ready to become a card."],
 	"woad": ["Woad leaf", "A blue-flowered plant. Grinds into 3 cyan ink."], "azurite": ["Azurite", "Blue-banded rock. Grinds into 5 cyan ink."], "lapis": ["Lapis", "Deep blue stone flecked with gold. Grinds into 9 cyan ink."],
@@ -748,8 +748,8 @@ const ITEMS := {
 	"potion": ["Potion", "Restores 45% health. Press Q."], "food": ["Simple Meal", "Fills a little of your food bar. Staff eat one a day."],
 	"dish1": ["Country Plate", "Made from Greenlands crops. Fills more, and gives +10 health while you are fed."],
 	"dish2": ["Tideland Bowl", "Made from Tidelands crops. Fills more, and gives +3% attack while you are fed."],
-	"dish3": ["Dryland Roast", "Made from Drylands crops. Fills most of the bar, and gives +4% critical chance while you are fed."],
-	"dish4": ["Highland Feast", "Made from High Reaches crops. Fills the whole bar, and gives +15 health and 4% less damage taken while you are fed."],
+	"dish3": ["Dryland Roast", "Made from Drylands crops. Fills most of the bar. +4% critical chance while you are fed."],
+	"dish4": ["Highland Feast", "Fills the whole bar. While you are fed: +15 health and 4% less damage taken."],
 	"wheat": ["Wheat", "Grows in the fields of Greenmeadow. Baked into Country Plates."], "mushroom": ["Mushroom", "Grows on the forest floor. Cooked into Country Plates."],
 	"pumpkin": ["Pumpkin", "Grows in Emberleaf Vale. Cooked into Country Plates."], "coconut": ["Coconut", "Falls from palm trees on the Saltwind Coast. Cooked into Tideland Bowls."],
 	"lotus": ["Lotus Root", "Grows under the water lilies in Mirefen. Cooked into Tideland Bowls."], "glowcap": ["Glowcap", "A glowing mushroom from Sporehollow. Cooked into Tideland Bowls."],
@@ -861,7 +861,7 @@ const RUN := 3                                                                  
 
 
 const WEAPONS := {
-	"sword": {"name": "Sword and Shield", "tex": "w_sword", "desc": "Three-hit combo. Hold right mouse to block, or block at the last moment to parry. Attack while blocking to sweep.",
+	"sword": {"name": "Sword and Shield", "tex": "w_sword", "desc": "Three-hit combo. Hold right mouse to block. Block at the last moment to parry.",
 		"combo": [[1.0, 0.11, 0.17, 34, 62, 90], [1.0, 0.11, 0.17, 34, 62, 80], [1.7, 0.16, 0.30, 40, 80, 150]], "dash": 0.9, "special": "guard", "dmg": 10, "cost": {}},
 	"greatsword": {"name": "Greatsword", "tex": "w_greatsword", "desc": "Slow, wide swings that stagger. Hold right mouse to charge a whirlwind.",
 		"combo": [[1.75, 0.20, 0.30, 46, 85, 110], [1.75, 0.20, 0.30, 46, 85, 110], [2.3, 0.26, 0.42, 50, 110, 170]], "dash": 1.25, "special": "whirl", "dmg": 11, "cost": {"gold": 300, "ore": 12, "wood": 10}},
@@ -1055,9 +1055,9 @@ const JOURNAL_MOVED := {5: 6, 6: 7, 7: 8, 8: 9, 9: 10, 10: 10, 11: 12, 12: 13, 1
 const JOURNAL_180 := {0: 0, 1: 1, 2: 1, 3: 1, 4: 2, 5: 3, 6: 6, 7: 8, 8: 9, 9: 10, 10: 11, 11: 12, 12: 13, 13: 14, 14: 15, 15: 15}
 const STARTER := {"paper": 8, "ink_c": 8, "ink_m": 8, "ink_y": 8, "ink_k": 8}      # what is in the stock of a new shop
 const JOURNAL := [
-	["foe", "Collect some essence", "Follow the gold marker out the North Gate and beat an enemy for its essence. On the way, cut down trees for wood, break rocks for stone and cut grass for fiber."],
+	["foe", "Collect some essence", "Follow the gold marker out the North Gate and beat an enemy for its essence. On the way, cut down trees for wood and break rocks for stone."],
 	["card", "Make your first card", "Store the essence (E). Imbue it at the Altar, then use the Card Press and the Card Cutter."],
-	["sell", "Make a sale", "Send the card to storage from the Finished Cards bin. Put it in a Display Case, flip the sign by the door to OPEN, and serve the customer at the counter."],
+	["sell", "Make a sale", "Send the card to storage from the Finished Cards bin. Put it in a Display Case, flip the door sign to OPEN, and serve the customer at the counter."],
 	["duel", "Play a game of cards", "Sit down with an Easy player at the Gilded Hand, on the square. The house lends you cards."],
 	["press", "Make paper", "The old paper won't last. Build a Paper Vat in the back room (B) and work it (F)."],
 	["blank", "Make ink", "Build an Ink Mill. Grind woad, berries, marigold and soot into the four inks."],
@@ -1067,7 +1067,7 @@ const JOURNAL := [
 	["hall2", "Grow the business", "Press H for the shop menu and expand the shop."],
 	["deck", "Build a deck", "Put ten of your own cards in your deck (C). The house adds enough to make 20."],
 	["dungeon", "Clear a dungeon", "The last zone in each region has a dungeon. Beat the boss at the end of it."],
-	["travel", "Explore the world", "Visit three more zones to the north. Region bosses carry the plans you need to cross the barrier into the next region."],
+	["travel", "Explore the world", "Visit three more zones. Each region's boss has the plans for crossing into the next one."],
 	["study", "Pay for a study", "Place Study Shelves and pay for a study."],
 	["bounty", "Take a bounty", "Finish a job from the Heroes' Guild on the square."],
 	["cup", "Play in a tournament", "Put 20 of your own cards in your deck. Host a tournament at your Play Tables and enter it."],

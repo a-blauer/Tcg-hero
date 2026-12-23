@@ -14,7 +14,7 @@ const OF := {"foe_gourd": "burst", "foe_snapper": "shell", "foe_brineeel": "burr
 	"foe_bonepicker": "rise", "foe_bonehound": "rise", "foe_gravewarden": "shell", "foe_gravewisp": "dodge",
 	"foe_cultist": "burst", "foe_cinder": "counter", "foe_magmahound": "blaze", "foe_slaggolem": "plates", "foe_ghoul": "dodge", "foe_cutter": "counter", "foe_shardstalker": "shell", "foe_prismeye": "link",
 	"foe_rimestalker": "dodge", "foe_troll": "plates", "foe_yeti": "plates", "foe_chillwraith": "link"}
-const TIP := {"shell": "Its shield blocks attacks from the front. Get behind it, or break the shield with a heavy attack.", "plates": "Its armor absorbs your first few hits. Heavy attacks break it twice as fast.",
+const TIP := {"shell": "Its shield blocks attacks from the front. Get behind it, or break it with a heavy attack.", "plates": "Its armor absorbs your first few hits. Heavy attacks break it twice as fast.",
 	"burst": "It swells up when it dies. Step away before it explodes.", "pack": "They work together. One holds you while another gets behind you.", "burrow": "It dug underground. Watch the dirt and keep moving.",
 	"link": "It is shielding an ally through that thread. Kill it first.", "rise": "Skeletons get back up. Break the bone pile before they do.", "dodge": "It jumps away when you swing. Let it come to you, or attack right after it lands.",
 	"counter": "It is ready to counter your next attack. Wait until it lowers its weapon.", "blaze": "It catches fire when it is hurt. Stay out of the flames it leaves behind."}

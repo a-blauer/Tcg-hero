@@ -89,7 +89,7 @@ static func print_run(st: Dictionary) -> Dictionary:
 		for e in G.proofs():
 			if cards.size() < cap: cards.append(e.c)
 	return {"title": title(st), "game": "press", "uses": cost, "makes": {}, "opts": {"cards": cards, "inks": G.run_inks(st)}, "st": st, "extra_of": cost,
-		"note": "Prints up to %d proofs. Good work raises the quality by half a grade, great work by a full grade." % cap, "tiers": grade_up(st),
+		"note": "Prints up to %d proofs. Good work adds half a grade of quality, great work a full one." % cap, "tiers": grade_up(st),
 		"can": func() -> bool: return not G.next_proof(st).is_empty(),
 		"make": func(grade: int) -> String:
 			var n := 0
@@ -103,7 +103,7 @@ static func cut_run(st: Dictionary) -> Dictionary:
 	for e in G.line_at(1):
 		if cards.size() < cap: cards.append(e.c)
 	return {"title": title(st), "game": "cut", "uses": {}, "makes": {}, "opts": {"stuff": "cards", "cards": cards}, "extra_of": {"paper": cards.size()},
-		"note": "Cuts up to %d cards. Good work raises the quality by half a grade, great work by a full grade." % cap, "tiers": grade_up(st),
+		"note": "Cuts up to %d cards. Good work adds half a grade of quality, great work a full one." % cap, "tiers": grade_up(st),
 		"can": func() -> bool: return not G.line_at(1).is_empty(),
 		"make": func(grade: int) -> String:
 			var names := []
@@ -139,7 +139,7 @@ static func restore(st: Dictionary, c: Dictionary) -> Dictionary:
 	var id := int(c.uid); var cost := G.restore_cost()
 	var find := func() -> Dictionary: return G.card_any(id)          # 0.90.0: one of yours, or a customer's left for repair
 	return {"title": title(st), "game": "restore", "uses": cost, "makes": {}, "opts": {"card": c}, "extra_of": cost,
-		"note": "Good work saves gel and paper. Great work also makes the card mint, so it grades 8 or better.", "tiers": [{"s": "Restored"}, {"s": "Restored, some gel and paper saved"}, {"s": "Mint, and even more saved"}],
+		"note": "Good work saves gel and paper. Great work also makes the card grade 8 or better.", "tiers": [{"s": "Restored"}, {"s": "Restored, some gel and paper saved"}, {"s": "Mint, and even more saved"}],
 		"can": func() -> bool: var o: Dictionary = find.call(); return o.get("worn", false) and G.can_pay(cost),
 		"why": func() -> String: var o: Dictionary = find.call(); return "That card is already restored." if not o.get("worn", false) else "Each card needs 1 gel and 1 paper.",
 		"make": func(grade: int) -> String:

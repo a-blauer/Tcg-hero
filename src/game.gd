@@ -1810,7 +1810,7 @@ func _finish(e: Dictionary, tray := true) -> Dictionary:
 	var card: Dictionary = e.c; card["q"] = card_quality(e.qs); card["qs"] = e.qs
 	if tray: card["fresh"] = true
 	state.cards.append(card); state.stats["made"] = int(state.stats.get("made", 0)) + 1; flag("card")
-	if tray: tip("bin", "Your card is in the Finished Cards bin. Send it to storage to sell it, or add it to your deck.")
+	if tray: tip("bin", "Your card is in the Finished Cards bin. Send it to storage, or add it to your deck.")
 	else: tip("case", "Put cards in a Display Case to sell them.")
 	changed.emit(); return card
 func line_flush() -> int:
@@ -4072,7 +4072,7 @@ func works_note(id: String) -> String:
 	match String(lot(id).get("kind", "")):
 		"paper", "ink": return "Buys its own materials. Crates arrive each morning."
 		"gather": return "Gathers your chosen region's raw materials. Crates arrive each morning."
-		"print": return "Essence from zones you have beaten goes into stock each morning. Costs nothing on days it finds none."
+		"print": return "Brings in essence from zones you have beaten each morning. Free on days it finds none."
 		"pack": return "Packs spare Commons and Uncommons for your Goods Rack. Always keeps one of each."
 	return ""
 func ops_running() -> int:

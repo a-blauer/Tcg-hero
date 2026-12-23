@@ -330,7 +330,8 @@ func _join() -> void:
 	if hatch.has("cb"): hatch.cb.call()
 	await wait(0.2); var opened9: bool = w.hud.window is ShelfWindow and G.carried("wood") == carry9; w.hud.close_window(false); G.deposit("wood")      # 0.75.0: the hatch opens the stock; the joiner stores the wood by hand
 	say(opened9, "the hatch opens the stock for the joiner and moves nothing by itself")
-	say(G.carried("wood") == 0 and int(G.state.items.wood) >= stock9 + carry9 and G.carried("potion") == 2, "it goes into the shop's stock, and the joiner keeps their potions (%d wood put away)" % carry9)
+	await until(func(): return G.carried("wood") == 0 and int(G.state.items.wood) >= stock9 + carry9, 5.0)
+	say(G.carried("wood") == 0 and int(G.state.items.wood) >= stock9 + carry9 and G.carried("potion") == 2, "it goes into the shop's stock, and the joiner keeps their potions (%d wood put away: %d to %d in stock, %d still carried, %d potions)" % [carry9, stock9, int(G.state.items.wood), G.carried("wood"), G.carried("potion")])
 	G.state.q["client_put"] = carry9
 	var hatch2: Dictionary = w.town.nearest()
 	if hatch2.has("cb"): hatch2.cb.call()

@@ -21,7 +21,7 @@ static func build(win, body: VBoxContainer, altar: Dictionary) -> void:
 	var th := HBoxContainer.new(); tv.add_child(th)
 	var tl := _lbl("ESSENCE IN STOCK", "Jersey15-Regular", 13, Color(1, 0.93, 0.8, 0.85)); th.add_child(tl); var sp := Control.new(); sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; th.add_child(sp)
 	var cnt := _lbl("%d of %d" % [(G.state.get("packs", []) as Array).size(), int(DB.ESSENCE_STOCK)], "Jersey10-Regular", 14, Color(1, 1, 1, 0.55)); th.add_child(cnt)
-	cnt.tooltip_text = "Sealed essence in the shop's stock, and how much it can hold. Store more at the Stock hatch."; cnt.mouse_filter = Control.MOUSE_FILTER_STOP
+	cnt.tooltip_text = "The essence in your shop's stock. Store more at the Stock hatch."; cnt.mouse_filter = Control.MOUSE_FILTER_STOP
 	if stacks.is_empty():
 		var em := _lbl(G.no_essence_words() + "\n\nCombine one essence and one sheet of paper to make a new card.", "Jersey10-Regular", 15, Color(1, 0.93, 0.8, 0.7))
 		em.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; em.custom_minimum_size = Vector2(TRAY_W - 10, 0); em.size_flags_vertical = Control.SIZE_EXPAND_FILL; em.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; em.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tv.add_child(em)
@@ -45,7 +45,7 @@ static func build(win, body: VBoxContainer, altar: Dictionary) -> void:
 		var from: Array = G.essence_zones(); mk.tooltip_text = "From %s.\nAbout one card in four is a spell or utility card." % ", ".join(from.map(func(b): return zone_name(String(b)))); mk.mouse_filter = Control.MOUSE_FILTER_STOP
 		var fb := FoundBars.new(); fb.g = pg; fb.custom_minimum_size = Vector2(0, 34); bv.add_child(fb)
 		var fc := all_found()
-		fb.tooltip_text = "%d of the %d cards that essence can make right now.\nVisit more zones to add their creatures." % [int(fc[0]), int(fc[1])]
+		fb.tooltip_text = "%d of the %d cards that essence can make now.\nVisit more zones to add more." % [int(fc[0]), int(fc[1])]
 		var br := HBoxContainer.new(); br.add_theme_constant_override("separation", 4); bv.add_child(br)
 		var most: int = mini(have, paper)
 		for nn in [1, 5, most]:

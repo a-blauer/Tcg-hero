@@ -908,7 +908,7 @@ func _customer_tick(dt: float) -> void:
 					if want != "" and not pick.exact:                      # they asked, you had none: they settle, and you know what to make
 						world.number(s.position + Vector2(0, -32), DB.ASK[want], Color("e8e0ff"))
 						match want:
-							"holo": G.tip("ask_holo", "Customers want holo cards. A few cards come out of the altar holographic, so keep one in a display case.")
+							"holo": G.tip("ask_holo", "Customers want holo cards. A few come out of the altar. Keep one in a display case.")
 							"graded": G.tip("ask_graded", "Collectors want graded cards. You can grade them at a Grading Desk.")
 					if not G.clerk(): G.tip("serve", "A customer is waiting. Press E at the counter.")
 			"stop":                                                      # one more stop before the counter: at the Goods Rack with cards in hand, or at a case with goods in hand

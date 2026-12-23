@@ -590,7 +590,7 @@ func _notice(d: float, pl) -> void:
 		if state != S_CHASE: cd = min(cd, 0.4)
 		if state != S_CHASE and not puppet: world.band_alert(self)
 		state = S_CHASE; aggro = true
-		if not spar: G.tip("telegraph", "Enemies flash gold right before they hit. Block then. Red ground is about to be hit, so move away.")
+		if not spar: G.tip("telegraph", "Enemies flash gold right before they hit. Block then. Stay off red ground.")
 		if is_foe: G.tip("foe", "Enemies drop essence. Their camps also keep it in jars, so break them.")
 
 func _find_prey():

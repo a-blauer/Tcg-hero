@@ -42,7 +42,7 @@ func fill() -> void:
 		var ids: Array = (g[1] as Array).filter(func(id): return _shows(id))
 		if ids.is_empty(): continue
 		list.add_child(_head(String(g[0]))); for id in ids: _row(id, false)
-	if rows.is_empty(): list.add_child(UIKit.note("There is nothing you can build right now. Gather more materials or raise your shop's level.", "Dim"))
+	if rows.is_empty(): list.add_child(UIKit.note("You can't build anything right now. Gather materials or raise your shop's level.", "Dim"))
 	if shown.begins_with("up:"):
 		var sp := shown.split(":")
 		if ups.any(func(u): return String(u[0]) == sp[1] and int(u[1]) == int(sp[2])): explain_up(sp[1], int(sp[2])); return

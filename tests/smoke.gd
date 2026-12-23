@@ -7084,7 +7084,7 @@ func _text90() -> void:
 	# a few of the biggest cuts, kept to their point
 	check(String(DB.MENTOR["How does the shop sell?"]).length() < 200 and String(DB.JOURNAL[0][2]).length() < 150 and String(DB.BOSS_KIT["boss_autumn"].text).length() <= 80 and String(DB.SKILLS["firebolt"].desc).length() <= 90, "help pages, journal steps, boss notes and skills say what they need in a line or two")
 	check(String(DB.SKILLS["firebolt"].desc).count("%s") == 1 and String(DB.SKILLS["cry"].desc).contains("%s%%") and (DB.SKILLS["hook"].desc % "1.0").contains("1.0 times"), "skill lines still take their numbers")
-	check(String(DB.MODEL_WORK.paper_mill[2]).contains("stampers") and String(DB.MODEL_WORK.kitchen[0]).contains("Cut") and String(DB.JOURNAL[4][2]).contains("Paper Vat"), "the cut lines keep what other parts of the game look for in them")
+	check(String(DB.MODEL_WORK.paper_mill[2]).contains("hammers") and String(DB.MODEL_WORK.kitchen[0]).contains("Cut") and String(DB.JOURNAL[4][2]).contains("Paper Vat"), "the cut lines keep what other parts of the game look for in them")
 	# the boss's stun: a ring that fills on the ground, no count in words
 	var w = main.world; var hud = main.hud; var p = w.player
 	if w.zone.is_empty(): w.arrive("meadow")
