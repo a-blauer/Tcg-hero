@@ -851,11 +851,16 @@ func _customer_tick(dt: float) -> void:
 			continue
 		var to: Vector2 = c.goal - s.position
 		if to.length() > 5.0 and c.age < 14.0:
-			var d := to.normalized()
-			if c.stuck > 0.4: d = d.rotated(1.3 * c.side)                              # something in the way: go round it
-			var before: Vector2 = s.position; s.position = world.slide(s.position, d * 44.0 * dt, 4.0)
+			# 1.10.0: they find their way over the floor as the staff do (shop_path), afresh when where they are going changes or something stops them.
+			# They used to walk straight at it and shuffle sideways along whatever stood between.
+			if not c.has("path") or (c.get("path_to", Vector2.INF) as Vector2).distance_to(c.goal) > 4.0 or c.stuck > 0.5: c["path"] = shop_path(s.position, c.goal) if to.length() > 18.0 or c.stuck > 0.5 else []; c["path_to"] = c.goal; c.stuck = 0.0
+			var way: Array = c.path
+			while way.size() > 1 and s.position.distance_to(way[0]) < 3.0: way.pop_front()
+			if way.size() == 1 and (s.position.distance_to(way[0]) < 3.0 or (way[0] as Vector2).distance_to(c.goal) < 8.0): way.clear()
+			var aim_c: Vector2 = (way[0] if not way.is_empty() else c.goal) - s.position
+			var before: Vector2 = s.position; s.position = world.slide(s.position, aim_c.normalized() * minf(44.0 * dt, aim_c.length()), 3.0); to = aim_c
 			if s.position.distance_to(before) < 0.15: c.stuck += dt
-			elif c.stuck > 1.2: c.stuck = 0.0; c.side = -c.side
+			else: c.stuck = maxf(0.0, c.stuck - dt)
 			s.frame = 2 + int(c.t * 9.0) % 6 + _facing(c, s, to); continue
 		s.position = c.goal if c.age >= 14.0 else s.position; c.age = 0.0; c.stuck = 0.0; s.frame = 34 + int(c.t * 2.0) % 2
 		match String(c.state):
