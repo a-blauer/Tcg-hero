@@ -305,6 +305,7 @@ func _ready() -> void:
 	if not G.fell_asleep.is_connected(go_to_bed): G.fell_asleep.connect(go_to_bed)
 	light_root = Node2D.new(); light_root.z_index = 40; add_child(light_root)
 	fx_root = Node2D.new(); fx_root.z_index = 50; add_child(fx_root)
+	var rm := ReachMark.new(); rm.w = self; add_child(rm)            # 1.10.0: what your next swing would gather
 	modulate_node = CanvasModulate.new(); add_child(modulate_node)
 	atmos = Atmosphere.new(self); add_child(atmos)
 	lighting = Lighting.new(self); add_child(lighting)      # 0.92.0
@@ -494,8 +495,9 @@ func generate(seed_: int) -> void:
 	for b in DB.BIOMES: IslePlan.lay(self, b, 0)                    # each zone's old heart: its river, its landmarks, the camp at the mouth of its dungeon
 	ZonePlan.dress(self, 0)                                         # and the country round each heart, for the zones that have been built out by hand
 	_dry_rings()                                                    # 1.7.0: no river laid since runs over a floor that is fought on
+	GateCommon.ground(self)
 	ZonePlan.more_stations(self)                                    # 1.5.0: each zone's other two stations, now its water and rock are known
-	RoadNet.lay(self); Landing.dress(self); _lair_floors()                               # 0.88.0: then every road off the main one, to what is worth a road, before anything is set down beside them
+	RoadNet.lay(self); Landing.dress(self); GateCommon.dress(self); _lair_floors()                               # 0.88.0: then every road off the main one, to what is worth a road, before anything is set down beside them
 	for b in DB.BIOMES: IslePlan.lay(self, b, 1)
 	ZonePlan.dress(self, 1)
 	for ia in IslePlan.arranged:                                      # 1.7.0: a road laid since runs where something stood: the road has it
@@ -2028,8 +2030,6 @@ func _spawn_prop(k: Vector2i, p: Dictionary) -> void:
 	if p.ty < OH and int(m.h) >= 15 and not (p.id in ["stairs", "vent", "prayer_flags", "rowboat", "driftwood"]): s.add_child(Atmosphere.shadow(s.texture, s.offset))      # whatever stands up throws a shadow
 	var idx: int = p.ty * N + p.tx
 	p["magic"] = node_magic(idx, p.id) if m.harvest != null and not scenery.has(idx) else 0
-	if m.harvest == "wood" and dressed.has(biome_at(s.position)) and p.ty < OH and not scenery.has(idx) and String(p.id).begins_with("tree_"):      # 1.7.0: a tree marked for felling: a pale cut in its bark
-		var bz := Sprite2D.new(); bz.texture = FxDraw.baked("blaze", 7, 8, _paint_blaze); bz.position = Vector2(0, -9); s.add_child(bz)
 	if String(p.id).begins_with("ore_"): s.add_child(SeamGlint.make(self, idx))
 	if int(p.magic) > 0:                                             # enchanted: a pool of light under it in its rarity's color, slowly breathing
 		var au := DB.aura_sprite(DB.AURA_COL[int(p.magic)], clampf(float(m.w) * 1.9, 38.0, 76.0), clampf(float(m.w) * 0.95, 19.0, 36.0)); au.position = Vector2(0, -2); au.z_index = 0; au.show_behind_parent = true; s.add_child(au)      # after the shadow, so the light lies on it
@@ -2044,10 +2044,6 @@ func _spawn_prop(k: Vector2i, p: Dictionary) -> void:
 		var l := Lighting.spot(light_root, kind, s.position + Vector2(0, -up), 2.0 if p.id.begins_with("lm_") else 1.0)
 		chunks[k].nodes.append(l)
 
-static func _paint_blaze(img: Image) -> void:
-	var L := ["..ooo..", ".owwlo.", ".owllo.", "owwllo.", "owlloo.", ".owlo..", ".oolo..", "..oo..."]; var C := {"o": Color("4a2f1e"), "w": Color("fbe8bd"), "l": Color("e0b878")}
-	for y in L.size():
-		for x in String(L[y]).length(): if C.has(L[y][x]): img.set_pixel(x, y, C[L[y][x]])
 
 func seam_open(i: int) -> bool:
 	## Whether a piece of a seam lies uncovered: the one before it has been broken today.
@@ -2115,7 +2111,11 @@ func clear_props(rect: Rect2i) -> void:
 
 func prop_ahead(origin: Vector2, dir: Vector2, reach: float, half_angle: float) -> String:
 	## What the nearest thing to gather in front of a point gives ("wood", "stone", ...), or "" if there is nothing there.
-	var best := ""; var bd := 1e9; var c := tile_of(origin); var rt := int(ceil(reach / T)) + 1
+	var j := prop_index(origin, dir, reach, half_angle); return "" if j < 0 else String(DB.props[prop_at[j].id].get("harvest", ""))
+
+func prop_index(origin: Vector2, dir: Vector2, reach: float, half_angle: float) -> int:
+	## The tile of the nearest thing to gather in front of a point, or -1.
+	var best := -1; var bd := 1e9; var c := tile_of(origin); var rt := int(ceil(reach / T)) + 1
 	for ty in range(c.y - rt, c.y + rt + 1):
 		for tx in range(c.x - rt, c.x + rt + 1):
 			if tx < 0 or ty < 0 or tx >= N or ty >= NH: continue
@@ -2123,7 +2123,8 @@ func prop_ahead(origin: Vector2, dir: Vector2, reach: float, half_angle: float) 
 			if not prop_at.has(i) or not prop_at[i].alive: continue
 			var to := Vector2(tx * T + 8, ty * T + 8) - origin
 			if to.length() > reach + 6.0 or (to.length() > 10.0 and abs(dir.angle_to(to)) > half_angle + 0.25): continue
-			if to.length() < bd: bd = to.length(); best = String(DB.props[prop_at[i].id].get("harvest", ""))
+			var d := to.length() + (14.0 if int(DB.props[prop_at[i].id].solid) == 0 else 0.0)      # 1.10.0: a tree or a rock before the grass at its foot
+			if d < bd: bd = d; best = i
 	return best
 
 func hit_props(origin: Vector2, dir: Vector2, reach: float, half_angle: float) -> bool:
@@ -2257,7 +2258,8 @@ func _damage_prop(i: int, p: Dictionary, shown := false) -> void:
 		var n := (1 if picked else (randi_range(1, 2) if kind in ["wood", "stone", "fiber"] else ((3 if randf() < 0.3 else 2) if DB.PIGMENT.has(kind) or lode else (2 if randf() < 0.3 else 1)))) * (2 if G.has_relic("autumn") else 1)      # an ink plant gives two or three
 		if not picked and (kind in ["wood", "stone", "fiber"] or DB.PIGMENT.has(kind)): n += (level_at(pos) - 1) / 3        # the further from home, the more there is in everything
 		if not picked and randf() < DB.TOOL_YIELD * G.tool_grade(): n += 1        # and a better axe or pick shakes one more piece loose now and then
-		if kind == "wood" and dressed.has(biome_at(pos)): n = n * 2 + 1       # 1.7.0: where only the marked trees are felled, each gives what two or three did
+		if kind == "wood" and not picked: n += 1                           # 1.10.0: every tree can be felled now, so each gives a little, not an armful
+		G.state.stats["gathered"] = int(G.state.stats.get("gathered", 0)) + 1
 		if garden_of.has(i): n = maxi(1, n - 1)                            # a garden has many plants in it
 		var mg := int(p.get("magic", 0))
 		if mg > 0:                                                         # an enchanted one gives several times as much (1.5.0: a tree too; there are no magic logs)

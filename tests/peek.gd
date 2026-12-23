@@ -1149,6 +1149,8 @@ func _ready() -> void:
 				for c9 in wl.creatures: if is_instance_valid(c9): c9.queue_free()
 				await shot("%s_%s_%d" % [wh, z9, k9])
 		return
+	if only_has("harvest200"): await _harvest200(); return
+	if only_has("gate200"): await _gate200(); return
 	if only_has("size190"): await _size190(); return                 # 1.9.0: the interface larger than normal
 	if only_has("names190"):                                         # 1.9.0: names on the town's map and in the stock
 		var hud_n = main.hud; var wn = hud_n.world; hud_n.close_window(false); var kn := 0
@@ -6975,3 +6977,53 @@ func _size190() -> void:
 	hud.open(BuildWindow.new(hud)); await wait(0.6); await shot("s_build"); hud.close_window(false)
 	G.settings.ui_fit = true; hud.open_menu("Map"); await wait(0.5); await shot("s_fit"); hud.close_window(false); G.settings.ui_fit = false
 	G.settings.ui = 1.0; G.save_settings()
+
+
+func _gate200() -> void:
+	## The country just outside the North Gate, and what there is to gather near it.
+	var hud = main.hud; var w = hud.world; hud.close_window(false); if w.in_shop(): w.leave()
+	await wait(0.5); var p: Player = w.player; p.iframes = 99999.0; var g: Vector2i = w.gate_tile(); G.state.time = DB.DAY_LEN * 1.5; hud.root.visible = false
+	for r in [15, 30, 45]:
+		var c := {}
+		for y in range(g.y - r, g.y + 1):
+			for x in range(g.x - r, g.x + r + 1):
+				var i: int = y * World.N + x
+				if w.placed.has(i) and DB.props[w.placed[i]].harvest != null and not w.scenery.has(i) and not w.in_city(x, y): var h := String(DB.props[w.placed[i]].harvest); c[h] = int(c.get(h, 0)) + 1
+		print("HARV within ", r, " tiles of the gate: ", c)
+	for k in 3:
+		p.position = Vector2(g.x * 16 + 8 + [0, -300, 300][k], g.y * 16 - [170, 260, 260][k]); w._limits(); w._update_chunks(true); w.cam.zoom = Vector2(0.67, 0.67); w.cam.reset_smoothing(); await wait(0.9); await shot("gate_%d" % k)
+	w.cam.zoom = Vector2.ONE; hud.root.visible = true
+	for id in ["tree_oak0", "rock_stone", "grass", "bush_green"]:
+		for i in w.prop_at.keys():
+			if w.prop_at[i].id == id and w.prop_at[i].node != null:
+				p.position = Vector2(i % World.N * 16 + 8, i / World.N * 16 + 26); p.auto_aim = Vector2(0, -1); p.aim = Vector2(0, -1); w._limits(); w._update_chunks(true); w.cam.reset_smoothing()
+				for c in w.creatures: if is_instance_valid(c): c.queue_free()
+				await wait(0.6); await shot("mark_" + id); break
+
+func _harvest200() -> void:
+	## Real presses of the attack key beside each kind of thing the land has, in a new game, and what came of them.
+	var hud = main.hud; var w = hud.world; hud.close_window(false); if w.in_shop(): w.leave()
+	w.arrive("meadow"); await wait(0.5); var p: Player = w.player; p.iframes = 99999.0
+	var kinds := {}; var tot := 0; var scen := {}
+	for i in w.placed:
+		if (i / World.N) < World.OH and w.biome_at(Vector2(i % World.N * 16 + 8, i / World.N * 16 + 8)) == "meadow":
+			var m: Dictionary = DB.props[w.placed[i]]
+			if m.harvest == null: continue
+			tot += 1
+			if w.scenery.has(i): scen[w.placed[i]] = int(scen.get(w.placed[i], 0)) + 1
+			else:
+				if not kinds.has(w.placed[i]): kinds[w.placed[i]] = []
+				kinds[w.placed[i]].append(i)
+	print("HARV harvestable by kind in meadow: ", kinds.keys().map(func(k): return "%s %d" % [k, kinds[k].size()])); print("HARV scenery look-alikes: ", scen)
+	for k in kinds:
+		var i: int = kinds[k][0]
+		if w.seam_of.has(i): i = int(w.seams[w.seam_of[i].x][0])
+		var at := Vector2(i % World.N * 16 + 8, i / World.N * 16 + 8); p.position = at + Vector2(0, 17); w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(0.3)
+		for c in w.creatures: if is_instance_valid(c): c.queue_free()
+		w.creatures.clear(); var here: bool = w.prop_at.has(i); var bag0: int = G.bag_count() if G.has_method("bag_count") else 0; var hp0: int = int(w.prop_at[i].hp) if here else -1
+		var n := 0
+		for t in 14:
+			if not w.prop_at.has(i): break
+			p.auto_aim = Vector2(0, -1); p.aim = Vector2(0, -1); p.buffered = 0.18; Input.action_press("attack"); await wait(0.06); Input.action_release("attack"); await wait(0.5); n += 1
+		var gone: bool = not w.prop_at.has(i); await wait(0.9)
+		print("HARV %s present %s hp %d swings %d gone %s bag %s" % [k, here, hp0, n, gone, str(G.bag().items if G.bag().has("items") else G.bag())])

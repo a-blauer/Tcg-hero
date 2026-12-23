@@ -1061,19 +1061,17 @@ static func dress_ground(w: World) -> void:
 			for x in range(int(g[q + 1]), int(g[q + 2]) + 1): w.dress_g[row + x] = id
 		for st in D.sites: var e: Dictionary = (st as Dictionary).duplicate(); e["biome"] = b; e["tx"] = int(st.x); e["ty"] = int(st.y) + y0; w.sites.append(e)
 static func dressing(w: World, b: String, i: int) -> void:
-	## What stands in a dressed zone (data/dress.json, made by art_src/zone_dress.py). A name that ends in "!" is scenery: it is there to be looked at,
-	## walked round and hidden behind, and an axe does nothing to it.
+	## What stands in a dressed zone (data/dress.json, made by art_src/zone_dress.py). A name that ends in "!" is scenery: a log pile, a field's
+	## gate. 1.10.0: only things nothing could be taken from. Every tree, rock, bush and plant can be gathered.
 	if not dress_data().has(b): return
 	var P: Dictionary = _dress[b].props; var y0: int = w.zone_y0(i); IslePlan.cur = b + " dressing"
-	for q in w.placed.keys():                                         # the trees its plan stood up are scenery as well: the ones to fell stand together, in the timber stands
-		if String(w.placed[q]).begins_with("tree_") and int(q) / World.N >= y0 and int(q) / World.N < y0 + World.ZH: w.scenery[q] = true
 	for id in P:
 		var nm := String(id).trim_suffix("!"); var still := String(id).ends_with("!"); var L: Array = P[id]
 		for q in range(0, L.size(), 2):
 			var t := Vector2i(int(L[q]), y0 + int(L[q + 1]))
 			if w.village_rects.any(func(r): return (r as Rect2).has_point(Vector2(t))): continue
 			if nm.begins_with("furrow"): w.flats[t.y * World.N + t.x] = nm; continue
-			if IslePlan._put_at(w, nm, t, 4) and still: w.scenery[t.y * World.N + t.x] = true
+			if IslePlan._put_at(w, nm, t, 4) and still and DB.props[nm].harvest == null: w.scenery[t.y * World.N + t.x] = true      # 1.10.0: whatever looks like a tree, a rock or a plant is one
 
 const SEAM := {"ore_salt": 5, "ore_coal": 5}      # 1.7.0: how many pieces a seam runs to (six for the region's ore)
 const LODES := 28              # single lodes of rare material in each zone past the first
