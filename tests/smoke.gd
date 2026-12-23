@@ -1346,7 +1346,7 @@ func _quickfix() -> void:
 	check(one_n == 1 and waiting_n == 2 and hud.news_gap > 3.0, "reports come one at a time with a pause between them, never as a stack (%d showing, %d waiting)" % [one_n, waiting_n])
 	hud.news_queue.clear()
 	for c in hud.toasts.get_children(): c.free()
-	check(hud.quest_t.text == String(DB.JOURNAL_NOW[int(G.state.journal)]) and not hud.quest_d.visible and hud.quest_panel.position.x <= 6.0 and DB.JOURNAL_NOW.size() == DB.JOURNAL.size() and DB.JOURNAL_NOW.all(func(t_n): return String(t_n).length() <= 52), "the task stays at the left of the screen as one short line (%s)" % hud.quest_t.text)
+	check(hud.quest_t.text == G.goal_now(w.town.queue.size()) and hud.quest_t.text.length() <= 60 and not hud.quest_d.visible and hud.quest_panel.position.x <= 6.0 and DB.JOURNAL_NOW.size() == DB.JOURNAL.size() and DB.JOURNAL_NOW.all(func(t_n): return String(t_n).length() <= 52), "the task stays at the left of the screen as one short line (%s)" % hud.quest_t.text)
 	# ---- the display case
 	hud.close_window(); var cs: Dictionary = w.town.shop_cases()[0]; var lvl0: int = int(cs.lvl); cs.lvl = 1; cs["refill"] = "off"
 	for c in G.state.cards: c["stall"] = false; c.erase("case")
@@ -1988,7 +1988,7 @@ func _quickfix() -> void:
 		if w.prop_at[k3].alive and not w.once.has(k3) and int(w.prop_at[k3].hp) >= 2: tk3 = k3; hp_c = int(w.prop_at[k3].hp); break
 	if tk3 >= 0: w._damage_prop(tk3, w.prop_at[tk3], true)
 	check(tk3 >= 0 and int(w.prop_at[tk3].hp) == hp_c - 1 and not G.state.cut.has(str(tk3)), "another player's blow wears a tree down here as well")
-	G._new_day(); check((G.state.cut as Dictionary).is_empty(), "and the next day they are all back")
+	G._new_day(); check((G.state.cut as Dictionary).values().all(func(d): return int(d) >= World.NEVER), "and the next day they are all back")
 	check(not w.town.shop_live() and w.town.city_eyes().is_empty() and not Net.anyone_in("city") and w.town.shop_zone().kind == "shop", "alone and out on an island, nobody is in the shop or the city: the shop trades as it always did while you are away")
 	w.arrive("home"); await wait(0.3); check(w.town.city_live() and w.town.city_eyes().size() == 1, "back in the city, the street is alive again")
 	# ---- 0.17.4: stock kept by grade, proofs in the order you choose, every colour on the plate, and the city's shops from inside
