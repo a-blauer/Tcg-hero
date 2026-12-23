@@ -35,6 +35,16 @@ Every key can be changed under Settings, Controls. A controller also works. Sett
 
 To rearrange the shop, walk up to any fixture, press E and choose Move, Turn or Paint.
 
+## Playing together
+
+Up to eight players in one shop, over the internet or at home. Everyone needs the same version of the game.
+
+- **To host:** press Esc in your game and choose "Let friends join". Send your friend the code shown there. Windows may ask, the first time, whether TCG Hero may use the network: say yes.
+- **To join:** on the title screen choose Play Together, type the code, and press Join. You need it only the first time.
+- **If a friend can't get in:** some routers and shared networks block players from reaching each other. The game then asks the host's router to open a way for an hour. If that fails too, try having the other player host.
+- **What is private:** only someone with your code can find or join your game, and all that is sent is encrypted. Give the code only to people you trust. If it gets out, press New code in the Esc menu.
+- **What is not:** players connect straight to one another, so people who join you can see your internet address, and you can see theirs. To find each other, the games leave a short scrambled note with a public message service (ntfy.sh) and ask Google or Cloudflare what their own address is.
+
 ## Your first hour
 
 1. **Out of the North Gate.** Beat an enemy for essence. Red marks on the ground show where a blow will land: dash out, or guard at the last instant to parry. On the way, cut trees, break rocks and pick plants.
@@ -164,6 +174,17 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 **Changes in 0.25.3.** Title picture again. The hero now holds the sword raised straight overhead, with a glint at its point. The right side is cleared: the string lights, flower bed, drying line and poles are gone, the house stands further right, and in front of it is one newly drawn printing press: a wooden frame with two rollers, a crank, four pots of ink in a row on top, and a sheet of six cards coming out of the rollers.
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
+
+**Changes in 1.9.0: Playing together, and gear with powers.**
+- **Everyone sees everything.** Playing together was gone through from end to end. What one player sees and hears, everyone standing there sees and hears: every swing, dash, ability, blow, burst, warning on the ground, trap, rolling stone, drop, customer, sale, bell and notice, and every part of a boss fight. Enemies and townsfolk walk smoothly on every screen. A blow is judged in the game of the hero it is aimed at, so what you dodge on your screen misses you. Friends' names show what they are busy with.
+- **Joining is one short code.** The host's Esc menu shows eight letters. A friend types them once, on the title screen under Play Together. After that your shop is on their list by name. Games on the same network find each other by themselves. If the line drops, the game goes back in on its own, with the hero as they were. When a friend can't get in, the game says why and what to do.
+- **It is private.** Only someone with your code can join, and a wrong code is shut out after five tries. Everything the games send each other is encrypted. The host can remove a player and make a new code at any time. Your save is backed up each time you open your game to friends, and Undo on the Load Game page brings the copy back. See "Playing together" above.
+- **Gear has powers.** Forty-four of them. Each zone's armor does something with two pieces on and more with four: a dash that leaves fire, a scarecrow that draws enemies off, a shell that takes a hit, waves, shards, spores, frost. The metals your armor is made of, and your charms, have powers of their own. Each kind of weapon learns a move at its third grade and another at its fifth. The Hero page, the Bag and the Forge say what each does and how close you are.
+- **Names where they were missing.** The town map names the shops. The stock page names every item.
+- **Thirty-six landings.** Every blimp landing is a place of its own. Each zone builds its docks from what it has and paints its blimp its own way, its three landings are of three makes, and each yard holds its own people's things.
+- **Patches grow like plants.** Ink plants grow in clumps, drifts and rings, not in rows, and ore seams bend as they go.
+- **A larger interface.** UI size goes up to 150%. A window too big for the screen at that size follows the pointer: move toward an edge to see that side. Or choose "Fit the screen" under Settings, Display.
+- **Deleting a saved game** asks twice.
 
 **Changes in 1.8.0: Below ground, and the first hour.**
 - **The dungeons and caves are rebuilt.** Rock has a face now: brick with burial niches in the Harvest Barrow, stacked skulls in the Ossuary, glowing shelves of fungus in the Deeps, ice in the Troll Caves, and each zone's own stone in its caves. Lights hang on the walls, and it is brighter down there.
