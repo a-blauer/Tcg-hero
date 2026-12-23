@@ -7035,16 +7035,21 @@ func _sky200() -> void:
 	var hud = main.hud; var w = hud.world; hud.close_window(false); if w.in_shop(): w.leave()
 	w.arrive("meadow"); await wait(0.5); G.state.time = DB.DAY_LEN * 1.45; w.player.iframes = 99999.0
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--what="): _sky_what = a.substr(7)
+	for z in ["meadow", "forest", "autumn", "coast"]: G.town(z)["found"] = true; G.town(z)["station"] = true
+	G.state.towns.meadow["land"] = [true, true, false]; G.state.gold = 5000
 	if _sky_what in ["", "find"]:
 		await wait(2.0); hud.find_gear("meadow:0"); await wait(0.9); await shot("k_find_gear"); hud.treasure.now = {}; hud.find_essence("meadow", 3); await wait(0.9); await shot("k_find_essence"); hud.treasure.now = {}
 		hud.find_card({"uid": 1, "sp": "moss_wolf", "v": 3, "mods": [], "lvl": 1, "grade": "living"}); await wait(1.0); await shot("k_find_card"); hud.treasure.now = {}
 	if _sky_what in ["", "blimp"]:
-		for z in ["meadow", "forest", "autumn", "coast"]: G.town(z)["found"] = true; G.town(z)["station"] = true
-		G.state.towns.meadow["land"] = [true, true, false]; G.state.gold = 5000; hud.open_blimp(); await wait(0.6); await shot("k_blimp"); hud.window.sel = "forest"; hud.window.rebuild(); await wait(0.4); await shot("k_blimp2"); hud.window.sel = "desert"; hud.window.rebuild(); await wait(0.4); await shot("k_blimp3"); hud.window.sel = "home"; hud.window.rebuild(); await wait(0.4); await shot("k_blimp4"); hud.close_window(false)
+		hud.open_blimp(); await wait(0.6); await shot("k_blimp"); hud.window.sel = "forest"; hud.window.rebuild(); await wait(0.4); await shot("k_blimp2"); hud.window.sel = "desert"; hud.window.rebuild(); await wait(0.4); await shot("k_blimp3"); hud.window.sel = "home"; hud.window.rebuild(); await wait(0.4); await shot("k_blimp4"); hud.close_window(false)
 	if _sky_what in ["", "flight"]:
 		for z in ["forest", "home", "coast"]:
+			if z == "coast": G.state.time = DB.DAY_LEN * 1.95
 			hud.fly_to(z, 0)
-			for k in 9: await get_tree().create_timer(0.62, true).timeout; await shot("k_fly_%s_%d" % [z, k])
-			await wait(1.5)
+			var fl_s = hud.root.get_child(hud.root.get_child_count() - 1)
+			for k in 9:
+				while is_instance_valid(fl_s) and fl_s.t < fl_s.LEN * (0.06 + k * 0.105): await get_tree().process_frame
+				await shot("k_fly_%s_%d" % [z, k])
+			while is_instance_valid(fl_s): await get_tree().process_frame
 	if _sky_what in ["", "title"]: main.show_title(); await wait(1.6); await shot("k_title"); await wait(1.0); Input.warp_mouse(Vector2(1100, 600)); await wait(0.8); await shot("k_title_up")
 var _sky_what := ""

@@ -52,7 +52,7 @@ def cloud(im, x, y, s, cl, seed):
     for cx, cy, rr in heads: m = (xx - cx) ** 2 + ((yy - cy) * 1.12) ** 2 <= rr * rr; v = 1 - (((xx - cx + rr * .35) ** 2 + (yy - cy + rr * .45) ** 2) ** .5) / (rr * 1.35); lit = np.where(m, np.maximum(lit, v), lit)
     v = lit - (yy / h) * .55 + .28 + (M4[yy % 4, xx % 4] / 16 - .5) * .10
     for i, t in ((2, -9), (1, .10), (0, .42)): o[N & (v > t)] = C(*cl[i])
-    over(im, Image.fromarray(o, 'RGBA'), x - w // 2, y - h)
+    if x - w // 2 < im.width and x + w // 2 + 6 > 0 and y - h < im.height: over(im, Image.fromarray(o, 'RGBA'), x - w // 2, y - h)
 
 def far(z):
     im = new(w=W); r = random.Random(z['seed'] + 5); px = im.load()
@@ -144,6 +144,8 @@ Z = {
     mid=dict(ramp='ground_crystal', i=3, trees=[('tree_crystaltree0', 16), ('crystal_p', 12), ('crystal_c', 10)]), mark='lm_great_crystal', near=dict(ramp='ground_crystal', i=2, trees=[('crystal_p', 8), ('crystal_c', 8), ('tree_crystaltree0', 3), ('flower_glow', 26), ('lamp', 2)])),
  'tundra': dict(sky=[('cloth_blue', 0), ('cloth_blue', 1), ('water', 4), ('water', 6), ('ice', 3), ('ice', 4)], sun=(610, 176, 18, ('foam', 0)), clouds=4, cl=[('snow', 7), ('snow', 5), ('snow', 2)], far=[('peaks', 240, 104, 5, ('water', 4), ('water', 6), ('snow', 7)), ('peaks', 250, 50, 8, ('water', 3), ('water', 5), ('snow', 6))],
     mid=dict(ramp='snow', i=4, trees=[('tree_snowpine0', 14), ('tree_snowpine1', 12), ('rock_snow', 8)]), mark='lm_frozen_ship', near=dict(ramp='snow', i=3, trees=[('tree_snowpine1', 4), ('icespike', 6), ('frostgrass', 24), ('rock_snow', 5), ('fallen_log', 2)])),
+ 'vault': dict(sky=[('cloth_navy', 0), ('cloth_navy', 1), ('cloth_blue', 0), ('cloth_blue', 1), ('water', 4), ('water', 5)], sun=(560, 86, 22, ('foam', 0)), stars=True, clouds=5, cl=DIM, far=[('spires', 244, 30, 6, ('cloth_navy', 1), ('cloth_navy', 3), None)],
+    mid=dict(ramp='slate', i=2, water='water', wi=2, trees=[('rock_beach', 9), ('standing_stone', 7), ('tree_dead0', 4)]), mark='lm_sunk_chapel', near=dict(ramp='slate', i=1, trees=[('rock_beach', 6), ('menhir0', 3), ('seagrass', 18), ('driftwood', 5), ('lantern_post', 2)])),
 }
 for i, k in enumerate(Z): Z[k]['seed'] = 11 + i * 7; Z[k].setdefault('at', 430)
 
@@ -193,9 +195,20 @@ def ship():
         ed &= ~al; ed[:, 0] = ed[:, -1] = False; a_[ed] = C('ink', 0); fr.append(Image.fromarray(a_, 'RGBA'))
     s = Image.new('RGBA', (w * 4, h)); [s.paste(x, (i * w, 0)) for i, x in enumerate(fr)]; s.save(ROOT + 'assets/ui/airship.png'); return fr[0]
 
+def clouds():
+    """Six heaped clouds, white, for the flight (the game tints them for the hour), and a bank of them that runs on into itself."""
+    s = new(w=640, h=230); x = 4
+    for i, k in enumerate((.7, 1.0, 1.35, 1.7)): cloud(s, x + int(44 * k), 70, k, WHITE, 40 + i); x += int(88 * k) + 10
+    r = random.Random(8); lp = new(w=640, h=120); rect(lp, 0, 74, 640, 46, C('cloth_white', 3))
+    for row, y in ((0, 66), (1, 92), (2, 122)):
+        for i in range(9):
+            x, yy, k, sd = int((i + .5 * (row % 2)) * 71), y + r.randint(-4, 4), r.uniform(1.25, 1.75), 90 + row * 20 + i
+            for w_ in [q for q in (-640, 0, 640) if -140 < x + q < 780]: cloud(lp, x + w_, yy, k, WHITE if row else [('cloth_white', 3), ('cloth_blue', 4), ('cloth_blue', 3)], sd)
+    a = np.array(lp); s.paste(Image.fromarray(a, 'RGBA'), (0, 108)); s.save(ROOT + 'assets/ui/vista/clouds.png')
+
 if __name__ == '__main__':
     A = sys.argv[1:]; names = [a for a in A if a in Z or a == 'home'] or (['home'] + list(Z) if 'ship' not in A else [])
     out = [(n, make(n)) for n in names]
-    if 'ship' in A or not A: ship()
+    if 'ship' in A or not A: ship(); clouds()
     if out:
         o = Image.new('RGB', (3 * 430, ((len(out) + 2) // 3) * 180)); [o.paste(im.convert('RGB').resize((430, 180), Image.LANCZOS), ((i % 3) * 430, (i // 3) * 180)) for i, (n, im) in enumerate(out)]; o.save('/tmp/vistas.png')

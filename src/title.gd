@@ -23,7 +23,7 @@ func _ready() -> void:
 	fan = Fan.new(); add_child(fan)
 	var logo := TextureRect.new(); logo.texture = DB.t("ui/logo"); logo.position = Vector2(222, 10); add_child(logo)
 	var tw := logo.create_tween().set_loops(); tw.tween_property(logo, "position:y", 14.0, 1.6).set_trans(Tween.TRANS_SINE); tw.tween_property(logo, "position:y", 10.0, 1.6).set_trans(Tween.TRANS_SINE)
-	board = TextureRect.new(); board.texture = DB.t("ui/title_board"); board.position = Vector2(18, 96); board.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(board)
+	board = TextureRect.new(); board.position = Vector2(18, 96); board.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(board)
 	for k in 3: var ch := TextureRect.new(); ch.texture = DB.atlas("ui/title_board", Rect2(0, 5, 184, 35)); ch.position = Vector2(0, -35 * (k + 1) + 5); ch.mouse_filter = Control.MOUSE_FILTER_IGNORE; board.add_child(ch)
 	menu_plate = PanelContainer.new(); menu_plate.add_theme_stylebox_override("panel", StyleBoxEmpty.new()); menu_plate.position = Vector2(32, 151); menu_plate.custom_minimum_size.x = 156; add_child(menu_plate)
 	menu = UIKit.vbox(3); menu_plate.add_child(menu)
@@ -72,7 +72,17 @@ func _menu() -> void:
 	var low := UIKit.hbox(3); menu.add_child(low)                       # the rest, kept small
 	for o in [["Settings", _settings], ["Credits", _credits], ["Quit", func(): get_tree().quit()]]:
 		var ob := UIKit.button(String(o[0]), o[1], "Small"); ob.add_theme_font_size_override("font_size", 12); ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL; low.add_child(ob)
-	menu_plate.reset_size()
+	menu_plate.reset_size(); _fit_board()
+
+static var _boards := {}
+func _fit_board() -> void:
+	## 1.10.0: the sign is cut to the number of keys on it: whole planks taken out of its middle, its frame and corners kept.
+	var full := DB.t("ui/title_board").get_image(); var want := clampi(int(menu_plate.get_combined_minimum_size().y) + 55 + 12, 120, full.get_height())
+	if not _boards.has(want):
+		if full.is_compressed(): full.decompress()
+		full.convert(Image.FORMAT_RGBA8); var foot := 40; var im := Image.create(full.get_width(), want, false, Image.FORMAT_RGBA8)
+		im.blit_rect(full, Rect2i(0, 0, full.get_width(), want - foot), Vector2i.ZERO); im.blit_rect(full, Rect2i(0, full.get_height() - foot, full.get_width(), foot), Vector2i(0, want - foot)); _boards[want] = ImageTexture.create_from_image(im)
+	board.texture = _boards[want]; board.size = Vector2(full.get_width(), want)
 
 func _panel(title: String, w: int) -> VBoxContainer:
 	## A panel over the title: the same frame and title band as every window in the game, with the way back on the band.
@@ -256,9 +266,12 @@ func _credits() -> void:
 
 
 class Fan extends Control:
-	## Five real cards held in a hand over the view: they sway a little, and the one you point at comes up. A different five each time.
-	const R := 384.0
-	const PIVOT := Vector2(436, 642)
+	## Five real cards, a small hand of them low in the right corner so that the view is the picture. 1.10.0: the one you point at comes up large enough to
+	## read. A different five each time.
+	const R := 150.0
+	const PIVOT := Vector2(540, 470)
+	const SMALL := 0.40
+	const BIG := 0.92
 	var cards: Array = []
 	var t := 0.0
 	var up := -1
@@ -268,18 +281,19 @@ class Fan extends Control:
 		for q in pool:
 			if cards.size() >= 5: break
 			if el.has(DB.species[q].element): continue                     # five elements, so the hand is five colours
-			el[DB.species[q].element] = true; var c := CardView.new(); c.show_card({"uid": hash(q) % 9999, "sp": String(q), "v": [2, 3, 4, 3, 1][cards.size()], "mods": [], "lvl": 1, "gen": 0}); c.pivot_offset = Vector2(68, 113); c.scale = Vector2(0.86, 0.86); c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR; add_child(c); cards.append([c, 0.0])
+			el[DB.species[q].element] = true; var c := CardView.new(); c.show_card({"uid": hash(q) % 9999, "sp": String(q), "v": [2, 3, 4, 3, 1][cards.size()], "mods": [], "lvl": 1, "gen": 0}); c.pivot_offset = Vector2(68, 113); c.scale = Vector2(SMALL, SMALL); c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR; add_child(c); cards.append([c, 0.0])
 	func _process(dt: float) -> void:
 		t += dt; var m := get_local_mouse_position(); var was := up; up = -1
-		if m.y > 176.0 and m.x > 226.0 and is_visible_in_tree():
+		if m.y > 262.0 and m.x > 420.0 and is_visible_in_tree():
 			for i in cards.size():
 				var c0: CardView = cards[i][0]; var q := (m - (c0.position + c0.pivot_offset)).rotated(-c0.rotation)
-				if absf(q.x) < 58.0 and q.y > -98.0: up = i                  # the frontmost under the pointer
+				if absf(q.x) < 27.0 and q.y > -46.0 and (was < 0 or i == was or float(cards[was][1]) < 0.2 or absf(q.x) < 16.0): up = i                  # the frontmost under the pointer
 		if up != was and up >= 0: Sfx.play("card", 0.35)
 		for i in cards.size():
 			var c: CardView = cards[i][0]; cards[i][1] = move_toward(float(cards[i][1]), 1.0 if i == up else 0.0, dt * 6.0); var l := smoothstep(0.0, 1.0, float(cards[i][1])); var deal := 1.0 - pow(1.0 - clampf((t - 0.15 - i * 0.09) / 0.55, 0.0, 1.0), 3.0)
-			var a := deg_to_rad((i - 2) * 10.5 + sin(t * 0.7 + i * 0.8) * 0.7) * deal; var ctr := PIVOT + Vector2(sin(a), -cos(a)) * (R + l * 44.0) + Vector2(0, (1.0 - deal) * 260.0 + sin(t * 0.9 + i) * 1.2)
-			c.position = ctr - c.pivot_offset; c.rotation = a * (1.0 - l * 0.55); c.z_index = 1 if l > 0.3 else 0
+			var a := deg_to_rad((i - 2) * 13.0 + sin(t * 0.7 + i * 0.8) * 1.0) * deal; var ctr := PIVOT + Vector2(sin(a), -cos(a)) * R + Vector2(0, (1.0 - deal) * 120.0 + sin(t * 0.9 + i) * 1.0)
+			ctr = ctr.lerp(Vector2(clampf(ctr.x, 480.0, 572.0), 246.0), l); var k := lerpf(SMALL, BIG, l); c.scale = Vector2(k, k)
+			c.position = ctr - c.pivot_offset; c.rotation = a * (1.0 - l); c.z_index = 1 if l > 0.05 else 0
 
 
 class Vista extends Control:
@@ -311,7 +325,15 @@ class Vista extends Control:
 		for i in 9:                                                     # a few windows go dark and light again
 			var s := hash(i * 31 + 9); if sin(t * 0.35 + (s % 60)) > 0.55: continue
 			draw_rect(Rect2(cx + 250 + s % 280, 214 + (s / 300) % 24, 2, 3), Color("ffdc78"))
+		for i in 5:                                                     # smoke off the chimneys, drifting with the evening air
+			var s := hash(i * 53 + 3); var bx2 := cx + 236.0 + s % 300; var by := 206.0 + (s / 300) % 18
+			for q in 6: var k := fposmod(t * 0.16 + q / 6.0 + i * 0.17, 1.0); draw_rect(Rect2(Vector2(bx2 + k * 16.0 + sin(t + q + i) * 1.5, by - k * 30.0).round(), Vector2(1 + int(k * 3.0), 1 + int(k * 2.0))), Color(0.80, 0.66, 0.82, 0.42 * (1.0 - k)))
+		for i in 9:                                                     # birds circling the clock tower
+			var an := t * (0.55 + i * 0.02) + i * 0.9; var bp := Vector2(cx + 385.0 + cos(an) * (44.0 + i * 5.0), 132.0 + sin(an * 1.3) * 9.0 + i * 2.0).round(); var wing: bool = sin(t * 11.0 + i * 2.0) > 0.0
+			draw_rect(Rect2(bp, Vector2.ONE), Color("2c1252")); draw_rect(Rect2(bp + Vector2(-2, -1 if wing else 1), Vector2(2, 1)), Color("2c1252")); draw_rect(Rect2(bp + Vector2(1, -1 if wing else 1), Vector2(2, 1)), Color("2c1252"))
+		var fs := fposmod(t, 11.0)
+		if fs < 0.7: var q0 := Vector2(120.0 + hash(int(t / 11.0)) % 300, 20.0 + hash(int(t / 11.0) + 9) % 40); for q in 14: draw_rect(Rect2((q0 + Vector2(fs * 190.0 - q * 3.0, fs * 62.0 - q)).round(), Vector2(2, 1)), Color(1, 1, 0.92, (1.0 - q / 14.0) * (1.0 - fs / 0.7)))
 		draw_texture(DB.t("ui/title_mid"), Vector2(-60 - look.x * 11.0, 0).round())
-		var fx := roundf(-80 - look.x * 18.0); draw_texture(DB.t("ui/title_front"), Vector2(fx, 0)); var hx := fx + 306.0; var hy := 312.0
+		var fx := roundf(-80 - look.x * 18.0); draw_texture(DB.t("ui/title_front"), Vector2(fx, 0)); var hx := fx + 404.0; var hy := 318.0
 		_shadow(int(hx), int(hy), 16); _shadow(int(hx) - 24, int(hy) + 2, 20); fig.position = Vector2(hx, hy)
 		draw_texture_rect(DB.creature_frame("burrow_fox", 0, int(t * 1.6) % 2), Rect2(hx - 40, hy - 21, 32, 32), false)
