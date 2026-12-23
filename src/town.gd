@@ -338,7 +338,7 @@ func _chimney(s: Sprite2D, d: Dictionary) -> void:
 
 func front_id() -> String:
 	## Which front your shop shows to the square: it starts as the largest building on it, and grows with the shop.
-	return "shop_%d" % (clampi(int(G.state.hall_level), 1, 6) + 2)
+	return "front2_%d" % clampi(int(G.state.hall_level), 1, 6)      # 1.10.0: at the true size of what is inside
 
 func _open_shop(id: String, s: Sprite2D, d: Dictionary, door: Vector2, stall: bool, side := "") -> void:
 	## A shop on the square: its keeper by the door, its name over it, and somewhere for people to stand and look in.
@@ -363,7 +363,7 @@ func hang_sign() -> void:
 	var k := "sign_%d" % G.sign_tier(); var d: Dictionary = DB.fatlas[k + "_0"]; var fd: Dictionary = DB.batlas[front_id()]
 	shop_sign.texture = DB.fixture_tex(k, 0)
 	if DB.batlas.has("storefront_" + k): d = DB.batlas["storefront_" + k]; shop_sign.texture = DB.building_tex("storefront_" + k)      # 0.92.0: the sign drawn for the street
-	shop_sign.position = facade.position; shop_sign.offset = Vector2(int(fd.w) / 2 - int(d.w) - 4, -int(fd.h) * 0.4 - int(d.h) * 0.5)
+	shop_sign.position = facade.position; shop_sign.offset = Vector2(int(fd.w) / 2 - int(d.w) - 4, -46 - int(d.h))
 	for l in shop_sign.get_children(): l.queue_free()
 	if G.sign_tier() >= 3: Lighting.spot(shop_sign, "lamp", shop_sign.offset + Vector2(int(d.w) / 2.0, 6), 0.5)      # 0.92.0: the lantern sign is lit at night
 
@@ -382,14 +382,14 @@ func dress_front() -> void:
 	if G.front_has("banner"):
 		put.call("storefront_banner", facade.position + Vector2(-fw / 2.0 - 5.0, 3), Vector2(-7, -40)); var rb: Sprite2D = put.call("storefront_banner", facade.position + Vector2(fw / 2.0 + 5.0, 3), Vector2(-7, -40)); rb.flip_h = true
 	if G.front_has("lights"):
-		var ls: Sprite2D = put.call("storefront_lights", wall, Vector2(-fw / 2.0 + 6.0, -float(int(fd.h)) * 0.5 - 6.0)); ls.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED; ls.region_enabled = true; ls.region_rect = Rect2(0, 0, fw - 12.0, 12)
+		var ls: Sprite2D = put.call("storefront_lights", wall, Vector2(-fw / 2.0 + 6.0, -54.0)); ls.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED; ls.region_enabled = true; ls.region_rect = Rect2(0, 0, fw - 12.0, 12)
 		var lt := ls.create_tween().set_loops(); lt.tween_callback(func(): ls.region_rect.position.y = 12.0 - ls.region_rect.position.y).set_delay(0.6)
 	if G.front_has("awning"):
-		var aw: Sprite2D = put.call("storefront_awning", wall, Vector2(door.x - facade.position.x - 26.0, door.y - facade.position.y - 42.0))
+		var aw: Sprite2D = put.call("storefront_awning", wall, Vector2(door.x - facade.position.x - 26.0, door.y - facade.position.y - 58.0))
 		var shift := float(Decor.FRONT_AWNING.get(Decor.facade("awning"), Decor.FRONT_AWNING.red)[1])
 		if shift > 0.0: aw.material = hue_mat(shift)                   # 0.93.0: the stripes in the colour picked on the Decorate screen
-	if G.front_has("led"): put.call("storefront_led", wall, Vector2(door.x - facade.position.x - 15.0, door.y - facade.position.y - 58.0), 2)
-	if G.front_has("board"): put.call("storefront_board", door + Vector2(-22, 9), Vector2(-8, -22))
+	if G.front_has("led"): put.call("storefront_led", wall, Vector2(door.x - facade.position.x - 15.0, door.y - facade.position.y - 76.0), 2)
+	if G.front_has("board"): put.call("storefront_board", door + Vector2(-34, 9), Vector2(-8, -22))
 
 var lot_nodes := {}         # property id -> {n: its building on Mill Row, look, door, l2: the second line of its name plate, thing}
 func lot_look(id: String) -> String:
@@ -445,7 +445,7 @@ var carried := {}           # the crate the owner has in their arms
 var carry_bit: Sprite2D
 var porter: Sprite2D        # whoever is on Deliveries, seen from the street as they carry the crates in
 var porter_ph := 0.0
-func crate_spot() -> Vector2: return world.shop_door() + Vector2(26, 9)
+func crate_spot() -> Vector2: return world.shop_door() + Vector2(36, 9)
 func _crate_sprite() -> Sprite2D:
 	var sp := Sprite2D.new(); sp.texture = DB.prop_tex("crate"); sp.centered = false; sp.offset = Vector2(-8, -15); return sp
 func _crates_tick(dt := 0.0) -> void:
@@ -536,7 +536,7 @@ func _front() -> void:
 		if glow != null: glow.retex(facade, front_now)
 		ShopFront.dress_facade(facade, int(d.w))                        # 0.90.0: the shop window seen from inside, seen from the square
 	var c: Vector2i = world.centers["city"]; var half := maxi(3, int(d.w) / 32)
-	_solid(Rect2i(c.x - half, c.y - 8, half * 2, 3), true)             # a wider front stands on more of the street: nobody walks through its corners
+	_solid(Rect2i(c.x - half, c.y - 11, half * 2, 6), true)             # a wider front stands on more of the street: nobody walks through its corners
 	for th in things:
 		if th.has("shop"): th.text = "Enter %s" % G.state.town_name
 	hang_sign(); dress_front()

@@ -82,7 +82,7 @@ oval('water', -22, 32.6, 6.4, 4.0, '', 18, 9)
 for (x, y, w, h) in ((47, 17, 9, 2), (48, 25, 11, 2), (53, 33, 8, 2)): area('bridge', [[x, y], [x + w, y], [x + w, y + h], [x, y + h]])      # three jetties
 
 # ---------------------------------------------------------------- the shops
-sites = {'guild': ['city2_guild', -20, -10], 'exchange': ['city2_exchange', 8, -11], 'tavern': ['city2_tavern', -32, -3], 'bakery': ['city2_bakery', -26, 7],
+sites = {'guild': ['city2_guild', -20, -10], 'exchange': ['city2_exchange', 10, -11], 'tavern': ['city2_tavern', -32, -3], 'bakery': ['city2_bakery', -26, 7],
     'smith': ['city2_smith', 20, -4], 'apoth': ['city2_apoth', 19, 6], 'outfit': ['city2_outfit', 27, 7], 'market': ['npc_stall2_market', -14, 4], 'stable': ['npc_stall2_stable', 9, 5],
     'rival': ['city2_rival', -14, 13], 'arena': ['city2_arena', 38, -8]}
 lots = {'tannery': [-35, 21], 'shed': [-28, 21], 'barn': [-22, 20], 'store': [14, 19], 'yard': [22, 21], 'works': [29, 21]}
@@ -110,7 +110,7 @@ for (s, x, y) in ((8, -38, 32), (2, -11, 33), (3, 4, 31), (11, -17, 42), (5, -4,
 # ---------------------------------------------------------------- what grows, and what was left lying about
 # the square
 put('fountain_square', -3, 1, 6, 2)
-for (p, x, y) in (('bench', -8, 2), ('bench', 6, 2), ('bench', 0, 9), ('lamp', -17, -4), ('lamp', 16, -4), ('lamp', -7, -5), ('lamp', 6, -5), ('lamp', -11, 9), ('lamp', 6, 10), ('banner_meadow', -9, -6), ('banner_coast', 7, -7), ('hero_statue', -14, -3),
+for (p, x, y) in (('bench', -8, 2), ('bench', 6, 2), ('bench', 0, 9), ('lamp', -17, -4), ('lamp', 16, -4), ('lamp', -7, -5), ('lamp', 6, -5), ('lamp', -11, 9), ('lamp', 6, 10), ('banner_meadow', -11, -5), ('banner_coast', 11, -5), ('hero_statue', -14, -3),
     ('flowerbed', -6, 9), ('flowerbed', 2, 9), ('planter', 14, 4), ('planter', 14, 6)): put(p, x, y)
 # the dock yard
 for (p, x, y) in (('lamp', 26, -9), ('crate', 25, -7), ('crate', 26, -6), ('crates2', 17, -12), ('barrel', 15, -12)): put(p, x, y)
@@ -204,7 +204,7 @@ def main():
                 if not street_ok and k in ('cobble', 'path', 'bridge'): bad.append('%s stands in a lane at %d,%d' % (what, xx, yy))
                 if (xx, yy) in taken: bad.append('%s stands on %s at %d,%d' % (what, taken[(xx, yy)], xx, yy))
                 taken[(xx, yy)] = what
-    claim('your shop', -6, -13, 12, 8, True); claim('blimp', 18, -11, 6, 5, True)
+    claim('your shop', -10, -11, 20, 6, True); claim('blimp', 18, -11, 6, 5, True)
     for k, s in sites.items(): b = B[s[0]]; claim(k, s[1], s[2], b['tw'], b['th'], k in ('market', 'stable', 'guild', 'exchange'))
     for k, s in lots.items(): claim(k, s[0], s[1], 4, 2)
     claim('grand hall', *hall)

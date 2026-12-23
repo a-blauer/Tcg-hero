@@ -1153,6 +1153,7 @@ func _ready() -> void:
 	if only_has("gate200"): await _gate200(); return
 	if only_has("sky200"): await _sky200(); return
 	if only_has("run200"): await _run200(); return
+	if only_has("size200"): await _shopsize200(); return
 	if only_has("size190"): await _size190(); return                 # 1.9.0: the interface larger than normal
 	if only_has("names190"):                                         # 1.9.0: names on the town's map and in the stock
 		var hud_n = main.hud; var wn = hud_n.world; hud_n.close_window(false); var kn := 0
@@ -7068,3 +7069,15 @@ func _run200() -> void:
 		Input.action_release("dash"); Input.action_release("move_" + d); await wait(0.2)
 	p.auto_aim = Vector2.ZERO; hud.open_shop("stable"); await wait(0.5); await shot("run_shop"); hud.close_window(false)
 	w.leave(); w.arrive("city"); var site: Array = CityPlan.SITES["stable"]; p.position = (Vector2(w.centers["city"]) + Vector2(float(site[1]) + 1.5, float(site[2]) + 3.2)) * DB.TILE; w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(0.6); await shot("run_stall")
+
+
+func _shopsize200() -> void:
+	## Your shop from the street and from inside, at its sizes: --levels=1,3,6
+	var hud = main.hud; var w = hud.world; hud.close_window(false); var p: Player = w.player; p.iframes = 99999.0; G.state.time = DB.DAY_LEN * 1.45; var lvs := ["1", "2", "3", "4", "5", "6"]
+	for a in OS.get_cmdline_user_args(): if a.begins_with("--levels="): lvs = Array(a.substr(9).split(","))
+	for lv in lvs:
+		G.state.hall_level = int(lv); if w.in_shop(): w.leave(); await wait(0.8)
+		if w.isle_at(p.position) != "city": w.arrive("city"); await wait(0.6)
+		w.town.refresh_facade(); p.position = w.shop_door() + Vector2(0, 6); w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(1.0); hud.root.visible = false; await shot("ss_street_%s" % lv); hud.root.visible = true
+		w.enter_shop(); await wait(2.0); var r: Rect2i = w.shop_rect(); p.position = Vector2((r.position.x + r.size.x / 2) * 16.0, (r.end.y - 2) * 16.0); w._limits(); w.cam.reset_smoothing(); await wait(0.6); await shot("ss_in_%s" % lv)
+		p.position = Vector2((r.position.x + 2) * 16.0, (r.end.y - 4) * 16.0); w.cam.zoom = Vector2(0.67, 0.67); w._limits(); w.cam.reset_smoothing(); await wait(0.6); await shot("ss_wide_%s" % lv); w.cam.zoom = Vector2.ONE; w._limits()

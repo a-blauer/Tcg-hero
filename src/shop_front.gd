@@ -87,12 +87,12 @@ func rebuild() -> void:
 	# its lamps and banners along the top, the fountain in the middle, a bench either side of it.
 	var dc := float(g.dc); var y1 := float(g.y1)
 	for side in [-1, 1]:
-		var id: String = String(CityPlan.SITES["guild" if side < 0 else "exchange"][0])
+		var id: String = "next_guild" if side < 0 else "next_exchange"      # 1.10.0: as big beside the shop as the shop is inside
 		if DB.batlas.has(id):
 			var d: Dictionary = DB.batlas[id]; var edge: float = (float(g.x0) - 3.0 * T) if side < 0 else (float(g.x1) + 3.0 * T)
 			_put(DB.building_tex(id), Vector2(edge + side * int(d.w) / 2.0, y1 + 4.0), 1.0, true)
 			for k in 2:                                                # the clipped bushes at each one's door, and a tree on the green beyond
-				if DB.props.has("planter"): _put(DB.prop_tex("planter"), Vector2(edge + side * (int(d.w) / 2.0 + (k * 2 - 1) * 26.0), y1 + 12.0))
+				if DB.props.has("planter"): _put(DB.prop_tex("planter"), Vector2(edge + side * (int(d.w) / 2.0 + (k * 2 - 1) * (38.0 if side < 0 else 76.0)), y1 + 12.0))
 			var tid: String = "tree_oak0" if side < 0 else "tree_maple0"
 			if DB.props.has(tid): _put(DB.prop_tex(tid), Vector2(edge + side * (int(d.w) + 2.5 * T), y1 - 2.0 * T)); _put(DB.prop_tex(tid), Vector2(edge + side * (int(d.w) * 0.5), top - 1.0 * T))
 	var hx := float(g.x0) - 12.0 * T; var hk := 0                       # the houses of North Lane, fronts to us
@@ -345,36 +345,42 @@ class FacadeFront extends Node2D:
 	const CARDS := [Color("b8443c"), Color("4066b2"), Color("e6b832"), Color("4e8a4c"), Color("7a4c9c")]
 	func _draw() -> void:
 		_colours()
-		var x0 := -w / 2.0 + 6.0; var x1 := w / 2.0 - 6.0; var da := -9.0; var db := 11.0; var top := -21.0
-		for run in [[x0, da], [db, x1]]:
+		# 1.10.0: at the size of the people who walk in: a ground floor forty rows high, the doorway thirty wide
+		var x0 := -w / 2.0 + 12.0; var x1 := w / 2.0 - 12.0; var da := -15.0; var db := 15.0; var top := -38.0
+		for run in [[x0, da - 5.0], [db + 5.0, x1]]:
 			var a: float = run[0]; var b: float = run[1]; var ww := b - a
-			draw_rect(Rect2(a - 1, top - 1, ww + 2, 23), INK)
-			draw_rect(Rect2(a, top, ww, 3), OAK); draw_rect(Rect2(a, top, ww, 1), OAK_LIT)                          # the head of the frame
-			if night: draw_rect(Rect2(a, top + 3, ww, 4), LIT_A); draw_rect(Rect2(a, top + 7, ww, 5), LIT_B)
-			else: draw_rect(Rect2(a, top + 3, ww, 4), SKY_A); draw_rect(Rect2(a, top + 7, ww, 5), SKY_B)
-			var n := maxi(1, int(round(ww / 22.0))); var pw := ww / n
-			for i in n:                                                    # each pane: a shelf of cards and boxes behind it, a glint on the glass
+			draw_rect(Rect2(a - 1, top - 1, ww + 2, 39), INK)
+			draw_rect(Rect2(a, top, ww, 4), OAK); draw_rect(Rect2(a, top, ww, 1), OAK_LIT)                          # the head of the frame
+			if night: draw_rect(Rect2(a, top + 4, ww, 8), LIT_A); draw_rect(Rect2(a, top + 12, ww, 14), LIT_B)
+			else: draw_rect(Rect2(a, top + 4, ww, 7), SKY_A); draw_rect(Rect2(a, top + 11, ww, 15), SKY_B)
+			var n := maxi(1, int(round(ww / 26.0))); var pw := ww / n
+			for i in n:                                                    # each pane: two shelves of cards and boxes behind it, a glint on the glass
 				var px := a + i * pw
-				for k in 4:
-					var bc: Color = CARDS[(k + i) % CARDS.size()]
-					draw_rect(Rect2(px + 3 + k * 4, top + 8 + (k % 2), 3, 4 - (k % 2)), bc)
-				draw_rect(Rect2(px + 2, top + 12, pw - 4, 1), OAK_DARK)
+				draw_rect(Rect2(px + 3, top + 15, pw - 6, 1), OAK_DARK); draw_rect(Rect2(px + 3, top + 25, pw - 6, 1), OAK_DARK)
+				for k in int((pw - 8.0) / 5.0):                             # cards stood along the upper shelf, faces out
+					var bc: Color = CARDS[(k * 2 + i) % CARDS.size()]; draw_rect(Rect2(px + 4 + k * 5, top + 9, 4, 6), Color("e9ddc3")); draw_rect(Rect2(px + 5 + k * 5, top + 10, 2, 3), bc)
+				for k in int((pw - 8.0) / 9.0):                             # boxes of packs along the lower
+					var bc2: Color = CARDS[(k + i * 3 + 1) % CARDS.size()]; var bh := 6 + (k + i) % 2 * 2; draw_rect(Rect2(px + 4 + k * 9, top + 25 - bh, 7, bh), bc2); draw_rect(Rect2(px + 4 + k * 9, top + 25 - bh, 7, 1), bc2.lightened(0.35)); draw_rect(Rect2(px + 6 + k * 9, top + 27 - bh, 3, 2), Color("f0d58a"))
 				if not night:
-					for j in 3: draw_rect(Rect2(px + pw - 8 + j, top + 6 - j, 2, 1), GLINT)
-				if i > 0: draw_rect(Rect2(px - 1, top, 2, 13), OAK); draw_rect(Rect2(px - 1, top, 1, 13), OAK_LIT)
-			draw_rect(Rect2(a, top + 13, ww, 2), OAK); draw_rect(Rect2(a, top + 13, ww, 1), OAK_LIT)            # the sill
-			draw_rect(Rect2(a, top + 15, ww, 4), PANEL); draw_rect(Rect2(a, top + 15, ww, 1), PANEL_LIT)        # the painted panel
-			draw_rect(Rect2(a, top + 19, ww, 2), STONE); draw_rect(Rect2(a, top + 19, ww, 1), STONE_LIT)        # the stone footing
-		_draw_wins([[x0, da], [db, x1]], top)
-		# the doorway, open: the shop's floor inside (lit at night), the doors folded back, a stone step
-		draw_rect(Rect2(da - 1, top - 3, db - da + 2, 24), INK)
-		var fl: Color = FLOOR_LIT if night else FLOOR; var fl_dark: Color = Color("a87a4c") if night else Color("693e1f")
-		draw_rect(Rect2(da, top - 2, db - da, 20), fl); draw_rect(Rect2(da, top - 2, db - da, 5), fl_dark)
-		for k in range(5, 18, 3): draw_rect(Rect2(da, top - 2 + k, db - da, 1), fl_dark)                 # the floorboards inside
-		draw_rect(Rect2(da + 4, top + 12, db - da - 8, 6), Color("b8443c")); draw_rect(Rect2(da + 4, top + 12, db - da - 8, 1), Color("cc6851"))      # the red mat
-		draw_rect(Rect2(da, top + 18, db - da, 3), STONE); draw_rect(Rect2(da, top + 18, db - da, 1), STONE_LIT)
-		for lx in [da - 3.0, db]: draw_rect(Rect2(lx, top - 1, 3, 20), INK); draw_rect(Rect2(lx + 1, top, 1, 18), OAK_LIT)
-		draw_rect(Rect2(da - 2, top - 5, db - da + 4, 3), OAK); draw_rect(Rect2(da - 2, top - 5, db - da + 4, 1), OAK_LIT)      # the lintel
+					for j in 5: draw_rect(Rect2(px + pw - 12 + j, top + 10 - j, 3, 1), Color(GLINT, 0.8))
+				if i > 0: draw_rect(Rect2(px - 1, top, 3, 26), OAK); draw_rect(Rect2(px - 1, top, 1, 26), OAK_LIT)
+			draw_rect(Rect2(a - 1, top + 26, ww + 2, 3), OAK); draw_rect(Rect2(a - 1, top + 26, ww + 2, 1), OAK_LIT)    # the sill
+			draw_rect(Rect2(a, top + 29, ww, 6), PANEL); draw_rect(Rect2(a, top + 29, ww, 1), PANEL_LIT)
+			for i in n: draw_rect(Rect2(a + i * pw + 3, top + 31, pw - 6, 3), PANEL.darkened(0.22)); draw_rect(Rect2(a + i * pw + 3, top + 33, pw - 6, 1), PANEL_LIT)      # the painted panels
+			draw_rect(Rect2(a, top + 35, ww, 3), STONE); draw_rect(Rect2(a, top + 35, ww, 1), STONE_LIT)        # the stone footing
+		_draw_wins([[x0, da - 5.0], [db + 5.0, x1]], top)
+		# the doorway, open: the shop inside, lit at night; its counter at the back; the doors folded back; a stone step
+		draw_rect(Rect2(da - 5, top - 1, db - da + 10, 39), INK)
+		var fl: Color = FLOOR_LIT if night else FLOOR; var fl_dark: Color = Color("a87a4c") if night else Color("693e1f"); var back: Color = Color("c98a58") if night else Color("5a3826")
+		draw_rect(Rect2(da, top + 2, db - da, 33), fl); draw_rect(Rect2(da, top + 2, db - da, 13), back); draw_rect(Rect2(da, top + 14, db - da, 1), fl_dark)
+		for k in 4: draw_rect(Rect2(da + 3 + k * 7, top + 4, 4, 6), Color("e9ddc3")); draw_rect(Rect2(da + 4 + k * 7, top + 5, 2, 4), CARDS[k])      # frames on the wall behind
+		draw_rect(Rect2(da + 7, top + 12, 16, 6), OAK_DARK); draw_rect(Rect2(da + 7, top + 12, 16, 2), OAK_LIT)
+		for k in range(20, 34, 4): draw_rect(Rect2(da, top + k, db - da, 1), fl_dark)                    # the floorboards inside
+		draw_rect(Rect2(da + 7, top + 23, db - da - 14, 11), Color("b8443c")); draw_rect(Rect2(da + 7, top + 23, db - da - 14, 1), Color("cc6851")); draw_rect(Rect2(da + 8, top + 25, 1, 8), Color("e6b832")); draw_rect(Rect2(db - 9, top + 25, 1, 8), Color("e6b832"))
+		for lx in [[da - 4.0, 1.0], [db, -1.0]]:                         # the two leaves, folded back against the frame, glass in their tops
+			draw_rect(Rect2(lx[0], top + 1, 4, 34), PANEL); draw_rect(Rect2(lx[0] + (0 if lx[1] > 0 else 3), top + 1, 1, 34), PANEL_LIT); draw_rect(Rect2(lx[0] + 1, top + 4, 2, 13), LIT_A if night else SKY_A); draw_rect(Rect2(lx[0] + (3 if lx[1] > 0 else 0), top + 20, 1, 3), Color("e6b832"))
+		draw_rect(Rect2(da - 6, top - 3, db - da + 12, 4), OAK); draw_rect(Rect2(da - 6, top - 3, db - da + 12, 1), OAK_LIT)      # the lintel
+		draw_rect(Rect2(da - 6, top + 35, db - da + 12, 4), INK); draw_rect(Rect2(da - 5, top + 35, db - da + 10, 3), STONE); draw_rect(Rect2(da - 5, top + 35, db - da + 10, 1), STONE_LIT)
 	func _draw_wins(runs: Array, top: float) -> void:
 		## 0.93.0: what you set in the front windows, small, in the same places along the glass: the street sees your displays from the square too.
 		var tw = Decor.world_ref.town if Decor.world_ref != null and is_instance_valid(Decor.world_ref) else null
@@ -388,10 +394,10 @@ class FacadeFront extends Node2D:
 			var side := 0 if float(ps[i][1]) <= float(g.da) else 1; var ia: float = inner[side][0]; var il: float = maxf(1.0, float(inner[side][1]) - ia)
 			var a: float = runs[side][0]; var ww: float = float(runs[side][1]) - a
 			var fa := (float(ps[i][0]) - ia) / il; var fb := (float(ps[i][1]) - ia) / il
-			var r := Rect2(roundf(a + fa * ww) + 1.0, top + 3.0, maxf(3.0, roundf((fb - fa) * ww) - 2.0), 9.0)
+			var r := Rect2(roundf(a + fa * ww) + 1.0, top + 5.0, maxf(3.0, roundf((fb - fa) * ww) - 2.0), 20.0)
 			if Decor.slot(String(it[1])) == "box":                       # a box of flowers under the sill
-				var bx := Rect2(r.position.x, top + 14.0, r.size.x, 3.0); draw_rect(bx.grow(1), INK); draw_rect(bx, OAK_LIT)
-				for k in int(r.size.x / 3.0): draw_rect(Rect2(r.position.x + 1 + k * 3, top + 12.0 + (k % 2), 2, 2), [Color("c8423c"), Color("e6b832"), Color("4e8a4c")][k % 3])
+				var bx := Rect2(r.position.x, top + 26.0, r.size.x, 4.0); draw_rect(bx.grow(1), INK); draw_rect(bx, OAK_LIT)
+				for k in int(r.size.x / 3.0): draw_rect(Rect2(r.position.x + 1 + k * 3, top + 24.0 + (k % 2), 2, 2), [Color("c8423c"), Color("e6b832"), Color("4e8a4c")][k % 3])
 				continue
 			var tex: Texture2D = DB.fixture_tex(String(it[1]), 0, 1)
 			if tex == null: continue
