@@ -234,7 +234,7 @@ func _build_city() -> void:
 		var at := randi() % pts.size(); s.position = pts[at]; world.ents.add_child(s); far_folk.append({"n": s, "pts": pts, "i": at, "to_b": randf() < 0.5, "t": randf() * 4.0, "speed": randf_range(22.0, 34.0)})
 	facade = _dress(front_id(), c + Vector2i(-3, -8), true); _front()
 	things.append({"pos": world.shop_door() + Vector2(0, -6), "r": 26.0, "text": "Enter %s" % G.state.town_name, "cb": world.enter_shop, "shop": true})
-	haunts.append({"pos": world.shop_door() + Vector2(14, 12), "face": "up", "home": false})
+	for k in [-62.0, -40.0, 42.0, 60.0]: haunts.append({"pos": world.shop_door() + Vector2(k, 2), "face": "up", "home": false, "kind": "window"})      # looking in at your windows
 	for i in 32:
 		var s := Sprite2D.new(); s.texture = DB.t("actors/villager_" + DB.TOWNSFOLK[i % DB.TOWNSFOLK.size()]); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -17)
 		var child: bool = i >= 28; if child: s.texture = DB.t(Looks.child(i))      # 0.92.0: children are drawn as children
@@ -271,8 +271,17 @@ func _prop(id: String, tl: Vector2i, tw: int, th: int, solid := true) -> Sprite2
 	if solid: _solid(Rect2i(tl.x, tl.y, tw, th), true)
 	if id == "lamp": Lighting.spot(world.light_root, "street_lamp", ps.position + Vector2(0, -2))      # 0.92.0: a street lamp: a small bright pool round its foot, its glow at its head (round 2), the street between lamps stays blue
 	for l in m.get("lamps", []): Lighting.spot(world.light_root, "lamp", ps.position + Vector2(float(l[0]), float(l[1])), 0.8)      # 0.92.0: lamps drawn as part of a prop (the big fountain's)
-	if id in ["fountain", "fountain_square", "bench", "well"] and CityPlan.WALK.grow(-2).has_point(tl - world.centers["city"]): haunts.append({"pos": ps.position + Vector2(randf_range(-10, 10), 9), "face": "front", "home": false})
+	if id in ["fountain", "fountain_square", "bench", "well"] and CityPlan.WALK.grow(-2).has_point(tl - world.centers["city"]): _place_to_be(id, ps)
 	return ps
+
+func _place_to_be(id: String, ps: Sprite2D) -> void:
+	## Where people spend a while: two seats to a bench, a place to stand before the well, four round the fountain.
+	if id == "bench":
+		for k in 2: haunts.append({"pos": ps.position + Vector2(-8 + 16 * k, 9), "face": "front", "home": false, "kind": "bench", "seat": ps.position + Vector2(-7 + 14 * k, 1)})
+	elif id == "well": haunts.append({"pos": ps.position + Vector2(-4, 9), "face": "up", "home": false, "kind": "fountain"})
+	else:
+		var hw := float(DB.props[id].w) / 2.0
+		for q in [[-hw * 0.5, 10, "up"], [hw * 0.5, 10, "up"], [-hw - 9, -4, "side"], [hw + 9, -4, "side"]]: haunts.append({"pos": ps.position + Vector2(q[0], q[1]), "face": q[2], "home": false, "kind": "fountain", "door": ps.position})
 
 ## 0.92.0: what stands outside each shop (nothing round the two stalls on the square itself: nine tenths of it stays open floor)
 const CLUTTER := {"bakery": ["sacks", "chalkboard"], "tavern": ["cart", "barrel"], "smith": ["crates2", "barrel"], "apoth": ["pots", "planter"],
@@ -353,7 +362,11 @@ func _open_shop(id: String, s: Sprite2D, d: Dictionary, door: Vector2, stall: bo
 	world.ents.add_child(plate); plate.reset_size(); plate.position = Vector2(s.position.x - plate.size.x / 2.0, s.position.y - float(d.h) - plate.size.y - 2.0)
 	signs.append({"n": plate, "door": door, "id": id})
 	things.append({"pos": door + (Vector2(18, 0) if stall else Vector2(4, 2)), "r": 30.0, "text": ("%s  (%s)" if stall else "Enter %s  (%s)") % [String(sh.name), String(sh.what).to_lower()], "cb": world.hud.open_shop.bind(id) if stall else world.enter_house.bind(id, door), "town_shop": id})      # a stall trades over its counter in the open; a shop you walk into
-	haunts.append({"pos": door + Vector2(-12, 8), "face": "side" if stall else "up", "home": false}); haunts.append({"pos": door + Vector2(-2, 14), "face": "side" if stall else "up", "home": false})
+	if stall:                                                         # at the counter of a stall, to either side
+		for k2 in 2: haunts.append({"pos": door + Vector2(-14 + k2 * 20, 9), "face": "up", "home": false, "kind": "stall"})
+	else:                                                             # in at the door, and two places to look in at the window
+		haunts.append({"pos": door + Vector2(0, 2), "face": "side" if side != "" else "up", "home": false, "kind": "shop", "door": door + Vector2(-8 if side == "r" else (8 if side == "l" else 0), 0)})
+		if side == "": for k2 in 2: haunts.append({"pos": door + Vector2(-26 - k2 * 16, 5), "face": "up", "home": false, "kind": "window"})
 
 var shop_sign: Sprite2D
 func hang_sign() -> void:
@@ -586,7 +599,7 @@ func _gossip(i: int) -> void: G.toast.emit(gossip_line(i, world.player.position)
 
 func gossip_line(i: int, from: Vector2) -> String:
 	## A word with someone on the square: they stop, turn to whoever spoke, and say their piece. Half of it is worth knowing.
-	var f: Dictionary = walkers[i]; f.wait = 3.0; f.goal = f.n.position; f.face = "side"; f.n.flip_h = from.x < f.n.position.x
+	var f: Dictionary = walkers[i]; if life != null: life.talked_to(f, from)
 	var want: Array = G.town(String(G.state.start_biome)).wanted; var lines := [
 		"The Exchange is paying extra for %s cards today." % (String(DB.species[want[0]].name) if not want.is_empty() else "rare"),
 		"Bram at Hammer & Tongs says a honed blade is worth two new ones.",
@@ -607,6 +620,7 @@ func _customer_want() -> String:
 	return ""
 
 
+var life: TownLife = null
 func _walker_tick(dt: float) -> void:
 	## The life of the square. By day everyone is on an errand: to a shop door, a bench, the fountain. At dusk most go home and
 	## shut the door behind them; a few night owls stay out under the lamps. Playing together it is the host's game that moves
@@ -617,34 +631,8 @@ func _walker_tick(dt: float) -> void:
 	for k in keepers:
 		k.t += dt; k.n.visible = not night or eyes.any(func(e): return k.n.position.distance_to(e) < 400.0)
 		var ip: Array = Ambient.idle_pose(k.t, k.n.get_instance_id(), 1); k.n.frame = ip[0]; k.n.flip_h = int(ip[1]) == 1      # 0.92.0 (ambient): looks about now and then, shifts their weight
-	for f in walkers:
-		var s: Sprite2D = f.n; f.t += dt; var to: Vector2 = f.goal - s.position
-		if f.get("indoors", false):
-			if not night: f.indoors = false; s.visible = true; f.wait = randf_range(0.0, 8.0)
-			continue
-		if to.length() < 3.0:
-			var fr := String(f.face); s.frame = (34 if fr == "up" else (17 if fr == "front" else 0)) + int(f.t * 2.0) % 2; f.wait -= dt
-			if fr != "side" and not f.bub.visible:                       # 0.92.0 (ambient): standing about, they look round now and then and shift their weight
-				var ip: Array = Ambient.idle_pose(f.t, s.get_instance_id(), 2 if fr == "up" else 1); s.frame = ip[0]
-				if int(ip[1]) >= 0: s.flip_h = int(ip[1]) == 1
-			if night and not f.night and f.get("going_home", false): f.indoors = true; f.going_home = false; s.visible = false; f.bub.visible = false; continue
-			if f.wait <= 0.0:
-				f.bub.visible = false
-				var pool: Array = haunts.filter(func(h): return h.home) if (night and not f.night) else haunts.filter(func(h): return not h.home)
-				var h: Dictionary = pool[randi() % pool.size()]; f.goal = h.pos + Vector2(randf_range(-7, 7), randf_range(0, 6)); f.face = h.face; f.going_home = night and not f.night
-				f.wait = randf_range(0.4, 1.6) if f.child else randf_range(2.5, 8.0)
-			elif not f.bub.visible and not f.child and f.wait > 2.0 and randf() < dt * 0.25:      # now and then someone has something to say to whoever is beside them
-				for o in walkers:
-					if o != f and not o.get("indoors", false) and o.n.position.distance_to(s.position) < 26.0:
-						f.bub.text = ["...", "Ha!", "Hm.", "Oh?", "No!", "Deal."][randi() % 6]; f.bub.visible = true; s.flip_h = o.n.position.x < s.position.x; f.face = "side"; break
-		else:
-			f.bub.visible = false
-			var before: Vector2 = s.position; s.position = world.slide(s.position, to.normalized() * float(f.speed) * dt, 4.0)
-			s.frame = 2 + int(f.t * (12.0 if f.child else 8.0)) % 6 + _facing(f, s, to)
-			if s.position.distance_to(before) < 0.1:
-				f.stuck = float(f.get("stuck", 0.0)) + dt
-				if f.stuck > 0.6: f.stuck = 0.0; f.goal = s.position; f.wait = 0.2      # walked into something: think again
-			else: f.stuck = 0.0
+	if life == null: life = TownLife.new(self); life.ready()
+	life.tick(dt)                                                               # 1.10.0: what everyone out in the town is doing (TownLife)
 	for f in far_folk:                                                          # up their street and back again
 		var s: Sprite2D = f.n; f.t += dt; var goal: Vector2 = f.pts[f.i]; var to2: Vector2 = goal - s.position
 		if to2.length() < 4.0:
@@ -1114,6 +1102,7 @@ func _npc_building(id: String, t: Vector2i) -> void:
 	if d.has("glass") and glow != null: glow.add(s, id, true)
 
 func _solid(r: Rect2i, on: bool) -> void:
+	if life != null: life.stale = true                                 # the town's streets have changed
 	for y in range(r.position.y, r.end.y):
 		for x in range(r.position.x, r.end.x):
 			world._need(x, y); var i := y * World.N + x

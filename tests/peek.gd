@@ -1156,6 +1156,7 @@ func _ready() -> void:
 	if only_has("size200"): await _shopsize200(); return
 	if only_has("float200"): await _float200(); return
 	if only_has("calm200"): await _calm200(); return
+	if only_has("town200"): await _town200(); return
 	if only_has("size190"): await _size190(); return                 # 1.9.0: the interface larger than normal
 	if only_has("names190"):                                         # 1.9.0: names on the town's map and in the stock
 		var hud_n = main.hud; var wn = hud_n.world; hud_n.close_window(false); var kn := 0
@@ -7129,3 +7130,29 @@ func _calm200() -> void:
 	for q in [["circle", Vector2(-20, 0), 40.0], ["circle", Vector2(25, 18), 34.0], ["circle", Vector2(10, -34), 28.0]]: c2.extra.append({"kind": "circle", "pos": at + q[1], "r": q[2], "t": 0.45, "dur": 1.0})
 	c2.extra.append({"kind": "line", "pos": at + Vector2(60, 0), "dir": Vector2(-1, 0.15).normalized(), "len": 130.0, "w": 9.0, "t": 0.7, "dur": 1.0}); await wait(0.1); await shot("calm_join")
 	c2.extra[1].t = 0.95; await wait(0.1); await shot("calm_join_now")
+
+func _town200() -> void:
+	## A day in the town, run fast: does anyone push against a wall or stand at a door? And pictures of what they get up to.
+	var hud = main.hud; var w = hud.world; hud.close_window(false); var p: Player = w.player; p.iframes = 99999.0; G.state.time = DB.DAY_LEN * (1.0 + 9.0 / 24.0)
+	if w.in_shop(): w.leave(); await wait(0.8)
+	if w.isle_at(p.position) != "city": w.arrive("city"); await wait(0.6)
+	var c: Vector2 = Vector2(w.centers["city"]) * 16.0; p.position = c + Vector2(20, 96); w._limits(); w.cam.reset_smoothing(); hud.root.visible = false; await wait(0.5)
+	var where := {}; var push := {}; var worst := 0.0; var worst_at := ""; var did := {}; var going := 0.0; var still := 0.0; var gave := 0; var last := {}; var sec := 0.0; var cost := 0
+	for f in 7200:
+		var dt := 0.05; var t0 := Time.get_ticks_usec(); w.town.life.tick(dt); cost += Time.get_ticks_usec() - t0; sec += dt; G.state.time += dt
+		for i in w.town.walkers.size():
+			var k: Dictionary = w.town.walkers[i]; var key := String(k.mode) + (":" + String(k.spot.kind) if k.has("spot") else ""); did[key] = int(did.get(key, 0)) + 1
+			if int(k.get("jams", 0)) >= 3: gave += 1; k["jams"] = 0
+			if String(k.mode) == "go":
+				going += dt
+				if last.has(i) and k.n.position.distance_to(last[i]) < 0.15: still += dt; push[i] = float(push.get(i, 0.0)) + dt
+				else: push[i] = 0.0
+				if float(push.get(i, 0.0)) > 0.3 and float(push[i]) < 0.36: var kk := "%s %s -> %s" % [String(k.spot.kind), str(((k.n.position - c) / 16.0).snapped(Vector2(0.1, 0.1))), str(((k.path[0] - c) / 16.0).snapped(Vector2(0.1, 0.1))) if k.path.size() > 0 else "-"]; where[kk] = int(where.get(kk, 0)) + 1
+				if float(push.get(i, 0.0)) > worst: worst = push[i]; worst_at = "%s to %s at %s" % [k.name, String(k.spot.kind), str(((k.n.position - c) / 16.0).round())]
+			else: push[i] = 0.0
+			last[i] = k.n.position
+		if f % 720 == 719: await shot("town_%02d" % (f / 720))
+		if f % 900 == 450: for b in w.town.walkers: if b.get("sat", false): p.position = b.n.position + Vector2(40, 30); w._limits(); w.cam.reset_smoothing(); await wait(0.2); await shot("sat_%02d" % (f / 900)); p.position = c + Vector2(20, 96); w._limits(); w.cam.reset_smoothing(); break
+		if f % 20 == 0: await get_tree().process_frame
+	print("HARV town: walked %.0f s, held up %.1f s, longest %.2f s (%s), gave up %d times, %.0f us a frame; " % [going, still, worst, worst_at, gave, float(cost) / 7200.0], did)
+	var wk := where.keys(); wk.sort_custom(func(a, b): return where[a] > where[b]); for q in wk.slice(0, 24): print("HARV jam ", where[q], " ", q)

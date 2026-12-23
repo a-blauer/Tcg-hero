@@ -82,7 +82,7 @@ static func houses() -> Array:
 
 static func built() -> Array:
 	## The ground every building stands on, for the map: Rect2i each.
-	var out := [Rect2i(-6, -9, 12, 4), hall()]
+	var out := [Rect2i(-9, -11, 18, 6), hall()]
 	for h in houses(): out.append(Rect2i(h.tx, h.ty, h.tw, h.th))
 	for k in SITES: var d: Dictionary = DB.batlas[SITES[k][0]]; out.append(Rect2i(SITES[k][1], SITES[k][2], int(d.tw), int(d.th)))
 	for v in spots("lots").values(): out.append(Rect2i(v[0], v[1], 4, 2))

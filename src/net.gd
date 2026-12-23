@@ -747,8 +747,8 @@ func _send_folk() -> void:
 	for i in w.town.folk.size(): who[w.town.folk[i].n.get_instance_id()] = ["f", i, String(w.town.folk[i].h.name)]
 	for n in w.ents.get_children():
 		if not (n is Sprite2D) or not n.visible or n.texture == null or n.has_meta("net_mirror"): continue
-		var tp := "seat:" + String(n.get_meta("sheet")) if n.has_meta("seat_face") else String(n.texture.resource_path)      # 1.6.0: a tournament player sitting at the Play Tables
-		if not (tp.contains("/actors/") or tp.begins_with("seat:")): continue
+		var tp := "seat:" + String(n.get_meta("sheet")) if n.has_meta("seat_face") else ("bench:" + String(n.get_meta("sheet")) if n.has_meta("bench") else String(n.texture.resource_path))      # 1.6.0: a tournament player sitting at the Play Tables
+		if not (tp.contains("/actors/") or tp.begins_with("seat:") or tp.begins_with("bench:")): continue
 		var a := _area_of(w, n.position)
 		if not wanted.has(a): continue
 		var labs := []
@@ -805,10 +805,11 @@ func folk_(a: String, ids: PackedInt64Array, np: Array) -> void:
 		var x: Array = f[4]; var e := [id, x[0], x[1], x[2], int(f[1]), f[2], f[3], x[3], x[4], x[5], x[6], x[7], x[8], x[9]]; var h := hash(x)
 		if int(s.get_meta("as", 0)) == h: s.frame = int(f[1]); continue
 		var seat := String(e[1]).begins_with("seat:")
-		if not art_ok(String(e[1]).trim_prefix("seat:")): continue
+		var bench := String(e[1]).begins_with("bench:")      # 1.10.0: someone sitting on a bench in the town
+		if not art_ok(String(e[1]).trim_prefix("seat:").trim_prefix("bench:")): continue
 		s.set_meta("as", h)
-		s.texture = Town.seated_tex(String(e[1]).substr(5))[0] if seat else load(String(e[1])); s.centered = not seat; s.hframes = int(e[2]); s.vframes = int(e[3]); s.frame = int(e[4]); s.self_modulate = e[7]; s.offset = e[8]; s.scale = e[9]
-		if float(e[13]) != float(s.get_meta("vary", -2.0)): Looks.vary(s, String(e[1]).substr(5) if seat else String(e[1]), float(e[13]))
+		s.texture = Town.seated_tex(String(e[1]).substr(5))[0] if seat else (TownLife.bench_tex(String(e[1]).substr(6)) if bench else load(String(e[1]))); s.centered = not seat; s.hframes = int(e[2]); s.vframes = int(e[3]); s.frame = int(e[4]); s.self_modulate = e[7]; s.offset = e[8]; s.scale = e[9]
+		if float(e[13]) != float(s.get_meta("vary", -2.0)): Looks.vary(s, String(e[1]).trim_prefix("seat:").trim_prefix("bench:"), float(e[13]))
 		var labs: Array = e[10]
 		if (e[11] as Array).is_empty(): s.remove_meta("talk")
 		else: s.set_meta("talk", e[11])
