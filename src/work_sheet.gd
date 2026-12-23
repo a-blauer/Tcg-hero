@@ -21,7 +21,7 @@ var wet_x := 0.0
 var was_under := false
 
 func begin() -> void:
-	view = "side"; steps = ["Dip the frame in the pulp", "Lift it out at the right moment", "Rock it gently to level it as it drains"]; hint = "Lower the frame into the pulp."
+	view = "side"; steps = ["Dip the frame in the pulp", "Lift it out at the right moment", "Tilt it gently to level it as it drains"]; hint = "Lower the frame into the pulp."
 	band = 0.06 * ease; cols.resize(14); want = rng.randf_range(0.46, 0.6)
 
 func _mean() -> float:
@@ -52,7 +52,7 @@ func tick(dt: float) -> void:
 			for i in cols.size(): cols[i] = thick * (1.0 + tilt * (float(i) / 13.0 - 0.5) * 0.9 + rng.randf_range(-0.22, 0.22))
 			lift_q = near(thick, want, band, band * 4.0)
 			word(lift_q, "Just right", "Close enough", "Too thick" if thick > want else "Too thin", my + Vector2(0, -16))
-			next_step("Rock it gently side to side until the sheet lies level."); Sfx.play("water", 0.6)
+			next_step("Tilt it gently from side to side until the sheet is level."); Sfx.play("water", 0.6)
 	elif phase == 1:
 		drain -= dt
 		var k := clampf(absf(my.x - prev.x) / 26.0, 0.0, 0.45)
@@ -64,12 +64,12 @@ func tick(dt: float) -> void:
 			slop += dt
 			for i in cols.size(): cols[i] *= 1.0 - 0.7 * dt
 			if rng.randf() < dt * 30.0: drips.append({"x": my.x + rng.randf_range(-MW / 2.0, MW / 2.0), "y": my.y + 4.0, "c": 1})
-			if slop > 0.15: slop = -0.6; pop("Too rough. Pulp is spilling", my + Vector2(0, -18), RED)
+			if slop > 0.15: slop = -0.6; pop("Too rough. The pulp is spilling", my + Vector2(0, -18), RED)
 		elif slop > 0.0: slop = 0.0
 		elif slop < 0.0: slop = minf(0.0, slop + dt)
 		if depth > -2.0:
 			for i in cols.size(): cols[i] *= 1.0 - 1.6 * dt
-			say("Keep it out of the pulp or the sheet washes off.")
+			say("Keep it out of the pulp, or the sheet washes off.")
 		if rng.randf() < dt * 14.0 * (drain / 3.4): drips.append({"x": my.x + rng.randf_range(-MW / 2.0 + 4.0, MW / 2.0 - 4.0), "y": my.y + 4.0, "c": 0})
 		if drain <= 0.0:
 			phase = 2; var th := minf(lift_q, near(_mean(), want, band, band * 4.0)); var ev := evenness()      # the lift, and what is still on the mould after the rocking

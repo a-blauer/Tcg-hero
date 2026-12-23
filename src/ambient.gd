@@ -21,7 +21,7 @@ extends Node2D
 
 const MODES := ["full", "low", "off"]
 const MODE_NAME := {"full": "Full", "low": "Low", "off": "Off"}
-const MODE_NOTE := {"full": "Critters, drifting leaves, smoke and clouds", "low": "Fewer critters and motes, no cloud shadows", "off": "No critters or drifting motes"}
+const MODE_NOTE := {"full": "Small animals, drifting leaves, smoke and clouds", "low": "Fewer animals and particles, and no cloud shadows", "off": "No animals or particles"}
 ## What lives where. Counts are for one screen on Full (Low has about half): butterflies, bees, dragonflies; the flock that lands ("flock",
 ## how often: "flock_k"); fireflies at night; what drifts down or across ("leaves", "petals" under blossom trees, "sand", "dust", "snow", "ash");
 ## what glows ("embers", "spores", "glints" on crystals); smoke and steam; fish in the water.

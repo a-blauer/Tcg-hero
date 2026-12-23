@@ -11,13 +11,13 @@ func _init(h) -> void:
 func refresh() -> void:
 	var text: String = DB.MENTOR[topic]
 	if text == "":
-		if int(G.state.journal) < DB.JOURNAL.size(): text = "Your journal says: %s. %s Come back when that is done and I will tell you what to do next." % [DB.JOURNAL[G.state.journal][1], DB.JOURNAL[G.state.journal][2]]
-		else: text = "You have done everything in your grandmother's journal. What is left is up to you: the Vault, the rarest forms and a bigger shop."
+		if int(G.state.journal) < DB.JOURNAL.size(): text = "Your next goal is: %s. %s Come back when you have done it, and I'll tell you what to do next." % [DB.JOURNAL[G.state.journal][1], DB.JOURNAL[G.state.journal][2]]
+		else: text = "You have done everything in your grandmother's journal. The rest is up to you: the Vault, the rarest forms and a bigger shop."
 	sub_label.text = "worked for your grandmother"
 	var cols := columns([226, 0]); var left: VBoxContainer = cols[0]; var right: VBoxContainer = cols[1]
 	var hp := UIKit.hero(8); left.add_child(hp[0]); var plate := PanelContainer.new(); plate.theme_type_variation = "Well"                    # who you are talking to
 	var pt := TextureRect.new(); pt.texture = DB.portrait("actors/trader"); pt.custom_minimum_size = Vector2(64, 64); pt.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED; pt.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; Looks.vary(pt, "trader", 0.77); plate.add_child(pt); hp[1].add_child(plate)
-	var who := UIKit.vbox(0); who.alignment = BoxContainer.ALIGNMENT_CENTER; who.add_child(UIKit.label("Wren", "LightTitle")); who.add_child(UIKit.note("Ran the press for your grandmother. Ask her anything.", "CaptionLight")); who.size_flags_horizontal = Control.SIZE_EXPAND_FILL; hp[1].add_child(who)
+	var who := UIKit.vbox(0); who.alignment = BoxContainer.ALIGNMENT_CENTER; who.add_child(UIKit.label("Wren", "LightTitle")); who.add_child(UIKit.note("Wren ran the press for your grandmother. Ask her anything.", "CaptionLight")); who.size_flags_horizontal = Control.SIZE_EXPAND_FILL; hp[1].add_child(who)
 	left.add_child(UIKit.section("Ask her"))
 	var list := UIKit.vbox(2); left.add_child(UIKit.fill(list))
 	for q in DB.MENTOR:

@@ -45,7 +45,7 @@ func _init(start: Dictionary) -> void:
 		var tr := TextureRect.new(); tr.texture = Logo.texture({"px": Logo.stamp(String(nm))}); tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; tr.stretch_mode = TextureRect.STRETCH_SCALE; tr.position = Vector2(1, 1); tr.size = Vector2(32, 32); tr.mouse_filter = Control.MOUSE_FILTER_IGNORE; sb.add_child(tr); sg.add_child(sb)
 	var right := UIKit.vbox(3); add_child(right)
 	preview = Control.new(); preview.custom_minimum_size = Vector2(104, 160); preview.draw.connect(func(): Logo.draw_back(preview, Rect2(0, 0, 104, 160), logo); preview.draw_rect(Rect2(0, 0, 104, 160), UIKit.INK, false, 1.0)); right.add_child(preview)
-	right.add_child(UIKit.label("Printed on the back of every card, free.", "Soft", true)); ink_row = UIKit.hbox(4); ink_row.visible = false; right.add_child(ink_row)
+	right.add_child(UIKit.label("Printed on the back of every card for free.", "Soft", true)); ink_row = UIKit.hbox(4); ink_row.visible = false; right.add_child(ink_row)
 	_sync(); _show_ink()
 
 func _pick(i: int) -> void:

@@ -89,8 +89,8 @@ func _ready() -> void:
 		var v := CardView.new(); v.show_card(cards[i]); v.position = _slot(i); v.visible = false; add_child(v); views.append(v); lift.append(0.0)
 	under_sign = Node2D.new(); under_sign.z_index = 2; add_child(under_sign)      # 1.7.0: the bursts, over the cards and beneath what is written over them
 	over = Control.new(); over.mouse_filter = Control.MOUSE_FILTER_IGNORE; over.size = size; over.draw.connect(_draw_over); over.z_index = 3; add_child(over)      # sparks and the flash go over the cards
-	done_btn = UIKit.button("Continue", func(): _finish(), "GoldButton"); done_btn.tooltip_text = "Proofs: print them at the Card Press, then cut them."; done_btn.position = Vector2(320 - 40, 326); done_btn.visible = false; add_child(done_btn)
-	skip_btn = UIKit.button("Reveal all", func(): speed = 7.0; gap = 99.0; skip_btn.visible = false, "Small"); skip_btn.tooltip_text = "Imbue the rest quickly."; skip_btn.position = Vector2(548, 328); skip_btn.visible = cards.size() > 3; add_child(skip_btn)
+	done_btn = UIKit.button("Continue", func(): _finish(), "GoldButton"); done_btn.tooltip_text = "These are proofs. Print them at the Card Press, then cut them."; done_btn.position = Vector2(320 - 40, 326); done_btn.visible = false; add_child(done_btn)
+	skip_btn = UIKit.button("Reveal all", func(): speed = 7.0; gap = 99.0; skip_btn.visible = false, "Small"); skip_btn.tooltip_text = "Quickly imbue the rest."; skip_btn.position = Vector2(548, 328); skip_btn.visible = cards.size() > 3; add_child(skip_btn)
 	Sfx.play("ui_open", 0.7); grab_focus()
 
 func _finish() -> void:

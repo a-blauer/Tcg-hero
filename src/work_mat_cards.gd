@@ -16,8 +16,8 @@ var streak := 0
 var loose := []
 
 func begin() -> void:
-	view = "top"; runs_on = true; row_h = 13.0; steps = ["Beat each time the shuttle lands"]; hint = "Click as the shuttle lands in its box, side to side."
-	tool_note = "The cards set the pattern. %d batches a run." % batch if batch > 1 else "The cards set the pattern."
+	view = "top"; runs_on = true; row_h = 13.0; steps = ["Click each time the shuttle lands"]; hint = "Click when the shuttle lands in its box on either side."
+	tool_note = "The cards set the pattern. %d batches per run." % batch if batch > 1 else "The cards set the pattern."
 	var k: int = int(last_piece.get("set", rng.randi() % TIES.size())); set8 = TIES[k]; set_meta("k", k); dye = last_piece.get("dye", DYES[rng.randi() % DYES.size()]); at0 = int(last_piece.get("at0", 0)); ph = float(last_piece.get("ph", -0.4)); from_left = bool(last_piece.get("from_left", true)); streak = int(last_piece.get("streak", 0))
 	for i in mini(3, (last_piece.get("rows", []) as Array).size()): rows.append(last_piece.rows[(last_piece.rows as Array).size() - 3 + i])
 func leave(c: Dictionary) -> void: c["set"] = get_meta("k"); c["dye"] = dye; c["at0"] = at0 + n; c["ph"] = ph; c["from_left"] = from_left; c["rows"] = rows.duplicate(); c["streak"] = streak
@@ -25,7 +25,7 @@ func half(i: int) -> String: return set8[(at0 + i) % set8.size()]
 func press(_p: Vector2) -> void:
 	if hit: return
 	var err := (ph - 1.0) * T; if err < -0.2: pop("Wait for it to land", home(not from_left) + Vector2(0, -16), GOLD); return
-	var q := near(err, 0.0, 0.08 * ease, 0.14); hit = true; sum += q; streak = streak + 1 if q > 0.8 else 0; beat = 1.0; word(q, "Right on the beat", "Near the beat", "Early" if err < 0.0 else "Late", home(not from_left) + Vector2(0, -18)); Sfx.play("thud", 0.45)
+	var q := near(err, 0.0, 0.08 * ease, 0.14); hit = true; sum += q; streak = streak + 1 if q > 0.8 else 0; beat = 1.0; word(q, "Perfect timing", "Good timing", "Early" if err < 0.0 else "Late", home(not from_left) + Vector2(0, -18)); Sfx.play("thud", 0.45)
 func tick(dt: float) -> void:
 	beat = move_toward(beat, 0.0, dt * 5.0); var was := ph; ph += dt / T
 	if was < 1.0 and ph >= 1.0: Sfx.play("clack", 0.35)

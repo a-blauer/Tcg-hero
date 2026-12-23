@@ -69,13 +69,13 @@ func _draw() -> void:
 	var cal := DB.t("ui/sleep_calendar"); var dim := Color(0.55, 0.52, 0.74).lerp(Color.WHITE, k); draw_texture(cal, Vector2(488, 28), dim); var day := int(G.state.day); var shown := day if done else day
 	draw_string(f, Vector2(489, 46), "Day", HORIZONTAL_ALIGNMENT_CENTER, 72, 15, Color(UIKit.CREAM * dim, 1.0)); draw_string(f, Vector2(489, 94), str(shown), HORIZONTAL_ALIGNMENT_CENTER, 72, 44 if shown < 100 else 34, Color(UIKit.INK, 1.0))
 	if done and t < DAWN + 0.75: var q := (t - DAWN) / 0.75; draw_set_transform(Vector2(488, 52) + Vector2(q * 26.0, q * q * 210.0), q * 1.1, Vector2(1, 1.0 - q * 0.35)); draw_texture_rect_region(cal, Rect2(1, 0, 72, 58), Rect2(1, 24, 72, 58), Color(dim, 1.0 - q)); draw_string(f, Vector2(1, 42), str(day - 1), HORIZONTAL_ALIGNMENT_CENTER, 72, 44 if day < 101 else 34, Color(UIKit.INK, 1.0 - q)); draw_set_transform(Vector2.ZERO)      # yesterday's leaf comes away
-	if not done: _text(f, Vector2(0, 330), "You fall asleep on your feet." if late else "Good night", 640, 26, Color(0.86, 0.91, 1.0, clampf(t / 0.5, 0.0, 1.0)))
+	if not done: _text(f, Vector2(0, 330), "You are so tired that you fall asleep on the spot." if late else "Good night", 640, 26, Color(0.86, 0.91, 1.0, clampf(t / 0.5, 0.0, 1.0)))
 	else:
 		var b := clampf((t - DAWN - 0.45) / 0.35, 0.0, 1.0); var y: Dictionary = G.state.get("yesterday", {})
 		if not y.is_empty() and b > 0.0:                               # yesterday, on a note pinned under the shelf
 			var at := Vector2(34, 156); draw_style_box(UIKit.piece("note", 8, 8, 8, 8, 0, 0, 0, 0), Rect2(at, Vector2(147, 97))); draw_texture(UIKit.kit("pin_red"), at + Vector2(66, -3)); draw_string(f, at + Vector2(12, 21), "Yesterday", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIKit.INK); var i := 0
 			for r in [["Cards sold", str(int(y.get("sold", 0)))], ["Gold earned", Coin.s(int(y.get("gold", 0)))], ["Customers lost", str(int(y.get("lost", 0)))], ["Reputation", "%+d" % int(y.get("rep", 0))]]: draw_string(f2, at + Vector2(12, 39 + i * 15), String(r[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UIKit.INK); draw_string(f, at + Vector2(70, 39 + i * 15), String(r[1]), HORIZONTAL_ALIGNMENT_RIGHT, 60, 14, UIKit.INK); i += 1
-		var line := "%s. The shop is %s." % [G.clock_text(DB.DAY_START), "open" if G.state.get("shop_open", false) else "closed. Turn the sign on the door to open"]
+		var line := "%s. The shop is %s." % [G.clock_text(DB.DAY_START), "open" if G.state.get("shop_open", false) else "closed. Flip the sign on the door to open"]
 		_text(f, Vector2(0, 308 if out.get("home", false) else 318), "Good morning", 640, 26, Color(1, 0.88, 0.58, b)); _text(f2, Vector2(0, 328 if out.get("home", false) else 338), line, 640, 16, Color(0.98, 0.95, 0.87, b))
 		if out.get("home", false): _text(f2, Vector2(0, 346), "The night blimp brought you home." + (" It cost %s gold." % Coin.s(int(out.fare)) if int(out.get("fare", 0)) > 0 else ""), 640, 16, Color(1, 0.80, 0.58, b))
 	if a < 1.0: draw_rect(Rect2(0, 0, 640, 360), Color(0.05, 0.04, 0.09, 1.0 - a))

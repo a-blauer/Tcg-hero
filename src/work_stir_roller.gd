@@ -26,8 +26,8 @@ var dark := Color("3a2a6e")
 var bit_col := Color("b8324a")
 
 func begin() -> void:
-	view = "side"; steps = ["Set the gap, then pull the gate", "Second pass, closer", "Third pass, closer still"]; hint = "Turn the handwheel until the gap dial is in the green."
-	tool_note = "Grinds %d batches at a time." % batch if batch > 1 else "The rolls do the grinding."
+	view = "side"; steps = ["Set the gap, then pull the gate", "Second pass, with a smaller gap", "Third pass, with an even smaller gap"]; hint = "Turn the handwheel until the gap dial is in the green."
+	tool_note = "Grinds %d batches at a time." % batch if batch > 1 else "The rollers do the grinding."
 	if opts.has("dark"): dark = opts.dark
 	if opts.has("bit"): bit_col = opts.bit
 	wants = [rng.randf_range(0.66, 0.8), rng.randf_range(0.4, 0.54), rng.randf_range(0.14, 0.26)]; band = 0.05 * ease
@@ -44,7 +44,7 @@ func press(p: Vector2) -> void:
 func release(_p: Vector2) -> void: on_wheel = false
 func _run() -> void:
 	var q := near(gap, float(wants[pass_n]), tol(), tol() * 3.0); mark(String(PASSES[pass_n]) + " pass", q); running = 0.0; on_wheel = false
-	word(q, "Right gap", "Near enough", "Too tight. It smears." if gap < float(wants[pass_n]) else "Too wide. Still gritty.", Vector2(148, 84)); Sfx.play("clack", 0.4)
+	word(q, "The right gap", "Close enough", "Too tight. It smears." if gap < float(wants[pass_n]) else "Too wide. Still gritty.", Vector2(148, 84)); Sfx.play("clack", 0.4)
 
 func tick(dt: float) -> void:
 	gate_a = move_toward(gate_a, 1.0 if running >= 0.0 else 0.0, dt * 7.0)
@@ -58,7 +58,7 @@ func tick(dt: float) -> void:
 			else: pour = 0.0; step = steps.size(); hint = "Three passes done. It goes into the jars."; stepped.emit()
 	elif back >= 0.0:
 		back += dt / 0.35
-		if back >= 1.0: back = -1.0; Sfx.play("clack", 0.3); next_step("Now closer. Turn the wheel to the new green, then pull the gate.")
+		if back >= 1.0: back = -1.0; Sfx.play("clack", 0.3); next_step("Now a smaller gap. Turn the wheel to the new green, then pull the gate.")
 	elif pour >= 0.0:
 		pour += dt / 0.7
 		if pour >= 1.0 and ending < 0.0: Sfx.play("pour", 0.5); wrap_up(0.5)

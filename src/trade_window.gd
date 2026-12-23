@@ -14,11 +14,11 @@ func cover() -> String: return "red"
 func _init(h, b: String, f: float, m := "all") -> void:
 	hud = h; biome = b; fee = f; mode = m
 	if mode == "goods": tab = "Goods"
-	frame({"cards": "Collectors' Exchange", "goods": "Hesper's Stall"}.get(mode, "The market"), 604, 332); rebuild()
+	frame({"cards": "Collectors' Exchange", "goods": "Hesper's Stall"}.get(mode, "Market"), 604, 332); rebuild()
 
 func refresh() -> void:
 	var t := G.town(biome)
-	sub_label.text = "card dealer" if mode != "goods" else "materials bought and sold"
+	sub_label.text = "card dealer" if mode != "goods" else "buy and sell materials"
 	var tabs: Array = {"cards": [], "goods": []}.get(mode, ["Buy cards", "Goods"])
 	if not tabs.is_empty():
 		var tb := UIKit.hbox(3); body.add_child(tb)
@@ -44,13 +44,13 @@ static func town_match(b: String) -> Dictionary:
 	var lv := G.level_of(b); var deck := Ring.npc_deck(b, hash([G.state.seed, G.state.day, b])); var who: String = DB.TRADERS[b][0]
 	return {"name": who, "deck": deck, "skill": clampf(0.1 + 0.09 * lv, 0.2, 1.0), "actor": "actors/merchant", "on_end": func(w: int) -> Array:
 		var tn := G.town(b)
-		if w != 0: return ["%s shuffles the deck. \"Again tomorrow?\"" % who]
+		if w != 0: return ["%s shuffles the deck. \"Same time tomorrow?\"" % who]
 		var lines := ["%s pays %s gold." % [who, Coin.s(15 * lv)]]; G.gain(15 * lv); tn.rep = int(tn.rep) + 120
 		if int(G.state.duel_day.get(b, -1)) != int(G.state.day):
 			G.state.duel_day[b] = int(G.state.day); var c: Dictionary = deck[randi() % deck.size()]
-			if c.has("spell"): G.grant_spell(String(c.spell)); lines.append("First win of the day here. You win %s." % String(Ring.SPELLS[String(c.spell)].name))      # a spell card from their deck has no creature on it
+			if c.has("spell"): G.grant_spell(String(c.spell)); lines.append("Your first win of the day here. You win %s." % String(Ring.SPELLS[String(c.spell)].name))      # a spell card from their deck has no creature on it
 			else:
-				var card := G.make_card({"sp": c.sp, "v": c.v, "mods": c.mods, "lvl": 1}); lines.append("First win of the day here. You win %s." % G.inst_name(card))
+				var card := G.make_card({"sp": c.sp, "v": c.v, "mods": c.mods, "lvl": 1}); lines.append("Your first win of the day here. You win %s." % G.inst_name(card))
 		return lines}
 
 func _buy(t: Dictionary) -> void:
@@ -71,7 +71,7 @@ func _buy(t: Dictionary) -> void:
 		cv.face_down = true; var pick := UIKit.label("Pick a card to see it.", "Soft"); pick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; right.add_child(pick); return
 	cv.show_card(c)
 	var p := G.buy_price(c, biome, fee); var short: int = p - int(G.funds())
-	var b := UIKit.button("Buy for %s gold" % Coin.s(p) if short <= 0 else "Need %s more gold" % Coin.s(short), func(): if G.buy_card(c, biome, fee): sel = 0; Sfx.play("coin"), "Primary"); b.disabled = short > 0; b.tooltip_text = "Costs %s gold. You have %s." % [Coin.s(p), Coin.s(int(G.funds()))]; right.add_child(b)
+	var b := UIKit.button("Buy for %s gold" % Coin.s(p) if short <= 0 else "You need %s more gold" % Coin.s(short), func(): if G.buy_card(c, biome, fee): sel = 0; Sfx.play("coin"), "Primary"); b.disabled = short > 0; b.tooltip_text = "Costs %s gold. You have %s." % [Coin.s(p), Coin.s(int(G.funds()))]; right.add_child(b)
 
 func _goods(t: Dictionary) -> void:
 	## Whose stall it is, what they sell today, and what they will take off your hands.
@@ -100,5 +100,5 @@ func _goods(t: Dictionary) -> void:
 		var n: int = (have_n / lot) * lot
 		var ten := UIKit.button("Sell all", func(): G.bag_add(id, -n); G.gain(price * n); Sfx.play("coin", 0.5), "Small"); ten.tooltip_text = "Sell %d for %s gold." % [n, Coin.s(price * n)] if n > 0 else "You need %d to sell." % lot; ten.custom_minimum_size.x = 44; ten.disabled = n < lot * 2; row.add_child(ten)
 		list.add_child(row)
-	if list.get_child_count() == 0: right.add_child(UIKit.note("Nothing to sell. Only what you carry can be sold.", "Soft"))
+	if list.get_child_count() == 0: right.add_child(UIKit.note("You have nothing to sell. You can only sell what you are carrying.", "Soft"))
 	right.add_child(UIKit.fill(list))

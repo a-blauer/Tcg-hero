@@ -32,7 +32,7 @@ var roll := 0.0
 func begin() -> void:
 	inks = (opts.get("inks", []) as Array).duplicate()
 	if inks.is_empty(): inks = ["ink_k"]
-	view = "top"; steps = ["Lay a sheet against the pins", "Turn the wheel to print it"]; hint = "Click the pile to lay a sheet on the feed board."
+	view = "top"; steps = ["Place a sheet against the pins", "Turn the wheel to print it"]; hint = "Click the pile to place a sheet on the feed board."
 	tool_note = "Inks and prints in one pass."
 
 func handle() -> Vector2: return HUB + Vector2.RIGHT.rotated(ang) * ARM
@@ -47,7 +47,7 @@ func tick(dt: float) -> void:
 	nag = maxf(0.0, nag - dt)
 	if fly >= 0.0 and not laid:
 		fly += dt * 3.0
-		if fly >= 1.0: laid = true; mark("Register", 1.0); pop("Lined up on the pins", Vector2(X0 + 70.0, 40), GREEN); Sfx.play("card", 0.5); next_step("Grab the wheel's handle and turn it clockwise at a steady pace.")
+		if fly >= 1.0: laid = true; given("Alignment"); pop("Lined up on the pins", Vector2(X0 + 70.0, 40), GREEN); Sfx.play("card", 0.5); next_step("Grab the wheel's handle and turn it clockwise at a steady pace.")
 	var da := 0.0
 	if on_crank and held and laid and u < 1.0 and mouse.distance_to(HUB) > 6.0:
 		var a := (mouse - HUB).angle(); da = wrapf(a - last_a, -PI, PI); last_a = a; ang = a
@@ -58,7 +58,7 @@ func tick(dt: float) -> void:
 		elif nag <= 0.0: nag = 0.8; pop("Too fast. The print is smearing.", Vector2(HUB.x, HUB.y - 60.0), RED); Sfx.play("fumble", 0.3)
 		if int(u * 12.0) != int(was * 12.0): Sfx.play("ratchet", 0.25)
 		if u >= 1.0:
-			var sc := clampf(good / maxf(0.01, total), 0.0, 1.0); mark("Impression", sc); word(sc, "A clean print", "An okay print", "A smeared print", Vector2(X0 + 70.0, Y_OUT + 30.0))
+			var sc := held_in(good, total); mark("Print", sc); word(sc, "A clean print", "An okay print", "A smeared print", Vector2(X0 + 70.0, Y_OUT + 30.0))
 			hint = "Printed. Cutting is next."; on_crank = false; Sfx.play("press", 0.5); wrap_up(1.2)
 
 func paint() -> void:

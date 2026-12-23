@@ -8,7 +8,7 @@ var tab := "Cards"
 
 func cover() -> String: return "brown"
 func _init(h) -> void:
-	hud = h; frame("Finished cards", 604, 332); sub_label.text = "fresh off the Card Cutter"; rebuild()
+	hud = h; frame("Finished cards", 604, 332); sub_label.text = "new cards from the Card Cutter"; rebuild()
 
 func refresh() -> void:
 	var cards: Array = G.fresh_cards(); var rs: Dictionary = G.restock()
@@ -17,7 +17,7 @@ func refresh() -> void:
 	_pills(left, rs)
 	left.add_child(UIKit.section("In the bin: %d" % cards.size()))
 	if cards.is_empty():
-		left.add_child(UIKit.note("Empty. Cut cards land here.", "Soft"))
+		left.add_child(UIKit.note("Empty. Finished cards show up here.", "Soft"))
 		return
 	left.add_child(UIKit.note("Restock puts matching cards on sale." if rs.on else "Send each card to storage or your deck.", "Soft"))
 	var g := grid(8); var sel = null
@@ -32,13 +32,13 @@ func refresh() -> void:
 	var cv := CardView.new(); cv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; right.add_child(cv); cv.show_card(sel)
 	var row := UIKit.hbox(4); right.add_child(row)
 	var sb := UIKit.button("To storage", func(): G.tray_store(sel); Sfx.play("place", 0.6); rebuild(), "Small"); sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sb.tooltip_text = "Into the shop's storage. From there it can go in a case, a binder or a pack."; row.add_child(sb)
+	sb.tooltip_text = "Moves it to the shop's storage. From there it can go in a case, a binder or a pack."; row.add_child(sb)
 	var why: String = G.tray_deck_why(sel)
 	var db := UIKit.button("To my deck", func():
 		if G.tray_deck(sel): Sfx.play("reward", 0.5)
 		else: Sfx.play("error", 0.5)
 		rebuild(), "GoldButton")
-	db.size_flags_horizontal = Control.SIZE_EXPAND_FILL; db.disabled = why != ""; db.tooltip_text = why if why != "" else "Into your deck for the Ring. It is kept back from sale while it is there."; row.add_child(db)
+	db.size_flags_horizontal = Control.SIZE_EXPAND_FILL; db.disabled = why != ""; db.tooltip_text = why if why != "" else "Adds it to your deck for the Ring. It will not be sold while it is there."; row.add_child(db)
 	var f := footer(); f.add_child(UIKit.spacer())
 	var all := UIKit.button("Send all %d to storage" % cards.size(), func(): G.tray_store_all(); Sfx.play("place", 0.6); rebuild(), "GoldButton"); f.add_child(all)
 
@@ -51,7 +51,7 @@ func _pills(left: VBoxContainer, rs: Dictionary) -> void:
 	var rc := UIKit.chip("Restock on" if rs.on else "Restock off", ("Good" if G.clerk() else "Warn") if rs.on else ""); rc.tooltip_text = _restock_words(rs); rc.mouse_filter = Control.MOUSE_FILTER_STOP; pills.add_child(rc)
 
 func _restock_words(rs: Dictionary) -> String:
-	if not rs.on: return "Off. Cards wait in the bin until you send them on."
+	if not rs.on: return "Off. Cards stay in the bin until you move them."
 	if not G.clerk(): return "On, but nobody is at the counter to do it."
 	return "On. Whoever is at the counter puts matching cards on sale."
 
@@ -61,7 +61,7 @@ func _restock(rs: Dictionary, cards: Array) -> void:
 	_pills(left, rs)
 	left.add_child(UIKit.label(_restock_words(rs), ("Green" if G.clerk() else "Warn") if rs.on else "Soft", true))
 	var ob := UIKit.button("Turn restock off" if rs.on else "Turn restock on", func(): G.set_restock("on", not rs.on); Sfx.play("confirm", 0.6); rebuild(), "Small" if rs.on else "Primary"); ob.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; left.add_child(ob)
-	left.add_child(UIKit.note("Matching cards go into a Display Case or Singles Binder with room, or the Bargain Bin if it is a spare copy. The rest stay here for you."))
+	left.add_child(UIKit.note("Matching cards go into a Display Case or Singles Binder that has room, or into the Bargain Bin if they are spare copies. The rest stay here."))
 	var fits: int = cards.filter(func(c): return G.restock_fits(c)).size()
 	left.add_child(UIKit.kv("In the bin now", "%d match, %d stay" % [fits, cards.size() - fits]))
 	# ---- which rarities
@@ -81,4 +81,4 @@ func _restock(rs: Dictionary, cards: Array) -> void:
 		var less := UIKit.button("-", func(): G.set_restock(key, int(G.RESTOCK_PRICES[maxi(0, at - 1)])); Sfx.play("ui_click", 0.5); rebuild(), "Small"); less.disabled = at <= 0; less.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(less)
 		var vl := UIKit.label("Any" if val <= 0 else "%d gold" % val, "Strong"); vl.custom_minimum_size.x = 64; vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; vl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(vl)
 		var more := UIKit.button("+", func(): G.set_restock(key, int(G.RESTOCK_PRICES[mini(G.RESTOCK_PRICES.size() - 1, at + 1)])); Sfx.play("ui_click", 0.5); rebuild(), "Small"); more.disabled = at >= G.RESTOCK_PRICES.size() - 1; more.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(more)
-	right.add_child(UIKit.note("By the price on the card's ticket. Any means no limit."))
+	right.add_child(UIKit.note("Based on the price on the card's ticket. Any means no limit."))

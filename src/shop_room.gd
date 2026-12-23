@@ -36,7 +36,23 @@ func _process(_dt: float) -> void:
 	var up: bool = world != null and world.hud != null and world.hud.prompt.visible
 	if up != prompt_up: prompt_up = up; queue_redraw()
 	if G.is_night() != night_was: night_was = G.is_night(); queue_redraw()      # 0.86.0: the windows go dark at nightfall while you are inside
-	_sync_lights()
+	_sync_lights(); _sync_doors()
+
+var doors := []                         # 1.10.1: what of each doorway stands in front of whoever walks through it
+var door_sig := ""
+func _sync_doors() -> void:
+	if world == null or not world.in_shop() or not world.blocks.has(World.SHOP_SLOT): return
+	var sig := str([world.shop_rect(), world.back_rect(), world.has_loft(), finish_of("front", "wall"), finish_of("back", "wall"), finish_of("up", "wall")])
+	if sig == door_sig and doors.all(func(d): return is_instance_valid(d) and d.is_inside_tree()): return
+	door_sig = sig
+	for d in doors: if is_instance_valid(d): d.queue_free()
+	doors.clear(); var sd: Vector2i = world.staff_door(); var fy := float(world.shop_rect().position.y * T)
+	doors.append(Doorway.put(world, world.ents, "door_staff", sd.x * T, fy, "front", "Staff", Color("3a6a48"))); doors[-1].line_y = fy - 45.0
+	if world.has_loft():
+		var ld: Vector2i = world.loft_door(); var by := float(world.back_rect().position.y * T)
+		doors.append(Doorway.put(world, world.ents, "stair_loft", ld.x * T, by, "back", "Loft", Color("6a4a8a"))); doors[-1].line_y = by - 45.0
+	for i in World.BEDROOMS:
+		var ud: Vector2i = world.up_door(i); doors.append(Doorway.put(world, world.ents, "door_bed", ud.x * T, float(world.up_rect().position.y * T), "up", "", Color.WHITE, BED_COL[i]))
 
 static func load_pieces() -> void:
 	if tex == null: tex = load("res://assets/interior/room.png"); at = DB._json("res://data/room.json")

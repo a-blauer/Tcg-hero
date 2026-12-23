@@ -28,10 +28,10 @@ func refresh() -> void:
 	var left := UIKit.vbox(4); left.custom_minimum_size.x = 252; cols.add_child(left)
 	var room := G.pop_cap(); var cost := G.hire_cost(); var n := G.hands()
 	var lh := UIKit.hbox(4); left.add_child(lh); lh.add_child(UIKit.label("Your staff", "Title")); lh.add_child(UIKit.spacer()); lh.add_child(UIKit.label("%d of %d" % [n, room], "Soft"))
-	if n > 0: var fl := UIKit.icon_label("food", "%d of %d fed" % [G.staff_fed(), G.state.crew.filter(func(h): return String(h.get("post", "")) != "").size()], "" if not G.any_unfed() else "Warn"); fl.tooltip_text = "Each of your staff eats one meal a day from the stock. Whoever has not eaten works at half speed. Meals in stock: %d." % G.count("food"); fl.mouse_filter = Control.MOUSE_FILTER_STOP; lh.add_child(fl)
+	if n > 0: var fl := UIKit.icon_label("food", "%d of %d fed" % [G.staff_fed(), G.state.crew.filter(func(h): return String(h.get("post", "")) != "").size()], "" if not G.any_unfed() else "Warn"); fl.tooltip_text = "Each staff member eats one meal a day from the stock. Anyone who has not eaten works at half speed. Meals in stock: %d." % G.count("food"); fl.mouse_filter = Control.MOUSE_FILTER_STOP; lh.add_child(fl)
 	var list := UIKit.vbox(3); left.add_child(UIKit.fill(list, 110))      # 0.77.0: the list takes what room the window has, and never makes it taller
 	if n == 0:
-		list.add_child(UIKit.label("No staff yet. You serve every customer yourself until you hire.", "Soft", true))
+		list.add_child(UIKit.label("You have no staff yet. Until you hire someone, you serve every customer yourself.", "Soft", true))
 	for h in G.state.crew:
 		var on: bool = is_same(h, pick)
 		var b := Button.new(); b.focus_mode = Control.FOCUS_NONE; b.toggle_mode = true; b.button_pressed = on; b.theme_type_variation = "Slot"; b.custom_minimum_size = Vector2(0, 40)
@@ -51,11 +51,11 @@ func refresh() -> void:
 			G.toast.emit("%s joins the shop%s." % [String(pick.name), "" if String(pick.post) == "" else ", and starts at the %s" % G.post_name(String(pick.post))], "house"); rebuild()
 		else: Sfx.play("error"), "GoldButton")
 	hb.disabled = G.funds() < Coin.q(cost) or n >= room; hr.add_child(hb); hr.add_child(UIKit.icon_label("gold", Coin.s(cost), "" if G.funds() >= cost else "Red"))
-	left.add_child(UIKit.label("No room for more staff. Build Staff Lockers or a Staff Room." if n >= room else ("Each eats a meal a day." if n > 0 else "Your first hire works the counter."), "Soft", true))
+	left.add_child(UIKit.label("No room for more staff. Build Staff Lockers or a Staff Room." if n >= room else ("Each of them eats one meal a day." if n > 0 else "Your first hire works at the counter."), "Soft", true))
 	# ---------------------------------------------------------------- the posts
 	var right := UIKit.vbox(4); right.size_flags_horizontal = Control.SIZE_EXPAND_FILL; cols.add_child(right)
 	if pick.is_empty():
-		right.add_child(UIKit.label("Posts", "Title")); right.add_child(UIKit.label("Hire someone, then choose where they work.", "Soft", true)); _posts(right); return
+		right.add_child(UIKit.label("Jobs", "Title")); right.add_child(UIKit.label("Hire someone, then choose where they work.", "Soft", true)); _posts(right); return
 	var k: Dictionary = DB.KNACKS[pick.knack]
 	var top := UIKit.hbox(8); right.add_child(top); top.add_child(face(pick, 3))
 	var tv := UIKit.vbox(0); tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(tv)
@@ -95,12 +95,12 @@ func _posts(right: VBoxContainer, tall := 182) -> void:
 		var v := UIKit.vbox(0); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r.add_child(v)
 		v.add_child(UIKit.label(String(p.name) + ("" if plain or int(p.b.lvl) < 2 else "  (level %d)" % int(p.b.lvl))))
 		var off: bool = not plain and not p.b.get("on", true)
-		var what := "Serves customers, so cards sell without you." if id == "counter" else "Out of the shop, bringing back wood, stone, fiber, berries and meat, and now and then ore, coal or a hide." if String(p.kind) == "gather" else ("Unloads the crates your properties send, as soon as there is room in stock." if plain else _does(p.b))
+		var what := "Serves customers so that cards sell without you." if id == "counter" else "Leaves the shop to gather wood, stone, fiber, berries and meat, and sometimes ore, coal or hides." if String(p.kind) == "gather" else ("Unloads the crates your properties send, as soon as there is room in stock." if plain else _does(p.b))
 		var sl := UIKit.label("Switched off" if off else ((String(there.name) if String(p.kind) == "gather" else "%s works here" % String(there.name)) if there != null else ("Nobody" if String(p.kind) == "gather" else "No worker")), "Soft" if (there != null or off or String(p.kind) == "gather") else "Warn"); v.add_child(sl)
 		pc.tooltip_text = what
 		if not pick.is_empty():
 			if G.knack_fits(pick, String(p.kind)): var c := UIKit.chip("Good fit", "Good"); c.tooltip_text = "%s: %s" % [String(DB.KNACKS[pick.knack].name), String(DB.KNACKS[pick.knack].desc)]; c.mouse_filter = Control.MOUSE_FILTER_STOP; r.add_child(c)
-			var bt := UIKit.button("Here now" if here else ("Swap" if there != null else "Assign here"), func(): G.set_post_for_good(pick, id); Sfx.play("confirm", 0.6); rebuild(), "Small"); if there != null and not here: bt.tooltip_text = "Swap with %s" % String(there.name)      # 0.84.0: a long name no longer widens the window
+			var bt := UIKit.button("Working here now" if here else ("Swap" if there != null else "Assign here"), func(): G.set_post_for_good(pick, id); Sfx.play("confirm", 0.6); rebuild(), "Small"); if there != null and not here: bt.tooltip_text = "Swap with %s" % String(there.name)      # 0.84.0: a long name no longer widens the window
 			bt.disabled = here; bt.custom_minimum_size.x = 108; bt.size_flags_vertical = Control.SIZE_SHRINK_CENTER; r.add_child(bt)
 	if G.posts().filter(func(p): return p.b != null).is_empty() and G.line_cap() == 0: list.add_child(UIKit.label("Back room stations appear here.", "Soft", true))
 
@@ -118,11 +118,11 @@ func _line_post(list: VBoxContainer) -> void:
 	var words: String = up.call(needs) if cap == 0 else ("Nobody on it" if on.is_empty() else "%d of %d: %s" % [on.size(), cap, G.line_status()])
 	v.add_child(UIKit.label(words, "Soft" if busy else "Warn", true))
 	if cap > 0 and needs != "": v.add_child(UIKit.label(up.call(needs), "Caption", true))
-	pc.tooltip_text = "Makes cards from start to end: paper, ink, imbuing, printing and cutting. Finished cards go to the Finished Cards bin. One person for each machine of the line."
-	if not on.is_empty(): pc.tooltip_text += "\nOn it: %s." % ", ".join(on.map(func(h): return String(h.name)))
+	pc.tooltip_text = "Makes cards from start to finish: paper, ink, imbuing, printing and cutting. Finished cards go to the Finished Cards bin. One person can work at each machine."
+	if not on.is_empty(): pc.tooltip_text += "\nWorking on it: %s." % ", ".join(on.map(func(h): return String(h.name)))
 	if not pick.is_empty():
 		if G.knack_fits(pick, "line"): var c := UIKit.chip("Good fit", "Good"); c.tooltip_text = "%s: %s" % [String(DB.KNACKS[pick.knack].name), String(DB.KNACKS[pick.knack].desc)]; c.mouse_filter = Control.MOUSE_FILTER_STOP; r.add_child(c)
-		var bt := UIKit.button("Here now" if here else "Assign here", func(): G.set_post_for_good(pick, "line"); Sfx.play("confirm", 0.6); rebuild(), "Small")
+		var bt := UIKit.button("Working here now" if here else "Assign here", func(): G.set_post_for_good(pick, "line"); Sfx.play("confirm", 0.6); rebuild(), "Small")
 		bt.disabled = here or G.line_room() <= 0; bt.custom_minimum_size.x = 108; bt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if not here and cap == 0: bt.tooltip_text = "Build a Paper Vat, Ink Mill, Card Press or Card Cutter first."
 		elif not here and G.line_room() <= 0: bt.tooltip_text = "Full: one person per machine."
@@ -132,6 +132,6 @@ func _does(b: Dictionary) -> String:
 	match String(DB.BUILDINGS[b.type].kind):
 		"prod": return "Makes supplies while someone works it."
 		"press": return "Prints cards while someone works it."
-		"recipe": return "Makes what you queue while someone works it."
+		"recipe": return "Makes whatever you queue while someone works it."
 		"trap": return "Brings in finds while someone works it."
 	return ""

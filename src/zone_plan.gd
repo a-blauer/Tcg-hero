@@ -1053,7 +1053,7 @@ static func dress_data() -> Dictionary:
 	return _dress
 static func dress_ground(w: World) -> void:
 	## 1.7.0: the ground a dressed zone's fields and woods stand on, known before anything is laid (World._wild reads it).
-	w.dress_g.clear(); w.dressed.clear(); w.scenery.clear(); w.sites.clear(); w.flats.clear(); w.seams.clear(); w.seam_of.clear(); w.garden_of.clear(); w.gardens.clear()
+	w.dress_g.clear(); w.dressed.clear(); w.scenery.clear(); w.sites.clear(); w.flats.clear(); w.garden_of.clear(); w.gardens.clear()
 	for b in dress_data():
 		var D: Dictionary = _dress[b]; var y0: int = w.zone_y0(w.order.find(b)); var g: Array = D.ground; w.dressed[b] = true
 		for q in range(0, g.size(), 4):
@@ -1073,7 +1073,6 @@ static func dressing(w: World, b: String, i: int) -> void:
 			if nm.begins_with("furrow"): w.flats[t.y * World.N + t.x] = nm; continue
 			if IslePlan._put_at(w, nm, t, 4) and still and DB.props[nm].harvest == null: w.scenery[t.y * World.N + t.x] = true      # 1.10.0: whatever looks like a tree, a rock or a plant is one
 
-const SEAM := {"ore_salt": 5, "ore_coal": 5}      # 1.7.0: how many pieces a seam runs to (six for the region's ore)
 const LODES := 28              # single lodes of rare material in each zone past the first
 const ORE_BEDS := 8            # 0.91.0: clumps of the region's own ore node in each zone, set by the rock where there is rock
 const COAL_BEDS := 3           # small coal seams in each zone past the Tidelands: the Smelter needs coal for mithril and adamant too
@@ -1110,18 +1109,12 @@ static func _ore_beds(w: World, b: String, i: int) -> void:
 			for q in beds:
 				if Vector2(q - t).length() < 70.0: near = true; break
 			if near and not named: continue
-			## 1.7.0: the pieces of a bed run into one another: a seam. The first lies open; breaking it uncovers the next, and so on to the pocket at its end
-			## (World.seam_next). So a bed is one place to stand and work, not five rocks to walk between.
-			var n: int = SEAM.get(String(wt[0]), 6); var tiles: Array = []; var at := t; var way := rng.randf_range(-0.7, 0.7) + (0.0 if rng.randf() < 0.5 else PI); var turn := rng.randf_range(-0.35, 0.35)      # 1.9.0: a vein bends as it goes; it does not run along a ruler
-			for k in 60:
-				if tiles.size() >= n: break
-				var q := at + (Vector2i(0, 0) if tiles.is_empty() else Vector2i(roundi(cos(way) * rng.randf_range(1.5, 2.4)), roundi(sin(way) * rng.randf_range(1.0, 1.9))))
-				if tiles.size() > 0 and q == at: way += 0.4; continue
-				if IslePlan._put(w, String(wt[0]), q, 3 if named else 0): tiles.append(q.y * World.N + q.x); at = q; way += turn + rng.randf_range(-0.35, 0.35)
-				else: way += rng.randf_range(-1.1, 1.1)
-			if tiles.size() >= 3:
-				var sid := w.seams.size(); w.seams.append(tiles)
-				for k in tiles.size(): w.seam_of[tiles[k]] = Vector2i(sid, k)
+			## 1.10.1: a bed is one big rock (World.chip_stage), worn down where it stands. Its tile and the ones either side of it lie in one block of the map.
+			if t.x % 16 < 1 or t.x % 16 > 14 or not IslePlan.free_row(w, t, 2): continue
+			if IslePlan._put(w, String(wt[0]) + "_big", t, 3 if named else 0):
+				for dy in [-1, 0]: for o in [-2, -1, 1, 2]: w.beside[(t.y + dy) * World.N + t.x + o] = true      # nothing grows inside it
+				w.beside[(t.y - 1) * World.N + t.x] = true
+				var tiles := [t.y * World.N + t.x]
 				w.sites.append({"kind": "seam", "id": String(wt[0]), "tx": t.x, "ty": t.y, "biome": b, "tiles": tiles})
 				made += 1; beds.append(t); w.ore_beds.append({"biome": b, "tx": t.x, "ty": t.y, "id": String(wt[0])})
 				if named: sites.pop_front(); at_site = 0

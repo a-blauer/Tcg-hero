@@ -583,15 +583,15 @@ func _notice(d: float, pl) -> void:
 	var r := 96.0 + (30.0 if G.is_night() else 0.0) + (70.0 if lookout else 0.0)
 	if lookout and can_horn() and not horned and not aggro and horn_t <= 0.0 and temper == "hostile" and d < r:      # 1.1.0: a lookout does not run at you: it raises the horn
 		horn_t = HORN_TIME; Sfx.play("horn", 0.9, 0.03); show_bar = 3.0
-		G.tip("lookout", "A lookout is raising its horn. Strike it down before it blows.")
+		G.tip("lookout", "A lookout is about to blow its horn. Kill it first!")
 		return
 	if (temper == "hostile" and d < r) or (aggro and d < 200.0):
 		if state != S_CHASE and randf() < 0.6: Sfx.play(DB.CRY[sp.plan], 0.45, 0.25)
 		if state != S_CHASE: cd = min(cd, 0.4)
 		if state != S_CHASE and not puppet: world.band_alert(self)
 		state = S_CHASE; aggro = true
-		if not spar: G.tip("telegraph", "It flashes gold as it strikes: block then. Red ground is about to be hit: step off.")
-		if is_foe: G.tip("foe", "Enemies drop essence, and their camps keep it in jars. Break the jars.")
+		if not spar: G.tip("telegraph", "Enemies flash gold right before they hit. Block then. Red ground is about to be hit, so move away.")
+		if is_foe: G.tip("foe", "Enemies drop essence. Their camps also keep it in jars, so break them.")
 
 func _find_prey():
 	var best = null; var bd := 150.0
@@ -936,7 +936,7 @@ func _spring(pl) -> void:
 	world.fx("dust", 4, position, 0, Color.WHITE, 16.0, 1.4); world.puff(position + Vector2(0, -6), 8, Color("8fd06a"), 22.0, 0.5); Sfx.play(DB.CRY[sp.plan], 0.6, 0.2)
 	show_bar = 3.0; world.band_alert(self)
 	if lurk_grass != null and is_instance_valid(lurk_grass): lurk_grass.shake(0.5)
-	G.tip("ambush", "Tall grass that shakes is hiding something. Go round, or be ready.")
+	G.tip("ambush", "If tall grass is shaking, an enemy is hiding in it. Go around, or be ready.")
 
 func calm() -> void:
 	aggro = false; tele = {}
@@ -1013,7 +1013,7 @@ func _take_hit(dmg: float, knock: Vector2, crit: bool, el := "") -> void:
 		dmg = min(dmg, 90.0)
 		if hp - dmg < 40.0: hp = max_hp
 	if not aggro: world.band_alert(self)                               # hit one of a band and the rest come too
-	if horn_t > 0.0: horn_t = 0.0; horned = true; aggro = true; G.toast.emit("The horn is knocked from its hands.", "paw")      # 1.7.0: one blow is enough to stop it (it only used to slow it)
+	if horn_t > 0.0: horn_t = 0.0; horned = true; aggro = true; G.toast.emit("You knocked the horn out of its hands.", "paw")      # 1.7.0: one blow is enough to stop it (it only used to slow it)
 	if mark_t > 0.0: dmg *= 1.0 + mark_more
 	if blind > 0.0: crit = true
 	hp -= dmg; flash = 0.07 if not crit else 0.11; show_bar = 4.0; recoil = 1.0 if not armor else 0.5; recoil_dir = signf(knock.x) if absf(knock.x) > 1.0 else recoil_dir

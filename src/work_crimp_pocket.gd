@@ -27,9 +27,9 @@ var tol := 7.0
 
 func begin() -> void:
 	view = "top"; runs_on = true; want_n = clampi(int(opts.get("packs", batch)), 1, 3); steps = []
-	for k in want_n: steps.append("Drop the cards into a pocket" if k == 0 else "And the next pocket")
+	for k in want_n: steps.append("Drop the cards into a pocket" if k == 0 else "Now the next pocket")
 	hint = "Click to drop the cards when a pocket is right under the chute."
-	tool_note = "Wraps and seals by itself, %d packs a run." % want_n if want_n > 1 else "Wraps and seals the pack for you."
+	tool_note = "Wraps and seals by itself, %d packs per run." % want_n if want_n > 1 else "Wraps and seals the pack for you."
 	foil = opts.get("foil", Color("7a4eb0")); tol = 7.0 * ease; run = float(last_piece.get("run", rng.randf_range(0.0, PITCH))); full = (last_piece.get("full", {}) as Dictionary).duplicate(); out = int(last_piece.get("out", 0))
 func leave(c: Dictionary) -> void: c["run"] = run; c["full"] = full.duplicate(); c["out"] = out
 
@@ -66,7 +66,7 @@ func tick(dt: float) -> void:
 	dropped = -1.0; var off := float(full[in_pocket]); in_pocket = -1
 	var q := near(off, 0.0, tol, 24.0); sum += q; got += 1; Sfx.play("clack", 0.4)
 	word(q, "Right in the middle", "A little off center", "Too far to one side", Vector2(CX, BELT.position.y - 8.0))
-	if got < want_n: next_step("Now the next pocket, as it comes under the chute.")
+	if got < want_n: next_step("Now the next pocket, when it is under the chute.")
 	else: mark("Drops", sum / float(want_n)); mark("No misses", 1.0 - 0.25 * misses); hint = "The machine wraps and seals the rest."; wrap_up(0.12)
 
 func paint() -> void:

@@ -13,6 +13,7 @@ var face_down := false:
 	set(v):
 		face_down = v; queue_redraw()
 		if not card.is_empty(): _holo()
+		_lay_tags()
 var shine := 0.0
 
 func _init() -> void:
@@ -24,7 +25,16 @@ func show_card(c: Dictionary) -> void:
 	if c.has("spell") and spell_face == null: spell_face = SpellFace.new(); spell_face.show_behind_parent = false; add_child(spell_face)      # 0.58.0: a spell or utility proof shows its own face
 	if spell_face != null: spell_face.visible = c.has("spell") and not face_down
 	if c.has("spell"): spell_face.show_spell(String(c.spell), c)
-	_holo()
+	_holo(); _lay_tags()
+var hints := true:             # 1.10.1: whether its tags say what they mean when pointed at (not in a picture of a card, nor where the table explains it)
+	set(v): hints = v; _lay_tags()
+func _lay_tags() -> void:
+	var out := []
+	if hints and not card.is_empty() and not card.has("spell") and not face_down and DB.species.has(card.get("sp", "")):
+		var off := Vector2(CardMake.miscut(card))
+		for t in text_box(card).tags + trait_tags(card): out.append({"r": Rect2(t.r.position + off, t.r.size), "title": t.word, "says": t.says})
+	CardTag.lay(self, out)
+	if spell_face != null: spell_face.hints = hints and not face_down
 
 func _holo() -> void:
 	## 1.5.1: a holographic card wears the prism film (HoloFx) over its picture and its border.
@@ -43,16 +53,23 @@ func _process(dt: float) -> void:
 	if card.is_empty() or face_down or card.has("spell") or (int(card.get("v", 0)) < 2 and String(card.get("promo", "")) == "" and not CardMake.made(card)): return
 	if is_visible_in_tree(): shine = fmod(shine + dt * 0.45, 1.6); queue_redraw()
 
-static func trait_text(m: String) -> String:
+static func trait_text(m: String) -> String: return "%s: %s" % [DB.MODS[m].name, trait_says(m)]
+static func trait_says(m: String) -> String:
+	## What a trait does to a card: its numbers in the Ring (already in the ones printed on it) and what it adds to the price.
 	var d: Dictionary = DB.MODS[m]; var parts := []
 	for k in [["hp", "health"], ["atk", "attack"], ["spd", "speed"]]:
 		if d.has(k[0]): parts.append("%+d%% %s" % [int(round((float(d[k[0]]) - 1.0) * 100.0)), k[1]])
 	if d.has("def"): parts.append("+20% health")
-	if d.has("haste"): parts.append("attacks sooner")
-	if d.has("hostile"): parts.append("always hostile")
-	if d.has("passive"): parts.append("quick to trust")
-	if d.has("glow"): parts.append("glows")
-	return "%s: %s" % [d.name, ", ".join(parts)]
+	return (", ".join(parts) + ". " if not parts.is_empty() else "") + "Sells for %d%% more." % int(round((float(d.get("val", 1.0)) - 1.0) * 100.0))
+static func trait_tags(c: Dictionary) -> Array:
+	## The traits along the foot of the text box: [{word, r, says}]. Three long ones are drawn in smaller letters rather than one being dropped.
+	var f: Font = DB.fonts["Jersey10-Regular"]; var ms: Array = (c.get("mods", []) as Array).slice(0, 3); var out := []
+	for sz in [16, 13, 11]:
+		out.clear(); var x := 9.0
+		for m in ms:
+			var w := CardTag.width(f, String(DB.MODS[m].name), false, sz); out.append({"word": String(DB.MODS[m].name), "r": Rect2(x, 190, w, CardTag.H), "says": trait_says(m), "sz": sz}); x += w + 2.0
+		if x <= W - 7.0: break
+	return out
 
 static func deck_text(c: Dictionary) -> String:
 	var e = DB.ELEMENT[DB.species[c.sp].element]
@@ -165,22 +182,12 @@ func _draw() -> void:
 	draw_string(f, Vector2(28, 132), kind_text, HORIZONTAL_ALIGNMENT_CENTER, W - 56, fit(f, kind_text, 78.0, [16, 14, 13]), rl)
 	num(self, Vector2(4, 133), 22, str(st.atk)); num(self, Vector2(109, 133), 22, str(st.hp))
 	# ---- the text box
-	var ec: Color = ELEM_RAMP.get(String(s.element), ELEM_RAMP["earth"])[0] if not full else ELEM_RAMP.get(String(s.element), ELEM_RAMP["earth"])[2]
 	var body := LIGHT if full else INK2; var lore_c := LIGHT_D if full else LORE
-	var tb := text_box(card)                                         # 0.91.0: its move and keywords on the first line, its own ability under them (see text_box)
-	draw_string(f15 if tb.head_f == 15 else f, Vector2(10, 154), tb.head, HORIZONTAL_ALIGNMENT_LEFT, 118, int(tb.head_size), ec)
-	var y := 154.0
-	for part in tb.parts:
-		for line in part[0]:
-			y += float(part[2]); draw_string(f, Vector2(10, y), line, HORIZONTAL_ALIGNMENT_LEFT, 118, int(part[1]), [body, ec, lore_c][int(part[3])])
-	var need := -3.0
-	for i in min(3, card.mods.size()): need += f.get_string_size(String(DB.MODS[card.mods[i]].name), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 11.0
-	var squeeze := minf(1.0, (W - 18.0) / maxf(1.0, need)); var tx := 0.0      # three long traits: the row is drawn a little narrower rather than the last one being dropped
-	draw_set_transform(Vector2(9, 0) + Vector2(off), 0.0, Vector2(squeeze, 1.0))
-	for i in min(3, card.mods.size()):
-		var tn: String = DB.MODS[card.mods[i]].name; var tw := f.get_string_size(tn, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 8.0
-		draw_rect(Rect2(tx, 190, tw, 13), Color("146169")); draw_rect(Rect2(tx, 190, tw, 1), Color("3a8a8c")); draw_rect(Rect2(tx, 202, tw, 1), Color("043e47")); draw_string(f, Vector2(tx + 4, 200), tn, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("e4f6fa")); tx += tw + 3.0
-	draw_set_transform(Vector2(off))
+	var tb := text_box(card)                                         # 1.10.1: its attack and keywords as tags, its own ability under them (see text_box)
+	for t in tb.tags: CardTag.paint(self, t.r, t.word, t.family, t.mark, t.sz)
+	var y: float = tb.top
+	for line in tb.lines: y += float(tb.step); draw_string(f, Vector2(10, y), line, HORIZONTAL_ALIGNMENT_LEFT, 118, int(tb.size), body)
+	for t in trait_tags(card): CardTag.paint(self, t.r, t.word, "trait", "", t.sz)
 	# ---- foot: its speed, how well it was made (or what makes it special), what it is worth
 	var footc := LIGHT if full else Color("146169"); var vx := 126.0
 	draw_texture(DB.icon("boot"), Vector2(6, 204)); draw_string(f, Vector2(23, 217), str(st.spd), HORIZONTAL_ALIGNMENT_LEFT, 20, 16, Color("94c5bc") if full else Color("146169"))
@@ -203,30 +210,24 @@ static func made_word(c: Dictionary) -> String:
 	return "Holo" if String(c.get("finish", "")) == "holo" else ""
 
 static func text_box(c: Dictionary) -> Dictionary:
-	## 0.91.0: what the text box of a creature card says, measured to fit: a first line with its move and keywords, then its own ability (in
-	## smaller letters only if it would not fit otherwise), then what its move does and what its keywords mean, each only if all of it fits.
-	## {head, head_f (15 or 10), parts: [[lines, size, line step, 0 plain / 1 its ability / 2 a keyword's meaning]], fits: its ability is all there}.
-	var f: Font = DB.fonts["Jersey10-Regular"]; var f15: Font = DB.fonts["Jersey15-Regular"]
-	var st := Ring.stats(c); var mv: Array = Ring.MOVE[st.pat]; var kws := Ring.kw_names(st.kw)
-	var head := String(mv[0]) + (", " + kws if kws != "" else ""); var hf := 15
-	if f15.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > 116.0: hf = 10
-	if f.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > 116.0: head = kws        # the move's own line below names it
-	var hs := 16
-	if f.get_string_size(head, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > 116.0: hs = 13          # three keywords: in smaller letters
-	var bottom := 188.0 if not (c.get("mods", []) as Array).is_empty() else 201.0
-	var trig := Ring.trig_text(String(st.tr), int(st.tn)); var blocks := []
-	if trig != "": blocks.append([trig, 1])
-	if String(st.pat) != "bite": blocks.append(["%s: %s" % [mv[0], mv[1]], 0])      # 1.2.2: a plain strike needs no line of its own
-	for g in Ring.glossary(st.kw): blocks.append([g, 2])
-	var parts := []; var y := 154.0
-	for k in blocks.size():
-		var ls := wrap_at(f, String(blocks[k][0]), 116.0, 16); var step := 11.0; var sz := 16
-		if k == 0 and y + step * ls.size() > bottom: ls = wrap_at(f, String(blocks[k][0]), 116.0, 13); step = 9.0; sz = 13
-		if y + step * ls.size() > bottom:
-			if k == 0: break
-			continue                                                     # a reminder that does not fit is left out; a shorter one after it may still fit
-		parts.append([ls, sz, step, int(blocks[k][1])]); y += step * ls.size()
-	return {"head": head, "head_f": hf, "head_size": hs, "parts": parts, "fits": trig == "" or (not parts.is_empty() and int(parts[0][3]) == 1), "move_shown": parts.any(func(p): return int(p[3]) == 0)}
+	## 1.10.1: what the text box of a creature card says: its attack and its keywords as tags (what each means shows when it is pointed at),
+	## then its own ability in full. The tags lose their marks, then get smaller letters, only when the ability would not fit under them.
+	## {tags: [{word, r, says, family, mark, sz}], top: the line the words start from, lines, size, step, fits: its ability is all there}.
+	var f: Font = DB.fonts["Jersey10-Regular"]; var st := Ring.stats(c); var mv: Array = Ring.MOVE[st.pat]
+	var bottom := 188.0 if not (c.get("mods", []) as Array).is_empty() else 201.0; var trig := Ring.trig_text(String(st.tr), int(st.tn)); var best := {}
+	for look in [[16, true, 16], [16, false, 16], [13, false, 16], [16, false, 13], [13, false, 13]]:      # [the tags' letters, marks, the words' letters]
+		var tags := [{"word": String(mv[0]), "says": String(mv[1]), "family": "attack", "mark": ""}]
+		for k in Ring.KW_ORDER:
+			if (st.kw as Array).has(k): tags.append({"word": String(Ring.KW[k][0]), "says": String(Ring.KW[k][1]), "family": String(CardTag.KIND[k]), "mark": k if look[1] else ""})
+		var x := 9.0; var y := 143.0
+		for t in tags:
+			var w := CardTag.width(f, t.word, t.mark != "", look[0])
+			if x + w > W - 8.0 and x > 9.0: x = 9.0; y += CardTag.H + 2.0
+			t["r"] = Rect2(x, y, w, CardTag.H); t["sz"] = look[0]; x += w + 2.0
+		var step := 11.0 if int(look[2]) == 16 else 9.0; var top := y + CardTag.H + 1.0; var lines := wrap_at(f, trig, 116.0, look[2]) if trig != "" else []
+		best = {"tags": tags, "top": top, "lines": lines, "size": look[2], "step": step, "fits": top + step * lines.size() <= bottom}
+		if best.fits: break
+	return best
 
 static func wrap_at(font: Font, text: String, width: float, size: int) -> Array:
 	var lines := [""]

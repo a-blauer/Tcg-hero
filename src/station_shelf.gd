@@ -37,12 +37,12 @@ func fill() -> void:
 		list.add_child(_head("Better machines"))
 		for u in ups: var ur := UpRow.new(); ur.setup(self, String(u[0]), int(u[1])); ur.pressed.connect(func(): screen.pick_up(String(u[0]), int(u[1]))); list.add_child(ur); rows.append(ur)
 	if only != "can" and not nx.is_empty():
-		list.add_child(_head("Good next")); for id in nx: _row(id, true)
+		list.add_child(_head("Recommended")); for id in nx: _row(id, true)
 	for g in StationGuide.GROUPS:
 		var ids: Array = (g[1] as Array).filter(func(id): return _shows(id))
 		if ids.is_empty(): continue
 		list.add_child(_head(String(g[0]))); for id in ids: _row(id, false)
-	if rows.is_empty(): list.add_child(UIKit.note("Nothing you can build right now. Gather more materials or raise your shop's level.", "Dim"))
+	if rows.is_empty(): list.add_child(UIKit.note("There is nothing you can build right now. Gather more materials or raise your shop's level.", "Dim"))
 	if shown.begins_with("up:"):
 		var sp := shown.split(":")
 		if ups.any(func(u): return String(u[0]) == sp[1] and int(u[1]) == int(sp[2])): explain_up(sp[1], int(sp[2])); return
@@ -69,8 +69,8 @@ func explain(id: String) -> void:
 	_say(tv, String(d.name), "Strong", 16, CARD_W - 84); _say(tv, screen._where(id), "Caption", 11, CARD_W - 84)
 	var n := StationGuide.built(id); _say(tv, "You have %d" % n if n > 0 else "Not in your shop yet", "Green" if n > 0 else "Caption", 11, CARD_W - 84)
 	_say(body, String(i.get("says", d.desc)), "", 13, CARD_W - 14)
-	if not (i.get("in", []) as Array).is_empty(): _goods("Goes in", i["in"])
-	if not (i.get("out", []) as Array).is_empty(): _goods("Comes out" if not (i.get("in", []) as Array).is_empty() else "Gives you", i["out"])
+	if not (i.get("in", []) as Array).is_empty(): _goods("Uses", i["in"])
+	if not (i.get("out", []) as Array).is_empty(): _goods("Makes" if not (i.get("in", []) as Array).is_empty() else "Gives you", i["out"])
 	if String(i.get("next", "")) != "": _say(body, String(i.next), "Caption", 11, CARD_W - 14)
 	if G.build_lock(id) != "":
 		var lr := UIKit.hbox(3); body.add_child(lr); lr.add_child(UIKit.icon_rect("lock")); _say(lr, G.build_lock_long(id), "Red", 12, CARD_W - 34); _settle(); return
@@ -80,10 +80,10 @@ func explain(id: String) -> void:
 	for k in d.cost:
 		var have: int = G.funds() if k == "gold" else G.count(k); var need := int(d.cost[k]); var low := have < need
 		var il := UIKit.icon_label(k, ("%s gold" % Coin.s(need)) if k == "gold" else "%d of %d" % [mini(have, need), need], "Red" if low else "Green")
-		il.tooltip_text = "%s: you have %s, it takes %s." % [StationGuide.item_name(k), Coin.s(have) if k == "gold" else str(have), Coin.s(need) if k == "gold" else str(need)]; il.mouse_filter = Control.MOUSE_FILTER_STOP; il.custom_minimum_size.x = (CARD_W - 20) / 2.0; cg.add_child(il)
+		il.tooltip_text = "%s: you have %s and need %s." % [StationGuide.item_name(k), Coin.s(have) if k == "gold" else str(have), Coin.s(need) if k == "gold" else str(need)]; il.mouse_filter = Control.MOUSE_FILTER_STOP; il.custom_minimum_size.x = (CARD_W - 20) / 2.0; cg.add_child(il)
 	var short := StationGuide.short_of(id)
 	if short.is_empty(): _say(body, "You have everything. Click it to place it.", "Caption", 11, CARD_W - 14)
-	else: _say(body, "Still needed: " + ", ".join(short.map(func(q): return "%s %s" % [Coin.s(int(q[1])) if q[0] == "gold" else str(int(q[1])), StationGuide.item_name(String(q[0])).to_lower()])) + ".", "Red", 11, CARD_W - 14)
+	else: _say(body, "You still need: " + ", ".join(short.map(func(q): return "%s %s" % [Coin.s(int(q[1])) if q[0] == "gold" else str(int(q[1])), StationGuide.item_name(String(q[0])).to_lower()])) + ".", "Red", 11, CARD_W - 14)
 	_settle()
 
 func explain_up(type: String, n: int) -> void:
@@ -94,9 +94,9 @@ func explain_up(type: String, n: int) -> void:
 	_say(tv, Plans.title(type, n), "Strong", 16, CARD_W - 84); _say(tv, "A better %s" % String(DB.BUILDINGS[type].name), "Caption", 11, CARD_W - 84)
 	if have > 0: _say(tv, "Built and ready", "Green", 11, CARD_W - 84)
 	_say(body, Plans.gain(type, n), "", 12, CARD_W - 14)
-	if not old.is_empty(): _say(body, "It replaces your %s. What is in it stays, and so does whoever works there." % G.model_name(old[0]), "Caption", 11, CARD_W - 14)
+	if not old.is_empty(): _say(body, "It replaces your %s. Everything inside stays, and so does whoever works there." % G.model_name(old[0]), "Caption", 11, CARD_W - 14)
 	body.add_child(_rule())
-	if have > 0: _say(body, "Click it, then click the one it replaces.", "Green", 12, CARD_W - 14); _settle(); return
+	if have > 0: _say(body, "Click it, then click the station it replaces.", "Green", 12, CARD_W - 14); _settle(); return
 	var c := Plans.cost(type, n); var cg := GridContainer.new(); cg.columns = 2; cg.add_theme_constant_override("h_separation", 6); cg.add_theme_constant_override("v_separation", 0); body.add_child(cg)
 	for k in c:
 		var own: int = G.funds() if k == "gold" else G.count(k); var need := Coin.q(int(c[k])) if k == "gold" else int(c[k]); var low := own < need

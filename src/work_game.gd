@@ -180,13 +180,23 @@ func word(v: float, good: String, fair: String, poor: String, p: Vector2) -> voi
 	elif k == 1: Sfx.play("beat_good", 0.6)
 	else: Sfx.play("fumble", 0.5)
 static func near(v: float, target: float, tol: float, fall: float) -> float:
-	## 1 within `tol` of the target, falling to 0 over the next `fall`.
-	return clampf(1.0 - maxf(0.0, absf(v - target) - tol) / maxf(0.001, fall), 0.0, 1.0)
+	## 1 on the target, 0.8 at the edge of the green (`tol` away), falling to 0 over the next `fall`. 1.10.1: anywhere in the green used to
+	## count as perfect, so ok work came out at 98%.
+	var d := absf(v - target)
+	if d <= tol: return 1.0 - 0.2 * pow(d / maxf(0.001, tol), 1.5)
+	return 0.8 * clampf(1.0 - (d - tol) / maxf(0.001, fall), 0.0, 1.0)
+static func held_in(t_in: float, t_all: float) -> float:
+	## The mark for keeping something in the green: the share of the time it was, and a little harder on what was not.
+	return pow(clampf(t_in / maxf(0.01, t_all), 0.0, 1.0), 1.5)
+func given(name: String) -> void: scores.append([name, 1.0, true])      # a step the machine does for you: it shows as done and counts for nothing
 func wrap_up(delay := 0.8) -> void:
-	## Every step is marked: the result is their average, shown after a moment to look at the work.
-	var sum := 0.0
-	for s in scores: sum += float(s[1])
-	result_q = sum / maxf(1.0, float(scores.size())); ending = delay; end_len = delay; step = steps.size(); stepped.emit()
+	## Every step is marked. The result leans on the worst of them (a third of it) as well as their average, so one careless step tells.
+	result_q = sum_up(); ending = delay; end_len = delay; step = steps.size(); stepped.emit()
+func sum_up() -> float:
+	var sum := 0.0; var n := 0; var worst := 1.0
+	for s in scores:
+		if s.size() < 3: sum += float(s[1]); n += 1; worst = minf(worst, float(s[1]))
+	return 0.67 * sum / float(n) + 0.33 * worst if n > 0 else 1.0
 func settle(q: float) -> void:
 	## Ends the work at a given standard, for a test or for staff standing in.
 	scores = [["Hand", clampf(q, 0.0, 1.0)]]; result_q = clampf(q, 0.0, 1.0); step = steps.size(); over = true; ending = -1.0; finished.emit(result_q)
@@ -785,7 +795,7 @@ func face_tex(inst: Dictionary, w: float) -> Texture2D:
 		var vp := SubViewport.new(); vp.size = Vector2i(roundi(w * dev), roundi(w * CardView.H / CardView.W * dev)); vp.size_2d_override = Vector2i(CardView.W, CardView.H)
 		vp.size_2d_override_stretch = true; vp.transparent_bg = true; vp.disable_3d = true; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST if w >= CardView.W else Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR
-		var cv := CardView.new(); var cc := inst.duplicate(); if not cc.has("mods"): cc["mods"] = []
+		var cv := CardView.new(); cv.hints = false; var cc := inst.duplicate(); if not cc.has("mods"): cc["mods"] = []
 		vp.add_child(cv); cv.show_card(cc); add_child(vp); faces[key] = {"vp": vp, "used": age}
 	faces[key].used = age
 	return (faces[key].vp as SubViewport).get_texture()

@@ -2,7 +2,7 @@ class_name SettingsPanel
 extends VBoxContainer
 ## Sound, screen, combat feel and key bindings. Used from the title screen and the pause menu.
 
-const ACTIONS := [["move_up", "Move up"], ["move_down", "Move down"], ["move_left", "Move left"], ["move_right", "Move right"], ["dash", "Dash, hold to run"], ["interact", "Interact"], ["work", "Work a station"], ["potion", "Use potion"],
+const ACTIONS := [["move_up", "Move up"], ["move_down", "Move down"], ["move_left", "Move left"], ["move_right", "Move right"], ["dash", "Dash (hold to run)"], ["interact", "Interact"], ["work", "Work a station"], ["potion", "Use potion"],
 	["swap", "Swap weapon"], ["build", "Build"], ["bag", "Bag"], ["cards", "Cards and deck"], ["map", "Map"], ["journal", "Journal"], ["shop", "Shop menu"], ["profs", "Professions"]]
 var tab := "Display"
 var waiting := ""
@@ -47,7 +47,7 @@ func _stepper(into: VBoxContainer, label: String, value: String, back: bool, on:
 func _scale(into: VBoxContainer, label: String, key: String, span: Array, note: String) -> void:
 	## A size slider. It stops only at sizes the screen can show cleanly, and says so when there is just one.
 	var steps := G.scale_steps(span[0], span[1]); var now := G.snap_scale(float(G.settings.get(key, 1.0)), span[0], span[1])
-	var h := UIKit.hbox(8); h.add_child(_names(label, note if steps.size() > 1 else "A larger window allows more sizes"))
+	var h := UIKit.hbox(8); h.add_child(_names(label, note if steps.size() > 1 else "A larger window gives you more sizes"))
 	var s := HSlider.new(); s.min_value = steps[0]; s.max_value = steps[-1]; s.step = (steps[1] - steps[0]) if steps.size() > 1 else 1.0; s.value = now; s.editable = steps.size() > 1
 	s.custom_minimum_size = Vector2(100, 12); s.size_flags_horizontal = Control.SIZE_EXPAND_FILL; s.size_flags_vertical = Control.SIZE_SHRINK_CENTER; s.focus_mode = Control.FOCUS_NONE; s.set_meta("scale", key)
 	var val := UIKit.label("%d%%" % int(round(now * 100.0)), "Strong"); val.custom_minimum_size.x = 40; val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -70,19 +70,19 @@ func _fill() -> void:
 				var sizes := G.window_sizes(); var at := sizes.find(G.window_size())
 				_stepper(scr, "Window size", "%d x %d" % [G.window_size().x, G.window_size().y], at > 0, at < sizes.size() - 1, func(d): var nx: Vector2i = sizes[clampi(at + d, 0, sizes.size() - 1)]; G.settings.res = [nx.x, nx.y]; G.save_settings(), "Or drag the edge of the window")
 			else:
-				_stepper(scr, "Resolution", "%d x %d" % [G.monitor_size().x, G.monitor_size().y], false, false, func(_d): pass, "Full screen uses the monitor's own")
+				_stepper(scr, "Resolution", "%d x %d" % [G.monitor_size().x, G.monitor_size().y], false, false, func(_d): pass, "Full screen uses your monitor's resolution")
 			var sharp := bool(G.settings.get("sharp", true))
-			_stepper(scr, "Picture", "Sharp pixels" if sharp else "Fill the screen", not sharp, sharp, func(_d): G.settings.sharp = not sharp; G.save_settings(), "Even pixels, maybe a border" if sharp else "No border, uneven pixels")
+			_stepper(scr, "Scaling", "Sharp pixels" if sharp else "Fill the screen", not sharp, sharp, func(_d): G.settings.sharp = not sharp; G.save_settings(), "Even pixels, may leave a border" if sharp else "No border, but uneven pixels")
 			var fi := clampi(int(G.settings.get("fps", 0)), 0, G.FRAME_RATES.size() - 1)
 			_stepper(scr, "Frame rate", G.frame_rate_name(fi), fi > 0, fi < G.FRAME_RATES.size() - 1, func(d): G.settings.fps = fi + d; G.save_settings())
 			var lo_l := String(G.settings.get("lighting", "high")) == "low"      # 0.92.0 round 3: Lighting's Low, for a weak graphics card (this machine's own)
-			_stepper(scr, "Lighting", "Low" if lo_l else "High", not lo_l, lo_l, func(d): G.settings.lighting = "low" if d < 0 else "high"; G.save_settings(), "Faster on a weak graphics card" if lo_l else "Every light, glow and shade")
+			_stepper(scr, "Lighting", "Low" if lo_l else "High", not lo_l, lo_l, func(d): G.settings.lighting = "low" if d < 0 else "high"; G.save_settings(), "Faster on older graphics cards" if lo_l else "All lights, glows and shadows")
 			var szc := _group("Size")
-			_scale(szc, "Game zoom", "zoom", G.ZOOM_RANGE, "How close the camera sits")
+			_scale(szc, "Game zoom", "zoom", G.ZOOM_RANGE, "How close the camera is")
 			_scale(szc, "UI size", "ui", G.UI_RANGE, "Bars, menus and windows")
 			if G.ui_scale() > 1.0:                                       # 1.9.0: what becomes of a window that would not fit at that size
 				var fit := bool(G.settings.get("ui_fit", false))
-				_stepper(szc, "Big windows", "Whole on screen" if fit else "Follow the pointer", not fit, fit, func(_d): G.settings.ui_fit = not fit; G.save_settings(), "As large as there is room for" if fit else "Move to an edge to see that side")
+				_stepper(szc, "Big windows", "Fit to screen" if fit else "Scroll with the mouse", not fit, fit, func(_d): G.settings.ui_fit = not fit; G.save_settings(), "As large as will fit" if fit else "Move the mouse to an edge to see the rest")
 		"Sound & effects":
 			var snd := _group("Sound")
 			_slider(snd, "Master volume", "master", 0.0, 1.0, 0.05); _slider(snd, "Music", "music", 0.0, 1.0, 0.05); _slider(snd, "Sound effects", "sfx", 0.0, 1.0, 0.05)
@@ -91,17 +91,17 @@ func _fill() -> void:
 				var c := CheckBox.new(); c.text = row[0]; c.button_pressed = bool(G.settings[row[1]]); c.focus_mode = Control.FOCUS_NONE
 				c.toggled.connect(func(on): G.settings[row[1]] = on; G.save_settings(); Sfx.play("ui_click", 0.6)); g.add_child(c)
 			var li := Ambient.MODES.find(Ambient.life_mode())      # 0.92.0 (ambient): Scene life: critters, drifting leaves and smoke (Full, Low, Off; this machine's own). Here, not on Display: that page is full
-			_stepper(dsp, "Scene life", String(Ambient.MODE_NAME[Ambient.MODES[li]]), li < 2, li > 0, func(d): G.settings.life = Ambient.MODES[clampi(li - d, 0, 2)]; G.save_settings(), String(Ambient.MODE_NOTE[Ambient.MODES[li]]))
+			_stepper(dsp, "Ambient effects", String(Ambient.MODE_NAME[Ambient.MODES[li]]), li < 2, li > 0, func(d): G.settings.life = Ambient.MODES[clampi(li - d, 0, 2)]; G.save_settings(), String(Ambient.MODE_NOTE[Ambient.MODES[li]]))
 		"Combat":
 			var feel := _group("Movement and timing")
-			_slider(feel, "Dash distance", "dash", 0.7, 1.4, 0.05, "How far one dash takes you")
+			_slider(feel, "Dash distance", "dash", 0.7, 1.4, 0.05, "How far you move in one dash")
 			_slider(feel, "Attack time", "swing", 0.7, 1.3, 0.05, "Lower is faster")
-			_slider(feel, "Parry window", "parry", 0.10, 0.35, 0.01, "How late a block still parries")
+			_slider(feel, "Parry window", "parry", 0.10, 0.35, 0.01, "How late you can block and still parry")
 			var dif := _group("Difficulty"); var ch := UIKit.hbox(2); dif.add_child(ch)
 			for i in 3:
 				var cb := UIKit.button(["Relaxed", "Standard", "Hard"][i], func(): G.settings.challenge = i; G.save_settings(); _fill(), "Pill"); cb.toggle_mode = true; cb.set_pressed_no_signal(int(G.settings.get("challenge", 1)) == i); ch.add_child(cb)
 			ch.add_child(UIKit.spacer()); ch.add_child(UIKit.button("Reset to defaults", func(): G.settings.dash = 1.0; G.settings.swing = 1.0; G.settings.parry = 0.20; G.settings.challenge = 1; G.save_settings(); _fill(), "Small"))
-			dif.add_child(UIKit.label("Enemy health and damage, from now on.", "Caption"))
+			dif.add_child(UIKit.label("Changes enemy health and damage from now on.", "Caption"))
 			var rp := _group("Card game"); var ri := clampi(int(G.settings.get("ring_pace", 1)), 0, 2)      # 1.7.0
 			_stepper(rp, "Match speed", String(RingWindow.PACES[ri][0]), ri > 0, ri < 2, func(d): G.settings.ring_pace = clampi(ri + d, 0, 2); G.save_settings(), "How long each play is shown")
 		"Controls":

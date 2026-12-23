@@ -30,7 +30,7 @@ func _x() -> float: return PACK.position.x + 4.0 + pos if seam == 0 else PACK.en
 func press(p: Vector2) -> void:
 	if step == 0 and p.distance_to(cards) < 44.0: carrying = true; Sfx.play("card", 0.5)
 	elif step >= 1 and not sealing:
-		if p.distance_to(_start()) < 16.0: sealing = true; pos = 0.0; speed = (lo + hi) / 2.0; Sfx.play("telegraph", 0.3); say("Keep your speed in the green all the way to the other end.")       # the first touch is not held against you
+		if p.distance_to(_start()) < 16.0: sealing = true; pos = 0.0; speed = (lo + hi) / 2.0; Sfx.play("telegraph", 0.3); say("Keep your speed in the green all the way to the end.")       # the first touch is not held against you
 		else: pop("Start at the gold end", p, GOLD)
 func release(p: Vector2) -> void:
 	if carrying:
@@ -59,7 +59,7 @@ func _end_seam() -> void:
 	word(sc, "A good seal", "An okay seal", "A weak seal", Vector2(PACK.get_center().x, _seam_y() + (16.0 if seam == 0 else -8.0)))
 	seam += 1; speed = 0.0
 	if seam >= 2: seam = 1; step = steps.size() - 1; hint = "Sealed."; wrap_up(1.0)
-	else: next_step("Now the bottom edge, from the gold end on the right.")
+	else: next_step("Now the bottom edge. Start from the gold end on the right.")
 
 func paint() -> void:
 	## 0.92.0: the foil wrapper from above (your mark on its label, at its own size), its two seams as they are crimped, the stack of your

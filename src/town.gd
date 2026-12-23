@@ -330,7 +330,7 @@ func _clutter(c: Vector2i, taken: Array) -> void:
 			_: put.call(["pots", "cat", "barrel", "pots", "sacks", "", "pots"][k], [Vector2i(tx + (0 if h.face == "r" else tw - 1), ty + th), Vector2i(tx + 1, ty + th)])
 
 func _watchman(i: int) -> void:
-	G.toast.emit("Watchman: %s" % ["This street is closed. Residents only.", "Carts only past here today. Everything you need is on the square.", "Residents only beyond this point. The square is back the way you came.", "This district is closed until the festival."][i % 4], "house"); Sfx.play("ui_click")
+	G.toast.emit("Watchman: %s" % ["This street is closed. Residents only.", "Only delivery carts past this point. Everything you need is on the square.", "Residents only past this point. The square is back the way you came.", "This district is closed until the festival."][i % 4], "house"); Sfx.play("ui_click")
 
 func house_door(s: Sprite2D, d: Dictionary, face: String) -> Vector2:
 	## 0.88.0: where someone stands to go in at a house's door: the spot the art was drawn with (out on the lane for a house end-on to it,
@@ -415,7 +415,7 @@ func lot_words(id: String) -> Array:
 	var l: Dictionary = G.lot_def(id)
 	if not G.lot_owned(id): return ["For sale: %s gold" % Coin.s(int(l.price)), "%s is for sale: %s gold" % [String(l.name), Coin.s(int(l.price))]]
 	var st: Dictionary = G.lot(id); var kind := String(st.get("kind", ""))
-	if kind == "": return ["Yours. Not set up yet", "Enter %s  (not set up yet)" % String(l.name)]
+	if kind == "": return ["You own this. It isn't set up yet", "Enter %s  (not set up yet)" % String(l.name)]
 	var nm := "%s, level %d%s" % [String(DB.WORKS[kind].name), int(st.lvl), "" if st.get("on", true) else " (paused)"]
 	return [nm, "Enter %s  (%s)" % [String(l.name), nm.to_lower()]]
 func _add_lot(id: String) -> void:
@@ -493,7 +493,7 @@ func pick_crate() -> void:
 	## The owner lifts one crate off the stack.
 	if not carried.is_empty(): return
 	var c := G.next_crate()
-	if c.is_empty(): Sfx.play("error", 0.7); G.toast.emit("No room in stock for these crates. Build Stock Shelves.", "house"); return
+	if c.is_empty(): Sfx.play("error", 0.7); G.toast.emit("There is no room in stock for these crates. Build Stock Shelves.", "house"); return
 	c["held"] = true; carried = c; Sfx.play("pickup", 0.6)
 	carry_bit = _crate_sprite(); carry_bit.position = Vector2(0, -20); carry_bit.z_index = 3; world.player.add_child(carry_bit)
 func drop_crate(told := false) -> void:
@@ -508,9 +508,9 @@ func put_crate() -> void:
 	if carried.is_empty(): return
 	var c := carried; var what := String(c.what); var had: int = (c.cards as Array).size() if what == "cards" else int(c.n); var words := G.crate_words(c); drop_crate()
 	var got := G.unload_crate(c)
-	if got <= 0: Sfx.play("error", 0.7); G.toast.emit("No room in stock for %s." % words, "house"); return
+	if got <= 0: Sfx.play("error", 0.7); G.toast.emit("There is no room in stock for %s." % words, "house"); return
 	Sfx.play("place", 0.6); world.number(world.shop_door() + Vector2(0, -30), "+%d %s" % [got, "cards" if what == "cards" else String(DB.ITEMS[what][0]).to_lower()], Color("c8f0a0"))
-	if got < had: G.toast.emit("Only %d fit. The rest is back on the stack." % got, "house")
+	if got < had: G.toast.emit("Only %d fit. The rest are back on the stack." % got, "house")
 	elif G.crates().is_empty(): G.toast.emit("That was the last crate.", "house")
 
 var boards := {}            # shop id -> the notice board beside it
@@ -602,12 +602,12 @@ func gossip_line(i: int, from: Vector2) -> String:
 	var f: Dictionary = walkers[i]; if life != null: life.talked_to(f, from)
 	var want: Array = G.town(String(G.state.start_biome)).wanted; var lines := [
 		"The Exchange is paying extra for %s cards today." % (String(DB.species[want[0]].name) if not want.is_empty() else "rare"),
-		"Bram at Hammer & Tongs says a honed blade is worth two new ones.",
+		"Bram at Hammer & Tongs says an upgraded blade is worth two new ones.",
 		"%s is at the Gilded Hand today. Good luck beating them." % String(G.tavern_tables().reduce(func(a, b): return b if int(b.tier) > int(a.tier) else a).name),      # 0.88.0: the strongest player sitting there today
 		"The Guild has new jobs on its board this morning.",
-		"Mirin only brews a few potions a day. Go early.",
-		"I looked in at %s. %s" % [G.state.town_name, "It was closed in the middle of the day." if not G.state.get("shop_open", false) else ("The cases were empty, though." if not G.state.cards.any(func(c): return c.get("stall", false)) else "I may come back for one.")],
-		"Blimp crews say the further zones are worse than last year.", "Lovely day.", "My nephew wants a holo. They all do."]
+		"Mirin only brews a few potions a day, so go early.",
+		"I stopped by %s. %s" % [G.state.town_name, "It was closed in the middle of the day." if not G.state.get("shop_open", false) else ("The display cases were empty, though." if not G.state.cards.any(func(c): return c.get("stall", false)) else "I might go back and buy something.")],
+		"Blimp crews say the faraway zones are worse than last year.", "It's a lovely day.", "My nephew wants a holo. All the kids do."]
 	f.said = int(f.said) + 1; return "%s: %s" % [String(f.name), lines[(i * 5 + int(G.state.day) * 3 + int(f.said) - 1) % lines.size()]]
 
 # ------------------------------------------------------------------ customers
@@ -729,7 +729,7 @@ func counter_do(c: Dictionary, what: String, n := 0, text := "") -> void:
 			if who.is_empty() or c.get("chatted", false): return
 			c["chatted"] = true; G.loyal_add(who, "chat"); G.prof_gain("charisma", 6); var first: bool = int(who.get("talked", 0)) == 0; who["talked"] = int(who.get("talked", 0)) + 1
 			var lines: Array = DB.CHAT.get(kind, DB.CHAT.browser)
-			c["said"] = ("I am always after cards from %s." % String(DB.BIOME[who.likes].name)) if (first and DB.BIOME.has(String(who.get("likes", "")))) else String(lines[randi() % lines.size()])
+			c["said"] = ("I'm always looking for cards from %s." % String(DB.BIOME[who.likes].name)) if (first and DB.BIOME.has(String(who.get("likes", "")))) else String(lines[randi() % lines.size()])
 		"ask":
 			if not c.has("card"): return
 			var out := G.haggle_ask(c, n); var hl: Array = DB.HAGGLE_SAY[String(out.res)]; c["said"] = String(hl[randi() % hl.size()]) % Coin.s(int(out.price)); c["last"] = String(out.res); bubble(c)
@@ -778,7 +778,8 @@ func flip_sign() -> void:
 	if not G.shop_hours() and not G.state.get("shop_open", false): Sfx.play("error"); G.toast.emit("The shop is closed for the night. It opens at %s." % G.clock_text(DB.DAY_START), "house"); return
 	G.state["shop_open"] = not G.state.get("shop_open", false); G.state.erase("reopen"); Sfx.play("ui_open", 0.9)
 	G.toast.emit("The shop is OPEN." if G.state.shop_open else "The shop is CLOSED.", "house"); G.changed.emit()
-	if G.state.shop_open: G.tip("market", "Few customers yet? Decorate (%s) to raise appeal." % G.key_name("build"))      # 0.90.0
+	if G.state.shop_open and int(G.state.stats.sold) == 0: G.tip("first_open", "The shop is open. When a customer brings a card to the counter, stand there and press %s." % G.key_name("interact"))
+	elif G.state.shop_open: G.tip("market", "Want more customers? Decorate the shop (%s) to raise its appeal." % G.key_name("build"))      # 0.90.0
 
 func _shop_dress() -> void:
 	## The sign by the door.
@@ -871,7 +872,7 @@ func _customer_tick(dt: float) -> void:
 					var want: String = c.get("want", ""); var kind: String = String(c.get("kind", "browser")); var pd: Dictionary = DB.PATRONS[kind]
 					if c.get("goods_only", false):                        # at the rack: one to three things, then the counter
 						var gl := G.pick_goods(kind, true)
-						if gl.is_empty(): world.number(s.position + Vector2(0, -32), "Sold out?", Color("ffd0a0")); G.today()["lost"] = int(G.today().lost) + 1; c.state = "out"; c.goal = door(); continue
+						if gl.is_empty(): world.number(s.position + Vector2(0, -32), "Is everything sold out?", Color("ffd0a0")); G.today()["lost"] = int(G.today().lost) + 1; c.state = "out"; c.goal = door(); continue
 						if randf() > float(DB.BUY_GOODS) and not G.sure_sale: _just_looking(c); continue
 						var gw: float = float(pd.wait) * G.rank_patience() * G.appeal_patience() * (float(DB.SNACK_WAIT) if c.get("fed", false) else 1.0)
 						c["goods"] = gl; c["price"] = 0; c["exact"] = false; c["patience"] = gw; c["wait0"] = gw
@@ -892,7 +893,7 @@ func _customer_tick(dt: float) -> void:
 						if say != "": world.number(s.position + Vector2(0, -32), say, Color("ffd0a0")); G.today()["lost"] = int(G.today().lost) + 1
 						c.state = "out"; c.goal = door(); continue
 					if G.price_tier() == 2 and not pick.exact and randf() < 0.25:      # premium prices: some look at the ticket and put it back
-						pick.card.erase("held"); world.number(s.position + Vector2(0, -32), "Too expensive.", Color("ffb0a0"))
+						pick.card.erase("held"); world.number(s.position + Vector2(0, -32), "That's too expensive.", Color("ffb0a0"))
 						if _to_bin(c, kind): continue
 						G.today()["lost"] = int(G.today().lost) + 1; c.state = "out"; c.goal = door(); continue
 					if randf() > G.buy_chance(kind, pick.exact, c):          # they turn it over, look at the ticket, and put it back
@@ -907,8 +908,8 @@ func _customer_tick(dt: float) -> void:
 					if want != "" and not pick.exact:                      # they asked, you had none: they settle, and you know what to make
 						world.number(s.position + Vector2(0, -32), DB.ASK[want], Color("e8e0ff"))
 						match want:
-							"holo": G.tip("ask_holo", "Customers want holos. A few cards come out of the altar holographic; keep one in a case.")
-							"graded": G.tip("ask_graded", "Collectors want graded cards. A Grading Desk makes them.")
+							"holo": G.tip("ask_holo", "Customers want holo cards. A few cards come out of the altar holographic, so keep one in a display case.")
+							"graded": G.tip("ask_graded", "Collectors want graded cards. You can grade them at a Grading Desk.")
 					if not G.clerk(): G.tip("serve", "A customer is waiting. Press E at the counter.")
 			"stop":                                                      # one more stop before the counter: at the Goods Rack with cards in hand, or at a case with goods in hand
 				if s.position.distance_to(c.goal) < 9.0 or c.age > 8.0: c.wait -= dt; s.frame = 34 + int(c.t * 3.0) % 2
@@ -919,7 +920,7 @@ func _customer_tick(dt: float) -> void:
 			"bin":                                                       # at the Bargain Bin: a moment to rummage, then one card and the money left for it
 				c.wait -= dt; s.frame = 34 + int(c.t * 3.0) % 2
 				if c.wait <= 0.0:
-					if not _bin(s, String(c.get("kind", "browser"))): world.number(s.position + Vector2(0, -32), "Nothing left.", Color("ffd0a0")); G.today()["lost"] = int(G.today().lost) + 1
+					if not _bin(s, String(c.get("kind", "browser"))): world.number(s.position + Vector2(0, -32), "There's nothing left.", Color("ffd0a0")); G.today()["lost"] = int(G.today().lost) + 1
 					c.state = "out"; c.goal = door(); c.age = 0.0
 			"snack":                                                     # 0.90.0: at the Snack Bar on the way in: fed, they browse in a better mood
 				c.wait -= dt; s.frame = 34 + int(c.t * 3.0) % 2
@@ -939,7 +940,7 @@ func _customer_tick(dt: float) -> void:
 					var k: float = clampf(float(c.patience) / float(c.wait0), 0.0, 1.0); var bar: ColorRect = c.tag.get_node("wait"); bar.size.x = 20.0 * k; bar.color = Color("8af0a0") if k > 0.5 else (Color("ffe08a") if k > 0.22 else Color("ff8a7a"))
 				if c.patience <= 0.0:
 					if c.has("who"): G.loyal_add(c.who, "left")
-					walk_out(c, "I haven't got all day."); G.today()["lost"] = int(G.today().lost) + 1; G.add_rep(-2)
+					walk_out(c, "I can't wait all day."); G.today()["lost"] = int(G.today().lost) + 1; G.add_rep(-2)
 			"paid":
 				c.wait -= dt
 				if c.wait <= 0.0: c.state = "out"; c.goal = door(); c.age = 0.0
@@ -1030,7 +1031,7 @@ func _repair_customer(o: Dictionary, offer: Dictionary) -> Dictionary:
 func counter_text(c: Dictionary) -> String:
 	## What the interact key says at the counter for a repair or a buy-in; "" for an ordinary sale.
 	if c.has("entrant"): return "Take %s's buy-in: %s gold" % [String(c.get("ename", "a player")), Coin.s(int(c.get("bill", bill(c))))]
-	if c.has("drop"): return "Take in a repair"
+	if c.has("drop"): return "Accept a repair"
 	if c.has("pickup"): return "Repair pickup: %s gold" % Coin.s(int(c.get("bill", bill(c))))
 	return ""
 
@@ -1040,12 +1041,12 @@ func _repair_serve(c: Dictionary, by_player: bool, who := "") -> void:
 	if c.has("drop"):
 		var o := G.take_repair(c.get("who", {}), String(c.get("kind", "browser")), c.drop); c.erase("drop")
 		world.number(s.position + Vector2(0, -34), "Due day %d" % int(o.due), Color("e8e0ff")); Sfx.play("paper", 0.7)
-		if who != "": last_sale = "%s took in %s's card." % [who, String(o.name)]
+		if who != "": last_sale = "%s accepted %s's card for repair." % [who, String(o.name)]
 	else:
 		var o := G.repair_by(int(c.pickup))
 		got = G.pay_repair(o, by_player) if not o.is_empty() else 0
 		world.number(s.position + Vector2(0, -34), "+%s gold" % Coin.s(got), Color("ffe08a"), true); FxSheet.play(world.fx_root, "coins", s.position + Vector2(0, 2), "gold"); Sfx.play("till", 0.9)
-		world.number(s.position + Vector2(0, -22), "Thank you!" if G.repair_late(o) == 0 else "Took a while.", Color("8af0d0") if G.repair_late(o) == 0 else Color("ffb0a0"))
+		world.number(s.position + Vector2(0, -22), "Thank you!" if G.repair_late(o) == 0 else "That took a while.", Color("8af0d0") if G.repair_late(o) == 0 else Color("ffb0a0"))
 		if who != "": last_sale = "%s took %s gold for a repair." % [who, Coin.s(got)]
 	if by_player: G.prof_gain("charisma", 2)
 	queue.erase(c); c.state = "paid"; c.wait = 1.1; c.goal = s.position
@@ -1302,7 +1303,7 @@ func _add_node(b: Dictionary) -> void:
 		g.position = Vector2(8.5 if s.flip_h else -8.5, -12); g.modulate = Color(1.0, 0.55, 0.2, 0.5); g.scale = Vector2(0.11, 0.05); g.z_index = 1; g.visible = false; s.add_child(g); s.set_meta("fire", g)
 	if b.type == "town_hall":                                         # the counter is a checkout and nothing else: with a customer at it, nearest() offers to serve them; without one, it says so
 		things.append({"pos": mid_of(b) + Vector2(0, 3), "r": 19.0 + maxi(int(d.tw), int(d.th)) * 5.5, "text": "Checkout  (nobody is waiting)", "uid": int(b.uid), "cb": func():
-			G.toast.emit("Customers pay here. The shop menu is on %s." % G.key_name("shop"), "house"); Sfx.play("ui_click", 0.5)})
+			G.toast.emit("Customers pay here. Press %s for the shop menu." % G.key_name("shop"), "house"); Sfx.play("ui_click", 0.5)})
 		return
 	things.append({"pos": mid_of(b) + Vector2(0, 3), "r": 19.0 + maxi(int(d.tw), int(d.th)) * 5.5, "text": DB.BUILDINGS[b.type].name, "cb": world.hud.open_building.bind(b), "uid": int(b.uid)})
 
@@ -1331,7 +1332,7 @@ func nearest() -> Dictionary:
 			for i in World.BEDROOMS:
 				if pp.distance_to(world.up_bed_spot(i)) < 20.0:
 					if G.can_sleep(): return {"pos": world.up_bed_spot(i), "r": 20.0, "text": "Go to bed  (sleep until %s)" % G.clock_text(DB.DAY_START), "cb": func(): world.go_to_bed(false)}
-					return {"pos": world.up_bed_spot(i), "r": 20.0, "text": "Bed  (from %s)" % G.clock_text(DB.BED_FROM), "cb": func(): G.toast.emit("Too early to sleep. Bed is from %s." % G.clock_text(DB.BED_FROM), "house")}
+					return {"pos": world.up_bed_spot(i), "r": 20.0, "text": "Bed  (available from %s)" % G.clock_text(DB.BED_FROM), "cb": func(): G.toast.emit("It's too early to sleep. You can go to bed from %s." % G.clock_text(DB.BED_FROM), "house")}
 				if pp.distance_to(world.up_chest_spot(i)) < 20.0: return {"pos": world.up_chest_spot(i), "r": 20.0, "text": "Open the chest", "cb": func(): world.hud.open(ChestWindow.new(world.hud, i))}
 		elif pp.distance_to(world.bed_spot()) < 24.0 and (best.is_empty() or bd > 14.0):                    # the stairs up
 			return {"pos": world.bed_spot(), "r": 24.0, "text": "Go upstairs", "cb": func(): world.use_stairs()}
@@ -1361,10 +1362,10 @@ func nearest() -> Dictionary:
 			var d3: float = world.player.position.distance_to(bs.position)
 			if d3 >= 20.0 or d3 >= bd: continue                              # a joiner posts fliers too: the boards and the fliers are the shop's
 			bd = d3
-			if left >= int(DB.TRAFFIC.flier_days): best = {"pos": bs.position, "r": 20.0, "text": "Your flier is up (%d days left)" % left, "cb": func(): G.toast.emit("Your flier has %d more days." % left, "house")}
+			if left >= int(DB.TRAFFIC.flier_days): best = {"pos": bs.position, "r": 20.0, "text": "Your flier is up (%d days left)" % left, "cb": func(): G.toast.emit("Your flier will stay up for %d more days." % left, "house")}
 			elif G.fliers() > 0: best = {"pos": bs.position, "r": 20.0, "text": "Post a flier (you have %d)" % G.fliers(), "cb": func():
-				if G.post_flier(bid): Sfx.play("paper", 0.5); G.toast.emit("Flier up for %d days (%d of %d boards)." % [int(DB.TRAFFIC.flier_days), G.boards_up(), DB.BOARDS.size()], "house")}
-			else: best = {"pos": bs.position, "r": 20.0, "text": "Notice board", "cb": func(): G.toast.emit("No fliers. Print some in the shop menu (H).", "house")}
+				if G.post_flier(bid): Sfx.play("paper", 0.5); G.toast.emit("Your flier will be up for %d days (%d of %d boards)." % [int(DB.TRAFFIC.flier_days), G.boards_up(), DB.BOARDS.size()], "house")}
+			else: best = {"pos": bs.position, "r": 20.0, "text": "Notice board", "cb": func(): G.toast.emit("You have no fliers. Print some in the shop menu (H).", "house")}
 	if not best.is_empty(): return best
 	if Net.client():                                                  # playing together: the staff and the people in the street are in the host's game, and answer whoever speaks to them
 		for s in Net.mirror.values():
@@ -1397,7 +1398,7 @@ func talk_line(i: int, from: Vector2) -> String:
 	## A word with one of the staff: they stop what they are doing, turn to whoever spoke, and answer.
 	var f: Dictionary = folk[i]; f.wait = 2.5; f.goal = f.n.position; f.n.flip_h = from.x < f.n.position.x
 	var said: String = DB.FOLK_LINES[(i * 7 + int(G.state.day) + int(f.get("said", 0))) % DB.FOLK_LINES.size()]; f.said = int(f.get("said", 0)) + 1
-	if int(f.said) % 3 == 0: said = {"thriving": "Never seen the shop this lively.", "content": "Can't complain. Well, I can, but I won't.", "uneasy": "People are unhappy here. It slows us all down.", "miserable": "We're unhappy. Nobody's at full speed."}[G.mood_text()]
+	if int(f.said) % 3 == 0: said = {"thriving": "I've never seen the shop this busy.", "content": "Can't complain. Well, I can, but I won't.", "uneasy": "People are unhappy here. It slows us all down.", "miserable": "We're unhappy. Nobody's at full speed."}[G.mood_text()]
 	return "%s: %s" % [String(f.h.name), said]
 
 func interact() -> void:
@@ -1510,7 +1511,7 @@ func _wall_why(type: String, t: Vector2i, info := {}) -> String:
 		if p.is_empty() or not Decor.FACES.has(String(p.type)): return "Hang it on a wall"
 		var f: Array = Decor.FACES[String(p.type)]
 		if t.x < int(p.tx) or t.x + int(d.tw) > int(p.tx) + int(f[0]) or t.y != int(p.ty) + 1: return "It is too wide for that wall"
-		if int(rows.max()) >= int(f[1]): return "Too tall for a half wall" if Decor.is_tall(type) else "A half wall has one row"
+		if int(rows.max()) >= int(f[1]): return "It is too tall for a half wall" if Decor.is_tall(type) else "A half wall only has one row"
 	else:
 		var room: Rect2i = Rect2i()
 		for r in wall_rooms():
@@ -1534,7 +1535,7 @@ func _wall_why(type: String, t: Vector2i, info := {}) -> String:
 		var bw := int(DB.fix(String(b.type), 0).tw)
 		if t.x < int(b.tx) + bw and int(b.tx) < t.x + int(d.tw):
 			for rw in wall_rows(String(b.type), int(b.get("row", 0))):
-				if rw in rows: return "Something already hangs there"
+				if rw in rows: return "Something is already hanging there"
 	return ""
 func _over_why(type: String, t: Vector2i, rot: int) -> String:
 	## 0.93.0: why a ceiling piece cannot hang here, or "". It leaves the floor free, but two cannot hang in one place, and it must be far
@@ -1543,16 +1544,16 @@ func _over_why(type: String, t: Vector2i, rot: int) -> String:
 	if not room.encloses(r): return "It does not fit there"
 	for y in range(r.position.y, r.end.y):
 		for x in range(r.position.x, r.end.x):
-			if world.shop_side(Vector2i(x, y)) not in ["front", "back"]: return "Not over the floor"
-	if r.position.y < room.position.y + 4: return "Hang it further from the back wall"
+			if world.shop_side(Vector2i(x, y)) not in ["front", "back"]: return "It can't go over the floor"
+	if r.position.y < room.position.y + 4: return "Hang it farther from the back wall"
 	for b in G.state.buildings:
 		if int(b.get("uid", 0)) == skip_uid or (not moving.is_empty() and is_same(b, moving)) or Decor.spot(String(b.type)) != "over": continue
-		if rect_of(b).intersects(r): return "Something already hangs there"
+		if rect_of(b).intersects(r): return "Something is already hanging there"
 	return ""
 func _street_why(type: String, t: Vector2i, rot: int) -> String:
 	## 0.93.0: why an outside piece cannot stand here, or "": on the pavement along the front wall, clear of the door and of the window boxes.
 	var d: Dictionary = DB.fix(type, rot); var r := Rect2i(t.x, t.y, int(d.tw), int(d.th))
-	if not street_rect().encloses(r): return "Outside pieces stand on the pavement in front of the shop"
+	if not street_rect().encloses(r): return "Outdoor pieces go on the sidewalk in front of the shop"
 	var dc := door_cols()
 	if r.position.x < dc.y and r.end.x > dc.x: return "Keep the way to the door clear"
 	for y in range(r.position.y, r.end.y):
@@ -1564,7 +1565,7 @@ func _street_why(type: String, t: Vector2i, rot: int) -> String:
 		for b in G.state.buildings:
 			if Decor.slot(String(b.type)) != "box" or Decor.spot(String(b.type)) != "window" or (not moving.is_empty() and is_same(b, moving)): continue
 			var i := pane_of(b)
-			if i >= 0 and i < ps.size() and px0 < float(ps[i][1]) - 4.0 and px1 > float(ps[i][0]) + 4.0: return "A window box is there"
+			if i >= 0 and i < ps.size() and px0 < float(ps[i][1]) - 4.0 and px1 > float(ps[i][0]) + 4.0: return "There is a window box there"
 	return ""
 func _window_why(type: String, info := {}) -> String:
 	## 0.93.0: why a window piece cannot go in this pane, or "": one in the glass and one in the box under it, and a box only where nothing stands in front.
@@ -1574,13 +1575,13 @@ func _window_why(type: String, info := {}) -> String:
 	var sl := Decor.slot(type)
 	for b in G.state.buildings:
 		if int(b.get("uid", 0)) == skip_uid or (not moving.is_empty() and is_same(b, moving)) or Decor.spot(String(b.type)) != "window": continue
-		if pane_of(b) == i and Decor.slot(String(b.type)) == sl: return "That pane has one already" if sl == "glass" else "That window has a box already"
+		if pane_of(b) == i and Decor.slot(String(b.type)) == sl: return "There is already something in that window" if sl == "glass" else "That window already has a box"
 	if sl == "box":
 		var sr := street_rect(); var y := sr.position.y
 		for x in range(int(floor(float(ps[i][0]) / T)), int(ceil(float(ps[i][1]) / T))):
 			if x * T + T <= float(ps[i][0]) + 4.0 or x * T >= float(ps[i][1]) - 4.0: continue
 			world._need(x, y)
-			if world.solid[y * World.N + x] & 4 != 0: return "Something stands in front of that window"
+			if world.solid[y * World.N + x] & 4 != 0: return "Something is in front of that window"
 	return ""
 func _rug_why(type: String, t: Vector2i, rot: int) -> String:
 	## 0.90.0: why a rug cannot lie here, or "". It goes under furniture, but not on another rug.
@@ -1588,10 +1589,10 @@ func _rug_why(type: String, t: Vector2i, rot: int) -> String:
 	if not room.encloses(r): return "It does not fit there"
 	for y in range(r.position.y, r.end.y):
 		for x in range(r.position.x, r.end.x):
-			if world.shop_side(Vector2i(x, y)) not in ["front", "back"]: return "Not on the floor"
+			if world.shop_side(Vector2i(x, y)) not in ["front", "back"]: return "It can't go on the floor"
 	for b in G.state.buildings:
 		if int(b.get("uid", 0)) == skip_uid or (not moving.is_empty() and is_same(b, moving)) or Decor.spot(String(b.type)) != "rug": continue
-		if rect_of(b).intersects(r): return "There is a rug there already"
+		if rect_of(b).intersects(r): return "There is already a rug there"
 	return ""
 func can_place(type: String, t: Vector2i, rot := -1, free := false, info := {}) -> String:
 	if rot < 0: rot = place_rot
@@ -1610,10 +1611,10 @@ func can_place(type: String, t: Vector2i, rot := -1, free := false, info := {}) 
 		return ""
 	var d: Dictionary = DB.fix(type, rot); var room_r: Rect2i = world.shop_rect(); var want := DB.side_of(type)
 	if not world.in_shop(): return "Fixtures go inside your shop"
-	if DB.BUILDINGS[type].kind == "road" and world.ground_at(t) == (world.gi.rug if type == "road" else world.gi.tile): return "Already placed"
+	if DB.BUILDINGS[type].kind == "road" and world.ground_at(t) == (world.gi.rug if type == "road" else world.gi.tile): return "You have already placed this"
 	var side: String = world.shop_side(t)
-	if side == "" or side == "door": return "Not on the floor"
-	if side == "bed": return "Bedrooms are kept clear"
+	if side == "" or side == "door": return "It can't go on the floor"
+	if side == "bed": return "Bedrooms have to stay clear"
 	if want != "any" and want != side: return "This goes in the front room" if want == "front" else "This goes in the back room"
 	var room: Rect2i = world.room_at(t); var door_x := room_r.position.x + room_r.size.x / 2; var sd: Vector2i = world.staff_door()
 	for y in range(t.y, t.y + int(d.th)):
@@ -1643,7 +1644,7 @@ func can_place(type: String, t: Vector2i, rot := -1, free := false, info := {}) 
 				if rot != 0: return "It would face a wall. Press R to turn it"
 			elif world.solid[c.y * World.N + c.x] & 4 != 0: return "Leave room to stand in front of it"
 	var pr: Vector2i = world.tile_of(world.player.position)
-	if Rect2i(t.x, t.y, int(d.tw), int(d.th)).has_point(pr): return "You are standing there"
+	if Rect2i(t.x, t.y, int(d.tw), int(d.th)).has_point(pr): return "You are standing in the way"
 	if paid: return "Not enough materials"
 	return ""
 
@@ -1779,7 +1780,7 @@ func place_at(type: String, t: Vector2i, info := {}) -> bool:
 	G.flag(""); G.changed.emit(); acted.emit({"do": "place", "uid": int(b.uid), "store": from_store, "cost": {} if from_store else (DB.BUILDINGS[type].cost as Dictionary).duplicate()})
 	if (G.needs_hand(b) or G.on_line(b)) and G.fill_posts() > 0:      # anyone with nothing to do takes the new station (0.88.0: or joins Card Production)
 		var hh = G.hand_at(str(int(b.uid)))
-		if hh != null: G.toast.emit("%s takes the %s." % [String(hh.name), String(DB.BUILDINGS[type].name)], "house")
+		if hh != null: G.toast.emit("%s is now working at the %s." % [String(hh.name), String(DB.BUILDINGS[type].name)], "house")
 	return true
 
 func demolish(b: Dictionary) -> void:
@@ -1855,7 +1856,7 @@ func turn(b: Dictionary) -> bool:
 		var t0 := Vector2i(int(floor(cen.x - int(d.tw) / 2.0 + 0.01)), int(floor(cen.y - int(d.th) / 2.0 + 0.01))); var t := t0; var found := false
 		for off in [Vector2i.ZERO, Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 2), Vector2i(0, -2), Vector2i(2, 0), Vector2i(-2, 0), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:      # a long piece may need to shuffle a step to swing round
 			var why := can_place(String(b.type), t0 + off, r, true)
-			if why == "" or why == "You are standing there": t = t0 + off; found = true; break
+			if why == "" or why == "You are standing in the way": t = t0 + off; found = true; break
 			if int(d.tw) == int(d.th): break
 		if not found: continue
 		if blocks: _solid(old, true)
@@ -1930,7 +1931,7 @@ func piece_at(m: Vector2, only := "") -> Dictionary:
 func _readd(b: Dictionary) -> bool:
 	## Put a piece back as it was (undo): it must still fit.
 	var why := can_place(String(b.type), Vector2i(int(b.tx), int(b.ty)), int(b.get("rot", 0)), true, spot_info(b))
-	if why != "" and why != "You are standing there": return false
+	if why != "" and why != "You are standing in the way": return false
 	G.state.buildings.append(b)
 	if Decor.blocks(String(b.type)) and not outside(b): world.clear_props(rect_of(b))
 	_add_node(b); world.rebake(rect_of(b).grow(2)); return true
@@ -1940,7 +1941,7 @@ func _repose(b: Dictionary, was: Dictionary) -> bool:
 	for k in ["row", "hang", "pane"]: b.erase(k)
 	for k in was: b[k] = was[k]
 	var why := can_place(String(b.type), Vector2i(int(b.tx), int(b.ty)), int(b.get("rot", 0)), true, spot_info(b))
-	if why != "" and why != "You are standing there":
+	if why != "" and why != "You are standing in the way":
 		for k in ["row", "hang", "pane"]: b.erase(k)
 		for k in keep: b[k] = keep[k]
 		_add_node(b); return false
@@ -1971,13 +1972,13 @@ func undo(rec: Dictionary) -> String:
 		"store":
 			var bs: Array = rec.bs
 			if G.stored(String(bs[0].type)) <= 0: return "It is no longer in storage"
-			if not by_uid(int(bs[0].uid)).is_empty(): return "It is already out"
+			if not by_uid(int(bs[0].uid)).is_empty(): return "It is already placed"
 			if not _readd((bs[0] as Dictionary).duplicate(true)): return "Something is in the way now"
 			G.unstore(String(bs[0].type))
 			for i in range(1, bs.size()):
 				if G.stored(String(bs[i].type)) > 0 and _readd((bs[i] as Dictionary).duplicate(true)): G.unstore(String(bs[i].type))
 		"remove":
-			if not G.can_pay(rec.refund): return "You no longer have what was refunded"
+			if not G.can_pay(rec.refund): return "You no longer have the refund for it"
 			if not _readd((rec.b as Dictionary).duplicate(true)): return "Something is in the way now"
 			G.pay(rec.refund)
 		"tint":
@@ -2283,9 +2284,9 @@ func _entrant_serve(c: Dictionary, by_player: bool, who := "") -> void:
 	var fee := G.host_register(k, extra); queue.erase(c)
 	if c.has("tag") and is_instance_valid(c.tag): c.tag.queue_free()
 	if fee <= 0:
-		world.number(s.position + Vector2(0, -30), "No seats left?", Color("ffb0a0")); c.state = "out"; c.goal = door(); c.age = 0.0; return
+		world.number(s.position + Vector2(0, -30), "Are there any seats left?", Color("ffb0a0")); c.state = "out"; c.goal = door(); c.age = 0.0; return
 	world.number(s.position + Vector2(0, -34), "+%s gold" % Coin.s(fee + goods_gold), Color("ffe08a"), true); FxSheet.play(world.fx_root, "coins", s.position + Vector2(0, 2), "gold"); Sfx.play("till", 0.9)
-	world.number(s.position + Vector2(0, -22), "Where do I sit?" if randf() < 0.3 else "Good luck to me!", Color("8af0d0"))
+	world.number(s.position + Vector2(0, -22), "Where do I sit?" if randf() < 0.3 else "Wish me luck!", Color("8af0d0"))
 	if by_player: G.prof_gain("charisma", 1)
 	if who != "": last_sale = "%s took %s's buy-in." % [who, String(c.ename)]
 	var si := seat_info(int(G.host().people[k].seat))
@@ -2309,7 +2310,7 @@ func _host_town(dt: float) -> void:
 	for k in mine:                                                     # gone home in Game's eyes (they waited too long, or the bracket was drawn)
 		var c: Dictionary = mine[k]
 		if String(people[k].st) == "left" and String(c.state) in ["stop", "queue", "snack"]:
-			if queue.has(c): walk_out(c, "I'll come another night.")
+			if queue.has(c): walk_out(c, "I'll come back another night.")
 			else: c.state = "out"; c.goal = door(); c.age = 0.0; c["home"] = true
 		elif String(people[k].st) == "seated" and String(c.state) in ["stop", "queue", "snack", "in"]:      # bought in another way (a friend at the counter took it): straight to their seat
 			queue.erase(c)
@@ -2345,7 +2346,7 @@ func _send_home(ks: Array) -> void:
 		if not h.is_empty() and not bars.is_empty() and G.snack_ready() and randf() < 0.25:
 			c["after"] = door(); c["after_state"] = "out"; c.state = "snack"; c.goal = front_pos(bars[randi() % bars.size()], 0.6); c["wait"] = 1.0
 		if world.in_shop() and not h.is_empty() and k < (h.people as Array).size() and int(h.people[k].place) > 0 and randf() < 0.6:
-			world.number(at + Vector2(0, -34), ["Good game.", "Next time.", "Well played.", "So close!"][randi() % 4] if int(h.people[k].place) != 1 else "Champion!", Color("e8e0ff"))
+			world.number(at + Vector2(0, -34), ["Good game.", "Maybe next time.", "Well played.", "So close!"][randi() % 4] if int(h.people[k].place) != 1 else "Champion!", Color("e8e0ff"))
 		customers.append(c)
 func _your_seat_thing(pp: Vector2) -> Dictionary:
 	## At your own seat: your next match, when there is one to play, or your place for tonight.
@@ -2356,7 +2357,7 @@ func _your_seat_thing(pp: Vector2) -> Dictionary:
 	var rv := G.host_rival()
 	if rv >= 0:
 		var m := G.host_your_match(); var standing: int = (h.draws[-1] as Array).size()
-		return {"pos": si.walk, "r": 22.0, "text": "Play your %s against %s" % ["match for third" if bool(m.third) else G.host_round_of(standing), String(h.people[rv].name)], "cb": _play_host}
+		return {"pos": si.walk, "r": 22.0, "text": "Play your %s against %s" % ["match for third place" if bool(m.third) else G.host_round_of(standing), String(h.people[rv].name)], "cb": _play_host}
 	return {"pos": si.walk, "r": 22.0, "text": "Your seat for the %s" % String(DB.TOURNEYS[int(h.tier)].name), "cb": func(): world.hud.open(HostWindow.new(world.hud))}
 func _play_host() -> void:
 	var cfg := G.host_match()

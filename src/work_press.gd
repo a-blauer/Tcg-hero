@@ -40,7 +40,7 @@ var laid_at := Vector2.ZERO
 var pull := 0.0                 # the lever: 0 at rest, 1 hard down
 var creep := 0.0
 var on_lever := false
-var in_band := 0.0
+var steady := 0.0; var in_band := 0.0
 var pulled := 0.0
 var crush := 0.0
 var band_lo := 0.66
@@ -62,7 +62,7 @@ func begin() -> void:
 	band_lo = 0.74 - 0.08 * ease; band_hi = 0.74 + 0.08 * ease
 
 func ink_word(i: int) -> String: return String(DB.INK_WORD[inks[clampi(i, 0, inks.size() - 1)]])
-func _ink_hint() -> String: return ("Load the roller on the ink. Roll the %s plate once all over." if charge <= 0.0 else "Roll the %s plate once all over. Run off both ends.") % ink_word(plate_i)
+func _ink_hint() -> String: return ("Load the roller with ink. Roll the whole %s plate once." if charge <= 0.0 else "Roll the whole %s plate once. Go past both ends.") % ink_word(plate_i)
 func thick() -> int: return 3 + int(G.perk("forgiving_plate"))          # this many coats on one small square is a blot
 func cost() -> float: return COST / (1.0 + G.perk("long_roller"))      # what one small square takes off the roller
 func need_hold() -> float: return 1.4 if inks.size() == 1 else 0.8        # how long each pull is held in the green
@@ -85,7 +85,7 @@ func evenness(k: String) -> float:
 	for v in lay:
 		if v >= thick(): thick_n += 1
 		elif v >= 2: twice += 1
-	var n := float(lay.size()); return clampf(1.0 - 2.4 * float(thick_n) / n - 1.3 * maxf(0.0, float(twice) / n - 0.4), 0.0, 1.0)
+	var n := float(lay.size()); return clampf(1.0 - 2.4 * float(thick_n) / n - 1.0 * maxf(0.0, float(twice) / n - 0.25), 0.0, 1.0)
 func wipe() -> void:
 	## Wipe the plate on the stone clean to roll it again. It costs a tenth of the quality of the work.
 	if step != 0 or beat > 0.0: return
@@ -95,13 +95,13 @@ func wipe() -> void:
 func rack(i: int) -> Rect2: return Rect2(10, 176 + i * 20, 34, 16)        # the plates in their rack: which are inked, which is on the stone, which have printed
 
 func _plate_done() -> void:
-	var sc := evenness(String(inks[plate_i])); plate_scores.append(sc); word(sc, "An even coat", "A little heavy in places", "Blotted", PLATE.get_center()); beat = 0.75
+	var sc := evenness(String(inks[plate_i])); plate_scores.append(sc); word(sc, "An even coat", "Slightly heavy in places", "Smudged", PLATE.get_center()); beat = 0.75
 func _next_plate() -> void:
 	plate_i += 1; charge = 0.0; cur = ""; under.fill(0)
 	if plate_i < inks.size(): say(_ink_hint()); return
 	plate_i = 0; full = true; var sum := 0.0
 	for s in plate_scores: sum += float(s)
-	mark("Inking", sum / maxf(1.0, float(plate_scores.size()))); next_step("Lay a sheet from the stack straight on the plate.")
+	mark("Inking", sum / maxf(1.0, float(plate_scores.size()))); next_step("Take a sheet from the stack and place it straight on the plate.")
 
 func press(p: Vector2) -> void:
 	if step == 0 and WIPE.has_point(p): wipe(); return
@@ -113,7 +113,7 @@ func release(_p: Vector2) -> void:
 	carrying = false
 	if PLATE.grow(26).has_point(sheet):
 		laid = true; laid_at = sheet; var off := (sheet - PLATE.get_center()).length(); var sc := near(off, 0.0, 1.5 * ease, 9.0)
-		mark("Register", sc); word(sc, "Perfectly straight", "Nearly straight", "Askew", sheet + Vector2(0, -30)); next_step(_pull_hint())
+		mark("Alignment", sc); word(sc, "Perfectly straight", "Nearly straight", "Crooked", sheet + Vector2(0, -30)); next_step(_pull_hint())
 	else: pop("Place it on the plate", sheet, GOLD)
 func _knob_y() -> float: return REST + pull * (FULL - REST)
 func _pull_hint() -> String:
@@ -150,7 +150,7 @@ func tick(dt: float) -> void:
 			beat -= dt; roller = Vector2(clampf(mouse.x, 8.0, 250.0), clampf(mouse.y, 28.0, 254.0)); last_roller = roller
 			if beat <= 0.0: _next_plate()
 		else: _roll(dt)
-		if step == 0 and beat <= 0.0: say("Wipe this plate clean and roll it again. It costs 10% quality." if (WIPE.has_point(mouse) and coverage(String(inks[plate_i])) > 0.0) else _ink_hint())
+		if step == 0 and beat <= 0.0: say("Wipe this plate clean and roll it again. Costs 10% quality." if (WIPE.has_point(mouse) and coverage(String(inks[plate_i])) > 0.0) else _ink_hint())
 	elif step == 1 and carrying:
 		sheet_v += ((mouse - sheet) * 60.0 - sheet_v * 7.0) * dt; sheet += sheet_v * dt                       # a sheet in the hand lags and swings a little
 	elif step == 2 and ending < 0.0:
@@ -158,13 +158,13 @@ func tick(dt: float) -> void:
 			creep += 16.0 * dt; pull = clampf((mouse.y - creep - REST) / (FULL - REST), 0.0, 1.0)              # the screw pushes back: keep easing down
 		else: pull = maxf(0.0, pull - 2.2 * dt)
 		if rearm:                                                       # the lever comes back up, the next plate goes on the bed
-			if pull <= 0.1: rearm = false; pulled = 0.0; in_band = 0.0; crush = 0.0; creep = 0.0; say(_pull_hint())
+			if pull <= 0.1: rearm = false; pulled = 0.0; in_band = 0.0; steady = 0.0; crush = 0.0; creep = 0.0; say(_pull_hint())
 			return
 		if pull > 0.3: pulled += dt
 		if pull >= band_lo and pull <= band_hi:
-			in_band += dt
+			in_band += dt; steady += dt * near(pull, (band_lo + band_hi) / 2.0, (band_hi - band_lo) / 2.0, 0.1)
 			if in_band >= need_hold():
-				var sc := clampf((need_hold() + 0.3) / maxf(pulled, 0.01), 0.0, 1.0) - crush * 0.6; pull_scores.append(clampf(sc, 0.0, 1.0)); pulls_done += 1; on_lever = false; Sfx.play("press", 0.5); thump(2.5)
+				var sc := clampf((need_hold() + 0.25) / maxf(pulled, 0.01), 0.0, 1.0) * steady / maxf(0.01, in_band) - crush * 0.6; pull_scores.append(clampf(sc, 0.0, 1.0)); pulls_done += 1; on_lever = false; Sfx.play("press", 0.5); thump(2.5)
 				if pulls_done >= inks.size():
 					var sum := 0.0
 					for s in pull_scores: sum += float(s)

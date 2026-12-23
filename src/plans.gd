@@ -24,11 +24,11 @@ static func says(p: String) -> String:
 	var q := p.split(":")
 	match q[0]:
 		"model": return "A better %s. Build it from the build menu (%s)." % [String(DB.BUILDINGS[q[1]].name), G.key_name("build")]
-		"kit": return "A better version of every station that isn't on the card line."
+		"kit": return "A better version of every station that isn't used to make cards."
 		"gear": return "Make them at your Crafting Table."
-		"tools": return "Your axe and pick, made better at the Crafting Table."
-		"cross": return "Takes you across %s. Make it at the Crafting Table." % String(G.CROSSINGS[int(q[1])].barrier)
-	var i: Dictionary = StationGuide.INFO.get(p, {}); return String(i.get("short", "New for your shop")) + ". Find it in the build menu (%s)." % G.key_name("build")
+		"tools": return "Upgrades your axe and pickaxe at the Crafting Table."
+		"cross": return "Gets you across %s. Make it at the Crafting Table." % String(G.CROSSINGS[int(q[1])].barrier)
+	var i: Dictionary = StationGuide.INFO.get(p, {}); return String(i.get("short", "Unlocked for your shop")) + ". Find it in the build menu (%s)." % G.key_name("build")
 static func icon_of(p: String) -> Texture2D:
 	var q := p.split(":")
 	match q[0]:
@@ -120,10 +120,10 @@ static func gain(type: String, n: int) -> String:
 	## What the better machine does better.
 	if DB.MODELS.has(type):
 		var qual := type in ["card_press", "card_cutter"]                  # only the press and the cutter make better cards on a better model; the vat and the mill just make more, faster
-		var out := ("Makes %s quality instead of %s. " % [String(DB.QUALITY[n]).to_lower(), String(DB.QUALITY[n - 1]).to_lower()] if qual else "") + "Staff work it at x%s the speed of the first model. Uses %d%% more materials per item." % [str(DB.TIER_SPEED[n]), int(round((float(DB.TIER_USE[n]) / float(DB.TIER_USE[n - 1]) - 1.0) * 100.0))]
+		var out := ("Makes %s quality instead of %s. " % [String(DB.QUALITY[n]).to_lower(), String(DB.QUALITY[n - 1]).to_lower()] if qual else "") + "Staff work x%s as fast as on the first model. Uses %d%% more materials per item." % [str(DB.TIER_SPEED[n]), int(round((float(DB.TIER_USE[n]) / float(DB.TIER_USE[n - 1]) - 1.0) * 100.0))]
 		var W: Array = DB.MODEL_WORK.get(type, []); return ("By hand: %s\n%s" % [String(W[n - 1]), out]) if n - 1 < W.size() and String(W[n - 1]) != "" else out
 	var hw: Array = DB.MODEL_WORK.get(type, []); var by := "By hand: %s\nStaff are " % String(hw[n - 1]) if n - 1 < hw.size() and String(hw[n - 1]) != "" else ""      # 1.7.1: what the better machine is like to work, for these stations too
-	return {"rack": "More add-on sales.", "appraise": "One more repair a day.", "auction": "One more auction lot a night.", "mail": "Faster, and one more order.", "cellar": "Holds four more cards.", "bin": "Holds more cards.", "snacks": "Snacks sell for 1 gold more.", "decks": "5% more on featured cards.", "tradein": "One more offer a day.", "preorder": "One more order at a time.", "vending": "Three more packs a night."}.get(String(DB.BUILDINGS[type].kind), by + "50% faster.")
+	return {"rack": "More extra sales.", "appraise": "One more repair per day.", "auction": "One more auction lot per night.", "mail": "Faster, with one more order.", "cellar": "Holds four more cards.", "bin": "Holds more cards.", "snacks": "Snacks sell for 1 gold more.", "decks": "5% more on featured cards.", "tradein": "One more offer per day.", "preorder": "One more order at a time.", "vending": "Three more packs per night."}.get(String(DB.BUILDINGS[type].kind), by + "50% faster.")
 static func cost(type: String, n: int) -> Dictionary: return G.model_cost({"type": type, "lvl": n - 1})
 static func why(type: String, n: int) -> String:
 	## Why this machine cannot be made now, or "".

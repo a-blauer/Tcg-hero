@@ -20,8 +20,8 @@ func press(p: Vector2) -> void:
 	if p.distance_to(home(from_left)) < 24.0:
 		var row: String = want[rows.size()]; var ok := 0
 		for i in 6: ok += 1 if row[i] == lift[i] else 0
-		var q: float = [0.0, 0.0, 0.0, 0.0, 0.2, 0.55, 1.0][ok]; sum += q; word(q, "Just as the pattern", "One thread off", "Not the pattern", Vector2(MAT.get_center().x, fell() - 16.0)); throw()
-		if step == 0: next_step("Off it goes.")
+		var q: float = [0.0, 0.0, 0.0, 0.0, 0.2, 0.55, 1.0][ok]; sum += q; word(q, "Matches the pattern", "One thread off", "Doesn't match the pattern", Vector2(MAT.get_center().x, fell() - 16.0)); throw()
+		if step == 0: next_step("There it goes.")
 		return
 	var c := col_at(p)
 	if c < 0: return

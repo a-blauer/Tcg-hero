@@ -45,19 +45,19 @@ static func _gear(win, gid: String) -> Button:
 
 static func _carried(win, list: VBoxContainer, gear: Array) -> void:
 	var stacks: Array = G.bag_list(); var free: int = maxi(0, G.bag_slots() - G.slots_used())
-	list.add_child(_head("Weapons and armor", "Pick one to equip it" if not gear.is_empty() else "")); var gg := _grid(); list.add_child(gg)
+	list.add_child(_head("Weapons and armor", "Click one to equip it" if not gear.is_empty() else "")); var gg := _grid(); list.add_child(gg)
 	for gid in gear: gg.add_child(_gear(win, String(gid)))
-	if gear.is_empty(): var no := UIKit.label("None spare. What you have on is on the Hero page.", "Dim"); list.add_child(no); gg.queue_free()
-	list.add_child(_head("Everything else", "%d of %d pockets full" % [G.slots_used(), G.bag_slots()])); var sg := _grid(); list.add_child(sg)
+	if gear.is_empty(): var no := UIKit.label("You have no spare gear. What you are wearing is on the Hero page.", "Dim"); list.add_child(no); gg.queue_free()
+	list.add_child(_head("Everything else", "%d of %d slots used" % [G.slots_used(), G.bag_slots()])); var sg := _grid(); list.add_child(sg)
 	for s in stacks: sg.add_child(item(win, String(s.id), int(s.n), "%s x%d" % [String(DB.ITEMS[s.id][0]), int(s.n)]))
-	for i in free: var e := Button.new(); e.theme_type_variation = "Pocket"; e.disabled = true; e.focus_mode = Control.FOCUS_NONE; e.custom_minimum_size = Vector2(42, 40); e.tooltip_text = "Empty pocket"; e.modulate = Color(1, 1, 1, 0.5); sg.add_child(e)
+	for i in free: var e := Button.new(); e.theme_type_variation = "Pocket"; e.disabled = true; e.focus_mode = Control.FOCUS_NONE; e.custom_minimum_size = Vector2(42, 40); e.tooltip_text = "Empty slot"; e.modulate = Color(1, 1, 1, 0.5); sg.add_child(e)
 	if not gear.has(win.bag_sel) and not stacks.any(func(q): return String(q.id) == win.bag_sel): win.bag_sel = String(stacks[0].id) if not stacks.is_empty() else (String(gear[0]) if not gear.is_empty() else win.bag_sel)
-	var purse := UIKit.icon_label("gold", "%s gold in your purse" % Coin.s(G.purse()), "LightStrong"); purse.tooltip_text = "Gold you are carrying"; purse.mouse_filter = Control.MOUSE_FILTER_STOP; win.put(purse, Vector2(26, 321), Vector2(172, 18))
-	var pn: int = G.bag().packs.size(); var es := UIKit.icon_label("essence", "%d of %d essence" % [pn, G.essence_cap()], "LightStrong"); es.tooltip_text = "Sealed essence has a pouch of its own. See the Essence page."; es.mouse_filter = Control.MOUSE_FILTER_STOP; win.put(es, Vector2(224, 321), Vector2(172, 18))
+	var purse := UIKit.icon_label("gold", "You are carrying %s gold" % Coin.s(G.purse()), "LightStrong"); purse.tooltip_text = "Gold you are carrying"; purse.mouse_filter = Control.MOUSE_FILTER_STOP; win.put(purse, Vector2(26, 321), Vector2(172, 18))
+	var pn: int = G.bag().packs.size(); var es := UIKit.icon_label("essence", "%d of %d essence" % [pn, G.essence_cap()], "LightStrong"); es.tooltip_text = "Essence goes in its own pouch. See the Essence page."; es.mouse_filter = Control.MOUSE_FILTER_STOP; win.put(es, Vector2(224, 321), Vector2(172, 18))
 
 static func _stock(win, list: VBoxContainer, gear: Array) -> void:
 	if not gear.is_empty():
-		list.add_child(_head("Weapons and armor", "%d put away" % gear.size())); var gg := _grid(); list.add_child(gg)
+		list.add_child(_head("Weapons and armor", "%d stored" % gear.size())); var gg := _grid(); list.add_child(gg)
 		for gid in gear: gg.add_child(_gear(win, String(gid)))
 	for grp in GROUPS:
 		list.add_child(_head(String(grp[0]))); var g := _grid(3); list.add_child(g)
@@ -72,29 +72,29 @@ static func _tag(win, stock_v: bool, in_shop: bool) -> void:
 	var plate := PanelContainer.new(); plate.theme_type_variation = "Inset"; win.put(plate, Vector2(434, 58), Vector2(40, 40)); var big := UIKit.big_icon(id, 24); big.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; plate.add_child(big)
 	var nm := UIKit.label(String(DB.ITEMS[id][0]), "Title", true); nm.add_theme_constant_override("line_spacing", -4); nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; win.put(nm, Vector2(481, 57), Vector2(144, 42))
 	var r: VBoxContainer = win.column(Vector2(434, 103), Vector2(188, 240), 4); r.add_child(UIKit.note(String(DB.ITEMS[id][1]), ""))
-	r.add_child(UIKit.kv("In the crate" if stock_v else "In your pack", "%d of %d" % [have, cap], "Strong" if have < cap else "Warn")); r.add_child(UIKit.kv("In your pack" if stock_v else "In the shop's stock", str(G.carried(id) if stock_v else G.count(id)), "Strong"))
+	r.add_child(UIKit.kv("In stock" if stock_v else "In your bag", "%d of %d" % [have, cap], "Strong" if have < cap else "Warn")); r.add_child(UIKit.kv("In your bag" if stock_v else "In the shop's stock", str(G.carried(id) if stock_v else G.count(id)), "Strong"))
 	if DB.SELL_PRICE.has(id):                                        # 0.79.0: by the lot, as the stall buys: ten wood for 1 gold is not "1 gold each"
 		var p := int(max(1.0, DB.SELL_PRICE[id])); var a := 10; var b := p
 		while b != 0: var t := b; b = a % b; a = t
 		var lot: int = 1 if p >= 10 else 10 / a; r.add_child(UIKit.kv("Hesper pays", "%s gold each" % Coin.s(p) if lot == 1 else "%s gold for %d" % [Coin.s(p * lot), lot], "Strong"))
 	if DB.MEALS.has(id):                                              # 0.82.0: any meal or dish: what it fills, and its bonus
-		var md: Dictionary = DB.MEALS[id]; r.add_child(UIKit.kv("Fills", "%d%%" % int(md.fill), "Strong"))
+		var md: Dictionary = DB.MEALS[id]; r.add_child(UIKit.kv("Fills food bar", "%d%%" % int(md.fill), "Strong"))
 		if not (md.buff as Dictionary).is_empty(): r.add_child(UIKit.label(DB.stat_short(md.buff), "Green", true))
 	var made_at: Array = G.made_at(id); var goes: Array = G.goes_into(id)
 	if not made_at.is_empty():
 		r.add_child(_sub("Made at"))
 		for m in made_at.slice(0, 2): r.add_child(UIKit.label(String(DB.BUILDINGS[m[0]].name) + (", from " + G.cost_words(m[1]) if not (m[1] as Dictionary).is_empty() else ""), "", true))
-		if made_at.size() > 2: r.add_child(UIKit.label("and %d more ways: see the station" % (made_at.size() - 2), "Soft", true))
+		if made_at.size() > 2: r.add_child(UIKit.label("and %d other ways (see the station)" % (made_at.size() - 2), "Soft", true))
 	if not goes.is_empty():
 		r.add_child(_sub("Used for")); var ur := HFlowContainer.new(); ur.add_theme_constant_override("h_separation", 3); ur.add_theme_constant_override("v_separation", 3); r.add_child(ur)
 		for o in goes:
 			var cb := Button.new(); cb.theme_type_variation = "Slot"; cb.focus_mode = Control.FOCUS_NONE; cb.custom_minimum_size = Vector2(32, 32); cb.tooltip_text = String(DB.ITEMS[o][0]); cb.icon = MenuWindow.slot_icon(String(o)); cb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER; cb.pressed.connect(func(): win.bag_sel = String(o); Sfx.play("ui_click", 0.7); win.rebuild()); UIKit.juice(cb); ur.add_child(cb)
-	if made_at.is_empty() and goes.is_empty(): r.add_child(UIKit.note("Used for building, and sold on the square."))
+	if made_at.is_empty() and goes.is_empty(): r.add_child(UIKit.note("Used for building. You can also sell it on the square."))
 	if G.staff_uses(id):                                              # 1.7.0: how much of it staff leave for you
 		r.add_child(_sub("Staff")); var kr := UIKit.hbox(3); kr.name = "Keep"; r.add_child(kr); var kn: int = G.kept(id)
 		var kd := UIKit.button("-", func(): G.step_kept(id, -1); Sfx.play("ui_click", 0.6); win.rebuild(), "Small"); kd.name = "Less"; kd.disabled = kn <= 0; kd.custom_minimum_size.x = 20; kd.tooltip_text = "Let staff use more"; kr.add_child(kd)
-		var kl := UIKit.label(G.kept_words(id), "Strong"); kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; kl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; kl.mouse_filter = Control.MOUSE_FILTER_STOP; kl.tooltip_text = "How many staff leave in the shop's stock. You can use all of it yourself."; kr.add_child(kl)
-		var ku := UIKit.button("+", func(): G.step_kept(id, 1); Sfx.play("ui_click", 0.6); win.rebuild(), "Small"); ku.name = "More"; ku.disabled = kn >= G.KEEP_ALL; ku.custom_minimum_size.x = 20; ku.tooltip_text = "Set more aside for yourself"; kr.add_child(ku)
+		var kl := UIKit.label(G.kept_words(id), "Strong"); kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; kl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; kl.mouse_filter = Control.MOUSE_FILTER_STOP; kl.tooltip_text = "Staff always leave this many in stock. You can still use all of it yourself."; kr.add_child(kl)
+		var ku := UIKit.button("+", func(): G.step_kept(id, 1); Sfx.play("ui_click", 0.6); win.rebuild(), "Small"); ku.name = "More"; ku.disabled = kn >= G.KEEP_ALL; ku.custom_minimum_size.x = 20; ku.tooltip_text = "Save more for yourself"; kr.add_child(ku)
 	r.add_child(UIKit.spacer(1, 2)); var acts := UIKit.hbox(4); r.add_child(acts)
 	if DB.MEALS.has(id): var eb := UIKit.button("Eat", func(): Sfx.play("pickup" if G.eat(in_shop, id) else "error", 0.7); win.rebuild(), "GoldButton"); eb.disabled = G.eat_why(in_shop, id) != ""; eb.tooltip_text = G.eat_why(in_shop, id); acts.add_child(eb)
 	var mb := UIKit.button("Take 10" if stock_v else "Store all", func():
@@ -102,7 +102,7 @@ static func _tag(win, stock_v: bool, in_shop: bool) -> void:
 		Sfx.play("pickup" if moved > 0 else "error", 0.6); win.rebuild(), "" if DB.MEALS.has(id) else "GoldButton")
 	mb.disabled = not in_shop or have <= 0; mb.tooltip_text = ("Take 10 into your bag" if stock_v else "Put it all in the shop's stock") if in_shop else "Only in your shop"; acts.add_child(mb)
 	if not stock_v and have > 0:                                       # 0.87.0: throw away a slot's worth, to make room for something better. Asked twice, never by a popup
-		var k_d: int = have % int(DB.STACK) if have % int(DB.STACK) != 0 else mini(have, int(DB.STACK)); var db := UIKit.button("Discard", func(): pass, "Small"); db.tooltip_text = "Throw away %d %s for good" % [k_d, String(DB.ITEMS[id][0]).to_lower()]; acts.add_child(db)
+		var k_d: int = have % int(DB.STACK) if have % int(DB.STACK) != 0 else mini(have, int(DB.STACK)); var db := UIKit.button("Discard", func(): pass, "Small"); db.tooltip_text = "Permanently throw away %d %s" % [k_d, String(DB.ITEMS[id][0]).to_lower()]; acts.add_child(db)
 		db.pressed.connect(func():
 			if not db.has_meta("sure"):
 				db.set_meta("sure", true); db.text = "Sure?"; Sfx.play("ui_click", 0.5)

@@ -1142,7 +1142,7 @@ func _ready() -> void:
 			var at9: Array = []
 			if wh == "st": at9 = wl.zone_stations(z9).map(func(si): return wl.dock_pos(z9, si) + Vector2(0, 10))
 			else:
-				var src9: Array = (wl.gardens.map(func(g): return g.tiles) if wh == "gd" else wl.seams).filter(func(ts): return not ts.is_empty() and wl.biome_at(Vector2(ts[0] % World.N * 16, ts[0] / World.N * 16)) == z9)
+				var src9: Array = (wl.gardens.map(func(g): return g.tiles) if wh == "gd" else wl.placed.keys().filter(func(i9): return String(wl.placed[i9]).ends_with("_big")).map(func(i9): return [i9])).filter(func(ts): return not ts.is_empty() and wl.biome_at(Vector2(ts[0] % World.N * 16, ts[0] / World.N * 16)) == z9)
 				for q9 in src9.slice(0, 4): at9.append(q9.reduce(func(m9, i9): return m9 + Vector2(i9 % World.N * 16 + 8, i9 / World.N * 16 + 8) / q9.size(), Vector2.ZERO))
 			for k9 in at9.size():
 				wl.arrive(z9); pl0.position = at9[k9]; pl0.iframes = 99999.0; pl0.visible = wh == "st"; wl._limits(); wl._update_chunks(true); wl.cam.reset_smoothing(); await wait(0.5)
@@ -1159,6 +1159,9 @@ func _ready() -> void:
 	if only_has("calm200"): await _calm200(); return
 	if only_has("town200"): await _town200(); return
 	if only_has("wild200"): await _wild200(); return
+	if only_has("tags211"): await _tags211(); return
+	if only_has("door211"): await _door211(); return
+	if only_has("ore211"): await _ore211(); return
 	if only_has("face210"): await _face210(); return
 	if only_has("size190"): await _size190(); return                 # 1.9.0: the interface larger than normal
 	if only_has("names190"):                                         # 1.9.0: names on the town's map and in the stock
@@ -7026,7 +7029,6 @@ func _harvest200() -> void:
 	print("HARV harvestable by kind in meadow: ", kinds.keys().map(func(k): return "%s %d" % [k, kinds[k].size()])); print("HARV scenery look-alikes: ", scen)
 	for k in kinds:
 		var i: int = kinds[k][0]
-		if w.seam_of.has(i): i = int(w.seams[w.seam_of[i].x][0])
 		var at := Vector2(i % World.N * 16 + 8, i / World.N * 16 + 8); p.position = at + Vector2(0, 17); w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(0.3)
 		for c in w.creatures: if is_instance_valid(c): c.queue_free()
 		w.creatures.clear(); var here: bool = w.prop_at.has(i); var bag0: int = G.bag_count() if G.has_method("bag_count") else 0; var hp0: int = int(w.prop_at[i].hp) if here else -1
@@ -7183,3 +7185,45 @@ func _face210() -> void:
 	for w in [[0, 0, 0], [1, 1, 1], [3, 3, 3], [5, 5, 5], [6, 6, 6]]:
 		var b: Image = Looks.baked(G.state.player.get("look", {}), w).get_image(); b.convert(Image.FORMAT_RGBA8); im.blit_rect(b, Rect2i(0, 40, 32, 40), Vector2i(n * 32, 0)); n += 1
 	DirAccess.make_dir_recursive_absolute("/tmp/face"); im.save_png("/tmp/face/src.png")
+func _tags211() -> void:
+	var hud = main.hud
+	## 1.10.1: the tags on cards: creatures with one, two and three keywords, with traits, a full-art card, gear that gives a keyword; and one pointed at.
+	var hold := Control.new(); hold.set_anchors_preset(Control.PRESET_FULL_RECT); hud.add_child(hold); var bg := ColorRect.new(); bg.color = Color("5a4a63"); bg.size = Vector2(640, 360); hold.add_child(bg)
+	var many: Array = DB.species_list.duplicate(); many.sort_custom(func(a, b): return Ring.stats({"sp": a, "v": 0, "mods": []}).kw.size() > Ring.stats({"sp": b, "v": 0, "mods": []}).kw.size())
+	var sets := [[many[0], 0, []], [many[1], 1, ["elder"]], ["elder_bear", 2, ["swift", "stout", "radiant"]], ["elder_morel", 4, ["elder", "keen"]]]; var x := 14.0; var first: CardView = null
+	for q in sets:
+		var v := CardView.new(); v.show_card({"uid": 5, "sp": q[0], "v": q[1], "mods": q[2], "lvl": 1, "grade": "essence", "q": 4}); v.position = Vector2(x, 60); hold.add_child(v); x += 144.0
+		if q[0] == "elder_bear": first = v
+	await wait(0.4); await shot("tags_1")
+	var tag: CardTag = first.get_children().filter(func(k): return k is CardTag)[1]; var at: Vector2 = tag.get_global_transform_with_canvas() * (tag.size / 2.0)
+	var mm := InputEventMouseMotion.new(); mm.position = get_viewport().get_final_transform() * at; mm.global_position = mm.position; Input.parse_input_event(mm); await wait(1.4); await shot("tags_2")
+	for k in hold.get_children(): if k is CardView: k.queue_free()
+	x = 14.0; var gears := Ring.SPELL_ORDER.filter(func(s): return Ring.KW.values().any(func(k): return String(Ring.SPELLS[s].text).contains(" " + String(k[0])))).slice(0, 4)
+	for s in gears: var f := SpellFace.new(); f.show_spell(s); f.position = Vector2(x, 60); hold.add_child(f); x += 144.0
+	await wait(0.3); await shot("tags_3"); hold.queue_free()
+func _door211() -> void:
+	## 1.10.1: going through the shop's inner doorways, step by step.
+	var hud = main.hud; var w = hud.world; hud.close_window(false); G.state.hall_level = 5; if not w.in_shop(): w.enter_shop(); await wait(0.8)
+	var p: Player = w.player; p.iframes = 99999.0
+	for q in [["staff", w.staff_door(), float(w.shop_rect().position.y * 16)], ["bed", w.up_door(1), float(w.up_rect().position.y * 16)]]:
+		var n := 0; if q[0] == "bed": w.use_stairs(); await wait(0.6)
+		for dy in [8.0, -8.0, -20.0, -34.0, -46.0, -56.0]:
+			p.position = Vector2(q[1].x * 16 + 16, q[2] + dy); p.vel = Vector2.ZERO; await wait(0.6); await shot("door_%s_%d" % [q[0], n]); var o: Vector2 = get_viewport().get_final_transform() * p.get_global_transform_with_canvas().origin; print("HARV door_%s_%d %d %d" % [q[0], n, o.x, o.y]); n += 1
+func _ore211() -> void:
+	## 1.10.1: a big rock of each ore, struck until it is gone.
+	var hud = main.hud; var w = hud.world; hud.close_window(false); if w.in_shop(): w.leave(); await wait(0.5)
+	var p: Player = w.player; p.iframes = 99999.0; G.state.time = DB.DAY_LEN * 1.45
+	for z in [["meadow", "iron"], ["coast", "coal"], ["coast", "salt"], ["desert", "mithril"], ["crystal", "adamant"]]:
+		w.arrive(z[0]); await wait(0.4); var at := -1; var n := 0
+		for i in w.placed:
+			if String(w.placed[i]) == "ore_%s_big" % z[1] and w.biome_at(Vector2(i % World.N * 16, i / World.N * 16)) == z[0]: n += 1; if at < 0: at = i
+		print("HARV %s %s: %d" % [z[0], z[1], n])
+		if at < 0: continue
+		p.position = Vector2(at % World.N * 16 - 26, at / World.N * 16 + 22); w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(0.6)
+		for c in w.creatures: if is_instance_valid(c): c.queue_free()
+		w.creatures.clear(); var q: Dictionary = w.prop_at.get(at, {}); var st := 0
+		if q.is_empty(): print("HARV no rock at ", at); continue
+		await shot("ore_%s_%d" % [z[1], 0])
+		while q.alive and st < 4:
+			w._damage_prop(at, q)
+			if World.chip_stage(q) != st and q.alive: st = World.chip_stage(q); await wait(0.25 if st % 2 == 1 else 0.7); await shot("ore_%s_%d" % [z[1], st])

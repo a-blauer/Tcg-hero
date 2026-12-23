@@ -2,7 +2,7 @@ class_name GearUI
 ## Weapons and armor in the menus: what each piece is, its picture, its tile, and the hero as they stand. (The Hero page is BookHero; things
 ## are equipped from the Bag.)
 const SLOTS := ["weapon", "head", "body", "hands", "feet", "charm"]
-const STAT_LABEL := {"hp": "Health", "def": "Defense %", "atk": "Attack %", "crit": "Critical %", "speed": "Speed %", "mana": "Mana", "regen": "Mana regen", "gold": "Sales %", "essence": "Essence %", "steal": "Life steal %", "spell": "Abilities %", "mend": "Mending"}
+const STAT_LABEL := {"hp": "Health", "def": "Defense %", "atk": "Attack %", "crit": "Critical %", "speed": "Speed %", "mana": "Mana", "regen": "Mana regen", "gold": "Sales %", "essence": "Essence %", "steal": "Life steal %", "spell": "Abilities %", "mend": "Healing"}
 const SLOT_NAME := {"weapon": "Weapon", "head": "Head", "body": "Body", "hands": "Hands", "feet": "Feet", "charm": "Charm"}
 
 static func is_gear(id: String) -> bool:
@@ -137,17 +137,17 @@ static func detail(win, parent: Control, id: String) -> void:
 	var nl2 := UIKit.label(String(it.name), "Title"); nl2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; nl2.custom_minimum_size.x = 90; nl2.add_theme_constant_override("line_spacing", -5)
 	if zone != "": nl2.add_theme_color_override("font_color", (DB.ZONE_COL[zone] as Color).darkened(0.5))
 	tv.add_child(nl2)
-	tv.add_child(UIKit.label("%s%s" % [String(it.sub), ("\n%s" % String(DB.BIOME[zone].name)) if zone != "" else ""], "Soft"))
+	tv.add_child(UIKit.label("%s%s" % [String(it.sub), ("\n%s" % String(DB.BIOME[zone].name)) if zone != "" else ""], "Soft", true))
 	var why := G.equip_why(id)
 	if it.worn: tv.add_child(UIKit.label("Equipped", "Green"))
-	elif not cur.is_empty(): bv.add_child(UIKit.label("Against your %s" % String(cur.name), "Soft", true))
+	elif not cur.is_empty(): bv.add_child(UIKit.label("Compared to your %s" % String(cur.name), "Soft", true))
 	if float(it.dmg) > 0.0: bv.add_child(_cmp("Damage", float(it.dmg), float(cur.get("dmg", 0.0)), it.worn))
 	var keys: Array = (it.stats as Dictionary).keys()
 	for k in (cur.get("stats", {}) as Dictionary):
 		if not keys.has(k): keys.append(k)
 	for k in keys: bv.add_child(_cmp(String(STAT_LABEL.get(k, k)), float(it.stats.get(k, 0.0)), float(cur.get("stats", {}).get(k, 0.0)), it.worn))
-	if String(it.proc) != "": bv.add_child(UIKit.label(String(it.proc).substr(0, 1).to_upper() + String(it.proc).substr(1) + ".", "Green"))
-	if why != "": bv.add_child(UIKit.label(why, "Warn"))
+	if String(it.proc) != "": bv.add_child(UIKit.label(String(it.proc).substr(0, 1).to_upper() + String(it.proc).substr(1) + ".", "Green", true))
+	if why != "": bv.add_child(UIKit.label(why, "Warn", true))      # 1.10.1: it wraps: one long line used to push the whole page past its edge, the numbers with it
 	var acts := HFlowContainer.new(); acts.add_theme_constant_override("h_separation", 4); acts.add_theme_constant_override("v_separation", 4); bv.add_child(acts)
 	if it.worn:
 		if String(it.slot) != "weapon":

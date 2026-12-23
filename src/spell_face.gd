@@ -12,7 +12,22 @@ var card := {}             # 0.92.0: the card itself when it is one (how it was 
 
 func _init() -> void:
 	custom_minimum_size = Vector2(W, H); mouse_filter = Control.MOUSE_FILTER_IGNORE; clip_contents = true
-func show_spell(spell_id: String, c: Dictionary = {}) -> void: id = spell_id; card = c; queue_redraw()
+func show_spell(spell_id: String, c: Dictionary = {}) -> void: id = spell_id; card = c; queue_redraw(); _lay_tags()
+var hints := true:             # 1.10.1: whether the keywords in its words say what they mean when pointed at
+	set(v): hints = v; _lay_tags()
+func _lay_tags() -> void:
+	var out := []
+	if hints and Ring.SPELLS.has(id):
+		var f: Font = DB.fonts["Jersey10-Regular"]; var tx := words_of(id); var y: float = tx.y; var off := Vector2(CardMake.miscut(card)) if not card.is_empty() else Vector2.ZERO
+		for ln in tx.lines:
+			for q in CardTag.in_text(f, ln, Vector2(10, y), tx.size): out.append({"r": Rect2(q.r.position + off, q.r.size), "title": q.word, "says": String(Ring.KW[q.kw][1])})
+			y += float(tx.step)
+	CardTag.lay(self, out)
+static func words_of(spell_id: String) -> Dictionary:
+	## What it does, broken to the text box: {lines, size, step, y: the first line}.
+	var f: Font = DB.fonts["Jersey10-Regular"]; var text := String(Ring.SPELLS[spell_id].text); var lines := CardView.wrap_at(f, text, 116.0, 16)
+	if lines.size() > 5: return {"lines": CardView.wrap_at(f, text, 116.0, 13), "size": 13, "step": 9.0, "y": 152.0}
+	return {"lines": lines, "size": 16, "step": 11.0, "y": 154.0 if lines.size() <= 4 else 152.0}
 
 const KIND_COL := {"spell": Color("7c54c9"), "utility": Color("20a59d"), "trap": Color("b4643a"), "gear": Color("535a85"), "field": Color("8d7f43")}      # 0.59.0: each kind of card has its own color (0.92.0: palette)
 const KIND_WORD := {"spell": "Spell", "utility": "Utility", "trap": "Trap", "gear": "Gear", "field": "Field"}
@@ -96,11 +111,9 @@ func _draw() -> void:
 	draw_string(f, Vector2(10, 135), rib, HORIZONTAL_ALIGNMENT_CENTER, W - 32, CardView.fit(f, rib, W - 34.0, [13, 12, 11]), light)
 	gem(self, Vector2(W - 15, 131), id, 4.0)
 	# what it does
-	var lines := CardView.wrap_at(f, String(d.text), 116.0, 16); var sz := 16; var step := 11.0
-	if lines.size() > 5: lines = CardView.wrap_at(f, String(d.text), 116.0, 13); sz = 13; step = 9.0
-	var y := 154.0 if lines.size() <= 4 else 152.0
-	for ln in lines:
-		draw_string(f, Vector2(10, y), String(ln), HORIZONTAL_ALIGNMENT_LEFT, 118, sz, ink); y += step
+	var tx := words_of(id); var y: float = tx.y
+	for ln in tx.lines:
+		draw_string(f, Vector2(10, y), String(ln), HORIZONTAL_ALIGNMENT_LEFT, 118, tx.size, ink); CardTag.light_words(self, f, ln, Vector2(10, y), tx.size); y += float(tx.step)
 	# the foot: its rarity, what it is worth
 	draw_string(f, Vector2(10, 217), String(DB.RARITY[v]), HORIZONTAL_ALIGNMENT_LEFT, 70, 16, Color(DB.RARITY_COL[v]).darkened(0.35))
 	draw_string(f, Vector2(9, 217), Coin.s(G.spell_value(id)), HORIZONTAL_ALIGNMENT_RIGHT, 104, 16, Color("9d6c0b")); draw_texture(DB.icon("gold"), Vector2(114, 205))

@@ -284,7 +284,7 @@ func refresh_weapon() -> void:
 	combo = 0; ammo = 5 if G.has_perk("quiver") else 3; state = MOVE if not dead else DEAD
 
 func _on_level(l: int) -> void:
-	FxSheet.play(world.floor_fx, "pillar", position, "magic_gold", {"follow": self}); FxSheet.both(world, "wave_44", position, "magic_gold"); world.number(position, "Level %d" % l, Color("ffe08a"), true); Sfx.play("level_up"); G.toast.emit("Level %d. A skill point and %d stat points to spend." % [l, int(DB.STAT_POINTS)], "star")
+	FxSheet.play(world.floor_fx, "pillar", position, "magic_gold", {"follow": self}); FxSheet.both(world, "wave_44", position, "magic_gold"); world.number(position, "Level %d" % l, Color("ffe08a"), true); Sfx.play("level_up"); G.toast.emit("You are now level %d! You have a skill point and %d stat points to spend." % [l, int(DB.STAT_POINTS)], "star")
 
 func on_road() -> bool:
 	## 0.72.0: a road is quicker going than open country.

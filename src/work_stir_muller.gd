@@ -40,7 +40,7 @@ var art_p0 := Color(0, 0, 0, 0)
 
 func begin() -> void:
 	view = "top"; steps = ["Grind the paste until the grit is gone", "Scrape it up and carry it to the jar"]; hint = "Hold the mouse down on the slab and rub where the grit is."
-	tool_note = "Can't spill. Stop once smooth, or the ink thins."
+	tool_note = "Can't spill. Stop when it is smooth, or the ink gets thin."
 	if opts.has("dark"): dark = opts.dark
 	if opts.has("bit"): bit_col = opts.bit
 	film.resize(GW * GH)
@@ -91,13 +91,13 @@ func _rub(p: Vector2) -> void:
 			if Vector2(xx - cx, yy - cy).length() <= 4.2 and film[yy * GW + xx] < 0.55: film[yy * GW + xx] = 0.55
 	if not any:                                                           # nothing but smooth paste under it: every stroke now works the oil out of it
 		worn += n
-		if worn > ALLOW and not told: told = true; pop("Overworked. The ink is getting thin.", mull + Vector2(0, -24), RED); Sfx.play("fumble", 0.4)
+		if worn > ALLOW and not told: told = true; pop("You ground it too much. The ink is getting thin.", mull + Vector2(0, -24), RED); Sfx.play("fumble", 0.4)
 	if step == 0 and grit.is_empty(): Sfx.play("beat_perfect", 0.5); next_step("Smooth. Stop now and scrape it up with the knife.")
 
 func _take_knife() -> void:
 	## The mulling is over: it is judged as it lies, and the rest is carrying it to the jar.
-	var gq := near(ground(), 1.0, 0.02, 0.4); mark("Ground", gq); mark("Body", body()); mark("Kept", 1.0 - spill); scraping = true; on = false; total0 = maxf(1.0, left_on_slab())
-	word(minf(gq, body()), "Smooth and rich", "A little gritty" if gq < body() else "A little thin", "Gritty" if gq < body() else "Overworked and thin", MID + Vector2(0, -40))
+	var gq := near(ground(), 1.0, 0.02, 0.4); mark("Grinding", gq); mark("Body", body()); mark("Saved", 1.0 - spill); scraping = true; on = false; total0 = maxf(1.0, left_on_slab())
+	word(minf(gq, body()), "Smooth and rich", "Slightly rough" if gq < body() else "Slightly thin", "Gritty" if gq < body() else "Too thin", MID + Vector2(0, -40))
 	if step == 0: step = 1; stepped.emit()
 	hint = "Drag the knife through the paste, then carry it to the jar."; stepped.emit()
 
@@ -114,7 +114,7 @@ func _scrape(p: Vector2) -> void:
 	if load > 0.0 and knife.distance_to(JAR) < 24.0:
 		in_jar += load; load = 0.0; Sfx.play("pour", 0.4); pop("In the jar", JAR + Vector2(0, 40), GREEN)
 		if left_on_slab() <= 0.0:
-			hint = "Jarred."; on_knife = false; wrap_up(0.7); var worst := 1.0
+			hint = "It's in the jar."; on_knife = false; wrap_up(0.7); var worst := 1.0
 			for sc in scores: worst = minf(worst, float(sc[1]))
 			result_q = 0.5 * worst + 0.5 * result_q                           # gritty, thin or half of it lost: an ink is judged as much by its worst fault as by the rest
 		else: say("There is more on the slab.")
@@ -161,7 +161,7 @@ func paint() -> void:
 	spr_c("muller_top", Vector2(mp.x, mp.y - lift))                                                     # 0.92.9: drawn glass, lit from the top left
 	if not (on and held) and not scraping and step == 0: cue_ring(Vector2(mp.x, mp.y - lift), MR + 4.0)
 	# beside the slab: how much more working the paste will take before it goes thin
-	meter_h(270, 76, 104, clampf(worn / (ALLOW + RUIN), 0.0, 1.0), 0.0, ALLOW / (ALLOW + RUIN), "Overworked")
+	meter_h(270, 76, 104, clampf(worn / (ALLOW + RUIN), 0.0, 1.0), 0.0, ALLOW / (ALLOW + RUIN), "Ground too much")
 	# the jar: glass, seen from above, filling
 	shadow_e(JAR.x + 2, JAR.y + 4, 24, 20); ringm(JAR.x, JAR.y, 24, 4, "ice", 3); disc(JAR.x, JAR.y, 20, P("slate", 1))
 	var jf := clampf(in_jar / total0, 0.0, 1.0)

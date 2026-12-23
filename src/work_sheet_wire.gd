@@ -29,13 +29,13 @@ var drips := []
 var puffs := []
 
 func begin() -> void:
-	view = "side"; steps = ["Set the flow so the weight is in the green", "Cut each sheet at the gold mark"]; hint = "Drag the flow lever until the weight is in the green."
+	view = "side"; steps = ["Set the flow so the thickness is in the green", "Cut each sheet at the gold mark"]; hint = "Drag the flow lever until the thickness is in the green."
 	tool_note = "Makes paper in one strip, %d sheets at a time." % batch
 	want = rng.randf_range(0.45, 0.75); band = 0.08 * ease
 	if last_piece.has("flow"):                                    # 0.95.0: the flow lever stays where it was, the stuff in the chest drifts a little, and the strip keeps coming
 		flow = float(last_piece.flow); want = clampf(float(last_piece.want) + rng.randf_range(-0.05, 0.05), 0.4, 0.8); run = float(last_piece.get("run", 0.0))
-		if absf(flow - want) <= band: locked = true; step = 1; hint = "The weight is still right. Cut each sheet at the gold mark."
-		else: hint = "The weight has drifted. Move the flow lever back into the green."
+		if absf(flow - want) <= band: locked = true; step = 1; hint = "The thickness is still right. Cut each sheet at the gold mark."
+		else: hint = "The thickness has drifted. Move the flow lever into the green."
 func leave(c: Dictionary) -> void: c["flow"] = flow; c["want"] = want; c["run"] = run
 
 func knob() -> Vector2: return Vector2(SLOT.get_center().x, SLOT.end.y - flow * SLOT.size.y)
@@ -59,16 +59,16 @@ func press(p: Vector2) -> void:
 		return
 	if cut >= batch or chop > 0.0 or not Rect2(214, 60, 182, 236).has_point(p): return
 	chop = 0.001; Sfx.play("snip", 0.6); thump(2.0)
-	if run < AT_KNIFE + 8.0: pop("Nothing under the knife yet", Vector2(KNIFE, 92), GOLD); return
+	if run < AT_KNIFE + 8.0: pop("There is nothing under the knife yet", Vector2(KNIFE, 92), GOLD); return
 	var err := edge_x() - (KNIFE + SHEET); _cut(near(err, 0.0, 3.6 * ease, 15.0), err)
 func _cut(q: float, err: float) -> void:
 	sum += q; cut += 1; offcuts(Vector2(KNIFE, WY - 4.0), 4); gone.append({"x": KNIFE, "w": edge_x() - KNIFE, "t": 0.0}); run = AT_KNIFE
-	word(q, "On the mark", "Near the mark", "Cut short" if err < 0.0 else "Cut long", Vector2(KNIFE + 34.0, 140))
-	if cut >= batch: mark("Weight", near(flow, want, band, band * 3.0)); mark("Cutting", sum / float(batch)); hint = "Done. %d sheets cut and stacked." % batch; wrap_up(0.4)
+	word(q, "On the mark", "Near the mark", "Cut too short" if err < 0.0 else "Cut too long", Vector2(KNIFE + 34.0, 140))
+	if cut >= batch: mark("Thickness", near(flow, want, band, band * 3.0)); mark("Cutting", sum / float(batch)); hint = "Done. %d sheets cut and stacked." % batch; wrap_up(0.4)
 func release(_p: Vector2) -> void:
 	if not on_lever: return
 	on_lever = false
-	if absf(flow - want) <= band: locked = true; Sfx.play("clack", 0.5); pop("Weight set", DIAL + Vector2(0, -30), GREEN); next_step("Click to cut each time the edge reaches the gold mark.")
+	if absf(flow - want) <= band: locked = true; Sfx.play("clack", 0.5); pop("Thickness set", DIAL + Vector2(0, -30), GREEN); next_step("Click to cut each time the edge reaches the gold mark.")
 	else: say("Too %s. Move the lever until the needle is in the green." % ("heavy" if flow > want else "thin"))
 func moved(p: Vector2, _rel: Vector2) -> void:
 	if on_lever and held: _drag(p)

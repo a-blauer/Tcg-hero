@@ -6,7 +6,11 @@ var tile := 0
 var on := false
 
 static func make(w, i: int) -> SeamGlint:
-	var g := SeamGlint.new(); g.world = w; g.tile = i; g.position = Vector2(roundf(float(absi(hash(i)) % 9) - 4.0), -9.0 - float(absi(hash(i * 3)) % 5)); return g
+	var g := SeamGlint.new(); g.world = w; g.tile = i; g.move(); return g
+func move() -> void:
+	## Where on the rock it shows: on a big one, somewhere new after each piece comes away.
+	var p: Dictionary = world.prop_at.get(tile, {}); var big: bool = not p.is_empty() and DB.props[p.id].has("chips"); var st: int = World.chip_stage(p) if big else 0; var h := absi(hash(tile * 7 + st))
+	position = Vector2(float(h % 33) - 16.0, -9.0 - float((h / 33) % maxi(4, 30 - st * 7))) if big else Vector2(roundf(float(absi(hash(tile)) % 9) - 4.0), -9.0 - float(absi(hash(tile * 3)) % 5))
 
 func _process(_dt: float) -> void:
 	var near: bool = world.player != null and world.player.global_position.distance_to(global_position) < 46.0 and world.glinting(tile)

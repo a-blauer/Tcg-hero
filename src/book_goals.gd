@@ -35,10 +35,10 @@ static func build(win) -> void:
 static func _next(win, at: Vector2, sz: Vector2) -> void:
 	## The letter that says what to do next.
 	var c := pinned(win, "note", at, sz); var w := sz.x - 28.0; words(c, "What to do next", Vector2(14, 10), Vector2(w, 14), "Red", 13)
-	if int(G.state.journal) >= DB.JOURNAL.size(): words(c, "The journal is finished", Vector2(14, 24), Vector2(w, 24), "Title", 20); words(c, "Keep exploring, and grow the shop.", Vector2(14, 52), Vector2(w, 60), "", 14, true); return
+	if int(G.state.journal) >= DB.JOURNAL.size(): words(c, "You have finished every goal", Vector2(14, 24), Vector2(w, 24), "Title", 20); words(c, "Keep exploring and growing your shop.", Vector2(14, 52), Vector2(w, 60), "", 14, true); return
 	var j: Array = DB.JOURNAL[int(G.state.journal)]; words(c, String(j[1]), Vector2(14, 24), Vector2(w, 24), "Title", 20 if String(j[1]).length() < 24 else 17); words(c, String(j[2]), Vector2(14, 52), Vector2(w, 74), "", 14, true)
 	var line := ColorRect.new(); line.color = UIKit.LINE; c.add_child(line); line.position = Vector2(14, sz.y - 48); line.size = Vector2(w, 1); line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var r: Dictionary = G.goal_reward(int(G.state.journal)); words(c, "You get", Vector2(14, sz.y - 44), Vector2(60, 14), "Soft", 12); var fl := HFlowContainer.new(); fl.add_theme_constant_override("h_separation", 9); c.add_child(fl); fl.position = Vector2(14, sz.y - 30); fl.size = Vector2(w, 18); fl.tooltip_text = G.reward_words(r)
+	var r: Dictionary = G.goal_reward(int(G.state.journal)); words(c, "Reward", Vector2(14, sz.y - 44), Vector2(60, 14), "Soft", 12); var fl := HFlowContainer.new(); fl.add_theme_constant_override("h_separation", 9); c.add_child(fl); fl.position = Vector2(14, sz.y - 30); fl.size = Vector2(w, 18); fl.tooltip_text = G.reward_words(r)
 	for k in (r.get("items", {}) as Dictionary): var il := UIKit.icon_label(String(k), str(int(r.items[k])), "Strong"); il.tooltip_text = String(DB.ITEMS[k][0]) if DB.ITEMS.has(k) else String(k); il.mouse_filter = Control.MOUSE_FILTER_STOP; fl.add_child(il)
 	if int(r.get("gold", 0)) > 0: fl.add_child(UIKit.icon_label("gold", "%s gold" % Coin.s(int(r.gold)), "Strong"))
 	if int(r.get("rep", 0)) > 0: fl.add_child(UIKit.icon_label("star", "+%d" % int(r.rep), "Strong"))
@@ -61,9 +61,9 @@ static func _today(win) -> void:
 	var rk := G.rep_rank(); var c2 := Control.new(); win.put(c2, Vector2(412, 284), Vector2(212, 58)); var p := Panel.new(); p.add_theme_stylebox_override("panel", UIKit.piece("ribbon_wide", 15, 5, 15, 7, 0, 0, 0, 0)); p.size = Vector2(212, 58); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; c2.add_child(p)
 	var big := UIKit.big_icon("star", 24); c2.add_child(big); big.position = Vector2(20, 11); big.size = Vector2(24, 24); words(c2, String(DB.REP_RANKS[rk - 1][1]), Vector2(50, 7), Vector2(110, 17), "BigLight", 15); words(c2, "Rank %d of %d" % [rk, DB.REP_RANKS.size()], Vector2(120, 9), Vector2(74, 14), "Dim", 12, false, HORIZONTAL_ALIGNMENT_RIGHT)
 	var lo: int = int(DB.REP_RANKS[rk - 1][0]); var hi: int = int(DB.REP_RANKS[rk][0]) if rk < DB.REP_RANKS.size() else lo + 1; var rb := UIKit.meter(144, 8); rb.add_theme_stylebox_override("fill", UIKit.bar_box(UIKit.BRASS)); rb.value = clampf(float(G.rep() - lo) / float(maxi(1, hi - lo)), 0.0, 1.0); c2.add_child(rb); rb.position = Vector2(50, 27); rb.size = Vector2(144, 8); rb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c2.tooltip_text = ("%d of %d reputation.\nNext: %s. %s" % [G.rep(), hi, String(DB.REP_RANKS[rk][1]), String(DB.REP_RANKS[rk][2])]) if rk < DB.REP_RANKS.size() else "The best-known shop there is."
+	c2.tooltip_text = ("%d of %d reputation.\nNext: %s. %s" % [G.rep(), hi, String(DB.REP_RANKS[rk][1]), String(DB.REP_RANKS[rk][2])]) if rk < DB.REP_RANKS.size() else "Your shop is the most famous there is."
 	var no: int = G.orders().size(); var lt := pinned(win, "note", Vector2(24, 254), Vector2(226, 88), "gold"); icon(lt, "letter" if DB.icons.has("letter") else "book", Vector2(12, 10)); words(lt, "Your Letter Box", Vector2(34, 9), Vector2(180, 16), "Strong", 15)
-	words(lt, "Special orders come from rank 2." if G.order_slots() == 0 else ("No special orders today." if no == 0 else ("1 special order is waiting. Collectors pay well for the exact card they want." if no == 1 else "%d special orders are waiting. Collectors pay well for the exact card they want." % no)), Vector2(12, 30), Vector2(202, 46), "", 14, true)
+	words(lt, "Special orders unlock at rank 2." if G.order_slots() == 0 else ("No special orders today." if no == 0 else ("1 special order is waiting. Collectors pay well for the exact card they want." if no == 1 else "%d special orders are waiting. Collectors pay well for the exact card they want." % no)), Vector2(12, 30), Vector2(202, 46), "", 14, true)
 
 static func _poster(win, at: Vector2, sz: Vector2) -> void:
 	## The next boss to go after, as it looks in the world: the first one, zone by zone, whose plans you do not have.
@@ -76,7 +76,7 @@ static func _poster(win, at: Vector2, sz: Vector2) -> void:
 	var seen: bool = G.town(b).get("found", false); var c := pinned(win, "note_kraft", at, sz); words(c, "WANTED", Vector2(8, 9), Vector2(sz.x - 16, 26), "Title", 24, false, HORIZONTAL_ALIGNMENT_CENTER)
 	var fr := BossBook.framed(bid, Vector2(sz.x - 24, 82)); c.add_child(fr); fr.position = Vector2(12, 40)
 	if not seen: fr.get_child(0).get_node("face").modulate = Color(0.1, 0.06, 0.08)
-	words(c, String(pg.name) if seen else "Not met yet", Vector2(6, 125), Vector2(sz.x - 12, 17), "Strong", 14, false, HORIZONTAL_ALIGNMENT_CENTER); words(c, String(DB.BIOME[b].name), Vector2(6, 140), Vector2(sz.x - 12, 15), "Soft", 12, false, HORIZONTAL_ALIGNMENT_CENTER)
+	words(c, String(pg.name) if seen else "Not seen yet", Vector2(6, 125), Vector2(sz.x - 12, 17), "Strong", 14, false, HORIZONTAL_ALIGNMENT_CENTER); words(c, String(DB.BIOME[b].name), Vector2(6, 140), Vector2(sz.x - 12, 15), "Soft", 12, false, HORIZONTAL_ALIGNMENT_CENTER)
 	var plans := []
 	for u in pg.gives: plans.append(Plans.name_of(String(u)))
 	words(c, "Level %d" % BossBook.level(bid), Vector2(6, 154), Vector2(sz.x - 12, 15), "Red", 13, false, HORIZONTAL_ALIGNMENT_CENTER); c.tooltip_text = "Beat it for%s its card." % ((" plans (%s) and" % ", ".join(plans)) if not plans.is_empty() else "")
@@ -86,7 +86,7 @@ static func _grid(win, cols: int, y: float) -> GridContainer:
 
 static func _miles(win) -> void:
 	var ms := G.milestones(); ms.sort_custom(func(a, c): return int(a.ready) > int(c.ready)); var n: int = ms.filter(func(m): return m.ready).size()
-	var ab := UIKit.button("Claim all for the shop", func(): Sfx.play("reward", 0.6) if int(G.claim_all_milestones().n) > 0 else Sfx.play("error"), "GoldButton"); ab.disabled = n == 0; ab.tooltip_text = "Rewards go to the shop."; win.put(ab, Vector2(478, 33), Vector2(146, 21)); var g := _grid(win, 3, 60)
+	var ab := UIKit.button("Claim all", func(): Sfx.play("reward", 0.6) if int(G.claim_all_milestones().n) > 0 else Sfx.play("error"), "GoldButton"); ab.disabled = n == 0; ab.tooltip_text = "Rewards go to the shop."; win.put(ab, Vector2(478, 33), Vector2(146, 21)); var g := _grid(win, 3, 60)
 	for m in ms:
 		var c := Control.new(); c.custom_minimum_size = Vector2(190, 84); g.add_child(c); _sheet(c, "note_mint" if m.ready else "note", Vector2(188, 80), "gold" if m.ready else ("green" if int(m.next) < 0 else "blue"))
 		words(c, String(m.name), Vector2(10, 7), Vector2(130, 16), "Strong", 14); words(c, "%d of %d" % [min(int(m.step) + 1, int(m.steps)), int(m.steps)], Vector2(130, 8), Vector2(48, 14), "Soft", 12, false, HORIZONTAL_ALIGNMENT_RIGHT); var gold: bool = String(m.id) == "earned"
@@ -96,7 +96,7 @@ static func _miles(win) -> void:
 		if m.ready: var bt := UIKit.button("Claim", func(): Sfx.play("reward", 0.6) if G.claim_milestone(String(m.id)) else Sfx.play("error"), "GoldButton"); c.add_child(bt); bt.position = Vector2(122, 52); bt.size = Vector2(58, 20)
 
 static func _sets(win) -> void:
-	var top := pinned(win, "note_photo", Vector2(286, 28), Vector2(338, 34), ""); words(top, "Print two of each kind of creature in a zone. A finished set gives gold, 60 reputation, and +5% on that zone's cards.", Vector2(8, 2), Vector2(324, 30), "", 13, true); var g := _grid(win, 4, 68)
+	var top := pinned(win, "note_photo", Vector2(286, 28), Vector2(338, 34), ""); words(top, "Print two of every creature in a zone to finish its set. A finished set gives gold, 60 reputation, and +5% value on that zone's cards.", Vector2(8, 2), Vector2(324, 30), "", 13, true); var g := _grid(win, 4, 68)
 	for b in DB.BIOMES:
 		var pr := G.set_progress(b); var done: bool = G.state.get("sets", []).has(b); var seen: bool = G.town(b).found; var c := Control.new(); c.custom_minimum_size = Vector2(140, 92); g.add_child(c); _sheet(c, "note_photo", Vector2(138, 88), "green" if done else "red")
 		var ph := ColorRect.new(); ph.color = UIKit.NIGHT; c.add_child(ph); ph.position = Vector2(7, 7); ph.size = Vector2(124, 46); ph.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -104,7 +104,7 @@ static func _sets(win) -> void:
 		words(c, String(DB.BIOME[b].name) if seen else "Not yet visited", Vector2(7, 54), Vector2(124, 15), "Strong" if seen else "Soft", 13, false, HORIZONTAL_ALIGNMENT_CENTER); bar(c, float(pr[0]) / float(max(1, pr[1])), Vector2(8, 74), 78); words(c, "Complete" if done else "%d of %d" % [pr[0], pr[1]], Vector2(86, 69), Vector2(46, 14), "Green" if done else "Soft", 11, false, HORIZONTAL_ALIGNMENT_RIGHT)
 
 static func _story(win) -> void:
-	_next(win, Vector2(24, 66), Vector2(226, 172)); var done := pinned(win, "note_mint", Vector2(24, 256), Vector2(226, 88), "green"); var nj: int = mini(int(G.state.journal), DB.JOURNAL.size()); words(done, "Done so far: %d of %d" % [nj, DB.JOURNAL.size()], Vector2(12, 7), Vector2(200, 16), "Strong", 14); var dl := UIKit.vbox(0)
+	_next(win, Vector2(24, 66), Vector2(226, 172)); var done := pinned(win, "note_mint", Vector2(24, 256), Vector2(226, 88), "green"); var nj: int = mini(int(G.state.journal), DB.JOURNAL.size()); words(done, "Completed: %d of %d" % [nj, DB.JOURNAL.size()], Vector2(12, 7), Vector2(200, 16), "Strong", 14); var dl := UIKit.vbox(0)
 	for i in range(nj - 1, -1, -1): dl.add_child(UIKit.icon_label("check", String(DB.JOURNAL[i][1])))
 	if nj == 0: dl.add_child(UIKit.label("Nothing yet.", "Soft"))
 	var ds := UIKit.scroll(dl, Vector2(202, 54)); done.add_child(ds); ds.position = Vector2(12, 26); ds.size = Vector2(202, 54)
@@ -118,6 +118,6 @@ static func _story(win) -> void:
 		for rb in G.state.relics: v.add_child(UIKit.label("%s: %s" % [DB.RELICS[rb][0], DB.RELICS[rb][1]], "", true))
 	var log: Array = G.state.get("tip_log", [])
 	if not log.is_empty():
-		v.add_child(UIKit.label("Tips so far", "Title"))
+		v.add_child(UIKit.label("Tips you have seen", "Title"))
 		for tp in log: v.add_child(UIKit.label(String(tp), "", true))
 	var sc := UIKit.scroll(v, Vector2(146, 256)); k.add_child(sc); sc.position = Vector2(12, 12); sc.size = Vector2(146, 256)

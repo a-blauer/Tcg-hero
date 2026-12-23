@@ -23,7 +23,7 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 0, 640, 360), Color("241c2c")); draw_rect(Rect2(0, 0, 640, 34), Color(0.06, 0.04, 0.08, 0.5))
 	if window != null: return
 	draw_style_box(UIKit.band_box(), Rect2(10, 4, 620, 26)); draw_string(DB.fonts["Jersey15-Regular"], Vector2(20, 24), "Station workshop", HORIZONTAL_ALIGNMENT_LEFT, 300, 20, Color("f6ecd2"))
-	draw_string(DB.fonts["Jersey10-Regular"], Vector2(300, 22), "Every station, every model. Pick one and work it.", HORIZONTAL_ALIGNMENT_RIGHT, 320, 16, UIKit.BRASS_HI)
+	draw_string(DB.fonts["Jersey10-Regular"], Vector2(300, 22), "Try any model of any station. Pick one and start.", HORIZONTAL_ALIGNMENT_RIGHT, 320, 16, UIKit.BRASS_HI)
 
 func station(ty: String, lv: int) -> Dictionary: return {"uid": -5, "type": ty, "lvl": lv}
 func models(ty: String) -> int: return G.model_max(station(ty, 1))
@@ -50,10 +50,10 @@ func _menu() -> void:
 	var head := UIKit.label("%s  (model %d of %d)" % [G.model_name(st2), G.model_no(st2), G.model_count(st2)], "LightStrong"); foot.add_child(head)
 	var how: Array = DB.MODEL_WORK.get(ty2, []); var words := String(how[lv2 - 1]) if lv2 - 1 < how.size() else ""
 	var note := UIKit.label(words, "CaptionLight", true); note.custom_minimum_size = Vector2(430, 0); foot.add_child(note)
-	var price := "The first model: every shop starts with it." if lv2 == G.first_model(ty2) else "In the shop this model costs %s." % G.cost_words(G.model_cost(station(ty2, lv2 - 1)))
+	var price := "The first model. Every shop starts with it." if lv2 == G.first_model(ty2) else "In the shop, this model costs %s." % G.cost_words(G.model_cost(station(ty2, lv2 - 1)))
 	foot.add_child(UIKit.label(price, "Dim"))
-	if best.has("%s:%d" % [ty2, lv2]): foot.add_child(UIKit.label("Your best here: %s." % String(WORD[int(best["%s:%d" % [ty2, lv2]])]).to_lower(), "Dim"))
-	var go := UIKit.button("Work it", func(): open_work(ty2, lv2), "GoldButton"); go.custom_minimum_size = Vector2(150, 44); go.size_flags_vertical = Control.SIZE_SHRINK_CENTER; box.add_child(go)
+	if best.has("%s:%d" % [ty2, lv2]): foot.add_child(UIKit.label("Your best result: %s." % String(WORD[int(best["%s:%d" % [ty2, lv2]])]).to_lower(), "Dim"))
+	var go := UIKit.button("Start", func(): open_work(ty2, lv2), "GoldButton"); go.custom_minimum_size = Vector2(150, 44); go.size_flags_vertical = Control.SIZE_SHRINK_CENTER; box.add_child(go)
 	queue_redraw()
 
 func job(ty: String, lv: int) -> Dictionary:
@@ -62,12 +62,12 @@ func job(ty: String, lv: int) -> Dictionary:
 	for k in DB.ITEM_ORDER: G.state.items[k] = 500
 	G.bag().items.erase("potion")
 	match ty:
-		"paper_mill": return {"title": Jobs.title(st), "game": "sheet", "uses": {"fiber": 3 * nb}, "makes": {"paper": nb}, "note": "Good: two sheets a batch. Great: three.", "make": func(g: int) -> String: return "%d sheets of paper" % ([1, 2, 3][g] * nb)}
+		"paper_mill": return {"title": Jobs.title(st), "game": "sheet", "uses": {"fiber": 3 * nb}, "makes": {"paper": nb}, "note": "Good work makes two sheets per batch. Great work makes three.", "make": func(g: int) -> String: return "%d sheets of paper" % ([1, 2, 3][g] * nb)}
 		"ink_vat":
 			var ink := String(["ink_m", "ink_c", "ink_y", "ink_k", "ink_m"][lv - 1]); var col: Color = DB.INK_COL[ink]
-			return {"title": Jobs.title(st), "game": "stir", "uses": {"berries": nb}, "makes": {ink: 2 * nb}, "opts": {"kind": "berries", "dark": col, "bit": col.lightened(0.3) if ink != "ink_k" else Color("5a5660")}, "note": "Good: twice the ink. Great: three times.", "make": func(g: int) -> String: return "%d %s ink" % [2 * nb * [1, 2, 3][g], String(DB.INK_WORD[ink])]}
-		"card_press": return {"title": Jobs.title(st), "game": "press", "uses": {"ink_c": 2 * nb, "ink_m": 2 * nb, "ink_y": 2 * nb, "ink_k": 2 * nb}, "makes": {}, "opts": {"cards": cards.slice(0, n), "inks": ["ink_c", "ink_m", "ink_y", "ink_k"] if lv != 1 else ["ink_m", "ink_y", "ink_k"]}, "note": "Prints up to %d proofs. Good: half a grade better. Great: a full grade." % n, "can": func() -> bool: return true, "make": func(_g: int) -> String: return "%d printed sheet%s, ready to cut" % [mini(n, cards.size()), "" if n == 1 else "s"]}
-		"card_cutter": return {"title": Jobs.title(st), "game": "cut", "uses": {}, "makes": {}, "opts": {"stuff": "cards", "cards": cards.slice(0, n)}, "note": "Cuts up to %d cards. Good: half a grade better. Great: a full grade." % n, "can": func() -> bool: return true, "make": func(_g: int) -> String: return "%d %s cards" % [mini(n, cards.size()), q]}
+			return {"title": Jobs.title(st), "game": "stir", "uses": {"berries": nb}, "makes": {ink: 2 * nb}, "opts": {"kind": "berries", "dark": col, "bit": col.lightened(0.3) if ink != "ink_k" else Color("5a5660")}, "note": "Good work makes twice as much ink. Great work makes three times as much.", "make": func(g: int) -> String: return "%d %s ink" % [2 * nb * [1, 2, 3][g], String(DB.INK_WORD[ink])]}
+		"card_press": return {"title": Jobs.title(st), "game": "press", "uses": {"ink_c": 2 * nb, "ink_m": 2 * nb, "ink_y": 2 * nb, "ink_k": 2 * nb}, "makes": {}, "opts": {"cards": cards.slice(0, n), "inks": ["ink_c", "ink_m", "ink_y", "ink_k"] if lv != 1 else ["ink_m", "ink_y", "ink_k"]}, "note": "Prints up to %d proofs. Good work raises the quality by half a grade, great work by a full grade." % n, "can": func() -> bool: return true, "make": func(_g: int) -> String: return "%d printed sheet%s, ready to cut" % [mini(n, cards.size()), "" if n == 1 else "s"]}
+		"card_cutter": return {"title": Jobs.title(st), "game": "cut", "uses": {}, "makes": {}, "opts": {"stuff": "cards", "cards": cards.slice(0, n)}, "note": "Cuts up to %d cards. Good work raises the quality by half a grade, great work by a full grade." % n, "can": func() -> bool: return true, "make": func(_g: int) -> String: return "%d %s cards" % [mini(n, cards.size()), q]}
 		"alchemist": return {"title": Jobs.title(st), "game": "pour", "uses": {"gel": 2}, "makes": {"potion": 1}, "opts": {"pours": 3, "colours": [Color("6ac06a"), Color("8a5ad0"), Color("d05a6a")]}}
 	return {"title": Jobs.title(st), "game": "crimp", "uses": {}, "makes": {}, "opts": {"foil": Color("7a4eb0")}, "note": "A tight, even seam sells for more.", "can": func() -> bool: return true, "make": func(_g: int) -> String: return "a booster pack"}
 

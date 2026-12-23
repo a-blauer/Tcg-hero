@@ -116,7 +116,7 @@ func _roll(_dt: float) -> void:
 		if t <= 0.9 and not spr.visible:                                # it stirs: dust and a rumble before it moves
 			spr.visible = true; spr.modulate = Color(1, 1, 1, 0.0); create_tween().tween_property(spr, "modulate:a", 1.0, 0.4); gone = 0.0; position = path[0]; _face(path[1] - path[0]); struck.clear()
 			world.fx("dust", 4, position, 0, Color.WHITE, 16.0, 1.4)
-			if position.distance_to(world.player.position) < 420.0: Sfx.play("thud", 0.6); G.tip("roller", "A millstone. Step out of its track.")
+			if position.distance_to(world.player.position) < 420.0: Sfx.play("thud", 0.6); G.tip("roller", "A millstone. Get out of its path.")
 		if spr.visible: spr.position.x = 1.0 if int(t * 24.0) % 2 == 0 else -1.0
 		return
 	if stage == 0 or turn != n: stage = 1; turn = n; spr.visible = true; spr.modulate.a = 1.0; spr.position.x = 0.0; struck.clear()
@@ -162,7 +162,7 @@ func _puff(dt: float) -> void:
 	if stage in [1, 2]: queue_redraw()
 
 func burst() -> void:
-	if kind == "puff" and stage == 0 and not (Net.marks.has(_key()) and Net.beat - float(Net.marks[_key()]) < 19.62): Net.mark(_key()); G.tip("puffball", "Puffballs burst when you come close. Enemies choke on them too.")
+	if kind == "puff" and stage == 0 and not (Net.marks.has(_key()) and Net.beat - float(Net.marks[_key()]) < 19.62): Net.mark(_key()); G.tip("puffball", "Puffballs burst when you come close. They hurt enemies too.")
 
 func _icicle(_dt: float) -> void:
 	## Its shadow for most of a second, the fall, the shards. It waits its turn in the round, and a little off it, so a ceiling of them never falls as one.

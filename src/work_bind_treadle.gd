@@ -18,7 +18,7 @@ var fresh := false
 func begin() -> void:
 	view = "top"; runs_on = true; hide = String(last_piece.get("hide", "")); steps = ["Hold to sew, and steer the line under the needle"]; hint = "Hold to sew. Steer the chalk line under the needle."
 	if hide == "": pick()
-	tool_note = "Sews by itself, %d covers a run. Ease off for the bends." % batch if batch > 1 else "Sews by itself. Ease off for the bends."
+	tool_note = "Sews by itself, %d covers per run. Slow down for the curves." % batch if batch > 1 else "Sews by itself. Slow down for the curves."
 	seed0 = float(last_piece.get("seed0", rng.randf_range(0.0, 900.0))); steer = float(last_piece.get("steer", _line(0.0))); speed = float(last_piece.get("speed", 0.0)); seam = (last_piece.get("seam", []) as Array).duplicate(true); hold_on(last_piece)
 	for s in seam: s[0] = float(s[0]) - LEN
 func leave(c: Dictionary) -> void: c["seed0"] = seed0 + d; c["steer"] = steer; c["speed"] = speed; c["seam"] = seam.slice(-40); c["held"] = held; c["mouse"] = mouse; c["hide"] = hide
@@ -37,9 +37,9 @@ func tick(dt: float) -> void:
 	var was := d; d += speed * dt; bob += speed * dt / 8.0; var q := near(miss(), 0.0, tol(), 12.0); good_px += q * (d - was)
 	if int(d / 7.0) > int(was / 7.0): seam.append([d, steer, q])
 	if fmod(age, 0.1) < dt: Sfx.play("ratchet", 0.08 + 0.08 * speed / TOP_V)
-	if q < 0.4: say("Off the line. Move %s, or ease off." % ("right" if miss() > 0.0 else "left"))
+	if q < 0.4: say("Off the line. Move %s, or slow down." % ("right" if miss() > 0.0 else "left"))
 	else: say("Good. Keep the line under the needle.")
-	if d >= LEN and ending < 0.0: mark("Seam", good_px / d * 1.02); wrap_up(0.05)
+	if d >= LEN and ending < 0.0: mark("Seam", held_in(good_px, d)); wrap_up(0.05)
 
 func paint() -> void:
 	blk(10, 26, 316, 214, "wood", 2); R(14, 30, 308, 206, P("wood", 1)); for k in 9: R(14, 30 + k * 23, 308, 1, P("wood", 0))      # the machine's table

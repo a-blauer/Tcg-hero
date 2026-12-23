@@ -21,7 +21,7 @@ var t_since := 0.0
 const HANDLE := Vector2(352, 176)
 
 func begin() -> void:
-	view = "top"; pick(); steps = ["Roll the wheel along the line", "Hold the thread until it is tight"]; hint = "Drag the wheel along the chalk line at a steady pace."
+	view = "top"; pick(); steps = ["Roll the wheel along the line", "Pull the thread until it is tight"]; hint = "Drag the wheel along the chalk line at a steady pace."
 	tool_note = "Spaces the holes for you. Sews %d covers at a time." % batch if batch > 1 else "Spaces the holes for you."
 	var r := COVER; var x0 := r.position.x + 16.0; var x1 := r.end.x - 16.0; var y0 := r.position.y + 16.0; var y1 := r.end.y - 16.0; var c := 26.0
 	_seg(Vector2(x0, y1), Vector2(x0, y0 + c)); _arc(Vector2(x0 + c, y0 + c), PI, c); _seg(Vector2(x0 + c, y0), Vector2(x1 - c, y0)); _arc(Vector2(x1 - c, y0 + c), 1.5 * PI, c); _seg(Vector2(x1, y0 + c), Vector2(x1, y1))
@@ -41,7 +41,7 @@ func release(_p: Vector2) -> void:
 	if pulling:
 		pulling = false
 		if pull < 0.2: return
-		var q := near(pull, 0.72, 0.1 * ease, 0.22); mark("Thread", q); word(q, "Snug", "It will hold", "Snapped it nearly" if pull > 0.72 else "Slack", HANDLE + Vector2(0, -26)); hint = "Sewn. On go the corners and rings."; step = 2; fitted = 0.01; stepped.emit()
+		var q := near(pull, 0.72, 0.1 * ease, 0.22); mark("Thread", q); word(q, "Tight", "Tight enough", "Almost snapped" if pull > 0.72 else "Loose", HANDLE + Vector2(0, -26)); hint = "Sewn. The corners and rings go on next."; step = 2; fitted = 0.01; stepped.emit()
 func moved(p: Vector2, _rel: Vector2) -> void:
 	if step != 0 or not on or not held: return
 	var best := idx; var bd := p.distance_to(pts[idx])
@@ -64,7 +64,7 @@ func tick(dt: float) -> void:
 		var v := wheel.distance_to(last_w) / maxf(0.001, dt) if last_w != Vector2.ZERO else 0.0; last_w = wheel; pace = lerpf(pace, v, minf(1.0, dt * 9.0))
 		if on and pace > 20.0 and fmod(age, 0.09) < dt: Sfx.play("ratchet", 0.12)
 		if on and held: t_since += dt
-		if on and t_since > 0.6: say("Too fast. The spurs are skipping." if pace > HI * 1.1 else "Drag the wheel along the chalk line at a steady pace.")
+		if on and t_since > 0.6: say("Too fast. The wheel is skipping." if pace > HI * 1.1 else "Drag the wheel along the chalk line at a steady pace.")
 	elif step == 1:
 		sewn = minf(1.0, sewn + dt * 3.0)
 		pull = minf(1.0, pull + dt * 0.85) if pulling and held else move_toward(pull, 0.0, dt * 0.5)

@@ -15,7 +15,7 @@ var pulling := false
 var from := 0.0
 
 func begin() -> void:
-	view = "top"; steps = ["Weld the first seam", "Weld the second seam", "Weld the third seam", "Pull the sleeves apart"]; hint = "Hold the hot bar on the line. Lift it when the film turns clear."
+	view = "top"; steps = ["Seal the first seam", "Seal the second seam", "Seal the third seam", "Pull the sleeves apart"]; hint = "Hold the hot bar on the line. Lift it when the film turns clear."
 
 func press(p: Vector2) -> void:
 	if ci < 3:
@@ -27,7 +27,7 @@ func release(_p: Vector2) -> void:
 	pulling = false
 	if not on: return
 	on = false; var m := float(melts[ci]); var q := judge(m) * near(float(offs[ci]), 0.0, 3.0 * ease, 16.0)
-	word(q, "A clear seam", "It will hold", "Burned" if m > BURN else ("Still cloudy" if m < CLEAR else "Off the line"), Vector2(bar.x, FILM.position.y - 10.0)); mark(["First seam", "Second seam", "Third seam"][ci], q); ci += 1
+	word(q, "A clear seam", "Tight enough", "Burned" if m > BURN else ("Still cloudy" if m < CLEAR else "Off the line"), Vector2(bar.x, FILM.position.y - 10.0)); mark(["First seam", "Second seam", "Third seam"][ci], q); ci += 1
 	next_step("Now the next line. Hold until it turns clear." if ci < 3 else "Drag the film to the right to pull the sleeves apart.")
 func moved(p: Vector2, _rel: Vector2) -> void:
 	if pulling and held:

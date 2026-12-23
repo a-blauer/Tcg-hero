@@ -11,20 +11,20 @@ static func build(win) -> void:
 		var n := UIKit.label("x%d" % many, "LightStrong"); n.add_theme_constant_override("outline_size", 4); n.add_theme_color_override("font_outline_color", UIKit.NIGHT); n.position = Vector2(48, 36); n.mouse_filter = Control.MOUSE_FILTER_IGNORE; n.visible = many > 0; c.add_child(n)
 		var l := UIKit.label(String(DB.ESSENCE[g]), "Strong"); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; c.add_child(l); l.position = Vector2(0, 64); l.size = Vector2(74, 16); l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# what it can become: every zone you have set foot in, and how much of each you have found
-	var what := UIKit.label("It becomes any creature from a zone you have visited:", "LightStrong"); win.put(what, Vector2(30, 158), Vector2(390, 18))
+	var what := UIKit.label("It can become any creature from a zone you have visited:", "LightStrong"); win.put(what, Vector2(30, 158), Vector2(390, 18))
 	var known: Array = G.essence_zones(); var all: Array = G.isle_order() + ["cave"]
 	for i in all.size():
 		var b := String(all[i]); var on: bool = known.has(b); var x := 30.0 + (i % 2) * 198.0; var yy := 180.0 + (i / 2) * 23.0
 		var nm := UIKit.label((AltarView.zone_name(b).capitalize() if b != "cave" else "Caves and ruins") if on else "Not visited yet", "Light"); nm.modulate.a = 1.0 if on else 0.45; win.put(nm, Vector2(x, yy), Vector2(118, 16))
 		if on:
 			var f := AltarView.zone_found(b); var bar := Bar.new(); bar.k = float(f[0]) / maxf(1.0, float(f[1])); bar.tooltip_text = "%d of %d cards found" % [int(f[0]), int(f[1])]; bar.mouse_filter = Control.MOUSE_FILTER_STOP; win.put(bar, Vector2(x + 120, yy + 5), Vector2(66, 7))
-	var y := 54.0; var h := UIKit.label("How rare it is", "Title"); win.put(h, Vector2(462, y), Vector2(160, 20)); y += 24.0
+	var y := 54.0; var h := UIKit.label("Rarity", "Title"); win.put(h, Vector2(462, y), Vector2(160, 20)); y += 24.0
 	for g in range(1, 6):
 		var row := UIKit.hbox(8); row.tooltip_text = "Makes a card that is %s or better." % String(DB.ESSENCE[g]); row.mouse_filter = Control.MOUSE_FILTER_STOP; win.put(row, Vector2(462, y), Vector2(158, 30)); y += 32.0
 		var j := TextureRect.new(); var at := AtlasTexture.new(); at.atlas = DB.t("ui/kit2"); var q := UIKit.kit_rect("jar_%d" % g); at.region = Rect2(q.position + Vector2(0, 9), Vector2(30, 28)); j.texture = at; j.mouse_filter = Control.MOUSE_FILTER_IGNORE; row.add_child(j)
 		var nl := UIKit.label(String(DB.ESSENCE[g]), "Strong"); nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(nl)
 		var o := UIKit.label("%s%%" % str(DB.ESSENCE_ODDS[g - 1]).trim_suffix(".0")); o.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(o)
-	win.put(UIKit.kv("You carry", "%d of %d" % [packs.size(), G.essence_cap()], "Warn" if packs.size() >= G.essence_cap() else "Strong"), Vector2(462, 288), Vector2(158, 16))
+	win.put(UIKit.kv("Carrying", "%d of %d" % [packs.size(), G.essence_cap()], "Warn" if packs.size() >= G.essence_cap() else "Strong"), Vector2(462, 288), Vector2(158, 16))
 	var ins := UIKit.kv("In the shop", "%d of %d" % [(G.state.get("packs", []) as Array).size(), int(DB.ESSENCE_STOCK)], "Strong"); ins.tooltip_text = "Store it at the Stock hatch, then imbue it at the Imbuing Altar."; ins.mouse_filter = Control.MOUSE_FILTER_STOP; win.put(ins, Vector2(462, 308), Vector2(158, 16))
 
 class Shelf extends Control:

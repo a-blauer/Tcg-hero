@@ -76,7 +76,7 @@ func _end_cut(clean_end: bool) -> void:
 	mark(["First cut", "Second cut", "Third cut"][ci], sc); word(sc, "A clean cut", "An okay cut", "A rough cut", pts[idx] + Vector2(0, -10)); Sfx.play("snip", 0.5)
 	trails.append(trail); ci += 1
 	if ci >= paths.size(): step = steps.size() - 1; hint = "Three sleeves, cut and stacked." if stuff == "film" else "Cut and stacked."; wrap_up(0.9)
-	elif stuff == "film": next_step("Now between the other two." if ci == 1 else "Last one. Trim the open ends square, left to right.")
+	elif stuff == "film": next_step("Now cut between the other two." if ci == 1 else "Last one. Trim the open ends square, left to right.")
 	elif stuff == "cards": next_step("Now the next line." if ci == 1 else "Last one. Trim the bottom edge, left to right.")
 	else: next_step("Now the next line. It %s." % ("is slanted" if ci == 1 else "curves both ways"))
 

@@ -32,7 +32,7 @@ var news_gap := 0.0
 var task_t := 0.0
 func _task_text() -> String:
 	var here: String = world.task_here() if world != null else ""
-	return here if here != "" else String(DB.JOURNAL_NOW[int(G.state.journal)])
+	return here if here != "" else G.goal_now(world.town.queue.size() if world != null and world.town != null else 0)
 var skill_icons := []     # the six abilities on the bar
 var rep_lbl: Label; var rep_bar: ProgressBar; var rep_t := 0.0
 var tl_box: Control; var dock_box: Control; var pdock_box: Control
@@ -100,7 +100,7 @@ func _ready() -> void:
 		var n := UIKit.label("", "Light"); n.add_theme_font_size_override("font_size", 11); n.add_theme_constant_override("outline_size", 3); n.add_theme_color_override("font_outline_color", UIKit.NIGHT); n.remove_theme_constant_override("shadow_offset_x")
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; n.position = Vector2(-8, 11); n.size = Vector2(31, 13); n.mouse_filter = Control.MOUSE_FILTER_IGNORE; cell.add_child(n)
 		if String(s[2]) != "": var kc := GameWindow.keycap(String(s[2]).left(1)); kc.position = Vector2(-3, -5); kc.mouse_filter = Control.MOUSE_FILTER_IGNORE; cell.add_child(kc)
-		cell.tooltip_text = {"weapon": "Weapon  (%s to swap)" % G.key_name("swap"), "potion": "Potions  (%s to drink)" % G.key_name("potion"), "essence": "Sealed essence you carry"}[s[0]]
+		cell.tooltip_text = {"weapon": "Weapon  (press %s to swap)" % G.key_name("swap"), "potion": "Potions  (press %s to drink)" % G.key_name("potion"), "essence": "Sealed essence you are carrying"}[s[0]]
 		slots[s[0]] = [ic, n, s[2]]
 	var bsep := ColorRect.new(); bsep.color = Color("411907"); bsep.custom_minimum_size = Vector2(1, 18); bsep.size_flags_vertical = Control.SIZE_SHRINK_CENTER; belt_row.add_child(bsep)
 	var sb := UIKit.hbox(3); belt_row.add_child(sb)                      # the ability bar, beside the belt
@@ -131,7 +131,7 @@ func _ready() -> void:
 	treasure = Treasure.new(); root.add_child(treasure)
 	holder = CenterContainer.new(); holder.set_anchors_preset(Control.PRESET_FULL_RECT); holder.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(holder)
 	tip_box = PanelContainer.new(); tip_box.theme_type_variation = "Dark"; tip_box.mouse_filter = Control.MOUSE_FILTER_STOP; tip_box.visible = false; root.add_child(tip_box)
-	tip_box.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND; tip_box.tooltip_text = "Click or press X to close. Tips are kept in Goals, Story."
+	tip_box.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND; tip_box.tooltip_text = "Click or press X to close. You can read old tips under Goals, Story."
 	tip_box.gui_input.connect(func(ev): if ev is InputEventMouseButton and ev.pressed: dismiss())
 	var th := UIKit.hbox(5); th.mouse_filter = Control.MOUSE_FILTER_IGNORE; tip_box.add_child(th); var tic := UIKit.icon_rect("book"); tic.mouse_filter = Control.MOUSE_FILTER_IGNORE; th.add_child(tic); var tv := UIKit.vbox(0); tv.mouse_filter = Control.MOUSE_FILTER_IGNORE; th.add_child(tv)
 	tip_label = UIKit.label("", "Light", true); tip_label.add_theme_font_size_override("font_size", 13); tip_label.custom_minimum_size.x = 220; tv.add_child(tip_label)      # 0.90.0: no "Tip" heading and no "X or click to close" line: the book says what it is, the tooltip how to close it
@@ -290,7 +290,7 @@ func _draw_feed() -> void:
 
 func fly_to(nm: String, si := -1) -> void:
 	## Off to a place by blimp; to a zone, at one of its stations you have found (si -1: the first of them).
-	if G.isle_gate(nm) != "": G.toast.emit("The blimp flies to %s once you have found one of its stations." % String(DB.BIOME[nm].name), "lock"); return
+	if G.isle_gate(nm) != "": G.toast.emit("The blimp flies to %s once you find one of its stations." % String(DB.BIOME[nm].name), "lock"); return
 	if DB.BIOMES.has(nm) and (si < 0 or not G.station_found(nm, si)): si = int(G.stations_found(nm)[0]) if not G.stations_found(nm).is_empty() else 0
 	var f := Flight.new(); f.hud = self; f.dest = nm; f.si = maxi(si, 0); root.add_child(f)
 func open_trade(biome: String, fee: float) -> void: open(TradeWindow.new(self, biome, fee))
@@ -304,8 +304,8 @@ func set_place_hint(why: String) -> void:
 	elif world.town.is_paving(): hint.text = "Hold left mouse to place.  Hold right mouse to remove.  Press Esc when done."
 	else:
 		var turn := "Press R or use the mouse wheel to turn it.  " if world.town.can_turn(world.town.placing) else ""
-		var out := "Right click to put it back." if not world.town.moving.is_empty() else "Right click to cancel."
-		hint.text = ("Left click to place it.  " + turn + out) if why == "" else (why + ".  " + turn + out)
+		var out := "Right-click to put it back." if not world.town.moving.is_empty() else "Right click to cancel."
+		hint.text = ("Left-click to place it.  " + turn + out) if why == "" else (why + ".  " + turn + out)
 
 func open_pause() -> void:
 	var w := GameWindow.new(); w.hud = self; w.frame("Paused", 300, 0); w.fixed = true
@@ -333,7 +333,7 @@ func _together_card(w: GameWindow) -> void:
 	var again := func(): close_window(false); open_pause()
 	if not Net.on:
 		var row := UIKit.hbox(6); c.add_child(row); var tx := UIKit.vbox(-2); tx.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(tx)
-		tx.add_child(UIKit.label("Play together", "Strong")); tx.add_child(UIKit.label("Friends join with a code. Only they can get in.", "Caption", true))
+		tx.add_child(UIKit.label("Play together", "Strong")); tx.add_child(UIKit.label("Friends join with a code. Nobody else can get in.", "Caption", true))
 		var fb := UIKit.button("Let friends join", func(): pass, "Small"); fb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(fb)
 		fb.pressed.connect(func():
 			fb.disabled = true; fb.text = "Opening..."; Net.meet.scout(Net.PORT)
@@ -351,7 +351,7 @@ func _together_card(w: GameWindow) -> void:
 	var many: bool = all.size() > 3; var pg := GridContainer.new(); pg.columns = 2 if many else 1; pg.add_theme_constant_override("h_separation", 8); pg.add_theme_constant_override("v_separation", 1); c.add_child(pg)
 	for q in all.slice(1):
 		var r := UIKit.hbox(4); r.size_flags_horizontal = Control.SIZE_EXPAND_FILL; pg.add_child(r); var nl := UIKit.label(String(q[1])); nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r.add_child(nl); var who := int(q[0])
-		var rb := UIKit.button("Remove", func(): pass, "Small"); rb.tooltip_text = "Send them out. They can't come back unless you let them."; r.add_child(rb)
+		var rb := UIKit.button("Remove", func(): pass, "Small"); rb.tooltip_text = "Remove them from the game. They can't come back unless you let them."; r.add_child(rb)
 		rb.pressed.connect(func():
 			if rb.text == "Remove": rb.text = "Sure?"
 			else: Net.remove(who); again.call())
@@ -360,11 +360,11 @@ func _together_card(w: GameWindow) -> void:
 	var cpb := UIKit.button("Copy", func(): DisplayServer.clipboard_set(Net.join_code()); toast("Code copied. Send it only to friends.", "house"), "Small"); cpb.tooltip_text = "Copy the code, then paste it to your friend."; crow.add_child(cpb)
 	var nb := UIKit.button("New code", func(): Net.fresh_code(); again.call(), "Small"); nb.tooltip_text = "The old code stops working. Friends will need the new one."; crow.add_child(nb)
 	if many: return
-	c.add_child(UIKit.label("On the title screen friends pick Play Together and type this. They need it once.", "Caption", true))
-	var orow := UIKit.hbox(6); c.add_child(orow); var ol := UIKit.label("Open to friends whenever you play", "Caption"); ol.size_flags_horizontal = Control.SIZE_EXPAND_FILL; orow.add_child(ol)
+	c.add_child(UIKit.label("On the title screen, friends choose Play Together and type this code. They only need it once.", "Caption", true))
+	var orow := UIKit.hbox(6); c.add_child(orow); var ol := UIKit.label("Let friends join whenever you play", "Caption"); ol.size_flags_horizontal = Control.SIZE_EXPAND_FILL; orow.add_child(ol)
 	var ob := UIKit.button("On" if G.state.get("meet_open", false) else "Off", func(): pass, "Small"); ob.custom_minimum_size.x = 34; orow.add_child(ob); ob.pressed.connect(func(): G.state["meet_open"] = not G.state.get("meet_open", false); ob.text = "On" if G.state.meet_open else "Off")
 	for u in (G.state.get("out", {}) as Dictionary).keys().slice(0, 2):
-		var r2 := UIKit.hbox(6); c.add_child(r2); var ul := UIKit.label("%s was removed." % String(G.state.out[u]), "Caption"); ul.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r2.add_child(ul); r2.add_child(UIKit.button("Let back", func(): Net.let_back(String(u)); again.call(), "Small"))
+		var r2 := UIKit.hbox(6); c.add_child(r2); var ul := UIKit.label("%s was removed." % String(G.state.out[u]), "Caption"); ul.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r2.add_child(ul); r2.add_child(UIKit.button("Let back in", func(): Net.let_back(String(u)); again.call(), "Small"))
 
 func _offline() -> void:
 	var r: Dictionary = G.offline_report; G.offline_report = {}
@@ -373,7 +373,7 @@ func _offline() -> void:
 	if int(r.gold) > 0: w.body.add_child(UIKit.icon_label("gold", "+%s gold earned by your staff" % Coin.s(r.gold)))
 	if int(r.cards) > 0: w.body.add_child(UIKit.icon_label("deck", "+%d cards printed" % r.cards))
 	for k in r.items: w.body.add_child(UIKit.icon_label(k, "+%d %s" % [r.items[k], DB.ITEMS[k][0]]))
-	if int(r.gold) <= 0 and int(r.cards) <= 0 and r.items.is_empty(): w.body.add_child(UIKit.label("Not much happened. Assign staff to stations.", "", true))
+	if int(r.gold) <= 0 and int(r.cards) <= 0 and r.items.is_empty(): w.body.add_child(UIKit.label("Not much happened. Assign staff to your stations.", "", true))
 	w.body.add_child(UIKit.button("Back to work", func(): close_window(), "GoldButton")); open(w)
 
 func _input(e: InputEvent) -> void:
@@ -523,7 +523,7 @@ func _process(dt: float) -> void:
 	var st := []
 	if p.burn_t > 0.0: st.append(["el_fire", "Burning"])
 	if p.chill_t > 0.0: st.append(["el_frost", "Chilled"])
-	if p.snare_t > 0.0: st.append(["tether", "Held by a net"])
+	if p.snare_t > 0.0: st.append(["tether", "Caught in a net"])
 	if p.fury > 0.0: st.append(["crit", "Fury"])
 	var le := G.lead_element()
 	if le != "" and boss_box.visible: st.append(["el_" + le, "%s lead: %s" % [le.capitalize(), DB.LEAD_TEXT[le]]])
@@ -629,9 +629,9 @@ func show_ending() -> void:
 	Sfx.play("level_up")
 	slides(DB.ENDING, func():
 		var w := GameWindow.new(); w.hud = self; w.frame("The Vault is quiet", 330, 0); w.fixed = true
-		w.body.add_child(UIKit.label("Day %d.  %d cards printed.  %d forms recorded." % [G.state.day, G.state.stats.pressed, G.state.codex.size()], "Gold"))
-		w.body.add_child(UIKit.label("You can keep playing this world for as long as you like. Or start New Game+ and keep your level, weapons, perks, cards and studies. Every zone is four danger levels higher and every card is worth more.", "", true))
-		w.body.add_child(UIKit.button("Begin New Game+", func(): close_window(false); get_tree().root.get_node("Main").new_game_plus(), "GoldButton"))
+		w.body.add_child(UIKit.label("Day %d.  %d cards printed.  %d card forms discovered." % [G.state.day, G.state.stats.pressed, G.state.codex.size()], "Gold"))
+		w.body.add_child(UIKit.label("You can keep playing in this world for as long as you like. Or start New Game+ and keep your level, weapons, perks, cards and studies. Every zone will be four levels harder, and every card will be worth more.", "", true))
+		w.body.add_child(UIKit.button("Start New Game+", func(): close_window(false); get_tree().root.get_node("Main").new_game_plus(), "GoldButton"))
 		w.body.add_child(UIKit.button("Stay in this world", func(): close_window()))
 		open(w), "The Hollow King has fallen")
 
@@ -764,7 +764,7 @@ func _quest() -> void:
 	if G.state.is_empty(): return
 	if G.state.journal < DB.JOURNAL.size():
 		quest_t.text = _task_text(); quest_d.text = String(DB.JOURNAL[G.state.journal][2]) + "\nReward: " + G.reward_words(G.goal_reward(int(G.state.journal)))
-	else: quest_t.text = "Keep exploring"; quest_d.text = "You have finished the journal."
+	else: quest_t.text = "Keep exploring"; quest_d.text = "You have finished every goal."
 	quest_show = 3.0; quest_panel.reset_size()
 
 const TIP_TIME := 7.0          # how long a tip stays if you leave it alone

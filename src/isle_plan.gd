@@ -412,6 +412,13 @@ static func _put(w: World, id: String, t: Vector2i, mode: int) -> bool:
 					return true
 				if not misses.is_empty() and (misses.back()[2] as Vector2i) == t + Vector2i(dx, dy): misses.pop_back()
 	return false
+static func free_row(w: World, t: Vector2i, r: int) -> bool:
+	## Whether the tiles each side of one, and those just behind and before them, are dry, off the roads and empty.
+	for dy in range(-1, 2):
+		for dx in range(-r, r + 1):
+			var q := t + Vector2i(dx, dy); var i := q.y * World.N + q.x
+			if w.placed.has(i) or w.solid_extra.has(i) or not w._land(q) or w.plan_wet(q) or w.plan_hit(q, ["road"]): return false
+	return true
 static func _solid_prop(id: String) -> bool:
 	var m: Dictionary = DB.props[id]; return m.get("foot") != null and m.get("harvest") == null
 static func _put_at(w: World, id: String, t: Vector2i, mode: int, second := false) -> bool:
@@ -419,6 +426,7 @@ static func _put_at(w: World, id: String, t: Vector2i, mode: int, second := fals
 	if w.on_ring(t): return false                                    # 1.7.0: a boss's floor is kept clear
 	if not DB.props.has(id) or t.x < 8 or t.y < 8 or t.x >= World.N - 8 or t.y >= World.OH - 8: return false
 	var i := t.y * World.N + t.x
+	if w.beside.has(i): return false                                  # 1.10.1: where a big ore rock lies
 	if w.placed.has(i) or w.solid_extra.has(i):
 		if mode in [1, 2]: misses.append([cur, id, t, "taken by " + String(w.placed.get(i, "something's footing"))])
 		return false

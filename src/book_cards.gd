@@ -52,7 +52,7 @@ static func _pages(win, st: Control, count: int, make: Callable) -> void:
 		if to != int(win.card_page): win.card_page = to; Sfx.play("card", 0.5); win.rebuild()
 	if last > 0:
 		var pg := UIKit.label("%d of %d" % [int(win.card_page) + 1, last + 1], "LightStrong"); pg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; pg.add_theme_font_size_override("font_size", 12); win.put(pg, Vector2(280, 31), Vector2(36, 14))
-		for a in [[-1, "<", 264.0, "Page back"], [1, ">", 316.0, "Next page"]]:
+		for a in [[-1, "<", 264.0, "Previous page"], [1, ">", 316.0, "Next page"]]:
 			var ab := UIKit.button(String(a[1]), func(): turn.call(int(a[0])), "Small"); ab.disabled = clampi(int(win.card_page) + int(a[0]), 0, last) == int(win.card_page); ab.tooltip_text = "%s  (mouse wheel)" % String(a[3]); win.put(ab, Vector2(float(a[2]), 29), Vector2(17, 17))
 	win.wheel = turn
 
@@ -65,7 +65,7 @@ static func _creatures(win, st: Control) -> void:
 	_tabs(win, list)
 	var si := SORTS.map(func(o): return o[0]).find(win.card_sort); si = maxi(0, si)
 	_tools(win, [[String(SORTS[si][1]), func(): win.card_sort = String(SORTS[(si + 1) % SORTS.size()][0]); win.card_page = 0; win.rebuild(), false, false, "The order the cards are in. Click to change it.", 62.0],
-		["Not in deck", func(): win.hide_deck = not win.hide_deck; win.card_page = 0; win.rebuild(), true, win.hide_deck, "Leave out the cards already in your deck.", 68.0]] if G.state.cards.size() > 0 else [])
+		["Not in deck", func(): win.hide_deck = not win.hide_deck; win.card_page = 0; win.rebuild(), true, win.hide_deck, "Hide cards that are already in your deck.", 68.0]] if G.state.cards.size() > 0 else [])
 	var all: Array = G.state.cards.filter(func(c): return not c.has("spell"))
 	var cards: Array = all.filter(func(c): return (win.card_filter == "" or String(DB.species[c.sp].element) == win.card_filter) and not (win.hide_deck and G.state.player.deck.has(int(c.uid))))
 	match String(win.card_sort):
@@ -75,7 +75,7 @@ static func _creatures(win, st: Control) -> void:
 		"new": cards.sort_custom(func(a, b): return int(a.uid) > int(b.uid))
 		_: cards.sort_custom(func(a, b): return G.card_value(a) > G.card_value(b))
 	if all.is_empty(): _empty(win, "No cards yet. Make them at your Card Press.")
-	elif cards.is_empty(): _empty(win, "No cards like that. Try another tab.")
+	elif cards.is_empty(): _empty(win, "No cards match. Try another tab.")
 	_pages(win, st, cards.size(), func(i: int) -> Control:
 		var c: Dictionary = cards[i]; var th := CardSlot.new().setup(c, "D" if G.state.player.deck.has(int(c.uid)) else ("S" if c.get("stall", false) else ("B" if c.get("fresh", false) else ""))); th.selected = int(c.uid) == int(win.sel_card)
 		th.pressed.connect(func(): win.sel_card = 0 if int(win.sel_card) == int(c.uid) else int(c.uid); Sfx.play("card", 0.4); win.rebuild())
@@ -88,7 +88,7 @@ static func _spells(win, st: Control) -> void:
 	_tools(win, [["Owned", func(): win.owned_only = not win.owned_only; win.card_page = 0; win.rebuild(), true, win.owned_only, "Only the cards you own.", 48.0]])
 	var ids: Array = Ring.shown_order().filter(func(id): return (win.spell_kind == "" or String(Ring.SPELLS[id].kind) == win.spell_kind) and (not win.owned_only or G.spell_count(id) > 0))
 	ids = ids.filter(func(q): return G.spell_found(q)) + ids.filter(func(q): return not G.spell_found(q))      # the ones you know first
-	if ids.is_empty(): _empty(win, "No cards like that. Try another tab.")
+	if ids.is_empty(): _empty(win, "No cards match. Try another tab.")
 	_pages(win, st, ids.size(), func(i: int) -> Control:
 		var id := String(ids[i]); var th := CardSlot.new().setup_spell(id, G.spell_count(id), "D" if G.spell_in_deck(id) > 0 else "", not G.spell_found(id)); th.selected = id == win.sel_spell
 		th.pressed.connect(func(): win.sel_spell = "" if win.sel_spell == id else id; Sfx.play("card", 0.4); win.rebuild()); return th)
@@ -97,7 +97,7 @@ static func _proofs(win, st: Control) -> void:
 	## 1.0.2: every card that has been imbued and is waiting to be printed, in the order the press will print them.
 	var es: Array = G.proofs(); var worth := 0
 	for e in es: worth += G.card_value(e.c)
-	if es.is_empty(): _empty(win, "None. Imbue essence at the Imbuing Altar: each proof waits here to be printed."); return
+	if es.is_empty(): _empty(win, "None. Cards you imbue at the Imbuing Altar wait here to be printed."); return
 	var w := UIKit.label("worth about %s gold" % Coin.s(worth), "CaptionLight"); w.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; win.put(w, Vector2(348, 31), Vector2(114, 14))
 	if not es.any(func(e): return int(e.c.uid) == int(win.proof_sel)): win.proof_sel = 0
 	_pages(win, st, es.size(), func(i: int) -> Control:
@@ -109,8 +109,8 @@ static func move(win, c: Dictionary) -> void:
 	## Put a creature card in the deck, or take it out.
 	if G.state.player.deck.has(int(c.uid)): G.state.player.deck[G.state.player.deck.find(int(c.uid))] = 0; Sfx.play("ui_close", 0.4); G.recalc(); G.changed.emit(); return
 	var slot: int = G.state.player.deck.find(0)
-	if G.deck_copies(String(c.sp)) >= Ring.COPIES: G.toast.emit("Two of that creature are in your deck already. Two of any card, of any rarity.", "deck"); Sfx.play("error", 0.5); return
-	if slot < 0 or slot >= G.deck_size() or G.deck_total() >= G.deck_size(): G.toast.emit("Your deck is full. Take a card out first.", "deck"); Sfx.play("error", 0.5); return
+	if G.deck_copies(String(c.sp)) >= Ring.COPIES: G.toast.emit("You already have two of that creature in your deck. Two is the limit, whatever the rarity.", "deck"); Sfx.play("error", 0.5); return
+	if slot < 0 or slot >= G.deck_size() or G.deck_total() >= G.deck_size(): G.toast.emit("Your deck is full. Remove a card first.", "deck"); Sfx.play("error", 0.5); return
 	G.state.player.deck[slot] = int(c.uid); c.stall = false; c.erase("fresh"); Sfx.play("ui_click", 0.5); G.recalc(); G.flag("deck"); G.changed.emit()
 
 static func _box(win, st: Control) -> void:
@@ -118,8 +118,8 @@ static func _box(win, st: Control) -> void:
 	var n: int = G.deck_total(); var size: int = G.deck_size()
 	var l1 := UIKit.label("Your deck", "Strong"); l1.add_theme_font_size_override("font_size", 15); win.put(l1, Vector2(526, 31), Vector2(98, 16))
 	var l2 := UIKit.label("%d of %d cards" % [n, size], "Caption" if n == size else "Warn"); l2.add_theme_font_size_override("font_size", 12); win.put(l2, Vector2(526, 45), Vector2(98, 14))
-	var tip := "%d creatures, %d spells. Strength %d.\n%s\nThe first eight creatures lend you these. Three from one zone give Kinship." % [G.deck_count(), G.spell_deck().size(), Ring.deck_power(G.ring_deck()), win._bonus_text()]
-	if n < size: tip += "\nAt the tables, the house fills the %d empty places with plain cards. Tournaments want 20 of your own." % (size - n)
+	var tip := "%d creatures, %d spells. Strength %d.\n%s\nThe first eight creatures in your deck give you these bonuses. Three from the same zone give Kinship." % [G.deck_count(), G.spell_deck().size(), Ring.deck_power(G.ring_deck()), win._bonus_text()]
+	if n < size: tip += "\nWhen you play at a table, the house fills your %d empty spots with basic cards. Tournaments require 20 cards of your own." % (size - n)
 	for l in [l1, l2]: l.tooltip_text = tip; l.mouse_filter = Control.MOUSE_FILTER_STOP
 	var held = _held(win)
 	if held != null: return
@@ -137,8 +137,8 @@ static func _box(win, st: Control) -> void:
 			else: win.sel_card = int(c.uid); win.cards_view = "Creatures"
 			Sfx.play("card", 0.4); win.rebuild())
 		win.put(dr, Vector2(522, y), Vector2(DeckRow.W, tall)); y += pitch
-	if all.is_empty(): var e := UIKit.label("Empty. Click a card in the binder, then add it.", "Light", true); e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; win.put(e, Vector2(524, 130), Vector2(100, 60))
-	var ch := Chart.new(); ch.tooltip_text = "How many cards cost 1 spirit, 2, 3 and so on.\n" + tip
+	if all.is_empty(): var e := UIKit.label("Empty. Click a card in the binder, then add it to your deck.", "Light", true); e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; win.put(e, Vector2(524, 130), Vector2(100, 60))
+	var ch := Chart.new(); ch.tooltip_text = "How many of your cards cost 1 spirit, 2 spirit, 3 spirit and so on.\n" + tip
 	for a in all: ch.n[clampi(int(a[0]) - 1, 0, 5)] += 1
 	win.put(ch, Vector2(520, 314), Vector2(108, 40))
 
@@ -162,33 +162,33 @@ static func _held(win):
 			var c = G.find(G.state.cards, int(win.sel_card))
 			if c == null or c.has("spell"): win.sel_card = 0; return null
 			var cv := CardView.new(); cv.show_card(c); face = cv; var inn: bool = G.state.player.deck.has(int(c.uid))
-			acts.append(["Take out of deck" if inn else "Add to deck", func(): move(win, c), "Button" if inn else "GoldButton", not inn and G.deck_total() >= G.deck_size(), "Your deck is full. Take a card out first." if not inn and G.deck_total() >= G.deck_size() else ""])
+			acts.append(["Remove from deck" if inn else "Add to deck", func(): move(win, c), "Button" if inn else "GoldButton", not inn and G.deck_total() >= G.deck_size(), "Your deck is full. Remove a card first." if not inn and G.deck_total() >= G.deck_size() else ""])
 			note = "On sale in the shop" if c.get("stall", false) else ("In the Finished Cards bin" if c.get("fresh", false) else "")
 			for m in c.mods: note += ("\n" if note != "" else "") + CardView.trait_text(m)
-			acts.append(["Deck", func(): win.sel_card = 0; win.rebuild(), "Small", false, "Put it down and look at your deck."])
+			acts.append(["Deck", func(): win.sel_card = 0; win.rebuild(), "Small", false, "Close this card and look at your deck."])
 		"Proofs":
 			var e = null
 			for q in G.proofs():
 				if int(q.c.uid) == int(win.proof_sel): e = q
 			if e == null: return null
 			var cv := CardView.new(); cv.show_card(e.c); face = cv; var first: bool = e.get("first", false)
-			acts.append(["Put back in line" if first else "Print it first", func(): G.proof_first(e); win.rebuild(), "Button" if first else "GoldButton", false, "Let it wait its turn again." if first else "Put it on the next sheet the press prints."])
-			note = "Number %d of %d in line" % [G.proofs().find(e) + 1, G.proofs().size()]; acts.append(["Deck", func(): win.proof_sel = 0; win.rebuild(), "Small", false, "Put it down and look at your deck."])
+			acts.append(["Put back in line" if first else "Print it first", func(): G.proof_first(e); win.rebuild(), "Button" if first else "GoldButton", false, "Return it to its place in line." if first else "Print it on the next sheet."])
+			note = "Number %d of %d in line" % [G.proofs().find(e) + 1, G.proofs().size()]; acts.append(["Deck", func(): win.proof_sel = 0; win.rebuild(), "Small", false, "Close this card and look at your deck."])
 		_:
 			var id := String(win.sel_spell)
 			if id == "" or not Ring.SPELLS.has(id): win.sel_spell = ""; return null
-			var back := ["Deck", func(): win.sel_spell = ""; win.rebuild(), "Small", false, "Put it down and look at your deck."]
+			var back := ["Deck", func(): win.sel_spell = ""; win.rebuild(), "Small", false, "Close this card and look at your deck."]
 			if not G.spell_found(id):
-				var cb := CardView.new(); cb.face_down = true; face = cb; note = "Not discovered yet. About one sheet in four at the Imbuing Altar becomes a spell or utility card."; acts.append(back)
+				var cb := CardView.new(); cb.face_down = true; face = cb; note = "Not discovered yet. About one in four cards from the Imbuing Altar is a spell or utility card."; acts.append(back)
 			else:
 				var sf := SpellFace.new(); sf.show_spell(id); face = sf; var own: int = G.spell_count(id); var inn: bool = G.spell_in_deck(id) > 0
 				if own <= 0: note = "You do not own this card."
-				elif inn: acts.append(["Take out of deck", func(): G.deck_spell(id, false); Sfx.play("ui_close", 0.4), "Button", false, ""])
+				elif inn: acts.append(["Remove from deck", func(): G.deck_spell(id, false); Sfx.play("ui_close", 0.4), "Button", false, ""])
 				else:
 					acts.append(["Add to deck", func():
 						var why: String = G.deck_spell(id, true)
 						if why != "": G.toast.emit(why, "deck"); Sfx.play("error", 0.5)
-						else: Sfx.play("ui_click", 0.5); G.flag("deck"), "GoldButton", G.deck_total() >= G.deck_size(), "Your deck is full. Take a card out first." if G.deck_total() >= G.deck_size() else ""])
+						else: Sfx.play("ui_click", 0.5); G.flag("deck"), "GoldButton", G.deck_total() >= G.deck_size(), "Your deck is full. Remove a card first." if G.deck_total() >= G.deck_size() else ""])
 				if own > 0: note = "%d spare. Sell spares from a Display Case or Singles Binder." % G.spell_spares(id)
 				acts.append(back)
 	var sh := ColorRect.new(); sh.color = Color(0.05, 0.02, 0.05, 0.55); sh.mouse_filter = Control.MOUSE_FILTER_STOP; win.put(sh, Vector2(500, 61), Vector2(140, 299))

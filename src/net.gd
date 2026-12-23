@@ -172,7 +172,7 @@ func _auth(id: int, d: PackedByteArray) -> void:
 		sm.send_auth(1, PackedByteArray([2]) + jn2 + NetLink.mac_of(NetLink.secret(String(seek.code)), "join".to_utf8_buffer() + hn2 + jn2))
 	elif not is_host and id == 1 and d[0] == 3 and d.size() == 33 and _nonce.has("j"):
 		var sec3 := NetLink.secret(String(seek.code))
-		if not NetLink.same(d.slice(1), NetLink.mac_of(sec3, "host".to_utf8_buffer() + PackedByteArray(_nonce.j) + PackedByteArray(_nonce.h))): _give_up("That isn't the game your code is for."); return
+		if not NetLink.same(d.slice(1), NetLink.mac_of(sec3, "host".to_utf8_buffer() + PackedByteArray(_nonce.j) + PackedByteArray(_nonce.h))): _give_up("That code is for a different game."); return
 		link.lock(1, sec3, _nonce.h, _nonce.j, false); sm.complete_auth(1)
 func _not_let_in(_id: int) -> void:
 	if on and not is_host: _next_try()
@@ -217,7 +217,7 @@ func _seek_tick(dt: float) -> void:
 			for ip in meet.near:                                        # on this very network: no need to go out and back in
 				if String(meet.near[ip].topic) == NetMeet.topic(String(seek.code)): seek.n = String(meet.near[ip].n); seek["word"] = {"n": meet.near[ip].n, "v": meet.near[ip].v}; seek.tries = [[ip, int(meet.near[ip].p), 0, 6.0]]; seek.step = "try"; _try_now(); return
 			if seek.has("word") and meet.scouted() and float(seek.t) > 0.5:
-				if String(seek.word.get("v", "")) != version(): _give_up("%s is playing version %s. You have %s. Both need the same one." % [String(seek.word.get("by", "The host")), String(seek.word.get("v", "?")), version()]); return
+				if String(seek.word.get("v", "")) != version(): _give_up("%s is playing version %s. You have %s. You both need the same version." % [String(seek.word.get("by", "The host")), String(seek.word.get("v", "?")), version()]); return
 				var me_at := meet.scout_done(); meet.knock(me_at); seek.step = "knock"; seek.t = 0.0; finding.emit("Found %s. Connecting..." % seek.n)
 			elif float(seek.t) > 5.0: finding.emit("That game isn't open yet. You'll join as soon as it is." if meet.read_ok else "Can't reach the internet. Looking on your own network...")
 		"knock":
@@ -229,7 +229,7 @@ func _seek_tick(dt: float) -> void:
 				seek.step = "try"; _try_now()
 		"help":
 			if String(seek.word.get("u", "")) != "": seek.tries = [[String(seek.word.u), PORT, 0, 7.0]]; seek.step = "try"; _try_now()
-			elif float(seek.t) > 16.0: _give_up("Found %s, but couldn't get through to it. Try again, or both use the same network." % seek.n)
+			elif float(seek.t) > 16.0: _give_up("Found %s, but couldn't connect. Try again, or join the same network." % seek.n)
 		"try":
 			if on and link != null and peers.is_empty() and link.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTING:
 				_try_t += dt
@@ -245,7 +245,7 @@ func _next_try() -> void:
 	if seek.is_empty(): return
 	if not (seek.tries as Array).is_empty(): _try_now(); return
 	_drop_line()
-	if seek.has("word") and not seek.helped and not seek.get("direct", false): seek.helped = true; seek.step = "help"; seek.t = 0.0; meet.knock({"a": meet.seen.get("a", ""), "p": meet.seen.get("p", 0), "help": 1}); finding.emit("Asking %s to open a way in..." % seek.n); return
+	if seek.has("word") and not seek.helped and not seek.get("direct", false): seek.helped = true; seek.step = "help"; seek.t = 0.0; meet.knock({"a": meet.seen.get("a", ""), "p": meet.seen.get("p", 0), "help": 1}); finding.emit("Asking %s to let you in..." % seek.n); return
 	_give_up("Couldn't reach that game. Check the code, and that your friend is hosting.")
 func _give_up(why: String) -> void: _drop_line(); stop_looking(); failed.emit(why)
 func _drop_line() -> void:

@@ -81,7 +81,7 @@ func begin() -> void:
 	tool_note = "A hotter fire and a wider skimmer: %d batches at a time." % batch if batch > 1 else ""
 	lo = LO - 0.1 * (ease - 1.0); hi = HI + 0.1 * (ease - 1.0); gap = 0.4 * ease; moulds = clampi(2 + batch, 3, 5)
 	if last_piece.has("heat"):                                    # 0.95.0: straight on from the last melt: the fire is still hot, and fresh ore goes in
-		heat = clampf(float(last_piece.heat) - 0.05, 0.14, 1.0); hint = "The fire is still hot. Keep the rhythm going."
+		heat = clampf(float(last_piece.heat) - 0.05, 0.14, 1.0); hint = "The fire is still hot. Keep pumping at the same pace."
 func leave(c: Dictionary) -> void: c["heat"] = heat
 
 # ---------------------------------------------------------------- what is being smelted
@@ -145,7 +145,7 @@ func _blast(length: float) -> void:
 	if power >= 1.0: strokes += 1; stop_flash = 1.0
 	else:
 		shorts += 1
-		if shorts <= 3 or shorts % 6 == 0: pop("Short stroke", grip() + Vector2(24, -16), GOLD)
+		if shorts <= 3 or shorts % 6 == 0: pop("That stroke was too short", grip() + Vector2(24, -16), GOLD)
 
 func _fire_tick(dt: float) -> void:
 	var take := surge * (1.0 - exp(-dt * 9.0)); surge -= take; heat += take
@@ -177,24 +177,24 @@ func tick(dt: float) -> void:
 		var inb := heat >= lo and heat <= hi
 		if inb and not reached:
 			reached = true; pop("Hot enough", Vector2(FUR.get_center().x, FUR.position.y - 6), GREEN); Sfx.play("beat_good", 0.5)
-			if step == 0: next_step("Keep pumping in a steady rhythm. Hold the needle in the green.")
+			if step == 0: next_step("Keep pumping at a steady pace. Hold the needle in the green.")
 		if reached:
 			since += dt
 			if inb: good += dt; melt = minf(1.0, melt + dt * ease / [6.0, 4.6, 3.6][clampi(tier, 1, 3) - 1])      # 1.7.2: a better furnace melts faster, and its skimmer is wider
 			elif heat > hi or since > GRACE: bad += dt
 			if heat > 0.92: burnt += dt; say("Too hot. Let it cool before the next stroke.")
-			elif heat > hi: say("A little hot. Wait a moment.")
-			elif heat < lo: say("Cooling. Give it a full stroke.")
-			else: say("Steady. Keep the rhythm.")
+			elif heat > hi: say("Slightly hot. Wait a moment.")
+			elif heat < lo: say("It is cooling. Give it a full stroke.")
+			else: say("Good. Keep that pace.")
 			if melt >= 1.0:
 				var sc := clampf(good / maxf(0.01, good + bad * 1.4) - burnt * 0.08, 0.0, 1.0)
-				mark("Heat", sc); word(sc, "Even heat", "Uneven heat", "Poor heat", Vector2(FUR.get_center().x, FUR.position.y - 6))
+				mark("Heat", sc); word(sc, "Even heat", "Uneven heat", "Poor heat control", Vector2(FUR.get_center().x, FUR.position.y - 6))
 				grabbing = false; lift_t = 0.9; say("The ore has melted.")
 	else: _skim_tick(dt)
 
 # ---------------------------------------------------------------- the slag
 func _to_skim() -> void:
-	view = "top"; pops.clear(); next_step("Push the slag out over the lip. Slowly, or the metal splashes.")
+	view = "top"; pops.clear(); next_step("Push the slag out over the edge. Go slowly, or the metal splashes.")
 	var n := 6 + mini(batch, 3)
 	for i in n:
 		for tries in 40:
@@ -220,11 +220,11 @@ func _skim_tick(dt: float) -> void:
 		if in_metal and rel.length() > 0.5 and int(age * 30.0) % 3 == 0: ripples.append([blade, 0.0, clampf(pace / FAST, 0.4, 2.0)])
 		if in_metal and pace > FAST * ease:                                            # too fast: the metal slops over the side
 			var over := (pace - FAST * ease) / (FAST * ease); spill += over * dt * 0.5; fast_t = 0.4
-			say("Too fast. The metal splashes. Slow, steady sweeps.")
+			say("Too fast. The metal is splashing. Use slow, steady sweeps.")
 			if rng.randf() < dt * 30.0 * minf(over, 2.0):
 				var dir := rel.normalized().rotated(rng.randf_range(-0.6, 0.6)) if rel.length() > 0.1 else Vector2.RIGHT.rotated(rng.randf() * TAU)
 				drops.append([blade, dir * rng.randf_range(60, 150), 0.0]); Sfx.play("water", 0.25)
-		elif fast_t <= 0.0: say("Push the slag out over the lip. Slowly, or the metal splashes.")
+		elif fast_t <= 0.0: say("Push the slag out over the edge. Go slowly, or the metal splashes.")
 	for c in clumps:
 		if float(c.out) >= 0.0: c.out = float(c.out) + dt; continue
 		c.v = (c.v as Vector2) * exp(-dt * 3.5); var d: Vector2 = c.p - C
@@ -260,8 +260,8 @@ func _skim_tick(dt: float) -> void:
 	for sp in splats: sp[1] += dt
 	if slag_out >= slag_n and clumps.is_empty():
 		var sc := clampf(1.0 - spill, 0.0, 1.0); lowered = false
-		mark("Skim", sc); word(sc, "Clean metal", "Some spilled", "Much spilled", C + Vector2(0, -RO - 6))
-		casting = 0.0; say("Cast."); Sfx.play("pour", 0.6)
+		mark("Skimming", sc); word(sc, "Clean metal", "Some spilled", "A lot spilled", C + Vector2(0, -RO - 6))
+		casting = 0.0; say("Poured."); Sfx.play("pour", 0.6)
 
 func _push(q: Vector2, bv: Vector2) -> void:
 	## The blade at q, moving at bv, shoves aside any slag it meets. Hit too hard, a big clump breaks in two.
@@ -283,7 +283,7 @@ func _cast_tick(dt: float) -> void:
 	## The skimmed metal is poured into the moulds, one after another, and left to set.
 	var before := int(casting / 0.5); casting += dt; var now := int(casting / 0.5)
 	if now != before and now < moulds: Sfx.play("pour", 0.5)
-	if casting > 0.5 * moulds + 0.2 and ending < 0.0: hint = "Cast."; wrap_up(1.4)
+	if casting > 0.5 * moulds + 0.2 and ending < 0.0: hint = "Poured."; wrap_up(1.4)
 	for rp in ripples.duplicate():
 		rp[1] += dt
 		if rp[1] > 0.6: ripples.erase(rp)

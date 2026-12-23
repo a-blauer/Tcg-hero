@@ -26,8 +26,8 @@ var said := 0.0
 var foam := []
 
 func begin() -> void:
-	view = "top"; steps = ["Lower the roll into the green", "Follow the green as the pulp gets finer", "Open the valve to the vat"]; hint = "Drag the roll lever down until it is in the green."
-	tool_note = "Beats pulp for %d batches at a time." % batch if batch > 1 else "The roll does the beating."; band = 0.085 * ease
+	view = "top"; steps = ["Lower the roller into the green", "Follow the green as the pulp gets finer", "Open the valve to the vat"]; hint = "Drag the roller lever down until it is in the green."
+	tool_note = "Beats pulp for %d batches at a time." % batch if batch > 1 else "The roller does the beating."; band = 0.085 * ease
 	for i in 30: clumps.append({"s": rng.randf(), "lane": rng.randf_range(-27.0, 27.0), "f": rng.randf_range(0.55, 1.0), "c": RAGS[i % 4], "sp": rng.randf_range(0.85, 1.15)})
 
 func want() -> float: return clampf(lerpf(0.24, 0.78, prog) + 0.06 * sin(age * 1.3) + 0.035 * sin(age * 2.9 + 1.0), band, 1.0 - band)
@@ -72,11 +72,11 @@ func tick(dt: float) -> void:
 	else:
 		prog += dt / 30.0
 		if off > 0.0: t_hard += dt
-		if said <= 0.0: said = 1.4; pop("Too hard. It is cutting the fibers." if off > 0.0 else "Too light. The roll is not touching.", Vector2(ROLL.get_center().x, ROLL.position.y - 4.0), RED if off > 0.0 else GOLD); Sfx.play("fumble", 0.3)
+		if said <= 0.0: said = 1.4; pop("Too hard. It is cutting the fibers." if off > 0.0 else "Too light. The roller is not touching.", Vector2(ROLL.get_center().x, ROLL.position.y - 4.0), RED if off > 0.0 else GOLD); Sfx.play("fumble", 0.3)
 	if rng.randf() < dt * (14.0 if inb else 5.0): foam.append({"p": Vector2(ROLL.end.x + rng.randf_range(0.0, 6.0), rng.randf_range(ROLL.position.y + 6.0, ROLL.end.y - 6.0)), "t": 0.0})
 	if fmod(age, 0.5) < dt: Sfx.play("water", 0.2 if inb else 0.1)
 	if prog >= 1.0:
-		prog = 1.0; on_lever = false; mark("Roll", t_in / maxf(0.1, t_all)); mark("Fibers", 1.0 - 2.5 * t_hard / maxf(0.1, t_all))
+		prog = 1.0; on_lever = false; mark("Roller", held_in(t_in, t_all)); mark("Fibers", 1.0 - 2.5 * t_hard / maxf(0.1, t_all))
 		word(t_in / maxf(0.1, t_all), "Well beaten", "Beaten", "Roughly beaten", MID.get_center() + Vector2(0, -8)); next_step("Done. Open the valve to send it to the vat.")
 
 func _oval(r: Rect2, rad: float, c: Color) -> void:

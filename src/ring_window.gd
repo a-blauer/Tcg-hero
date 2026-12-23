@@ -130,9 +130,9 @@ func _init(h, config: Dictionary) -> void:
 	var pm := CanvasItemMaterial.new(); pm.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA; fx_rect.material = pm; table.add_child(fx_rect)
 	upper = Control.new(); upper.size = Vector2(TW, TH); upper.mouse_filter = Control.MOUSE_FILTER_IGNORE; upper.draw.connect(_draw_upper); table.add_child(upper)
 	table.draw.connect(_draw_table); table.gui_input.connect(_table_input); table.mouse_exited.connect(func(): if not dragging: hover_card = -1; hover_unit = 0; hover_icon = {}); body.add_child(table)
-	b_fight = UIKit.button("Fight!", _fight, "Primary"); b_fight.tooltip_text = "End your turn: every creature strikes, in order."; table.add_child(b_fight)
+	b_fight = UIKit.button("Fight!", _fight, "Primary"); b_fight.tooltip_text = "End your turn. Every creature attacks, in order."; table.add_child(b_fight)
 	b_fight.mouse_entered.connect(func(): fight_hover = true); b_fight.mouse_exited.connect(func(): fight_hover = false)
-	b_undo = UIKit.button("Undo", _undo, "Ghost"); b_undo.tooltip_text = "Take back everything you played this round."; table.add_child(b_undo)
+	b_undo = UIKit.button("Undo", _undo, "Ghost"); b_undo.tooltip_text = "Undo everything you played this round."; table.add_child(b_undo)
 	b_again = UIKit.button(cfg.get("again", "Play again"), _again, "Primary"); b_again.visible = false; table.add_child(b_again)
 	b_done = UIKit.button("Done", func(): hud.close_window(), "Ghost"); b_done.visible = false; table.add_child(b_done)
 	b_help = UIKit.button("How to play", func(): help = not help, "Ghost"); table.add_child(b_help)
@@ -164,11 +164,11 @@ func lesson() -> String:
 	if not cfg.get("teach", false) or phase != "you" or help: return ""
 	var done := _played(); var mine: int = (s.units[0] as Array).filter(func(u): return u != null).size()
 	match int(s.round):
-		1: return "Now press Fight. Creatures strike the lane across." if done else "Drag a creature into a lane. Its corner number is its cost."
-		2: return "Press Fight when you are ready." if done else "With nobody across from it, a creature hits your rival."
-		3: return "" if done else "Cards with no creature are spells. Hover to read one."
-		4: return "" if done else "Spirit you do not spend is kept for the next round."
-		5: return "" if done or mine == 0 else "Bring the rival's health to 0 to win."
+		1: return "Now press Fight. Creatures attack the lane across from them." if done else "Drag a creature into a lane. The number in the corner is its cost."
+		2: return "Press Fight when you are ready." if done else "If nobody is across from a creature, it hits your opponent."
+		3: return "" if done else "Cards without a creature are spells. Hover over one to read it."
+		4: return "" if done else "Spirit you do not spend carries over to the next round."
+		5: return "" if done or mine == 0 else "Bring your opponent's health to 0 to win."
 	return ""
 
 func _start() -> void:
@@ -202,7 +202,7 @@ func _rival_moves() -> void:
 		queue.append({"t": "show", "card": a[2], "at": a[1] if a[0] == "cast" else [1, int(a[1])], "summon": a[0] == "summon"})
 		e["pre"] = before; e["post"] = Ring.clone(st); e["notes"] = (st.notes as Array).duplicate(); st.notes = []
 		queue.append(e)
-	if acts.is_empty(): queue.append({"t": "msg", "text": "%s plays nothing." % _short_name(), "d": 1.2})
+	if acts.is_empty(): queue.append({"t": "msg", "text": "%s does not play anything." % _short_name(), "d": 1.2})
 
 func _open_round() -> void:
 	if int(s.round) == 1 and cfg.has("style"): say = String(cfg.style); say_t = 6.0      # a master's deck is no secret: everyone in the tavern knows how they play
@@ -263,7 +263,7 @@ func _forecast() -> void: fc = _forecast_of(s); ver += 1
 
 func _finish() -> void:
 	phase = "over"; var w := Ring.winner(s); G.state.stats.duels += 1; G.flag("duel"); _drop(); help = false
-	result = "A draw." if w < 0 else ("You win!" if w == 0 else "%s wins." % cfg.get("name", "Your rival"))
+	result = "It's a draw." if w < 0 else ("You win!" if w == 0 else "%s wins." % cfg.get("name", "Your opponent"))
 	if w == 0: G.state.stats.duel_wins += 1; G.add_rep(3); Sfx.play("win")
 	else: Sfx.play("lose")
 	rewards = cfg.on_end.call(w) if cfg.has("on_end") else []
@@ -476,7 +476,7 @@ func _diff(a: Dictionary, b: Dictionary) -> Dictionary:
 static func change_words(x: Dictionary) -> Array:
 	## A creature's change, as a few short labels: [[text, color], ...].
 	var out := []
-	if x.has("gone"): out.append(["Falls" if String(x.gone) == "fall" else "To hand", Color("ff6a5a") if String(x.gone) == "fall" else Color("c8e0ff")]); return out
+	if x.has("gone"): out.append(["Dies" if String(x.gone) == "fall" else "To hand", Color("ff6a5a") if String(x.gone) == "fall" else Color("c8e0ff")]); return out
 	var dh := int(x.get("dhp", 0)); var dm := int(x.get("dmax", 0))
 	if dh < 0: out.append(["-%d" % -dh, Color("ff8a6a")])
 	elif dh > 0 and dm > 0: out.append(["+%d health" % dh, Color("a8f0a8")])
@@ -487,8 +487,8 @@ static func change_words(x: Dictionary) -> Array:
 	# 0.90.0: no word for a stun: the creature wears a ring of stars instead (see the draw of a creature)
 	if x.get("poison", false): out.append(["Poisoned", Color("d0a0ff")])
 	if x.has("gear"): out.append([String(Ring.SPELLS[x.gear].name), Color("c8d4f0")])
-	if x.get("haste", false): out.append(["Strikes first", Color("ffe08a")])
-	if x.get("twice", false): out.append(["Strikes twice", Color("ffb060")])
+	if x.get("haste", false): out.append(["Attacks first", Color("ffe08a")])
+	if x.get("twice", false): out.append(["Attacks twice", Color("ffb060")])
 	if x.get("cured", false): out.append(["Cured", Color("e8fff0")])
 	if x.get("mute", false): out.append(["Silenced", Color("c8c0d8")])
 	if x.get("disarm", false): out.append(["Disarmed", Color("8ac8ff")])
@@ -989,7 +989,7 @@ func _begin(e: Dictionary) -> void:
 			e.d = 0.0; tell = ""; _sync(); snap = Ring.clone(s); played_snap = played.size(); phase = "you"; _forecast(); show_hp = [int(s.hp[0]), int(s.hp[1])]
 			banner = "Your turn"; banner_t = 1.2; banner_d = 1.2
 			if not (cfg.has("style") and say == String(cfg.style) and say_t > 0.0):      # a master's word on how they play is left to be read first
-				_note("You play first this round." if int(s.first) == 0 else "%s has played." % cfg.get("name", "Your rival"))
+				_note("You play first this round." if int(s.first) == 0 else "%s has played." % cfg.get("name", "Your opponent"))
 		"summon":
 			reveal = {}; e.d = 1.35; var post: Dictionary = e.get("post", s)
 			_summon_fx(int(e.side), int(e.lane), e.get("pre", post), post)
@@ -999,7 +999,7 @@ func _begin(e: Dictionary) -> void:
 		"cast":
 			var post2: Dictionary = e.get("post", s); var trap: bool = String(Ring.SPELLS[e.card.spell].kind) == "trap"
 			reveal = {}; e.d = 2.0; _play_fx(int(e.side), e.card, e.at, e.get("pre", post2), post2); _log_play(int(e.side), e.card)
-			_note("%s sets a trap." % cfg.get("name", "Your rival") if trap else "%s plays %s." % [cfg.get("name", "Your rival"), String(Ring.SPELLS[e.card.spell].name)])
+			_note("%s sets a trap." % cfg.get("name", "Your opponent") if trap else "%s plays %s." % [cfg.get("name", "Your opponent"), String(Ring.SPELLS[e.card.spell].name)])
 			for nt in e.get("notes", []): _note(("Your " if int(nt.side) == 0 else "Their ") + String(nt.text))
 		"clash":
 			e.d = 0.0
@@ -1076,18 +1076,18 @@ func _words(e: Dictionary) -> String:
 			return "%s plays %s." % [me, nm] if u == null else "%s plays %s on %s." % [me, nm, _who(int(u.id), false)]
 		"act": return "%s attacks." % _who(id)
 		"hit", "splash":
-			var a = _attacker(e); var by := _who(int(a.id)) if a != null else "The blow"
+			var a = _attacker(e); var by := _who(int(a.id)) if a != null else "The attack"
 			return "%s %s %s for %d." % [by, "hits" if e.t == "hit" else "also hits", _who(id, false), int(e.get("dmg", 0))]
 		"face":
-			var a2 = _attacker(e); return "%s hits %s for %d." % [_who(int(a2.id)) if a2 != null else "The blow", "you" if int(e.side) == 0 else _short_name(), int(e.dmg)]
+			var a2 = _attacker(e); return "%s hits %s for %d." % [_who(int(a2.id)) if a2 != null else "The attack", "you" if int(e.side) == 0 else _short_name(), int(e.dmg)]
 		"trig": return "%s: %s." % [_who(id), String(e.text)]
 		"heal_p": return "%s %d health." % ["You gain" if int(e.side) == 0 else "%s gains" % _short_name(), int(e.n)]
-		"zap": return "%s is struck for %d." % [_who(id), int(e.dmg)]
-		"spell": return "A trap catches %s." % _who(id, false)
-		"block": return "%s blocks the blow." % _who(id)
-		"poison": return "Poison hurts %s." % _who(id, false)
+		"zap": return "%s is hit for %d." % [_who(id), int(e.dmg)]
+		"spell": return "%s triggers a trap." % _who(id, false)
+		"block": return "%s blocks the attack." % _who(id)
+		"poison": return "%s takes poison damage." % _who(id, false)
 		"stunned": return "%s is stunned and cannot attack." % _who(id)
-		"fall": return "%s falls." % _who(id)
+		"fall": return "%s dies." % _who(id)
 		"note": return ("Your " if int(e.side) == 0 else "Their ") + String(e.text)
 	return ""
 func reveal_trap(card: Dictionary) -> bool: return Ring.is_spell(card) and String(Ring.SPELLS[card.spell].kind) == "trap"
@@ -1521,7 +1521,7 @@ func _draw_preview() -> void:
 		var x: Dictionary = p.diff.u[id]; var w := change_words(x)
 		var base := _unit_mid(int(x.side), int(x.lane)) + Vector2(0, -6 if w.size() > 1 else 0)
 		for k in mini(2, w.size()):
-			if String(w[k][0]) == "Falls": var pr := _pill(base + Vector2(5, 14 * k), "Falls", w[k][1]); _skull(Vector2(pr.position.x - 7, pr.get_center().y))
+			if String(w[k][0]) == "Dies": var pr := _pill(base + Vector2(5, 14 * k), "Dies", w[k][1]); _skull(Vector2(pr.position.x - 7, pr.get_center().y))
 			else: _pill(base + Vector2(0, 14 * k), String(w[k][0]), w[k][1])
 	for sd in 2:
 		var dh := int(p.diff.hp[sd])
@@ -1746,7 +1746,7 @@ static func hand_words(st: Dictionary, w: float) -> String:
 
 static func word_room(w: float) -> float:
 	## 0.92.10: how wide the bottom line of a creature card in the hand may run: up to the element's mark on a full-size card; the whole width on
-	## the narrower cards of a hand of six or seven, whose element mark sits on the corner of the picture instead ("Regenerate" and "Last breath"
+	## the narrower cards of a hand of six or seven, whose element mark sits on the corner of the picture instead ("Regenerate" and "On death"
 	## would not fit beside it even in the smallest letters).
 	return w - 20.0 if w >= 70.0 else w - 8.0
 static func move_size(nm: String, w: float) -> int:
@@ -1813,7 +1813,7 @@ func _face(card: Dictionary, w: float) -> Texture2D:
 		vp.size_2d_override_stretch = true; vp.transparent_bg = true; vp.disable_3d = true; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST if w >= CardView.W else Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR
 		var cv := CardView.new(); var cc := card.duplicate(); if not cc.has("mods"): cc["mods"] = []
-		vp.add_child(cv); cv.show_card(cc); add_child(vp); faces[key] = {"vp": vp, "cv": cv, "used": tick}
+		cv.hints = false; vp.add_child(cv); cv.show_card(cc); add_child(vp); faces[key] = {"vp": vp, "cv": cv, "used": tick}
 	faces[key].used = tick
 	return (faces[key].vp as SubViewport).get_texture()
 
@@ -1849,7 +1849,7 @@ func _card_state(i: int, r: Rect2) -> void:
 func _draw_top() -> void:
 	## Along the top: the rival, the cards in their hand (face down) and their spirit; the field, if any; the round.
 	var c := table
-	var nm := String(cfg.get("name", "Rival")); var x := 6.0 + _str(Vector2(8, 14), nm, Color("ffd0b0"), Rect2(8, 0, 200, 0), HORIZONTAL_ALIGNMENT_LEFT, F15, 16, 5) + 8.0
+	var nm := String(cfg.get("name", "Opponent")); var x := 6.0 + _str(Vector2(8, 14), nm, Color("ffd0b0"), Rect2(8, 0, 200, 0), HORIZONTAL_ALIGNMENT_LEFT, F15, 16, 5) + 8.0
 	var nh: int = s.hand[1].size(); rv_hand_x = x + nh * 4.0
 	for i in nh: c.draw_rect(Rect2(x + i * 8, 4, 7, 11), INK); c.draw_rect(Rect2(x + 1 + i * 8, 5, 5, 9), Color("871d29")); c.draw_rect(Rect2(x + 2 + i * 8, 6, 3, 7), Color("c9973a")); c.draw_rect(Rect2(x + 3 + i * 8, 7, 1, 5), Color("871d29"))      # 0.92.0: the rival's cards, backs up
 	x += nh * 8 + 8.0; var cap: int = maxi(int(s.spirit[1]), Ring.CAP); var inc1: int = mini(Ring.CAP, int(s.spirit[1]) + maxi(0, Ring.income(s, 1)))      # 0.91.0: spirit is banked: all ten places, and the ones next round fills ringed
@@ -1927,8 +1927,8 @@ func _draw_toast() -> void:
 		else:
 			var d: Dictionary = Ring.SPELLS[card.spell]
 			if Ring.targets(s, 0, card).is_empty(): t = Ring.can_cast(s, 0, hi, [-1, -1]) + "."; col = Color("ffb0a0")
-			else: t = {"foe": "Aim it at a rival creature.", "own": "Aim it at one of your creatures."}.get(String(d.on), "Drop it anywhere on the table." if dragging else "Click the table to play it.")
-		if not dragging and col != Color("ffb0a0"): t += "  Right click puts it back."
+			else: t = {"foe": "Aim it at an enemy creature.", "own": "Aim it at one of your creatures."}.get(String(d.on), "Drop it anywhere on the table." if dragging else "Click the table to play it.")
+		if not dragging and col != Color("ffb0a0"): t += "  Right-click to put it back."
 	elif not reveal.is_empty() and tell != "": t = tell; col = Color("fff6d0")
 	elif lesson() != "": t = lesson(); col = Color("fff6d0"); taught = true
 	elif say_t > 0.0: t = say
@@ -1963,12 +1963,12 @@ func _draw_tray() -> void:
 		_str(Vector2(fr.position.x, fr.position.y + 11), "If you fight now", UIKit.INK_SOFT, fr, HORIZONTAL_ALIGNMENT_CENTER, F10, 13)
 		for sd in 2:
 			var lost := _hero_loss(sd); var cx: float = fr.position.x + 4 + sd * (fr.size.x - 8) / 2.0; var half := (fr.size.x - 8) / 2.0
-			var who := "You" if sd == 0 else "Rival"; var num := ("-%d" % lost) if lost > 0 else "0"
+			var who := "You" if sd == 0 else "Opponent"; var num := ("-%d" % lost) if lost > 0 else "0"
 			_str(Vector2(cx, fr.end.y - 6), "%s %s" % [who, num], (Color("9c1f2b") if lost > 0 else UIKit.GREEN) if sd == 0 else (Color("9a4a08") if lost > 0 else UIKit.INK_SOFT), Rect2(cx, 0, half, 0), HORIZONTAL_ALIGNMENT_CENTER, F15, 16)
 	elif phase == "busy" and reveal.is_empty():                           # 1.7.0: the slip says what is happening, blow by blow
 		var nowt := tell if tell != "" else "Round %d" % int(s.round); var ls := wrap_text(nowt, fr.size.x - 14.0, F15, 16)
 		for k in mini(4, ls.size()): _str(Vector2(fr.position.x, fr.get_center().y - mini(4, ls.size()) * 7.5 + 7.0 + k * 15.0), String(ls[k]), UIKit.INK, fr.grow(-6), HORIZONTAL_ALIGNMENT_CENTER, F15, 16)
-		_str(Vector2(fr.position.x, fr.end.y - 5), "Click to hurry", UIKit.INK_SOFT, fr, HORIZONTAL_ALIGNMENT_CENTER, F10, 12)
+		_str(Vector2(fr.position.x, fr.end.y - 5), "Click to skip", UIKit.INK_SOFT, fr, HORIZONTAL_ALIGNMENT_CENTER, F10, 12)
 	# the hand
 	var shown: int = s.hand[0].size() - hand_hide
 	for i in shown:
@@ -1980,11 +1980,11 @@ func _draw_tray() -> void:
 	if s.hand[0].is_empty(): _str(Vector2(HAND_X, TRAY + 50), "No cards in hand", Color("d1c5ad"), Rect2(HAND_X, 0, HAND_W, 0), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _short_name() -> String:
-	var nm := String(cfg.get("name", "Rival")); var cut := nm.find(",")
+	var nm := String(cfg.get("name", "Opponent")); var cut := nm.find(",")
 	if cut > 0: nm = nm.left(cut)
 	if nm.contains(" the "): nm = nm.get_slice(" the ", 0)
 	elif nm.get_slice_count(" ") == 2 and not nm.begins_with("The "): nm = nm.get_slice(" ", 0)      # 1.7.0: by first name
-	return nm if DB.fonts[F10].get_string_size(nm + "'s turn", HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x <= 92.0 else "Rival"
+	return nm if DB.fonts[F10].get_string_size(nm + "'s turn", HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x <= 92.0 else "Opponent"
 
 func _stuck(hi: int) -> bool:
 	## True when the card cannot be played anywhere right now (too dear, nothing to aim at, no empty lane).
@@ -2037,9 +2037,9 @@ func _tip_card() -> Dictionary:
 	if kind == "played":
 		var pl: Dictionary = hover_icon.pl
 		if _hidden(pl): return {}
-		return {"card": pl.card, "at": "icon", "cap": ("You" if int(pl.side) == 0 else String(cfg.get("name", "Your rival")).get_slice(",", 0)) + " played it in round %d." % int(pl.round), "cap_col": MINE if int(pl.side) == 0 else THEIRS}
+		return {"card": pl.card, "at": "icon", "cap": ("You" if int(pl.side) == 0 else String(cfg.get("name", "Your opponent")).get_slice(",", 0)) + " played it in round %d." % int(pl.round), "cap_col": MINE if int(pl.side) == 0 else THEIRS}
 	if kind == "prep" or (kind == "trap" and int(hover_icon.side) == 1): return {}
-	var cap2 := "A field: for both players" if kind == "field" else ("Your trap, face down" if kind == "trap" else ("Yours, in play" if int(hover_icon.side) == 0 else "The rival's, in play"))
+	var cap2 := "A field: affects both players" if kind == "field" else ("Your trap, face down" if kind == "trap" else ("Your card, in play" if int(hover_icon.side) == 0 else "Your opponent's card, in play"))
 	return {"card": Ring.spell_card(String(hover_icon.id)), "at": "icon", "cap": cap2, "cap_col": UIKit.DIM}
 
 func _effect_rows(card: Dictionary, live: Dictionary) -> Array:
@@ -2060,10 +2060,10 @@ func _effect_rows(card: Dictionary, live: Dictionary) -> Array:
 	if int(live.get("chill", 0)) > 0: tags.append(["chill", "Chilled -2"])
 	if live.get("stun", false): tags.append(["stun", "Stunned"])
 	if live.get("disarm", false): tags.append(["disarm", "Disarmed"])
-	if live.get("haste", false): tags.append(["haste", "Strikes first"])
-	if live.get("twice", false): tags.append(["twice", "Strikes twice"])
+	if live.get("haste", false): tags.append(["haste", "Attacks first"])
+	if live.get("twice", false): tags.append(["twice", "Attacks twice"])
 	if not changed and items.is_empty() and tags.is_empty(): return rows
-	rows.append(["head", "Now, in play", PAPER, F15, 16])
+	rows.append(["head", "In play now", PAPER, F15, 16])
 	rows.append(["stats", [["sword", str(atk)], ["heart", "%d/%d" % [maxi(0, hp), mx]]], Color.WHITE, F15, 16, ""])
 	rows.append_array(items)
 	if silenced: rows.append(["line", "Silenced: its ability and keywords do nothing.", Color("c8c0d0"), F10, 13])
@@ -2080,16 +2080,16 @@ func _tip_rows() -> Array:
 	if hover_card >= 0 and hover_card < s.hand[0].size() and not dragging: card = s.hand[0][hover_card]
 	elif hover_unit != 0 and disp.has(hover_unit): live = disp[hover_unit]; card = live.card
 	elif not hover_icon.is_empty() and String(hover_icon.kind) == "played":      # 0.94.0: a card on the played list
-		var pl: Dictionary = hover_icon.pl; var who := ("You" if int(pl.side) == 0 else String(cfg.get("name", "Your rival")).get_slice(",", 0)) + " played it in round %d." % int(pl.round)
-		if _hidden(pl): rows.append(["head", "A trap, face down", THEIRS, F15, 16]); rows.append(["line", who, UIKit.DIM, F10, 13]); rows.append(["line", "It goes off the moment its condition is met.", PAPER, F10, 13]); return rows
+		var pl: Dictionary = hover_icon.pl; var who := ("You" if int(pl.side) == 0 else String(cfg.get("name", "Your opponent")).get_slice(",", 0)) + " played it in round %d." % int(pl.round)
+		if _hidden(pl): rows.append(["head", "A trap, face down", THEIRS, F15, 16]); rows.append(["line", who, UIKit.DIM, F10, 13]); rows.append(["line", "It triggers as soon as its condition is met.", PAPER, F10, 13]); return rows
 		card = pl.card; rows = _card_rows(card, null); rows.insert(1, ["line", who, MINE if int(pl.side) == 0 else THEIRS, F10, 13]); return rows
 	elif not hover_icon.is_empty():
 		var id := String(hover_icon.id)
 		if String(hover_icon.kind) == "trap" and int(hover_icon.side) == 1:
-			rows.append(["head", "A trap, face down", THEIRS, F15, 16]); rows.append(["line", "It goes off the moment its condition is met. Dispel destroys it.", PAPER, F10, 16]); return rows
+			rows.append(["head", "A trap, face down", THEIRS, F15, 16]); rows.append(["line", "It triggers as soon as its condition is met. Dispel destroys it.", PAPER, F10, 16]); return rows
 		rows.append(["head", String(Ring.SPELLS[id].name), SpellFace.col_of(id).lightened(0.45), F15, 16])
 		if String(hover_icon.kind) == "prep": rows.append(["line", "Waiting: the next creature played here has +%d attack and +%d health." % [int(s.prep[int(hover_icon.side)]), int(s.prep[int(hover_icon.side)])], PAPER, F10, 16]); return rows      # 0.91.0
-		rows.append(["line", ("Field: for both players" if String(hover_icon.kind) == "field" else ("Your trap, face down" if String(hover_icon.kind) == "trap" else ("Yours" if int(hover_icon.side) == 0 else "The rival's") + ", in play")), UIKit.DIM, F10, 13])
+		rows.append(["line", ("Field: affects both players" if String(hover_icon.kind) == "field" else ("Your trap, face down" if String(hover_icon.kind) == "trap" else ("Yours" if int(hover_icon.side) == 0 else "Opponent's") + ", in play")), UIKit.DIM, F10, 13])
 		rows.append(["line", String(Ring.SPELLS[id].text), PAPER, F10, 16]); return rows
 	if card == null: return rows
 	return _card_rows(card, live)
@@ -2132,8 +2132,8 @@ func _card_rows(card: Dictionary, live) -> Array:
 		if int(live.get("chill", 0)) > 0: tags.append(["chill", "Chilled -2"])
 		if live.get("stun", false): tags.append(["stun", "Stunned"])
 		if live.get("disarm", false): tags.append(["disarm", "Disarmed"])
-		if live.get("haste", false): tags.append(["haste", "Strikes first"])
-		if live.get("twice", false): tags.append(["twice", "Strikes twice"])
+		if live.get("haste", false): tags.append(["haste", "Attacks first"])
+		if live.get("twice", false): tags.append(["twice", "Attacks twice"])
 		if not tags.is_empty(): rows.append(["tags", tags])
 	elif phase == "you" and in_hand and int(st.cost) > int(s.spirit[0]): rows.append(["line", "You have %d spirit." % int(s.spirit[0]), Color("ff9a8a"), F10, 13])
 	return rows
@@ -2275,13 +2275,13 @@ func _draw_rows(rows: Array, lines: Array, r: Rect2) -> void:
 				cy += 2.0
 
 const RULES := ["Play cards with your spirit, then press Fight. You gain 2 spirit every round and keep what you do not spend, up to 10.",
-	"Drag a card onto its place, or click it and then its place. Right click puts it back. Undo takes back the round.",
-	"Your cards lie along the bottom, the rival's along the top. A creature goes in an empty lane on your side. Each round every creature strikes once, in the order the small numbers show.",
-	"It hits the creature facing it; if that lane is empty, it hits the rival player.",
-	"Spells are used once. Utility cards stay in play or give cards and spirit. Traps lie face down. Gear is worn. A field is for both players.",
-	"Whatever falls or is used is gone for the match. Each player has %d health; the first to reach zero loses.",
-	"Creatures have keywords such as Guard, Flying and Trample, and abilities of their own. Trample carries what is left of a killing blow on to the rival player.",
-	"Each element does +1 against one other. Point at anything to read about it."]
+	"Drag a card into place, or click it and then click where it goes. Right-click to put it back. Undo takes back everything from this round.",
+	"Your cards are along the bottom, and your opponent's are along the top. Creatures go in the empty lanes on your side. Each round, every creature attacks once, in the order the small numbers show.",
+	"It hits the creature facing it. If that lane is empty, it hits your opponent.",
+	"Spells are used once. Utility cards stay in play or give cards and spirit. Traps are placed face down. Gear goes on a creature. A field affects both players.",
+	"Dead creatures and used cards are gone for the rest of the match. Each player has %d health, and the first to reach zero loses.",
+	"Creatures have keywords such as Guard, Flying and Trample, plus abilities of their own. With Trample, extra damage from a killing hit goes to your opponent.",
+	"Each element does 1 extra damage against one other element. Hover over anything to read about it."]
 
 func _draw_help() -> void:
 	## How to play, over the whole table: the lines are measured, and set smaller if they would not all fit.
@@ -2347,7 +2347,7 @@ func _draw_upper() -> void:
 		var o := over_r; c.draw_rect(Rect2(0, TOP, TW, TH - TOP), Color(0.04, 0.03, 0.06, 0.55)); c.draw_style_box(UIKit.shell_box("navy"), o.grow(8)); c.draw_style_box(UIKit.paper_box(), o)
 		var w := Ring.winner(s); var rc := Color("9a5a08") if w == 0 else (Color("9c1f2b") if w == 1 else UIKit.INK)
 		_str(Vector2(o.position.x, o.position.y + 36), result, rc, o.grow(-10), HORIZONTAL_ALIGNMENT_CENTER, F15, 36, 0, 20)
-		_str(Vector2(o.position.x, o.position.y + 52), "After %d round%s: you have %d health, your rival %d." % [mini(int(s.round), Ring.MAX_ROUNDS), "" if int(s.round) == 1 else "s", maxi(0, int(s.hp[0])), maxi(0, int(s.hp[1]))], UIKit.INK_SOFT, o.grow(-10), HORIZONTAL_ALIGNMENT_CENTER, F10, 14)
+		_str(Vector2(o.position.x, o.position.y + 52), "After %d round%s, you have %d health and your opponent has %d." % [mini(int(s.round), Ring.MAX_ROUNDS), "" if int(s.round) == 1 else "s", maxi(0, int(s.hp[0])), maxi(0, int(s.hp[1]))], UIKit.INK_SOFT, o.grow(-10), HORIZONTAL_ALIGNMENT_CENTER, F10, 14)
 		c.draw_rect(Rect2(o.position.x + 60, o.position.y + 58, o.size.x - 120, 1), UIKit.LINE)
 		var y2 := o.position.y + 74.0
 		for line in rewards:

@@ -21,7 +21,7 @@ func press(p: Vector2) -> void:
 	if fly >= 0.0 or rows.size() >= want.size(): return
 	for i in 4:
 		if pedal(i).grow(4).has_point(p):
-			var ok: bool = int(want[rows.size()]) == i; good += 1 if ok else 0; lift = set4[i]; foot = i; foot_t = 0.25; throw(); word(1.0 if ok else 0.0, "The right row", "", "Not the pattern", Vector2(MAT.get_center().x, fell() - 16.0))
+			var ok: bool = int(want[rows.size()]) == i; good += 1 if ok else 0; lift = set4[i]; foot = i; foot_t = 0.25; throw(); word(1.0 if ok else 0.0, "The right row", "", "Doesn't match the pattern", Vector2(MAT.get_center().x, fell() - 16.0))
 			if step == 0: next_step("Now the next row.")
 			return
 func tick(dt: float) -> void:

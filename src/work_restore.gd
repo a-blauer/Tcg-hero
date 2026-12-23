@@ -82,11 +82,11 @@ func _exit_tree() -> void:
 func _views() -> void:
 	vp = SubViewport.new(); vp.size = Vector2i(CW, CH); vp.transparent_bg = true; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST; add_child(vp)
-	cv = CardView.new(); vp.add_child(cv); cv.show_card(card_inst)
+	cv = CardView.new(); cv.hints = false; vp.add_child(cv); cv.show_card(card_inst)
 	layer = Control.new(); layer.size = Vector2(CW, CH); layer.mouse_filter = Control.MOUSE_FILTER_IGNORE; vp.add_child(layer); layer.draw.connect(_wear_paint)
 	plain_vp = SubViewport.new(); plain_vp.size = Vector2i(CW, CH); plain_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	plain_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST; add_child(plain_vp)
-	var pv := CardView.new(); plain_vp.add_child(pv); pv.show_card(card_inst); pv.set_process(false); pv.shine = 1.2      # held still, with no band of light across it
+	var pv := CardView.new(); pv.hints = false; plain_vp.add_child(pv); pv.show_card(card_inst); pv.set_process(false); pv.shine = 1.2      # held still, with no band of light across it
 
 func _dust() -> void:
 	## A coat of dust over the whole card, thick in places, with a darker smudge or two where it was handled.
@@ -345,14 +345,14 @@ func press(p: Vector2) -> void:
 				var d := absf(q.y - float(ridges[i].y))
 				if not bool(ridges[i].done) and d < bd and q.x > -4.0 and q.x < CW + 4.0: bd = d; best = i
 			if best < 0: pop("Press on a bend", p, GOLD); return
-			pressing = best; press_at = p; press_off = bd; pressure = 0.0; tick_q = 0; Sfx.play("grab", 0.4); say("Push down until the bend lies flat, then let go.")
+			pressing = best; press_at = p; press_off = bd; pressure = 0.0; tick_q = 0; Sfx.play("grab", 0.4); say("Push down until the bend is flat, then let go.")
 		2:
 			var q2 := p - CP; var best2 := -1
 			for i in tears.size():
 				var t: Dictionary = tears[i]
 				if not bool(t.done) and q2.distance_to((t.pts as PackedVector2Array)[int(t.prog)]) < 10.0: best2 = i; break
 			if best2 < 0: pop("Start on a gold dot", p, GOLD); return
-			tracing = best2; Sfx.play("grab", 0.3); say("Follow the tear to its end. Keep right on the line.")
+			tracing = best2; Sfx.play("grab", 0.3); say("Follow the tear to its end. Stay right on the line.")
 		3:
 			for i in WELLS.size():
 				if p.distance_to(WELLS[i]) <= WELL_R + 2.0:
@@ -407,8 +407,8 @@ func _rub(a: Vector2, b: Vector2) -> void:
 	if took > 0.02 and motes.size() < 90:
 		for i in mini(3, int(took * 3.0) + 1): motes.append([b + Vector2(rng.randf_range(-9, 9), rng.randf_range(-6, 6)), Vector2(rng.randf_range(-30, 30), rng.randf_range(-40, -10)), 0.0, DUST.lightened(rng.randf_range(0.0, 0.3)), 1.0 + float(rng.randi() % 2)])
 	if a.distance_to(b) > 0.5 and rub_t <= 0.0: rub_t = 0.2; Sfx.play("rustle", 0.22)
-	if newly > 0 and warn_t <= 0.0: warn_t = 1.0; pop("The ink faded", b + Vector2(0, -16), RED); Sfx.play("fumble", 0.35); say("Too much in one place. Wipe the dusty parts only.")
-	elif lifting and warn_t <= 0.0: warn_t = 1.0; pop("Easy", b + Vector2(0, -16), GOLD); say("This part is clean. Move on: more scrubbing will lift the ink.")
+	if newly > 0 and warn_t <= 0.0: warn_t = 1.0; pop("The ink faded", b + Vector2(0, -16), RED); Sfx.play("fumble", 0.35); say("You are cleaning one spot too much. Only wipe the dusty parts.")
+	elif lifting and warn_t <= 0.0: warn_t = 1.0; pop("Easy", b + Vector2(0, -16), GOLD); say("This part is clean. Move on, or you will rub off the ink.")
 	if puff < 0.0 and _dust_left() <= DUST_DONE: _clean_done()
 
 func _dust_left() -> float:
@@ -419,7 +419,7 @@ func _dust_left() -> float:
 func _clean_done() -> void:
 	wiping = false; puff = 0.0
 	var sc := clampf(1.0 - float(faded_n) / (150.0 * ease), 0.0, 1.0); mark("Clean", sc); step_sc.append(sc)
-	word(sc, "Spotless", "Clean, a little faded", "Clean, but faded", CP + Vector2(CW / 2.0, 40.0)); Sfx.play("paper", 0.5)
+	word(sc, "Spotless", "Clean, slightly faded", "Clean, but faded", CP + Vector2(CW / 2.0, 40.0)); Sfx.play("paper", 0.5)
 	for i in 24: motes.append([CP + Vector2(rng.randf_range(0, CW), rng.randf_range(0, CH)), Vector2(rng.randf_range(-20, 20), rng.randf_range(-50, -20)), 0.0, DUST.lightened(0.3), 2.0])
 	_scrubbed_spots(); next_step("Press on a bend and drag down until it lies flat.")
 
@@ -447,7 +447,7 @@ func _flatten(i: int) -> void:
 	res += float(r.h) * (1.0 - pos) * 0.35 * (1.0 if res >= 0.0 else -1.0)
 	r.live = res; r.rest = res; r.done = true; r.sc = sc
 	var y := to_bench(Vector2(CW / 2.0, float(r.y))).y
-	word(sc, "Flat", "Nearly flat" if pressure < float(r.need) else "A little hard", "Sprang back" if pressure < float(r.need) else "Dented", Vector2(CP.x + CW / 2.0, y - 12.0))
+	word(sc, "Flat", "Nearly flat" if pressure < float(r.need) else "Slightly too hard", "It bent back" if pressure < float(r.need) else "Dented", Vector2(CP.x + CW / 2.0, y - 12.0))
 	Sfx.play("press", 0.5); Sfx.play("thud", 0.3)
 	for k in 10: motes.append([Vector2(CP.x + rng.randf_range(4, CW - 4), y), Vector2(rng.randf_range(-24, 24), rng.randf_range(-18, -4)), 0.0, Color(PAPER, 0.8), 1.0])
 	if ridges.all(func(o): return bool(o.done)):
@@ -477,13 +477,13 @@ func _mend(i: int) -> void:
 	var t: Dictionary = tears[i]; tracing = -1; t.done = true; t.t = 0.0
 	var avg := float(t.dev) / maxf(1.0, float(t.seen)); var sc := near(avg, 0.0, 1.0 * ease, 3.0); t.sc = sc
 	var pts: PackedVector2Array = t.pts
-	word(sc, "Clean mend" if String(t.kind) == "tear" else "Crease gone", "Mended", "Lumpy mend", CP + pts[pts.size() / 2] + Vector2(0, -12)); Sfx.play("seal", 0.45)
+	word(sc, "Clean repair" if String(t.kind) == "tear" else "The crease is gone", "Repaired", "Lumpy repair", CP + pts[pts.size() / 2] + Vector2(0, -12)); Sfx.play("seal", 0.45)
 	for k in 8: var pp: Vector2 = CP + pts[rng.randi() % pts.size()]; motes.append([pp, Vector2(rng.randf_range(-16, 16), rng.randf_range(-26, -8)), 0.0, Color(1.0, 0.95, 0.7), 1.0])
 	if tears.all(func(o): return bool(o.done)):
 		var sum := 0.0
 		for o in tears: sum += float(o.sc)
 		var s3 := sum / float(tears.size()); mark("Mend", s3); step_sc.append(s3)
-		ink = -1; next_step("Point at each ink to try it on the spot. Dip in the match.")
+		ink = -1; next_step("Point at each ink to preview it on the spot. Dip in the match.")
 	else: say("Now the next one. Start on its gold dot.")
 
 # ------------------------------------------------------------------ 4. touch up
@@ -501,14 +501,14 @@ func _dab(q: Vector2) -> void:
 	var best := _spot_now(); var bd := q.distance_to(best.p) if not best.is_empty() else 1e9
 	if bd > float(best.get("r", 0.0)) + 5.0:
 		for o in spots:
-			if not bool(o.done) and q.distance_to(o.p) < float(o.r) + 5.0: pop("The ringed spot first", q + CP + Vector2(0, -12), GOLD); return
-		smudges.append([q, _ink_col(ink)]); pop("Off the spot", q + CP + Vector2(0, -12), RED); Sfx.play("fumble", 0.4); ink = -1; return
+			if not bool(o.done) and q.distance_to(o.p) < float(o.r) + 5.0: pop("Do the circled spot first", q + CP + Vector2(0, -12), GOLD); return
+		smudges.append([q, _ink_col(ink)]); pop("You missed the spot", q + CP + Vector2(0, -12), RED); Sfx.play("fumble", 0.4); ink = -1; return
 	var col: Color = best.inks[ink]; var pos := near(bd, 0.0, 1.5 * ease, float(best.r)); var csc := 1.0 if ink == int(best.right) else (0.6 if ink == int(best.near) else 0.12)
 	var sc := csc * lerpf(0.4, 1.0, pos)
 	best.done = true; best.got = col; best.ink = ink; best.pos = pos; best.sc = sc; best.dab = q
 	if csc >= 1.0 and pos >= 0.85: pop("A perfect match", q + CP + Vector2(0, -14), GREEN); Sfx.play("beat_perfect", 0.6)
-	elif csc >= 1.0: pop("Right ink, off center", q + CP + Vector2(0, -14), GOLD); Sfx.play("beat_good", 0.6)
-	elif csc >= 0.6: pop("A shade off", q + CP + Vector2(0, -14), GOLD); Sfx.play("beat_good", 0.6)
+	elif csc >= 1.0: pop("Right ink, but off center", q + CP + Vector2(0, -14), GOLD); Sfx.play("beat_good", 0.6)
+	elif csc >= 0.6: pop("Slightly off", q + CP + Vector2(0, -14), GOLD); Sfx.play("beat_good", 0.6)
 	else: pop("Wrong ink", q + CP + Vector2(0, -14), RED); Sfx.play("fumble", 0.5)
 	Sfx.play("plop", 0.4); _splash(q + CP, col, 7); ink = -1
 	if spots.all(func(o): return bool(o.done)):

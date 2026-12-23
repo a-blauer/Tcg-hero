@@ -26,7 +26,7 @@ var clutch_a := 0.0
 
 func begin() -> void:
 	stuff = String(opts.get("stuff", "cards")); view = "top"; n_sheets = sheets_for(3)
-	steps = ["Hold the clamp until it is in the green", "Pull the clutch to cut", "Clamp and cut again"]; hint = "Hold the clamp treadle down until the pressure is in the green."
+	steps = ["Hold the clamp until it is in the green", "Pull the lever to cut", "Clamp and cut again"]; hint = "Hold the clamp pedal down until the pressure is in the green."
 	tool_note = "Moves and cuts the stack for you."
 	want = rng.randf_range(0.55, 0.75); band = 0.095 * ease; x = BX + PW - 3.0 * PW
 
@@ -42,8 +42,8 @@ func press(p: Vector2) -> void:
 		word(q, "A clean cut", "A decent cut", "The stack slipped" if grip < want else "Clamped too hard", Vector2(BX, FY + 6.0))
 func release(_p: Vector2) -> void:
 	if holding and not busy():
-		if absf(grip - want) <= band and (step == 0 or step == 2): say("Clamped. Now pull the clutch.")
-		if step == 0: next_step("Clamped. Pull the clutch lever to cut.")
+		if absf(grip - want) <= band and (step == 0 or step == 2): say("Clamped. Now pull the lever.")
+		if step == 0: next_step("Clamped. Pull the cutting lever.")
 	holding = false
 
 func tick(dt: float) -> void:

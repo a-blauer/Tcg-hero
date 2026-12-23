@@ -133,7 +133,7 @@ func view_zoom() -> float: return snap_scale(float(settings.get("zoom", 1.0)), Z
 
 func frame_rate_name(i: int) -> String:
 	var f: int = FRAME_RATES[clampi(i, 0, FRAME_RATES.size() - 1)]
-	return "Match the monitor" if f == 0 else ("No limit" if f < 0 else "%d a second" % f)
+	return "Match the monitor" if f == 0 else ("No limit" if f < 0 else "%d per second" % f)
 
 func apply_settings() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(max(0.0001, settings.master)))
@@ -272,7 +272,7 @@ func _retire_market90() -> void:
 		back.append(String(DB.STOREFRONT[id].name))
 	if int(mk.get("crier", -1)) == int(state.get("day", 0)): state.gold += Coin.q(60 + 40 * rep_rank()); back.append("today's town crier")
 	for k in ["front", "crier", "happy"]: mk.erase(k)
-	if not back.is_empty(): tip("market90", "Refunded: %s. Your sign now puts up banners and lights." % ", ".join(back))
+	if not back.is_empty(): tip("market90", "Refunded: %s. Your sign now adds banners and lights." % ", ".join(back))
 const FINISH_STATIONS := {"foil_stamp": {"wood": 40, "ingot": 10, "gilt_leaf": 6, "gold": 300}, "holo_printer": {"wood": 60, "steel": 12, "prism_glass": 8, "gold": 1500}}
 func _retire_finish() -> void:
 	## 1.5.0: the Foil Stamp and the Holo Printer are gone: a card comes out of the altar holographic by chance. One in a save is
@@ -287,7 +287,7 @@ func _retire_finish() -> void:
 		for h in state.get("crew", []):
 			if String(h.get("post", "")) == str(int(b.uid)): h["post"] = ""
 	state.buildings = state.buildings.filter(func(b): return not FINISH_STATIONS.has(String(b.type)))
-	tip("finish150", "Cards now come out holographic by chance. Your finishing stations were refunded.")
+	tip("finish150", "Cards now have a chance to come out holographic. Your finishing stations were refunded.")
 func _retire_fixtures() -> void:
 	_retire_market90(); _retire_signs(); _old_charts(); _old_unlocks(); _own_chests(); _no_gatherers()
 	_retire_finish()
@@ -538,7 +538,7 @@ func step_kept(id: String, by: int) -> void:
 	for k in KEEP_STEPS.size():
 		if KEEP_STEPS[k] <= kept(id): i = k
 	set_kept(id, KEEP_STEPS[clampi(i + by, 0, KEEP_STEPS.size() - 1)])
-func kept_words(id: String) -> String: var n := kept(id); return "Take any" if n <= 0 else ("Never touch" if n >= KEEP_ALL else "Leave %d" % n)
+func kept_words(id: String) -> String: var n := kept(id); return "Can use any" if n <= 0 else ("Can't use" if n >= KEEP_ALL else "Leave %d" % n)
 func usable(id: String) -> int: return maxi(0, count(id) - kept(id)) if by_staff else count(id)      # what whoever is working may take
 func staff_uses(id: String) -> bool: return DB.PIGMENT.has(id) or DB.MEALS.has(id) or not goes_into(id).is_empty()
 func set_aside(cost: Dictionary) -> String:
@@ -746,9 +746,9 @@ func put_away_words(res: Dictionary) -> String:
 	if int(res.essence) > 0: parts.append("%d essence" % int(res.essence))
 	for k in DB.ITEM_ORDER:
 		if (res.items as Dictionary).has(k): parts.append("%d %s" % [int(res.items[k]), String(DB.ITEMS[k][0]).to_lower()])
-	if parts.is_empty(): return "The stock is full. Nothing went in." if int(res.left) > 0 else "You are carrying nothing to put away."
+	if parts.is_empty(): return "The stock is full. Nothing was stored." if int(res.left) > 0 else "You have nothing to store."
 	var shown: Array = parts.slice(0, 4); var more: int = parts.size() - shown.size()
-	return "Put away: %s%s.%s" % [", ".join(shown), (" and %d more kinds" % more) if more > 0 else "", (" No room in stock for %d more." % int(res.left)) if int(res.left) > 0 else ""]
+	return "Stored: %s%s.%s" % [", ".join(shown), (" and %d more kinds" % more) if more > 0 else "", (" No room in stock for %d more." % int(res.left)) if int(res.left) > 0 else ""]
 func no_essence_words() -> String:
 	## What a station says when the stock holds no essence: where it comes from, or that yours is still in your satchel.
 	var n: int = bag().packs.size()
@@ -998,7 +998,7 @@ func class_why(id: String) -> String:
 		var who: Array = []
 		for c in DB.CLASS_ORDER:
 			if (DB.CLASSES[c].weapons as Array).has(type): who.append(String(DB.CLASSES[c].name) + "s")
-		return "Only %s can use this." % " and ".join(who) if who.size() <= 2 else "Only %s and %s can use this." % [", ".join(who.slice(0, who.size() - 1)), who[-1]]
+		return "Only %s can use this." % " and ".join(who) if who.size() <= 2 else "Only a %s or %s can use this." % [", ".join(who.slice(0, who.size() - 1)), who[-1]]
 	if int(parts[1]) >= 100:
 		var light: bool = (int(parts[1]) - 100) % 2 == 1
 		if light == bool(DB.CLASSES[cl].heavy): return "Only Rogues, Rangers and Sages can wear light armor." if light else "Only Knights and Berserkers can wear heavy armor."
@@ -1031,7 +1031,7 @@ func unequip(slot: String) -> void:
 func rare_hint(cost: Dictionary) -> String:
 	## Where to go for whatever material of a later region a price asks for and you have not got.
 	for k in DB.RARE:
-		if cost.has(k) and have(k) < int(cost[k]): return "%s is mined from the glowing veins of %s." % [DB.ITEMS[k][0], String(DB.REGION[int(DB.RARE[k])]).replace("The ", "the ")]
+		if cost.has(k) and have(k) < int(cost[k]): return "%s is mined from glowing veins in %s." % [DB.ITEMS[k][0], String(DB.REGION[int(DB.RARE[k])]).replace("The ", "the ")]
 	for fam in [DB.METAL, DB.LEATHERS, DB.CLOTHS]:
 		for t in range(2, 5):
 			var k: String = fam[t]
@@ -1040,9 +1040,9 @@ func rare_hint(cost: Dictionary) -> String:
 func mat_source(k: String) -> String:
 	## How a later tier of material is made, in a few words.
 	for t in range(1, 5):
-		if DB.METAL[t] == k: return ["", "smelt iron ore", "smelt iron ore with coal from its coal seams", "smelt mithril ore from its blue-veined rocks, with coal", "smelt adamant ore from its green crystal rocks, with coal"][t] + " at your Smelter."      # 0.91.0: named for the nodes they come from
-		if DB.LEATHERS[t] == k: return "tan the hides of its creatures at your Tannery."
-		if DB.CLOTHS[t] == k: return "weave the thread of its plants at your Loom."
+		if DB.METAL[t] == k: return ["", "smelt iron ore", "smelt iron ore with coal", "smelt mithril ore from its blue-veined rocks with coal", "smelt adamant ore from its green crystal rocks with coal"][t] + " at your Smelter."      # 0.91.0: named for the nodes they come from
+		if DB.LEATHERS[t] == k: return "tan hides from its creatures at your Tannery."
+		if DB.CLOTHS[t] == k: return "weave thread from its plants at your Loom."
 	return ""
 
 func roll_finish(card: Dictionary, strength: int) -> void:
@@ -1190,8 +1190,8 @@ func reprint_essence_words(key: String) -> String:
 func reprint_why(key: String) -> String:
 	## Why this card cannot be reprinted now, or "".
 	if not key_found(key): return "You have not discovered this card."
-	if reprint_stock(key) < 1: return "Needs 1 %s." % reprint_essence_words(key)
-	if paper_ready() < 1: return "Needs a sheet of paper. Make paper at the Paper Vat."
+	if reprint_stock(key) < 1: return "You need 1 %s." % reprint_essence_words(key)
+	if paper_ready() < 1: return "You need a sheet of paper. Make paper at the Paper Vat."
 	return ""
 func reprint(key: String, n := 1) -> Array:
 	## Up to n proofs of a discovered card, each from one sheet and one essence of its kind. They join the line to be printed and cut like any other.
@@ -1238,7 +1238,7 @@ func staff_enough(key: String, have_n: int) -> bool:
 	return have_n >= 3 + sold
 
 func assorted_plan(n: int, top := 5, spell_room := -1, staff := false) -> Array:
-	## 1.0.2: "Assorted, high demand": up to n reprints chosen for you from the essence and paper in stock, the dearest on today's market first.
+	## 1.0.2: "Mix of best sellers": up to n reprints chosen for you from the essence and paper in stock, the dearest on today's market first.
 	## Each copy already chosen counts against its card as a sale would, so the run spreads over several cards rather than flooding one.
 	## 1.0.3: mostly creatures. Spells take any zone's essence and are worth more than a cheap creature, so a run left to price alone was nearly
 	## all spells: no more than a quarter of it may be (spell_room), unless there is no creature the essence in stock can make. Only essence up
@@ -1349,7 +1349,7 @@ func market_day() -> void:
 		state["hot_told"] = int(state.day)
 		if not hots.is_empty():
 			var names := hots.slice(0, 3).map(func(k): return card_name_of(String(k)))
-			news.emit("Collectors are after %s this week." % and_list(names), "star")
+			news.emit("Collectors are looking for %s this week." % and_list(names), "star")
 func sold_week(key: String) -> int:
 	## How many copies of this card were sold in the last seven days, today's included.
 	var e: Dictionary = card_market().get(key, {}); var n := int(e.get("n", 0))
@@ -1369,11 +1369,11 @@ func price_history(key: String) -> Array:
 func demand_word(key: String) -> Array:
 	## [a word for how the market stands for this card, the theme colour for it].
 	var r := demand(key)
-	if hot(key) and glut_of(key) < 0.3: return ["Sought after", "Gold"]
+	if hot(key) and glut_of(key) < 0.3: return ["In demand", "Gold"]
 	if r >= 1.08: return ["Strong", "Good"]
 	if r >= 0.9: return ["Steady", ""]
 	if r >= 0.65: return ["Soft", "Warn"]
-	return ["Flooded", "Bad"]
+	return ["Oversold", "Bad"]
 func card_name_of(key: String) -> String:
 	if key.begins_with("s:"): return String(Ring.SPELLS[key.substr(2)].name)
 	var c := key_card(key); return "%s %s" % [String(DB.RARITY[int(c.v)]), String(DB.species[String(c.sp)].name)]
@@ -1472,7 +1472,7 @@ func add_essence(_biome: String, strength: int) -> bool:
 	if bag().packs.size() >= essence_cap(): return false
 	if has_study("lines") and strength < 5 and randf() < 0.2: strength += 1
 	bag().packs.append({"b": ESS, "g": strength}); state.stats["essence"] = int(state.stats.get("essence", 0)) + 1
-	flag("foe"); tip("essence", "Essence. Store it at the Stock hatch at home."); changed.emit(); return true
+	flag("foe"); tip("essence", "Essence. Store it at the Stock hatch in your shop."); changed.emit(); return true
 
 func essence_stacks() -> Array:
 	## The sealed essence in the shop's stock, grouped: [{b, g, n}], strongest first.
@@ -1725,7 +1725,7 @@ func short_words(b: Dictionary) -> String:
 	for e in proofs():
 		var c := ink_cost(e.c, b); var parts := PackedStringArray()
 		for k in c:
-			if count(k) < int(c[k]): parts.append("%d %s (%d in stock, grind %s)" % [int(c[k]), String(DB.ITEMS[k][0]).to_lower(), count(k), String(DB.ITEMS[DB.PIGMENT_TIER[0][DB.INKS.find(k)]][0]).to_lower()])
+			if count(k) < int(c[k]): parts.append("%d %s (you have %d; grind %s)" % [int(c[k]), String(DB.ITEMS[k][0]).to_lower(), count(k), String(DB.ITEMS[DB.PIGMENT_TIER[0][DB.INKS.find(k)]][0]).to_lower()])
 		return "The next proof, %s, needs %s." % [inst_name(e.c), ", ".join(parts)] if not parts.is_empty() else ""
 	return "No proof waiting. Imbue one at the Imbuing Altar, or reprint a card."
 func and_list(words: Array) -> String:
@@ -1785,18 +1785,18 @@ func deck_sync() -> void:
 		for c in state.cards:
 			if c.has("spell") and String(c.spell) == String(id) and not _busy(c) and String(c.get("decked", "")) == "": c["decked"] = mine; have[String(id)] = int(have.get(String(id), 0)) + 1; break
 func fresh_cards() -> Array: return state.cards.filter(func(c): return c.get("fresh", false))
-func tray_store(c: Dictionary) -> void: c.erase("fresh"); case_refill(); changed.emit()
+func tray_store(c: Dictionary) -> void: c.erase("fresh"); case_refill(); tip("case", "Next, put the card in a Display Case so customers can buy it."); changed.emit()
 func tray_store_all() -> int:
 	var n := 0
 	for c in fresh_cards(): c.erase("fresh"); n += 1
-	if n > 0: case_refill(); changed.emit()
+	if n > 0: case_refill(); tip("case", "Next, put the card in a Display Case so customers can buy it."); changed.emit()
 	return n
 func tray_deck_why(c: Dictionary) -> String:
 	## Why this card cannot go from the bin into your deck, or "" if it can.
 	if deck_total() >= deck_size(): return "Your deck is full: %d cards." % deck_size()
-	if c.has("spell"): return "Two are in your deck already." if spell_in_deck(String(c.spell)) >= Ring.COPIES else ""
-	if deck_copies(String(c.sp)) >= Ring.COPIES: return "Two are in your deck already."
-	return "" if state.player.deck.find(0) >= 0 else "Your deck has no empty place."
+	if c.has("spell"): return "You already have two of these in your deck." if spell_in_deck(String(c.spell)) >= Ring.COPIES else ""
+	if deck_copies(String(c.sp)) >= Ring.COPIES: return "You already have two of these in your deck."
+	return "" if state.player.deck.find(0) >= 0 else "There is no empty spot in your deck."
 func tray_deck(c: Dictionary) -> bool:
 	if tray_deck_why(c) != "": return false
 	c.erase("fresh")
@@ -1808,7 +1808,9 @@ func _finish(e: Dictionary, tray := true) -> Dictionary:
 	var card: Dictionary = e.c; card["q"] = card_quality(e.qs); card["qs"] = e.qs
 	if tray: card["fresh"] = true
 	state.cards.append(card); state.stats["made"] = int(state.stats.get("made", 0)) + 1; flag("card")
-	tip("stock", "Your card is in the Finished Cards bin. Store it to sell, or add it to your deck." if tray else "Put cards in a Display Case to sell them."); changed.emit(); return card
+	if tray: tip("bin", "Your card is in the Finished Cards bin. Send it to storage to sell it, or add it to your deck.")
+	else: tip("case", "Put cards in a Display Case to sell them.")
+	changed.emit(); return card
 func line_flush() -> int:
 	## Prints and cuts everything on the line at once, at the standard of the machines you have. For tests, and for a save from before there was a line.
 	var n := 0
@@ -1828,7 +1830,7 @@ func press_card(src: Dictionary, _unused := false, quality := 1.0) -> Dictionary
 	var card := {"uid": uid(), "sp": src.sp, "v": int(src.v), "mods": src.mods.duplicate(), "lvl": int(src.lvl), "grade": grade, "gen": int(src.get("gen", 0)), "stall": false, "show": false,
 		"bond": int(src.get("bond", 0)), "bonus": snappedf(bonus, 0.01), "mint": quality > 1.0}
 	state.cards.append(card); state.stats.pressed += 1; mark_seen(card.sp, card.v); mark_owned(card.sp); flag("card")
-	tip("stock", "Put cards in a Display Case to sell them.")
+	tip("case", "Put cards in a Display Case to sell them.")
 	if card.v == 4: flag("mythic")
 	changed.emit(); return card
 
@@ -1987,8 +1989,8 @@ func deck_spell(id: String, add: bool) -> String:
 		if d.has(id): d.erase(id); deck_sync(); changed.emit()
 		return ""
 	if deck_total() >= deck_size(): return "Your deck is full: %d cards." % deck_size()
-	if spell_in_deck(id) >= Ring.COPIES: return "No more than %d of one card in a deck." % Ring.COPIES
-	if spell_in_deck(id) >= spell_free(id): return "You have no copy of that card in hand." if spell_count(id) > 0 else "You have no more of that card."
+	if spell_in_deck(id) >= Ring.COPIES: return "You can only have %d of the same card in a deck." % Ring.COPIES
+	if spell_in_deck(id) >= spell_free(id): return "You do not have a copy of that card." if spell_count(id) > 0 else "You have no more of that card."
 	d.append(id); d.sort_custom(func(a, b): return Ring.SPELL_ORDER.find(a) < Ring.SPELL_ORDER.find(b)); deck_sync(); changed.emit(); return ""
 func ring_deck() -> Array:
 	## The deck as it is played: the creature cards, then the spell and utility cards.
@@ -2099,12 +2101,12 @@ func _old_unlocks() -> void:
 	state["unlocks"] = un; Plans.carry_over()
 # ---- 1.5.0: one land. The regions are no longer islands across the sea: a barrier lies between each region and the next, and you build your
 # own way over it with a contraption made at the Crafting Table, from plans the boss of the region's last zone carries. A way once built stays.
-const CROSSINGS := {2: {"item": "rope_bridge", "name": "Rope Bridge", "barrier": "the Wide River", "verb": "Lay a rope bridge across the river",
+const CROSSINGS := {2: {"item": "rope_bridge", "name": "Rope Bridge", "barrier": "the Wide River", "verb": "Build a rope bridge across the river",
 		"cost": {"wood": 40, "cloth": 6, "ingot": 4, "gold": 500}, "built": "A rope bridge over the Wide River"},
-	5: {"item": "climbing_rig", "name": "Climbing Rig", "barrier": "the Sheer Cliffs", "verb": "Fix a rope ladder up the cliffs",
+	5: {"item": "climbing_rig", "name": "Climbing Rig", "barrier": "the Sheer Cliffs", "verb": "Hang a rope ladder up the cliffs",
 		"cost": {"wood": 30, "silk": 6, "steel": 6, "gold": 1500}, "built": "A rope ladder up the Sheer Cliffs"},
-	8: {"item": "cooling_charge", "name": "Cooling Charge", "barrier": "the Lava Flow", "verb": "Throw a cooling charge on the lava",
-		"cost": {"salt": 20, "sunweave": 4, "mithril": 6, "gold": 3000}, "built": "A crust of cooled lava over the flow"}}
+	8: {"item": "cooling_charge", "name": "Cooling Charge", "barrier": "the Lava Flow", "verb": "Cool the lava with a cooling charge",
+		"cost": {"salt": 20, "sunweave": 4, "mithril": 6, "gold": 3000}, "built": "A path of cooled lava across the flow"}}
 func station_found(b: String, si := -1) -> bool:
 	## Whether you have found one of a zone's blimp stations on foot (si -1: any of them). The first station's old flag counts for it.
 	if not DB.BIOMES.has(b): return true
@@ -2130,8 +2132,8 @@ func crossing_known(k: int) -> bool: return Plans.known("cross:%d" % k) or (stat
 func crossings() -> Array: return state.get("crossings", [])
 func crossing_why(k: int) -> String:
 	## Why the contraption for barrier k cannot be made at the Crafting Table now, or "".
-	if not crossing_known(k): return "Beat %s, the boss of %s, for the plans." % [String(DB.ISLE_BOSS_NAME[crossing_boss(k)]), String(DB.BIOME[crossing_boss(k)].name)]
-	if not can_pay(CROSSINGS[k].cost, true): return rare_hint(CROSSINGS[k].cost) if rare_hint(CROSSINGS[k].cost) != "" else "You are short of something it takes."
+	if not crossing_known(k): return "Beat %s, the boss of %s, to get the plans." % [String(DB.ISLE_BOSS_NAME[crossing_boss(k)]), String(DB.BIOME[crossing_boss(k)].name)]
+	if not can_pay(CROSSINGS[k].cost, true): return rare_hint(CROSSINGS[k].cost) if rare_hint(CROSSINGS[k].cost) != "" else "You do not have everything it needs."
 	return ""
 func craft_crossing(k: int) -> bool:
 	if crossing_why(k) != "" or not pay(CROSSINGS[k].cost, true): return false
@@ -2225,7 +2227,7 @@ func _soles(pl: Dictionary) -> void:
 	for k in 6: if (pl.mounts as Array).has(["woolly_yak", "plains_bison", "elder_bear", "maple_stag", "dune_strider", "winter_elk"][k]): pl["soles"] = maxi(int(pl.get("soles", 0)), k + 1)
 	pl.erase("mounts"); pl.erase("mount")
 func tool_grade() -> int: return clampi(int(state.player.get("tools", 0)), 0, DB.TOOLS.size() - 1) if not state.is_empty() else 0
-func tool_words(g: int) -> String: return "%d a blow" % (g + 1) + ("" if g == 0 else ", %d%% more often an extra piece" % int(DB.TOOL_YIELD * 100.0 * g))
+func tool_words(g: int) -> String: return "%d per hit" % (g + 1) + ("" if g == 0 else ", %d%% more chance of an extra piece" % int(DB.TOOL_YIELD * 100.0 * g))
 func buy_tools() -> bool:
 	## The next grade of axe and pick, bought from the smith out of your own bag and the shop's stock.
 	var g := tool_grade()
@@ -2265,8 +2267,8 @@ func ware_why(shop: String, i: int) -> String:
 	if it.sold: return "Sold."
 	if shop == "smith":
 		var w := String(it.id).rsplit("_", true, 1)
-		if owns_w(String(w[0]), int(w[1])): return "You own this one."
-	elif has_gear(String(it.id)): return "You own this."
+		if owns_w(String(w[0]), int(w[1])): return "You already own this one."
+	elif has_gear(String(it.id)): return "You already own this."
 	return "" if funds() >= Coin.q(int(it.price)) else "You need %s gold." % Coin.s(int(it.price))
 func buy_ware(shop: String, i: int) -> bool:
 	if ware_why(shop, i) != "" or not pay({"gold": int(wares(shop)[i].price)}): return false
@@ -2339,7 +2341,7 @@ func forge_why(type: String, g := 0) -> String:
 	if g == 0: g = wbest(type) + 1
 	if g > 6: return "This is the best grade."
 	if g <= 1: return "Bram sells this one at Hammer & Tongs on the square."
-	if owns_w(type, g): return "You own this one."
+	if owns_w(type, g): return "You already own this one."
 	var nx := DB.weapon(type, g)
 	if Plans.lock("gear:%d" % g) != "": return Plans.lock("gear:%d" % g)
 	if int(state.player.level) < int(nx.level): return "Needs hero level %d." % int(nx.level)
@@ -2388,6 +2390,31 @@ func flag(key: String) -> void:
 		Net.air_on(Net.SHOP); toast.emit("Done: %s. You get %s." % [DB.JOURNAL[state.journal][1], reward_words(reward)], "check"); Net.air_off()
 		give_reward(reward); state.journal += 1; changed_any = true; key = ""
 	if changed_any: journal_changed.emit(); changed.emit()
+
+func goal_now(at_counter := 0) -> String:
+	## 1.10.1: the one thing to do next for the goal in hand, worked out from how things stand, so the line on the left never goes stale:
+	## a card's way from essence to the cutter, and from the bin to the customer's hands. at_counter: how many customers wait to be served.
+	var i := int(state.journal)
+	if i >= DB.JOURNAL.size(): return ""
+	var said := String(DB.JOURNAL_NOW[i])
+	match String(DB.JOURNAL[i][0]):
+		"card", "five":
+			var l := line()
+			if l.any(func(e): return int(e.st) == 1): return "Cut your printed card at the Card Cutter"
+			if l.any(func(e): return int(e.st) == 0): return "Print your card at the Card Press"
+			if not state.packs.is_empty(): return "Imbue your essence at the Imbuing Altar"
+			if not bag().packs.is_empty(): return "Store your essence at the Stock hatch in your shop"
+			return "Beat an enemy for more essence" if i > 0 else said
+		"sell":
+			if at_counter > 0: return "Serve the customer at the counter (%s)" % key_name("interact")
+			if state.cards.any(func(c): return c.get("stall", false)):
+				if state.get("shop_open", false): return "Wait for a customer to bring your card to the counter"
+				if shop_hours(): return "Flip the sign by the front door to open your shop"
+				return "The shop is closed for the night. Go upstairs to bed"
+			if binder().any(func(c): return not state.player.deck.has(int(c.uid))): return "Put your card in a Display Case"
+			if not fresh_cards().is_empty(): return "Send your card to storage from the Finished Cards bin"
+			return "Make another card to sell"
+	return said
 
 func _goals180(d: Dictionary) -> void:
 	## 1.8.0: the goals' new order. A save from before keeps its place in them.
@@ -2628,12 +2655,12 @@ func station_blocked(b: Dictionary) -> String:
 	var d: Dictionary = DB.BUILDINGS[b.type]; var r := Jobs.makes(b); var cap := item_cap()
 	if d.kind == "restore":
 		if to_restore().is_empty(): return "Nothing to restore. Customers leave worn cards at the counter."
-		return "" if can_pay(restore_cost()) else "Needs 1 gel and 1 paper for each card."
+		return "" if can_pay(restore_cost()) else "Each card needs 1 gel and 1 paper."
 	if d.kind == "mail":
 		if not repairs_ready().is_empty(): return ""
 		for o in mail_orders():
 			if mail_match(o, true).size() >= int(o.n): return ""
-		return "No order can be filled with spare duplicates. Fill the others yourself below."
+		return "You do not have spare copies for any of these orders. Fill the rest yourself below."
 	if d.kind == "seal": return pack_need_words(true)
 	if d.kind == "press":
 		if line_at(0).is_empty(): return "No proofs waiting. Imbue essence at the Imbuing Altar, or reprint a card."
@@ -2826,12 +2853,12 @@ func _line_why() -> String:
 	var presses := line_machines("press")
 	if not presses.is_empty() and not line_at(0).is_empty() and next_proof(presses[0]).is_empty() and _line_short_pig() == "":      # proofs wait for an ink nobody can grind
 		var short := short_ink(presses[0])
-		return ("%s ink materials set aside" % String(short[0]) if _pig_aside(presses[0]) else "out of %s ink" % String(short[0])) if not short.is_empty() else "out of ink"
+		return ("setting aside materials for %s ink" % String(short[0]) if _pig_aside(presses[0]) else "out of %s ink" % String(short[0])) if not short.is_empty() else "out of ink"
 	if line_top() > 0 and line_at(0).is_empty():                       # 1.0.3: nothing waiting, so staff would reprint: what stops them
 		if essence_stacks().is_empty(): return "out of essence"
 		if paper_ready() >= 1 and staff_reprint() == "":
 			if reprint_forms().is_empty(): return "nothing to reprint"
-			return "enough of every card on hand" if not assorted_plan(1, line_top()).is_empty() else "no essence it may use"
+			return "enough of every card in stock" if not assorted_plan(1, line_top()).is_empty() else "no essence it is allowed to use"
 	if paper_ready() < 1:
 		if line_machines("paper").is_empty(): return "needs a Paper Vat"
 		return "out of fiber" if count("fiber") < int(paper_use(line_machines("paper")[0]).fiber) else "storage full"
@@ -2932,7 +2959,7 @@ func new_hand() -> Dictionary:
 	var used := []
 	for h in state.crew: used.append(String(h.name))
 	var names: Array = DB.FOLK_NAMES.filter(func(n): return not used.has(n))
-	var nm: String = String(names[randi() % names.size()]) if not names.is_empty() else "Hand %d" % (state.crew.size() + 1)
+	var nm: String = String(names[randi() % names.size()]) if not names.is_empty() else "Give %d" % (state.crew.size() + 1)
 	var ks: Array = DB.KNACKS.keys()
 	return {"name": nm, "look": randi() % DB.VILLAGERS.size(), "hue": snappedf(randf(), 0.01), "knack": String(ks[randi() % ks.size()]), "post": "", "day": int(state.day)}
 
@@ -3139,8 +3166,8 @@ const WORN := 0.45
 func route_steps(b: String) -> Array:
 	## The three things an island asks of you, in order, as [what, done]: land, beat the folk's leader in the last hall of their dungeon, beat the boss behind the gate.
 	if not DB.ISLE_BOSS.has(b): return []
-	if not has_dungeon(b): return [["Reach %s" % String(DB.BIOME[b].name), bool(town(b).found)], ["Beat %s on its own ground (optional)" % String(DB.ISLE_BOSS_NAME[b]), (state.get("routes", []) as Array).has(b)]]      # 0.68.0
-	return [["Reach %s" % String(DB.BIOME[b].name), bool(town(b).found)], ["Beat %s, in %s" % [String(DB.species[zone_foe(b, "f3")].name), String(DB.DUNGEON[b].name)], state.poi.has("lead_" + b)], ["Beat %s behind the gate" % String(DB.ISLE_BOSS_NAME[b]), (state.get("routes", []) as Array).has(b)]]
+	if not has_dungeon(b): return [["Reach %s" % String(DB.BIOME[b].name), bool(town(b).found)], ["Beat %s in its arena (optional)" % String(DB.ISLE_BOSS_NAME[b]), (state.get("routes", []) as Array).has(b)]]      # 0.68.0
+	return [["Reach %s" % String(DB.BIOME[b].name), bool(town(b).found)], ["Beat %s in %s" % [String(DB.species[zone_foe(b, "f3")].name), String(DB.DUNGEON[b].name)], state.poi.has("lead_" + b)], ["Beat %s behind the gate" % String(DB.ISLE_BOSS_NAME[b]), (state.get("routes", []) as Array).has(b)]]
 func route_done(b: String) -> int:
 	var n := 0
 	for s in route_steps(b):
@@ -3195,7 +3222,10 @@ func binder() -> Array:
 func busy_cards() -> int: return state.cards.size() - binder().size() - state.cards.filter(func(c): return c.get("stall", false)).size()
 func case_put(b: Dictionary, c: Dictionary) -> bool:
 	if not card_free(c) or case_room(b) <= 0 or not case_takes(b, c): return false
-	c["stall"] = true; c["case"] = int(b.uid); return true
+	c["stall"] = true; c["case"] = int(b.uid)
+	if not state.get("shop_open", false):                             # 1.10.1: what comes next: the sign, or the night first
+		tip("sign", "Your card is for sale. Flip the sign by the front door to open the shop." if shop_hours() else "Your card is for sale. The shop opens in the morning, so go upstairs to bed.")
+	return true
 func case_take(c: Dictionary) -> void:
 	if c.get("held", false): return                                    # a customer is carrying it to the counter
 	c["stall"] = false; c.erase("case")
@@ -3577,8 +3607,8 @@ func _host_free_seat() -> int:
 func host_enter_why() -> String:
 	## Why you cannot play in the tournament you are hosting, or "" if you can.
 	var h := host()
-	if h.is_empty() or String(h.phase) != "reg" or int(h.day) < int(state.day): return "No tournament is taking players."
-	if int(h.you) >= 0: return "You are playing in it."
+	if h.is_empty() or String(h.phase) != "reg" or int(h.day) < int(state.day): return "No tournament is accepting players."
+	if int(h.you) >= 0: return "You are entered in it."
 	var c: Dictionary = DB.TOURNEYS[int(h.tier)]; var pw := Ring.deck_power(deck_cards().slice(0, 8))
 	if ring_deck().size() < Ring.DECK: return "Needs a full deck of %d cards." % Ring.DECK
 	if pw < int(c.need): return "Needs deck strength %d. Yours is %d." % [int(c.need), pw]
@@ -3631,7 +3661,7 @@ func host_tick() -> void:
 		if int(m.win) >= 0: continue
 		var you_in: bool = int(m.a) == int(h.you) or int(m.b) == int(h.you)
 		if you_in and not late and float(state.time) < float(m.end): continue
-		if you_in: _host_settle(m, int(m.b) if int(m.a) == int(h.you) else int(m.a), "%s waited, and won when you did not come to the table." % String(h.people[int(m.b) if int(m.a) == int(h.you) else int(m.a)].name))
+		if you_in: _host_settle(m, int(m.b) if int(m.a) == int(h.you) else int(m.a), "%s waited, but you never came to the table, so they win." % String(h.people[int(m.b) if int(m.a) == int(h.you) else int(m.a)].name))
 		elif float(state.time) >= float(m.end) or late: _host_settle(m, _host_npc_win(m), "")
 	if (h.matches as Array).all(func(m): return int(m.win) >= 0): _host_next()
 
@@ -3646,8 +3676,8 @@ func _host_start() -> void:
 		var back := 0
 		for k in pl: back += int(h.people[k].paid); h.people[k]["st"] = "out"
 		if back > 0: state.gold = maxi(0, int(state.gold) - back)
-		h["phase"] = "off"; h["fees"] = 0; h.log.append("Called off: only %d came." % pl.size())
-		toast.emit("Only %d came to the %s. It is called off, and the buy-ins are handed back." % [pl.size(), String(c.name)], "house"); changed.emit(); return
+		h["phase"] = "off"; h["fees"] = 0; h.log.append("Canceled: only %d players came." % pl.size())
+		toast.emit("Only %d players came to the %s. It was canceled, and the buy-ins were refunded." % [pl.size(), String(c.name)], "house"); changed.emit(); return
 	var r := RandomNumberGenerator.new(); r.seed = hash([int(h.seed), 17])
 	for k in range(pl.size() - 1, 0, -1): var j := r.randi() % (k + 1); var tmp = pl[k]; pl[k] = pl[j]; pl[j] = tmp
 	var size := 4
@@ -3689,7 +3719,7 @@ func _host_round() -> void:
 	for m in ms:                                                        # yours: told where and against whom, and how long they will wait
 		if int(m.win) < 0 and (int(m.a) == int(h.you) or int(m.b) == int(h.you)):
 			var rv := int(m.b) if int(m.a) == int(h.you) else int(m.a)
-			toast.emit("Your %s against %s is ready at your Play Tables. They wait until %s." % ["match for third" if bool(m.third) else host_round_of(draw.size()), String(h.people[rv].name), clock_text(fmod(hour() + DB.HOST_LATE, 24.0))], "star")
+			toast.emit("Your %s against %s is ready at your Play Tables. They will wait until %s." % ["match for third place" if bool(m.third) else host_round_of(draw.size()), String(h.people[rv].name), clock_text(fmod(hour() + DB.HOST_LATE, 24.0))], "star")
 func _host_npc_win(m: Dictionary) -> int:
 	## Two players at the table: the better one wins more often, never always.
 	var h := host(); var a := int(m.a); var b := int(m.b); var r := RandomNumberGenerator.new(); r.seed = hash([int(h.seed), a, b, (h.draws as Array).size()])
@@ -3737,7 +3767,7 @@ func _host_finish() -> void:
 	add_rep(6 + 4 * int(h.tier) + n / 2)
 	h.log.append("%s won the %s." % [champ, String(c.name)])
 	if int(h.you) >= 0: _host_your_place(int(h.people[int(h.you)].place))
-	toast.emit("%s won the %s. Buy-ins %s, prizes %s: the shop keeps %s gold." % ["You" if champ == "You" else champ, String(c.name), Coin.s(int(h.fees)), Coin.s(paid), Coin.s(int(h.fees) - paid)], "gold")
+	toast.emit("%s won the %s. Buy-ins were %s and prizes were %s, so the shop keeps %s gold." % ["You" if champ == "You" else champ, String(c.name), Coin.s(int(h.fees)), Coin.s(paid), Coin.s(int(h.fees) - paid)], "gold")
 	changed.emit()
 func host_prize(place: int) -> int:
 	## What place 1, 2 or 3 wins: a share of tonight's buy-ins.
@@ -3784,16 +3814,16 @@ func host_result(won: bool) -> Array:
 	var h := host(); var m := host_your_match(); var rv := host_rival()
 	if m.is_empty() or rv < 0: return ["The match is over."]
 	var standing: int = (h.draws[-1] as Array).size(); var third: bool = bool(m.third)
-	_host_settle(m, int(h.you) if won else rv, "%s %s." % ["You beat" if won else "%s beat you" % String(h.people[rv].name), String(h.people[rv].name) if won else "in the %s" % ("match for third" if third else host_round_of(standing))])
+	_host_settle(m, int(h.you) if won else rv, "%s %s." % ["You beat" if won else "%s beat you" % String(h.people[rv].name), String(h.people[rv].name) if won else "in the %s" % ("match for third place" if third else host_round_of(standing))])
 	if (h.matches as Array).all(func(mm): return int(mm.win) >= 0): _host_next()
 	var pl := int(h.people[int(h.you)].place)
 	if String(h.phase) == "over" or pl > 0:
-		if pl == 1: return ["Champion of your own %s!" % String(DB.TOURNEYS[int(h.tier)].name), "A new card: %s. The prize money stays in your till." % String(h.get("card", ""))]
-		if pl == 2: return ["Second in the %s." % String(DB.TOURNEYS[int(h.tier)].name), "Your share of the buy-ins stays in the till."]
-		if pl == 3: return ["Third in the %s." % String(DB.TOURNEYS[int(h.tier)].name), "A good night for the shop's name."]
-		if pl > 0: return ["Out in the %s." % ("match for third" if third else host_round_of(standing)), "Your players play on."]
-	if won: return ["You won your %s." % ("match for third" if third else host_round_of(standing)), "The next round starts when every table is done."]
-	return ["Beaten in the semi-final.", "You play for third place when the final starts."]
+		if pl == 1: return ["Champion of your own %s!" % String(DB.TOURNEYS[int(h.tier)].name), "A new card: %s. The shop keeps the prize money." % String(h.get("card", ""))]
+		if pl == 2: return ["You came second in the %s." % String(DB.TOURNEYS[int(h.tier)].name), "The shop keeps your share of the buy-ins."]
+		if pl == 3: return ["You came third in the %s." % String(DB.TOURNEYS[int(h.tier)].name), "A good night for your shop's reputation."]
+		if pl > 0: return ["You are out of the %s." % ("match for third place" if third else host_round_of(standing)), "The other players keep playing."]
+	if won: return ["You won your %s." % ("match for third place" if third else host_round_of(standing)), "The next round starts when every table is finished."]
+	return ["You lost in the semi-final.", "You will play for third place when the final starts."]
 
 # ------------------------------------------------------------------ premises: the window, the sign, the cellar, the loft
 func count_of(type: String) -> int: return state.buildings.filter(func(b): return b.type == type).size()
@@ -3839,14 +3869,14 @@ func tour_unlocked(i: int) -> bool:
 func tour_why(i: int) -> String:
 	## Why you cannot enter tournament i now, or "" if you can.
 	var c: Dictionary = DB.TOURNEYS[i]; var pw := Ring.deck_power(deck_cards().slice(0, 8))
-	if i < 3: return "Played at card shops now: host one at your Play Tables."      # 1.6.0
-	if not tour().is_empty(): return "You have played tonight. The next one is in %d days." % DB.TOUR_EVERY if bool(tour().get("over", false)) else "You are already in tonight's bracket."
-	if not tour_unlocked(i): return "Finish first or second in a Town Cup or a Masters Cup."
+	if i < 3: return "These are played at card shops now. Host one at your Play Tables."      # 1.6.0
+	if not tour().is_empty(): return "You have already played tonight. The next one is in %d days." % DB.TOUR_EVERY if bool(tour().get("over", false)) else "You are already in tonight's bracket."
+	if not tour_unlocked(i): return "Finish first or second in a Town Cup or a Masters Cup to qualify."
 	if ring_deck().size() < Ring.DECK: return "Needs a full deck of %d cards." % Ring.DECK
 	if pw < int(c.need): return "Needs deck strength %d. Yours is %d." % [int(c.need), pw]
 	if not tour_day(): return "The next one is in %d day%s." % [tour_in(), "" if tour_in() == 1 else "s"]
 	if hour() < DB.TOUR_HOUR: return "Doors open at 5 pm."
-	if funds() < Coin.q(int(c.fee)): return "You are %s gold short of the buy-in." % Coin.s(Coin.q(int(c.fee)) - funds())
+	if funds() < Coin.q(int(c.fee)): return "You need %s more gold for the buy-in." % Coin.s(Coin.q(int(c.fee)) - funds())
 	return ""
 func tour_enter(i: int) -> bool:
 	if tour_why(i) != "" or not pay({"gold": int(DB.TOURNEYS[i].fee)}): return false
@@ -3898,7 +3928,7 @@ func tour_result(won: bool) -> Array:
 		if won:
 			place_of.call(3); gain(int(c.prize[2])); toast.emit("Third place in the %s!" % String(c.name), "star")
 			return ["Third place in the %s." % String(c.name), "%s gold." % Coin.s(int(c.prize[2]))]
-		place_of.call(4); return ["Fourth in the %s." % String(c.name), "No prize this time."]
+		place_of.call(4); return ["You came fourth in the %s." % String(c.name), "No prize this time."]
 	var rival := tour_rival(); _tour_npc_round(rnd, won)
 	if won:
 		if rnd < 2:
@@ -3911,13 +3941,13 @@ func tour_result(won: bool) -> Array:
 		var card := make_card(inst)
 		toast.emit("You won the %s!" % String(c.name), "star"); changed.emit()
 		return ["Champion of the %s!" % String(c.name), "%s gold and a new card: %s." % [Coin.s(int(c.prize[0])), inst_name(card)]]
-	if rnd == 0: place_of.call(5); changed.emit(); return ["Out in the quarter-final.", "The buy-in is not refunded."]
+	if rnd == 0: place_of.call(5); changed.emit(); return ["You lost in the quarter-final.", "The buy-in is not refunded."]
 	if rnd == 1:                                                        # the two who lose their semi-finals play for third
 		_tour_npc_round(1, false); var fin: Array = tr.res[1]; var sl := tour_slots(1); var other := -1
 		for k in sl.size():
 			if int(sl[k]) != 0 and int(sl[k]) != rival and not fin.has(int(sl[k])): other = int(sl[k])
 		tr["third"] = true; tr["third_rival"] = other; _tour_npc_round(2, false); changed.emit()
-		return ["Beaten in the semi-final.", "You play %s for third place." % String(tr.names[other])]
+		return ["You lost in the semi-final.", "You play %s for third place." % String(tr.names[other])]
 	place_of.call(2); gain(int(c.prize[1])); toast.emit("Second place in the %s!" % String(c.name), "star"); changed.emit()
 	return ["Second place in the %s." % String(c.name), "%s gold." % Coin.s(int(c.prize[1]))]
 func tour_zones(i: int) -> Array:
@@ -3978,7 +4008,7 @@ func lot(id: String) -> Dictionary: return ops().lots.get(id, {})
 func lots_owned() -> int: return (ops().lots as Dictionary).size()
 func lot_why(id: String) -> String:
 	var l := lot_def(id)
-	if lot_owned(id): return "You own it."
+	if lot_owned(id): return "You already own it."
 	if int(state.hall_level) < int(l.hall): return "Needs shop level %d. Expand your shop first." % int(l.hall)
 	if funds() < Coin.q(int(l.price)): return "Needs %s gold." % Coin.s(int(l.price))
 	return ""
@@ -4017,14 +4047,14 @@ func lot_up_cost(id: String) -> int: return Coin.q(float(lot_def(id).price) * 0.
 func upgrade_lot(id: String) -> bool:
 	if not lot_owned(id) or int(lot(id).lvl) >= 5 or not pay({"gold": lot_up_cost(id)}): return false
 	lot(id)["lvl"] = int(lot(id).lvl) + 1; changed.emit(); return true
-func works_unit(kind: String) -> String: return {"gather": "things a day", "paper": "paper a day", "ink": "of each ink a day", "print": "essence a day", "pack": "packs a day"}.get(kind, "a day")
+func works_unit(kind: String) -> String: return {"gather": "items per day", "paper": "paper per day", "ink": "of each ink per day", "print": "essence per day", "pack": "packs per day"}.get(kind, "a day")
 func works_note(id: String) -> String:
 	## What a workshop needs from you, in a line.
 	match String(lot(id).get("kind", "")):
 		"paper", "ink": return "Buys its own materials. Crates arrive each morning."
 		"gather": return "Gathers your chosen region's raw materials. Crates arrive each morning."
-		"print": return "Essence from beaten zones goes into stock each morning. Idle days cost nothing."
-		"pack": return "Packs spare Commons and Uncommons, keeping one of each, for your Goods Rack."
+		"print": return "Essence from zones you have beaten goes into stock each morning. Costs nothing on days it finds none."
+		"pack": return "Packs spare Commons and Uncommons for your Goods Rack. Always keeps one of each."
 	return ""
 func ops_running() -> int:
 	var n := 0
@@ -4042,12 +4072,12 @@ func ops_tick() -> Array:
 		var st: Dictionary = lot(id); var kind := String(st.get("kind", ""))
 		if kind == "" or not st.get("on", true): continue
 		var w: Dictionary = DB.WORKS[kind]; var lvl := int(st.lvl); var per := int(w.per[lvl - 1]); var run := int(w.run[lvl - 1])
-		if state.gold < Coin.q(run): news.append("%s stood idle: couldn't pay its %s running cost." % [String(l.name), Coin.s(run)]); continue
+		if state.gold < Coin.q(run): news.append("%s did no work because you couldn't pay its %s running cost." % [String(l.name), Coin.s(run)]); continue
 		match kind:
 			"gather":
 				state.gold -= Coin.q(run); var rg := gather_region(id); var haul := gather_haul(rg, per, rng); var ks: Array = haul.keys(); ks.sort_custom(func(a, b): return int(haul[a]) > int(haul[b]))
 				for k in ks: crates().append({"what": k, "n": int(haul[k]), "from": String(l.name)})
-				news.append("%s brought in %d things from %s." % [String(l.name), per, String(DB.REGION[rg]).replace("The ", "the ")])
+				news.append("%s brought in %d items from %s." % [String(l.name), per, String(DB.REGION[rg]).replace("The ", "the ")])
 			"paper": state.gold -= Coin.q(run); crates().append({"what": "paper", "n": per, "from": String(l.name)}); news.append("%s sent %d paper." % [String(l.name), per])
 			"ink":
 				state.gold -= Coin.q(run)
@@ -4057,12 +4087,12 @@ func ops_tick() -> Array:
 				# 0.61.1: the Essence Cultivator (it was the Print Works, which reprinted cards without essence). Its people go out to the zones
 				# whose boss you have beaten and bring essence home: so many a day, of those zones, at the strength their ordinary enemies give.
 				var zones: Array = DB.BIOMES.filter(func(b): return has_relic(b))
-				if zones.is_empty(): news.append("%s gathered nothing: beat a zone boss first." % String(l.name)); continue
+				if zones.is_empty(): news.append("%s gathered nothing. Beat a zone boss first." % String(l.name)); continue
 				var got := 0
 				for i in per:
 					if essence_room() <= 0: break
 					state.packs.append({"b": ESS, "g": essence_strength(1, 1)}); got += 1
-				if got == 0: news.append("%s gathered nothing: essence stock is full." % String(l.name)); continue
+				if got == 0: news.append("%s gathered nothing. Your essence stock is full." % String(l.name)); continue
 				state.gold -= Coin.q(run); news.append("%s brought in %d essence." % [String(l.name), got])
 			"pack":
 				var n := 0
@@ -4070,7 +4100,7 @@ func ops_tick() -> Array:
 					if seal_pack(true) <= 0: break
 					n += 1
 				if n > 0: state.gold -= Coin.q(run); news.append("%s sealed %d packs." % [String(l.name), n])
-				else: news.append("%s sealed nothing: a pack needs 5 spare Commons and a spare Rare." % String(l.name))
+				else: news.append("%s sealed nothing. A pack needs 5 spare Commons and a spare Rare." % String(l.name))
 	ops()["log"] = news
 	return news
 func dock_hand() -> Variant: return hand_at("dock")
@@ -4197,9 +4227,9 @@ func traffic_sources() -> Array:
 	var out := []; var t: Dictionary = DB.TRAFFIC; var ap := prosperity()
 	var sa := shop_appeal(); var ca := curb_appeal(); var mix := appeal_traffic(); var w_c := ca * Decor.CURB_TRAFFIC; var w_s := sa * Decor.SHOP_TRAFFIC      # 0.93.0: shared between the inside and the street by what each puts in
 	out.append(["Appeal", "add", mix * (w_s / (w_s + w_c)) if w_s + w_c > 0.0 else 0.0, "%d inside, %s" % [int(sa), Decor.level_name(ap).to_lower()]])
-	if ca > 0.0: out.append(["Curb appeal", "add", mix * w_c / (w_s + w_c), "%d: the windows, the pavement and the paint" % int(ca)])
+	if ca > 0.0: out.append(["Storefront", "add", mix * w_c / (w_s + w_c), "%d from your windows, sidewalk and paint" % int(ca)])
 	out.append(["Reputation", "add", float(t.rank) * rep_rank(), "rank %d" % rep_rank()])
-	if hall_has(1): out.append(["Grand Card Hall", "add", 0.1, "the talk of the city"])
+	if hall_has(1): out.append(["Grand Card Hall", "add", 0.1, "the talk of the town"])
 	if float(DB.SIGNS[sign_tier()].traffic) > 0.0: out.append([String(DB.SIGNS[sign_tier()].name), "add", float(DB.SIGNS[sign_tier()].traffic), "the sign over your door"])
 	if boards_up() > 0: out.append(["Fliers", "add", float(t.board) * boards_up(), "on %d of %d notice boards" % [boards_up(), DB.BOARDS.size()]])
 	var ck = hand_at("counter")
@@ -4207,9 +4237,9 @@ func traffic_sources() -> Array:
 	if rank_traffic() > 1.0: out.append(["Reputation perk", "mul", rank_traffic(), "rank %d" % rep_rank()])
 	if float(DB.PRICE_TIERS[price_tier()][2]) != 1.0: out.append(["%s prices" % String(DB.PRICE_TIERS[price_tier()][0]), "mul", 1.0 / float(DB.PRICE_TIERS[price_tier()][2]), ""])
 	if hall_has(10): out.append(["The Hall's dome", "mul", 1.5, "seen from every street"])
-	if event_on(): out.append(["Tournament at your tables", "mul", 1.8, "today only"])
+	if event_on(): out.append(["Tournament at your Play Tables", "mul", 1.8, "today only"])
 	if launch_on(): out.append(["Set launch day", "mul", 2.0, "today only"])
-	if rival_slow(): out.append(["Lost to the rival last week", "mul", 1.0 / 1.08, "this week"])
+	if rival_slow(): out.append(["Lost to your rival last week", "mul", 1.0 / 1.08, "this week"])
 	return out
 func traffic() -> float:
 	## How many times busier the shop is than a new shop nobody has heard of.
@@ -4324,7 +4354,7 @@ func launch_tick() -> void:
 	for i in int(run.packs): boosters().append(int(run.worth) + rng.randi_range(-6, 6))
 	if not state.has("my_sets"): state["my_sets"] = []
 	state.my_sets.append({"name": run.name, "species": run.species, "day": int(state.day), "packs": int(run.packs)}); state.erase("set_run"); state["launch_day"] = int(state.day); add_rep(30)
-	news.emit("Launch day for %s: %d packs arrived.%s" % [String(run.name), int(run.packs), "" if rack_level() > 0 else " Sell them from a Goods Rack."], "gold"); changed.emit()
+	news.emit("Launch day for %s! %d packs arrived.%s" % [String(run.name), int(run.packs), "" if rack_level() > 0 else " Sell them from a Goods Rack."], "gold"); changed.emit()
 
 func jobs() -> int:
 	var n := line_cap()                                              # 0.88.0: Card Production takes one for each machine of the line
@@ -4374,11 +4404,11 @@ func attention() -> Array:
 	var bare: int = bare_stations()
 	var unfed: int = state.crew.filter(func(h): return String(h.get("post", "")) != "" and not fed(h)).size()
 	if shop_hours() and not state.get("shop_open", false): out.append({"icon": "house", "text": "The shop is closed", "btn": "Open", "act": "open"})
-	if idle > 0 and bare > 0: out.append({"icon": "hammer", "text": "%d staff idle, %d station%s empty" % [idle, bare, "" if bare == 1 else "s"], "btn": "Fill jobs", "act": "fill"})
+	if idle > 0 and bare > 0: out.append({"icon": "hammer", "text": "%d staff without a job, %d station%s empty" % [idle, bare, "" if bare == 1 else "s"], "btn": "Fill jobs", "act": "fill"})
 	elif idle > 0: out.append({"icon": "hammer", "text": "%d staff have no job" % idle, "btn": "Staff", "act": "tab:Staff"})
-	elif bare > 0: out.append({"icon": "hammer", "text": "Nobody on Card Production" if (bare == 1 and line_bare()) else "%d station%s with no worker" % [bare, "" if bare == 1 else "s"], "btn": "Staff", "act": "tab:Staff"})      # 0.88.0
+	elif bare > 0: out.append({"icon": "hammer", "text": "Nobody is on Card Production" if (bare == 1 and line_bare()) else "%d station%s with no worker" % [bare, "" if bare == 1 else "s"], "btn": "Staff", "act": "tab:Staff"})      # 0.88.0
 	if not state.crew.is_empty() and not clerk(): out.append({"icon": "gold", "text": "Nobody is at the counter", "btn": "Staff", "act": "tab:Staff"})
-	if unfed > 0 and meals_in_stock() <= 0: out.append({"icon": "food", "text": "%d staff unfed: no meals in stock" % unfed, "btn": "", "act": ""})
+	if unfed > 0 and meals_in_stock() <= 0: out.append({"icon": "food", "text": "%d staff not fed: no meals in stock" % unfed, "btn": "", "act": ""})
 	if not crates().is_empty(): out.append({"icon": "booster", "text": "%d crate%s waiting to be unloaded" % [crates().size(), "" if crates().size() == 1 else "s"], "btn": "Operations", "act": "tab:Operations"})
 	if not repairs_ready().is_empty(): out.append({"icon": "paper", "text": "%d repair%s to mail back" % [repairs_ready().size(), "" if repairs_ready().size() == 1 else "s"], "btn": "Mail", "act": "mail"})      # 0.90.0
 	var rl: Array = repairs().filter(func(o): return String(o.stage) == "in")
@@ -4423,8 +4453,8 @@ func best_meal(at_home := true) -> String:
 func eat_why(at_home := true, id := "") -> String:
 	## at_home: in your shop, where a meal can come from the stock; anywhere else it has to be one you carry.
 	if id == "": id = best_meal(at_home)
-	if id == "" or not DB.MEALS.has(id): return "No meals. Cook one in the Staff Kitchen." if at_home else "You are carrying no meal."
-	if full() >= 90.0: return "You are full."
+	if id == "" or not DB.MEALS.has(id): return "No meals. Cook some in the Staff Kitchen." if at_home else "You are not carrying a meal."
+	if full() >= 90.0: return "You are already full."
 	if (have(id) if at_home else carried(id)) <= 0: return "You have none." if at_home else "You are not carrying one."
 	return ""
 func eat(at_home := true, id := "") -> bool:
@@ -4683,7 +4713,7 @@ func _host_tick(dt: float) -> void:
 	host_tick()                                                       # 1.6.0: the tournament you are hosting
 	if h0 < DB.SHOP_CLOSE - 1.0 and h1 >= DB.SHOP_CLOSE - 1.0: news.emit("The shop and the blimp close at %s." % clock_text(DB.SHOP_CLOSE), "house")
 	if h0 < DB.SHOP_CLOSE and h1 >= DB.SHOP_CLOSE: _night()
-	if h0 > 12.0 and h1 < 12.0: news.emit("Midnight: the blimp home costs %s gold extra." % Coin.s(int(DB.LATE_FARE)), "map")
+	if h0 > 12.0 and h1 < 12.0: news.emit("It's past midnight. The blimp home costs an extra %s gold." % Coin.s(int(DB.LATE_FARE)), "map")
 	var d := day_of(state.time)                                       # 0.89.0: no more falling asleep at 2 am: stay up as long as you like, and the day turns at 6
 	if d != int(state.day):
 		state.day = d; _new_day()
@@ -4713,11 +4743,11 @@ func _day_turns() -> void:
 	var ops_news := ops_tick()                                         # the properties did a day's work overnight
 	var door := exhibition_income()
 	if door > 0: earn(door); news.emit("Exhibition Hall: %s gold." % Coin.s(door), "coin")
-	if not ops_news.is_empty(): news.emit("Deliveries are outside your shop door." if not crates().is_empty() else "Deliveries: " + String(ops_news[0]), "house")
+	if not ops_news.is_empty(): news.emit("Your deliveries are outside your shop door." if not crates().is_empty() else "Deliveries: " + String(ops_news[0]), "house")
 	for dd in DB.DISTRIBUTORS: order(String(dd.id))
 	var gone := {}                                                    # trees and rocks are back, all but the ones that never grow again (World.once)
 	for k in state.get("cut", {}): if int(state.cut[k]) >= World.NEVER: gone[k] = state.cut[k]
-	state["cut"] = gone
+	state["cut"] = gone; state["chips"] = {}
 	if tour_day(): news.emit("The Regional Championship is tonight at the Champions' Hall. Doors open at 5 pm.", "star")      # 1.2.0, 1.6.0
 	var hn := host()
 	if not hn.is_empty() and int(hn.day) == int(state.day) and String(hn.phase) == "reg": news.emit("Tonight at 5 pm: your %s. Players buy in at the counter." % String(DB.TOURNEYS[int(hn.tier)].name), "star")
@@ -4792,7 +4822,7 @@ func prof_gain(id: String, n: int) -> void:
 	pr.xp = int(pr.xp) + n
 	while int(pr.lvl) < DB.PROF_MAX and int(pr.xp) >= prof_need(int(pr.lvl)):
 		pr.xp = int(pr.xp) - prof_need(int(pr.lvl)); pr.lvl = int(pr.lvl) + 1
-		news.emit(("%s level %d. Pick a perk: press %s." % [String(DB.PROFS[id][0]), int(pr.lvl), key_name("profs")]) if DB.PROF_TIERS.has(int(pr.lvl)) else "%s is now level %d." % [String(DB.PROFS[id][0]), int(pr.lvl)], "star"); prof_up.emit(id, int(pr.lvl))
+		news.emit(("%s level %d. Press %s to choose a perk." % [String(DB.PROFS[id][0]), int(pr.lvl), key_name("profs")]) if DB.PROF_TIERS.has(int(pr.lvl)) else "%s is now level %d." % [String(DB.PROFS[id][0]), int(pr.lvl)], "star"); prof_up.emit(id, int(pr.lvl))
 	if int(pr.lvl) >= DB.PROF_MAX: pr.xp = 0
 	changed.emit()
 func perks_of(id: String, tier_i: int) -> Array:
@@ -4866,7 +4896,7 @@ func loyal_add(who: Dictionary, why: String) -> int:
 	## A regular thinks better, or worse, of the shop. Returns the change.
 	if who.is_empty(): return 0
 	var n: int = int(DB.LOYAL.get(why, 0)); var before := hearts(who); who["loyal"] = clampi(int(who.get("loyal", 0)) + n, 0, 100)
-	if hearts(who) > before and who.get("known", false): toast.emit("%s likes your shop more: %d of 5 hearts." % [String(who.name), hearts(who)], "star")
+	if hearts(who) > before and who.get("known", false): toast.emit("%s likes your shop more now: %d of 5 hearts." % [String(who.name), hearts(who)], "star")
 	return n
 func who_name(who: Dictionary, kind := "browser") -> String:
 	return String(who.name) if (not who.is_empty() and who.get("known", false)) else "A %s" % String(DB.PATRONS[kind].name).to_lower()
@@ -4929,7 +4959,7 @@ func note(ev: String, n := 1) -> void:
 	for g in t.goals:
 		if String(g.ev) == ev and not g.done:
 			g.prog = int(g.prog) + n
-			if int(g.prog) >= int(g.n): g.done = true; earn(int(g.gold)); add_rep(int(g.rep)); Net.air_on(Net.SHOP); toast.emit("Goal met: %s  (+%s gold, +%d reputation)" % [String(g.text), Coin.s(int(g.gold)), int(g.rep)], "check"); Net.air_off()
+			if int(g.prog) >= int(g.n): g.done = true; earn(int(g.gold)); add_rep(int(g.rep)); Net.air_on(Net.SHOP); toast.emit("Goal completed: %s  (+%s gold, +%d reputation)" % [String(g.text), Coin.s(int(g.gold)), int(g.rep)], "check"); Net.air_off()
 
 func set_bonus(card: Dictionary) -> float:
 	## A card from an island whose set you have completed is worth a twentieth more: you are known for them.
@@ -5158,15 +5188,15 @@ func tavern_match(p: Dictionary) -> Dictionary:
 	return Ring.master({"title": "The Gilded Hand", "name": who, "deck": deck, "skill": float(p.skill), "actor": String(p.get("actor", "actors/villager_a")), "stake": stake, "can_again": false, "on_end": func(w: int) -> Array:
 		var lines := []
 		if w < 0:
-			if stake > 0: gain(stake); lines.append("A draw. You take back your %s gold." % Coin.s(stake))
+			if stake > 0: gain(stake); lines.append("It's a draw. You get your %s gold back." % Coin.s(stake))
 			return lines
-		if w != 0: return (["%s takes the pot: %s gold." % [who, Coin.s(stake * 2)]] if stake > 0 else ["%s wins this one." % who])
-		if stake > 0: gain(stake * 2); lines.append("You take the pot: %s gold." % Coin.s(stake * 2))
+		if w != 0: return (["%s wins the pot: %s gold." % [who, Coin.s(stake * 2)]] if stake > 0 else ["%s wins this one." % who])
+		if stake > 0: gain(stake * 2); lines.append("You win the pot: %s gold." % Coin.s(stake * 2))
 		var first := not tavern_beaten().has(who); tavern_beaten()[who] = true; state["ladder"] = ladder()
 		if first and regular:
 			var creatures_d: Array = deck.filter(func(x): return not Ring.is_spell(x)); var c: Dictionary = creatures_d[randi() % creatures_d.size()]
 			var card := make_card({"sp": c.sp, "v": min(4, int(c.v) + (1 if int(p.tier) >= 2 else 0)), "mods": c.mods, "lvl": 1})
-			lines.append("First win over %s: you also get %s." % [who, inst_name(card)])
+			lines.append("Your first win against %s! You also get %s." % [who, inst_name(card)])
 		changed.emit(); return lines}, who, seed_m, luck_m)
 
 func tavern_deck(p: Dictionary) -> Array:
@@ -5261,11 +5291,11 @@ func rumour(world) -> String:
 		if p.kind in ["den", "spring", "statue"] and not state.poi.has("f%d" % p.id):
 			var d := here.distance_to(Vector2(p.tx, p.ty))
 			if d < bd: bd = d; best = p
-	if best == null: return "The regulars have nothing new to tell you."
+	if best == null: return "The regulars have no news for you."
 	state.poi["f%d" % best.id] = 1
 	var dir: Vector2 = Vector2(best.tx, best.ty) - here
 	var compass = ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"][int(round(dir.angle() / (PI / 4.0))) & 7]
-	return "A traveler marks your map: %s, %d paces to the %s, in %s." % [World.POI_NAME[best.kind].to_lower(), int(bd), compass, DB.BIOME[best.biome].name]
+	return "A traveler marks a place on your map: %s, %d steps to the %s, in %s." % [World.POI_NAME[best.kind].to_lower(), int(bd), compass, DB.BIOME[best.biome].name]
 
 
 # ------------------------------------------------------------------ townsfolk, elements, endgame

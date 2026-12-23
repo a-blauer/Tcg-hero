@@ -147,7 +147,7 @@ func _draw_meter() -> void:
 	for it in [["Inside", float(info_d.get("shop", 0.0))], ["Street", float(info_d.get("curb", 0.0))]]:
 		meter.draw_string(f, Vector2(x, 9), String(it[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UIKit.DIM)
 		meter.draw_string(f15, Vector2(x, 20), str(int(it[1])), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UIKit.CREAM); x += 38.0
-	meter.tooltip_text = "\n".join(["Inside: the shop itself. It keeps customers browsing and spending.", "Street: the windows, pavement and paint. It brings far more people in.", "%s +%d%% customers from appeal."]) % [("Next level: %s at %d." % [Decor.level_name(float(span[1])), int(span[1])]) if float(span[1]) > 0.0 else "The highest level.", int(round(G.appeal_traffic() * 100.0))]
+	meter.tooltip_text = "\n".join(["Inside: the shop itself. It keeps customers browsing and spending.", "Street: the windows, pavement and paint. It brings far more people in.", "%s +%d%% customers from appeal."]) % [("Next level: %s at %d." % [Decor.level_name(float(span[1])), int(span[1])]) if float(span[1]) > 0.0 else "This is the highest level.", int(round(G.appeal_traffic() * 100.0))]
 func _refresh_meter() -> void:
 	if meter != null: meter.queue_redraw()
 	if undo_btn != null: undo_btn.disabled = undo_stack.is_empty()

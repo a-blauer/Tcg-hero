@@ -18,7 +18,7 @@ var err := 0.0
 var cut_t := -1.0
 
 func begin() -> void:
-	view = "top"; steps = ["Pull the film on to the marks", "Hold the treadle until it turns clear", "Pull the film on again", "And seal it"]; hint = "Drag the film right until its gold marks are under the jaws."
+	view = "top"; steps = ["Pull the film to the marks", "Hold the pedal until it turns clear", "Pull the film again", "Now seal it"]; hint = "Drag the film right until its gold marks are under the press."
 	tool_note = "Seals two seams at once, for %d batches." % batch if batch > 1 else "Seals two seams at once."
 	done = (last_piece.get("done", []) as Array).duplicate()
 func leave(c: Dictionary) -> void: c["done"] = done.slice(-1)
@@ -27,18 +27,18 @@ func off_px() -> float: return (feed - 1.0) * 176.0
 func press(p: Vector2) -> void:
 	if cut_t >= 0.0: return
 	if TREADLE.grow(8).has_point(p):
-		if feed < 0.8: pop("Pull the film on first", Vector2(TREADLE.get_center().x, 204), GOLD); return
+		if feed < 0.8: pop("Pull the film into place first", Vector2(TREADLE.get_center().x, 204), GOLD); return
 		on = true; err = off_px(); Sfx.play("press", 0.5); thump(1.5)
 	elif Rect2(0, FILM.position.y - 10, 392, FILM.size.y + 20).has_point(p) and melt <= 0.0: on_film = true; grab_x = p.x - feed * 176.0; Sfx.play("grab", 0.4)
 func release(_p: Vector2) -> void:
 	if on_film:
 		on_film = false
 		if absf(off_px()) <= 5.0 * ease:
-			if step % 2 == 0: next_step("On the marks. Hold the treadle until the seams turn clear.")
-		elif feed > 0.2: say("A little %s. Line up the gold marks." % ("too far" if feed > 1.0 else "further"))
+			if step % 2 == 0: next_step("Lined up. Hold the pedal until the seams turn clear.")
+		elif feed > 0.2: say("A bit %s. Line up the gold marks." % ("too far" if feed > 1.0 else "further"))
 	if on:
 		on = false; var q := judge(melt) * near(err, 0.0, 4.0 * ease, 20.0); mark("Pull %d" % (n + 1), q); Sfx.play("clack", 0.4)
-		word(q, "Two clear seams", "They will hold", "Burned" if melt > BURN else ("Still cloudy" if melt < CLEAR else "Off the marks"), Vector2(194, FILM.position.y - 14.0))
+		word(q, "Two clear seams", "Good enough", "Burned" if melt > BURN else ("Still cloudy" if melt < CLEAR else "Not lined up"), Vector2(194, FILM.position.y - 14.0))
 		cut_t = 0.0
 func moved(p: Vector2, _rel: Vector2) -> void:
 	if on_film and held:
@@ -50,14 +50,14 @@ func tick(dt: float) -> void:
 	if on and held:
 		var was := melt; melt = minf(1.2, melt + dt * 1.15)
 		if rng.randf() < dt * 22.0: puff(Vector2(float(JAWS[rng.randi() % 2]) + rng.randf_range(-5, 5), FILM.position.y + rng.randf_range(0, FILM.size.y)))
-		if was < CLEAR and melt >= CLEAR: Sfx.play("beat_good", 0.5); say("Clear. Let the treadle up.")
+		if was < CLEAR and melt >= CLEAR: Sfx.play("beat_good", 0.5); say("Clear. Let go of the pedal.")
 		if was < BURN and melt >= BURN: Sfx.play("fumble", 0.4); say("It is burning. Let go!")
 	if cut_t >= 0.0:
 		cut_t += dt / 0.25
 		if cut_t >= 1.0:
 			done.append(melt); cut_t = -1.0; melt = 0.0; feed = 0.0; n += 1; Sfx.play("snip", 0.5)
 			if n >= PULLS: hint = "Sealed and cut."; wrap_up(0.35)
-			else: step = 2; hint = "Pull the film on to the next marks."; stepped.emit()
+			else: step = 2; hint = "Pull the film to the next marks."; stepped.emit()
 
 func paint() -> void:
 	rubber(Rect2(100, FILM.position.y, 208, FILM.size.y))

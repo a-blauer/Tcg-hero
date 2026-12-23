@@ -7811,8 +7811,8 @@ func _nodes91() -> void:
 	var coal_at := [0, 0, 0, 0]; var pig_ids := {}
 	for i in w.placed:
 		var id := String(w.placed[i])
-		if id == "ore_coal" and i / World.N < World.OH: coal_at[G.region_of(w.isle_at(Vector2((i % World.N) * 16 + 8, (i / World.N) * 16 + 8)))] += 1      # out of doors: a dungeon visited earlier has coal of its own
-		pig_ids[id] = true
+		if id.begins_with("ore_coal") and i / World.N < World.OH: coal_at[G.region_of(w.isle_at(Vector2((i % World.N) * 16 + 8, (i / World.N) * 16 + 8)))] += 5 if id.ends_with("_big") else 1      # out of doors: a dungeon visited earlier has coal of its own
+		pig_ids[id.trim_suffix("_big")] = true
 	var inks_ok := true
 	for tier in DB.PIGMENT_TIER:
 		for item in tier:
@@ -7967,7 +7967,7 @@ func _tcg91() -> void:
 			var c2: Dictionary = cd.call(sp); c2.mods = mods.filter(func(m): return DB.MODS.has(m))
 			if mods.size() > 0 and c2.mods.size() < 3: c2.mods = DB.MODS.keys().slice(0, 3)
 			var tb2 := CardView.text_box(c2)
-			if not tb2.fits or DB.fonts[("Jersey15" if int(tb2.head_f) == 15 else "Jersey10") + "-Regular"].get_string_size(String(tb2.head), HORIZONTAL_ALIGNMENT_LEFT, -1, int(tb2.head_size)).x > 117.0: short_t.append("%s%s" % [sp, " (with traits)" if mods.size() > 0 else ""])
+			if not tb2.fits or (tb2.tags + CardView.trait_tags(c2)).any(func(t): return t.r.end.x > CardView.W - 5.0): short_t.append("%s%s" % [sp, " (with traits)" if mods.size() > 0 else ""])
 		var hw := RingWindow.hand_words(st1, 73.0)
 		if RingWindow.move_size(hw, 73.0) < 12 and f10.get_string_size(hw, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x > 53.0: short_t.append(sp + " (hand)")
 	var most := 0
@@ -11342,17 +11342,23 @@ func _new170() -> void:
 			if w7.scenery.has(i): stood_g7 += 1
 			else: fell_g7 += 1
 	check(stood_g7 == 0 and fell_g7 > 800, "1.10.0: every tree can be cut down (%d), and none is only scenery (%d)" % [fell_g7, stood_g7])
-	var run_g7: Array = []
-	for r in w7.seams: if int(r[0]) / World.N >= y0_g7 and int(r[0]) / World.N < y0_g7 + World.ZH: run_g7 = r; break
-	check(run_g7.size() >= 3, "ore lies in seams (%d pieces)" % run_g7.size())
-	if run_g7.size() >= 3:
-		hud.world.player.position = Vector2(int(run_g7[0]) % World.N * 16 + 8, (int(run_g7[0]) / World.N) * 16 + 34); w7._limits(); w7._update_chunks(true); await wait(0.4); var shut_g7: bool = not w7.prop_at.has(run_g7[1]) and w7.prop_at.has(run_g7[0]); var chain_g7 := true
-		for q in run_g7.size():
-			if not w7.prop_at.has(run_g7[q]): chain_g7 = false; break
-			var pp7: Dictionary = w7.prop_at[run_g7[q]]; pp7.hp = 1; w7._damage_prop(run_g7[q], pp7)
+	# 1.10.1: ore is one big rock that is worn down where it stands
+	var big_g7 := -1
+	for i in w7.placed: if String(w7.placed[i]) == "ore_iron_big" and int(i) / World.N >= y0_g7 and int(i) / World.N < y0_g7 + World.ZH: big_g7 = i; break
+	check(big_g7 >= 0, "Greenmeadow has big rocks of iron ore")
+	if big_g7 >= 0:
+		w7.player.position = Vector2(big_g7 % World.N * 16 + 8, (big_g7 / World.N) * 16 + 34); w7._limits(); w7._update_chunks(true); await wait(0.4); var bp7: Dictionary = w7.prop_at.get(big_g7, {}); var seen_g7 := {}; var ore0 := 0; var steps7 := 0
+		check(not bp7.is_empty() and is_same(w7.prop_at.get(big_g7 - 1), bp7) and is_same(w7.prop_at.get(big_g7 + 1), bp7), "a big rock can be struck from any of its three tiles")
+		var wide_g7: bool = w7.solid[big_g7 - 1] & 2 != 0 and w7.solid[big_g7 + 1] & 2 != 0
+		for k in 60:
+			if not bp7.alive: break
+			seen_g7[bp7.node.texture] = true; w7._damage_prop(big_g7 + (k % 3) - 1, bp7); steps7 += 1
+			if k == 9: w7._update_chunks(true); check(int((G.state.get("chips", {}) as Dictionary).get(str(big_g7), [0, 0])[1]) == int(bp7.hp), "how far it is worn down is kept with the day")
 		var rare_g7 := false
-		for n in w7.ents.get_children(): if n is Pickup and String(n.item) == String(IslePlan.VEIN_ITEM[IslePlan.VEIN_REGION[0]]): rare_g7 = true
-		check(shut_g7 and chain_g7 and rare_g7, "breaking one piece of a seam uncovers the next, and the pocket at its end holds the region's rare material (%s %s %s)" % [shut_g7, chain_g7, rare_g7])
+		for n in w7.ents.get_children():
+			if n is Pickup and String(n.item) == String(IslePlan.VEIN_ITEM[IslePlan.VEIN_REGION[0]]): rare_g7 = true
+			elif n is Pickup and String(n.item) == "ore": ore0 += 1
+		check(seen_g7.size() == 5 and not bp7.alive and steps7 <= 20 and ore0 >= 10 and rare_g7 and wide_g7 and w7.solid[big_g7 - 1] & 2 == 0 and not w7.prop_at.has(big_g7 + 1), "it comes apart in five states over %d blows, drops ore as it goes (%d) and has the region's rare material at its heart" % [steps7, ore0])
 	var bloom_g7 := 0; var many_g7 := 0
 	for g in w7.gardens:
 		many_g7 += 1; var here_g7 := 0

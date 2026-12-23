@@ -131,7 +131,7 @@ func begin() -> void:
 		for i in into.size(): into[i]["cue"] = [[0.3], [0.2, 0.55], [0.18, 0.42, 0.66]][mini(into.size(), 3) - 1][i]
 		base_col = Color({"coconut": "ece4d0", "lotus": "d8c49a", "glowcap": "6ab8c0", "barley": "c8c0a8", "frostberry": "5a68b8"}.get(_pot_kind(), "b02a3a"))
 		done_col = Color({"coconut": "e0b86a", "lotus": "b8884a", "glowcap": "3a9aa8", "barley": "9a6a3a", "frostberry": "3a3a8a"}.get(_pot_kind(), "7a1428"))
-	tool_note = ["", "Steadier heat than a hearth, and bigger pots: %d meals at a time." % batch, "Answers the dial fast and holds it. %d meals at a time." % batch][clampi(tier, 1, 3) - 1] if batch > 1 else ["", "Steadier heat than a hearth.", "Answers the dial fast, and holds it."][clampi(tier, 1, 3) - 1]
+	tool_note = ["", "Steadier heat than a fire, and bigger pots: %d meals at a time." % batch, "Heats up fast and holds its temperature. %d meals at a time." % batch][clampi(tier, 1, 3) - 1] if batch > 1 else ["", "Steadier heat than a fire.", "Heats up fast and holds its temperature."][clampi(tier, 1, 3) - 1]
 	_start(0)
 
 func _order(k: String) -> int: return {"barley": 0, "meat": 1}.get(k, 2)
@@ -154,11 +154,11 @@ func _start(i: int) -> void:
 	## Sets the bench out for step i.
 	var p: Dictionary = plan[i]
 	match String(p.do):
-		"knead": hint = "Press the dough and push it up to the gold line. Let go there."; knead_want = 44.0
+		"knead": hint = "Press the dough and push it up to the gold line. Then let go."; knead_want = 44.0
 		"cut":
 			food = String(p.k); cuts.clear(); guides.clear(); stroke = {}; strays = 0
 			for x in _guide_xs(food): guides.append({"x": x, "done": false, "sc": 0.0})
-			hint = "Draw the knife down through the %s on each gold line." % String(WORD[food])
+			hint = "Drag the knife down through the %s on each gold line." % String(WORD[food])
 		"mash":
 			berries.clear(); mashes = 0; misses = 0; juice = 0.0; splats.clear(); var n := 7 if String(p.k) == "berries" else 9
 			for k in n: berries.append({"p": MID + Vector2.RIGHT.rotated(k * 2.4) * rng.randf_range(8.0, 34.0), "v": Vector2.RIGHT.rotated(rng.randf() * TAU) * rng.randf_range(12.0, 20.0), "burst": false, "r": 6.0 if String(p.k) == "berries" else 5.0})
@@ -167,7 +167,7 @@ func _start(i: int) -> void:
 		"simmer": hint = "Turn the heat up until the pot simmers in the green."; in_band = 0.0; all_time = 0.0; prog = 0.0; stick = 0.0
 		"serve":
 			serve_phase = 0; trail.clear()
-			hint = "Ladle it from the pot into the bowl. Aim for the middle." if is_pot() else ("Drag along the dotted line to drizzle the sauce." if sauce != "" else "Drag along the dotted line to pour the juices over.")
+			hint = "Drag the ladle from the pot to the bowl. Aim for the middle." if is_pot() else ("Drag along the dotted line to drizzle the sauce." if sauce != "" else "Drag along the dotted line to pour the juices over.")
 
 func _finish_step() -> void:
 	rest = 0.8
@@ -280,11 +280,11 @@ func release(p: Vector2) -> void:
 				if stretch < 10.0: return                                                                         # only touched: not a knead
 				var sc := near(edge, line, 3.0 * ez, 14.0)
 				knead_sc.append(sc); smooth = minf(1.0, smooth + sc / float(KNEADS)); knead_n += 1; fold_t = 0.35; Sfx.play("thud", 0.5)
-				word(sc, "Smooth", "A little short" if edge > line else "A little far", "Too short" if edge > line else "Too far", Vector2(DOUGH.x, line - 10.0))
+				word(sc, "Smooth", "A bit short" if edge > line else "A bit far", "Too short" if edge > line else "Too far", Vector2(DOUGH.x, line - 10.0))
 				_after_knead()
 		"cut":
 			if not stroke.is_empty() and not bool(stroke.done) and not (stroke.xs as Array).is_empty():
-				pop("Not all the way through", p + Vector2(0, -14), GOLD); say("Start above the food and draw the knife right through it.")
+				pop("Not all the way through", p + Vector2(0, -14), GOLD); say("Start above the food and drag the knife all the way through.")
 			stroke = {}
 		"sear", "simmer":
 			stirring = false
@@ -297,7 +297,7 @@ func release(p: Vector2) -> void:
 				if p.distance_to(MID) >= PLATE_R: say("Let go over the bowl on the board.")
 				else:
 					var sc2 := near(p.distance_to(MID), 0.0, 5.0 * ez, 24.0); ladle_sc.append(sc2); ladles += 1; fill = float(ladles) / 2.0; Sfx.play("pour", 0.5)
-					word(sc2, "Neat", "A little splash", "Spilt on the rim", p + Vector2(0, -16))
+					word(sc2, "Clean", "A small splash", "Spilled on the rim", p + Vector2(0, -16))
 					for k in 6: parts.append({"p": p + Vector2(rng.randf_range(-8, 8), rng.randf_range(-4, 4)), "v": Vector2(rng.randf_range(-6, 6), rng.randf_range(-24, -12)), "t": 0.0, "life": 1.0, "c": Color(1, 1, 1, 0.5), "s": 2.0})
 					if ladles >= 2: _served(_avg(ladle_sc))
 			elif drizzling:
@@ -305,7 +305,7 @@ func release(p: Vector2) -> void:
 			elif salting:
 				salting = false
 				if salt_amt > 0.04:
-					var sc3 := near(salt_amt, 0.55, 0.07 * ez, 0.25); mark("Salt", sc3); word(sc3, "Just right", "A touch under" if salt_amt < 0.55 else "A touch salty", "Bland" if salt_amt < 0.55 else "Too salty", MID + Vector2(0, -PLATE_R - 8))
+					var sc3 := near(salt_amt, 0.55, 0.07 * ez, 0.25); mark("Salt", sc3); word(sc3, "Just right", "Slightly bland" if salt_amt < 0.55 else "Slightly salty", "Bland" if salt_amt < 0.55 else "Too salty", MID + Vector2(0, -PLATE_R - 8))
 					serve_phase = 2; _advance()
 
 func moved(p: Vector2, rel: Vector2) -> void:
@@ -382,7 +382,7 @@ func _cut(xs: Array) -> void:
 	if best < 0 or bd > 12.0: strays += 1; pop("Off the line", at_, RED); Sfx.play("fumble", 0.4); return
 	var place := near(bd, 0.0, 1.5 * ez, 7.0); var straight := near(hi - lo, 0.0, 2.5 * ez, 9.0); var sc := place * (0.6 + 0.4 * straight)
 	guides[best].done = true; guides[best].sc = sc
-	word(sc, "Clean cut", "A little off" if place < straight else "A little crooked", "Uneven" if place < straight else "Crooked", at_)
+	word(sc, "Clean cut", "Slightly off" if place < straight else "Slightly crooked", "Uneven" if place < straight else "Crooked", at_)
 	var left := 0
 	for g in guides:
 		if not bool(g.done): left += 1
@@ -407,7 +407,7 @@ func _mash(p: Vector2) -> void:
 	for b in berries:
 		if not bool(b.burst): left += 1
 	if left == 0:
-		var sc := clampf(1.0 - 0.12 * float(misses) / ez, 0.0, 1.0); mark("Mashing", sc); word(sc, "Smooth mash", "A few misses", "Splashed about", MID + Vector2(0, -60))
+		var sc := clampf(1.0 - 0.12 * float(misses) / ez, 0.0, 1.0); mark("Mashing", sc); word(sc, "Smooth mash", "Missed a few", "Messy", MID + Vector2(0, -60))
 		bowls[_bowl_of(String(plan[step].k))].ready = true; hint = "Mashed."; _finish_step()
 
 # ---- searing
@@ -439,9 +439,9 @@ func _free_spot(k: String) -> Vector2:
 
 func _turn(i: int) -> void:
 	var pc: Dictionary = pieces[i]; var side := int(pc.side); var d: float = pc.d[side]
-	if d < 0.2: say("Not yet: let it brown. Wait for its bar to reach the green."); pop("Not yet", (pc.p as Vector2) + Vector2(0, -14), GOLD); return
+	if d < 0.2: say("Not yet. Let it brown until its bar reaches the green."); pop("Not yet", (pc.p as Vector2) + Vector2(0, -14), GOLD); return
 	var sc := near(d, 1.0, 0.13 * ez, 0.45); var at_: Vector2 = (pc.p as Vector2) + Vector2(0, -14)
-	word(sc, "Golden", "A little pale" if d < 1.0 else "Well browned", "Pale" if d < 1.0 else "Burnt", at_)
+	word(sc, "Golden", "Slightly pale" if d < 1.0 else "Well browned", "Pale" if d < 1.0 else "Burnt", at_)
 	if side == 0:
 		pc.sc = sc; pc.side = 1; pc.flip = 0.25; Sfx.play("clack", 0.4); Sfx.play("rustle", 0.5)
 	else:
@@ -491,14 +491,14 @@ func _simmer(dt: float) -> void:
 	var due := -1
 	for i in bowls.size():
 		if _bowl_live(i) and prog >= float(bowls[i].cue) - 0.07 * ez: due = i
-	if foam > 0.4: say("It is boiling up. Turn the heat down.")
-	elif stick > 0.65: say("It is catching on the bottom. Stir in circles.")
+	if foam > 0.4: say("It is boiling over. Turn the heat down.")
+	elif stick > 0.65: say("It is sticking to the bottom. Stir in circles.")
 	elif due >= 0: say("Add the %s now: drag the bowl into the pot." % String(WORD.get(bowls[due].k, "next bowl")))
 	elif heat < bd.x and prog < 0.05: say("Turn the heat up until the pot simmers in the green.")
-	elif heat < bd.x: say("Too cool: it has stopped simmering. Turn the heat up.")
-	else: say("Keep it simmering. Stir now and then.")
+	elif heat < bd.x: say("Too cool. It stopped simmering, so turn the heat up.")
+	else: say("Keep it simmering. Stir every so often.")
 	if prog >= 1.0:
-		mark("Heat", clampf(in_band / maxf(0.01, all_time) * 1.1, 0.0, 1.0)); mark("Stirring", clampf(1.0 - 0.3 * float(scorches) - 0.25 * float(spills), 0.0, 1.0))
+		mark("Heat", held_in(in_band, all_time)); mark("Stirring", clampf(1.0 - 0.3 * float(scorches) - 0.25 * float(spills), 0.0, 1.0))
 		if not add_sc.is_empty(): mark("Timing", _avg(add_sc))
 		hint = "Cooked."; Sfx.play("water", 0.5); _finish_step()
 
@@ -516,10 +516,10 @@ func _off_path(p: Vector2) -> float:
 func _drizzled() -> void:
 	var pts := _drip_pts(); var span: float = pts[pts.size() - 1].x - pts[0].x
 	var cover := clampf(drip_seen / span, 0.0, 1.0); var sc := clampf((1.0 - maxf(0.0, drip_off / maxf(1.0, drip_seen) - 2.0 * ez) / (7.0 * ez)) * cover, 0.0, 1.0)
-	word(sc, "Neatly done", "A little wobbly", "Messy" if cover > 0.8 else "Only half done", MID + Vector2(0, -PLATE_R - 8)); _served(sc)
+	word(sc, "Looks great", "A bit wobbly", "Messy" if cover > 0.8 else "Only half finished", MID + Vector2(0, -PLATE_R - 8)); _served(sc)
 func _served(sc: float) -> void:
 	mark("Plating", sc)
-	if salt: serve_phase = 1; say("Hold over the dish to salt it. Let go in the green.")
+	if salt: serve_phase = 1; say("Hold over the dish to add salt. Let go in the green.")
 	else: serve_phase = 2; _advance()
 
 # ------------------------------------------------------------------ the clock
@@ -561,7 +561,7 @@ func _sear(dt: float) -> void:
 	var waiting := false; var unturned := false                                                                # what to do now, in a line
 	for bw in bowls: waiting = waiting or (String(bw.into) == "pan" and not bool(bw.added))
 	for pc in pieces: unturned = unturned or int(pc.side) == 0
-	if heat > bd.y + 0.12 and any: say("Too hot: it will burn. Turn the heat down.")
+	if heat > bd.y + 0.12 and any: say("Too hot. It will burn, so turn the heat down.")
 	elif pieces.is_empty(): say("Turn up the heat. Then drag each bowl into the pan." if heat < bd.x else "The pan is hot. Drag each bowl into the pan.")
 	elif waiting: say("Drag the other bowl into the pan too.")
 	elif unturned: say("Click each piece to flip it when its bar is in the green.")

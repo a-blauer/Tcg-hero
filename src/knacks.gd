@@ -5,49 +5,49 @@ extends RefCounted
 ## grade (Steel) and its fifth (Adamant). The words are here (SETS, METALS, CHARMS, MOVES) and so is what they do: the hero tells its Knacks what happens
 ## (a dash, a blow, a wound, a kill) and they answer. Numbers go by the damage of the weapon in hand, so a power is worth as much late as early.
 const SETS := {      # set: [the power's name, what two pieces do, what all four do]
-	"Meadowguard": ["Deep Roots", "Stand still for a second and you take 25% less damage.", "Stand still for a second: 40% less damage, and you slowly heal."],
-	"Wildflower": ["Fresh Start", "Each kill gives back a dash.", "Each kill gives back every dash, and speeds you up for 3 seconds."],
-	"Thornbark": ["Bramble Hide", "What strikes you up close is struck back.", "What strikes you up close is struck back hard, and held in place."],
+	"Meadowguard": ["Deep Roots", "Stand still for a second to take 25% less damage.", "Stand still for a second to take 40% less damage and slowly heal."],
+	"Wildflower": ["Fresh Start", "Each kill gives you back one dash.", "Each kill gives you back all your dashes and speeds you up for 3 seconds."],
+	"Thornbark": ["Bramble Hide", "Enemies that hit you up close take damage.", "Enemies that hit you up close take heavy damage and are held in place."],
 	"Mosswalker": ["Moss Trail", "Dash through an enemy to poison it.", "Dash through an enemy to poison it and everything near it."],
-	"Harvest": ["Reaping Cut", "Every fifth hit cuts everything round you.", "Every third hit cuts everything round you."],
-	"Scarecrow": ["Straw Double", "A dash leaves a scarecrow that draws enemies for 2 seconds. Once in 8.", "Your scarecrow lasts 3 seconds and bursts into flame. Once in 6."],
-	"Tideguard": ["Breakwater", "When you are hurt, a wave throws everything back. Once in 6 seconds.", "When you are hurt, a wave strikes, throws back and slows. Once in 4."],
-	"Driftweave": ["Riptide", "The first hit after a dash sends a wave ahead of you.", "The first hit after a dash sends three waves, fanned out."],
-	"Bogiron": ["Mire", "The ground round you slows every enemy on it.", "The ground round you slows enemies, and they take 15% more damage."],
-	"Mirefoot": ["Bad Air", "Poisoned enemies burst as they fall, poisoning those nearby.", "Poisoned enemies burst as they fall, and each one heals you a little."],
-	"Sporeshell": ["Spore Cloud", "Hurt below 40% health, you stun everything close. Once in 20 seconds.", "Hurt below 60% health, you stun everything close. Once in 12 seconds."],
-	"Glowcap": ["Glow Buds", "Using an ability leaves a glowing bud. Walk over it for 12 mana.", "Each ability leaves two buds. They give mana and a little health."],
-	"Windrider": ["Gathering Speed", "Keep running to speed up. The first hit at full speed is 60% harder.", "Speed up sooner and faster. The first hit at full speed is doubled."],
-	"Nomad": ["Long Road", "You can dash one more time.", "You can dash one more time, and dashes come back 50% faster."],
+	"Harvest": ["Reaping Cut", "Every fifth hit damages all enemies around you.", "Every third hit damages all enemies around you."],
+	"Scarecrow": ["Scarecrow Decoy", "Dashing leaves a scarecrow that distracts enemies for 2 seconds. 8 second cooldown.", "Your scarecrow lasts 3 seconds, then bursts into flame. 6 second cooldown."],
+	"Tideguard": ["Wave Break", "When you are hurt, a wave pushes all enemies back. 6 second cooldown.", "When you are hurt, a wave damages, pushes back and slows enemies. 4 second cooldown."],
+	"Driftweave": ["Riptide", "The first hit after a dash sends a wave ahead of you.", "The first hit after a dash sends out three waves."],
+	"Bogiron": ["Mire", "The ground around you slows enemies.", "The ground around you slows enemies, and they take 15% more damage."],
+	"Mirefoot": ["Bad Air", "Poisoned enemies explode when they die, poisoning others nearby.", "Poisoned enemies explode when they die, and each one heals you a little."],
+	"Sporeshell": ["Spore Cloud", "When you drop below 40% health, you stun nearby enemies. 20 second cooldown.", "When you drop below 60% health, you stun nearby enemies. 12 second cooldown."],
+	"Glowcap": ["Glow Buds", "Using an ability leaves a glowing bud. Walk over it to get 12 mana.", "Each ability leaves two buds that give mana and a little health."],
+	"Windrider": ["Gathering Speed", "Keep running to speed up. The first hit at full speed does 60% more damage.", "Speed up sooner and run faster. The first hit at full speed does double damage."],
+	"Nomad": ["Long Road", "You can dash one more time in a row.", "You can dash one more time in a row, and dashes recharge 50% faster."],
 	"Sunforged": ["Scorched Earth", "The last hit of a combo sets the ground on fire.", "The last hit of a combo sets three patches of ground on fire."],
-	"Dunecloak": ["Unseen", "Hold off for 2 seconds to fade from sight. Your next hit is a hard critical.", "Fade after 1 second. Your next hit is a critical for double damage."],
-	"Bonewall": ["Bone Shards", "A kill puts a bone shard round you, up to 2. Each stops one hit.", "A kill puts a bone shard round you, up to 4. Each stops one hit."],
-	"Dustwalker": ["Dust Devil", "Dash through enemies to blind them.", "A dash ends in a whirl of dust that blinds and strikes all round you."],
-	"Emberplate": ["Stoked", "Each wound you take adds 12% damage for 8 seconds, up to 4 times.", "Each wound adds 18% damage for 12 seconds, up to 5 times."],
-	"Cinderwrap": ["Fire Walk", "Your dash leaves a trail of fire.", "Your dash leaves a long trail of fire that burns twice as hard."],
-	"Prismguard": ["Crystal Shell", "After 8 seconds unhurt, a shell forms and takes the next hit whole.", "The shell forms after 5 seconds, and bursts into shards when it breaks."],
+	"Dunecloak": ["Unseen", "Don't attack for 2 seconds and you turn invisible. Your next hit is a strong critical.", "You turn invisible after 1 second. Your next hit is a critical for double damage."],
+	"Bonewall": ["Bone Shards", "Each kill gives you a bone shard, up to 2. Each shard blocks one hit.", "Each kill gives you a bone shard, up to 4. Each shard blocks one hit."],
+	"Dustwalker": ["Dust Devil", "Dash through enemies to blind them.", "A dash ends in a cloud of dust that blinds and damages enemies around you."],
+	"Emberplate": ["Fired Up", "Each time you are hurt, you do 12% more damage for 8 seconds. Stacks 4 times.", "Each time you are hurt, you do 18% more damage for 12 seconds. Stacks 5 times."],
+	"Cinderwrap": ["Fire Walk", "Your dash leaves a trail of fire.", "Your dash leaves a long trail of fire that does twice as much damage."],
+	"Prismguard": ["Crystal Shell", "If you are not hurt for 8 seconds, you get a shell that blocks the next hit.", "The shell forms after 5 seconds, and explodes into shards when it breaks."],
 	"Glimmerweave": ["Split Light", "A critical hit throws a shard at another enemy nearby.", "A critical hit throws shards at two other enemies nearby."],
-	"Frostbound": ["Cold Welcome", "What strikes you up close freezes where it stands.", "When you are struck, everything close freezes where it stands."],
-	"Snowstalker": ["First Snow", "Your dash chills enemies. Hits on chilled enemies are always critical.", "The same, and a chilled enemy shatters as it falls, striking those nearby."]}
+	"Frostbound": ["Cold Welcome", "Enemies that hit you up close are frozen.", "When you are hit, all nearby enemies are frozen."],
+	"Snowstalker": ["First Snow", "Your dash slows enemies. Hits on slowed enemies are always critical.", "The same, and slowed enemies explode when they die, damaging others nearby."]}
 const METALS := {    # the grade of all four crafted pieces (or better): [name, what it does]
 	1: ["Old Reliable", "Potions heal you 40% more."],
-	2: ["Heavy Hand", "The first hit after a dash breaks shields, plates and wind-ups."],
-	3: ["Second Wind", "The last hit of a combo gives back 8 mana."],
-	4: ["Quick Study", "Each kill takes a second off all your abilities."],
-	5: ["Unbroken", "A blow that would fell you leaves you standing. Once in 90 seconds."],
+	2: ["Heavy Hand", "The first hit after a dash breaks shields and armor and interrupts attacks."],
+	3: ["Second Wind", "The last hit of a combo gives you back 8 mana."],
+	4: ["Quick Study", "Each kill takes one second off all your ability cooldowns."],
+	5: ["Unbroken", "A hit that would kill you leaves you alive instead. 90 second cooldown."],
 	6: ["Falling Star", "Every eighth hit calls down a star."]}
 const CHARMS := {
-	1: ["Lodestone", "Things on the ground fly to you from twice as far."],
-	2: ["Stout Heart", "A blow for more than a third of your health is halved. Once in 30 seconds."],
+	1: ["Magnet", "You pick up items from twice as far away."],
+	2: ["Stout Heart", "A hit for more than a third of your health does half damage. 30 second cooldown."],
 	3: ["Light Fingers", "Every third enemy drops extra gold."],
 	4: ["Weak Point", "Hits from behind are always critical."],
-	5: ["Lifeline", "Below a third of your health, each kill heals you 10%."],
-	6: ["Long Stride", "Your dash carries you half as far again."]}
+	5: ["Lifeline", "When you are below a third of your health, each kill heals you 10%."],
+	6: ["Long Stride", "You dash 50% farther."]}
 const MOVES := {     # weapon: [[from which grade, name, what it does], ...]
-	"sword": [[3, "Cutting Wind", "The last hit of a combo sends a blade of wind ahead."], [5, "Answering Blow", "After a block or a parry, your next hit strikes all round you."]],
-	"greatsword": [[3, "Ground Breaker", "The last hit of a combo cracks the ground ahead."], [5, "Undertow", "Charging a whirlwind drags enemies in."]],
-	"dagger": [[3, "Twin Fangs", "A dash attack strikes twice."], [5, "Shadow Cut", "A critical hit gives back a dash, once in 2 seconds."]],
-	"crossbow": [[3, "Skipping Bolt", "Every third bolt jumps on to a second enemy."], [5, "Loaded Dash", "A dash reloads your crossbow."]]}
+	"sword": [[3, "Cutting Wind", "The last hit of a combo sends a blade of wind forward."], [5, "Counterattack", "After a block or a parry, your next hit damages all enemies around you."]],
+	"greatsword": [[3, "Ground Breaker", "The last hit of a combo cracks the ground in front of you."], [5, "Undertow", "Charging a whirlwind pulls enemies toward you."]],
+	"dagger": [[3, "Twin Fangs", "A dash attack hits twice."], [5, "Shadow Cut", "A critical hit gives you back a dash. 2 second cooldown."]],
+	"crossbow": [[3, "Ricochet", "Every third bolt bounces to a second enemy."], [5, "Loaded Dash", "A dash reloads your crossbow."]]}
 
 # ------------------------------------------------------------------ what is awake
 static func worn_now() -> Dictionary:
@@ -154,8 +154,8 @@ func reach() -> float: return 1.5 if has("Long Stride") > 0 else 1.0
 func dash() -> void:
 	passed.clear(); trail_at = p.position; calm_t = minf(calm_t, 0.5) if fade > 0.0 else calm_t
 	if has("Loaded Dash") > 0 and G.state.player.weapon == "crossbow": p.reload = 0.0; p.ammo = 5 if G.has_perk("quiver") else 3
-	var sd := has("Straw Double")
-	if sd > 0 and ready("Straw Double", 8.0 if sd == 1 else 6.0): Decoy.stand(p.world, p.position, 2.0 if sd == 1 else 3.0, W() * 1.6 if sd == 2 else 0.0)
+	var sd := has("Scarecrow Decoy")
+	if sd > 0 and ready("Scarecrow Decoy", 8.0 if sd == 1 else 6.0): Decoy.stand(p.world, p.position, 2.0 if sd == 1 else 3.0, W() * 1.6 if sd == 2 else 0.0)
 func _dashing() -> void:
 	var fw := has("Fire Walk")
 	if fw > 0 and p.position.distance_to(trail_at) > 15.0: trail_at = p.position; UnderThing.drop(p.world, "flame", p.position, W() * (0.35 if fw == 1 else 0.7), {"friend": true, "long": 2.4 if fw == 1 else 4.0})
@@ -172,7 +172,7 @@ func dashed() -> void:
 	if has("Dust Devil") == 2: ring(p.position, 50.0, "sand"); FxSheet.play(p.world.fx_root, "vortex", p.position, "sand", {"world": p.world}); blast(p.position, 46.0, 0.8, 110.0, "blind", 1.2)
 func mult(c, _heavy: bool, _dir: Vector2) -> float:
 	## How much harder this blow is.
-	var m := 1.0 + float(n.get("Stoked", 0)) * (0.12 if has("Stoked") == 1 else 0.18) if float(t.get("stoked", 0.0)) > 0.0 else 1.0
+	var m := 1.0 + float(n.get("Fired Up", 0)) * (0.12 if has("Fired Up") == 1 else 0.18) if float(t.get("stoked", 0.0)) > 0.0 else 1.0
 	if at_speed(): m *= 1.6 if has("Gathering Speed") == 1 else 2.0; run_t = 0.0; ring(c.position, 24.0, "sand"); Sfx.play("thud", 0.6)
 	if fade > 0.6: m *= 1.35 if has("Unseen") == 1 else 1.7
 	return m
@@ -240,8 +240,8 @@ func guard(dmg: float, source) -> float:
 	return dmg
 func hurt(source, from: Vector2) -> void:
 	calm_t = 0.0; fade = 0.0; var near: bool = source != null and is_instance_valid(source) and source is Creature and source.position.distance_to(p.position) < 60.0 + source.radius
-	var st := has("Stoked")
-	if st > 0: n["Stoked"] = mini(4 if st == 1 else 5, int(n.get("Stoked", 0)) + 1 if float(t.get("stoked", 0.0)) > 0.0 else 1); t["stoked"] = 8.0 if st == 1 else 12.0; p.world.puff(p.position + Vector2(0, -10), 8, Color("ff7a30"), 14.0, 0.5)
+	var st := has("Fired Up")
+	if st > 0: n["Fired Up"] = mini(4 if st == 1 else 5, int(n.get("Fired Up", 0)) + 1 if float(t.get("stoked", 0.0)) > 0.0 else 1); t["stoked"] = 8.0 if st == 1 else 12.0; p.world.puff(p.position + Vector2(0, -10), 8, Color("ff7a30"), 14.0, 0.5)
 	var bh := has("Bramble Hide")
 	if bh > 0 and near:
 		FxSheet.play(p.world.fx_root, "thorns", p.position, "leaf", {"world": p.world}); source.take_hit(W() * (0.6 if bh == 1 else 1.1), (source.position - p.position).normalized() * 90.0, false, "")
@@ -249,14 +249,14 @@ func hurt(source, from: Vector2) -> void:
 	var cw := has("Cold Welcome")
 	if cw == 1 and near: source.afflict("root", 1.2); source.afflict("chill", 3.0); FxSheet.play(p.world.floor_fx, "frost_24", source.position, "ice")
 	elif cw == 2 and ready("Cold Welcome", 3.0): FxSheet.play(p.world.floor_fx, "frost_54", p.position, "ice"); blast(p.position, 58.0, 0.0, 0.0, "root", 1.4); blast(p.position, 58.0, 0.0, 0.0, "chill", 3.0)
-	var bw := has("Breakwater")
-	if bw > 0 and ready("Breakwater", 6.0 if bw == 1 else 4.0): FxSheet.blast(p.world, p.position, 50.0, "water"); blast(p.position, 60.0, 0.3 if bw == 1 else 0.9, 230.0, "chill" if bw == 2 else "", 2.5)
+	var bw := has("Wave Break")
+	if bw > 0 and ready("Wave Break", 6.0 if bw == 1 else 4.0): FxSheet.blast(p.world, p.position, 50.0, "water"); blast(p.position, 60.0, 0.3 if bw == 1 else 0.9, 230.0, "chill" if bw == 2 else "", 2.5)
 	var sc := has("Spore Cloud")
 	if sc > 0 and p.hp > 0.0 and p.hp < G.max_hp() * (0.4 if sc == 1 else 0.6) and ready("Spore Cloud", 20.0 if sc == 1 else 12.0):
 		for k in 3: p.world.puff(p.position + Vector2(randf_range(-14, 14), randf_range(-14, 4)), 12, [Color("f4e27a"), Color("c9a8ff"), Color("fff6c8")][k], 40.0, 1.2)
 		Sfx.play("cry_bloop", 0.7); blast(p.position, 64.0, 0.0, 0.0, "stun", 2.0)
 	var _f := from
-func blocked() -> void: if has("Answering Blow") > 0: answer = true
+func blocked() -> void: if has("Counterattack") > 0: answer = true
 func cast(id: String) -> void:
 	calm_t = 0.0
 	for i in has("Glow Buds"): KnackBit.bud(p.world, p.world._free_near(p.position + Vector2.RIGHT.rotated(randf() * TAU) * randf_range(26.0, 44.0)), has("Glow Buds") == 2)
@@ -264,13 +264,13 @@ func cast(id: String) -> void:
 func potion() -> float: return 1.4 if has("Old Reliable") > 0 else 1.0
 func bolt_on() -> bool:
 	## Whether this bolt is one that jumps.
-	if has("Skipping Bolt") == 0: return false
+	if has("Ricochet") == 0: return false
 	bolts += 1; return bolts % 3 == 0
 
 # ------------------------------------------------------------------ what shows
 func look() -> Array:
 	## What the others here are shown of it (and what is drawn on this hero): [bones, shell, mire, faded, at speed, stoked, rooted].
-	return [bones(), shell(), has("Mire"), snappedf(fade, 0.1), at_speed(), int(n.get("Stoked", 0)) if float(t.get("stoked", 0.0)) > 0.0 and has("Stoked") > 0 else 0, has("Deep Roots") > 0 and still_t > 1.0]
+	return [bones(), shell(), has("Mire"), snappedf(fade, 0.1), at_speed(), int(n.get("Fired Up", 0)) if float(t.get("stoked", 0.0)) > 0.0 and has("Fired Up") > 0 else 0, has("Deep Roots") > 0 and still_t > 1.0]
 static func paint(on: Node2D, d: Array, time: float, front: bool) -> void:
 	## Drawn on any hero, this game's or a friend's, in two layers: behind them and before them.
 	if d.size() < 7: return

@@ -53,7 +53,7 @@ func release(p: Vector2) -> void:
 	var b: Dictionary = bits[grab]; grab = -1
 	if p.distance_to(POT) < LR - 4.0:
 		b["in"] = true; b.r = (p - POT).length(); b.a = (p - POT).angle(); Sfx.play("plop", 0.4); pop("Plop", p, PAPER)
-		if _in_pot() == bits.size(): next_step("Hold in the pot and run the paddle over each piece.")
+		if _in_pot() == bits.size(): next_step("Hold in the pot and push the paddle over each piece.")
 	else: b.p = b.home
 func moved(p: Vector2, _rel: Vector2) -> void:
 	if grab >= 0: bits[grab].p = p
@@ -83,8 +83,8 @@ func tick(dt: float) -> void:
 	elif fast < 0.0: fast = minf(0.0, fast + dt)
 
 func _bottle() -> void:
-	var sh := near(shade, want, band, band * 2.5); mark("Color", sh); mark("Smooth", crushed()); mark("Kept in the pot", 1.0 - spill * 1.4)
-	word(sh, "Perfect color", "Close to the color", "Too dark" if shade > want else "Too pale", POT + Vector2(0, -20)); hint = "Bottled."; Sfx.play("pour", 0.5); wrap_up(0.9)
+	var sh := near(shade, want, band, band * 2.5); mark("Color", sh); mark("Smooth", crushed()); mark("Nothing spilled", 1.0 - spill * 1.4)
+	word(sh, "Perfect color", "Close to the right color", "Too dark" if shade > want else "Too pale", POT + Vector2(0, -20)); hint = "Bottled."; Sfx.play("pour", 0.5); wrap_up(0.9)
 
 func paint() -> void:
 	## 0.92.0: the stone mortar from above, on the bench: what is in it under its broad rim, the pestle in your hand, the tray of pigment

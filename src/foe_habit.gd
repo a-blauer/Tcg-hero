@@ -14,12 +14,12 @@ const OF := {"foe_gourd": "burst", "foe_snapper": "shell", "foe_brineeel": "burr
 	"foe_bonepicker": "rise", "foe_bonehound": "rise", "foe_gravewarden": "shell", "foe_gravewisp": "dodge",
 	"foe_cultist": "burst", "foe_cinder": "counter", "foe_magmahound": "blaze", "foe_slaggolem": "plates", "foe_ghoul": "dodge", "foe_cutter": "counter", "foe_shardstalker": "shell", "foe_prismeye": "link",
 	"foe_rimestalker": "dodge", "foe_troll": "plates", "foe_yeti": "plates", "foe_chillwraith": "link"}
-const TIP := {"shell": "Its shield stops you from the front. Get behind it, or break it with a heavy blow.", "plates": "Plates soak up its first few blows. Heavy blows crack two.",
-	"burst": "It swells as it falls. Step away before it bursts.", "pack": "They work together: one holds you while another gets behind.", "burrow": "It went under. Watch the dirt, and move.",
-	"link": "A thread guards its ally. Beat the one holding it first.", "rise": "Bones get up again. Break the pile before they do.", "dodge": "It springs away from a swing. Let it come to you, or strike as it recovers.",
-	"counter": "Its weapon is up, waiting for your blow. Hold off until it drops.", "blaze": "Hurt, it catches fire. Keep out of the flames it leaves."}
-const HINT := {"shell": "Strike it from behind.", "plates": "Heavy blows crack its plates.", "burst": "Bursts where it falls.", "pack": "Gets behind you.", "burrow": "Digs, and comes up behind.", "link": "Shields an ally. Hit it first.",
-	"rise": "Break its bones, or it gets up.", "dodge": "Springs away from a swing.", "counter": "Hold off while it glows.", "blaze": "Catches fire at half health."}
+const TIP := {"shell": "Its shield blocks attacks from the front. Get behind it, or break the shield with a heavy attack.", "plates": "Its armor absorbs your first few hits. Heavy attacks break it twice as fast.",
+	"burst": "It swells up when it dies. Step away before it explodes.", "pack": "They work together. One holds you while another gets behind you.", "burrow": "It dug underground. Watch the dirt and keep moving.",
+	"link": "It is shielding an ally through that thread. Kill it first.", "rise": "Skeletons get back up. Break the bone pile before they do.", "dodge": "It jumps away when you swing. Let it come to you, or attack right after it lands.",
+	"counter": "It is ready to counter your next attack. Wait until it lowers its weapon.", "blaze": "It catches fire when it is hurt. Stay out of the flames it leaves behind."}
+const HINT := {"shell": "Attack it from behind.", "plates": "Heavy attacks break its armor.", "burst": "Explodes when it dies.", "pack": "Tries to get behind you.", "burrow": "Digs, and comes up behind you.", "link": "Shields an ally. Attack it first.",
+	"rise": "Break its bones, or it will get back up.", "dodge": "Jumps away when you swing.", "counter": "Don't attack while it glows.", "blaze": "Catches fire at half health."}
 var c: Creature
 var kind := ""
 var cd := 2.0

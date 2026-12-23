@@ -37,7 +37,7 @@ static func appeal_meter(light := true) -> Control:
 	top.add_child(UIKit.label("Appeal %d" % int(a), "LightStrong" if light else "Strong")); top.add_child(UIKit.spacer()); top.add_child(UIKit.label(Decor.level_name(a), "CaptionLight" if light else "Caption"))
 	var bar := UIKit.bar("bar_xp", 120, 6); bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.add_child(bar)
 	bar.value = 1.0 if float(span[1]) < 0.0 else clampf((a - float(span[0])) / (float(span[1]) - float(span[0])), 0.0, 1.0)
-	v.tooltip_text = ("Next: %s at %d." % [Decor.level_name(float(span[1])), int(span[1])] if float(span[1]) > 0.0 else "The highest level.") + " +%d%% customers." % int(round(G.appeal_traffic() * 100.0))
+	v.tooltip_text = ("Next: %s at %d." % [Decor.level_name(float(span[1])), int(span[1])] if float(span[1]) > 0.0 else "This is the highest level.") + " +%d%% customers." % int(round(G.appeal_traffic() * 100.0))
 	v.mouse_filter = Control.MOUSE_FILTER_STOP; return v
 
 func cover() -> String: return "brown"
@@ -76,7 +76,7 @@ func refresh() -> void:
 	for id in _list(shelf):
 		var t := BuildTile.new(); t.setup(id, id == picked, built(id)); t.pressed.connect(func(): picked = id; Sfx.play("ui_click", 0.5); rebuild()); g.add_child(t)
 	left.add_child(UIKit.fill(g))
-	if _list(shelf).is_empty(): left.get_child(left.get_child_count() - 1).add_child(UIKit.note("Nothing in this set of that kind."))
+	if _list(shelf).is_empty(): left.get_child(left.get_child_count() - 1).add_child(UIKit.note("This set has nothing of that kind."))
 	var d: Dictionary = DB.BUILDINGS[picked]; var locked: bool = G.build_lock(picked) != ""; var at: Dictionary = DB.batlas[picked]
 	var pc := PanelContainer.new(); pc.theme_type_variation = "Hero"; pc.size_flags_vertical = Control.SIZE_EXPAND_FILL; r.add_child(pc); var pv_out := UIKit.vbox(4); pc.add_child(pv_out)
 	var pv := UIKit.vbox(4); pv_out.add_child(UIKit.fill(pv))          # everything about it scrolls if it is long: a long list of needs must never push the window past its frame
@@ -113,7 +113,7 @@ func _where_words(id: String, at: Dictionary) -> String:
 	if Decor.is_decor(id):
 		match Decor.spot(id):
 			"wall": return "Hangs on a back wall  ·  %d wide" % int(at.tw)
-			"rug": return "Lies on the floor  ·  %d by %d" % [int(at.tw), int(at.th)]
+			"rug": return "Goes on the floor  ·  %d by %d" % [int(at.tw), int(at.th)]
 		return "Either room  ·  %d by %d tiles" % [int(at.tw), int(at.th)]
 	return "%s  ·  %d by %d tiles" % [{"front": "Shop floor", "back": "Back room", "any": "Either room"}[DB.side_of(id)], int(at.tw), int(at.th)]
 
@@ -141,7 +141,7 @@ func _decor_about(pv: VBoxContainer, id: String) -> void:
 		var n: int = int(info.sets.get(th, 0)); var nx := Decor.next_tier(n, th)
 		var tl := UIKit.label(String(Decor.THEMES[th][0]), "CaptionLight"); tl.add_theme_color_override("font_color", Color(Decor.THEMES[th][1]).lightened(0.35)); row.add_child(tl)
 		row.add_child(UIKit.spacer()); row.add_child(UIKit.label("%d/%d" % [n, Decor.set_size(th)], "CaptionLight"))
-		pv.add_child(UIKit.note(("Set bonus now +%d. " % int(Decor.set_bonus(n, th)) if Decor.set_bonus(n, th) > 0.0 else "") + ("Next at %d different pieces: +%d." % [int(nx[0]), int(nx[1])] if not nx.is_empty() else "Full set."), "Dim"))
+		pv.add_child(UIKit.note(("Set bonus now +%d. " % int(Decor.set_bonus(n, th)) if Decor.set_bonus(n, th) > 0.0 else "") + ("With %d different pieces: +%d." % [int(nx[0]), int(nx[1])] if not nx.is_empty() else "Full set."), "Dim"))
 	elif c.get("drag", false): pv.add_child(UIKit.note(String(DB.BUILDINGS[id].desc), "Dim"))
 	if int(c.appeal) > 0 and G.build_lock(id) == "" and hud != null and hud.world != null:
 		var fr: Rect2i = hud.world.shop_rect(); var at: Dictionary = DB.fix(id, 0)

@@ -33,7 +33,7 @@ var slide := 0.0                # how far the belt has run
 func begin() -> void:
 	view = "top"; steps = []; var n := clampi(int(opts.get("packs", batch)), 1, 3)
 	for k in n: packs.append({"x": START - k * STRIDE, "sealed": [false, false], "how": [0.0, 0.0], "dents": 0}); steps.append("Seal both ends of the pack" if n == 1 else "Seal both ends of pack %d" % (k + 1))
-	hint = "Click as the front edge of the pack passes under the jaws."
+	hint = "Click when the front edge of the pack is under the press."
 	tool_note = "Fills the wrappers for you, %d packs in a row." % n if n > 1 else "Fills the wrapper for you."
 	foil = opts.get("foil", Color("7a4eb0")); gone = (last_piece.get("gone", []) as Array).duplicate(); slide = float(last_piece.get("slide", 0.0))
 func leave(c: Dictionary) -> void: c["gone"] = packs.map(func(p): return float(p.x)); c["slide"] = slide
@@ -58,9 +58,9 @@ func stamp() -> void:
 			for p in packs: bad += int(p.dents)
 			result_q = maxf(0.0, result_q - 0.12 * bad)                   # each stamp on the cards themselves costs
 		elif sealed[0] and sealed[1]: cur += 1; next_step("Here comes the next pack. Seal its front edge.")
-		else: say("Now the %s seam, as it passes under the jaws." % ("back" if sealed[0] else "front"))
-	elif JX > px + 12.0 and JX < px + PL - 12.0: packs[cur].dents += 1; pop("Stamped the cards", Vector2(JX, BELT.position.y - 12.0), RED); Sfx.play("press", 0.5)
-	else: pop("Nothing under the jaws", Vector2(JX, BELT.position.y - 12.0), GOLD)
+		else: say("Now the %s seam, when it is under the press." % ("back" if sealed[0] else "front"))
+	elif JX > px + 12.0 and JX < px + PL - 12.0: packs[cur].dents += 1; pop("You stamped the cards", Vector2(JX, BELT.position.y - 12.0), RED); Sfx.play("press", 0.5)
+	else: pop("Nothing under the press", Vector2(JX, BELT.position.y - 12.0), GOLD)
 
 func tick(dt: float) -> void:
 	clamp_t = maxf(0.0, clamp_t - dt); slide += SPEED * dt

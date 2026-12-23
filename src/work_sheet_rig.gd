@@ -65,7 +65,7 @@ func tick(dt: float) -> void:
 		if rng.randf() < dt * 22.0 * (shake / 1.5): drips.append({"x": my.x + rng.randf_range(-66.0, 66.0), "y": my.y + 4.0})
 		if fmod(shake, 0.12) < dt: Sfx.play("water", 0.15)
 		if shake <= 0.0:
-			phase = 2; mark("Evenness", 1.0); pop("Leveled by the shaker", my + Vector2(0, -18), GREEN); hint = "The sheet is pressed and left to dry."; wrap_up(1.0)
+			phase = 2; given("Evenness"); pop("Leveled by the shaker", my + Vector2(0, -18), GREEN); hint = "The sheet is pressed and left to dry."; wrap_up(1.0)
 	else: rise += dt
 
 func paint() -> void:

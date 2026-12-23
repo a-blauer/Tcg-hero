@@ -45,7 +45,7 @@ func moved(p: Vector2, _rel: Vector2) -> void:
 	if not dragging: return
 	left = clampf(p.x - grab, 4.0, stop_left())
 	var now := left >= stop_left() - 0.5
-	if now and not flush: Sfx.play("clack", 0.4); pop("At the guide", Vector2(BX + pw - 30.0, sy - 8.0), GREEN); say("Lined up. Now pull the blade arm all the way down.")
+	if now and not flush: Sfx.play("clack", 0.4); pop("At the guide", Vector2(BX + pw - 30.0, sy - 8.0), GREEN); say("Lined up. Now pull the blade all the way down.")
 	flush = now
 
 func tick(dt: float) -> void:
@@ -63,7 +63,7 @@ func tick(dt: float) -> void:
 func _chop() -> void:
 	if done >= pieces - 1: return
 	var under := left + remaining() - BX                                  # how much of the sheet lies past the blade
-	if under <= 1.0: pop("Nothing under the blade", Vector2(BX, sy - 8.0), GOLD); Sfx.play("fumble", 0.3); return
+	if under <= 1.0: pop("There is nothing under the blade", Vector2(BX, sy - 8.0), GOLD); Sfx.play("fumble", 0.3); return
 	var align := near(stop_left() - left, 0.0, 1.0, 12.0); var firm := near(stroke_t, 0.0, 0.55, 1.2); var sc := align * (0.5 + 0.5 * firm)
 	mark(["First cut", "Second cut", "Third cut"][done], sc); word(sc, "A clean cut", "An okay cut" if align >= 0.9 else "Not lined up", "A rough cut", Vector2(BX, sy - 8.0)); Sfx.play("snip", 0.7); thump(3.0); offcuts(Vector2(BX, sy + sh_ * 0.5), 6)
 	off.append({"k": pieces - 1 - done, "w": under, "t": 0.0}); done += 1; left = BX - remaining(); flush = false

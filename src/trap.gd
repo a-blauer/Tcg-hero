@@ -26,7 +26,7 @@ func _process(_dt: float) -> void:
 			if world.player != null and world.player.position.distance_to(position) < 150.0: Sfx.play("clack", 0.35)
 	if stage == 2 and not hit_done:
 		var pl = world.player
-		if not pl.dead and absf(pl.position.x - position.x) < 9.0 and absf(pl.position.y - position.y - 2.0) < 7.0: hit_done = true; pl.take_hit(dmg, position + Vector2(0, 6)); G.tip("trap", "Spike plates keep time. Cross when the points drop.")
+		if not pl.dead and absf(pl.position.x - position.x) < 9.0 and absf(pl.position.y - position.y - 2.0) < 7.0: hit_done = true; pl.take_hit(dmg, position + Vector2(0, 6)); G.tip("trap", "The spikes go up and down. Cross when they are down.")
 
 func _draw() -> void:
 	var ink := Color("1a1220")

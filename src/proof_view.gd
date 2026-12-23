@@ -6,10 +6,10 @@ static func build(win, body: VBoxContainer, press = null) -> void:
 	var es: Array = G.proofs(); var cols: Array = win.columns([0, 144]); var left: VBoxContainer = cols[0]; var right: VBoxContainer = cols[1]
 	var worth := 0
 	for e in es: worth += G.card_value(e.c)
-	left.add_child(UIKit.section("Imbued, waiting to print: %d" % es.size(), UIKit.label("worth about %s gold" % Coin.s(worth) if not es.is_empty() else "", "Soft")))
+	left.add_child(UIKit.section("Imbued and waiting to print: %d" % es.size(), UIKit.label("worth about %s gold" % Coin.s(worth) if not es.is_empty() else "", "Soft")))
 	if es.is_empty():
-		left.add_child(UIKit.note("None. Imbue essence at the Imbuing Altar: each proof waits here to be printed.", "Soft"))
-		right.add_child(UIKit.note("A proof is a card that has taken shape but is not printed yet.", "Soft")); return
+		left.add_child(UIKit.note("None. Cards you imbue at the Imbuing Altar wait here to be printed.", "Soft"))
+		right.add_child(UIKit.note("A proof is a card that has been imbued but not printed yet.", "Soft")); return
 	var g := GridContainer.new(); g.columns = 10; g.add_theme_constant_override("h_separation", 3); g.add_theme_constant_override("v_separation", 3)
 	var sel = null
 	for e in es:
@@ -26,5 +26,5 @@ static func build(win, body: VBoxContainer, press = null) -> void:
 	var cap := UIKit.label("No. %d in line, %s gold.  1: moved up.%s" % [at, Coin.s(G.card_value(sel.c)), "  Faded: needs ink." if press != null else ""], "Caption"); cap.size_flags_horizontal = Control.SIZE_EXPAND_FILL; cap.clip_text = true; cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER; lr.add_child(cap)
 	var first: bool = sel.get("first", false)
 	var fb := UIKit.button("Put back in line" if first else "Print it first", func(): G.proof_first(sel); win.rebuild(), "Small" if first else "GoldButton")
-	fb.tooltip_text = ("Number %d of %d. " % [at, es.size()]) + ("Let it wait its turn again." if first else "Put it on the next sheet the press prints."); lr.add_child(fb)
+	fb.tooltip_text = ("Number %d of %d. " % [at, es.size()]) + ("Return it to its place in line." if first else "Print it on the next sheet."); lr.add_child(fb)
 	var cv := CardView.new(); cv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; right.add_child(cv); cv.show_card(sel.c)

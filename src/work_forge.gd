@@ -10,12 +10,12 @@ extends WorkGame
 ## opts: {"kind": "blade" | "armor" | "tool", "type": the weapon kind, "slot": the gear slot, "grade": 1 to 6}.
 
 const PLANS := {
-	"blade": [["forge", "Heat and hammer out the blade"], ["quench", "Quench the blade"], ["grind", "Grind both edges"], ["hilt", "Set the guard and wrap the grip"]],
-	"crossbow": [["plane", "Plane the stock to the line"], ["string", "Mount the bow and string it"], ["trigger", "Set the trigger"]],
+	"blade": [["forge", "Heat and hammer out the blade"], ["quench", "Cool the blade in the water"], ["grind", "Grind both edges"], ["hilt", "Set the guard and wrap the grip"]],
+	"crossbow": [["plane", "Plane the wood down to the line"], ["string", "Mount the bow and string it"], ["trigger", "Set the trigger"]],
 	"leather": [["cut", "Cut out the pattern"], ["punch", "Punch the stitch holes"], ["stitch", "Stitch the seam"]],
-	"plate": [["shape", "Hammer the plate over the form"], ["rivet", "Rivet the plates together"], ["strap", "Buckle the straps"]],
-	"charm": [["set", "Set the stone"], ["solder", "Solder the bail"], ["polish", "Polish the piece"]],
-	"tool": [["forge", "Heat and forge the heads"], ["wedge", "Haft and wedge the heads"]],
+	"plate": [["shape", "Hammer the plate over the form"], ["rivet", "Rivet the plates together"], ["strap", "Fasten the straps"]],
+	"charm": [["set", "Set the stone"], ["solder", "Solder the loop"], ["polish", "Polish the piece"]],
+	"tool": [["forge", "Heat and hammer the heads"], ["wedge", "Attach the heads to the handles"]],
 }
 const METAL := [Color("a6a8b6"), Color("a6a8b6"), Color("b6bec8"), Color("8ea4c0"), Color("98e0e6"), Color("68c898"), Color("c2a6f6")]
 const STONE := [Color("e05a4a"), Color("58c060"), Color("e05a4a"), Color("4a7ae0"), Color("bff4ff"), Color("3ad88a"), Color("b07af0")]
@@ -94,8 +94,8 @@ func begin() -> void:
 	if not DB.GEAR_SLOTS.has(slot): slot = "body"
 	steps = []
 	for s in PLANS[make]: steps.append(String(s[1]))
-	tool_note = {"blade": "Orange to work it, cherry red to quench it.", "crossbow": "Work with the grain, never against it.", "leather": "A sharp knife and an even hand make a clean edge.",
-		"plate": "Strike only where the plate stands off the form.", "charm": "Small, gentle movements for small work.", "tool": "A wedge driven flush keeps a head on its haft."}[make]
+	tool_note = {"blade": "Hammer it when it is orange. Cool it when it is cherry red.", "crossbow": "Work with the grain, never against it.", "leather": "A sharp knife and a steady hand make a clean edge.",
+		"plate": "Only hit the spots where the plate is raised.", "charm": "Use small, gentle movements.", "tool": "A wedge driven in flat keeps the head on its handle."}[make]
 	_start()
 
 func _start() -> void:
@@ -269,7 +269,7 @@ func _outline_draw(sh: String, x0: float, cy: float) -> void:
 # ------------------------------------------------------------------ the blade and the tool heads: heat, then hammer
 func _begin_forge() -> void:
 	_new_piece("axe" if make == "tool" else wtype); heat = 0.0
-	say("Hold to keep the bar in the coals. Let go at orange.")
+	say("Hold to keep the bar in the coals. Let go when it is orange.")
 func _press_forge(_p: Vector2) -> void:
 	if ph == 0: Sfx.play("grab", 0.4)
 func _tick_forge(dt: float) -> void:
@@ -282,7 +282,7 @@ func _release_forge(_p: Vector2) -> void:
 	if heat < 0.3: return                                                                                  # barely warm: back in it
 	var sc := near(heat, 0.7, 0.05 * ease, 0.22); mark("Heat", sc); Sfx.play("clack", 0.4)
 	word(sc, "Orange heat", "A little cool" if heat < 0.7 else "A little hot", "Too cold to work" if heat < 0.7 else "Burnt", Vector2(150, 110))
-	_phase("Hold, let go: spread each glowing mark to the gold outline.")
+	_phase("Hold and let go to spread each glowing mark to the outline.")
 	heat = 0.72; hx = float(pieces[shape].bx) + 40.0; hy = CY
 func _aim_forge(p: Vector2) -> void:
 	var pc: Dictionary = pieces[shape]; hx = clampf(p.x, float(pc.bx), float(pc.bx) + float(pc.L)); hy = CY; aim = -1
@@ -301,13 +301,13 @@ func _strike_forge(p: float) -> void:
 	for k in spots: sum += float(k.sc)
 	var nm := "Hammering" if make != "tool" else ("Axe head" if shape == "axe" else "Pick head")
 	mark(nm, sum / float(spots.size()) - 0.08 * misses); misses = 0
-	if make == "tool" and shape == "axe": _new_piece("pick"); say("Now the pick head: spread each mark to the outline."); return
+	if make == "tool" and shape == "axe": _new_piece("pick"); say("Now the pick head. Spread each mark to the outline."); return
 	_advance()
 
 # ------------------------------------------------------------------ quench: plunge it straight down at cherry red
 func _begin_quench() -> void:
 	heat = 0.98; val = 90.0; obj = Vector2.ZERO; vals = [0.0, 0.0, -1.0]                                  # how high the blade is held; [drift, entry x, heat on entry]
-	say("Hold the blade. Plunge it straight down at cherry red.")
+	say("Hold the blade. Push it straight down when it is cherry red.")
 func _press_quench(p: Vector2) -> void:
 	if ph != 0: return
 	var pc: Dictionary = pieces[shape]
@@ -325,18 +325,18 @@ func _release_quench(_p: Vector2) -> void:
 	if drag < 0: return
 	drag = -1
 	if float(vals[2]) >= 0.0: _quenched(); return
-	heat = 0.98; val = 90.0; obj = Vector2.ZERO; say("Back in the fire. Plunge it again at cherry red.")
+	heat = 0.98; val = 90.0; obj = Vector2.ZERO; say("Back in the fire. Push it down again at cherry red.")
 func _tick_quench(dt: float) -> void:
 	if drag >= 0 and float(vals[2]) < 0.0:
 		heat = maxf(0.0, heat - dt * 0.26)
-		if heat < 0.3: drag = -1; heat = 0.98; val = 90.0; obj = Vector2.ZERO; say("It cooled too far. Back in the fire: try again.")
+		if heat < 0.3: drag = -1; heat = 0.98; val = 90.0; obj = Vector2.ZERO; say("It cooled too much. Back in the fire, then try again.")
 	elif float(vals[2]) >= 0.0: heat = maxf(0.0, heat - dt * 1.6)
 	if float(vals[2]) >= 0.0 and rng.randf() < 0.3: _steam(1)
 	if ph == 1 and t_ph > 0.9: _advance()                                                                  # a moment to see it hiss, then on
 func _quenched() -> void:
 	if ph > 0: return
 	ph = 1; drag = -1; var tm := near(float(vals[2]), 0.55, 0.05 * ease, 0.2); var st := near(float(vals[0]), 0.0, 2.0 * ease, 14.0)
-	var sc := 0.65 * tm + 0.35 * st; mark("Quench", sc)
+	var sc := 0.65 * tm + 0.35 * st; mark("Cooling", sc)
 	var pc: Dictionary = pieces[shape]
 	word(sc, "Hard and straight", "Too hot" if float(vals[2]) > 0.55 and tm < 0.85 else ("Too cool" if tm < 0.85 else "A little bent"), "Cracked" if float(vals[2]) > 0.55 else "Too soft", Vector2(float(pc.bx) + float(pc.L) / 2.0, WATER - 30))
 	val = WATER + 22.0; _steam(20); t_ph = 0.0
@@ -399,7 +399,7 @@ const BY := 132.0               # where the blade lies on the bench, seen from a
 func _zs() -> float: return minf(1.5, 330.0 / (float(pieces[shape].L) + grip_len + 8.0))      # close up: as large as the bench allows
 func _zbx() -> float: return roundf(196.0 - (float(pieces[shape].L) + grip_len) * _zs() / 2.0 + grip_len * _zs())
 func _begin_grind() -> void:
-	vals = [0.0, 0.0]; _grind_path(); say("Draw the stone along the edge, slow and steady.")
+	vals = [0.0, 0.0]; _grind_path(); say("Drag the stone along the edge, slow and steady.")
 func _grind_path() -> void:
 	var L := float(pieces[shape].L); var z := _zs(); var pts := PackedVector2Array(); var sg := 1.0 if ph == 0 else -1.0
 	for i in range(0, 93):
@@ -410,11 +410,11 @@ func _press_grind(p: Vector2) -> void:
 func _moved_grind(p: Vector2, _rel: Vector2) -> void:
 	if not tracing or not held or ph >= 2: return
 	var end := _trace(p, 2.0, 14.0); vals[ph] = ps / _path_total() * 0.96
-	if skip_t > 0.0: say("Too fast: the stone skips. Slow, steady strokes.")
+	if skip_t > 0.0: say("Too fast. The stone is skipping. Use slow, steady strokes.")
 	elif int(age * 8.0) % 4 == 0 and rng.randf() < 0.4: Sfx.play("grind", 0.15)
 	if end:
 		tracing = false; var sc := _trace_score(); pass_sc.append(sc); vals[ph] = 1.0
-		word(sc, "Keen", "A little uneven", "Wavy edge", _path_at(_path_total()) + Vector2(-30, -22 if ph == 1 else 30))
+		word(sc, "Keen", "Slightly uneven", "Wavy edge", _path_at(_path_total()) + Vector2(-30, -22 if ph == 1 else 30))
 		if ph == 0: _phase("Now the other edge, the same way."); _grind_path()
 		else:
 			ph = 2; mark("Edges", (float(pass_sc[0]) + float(pass_sc[1])) / 2.0); pass_sc = []; _advance()
@@ -423,7 +423,7 @@ func _moved_grind(p: Vector2, _rel: Vector2) -> void:
 func _seat() -> Vector2: return Vector2(_zbx() - 2.0, BY)
 func _guard_h() -> float: return roundf(_tgt(0.0) * _zs()) + 9.0
 func _begin_hilt() -> void:
-	obj = Vector2(_zbx() + 50.0, 214.0); say("Drag the guard down the tang onto the shoulder.")
+	obj = Vector2(_zbx() + 50.0, 214.0); say("Drag the guard down onto the base of the blade.")
 func _press_hilt(p: Vector2) -> void:
 	if ph == 0 and absf(p.x - obj.x) < 16.0 and absf(p.y - obj.y) < _guard_h() + 6.0: drag = 0; grab_off = p - obj; Sfx.play("grab", 0.4)
 	elif ph == 1: tracing = true; val = signf(p.y - BY) if absf(p.y - BY) > 8.0 else 0.0
@@ -438,7 +438,7 @@ func _moved_hilt(p: Vector2, _rel: Vector2) -> void:
 		val = side; var g0 := _grip0(); var g1 := _grip1()
 		var prev: float = float(marks2[-1][0]) if not marks2.is_empty() else g0 - 2.0
 		if p.x < g0 - 4.0 or p.x > g1 + 4.0: return
-		if p.x < prev + 2.0: say("Wrap toward the guard, a band at each mark."); return
+		if p.x < prev + 2.0: say("Wrap toward the guard, with one band at each mark."); return
 		var k := marks2.size(); var want := _band_x(k); var sc := near(absf(p.x - want), 0.0, 1.2 * ease, 5.0)
 		marks2.append([clampf(p.x, g0, g1), sc]); Sfx.play("rustle", 0.35)
 		if sc < 0.5: pop("Uneven", Vector2(p.x, BY - 22), RED)
@@ -446,14 +446,14 @@ func _moved_hilt(p: Vector2, _rel: Vector2) -> void:
 			var sum := 0.0
 			for m in marks2: sum += float(m[1])
 			var gs := sum / float(marks2.size()); mark("Hilt", (gs + float(vals[0])) / 2.0)
-			word(gs, "Tight and even", "A little uneven", "Loose and lumpy", Vector2((g0 + g1) / 2.0, BY - 30)); tracing = false; ph = 2; _advance()
+			word(gs, "Tight and even", "Slightly uneven", "Loose and lumpy", Vector2((g0 + g1) / 2.0, BY - 30)); tracing = false; ph = 2; _advance()
 func _release_hilt(_p: Vector2) -> void:
 	if ph != 0 or drag < 0: return
 	drag = -1; var d := obj.distance_to(_seat())
 	if d > 26.0: return                                                                                   # put down somewhere else: pick it up again
 	var sc := near(d, 0.0, 1.5 * ease, 10.0); vals = [sc]; obj = _seat(); Sfx.play("clack", 0.5)
-	word(sc, "Seated", "A little skewed", "Crooked", _seat() + Vector2(0, -_guard_h() - 12))
-	_phase("Hold and sweep across the grip: one band at each mark.")
+	word(sc, "Seated", "Slightly crooked", "Crooked", _seat() + Vector2(0, -_guard_h() - 12))
+	_phase("Hold and drag across the grip, one band at each mark.")
 func _grip0() -> float: return _zbx() - grip_len * _zs() + 8.0
 func _grip1() -> float: return _zbx() - 6.0
 func _bands() -> int: return int((_grip1() - _grip0()) / 8.0)
@@ -475,16 +475,16 @@ func _begin_plane() -> void:
 		at = x0 + w + 18.0
 	vals = []                                                                                              # the pass that last shaved each column
 	for x in cols.size(): vals.append(-1)
-	gouge = 0.0; tear = 0; val = 0.0; say("Plane the high spots down to the line, with the grain.")
+	gouge = 0.0; tear = 0; val = 0.0; say("Plane the high spots down to the line, along the grain.")
 func _press_plane(p: Vector2) -> void:
 	if p.x > ST0 - 30 and p.x < ST1 + 20 and p.y > LINE - 40 and p.y < LINE + 30: tracing = true; val += 1.0; obj = Vector2(0, 0); Sfx.play("grab", 0.3)
 func _moved_plane(p: Vector2, rel: Vector2) -> void:
 	if not tracing or not held: return
-	if pace > 340.0 * ease: skip_t = 0.4; say("Too fast: the blade chatters. Slow, even strokes."); return
+	if pace > 340.0 * ease: skip_t = 0.4; say("Too fast. The blade is shaking. Use slow, even strokes."); return
 	var x0 := int(p.x - rel.x - ST0); var x1 := int(p.x - ST0)
 	if rel.x < -0.5:                                                                                       # against the grain: it tears instead of cutting
 		for x in range(maxi(0, x1), mini(cols.size(), x0 + 1)):
-			if float(cols[x]) < LINE - 0.5 and int(age * 20.0) % 5 == 0 and marks2.size() < 60: marks2.append(["tear", float(x) + ST0, float(cols[x])]); tear += 1; Sfx.play("fumble", 0.2); say("Against the grain it tears. Plane left to right.")
+			if float(cols[x]) < LINE - 0.5 and int(age * 20.0) % 5 == 0 and marks2.size() < 60: marks2.append(["tear", float(x) + ST0, float(cols[x])]); tear += 1; Sfx.play("fumble", 0.2); say("Going against the grain tears the wood. Plane left to right.")
 		return
 	for x in range(maxi(0, x0 + 1), mini(cols.size(), x1 + 1)):
 		if int(vals[x]) == int(val): continue
@@ -496,17 +496,17 @@ func _moved_plane(p: Vector2, rel: Vector2) -> void:
 		else:
 			obj.x += 1.0
 			if obj.x > 8.0 * ease: cols[x] = minf(LINE + 2.0, float(cols[x]) + 1.0); gouge += 1.0                  # past the lead-in, bare wood is cut below the line
-	if skip_t <= 0.0: say("Plane the high spots down to the line, with the grain.")
+	if skip_t <= 0.0: say("Plane the high spots down to the line, along the grain.")
 	var left := false
 	for c in cols: left = left or float(c) < LINE - 0.5
 	if not left:
 		tracing = false; var sc := clampf(1.0 - gouge / 50.0 - 0.06 * tear, 0.0, 1.0); mark("Planing", sc)
-		word(sc, "Flat and true", "A little gouged", "Gouged", Vector2(220, LINE - 30)); _advance()
+		word(sc, "Flat and smooth", "Slightly dented", "Dented", Vector2(220, LINE - 30)); _advance()
 
 const NUT := Vector2(206, 150)
 func _bow_rest() -> float: return 328.0
 func _begin_string() -> void:
-	obj = Vector2(22, 150); val = 0.0; say("Drag the bow onto the front of the stock.")
+	obj = Vector2(22, 150); val = 0.0; say("Drag the bow onto the front of the crossbow.")
 func _press_string(p: Vector2) -> void:
 	if ph == 0 and absf(p.x - obj.x) < 24 and absf(p.y - obj.y) < 64: drag = 0; grab_off = p - obj; Sfx.play("grab", 0.4)
 	elif ph == 1 and absf(p.x - (_bow_rest() - val)) < 16 and absf(p.y - 150.0) < 22: drag = 1; Sfx.play("grab", 0.4)
@@ -519,13 +519,13 @@ func _release_string(_p: Vector2) -> void:
 		var seat := Vector2(_bow_rest() + 4.0, 150.0)
 		if obj.distance_to(seat) > 40.0: return
 		var sc := near(obj.distance_to(seat), 0.0, 2.0 * ease, 12.0); vals = [sc]; obj = seat; Sfx.play("clack", 0.5)
-		word(sc, "Square on the stock", "A little off square", "Crooked", seat + Vector2(-20, -70)); _phase("Drag the string back and let go on the nut.")
+		word(sc, "Straight", "Slightly crooked", "Crooked", seat + Vector2(-20, -70)); _phase("Drag the string back and let go when it is on the catch.")
 	elif drag == 1:
 		drag = -1
 		if val < 30.0: val = 0.0; return
 		var miss := (_bow_rest() - val) - NUT.x; var sc := near(absf(miss), 0.0, 2.0 * ease, 12.0)
 		mark("Bow and string", (float(vals[0]) + sc) / 2.0); Sfx.play("ratchet", 0.5)
-		word(sc, "Caught on the nut", "Over the nut" if miss < 0.0 else "Short of the nut", "Slipped off" if miss < 0.0 else "Slack", NUT + Vector2(0, -40))
+		word(sc, "On the catch", "Past the catch" if miss < 0.0 else "Short of the catch", "Slipped off" if miss < 0.0 else "Loose", NUT + Vector2(0, -40))
 		val = _bow_rest() - NUT.x; _advance()
 
 const NUTC := Vector2(176, 112)
@@ -533,7 +533,7 @@ const SEAR := 50.0              # where the trigger's tip meets the nut, in degr
 const TRIG := Vector2(170, 186)   # the end of the trigger lever, under the stock
 func _begin_trigger() -> void:
 	val = SEAR + float([-1, 1][rng.randi() % 2]) * rng.randf_range(70.0, 130.0); vals = [0.0]
-	say("Turn the nut until its notch meets the trigger, and let go.")
+	say("Turn the catch until its notch meets the trigger, then let go.")
 func _press_trigger(p: Vector2) -> void:
 	if ph == 0 and p.distance_to(NUTC) < 44.0: drag = 0; vals[0] = rad_to_deg((p - NUTC).angle()); Sfx.play("grab", 0.4)
 	elif ph == 1 and done_t < 0.0 and p.distance_to(TRIG + Vector2(6, -14)) < 28.0: _fire()
@@ -546,8 +546,8 @@ func _release_trigger(_p: Vector2) -> void:
 	drag = -1; var diff := absf(wrapf(val - SEAR, -180.0, 180.0))
 	if diff > 40.0: return
 	var sc := near(diff, 0.0, 3.0 * ease, 22.0); mark("Trigger", sc); val = SEAR; Sfx.play("clack", 0.6)
-	word(sc, "Crisp", "A little gritty", "It creeps", NUTC + Vector2(0, -48))
-	_phase("Click the trigger to try it.")
+	word(sc, "Smooth", "Slightly rough", "It sticks", NUTC + Vector2(0, -48))
+	_phase("Click the trigger to test it.")
 func _fire() -> void:
 	done_t = 0.0; Sfx.play("shoot", 0.6); say("Done."); wrap_up(1.2)
 
@@ -569,10 +569,10 @@ func _press_cut(p: Vector2) -> void:
 func _moved_cut(p: Vector2, _rel: Vector2) -> void:
 	if not tracing or not held: return
 	var end := _trace(p, 2.0, 16.0)
-	if skip_t > 0.0: say("Too fast: the knife wanders. Slow, steady.")
+	if skip_t > 0.0: say("Too fast. The knife is slipping. Go slow and steady.")
 	elif int(age * 6.0) % 5 == 0 and rng.randf() < 0.3: Sfx.play("snip", 0.12)
 	if end:
-		tracing = false; var sc := _trace_score(); mark("Cut", sc); word(sc, "Clean cut", "A little ragged", "Ragged", Vector2(196, 50)); _advance()
+		tracing = false; var sc := _trace_score(); mark("Cut", sc); word(sc, "Clean cut", "Slightly rough", "Rough", Vector2(196, 50)); _advance()
 func _seam_pts() -> PackedVector2Array:
 	## The seam line, smoothed: a gentle curve through its points.
 	var src: Array = SEAM[slot]; var out := PackedVector2Array()
@@ -589,18 +589,18 @@ func _press_punch(p: Vector2) -> void:
 		if not spots[i].done and p.distance_to(spots[i].p) < bd: bd = p.distance_to(spots[i].p); best = i
 	if best < 0: pop("Punch on a mark", p + Vector2(0, -12), GOLD); return
 	var s: Dictionary = spots[best]; s.done = true; s.at = p; s.sc = near(bd, 0.0, 1.0 * ease, 5.0); Sfx.play("thud", 0.4)
-	if float(s.sc) < 0.85: pop("Off the mark" if float(s.sc) < 0.5 else "Near", p + Vector2(0, -12), RED if float(s.sc) < 0.5 else GOLD)
+	if float(s.sc) < 0.85: pop("Off target" if float(s.sc) < 0.5 else "Close", p + Vector2(0, -12), RED if float(s.sc) < 0.5 else GOLD)
 	for k in spots:
 		if not k.done: return
 	var sum := 0.0
 	for k in spots: sum += float(k.sc)
-	var sc := sum / float(spots.size()); mark("Holes", sc); word(sc, "Even holes", "A little uneven", "Uneven", Vector2(196, 50))
+	var sc := sum / float(spots.size()); mark("Holes", sc); word(sc, "Even holes", "Slightly uneven", "Uneven", Vector2(196, 50))
 	holes = []
 	for k in spots: holes.append(k.at)
 	_advance()
 func _begin_stitch() -> void:
 	vals = holes.duplicate(); marks2 = []; val = 0.0; obj = holes[0]; drag = -1; off = 0.0; seen = 0.0
-	say("Hold and draw the needle through each hole in turn.")
+	say("Hold and drag the needle through each hole in turn.")
 func _press_stitch(p: Vector2) -> void:
 	if p.distance_to(obj) < 18.0: tracing = true; Sfx.play("grab", 0.3)
 func _moved_stitch(p: Vector2, rel: Vector2) -> void:
@@ -619,7 +619,7 @@ func _moved_stitch(p: Vector2, rel: Vector2) -> void:
 			tracing = false; var sum := 0.0
 			for m in marks2: sum += float(m)
 			var st := sum / float(marks2.size()); mark("Stitches", st)
-			word(st, "Neat stitches", "A little uneven", "Crooked stitches", Vector2(196, 50)); _advance()
+			word(st, "Neat stitches", "Slightly uneven", "Crooked stitches", Vector2(196, 50)); _advance()
 
 # ------------------------------------------------------------------ plate: hammer it over the form, rivet it, strap it
 const FORM_C := 196.0
@@ -633,7 +633,7 @@ func _begin_shape() -> void:
 	for f in [-0.93, -0.68, -0.42, 0.42, 0.68, 0.93]:
 		var x := FORM_C + float(f) * FORM_R; var gap := _form_y(x) - FORM_TOP
 		spots.append({"x": x, "gap": gap, "want": gap / (_form_g() / 0.9), "drop": 0.0, "done": false, "sc": 0.0})
-	say("Hammer each mark down until the plate meets the form.")
+	say("Hammer each mark down until the plate touches the form.")
 func _plate_y(x: float) -> float:
 	## The underside of the plate: flat across the top of the form at first, and down onto it wherever it has been struck.
 	var pts := [[FORM_C, 0.0]]
@@ -654,7 +654,7 @@ func _strike_shape(p: float) -> void:
 	if aim < 0: misses += 1; pop("Missed the mark", Vector2(hx, hy - 24), RED); return
 	var s: Dictionary = spots[aim]; var D := _form_g() / 0.9; s.drop = minf(p * D, float(s.gap)); s.done = true; s.sc = near(p, float(s.want), 0.06 * ease, 0.3)
 	if p * D > float(s.gap) + 3.0: marks2.append([float(s.x), _form_y(float(s.x))])                        # struck too hard: a dent on the form
-	word(float(s.sc), "On the form", "Not quite down" if p < float(s.want) else "A little hard", "Standing off" if p < float(s.want) else "Dented", Vector2(hx, hy - 28)); aim = -1
+	word(float(s.sc), "Perfect", "Not quite down" if p < float(s.want) else "Slightly too hard", "Not down yet" if p < float(s.want) else "Dented", Vector2(hx, hy - 28)); aim = -1
 	for k in spots:
 		if not k.done: return
 	var sum := 0.0
@@ -671,7 +671,7 @@ func _rivets() -> Array:
 func _begin_rivet() -> void:
 	spots = []
 	for r in _rivets(): spots.append({"p": Vector2(float(r[0]), float(r[1])), "big": int(r[2]), "want": 0.62 if int(r[2]) == 1 else 0.36, "done": false, "sc": 0.0, "pw": 0.0})
-	hx = 196; hy = 130; say("Peen each rivet: hold, let go. Small ones gently.")
+	hx = 196; hy = 130; say("Hammer each rivet: hold and let go. Be gentle on small ones.")
 func _aim_rivet(p: Vector2) -> void:
 	hx = p.x; hy = p.y; aim = -1; var best := 12.0
 	for i in spots.size():
@@ -680,7 +680,7 @@ func _strike_rivet(p: float) -> void:
 	if aim < 0: misses += 1; pop("Missed the rivet", Vector2(hx, hy - 30), RED); return
 	var s: Dictionary = spots[aim]; var dd := Vector2(hx, hy).distance_to(s.p)
 	s.sc = near(p, float(s.want), 0.07 * ease, 0.3) * (0.7 + 0.3 * near(dd, 0.0, 2.0 * ease, 8.0)); s.done = true; s.pw = p
-	word(float(s.sc), "Set tight", "A little loose" if p < float(s.want) else "A little flat", "Loose" if p < float(s.want) else "Split", s.p + Vector2(0, -30)); aim = -1
+	word(float(s.sc), "Tight", "Slightly loose" if p < float(s.want) else "Slightly flat", "Loose" if p < float(s.want) else "Split", s.p + Vector2(0, -30)); aim = -1
 	for k in spots:
 		if not k.done: return
 	var sum := 0.0
@@ -711,7 +711,7 @@ func _release_strap(_p: Vector2) -> void:
 	var s: Dictionary = spots[drag]; drag = -1
 	if float(s.pull) < 4.0: s.pull = 0.0; return
 	var want := 8.0 + 9.0 * float(s.want); var miss := float(s.pull) - want; s.sc = near(absf(miss), 0.0, 1.5 * ease, 6.0); s.done = true; Sfx.play("clack", 0.4)
-	word(float(s.sc), "Snug", "A little loose" if miss < 0.0 else "A little tight", "Loose" if miss < 0.0 else "Too tight", (s.b as Vector2) + Vector2(0, -20))
+	word(float(s.sc), "Tight", "Slightly loose" if miss < 0.0 else "Slightly tight", "Loose" if miss < 0.0 else "Too tight", (s.b as Vector2) + Vector2(0, -20))
 	for k in spots:
 		if not k.done: return
 	var sum := 0.0
@@ -732,8 +732,8 @@ func _moved_set(p: Vector2, _rel: Vector2) -> void:
 	elif ph == 1 and tracing and held:
 		if _trace(p, 1.5, 14.0):
 			tracing = false; var sc := _trace_score(); mark("Setting", (sc + float(vals[0])) / 2.0)
-			word(sc, "Set fast", "A little uneven", "Loose", CC + Vector2(0, -50)); ph = 2; _advance()
-		elif skip_t > 0.0: say("Too fast: the pusher slips. Small, steady movements.")
+			word(sc, "Set firmly", "Slightly uneven", "Loose", CC + Vector2(0, -50)); ph = 2; _advance()
+		elif skip_t > 0.0: say("Too fast. The tool is slipping. Use small, steady movements.")
 func _release_set(_p: Vector2) -> void:
 	if ph != 0 or drag < 0: return
 	drag = -1; var d := obj.distance_to(CC)
@@ -742,10 +742,10 @@ func _release_set(_p: Vector2) -> void:
 	if sc < 0.85: pop("A little off center" if sc >= 0.5 else "Off center", CC + Vector2(0, -40), GOLD if sc >= 0.5 else RED)
 	var pts := PackedVector2Array(); var r := _stone_r() + 2.0
 	for i in 61: var a := -PI / 2.0 + TAU * float(i) / 60.0; pts.append(CC + Vector2(cos(a), sin(a)) * r)
-	_path_set(pts, true); _phase("Push the rim down: once around the stone from the ring.")
+	_path_set(pts, true); _phase("Push the rim down all the way around the stone.")
 func _joint() -> Vector2: return CC + Vector2(0, -_rad() - 3.0)
 func _begin_solder() -> void:
-	val = 0.0; on_t = 0.0; hold_t = 0.0; obj = Vector2(300, 90); say("Hold the iron on the joint. Let go once the solder runs.")
+	val = 0.0; on_t = 0.0; hold_t = 0.0; obj = Vector2(300, 90); say("Hold the iron on the joint. Let go when the solder melts.")
 func _press_solder(_p: Vector2) -> void: drag = 0; Sfx.play("grab", 0.3)
 func _moved_solder(p: Vector2, _rel: Vector2) -> void:
 	if drag == 0 and held: obj = p
@@ -763,7 +763,7 @@ func _release_solder(_p: Vector2) -> void:
 	if val >= 0.45: _soldered()
 func _soldered() -> void:
 	drag = -1; var steady := on_t / maxf(0.001, hold_t); var sc := near(val, 0.9, 0.08 * ease, 0.3) * (0.7 + 0.3 * steady); mark("Solder", sc); vals = [val]
-	word(sc, "Clean joint", "A little thin" if val < 0.9 else "A little scorched", "Cold joint" if val < 0.9 else "Scorched", _joint() + Vector2(0, -24)); Sfx.play("seal", 0.4); _advance()
+	word(sc, "Clean joint", "Slightly thin" if val < 0.9 else "Slightly burned", "Weak joint" if val < 0.9 else "Scorched", _joint() + Vector2(0, -24)); Sfx.play("seal", 0.4); _advance()
 func _begin_polish() -> void:
 	cols = []; var r := _rad() - 2.0
 	for y in range(-int(r), int(r) + 1, 5):
@@ -775,7 +775,7 @@ func _moved_polish(p: Vector2, rel: Vector2) -> void:
 	if not tracing or not held: return
 	if pace > 420.0 * ease:
 		if skip_t <= 0.0 and p.distance_to(CC) < _rad(): gouge += 1.0; marks2.append([p - CC, rng.randf() * TAU]); Sfx.play("fumble", 0.2)      # only a slip on the piece scratches it
-		skip_t = 0.4; say("Too fast: that scratches it. Small, gentle circles."); return
+		skip_t = 0.4; say("Too fast. You are scratching it. Use small, gentle circles."); return
 	if skip_t <= 0.0: say("Hold and rub in small circles until it all shines.")
 	for c in cols:
 		if (CC + (c[0] as Vector2)).distance_to(p) < 12.0: c[1] = maxf(0.0, float(c[1]) - rel.length() / 16.0)
@@ -786,11 +786,11 @@ func _moved_polish(p: Vector2, rel: Vector2) -> void:
 	if val >= 0.97:
 		tracing = false
 		for c in cols: c[1] = 0.0
-		var sc := clampf(1.0 - 0.12 * gouge, 0.0, 1.0); mark("Polish", sc); word(sc, "Gleaming", "A few scratches", "Scratched", CC + Vector2(0, -52)); _advance()
+		var sc := clampf(1.0 - 0.12 * gouge, 0.0, 1.0); mark("Polish", sc); word(sc, "Shiny", "A few scratches", "Scratched", CC + Vector2(0, -52)); _advance()
 
 # ------------------------------------------------------------------ tools: the heads onto their hafts, and a wedge driven flush in each
 func _begin_wedge() -> void:
-	shape = "axe"; val = 0.0; vals = [0]; hx = HX; hy = 90; say("Drive the wedge flush in three blows or fewer.")
+	shape = "axe"; val = 0.0; vals = [0]; hx = HX; hy = 90; say("Drive the wedge in flat with three hits or fewer.")
 func _wedge_top() -> float: return 84.0 - 16.0 * (1.0 - val)
 func _aim_wedge(p: Vector2) -> void: hx = clampf(p.x, HX - 40.0, HX + 40.0); hy = _wedge_top(); aim = 0 if absf(hx - HX) < 9.0 else -1
 func _strike_wedge(p: float) -> void:
@@ -798,13 +798,13 @@ func _strike_wedge(p: float) -> void:
 	val += p * 0.55; vals[0] = int(vals[0]) + 1; Sfx.play("thud", 0.5)
 	var nm := "Axe wedge" if shape == "axe" else "Pick wedge"
 	if val > 1.0 + 0.1:
-		mark(nm, 0.15); val = 1.12; pop("Split the haft", Vector2(HX, 44), RED); Sfx.play("fumble", 0.5); _next_wedge(); return
+		mark(nm, 0.15); val = 1.12; pop("The handle split", Vector2(HX, 44), RED); Sfx.play("fumble", 0.5); _next_wedge(); return
 	if absf(val - 1.0) <= 0.04 * ease or int(vals[0]) >= 3:
-		var sc := clampf(near(val, 1.0, 0.04 * ease, 0.3) - 0.06 * misses, 0.0, 1.0); mark(nm, sc); word(sc, "Flush and tight", "Nearly flush", "Standing proud", Vector2(HX, 44)); _next_wedge(); return
-	pop("Further", Vector2(HX, 50), GOLD)
+		var sc := clampf(near(val, 1.0, 0.04 * ease, 0.3) - 0.06 * misses, 0.0, 1.0); mark(nm, sc); word(sc, "Flat and tight", "Almost flat", "Sticking out", Vector2(HX, 44)); _next_wedge(); return
+	pop("Keep going", Vector2(HX, 50), GOLD)
 func _next_wedge() -> void:
 	misses = 0
-	if shape == "axe": shape = "pick"; val = 0.0; vals = [0]; say("Now the pick. Drive its wedge flush in three blows."); return
+	if shape == "axe": shape = "pick"; val = 0.0; vals = [0]; say("Now the pick. Drive its wedge in flat with three hits."); return
 	_advance()
 
 # ------------------------------------------------------------------ drawing

@@ -28,8 +28,8 @@ func begin() -> void:
 	unit = 0.84 / float(total); var at_ := 0.0
 	var all: Array = opts.get("colours", [Color("d59a3e"), Color("efe4c8"), Color("b85a3a")])
 	for i in n: at_ += unit * float(need[i]); marks.append(at_); cols.append(all[i % all.size()]); steps.append("Pump the %s %d times" % [names[i], int(need[i])])
-	hint = "Pump the handle right down and back up, %d times." % int(need[0])
-	tool_note = "One full pump, one measure."
+	hint = "Pump the handle all the way down and back up, %d times." % int(need[0])
+	tool_note = "One full pump is one measure."
 
 const HL := 44.0                            # the handle's length: it swings on its pivot
 func knob() -> Vector2: return PIV + Vector2.RIGHT.rotated(lerpf(-0.8, 0.8, lever)) * HL

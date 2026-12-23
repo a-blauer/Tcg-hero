@@ -43,7 +43,7 @@ func _line(icon: String, name: String, big: bool) -> Array:
 	return [l, d]
 
 static func tip() -> String:
-	return "\n".join(["Shop: the shop's gold, in its till. Sales go here.", "Purse: the gold you carry, from what you pick up and win.", "Buying takes your purse first, then the shop's gold."])
+	return "\n".join(["Shop: the gold in your shop's till. Money from sales goes here.", "Purse: the gold you are carrying. Gold you find and win goes here.", "When you buy something, your purse is used first, then the shop's gold."])
 
 func refresh() -> void:
 	if G.state.is_empty(): return

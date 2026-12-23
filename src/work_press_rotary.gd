@@ -49,8 +49,8 @@ func begin() -> void:
 			going = true; gear = float(last_piece.gear); goal = (last_piece.goal as Array).duplicate(); roll = float(last_piece.roll); lever_a = _lever_to(); step = 2; hint = _riding()
 			hold_on(last_piece); grab = int(last_piece.grab); on_lever = bool(last_piece.on_lever); grab_dy = float(last_piece.grab_dy); moved_lever = bool(last_piece.moved_lever); return
 		for i in inks.size(): wants[i] = clampf(float(wants[i]) + rng.randf_range(-0.07, 0.07), 0.3, 0.9)
-		if all_ok(): step = 1; hint = "The keys are still right. Pull the lever to run the press."
-		else: hint = "The ink has drifted. Nudge the keys back into the green."
+		if all_ok(): step = 1; hint = "The inks are still set right. Pull the lever to run the press."
+		else: hint = "The ink has drifted. Move the keys back into the green."
 func leave(c: Dictionary) -> void: c["keys"] = keys.duplicate(); c["wants"] = wants.duplicate(); c["going"] = going; c["gear"] = gear; c["goal"] = goal.duplicate(); c["roll"] = roll; c["mouse"] = mouse; c["held"] = held; c["grab"] = grab; c["on_lever"] = on_lever; c["grab_dy"] = grab_dy; c["moved_lever"] = moved_lever
 
 func count() -> int: return maxi(1, cards.size())
@@ -64,7 +64,7 @@ func all_ok() -> bool:
 func _lever_to() -> float: return 0.3 + 0.7 * gear if going else 0.0
 func knob() -> Vector2: return LEVER + Vector2(0, -20.0 + lever_a * 46.0)
 func pace() -> float: return lerpf(SLOW, FAST, gear)
-func _riding() -> String: return "Nudge any ink that leaves the green. Lever down: faster." if all_ok() else "An ink has left the green. Nudge its key back."
+func _riding() -> String: return "Fix any ink that leaves the green. Lever down is faster." if all_ok() else "An ink has left the green. Move its key back."
 func strength() -> float:
 	## How the proof looks: under 1 it is pale, over 1 it is heavy.
 	var s := 0.0

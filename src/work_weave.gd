@@ -50,7 +50,7 @@ const WAIT := 1.5               # how long a loose end lasts before it leaves a 
 func begin() -> void:
 	view = "top"; steps = []; dyes = DYES.get(String(opts.get("cloth", "cloth")), DYES.cloth)
 	if tier >= 3:
-		ROWS = 12; rh = 7.0; steps = ["Tie every thread that breaks"]; hint = "Click each thread that breaks, before it leaves a run in the cloth."
+		ROWS = 12; rh = 7.0; steps = ["Tie every thread that breaks"]; hint = "Click each thread that breaks before it leaves a gap in the cloth."
 		tool_note = "It weaves by itself: %d batches of cloth at a time." % batch; ya = LOOM.position.y + 48.0; yb = ya; half = 9.0; return
 	for i in ROWS: steps.append("Weave row %d" % (i + 1))
 	half = 7.0 * ease; tool_note = "The cord throws the shuttle: %d batches of cloth at a time." % batch if tier == 2 else ""
@@ -71,7 +71,7 @@ func _new_row() -> void:
 	phase = 0; carrying = false; trail.clear(); off = 0.0; seen = 0.0; beat = 0.0; on_beat = false; fly = -1.0; tug = 0.0
 	var mid := LOOM.position.y + 56.0
 	if tier == 2: ya = mid - 6.0; yb = ya; want = rng.randf_range(0.5, 0.8); hint = "Pull the cord down and let go in the green."
-	else: ya = mid + rng.randf_range(-16.0, 16.0); yb = mid + rng.randf_range(-16.0, 16.0); hint = "Drag the shuttle across through the open lane."
+	else: ya = mid + rng.randf_range(-16.0, 16.0); yb = mid + rng.randf_range(-16.0, 16.0); hint = "Drag the shuttle across through the open gap."
 	sh = _box(_from_left())
 
 func press(p: Vector2) -> void:
@@ -94,7 +94,7 @@ func release(_p: Vector2) -> void:
 		if beat < 0.3: beat = 0.0; return
 		var line_at := (_fell() - _beat_top()) / (_beat_end() - _beat_top())                             # the gold line: the beater's edge on the cloth's edge
 		var bs := near(beat, line_at, 0.02 * ease, 0.1); var sc := (pass_sc + bs) / 2.0
-		mark("Row %d" % (row + 1), sc); word(bs, "Packed tight", "A little loose" if beat < line_at else "A little hard", "Left a gap" if beat < line_at else "Crushed", Vector2(LOOM.get_center().x, _fell() - 12.0))
+		mark("Row %d" % (row + 1), sc); word(bs, "Packed tight", "Slightly loose" if beat < line_at else "Slightly too hard", "Left a gap" if beat < line_at else "Crushed", Vector2(LOOM.get_center().x, _fell() - 12.0))
 		cloth.append(sc); row += 1; bump = 1.0; thump(2.0); dust(Vector2(LOOM.get_center().x, _fell()), 6, 100.0, "cloth_white"); Sfx.play("thud", 0.35)
 		if row >= ROWS: hint = "Woven."; wrap_up(1.0)
 		else: next_step(""); _new_row(); stepped.emit()
@@ -107,7 +107,7 @@ func moved(p: Vector2, _rel: Vector2) -> void:
 		var moved_x := absf(nx - sh.x); sh = Vector2(nx, p.y)
 		if sh.x > LOOM.position.x and sh.x < LOOM.end.x and moved_x > 0.0:
 			var out := maxf(0.0, absf(sh.y - _lane_y(sh.x)) - half); seen += moved_x; off += minf(out, 14.0) * moved_x
-			if out > 0.0 and snag_t <= 0.0: snag_t = 0.35; Sfx.play("fumble", 0.25); say("That caught a thread. Keep inside the lane.")
+			if out > 0.0 and snag_t <= 0.0: snag_t = 0.35; Sfx.play("fumble", 0.25); say("You caught a thread. Stay inside the gap.")
 			trail.append(sh)
 		var done: bool = (sh.x >= LOOM.end.x + 6.0) if _from_left() else (sh.x <= LOOM.position.x - 6.0)
 		if done: carrying = false; _across(clampf(1.0 - (off / maxf(1.0, seen)) / 5.0, 0.0, 1.0), "Clean pass", "Caught a thread", "Tangled")
@@ -127,7 +127,7 @@ func _turn(dt: float) -> void:
 	for k in knots: k[1] += dt
 	if broken >= 0:
 		broken_t += dt
-		if broken_t >= WAIT * ease: flaws.append([broken, cloth.size()]); mark("Thread %d" % (scores.size() + 1), 0.0); word(0.0, "", "", "Left a run in the cloth", Vector2(thread_x(broken), _fell() - 8.0)); broken = -1; next_t = 0.4
+		if broken_t >= WAIT * ease: flaws.append([broken, cloth.size()]); mark("Thread %d" % (scores.size() + 1), 0.0); word(0.0, "", "", "Left a gap in the cloth", Vector2(thread_x(broken), _fell() - 8.0)); broken = -1; next_t = 0.4
 	elif snaps < BREAKS:
 		next_t -= dt
 		if next_t <= 0.0: broken = rng.randi_range(4, N - 5); broken_t = 0.0; snaps += 1; Sfx.play("snip", 0.5)
@@ -143,7 +143,7 @@ func tick(dt: float) -> void:
 		if trail.is_empty() or (trail[-1] as Vector2).distance_to(sh) > 6.0: trail.append(Vector2(clampf(sh.x, LOOM.position.x, LOOM.end.x), sh.y))
 		if fly >= 1.0:
 			var q := pass_sc; fly = -1.0; tug = 0.0; thump(1.0 if q > 0.8 else 2.5); Sfx.play("clack", 0.4)
-			_across(q, "Right across", "Not quite", "Stopped short" if reach < 1.0 else "Bounced")
+			_across(q, "All the way across", "Not quite", "Stopped too soon" if reach < 1.0 else "Bounced")
 			if reach < 1.0: sh = b
 
 # ------------------------------------------------------------------ how it looks

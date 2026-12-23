@@ -26,8 +26,8 @@ func refresh() -> void:
 		var doing := UIKit.label(G.task_words(h), "Caption"); doing.clip_text = true; doing.tooltip_text = G.task_words(h); doing.mouse_filter = Control.MOUSE_FILTER_STOP; v.add_child(doing)
 		var why := ""
 		if here: why = "Already working here."
-		elif post == "line" and G.line_room() <= 0: why = "Card Production has a person at every machine."
-		var bt := UIKit.button("Here now" if here else "Send here", func(): _send(h), "Small"); bt.disabled = why != ""; bt.tooltip_text = why if why != "" else "Send %s to work here for now." % String(h.name)
+		elif post == "line" and G.line_room() <= 0: why = "Every Card Production machine already has someone working it."
+		var bt := UIKit.button("Working here now" if here else "Send here", func(): _send(h), "Small"); bt.disabled = why != ""; bt.tooltip_text = why if why != "" else "Send %s to work here for now." % String(h.name)
 		bt.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(bt)
 	body.add_child(UIKit.fill(list, 160))
 	var foot := UIKit.hbox(6); body.add_child(foot); foot.add_child(UIKit.spacer())

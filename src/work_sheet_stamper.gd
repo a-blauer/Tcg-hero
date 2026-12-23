@@ -31,8 +31,8 @@ var sheets := 0.0               # the sheets coming off at the end
 var lever_a := 0.0
 
 func begin() -> void:
-	view = "side"; steps = ["Open the sluice to start the wheel", "Move each batch along when it is in the green"]; hint = "Pull the sluice lever to start the water wheel."
-	loads = clampi(ceili(batch / 2.0), 1, 3); tool_note = "Beats rags for %d batches at a time." % batch if batch > 1 else "Water does the beating."
+	view = "side"; steps = ["Open the gate to start the water wheel", "Move each batch along when it is in the green"]; hint = "Pull the gate lever to start the water wheel."
+	loads = clampi(ceili(batch / 2.0), 1, 3); tool_note = "Beats rags for %d batches at a time." % batch if batch > 1 else "Water power does the beating."
 	band = 0.11 * ease
 	for i in 3: wants[i] = rng.randf_range(0.55, 0.75)
 	slots[0] = {"v": 0.0, "seed": rng.randi() % 50}; queued = loads - 1
@@ -65,7 +65,7 @@ func _move(i: int) -> void:
 	if v < 0.12: pop("Not beaten yet", at, GOLD); return
 	if i < 2 and (not (slots[i + 1] as Dictionary).is_empty() or _coming(i + 1)): pop("The next trough is full", at, GOLD); Sfx.play("fumble", 0.4); return
 	var q := near(v, float(wants[i]), band, band * 3.0); sums[i] = float(sums[i]) + q
-	word(q, "Just right", "Close enough", "Beaten too long" if v > float(wants[i]) else "Still lumpy", at)
+	word(q, "Just right", "Close enough", "Beaten for too long" if v > float(wants[i]) else "Still lumpy", at)
 	fly.append({"from": i, "to": i + 1, "t": 0.0, "v": v, "seed": int(slots[i].seed)}); slots[i] = {}; load_t = 0.0
 
 func tick(dt: float) -> void:

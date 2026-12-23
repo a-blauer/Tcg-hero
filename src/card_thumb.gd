@@ -23,11 +23,11 @@ func setup(i: Dictionary, k: String, mark := "") -> CardThumb:
 		if Ring.rules_text(st) != "": tip += "\n" + Ring.rules_text(st)      # 0.91.0: its keywords and ability, and what each keyword means
 		for g in Ring.glossary(st.kw): tip += "\n  " + String(g)
 		for m in i.mods: tip += "\n" + CardView.trait_text(m)
-		if String(i.get("promo", "")) != "": tip += "\nPromo: found in %s. There is no other." % String(DB.biome_info(String(i.promo)).name)
-		if i.has("trophy"): tip += "\nWon at the Regional Championship on day %d. There is no other." % int(i.trophy)
+		if String(i.get("promo", "")) != "": tip += "\nPromo: found in %s. It is the only one." % String(DB.biome_info(String(i.promo)).name)
+		if i.has("trophy"): tip += "\nWon at the Regional Championship on day %d. It is the only one." % int(i.trophy)
 		if i.get("reprint", false): tip += ("\nReprint: sells for %d%% of a first print" % int(G.REPRINT_WORTH * 100.0)) if float(i.get("bonus", 1.0)) < 0.7 else "\nReprint"
 		if k == "card" and i.has("q"): tip += "\n%s work" % String(DB.QUALITY[clampi(int(i.q), 1, 5)]) + ("\n" + CardMake.words(i) if CardMake.made(i) else "")
-		if k == "card": tip += ("\n" + String(DB.FINISH[i.finish][0]) if String(i.get("finish", "")) != "" else "") + ("\nGraded %d" % int(i.slab) if int(i.get("slab", 0)) > 0 else "") + ("\nWorn. Restore it for full value" if i.get("worn", false) else "") + ("\nAged %d nights: +%d%%" % [int(i.laid), int(G.vintage(i) * 100.0)] if int(i.get("laid", 0)) > 0 else "") + ("\n%s magic paper: +%d%%" % [String(DB.RARITY[int(i.magic)]), int(G.magic_of(i) * 100.0)] if int(i.get("magic", 0)) > 0 else "") + "\nWorth %s gold" % Coin.s(G.card_value(i)) + "\nMarket today: %s gold (%s)" % [Coin.s(G.market_price(i)), String(G.demand_word(G.mkey(i))[0]).to_lower()]
+		if k == "card": tip += ("\n" + String(DB.FINISH[i.finish][0]) if String(i.get("finish", "")) != "" else "") + ("\nGraded %d" % int(i.slab) if int(i.get("slab", 0)) > 0 else "") + ("\nWorn. Restore it to get its full value." if i.get("worn", false) else "") + ("\nAged %d nights: +%d%%" % [int(i.laid), int(G.vintage(i) * 100.0)] if int(i.get("laid", 0)) > 0 else "") + ("\n%s magic paper: +%d%%" % [String(DB.RARITY[int(i.magic)]), int(G.magic_of(i) * 100.0)] if int(i.get("magic", 0)) > 0 else "") + "\nWorth %s gold" % Coin.s(G.card_value(i)) + "\nMarket today: %s gold (%s)" % [Coin.s(G.market_price(i)), String(G.demand_word(G.mkey(i))[0]).to_lower()]
 		else: tip += "  Lv %d\nWorth %s gold as a card" % [i.lvl, Coin.s(G.value_of(i, "pedigree" if int(i.get("gen", 0)) > 0 else "living"))]
 		tooltip_text = tip
 	HoloFx.clear(self)

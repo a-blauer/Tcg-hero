@@ -49,7 +49,7 @@ func refresh() -> void:
 	var ch := Control.new(); ch.custom_minimum_size = Vector2(350, 280); ch.draw.connect(_paint_chart.bind(ch)); left.add_child(ch)
 	for nm in stops(): ch.add_child(_cell(nm))
 	if night():                                                       # in the open sea between home and the Sealed Isle, where the chart has nothing
-		var nl := UIKit.label("The dock is shut for the night. %s" % ("Flights leave again at %s." % G.clock_text(DB.DAY_START) if here == "home" else "The only flight is the one home." + (" After midnight it costs %s gold." % Coin.s(int(DB.LATE_FARE)))), "Warn", true); nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; nl.vertical_alignment = VERTICAL_ALIGNMENT_TOP; nl.custom_minimum_size.x = 80; ch.add_child(nl); nl.set_anchors_preset(Control.PRESET_TOP_LEFT); nl.position = Vector2(1, STEP.y + 14.0); nl.size = Vector2(80, 130)
+		var nl := UIKit.label("The dock is shut for the night. %s" % ("Flights leave again at %s." % G.clock_text(DB.DAY_START) if here == "home" else "You can still fly home." + (" After midnight it costs %s gold." % Coin.s(int(DB.LATE_FARE)))), "Warn", true); nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; nl.vertical_alignment = VERTICAL_ALIGNMENT_TOP; nl.custom_minimum_size.x = 80; ch.add_child(nl); nl.set_anchors_preset(Control.PRESET_TOP_LEFT); nl.position = Vector2(1, STEP.y + 14.0); nl.size = Vector2(80, 130)
 	_ticket(right)
 
 func _paint_chart(ch: Control) -> void:
@@ -97,9 +97,9 @@ func _ticket(right: VBoxContainer) -> void:
 	if DB.BIOMES.has(sel):
 		var lv := UIKit.label("Level %d" % G.rec_level(G.level_of(sel)), {"Green": "LightGood", "Gold": "LightWarn", "Red": "LightBad"}[_danger_kind(sel)]); lv.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; lv.anchor_right = 1.0; lv.offset_left = 100; lv.offset_right = -7; lv.offset_top = 56; lv.offset_bottom = 74; pic.add_child(lv)
 	var why := ""
-	if sel == "home": why = "Home. %s is on the square." % G.state.town_name
-	elif sel == "vault": why = "A door with four slots, one per region relic. You have %d of 4." % G.gate_relics()
-	else: why = String(DB.BIOME[sel].blurb) + (" Much too strong for you yet." if int(G.state.player.level) < G.rec_level(G.level_of(sel)) - 3 else "")
+	if sel == "home": why = "Your home town. %s is on the square." % G.state.town_name
+	elif sel == "vault": why = "A sealed door with four slots, one for each region relic. You have %d of 4." % G.gate_relics()
+	else: why = String(DB.BIOME[sel].blurb) + (" The enemies there are much too strong for you right now." if int(G.state.player.level) < G.rec_level(G.level_of(sel)) - 3 else "")
 	var wl := UIKit.label(why, "Soft", true); wl.custom_minimum_size.x = 214; right.add_child(wl)
 	if DB.BIOMES.has(sel): right.add_child(_zone_map())
 	else: right.add_child(UIKit.spacer(0, 2))
@@ -117,7 +117,7 @@ func _ticket(right: VBoxContainer) -> void:
 		if G.funds() < Coin.q(pay): Sfx.play("error"); return
 		G.spend(pay); var dest := sel; var ds := sel_si; var hh = hud; hh.close_window(false); hh.fly_to(dest, ds), "Primary")
 	b.disabled = G.funds() < Coin.q(f) and sel != "home"; b.custom_minimum_size.x = 104; row.add_child(b)
-	if sel == "home" and G.late_fare() > 0: right.add_child(UIKit.label("After midnight: %s gold night fare." % Coin.s(int(DB.LATE_FARE)), "Warn", true))
+	if sel == "home" and G.late_fare() > 0: right.add_child(UIKit.label("After midnight, flights cost %s gold." % Coin.s(int(DB.LATE_FARE)), "Warn", true))
 
 func _zone_map() -> Control:
 	## The zone from above, and its three landings: click one you have found to come down there.
@@ -132,13 +132,13 @@ func _zone_map() -> Control:
 	for si in hud.world.zone_stations(sel):
 		var ok := G.station_found(sel, si); var at: Vector2 = (Vector2(hud.world.dock_tile(sel, si)) / 8.0 - src.position) * k + Vector2(1, 1)
 		if ok or lock == false:
-			var pin := Button.new(); pin.flat = true; pin.focus_mode = Control.FOCUS_NONE; pin.size = Vector2(18, 18); pin.position = at - Vector2(9, 9); pin.disabled = not ok; pin.tooltip_text = World.station_name(sel, si) if ok else "Not found yet. Walk up to it once and the blimp flies there."
+			var pin := Button.new(); pin.flat = true; pin.focus_mode = Control.FOCUS_NONE; pin.size = Vector2(18, 18); pin.position = at - Vector2(9, 9); pin.disabled = not ok; pin.tooltip_text = World.station_name(sel, si) if ok else "Not found yet. Walk up to it once to unlock flights there."
 			for st in ["normal", "hover", "pressed", "focus", "disabled"]: pin.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 			pin.pressed.connect(func(): sel_si = si; Sfx.play("ui_click", 0.6); rebuild()); m.add_child(pin)
 			pin.draw.connect(func():
 				var on: bool = ok and si == sel_si; var c := Color("ffd04a") if on else (Color("fbf1df") if ok else Color("8c8798")); var q := 5.0 if on else 4.0
 				pin.draw_circle(Vector2(9, 9), q + 1.5, UIKit.NIGHT); pin.draw_circle(Vector2(9, 9), q, c); pin.draw_string(DB.fonts["Jersey10-Regular"], Vector2(0, 13), str(si + 1) if ok else "?", HORIZONTAL_ALIGNMENT_CENTER, 18, 11, UIKit.NIGHT))
 		var sb := UIKit.button(("%d  %s" % [si + 1, String(World.STATION_WORDS[si])]) if ok else "?", func(): sel_si = si; rebuild(), "Pill"); sb.toggle_mode = true; sb.set_pressed_no_signal(ok and si == sel_si); sb.disabled = not ok; sb.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		sb.tooltip_text = World.station_name(nm, si) if ok else "Not found yet. Walk up to it once and the blimp flies there."; names.add_child(sb)
+		sb.tooltip_text = World.station_name(nm, si) if ok else "Not found yet. Walk up to it once to unlock flights there."; names.add_child(sb)
 	names.add_child(UIKit.label("Goals %d of %d" % [G.route_done(sel), G.route_steps(sel).size()], "Caption")); var pr := G.set_progress(sel); names.add_child(UIKit.label("Cards %d of %d" % [int(pr[0]), int(pr[1])], "Caption"))
 	return row

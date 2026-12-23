@@ -30,7 +30,7 @@ var hit := 0.0
 
 func begin() -> void:
 	cards = (opts.get("cards", []) as Array).duplicate(); view = "side"; steps = ["Pull the belt lever to start the press", "Feed a card each time the press opens"]; hint = "Pull the belt lever to start the press."
-	tool_note = "Inks and prints by itself, %d cards a run." % maxi(1, cards.size()); tol = 0.1 * ease
+	tool_note = "Inks and prints by itself, %d cards per run." % maxi(1, cards.size()); tol = 0.1 * ease
 	if last_piece.get("on", false):                               # 0.95.0: the belt was never thrown off: the press is still turning for the next run
 		on = true; lever_a = 1.0; spin = float(last_piece.get("spin", 1.0)); ph = float(last_piece.get("ph", 0.0)); step = 1; hint = "Click to feed a card each time the press opens."
 func leave(c: Dictionary) -> void: c["on"] = on; c["spin"] = spin; c["ph"] = ph
@@ -70,11 +70,11 @@ func tick(dt: float) -> void:
 		hit = 1.0; Sfx.play("press", 0.5); thump(2.0)
 		if card_on >= 0: dust(Vector2(155, 226), 4, 80.0)
 		if card_on >= 0: printed = true
-		elif fed > 0 and fed < count(): empties += 1; pop("An empty turn", SHUT.get_center() + Vector2(0, -40), GOLD)
+		elif fed > 0 and fed < count(): empties += 1; pop("You missed one", SHUT.get_center() + Vector2(0, -40), GOLD)
 	if was < 0.15 and ph >= 0.15 and printed and card_on >= 0:                # open again: the printed card comes off and goes on the pile
 		fly.append({"k": card_on, "t": 0.0, "a": OPEN.get_center(), "b": PILE + Vector2(22, 14), "face": true}); card_on = -1; printed = false
 	if done >= count() and ending < 0.0 and fly.is_empty():
-		mark("Feeding", sum / float(count())); mark("Kept pace", float(count()) / float(count() + empties)); step = steps.size(); hint = "Done. %d card%s printed." % [count(), "" if count() == 1 else "s"]; stepped.emit(); wrap_up(0.9)
+		mark("Feeding", sum / float(count())); mark("You kept up", float(count()) / float(count() + empties)); step = steps.size(); hint = "Done. %d card%s printed." % [count(), "" if count() == 1 else "s"]; stepped.emit(); wrap_up(0.9)
 
 func _card(c: Vector2, k: int, face: bool, w := 31.0, h := 52.0) -> void:
 	## 0.92.0: a card as it really is (0.95.0: the real card, 31 x 52): blank before it is printed, the finished card after. Foreshortened (h under 52) it is seen

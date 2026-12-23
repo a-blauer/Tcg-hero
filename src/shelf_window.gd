@@ -35,7 +35,7 @@ class Tile extends Button:
 
 func cover() -> String: return "brown"
 func _init(h) -> void:
-	hud = h; frame("Shop stock", 604, 332); sub_label.text = "what your stations and staff work from"
+	hud = h; frame("Shop stock", 604, 332); sub_label.text = "what your stations and staff use"
 	if G.purse() > 0: sel = "gold"
 	else:
 		for id in DB.ITEM_ORDER:                                  # something you carry to put away, else the first thing in stock
@@ -70,9 +70,9 @@ func _tile(into: GridContainer, id: String, n: String, stock_side: bool, tint :=
 
 func _store(id: String, k: int) -> void:
 	match id:
-		"gold": _do(G.deposit_gold(k * 10 if k > 0 else -1), "You carry no gold.")
-		"essence": _do(G.deposit_essence(), "The stock holds no more essence (%d). Imbue some at the Imbuing Altar." % int(DB.ESSENCE_STOCK))
-		_: _do(G.deposit(id, k), "The stock holds no more %s (%d)." % [_name_of(id).to_lower(), G.item_cap()])
+		"gold": _do(G.deposit_gold(k * 10 if k > 0 else -1), "You are not carrying any gold.")
+		"essence": _do(G.deposit_essence(), "The stock cannot hold any more essence (%d). Imbue some at the Imbuing Altar." % int(DB.ESSENCE_STOCK))
+		_: _do(G.deposit(id, k), "The stock cannot hold any more %s (%d)." % [_name_of(id).to_lower(), G.item_cap()])
 
 func _take(id: String, k: int) -> void:
 	match id:
@@ -90,7 +90,7 @@ func refresh() -> void:
 		var res := G.put_away(); var gold := G.deposit_gold(); var n: int = int(res.essence) + gold
 		for k in res.items: n += int(res.items[k])
 		_do(n, "Your bag is empty."), "GoldButton")
-	all_b.disabled = not any_bag; all_b.tooltip_text = "Put everything you carry, and your gold, into the shop's stock."; pills.add_child(all_b)
+	all_b.disabled = not any_bag; all_b.tooltip_text = "Put everything you are carrying, including your gold, into the shop's stock."; pills.add_child(all_b)
 	var cols := columns([236, 0]); var left: VBoxContainer = cols[0]; var right: VBoxContainer = cols[1]
 	# ---- your bag
 	left.add_child(UIKit.section("Your bag", UIKit.label("%d of %d slots" % [G.slots_used(), G.bag_slots()], "Soft")))
@@ -99,7 +99,7 @@ func refresh() -> void:
 	if group == "" and not packs.is_empty(): _tile(mine, "essence", str(packs.size()), false, DB.ESSENCE_COL[int(G.bag_stacks()[0].g)])
 	for id in DB.ITEM_ORDER:
 		if G.carried(id) > 0 and (group == "" or group_of(id) == group): _tile(mine, id, str(G.carried(id)), false)
-	if mine.get_child_count() == 0: left.add_child(UIKit.note("Your bag is empty." if not any_bag else "Nothing of this kind.", "Soft"))
+	if mine.get_child_count() == 0: left.add_child(UIKit.note("Your bag is empty." if not any_bag else "You have nothing of this kind.", "Soft"))
 	left.add_child(UIKit.fill(mine, 60))
 	# ---- the stock
 	var n_ess: int = (G.state.get("packs", []) as Array).size()
@@ -110,7 +110,7 @@ func refresh() -> void:
 	var shown := 0
 	for id in DB.ITEM_ORDER:
 		if G.count(id) > 0 and (group == "" or group_of(id) == group): _tile(theirs, id, str(G.count(id)), true, Color.WHITE, G.count(id) >= G.item_cap()); shown += 1
-	if shown == 0 and group != "": right.add_child(UIKit.note("Nothing of this kind in stock.", "Soft"))
+	if shown == 0 and group != "": right.add_child(UIKit.note("There is nothing of this kind in stock.", "Soft"))
 	right.add_child(UIKit.fill(theirs, 60))
 	_action_bar()
 
@@ -118,7 +118,7 @@ func _action_bar() -> void:
 	## The bar along the bottom: the item picked, how many on each side, and the buttons that move it.
 	var f := footer()
 	if sel == "" or (sel != "gold" and sel != "essence" and not DB.ITEMS.has(sel)):
-		f.add_child(UIKit.label("Pick an item to store or take it. Double-click moves it at once.", "Soft"))
+		f.add_child(UIKit.label("Pick an item to store it or take it. Double-click to move it right away.", "Soft"))
 		f.add_child(UIKit.spacer()); f.add_child(UIKit.button("Done", func(): hud.close_window(), "Primary")); return
 	var ic := UIKit.icon_rect(sel); f.add_child(ic)
 	if sel == "essence": ic.modulate = DB.ESSENCE_COL[int(G.bag_stacks()[0].g)] if not G.bag().packs.is_empty() else (DB.ESSENCE_COL[int(G.essence_stacks()[0].g)] if not (G.state.get("packs", []) as Array).is_empty() else Color.WHITE)
@@ -135,7 +135,7 @@ func _action_bar() -> void:
 	var steps: Array = [10, 100, -1] if sel == "gold" else ([-1] if sel == "essence" else [1, 10, -1])
 	for k in steps:
 		var sb := UIKit.button("Store all" if k < 0 else "Store %d" % k, func(): _store(sel, k), "Small")
-		sb.disabled = have <= 0 or (k > 0 and (have < k * 10 if sel == "gold" else have < k)); sb.tooltip_text = "Gold in the shop is safe. Gold you carry is at risk when you are knocked out." if sel == "gold" else "Into the shop's stock."; f.add_child(sb)
+		sb.disabled = have <= 0 or (k > 0 and (have < k * 10 if sel == "gold" else have < k)); sb.tooltip_text = "Gold in the shop is safe. You can lose the gold you are carrying if you are knocked out." if sel == "gold" else "Into the shop's stock."; f.add_child(sb)
 	if sel != "essence":
 		f.add_child(UIKit.spacer(6))
 		for k in ([10, 100] if sel == "gold" else [1, 10]):

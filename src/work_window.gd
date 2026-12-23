@@ -113,9 +113,7 @@ func _plain(r: Control) -> MarginContainer:
 func on_track() -> int:
 	## The grade the piece in hand is heading for, from the steps marked so far: -1 before any is.
 	if game == null or not is_instance_valid(game) or game.scores.is_empty(): return -1
-	var sum := 0.0
-	for sc in game.scores: sum += float(sc[1])
-	return grade_of(sum / float(game.scores.size()))
+	return grade_of(game.sum_up())
 
 func _side() -> void:
 	if side == null or not is_instance_valid(side): return
@@ -133,10 +131,10 @@ func _side() -> void:
 	if runs > 0: _so_far()
 	side.add_child(UIKit.spacer(0, 1))
 	if out:
-		side.add_child(UIKit.note("You are out of materials for this." if not job.has("can") else "Nothing left to work on here.", "LightWarn"))
+		side.add_child(UIKit.note("You are out of materials for this." if not job.has("can") else "There is nothing left to work on here.", "LightWarn"))
 		side.add_child(UIKit.button("Done", func(): hud.close_window(), "Primary"))
 	else:
-		var sb := UIKit.button("Stop here", stop, "Primary" if runs > 0 else "Ghost"); sb.tooltip_text = "The work goes on, piece after piece, until you stop it or the stock runs out. A piece you stop halfway uses nothing."; side.add_child(sb)
+		var sb := UIKit.button("Stop here", stop, "Primary" if runs > 0 else "Ghost"); sb.tooltip_text = "You keep working, one piece after another, until you stop or run out of materials. If you stop halfway through a piece, it uses nothing."; side.add_child(sb)
 	_fit_ticket()
 
 func _yields() -> void:
@@ -146,7 +144,7 @@ func _yields() -> void:
 	if not uses.is_empty(): side.add_child(_pips("Uses", uses, true))
 	var ts := Jobs.tiers(job)
 	if ts.is_empty():
-		side.add_child(UIKit.note(String(job.get("note", "Good work makes double from the same materials. Great work makes triple.")), "CaptionLight")); return
+		side.add_child(UIKit.note(String(job.get("note", "Good work makes twice as much from the same materials. Great work makes three times as much.")), "CaptionLight")); return
 	side.add_child(UIKit.label("What you get", "Dim"))
 	var lit := on_track()
 	for k in 3:
@@ -185,7 +183,7 @@ func _so_far() -> void:
 		for rung in DB.STREAK:
 			if to == "" and streak < int(rung[0]): to = "%d: +%d%%" % [int(rung[0]), int(round(float(rung[1]) * 100.0))]
 		sr.add_child(UIKit.label("+%d%%" % int(round(share(streak) * 100.0)) if share(streak) > 0.0 else to, "LightGood" if share(streak) > 0.0 else "Dim"))
-		sr.tooltip_text = "Great pieces in a row give extra on top: 10% at 3, 20% at 6 and 30% at 10. A perfect piece (98% or better) counts as two and teaches you twice as much."; sr.mouse_filter = Control.MOUSE_FILTER_STOP; side.add_child(sr)
+		sr.tooltip_text = "Great pieces in a row give a bonus: 10% at 3, 20% at 6 and 30% at 10. A perfect piece (98% or better) counts as two and gives you twice as much experience."; sr.mouse_filter = Control.MOUSE_FILTER_STOP; side.add_child(sr)
 	if out and grade < 2: side.add_child(UIKit.note("Great work needs a score of %d%% or more." % int(FINE * 100) if grade == 1 else "Good work needs a score of %d%% or more." % int(GOOD * 100), "CaptionLight"))
 
 func _pips(word: String, items: Dictionary, need: bool) -> HBoxContainer:

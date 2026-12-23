@@ -22,7 +22,7 @@ var ragged := false
 
 func begin() -> void:
 	stuff = String(opts.get("stuff", "cards")); view = "top"; batch = maxi(2, batch)
-	steps = ["Push the stack into the corner", "Pull the lever all the way down", "Push up to the gauge and cut again"]; hint = "Drag the stack up and to the right until every sheet stops."
+	steps = ["Push the stack into the corner", "Pull the lever all the way down", "Push it up to the guide and cut again"]; hint = "Drag the stack up and to the right until every sheet stops."
 	var n := sheets_for(3); tool_note = "Cuts the whole stack in one pull."
 	for i in n: sheets.append({"x": 12.0 - rng.randf_range(0.0, 9.0) + i * 2.0, "y": FY + 34.0 + rng.randf_range(0.0, 10.0), "n": 3, "k0": i * 3})
 
@@ -64,7 +64,7 @@ func tick(dt: float) -> void:
 	else: pull = maxf(0.0, pull - 2.5 * dt)
 	if armed and was > 0.3 and was < 0.97 and _under():                   # the blade is in the stack: it has to keep going
 		stall = stall + dt if pull <= was + 0.0005 else 0.0
-		if stall > 0.3 and not ragged: ragged = true; pop("The blade stopped. The edge is ragged.", Vector2(BX, 96), RED); Sfx.play("fumble", 0.5)
+		if stall > 0.3 and not ragged: ragged = true; pop("The blade stopped. The edge is rough.", Vector2(BX, 96), RED); Sfx.play("fumble", 0.5)
 	else: stall = 0.0
 	if pull < 0.15: armed = true
 	if pull >= 0.98 and armed: armed = false; thump(3.0); _chop()
@@ -74,18 +74,18 @@ func _under() -> bool:
 		if float(s.x) + int(s.n) * PW > BX + 4.0: return true
 	return false
 func _chop() -> void:
-	if not _under(): pop("Nothing under the blade", Vector2(BX, 120), GOLD); Sfx.play("fumble", 0.4); return
+	if not _under(): pop("There is nothing under the blade", Vector2(BX, 120), GOLD); Sfx.play("fumble", 0.4); return
 	var sum := 0.0
 	for s in sheets:
 		var g := gap(s); sum += minf(near(g.x, 0.0, 0.6, 9.0), near(g.y, 0.0, 0.6, 9.0))
 		if float(s.x) + int(s.n) * PW > BX + 4.0: s.n = int(s.n) - 1; off.append({"k": int(s.k0) + int(s.n), "x": float(s.x) + int(s.n) * PW, "y": float(s.y), "t": 0.0})
 	var q := sum / float(sheets.size()) * (0.45 if ragged else 1.0); var rag := ragged; ragged = false; stall = 0.0; cuts += 1; mark("First cut" if cuts == 1 else "Second cut", q); Sfx.play("snip", 0.8); offcuts(Vector2(BX, FY + 40.0), 8)
-	word(q, "A clean, straight cut", "A ragged edge" if rag else "A little crooked", "A ragged edge" if rag else "Cut crooked", Vector2(BX, FY + 6.0))
+	word(q, "A clean, straight cut", "A rough edge" if rag else "Slightly crooked", "A rough edge" if rag else "Cut crooked", Vector2(BX, FY + 6.0))
 	if cuts >= 2:                                                         # the last stroke leaves two finished cards from every sheet
 		for s in sheets:
 			for j in int(s.n): off.append({"k": int(s.k0) + j, "x": float(s.x) + j * PW, "y": float(s.y), "t": -0.2 - j * 0.1})
 		sheets.clear(); step = steps.size(); hint = "Cut. %d %s." % [(out + off.size()), "cards" if stuff == "cards" else "pieces"]; stepped.emit()
-	else: next_step("Push the rest up to the gauge and pull again.")
+	else: next_step("Push the rest up to the guide and pull again.")
 
 func paint() -> void:
 	## 0.92.0: left, the bed from above: the brass side fence and back gauge, the stack of sheets, the clamp and the blade, the tray. Right,

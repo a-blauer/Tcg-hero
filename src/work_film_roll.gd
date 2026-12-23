@@ -22,7 +22,7 @@ var said_t := 0.0
 
 func begin() -> void:
 	view = "top"; runs_on = true; steps = ["Keep the knob level with the gold line"]; hint = "Drag the knob to match the gold line at the rollers."
-	tool_note = "Feeds itself, %d batches a run. Watch the line and get there first." % batch if batch > 1 else "The film feeds itself."
+	tool_note = "Feeds itself, %d batches per run. Watch the line and get ahead." % batch if batch > 1 else "The film feeds itself."
 	seed0 = float(last_piece.get("seed0", rng.randf_range(0.0, 99.0))); heat = float(last_piece.get("heat", 0.5)); trace = (last_piece.get("trace", []) as Array).duplicate(); hold_on(last_piece); on = held and bool(last_piece.get("on", false)); grab_dy = float(last_piece.get("grab_dy", 0.0))
 func leave(c: Dictionary) -> void: c["seed0"] = seed0 + run; c["heat"] = heat; c["trace"] = trace; c["held"] = held; c["mouse"] = mouse; c["on"] = on; c["grab_dy"] = grab_dy
 
@@ -46,7 +46,7 @@ func tick(dt: float) -> void:
 	if fmod(age, 0.5) < dt: Sfx.play("ratchet", 0.1)
 	said_t -= dt
 	if said_t <= 0.0: said_t = 0.5; say("Too hot. The seam is burning." if e > band() * 1.5 else ("Too cold. The seam is cloudy." if e < -band() * 1.5 else "Drag the knob to match the gold line at the rollers."))
-	if run >= LEN and ending < 0.0: mark("Heat", minf(1.0, good_t / run * 1.02)); wrap_up(0.05)
+	if run >= LEN and ending < 0.0: mark("Heat", held_in(good_t, run)); wrap_up(0.05)
 
 func paint() -> void:
 	blk(-44, TOP - 14, 372, HT + 28, "steel", 2); R(-44, TOP - 8, 372, HT + 16, P("steel", 0))

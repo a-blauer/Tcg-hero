@@ -6,10 +6,10 @@ static func _boss_panel(right: VBoxContainer, bid: String) -> void:
 	var pic := BossBook.framed(bid, Vector2(166, 62)); pic.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; right.add_child(pic)
 	if not known: pic.get_child(0).get_node("face").modulate = Color(0.1, 0.06, 0.08)
 	right.add_child(UIKit.label(String(pg.name), "Title", true)); right.add_child(UIKit.label(String(pg.title), "Soft", true))
-	var at_: String = {1: "in the village", 2: "in its lair", 3: "in its dungeon" if G.has_dungeon(b) else "on its own ground"}[int(pg.rank)]
+	var at_: String = {1: "in the village", 2: "in its lair", 3: "in its dungeon" if G.has_dungeon(b) else "in its arena"}[int(pg.rank)]
 	right.add_child(UIKit.label("Level %d  ·  %s%s" % [BossBook.level(bid), at_, "  ·  beaten" if done else ""], "Green" if done else "Caption", true))
 	right.add_child(UIKit.label(String(pg.how), "", true))
-	right.add_child(UIKit.label("Plans it carries" if not done else "Plans you learned", "Section"))
+	right.add_child(UIKit.label("Plans it drops" if not done else "Plans you have learned", "Section"))
 	for p in pg.gives:
 		var row := UIKit.hbox(4); right.add_child(row); var ic := TextureRect.new(); ic.texture = Plans.icon_of(String(p)); ic.custom_minimum_size = Vector2(20, 20); ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; row.add_child(ic)
 		var l := UIKit.label(Plans.name_of(String(p)), "Green" if Plans.known(String(p)) else "Strong", true); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.tooltip_text = Plans.says(String(p)); l.mouse_filter = Control.MOUSE_FILTER_STOP; row.add_child(l)
@@ -51,18 +51,18 @@ static func build(win) -> void:
 		right.add_child(UIKit.label(w.isle_title(isle), "Title", true))
 		if DB.BIOMES.has(isle):
 			var lv := G.level_of(isle); right.add_child(UIKit.label(DB.BIOME[isle].blurb, "", true))
-			right.add_child(UIKit.kv("Danger", str(lv), "Strong")); right.add_child(UIKit.kv("Best at level", "%d or more" % G.rec_level(lv), "Green" if G.state.player.level >= G.rec_level(lv) else "Red")); right.add_child(UIKit.kv("Boss level", str(lv + 2), "Strong"))
+			right.add_child(UIKit.kv("Danger", str(lv), "Strong")); right.add_child(UIKit.kv("Recommended level", "%d or higher" % G.rec_level(lv), "Green" if G.state.player.level >= G.rec_level(lv) else "Red")); right.add_child(UIKit.kv("Boss level", str(lv + 2), "Strong"))
 		elif isle == "city": right.add_child(UIKit.label("Home.", "", true))
-		elif isle == "arena": right.add_child(UIKit.label("The tournament ground.", "", true))
+		elif isle == "arena": right.add_child(UIKit.label("The tournament grounds.", "", true))
 		else: right.add_child(UIKit.label("Vault door: %d of 4 region relics." % G.gate_relics(), "", true))
 		right.add_child(UIKit.kv("Zones visited", "%d of 12" % G.discovered_count())); right.add_child(UIKit.kv("Relics", "%d of 12" % G.state.relics.size()))
 	right.add_child(HSeparator.new())
 	var lg := MenuWindow.MapLegend.new(); lg.rows = [["you", "You"]]
 	if isle == "city" and win.map_region < 0: lg.rows += [["home", "Your shop"], ["shop", "Shops"], ["lot", "Your properties, North Gate"], ["dock", "Blimp dock"]]
 	elif win.map_region >= 0 or DB.BIOMES.has(isle):
-		lg.rows += [["boss", "Boss: click it"] if win.map_region < 0 else ["boss", "Boss"], ["dock", "Blimp station"], ["road", "Main road"]]
+		lg.rows += [["boss", "Boss: click for info"] if win.map_region < 0 else ["boss", "Boss"], ["dock", "Blimp station"], ["road", "Main road"]]
 		if mv.unfound_stations() > 0: lg.rows.insert(lg.rows.size() - 1, ["dock_far", "Station not found yet"])      # 0.91.0
-		if win.map_region < 0: lg.rows += [["goal", "Your task"], ["sight", "Places: %d of %d found" % [w.places_found(isle), w.places_in(isle)]]]      # 0.78.0: point at one for its name
+		if win.map_region < 0: lg.rows += [["goal", "Current goal"], ["sight", "Places: %d of %d found" % [w.places_found(isle), w.places_in(isle)]]]      # 0.78.0: point at one for its name
 		if win.map_region < 0: lg.rows.append(["camp", "Outposts: %d of %d found" % [w.posts_found(isle), w.posts_in(isle)]])      # 0.97.0
 		if win.map_inks and win.map_region < 0: lg.rows.append(["inks", "Gathering"])
 	else: lg.rows.append(["dock", "Blimp dock"])

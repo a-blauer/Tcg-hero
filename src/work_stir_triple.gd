@@ -10,7 +10,7 @@ const ROLLS := [Vector2(98, 136), Vector2(156, 136), Vector2(214, 136)]
 const RR := 27.0
 const HUBS := [Vector2(98, 196), Vector2(214, 196)]
 const DIALS := [Vector2(52, 70), Vector2(244, 70)]
-const NAMES := ["Feed gap", "Apron gap"]
+const NAMES := ["Feed gap", "Exit gap"]
 const ARM := 17.0
 var gaps := [0.9, 0.9]
 var wants := [0.5, 0.35]
@@ -38,7 +38,7 @@ var dark := Color("3a2a6e")
 var bit_col := Color("b8324a")
 
 func begin() -> void:
-	view = "side"; runs_on = true; steps = ["Set the feed gap", "Set the apron gap", "Hold the lever down. Keep the heat in the green"]; hint = "Turn the left handwheel until the feed gap is in the green."
+	view = "side"; runs_on = true; steps = ["Set the feed gap", "Set the exit gap", "Hold the lever down and keep the heat in the green"]; hint = "Turn the left handwheel until the feed gap is in the green."
 	tool_note = "%s in one pass. Hold the lever to run it faster, but watch the heat." % ("%d batches" % batch if batch > 1 else "Grinds")
 	if opts.has("dark"): dark = opts.dark
 	if opts.has("bit"): bit_col = opts.bit
@@ -52,7 +52,7 @@ func begin() -> void:
 		hint = "Check both gaps are still in the green, then pull the lever."
 func leave(c: Dictionary) -> void: c["gaps"] = gaps.duplicate(); c["angs"] = angs.duplicate(); c["wants"] = wants.duplicate(); c["turn"] = turn; c["going"] = going; c["heat"] = heat; c["fast"] = fast; c["on_lever"] = on_lever; c["held"] = held; c["mouse"] = mouse; c["lump"] = lump; c["lump_t"] = lump_t
 
-func _riding() -> String: return "A lump! Ease off until it is through." if lump >= 0.35 and heat > 0.6 else ("Too hot. Let the lever up." if heat > HI else ("Hold the lever down to warm the rolls." if heat < LO else "Just right. Keep the heat in the green."))
+func _riding() -> String: return "A lump! Slow down until it is through." if lump >= 0.35 and heat > 0.6 else ("Too hot. Let go of the lever." if heat > HI else ("Hold the lever down to warm the rollers." if heat < LO else "Just right. Keep the heat in the green."))
 func handle(i: int) -> Vector2: return HUBS[i] + Vector2.RIGHT.rotated(float(angs[i])) * ARM
 func ok(i: int) -> bool: return absf(float(gaps[i]) - float(wants[i])) <= band
 
@@ -61,7 +61,7 @@ func press(p: Vector2) -> void:
 	if p.distance_to(knob()) < 20.0 or Rect2(LEVER.x - 12, LEVER.y - 32, 52, 68).has_point(p):
 		if not going:
 			var q := (near(float(gaps[0]), float(wants[0]), band, band * 2.0) + near(float(gaps[1]), float(wants[1]), band, band * 2.0)) / 2.0
-			going = true; grab = -1; word(q, "Both gaps right", "Near enough", "A gap is off. The ink is coarse.", Vector2(156, 96)); step = 2; stepped.emit()
+			going = true; grab = -1; word(q, "Both gaps are right", "Close enough", "A gap is off, so the ink is coarse.", Vector2(156, 96)); step = 2; stepped.emit()
 		on_lever = true; Sfx.play("clack", 0.4); return
 	if going: on_lever = true; return                                    # anywhere on the bench will do once it runs: there is only the one thing to hold
 	for i in 2:
@@ -75,8 +75,8 @@ func tick(dt: float) -> void:
 		gaps[grab] = clampf(float(gaps[grab]) - da / TAU * 0.3, 0.0, 1.0)                 # clockwise screws the roll in
 	if not going:
 		lever_a = move_toward(lever_a, 0.0, dt * 6.0)
-		if step == 0 and ok(0): Sfx.play("beat_good", 0.4); next_step("Now turn the right wheel until the apron gap is green.")
-		elif step == 1 and ok(0) and ok(1): Sfx.play("beat_good", 0.4); next_step("Both set. Hold the lever down to run the mill.")
+		if step == 0 and ok(0): Sfx.play("beat_good", 0.4); next_step("Now turn the right wheel until the exit gap is green.")
+		elif step == 1 and ok(0) and ok(1): Sfx.play("beat_good", 0.4); next_step("Both are set. Hold the lever down to run the mill.")
 		return
 	fast = move_toward(fast, 1.0 if on_lever and held else 0.12, dt * (1.5 if on_lever and held else 2.2)); lever_a = move_toward(lever_a, 0.35 + 0.65 * fast, dt * 6.0)
 	heat += (fast * 1.12 - heat) * (1.0 - exp(-dt / 0.9))                    # the rolls take on the heat of their own speed, a moment behind it
@@ -94,7 +94,7 @@ func tick(dt: float) -> void:
 	if int(filled) > was: Sfx.play("beat_good", 0.4); pop("Jar %d full" % int(filled), Vector2(296, 170), GREEN)
 	if filled >= float(batch) and ending < 0.0:
 		mark("Gaps", (near(float(gaps[0]), float(wants[0]), band, band * 2.0) + near(float(gaps[1]), float(wants[1]), band, band * 2.0)) / 2.0)
-		mark("Heat", minf(1.0, good_t / maxf(0.1, all_t) * 1.06) if warm else 0.3); wrap_up(0.05); hint = _riding()
+		mark("Heat", held_in(good_t, all_t) if warm else 0.3); wrap_up(0.05); hint = _riding()
 
 func _roll(c: Vector2, dir: float, coat: Color, a: float) -> void:
 	roll_end(c, RR, turn * dir, "steel", Color(coat, a))

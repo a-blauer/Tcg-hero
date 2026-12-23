@@ -26,9 +26,9 @@ func _process(_dt: float) -> void:
 # ---------------------------------------------------------------- before one is announced
 func _lobby() -> void:
 	var rk := G.rep_rank()
-	body.add_child(UIKit.page_head("At your tables", "You can hold one every %d days." % DB.HOST_GAP, [[str(G.host_seats()), "Seats"], [String(DB.REP_RANKS[rk - 1][1]), "Rank"], [str(int(G.appeal())), "Appeal"]]))
+	body.add_child(UIKit.page_head("Your Play Tables", "You can host one every %d days." % DB.HOST_GAP, [[str(G.host_seats()), "Seats"], [String(DB.REP_RANKS[rk - 1][1]), "Rank"], [str(int(G.appeal())), "Appeal"]]))
 	var when := "tonight" if G.host_day() == int(G.state.day) else "tomorrow"
-	body.add_child(UIKit.label("Players buy in at the counter, then take a seat. At 5 pm the bracket is drawn. A better-known, finer shop draws more of them.", "Soft", true))
+	body.add_child(UIKit.label("Players buy in at the counter, then take a seat. The bracket is drawn at 5 pm. A better, more famous shop attracts more players.", "Soft", true))
 	var row := UIKit.hbox(5); row.size_flags_vertical = Control.SIZE_EXPAND_FILL; body.add_child(row)
 	for i in 3:
 		var c: Dictionary = DB.TOURNEYS[i]; var why := G.host_why(i); var best := G.tour_best(i); var n := G.host_expect(i)
@@ -36,14 +36,14 @@ func _lobby() -> void:
 		var col := UIKit.vbox(2); pc.add_child(col)
 		var head := UIKit.hbox(3); col.add_child(head); var cup := UIKit.icon_rect("star"); cup.modulate = [Color("d08a52"), Color("d8dde6"), Color("ffd24a")][i]; cup.size_flags_vertical = Control.SIZE_SHRINK_CENTER; head.add_child(cup)
 		var nm := UIKit.label(String(c.name), "Title"); nm.clip_text = true; nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; head.add_child(nm)
-		col.add_child(UIKit.chip(["", "You won one", "You were second", "You were third"][best], "Good") if best > 0 else UIKit.chip("Open" if G.host_tier_why(i) == "" else "Locked", "Warn" if G.host_tier_why(i) == "" else ""))
+		col.add_child(UIKit.chip(["", "You came first", "You came second", "You came third"][best], "Good") if best > 0 else UIKit.chip("Open" if G.host_tier_why(i) == "" else "Locked", "Warn" if G.host_tier_why(i) == "" else ""))
 		var fr := UIKit.hbox(3); col.add_child(fr); fr.add_child(UIKit.label("Buy-in", "Soft")); fr.add_child(UIKit.spacer()); fr.add_child(UIKit.label("%s gold" % Coin.s(G.host_fee(i)), "Title"))
-		var er := UIKit.hbox(3); col.add_child(er); er.add_child(UIKit.label("Players", "Soft")); er.add_child(UIKit.spacer()); var el := UIKit.label("about %d" % n, "Gold" if n >= 4 else "Red"); el.name = "Expect"; er.add_child(el)
+		var er := UIKit.hbox(3); col.add_child(er); er.add_child(UIKit.label("Players", "Soft")); er.add_child(UIKit.spacer()); var el := UIKit.label("about %d" % n, "Gold" if n >= 4 else "Red"); el.name = "Expected"; er.add_child(el)
 		col.add_child(HSeparator.new())
-		col.add_child(UIKit.label("Top three share 60%% of the buy-ins. You play free. Strength %d." % int(c.need), "Caption", true))
+		col.add_child(UIKit.label("The top three share 60%% of the buy-ins. You play for free. Strength %d." % int(c.need), "Caption", true))
 		var gap := UIKit.spacer(); gap.size_flags_vertical = Control.SIZE_EXPAND_FILL; col.add_child(gap)
 		if why != "": var wl := UIKit.label(why, "Red", true); wl.name = "Why"; col.add_child(wl)
-		elif n < 4: col.add_child(UIKit.label("Fewer than four would come: it would be called off.", "Red", true))
+		elif n < 4: col.add_child(UIKit.label("Fewer than four players would come, so it would be canceled.", "Red", true))
 		var b := UIKit.button("Announce for %s" % when, func(): _announce(i), "Primary" if why == "" else "Small"); b.name = "Announce"; b.disabled = why != ""; col.add_child(b)
 	var hh := G.host()
 	if not hh.is_empty() and String(hh.phase) in ["over", "off"]: body.add_child(UIKit.label(_summary(hh), "Caption", true))
@@ -54,7 +54,7 @@ func _announce(i: int) -> void:
 
 func _summary(hh: Dictionary) -> String:
 	var c: Dictionary = DB.TOURNEYS[int(hh.tier)]
-	if String(hh.phase) == "off": return "Day %d: the %s was called off. Too few came." % [int(hh.day), String(c.name)]
+	if String(hh.phase) == "off": return "Day %d: the %s was canceled. Not enough players came." % [int(hh.day), String(c.name)]
 	var champ := ""
 	for p in hh.people:
 		if int(p.place) == 1: champ = String(p.name)
@@ -72,29 +72,29 @@ func _register() -> void:
 		if st == "gone": continue
 		var pr := UIKit.hbox(4); list.add_child(pr)
 		var nm := UIKit.label(String(p.name), "Gold" if p.get("you", false) else ""); nm.clip_text = true; nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; pr.add_child(nm)
-		var say: String = {"due": "Coming about %s" % G.clock_text(float(p.arrive)), "in": "At the counter", "seated": "Bought in" if not p.get("you", false) else "Playing", "left": "Went home"}.get(st, "")
-		if p.get("master", false) and st == "seated": say = "A master of the Ring"
+		var say: String = {"due": "About %s expected" % G.clock_text(float(p.arrive)), "in": "At the counter", "seated": "Bought in" if not p.get("you", false) else "Playing", "left": "Went home"}.get(st, "")
+		if p.get("master", false) and st == "seated": say = "One of the best Ring players"
 		pr.add_child(UIKit.label(say, {"seated": "Green", "left": "Red"}.get(st, "Soft")))
 	if list.get_child_count() == 0: list.add_child(UIKit.label("Nobody has come yet.", "Soft"))
 	var sc := UIKit.scroll(list, Vector2(330, 160)); sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(sc)
 	var side := UIKit.vbox(3); side.custom_minimum_size.x = 220; row.add_child(side)
 	side.add_child(UIKit.section("You"))
 	if int(hh.you) >= 0:
-		side.add_child(UIKit.label("You are playing. Your seat is kept for you.", "Green", true))
+		side.add_child(UIKit.label("You are entered. Your seat is saved.", "Green", true))
 		var wb := UIKit.button("Withdraw", func(): G.host_withdraw(); rebuild(), "Small"); wb.name = "Withdraw"; side.add_child(wb)
 	else:
 		var why := G.host_enter_why()
-		side.add_child(UIKit.label("Play in it yourself, free. Win, and the champion's card is yours.", "Soft", true))
+		side.add_child(UIKit.label("You can enter for free. If you win, you get the champion's card.", "Soft", true))
 		if why != "": var wl := UIKit.label(why, "Red", true); wl.name = "Why"; side.add_child(wl)
-		var eb := UIKit.button("Play in it", func(): if G.host_enter(): Sfx.play("level_up", 0.6); rebuild(), "Primary"); eb.name = "Enter"; eb.disabled = why != ""; side.add_child(eb)
+		var eb := UIKit.button("Enter it", func(): if G.host_enter(): Sfx.play("level_up", 0.6); rebuild(), "Primary"); eb.name = "Enter"; eb.disabled = why != ""; side.add_child(eb)
 	side.add_child(HSeparator.new())
-	side.add_child(UIKit.label("Someone has to take the buy-ins at the counter: you, or whoever you put on it. Under four players and it is called off.", "Caption", true))
+	side.add_child(UIKit.label("Someone has to take the buy-ins at the counter: you or a staff member. With fewer than four players, it will be canceled.", "Caption", true))
 
 # ---------------------------------------------------------------- the bracket
 func _bracket() -> void:
 	var hh := G.host(); var c: Dictionary = DB.TOURNEYS[int(hh.tier)]; var draw: Array = hh.draws[-1] if not (hh.draws as Array).is_empty() else []
-	var stage := "Over" if String(hh.phase) == "over" else G.host_round_name(draw.size())
-	body.add_child(UIKit.page_head(String(c.name), "Tonight at your tables.", [[stage, "Round"], [str(G.host().people.filter(func(p): return int(p.place) > 0 or String(p.st) == "seated").size()), "Players"], [Coin.s(int(hh.fees)), "Buy-ins"]]))
+	var stage := "Finished" if String(hh.phase) == "over" else G.host_round_name(draw.size())
+	body.add_child(UIKit.page_head(String(c.name), "Tonight at your Play Tables.", [[stage, "Round"], [str(G.host().people.filter(func(p): return int(p.place) > 0 or String(p.st) == "seated").size()), "Players"], [Coin.s(int(hh.fees)), "Buy-ins"]]))
 	var row := UIKit.hbox(6); row.size_flags_vertical = Control.SIZE_EXPAND_FILL; body.add_child(row)
 	var well := PanelContainer.new(); well.theme_type_variation = "Well"; row.add_child(well)
 	board = Control.new(); board.name = "Bracket"; board.custom_minimum_size = Vector2(BW, BH); board.draw.connect(_draw_board); well.add_child(board)
@@ -106,10 +106,10 @@ func _bracket() -> void:
 		pr.add_child(UIKit.label(["1st", "2nd", "3rd"][k])); pr.add_child(UIKit.spacer()); pr.add_child(UIKit.label("%s gold" % Coin.s(G.host_prize(k + 1)), "Soft"))
 	side.add_child(HSeparator.new())
 	if String(hh.phase) == "over":
-		side.add_child(UIKit.section("The night")); side.add_child(UIKit.label(_summary(hh), "Soft", true))
+		side.add_child(UIKit.section("Tonight")); side.add_child(UIKit.label(_summary(hh), "Soft", true))
 		if int(hh.you) >= 0:
 			var pl := int(hh.people[int(hh.you)].place)
-			side.add_child(UIKit.label(["You played.", "You won it!", "You were second.", "You were third.", "You were fourth."][mini(pl, 4)] if pl <= 4 else "You went out early.", "Gold" if pl <= 3 and pl > 0 else "Soft", true))
+			side.add_child(UIKit.label(["You played.", "You won it!", "You were second.", "You were third.", "You were fourth."][mini(pl, 4)] if pl <= 4 else "You were knocked out early.", "Gold" if pl <= 3 and pl > 0 else "Soft", true))
 		return
 	var rv := G.host_rival()
 	if rv >= 0:
@@ -122,7 +122,7 @@ func _bracket() -> void:
 		if not here: side.add_child(UIKit.label("Come back to the shop to play it.", "Red", true))
 		var pb := UIKit.button("Play it now", _play, "Primary"); pb.name = "Play"; pb.disabled = not here; side.add_child(pb)
 	else:
-		side.add_child(UIKit.section("At the tables"))
+		side.add_child(UIKit.section("Playing now"))
 		var lg: Array = hh.log
 		for k in range(maxi(0, lg.size() - 5), lg.size()): side.add_child(UIKit.label(String(lg[k]), "Caption", true))
 
@@ -179,7 +179,7 @@ func _draw_board() -> void:
 				board.draw_line(Vector2(xm, y + ch / 2.0), Vector2(x, y + ch / 2.0), Color("ffd24a") if me else line, 1.0)
 		ys.append(col_y)
 	# the match for third place, under the bracket
-	var ty := BH - 22.0; var third := "The two beaten semi-finalists"
+	var ty := BH - 22.0; var third := "The two players who lost in the semi-finals"
 	for m in hh.get("matches", []):
 		if bool(m.third): third = "%s v %s" % [String(hh.people[int(m.a)].name).split(" ")[0], String(hh.people[int(m.b)].name).split(" ")[0]] + ("" if int(m.win) < 0 else ": %s" % String(hh.people[int(m.win)].name).split(" ")[0])
 	for p in hh.people:

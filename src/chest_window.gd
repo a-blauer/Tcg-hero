@@ -27,7 +27,7 @@ func refresh() -> void:
 		if n <= 0: continue
 		var r := _row(mine, id, n)
 		for k in [10, -1]:
-			var b := UIKit.button("Store all" if k < 0 else "Store %d" % k, func(): _do(G.chest_put(idx, id, k), "The chest holds no more %s (%d)." % [String(DB.ITEMS[id][0]).to_lower(), int(DB.CHEST_CAP)]), "Small"); b.custom_minimum_size.x = 50
+			var b := UIKit.button("Store all" if k < 0 else "Store %d" % k, func(): _do(G.chest_put(idx, id, k), "The chest cannot hold any more %s (%d)." % [String(DB.ITEMS[id][0]).to_lower(), int(DB.CHEST_CAP)]), "Small"); b.custom_minimum_size.x = 50
 			b.disabled = k > 0 and n < k; r.add_child(b)
 	if mine.get_child_count() == 0: left.add_child(UIKit.note("Your bag is empty."))
 	else: left.add_child(UIKit.fill(UIKit.scroll(mine, Vector2(280, 218))))
@@ -42,5 +42,5 @@ func refresh() -> void:
 			b.disabled = k > 0 and n < k; r.add_child(b)
 	if theirs.get_child_count() == 0: right.add_child(UIKit.note("Empty.", "Soft"))
 	else: right.add_child(UIKit.fill(UIKit.scroll(theirs, Vector2(270, 218))))
-	var f := footer(); f.add_child(UIKit.note("Stations never take from a chest.", "Caption")); f.get_child(0).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var f := footer(); f.add_child(UIKit.note("Stations never take items from a chest.", "Caption")); f.get_child(0).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	f.add_child(UIKit.button("Done", func(): hud.close_window(), "Primary"))

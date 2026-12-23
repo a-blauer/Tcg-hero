@@ -72,7 +72,7 @@ func _physics_process(dt: float) -> void:
 		return
 	told.erase(item)
 	if item == "plans" and age > 14.0 and not puppet and _collect(): return      # left lying, they come to you all the same
-	if age > 0.35 and d.length() < (128.0 if G.knacks.has("Lodestone") else 64.0) and not world.player.dead:
+	if age > 0.35 and d.length() < (128.0 if G.knacks.has("Magnet") else 64.0) and not world.player.dead:
 		vel = vel.lerp(d.normalized() * 240.0, 12.0 * dt)
 		if d.length() < 9.0:
 			if puppet:                                                    # ask the game that holds it: it comes to whoever asked first
@@ -93,7 +93,7 @@ static var told := {}          # the kinds of thing the player has already been 
 func _full() -> void:
 	if age > full_t:
 		full_t = age + 4.0; Sfx.play("error", 0.5)
-		G.toast.emit("Essence pouch full. Store it at home." if item == "essence" else "Bag full: no room for %s." % String(DB.ITEMS[item][0]).to_lower(), item)
+		G.toast.emit("Your essence pouch is full. Store it in your shop." if item == "essence" else "Your bag is full: no room for %s." % String(DB.ITEMS[item][0]).to_lower(), item)
 
 func _collect() -> bool:
 	var was_src := Sfx.src; Sfx.src = position; Net.air_on(Net.HERO); var out := _collected(); Net.air_off(); Sfx.src = was_src; return out
@@ -103,7 +103,7 @@ func _collected() -> bool:
 	elif item == "gear":                                               # 1.1.0: a piece of the zone's gear: yours if you lack it, sold off for gold if you have one
 		var gid := String(inst.id); var gname := G.gear_name(gid); var zc: Color = DB.ZONE_COL.get(DB.item_zone(gid), Color.WHITE)
 		if G.gain_gear(gid): world.hud.find_gear(gid); Sfx.play("equip", 0.7); FxSheet.play(world.fx_root, "crit", position + Vector2(0, -8), FxDraw.near_ramp(zc))
-		else: var sc := G.gear_scrap(gid); G.gain(sc); world.hud.got("gold", sc); G.toast.emit("Another %s: sold for %s gold." % [gname, Coin.s(sc)], "gold")
+		else: var sc := G.gear_scrap(gid); G.gain(sc); world.hud.got("gold", sc); G.toast.emit("You already have %s, so it sold for %s gold." % [gname, Coin.s(sc)], "gold")
 	elif item == "plans": Plans.take(String(inst.boss), world.hud); Sfx.play("reward", 0.9); FxSheet.play(world.fx_root, "gleam", position + Vector2(0, -8), "crystal_blue")
 	elif item == "gold": G.gain(int(inst.get("n", 1))); world.hud.got("gold", int(inst.get("n", 1)))
 	elif item == "essence":

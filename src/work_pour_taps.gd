@@ -21,7 +21,7 @@ var mix := Color.WHITE
 func begin() -> void:
 	view = "side"; n = clampi(int(opts.get("pours", 2)), 2, 3); var all: Array = opts.get("colours", [Color("d59a3e"), Color("efe4c8"), Color("b85a3a")]); band = 0.045 * ease
 	for i in n: cols.append(all[i % all.size()]); level.append(0.0); want.append(rng.randf_range(0.45, 0.85)); rate.append(rng.randf_range(0.2, 0.34) * (1.0 + 0.25 * i)); open.append(false); shut.append(false)
-	steps = ["Open the taps", "Shut each tap at its gold mark"]; hint = "Click a tap to open it. Click it again to shut it."
+	steps = ["Open the taps", "Close each tap at its gold mark"]; hint = "Click a tap to open it. Click it again to close it."
 	tool_note = "Everything pours at once."
 	mix = cols[0]
 	for i in range(1, n): mix = mix.lerp(cols[i], 1.0 / float(i + 1))
@@ -39,11 +39,11 @@ func press(p: Vector2) -> void:
 		if shut[i] or not Rect2(tx(i) - 26, 16, 52, 170).has_point(p): continue
 		if not open[i]:
 			open[i] = true; Sfx.play("grab", 0.4)
-			if step == 0: next_step("Shut each tap as its glass reaches the gold mark.")
-		elif float(level[i]) < 0.08: pop("Let it run", tap(i) + Vector2(0, -22), GOLD)
+			if step == 0: next_step("Close each tap when its glass reaches the gold mark.")
+		elif float(level[i]) < 0.08: pop("Let it pour", tap(i) + Vector2(0, -22), GOLD)
 		else:
 			open[i] = false; shut[i] = true; var q := near(float(level[i]), float(want[i]), band, 0.15); mark("Measure %d" % (i + 1), q)
-			word(q, "To the mark", "Close to the mark", "Over the mark" if float(level[i]) > float(want[i]) else "Short of the mark", Vector2(tx(i), TOP - 2.0)); Sfx.play("fumble", 0.4)
+			word(q, "On the mark", "Close to the mark", "Over the mark" if float(level[i]) > float(want[i]) else "Short of the mark", Vector2(tx(i), TOP - 2.0)); Sfx.play("fumble", 0.4)
 			if all_shut(): tip = 0.0; step = steps.size(); hint = "All measured. It all goes into the vessel."; stepped.emit(); Sfx.play("pour", 0.5)
 
 func tick(dt: float) -> void:
@@ -55,7 +55,7 @@ func tick(dt: float) -> void:
 		if not open[i]: continue
 		level[i] = minf(1.0, float(level[i]) + float(rate[i]) * dt)
 		if float(level[i]) >= 1.0:                                         # brim full: the float shuts it for you, and it is well over
-			open[i] = false; shut[i] = true; mark("Measure %d" % (i + 1), 0.0); pop("Brim full", Vector2(tx(i), TOP - 2.0), RED); Sfx.play("fumble", 0.4)
+			open[i] = false; shut[i] = true; mark("Measure %d" % (i + 1), 0.0); pop("Overfilled", Vector2(tx(i), TOP - 2.0), RED); Sfx.play("fumble", 0.4)
 			if all_shut(): tip = 0.0; step = steps.size(); hint = "All measured. It all goes into the vessel."; stepped.emit()
 	if fmod(age, 0.3) < dt and open.has(true): Sfx.play("water", 0.15)
 

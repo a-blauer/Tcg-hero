@@ -22,7 +22,7 @@ var tol := 1.6
 func begin() -> void:
 	stuff = String(opts.get("stuff", "cards")); view = "top"; n_sheets = sheets_for(4)
 	steps = ["Line the sheet up inside the die's outline", "Pull the lever to stamp it"]; hint = "Drag the sheet until its cards sit inside the gold outline."
-	tool_note = "Cuts three rounded cards a stamp."; tol = 1.6 * ease; _next()
+	tool_note = "Cuts three rounded cards per stamp."; tol = 1.6 * ease; _next()
 
 func _next() -> void:
 	var a := rng.randf() * TAU; from = DIE.position + Vector2.RIGHT.rotated(a) * rng.randf_range(9.0, 16.0); pos = Vector2(-150, from.y); slide = 0.0
@@ -35,7 +35,7 @@ func press(p: Vector2) -> void:
 	if busy(): return
 	if p.distance_to(knob()) < 20.0 or Rect2(LEVER.x - 44, LEVER.y - 44, 60, 70).has_point(p):
 		var q := near(miss(), 0.0, tol, 8.0); mark("Sheet %d" % (cur + 1), q); stamp = 0.0; dragging = false; Sfx.play("press", 0.4)
-		word(q, "Dead on", "A hair off", "Off the mark", DIE.get_center() + Vector2(0, -50))
+		word(q, "Perfect", "Slightly off", "Off target", DIE.get_center() + Vector2(0, -50))
 	elif Rect2(pos - Vector2(6, 6), Vector2(144, 76)).has_point(p): dragging = true; Sfx.play("paper", 0.3)
 func release(_p: Vector2) -> void: dragging = false
 func moved(_p: Vector2, rel: Vector2) -> void:

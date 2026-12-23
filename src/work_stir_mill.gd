@@ -37,7 +37,7 @@ func press(p: Vector2) -> void:
 	if open: return
 	if tap_rect().has_point(p):
 		if shade > 0.05: _bottle()
-		else: pop("Nothing ground yet", TAP + Vector2(0, -26), GOLD)
+		else: pop("Nothing has been ground yet", TAP + Vector2(0, -26), GOLD)
 	elif p.distance_to(handle()) < 16.0: on_crank = true; last_a = (p - HUB).angle(); Sfx.play("grab", 0.4)
 func release(_p: Vector2) -> void: on_crank = false
 
@@ -54,11 +54,11 @@ func tick(dt: float) -> void:
 	turns += absf(da) / TAU; shade = minf(1.1, shade + absf(da) / (TAU * 5.0))
 	if fed < PIECES and drop < 0.0 and turns > float(fed) * 0.7: drop = 0.0                         # the hopper lets the next piece through
 	if fmod(turns, 0.25) < absf(da) / TAU: Sfx.play("grind", 0.25)
-	if step == 0 and shade >= want - band: next_step("In the green. Open the tap on the spout.")
+	if step == 0 and shade >= want - band: next_step("The color is right. Open the tap on the spout.")
 
 func _bottle() -> void:
-	var sh := near(shade, want, band, band * 2.5); mark("Color", sh); mark("Smooth", 1.0); open = true; on_crank = false
-	word(sh, "Perfect color", "Close to the color", "Too dark" if shade > want else "Too pale", TAP + Vector2(0, -30)); Sfx.play("pour", 0.5)
+	var sh := near(shade, want, band, band * 2.5); mark("Color", sh); given("Smooth"); open = true; on_crank = false
+	word(sh, "Perfect color", "Close to the right color", "Too dark" if shade > want else "Too pale", TAP + Vector2(0, -30)); Sfx.play("pour", 0.5)
 	if step == 0: step = 1; stepped.emit()
 
 func paint() -> void:

@@ -41,7 +41,7 @@ func _seg(p: Vector2, a: Vector2, b: Vector2) -> float:
 var art: FieldArt                # 0.92.9: the flesh on the hide, drawn as pixel art over the clean skin (src/field_art.gd)
 
 func begin() -> void:
-	view = "top"; steps = ["Scrape the hide clean", "Lace it into the frame"]; hint = "Hold and draw the scraper over the hide in long, steady strokes."
+	view = "top"; steps = ["Scrape the hide clean", "Tie it into the frame"]; hint = "Hold and drag the scraper over the hide in long, steady strokes."
 	wide = [2, 4, 8][clampi(tier, 1, 3) - 1]; link = [1, 2, 4][clampi(tier, 1, 3) - 1]
 	tool_note = "" if batch <= 1 else ("A long scraper and paired cords: %d batches at a time." if tier == 2 else "A roller of blades: %d batches at a time.") % batch
 	# 0.92.9: the hide is drawn (art_src/art96_work.py): a patch is part of it where the drawing covers most of the patch
@@ -84,10 +84,10 @@ func release(_p: Vector2) -> void:
 		c.pull = maxf(0.0, float(c.pull) - SLIP); c.done = true; c.sc = near(float(c.pull), float(c.want), 0.035 * ease, 0.16); thump(1.5); bump = 1.0
 		for o in _tied(c):
 			o.done = true; o.sc = c.sc
-		mark("Cord %d" % (scores.size()), float(c.sc)); word(float(c.sc), "Taut", "Near enough", "Too tight" if float(c.pull) > float(c.want) else "Slack", _peg(c) + Vector2(0, -10)); Sfx.play("clack", 0.4)
+		mark("Cord %d" % (scores.size()), float(c.sc)); word(float(c.sc), "Tight", "Close enough", "Too tight" if float(c.pull) > float(c.want) else "Loose", _peg(c) + Vector2(0, -10)); Sfx.play("clack", 0.4)
 		var all := true
 		for k in cords: all = all and bool(k.done)
-		if all: hint = "Laced."; wrap_up(1.0)
+		if all: hint = "Tied."; wrap_up(1.0)
 
 func _tied(c: Dictionary) -> Array:
 	## The cords drawn along with this one: the one across from it, or all of them.
@@ -96,7 +96,7 @@ func _tied(c: Dictionary) -> Array:
 func moved(p: Vector2, rel: Vector2) -> void:
 	if step == 0 and scraping and held:
 		run += rel.length()
-		if pace > FAST * ease: skip_t = 0.5; say("Too fast: the scraper skips. Slow, steady strokes."); return
+		if pace > FAST * ease: skip_t = 0.5; say("Too fast. The scraper is skipping. Use slow, steady strokes."); return
 		if rel.length() < 0.2: return
 		var n := int(ceil(rel.length() / 2.0))                                                             # everything the blade crossed since the last move, not only where it is now
 		for i in n:
@@ -110,7 +110,7 @@ func moved(p: Vector2, rel: Vector2) -> void:
 				else:
 					flesh[k] = maxf(0.0, float(flesh[k]) - take); _art_near(k)
 					if rng.randf() < 0.03: offcuts(q + Vector2(0, dy * CW), 1, "leather", 3, 0.4)
-		if skip_t <= 0.0: say("Long, steady strokes. Do not go back over what is clean.")
+		if skip_t <= 0.0: say("Use long, steady strokes. Don't go over the clean parts again.")
 	elif step == 1 and grab >= 0 and held:
 		var c: Dictionary = cords[grab]; c.pull = clampf((p - (c.at as Vector2)).dot(c.dir as Vector2) / 44.0 - 14.0 / 44.0, 0.0, 1.0)
 		for o in _tied(c): o.pull = clampf(float(c.pull) * float(o.want) / float(c.want), 0.0, 1.0)
@@ -120,14 +120,14 @@ func tick(dt: float) -> void:
 	bump = maxf(0.0, bump - dt * 5.0); spin += run * 0.12
 	skip_t = maxf(0.0, skip_t - dt); pace = lerpf(pace, run / maxf(0.001, dt), 0.5); run = 0.0
 	if step == 0 and ending < 0.0 and clean() >= 0.97:
-		var sc := clampf(1.0 - thin, 0.0, 1.0); mark("Scraping", sc); word(sc, "Clean", "Clean, a little thin", "Scraped thin", HIDE.get_center()); scraping = false
+		var sc := clampf(1.0 - thin, 0.0, 1.0); mark("Scraping", sc); word(sc, "Clean", "Clean, slightly thin", "Scraped too thin", HIDE.get_center()); scraping = false
 		for k in flesh: flesh[k] = 0.0
 		art.vals.fill(0.0); art.redraw_all()
 		next_step("Drag each peg out along its cord and let go on the ring.")
 	if step == 1 and ending < 0.0:
 		var all := true
 		for k in cords: all = all and bool(k.done)
-		if all: hint = "Laced."; wrap_up(1.0)
+		if all: hint = "Tied."; wrap_up(1.0)
 
 func paint() -> void:
 	## 0.92.0: the hide from above, on the oak scraping beam and then laced into its frame: the clean skin pale, the rough layer still on it in

@@ -38,7 +38,7 @@ var crush := 0.0
 var out_t := 0.0
 
 func begin() -> void:
-	view = "side"; steps = ["Ink the type", "Lay a sheet", "Crank the bed in", "Pull the bar"]; hint = "Drag the roller across the type and back."
+	view = "side"; steps = ["Ink the plate", "Place a sheet", "Crank the bed in", "Pull the lever"]; hint = "Drag the roller across the plate and back."
 	tool_note = "All colors in one pull."
 	coat.resize(N); lo = 0.76 - 0.08 * ease; hi = 0.76 + 0.08 * ease
 
@@ -54,13 +54,13 @@ func off_mark() -> float: return bed - IN
 func press(p: Vector2) -> void:
 	if phase <= 1 and p.distance_to(roller) < 18.0 and not laid: on_roller = true; Sfx.play("grab", 0.4)
 	elif phase <= 1 and STACK.grow(8).has_point(p):
-		if inked() < 0.5: pop("Ink the type first", STACK.get_center() + Vector2(20, -14), GOLD); return
+		if inked() < 0.5: pop("Ink the plate first", STACK.get_center() + Vector2(20, -14), GOLD); return
 		if phase == 0: mark("Ink", inked()); word(inked(), "Well inked", "Thin in places", "Barely inked", Vector2(OUT, 140)); step = 1; stepped.emit()
 		phase = 2; laid = true; Sfx.play("card", 0.5); next_step("Turn the crank until the bed reaches the gold mark.")
 	elif phase == 2 and (p.distance_to(handle()) < 15.0 or (p.distance_to(HUB) < ARM + 9.0 and p.distance_to(HUB) > 5.0)): on_crank = true; last_a = (p - HUB).angle(); Sfx.play("grab", 0.4)
 	elif (phase == 2 or phase == 3) and p.distance_to(knob()) < 18.0:
 		if bed < IN - 34.0: pop("Crank the bed in first", knob() + Vector2(0, -16), GOLD); return
-		if phase == 2: var q := near(off_mark(), 0.0, 3.0 * ease, 14.0); mark("On the mark", q); word(q, "Right on the mark", "A little off the mark", "Far off the mark", Vector2(IN, 60)); phase = 3; next_step("Pull the bar down and hold the pressure in the green.")
+		if phase == 2: var q := near(off_mark(), 0.0, 3.0 * ease, 14.0); mark("On the mark", q); word(q, "Right on the mark", "Slightly off the mark", "Far off the mark", Vector2(IN, 60)); phase = 3; next_step("Pull the lever down and hold the pressure in the green.")
 		on_bar = true; Sfx.play("grab", 0.4)
 func release(_p: Vector2) -> void: on_roller = false; on_crank = false; on_bar = false
 
@@ -79,7 +79,7 @@ func tick(dt: float) -> void:
 						if said <= 0.0: said = 0.8; pop("Too fast. The coat is thin.", Vector2(x0, roller.y - 18.0), GOLD)
 				if x0 > OUT - 50.0: went += d
 				if went > 24.0: went = 0.0; Sfx.play("paper", 0.25)
-			if phase == 0 and inked() >= 0.999: phase = 1; mark("Ink", 1.0); pop("Well inked", Vector2(OUT, 140), GREEN); Sfx.play("beat_perfect", 0.5); next_step("Click the sheets to put one on the frame.")
+			if phase == 0 and inked() >= 0.999: phase = 1; given("Ink"); pop("Well inked", Vector2(OUT, 140), GREEN); Sfx.play("beat_perfect", 0.5); next_step("Click the sheets to put one on the frame.")
 		else: roller = roller.lerp(REST, 1.0 - pow(0.001, dt))
 	elif phase == 2:
 		roller = roller.lerp(REST, 1.0 - pow(0.001, dt))
@@ -91,12 +91,12 @@ func tick(dt: float) -> void:
 		pull = move_toward(pull, clampf((mouse.y - (PIV.y - 26.0)) / 52.0, 0.0, 1.0), 3.0 * dt) if on_bar and held else maxf(0.0, pull - 2.4 * dt)
 		if pull >= lo or t_in > 0.0:                                          # from the moment the pressure first comes into the green, every moment out of it counts against the print
 			t_all += dt
-			if pull >= lo and pull <= hi: t_in += dt
+			if pull >= lo and pull <= hi: t_in += dt * near(pull, (lo + hi) / 2.0, (hi - lo) / 2.0, 0.1)
 			elif pull > hi + 0.05:
 				crush += dt
 				if said <= 0.0: said = 0.8; pop("Too hard", Vector2(IN, 96), RED)
 		if t_in >= 0.7:
-			var q2 := clampf(t_in / maxf(0.01, t_all) - crush * 0.5, 0.0, 1.0); mark("Impression", q2); word(q2, "A clean print", "An okay print", "A rough print", Vector2(IN, 60))
+			var q2 := clampf(held_in(t_in, t_all) - crush * 0.5, 0.0, 1.0); mark("Print", q2); word(q2, "A clean print", "An okay print", "A rough print", Vector2(IN, 60))
 			phase = 4; on_bar = false; Sfx.play("press", 0.6); thump(3.0); dust(Vector2(272, 226), 8, 60.0); step = steps.size(); hint = "Printed. The bed rolls back out."; stepped.emit()
 	else:
 		out_t += dt; pull = maxf(0.0, pull - 2.4 * dt); bed = lerpf(bed, OUT, 1.0 - pow(0.02, dt)) if out_t > 0.25 else bed; ang -= dt * 5.0 * clampf((bed - OUT) / 40.0, 0.0, 1.0)

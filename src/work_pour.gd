@@ -33,7 +33,7 @@ func _spout() -> Vector2: return PIVOT + Vector2(4, -46).rotated(tilt * 1.5)
 func _on_jug(p: Vector2) -> bool: return Rect2(PIVOT.x - 62, PIVOT.y - 60, 76, 70).has_point(p)
 
 func press(p: Vector2) -> void:
-	if swap <= 0.0 and _on_jug(p): grab_y = p.y; Sfx.play("grab", 0.4); say("Tip the jug to pour. Stop a little early. It keeps filling.")
+	if swap <= 0.0 and _on_jug(p): grab_y = p.y; Sfx.play("grab", 0.4); say("Tip the jug to pour. Stop a little early, as it keeps pouring.")
 func release(_p: Vector2) -> void: grab_y = -1.0
 
 func tick(dt: float) -> void:

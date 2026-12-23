@@ -154,7 +154,7 @@ func _together() -> void:
 	if Net.on: Net.leave()
 	Net.stop_looking(); Net.meet.look_round(true)
 	var v := _panel("Play Together", 470)
-	v.add_child(UIKit.label("One player hosts. Everyone shares that shop, each as their own hero.", "Soft", true))
+	v.add_child(UIKit.label("One player hosts. Everyone shares that shop, and each player has their own hero.", "Soft", true))
 	var nrow := UIKit.hbox(6); v.add_child(nrow); nrow.add_child(UIKit.label("Your name"))
 	var name_edit := LineEdit.new(); name_edit.text = Net.my_name; name_edit.max_length = 14; name_edit.custom_minimum_size.x = 120; nrow.add_child(name_edit)
 	v.add_child(UIKit.section("Host"))
@@ -169,7 +169,7 @@ func _together() -> void:
 			var err = Net.host_start()
 			if err != "": say(err); return
 			main.start_game(false)); hb.clip_text = true; hb.custom_minimum_size.x = 140; hb.tooltip_text = "%s, day %d." % [String(info.town), int(info.day)]; hrow.add_child(hb)
-	v.add_child(UIKit.note("Your code for friends is then in the Esc menu.") if any else UIKit.note("No shop to host yet. Start a new game first."))
+	v.add_child(UIKit.note("After that, your code for friends is in the Esc menu.") if any else UIKit.note("No shop to host yet. Start a new game first."))
 	v.add_child(UIKit.section("Join"))
 	var jrow := UIKit.hbox(6); v.add_child(jrow); jrow.add_child(UIKit.label("Friend's code"))
 	var code := LineEdit.new(); code.placeholder_text = "ABCD-EFGH"; code.max_length = 60; code.custom_minimum_size.x = 130; code.tooltip_text = "Your friend finds it in their Esc menu."; jrow.add_child(code)
@@ -190,7 +190,7 @@ func _together() -> void:
 		for ip in Net.meet.near:
 			var g: Dictionary = Net.meet.near[ip]; var q = had.get(String(g.topic)); rows.append([String(g.n), "%s is playing on your network" % String(g.by), String(q.code) if q != null else ""])
 		for q in Net.games():
-			if not Net.meet.near.values().any(func(g): return String(g.topic) == NetMeet.topic(String(q.code))): rows.append([String(q.n), "%s's shop, joined before" % String(q.by), String(q.code)])
+			if not Net.meet.near.values().any(func(g): return String(g.topic) == NetMeet.topic(String(q.code))): rows.append([String(q.n), "%s's shop (joined before)" % String(q.by), String(q.code)])
 		if str(rows) == shown[0]: return
 		shown[0] = str(rows); UIKit.clear(list)
 		for r in rows.slice(0, 3):
@@ -198,7 +198,7 @@ func _together() -> void:
 			var by := UIKit.label(String(r[1]), "Caption"); by.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(by); var c9 := String(r[2])
 			row.add_child(UIKit.button("Join", func():
 				if c9 != "": go.call(c9)
-				else: status.text = "The first time, type the code from their Esc menu."; code.grab_focus(), "Small"))
+				else: status.text = "The first time, type the code from your friend's Esc menu."; code.grab_focus(), "Small"))
 	fill.call(); var tm := Timer.new(); tm.wait_time = 0.6; tm.autostart = true; tm.timeout.connect(fill); v.add_child(tm)
 	var on_fail := func(why: String): status.text = why; jb.text = "Join"; Net.meet.look_round(true)
 	var on_find := func(text: String): status.text = text
@@ -215,7 +215,7 @@ func _together() -> void:
 
 func back_in(code: String) -> void:
 	## 1.9.0: the line to the host dropped. The way back is looked for at once, and your hero is as they were.
-	var v := _panel("Connection Lost", 380); var status := UIKit.label("Getting you back in...", "", true); v.add_child(status)
+	var v := _panel("Connection Lost", 380); var status := UIKit.label("Reconnecting...", "", true); v.add_child(status)
 	var stop := UIKit.button("Stop", func(): Net.leave(); Net.stop_looking(); _menu(), "GoldButton"); v.add_child(stop)
 	var on_find := func(text: String): status.text = text
 	var on_fail := func(why: String): status.text = why; stop.text = "OK"
@@ -246,7 +246,7 @@ func _load_panel() -> void:
 		c.add_child(UIKit.label("Day %d  ·  level %d  ·  %s gold  ·  %d cards  ·  played %dh %02dm" % [info.day, info.level, Coin.s(info.gold), info.cards, int(info.time) / 3600, (int(info.time) % 3600) / 60], "Caption"))
 		var lb := UIKit.button("Load", func(): _load(s), "GoldButton"); lb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(lb)
 		if FileAccess.file_exists(G.backup_path(s)):
-			var gb := UIKit.button("Undo", func(): G.restore_backup(s); _load_panel(), "Small"); gb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; gb.tooltip_text = "Go back to this shop as it was before friends last joined. Press again to undo that."; row.add_child(gb)
+			var gb := UIKit.button("Undo", func(): G.restore_backup(s); _load_panel(), "Small"); gb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; gb.tooltip_text = "Restore this shop to how it was before friends last joined. Press again to undo that."; row.add_child(gb)
 		var db := UIKit.button("Delete", func(): pass, "Small"); db.pressed.connect(func():      # 1.9.0: it asks first
 			if db.text == "Delete": db.text = "Sure?"
 			else: G.delete_save(s); _load_panel()); db.size_flags_vertical = Control.SIZE_SHRINK_CENTER; db.tooltip_text = "Permanently delete this save."; row.add_child(db)
@@ -261,7 +261,7 @@ func _credits() -> void:
 	v.add_child(HSeparator.new())
 	v.add_child(UIKit.label("Built with the Godot Engine.", "", true))
 	v.add_child(UIKit.label("Typeface: Jersey, by Sarah Cadigan-Fried, used under the SIL Open Font License.", "", true))
-	v.add_child(UIKit.label("Pixel art, sound, music and code made for this game.", "", true))
+	v.add_child(UIKit.label("The pixel art, sound, music and code were made for this game.", "", true))
 	v.add_child(UIKit.label("Combat is inspired by Sephiria by TEAM HORAY.", "Soft", true))
 
 
@@ -281,7 +281,7 @@ class Fan extends Control:
 		for q in pool:
 			if cards.size() >= 5: break
 			if el.has(DB.species[q].element): continue                     # five elements, so the hand is five colours
-			el[DB.species[q].element] = true; var c := CardView.new(); c.show_card({"uid": hash(q) % 9999, "sp": String(q), "v": [2, 3, 4, 3, 1][cards.size()], "mods": [], "lvl": 1, "gen": 0}); c.pivot_offset = Vector2(68, 113); c.scale = Vector2(SMALL, SMALL); c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR; add_child(c); cards.append([c, 0.0])
+			el[DB.species[q].element] = true; var c := CardView.new(); c.hints = false; c.show_card({"uid": hash(q) % 9999, "sp": String(q), "v": [2, 3, 4, 3, 1][cards.size()], "mods": [], "lvl": 1, "gen": 0}); c.pivot_offset = Vector2(68, 113); c.scale = Vector2(SMALL, SMALL); c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR; add_child(c); cards.append([c, 0.0])
 	func _process(dt: float) -> void:
 		t += dt; var m := get_local_mouse_position(); var was := up; up = -1
 		if m.y > 262.0 and m.x > 420.0 and is_visible_in_tree():
