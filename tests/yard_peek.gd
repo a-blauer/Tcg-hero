@@ -8,6 +8,9 @@ func _ready() -> void:
 	for q in [pn.frame, pn.list, pn.scroll, pn.about, pn.list.get_child(0), pn.list.get_child(0).get_child(0)]: print("HARV w ", q.get_class(), " ", q.size.x, " min ", q.get_combined_minimum_size().x)
 	pn.turn("made"); await wait(0.2)
 	print("HARV cuts ", UIKit.cuts(pn), " spills ", UIKit.spills(pn))
+	# a zone weapon just used: its price, its wait, and the bar
+	for q in ["desert:1", "volcanic:4"]:
+		pn.turn("zones"); yd.take(q); pn.fill(); await wait(0.3); yd.p.position = yd.mid + Vector2(8, -6); yd.p.auto_aim = Vector2.RIGHT; Input.action_press("special"); await wait(0.1); Input.action_release("special"); await wait(0.55); await shot("y_cd_" + q.replace(":", "_")); await wait(0.6); yd.p.auto_aim = Vector2.ZERO
 	for pg in ["zones", "skills", "talents", "mods", "yard"]: pn.turn(pg); await wait(0.25); await shot("y_" + pg); print("HARV ", pg, " cuts ", UIKit.cuts(pn), " spills ", UIKit.spills(pn))
 	pn.turn("made")
 	# every weapon taken up, and one blow of it
@@ -17,7 +20,7 @@ func _ready() -> void:
 		while yd.total <= 0.0 and n < 90: n += 1; await get_tree().physics_frame
 		if yd.in_hand() != String(id) or yd.total <= 0.0: bad.append(id)
 		var cu: Array = UIKit.cuts(pn); if not cu.is_empty(): print("HARV cut ", id, " ", cu)
-		if pn.about.get_combined_minimum_size().y > 125.0: print("HARV tall ", id, " ", pn.about.get_combined_minimum_size().y)
+		if pn.about.get_combined_minimum_size().y > 135.0: print("HARV tall ", id, " ", pn.about.get_combined_minimum_size().y)
 	print("HARV weapons that did nothing: ", bad)
 	bad = []
 	for id in DB.SKILLS:

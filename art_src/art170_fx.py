@@ -354,6 +354,9 @@ def _crit(nm, W, u):
     keep(nm, fr, 28, W // 2)
 
 
+def small_hits():
+    """1.13.1: what a blow leaves on whoever it lands on: small enough that you still see them, and what they are about to do."""
+    _hit('nick', 34, .40); _crit('star_s', 48, .40)
 def soul():
     """What leaves a beaten foe: a wisp that curls up and comes apart in motes."""
     W, H = 56, 84; N = 16; cx, base = W / 2, 72; fr = []; r = random.Random(5); mo = [(r.uniform(-12, 12), r.random()) for _ in range(12)]
@@ -521,7 +524,7 @@ def coin():
 
 
 def main():
-    for fn in (boom, wave, spikes, frost, burst, heal, dome, blink, smoke, vines, dust, hit, slash, claw, stab, bite, crit, soul, pillar, thorns, splat, flame, vortex, chips, rubble, leaves, coins, bolt, coin): fn()
+    for fn in (boom, wave, spikes, frost, burst, heal, dome, blink, smoke, vines, dust, hit, slash, claw, stab, bite, crit, soul, pillar, thorns, splat, flame, vortex, chips, rubble, leaves, coins, bolt, coin, small_hits): fn()
     W = 2048; x = y = rh = 0; at = {}; pages = []
     for k, (fr, fps, foot, *turn) in OUT.items():                                                      # frames of one effect run on, wrapping to further rows
         h, w = fr[0].shape; per = W // w; rows = math.ceil(len(fr) / per); at[k] = [y, w, h, turn[0] if turn else len(fr), fps, foot, per, len(fr) // turn[0] if turn else 1]; pages.append((k, y)); y += rows * h

@@ -176,6 +176,20 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.13.1: Costs, balance and a steadier picture.**
+
+- **The right button has a cooldown**, from 4 to 12 seconds, as well as a mana cost. A new slot at the head of the ability bar shows the wait, and goes dark when you are short of mana. A parry that lands is ready again at once. Blocking is always free.
+- **A zone weapon's charged attack takes mana** (5 to 10). Without enough, it does the plain charged attack of its kind. Weapons made by hand have no magic in them, and their charged attacks stay free. Every weapon's page lists both costs.
+- **All 72 weapons were balanced again**, by one enemy, a group, range, mana and cooldown together. A zone weapon's charged attack is now worth its mana.
+- **The Pumpkin Maul, Obelisk Hammer and Geode Crusher** crack the ground where you point. The rocks used to follow your last swing.
+- **The Clover Blade's charged attack** is four quick cuts ahead of you, not one to each side. The Twin Kukris' dance also goes where you point.
+- **No more scissors.** Knives slash or jab. When both strike together they go the same way, side by side. The curved ones are turned round, so the point sweeps back.
+- **Sporehollow's charged attacks** were reworked: the toadstools burst at once in a line, Capbreaker bounces from slam to slam without a pause and never past its target, and the rest are quicker.
+- **You can see who is about to strike.** What a hit throws up is about half the size and half as long, and fainter on an enemy that is winding up.
+- **Less shake, no slow motion.** A hit holds the picture for three frames at most, and a string of hits does not add up. The screen shakes half as much, and Settings, Sound & effects has a slider for it.
+- A slash no longer hangs in the air when its swing is cut short.
+- Fixed: after a full whirlwind with the Quake trick, every later hit stunned.
+
 **Changes in 1.13.0: Every weapon its own moves.**
 
 - **One button, two attacks.** Tap for a swing, hold for a charge. A hold no longer swings first. While you charge, a ring fills at your feet and light gathers in the weapon, so you can tell from any side, with your back turned too.

@@ -132,6 +132,10 @@ func _down(c: float) -> void:
 	p.charged = true; p.thrust = false; p.slam = true; p.state = Player.ATTACK; var k := arms.k_time(); p.atk = [c, 0.06 * k, 0.34 * k, 0.0, 0.0, 0.0]; p.atk_coef = c; p.atk_wind = 0.0; p.atk_t = 0.0; p.atk_props_done = true; p.atk_full = false; p.atk_hit = []
 	var s := 1.0 if p.aim.x >= 0.0 else -1.0; p.swing_from = -1.9 * s; p.swing_to = 0.45 * s; if Player._row_of(p.aim) != 0: p.swing_from = 2.5 if p.aim.y > 0.0 else 1.7; p.swing_to = -0.35
 	p.smear_reach = 50.0; p.smear_heavy = true; p.smear_t = 9.0; p.combo_reset = 0.6; p._show_swing()
+func _bounce(last: float) -> void:
+	## 1.13.1: Capbreaker: one hop after another with no stop between, each onto whoever you point at and never past them; the last is higher and harder.
+	var t = p._aimed_enemy(p.position + p.aim * 34.0, 62.0); var to: Vector2 = t.position - p.position if t != null else p.aim * 58.0
+	slam_as = "bounce"; _go("leap", to if to.length() > 4.0 else p.aim, clampf(to.length() - 30.0, 3.0, 46.0), 0.21 + 0.06 * last, hop_c * (1.0 + 0.35 * last), 0.24)
 func _dive(c, coef: float) -> void:
 	var to: Vector2 = c.position - p.position; _go("dive", to if to.length() > 2.0 else p.aim, maxf(12.0, to.length() - 12.0), clampf(to.length() / 420.0, 0.12, 0.26), coef, 0.32)
 
@@ -139,15 +143,16 @@ func _dive(c, coef: float) -> void:
 func special(kind: String) -> void:
 	var s := arms.st(); var need := float(s.get("sp_mana", 12.0)); var a := p.aim; var w = p.world; var k := arms.k_time(); var c1 := float(s.combo[0][0])
 	if p.mana < need or arms.lent(): Sfx.play("error", 0.2); return
-	p.mana -= need; arms.fought = 0.0; arms.chain.clear(); p.face = Vector2.ZERO; p.charged = false; p.thrust = false; p.slam = false; p.held_on = false; var gs := arms.type() == "greatsword"; p.quake = gs and G.has_perk("quake")
+	if kind == "twirl" and arms.away() >= 2: return
+	p.mana -= need; p.sp_used(kind); p.atk_dir = a; arms.fought = 0.0; arms.chain.clear(); p.face = Vector2.ZERO; p.charged = false; p.thrust = false; p.slam = false; p.held_on = false; var gs := arms.type() == "greatsword"; p.quake = gs and G.has_perk("quake")
 	if gs and p.kn.has("Undertow") > 0:
 		for f in p.kn.foes(p.position, 90.0): if f.position.distance_to(p.position) > 30.0: var to: Vector2 = p.position + (f.position - p.position).normalized() * 28.0; f.afflict("pull", to.x, to.y)
 	match kind:
 		# ---- what a greatsword does instead of a whirlwind
-		"leap": var spot := arms.aimed(105.0); var d := spot - p.position; slam_as = "leap"; _go("leap", d if d.length() > 4.0 else a, maxf(8.0, d.length() - 26.0), 0.36, 2.5, 0.40)
-		"crack": _slam(1.5, k * 0.95, "crack")
-		"hurl": _hurl(1.5, {"range": 118.0, "back": 0.8, "wide": 11.0, "speed": 290.0, "stun": 0.6 if p.quake else 0.0}); p.quake = false
-		"shoulder": _go("shoulder", a, 104.0, 0.26, 1.7, 0.32); Sfx.play("swing_heavy", 0.6)
+		"leap": var spot := arms.aimed(105.0); var d := spot - p.position; slam_as = "leap"; _go("leap", d if d.length() > 4.0 else a, maxf(8.0, d.length() - 26.0), 0.36, 3.6, 0.40)
+		"crack": _slam(2.4, k * 0.9, "crack")
+		"hurl": _hurl(2.8, {"range": 118.0, "back": 0.8, "wide": 11.0, "speed": 290.0, "stun": 0.6 if p.quake else 0.0}); p.quake = false
+		"shoulder": _go("shoulder", a, 104.0, 0.26, 2.9, 0.32); Sfx.play("swing_heavy", 0.6)
 		# ---- bows
 		"rain":
 			var at := arms.aimed(150.0); arms.arrow(Vector2(a.x * 0.35, -1.0).normalized(), 0.0, {"life": 0.22}); arms._flourish(0.22)
@@ -173,16 +178,15 @@ func special(kind: String) -> void:
 			p.state = Player.CAST; p.cast_kind = "hop"; p.cast_len = 0.34; p.cast_t = 0.34; p.cast_dir = out2 * 1.4; p.cast_from = p.position; p.cast_hit = []; p.iframes = maxf(p.iframes, 0.30); p.knock = Vector2.ZERO
 		# ---- throwing axes
 		"twirl":
-			if arms.away() >= 2: p.mana += need; return
 			arms.orbit(c1 * 0.62)
 		"trip": _room("snare", 3); patch("snare", p.position + a * 18.0, {"life": 14.0, "sense": 13.0, "r": 22.0, "coef": 1.2, "stun": 1.6, "look": "shoe"}); arms._flourish(0.18)
 		# ---- staffs
-		"firewave": _wave("fire", 62.0, {"burn": 0.35, "shove": 230.0, "part": 0.5}, 0.6)
+		"firewave": _wave("fire", 62.0, {"burn": 0.3, "shove": 230.0, "part": 0.5}, 0.8)
 		"bog": leave("mud", arms.aimed(150.0)); arms._flourish(0.28); Sfx.play("plop", 0.8); Sfx.play("cast", 0.6)
 		"gust":
 			for i in 3: var q3 := (i - 1) * 0.30; shot("wave", arms.cast_from(), a.rotated(q3) * 270.0, {"coef": 0.35, "life": 0.42, "size": 15.0, "wide": 9.0, "pierce": true, "ramp": "foam", "shove": 330.0})
 			arms.clear_ahead(a, 95.0); arms._flourish(0.28); Sfx.play("swing_heavy", 0.7); Sfx.play("cast", 0.5); p.zw_haste = maxf(p.zw_haste, 1.5)
-		"skullring": _orbiters(3, "skull", 0.42, 5.0, 30.0, "magic_violet")
+		"skullring": _orbiters(3, "skull", 0.22, 5.0, 30.0, "magic_violet")
 		"mirror": patch("mirror", p.position, {"life": 1.5, "r": 27.0, "coef": 1.0}); arms._flourish(0.18); Sfx.play("glint", 0.9)
 		# ---- wands
 		"bubble":
@@ -196,9 +200,9 @@ func special(kind: String) -> void:
 				var q4 := from4.lerp(to4, (i + 1) / 25.0)
 				if w.blocked(q4, false): break                                # (under the sand, but not under a wall, a gate or a cliff)
 				end = q4
-			_sand(from4); p.position = end; _sand(end); p.iframes = maxf(p.iframes, 0.30); arms._flourish(0.14); Sfx.play("dash", 0.8); ring(from4, 30.0, 0.6, {"blind": 0.8, "part": 0.5, "heavy": false})
-		"embers": _orbiters(4, "ember", 0.32, 5.0, 28.0, "fire", 0.12)
-		"nova": _wave("ice", 58.0, {"root": 1.4, "chill": 3.0, "part": 0.5}, 0.6); fx("frost_54", p.position, "ice")
+			_sand(from4); p.position = end; _sand(end); p.iframes = maxf(p.iframes, 0.30); arms._flourish(0.14); Sfx.play("dash", 0.8); ring(from4, 30.0, 0.8, {"stun": 0.5, "part": 0.5, "heavy": false})
+		"embers": _orbiters(4, "ember", 0.11, 5.0, 28.0, "fire", 0.03)
+		"nova": _wave("ice", 58.0, {"root": 1.4, "chill": 3.0, "part": 0.5}, 1.0); fx("frost_54", p.position, "ice")
 		_: p.mana += need
 func _wave(rp: String, r: float, o: Dictionary, c: float) -> void:
 	FxSheet.both(p.world, "wave_%d" % FxSheet.nearest(FxSheet.WAVES, r), p.position, rp, {"world": p.world}); Sfx.play("ward", 0.6); Sfx.play("swing_heavy", 0.7); shake(2.0); arms._flourish(0.30); Arms.clear_shots(p.world, p.position, r + 8.0); Net.show("clear", p.position, [r + 8.0])
@@ -210,7 +214,7 @@ func _orbiters(n: int, kind: String, coef: float, secs: float, r0: float, rp: St
 	arms._flourish(0.24); Sfx.play("cast", 0.9)
 func _sand(at: Vector2) -> void: p.world.puff(at + Vector2(0, -8), 14, FxDraw.c("sand", 4), 18.0, 0.5); fx("dust_big", at, "sand")
 func _flash(at: Vector2, r: float) -> void:
-	fx("crit_big", at + Vector2(0, -10), "magic_gold"); FxSheet.wave(p.world.floor_fx, at, r, "magic_gold"); FxDraw.flash(p.world.fx_root, at + Vector2(0, -10), Color("fff2c0"), 2.4, 0.4, 1.8); Sfx.play("glint", 1.0); Sfx.play("burst", 0.5); shake(2.0); ring(at, r, 0.7, {"stun": 1.3, "blind": 1.5, "part": 0.5, "heavy": false})
+	fx("crit_big", at + Vector2(0, -10), "magic_gold"); FxSheet.wave(p.world.floor_fx, at, r, "magic_gold"); FxDraw.flash(p.world.fx_root, at + Vector2(0, -10), Color("fff2c0"), 2.4, 0.4, 1.8); Sfx.play("glint", 1.0); Sfx.play("burst", 0.5); shake(2.0); ring(at, r, 0.9, {"stun": 1.3, "part": 0.5, "heavy": false})
 func _kick(k: float) -> void: arms.kick_t = 1.0; arms.kick_big = k; p.knock = -p.aim * 50.0 * k; p.world.kick(-p.aim, 2.0 * k)
 func _thunk(k: float) -> void: _kick(k); Sfx.play("shoot", 1.0); arms._flourish(0.24)
 func _hurl(c: float, more: Dictionary) -> void:
@@ -265,20 +269,21 @@ func heavy(id: String, c: float) -> bool:
 			Sfx.play("cast", 1.0); arms.step = 2; arms.after(0.34 * k)
 		# ---- Glowcap Hollow
 		"sporeline":
-			_cut(c, k, 44.0, 150.0, 90.0)
-			for i in 5: later(0.10 + i * 0.05, func(): var at: Vector2 = p.position + a * (38.0 + i * 21.0); if not w.blocked(at, true): patch("shroom", at, {"fuse": 0.12 + i * 0.10, "life": 3.0, "r": 23.0, "coef": c * 0.62, "look": "shroom_pink"}); Sfx.play("plop", 0.5))
-		"bounce": hops = 3; hop_c = c; slam_as = "bounce"; _go("leap", a, 34.0, 0.24, c, 0.24)
+			# 1.13.1: the cut runs out along the ground: each toadstool pops up and bursts at once, one hard on the heels of the last (they used to stand about for a second first)
+			var root := p.position; _cut(c, k, 46.0, 150.0, 60.0, 0.06)
+			for i in 5: later(p.atk_wind + 0.05 + i * 0.055, func(): var at: Vector2 = root + a * (36.0 + i * 21.0); if not w.blocked(at, true): patch("shroom", at, {"arm": 0.0, "fuse": 0.13, "life": 3.0, "r": 23.0, "coef": c * 0.62, "look": "shroom_pink"}); Sfx.play("plop", 0.4))
+		"bounce": hops = 3; hop_c = c; _bounce(0.0)
 		"needles":
-			for i in 9: shot("needle", p.position + Vector2(0, -9) + a * 9.0, a.rotated((i - 4) * 0.105) * randf_range(320.0, 370.0), {"coef": c, "life": 0.34, "poison": 0.10, "ramp": "magic_violet", "look": "needle"})
+			for i in 9: shot("needle", p.position + Vector2(0, -9) + a * 9.0, a.rotated((i - 4) * 0.062) * (380.0 - absf(i - 4) * 12.0), {"coef": c, "life": 0.34, "poison": 0.10, "ramp": "magic_violet", "look": "needle"})
 			Sfx.play("throw", 0.9); Sfx.play("swing2", 0.6); p.knock = -a * 40.0; arms.fling(0.24)
-		"puffball": var pt := arms.aimed(150.0); shot("puffball", arms.muzzle(16.0) + Vector2(0, 0), (pt - arms.muzzle(16.0) - Vector2(0, 9)) / 0.6, {"arc": 0.6, "coef": c, "r": 34.0, "heavy": true, "leave": "spores", "ramp": "magic_violet"}); arms.blast_off(1.2); arms._spend(9); arms.after(0.30 * k)
-		"cap": patch("cap", arms.aimed(150.0), {"wait": 0.30, "r": 38.0, "coef": c, "shove": 330.0, "stun": 0.9, "heavy": true}); Sfx.play("cast", 0.9); arms.after(0.30 * k)
+		"puffball": var pt := arms.aimed(150.0); shot("puffball", arms.muzzle(16.0) + Vector2(0, 0), (pt - arms.muzzle(16.0) - Vector2(0, 9)) / 0.42, {"arc": 0.42, "coef": c, "r": 34.0, "heavy": true, "leave": "spores", "ramp": "magic_violet"}); arms.blast_off(1.2); arms._spend(9); arms.after(0.30 * k)
+		"cap": patch("cap", arms.aimed(150.0), {"wait": 0.16, "r": 38.0, "coef": c, "shove": 90.0, "stun": 1.2, "heavy": true}); Sfx.play("cast", 0.9); arms.after(0.30 * k)
 		# ---- Windswept Steppe
 		"ridethrough": _go("race", a, 138.0, 0.24, c, 0.34); Sfx.play("swing_heavy", 0.7)
 		"lance": _go("lance", a, 148.0, 0.36, c, 0.42); Sfx.play("swing_heavy", 0.8)
 		"dervish":
 			arms.chain = []; var sd := 1.0 if a.x >= 0.0 else -1.0; arms.stride = 0.95; arms.stride_t = 0.95 * k
-			for i in 6: arms.chain.append({"dir": a.rotated(sd * i * TAU / 3.0), "coef": c, "swing": 0.085 * k, "rec": 0.03 * k if i < 5 else 0.18 * k, "reach": 40.0, "arc": 200.0, "push": 0.0, "from": -sd if i % 2 == 0 else sd, "ramp": "straw", "both": i == 5, "wind": 0.012})
+			for i in 6: arms.chain.append({"dir": Vector2.ZERO, "coef": c, "swing": 0.085 * k, "rec": 0.03 * k if i < 5 else 0.18 * k, "reach": 40.0, "arc": 200.0, "push": 0.0, "from": -sd if i % 2 == 0 else sd, "ramp": "straw", "both": i == 5, "wind": 0.012})
 			p.iframes = maxf(p.iframes, 0.15); p._chain()
 		"gallop":
 			arms.stride = 1.1; arms.stride_t = 0.75 * k
@@ -352,8 +357,8 @@ func slammed(at: Vector2) -> bool:
 	match what:
 		"leap": land.call(38.0, gr, 5.0); Sfx.play("boom", 0.4); ring(at, 38.0, c, qk)
 		"bounce":
-			land.call(34.0, "magic_violet", 4.0); Sfx.play("plop", 0.9); w.puff(at + Vector2(0, -4), 8, FxDraw.c("magic_violet", 3), 22.0, 0.5); ring(at, 34.0, c, {"brisk": 0.6}); hops -= 1
-			if hops > 0: later(0.10, func(): if p.state in [Player.ATTACK, Player.MOVE]: slam_as = "bounce"; _go("leap", p.aim, 40.0, 0.26, hop_c * (1.25 if hops == 1 else 1.0), 0.26))
+			land.call(34.0, "magic_violet", 2.0 if hops > 1 else 4.0); Sfx.play("plop", 0.9); w.puff(at + Vector2(0, -4), 8, FxDraw.c("magic_violet", 3), 22.0, 0.5); ring(at, 34.0, c, {"brisk": 0.6}); hops -= 1
+			if hops > 0: later(0.03, func(): if p.state in [Player.ATTACK, Player.MOVE]: _bounce(1.0 if hops == 1 else 0.0))
 		"crack":
 			land.call(26.0, gr, 4.0); var had := []; ring(at, 26.0, c, qk, had)
 			for i in 5: later(0.06 + i * 0.06, func(): var q: Vector2 = at + a * (20.0 + i * 21.0); if not w.blocked(q, true): patch("erupt", q, {"wait": 0.02, "r": 17.0, "coef": c * 0.75, "look": "rock", "ramp": gr, "shove": 120.0, "stun": 1.0 if not qk.is_empty() else 0.0}))
@@ -383,7 +388,7 @@ func struck(id: String, c) -> void:
 		"leech": bit += 1; if bit <= 6: p.hp = minf(G.max_hp(), p.hp + G.max_hp() * 0.012); p.world.puff(p.position + Vector2(0, -12), 2, Color("ff8a9a"), 10.0, 0.4)
 		"venom":
 			if bit < 3:
-				bit += 1; var d := {"wait": 0.75, "r": 36.0, "coef": float(arms.st().charge.coef) * 0.62, "ramp": "magic_green", "poison": 0.25, "heavy": true}
+				bit += 1; var d := {"wait": 0.75, "r": 36.0, "coef": float(p.ch_now.coef) * 0.62, "ramp": "magic_green", "poison": 0.25, "heavy": true}
 				if c.net_id != "": d["on"] = c.net_id
 				var pt := patch("erupt", c.position, d); pt.foe = c
 		"sting": c.stun(1.2)

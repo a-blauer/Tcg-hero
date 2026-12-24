@@ -413,8 +413,9 @@ func _tick(dt: float) -> void:
 	var special: bool = not locked and Input.is_action_pressed("special") and not (hands_off and state == MOVE)
 	var sp_kind: String = wdef().special
 	var move_mult := 1.0
-	atk_owed = maxf(0.0, atk_owed - dt)
-	if (state == ATTACK or (state == CHARGE and charge_by == "hold")) and not locked and sp_kind in ["guard", "parry"] and pressed.call("special"): _break_off(sp_kind)
+	atk_owed = maxf(0.0, atk_owed - dt); sp_no = maxf(0.0, sp_no - dt)
+	for sk in sp_cds: sp_cds[sk] = maxf(0.0, float(sp_cds[sk]) - dt)
+	if (state == ATTACK or (state == CHARGE and charge_by == "hold")) and not locked and sp_kind in ["guard", "parry"] and pressed.call("special") and (sp_kind == "guard" or sp_ready("parry")): _break_off(sp_kind)
 	var hold: bool = not locked and Input.is_action_pressed("attack") and not (hands_off and state == MOVE)
 	press_age += dt; last_foe_t += dt
 	if not hold:
@@ -423,10 +424,10 @@ func _tick(dt: float) -> void:
 	match state:
 		MOVE:
 			if pressed.call("special") and not locked and arms.on_tap(sp_kind): arms.special(sp_kind)
-			elif special and sp_kind == "motes" and mana >= float(wdef().sp_mana): state = CHARGE; charge_t = 0.0; charge_by = ""; arms.mote_t = 0.0
+			elif special and sp_kind == "motes" and sp_ready("motes", pressed.call("special")): state = CHARGE; charge_t = 0.0; charge_by = ""; arms.mote_t = 0.0
 			elif special and sp_kind == "guard": state = GUARD; guard_t = 0.0
-			elif special and sp_kind == "whirl" and mana >= 10.0: state = CHARGE; charge_t = 0.0; charge_by = ""
-			elif not locked and pressed.call("special") and sp_kind == "parry": _parry_up()
+			elif special and sp_kind == "whirl" and sp_ready("whirl", pressed.call("special")): state = CHARGE; charge_t = 0.0; charge_by = ""
+			elif not locked and pressed.call("special") and sp_kind == "parry" and sp_ready("parry"): _parry_up()
 			elif (buffered > 0.0 or (hold and held_on)) and atk_owed <= 0.0: _next_attack()
 		CHARGE when charge_by == "hold": move_mult = _charge_tick(dt, hold, special, sp_kind)
 		ATTACK:
@@ -445,10 +446,10 @@ func _tick(dt: float) -> void:
 			charge_t = minf(1.0, charge_t + dt); move_mult = 0.6; arms.gather_tick(dt)
 			if not special: state = MOVE; arms.send_motes()
 		CHARGE:
-			charge_t = min(1.0, charge_t + dt); move_mult = 0.35
+			charge_t = min(1.0, charge_t + dt / 0.7); move_mult = 0.35
 			if not special:
 				if sp_kind == "whirl":
-					if charge_t > 0.15: mana -= 10.0; quake = charge_t >= 1.0 and G.has_perk("quake"); _begin_sweep(1.5 + 2.5 * charge_t, 58.0)
+					if charge_t > 0.15: mana -= sp_need(); sp_used("whirl"); quake = charge_t >= 1.0 and G.has_perk("quake"); _begin_sweep(1.8 + 3.0 * charge_t, 60.0)
 					else: state = MOVE
 				else: state = MOVE
 		STANCE:
@@ -606,7 +607,7 @@ func _skill_strike(c, dmg: float, dir: Vector2, heavy: bool) -> void:
 	var at: Vector2 = c.position + Vector2(0, -c.radius) if is_instance_valid(c) else position
 	if crit: FxSheet.play(world.fx_root, "crit", at, "magic_gold", {"world": world})
 	world.slashmark(at, dir, 26.0, Color("fff6d0") if crit else Color.WHITE)
-	world.spray(at, dir, 10, Color.WHITE, 150.0); world.hitstop(0.07 + (0.03 if crit else 0.0), 3.6); world.kick(dir, 3.0); Sfx.play("crit" if crit else "hit", 0.8)
+	world.spray(at, dir, 10, Color.WHITE, 150.0); world.hitstop(0.07 + (0.03 if crit else 0.0), 2.0); world.kick(dir, 3.0); Sfx.play("crit" if crit else "hit", 0.8)
 
 # ------------------------------------------------------------------ attacks
 func _tool_wanted() -> String:
@@ -657,7 +658,7 @@ func _begin_attack() -> void:
 	if _row_of(aim) == 0 and atk_dir.x < 0.0: flip = -flip      # 1.5.1: facing left, a cut that comes down facing right comes down too (it rose: the combo was not mirrored)
 	if _row_of(aim) != 0 and wname != "dagger": flip = -flip         # 0.94.0: facing us or away, the first cut starts out wide on the sword arm's side and comes across (twin daggers already open with each hand's own side)
 	swing_from = -half * flip; swing_to = half * flip
-	if row_as == 1: thrust = true; swing_from = 0.0; swing_to = 0.0      # 1.13.0: a thrust in the middle of a combo
+	if row_as in [1, 2]: thrust = true; swing_from = 0.0; swing_to = 0.0      # 1.13.0: a thrust in the middle of a combo, or a jab with both daggers
 	arms.snip_pose = row_as == 2
 	smear_reach = float(atk[3]); smear_heavy = finisher or dash_attack or wname == "greatsword"; smear_t = 9.0
 	knock = -atk_dir * 26.0                                   # a half-step back as the blade is drawn
@@ -666,7 +667,23 @@ func _begin_attack() -> void:
 # charged, with no swing before it (until now a hold always cut once first).
 const TAP := 0.15
 var glow: ChargeGlow = null
-var row_as := 0                    # how this row of the combo is struck: 0 a cut, 1 a thrust, 2 with both daggers at once
+# ---- 1.13.1: the right button's move costs mana, and takes a while to be ready again (Arsenal.RIGHT). Each move keeps its own time, so that changing
+# weapons and back is no way round it.
+var sp_cds := {}
+var sp_no := 0.0                   # it was pressed too soon, or without the mana: the slot on the bar shows it
+func sp_left(kind: String) -> float: return float(sp_cds.get(kind, 0.0))
+func sp_need() -> float: return float(wdef().get("sp_mana", 0.0))
+func sp_ready(kind: String, say := true) -> bool:
+	if sp_left(kind) <= 0.0 and mana >= sp_need(): return true
+	if say and sp_no <= 0.0:
+		sp_no = 0.35; Sfx.play("error", 0.2)
+		if sp_left(kind) <= 0.0: world.number(position, "No mana", Color("8ab4ff"))
+		else: G.tip("comeback", "Right-click moves take a few seconds to come back. The bar shows how long.")
+	return false
+func sp_used(kind: String) -> void: sp_cds[kind] = float(Arsenal.RIGHT[kind][3]); calm_t = 0.0
+var ch_now := {}                   # the charged attack being made: this weapon's own, or its kind's plain one when there is no mana for it
+func ch_need() -> float: return float((wdef().charge as Dictionary).get("mana", 0.0))
+var row_as := 0                    # how this row of the combo is struck: 0 a cut, 1 a thrust, 2 a jab with both daggers, 3 a slash with both
 var press_age := 9.0               # seconds since the button went down
 var combo_was := 0                 # which blow of the combo the one being drawn is, to give it back if it turns into a charge
 var told := false                  # the others here have been shown this swing
@@ -701,7 +718,9 @@ func _release_swing() -> void:
 	knock = atk_dir * float(atk[4]) * 1.25
 	if finisher and combo == 0 and not charged: kn.finisher()
 	if not charged: arms.more.swung(); _row_end(finisher and combo == 0)
-	if thrust: FxSheet.play(world.fx_root, "stab", position + atk_dir * 34.0 + Vector2(0, -11), swing_ramp(), {"dir": atk_dir, "world": world}); world.shake = maxf(world.shake, 1.5)
+	if thrust:
+		for q in ([-3.5, 3.5] if row_as == 2 or arms.snip_pose else [0.0]): FxSheet.play(world.fx_root, "stab", position + atk_dir * (34.0 if row_as != 2 else 26.0) + atk_dir.orthogonal() * float(q) + Vector2(0, -11), swing_ramp(), {"dir": atk_dir, "world": world})
+		world.shake = maxf(world.shake, 1.0)
 	Sfx.play("swing_heavy" if G.state.player.weapon == "greatsword" else ("swing3" if finisher else ("swing1" if combo % 2 else "swing2")), 0.7)
 	if finisher: world.fx("dust", 4, position, 0, Color.WHITE, 18.0); world.kick(atk_dir, 1.5)
 
@@ -738,7 +757,7 @@ func _break_off(kind: String) -> void:
 	else: _parry_up()
 func _parry_up() -> void:
 	## The daggers cross before you. 1.13.0: you can see and hear it, whether or not anything lands on it.
-	state = STANCE; stance_t = 0.0; arms.fought = 0.0; Sfx.play("glint", 0.55); var at := position + Vector2(0, -13) + aim * (12.0 if _row_of(aim) == 0 else 9.0)
+	state = STANCE; stance_t = 0.0; arms.fought = 0.0; sp_used("parry"); Sfx.play("glint", 0.55); var at := position + Vector2(0, -13) + aim * (12.0 if _row_of(aim) == 0 else 9.0)
 	FxSheet.play(world.fx_root, "gleam", at, "foam", {"world": world, "fps": 30.0}); world.spray(at, aim, 4, FxDraw.c("foam", 4), 60.0, 2.0)
 
 func _attack_tick(dt: float) -> void:
@@ -780,7 +799,7 @@ func arms_move() -> float:
 func _chain() -> void:
 	## 1.12.0: the next cut of a charged attack that is several, each its own way round: the figure turns with it.
 	if arms.chain.is_empty(): return
-	var c: Dictionary = arms.chain.pop_front(); state = ATTACK; charged = true; thrust = false; slam = false; twin = false; atk_full = false; atk_dash = false; atk_hit = []; atk_props_done = false; atk_dir = c.dir; face = c.dir
+	var c: Dictionary = arms.chain.pop_front(); state = ATTACK; charged = true; thrust = false; slam = false; twin = false; atk_full = false; atk_dash = false; atk_hit = []; atk_props_done = false; atk_dir = c.dir if c.dir != Vector2.ZERO else aim; face = atk_dir      # (no way given: wherever you point by then)
 	atk = [float(c.coef), float(c.swing), float(c.rec), float(c.reach), float(c.push), float(c.arc)]; atk_coef = float(c.coef); atk_wind = float(c.get("wind", 0.02)); atk_t = -atk_wind
 	var half := deg_to_rad(minf(150.0, float(c.arc))) * 0.5 * float(c.from); swing_from = half; swing_to = -half; combo = 1; combo_reset = 0.7
 	smear_reach = float(c.reach); smear_heavy = true; smear_t = 9.0; chain_ramp = String(c.get("ramp", "")); chain_both = bool(c.get("both", false)); _show_swing()
@@ -796,9 +815,10 @@ func _charge_tick(dt: float, hold: bool, special: bool, sp_kind: String) -> floa
 	var ch: Dictionary = wdef().charge; var was := charge_t; charge_t = minf(1.0, charge_t + dt * haste() * (1.0 + G.wm("eager") / 100.0) / float(ch.time))
 	if was < 1.0 and charge_t >= 1.0:
 		Sfx.play("glint", 0.8); FxSheet.play(world.fx_root, "gleam", weapon_tip(), "magic_gold", {"world": world, "fps": 38.0})
-	if special and arms.on_tap(sp_kind) and mana >= float(wdef().sp_mana): state = MOVE; charge_by = ""; arms.special(sp_kind); return float(ch.slow)
-	if special and sp_kind == "motes": charge_by = ""; charge_t = 0.0; arms.mote_t = 0.0; return float(ch.slow)
-	if special and sp_kind == "whirl" and mana >= 10.0: charge_by = ""; charge_t = 0.0; return float(ch.slow)      # the other button's move instead
+	var press: bool = Input.is_action_just_pressed("special")
+	if press and arms.on_tap(sp_kind) and sp_ready(sp_kind): state = MOVE; charge_by = ""; arms.special(sp_kind); return float(ch.slow)
+	if press and sp_kind == "motes" and sp_ready("motes"): charge_by = ""; charge_t = 0.0; arms.mote_t = 0.0; return float(ch.slow)
+	if press and sp_kind == "whirl" and sp_ready("whirl"): charge_by = ""; charge_t = 0.0; return float(ch.slow)      # the other button's move instead
 	if not hold:
 		state = MOVE; charge_by = ""
 		if charge_t >= 1.0: _heavy()
@@ -820,7 +840,10 @@ func thrust_pose() -> bool: return G.state.player.weapon != "greatsword"
 func darting() -> bool: return state == CAST and cast_kind in ArmsMore.DARTS
 func _heavy() -> void:
 	## The charged attack of the weapon in hand.
-	var ch: Dictionary = wdef().charge; var wname: String = G.state.player.weapon; var k: float = float(G.settings.swing) / haste()
+	var ch: Dictionary = wdef().charge; var wname: String = G.state.player.weapon
+	if mana >= ch_need(): mana -= ch_need()
+	else: ch = DB.WEAPONS[wname].charge; world.number(position, "Low mana", Color("8ab4ff"))      # 1.13.1: a zone weapon's own takes mana. Without it the blow is the one any weapon of its kind can make
+	ch_now = ch; var k: float = float(G.settings.swing) / haste()
 	if arms.lent(): return
 	quake = false; buffered = 0.0; twin = false; atk_dash = false; atk_full = false; atk_hit = []; atk_dir = aim; combo = 1; held_on = false; row_as = 0
 	face = Vector2.ZERO; arms.chain.clear(); arms.snip = false; arms.axe_chop = false; arms.fire_seeds = false; chain_ramp = ""; chain_both = false
@@ -874,9 +897,9 @@ func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
 	if c.is_boss or int(c.sp.tier) >= 3: dmg *= 1.0 + G.wm("slaying") / 100.0
 	if charged:
 		dmg *= 1.0 + G.wm("brutal") / 100.0
-		match String(sty.charge.id):
+		match String(ch_now.get("id", "")):
 			"harvest": dmg *= 1.0 + 0.2 * mini(5, arms.harvest); arms.harvest += 1
-			"leech", "venom", "sting": arms.more.struck(String(sty.charge.id), c)
+			"leech", "venom", "sting": arms.more.struck(String(ch_now.id), c)
 			"clover":
 				if arms.healed < 4: arms.healed += 1; hp = minf(G.max_hp(), hp + G.max_hp() * 0.015)
 	dmg *= kn.mult(c, heavy, dir); var round_: bool = kn.answer
@@ -931,14 +954,17 @@ func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
 	kn.hit(c, dir, heavy, crit, killed, at)
 	var weight := {"greatsword": 1.35, "dagger": 0.7, "bow": 0.75, "axes": 0.75, "cannon": 0.4, "staff": 0.7, "wand": 0.4}.get(w, 1.0) as float
 	if charged: weight = maxf(weight, 1.0)
-	var slight: float = arms.brisk * (float(ArmsMore.BRISK.get(String(sty.charge.id), 1.0)) if charged or atk_full else 1.0); weight *= slight; var few := slight < 0.4      # (one of many small hits: it must not hide the rest)
+	var slight: float = arms.brisk * (float(ArmsMore.BRISK.get(String(ch_now.get("id", "")), 1.0)) if charged or atk_full else 1.0); weight *= slight; var few := slight < 0.4      # (one of many small hits: it must not hide the rest)
 	var big: bool = (crit or heavy) and not few
-	if big: FxSheet.play(world.fx_root, "crit" if crit else "burst", at, "magic_gold" if crit else "foam", {"world": world})      # 1.7.0: a critical blow breaks in a gold star, a finisher in a white burst
-	if el != "" and randf() < 0.6: FxSheet.play(world.fx_root, "burst", at, FxSheet.RAMPS.get(el, "sand"), {"world": world, "wait": 0.04})
-	world.slashmark(at, dir, (26.0 if big else 16.0) * (weight if not few else 0.5), Color("fff6d0") if crit else Color.WHITE)
-	world.spray(at, dir, (12 if big else (7 if not few else 2)) + (5 if killed else 0), Creature.ELEM_COL[c.sp.element].lightened(0.4) if is_instance_valid(c) else Color.WHITE, (150.0 if big else 100.0) * weight)
+	var telling: bool = is_instance_valid(c) and c.state == Creature.S_WINDUP      # 1.13.1: it is about to strike: what you do to it must not hide that
+	var see := 0.5 if telling else 0.9; var on: Vector2 = at + (position - c.position).normalized() * minf(6.0, c.radius * 0.5) if is_instance_valid(c) else at      # small, short, and on the near side of whoever is struck
+	if killed: FxSheet.play(world.fx_root, "burst", at, FxSheet.RAMPS.get(el, "foam"), {"world": world, "fps": 40.0}); world.slashmark(at, dir, 26.0 * weight, Color("fff6d0") if crit else Color.WHITE)
+	elif not few or crit:
+		FxSheet.play(world.fx_root, "hit_s" if big and not telling else "nick", on, "magic_gold" if crit else (String(FxSheet.RAMPS.get(el, "foam")) if el != "" and heavy else "foam"), {"dir": dir if dir != Vector2.ZERO else Vector2.RIGHT, "world": world, "fps": 46.0, "thin": see})
+		if crit: FxSheet.play(world.fx_root, "star_s", on, "magic_gold", {"world": world, "fps": 50.0, "thin": see})
+	world.spray(at, dir, ((7 if big else 4) if not few else 2) + (6 if killed else 0), Creature.ELEM_COL[c.sp.element].lightened(0.4) if is_instance_valid(c) else Color.WHITE, (140.0 if big else 95.0) * maxf(0.6, weight))
 	# the freeze that sells the blow: three frames for a light cut, six for a finisher, more for a kill
-	world.hitstop(((0.10 if heavy else 0.055) + (0.03 if crit else 0.0) + (0.04 if killed else 0.0)) * weight, (4.2 if big else 1.6) * weight + (1.0 if killed else 0.0))
+	world.hitstop(((0.09 if heavy else 0.05) + (0.02 if crit else 0.0) + (0.03 if killed else 0.0)) * weight, ((2.2 if big else 0.7) + (0.8 if killed else 0.0)) * minf(1.0, weight))
 	world.kick(dir, (3.5 if big else 1.5) * weight)
 	landed = 1.0; knock *= 0.35 if not thrust or not charged else 0.85      # (a lunge carries through)
 	Sfx.play("crit" if crit else "hit", 0.8)
@@ -1022,7 +1048,7 @@ func _take_hit(dmg: float, from: Vector2, source = null, status: Dictionary = {}
 
 func _parry(source) -> void:
 	kn.blocked(); Net.air_on(Net.HERO); arms.more.answer(source); Net.air_off(); Sfx.play("parry", 0.9); world.hitstop(0.11, 3.0); FxSheet.play(world.fx_root, "crit", position + Vector2(0, -12), "foam", {"world": world}); world.fx("ring", 5, position + Vector2(0, -9), 0, Color("fff6d0"), 20.0, 1.4)
-	mana = min(G.max_mana(), mana + 12.0); empower = 1.2; iframes = 0.35
+	mana = min(G.max_mana(), mana + 12.0); empower = 1.2; iframes = 0.35; sp_cds["parry"] = 0.0      # a parry that lands is ready again at once
 	if G.state.player.weapon == "dagger": fury = 8.0 if G.has_perk("frenzy") else 5.0; state = MOVE
 	if G.has_perk("riposte") and source != null and is_instance_valid(source) and source.has_method("take_hit"): source.take_hit(G.weapon_damage() * 3.0, (source.position - position).normalized() * 120.0, true, G.lead_element())
 	if source != null and is_instance_valid(source) and source.has_method("stun"): source.stun(1.5)
@@ -1116,7 +1142,9 @@ func _finish_pose(row: int) -> void:
 	glow.show_charge(charge_shown(), blade_mid(), charge_ramp(), get_physics_process_delta_time())
 func charge_shown() -> float: return charge_t if state == CHARGE and sp_flash() and not dead and (charge_by != "hold" or press_age > TAP) else 0.0
 func blade_mid() -> Vector2: return hand.position + Vector2.from_angle(hand.rotation) * (24.0 if G.state.player.weapon == "greatsword" else (16.0 if G.state.player.weapon in ["sword", "staff"] else 9.0))
-func charge_ramp() -> String: var sh: Dictionary = wdef().get("shot", {}); return String(sh.ramp) if sh.has("ramp") else ("foam" if G.zw_hand() == "" else swing_ramp())
+func charge_ramp() -> String:
+	if mana < ch_need(): return "silver"                                # no mana for its own: only the plain one is coming
+	var sh: Dictionary = wdef().get("shot", {}); return String(sh.ramp) if sh.has("ramp") else ("foam" if G.zw_hand() == "" else swing_ramp())
 func moving_shot() -> bool: return vel.length() > 14.0
 func sp_flash() -> bool: return charge_by == "hold" or String(wdef().special) != "motes"
 
@@ -1166,7 +1194,7 @@ func _animate(dt: float, inp: Vector2) -> void:
 			lean = atk_dir * (3.0 * st - 1.5 * landed); sq = Vector2(1.0 + 0.14 * st, 1.0 - 0.1 * st)
 			if absf(atk_dir.x) < 0.5: sq = Vector2(1.0 - 0.06 * st, 1.0 + 0.1 * st)
 		queue_redraw()
-	elif smear_t < 0.2: queue_redraw()
+	elif trail != null and trail.visible: queue_redraw()                # 1.13.1: until it is gone: a swing broken off (a dash, a block, a blow taken) used to leave its slash hanging in the air
 	body.position = Vector2(lean.x, lean.y * 0.5 - cast_hop).round(); body.scale = Vector2.ONE      # 0.92.0: the lunge moves the figure by whole pixels; pixel art is never squashed or stretched
 	if false: pass
 	elif state == CHARGE: ang += sin(anim_t * 40.0) * 0.06 * charge_t - 1.2 * charge_t * (1.0 if wdef().special == "whirl" else 0.0)

@@ -6,7 +6,7 @@ extends Node2D
 ##   d   r how wide, life, every (seconds between its bites), coef (how hard, in blows of the weapon), wait (seconds before it lands or wakes), what and
 ##       much (what else it does: ArmsMore.also), vel, ramp, look (its picture: sh_<look>), shove, flames, sense (how near sets it off), who it follows (fol)
 const KINDS := ["cloud", "mud", "ice", "shroom", "snare", "fall", "erupt", "cap", "twister", "sun", "prism", "bubble", "mirror"]
-const SAFE := {"r": [4.0, 90.0], "life": [0.05, 14.0], "every": [0.05, 5.0], "wait": [0.0, 4.0], "coef": [0.0, 0.0], "sense": [0.0, 40.0], "fuse": [0.0, 4.0], "flames": [0.0, 7.0], "area": [0.0, 80.0]}
+const SAFE := {"r": [4.0, 90.0], "life": [0.05, 14.0], "every": [0.05, 5.0], "wait": [0.0, 4.0], "coef": [0.0, 0.0], "sense": [0.0, 40.0], "fuse": [0.0, 4.0], "arm": [0.0, 1.0], "flames": [0.0, 7.0], "area": [0.0, 80.0]}
 const GROUND := ["mud", "ice"]
 var world
 var kind := ""
@@ -54,7 +54,7 @@ func _physics_process(dt: float) -> void:
 	var was_src := Sfx.src; Sfx.src = global_position; t += dt; queue_redraw(); _tick(dt); Sfx.src = was_src
 func _tick(dt: float) -> void:
 	if done:
-		if t > 0.35: queue_free()
+		if t > (0.7 if kind == "cap" else 0.35): queue_free()
 		return
 	match kind:
 		"bubble", "mirror":
@@ -68,8 +68,11 @@ func _tick(dt: float) -> void:
 			if t >= wait: _land()
 			return
 		"shroom", "snare":
-			if t < 0.45: return
-			if float(d.get("fuse", 0.0)) > 0.0: if t >= 0.45 + float(d.fuse): _land(); return
+			var arm := float(d.get("arm", 0.45))
+			if t < arm: return
+			if float(d.get("fuse", 0.0)) > 0.0:
+				if t >= arm + float(d.fuse): _land()
+				return
 			if mine and not foes(position, float(d.get("sense", 12.0))).is_empty(): _land(); return
 			if not mine and not foes(position, float(d.get("sense", 12.0)) - 3.0).is_empty(): _land(); return
 			if t >= life: _fade()
@@ -103,7 +106,7 @@ func _land() -> void:
 	var at := position; var up := at + Vector2(0, -6); var rr := r(); var rp := ramp(); var look := String(d.get("look", "")); Net.hushed += 1
 	match kind:
 		"snare": Sfx.play("clack", 0.9); Sfx.play("thud", 0.5); world.puff(up, 6, FxDraw.c("salt", 4), 14.0, 0.3)
-		"shroom": FxSheet.play(world.fx_root, "burst_big", up, rp, {"world": world}); FxSheet.wave(world.floor_fx, at, rr, rp); world.puff(up, 9, FxDraw.c(rp, 3), 24.0, 0.6); Sfx.play("plop", 0.8)
+		"shroom": FxSheet.play(world.fx_root, "burst", up, rp, {"world": world, "thin": 0.8, "fps": 38.0}); FxSheet.wave(world.floor_fx, at, rr, rp); world.puff(up, 9, FxDraw.c(rp, 3), 24.0, 0.6); Sfx.play("plop", 0.8)
 		"cap": FxSheet.wave(world.floor_fx, at, rr, rp); world.puff(up, 12, FxDraw.c(rp, 3), 26.0, 0.6); Sfx.play("plop", 1.0); Sfx.play("thud", 0.8); _shake(4.0)
 		_:
 			match look:
@@ -113,7 +116,7 @@ func _land() -> void:
 				"obelisk": FxSheet.play(world.fx_root, "boom_smoke", up, "sandstone"); FxSheet.play(world.fx_root, "rubble", at, "sandstone", {"world": world}); FxSheet.wave(world.floor_fx, at, rr, FxDraw.ground_ramp(world, at)); Sfx.play("thud", 1.0); Sfx.play("boom", 0.8); _shake(7.0)
 				"rock": FxSheet.play(world.fx_root, "rubble", at, FxDraw.ground_ramp(world, at), {"world": world}); FxSheet.wave(world.floor_fx, at, rr, FxDraw.ground_ramp(world, at)); Sfx.play("thud", 0.7); _shake(2.5)
 				"spike": FxSheet.play(world.fx_root, "spike_%d" % (int(seed_ * 10.0) % 4), at, rp, {"world": world}); Sfx.play("clack", 0.6); _shake(1.5)
-				_: FxSheet.play(world.fx_root, "burst_big" if rr > 26.0 else "burst", up, rp, {"world": world}); FxSheet.wave(world.floor_fx, at, rr, rp); Sfx.play("burst", 0.7); if rr > 40.0: FxSheet.play(world.fx_root, "boom", up, rp, {"world": world}); Sfx.play("boom", 0.8); _shake(5.0)
+				_: FxSheet.play(world.fx_root, "burst_big" if rr > 34.0 else "burst", up, rp, {"world": world, "thin": 0.75, "fps": 36.0}); FxSheet.wave(world.floor_fx, at, rr, rp); Sfx.play("burst", 0.7); if rr > 40.0: FxSheet.play(world.fx_root, "boom", up, rp, {"world": world}); Sfx.play("boom", 0.8); _shake(5.0)
 	Net.hushed -= 1
 	if mine:
 		var a: ArmsMore = more(); Net.air_on(Net.HERO)
@@ -172,13 +175,13 @@ func _draw() -> void:
 				else: FxDraw.line(ci, at2 - Vector2(5, 1).rotated(i * 0.7), at2 + Vector2(5, 1).rotated(i * 0.7), FxDraw.c("ice", 1, 0.8 * out), 1)
 		"shroom":
 			if done: return
-			var g := clampf(t / 0.35, 0.0, 1.0); var nm := String(d.get("look", "shroom_pink")); var q2 := pic(nm); var w2 := float(q2.get_width()); var h2 := float(q2.get_height()) * g; var sway := sin(t * 5.0 + seed_) * (1.0 if t > 0.45 else 0.0)
+			var g := clampf(t / (0.35 if not d.has("arm") else 0.08), 0.0, 1.0); var nm := String(d.get("look", "shroom_pink")); var q2 := pic(nm); var w2 := float(q2.get_width()); var h2 := float(q2.get_height()) * g; var sway := sin(t * 5.0 + seed_) * (1.0 if t > 0.45 else 0.0)
 			draw_texture_rect(q2, Rect2(Vector2(-w2 * 0.5 + (0.0 if absf(sway) < 0.7 else signf(sway)), -h2 + 2.0).round(), Vector2(w2, roundf(h2))), false)
 			if t > 0.45 and int(t * 5.0) % 4 == 0: FxDraw.px(ci, Vector2(-3 + int(seed_ * 10) % 6, -h2 - 1.0), rp[n - 1], 1)
 		"snare": var hg := pic("shoe" if d.get("look", "") == "shoe" else ("jaws_shut" if done else "jaws_open")); draw_texture(hg, Vector2(-hg.get_width() * 0.5, -hg.get_height() * 0.6).round(), Color(1, 1, 1, out))
 		"fall", "erupt", "cap":
 			if done:
-				if kind == "cap": var up := clampf(t / 0.08, 0.0, 1.0); var q3 := pic("cap"); draw_texture_rect(q3, Rect2(Vector2(-q3.get_width() * 0.5, -q3.get_height() * up + 4.0).round(), Vector2(q3.get_width(), roundf(q3.get_height() * up))), false, Color(1, 1, 1, clampf((0.35 - t) * 6.0, 0.0, 1.0)))
+				if kind == "cap": var up := 1.0 + 0.25 * sin(clampf(t / 0.18, 0.0, 1.0) * PI); var q3 := pic("cap"); draw_texture_rect(q3, Rect2(Vector2(-q3.get_width() * 0.5, -q3.get_height() * up + 4.0).round(), Vector2(q3.get_width(), roundf(q3.get_height() * up))), false, Color(1, 1, 1, clampf((0.7 - t) * 5.0, 0.0, 1.0)))
 				elif String(d.get("look", "")) in ["obelisk", "rock", "arrow", "arrow_yew"]: _stuck(clampf((0.35 - t) * 6.0, 0.0, 1.0))
 				return
 			var k3 := clampf(t / maxf(0.05, wait), 0.0, 1.0); var sm := rr <= 20.0

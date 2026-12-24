@@ -17,8 +17,8 @@ var panel: YardPanel
 var mid := Vector2.ZERO
 var straw: Array = []
 var touch = null                     # the buttons for a touch screen, where there is one (YardTouch)
-var endless_mana := true
-var no_wait := true
+var endless_mana := false      # 1.13.1: mana and cooldowns are as they are in the game until you say otherwise: they looked free
+var no_wait := false
 var endless_health := true
 var foe_level := 5
 # what the meter has counted: since when, until when, how much, the last blow and the best
@@ -119,7 +119,7 @@ func _physics_process(dt: float) -> void:
 	if p == null: return
 	now_t += dt; G.state.time = DB.DAY_LEN * 0.42; world.spawn_t = 1e9; world.weather_t = 1e9; G.state.player["food"] = 0.0
 	if endless_mana: p.mana = G.max_mana()
-	if no_wait: p.skill_cd.clear()
+	if no_wait: p.skill_cd.clear(); p.sp_cds.clear()
 	if endless_health or p.hp < G.max_hp() * 0.12:
 		if not endless_health and not p.dead: world.number(p.position, "Knocked out! Healed.", Color("ffd070"))
 		p.hp = maxf(p.hp, G.max_hp())

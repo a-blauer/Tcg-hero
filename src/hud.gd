@@ -33,6 +33,7 @@ var task_t := 0.0
 func _task_text() -> String:
 	var here: String = world.task_here() if world != null else ""
 	return here if here != "" else G.goal_now(world.town.queue.size() if world != null and world.town != null else 0)
+var move_icon: MoveIcon   # the weapon's own move, on the right button
 var skill_icons := []     # the six abilities on the bar
 var rep_lbl: Label; var rep_bar: ProgressBar; var rep_t := 0.0
 var tl_box: Control; var dock_box: Control; var pdock_box: Control
@@ -109,6 +110,7 @@ func _ready() -> void:
 		slots[s[0]] = [ic, n, s[2]]
 	var bsep := ColorRect.new(); bsep.color = Color("411907"); bsep.custom_minimum_size = Vector2(1, 18); bsep.size_flags_vertical = Control.SIZE_SHRINK_CENTER; belt_row.add_child(bsep)
 	var sb := UIKit.hbox(3); belt_row.add_child(sb)                      # the ability bar, beside the belt
+	move_icon = MoveIcon.new(); sb.add_child(move_icon); var gap := Control.new(); gap.custom_minimum_size = Vector2(1, 1); sb.add_child(gap)      # 1.13.1
 	for i in G.BAR:
 		var ic := SkillIcon.new().setup("", 24); ic.key = str(i + 1); ic.mouse_filter = Control.MOUSE_FILTER_STOP; sb.add_child(ic); skill_icons.append(ic)
 	var pdock := CenterContainer.new(); pdock.position = Vector2(0, 306); pdock.size = Vector2(640, 20); pdock.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(pdock); pdock_box = pdock
@@ -467,7 +469,7 @@ func _process(dt: float) -> void:
 	var map_on: bool = not (world.in_shop() or world.in_house() != "")      # 0.90.0: indoors there is nothing to map: the round map steps aside and the compass moves into the corner
 	if mini.visible and not map_on: mini.visible = false
 	if map_on != map_was: map_was = map_on; _lay_right()
-	var bar: Array = G.skill_bar()
+	move_icon.show_move(p, dt); var bar: Array = G.skill_bar()
 	for i in G.BAR:
 		var ic: SkillIcon = skill_icons[i]; var sid := String(bar[i]); ic.id = sid if G.skill_rank(sid) > 0 else ""
 		if ic.id != "":

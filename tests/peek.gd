@@ -7252,7 +7252,7 @@ func _arms220() -> void:
 					"charge": p.state = Player.CHARGE; p.charge_by = "hold"; p.charge_t = 0.0; Input.action_press("attack"); p.held_on = true
 					"special": Input.action_press("special")
 					"walk": Input.action_press({"r": "move_right", "l": "move_left", "d": "move_down", "u": "move_up"}.get(sd, "move_right"))
-				Engine.time_scale = 0.12; var t0: float = p.anim_t; var ci := 0; var let_go := false; var guard := 0
+				p.sp_cds.clear(); p.mana = G.max_mana(); Engine.time_scale = 0.12; var t0: float = p.anim_t; var ci := 0; var let_go := false; var guard := 0
 				var span: float = every * n; if String(wh) == "charge": span = float(p.wdef().charge.time) + every * n
 				while ci < n and guard < 4000:
 					guard += 1; await RenderingServer.frame_post_draw; var t: float = p.anim_t - t0
@@ -7284,16 +7284,18 @@ const BENCH_IDS := ["sword", "greatsword", "dagger", "crossbow", "bow", "axes", 
 func _bench220() -> void:
 	## 1.12.0: every weapon against the same practice targets, as if all were of one grade: damage a second. godot --headless --fixed-fps 60 --path . -- --peek --only=bench220
 	## [--ids=a,b] [--secs=10]. one: a single target, up close. held: the same, charging every attack. five: a group of five. heldfive. far: a single target 95 pixels
-	## off (melee has none). right: one use of the right button's move on the group, against its mana.
+	## off (melee has none). --sc=right,rightfive,rota,rotafive (1.13.1): what one use of the right button does in all, on one target and on five; and a fight of
+	## plain attacks with the right button whenever it is ready and there is mana for it, from a full bar. right: one use of the right button's move on the group, against its mana.
 	var hud = main.hud; var w: World = main.world; var p = w.player; w.leave(); w.arrive("meadow"); var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 6.0)) * 16.0
-	hud.visible = false; G.state.player.level = 20; w.spawn_t = 99999.0; G.state.player["class"] = ""; G.state.player.deck = G.state.player.deck.map(func(_x): return 0); var ids: Array = BENCH_IDS; var secs := 10.0; await wait(0.3)
+	hud.visible = false; G.state.player.level = 20; w.spawn_t = 99999.0; G.state.player["class"] = ""; G.state.player.deck = G.state.player.deck.map(func(_x): return 0); var ids: Array = BENCH_IDS; var secs := 10.0; var what: Array = ["one", "held", "five", "heldfive", "far"]; await wait(0.3)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--ids="): ids = Array(a.split("=")[1].split(","))
 		if a.begins_with("--secs="): secs = float(a.split("=")[1])
+		if a.begins_with("--sc="): what = Array(a.split("=")[1].split(","))
 	hud.process_mode = Node.PROCESS_MODE_DISABLED; w.town.process_mode = Node.PROCESS_MODE_DISABLED; var t0 := Time.get_ticks_msec()
 	for id in ids:
 		var out := []
-		for sc in ["one", "held", "five", "heldfive", "far"]:
+		for sc in what:
 			if sc == "far" and not Arsenal.SHOOTS.has(DB.zone_weapon(id).type if ":" in id else id): out.append("%8s" % "-"); continue
 			out.append("%8.1f" % await bench220(String(id), String(sc), secs, home))
 		print("HARV %-10s" % id, " ".join(out), "   ", DB.zone_weapon(id).name if ":" in id else id, "  ", (Time.get_ticks_msec() - t0) / 1000, "s")
@@ -7304,17 +7306,27 @@ func bench220(id: String, sc: String, secs: float, home: Vector2) -> float:
 	w.creatures.clear(); await get_tree().physics_frame; var made := []
 	for o in at: var c = w.spawn_creature({"sp": "moss_wolf", "v": 0, "mods": [], "lvl": 60}, home + o); c.max_hp = 1e9; c.hp = 1e9; c.set_physics_process(false); made.append(c)
 	p.position = home; p.auto_aim = Vector2.RIGHT; p.aim = Vector2.RIGHT; p.state = Player.MOVE; p.combo = 0; p.reload = 0.0; p.arms.reset(); p.ammo = p.arms.full_ammo(); p.iframes = 999.0; w.freeze = 0.0; Input.action_release("attack"); p.charge_by = ""; var t := 0.0; var down := false; var up_t := 0.0; var n := 0
+	var rota: bool = sc.begins_with("rota"); var once: bool = sc.begins_with("right"); var sp := String(p.wdef().special); var pressing := false; var used := 0; p.sp_cds.clear(); p.mana = G.max_mana(); if once: secs = 7.0
 	while t < secs:
-		await get_tree().physics_frame; t += 1.0 / 60.0; p.position = home; p.knock = Vector2.ZERO; p.mana = 200.0; w.spawn_t = 99999.0
+		await get_tree().physics_frame; t += 1.0 / 60.0; p.position = home; p.knock = Vector2.ZERO; w.spawn_t = 99999.0
+		if not rota: p.mana = 200.0
 		for k in made.size(): if is_instance_valid(made[k]): made[k].position = home + at[k]
+		if (rota or once) and not (sp in ["guard", "parry"]):
+			if pressing:
+				if not (sp in ["whirl", "motes"]) or (sp == "whirl" and p.charge_t >= 1.0) or (sp == "motes" and p.arms.motes.size() >= 5) or p.mana < 3.0: Input.action_release("special"); pressing = false; used += 1
+			elif p.sp_ready(sp, false) and (p.mana >= 14.0 or sp != "motes") and p.state == Player.MOVE and p.arms.away() == 0 and not (once and used > 0): p.buffered = 0.0; Input.action_press("special"); pressing = true
+			if pressing: continue
+		if once: continue
+		for k in made.size(): if is_instance_valid(made[k]): made[k].position = home + at[k]
+		if rota and not (sp in ["guard", "parry"]) and p.sp_left(sp) <= 0.0 and p.mana >= p.sp_need() and (p.mana >= 14.0 or sp != "motes"): continue      # (it lets the swing end, and uses the move)
 		if not sc.begins_with("held"): p.buffered = 0.18
 		elif not down:
 			up_t -= 1.0 / 60.0
 			if up_t <= 0.0 and p.state == Player.MOVE and p.reload <= 0.0 and p.arms.away() < 2: Input.action_press("attack"); p.buffered = 0.18; down = true; n += 1
 		elif p.state == Player.CHARGE and p.charge_t >= 1.0: Input.action_release("attack"); down = false; up_t = 0.05
-	Input.action_release("attack"); var hurt := 0.0
+	Input.action_release("attack"); Input.action_release("special"); var hurt := 0.0
 	for c in made: if is_instance_valid(c): hurt += 1e9 - c.hp; c.queue_free()
-	w.creatures.clear(); return hurt / secs / (G.weapon_damage(true) / float(DB.WEAPONS[String(G.state.player.weapon)].dmg))
+	w.creatures.clear(); return hurt / (secs if not once else 1.0) / (G.weapon_damage(true) / float(DB.WEAPONS[String(G.state.player.weapon)].dmg))
 func _spirit230() -> void:
 	## 1.13.0: the Spirit Wolf and the Stampede, a sheet of frames each (sp_wolf.png, sp_run_<side>.png), and what the wolf did.
 	var hud = main.hud; var w: World = main.world; var p = w.player; w.leave(); w.arrive("meadow"); var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 6.0)) * 16.0
@@ -7348,6 +7360,7 @@ func _show220() -> void:
 		w.creatures.clear(); p.position = home; p.state = Player.MOVE; p.arms.reset(); p.reload = 0.0; p.ammo = p.arms.full_ammo(); p.mana = G.max_mana(); p.hp = G.max_hp(); p.iframes = 99.0; var near: bool = not p.arms.shoots(); var k := 0.55 if near else 1.0
 		for o in [["foe_goblin", 70, -10], ["foe_goblin", 96, 22], ["foe_goblin", 84, -36], ["foe_goblin", 60, 40]]: var c = w.spawn_creature(G.make_inst(o[0], 20, 1.0), home + Vector2(o[1], o[2]) * k); c.set_physics_process(false); c.max_hp = 1e5; c.hp = 1e5; c.face = -1.0
 		p.auto_aim = Vector2(1, 0.05).normalized(); w.cam.reset_smoothing(); await wait(0.5); p.iframes = 0.0
+		if "--winding" in OS.get_cmdline_user_args(): for cw in w.creatures: cw.state = Creature.S_WINDUP; cw.wind_total = 0.6; cw.wind = 0.5; cw._rim_tick(1.0)      # (as if each were about to strike)
 		if String(pt[1]) == "tap": p.buffered = 0.2
 		elif String(pt[1]) == "special": Input.action_press("special")
 		else: p.arms.fought = 0.0; p._heavy()

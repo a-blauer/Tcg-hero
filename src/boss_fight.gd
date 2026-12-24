@@ -125,7 +125,7 @@ func finish() -> void:
 	over = true; queue.clear(); _open(); ended()
 	for g in guests:
 		if is_instance_valid(g) and g.state != g.S_DEAD: g.kit_owner = c; g._die_now()
-	guests.clear(); w.hitstop(0.28, 6.0); FxSheet.blast(w, c.position, 58.0, String(c.sp.element))
+	guests.clear(); w.hitstop(0.18, 6.0, true); FxSheet.blast(w, c.position, 58.0, String(c.sp.element))
 
 # ------------------------------------------------------------------ the ring
 func inside(p: Vector2, k := 1.0) -> bool: var q := (p - home) / Vector2(rx, ry); return q.length() < k

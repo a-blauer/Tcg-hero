@@ -87,7 +87,8 @@ func _fill() -> void:
 			var snd := _group("Sound")
 			_slider(snd, "Master volume", "master", 0.0, 1.0, 0.05); _slider(snd, "Music", "music", 0.0, 1.0, 0.05); _slider(snd, "Sound effects", "sfx", 0.0, 1.0, 0.05)
 			var dsp := _group("Effects"); var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 18); dsp.add_child(g)
-			for row in [["Screen shake", "shake"], ["Damage numbers", "numbers"], ["Color grading and glow", "grade"]]:
+			_slider(dsp, "Screen shake", "shake_k", 0.0, 1.5, 0.1)
+			for row in [["Damage numbers", "numbers"], ["Color grading and glow", "grade"]]:
 				var c := CheckBox.new(); c.text = row[0]; c.button_pressed = bool(G.settings[row[1]]); c.focus_mode = Control.FOCUS_NONE
 				c.toggled.connect(func(on): G.settings[row[1]] = on; G.save_settings(); Sfx.play("ui_click", 0.6)); g.add_child(c)
 			var li := Ambient.MODES.find(Ambient.life_mode())      # 0.92.0 (ambient): Scene life: critters, drifting leaves and smoke (Full, Low, Off; this machine's own). Here, not on Display: that page is full

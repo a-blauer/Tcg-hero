@@ -10,7 +10,7 @@ signal settings_changed
 
 const SAVE_VERSION := 14      # 14 (0.67.0): each zone a quarter smaller again; as at 13      # 12 (0.49.0): the zones are half the size they were; what was found out there is forgotten, as at 11
 var state := {}
-var settings := {"master": 0.8, "music": 0.6, "sfx": 0.8, "fullscreen": false, "mode": 0, "res": [1280, 720], "sharp": true, "fps": 0, "zoom": 1.0, "ui": 1.0, "shake": true, "numbers": true, "grade": true, "dash": 1.0, "swing": 1.0, "parry": 0.20, "challenge": 1, "keys": {}}
+var settings := {"master": 0.8, "music": 0.6, "sfx": 0.8, "fullscreen": false, "mode": 0, "res": [1280, 720], "sharp": true, "fps": 0, "zoom": 1.0, "ui": 1.0, "shake": true, "shake_k": 1.0, "numbers": true, "grade": true, "dash": 1.0, "swing": 1.0, "parry": 0.20, "challenge": 1, "keys": {}}
 var slot := 0
 var bonus := {}
 var biome_level := {}
@@ -64,6 +64,7 @@ func load_settings() -> void:
 		var d = JSON.parse_string(FileAccess.open("user://settings.json", FileAccess.READ).get_as_text())
 		if d is Dictionary:
 			for k in d: settings[k] = d[k]
+			if not bool(settings.get("shake", true)): settings["shake"] = true; settings["shake_k"] = 0.0      # 1.13.1: how much the screen shakes is a slider now; off was off
 			if not d.has("mode") and bool(d.get("fullscreen", false)): settings.mode = 1          # a settings file from before there were three screen modes
 	apply_settings()
 

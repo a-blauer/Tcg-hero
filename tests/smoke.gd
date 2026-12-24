@@ -1059,7 +1059,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -11423,6 +11423,50 @@ func _new170() -> void:
 	check(rw.tell.contains("plays") or rw.tell.contains("sets a trap"), "and the table says what it is ('%s')" % rw.tell); G.settings["ring_pace"] = 1; check(RingWindow.pace() == 1.0, "a match runs at the normal pace unless you change it"); G.settings["ring_pace"] = 2
 	hud.close_window(false); G.recalc(); G.changed.emit()
 
+func _new231() -> void:
+	# ---- 1.13.1: what the right button and a charged attack cost, moves that go where you point, a slash that is gone when the swing is, and a steadier picture ----
+	var kept_p: Dictionary = G.state.player.duplicate(true); var hud = main.hud; var w: World = main.world; hud.close_window(false); rich(); w.leave(); w.arrive("meadow"); var p = w.player; w.spawn_t = 99999.0; G.state.player.level = 50; G.state.player["class"] = ""; G.recalc(); await wait(0.5)
+	var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 6.0)) * 16.0
+	var clear := func() -> void:
+		for c in w.creatures.duplicate(): if is_instance_valid(c): c.queue_free()
+		w.creatures.clear(); for s in w.ents.get_children() + w.floor_fx.get_children(): if s is HeroShot or s is HeroPatch or s is Projectile: s.queue_free()
+		p.sp_cds.clear(); p.position = home; p.vel = Vector2.ZERO; p.knock = Vector2.ZERO; p.state = Player.MOVE; p.tool = ""; p.combo = 0; p.reload = 0.0; p.arms.reset(); p.ammo = p.arms.full_ammo(); p.buffered = 0.0; p.atk_owed = 0.0; p.since_dash = 9.0; p.held_on = false; p.charge_by = ""; p.iframes = 99.0; p.hp = G.max_hp(); p.mana = G.max_mana(); w.freeze = 0.0; p.cast_kind = ""
+	var foe := func(at: Vector2): var c = w.spawn_creature(G.make_inst("moss_wolf", 60, 1.0), home + at); c.max_hp = 1e7; c.hp = 1e7; c.set_physics_process(false); return c
+	var take := func(id: String) -> void: G.state.player["zw"] = []; G.gain_gear(id); G.state.player.erase("stored"); G.take_zw(id); p.refresh_weapon(); clear.call()
+	var press := func() -> void: Input.action_press("special"); await get_tree().physics_frame; await get_tree().physics_frame; Input.action_release("special")
+	# every move has its price and its wait, and says so
+	var free_ := []; for k in Arsenal.RIGHT: if k != "guard" and (float(Arsenal.RIGHT[k][3]) <= 0.0 or (k != "parry" and float(Arsenal.RIGHT[k][2]) <= 0.0)): free_.append(k)
+	for z in DB.ZONE_ORDER: for id in DB.zone_weapon_ids(z): var st := Arsenal.style(id, String(DB.zone_weapon(id).type)); if float(st.charge.get("mana", 0.0)) < 4.0 or String(st.right_cost) == "" or not Arsenal.CHARGE_MANA.has(String(st.charge.id)): free_.append(id)
+	for t in DB.WEAPON_ORDER: if float(Arsenal.style("", t).charge.get("mana", 0.0)) > 0.0: free_.append(t + " by hand")
+	check(free_.is_empty(), "every move on the right button takes mana and time, a zone weapon's charged attack takes mana, and one made by hand none%s" % ("" if free_.is_empty() else ": " + str(free_)))
+	p.auto_aim = Vector2.RIGHT; take.call("desert:1"); await wait(0.05); var m0: float = p.mana; await press.call(); var took: float = m0 - p.mana; var left: float = p.sp_left("crack"); await until(func(): return p.state == Player.MOVE, 2.0); var m1: float = p.mana; await press.call(); var again: bool = p.state == Player.MOVE and p.mana >= m1; hud._process(0.02)
+	check(took > 10.0 and left > 5.0 and again and hud.move_icon.left > 0.0, "a move costs its mana, and will not come again until it is ready; the bar shows how long (%s)" % str([snappedf(took, 0.1), snappedf(left, 0.1), again, snappedf(hud.move_icon.left, 0.1)]))
+	# the rocks go where you point, whatever the last swing did
+	var lost := []
+	for id in ["autumn:1", "desert:1", "crystal:1"]:
+		for d in [Vector2.LEFT, Vector2.UP, Vector2.DOWN, Vector2.RIGHT]:
+			take.call(id); p.atk_dir = -d; p.auto_aim = d; p.aim = d; await wait(0.05); p.arms.special("crack"); var got := [0]; await until(func(): got[0] = maxi(got[0], w.ents.get_children().filter(func(q): return q is HeroPatch and (q.position - home).normalized().dot(d) > 0.8).size()); return got[0] >= 2, 1.6)
+			if got[0] < 2: lost.append("%s %s" % [id, str(d)])
+			await until(func(): return p.state == Player.MOVE, 1.5)
+	check(lost.is_empty(), "the rocks run out the way you point%s" % ("" if lost.is_empty() else ", but not " + str(lost)))
+	# a charged attack: mana for a zone weapon's own; without it, the plain one of its kind
+	p.auto_aim = Vector2.RIGHT; take.call("crystal:0"); await wait(0.05); foe.call(Vector2(34, 0)); m0 = p.mana; p.arms.fought = 9.0; p._heavy(); var own: bool = String(p.ch_now.id) == "fiveblades" and m0 - p.mana > 4.0; await until(func(): return p.state == Player.MOVE, 2.0); p.mana = 1.0; p._heavy(); var plain: bool = String(p.ch_now.id) == "lunge" and p.mana >= 0.9; await until(func(): return p.state == Player.MOVE, 2.0)
+	check(own and plain, "a zone weapon's charged attack takes mana, and without it is the plain one of its kind (%s)" % str([own, plain]))
+	# the Clover Blade cuts ahead
+	take.call("meadow:0"); await wait(0.05); p._heavy(); var ways := []; await until(func(): ways.append(p.atk_dir); return p.state == Player.MOVE, 2.0); check(ways.all(func(q): return q.dot(Vector2.RIGHT) > 0.99), "the Clover Blade's four cuts all go where you point")
+	# a slash is gone when its swing is broken off
+	var stay := []
+	for how in ["dash", "hurt", "block"]:
+		G.state.player.weapon = "sword"; G.state.player["zhand"] = ""; p.refresh_weapon(); clear.call(); await wait(0.1); p.buffered = 0.2; await until(func(): return p.state == Player.ATTACK and p.atk_t > 0.03, 1.0); await get_tree().process_frame
+		match how:
+			"dash": p._try_dash(Vector2.LEFT)
+			"hurt": p.iframes = 0.0; p.take_hit(1.0, home + Vector2(10, 0), null)
+			"block": p._break_off("guard")
+		await wait(0.45); if p.trail != null and p.trail.visible: stay.append(how)
+	check(stay.is_empty(), "a slash does not hang in the air when its swing is cut short%s" % ("" if stay.is_empty() else ": " + str(stay)))
+	# the picture holds for a moment at most, and not at every hit of many
+	clear.call(); await wait(0.35); w.freeze = 0.0; w.hitstop(0.3, 9.0); var held: float = w.freeze; w.freeze = 0.0; w.hitstop(0.3, 9.0); check(held > 0.0 and held <= 0.051 and w.freeze == 0.0, "a blow holds the picture for three frames at most, and the next one right after it not at all (%.3f, %.3f)" % [held, w.freeze]); w.freeze = 0.0
+	clear.call(); G.state.player = kept_p; p.auto_aim = Vector2.ZERO; p.iframes = 0.0; p.refresh_weapon(); G.recalc(); w.leave()
 func _new230() -> void:
 	# ---- 1.13.0: every weapon its own moves on the right button, parries that answer, the Spirit Wolf, the title's cards, and less gold out in the zones ----
 	var kept_p: Dictionary = G.state.player.duplicate(true); var hud = main.hud; var w: World = main.world; hud.close_window(false); rich(); w.leave(); w.arrive("meadow"); var p = w.player; w.spawn_t = 99999.0; G.state.player.level = 50; G.state.player["class"] = ""; G.recalc(); await wait(0.5)
@@ -11430,9 +11474,9 @@ func _new230() -> void:
 	var clear := func() -> void:
 		for c in w.creatures.duplicate(): if is_instance_valid(c): c.queue_free()
 		w.creatures.clear(); for s in w.ents.get_children() + w.floor_fx.get_children(): if s is HeroShot or s is HeroPatch or s is Projectile: s.queue_free()
-		p.position = home; p.vel = Vector2.ZERO; p.knock = Vector2.ZERO; p.state = Player.MOVE; p.tool = ""; p.combo = 0; p.reload = 0.0; p.arms.reset(); p.ammo = p.arms.full_ammo(); p.buffered = 0.0; p.atk_owed = 0.0; p.since_dash = 9.0; p.held_on = false; p.charge_by = ""; p.iframes = 99.0; p.hp = G.max_hp(); p.mana = G.max_mana(); w.freeze = 0.0; p.cast_kind = ""
+		p.sp_cds.clear(); p.position = home; p.vel = Vector2.ZERO; p.knock = Vector2.ZERO; p.state = Player.MOVE; p.tool = ""; p.combo = 0; p.reload = 0.0; p.arms.reset(); p.ammo = p.arms.full_ammo(); p.buffered = 0.0; p.atk_owed = 0.0; p.since_dash = 9.0; p.held_on = false; p.charge_by = ""; p.iframes = 99.0; p.hp = G.max_hp(); p.mana = G.max_mana(); w.freeze = 0.0; p.cast_kind = ""
 	var foe := func(at: Vector2): var c = w.spawn_creature(G.make_inst("moss_wolf", 60, 1.0), home + at); c.max_hp = 1e7; c.hp = 1e7; c.set_physics_process(false); return c
-	var known := []; for k in Arsenal.RIGHT: if (Arsenal.RIGHT[k] as Array).size() != 3 or String(Arsenal.RIGHT[k][1]).length() > 90: known.append(k)
+	var known := []; for k in Arsenal.RIGHT: if (Arsenal.RIGHT[k] as Array).size() != 4 or String(Arsenal.RIGHT[k][1]).length() > 90: known.append(k)
 	var kinds := {}; for z in DB.ZONE_ORDER: for id in DB.zone_weapon_ids(z): var st := Arsenal.style(id, String(DB.zone_weapon(id).type)); kinds[String(st.special)] = 1; if not Arsenal.RIGHT.has(String(st.special)): known.append(id)
 	check(known.is_empty() and kinds.size() >= 28, "the zones' weapons have %d different moves on the right button, each with its line%s" % [kinds.size(), "" if known.is_empty() else ": " + str(known)])
 	# each is done: it takes its mana, it ends, and what is meant to hurt does
@@ -11446,6 +11490,7 @@ func _new230() -> void:
 			if p.mana > m0 - 4.0: why.append("%s (%s) took no mana" % [id, sp])
 			if not (sp in soft): await until(func(): return c.hp < h0, 2.6); if c.hp >= h0: why.append("%s (%s) hurt no one" % [id, sp])
 			await until(func(): return p.state == Player.MOVE and not p.arms.lent() and p.arms.away() == 0, 2.6)
+			await get_tree().process_frame; await get_tree().physics_frame
 			if p.state != Player.MOVE or p.arms.lent() or (not p.hand.visible and p.arms.type() != "axes"): why.append("%s (%s) did not finish" % [id, sp])
 	check(why.is_empty(), "each of them is done, costs mana and ends%s" % ("" if why.is_empty() else ": " + "; ".join(why.slice(0, 8))))
 	# the big one is out of your hands until it is back
@@ -11511,14 +11556,14 @@ func _new220() -> void:
 		return hurt * float(st.dmg) / secs
 	var said := []
 	for q in DB.WEAPON_ORDER.map(func(t): return ["", t]) + DB.ZONE_ORDER.reduce(func(a, z): return a + DB.zone_weapon_ids(z).map(func(id): return [id, DB.zone_weapon(id).type]), []):
-		var st := Arsenal.style(String(q[0]), String(q[1])); var v: float = rate.call(st); var band: Array = {"sword": [34, 50], "greatsword": [33, 50], "dagger": [42, 54], "crossbow": [17, 32], "bow": [25, 36], "axes": [54, 86], "cannon": [18, 40], "staff": [20, 36], "wand": [25, 38]}[String(q[1])]
+		var st := Arsenal.style(String(q[0]), String(q[1])); var v: float = rate.call(st); var band: Array = {"sword": [25, 46], "greatsword": [26, 46], "dagger": [30, 48], "crossbow": [17, 32], "bow": [24, 36], "axes": [50, 86], "cannon": [18, 40], "staff": [19, 36], "wand": [20, 40]}[String(q[1])]
 		if v < float(band[0]) or v > float(band[1]): odd.append("%s %.0f" % [String(q[0]) if String(q[0]) != "" else String(q[1]), v])
 	check(odd.is_empty(), "on paper every weapon does about what its kind does in a second%s" % ("" if odd.is_empty() else ": " + ", ".join(odd)))
 	# the yard: each new kind shoots, answers the right button, and lets go a charged attack; each of the Greenlands' charged attacks strikes
 	var clear := func() -> void:
 		for c in w.creatures.duplicate(): if is_instance_valid(c): c.queue_free()
 		w.creatures.clear(); for s in w.ents.get_children() + w.floor_fx.get_children(): if s is HeroShot or s is HeroPatch: s.queue_free()
-		p.position = home; p.vel = Vector2.ZERO; p.knock = Vector2.ZERO; p.state = Player.MOVE; p.tool = ""; p.combo = 0; p.reload = 0.0; p.arms.reset(); p.ammo = p.arms.full_ammo(); p.buffered = 0.0; p.atk_owed = 0.0; p.since_dash = 9.0; p.held_on = false; p.charge_by = ""; p.iframes = 99.0; p.hp = G.max_hp(); p.mana = G.max_mana(); w.freeze = 0.0
+		p.sp_cds.clear(); p.position = home; p.vel = Vector2.ZERO; p.knock = Vector2.ZERO; p.state = Player.MOVE; p.tool = ""; p.combo = 0; p.reload = 0.0; p.arms.reset(); p.ammo = p.arms.full_ammo(); p.buffered = 0.0; p.atk_owed = 0.0; p.since_dash = 9.0; p.held_on = false; p.charge_by = ""; p.iframes = 99.0; p.hp = G.max_hp(); p.mana = G.max_mana(); w.freeze = 0.0
 	var foe := func(at: Vector2): var c = w.spawn_creature(G.make_inst("moss_wolf", 60, 1.0), home + at); c.max_hp = 1e7; c.hp = 1e7; c.set_physics_process(false); return c
 	p.auto_aim = Vector2.RIGHT; var why := []
 	for t in ["bow", "axes", "cannon", "staff", "wand"]:
@@ -11579,7 +11624,7 @@ func _new300() -> void:
 	var clear := func() -> void:
 		for c in w.creatures.duplicate(): if is_instance_valid(c): c.queue_free()
 		w.creatures.clear(); for q in w.ents.get_children(): if q is HeroShot or q is Projectile: q.free()
-		p.position = home; p.vel = Vector2.ZERO; p.knock = Vector2.ZERO; p.state = Player.MOVE; p.tool = ""; p.combo = 0; p.reload = 0.0; p.ammo = p.arms.full_ammo(); p.arms.reset(); p.buffered = 0.0; p.atk_owed = 0.0; p.since_dash = 9.0; p.held_on = false; p.charge_by = ""; p.iframes = 0.0; p.hp = G.max_hp(); w.freeze = 0.0
+		p.sp_cds.clear(); p.position = home; p.vel = Vector2.ZERO; p.knock = Vector2.ZERO; p.state = Player.MOVE; p.tool = ""; p.combo = 0; p.reload = 0.0; p.ammo = p.arms.full_ammo(); p.arms.reset(); p.buffered = 0.0; p.atk_owed = 0.0; p.since_dash = 9.0; p.held_on = false; p.charge_by = ""; p.iframes = 0.0; p.hp = G.max_hp(); w.freeze = 0.0
 	var foe := func(sp: String, at: Vector2): var c = w.spawn_creature(G.make_inst(sp, 60, 1.0), home + at); c.aggro = true; c.set_physics_process(false); return c
 	var rows := []; var slow := []; p.auto_aim = Vector2.RIGHT
 	for wn in DB.WEAPON_ORDER:

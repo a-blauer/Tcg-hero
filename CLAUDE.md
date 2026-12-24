@@ -31,6 +31,9 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 - **Edges:** `Arsenal.EDGE` says which side of the picture a one-sided weapon's edge is on; `Player.edge_over` turns it over in the hand.
 - **Many small hits:** `Arms.brisk` and `ArmsMore.BRISK` shorten the freeze and the flash of each, or time stops.
 - **Gold in the zones** is kept small on purpose: `World.chest_gold`, `G.gear_scrap`, `G.hunt_pay`, the 0.6 in `trade_window.gd`. `--peek --only=gold230` prints what an hour out pays against each zone's cards.
+- **Costs (1.13.1):** `Arsenal.RIGHT[kind]` is [name, line, mana, cooldown]; `Player.sp_ready/sp_used/sp_left` keep the time (by move, not by weapon); `Arsenal.CHARGE_MANA` by charge id, for zone weapons only. `Player.ch_now` is the charged attack under way: without the mana it is the kind's own from `DB.WEAPONS`. `src/move_icon.gd` is the slot on the bar.
+- **Balance (1.13.1):** `bench220 --sc=one,five,held,heldfive,rota,rotafive,right,rightfive`. Targets at grade 2: one enemy: swords 37 to 42, greatswords 38 to 45, daggers 34 to 45, what shoots 25 to 32 (a cannon up close 31 to 40); a zone weapon's charged attack about the same as its plain ones.
+- **Freeze and shake:** only through `World.hitstop`, which caps and spaces them. What a hit shows is in `Player._strike` (`nick`, `hit_s`, `star_s`): keep it small, enemies must be seen winding up.
 - Filming: `--view=170x90` for a wider picture, `--gap=` for how far off the target stands.
 
 ## The practice yard (after 1.12.0)

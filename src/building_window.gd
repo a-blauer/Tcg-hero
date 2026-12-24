@@ -1366,7 +1366,7 @@ func _forge(outer: VBoxContainer) -> void:
 		else: trow.add_child(tbn)
 	else: tcol.add_child(UIKit.note("You already have the best: %s." % G.tool_words(tg)))
 	if not table: _wares(r, "smith"); _buy_row(r, "ingot", 5, 60); r.add_child(trow); r.add_child(UIKit.section("Upgrade a weapon")); r.add_child(tabs)
-	r.add_child(UIKit.note(String(wd.desc))); r.add_child(UIKit.note(String(Arsenal.style("", w).right))); r.add_child(UIKit.note(String(wd.heavy)))
+	r.add_child(UIKit.note(String(wd.desc))); r.add_child(UIKit.note("%s (%s)" % [String(Arsenal.style("", w).right), String(Arsenal.style("", w).right_cost)])); r.add_child(UIKit.note(String(wd.heavy)))
 	if not G.class_weapon(w): r.add_child(UIKit.label(G.class_why("%s_1" % w), "Warn", true))      # 1.11.0: how this kind fights, and its charged attack
 	for g in (range(1, 7) if table else []):
 		var it := DB.weapon(w, g); var row := UIKit.hbox(5); row.add_child(UIKit.big_icon(String(it.icon), 24, g > best + 1))

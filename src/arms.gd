@@ -184,10 +184,11 @@ func crit_landed() -> void:
 
 # ------------------------------------------------------------------ the right button
 func special(kind: String) -> void:
+	if not p.sp_ready(kind): return                                    # 1.13.1
 	var s := st(); var need := float(s.get("sp_mana", 12.0))
 	if not (kind in ["hop", "cross", "bomb", "wave"]): more.special(kind); return      # 1.13.0
-	if p.mana < need: return
-	var a := p.aim; var coef := float(s.combo[0][0]); fought = 0.0
+	if p.mana < need or (kind == "cross" and away() >= 2): return
+	p.sp_used(kind); p.atk_dir = p.aim; var a := p.aim; var coef := float(s.combo[0][0]); fought = 0.0
 	match kind:
 		"hop":
 			p.mana -= need; special_hop(coef)
@@ -196,7 +197,7 @@ func special(kind: String) -> void:
 			p.mana -= need; var i := 0
 			for h in 2:
 				if thrown(h): continue
-				var sd := 1.0 if h == 0 else -1.0; toss(a.rotated(sd * 0.62), coef * 0.85, h, {"bend": -sd * 3.4, "lean": sd, "range": float(s.shot.range) * 1.1, "back": maxf(0.6, float(s.shot.back))}); i += 1
+				var sd := 1.0 if h == 0 else -1.0; toss(a.rotated(sd * 0.62), coef * 1.35, h, {"bend": -sd * 3.4, "lean": sd, "range": float(s.shot.range) * 1.1, "back": maxf(0.6, float(s.shot.back))}); i += 1
 			_flourish(0.22); p.knock = a * 40.0; Sfx.play("swing3", 0.6)
 		"bomb":
 			p.mana -= need; HeroShot.make(p.world, p, "bomb", p.position + Vector2(0, -9) + a * 9.0, a * 175.0, {"coef": 2.5, "life": 1.05, "r": 42.0, "heavy": true}).vh = 95.0; _flourish(0.24); Sfx.play("throw", 0.5)
@@ -204,7 +205,7 @@ func special(kind: String) -> void:
 			p.mana -= need; var r := 62.0; var rp := String(s.shot.ramp); FxSheet.both(p.world, "wave_%d" % FxSheet.nearest(FxSheet.WAVES, r), p.position, rp, {"world": p.world}); Sfx.play("ward", 0.6); Sfx.play("swing_heavy", 0.7)
 			p.world.shake = maxf(p.world.shake, 2.0); _flourish(0.30); clear_shots(p.world, p.position, r + 8.0); Net.show("clear", p.position, [r + 8.0])
 			for c in p.kn.foes(p.position, r):
-				var d: Vector2 = c.position - p.position; part = 0.5; shove = 250.0; p._strike(c, 0.55, d.normalized() if d.length() > 1.0 else a, false); part = 1.0; shove = 0.0
+				var d: Vector2 = c.position - p.position; part = 0.5; shove = 250.0; p._strike(c, 0.9, d.normalized() if d.length() > 1.0 else a, false); part = 1.0; shove = 0.0
 				if is_instance_valid(c) and c.state != Creature.S_DEAD:
 					if p.kn.has("Stillness") > 0: c.afflict("root", 1.3)
 func special_hop(coef: float) -> void:
@@ -235,14 +236,14 @@ func gather(free: bool) -> void:
 	var m := HeroShot.make(p.world, p, "mote", tip(), Vector2.ZERO, {"coef": 0.70, "life": 7.0, "a0": motes.size() * TAU / 5.0, "ramp": String(st().shot.ramp), "free": free}); motes.append(m); Sfx.play("spark", 0.4)
 func send_motes() -> void:
 	if motes.is_empty(): return
-	Net.show("motes_go", p.position, [p.aim]); Sfx.play("cast", 0.8); var i := 0
+	p.sp_used("motes"); Net.show("motes_go", p.position, [p.aim]); Sfx.play("cast", 0.8); var i := 0
 	for m in motes: if is_instance_valid(m) and m.phase == 0: m.send(p.aim.rotated((i - motes.size() * 0.5) * 0.12)); i += 1
 	motes.clear(); _flourish(0.18)
 
 # ------------------------------------------------------------------ charged attacks
 func heavy(id: String) -> bool:
 	## The charged attack by name. False if it is one of the four kinds' own (Player._heavy).
-	var s := st(); var ch: Dictionary = s.charge; var c := float(ch.coef); var a := p.aim; var k := k_time(); var W: float = G.weapon_damage(); var w = p.world; fought = 0.0; shots += 1
+	var s := st(); var ch: Dictionary = p.ch_now if String(p.ch_now.get("id", "")) == id else s.charge; var c := float(ch.coef); var a := p.aim; var k := k_time(); var W: float = G.weapon_damage(); var w = p.world; fought = 0.0; shots += 1
 	p.charged = false; p.thrust = false; p.slam = false; snip_pose = false; more.slam_as = ""
 	if more.heavy(id, c): return true
 	match id:
@@ -258,13 +259,15 @@ func heavy(id: String) -> bool:
 		# ---- Greenmeadow
 		"clover":
 			chain = []; var sd := 1.0 if a.x >= 0.0 else -1.0
-			for i in 4: chain.append({"dir": a.rotated(sd * i * PI / 2.0), "coef": c, "swing": 0.085 * k, "rec": 0.03 * k, "reach": 44.0, "arc": 190.0, "push": 40.0, "from": -sd, "ramp": "magic_green"})
+			for i in 4: chain.append({"dir": a, "coef": c, "swing": 0.075 * k, "rec": (0.02 if i < 3 else 0.16) * k, "reach": 44.0, "arc": 130.0, "push": 45.0, "from": -sd if i % 2 == 0 else sd, "ramp": "magic_green"})      # 1.13.1: all four ahead, back and forth (it turned you right round)
 			healed = 0; p.iframes = maxf(p.iframes, 0.12); p._chain()
 		"reap":
 			p._begin_sweep(c, 62.0); p.charged = true; p.atk = [c, 0.34 * k, 0.32 * k, 62.0, 0.0, 360.0]; p.swing_to = TAU * (1.0 if a.x >= 0.0 else -1.0); p.combo_reset = 0.6
 			for f in p.kn.foes(p.position, 96.0): if f.position.distance_to(p.position) > 32.0: var to: Vector2 = p.position + (f.position - p.position).normalized() * 30.0; f.afflict("pull", to.x, to.y)
 			FxSheet.play(w.floor_fx, "vortex", p.position, "wheat", {"world": w})
-		"snip": p.charged = true; p.state = Player.ATTACK; p.atk = [c, 0.10 * k, 0.28 * k, 42.0, 200.0, 75.0]; p.atk_coef = c; p.atk_wind = 0.09 * k; p.atk_t = -p.atk_wind; p.atk_props_done = false; p.swing_from = 0.0; p.swing_to = 0.0; p.smear_heavy = true; p.smear_reach = 42.0; p.smear_t = 9.0; p.combo_reset = 0.5; snip = true
+		"snip":
+			var sn := 1.0 if a.x >= 0.0 else -1.0; p.charged = true; p.state = Player.ATTACK; p.atk = [c, 0.12 * k, 0.26 * k, 44.0, 200.0, 110.0]; p.atk_coef = c; p.atk_wind = 0.07 * k; p.atk_t = -p.atk_wind; p.atk_props_done = false
+			p.swing_from = -1.15 * sn; p.swing_to = 1.15 * sn; p.smear_heavy = true; p.smear_reach = 44.0; p.smear_t = 9.0; p.combo_reset = 0.5; snip = true; p._show_swing()
 		"lark": HeroShot.make(w, p, "arrow", muzzle(12.0), a.rotated(-0.5 * (1.0 if a.x >= 0.0 else -1.0)) * 330.0, {"coef": c, "life": 1.3, "look": "arrow_lark", "heavy": true, "turn": 10.0, "quick": 16.0, "sight": PI, "bounce": 2}); Sfx.play("bow", 1.0); Sfx.play("glint", 0.5); p.knock = -a * 40.0; after(0.24 * k)
 		"petals":
 			for q in w.ents.get_children(): if q is HeroShot and q.kind == "petal" and q.mine: q.life = 0.0      # (one ring of them at a time)

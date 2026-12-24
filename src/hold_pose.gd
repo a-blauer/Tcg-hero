@@ -53,7 +53,7 @@ static func of(p: Player, row: int, side_: float, base_: Vector2, sm_: Vector2, 
 		"staff": _staff(p, r, row, side, base, sm, so, a, ang, atk, drawn, wind, rec, charging, chg, shake, out_m, moving, stride)
 		"wand": _wand(p, r, row, side, base, sm, so, a, ang, atk, drawn, wind, rec, charging, chg, shake, out_m, out_o, hang, stride, rest_o)
 		"dagger":
-			var pair: bool = (p.state == Player.CAST and p.cast_kind in ["pounce", "dive"]) or (atk and (p.arms.snip or p.arms.snip_pose or p.chain_both or (String(p.wdef().get("hold", "")) == "shears" and p.face == Vector2.ZERO)))
+			var pair: bool = (p.state == Player.CAST and p.cast_kind in ["pounce", "dive"]) or (atk and not p.atk_full and (p.arms.snip_pose or p.row_as == 2))      # a leap, or a jab with both
 			if pair: _fangs(p, r, row, side, sm, so, a, ang, drawn, wind, rec)
 			else: _knives(p, r, row, side, base, sm, so, a, ang, atk, drawn, wind, charging, chg, shake, chest, out_m, out_o, hang, stride, moving)
 	if hurt: r.main = _to(sm, (r.main as Vector2) + Vector2(-2.0 * side, -1.0)); r.off = _to(so, (r.off as Vector2) + Vector2(-2.0 * side, -1.0))
@@ -172,7 +172,7 @@ static func _wand(p: Player, r: Dictionary, row: int, side: float, base: Vector2
 
 static func _knives(p: Player, r: Dictionary, row: int, side: float, base: Vector2, sm: Vector2, so: Vector2, a: Vector2, ang: float, atk: bool, drawn: bool, wind: float, charging: bool, chg: float, shake: float, chest: Vector2, out_m: float, out_o: float, hang: float, stride: float, moving: bool) -> void:
 	## 1.13.0: a knife in each hand, and both at work. One hand cuts right across, from wide on its own side to past the other shoulder, while the other is
-	## drawn back to its hip ready for the next; the last blow of the combo is both at once, crossing. Between fights they hang low at your sides.
+	## drawn back to its hip ready for the next; the last blow of the combo is a slash with both, one just behind the other. Between fights they hang low at your sides.
 	## (Until now a "cut" was a short poke of one hand, and the other never moved.)
 	r.by2 = "off"; r.shown2 = true; r.arm = row != 2; r.arm2 = row != 2; r.hung = false; var S := [sm, so]; var O := [out_m, out_o]; var H := [Vector2.ZERO, Vector2.ZERO]; var G2 := [0.0, 0.0]; var T := [0.0, 0.0]
 	var ready: bool = p.arms.fought < 1.6 or charging
@@ -198,16 +198,17 @@ static func _knives(p: Player, r: Dictionary, row: int, side: float, base: Vecto
 		H[0] = sm + Vector2.from_angle(d - 0.35 * side) * 9.0; G2[0] = d + 0.5 * side; H[1] = so + Vector2.from_angle(d + PI - 0.5 * side) * 8.0; G2[1] = d + PI - 0.9 * side; T = [side, side]
 	elif p.state == Player.DASH: for i in 2: H[i] = (S[i] as Vector2) + Vector2(-5.0 * side, 2.6 + i); G2[i] = PI + 0.25 if side > 0.0 else -0.25
 	elif atk:
-		var sgn := signf(p.swing_to - p.swing_from) * (-1.0 if r.flip else 1.0); var half := maxf(absf(p.swing_to), 0.95); var both: bool = p.combo == 0 and not p.atk_dash and not p.atk_full
+		var sgn := signf(p.swing_to - p.swing_from) * (-1.0 if r.flip else 1.0); var half := maxf(absf(p.swing_to), 0.95); var both: bool = not p.atk_full and (p.arms.snip or p.chain_both or p.row_as == 3 or (p.combo == 0 and not p.atk_dash and not p.charged))      # 1.13.1: both together go the same way, one just behind the other: a double slash, never a pair of scissors
 		var sw_t := maxf(0.01, float(p.atk[1])); var k := clampf(p.atk_t / sw_t, 0.0, 1.0) if not drawn else 0.0; var e := 1.0 - pow(1.0 - k, 2.6); var rk := clampf((p.atk_t - sw_t) / maxf(0.01, float(p.atk[2])), 0.0, 1.0) if not drawn else 0.0
 		for i in 2:
-			var s: Vector2 = S[i]; var mine: bool = both or i == (0 if p.combo % 2 == 1 else 1); var dir := sgn if (i == 0 or not both) else -sgn; if both and row != 0: dir = (1.0 if i == 0 else -1.0) * sgn
+			var s: Vector2 = S[i]; var mine: bool = both or i == (0 if p.combo % 2 == 1 else 1); var dir := sgn
 			if p.atk_full: H[i] = s + Vector2.from_angle(ang + (0.0 if i == 0 else PI)) * 9.0; G2[i] = ang + (0.0 if i == 0 else PI); T[i] = dir; continue
 			if mine:
 				var from := -dir * (half + 0.75); var to := dir * (half + 0.30); var off := lerpf(-dir * half * 0.4, from, _ease(wind)) if drawn else lerpf(from, to, e)
 				var lag := -dir * 0.95 * _ease(wind) if drawn else lerpf(-dir * 0.95, dir * 0.55, e); if rk > 0.0: off = lerpf(to, dir * 0.45, rk * rk); lag = lerpf(dir * 0.55, 0.0, rk)
 				var far := lerpf(5.0, 7.4, _ease(wind)) if drawn else (lerpf(7.4, 10.6, sin(minf(1.0, k * 1.25) * PI * 0.5)) if rk <= 0.0 else lerpf(10.6, 6.2, rk))
-				H[i] = s.lerp(chest, 0.25) + Vector2.from_angle(ang + off) * far + Vector2(0, 0.6); G2[i] = ang + off + lag; T[i] = dir
+				var late := -dir * 0.34 * (1.0 if both and i == 1 else 0.0)
+				H[i] = s.lerp(chest, 0.25 if not both else 0.55) + Vector2.from_angle(ang + off + late) * (far - (1.6 if both and i == 1 else 0.0)) + Vector2(0, 0.6 + (2.2 if both and i == 1 else 0.0)); G2[i] = ang + off + late + lag; T[i] = dir
 			else:                                                          # the other hand swings back as this one goes, and is ready
 				var pull := _ease(wind) * 0.4 if drawn else lerpf(0.4, 1.0, e) * (1.0 - rk)
 				H[i] = (H[i] as Vector2).lerp(s + (Vector2(-4.4 * side, 3.8) if row == 0 else Vector2(4.4 * float(O[i]), 3.6) - a * 1.5), pull); G2[i] = lerp_angle(float(G2[i]), ang - sgn * 0.5 if row == 0 else ang + float(O[i]) * (-0.9 if row == 1 else 0.9), pull)
@@ -217,7 +218,7 @@ static func _knives(p: Player, r: Dictionary, row: int, side: float, base: Vecto
 	else: var show: bool = atk or p.state == Player.STANCE; r.front = false; r.front2 = false; r.arm = false; r.arm2 = false; if show and sin(ang) > -0.3: r.front = true; r.front2 = true
 
 static func _fangs(p: Player, r: Dictionary, row: int, side: float, sm: Vector2, so: Vector2, a: Vector2, ang: float, drawn: bool, wind: float, rec: float) -> void:
-	## Both daggers at once: spread wide and snapped together like shears; or, in a leap, both raised and driven down.
+	## Both daggers at once: driven straight out side by side; or, in a leap, both raised and driven down.
 	r.by2 = "off"; r.shown2 = true; r.arm2 = row != 2; var mid := (sm + so) * 0.5
 	if p.state == Player.CAST:
 		var k := clampf(1.0 - p.cast_t / maxf(0.01, p.cast_len), 0.0, 1.0); var e := _ease((k - 0.55) * 2.4); var d := (Vector2(absf(p.cast_dir.x), p.cast_dir.y) if row == 0 else p.cast_dir).angle(); var lift := side if row == 0 else 1.0
@@ -226,11 +227,11 @@ static func _fangs(p: Player, r: Dictionary, row: int, side: float, sm: Vector2,
 			if i == 0: r.main = _to(s, h); r.w = g
 			else: r.off = _to(s, h); r.w2 = g
 	else:
-		var open := (1.35 if p.arms.snip or p.chain_both else 1.05) * (_ease(wind) if drawn else 1.0 - _ease(rec * 3.4)); if not drawn: open = maxf(open, 0.10)
-		var reach := lerpf(5.0, 6.6, _ease(wind)) if drawn else lerpf(9.4, 6.4, clampf(rec * 1.6 - 0.6, 0.0, 1.0))
+		# 1.13.1: a jab: both points drawn back to the ribs and driven straight out, side by side. (They used to swing apart and snap shut.)
+		var out := lerpf(5.4, 1.2, _ease(wind)) if drawn else lerpf(1.2, 10.4, _ease(rec * 5.0)) if rec < 0.45 else lerpf(10.4, 5.4, clampf((rec - 0.45) * 2.2, 0.0, 1.0))
 		for i in 2:
 			var s: Vector2 = [sm, so][i]; var o := (-1.0 if i == 0 else 1.0) * (side if row == 0 else -1.0); if row == 1: o = -o
-			var h := (s.lerp(mid, 0.35)) + Vector2.from_angle(ang + open * o * 0.8) * reach + Vector2(0, 1.4); var g := ang + open * o
+			var gap := Vector2.from_angle(ang).orthogonal() * o * (2.4 if row == 0 else 3.4); var h := s.lerp(mid, 0.7) + Vector2.from_angle(ang) * (out - (1.4 if i == 1 else 0.0)) + gap + Vector2(0, 1.4); var g := ang + 0.10 * o * (1.0 - clampf(out / 10.0, 0.0, 1.0))
 			if i == 0: r.main = _to(s, h); r.w = g
 			else: r.off = _to(s, h); r.w2 = g
 	r.front = row != 2 if row != 0 else cos(float(r.w)) * side > -0.4; r.front2 = row != 2 if row != 0 else cos(float(r.w2)) * side > -0.4

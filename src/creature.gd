@@ -1239,12 +1239,15 @@ func _look(dt: float, moving: bool) -> void:
 
 var rim: Array = []              # 1.10.0: four copies of its shape behind it, a pixel out each way: the edge of light a wind-up shows by
 static var _rim_mat: ShaderMaterial
+static var _top_mat: ShaderMaterial
+var rim_top: Sprite2D = null     # 1.13.1: the same edge once more, over the top of everything a fight throws up, so that no effect hides that it is about to strike
 func _rim_tick(see: float) -> void:
 	## An enemy about to strike lights up round its edge: ember red as it gathers, gold in the moment to block. A crowd stays readable, since only
 	## those who are striking are lit, and nothing is laid on the ground for a plain blow.
 	var on: bool = state == S_WINDUP and see > 0.5 and wind_total > 0.0 and not is_deco()
 	if not on:
 		for r in rim: r.visible = false
+		if rim_top != null: rim_top.visible = false
 		return
 	if _rim_mat == null:
 		var sh := Shader.new(); sh.code = "shader_type canvas_item;\nrender_mode unshaded;\nvarying vec4 tone;\nvoid vertex() { tone = COLOR; }\nvoid fragment() { COLOR = vec4(tone.rgb, step(0.5, texture(TEXTURE, UV).a) * tone.a); }"
@@ -1255,7 +1258,12 @@ func _rim_tick(see: float) -> void:
 	var c := Color("fff0a0") if now else Color("c83a34").lerp(Color("ff9a4a"), k); if not now: c.a = clampf(0.35 + k * 1.1, 0.0, 1.0)
 	if String(tele.get("col", "")) == "heal": c = Color("8af07a")
 	elif String(tele.get("col", "")) == "buff": c = Color("ffd24a")
-	for r in rim:
+	if rim_top == null:
+		if _top_mat == null:
+			var s2 := Shader.new(); s2.code = "shader_type canvas_item;\nrender_mode unshaded;\nvarying vec4 tone;\nvoid vertex() { tone = COLOR; }\nvoid fragment() { vec2 p = TEXTURE_PIXEL_SIZE; float n = max(max(texture(TEXTURE, UV + vec2(p.x, 0.0)).a, texture(TEXTURE, UV - vec2(p.x, 0.0)).a), max(texture(TEXTURE, UV + vec2(0.0, p.y)).a, texture(TEXTURE, UV - vec2(0.0, p.y)).a)); COLOR = vec4(tone.rgb, step(0.5, n) * (1.0 - step(0.5, texture(TEXTURE, UV).a)) * tone.a); }"
+			_top_mat = ShaderMaterial.new(); _top_mat.shader = s2
+		rim_top = Sprite2D.new(); rim_top.material = _top_mat; rim_top.centered = spr.centered; rim_top.z_as_relative = false; rim_top.z_index = 60; spr.add_child(rim_top)
+	for r in rim + [rim_top]:
 		r.visible = true; r.modulate = c; r.offset = spr.offset; r.flip_h = spr.flip_h
 		if r.texture != spr.texture: r.texture = spr.texture; r.hframes = spr.hframes; r.vframes = spr.vframes
 		r.region_enabled = spr.region_enabled; r.region_rect = spr.region_rect; r.frame = spr.frame

@@ -1739,10 +1739,11 @@ func _process(dt: float) -> void:
 	if boss != null and is_instance_valid(boss) and ((boss.fight != null and boss.fight.on) or boss.ghost != null) and boss.state != Creature.S_DEAD and not player.dead:
 		look_t = maxf(0.0, look_t - dt); lean = ((boss.position - player.position) * (0.75 if look_t > 0.0 else 0.24)).limit_length(130.0 if look_t > 0.0 else 44.0)
 	look_v = look_v.lerp(lean, 1.0 - exp(-dt * (4.0 if look_t > 0.0 else 2.4)))
+	var sk: float = float(G.settings.get("shake_k", 1.0)) if G.settings.shake else 0.0
 	if shake > 0.0:
 		shake = max(0.0, shake - dt * 16.0)
-		cam.offset = (Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake + kick_v + look_v).round() if G.settings.shake else look_v.round()
-	else: cam.offset = (kick_v + look_v).round() if G.settings.shake else look_v.round()
+		cam.offset = (Vector2(randf_range(-1, 1), randf_range(-1, 1)) * minf(shake, 5.0) * 0.5 * sk + kick_v * 0.5 * sk + look_v).round()      # 1.13.1: half of what it was, never more than a few pixels, and as much as you like (Settings, Effects)
+	else: cam.offset = (kick_v * 0.5 * sk + look_v).round()
 
 func _physics_process(dt: float) -> void:
 	if player == null or get_tree().paused: return
@@ -3845,8 +3846,14 @@ func slashmark(pos: Vector2, dir: Vector2, length: float, col := Color.WHITE) ->
 	## The cut itself: a bright line across the target for three frames. 0.92.0: a blade of light pointed at both ends, in whole pixels (it was a smooth Line2D).
 	FxSheet.play(fx_root, "hit" if length >= 20.0 else "hit_s", pos, "foam" if col.s < 0.1 else FxDraw.near_ramp(col), {"dir": dir if dir != Vector2.ZERO else Vector2.RIGHT, "world": self})      # 1.7.0: a drawn cut with its sparks
 
-func hitstop(t: float, shake_amt := 2.0) -> void:
-	freeze = max(freeze, t); shake = max(shake, shake_amt)
+var stopped := 0                     # when the picture last froze for a blow
+func hitstop(t: float, shake_amt := 2.0, whole := false) -> void:
+	## A blow lands: the picture holds for a frame or three. 1.13.1: never longer than that, and not again at once: a string of hits, or one on a crowd, used to
+	## add up to slow motion. whole: a boss's own moment, held as long as it says.
+	var now := Time.get_ticks_msec()
+	if whole: freeze = maxf(freeze, t)
+	elif now - stopped > 260: freeze = maxf(freeze, minf(t * 0.45, 0.05)); stopped = now
+	shake = maxf(shake, shake_amt)
 
 func region_here(pos: Vector2) -> int:
 	## Which of the four regions a place belongs to: a dungeon or cave to the zone above it, the city to the first.

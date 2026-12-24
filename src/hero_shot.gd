@@ -189,7 +189,7 @@ func _burst(first = null) -> void:
 		"lantern": FxSheet.play(world.fx_root, "boom_s", up, "fire", {"world": world}); FxSheet.wave(world.floor_fx, at, r, "fire"); Sfx.play("burst", 0.8); FxDraw.flash(world.fx_root, up, FxDraw.c("fire", 4), 1.2, 0.35, 1.2)
 		"gourd": FxSheet.play(world.fx_root, "burst_big", up, "leaf_autumn", {"world": world}); FxSheet.play(world.fx_root, "leaves", up, "leaf_autumn", {"world": world}); Sfx.play("thud", 0.9); Sfx.play("burst", 0.5); _shake(3.0)
 		_:
-			FxSheet.play(world.fx_root, "burst_big" if r > 26.0 else "burst", up, ramp(), {"world": world}); FxSheet.wave(world.floor_fx, at, r, ramp()); Sfx.play("burst", 0.9 if d.get("heavy", false) else 0.45)
+			FxSheet.play(world.fx_root, "burst_big" if r > 34.0 else "burst", up, ramp(), {"world": world, "thin": 0.75, "fps": 36.0}); FxSheet.wave(world.floor_fx, at, r, ramp()); Sfx.play("burst", 0.9 if d.get("heavy", false) else 0.45)
 			if d.get("heavy", false): _shake(3.5); FxDraw.flash(world.fx_root, up, FxDraw.c(ramp(), 4), 1.3, 0.35, 1.2)
 	if mine:
 		if first != null and not (first in foes(at, r)): world.player.arms.struck(self, first, float(d.coef), vel.normalized())
@@ -283,7 +283,7 @@ func _bomb(dt: float) -> void:
 	trail_t -= dt
 	if trail_t <= 0.0: trail_t = 0.03; bits.append([position + Vector2(2, -h - 3), Vector2(randf_range(-14, 14), -26), 0.25, 0.25, "fire", 1.0])
 	if life <= 0.0: _burst(); return
-	if age > 0.12 and h < 8.0:
+	if age > 0.05 and h < 22.0:
 		for c in foes(ground(), 5.0): _burst(c); return
 
 func _trail(dt: float) -> void:
