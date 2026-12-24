@@ -45,7 +45,7 @@ const CHARMS := {
 	6: ["Long Stride", "You dash 50% farther."]}
 const MOVES := {     # weapon: [[from which grade, name, what it does], ...]
 	"sword": [[3, "Cutting Wind", "The last hit of a combo sends a blade of wind forward."], [5, "Counterattack", "After a block or a parry, your next hit damages all enemies around you."]],
-	"greatsword": [[3, "Ground Breaker", "The last hit of a combo cracks the ground in front of you."], [5, "Undertow", "Charging a whirlwind pulls enemies toward you."]],
+	"greatsword": [[3, "Ground Breaker", "The last hit of a combo cracks the ground in front of you."], [5, "Undertow", "Your right-click move pulls enemies toward you."]],
 	"dagger": [[3, "Twin Fangs", "A dash attack hits twice."], [5, "Shadow Cut", "A critical hit gives you back a dash. 2 second cooldown."]],
 	"crossbow": [[3, "Ricochet", "Every third bolt bounces to a second enemy."], [5, "Loaded Dash", "A dash reloads your crossbow."]],
 	"bow": [[3, "Second String", "Every fourth arrow is followed by another."], [5, "Long Shot", "Arrows that hit from far away are always critical."]],
@@ -217,7 +217,7 @@ func fell(c, at: Vector2) -> void:
 	if has("First Snow") == 2 and is_instance_valid(c) and c.chill > 0.0: FxSheet.blast(p.world, at, 34.0, "frost"); Sfx.play("mine", 0.6); blast(at, 44.0, 1.0, 70.0, "chill", 3.0, c)
 	if has("Light Fingers") > 0:
 		n["purse"] = int(n.get("purse", 0)) + 1
-		if int(n.purse) % 3 == 0: p.world.drop_item("gold", at, {"n": maxi(2, int(G.state.player.level) * 2)})
+		if int(n.purse) % 3 == 0: p.world.drop_item("gold", at, {"n": maxi(2, int(G.state.player.level))})
 func finisher() -> void:
 	## The last blow of a combo is swung, whether or not it finds anyone.
 	var se := has("Scorched Earth")

@@ -455,11 +455,14 @@ func _host_show(w, p) -> void:
 	Net.air_on(Net.WORLD); Sfx.src = p.position; UnderThing.drop(w, "blast", p.position + Vector2(200, 0), 1.0, {"col": "fire"}); UnderThing.drop(w, "flame", p.position + Vector2(220, 0), 1.0)
 	FxSheet.blast(w, p.position + Vector2(0, -40), 30.0, "fire"); FxSheet.blow(w, "claw", p.position + Vector2(20, 0), Vector2.RIGHT, ""); w.fx("ring", 5, p.position, 0, Color.WHITE, 20.0, 1.4); w.puff(p.position, 5, Color.WHITE); w.shake = 5.0; Sfx.play("boom", 0.5); G.toast.emit("Test line one", "paw"); Sfx.src = Vector2.INF; Net.air_off()
 	Net.air_on(Net.SHOP); G.news.emit("Test line two", "paw"); Net.air_off()
-	p.auto_aim = Vector2.RIGHT; p.aim = Vector2.RIGHT; p.state = Player.MOVE; p.tool = ""; Net.air_on(Net.HERO); p._begin_attack(); p.iframes = 0.0; p._bolt(Vector2.RIGHT, 1.0, false); p._ghost(); p.take_hit(1.0, p.position + Vector2(5, 0)); FxSheet.play(w.fx_root, "crit", p.position, "foam"); Net.air_off(); p.iframes = 99999.0; p.auto_aim = Vector2.ZERO
+	p.auto_aim = Vector2.RIGHT; p.aim = Vector2.RIGHT; p.state = Player.MOVE; p.tool = ""; Net.air_on(Net.HERO); p._begin_attack(); p._show_swing(); p.iframes = 0.0; p._bolt(Vector2.RIGHT, 1.0, false); p._ghost(); p.take_hit(1.0, p.position + Vector2(5, 0)); FxSheet.play(w.fx_root, "crit", p.position, "foam"); Net.air_off(); p.iframes = 99999.0; p.auto_aim = Vector2.ZERO
 	G.state.q["show"] = 2; say(await until(func(): return dk("show_j") >= 2, 30.0), "the joiner has seen and heard what the host's game did")
 	# what the joiner does is seen here
 	say(await until(func(): return Net.heard_n.has("swing") and Net.heard_n.has("bolt") and Net.heard_n.has("num") and Net.heard_n.has("sfx"), 15.0), "the host sees the joiner's swings, bolts and wounds, and hears them (%s)" % str(Net.heard_n))
 	say(await until(func(): return Net.heard_n.has("hshot") and Net.heard_n.has("motes_go") and Net.heard_n.has("clear") and Net.heard_n.has("hbeam"), 20.0), "and their arrows, motes and axes, the wave that breaks shots and the beam (%s)" % str(Net.heard_n.keys().filter(func(k): return k in ["hshot", "motes_go", "clear", "hbeam"])))
+	var rung := [false]
+	await until(func(): rung[0] = rung[0] or Net.peers.values().any(func(q): return is_instance_valid(q.get("node")) and q.node.glow != null and q.node.glow.visible); return rung[0] and Net.heard_n.has("hpatch") and Net.heard_n.has("decoy"), 25.0)
+	say(rung[0] and Net.heard_n.has("hpatch") and Net.heard_n.has("decoy") and w.ents.get_children().any(func(q): return q is HeroPatch and not q.mine), "and what they leave on the ground, what falls out of the sky, the image of them, and the ring at their feet as they charge (%s)" % str([rung[0], Net.heard_n.has("hpatch"), Net.heard_n.has("decoy")]))
 	# a joiner's parry stuns, their frost chills
 	say(await until(func(): return made.foe_goblin.state == Creature.S_STUN and made.foe_goblin.chill > 0.0, 10.0) if made.has("foe_goblin") else await until(func(): return made.foe_cinder.state == Creature.S_STUN, 10.0), "what the joiner stuns is stunned for everyone")
 	var off_h := Net.beat - Time.get_unix_time_from_system(); G.state.q["beat_h"] = off_h
@@ -491,7 +494,7 @@ func _join_show(w, p) -> void:
 	say(missing.is_empty(), "the joiner is sent every kind of sight and sound (%s%s)" % [str(H), "" if missing.is_empty() else ", but not " + ", ".join(missing)])
 	say(said.has("Test line one") and said.has("Test line two"), "and reads what the host reads")
 	say(w.ents.get_children().filter(func(n): return n is UnderThing).size() >= 1, "a burst and a patch of fire lie in the joiner's game as well"); G.state.q["show_j"] = 2
-	p.iframes = 0.0; p.hp = G.max_hp(); p.auto_aim = Vector2.LEFT; p.aim = Vector2.LEFT; p.state = Player.MOVE; Net.air_on(Net.HERO); p._begin_attack(); p._bolt(Vector2.LEFT, 1.0, false); p.take_hit(1.0, p.position + Vector2(5, 0)); Net.air_off(); p.auto_aim = Vector2.ZERO; p.iframes = 99999.0
+	p.iframes = 0.0; p.hp = G.max_hp(); p.auto_aim = Vector2.LEFT; p.aim = Vector2.LEFT; p.state = Player.MOVE; Net.air_on(Net.HERO); p._begin_attack(); p._show_swing(); p._bolt(Vector2.LEFT, 1.0, false); p.take_hit(1.0, p.position + Vector2(5, 0)); Net.air_off(); p.auto_aim = Vector2.ZERO; p.iframes = 99999.0
 	# 1.12.0: the joiner takes up a bow, a wand and axes: what they shoot, and how they hold them
 	var cl_k: String = G.state.player.get("class", ""); var wp_k: String = G.state.player.weapon; G.state.player["class"] = ""
 	for q in [["bow", "tap"], ["wand", "motes"], ["axes", "tap"], ["staff", "wave"]]:
@@ -500,7 +503,12 @@ func _join_show(w, p) -> void:
 		elif q[1] == "motes": Net.air_on(Net.HERO); p.arms.gather(false); p.arms.gather(false); Net.air_off(); await get_tree().create_timer(0.3).timeout; Net.air_on(Net.HERO); p.arms.send_motes(); Net.air_off()
 		else: Net.air_on(Net.HERO); p.arms.special("wave"); Net.air_off()
 		await get_tree().create_timer(0.8).timeout
-	Net.air_on(Net.HERO); p.arms._ray(Vector2.LEFT, 1.0, 60.0, "magic_violet"); Net.air_off(); G.state.player["class"] = cl_k; G.take_up(wp_k); p.refresh_weapon()
+	Net.air_on(Net.HERO); p.arms._ray(Vector2.LEFT, 1.0, 60.0, "magic_violet"); Net.air_off()
+	# 1.13.0: a cloud, a trap, something falling, a crescent and an image of them; then a charge, held a moment, for the ring at their feet
+	Net.air_on(Net.HERO); var mr: ArmsMore = p.arms.more; mr.leave("gas", p.position + Vector2(-60, 0)); mr.patch("snare", p.position + Vector2(-70, 10), {"life": 6.0, "sense": 1.0, "r": 10.0, "coef": 0.0}); mr.patch("fall", p.position + Vector2(-80, 0), {"wait": 0.5, "r": 20.0, "coef": 0.0, "look": "meteor", "ramp": "fire"}); mr.shot("wave", p.position, Vector2(-120, 0), {"coef": 0.0, "life": 0.6, "size": 20.0, "pierce": true, "ramp": "ice"}); Decoy.stand(w, p.position, 1.0, 0.0, true); Net.air_off()
+	if main.hud.window_open(): main.hud.close_window(false)
+	Input.action_press("attack"); for i in 90: p.state = Player.CHARGE; p.charge_by = "hold"; p.charge_t = 0.6; p.press_age = 1.0; await get_tree().process_frame
+	Input.action_release("attack"); await get_tree().create_timer(0.3).timeout; G.state.player["class"] = cl_k; G.take_up(wp_k); p.refresh_weapon()
 	var tg = by.get("foe_goblin", by.get("foe_cinder")); if is_instance_valid(tg): tg.stun(3.0); tg.afflict("chill", 4.0)
 	say(await until(func(): return G.state.q.has("beat_h"), 15.0) and absf(Net.beat - Time.get_unix_time_from_system() - float(G.state.q.beat_h)) < 0.12, "both games keep the same time (%.3f s apart)" % absf(Net.beat - Time.get_unix_time_from_system() - float(G.state.q.get("beat_h", 0.0))))
 	w.drop_item("fiber", p.position + Vector2(0, 110)); say(await until(func(): return get_tree().get_nodes_in_group("net_pick").any(func(n): return n.puppet and n.item == "stone"), 10.0), "each sees what the other dropped")
@@ -580,7 +588,7 @@ func _picture() -> void:
 		made.foe_bogwitch.habit.ally = made.foe_snapper; made.foe_snapper.linked = made.foe_bogwitch; made.foe_cinder.habit.on = 1.4; made.foe_sporehulk.habit.plates = 3; made.foe_magmahound.lookout = true; made.foe_magmahound.horn_t = 1.0
 		await wait(1.0)
 		for k in 3:
-			G.state.q["snap"] = k + 1; await wait(0.35); p.auto_aim = Vector2(0.3, -1).normalized(); p.aim = p.auto_aim; p.state = Player.MOVE; p.tool = ""; Net.air_on(Net.HERO); p._begin_attack(); Net.air_off()
+			G.state.q["snap"] = k + 1; await wait(0.35); p.auto_aim = Vector2(0.3, -1).normalized(); p.aim = p.auto_aim; p.state = Player.MOVE; p.tool = ""; Net.air_on(Net.HERO); p._begin_attack(); p._show_swing(); Net.air_off()
 			Net.air_on(Net.WORLD); Sfx.src = p.position; UnderThing.drop(w, "flame", p.position + Vector2(50, 10), 0.0); FxSheet.blast(w, p.position + Vector2(-70, 20), 30.0, ["fire", "nature", "frost"][k]); Net.air_off(); await wait(0.16); await _snap("fight%d" % k); await wait(0.9)
 		var bid := "meadow_1"; var at: Vector2 = w._free_near(p.position + Vector2(40, -30))
 		for c in w.creatures: if is_instance_valid(c): c.queue_free()

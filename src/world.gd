@@ -574,7 +574,7 @@ func find_open(p: Dictionary) -> void:
 	var cards: Array = G.find_cards(String(p.kind), b, lv)
 	for k in cards.size(): drop_item("card", pos + Vector2((k - (cards.size() - 1) / 2.0) * 9.0, 4), cards[k])
 	if String(p.kind) == "wreck":                                     # the rest of the cargo: paper and ink for a shop, and a purse
-		drop_item("gold", pos + Vector2(-10, 0), {"n": randi_range(6, 12) * lv})
+		drop_item("gold", pos + Vector2(-10, 0), {"n": randi_range(3, 6) * lv})
 		for k in 3: drop_item(["paper", "ink_k", "ink_c", "ink_m", "ink_y", "wood"][randi() % 6], pos + Vector2(randf_range(-14, 14), randf_range(-3, 5)))
 	fx("ring", 5, pos + Vector2(0, -10), 0, Color("ffe08a"), 14.0, 1.4)
 	G.toast.emit({"wreck": "Crates from a supply blimp, still sealed.", "binder": "A collector's binder that was lost long ago.", "promo": "A sealed promo tin with a card you can't get anywhere else."}[String(p.kind)], "cards")
@@ -2311,7 +2311,7 @@ func _damage_prop(i: int, p: Dictionary, shown := false) -> void:
 			drop_item("essence", pos + Vector2(0, -2), {"b": jb, "g": jg}); FxSheet.play(fx_root, "soul", pos, FxDraw.near_ramp(DB.ESSENCE_COL[jg])); Sfx.play("seal", 0.7)
 			return
 		if kind == "loot":
-			drop_item("gold", pos, {"n": randi_range(1, 3) * level_at(pos)})
+			drop_item("gold", pos, {"n": randi_range(1, 2) * level_at(pos)})
 			if kept.has(i):                                              # 1.7.0: a village's stores are worth breaking open: what its people have been hoarding
 				var rg := region_here(pos); var store: Array = ["wood", "stone", "fiber", String(DB.props[DB.ORE_NODE[rg]].harvest), String(DB.PIGMENT_TIER[mini(2, rg)][randi() % 4])]
 				for q in randi_range(2, 3): drop_item(store[randi() % store.size()], pos + Vector2(randf_range(-8, 8), randf_range(-2, 8)))
@@ -3066,7 +3066,7 @@ func _poi_use(p: Dictionary) -> void:
 			var lv := level_at(pos); var cache := int(p.get("cache", 0))
 			# What a chest in the open holds is for making cards with, not for selling: a little gold, materials, and now and then sealed essence. Printing is
 			# where the money is. A chest hidden on purpose (a cache) always has essence in it, more and stronger the better it is hidden.
-			drop_item("gold", pos, {"n": randi_range(10, 24) * lv * 4} if p.kind == "relic" else {"n": randi_range(4, 9) * lv + 6 * cache})
+			drop_item("gold", pos, {"n": int(chest_gold(lv, p.kind == "relic", cache) * randf_range(0.6, 1.4))})
 			for i in randi_range(1, 3) + cache: drop_item(["wood", "stone", "ore", "paper", "ink_k", "food", "hide", "crystal", "dust", "potion", "gel", "paper"][randi() % 12], pos + Vector2(randf_range(-10, 10), 0))
 			if p.kind == "chest" and (zone.is_empty() or cache > 0):  # in the open, or hidden on purpose (a secret cave's chests are)
 				var eb: String = p.get("biome", biome_at(pos))
@@ -3852,6 +3852,9 @@ func region_here(pos: Vector2) -> int:
 	## Which of the four regions a place belongs to: a dungeon or cave to the zone above it, the city to the first.
 	var b: String = String(zone.get("biome", "")) if not zone.is_empty() and String(zone.get("biome", "")) != "" else biome_at(pos)
 	return G.region_of(b) if DB.BIOMES.has(b) else 0
+static func chest_gold(lv: int, relic: bool, cache := 0) -> float:
+	## The gold in a chest, on average (tenths of a gold piece). 1.13.0: out in the zones there is little of it: gold is made with cards.
+	return 20.0 * lv if relic else 3.0 * lv + 4.0 * cache
 func drop_item(id: String, pos: Vector2, inst := {}, exact := false) -> void:
 	## exact (0.91.0): drop just this, as a node does; otherwise ore, hide and scale become the region's own.
 	if DB.REGION_RAW.has(id) and not exact: id = String(DB.REGION_RAW[id][region_here(pos)])      # 0.80.0: ore, hide and scale are the region's own

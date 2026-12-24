@@ -37,7 +37,7 @@ func _ready() -> void:
 	var g := GridContainer.new(); g.columns = 3; g.add_theme_constant_override("h_separation", 2); g.add_theme_constant_override("v_separation", 2); v.add_child(g)
 	for q in PAGES: var b := _btn(String(q[1]), func(): turn(String(q[0])), float({"made": 55, "talents": 55, "zones": 58, "mods": 58}.get(q[0], 55))); b.clip_text = true; b.set_meta("page", q[0]); g.add_child(b); tabs.append(b)
 	list = UIKit.vbox(3); list.size_flags_horizontal = Control.SIZE_EXPAND_FILL; scroll = ScrollContainer.new(); scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL; scroll.custom_minimum_size = Vector2(IN, 120); scroll.add_child(list); v.add_child(scroll)
-	var card := PanelContainer.new(); card.add_theme_stylebox_override("panel", UIKit.sunk_box(Color("efe2c4"), Color("5a3a22"), 5, 3)); card.custom_minimum_size = Vector2(IN, 114); v.add_child(card)
+	var card := PanelContainer.new(); card.add_theme_stylebox_override("panel", UIKit.sunk_box(Color("efe2c4"), Color("5a3a22"), 5, 3)); card.custom_minimum_size = Vector2(IN, 136); v.add_child(card)
 	about = UIKit.vbox(0); about.size_flags_horizontal = Control.SIZE_EXPAND_FILL; var asc := ScrollContainer.new(); asc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; asc.add_child(about); card.add_child(asc)
 	meter = Control.new(); meter.position = Vector2(5, 55); meter.size = Vector2(IN, 34); meter.mouse_filter = Control.MOUSE_FILTER_STOP; meter.tooltip_text = "Damage a second, counted from your first hit until you stop for 3 seconds.\nClick to start over."; meter.draw.connect(_draw_meter)
 	meter.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: yard.reset_meter(); Sfx.play("ui_click", 0.5)); add_child(meter)
@@ -165,6 +165,7 @@ func _remake() -> void:
 
 # ------------------------------------------------------------------ the yard
 func _yard() -> void:
+	list.add_child(_btn("Sparring partner", func(): yard.spar(); Sfx.play("ui_click", 0.7), 158.0))
 	list.add_child(_say("Send in enemies that fight back:", "Light", 12)); var g := GridContainer.new(); g.columns = 2; g.add_theme_constant_override("h_separation", 2); g.add_theme_constant_override("v_separation", 2); list.add_child(g)
 	for i in Yard.BANDS.size(): g.add_child(_btn(String(Yard.BANDS[i][0]), func(): yard.send(i); Sfx.play("ui_click", 0.7), 78.0))
 	var lv := UIKit.hbox(2); lv.add_child(_say("Level", "Light", 13)); list.add_child(lv)
@@ -193,7 +194,7 @@ func tell() -> void:
 		about.add_child(_say(String(d.desc) % str(d.v[maxi(G.skill_rank(picked), 1) - 1]) if G.skill_rank(picked) > 0 else String(d.desc) % str(d.v[rank - 1]), "Strong", 13, true)); return
 	var id := yard.in_hand(); var it := GearUI.info(id); var st := Arsenal.now(); var zone := String(it.zone)
 	_head(String(it.name), "%s, %d damage%s" % [String(it.sub), roundi(G.weapon_damage()), ", " + String(DB.BIOME[zone].name) if zone != "" else ", grade %d" % int(it.grade)])
-	about.add_child(_say(String(st.desc), "Strong", 12, true)); about.add_child(_say(String(it.heavy), "Strong", 12, true))
+	about.add_child(_say(String(st.desc), "Strong", 12, true)); about.add_child(_say(String(st.right), "Strong", 12, true)); about.add_child(_say(String(it.heavy), "Strong", 12, true))
 	for l in it.mods: about.add_child(_say(String(l), "Green", 12, true))
 func _head(name: String, sub: String) -> void:
 	var a := UIKit.label(name, "Title"); a.add_theme_font_size_override("font_size", 16); a.clip_text = true; a.custom_minimum_size = Vector2(IN - 14.0, 16); about.add_child(a); about.add_child(_say(sub, "Soft", 12, true))

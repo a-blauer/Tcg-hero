@@ -626,7 +626,7 @@ func _avatar() -> Dictionary:
 	return {"a": area(), "p": p.position, "v": p.vel + p.knock if p.state != Player.DASH else p.dash_dir * Player.DASH_SPEED * float(G.settings.dash), "st": p.state, "tl": p.tool, "f": p.body.frame, "fl": p.body.flip_h, "lk": p.look, "w": p.worn_now.slice(0, 3), "hp": p.hp, "mh": G.max_hp(), "d": p.dead, "lv": int(G.state.player.level),
 		"wt": String(p.weapon.texture.resource_path) if p.weapon.texture != null else "", "wm": p.weapon.self_modulate, "wo": p.weapon.offset, "h": [p.hand.position, p.hand.rotation, p.weapon.flip_v, p.lz[0], p.hand.visible, p.pose_row],
 		"h2": [p.hand2.position, p.hand2.rotation, p.weapon2.flip_v, p.lz[1], p.hand2.visible], "sh": [p.shield.position, p.shield.visible, p.lz[2], p.shield_fr, p.shield.texture == DB.t("actors/w_shield_back_g"), p.shield.flip_h], "arm": p.arm_data, "sl": p.sleeve_col, "gl": p.glove_col, "bp": p.body.position, "bs": p.body.scale,
-		"mt": [p.rig.position, snappedf(p.rig.rotation, 0.01)],
+		"mt": [p.rig.position, snappedf(p.rig.rotation, 0.01)], "cg": [snappedf(p.charge_shown(), 0.02), p.blade_mid().round(), p.charge_ramp()] if p.charge_shown() > 0.0 else [],
 		"fxs": [p.rage_t, p.ward_hp, p.thorn_t, p.aim, p.snare_t, p.ward_flash, p.thorn_flash, p.chill_t, p.burn_t], "do": w.hud.doing(), "kn": p.kn.look(), "ws": w.town.hand_uid() if w.town != null else -1}      # 0.88.0: ws: the station they are working by hand, which runs in everyone's game
 
 const AV_LOOK := ["lk", "w", "sl", "gl", "wt", "wm"]      # 0.92.0: how a player looks changes seldom and is big: it goes reliably, apart from the 15-a-second update

@@ -961,8 +961,9 @@ func roll_gear(zone: String, what: String) -> String:
 	return Mods.roll(String(from[randi() % from.size()]), what)      # 1.12.0: each one as it falls, with modifiers and a level of its own
 var gear_luck := 1.0               # for the tests
 func gear_scrap(id: String) -> int:
-	## What a piece is worth in gold. (Another exactly like one you have is sold off on the spot.)
-	var lv: int = int(DB.zone_weapon(id).level) if ":" in id else int(DB.gear(id).level); return int(round((30 + 22 * lv) * Mods.worth(id))) * 10
+	## What a piece is worth in gold. (Another exactly like one you have is sold off on the spot.) 1.13.0: about a tenth of what it was: found gear was
+	## the best trade in the game, far ahead of cards.
+	var lv: int = int(DB.zone_weapon(id).level) if ":" in id else int(DB.gear(id).level); return int(round((5.0 + 1.6 * lv) * Mods.worth(id))) * 10
 var wmod := {}                      # 1.12.0: what the modifiers of the weapon in hand do in a fight (Mods.fights)
 func wm(k: String) -> float: return float(wmod.get(k, 0.0))
 func magic_hand() -> bool: return Arsenal.MAGIC.has(String(state.player.weapon))
@@ -5263,7 +5264,7 @@ func bounties() -> Array:
 			else:                               # a bounty on the things that do the hunting
 				var n := r.randi_range(3, 6); var fb: String = s.biome if DB.foes_by_biome.has(s.biome) else state.start_biome
 				var foe: String = DB.foes_by_biome[fb][r.randi() % DB.foes_by_biome[fb].size()]
-				state.bounties.append({"kind": "hunt", "sp": foe, "v": 0, "n": n, "prog": 0, "reward": Coin.q(int(18.0 * int(DB.species[foe].tier) * n * (0.9 + 0.25 * lv)) + 30), "done": false})
+				state.bounties.append({"kind": "hunt", "sp": foe, "v": 0, "n": n, "prog": 0, "reward": Coin.q(hunt_pay(int(DB.species[foe].tier), n, lv)), "done": false})
 	return state.bounties
 
 func note_kill(sp: String) -> void:
@@ -5376,6 +5377,7 @@ func zone_foe(b: String, what: String) -> String:
 func wild_foe(b: String) -> String: return zone_foe(b, "mA")
 
 func rec_level(danger: int) -> int: return 1 + 3 * (danger - 1)      # the tamer level a danger number is about right for
+static func hunt_pay(tier: int, n: int, lv: int) -> float: return 8.0 * tier * n * (0.9 + 0.25 * lv) + 20.0      # what a hunting bounty pays (tenths of a gold piece)
 func level_of(biome: String) -> int: return int(biome_level.get(biome, 1)) + 4 * int(state.get("ngplus", 0))
 
 signal tip_shown(text: String)

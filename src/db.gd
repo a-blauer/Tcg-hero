@@ -59,7 +59,7 @@ const NODE_EXTRA := {"wood": {"forest": ["resin", 0.3], "swamp": ["resin", 0.3],
 const CROWD := {"n": 0.0, "hp": 0.8, "boss": 0.7}      # 0.55.0: with more players there are no more enemies than before; each has four fifths more health for every player after the first
 const PACE := {"xp": 0.5, "customer_base": 150.0, "customer_floor": 9.0, "customer_per_prosperity": 0.16, "station": 3.5,
 	"essence_foe": 0.2, "essence_leader": 0.4, "essence_creature": 0.0, "essence_study": 0.03, "essence_relic": 0.04, "essence_dry": 0.012, "essence_fed": 0.0, "essence_delve": 0.2, "band_pay": 0.67, "delve_hp": 0.8, "delve_loot": 0.5,      # halved in 0.26.0: eight minutes on the first island gave 28
-	"gold_drop": 0.5, "loot_foe": 0.3, "loot_creature": 0.45, "paper_ink": 0.25}
+	"loot_foe": 0.3, "loot_creature": 0.45, "paper_ink": 0.25}
 
 ## 1.8.0: the tune of each zone by day (art_src/gen_music.py writes them all; every one has the Theme in it).
 const ZONE_MUSIC := {"meadow": "day", "forest": "woods", "autumn": "woods", "coast": "sea", "swamp": "mire", "fungal": "mire", "steppe": "day_warm", "desert": "day_warm", "barrens": "waste", "volcanic": "waste", "crystal": "day_cold", "tundra": "day_cold"}
@@ -391,9 +391,9 @@ const SKILL_ORDER := {"guard": ["bash", "hook", "ward", "thorns", "hold", "vigor
 
 const PERKS := {
 	"sword": [["riposte", "Riposte", "When you parry, you hit the attacker back for triple damage.", 2, 600], ["bulwark", "Bulwark", "Blocking costs half as much mana.", 4, 2400]],
-	"greatsword": [["momentum", "Momentum", "The third swing hits 50% harder.", 2, 600], ["quake", "Quake", "A full whirlwind stuns every enemy it hits.", 4, 2400]],
+	"greatsword": [["momentum", "Momentum", "The third swing hits 50% harder.", 2, 600], ["quake", "Quake", "A full whirlwind, or the move you have instead, stuns enemies.", 4, 2400]],
 	"dagger": [["backstab", "Backstab", "You do 40% more damage to stunned enemies.", 2, 600], ["frenzy", "Frenzy", "Fury lasts eight seconds.", 4, 2400]],
-	"crossbow": [["quiver", "Deep Quiver", "You can fire five bolts before reloading.", 2, 600], ["barbed", "Barbed Bolts", "Your bolts do 25% more damage.", 4, 2400]],
+	"crossbow": [["quiver", "Spare Bolt", "Every third bolt needs no reloading.", 2, 600], ["barbed", "Barbed Bolts", "Your bolts do 25% more damage.", 4, 2400]],
 	"bow": [["steady", "Steady Aim", "Arrows do up to 30% more damage the farther they fly.", 2, 600], ["fleetfoot", "Moving Target", "Drawing your bow no longer slows you.", 4, 2400]],
 	"axes": [["bothways", "Return Blade", "Axes do 40% more damage on the way back.", 2, 600], ["goodcatch", "Quick Hands", "Catching an axe speeds up your attacks for 2 seconds.", 4, 2400]],
 	"cannon": [["quickload", "Quick Loader", "You reload 25% faster.", 2, 600], ["grapeshot", "Grapeshot", "Each shot fires two more pellets.", 4, 2400]],
@@ -672,7 +672,7 @@ const MENTOR := {
 	"What about the creatures themselves?": "They drop essence too, but less often than enemies.",
 	"How is the shop laid out?": "The front room has the counter, the display cases and anything customers use. The back room (through the Staff door) has your stations and stock. The build menu shows where each fixture goes.",
 	"How does the shop sell?": "Flip the door sign to OPEN. Customers bring cards from your Display Cases to the counter. Serve them yourself or hire a clerk (press H, then Staff). A better shop attracts more customers.",
-	"How do I fight well?": "Enemies flash gold right before they hit. Dash away, or block at that moment to parry. Red ground is about to be hit by a big attack, so get off it. Heavy attacks interrupt enemies and break shields. The last hit of a combo is heavy, and so is an attack right after a dash. You can also charge one: keep holding the attack button after a swing, and let go when your weapon flashes.",
+	"How do I fight well?": "Enemies flash gold right before they hit. Dash away, or block at that moment to parry. Red ground is about to be hit by a big attack, so get off it. Heavy attacks interrupt enemies and break shields. The last hit of a combo is heavy, and so is an attack right after a dash. You can also charge one: hold the attack button and let go when your weapon flashes. The right button does something different with almost every weapon.",
 	"How do I gain levels?": "Fight enemies, find new places, serve customers, work the stations well, and play cards.",
 	"What is the Ring?": "The card game everyone here plays. Your first win each day in each zone earns a card.",
 	"What are the relics for?": "Each zone boss guards a relic. The four from the region bosses open the Sealed Vault."}
@@ -872,36 +872,35 @@ const RUN := 3                                                                  
 
 
 const WEAPONS := {
-	"sword": {"name": "Sword and Shield", "tex": "w_sword", "desc": "Three-hit combo. Hold right mouse to block, even mid-swing. Time it right to parry.",
+	"sword": {"name": "Sword and Shield", "tex": "w_sword", "desc": "Three-hit combo. The last cut is wide and heavy.",
 		"combo": [[1.0, 0.11, 0.17, 34, 62, 90], [1.0, 0.11, 0.17, 34, 62, 80], [1.7, 0.16, 0.30, 40, 80, 150]], "dash": 0.9, "special": "guard", "dmg": 10, "cost": {},
 		"knock": 110.0, "perhit": 1.0, "charge": {"id": "lunge", "time": 0.55, "coef": 3.2, "slow": 0.5}, "heavy": "Charged attack: a long lunge that breaks shields."},
-	"greatsword": {"name": "Greatsword", "tex": "w_greatsword", "desc": "Slow, wide swings that stagger. Hold right mouse to charge a whirlwind.",
+	"greatsword": {"name": "Greatsword", "tex": "w_greatsword", "desc": "Slow, wide swings that stagger.",
 		"combo": [[1.75, 0.20, 0.30, 46, 85, 110], [1.75, 0.20, 0.30, 46, 85, 110], [2.3, 0.26, 0.42, 50, 110, 170]], "dash": 1.25, "special": "whirl", "dmg": 11, "cost": {"gold": 300, "ore": 12, "wood": 10},
 		"knock": 150.0, "perhit": 1.0, "charge": {"id": "slam", "time": 0.85, "coef": 4.2, "slow": 0.4}, "heavy": "Charged attack: a slam that stuns everything in front of you."},
-	"dagger": {"name": "Twin Daggers", "tex": "w_dagger", "desc": "Five quick cuts. Tap right mouse to parry. A parry makes you attack faster.",
+	"dagger": {"name": "Twin Daggers", "tex": "w_dagger", "desc": "Five quick cuts, one hand and then the other.",
 		"combo": [[0.6, 0.06, 0.09, 31, 55, 60], [0.6, 0.06, 0.09, 31, 55, 60], [0.6, 0.06, 0.09, 31, 55, 60], [0.7, 0.06, 0.10, 31, 55, 70], [1.3, 0.10, 0.22, 35, 70, 130]], "dash": 1.1, "special": "parry", "dmg": 10, "cost": {"gold": 420, "ore": 16, "hide": 8},
 		"knock": 60.0, "perhit": 0.5, "charge": {"id": "flit", "time": 0.45, "coef": 1.3, "slow": 0.6}, "heavy": "Charged attack: dash through enemies and cut each one twice."},
-	"crossbow": {"name": "Crossbow", "tex": "w_crossbow", "desc": "Three shots, then reload. Hold right mouse for a piercing volley.",
-		"combo": [[1.0, 0.0, 0.12, 0, 0, 0]], "dash": 1.0, "special": "volley", "sp_mana": 12.0, "shot": {}, "dmg": 9, "cost": {"gold": 520, "ore": 14, "wood": 20, "feather": 10},
-		"ammo": 3, "reload": 0.7, "knock": 110.0, "perhit": 1.0, "charge": {"id": "heavybolt", "time": 0.65, "coef": 2.6, "slow": 0.5}, "heavy": "Charged attack: one heavy bolt that throws an enemy back."},
+	"crossbow": {"name": "Crossbow", "tex": "w_crossbow", "desc": "One strong bolt at a time, then a quick reload.",
+		"combo": [[1.9, 0.0, 0.14, 0, 0, 0]], "dash": 1.0, "special": "burst", "sp_mana": 12.0, "shot": {}, "dmg": 9, "cost": {"gold": 520, "ore": 14, "wood": 20, "feather": 10},
+		"ammo": 1, "reload": 0.55, "knock": 110.0, "perhit": 1.0, "charge": {"id": "heavybolt", "time": 0.65, "coef": 2.6, "slow": 0.5}, "heavy": "Charged attack: one heavy bolt that throws an enemy back."},
 	# 1.12.0: five more. A row of "combo" for these is [how hard, seconds to draw or raise it, seconds after, 0, 0, 0] (Arsenal)
-	"bow": {"name": "Bow", "tex": "w_bow", "desc": "Quick arrows, no reload. Right mouse: jump back and shoot three.",
+	"bow": {"name": "Bow", "tex": "w_bow", "desc": "Quick arrows, and nothing to reload.",
 		"combo": [[1.10, 0.15, 0.17, 0, 0, 0]], "dash": 1.0, "special": "hop", "sp_mana": 12.0, "dmg": 9, "cost": {"gold": 420, "wood": 24, "fiber": 12, "feather": 8}, "shot": {"kind": "arrow", "speed": 440.0, "life": 0.68}, "knock": 80.0, "perhit": 1.0,
 		"charge": {"id": "fulldraw", "time": 0.70, "coef": 2.8, "slow": 0.5}, "heavy": "Charged attack: a full draw that goes through every enemy in line."},
-	"axes": {"name": "Throwing Axes", "tex": "w_axes", "desc": "Throw one from each hand. They come back and hit again. Right mouse: throw both.",
+	"axes": {"name": "Throwing Axes", "tex": "w_axes", "desc": "Throw one from each hand. They come back and hit again.",
 		"combo": [[1.18, 0.10, 0.12, 0, 0, 0]], "dash": 1.1, "special": "cross", "sp_mana": 12.0, "dmg": 10, "cost": {"gold": 420, "ore": 14, "wood": 12, "hide": 6}, "shot": {"kind": "axe", "speed": 300.0, "range": 100.0, "back": 0.5}, "knock": 70.0, "perhit": 0.6,
 		"charge": {"id": "bigthrow", "time": 0.60, "coef": 2.3, "slow": 0.5}, "heavy": "Charged attack: a heavy throw that breaks shields and comes back."},
-	"cannon": {"name": "Hand Cannon", "tex": "w_cannon", "desc": "A spray of shot, strongest up close, then a reload. Right mouse: roll a bomb.",
+	"cannon": {"name": "Hand Cannon", "tex": "w_cannon", "desc": "A spray of shot, strongest up close, then a reload.",
 		"combo": [[0.57, 0.06, 0.16, 0, 0, 0]], "ammo": 1, "reload": 0.62, "dash": 1.0, "special": "bomb", "sp_mana": 14.0, "dmg": 9, "cost": {"gold": 560, "ore": 20, "wood": 10, "coal": 6}, "shot": {"kind": "pellet", "n": 5, "fan": 0.34, "speed": 430.0, "life": 0.26}, "knock": 60.0, "perhit": 0.3,
 		"charge": {"id": "ball", "time": 0.80, "coef": 2.9, "slow": 0.4}, "heavy": "Charged attack: a cannonball that explodes on whatever it hits."},
-	"staff": {"name": "Staff", "tex": "w_staff", "desc": "Two bolts of magic, then an orb that bursts. Right mouse: push everything away.",
+	"staff": {"name": "Staff", "tex": "w_staff", "desc": "Two bolts of magic, then an orb that bursts.",
 		"combo": [[1.0, 0.12, 0.17, 0, 0, 0], [1.0, 0.12, 0.17, 0, 0, 0], [1.45, 0.20, 0.26, 0, 0, 0]], "dash": 1.0, "special": "wave", "sp_mana": 10.0, "dmg": 9, "cost": {"gold": 420, "wood": 20, "crystal": 6}, "shot": {"kind": "bolt", "speed": 290.0, "life": 0.75, "ramp": "magic_blue"}, "knock": 70.0, "perhit": 0.8,
 		"charge": {"id": "orb", "time": 0.80, "coef": 3.0, "slow": 0.45}, "heavy": "Charged attack: a huge slow orb that bursts over a wide area."},
-	"wand": {"name": "Wand and Tome", "tex": "w_wand", "desc": "Fast sparks that turn toward enemies. Hold right mouse: gather motes, let go to send them.",
+	"wand": {"name": "Wand and Tome", "tex": "w_wand", "desc": "Fast sparks that turn toward enemies.",
 		"combo": [[0.78, 0.06, 0.125, 0, 0, 0]], "dash": 0.8, "special": "motes", "sp_mana": 3.0, "dmg": 8, "cost": {"gold": 420, "wood": 8, "fiber": 10, "crystal": 8}, "shot": {"kind": "spark", "speed": 270.0, "life": 0.85, "ramp": "magic_violet", "turn": 4.2}, "knock": 40.0, "perhit": 0.5,
 		"charge": {"id": "ray", "time": 0.70, "coef": 2.5, "slow": 0.5}, "heavy": "Charged attack: a beam of light that hits everything in a line."},
 }
-const SP_NAME := {"guard": "Block", "whirl": "Whirlwind", "parry": "Parry", "volley": "Volley", "hop": "Jump back", "cross": "Throw both", "bomb": "Roll a bomb", "wave": "Push away", "motes": "Gather motes"}      # the right button's move of each kind
 const WEAPON_ORDER := ["sword", "greatsword", "dagger", "crossbow", "bow", "axes", "cannon", "staff", "wand"]
 ## Every kind of weapon comes in six grades: the first bought from the smith, the rest forged one after another at your own Crafting Table. The kind decides how it fights; the grade, how hard it hits.
 const WEAPON_NAMES := {"sword": ["", "Militia Sword", "Iron Longsword", "Steel Falchion", "Mithril Blade", "Adamant Saber", "Starglass Edge"],

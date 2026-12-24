@@ -10,6 +10,7 @@ class_name FxDraw
 static var _pal := {}
 static var _tex := {}
 
+static func known(nm: String) -> bool: ramp("neutral"); return _pal.has(nm)
 static func ramp(nm: String) -> PackedColorArray:
 	## A ramp of the master palette, dark to light.
 	if _pal.is_empty():

@@ -17,7 +17,7 @@ func _ready() -> void:
 		while yd.total <= 0.0 and n < 90: n += 1; await get_tree().physics_frame
 		if yd.in_hand() != String(id) or yd.total <= 0.0: bad.append(id)
 		var cu: Array = UIKit.cuts(pn); if not cu.is_empty(): print("HARV cut ", id, " ", cu)
-		if pn.about.get_combined_minimum_size().y > 98.0: print("HARV tall ", id, " ", pn.about.get_combined_minimum_size().y)
+		if pn.about.get_combined_minimum_size().y > 125.0: print("HARV tall ", id, " ", pn.about.get_combined_minimum_size().y)
 	print("HARV weapons that did nothing: ", bad)
 	bad = []
 	for id in DB.SKILLS:

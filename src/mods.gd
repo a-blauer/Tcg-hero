@@ -87,7 +87,7 @@ static func lines(id: String) -> Array:
 	return out
 static func worth(id: String) -> float:
 	## How many times what a plain one fetches when it is sold.
-	var m := read(id); return 1.0 + 0.3 * (m.keys as Array).size() + 0.2 * int(m.plus)
+	var m := read(id); return 1.0 + 0.2 * (m.keys as Array).size() + 0.15 * int(m.plus)
 static func rank(id: String) -> int:
 	## 0 plain to 4: how good a roll this was, for the colour it is shown in.
 	var m := read(id); var s: int = (m.keys as Array).size() * 2 + int(m.plus); return 0 if s <= 0 else (1 if s <= 2 else (2 if s <= 4 else (3 if s <= 7 else 4)))

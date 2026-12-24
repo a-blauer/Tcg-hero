@@ -172,7 +172,7 @@ func _begin() -> void:
 		"totem":
 			life = 12.0; Sfx.play("thud", 0.7, 0.4); _sheet("dust", Vector2(0, 2), FxDraw.ground_ramp(world, position)); _both("wave_20", Vector2.ZERO, FxDraw.ground_ramp(world, position)); burst(Vector2(0, -4), 8, Color("c8b088"), 60.0, Vector2.UP, 2.6, 0.35, 1.0, 160.0)
 			if owner_p != null and is_instance_valid(owner_p): owner_p.summons = int(owner_p.summons) + 1
-		"stampede": life = 0.75; Sfx.play("swing_heavy", 0.9, 0.4); Sfx.play("thud", 0.6, 0.2)
+		"stampede": life = 1.0; Sfx.play("swing_heavy", 0.9, 0.4); Sfx.play("thud", 0.6, 0.2)
 
 func _chain() -> void:
 	## Lightning: from the caster's hand to the first enemy, and on from each to the nearest that has not been struck.
@@ -294,20 +294,7 @@ func _run(dt: float) -> void:
 				if nxt == null or life - t < 0.5: queue_free(); return
 				owner_c = nxt; _aff(nxt, "mark", life - t, dmg); done["jump"] = t; Sfx.play("crit", 0.4, 0.7)
 			position = owner_c.position; radius = owner_c.radius
-		"wolf":
-			if owner_p == null or not is_instance_valid(owner_p) or owner_p.dead: queue_free(); return
-			bite = maxf(0.0, bite - dt); lunge = maxf(0.0, lunge - dt)
-			if position.distance_to(owner_p.position) > 380.0: position = world._free_near(owner_p.position + Vector2(18, 0))      # left behind: it is at your heel again
-			var q = _quarry(owner_p.position, 175.0) if t < life - 0.4 else null; var goal: Vector2 = owner_p.position + Vector2(-22.0 * signf(owner_p.aim.x + 0.01), 6.0); var stop := 6.0
-			if q != null: goal = q.position; stop = q.radius + 9.0
-			var gap := goal - position
-			if gap.length() > stop:
-				position = world.slide(position, gap.normalized() * (158.0 if q != null else minf(158.0, 40.0 + gap.length() * 2.0)) * dt, 4.0); vel = gap.normalized()
-				if absf(gap.x) > 2.0: face = signf(gap.x)
-			else: vel = Vector2.ZERO
-			if q != null and gap.length() <= stop + 5.0 and bite <= 0.0:
-				bite = 0.8; lunge = 0.16; face = signf(gap.x) if absf(gap.x) > 1.0 else face
-				_hurt(q, 1.0, gap.normalized() * 60.0); Sfx.play("hit", 0.5, 0.4); burst(gap.normalized() * 8.0 + Vector2(0, -8), 4, SPIRIT, 60.0, gap, 1.6, 0.2)
+		"wolf": _wolf(dt)
 		"vines":
 			for k in 3:
 				var at_t := 0.3 + k * 1.0
@@ -326,7 +313,7 @@ func _run(dt: float) -> void:
 					FxDraw.flash(self, nodes[1], FxDraw.c("magic_gold", 3), 0.7, 0.3, 1.0)      # 0.92.0
 					_hurt(q, 1.0, (q.position - position).normalized() * 40.0, false, "storm"); Sfx.play("crit", 0.45, 0.5)
 		"stampede":
-			var front := minf(178.0, 470.0 * t); var side := dir.orthogonal()
+			var front := _front(); var side := dir.orthogonal()
 			for c in world.creatures:
 				if not is_instance_valid(c) or c.state == Creature.S_DEAD or hit.has(c): continue
 				var rel: Vector2 = c.position - position; var along := rel.dot(dir)
@@ -334,8 +321,8 @@ func _run(dt: float) -> void:
 					hit.append(c); _hurt(c, 1.0, dir * 210.0, true)
 					if is_instance_valid(c): _aff(c, "stun", 0.8)
 					_stop(0.05, 3.5)
-			if fmod(t, 0.06) < dt and t < 0.42: _sheet("dust", dir * front + side * randf_range(-20, 20) - dir * 14.0, FxDraw.ground_ramp(world, position), {}, true)
-			if fmod(t, 0.03) < dt and t < 0.42: bits.append([dir * front + side * randf_range(-22, 22) + Vector2(0, -2), -dir * 40.0 + Vector2(randf_range(-10, 10), randf_range(-30, -8)), 0.4, 0.4, Color("c8b890"), 2.0, 60.0])
+			if fmod(t, 0.06) < dt and t < 0.62: _sheet("dust", dir * front + side * randf_range(-20, 20) - dir * 14.0, FxDraw.ground_ramp(world, position), {}, true)
+			if fmod(t, 0.03) < dt and t < 0.62: bits.append([dir * front + side * randf_range(-22, 22) + Vector2(0, -2), -dir * 40.0 + Vector2(randf_range(-10, 10), randf_range(-30, -8)), 0.4, 0.4, Color("c8b890"), 2.0, 60.0])
 	if t >= life and bits.is_empty(): queue_free()
 	queue_redraw()
 
@@ -573,9 +560,8 @@ func _d_mark() -> void:
 func _d_wolf() -> void:
 	var fade := clampf((life - t) / 0.4, 0.0, 1.0) * clampf(t / 0.2, 0.0, 1.0)
 	if lamp != null: lamp.energy = 0.45 * fade
-	FxDraw.disc(gi, Vector2(0, 0), 9.0, 3.0, FxDraw.c("magic_teal", 1, 0.45 * fade))      # the cool light it stands in
+	FxDraw.disc(gi, Vector2(0, 0), 13.0, 4.0, FxDraw.c("magic_teal", 1, 0.45 * fade))      # the cool light it stands in
 	_spirit(fade)
-	if lunge > 0.0: FxDraw.ring(ci, Vector2(16.0 * face, -10.0), 7.0, 7.0, 2, _C("foam", 2), -1.0 if face > 0.0 else PI - 1.0, 1.0 if face > 0.0 else PI + 1.0)
 
 var spirit: Node2D = null
 func _spirit(fade: float) -> void:
@@ -587,22 +573,89 @@ func _spirit(fade: float) -> void:
 func _draw_spirit() -> void:
 	FxDraw.snap_origin(spirit.get_canvas_item(), spirit)
 	if kind == "wolf":
-		var run: bool = vel != Vector2.ZERO; var bob := roundf(sin(t * 22.0) * 1.0 if run else sin(t * 3.0) * 0.5); var jut := roundf(4.0 * (lunge / 0.16))
-		var tex: Texture2D = DB.t("creatures/moss_wolf"); var f := (2 + int(t * 12.0) % 4) if run else int(t * 2.0) % 2
-		var dst := Rect2(Vector2(-24.0 + jut * face, -45.0 + bob), Vector2(48, 48))
-		if face < 0.0: dst = Rect2(dst.position, Vector2(-48, 48))      # 1.7.0: mirrored where it stands (it was drawn a body's width off)
-		spirit.draw_texture_rect_region(tex, dst, Rect2(f * 48, 0, 48, 48))
-		return
-	var front := minf(178.0, 470.0 * t); var side := dir.orthogonal(); var fx_ := 1.0 if dir.x >= 0.0 else -1.0
-	for i in 3:                                                                # three of them abreast, the middle one a neck ahead
-		var c := dir * (front - (0.0 if i == 1 else 14.0)) + side * (i - 1) * 17.0; var bob := roundf(sin(t * 30.0 + i * 2.0) * 1.5); var step := int(t * 16.0 + i) % 2
-		var tex: Texture2D = DB.t("creatures/winter_elk"); var tall: bool = absf(dir.y) > absf(dir.x)
-		var f := ((11 if dir.y > 0.0 else 13) + step) if tall else 2 + int(t * 16.0 + i) % 4
-		var dst := Rect2(c.x - 32.0, c.y - 61.0 + bob, 64.0, 64.0)
-		if not tall and fx_ < 0.0: dst = Rect2(c.x - 32.0, c.y - 61.0 + bob, -64.0, 64.0)
-		spirit.draw_texture_rect_region(tex, Rect2(dst.position.round(), dst.size), Rect2(f * 64, 0, 64, 64))
+		var run := vel != Vector2.ZERO; var tall := run and absf(vel.y) > absf(vel.x) * 1.5 and pose == 0; var f := int(t * 2.0) % 2; var up := 0.0
+		match pose:
+			1: f = 9                                                    # gathered to spring
+			2: f = 7; up = sin(clampf(pose_t / LEAP, 0.0, 1.0) * PI) * 9.0      # in the air, jaws open
+			3: f = 10                                                   # the bite
+			_:
+				if tall: f = (11 if vel.y > 0.0 else 13) + int(t * 9.0) % 2
+				elif run: f = 2 + int(t * 13.0) % 4
+		_beast("moss_wolf", Vector2(0, 0), f, face < 0.0 and not tall, up); return
+	var side := dir.orthogonal(); var tall2: bool = absf(dir.y) > absf(dir.x) * 1.2; var order_ := range(HERD.size()); var front := _front()
+	order_.sort_custom(func(i, j): return (dir * (front - float(HERD[i][1])) + side * float(HERD[i][2])).y < (dir * (front - float(HERD[j][1])) + side * float(HERD[j][2])).y)
+	for i in order_:
+		var q: Array = HERD[i]; var along := front - float(q[1])
+		if along < 0.0: continue
+		var beat: float = t * 11.0 + int(i) * 1.3; var k := int(beat) % 4; var f := ((11 if dir.y > 0.0 else 13) + int(beat * 0.7) % 2) if tall2 else int([9, 10, 7, 10][k]); var up := 3.0 if k == 2 else (1.5 if k in [1, 3] else 0.0)      # a gallop: gathered, off, stretched out, down
+		_beast(String(q[0]), dir * along + side * float(q[2]), f, dir.x < 0.0 and not tall2, up)
 
-# ---- vines: the ground it takes is marked, then vines climb out of it in lazy curls, darker at the foot, with leaves; they pulse as they bite, and sink back
+## 1.13.0: the beasts of a stampede: who, how far behind the first, and how far out to the side.
+const HERD := [["winter_elk", 0.0, 0.0], ["moss_wolf", 20.0, -15.0], ["moss_wolf", 24.0, 15.0], ["winter_elk", 40.0, -26.0], ["winter_elk", 46.0, 24.0]]
+func _front() -> float: return minf(200.0, 350.0 * t)
+func _beast(who: String, at: Vector2, f: int, left: bool, up: float) -> void:
+	## A spirit in the shape of one of the wild creatures, its feet at `at`. 1.13.0: the size of a frame is read from its sheet (the creatures were redrawn
+	## larger, and the spirits went on being cut out at the old sizes: slivers of two frames at once, or nothing at all).
+	var tex: Texture2D = DB.t("creatures/" + who); var n := tex.get_width() / 15
+	var p0 := (at + Vector2(-n / 2.0, 3.0 - n - up)).round(); spirit.draw_texture_rect_region(tex, Rect2(p0, Vector2(-n if left else n, n)), Rect2(f * n, 0, n, n))
+
+# ---- 1.13.0: the wolf's mind. It keeps at your heel until there is a fight, then goes for whatever is fighting you: first what you struck last, then what is
+# after you, then anything hostile close by. It stays on one until that one is down or you have left it behind. It gathers, springs and bites, and comes
+# round for the next.
+const LEAP := 0.20
+var pose := 0; var pose_t := 0.0; var prey = null; var bit := false
+func _in_fight(p: Node2D) -> bool:
+	if "last_foe_t" in p and float(p.last_foe_t) < 4.0: return true
+	for o in world.creatures: if is_instance_valid(o) and o.state != Creature.S_DEAD and o.aggro and o.position.distance_to(p.position) < 230.0: return true
+	return false
+func _fair(o) -> bool: return is_instance_valid(o) and not o.is_queued_for_deletion() and o.state != Creature.S_DEAD and o.state != Creature.S_TAMING and o.away_t <= 0.0 and not o.lurk
+func _pick(p: Node2D):
+	var best = null; var bs := INF; var last = p.last_foe if "last_foe" in p else null
+	for o in world.creatures:
+		if not _fair(o) or not (o.aggro or o.is_foe or o.is_boss or o.temper == "hostile") or o.position.distance_to(p.position) > 200.0 + o.radius: continue
+		var s: float = o.position.distance_to(position) - (90.0 if o == last else 0.0) - (50.0 if o.aggro else 0.0)
+		if s < bs: bs = s; best = o
+	return best
+func _wolf(dt: float) -> void:
+	if owner_p == null or not is_instance_valid(owner_p) or owner_p.dead: queue_free(); return
+	bite = maxf(0.0, bite - dt); pose_t += dt
+	if position.distance_to(owner_p.position) > 380.0: position = world._free_near(owner_p.position + Vector2(18, 0)); prey = null; pose = 0      # left behind: it is at your heel again
+	if prey != null and (not _fair(prey) or prey.position.distance_to(owner_p.position) > 240.0): prey = null
+	if prey == null and t < life - 0.4 and _in_fight(owner_p): prey = _pick(owner_p)
+	if t >= life - 0.4 and pose == 0: prey = null
+	match pose:
+		1:                                                                 # gathered: it does not move, only aims itself
+			vel = Vector2.ZERO
+			if prey != null: face = signf(prey.position.x - position.x) if absf(prey.position.x - position.x) > 2.0 else face
+			if pose_t >= 0.13: pose = 2; pose_t = 0.0; bit = false; to = prey.position if prey != null else position + Vector2(face * 24.0, 0); Sfx.play("dash", 0.35, 0.3)
+			return
+		2:                                                                 # the spring: through the air to where the prey is
+			if prey != null: to = to.lerp(prey.position, minf(1.0, dt * 14.0))
+			var way := to - position; var stop: float = prey.radius * 0.6 + 4.0 if prey != null else 2.0
+			if way.length() > stop: position = world.slide(position, way.normalized() * minf(way.length() - stop + 1.0, 250.0 * dt), 4.0)
+			if not bit and prey != null and pose_t > LEAP * 0.6 and position.distance_to(prey.position) < prey.radius + 15.0:
+				bit = true; var d: Vector2 = (prey.position - position).normalized() if prey.position.distance_to(position) > 1.0 else Vector2(face, 0)
+				_hurt(prey, 1.0, d * 90.0); Sfx.play("hit", 0.5, 0.4); burst(d * 9.0 + Vector2(0, -9), 6, SPIRIT, 70.0, d, 1.6, 0.25)
+			if pose_t >= LEAP: pose = 3; pose_t = 0.0; bite = 0.62
+			return
+		3:
+			if pose_t >= 0.14: pose = 0; pose_t = 0.0
+			return
+	var goal: Vector2 = owner_p.position + Vector2(-24.0 * signf(owner_p.aim.x + 0.01), 7.0); var gap := goal - position; var pace := minf(170.0, 30.0 + gap.length() * 2.4); var near := 5.0
+	if prey != null:                                                       # up to it; and while it waits to bite again, it circles rather than standing still
+		var from: Vector2 = position - prey.position; var ring: float = prey.radius + 20.0
+		if bite > 0.0: goal = prey.position + from.normalized().rotated(0.7 * (1.0 if seed_v % 2 == 0 else -1.0)) * ring; pace = 95.0
+		else: goal = prey.position + from.normalized() * (ring - 2.0); pace = 185.0
+		gap = goal - position
+		if bite <= 0.0 and from.length() <= ring + 6.0: pose = 1; pose_t = 0.0; vel = Vector2.ZERO; return
+	if gap.length() > near:
+		vel = gap.normalized(); position = world.slide(position, vel * minf(pace, gap.length() / maxf(dt, 0.001)) * dt, 4.0)
+		if absf(gap.x) > 2.0: face = signf(gap.x)
+	else:
+		vel = Vector2.ZERO
+		if prey == null: face = signf(owner_p.aim.x + 0.01)
+	if prey != null and bite > 0.0 and absf(prey.position.x - position.x) > 4.0: face = signf(prey.position.x - position.x)
+
 func _d_vines() -> void:
 	var fade := clampf((life - t) / 0.5, 0.0, 1.0)
 	if t < 0.3:
@@ -633,15 +686,15 @@ func _d_totem() -> void:
 
 # ---- stampede: three spirit elk abreast, the middle one a neck ahead, dust thrown up behind them and their hoofprints left on the ground
 func _d_stampede() -> void:
-	var front := minf(178.0, 470.0 * t); var side := dir.orthogonal(); var fade := clampf((life - t) / 0.3, 0.0, 1.0)
-	var g := _ground()
-	if lamp != null: lamp.position = dir * front + Vector2(0, -20); lamp.energy = 0.6 * fade      # the spirits light the ground they run over
-	for i in 3:
+	var front := _front(); var side := dir.orthogonal(); var fade := clampf((life - t) / 0.35, 0.0, 1.0) * clampf(t / 0.08, 0.0, 1.0); var g := _ground()
+	if lamp != null: lamp.position = dir * front + Vector2(0, -20); lamp.energy = 0.7 * fade      # the spirits light the ground they run over
+	for q in HERD:
+		var a0 := front - float(q[1])
+		if a0 > 0.0: FxDraw.disc(gi, dir * a0 + side * float(q[2]), 13.0, 4.0, FxDraw.c("magic_teal", 1, 0.40 * fade))
 		for s in 6:                                                            # hoofprints behind each, gone from the far end first
-			var along := front - (0.0 if i == 1 else 14.0) - 12.0 - s * 14.0
+			var along := a0 - 12.0 - s * 14.0
 			if along < 4.0 or fade * 6.0 < s: continue
-			var hp := dir * along + side * ((i - 1) * 17.0 + (2.0 if s % 2 == 0 else -2.0))
-			FxDraw.rect(gi, hp.x - 1, hp.y, 3, 1, g[2])
+			var hp := dir * along + side * (float(q[2]) + (2.0 if s % 2 == 0 else -2.0)); FxDraw.rect(gi, hp.x - 1, hp.y, 3, 1, g[2])
 	_spirit(fade)
 
 

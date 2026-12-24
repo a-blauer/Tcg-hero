@@ -24,6 +24,15 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 - A parse error makes the harness hang until its timeout: run `dev_tools/parse_check.sh` first.
 - Two Godot instances at once share user:// saves and settings unless each has its own `XDG_DATA_HOME` (tests.py gives each run its own).
 
+## Added in 1.13.0
+- **Tap or hold:** `Player.TAP`: a press draws the weapon back; let go within it and it swings at once, hold and it charges (`_still_down`, `_to_charge`). `src/charge_glow.gd`: the ring at the feet and the light in the weapon, for friends too (`"cg"` in `Net._avatar`).
+- **What sets a weapon apart** is data in `Arsenal.OWN` (combo, `shot`, `special`, `charge.id`, and flags `stride`, `twice`, `hook`, `tremor`; a seventh number in a combo row: 1 a thrust, 2 both daggers at once) and code in `src/arms_more.gd`: `heavy(id)` for the charged attacks of the nine zones past the Greenlands, `special(kind)` for the right button, `answer()` for what a parry sets off, `cast_tick`/`cast_done` for moves that carry you somewhere (`_go`). `Arsenal.RIGHT` has each right-button move's name, line and mana; `Arsenal.ANSWER` the parry lines. Every line at most 90 characters.
+- **`src/hero_patch.gd`**: what a weapon leaves or calls down: clouds, mud, ice, mines, traps, falling things, a twister, a sun, a prism, the bubble and the mirror. `HeroShot` has a second row of kinds. A new setting for either must be in its `SAFE` list, or friends do not see it. Pictures: `art_src/art230_shots.py` (`look` draws to /tmp/shots.png).
+- **Edges:** `Arsenal.EDGE` says which side of the picture a one-sided weapon's edge is on; `Player.edge_over` turns it over in the hand.
+- **Many small hits:** `Arms.brisk` and `ArmsMore.BRISK` shorten the freeze and the flash of each, or time stops.
+- **Gold in the zones** is kept small on purpose: `World.chest_gold`, `G.gear_scrap`, `G.hunt_pay`, the 0.6 in `trade_window.gd`. `--peek --only=gold230` prints what an hour out pays against each zone's cards.
+- Filming: `--view=170x90` for a wider picture, `--gap=` for how far off the target stands.
+
 ## The practice yard (after 1.12.0)
 - `--yard` on the command line, or a build with the feature `yard`: the real game in a fenced yard in the Greenmeadow, with every weapon, ability, talent, modifier and armor power to try, and a damage meter. `src/yard.gd` (the ground, the dummies, what is in hand, the meter), `src/yard_panel.gd` (the panel), `src/yard_touch.gd` (a phone's controls). `G.has_meta("yard")` marks it: only the Greenmeadow is dressed then, so it opens fast. A dummy is an ordinary enemy with the habit `Yard.Straw`.
 - Checks and pictures: `godot --path . -- --yard --yard-peek [--quick]` (tests/yard_peek.gd, into PEEK_DIR): takes up every zone weapon and uses every ability on a dummy.

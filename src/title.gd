@@ -282,17 +282,24 @@ class Fan extends Control:
 			if cards.size() >= 5: break
 			if el.has(DB.species[q].element): continue                     # five elements, so the hand is five colours
 			el[DB.species[q].element] = true; var c := CardView.new(); c.hints = false; c.show_card({"uid": hash(q) % 9999, "sp": String(q), "v": [2, 3, 4, 3, 1][cards.size()], "mods": [], "lvl": 1, "gen": 0}); c.pivot_offset = Vector2(68, 113); c.scale = Vector2(SMALL, SMALL); c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR; add_child(c); cards.append([c, 0.0])
+	static func rest(i: int) -> float: return deg_to_rad((i - 2) * 13.0)
+	static func middle(i: int) -> Vector2: return Vector2(clampf(PIVOT.x + sin(rest(i)) * R, 480.0, 572.0), 246.0)      # where a card's middle is once it has come up
+	static func pointed(m: Vector2, was: int, n: int) -> int:
+		## Which card the pointer is on, by where the cards lie in the hand and not by where they are at the moment. 1.13.0: it went by the card itself, which
+		## moves out from under the pointer as it comes up: near the outer edge of either end one it came up, was lost, went down and came up again, for ever.
+		var d := m - PIVOT; var a := atan2(d.x, -d.y); var best := -1; var bo := deg_to_rad(10.5)
+		if d.length() > R - 62.0 and d.length() < R + 47.0:
+			for i in n: var o := absf(a - rest(i)) - (0.02 if i == was else 0.0); if o < bo: bo = o; best = i
+		if best < 0 and was >= 0 and Rect2(middle(was) - Vector2(68, 113) * BIG, Vector2(136, 226) * BIG).has_point(m): best = was      # reading the one that is up
+		return best
 	func _process(dt: float) -> void:
 		t += dt; var m := get_local_mouse_position(); var was := up; up = -1
-		if m.y > 262.0 and m.x > 420.0 and is_visible_in_tree():
-			for i in cards.size():
-				var c0: CardView = cards[i][0]; var q := (m - (c0.position + c0.pivot_offset)).rotated(-c0.rotation)
-				if absf(q.x) < 27.0 and q.y > -46.0 and (was < 0 or i == was or float(cards[was][1]) < 0.2 or absf(q.x) < 16.0): up = i                  # the frontmost under the pointer
+		if t > 0.9 and is_visible_in_tree(): up = pointed(m, was, cards.size())
 		if up != was and up >= 0: Sfx.play("card", 0.35)
 		for i in cards.size():
 			var c: CardView = cards[i][0]; cards[i][1] = move_toward(float(cards[i][1]), 1.0 if i == up else 0.0, dt * 6.0); var l := smoothstep(0.0, 1.0, float(cards[i][1])); var deal := 1.0 - pow(1.0 - clampf((t - 0.15 - i * 0.09) / 0.55, 0.0, 1.0), 3.0)
 			var a := deg_to_rad((i - 2) * 13.0 + sin(t * 0.7 + i * 0.8) * 1.0) * deal; var ctr := PIVOT + Vector2(sin(a), -cos(a)) * R + Vector2(0, (1.0 - deal) * 120.0 + sin(t * 0.9 + i) * 1.0)
-			ctr = ctr.lerp(Vector2(clampf(ctr.x, 480.0, 572.0), 246.0), l); var k := lerpf(SMALL, BIG, l); c.scale = Vector2(k, k)
+			ctr = ctr.lerp(middle(i), l); var k := lerpf(SMALL, BIG, l); c.scale = Vector2(k, k)
 			c.position = ctr - c.pivot_offset; c.rotation = a * (1.0 - l); c.z_index = 1 if l > 0.05 else 0
 
 

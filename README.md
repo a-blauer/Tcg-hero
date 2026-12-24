@@ -18,8 +18,8 @@ Saves live in Godot's user folder (`%APPDATA%\Godot\app_userdata\TCG Hero` on Wi
 | --- | --- |
 | W A S D | Move |
 | Left mouse | Attack (aim with the mouse; keep clicking to combo) |
-| Hold left mouse | Charge a heavy attack after a swing. Let go when your weapon flashes |
-| Right mouse | Your weapon's special move: block, whirlwind, parry, volley, jump back, throw both axes, roll a bomb, push enemies away, or gather motes |
+| Hold left mouse | Charge a heavy attack. Let go when your weapon flashes |
+| Right mouse | Your weapon's own move: a block, a parry, a whirlwind, a leap, a bursting bolt, arrow rain and many more. The weapon's page says which |
 | Space | Tap to dash (two charges; nothing can hit you for a moment); hold to run |
 | 1 to 6 | Abilities and items on the bar |
 | E | Use a fixture or a door, talk to someone |
@@ -175,6 +175,21 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 **Changes in 0.25.3.** Title picture again. The hero now holds the sword raised straight overhead, with a glint at its point. The right side is cleared: the string lights, flower bed, drying line and poles are gone, the house stands further right, and in front of it is one newly drawn printing press: a wooden frame with two rollers, a crank, four pots of ink in a row on top, and a sheet of six cards coming out of the rollers.
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
+
+**Changes in 1.13.0: Every weapon its own moves.**
+
+- **One button, two attacks.** Tap for a swing, hold for a charge. A hold no longer swings first. While you charge, a ring fills at your feet and light gathers in the weapon, so you can tell from any side, with your back turned too.
+- **Forty-five more weapons with a fighting style of their own.** Every weapon of the nine zones past Emberleaf Vale now has its own combo and its own charged attack: a thrown anchor on a chain, a bone saw that hits seven times, a falling obelisk, a prism that shoots by itself, five blades of light, a flamethrower, a small sun, and more. What shoots also shoots differently: pearls that bounce, reeds in pairs, light that goes through everyone, puffballs you lob, bolts that split, snowflakes that swing out wide.
+- **New moves on the right button.** Twenty-six of them, on top of the block, parry and whirlwind: leap and slam, crack the ground, hurl the weapon, rush with the shoulder, arrow rain, traps, a zip line, a gas cloud, a blinding flash, a blast jump, a bubble that takes a hit, a mirror that sends shots back, and more. Each weapon's page says what its right button does.
+- **All daggers parry**, and you can see it: the blades snap up into a cross with a gleam. A sword's or dagger's parry is also answered by its zone: thorns, a ring of frost, a blast, bone splinters.
+- **Twin daggers cut** with both hands, one after the other, and finish with a cross. They used to poke with one.
+- **Crossbows shoot one strong bolt, then reload.** The right button fires a bolt that sticks and blows up. The Deep Quiver trick is now Spare Bolt: every third bolt needs no reloading.
+- **Staffs are held properly**, upright in one fist, and are lifted and struck down for the big casts.
+- **Every edge faces the right way.** Scythes, greataxes, cleavers, axes and curved swords turn over in the hand so that the edge leads the cut, on all four sides.
+- **The Harpoon Thrower, Reed Crossbow and Lightcaster are drawn again**: they look like crossbows now.
+- **Spirit Wolf** has its real animation back, goes for whoever you are fighting first, and leaves peaceful creatures alone. **Stampede** has its herd again.
+- **Less gold out in the zones.** Found gear, chests, hunting bounties and sold materials pay a fraction of what they did. Gold is made with cards.
+- The end cards on the title screen no longer flicker when you point at their edges.
 
 **Changes in 1.12.0: New weapons, and gear that rolls modifiers.**
 

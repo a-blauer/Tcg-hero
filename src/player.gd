@@ -52,9 +52,6 @@ var fury := 0.0
 var zw_haste := 0.0           # 1.1.0: quickened by a steppe weapon's blow
 var ammo := 3
 var reload := 0.0
-var volley_n := 0              # 0.94.0: bolts of a volley still to come
-var volley_t := 0.0
-var volley_dir := Vector2.RIGHT
 var potion_cd := 0.0
 var channel_t := 0.0
 var channel_target = null
@@ -323,7 +320,7 @@ func _run_draw(row: int) -> void:
 	var k := run_k if state == MOVE and vel.length() > 30.0 else 0.0
 	rig.position = Vector2(0, -absf(sin(anim_t * 17.0)) * 2.4 * k).round(); rig.rotation = (signf(vel.x) * 0.10 * k) if row == 0 and absf(vel.x) > 20.0 else 0.0
 
-func haste() -> float: return (1.6 if fury > 0.0 else 1.0) * (1.0 + G.skill_v("quick") / 100.0) * (1.0 + G.wm("quick") / 100.0) * (1.25 if arms.quick_t > 0.0 else 1.0)
+func haste() -> float: return (1.6 if fury > 0.0 else 1.0) * (1.0 + G.skill_v("quick") / 100.0) * (1.0 + G.wm("quick") / 100.0) * (1.25 if arms.quick_t > 0.0 else 1.0) * arms.more.haste()
 func crit_chance() -> float: return 5.0 + float(G.bonus.crit) + G.skill_v("precision")
 func on_kill() -> void:
 	## Something you were fighting has gone down.
@@ -375,7 +372,7 @@ func _tick(dt: float) -> void:
 		var boss_up: bool = world.boss != null and is_instance_valid(world.boss) and world.boss.state != Creature.S_DEAD
 		if world.in_shop() or world.in_house() != "": hp = min(G.max_hp(), hp + G.max_hp() * 0.08 * dt)
 		elif unhurt > 8.0 and not boss_up and hp < G.max_hp() * 0.66: hp = min(G.max_hp() * 0.66, hp + G.max_hp() * 0.025 * dt)
-	if combo_reset <= 0.0 and state != ATTACK: combo = 0
+	if combo_reset <= 0.0 and not state in [ATTACK, CHARGE]: combo = 0
 	if dash_charges < dash_max:
 		dash_cd -= dt * (1.5 if kn.has("Long Road") == 2 else 1.0) * (1.0 + G.bonus.speed / 200.0) * (1.0 + G.skill_v("fleet") / 100.0)
 		if dash_cd <= 0.0: dash_charges += 1; dash_cd = 0.95
@@ -388,9 +385,6 @@ func _tick(dt: float) -> void:
 	if flit_t > 0.0 and not dead:                                      # and the second cut, a beat after you are past
 		flit_t -= dt
 		if flit_t <= 0.0: _flit_back()
-	if volley_n > 0 and not dead:                                      # a volley: the next bolt of it
-		volley_t -= dt
-		if volley_t <= 0.0: volley_n -= 1; volley_t = 0.09; _bolt(volley_dir, 1.1, true); Sfx.play("shoot", 0.9); knock = -volley_dir * 30.0
 	if dead:
 		respawn_t -= dt
 		if respawn_t <= 0.0: _respawn()
@@ -407,7 +401,7 @@ func _tick(dt: float) -> void:
 		last_mp = mp
 		if pad_aim != Vector2.ZERO: aim = pad_aim
 		if auto_aim != Vector2.ZERO: aim = auto_aim
-		if pressed.call("attack"): buffered = 0.18
+		if pressed.call("attack"): buffered = 0.18; press_age = 0.0; held_on = not world.in_shop() and world.in_house() == ""      # 1.13.0: whether this is a tap or the start of a charge is known when it is let go (_still_down)
 		if pressed.call("dash") and state != CHANNEL: _try_dash(inp)
 		if Input.is_action_just_pressed("potion"): _potion()
 		for i in G.BAR:
@@ -422,21 +416,22 @@ func _tick(dt: float) -> void:
 	atk_owed = maxf(0.0, atk_owed - dt)
 	if (state == ATTACK or (state == CHARGE and charge_by == "hold")) and not locked and sp_kind in ["guard", "parry"] and pressed.call("special"): _break_off(sp_kind)
 	var hold: bool = not locked and Input.is_action_pressed("attack") and not (hands_off and state == MOVE)
-	if not hold: held_on = false
+	press_age += dt; last_foe_t += dt
+	if not hold:
+		if held_on and state == ATTACK and atk_t >= 0.0: buffered = 0.18      # tapped during a swing: the next one follows it
+		held_on = false
 	match state:
 		MOVE:
-			if pressed.call("special") and not locked and sp_kind in ["hop", "cross", "bomb", "wave"]: arms.special(sp_kind)
+			if pressed.call("special") and not locked and arms.on_tap(sp_kind): arms.special(sp_kind)
 			elif special and sp_kind == "motes" and mana >= float(wdef().sp_mana): state = CHARGE; charge_t = 0.0; charge_by = ""; arms.mote_t = 0.0
 			elif special and sp_kind == "guard": state = GUARD; guard_t = 0.0
 			elif special and sp_kind == "whirl" and mana >= 10.0: state = CHARGE; charge_t = 0.0; charge_by = ""
-			elif special and sp_kind == "volley" and mana >= 12.0: state = CHARGE; charge_t = 0.0; charge_by = ""
-			elif not locked and pressed.call("special") and sp_kind == "parry": state = STANCE; stance_t = 0.0
-			elif buffered > 0.0 and atk_owed <= 0.0: _begin_attack()
-			elif hold and held_on and atk_owed <= 0.0 and reload <= 0.0 and tool == "" and arms.away() < 2: state = CHARGE; charge_t = 0.0; charge_by = "hold"      # 1.11.0: still holding: the next one is charged
+			elif not locked and pressed.call("special") and sp_kind == "parry": _parry_up()
+			elif (buffered > 0.0 or (hold and held_on)) and atk_owed <= 0.0: _next_attack()
 		CHARGE when charge_by == "hold": move_mult = _charge_tick(dt, hold, special, sp_kind)
 		ATTACK:
 			move_mult = arms_move(); _attack_tick(dt)
-			if state == ATTACK and atk_t > 0.0 and not locked and pressed.call("special") and sp_kind in ["hop", "cross", "bomb", "wave"]: arms.special(sp_kind)
+			if state == ATTACK and atk_t > 0.0 and not locked and pressed.call("special") and arms.on_tap(sp_kind): arms.special(sp_kind)
 		DASH:
 			dash_t -= dt; ghost_t -= dt
 			if ghost_t <= 0.0: ghost_t = 0.03; _ghost()
@@ -450,20 +445,15 @@ func _tick(dt: float) -> void:
 			charge_t = minf(1.0, charge_t + dt); move_mult = 0.6; arms.gather_tick(dt)
 			if not special: state = MOVE; arms.send_motes()
 		CHARGE:
-			charge_t = min(1.0, charge_t + dt / (1.0 if sp_kind == "whirl" else 0.55)); move_mult = 0.35
+			charge_t = min(1.0, charge_t + dt); move_mult = 0.35
 			if not special:
 				if sp_kind == "whirl":
 					if charge_t > 0.15: mana -= 10.0; quake = charge_t >= 1.0 and G.has_perk("quake"); _begin_sweep(1.5 + 2.5 * charge_t, 58.0)
 					else: state = MOVE
-				else:
-					state = MOVE
-					if charge_t >= 1.0:
-						mana -= 12.0
-						volley_n = 3; volley_t = 0.0; volley_dir = aim        # 0.94.0: three piercing bolts, one after another down the same line (they used to leave together, fanned out)
-						world.shake = 2.0
+				else: state = MOVE
 		STANCE:
 			stance_t += dt; move_mult = 0.0
-			if stance_t > 0.5: state = MOVE
+			if stance_t > 0.44: state = MOVE
 		CAST:
 			move_mult = 0.0; cast_t -= dt; var k := 1.0 - cast_t / cast_len
 			if cast_kind == "rush":                                        # carried forward faster than a dash, cutting whatever the path crosses
@@ -485,6 +475,7 @@ func _tick(dt: float) -> void:
 			elif cast_kind == "pounce":
 				cast_hop = sin(k * PI) * 17.0; position = world.slide(position, cast_dir * cast_far / cast_len * dt, RADIUS); ghost_t -= dt
 				if ghost_t <= 0.0: ghost_t = 0.05; _ghost()
+			elif ArmsMore.CASTS.has(cast_kind): Net.air_on(Net.HERO); arms.more.cast_tick(dt, k); Net.air_off()
 			elif cast_kind == "slam": cast_hop = sin(clampf(k / 0.55, 0.0, 1.0) * PI) * 16.0      # up, and down again as the blow lands
 			if cast_t <= 0.0:
 				if cast_kind == "rush":
@@ -493,6 +484,7 @@ func _tick(dt: float) -> void:
 				if cast_kind == "flit": vel = cast_dir * speed() * 0.5; since_dash = 9.0; flit_again = cast_hit.duplicate(); flit_t = 0.11
 				var was_cast := cast_kind; cast_hop = 0.0; cast_kind = ""; state = MOVE
 				if was_cast == "pounce": arms.pounced()
+				elif ArmsMore.CASTS.has(was_cast): arms.more.cast_done(was_cast)
 		CHANNEL:
 			move_mult = 0.0; channel_t -= dt
 			if not is_instance_valid(channel_target) or channel_target.state == Creature.S_DEAD: state = MOVE
@@ -607,6 +599,7 @@ func _whirl(dmg: float, turn: int) -> void:
 	FxSheet.both(world, "wave_44", position, FxDraw.ground_ramp(world, position)); Sfx.play("swing3", 0.9, 0.1 * turn)
 
 func _skill_strike(c, dmg: float, dir: Vector2, heavy: bool) -> void:
+	last_foe = c; last_foe_t = 0.0
 	## A blow from an ability that the body itself delivers: the same freeze, sparks and kick as a sword cut.
 	var crit: bool = randf() * 100.0 < crit_chance()
 	c.take_hit(dmg * (1.6 if crit else 1.0), dir * (170.0 if heavy else 110.0), crit, G.lead_element())
@@ -643,30 +636,57 @@ func _begin_attack() -> void:
 	var tw := _tool_wanted()
 	if tw != "": _begin_tool_swing(tw); return                # a tree or a rock and nothing to fight: out comes the axe or the pick, for an overhead blow
 	if tool != "": _put_tool_away()
-	charged = false; thrust = false; slam = false; arms.snip = false; arms.axe_chop = false; arms.fire_seeds = false; arms.chain.clear(); face = Vector2.ZERO; held_on = Input.is_action_pressed("attack") and not world.in_shop() and world.in_house() == ""
+	if arms.lent(): return                                             # (it is out there, on its way back)
+	quake = false; charged = false; thrust = false; slam = false; arms.snip = false; arms.snip_pose = false; arms.axe_chop = false; arms.fire_seeds = false; arms.chain.clear(); face = Vector2.ZERO; combo_was = combo; told = false
 	var w := wdef(); var dash_attack := since_dash < 0.22; atk_dash = dash_attack
 	if arms.shoots(): arms.begin(dash_attack); return
 	var steps: Array = w.combo
-	twin = dash_attack and kn.has("Twin Fangs") > 0
+	twin = (dash_attack and kn.has("Twin Fangs") > 0) or bool(w.get("twice", false)); row_as = 0
 	if dash_attack:
 		atk = [float(w.dash) * 1.25, 0.10, 0.16, float(steps[0][3]) + 14.0, 230.0, 50.0]; combo = 1
 	else:
-		atk = steps[combo].duplicate(); combo = (combo + 1) % steps.size()
+		atk = steps[combo].duplicate(); combo = (combo + 1) % steps.size(); row_as = int(atk[6]) if atk.size() > 6 else 0
 	atk[1] = float(atk[1]) / haste() * float(G.settings.swing); atk[2] = float(atk[2]) / haste() * float(G.settings.swing)
 	if combo == 0 and not dash_attack and G.has_perk("momentum"): atk[0] = float(atk[0]) * 1.5
 	var finisher := combo == 0 and not dash_attack; var wname: String = G.state.player.weapon
 	atk_wind = (0.085 if (finisher or dash_attack) else 0.05) * {"greatsword": 1.5, "dagger": 0.6}.get(wname, 1.0) / haste() * float(G.settings.swing)
-	atk_coef = float(atk[0]); atk_t = -atk_wind; atk_dir = aim; atk_hit = []; atk_props_done = false; atk_full = false; state = ATTACK; combo_reset = 0.55 + atk_wind + float(atk[1]) + float(atk[2])
+	arms.fought = 0.0; atk_coef = float(atk[0]); atk_t = -atk_wind; atk_dir = aim; atk_hit = []; atk_props_done = false; atk_full = false; state = ATTACK; combo_reset = 0.55 + atk_wind + float(atk[1]) + float(atk[2])
 	var half := deg_to_rad(float(atk[5])) * 0.5; var flip := 1.0 if combo % 2 == 1 else -1.0
+	if wname == "dagger": half = maxf(half, 0.95)                    # 1.13.0: a knife cuts right across you, however narrow what it can reach
 	if finisher and _row_of(aim) == 0 and wname != "dagger": flip = 1.0      # 1.5.0: side on, the last blow of a combo is a heavy cut from over the head down (it rose, and ended with the blade held up across the face)
-	if _row_of(aim) == 0 and atk_dir.x < 0.0 and wname != "dagger": flip = -flip      # 1.5.1: facing left, a cut that comes down facing right comes down too (it rose: the combo was not mirrored)
+	if _row_of(aim) == 0 and atk_dir.x < 0.0: flip = -flip      # 1.5.1: facing left, a cut that comes down facing right comes down too (it rose: the combo was not mirrored)
 	if _row_of(aim) != 0 and wname != "dagger": flip = -flip         # 0.94.0: facing us or away, the first cut starts out wide on the sword arm's side and comes across (twin daggers already open with each hand's own side)
 	swing_from = -half * flip; swing_to = half * flip
+	if row_as == 1: thrust = true; swing_from = 0.0; swing_to = 0.0      # 1.13.0: a thrust in the middle of a combo
+	arms.snip_pose = row_as == 2
 	smear_reach = float(atk[3]); smear_heavy = finisher or dash_attack or wname == "greatsword"; smear_t = 9.0
 	knock = -atk_dir * 26.0                                   # a half-step back as the blade is drawn
-	_show_swing()
+
+# ---- 1.13.0: one button for two attacks. A press draws the weapon back; let go within TAP and it is a plain swing, at once; keep it down and it is
+# charged, with no swing before it (until now a hold always cut once first).
+const TAP := 0.15
+var glow: ChargeGlow = null
+var row_as := 0                    # how this row of the combo is struck: 0 a cut, 1 a thrust, 2 with both daggers at once
+var press_age := 9.0               # seconds since the button went down
+var combo_was := 0                 # which blow of the combo the one being drawn is, to give it back if it turns into a charge
+var told := false                  # the others here have been shown this swing
+func can_charge() -> bool: return reload <= 0.0 and arms.away() < 2 and arms.chain.is_empty() and _tool_wanted() == ""
+func _next_attack() -> void:
+	if held_on and press_age >= TAP and Input.is_action_pressed("attack"):
+		if can_charge(): _to_charge(); return
+		if reload > 0.0 or arms.away() >= 2: buffered = 0.0; return      # (waiting for the weapon: the charge starts when it is back)
+	if buffered > 0.0: _begin_attack()
+func _to_charge() -> void:
+	if tool != "": _put_tool_away()
+	state = CHARGE; charge_by = "hold"; charge_t = minf(0.6, minf(press_age, TAP + 0.05) / float(wdef().charge.time)); buffered = 0.0; charged = false; arms.fought = 0.0
+func _still_down() -> bool:
+	## Drawn back, and the button not let go yet: the blow waits, and after TAP it becomes a charge.
+	if not held_on or atk_full or charged or tool != "" or not Input.is_action_pressed("attack"): return false
+	if press_age >= TAP and can_charge(): combo = combo_was; _to_charge()
+	return true
 
 func _show_swing() -> void:
+	told = true
 	## 1.9.0: the others here see the blade's trail too, drawn in their own game from the same few numbers.
 	Net.show("swing", position, [atk_dir.angle(), swing_from, swing_to, float(atk[1]), smear_reach, smear_heavy, atk_full, atk_wind, swing_ramp()])
 
@@ -677,12 +697,21 @@ static func _row_of(a: Vector2) -> int:
 func _release_swing() -> void:
 	## The wind-up is over: step in and cut.
 	var finisher := smear_heavy
+	if not told: var aw := atk_wind; atk_wind = 0.0; _show_swing(); atk_wind = aw
 	knock = atk_dir * float(atk[4]) * 1.25
 	if finisher and combo == 0 and not charged: kn.finisher()
+	if not charged: arms.more.swung(); _row_end(finisher and combo == 0)
 	if thrust: FxSheet.play(world.fx_root, "stab", position + atk_dir * 34.0 + Vector2(0, -11), swing_ramp(), {"dir": atk_dir, "world": world}); world.shake = maxf(world.shake, 1.5)
 	Sfx.play("swing_heavy" if G.state.player.weapon == "greatsword" else ("swing3" if finisher else ("swing1" if combo % 2 else "swing2")), 0.7)
 	if finisher: world.fx("dust", 4, position, 0, Color.WHITE, 18.0); world.kick(atk_dir, 1.5)
 
+func _row_end(last: bool) -> void:
+	## 1.13.0: what a zone weapon's plain swings do besides: a hook that pulls them in, a maul that shakes the ground past itself.
+	var w := wdef(); if tool != "": return
+	if last and bool(w.get("hook", false)): for f in kn.foes(position, 74.0): var to: Vector2 = f.position - position; if absf(atk_dir.angle_to(to)) < 1.1 and to.length() > 28.0: var pt: Vector2 = position + to.normalized() * 24.0; f.afflict("pull", pt.x, pt.y)
+	if float(w.get("tremor", 0.0)) > 0.0:
+		var at := position + atk_dir * (float(atk[3]) + 12.0); FxSheet.wave(world.floor_fx, at, 24.0, FxDraw.ground_ramp(world, at)); FxSheet.play(world.floor_fx, "dust", at, FxDraw.ground_ramp(world, at)); Sfx.play("thud", 0.45); world.shake = maxf(world.shake, 2.0)
+		for f2 in kn.foes(at, 24.0): if not atk_hit.has(f2): arms.more.graze(f2, float(w.tremor), atk_dir, 60.0)
 var twin := false
 func _begin_sweep(coef: float, reach: float) -> void:
 	twin = false; charged = false; thrust = false; slam = false; atk_dash = false
@@ -706,9 +735,14 @@ func _break_off(kind: String) -> void:
 	atk_owed = maxf(0.0, float(atk[1]) + float(atk[2]) * 0.45 - atk_t); buffered = 0.0; smear_t = 9.0; atk_full = false
 	if tool != "": _put_tool_away()
 	if kind == "guard": state = GUARD; guard_t = 0.0
-	else: state = STANCE; stance_t = 0.0
+	else: _parry_up()
+func _parry_up() -> void:
+	## The daggers cross before you. 1.13.0: you can see and hear it, whether or not anything lands on it.
+	state = STANCE; stance_t = 0.0; arms.fought = 0.0; Sfx.play("glint", 0.55); var at := position + Vector2(0, -13) + aim * (12.0 if _row_of(aim) == 0 else 9.0)
+	FxSheet.play(world.fx_root, "gleam", at, "foam", {"world": world, "fps": 30.0}); world.spray(at, aim, 4, FxDraw.c("foam", 4), 60.0, 2.0)
 
 func _attack_tick(dt: float) -> void:
+	if atk_t < 0.0 and atk_t + dt >= 0.0 and _still_down(): atk_t = -0.0001; return
 	var was := atk_t; atk_t += dt
 	if was < 0.0 and atk_t >= 0.0 and not atk_full:
 		if arms.shoots(): arms.loose()
@@ -732,14 +766,16 @@ func _attack_tick(dt: float) -> void:
 			atk_props_done = true
 			world.hit_props(origin, atk_dir, float(atk[3]) * 0.8, half)
 	elif atk_t > swing + rec and not arms.chain.is_empty(): _chain()
-	elif atk_t > swing + rec * 0.45 and buffered > 0.0 and not arms.shoots() and arms.chain.is_empty():
-		_begin_attack()
+	elif atk_t > swing + rec * 0.45 and (buffered > 0.0 or (held_on and press_age >= TAP)) and not arms.shoots() and arms.chain.is_empty() and tool == "":
+		_next_attack()
 	elif atk_t > swing + rec:
 		state = MOVE; face = Vector2.ZERO; charged = false
-		if buffered > 0.0: _begin_attack()
+		if buffered > 0.0: _next_attack()
 func arms_move() -> float:
 	## How fast you can walk while attacking: hardly at all with a blade in the air, a good deal better with something that shoots.
-	if not arms.shoots() or tool != "": return 0.25
+	if arms.stride_t > 0.0: return arms.stride
+	if not arms.shoots() or tool != "": return float(wdef().get("stride", 0.25)) if tool == "" else 0.25
+	if wdef().has("stride"): return float(wdef().stride)
 	return float({"crossbow": 0.45, "bow": 1.0 if G.has_perk("fleetfoot") else 0.6, "axes": 0.65, "cannon": 0.45, "staff": 0.55, "wand": 0.75}[String(G.state.player.weapon)])
 func _chain() -> void:
 	## 1.12.0: the next cut of a charged attack that is several, each its own way round: the figure turns with it.
@@ -755,27 +791,38 @@ var atk_dash := false              # the swing under way came out of a dash
 # ------------------------------------------------------------------ 1.11.0: charged attacks
 var flit_again := []; var flit_t := 0.0
 func _charge_tick(dt: float, hold: bool, special: bool, sp_kind: String) -> float:
-	## The attack button is still down after a swing: the weapon is drawn back, and flashes once it is ready. Let go then for the heavy attack;
+	## The attack button is still down: the weapon is drawn back, and flashes once it is ready. Let go then for the heavy attack;
 	## let go sooner and it is a plain swing. How far you are slowed is what this gives back.
 	var ch: Dictionary = wdef().charge; var was := charge_t; charge_t = minf(1.0, charge_t + dt * haste() * (1.0 + G.wm("eager") / 100.0) / float(ch.time))
 	if was < 1.0 and charge_t >= 1.0:
 		Sfx.play("glint", 0.8); FxSheet.play(world.fx_root, "gleam", weapon_tip(), "magic_gold", {"world": world, "fps": 38.0})
-	if special and sp_kind in ["hop", "cross", "bomb", "wave"] and mana >= float(wdef().sp_mana): state = MOVE; charge_by = ""; arms.special(sp_kind); return float(ch.slow)
+	if special and arms.on_tap(sp_kind) and mana >= float(wdef().sp_mana): state = MOVE; charge_by = ""; arms.special(sp_kind); return float(ch.slow)
 	if special and sp_kind == "motes": charge_by = ""; charge_t = 0.0; arms.mote_t = 0.0; return float(ch.slow)
-	if special and sp_kind in ["whirl", "volley"] and mana >= (10.0 if sp_kind == "whirl" else 12.0): charge_by = ""; charge_t = 0.0; return float(ch.slow)      # the other button's move instead
+	if special and sp_kind == "whirl" and mana >= 10.0: charge_by = ""; charge_t = 0.0; return float(ch.slow)      # the other button's move instead
 	if not hold:
 		state = MOVE; charge_by = ""
 		if charge_t >= 1.0: _heavy()
-		elif charge_t >= 0.4: _begin_attack()
+		else: _begin_attack(); if state == ATTACK and atk_t < 0.0: atk_t = maxf(atk_t, -0.02)      # let go too soon for the heavy one: a plain blow, at once, the arm already back
 	return float(ch.slow)
 func weapon_tip() -> Vector2:
 	if arms.shoots(): return arms.tip() if G.state.player.weapon in ["staff", "wand"] else arms.muzzle(16.0)
 	return position + hand.position + Vector2.from_angle(aim.angle() if thrust_pose() else -PI / 2.0) * 16.0
+func edge_over(ang: float, turning: float, row: int, side: float, out: float) -> bool:
+	## 1.13.0: whether the weapon in hand must be turned over for its edge to be on the right side. turning: which way it is being swung (1 clockwise,
+	## -1 the other way, 0 not at all): the edge leads. Held still, it faces ahead of you side on, and outward from the body facing us or away.
+	var e := Arsenal.edge(G.zw_hand(), G.state.player.weapon)
+	if tool != "": e = -1
+	if e == 0: return false
+	var want := turning
+	if want == 0.0: want = side if row == 0 else (-signf(out * sin(ang)) if absf(sin(ang)) > 0.05 else 1.0)
+	return want != 0.0 and signf(want) != float(e)
 func thrust_pose() -> bool: return G.state.player.weapon != "greatsword"
+func darting() -> bool: return state == CAST and cast_kind in ArmsMore.DARTS
 func _heavy() -> void:
 	## The charged attack of the weapon in hand.
 	var ch: Dictionary = wdef().charge; var wname: String = G.state.player.weapon; var k: float = float(G.settings.swing) / haste()
-	buffered = 0.0; twin = false; atk_dash = false; atk_full = false; atk_hit = []; atk_dir = aim; combo = 1; held_on = false
+	if arms.lent(): return
+	quake = false; buffered = 0.0; twin = false; atk_dash = false; atk_full = false; atk_hit = []; atk_dir = aim; combo = 1; held_on = false; row_as = 0
 	face = Vector2.ZERO; arms.chain.clear(); arms.snip = false; arms.axe_chop = false; arms.fire_seeds = false; chain_ramp = ""; chain_both = false
 	if arms.heavy(String(ch.id)): return                               # 1.12.0: this weapon's own
 	match wname:
@@ -813,7 +860,9 @@ func _flit_back() -> void:
 	charged = false; flit_again = []
 
 const HIT_COL := {"mend": "8fd06a", "poison": "7ac84a", "mark": "e0b04a", "chill": "8ad0f0", "blind": "f0e07a", "haste": "d8f4ff", "burn": "ff8a3a", "leech": "e05a6a", "root": "b8dcff"}
+var last_foe = null; var last_foe_t := 9.0      # 1.13.0: whom you struck last, and how long ago: what a Spirit Wolf goes for first
 func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
+	last_foe = c; last_foe_t = 0.0
 	var el := G.lead_element()
 	var dmg := G.weapon_damage() * coef * randf_range(0.92, 1.08)
 	if G.has_perk("backstab") and (c.weak or c.state == Creature.S_STUN): dmg *= 1.4
@@ -827,6 +876,7 @@ func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
 		dmg *= 1.0 + G.wm("brutal") / 100.0
 		match String(sty.charge.id):
 			"harvest": dmg *= 1.0 + 0.2 * mini(5, arms.harvest); arms.harvest += 1
+			"leech", "venom", "sting": arms.more.struck(String(sty.charge.id), c)
 			"clover":
 				if arms.healed < 4: arms.healed += 1; hp = minf(G.max_hp(), hp + G.max_hp() * 0.015)
 	dmg *= kn.mult(c, heavy, dir); var round_: bool = kn.answer
@@ -881,11 +931,12 @@ func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
 	kn.hit(c, dir, heavy, crit, killed, at)
 	var weight := {"greatsword": 1.35, "dagger": 0.7, "bow": 0.75, "axes": 0.75, "cannon": 0.4, "staff": 0.7, "wand": 0.4}.get(w, 1.0) as float
 	if charged: weight = maxf(weight, 1.0)
-	var big: bool = crit or heavy
-	if crit or heavy: FxSheet.play(world.fx_root, "crit" if crit else "burst", at, "magic_gold" if crit else "foam", {"world": world})      # 1.7.0: a critical blow breaks in a gold star, a finisher in a white burst
+	var slight: float = arms.brisk * (float(ArmsMore.BRISK.get(String(sty.charge.id), 1.0)) if charged or atk_full else 1.0); weight *= slight; var few := slight < 0.4      # (one of many small hits: it must not hide the rest)
+	var big: bool = (crit or heavy) and not few
+	if big: FxSheet.play(world.fx_root, "crit" if crit else "burst", at, "magic_gold" if crit else "foam", {"world": world})      # 1.7.0: a critical blow breaks in a gold star, a finisher in a white burst
 	if el != "" and randf() < 0.6: FxSheet.play(world.fx_root, "burst", at, FxSheet.RAMPS.get(el, "sand"), {"world": world, "wait": 0.04})
-	world.slashmark(at, dir, (26.0 if big else 16.0) * weight, Color("fff6d0") if crit else Color.WHITE)
-	world.spray(at, dir, (12 if big else 7) + (5 if killed else 0), Creature.ELEM_COL[c.sp.element].lightened(0.4) if is_instance_valid(c) else Color.WHITE, (150.0 if big else 100.0) * weight)
+	world.slashmark(at, dir, (26.0 if big else 16.0) * (weight if not few else 0.5), Color("fff6d0") if crit else Color.WHITE)
+	world.spray(at, dir, (12 if big else (7 if not few else 2)) + (5 if killed else 0), Creature.ELEM_COL[c.sp.element].lightened(0.4) if is_instance_valid(c) else Color.WHITE, (150.0 if big else 100.0) * weight)
 	# the freeze that sells the blow: three frames for a light cut, six for a finisher, more for a kill
 	world.hitstop(((0.10 if heavy else 0.055) + (0.03 if crit else 0.0) + (0.04 if killed else 0.0)) * weight, (4.2 if big else 1.6) * weight + (1.0 if killed else 0.0))
 	world.kick(dir, (3.5 if big else 1.5) * weight)
@@ -903,6 +954,7 @@ func bolt_hit(c, coef: float, dir: Vector2, big := false) -> void: charged = big
 
 func _try_dash(inp: Vector2) -> void:
 	if dash_charges <= 0 or state == DASH or dead: return
+	arms.stride_t = 0.0; arms.more.hops = 0; cast_kind = ""; cast_hop = 0.0
 	if dash_charges == dash_max: dash_cd = 0.95
 	dash_charges -= 1
 	dash_dir = inp.normalized() if inp.length() > 0.2 else aim
@@ -935,8 +987,9 @@ func _take_hit(dmg: float, from: Vector2, source = null, status: Dictionary = {}
 	run_k = 0.0; run_wait = 0.4                                        # a blow breaks your stride
 	var to := from - position
 	var facing_it: bool = to.length() < 1.0 or abs(aim.angle_to(to)) < 1.45
-	if (state == GUARD and facing_it and guard_t <= float(G.settings.parry)) or (state == STANCE and stance_t <= float(G.settings.parry) + 0.08):
+	if (state == GUARD and facing_it and guard_t <= float(G.settings.parry)) or (state == STANCE and stance_t <= float(G.settings.parry) + 0.14):
 		parries += 1; _parry(source); return true
+	if is_instance_valid(arms.more.cover) and not arms.more.cover.done: arms.more.cover.took_it(); arms.more.cover = null; iframes = 0.45; return true      # the bubble took it
 	if state == GUARD and facing_it:
 		var cost: float = max(3.0, dmg * 0.4) * (0.5 if G.has_perk("bulwark") else 1.0)
 		if mana >= cost:
@@ -968,7 +1021,7 @@ func _take_hit(dmg: float, from: Vector2, source = null, status: Dictionary = {}
 	return false
 
 func _parry(source) -> void:
-	kn.blocked(); Sfx.play("parry", 0.9); world.hitstop(0.11, 3.0); FxSheet.play(world.fx_root, "crit", position + Vector2(0, -12), "foam", {"world": world}); world.fx("ring", 5, position + Vector2(0, -9), 0, Color("fff6d0"), 20.0, 1.4)
+	kn.blocked(); Net.air_on(Net.HERO); arms.more.answer(source); Net.air_off(); Sfx.play("parry", 0.9); world.hitstop(0.11, 3.0); FxSheet.play(world.fx_root, "crit", position + Vector2(0, -12), "foam", {"world": world}); world.fx("ring", 5, position + Vector2(0, -9), 0, Color("fff6d0"), 20.0, 1.4)
 	mana = min(G.max_mana(), mana + 12.0); empower = 1.2; iframes = 0.35
 	if G.state.player.weapon == "dagger": fury = 8.0 if G.has_perk("frenzy") else 5.0; state = MOVE
 	if G.has_perk("riposte") and source != null and is_instance_valid(source) and source.has_method("take_hit"): source.take_hit(G.weapon_damage() * 3.0, (source.position - position).normalized() * 120.0, true, G.lead_element())
@@ -1032,12 +1085,13 @@ func _wind_to(sgn: float) -> float:
 
 func _stand(ps: Dictionary, row: int, side: float, base: Vector2, s_main: Vector2, s_off: Vector2, sheathed: bool) -> void:
 	## Puts a pose on the hero (HoldPose.of): the hands, what is in them, and the arms to match.
-	var hm: Vector2 = ps.main; var ho: Vector2 = ps.off; var wd := Vector2.from_angle(float(ps.w)); var fl: bool = ps.flip; var turned: bool = ps.get("turned", false)
+	var hm: Vector2 = ps.main; var ho: Vector2 = ps.off; var wd := Vector2.from_angle(float(ps.w)); var fl: bool = ps.flip
 	var at: Vector2 = ((ps.loose_at if ps.has("loose_at") else (hm if String(ps.by) == "main" else ho)) - wd * float(ps.slide)).round(); var at2: Vector2 = (ps.loose2_at if ps.has("loose2_at") else ho).round(); pose_row = int(ps.row)
 	hm = hm.round(); ho = ho.round()
 	if fl:                                                             # turned over whole, to the pixel: a fist is three pixels round its middle, a weapon's picture is drawn from its grip's corner
 		at.x = -at.x; at2.x = -at2.x; hm.x = -1.0 - hm.x; ho.x = -1.0 - ho.x; ps.w = PI - float(ps.w); ps.w2 = PI - float(ps.w2); ps.tome_at = Vector2(-1.0 - (ps.tome_at as Vector2).x, (ps.tome_at as Vector2).y)
-	hand.position = at; hand2.position = at2; Looks.aim_held(hand, weapon, float(ps.w), turned, pose_row); Looks.aim_held(hand2, weapon2, float(ps.w2), turned)
+	var om := signf(s_main.x - base.x) if row != 0 else side; var oo := signf(s_off.x - base.x) if row != 0 else side; var tf := -1.0 if fl else 1.0
+	hand.position = at; hand2.position = at2; Looks.aim_held(hand, weapon, float(ps.w), edge_over(float(ps.w), float(ps.get("turn", 0.0)) * tf, row, side, om), pose_row); Looks.aim_held(hand2, weapon2, float(ps.w2), edge_over(float(ps.w2), float(ps.get("turn2", 0.0)) * tf, row, side, oo))
 	lz[0] = 1 if ps.front else -1; lz[1] = 1 if ps.front2 else -1; hand.visible = bool(ps.shown) and not dead; hand2.visible = bool(ps.shown2) and String(ps.by2) != "" and not dead
 	shield.visible = int(ps.tome) >= 0 and not dead
 	if int(ps.tome) >= 0:
@@ -1056,7 +1110,13 @@ func _finish_pose(row: int) -> void:
 	body.visible = not dead
 	lantern.texture_scale = (1.4 if not world.zone.is_empty() else 1.3) * (1.0 + 0.012 * sin(anim_t * 5.0))      # the lantern breathes, barely (0.92.0: reaches 170 px, not 290: the light map's pool is fuller)
 	if state == CHARGE and charge_t >= 1.0 and sp_flash() and int(anim_t * 20.0) % 2 == 0: weapon.modulate = Color(3, 3, 2)
-	else: weapon.modulate = Color(1.6, 1.4, 0.9) if empower > 0.0 else Color.WHITE
+	else: weapon.modulate = Color(1.6, 1.4, 0.9) if empower > 0.0 else (Color.WHITE.lerp(Color(1.7, 1.6, 1.25), charge_t) if state == CHARGE and sp_flash() else Color.WHITE)
+	weapon2.modulate = weapon.modulate
+	if glow == null: glow = ChargeGlow.new(); add_child(glow); move_child(glow, 1)
+	glow.show_charge(charge_shown(), blade_mid(), charge_ramp(), get_physics_process_delta_time())
+func charge_shown() -> float: return charge_t if state == CHARGE and sp_flash() and not dead and (charge_by != "hold" or press_age > TAP) else 0.0
+func blade_mid() -> Vector2: return hand.position + Vector2.from_angle(hand.rotation) * (24.0 if G.state.player.weapon == "greatsword" else (16.0 if G.state.player.weapon in ["sword", "staff"] else 9.0))
+func charge_ramp() -> String: var sh: Dictionary = wdef().get("shot", {}); return String(sh.ramp) if sh.has("ramp") else ("foam" if G.zw_hand() == "" else swing_ramp())
 func moving_shot() -> bool: return vel.length() > 14.0
 func sp_flash() -> bool: return charge_by == "hold" or String(wdef().special) != "motes"
 
@@ -1068,11 +1128,11 @@ func _animate(dt: float, inp: Vector2) -> void:
 	anim_t += dt
 	if hurt_t > 0.0: body.frame = 9
 	elif state == DASH: body.frame = 8
-	elif state == CAST and cast_kind in ["hop", "pounce"]: body.frame = 8 if cast_kind == "hop" or cast_t > cast_len * 0.35 else 11
+	elif state == CAST and cast_kind in ["hop", "pounce", "leap", "dive", "roll", "zip"]: body.frame = 8 if cast_kind in ["hop", "roll", "zip"] or cast_t > cast_len * 0.35 else 11
 	elif state == ATTACK and arms.shoots() and tool == "" and inp.length() > 0.1 and moving_shot(): body.frame = 2 + int(anim_t * 9.0) % 6      # 1.12.0: you walk while you shoot; the arms do the rest
 	elif state == ATTACK and atk_t < 0.0: body.frame = 12
 	elif state == ATTACK and atk_t < float(atk[1]) + 0.08: body.frame = 10 + (combo % 2)
-	elif state == CAST and cast_kind == "flit": body.frame = 8
+	elif darting(): body.frame = 8
 	elif state == CHARGE and arms.shoots() and inp.length() > 0.1: body.frame = 2 + int(anim_t * 7.0) % 6
 	elif state in [GUARD, STANCE, CHARGE]: body.frame = 12
 	elif state == CHANNEL: body.frame = 13 + int(anim_t * 6.0) % 2
@@ -1128,17 +1188,19 @@ func _animate(dt: float, inp: Vector2) -> void:
 	var in_front := sin(ang) > -0.2
 	if row == 0: in_front = cos(ang) * side > -0.3                     # 1.5.0: side on, the weapon arm is the near arm: raised for a cut it stays in front of you; only a blade drawn back over the shoulder goes behind
 	if row == 2: in_front = sin(ang) > 0.6                             # 0.55.0: with your back to us the sword arm stays behind the body through a swing; it used to be drawn across your back
+	var heaved: bool = state == CAST and cast_kind == "leap"            # 1.13.0: in the air, the big one up over the head for the slam
 	var reach := 5.0; var low := Vector2(0, 2.5 + absf(stride) * 0.8)                         # at the ready: held out toward the aim, a little below the shoulder
 	if state == ATTACK:
 		var k2 := clampf(atk_t / max(0.01, float(atk[1])), 0.0, 1.0)
 		reach = 3.6 if atk_t < 0.0 else ((lerpf(6.2, 8.2, 1.0 - pow(1.0 - k2, 2.0)) if atk_t <= float(atk[1]) else lerpf(8.2, 6.8, clampf((atk_t - float(atk[1])) / maxf(0.01, float(atk[2])), 0.0, 1.0))) - 1.2 * landed);      # 1.5.1: the arm reaches its full length at the hit low = Vector2(0, 2.0) if wname == "dagger" else Vector2.ZERO      # (a dagger is thrust at the body, below the shoulder)                                   # drawn in to wind up, thrown out to full reach as the cut starts
 	elif state in [GUARD, STANCE]: reach = 3.8; low = Vector2(0, 1)
 	elif state == CHARGE and charge_by == "hold" and wname != "greatsword": reach = lerpf(5.0, 1.6, minf(1.0, charge_t * 2.0)) + (sin(anim_t * 40.0) * 0.3 if charge_t >= 1.0 else 0.0); low = Vector2(0, 1.5)      # 1.11.0: the hand drawn back, the point ahead
-	elif state == CHARGE and charge_by == "hold" or (state == ATTACK and slam and atk_t < 0.0):      # 1.11.0: the greatsword heaved up over the shoulder, higher as it charges
-		var up := charge_t if state == CHARGE else 1.0; reach = 5.0 + 2.6 * up + (sin(anim_t * 40.0) * 0.3 if up >= 1.0 else 0.0); low = Vector2(0, -1)
+	elif state == CHARGE and charge_by == "hold" or (state == ATTACK and slam and atk_t < 0.0) or heaved:      # 1.11.0: the greatsword heaved up over the shoulder, higher as it charges
+		var up := charge_t if state == CHARGE else (1.0 if not heaved else 0.8); reach = 5.0 + 2.6 * up + (sin(anim_t * 40.0) * 0.3 if up >= 1.0 else 0.0); low = Vector2(0, -1)
 		ang = aim.angle() - side * lerpf(0.5, 1.75, up) if row == 0 else -PI / 2 + 0.3 * signf(s_main.x - base.x + 0.01); in_front = row == 1
+		if row == 2: ang = lerpf(-0.1, -0.75, up); reach = 6.0 + 1.6 * up + (sin(anim_t * 40.0) * 0.4 if up >= 1.0 else 0.0); in_front = true      # 1.13.0: with your back to us it is held up and out past your shoulder, in front of your back, where it can be seen filling with light
 	elif state == CHARGE: reach = 4.2 + sin(anim_t * 40.0) * 0.3 * charge_t; low = Vector2(0, -1)
-	elif state == CAST and cast_kind == "flit": ang = cast_dir.angle(); reach = 7.5; low = Vector2(0, 1); in_front = true
+	elif darting(): ang = cast_dir.angle(); reach = 7.5; low = Vector2(0, 1); in_front = true
 	elif state == CHANNEL: ang = -PI / 2 + 0.35 * side; reach = 6.5; low = Vector2.ZERO; in_front = true                     # held up
 	elif state == DASH: ang = dash_dir.angle() + PI - 0.5 * side; reach = 4.5; low = Vector2(0, 2); in_front = false         # trailing behind
 	if state in [ATTACK, CHARGE] and wtex in ["w_sword", "w_greatsword"] and not atk_full:       # 1.5.0: a blade raised for a cut is raised over the head, arms long, not held up in front of the face
@@ -1186,8 +1248,9 @@ func _animate(dt: float, inp: Vector2) -> void:
 				rot = -sgA * deg_to_rad(L)
 		elif state == GUARD: want = aim.angle() - side * 1.15                                  # up and ahead behind the shield
 		elif state == STANCE: want = aim.angle() - side * 0.5
-		elif state == CHARGE and charge_by == "hold": want = aim.angle() if wname != "greatsword" else (-PI / 2 - side * 0.95 if row == 0 else -PI / 2 + 0.45 * signf(s_main.x - base.x + 0.01)); want2 = want
-		elif state == CAST and cast_kind == "flit": want = cast_dir.angle() - side * 0.2; want2 = cast_dir.angle() + side * 0.2
+		elif state == CHARGE and charge_by == "hold": want = (aim.angle() if row != 2 else -PI / 2 + 0.62) if wname != "greatsword" else (-PI / 2 - side * 0.95 if row == 0 else (-PI / 2 + 0.45 * signf(s_main.x - base.x + 0.01) if row == 1 else lerpf(-0.6, -1.25, charge_t))); want2 = want
+		elif heaved: want = -PI / 2 - side * 0.95 if row == 0 else (-PI / 2 + 0.45 * signf(s_main.x - base.x + 0.01) if row == 1 else -1.1)
+		elif darting(): want = cast_dir.angle() - side * 0.2; want2 = cast_dir.angle() + side * 0.2
 		elif state == CHARGE: want = aim.angle() - side * 2.3                                 # drawn back, the blade over the shoulder
 		elif state == CHANNEL: want = -PI / 2 + 0.2 * side
 		elif state == DASH: want = aim.angle() + PI - 0.3 * side                              # trailing behind as you run
@@ -1253,11 +1316,15 @@ func _animate(dt: float, inp: Vector2) -> void:
 		if row == 0 and state != DASH:                                                        # side on, the sword arm is the near arm: in front of you; the blade goes behind only where it points back past you
 			arm_front = true; in_front = cos(w_ang) * side > -0.3
 			if float(grip[1]) > 0.0 and wname != "dagger": off_front = in_front
+	if row == 2 and (state == CHARGE or heaved): off_front = false                                        # (the other arm reaches round ahead of you: from behind it is out of sight)
 	hand.position = hand.position.round(); hand2.position = hand2.position.round(); shield.position = shield.position.round()      # 0.92.0: on whole pixels, as the figure is
-	Looks.aim_held(hand, weapon, w_ang, tool == "axe" and swing_to > swing_from); Looks.aim_held(hand2, weapon2, hand2.rotation)      # 0.92.0: the weapon is drawn at the angle nearest its aim, never turned
+	var going := 0.0                                                                          # 1.13.0: which way the edge must face (edge_over)
+	if state == ATTACK and not thrust: going = signf(swing_to - swing_from)
+	elif state == CHARGE and wname == "greatsword": going = side if row == 0 else -1.0
+	Looks.aim_held(hand, weapon, w_ang, edge_over(w_ang, going, row, side, out_m)); Looks.aim_held(hand2, weapon2, hand2.rotation, edge_over(hand2.rotation, going, row, side, out_o))      # 0.92.0: the weapon is drawn at the angle nearest its aim, never turned
 	# 0.92.11: the axe's edge is drawn on one side of its handle, which leads a chop that turns one way and trails one that turns the other;
 	# a chop to your right turns the other way, so there the axe is turned over, and its edge meets the tree
-	lz[0] = 1 if in_front else -1; hand.visible = not dead; hand2.visible = wname == "dagger" and not dead
+	lz[0] = 1 if in_front else -1; hand.visible = not dead and not arms.lent(); hand2.visible = wname == "dagger" and not dead
 	shield.visible = wname == "sword" and not dead
 	if tool != "": shield.visible = false; hand2.visible = false      # both hands are on the tool
 	var hang: bool = row != 0 and state == MOVE

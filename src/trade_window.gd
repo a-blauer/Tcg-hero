@@ -89,7 +89,7 @@ func _goods(t: Dictionary) -> void:
 	var list := UIKit.vbox(2)
 	for id in DB.ITEM_ORDER:
 		if G.carried(id) <= 0 or not DB.SELL_PRICE.has(id): continue
-		var row := UIKit.hbox(); var price := int(max(1.0, DB.SELL_PRICE[id] * (1.0 - fee)))
+		var row := UIKit.hbox(); var price := int(max(1.0, DB.SELL_PRICE[id] * (1.0 - fee) * (0.6 if not String(id).begins_with("dish") else 1.0)))      # 1.13.0: what is gathered is for making things with: it sells for little
 		# Materials are worth less than a gold piece each, so the stall buys them by the lot: the fewest that come to whole gold (ten wood for 1, five ore for 2).
 		var lot := 10; var a_g := 10; var b_g := price
 		while b_g != 0: var t_g := b_g; b_g = a_g % b_g; a_g = t_g

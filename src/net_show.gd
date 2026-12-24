@@ -48,11 +48,13 @@ static func one(w, k: String, at: Vector2, a: Array, from: int) -> void:
 			if typeof(a[1]) == TYPE_VECTOR2 and (a[1] as Vector2).is_finite() and typeof(a[2]) == TYPE_DICTIONARY and is_instance_valid(who):
 				var hs := HeroShot.make(w, who, String(a[0]), at, (a[1] as Vector2).limit_length(900.0), HeroShot.safe(a[2]), false)
 				if hs != null and hs.kind == "mote": who.motes = who.motes.filter(func(m): return is_instance_valid(m) and not m.gone) + [hs]
+		"hpatch":                                                     # 1.13.0: what one leaves on the ground, or calls down
+			if typeof(a[1]) == TYPE_DICTIONARY and is_instance_valid(who): HeroPatch.make(w, who, String(a[0]), at, HeroPatch.safe(a[1]), false)
 		"motes_go": if is_instance_valid(who): for m in who.motes: if is_instance_valid(m): m.send((a[0] as Vector2).normalized())
 		"hbeam": HeroBeam.fire(w, at, a[0], float(a[1]), String(a[2]))
 		"clear": Arms.clear_shots(w, at, clampf(float(a[0]), 0.0, 90.0))
 		"bit": KnackBit._make(w, String(a[0]), at, a[1])
-		"decoy": Decoy._put(w, at, clampf(float(a[0]), 0.0, 4.0), 1.0 if a[1] else 0.0, false)
+		"decoy": Decoy._put(w, at, clampf(float(a[0]), 0.0, 4.0), 1.0 if a[1] else 0.0, false, who if a.size() > 2 and bool(a[2]) and is_instance_valid(who) else null)
 		"swing": if is_instance_valid(who): who.swing(a)
 		"ghost": if is_instance_valid(who): who.after_image()
 		"ending": w.hud.show_ending()

@@ -1163,8 +1163,10 @@ func _ready() -> void:
 	if only_has("shine212"): await _shine212(); get_tree().quit(); return
 	if only_has("heavy300"): await _heavy300(); get_tree().quit(); return
 	if only_has("arms220"): await _arms220(); get_tree().quit(); return
+	if only_has("spirit230"): await _spirit230(); get_tree().quit(); return
 	if only_has("show220"): await _show220(); get_tree().quit(); return
 	if only_has("gear220"): await _gear220(); get_tree().quit(); return
+	if only_has("gold230"): _gold230(); get_tree().quit(); return
 	if only_has("bench220"): await _bench220(); get_tree().quit(); return
 	if only_has("door211"): await _door211(); get_tree().quit(); return
 	if only_has("ore211"): await _ore211(); get_tree().quit(); return
@@ -7225,7 +7227,7 @@ func _arms220() -> void:
 	## 1.12.0: how a weapon is held and used, a sheet each: a row for each side, a column every few hundredths of a second, in slow motion.
 	## --ids=bow,meadow:3 (a kind, its third grade, or a zone weapon), --what=rest,tap,charge,special, --sides=r,l,d,u, --every=0.045, --n=8, --grade=3
 	var hud = main.hud; var w: World = main.world; var p = w.player; w.leave(); w.arrive("meadow"); var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 6.0)) * 16.0
-	p.position = home; w._limits(); hud.visible = false; G.state.player.level = 20; G.state.time = DB.DAY_LEN * 0.45; w.spawn_t = 99999.0; var ids: Array = ["bow"]; var what: Array = ["tap"]; var sides: Array = ["r", "l", "d", "u"]; var every := 0.045; var n := 8; var gr := 3
+	p.position = home; w._limits(); hud.visible = false; G.state.player.level = 20; G.state.time = DB.DAY_LEN * 0.45; w.spawn_t = 99999.0; var ids: Array = ["bow"]; var what: Array = ["tap"]; var sides: Array = ["r", "l", "d", "u"]; var gap := 0.0; var vw := 110; var vh := 84; var every := 0.045; var n := 8; var gr := 3
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--ids="): ids = Array(a.split("=")[1].split(","))
 		if a.begins_with("--what="): what = Array(a.split("=")[1].split(","))
@@ -7233,16 +7235,18 @@ func _arms220() -> void:
 		if a.begins_with("--every="): every = float(a.split("=")[1])
 		if a.begins_with("--n="): n = int(a.split("=")[1])
 		if a.begins_with("--grade="): gr = int(a.split("=")[1])
+		if a.begins_with("--view="): vw = int(a.split("=")[1].split("x")[0]); vh = int(a.split("x")[1])
+		if a.begins_with("--gap="): gap = float(a.split("=")[1])
 	G.state.player["class"] = ""; await wait(0.8); var DIR := {"r": Vector2.RIGHT, "l": Vector2.LEFT, "d": Vector2.DOWN, "u": Vector2.UP, "x": Vector2(0.8, 0.6), "y": Vector2(-0.8, -0.6)}
 	for id in ids:
 		give220(String(id), gr); p.refresh_weapon(); var ranged: bool = p.arms.shoots()
 		for wh in what:
-			var sheet := Image.create(n * 220, sides.size() * 168, false, Image.FORMAT_RGBA8); var ri := 0
+			var sheet := Image.create(n * vw * 2, sides.size() * vh * 2, false, Image.FORMAT_RGBA8); var ri := 0
 			for sd in sides:
 				for cc in w.creatures: if is_instance_valid(cc): cc.queue_free()
-				w.creatures.clear(); for q in w.ents.get_children(): if q is HeroShot or q is Projectile: q.queue_free()
+				w.creatures.clear(); for q in w.ents.get_children(): if q is HeroShot or q is Projectile or q is HeroPatch: q.queue_free()
 				var d: Vector2 = DIR[sd]; p.position = home; p.vel = Vector2.ZERO; p.knock = Vector2.ZERO; p.auto_aim = d; p.aim = d; p.state = Player.MOVE; p.tool = ""; p.combo = 0; p.reload = 0.0; p.arms.reset(); p.ammo = p.arms.full_ammo(); p.iframes = 0.0; p.since_dash = 9.0; p.mana = 200.0; p.arms.fought = 9.0; w.freeze = 0.0; w.cam.reset_smoothing()
-				var c = w.spawn_creature({"sp": "moss_wolf", "v": 0, "mods": [], "lvl": 90}, home + d * (75.0 if ranged else 36.0)); c.max_hp = 1e7; c.hp = 1e7; await wait(0.25); c.set_physics_process(false); p.kn.t.clear()
+				var c = w.spawn_creature({"sp": "moss_wolf", "v": 0, "mods": [], "lvl": 90}, home + d * (gap if gap > 0.0 else (75.0 if ranged else 36.0))); c.max_hp = 1e7; c.hp = 1e7; await wait(0.25); c.set_physics_process(false); p.kn.t.clear()
 				match String(wh):
 					"tap": p.buffered = 0.2
 					"charge": p.state = Player.CHARGE; p.charge_by = "hold"; p.charge_t = 0.0; Input.action_press("attack"); p.held_on = true
@@ -7259,11 +7263,23 @@ func _arms220() -> void:
 					if String(wh) == "charge" and not let_go and ci >= 2: continue
 					if t < due: continue
 					var im: Image = get_viewport().get_texture().get_image(); var z: float = float(im.get_width()) / 640.0
-					var at := Vector2i((Vector2(320, 180) + (home + Vector2(0, -12) - w.cam.get_screen_center_position())) * z); var cut := im.get_region(Rect2i(at.x - int(55 * z), at.y - int(42 * z), int(110 * z), int(84 * z))); cut.convert(Image.FORMAT_RGBA8); if cut.get_width() != 220: cut.resize(220, 168, Image.INTERPOLATE_NEAREST)
-					sheet.blit_rect(cut, Rect2i(0, 0, 220, 168), Vector2i(ci * 220, ri * 168)); ci += 1
+					var at := Vector2i((Vector2(320, 180) + (home + Vector2(0, -12) - w.cam.get_screen_center_position())) * z); var cut := im.get_region(Rect2i(at.x - int(vw * 0.5 * z), at.y - int(vh * 0.5 * z), int(vw * z), int(vh * z))); cut.convert(Image.FORMAT_RGBA8); if cut.get_width() != vw * 2: cut.resize(vw * 2, vh * 2, Image.INTERPOLATE_NEAREST)
+					sheet.blit_rect(cut, Rect2i(0, 0, vw * 2, vh * 2), Vector2i(ci * vw * 2, ri * vh * 2)); ci += 1
 				Engine.time_scale = 1.0; for ac in ["attack", "special", "move_right", "move_left", "move_down", "move_up"]: Input.action_release(ac)
 				await wait(0.5); print("HARV ", id, " ", wh, " ", sd, " dealt ", snappedf((1e7 - c.hp) / G.weapon_damage(), 0.01) if is_instance_valid(c) else -1.0, " blows, state ", p.state); ri += 1
 			sheet.save_png("%s/%s_%s.png" % [OS.get_environment("PEEK_DIR"), String(id).replace(":", "_"), wh])
+func _gold230() -> void:
+	## 1.13.0: what a zone pays in gold against what its cards sell for, in whole gold: godot --headless --path . -- --peek --only=gold230
+	## (enemies leave no coins at all; an hour out is taken as a hundred enemies, twelve leaders, two bosses, five chests and two hunts)
+	print("HARV zone        lvl | chest  relic  found gear   hunt | common card  uncommon  rare | an hour out: chests, gear sold, hunts")
+	for z in DB.ZONE_ORDER:
+		var lv: int = G.level_of(z); var chest := World.chest_gold(lv, false) / 10.0; var relic := World.chest_gold(lv, true) / 10.0; var gear := 0.0; var ids: Array = DB.zone_weapon_ids(z)
+		for i in ids: gear += G.gear_scrap(i) / 10.0 / ids.size()
+		var b := G.hunt_pay(2, 6, lv) / 10.0; var by := [[], [], []]
+		for s in DB.species: if String(DB.species[s].get("biome", "")) == z and not bool(DB.species[s].get("foe", false)): var t: int = clampi(int(DB.species[s].tier) - 1, 0, 2); var mk := G.make_inst(s, lv, 1.0); mk.v = 0; mk.mods = []; mk["grade"] = "living"; by[t].append(G.market_price(mk) / 10.0)
+		var av := by.map(func(l): return (l.reduce(func(a, x): return a + x, 0.0) / l.size()) if not l.is_empty() else 0.0)
+		var hour := [5.0 * chest, (100.0 * float(G.GEAR_DROP.foe) + 12.0 * float(G.GEAR_DROP.lead) + 5.0 * float(G.GEAR_DROP.chest) + 2.0 * float(G.GEAR_DROP.boss)) * gear, 2.0 * b]
+		print("HARV %-10s %4d | %4.1f %6.1f %8.0f %8.0f | %8.1f %9.1f %8.1f | %6.0f %6.0f %6.0f = %.0f gold" % [z, lv, chest, relic, gear, b, av[0], av[1], av[2], hour[0], hour[1], hour[2], hour[0] + hour[1] + hour[2]])
 const BENCH_IDS := ["sword", "greatsword", "dagger", "crossbow", "bow", "axes", "cannon", "staff", "wand", "meadow:0", "meadow:1", "meadow:2", "meadow:3", "meadow:4", "meadow:5", "forest:0", "forest:1", "forest:2", "forest:3", "forest:4", "forest:5", "autumn:0", "autumn:1", "autumn:2", "autumn:3", "autumn:4", "autumn:5"]
 func _bench220() -> void:
 	## 1.12.0: every weapon against the same practice targets, as if all were of one grade: damage a second. godot --headless --fixed-fps 60 --path . -- --peek --only=bench220
@@ -7299,6 +7315,26 @@ func bench220(id: String, sc: String, secs: float, home: Vector2) -> float:
 	Input.action_release("attack"); var hurt := 0.0
 	for c in made: if is_instance_valid(c): hurt += 1e9 - c.hp; c.queue_free()
 	w.creatures.clear(); return hurt / secs / (G.weapon_damage(true) / float(DB.WEAPONS[String(G.state.player.weapon)].dmg))
+func _spirit230() -> void:
+	## 1.13.0: the Spirit Wolf and the Stampede, a sheet of frames each (sp_wolf.png, sp_run_<side>.png), and what the wolf did.
+	var hud = main.hud; var w: World = main.world; var p = w.player; w.leave(); w.arrive("meadow"); var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 6.0)) * 16.0
+	p.position = home; w._limits(); hud.visible = false; G.state.player.level = 20; G.state.time = DB.DAY_LEN * 0.45; w.spawn_t = 99999.0; G.state.player["class"] = ""; await wait(0.8); G.state.player["skills"] = {"wolf": 3, "stampede": 3}; G.state.player["bar"] = ["wolf", "stampede", "", "", "", ""]; G.recalc()
+	for cc in w.creatures: if is_instance_valid(cc): cc.queue_free()
+	w.creatures.clear(); p.iframes = 999.0; var grab := func(r: Rect2) -> Image:
+		var im: Image = get_viewport().get_texture().get_image(); var z: float = float(im.get_width()) / 640.0; var at := (Vector2(320, 180) + (r.position - w.cam.get_screen_center_position())) * z; var cut := im.get_region(Rect2i(Vector2i(at), Vector2i(r.size * z))); cut.convert(Image.FORMAT_RGBA8); return cut
+	# at heel first, with a deer near by that is nobody's enemy; then two goblins come
+	var deer = w.spawn_creature(G.make_inst("winter_elk", 5, 1.0), home + Vector2(-60, 40)); deer.set_physics_process(false); p.auto_aim = Vector2.RIGHT; p.try_skill(0); await wait(1.2); print("HARV before the fight: the deer lost ", deer.max_hp - deer.hp)
+	var foes := []
+	for o in [Vector2(80, -20), Vector2(70, 30)]: var g = w.spawn_creature(G.make_inst("foe_goblin", 6, 1.0), home + o); g.max_hp = 900.0; g.hp = 900.0; foes.append(g)
+	var sheet := Image.create(8 * 280, 4 * 180, false, Image.FORMAT_RGBA8); foes[0].aggro = true
+	for i in 32: await wait(0.07); await RenderingServer.frame_post_draw; var c: Image = grab.call(Rect2(home + Vector2(-50, -55), Vector2(140, 90))); sheet.blit_rect(c, Rect2i(0, 0, 280, 180), Vector2i((i % 8) * 280, (i / 8) * 180))
+	sheet.save_png("%s/sp_wolf.png" % OS.get_environment("PEEK_DIR")); await wait(2.5); print("HARV after: the goblins lost ", foes.map(func(f): return roundi(900.0 - f.hp) if is_instance_valid(f) else 900), ", the deer ", deer.max_hp - deer.hp)
+	for f in w.creatures: if is_instance_valid(f): f.queue_free()
+	w.creatures.clear(); await wait(9.0)
+	for sd in [["r", Vector2.RIGHT, Rect2(-20, -60, 220, 100)], ["l", Vector2.LEFT, Rect2(-200, -60, 220, 100)], ["d", Vector2.DOWN, Rect2(-110, -30, 220, 150)], ["u", Vector2.UP, Rect2(-110, -150, 220, 170)]]:
+		p.position = home; p.auto_aim = sd[1]; p.aim = sd[1]; p.mana = 99.0; p.skill_cd.clear(); await wait(0.5); var R: Rect2 = sd[2]; var s2 := Image.create(4 * int(R.size.x) * 2, 2 * int(R.size.y) * 2, false, Image.FORMAT_RGBA8); p.try_skill(1); Engine.time_scale = 0.2
+		for i in 8: await wait(0.095); await RenderingServer.frame_post_draw; var c2: Image = grab.call(Rect2(home + R.position, R.size)); s2.blit_rect(c2, Rect2i(Vector2i.ZERO, c2.get_size()), Vector2i((i % 4) * int(R.size.x) * 2, (i / 4) * int(R.size.y) * 2))
+		Engine.time_scale = 1.0; s2.save_png("%s/sp_run_%s.png" % [OS.get_environment("PEEK_DIR"), sd[0]]); await wait(0.8)
 func _show220() -> void:
 	## 1.12.0: the new weapons in a fight, as a player sees them (--ids=bow:charge:0.10, ... : a weapon, what is done with it, and how long after the picture is taken); and each on your back in the shop.
 	var hud = main.hud; var w: World = main.world; var p = w.player; G.state.player.level = 20; G.state.time = DB.DAY_LEN * 0.4; w.spawn_t = 99999.0; hud.toasts.visible = false; G.state.player["class"] = ""; G.state.tips = []

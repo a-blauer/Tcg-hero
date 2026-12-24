@@ -44,7 +44,7 @@ static func info(id: String) -> Dictionary:
 		var d: Dictionary = DB.zone_weapon(id) if ":" in id else DB.weapon(id.split("_")[0], int(id.split("_")[1]))
 		var hone := int(G.state.player.wlv.get(String(d.type), 1)) - 1
 		var in_hand: bool = (G.zw_hand() == id) if ":" in id else (G.zw_hand() == "" and String(G.state.player.weapon) == String(d.type) and G.wgrade(String(d.type)) == int(d.grade))
-		return {"id": id, "slot": slot, "name": String(d.name), "zone": zone, "hone": hone, "heavy": String(Arsenal.style(id if ":" in id else "", String(d.type)).heavy), "level": int(d.level), "stats": d.stats, "dmg": float(d.dmg) * (1.0 + 0.18 * hone), "sub": String(d.kind), "worn": in_hand,
+		return {"id": id, "slot": slot, "name": String(d.name), "zone": zone, "hone": hone, "heavy": String(Arsenal.style(id if ":" in id else "", String(d.type)).heavy), "right": String(Arsenal.style(id if ":" in id else "", String(d.type)).right), "level": int(d.level), "stats": d.stats, "dmg": float(d.dmg) * (1.0 + 0.18 * hone), "sub": String(d.kind), "worn": in_hand,
 			"mods": Mods.lines(id), "rank": Mods.rank(id), "desc": String(d.desc), "type": String(d.type), "grade": int(d.grade)}
 	var g := DB.gear(id)
 	return {"id": id, "slot": slot, "name": String(g.name), "zone": zone, "level": int(g.level), "stats": g.stats, "dmg": 0.0, "sub": ("Light armor" if g.light else "Heavy armor") if g.has("set") else String(SLOT_NAME[slot]), "worn": G.worn(slot) == id, "mods": Mods.lines(id), "rank": Mods.rank(id), "hone": 0, "desc": "", "grade": G.gear_grade(id)}
@@ -164,7 +164,7 @@ static func detail(win, parent: Control, id: String) -> void:
 	for k in keys: bv.add_child(_cmp(String(STAT_LABEL.get(k, k)), float(it.stats.get(k, 0.0)), float(cur.get("stats", {}).get(k, 0.0)), it.worn))
 	if int(it.get("hone", 0)) > 0: bv.add_child(UIKit.label("Smith's upgrades: +%d of 5" % int(it.hone), "Soft", true))
 	mod_rows(bv, it)
-	if String(it.slot) == "weapon": bv.add_child(UIKit.label(String(it.heavy), "Soft", true))
+	if String(it.slot) == "weapon": bv.add_child(UIKit.label(String(it.right), "Soft", true)); bv.add_child(UIKit.label(String(it.heavy), "Soft", true))
 	if why != "": bv.add_child(UIKit.label(why, "Warn", true))      # 1.10.1: it wraps: one long line used to push the whole page past its edge, the numbers with it
 	var acts := HFlowContainer.new(); acts.add_theme_constant_override("h_separation", 4); acts.add_theme_constant_override("v_separation", 4); bv.add_child(acts)
 	if it.worn:

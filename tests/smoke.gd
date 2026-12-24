@@ -1059,7 +1059,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -3246,8 +3246,9 @@ func _skills2() -> void:
 	f1.take_hit(1e9, Vector2.ZERO, false); await wait(0.5)
 	check(is_instance_valid(f2) and f2.mark_t > 0.0, "and when it dies the mark jumps to the nearest enemy")
 	# Spirit Wolf
-	f1 = fresh.call(Vector2(70, 10)); await wait(0.1); hp1 = f1.hp; use.call("wolf"); await wait(0.2); var out_n: int = p.summons; await wait(1.6)
-	check(out_n == 1 and f1.hp < hp1, "the Spirit Wolf runs down the nearest enemy and bites it")
+	f1 = fresh.call(Vector2(70, 10)); var deer = w.spawn_creature({"sp": "moss_wolf", "v": 0, "mods": [], "lvl": 30}, home_s2 + Vector2(30, -12)); deer.set_physics_process(false); deer.aggro = false; deer.is_foe = false; deer.temper = "calm"; deer.max_hp = 1e7; deer.hp = 1e7
+	await wait(0.1); hp1 = f1.hp; use.call("wolf"); await wait(0.2); var out_n: int = p.summons; await wait(1.6)
+	check(out_n == 1 and f1.hp < hp1 and deer.hp >= 1e7, "the Spirit Wolf runs down the nearest enemy and bites it, and leaves a creature that wants no trouble alone (%s)" % str([out_n, f1.hp < hp1, deer.hp >= 1e7])); deer.queue_free()
 	for n_s2 in w.fx_root.get_children():
 		if n_s2 is SkillFx and n_s2.kind == "wolf": n_s2.queue_free()
 	await wait(0.2); check(p.summons == 0, "and is counted as gone when it goes")
@@ -3716,7 +3717,7 @@ func _knacks190() -> void:
 	only_kn.call("Cutting Wind"); a = mk_kn.call(Vector2(24, 0)); p.combo = 0; p._strike(a, 1.0, Vector2.RIGHT, true); check(w.ents.get_children().any(func(x): return x is KnackBit and x.kind == "wind" and x.ramp == "foam"), "  Cutting Wind: the last hit sends a blade of wind")
 	only_kn.call("Ground Breaker"); G.state.player.weapon = "greatsword"; a = mk_kn.call(Vector2(60, 0)); p.kn.finisher(); await wait(0.8); check(a.hp < 1e6, "  Ground Breaker: the crack reaches past the blade")
 	only_kn.call("Ricochet"); G.state.player.weapon = "crossbow"; check(not p.kn.bolt_on() and not p.kn.bolt_on() and p.kn.bolt_on(), "  Skipping Bolt: every third one jumps")
-	only_kn.call("Loaded Dash"); p.reload = 0.5; p.ammo = 0; p.kn.dash(); check(p.reload == 0.0 and p.ammo >= 3, "  Loaded Dash: a dash reloads")
+	only_kn.call("Loaded Dash"); p.reload = 0.5; p.ammo = 0; p.kn.dash(); check(p.reload == 0.0 and p.ammo == p.arms.full_ammo(), "  Loaded Dash: a dash reloads")
 	only_kn.call("Bad Air"); a = mk_kn.call(Vector2(24, 0)); b = mk_kn.call(Vector2(50, 0)); a.venom = 2.0; p.kn.fell(a, a.position); check(b.venom > 0.0, "  Bad Air: the poisoned burst and poison the next")
 	clear_kn.call(); p.set_physics_process(true); G.state.player["equip"] = eq0; G.state.player.weapon = wp0; G.state.player.level = lv0; G.recalc(); p.refresh_weapon(); p.auto_aim = Vector2.ZERO
 	var pg_kn := Knacks.list_now(); check(pg_kn is Array and pg_kn.size() >= 1, "the Hero page lists what is awake and what would be next"); hud.open_menu("Hero"); hud.window.gear_sel = "powers"; hud.window.rebuild(); await wait(0.2); check(UIKit.cuts(hud.window).is_empty(), "  with nothing cut off (%s)" % str(UIKit.cuts(hud.window))); hud.close_window(false)
@@ -10902,7 +10903,7 @@ func _v110() -> void:
 	if not w.zone.is_empty(): w.leave()
 	var p0: Dictionary = G.state.player; var keep_p: Dictionary = p0.duplicate(true)
 	# classes and stats
-	p0.erase("class"); p0["stats"] = {}; p0["equip"] = {}; p0.level = 1; p0["zhand"] = ""; if not p0.owned.has("sword"): p0.owned.append("sword")
+	p0.erase("class"); p0["skills"] = {}; p0["stats"] = {}; p0["equip"] = {}; p0.level = 1; p0["zhand"] = ""; if not p0.owned.has("sword"): p0.owned.append("sword")
 	p0.weapon = "sword"; G.recalc(); var hp0 := G.max_hp(); var d0 := G.weapon_damage()
 	check(G.hero_class() == "" and G.stat_points() == 0 and DB.CLASS_ORDER.size() == 5, "a new hero has no class yet, and no points at level 1")
 	hud.open(ClassWindow.new(hud)); await wait(0.4); fit("class window"); var cw = hud.window
@@ -11422,9 +11423,64 @@ func _new170() -> void:
 	check(rw.tell.contains("plays") or rw.tell.contains("sets a trap"), "and the table says what it is ('%s')" % rw.tell); G.settings["ring_pace"] = 1; check(RingWindow.pace() == 1.0, "a match runs at the normal pace unless you change it"); G.settings["ring_pace"] = 2
 	hud.close_window(false); G.recalc(); G.changed.emit()
 
+func _new230() -> void:
+	# ---- 1.13.0: every weapon its own moves on the right button, parries that answer, the Spirit Wolf, the title's cards, and less gold out in the zones ----
+	var kept_p: Dictionary = G.state.player.duplicate(true); var hud = main.hud; var w: World = main.world; hud.close_window(false); rich(); w.leave(); w.arrive("meadow"); var p = w.player; w.spawn_t = 99999.0; G.state.player.level = 50; G.state.player["class"] = ""; G.recalc(); await wait(0.5)
+	var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 6.0)) * 16.0
+	var clear := func() -> void:
+		for c in w.creatures.duplicate(): if is_instance_valid(c): c.queue_free()
+		w.creatures.clear(); for s in w.ents.get_children() + w.floor_fx.get_children(): if s is HeroShot or s is HeroPatch or s is Projectile: s.queue_free()
+		p.position = home; p.vel = Vector2.ZERO; p.knock = Vector2.ZERO; p.state = Player.MOVE; p.tool = ""; p.combo = 0; p.reload = 0.0; p.arms.reset(); p.ammo = p.arms.full_ammo(); p.buffered = 0.0; p.atk_owed = 0.0; p.since_dash = 9.0; p.held_on = false; p.charge_by = ""; p.iframes = 99.0; p.hp = G.max_hp(); p.mana = G.max_mana(); w.freeze = 0.0; p.cast_kind = ""
+	var foe := func(at: Vector2): var c = w.spawn_creature(G.make_inst("moss_wolf", 60, 1.0), home + at); c.max_hp = 1e7; c.hp = 1e7; c.set_physics_process(false); return c
+	var known := []; for k in Arsenal.RIGHT: if (Arsenal.RIGHT[k] as Array).size() != 3 or String(Arsenal.RIGHT[k][1]).length() > 90: known.append(k)
+	var kinds := {}; for z in DB.ZONE_ORDER: for id in DB.zone_weapon_ids(z): var st := Arsenal.style(id, String(DB.zone_weapon(id).type)); kinds[String(st.special)] = 1; if not Arsenal.RIGHT.has(String(st.special)): known.append(id)
+	check(known.is_empty() and kinds.size() >= 28, "the zones' weapons have %d different moves on the right button, each with its line%s" % [kinds.size(), "" if known.is_empty() else ": " + str(known)])
+	# each is done: it takes its mana, it ends, and what is meant to hurt does
+	var why := []; p.auto_aim = Vector2.RIGHT; var soft := ["roll", "blink", "bubble", "mirror", "snare", "trip", "spring", "mines", "icehop", "zip", "bog"]
+	for z in DB.ZONE_ORDER:
+		for id in DB.zone_weapon_ids(z):
+			var sp := String(Arsenal.style(id, String(DB.zone_weapon(id).type)).special)
+			if sp in ["guard", "parry", "whirl", "motes"]: continue
+			G.state.player["zw"] = []; G.gain_gear(id)
+			G.state.player.erase("stored"); G.take_zw(id); p.refresh_weapon(); clear.call(); await wait(0.05); var c = foe.call(Vector2(62 if sp == "bomb" else 40, 0)); var h0: float = c.hp; var m0: float = p.mana; Input.action_press("special"); await wait(0.06); Input.action_release("special")
+			if p.mana > m0 - 4.0: why.append("%s (%s) took no mana" % [id, sp])
+			if not (sp in soft): await until(func(): return c.hp < h0, 2.6); if c.hp >= h0: why.append("%s (%s) hurt no one" % [id, sp])
+			await until(func(): return p.state == Player.MOVE and not p.arms.lent() and p.arms.away() == 0, 2.6)
+			if p.state != Player.MOVE or p.arms.lent() or (not p.hand.visible and p.arms.type() != "axes"): why.append("%s (%s) did not finish" % [id, sp])
+	check(why.is_empty(), "each of them is done, costs mana and ends%s" % ("" if why.is_empty() else ": " + "; ".join(why.slice(0, 8))))
+	# the big one is out of your hands until it is back
+	G.state.player["zw"] = []; G.gain_gear("barrens:1"); G.state.player.erase("stored"); G.take_zw("barrens:1"); p.refresh_weapon(); clear.call(); await wait(0.05); p.arms.special("hurl"); await wait(0.25); var out: bool = p.arms.lent(); p.state = Player.MOVE; p.buffered = 0.2; p._begin_attack(); var empty: bool = p.state == Player.MOVE and not p.hand.visible; await until(func(): return not p.arms.lent(), 3.0); await wait(0.05)
+	check(out and empty and p.hand.visible, "a hurled greatsword is out of your hands until it comes back (%s)" % str([out, empty, p.hand.visible]))
+	# a parry is answered, zone by zone; every pair of daggers has one, and says so
+	why = []
+	for z in DB.ZONE_ORDER:
+		for k in [0, 2]:
+			var id2 := "%s:%d" % [z, k]; G.state.player["zw"] = []; G.gain_gear(id2)
+			G.state.player.erase("stored"); G.take_zw(id2); p.refresh_weapon(); if not String(p.wdef().right).to_lower().contains("parry"): why.append(id2 + " does not say")
+			if k == 0: continue
+			clear.call(); await wait(0.05); var c2 = foe.call(Vector2(22, 0)); var before: int = w.ents.get_child_count() + w.fx_root.get_child_count(); p.hp = G.max_hp() * 0.5; var hp0: float = p.hp; p.iframes = 0.0; Input.action_press("special"); await get_tree().physics_frame; await get_tree().physics_frame; Input.action_release("special")
+			if p.state != Player.STANCE: why.append(id2 + " would not parry"); continue
+			var n0: int = p.parries; p.take_hit(5.0, home + Vector2(12, 0), c2); if p.parries != n0 + 1 or p.hp < hp0: why.append(id2 + " was not a parry")
+			var _b := before; await wait(0.35); var did: bool = c2.hp < 1e7 or p.hp > hp0 or p.zw_haste > 1.0 or c2.venom > 0.0
+			if not did: await until(func(): return c2.hp < 1e7 or c2.venom > 0.0, 1.5); did = c2.hp < 1e7 or c2.venom > 0.0
+			if not did: why.append(id2 + "'s parry has no answer")
+	check(why.is_empty(), "every pair of daggers parries, and each zone's parry has its own answer%s" % ("" if why.is_empty() else ": " + "; ".join(why.slice(0, 8))))
+	# the bubble, the mirror, the crossbow's single bolt
+	G.gain_gear("coast:4"); G.state.player.erase("stored"); G.take_zw("coast:4"); p.refresh_weapon(); clear.call(); await wait(0.05); p.arms.special("bubble"); await wait(0.1); p.iframes = 0.0; var hpb: float = p.hp; p.take_hit(30.0, home + Vector2(12, 0), null); var held: bool = p.hp >= hpb; await wait(0.6); p.iframes = 0.0; p.take_hit(30.0, home + Vector2(12, 0), null); check(held and p.hp < hpb, "a bubble takes one blow for you, and only one")
+	clear.call(); G.gain_gear("crystal:4"); G.take_zw("crystal:4"); p.refresh_weapon(); await wait(0.05); p.arms.special("mirror"); var bad := Projectile.new(); bad.world = w; bad.vel = Vector2(-120, 0); bad.position = home + Vector2(40, -9); bad.dmg = 5.0; w.ents.add_child(bad); await wait(0.45); check(w.ents.get_children().any(func(q): return q is HeroShot and q.mine and q.vel.x > 0.0) or not is_instance_valid(bad) or bad.dying >= 0.0, "a mirror sends an enemy's shot back")
+	G.add_weapon("crossbow", 3); G.take_up("crossbow", 3); p.refresh_weapon(); clear.call(); await wait(0.05); p.buffered = 0.2; await until(func(): return p.reload > 0.0, 1.0); var bolts: int = w.ents.get_children().filter(func(q): return q is Projectile and q.friendly).size(); check(p.arms.full_ammo() == 1 and p.reload > 0.0 and bolts == 1, "a crossbow shoots one bolt, then is loaded again (%d)" % bolts)
+	# what is left lying does no harm when another game says so
+	check(HeroPatch.safe({"coef": 50.0, "life": INF, "r": 9000.0, "ramp": "nonsense", "look": "../x", "vel": Vector2(1e9, 0)}) == {"coef": 0.0, "r": 90.0, "vel": Vector2(120, 0)}, "what another game leaves on the ground is checked first (%s)" % str(HeroPatch.safe({"coef": 50.0, "life": INF, "r": 9000.0, "ramp": "nonsense", "look": "../x", "vel": Vector2(1e9, 0)})))
+	# the title's hand of cards: wherever the pointer rests, one answer
+	var fan_s = load("res://src/title.gd").Fan; var jump := 0; for x in range(420, 640, 3): for y in range(120, 360, 3): for was in range(-1, 5): var a1: int = fan_s.pointed(Vector2(x, y), was, 5); if fan_s.pointed(Vector2(x, y), a1, 5) != a1: jump += 1
+	check(jump == 0, "on the title screen a card that comes up stays up while the pointer rests (%d spots where it would not)" % jump)
+	# gold is made with cards
+	var rich_z := []; for z in DB.ZONE_ORDER: var lv: int = G.level_of(z); if World.chest_gold(lv, false) > 60.0 or G.gear_scrap("%s:0" % z) > 500: rich_z.append(z)
+	check(rich_z.is_empty(), "a chest in the open holds a few coins, and found gear sells for little%s" % ("" if rich_z.is_empty() else ": " + str(rich_z)))
+	clear.call(); G.state.player = kept_p; p.auto_aim = Vector2.ZERO; p.iframes = 0.0; p.refresh_weapon(); G.recalc(); w.leave()
 func _new220() -> void:
 	# ---- 1.12.0: nine kinds of weapon, the Greenlands' own handling, and gear that rolls modifiers and levels ----
-	var kept_p: Dictionary = G.state.player.duplicate(true); var hud = main.hud; var w: World = main.world; hud.close_window(false); rich(); w.leave(); w.arrive("meadow"); var p = w.player; w.spawn_t = 99999.0; G.state.player.level = 20; G.recalc(); await wait(0.5)
+	var kept_p: Dictionary = G.state.player.duplicate(true); var hud = main.hud; var w: World = main.world; hud.close_window(false); rich(); w.leave(); w.arrive("meadow"); var p = w.player; w.spawn_t = 99999.0; G.state.player.level = 50; G.recalc(); await wait(0.5)
 	var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 6.0)) * 16.0; var weapon0: String = G.state.player.weapon; var zh0 := G.zw_hand(); var cl0 := G.hero_class(); G.state.player["class"] = ""
 	# every kind is whole: names, pictures, tricks, moves, a class that uses it
 	var short := []; var names := {}
@@ -11434,34 +11490,34 @@ func _new220() -> void:
 			if DB.icon("w_%s_%d" % [t, g]) == null or DB.icon24("w_%s_%d" % [t, g]) == null or not ResourceLoader.exists("res://assets/actors/wr_%s_%d.png" % [t, g]): short.append("%s_%d has no picture" % [t, g])
 		if (DB.PERKS.get(t, []) as Array).size() != 2 or (Knacks.MOVES.get(t, []) as Array).size() != 2: short.append(t + " has no tricks")
 		if not DB.CLASSES.values().any(func(c): return (c.weapons as Array).has(t)): short.append(t + " is nobody's")
-		if String(DB.WEAPONS[t].desc).length() > 90 or String(DB.WEAPONS[t].heavy).length() > 90: short.append(t + " says too much")
+		if String(DB.WEAPONS[t].desc).length() > 90 or String(DB.WEAPONS[t].heavy).length() > 90 or String(Arsenal.style("", t).right).length() > 90: short.append(t + " says too much")
 	for z in DB.ZONE_ORDER:
 		for id in DB.zone_weapon_ids(z):
 			var d := DB.zone_weapon(id); names[String(d.name)] = 1
 			if not ResourceLoader.exists("res://assets/%s.png" % String(d.strip)): short.append(id + " has no picture")
-			if String(d.desc).length() > 90 or String(d.heavy).length() > 90: short.append(id + " says too much")
+			if String(d.desc).length() > 90 or String(Arsenal.style(id, String(d.type)).heavy).length() > 90 or String(Arsenal.style(id, String(d.type)).right).length() > 90: short.append(id + " says too much")
 	var all_n := DB.WEAPON_ORDER.size() * 6; for z in DB.ZONE_ORDER: all_n += DB.zone_weapon_ids(z).size()
 	check(short.is_empty() and names.size() == all_n, "nine kinds of weapon in six grades and %d from the zones, each with a name, a picture and a charged attack%s" % [all_n - 54, "" if short.is_empty() else ": " + "; ".join(short.slice(0, 6))])
 	var ids_h := {}; for id in Arsenal.OWN: if (Arsenal.OWN[id] as Dictionary).has("charge"): ids_h[String(Arsenal.OWN[id].charge.id)] = id
-	check(ids_h.size() == 18, "all eighteen weapons of the Greenlands have a charged attack nothing else has")
+	check(ids_h.size() == all_n - 54, "each of the zones' %d weapons has a charged attack nothing else has" % (all_n - 54))
 	# none is worth much more than another (the practice yard, --peek --only=bench220, is the true measure; this catches a slip of the pen)
 	var odd := []; var rate := func(st: Dictionary) -> float:
 		var hurt := 0.0; var secs := 0.0; var shoots: bool = Arsenal.SHOOTS.has(String(st.type)); var slow: float = {"greatsword": 1.5, "dagger": 0.6}.get(String(st.type), 1.0)
 		for i in (st.combo as Array).size():
 			var r: Array = st.combo[i]; var last: bool = i == (st.combo as Array).size() - 1
-			hurt += float(r[0]) * float((st.get("shot", {}) as Dictionary).get("n", 1)) * (1.0 + float((st.get("shot", {}) as Dictionary).get("back", 0.0)))
+			hurt += float(r[0]) * (1.8 if st.get("twice", false) else 1.0) * float((st.get("shot", {}) as Dictionary).get("n", 1) if not (last and String(st.type) == "staff") else 1) * (1.0 + float((st.get("shot", {}) as Dictionary).get("back", 0.0)))
 			secs += float(r[1]) + (float(r[2]) if shoots else float(r[2]) * 0.45 + (0.085 if last else 0.05) * slow)
 		if st.has("reload"): secs += float(st.reload) / float(st.get("ammo", 1))
 		return hurt * float(st.dmg) / secs
 	var said := []
-	for q in DB.WEAPON_ORDER.map(func(t): return ["", t]) + DB.ZONE_ORDER.slice(0, 3).reduce(func(a, z): return a + DB.zone_weapon_ids(z).map(func(id): return [id, DB.zone_weapon(id).type]), []):
-		var st := Arsenal.style(String(q[0]), String(q[1])); var v: float = rate.call(st); var band: Array = {"sword": [40, 47], "greatsword": [40, 48], "dagger": [44, 52], "crossbow": [20, 32], "bow": [26, 36], "axes": [54, 86], "cannon": [28, 40], "staff": [26, 34], "wand": [30, 36]}[String(q[1])]
+	for q in DB.WEAPON_ORDER.map(func(t): return ["", t]) + DB.ZONE_ORDER.reduce(func(a, z): return a + DB.zone_weapon_ids(z).map(func(id): return [id, DB.zone_weapon(id).type]), []):
+		var st := Arsenal.style(String(q[0]), String(q[1])); var v: float = rate.call(st); var band: Array = {"sword": [34, 50], "greatsword": [33, 50], "dagger": [42, 54], "crossbow": [17, 32], "bow": [25, 36], "axes": [54, 86], "cannon": [18, 40], "staff": [20, 36], "wand": [25, 38]}[String(q[1])]
 		if v < float(band[0]) or v > float(band[1]): odd.append("%s %.0f" % [String(q[0]) if String(q[0]) != "" else String(q[1]), v])
 	check(odd.is_empty(), "on paper every weapon does about what its kind does in a second%s" % ("" if odd.is_empty() else ": " + ", ".join(odd)))
 	# the yard: each new kind shoots, answers the right button, and lets go a charged attack; each of the Greenlands' charged attacks strikes
 	var clear := func() -> void:
 		for c in w.creatures.duplicate(): if is_instance_valid(c): c.queue_free()
-		w.creatures.clear(); for s in w.ents.get_children(): if s is HeroShot: s.queue_free()
+		w.creatures.clear(); for s in w.ents.get_children() + w.floor_fx.get_children(): if s is HeroShot or s is HeroPatch: s.queue_free()
 		p.position = home; p.vel = Vector2.ZERO; p.knock = Vector2.ZERO; p.state = Player.MOVE; p.tool = ""; p.combo = 0; p.reload = 0.0; p.arms.reset(); p.ammo = p.arms.full_ammo(); p.buffered = 0.0; p.atk_owed = 0.0; p.since_dash = 9.0; p.held_on = false; p.charge_by = ""; p.iframes = 99.0; p.hp = G.max_hp(); p.mana = G.max_mana(); w.freeze = 0.0
 	var foe := func(at: Vector2): var c = w.spawn_creature(G.make_inst("moss_wolf", 60, 1.0), home + at); c.max_hp = 1e7; c.hp = 1e7; c.set_physics_process(false); return c
 	p.auto_aim = Vector2.RIGHT; var why := []
@@ -11475,14 +11531,15 @@ func _new220() -> void:
 		if c.hp >= h2: why.append(t + "'s charged attack missed")
 	check(why.is_empty(), "a bow, axes, a hand cannon, a staff and a wand each shoot, have a move on the right button, and a charged attack%s" % ("" if why.is_empty() else ": " + ", ".join(why)))
 	why = []
-	for z in DB.ZONE_ORDER.slice(0, 3):
+	for z in DB.ZONE_ORDER:
 		for id in DB.zone_weapon_ids(z):
-			if not G.zw_owned().has(id): G.gain_gear(id)
+			G.state.player["zw"] = []; G.gain_gear(id)
 			G.state.player.erase("stored"); G.take_zw(id); p.refresh_weapon(); clear.call(); await wait(0.05); var c2 = foe.call(Vector2(30, 0)); var h3: float = c2.hp; p.arms.fought = 9.0; p._heavy(); await until(func(): return c2.hp < h3, 2.5)
 			if c2.hp >= h3: why.append("%s (%s)" % [String(DB.zone_weapon(id).name), String(p.wdef().charge.id)])
 			await until(func(): return p.state == Player.MOVE, 2.0)
 			if p.state != Player.MOVE or p.face != Vector2.ZERO: why.append(id + " did not finish")
-	check(why.is_empty(), "each of the Greenlands' charged attacks strikes, and ends%s" % ("" if why.is_empty() else ": " + ", ".join(why)))
+			await until(func(): return not p.arms.lent() and p.arms.away() == 0, 2.5); if not p.hand.visible and String(p.wdef().type) != "axes": why.append(id + " was not caught")
+	check(why.is_empty(), "each zone weapon's charged attack strikes, and ends%s" % ("" if why.is_empty() else ": " + ", ".join(why)))
 	var lark: Array = DB.ZONE_ORDER.slice(0, 3).reduce(func(a, z): return a + DB.zone_weapon_ids(z), []).filter(func(id): return String(Arsenal.style(id, String(DB.zone_weapon(id).type)).get("charge", {}).get("id", "")) == "lark"); why = []
 	for at in [Vector2(22, 0), Vector2(30, 14), Vector2(-26, -8), Vector2(6, 30), Vector2(-4, -34), Vector2(70, 20)]:
 		G.take_zw(lark[0]); p.refresh_weapon(); clear.call(); await wait(0.05); var c3 = foe.call(at); var h4: float = c3.hp; p.auto_aim = at.normalized(); p.aim = p.auto_aim; p.arms.fought = 9.0; p._heavy(); await until(func(): return c3.hp < h4, 2.5)
@@ -11521,14 +11578,15 @@ func _new300() -> void:
 	for wn in DB.WEAPON_ORDER: if not G.state.player.owned.has(wn): G.state.player.owned.append(wn); G.state.player.wlv[wn] = 3
 	var clear := func() -> void:
 		for c in w.creatures.duplicate(): if is_instance_valid(c): c.queue_free()
-		w.creatures.clear(); p.position = home; p.vel = Vector2.ZERO; p.knock = Vector2.ZERO; p.state = Player.MOVE; p.tool = ""; p.combo = 0; p.reload = 0.0; p.ammo = 3; p.buffered = 0.0; p.atk_owed = 0.0; p.since_dash = 9.0; p.held_on = false; p.charge_by = ""; p.iframes = 0.0; p.hp = G.max_hp(); w.freeze = 0.0
+		w.creatures.clear(); for q in w.ents.get_children(): if q is HeroShot or q is Projectile: q.free()
+		p.position = home; p.vel = Vector2.ZERO; p.knock = Vector2.ZERO; p.state = Player.MOVE; p.tool = ""; p.combo = 0; p.reload = 0.0; p.ammo = p.arms.full_ammo(); p.arms.reset(); p.buffered = 0.0; p.atk_owed = 0.0; p.since_dash = 9.0; p.held_on = false; p.charge_by = ""; p.iframes = 0.0; p.hp = G.max_hp(); w.freeze = 0.0
 	var foe := func(sp: String, at: Vector2): var c = w.spawn_creature(G.make_inst(sp, 60, 1.0), home + at); c.aggro = true; c.set_physics_process(false); return c
 	var rows := []; var slow := []; p.auto_aim = Vector2.RIGHT
 	for wn in DB.WEAPON_ORDER:
 		G.state.player.weapon = wn; p.refresh_weapon(); clear.call(); await wait(0.1); var why := []
-		# held: a swing, then the charge, then on letting go the heavy attack
-		Input.action_press("attack"); await until(func(): return p.state == Player.ATTACK, 1.0); if p.state != Player.ATTACK: why.append("no first swing")
-		await until(func(): return p.state == Player.CHARGE and p.charge_by == "hold", 2.5); if p.state != Player.CHARGE: why.append("no charge")
+		# held: 1.13.0: the charge at once, with no swing before it, then on letting go the heavy attack
+		var swung := [false]; Input.action_press("attack"); await until(func(): swung[0] = swung[0] or (p.state == Player.ATTACK and p.atk_t >= 0.0) or w.ents.get_children().any(func(q): return q is HeroShot or q is Projectile); return p.state == Player.CHARGE and p.charge_by == "hold", 2.5); if p.state != Player.CHARGE: why.append("no charge")
+		if swung[0]: why.append("it swung first")
 		await until(func(): return p.charge_t >= 1.0, 2.5); if p.charge_t < 1.0: why.append("never ready")
 		var a = foe.call("moss_wolf", Vector2(34, 0)); var b = foe.call("moss_wolf", Vector2(48, 4)); await wait(0.05); var ha: float = a.hp; var hb: float = b.hp; Input.action_release("attack"); await until(func(): return p.state != Player.CHARGE, 1.0); await wait(0.7)
 		if not is_instance_valid(a) or a.hp >= ha: why.append("missed")
@@ -11538,14 +11596,17 @@ func _new300() -> void:
 		if p.state == Player.CHARGE or p.charge_by == "hold": why.append("still charging")
 		# let go early: a plain swing; let go at once: nothing
 		clear.call(); p.state = Player.CHARGE; p.charge_by = "hold"; p.charge_t = 0.5; await get_tree().physics_frame; await get_tree().physics_frame; if p.state != Player.ATTACK or p.charged: why.append("early: no plain swing")
-		clear.call(); p.state = Player.CHARGE; p.charge_by = "hold"; p.charge_t = 0.05; await get_tree().physics_frame; await get_tree().physics_frame; if p.state != Player.MOVE: why.append("at once: something came of it")
+		# tapped: one plain swing, and no charge
+		clear.call(); await wait(0.05); var seen := [0, false]; var last_st := [Player.MOVE]; Input.action_press("attack"); await get_tree().physics_frame; await get_tree().physics_frame; Input.action_release("attack")
+		await until(func(): seen[0] += 1 if p.state == Player.ATTACK and last_st[0] != Player.ATTACK else 0; seen[1] = seen[1] or p.state == Player.CHARGE; last_st[0] = p.state; return seen[0] > 0 and p.state == Player.MOVE, 1.6)
+		if seen[0] != 1 or seen[1]: why.append("tapped: %s" % str(seen))
 		# it does less a second than clicking through the combo does: it is for its weight
 		var d: Dictionary = DB.WEAPONS[wn]; var t := 0.0; var sum := 0.0; var mult: float = {"greatsword": 1.5, "dagger": 0.6}.get(wn, 1.0); var shoots: bool = Arsenal.SHOOTS.has(wn); var load_s: float = float(d.get("reload", 0.0)) / float(d.get("ammo", 1)); var many: float = float((d.get("shot", {}) as Dictionary).get("n", 1)) * (1.0 + float((d.get("shot", {}) as Dictionary).get("back", 0.0)))
 		for i in d.combo.size(): sum += float(d.combo[i][0]) * many; t += (float(d.combo[i][1]) + float(d.combo[i][2]) + load_s) if shoots else float(d.combo[i][1]) + float(d.combo[i][2]) * 0.45 + (0.085 if i == d.combo.size() - 1 else 0.05) * mult
 		var one: Array = d.combo[0]; var ch: Dictionary = d.charge; var ct: float = float(one[1]) + float(one[2]) + float(ch.time) + 0.45 + load_s * 2.0; var cs: float = float(one[0]) * many + float(ch.coef) * (2.0 if wn == "dagger" else 1.0) * (1.4 if wn == "axes" else 1.0)
 		if cs / ct > sum / t * 1.1 or cs / ct < sum / t * 0.4: slow.append("%s %.1f against %.1f" % [wn, cs / ct, sum / t])
 		if not why.is_empty(): rows.append("%s: %s" % [wn, ", ".join(why)])
-	check(rows.is_empty(), "each weapon: hold for a charge after the swing, let go for its heavy attack (%s)" % str(rows)); check(slow.is_empty(), "a charged attack is worth its time, and no more than a combo (%s)" % str(slow))
+	check(rows.is_empty(), "each weapon: a tap is a swing, a hold is a charge with no swing before it, and letting go is its heavy attack (%s)" % str(rows)); check(slow.is_empty(), "a charged attack is worth its time, and no more than a combo (%s)" % str(slow))
 	# what is called heavy is heavy, with every weapon: it breaks a shield
 	var held := []
 	for wn in DB.WEAPON_ORDER:

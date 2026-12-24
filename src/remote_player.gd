@@ -71,7 +71,7 @@ func take(av: Dictionary) -> void:
 	if hand.position.distance_to(hand_to) > 14.0: hand.position = hand_to
 	Looks.aim_held(hand, weapon, float(av.h[1]), bool(av.h[2]), int(av.h[5]) if (av.h as Array).size() > 5 else 0); lz[0] = int(av.h[3]); hand.visible = av.h[4] and not dead
 	if hand2.position.distance_to(hand2_to) > 14.0: hand2.position = hand2_to
-	Looks.aim_held(hand2, weapon2, float(av.h2[1])); lz[1] = int(av.h2[3]); hand2.visible = av.h2[4] and not dead
+	Looks.aim_held(hand2, weapon2, float(av.h2[1]), bool(av.h2[2])); lz[1] = int(av.h2[3]); hand2.visible = av.h2[4] and not dead
 	shield.position = av.sh[0]; shield.visible = av.sh[1] and not dead; lz[2] = int(av.sh[2]); Player._shield_side(shield, (av.sh as Array).size() > 4 and bool(av.sh[4]), int(av.sh[3]) if (av.sh as Array).size() > 3 else 0); shield.flip_h = (av.sh as Array).size() > 5 and bool(av.sh[5])
 	arm_data = av.arm; sleeve_col = av.sl; glove_col = av.gl; arms_b.visible = not dead; arms_f.visible = not dead; arms_b.queue_redraw(); arms_f.queue_redraw(); gloves_f.visible = not dead; gloves_f.queue_redraw()
 	Player.stack(rig, fig, [hand, hand2, shield, arms_b, arms_f, gloves_f], lz)
@@ -80,9 +80,11 @@ func take(av: Dictionary) -> void:
 	if fxs.size() >= 9: ward_flash = maxf(ward_flash, float(fxs[5])); thorn_flash = maxf(thorn_flash, float(fxs[6]))
 	if fxs.size() >= 4: rage_t = float(fxs[0]); ward_hp = float(fxs[1]); thorn_t = float(fxs[2]); aim = fxs[3]
 	var mt: Array = av.get("mt", []); rig.position = mt[0] if mt.size() >= 2 and mt[0] is Vector2 and not dead else Vector2.ZERO; rig.rotation = clampf(float(mt[1]), -0.3, 0.3) if mt.size() >= 2 and not dead else 0.0      # 1.10.0: running, they lean and bound
+	charge_av = av.get("cg", [])
 	tag.text = "%s  Lv %d" % [label, int(av.lv)] + ("\n" + busy if busy != "" else ""); tag.position.y = -44.0 - (11.0 if busy != "" else 0.0)
 	kn_look = av.get("kn", []); if kn_look.size() >= 7: rig.modulate.a = 1.0 - 0.6 * float(kn_look[3])
 	queue_redraw()
+var glow: ChargeGlow = null; var charge_av: Array = []      # 1.13.0: the attack a friend is charging
 var motes: Array = []              # 1.12.0: the motes going round a friend with a wand
 var kn_look: Array = []; var kn_t := 0.0; var kn_b: Node2D; var kn_f: Node2D      # what the powers of their gear look like (Knacks.paint)
 var last_av := Vector2.INF
@@ -93,6 +95,10 @@ var trail: BladeTrail
 var sw: Array = []              # the swing they are in: [aim, from, to, how long, reach, heavy, all round, wind-up, colours]
 var sw_t := 0.0
 func swing(a: Array) -> void: sw = a; sw_t = -float(a[7])
+func _charging(dt: float) -> void:
+	if glow == null: glow = ChargeGlow.new(); add_child(glow); move_child(glow, 1)
+	var on: bool = charge_av.size() == 3 and typeof(charge_av[0]) == TYPE_FLOAT and charge_av[1] is Vector2 and typeof(charge_av[2]) == TYPE_STRING and not dead
+	glow.show_charge(clampf(float(charge_av[0]), 0.0, 1.0) if on else 0.0, (charge_av[1] as Vector2).limit_length(60.0) if on else Vector2.ZERO, String(charge_av[2]) if on and FxDraw.known(String(charge_av[2])) else "magic_gold", dt); weapon.modulate = Color.WHITE.lerp(Color(1.7, 1.6, 1.25), glow.k); weapon2.modulate = weapon.modulate
 func _swing(dt: float) -> void:
 	if sw.is_empty(): return
 	if trail == null: trail = BladeTrail.new(); add_child(trail); move_child(trail, 1)
@@ -118,7 +124,7 @@ func _process(dt: float) -> void:
 	if heard < 0.2 and not dead: goal = world.slide(goal, moving * dt, 5.0)      # 1.9.0: they go on as they were going until the next word of them comes: smooth, and with no lag to see
 	position = goal if position.distance_to(goal) > 120.0 else position.lerp(goal, 1.0 - exp(-dt * 20.0))
 	hand.position = hand.position.lerp(hand_to, 1.0 - exp(-dt * 40.0)); hand2.position = hand2.position.lerp(hand2_to, 1.0 - exp(-dt * 40.0))
-	ward_flash = maxf(0.0, ward_flash - dt); thorn_flash = maxf(0.0, thorn_flash - dt); _swing(dt)
+	ward_flash = maxf(0.0, ward_flash - dt); thorn_flash = maxf(0.0, thorn_flash - dt); _swing(dt); _charging(dt)
 	velocity = (position - before) / maxf(dt, 0.001); vel = velocity; hit_cd = maxf(0.0, hit_cd - dt)
 
 func take_hit(dmg: float, from: Vector2, _source = null, status: Dictionary = {}) -> bool:

@@ -154,6 +154,19 @@ def dagger(c, zone):
         blade(c, b0, 12.5, met, lambda t: 1.2 if t < 0.3 else 1.2 * (1.0 - (t - 0.3) / 0.7) + 0.1, lambda t: 0.4 * t, (5, 2)); c.dot(5.0, 0, 'light_magic', 3)
 
 
+def prod(c, u, n, curve, mat, string, back, thick=False):
+    """1.13.0: the arms of a crossbow, n pixels to a side, bent back, and the string drawn from their tips to where the nut holds it."""
+    for side in (-1, 1):
+        lit = side == c.lit_side or c.diag
+        for k in range(n):
+            uu = u - k * k * curve; x, y = c.at(uu, side * (k + 0.5)); c.f.put(x, y, mat, 4 if lit else 3)
+            if thick or c.diag: x2, y2 = c.at(uu - 0.8, side * (k + 0.5)); c.f.put(x2, y2, mat, 3 if lit else 2)
+        tip = u - (n - 1) ** 2 * curve
+        for k in range(0, n * 2):
+            t = k / float(n * 2 - 1); x, y = c.at(back + (tip - back) * t - 0.8, side * (0.5 + (n - 1) * t))
+            if c.f.m[y, x] == '': c.f.put(x, y, string, 3)
+
+
 # ---- the bow kinds: butt at -5.0; the back hand at 0, the front hand at +6
 def bow(c, zone):
     kind = {'meadow': 'bow', 'forest': 'bow', 'autumn': 'xbow', 'coast': 'harpoon', 'swamp': 'pipe', 'fungal': 'tube', 'steppe': 'bow', 'desert': 'xbow', 'barrens': 'bow', 'volcanic': 'tube', 'crystal': 'staff', 'tundra': 'bow'}[zone]
@@ -183,20 +196,21 @@ def bow(c, zone):
             x, y = c.at(7.6, k + 0.5)
             if c.f.m[y, x] == '': c.f.put(x, y, 'straw', 2)
         c.seg(3.0, 10.4, 'steel', 0.55, (4, 4)); c.dot(12.0, 0, acc, 4); c.dot(-3.0, 0, acc, 3)
-    elif kind == 'harpoon':   # a thrower: a stock with a barbed harpoon lying in it, a coil of line at the butt
-        c.seg(-5.0, 9.0, wood, 1.2, (3, 2)); c.seg(-5.0, -1.5, wood, 1.8, (3, 2)); c.seg(1.0, 14.0, 'steel', 0.55, (4, 4))
-        blade(c, 13.0, 16.5, 'steel', lambda t: 1.8 * (1.0 - t) + 0.1, None, (4, 2)); c.dot(12.4, 1.6, 'steel', 3); c.dot(12.4, -1.6, 'steel', 3); blob(c, -3.2, 0, 1.2, 1.2, 'straw'); c.seg(8.0, 9.2, 'silver', 1.6, (3, 2))
-    elif kind == 'pipe':      # a long reed blowpipe, bound in three places, a dart at its mouth
-        c.seg(-5.0, 15.0, wood, 0.8, (4, 2))
-        for uu in (-2.0, 4.0, 10.0): c.seg(uu, uu + 1.0, 'rust', 1.1, (3, 2))
-        c.dot(15.4, 0, acc, 4); c.dot(-5.0, 0, 'leather', 2)
+    elif kind == 'harpoon':   # 1.13.0: a crossbow of ship's timber, with a barbed harpoon in it as long as an arm and its line coiled at the butt (it had no bow at all)
+        c.seg(-5.0, 11.0, wood, 1.3, (3, 2)); c.seg(-5.0, -1.0, wood, 2.0, (3, 2)); prod(c, 9.0, 9, 0.050, 'silver', 'foam', 2.4, True); c.seg(1.0, 15.0, 'steel', 0.55, (4, 4))
+        blade(c, 13.2, 17.0, 'steel', lambda t: 2.0 * (1.0 - t) + 0.1, None, (4, 2)); c.dot(12.6, 2.0, 'steel', 3); c.dot(12.6, -2.0, 'steel', 3); blob(c, -3.4, 0, 1.3, 1.3, 'straw'); c.seg(5.0, 6.0, 'brass', 1.7, (3, 2))
+    elif kind == 'pipe':      # 1.13.0: the Reed Crossbow: a stock of reeds bound together, two green canes bent for a bow, a leaf at each tip, and a thorn for a bolt (it was a plain tube)
+        c.seg(-5.0, 12.0, wood, 1.4, (4, 2)); c.seg(-5.0, -1.2, wood, 2.0, (3, 2)); prod(c, 9.6, 9, 0.075, 'leaf', 'straw', 3.2, True)
+        for uu in (-1.4, 4.6, 8.8): c.seg(uu, uu + 1.0, 'rust', 1.8, (3, 2))
+        for side in (-1, 1): c.dot(3.0, side * 9.4, acc, 4); c.dot(4.0, side * 9.9, acc, 3)
+        c.seg(3.0, 13.4, 'bark', 0.5, (3, 3)); blade(c, 12.6, 15.6, acc, lambda t: 1.2 * (1.0 - t) + 0.1, None, (4, 3))
     elif kind == 'tube':      # a launcher: a fat barrel on a stock, something round in its mouth
         c.seg(-5.0, 4.0, 'wood_dark', 1.0, (3, 2)); c.seg(-5.0, -1.5, 'wood_dark', 1.7, (3, 2)); c.seg(2.0, 12.5, wood, 2.3, (4, 2)); c.seg(11.3, 12.8, 'ember' if zone == 'volcanic' else 'petal_violet', 2.7, (3, 2))
         blob(c, 13.4, 0, 1.6, 1.6, acc, (4, 3)); c.seg(4.0, 5.0, 'brass', 2.6, (3, 2))
-    else:                     # the Lightcaster: a silver rod with a crystal caught in a fork at its end
-        c.seg(-5.0, 10.0, wood, 0.7, (4, 2)); c.seg(-5.0, -3.6, 'crystal_blue', 1.1, (4, 3))
-        for side in (-1, 1): blade(c, 9.0, 14.5, wood, lambda t: 0.5, lambda t, s=side: s * 2.4 * math.sin(t * math.pi * 0.6), (4, 2))
-        blob(c, 12.6, 0, 1.7, 1.5, 'crystal_blue', (5, 3)); c.dot(12.6, 0, acc, 3); c.seg(5.5, 6.5, 'crystal_pink', 1.0, (3, 2))
+    else:                     # 1.13.0: the Lightcaster: a silver crossbow strung with light, its arms two long crystals, and a third for a bolt
+        c.seg(-5.0, 11.0, wood, 1.1, (4, 2)); c.seg(-5.0, -1.6, 'crystal_blue', 1.7, (4, 3)); prod(c, 9.6, 8, 0.055, 'crystal_violet', 'light_magic', 3.0, True)
+        for side in (-1, 1): c.dot(6.4, side * 8.4, 'crystal_pink', 4); c.dot(5.6, side * 8.9, 'crystal_pink', 5)
+        blade(c, 3.0, 15.5, 'crystal_blue', lambda t: 0.9 if t < 0.7 else 0.9 * (1.0 - (t - 0.7) / 0.3) + 0.1, None, (5, 3)); c.dot(13.0, 0, acc, 3); c.seg(5.5, 6.5, 'crystal_pink', 1.5, (3, 2))
 
 
 KINDS = [('sword', sword), ('greatsword', great), ('dagger', dagger), ('crossbow', bow)]

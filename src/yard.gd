@@ -81,9 +81,13 @@ func send(k: int) -> void:
 	for i in int(b[2]):
 		var inst := G.make_inst(String(b[1]), foe_level, 1.0); inst.v = 0; inst.mods = []; inst["risen"] = true
 		var c := world.spawn_creature(inst, world._free_near(mid + Vector2(90 + 26 * (i % 2), -40 + 34 * i))); c.aggro = true; c.temper = "hostile"; had[c] = c.hp
+func spar() -> void:
+	## Someone to block and parry: a goblin who keeps coming, hits like a feather and never goes down.
+	var inst := G.make_inst("foe_goblin", 5, 1.0); inst.v = 0; inst.mods = []; inst["risen"] = true
+	var c := world.spawn_creature(inst, world._free_near(mid + Vector2(70, 10))); c.aggro = true; c.temper = "hostile"; c.max_hp = 2000000.0; c.hp = c.max_hp; c.atk = 0.5; c.radius = 7.0; had[c] = c.hp; c.set_meta("weak", true)
 func clear_foes() -> void:
 	for c in world.creatures.duplicate(): if is_instance_valid(c) and not straw.has(c): world.creatures.erase(c); c.queue_free()
-	for n in world.ents.get_children(): if n is Projectile or n is HeroShot: n.queue_free()
+	for n in world.ents.get_children(): if n is Projectile or n is HeroShot or n is HeroPatch: n.queue_free()
 
 # ------------------------------------------------------------------ what is in hand, and what you know
 func in_hand() -> String:

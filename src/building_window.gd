@@ -1349,7 +1349,7 @@ func _forge(outer: VBoxContainer) -> void:
 	var kinds: Array = DB.WEAPON_ORDER.filter(func(k): return G.class_weapon(String(k))) + DB.WEAPON_ORDER.filter(func(k): return not G.class_weapon(String(k)))
 	for w in kinds:
 		var tb := UIKit.button(String({"Sword and Shield": "Sword", "Twin Daggers": "Daggers", "Throwing Axes": "Axes", "Hand Cannon": "Cannon", "Wand and Tome": "Wand"}.get(String(DB.WEAPONS[w].name), String(DB.WEAPONS[w].name))), func(): forge_kind = w; rebuild(), "Pill"); tb.toggle_mode = true; tb.set_pressed_no_signal(w == forge_kind)
-		tb.icon = DB.icon(String(DB.weapon(w, max(1, G.wbest(w))).icon)); tb.tooltip_text = "%s\n%s" % [String(DB.WEAPONS[w].desc), String(DB.WEAPONS[w].heavy)] + ("" if G.wbest(w) > 0 else "\nYou do not own one.") + ("" if G.class_weapon(String(w)) else "\n" + G.class_why("%s_1" % w)); tabs.add_child(tb)
+		tb.icon = DB.icon(String(DB.weapon(w, max(1, G.wbest(w))).icon)); tb.tooltip_text = "%s\n%s\n%s" % [String(DB.WEAPONS[w].desc), String(Arsenal.style("", w).right), String(DB.WEAPONS[w].heavy)] + ("" if G.wbest(w) > 0 else "\nYou do not own one.") + ("" if G.class_weapon(String(w)) else "\n" + G.class_why("%s_1" % w)); tabs.add_child(tb)
 	var w := forge_kind; var wd: Dictionary = DB.WEAPONS[w]; var best := G.wbest(w); var lvl := int(G.state.player.level)
 	var r := UIKit.vbox(3); var table := _at_table()
 	# the axe and pick: the smith makes those too. One row at the head of the list: what you carry, and the next grade
@@ -1366,7 +1366,7 @@ func _forge(outer: VBoxContainer) -> void:
 		else: trow.add_child(tbn)
 	else: tcol.add_child(UIKit.note("You already have the best: %s." % G.tool_words(tg)))
 	if not table: _wares(r, "smith"); _buy_row(r, "ingot", 5, 60); r.add_child(trow); r.add_child(UIKit.section("Upgrade a weapon")); r.add_child(tabs)
-	r.add_child(UIKit.note(String(wd.desc))); r.add_child(UIKit.note(String(wd.heavy)))
+	r.add_child(UIKit.note(String(wd.desc))); r.add_child(UIKit.note(String(Arsenal.style("", w).right))); r.add_child(UIKit.note(String(wd.heavy)))
 	if not G.class_weapon(w): r.add_child(UIKit.label(G.class_why("%s_1" % w), "Warn", true))      # 1.11.0: how this kind fights, and its charged attack
 	for g in (range(1, 7) if table else []):
 		var it := DB.weapon(w, g); var row := UIKit.hbox(5); row.add_child(UIKit.big_icon(String(it.icon), 24, g > best + 1))
