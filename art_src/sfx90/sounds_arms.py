@@ -3,6 +3,7 @@ from kit import *
 from reg import snd
 from sounds_shop import wood, board, metal, glock, tick, creak
 from sounds_fight import swing, shimmer, breathy, glass_grain
+from sounds_shop import bubbles
 
 
 @snd('bow', 3)
@@ -79,3 +80,12 @@ def ray(r, k):
     v = breathy(r, 0.42, sc, 60.0, env(0.42, [(0, 0), (0.008, 1), (0.22, 0.6), (0.42, 0)], 1.4)) * 0.9; hiss = bp(white(r, 0.36), 2500, 8000) * env(0.36, [(0, 0), (0.005, 1), (0.36, 0)], 2.0) * 0.12
     hit = place(tick(r, 1500, 9000, 0.003) * 0.4, thump(r, 190, 0.08, 0.004, 0.4) * 0.6)
     return finish(place(hit, v, hiss), 100, 12000, drive=1.3, space='hall', wet=0.14, fade=0.06)
+
+@snd('goo', 3, limit=4.0)
+def goo(r, k):
+    """1.13.2: a great weight of jelly slapping down on the ground: a deep thud with no ring to it, a broad wet slap, then the gulp and bubble of it settling."""
+    f = [62, 56, 68][k]; d = 0.34
+    push = thump(r, f, 0.26, 0.012, 0.6) * 1.1; slap = crackle(r, 0.12, 1800, 500, 3800, adsr_exp(0.12, 0.004, 0.08), 0.0012) * 0.55
+    e = env(d, [(0, 0), (0.02, 1), (0.14, 0.5), (d, 0)], 1.4); body = svf(pink(r, d), np.linspace(900, 240, N(d)), 3.0) * e * 0.8
+    gulp = bubble(r, 150 + 20 * k, 0.16, 0.9, 1.0) * 0.8; after = bubbles(r, 0.32, 9, 180, 700) * 0.4
+    return finish(place(push, (slap, 0.004), body, (gulp, 0.09), (after, 0.12)), 40, 7000, drive=1.3, space='field', wet=0.08, fade=0.06)

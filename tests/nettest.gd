@@ -473,6 +473,7 @@ func _host_show(w, p) -> void:
 	say(bs.fight != null, "a boss's fight is set up"); bs.aggro = true; bs.set_physics_process(true); await until(func(): return bs.fight.on, 8.0); await wait(2.4)
 	bs.fight.rest_t = 99.0; bs.fight.queue.clear(); bs.fight.pool(jr.goal if is_instance_valid(jr) else at, 40.0, 6.0, "fire", 0.05); bs.fight.shot(Vector2.LEFT, 90.0, 0.1); bs.fight.mark(at + Vector2(0, 60), 30.0, 0.8); G.state.q["show"] = 3
 	say(await until(func(): return dk("show_j") >= 3, 40.0), "the joiner has fought beside the host")
+	G.state.q["leap"] = 1; await until(func(): return dk("leap_j") >= 1, 20.0); bs.fight.soar(30.0, 1.8, 0.05); await until(func(): return dk("leap_j") >= 2, 20.0)      # 1.13.2
 	bs.take_hit(1e9, Vector2.ZERO, false); await wait(0.5); G.state.q["show"] = 4; say(await until(func(): return dk("show_j") >= 4, 20.0), "and seen the boss fall"); p.iframes = 0.0
 
 func _join_show(w, p) -> void:
@@ -518,6 +519,9 @@ func _join_show(w, p) -> void:
 	say(bg.extra.any(func(e): return String(e.kind) == "pool"), "burning ground is there for the joiner"); p.iframes = 0.0; p.hp = G.max_hp(); var hp0: float = p.hp
 	for e in bg.extra: if String(e.kind) == "pool": p.position = e.pos
 	say(await until(func(): return p.hp < hp0, 3.0), "and burns them (%.1f of %.1f)" % [p.hp, hp0]); p.iframes = 99999.0; G.state.q["show_j"] = 3
+	await until(func(): return dk("leap") >= 1, 20.0); G.state.q["leap_j"] = 1; var acts := {}; var top := 0.0; var t9 := 0.0
+	while t9 < 12.0 and not (acts.has("drop") and bg.away_t <= 0.0): await get_tree().process_frame; t9 += get_process_delta_time(); acts[bg.act] = true; if bg.act != "" and bg.spr.visible: top = minf(top, bg.spr.position.y)
+	await wait(0.5); say(acts.has("spring") and acts.has("drop") and top < -100.0 and bg.spr.visible and absf(bg.spr.position.y) < 1.0, "the joiner sees the boss spring up, come down and land (%s, %d up)" % [str(acts.keys()), -top]); G.state.q["leap_j"] = 2
 	say(await until(func(): return dk("show") >= 4 and (not is_instance_valid(bg) or bg.state == Creature.S_DEAD), 20.0), "the boss falls for the joiner too"); G.state.q["show_j"] = 4
 	G.toast.disconnect(note); G.news.disconnect(note); p.iframes = 0.0
 

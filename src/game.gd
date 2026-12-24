@@ -392,7 +392,7 @@ func _migrate(d: Dictionary) -> void:
 	for gu in d.get("guests", {}): if d.guests[gu] is Dictionary: _soles(d.guests[gu])
 	if d.has("player") and d.has("cards"): deck_trim(d.cards, (d.player as Dictionary).get("deck", []))
 	## Brings a save from the previous release up to date: everything that did not exist yet starts empty.
-	decor_retire(d)
+	decor_retire(d); _been_under(d)
 	if int(d.get("version", 1)) >= SAVE_VERSION: _goals180(d); return
 	var from_v := int(d.get("version", 1))
 	if from_v >= 9:                                                  # 9 to 10 only moved some goals in the journal; 10 to 11 is the new world, and nothing else
@@ -2447,6 +2447,13 @@ func goal_now(at_counter := 0) -> String:
 			if not fresh_cards().is_empty(): return "Send your card to storage from the Finished Cards bin"
 			return "Make another card to sell"
 	return said
+
+func _been_under(d: Dictionary) -> void:
+	## 1.13.2: before this only a dungeon counted as going underground. A save that has cleared a band or opened a chest in a small cave has been in one.
+	var st = d.get("stats"); if not (st is Dictionary) or int(st.get("caves", 0)) > 0: return
+	for k in d.get("poi", {}):
+		var s := String(k); var chest: bool = s.begins_with("c") and s.contains(":") and int(s.substr(1).get_slice(":", 0)) >= Grotto.FIRST_SLOT
+		if chest or (s.begins_with("r_") and int(s.get_slice("_", s.get_slice_count("_") - 1)) >= 9000 + Grotto.FIRST_SLOT * 10): st["caves"] = 1; return
 
 func _goals180(d: Dictionary) -> void:
 	## 1.8.0: the goals' new order. A save from before keeps its place in them.

@@ -21,6 +21,7 @@ static func ramp(nm: String) -> PackedColorArray:
 				var pc := PackedColorArray()
 				for h in d.ramps[k]: pc.append(Color(String(h)))
 				_pal[k] = pc
+		_pal["goo"] = PackedColorArray([Color("02422c"), Color("055d35"), Color("107148"), Color("27a461"), Color("68dc88"), Color("93ea9b")])      # 1.13.2: the Slime King's own green, out of two of the palette's ramps
 		if not _pal.has("neutral"): _pal["neutral"] = PackedColorArray([Color("1e1c24"), Color("6a6873"), Color("efeef2")])
 	return _pal.get(nm, _pal["neutral"])
 
@@ -75,6 +76,8 @@ static func _ground_of(world, at: Vector2) -> Array:
 	if world != null and world.zone.is_empty() and not world.in_shop() and world.in_house() == "": b = String(world.biome_at(at))
 	var rk: Array = {"tundra": ["snow", 7, 5, 3], "desert": ["desert", 7, 5, 4], "barrens": ["barrens", 7, 5, 4], "volcanic": ["ash", 7, 5, 4], "coast": ["sand", 7, 5, 3],
 		"steppe": ["sand", 6, 4, 3], "swamp": ["mud", 7, 5, 4], "crystal": ["ground_crystal", 7, 5, 4], "fungal": ["moss_fungal", 7, 5, 4]}.get(b, ["dirt", 7, 6, 4] if b != "" else ["stone_warm", 5, 4, 3])
+	if world != null and String(world.zone.get("kind", "")) in ["delve", "grotto"]:      # 1.13.2: under the ground, by the floor of the place
+		rk = {"tundra": ["snow", 6, 4, 3], "ice": ["snow", 6, 4, 3], "volcanic": ["ash", 6, 4, 3], "sand": ["sand", 6, 4, 3], "desert": ["desert", 6, 4, 3], "swamp": ["mud", 6, 4, 3], "crystal": ["ground_crystal", 6, 4, 3], "fungal": ["moss_fungal", 6, 4, 3]}.get(String(DB.DUNGEON[String(world.zone.biome)].floor), ["dirt", 6, 5, 3])
 	return rk
 static func ground_ramp(world, at: Vector2) -> String: return String(_ground_of(world, at)[0])
 static func ground_fade(world, at: Vector2) -> PackedColorArray:

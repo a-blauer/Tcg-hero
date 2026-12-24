@@ -87,7 +87,7 @@ class Bristleback extends BossFight:
 class SlimeKing extends BossFight:
 	## He bounds about and leaves himself all over the floor. Roused, he comes apart into his heirs; at the last he goes up, and comes down as the sky.
 	var heirs: Array = []
-	func setup() -> void: stand = 90.0
+	func setup() -> void: stand = 90.0; strikes_as = "slime"
 	func next() -> void:
 		match turn(["bounce", "spit", "bounce", "belly"] if phase == 1 else (["bounce", "wave", "spit", "belly"] if phase == 2 else ["sky", "bounce", "wave", "sky", "spit"])):
 			"bounce": bounce(3 if phase < 3 else 4)
@@ -96,35 +96,36 @@ class SlimeKing extends BossFight:
 			"wave": wave()
 			"sky": sky()
 	func bounce(n: int) -> void:
-		start("bounce"); wind(0.6)
+		start("bounce"); wind(0.6); c.perform("crouch")
 		for i in n:
 			at(0.6 + i * 0.95, func():
-				var q := inner(c.position + (yp(0.45) - c.position).limit_length(130.0), 0.85); mark(q, 32.0 + c.radius * 0.5, 0.72, 1.2, {"push": 200.0}); hop(q, 0.72, 34.0, func(): splat(24.0)))
+				var q := inner(c.position + (yp(0.45) - c.position).limit_length(130.0), 0.85); mark(q, 32.0 + c.radius * 0.5, 0.72, 1.2, {"push": 200.0}); hop(q, 0.72, 58.0, func(): splat(24.0); if i == n - 1: c.perform("splat")))
 		end(0.6 + n * 0.95 + 0.1, 1.5)
-	func splat(r: float) -> void: pool(c.position, r, 9.0, "slime", 0.0 if phase == 1 else 0.25, 1.2); w.shake = 4.0
+	func splat(r: float) -> void: pool(c.position, r, 9.0, "slime", 0.0 if phase == 1 else 0.25, 1.2); w.shake = 4.0; Sfx.play("goo", 0.8)
 	func spit() -> void:                                             # he swells, and spits gobs that come down round you and stay
-		start("spit"); wind(0.9, 0.01)
+		start("spit"); wind(0.9, 0.01); c.perform("loom"); at(0.88, func(): c.perform(""))
 		for i in (3 if phase < 3 else 4): at(0.9 + i * 0.55, func(): c.strike_t = 0.25; for k in 2: var q := inner(yp(0.25) + (Vector2.ZERO if k == 0 else Vector2.from_angle(randf() * TAU) * 60.0), 0.95); mark(q, 20.0, 0.9, 0.9, {"cb": func(e): pool(e.pos, 18.0, 5.0, "slime", 0.2, 1.1)}))
 		end(3.0, 1.1)
 	func belly() -> void:                                            # close in and he sits on you: a wide slam with a hollow just under him
-		start("belly"); at(0.0, func(): hop(c.position + toward() * minf(60.0, dist() * 0.7), 0.5, 20.0)); at(0.55, func(): wind(1.1, 0.01); band(c.position, 30.0, 86.0, 1.1, 1.5, {"push": 260.0}))
-		at(1.65, func(): strike(0.4); w.shake = 6.0; splat(34.0)); end(2.3, 1.7)
+		start("belly"); at(0.0, func(): hop(c.position + toward() * minf(60.0, dist() * 0.7), 0.5, 20.0)); at(0.55, func(): wind(1.1, 0.01); c.perform("loom"); band(c.position, 30.0, 86.0, 1.1, 1.5, {"push": 260.0}))
+		at(1.65, func(): strike(0.4); w.shake = 6.0; splat(34.0); c.perform("splat")); end(2.3, 1.7)
 	func wave() -> void:                                             # two rings of slime, each with two ways through
-		start("wave"); wind(0.8, 0.01)
-		for i in 2: at(0.8 + i * 1.0, func(): c.strike_t = 0.3; var a := randf() * TAU; w.shake = 3.0; surge(c.position, 96.0, 270.0, 0.9, "slime", [[a, 0.42], [a + PI, 0.42]]))
+		start("wave"); wind(0.8, 0.01); c.perform("crouch")
+		for i in 2: at(0.52 + i * 1.0, func(): c.perform("hop", 0.28 / tempo, 26.0)); at(0.8 + i * 1.0, func(): strike(0.4); c.perform("splat"); Sfx.play("goo", 0.8); var a := randf() * TAU; w.shake = 3.0; surge(c.position, 96.0, 270.0, 0.9, "slime", [[a, 0.42], [a + PI, 0.42]]))
 		end(3.3, 1.2)
 	func sky() -> void:                                              # gone up; his shadow hunts you; and down
-		start("sky"); wind(0.7, 0.01); at(0.7, func(): hop(c.position + Vector2(0, -1), 0.45, 200.0, func(): hide(true)))
-		for i in 3:
-			at(1.2 + i * 1.75, func(): mark(yp() + Vector2(0, 40), 44.0, 1.6, 1.6, {"follow": 0.45, "pace": 98.0, "push": 260.0, "cb": func(e): land(e.pos)}))
-			if i < 2: at(1.2 + i * 1.75 + 1.72, func(): hide(true))
-		end(6.6, 2.4)
-	func land(p: Vector2) -> void: hide(false); c.position = p; c.spr.position.y = 0.0; w.shake = 7.0; pool(p, 30.0, 8.0, "slime", 0.25, 1.2); spread(3, 0.7, 120.0, 0.6, "slime")
+		start("sky"); wind(0.7, 0.01); c.perform("crouch"); at(0.7, func(): leap(3))
+	func leap(more: int) -> void:                                    # 1.13.2: he comes down, splats, gathers himself where you can hit him, and springs up again
+		soar(44.0, 1.55, 1.6, {"push": 260.0}, func(p): land(p); landed(more - 1))
+	func landed(more: int) -> void:
+		if more <= 0: end(0.55, 2.4); return
+		at(0.62, func(): c.perform("crouch")); at(0.9, func(): leap(more))
+	func land(p: Vector2) -> void: w.shake = 7.0; Sfx.play("goo", 1.0); pool(p, 30.0, 8.0, "slime", 0.25, 1.2); spread(3, 0.7, 120.0, 0.6, "goo")
 	func roused(ph: int) -> void:
 		at(1.5, func(): split(1 + ph))
 	func split(n: int) -> void:
 		## He comes apart. Each heir that dies takes a piece of him with it; each that is left after a while goes back and mends him.
-		start("split"); hide(true); heirs.clear(); still = true
+		start("split"); heirs.clear(); still = true; hide(true); Sfx.play("goo", 1.0); FxSheet.blast(w, c.position, 50.0, "slime"); w.shake = 5.0
 		for i in n:
 			var h = w.spawn_creature({"sp": "gloom_slime", "v": 1, "mods": ["giant"], "lvl": int(c.inst.lvl)}, inner(c.position + Vector2.RIGHT.rotated(i * TAU / n) * 62.0, 0.8))
 			h.aggro = true; h.kit_owner = c; h.max_hp = c.max_hp * 0.055; h.hp = h.max_hp; heirs.append(h); guests.append(h)
@@ -136,9 +137,9 @@ class SlimeKing extends BossFight:
 			mid = Vector2.ZERO
 			for h in heirs: mid += h.position / heirs.size(); w.puff(h.position, 8, c.ELEM_COL[c.sp.element], 14.0, 0.4); w.creatures.erase(h); h.queue_free()
 			c.hp = minf(c.max_hp * float(cuts[phase - 2]), c.hp + c.max_hp * 0.05 * heirs.size())
-		var clean := heirs.is_empty(); heirs.clear(); queue.clear(); hide(false); c.position = inner(mid, 0.8); w.shake = 5.0; FxSheet.blast(w, c.position, 58.0, "nature"); busy = false
-		if clean: daze(3.4)                                           # all his heirs are dead: he comes back in no state to fight
-		else: rest_t = 0.6
+		var clean := heirs.is_empty(); heirs.clear(); queue.clear(); hide(false); c.position = inner(mid, 0.8); w.shake = 5.0; FxSheet.blast(w, c.position, 50.0, "slime"); Sfx.play("goo", 1.0); busy = false
+		if clean: daze(3.4); c.perform("rise")                                           # all his heirs are dead: he comes back in no state to fight
+		else: rest_t = 0.8; c.perform("rise")
 	func tock(_dt: float) -> void:
 		if last == "split" and not heirs.is_empty() and heirs.all(func(h): return not is_instance_valid(h) or h.state == h.S_DEAD): merge()
 	func ended() -> void: hide(false); still = false
@@ -213,11 +214,9 @@ class Broodmother extends BossFight:
 		end(1.9, 0.8)
 	func eggs() -> void: start("eggs"); wind(1.0, 0.01); at(1.0, func(): strike(); lay(2 if phase == 1 else 3)); end(1.5, 1.2)
 	func drop(n: int) -> void:
-		start("drop"); wind(0.7, 0.01); at(0.6, func(): hop(c.position, 0.4, 190.0, func(): hide(true)))
-		for i in n:
-			at(1.1 + i * 1.45, func(): mark(yp(), 38.0, 1.4, 1.4, {"follow": 0.4, "pace": 100.0, "push": 200.0, "cb": func(e): hide(false); c.position = e.pos; w.shake = 5.0}))
-			if i < n - 1: at(2.55 + i * 1.45, func(): c.strike_t = 0.2); at(2.62 + i * 1.45, func(): hide(true))
-		end(1.2 + n * 1.45, 2.0)
+		start("drop"); wind(0.6, 0.01)
+		for i in n: at(0.6 + i * 2.05, func(): soar(38.0, 1.4, 1.4, {"follow": 0.4, "pace": 100.0, "push": 200.0}, func(_p): w.shake = 5.0; c.strike_t = 0.3; Sfx.play("thud", 0.9)))      # 1.13.2: seen to go up and to come down, and a moment on the ground in between
+		end(0.6 + n * 2.05, 2.0)
 	func threads() -> void:                                          # silk from wall to wall, and she runs along it: be in a gap between two threads
 		start("threads"); at(0.0, func(): hop(home, 0.5, 30.0)); at(0.55, func(): wind(0.9, 0.01)); var a0 := randf() * PI
 		at(0.6, func(): for i in 6: lane(home, Vector2.RIGHT.rotated(a0 + i * TAU / 6.0), 185.0, 9.0, 0.9, 0.7, {"slow": 2.0}))

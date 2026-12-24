@@ -3139,10 +3139,8 @@ func enter(p: Dictionary) -> void:
 		if q.kind == "dgate" and q.get("shut", false) and gate_free(q): _gate_open(q)
 	zone.pois = zone.pois.filter(func(q): return str(q.id) != "relic" and not str(q.id).ends_with(":out")); zone["spoils"] = false
 	player.position = _beside(Vector2(zone.entry.x * T + 8, zone.entry.y * T + 8)); player.vel = Vector2.ZERO; player.iframes = 1.0
-	if p.kind == "cave": _chart_start()
+	if p.kind in ["cave", "mouth"]: _chart_start(); G.state.stats.caves += 1; G.flag("cave")      # 1.13.2: a small cave counts as going underground too, not only a dungeon
 	if p.kind == "mouth":
-		_chart_start()
-		G.state.stats.caves += 1; G.flag("cave")
 		G.tip("delve", "Beat the leader to open the boss gate. Follow the gold marker.")
 	G.tip("under", "The lit ladder is the way out.")
 	_limits(); _update_chunks(true); Sfx.play("ui_open"); G.changed.emit()

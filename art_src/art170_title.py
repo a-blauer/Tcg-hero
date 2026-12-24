@@ -125,42 +125,55 @@ def board():
 
 
 def room(day):
-    """The bedroom over the shop. The panes of the window are left clear: the sky moves behind them."""
-    im = wood(640, 360, 41, 34, 'wood_dark' if not day else 'wood', 1, True); d = ImageDraw.Draw(im); L = (lambda r, i: C(r, i)) if day else (lambda r, i: C(r, max(0, i - 1)))
-    rect(im, 0, 0, 640, 14, L('wood_dark', 2)); rect(im, 0, 13, 640, 2, INK); rect(im, 0, 14, 640, 3, (20, 10, 16, 255) if not day else C('wood_dark', 1))
-    fl = wood(640, 92, 8, 23, 'wood' if day else 'wood_dark', 2 if day else 1); im.paste(fl, (0, 268)); rect(im, 0, 258, 640, 10, L('wood_dark', 2)); rect(im, 0, 258, 640, 1, L('wood_dark', 4)); rect(im, 0, 267, 640, 2, INK)
-    # the window
-    x, y, w, h = 226, 34, 188, 134; rect(im, x - 9, y - 9, w + 18, h + 18, INK); rect(im, x - 8, y - 8, w + 16, h + 16, L('wood', 3)); rect(im, x - 8, y - 8, w + 16, 1, L('wood', 5)); rect(im, x - 8, y - 8, 1, h + 16, L('wood', 5)); rect(im, x - 1, y - 1, w + 2, h + 2, INK)
-    clear = Image.new('L', (640, 360), 255); q = ImageDraw.Draw(clear); q.rectangle([x, y, x + w - 1, y + h - 1], fill=0)
-    for mx in (x + w // 3, x + 2 * w // 3): rect(im, mx - 3, y, 6, h, INK); rect(im, mx - 2, y, 4, h, L('wood', 3)); rect(im, mx - 2, y, 1, h, L('wood', 5)); q.rectangle([mx - 3, y, mx + 2, y + h - 1], fill=255)
-    my = y + 62; rect(im, x, my - 3, w, 6, INK); rect(im, x, my - 2, w, 4, L('wood', 3)); rect(im, x, my - 2, w, 1, L('wood', 5)); q.rectangle([x, my - 3, x + w - 1, my + 2], fill=255)
-    rect(im, x - 16, y + h + 8, w + 32, 9, INK); rect(im, x - 15, y + h + 9, w + 30, 7, L('wood', 4)); rect(im, x - 15, y + h + 9, w + 30, 1, L('wood', 5))
-    for sx in (-1, 1):                                             # linen drapes, tied
-        for k in range(150):
-            ww = int(34 - 15 * math.sin(min(1.0, k / 92) * math.pi / 2)) if k < 92 else int(19 + (k - 92) * .14)
+    """The bedroom over the shop, 320 x 180, shown at twice its size (1.13.2: drawn again to the measure of the people in it: the bed was seven of them
+    long). The panes of the window are left clear: the sky moves behind them."""
+    W, H = 320, 180; im = wood(W, H, 41, 18, 'wood_dark' if not day else 'wood', 1, True); d = ImageDraw.Draw(im); L = (lambda r, i: C(r, i)) if day else (lambda r, i: C(r, max(0, i - 1)))
+    def box(x, y, w, h, r, i): rect(im, x, y, w, h, INK); rect(im, x + 1, y + 1, w - 2, h - 2, L(r, i)); rect(im, x + 1, y + 1, w - 2, 1, L(r, i + 2)); rect(im, x + 1, y + 1, 1, h - 2, L(r, i + 1))
+    rect(im, 0, 0, W, 7, L('wood_dark', 2)); rect(im, 0, 7, W, 1, INK); rect(im, 0, 8, W, 2, (20, 10, 16, 255) if not day else C('wood_dark', 1))
+    fl = wood(W, 48, 8, 12, 'wood' if day else 'wood_dark', 2 if day else 1); im.paste(fl, (0, 134)); rect(im, 0, 128, W, 6, L('wood_dark', 2)); rect(im, 0, 128, W, 1, L('wood_dark', 4)); rect(im, 0, 133, W, 1, INK)
+    # the window, with linen drapes tied back
+    x, y, w, h = 118, 18, 86, 58; rect(im, x - 5, y - 5, w + 10, h + 10, INK); rect(im, x - 4, y - 4, w + 8, h + 8, L('wood', 3)); rect(im, x - 4, y - 4, w + 8, 1, L('wood', 5)); rect(im, x - 4, y - 4, 1, h + 8, L('wood', 5))
+    clear = Image.new('L', (W, H), 255); q = ImageDraw.Draw(clear); q.rectangle([x, y, x + w - 1, y + h - 1], fill=0)
+    for mx in (x + w // 3, x + 2 * w // 3): rect(im, mx - 2, y, 4, h, INK); rect(im, mx - 1, y, 2, h, L('wood', 3)); q.rectangle([mx - 2, y, mx + 1, y + h - 1], fill=255)
+    my = y + 27; rect(im, x, my - 2, w, 4, INK); rect(im, x, my - 1, w, 2, L('wood', 3)); q.rectangle([x, my - 2, x + w - 1, my + 1], fill=255)
+    rect(im, x - 9, y + h + 5, w + 18, 5, INK); rect(im, x - 8, y + h + 6, w + 16, 3, L('wood', 4)); rect(im, x - 8, y + h + 6, w + 16, 1, L('wood', 5))
+    for sx in (-1, 1):
+        for k in range(67):
+            ww = int(17 - 8 * math.sin(min(1.0, k / 42) * math.pi / 2)) if k < 42 else int(9 + (k - 42) * .14)
             for a in range(ww):
-                X = x - 14 + a if sx < 0 else x + w + 13 - a; s = (a + k // 22) % 8; c = L('cloth_blue', 2) if s < 3 else (L('cloth_blue', 1) if s < 6 else L('cloth_blue', 3)); im.putpixel((X, y - 6 + k), c); clear.putpixel((X, y - 6 + k), 255)
-            X = x - 14 + ww if sx < 0 else x + w + 13 - ww; im.putpixel((X, y - 6 + k), INK); clear.putpixel((X, y - 6 + k), 255)
-        bx = x - 15 if sx < 0 else x + w - 6; rect(im, bx, y + 84, 21, 5, INK); rect(im, bx, y + 85, 21, 3, L('gold', 3)); q.rectangle([bx, y + 84, bx + 20, y + 88], fill=255)
-    rect(im, x - 26, y - 14, w + 52, 6, INK); rect(im, x - 25, y - 13, w + 50, 4, L('brass', 3)); rect(im, x - 25, y - 13, w + 50, 1, L('brass', 5)); q.rectangle([x - 26, y - 14, x + w + 26, y - 9], fill=255)
-    # a shelf of binders and a plant, left; the calendar's nail, right
-    rect(im, 40, 132, 132, 8, INK); rect(im, 41, 133, 130, 6, L('wood', 4)); rect(im, 41, 133, 130, 1, L('wood', 5)); r = random.Random(3); bx = 48
-    for k in range(11): hh = r.randint(24, 34); ww = r.randint(6, 10); rr = r.choice(['cloth_red', 'cloth_green', 'cloth_blue', 'cloth_purple', 'cloth_teal', 'leather', 'cloth_navy']); rect(im, bx, 132 - hh, ww, hh, INK); rect(im, bx + 1, 133 - hh, ww - 2, hh - 1, L(rr, 2)); rect(im, bx + 1, 133 - hh, 1, hh - 1, L(rr, 3)); rect(im, bx + 1, 137 - hh, ww - 2, 2, L('gold', 3)); bx += ww
-    rect(im, 148, 120, 14, 12, INK); rect(im, 149, 121, 12, 10, L('clay', 3)); rect(im, 149, 121, 12, 2, L('clay', 5))
-    for k in range(9): a = -math.pi * (k + .5) / 9; d.line([(155, 120), (155 + 15 * math.cos(a), 120 + 17 * math.sin(a))], fill=L('leaf', 2), width=2); d.ellipse([153 + 15 * math.cos(a), 118 + 17 * math.sin(a), 157 + 15 * math.cos(a), 122 + 17 * math.sin(a)], fill=L('leaf', 4))
-    d.ellipse([524, 26, 528, 30], fill=L('iron', 5), outline=INK)
+                X = x - 8 + a if sx < 0 else x + w + 7 - a; s = (a + k // 12) % 5; c = L('cloth_blue', 2) if s < 2 else (L('cloth_blue', 1) if s < 4 else L('cloth_blue', 3)); im.putpixel((X, y - 3 + k), c); clear.putpixel((X, y - 3 + k), 255)
+            X = x - 8 + ww if sx < 0 else x + w + 7 - ww; im.putpixel((X, y - 3 + k), INK); clear.putpixel((X, y - 3 + k), 255)
+            X = x - 9 if sx < 0 else x + w + 8; im.putpixel((X, y - 3 + k), INK)
+        bx = x - 9 if sx < 0 else x + w - 2; rect(im, bx, y + 38, 11, 4, INK); rect(im, bx + 1, y + 39, 9, 2, L('gold', 3)); q.rectangle([bx, y + 38, bx + 10, y + 41], fill=255)
+    rect(im, x - 14, y - 8, w + 28, 4, INK); rect(im, x - 13, y - 7, w + 26, 2, L('brass', 3)); rect(im, x - 13, y - 7, w + 26, 1, L('brass', 5)); q.rectangle([x - 14, y - 8, x + w + 14, y - 5], fill=255)
+    for ex in (x - 16, x + w + 13): d.ellipse([ex, y - 9, ex + 4, y - 5], fill=L('brass', 4), outline=INK)
+    # left: a shelf of binders with a plant on it, and the chest the hero's things are in
+    rect(im, 14, 60, 76, 5, INK); rect(im, 15, 61, 74, 3, L('wood', 4)); rect(im, 15, 61, 74, 1, L('wood', 5)); [(rect(im, k, 65, 3, 4, INK), rect(im, k + 1, 65, 1, 3, L('wood', 2))) for k in (22, 79)]; r = random.Random(3); bx = 18
+    for k in range(9):
+        hh = r.randint(13, 18); ww = r.randint(5, 7); rr = r.choice(['cloth_red', 'cloth_green', 'cloth_blue', 'cloth_purple', 'cloth_teal', 'leather', 'cloth_navy']); rect(im, bx, 60 - hh, ww, hh, INK); rect(im, bx + 1, 61 - hh, ww - 2, hh - 1, L(rr, 2)); rect(im, bx + 1, 61 - hh, 1, hh - 1, L(rr, 3)); rect(im, bx + 1, 63 - hh, ww - 2, 1, L('gold', 3)); bx += ww
+    rect(im, 75, 53, 9, 7, INK); rect(im, 76, 54, 7, 5, L('clay', 3)); rect(im, 76, 54, 7, 1, L('clay', 5))
+    for k in range(7): a = -math.pi * (k + .5) / 7; ex, ey = 79 + 8 * math.cos(a), 53 + 9 * math.sin(a); d.line([(79, 53), (ex, ey)], fill=L('leaf', 2), width=1); d.ellipse([ex - 2, ey - 1, ex + 1, ey + 1], fill=L('leaf', 4))
+    shade(im, 20, 153, 50, 2, 80); box(22, 134, 44, 20, 'wood', 2); d.rounded_rectangle([20, 126, 67, 138], 4, fill=INK); d.rounded_rectangle([21, 127, 66, 137], 3, fill=L('wood', 3)); rect(im, 24, 127, 40, 1, L('wood', 5))
+    for k in (27, 57): rect(im, k, 127, 4, 27, INK); rect(im, k + 1, 127, 2, 26, L('iron', 4))
+    rect(im, 40, 134, 8, 8, INK); rect(im, 41, 135, 6, 6, L('brass', 3)); rect(im, 43, 137, 2, 3, INK)
     # the rug
-    d.ellipse([170, 300, 520, 356], fill=INK); d.ellipse([171, 299, 519, 354], fill=L('cloth_red', 1)); d.ellipse([184, 303, 506, 350], outline=L('gold', 3)); d.ellipse([190, 305, 500, 348], fill=L('cloth_red', 2)); d.ellipse([240, 313, 450, 340], outline=L('gold', 4))
-    # the bed: head at the left, foot at the right
-    X, Y = 190, 226; rect(im, X - 12, Y - 46, 14, 106, INK); rect(im, X - 11, Y - 45, 12, 104, L('wood', 3)); rect(im, X - 11, Y - 45, 2, 104, L('wood', 5)); d.ellipse([X - 13, Y - 54, X + 2, Y - 40], fill=L('wood', 4), outline=INK); rect(im, X + 250, Y - 14, 12, 74, INK); rect(im, X + 251, Y - 13, 10, 72, L('wood', 3)); rect(im, X + 251, Y - 13, 2, 72, L('wood', 5)); d.ellipse([X + 249, Y - 22, X + 263, Y - 9], fill=L('wood', 4), outline=INK)
-    rect(im, X + 2, Y + 14, 248, 22, INK); rect(im, X + 2, Y + 15, 248, 14, L('cloth_white', 3)); rect(im, X + 2, Y + 27, 248, 9, L('wood', 2)); rect(im, X + 2, Y + 27, 248, 1, L('wood', 4)); shade(im, X - 8, Y + 60, 268, 5, 90)
-    d.rounded_rectangle([X + 2, Y - 16, X + 56, Y + 16], 8, fill=INK); d.rounded_rectangle([X + 3, Y - 15, X + 55, Y + 15], 7, fill=L('cloth_white', 4)); d.arc([X + 3, Y - 15, X + 55, Y + 15], 20, 160, fill=L('cloth_white', 1))
+    d.ellipse([88, 155, 236, 178], fill=INK); d.ellipse([89, 155, 235, 177], fill=L('cloth_red', 1)); d.ellipse([95, 157, 229, 175], outline=L('gold', 3)); d.ellipse([98, 158, 226, 174], fill=L('cloth_red', 2)); d.ellipse([122, 161, 202, 171], outline=L('gold', 4))
+    # the bed: head at the left, foot at the right, as long as one of them lying down and a little over
+    shade(im, 108, 152, 66, 3, 90); rect(im, 114, 129, 54, 15, INK); rect(im, 114, 130, 54, 8, L('cloth_white', 3)); rect(im, 114, 137, 54, 6, L('wood', 2)); rect(im, 114, 137, 54, 1, L('wood', 4)); rect(im, 114, 142, 54, 1, L('wood', 1))
+    for px_, top in ((109, 107), (166, 121)): rect(im, px_, top, 7, 153 - top, INK); rect(im, px_ + 1, top + 1, 5, 151 - top, L('wood', 3)); rect(im, px_ + 1, top + 1, 1, 151 - top, L('wood', 5)); d.ellipse([px_ - 1, top - 5, px_ + 7, top + 3], fill=L('wood', 4), outline=INK); rect(im, px_ + 1, top - 3, 2, 1, L('wood', 6))
+    d.rounded_rectangle([115, 120, 138, 131], 4, fill=INK); d.rounded_rectangle([116, 121, 137, 130], 3, fill=L('cloth_white', 4)); d.line([(119, 129), (135, 129)], fill=L('cloth_white', 2)); d.line([(118, 122), (128, 121)], fill=L('cloth_white', 5))
     # the night table: a candle, and a card face down
-    rect(im, 486, 232, 62, 6, INK); rect(im, 487, 233, 60, 4, L('wood', 4)); rect(im, 487, 233, 60, 1, L('wood', 5)); rect(im, 491, 238, 52, 48, INK); rect(im, 492, 238, 50, 47, L('wood', 2)); rect(im, 496, 243, 42, 15, INK); rect(im, 497, 244, 40, 13, L('wood', 3)); rect(im, 515, 249, 4, 3, L('brass', 4)); rect(im, 496, 263, 42, 15, INK); rect(im, 497, 264, 40, 13, L('wood', 3)); rect(im, 515, 269, 4, 3, L('brass', 4))
-    rect(im, 502, 228, 16, 4, INK); rect(im, 503, 228, 14, 3, L('brass', 4)); rect(im, 507, 213, 6, 16, INK); rect(im, 508, 214, 4, 14, L('cloth_white', 4)); rect(im, 524, 229, 16, 3, L('cloth_purple', 2)); rect(im, 524, 231, 16, 1, INK)
+    shade(im, 84, 152, 22, 2, 80); box(86, 132, 18, 21, 'wood', 2); rect(im, 84, 129, 22, 4, INK); rect(im, 85, 130, 20, 2, L('wood', 4)); rect(im, 85, 130, 20, 1, L('wood', 5)); rect(im, 89, 137, 12, 7, INK); rect(im, 90, 138, 10, 5, L('wood', 3)); rect(im, 94, 140, 2, 1, L('brass', 4))
+    rect(im, 87, 127, 8, 2, INK); rect(im, 88, 127, 6, 1, L('brass', 4)); rect(im, 89, 119, 4, 9, INK); rect(im, 90, 120, 2, 7, L('cloth_white', 4)); rect(im, 97, 127, 7, 2, L('cloth_purple', 2)); rect(im, 97, 128, 7, 1, L('cloth_purple', 1))
+    # right: the wardrobe, and a trunk on top of it
+    shade(im, 244, 153, 50, 2, 90); box(262, 74, 24, 13, 'leather', 2); rect(im, 272, 73, 4, 2, INK); rect(im, 266, 75, 2, 11, L('brass', 3)); rect(im, 280, 75, 2, 11, L('brass', 3))
+    rect(im, 244, 86, 50, 6, INK); rect(im, 245, 87, 48, 4, L('wood', 4)); rect(im, 245, 87, 48, 1, L('wood', 5)); box(246, 91, 46, 59, 'wood', 2); rect(im, 247, 149, 5, 5, INK); rect(im, 286, 149, 5, 5, INK)
+    for dx in (249, 270): rect(im, dx, 95, 19, 51, INK); rect(im, dx + 1, 96, 17, 49, L('wood', 3)); rect(im, dx + 1, 96, 17, 1, L('wood', 5)); rect(im, dx + 1, 96, 1, 49, L('wood', 4)); [(rect(im, dx + 4, yy, 11, hh, L('wood', 1)), rect(im, dx + 5, yy + 1, 10, hh - 1, L('wood', 2))) for yy, hh in ((100, 17), (121, 20))]
+    for dx in (265, 271): rect(im, dx, 117, 2, 5, INK); rect(im, dx, 118, 2, 3, L('brass', 4))
+    d.ellipse([263, 10, 266, 13], fill=L('iron', 5), outline=INK)
     im.putalpha(ImageChopsMul(im.split()[3], clear))
     if not day:
-        o = new((22, 24, 74, 96), 640, 360); o.putalpha(ImageChopsMul(o.split()[3], clear)); im = Image.alpha_composite(im, o); im.putalpha(clear)
+        o = new((22, 24, 74, 96), W, H); o.putalpha(ImageChopsMul(o.split()[3], clear)); im = Image.alpha_composite(im, o); im.putalpha(clear)
     im.save(ROOT + 'assets/ui/sleep_%s.png' % ('day' if day else 'night'))
 
 
@@ -169,29 +182,28 @@ def ImageChopsMul(a, b):
 
 
 def quilt():
-    """The patchwork over the sleeper, two frames of breathing, 214 x 46."""
+    """The patchwork, 34 x 30, three to a sheet: two of the sleeper under it, breathing, and one turned back after they are up."""
     for day in (0, 1):
-        s = new(w=214, h=100); cols = ['cloth_red', 'cloth_blue', 'cloth_green', 'gold', 'cloth_purple', 'cloth_teal', 'cloth_white']
-        for f in (0, 1):
-            y0 = f * 50; prof = [int(14 - (8 + f) * math.exp(-((x - 46) / 34) ** 2) - (6 + f * .6) * math.exp(-((x - 120) / 40) ** 2) - 7 * math.exp(-((x - 186) / 13) ** 2)) for x in range(214)]
-            for x in range(214):
-                for y in range(prof[x], 46):
-                    if x < 3 and y > 40: continue
-                    u, v = x // 15, (y - prof[x] // 2 + 4) // 13; k = cols[(u * 3 + v * 5) % 7]; b = 2 if k != 'gold' else 3; c = C(k, b if day else max(0, b - 1))
-                    if x % 15 == 0 or (y - prof[x] // 2 + 4) % 13 == 0: c = C(k, max(0, (b if day else b - 1) - 1))
-                    elif y - prof[x] < 3: c = C(k, b + 1 if day else b)
-                    if (x + y) % 15 == 7 and (y - prof[x]) % 5 < 2: c = C('straw', 3 if day else 2)
+        s = new(w=34, h=90); cols = ['cloth_red', 'cloth_blue', 'cloth_green', 'gold', 'cloth_purple', 'cloth_teal', 'cloth_white']
+        for f in (0, 1, 2):
+            y0 = f * 30; prof = [int(round(16 - (7.4 + f) * math.exp(-((x - 7) / 10.5) ** 2) - 5.2 * math.exp(-((x - 22.5) / 4.6) ** 2))) if f < 2 else int(round(15 - math.sin(x * .7) * .8)) for x in range(34)]
+            for x in range(34):
+                for y in range(prof[x], 29):
+                    e = int(round((prof[x] - 16) * .55)); u, v = x // 6, (y - e + 1) // 6; k = cols[(u * 3 + v * 5) % 7]; b = 2 if k != 'gold' else 3; b = b if day else max(0, b - 1); c = C(k, b)
+                    if x % 6 == 0 or (y - e + 1) % 6 == 0: c = C(k, max(0, b - 1))
+                    elif y - prof[x] < 3: c = C(k, b + 1)
+                    if f == 2 and x < 9 - (y - prof[x]) // 5: c = C('cloth_white', 4 if day else 3) if y - prof[x] > 1 else C('cloth_white', 5 if day else 4)      # its white side, folded over
                     s.putpixel((x, y0 + y), c)
-                s.putpixel((x, y0 + prof[x]), INK); s.putpixel((x, y0 + 46), INK)
-            for y in range(prof[0], 46): s.putpixel((0, y0 + y), INK)
-            for y in range(prof[213], 46): s.putpixel((213, y0 + y), INK)
+                s.putpixel((x, y0 + prof[x]), INK); s.putpixel((x, y0 + 29), INK)
+            for y in range(prof[0], 30): s.putpixel((0, y0 + y), INK)
+            for y in range(prof[33], 30): s.putpixel((33, y0 + y), INK)
         s.save(ROOT + 'assets/ui/sleep_quilt_%s.png' % ('day' if day else 'night'))
 
 
 def calendar():
-    im = new(w=78, h=92); d = ImageDraw.Draw(im); rect(im, 2, 5, 76, 87, (16, 8, 20, 90)); rect(im, 0, 2, 74, 86, INK); rect(im, 1, 3, 72, 84, C('ui_paper', 3)); rect(im, 1, 3, 72, 20, C('cloth_red', 2)); rect(im, 1, 3, 72, 1, C('cloth_red', 4)); rect(im, 1, 22, 72, 1, C('cloth_red', 0))
-    for k in range(4): rect(im, 1, 83 + k, 72, 1, C('ui_paper', 1 if k % 2 else 0))
-    for x in (12, 60): rect(im, x, 0, 4, 9, INK); rect(im, x + 1, 1, 2, 7, C('silver', 3))
+    im = new(w=40, h=47); rect(im, 2, 4, 38, 43, (16, 8, 20, 90)); rect(im, 0, 2, 38, 43, INK); rect(im, 1, 3, 36, 41, C('ui_paper', 3)); rect(im, 1, 3, 36, 10, C('cloth_red', 2)); rect(im, 1, 3, 36, 1, C('cloth_red', 4)); rect(im, 1, 12, 36, 1, C('cloth_red', 0))
+    for k in range(2): rect(im, 1, 42 + k, 36, 1, C('ui_paper', 1 if k % 2 else 0))
+    for x in (7, 29): rect(im, x, 0, 3, 6, INK); rect(im, x + 1, 1, 1, 4, C('silver', 4))
     im.save(ROOT + 'assets/ui/sleep_calendar.png')
 
 

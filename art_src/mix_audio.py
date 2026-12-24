@@ -25,7 +25,7 @@ TARGET = {
     'hit': -16, 'crit': -15, 'parry': -15, 'block': -17, 'hurt': -15, 'thud': -16, 'boom': -14, 'shoot': -19, 'summon': -18, 'heal': -18,
     'swing1': -23, 'swing2': -23, 'swing3': -22, 'swing_heavy': -21, 'dash': -23, 'blink': -20, 'ward': -19, 'telegraph': -21, 'glint': -20,
     # 1.12.0: the bows, axes, cannons and magic (a shot is heard twice a second, so none is loud; the big moments are)
-    'bow': -20, 'draw': -28, 'throw': -22, 'catch': -24, 'cannon': -16, 'ram': -25, 'cast': -21, 'spark': -24, 'burst': -17, 'ray': -18,
+    'bow': -20, 'draw': -28, 'throw': -22, 'catch': -24, 'cannon': -16, 'goo': -17, 'ram': -25, 'cast': -21, 'spark': -24, 'burst': -17, 'ray': -18,
     # creatures
     'cry_growl': -20, 'cry_chirp': -22, 'cry_hiss': -22, 'cry_bloop': -20, 'cry_rumble': -19, 'cry_squeak': -22, 'c_hurt': -21, 'c_die': -18,
     # tools and the world

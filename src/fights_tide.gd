@@ -61,9 +61,9 @@ class Kingclaw extends BossFight:
 		end(3.0, 1.1)
 	func pinch() -> void: start("pinch"); wind(0.65); at(0.0, func(): for s in [-1.0, 1.0]: fan(c.position, c.dir.rotated(s * 0.95), 0.6, 60.0, 0.65, 1.0, {"push": 160.0})); at(0.65, func(): strike(0.2)); at(0.8, func(): wind(0.5); fan(c.position, c.dir, 0.42, 72.0, 0.5, 1.3)); at(1.3, func(): strike(0.2)); end(1.6, 1.2)
 	func dig() -> void:                                              # under the sand, and up beneath you, three times; the hole fills with sea
-		start("dig"); wind(0.7, 0.01); at(0.7, func(): w.puff(c.position, 16, Color("e8d0a0"), 30.0, 0.6); hide(true))
-		for i in 3: at(1.0 + i * 1.5, func(): mark(yp(), 38.0, 1.45, 1.4, {"follow": 0.45, "pace": 96.0, "push": 240.0, "cb": func(e): hide(false); c.position = e.pos; w.shake = 5.0; pool(e.pos, 26.0, 8.0, "water", 0.0, 0.8)})); if i < 2: at(2.62 + i * 1.5 - 0.1, func(): hide(true))
-		end(5.6, 2.0)
+		start("dig"); wind(0.7, 0.01)
+		for i in 3: at(0.7 + i * 2.0, func(): burrow(38.0, 1.45, 1.4, Color("e8d0a0"), {"pace": 96.0, "push": 240.0}, func(p): w.shake = 5.0; c.strike_t = 0.3; pool(p, 26.0, 8.0, "water", 0.0, 0.8)))      # 1.13.2: seen to dig in and to come up
+		end(6.4, 2.0)
 	func ended() -> void: hide(false)
 
 class TideMother extends BossFight:
@@ -184,12 +184,11 @@ class OldSnapjaw extends BossFight:
 		start("bite"); wind(0.65); at(0.0, func(): fan(c.position, c.dir, 0.55, 92.0, 0.65, 1.5, {"aim": true, "blade": true, "el": ""})); at(0.65, func(): strike(0.3); run(c.dir, 30.0, 240.0, 0.0); FxSheet.blow(w, "bite", c.position + c.dir * 50.0, c.dir, "nature", true)); end(1.1, 1.9)
 	func tail() -> void: start("tail"); wind(0.7, 0.01); at(0.0, func(): band(c.position, 34.0, 92.0, 0.75, 1.2, {"push": 280.0, "el": "water"})); at(0.75, func(): strike(0.3); spread(3, 0.5, 140.0, 0.6, "bubble")); end(1.5, 1.2)
 	func sink(n: int) -> void:
-		start("sink"); wind(0.6, 0.01); at(0.6, func(): pool(c.position, 34.0, 3.0, "bog", 0.0, 0.6); hide(true))
+		start("sink"); wind(0.6, 0.01)
 		for i in n:
-			at(0.9 + i * 1.7, func(): mark(yp(), 40.0, 1.65, 1.6, {"follow": 0.42, "pace": 100.0, "push": 260.0, "cb": func(e): hide(false); c.position = e.pos; w.shake = 5.0; pool(e.pos, 30.0, 5.0, "bog", 0.0, 0.8)}))
-			for k in 6: at(1.0 + i * 1.7 + k * 0.22, func(): for e in c.extra: if e.has("follow"): w.fx("sparkle", 3, e.pos + Vector2(randf_range(-12, 12), randf_range(-8, 8)), 0, Color("bfe0a0"), 14.0))
-			if i < n - 1: at(2.75 + i * 1.7 - 0.12, func(): hide(true))
-		end(1.0 + n * 1.7, 2.3)
+			at(0.6 + i * 2.2, func(): pool(c.position, 34.0, 3.0, "bog", 0.0, 0.6); burrow(40.0, 1.65, 1.6, Color("6a7a4a"), {"follow": 0.42, "pace": 100.0, "push": 260.0}, func(p): w.shake = 5.0; c.strike_t = 0.3; pool(p, 30.0, 5.0, "bog", 0.0, 0.8)))
+			for k in 6: at(0.9 + i * 2.2 + k * 0.22, func(): for e in c.extra: if e.has("follow"): w.fx("sparkle", 3, e.pos + Vector2(randf_range(-12, 12), randf_range(-8, 8)), 0, Color("bfe0a0"), 14.0))
+		end(0.65 + n * 2.2, 2.3)
 	func deathroll() -> void:                                        # it throws itself over and over, straight on, then turns and comes back
 		start("roll")
 		for i in 2 if phase < 3 else 3: at(i * 1.75, func(): wind(0.85); lane(c.position, c.dir, 330.0, 22.0, 0.85, 0.0, {"dry": true, "aim": true})); at(0.85 + i * 1.75, func(): run(c.dir, 330.0, 330.0, 1.4, Callable(), {"each": func(p): FxSheet.play(w.fx_root, "splat", p, "crystal_blue"), "gap": 30.0}))

@@ -115,6 +115,7 @@ var p: Player
 var t := {}                     # name -> seconds until it can be used again, or that it lasts
 var n := {}                     # name -> a count
 var still_t := 0.0; var run_t := 0.0; var calm_t := 0.0
+var quick := false              # at full speed (Gathering Speed)
 var after_dash := 0.0           # just out of a dash: the next blow has something extra
 var passed: Array = []          # whom this dash has gone through
 var answer := false             # a block or a parry is waiting to be answered
@@ -146,6 +147,7 @@ func tick(dt: float, inp: Vector2) -> void:
 	after_dash = maxf(0.0, after_dash - dt); calm_t += dt
 	var going: bool = inp.length() > 0.2 and p.vel.length() > 30.0
 	still_t = 0.0 if going or p.state == Player.DASH else still_t + dt; run_t = run_t + dt if going else maxf(0.0, run_t - dt * 4.0)
+	if at_speed() != quick: quick = not quick; if quick and ready("onset", 2.5): Sfx.play("swing2", 0.35)      # 1.13.2: you feel it come on
 	var dr := has("Deep Roots")
 	if dr == 2 and still_t > 1.0 and p.hp > 0.0: p.hp = minf(G.max_hp(), p.hp + G.max_hp() * 0.015 * dt)
 	var un := has("Unseen"); var want := 1.0 if un > 0 and calm_t > (2.0 if un == 1 else 1.0) and p.state == Player.MOVE else 0.0; fade = move_toward(fade, want, dt * 4.0)
@@ -278,8 +280,8 @@ func bolt_on() -> bool:
 
 # ------------------------------------------------------------------ what shows
 func look() -> Array:
-	## What the others here are shown of it (and what is drawn on this hero): [bones, shell, mire, faded, at speed, stoked, rooted].
-	return [bones(), shell(), has("Mire"), snappedf(fade, 0.1), at_speed(), int(n.get("Fired Up", 0)) if float(t.get("stoked", 0.0)) > 0.0 and has("Fired Up") > 0 else 0, has("Deep Roots") > 0 and still_t > 1.0]
+	## What the others here are shown of it (and what is drawn on this hero): [bones, shell, mire, faded, at speed, stoked, rooted, running (RunWind)].
+	return [bones(), shell(), has("Mire"), snappedf(fade, 0.1), at_speed(), int(n.get("Fired Up", 0)) if float(t.get("stoked", 0.0)) > 0.0 and has("Fired Up") > 0 else 0, has("Deep Roots") > 0 and still_t > 1.0, p.run_k > 0.4 and p.state == Player.MOVE]
 static func paint(on: Node2D, d: Array, time: float, front: bool) -> void:
 	## Drawn on any hero, this game's or a friend's, in two layers: behind them and before them.
 	if d.size() < 7: return
@@ -300,4 +302,3 @@ static func paint(on: Node2D, d: Array, time: float, front: bool) -> void:
 			var r := roundf(14.0 + 0.5 * sin(time * 3.0))
 			for i in 6: var a4 := i * TAU / 6.0 + time * 0.4; var b4 := a4 + TAU / 6.0; FxDraw.line(ci, (Vector2(0, -11) + Vector2(cos(a4) * r, sin(a4) * r * 1.15)).round(), (Vector2(0, -11) + Vector2(cos(b4) * r, sin(b4) * r * 1.15)).round(), FxDraw.c("crystal_pink", 3 + (i + int(time * 3.0)) % 2, 0.9), 1)
 		for i in int(d[5]): on.draw_rect(Rect2(roundf(-float(d[5]) * 2.5 + i * 5.0), -38, 4, 4), Color("1a1220")); on.draw_rect(Rect2(roundf(-float(d[5]) * 2.5 + i * 5.0) + 1, -37, 2, 2), Color("ff9a3a"))
-		if d[4]: for i in 3: var y := -6.0 - i * 6.0; FxDraw.line(ci, Vector2(-16 - i % 2 * 3, y), Vector2(-10, y), FxDraw.c("foam", 2, 0.8), 1); FxDraw.line(ci, Vector2(10, y), Vector2(16 + i % 2 * 3, y), FxDraw.c("foam", 2, 0.8), 1)

@@ -70,16 +70,20 @@ def bone_tooth(C, base, tip, wd):
     return m
 
 
-def draw(fm, w=50, h=84, l=0.0, o=0.25, eyes='open', view='side', tilt=-0.22, sink=6, splat=False, wob=0.0):
+def draw(fm, w=50, h=84, l=0.0, o=0.25, eyes='open', view='side', tilt=-0.22, sink=6, splat=False, wob=0.0, air=None, pre=None):
+    """air: a function (w, h, l) -> the outline of the body off the ground, closed below (art232_king.py); it has no fists and no foot line.
+    pre: a function (C) -> more of the body: arms of gel, drops, the splash it lands in."""
     C = Canvas(S); GEL = fm['gel']; nG = len(GEL)
     side = view == 'side'
-    pts = body_pts(w, h, l, view)
+    pts = air(w, h, l) if air else body_pts(w, h, l, view)
     body = C.blob(pts, 3) & (C.yy < G)
+    if pre: body |= pre(C) & (C.yy < G)
     # lumps: the fists of gel pressed out in front and behind, a hump on its back, ripples down its side
-    if side:
+    if air: pass
+    elif side:
         body |= C.ell(CX + w * 0.86, G - 5, 13, 7.5) & (C.yy < G)
         body |= C.ell(CX - w * 0.88, G - 4, 10, 6) & (C.yy < G)
-        body |= C.ell(CX - w * 0.42 + l * 0.6, G - h * 0.80, w * 0.34, h * 0.16, -0.5)
+        body |= C.ell(CX - w * 0.42 + l * 0.6, G - h * 0.80, w * 0.34, h * 0.16, -0.5 if h > w * 0.7 else -0.1)
     else:
         for sx in (-1, 1): body |= C.ell(CX + sx * w * 0.80, G - 5, 13, 7.5) & (C.yy < G)
     if splat:
@@ -119,7 +123,7 @@ def draw(fm, w=50, h=84, l=0.0, o=0.25, eyes='open', view='side', tilt=-0.22, si
     # light coming through the gel low down at its front edge, the dark line where it meets the ground
     thru = body & (ed > 1.5) & (ed < 5.5) & (C.yy > G - h * 0.45) & (C.xx > CX - (0 if side else w))
     C.step(thru & ~core & ~maw, 2, GEL, hi=6)
-    C.set(body & (C.yy > G - 2), 1, GEL)
+    if not air: C.set(body & (C.yy > G - 2), 1, GEL)
     # the wet shine on its top: a broad band along the lit edge, a bright bean on the shoulder, sparks
     lit_edge = body & (ed < 4) & (C.body > 0.62)
     C.step(lit_edge, 1, GEL, hi=5)
@@ -247,7 +251,7 @@ def draw(fm, w=50, h=84, l=0.0, o=0.25, eyes='open', view='side', tilt=-0.22, si
         C.paint(gem, fm['gem'], steps=[1, 2], mix=0.0, edge=True, line=0); C.set(C.ell(gp[0] - 0.7, gp[1] - 0.7, 0.7, 0.7) & gem, 3)
     over = band & C.poly([P(-cw - 2, 2), P(cw + 2, 2), P(cw + 2, -2.6), P(-cw - 2, -2.6)]) & body
     C.flat(over, GEL, 5); C.flat(over & ~shift(over, 1, 0), GEL, 6)
-    for dx, ln in ((-0.6, 4), (0.15, 6), (0.7, 3)):                 # gel running down over the band
+    for dx, ln in ((-0.6, 4), (0.15, 6), (0.7, 3)) if sink > 0 else ():                 # gel running down over the band
         p0 = P(cw * dx, 1); drip = C.cap(p0, (p0[0], p0[1] - ln), 1.0) & band
         C.flat(drip, GEL, 5)
     C.set(body & C.poly([P(-cw - 3, 1), P(cw + 3, 1), P(cw + 3, 4), P(-cw - 3, 4)]) & ~band, 2, GEL)      # its shadow on the gel

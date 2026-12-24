@@ -74,7 +74,7 @@ class CinderTyrant extends BossFight:
 	func wing() -> void: start("wing"); wind(0.8); at(0.8, func(): c.state = c.S_ATTACK; c.strike_t = 2.4; drag(-74.0, 2.4)); for i in 5: at(1.0 + i * 0.4, func(): spread(3 + i % 2, 0.7, 150.0, 0.7, "flame")); end(3.6, 1.8)
 	func sky() -> void:                                              # it goes up, and the mountain falls; then it lands on you
 		start("sky"); wind(0.8, 0.01); cry(1.0); at(0.7, func(): hop(c.position, 0.5, 220.0, func(): hide(true))); for i in 16: at(1.3 + i * 0.2, func(): mark(yp(0.4) if i % 4 == 0 else rim(randf() * TAU, sqrt(randf()) * 0.92), 23.0, 0.95, 1.0, {"el": "fire"}))
-		at(4.6, func(): mark(yp(), 56.0, 1.6, 1.9, {"follow": 0.45, "pace": 98.0, "el": "fire", "push": 320.0, "cb": func(e): hide(false); c.position = e.pos; w.shake = 8.0; surge(e.pos, 120.0, 260.0, 0.9, "fire", [[randf() * TAU, 0.6]])})); end(6.8, 2.6)
+		at(4.6, func(): soar(56.0, 1.6, 1.9, {"follow": 0.45, "pace": 98.0, "el": "fire", "push": 320.0}, func(p): w.shake = 8.0; Sfx.play("boom", 0.8); surge(p, 120.0, 260.0, 0.9, "fire", [[randf() * TAU, 0.6]]))); end(6.8, 2.6)
 	func ended() -> void: hide(false)
 
 # ================================================================== the crystal highlands

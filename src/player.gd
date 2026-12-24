@@ -142,10 +142,10 @@ const GLOVE_RAMP := ["", "wood_dark", "iron", "steel", "mithril", "leaf_dark", "
 const INK := Color("1f1a28")     # the line round an arm, as round the figure (the palette's ink)
 
 var kn := Knacks.new(self)        # 1.9.0: the powers of what you wear
-var kn_b: Node2D; var kn_f: Node2D
+var kn_b: Node2D; var kn_f: Node2D; var wind_: RunWind
 func _ready() -> void:
 	kn_b = Node2D.new(); kn_b.z_index = -1; kn_b.draw.connect(func(): Knacks.paint(kn_b, kn.look(), anim_t, false)); add_child(kn_b)
-	kn_f = Node2D.new(); kn_f.z_index = 2; kn_f.draw.connect(func(): Knacks.paint(kn_f, kn.look(), anim_t, true)); add_child(kn_f)
+	kn_f = Node2D.new(); kn_f.z_index = 2; kn_f.draw.connect(func(): Knacks.paint(kn_f, kn.look(), anim_t, true)); add_child(kn_f); wind_ = RunWind.new(); add_child(wind_)
 	add_child(Looks.shadow(16, 5))      # 0.92.0: a drawn contact shadow, not a scaled blob
 	var net_o := NetOver.new(); net_o.who = self; net_o.z_index = 4; net_o.visible = false; add_child(net_o)      # 0.57.0: the net, when one has caught them
 	if look.is_empty(): look = Looks.fix(G.state.player.get("look", {}))
@@ -313,7 +313,7 @@ func _run_tick(dt: float, inp: Vector2, locked: bool) -> void:
 	else: run_k = move_toward(run_k, 1.0 if running else 0.0, dt * (3.4 if running else 7.0))
 	if run_k > 0.4 and vel.length() > 30.0 and state == MOVE:
 		run_t -= dt
-		if run_t <= 0.0: run_t = 0.17; Sfx.play("step", 0.42, 0.15); world.fx("dust", 2, position + Vector2(-signf(vel.x) * 5.0, 1), 0, Color.WHITE, 8.0, 0.9)
+		if run_t <= 0.0: run_t = 0.17; Sfx.play("step", 0.42, 0.15)      # (the dust at the heels: RunWind)
 
 func _run_draw(row: int) -> void:
 	## Into the wind: the whole figure leans the way it is going, and bounds with each stride.
@@ -985,7 +985,7 @@ func _try_dash(inp: Vector2) -> void:
 	dash_charges -= 1
 	dash_dir = inp.normalized() if inp.length() > 0.2 else aim
 	dash_from = position; state = DASH; dash_t = DASH_TIME; iframes = max(iframes, IFRAME); ghost_t = 0.0; knock = Vector2.ZERO; kn.dash()
-	Sfx.play("dash", 0.6); world.fx("dust", 4, position + Vector2(0, -3), 0, Color.WHITE, 18.0); arms.call_home(); face = Vector2.ZERO; arms.chain.clear()
+	Sfx.play("dash", 0.6); arms.call_home(); face = Vector2.ZERO; arms.chain.clear()
 	if kn.has("Kickback") > 0 and G.state.player.weapon == "cannon": reload = 0.0; ammo = arms.full_ammo()
 
 func _ghost() -> void:
@@ -1172,6 +1172,7 @@ func _animate(dt: float, inp: Vector2) -> void:
 	var row := 0 if state == DASH else _row_of(aim)
 	body.frame = body.frame % 17 + 17 * row
 	body.flip_h = aim.x < 0.0 and row == 0                             # only the side view is turned: facing us or away the figure is not the same on both sides (scarf, deck box)
+	var lk := kn.look(); wind_.tick(dt, position, vel, bool(lk[7]), bool(lk[4]), world, state == DASH, dash_dir)
 	kn_b.queue_redraw(); kn_f.queue_redraw(); rig.modulate.a = 1.0 - 0.6 * kn.fade
 	body.modulate = Color(1, 1, 1, 0.55 + 0.45 * abs(sin(anim_t * 30.0))) if (iframes > 0.0 and state != DASH) else (Color(1.0, 0.8, 0.6) if fury > 0.0 else (Color(1.0, 0.7, 0.55) if burn_t > 0.0 else (Color(0.7, 0.85, 1.0) if chill_t > 0.0 else Color.WHITE)))
 	var ang := aim.angle(); landed = max(0.0, landed - dt * 7.0); smear_t += dt

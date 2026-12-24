@@ -159,7 +159,54 @@ func _ready() -> void:
 	face = 1.0 if randf() < 0.5 else -1.0; t = randf_range(0.5, 2.5); _frame(0)
 	if not is_foe: G.mark_seen(inst.sp, inst.v)
 
-func _frame(f: int) -> void: spr.region_rect = Rect2(f * cell, int(inst.get("look", inst.v)) * cell, cell, cell)      # an island's boss is always drawn in its own colours, whatever its strength
+# ---- 1.13.2: acting out a leap, a fall and a landing ----
+## Creatures with a sheet of their own for it (assets/creatures/<id>_act.png, ACT_CELL a frame, a row a form: art232_king.py) are drawn from that while
+## they act. Everyone else still goes up, comes down and sinks out of sight. Each game plays it on its own clock: only the name of it is sent.
+const ACT_CELL := 208
+const ACTS := {"crouch": [[0, 0.09], [1, 99.0]], "loom": [[10, 0.12], [8, 0.6], [2, 99.0]], "spring": [[2, 0.09], [3, 99.0]], "drop": [[5, 99.0]], "bound": [[6, 0.08], [7, 0.05], [9, 0.07], [1, 0.12]],
+	"splat": [[6, 0.12], [7, 0.09], [8, 0.10], [9, 0.10], [10, 0.10]], "rise": [[6, 0.10], [7, 0.12], [1, 0.12], [9, 0.10], [8, 0.12], [10, 0.12]]}
+const LIFTS := ["spring", "drop", "hop"]          # off the ground
+const SEEN := ["spring", "drop", "under", "out"]  # out of reach, but still to be seen
+var act := ""; var act_t := 0.0; var act_d := 0.0; var act_h := 0.0
+var act_tex: Texture2D = null; var own_tex: Texture2D = null; var shade_k := 1.0
+func perform(nm: String, secs := 0.0, high := 0.0) -> void:
+	if act in LIFTS and not (nm in LIFTS): spr.position.y = 0.0
+	act = nm; act_t = 0.0; act_d = secs; act_h = high
+	if nm != "" and own_tex == null:
+		own_tex = spr.texture; var file := "res://assets/creatures/%s_act.png" % String(inst.sp)
+		if ResourceLoader.exists(file) and is_equal_approx(base_scale, 1.0) and not inst.has("art"): act_tex = load(file)
+func act_lift() -> float:
+	## How high it is off the ground just now, for what it is acting out: quick away, and faster and faster down.
+	var k := clampf(act_t / maxf(0.01, act_d), 0.0, 1.0)
+	if act_tex != null and act != "drop": var held := minf(0.09 / maxf(0.01, act_d), 0.4); k = maxf(0.0, (k - held) / (1.0 - held))      # it pulls itself up off the ground before it leaves it
+	return -act_h * (sin(k * PI * 0.5) if act == "spring" else ((1.0 - pow(k, 1.8)) if act == "drop" else sin(k * PI)))
+func seen() -> bool: return away_t <= 0.0 or act in SEEN
+func _act_frame() -> int:
+	if act == "hop": var k := act_t / maxf(0.01, act_d); return 2 if act_t < minf(0.09, act_d * 0.4) else (3 if k < 0.42 else (4 if k < 0.62 else 5))
+	var at := 0.0
+	for s in ACTS.get(act, []):
+		at += float(s[1])
+		if act_t < at: return int(s[0])
+	return -1
+func _act_look(dt: float) -> void:
+	## After the frame it would be in otherwise: the one it is acting, how high it is, how much of it is above the ground, and how big its shadow is.
+	if own_tex == null: return
+	act_t += dt; var f := _act_frame()
+	if act != "" and f < 0 and ACTS.has(act): perform("")
+	if f >= 0 and act_tex != null:
+		spr.texture = act_tex; spr.region_rect = Rect2(f * ACT_CELL, int(inst.get("look", inst.v)) * ACT_CELL, ACT_CELL, ACT_CELL); spr.offset.y = -ACT_CELL / 2.0 + 3.0; spr.flip_h = face < 0.0
+	if act in LIFTS: spr.position.y = roundf(act_lift())
+	elif act in ["under", "out"]:                                        # into the ground, or up out of it: what is below the line of the ground is not drawn
+		var k := clampf(act_t / maxf(0.01, act_d), 0.0, 1.0); var n := 2.0 * roundf(drawn_h * (k if act == "under" else 1.0 - k) * 0.5)
+		spr.region_rect.size.y -= n; spr.offset.y += n * 0.5
+		if act == "out" and k >= 1.0: perform("")
+	var want := 0.7 if act == "aloft" else (clampf(1.0 + spr.position.y / 400.0, 0.7, 1.0) if act in LIFTS else (1.3 if f == 6 or f == 7 else 1.0))
+	if absf(want - shade_k) > 0.06 or (want == 1.0 and shade_k != 1.0): shade_k = want; var q := foot_shadow(radius * want); shadow.texture = q.texture; shadow.offset = q.offset; q.free()
+	shadow.visible = seen() and act != "under" or act == "aloft"           # gone up out of sight: only its shadow is left, hunting over the ground
+
+func _frame(f: int) -> void:
+	if own_tex != null and spr.texture != own_tex: spr.texture = own_tex
+	spr.region_rect = Rect2(f * cell, int(inst.get("look", inst.v)) * cell, cell, cell)      # an island's boss is always drawn in its own colours, whatever its strength
 
 const SIZED := {"giant": 1.3, "runt": 0.78, "alpha": 1.755}
 ## 0.92.0 (cr1): creatures whose drawing burns or glows: [Lighting kind, how far up its drawn height the light sits, reach, colour ("" = the kind's)].
@@ -241,11 +288,12 @@ func _ground_goes(e: Dictionary) -> void:
 	## 1.7.0: the ground going off, as its element does it: fire erupts, ice drives up crystals, brambles whip out, lightning comes down (FxSheet.blast).
 	## A band (r0 to r) goes off along its middle, so what is safe looks safe.
 	var r := float(e.r); var r0 := float(e.get("r0", 0.0))
-	if r0 <= 0.0: FxSheet.blast(world, e.pos, r, String(sp.element)); return
+	var el: String = fight.strikes_as if fight != null and fight.strikes_as != "" else String(sp.element)
+	if r0 <= 0.0: FxSheet.blast(world, e.pos, r, el); return
 	var mid := (r + r0) * 0.5; var n := clampi(int(TAU * mid / 40.0), 6, 16); var here: Vector2 = world.player.position if world.player != null else e.pos
 	for i in n:
 		var at: Vector2 = e.pos + Vector2.RIGHT.rotated(i * TAU / n) * mid
-		if at.distance_to(here) < 360.0: FxSheet.blast(world, at, minf(24.0, (r - r0) * 0.5), String(sp.element))
+		if at.distance_to(here) < 360.0: FxSheet.blast(world, at, minf(24.0, (r - r0) * 0.5), el)
 
 func blow_kind() -> String:
 	## How this one strikes with its body: jaws, claws, a sting, a blade, a fist.
@@ -322,7 +370,7 @@ func _kit_tick(dt: float, pl) -> bool:
 		if DB.BOSS_SPEED.has(inst.sp): spd *= float(DB.BOSS_SPEED[inst.sp])
 		if kit.get("rooted", false): spd = 0.0
 		FxSheet.blast(world, position, 58.0, String(sp.element)); FxSheet.both(world, "wave_96", position, FxDraw.ground_ramp(world, position), {"wait": 0.12})      # and it arrives in rings of its own color
-	_show_self(away_t <= 0.0)
+	_show_self(seen())
 	match String(kit.mech):
 		"away":
 			if away_t > 0.0:
@@ -1123,8 +1171,8 @@ func net_pack() -> Array:
 		_more(), habit.net_pack() if habit != null else []]
 func _more() -> Array:
 	## 1.9.0: what is seldom so: [lookout, horned, hidden, its horn, hastened, striking, how high it is off the ground, who shields it, blinded, marked, how much more, frozen].
-	var out := [lookout, horned, lurk, snappedf(horn_t, 0.01), snappedf(hasten_t, 0.1), snappedf(strike_t, 0.01), roundf(spr.position.y) if state == S_ATTACK else 0.0, linked.net_id if linked != null and is_instance_valid(linked) else "", snappedf(blind, 0.1), snappedf(mark_t, 0.1), mark_more, snappedf(chill, 0.1)]
-	return [] if out == [false, false, false, 0.0, 0.0, 0.0, 0.0, "", 0.0, 0.0, 0.0, 0.0] else out
+	var out := [lookout, horned, lurk, snappedf(horn_t, 0.01), snappedf(hasten_t, 0.1), snappedf(strike_t, 0.01), roundf(spr.position.y) if state == S_ATTACK else 0.0, linked.net_id if linked != null and is_instance_valid(linked) else "", snappedf(blind, 0.1), snappedf(mark_t, 0.1), mark_more, snappedf(chill, 0.1), act, act_d, act_h]
+	return [] if out == [false, false, false, 0.0, 0.0, 0.0, 0.0, "", 0.0, 0.0, 0.0, 0.0, "", 0.0, 0.0] or (act == "" and out.slice(0, 12) == [false, false, false, 0.0, 0.0, 0.0, 0.0, "", 0.0, 0.0, 0.0, 0.0]) else out
 
 func net_take(e: Array) -> void:
 	var was_pos := net_pos; var now := Time.get_ticks_msec() / 1000.0; var gap := now - net_at; net_at = now; net_vel = ((e[2] as Vector2) - was_pos) / clampf(gap, 0.06, 0.3) if gap < 0.6 and was_pos.distance_to(e[2]) < 60.0 else Vector2.ZERO
@@ -1135,12 +1183,14 @@ func net_take(e: Array) -> void:
 	if e.size() > 23: net_rolls = e[23]
 	var m: Array = e[24] if e.size() > 24 else []
 	if m.is_empty(): m = [false, false, false, 0.0, 0.0, 0.0, 0.0, "", 0.0, 0.0, 0.0, 0.0]
+	var doing := String(m[12]) if m.size() > 14 else ""                 # 1.13.2: what it is acting out
+	if doing != act and (doing in ACTS or doing in ["", "hop", "aloft", "under", "out"]): perform(doing, clampf(float(m[13]) if doing != "" else 0.0, 0.0, 9.0), clampf(float(m[14]) if doing != "" else 0.0, 0.0, 400.0))
 	lookout = m[0]; horned = m[1]; horn_t = float(m[3]); hasten_t = float(m[4]); strike_t = maxf(strike_t - 0.1, float(m[5])); net_lift = float(m[6]); linked = Net.cre.get(String(m[7])) if String(m[7]) != "" else null; blind = float(m[8]); mark_t = float(m[9]); mark_more = float(m[10]); chill = float(m[11])
 	if lurk != bool(m[2]): lurk = bool(m[2]); visible = not lurk
 	if e.size() > 25 and not (e[25] as Array).is_empty():
 		if habit == null: habit = FoeHabit.shown_for(self)
 		habit.net_take(e[25])
-	_show_self(away_t <= 0.0 and not (habit != null and habit.pile()))
+	_show_self(seen() and not (habit != null and habit.pile()))
 	if state != S_DEAD: state = e[5]
 
 func _puppet(dt: float) -> void:
@@ -1160,7 +1210,8 @@ func _puppet(dt: float) -> void:
 	if state == S_WINDUP: wind = minf(wind_total, wind + dt); if tele.has("t"): tele.t = wind / maxf(0.01, wind_total)
 	hasten_t = maxf(0.0, hasten_t - dt); horn_t = maxf(0.0, horn_t - dt)
 	if habit != null: habit.shown(dt)
-	_look(dt, position.distance_to(before) > 8.0 * dt); spr.position.y = net_lift if net_lift != 0.0 else (0.0 if lift_was != 0.0 else spr.position.y); lift_was = net_lift; queue_redraw()
+	_look(dt, position.distance_to(before) > 8.0 * dt); if not (act in LIFTS): spr.position.y = net_lift if net_lift != 0.0 else (0.0 if lift_was != 0.0 else spr.position.y)
+	lift_was = net_lift; queue_redraw()
 	if is_boss: _arena()
 var struck_at := -99999           # when this game's hero last struck it
 var net_at := 0.0; var net_vel := Vector2.ZERO; var net_lift := 0.0; var lift_was := 0.0
@@ -1215,6 +1266,7 @@ func _look(dt: float, moving: bool) -> void:
 		else: _frame(int(anim * 1.6) % 2)
 	spr.scale = Vector2(base_scale, base_scale); spr.rotation = 0.0
 	spr.offset = Vector2(jolt, foot_y + (roundf(sin(anim * 3.0) * 2.0) if fly else 0.0))      # a flyer bobs a whole pixel at a time
+	_act_look(dt)
 	# 0.55.0: a plain blow is acted out by the body: it draws back as it winds up, throws itself forward as it strikes (or kicks back as it shoots)
 	if not is_boss and atk_kind in ["bite", "sting", "spit", "slam", "burst", "volley"] and state != S_STUN:
 		var lean := Vector2.ZERO

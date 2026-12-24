@@ -50,7 +50,7 @@ func _ready() -> void:
 	tag.add_theme_color_override("font_color", Color("d8f0ff")); tag.add_theme_color_override("font_outline_color", Color("1a1220")); tag.add_theme_constant_override("outline_size", 3)
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tag.size = Vector2(80, 12); tag.position = Vector2(-40, -44); tag.z_index = 60; add_child(tag)
 	kn_b = Node2D.new(); kn_b.z_index = -1; kn_b.draw.connect(func(): Knacks.paint(kn_b, kn_look, kn_t, false)); add_child(kn_b)
-	kn_f = Node2D.new(); kn_f.z_index = 2; kn_f.draw.connect(func(): Knacks.paint(kn_f, kn_look, kn_t, true)); add_child(kn_f)
+	kn_f = Node2D.new(); kn_f.z_index = 2; kn_f.draw.connect(func(): Knacks.paint(kn_f, kn_look, kn_t, true)); add_child(kn_f); wind_ = RunWind.new(); add_child(wind_)
 	goal = position
 
 func take(av: Dictionary) -> void:
@@ -86,7 +86,7 @@ func take(av: Dictionary) -> void:
 	queue_redraw()
 var glow: ChargeGlow = null; var charge_av: Array = []      # 1.13.0: the attack a friend is charging
 var motes: Array = []              # 1.12.0: the motes going round a friend with a wand
-var kn_look: Array = []; var kn_t := 0.0; var kn_b: Node2D; var kn_f: Node2D      # what the powers of their gear look like (Knacks.paint)
+var kn_look: Array = []; var kn_t := 0.0; var kn_b: Node2D; var kn_f: Node2D; var wind_: RunWind      # what the powers of their gear look like (Knacks.paint)
 var last_av := Vector2.INF
 var max_hp := 1.0
 
@@ -125,8 +125,9 @@ func _process(dt: float) -> void:
 	position = goal if position.distance_to(goal) > 120.0 else position.lerp(goal, 1.0 - exp(-dt * 20.0))
 	hand.position = hand.position.lerp(hand_to, 1.0 - exp(-dt * 40.0)); hand2.position = hand2.position.lerp(hand2_to, 1.0 - exp(-dt * 40.0))
 	ward_flash = maxf(0.0, ward_flash - dt); thorn_flash = maxf(0.0, thorn_flash - dt); _swing(dt); _charging(dt)
-	velocity = (position - before) / maxf(dt, 0.001); vel = velocity; hit_cd = maxf(0.0, hit_cd - dt)
+	velocity = (position - before) / maxf(dt, 0.001); vel = velocity; wind_.tick(dt, position, velocity if velocity.length() < 900.0 else Vector2.ZERO, _yes(7), _yes(4), world, state == DASH, velocity.normalized()); hit_cd = maxf(0.0, hit_cd - dt)
 
+func _yes(i: int) -> bool: return kn_look.size() > i and typeof(kn_look[i]) == TYPE_BOOL and kn_look[i] and not dead
 func take_hit(dmg: float, from: Vector2, _source = null, status: Dictionary = {}) -> bool:
 	## A creature this game runs has struck this tamer: their own game is told, and decides whether they guarded or dodged.
 	if dead or hit_cd > 0.0: return false

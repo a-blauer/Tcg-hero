@@ -844,6 +844,62 @@ func _ready() -> void:
 				if shots and bot.t >= next_shot and n < 60: p._animate(0.03, bot.walk); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/%s_%02d.png" % [F, id, n]); n += 1; next_shot += 0.9
 			print("BOSS ", id, "  ", String(pg.name), " level ", G.level_of(z), " hp ", int(bo.max_hp) if is_instance_valid(bo) else 0, ": ", bot.words()); p.set_physics_process(true)
 		get_tree().quit(); return
+	if only_has("run232"):                                              # 1.13.2: running, plain and at full speed, each way and round a corner: --who=plain,full [--zone=meadow] [--cave]
+		var F := OS.get_environment("PEEK_DIR"); var z := "meadow"; var who := ["plain", "full"]; hud.visible = false; w.spawn_t = 99999.0; w.cam.position_smoothing_enabled = false
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--zone="): z = a.split("=")[1]
+			if a.begins_with("--who="): who = Array(a.split("=")[1].split(","))
+		w.leave(); w.arrive(z); G.state.time = DB.DAY_LEN * 0.45; var spot := Vector2.INF
+		for q in w.pois: if String(q.get("biome", "")) == z and String(q.kind) == "arena": spot = Vector2(int(q.tx) * 16 + 8, int(q.ty) * 16 + 8)
+		if spot == Vector2.INF: spot = (Vector2(w.centers[z]) + Vector2(0.5, 6.0)) * 16.0
+		if OS.get_cmdline_user_args().has("--cave"): w.enter(w.mouth_of(z)); await wait(0.5); spot = (Vector2(w.zone.lair) + Vector2(0.5, 0.5)) * 16.0
+		G.state.player["soles"] = 4; p.iframes = 99999.0
+		for k in who:
+			for way in [["r", ["move_right"]], ["d", ["move_down"]], ["u", ["move_up"]], ["c", ["move_right", "move_down", "move_left"]]]:
+				for cc in w.creatures: if is_instance_valid(cc): cc.queue_free()
+				w.creatures.clear(); G.knacks = {"Gathering Speed": 2} if k == "full" else {}; p.kn.run_t = 0.0; p.position = spot + {"r": Vector2(-120, 0), "d": Vector2(0, -80), "u": Vector2(0, 90), "c": Vector2(-90, -40)}[way[0]]; w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(0.5); p.run_wait = 0.0; p.iframes = 99999.0
+				var sheet := Image.create(8 * 240, 200, false, Image.FORMAT_RGBA8); var on := ""; Input.action_press("dash")
+				for i in 8:
+					var act := String(way[1][mini(way[1].size() - 1, i / 3)])
+					if act != on:
+						if on != "": Input.action_release(on)
+						Input.action_press(act); on = act
+					if k == "full" and i == 0: p.kn.run_t = 2.0
+					for j in 6: await get_tree().physics_frame
+					await RenderingServer.frame_post_draw; var im: Image = get_viewport().get_texture().get_image(); var zz := im.get_width() / 640.0; var at: Vector2 = (Vector2(320, 180) + (p.position - w.cam.get_screen_center_position())) * zz
+					sheet.blit_rect(im, Rect2i(Vector2i(at - Vector2(120, 124)), Vector2i(240, 200)), Vector2i(i * 240, 0))
+				Input.action_release(on); Input.action_release("dash"); sheet.save_png("%s/run_%s_%s.png" % [F, k, way[0]]); await wait(0.4)
+		get_tree().quit(); return
+	if only_has("sleep232"):                                            # 1.13.2: the night, from going to bed to morning (--looks=n for a few heroes)
+		var F := OS.get_environment("PEEK_DIR"); w.position.y += 0.0
+		for n in 3:
+			if n > 0: G.state.player["look"] = Looks.random()
+			var sl := Sleep.new(); sl.hud = hud; sl.t = 0.75; hud.root.add_child(sl); await wait(0.5); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/sleep_%d_night.png" % [F, n])
+			if n == 0: await wait(3.3); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/sleep_%d_day.png" % [F, n])
+			sl.queue_free(); get_tree().paused = false; w.sleeping = false; await wait(0.2)
+		get_tree().quit(); return
+	if only_has("move232"):                                             # 1.13.2: one move of a boss, frame by frame: --boss=meadow_3 --move=sky --phase=3 [--arg=3] [--from=0.4] [--every=0.05] [--n=60] [--stand=70,30]
+		var o := {"boss": "meadow_3", "move": "sky", "phase": "3", "arg": "", "from": "0", "every": "0.05", "n": "60", "stand": "70,30"}; var F := OS.get_environment("PEEK_DIR")
+		for a in OS.get_cmdline_user_args(): if a.begins_with("--") and a.contains("="): o[a.split("=")[0].substr(2)] = a.split("=")[1]
+		var id := String(o.boss); var pg := BossBook.page(id); var z := String(pg.zone); w.spawn_t = 99999.0; w.cam.position_smoothing_enabled = false; G.state.poi.clear(); w.leave(); w.arrive(z); w.spawn_t = 99999.0; G.state.time = DB.DAY_LEN * 0.45
+		var spot := (Vector2(w.centers[z]) + Vector2(0.5, 6.0)) * 16.0
+		for q in w.pois: if String(q.get("biome", "")) == z and ((int(pg.rank) == 3 and String(q.kind) == "arena") or (int(pg.rank) == 2 and String(q.kind) == "rare" and String(q.get("lair", "")) == String(pg.at))): spot = Vector2(int(q.tx) * 16 + 8, int(q.ty) * 16 + 8)
+		G.recalc(); p.hp = G.max_hp(); var off := Vector2(float(String(o.stand).split(",")[0]), float(String(o.stand).split(",")[1])); p.position = w._free_near(spot + off); w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); hud.visible = false; await wait(0.6)
+		for cc in w.creatures: if is_instance_valid(cc): cc.queue_free()
+		w.creatures.clear(); w.boss = null
+		var bo = w.spawn_boss(String(DB.ISLE_BOSS[z]) if int(pg.rank) == 3 else String(pg.get("sp", G.zone_foe(z, "f2"))), G.level_of(z) + 1, spot, BossBook.tag_of(id)); p.iframes = 99999.0; bo.aggro = true
+		var g0 := 0
+		while not (bo.fight != null and bo.fight.on and bo.fight.intro <= 0.0) and g0 < 1500: await get_tree().physics_frame; g0 += 1; p.iframes = 99999.0; bo.aggro = true
+		var fi: BossFight = bo.fight; fi.drop_move(); fi.phase = int(o.phase); bo.phase = fi.phase; fi.tempo = 1.0 + 0.12 * (fi.phase - 1); fi.cuts = fi.cuts.slice(0, 0); bo.position = spot; bo.state = bo.S_CHASE; fi.rest_t = 99.0; w.look_at_boss(bo, 0.0); await wait(0.3)
+		var c0 := fi.clock; if String(o.arg) == "": fi.call(String(o.move))
+		else: fi.call(String(o.move), int(o.arg))
+		var k := 0; var next := float(o.from); var top := 0.0
+		while k < int(o.n) and top < 30.0:
+			await get_tree().physics_frame; p.iframes = 99999.0; p.dead = false; p.hp = G.max_hp(); top += get_physics_process_delta_time(); if fi.busy == false: fi.rest_t = 99.0
+			if fi.clock - c0 < next: continue
+			next += float(o.every); await RenderingServer.frame_post_draw; var im := get_viewport().get_texture().get_image(); im.resize(640, 360, Image.INTERPOLATE_NEAREST); im.save_png("%s/m_%03d.png" % [F, k]); k += 1
+			print("BOSS move %03d t %.2f %s lift %d away %.1f state %d at %s" % [k - 1, fi.clock - c0, fi.last, bo.spr.position.y, bo.away_t, bo.state, (bo.position - spot).round()])
+		get_tree().quit(); return
 	if only_has("levels171"):                                          # 1.7.0: the levels of whatever really turns up in each zone, walking about in it
 		p.iframes = 99999.0
 		for z in w.order:

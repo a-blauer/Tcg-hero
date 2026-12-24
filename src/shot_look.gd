@@ -20,6 +20,7 @@ const LOOKS := {
 	"leaf": {"shape": "leaf", "pal": ["leaf_autumn:4", "leaf_autumn:3", "leaf_autumn:1", "bark:2"], "alts": [["leaf_red:3", "leaf_red:2", "leaf_red:0", "bark:2"], ["leaf_gold:3", "leaf_gold:2", "leaf_gold:0", "bark:2"]], "line": "wood_dark:0", "mode": "spin", "spin": 9.0, "trail": "", "hit": "flutter", "box": 16},
 	"petal": {"shape": "petal", "pal": ["leaf_blossom:5", "leaf_blossom:3", "petal_white:4"], "line": "leaf_blossom:0", "mode": "spin", "spin": 11.0, "trail": "petals", "hit": "flutter", "box": 12},
 	"venom": {"shape": "glob", "pal": ["leaf:5", "leaf:3", "magic_green:4"], "line": "leaf_dark:0", "mode": "dir", "frames": 4, "fps": 12.0, "trail": "drip", "hit": "splash", "box": 20},
+	"goo": {"shape": "glob", "pal": ["leaf:3", "leaf:1", "magic_green:4"], "line": "leaf_dark:0", "mode": "dir", "frames": 4, "fps": 10.0, "trail": "drip", "hit": "splash", "box": 20},      # 1.13.2: the Slime King's own
 	"slime": {"shape": "glob", "pal": ["crystal_blue:2", "magic_blue:1", "foam:1"], "line": "water:0", "mode": "dir", "frames": 4, "fps": 10.0, "trail": "drip", "hit": "splash", "box": 20},
 	"magma": {"shape": "glob", "pal": ["lava:3", "fire:1", "fire:4", "ember:0"], "line": "ember:0", "mode": "dir", "frames": 4, "fps": 12.0, "trail": "ember", "hit": "flare", "box": 20},
 	"ink": {"shape": "glob", "pal": ["cloth_navy:1", "shadow:0", "ground_crystal:6"], "line": "coal:0", "mode": "dir", "frames": 4, "fps": 12.0, "trail": "drip", "hit": "splash", "box": 20},
@@ -71,7 +72,7 @@ const SPECIES := {
 	"foe_cutter": "crystal", "foe_baron": "crystal", "foe_crowcaller": "crow", "foe_goblin_shaman": "wisp", "foe_ossuary": "bone", "foe_hornet": "barb",
 	"foe_dunestalker": "venom", "foe_chillwraith": "snowflake", "foe_prismeye": "beam", "foe_moldcrawler": "moldspores", "foe_gravewisp": "wisp",
 	# bosses
-	"boss_king_slime": "slime", "boss_hollow_stag": "spirit", "boss_autumn": "leaf", "boss_coast": "bubble", "boss_swamp": "jet", "boss_fungal": "spores",
+	"boss_king_slime": "goo", "boss_hollow_stag": "spirit", "boss_autumn": "leaf", "boss_coast": "bubble", "boss_swamp": "jet", "boss_fungal": "spores",
 	"boss_steppe": "spark", "boss_desert": "rock", "boss_barrens": "bone", "boss_volcanic": "fireball", "boss_crystal": "crystal", "boss_tundra": "ice",
 	"boss_broodmother": "web", "boss_iron_warden": "iron", "boss_wyrm": "fireball", "boss_lich_owl": "ice", "boss_final": "wisp",
 }

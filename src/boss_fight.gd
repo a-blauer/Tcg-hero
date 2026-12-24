@@ -35,6 +35,7 @@ var tempo := 1.0                 # how fast it goes about things: a roused boss 
 var turn_rate := 0.0             # while it winds up: how fast it can still turn to face you (0: it turns freely)
 var still := false               # it does not walk about between moves
 var stand := 46.0                # how near it likes to be between moves
+var strikes_as := ""            # 1.13.2: what its blows on the ground look like, when that is not its element ("slime")
 var ground_el := ""              # the element of its arena's ring
 
 static func make(who, world, page: Dictionary, at: Vector2) -> BossFight:
@@ -56,7 +57,10 @@ func end(t: float, open := 0.0) -> void:
 		if open > 0.0: opening(open)
 		elif c.state != c.S_STUN: c.state = c.S_CHASE)
 func start(nm: String) -> void: last = nm; busy = true; step_n += 1; turn_rate = 0.0; c.atk_kind = "script"
-func drop_move() -> void: queue.clear(); mover = {}; busy = false; c.spr.position.y = 0.0; c.tele = {}
+func drop_move() -> void:
+	if String(mover.get("kind", "")) in ["soar", "dive"]: hide(false)
+	if c.act != "": c.perform("")
+	queue.clear(); mover = {}; busy = false; c.spr.position.y = 0.0; c.tele = {}
 func opening(t: float) -> void:
 	## It is spent: it stands where it is, and takes more from every blow.
 	c.state = c.S_RECOVER; c.t = t; c.open_t = t; rest_t = t
@@ -122,7 +126,7 @@ func _reset() -> void:
 	guests.clear()
 func finish() -> void:
 	## Beaten.
-	over = true; queue.clear(); _open(); ended()
+	over = true; queue.clear(); _open(); ended(); if c.act != "": c.perform("")
 	for g in guests:
 		if is_instance_valid(g) and g.state != g.S_DEAD: g.kit_owner = c; g._die_now()
 	guests.clear(); w.hitstop(0.18, 6.0, true); FxSheet.blast(w, c.position, 58.0, String(c.sp.element))
@@ -210,14 +214,44 @@ func run(dir: Vector2, far: float, speed: float, mult: float, done := Callable()
 func hop(to: Vector2, secs: float, high: float, done := Callable()) -> void:
 	## It leaps, and comes down where you were shown it would.
 	c.state = c.S_ATTACK; c.face = signf(to.x - c.position.x) if absf(to.x - c.position.x) > 2.0 else c.face
-	mover = {"kind": "hop", "from": c.position, "to": inner(to, 0.9), "t": 0.0, "dur": secs / tempo, "high": high, "done": done}; Sfx.play("dash", 0.4)
+	mover = {"kind": "hop", "from": c.position, "to": inner(to, 0.9), "t": 0.0, "dur": secs / tempo, "high": high, "done": done}; c.perform("hop", secs / tempo, high); Sfx.play("dash", 0.4)
+func soar(r: float, dur: float, mult: float, o := {}, done := Callable()) -> void:
+	## 1.13.2: one great leap: up out of sight, its shadow hunting you over the ground, and down on the mark. It is seen to go and seen to come, and it is
+	## there afterwards: whoever calls this gives it a moment on the ground before the next. (Already up there: it only comes down.)
+	var up: float = 0.0 if c.away_t > 0.0 else 0.36; var far: Vector2 = (c.position - yp()).limit_length(56.0) if up > 0.0 else Vector2(0, 40)
+	var e := mark(yp() + far, r, dur, mult, {"follow": 0.45, "pace": 98.0}.merged(o, true)); e["cb"] = func(q): _down(q, done)
+	mover = {"kind": "soar", "mark": e, "from": c.position, "up": up / tempo, "down": 0.32 / tempo, "high": 330.0}; c.state = c.S_ATTACK; c.away_t = 999.0
+	if up > 0.0: c.face = signf(-far.x) if absf(far.x) > 2.0 else c.face; c.perform("spring", up / tempo, 330.0); Sfx.play("dash", 0.7)
+func burrow(r: float, dur: float, mult: float, dirt: Color, o := {}, done := Callable()) -> void:
+	## The same by way of the ground: it digs itself in, the earth moves toward you, and up it comes.
+	var e := mark(yp(), r, dur, mult, {"follow": 0.45, "pace": 98.0}.merged(o, true)); e["cb"] = func(q): _down(q, done)
+	mover = {"kind": "dive", "mark": e, "from": c.position, "up": 0.3 / tempo, "dirt": dirt, "puff": 0.0}; c.state = c.S_ATTACK; c.away_t = 999.0; c.perform("under", 0.3 / tempo)
+	w.puff(c.position, 16, dirt, 30.0, 0.6); w.fx("dust", 4, c.position, 0, Color.WHITE, 16.0, 1.6); Sfx.play("rustle", 0.9); Sfx.play("thud", 0.6)
+func _down(e: Dictionary, done: Callable) -> void:
+	var dug := String(mover.get("kind", "")) == "dive"; mover = {}; c.position = e.pos; c.perform("out" if dug else "splat", 0.14 if dug else 0.0); hide(false)
+	c.spr.position.y = 0.0; c.state = c.S_RECOVER; c.t = 9.0
+	if dug: w.fx("dust", 4, e.pos, 0, Color.WHITE, 16.0, 1.6)
+	if done.is_valid(): done.call(e.pos)
 func blink(to: Vector2) -> void:
 	w.puff(c.position + Vector2(0, -c.radius), 16, c.ELEM_COL[c.sp.element], 26.0, 0.6); c.position = inner(to, 0.9); w.puff(c.position + Vector2(0, -c.radius), 16, c.ELEM_COL[c.sp.element], 26.0, 0.6); Sfx.play("dash", 0.5); face_you()
-func hide(yes: bool) -> void: c.away_t = 999.0 if yes else 0.0; c._show_self(not yes)      # off the field: nothing reaches it
+func hide(yes: bool) -> void: c.away_t = 999.0 if yes else 0.0; c._show_self(c.seen())      # off the field: nothing reaches it
 func _move(dt: float) -> void:
+	if String(mover.kind) in ["soar", "dive"]:
+		var e: Dictionary = mover.mark; var gone: float = float(e.t) * float(e.dur); var left: float = float(e.dur) - gone
+		if gone < float(mover.up): c.position = (mover.from as Vector2).lerp(e.pos, smoothstep(0.0, 1.0, gone / float(mover.up))) if mover.kind == "soar" else c.position
+		else:
+			c.position = e.pos
+			if mover.kind == "dive":
+				if c.act != "": c.perform(""); c._show_self(false)
+				mover.puff -= dt
+				if float(mover.puff) <= 0.0: mover.puff = 0.12; w.puff(c.position + Vector2(randf_range(-9, 9), randf_range(-5, 5)), 3, mover.dirt, 12.0, 0.4)
+			elif left <= float(mover.down):
+				if c.act != "drop": c.perform("drop", left, float(mover.high)); Sfx.play("swing_heavy", 0.6)
+			elif c.act != "aloft": c.perform("aloft")
+		c._show_self(c.seen()); return
 	if String(mover.kind) == "hop":
 		mover.t += dt / float(mover.dur); var k := clampf(float(mover.t), 0.0, 1.0); c.position = (mover.from as Vector2).lerp(mover.to, k); c.spr.position.y = roundf(-sin(k * PI) * float(mover.high))
-		if k >= 1.0: var f: Callable = mover.done; c.spr.position.y = 0.0; mover = {}; c.state = c.S_RECOVER; c.t = 9.0; w.shake = maxf(w.shake, 3.0); if f.is_valid(): f.call()
+		if k >= 1.0: var f: Callable = mover.done; c.spr.position.y = 0.0; mover = {}; c.state = c.S_RECOVER; c.t = 9.0; w.shake = maxf(w.shake, 3.0); c.perform("bound"); if f.is_valid(): f.call()
 		return
 	var st: Vector2 = mover.dir * float(mover.v) * dt; var before: Vector2 = c.position; var hit_post = null
 	for o in posts:

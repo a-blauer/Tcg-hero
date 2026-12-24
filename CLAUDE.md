@@ -24,6 +24,14 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 - A parse error makes the harness hang until its timeout: run `dev_tools/parse_check.sh` first.
 - Two Godot instances at once share user:// saves and settings unless each has its own `XDG_DATA_HOME` (tests.py gives each run its own).
 
+## Added in 1.13.2
+- **Acting out a leap:** `Creature.perform(name, secs, high)` (`ACTS`, `LIFTS`, `act_lift`, `_act_look`): crouch, loom, spring, drop, hop, bound, splat, rise, under, out, aloft (only its shadow). Each game plays it on its own clock; only the name is sent (`_more`). A creature with a sheet `assets/creatures/<id>_act.png` (208 px cells) is drawn from it: so far the Slime King (`art_src/art232_king.py`).
+- **Boss moves:** never `hide(true)` and pop back. `BossFight.soar(r, dur, mult, o, done)` goes up, hunts, and comes down on the mark; `burrow(r, dur, mult, dirt, o, done)` does it through the ground. Leave the boss at least half a second on the ground before the next. `strikes_as` sets what its blows look like ("slime").
+- Film one move: `--peek --only=move232 --boss=meadow_3 --move=sky --phase=3 [--arg=3] --from=0.5 --every=0.05 --n=60`.
+- **Running:** `src/run_wind.gd` (wind ribbons at full speed, dust at the heels, the kick of a dash), for friends too (`Knacks.look()[7]`). `--peek --only=run232`.
+- **The night:** `src/sleep.gd` is drawn at 320x180 and shown twice its size, people too; art in `art170_title.py night day quilt calendar`. `--peek --only=sleep232`.
+- `tests/peek.gd` is not covered by `parse_check.sh`: run `godot --headless --quit-after 40 --path . -- --peek --only=x` and look for "Parse Error" after editing it.
+
 ## Added in 1.13.0
 - **Tap or hold:** `Player.TAP`: a press draws the weapon back; let go within it and it swings at once, hold and it charges (`_still_down`, `_to_charge`). `src/charge_glow.gd`: the ring at the feet and the light in the weapon, for friends too (`"cg"` in `Net._avatar`).
 - **What sets a weapon apart** is data in `Arsenal.OWN` (combo, `shot`, `special`, `charge.id`, and flags `stride`, `twice`, `hook`, `tremor`; a seventh number in a combo row: 1 a thrust, 2 both daggers at once) and code in `src/arms_more.gd`: `heavy(id)` for the charged attacks of the nine zones past the Greenlands, `special(kind)` for the right button, `answer()` for what a parry sets off, `cast_tick`/`cast_done` for moves that carry you somewhere (`_go`). `Arsenal.RIGHT` has each right-button move's name, line and mana; `Arsenal.ANSWER` the parry lines. Every line at most 90 characters.
@@ -130,7 +138,7 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 - **Painters:** `art171_beasts.py`, `art171_folk.py`, `art171_serpents.py` (enemies), `art171_wild.py` (wild creatures on two legs, five looks each), `art171_bosses.py`, `art171_roofs.py install` (village buildings, mounds), `art171_town.py` (weathers the town houses from `art_src/town171.png`), `art171_install.py` (trees, rocks).
 
 ## Shipping
-Bump `config/version` in project.godot, add the README entry, import, export "Windows Desktop" and "Linux" presets, load-test (`--headless --quit-after 1500 -- --loadtest=7`), then zip each build folder with the README beside the game.
+Bump `config/version` in project.godot, add the README entry, import, export "Windows Desktop" and "Linux" presets, load-test (`--headless --quit-after 1500 -- --loadtest=7`; it needs a save 7 in the data folder, so do not give it a new `XDG_DATA_HOME`), then zip each build folder with the README beside the game.
 
 ## House rules
 - Plain American English in all game text. Say "hero", not "tamer". No rune symbols, no floating limbs, no cut-off text.

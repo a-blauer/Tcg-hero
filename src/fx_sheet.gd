@@ -136,6 +136,9 @@ static func _blast(world_, pos: Vector2, r: float, el: String) -> void:
 		"storm":
 			play(world_.fx_root, "bolt_%d" % (randi() % 2), pos, "magic_gold", w0); both(world_, "wave_%d" % nearest(WAVES, r), pos, "magic_gold", w0)
 			FxDraw.flash(world_.fx_root, pos + Vector2(0, -10), FxDraw.c("magic_gold", 4), 1.2, 0.25, 1.2)
+		"slime":                                                         # 1.13.2: a great weight of jelly coming down: gobs of it thrown up all round the edge
+			both(world_, "wave_%d" % nearest(WAVES, r), pos, "goo", w0)
+			for i in (3 if r < 26.0 else 7): var a := i * TAU / (3.0 if r < 26.0 else 7.0) + 0.3; stand(world_, "splat", pos + Vector2(cos(a), sin(a) * 0.72) * r * 0.92, "goo", {"wait": 0.02 * (i % 3), "flip": cos(a) < 0.0})
 		"water":
 			both(world_, "wave_%d" % nearest(WAVES, r), pos, "crystal_blue", w0)
 			for p in ([Vector2.ZERO] if r < 34.0 else spots(r * 0.7, 26.0, 6, seed_v)): play(world_.fx_root, "splat", pos + p, "crystal_blue", {"wait": p.length() / 380.0, "flip": randf() < 0.5})

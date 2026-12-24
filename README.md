@@ -176,6 +176,14 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.13.2: Bosses that really land, a new running effect, and a bed that fits.**
+
+- **The Slime King.** His leaping slam is acted out from start to finish. He crouches, springs up off the screen, and his shadow hunts you. Then you see him fall, splat flat with his crown thrown in the air, wobble back into shape and spring up again. He stays on the ground for a moment between slams, so there is time to hit him. His short bounces, his belly slam and his slime waves use the same new drawings, his splashes are slime green instead of blue, and he has his own wet landing sound.
+- **Other bosses that popped in and out.** The Broodmother and the Cinder Tyrant are now seen climbing and dropping. Kingclaw, Old Snapjaw and the Buried Colossus are seen digging in and coming up. Each one stays a moment before it goes again.
+- **Running at full speed.** The flat dashes at your sides are gone. Thin ribbons of wind now trail behind you along the path you ran, bend when you turn, and curl at the ends. Running and dashing kick up small puffs of dust in the color of the ground instead of lumps that looked like rocks.
+- **Going underground.** The goal now counts the small caves, not only the dungeons. If your save has already cleared part of a small cave, the goal finishes when you load it.
+- **Going to bed.** The bedroom was drawn again to fit the hero. The bed is the right length, you see your own face asleep on the pillow, and the scene is closer up.
+
 **Changes in 1.13.1: Costs, balance and a steadier picture.**
 
 - **The right button has a cooldown**, from 4 to 12 seconds, as well as a mana cost. A new slot at the head of the ability bar shows the wait, and goes dark when you are short of mana. A parry that lands is ready again at once. Blocking is always free.

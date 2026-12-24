@@ -1059,7 +1059,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -11422,6 +11422,72 @@ func _new170() -> void:
 	check(ok_n7 and kinds.has("show"), "every card the rival plays is held up first (%s)" % ", ".join(kinds)); await until(func(): return not rw.reveal.is_empty() and rw.tell != "", 8.0)
 	check(rw.tell.contains("plays") or rw.tell.contains("sets a trap"), "and the table says what it is ('%s')" % rw.tell); G.settings["ring_pace"] = 1; check(RingWindow.pace() == 1.0, "a match runs at the normal pace unless you change it"); G.settings["ring_pace"] = 2
 	hud.close_window(false); G.recalc(); G.changed.emit()
+
+func _new232() -> void:
+	# ---- 1.13.2: a boss that leaps is seen to go, to come down and to land; the wind behind a runner; a small cave is underground; a bed the size of who is in it ----
+	var kept_p: Dictionary = G.state.player.duplicate(true); var hud = main.hud; var w: World = main.world; hud.close_window(false); w.leave(); var p = w.player; w.spawn_t = 99999.0; var kept_poi: Dictionary = G.state.poi.duplicate(); var kept_kn: Dictionary = G.knacks.duplicate()
+	var odd := []; var notes := []
+	for row in [["meadow_3", "sky", 3], ["forest_2", "drop", 1], ["coast_2", "dig", 1], ["swamp_3", "sink", 1], ["volcanic_3", "sky", 2], ["desert_3", "sink", 2]]:
+		var pg := BossBook.page(String(row[0])); var z := String(pg.zone); w.leave(); w.arrive(z); w.spawn_t = 99999.0; var spot: Vector2 = (Vector2(w.centers[z]) + Vector2(0.5, 6.0)) * 16.0
+		for c in w.creatures.duplicate(): if is_instance_valid(c): c.queue_free()
+		w.creatures.clear(); w.boss = null; p.position = spot + Vector2(60, 20); p.iframes = 99999.0; var bo = w.spawn_boss(String(DB.ISLE_BOSS[z]) if int(pg.rank) == 3 else String(pg.get("sp", G.zone_foe(z, "f2"))), 3, spot, BossBook.tag_of(String(row[0]))); bo.aggro = true
+		await until(func(): p.iframes = 99999.0; return bo.fight != null and bo.fight.on and bo.fight.intro <= 0.0, 12.0)
+		var fi: BossFight = bo.fight; fi.drop_move(); fi.phase = int(row[2]); fi.cuts = []; fi.rest_t = 99.0; bo.state = bo.S_CHASE
+		if String(row[1]) == "drop" or (String(row[0]) == "swamp_3"): fi.call(String(row[1]), 2)
+		else: fi.call(String(row[1]))
+		var t0 := fi.clock; var was_y := 0.0; var fell := 0; var came := 0; var frames := {}; var since := -1.0; var short := 99.0; var gone := false; var hid := 0
+		while fi.busy and fi.clock - t0 < 14.0:
+			await get_tree().physics_frame; p.iframes = 99999.0; p.dead = false; p.hp = G.max_hp(); var see: bool = bo.spr.visible; var y: float = bo.spr.position.y
+			if bo.act == "drop" and y > was_y + 0.5 and see: fell += 1
+			if bo.act == "out" and see: came += 1
+			if bo.act_tex != null and bo.spr.texture == bo.act_tex: frames[int(bo.spr.region_rect.position.x) / Creature.ACT_CELL] = true
+			was_y = y
+			if bo.away_t <= 0.0:
+				if since < 0.0 and gone: since = fi.clock
+			else:
+				if since >= 0.0: short = minf(short, fi.clock - since); since = -1.0
+				gone = true; if not see: hid += 1
+		notes.append("%s %d %d %.2f" % [row[0], fell, came, short if short < 99.0 else 0.0])
+		if (fell < 5 and came < 3) or hid < 5 or short < 0.3 or not bo.spr.visible or bo.away_t > 0.0 or bo.spr.position.y != 0.0: odd.append(String(row[0]))
+		if String(row[0]) == "meadow_3":
+			for k in [1, 2, 3, 5, 6, 7, 8]: if not frames.has(k): odd.append("the Slime King's frame %d" % k)
+			fi.soar(40.0, 1.2, 1.0); await wait(0.6); var up_there: bool = bo.away_t > 0.0; fi.drop_move(); await wait(0.1); if not up_there or bo.away_t > 0.0 or not bo.spr.visible or bo.spr.position.y != 0.0 or bo.spr.texture != bo.own_tex: odd.append("a leap broken off")
+			bo.perform("splat"); await wait(0.05); bo._frame(8); if bo.spr.texture != bo.own_tex: odd.append("its own frames")
+			var said: Array = bo._more(); if said.size() < 15 or String(said[12]) != "splat": odd.append("what the others are told")
+		fi.drop_move(); fi.over = true; fi._open(); bo.queue_free(); w.creatures.erase(bo); w.boss = null; hud.close_window(false); await wait(0.1)
+	check(odd.is_empty(), "a boss that leaps or digs is seen to go and to come back, and stays a moment before it goes again (%s)%s" % [", ".join(notes), "" if odd.is_empty() else ": not " + str(odd)])
+	# the wind
+	w.leave(); w.arrive("meadow"); var rw := RunWind.new(); w.ents.add_child(rw); var at: Vector2 = p.position; var kinds := []
+	for d in [Vector2.RIGHT, Vector2.UP, Vector2(-1, 1).normalized()]:
+		rw.gusts.clear(); rw.puffs.clear()
+		for i in 30: at += d * 3.5; rw.tick(1.0 / 60.0, at, d * 210.0, true, true, w)
+		var along := 0; var all := 0
+		for g in rw.gusts:
+			var q: Array = g.pts; if q.size() < 4: continue
+			all += 1; if ((q[-1] as Vector2) - (q[-4] as Vector2)).normalized().dot(d) > 0.8 and (q[-1] as Vector2).distance_to(at) < 60.0: along += 1
+		if all < 2 or along < all or rw.puffs.is_empty(): kinds.append("%s %d of %d" % [str(d), along, all])
+	for i in 90: rw.tick(1.0 / 60.0, at, Vector2.ZERO, false, false, w)
+	check(kinds.is_empty() and rw.gusts.is_empty() and rw.puffs.is_empty(), "at full speed the wind lies along the way you run, whichever way that is, and is gone when you stop%s" % ("" if kinds.is_empty() else ": " + str(kinds))); rw.queue_free()
+	G.knacks = {"Gathering Speed": 1}; p.kn.run_t = 3.0; var look: Array = p.kn.look(); check(look.size() == 8 and look[4] == true and typeof(look[7]) == TYPE_BOOL, "the others are told who runs and who is at full speed"); G.knacks = kept_kn
+	# a small cave is underground, and a save that has been in one is owed the goal
+	var cave = null
+	for q in w.pois: if q.kind == "cave": cave = q; break
+	var goal := -1
+	for i in DB.JOURNAL.size(): if String(DB.JOURNAL[i][0]) == "cave": goal = i
+	var kept_j: int = int(G.state.journal); var kept_c: int = int(G.state.stats.caves); G.state.stats.caves = 0; G.state.journal = goal; w.enter(cave); check(int(G.state.stats.caves) == 1 and int(G.state.journal) > goal, "walking into a small cave finishes the goal of going underground"); w.leave()
+	G.state.journal = kept_j; G.state.stats.caves = kept_c
+	var bad := []
+	for row in [[{"r_meadow_%d" % (9000 + Grotto.FIRST_SLOT * 10 + 1): 3}, 1], [{"c%d:h" % (Grotto.FIRST_SLOT + 2): 3}, 1], [{"r_meadow_3": 3, "c41:c1": 2, "f12": 1, "c7": 2, "lead_meadow": 4}, 0]]:
+		var d := {"stats": {"caves": 0}, "poi": row[0]}; G._been_under(d); if int(d.stats.caves) != int(row[1]): bad.append(row)
+	check(bad.is_empty(), "a save that has been in a small cave is owed the goal, and one that has not is not%s" % ("" if bad.is_empty() else ": " + str(bad)))
+	# the bed
+	var wide := []
+	for bd in ["a", "b"]:
+		var lk := Looks.fix({"build": bd, "hat": "wizard", "eyewear": "glasses"}); var im: Image = Sleep.sleeper(lk).get_image(); var u := im.get_used_rect(); var pale := 0
+		for x in [13, 14, 15]: for y in [12, 13, 14]: if im.get_pixel(x, y).get_luminance() > 0.9: pale += 1
+		if u.size.x < 14 or u.size.x > 20 or pale > 0: wide.append([bd, u, pale])
+	var quilt: Texture2D = DB.t("ui/sleep_quilt_night"); check(wide.is_empty() and quilt.get_width() < 40 and DB.t("ui/sleep_night").get_width() == 320, "asleep: a head the size of the pillow, with its eyes shut, in a bed for one%s" % ("" if wide.is_empty() else ": " + str(wide)))
+	G.state.player = kept_p; G.state.poi = kept_poi; G.recalc(); p.iframes = 0.0; w.leave()
 
 func _new231() -> void:
 	# ---- 1.13.1: what the right button and a charged attack cost, moves that go where you point, a slash that is gone when the swing is, and a steadier picture ----
