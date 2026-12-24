@@ -447,8 +447,6 @@ const BOSS_GUARD := 0.55         # the share of a blow that gets through while i
 const BOSS_MOVES := {"boss_king_slime": ["bounce", "pools", "summon", "bounce", "slam", "burst"], "boss_hollow_stag": ["stampede", "rush", "sweep", "stampede", "rush", "cross"], "boss_autumn": ["leafstorm", "cross", "summon", "leafstorm", "rain", "spin"], "boss_coast": ["tide", "nova", "summon", "tide", "burst", "pools"], "boss_swamp": ["gulp", "rush", "drain", "gulp", "leap", "pools"], "boss_fungal": ["bloom", "cloud", "nova", "bloom", "rain", "pools"], "boss_steppe": ["storm", "quake", "lines", "storm", "slam", "cross"], "boss_desert": ["burrow", "quake", "lines", "burrow", "charge", "rain"], "boss_barrens": ["bonecage", "leap", "summon", "bonecage", "spin", "cage"], "boss_volcanic": ["eruption", "rush", "breath", "eruption", "rush", "slam"], "boss_crystal": ["prism", "volley", "cross", "prism", "cage", "nova"], "boss_tundra": ["blizzard", "breath", "cage", "blizzard", "quake", "lines"], "boss_broodmother": ["leap", "summon", "volley", "leap", "lines"], "boss_iron_warden": ["slam", "lines", "charge", "slam", "rain"], "boss_wyrm": ["volley", "spin", "charge", "lines", "rain"], "boss_lich_owl": ["burst", "rain", "spin", "volley", "summon"], "boss_final": ["slam", "spin", "rain", "lines", "summon", "charge", "burst"]}
 ## 0.70.0: how each zone boss's fight is built, beyond its moves. split: roused, it breaks into smaller ones that must all die before it reforms. wards: things stand round its
 ## ground that heal it, shield it or raise its dead until they are broken. away: it leaves the field and the ground itself attacks, then it comes back under you.
-## 0.71.0: what beating each zone's boss unlocks for the shop. These are no longer tied to shop level; the basic stations of card production still are.
-const BOSS_UNLOCK := {"meadow": ["alchemist", "smelter"], "forest": ["sleeve_cutter", "goods_rack"], "autumn": ["pack_sealer"], "coast": ["restoration_table", "window_display"], "swamp": ["appraisal_desk", "binder_bench"], "fungal": ["trade_counter"], "steppe": ["mail_desk", "preorder_desk"], "desert": ["grading_desk", "mat_loom"], "barrens": ["auction_block", "type_desk"], "volcanic": ["vending_machine", "tavern"], "crystal": ["museum", "cellar_hatch"], "tundra": ["master_press", "hero_statue"]}
 ## 0.72.0: what each boss does between its moves, as the creature it is: a slime hops, a stag charges, a scarecrow swings its scythe, a nautilus and a
 ## crystal queen shoot from where they are, a crocodile bites, a colossus pounds the ground, a bone walker stabs with its legs.
 const BOSS_PLAIN := {"boss_king_slime": "leap", "boss_hollow_stag": "charge", "boss_autumn": "sweep", "boss_coast": "spit", "boss_swamp": "bite", "boss_fungal": "spit", "boss_steppe": "slam", "boss_desert": "slam", "boss_barrens": "sting", "boss_volcanic": "bite", "boss_crystal": "spit", "boss_tundra": "sweep"}
@@ -477,19 +475,20 @@ const TRADES := {
 	"showman": {"name": "Showman", "desc": "When working the counter, 10% more customers come in."}}
 # ---- the trade: what makes a card shop a business with somewhere to go
 ## Reputation ranks: [reputation needed, what the town calls you, what the rank brings]. Reputation comes from sales, special orders and goals.
+## 1.16.0: each also opens stations and machines (src/ranks.gd), so they come about as fast as the zones do: --peek --only=econ240 prints what a shop day earns.
 const REP_RANKS := [
 	[0, "Unknown stall", "A sign, a display case and a cash register."],
-	[40, "Back-street stall", "Unlocks special orders."],
-	[120, "Corner shop", "Card players start visiting and want strong cards. You can set your own prices."],
-	[260, "Known shop", "Collectors start visiting and want rare forms. +1 special order."],
-	[480, "Busy shop", "Customers wait 50% longer before they give up."],
-	[800, "Respected shop", "Travelers start visiting and want cards from one zone. +1 special order."],
-	[1250, "Town favorite", "20% more customers."],
-	[1900, "Collectors' favorite", "Patrons start visiting. They want the best cards and pay 50% more."],
-	[2800, "Known across the region", "Every card sells for 5% more."],
-	[4000, "Famous shop", "+1 special order."],
-	[5600, "Grand card shop", "25% more customers."],
-	[8000, "Legendary shop", "Every card sells for 10% more. This is the top rank."]]
+	[30, "Back-street stall", "Special orders."],
+	[100, "Corner shop", "Card players start visiting and want strong cards. You can set your own prices."],
+	[220, "Known shop", "Collectors start visiting and want rare forms. +1 special order."],
+	[400, "Busy shop", "Customers wait 50% longer before they give up."],
+	[650, "Respected shop", "Travelers start visiting and want cards from one zone. +1 special order."],
+	[980, "Town favorite", "20% more customers."],
+	[1400, "Collectors' favorite", "Patrons start visiting. They want the best cards and pay 50% more."],
+	[1950, "Known across the region", "Every card sells for 5% more."],
+	[2650, "Famous shop", "+1 special order."],
+	[3500, "Grand card shop", "25% more customers."],
+	[4600, "Legendary shop", "Every card sells for 10% more. This is the top rank."]]
 ## Who comes through the door. rank: the reputation rank they first appear at; w: how common; pay: what they offer against a card's worth;
 ## wait: seconds of patience at the counter; rep: reputation for serving them; say: what they say if nothing in the cases suits.
 const PATRONS := {
@@ -671,12 +670,13 @@ const MENTOR := {
 	"What is in a sealed essence?": "It can become any creature from any zone you have visited. The name of the essence is the lowest rarity it can make. Leaders and bosses carry better essence, and harder zones drop it more often.",
 	"What about the creatures themselves?": "They drop essence too, but less often than enemies.",
 	"How is the shop laid out?": "The front room has the counter, the display cases and anything customers use. The back room (through the Staff door) has your stations and stock. The build menu shows where each fixture goes.",
+	"How do I unlock stations?": "Raise your shop's rank. Selling cards, filling special orders and finishing the day's goals all earn reputation, and every rank unlocks new stations and better machines for good. The Grow page of the shop menu (H) lists them. Bosses teach you weapons, armor and tools.",
 	"How do I get staff to make things?": "Assign someone to a station on the Staff page of the shop menu (H). Then open the station and choose Load to put materials in from your stock. You decide how much. They use only what you load, and the rest of your stock is left alone. You can work any station by hand without loading it.",
 	"How does the shop sell?": "Flip the door sign to OPEN. Customers bring cards from your Display Cases to the counter. Serve them yourself or hire a clerk (press H, then Staff). A better shop attracts more customers.",
 	"How do I fight well?": "Enemies flash gold right before they hit. Dash away, or block at that moment to parry. Red ground is about to be hit by a big attack, so get off it. Heavy attacks interrupt enemies and break shields. The last hit of a combo is heavy, and so is an attack right after a dash. You can also charge one: hold the attack button and let go when your weapon flashes. The right button does something different with almost every weapon. It takes mana, and a few seconds to come back. A zone weapon's charged attack takes mana too. Landing hits gives mana back.",
 	"How do I gain levels?": "Fight enemies, find new places, serve customers, work the stations well, and play cards.",
 	"How do I reach new zones?": "Something blocks the way into every zone. Stride & Sole, by the North Gate, sells the tool that gets you past each one. They cost gold, and gold comes from selling cards.",
-	"What is the Grand Card Hall?": "The empty lot south of the square. Your grandmother always wanted to build it. Bring gold, materials and food from each zone, and it goes up in twelve stages. Each one helps your shop.",
+	"What is the Grand Card Hall?": "The empty lot south of the square. Your grandmother always wanted to build it. Bring gold, materials and food from each zone, and the trophy of the zone's boss, and it goes up in twelve stages. Each one helps your shop.",
 	"What is the Ring?": "The card game everyone here plays. Your first win each day in each zone earns a card.",
 	"What are the relics for?": "Each zone boss guards a relic. The four from the region bosses open the Sealed Vault."}
 const CITY := "Inkhaven"            # the name of the home town, used everywhere it is shown
@@ -948,36 +948,36 @@ var BUILDINGS := {
 	"quarry": {"name": "Ballast Bin", "desc": "No longer built: staff on the Gathering task bring in stone.", "cost": {"wood": 25, "stone": 10}, "hall": 1, "kind": "prod", "out": {"stone": 1}, "rate": 9.0, "bonus": ["ore", 0.2]},
 	"farm": {"name": "Grow Racks", "desc": "No longer built: staff on the Gathering task bring in food and fiber.", "cost": {"wood": 20, "fiber": 10}, "hall": 1, "kind": "prod", "out": {"food": 2}, "rate": 10.0, "bonus2": [["fiber", 0.6], ["berries", 0.4]]},
 	"card_press": {"name": "Card Press", "desc": "Prints the proofs made at the Imbuing Altar, and reprints cards you have discovered.", "cost": {"wood": 25, "stone": 10}, "hall": 1, "kind": "press", "rate": 12.0},
-	"storehouse": {"name": "Stock Shelves", "desc": "+150 of each material in stock.", "cost": {"wood": 40, "stone": 20}, "hall": 2, "kind": "store"},
-	"grading_desk": {"name": "Grading Desk", "desc": "Grades a card from 6 to 10. A 10 is worth 2.5 times as much. A 6 is worth less.", "cost": {"wood": 80, "mithril": 10, "moonsilver": 8, "gold": 4000}, "hall": 4, "kind": "grade"},
-	"master_press": {"name": "Master Press", "desc": "A grand old press, kept as a display piece.", "cost": {"wood": 200, "adamant": 20, "starglass": 10, "gold": 12000}, "hall": 5, "kind": "master"},
+	"storehouse": {"name": "Stock Shelves", "desc": "+150 of each material in stock.", "cost": {"wood": 40, "stone": 20}, "hall": 1, "kind": "store"},
+	"grading_desk": {"name": "Grading Desk", "desc": "Grades a card from 6 to 10. A 10 is worth 2.5 times as much. A 6 is worth less.", "cost": {"wood": 80, "mithril": 10, "moonsilver": 8, "gold": 4000}, "hall": 1, "kind": "grade"},
+	"master_press": {"name": "Master Press", "desc": "A grand old press, kept as a display piece.", "cost": {"wood": 200, "adamant": 20, "starglass": 10, "gold": 12000}, "hall": 1, "kind": "master"},
 	"card_cutter": {"name": "Card Cutter", "desc": "Cuts printed sheets into cards, ready in the Finished Cards bin.", "cost": {"wood": 15, "stone": 5}, "hall": 1, "kind": "cut", "rate": 8.0},
 	"paper_mill": {"name": "Paper Vat", "desc": "Turns fiber into paper. The first step of every card.", "cost": {"wood": 15, "stone": 5}, "hall": 1, "kind": "paper", "rate": 9.0},
 	"ink_vat": {"name": "Ink Mill", "desc": "Grinds pigments into cyan, magenta, yellow and black ink.", "cost": {"stone": 15, "wood": 5}, "hall": 1, "kind": "ink", "rate": 7.0},
-	"goods_rack": {"name": "Goods Rack", "desc": "Sells sleeves, binders, playmats and packs along with your cards.", "cost": {"wood": 40, "ingot": 2}, "hall": 2, "kind": "rack", "rate": 45.0, "appeal": 3},
-	"sleeve_cutter": {"name": "Sleeve Cutter", "desc": "Makes card sleeves for the Goods Rack.", "cost": {"wood": 30, "ingot": 4}, "hall": 2, "kind": "recipe", "rate": 10.0,
+	"goods_rack": {"name": "Goods Rack", "desc": "Sells sleeves, binders, playmats and packs along with your cards.", "cost": {"wood": 40, "ingot": 2}, "hall": 1, "kind": "rack", "rate": 45.0, "appeal": 3},
+	"sleeve_cutter": {"name": "Sleeve Cutter", "desc": "Makes card sleeves for the Goods Rack.", "cost": {"wood": 30, "ingot": 4}, "hall": 1, "kind": "recipe", "rate": 10.0,
 		"recipes": [{"in": {"resin": 1, "fiber": 2}, "out": {"sleeves": 3}}, {"in": {"gel": 1, "fiber": 2}, "out": {"sleeves": 2}}, {"in": {"hide": 1}, "out": {"sleeves": 1}}]},
-	"binder_bench": {"name": "Binder Bench", "desc": "Makes binders for the Goods Rack.", "cost": {"wood": 50, "leather": 8, "ingot": 4, "gold": 250}, "hall": 3, "kind": "recipe", "rate": 16.0,
+	"binder_bench": {"name": "Binder Bench", "desc": "Makes binders for the Goods Rack.", "cost": {"wood": 50, "leather": 8, "ingot": 4, "gold": 250}, "hall": 1, "kind": "recipe", "rate": 16.0,
 		"recipes": [{"in": {"hide": 2, "paper": 3, "resin": 1}, "out": {"binder": 2}}, {"in": {"hide": 2, "paper": 3}, "out": {"binder": 1}}, {"in": {"fiber": 6, "paper": 3}, "out": {"binder": 1}}]},
-	"mat_loom": {"name": "Mat Loom", "desc": "Makes playmats for the Goods Rack.", "cost": {"wood": 100, "cloth": 20, "steel": 4, "gold": 800}, "hall": 4, "kind": "recipe", "rate": 24.0,
+	"mat_loom": {"name": "Mat Loom", "desc": "Makes playmats for the Goods Rack.", "cost": {"wood": 100, "cloth": 20, "steel": 4, "gold": 800}, "hall": 1, "kind": "recipe", "rate": 24.0,
 		"recipes": [{"in": {"fiber": 8, "ink_c": 3}, "out": {"playmat": 1}}, {"in": {"feather": 6, "ink_m": 3}, "out": {"playmat": 2}}]},
-	"pack_sealer": {"name": "Pack Sealer", "desc": "Seals 5 Commons and a Rare into a booster pack, which is worth far more than the cards.", "cost": {"wood": 40, "ingot": 6, "resin": 4, "gold": 200}, "hall": 2, "kind": "seal", "rate": 20.0},
-	"appraisal_desk": {"name": "Appraisal Desk", "desc": "More customers leave worn cards to restore, and more can wait at once.", "cost": {"wood": 50, "leather": 4, "ingot": 2, "gold": 400}, "hall": 3, "kind": "appraise", "appeal": 4},
-	"restoration_table": {"name": "Restoration Table", "desc": "Restores customers' worn cards, one at a time, with gel and paper.", "cost": {"wood": 50, "gel": 6, "silk": 2, "gold": 300}, "hall": 3, "kind": "restore", "rate": 40.0},
-	"mail_desk": {"name": "Mail-order Desk", "desc": "Fills high-paying blimp orders with your spare duplicates.", "cost": {"wood": 80, "paper": 30, "leather": 6, "gold": 900}, "hall": 4, "kind": "mail", "rate": 60.0},
-	"auction_block": {"name": "Auction Block", "desc": "Auction a card overnight. It can sell for far more than it's worth.", "cost": {"wood": 120, "stone": 60, "steel": 6, "gold": 2500}, "hall": 4, "kind": "auction", "appeal": 8},
-	"window_display": {"name": "Window Display", "desc": "Shows three of your best cards. Not for sale. Better cards add more appeal.", "cost": {"wood": 50, "ingot": 4, "gold": 300}, "hall": 2, "kind": "window", "appeal": 4},
-	"cellar_hatch": {"name": "Cellar", "desc": "Cards stored here gain 2% value every night, up to 50%.", "cost": {"stone": 150, "wood": 60, "ingot": 6, "gold": 1200}, "hall": 3, "kind": "cellar"},
-	"type_desk": {"name": "Typesetter's Desk", "desc": "Design and print your own six-card set. Launch day brings in a crowd.", "cost": {"wood": 80, "steel": 6, "paper": 40, "gold": 2000}, "hall": 4, "kind": "sets", "appeal": 2},
+	"pack_sealer": {"name": "Pack Sealer", "desc": "Seals 5 Commons and a Rare into a booster pack, which is worth far more than the cards.", "cost": {"wood": 40, "ingot": 6, "resin": 4, "gold": 200}, "hall": 1, "kind": "seal", "rate": 20.0},
+	"appraisal_desk": {"name": "Appraisal Desk", "desc": "More customers leave worn cards to restore, and more can wait at once.", "cost": {"wood": 50, "leather": 4, "ingot": 2, "gold": 400}, "hall": 1, "kind": "appraise", "appeal": 4},
+	"restoration_table": {"name": "Restoration Table", "desc": "Restores customers' worn cards, one at a time, with gel and paper.", "cost": {"wood": 50, "gel": 6, "silk": 2, "gold": 300}, "hall": 1, "kind": "restore", "rate": 40.0},
+	"mail_desk": {"name": "Mail-order Desk", "desc": "Fills high-paying blimp orders with your spare duplicates.", "cost": {"wood": 80, "paper": 30, "leather": 6, "gold": 900}, "hall": 1, "kind": "mail", "rate": 60.0},
+	"auction_block": {"name": "Auction Block", "desc": "Auction a card overnight. It can sell for far more than it's worth.", "cost": {"wood": 120, "stone": 60, "steel": 6, "gold": 2500}, "hall": 1, "kind": "auction", "appeal": 8},
+	"window_display": {"name": "Window Display", "desc": "Shows three of your best cards. Not for sale. Better cards add more appeal.", "cost": {"wood": 50, "ingot": 4, "gold": 300}, "hall": 1, "kind": "window", "appeal": 4},
+	"cellar_hatch": {"name": "Cellar", "desc": "Cards stored here gain 2% value every night, up to 50%.", "cost": {"stone": 150, "wood": 60, "ingot": 6, "gold": 1200}, "hall": 1, "kind": "cellar"},
+	"type_desk": {"name": "Typesetter's Desk", "desc": "Design and print your own six-card set. Launch day brings in a crowd.", "cost": {"wood": 80, "steel": 6, "paper": 40, "gold": 2000}, "hall": 1, "kind": "sets", "appeal": 2},
 	"bargain_bin": {"name": "Bargain Bin", "desc": "Sells cards at half price to customers who find nothing else.", "cost": {"wood": 25, "fiber": 10}, "hall": 1, "kind": "bin", "appeal": 1},
-	"singles_binder": {"name": "Singles Binder", "desc": "Sells 16 Common and Uncommon cards (24, then 32 when upgraded).", "cost": {"wood": 30, "paper": 20, "leather": 3}, "hall": 2, "kind": "stall", "rate": 30.0, "appeal": 2},
-	"snack_bar": {"name": "Snack Bar", "desc": "Customers buy snacks on the way in. After eating, they buy 20% more often and wait longer.", "cost": {"wood": 60, "stone": 15, "food": 20, "gold": 150}, "hall": 2, "kind": "snacks", "appeal": 3},
-	"deck_table": {"name": "Deck Table", "desc": "Cards of one element sell for 15% more (20%, then 25% when upgraded).", "cost": {"wood": 60, "cloth": 6, "gold": 250}, "hall": 2, "kind": "decks", "appeal": 3},
-	"trade_counter": {"name": "Trade-in Counter", "desc": "Customers sell you their spare cards, some from zones you haven't reached.", "cost": {"wood": 70, "stone": 20, "ingot": 4, "gold": 600}, "hall": 3, "kind": "tradein", "appeal": 3},
-	"preorder_desk": {"name": "Preorder Desk", "desc": "+1 special order (2, then 3 when upgraded). Orders pay 20% more and give you 2 extra days.", "cost": {"wood": 60, "paper": 30, "ingot": 3, "gold": 500}, "hall": 3, "kind": "preorder", "appeal": 2},
-	"vending_machine": {"name": "Vending Machine", "desc": "Sells up to 3 packs a night without staff (6, then 9 when upgraded).", "cost": {"steel": 10, "ingot": 10, "stone": 20, "gold": 1500}, "hall": 3, "kind": "vending", "appeal": 2},
+	"singles_binder": {"name": "Singles Binder", "desc": "Sells 16 Common and Uncommon cards (24, then 32 when upgraded).", "cost": {"wood": 30, "paper": 20, "leather": 3}, "hall": 1, "kind": "stall", "rate": 30.0, "appeal": 2},
+	"snack_bar": {"name": "Snack Bar", "desc": "Customers buy snacks on the way in. After eating, they buy 20% more often and wait longer.", "cost": {"wood": 60, "stone": 15, "food": 20, "gold": 150}, "hall": 1, "kind": "snacks", "appeal": 3},
+	"deck_table": {"name": "Deck Table", "desc": "Cards of one element sell for 15% more (20%, then 25% when upgraded).", "cost": {"wood": 60, "cloth": 6, "gold": 250}, "hall": 1, "kind": "decks", "appeal": 3},
+	"trade_counter": {"name": "Trade-in Counter", "desc": "Customers sell you their spare cards, some from zones you haven't reached.", "cost": {"wood": 70, "stone": 20, "ingot": 4, "gold": 600}, "hall": 1, "kind": "tradein", "appeal": 3},
+	"preorder_desk": {"name": "Preorder Desk", "desc": "+1 special order (2, then 3 when upgraded). Orders pay 20% more and give you 2 extra days.", "cost": {"wood": 60, "paper": 30, "ingot": 3, "gold": 500}, "hall": 1, "kind": "preorder", "appeal": 2},
+	"vending_machine": {"name": "Vending Machine", "desc": "Sells up to 3 packs a night without staff (6, then 9 when upgraded).", "cost": {"steel": 10, "ingot": 10, "stone": 20, "gold": 1500}, "hall": 1, "kind": "vending", "appeal": 2},
 	"market_stall": {"name": "Display Case", "desc": "Holds 8 cards for sale (12, then 16 when upgraded).", "cost": {"wood": 30, "fiber": 10}, "hall": 1, "kind": "stall", "rate": 30.0},
-	"townhouse": {"name": "Staff Room", "desc": "Room for four more staff.", "cost": {"wood": 60, "stone": 50, "gold": 200}, "hall": 3, "kind": "home", "appeal": 2},
+	"townhouse": {"name": "Staff Room", "desc": "Room for four more staff.", "cost": {"wood": 60, "stone": 50, "gold": 200}, "hall": 1, "kind": "home", "appeal": 2},
 	"smelter": {"name": "Smelter", "desc": "Smelts ore into iron, steel, mithril and adamant bars.", "cost": {"stone": 40, "ore": 6, "wood": 10}, "hall": 1, "kind": "recipe", "rate": 14.0,
 		"recipes": [{"in": {"ore": 2, "wood": 2}, "out": {"ingot": 1}}, {"in": {"ore": 2, "coal": 2}, "out": {"steel": 1}}, {"in": {"mithril_ore": 2, "coal": 1}, "out": {"mithril": 1}}, {"in": {"adamant_ore": 2, "coal": 2}, "out": {"adamant": 1}}]},
 	"tannery": {"name": "Tannery", "desc": "Tans each region's hides into leather.", "cost": {"wood": 40, "hide": 6}, "hall": 1, "kind": "recipe", "rate": 14.0,
@@ -993,11 +993,11 @@ var BUILDINGS := {
 			{"in": {"yam": 2, "meat": 2}, "out": {"dish4": 2}}, {"in": {"starfruit": 2, "meat": 1}, "out": {"dish4": 2}}, {"in": {"frostberry": 3, "meat": 1}, "out": {"dish4": 2}}]},
 	"workshop": {"name": "Workbench", "desc": "No longer built: a Sleeve Cutter makes sleeves, and soot is gathered.", "cost": {"wood": 70, "stone": 40, "ore": 8}, "hall": 3, "kind": "recipe", "rate": 14.0,
 		"recipes": [{"in": {"wood": 3}, "out": {"soot": 1}}, {"in": {"hide": 1, "resin": 1}, "out": {"sleeves": 2}}]},
-	"alchemist": {"name": "Alchemy Bench", "desc": "Brews potions from berries and gel.", "cost": {"wood": 30, "stone": 40, "gel": 4}, "hall": 2, "kind": "recipe", "rate": 16.0,
+	"alchemist": {"name": "Alchemy Bench", "desc": "Brews potions from berries and gel.", "cost": {"wood": 30, "stone": 40, "gel": 4}, "hall": 1, "kind": "recipe", "rate": 16.0,
 		"recipes": [{"in": {"berries": 3, "gel": 1}, "out": {"potion": 1}}, {"in": {"berries": 5}, "out": {"potion": 1}}, {"in": {"dust": 2, "gel": 1}, "out": {"potion": 2}}]},
-	"tavern": {"name": "Play Tables", "desc": "Customers play the Ring here, and you can hold tournaments. Four seats.", "cost": {"wood": 120, "stone": 60, "food": 40, "gold": 400}, "hall": 3, "kind": "tavern", "appeal": 12},
-	"library": {"name": "Study Shelves", "desc": "Pay for studies that permanently improve your hero and shop.", "cost": {"wood": 100, "stone": 120, "paper": 30, "gold": 500}, "hall": 2, "kind": "study", "appeal": 8},
-	"museum": {"name": "Card Gallery", "desc": "Visitors pay daily to see your best cards. You keep them.", "cost": {"stone": 200, "wood": 100, "silk": 8, "gold": 1500}, "hall": 4, "kind": "museum", "appeal": 10},
+	"tavern": {"name": "Play Tables", "desc": "Customers play the Ring here, and you can hold tournaments. Four seats.", "cost": {"wood": 120, "stone": 60, "food": 40, "gold": 400}, "hall": 1, "kind": "tavern", "appeal": 12},
+	"library": {"name": "Study Shelves", "desc": "Pay for studies that permanently improve your hero and shop.", "cost": {"wood": 100, "stone": 120, "paper": 30, "gold": 500}, "hall": 1, "kind": "study", "appeal": 8},
+	"museum": {"name": "Card Gallery", "desc": "Visitors pay daily to see your best cards. You keep them.", "cost": {"stone": 200, "wood": 100, "silk": 8, "gold": 1500}, "hall": 1, "kind": "museum", "appeal": 10},
 	"cobble": {"name": "Tiled floor", "desc": "Stone floor. Drag to place, right-click to remove.", "cost": {"stone": 2}, "hall": 2, "kind": "road", "appeal": 0},
 	"training_yard": {"name": "Training Dummy", "desc": "Hits back lightly. Practice dashing and parrying.", "cost": {"wood": 20, "fiber": 10}, "hall": 1, "kind": "train", "appeal": 1},
 	"road": {"name": "Carpet", "desc": "Drag to place, right-click to remove.", "cost": {"stone": 1}, "hall": 1, "kind": "road", "appeal": 0},
@@ -1066,10 +1066,10 @@ const DECOR_PROP := {"hedge": "bush_green", "oak": "tree_oak0", "blossom": "tree
 const TINTS := [["Natural", Color(1, 1, 1)], ["Warm", Color(1.0, 0.9, 0.78)], ["Cool", Color(0.82, 0.92, 1.0)], ["Mossy", Color(0.86, 1.0, 0.84)], ["Rose", Color(1.0, 0.86, 0.9)], ["Dusk", Color(0.84, 0.8, 0.96)], ["Honey", Color(1.0, 0.84, 0.58)], ["Sea", Color(0.68, 0.86, 0.94)], ["Ember", Color(1.0, 0.7, 0.6)], ["Ash", Color(0.8, 0.78, 0.76)]]      # 0.93.0: four more paints, added at the end so saved choices keep their colour
 const HALL_UPGRADES := [
 	{}, {},
-	{"cost": {"wood": 60, "stone": 40, "gold": 400}, "note": "Front and back rooms. Unlocks better equipment and Study Shelves."},
-	{"cost": {"wood": 150, "stone": 120, "ingot": 12, "gilt_leaf": 8, "gold": 2500}, "note": "Expands into the building next door. Unlocks the Staff Room and Play Tables."},
+	{"cost": {"wood": 60, "stone": 40, "gold": 400}, "note": "Separate front and back rooms, and room for one more staff member."},
+	{"cost": {"wood": 150, "stone": 120, "ingot": 12, "gilt_leaf": 8, "gold": 2500}, "note": "Expands into the building next door, with room for one more staff member."},
 	{"cost": {"wood": 300, "stone": 280, "steel": 20, "prism_glass": 10, "gold": 9000}, "note": "A warehouse with a much bigger back room. Unlocks the Fish Tank."},
-	{"cost": {"wood": 600, "stone": 600, "mithril": 30, "moonsilver": 12, "gold": 30000}, "note": "A factory. Unlocks the Founder's Statue."},
+	{"cost": {"wood": 600, "stone": 600, "mithril": 30, "moonsilver": 12, "gold": 30000}, "note": "A factory, with a huge back room."},
 	{"cost": {"wood": 1500, "stone": 1500, "adamant": 40, "starglass": 16, "gold": 90000}, "note": "The biggest card business in the world."},
 ]
 ## The order was changed in 0.40: going underground and clearing a dungeon come before the goal that needs islands opened, since only bosses open islands.
@@ -1078,6 +1078,7 @@ const JOURNAL_MOVED := {5: 6, 6: 7, 7: 8, 8: 9, 9: 10, 10: 10, 11: 12, 12: 13, 1
 ## for the first few cards), then the vat and the mill. This is where a goal number from a save before that is now.
 ## 1.14.0: a travel tool and the Hall's first stage come after the first cave, and the finished Hall comes last. Where a goal number from before is now.
 const JOURNAL_240 := {8: 10, 9: 11, 10: 12, 11: 13, 12: 14, 13: 15, 14: 16, 15: 17, 16: 18, 17: 19, 18: 20, 19: 21, 20: 22}
+const JOURNAL_260 := {10: 9, 11: 10}      # 1.16.0: breaking ground for the Hall comes after hiring and expanding
 const JOURNAL_180 := {0: 0, 1: 1, 2: 1, 3: 1, 4: 2, 5: 3, 6: 6, 7: 8, 8: 9, 9: 10, 10: 11, 11: 12, 12: 13, 13: 14, 14: 15, 15: 15}
 const STARTER := {"paper": 8, "ink_c": 8, "ink_m": 8, "ink_y": 8, "ink_k": 8}      # what is in the stock of a new shop
 const JOURNAL := [
@@ -1090,9 +1091,9 @@ const JOURNAL := [
 	["five", "Make five more", "Bring home five more essence and make a card from each one."],
 	["cave", "Go underground", "Find a cave or a dungeon and go in. Enemies underground drop more essence. Bring potions."],
 	["tool", "Buy a travel tool", "Something blocks the way into every new zone. Stride & Sole, by the North Gate, sells the tool that gets you through. Sell cards until the shop can pay for the first one."],
-	["hall1", "Break ground", "The empty lot south of the square is for the Grand Card Hall. Bring gold, wood, stone and wheat, and finish its first stage."],
 	["worker", "Hire some help", "Hire someone on the Staff page of the shop menu (H). They can serve customers for you."],
 	["hall2", "Grow the business", "Press H for the shop menu and expand the shop."],
+	["hall1", "Break ground", "Beat the Slime King for his crown. Then pay for the first stage of the Grand Card Hall."],
 	["deck", "Build a deck", "Put ten of your own cards in your deck (C). The house adds enough to make 20."],
 	["dungeon", "Clear a dungeon", "The last zone in each region has a dungeon. Beat the boss at the end of it."],
 	["travel", "Explore the world", "Visit three more zones. Each one takes its own tool from Stride & Sole."],
@@ -1108,7 +1109,7 @@ const JOURNAL := [
 
 ## Each goal again in a few words: the one thing to do now. This is the line that stays at the left of the screen.
 const JOURNAL_NOW := ["Take the North Gate out of town. Beat an enemy", "Imbue, print and cut a card in the back room", "Display your card, open the shop and make a sale", "Play cards at the Gilded Hand on the square",
-	"Build a Paper Vat and make paper", "Build an Ink Mill and grind all four inks", "Make five more cards", "Go underground, into a cave or a dungeon", "Sell cards to buy your first travel tool", "Finish the first stage of the Grand Card Hall", "Hire someone in the shop menu (H)", "Expand the shop from the shop menu (H)", "Put ten of your own cards in your deck (C)",
+	"Build a Paper Vat and make paper", "Build an Ink Mill and grind all four inks", "Make five more cards", "Go underground, into a cave or a dungeon", "Sell cards to buy your first travel tool", "Hire someone in the shop menu (H)", "Expand the shop from the shop menu (H)", "Beat the Slime King, then start the Grand Card Hall", "Put ten of your own cards in your deck (C)",
 	"Beat the boss at the end of a dungeon", "Find three more zones", "Place Study Shelves and pay for a study", "Finish a job for the Heroes' Guild",
 	"Fill your deck and play in a tournament", "Find a Mythic card", "Recover six relics from zone bosses", "Grow the shop into a Factory", "Open the Vault on the Sealed Isle", "Finish the Grand Card Hall"]
 
@@ -1116,7 +1117,7 @@ const JOURNAL_NOW := ["Take the North Gate out of town. Beat an enemy", "Imbue, 
 ## in 0.25 every one of them paid gold and nothing else.  Keys: items {id: n}, essence [how many, strength], rep, xp, gold.
 const JOURNAL_REWARD := [
 	{"items": {"wood": 10, "stone": 5}}, {"essence": [2, 1]}, {"gold": 40, "items": {"potion": 2}}, {"items": {"wood": 15, "stone": 10}},
-	{"items": {"woad": 3, "berries": 3, "marigold": 3, "soot": 3}}, {"items": {"paper": 4}}, {"items": {"potion": 3, "ore": 6}}, {"essence": [1, 1]}, {"rep": 30, "items": {"potion": 2}}, {"rep": 50, "essence": [2, 1]}, {"items": {"food": 15}}, {"rep": 40}, {"xp": 75, "items": {"gilt_leaf": 2}},
+	{"items": {"woad": 3, "berries": 3, "marigold": 3, "soot": 3}}, {"items": {"paper": 4}}, {"items": {"potion": 3, "ore": 6}}, {"essence": [1, 1]}, {"rep": 30, "items": {"potion": 2}}, {"items": {"food": 15}}, {"rep": 40}, {"rep": 50, "essence": [2, 1]}, {"xp": 75, "items": {"gilt_leaf": 2}},
 	{"essence": [2, 3]}, {"gold": 150}, {"rep": 60}, {"xp": 150},
 	{"rep": 120}, {"gold": 500}, {"items": {"gilt_leaf": 4, "prism_glass": 2}}, {"gold": 1500}, {"rep": 500}, {"rep": 1000}]
 

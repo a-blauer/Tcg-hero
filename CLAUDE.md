@@ -24,6 +24,14 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 - A parse error makes the harness hang until its timeout: run `dev_tools/parse_check.sh` first.
 - Two Godot instances at once share user:// saves and settings unless each has its own `XDG_DATA_HOME` (tests.py gives each run its own).
 
+## Added in 1.16.0
+- **Ranks:** `src/ranks.gd` (`OPENS`: rank to tokens, those of `Plans`; `EARLY`: stations nothing may lock; `WAS_TAUGHT`, `WAS_SIZE`: how it was, for older saves). `Plans.known(p)` is true for what a boss taught (`G.state.unlocks`) and for what the best rank ever reached (`G.state.rank_top`, `Ranks.top()`) opens. No station has a `hall` over 1; only decorations wait on the shop's size. A new station goes in `OPENS` or `EARLY` (checked).
+- The page: `src/rank_window.gd` (`plate`, `opened(r)` are used on the Grow page too). Reaching a rank: `Ranks.rose` (once a rank, for everyone: `Net.show "ranked"`).
+- **The pace of the ranks** (`DB.REP_RANKS`): the last column of `--peek --only=econ240` is the reputation a full shop earns in a day from sales alone; daily goals, orders, bosses and the Hall add about as much again.
+- **Bosses** give (`BossBook.ALL[..].gives`) `gear:n`, `tools:n`, `trophy:<zone>` (each `_3`) or `essence:<strength>`. What has been taken is `G.state.beat` (`Plans.beaten`).
+- **Trophies:** `src/trophy.gd`, art `art_src/art260_trophies.py` (`look` draws to /tmp/tro.png). `GrandHall.trophy()` is asked by `all_in`; `Trophy.show_in` stands them in the Hall.
+- `DB.JOURNAL_260` moves the goals of older saves. `--peek --only=rank260`.
+
 ## Added in 1.15.0
 - **Loading:** `src/loads.gd` (`Loads`): what is in a machine (`b.loaded`, `b.topup`), for the kinds `paper`, `ink`, `recipe` and `restore`. Anything that uses materials at a station asks `Loads.can(b, cost)` and `Loads.pay(b, cost)`, never `G.can_pay` and `G.pay`: while `G.by_staff` is set they see only what is loaded, otherwise that and then the stock. Never delete a key of `b.loaded`, keep it at 0: `Net._diff` adds up its changes. The window is `src/load_window.gd`, the mark over an empty machine `Town._load_marks`.
 - `G.kept` (how much staff leave) is only for what they still take from the stock: paper, inks, meals (`G.staff_uses`).

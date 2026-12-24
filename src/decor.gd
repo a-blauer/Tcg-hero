@@ -120,7 +120,7 @@ const CATALOG := {
 	"d_jukebox": {"name": "Jukebox", "cost": {"wood": 14, "ingot": 4, "prism_glass": 2, "gold": 600}, "appeal": 12, "theme": "fame", "cat": "showpiece", "hall": 3, "light": true},
 	"d_big_plush": {"name": "Giant Plush", "cost": {"cloth": 20, "fiber": 30, "gold": 600}, "appeal": 16, "theme": "fame", "cat": "showpiece", "hall": 3},
 	"d_creature_statue": {"name": "Wyvern Statue", "cost": {"stone": 120, "mithril": 4, "gilt_leaf": 4, "gold": 1500}, "appeal": 26, "theme": "fame", "cat": "showpiece", "hall": 4, "region": 2},
-	"hero_statue": {"name": "Founder's Statue", "cost": {"stone": 250, "mithril": 6, "gold": 3000}, "appeal": 30, "theme": "fame", "cat": "showpiece", "hall": 5},
+	"hero_statue": {"name": "Founder's Statue", "cost": {"stone": 250, "mithril": 6, "gold": 3000}, "appeal": 30, "theme": "fame", "cat": "showpiece", "hall": 1},
 	# ---- Winterfest
 	"d_candle_cluster": {"name": "Candle Cluster", "cost": {"resin": 3, "stone": 2}, "appeal": 3, "theme": "winter", "cat": "light", "hall": 1, "light": true},
 	"d_wreath": {"name": "Wreath", "cost": {"fiber": 6, "berries": 3}, "appeal": 3, "theme": "winter", "cat": "wall", "hall": 1},

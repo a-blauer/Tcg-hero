@@ -8,8 +8,10 @@ func know_plans() -> void:
 	for z_kp in Travel.TOOLS: Travel.bought()[z_kp] = 1; if not Travel.own().has(z_kp): Travel.own().append(z_kp)      # 1.14.0: and every travel tool
 	## 1.7.0: these tests were written before a boss carried the plans for a thing: they start knowing how to make everything. (_unlock71 and _bosses171 look at the plans themselves.)
 	var un := []
-	for id in BossBook.ALL: un.append_array(BossBook.ALL[id].gives)
-	G.state["unlocks"] = un; G.state["plans17"] = true
+	for id in BossBook.ALL: un.append_array(BossBook.ALL[id].gives); if not G.state.has("beat"): G.state["beat"] = {}
+	for id in BossBook.ALL: G.state.beat[id] = true
+	for r_kp in Ranks.OPENS: un.append_array(Ranks.OPENS[r_kp])         # 1.16.0: and everything the shop's rank opens
+	G.state["unlocks"] = un; G.state["plans17"] = true; G.state["ranks260"] = true
 const STRETCH := ["bloom_shambler", "mycelid", "sun_cobra", "gem_serpent", "archive_serpent", "sea_serpent"]      # 1.7.0: they lie stretched out while they move, longer than the box their picture keeps (cards are framed by it)
 
 func shots_dir() -> String:
@@ -1070,7 +1072,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -1653,8 +1655,8 @@ func _quickfix() -> void:
 			G.sim_buildings(2.0, 0)
 			if int(G.state.stats.get("made", 0)) - made0 >= 5: break
 		check(proofs.size() == 5 and int(G.state.stats.get("made", 0)) - made0 == 5 and G.line().is_empty() and proofs.all(func(c): return int(c.get("q", 0)) == 2), "staff print and cut every proof into a card, and with beginner equipment (a proof press and a board shear) every one is plain (%d proofs, %d on the line at first, %d made, %d on the line, qualities %s)" % [proofs.size(), line0, int(G.state.stats.get("made", 0)) - made0, G.line().size(), str(proofs.map(func(c): return c.get("q", 0)))])
-		var vat: Dictionary = lineb["paper_mill"]; var c1: Dictionary = G.model_cost(vat); var hall0_q: int = int(G.state.hall_level); G.state.hall_level = 1; var un_q: Array = G.state.unlocks.duplicate(); G.state.unlocks.erase("model:paper_mill:2")
-		check(G.next_model(vat) == "Oak Vat" and G.model_why(vat) != "" and not G.fit_model(vat), "a better model needs a boss's plans first"); G.state["unlocks"] = un_q
+		var vat: Dictionary = lineb["paper_mill"]; var c1: Dictionary = G.model_cost(vat); var hall0_q: int = int(G.state.hall_level); G.state.hall_level = 1; var un_q: Array = G.state.unlocks.duplicate(); G.state.unlocks.erase("model:paper_mill:2"); var rp_q := G.rep(); var rt_q: int = int(G.state.get("rank_top", 1)); G.state["rep"] = 0; G.state["rank_top"] = 1
+		check(G.next_model(vat) == "Oak Vat" and G.model_why(vat) != "" and not G.fit_model(vat), "a better model waits for the shop's rank"); G.state["unlocks"] = un_q; G.state["rep"] = rp_q; G.state["rank_top"] = rt_q
 		G.state.hall_level = 3; rich(); var gold0: int = G.state.gold; var fitted: bool = G.fit_model(vat)
 		check(fitted and int(vat.lvl) == 2 and G.model_name(vat) == "Oak Vat" and G.state.gold == gold0 - int(c1.gold) and G.lvl_speed(vat) > 1.0, "fitting the next model replaces the machine: faster, finer, and paid for")
 		G.state.hall_level = maxi(hall0_q, 3)      # the shop never shrinks: what earlier groups set down in a bigger back room stays inside it
@@ -2458,7 +2460,7 @@ func _plain_ui() -> void:
 	for i_h in GrandHall.STAGES.size():
 		for k_h in DB.ITEM_ORDER: G.state.items[k_h] = 300
 		GrandHall.give("gold", 1 << 30); GrandHall.give_all(); ok_h = ok_h and GrandHall.all_in() and GrandHall.build() and GrandHall.stage() == i_h + 1 and DB.t("world/grand_hall_%d" % (i_h + 1)) != null
-	check(not early_h and part_h == 150 and half_h > 0.1 and half_h < 0.3 and ok_h and not GrandHall.build() and G.state.gold == gold_h - sum_h and GrandHall.spent() == sum_h and GrandHall.finished(), "the Grand Card Hall goes up in twelve stages from the smallest shop on, paid for a little at a time, %s gold in all" % Coin.s(sum_h))
+	check(not early_h and part_h == 150 and half_h > 0.1 and half_h < 0.4 and ok_h and not GrandHall.build() and G.state.gold == gold_h - sum_h and GrandHall.spent() == sum_h and GrandHall.finished(), "the Grand Card Hall goes up in twelve stages from the smallest shop on, paid for a little at a time, %s gold in all" % Coin.s(sum_h))
 	G.state["ops"]["orders"] = {}
 	check(G.traffic() > t0_h * 1.5 and ex0_h == 0 and G.exhibition_income() > 0 and G.vintage(cv_h) > vin0_h and is_equal_approx(G.vintage(cv_h), 1.0) and is_equal_approx(G.learn_rate(), lr0_h * 2.0) and is_equal_approx(G.essence_luck(2), luck0_h * 1.25) and G.value_of(cv_h, "essence") > val0_h and int(G.order("hartwell").n) == ord0_h * 2,
 		"every stage gives what it says: more customers, door money (%d a day), a deeper vault, faster learning, luckier essence, dearer cards, bigger orders" % G.exhibition_income())
@@ -5075,28 +5077,27 @@ func _kit70() -> void:
 
 
 func _unlock71() -> void:
-	# ---- 0.71.0: bosses drop the plans for machines and benches; the map shows each boss and what it gives (suffix _un) ----
-	var w: World = main.world; var keep_un = G.state.get("unlocks", []).duplicate(); var keep_hall: int = int(G.state.hall_level); var keep_b: Array = G.state.buildings.duplicate()
-	var all_ids := {}; var real := true; var twice := []
+	# ---- 0.71.0: the map shows each boss and what it gives. 1.16.0: the plans of weapons, armor and tools, a trophy from each zone's lord, or a rare essence (suffix _un) ----
+	var w: World = main.world; var keep_un = G.state.get("unlocks", []).duplicate(); var keep_hall: int = int(G.state.hall_level); var keep_b: Array = G.state.buildings.duplicate(); var keep_beat: Dictionary = (G.state.get("beat", {}) as Dictionary).duplicate(); var keep_top: int = int(G.state.get("rank_top", 1)); var keep_rp: int = G.rep()
+	var all_ids := {}; var real := true; var twice := []; var n_ess := 0; var stray := []
 	for b_un in BossBook.ALL:
+		var lord_un: bool = String(b_un).ends_with("_3"); var z_un := String(b_un).get_slice("_", 0)
+		if lord_un != (BossBook.ALL[b_un].gives as Array).has("trophy:" + z_un): stray.append(b_un)
 		for id_un in BossBook.ALL[b_un].gives:
-			if all_ids.has(id_un): twice.append(id_un)
-			all_ids[id_un] = true
 			if Plans.name_of(String(id_un)) == String(id_un) or Plans.says(String(id_un)) == "" or Plans.icon_of(String(id_un)) == null: real = false
-	var basics_free := true
-	for id_un in ["town_hall", "card_press", "card_cutter", "paper_mill", "ink_vat", "market_stall"]:
-		if G.unlock_zone(id_un) != "": basics_free = false
-	var lines_un := true                                              # every better machine of the card line, both better versions of the rest, every grade of gear and of tools has a boss that carries it
-	for t_un in DB.MODELS: for n_un in range(maxi(2, G.first_model(String(t_un)) + 1), 6): if Plans.from(Plans.model_plan(String(t_un), n_un)) == "": lines_un = false; print("no boss has ", t_un, " ", n_un)
-	for p_un in ["kit:2", "kit:3", "gear:2", "gear:3", "gear:4", "gear:5", "gear:6", "tools:1", "tools:2", "tools:3"]: if Plans.from(p_un) == "": lines_un = false
-	check(real and twice.is_empty() and BossBook.ALL.size() == 36 and BossBook.ALL.values().all(func(q): return not (q.gives as Array).is_empty()) and basics_free and lines_un, "each of the thirty-six bosses carries plans of its own, and between them they carry every one (%d plans, twice: %s); the basic stations are not among them" % [all_ids.size(), str(twice)])
-	G.state.buildings = G.state.buildings.filter(func(b): return String(b.type) != "sleeve_cutter"); G.state["unlocks"] = []; G.state.hall_level = 9
-	var why_un: String = G.build_lock("sleeve_cutter"); var got_un: Array = Plans.learn("forest_2"); var again_un: Array = Plans.learn("forest_2")
-	check(why_un == "Beat The Broodmother" and got_un == BossBook.ALL.forest_2.gives and again_un.is_empty() and G.build_lock("sleeve_cutter") == "" and G.build_lock("trade_counter").begins_with("Beat "), "a Sleeve Cutter cannot be built at any shop level until the Broodmother is beaten; then it can (%s)" % why_un)
-	G.state.hall_level = 1; var lv_lock: String = G.build_lock("storehouse")
-	check(lv_lock == "Shop level 2", "what no boss carries is still opened by shop level (%s)" % lv_lock)
-	G.state.erase("unlocks"); G.state.hall_level = 3; var day_k: int = int(G.state.day); G.state.day = 20; G._old_unlocks(); G.state.day = day_k
-	check((G.state.unlocks as Array).has("sleeve_cutter") and (G.state.unlocks as Array).has("trade_counter") and not (G.state.unlocks as Array).has("grading_desk"), "an older save keeps everything its shop level had already opened")
+			if not String(id_un).get_slice(":", 0) in ["gear", "tools", "trophy", "essence"]: stray.append(id_un)
+			if String(id_un).begins_with("essence:"):
+				n_ess += 1
+				if int(String(id_un).get_slice(":", 1)) < 3: stray.append(id_un)
+			elif all_ids.has(id_un): twice.append(id_un)
+			all_ids[id_un] = true
+	for p_un in ["gear:2", "gear:3", "gear:4", "gear:5", "gear:6", "tools:1", "tools:2", "tools:3"]: if Plans.from(p_un) == "": stray.append(p_un)
+	check(real and twice.is_empty() and stray.is_empty() and BossBook.ALL.size() == 36 and n_ess == 17, "each of the thirty-six bosses leaves something: eight teach weapons, armor or tools, twelve lords leave a trophy, and seventeen a Rare essence or better (%s %s)" % [str(twice), str(stray)])
+	G.state["unlocks"] = []; G.state["beat"] = {}; G.state.player.bag.packs = []; var got_un: Array = Plans.learn("forest_2"); var again_un: Array = Plans.learn("forest_2"); var packs_un: Array = G.state.player.bag.packs.map(func(q): return int(q.g))
+	check(got_un == ["essence:3"] and again_un.is_empty() and packs_un == [3] and Plans.beaten("forest_2") and not Plans.beaten("forest_1"), "the Broodmother leaves her essence once (%s)" % str(packs_un)); G.state.player.bag.packs = []
+	G.state.erase("unlocks"); G.state.erase("ranks260"); G.state.hall_level = 3; var day_k: int = int(G.state.day); G.state.day = 20; G._old_unlocks(); G.state.day = day_k
+	check((G.state.unlocks as Array).has("sleeve_cutter") and (G.state.unlocks as Array).has("trade_counter") and (G.state.unlocks as Array).has("snack_bar") and not (G.state.unlocks as Array).has("grading_desk"), "an older save keeps everything its shop level had already opened")
+	G.state["beat"] = keep_beat; G.state["rank_top"] = keep_top; G.state["rep"] = keep_rp; G.state["ranks260"] = true
 	G.state["unlocks"] = keep_un; G.state.hall_level = keep_hall; G.state.buildings = keep_b
 	var tiles_ok := true
 	for b_un in DB.ZONE_ORDER:
@@ -5115,7 +5116,7 @@ func _unlock71() -> void:
 	G.state["charts"] = [1]; main.hud.window.map_region = 0; main.hud.window.map_boss = String(w.order[2]) + "_3"; main.hud.window.rebuild(); await settle(main.hud.window, 0.4)
 	var said := ""
 	for lb in main.hud.window.find_children("*", "Label", true, false): said += String(lb.text) + " | "
-	check(tabs_un == ["Here", "Greenlands", "Tidelands"] and said.contains(String(BossBook.ALL[String(w.order[2]) + "_3"].name)) and said.contains("Iron Hand Press"), "the map has a tab for each region you can reach and no other, and a boss's mark opens what it is and what it gives (%s)" % ", ".join(tabs_un))
+	check(tabs_un == ["Here", "Greenlands", "Tidelands"] and said.contains(String(BossBook.ALL[String(w.order[2]) + "_3"].name)) and said.contains(Trophy.name_of(String(w.order[2]))), "the map has a tab for each region you can reach and no other, and a boss's mark opens what it is and what it gives (%s)" % ", ".join(tabs_un))
 	main.hud.window.map_region = -2; main.hud.window.map_boss = ""; main.hud.close_window(); G.state["charts"] = keep_ch
 	for zb_un in keep_fd: G.town(zb_un)["found"] = keep_fd[zb_un]
 
@@ -5675,7 +5676,7 @@ func _meal76() -> void:
 	var kt: Dictionary = DB.BUILDINGS["kitchen"]; var cooked := true
 	for rc in kt.recipes.slice(0, 4):
 		if not (rc.out as Dictionary).has("food") or (rc["in"] as Dictionary).is_empty(): cooked = false
-	check(int(kt.hall) == 1 and kt.recipes.size() == 16 and cooked and G.build_lock("kitchen") == "" and not (DB.BOSS_UNLOCK.meadow as Array).has("kitchen") and (DB.BOSS_UNLOCK.meadow as Array).has("smelter") and not DB.GATHER_REGION[0].any(func(g): return String(g[0]) == "food") and DB.GATHER_REGION[0].any(func(g): return String(g[0]) == "meat"),
+	check(int(kt.hall) == 1 and kt.recipes.size() == 16 and cooked and G.build_lock("kitchen") == "" and G.build_lock("smelter") == "" and not DB.GATHER_REGION[0].any(func(g): return String(g[0]) == "food") and DB.GATHER_REGION[0].any(func(g): return String(g[0]) == "meat"),
 		"the Staff Kitchen can be built from the start and cooks simple meals four ways from meat, berries and salt (and each region's dish from its crops); a Gathering Company brings the ingredients, not the food")
 	# staff: one meal each a day, and half speed without
 	var sm := {"uid": 99101, "type": "smelter", "lvl": 1, "tx": 0, "ty": 0, "on": true, "recipe": 0, "prog": 0.0}; var sm2 := {"uid": 99102, "type": "smelter", "lvl": 1, "tx": 0, "ty": 0, "on": true, "recipe": 0, "prog": 0.0}
@@ -5724,7 +5725,7 @@ func _nav77() -> void:
 	ShopNav.go(hud, "Operations"); await wait(0.3); fit("shop, operations"); var is_ops: bool = hud.window is OpsWindow; var t2: Array = tabs_of.call(hud.window); var lit2: String = lit_of.call(hud.window); var rect2: Rect2 = hud.window.get_global_rect()
 	ShopNav.go(hud, "Marketing"); await wait(0.3); fit("shop, marketing"); var back: bool = ShopNav.hall(hud) and lit_of.call(hud.window) == "Marketing"
 	ShopNav.go(hud, "Production"); await wait(0.3); fit("shop, production"); var lit_p: String = lit_of.call(hud.window)
-	ShopNav.go(hud, "Grow"); await wait(0.3); fit("shop, grow"); var has_sub: bool = find_btn(hud.window, "Projects") != null and find_btn(hud.window, "Shop size") != null
+	ShopNav.go(hud, "Grow"); await wait(0.3); fit("shop, grow"); var has_sub: bool = find_btn(hud.window, "Projects") != null and find_btn(hud.window, "Rank and size") != null
 	hud.window.hall_tab = "Projects"; hud.window.rebuild(); await settle(hud.window, 0.25); fit("shop, projects"); var alias_ok: bool = BuildingWindow.hall_tab == "Grow" and BuildingWindow.grow_tab == "Projects" and lit_of.call(hud.window) == "Grow"
 	hud.window.hall_tab = "Overview"; hud.window.rebuild(); await settle(hud.window, 0.25); var alias2: bool = BuildingWindow.hall_tab == "Today"
 	check(is_hall and is_staff and is_ops and back and t0 == Array(ShopNav.TABS) and t1 == t0 and t2 == t0 and lit0 == "Today" and lit1 == "Staff" and lit2 == "Operations" and lit_p == "Production" and has_sub and alias_ok and alias2,
@@ -5850,11 +5851,11 @@ func _fix79() -> void:
 	G.market()["front"] = ["board"]; var g0 := int(G.state.gold); G._retire_signs()
 	check(int(G.state.gold) - g0 == Coin.q(int(DB.STOREFRONT["board"].cost.gold)) and not (G.market().front as Array).has("board"), "an old Sandwich Board is taken down for the %s gold it cost (given back %s)" % [Coin.s(int(DB.STOREFRONT["board"].cost.gold)), Coin.s(int(G.state.gold) - g0)])
 	G.state.gold = keep_gold; G.market()["front"] = keep_front
-	# a save that beat the Slime King before he carried the Alchemy Bench plans is given them
-	var un_fx: Array = keep_un.duplicate(); un_fx.erase("alchemist"); G.state["unlocks"] = un_fx; var rt_fx: Array = keep_routes.duplicate()
+	# a save that beat the Slime King before he left his crown is given it
+	var un_fx: Array = keep_un.duplicate(); un_fx.erase("trophy:meadow"); G.state["unlocks"] = un_fx; var rt_fx: Array = keep_routes.duplicate()
 	if not rt_fx.has("meadow"): rt_fx.append("meadow")
-	G.state["routes"] = rt_fx; var locked_fx: bool = not (G.state.unlocks as Array).has("alchemist"); G._old_unlocks()
-	check(locked_fx and (G.state.unlocks as Array).has("alchemist"), "a save that beat the Slime King before 0.76.0 is given the Alchemy Bench plans when it loads")
+	G.state["routes"] = rt_fx; var locked_fx: bool = not Trophy.mine("meadow"); G._old_unlocks()
+	check(locked_fx and Trophy.mine("meadow"), "a save that beat the Slime King before 1.16.0 is given his crown when it loads")
 	G.state["unlocks"] = keep_un; G.state["routes"] = keep_routes
 	# the first of a kind of weapon is for sale at the smith
 	var kind_fx := ""
@@ -11324,6 +11325,7 @@ func _bosses171() -> void:
 	for cc in w.creatures: if is_instance_valid(cc): cc.queue_free()
 	w.creatures.clear(); w.boss = null; w.arrive("meadow"); w.spawn_t = 9999.0; await wait(0.2)
 	# one fight, from the first step onto the floor to the plans in hand
+	var beat_bo: Dictionary = (G.state.get("beat", {}) as Dictionary).duplicate(); var rep_bo := G.rep(); var top_bo: int = int(G.state.get("rank_top", 1)); G.state["beat"] = {}; G.state["rep"] = 0; G.state["rank_top"] = 1
 	G.state["unlocks"] = []; G.state["kits"] = {}; p.hp = G.max_hp(); var spot := (Vector2(w.boss_spot("meadow_2")) + Vector2(0.5, 0.5)) * 16.0; G.state.poi.erase("beast_meadow"); p.position = spot + Vector2(0, 175); w._update_chunks(true); p.iframes = 9999.0
 	for q in w.pois: if String(q.kind) == "rare": q["out"] = false
 	await until(func(): return w.boss != null and is_instance_valid(w.boss), 6.0); var bo = w.boss; var up: bool = bo != null and is_instance_valid(bo) and bo.fight != null and String(bo.inst.get("title", "")) == "Old Bristleback"
@@ -11347,11 +11349,11 @@ func _bosses171() -> void:
 	w.arrive("home"); w.enter_shop(false); await wait(0.2); var mill = null
 	for b in G.state.buildings: if String(b.type) == "paper_mill": mill = b
 	if mill != null:
-		mill.lvl = 1; var no_plans: bool = Plans.why("paper_mill", 2) != "" and not G.fit_model(mill) and Plans.upgrades().filter(func(u): return u[0] == "paper_mill").is_empty(); G.state.unlocks.append("model:paper_mill:2"); G.state.gold = 500000
+		mill.lvl = 1; var no_plans: bool = Plans.why("paper_mill", 2) != "" and not G.fit_model(mill) and Plans.upgrades().filter(func(u): return u[0] == "paper_mill").is_empty(); G.state["rank_top"] = 2; G.state.gold = 500000
 		for k in Plans.cost("paper_mill", 2): if k != "gold": G.state.items[k] = 99
 		var listed: bool = not Plans.upgrades().filter(func(u): return u[0] == "paper_mill" and u[1] == 2).is_empty(); var made: bool = Plans.make("paper_mill", 2); var held := int(Plans.kits().get("paper_mill:2", 0)); var before := int(mill.lvl); var put: bool = Plans.fit(mill, 2)
-		check(no_plans and listed and made and held == 1 and before == 1 and put and int(mill.lvl) == 2 and Plans.kits().is_empty(), "an Oak Vat can't be built without its plans; with them it is built, waits, and takes the Washtub's place when it is put there")
-		mill.lvl = 1; G.state.unlocks = ["model:paper_mill:2"]; hud.open_decor() if hud.has_method("open_decor") else null; await wait(0.3)
+		check(no_plans and listed and made and held == 1 and before == 1 and put and int(mill.lvl) == 2 and Plans.kits().is_empty(), "an Oak Vat can't be built before shop rank 2; then it is built, waits, and takes the Washtub's place when it is put there")
+		mill.lvl = 1; hud.open_decor() if hud.has_method("open_decor") else null; await wait(0.3)
 		if hud.decor != null and is_instance_valid(hud.decor):
 			hud.decor.set_tab("stations"); await wait(0.2); hud.decor.stations.explain_up("paper_mill", 2); await settle(hud.decor, 0.2); fit("the build menu's card for a better machine"); hud.decor.pick_up("paper_mill", 2); check(hud.decor.fitting == ["paper_mill", 2] and hud.decor.fits(mill), "in the build menu it is made and held, and the old vat is marked"); hud.decor.close(); await wait(0.2)
 	# an old save keeps what it could already do
@@ -11359,6 +11361,7 @@ func _bosses171() -> void:
 	var owned_bo := 1
 	for wq in DB.WEAPON_ORDER: owned_bo = maxi(owned_bo, G.wbest(String(wq)))                    # (an earlier group may have left the hero a fine weapon)
 	check(Plans.known("gear:4") and (not Plans.known("gear:6") or owned_bo >= 6) and Plans.known("smelter"), "a save from before the plans keeps every grade its hero was already good enough for")
+	G.state["beat"] = beat_bo; G.state["rep"] = rep_bo; G.state["rank_top"] = top_bo
 	G.state["unlocks"] = keep_un; G.state["plans17"] = true; G.state["kits"] = {}; G.state.buildings = keep_b; p.iframes = 0.0; p.hp = keep_hp; w.spawn_t = 0.0
 
 func _new170() -> void:
@@ -11434,6 +11437,62 @@ func _new170() -> void:
 	check(ok_n7 and kinds.has("show"), "every card the rival plays is held up first (%s)" % ", ".join(kinds)); await until(func(): return not rw.reveal.is_empty() and rw.tell != "", 8.0)
 	check(rw.tell.contains("plays") or rw.tell.contains("sets a trap"), "and the table says what it is ('%s')" % rw.tell); G.settings["ring_pace"] = 1; check(RingWindow.pace() == 1.0, "a match runs at the normal pace unless you change it"); G.settings["ring_pace"] = 2
 	hud.close_window(false); G.recalc(); G.changed.emit()
+
+func _new260() -> void:
+	# ---- 1.16.0: the shop's rank opens stations and machines; bosses teach gear and leave trophies the Grand Card Hall needs ----
+	var hud = main.hud; var w: World = main.world; hud.close_window(false); var kept := G.state.duplicate(true); w.spawn_t = 99999.0; G.state["unlocks"] = []; G.state["beat"] = {}; G.state["rep"] = 0; G.state["rank_top"] = 1; G.state.hall_level = 1; G.state.buildings = []
+	# every station is open from the first day or opened by one rank; every better machine by one rank
+	var odd := []; var seen := {}
+	for r in Ranks.OPENS:
+		for p in Ranks.OPENS[r]:
+			if seen.has(p) or Ranks.EARLY.has(p) or Plans.name_of(String(p)) == String(p) or Plans.says(String(p)) == "" or Plans.icon_of(String(p)) == null: odd.append(p)
+			seen[p] = int(r)
+	for g in StationGuide.GROUPS: for id in g[1]:
+		if not seen.has(id) and not Ranks.EARLY.has(id) and String(id) != "training_yard": odd.append("%s is nowhere" % id)
+		if int(DB.BUILDINGS[id].hall) > 1: odd.append("%s waits on size" % id)
+	for t in DB.MODELS: for n in range(G.first_model(String(t)) + 1, 6): if not seen.has("model:%s:%d" % [t, n]) or (n > 2 and seen.has("model:%s:%d" % [t, n - 1]) and int(seen["model:%s:%d" % [t, n - 1]]) >= int(seen["model:%s:%d" % [t, n]])): odd.append("%s %d" % [t, n])
+	check(odd.is_empty() and seen.has("kit:2") and seen.has("kit:3"), "every station is open from the start or opened by one rank, and every better machine by one, each after the last  %s" % str(odd)); odd.clear()
+	for id in Ranks.EARLY: if G.build_lock(id) != "": odd.append(id)
+	check(odd.is_empty() and G.build_lock("tavern") == "Rank 3" and G.build_lock_long("tavern").contains("corner shop") and Plans.lock("model:paper_mill:2").contains("rank 2"), "in a new shop of the smallest size nothing you need early is locked  %s" % str(odd))
+	for i in range(1, DB.REP_RANKS.size()): if int(DB.REP_RANKS[i][0]) <= int(DB.REP_RANKS[i - 1][0]) or (i > 1 and int(DB.REP_RANKS[i][0]) - int(DB.REP_RANKS[i - 1][0]) <= int(DB.REP_RANKS[i - 1][0]) - int(DB.REP_RANKS[i - 2][0])): odd.append(i)
+	check(odd.is_empty() and int(DB.REP_RANKS[1][0]) == 30, "each rank asks for a little more than the last, and the first for thirty")
+	# reaching a rank: said to everyone, once, and for good
+	var told := []; var ear := func(r: int) -> void: told.append(r)
+	G.ranked_up.connect(ear); hud.treasure.queue.clear(); hud.treasure.now = {}; G.add_rep(29); var not_yet := told.is_empty(); G.add_rep(1)
+	check(not_yet and told == [2] and G.build_lock("goods_rack") == "" and Plans.known("model:paper_mill:2") and G.build_lock("tavern") == "Rank 3" and hud.treasure.queue.any(func(q): return String(q.name).begins_with("Shop rank 2") and String(q.sub).contains("Goods Rack")), "at rank 2 the Goods Rack and the Oak Vat open, and it is said in the middle of the screen (%s)" % str(told))
+	G.add_rep(-20); check(G.rep_rank() == 1 and G.build_lock("goods_rack") == "" and Plans.known("model:paper_mill:2"), "a shop that slips back keeps what it has opened"); G.add_rep(20); check(told == [2], "and is not told twice")
+	G.add_rep(400); check(told == [2, 5] and G.build_lock("pack_sealer") == "" and G.build_lock("cellar_hatch") == "Rank 6", "two ranks at once open everything on the way"); G.ranked_up.disconnect(ear); Ranks.found(hud, 99); Ranks.found(hud, -3)
+	# the pages
+	G.state.buildings = kept.buildings; w.enter_shop(false); await wait(0.3); G.state["rep"] = 62; G.state["rank_top"] = 2; hud.open_shop_menu(); await wait(0.2); ShopNav.go(hud, "Grow"); await wait(0.3); fit("the Grow page")
+	check(_texts(hud.window, []).has("Play Tables") and _button(hud.window, "All ranks") != null, "the Grow page shows what the next rank opens"); var ab = _button(hud.window, "All ranks")
+	if ab != null: ab.pressed.emit(); await wait(0.4)
+	check(hud.window is RankWindow, "and leads to all of them"); fit("shop ranks")
+	if hud.window is RankWindow: check(range(1, 13).all(func(r): return hud.window.find_child("Rank_%d" % r, true, false) != null) and hud.window.find_child("Open_hero_statue", true, false) != null and _texts(hud.window, []).has("38 more reputation to rank 3"), "twelve ranks, each with what it opens")
+	hud.close_window(false); for r in DB.REP_RANKS.size(): if Ranks.opens(r + 1).size() > 6: odd.append(r)
+	G.state["rep"] = 9000; G.state["rank_top"] = 12; hud.open(RankWindow.new(hud)); await wait(0.3); fit("shop ranks, at the top"); hud.close_window(false)
+	for r in DB.REP_RANKS.size():
+		G.state["rep"] = int(DB.REP_RANKS[r][0]); hud.open_shop_menu(); await wait(0.1); ShopNav.go(hud, "Today"); await wait(0.15); fit("the Today page at rank %d" % (r + 1))
+		if hud.window.size.x > 632.5: odd.append("rank %d is wide" % (r + 1))
+		hud.close_window(false); await wait(0.05)
+	hud.close_window(false); check(odd.is_empty(), "no rank opens more than six things")
+	# the trophies: a Hall stage waits for the one of its zone
+	G.state["grand_hall"] = 0; G.state["hall_fund"] = {}; G.state.gold = 9000000; for id in DB.ITEM_ORDER: G.state.items[id] = 300
+	GrandHall.give("gold", 1 << 30); GrandHall.give_all(); var held := not GrandHall.all_in() and not GrandHall.build() and GrandHall.share() < 1.0; hud.open(GrandWindow.new(hud)); await wait(0.3); fit("the grand hall, a trophy short"); var asks: bool = _texts(hud.window, []).has("Beat the Slime King in Greenmeadow."); hud.close_window(false)
+	var got := Plans.learn("meadow_3"); check(held and asks and got == ["trophy:meadow"] and Plans.beaten("meadow_3") and is_equal_approx(GrandHall.share(), 1.0) and GrandHall.build() and GrandHall.stage() == 1, "the first stage waits for the Slime King's crown, whatever else is in")
+	for z in DB.ZONE_ORDER: if Trophy.name_of(z) == "" or String(Trophy.stage(z).zone) != z or Trophy.icon(z, 48).region.end.x > DB.t("ui/trophy48").get_width() or String(Trophy.where(z)).contains(" The "): odd.append(z)
+	check(odd.is_empty() and Trophy.NAMES.size() == 12 and Trophy.NAMES.values().size() == 12, "each zone's lord has a trophy, and each stage of the Hall asks for its zone's  %s" % str(odd))
+	G.state["grand_hall"] = 5; w.leave(); await wait(0.2); w.enter_house("hall", w.town.grand.position + Vector2(0, 18)); await wait(0.4); var stands := w.town.things.filter(func(q): return Trophy.NAMES.values().has(String(q.get("text", ""))))
+	check(w.in_house() == "hall" and stands.size() == 5 and w.blocked((stands[0].pos as Vector2) + Vector2(0, 8)), "inside the Hall the trophies of the stages built stand on their plinths"); stands[0].cb.call(); w.leave(); await wait(0.3)
+	# the goals, and an older save's place in them
+	var at := {}; for i in DB.JOURNAL.size(): at[String(DB.JOURNAL[i][0])] = i
+	check(int(at.hall1) == int(at.hall2) + 1 and int(at.worker) == int(at.tool) + 1 and String(DB.JOURNAL_NOW[int(at.hall1)]).contains("Slime King") and DB.JOURNAL.size() == DB.JOURNAL_NOW.size() and DB.JOURNAL.size() == DB.JOURNAL_REWARD.size(), "breaking ground for the Hall comes after hiring and expanding")
+	for q in [[8, 8], [9, 9], [10, 9], [11, 10], [12, 12], [20, 20]]: var d_o := {"journal": q[0]}; G._goals260(d_o); G._goals260(d_o); if int(d_o.journal) != int(q[1]): odd.append(q)
+	check(odd.is_empty(), "a save from before keeps its place in the goals  %s" % str(odd))
+	G.state["routes"] = ["meadow", "forest"]; G.state["unlocks"] = ["smelter", "alchemist", "model:paper_mill:2", "tavern"]; G.state["beat"] = {}; G.state.hall_level = 2; G.state["rep"] = 50; G.state.erase("ranks260"); G.state.erase("rank_top"); Ranks.older()
+	check(Trophy.mine("meadow") and Trophy.mine("forest") and not Trophy.mine("autumn") and Plans.beaten("meadow_1") and Plans.beaten("meadow_3") and Plans.beaten("forest_1") and not Plans.beaten("forest_2") and G.build_lock("tavern") == "" and G.build_lock("library") == "" and G.build_lock("townhouse") == "Rank 4" and Ranks.top() == 2, "an older save keeps what its bosses and its size had opened, and has its trophies")
+	for k in kept: G.state[k] = kept[k]
+	for k in G.state.keys(): if not kept.has(k): G.state.erase(k)
+	hud.treasure.queue.clear(); w.town.grand_sync(); w.rebuild_shop(); G.recalc(); await wait(0.3); w.town.net_sync()
 
 func _new250() -> void:
 	# ---- 1.15.0: a machine is loaded from the stock, as much as you like, and staff use only what is in it ----
@@ -11585,12 +11644,12 @@ func _new240() -> void:
 		check(w.in_house() == "hall" and hung.size() == 10 and ask.size() == 1 and String(hung[0].text).contains(Coin.s(G.card_value(HallCards.best()[0]))), "inside hang the shop's ten best cards, the dearest first, and the curator has the plans")
 		hung[0].cb.call(); await wait(0.3); fit("a card on the wall"); check(hud.window is CardLook, "each can be looked at"); hud.close_window(false); ask[0].cb.call(); await wait(0.3); check(hud.window is GrandWindow, "and the plans are at the desk"); hud.close_window(false); w.leave(); await wait(0.4)
 	# the note at the left, and the goals
-	G.state["grand_hall"] = 1; G.state["hall_fund"] = {}; G.state["travel"] = {}; G.state.player["travel"] = []; G.state.gold = 400; G.state.journal = 10; await wait(0.7); var rows := Aims.now()
+	G.state["grand_hall"] = 1; G.state["hall_fund"] = {}; G.state["travel"] = {}; G.state.player["travel"] = []; G.state.gold = 400; G.state.journal = 11; await wait(0.7); var rows := Aims.now()
 	check(rows.size() == 2 and rows[0][3] == "40 / 80" and absf(float(rows[0][4]) - 0.5) < 0.01 and rows[1][2] == "Foundations" and hud.aims.visible and Aims.now(true).is_empty(), "the note at the left shows the next tool and the Hall, with how far along each is; underground it does not")
 	var gt := -1; var gh := -1; for i in DB.JOURNAL.size(): if DB.JOURNAL[i][0] == "tool": gt = i
 	for i in DB.JOURNAL.size(): if DB.JOURNAL[i][0] == "hall1": gh = i
 	G.state["grand_hall"] = 0; G.state.journal = gt; var g1 := G.goal_now(0); G.state.gold = 800; var g2 := G.goal_now(0); G.state.journal = gh; for id in DB.ITEM_ORDER: G.state.items[id] = 0
-	G.state.player.bag.items.clear(); var g3 := G.goal_now(0); check(gh == gt + 1 and g1.begins_with("Sell cards to buy the Bramble Shears") and g2.begins_with("Buy the Bramble Shears") and g3.begins_with("Get 40 wood") and DB.JOURNAL[-1][0] == "grand" and DB.JOURNAL.size() == DB.JOURNAL_NOW.size() and DB.JOURNAL.size() == DB.JOURNAL_REWARD.size(), "the goals: a first tool, the first stage of the Hall, and at the very end the finished Hall  (%s; %s; %s)" % [g1, g2, g3])
+	G.state.player.bag.items.clear(); var g3 := G.goal_now(0); check(gh == gt + 3 and g1.begins_with("Sell cards to buy the Bramble Shears") and g2.begins_with("Buy the Bramble Shears") and g3.begins_with("Get 40 wood") and DB.JOURNAL[-1][0] == "grand" and DB.JOURNAL.size() == DB.JOURNAL_NOW.size() and DB.JOURNAL.size() == DB.JOURNAL_REWARD.size(), "the goals: a first tool, the first stage of the Hall, and at the very end the finished Hall  (%s; %s; %s)" % [g1, g2, g3])
 	G.state.journal = gt; Travel.buy("forest"); check(int(G.state.journal) == gt + 1, "buying the first tool finishes its goal")
 	G.toast.disconnect(ear)
 	for k in kept: G.state[k] = kept[k]

@@ -152,7 +152,7 @@ class Row extends Button:
 		var f: Font = DB.fonts["Jersey10-Regular"]; var f15: Font = DB.fonts["Jersey15-Regular"]; var i: Dictionary = StationGuide.INFO.get(id, {})
 		draw_string(f15, Vector2(40, 14), String(DB.BUILDINGS[id].name), HORIZONTAL_ALIGNMENT_LEFT, size.x - 42, 14, UIKit.INK if lock == "" else UIKit.INK_SOFT)
 		var tail := "" ; var col := UIKit.INK_SOFT
-		if lock != "": tail = lock if lock.begins_with("Shop level") else "Locked"; col = Color("825106")
+		if lock != "": tail = lock if lock.begins_with("Shop level") or lock.begins_with("Rank") else "Locked"; col = Color("825106")
 		elif n > 0: tail = "Have %d" % n; col = UIKit.GREEN
 		elif short.is_empty(): tail = "Can build"; col = UIKit.GREEN
 		else: tail = "Need materials"; col = UIKit.RED

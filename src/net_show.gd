@@ -61,6 +61,7 @@ static func one(w, k: String, at: Vector2, a: Array, from: int) -> void:
 		"grand_end": w.hud.show_grand_ending()
 		"relic": w.hud.find_relic(String(a[0]))
 		"plans": Plans.found(w.hud, a[0])
+		"ranked": Ranks.found(w.hud, int(a[0]))
 
 static func clean(cfg: Dictionary) -> Dictionary:
 	## An effect's settings, without what means nothing in another game: what it follows is sent as a name.

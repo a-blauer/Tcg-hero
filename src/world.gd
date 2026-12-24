@@ -847,7 +847,7 @@ const HOUSE_DRESS := {
 	# 1.14.0: the Grand Card Hall: ropes before the ten best cards, and what each stage has added since: a fifth number is the stage it comes with
 	"hall": [["r", "rug_red", 5, 6], ["r", "rug_red", 25, 6], ["i", "in_rope", 1, 1], ["i", "in_rope", 4, 1], ["i", "in_rope", 7, 1], ["i", "in_rope", 10, 1], ["i", "in_rope", 23, 1], ["i", "in_rope", 26, 1], ["i", "in_rope", 29, 1], ["i", "in_rope", 32, 1],
 		["i", "in_plant", 0, 13], ["i", "in_plant", 33, 13], ["i", "in_plant", 13, 13], ["i", "in_plant", 20, 13], ["i", "in_bench", 6, 4], ["i", "in_bench", 26, 4],
-		["i", "in_chest", 0, 4, 4], ["i", "in_chest", 0, 5, 4], ["i", "in_pedestal", 2, 4, 4], ["f", "card_press", 29, 4, 5], ["i", "in_table_tea", 26, 11, 5], ["i", "in_packs", 0, 8, 6], ["i", "in_packs", 0, 11, 6], ["i", "in_cardcase", 3, 11, 6],
+		["i", "in_chest", 0, 4, 4], ["i", "in_chest", 0, 5, 4], ["i", "in_pedestal", 2, 4, 4], ["f", "card_press", 29, 4, 5], ["i", "in_table_tea", 26, 10, 5], ["i", "in_packs", 0, 8, 6], ["i", "in_packs", 0, 11, 6], ["i", "in_cardcase", 3, 11, 6],
 		["i", "in_playtable", 8, 10, 7], ["i", "in_playtable", 23, 8, 7], ["i", "in_table_map", 29, 8, 8], ["i", "in_podium", 6, 7, 9], ["i", "in_trophy", 27, 7, 9], ["i", "in_banner", 14, 1, 10], ["i", "in_banner", 19, 1, 10], ["i", "in_cardcase", 30, 11, 11],
 		["i", "in_banner_red", 13, 5, 12], ["i", "in_banner_red", 20, 5, 12], ["i", "in_trophy", 13, 9, 12], ["i", "in_trophy", 20, 9, 12]],
 	"rival": [["r", "rug_blue", 8, 6], ["f", "card_press", 1, 0], ["i", "in_packs", 14, 0], ["i", "in_packs", 17, 0], ["i", "in_cardcase", 1, 4], ["i", "in_cardcase", 16, 4],
@@ -1033,7 +1033,7 @@ func _house_dress(id: String) -> void:
 		elif String(f[4]) == "look":                                     # browsing: a step along the shelf and back, now and then
 			var tl := g.create_tween().set_loops(); var x0 := g.position.x
 			tl.tween_interval(2.0 + n_f * 0.7); tl.tween_property(g, "position:x", x0 + 6.0, 0.6); tl.tween_interval(2.4); tl.tween_property(g, "position:x", x0, 0.6)
-	if id == "hall": var hc := HallCards.new(); town.things.append_array(hc.hang(self, r)); add_child(hc); nodes.append(hc)
+	if id == "hall": var hc := HallCards.new(); town.things.append_array(hc.hang(self, r)); add_child(hc); nodes.append(hc); town.things.append_array(Trophy.show_in(self, r, nodes))
 	if id == "tavern": nodes.append_array(_tavern_tables(nodes.filter(func(q): return q is Sprite2D and String(q.get_meta("prop", "")) == "in_playtable")))
 	for s2 in nodes.duplicate():                                         # 0.92.0: what glows in the room lights it (a counter's lamp, the cauldron's brew); the fires and lamps on the back wall are ShopRoom's
 		if s2 is Sprite2D and s2.has_meta("prop"):

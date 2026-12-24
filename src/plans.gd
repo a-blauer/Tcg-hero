@@ -2,7 +2,9 @@ class_name Plans
 ## 1.7.0: plans. Every boss (BossBook) carries some; beat it, pick them up, and you know how to make what they show, for good. A plan is written
 ## as a short word: a station's id; "model:paper_mill:2" (the next machine in a line); "kit:2" (the better version of every other station);
 ## "gear:3" (weapons and armor of a grade); "tools:1". (1.14.0: the way to the next zone is bought in town now: Travel.) What you know is kept in G.state.unlocks.
-static func known(p: String) -> bool: return (G.state.get("unlocks", []) as Array).has(p)
+## 1.16.0: stations and machines are opened by the shop's rank now (Ranks). A boss gives the plans of weapons, armor or tools, its trophy for the Grand
+## Card Hall ("trophy:<zone>", the lords), or an essence of a rare kind ("essence:<strength>").
+static func known(p: String) -> bool: return (G.state.get("unlocks", []) as Array).has(p) or (Ranks.of(p) > 0 and Ranks.top() >= Ranks.of(p))
 static func from(p: String) -> String:
 	## Which boss carries it, or "".
 	for id in BossBook.ALL:
@@ -17,6 +19,8 @@ static func name_of(p: String) -> String:
 		"kit": return "%s stations" % ["", "", "Sturdy", "Master's"][int(q[1])]
 		"gear": return "%s weapons and armor" % String(DB.GEAR_TIER[int(q[1])])
 		"tools": return String(DB.TOOLS[int(q[1])].name)
+		"trophy": return Trophy.name_of(q[1])
+		"essence": return G.essence_name("", int(q[1]))
 	return String(DB.BUILDINGS[p].name) if DB.BUILDINGS.has(p) else p
 static func says(p: String) -> String:
 	## What it is good for, and where it is made.
@@ -26,6 +30,8 @@ static func says(p: String) -> String:
 		"kit": return "A better version of every station that isn't used to make cards."
 		"gear": return "Make them at your Crafting Table."
 		"tools": return "Upgrades your axe and pickaxe at the Crafting Table."
+		"trophy": return "The Grand Card Hall needs it for %s." % String(Trophy.stage(q[1]).name).replace("The ", "the ")
+		"essence": return "Makes a card that is %s or better." % String(DB.ESSENCE[clampi(int(q[1]), 1, 5)])
 	var i: Dictionary = StationGuide.INFO.get(p, {}); return String(i.get("short", "Unlocked for your shop")) + ". Find it in the build menu (%s)." % G.key_name("build")
 static func icon_of(p: String) -> Texture2D:
 	var q := p.split(":")
@@ -34,19 +40,29 @@ static func icon_of(p: String) -> Texture2D:
 		"kit": return DB.icon("hammer")
 		"gear": return DB.icon("w_sword_%d" % int(q[1]))
 		"tools": return DB.icon("ingot" if int(q[1]) == 0 else ["ingot", "steel", "mithril", "adamant"][int(q[1])])
+		"trophy": return Trophy.icon(q[1], 48)
+		"essence": return UIKit.kit("jar_%d" % int(q[1]))
 	return DB.fixture_tex(p, 0, 1) if DB.BUILDINGS.has(p) else DB.icon("hammer")
 static func where(p: String) -> String:
 	## "Chief Nettlegrin in Greenmeadow", or "" for something no boss carries.
 	var id := from(p); return "" if id == "" else "%s in %s" % [String(BossBook.ALL[id].name), String(DB.BIOME[id.get_slice("_", 0)].name)]
 static func lock(p: String) -> String:
 	## Why it cannot be made yet, in a sentence, or "".
-	return "" if known(p) or from(p) == "" else "%s has the plans for this." % where(p)
+	if known(p): return ""
+	return Ranks.lock(p) if Ranks.of(p) > 0 else ("%s has the plans for this." % where(p) if from(p) != "" else "")
 static func learn(boss: String) -> Array:
-	## A boss's plans are yours. Returns the ones that are new.
+	## What a boss gives is yours: plans and trophies for the shop, essence for whoever picks it up. Once only. Returns what is new.
 	var un: Array = (G.state.get("unlocks", []) as Array).duplicate(); var got := []
 	for p in BossBook.ALL[boss].gives:
-		if not un.has(p): un.append(p); got.append(String(p))
+		if String(p).begins_with("essence:"):
+			if beaten(boss): continue
+			got.append(String(p)); var g := int(String(p).get_slice(":", 1))
+			if not G.add_essence(G.ESS, g): G.state.packs.append({"b": G.ESS, "g": g})      # with a full bag it goes to the shop
+		elif not un.has(p): un.append(p); got.append(String(p))
 	G.state["unlocks"] = un
+	if not beaten(boss):
+		if not G.state.has("beat"): G.state["beat"] = {}
+		G.state.beat[boss] = true
 	if not got.is_empty(): G.changed.emit()
 	return got
 static func due() -> Array:
@@ -63,13 +79,16 @@ static func take(boss: String, hud = null) -> void:
 	if got.is_empty(): return
 	Net.air_on(Net.SHOP); Net.show("plans", Vector2.INF, [got])        # 1.9.0: the plans are the shop's, and everyone sees what was found
 	if hud != null: found(hud, got)
-	G.news.emit("You learned: %s." % ", ".join(got.map(func(p): return name_of(p))), "hammer"); Net.air_off()
+	var plans := got.filter(func(p): return not (p.begins_with("trophy:") or p.begins_with("essence:"))); var rest := got.filter(func(p): return not plans.has(p))
+	if not plans.is_empty(): G.news.emit("You learned: %s." % ", ".join(plans.map(func(p): return name_of(p))), "hammer")
+	if not rest.is_empty(): G.news.emit("%s left you: %s." % [String(BossBook.ALL[boss].name), ", ".join(rest.map(func(p): return name_of(p)))], "star")
+	Net.air_off()
 static func found(hud, got: Array) -> void:
-		for p in got: hud.treasure.show_find({"tex": icon_of(p), "name": "Plans: %s" % name_of(p), "sub": says(p), "col": Color("7ac0ff"), "tier": 5})
+		for p in got:
+			var q := String(p).get_slice(":", 0); var col := Color("ffd24a") if q == "trophy" else (DB.ESSENCE_COL[clampi(int(String(p).get_slice(":", 1)), 1, 5)] as Color if q == "essence" else Color("7ac0ff"))
+			hud.treasure.show_find({"tex": icon_of(p), "name": name_of(p) if q in ["trophy", "essence"] else "Plans: %s" % name_of(p), "sub": says(p), "col": col, "tier": 5})
 static func settle(hud = null) -> void: for b in due().duplicate(): take(String(b), hud)
-static func beaten(boss: String) -> bool:
-	## Whether its plans have been taken.
-	return (BossBook.ALL[boss].gives as Array).all(func(p): return known(String(p)))
+static func beaten(boss: String) -> bool: return (G.state.get("beat", {}) as Dictionary).has(boss)      # whether what it gives has been taken
 static func carry_over() -> void:
 	## A save from before the plans: whatever it had built, wore, or could already have made stays known, and every zone already beaten gives all of its plans.
 	if G.state.has("plans17"): return
@@ -77,7 +96,7 @@ static func carry_over() -> void:
 	if int(G.state.get("day", 1)) <= 1 and (G.state.get("routes", []) as Array).is_empty() and int(G.state.player.get("level", 1)) <= 1: return      # a new game starts with nothing
 	for z in G.state.get("routes", []):
 		for id in BossBook.of_zone(String(z)):
-			for p in BossBook.ALL[id].gives: add.call(String(p))
+			for p in Ranks.WAS_TAUGHT[id]: add.call(String(p))
 	for t in DB.MODELS:
 		for n in range(2, 6):
 			if n <= G.best_tier(String(t)) or n <= int(G.state.hall_level): add.call(model_plan(String(t), n))
@@ -86,7 +105,7 @@ static func carry_over() -> void:
 	for b in G.state.buildings:
 		if DB.BUILDINGS.has(b.type) and not DB.MODELS.has(b.type):
 			for n in range(2, int(b.get("lvl", 1)) + 1): add.call("kit:%d" % n)
-			if from(String(b.type)) != "": add.call(String(b.type))
+			if Ranks.of(String(b.type)) > 0: add.call(String(b.type))
 	var best := 1
 	for w in DB.WEAPON_ORDER: best = maxi(best, G.wbest(String(w)))
 	for g in range(2, 7):

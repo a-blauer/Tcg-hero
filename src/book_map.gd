@@ -9,10 +9,10 @@ static func _boss_panel(right: VBoxContainer, bid: String) -> void:
 	var at_: String = {1: "in the village", 2: "in its lair", 3: "in its dungeon" if G.has_dungeon(b) else "in its arena"}[int(pg.rank)]
 	right.add_child(UIKit.label("Level %d  ·  %s%s" % [BossBook.level(bid), at_, "  ·  beaten" if done else ""], "Green" if done else "Caption", true))
 	right.add_child(UIKit.label(String(pg.how), "", true))
-	right.add_child(UIKit.label("Plans it drops" if not done else "Plans you have learned", "Section"))
+	right.add_child(UIKit.label("What it leaves the first time" if not done else "What it left you", "Section"))
 	for p in pg.gives:
 		var row := UIKit.hbox(4); right.add_child(row); var ic := TextureRect.new(); ic.texture = Plans.icon_of(String(p)); ic.custom_minimum_size = Vector2(20, 20); ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; row.add_child(ic)
-		var l := UIKit.label(Plans.name_of(String(p)), "Green" if Plans.known(String(p)) else "Strong", true); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.tooltip_text = Plans.says(String(p)); l.mouse_filter = Control.MOUSE_FILTER_STOP; row.add_child(l)
+		var l := UIKit.label(Plans.name_of(String(p)), "Green" if done else "Strong", true); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.tooltip_text = Plans.says(String(p)); l.mouse_filter = Control.MOUSE_FILTER_STOP; row.add_child(l)
 static func _boss_list(win, mv) -> void:
 	## 1.7.0: every boss of the region beside its map, zone by zone, weakest first: what each one looks like and what it carries.
 	var pn := Control.new(); win.put(pn, Vector2(12, 36), Vector2(196, 312)); BookGoals._sheet(pn, "note", Vector2(196, 308), ""); var y := 6.0

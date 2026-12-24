@@ -36,7 +36,7 @@ func _ready() -> void:
 		spr.texture = GearUI.icon_tex(gid); glint_col = zc.lightened(0.4)
 		var au3 := DB.aura_sprite(zc, 24.0, 10.0); add_child(au3); move_child(au3, 0); FxDraw.glow(self, Vector2(0, -6), zc, 0.5, 0.6)
 	if item == "plans":                                                # 1.7.0: a boss's plans: a sheet of blueprint in a pillar of its own light
-		spr.texture = DB.t("ui/plans"); glint_col = Color("bfe4ff"); var au4 := DB.aura_sprite(Color("6ab8ff"), 40.0, 18.0); add_child(au4); move_child(au4, 0); FxDraw.glow(self, Vector2(0, -8), Color("7ac0ff"), 0.9, 0.9); FxSheet.play(world.floor_fx, "pillar", position, "crystal_blue")
+		var gv := String(BossBook.ALL[String(inst.boss)].gives[0]); spr.texture = Trophy.icon(gv.get_slice(":", 1), 24) if gv.begins_with("trophy:") else (UIKit.kit("jar_%s" % gv.get_slice(":", 1)) if gv.begins_with("essence:") else DB.t("ui/plans")); glint_col = Color("bfe4ff"); var au4 := DB.aura_sprite(Color("6ab8ff"), 40.0, 18.0); add_child(au4); move_child(au4, 0); FxDraw.glow(self, Vector2(0, -8), Color("7ac0ff"), 0.9, 0.9); FxSheet.play(world.floor_fx, "pillar", position, "crystal_blue")
 	if item == "essence":
 		var ec: Color = DB.ESSENCE_COL[int(inst.get("g", 1))]
 		spr.modulate = ec; glint_col = ec.lightened(0.4)

@@ -38,6 +38,7 @@ static func give(id: String, n: int) -> int:
 	if id == "gold": k = Coin.down(k)
 	if k <= 0 or not G.pay({id: k}, true): return 0
 	fund()[id] = int(fund().get(id, 0)) + k; G.changed.emit(); return k
+static func trophy() -> bool: return finished() or Trophy.mine(String(next().zone))      # 1.16.0: each stage also needs the trophy of its zone's lord
 static func give_all() -> int:
 	## Everything the stage still needs that is not gold and that you have.
 	var n := 0
@@ -47,10 +48,10 @@ static func give_all() -> int:
 static func share() -> float:
 	## How much of the stage under way is in, from 0 to 1: gold counts as much as everything else together.
 	if finished(): return 1.0
-	var c: Dictionary = next().cost; var rest := 0.0
+	var c: Dictionary = next().cost; var rest := 1.0 if trophy() else 0.0
 	for id in c: if String(id) != "gold": rest += float(given(String(id))) / maxf(1.0, float(need(String(id))))
-	return 0.5 * float(given("gold")) / maxf(1.0, float(need("gold"))) + 0.5 * rest / maxi(1, c.size() - 1)
-static func all_in() -> bool: return not finished() and (next().cost as Dictionary).keys().all(func(id): return left(String(id)) == 0)
+	return 0.5 * float(given("gold")) / maxf(1.0, float(need("gold"))) + 0.5 * rest / c.size()
+static func all_in() -> bool: return not finished() and trophy() and (next().cost as Dictionary).keys().all(func(id): return left(String(id)) == 0)
 static func build() -> bool:
 	## The last of it is in: the new part goes up. Everyone who plays here is told, wherever they are.
 	if not all_in(): return false
@@ -64,9 +65,9 @@ static func spent() -> int:
 static func says() -> String:
 	## The Hall's line under the goal on the left: what it is waiting for.
 	if finished(): return ""
-	var n := 0
+	var n := 1 if trophy() else 0
 	for id in next().cost: if left(String(id)) == 0: n += 1
-	return "%d of %d" % [n, next().cost.size()]
+	return "%d of %d" % [n, next().cost.size() + 1]
 static func source(id: String) -> String:
 	## Where to find what a stage asks for, in a few words.
 	if DB.RARE.has(id): return "Glowing veins in %s" % String(DB.REGION[int(DB.RARE[id])]).replace("The ", "the ")

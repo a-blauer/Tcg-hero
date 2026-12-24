@@ -187,7 +187,7 @@ func new_game(town_name: String, biome: String, seed_: int, slot_: int) -> void:
 		"items": {}, "line": [], "q": {},      # nothing to build or print with: wood, stone, fiber and pigments all come from the islands
 		"player": {"x": 0.0, "y": 0.0, "hp": 100.0, "level": 1, "xp": 0, "weapon": "sword", "owned": ["sword"], "wlv": {"sword": 1}, "perks": [], "deck": [0, 0, 0, 0, 0, 0, 0, 0], "bag": {"items": {"potion": 2}, "packs": []}},
 		"essences": [], "packs": [], "creatures": [], "cards": [], "codex": {}, "buildings": [], "crew": [], "shop_open": false, "hall_level": 1, "hall": [0, 0], "towns": {}, "seen": {},
-		"journal": 0, "loads250": true, "next_uid": 1, "stats": {"kills": 0, "tamed": 0, "pressed": 0, "sold": 0, "earned": 0, "bred": 0, "duels": 0, "duel_wins": 0, "raids": 0, "caves": 0, "dungeons": 0, "bounties": 0, "chests": 0, "bosses": 0}, "saved_at": 0, "play_time": 0.0, "goals180": true, "goals240": true, "hall_fund": {}, "travel": {}, "starter": true,
+		"journal": 0, "loads250": true, "ranks260": true, "goals260": true, "next_uid": 1, "stats": {"kills": 0, "tamed": 0, "pressed": 0, "sold": 0, "earned": 0, "bred": 0, "duels": 0, "duel_wins": 0, "raids": 0, "caves": 0, "dungeons": 0, "bounties": 0, "chests": 0, "bosses": 0}, "saved_at": 0, "play_time": 0.0, "goals180": true, "goals240": true, "hall_fund": {}, "travel": {}, "starter": true,
 		"relics": [], "studies": [], "ngplus": 0, "renown": 0, "tips": [], "raid_day": 0, "folk": [], "duel_day": {}, "ended": false, "boons": {"hp": 0, "mana": 0, "crit": 0, "atk": 0}, "poi": {}, "bounties": [], "bounty_day": 0, "mount": 0, "roads": [], "decor_store": {}, "decor93": true, "facade": {}, "finish": {}}
 	offline_report = {}; recalc()
 
@@ -394,11 +394,11 @@ func _migrate(d: Dictionary) -> void:
 	if d.has("player") and d.has("cards"): deck_trim(d.cards, (d.player as Dictionary).get("deck", []))
 	## Brings a save from the previous release up to date: everything that did not exist yet starts empty.
 	decor_retire(d); _been_under(d); Travel.older(d); GrandHall.older(d)
-	if int(d.get("version", 1)) >= SAVE_VERSION: _goals180(d); _goals240(d); return
+	if int(d.get("version", 1)) >= SAVE_VERSION: _goals180(d); _goals240(d); _goals260(d); return
 	var from_v := int(d.get("version", 1))
 	if from_v >= 9:                                                  # 9 to 10 only moved some goals in the journal; 10 to 11 is the new world, and nothing else
 		if from_v == 9: d["journal"] = int(DB.JOURNAL_MOVED.get(int(d.get("journal", 0)), int(d.get("journal", 0))))
-		_goals180(d); _goals240(d); _new_world(d); d["version"] = SAVE_VERSION; return
+		_goals180(d); _goals240(d); _goals260(d); _new_world(d); d["version"] = SAVE_VERSION; return
 	for kv in [["ngplus", 0], ["renown", 0], ["tips", []], ["raid_day", 0], ["folk", []], ["duel_day", {}], ["ended", false]]:
 		if not d.has(kv[0]): d[kv[0]] = kv[1]
 	if not d.player.has("perks"): d.player["perks"] = []
@@ -418,7 +418,7 @@ func _migrate(d: Dictionary) -> void:
 		d["creatures"] = []; d["mount"] = 0; d["packs"] = d.get("packs", []); mix_essence(d.packs)
 		d["items"]["fiber"] = int(d.items.get("fiber", 0)) + 4 * int(d.items.get("tether", 0)); d["items"].erase("tether")
 		d["journal"] = 0                    # the journal is walked forward again from what has already been done
-	d["journal"] = int(DB.JOURNAL_MOVED.get(int(d.get("journal", 0)), int(d.get("journal", 0)))); _goals180(d); _goals240(d)
+	d["journal"] = int(DB.JOURNAL_MOVED.get(int(d.get("journal", 0)), int(d.get("journal", 0)))); _goals180(d); _goals240(d); _goals260(d)
 	if int(d.get("version", 1)) < 7: d["relocate"] = true      # version 5: the town became a shop; version 6: the shop has a front and a back room. Either way, everything is set out afresh
 	_new_world(d)
 	d["version"] = SAVE_VERSION
@@ -2064,28 +2064,20 @@ func gate_relics() -> int:
 	for b in gate_zones():
 		if state.relics.has(b): n += 1
 	return n
-func unlock_zone(id: String) -> String:
-	## The zone whose boss unlocks a thing for the shop, or "" if nothing but shop level stands in its way.
-	return Plans.from(id).get_slice("_", 0)
 func build_lock(id: String) -> String:
-	## Why a thing cannot be built yet, in a few words, or "".
-	var z := unlock_zone(id)
-	if z != "": return "" if ((state.get("unlocks", []) as Array).has(id) or has_building(id)) else "Beat %s" % String(BossBook.ALL[Plans.from(id)].name)
-	if int(DB.BUILDINGS[id].hall) > int(state.hall_level): return "Shop level %d" % int(DB.BUILDINGS[id].hall)
-	var d: Dictionary = DB.BUILDINGS[id]                             # 0.90.0: decorations may also wait on reputation, or on a region's map
-	if rep_rank() < int(d.get("rank", 0)): return "Rank %d" % int(d.rank)
+	## Why a thing cannot be built yet, in a few words, or "". 1.16.0: a station waits on the shop's rank or on nothing; a decoration may wait on the
+	## shop's size, its rank, or a region's map.
+	var d: Dictionary = DB.BUILDINGS[id]; var r := maxi(Ranks.of(id), int(d.get("rank", 0)))
+	if Ranks.of(id) > 0 and (Plans.known(id) or has_building(id)): return ""
+	if int(d.hall) > int(state.hall_level): return "Shop level %d" % int(d.hall)
+	if Ranks.top() < r: return "Rank %d" % r
 	if int(d.get("region", 0)) > 0 and not region_open(int(d.region)): return String(DB.REGION[int(d.region)]).trim_prefix("The ")
 	return ""
 func build_lock_long(id: String) -> String:
-	var z := unlock_zone(id)
-	if z != "": return "%s has the plans for this. Look in %s, in %s." % [String(BossBook.ALL[Plans.from(id)].name), String(DB.BIOME[z].name), String(DB.REGION[region_of(z)]).replace("The ", "the ")]
-	var d: Dictionary = DB.BUILDINGS[id]
-	if int(d.hall) <= int(state.hall_level) and rep_rank() < int(d.get("rank", 0)): return "Needs reputation rank %d (yours: %d)." % [int(d.rank), rep_rank()]
-	if int(d.hall) <= int(state.hall_level) and int(d.get("region", 0)) > 0 and not region_open(int(d.region)): return "Needs %s opened." % String(DB.REGION[int(d.region)]).replace("The ", "the ")
-	return "Needs shop level %d (yours: %d)." % [int(DB.BUILDINGS[id].hall), int(state.hall_level)]
-func boss_unlocks(biome: String) -> Array:
-	## A zone's boss is beaten: the plans it carried are yours. Returns the names of what is new.
-	return Plans.learn(biome + "_3").map(func(p): return Plans.name_of(String(p)))
+	var why := build_lock(id); var d: Dictionary = DB.BUILDINGS[id]
+	if why.begins_with("Rank"): var r := maxi(Ranks.of(id), int(d.get("rank", 0))); return "Unlocks at shop rank %d, %s. You are rank %d." % [r, Ranks.title(r).to_lower(), rep_rank()]
+	if why.begins_with("Shop level"): return "Needs shop level %d (yours: %d)." % [int(d.hall), int(state.hall_level)]
+	return "Needs %s opened." % String(DB.REGION[int(d.get("region", 0))]).replace("The ", "the ")
 func _no_gatherers() -> void:
 	## 0.81.0: staff no longer go gathering (a Gathering Company does it): anyone a save had out gathering comes back and takes a free post.
 	var back := 0
@@ -2094,18 +2086,15 @@ func _no_gatherers() -> void:
 	if back > 0: assign_workers(); tip("gather_biz", "Staff no longer gather. Set up a Gathering Company under Operations.")
 func _old_unlocks() -> void:
 	## A save from before 0.71.0 keeps everything its shop level had opened, and gets the plans of every boss it has beaten.
-	if state.has("unlocks"):
-		Plans.carry_over()
-		for b in state.get("routes", []): boss_unlocks(String(b))      # 0.79.0: and any save gets plans a beaten boss has come to carry since (the Slime King's Smelter, from 0.76.0)
-		return
-	var un := []
-	for bk in BossBook.ALL:
-		var b := String(bk).get_slice("_", 0)
-		for id in BossBook.ALL[bk].gives:
-			if not DB.BUILDINGS.has(id): continue
-			if int(DB.BUILDINGS[id].hall) <= int(state.hall_level) and int(state.get("day", 1)) > 1: un.append(id)
-			elif (state.get("routes", []) as Array).has(b): un.append(id)
-	state["unlocks"] = un; Plans.carry_over()
+	if not state.has("unlocks"):
+		var un := []
+		for bk in Ranks.WAS_TAUGHT:
+			for id in Ranks.WAS_TAUGHT[bk]:
+				if not DB.BUILDINGS.has(id): continue
+				if (int(Ranks.WAS_SIZE.get(id, 1)) <= int(state.hall_level) and int(state.get("day", 1)) > 1) or (state.get("routes", []) as Array).has(String(bk).get_slice("_", 0)): un.append(id)
+		state["unlocks"] = un
+	Plans.carry_over(); Ranks.older()
+	for b in state.get("routes", []): Plans.learn(String(b) + "_3")      # 0.79.0: and any save gets what a beaten lord has come to give since
 # ---- 1.14.0: the way from one zone to the next is a tool bought in town (Travel). Three of them build a way over the ground nobody can walk on, between
 # one region and the next; what is built stays, for everyone.
 func station_found(b: String, si := -1) -> bool:
@@ -2424,6 +2413,7 @@ func goal_now(at_counter := 0) -> String:
 		"hall1", "grand":
 			if GrandHall.finished(): return said
 			if GrandHall.next().cost.keys().any(func(id): return GrandHall.can_give(String(id)) > 0 and String(id) != "gold"): return "Take what you have to the Grand Card Hall"
+			if not GrandHall.trophy(): return "Beat %s for the Grand Card Hall" % Trophy.lord(String(GrandHall.next().zone))
 			for id in GrandHall.next().cost: if String(id) != "gold" and GrandHall.left(String(id)) > 0: return "Get %d %s for the Grand Card Hall" % [GrandHall.left(String(id)), String(DB.ITEMS[id][0]).to_lower()]
 			return "Bring gold to the Grand Card Hall"
 	return said
@@ -2443,6 +2433,9 @@ func _goals240(d: Dictionary) -> void:
 	## 1.14.0: two goals more in the middle and one at the end. A save from before keeps its place.
 	if d.get("goals240", false): return
 	d["goals240"] = true; d["journal"] = int(DB.JOURNAL_240.get(int(d.get("journal", 0)), int(d.get("journal", 0))))
+func _goals260(d: Dictionary) -> void:
+	if d.get("goals260", false): return
+	d["goals260"] = true; d["journal"] = int(DB.JOURNAL_260.get(int(d.get("journal", 0)), int(d.get("journal", 0))))
 func goal_reward(i: int) -> Dictionary:
 	## What finishing goal number i gives.
 	return DB.JOURNAL_REWARD[i] if i >= 0 and i < DB.JOURNAL_REWARD.size() else {"gold": 50}
@@ -4788,7 +4781,8 @@ func add_rep(n: int) -> void:
 	if n == 0 or state.is_empty(): return
 	var before := rep_rank(); state["rep"] = max(0, rep() + n); today()["rep"] = int(today().get("rep", 0)) + n
 	if rep_rank() > before:
-		var r := rep_rank(); Net.air_on(Net.SHOP); news.emit("%s is now a %s." % [state.town_name, String(DB.REP_RANKS[r - 1][1]).to_lower()], "star"); Net.air_off(); ranked_up.emit(r)
+		if rep_rank() > int(state.get("rank_top", 1)): Ranks.rose(rep_rank())
+		var r := rep_rank(); Net.air_on(Net.SHOP); news.emit("%s is now a %s." % [state.town_name, String(DB.REP_RANKS[r - 1][1]).to_lower()], "star"); Net.air_off()
 	changed.emit()
 
 func order_slots() -> int: var r := rep_rank(); return (0 if r < 2 else (1 if r < 4 else (2 if r < 6 else (3 if r < 10 else 4)))) + best_level("preorder_desk")

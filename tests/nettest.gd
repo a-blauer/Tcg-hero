@@ -109,9 +109,13 @@ func _host() -> void:
 	say(await until(func(): return dk("hall_j") >= 1, 20.0) and Travel.own() == ["forest"] and Travel.bought().size() == 1, "the joiner picks up a pair too")
 	G.state.gold += 400
 	for r240 in [["wood", 40], ["stone", 30], ["wheat", 10]]: G.state.items[r240[0]] = int(G.state.items.get(r240[0], 0)) + int(r240[1])
+	G.state["unlocks"] = (G.state.get("unlocks", []) as Array) + ["trophy:meadow"]
 	say(GrandHall.give("wood", 15) == 15, "the host puts some wood into the Hall"); G.state.q["hall_h"] = 2
 	say(await until(func(): return dk("hall_j") >= 2, 20.0) and GrandHall.stage() == 1 and GrandHall.fund().is_empty(), "the joiner puts in the rest and builds the first stage (stage %d, %s)" % [GrandHall.stage(), str(GrandHall.fund())])
 	G.state["grand_hall"] = 0; G.state["rep"] = rep240; G.state.q["hall_h"] = 3; await until(func(): return dk("hall_j") >= 3, 10.0)
+	# 1.16.0: the shop's rank opens things for everyone, and a trophy is the shop's whoever picks it up
+	var rp260 := G.rep(); G.state["unlocks"] = []; G.state["beat"] = {}; G.state["rep"] = 95; G.state["rank_top"] = 2; await wait(0.3); G.add_rep(10); G.state.q["rank_h"] = 1
+	say(await until(func(): return dk("rank_j") >= 1 and Trophy.mine("meadow") and Plans.beaten("meadow_3"), 20.0) and Ranks.top() == 3, "the joiner picks up the Slime King's crown for the shop"); G.state["rep"] = rp260; G.state.q["rank_h"] = 2; await until(func(): return dk("rank_j") >= 2, 10.0)
 	# 1.15.0: a machine is loaded by one player while the host's staff use it up
 	var v250: Dictionary = vat250(); G.state.items["fiber"] = int(G.state.items.get("fiber", 0)) + 90; v250["on"] = false; Loads.put(v250, "", 10); var all250: int = G.count("fiber") + Loads.n(v250, "fiber"); G.state.q["load_h"] = 1
 	for i in 5: G.by_staff = true; var _p: bool = Loads.pay(v250, {"fiber": 3}); G.by_staff = false; await wait(0.12)
@@ -282,6 +286,9 @@ func _join() -> void:
 	say(await until(func(): return dk("hall_h") >= 2 and int(GrandHall.fund().get("wood", 0)) == 15, 20.0), "what the host put into the Hall shows for the joiner")
 	GrandHall.give("gold", 1 << 30); GrandHall.give_all(); say(GrandHall.all_in() and GrandHall.build(), "the joiner puts in the rest and builds"); G.state.q["hall_j"] = 2
 	await until(func(): return dk("hall_h") >= 3, 20.0); G.news.disconnect(ear240); G.state.q["hall_j"] = 3; await wait(0.3)
+	# 1.16.0
+	say(await until(func(): return dk("rank_h") >= 1 and Plans.known("tavern") and G.build_lock("tavern") == "", 20.0) and await until(func(): return String(w.hud.treasure.now.get("name", "")).begins_with("Shop rank 3") or w.hud.treasure.queue.any(func(q): return String(q.name).begins_with("Shop rank 3")), 5.0), "the shop reaches rank 3: the joiner is told, and can build Play Tables")
+	Plans.take("meadow_3", w.hud); say(Trophy.mine("meadow"), "and picks up a trophy"); G.state.q["rank_j"] = 1; await until(func(): return dk("rank_h") >= 2, 20.0); G.state.q["rank_j"] = 2
 	# 1.15.0
 	say(await until(func(): return dk("load_h") >= 1 and Loads.n(vat250(), "fiber") > 0, 20.0), "what the host loaded into the vat shows for the joiner"); Loads.put(vat250(), "", Loads.batches(vat250()) + 5); G.state.q["load_j"] = 1
 	say(await until(func(): return dk("load_h") >= 2, 20.0) and Loads.n(vat250(), "fiber") == 30, "and both see the same in it afterwards (%d)" % Loads.n(vat250(), "fiber")); G.state.q["load_j"] = 2; await wait(0.3)

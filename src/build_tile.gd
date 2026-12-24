@@ -41,7 +41,7 @@ func _draw() -> void:
 		_chip("+%d" % int(d.appeal), UIKit.GREEN if not locked else UIKit.SLATE, Vector2(WELL.position.x + 2, WELL.position.y + 2), false)
 	_line(f, String(d.name), 79, UIKit.INK if not locked else UIKit.INK_SOFT, 16)
 	var what := ""; var col := UIKit.INK_SOFT
-	if locked: what = G.build_lock(id) if G.unlock_zone(id) == "" else "Boss plans"; col = UIKit.RED
+	if locked: what = G.build_lock(id); col = UIKit.RED
 	else: what = "Free" if d.cost.is_empty() else ("Can place" if afford else "Not enough"); col = UIKit.GREEN if afford else UIKit.RED
 	_line(f, what, 92, col, 14)
 

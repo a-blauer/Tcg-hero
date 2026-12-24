@@ -13,7 +13,7 @@ static func now(underground := false) -> Array:
 	if not wait.is_empty(): out.append(["tool", Travel.icon(String(wait[0]), 16), Travel.name_of(String(wait[0])), "Ready", 1.0, "Pick it up at %s." % Travel.shop()])
 	elif z != "" and (int(G.state.journal) >= 3 or not Travel.bought().is_empty()):
 		var p := Travel.price(z); var have := mini(G.funds(), p); out.append(["tool", Travel.icon(z, 16), Travel.name_of(z), "%s / %s" % [Coin.s(have), Coin.s(p)], float(have) / maxf(1.0, float(p)), "Gets you into %s. %s sells it for %s gold." % [String(DB.BIOME[z].name), Travel.shop(), Coin.s(p)]])
-	if not GrandHall.finished() and (GrandHall.stage() > 0 or not GrandHall.fund().is_empty() or int(G.state.journal) >= 9):
+	if not GrandHall.finished() and (GrandHall.stage() > 0 or not GrandHall.fund().is_empty() or int(G.state.journal) >= 11):
 		out.append(["hall", UIKit.sprite("travel16", "hall"), String(GrandHall.next().name).trim_prefix("The "), "%d%%" % int(floorf(GrandHall.share() * 100.0)), GrandHall.share(), "Stage %d of %d of the Grand Card Hall. %s" % [GrandHall.stage() + 1, GrandHall.STAGES.size(), String(GrandHall.next().gives)]])
 	return out
 func tick(dt: float, underground: bool) -> bool:

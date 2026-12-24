@@ -863,6 +863,7 @@ func _ready() -> void:
 		G.state["grand_hall"] = 11; G.state.gold = 9000000; for id in DB.ITEM_ORDER: G.state.items[id] = 300
 		GrandHall.give("gold", 1 << 30); GrandHall.give_all(); G.state["grand_hall"] = 8; G.state["hall_fund"] = {}; GrandHall.give("gold", 1 << 30); GrandHall.give_all(); hud.open(GrandWindow.new(hud)); await wait(0.3); hud.window._build(); await wait(0.7); await shot("grand_built"); hud.close_window(false)
 		print("HARV done"); get_tree().quit(); return
+	if only_has("rank260"): await _rank260(); print("HARV done"); get_tree().quit(); return      # 1.16.0: what each rank of the shop opens, and what the bosses leave instead
 	if only_has("load250"): await _load250(); print("HARV done"); get_tree().quit(); return      # 1.15.0: loading machines: the window, the stations' pages, the signs in the shop
 	if only_has("bord240"):                                             # 1.14.0: what stands along each border: seen without the tool, then from inside with it. --zones=forest,autumn
 		w.leave(); await wait(0.6)
@@ -7374,12 +7375,13 @@ func _econ240() -> void:
 				if x <= 0.0: g = e + 1; break
 			var it := G._imbue_roll("", g); var card := {"uid": 900000 + k, "sp": it.sp, "v": int(it.v), "mods": it.mods, "lvl": int(it.lvl), "grade": "essence", "gen": 0, "bond": 0, "bonus": 1.0, "mint": false, "q": made[n], "stall": true}; G.roll_finish(card, g); stock.append(card); tot += G.card_value(card) / 10.0
 		var t: float = 1.0 + float(DB.TRAFFIC.rank) * rank[n] + Decor.traffic_mix(float(look[n]) * 0.7, float(look[n]) * 0.3) + float(DB.SIGNS[G.sign_tier()].traffic); t *= G.rank_traffic()
-		var people: float = 1200.0 / maxf(float(DB.PACE.customer_floor), float(DB.PACE.customer_base) / t); var sold := 0; var gold := 0.0; var buys := 0; G.state.cards = []
+		var people: float = 1200.0 / maxf(float(DB.PACE.customer_floor), float(DB.PACE.customer_base) / t); var sold := 0; var gold := 0.0; var buys := 0; G.state.cards = []; var fame := 0.0
 		for q in 400:
 			G.state.cards = stock.slice((q * 7) % 1400, (q * 7) % 1400 + 14 + 6 * hall[n]).map(func(c): return c.duplicate()); var who := G.roll_patron(); var pick := G.customer_pick("", String(who.kind), String(who.isle))
 			if pick.is_empty() or randf() > G.buy_chance(String(who.kind)): continue
 			var also: Array = G.customer_also(pick.card, String(who.kind), String(who.isle)); buys += 1; sold += 1 + also.size(); gold += (float(pick.price) + G.also_total({"also": also})) / 10.0
-		print("ECON %-10s %3d | %7.1f  %8.1f | %6.0f %4.0f%% %8.1f | %9.0f  %9.0f" % [DB.ZONE_ORDER[n], G.level_of(String(DB.ZONE_ORDER[n])), com / maxi(1, cn), tot / m, people, buys / 4.0, float(sold) / maxi(1, buys), people * sold / 400.0, people * gold / 400.0])
+			fame += float(DB.PATRONS[String(who.kind)].rep) + int(pick.card.v) + (2 if pick.get("exact", false) else 0)
+		print("ECON %-10s %3d | %7.1f  %8.1f | %6.0f %4.0f%% %8.1f | %9.0f  %9.0f" % [DB.ZONE_ORDER[n], G.level_of(String(DB.ZONE_ORDER[n])), com / maxi(1, cn), tot / m, people, buys / 4.0, float(sold) / maxi(1, buys), people * sold / 400.0, people * gold / 400.0], "  reputation %3.0f" % (people * fame / 400.0))      # 1.16.0: what the ranks are set by (DB.REP_RANKS)
 func _gold230() -> void:
 	## 1.13.0: what a zone pays in gold against what its cards sell for, in whole gold: godot --headless --path . -- --peek --only=gold230
 	## (enemies leave no coins at all; an hour out is taken as a hundred enemies, twelve leaders, two bosses, five chests and two hunts)
@@ -7679,3 +7681,20 @@ func _load250() -> void:
 	Loads.put_back(sm_b); sm_b.erase("topup"); hud.visible = true; w.player.position = w.town.front_pos(vat, 2.5); w.cam.reset_smoothing()
 	for i in 4: G.sim_buildings(1.0, 0)
 	await wait(1.5); await shot("floor")
+
+func _rank260() -> void:
+	## 1.16.0: the shop's ranks: the Grow page, the list of ranks, the build list, a station waiting on its next model, the word that comes with a rank; and
+	## what bosses leave now: the chart's page of a boss, the trophy a Hall stage needs, the trophies on their plinths.
+	var w = main.world; var hud = main.hud; w.spawn_t = 99999.0; w.enter_shop(false); await wait(0.4)
+	G.state.time = DB.DAY_LEN * 5.45; G.state.gold = 52300; G.state["rep"] = 62; G.state["rank_top"] = 2; for id in DB.ITEM_ORDER: G.state.items[id] = 30
+	for pg in ["Today", "Grow"]: hud.open_shop_menu(); await wait(0.2); ShopNav.go(hud, pg); await wait(0.4); await shot("shop_" + pg.to_lower()); print("HARV spills ", pg, " ", UIKit.spills(hud.window)); hud.close_window(false); await wait(0.1)
+	hud.open(RankWindow.new(hud, "Grow")); await wait(0.5); await shot("ranks"); print("HARV spills ranks ", UIKit.spills(hud.window)); hud.close_window(false); await wait(0.1)
+	G.state["rep"] = 1000; G.state["rank_top"] = 7; hud.open(RankWindow.new(hud, "Grow")); await wait(0.5); await shot("ranks_7"); hud.close_window(false); await wait(0.1); G.state["rep"] = 62; G.state["rank_top"] = 2
+	for b in G.state.buildings: if String(b.type) == "ink_vat": hud.open_building(b); await wait(0.4); await shot("station"); hud.close_window(false); await wait(0.1); break
+	w.player.position = Vector2(w.back_rect().get_center()) * 16.0; w.cam.reset_smoothing(); hud.open_decor(); await wait(0.5); hud.decor.set_tab("stations"); await wait(0.4); await shot("build"); hud.decor.close(); await wait(0.3)
+	Ranks.found(hud, 3); await wait(0.9); await shot("rank_up"); await wait(3.0)
+	w.leave(); await wait(0.5); w.drop_item("plans", w.player.position + Vector2(26, 0), {"boss": "meadow_3"}); w.drop_item("plans", w.player.position + Vector2(-30, 10), {"boss": "forest_1"}); w.drop_item("plans", w.player.position + Vector2(0, 34), {"boss": "meadow_2"}); await wait(0.25); await shot("drops")
+	Plans.take("meadow_3", hud); await wait(0.9); await shot("got_trophy"); await wait(2.6); Plans.take("autumn_1", hud); await wait(0.9); await shot("got_essence"); await wait(2.6)
+	for bid in ["meadow_3", "forest_1", "meadow_2"]: hud.open_menu("Map"); hud.window.map_region = 0; hud.window.map_boss = bid; hud.window.rebuild(); await wait(0.5); await shot("boss_" + bid); hud.close_window(false); await wait(0.1)
+	G.state["hall_fund"] = {"stone": 20, "gold": 210}; hud.open(GrandWindow.new(hud)); await wait(0.4); await shot("hall_have"); hud.close_window(false); await wait(0.1); G.state["grand_hall"] = 1; hud.open(GrandWindow.new(hud)); await wait(0.4); await shot("hall_need"); print("HARV spills hall ", UIKit.spills(hud.window)); hud.close_window(false); await wait(0.1)
+	G.state["grand_hall"] = 12; w.enter_house("hall", w.town.grand.position + Vector2(0, 18)); w.cam.position_smoothing_enabled = false; await wait(0.4); w.player.position += Vector2(-60, -8); w.cam.reset_smoothing(); await wait(0.8); await shot("trophies")

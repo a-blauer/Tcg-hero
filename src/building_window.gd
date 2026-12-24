@@ -433,12 +433,12 @@ func _show_result(card: Dictionary) -> void:
 	var tw := result.create_tween(); tw.tween_property(result, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 static var hall_tab := "Today"
-static var grow_tab := "Shop size"
+static var grow_tab := "Rank and size"
 func _header(head: HBoxContainer) -> void:
 	if shop == "" and String(b.get("type", "")) == "town_hall": ShopNav.add(head, hud, _hall_name())
 func _hall_name() -> String:
 	## Which of the shop's pages is up. The names these pages had before 0.77.0 still find them.
-	if hall_tab == "Expand": hall_tab = "Grow"; grow_tab = "Shop size"
+	if hall_tab == "Expand": hall_tab = "Grow"; grow_tab = "Rank and size"
 	if hall_tab == "Projects": hall_tab = "Grow"; grow_tab = "Projects"
 	hall_tab = String({"Overview": "Today", "Production line": "Production"}.get(hall_tab, hall_tab))
 	return hall_tab if hall_tab in ["Today", "Marketing", "Production", "Grow"] else "Today"
@@ -449,7 +449,7 @@ func _hall(r: VBoxContainer) -> void:
 		"Marketing": _hall_marketing(r)
 		"Grow":
 			var pills := UIKit.hbox(3); r.add_child(pills)
-			for t in ["Shop size", "Projects"]:
+			for t in ["Rank and size", "Projects"]:
 				var bt := UIKit.button(t, func(): grow_tab = t; rebuild(), "Pill"); bt.toggle_mode = true; bt.set_pressed_no_signal(t == grow_tab); pills.add_child(bt)
 			if grow_tab == "Projects": _hall_projects(r)
 			else: _hall_expand(r)
@@ -467,7 +467,7 @@ func _hall_today(r: VBoxContainer) -> void:
 		else: town.flip_sign(), "Ghost" if (open and not night) else "Primary"); sb.tooltip_text = "Sleep until %s. A new day begins." % G.clock_text(DB.DAY_START) if night else "The sign on the door. %s" % ("Closed. No new customers come in." if open else "Open. Customers come in while cards are on display."); sb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; hp[1].add_child(sb)
 	hp[1].add_child(UIKit.spacer())
 	var rv := UIKit.vbox(0); rv.custom_minimum_size.x = 200; rv.size_flags_vertical = Control.SIZE_SHRINK_CENTER; hp[1].add_child(rv)      # reputation: the rank, and how far to the next
-	var rt := UIKit.hbox(4); rv.add_child(rt); rt.add_child(UIKit.icon_rect("star")); rt.add_child(UIKit.label(String(DB.REP_RANKS[rk - 1][1]), "LightStrong")); rt.add_child(UIKit.spacer()); rt.add_child(UIKit.label("rank %d of %d" % [rk, DB.REP_RANKS.size()], "CaptionLight"))
+	var rt := UIKit.hbox(4); rv.add_child(rt); rt.add_child(UIKit.icon_rect("star")); rt.add_child(UIKit.label(String(DB.REP_RANKS[rk - 1][1]), "LightStrong")); rt.add_child(UIKit.spacer()); var rb := UIKit.button("Rank %d" % rk, func(): var hh = hud; hh.close_window(false); hh.open(RankWindow.new(hh, "Today")), "Ghost"); rb.name = "Ranks"; rb.tooltip_text = "See what every rank unlocks."; rt.add_child(rb)
 	var bar := UIKit.bar("bar_xp", 100, 6); bar.value = float(span[0]) / float(max(1, span[1])); rv.add_child(bar)
 	rv.tooltip_text = ("%d of %d reputation. Next, %s: %s" % [span[0], span[1], String(DB.REP_RANKS[rk][1]).to_lower(), String(DB.REP_RANKS[rk][2])]) if rk < DB.REP_RANKS.size() else "The highest rank."; rv.mouse_filter = Control.MOUSE_FILTER_STOP
 	var cols := columns([292, 0]); var left: VBoxContainer = cols[0]; var right: VBoxContainer = cols[1]
@@ -576,7 +576,7 @@ func _hall_line(r: VBoxContainer) -> void:
 	var later := []
 	for pair in [["grading_desk", "grading"], ["pack_sealer", "sealing packs"]]:
 		later.append("%s (%s)" % [pair[1], "yours" if G.has_building(pair[0]) else ("ready to build" if G.build_lock(pair[0]) == "" else _soften(G.build_lock(pair[0])))])
-	r.add_child(UIKit.note("Unlocked later by boss plans: %s." % ", ".join(later)))
+	r.add_child(UIKit.note("Also useful: %s." % ", ".join(later)))
 
 func _hall_projects(r: VBoxContainer) -> void:
 	## The big things a shop saves up for: one at a time, in order, each dearer than the last.
@@ -609,7 +609,7 @@ func _hall_overview(r: VBoxContainer) -> void:
 	var top := UIKit.hbox(6); cd[1].add_child(top); top.add_child(UIKit.icon_rect("star")); top.add_child(UIKit.label(String(DB.REP_RANKS[rk - 1][1]))); top.add_child(UIKit.spacer())
 	top.add_child(UIKit.label("%d of %d" % [span[0], span[1]] if rk < DB.REP_RANKS.size() else "maximum rank", "Soft"))
 	var bar := UIKit.bar("bar_xp", 100, 7); bar.value = float(span[0]) / float(max(1, span[1])); cd[1].add_child(bar)
-	if rk < DB.REP_RANKS.size(): cd[1].add_child(UIKit.note("Next, %s: %s" % [String(DB.REP_RANKS[rk][1]).to_lower(), String(DB.REP_RANKS[rk][2])]))
+	if rk < DB.REP_RANKS.size(): cd[1].add_child(UIKit.note("Next, %s: %s Unlocks %s." % [String(DB.REP_RANKS[rk][1]).to_lower(), String(DB.REP_RANKS[rk][2]), G.and_list(Ranks.opens(rk + 1))]))
 	r.add_child(UIKit.section("Prices"))
 	if rk >= 3:
 		var prow := UIKit.hbox(3); r.add_child(prow)
@@ -646,7 +646,9 @@ func _hall_orders(r: VBoxContainer) -> void:
 		list.add_child(cd[0])
 
 func _hall_expand(r0: VBoxContainer) -> void:
-	var lv: int = G.state.hall_level; var r := UIKit.vbox(4); r0.add_child(UIKit.fill(r))
+	var lv: int = G.state.hall_level; var rk := G.rep_rank(); r0.add_child(RankWindow.plate(UIKit.button("All ranks", func(): var hh = hud; hh.close_window(false); hh.open(RankWindow.new(hh, "Grow")), "GoldButton")))      # 1.16.0: the rank opens stations, the size gives room
+	var r := UIKit.vbox(4); r0.add_child(UIKit.fill(r))
+	if rk < DB.REP_RANKS.size(): r.add_child(UIKit.section("Rank %d unlocks" % (rk + 1), UIKit.label(String(DB.REP_RANKS[rk][2]), "Soft"))); r.add_child(RankWindow.opened(rk + 1))
 	r.add_child(UIKit.section("%s, a %s" % [G.state.town_name, G.tier_name().to_lower()]))
 	if lv + 1 < DB.HALL_UPGRADES.size():
 		var up: Dictionary = DB.HALL_UPGRADES[lv + 1]

@@ -177,6 +177,17 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.16.0: Your shop's rank unlocks stations, and bosses leave trophies.**
+- **Rank unlocks the shop.** Every rank from 2 to 12 now unlocks new stations and better machines, and you keep them for good. You still pay gold and materials to build them. Shop size no longer locks any station. It is about room and staff.
+- **Open from day one:** the Paper Vat, Ink Mill, Card Press, Card Cutter, Display Case, Bargain Bin, Crafting Table, Smelter, Tannery, Loom, Staff Kitchen, Alchemy Bench, Staff Lockers and Stock Shelves. The Smelter and the Alchemy Bench used to wait on a boss.
+- **Ranks come faster.** Rank 2 takes 30 reputation in place of 40, and the top rank 4,600 in place of 8,000, so they keep pace with the zones.
+- **The Shop ranks page** lists all twelve and what each unlocks. Open it from the Today and Grow pages of the shop menu. A message in the middle of the screen tells you what a new rank has unlocked.
+- **Trophies.** The main boss of each zone leaves a trophy the first time you beat it. Each stage of the Grand Card Hall needs the trophy of its zone, and it goes on show inside once the stage is built.
+- **Smaller bosses** leave a Rare, Epic or Mythic essence the first time. Eight bosses still teach weapons, armor and tools.
+- **Goals:** starting the Grand Card Hall now comes after hiring help and expanding the shop.
+- **Playing together,** ranks and trophies belong to the shop, and everyone is told.
+- **Older saves** keep every station and machine they had unlocked, and get the trophies of the bosses they have beaten.
+
 **Changes in 1.15.0: Loading the machines.**
 - **Load button.** The Paper Vat, Ink Mill, Smelter, Tannery, Loom, Staff Kitchen, Alchemy Bench, Sleeve Cutter, Binder Bench, Mat Loom and Restoration Table now have a Load button. Pick how much goes in with a slider, or press Max. The window shows what it will make and what stays in stock.
 - **Staff use only what you load.** They no longer take materials out of the stock, so nobody grinds the coal you were saving for steel. When a machine is empty its staff stop, and you are told.

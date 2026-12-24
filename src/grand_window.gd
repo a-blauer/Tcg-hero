@@ -18,6 +18,7 @@ func refresh() -> void:
 		right.add_child(UIKit.section("What it gives your shop")); _stages(right); _inside(footer()); return
 	var st := GrandHall.next(); right.add_child(UIKit.label(String(st.name), "Title")); var g := UIKit.hbox(4); var ic := UIKit.icon_rect("star"); ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; g.add_child(ic); var gl := UIKit.label(String(st.gives), "Green", true); gl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; g.add_child(gl); right.add_child(g)
 	right.add_child(UIKit.section("What it needs", UIKit.label("%d%% in" % int(floorf(GrandHall.share() * 100.0)), "Soft")))
+	right.add_child(_trophy(String(st.zone)))
 	for id in st.cost: right.add_child(_line(String(id)))
 	right.add_child(UIKit.section("The twelve stages")); _stages(right)
 	var f := footer(); var rest := 0; _inside(f)
@@ -29,9 +30,17 @@ func _inside(f: HBoxContainer) -> void:
 	var w = hud.world
 	if not GrandHall.has("exhibit") or w == null or w.in_house() == "hall" or not w.zone.is_empty() or w.town.grand == null or w.player.position.distance_to(w.town.grand.position) > 160.0: return
 	var b := UIKit.button("Go inside", func(): var ww = hud.world; hud.close_window(false); ww.enter_house("hall", ww.town.grand.position + Vector2(0, 18)), "Small"); b.name = "Inside"; f.add_child(b)
+func _trophy(z: String) -> Control:
+	## 1.16.0: the trophy a stage needs: won from the lord of its zone, never put in by hand.
+	var row := UIKit.hbox(5); row.name = "Trophy"; row.custom_minimum_size.y = 24; var ic := TextureRect.new(); ic.texture = Trophy.icon(z, 24); ic.custom_minimum_size = Vector2(24, 24); ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED; ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(ic)
+	var v := UIKit.vbox(-3); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(v); var have := Trophy.mine(z)
+	v.add_child(UIKit.label(Trophy.name_of(z))); v.add_child(UIKit.label("You have it" if have else Trophy.where(z), "Green" if have else "Warn"))
+	if not have: ic.modulate = Color(0.12, 0.08, 0.1, 0.75)
+	else: var ck := UIKit.icon_rect("check"); ck.size_flags_vertical = Control.SIZE_SHRINK_CENTER; ck.custom_minimum_size.x = 88; ck.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED; row.add_child(ck)
+	return row
 func _line(id: String) -> Control:
 	## One thing the stage needs: how much is in, and the keys that put more in.
-	var need := GrandHall.need(id); var inn := GrandHall.given(id); var row := UIKit.hbox(5); row.custom_minimum_size.y = 24; var ic := UIKit.icon_rect(id); ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(ic)
+	var need := GrandHall.need(id); var inn := GrandHall.given(id); var row := UIKit.hbox(5); row.custom_minimum_size.y = 21; var ic := UIKit.icon_rect(id); ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(ic)
 	var v := UIKit.vbox(0); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(v); var top := UIKit.hbox(4); v.add_child(top)
 	var gold := id == "gold"; var have := GrandHall.have(id); top.add_child(UIKit.label("Gold" if gold else String(DB.ITEMS[id][0]))); top.add_child(UIKit.spacer()); top.add_child(UIKit.label("%s / %s" % [Coin.s(inn) if gold else str(inn), Coin.s(need) if gold else str(need)], "Green" if inn >= need else "Soft"))
 	var b := UIKit.bar("bar_xp" if gold else "", 0, 6); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.value = float(inn) / maxf(1.0, need); v.add_child(b)

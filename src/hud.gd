@@ -147,7 +147,7 @@ func _ready() -> void:
 	G.tip_shown.connect(func(text):
 		tip_queue.append(text)
 		while tip_queue.size() > 2: tip_queue.pop_front())                 # never a backlog: older ones are in the journal
-	G.toast.connect(toast); G.news.connect(func(text, icon): news_queue.append([text, icon]); news_queue = news_queue.slice(-3)); G.journal_changed.connect(_quest); _quest()
+	G.toast.connect(toast); G.news.connect(func(text, icon): news_queue.append([text, icon]); news_queue = news_queue.slice(-3)); G.journal_changed.connect(_quest); _quest(); G.ranked_up.connect(func(r: int): Ranks.found(self, r))
 	G.settings_changed.connect(_lay); _lay()
 
 func _lay() -> void:
