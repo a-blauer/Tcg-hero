@@ -442,7 +442,7 @@ func _diff(a, b, path: Array, out: Array, counting: bool) -> void:
 	if a is Dictionary and b is Dictionary:
 		for k in b:
 			if not a.has(k): out.append([path + [k], "set", _copy(b[k])])
-			else: _diff(a[k], b[k], path + [k], out, counting or (path.is_empty() and COUNT.has(k)))
+			else: _diff(a[k], b[k], path + [k], out, counting or (path.is_empty() and COUNT.has(k)) or String(k) == "loaded")      # 1.15.0: what is loaded in a machine is added up, like the stock
 		for k in a:
 			if not b.has(k): out.append([path + [k], "del", null])
 	elif a is Array and b is Array:

@@ -47,6 +47,9 @@ func shown_in(w, uid: int, limit := 3.0) -> float:
 		if w.town.nodes.has(uid) and is_instance_valid(w.town.nodes[uid]): return (Time.get_ticks_msec() - t0) / 1000.0
 		await get_tree().process_frame
 	return -1.0
+func vat250() -> Dictionary:
+	for b in G.state.buildings: if String(b.type) == "paper_mill": return b
+	return {"uid": -1, "type": "paper_mill", "lvl": 1}
 func dk(key: String) -> int: return int(G.state.get("q", {}).get(key, 0))
 
 func _ready() -> void:
@@ -109,6 +112,11 @@ func _host() -> void:
 	say(GrandHall.give("wood", 15) == 15, "the host puts some wood into the Hall"); G.state.q["hall_h"] = 2
 	say(await until(func(): return dk("hall_j") >= 2, 20.0) and GrandHall.stage() == 1 and GrandHall.fund().is_empty(), "the joiner puts in the rest and builds the first stage (stage %d, %s)" % [GrandHall.stage(), str(GrandHall.fund())])
 	G.state["grand_hall"] = 0; G.state["rep"] = rep240; G.state.q["hall_h"] = 3; await until(func(): return dk("hall_j") >= 3, 10.0)
+	# 1.15.0: a machine is loaded by one player while the host's staff use it up
+	var v250: Dictionary = vat250(); G.state.items["fiber"] = int(G.state.items.get("fiber", 0)) + 90; v250["on"] = false; Loads.put(v250, "", 10); var all250: int = G.count("fiber") + Loads.n(v250, "fiber"); G.state.q["load_h"] = 1
+	for i in 5: G.by_staff = true; var _p: bool = Loads.pay(v250, {"fiber": 3}); G.by_staff = false; await wait(0.12)
+	say(await until(func(): return dk("load_j") >= 1 and Loads.n(v250, "fiber") == 30, 20.0) and G.count("fiber") + Loads.n(v250, "fiber") == all250 - 15, "the joiner loads 15 fiber while staff use 15: nothing is lost or doubled (%d in the vat, %d in all)" % [Loads.n(v250, "fiber"), G.count("fiber") + Loads.n(v250, "fiber")])
+	G.state.q["load_h"] = 2; await until(func(): return dk("load_j") >= 2, 10.0); Loads.put_back(v250); v250["on"] = true; G.state.items["fiber"] = maxi(0, G.count("fiber") - 75)
 	if "--netquick" in OS.get_cmdline_user_args(): return
 	say(await until(func(): return (G.state.get("guests", {}) as Dictionary).has("testclient"), 12.0) and String(G.state.guests["testclient"].get("look", {}).get("hair", "")) == "curly", "the joiner's own tamer is kept in the host's save")
 	w.leave(); w.arrive("meadow"); p.iframes = 9999.0; await wait(0.5); G.state["charts"] = [1]; G.state.q["host_step"] = 2      # the host has the first pass open: so has anyone playing with them
@@ -274,6 +282,9 @@ func _join() -> void:
 	say(await until(func(): return dk("hall_h") >= 2 and int(GrandHall.fund().get("wood", 0)) == 15, 20.0), "what the host put into the Hall shows for the joiner")
 	GrandHall.give("gold", 1 << 30); GrandHall.give_all(); say(GrandHall.all_in() and GrandHall.build(), "the joiner puts in the rest and builds"); G.state.q["hall_j"] = 2
 	await until(func(): return dk("hall_h") >= 3, 20.0); G.news.disconnect(ear240); G.state.q["hall_j"] = 3; await wait(0.3)
+	# 1.15.0
+	say(await until(func(): return dk("load_h") >= 1 and Loads.n(vat250(), "fiber") > 0, 20.0), "what the host loaded into the vat shows for the joiner"); Loads.put(vat250(), "", Loads.batches(vat250()) + 5); G.state.q["load_j"] = 1
+	say(await until(func(): return dk("load_h") >= 2, 20.0) and Loads.n(vat250(), "fiber") == 30, "and both see the same in it afterwards (%d)" % Loads.n(vat250(), "fiber")); G.state.q["load_j"] = 2; await wait(0.3)
 	if "--netquick" in OS.get_cmdline_user_args(): await wait(1.0); return
 	say(await until(func(): return step("host_step") >= 2, 30.0), "the host goes to the island")
 	w.leave(); w.arrive("meadow"); p.iframes = 9999.0; await wait(0.5)

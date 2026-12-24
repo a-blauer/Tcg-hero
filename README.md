@@ -177,6 +177,18 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.15.0: Loading the machines.**
+- **Load button.** The Paper Vat, Ink Mill, Smelter, Tannery, Loom, Staff Kitchen, Alchemy Bench, Sleeve Cutter, Binder Bench, Mat Loom and Restoration Table now have a Load button. Pick how much goes in with a slider, or press Max. The window shows what it will make and what stays in stock.
+- **Staff use only what you load.** They no longer take materials out of the stock, so nobody grinds the coal you were saving for steel. When a machine is empty its staff stop, and you are told.
+- **The Ink Mill** is loaded one pigment at a time. Coal and berries say what else they are used for. Staff start with the ink you have least of.
+- **Refill.** Tick it on a machine to load the same amount again from stock each time it runs out. It is off to begin with.
+- **Changing your mind.** Set the slider lower to take materials back out. Switching a station to another recipe, or removing it, puts what was inside back in stock.
+- **Working by hand** needs no loading. You use what is in the machine first, then the stock.
+- **Empty machines** show a mark in the shop, and are listed under Needs Attention with a Load button.
+- **Still from stock:** the Card Press takes ink and paper, and staff take their meals. You can still tell staff how much of those to leave.
+- **Older saves:** every machine with staff starts with up to twenty batches loaded.
+- **In town,** a well and two lamps no longer stand in the middle of the road south of the square.
+
 **Changes in 1.14.0: Travel tools and the Grand Card Hall.** Selling cards now pays for everything the game is about.
 - **A tool for every zone.** Eleven tools, one for each zone past the first: Bramble Shears, a Wasp Smoker, a Rope Bridge, Mud Shoes, a Spore Mask, a Climbing Rig, Storm Goggles, a Spirit Lantern, a Cooling Charge, a Lightning Rod and a Fur Coat. They cost gold, from 80 for the first to 4,200 for the last, and nothing else opens the way. Each is priced at about two or three days of sales from a shop that keeps up.
 - **Something in the way.** The border of every zone is drawn: a wall of brambles, wasp nests, deep mud, spore clouds, a sandstorm, a haunted wood, lightning, a blizzard, besides the river, the cliffs and the lava. With the tool it gives way as you walk. A sign by the road shows which tool it takes. Nobody is ever shut in on the far side.

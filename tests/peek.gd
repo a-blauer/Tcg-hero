@@ -863,6 +863,7 @@ func _ready() -> void:
 		G.state["grand_hall"] = 11; G.state.gold = 9000000; for id in DB.ITEM_ORDER: G.state.items[id] = 300
 		GrandHall.give("gold", 1 << 30); GrandHall.give_all(); G.state["grand_hall"] = 8; G.state["hall_fund"] = {}; GrandHall.give("gold", 1 << 30); GrandHall.give_all(); hud.open(GrandWindow.new(hud)); await wait(0.3); hud.window._build(); await wait(0.7); await shot("grand_built"); hud.close_window(false)
 		print("HARV done"); get_tree().quit(); return
+	if only_has("load250"): await _load250(); print("HARV done"); get_tree().quit(); return      # 1.15.0: loading machines: the window, the stations' pages, the signs in the shop
 	if only_has("bord240"):                                             # 1.14.0: what stands along each border: seen without the tool, then from inside with it. --zones=forest,autumn
 		w.leave(); await wait(0.6)
 		var zs := ["forest", "autumn", "swamp", "fungal", "desert", "barrens", "crystal", "tundra"]; w.spawn_t = 99999.0; w.cam.position_smoothing_enabled = false; G.state.time = DB.DAY_LEN * 5.45
@@ -7643,3 +7644,38 @@ func _dec211() -> void:
 	if ds.has_method("try_on"): ds.try_on("wall", "leafy"); await wait(0.6); await shot("dec_finish"); ds.drop_try()
 	DecorScreen.theme_set = "wild"; ds.set_tab("decor"); await wait(0.6); await shot("dec_set"); DecorScreen.theme_set = ""
 	DecorScreen.out_part = "front"; ds.set_tab("outside"); ds.try_on("paint", "plum"); await wait(0.7); await shot("dec_front"); ds.drop_try()
+
+func _load250() -> void:
+	## 1.15.0: machines are loaded from the stock: the Load window for one material, for two, and for pigments; the stations' pages; an empty machine on the floor.
+	var w = main.world; var hud = main.hud; w.spawn_t = 99999.0; w.enter_shop(false)
+	G.state.hall_level = 4; w.rebuild_shop(); await wait(0.4); G.state.gold = 900000; G.state.time = DB.DAY_LEN * 5.45; G.state.shop_open = false
+	for id in DB.ITEM_ORDER: G.state.items[id] = 0
+	for e in [["fiber", 412], ["ore", 96], ["coal", 64], ["wood", 90], ["woad", 38], ["berries", 52], ["marigold", 17], ["soot", 24], ["gel", 9], ["paper", 22], ["ink_k", 40], ["ink_c", 12], ["ink_m", 60], ["ink_y", 31], ["hide", 40]]: if DB.ITEMS.has(e[0]): G.state.items[e[0]] = e[1]
+	var had := {}; var rr: Rect2i = w.back_rect()
+	for t in ["paper_mill", "ink_vat", "smelter", "restoration_table", "card_press"]:
+		var got = null
+		for b in G.state.buildings: if b.type == t: got = b
+		if got == null:
+			var keep: Dictionary = G.state.items.duplicate()
+			for id in DB.ITEM_ORDER: G.state.items[id] = 2000
+			for yy in range(rr.position.y + 1, rr.end.y - 1, 2):
+				for xx in range(rr.position.x + 1, rr.end.x - 1, 2):
+					if got == null and w.town.can_place(t, Vector2i(xx, yy), 0, true) == "" and w.town.place_at(t, Vector2i(xx, yy)): got = G.state.buildings[-1]
+			G.state.items = keep
+		had[t] = got; print("HARV ", t, " ", got != null)
+	G.add_hands(5); G.fill_posts(); G.state.gold = 43210; G.state.items[String(DB.MEAL_ORDER[0])] = 20
+	var vat: Dictionary = had.paper_mill; var mill: Dictionary = had.ink_vat; var sm_b: Dictionary = had.smelter; var tb: Dictionary = had.restoration_table
+	hud.open_building(vat); await wait(0.4); await shot("vat_empty"); print("HARV spills vat ", UIKit.spills(hud.window)); hud.close_window(false); await wait(0.1)
+	for pr in [["vat", vat], ["mill", mill], ["smelter", sm_b], ["table", tb]]:
+		var lw := LoadWindow.new(hud, pr[1])
+		if pr[0] == "mill": lw.want = {"woad": 25, "berries": 30, "marigold": 17, "soot": 10}; lw.refill = {"marigold": true}
+		hud.open(lw); await wait(0.4); await shot("load_%s" % pr[0]); print("HARV spills ", pr[0], " ", UIKit.spills(hud.window), " size ", hud.window.size); hud.close_window(false); await wait(0.1)
+	Loads.put(vat, "", 60); Loads.put(mill, "woad", 30); Loads.put(mill, "berries", 20); Loads.put(mill, "marigold", 17); Loads.put(sm_b, "", 12); Loads.keep_full(sm_b, "", 12)
+	for i in 6: G.sim_buildings(5.0, 0)
+	for pr in [["vat", vat], ["mill", mill], ["smelter", sm_b], ["table", tb]]:
+		hud.open_building(pr[1]); await wait(0.4); await shot("page_%s" % pr[0]); print("HARV spills page ", pr[0], " ", UIKit.spills(hud.window)); hud.close_window(false); await wait(0.1)
+	Loads.put_back(vat); hud.open_shop_menu(); await wait(0.4); await shot("overview"); hud.close_window(false); await wait(0.1)
+	hud.open(StaffWindow.new(hud)); await wait(0.4); await shot("staff"); hud.close_window(false); await wait(0.1)
+	Loads.put_back(sm_b); sm_b.erase("topup"); hud.visible = true; w.player.position = w.town.front_pos(vat, 2.5); w.cam.reset_smoothing()
+	for i in 4: G.sim_buildings(1.0, 0)
+	await wait(1.5); await shot("floor")

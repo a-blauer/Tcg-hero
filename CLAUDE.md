@@ -24,6 +24,12 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 - A parse error makes the harness hang until its timeout: run `dev_tools/parse_check.sh` first.
 - Two Godot instances at once share user:// saves and settings unless each has its own `XDG_DATA_HOME` (tests.py gives each run its own).
 
+## Added in 1.15.0
+- **Loading:** `src/loads.gd` (`Loads`): what is in a machine (`b.loaded`, `b.topup`), for the kinds `paper`, `ink`, `recipe` and `restore`. Anything that uses materials at a station asks `Loads.can(b, cost)` and `Loads.pay(b, cost)`, never `G.can_pay` and `G.pay`: while `G.by_staff` is set they see only what is loaded, otherwise that and then the stock. Never delete a key of `b.loaded`, keep it at 0: `Net._diff` adds up its changes. The window is `src/load_window.gd`, the mark over an empty machine `Town._load_marks`.
+- `G.kept` (how much staff leave) is only for what they still take from the stock: paper, inks, meals (`G.staff_uses`).
+- In a test, staff make nothing until `load_all()` or `Loads.put(b, key, batches)`.
+- `--peek --only=load250`.
+
 ## Added in 1.14.0
 - **The loop:** sell cards, buy the next travel tool, bring back better cards and materials, build the Hall. Gold from fighting stays small so that this holds.
 - **Travel tools:** `src/travel.gd` (`TOOLS` by zone, prices in tenths). `G.state.travel` is what the shop has paid for (shared), `G.state.player.travel` what this hero has picked up. `Travel.mine(z)` opens a way; nothing else may. `BUILDS`: the three whose tool builds a way over (`G.build_crossing`), for everyone. The page is `src/travel_window.gd`. Art: `art_src/art240_tools.py` (one flat drawing cut to 48, 24 and 16 px, and the scenes), the stall `art240_post.py`.

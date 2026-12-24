@@ -581,6 +581,26 @@ func _mail_mark() -> void:
 		if world.in_shop(): Sfx.play("paper", 0.5)
 	mail_mark.position = bn.position + Vector2(0, float(bn.offset.y) - 9.0)
 
+var load_marks := {}       # machine uid -> what bobs over it
+func _load_marks() -> void:
+	## 1.15.0: over a machine with someone to work it and nothing in it, what it wants: its material, bobbing, until it is loaded.
+	var dry := Loads.waiting() if world.in_shop() else []; var on := dry.map(func(b): return int(b.uid))
+	for u in load_marks.keys():
+		if is_instance_valid(load_marks[u]) and on.has(u) and is_instance_valid(nodes.get(u)): continue
+		if is_instance_valid(load_marks[u]): load_marks[u].queue_free()
+		load_marks.erase(u)
+	for b in dry:
+		var bn = nodes.get(int(b.uid))
+		if bn == null or not is_instance_valid(bn): continue
+		if not load_marks.has(int(b.uid)):
+			var m := Node2D.new(); m.z_index = 3; m.name = "LoadMark"; world.ents.add_child(m); load_marks[int(b.uid)] = m
+			var ic := Sprite2D.new(); ic.texture = DB.icon(String(Loads.rows(b)[0].uses.keys()[0])); m.add_child(ic)
+			var l := Label.new(); l.theme = DB.theme; l.text = "!"; l.add_theme_font_override("font", DB.fonts["Jersey15-Regular"]); l.add_theme_font_size_override("font_size", 12); l.add_theme_color_override("font_color", Color("ffd75e"))
+			l.add_theme_color_override("font_outline_color", Color("1a1420")); l.add_theme_constant_override("outline_size", 4); l.position = Vector2(8, -12); m.add_child(l)
+			var tw := m.create_tween().set_loops(); tw.tween_property(ic, "position:y", -3.0, 0.45).set_trans(Tween.TRANS_SINE); tw.tween_property(ic, "position:y", 0.0, 0.45).set_trans(Tween.TRANS_SINE)
+			G.tip("load250", "A machine is empty, so its staff can't work. Open it and choose Load.")
+		load_marks[int(b.uid)].position = bn.position + Vector2(0, float(bn.offset.y) - 9.0)
+
 var front_now := ""
 func _front() -> void:
 	## The shop's front on the square, as big as the shop now is: its picture, its sign, and the ground it stands on.
@@ -1471,7 +1491,7 @@ func _physics_process(dt: float) -> void:
 		if not Net.client():                                            # the shop's trade is the host's to run
 			if G.shop_hours(): G.sim_buildings(sim_t, 0)                  # the staff work from 6 to 10 and go home for the night
 			G.flag("")
-		sim_t = 0.0; _watch(); _lots_tick(); _mail_mark()
+		sim_t = 0.0; _watch(); _lots_tick(); _mail_mark(); _load_marks()
 	_crates_tick(dt)
 	G.at_shop = shop_live()                                          # someone is in the shop: this tamer, or anyone playing with them
 	if not Net.client() and G.at_shop: _folk_tick(dt)                # playing together the staff are in the host's game, and shown to the others
@@ -1832,6 +1852,7 @@ func demolish(b: Dictionary) -> void:
 	if Decor.is_decor(String(b.type)): store(b); return
 	var cost: Dictionary = DB.BUILDINGS[b.type].cost; var back := {}
 	for k in cost: G.add(k, int(cost[k]) / 2); back[k] = int(cost[k]) / 2
+	if Loads.loads(b): Loads.put_back(b)                               # 1.15.0: what was loaded in it goes back in the stock
 	_remove_node(b)
 	G.state.buildings.erase(b); G.cases_tidy(); G.changed.emit(); Sfx.play("place", 0.6); acted.emit({"do": "remove", "b": b.duplicate(true), "refund": back})
 func store(b: Dictionary, quiet := false) -> void:
@@ -2002,6 +2023,7 @@ func undo(rec: Dictionary) -> String:
 			var b := by_uid(int(rec.uid))
 			if b.is_empty(): return "It is already gone"
 			for h in hung_on(int(b.uid)): store(h, true)
+			if Loads.loads(b): Loads.put_back(b)
 			_remove_node(b); G.state.buildings.erase(b); G.cases_tidy()
 			if rec.store: G.store_add(String(b.type))
 			else:

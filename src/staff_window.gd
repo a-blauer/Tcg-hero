@@ -96,7 +96,8 @@ func _posts(right: VBoxContainer, tall := 182) -> void:
 		v.add_child(UIKit.label(String(p.name) + ("" if plain or int(p.b.lvl) < 2 else "  (level %d)" % int(p.b.lvl))))
 		var off: bool = not plain and not p.b.get("on", true)
 		var what := "Serves customers so that cards sell without you." if id == "counter" else "Leaves the shop to gather wood, stone, fiber, berries and meat, and sometimes ore, coal or hides." if String(p.kind) == "gather" else ("Unloads the crates your properties send, as soon as there is room in stock." if plain else _does(p.b))
-		var sl := UIKit.label("Switched off" if off else ((String(there.name) if String(p.kind) == "gather" else "%s works here" % String(there.name)) if there != null else ("Nobody" if String(p.kind) == "gather" else "No worker")), "Soft" if (there != null or off or String(p.kind) == "gather") else "Warn"); v.add_child(sl)
+		var dry: bool = there != null and not plain and not off and Loads.empty(p.b)      # 1.15.0
+		var sl := UIKit.label("Switched off" if off else ("%s works here. Nothing loaded" % String(there.name)) if dry else ((String(there.name) if String(p.kind) == "gather" else "%s works here" % String(there.name)) if there != null else ("Nobody" if String(p.kind) == "gather" else "No worker")), "Soft" if (there != null or off or String(p.kind) == "gather") else "Warn"); v.add_child(sl)
 		pc.tooltip_text = what
 		if not pick.is_empty():
 			if G.knack_fits(pick, String(p.kind)): var c := UIKit.chip("Good fit", "Good"); c.tooltip_text = "%s: %s" % [String(DB.KNACKS[pick.knack].name), String(DB.KNACKS[pick.knack].desc)]; c.mouse_filter = Control.MOUSE_FILTER_STOP; r.add_child(c)
@@ -132,6 +133,6 @@ func _does(b: Dictionary) -> String:
 	match String(DB.BUILDINGS[b.type].kind):
 		"prod": return "Makes supplies while someone works it."
 		"press": return "Prints cards while someone works it."
-		"recipe": return "Makes whatever you queue while someone works it."
+		"recipe": return "Makes what you load in it while someone works it."
 		"trap": return "Brings in finds while someone works it."
 	return ""

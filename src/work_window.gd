@@ -87,7 +87,7 @@ static func bench(kind: String, st := {}) -> WorkGame:
 
 func can() -> bool:
 	if job.has("can"): return bool(job.can.call())
-	return G.can_pay(job.uses)
+	return Loads.can(b, job.uses)
 
 func rebuild() -> void:
 	## A fresh bench for the next piece of work. The piece before it, if there was one, fades out over it.
@@ -191,7 +191,7 @@ func _pips(word: String, items: Dictionary, need: bool) -> HBoxContainer:
 	var row := UIKit.hbox(5)
 	if word != "": row.add_child(UIKit.label(word, "Dim"))
 	for k in items:
-		var il := UIKit.icon_label(String(k), "%d" % int(items[k]), "LightBad" if need and (G.have(String(k)) if job.get("own", false) else G.count(String(k))) < int(items[k]) else "LightStrong"); il.tooltip_text = "%d %s" % [int(items[k]), String(DB.ITEMS[k][0]).to_lower()]; il.mouse_filter = Control.MOUSE_FILTER_STOP; row.add_child(il)
+		var il := UIKit.icon_label(String(k), "%d" % int(items[k]), "LightBad" if need and (G.have(String(k)) if job.get("own", false) else G.count(String(k)) + Loads.n(b, String(k))) < int(items[k]) else "LightStrong"); il.tooltip_text = "%d %s" % [int(items[k]), String(DB.ITEMS[k][0]).to_lower()]; il.mouse_filter = Control.MOUSE_FILTER_STOP; row.add_child(il)
 	return row
 
 func _fit_ticket() -> void:
@@ -213,7 +213,7 @@ func _done(q: float) -> void:
 		made = String(job.make.call(grade))
 		for k in job.makes: var dn: int = G.count(String(k)) - int(before[k]); if dn > 0: got[k] = dn
 		if made != "": said.append(made)
-	elif G.pay(job.uses):
+	elif Loads.pay(b, job.uses):
 		var n := int(GRADES[grade][2])
 		for k in job.makes:
 			got[k] = int(job.makes[k]) * n
@@ -307,10 +307,10 @@ static func ease_out(t: float) -> float: return 1.0 - pow(1.0 - clampf(t / 1.2, 
 func _next_job() -> Dictionary:
 	## What the same work would be done on next: the next proofs for the press, the next sheets for the knife, the same recipe for the rest. {} when there is nothing.
 	var fresh = Jobs.for_station(b) if not b.is_empty() and int(b.get("uid", -1)) >= 0 and DB.BUILDINGS.has(String(b.get("type", ""))) and String(job.game) in ["press", "cut", "restore", "crimp"] else {}      # 0.88.0: and the next worn card
-	if not fresh.is_empty() and not fresh.has("none") and Jobs.why_not(fresh) == "": return fresh
+	if not fresh.is_empty() and not fresh.has("none") and Jobs.why_not(fresh, b) == "": return fresh
 	if job.has("again"):                                                # 1.7.1: written out afresh for what stock is left, so the last few batches are not left behind
 		var more: Dictionary = job.again.call()
-		return more if Jobs.why_not(more) == "" else {}
+		return more if Jobs.why_not(more, b) == "" else {}
 	return job if can() else {}
 
 func _again() -> void:

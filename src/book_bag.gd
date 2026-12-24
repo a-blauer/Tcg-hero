@@ -73,6 +73,7 @@ static func _tag(win, stock_v: bool, in_shop: bool) -> void:
 	var nm := UIKit.label(String(DB.ITEMS[id][0]), "Title", true); nm.add_theme_constant_override("line_spacing", -4); nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; win.put(nm, Vector2(481, 57), Vector2(144, 42))
 	var r: VBoxContainer = win.column(Vector2(434, 103), Vector2(188, 240), 4); r.add_child(UIKit.note(String(DB.ITEMS[id][1]), ""))
 	r.add_child(UIKit.kv("In stock" if stock_v else "In your bag", "%d of %d" % [have, cap], "Strong" if have < cap else "Warn")); r.add_child(UIKit.kv("In your bag" if stock_v else "In the shop's stock", str(G.carried(id) if stock_v else G.count(id)), "Strong"))
+	if Loads.total(id) > 0: r.add_child(UIKit.kv("Loaded in machines", str(Loads.total(id)), "Strong"))      # 1.15.0
 	if DB.SELL_PRICE.has(id):                                        # 0.79.0: by the lot, as the stall buys: ten wood for 1 gold is not "1 gold each"
 		var p := int(max(1.0, DB.SELL_PRICE[id])); var a := 10; var b := p
 		while b != 0: var t := b; b = a % b; a = t

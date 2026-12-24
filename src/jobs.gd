@@ -48,7 +48,7 @@ static func hand(st: Dictionary, mk: Array) -> Dictionary:
 		job["make"] = func(grade: int) -> String:
 			var n := 0
 			for bi in G.batch(st):                                  # a bigger machine pulls more sheets at a time, as far as the pulp goes
-				if not G.pay(mk[0]): break
+				if not Loads.pay(st, mk[0]): break                    # 1.15.0: what is in the machine first, then the stock
 				n += sheets(grade) + (1 if randf() < G.perk("double_dip") else 0) + int(G.perk("full_vat"))
 			var got: int = G.add_made("paper", n) if n > 0 else 0
 			return ("%d sheet%s of paper" % [got, "" if got == 1 else "s"]) if got > 0 else ""
@@ -140,11 +140,11 @@ static func restore(st: Dictionary, c: Dictionary) -> Dictionary:
 	var find := func() -> Dictionary: return G.card_any(id)          # 0.90.0: one of yours, or a customer's left for repair
 	return {"title": title(st), "game": "restore", "uses": cost, "makes": {}, "opts": {"card": c}, "extra_of": cost,
 		"note": "Good work saves gel and paper. Great work also makes the card grade 8 or better.", "tiers": [{"s": "Restored"}, {"s": "Restored, some gel and paper saved"}, {"s": "Mint, and even more saved"}],
-		"can": func() -> bool: var o: Dictionary = find.call(); return o.get("worn", false) and G.can_pay(cost),
+		"can": func() -> bool: var o: Dictionary = find.call(); return o.get("worn", false) and Loads.can(st, cost),
 		"why": func() -> String: var o: Dictionary = find.call(); return "That card is already restored." if not o.get("worn", false) else "Each card needs 1 gel and 1 paper.",
 		"make": func(grade: int) -> String:
 			var o: Dictionary = find.call()
-			if not G.restore_card(o, grade): return ""
+			if not G.restore_card(o, grade, st): return ""
 			if grade >= 2: o["mint"] = true
 			var back := {}
 			for k in cost:
@@ -205,15 +205,15 @@ static func for_station(st: Dictionary) -> Dictionary:
 			var wc := G.to_restore()
 			return restore(st, wc[0]) if not wc.is_empty() else {"none": "Nothing to restore. Customers leave worn cards at the counter."}
 	return {}
-static func why_not(job: Dictionary) -> String:
-	## Why the work cannot be started, or "".
+static func why_not(job: Dictionary, st := {}) -> String:
+	## Why the work cannot be started at this station, or "".
 	if job.is_empty(): return "This station cannot be worked by hand."
 	if job.has("none"): return String(job.none)
 	if job.has("can") and job.has("why") and not bool(job.can.call()): return String(job.why.call())      # 0.88.0: a job that says why for itself
 	if job.has("can"): return "" if bool(job.can.call()) else {"press": G.short_words(job.get("st", {})) if job.has("st") else "No proof ready. Imbue one at the Imbuing Altar, and check your ink.", "cut": "There are no printed sheets to cut.", "crimp": "You do not have enough spare cards to fill a pack."}.get(String(job.game), "Nothing to work on.")
-	return "" if G.can_pay(job.uses) else "You need %s." % G.cost_words(job.uses)
+	return "" if Loads.can(st, job.uses) else "You need %s." % G.cost_words(job.uses)
 static func open(hud, st: Dictionary, job: Dictionary) -> bool:
 	## Steps up to the bench with this job, if it can be done. Says why not otherwise.
-	var why := why_not(job)
+	var why := why_not(job, st)
 	if why != "": Sfx.play("error"); G.toast.emit(why, "hammer"); return false
 	hud.close_window(false); hud.open(WorkWindow.new(hud, st, job)); return true

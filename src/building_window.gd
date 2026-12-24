@@ -275,12 +275,12 @@ func _flow() -> Array:
 			ins = [["deck", "%d + %d" % [G.PACK_COMMONS, G.PACK_RARES], "Commons + Rare", int(ph[0]) < G.PACK_COMMONS or int(ph[1]) < G.PACK_RARES, "A pack needs %d spare Commons and %d spare Rare. You have %d Commons and %d Rares to spare." % [G.PACK_COMMONS, G.PACK_RARES, int(ph[0]), int(ph[1])]]]; outs = [["booster", "1", "booster pack", false, "%d waiting to sell." % G.boosters().size()]]
 		"restore":
 			var rc := G.restore_cost()
-			for k in rc: ins.append([k, Coin.s(rc[k]) if k == "gold" else "%d" % int(rc[k]), String(DB.ITEMS[k][0]).to_lower(), G.count(k) < int(rc[k]), "You have %d." % G.count(k)])
+			for k in rc: ins.append([k, Coin.s(rc[k]) if k == "gold" else "%d" % int(rc[k]), String(DB.ITEMS[k][0]).to_lower(), G.count(k) + Loads.n(b, k) < int(rc[k]), "%d loaded. %d in stock." % [Loads.n(b, k), G.count(k)]])
 			ins.append(["blank_card", "1", "worn card", G.to_restore().is_empty(), "%d waiting." % G.to_restore().size()]); outs = [["deck", "1", "card, like new", false, "%d restored so far." % int(G.state.stats.get("restored", 0))]]
 		"mail":
 			ins = [["deck", "%d" % G.mail_orders().size(), "orders open", false, "Orders that arrived by blimp."]]; outs = [["gold", "%d" % int(G.state.stats.get("mail", 0)), "sent so far", false, "Orders pay 40% more than the cards are worth."]]
 		_:
-			for k in mk[0]: ins.append([k, "%d" % int(mk[0][k]), String(DB.ITEMS[k][0]).to_lower(), G.count(k) < int(mk[0][k]), "You have %d." % G.count(k)])
+			for k in mk[0]: ins.append([k, "%d" % int(mk[0][k]), String(DB.ITEMS[k][0]).to_lower(), G.count(k) + Loads.n(b, k) < int(mk[0][k]), "%d loaded. %d in stock." % [Loads.n(b, k), G.count(k)]])
 			for k in mk[1]: outs.append([k, "%d" % int(mk[1][k]), String(DB.ITEMS[k][0]).to_lower(), false, "How much staff make per batch. If you do it yourself, good and great work make more.\nYou have %d of %d." % [G.count(k), G.item_cap()]])
 			if String(d.kind) == "ink" and ins.is_empty(): ins = [["woad", "0", "pigment", true, "You have no pigment to grind. Get it from flowers, berries and burnt stumps in the zones."]]; outs = [["ink", "", "ink", false, "Each pigment makes one color of ink."]]
 	return [ins, outs]
@@ -298,7 +298,7 @@ func _action() -> Array:
 		"prod", "recipe", "paper":
 			if (mk[0] as Dictionary).is_empty(): return []
 			var hj := Jobs.hand(b, mk); var bh := Jobs.by_hand(hj)
-			return ["Work by hand", func(): _by_hand(mk), G.can_pay(mk[0]), "Work it yourself, one piece after another, for as long as you like. Each piece uses %s from the shop's stock.%s" % [G.cost_words(hj.uses), ("\nHow much each piece makes depends on how well you do: " + bh + ". Staff make " + Jobs.words(mk[1]) + " per batch.") if bh != "" else " The better you do, the more you make."], ("By hand: " + bh) if bh != "" else "good work makes more"]
+			return ["Work by hand", func(): _by_hand(mk), Loads.can(b, mk[0]), "Work it yourself, one piece after another, for as long as you like. Each piece uses %s: what is loaded first, then the shop's stock.%s" % [G.cost_words(hj.uses), ("\nHow much each piece makes depends on how well you do: " + bh + ". Staff make " + Jobs.words(mk[1]) + " per batch.") if bh != "" else " The better you do, the more you make."], ("By hand: " + bh) if bh != "" else "good work makes more"]
 	return []
 
 func _hero() -> void:
@@ -318,11 +318,28 @@ func _hero() -> void:
 	var bar := UIKit.meter(84, 8); pv.add_child(bar)
 	live.append(func(): var pr := clampf(float(b.get("prog", 0.0)), 0.0, 1.0); bar.value = pr; pl.text = "Next batch %d%%" % int(pr * 100.0))
 	var st := _state(); mid.add_child(UIKit.status(String(st[0]), String(st[1])))
-	var act := _action()
-	if act.is_empty(): return
+	var act := _action(); var ld: bool = Loads.loads(b)
+	if ld: mid.add_child(_inside())
+	if act.is_empty() and not ld: return
 	var side := UIKit.vbox(3); side.alignment = BoxContainer.ALIGNMENT_CENTER; side.custom_minimum_size.x = 128; row.add_child(side)
+	if ld:                                                             # 1.15.0: put materials in from the stock, for whoever works here
+		var lb := UIKit.button("Load", func(): _open_load(b), "GoldButton"); lb.name = "Load"; lb.tooltip_text = "Put materials in from the shop's stock. Staff use only what is loaded here."; side.add_child(lb)
+	if act.is_empty(): return
 	var go := UIKit.button(String(act[0]), act[1], "Primary"); go.disabled = not bool(act[2]); go.tooltip_text = String(act[3]); side.add_child(go)
 	var small := UIKit.label(String(act[4]), "CaptionLight"); small.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; side.add_child(small)
+
+func _open_load(st: Dictionary) -> void: var hh = hud; hh.close_window(false); hh.open(LoadWindow.new(hh, st))
+func _inside() -> Control:
+	## 1.15.0: what is loaded in it, on a line of its own: "Loaded: 60 fiber". It follows the work.
+	var h := UIKit.hbox(6); h.name = "Loaded"; h.add_child(UIKit.label("Loaded", "CaptionLight")); var ids: Array = []
+	for r in Loads.rows(b, false):
+		for id in r.uses: if not ids.has(id): ids.append(id)
+	for id in ids.slice(0, 7):
+		var il := UIKit.icon_label(String(id), "", "LightStrong"); il.tooltip_text = String(DB.ITEMS[id][0]); il.mouse_filter = Control.MOUSE_FILTER_STOP; h.add_child(il); var lb: Label = il.get_child(1)
+		live.append(func() -> void: lb.text = "%d" % Loads.n(b, id))
+	if ids.is_empty(): h.add_child(UIKit.label("nothing", "LightWarn"))
+	elif not (b.get("topup", {}) as Dictionary).is_empty(): var rc := UIKit.chip("Refills"); rc.tooltip_text = "It loads itself again from the stock when it runs out."; rc.mouse_filter = Control.MOUSE_FILTER_STOP; h.add_child(rc)
+	return h
 
 func _crew(left: VBoxContainer) -> void:
 	## Who is posted here.
@@ -469,6 +486,9 @@ func _hall_today(r: VBoxContainer) -> void:
 				elif act == "mail":                                          # 0.90.0: every restored repair goes back in the post
 					for o in G.repairs_ready().duplicate(): G.mail_repair(o)
 					Sfx.play("paper", 0.6)
+				elif act.begins_with("load:"):                               # 1.15.0
+					for x in G.state.buildings:
+						if int(x.uid) == int(act.substr(5)): _open_load(x); break
 				elif act.begins_with("tab:"): ShopNav.go(hud, act.substr(4)), "Small"); ab.custom_minimum_size.x = 74; row.add_child(ab)
 	# ---- the day's figures
 	var t := G.today(); var idle: int = G.state.crew.filter(func(h): return String(h.post) == "").size()
@@ -953,27 +973,25 @@ func _paper(r: VBoxContainer) -> void:
 	r.add_child(UIKit.note("Staff make one sheet at a time. If you do it yourself, good work makes two sheets per batch and great work makes three."))
 
 func _ink(r: VBoxContainer) -> void:
-	## The four inks, what each is ground from, and which the staff should grind.
-	var pick := int(b.get("recipe", 0)); var prow := UIKit.hbox(3); prow.add_child(UIKit.label("Staff will grind", "Soft"))
-	for i in 5:
-		var nm: String = "Whichever is lowest" if i == 0 else String(DB.INK_WORD[DB.INKS[i - 1]]).capitalize()
-		var pb := UIKit.button(nm, func(): b["recipe"] = i; b["prog"] = 0.0; G.changed.emit(), "Pill"); pb.toggle_mode = true; pb.set_pressed_no_signal(i == pick); prow.add_child(pb)
-	r.add_child(prow)
+	## The four inks, and what each is ground from. 1.15.0: staff grind what you load, so there is nothing more to set.
+	r.add_child(UIKit.note("Staff grind what you load, starting with the ink you have least of."))
 	var grid := GridContainer.new(); grid.columns = 2; grid.add_theme_constant_override("h_separation", 4); grid.add_theme_constant_override("v_separation", 4)      # all four in sight at once: nothing to scroll for
 	for k in DB.INKS:
 		var cd := UIKit.card(0); cd[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL; var row := UIKit.hbox(4); cd[1].add_child(row); var sw := ColorRect.new(); sw.color = DB.INK_COL[k]; sw.custom_minimum_size = Vector2(5, 30); row.add_child(sw)
 		var v := UIKit.vbox(0); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(v); var c := G.count(k); var top := UIKit.hbox(4); v.add_child(top)
 		var nl := UIKit.icon_label(k, "%s: %d" % [String(DB.INK_WORD[k]).capitalize(), c], "" if c > 0 else "Red"); nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nl.tooltip_text = "%s: %d." % [String(DB.ITEMS[k][0]), c]; nl.mouse_filter = Control.MOUSE_FILTER_STOP; top.add_child(nl)
-		var ps := G.pigments_for(k); var srow := UIKit.hbox(4); var all := []
+		var ps := G.pigments_for(k); var by_h: String = Loads.pig(b, k); if by_h == "" and not ps.is_empty(): by_h = String(ps[0])
+		var srow := UIKit.hbox(4); var all := []
 		for p in DB.PIGMENT:
 			if String(DB.PIGMENT[p][0]) == k: all.append(String(DB.ITEMS[p][0]).to_lower())
-		if ps.is_empty():
+		if ps.is_empty() and by_h != "": srow.add_child(UIKit.label("All loaded", "Soft"))
+		elif ps.is_empty():
 			var none := UIKit.label("No %s" % String(all[0]), "Soft"); none.tooltip_text = "Made from %s, and there is none in stock. It grows in patches in the zones. Store what you gather at the Stock hatch." % ", ".join(all); none.mouse_filter = Control.MOUSE_FILTER_STOP; srow.add_child(none)
 		else:
 			for p in ps: var gl := UIKit.icon_label(p, "%d" % G.count(p)); gl.tooltip_text = "%s. Each makes %d %s ink at this mill." % [String(DB.ITEMS[p][0]), G.ink_yield(p, b), String(DB.INK_WORD[k])]; gl.mouse_filter = Control.MOUSE_FILTER_STOP; srow.add_child(gl)
 		v.add_child(srow)
-		var hb := UIKit.button("Grind", func(): _open_job(ink_job(String(G.pigments_for(k)[0]))), "Small"); hb.disabled = ps.is_empty(); hb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		hb.tooltip_text = "Grind by hand to get more ink from the same pigment." if not ps.is_empty() else "Nothing to grind. There is no %s in stock." % " or ".join(all); top.add_child(hb)
+		var hb := UIKit.button("Grind", func(): _open_job(ink_job(by_h)), "Small"); hb.disabled = by_h == ""; hb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hb.tooltip_text = "Grind by hand to get more ink from the same pigment." if by_h != "" else "Nothing to grind. There is no %s in stock." % " or ".join(all); top.add_child(hb)
 		grid.add_child(cd[0])
 	r.add_child(grid)
 
@@ -999,7 +1017,7 @@ func _repairs(r: VBoxContainer, all := false) -> void:
 		v.add_child(UIKit.label("%s  ·  %s gold" % [when, Coin.s(G.repair_fee(o))], "Warn" if late else "Soft"))
 		if stage == "in":
 			var c: Dictionary = o.card
-			var rb := UIKit.button("Restore", func(): Jobs.open(hud, _table(), Jobs.restore(_table(), c)), "Small"); rb.disabled = not G.can_pay(G.restore_cost()) or _table().is_empty()
+			var rb := UIKit.button("Restore", func(): Jobs.open(hud, _table(), Jobs.restore(_table(), c)), "Small"); rb.disabled = _table().is_empty() or not Loads.can(_table(), G.restore_cost())
 			rb.tooltip_text = "Restore it at the bench. Uses 1 gel and 1 paper." if not rb.disabled else ("You need 1 gel and 1 paper." if not _table().is_empty() else "You need a Restoration Table."); rb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(rb)
 		elif stage == "done":
 			var mb := UIKit.button("Mail back", func(): G.mail_repair(o); Sfx.play("paper", 0.6), "GoldButton"); mb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(mb)
@@ -1021,7 +1039,7 @@ func _restore(r: VBoxContainer) -> void:
 	r.add_child(UIKit.section("Your worn cards: %d" % wc.size()))
 	var g := grid(9)
 	for c in wc:
-		var th := CardThumb.new().setup(c, "card", "W"); th.disabled = not G.can_pay(G.restore_cost())      # 0.90.0: the cards you bought worn, before
+		var th := CardThumb.new().setup(c, "card", "W"); th.disabled = not Loads.can(b, G.restore_cost())      # 0.90.0: the cards you bought worn, before
 		th.pressed.connect(func(): Jobs.open(hud, b, Jobs.restore(b, c))); g.add_child(th)      # 0.88.0: the card goes on the bench, to be restored by hand
 	r.add_child(UIKit.scroll(g, Vector2(0, 54)))
 
@@ -1594,7 +1612,7 @@ func _recipe(r: VBoxContainer) -> void:
 		var cd := UIKit.card(0); var row := UIKit.hbox(6); cd[1].add_child(row)
 		if on: cd[0].theme_type_variation = "CardOn"
 		row.add_child(UIKit.goods(rc["in"], true)); row.add_child(UIKit.label("into", "Soft")); row.add_child(UIKit.goods(rc.out)); row.add_child(UIKit.spacer())
-		var bt := UIKit.button("Making this" if on else "Make this", func(): b.recipe = i; b.prog = 0.0; G.changed.emit(), "Small"); bt.disabled = on; row.add_child(bt)
+		var bt := UIKit.button("Making this" if on else "Make this", func(): Loads.choose(b, i), "Small"); bt.disabled = on; row.add_child(bt)
 		rlist.add_child(cd[0])
 		if on: (rlist.get_parent() as ScrollContainer).call_deferred("ensure_control_visible", cd[0])      # the one being made is in view
 
