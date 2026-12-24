@@ -58,6 +58,7 @@ static func one(w, k: String, at: Vector2, a: Array, from: int) -> void:
 		"swing": if is_instance_valid(who): who.swing(a)
 		"ghost": if is_instance_valid(who): who.after_image()
 		"ending": w.hud.show_ending()
+		"grand_end": w.hud.show_grand_ending()
 		"relic": w.hud.find_relic(String(a[0]))
 		"plans": Plans.found(w.hud, a[0])
 

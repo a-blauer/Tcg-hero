@@ -13,7 +13,7 @@ func _header(head: HBoxContainer) -> void: ShopNav.add(head, hud, "Operations") 
 func refresh() -> void:
 	sub_label.text = ""; ShopNav.sync(title_label.get_parent(), "Operations")
 	var pills := UIKit.hbox(3); body.add_child(pills)
-	for t in ["Properties", "Deliveries", "Contracts", "Grand Hall"]:
+	for t in ["Properties", "Deliveries", "Contracts"]:
 		var n := G.crates().size() if t == "Deliveries" else 0
 		var bt := UIKit.button(t if n == 0 else "%s (%d)" % [t, n], func(): tab = t; rebuild(), "Pill"); bt.toggle_mode = true; bt.set_pressed_no_signal(t == tab); pills.add_child(bt)
 	pills.add_child(UIKit.spacer()); pills.add_child(UIKit.label("Running costs: %s gold per day" % Coin.s(G.ops_running()), "Soft"))
@@ -21,7 +21,6 @@ func refresh() -> void:
 		"Properties": _properties()
 		"Deliveries": _deliveries()
 		"Contracts": _contracts()
-		"Grand Hall": _grand()
 
 # ---------------------------------------------------------------- properties
 func _properties() -> void:
@@ -114,30 +113,6 @@ func _contracts() -> void:
 			var sb := UIKit.button("Ship %d" % can, func():
 				var got := G.ship(id)
 				if got > 0: Sfx.play("coin"); G.toast.emit("Shipped to %s for %s gold." % [String(d.name), Coin.s(got)], "house"), "Primary" if can > 0 else "Small"); sb.disabled = can <= 0; col.add_child(sb)
-
-# ---------------------------------------------------------------- the Grand Card Hall
-func _grand() -> void:
-	## The end game: one landmark, ten stages, each a fortune and each giving the shop something for good.
-	var stage := G.hall_stage(); var cols := columns([150, 0]); var left: VBoxContainer = cols[0]; var right: VBoxContainer = cols[1]
-	var hp := PanelContainer.new(); hp.theme_type_variation = "Hero"; left.add_child(hp); var pic := TextureRect.new(); pic.texture = DB.t("world/grand_hall_%d" % G.hall_look()); pic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED; pic.custom_minimum_size = Vector2(132, 144); pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; hp.add_child(pic)
-	left.add_child(UIKit.kv("Stage", "%d of %d" % [stage, DB.GRAND_HALL.size()], "Strong")); left.add_child(UIKit.kv("Spent so far", "%s gold" % _money(G.hall_spent())))
-	left.add_child(UIKit.label("High Street, south of the square.", "Caption", true))
-	if stage < DB.GRAND_HALL.size():
-		var nx: Dictionary = G.hall_next(); var why := G.hall_why()
-		right.add_child(UIKit.section("Next: %s" % String(nx.name), UIKit.label("stage %d" % (stage + 1), "Soft")))
-		right.add_child(UIKit.label(String(nx.gives), "", true))
-		var crow := UIKit.hbox(6); right.add_child(crow); crow.add_child(UIKit.cost_row(nx.cost)); crow.add_child(UIKit.spacer())
-		var bb := UIKit.button("Build it", func(): if G.build_hall(): Sfx.play("level_up"); G.toast.emit("The Grand Card Hall: %s is built." % String(nx.name), "star"), "Primary"); bb.disabled = why != ""; crow.add_child(bb)
-		if why != "" and not why.begins_with("Not enough"): right.add_child(UIKit.label(why, "Red", true))
-	else:
-		right.add_child(UIKit.section("The Grand Card Hall is finished")); right.add_child(UIKit.label("%s stands over its door. All of its bonuses are yours permanently." % String(G.state.town_name), "", true))
-	right.add_child(UIKit.section("The ten stages"))
-	var list := UIKit.vbox(1)
-	for i in DB.GRAND_HALL.size():
-		var st: Dictionary = DB.GRAND_HALL[i]; var row := UIKit.hbox(4); var ic := UIKit.icon_rect("check" if i < stage else "star"); ic.modulate.a = 1.0 if i <= stage else 0.3; ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; row.add_child(ic)
-		var tv := UIKit.vbox(-3); tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(tv)
-		tv.add_child(UIKit.label("%d. %s%s" % [i + 1, String(st.name), "" if i < stage else "  ·  %s gold" % _money(int(st.cost.gold))], "Strong" if i <= stage else "Soft")); var gl := UIKit.label(String(st.gives), "Caption", true); tv.add_child(gl); list.add_child(row)
-	right.add_child(UIKit.fill(list, 60))
 
 static func _money(n: int) -> String:
 	var t := str(Coin.q(n) / 10); var out := ""      # whole gold (Coin)

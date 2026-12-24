@@ -180,7 +180,6 @@ func _shop_page() -> void:
 		"guild": right.add_child(UIKit.section("Notices")); _bounty(right)
 		"tavern": _regulars(right, left)
 		"rival": _rival(right)
-		"stable": _stable(right)
 		"apoth", "bakery": _counter(right)
 	left.add_child(UIKit.spacer(0, 2))
 
@@ -1324,23 +1323,6 @@ func _case() -> void:
 	if busy > 0: var bl := UIKit.label("%d used elsewhere" % busy, "Soft"); bl.tooltip_text = "Cards in the Finished Cards bin, a deck, the gallery, the window, the cellar or an auction cannot go in a case."; bl.mouse_filter = Control.MOUSE_FILTER_STOP; sr.add_child(UIKit.spacer()); sr.add_child(bl)
 
 var forge_kind := ""
-func _stable(right: VBoxContainer) -> void:
-	## Stride & Sole: six pairs of running soles, each quicker than the last. You wear the best you have bought.
-	right.add_child(UIKit.note("Hold %s to run. You run %d%% faster than you walk." % [G.key_name("dash"), int(round((G.run_pace() - 1.0) * 100.0))]))
-	var r := UIKit.vbox(4)
-	for k in DB.SOLES.size():
-		var m: Dictionary = DB.SOLES[k]; var row := UIKit.hbox(8); row.add_child(UIKit.well(DB.icon(String(m.icon)), Vector2(26, 26)))
-		var col := UIKit.vbox(0); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(col); var head := UIKit.hbox(6); col.add_child(head); head.add_child(UIKit.label(String(m.name))); head.add_child(UIKit.label("+%d%%" % int(round(float(m.speed) * 100.0)), "Green")); col.add_child(UIKit.note(String(m.say)))
-		if k + 1 <= G.soles(): row.add_child(UIKit.label("Wearing now" if k + 1 == G.soles() else "You have better ones", "Green" if k + 1 == G.soles() else "Soft"))
-		else:
-			var cost := {"gold": int(m.price)}; row.add_child(UIKit.cost_row(cost, true))
-			var bb := UIKit.button("Buy", func():
-				if G.buy_soles(k + 1): Sfx.play("reward", 0.6); G.toast.emit("%s equipped. Hold %s to run." % [String(m.name), G.key_name("dash")], "house")
-				else: Sfx.play("error"), "GoldButton")
-			bb.disabled = not G.can_pay(cost); bb.tooltip_text = "You need %s gold." % Coin.s(int(m.price)) if bb.disabled else "Buy the %s." % String(m.name); bb.custom_minimum_size.x = 50; bb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(bb)
-		r.add_child(row)
-	right.add_child(UIKit.fill(r))
-
 func _forge(outer: VBoxContainer) -> void:
 	## Four kinds of weapon. Pick one: its six grades are listed, each forged from its own materials (0.87.0: not from the one before); below them, honing and the tricks of that kind.
 	if forge_kind == "" or not DB.WEAPONS.has(forge_kind): forge_kind = String(G.state.player.weapon)
@@ -1449,12 +1431,11 @@ static var craft_tab := "weapons"
 func _at_table() -> bool: return shop == "" and String(b.get("type", "")) == "craft_table"
 func _craft(r: VBoxContainer) -> void:
 	var tabs := UIKit.hbox(2); r.add_child(tabs)
-	for t in [["weapons", "Weapons"], ["armor", "Armor"], ["tools", "Tools"], ["cross", "Crossings"]]:
+	for t in [["weapons", "Weapons"], ["armor", "Armor"], ["tools", "Tools"]]:
 		var tb := UIKit.button(String(t[1]), func(): craft_tab = String(t[0]); rebuild(), "Pill"); tb.toggle_mode = true; tb.set_pressed_no_signal(craft_tab == String(t[0])); tabs.add_child(tb)
 	tabs.add_child(UIKit.spacer()); var nl := UIKit.label("Good work saves materials", "Soft"); nl.tooltip_text = "Good work returns %d%% of the materials. Great work returns %d%%." % [int(DB.CRAFT_BACK[1] * 100), int(DB.CRAFT_BACK[2] * 100)]; nl.mouse_filter = Control.MOUSE_FILTER_STOP; tabs.add_child(nl)
 	if craft_tab == "weapons": _forge(r)
 	elif craft_tab == "tools": _tools(r)
-	elif craft_tab == "cross": _crossings(r)
 	else: _gear(r)
 func _tools(r: VBoxContainer) -> void:
 	## The axe and pick: what you carry, and the next grade, made here from metal and wood.
@@ -1473,19 +1454,6 @@ func _no_plans(p: String) -> Control:
 	## 1.7.0: in place of a button: whose plans this waits for.
 	var v := UIKit.vbox(0); v.size_flags_vertical = Control.SIZE_SHRINK_CENTER; v.custom_minimum_size.x = 104; var h := UIKit.hbox(2); v.add_child(h); h.add_child(UIKit.icon_rect("lock")); h.add_child(UIKit.label("Needs plans", "Soft"))
 	var who := UIKit.note(String(BossBook.ALL[Plans.from(p)].name)); who.tooltip_text = Plans.lock(p); who.mouse_filter = Control.MOUSE_FILTER_STOP; v.add_child(who); return v
-func _crossings(r: VBoxContainer) -> void:
-	## 1.5.0: what gets you over the barrier between one region and the next. Each is used up when it is built, and what it builds stays.
-	r.add_child(UIKit.note("A barrier lies between each region and the next. Each of these gives you a permanent way across one."))
-	for k in G.CROSSINGS:
-		var cr: Dictionary = G.CROSSINGS[k]; var known := G.crossing_known(k); var have := G.carried(String(cr.item))
-		var row := UIKit.hbox(5); row.add_child(UIKit.big_icon(String(cr.item) if DB.icons.has(String(cr.item)) else "hammer", 24, not known)); var col := UIKit.vbox(0); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(col)
-		col.add_child(UIKit.label(String(cr.name) if known else "%s (no plans yet)" % String(cr.name), "" if known else "Soft"))
-		col.add_child(UIKit.note("Gets you past %s.%s" % [String(cr.barrier), (" You carry %d." % have) if have > 0 else ""]))
-		if known: col.add_child(UIKit.cost_row(cr.cost, true))
-		var why := G.crossing_why(k)
-		var mb := UIKit.button("Make", func(): _craft_job(String(cr.name), cr.cost, "tool", func() -> bool: return G.crossing_why(k) == "", func() -> bool: return G.craft_crossing(k), {"grade": 1}), "GoldButton")
-		mb.disabled = why != ""; mb.tooltip_text = why if why != "" else "Take it to %s and use it at the edge." % String(cr.barrier); mb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(mb); r.add_child(row)
 func _wares(r: VBoxContainer, shop_id: String) -> void:
 	## What this shop has in today: five pieces for gold, new every morning.
 	r.add_child(UIKit.section("For sale today", UIKit.label("New pieces every morning", "Soft")))

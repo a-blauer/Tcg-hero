@@ -201,10 +201,11 @@ func _build_city() -> void:
 		if not stall: _chimney(s, d)
 		_open_shop(id, s, d, door, stall, side)
 		if DB.BOARDS.has(id): _add_board(id, Vector2((c.x + int(DB.BOARD_AT[id][0])) * T + 8, (c.y + int(DB.BOARD_AT[id][1])) * T + 12))      # spread over the quarter, not bunched on the square
-	var gs: Rect2i = DB.GRAND_HALL_SITE                               # the Grand Card Hall, or the lot where it will stand
-	grand = Sprite2D.new(); grand.texture = DB.t("world/grand_hall_%d" % G.hall_look()); grand.centered = false; grand.offset = Vector2(-66, -142); grand.position = Vector2((c.x + gs.position.x + gs.size.x / 2.0) * T, (c.y + gs.end.y) * T); world.ents.add_child(grand)
-	if glow != null: glow.add_file(grand, "world/grand_hall_%d" % G.hall_look(), true)      # 0.92.0
-	_solid(Rect2i(c.x + gs.position.x, c.y + gs.end.y - 3, gs.size.x, 3), true)
+	var gs: Rect2i = DB.GRAND_HALL_SITE                               # the Grand Card Hall, or the lot where it will stand (GrandHall)
+	grand = Sprite2D.new(); grand.centered = false; grand.position = Vector2((c.x + gs.position.x + gs.size.x / 2.0) * T, (c.y + gs.end.y) * T - 14.0); world.ents.add_child(grand)      # its feet: the row its walls stand on; the steps come out over the plaza
+	if glow != null: glow.add_file(grand, "world/grand_hall_%d" % GrandHall.stage(), true)      # 0.92.0
+	grand_sync()
+	for k in 4: haunts.append({"pos": grand.position + Vector2([-70, -34, 40, 78][k], 40 + (k % 2) * 10), "face": "up", "home": false, "kind": "bench"})      # people stop on the plaza to look up at it
 	for lot in DB.LOTS: _add_lot(String(lot.id))
 	for h in CityPlan.houses():
 		taken.append(Rect2i(int(h.tx), int(h.ty), int(h.tw), int(h.th)))
@@ -348,6 +349,49 @@ func _chimney(s: Sprite2D, d: Dictionary) -> void:
 func front_id() -> String:
 	## Which front your shop shows to the square: it starts as the largest building on it, and grows with the shop.
 	return "front2_%d" % clampi(int(G.state.hall_level), 1, 6)      # 1.10.0: at the true size of what is inside
+
+var grand_was := ""; var grand_heap: Sprite2D; var grand_rows := 0
+## How many rows of ground the Hall covers at each stage: an empty lot can be walked round close by; the finished one has a great deal of building behind its front.
+const GRAND_DEEP := [2, 3, 4, 6, 6, 6, 8, 8, 8, 10, 11, 11, 11]
+var grand_life: Array = []
+func _grand_life(st: int) -> void:
+	## What moves about it: two builders at work while it goes up, and its flags once it is done.
+	for n in grand_life: if is_instance_valid(n): n.queue_free()
+	grand_life.clear()
+	if GrandHall.finished():
+		for k in 2:
+			var f := Sprite2D.new(); f.texture = DB.t("world/hall_flags"); f.hframes = 8; f.centered = false; f.offset = Vector2(-3, -31); f.position = Vector2(-64 + k * 114, -111); f.frame = k * 3; grand.add_child(f); grand_life.append(f)
+			var tf := f.create_tween().set_loops(); tf.tween_callback(func(): f.frame = (f.frame + 1) % 8).set_delay(0.13)
+	elif st >= 1:
+		for k in 2:
+			var b := Sprite2D.new(); b.texture = DB.t("actors/villager_" + String(DB.VILLAGERS[(3 + k * 4) % DB.VILLAGERS.size()])); b.hframes = 17; b.vframes = 3; b.offset = Vector2(0, -17); b.frame = 49; b.flip_h = k == 1; Looks.vary(b, b.texture.resource_path, 0.2 + k * 0.45)
+			b.position = grand.position + Vector2([-58, 74][k], 21 + k * 3); b.set_meta("net_mirror", true); world.ents.add_child(b); grand_life.append(b)
+			var tb := b.create_tween().set_loops(); tb.tween_callback(func(): b.frame = 49 if b.frame != 49 else 50).set_delay(0.38 + k * 0.07)
+const GRAND_TALL := [96, 110, 160, 160, 160, 164, 184, 196, 204, 226, 262, 262, 264]
+func grand_view(p: Vector2) -> Vector2:
+	## How far the view moves up for someone standing on the plaza, so that the top of the Hall is in it.
+	var d := p - grand.position; var k := smoothstep(200.0, 130.0, absf(d.x)) * smoothstep(130.0, 70.0, d.y) * smoothstep(-6.0, 6.0, d.y)
+	if k <= 0.0: return Vector2.ZERO
+	return Vector2(0, -clampf(d.y + float(GRAND_TALL[GrandHall.stage()]) + 2.0 - 180.0 / float(world.cam.zoom.y), 0.0, 104.0) * k)
+func grand_sync(new_part := false) -> void:
+	## Puts the Hall in town as it stands: its picture and lit windows, its shadow, the ground it covers, and the heap of what has been brought for its next stage.
+	var st := GrandHall.stage(); var heap := 0 if GrandHall.finished() or GrandHall.share() <= 0.0 else clampi(1 + int(GrandHall.share() * 3.99), 1, 4); var key := "%d/%d" % [st, heap]
+	if key == grand_was or grand == null or not is_instance_valid(grand): return
+	var first := grand_was == ""; var was := int(grand_was.get_slice("/", 0)) if not first else st; grand_was = key
+	var tex := DB.t("world/grand_hall_%d" % st); grand.texture = tex; grand.offset = Vector2(-tex.get_width() / 2, -tex.get_height() + 17)
+	if glow != null: glow.refile(grand, "world/grand_hall_%d" % st)
+	if first or was != st:
+		var gs: Rect2i = DB.GRAND_HALL_SITE; var c: Vector2i = world.centers["city"]
+		if grand_rows > 0: _solid(Rect2i(c.x + gs.position.x, c.y + gs.end.y - grand_rows, gs.size.x - 1, grand_rows), false)
+		grand_rows = int(GRAND_DEEP[st]); _solid(Rect2i(c.x + gs.position.x, c.y + gs.end.y - grand_rows, gs.size.x - 1, grand_rows), true)
+		_grand_life(st)
+	if grand_heap == null or not is_instance_valid(grand_heap): grand_heap = Sprite2D.new(); grand_heap.centered = false; grand_heap.region_enabled = true; grand_heap.texture = DB.t("world/hall_piles"); grand_heap.offset = Vector2(-28, -32); grand_heap.position = grand.position + Vector2(-88, 26); world.ents.add_child(grand_heap)
+	grand_heap.visible = heap > 0; grand_heap.region_rect = Rect2(maxi(0, heap - 1) * 56, 0, 56, 34)
+	if not first and was != st or new_part:                             # the new part goes up in a cloud of dust and a shower of paper
+		if world.zone.is_empty() and world.player.position.distance_to(grand.position) < 420.0:
+			for k in 14: world.fx("dust", 5, grand.position + Vector2(randf_range(-110, 110), randf_range(-40, 12)), 0, Color("e8dcc0"), 14.0, 2.0)
+			for k in 7: world.fx("sparkle", 12, grand.position + Vector2(randf_range(-100, 100), randf_range(-200, -30)), 0, Color("ffe08a"), 22.0)
+			world.shake = maxf(world.shake, 2.0); Sfx.play("build")
 
 func _open_shop(id: String, s: Sprite2D, d: Dictionary, door: Vector2, stall: bool, side := "") -> void:
 	## A shop on the square: its keeper by the door, its name over it, and somewhere for people to stand and look in.
@@ -1345,9 +1389,8 @@ func nearest() -> Dictionary:
 		if sign_node != null and is_instance_valid(sign_node) and pp.distance_to(sign_node.position + Vector2(0, 14)) < 20.0 and best.is_empty():
 			return {"pos": sign_node.position, "r": 22.0, "text": "Flip the sign to %s" % ("CLOSED" if G.state.get("shop_open", false) else "OPEN"), "cb": flip_sign}
 	if not world.in_shop() and world.in_house() == "" and grand != null and is_instance_valid(grand):      # the Grand Card Hall: looked over, and built on, from its own steps
-		grand.texture = DB.t("world/grand_hall_%d" % G.hall_look()); var gd: float = world.player.position.distance_to(grand.position + Vector2(0, 8))
-		if glow != null: glow.refile(grand, "world/grand_hall_%d" % G.hall_look())      # 0.92.0
-		if gd < 40.0 and gd < bd: bd = gd; best = {"pos": grand.position, "r": 40.0, "text": "The Grand Card Hall" if G.hall_stage() > 0 else "A lot for sale: the site of the Grand Card Hall", "cb": func(): OpsWindow.tab = "Grand Hall"; world.hud.open(OpsWindow.new(world.hud))}
+		grand_sync(); var gd: float = Vector2(maxf(0.0, absf(world.player.position.x - grand.position.x) - 26.0), world.player.position.y - grand.position.y - 18.0).length()
+		if gd < 34.0 and gd < bd: bd = gd; best = {"pos": grand.position + Vector2(0, 14), "r": 60.0, "text": "The Grand Card Hall" if GrandHall.stage() > 0 else "An empty lot: the Grand Card Hall will stand here", "cb": func(): world.hud.open(GrandWindow.new(world.hud))}
 	if not world.in_shop() and world.in_house() == "":                                        # the crates waiting by the shop door (anyone playing may carry them in): lifted one at a time, and carried in through it
 		var cd: float = world.player.position.distance_to(crate_spot() + Vector2(13, -4)); var dd: float = world.player.position.distance_to(world.shop_door())
 		if not carried.is_empty():

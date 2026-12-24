@@ -21,6 +21,7 @@ var boss_box: VBoxContainer
 var boss_bar: ProgressBar
 var boss_lbl: Label
 var quest_panel: PanelContainer
+var aims: Aims           # 1.14.0: the next travel tool and the Grand Card Hall, under the task
 var sky: Control
 var status_lbl: Label
 var drops := []
@@ -93,7 +94,7 @@ func _ready() -> void:
 	mini = Control.new(); mini.custom_minimum_size = Vector2(62, 62); mini.size = Vector2(62, 62); mini.position = Vector2(640 - 66, 4); mini.draw.connect(_draw_mini); mini.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(mini); bits.append(mini)
 	var q := PanelContainer.new(); q.add_theme_stylebox_override("panel", UIKit.piece("hud_task", 8, 5, 14, 6, 6, 1, 13, 4)); q.custom_minimum_size = Vector2(0, 0); q.position = Vector2(4, 48); root.add_child(q); q.mouse_filter = Control.MOUSE_FILTER_STOP
 	quest_panel = q; bits.append(q)
-	var qh := UIKit.hbox(4); q.add_child(qh); var pin := Control.new(); pin.custom_minimum_size = Vector2(5, 9); pin.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; pin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var qv := UIKit.vbox(2); q.add_child(qv); var qh := UIKit.hbox(4); qv.add_child(qh); aims = Aims.new(); aims.visible = false; qv.add_child(aims); var pin := Control.new(); pin.custom_minimum_size = Vector2(5, 9); pin.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; pin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pin.custom_minimum_size = Vector2(9, 9); pin.draw.connect(func(): pin.draw_texture(UIKit.kit("pin_red"), Vector2(-1, 4))); qh.add_child(pin)
 	quest_t = UIKit.label("", "Strong", true); quest_t.add_theme_font_size_override("font_size", 13); quest_t.add_theme_constant_override("line_spacing", -4); quest_t.custom_minimum_size.x = 112; quest_t.size = Vector2(112, 0); qh.add_child(quest_t); quest_d = UIKit.label("", "CaptionLight", true); quest_d.visible = false      # the task, in a few words, always there at the left; the long version is in the journal and in this line's tooltip
 	var dock := CenterContainer.new(); dock.position = Vector2(0, 326); dock.size = Vector2(640, 32); dock.mouse_filter = Control.MOUSE_FILTER_IGNORE; root.add_child(dock); bits.append(dock); dock_box = dock
@@ -297,12 +298,15 @@ func _draw_feed() -> void:
 
 func fly_to(nm: String, si := -1) -> void:
 	## Off to a place by blimp; to a zone, at one of its stations you have found (si -1: the first of them).
+	if G.isle_gate(nm) == "tool": G.toast.emit("Pick up your %s at %s first." % [Travel.name_of(nm), Travel.shop()], "lock"); return
 	if G.isle_gate(nm) != "": G.toast.emit("The blimp flies to %s once you find one of its stations." % String(DB.BIOME[nm].name), "lock"); return
 	if DB.BIOMES.has(nm) and (si < 0 or not G.station_found(nm, si)): si = int(G.stations_found(nm)[0]) if not G.stations_found(nm).is_empty() else 0
 	var f := Flight.new(); f.hud = self; f.dest = nm; f.si = maxi(si, 0); root.add_child(f)
 func open_trade(biome: String, fee: float) -> void: open(TradeWindow.new(self, biome, fee))
 func open_shop(id: String) -> void:
 	## One of the shops on the city square.
+	if id == "hall": open(GrandWindow.new(self)); return
+	if id == "stable": open(TravelWindow.new(self)); return            # 1.14.0: the travel shop
 	if id == "arena": open_tournament(); return                        # 1.2.0: the steward's desk at the Champions' Hall
 	if id in ["market", "exchange"]: open(TradeWindow.new(self, String(G.state.start_biome), 0.0, "goods" if id == "market" else "cards"))
 	else: open(BuildingWindow.new(self, {"shop": id, "uid": -1, "lvl": 1, "type": ""}))
@@ -487,6 +491,7 @@ func _process(dt: float) -> void:
 	if task_t <= 0.0:                                                  # the line follows you: underground it is the dungeon's own task, back outside it is the journal's again
 		task_t = 0.5
 		if world != null and int(G.state.journal) < DB.JOURNAL.size() and quest_t.text != _task_text(): quest_t.text = _task_text(); quest_show = 3.0; quest_panel.reset_size()
+	if world != null and aims.tick(dt, not world.zone.is_empty() and String(world.zone.get("kind", "")) in ["delve", "grotto"]): quest_panel.reset_size()
 	quest_show -= dt; quest_panel.self_modulate = Color(1.0, 0.86, 0.62) if quest_show > 0.0 and fmod(quest_show, 0.6) > 0.3 else Color.WHITE
 	quest_panel.tooltip_text = quest_d.text
 	news_gap -= dt
@@ -641,6 +646,15 @@ func show_ending() -> void:
 		w.body.add_child(UIKit.button("Start New Game+", func(): close_window(false); get_tree().root.get_node("Main").new_game_plus(), "GoldButton"))
 		w.body.add_child(UIKit.button("Stay in this world", func(): close_window()))
 		open(w), "The Hollow King has fallen")
+
+func show_grand_ending() -> void:
+	## 1.14.0: the last stage is up: the Hall is finished, and with it the story of the shop.
+	Sfx.play("level_up")
+	slides(DB.HALL_ENDING, func():
+		var w := GameWindow.new(); w.hud = self; w.frame("The Grand Card Hall is finished", 330, 0); w.fixed = true
+		w.body.add_child(UIKit.label("Day %d.  %d cards printed.  %d sold.  %s gold earned." % [G.state.day, G.state.stats.pressed, G.state.stats.sold, Coin.s(int(G.state.stats.earned))], "Gold", true))
+		w.body.add_child(UIKit.label("You did what you set out to do. There are still cards to find, tournaments to win and a shop to run, so stay as long as you like.", "", true))
+		w.body.add_child(UIKit.button("Keep playing", func(): close_window(), "GoldButton")); open(w), "The Grand Card Hall")
 
 func _draw_pips() -> void:
 	var p = world.player if world else null

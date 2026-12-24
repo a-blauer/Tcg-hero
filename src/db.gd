@@ -269,7 +269,7 @@ const LORE := {"The Old Mill": "The sails still turn when the wind is strong.", 
 	"Thornkeep": "The goblins' fort. They keep the jars inside.", "The Loggers' Camp": "They cut down the trees and take whatever was living in them.", "The Webwood": "The goblins raise giant spiders here for their silk.", "The Burnt Hamlet": "Raiders burned the village and stayed.", "The Cinder Mill": "The mill burned down along with the harvest.", "The Crowfields": "The crows here watch for anything that moves.", "Smugglers' Reach": "The pirates load their cages here at night.", "The Drowned Fort": "Pirates hold the fort now, and the sea is slowly flooding it.", "Beacon Head": "A fake lighthouse, lit to wreck ships.", "The Sunk Chapel": "The witches brew potions from whatever they find in the swamp.", "Stiltwalk": "The witches took over the village, and the people fled.", "The Sinks": "They are pumping all the water out of the swamp.", "The Rotters' Farm": "Their mushrooms grow on whatever they catch.", "Hulk Hollow": "The goblins chain up anything too big for a cage.", "The Spore Kilns": "The air here is thick and pink.", "The War Camp": "The Khan's own fort.", "The Howling Stones": "The raiders' drums are louder than the wind.", "The Sentinels": "The raiders watch the plains from here.", "The Buried City": "The diggers want what is buried under it.", "The Creature Market": "Everything caught in the desert is sold here.", "The Boneyard": "They boil the bones and use what is left.", "The Pickers' Dig": "Every grave here has been dug up.", "The Ossuary Fields": "Grave robbers sort what they dig up here.", "The Gravediggers' Camp": "They dig at night.", "The Cultists' Camp": "The cult's fort. The fire never goes out.", "The Drake's Roost": "The cult keeps its drakes chained up here.", "The Cult Forge": "This is where the chains are made and the jars are sealed.", "The Deep Cut": "They tore the ground open to get to the crystal.", "The Geode Fields": "Every geode here has been claimed and broken open.", "The Ghoul Warrens": "The goblins pay the ghouls in jars of essence.", "The Trolls' Camp": "The trolls hang furs on the walls.", "The Seals' Shore": "Nothing lives long on this shore.", "The Wraith Barrows": "The trolls dig up graves, and the wraiths wake up."}
 const PLACE_XP := 6                                                  # 0.78.0: finding a named place, for each level of its zone
 const CHEST_CAP := 200                                               # 0.74.0: how many of each thing one bedroom chest holds
-const KEEP := ["potion", "rope_bridge", "climbing_rig", "cooling_charge"]                                             # what stays in your bag when you put everything away: you use it yourself
+const KEEP := ["potion"]                                             # what stays in your bag when you put everything away: you use it yourself
 
 const BIOMES := ["meadow", "forest", "desert", "tundra", "swamp", "volcanic", "crystal", "coast", "autumn", "fungal", "steppe", "barrens"]
 const BIOME := {
@@ -594,7 +594,7 @@ const SHOPS := {
 	"tavern": {"name": "The Gilded Hand", "what": "Tavern", "keeper": "Old Thrum", "hello": "Everyone in here plays cards. Sit down if you brought a deck.", "house": "city2_tavern", "at": [-27, -5], "actor": "actors/villager_d", "hue": 0.12},
 	"guild": {"name": "Heroes' Guild", "what": "Guild hall", "keeper": "Captain Dory", "hello": "Jobs are on the board. We pay when they are done.", "house": "city2_guild", "at": [-17, -10], "actor": "actors/villager_a", "hue": 0.55},
 	"rival": {"name": "Vellum & Vane", "what": "Rival card shop", "keeper": "Corvin Vane", "hello": "Still in business? Good. I like having competition.", "house": "city2_rival", "at": [-11, 17], "actor": "actors/merchant", "hue": 0.78},
-	"stable": {"name": "Stride & Sole", "what": "Running soles", "keeper": "Tobin Reed", "hello": "Good soles make you faster. The better they are, the more they cost.", "house": "npc_stall2_stable", "at": [10, 6], "actor": "actors/villager_b", "hue": 0.1}
+	"stable": {"name": "Stride & Sole", "what": "Travel tools and running soles", "keeper": "Tobin Reed", "hello": "Every zone has something in the way. I sell what gets you past it.", "house": "npc_stall2_travel", "at": [-8, -32], "actor": "actors/villager_b", "hue": 0.1}
 	,"arena": {"name": "Champions' Hall", "what": "Tournaments", "keeper": "Steward Halvard", "hello": "The Regional Championship is every tenth day. Doors open at 5 pm.", "house": "city2_arena", "at": [35, -4], "actor": "actors/trader", "hue": 0.15}}
 const SHOP_ORDER := ["market", "bakery", "apoth", "smith", "outfit", "exchange", "tavern", "guild", "rival", "stable", "arena"]
 ## 1.2.0: the tournaments at the Champions' Hall (1.6.0: now only the last; the rest are held at card shops). Every third day, from 5 pm, eight players and one bracket: a quarter-final, a semi-final
@@ -674,15 +674,19 @@ const MENTOR := {
 	"How does the shop sell?": "Flip the door sign to OPEN. Customers bring cards from your Display Cases to the counter. Serve them yourself or hire a clerk (press H, then Staff). A better shop attracts more customers.",
 	"How do I fight well?": "Enemies flash gold right before they hit. Dash away, or block at that moment to parry. Red ground is about to be hit by a big attack, so get off it. Heavy attacks interrupt enemies and break shields. The last hit of a combo is heavy, and so is an attack right after a dash. You can also charge one: hold the attack button and let go when your weapon flashes. The right button does something different with almost every weapon. It takes mana, and a few seconds to come back. A zone weapon's charged attack takes mana too. Landing hits gives mana back.",
 	"How do I gain levels?": "Fight enemies, find new places, serve customers, work the stations well, and play cards.",
+	"How do I reach new zones?": "Something blocks the way into every zone. Stride & Sole, by the North Gate, sells the tool that gets you past each one. They cost gold, and gold comes from selling cards.",
+	"What is the Grand Card Hall?": "The empty lot south of the square. Your grandmother always wanted to build it. Bring gold, materials and food from each zone, and it goes up in twelve stages. Each one helps your shop.",
 	"What is the Ring?": "The card game everyone here plays. Your first win each day in each zone earns a card.",
 	"What are the relics for?": "Each zone boss guards a relic. The four from the region bosses open the Sealed Vault."}
 const CITY := "Inkhaven"            # the name of the home town, used everywhere it is shown
 const INTRO := ["Your grandmother ran a card stall in " + CITY + ". Every card showed a creature she had rescued.",
 	"Now goblins and other monsters hunt them for essence, which is what cards are made from.",
 	"She left you the stall, a sword, and her old card press in the back room.",
-	"Beat the monsters, turn their essence into cards, and grow the shop."]
+	"She dreamed of a Grand Card Hall for the town. Sell enough cards and you can build it."]
 const ENDING := ["The Hollow King falls apart, and the relics in your bag go quiet.", "Whatever it was, it had been draining the world from below for a very long time.", "Your shop is on every map now. The binder is almost full.",
 	"Creatures have been stronger since the Vault opened, and their cards are worth more.", "There is always another card to find."]
+const HALL_HOST := {"name": "The Grand Card Hall", "what": "The building plans", "keeper": "Curator Odell", "hello": "Your ten best cards are on the wall. People pay just to look at them.", "actor": "actors/trader", "hue": 0.55}
+const HALL_ENDING := ["The last gold leaf goes onto the lantern, and the whole town comes out to look up.", "Your grandmother drew this building on the back of a card, years before you were born.", "A card on every wall, a table for every player, and a bell that rings for every winner.", "People will still be trading cards here long after all of us are gone."]
 const TIERS := ["", "Stall", "Card Shop", "Emporium", "Warehouse", "Factory", "Card Works"]
 const RELICS := {
 	"meadow": ["Shepherd's Bell", "Enemies drop essence 15% more often."], "forest": ["Hunter's Charm", "Rarer forms appear more often in the wild."], "coast": ["Tidewalker Boots", "You move 10% faster."],
@@ -745,8 +749,6 @@ const ITEMS := {
 	"ore": ["Iron Ore", "From rust-streaked rocks in the Greenlands. Smelts into iron, or steel with coal."], "crystal": ["Crystal", "Crystal shards from the Glimmer Highlands. Used in high-grade work."], "berries": ["Berries", "Grind them into 3 magenta ink, or use them in food and potions."],
 	"hide": ["Hide", "From animals in the Greenlands. Tans into leather."], "meat": ["Meat", "Cooked into meals."], "feather": ["Feather", "Light and soft."], "shell": ["Shell", "Hard pieces of shell from crabs and insects."],
 	"gel": ["Gel", "Slime residue. Used for potions, sleeves and restoring worn cards."], "dust": ["Glimmer Dust", "Fine powder left behind by strange creatures."], "scale": ["Scale", "Tough serpent scales."],
-	"rope_bridge": ["Rope Bridge", "Rolled-up planks and rope. Use it at the Wide River to build a bridge."], "climbing_rig": ["Climbing Rig", "Pitons and a rope ladder. Use it at the Sheer Cliffs to make a way up."],
-	"cooling_charge": ["Cooling Charge", "A salt bomb that hardens lava. Use it at the Lava Flow to make a path across."],
 	"gilt_leaf": ["Gilt Leaf", "Gold leaf from glowing veins in the Greenlands. Used for signs and the best fixtures."], "prism_glass": ["Prism Glass", "Rainbow glass from glowing veins in the Tidelands."],
 	"moonsilver": ["Moonsilver", "Pale, shining metal from glowing veins in the Drylands."], "starglass": ["Starglass", "Dark glass full of lights, from glowing veins in the High Reaches."],
 	"paper": ["Paper", "Made from fiber. Imbue it with essence to make a card."], "ink": ["Old ink", "Leftover ink from before inks came in four colors."], "blank_card": ["Blank Card", "Ready to become a card."],
@@ -1049,19 +1051,6 @@ const GATHER_REGION := [[["wood", 30], ["stone", 22], ["fiber", 18], ["berries",
 	[["wood", 14], ["stone", 18], ["fiber", 8], ["adamant_ore", 7], ["frostpelt", 6], ["starthread", 5], ["salt", 4], ["crystal", 3], ["meat", 6], ["yam", 3], ["starfruit", 3], ["frostberry", 3]]]
 const DISTRIBUTORS := [{"id": "hartwell", "name": "Hartwell Hobbies", "wants": "common", "base": 20, "pay": 0.75, "rank": 3}, {"id": "lantern", "name": "Blue Lantern Games", "wants": "pack", "base": 4, "pay": 0.85, "rank": 5},
 	{"id": "copper", "name": "Copperline Wholesale", "wants": "uncommon", "base": 10, "pay": 0.8, "rank": 7}]
-## The Grand Card Hall: the end game. Ten stages, each a fortune, each giving the shop something for good.
-## 1.8.0: a little under half of what it was: the whole of it took thirty to fifty hours at the counter.
-const GRAND_HALL := [
-	{"name": "Foundations", "cost": {"gold": 40000, "stone": 200, "wood": 150}, "gives": "+10% customers."},
-	{"name": "Exhibition Hall", "cost": {"gold": 80000, "stone": 200, "wood": 200}, "gives": "Visitors pay 2% of your ten best cards' value daily."},
-	{"name": "The Vault", "cost": {"gold": 140000, "stone": 200, "steel": 50}, "gives": "Cellar cards gain value up to +100%."},
-	{"name": "Printing School", "cost": {"gold": 220000, "wood": 200, "steel": 40}, "gives": "Your staff learn twice as fast."},
-	{"name": "Tournament Arena", "cost": {"gold": 320000, "stone": 200, "crystal": 100}, "gives": "Players pay three times the buy-in at your tournaments."},
-	{"name": "The Archive", "cost": {"gold": 450000, "wood": 200, "gilt_leaf": 20}, "gives": "One in five cards you imbue does not use up its essence."},
-	{"name": "Trade Floor", "cost": {"gold": 600000, "stone": 200, "prism_glass": 20}, "gives": "Distributors order twice as much and pay 10% more."},
-	{"name": "Observatory", "cost": {"gold": 800000, "mithril": 60, "moonsilver": 12}, "gives": "Essence makes rare forms 25% more often."},
-	{"name": "Grand Gallery", "cost": {"gold": 1100000, "crystal": 200, "moonsilver": 20}, "gives": "Every card sells for 10% more."},
-	{"name": "The Dome", "cost": {"gold": 1500000, "adamant": 60, "starglass": 10}, "gives": "The Hall is finished. +50% customers, permanently."}]
 static var GRAND_HALL_SITE: Rect2i = CityPlan.hall()                      # on the High Street, south of the square
 const LOFT_COST := {"gold": 8000, "wood": 400, "stone": 300}
 const ASK_HAPPY := "This is exactly what I wanted!"
@@ -1086,6 +1075,8 @@ const HALL_UPGRADES := [
 const JOURNAL_MOVED := {5: 6, 6: 7, 7: 8, 8: 9, 9: 10, 10: 10, 11: 12, 12: 13, 13: 14}      # where a goal number from an older save is now
 ## 1.8.0: the first hour was put in a new order: a card, a sale and a game of cards first (the shop comes with an old press and cutter, and paper and ink
 ## for the first few cards), then the vat and the mill. This is where a goal number from a save before that is now.
+## 1.14.0: a travel tool and the Hall's first stage come after the first cave, and the finished Hall comes last. Where a goal number from before is now.
+const JOURNAL_240 := {8: 10, 9: 11, 10: 12, 11: 13, 12: 14, 13: 15, 14: 16, 15: 17, 16: 18, 17: 19, 18: 20, 19: 21, 20: 22}
 const JOURNAL_180 := {0: 0, 1: 1, 2: 1, 3: 1, 4: 2, 5: 3, 6: 6, 7: 8, 8: 9, 9: 10, 10: 11, 11: 12, 12: 13, 13: 14, 14: 15, 15: 15}
 const STARTER := {"paper": 8, "ink_c": 8, "ink_m": 8, "ink_y": 8, "ink_k": 8}      # what is in the stock of a new shop
 const JOURNAL := [
@@ -1097,11 +1088,13 @@ const JOURNAL := [
 	["blank", "Make ink", "Build an Ink Mill. Grind woad, berries, marigold and soot into the four inks."],
 	["five", "Make five more", "Bring home five more essence and make a card from each one."],
 	["cave", "Go underground", "Find a cave or a dungeon and go in. Enemies underground drop more essence. Bring potions."],
+	["tool", "Buy a travel tool", "Something blocks the way into every new zone. Stride & Sole, by the North Gate, sells the tool that gets you through. Sell cards until the shop can pay for the first one."],
+	["hall1", "Break ground", "The empty lot south of the square is for the Grand Card Hall. Bring gold, wood, stone and wheat, and finish its first stage."],
 	["worker", "Hire some help", "Hire someone on the Staff page of the shop menu (H). They can serve customers for you."],
 	["hall2", "Grow the business", "Press H for the shop menu and expand the shop."],
 	["deck", "Build a deck", "Put ten of your own cards in your deck (C). The house adds enough to make 20."],
 	["dungeon", "Clear a dungeon", "The last zone in each region has a dungeon. Beat the boss at the end of it."],
-	["travel", "Explore the world", "Visit three more zones. Each region's boss has the plans for crossing into the next one."],
+	["travel", "Explore the world", "Visit three more zones. Each one takes its own tool from Stride & Sole."],
 	["study", "Pay for a study", "Place Study Shelves and pay for a study."],
 	["bounty", "Take a bounty", "Finish a job from the Heroes' Guild on the square."],
 	["cup", "Play in a tournament", "Put 20 of your own cards in your deck. Host a tournament at your Play Tables and enter it."],
@@ -1109,21 +1102,22 @@ const JOURNAL := [
 	["relics", "Relic hunter", "Recover six relics. Every zone's boss guards one."],
 	["city", "Factory floor", "Grow the shop into a Factory."],
 	["vault", "The Sealed Vault", "Bring the four region relics to the Sealed Isle and open the Vault."],
+	["grand", "The Grand Card Hall", "Finish all twelve stages of the Grand Card Hall. Each one needs gold, materials, and food grown in the next zone."],
 ]
 
 ## Each goal again in a few words: the one thing to do now. This is the line that stays at the left of the screen.
 const JOURNAL_NOW := ["Take the North Gate out of town. Beat an enemy", "Imbue, print and cut a card in the back room", "Display your card, open the shop and make a sale", "Play cards at the Gilded Hand on the square",
-	"Build a Paper Vat and make paper", "Build an Ink Mill and grind all four inks", "Make five more cards", "Go underground, into a cave or a dungeon", "Hire someone in the shop menu (H)", "Expand the shop from the shop menu (H)", "Put ten of your own cards in your deck (C)",
+	"Build a Paper Vat and make paper", "Build an Ink Mill and grind all four inks", "Make five more cards", "Go underground, into a cave or a dungeon", "Sell cards to buy your first travel tool", "Finish the first stage of the Grand Card Hall", "Hire someone in the shop menu (H)", "Expand the shop from the shop menu (H)", "Put ten of your own cards in your deck (C)",
 	"Beat the boss at the end of a dungeon", "Find three more zones", "Place Study Shelves and pay for a study", "Finish a job for the Heroes' Guild",
-	"Fill your deck and play in a tournament", "Find a Mythic card", "Recover six relics from zone bosses", "Grow the shop into a Factory", "Open the Vault on the Sealed Isle"]
+	"Fill your deck and play in a tournament", "Find a Mythic card", "Recover six relics from zone bosses", "Grow the shop into a Factory", "Open the Vault on the Sealed Isle", "Finish the Grand Card Hall"]
 
 ## What finishing each goal gives, in the same order. Mostly the stuff the next goal needs, sometimes reputation or experience, now and then gold:
 ## in 0.25 every one of them paid gold and nothing else.  Keys: items {id: n}, essence [how many, strength], rep, xp, gold.
 const JOURNAL_REWARD := [
 	{"items": {"wood": 10, "stone": 5}}, {"essence": [2, 1]}, {"gold": 40, "items": {"potion": 2}}, {"items": {"wood": 15, "stone": 10}},
-	{"items": {"woad": 3, "berries": 3, "marigold": 3, "soot": 3}}, {"items": {"paper": 4}}, {"items": {"potion": 3, "ore": 6}}, {"essence": [1, 1]}, {"items": {"food": 15}}, {"rep": 40}, {"xp": 75, "items": {"gilt_leaf": 2}},
+	{"items": {"woad": 3, "berries": 3, "marigold": 3, "soot": 3}}, {"items": {"paper": 4}}, {"items": {"potion": 3, "ore": 6}}, {"essence": [1, 1]}, {"rep": 30, "items": {"potion": 2}}, {"rep": 50, "essence": [2, 1]}, {"items": {"food": 15}}, {"rep": 40}, {"xp": 75, "items": {"gilt_leaf": 2}},
 	{"essence": [2, 3]}, {"gold": 150}, {"rep": 60}, {"xp": 150},
-	{"rep": 120}, {"gold": 500}, {"items": {"gilt_leaf": 4, "prism_glass": 2}}, {"gold": 1500}, {"rep": 500}]
+	{"rep": 120}, {"gold": 500}, {"items": {"gilt_leaf": 4, "prism_glass": 2}}, {"gold": 1500}, {"rep": 500}, {"rep": 1000}]
 
 var species := {}          # id -> dict
 var species_list := []

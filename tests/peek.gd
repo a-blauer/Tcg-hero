@@ -844,6 +844,36 @@ func _ready() -> void:
 				if shots and bot.t >= next_shot and n < 60: p._animate(0.03, bot.walk); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/%s_%02d.png" % [F, id, n]); n += 1; next_shot += 0.9
 			print("BOSS ", id, "  ", String(pg.name), " level ", G.level_of(z), " hp ", int(bo.max_hp) if is_instance_valid(bo) else 0, ": ", bot.words()); p.set_physics_process(true)
 		get_tree().quit(); return
+	if only_has("econ240"): _econ240(); get_tree().quit(); return       # 1.14.0: what a shop day brings in, zone by zone, against the price of the next travel tool
+	if only_has("hall240"):                                             # 1.14.0: the Grand Card Hall in town at every stage and at night, its page, the travel shop and its page. --stages=0,3,12
+		var st := range(13); w.spawn_t = 99999.0; w.cam.position_smoothing_enabled = false; w.leave(); await wait(0.6); G.state.time = DB.DAY_LEN * 5.45; w.weather = "clear"; G.state["grand_hall"] = 0
+		for a in OS.get_cmdline_user_args(): if a.begins_with("--stages="): st = Array(a.split("=")[1].split(",")).map(func(q): return int(q))
+		var g: Sprite2D = w.town.grand
+		for k in st:
+			G.state["grand_hall"] = int(k); G.state["hall_fund"] = {} if int(k) % 2 else {"wood": 9999, "stone": 9999}; hud.visible = false; p.position = g.position + Vector2(-20, 48); w.town.grand_sync(); w.cam.reset_smoothing(); await wait(2.0); await shot("hall_%02d" % int(k))
+		G.state.time = DB.DAY_LEN * 5.93; await wait(1.2); await shot("hall_night"); G.state.time = DB.DAY_LEN * 5.45
+		for k in [3, 12]:
+			G.state["grand_hall"] = k; hud.visible = true
+			while G.state.cards.size() < 14: var cd := G.make_inst(String(DB.by_biome[["meadow", "forest", "autumn", "coast", "volcanic"][G.state.cards.size() % 5]][G.state.cards.size() % 4]), 3, 1.0); cd.v = G.state.cards.size() % 5; cd["finish"] = "holo" if cd.v == 2 else ""; G.state.cards.append(cd)
+			w.enter_house("hall", g.position + Vector2(0, 18)); w.cam.reset_smoothing(); await wait(0.8); await shot("inside_%d" % k); p.position += Vector2(-90, -110); w.cam.reset_smoothing(); await wait(0.6); await shot("inside_%db" % k); w.leave(); await wait(0.5)
+		var pt: Vector2 = w.town.things.filter(func(t): return String(t.get("text", "")).begins_with(Travel.shop()))[0].pos; p.position = pt + Vector2(8, 22); w.cam.reset_smoothing(); hud.visible = true; await wait(0.9); await shot("post")
+		G.state["grand_hall"] = 3; G.state["hall_fund"] = {"stone": 70, "gold": 2100}; G.state.gold = 43210; G.state.items["stone"] = 80; G.state.items["ingot"] = 9; hud.open(GrandWindow.new(hud)); await wait(0.5); await shot("grand"); hud.close_window(false)
+		G.state["travel"] = {"forest": 1, "autumn": 2, "coast": 3}; G.state.player["travel"] = ["forest", "autumn"]; G.state.gold = 2800
+		for q in ["", "swamp", "barrens", "tundra", "forest"]: var tw := TravelWindow.new(hud); tw.pick = q; hud.open(tw); if q != "": tw.rebuild(); await wait(0.4); await shot("travel_%s" % (q if q != "" else "claim")); hud.close_window(false); await wait(0.1)
+		G.state["grand_hall"] = 11; G.state.gold = 9000000; for id in DB.ITEM_ORDER: G.state.items[id] = 300
+		GrandHall.give("gold", 1 << 30); GrandHall.give_all(); G.state["grand_hall"] = 8; G.state["hall_fund"] = {}; GrandHall.give("gold", 1 << 30); GrandHall.give_all(); hud.open(GrandWindow.new(hud)); await wait(0.3); hud.window._build(); await wait(0.7); await shot("grand_built"); hud.close_window(false)
+		print("HARV done"); get_tree().quit(); return
+	if only_has("bord240"):                                             # 1.14.0: what stands along each border: seen without the tool, then from inside with it. --zones=forest,autumn
+		w.leave(); await wait(0.6)
+		var zs := ["forest", "autumn", "swamp", "fungal", "desert", "barrens", "crystal", "tundra"]; w.spawn_t = 99999.0; w.cam.position_smoothing_enabled = false; G.state.time = DB.DAY_LEN * 5.45
+		for a in OS.get_cmdline_user_args(): if a.begins_with("--zones="): zs = Array(a.split("=")[1].split(","))
+		for z in zs:
+			var k: int = w.order.find(z) - 1; var px: float = float(w.PASS_X[k]) * 16.0 + 90.0; G.state.player["travel"] = []; G.state["travel"] = {}; w.weather = "clear"
+			p.position = Vector2(px, BorderLand.edge(w, k, px) + 60.0); w.cam.reset_smoothing(); await wait(1.2)
+			Input.action_press("move_up"); await wait(1.3); Input.action_release("move_up"); await wait(0.2); await shot("b_%s_shut" % z); print("HARV %s stopped %.1f px from the edge" % [z, p.position.y - BorderLand.edge(w, k, p.position.x)])
+			G.state["travel"] = {z: 1}; G.state.player["travel"] = [z]; Input.action_press("move_up"); await wait(0.75); Input.action_release("move_up"); await shot("b_%s_open" % z)
+			Input.action_press("move_up"); await wait(1.6); Input.action_release("move_up"); print("HARV %s got through: %s" % [z, p.position.y < BorderLand.edge(w, k, p.position.x) - 90.0])
+		print("HARV done"); get_tree().quit(); return
 	if only_has("run232"):                                              # 1.13.2: running, plain and at full speed, each way and round a corner: --who=plain,full [--zone=meadow] [--cave]
 		var F := OS.get_environment("PEEK_DIR"); var z := "meadow"; var who := ["plain", "full"]; hud.visible = false; w.spawn_t = 99999.0; w.cam.position_smoothing_enabled = false
 		for a in OS.get_cmdline_user_args():
@@ -7324,6 +7354,31 @@ func _arms220() -> void:
 				Engine.time_scale = 1.0; for ac in ["attack", "special", "move_right", "move_left", "move_down", "move_up"]: Input.action_release(ac)
 				await wait(0.5); print("HARV ", id, " ", wh, " ", sd, " dealt ", snappedf((1e7 - c.hp) / G.weapon_damage(), 0.01) if is_instance_valid(c) else -1.0, " blows, state ", p.state); ri += 1
 			sheet.save_png("%s/%s_%s.png" % [OS.get_environment("PEEK_DIR"), String(id).replace(":", "_"), wh])
+func _econ240() -> void:
+	## A shop day as the game stands when each zone has just been reached: the size, name and looks a shop usually has by then, its cases full of what common
+	## essence turns into, and four hundred customers. "cards a day" is what the counter can sell; what you can make is the other limit (essence).
+	var hall := [1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5]; var rank := [1, 2, 3, 4, 5, 6, 6, 7, 8, 9, 10, 11]; var look := [10, 25, 40, 60, 90, 120, 150, 180, 220, 260, 320, 380]; var made := [2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5]
+	G.imbue_only = ""; randomize()
+	print("ECON zone       lvl | a common  mean card | people  buy  cards each | cards a day  gold a day")
+	for n in 12:
+		for i in 12: G.town(String(DB.ZONE_ORDER[i])).found = i <= n
+		G.state.hall_level = hall[n]; G.state["rep"] = int(DB.REP_RANKS[rank[n] - 1][0]); G.state["sign"] = clampi(hall[n] - 1, 0, DB.SIGNS.size() - 1); G.appeal_info(true)
+		var com := 0.0; var cn := 0
+		for s in DB.species: if String(DB.species[s].get("biome", "")) == String(DB.ZONE_ORDER[n]) and int(DB.species[s].tier) == 1 and not bool(DB.species[s].get("foe", false)): com += G.value_of({"sp": s, "v": 0, "mods": [], "lvl": G.level_of(String(DB.ZONE_ORDER[n]))}, "essence") / 10.0; cn += 1
+		var tot := 0.0; var dep := 0.0; var m := 1500; G.state["market"] = {}; var stock := []
+		for k in m:
+			var g := 1; var x := randf() * 100.0
+			for e in DB.ESSENCE_ODDS.size():
+				x -= float(DB.ESSENCE_ODDS[e])
+				if x <= 0.0: g = e + 1; break
+			var it := G._imbue_roll("", g); var card := {"uid": 900000 + k, "sp": it.sp, "v": int(it.v), "mods": it.mods, "lvl": int(it.lvl), "grade": "essence", "gen": 0, "bond": 0, "bonus": 1.0, "mint": false, "q": made[n], "stall": true}; G.roll_finish(card, g); stock.append(card); tot += G.card_value(card) / 10.0
+		var t: float = 1.0 + float(DB.TRAFFIC.rank) * rank[n] + Decor.traffic_mix(float(look[n]) * 0.7, float(look[n]) * 0.3) + float(DB.SIGNS[G.sign_tier()].traffic); t *= G.rank_traffic()
+		var people: float = 1200.0 / maxf(float(DB.PACE.customer_floor), float(DB.PACE.customer_base) / t); var sold := 0; var gold := 0.0; var buys := 0; G.state.cards = []
+		for q in 400:
+			G.state.cards = stock.slice((q * 7) % 1400, (q * 7) % 1400 + 14 + 6 * hall[n]).map(func(c): return c.duplicate()); var who := G.roll_patron(); var pick := G.customer_pick("", String(who.kind), String(who.isle))
+			if pick.is_empty() or randf() > G.buy_chance(String(who.kind)): continue
+			var also: Array = G.customer_also(pick.card, String(who.kind), String(who.isle)); buys += 1; sold += 1 + also.size(); gold += (float(pick.price) + G.also_total({"also": also})) / 10.0
+		print("ECON %-10s %3d | %7.1f  %8.1f | %6.0f %4.0f%% %8.1f | %9.0f  %9.0f" % [DB.ZONE_ORDER[n], G.level_of(String(DB.ZONE_ORDER[n])), com / maxi(1, cn), tot / m, people, buys / 4.0, float(sold) / maxi(1, buys), people * sold / 400.0, people * gold / 400.0])
 func _gold230() -> void:
 	## 1.13.0: what a zone pays in gold against what its cards sell for, in whole gold: godot --headless --path . -- --peek --only=gold230
 	## (enemies leave no coins at all; an hour out is taken as a hundred enemies, twelve leaders, two bosses, five chests and two hunts)

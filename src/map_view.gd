@@ -292,6 +292,7 @@ func _draw() -> void:
 		for th in world.town.things:
 			if th.has("town_shop"): spots.append([_pt(th.pos / DB.TILE), Color("6a8ad0"), String(DB.SHOPS[String(th.town_shop)].name)])
 			if th.has("lot") and G.lot_owned(String(th.lot)): spots.append([_pt(th.pos / DB.TILE), Color("e8b840"), String(G.lot_def(String(th.lot)).name)])
+		if world.town.grand != null: spots.append([_pt(world.town.grand.position / DB.TILE - Vector2(0, 3)), Color("e8c860"), "Grand Card Hall"])      # 1.14.0
 		var on_map := {}
 		for sp in spots: on_map[Vector2i(sp[0])] = sp                  # (a stall and its door can be the same spot)
 		for k in on_map: taken.append(Rect2((on_map[k][0] as Vector2) - Vector2(6, 7), Vector2(12, 12)))

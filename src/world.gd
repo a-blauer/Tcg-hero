@@ -261,6 +261,7 @@ var floor_fx: Node2D
 var light_root: Node2D
 var modulate_node: CanvasModulate
 var atmos: Atmosphere
+var border: BorderLand      # 1.14.0: what stands along the zones' borders
 var lighting: Lighting              # 0.92.0: the light map, halos and ambient light (src/lighting.gd)
 var ambient: Ambient                # 0.92.0 (ambient): critters, drifting motes, smoke, cloud shadows, grass that parts (src/ambient.gd)
 var player: Player
@@ -308,7 +309,7 @@ func _ready() -> void:
 	fx_root = Node2D.new(); fx_root.z_index = 50; add_child(fx_root)
 	var rm := ReachMark.new(); rm.w = self; add_child(rm)            # 1.10.0: what your next swing would gather
 	modulate_node = CanvasModulate.new(); add_child(modulate_node)
-	atmos = Atmosphere.new(self); add_child(atmos)
+	atmos = Atmosphere.new(self); add_child(atmos); border = BorderLand.new(self); add_child(border)
 	lighting = Lighting.new(self); add_child(lighting)      # 0.92.0
 	add_child(LavaGlow.new(self))                                     # 0.92.0: lava lights its own banks (src/lava_glow.gd)
 	ambient = Ambient.new(self); add_child(ambient)                    # 0.92.0 (ambient): life in the scene
@@ -591,7 +592,7 @@ func ridge_y(k: int, x: float) -> float:
 	return zone_y0(k) + n_det.get_noise_2d(x * 0.3, k * 173.0 + 31.0) * 15.0
 ## 1.5.0: one land from the city to the far north. Where one region ends and the next begins there is no sea any more but a barrier you cross
 ## on foot once you have built a way over it: the Wide River (Greenlands to Tidelands), the Sheer Cliffs (Tidelands to Drylands) and the Lava
-## Flow (Drylands to the High Reaches). The boss of each region's last zone carries the plans for what gets you over (see G.CROSSINGS).
+## Flow (Drylands to the High Reaches). A tool bought in town gets you over (1.14.0: Travel; the other eight borders are BorderLand's).
 const BARRIER := {2: "river", 5: "cliff", 8: "lava"}
 func barrier_half(k: int, x: float) -> float:
 	## Half the width of the barrier between two regions, at a column.
@@ -815,8 +816,8 @@ func _gen_outside(bx: int, S: int) -> void:
 
 # ------------------------------------------------------------------ the city's shops, inside
 const HOUSE_SLOT := 48              # the first of the rooms kept for them, after the caves and ruins
-const HOUSE_SIZE := {"bakery": Vector2i(20, 10), "apoth": Vector2i(20, 10), "smith": Vector2i(20, 10), "outfit": Vector2i(20, 10), "exchange": Vector2i(22, 10), "tavern": Vector2i(24, 12), "guild": Vector2i(22, 11), "rival": Vector2i(20, 10), "arena": Vector2i(30, 16)}      # 0.86.0: bigger rooms. 1.2.0: the Champions' Hall is the biggest
-const HOUSE_FLOOR := {"bakery": "tile", "apoth": "tile", "smith": "workfloor", "arena": "tile"}
+const HOUSE_SIZE := {"bakery": Vector2i(20, 10), "apoth": Vector2i(20, 10), "smith": Vector2i(20, 10), "outfit": Vector2i(20, 10), "exchange": Vector2i(22, 10), "tavern": Vector2i(24, 12), "guild": Vector2i(22, 11), "rival": Vector2i(20, 10), "arena": Vector2i(30, 16), "hall": Vector2i(34, 14)}      # 0.86.0: bigger rooms. 1.2.0: the Champions' Hall is the biggest
+const HOUSE_FLOOR := {"bakery": "tile", "apoth": "tile", "smith": "workfloor", "arena": "tile", "hall": "tile"}
 ## What stands in each, in tiles from the room's top-left corner: ["f", fixture, x, y], ["p", prop, x, y] (one tile), ["i", furniture, x, y] (its own size),
 ## or ["r", rug, x, y] (lies on the floor and can be walked over). The counter and its keeper are set for all of them; the middle of the room is kept clear from the door to the counter.
 const HOUSE_DRESS := {
@@ -843,6 +844,12 @@ const HOUSE_DRESS := {
 		["i", "in_playtable", 20, 12], ["i", "in_rope", 19, 11], ["i", "in_rope", 23, 11], ["i", "in_rope", 18, 13], ["i", "in_rope", 24, 13], ["i", "in_trophy", 26, 12],
 		["i", "in_bench", 2, 12], ["i", "in_bench", 5, 12], ["i", "in_bench", 8, 12], ["i", "in_bench", 2, 14], ["i", "in_bench", 5, 14], ["i", "in_bench", 8, 14],
 		["i", "in_plant", 0, 15], ["i", "in_plant", 29, 15], ["i", "in_plant", 12, 15], ["i", "in_plant", 17, 15]],
+	# 1.14.0: the Grand Card Hall: ropes before the ten best cards, and what each stage has added since: a fifth number is the stage it comes with
+	"hall": [["r", "rug_red", 5, 6], ["r", "rug_red", 25, 6], ["i", "in_rope", 1, 1], ["i", "in_rope", 4, 1], ["i", "in_rope", 7, 1], ["i", "in_rope", 10, 1], ["i", "in_rope", 23, 1], ["i", "in_rope", 26, 1], ["i", "in_rope", 29, 1], ["i", "in_rope", 32, 1],
+		["i", "in_plant", 0, 13], ["i", "in_plant", 33, 13], ["i", "in_plant", 13, 13], ["i", "in_plant", 20, 13], ["i", "in_bench", 6, 4], ["i", "in_bench", 26, 4],
+		["i", "in_chest", 0, 4, 4], ["i", "in_chest", 0, 5, 4], ["i", "in_pedestal", 2, 4, 4], ["f", "card_press", 29, 4, 5], ["i", "in_table_tea", 26, 11, 5], ["i", "in_packs", 0, 8, 6], ["i", "in_packs", 0, 11, 6], ["i", "in_cardcase", 3, 11, 6],
+		["i", "in_playtable", 8, 10, 7], ["i", "in_playtable", 23, 8, 7], ["i", "in_table_map", 29, 8, 8], ["i", "in_podium", 6, 7, 9], ["i", "in_trophy", 27, 7, 9], ["i", "in_banner", 14, 1, 10], ["i", "in_banner", 19, 1, 10], ["i", "in_cardcase", 30, 11, 11],
+		["i", "in_banner_red", 13, 5, 12], ["i", "in_banner_red", 20, 5, 12], ["i", "in_trophy", 13, 9, 12], ["i", "in_trophy", 20, 9, 12]],
 	"rival": [["r", "rug_blue", 8, 6], ["f", "card_press", 1, 0], ["i", "in_packs", 14, 0], ["i", "in_packs", 17, 0], ["i", "in_cardcase", 1, 4], ["i", "in_cardcase", 16, 4],
 		["i", "in_pedestal", 6, 6], ["i", "in_pedestal", 13, 6], ["i", "in_plant", 0, 9], ["i", "in_plant", 19, 9]]}
 ## Who else is in, besides the keeper: [x, y in tiles from the room's corner, the frame they stand in, turned the other way, and what they do: "work" at something, "look" along a shelf, or "" sitting still].
@@ -854,6 +861,7 @@ const HOUSE_FOLK := {
 	"exchange": [[2.5, 4.7, 34, false, "look"], [19.5, 7.7, 34, false, "look"], [6.5, 6.7, 34, false, "look"], [5.5, 8.9, 0, false, ""]],
 	"tavern": [[9, 3, 34, false, "stool"], [21.0, 1.4, 49, false, "work"]],      # 0.88.0: those at the tables are the players you can sit down with (TAVERN_SEATS)
 	"guild": [[3.0, 5.0, 0, false, ""], [5.0, 5.0, 0, false, ""], [19.5, 7.8, 49, false, "work"], [17.5, 6.7, 34, false, "look"], [3.5, 9.9, 0, false, ""]],
+	"hall": [[3.5, 2.9, 34, false, "look"], [27.5, 2.9, 34, true, "look"], [9.5, 2.9, 34, false, "look"], [30.5, 6.0, 49, false, "work", 5], ["l", "in_playtable", 0, false, "seat", 7], ["r", "in_playtable", 0, false, "seat", 7], ["l", "in_playtable", 1, false, "seat", 7], ["r", "in_playtable", 1, false, "seat", 7], [22.5, 2.9, 34, true, "look", 9], [15.0, 11.0, 34, false, "look", 12]],
 	"rival": [[2.5, 5.7, 34, false, "look"], [17.5, 5.7, 34, false, "look"], [13.5, 7.7, 34, false, "look"]],
 	# 1.2.0: two players at each of six tables, facing each other; a judge walking the aisle; people on the benches and at the bracket
 	"arena": [["l", "in_playtable", 0, false, "seat"], ["r", "in_playtable", 0, false, "seat"], ["l", "in_playtable", 1, false, "seat"], ["r", "in_playtable", 1, false, "seat"], ["l", "in_playtable", 2, false, "seat"], ["r", "in_playtable", 2, false, "seat"],
@@ -867,8 +875,9 @@ const HOUSE_GLOW := {"bakery": [[10.0, -0.6]], "smith": [[10.0, -0.4]], "tavern"
 const LOT_SLOT := 56                # one room serves every property: it is laid out afresh for whichever you walk into
 func is_lot(id: String) -> bool: return id.begins_with("lot_")
 func lot_of(id: String) -> String: return id.substr(4)
-func house_slot(id: String) -> int: return LOT_SLOT if is_lot(id) else (LOT_SLOT + 1 if id == "arena" else HOUSE_SLOT + houses().find(id))      # (the ninth room would land on the properties' slot)
+func house_slot(id: String) -> int: return LOT_SLOT if is_lot(id) else (LOT_SLOT + 1 if id == "arena" else (LOT_SLOT + 3 if id == "hall" else HOUSE_SLOT + houses().find(id)))      # (the ninth room would land on the properties' slot)
 func house_name(id: String) -> String:
+	if id == "hall": return String(DB.HALL_HOST.name)
 	if not is_lot(id): return String(DB.SHOPS[id].name)
 	var st: Dictionary = G.lot(lot_of(id)); var kind := String(st.get("kind", ""))
 	return String(G.lot_def(lot_of(id)).name) if kind == "" else String(DB.WORKS[kind].name)
@@ -909,10 +918,12 @@ func house_bits(id: String) -> Array:
 	## Everything that stands in one of these rooms, as {"id", "fix": is it a fixture, "t": top-left tile, "tw", "th"}: the counter first.
 	if is_lot(id): return lot_bits(id)
 	var r := house_rect(id); var out := [{"id": "town_hall", "fix": true, "t": r.position + Vector2i(r.size.x / 2 - 2, 2), "tw": 4, "th": 1}]
+	if id == "hall": var gw := int(DB.props["in_counter_guild"].get("tw", 4)); out = [{"id": "in_counter_guild", "fix": false, "t": r.position + Vector2i(r.size.x / 2 - gw / 2, 2), "tw": gw, "th": 1, "big": true}]
 	if DB.props.has("in_counter_" + id):                                # 0.86.0: each trade its own counter: a glass case of pastries, a bar with its taps, the guild's ledger
 		var cw := int(DB.props["in_counter_" + id].get("tw", 4)); out = [{"id": "in_counter_" + id, "fix": false, "t": r.position + Vector2i(r.size.x / 2 - cw / 2, 2), "tw": cw, "th": 1, "big": true}]
 	for it in HOUSE_DRESS.get(id, []):
 		var fix: bool = String(it[0]) == "f"; var kind := String(it[0])
+		if it.size() > 4 and GrandHall.stage() < int(it[4]): continue
 		if fix and not DB.fatlas.has(String(it[1]) + "_0"): continue
 		if not fix and not DB.props.has(String(it[1])): continue
 		var d: Dictionary = DB.fix(String(it[1]), 0, 1) if fix else ({"tw": int(DB.props[String(it[1])].get("tw", 1)), "th": int(DB.props[String(it[1])].get("th", 1))} if kind in ["i", "r"] else {"tw": 1, "th": 1}); var t := r.position + Vector2i(int(it[2]), int(it[3]))
@@ -942,9 +953,9 @@ func enter_house(id: String, door: Vector2) -> void:
 	## Through the door of one of the city's shops.
 	if is_lot(id):
 		if not G.lot_owned(lot_of(id)): return
-	elif not houses().has(id): return
+	elif id != "hall" and not houses().has(id): return
 	var slot := house_slot(id)
-	if not blocks.has(slot) or is_lot(id): blocks[slot] = _gen_house(id)      # a property is laid out each time: it may have been set up, upgraded or changed since
+	if not blocks.has(slot) or is_lot(id) or id == "hall": blocks[slot] = _gen_house(id)      # a property is laid out each time: it may have been set up, upgraded or changed since
 	return_pos = _free_near(door + Vector2(0, 12)); _clear_live(); zone = blocks[slot]
 	player.position = Vector2(zone.entry.x * T, zone.entry.y * T + 8); player.vel = Vector2.ZERO
 	_limits(); _update_chunks(true); _house_dress(id); town.room.queue_redraw(); Sfx.play("ui_open", 0.5); G.changed.emit()
@@ -993,7 +1004,7 @@ func _lot_dress(id: String) -> void:
 func _house_dress(id: String) -> void:
 	## What is in the room: set down each time you come in, and taken up when you leave.
 	if is_lot(id): _lot_dress(id); return
-	var nodes := []; var sh: Dictionary = DB.SHOPS[id]; var r := house_rect(id)
+	var nodes := []; var sh: Dictionary = DB.HALL_HOST if id == "hall" else DB.SHOPS[id]; var r := house_rect(id)
 	for b in house_bits(id):
 		var s := Sprite2D.new(); s.centered = false
 		if b.fix:
@@ -1006,6 +1017,7 @@ func _house_dress(id: String) -> void:
 		ents.add_child(s); nodes.append(s)
 	var n_f := 0
 	for f in HOUSE_FOLK.get(id, []):                                    # 0.86.0: customers at the shelves and the tables, and someone at work
+		if f.size() > 5 and GrandHall.stage() < int(f[5]): continue
 		if String(f[4]) in ["seat", "stool"]:                           # 1.10.1: sitting, properly: on a stool of one of the room's tables, or up at the bar
 			var sp := Sprite2D.new(); var path := "actors/villager_" + String(DB.VILLAGERS[(hash(id) + n_f * 7) % DB.VILLAGERS.size()])
 			if String(f[4]) == "seat":
@@ -1021,6 +1033,7 @@ func _house_dress(id: String) -> void:
 		elif String(f[4]) == "look":                                     # browsing: a step along the shelf and back, now and then
 			var tl := g.create_tween().set_loops(); var x0 := g.position.x
 			tl.tween_interval(2.0 + n_f * 0.7); tl.tween_property(g, "position:x", x0 + 6.0, 0.6); tl.tween_interval(2.4); tl.tween_property(g, "position:x", x0, 0.6)
+	if id == "hall": var hc := HallCards.new(); town.things.append_array(hc.hang(self, r)); add_child(hc); nodes.append(hc)
 	if id == "tavern": nodes.append_array(_tavern_tables(nodes.filter(func(q): return q is Sprite2D and String(q.get_meta("prop", "")) == "in_playtable")))
 	for s2 in nodes.duplicate():                                         # 0.92.0: what glows in the room lights it (a counter's lamp, the cauldron's brew); the fires and lamps on the back wall are ShopRoom's
 		if s2 is Sprite2D and s2.has_meta("prop"):
@@ -1738,6 +1751,7 @@ func _process(dt: float) -> void:
 	var lean := Vector2.ZERO                                         # 1.7.0: in a boss's fight the view leans toward it; as the fight begins it goes most of the way there
 	if boss != null and is_instance_valid(boss) and ((boss.fight != null and boss.fight.on) or boss.ghost != null) and boss.state != Creature.S_DEAD and not player.dead:
 		look_t = maxf(0.0, look_t - dt); lean = ((boss.position - player.position) * (0.75 if look_t > 0.0 else 0.24)).limit_length(130.0 if look_t > 0.0 else 44.0)
+	elif zone.is_empty() and town != null and town.grand != null and is_instance_valid(town.grand): lean = town.grand_view(player.position)      # 1.14.0: before the Grand Card Hall it looks up, to take in all of it
 	look_v = look_v.lerp(lean, 1.0 - exp(-dt * (4.0 if look_t > 0.0 else 2.4)))
 	var sk: float = float(G.settings.get("shake_k", 1.0)) if G.settings.shake else 0.0
 	if shake > 0.0:
@@ -2569,12 +2583,10 @@ func route_goal(isle: String) -> Dictionary:
 	if (G.state.get("routes", []) as Array).has(isle):                # the boss is beaten: the road leads on through the pass, until you have walked it
 		var nz := next_zone(isle)
 		if nz == "" or G.town(nz).found: return {}
-		if G.is_gate(isle):                                              # 1.5.0: the next region lies over a barrier: build a way over it where the road ends
-			var k := order.find(isle); var pb := pass_tile(k); var bank := Vector2(pb.x, pb.y + barrier_half(k, float(pb.x)) + 3.0)
-			var cr: Dictionary = G.CROSSINGS.get(k, {}); var nm := String(cr.get("name", "a way across"))
-			var how := ("Cross %s with your %s" % [String(cr.get("barrier", "the barrier")), nm]) if G.carried(String(cr.get("item", ""))) > 0 else ("Make a %s at your Crafting Table" % nm)
-			return {"t": bank, "text": how, "short": "Cross %s" % String(cr.get("barrier", "")).trim_prefix("the ")}
-		var pt := pass_tile(order.find(isle)); return {"t": Vector2(pt), "text": "Keep going north into %s" % String(DB.BIOME[nz].name), "short": "On to %s" % String(DB.BIOME[nz].name)}
+		var k := order.find(isle); var pb := pass_tile(k); var on := String(DB.BIOME[nz].name)      # 1.14.0: what stands along the border, and the tool that gets you through it
+		var bank := Vector2(pb.x, pb.y + (barrier_half(k, float(pb.x)) if BARRIER.has(k) else BorderLand.HALF) + 3.0)
+		if not Travel.mine(nz): return {"t": bank, "text": ("Pick up your %s at %s" if Travel.paid(nz) else "Buy the %s at %s") % [Travel.name_of(nz), Travel.shop()], "short": "On to %s" % on}
+		return {"t": bank, "text": "Go north through %s into %s" % [String(Travel.TOOLS[nz].what), on], "short": "On to %s" % on}
 	var m := mouth_of(isle)
 	if m.is_empty():                                                 # 0.68.0: an optional boss: the road leads to its ground, once you are a match for it; before that, to where its zone's enemies hunt
 		if int(G.state.player.level) < G.rec_level(G.level_of(isle)) + 2:
@@ -2640,18 +2652,20 @@ func _barrier_tick() -> void:
 			if absf(dy) <= hw or absf(dy) > hw + 4.5 or crossed(k, tt.x): continue
 			var spot := Vector2(tt.x * T + 8, (ry + signf(dy) * (hw + 1.2)) * T)
 			want = {"pos": spot, "r": 44.0, "text": barrier_text(k), "cb": _use_barrier.bind(k, tt.x), "barrier": k}
+		var kb: int = border.near(player.position) if border != null else -1      # 1.14.0: and at the edge of a border you have no tool for
+		if kb >= 0:
+			var zb := Travel.tool_at(kb); var eb := BorderLand.edge(self, kb, player.position.x)
+			if not Travel.mine(zb) and player.position.y - eb > -3.0 and player.position.y - eb < 46.0: want = {"pos": Vector2(player.position.x, eb - 6.0), "r": 60.0, "text": String(Travel.TOOLS[zb].what).trim_prefix("the "), "cb": func(): G.toast.emit(Travel.need_line(zb), "lock"); Sfx.play("error"), "barrier": kb}
 	if not barrier_thing.is_empty(): town.things.erase(barrier_thing); barrier_thing = {}
 	if not want.is_empty(): barrier_thing = want; town.things.append(want)
 func barrier_text(k: int) -> String:
-	var cr: Dictionary = G.CROSSINGS[k]; var title := String(cr.barrier).trim_prefix("the ").capitalize()
-	if G.carried(String(cr.item)) > 0: return "%s  (uses your %s)" % [String(cr.verb), String(cr.name)]
-	if G.crossing_known(k): return "%s. Make a %s at your Crafting Table to cross." % [title, String(cr.name)]
-	return "%s. %s carries the plans you need to get across." % [title, String(DB.ISLE_BOSS_NAME[G.crossing_boss(k)])]
+	var z := String(Travel.BUILDS[k])
+	return String(Travel.TOOLS[z].verb) if Travel.mine(z) else String(Travel.TOOLS[z].what).trim_prefix("the ").capitalize()
 func _use_barrier(k: int, x: int) -> void:
-	var cr: Dictionary = G.CROSSINGS[k]
-	if not G.build_crossing(k, x): G.toast.emit(barrier_text(k), "lock"); Sfx.play("error"); return
+	var z := String(Travel.BUILDS[k])
+	if not G.build_crossing(k, x): G.toast.emit(Travel.need_line(z), "lock"); Sfx.play("error"); return
 	lay_crossing(k, x)
-	G.toast.emit("%s. It stays there permanently." % String(cr.built), "map"); Sfx.play("build"); Sfx.play("confirm", 0.7)
+	G.toast.emit("%s. It stays there permanently." % String(Travel.TOOLS[z].built), "map"); Sfx.play("build"); Sfx.play("confirm", 0.7)
 	fx("sparkle", 14, Vector2(x * T + 8, ridge_y(k, float(x)) * T), 0, Color("f6ecd2"), 30.0)
 	_barrier_tick()
 func lay_crossing(k: int, x: int) -> void:
@@ -3101,9 +3115,7 @@ func boss_fell(c) -> void:
 		else: G.state.stats.dungeons += 1; G.flag("dungeon"); G.state.poi.erase("crelic")      # the reliquary it guarded is shut again (and set down for everyone here by _boss_room_tick)
 		if not done.has(ib):
 			done.append(ib); G.state["routes"] = done; G.add_rep(80)
-			var mr: int = G.crossing_of_boss(ib)
-			if mr >= 0: G.toast.emit("You beat %s! It carried the plans for a %s. Make one at your Crafting Table to cross %s." % [String(DB.ISLE_BOSS_NAME[ib]), String(G.CROSSINGS[mr].name), String(G.CROSSINGS[mr].barrier)], "map")
-			elif G.is_gate(ib): G.toast.emit("You beat %s! That's %d of 4 region bosses." % [String(DB.ISLE_BOSS_NAME[ib]), G.gates_down()], "star")
+			if G.is_gate(ib): G.toast.emit("You beat %s! That's %d of 4 region bosses." % [String(DB.ISLE_BOSS_NAME[ib]), G.gates_down()], "star")
 			else: G.toast.emit("You beat %s! That's %d of %d bosses." % [String(DB.ISLE_BOSS_NAME[ib]), done.size(), DB.ISLE_BOSS.size()], "star")
 		else: G.toast.emit("You beat %s again. It left something behind." % String(DB.ISLE_BOSS_NAME[ib]), "star")
 		return

@@ -101,6 +101,14 @@ func _host() -> void:
 	say(await until(func(): return dk("dec_j") >= 4, 20.0), "the joiner sees the fern the host placed (%s s)" % str(G.state.q.get("dec_jt", "-")))
 	for k_d in ["wood", "fiber", "stone", "berries", "ore", "hide", "ingot", "marigold", "resin"]: G.state.items[k_d] = maxi(0, int(G.state.items.get(k_d, 0)) - 200)      # what was lent for decorating goes back: the stock counts below are the ones they were written for
 	await wait(0.5)
+	# 1.14.0: a travel tool is paid for once and picked up by both; the Grand Card Hall is built together
+	var rep240: int = int(G.state.get("rep", 0)); G.state.gold += 800; say(Travel.buy("forest") and Travel.mine("forest"), "the host buys the Bramble Shears for the shop"); G.state.q["hall_h"] = 1
+	say(await until(func(): return dk("hall_j") >= 1, 20.0) and Travel.own() == ["forest"] and Travel.bought().size() == 1, "the joiner picks up a pair too")
+	G.state.gold += 400
+	for r240 in [["wood", 40], ["stone", 30], ["wheat", 10]]: G.state.items[r240[0]] = int(G.state.items.get(r240[0], 0)) + int(r240[1])
+	say(GrandHall.give("wood", 15) == 15, "the host puts some wood into the Hall"); G.state.q["hall_h"] = 2
+	say(await until(func(): return dk("hall_j") >= 2, 20.0) and GrandHall.stage() == 1 and GrandHall.fund().is_empty(), "the joiner puts in the rest and builds the first stage (stage %d, %s)" % [GrandHall.stage(), str(GrandHall.fund())])
+	G.state["grand_hall"] = 0; G.state["rep"] = rep240; G.state.q["hall_h"] = 3; await until(func(): return dk("hall_j") >= 3, 10.0)
 	if "--netquick" in OS.get_cmdline_user_args(): return
 	say(await until(func(): return (G.state.get("guests", {}) as Dictionary).has("testclient"), 12.0) and String(G.state.guests["testclient"].get("look", {}).get("hair", "")) == "curly", "the joiner's own tamer is kept in the host's save")
 	w.leave(); w.arrive("meadow"); p.iframes = 9999.0; await wait(0.5); G.state["charts"] = [1]; G.state.q["host_step"] = 2      # the host has the first pass open: so has anyone playing with them
@@ -257,6 +265,15 @@ func _join() -> void:
 	var tj: float = await shown_in(w, dk("dec_hu"))
 	say(tj >= 0.0 and tj < 0.6, "the fern the host placed shows in the joiner's shop in %.2f s" % tj)
 	G.state.q["dec_jt"] = "%.2f" % tj; G.state.q["dec_j"] = 4
+	# 1.14.0: a tool the shop has paid for, and the Hall built together
+	var told240 := []; var ear240 := func(l, _i): told240.append(String(l))
+	G.news.connect(ear240)
+	say(await until(func(): return dk("hall_h") >= 1 and Travel.paid("forest"), 20.0) and not Travel.mine("forest") and Travel.waiting() == ["forest"], "the host bought a travel tool: one is waiting for the joiner")
+	say(await until(func(): return told240.any(func(l): return String(l).contains("The team bought")), 8.0), "and the joiner is told (%s)" % str(told240))
+	say(Travel.claim("forest") and Travel.mine("forest") and not Travel.claim("forest"), "they pick it up for nothing, once"); G.state.q["hall_j"] = 1
+	say(await until(func(): return dk("hall_h") >= 2 and int(GrandHall.fund().get("wood", 0)) == 15, 20.0), "what the host put into the Hall shows for the joiner")
+	GrandHall.give("gold", 1 << 30); GrandHall.give_all(); say(GrandHall.all_in() and GrandHall.build(), "the joiner puts in the rest and builds"); G.state.q["hall_j"] = 2
+	await until(func(): return dk("hall_h") >= 3, 20.0); G.news.disconnect(ear240); G.state.q["hall_j"] = 3; await wait(0.3)
 	if "--netquick" in OS.get_cmdline_user_args(): await wait(1.0); return
 	say(await until(func(): return step("host_step") >= 2, 30.0), "the host goes to the island")
 	w.leave(); w.arrive("meadow"); p.iframes = 9999.0; await wait(0.5)

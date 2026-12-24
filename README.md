@@ -59,12 +59,13 @@ Up to eight players in one shop, over the internet or at home. Everyone needs th
 - **Essence.** Five kinds: Common, Uncommon, Rare, Epic and Mythic. A Common essence can become any creature from any zone you have visited, of that rarity or better; one in four becomes a spell or utility card. The harder the zone, the more often enemies drop it. Once you have discovered a card, you can reprint it with paper and one essence of its rarity.
 - **Making a card.** Four stations: paper (from fiber), ink (four colors, from plants and minerals), print, cut. Work any station yourself (F): each is a short job done with the mouse, and a streak of good work pays extra. Or hire staff to run it. Better models turn out more. Poor work shows on the card, and lowers its price.
 - **Selling.** Customers pick from your Display Cases and bring the card to the counter. Serve them, or hire a clerk. A better shop draws more of them. Selling many copies of a card lowers what the next one fetches; the market recovers.
-- **The world.** Twelve zones in four regions, one after another to the north, all one open land. Each has villages, caves, great beasts, treasures and a lord. The last zone of a region has a dungeon, and its lord carries the plans for the way into the next region. The blimp flies you to any station you have found.
+- **The world.** Twelve zones in four regions, one after another to the north, all one open land. Each has villages, caves, great beasts, treasures and a lord. Something blocks the way into every zone past the first: brambles, wasps, a river, a blizzard. One tool gets you past each, and Stride & Sole, by the North Gate, sells them for gold. The blimp flies you to any station you have found.
 - **Underground.** Twenty-four caves and four great dungeons. The Harvest Barrow is a ring inside a ring, with millstones that still roll. The Mycelium Deeps are islands in a black lake: wake the glowcaps to open the way. In the Ossuary the dead get up again while a grave light burns. In the Troll Ice Caves the floor slides, and icicles fall on you and the trolls alike.
 - **Enemies.** Each has its own attacks. From the second region on, each also has a habit to learn: some have shells you must get behind or plates to crack, some dodge or dig, some flank in packs, some shield an ally, and some rise again once. The Codex says what each does once you have met it.
 - **Bosses.** Thirty-six, three to a zone. Each has its own ground and its own way of fighting, and teaches you plans for new things to build. They come back after three days.
 - **Your hero.** Five classes, abilities from six schools, gear in six grades. Experience comes from fights, finding places, serving customers yourself, good work at the stations and card games.
-- **The shop.** Expand it, build and decorate (B), hire and train staff, take orders, restore worn cards, host tournaments, publish your own sets, and build the Grand Card Hall.
+- **The shop.** Expand it, build and decorate (B), hire and train staff, take orders, restore worn cards, host tournaments, and publish your own sets.
+- **The Grand Card Hall.** The empty lot south of the square, and what the whole game builds toward. It goes up in twelve stages, one for each zone. Each needs gold, materials and food grown in that zone, put in whenever you like, and each gives your shop something for good.
 
 ## The Ring, the card game
 
@@ -175,6 +176,18 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 **Changes in 0.25.3.** Title picture again. The hero now holds the sword raised straight overhead, with a glint at its point. The right side is cleared: the string lights, flower bed, drying line and poles are gone, the house stands further right, and in front of it is one newly drawn printing press: a wooden frame with two rollers, a crank, four pots of ink in a row on top, and a sheet of six cards coming out of the rollers.
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
+
+**Changes in 1.14.0: Travel tools and the Grand Card Hall.** Selling cards now pays for everything the game is about.
+- **A tool for every zone.** Eleven tools, one for each zone past the first: Bramble Shears, a Wasp Smoker, a Rope Bridge, Mud Shoes, a Spore Mask, a Climbing Rig, Storm Goggles, a Spirit Lantern, a Cooling Charge, a Lightning Rod and a Fur Coat. They cost gold, from 80 for the first to 4,200 for the last, and nothing else opens the way. Each is priced at about two or three days of sales from a shop that keeps up.
+- **Something in the way.** The border of every zone is drawn: a wall of brambles, wasp nests, deep mud, spore clouds, a sandstorm, a haunted wood, lightning, a blizzard, besides the river, the cliffs and the lava. With the tool it gives way as you walk. A sign by the road shows which tool it takes. Nobody is ever shut in on the far side.
+- **Stride & Sole** is a new stall by the North Gate. It sells the tools and the running soles.
+- **Playing together,** the shop pays for a tool once and everyone picks up their own, whoever bought it and whenever they joined.
+- **Bosses no longer carry plans for crossings.** They still teach stations, machines, gear and tools.
+- **The Grand Card Hall, rebuilt.** Twelve stages in place of ten, one for each zone, open from the first day. Put in gold and materials a little at a time. It has been drawn again from the ground up, by day and lit at night, with scaffolding and a crane on the part that comes next, on a plaza of its own south of the square. The Bell Tower is new. Finishing the Hall is the last goal of the game, and has an ending.
+- **Go inside** once its doors are open: your ten most valuable cards hang on the wall, and the rooms fill as the Hall grows.
+- **What you are saving for** is on the note at the left: the next tool and the next stage of the Hall, each with a bar.
+- **Two new goals** early on: buy your first travel tool, and finish the first stage of the Hall.
+- **Older saves** keep every way they had opened and everything their Hall had given.
 
 **Changes in 1.13.2: Bosses that really land, a new running effect, and a bed that fits.**
 

@@ -94,7 +94,7 @@ func _send_said() -> void:
 		if av.is_empty() or pa == "": continue
 		var out := []
 		for e in list:
-			if String(e[0]) in ["toast", "news", "ending", "relic", "plans"]:
+			if String(e[0]) in ["toast", "news", "ending", "grand_end", "relic", "plans"]:
 				if int(e[3]) == SHOP or pa == a: out.append([e[0], e[1], e[2]])
 			elif (a if int(e[3]) != SHOP else _area_of(w, e[1])) == pa and (e[1] as Vector2).distance_to(av.p) < 640.0: out.append([e[0], e[1], e[2]])
 		if not out.is_empty(): _count("seen", out); seen_.rpc_id(id, out)

@@ -24,6 +24,15 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 - A parse error makes the harness hang until its timeout: run `dev_tools/parse_check.sh` first.
 - Two Godot instances at once share user:// saves and settings unless each has its own `XDG_DATA_HOME` (tests.py gives each run its own).
 
+## Added in 1.14.0
+- **The loop:** sell cards, buy the next travel tool, bring back better cards and materials, build the Hall. Gold from fighting stays small so that this holds.
+- **Travel tools:** `src/travel.gd` (`TOOLS` by zone, prices in tenths). `G.state.travel` is what the shop has paid for (shared), `G.state.player.travel` what this hero has picked up. `Travel.mine(z)` opens a way; nothing else may. `BUILDS`: the three whose tool builds a way over (`G.build_crossing`), for everyone. The page is `src/travel_window.gd`. Art: `art_src/art240_tools.py` (one flat drawing cut to 48, 24 and 16 px, and the scenes), the stall `art240_post.py`.
+- **Borders:** `src/border.gd` (`World.border`): the eight borders that are not `World.BARRIER`. `keep()` holds this game's own hero at the south edge after every physics step; a jump of more than 240 px is a blimp or a bed and is let through. Art: `art240_borders.py`. `--peek --only=bord240 [--zones=forest,tundra]`.
+- **The Grand Card Hall:** `src/grand_hall.gd` (`STAGES`, `fund()`, `give`, `build`; ask `GrandHall.has("vault")`, never a number), `grand_window.gd`, `Town.grand_sync` (picture, ground it covers, heap of materials), `Town.grand_view` (the view moves up before it). Art: `art240_hall.py`, one building drawn part by part; the plot and plaza are in `town_plan.py`. Inside is the house "hall" in `World.HOUSE_DRESS` (a fifth number in a row is the stage it comes with), its wall `art240_hallroom.py`, the ten cards `hall_cards.gd`. `--peek --only=hall240 [--stages=0,3,12]`.
+- **The note at the left:** `src/aims.gd`.
+- **Goals** moved again: `DB.JOURNAL_240`, state key `goals240`.
+- `--peek --only=econ240` prints what a shop day brings in as each zone is reached. Look at it before changing a price.
+
 ## Added in 1.13.2
 - **Acting out a leap:** `Creature.perform(name, secs, high)` (`ACTS`, `LIFTS`, `act_lift`, `_act_look`): crouch, loom, spring, drop, hop, bound, splat, rise, under, out, aloft (only its shadow). Each game plays it on its own clock; only the name is sent (`_more`). A creature with a sheet `assets/creatures/<id>_act.png` (208 px cells) is drawn from it: so far the Slime King (`art_src/art232_king.py`).
 - **Boss moves:** never `hide(true)` and pop back. `BossFight.soar(r, dur, mult, o, done)` goes up, hunts, and comes down on the mark; `burrow(r, dur, mult, dirt, o, done)` does it through the ground. Leave the boss at least half a second on the ground before the next. `strikes_as` sets what its blows look like ("slime").

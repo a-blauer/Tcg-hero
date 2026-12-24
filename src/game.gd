@@ -187,7 +187,7 @@ func new_game(town_name: String, biome: String, seed_: int, slot_: int) -> void:
 		"items": {}, "line": [], "q": {},      # nothing to build or print with: wood, stone, fiber and pigments all come from the islands
 		"player": {"x": 0.0, "y": 0.0, "hp": 100.0, "level": 1, "xp": 0, "weapon": "sword", "owned": ["sword"], "wlv": {"sword": 1}, "perks": [], "deck": [0, 0, 0, 0, 0, 0, 0, 0], "bag": {"items": {"potion": 2}, "packs": []}},
 		"essences": [], "packs": [], "creatures": [], "cards": [], "codex": {}, "buildings": [], "crew": [], "shop_open": false, "hall_level": 1, "hall": [0, 0], "towns": {}, "seen": {},
-		"journal": 0, "next_uid": 1, "stats": {"kills": 0, "tamed": 0, "pressed": 0, "sold": 0, "earned": 0, "bred": 0, "duels": 0, "duel_wins": 0, "raids": 0, "caves": 0, "dungeons": 0, "bounties": 0, "chests": 0, "bosses": 0}, "saved_at": 0, "play_time": 0.0, "goals180": true, "starter": true,
+		"journal": 0, "next_uid": 1, "stats": {"kills": 0, "tamed": 0, "pressed": 0, "sold": 0, "earned": 0, "bred": 0, "duels": 0, "duel_wins": 0, "raids": 0, "caves": 0, "dungeons": 0, "bounties": 0, "chests": 0, "bosses": 0}, "saved_at": 0, "play_time": 0.0, "goals180": true, "goals240": true, "hall_fund": {}, "travel": {}, "starter": true,
 		"relics": [], "studies": [], "ngplus": 0, "renown": 0, "tips": [], "raid_day": 0, "folk": [], "duel_day": {}, "ended": false, "boons": {"hp": 0, "mana": 0, "crit": 0, "atk": 0}, "poi": {}, "bounties": [], "bounty_day": 0, "mount": 0, "roads": [], "decor_store": {}, "decor93": true, "facade": {}, "finish": {}}
 	offline_report = {}; recalc()
 
@@ -198,6 +198,7 @@ func new_game_plus() -> void:
 	for k in ["player", "cards", "essences", "codex", "seen", "studies", "boons", "stats", "renown", "gold", "next_uid", "play_time", "tips", "journal", "day", "folk"]: state[k] = keep[k]
 	for k in ["wood", "stone", "fiber", "food", "potion", "paper"]: state.items[k] = max(int(state.items.get(k, 0)), int(keep.items.get(k, 0)))
 	for c in state.cards: c.stall = false; c.show = false
+	state.player["travel"] = []                                        # 1.14.0: the way north is bought again, as the town is built again
 	state.ngplus = int(keep.ngplus) + 1; state.player.hp = 9999.0; recalc()
 
 func uid() -> int:
@@ -392,12 +393,12 @@ func _migrate(d: Dictionary) -> void:
 	for gu in d.get("guests", {}): if d.guests[gu] is Dictionary: _soles(d.guests[gu])
 	if d.has("player") and d.has("cards"): deck_trim(d.cards, (d.player as Dictionary).get("deck", []))
 	## Brings a save from the previous release up to date: everything that did not exist yet starts empty.
-	decor_retire(d); _been_under(d)
-	if int(d.get("version", 1)) >= SAVE_VERSION: _goals180(d); return
+	decor_retire(d); _been_under(d); Travel.older(d); GrandHall.older(d)
+	if int(d.get("version", 1)) >= SAVE_VERSION: _goals180(d); _goals240(d); return
 	var from_v := int(d.get("version", 1))
 	if from_v >= 9:                                                  # 9 to 10 only moved some goals in the journal; 10 to 11 is the new world, and nothing else
 		if from_v == 9: d["journal"] = int(DB.JOURNAL_MOVED.get(int(d.get("journal", 0)), int(d.get("journal", 0))))
-		_goals180(d); _new_world(d); d["version"] = SAVE_VERSION; return
+		_goals180(d); _goals240(d); _new_world(d); d["version"] = SAVE_VERSION; return
 	for kv in [["ngplus", 0], ["renown", 0], ["tips", []], ["raid_day", 0], ["folk", []], ["duel_day", {}], ["ended", false]]:
 		if not d.has(kv[0]): d[kv[0]] = kv[1]
 	if not d.player.has("perks"): d.player["perks"] = []
@@ -417,7 +418,7 @@ func _migrate(d: Dictionary) -> void:
 		d["creatures"] = []; d["mount"] = 0; d["packs"] = d.get("packs", []); mix_essence(d.packs)
 		d["items"]["fiber"] = int(d.items.get("fiber", 0)) + 4 * int(d.items.get("tether", 0)); d["items"].erase("tether")
 		d["journal"] = 0                    # the journal is walked forward again from what has already been done
-	d["journal"] = int(DB.JOURNAL_MOVED.get(int(d.get("journal", 0)), int(d.get("journal", 0)))); _goals180(d)
+	d["journal"] = int(DB.JOURNAL_MOVED.get(int(d.get("journal", 0)), int(d.get("journal", 0)))); _goals180(d); _goals240(d)
 	if int(d.get("version", 1)) < 7: d["relocate"] = true      # version 5: the town became a shop; version 6: the shop has a front and a back room. Either way, everything is set out afresh
 	_new_world(d)
 	d["version"] = SAVE_VERSION
@@ -876,7 +877,7 @@ func value_of(inst: Dictionary, grade := "echo") -> int:
 	var s = DB.species[inst.sp]
 	var v: float = float(s.value) * DB.RARITY_VALUE[inst.v] * mod_mult(inst, "val") * (1.0 + DB.LEVEL_VALUE * (inst.lvl - 1)) * float(DB.GRADE[grade][1]) * float(DB.ZONE_PRICE.get(String(s.biome), 1.0))
 	if grade == "pedigree": v *= 1.0 + 0.08 * min(5, int(inst.get("gen", 1)))
-	v *= (1.0 + 0.04 * int(inst.get("bond", 0))) * (1.0 + 0.01 * int(state.get("renown", 0))) * (1.1 if int(state.get("grand_hall", 0)) >= 9 else 1.0)
+	v *= (1.0 + 0.04 * int(inst.get("bond", 0))) * (1.0 + 0.01 * int(state.get("renown", 0))) * (1.1 if GrandHall.has("gallery") else 1.0)
 	return int(round(v))
 
 func card_value(card: Dictionary) -> int:
@@ -1085,7 +1086,7 @@ func card_is(card: Dictionary, want: String) -> bool:
 
 func essence_luck(strength: int) -> float:
 	## How kindly an essence takes to a card. A Master Press in the workroom lifts every one of them a step.
-	return float(DB.ESSENCE_LUCK[min(5, strength)]) * (1.25 if hall_has(8) else 1.0)
+	return float(DB.ESSENCE_LUCK[min(5, strength)]) * (1.25 if GrandHall.has("stars") else 1.0)
 const ARCHIVE_KEEP := 0.2       # and the Archive: one sheet in five is imbued without using up its essence
 
 # ------------------------------------------------------------------ 1.0.2: discovered cards, reprints, and the card market
@@ -1223,7 +1224,7 @@ func reprint(key: String, n := 1) -> Array:
 			if int(state.packs[k].g) == int(e.g) and String(state.packs[k].b) == best_b: at = k; break
 		if at < 0: break
 		var used: Dictionary = state.packs[at]; state.packs.remove_at(at); take_paper()
-		if hall_has(6) and rng.randf() < ARCHIVE_KEEP: state.packs.append({"b": used.b, "g": int(used.g)})
+		if GrandHall.has("archive") and rng.randf() < ARCHIVE_KEEP: state.packs.append({"b": used.b, "g": int(used.g)})
 		var card := key_card(key); var bonus := (1.1 if has_study("press") else 1.0) * (1.15 if has_relic("volcanic") else 1.0)
 		card.merge({"uid": uid(), "stall": false, "show": false, "bonus": snappedf(bonus if not card.has("spell") else 1.0, 0.01), "mint": false, "art": rng.randi() % 10000, "reprint": true, "ess": [String(used.b), int(used.g)]}, true)
 		card.erase("finish"); roll_finish(card, int(used.g))
@@ -1408,6 +1409,7 @@ func isle_order() -> Array:
 func isle_gate(b: String) -> String:
 	## Why the blimp will not fly to a zone, or "" if it will: it flies only to a station you have found on foot.
 	if not DB.BIOMES.has(b): return ""
+	if not Travel.mine(b): return "tool"                               # 1.14.0: and whose travel tool you have yourself
 	return "" if station_found(b) else "station"                       # 1.5.0: one land: any zone whose station you have walked up to
 
 func codex_count() -> int:
@@ -1535,7 +1537,7 @@ func imbue_cards(biome: String, strength: int, n: int) -> Array:
 			if got_s.is_empty(): break
 			out.append(got_s[0]); continue
 		state.packs.remove_at(at); take_paper()
-		if hall_has(6) and rng.randf() < ARCHIVE_KEEP: state.packs.append({"b": ESS, "g": strength})      # the Archive: this one's essence is kept
+		if GrandHall.has("archive") and rng.randf() < ARCHIVE_KEEP: state.packs.append({"b": ESS, "g": strength})      # the Archive: this one's essence is kept
 		var inst := _imbue_roll(biome, strength)
 		var bonus := (1.1 if has_study("press") else 1.0) * (1.15 if has_relic("volcanic") else 1.0)
 		var card := {"uid": uid(), "sp": inst.sp, "v": int(inst.v), "mods": inst.mods.duplicate(), "lvl": int(inst.lvl), "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": snappedf(bonus, 0.01), "mint": false, "art": rng.randi() % 10000}
@@ -1687,7 +1689,7 @@ func imbue_spells(biome: String, strength: int, n: int) -> Array:
 			if int(state.packs[k].g) == strength: at = k; break
 		if at < 0: break
 		state.packs.remove_at(at); take_paper(); var id := _spell_roll(strength)
-		if hall_has(6) and rng.randf() < ARCHIVE_KEEP: state.packs.append({"b": ESS, "g": strength})
+		if GrandHall.has("archive") and rng.randf() < ARCHIVE_KEEP: state.packs.append({"b": ESS, "g": strength})
 		var card := {"uid": uid(), "spell": id, "sp": String(DB.species.keys()[0]), "v": spell_rarity(id), "mods": [], "lvl": 1, "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "art": 0}
 		card["ess"] = [biome, strength]; roll_finish(card, strength)
 		if not spell_found(id): just_found[int(card.uid)] = true; log_found("s:" + id)
@@ -2112,14 +2114,8 @@ func _old_unlocks() -> void:
 			if int(DB.BUILDINGS[id].hall) <= int(state.hall_level) and int(state.get("day", 1)) > 1: un.append(id)
 			elif (state.get("routes", []) as Array).has(b): un.append(id)
 	state["unlocks"] = un; Plans.carry_over()
-# ---- 1.5.0: one land. The regions are no longer islands across the sea: a barrier lies between each region and the next, and you build your
-# own way over it with a contraption made at the Crafting Table, from plans the boss of the region's last zone carries. A way once built stays.
-const CROSSINGS := {2: {"item": "rope_bridge", "name": "Rope Bridge", "barrier": "the Wide River", "verb": "Build a rope bridge across the river",
-		"cost": {"wood": 40, "cloth": 6, "ingot": 4, "gold": 500}, "built": "A rope bridge over the Wide River"},
-	5: {"item": "climbing_rig", "name": "Climbing Rig", "barrier": "the Sheer Cliffs", "verb": "Hang a rope ladder up the cliffs",
-		"cost": {"wood": 30, "silk": 6, "steel": 6, "gold": 1500}, "built": "A rope ladder up the Sheer Cliffs"},
-	8: {"item": "cooling_charge", "name": "Cooling Charge", "barrier": "the Lava Flow", "verb": "Cool the lava with a cooling charge",
-		"cost": {"salt": 20, "sunweave": 4, "mithril": 6, "gold": 3000}, "built": "A path of cooled lava across the flow"}}
+# ---- 1.14.0: the way from one zone to the next is a tool bought in town (Travel). Three of them build a way over the ground nobody can walk on, between
+# one region and the next; what is built stays, for everyone.
 func station_found(b: String, si := -1) -> bool:
 	## Whether you have found one of a zone's blimp stations on foot (si -1: any of them). The first station's old flag counts for it.
 	if not DB.BIOMES.has(b): return true
@@ -2140,22 +2136,11 @@ func stations_found(b: String) -> Array:
 	for si in 3:
 		if station_found(b, si): out.append(si)
 	return out
-func crossing_boss(k: int) -> String: return String(DB.ZONE_ORDER[k])                  # the zone whose boss carries the plans for barrier k
-func crossing_known(k: int) -> bool: return Plans.known("cross:%d" % k) or (state.get("routes", []) as Array).has(crossing_boss(k))
 func crossings() -> Array: return state.get("crossings", [])
-func crossing_why(k: int) -> String:
-	## Why the contraption for barrier k cannot be made at the Crafting Table now, or "".
-	if not crossing_known(k): return "Beat %s, the boss of %s, to get the plans." % [String(DB.ISLE_BOSS_NAME[crossing_boss(k)]), String(DB.BIOME[crossing_boss(k)].name)]
-	if not can_pay(CROSSINGS[k].cost, true): return rare_hint(CROSSINGS[k].cost) if rare_hint(CROSSINGS[k].cost) != "" else "You do not have everything it needs."
-	return ""
-func craft_crossing(k: int) -> bool:
-	if crossing_why(k) != "" or not pay(CROSSINGS[k].cost, true): return false
-	bag_add(String(CROSSINGS[k].item), 1); state.stats["crafted"] = int(state.stats.get("crafted", 0)) + 1; changed.emit(); return true
 func build_crossing(k: int, x: int) -> bool:
-	## Uses the contraption you carry to build a way over barrier k at column x. Returns false if you have none.
-	var item := String(CROSSINGS[k].item)
-	if carried(item) <= 0: return false
-	bag_add(item, -1); var l: Array = crossings().duplicate(); l.append({"k": k, "x": x}); state["crossings"] = l
+	## Builds a way over barrier k at column x with the tool for it, which is not used up. Returns false if you have none.
+	if not Travel.BUILDS.has(k) or not Travel.mine(String(Travel.BUILDS[k])): return false
+	var l: Array = crossings().duplicate(); l.append({"k": k, "x": x}); state["crossings"] = l
 	state.stats["crossings"] = int(state.stats.get("crossings", 0)) + 1; changed.emit(); return true
 func charts() -> Array: return state.get("charts", [])                                 # 0.69.0: the regions whose map a blimp pilot has been given (1 to 3)
 func maps_held() -> Array: return state.get("maps", [])                               # maps dropped by region bosses and not yet handed to a pilot
@@ -2175,12 +2160,6 @@ func give_maps() -> Array:
 		var first := String(DB.ZONE_ORDER[int(r) * 3]); town(first)["station"] = true      # the pilot knows the way to the region's first station now
 	if not got.is_empty(): changed.emit()
 	return got
-func earn_map(_biome: String) -> int: return 0      # 1.5.0: no maps: a region boss carries the plans for the way over the next barrier (CROSSINGS)
-func crossing_of_boss(biome: String) -> int:
-	## The barrier whose plans this zone's boss carries, or -1.
-	for k in CROSSINGS:
-		if crossing_boss(k) == biome: return k
-	return -1
 func _old_charts() -> void:
 	## A save from before 0.69.0: every region boss already beaten has had its map handed in.
 	for b in gate_zones():
@@ -2446,6 +2425,15 @@ func goal_now(at_counter := 0) -> String:
 			if binder().any(func(c): return not state.player.deck.has(int(c.uid))): return "Put your card in a Display Case"
 			if not fresh_cards().is_empty(): return "Send your card to storage from the Finished Cards bin"
 			return "Make another card to sell"
+		"tool":
+			var z := Travel.next()
+			if z == "": return said
+			return "Buy the %s at %s" % [Travel.name_of(z), Travel.shop()] if Travel.why(z) == "" else "Sell cards to buy the %s (%s gold)" % [Travel.name_of(z), Coin.s(Travel.price(z))]
+		"hall1", "grand":
+			if GrandHall.finished(): return said
+			if GrandHall.next().cost.keys().any(func(id): return GrandHall.can_give(String(id)) > 0 and String(id) != "gold"): return "Take what you have to the Grand Card Hall"
+			for id in GrandHall.next().cost: if String(id) != "gold" and GrandHall.left(String(id)) > 0: return "Get %d %s for the Grand Card Hall" % [GrandHall.left(String(id)), String(DB.ITEMS[id][0]).to_lower()]
+			return "Bring gold to the Grand Card Hall"
 	return said
 
 func _been_under(d: Dictionary) -> void:
@@ -2459,6 +2447,10 @@ func _goals180(d: Dictionary) -> void:
 	## 1.8.0: the goals' new order. A save from before keeps its place in them.
 	if d.get("goals180", false): return
 	d["goals180"] = true; d["journal"] = int(DB.JOURNAL_180.get(int(d.get("journal", 0)), int(d.get("journal", 0))))
+func _goals240(d: Dictionary) -> void:
+	## 1.14.0: two goals more in the middle and one at the end. A save from before keeps its place.
+	if d.get("goals240", false): return
+	d["goals240"] = true; d["journal"] = int(DB.JOURNAL_240.get(int(d.get("journal", 0)), int(d.get("journal", 0))))
 func goal_reward(i: int) -> Dictionary:
 	## What finishing goal number i gives.
 	return DB.JOURNAL_REWARD[i] if i >= 0 and i < DB.JOURNAL_REWARD.size() else {"gold": 50}
@@ -2491,6 +2483,9 @@ func _already(key: String) -> bool:
 		"press": return int(state.stats.get("sheets", 0)) > 0 or (state.stats.pressed > 0 and not state.has("line"))      # paper pulled at your own vat
 		"hall2": return state.hall_level >= 2
 		"cave": return state.stats.caves > 0
+		"tool": return not Travel.bought().is_empty()
+		"hall1": return GrandHall.stage() >= 1
+		"grand": return GrandHall.finished()
 		"study": return state.studies.size() > 0
 		"bounty": return state.stats.bounties > 0
 		"dungeon": return state.stats.dungeons > 0
@@ -2979,7 +2974,7 @@ func hand_title(h: Dictionary) -> String: return String(DB.HAND_TITLES[hand_leve
 func hand_speed(h: Dictionary) -> float: return 1.0 + 0.06 * (hand_level(h) - 1) + (0.33 if String(h.get("trade", "")) == "quick" else 0.0)
 func learn_rate() -> float:
 	## Days of experience a day's work is worth. Each Staff Room, where the old hands show the new ones how, adds half as much again.
-	return (1.0 + 0.5 * state.buildings.filter(func(b): return b.type == "townhouse").size()) * (2.0 if hall_has(4) else 1.0)
+	return (1.0 + 0.5 * state.buildings.filter(func(b): return b.type == "townhouse").size()) * (2.0 if GrandHall.has("school") else 1.0)
 func can_specialise(h: Dictionary) -> bool: return hand_level(h) >= 3 and not h.has("trade")
 func specialise(h: Dictionary, trade: String) -> bool:
 	if not can_specialise(h) or not DB.TRADES.has(trade): return false
@@ -3593,7 +3588,7 @@ func _patron_w(k: String) -> float: return float(DB.PATRONS[k].w) * (4.0 if (k =
 func host() -> Dictionary: return state.get("host", {})
 func host_live() -> bool: var h := host(); return not h.is_empty() and int(h.day) == int(state.day) and String(h.phase) in ["reg", "play"]
 func host_seats() -> int: return mini(16, DB.HOST_SEATS * count_of("tavern"))      # sixteen at most: the biggest bracket
-func host_fee(i: int) -> int: return Coin.q(int(DB.TOURNEYS[i].fee)) * (3 if hall_has(5) else 1)      # the Grand Card Hall's Tournament Arena: players pay three times as much to play here
+func host_fee(i: int) -> int: return Coin.q(int(DB.TOURNEYS[i].fee)) * (3 if GrandHall.has("arena") else 1)      # the Grand Card Hall's Tournament Arena: players pay three times as much to play here
 func host_day() -> int: return int(state.day) if hour() < DB.TOUR_HOUR - DB.HOST_NOTICE else int(state.day) + 1
 func host_tier_why(i: int) -> String:
 	## Why the shop cannot put on tournament i, or "" if it can.
@@ -4008,26 +4003,10 @@ func tour_cfg(i: int, rnd: int, who: String, sd: int, rate: float, third := fals
 		"on_again": func(w): var hh = w.hud; hh.close_window(false); hh.open_tournament(),
 		"on_end": func(w: int) -> Array: return tour_result(w == 0)}, who, sd, luck)
 
-# ------------------------------------------------------------------ the Grand Card Hall: ten stages, each a fortune
-func hall_stage() -> int: return clampi(int(state.get("grand_hall", 0)), 0, DB.GRAND_HALL.size())
-func hall_has(n: int) -> bool: return hall_stage() >= n
-func hall_look() -> int: return [0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4][hall_stage()]
-func hall_next() -> Dictionary: return DB.GRAND_HALL[hall_stage()] if hall_stage() < DB.GRAND_HALL.size() else {}
-func hall_why() -> String:
-	if hall_stage() >= DB.GRAND_HALL.size(): return "The Grand Card Hall is finished."
-	if int(state.hall_level) < 4: return "Needs shop level 4."
-	if not can_pay(hall_next().cost): return "Not enough gold or materials."
-	return ""
-func build_hall() -> bool:
-	if hall_why() != "" or not pay(hall_next().cost): return false
-	state["grand_hall"] = hall_stage() + 1; add_rep(40 * hall_stage()); state.stats["hall"] = hall_stage(); changed.emit(); return true
-func hall_spent() -> int:
-	var n := 0
-	for i in hall_stage(): n += int(DB.GRAND_HALL[i].cost.gold)
-	return n
+# ------------------------------------------------------------------ the Grand Card Hall (GrandHall)
 func exhibition_income() -> int:
 	## What the Exhibition Hall takes at the door in a day: a fiftieth of the worth of your ten best cards.
-	if not hall_has(2): return 0
+	if not GrandHall.has("exhibit"): return 0
 	var vals := []
 	for c in state.cards: vals.append(card_value(c))
 	vals.sort(); vals.reverse(); var sum := 0
@@ -4211,7 +4190,7 @@ func order(id: String) -> Dictionary:
 	if o.is_empty() or int(o.week) != week():
 		var st := int(ops().standing.get(id, 0))
 		if not o.is_empty() and int(o.sent) < int(o.n) and int(o.week) == week() - 1 and dist_why(id) == "": st = maxi(0, st - 1); ops().standing[id] = st
-		o = {"week": week(), "n": int(round(float(dist_def(id).base) * (1.0 + 0.6 * st) * (2.0 if hall_has(7) else 1.0))), "sent": 0, "paid": 0}; ops().orders[id] = o
+		o = {"week": week(), "n": int(round(float(dist_def(id).base) * (1.0 + 0.6 * st) * (2.0 if GrandHall.has("trade") else 1.0))), "sent": 0, "paid": 0}; ops().orders[id] = o
 	return o
 func _ship_pool(id: String) -> Array:
 	## What could go to this distributor right now: spare cards of the kind it buys (never your last copy), cheapest first; or packs, as their worth.
@@ -4237,7 +4216,7 @@ func ship(id: String) -> int:
 		else: gold += float(card_value(pool[i])) * float(d.pay); remove_card(pool[i])
 	o["sent"] = int(o.sent) + n
 	if int(o.sent) >= int(o.n): gold *= 1.1; ops().standing[id] = mini(5, int(ops().standing.get(id, 0)) + 1); add_rep(10)
-	if hall_has(7): gold *= 1.1
+	if GrandHall.has("trade"): gold *= 1.1
 	var paid := Coin.q(gold); o["paid"] = int(o.paid) + paid; earn(paid); state.stats["wholesale"] = int(state.stats.get("wholesale", 0)) + n; changed.emit(); return paid
 
 # ------------------------------------------------------------------ bringing customers in: appeal, the sign, fliers, reputation and the day's events
@@ -4268,14 +4247,15 @@ func traffic_sources() -> Array:
 	out.append(["Appeal", "add", mix * (w_s / (w_s + w_c)) if w_s + w_c > 0.0 else 0.0, "%d inside, %s" % [int(sa), Decor.level_name(ap).to_lower()]])
 	if ca > 0.0: out.append(["Storefront", "add", mix * w_c / (w_s + w_c), "%d from your windows, sidewalk and paint" % int(ca)])
 	out.append(["Reputation", "add", float(t.rank) * rep_rank(), "rank %d" % rep_rank()])
-	if hall_has(1): out.append(["Grand Card Hall", "add", 0.1, "the talk of the town"])
+	if GrandHall.has("ground"): out.append(["Grand Card Hall", "add", 0.15 if GrandHall.has("base") else 0.05, "the talk of the town"])
+	if GrandHall.has("bell"): out.append(["The Hall's bell", "add", 0.2, "heard all over town"])
 	if float(DB.SIGNS[sign_tier()].traffic) > 0.0: out.append([String(DB.SIGNS[sign_tier()].name), "add", float(DB.SIGNS[sign_tier()].traffic), "the sign over your door"])
 	if boards_up() > 0: out.append(["Fliers", "add", float(t.board) * boards_up(), "on %d of %d notice boards" % [boards_up(), DB.BOARDS.size()]])
 	var ck = hand_at("counter")
 	if ck != null and String(ck.get("trade", "")) == "showman": out.append(["Showman at the counter", "add", 0.1, String(ck.name)])
 	if rank_traffic() > 1.0: out.append(["Reputation perk", "mul", rank_traffic(), "rank %d" % rep_rank()])
 	if float(DB.PRICE_TIERS[price_tier()][2]) != 1.0: out.append(["%s prices" % String(DB.PRICE_TIERS[price_tier()][0]), "mul", 1.0 / float(DB.PRICE_TIERS[price_tier()][2]), ""])
-	if hall_has(10): out.append(["The Hall's dome", "mul", 1.5, "seen from every street"])
+	if GrandHall.has("dome"): out.append(["The Hall's dome", "mul", 1.5, "seen from every street"])
 	if event_on(): out.append(["Tournament at your Play Tables", "mul", 1.8, "today only"])
 	if launch_on(): out.append(["Set launch day", "mul", 2.0, "today only"])
 	if rival_slow(): out.append(["Lost to your rival last week", "mul", 1.0 / 1.08, "this week"])
@@ -4297,9 +4277,9 @@ func cellar_cap() -> int:
 func cellar_cards() -> Array: return state.cards.filter(func(c): return c.get("cellar", false))
 func vintage(card: Dictionary) -> float:
 	## What a card has gained from its nights in the cellar. It keeps this when it is brought back up.
-	return minf(1.0 if hall_has(3) else 0.5, 0.02 * int(card.get("laid", 0)))
+	return minf(1.0 if GrandHall.has("vault") else 0.5, 0.02 * int(card.get("laid", 0)))
 func cellar_night() -> void:
-	for c in cellar_cards(): c["laid"] = mini(50 if hall_has(3) else 25, int(c.get("laid", 0)) + 1)
+	for c in cellar_cards(): c["laid"] = mini(50 if GrandHall.has("vault") else 25, int(c.get("laid", 0)) + 1)
 func has_loft() -> bool: return state.get("loft", false)
 func buy_loft() -> bool:
 	if has_loft() or int(state.hall_level) < 4 or not pay(DB.LOFT_COST): return false

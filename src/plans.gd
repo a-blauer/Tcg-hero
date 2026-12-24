@@ -1,7 +1,7 @@
 class_name Plans
 ## 1.7.0: plans. Every boss (BossBook) carries some; beat it, pick them up, and you know how to make what they show, for good. A plan is written
 ## as a short word: a station's id; "model:paper_mill:2" (the next machine in a line); "kit:2" (the better version of every other station);
-## "gear:3" (weapons and armor of a grade); "tools:1"; "cross:2" (the way over a barrier). What you know is kept in G.state.unlocks.
+## "gear:3" (weapons and armor of a grade); "tools:1". (1.14.0: the way to the next zone is bought in town now: Travel.) What you know is kept in G.state.unlocks.
 static func known(p: String) -> bool: return (G.state.get("unlocks", []) as Array).has(p)
 static func from(p: String) -> String:
 	## Which boss carries it, or "".
@@ -17,7 +17,6 @@ static func name_of(p: String) -> String:
 		"kit": return "%s stations" % ["", "", "Sturdy", "Master's"][int(q[1])]
 		"gear": return "%s weapons and armor" % String(DB.GEAR_TIER[int(q[1])])
 		"tools": return String(DB.TOOLS[int(q[1])].name)
-		"cross": return String(G.CROSSINGS[int(q[1])].name)
 	return String(DB.BUILDINGS[p].name) if DB.BUILDINGS.has(p) else p
 static func says(p: String) -> String:
 	## What it is good for, and where it is made.
@@ -27,7 +26,6 @@ static func says(p: String) -> String:
 		"kit": return "A better version of every station that isn't used to make cards."
 		"gear": return "Make them at your Crafting Table."
 		"tools": return "Upgrades your axe and pickaxe at the Crafting Table."
-		"cross": return "Gets you across %s. Make it at the Crafting Table." % String(G.CROSSINGS[int(q[1])].barrier)
 	var i: Dictionary = StationGuide.INFO.get(p, {}); return String(i.get("short", "Unlocked for your shop")) + ". Find it in the build menu (%s)." % G.key_name("build")
 static func icon_of(p: String) -> Texture2D:
 	var q := p.split(":")
@@ -36,7 +34,6 @@ static func icon_of(p: String) -> Texture2D:
 		"kit": return DB.icon("hammer")
 		"gear": return DB.icon("w_sword_%d" % int(q[1]))
 		"tools": return DB.icon("ingot" if int(q[1]) == 0 else ["ingot", "steel", "mithril", "adamant"][int(q[1])])
-		"cross": return DB.icon(String(G.CROSSINGS[int(q[1])].item))
 	return DB.fixture_tex(p, 0, 1) if DB.BUILDINGS.has(p) else DB.icon("hammer")
 static func where(p: String) -> String:
 	## "Chief Nettlegrin in Greenmeadow", or "" for something no boss carries.
