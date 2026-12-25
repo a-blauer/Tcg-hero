@@ -2299,18 +2299,18 @@ func _plain_ui() -> void:
 	var le9 := LookEditor.new({}); le9.custom_minimum_size.x = 500; hud.root.add_child(le9); await wait(0.2); le9.size = Vector2(500, 0); await wait(0.1)
 	check(le9.find_children("*", "PanelContainer", true, false).filter(func(pc9): return pc9.theme_type_variation == "Card").size() == 1 and _button(le9, "Body") != null and _button(le9, "Clothes") != null and _button(le9, "Randomize") != null and _button(le9, "Turn") != null and le9.size.y <= 270.0, "the character creator keeps body and clothes on two pages of one card (%s)" % str(le9.size))
 	le9.queue_free(); await wait(0.05)
-	# ---- 0.19.0: no enemy is a human. The folk of the islands are goblins and hobgoblins, trolls, lizards, scarecrows and the dead
-	var folk9 := 0; var gob9 := 0; var human9 := []
+	# ---- 0.19.0: no enemy is a human. 1.18.0: and every zone has a people of its own (they were nearly all goblins): goblins in the Greenmeadow, and nowhere else
+	var folk9 := 0; var gob9 := {}; var human9 := []
 	for sid9 in DB.species:
 		var spc9: Dictionary = DB.species[sid9]
 		if not spc9.get("enemy", false) or String(spc9.plan) != "humanoid": continue
 		folk9 += 1; var nm9 := String(spc9.name)
-		if nm9.contains("oblin") or nm9 in ["Pyre Shaman", "Spore Shaman", "Mold Mother"]: gob9 += 1
-		elif not ["Troll", "Lizard", "Seer", "Ghoul", "Reaver", "King", "Picker", "Warden", "Knight"].any(func(k9): return nm9.contains(k9)): human9.append(nm9)
+		if nm9.contains("oblin"): gob9[String(spc9.biome)] = int(gob9.get(String(spc9.biome), 0)) + 1
+		elif not ["Troll", "Lizard", "Seer", "Ghoul", "Reaver", "King", "Picker", "Warden", "Knight", "Satyr", "Crow", "Finfolk", "Shark", "Toad", "Redcap", "Spore", "Mold", "Centaur", "Jackal", "Imp", "Bull", "Pyre", "Dwarf", "Walrus"].any(func(k9): return nm9.contains(k9)): human9.append(nm9)
 		for bad9 in ["poacher", "raider", "cultist", "marauder", "person", "people"]:
 			if (nm9 + " " + String(spc9.blurb)).to_lower().contains(bad9): human9.append(nm9 + " (" + bad9 + ")")
-	check(folk9 == 36 and gob9 == 26 and human9.is_empty(), "the islands' folk are goblins and hobgoblins, never people (%d folk, %d goblins, human: %s)" % [folk9, gob9, str(human9)])
-	check(String(IslePlan.HOLDS["meadow"]) == "Goblin Camp" and not str(IslePlan.HOLDS.values()).contains("Poacher") and not str(IslePlan.HOLDS.values()).contains("Raider"), "and their camps are named for them")
+	check(folk9 == 36 and gob9 == {"meadow": 3} and human9.is_empty(), "each zone's folk are its own, the goblins the Greenmeadow's, and none are people (%d folk, goblins %s, human: %s)" % [folk9, str(gob9), str(human9)])
+	check(String(IslePlan.HOLDS["meadow"]) == "Goblin Camp" and str(IslePlan.HOLDS.values()).count("oblin") == 1 and not str(IslePlan.HOLDS.values()).contains("Poacher") and not str(IslePlan.HOLDS.values()).contains("Raider"), "and their camps are named for them")
 	# ---- 0.19.1: larger people, portraits in windows, and enlarged pictures smoothed instead of blocky
 	var himg_r: Image = DB.t("actors/hero_full").get_image(); var top_r := 40; var edge_r := 0
 	for fy_r in 40:
@@ -11484,7 +11484,7 @@ func _new270() -> void:
 	check(wetk != null and WaterFx.ROW.size() >= 13 and WaterFx.RAMPS.size() == 10, "ground with water in it lays living water under itself")
 	WaterFx.quiet(true); var q1 := float(WaterFx.mat().get_shader_parameter("still")); WaterFx.quiet(false); check(q1 == 1.0 and float(WaterFx.mat().get_shader_parameter("still")) == 0.0, "Low lighting stills it")
 	var tg := Speech.tag(); w.add_child(tg); Speech.put(tg, "Really?!"); var wide := tg.size.x; Speech.put(tg, "Ha!"); check(tg.visible and tg.size.x < wide and absf(tg.position.x + tg.size.x / 2.0) <= 1.0, "a bubble is as wide as its word and stands over the speaker"); tg.queue_free()
-	check(Jobs.many("Web Lurker", 4) == "Web Lurkers" and Jobs.many("Goblin Bog Witch", 6) == "Goblin Bog Witches" and Jobs.many("Snow Yeti", 1) == "Snow Yeti", "enemies are counted in plain English")
+	check(Jobs.many("Web Lurker", 4) == "Web Lurkers" and Jobs.many("Toad Witch", 6) == "Toad Witches" and Jobs.many("Snow Yeti", 1) == "Snow Yeti", "enemies are counted in plain English")
 	for sid in DB.COUNTER_GOODS: hud.open_shop(sid); await wait(0.3); fit("counter " + sid); check(hud.window.size.y < 260.0 and _button(hud.window, "Buy 1") != null, "%s is a small window" % sid); hud.close_window(false)
 	w.enter_shop(false); await wait(0.2)
 

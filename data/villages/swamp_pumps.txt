@@ -14,7 +14,7 @@ legend Y lm_stilt_hut
 legend 5 bottle_tree
 legend 6 eel_trap
 legend 8 cauldron
-legend I totem_hex
+legend I totem_swamp
 legend 9 pump_rig
 legend ^ rock_mud
 legend v mushrooms
@@ -35,7 +35,7 @@ legend ι war_drum
 legend κ skull_heap
 legend λ cage_beast
 legend μ dummy
-legend ν totem_hex
+legend ν totem_swamp
 legend ο bone_pile
 legend π crate_stack
 legend Ω bonfire

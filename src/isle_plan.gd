@@ -17,8 +17,8 @@ class_name IslePlan
 ##   ["hold", x, y, 1]                      the camp of the zone's folk, built round the mouth of their dungeon (one to an island; a "hold" without the 1 is an outpost from before 0.32.0, and is no longer built)
 ##   ["vein", x, y, r, n]                   a lode of rare material: which one depends on how dangerous the island is
 
-const HOLDS := {"meadow": "Goblin Camp", "forest": "Goblin Warren", "desert": "Dune Goblin Camp", "tundra": "Troll Camp", "swamp": "Mire Huts", "volcanic": "Ash Goblin Shrine",
-	"crystal": "Shard Goblin Camp", "coast": "Pirate Cove", "autumn": "Strawmen's Field", "fungal": "Spore Camp", "steppe": "Hobgoblin Yurts", "barrens": "Pickers' Camp"}
+const HOLDS := {"meadow": "Goblin Camp", "forest": "Satyr Grove", "desert": "Jackal Camp", "tundra": "Troll Camp", "swamp": "Mire Huts", "volcanic": "Imp Shrine",
+	"crystal": "Dwarf Diggings", "coast": "Pirate Cove", "autumn": "Strawmen's Field", "fungal": "Spore Camp", "steppe": "Centaur Yurts", "barrens": "Pickers' Camp"}
 ## The camp at the mouth of each zone's dungeon: the ground it is trodden to, and what stands in it. Places are in tiles from the fire in the middle; the mouth is at the
 ## back (0, -8), the gate in the palisade to the front (0, 9), and the way between them is kept clear. No two zones' camps are furnished alike.
 const CAMPS := {

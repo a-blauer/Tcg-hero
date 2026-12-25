@@ -4,6 +4,7 @@
 #   python3 art171_folk.py view [names]       only a preview: /tmp/folk.png
 import math, sys
 from art170_kit2 import *
+import art280_bodies as B8      # 1.18.0: the bodies of the other peoples
 W = 80; G = 62      # drawn on a floor 62 down in a 64 px square, set in the middle of a frame 80 wide so that a long reach is never cut off
 OX, OY = 8, 16
 def sk(n): return ['%s:%d' % (n, i) for i in (0, 1, 2, 3, 4)]
@@ -40,10 +41,16 @@ def staff(f, h, a, o):
     elif k == 'cage': f.limb(u(11, 0), u(13, 5), 1, 1, o.get('ws', 'wood_dark')); q = u(13, 5); f.ball((q[0], q[1] + 4), 3, 3.4, c, bias=.1); f.line((q[0] - 3, q[1] + 1), (q[0] + 3, q[1] + 1), 'iron:3', False); f.line((q[0], q[1] + 1), (q[0], q[1] + 7), 'iron:2')
 def scythe(f, h, a, o): u = _u(h, a); n = 1.0 if o.get('big') else .72; f.limb(u(-13 * n, 0), u(15 * n, 0), 1.2, 1.2, 'wood'); f.plate([u(13.4 * n, -1.6), u(17 * n, 2), u(16 * n, 10 * n), u(8 * n, 18 * n), u(11.6 * n, 9.4 * n), u(12 * n, 1.6)], o.get('wm', 'steel'), n=(-.2, -.35), curve=.4); f.line(u(12.4 * n, 3), u(11.8 * n, 9.4 * n), 'steel:5'); f.line(u(11.8 * n, 9.4 * n), u(8.6 * n, 16.6 * n), 'steel:5')      # the blade runs forward from the top of the shaft and hooks down; its inner side cuts
 def shovel(f, h, a, o): u = _u(h, a); f.limb(u(-10, 0), u(12, 0), 1.2, 1.2, 'wood'); f.plate([u(11, -3.4), u(17, -4), u(22, 0), u(17, 4), u(11, 3.4)], 'iron', n=(-.2, -.35), curve=.5)
+DRAW = [0]     # how far a bow is drawn, 0 to 1
+def bow(f, h, a, o):
+    u = _u(h, a); d = DRAW[0]; b = 2.2 * d; c = o.get('wm', 'wood_light'); T = [(-3.4 - b, 11 - d), (.6 - b * .4, 6.6), (1.8, 0), (.6 - b * .4, -6.6), (-3.4 - b, -11 + d)]; s = (-3.4 - b - 7.4 * d, 0)
+    for i, (r0, r1) in enumerate(((.8, 1.2), (1.2, 1.5), (1.5, 1.2), (1.2, .8))): f.limb(u(*T[i]), u(*T[i + 1]), r0, r1, c)
+    f.line(u(*T[0]), u(*s), 'cloth_white:3', False); f.line(u(*s), u(*T[4]), 'cloth_white:3', False); f.limb(u(1.8, -1.6), u(1.8, 1.6), 1.7, 1.7, 'cloth_red')
+    if d: f.line(u(s[0], 0), u(10 - 6 * d, 0), 'wood:4', False); f.plate([u(9 - 6 * d, -1.8), u(13.4 - 6 * d, 0), u(9 - 6 * d, 1.8)], 'steel', n=(-.2, -.3)); f.line(u(s[0], -1.2), u(s[0] + 2, -1.2), 'cloth_red:3', False); f.line(u(s[0], 1.2), u(s[0] + 2, 1.2), 'cloth_red:3', False)
 def claws(f, h, a, o): [f.line(pol(h, a + d, 2), pol(h, a + d, 6), 'petal_white:3', False) for d in (-32, 0, 32)]
-HELD = dict(club=club, bone=bone, axe=axe, hammer=hammer, pick=pick, sword=sword, dagger=dagger, spear=spear, staff=staff, scythe=scythe, shovel=shovel, claws=claws, cleaver=cleaver)
+HELD = dict(bow=bow, club=club, bone=bone, axe=axe, hammer=hammer, pick=pick, sword=sword, dagger=dagger, spear=spear, staff=staff, scythe=scythe, shovel=shovel, claws=claws, cleaver=cleaver)
 TWO = dict(spear=8, scythe=-6, shovel=7, pick=-4, hammer=-4, axe=-4, staff=-6)      # held in both hands: how far along the shaft from the near hand the other one is
-WAY = dict(cleaver='sweep', club='chop', bone='chop', axe='chop', hammer='chop', pick='chop', sword='sweep', scythe='chop', shovel='chop', dagger='stab', claws='stab', spear='thrust', staff='cast')
+WAY = dict(bow='shoot', cleaver='sweep', club='chop', bone='chop', axe='chop', hammer='chop', pick='chop', sword='sweep', scythe='chop', shovel='chop', dagger='stab', claws='stab', spear='thrust', staff='cast')
 
 # ------------------------------------------------------------------ what is worn on the head. s: seen from the side (0), the front (1) or behind (2)
 def hood(f, h, q, p, o, s):
@@ -158,6 +165,7 @@ def headf(f, hd, q, o, back, st):
 
 # ------------------------------------------------------------------ the body
 def person(p, o):
+    if o.get('kind'): return B8.biped(p, o, B8.KINDS[o['kind']])
     f = Fig(W, OX + o.get('ox', 0), OY); k = o['k']; t = o.get('thin', 1.0); bob = p.get('bob', 0); lean = p.get('lean', 0); skin = o['skin']; r = lambda v: v * (1 + (k - 1) * .75); w = lambda v: r(v) * t; fl = p.get('flow', 0)
     hip = (29, 52 + bob * .5 - (k - 1) * 9 - o.get('leg', 0)); chest = (31 + lean * .45, hip[1] - 9.5 * k + bob * .5); hd = (35.5 + lean, chest[1] - 7.2 * k + bob * .4 + p.get('nod', 0)); sh = (chest[0] + .5, chest[1] - .5); ll = 5.6 * k + o.get('leg', 0) * .55
     def leg(ft, col, boot, back):
@@ -195,8 +203,10 @@ def person(p, o):
 # way of fighting, drawn back and landed: [where the hand is from the middle of the chest, which way the weapon points, how much of it is seen].
 BLOW = {'chop': dict(up=((10, -7.5, -76, .95), (9.5, -8, -74, .95)), hit=((2.4, 7.6, 74, .62), (7, -5.5, -98, .95))), 'sweep': dict(up=((12, -1, -28, 1.), (12, -1, -28, 1.)), hit=((-3, 6.4, 155, .95), (-3, -1, -146, 1.05))),
         'stab': dict(up=((10.5, 4.4, 62, .6), (10, 4, 62, .6)), hit=((3, 8, 96, .8), (7, -4.6, -96, 1.1))), 'thrust': dict(up=((9.6, -.6, -66, .85), (9.6, -.6, -66, .85)), hit=((4, 6.4, 97, .5), (7.4, -4, -95, .85))),
+        'shoot': dict(up=((5.4, 2.6, 90, .6), (5.4, -3.4, -90, .6)), hit=((5.4, 3.4, 90, .6), (5.4, -4, -90, .6))),
         'cast': dict(up=((9.6, -5.6, -86, 1.), (9.6, -5.6, -86, 1.)), hit=((6, 5, -124, .85), (6, .6, -112, .8)))}
 def front(o, back=False, step=0, bob=0, act=None):
+    if o.get('kind'): return B8.frontal(o, back, step, bob, act, B8.KINDS[o['kind']])
     if act: step = (1 if back else -1) * (1 if act == 'hit' else -1); bob = -.6 if act == 'up' else 2.2
     f = Fig(W, OX, OY); k = o['k']; t = o.get('thin', 1.0); cx = 32; hip = 52 - (k - 1) * 9 + bob - o.get('leg', 0); ch = hip - 9 * k; hy = ch - 6.4 * k + (1 if not back else 0); q = 1 + (k - 1) * .75; skin = o['skin']; w = q * t
     sd = 1 if back else -1
@@ -251,51 +261,60 @@ def poses(way):
     elif way == 'thrust':
         for q in P: q.setdefault('wpn', -26); q['arm'] = (4.6 + q.get('arm', (7, 7))[0] * .25, 6)
         A = dict(lean=-2, bob=1, arm=(-5, 3), wpn=-4, far=(8, 3), legs=((-6, 0), (4, 0)), ear=-1, jaw=1, flow=-2); B = dict(A, lean=-3.4, bob=2, arm=(-8, 2.6), wpn=-2, far=(9, 2), jaw=2); C = dict(lean=5, bob=2, arm=(9, 2.4), wpn=0, far=(3, 4), legs=((-10, 0), (7, 0)), ear=4, jaw=2.4, tail=4, flow=6); D = dict(lean=4, bob=1.6, arm=(8, 4), wpn=4, far=(4, 6), legs=((-7, 0), (6, 0)), ear=2, tail=2, flow=3)
+    elif way == 'shoot':
+        for q in P: q.setdefault('wpn', 24); q['arm'] = (q.get('arm', (7, 7))[0] + 1.4, 7)
+        A = dict(lean=-1, bob=.4, arm=(11, -1), wpn=-6, far=(8, 0), legs=((-5, 0), (4, 0)), ear=-1, draw=.4, flow=1); B = dict(A, lean=-2.4, bob=1, arm=(12.4, -2), wpn=-4, far=(3, -1.4), draw=1, jaw=1, tail=-1, flow=-1); C = dict(lean=1, bob=.6, arm=(12.4, -2), wpn=-2, far=(-6, -1), legs=((-6, 0), (5, 0)), ear=3, jaw=2, tail=3, flow=4); D = dict(lean=1, bob=.6, arm=(11, 2), wpn=8, far=(-2, 5), legs=((-5, 0), (4, 0)), ear=1, tail=1, flow=2); H['wpn'] = 30
     else:
         for q in P: q.setdefault('wpn', -84); q['arm'] = (8.6, 5.6)
         A = dict(lean=-1.4, bob=0, arm=(7, -3), wpn=-88, far=(9, -3), legs=((-4, 0), (3, 0)), ear=-1, jaw=1, glow=1, flow=2, tail=-1); B = dict(A, lean=-2.6, bob=-.6, arm=(5, -7), wpn=-98, far=(8, -7), jaw=2, flow=3); C = dict(lean=4, bob=1.4, arm=(11.4, 0), wpn=-38, far=(10, 3), legs=((-6, 0), (5, 0)), ear=3, jaw=2.6, glow=1, tail=3, flow=5); D = dict(lean=2.4, bob=1, arm=(10, 3), wpn=-58, far=(7, 6), legs=((-5, 0), (4, 0)), ear=1, tail=1, flow=2); H['wpn'] = -50
     return P + [A, C, H, B, D]
+B8.use(globals())
 def frames(o): return [person(p, o) for p in poses(WAY[o['weapon']])] + [front(o, False, 1), front(o, False, -1, 1), front(o, True, 1), front(o, True, -1, 1)]
 
 GOB, HOB = 'skin_goblin', 'skin_hobgoblin'
 def P_(skin, **k): o = dict(skin=sk(skin) if isinstance(skin, str) else skin, k=1.0, hat='none', weapon='club', tunic='leather', pants='cloth_brown', boot='leather', sleeve='cloth_brown'); o.update(k); return o
 BLUE = ['water:1', 'water:3', 'water:5', 'water:6', 'water:7']; SEA = ['water_teal:0', 'water_teal:2', 'water_teal:4', 'water_teal:5', 'water_teal:6']; VIO = ['crystal_violet:0', 'cloth_purple:2', 'cloth_purple:3', 'crystal_violet:3', 'crystal_violet:4']; PALE = ['slate:1', 'slate:3', 'slate:4', 'slate:5', 'ice:4']; LIZ = ['cloth_green:0', 'leaf:2', 'leaf:3', 'leaf:4', 'leaf:5']; TEAL = ['leaf_teal:0', 'leaf_teal:1', 'leaf_teal:2', 'leaf_teal:3', 'leaf_teal:4']; ASH = ['basalt:0', 'basalt:2', 'basalt:3', 'basalt:4', 'basalt:5']; MOLD = ['grass_swamp:1', 'grass_swamp:3', 'grass_swamp:5', 'grass_swamp:6', 'grass_swamp:7']; BONE = ['bark_pale:0', 'marble:0', 'marble:1', 'marble:2', 'marble:4']; SACK = ['wood_light:0', 'wood_light:1', 'wood_light:2', 'wood_light:3', 'wood_light:4']
+FURB = 'bark'; FURG = ['stone_warm:0', 'stone_warm:1', 'stone_warm:2', 'stone_warm:3', 'stone_warm:5']; FURW = ['stone:1', 'stone:3', 'cloth_white:1', 'cloth_white:2', 'cloth_white:4']; JACK = ['bark:0', 'desert:1', 'desert:3', 'desert:4', 'desert:6']; JACKD = ['ink:1', 'coal:1', 'coal:2', 'coal:3', 'coal:4']; WAL = ['bark_dark:0', 'stone_warm:1', 'stone_warm:2', 'stone_warm:3', 'stone_warm:4']
+IMP = ['cloth_red:0', 'rust:1', 'rust:2', 'rust:3', 'rust:4']; ASHI = ['basalt:0', 'basalt:1', 'basalt:2', 'basalt:4', 'basalt:5']; ASHD = ['coal:0', 'cloth_red:0', 'cloth_red:0', 'cloth_red:1', 'cloth_red:2']; FINO = ['rust:0', 'rust:2', 'copper:3', 'leaf_autumn:4', 'leaf_autumn:5']; BAY = ['bark_dark:0', 'bark:1', 'rust:1', 'rust:2', 'rust:3']
+MYC = ['bark_pale:1', 'wheat:2', 'fur_cream:2', 'fur_cream:3', 'fur_cream:4']; MYCV = ['cloth_purple:1', 'petal_violet:2', 'petal_violet:3', 'cloth_white:3', 'cloth_white:4']; MYCG = ['grass_swamp:2', 'moss_fungal:4', 'moss_fungal:6', 'moss_fungal:7', 'cloth_white:4']
 FOLK = {
     'foe_poacher': P_(GOB, weapon='club', hat='hood', hc='leaf_dark', tunic='cloth_yellow', sleeve='cloth_yellow', pants='bark_dark', boot='bark_dark', belt='leather'),
     'foe_poacher_captain': P_(HOB, k=1.24, weapon='cleaver', hat='helm', hc='steel', plume='cloth_red', tunic='leather', chest='steel', pants='cloth_gray', sleeve='leather', boot='iron', cape='cloth_red', pauldron='steel'),
-    # Thornwood
-    'foe_goblin': P_(GOB, weapon='dagger', hat='hood', hc='grass_forest', tunic='bark', sleeve='grass_forest', cape='grass_forest', ear=.9), 'foe_goblin_spear': P_(GOB, weapon='spear', hat='bandana', hc='cloth_red', tunic='leather', pants='bark_dark', sleeve='skin_goblin', off='shield', sash='cloth_red'),
-    'foe_goblin_shaman': P_(GOB, weapon='staff', head_w='skull', orb='magic_violet', hat='feathers', hc='cloth_purple', hc2='cloth_teal', robe=1, tunic='cloth_purple', sleeve='cloth_purple', trim='brass:3', ruff='fur_fox', k=1.08),
-    # Sunscar Dunes
-    'foe_raider': P_(HOB, weapon='sword', curve_w=5, hat='turban', hc='cloth_white', tunic='cloth_white', sleeve='cloth_white', pants='cloth_orange', sash='cloth_red', mask='cloth_red', thin=.92, plume='cloth_red'), 'foe_hexer': P_(HOB, weapon='staff', head_w='orb', orb='magic_violet', ws='gold', hat='hood', hc='cloth_purple', hrim='gold:3', robe=1, tunic='cloth_purple', sleeve='cloth_purple', eye='magic_violet'),
-    'foe_warlord': P_(HOB, k=1.24, weapon='axe', hat='helm', hc='brass', horns=1, tunic='leather', chest='brass', pants='cloth_red', sleeve='skin_hobgoblin', pauldron='brass', cape='cloth_red', belt='cloth_red'),
-    # Frostpeak
-    'foe_troll': P_(BLUE, face='troll', k=1.26, weapon='club', hat='none', hair='cloth_white', tunic='fur_fox', skirt='fur_cream', pants='water', sleeve='water', boot='fur_cream', ear=.55, ruff='fur_cream', nose=1.2), 'foe_rimestalker': P_(PALE, weapon='spear', wm='ice', ws='bark_pale', hat='hood', hc='fur_cream', tunic='cloth_blue', sleeve='cloth_blue', pants='cloth_navy', boot='fur_cream', ruff='fur_cream', eye='magic_blue', thin=.9, ear=.8),
-    'foe_troll_chief': P_(BLUE, face='troll', k=1.34, weapon='hammer', wm='ice', wg='foam:2', hat='helm', hc='steel', horns=1, hair='cloth_white', beard='cloth_white', tunic='leather', chest='steel', pants='cloth_navy', sleeve='water', boot='fur_cream', ear=.5, ruff='fur_cream', cape='cloth_blue', nose=1.2),
-    # the swamp
-    'foe_lizard': P_(LIZ, face='lizard', belly='wheat', weapon='spear', hat='none', crest='cloth_orange', tunic='reed', skirt='leather', pants=LIZ, sleeve=LIZ, boot=LIZ, tailc=LIZ, off='shield', shc='reed'), 'foe_bogwitch': P_(MOLD, weapon='staff', head_w='cage', orb='magic_green', hat='pointy', hc='cloth_black', hrim='magic_green:2', robe=1, tunic='grass_forest', sleeve='grass_forest', hair='hair_gray', nose=1.5, eye='magic_green', trim='magic_green:1'),
-    'foe_mire_seer': P_(TEAL, face='lizard', belly='sand', weapon='staff', head_w='crystal', orb='magic_teal', hat='none', crest='petal_violet', robe=1, tunic='cloth_purple', sleeve='cloth_purple', tailc=TEAL, ruff='reed', k=1.14, boot=TEAL),
-    # the volcano
-    'foe_cultist': P_(ASH, weapon='dagger', wm='fire', hat='hood', hc='cloth_black', hrim='fire:2', robe=1, tunic='cloth_black', sleeve='cloth_black', trim='fire:2', eye='fire', pupil='fire:5', sash='cloth_red'), 'foe_cinder': P_(HOB, k=1.1, weapon='hammer', hat='topknot', hc='coal', mask='iron', tunic='leather', chest='iron', pants='coal', sleeve='skin_hobgoblin', boot='iron', beard='fire'),
-    'foe_pyre_priest': P_(ASH, k=1.12, weapon='staff', head_w='fire', ws='iron', orb='fire', hat='flames', robe=1, tunic='cloth_red', sleeve='cloth_red', cape='cloth_red', eye='fire', pupil='fire:5', chest='brass'),
-    # Prism Hollow
-    'foe_ghoul': P_(VIO, weapon='claws', hat='none', shards='crystal_blue', tunic=VIO, skirt='cloth_gray', pants=VIO, sleeve=VIO, boot=VIO, eye='magic_teal', pupil='magic_teal:4', thin=.86, ear=1.15, ribs=1), 'foe_cutter': P_(VIO, weapon='pick', hat='lamp', hc='iron', tunic='leather', pants='cloth_navy', sleeve='cloth_gray', sash='leather', beard='hair_gray', eye='magic_teal'),
-    'foe_baron': P_(VIO, k=1.18, weapon='sword', wm='crystal_blue', wl='crystal_blue:4', curve_w=0, hat='crown', hc='crystal_blue', gem='crystal_pink', tunic='cloth_navy', chest='silver', pants='cloth_navy', sleeve='cloth_navy', cape='cloth_purple', pauldron='crystal_blue', ruff='cloth_white', eye='magic_teal'),
-    # the coast
-    'foe_deckhand': P_(SEA, weapon='sword', curve_w=3, hat='bandana', hc='cloth_red', tunic='cloth_white', sleeve='cloth_white', pants='cloth_navy', belt='cloth_red', eye='petal_yellow'), 'foe_harpooner': P_(SEA, weapon='spear', barb=1, hat='straw', hrim='cloth_blue:2', tunic='cloth_red', sleeve=SEA, pants='cloth_brown', sash='wheat', k=1.04),
-    'foe_reef_captain': P_(SEA, k=1.2, weapon='sword', curve_w=3.4, wm='gold', wl='gold:5', hat='tricorn', hc='cloth_black', tunic='cloth_red', chest='cloth_white', pants='cloth_navy', sleeve='cloth_red', cape='cloth_red', pauldron='gold', beard='leaf_teal', belt='gold'),
-    # Emberleaf Vale
-    'foe_scarecrow': P_(SACK, face='sack', weapon='scythe', hat='straw', tunic='cloth_brown', sleeve='cloth_red', pants='cloth_blue', boot='straw', thin=.84, sash='cloth_orange', leg=2), 'foe_crowcaller': P_(ASH, weapon='staff', head_w='cage', orb='magic_gold', hat='feathers', hc='cloth_black', hc2='slate', robe=1, tunic='cloth_black', sleeve='cloth_black', cape='slate', ruff='slate', trim='leaf_autumn:3', eye='magic_gold', nose=1.7),
-    'foe_harvest_king': P_(SACK, face='sack', k=1.22, weapon='scythe', big=1, hat='crown', hc='wheat', gem='leaf_autumn', tunic='cloth_brown', chest='leaf_autumn', sleeve='cloth_brown', pants='cloth_brown', boot='straw', cape='leaf_autumn', ruff='straw', thin=.9, leg=2),
-    # Sporewood
-    'foe_rotter': P_(MOLD, weapon='club', hat='cap', hc='petal_red', tunic='cloth_purple', pants='bark_dark', sleeve=MOLD, ear=.8), 'foe_sporepriest': P_(VIO, weapon='staff', head_w='orb', orb='magic_pink', ws='cloth_white', hat='cap', hc='crystal_violet', robe=1, tunic='cloth_purple', sleeve='cloth_purple', trim='magic_pink:3', ear=.8, eye='magic_pink'),
-    'foe_mold_mother': P_(BONE, k=1.16, weapon='staff', head_w='orb', orb='magic_green', ws='bark_pale', hat='cap', hc='gold', robe=1, tunic='cloth_black', sleeve='cloth_black', trim='magic_green:2', ruff='moss_fungal', ear=.8, eye='magic_green', hair='hair_gray'),
-    # Stormcrag Steppe
-    'foe_marauder': P_(HOB, k=1.12, weapon='axe', hat='topknot', hc='hair_black', tunic='leather', sleeve='skin_hobgoblin', pants='cloth_brown', boot='fur_fox', pauldron='iron', ruff='fur_fox', sash='leather'), 'foe_howler': P_(HOB, k=1.04, weapon='spear', hat='pelt', hc='slate', tunic='cloth_blue', sleeve='slate', pants='cloth_brown', cape='slate', eye='magic_gold'),
-    'foe_khan': P_(HOB, k=1.26, weapon='sword', curve_w=4, hat='helm', hc='gold', plume='cloth_red', tunic='leather', chest='gold', pants='cloth_red', sleeve='cloth_red', cape='cloth_orange', pauldron='gold', beard='hair_black', ruff='fur_fox', off='shield', shc='brass'),
-    # the Bone Barrens
-    'foe_bonepicker': P_(BONE, face='skull', weapon='bone', hat='none', tunic=BONE, skirt='leather', pants=BONE, sleeve=BONE, boot=BONE, thin=.72, ribs=1, eye='magic_red'), 'foe_gravewarden': P_(MOLD, weapon='shovel', hat='hood', hc='cloth_black', tunic='cloth_black', sleeve='cloth_black', pants='cloth_gray', cape='cloth_black', eye='magic_green', pupil='magic_green:4', k=1.1, belt='brass'),
-    'foe_ossuary': P_(BONE, face='skull', k=1.24, weapon='sword', wm='marble', wl='marble:4', curve_w=2.4, hat='helm', hc='marble', hrim='cloth_red:2', horns=1, tunic='cloth_black', chest='marble', ribs=1, pants='cloth_black', sleeve='cloth_black', cape='cloth_red', pauldron='marble', eye='magic_red', thin=.92)}
+    # Thornwood: the satyrs
+    'foe_goblin': P_('skin_4', kind='satyr', fur=FURB, faceC='skin_3', horn='bark_pale', weapon='dagger', k=.98, tunic='grass_forest', sleeve='grass_forest', cape='leaf_dark', belt='leather', eye='petal_yellow', hoof='coal'),
+    'foe_goblin_spear': P_('skin_4', kind='satyr', fur=FURG, faceC='skin_4', horn='marble', weapon='spear', hat='none', tunic='leather', sleeve='skin_4', off='shield', shc='bark', sash='cloth_red', eye='magic_gold', hoof='coal'),
+    'foe_goblin_shaman': P_('skin_3', kind='satyr', fur=FURW, faceC='skin_3', horn='bark', weapon='staff', head_w='skull', orb='magic_violet', robe=1, tunic='cloth_purple', sleeve='cloth_purple', trim='brass:3', ruff='leaf_dark', beard='cloth_white', k=1.08, eye='magic_violet', hoof='coal'),
+    # Sunscar Dunes: the jackal folk
+    'foe_raider': P_(JACK, kind='jackal', weapon='sword', curve_w=5, tunic='cloth_white', sleeve='cloth_white', skirt='cloth_white', sash='cloth_red', mask='cloth_red', muz='sand', eye='magic_gold', ring=1, col2='cloth_red'),
+    'foe_hexer': P_(JACKD, kind='jackal', weapon='staff', head_w='orb', orb='magic_violet', ws='gold', robe=1, tunic='cloth_purple', sleeve='cloth_purple', nemes='cloth_navy', eye='magic_violet', kohl='gold', col2='cloth_blue', inner='cloth_purple'),
+    'foe_warlord': P_(JACKD, kind='jackal', k=1.24, weapon='axe', wm='gold', tunic='leather', chest='gold', skirt='cloth_red', sash='gold', sleeve=JACKD, pauldron='gold', cape='cloth_red', nemes='cloth_red', eye='magic_red', kohl='gold', ring=1, col2='cloth_teal', inner='skin_2'),
+    # Frostpeak: trolls, and the walrus folk of the ice edge
+    'foe_troll': P_(BLUE, kind='troll', sleeve=BLUE, pants=BLUE, boot=BLUE, k=1.14, weapon='club', hair='cloth_white', belly=['water:3', 'water:5', 'water:6', 'water:7', 'ice:3'], skirt='fur_fox', noseC='water', ice=1), 'foe_rimestalker': P_(WAL, kind='walrus', weapon='spear', wm='ice', ws='bark_pale', barb=1, tunic='cloth_blue', sleeve='cloth_blue', pants='cloth_navy', boot=WAL, hc='cloth_blue', mitt='leather', eye='magic_blue', k=.98),
+    'foe_troll_chief': P_(BLUE, kind='troll', sleeve=BLUE, pants=BLUE, boot=BLUE, k=1.26, weapon='hammer', wm='ice', wg='foam:2', hat='helm', hc='steel', horns=1, hair='cloth_white', beard='cloth_white', belly=['water:3', 'water:5', 'water:6', 'water:7', 'ice:3'], chest='steel', skirt='cloth_navy', noseC='water', pauldron='steel', ice=1),
+    # the swamp: lizard folk, and the toads who do their magic
+    'foe_lizard': P_(LIZ, kind='lizard', belly='wheat', weapon='spear', crest='cloth_orange', skirt='leather', boot=LIZ, off='shield', shc='reed', chest='reed'), 'foe_bogwitch': P_(MOLD, kind='toad', weapon='staff', head_w='cage', orb='magic_green', hat='pointy', hc='cloth_black', hrim='magic_green:2', tunic='grass_forest', sleeve='grass_forest', hair='hair_gray', belly='sand', eye='magic_gold', boot=MOLD),
+    'foe_mire_seer': P_(TEAL, kind='lizard', belly='sand', weapon='staff', head_w='crystal', orb='magic_teal', crest='petal_violet', robe=1, tunic='cloth_purple', sleeve='cloth_purple', ruff='reed', k=1.14, boot=TEAL, eye='magic_teal'),
+    # the volcano: imps, and the bull folk at the forges
+    'foe_cultist': P_(IMP, kind='imp', weapon='dagger', wm='fire', wing=ASHD, hat='hood', hc='cloth_black', hrim='fire:2', tunic='cloth_black', sleeve=IMP, pants=IMP, boot=IMP, eye='fire', sash='fire', horn='marble', k=.98), 'foe_cinder': P_('basalt', kind='bull', k=1.08, weapon='hammer', muz='stone_warm', horn='marble', apron='leather', sleeve='basalt', pants='basalt', hair='coal', eye='fire', crack=1, hoof='coal', belt='iron'),
+    'foe_pyre_priest': P_(ASHI, kind='imp', k=1.14, weapon='staff', head_w='fire', ws='iron', orb='fire', hat='flames', wing='cloth_red', robe=1, tunic='cloth_red', sleeve='cloth_red', eye='fire', chest='brass', horn='marble', beard='fire', boot=ASHI),
+    # Prism Hollow: dwarves, and what the crystals leave of them
+    'foe_ghoul': P_(VIO, kind='shard', weapon='claws', shards='crystal_blue', shards2='crystal_pink', skirt='cloth_gray', boot=VIO, pants=VIO, sleeve=VIO, eye='magic_teal', beard='hair_gray'), 'foe_cutter': P_('skin_2', kind='dwarf', weapon='pick', hat='lamp', hc='iron', tunic='leather', pants='cloth_navy', sleeve='cloth_gray', beard='hair_ginger', noseC='skin_1', eye='magic_teal', boot='iron'),
+    'foe_baron': P_('skin_2', kind='dwarf', k=1.2, weapon='sword', wm='crystal_blue', wl='crystal_blue:4', curve_w=0, hat='crown', hc='crystal_blue', gem='crystal_pink', tunic='cloth_navy', chest='silver', pants='cloth_navy', sleeve='cloth_navy', cape='cloth_purple', pauldron='crystal_blue', beard='cloth_white', braid=1, noseC='skin_1', eye='magic_teal', boot='silver'),
+    # the coast: finfolk, and a shark for a captain
+    'foe_deckhand': P_(SEA, kind='fin', finc='petal_red', belly='cloth_white', weapon='sword', curve_w=3, hat='bandana', hc='cloth_red', tunic='cloth_white', sleeve='cloth_white', pants='cloth_navy', belt='cloth_red'), 'foe_harpooner': P_(FINO, kind='fin', finc='leaf_teal', belly='sand', weapon='spear', barb=1, tunic='cloth_brown', sleeve=FINO, pants='cloth_brown', sash='wheat', k=1.04, boot=FINO),
+    'foe_reef_captain': P_('slate', kind='fin', shark=1, finc='slate', belly='cloth_white', k=1.2, weapon='sword', curve_w=3.4, wm='gold', wl='gold:5', hat='tricorn', hc='cloth_black', tunic='cloth_red', chest='cloth_white', pants='cloth_navy', sleeve='cloth_red', cape='cloth_red', pauldron='gold', belt='gold', boot='slate', eye='petal_yellow'),
+    # Emberleaf Vale: the straw men, and the crow folk
+    'foe_scarecrow': P_(SACK, kind='straw', face='sack', weapon='scythe', hat='straw', tunic='cloth_red', sleeve='cloth_red', pants='cloth_blue', boot='straw', patch='cloth_yellow'), 'foe_crowcaller': P_('coal', kind='crow', fur='coal', weapon='staff', head_w='cage', orb='magic_gold', beak='brass', robe=1, tunic='cloth_purple', sleeve='cloth_purple', ruff='slate', trim='leaf_autumn:3', eye='magic_gold', boot='brass'),
+    'foe_harvest_king': P_(SACK, kind='straw', face='pumpkin', k=1.2, weapon='scythe', big=1, hat='crown', hc='wheat', gem='berry', tunic='cloth_brown', sleeve='cloth_brown', pants='cloth_brown', boot='straw', cape='leaf_autumn', ruff='wheat', patch='leaf_gold'),
+    # Sporewood: the mushroom folk
+    'foe_rotter': P_(MYC, kind='myc', weapon='club', hc='petal_red', tunic='bark', skirt='bark', sleeve=MYC, pants=MYC, boot='bark_dark', eye='magic_gold'), 'foe_sporepriest': P_(MYCV, kind='myc', caps='tall', weapon='staff', head_w='orb', orb='magic_pink', ws='cloth_white', hc='crystal_violet', robe=1, tunic='cloth_purple', sleeve='cloth_purple', trim='magic_pink:3', eye='magic_pink', spots='magic_pink'),
+    'foe_mold_mother': P_(MYCG, kind='myc', caps='wide', k=1.16, weapon='staff', head_w='orb', orb='magic_green', ws='bark_pale', hc=['moss_fungal:1', 'moss_fungal:2', 'moss_fungal:4', 'moss_fungal:5', 'moss_fungal:7'], robe=1, tunic='cloth_teal', sleeve='cloth_teal', trim='magic_green:2', eye='magic_green', spots='magic_green', veil='magic_green'),
+    # Stormcrag Steppe: the centaurs
+    'foe_marauder': P_('skin_4', kind='centaur', coat=BAY, mane='hair_black', k=.98, weapon='axe', tunic='leather', sleeve='skin_4', pauldron='iron', skirt='fur_fox', paint='cloth_red', sock='cloth_white', rug='cloth_red'), 'foe_howler': P_('skin_3', kind='centaur', coat='slate', mane='cloth_white', k=.94, weapon='bow', quiver='leather', hat='feathers', hc='cloth_blue', tunic='cloth_blue', sleeve='skin_3', skirt='cloth_blue', spotsc='cloth_white', eye='magic_gold', sash='leather', paint='cloth_blue'),
+    'foe_khan': P_('skin_4', kind='centaur', coat='coal', mane='hair_black', k=1.12, weapon='sword', curve_w=4, hat='helm', hc='gold', plume='cloth_red', tunic='cloth_red', chest='gold', sleeve='cloth_red', pauldron='gold', beard='hair_black', ruff='fur_fox', off='shield', shc='brass', rug='cloth_red', skirt='cloth_red', sock='cloth_white'),
+    # the Bone Barrens: the bones themselves
+    'foe_bonepicker': P_(BONE, kind='bones', weapon='bone', skirt='leather', pants=BONE, sleeve=BONE, boot=BONE, eye='magic_red', hat='bandana', hc='cloth_brown'), 'foe_gravewarden': P_(BONE, kind='bones', weapon='shovel', hat='hood', hc='cloth_black', robe=1, tunic='cloth_black', sleeve='cloth_black', boot=BONE, eye='magic_green', k=1.1, belt='brass', glim='magic_green', trim='cloth_gray:2'),
+    'foe_ossuary': P_(BONE, kind='bones', k=1.22, weapon='sword', wm='marble', wl='marble:4', curve_w=2.4, hat='helm', hc='iron', hrim='cloth_red:2', horns=1, chest='iron', skirt='cloth_red', pants=BONE, sleeve=BONE, boot=BONE, cape='cloth_red', pauldron='iron', eye='magic_red', off='shield', shc='iron')}
 if __name__ == '__main__':
     a = sys.argv[1:]; v = 'view' in a; a = [q for q in a if q not in ('view', 'edges')] or list(FOLK)
     if 'edges' in sys.argv:

@@ -9,7 +9,7 @@ const HALF := Vector2i(17, 10)       # and how far it goes each way
 const WIDE := 184.0                  # the panel's width on the 640 by 360 screen
 ## The dummies, in pixels from the middle: one by itself, a ring of five, four in a row for what goes through people, and one far off.
 const DUMMIES := [[62, -6], [-150, -78], [-124, -98], [-122, -60], [-96, -84], [-168, -104], [-40, 104], [-10, 104], [20, 104], [50, 104], [226, -96]]
-const BANDS := [["Goblins", "foe_goblin", 4], ["Shamans", "foe_goblin_shaman", 2], ["Snappers", "foe_snapper", 3], ["Dune Goblins", "foe_raider", 3], ["Bone Hounds", "foe_bonehound", 3], ["Ice Troll", "foe_troll", 1]]
+const BANDS := [["Satyrs", "foe_goblin", 4], ["Shamans", "foe_goblin_shaman", 2], ["Snappers", "foe_snapper", 3], ["Jackals", "foe_raider", 3], ["Bone Hounds", "foe_bonehound", 3], ["Ice Troll", "foe_troll", 1]]
 var world: World
 var hud: Hud
 var p: Player
@@ -82,7 +82,7 @@ func send(k: int) -> void:
 		var inst := G.make_inst(String(b[1]), foe_level, 1.0); inst.v = 0; inst.mods = []; inst["risen"] = true
 		var c := world.spawn_creature(inst, world._free_near(mid + Vector2(90 + 26 * (i % 2), -40 + 34 * i))); c.aggro = true; c.temper = "hostile"; had[c] = c.hp
 func spar() -> void:
-	## Someone to block and parry: a goblin who keeps coming, hits like a feather and never goes down.
+	## Someone to block and parry: a satyr who keeps coming, hits like a feather and never goes down.
 	var inst := G.make_inst("foe_goblin", 5, 1.0); inst.v = 0; inst.mods = []; inst["risen"] = true
 	var c := world.spawn_creature(inst, world._free_near(mid + Vector2(70, 10))); c.aggro = true; c.temper = "hostile"; c.max_hp = 2000000.0; c.hp = c.max_hp; c.atk = 0.5; c.radius = 7.0; had[c] = c.hp; c.set_meta("weak", true)
 func clear_foes() -> void:

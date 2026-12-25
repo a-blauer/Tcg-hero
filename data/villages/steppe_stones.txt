@@ -1,6 +1,6 @@
 # The Howling Stones. Drawn by art_src/villages98.py: edit it there.
 name The Howling Stones
-chief f2 Rider-Chief Hakkar
+chief f2 Herd-Chief Hakkar
 legend A tree_acacia0
 legend z bush_dry
 legend Z grass
@@ -30,7 +30,7 @@ legend ι war_drum
 legend κ skull_heap
 legend λ cage_beast
 legend μ dummy
-legend ν totem_goblin
+legend ν totem_steppe
 legend ο bone_pile
 legend π crate_stack
 ground

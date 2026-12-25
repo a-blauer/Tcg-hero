@@ -38,7 +38,7 @@ legend ι war_drum
 legend κ skull_heap
 legend λ cage_beast
 legend μ dummy
-legend ν totem_hex
+legend ν totem_barrens
 legend ο bone_pile
 legend π crate_stack
 legend Ω bonfire

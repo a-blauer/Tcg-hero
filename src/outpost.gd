@@ -36,7 +36,7 @@ const LAYOUTS := {
 			["row", "tree_charred0", 2, -7, 16, -7, 4], ["row", "tree_charred0", 2, -3, 16, -3, 4], ["row", "tree_charred0", 2, 1, 16, 1, 4], ["row", "tree_charred0", 2, 5, 16, 5, 4],
 			["jar", 6, -5], ["jar", 11, -1], ["jar", 4, 3], ["jar", -2, 0],
 			["strew", ["stump", "fallen_log", "stump", "crate", "barrel"], 4, 0, 13, 8, 14]]},
-	# ============================================================ THORNWOOD: the Thorn Goblins, felling the old wood and farming its lurkers for silk
+	# ============================================================ THORNWOOD: the satyrs, felling the old wood and farming its lurkers for silk
 	"forest_thornkeep": {"name": "Thornkeep", "w": 15, "h": 12, "ground": "soil", "guard": ["f2", "f2", "f1", "f1", "f1", "f1", "mB"],
 		"parts": [["fort", 15, 12, "S"],
 			["p", "hut_{z}", -8, -7], ["p", "hut_{z}", 0, -8], ["p", "hut_{z}", 8, -7], ["p", "bonfire", 0, 0], ["p", "soul_bench", -6, -1], ["p", "tower_{z}", 6, 0],
@@ -73,7 +73,7 @@ const LAYOUTS := {
 			["p", "soul_bench", -10, 3], ["p", "cage_beast", 10, 3], ["p", "cage_beast", 13, 0], ["jar", -3, 5], ["jar", 3, 5], ["jar", -12, 0],
 			["strew", ["crop_wheat", "crop_wheat", "pumpkin", "hay_bale"], 0, 0, 18, 10, 40]]},
 
-	# ============================================================ THE TIDELANDS: the Goblin Pirates, netting the reef bare
+	# ============================================================ THE TIDELANDS: the finfolk pirates, netting the reef bare
 	"coast_reach": {"name": "Smugglers' Reach", "w": 16, "h": 10, "ground": "", "keep_water": true, "guard": ["f2", "f1", "f1", "f1", "mA"],
 		"parts": [["p", "hut_{z}", -9, -4], ["p", "hut_{z}", -1, -5], ["p", "tower_{z}", 8, -6], ["p", "bonfire", -4, 1], ["p", "soul_bench", 3, -1],
 			["p", "rack_{z}", -12, 2], ["p", "rack_{z}", 9, 0], ["p", "cart_cages", -8, 5], ["p", "cage_beast", 4, 3], ["p", "crate_stack", 12, 3],
@@ -100,7 +100,7 @@ const LAYOUTS := {
 			["p", "cauldron", 0, 3], ["p", "soul_bench", -13, 5], ["p", "cage_beast", 14, 1], ["p", "cart_cages", 13, 7], ["p", "rack_{z}", 0, 8],
 			["jar", -3, 1], ["jar", 4, 1], ["jar", -10, 8], ["strew", ["reeds", "bones", "rock_mud", "urn"], 0, 0, 18, 10, 16]]},
 
-	# ============================================================ THE SPORELANDS: the Spore Goblins, who grow their caps on what they catch
+	# ============================================================ THE SPORELANDS: the mushroom folk, who feed their farms on what they catch
 	"fungal_farm": {"name": "The Rotters' Farm", "w": 18, "h": 11, "ground": "soil", "guard": ["f1", "f1", "f2", "mA", "mA"],
 		"parts": [["p", "spore_bed", -12, -6], ["p", "spore_bed", -6, -6], ["p", "spore_bed", 0, -6], ["p", "spore_bed", -12, -2], ["p", "spore_bed", -6, -2], ["p", "spore_bed", 0, -2],
 			["p", "spore_vat", 8, -5], ["p", "spore_vat", 12, -2], ["p", "hut_{z}", 9, 4], ["p", "hut_{z}", -10, 6], ["p", "soul_bench", -2, 4], ["p", "campfire", 3, 6],
@@ -114,7 +114,7 @@ const LAYOUTS := {
 		"parts": [["p", "spore_vat", -6, -3], ["p", "spore_vat", 6, -3], ["p", "spore_bed", 0, -6], ["p", "hut_{z}", -9, 4], ["p", "soul_bench", 4, 3], ["p", "campfire", 0, 2],
 			["p", "cage_beast", 9, 6], ["p", "rack_{z}", -2, 7], ["jar", -3, 1], ["jar", 3, 0], ["jar", 11, 1], ["strew", ["glowshrooms", "glowshrooms", "mushrooms"], 0, 0, 15, 9, 24]]},
 
-	# ============================================================ THE WINDSTEPPE: the Hobgoblin Khan's raiders, running the herds down
+	# ============================================================ THE WINDSTEPPE: the Centaur Khan's raiders, running the herds down
 	"steppe_warcamp": {"name": "The War Camp", "w": 18, "h": 12, "ground": "soil", "guard": ["f3", "f2", "f2", "f1", "f1", "f1", "mB"],
 		"parts": [["fort", 18, 12, "SN"], ["p", "yurt_great", 0, -5], ["p", "hut_{z}", -11, -6], ["p", "hut_{z}", 11, -6], ["p", "hut_{z}", -12, 1], ["p", "hut_{z}", 12, 1],
 			["p", "corral", -8, 8], ["p", "corral", 8, 8], ["p", "bonfire", 0, 3], ["p", "war_drum", -4, 1], ["p", "war_drum", 4, 1], ["p", "soul_bench", 0, -1],
@@ -127,7 +127,7 @@ const LAYOUTS := {
 		"parts": [["p", "tower_{z}", -14, -1], ["p", "tower_{z}", 0, -2], ["p", "tower_{z}", 14, -1], ["p", "hut_{z}", -6, 1], ["p", "hut_{z}", 7, 2], ["p", "campfire", 0, 3],
 			["p", "soul_bench", -10, 4], ["p", "cage_beast", 11, 4], ["jar", -2, 4], ["jar", 3, 5], ["jar", 15, 3], ["strew", ["drygrass", "bones", "barrel"], 0, 0, 18, 6, 12]]},
 
-	# ============================================================ THE SUNSCORCH: the Dune Goblins, digging up the old city and selling what they catch
+	# ============================================================ THE SUNSCORCH: the jackal folk, digging up the old city and selling what they catch
 	"desert_dig": {"name": "The Buried City", "w": 18, "h": 11, "ground": "", "guard": ["f2", "f1", "f1", "f1", "mB"],
 		"parts": [["p", "dig_pit", -6, 2], ["p", "dig_pit", 8, 4], ["p", "winch", -10, -3], ["p", "winch", 4, -1], ["p", "d_scaffold", 12, -4], ["p", "hut_{z}", -12, -7], ["p", "hut_{z}", 0, -7],
 			["p", "pillar_desert", -15, 2], ["p", "pillar_desert", -15, 6], ["p", "pillar_desert", 15, 0], ["p", "soul_bench", 10, -8], ["p", "bonfire", -14, 9],
@@ -167,7 +167,7 @@ const LAYOUTS := {
 		"parts": [["p", "forge_great", 0, -3], ["p", "hut_{z}", -10, -3], ["p", "hut_{z}", 10, -3], ["p", "soul_bench", -5, 4], ["p", "rack_{z}", 5, 4], ["p", "chain_post", 0, 6],
 			["p", "cart_cages", -11, 6], ["jar", -2, 2], ["jar", 3, 2], ["jar", 11, 6], ["strew", ["rock_obsidian", "vent", "crate"], 0, 0, 15, 9, 12]]},
 
-	# ============================================================ THE CRYSTAL REACHES: the Shard Goblins, cutting the ground open
+	# ============================================================ THE CRYSTAL REACHES: the dwarves, cutting the ground open
 	"crystal_mine": {"name": "The Deep Cut", "w": 18, "h": 11, "ground": "", "guard": ["f2", "f1", "f1", "f1", "mB"],
 		"parts": [["ground", 0, 0, 15, 9, "path"], ["p", "lm_mine", -8, -5], ["p", "crane_mine", 6, -4], ["p", "crane_mine", 13, 3], ["p", "dig_pit_slate", -2, 3],
 			["p", "hut_{z}", -13, 4], ["p", "soul_bench", 4, 6], ["p", "crystal_heap", -8, 8], ["p", "crystal_heap", 9, 9], ["p", "rack_{z}", -12, -1],
@@ -209,7 +209,7 @@ const V_GROUND := {".": "land", ",": "soil", ":": "path", "=": "road", "o": "cob
 const V_THINGS := {"H": "hut_{z}", "R": "hut_round_{z}", "L": "hall_{z}", "S": "store_{z}", "T": "tower_{z}", "W": "wall_{z}", "V": "wallv_{z}", "G": "gate_{z}",
 	"N": "tent_{z}", "P": "pen_{z}", "f": "fence_{z}", "F": "fencev_{z}", "b": "barrel", "c": "crate", "k": "crate_stack", "h": "hay_bale", "q": "sacks",
 	"y": "loot_pile", "x": "cage_beast", "X": "cart_cages", "r": "rack_{z}", "D": "hide_line", "j": "jar_soul", "J": "soul_bench", "O": "bonfire",
-	"o": "campfire", "p": "spit_{z}", "l": "log_pile", "K": "chop_block", "e": "bench_log", "I": "totem_goblin", "n": "banner_{z}", "U": "goblin_flag",
+	"o": "campfire", "p": "spit_{z}", "l": "log_pile", "K": "chop_block", "e": "bench_log", "I": "totem_{z}", "n": "banner_{z}", "U": "goblin_flag",
 	"i": "skull_pole", "u": "lantern_post", "w": "well", "d": "dummy", "t": "trap_pile", "m": "cabbages", "A": "tree_oak0", "a": "tree_oak1",
 	"z": "bush_green", "Z": "bush_berry", "v": "flower_y", "^": "rock_moss", "&": "stump", "%": "fern", "$": "snare", "!": "crop_wheat"}
 ## Who lives there: g a guard who walks about near home, s a sentry who keeps his post, M one of the zone's lesser monsters kept by them,
@@ -370,7 +370,7 @@ static func menace(w: World, b: String, key: String, t: Vector2i, hw: int, hh: i
 		IslePlan._put(w, String(cycle[i % cycle.size()]), q, 3)
 	for c in [Vector2(-0.74, -0.74), Vector2(0.74, -0.74), Vector2(-0.74, 0.74), Vector2(0.74, 0.74)]:      # the watchtowers, out past the ring
 		IslePlan._put(w, "tower_" + z, t + Vector2i(roundi(c.x * (rx + 3.0)), roundi(c.y * (ry + 3.0))), 3)
-	for part in [["war_drum", Vector2i(-3, 2)], ["totem_hex" if b in ["swamp", "fungal", "desert", "barrens", "volcanic", "crystal"] else "totem_goblin", Vector2i(3, 2)], ["skull_heap", Vector2i(0, 4)]]:
+	for part in [["war_drum", Vector2i(-3, 2)], ["totem_" + b, Vector2i(3, 2)], ["skull_heap", Vector2i(0, 4)]]:
 		IslePlan._put(w, String(part[0]), t + (part[1] as Vector2i), 1)
 	while not IslePlan.misses.is_empty() and String(IslePlan.misses.back()[0]) == IslePlan.cur: IslePlan.misses.pop_back()      # what found no room here is no fault of the map's
 

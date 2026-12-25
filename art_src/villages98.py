@@ -182,7 +182,7 @@ def warcamp(m):
     sentries; and at the clan's fire a war drum, a totem, a heap of skulls and braziers. Inside the keep the grass is trodden to bare earth."""
     z = m.key.split('_')[0]; W, H = m.w, m.h
     K = {'α': 'tent_' + z, 'β': 'campfire', 'γ': 'rack_' + z, 'δ': 'banner_' + z, 'ε': 'spikes', 'ζ': 'skull_pole', 'η': 'brazier', 'θ': 'tower_' + z, 'ι': 'war_drum',
-         'κ': 'skull_heap', 'λ': 'cage_beast', 'μ': 'dummy', 'ν': 'totem_hex' if z in HEX else 'totem_goblin', 'ο': 'bone_pile', 'π': 'crate_stack'}
+         'κ': 'skull_heap', 'λ': 'cage_beast', 'μ': 'dummy', 'ν': 'totem_goblin' if z == 'meadow' else 'totem_' + z, 'ο': 'bone_pile', 'π': 'crate_stack'}
     m.legend.update(K)
     def name(ch): return m.legend.get(ch, '')
     def is_struct(ch): return ch != ' ' and ((ch in STRUCT and ch not in m.legend) or name(ch).split('_')[0] in ('hut', 'hall', 'store', 'tower', 'wall', 'wallv', 'gate', 'tent', 'pen', 'lm'))
@@ -888,7 +888,7 @@ def coast_beacon():
 # ============================================================================ THE MIRE: the bog witches
 
 SWAMP = {'A': 'tree_willow0', 'a': 'tree_willow1', '7': 'tree_dead0', '4': 'tree_snag0', 'z': 'bush_swamp', 'Z': 'reeds_rush', 'q': 'reeds', '0': 'lily',
-         '3': 'lm_sunk_chapel', 'Y': 'lm_stilt_hut', '5': 'bottle_tree', '6': 'eel_trap', '8': 'cauldron', 'I': 'totem_hex', '9': 'pump_rig',
+         '3': 'lm_sunk_chapel', 'Y': 'lm_stilt_hut', '5': 'bottle_tree', '6': 'eel_trap', '8': 'cauldron', 'I': 'totem_swamp', '9': 'pump_rig',
          '^': 'rock_mud', 'v': 'mushrooms', '&': 'skull', '2': 'urn', 'U': 'banner_swamp', '1': 'bones', '@': 'rowboat'}
 
 
@@ -1153,7 +1153,7 @@ def steppe_stones():
     """The Howling Stones camp: the raiders' summer camp below the stones, laid out the way the horse clans camp, in a ring. The felt
     tents stand round a great open circle with the war drums and the fire in the middle; the chief's great tent faces the gate across
     it; the horse lines and the corrals are outside the ring, and the clan's standards stand at every gap."""
-    m = Map('steppe_stones', 64, 46, 'The Howling Stones', chief='f2 Rider-Chief Hakkar', legend=dict(STEPPE))
+    m = Map('steppe_stones', 64, 46, 'The Howling Stones', chief='f2 Herd-Chief Hakkar', legend=dict(STEPPE))
     m.fill('.', 0, 0, 63, 45)
     m.ell(',', 32, 24, 17, 12, 0.04, 2); m.ell('.', 32, 24, 13, 8.6, 0.04, 3); m.ell(':', 32, 24, 7, 4.4)     # the ring of tents' trodden ground, the circle's
     m.path(':', [(32, 45), (32, 28)], 1.3); m.path(':', [(32, 20), (32, 13)], 1.1); m.path(':', [(25, 24), (8, 22)], 0.9); m.path(':', [(39, 24), (56, 22)], 0.9)
