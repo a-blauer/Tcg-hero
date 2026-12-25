@@ -1158,10 +1158,12 @@ func _erase_at(t: Vector2i) -> void:
 			if DB.BUILDINGS[b.type].get("drag", false) and int(b.tx) == t.x and int(b.ty) == t.y: demolish(b); return
 
 func _dock(nm: String, si := 0) -> void:
-	var dt: Vector2i = world.dock_tile(nm, si); _npc_building("blimp_dock_%s_%d" % [nm, si] if DB.batlas.has("blimp_dock_%s_%d" % [nm, si]) else "blimp_dock", dt)      # 1.9.0: each landing its own
+	var dt: Vector2i = world.dock_tile(nm, si); var own: bool = DB.batlas.has("blimp_dock_%s_%d" % [nm, si]); var s := _npc_building("blimp_dock_%s_%d" % [nm, si] if own else "blimp_dock", dt)      # 1.9.0: each landing its own
+	var ship := Airship.moor(s, nm if own else "home", si if own else 3)      # 1.17.0: and its blimp, a picture of its own
+	if glow != null: glow.add(ship, String(ship.get_meta("cell")), true)
 	things.append({"pos": world.dock_pos(nm, si), "r": 30.0, "text": "Board the blimp", "cb": world.hud.open_blimp})
 
-func _npc_building(id: String, t: Vector2i) -> void:
+func _npc_building(id: String, t: Vector2i) -> Sprite2D:
 	var d: Dictionary = DB.batlas[id]
 	var s := Sprite2D.new(); s.texture = DB.building_tex(id); s.centered = false; s.offset = Vector2(-int(d.w) / 2, -int(d.h) + 2)
 	s.position = Vector2((t.x + int(d.tw) / 2.0) * T, (t.y + int(d.th)) * T); world.ents.add_child(s)
@@ -1169,6 +1171,7 @@ func _npc_building(id: String, t: Vector2i) -> void:
 	if not id.begins_with("npc_stall"): Lighting.spot(world.light_root, "window", s.position + Vector2(0, -4), 1.2)      # 0.92.0: a shop's lit front
 	_lights_of(s, d)
 	if d.has("glass") and glow != null: glow.add(s, id, true)
+	return s
 
 func _solid(r: Rect2i, on: bool) -> void:
 	if life != null: life.stale = true                                 # the town's streets have changed

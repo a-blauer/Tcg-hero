@@ -1,7 +1,8 @@
 # 1.9.0: a blimp landing of its own for each of the thirty-six stations: every zone builds with what it has (timber, driftwood, bone, basalt, crystal, ice)
 # and paints its blimp its own way, and each zone's three landings are of three makes: 0 a boarded stage with a tall mast (the Landing), 1 a mound with
 # a short post, the blimp pegged down with ropes and boarded by a ladder (the West Field), 2 a stair tower the blimp rides high beside (the East Field).
-# Cells blimp_dock_<zone>_<0..2> of the buildings atlas, all the size and footing of blimp_dock.
+# Cells blimp_dock_<zone>_<0..2> of the buildings atlas, all the size and footing of blimp_dock. 1.17.0: only what is built on the ground: the ships are
+# pictures of their own, twice the size (art270_blimps.py, src/airship.gd), and hang behind it.
 #   python3 art190_docks.py            paints them all and writes the atlas
 from art92_cityout_kit import *
 from art92_cityout_atlas import install
@@ -68,7 +69,7 @@ def stage(Z):
     for x in range(x0, x1 + 1, 8): sc.vline(x, gy - 22, gy - 16, Z[2], 3); sc.px(x, gy - 23, Z[2], 4)
     mx = x1 - 10; sc.box(mx, 14, mx + 5, gy - 16, Z[3], 3); sc.vline(mx + 4, 14, gy - 16, Z[3], 2); sc.vline(mx, 14, gy - 16, Z[3], 4)
     for y in range(20, gy - 18, 8): sc.hline(mx, mx + 5, y, Z[3], 2)
-    beacon(sc, mx, 5, Z); blimp(sc, x0 - 2, 12, 54, 22, Z); sc.line(x0 + 51, 22, mx - 1, 12, Z[9], 2)
+    beacon(sc, mx, 5, Z); sc.box(mx - 1, 16, mx + 6, 19, Z[9], 3)                # and the rope round the mast that holds the nose
     img, lit, boxes = finish(sc, shadow=(w / 2.0, gy + 1.5, w / 2.0 - 4, 2.2)); return img, lit, {'glass': boxes, 'lamp': [mx + 2 - w // 2, 7 - (h - 2)]}
 
 def field(Z):
@@ -80,12 +81,11 @@ def field(Z):
         yy = int(gy - 3 + 3.0 * np.sqrt(max(0.0, 1.0 - ((x + 3 - cx) / 37.0) ** 2))); sc.box(x, yy - 3, x + 6 + i % 2, yy + 1, 'stone' if Z[0] in ('wood', 'bark', 'wood_light', 'bark_pale', 'bark_dark', 'wood_dark') else Z[0], 3); sc.hline(x, x + 6 + i % 2, yy - 3, 'stone' if Z[0].startswith(('wood', 'bark')) else Z[0], 4)
     px = 11; sc.box(px, gy - 34, px + 6, gy - 5, Z[3], 3); sc.vline(px, gy - 34, gy - 5, Z[3], 4); sc.vline(px + 5, gy - 34, gy - 5, Z[3], 2); sc.box(px - 1, gy - 27, px + 7, gy - 24, Z[9], 3)
     beacon(sc, px, gy - 42, Z)
-    gx0, gx1, g0 = blimp(sc, 20, 16, 58, 24, Z, flip=True)
-    sc.line(22, 28, px + 6, gy - 27, Z[9], 3)
-    for (a, b) in ((72, 74), (62, 68)): sc.line(a, 36, b, gy - 5, Z[9], 2); sc.box(b - 1, gy - 7, b + 2, gy - 2, Z[1], 2)      # ropes and pegs
-    lx = (gx0 + gx1) // 2 - 4                                               # the ladder
-    for x in (lx, lx + 8): sc.vline(x, g0 + 6, gy - 5, Z[2], 3)
-    for y in range(g0 + 8, gy - 6, 4): sc.hline(lx, lx + 9, y, Z[2], 4)
+    sc.line(px, gy - 36, 0, 12, Z[9], 3)                                    # up to the nose
+    for (a, b) in ((80, 81), (27, 24)): sc.line(a, 54, b, gy - 5, Z[9], 3); sc.box(b - 1, gy - 7, b + 2, gy - 1, Z[1], 2)      # ropes and pegs
+    lx = 51                                                                 # the ladder, to the door
+    for x in (lx, lx + 9): sc.vline(x, 47, gy - 4, Z[2], 3)
+    for y in range(49, gy - 5, 4): sc.hline(lx, lx + 10, y, Z[2], 4)
     img, lit, boxes = finish(sc, shadow=(w / 2.0, gy + 1.5, w / 2.0 - 4, 2.2)); return img, lit, {'glass': boxes, 'lamp': [px + 2 - w // 2, gy - 40 - (h - 2)]}
 
 def tower(Z):
@@ -98,9 +98,8 @@ def tower(Z):
     sc.line(24, gy - 10, 49, gy - 44, Z[2], 4)
     deck(sc, tx0 - 4, tx1 + 3, top, Z, top + 4); sc.hline(tx0 + 4, tx1 + 3, top - 7, Z[2], 3)
     for x in range(tx0 + 4, tx1 + 3, 7): sc.vline(x, top - 7, top, Z[2], 3)
-    mx = tx1 - 5; sc.box(mx, 12, mx + 4, top, Z[3], 3); sc.vline(mx + 3, 12, top, Z[3], 2); beacon(sc, mx, 3, Z)
-    blimp(sc, 2, 5, 52, 21, Z); sc.line(53, 15, mx - 1, 10, Z[9], 2)
-    img, lit, boxes = finish(sc, shadow=(w / 2.0 + 8, gy + 1.5, w / 2.0 - 12, 2.2)); return img, lit, {'glass': boxes, 'lamp': [mx + 2 - w // 2, 5 - (h - 2)]}
+    mx = tx1 - 5; sc.box(mx, 20, mx + 4, top, Z[3], 3); sc.vline(mx + 3, 20, top, Z[3], 2); beacon(sc, mx, 12, Z); sc.line(mx + 1, 9, mx - 1, 2, Z[9], 3)
+    img, lit, boxes = finish(sc, shadow=(w / 2.0 + 8, gy + 1.5, w / 2.0 - 12, 2.2)); return img, lit, {'glass': boxes, 'lamp': [mx + 2 - w // 2, 14 - (h - 2)]}
 
 CELLS = ['blimp_dock_%s_%d' % (z, k) for z in ZONES for k in range(3)]
 def build(cell, w, h):

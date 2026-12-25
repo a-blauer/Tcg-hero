@@ -11471,6 +11471,10 @@ func _new270() -> void:
 	check(got.values().all(func(v): return v), "walking, the hero faces the way he goes and still aims at the pointer  %s" % str(got))
 	p.aim = Vector2(-1, 0); p.arms.fought = 0.2; p._animate(0.016, Vector2(1, 0)); check(p.body.flip_h and int(p.body.frame) / 17 == 0, "just after an attack he faces the pointer"); p.arms.fought = 9.0
 	p.state = Player.DASH; p.dash_dir = Vector2(0, -1); p._animate(0.016, Vector2(0, -1)); check(int(p.body.frame) == 17 * 2 + 8, "a dash up is seen from behind"); p.state = Player.MOVE; p.aim = aim0
+	# the blimps: one at every landing, its cabin behind the boards, its picture inside its cell and none of it cut off
+	var ships := w.ents.get_children().filter(func(n): return n.has_node("Ship")); var pats := {}
+	for n in ships: pats[String(n.get_node("Ship").get_meta("cell"))] = true
+	check(ships.size() == 38 and pats.size() == 25, "a blimp a hero could stand in hangs at each of the %d landings, painted its zone's way (%d looks)" % [ships.size(), pats.size()])
 	# footsteps, water, bubbles, plurals
 	odd = []; for k in World.UNDERFOOT: if not DB.ground_order.has(k) or int(Sfx.mix.variants.get(World.UNDERFOOT[k], 1)) != 4 or not Sfx.mix.sfx.has(World.UNDERFOOT[k]) or Sfx._stream(String(World.UNDERFOOT[k])) == null: odd.append(k)
 	check(odd.is_empty() and w.tread(w.shop_door() + Vector2(0, 40)) == "step_stone", "a step sounds of what is underfoot  %s" % str(odd))

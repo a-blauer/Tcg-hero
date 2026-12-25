@@ -146,14 +146,12 @@ def blimp_dock(w, h):
     sc.hline(x0, x1, gy - 22, 'wood_dark', 3)
     for x in range(x0, x1 + 1, 8): sc.vline(x, gy - 22, gy - 16, 'wood_dark', 3)
     # the mooring mast: a lattice of iron, a beacon on top (a light: drawn bright)
-    mx = x1 - 10
+    mx = x0 + 5                                                             # (1.17.0: at the left, so that the ship lies over the open road and not behind the house next door)
     sc.box(mx, 14, mx + 5, gy - 16, 'iron', 3); sc.vline(mx + 4, 14, gy - 16, 'iron', 2)
     for y in range(18, gy - 18, 6): sc.line(mx, y, mx + 4, y + 5, 'iron', 4)
     sc.box(mx - 2, 10, mx + 7, 14, 'iron', 3); sc.box(mx - 1, 5, mx + 6, 10, 'light_warm', 2); sc.box(mx, 6, mx + 3, 8, 'light_warm', 3)
     sc.box(mx - 2, 3, mx + 7, 5, 'iron', 3)
-    # the blimp, moored to the mast's top by its nose
-    blimp_body(sc, x0 - 2, 12, 54, 22)
-    sc.line(x0 + 51, 22, mx - 1, 12, 'straw', 2)
+    sc.box(mx - 1, 16, mx + 6, 19, 'straw', 3)                           # the rope that holds the blimp's nose (1.17.0: the ship is a picture of its own: art270_blimps.py)
     img, lit, boxes = finish(sc, shadow=(w / 2.0, gy + 1.5, w / 2.0 - 4, 2.2))
     return img, lit, {'glass': boxes, 'lamp': [mx + 2 - w // 2, 7 - (h - 2)]}
 

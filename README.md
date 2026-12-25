@@ -180,10 +180,11 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 **Changes in 1.17.0: The big look-over.** We went through the whole game picture by picture, everything but the cards, and redrew or fixed what looked weak.
 - **Water moves.** Seas, lakes and rivers have shallows, depth, waves and foam, in each zone's own colors. So do lava and the pools in caves. The land ends in a bank above the water, and bridges and boardwalks are real boards on posts.
 - **Your hero** faces the way they walk, and turns to the pointer when you attack, block or are being hunted. Dashes up and down are drawn from the front and the back. Footsteps sound like grass, stone, wood, sand, snow or water.
-- **Enemies strike the way they face.** A blow aimed up or down the screen is now drawn from behind or from the front, for every enemy, wild creature, village chief and great beast. Enemies that block hold a real shield.
+- **Enemies strike the way they face.** A blow aimed up or down the screen is now drawn from behind or from the front, for nearly every enemy, wild creature and village chief. Enemies that block hold a real shield.
 - **Walking** has twice as many pictures for over two hundred creatures and enemies.
-- **Redrawn creatures:** six serpents, the Mud Eel, the Mycelid, the Furnace Beetle, the seals, the spiders, and every four-legged animal seen from the front or behind.
+- **Redrawn creatures:** five serpents, the Mud Eel, the Mycelid, the Furnace Beetle, the seals, the spiders, and every four-legged animal seen from the front or behind.
 - **The zones** have young trees among the old ones, twelve new cave mouths, and grass, sand or snow on top of the cliffs. The Glimmer Highlands are calmer, with silver heath over the violet rock. Real animals stand in the corrals. Where one kind of ground meets another, the edge wanders instead of running dead straight.
+- **Blimps** are more than twice the size, with a cabin a hero could stand in. Each zone paints its own, and they rise and dip on the air at their landings.
 - **The town** has hand-laid cobbles and flagstones and a new town map. Shopkeepers and townspeople talk in speech bubbles.
 - **Underground,** floor spikes are redrawn, and lit glowcaps and grave lights now light up the cave around them.
 - **Effects:** smoke looks like smoke, and a hand cannon's flash starts at the muzzle.
