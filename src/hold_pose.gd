@@ -108,7 +108,7 @@ static func _gun(p: Player, r: Dictionary, row: int, side: float, sm: Vector2, s
 	if not up:                                                        # slung low across the body, muzzle to the ground ahead
 		r.main = sm + (Vector2(2.5 * side, hang - 0.8 + absf(stride) * 0.4) if row == 0 else Vector2(1.6 * -signf(sm.x), hang - 1.2 + absf(stride) * 0.3)); r.w = (0.5 if side > 0.0 else PI - 0.5) if row == 0 else (PI / 2 - 0.75 * signf(-sm.x + 0.01) * -1.0)
 		r.off = _to(so, (r.main as Vector2) + Vector2.from_angle(float(r.w)) * grab); r.front = row != 2; return
-	var kick := _ease(p.arms.kick_t) * p.arms.kick_big; var lean := -side * 0.42 * kick if row == 0 else 0.0
+	var kick := _ease(p.arms.kick_t) * _ease((1.0 - p.arms.kick_t) * 4.0) * p.arms.kick_big; var lean := -side * 0.42 * kick if row == 0 else 0.0
 	var from := sm if row == 0 else Vector2(sm.x * 0.45, sm.y)            # (facing us or away, held in to the middle of you)
 	var h := from + a * (5.0 - 0.8 * chg - 3.2 * kick) + Vector2(0, [0.4, 0.8, -1.6][row]) + Vector2(0, -1.2 * kick) + a.orthogonal() * shake; var g := ang + lean
 	if p.reload > 0.0 and not charging:                                 # loading: the muzzle comes up, the off hand goes from the belt to the mouth of it, and down again

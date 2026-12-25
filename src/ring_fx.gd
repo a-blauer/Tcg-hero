@@ -40,7 +40,7 @@ func draw(e: Dictionary, c: CanvasItem, u: float, t: float, a: Vector2, b: Vecto
 		"boom":
 			if hot:
 				var nm := "boom_s" if r < 16.0 else ("boom" if r < 28.0 else "boom_big")
-				put(nm + "_smoke", a + Vector2(0, -6), "slate", u); put(nm, a, "fire", minf(0.999, u * 1.15))
+				put(nm + "_smoke", a + Vector2(0, -6), "soot", u); put(nm, a, "fire", minf(0.999, u * 1.15))
 			else: put("burst" if r < 20.0 else "burst_big", a, rp, u)
 			if r >= 18.0: put("wave_%d" % FxSheet.nearest(FxSheet.WAVES, r * 1.5), a, rp, u)
 		"spark": put("burst", a, rp, u)

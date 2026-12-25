@@ -85,6 +85,8 @@ func _draw() -> void:
 	var day := int(G.state.day)
 	draw_string(f, Vector2(492, 45), "Day", HORIZONTAL_ALIGNMENT_CENTER, 76, 15, Color(UIKit.CREAM * dim, 1.0)); draw_string(f, Vector2(492, 94), str(day), HORIZONTAL_ALIGNMENT_CENTER, 76, 44 if day < 100 else 34, Color(UIKit.INK, 1.0))
 	if done and t < DAWN + 0.75: var q := (t - DAWN) / 0.75; draw_set_transform(Vector2(492, 50) + Vector2(q * 26.0, q * q * 210.0), q * 1.1, Vector2(2, 2.0 - q * 0.7)); draw_texture_rect_region(cal, Rect2(1, 0, 36, 29), Rect2(1, 13, 36, 29), Color(dim, 1.0 - q)); draw_set_transform(Vector2(492, 50) + Vector2(q * 26.0, q * q * 210.0), q * 1.1, Vector2(1, 1.0 - q * 0.35)); draw_string(f, Vector2(1, 42), str(day - 1), HORIZONTAL_ALIGNMENT_CENTER, 74, 44 if day <= 100 else 34, Color(UIKit.INK, 1.0 - q)); draw_set_transform(Vector2.ZERO)
+	var low := clampf(t / 0.5, 0.0, 1.0) if not done else clampf((t - DAWN - 0.45) / 0.35, 0.0, 1.0)      # 1.17.0: the words stood on a patterned rug: the foot of the picture darkens behind them
+	for y0 in 18: draw_rect(Rect2(0, 288 + y0 * 4, 640, 4), Color(0.07, 0.05, 0.11, low * 0.72 * smoothstep(0.0, 1.0, minf(1.0, (y0 + 1) / 8.0))))
 	if not done: _text(f, Vector2(0, 330), "You are so tired that you fall asleep on the spot." if late else "Good night", 640, 26, Color(0.86, 0.91, 1.0, clampf(t / 0.5, 0.0, 1.0)))
 	else:
 		var b := clampf((t - DAWN - 0.45) / 0.35, 0.0, 1.0); var y: Dictionary = G.state.get("yesterday", {})

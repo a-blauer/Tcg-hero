@@ -181,7 +181,7 @@ func _burst(first = null) -> void:
 	var at := ground() if d.has("arc") or kind == "bomb" else position + Vector2(0, 5); var r := float(d.get("r", 30.0)); var up := at + Vector2(0, -6)
 	match kind:
 		"ball", "bomb", "fuse":
-			FxSheet.play(world.fx_root, "boom_smoke" if r > 34.0 else "boom_s_smoke", up, "slate"); FxSheet.play(world.fx_root, "boom" if r > 34.0 else "boom_s", up, "fire", {"world": world}); FxSheet.wave(world.floor_fx, at, r, FxDraw.ground_ramp(world, at))
+			FxSheet.play(world.fx_root, "boom_smoke" if r > 34.0 else "boom_s_smoke", up, "soot"); FxSheet.play(world.fx_root, "boom" if r > 34.0 else "boom_s", up, "fire", {"world": world}); FxSheet.wave(world.floor_fx, at, r, FxDraw.ground_ramp(world, at))
 			Sfx.play("boom", 0.75); _shake(4.0); FxDraw.flash(world.fx_root, up, FxDraw.c("fire", 4), 1.2, 0.3, 1.2)
 		"keg":
 			FxSheet.play(world.floor_fx, "splat", at, "leaf_gold"); FxSheet.play(world.fx_root, "chips", up, "wood", {"world": world}); FxSheet.wave(world.floor_fx, at, r, "leaf_gold"); world.spray(up, Vector2.UP, 18, FxDraw.c("leaf_gold", 3), 130.0, 3.0)

@@ -12,7 +12,8 @@ def dk(o, i=0): return o['skin'][i]
 
 # ------------------------------------------------------------------ what is held: h the hand, a the way it points
 FL = [1]      # an edge is always on the +s side: the side a swing leads with (ahead when the thing points up, below when it points ahead). Seen from the front it is turned over, so the edge faces away from the body
-def _u(h, a): return lambda d, s: pol(pol(h, a, d), a + 90, s * FL[0])
+FS = [1.0]     # 1.17.0: how much of its length is seen: a weapon pointed at us, or away, is foreshortened
+def _u(h, a): return lambda d, s: pol(pol(h, a, d * FS[0]), a + 90, s * FL[0])
 def club(f, h, a, o):
     u = _u(h, a); f.limb(u(-3, 0), u(13, 0), 1.3, 3.7, o.get('wm', 'wood')); f.limb(u(9, 0), u(13, 0), 3.2, 4.0, o.get('wh', 'wood_dark'), bias=.12)
     for d, s in ((9, 1), (12, -1), (14, .4)): f.line(u(d, 3.4 * s), u(d, 5.4 * s), 'steel:4', False)
@@ -190,8 +191,22 @@ def person(p, o):
     if o.get('robe'): e = (sh[0] + a[0] * .62, sh[1] + .8 + a[1] * .62); f.ball(e, 3.0 * k, 3.2 * k, o['sleeve'])
     if p.get('glow') and WAY[o['weapon']] == 'cast': u = pol(h, p.get('wpn', -40), 16); [f.px(*pol(u, i * 60 + 20, 6), o.get('orb', 'magic_green') + ':%d' % (4 if i % 2 else 3), False) for i in range(6)]
     return f.done()
-def front(o, back=False, step=0, bob=0):
+# 1.17.0: the blow seen from the front and from behind (it was only ever drawn side on, so an enemy coming down at you turned away to strike): for each
+# way of fighting, drawn back and landed: [where the hand is from the middle of the chest, which way the weapon points, how much of it is seen].
+BLOW = {'chop': dict(up=((10, -7.5, -76, .95), (9.5, -8, -74, .95)), hit=((2.4, 7.6, 74, .62), (7, -5.5, -98, .95))), 'sweep': dict(up=((12, -1, -28, 1.), (12, -1, -28, 1.)), hit=((-3, 6.4, 155, .95), (-3, -1, -146, 1.05))),
+        'stab': dict(up=((10.5, 4.4, 62, .6), (10, 4, 62, .6)), hit=((3, 8, 96, .8), (7, -4.6, -96, 1.1))), 'thrust': dict(up=((9.6, -.6, -66, .85), (9.6, -.6, -66, .85)), hit=((4, 6.4, 97, .5), (7.4, -4, -95, .85))),
+        'cast': dict(up=((9.6, -5.6, -86, 1.), (9.6, -5.6, -86, 1.)), hit=((6, 5, -124, .85), (6, .6, -112, .8)))}
+def front(o, back=False, step=0, bob=0, act=None):
+    if act: step = (1 if back else -1) * (1 if act == 'hit' else -1); bob = -.6 if act == 'up' else 2.2
     f = Fig(W, OX, OY); k = o['k']; t = o.get('thin', 1.0); cx = 32; hip = 52 - (k - 1) * 9 + bob - o.get('leg', 0); ch = hip - 9 * k; hy = ch - 6.4 * k + (1 if not back else 0); q = 1 + (k - 1) * .75; skin = o['skin']; w = q * t
+    sd = 1 if back else -1
+    def blow():
+        x, y, a, fs = BLOW[WAY[o['weapon']]][act][1 if back else 0]; a = a if back else -180 - a; h = (cx + sd * x * k, ch + y * k); s0 = (cx + sd * 6 * k * t, ch + .6); e = knee(s0, h, 6.8 * k, 6.6 * k, sd if act == 'up' else -sd)
+        def held(): FL[0] = sd; FS[0] = fs; HELD[o['weapon']](f, h, a, o); FL[0] = 1; FS[0] = 1.
+        act == 'up' and held(); f.limb(s0, e, 2.7 * w, 2.2 * w * (1.3 if o.get('robe') else 1), o['sleeve']); f.limb(e, h, 2.0 * w, 1.8 * w, skin); act == 'up' or held(); f.ball(h, 2.4 * q, 2.3 * q, skin)
+        if o.get('pauldron'): f.ball((cx + sd * 7 * k, ch - 1), 4 * q, 3.2 * q, o['pauldron'], cut=lambda x, y: y < 2.4)
+        if WAY[o['weapon']] == 'cast': u = pol(h, a, 16 * fs); [f.px(*pol(u, i * 60 + 20, 6), o.get('orb', 'magic_green') + ':%d' % (4 if i % 2 else 3), False) for i in range(6)]
+    if act == 'hit' and back: blow()      # it goes away from us: the body is in front of it
     if o.get('tailc') and back: f.limb((cx, hip), (cx + 6 + step * 2, G - 8), 3.6 * k, 2.4 * k, o['tailc']); f.limb((cx + 6 + step * 2, G - 8), (cx + 13 + step * 3, G - 7), 2.4 * k, .8, o['tailc'])
     if o.get('cape') and not back: f.plate([(cx - 6 * k, ch - 2), (cx + 6 * k, ch - 2), (cx + 9 * k, G - 6), (cx - 9 * k, G - 6)], o['cape'], n=(0, .2), bias=-.25)
     if o.get('shards') and not back: [f.plate([(cx + z * 4, ch), (cx + z * 11, ch - 7), (cx + z * 7, ch + 3)], o['shards']) for z in (-1, 1)]
@@ -199,7 +214,7 @@ def front(o, back=False, step=0, bob=0):
         for s in (-1, 1): f.ball((cx + s * 4 * k, G - 2 - (1.6 if s == step else 0)), 3 * q, 2 * q, o['boot'], cut=lambda x, y: y < 1.6)
     else:
         for s in (-1, 1): lf = 2.2 if s == step else 0; f.limb((cx + s * 3 * k, hip), (cx + s * 4.4 * k, G - 5 - lf), 3.0 * w, 2.3 * w, o['pants']); f.ball((cx + s * 4.8 * k, G - 2 - lf), 3.0 * q, 2.4 * q, o['boot'], cut=lambda x, y: y < 1.8)
-    for s in (-1, 1): sw = s * step * 1.2; f.limb((cx + s * 6 * k * t, ch), (cx + s * 9.4 * k * t, ch + 6 * k), 2.6 * w, 2.1 * w * (1.3 if o.get('robe') else 1), o['sleeve']); f.limb((cx + s * 9.4 * k * t, ch + 6 * k), (cx + s * 8.6 * k, ch + 11.5 * k + sw), 1.9 * w, 1.7 * w, skin)
+    for s in ((-sd,) if act else (-1, 1)): sw = s * step * 1.2; f.limb((cx + s * 6 * k * t, ch), (cx + s * 9.4 * k * t, ch + 6 * k), 2.6 * w, 2.1 * w * (1.3 if o.get('robe') else 1), o['sleeve']); f.limb((cx + s * 9.4 * k * t, ch + 6 * k), (cx + s * 8.6 * k, ch + 11.5 * k + sw), 1.9 * w, 1.7 * w, skin)
     if o.get('robe'): f.plate([(cx - 5.6 * k, ch), (cx + 5.6 * k, ch), (cx + 8.6 * k, G - 4), (cx + 3, G - 3), (cx - 3, G - 4), (cx - 8.6 * k, G - 3.4)], o['tunic'], n=(0, 0), curve=.8); f.line((cx - 8 * k, G - 5), (cx + 8 * k, G - 5), o.get('trim', 'gold:3')); not back and f.line((cx, hip + 2), (cx, G - 6), o['tunic'] + ':1')
     f.limb((cx, hip), (cx, ch), 6 * w, 6.8 * w, o['tunic'])
     if o.get('chest') and not back: f.ball((cx, ch + 2.4 * k), 5.4 * k, 5.2 * k, o['chest'])
@@ -211,7 +226,13 @@ def front(o, back=False, step=0, bob=0):
     if o.get('shards') and back: [f.plate([(cx + a - 2, ch + b + 3), (cx + a * 1.6, ch + b - 6), (cx + a + 2, ch + b + 3)], o['shards']) for a, b in ((-4, 1), (4, 0), (0, 5))]
     if o.get('ruff'): f.ball((cx, ch - 2), 8.6 * k, 3.8 * k, o['ruff'], bias=.05)
     if o.get('pauldron'): [f.ball((cx + s * 7 * k, ch - 1), 4 * q, 3.2 * q, o['pauldron'], cut=lambda x, y: y < 2.4) for s in (-1, 1)]
-    headf(f, (cx, hy), q * o.get('hs', 1), o, back, step); sd = 1 if back else -1; h = (cx + sd * 9 * k, ch + 12 * k - (3 if WAY[o['weapon']] in ('cast', 'thrust') else 0)); FL[0] = sd; HELD[o['weapon']](f, h, -90 if WAY[o['weapon']] in ('cast', 'thrust') else (-80 if back else -100), o); FL[0] = 1; f.ball(h, 2.3 * q, 2.2 * q, skin); f.ball((cx - sd * 8.6 * k, ch + 12 * k), 2.3 * q, 2.2 * q, skin); o.get('off') == 'shield' and (f.ball((cx - sd * 9 * k, ch + 10 * k), 5 * k, 6.4 * k, o.get('shc', 'wood')), f.ball((cx - sd * 9 * k, ch + 10 * k), 1.8, 2, 'steel')); return f.done()
+    headf(f, (cx, hy), q * o.get('hs', 1), o, back, step)
+    if act:
+        if not back and o.get('face', 'goblin') in ('goblin', 'troll', 'lizard') and not o.get('mask'): m = hy + 4.6 * q; j_ = 1.4 if act == 'up' else 2.6; f.plate([(cx - 3.8 * q, m), (cx + 3.4 * q, m), (cx + 2.6 * q, m + j_ + 1), (cx - 3 * q, m + j_ + 1)], ['ink:0', 'cloth_red:0', 'cloth_red:0', 'cloth_red:1', 'cloth_red:1'], edge=False); [f.px(cx + z * 2.4 * q - .5, m + i, 'petal_white:4') for z in (-1, 1) for i in (0, 1)]
+        f.ball((cx - sd * 8.6 * k, ch + 12 * k), 2.3 * q, 2.2 * q, skin); o.get('off') == 'shield' and (f.ball((cx - sd * 9 * k, ch + 10 * k), 5 * k, 6.4 * k, o.get('shc', 'wood')), f.ball((cx - sd * 9 * k, ch + 10 * k), 1.8, 2, 'steel'))
+        if not (act == 'hit' and back): blow()
+        return f.done()
+    h = (cx + sd * 9 * k, ch + 12 * k - (3 if WAY[o['weapon']] in ('cast', 'thrust') else 0)); FL[0] = sd; HELD[o['weapon']](f, h, -90 if WAY[o['weapon']] in ('cast', 'thrust') else (-80 if back else -100), o); FL[0] = 1; f.ball(h, 2.3 * q, 2.2 * q, skin); f.ball((cx - sd * 8.6 * k, ch + 12 * k), 2.3 * q, 2.2 * q, skin); o.get('off') == 'shield' and (f.ball((cx - sd * 9 * k, ch + 10 * k), 5 * k, 6.4 * k, o.get('shc', 'wood')), f.ball((cx - sd * 9 * k, ch + 10 * k), 1.8, 2, 'steel')); return f.done()
 
 WALK = [((-6.6, 0), (6.4, 0)), ((-1, 3.6), (.6, 0)), ((6.4, 0), (-6.6, 0)), ((.6, 0), (-1, 3.6))]
 def poses(way):

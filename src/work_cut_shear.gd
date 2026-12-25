@@ -82,7 +82,7 @@ func paint() -> void:
 	shadow_r(left + 3, sy + 4, remaining(), sh_, 0.3)
 	for k in pieces - done: _piece(left + k * pw, k, pw)
 	for o in off:
-		var t := float(o.t); _piece(BX + 1.0, int(o.k), float(o.w), minf(t * 260.0, 236.0 - sy), clampf(1.0 - (t - 0.3) / 0.3, 0.0, 1.0))
+		var t := float(o.t); _piece(BX + 1.0, int(o.k), float(o.w), minf(t * 260.0, maxf(0.0, 257.0 - sh_ - sy)), clampf(1.0 - (t - 0.3) / 0.3, 0.0, 1.0))
 	blk(BX - 13, 46, 10, 192, "iron", 3); for k in 4: rivet(BX - 9, 61 + k * 52, "iron")      # the clamp that holds the sheet down
 	R(BX - 1, 44, 3, 196, P("iron", 0)); R(BX, 44, 1, 196, P("steel", 5) if arm < 0.9 else P("gold", 4))           # the edge it cuts along
 	blk(BX + 2, 242, 250.0 - BX - 2.0, 18, "wood", 2); R(BX + 5, 245, 250.0 - BX - 8.0, 12, P("wood", 1))      # the tray the pieces drop into

@@ -17,7 +17,9 @@ func cover() -> String: return String(SHOP_CLOTH.get(shop, "teal")) if shop != "
 func _init(h, building: Dictionary) -> void:
 	watch_sales = true                                              # 0.88.0: the bin, the counter and the shop pages show what sells
 	hud = h; b = building
-	if b.has("shop"): shop = String(b.shop); d = DB.SHOPS[shop]; frame(d.name, 604, 332); rebuild(); return
+	if b.has("shop"):
+		shop = String(b.shop); d = DB.SHOPS[shop]; var few: bool = DB.COUNTER_GOODS.has(shop)      # 1.17.0: a counter with one thing on it is a small window, not a full page left blank
+		frame(d.name, 470 if few else 604, 0 if few else 332); rebuild(); return
 	d = DB.BUILDINGS[b.type]
 	frame(d.name, 604, 0 if d.kind in ["home", "store", "decor", "train", "road"] else 332); rebuild()      # a fixture with nothing to work is only as tall as what there is to say about it
 
@@ -188,9 +190,9 @@ func _counter(r: VBoxContainer) -> void:
 	r.add_child(UIKit.section("For sale today"))
 	for g in DB.COUNTER_GOODS[shop]:
 		var id := String(g[0]); var price := int(g[1]); var left_n := G.counter_left(shop, id); var room: int = G.bag_room(id)      # what you buy over a counter goes in your bag
-		var cd := UIKit.card(0); var row := UIKit.hbox(6); cd[1].add_child(row); row.add_child(UIKit.icon_rect(id))
-		var v := UIKit.vbox(0); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(v)
-		v.add_child(UIKit.label("%s, %s gold each" % [String(DB.ITEMS[id][0]), Coin.s(price)])); v.add_child(UIKit.label("%d left today.  You carry %d." % [left_n, G.carried(id)], "Soft"))
+		var cd := UIKit.card(0); var row := UIKit.hbox(8); cd[1].add_child(row); row.add_child(UIKit.picture(DB.icon24(id) if DB.icon24(id) != null else DB.icon(id), Vector2(54, 54)))
+		var v := UIKit.vbox(0); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.alignment = BoxContainer.ALIGNMENT_CENTER; row.add_child(v)
+		v.add_child(UIKit.label(String(DB.ITEMS[id][0]), "Strong")); v.add_child(UIKit.label("%s gold each" % Coin.s(price))); v.add_child(UIKit.label("%d left today.  You carry %d." % [left_n, G.carried(id)], "Soft"))
 		for n in [1, 5]:
 			var bt := UIKit.button("Buy %d" % n, func(): Sfx.play("coin", 0.6) if G.counter_buy(shop, id, n) else Sfx.play("error"), "GoldButton" if n == 1 else "")
 			bt.disabled = left_n < n or G.funds() < Coin.q(price) * n or room < n; bt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -538,7 +540,7 @@ func _hall_marketing(r: VBoxContainer) -> void:
 	var ag := GridContainer.new(); ag.columns = 2; ag.add_theme_constant_override("h_separation", 10); ag.add_theme_constant_override("v_separation", 0)
 	for row in info.rows:
 		var al := UIKit.label(String(row[0]), "Soft"); al.size_flags_horizontal = Control.SIZE_EXPAND_FILL; al.tooltip_text = String(row[2]); al.mouse_filter = Control.MOUSE_FILTER_STOP; ag.add_child(al)
-		ag.add_child(UIKit.label("+%d" % int(round(float(row[1]))), "Green"))
+		var av := UIKit.label("+%d" % int(round(float(row[1]))), "Green"); av.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; ag.add_child(av)
 	right.add_child(UIKit.fill(ag, 40))
 	var drow := UIKit.hbox(4); right.add_child(drow); drow.add_child(UIKit.spacer())
 	var db := UIKit.button("Decorate", func():
@@ -1413,7 +1415,7 @@ func _forge(outer: VBoxContainer) -> void:
 			if not has and not need:
 				var pb := UIKit.button("%s gold" % Coin.s(pk[4]), func(): if G.pay({"gold": pk[4]}): G.state.player.perks.append(pk[0]); Sfx.play("anvil"); G.toast.emit("Learned: %s" % pk[1], "sword")); pb.disabled = G.funds() < Coin.q(int(pk[4])); prow.add_child(pb)
 			r.add_child(prow)
-	outer.add_child(UIKit.fill(UIKit.scroll(r, Vector2(360, 232))))
+	outer.add_child(UIKit.fill(r, 200))                               # 1.17.0: one list that fills the column (one inside another stopped short of the foot and cut its last row)
 
 func _tempered() -> void:
 	G.state.player.wlv[temper_w] = int(G.state.player.wlv[temper_w]) + 1
@@ -1440,7 +1442,7 @@ func _bounty(r: VBoxContainer) -> void:
 		var p := PanelContainer.new(); p.theme_type_variation = "Inset"; p.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(p)
 		var col := UIKit.vbox(0); p.add_child(col)
 		if bo.kind == "deliver": col.add_child(UIKit.label("Wanted: a %s%s card" % [("%s or better " % DB.RARITY[bo.v]) if int(bo.v) > 0 else "", s.name], "", true))
-		else: col.add_child(UIKit.label("Hunt: %d %s  (%d so far)" % [bo.n, s.name, bo.prog], "", true))
+		else: col.add_child(UIKit.label("Hunt: %d %s  (%d so far)" % [bo.n, Jobs.many(String(s.name), int(bo.n)), bo.prog], "", true))
 		col.add_child(UIKit.icon_label("gold", "%s   %s" % [Coin.s(bo.reward), DB.biome_info(s.biome).name], "Soft"))
 		var can: bool = not bo.done and ((bo.kind == "deliver" and G.bounty_card(bo) != null) or (bo.kind == "hunt" and int(bo.prog) >= int(bo.n)))
 		var bb := UIKit.button("Paid" if bo.done else "Claim", func(): if G.claim_bounty(bo): Sfx.play("coin"), "GoldButton"); bb.disabled = not can; row.add_child(bb)
@@ -1522,7 +1524,7 @@ func _make_gear(id: String) -> void:
 func _buy_row(r: VBoxContainer, id: String, n: int, each: int) -> void:
 	## A shop on the square sells what you could have made yourself, at a price.
 	var row := UIKit.hbox(5); row.add_child(UIKit.big_icon(id, 24, false)); var col := UIKit.vbox(0); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(col)
-	col.add_child(UIKit.label("%d %s" % [n, String(DB.ITEMS[id][0]).to_lower()])); col.add_child(UIKit.note("Making your own is cheaper."))
+	col.add_child(UIKit.label("%d %s" % [n, Jobs.plural(String(DB.ITEMS[id][0]).to_lower(), n)])); col.add_child(UIKit.note("Making your own is cheaper."))
 	var cost := {"gold": n * each}
 	var bb := UIKit.button("%s gold" % Coin.s(n * each), func():
 		if G.count(id) + n <= G.item_cap() and G.pay(cost): G.add(id, n); Sfx.play("coin")

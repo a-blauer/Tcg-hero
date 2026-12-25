@@ -1251,6 +1251,10 @@ func prop_tex(id: String, n := 0) -> AtlasTexture:
 	if not tex.has(key): tex[key] = atlas("world/looks", Rect2(lk[i][0], lk[i][1], m.w, m.h)) if not lk.is_empty() else atlas("world/props", Rect2(m.x, m.y, m.w, m.h))
 	return tex[key]
 
+func cell(sheet: Texture2D) -> int:
+	## The side of one frame of a creature's sheet: one row of frames for an enemy, five (its looks) for a wild creature or a boss.
+	return sheet.get_height() if sheet.get_width() >= sheet.get_height() * 15 else sheet.get_height() / 5
+
 func creature_frame(sp: String, v: int, frame: int) -> AtlasTexture:
 	var key := "c:%s:%d:%d" % [sp, v, frame]
 	if not tex.has(key):

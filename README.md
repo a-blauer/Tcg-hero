@@ -177,6 +177,21 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.17.0: The big look-over.** We went through the whole game picture by picture, everything but the cards, and redrew or fixed what looked weak.
+- **Water moves.** Seas, lakes and rivers have shallows, depth, waves and foam, in each zone's own colors. So do lava and the pools in caves. The land ends in a bank above the water, and bridges and boardwalks are real boards on posts.
+- **Your hero** faces the way they walk, and turns to the pointer when you attack, block or are being hunted. Dashes up and down are drawn from the front and the back. Footsteps sound like grass, stone, wood, sand, snow or water.
+- **Enemies strike the way they face.** A blow aimed up or down the screen is now drawn from behind or from the front, for every enemy, wild creature, village chief and great beast. Enemies that block hold a real shield.
+- **Walking** has twice as many pictures for over two hundred creatures and enemies.
+- **Redrawn creatures:** six serpents, the Mud Eel, the Mycelid, the Furnace Beetle, the seals, the spiders, and every four-legged animal seen from the front or behind.
+- **The zones** have young trees among the old ones, twelve new cave mouths, and grass, sand or snow on top of the cliffs. The Glimmer Highlands are calmer, with silver heath over the violet rock. Real animals stand in the corrals. Where one kind of ground meets another, the edge wanders instead of running dead straight.
+- **The town** has hand-laid cobbles and flagstones and a new town map. Shopkeepers and townspeople talk in speech bubbles.
+- **Underground,** floor spikes are redrawn, and lit glowcaps and grave lights now light up the cave around them.
+- **Effects:** smoke looks like smoke, and a hand cannon's flash starts at the muzzle.
+- **Gear icons:** 72 new pictures for the body armor, gloves and boots of every zone.
+- **Menus:** the Apothecary and the Bakery are small windows with a big picture. The Imbuing Altar's bottom row fits. Station pictures are larger, lists line up, and counts read right ("3 Simple Meals").
+- **Playing together:** a friend on a slow computer, whose world takes over a minute to load, is no longer dropped as they walk in.
+- **People:** hoods sit closer to the head, and a crest of hair stands up from the side too.
+
 **Changes in 1.16.0: Your shop's rank unlocks stations, and bosses leave trophies.**
 - **Rank unlocks the shop.** Every rank from 2 to 12 now unlocks new stations and better machines, and you keep them for good. You still pay gold and materials to build them. Shop size no longer locks any station. It is about room and staff.
 - **Open from day one:** the Paper Vat, Ink Mill, Card Press, Card Cutter, Display Case, Bargain Bin, Crafting Table, Smelter, Tannery, Loom, Staff Kitchen, Alchemy Bench, Staff Lockers and Stock Shelves. The Smelter and the Alchemy Bench used to wait on a boss.

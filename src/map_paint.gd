@@ -36,7 +36,19 @@ static func paper(w: World, nm: String, wpx: int, hidden: Array = []) -> ImageTe
 			var cx := int((r.position.x + (x + 0.5) * step) / 4.0); var cy := int((r.position.y + (y + 0.5) * step) / 4.0)
 			if cx >= 0 and cy >= 0 and cx < World.N / 4 and cy < World.OH / 4: wood[y * wpx + x] = float(trees[cy * (World.N / 4) + cx]) * step * step / 16.0
 	var city := nm == "city"
+	var town_kind := func(t: Vector2i) -> int:
+		var g: int = w._tile(t.x, t.y)
+		return 1 if g == w.gi.water else (5 if g == w.gi.ruin_floor or g == int(w.gi.get(CityPlan.SETTS, -1)) else (6 if g == w.gi.tomb_floor or g == int(w.gi.get(CityPlan.SQUARE, -1)) else (7 if g == w.gi.ruin_wall else (8 if g == w.gi.path else 0))))
 	var at := func(x: int, y: int) -> void:                        # the ground at one pixel, from the land itself
+		if city:                                                   # 1.17.0: the town is drawn larger than its tiles: each spot goes to whichever of the four tiles round it weigh most, so lanes and shores run smooth
+			var fx := r.position.x + (x + 0.5) * step - 0.5; var fy := r.position.y + (y + 0.5) * step - 0.5; var tx := int(floor(fx)); var ty := int(floor(fy)); fx -= tx; fy -= ty
+			var ks: Array = [town_kind.call(Vector2i(tx, ty)), town_kind.call(Vector2i(tx + 1, ty)), town_kind.call(Vector2i(tx, ty + 1)), town_kind.call(Vector2i(tx + 1, ty + 1))]
+			var ws := [(1.0 - fx) * (1.0 - fy), fx * (1.0 - fy), (1.0 - fx) * fy, fx * fy]; var best := 0; var most := -1.0
+			for a in 4:
+				var sum := 0.0
+				for b in 4: if ks[b] == ks[a]: sum += ws[b]
+				if sum > most: most = sum; best = ks[a]
+			kind[y * wpx + x] = best; w._tile(tx, ty); zb[y * wpx + x] = w._tb; return
 		var t := Vector2i(r.position.x + int((x + 0.5) * step), r.position.y + int((y + 0.5) * step)); var g: int = w._tile(t.x, t.y); var i := y * wpx + x; zb[i] = w._tb
 		var k := 0
 		if g == w.gi.water: k = 1
@@ -123,6 +135,7 @@ static func paper(w: World, nm: String, wpx: int, hidden: Array = []) -> ImageTe
 			elif k == 5: c = STREET
 			elif k == 6: c = Color("e6cf9c")
 			elif k == 7: c = INK
+			elif k == 8: c = STREET.lerp(tint[zb[i]], 0.35)
 			else:
 				var za := zb[maxi(0, y - 3) * wpx + x]; var zz := zb[mini(hpx - 1, y + 3) * wpx + x]
 				if za == zz and za == zb[i]: c = tint[za]
@@ -194,14 +207,40 @@ static func _trees(w: World) -> PackedByteArray:
 	return tree_grid
 
 static func _city(w: World, r: Rect2i, step: float, img: Image) -> void:
-	## The city as a town plan: every house in roof red, among the lanes drawn above.
-	var roof := Color("b47a5a"); var dark := Color("8a5440")
+	## The city as a town plan: every house from above, among the lanes drawn above. 1.17.0: roofs in the town's own colors with a ridge, a lit side and a
+	## shadow; a kerb along the streets; and the trees where they stand. (Every house was the same hatched red box.)
+	var W := img.get_width(); var H := img.get_height(); var kerb := []
+	for y in range(1, H - 1):
+		for x in range(1, W - 1):
+			var c := img.get_pixel(x, y)
+			if c != STREET and c != Color("e6cf9c"): continue
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var q := img.get_pixel(x + d.x, y + d.y)
+				if q != STREET and q != Color("e6cf9c"): kerb.append(Vector2i(x, y)); break
+	for q in kerb: img.set_pixel(q.x, q.y, STREET.darkened(0.24))
+	var roofs := ["b4654a", "5a6a8a", "8a5a3c", "4a8280", "a87848", "7a5a8a", "9a5048", "566478"]
 	for b in CityPlan.built():
 		var br: Rect2i = b; var a := Vector2(World.CITY_MID + br.position - r.position) / step; var z := Vector2(World.CITY_MID + br.end - r.position) / step
-		for y in range(maxi(0, int(a.y)), mini(img.get_height(), int(z.y))):
-			for x in range(maxi(0, int(a.x)), mini(img.get_width(), int(z.x))):
-				var t := Vector2i(r.position.x + int((x + 0.5) * step), r.position.y + int((y + 0.5) * step))
-				img.set_pixel(x, y, dark if (x + y) % 3 == 0 or y == int(a.y) or x == int(a.x) else roof)
+		var x0 := maxi(1, int(a.x)); var y0 := maxi(1, int(a.y)); var x1 := mini(W - 3, int(z.x)); var y1 := mini(H - 3, int(z.y))
+		if x1 - x0 < 3 or y1 - y0 < 3: continue
+		var roof := Color(String(roofs[posmod(br.position.x * 7 + br.position.y * 3, roofs.size())])); var wide := x1 - x0 >= y1 - y0; var mid := (y0 + y1) / 2 if wide else (x0 + x1) / 2
+		for y in range(y0 + 2, y1 + 3): for x in range(x0 + 2, x1 + 3): if x > x1 or y > y1: img.set_pixel(x, y, img.get_pixel(x, y).darkened(0.22))
+		for y in range(y0, y1 + 1):
+			for x in range(x0, x1 + 1):
+				var along := y if wide else x; var c := roof.lightened(0.14) if along < mid else (roof.lightened(0.34) if along == mid else roof.darkened(0.10))
+				if along != mid and ((x if wide else y) + (along % 2) * 2) % 4 == 0: c = c.darkened(0.08)      # its tiles
+				if x == x0 or x == x1 or y == y0 or y == y1: c = roof.darkened(0.5)
+				img.set_pixel(x, y, c)
+	for tr in CityPlan.plan().props:
+		var id := String(tr[0]); var tx := World.CITY_MID.x + int(tr[1]); var ty := World.CITY_MID.y + int(tr[2])
+		if not id.begins_with("tree_") or not r.has_point(Vector2i(tx, ty)): continue
+		var o := Vector2i(int((tx + 0.5 - r.position.x) / step), int((ty - 0.5 - r.position.y) / step)); var leaf := Color("c86a7a") if id.contains("blossom") else (Color("b8643c") if id.contains("autumn") or id.contains("maple") else Color("4c7a3e"))
+		for y in range(-2, 4):
+			for x in range(-3, 4):
+				if o.x + x < 1 or o.y + y < 1 or o.x + x >= W - 1 or o.y + y >= H - 1: continue
+				var d := Vector2(x, y * 1.15).length()
+				if d <= 2.6: img.set_pixel(o.x + x, o.y + y, leaf.lightened(0.18) if x + y < -1 else (leaf.darkened(0.25) if x + y > 2 else leaf))
+				elif d <= 3.3 and x + y > 1: img.set_pixel(o.x + x, o.y + y, img.get_pixel(o.x + x, o.y + y).darkened(0.18))
 
 static func mini_col(w: World, t: Vector2i) -> Color:
 	## The minimap's color for a tile, in the map's own colors: the ground that is really there (roads, bridges, water, rock), washed like the map.

@@ -4,6 +4,8 @@ import math, sys
 from art170_kit2 import *
 W = 80; G = 62; OX, OY = 8, 16
 def fig(): return Fig(W, OX, OY)
+ACT = [None]      # 1.17.0: 'up' or 'hit' while a blow is painted from the front or from behind (art270_walk.py); None for standing and walking
+def AP(): return {'up': dict(up=1, jaw=1.4), 'hit': dict(hit=1, jaw=2.6)}.get(ACT[0], {})
 def P(**k): d = dict(ph=None, bob=0, dx=0, jaw=0, up=0, hit=0, shut=0, sw=0); d.update(k); return d
 def side_poses():
     return [P(), P(bob=1, sw=.5)] + [P(ph=i, bob=(0, -1, 0, -1)[i], sw=(1, 0, -1, 0)[i]) for i in range(4)] + [P(up=.6, dx=-2, bob=1, jaw=1), P(hit=1, dx=6, jaw=3), P(dx=-4, bob=1, shut=1, jaw=1.4, sw=-1.4), P(up=1, dx=-4, bob=2, jaw=2), P(hit=.5, dx=3, bob=1, jaw=1)]
@@ -60,19 +62,26 @@ def flame(f, at, r, s=0):
     for z, i in ((1, 1), (.76, 2), (.5, 3), (.26, 4)): f.plate([(x + r * .8 * z, y + r * .5 * z), (x + r * .5 * z, y - r * .5 * z), (x - r * .1, y - r * 1.5 * z - s), (x - r * .5 * z, y - r * .4 * z), (x - r * 1.1 * z, y - r * .9 * z), (x - r * .8 * z, y + r * .5 * z), (x, y + r * .8 * z)], ['fire:%d' % i] * 5, edge=False)
 def quadf(o, back, st):
     f = fig(); c = o['col']; B = o.get('body', 7.4); L_ = o.get('leg', 12); x = 32; y = G - L_ - B * .5; th = o.get('thin', 1.)
-    for s in (-1, 1): lf = 2.2 if s == st else 0; f.limb((x + s * 4.4, y + 2), (x + s * 5, G - 3 - lf), 3 * th, 2 * th, c); f.ball((x + s * 5.2, G - 2 - lf), 2.7, 1.9, o.get('paw', c), cut=lambda u, v: v < 1.4)
-    f.ball((x, y), B * 1.02, B * 1.08, c)
+    r5 = lambda q: [q + ':%d' % round(i * (len(RAMPS[q]) - 1) / 4) for i in range(5)] if isinstance(q, str) else q; dk = lambda q: [r5(q)[i] for i in (0, 0, 1, 2, 2)]
+    D = o.get('long', 9) * .55; w2 = B * o.get('rump', 1.) * .94      # 1.17.0: the rest of the animal behind: its far end higher up, and the far legs outside the near ones (it was a ball on two legs)
+    for s in (-1, 1): lf = 1.4 if s == -st else 0; q = (x + s * (5 + 2.2 * th), G - 3 - D * .44 - lf); f.limb((x + s * 4.6, y - 1), q, 2.6 * th, 1.8 * th, dk(c)); f.ball((q[0] + s * .3, q[1] + 1), 2.3, 1.6, dk(o.get('paw', c)), cut=lambda u, v: v < 1.4)
+    f.ball((x, y - D), w2, w2 * .96, c); f.limb((x, y - D), (x, y), w2 * .97, B, c, edge=False)
+    A = ACT[0]; y += {'up': -1.6, 'hit': 1}.get(A, 0)      # it rears a little, one paw up; then it comes down on you, jaws first
+    for s in (-1, 1): lf = (8 if A == 'up' else 0 if A else 2.2) if s == st else 0; f.limb((x + s * 4.4, y + 2), (x + s * 5, G - 3 - lf), 3 * th, 2 * th, c); f.ball((x + s * 5.2, G - 2 - lf), 2.7, 1.9, o.get('paw', c), cut=lambda u, v: v < 1.4)
+    f.ball((x, y), B * 1.02, B * 1.08, c, edge=False)
     if o.get('bones'): [f.line((x - 5, y - 3 + i * 3), (x + 5, y - 3 + i * 3), 'ink:1') for i in range(3)]
     if o.get('cracks'): f.line((x - 4, y - 3), (x + 1, y + 2), 'fire:3'); f.line((x + 1, y + 2), (x + 4, y - 1), 'fire:3')
-    m = o.get('mane'); hy = y - o.get('nh', 5) - 1
+    m = o.get('mane'); hy = y - o.get('nh', 5) - 1 - (D * .75 if back else 0) + {'up': -3, 'hit': 2.4 if back else 4.4}.get(A, 0); Z = 1.14 if A == 'hit' and not back else 1
     if m and o.get('tail') != 'fire': [f.plate([(x + d - 2.4, hy - 1), (x + d * 1.3, hy - 4 - o.get('mh', 6) * (1 - abs(d) / 9)), (x + d + 2.4, hy - 1)], m, n=(0, -.3)) for d in (-6, -3, 0, 3, 6)]
     if m and o.get('tail') == 'fire': [flame(f, (x + d, hy - 3), 5.4, st) for d in (-4, 4, 0)]
     if back:
-        t = o.get('tail', 'whip'); f.ball((x + st * .6, hy - 1), 4.8, 4.4, c); f.ball((x, y - 2), B * .9, B * .9, c); o.get('bones') and [f.line((x, y - 7 + i * 3), (x, y - 6 + i * 3), 'ink:1') for i in range(4)]; t == 'fire' and flame(f, (x, y - 9), 6, st); t in ('whip', 'stub') and f.limb((x, y - 4), (x + 2 * st, y + 5), 1.8, 1, c); t == 'brush' and f.limb((x, y - 4), (x + 2 * st, y + 6), 2.6, 2.2, m)
+        t = o.get('tail', 'whip'); f.ball((x + st * .6, hy - 1), 4.8, 4.4, c); f.limb((x + st * .4, hy + 2), (x, y - D), 4.2, w2 * .9, c); f.limb((x, y - D * .8), (x, y - 1), w2 * .94, B * .94, c, edge=False); o.get('bones') and [f.line((x, y - 7 + i * 3), (x, y - 6 + i * 3), 'ink:1') for i in range(4)]; t == 'fire' and flame(f, (x, y - 9), 6, st); t in ('whip', 'stub') and f.limb((x, y - 4), (x + 2 * st, y + 5), 1.8, 1, c); t == 'brush' and f.limb((x, y - 4), (x + 2 * st, y + 6), 2.6, 2.2, m)
         [f.plate([(x + s * 1.6, hy - 1), (x + s * 5, hy - 4 - o.get('ear', 5)), (x + s * 6, hy)], c, n=(0, -.2)) for s in (-1, 1) if o.get('ear', 5)]
     else:
         [f.plate([(x + s * 1.6, hy - 2), (x + s * 5, hy - 5 - o.get('ear', 5)), (x + s * 6, hy)], c, n=(0, -.2)) for s in (-1, 1) if o.get('ear', 5)]
-        f.ball((x, hy + 1), 5.6, 5, c); f.ball((x, hy + 4), 3.6, 3, o.get('muzzle', c), bias=.08); f.px(x - 1, hy + 3, 'ink:0'); f.px(x, hy + 3, 'ink:0'); f.line((x - 2, hy + 6), (x + 2, hy + 6), 'ink:0')
+        f.ball((x, hy + 1), 5.6 * Z, 5 * Z, c); A and f.ball((x, hy + 7), 3.4 * Z, 2.6 * Z, o.get('muzzle', c), bias=-.1); f.ball((x, hy + 4), 3.6 * Z, 3 * Z, o.get('muzzle', c), bias=.08); f.px(x - 1, hy + 3, 'ink:0'); f.px(x, hy + 3, 'ink:0')
+        if not A: f.line((x - 2, hy + 6), (x + 2, hy + 6), 'ink:0')
+        else: j = 2 if A == 'up' else 3.4; f.plate([(x - 3 * Z, hy + 5), (x + 2.6 * Z, hy + 5), (x + 2 * Z, hy + 5.6 + j), (x - 2.4 * Z, hy + 5.6 + j)], ['ink:0', 'cloth_red:0', 'cloth_red:0', 'cloth_red:1', 'cloth_red:1'], edge=False); [f.px(x + s * 2.2 * Z - .5, hy + 5 + i, 'petal_white:4') for s in (-1, 1) for i in (0, 1)]
         for s in (-1, 1): o.get('bones') and f.ball((x + s * 2.8, hy), 1.7, 1.8, 'ink', edge=False); eye(f, x + s * 2.8 - .5, hy, o.get('eye', 'petal_yellow'))
         if o.get('tusk'): [f.limb((x + s * 3, hy + 6), (x + s * 5.4, hy + 1), 1.3, .5, 'marble') for s in (-1, 1)]
     return f.done()
@@ -80,21 +89,25 @@ def quadf(o, back, st):
 # ------------------------------------------------------------------ on six legs, eight, or with claws
 def spider(p):
     f = fig(); x, y = 31 + p['dx'], 47 + p['bob'] - p['up'] * 3; C = 'coal'; V = ['cloth_purple:0', 'cloth_purple:1', 'cloth_purple:2', 'cloth_purple:3', 'cloth_purple:4']; ph = p['ph']
-    def legs(back):
-        for i, (a, l) in enumerate(((-10, -15), (-4, -7), (3, 9), (8, 17))):
+    def legs(back, who=(0, 1, 2, 3)):      # 1.17.0: splayed, and all the near ones but the first pair behind the body
+        for i, (a, l) in enumerate(((-10, -20), (-4, -10), (3, 5), (8, 18))):
+            if i not in who: continue
             k = (0 if ph is None else ((ph + i + back * 2) % 4 == 1) * 3); fx = x + 3 + l + (-2 if back else 1) + (p['hit'] * 5 if i > 1 else 0); fy = G - 1 - k - (p['up'] * 11 if i == 3 else p['up'] * 4 if i == 2 else 0); kn = (x + 3 + l * .62 + a * .15, y - 13 - (0 if back else 1) + abs(l) * .16 + p['bob']); r = [C + ':%d' % q for q in ((0, 0, 1, 2, 2) if back else (0, 1, 2, 3, 4))]; f.limb((x + 3 + a * .3, y), kn, 1.7, 1.3, r); f.limb(kn, (fx, fy), 1.4, .6, r); f.px(*[kn[0], kn[1] - 1], 'cloth_red:%d' % (1 if back else 3))
-    legs(1); f.ball((x - 10, y - 4 + p['up']), 10, 8.6, V); f.ball((x - 11, y - 7 + p['up']), 5.6, 3.4, 'cloth_red', edge=False)
+    legs(1); legs(0, (0, 1, 2)); f.ball((x - 10, y - 4 + p['up']), 10, 8.6, V); f.ball((x - 11, y - 7 + p['up']), 5.6, 3.4, 'cloth_red', edge=False)
     [f.line((x - 14 + i * 4, y - 9 + p['up']), (x - 12 + i * 3, y - 4 + p['up']), 'cloth_purple:1') for i in range(3)]
-    f.ball((x + 3, y), 5.8, 5, C); f.ball((x + 8, y + 1), 3.8, 3.6, C); [f.px(x + 8 + a, y + b, 'magic_red:%d' % s) for a, b, s in ((1, -2, 4), (3, -1, 3), (0, 0, 3), (2, 1, 2))]
-    f.limb((x + 10, y + 3), (x + 12 + p['jaw'], y + 7), 1.3, .6, 'marble'); f.limb((x + 7.6, y + 3.4), (x + 8.6, y + 7.4), 1.2, .6, 'marble'); legs(0); return f.done()
+    f.ball((x + 3, y), 5.8, 5, C); legs(0, (3,)); f.ball((x + 8, y + 1), 4.2, 4, C); [f.px(x + 8 + a, y + b, 'magic_red:%d' % s) for a, b, s in ((1, -2, 4), (3, -1, 3), (0, 0, 3), (2, 1, 2))]
+    f.limb((x + 10, y + 3), (x + 12 + p['jaw'], y + 7), 1.3, .6, 'marble'); f.limb((x + 7.6, y + 3.4), (x + 8.6, y + 7.4), 1.2, .6, 'marble'); return f.done()
 def spiderf(back, st):
     f = fig(); x, y = 32, 48; C = 'coal'; V = 'cloth_purple'
     if not back: f.ball((x, y - 6), 9.6, 8.4, V); f.ball((x, y - 9), 5, 3, 'cloth_red', edge=False)
+    A = ACT[0]; y += {'up': -2, 'hit': 1.6}.get(A, 0)
     for s in (-1, 1):
-        for i, (a, h) in enumerate(((15, -12), (18, -7), (16, -2), (11, 1))): kn = (x + s * a * .72, y + h + 1); f.limb((x + s * 3, y + 1), kn, 1.6, 1.3, C); f.limb(kn, (x + s * a, G - 1 - ((i + (s > 0) + st) % 2) * 2), 1.3, .6, C); f.px(kn[0], kn[1] - 1, 'cloth_red:3')
+        for i, (a, h) in enumerate(((15, -12), (18, -7), (16, -2), (11, 1))):
+            if A and i == 3 and not back: kn = (x + s * 11, y - (9 if A == 'up' else 1)); t_ = (x + s * (9 if A == 'up' else 5), y - (19 if A == 'up' else -11)); f.limb((x + s * 3, y + 1), kn, 1.7, 1.4, C); f.limb(kn, t_, 1.4, .6, C); f.px(kn[0], kn[1] - 1, 'cloth_red:3'); continue
+            kn = (x + s * a * .72, y + h + 1); f.limb((x + s * 3, y + 1), kn, 1.6, 1.3, C); f.limb(kn, (x + s * a, G - 1 - ((i + (s > 0) + st) % 2) * 2), 1.3, .6, C); f.px(kn[0], kn[1] - 1, 'cloth_red:3')
     f.ball((x, y), 5.6, 5, C)
     if back: f.ball((x, y - 3), 10, 9, V); f.ball((x, y - 5), 4.4, 5, 'cloth_red', edge=False); f.line((x - 3, y - 5), (x + 3, y - 5), 'cloth_red:1')
-    else: f.ball((x, y + 2), 4.4, 3.8, C); [f.px(x + a, y + b, 'magic_red:%d' % s) for a, b, s in ((-3, 0, 3), (2, 0, 3), (-2, 2, 4), (1, 2, 4))]; [f.limb((x + s * 1.6, y + 5), (x + s * 1.2, y + 9), 1.2, .6, 'marble') for s in (-1, 1)]
+    else: f.ball((x, y + 2), 4.4, 3.8, C); [f.px(x + a, y + b, 'magic_red:%d' % s) for a, b, s in ((-3, 0, 3), (2, 0, 3), (-2, 2, 4), (1, 2, 4))]; [f.limb((x + s * 1.6, y + 5), (x + s * (1.2 if not A else 2.6), y + (9 if A != 'hit' else 11)), 1.2 if not A else 1.5, .6, 'marble') for s in (-1, 1)]
     return f.done()
 def beetle(p):
     f = fig(); x, y = 25 + p['dx'] * .5, 53 + p['bob'] * .5; C = ['ink:0', 'cloth_navy:1', 'cloth_navy:2', 'water:5', 'magic_teal:3']; roll = 0 if p['ph'] is None else p['ph']; bx = x + 20 + p['hit'] * 7 - p['up'] * 3; by = G - 9
@@ -103,10 +116,10 @@ def beetle(p):
     f.ball((x, y - 1 - p['up'] * 2), 10.4, 7.6, C); f.line((x - 9, y - 1 - p['up'] * 2), (x + 6, y - 4 - p['up'] * 2), 'ink:0'); f.line((x - 7, y - 5 - p['up'] * 2), (x + 1, y - 7 - p['up'] * 2), 'magic_teal:4')
     hx = x + 9 + p['hit'] * 2; hy = y - p['up'] * 4; f.ball((hx, hy), 5, 4.6, C); f.limb((hx + 2, hy - 2), (hx + 6, hy - 9), 1.7, .7, 'brass'); f.limb((hx + 3, hy + 3), (hx + 8, hy + 3 - p['jaw']), 1.4, .6, 'brass'); eye(f, hx + 2, hy - 1, 'fire', p); f.limb((hx, hy + 3), (hx + 6, hy + 6 - p['up'] * 4), 1.3, .8, C); return f.done()
 def beetlef(back, st):
-    f = fig(); x, y = 32, 51; C = ['ink:0', 'cloth_navy:1', 'cloth_navy:2', 'water:5', 'magic_teal:3']
+    f = fig(); x, y = 32, 51; C = ['ink:0', 'cloth_navy:1', 'cloth_navy:2', 'water:5', 'magic_teal:3']; A = ACT[0]; y += {'up': -2.6, 'hit': 1.4}.get(A, 0)
     for s in (-1, 1): [f.limb((x + s * 5, y + a), (x + s * (12 - i), y + a + 4 + ((i + (s > 0) + st) % 2)), 1.3, .7, C) for i, a in enumerate((-2, 2, 5))]
     f.ball((x, y), 9.4, 8.6, C); back and f.line((x, y - 8), (x, y + 7), 'ink:0'); f.line((x - 6, y - 5), (x - 2, y - 7), 'magic_teal:4')
-    if not back: f.ball((x, y + 3), 5.4, 4.6, C); f.limb((x, y), (x, y - 9), 1.8, .8, 'brass'); [eye(f, x + s * 2.6 - .5, y + 3, 'fire') for s in (-1, 1)]; f.ball((x, G - 5), 5.6, 4.6, 'dirt')
+    if not back: f.ball((x, y + 3), 5.4, 4.6, C); f.limb((x, y), (x, y - (9 if not A else 13)), 1.8, .8, 'brass') if A != 'hit' else f.limb((x, y + 2), (x, y + 10), 2.4, 1, 'brass'); [eye(f, x + s * 2.6 - .5, y + 3, 'fire') for s in (-1, 1)]; A or f.ball((x, G - 5), 5.6, 4.6, 'dirt')
     return f.done()
 def ant(p):
     f = fig(); x, y = 30 + p['dx'], 50 + p['bob'] - p['up'] * 2; C = ['ink:0', 'bark_dark:1', 'bark_dark:2', 'bark_dark:3', 'bark_dark:4']; M = 'moss_fungal'; ph = p['ph']
@@ -116,10 +129,10 @@ def ant(p):
     for a, b, h_ in ((-15, -8, 7), (-10, -9, 11), (-6, -8, 6), (0, -4, 6)): s = p['sw']; t = (x + a + s, y + b - h_ + p['up'] * 2); f.limb((x + a, y + b + 3 + p['up'] * 2), t, 1, .8, 'cloth_white'); f.ball(t, 3, 2, 'magic_green'); f.px(t[0] - 1, t[1] - 1, 'magic_green:4')
     f.ball((x - 13, y - 5 + p['up'] * 2), 4, 2.4, M, edge=False); f.limb((hx + 3, hy + 2), (hx + 8, hy + 2 + p['jaw']), 1.4, .6, 'brass'); f.limb((hx + 2, hy + 3), (hx + 7, hy + 4.6 + p['jaw']), 1.4, .6, 'brass'); f.line((hx + 1, hy - 4), (hx + 6, hy - 10), 'bark_dark:2', False); eye(f, hx + 1, hy - 1, 'magic_green', p); return f.done()
 def antf(back, st):
-    f = fig(); x, y = 32, 50; C = ['ink:0', 'bark_dark:1', 'bark_dark:2', 'bark_dark:3', 'bark_dark:4']
-    for s in (-1, 1): [(f.limb((x + s * 3, y), (x + s * a * .8, y - 4 + i), 1.4, 1.1, C), f.limb((x + s * a * .8, y - 4 + i), (x + s * a, G - 1 - ((i + (s > 0) + st) % 2) * 2), 1.1, .6, C)) for i, a in enumerate((12, 14, 10))]
+    f = fig(); x, y = 32, 50; C = ['ink:0', 'bark_dark:1', 'bark_dark:2', 'bark_dark:3', 'bark_dark:4']; A = ACT[0]; y += {'up': -3, 'hit': 2}.get(A, 0)
+    for s in (-1, 1): [(f.limb((x + s * 3, y), (x + s * a * .8, y - 4 + i - lf), 1.4, 1.1, C), f.limb((x + s * a * .8, y - 4 + i - lf), (x + s * a * (.7 if lf else 1), G - 1 - ((i + (s > 0) + st) % 2) * 2 - lf * 2.2), 1.1, .6, C)) for i, a in enumerate((12, 14, 10)) for lf in ((6 if A == 'up' and i == 2 and not back else 0),)]
     f.ball((x, y - 5), 7.6, 6.6, C); [(f.limb((x + a, y - 9), (x + a, y - 15 - b), 1, .8, 'cloth_white'), f.ball((x + a, y - 15 - b), 2.8, 1.9, 'magic_green')) for a, b in ((-4, 0), (1, 3), (5, -1))]
-    if not back: f.ball((x, y + 1), 5.6, 5, C); [eye(f, x + s * 2.8 - .5, y, 'magic_green') for s in (-1, 1)]; [f.limb((x + s * 1.6, y + 4), (x + s * 3, y + 8), 1.3, .6, 'brass') for s in (-1, 1)]; [f.line((x + s * 2, y - 3), (x + s * 5, y - 9), 'bark_dark:2', False) for s in (-1, 1)]
+    if not back: f.ball((x, y + 1), 5.6, 5, C); [eye(f, x + s * 2.8 - .5, y, 'magic_green') for s in (-1, 1)]; [f.limb((x + s * 1.6, y + 4), (x + s * (3 if not A else 5), y + (8 if A != 'hit' else 10)), 1.3 if not A else 1.7, .6, 'brass') for s in (-1, 1)]; [f.line((x + s * 2, y - 3), (x + s * 5, y - 9), 'bark_dark:2', False) for s in (-1, 1)]
     return f.done()
 def crab(p, back=False, front_=False, st=0):
     f = fig(); x, y = 31 + p['dx'], 49 + p['bob'] - p['up'] * 2; C = 'cloth_red'; ph = p['ph']
@@ -141,14 +154,14 @@ def scorpion(p, back=False, front_=False):
     if two: x += 3
     T = [(x - (0 if two else 10), y - 1)]; a = -150 if not two else -90; h_ = p['hit']; u = p['up']
     for i in range(6): T.append(pol(T[-1], a, 6.2 - i * .3)); a += (34 - h_ * 9 + u * 5) if not two else 0
-    if two: T = [(x, y - 2 - i * 5) for i in range(6)]
+    if two: T = [(x, y - 2 - i * (5 + u * .7 - (h_ * 2.2 if front_ else 0))) for i in range(6)]
     if not front_ or True:
         for i in range(len(T) - 1): f.ball(T[i], 4.2 - i * .42, 3.8 - i * .4, C)
     s = T[-2]; e = pol(s, (a - 30) if not two else -90, 9); f.plate([pol(s, a + 60 if not two else 180, 3), e, pol(s, a - 120 if not two else 0, 3)], K, n=(-.2, -.3)); f.ball(s, 3, 2.8, K)
     f.ball((x, y), 11 if not two else 9, 6.4, C)
     for q in ((-7, -4, 6), (-1, -5, 9), (5, -4, 6)): f.plate([(x + q[0] - 2.4, y + q[1] + 1), (x + q[0] - .6, y + q[1] - q[2]), (x + q[0] + 2.2, y + q[1] + 1)], K, n=(-.2, -.3)); f.line((x + q[0] - .6, y + q[1] - q[2] + 1), (x + q[0] - 1, y + q[1]), 'crystal_blue:4')
     if two:
-        for s_ in (-1, 1): e = (x + s_ * 13, y - 1); f.limb((x + s_ * 7, y), e, 2, 1.8, C); claw(f, e, -90 + s_ * 20, 4.8, 1.4, C)
+        for s_ in (-1, 1): e = (x + s_ * (13 - h_ * 5), y - 1 - u * 6 + (h_ * 5 if front_ else -h_ * 6)); f.limb((x + s_ * 7, y), e, 2, 1.8, C); claw(f, e, (-90 + s_ * 20) if not (h_ and front_) else (90 - s_ * 14), 4.8 if not h_ else 5.6, 1.4 + p['jaw'], C)
         not back and [eye(f, x + s_ * 2.4 - .5, y, 'magic_teal') for s_ in (-1, 1)]
     else: hx = x + 10; e = (hx + 7 + h_ * 4 - u * 2, y - 2 - u * 3); f.ball((hx, y - .4), 4.8, 4, C); eye(f, hx + 1, y - 2, 'magic_teal', p); f.limb((hx + 1, y + 1), e, 2.2, 1.9, C); claw(f, e, -8 - u * 20, 5.4, 1.2 + p['jaw'], C)
     return f.done()
@@ -170,9 +183,12 @@ def hulk(p, o):
 def hulkf(o, back, st):
     f = fig(); c = o['col']; B = o.get('B', 1.); x, y = 32, 46
     for s in (-1, 1): lf = 2.4 if s == st else 0; f.limb((x + s * 5, y), (x + s * 6, G - 5 - lf), 5 * B, 4.2 * B, c); f.ball((x + s * 6.4, G - 2.6 - lf), 5 * B, 3 * B, o.get('foot', c), cut=lambda u, v: v < 2)
-    ch = (x, y - 14)
-    for s in (-1, 1): e = (x + s * 16 * B, y - 8); h = (x + s * 15 * B, G - 13 + s * st * 1.4); f.limb((x + s * 10 * B, ch[1] - 1), e, 4.8 * B, 4.2 * B, c); f.limb(e, h, 4.2 * B, 4.6 * B, c); f.ball(h, 5.2 * B, 4.8 * B, o.get('fist', c)); o.get('arm') and o['arm'](f, e, h, None)
-    f.limb((x, y - 1), ch, 9.4 * B, 12.4 * B, c); o.get('front') and not back and f.ball((x, ch[1] + 6), 8 * B, 8.4 * B, o['front'], edge=False); o['deco'](f, x, y, ch, None, B, 2 if back else 1); o['head'](f, (x, ch[1] - 9 * B), P(), 2 if back else 1); return f.done()
+    A = ACT[0]; y += {'up': -1, 'hit': 2.4}.get(A, 0); ch = (x, y - 14)
+    def arms():      # both fists over its head, then both down on the ground in front of it
+        for s in (-1, 1): e, h = ((x + s * 17 * B, ch[1] - 9 * B), (x + s * 10 * B, ch[1] - 21 * B)) if A == 'up' else (((x + s * 14 * B, y - 5), (x + s * 6.4 * B, G - 5)) if not back else ((x + s * 16 * B, ch[1] - 3), (x + s * 13 * B, ch[1] - 12 * B))); f.limb((x + s * 10 * B, ch[1] - 1), e, 4.8 * B, 4.2 * B, c); f.limb(e, h, 4.2 * B, 4.6 * B, c); f.ball(h, 5.4 * B, 5 * B, o.get('fist', c)); o.get('arm') and o['arm'](f, e, h, None)
+    if A and (back or A == 'up'): arms()
+    for s in ((-1, 1) if not A else ()): e = (x + s * 16 * B, y - 8); h = (x + s * 15 * B, G - 13 + s * st * 1.4); f.limb((x + s * 10 * B, ch[1] - 1), e, 4.8 * B, 4.2 * B, c); f.limb(e, h, 4.2 * B, 4.6 * B, c); f.ball(h, 5.2 * B, 4.8 * B, o.get('fist', c)); o.get('arm') and o['arm'](f, e, h, None)
+    f.limb((x, y - 1), ch, 9.4 * B, 12.4 * B, c); o.get('front') and not back and f.ball((x, ch[1] + 6), 8 * B, 8.4 * B, o['front'], edge=False); o['deco'](f, x, y, ch, None, B, 2 if back else 1); o['head'](f, (x, ch[1] - 9 * B + (2 if A == 'hit' else 0)), P(jaw=0 if not A else 2.4), 2 if back else 1); A == 'hit' and not back and arms(); return f.done()
 YF = ['slate:2', 'slate:4', 'ice:3', 'foam:1', 'foam:2']; YS = ['water:1', 'water:3', 'water:5', 'water:6', 'water:7']
 def yeti_deco(f, x, y, ch, p, B, v):
     for a, b in ((-9, 4), (-6, 9), (-8, -1), (2, 14), (-3, 15)): f.plate([(ch[0] + a - 2, ch[1] + b), (ch[0] + a - 3, ch[1] + b + 5), (ch[0] + a + 3, ch[1] + b + 1)], YF, n=(-.2, -.1))
@@ -214,8 +230,9 @@ def bird(p, o):
 def birdf(o, back, st):
     f = fig(); c = o['col']; z = o.get('z', 1.); x, y = 32, G - o['leg'] - 8
     for s in (-1, 1): lf = 2 if s == st else 0; f.limb((x + s * 3, y + 6 * z), (x + s * 3, G - 3 - lf), 1.6, 1.1, o['legc']); f.line((x + s * 3 - 2, G - 2 - lf), (x + s * 3 + 2, G - 2 - lf), o['legc'] + ':2', False)
-    f.ball((x, y), 7.6 * z, 9 * z, c); [f.plate([(x + s * 4 * z, y - 6 * z), (x + s * 9.4 * z, y - 2), (x + s * 8 * z, y + 9 * z), (x + s * 4 * z, y + 5)], c, n=(s * .1, -.1)) for s in (-1, 1)]; hy = y - (o.get('ny', 9) + 2) * z; f.limb((x, y - 4), (x, hy + 2), 4 * z, 2.8 * z, o.get('neckc', c)); o.get('ruff') and f.ball((x, y - 6 * z), 6.6 * z, 3.4 * z, o['ruff']); f.ball((x, hy), 4.4 * z, 4.2 * z, o.get('headc', c))
-    if not back: f.limb((x, hy + 1), (x, hy + 6 * z), 2 * z, .8, o['beakc']); [eye(f, x + s * 2.6 - .5, hy - 1, o.get('eye', 'magic_red')) for s in (-1, 1)]
+    A = ACT[0]; y += {'up': -2, 'hit': 1}.get(A, 0); wg = {None: ((4, -6), (9.4, -2), (8, 9), (4, 5)), 'up': ((4, -6), (13, -17), (18, -19), (17, -9), (12, -2), (6, 2)), 'hit': ((4, -6), (15, -8), (20, -3), (16, 3), (10, 5), (5, 4))}[A]      # the wings thrown up, then beaten forward
+    A and [f.plate([(x + s * a * z, y + b * z) for a, b in wg], c, n=(s * .1, -.1)) for s in (-1, 1)]; f.ball((x, y), 7.6 * z, 9 * z, c); A or [f.plate([(x + s * a * z, y + b * z) for a, b in wg], c, n=(s * .1, -.1)) for s in (-1, 1)]; hy = y - (o.get('ny', 9) + 2) * z + {'up': -1.4, 'hit': 4}.get(A, 0); f.limb((x, y - 4), (x, hy + 2), 4 * z, 2.8 * z, o.get('neckc', c)); o.get('ruff') and f.ball((x, y - 6 * z), 6.6 * z, 3.4 * z, o['ruff']); f.ball((x, hy), 4.4 * z, 4.2 * z, o.get('headc', c))
+    if not back: f.limb((x, hy + 1), (x, hy + (6 if A != 'hit' else 8.6) * z), 2 * z * (1.2 if A == 'hit' else 1), .8, o['beakc']); A and f.line((x - .5, hy + 3 * z), (x - .5, hy + 5.4 * z), 'cloth_red:1'); [eye(f, x + s * 2.6 - .5, hy - 1, o.get('eye', 'magic_red')) for s in (-1, 1)]
     return f.done()
 def ghost(p, back=False, v=0):
     f = fig(); x, y = 32 + p['dx'], 30 + p['bob'] * 1.5 - p['up'] * 2; C = ['water:4', 'ice:1', 'ice:2', 'ice:3', 'foam:2']; w = p['sw'] * 2
@@ -227,7 +244,7 @@ def ghost(p, back=False, v=0):
         for s in ((-1, 1) if v else (0, 1)): e = x + (s * 3.4 if v else 1 + s * 4.6); f.ball((e, y - 1), 2.0, 2.7 if not p['shut'] else .8, 'ink', edge=False); p['shut'] or f.px(e, y - 1, 'magic_blue:4')
         m = x + (0 if v else 3.4); f.ball((m, y + 5 + p['jaw'] * .5), 1.8, 1.4 + p['jaw'], 'ink', edge=False)
     if not v: arm(1, (x + 11 + p['hit'] * 9 + p['up'] * 2, y + 8 - p['up'] * 19 - p['hit'] * 2))
-    else: [f.limb((x + s * 8, y + 5), (x + s * 13, y + 11), 2.6, 1.8, C) for s in (-1, 1)]
+    else: [(f.limb((x + s * 8, y + 5), (x + s * (13 - p['hit'] * 6), y + 11 - p['up'] * 19 + p['hit'] * 4), 2.6, 1.8, C), [f.line((x + s * (13 - p['hit'] * 6), y + 11 - p['up'] * 19 + p['hit'] * 4), (x + s * (13 - p['hit'] * 6) + d, y + 11 - p['up'] * 23 + p['hit'] * 8), 'foam:2', False) for d in (-2, 0, 2)] if p['up'] or p['hit'] else None) for s in (-1, 1)]
     return f.done()
 def prism(p, back=False, v=0):
     f = fig(); x, y = 32 + p['dx'], 31 + p['bob'] * 1.4; C = 'crystal_violet'; r0 = p['sw'] * 12 + p['up'] * 30 + (0 if p['ph'] is None else p['ph'] * 11)
@@ -259,7 +276,7 @@ def snake(p, o):
     f.ball((hx, hy), 5.4 * z, 4.6 * z, c); f.limb((hx + 2, hy), (hx + 8 * z, hy + 1), 3.6 * z, 2.2 * z, c, bias=.05); eye(f, hx + 2, hy - 1.6, o.get('eye', 'petal_yellow'), p); o.get('hood') and f.plate([(hx - 4, hy - 3), (hx - 8, hy - 8 - p['up'] * 3), (hx - 1, hy - 5)], o['hood'], n=(-.2, -.3)); o.get('horn') and f.limb((hx + 1, hy - 4), (hx - 1, hy - 8), 1.4, .5, 'marble'); return f.done()
 def snakef(o, back, st):
     """Coming on or going away: it slithers. The body is drawn out behind in long bends that change sides from one frame to the next, never coiled."""
-    f = fig(); c = o['col']; r = o.get('r', 5.2); x = 32; H = o.get('rise', 16) * .55; w = 7.5 * st
+    A = ACT[0]; f = fig(); c = o['col']; r = o.get('r', 5.2); x = 32; H = o.get('rise', 16) * .55 * {'up': 1.7, 'hit': .35}.get(A, 1); w = 7.5 * st * (.6 if A else 1); K_ = 1.22 if A == 'hit' and not back else 1
     # down the ground from the far end to the near one: coming on, the tail is the far end; going away, the head is
     B = [(x + w * math.sin(i * 1.35 + (0 if st > 0 else .25)) * (.35 + .65 * min(1, i / 2)), G - 38 + i * 6.8) for i in range(6)]
     rad = [r * k for k in ((.3, .55, .78, .92, 1., 1.) if not back else (1., 1., .92, .78, .55, .28))]
@@ -268,10 +285,12 @@ def snakef(o, back, st):
         elif o.get('spots'): f.plate([(q[0] - 3 * k, q[1]), (q[0], q[1] - 2 * k), (q[0] + 3 * k, q[1]), (q[0], q[1] + 2 * k)], o['spots'], edge=False)
     def head(q, hy):
         if o.get('fin'): [f.plate([(q + s * 4, hy - 2), (q + s * 10, hy - 6), (q + s * 5, hy + 3)], o['fin'], n=(s * .2, -.2)) for s in (-1, 1)]
-        f.ball((q, hy), r * 1.25, r * 1.0, c)
+        f.ball((q, hy), r * 1.25 * K_, r * 1.0 * K_, c)
         if o.get('horn'): [f.limb((q + s * 3, hy - 3), (q + s * 5.4, hy - 8), 1.5, .5, 'marble') for s in (-1, 1)]
         if back: f.ball((q, hy - 3), r * .8, r * .55, c, bias=.05); o.get('hood') and f.plate([(q - 3, hy - 1), (q, hy - 9), (q + 3, hy - 1), (q, hy + 3)], o['hood'], n=(0, -.2)); return
-        f.ball((q, hy + 3), r * .95, r * .62, o.get('belly', c), bias=.05); f.line((q - 3, hy + 4), (q + 3, hy + 4), 'ink:0'); f.px(q - 3, hy + 5, 'petal_white:4'); f.px(q + 3, hy + 5, 'petal_white:4'); [f.px(q + s, hy + 2, 'ink:0') for s in (-1, 1)]
+        f.ball((q, hy + (3 if not A else 5)), r * .95 * K_, r * (.62 if not A else .9), o.get('belly', c), bias=.05)
+        if A: j = 2.4 if A == 'up' else 4.4; f.plate([(q - 3.6 * K_, hy + 3), (q + 3.2 * K_, hy + 3), (q + 2.6 * K_, hy + 4 + j), (q - 3 * K_, hy + 4 + j)], ['ink:0', 'cloth_red:0', 'cloth_red:1', 'cloth_red:1', 'cloth_red:2'], edge=False); [f.px(q + s * 2.6 * K_ - .5, hy + 3 + i, 'petal_white:4') for s in (-1, 1) for i in (0, 1, 2)]
+        else: f.line((q - 3, hy + 4), (q + 3, hy + 4), 'ink:0'); f.px(q - 3, hy + 5, 'petal_white:4'); f.px(q + 3, hy + 5, 'petal_white:4'); [f.px(q + s, hy + 2, 'ink:0') for s in (-1, 1)]
         for s in (-1, 1): e = q + s * 4 - .5; f.ball((e + .5, hy - 1.4), 2, 1.8, 'ink', edge=False); f.px(e, hy - 1.4, o.get('eye', 'petal_yellow') + ':4'); f.px(e + 1, hy - 1.4, o.get('eye', 'petal_yellow') + ':3')
     if back: n = (B[0][0] * .5 + x * .5, B[0][1] - H); f.limb(n, B[0], r * .8, rad[0], c); head(n[0], n[1] - r * .4)      # the head goes first, so it is laid down first
     for i in range(5): f.limb(B[i], B[i + 1], rad[i], rad[i + 1], c)
@@ -283,7 +302,7 @@ def snakef(o, back, st):
     return f.done()
 def leech(p, v=0):
     f = fig(); C = ['berry:0', 'cloth_red:0', 'cloth_red:1', 'cloth_red:2', 'cloth_red:3']; x = 31 + p['dx'] * .7; gy = G - 5
-    if v: f.ball((x, gy - 3), 6.4, 7.6, C); f.ball((x, gy + 1), 7, 4, C); v == 1 and (f.ball((x, gy - 5), 4.4, 4.4, 'berry'), f.ball((x, gy - 5), 2.6, 2.6, 'ink', edge=False), [f.px(*pol((x, gy - 5), a, 3.4), 'petal_white:4') for a in range(0, 360, 45)]); return f.done()
+    if v: k_ = p['up'] * 4 - p['hit'] * 1; m_ = 1 + p['hit'] * .45; f.ball((x, gy - 3 - k_ * .5), 6.4, 7.6 + k_ * .6, C); f.ball((x, gy + 1), 7, 4, C); q_ = (x, gy - 5 - k_ + p['hit'] * 2); v == 1 and (f.ball(q_, 4.4 * m_, 4.4 * m_, 'berry'), f.ball(q_, 2.6 * m_, 2.6 * m_, 'ink', edge=False), [f.px(*pol(q_, a, 3.4 * m_), 'petal_white:4') for a in range(0, 360, 45)]); return f.done()
     a = 9 if p['ph'] is None else (4, 10, 15, 10)[p['ph']]; a += p['up'] * 8 - p['hit'] * 6; sp = 1 + p['hit'] * .24 - p['up'] * .16; pts = [(x + (-19 + i * 5.4) * sp, gy - a * math.sin(math.pi * i / 7) - (p['up'] * 6 if i > 5 else 0) - i * p['hit'] * .8) for i in range(8)]; R = [2.4, 4, 5.2, 5.8, 5.8, 5.4, 4.8, 4.6]
     for i in range(7): f.limb(pts[i], pts[i + 1], R[i], R[i + 1], C)
     for i in range(1, 7): q = pts[i]; f.line((q[0], q[1] - R[i] + 1), (q[0] - 1, q[1] + R[i] - 1), 'berry:0'); f.px(q[0] + 2, q[1] - R[i] * .5, 'petal_red:4')
@@ -329,7 +348,7 @@ def fr_h(o): return lambda: [hulk(p, o) for p in SP] + [hulkf(o, False, 1), hulk
 def fr_b(o): return lambda: [bird(p, o) for p in SP] + [birdf(o, False, 1), birdf(o, False, -1), birdf(o, True, 1), birdf(o, True, -1)]
 def fr_s(o): return lambda: [snake(p, o) for p in SP] + [snakef(o, False, 1), snakef(o, False, -1), snakef(o, True, 1), snakef(o, True, -1)]
 def fr_v(fn): return lambda: [fn(p) for p in SP] + [fn(F1, v=1), fn(F2, v=1), fn(F1, v=2), fn(F2, v=2)]
-def fr_f(fn): return lambda: [fn(P(**dict(p, ph=None if fn is not prism else p['ph'], bob=(0, 1, 0, -1, 0, 1, 0, 0, 0, -1, 0)[i], sw=(0, 1, 1, .4, -.6, 0, -1, -2, 1.5, -1.4, -1)[i]))) for i, p in enumerate(SP)] + [fn(P(sw=.5), v=1), fn(P(sw=-.5, bob=1), v=1), fn(P(sw=.5), back=True, v=2), fn(P(sw=-.5, bob=1), back=True, v=2)]
+def fr_f(fn): return lambda: [fn(P(**dict(p, ph=None if fn is not prism else p['ph'], bob=(0, 1, 0, -1, 0, 1, 0, 0, 0, -1, 0)[i], sw=(0, 1, 1, .4, -.6, 0, -1, -2, 1.5, -1.4, -1)[i]))) for i, p in enumerate(SP)] + [fn(P(sw=.5, **AP()), v=1), fn(P(sw=-.5, bob=1, **AP()), v=1), fn(P(sw=.5, **AP()), back=True, v=2), fn(P(sw=-.5, bob=1, **AP()), back=True, v=2)]
 BEASTS = {
     'foe_mauler': fr_q(dict(col='coal', body=9.4, leg=10, long=9, hump=3, neck=8, nh=1, ear=4, mane='cloth_red', mh=8, snout=9, nose=2.8, muzzle='fur_fox', tusk=1, tail='stub', chest=1.12)),
     'foe_magmahound': fr_q(dict(col='basalt', body=6.8, leg=14, long=11, neck=8, nh=8, ear=6, mane='fire', tail='fire', snout=9, cracks=1, eye='fire', paw='coal', thin=.92)), 'foe_dusthyena': fr_q(dict(col=['bark_pale:0', 'bark_pale:1', 'wood_light:2', 'wood_light:3', 'wood_light:4'], body=7.2, leg=13, long=11, hump=5, rump=.74, neck=8, nh=6, ear=5, mane='bark_dark', mh=6, tail='brush', spots='bark_dark', snout=8, muzzle='bark_dark', eye='petal_yellow', paw='bark_dark')),

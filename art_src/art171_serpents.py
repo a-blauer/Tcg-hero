@@ -43,10 +43,12 @@ def side(p, c, ph):
     g.px(ex, ey, c['e']); S > 40 and g.px(ex + 1, ey, 'ink:0'); g.px(hx + r * 2.05, hy + r * .1, 'ink:0')
     if ph == 1 and (p.get('hood') or p.get('horn')): g.line((hx + r * 2.3, hy + r * .6), (hx + r * 2.9, hy + r * .9), 'cloth_red:3', True)
     return g.done()
+ACT = [None]      # 1.17.0: 'up' or 'hit': a blow drawn back or landed, seen from the front or from behind
 def front(p, c, back, s):
     """Toward you or away: the body is drawn out behind it along the ground in bends that change sides."""
     S = p['S']; g = Fig(S); G = S - 3; r = p['r']; x = S / 2; n = 6; dy = r * 1.22 * p.get('squat', 1); w = r * 1.35 * s; top = G - r - dy * (n - 1)
-    Q = [(x + w * math.sin(i * 1.35 + (0 if s > 0 else .25)) * (.35 + .65 * min(1, i / 2)), top + i * dy) for i in range(n)]; R = [r * k for k in ((.3, .55, .78, .92, 1, 1) if not back else (1, 1, .92, .78, .55, .28))]; H = p['up'] * .75
+    Q = [(x + w * math.sin(i * 1.35 + (0 if s > 0 else .25)) * (.35 + .65 * min(1, i / 2)), top + i * dy) for i in range(n)]; R = [r * k for k in ((.3, .55, .78, .92, 1, 1) if not back else (1, 1, .92, .78, .55, .28))]; H = p['up'] * .75; AT = ACT[0]
+    if AT: H = H * (.55 if AT == 'up' else 1.0) + (0 if AT == 'up' else r * 1.5) if back else (H + r * 1.1 if AT == 'up' else max(r * .2, H * .42))      # toward you it rears, then comes down at you; away from you it gathers, then shoots out
     def dress(i):
         q = Q[i]; k = .5 + .5 * R[i] / r
         if p.get('pat') == 'band' and i < n - 1: a = Q[i + 1]; m = ((q[0] + a[0]) / 2, (q[1] + a[1]) / 2); g.line((m[0] - R[i] + 1, m[1]), (m[0] + R[i] - 1, m[1]), c['p'][3])
@@ -60,8 +62,9 @@ def front(p, c, back, s):
         if p.get('horn'): [g.limb((hx + q * r * .6, hy - r * .5), (hx + q * r * 1.05, hy - r * 1.6), 1.1, .5, c['h']) for q in (-1, 1)]
         if back: return
         g.ball((hx, hy + r * .5), r * .78, r * .5, c['w'], edge=False); [g.px(hx + q - .5, hy + r * .25, 'ink:0') for q in ((0, 1) if S < 40 else (-1, 2))]
+        if AT: j = r * (.8 if AT == 'up' else 1.25); g.plate([(hx - r * .7, hy + r * .5), (hx + r * .7, hy + r * .5), (hx + r * .5, hy + r * .5 + j), (hx - r * .5, hy + r * .5 + j)], ['ink:0', 'cloth_red:0', 'cloth_red:0', 'cloth_red:1', 'cloth_red:2'], edge=False); [g.px(hx + q * r * .5 - .5, hy + r * .5 + a, 'petal_white:4') for q in (-1, 1) for a in ((0, 1) if r > 2.4 else (0,))]
         for q in (-1, 1): ex = hx + q * r * .66 - .5; g.px(ex, hy - r * .22, c['e']); S > 40 and g.px(ex, hy - r * .22 + 1, 'ink:0')
-        if s > 0 and (p.get('hood') or p.get('horn') or S == 32 and not p.get('fins')): g.px(hx - .5, hy + r * 1.05, 'cloth_red:3'); g.px(hx - .5, hy + r * 1.05 + 1, 'cloth_red:3')
+        if s > 0 and not AT and (p.get('hood') or p.get('horn') or S == 32 and not p.get('fins')): g.px(hx - .5, hy + r * 1.05, 'cloth_red:3'); g.px(hx - .5, hy + r * 1.05 + 1, 'cloth_red:3')
     if back: a = (Q[0][0] * .5 + x * .5, Q[0][1] - H); g.limb(a, Q[0], r * .8, R[0], c['b']); head(a[0], a[1])
     for i in range(n - 1): g.limb(Q[i], Q[i + 1], R[i], R[i + 1], c['b'], edge=False)
     for i in range(n): dress(i)

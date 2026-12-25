@@ -22,6 +22,8 @@ static func ramp(nm: String) -> PackedColorArray:
 				for h in d.ramps[k]: pc.append(Color(String(h)))
 				_pal[k] = pc
 		_pal["goo"] = PackedColorArray([Color("02422c"), Color("055d35"), Color("107148"), Color("27a461"), Color("68dc88"), Color("93ea9b")])      # 1.13.2: the Slime King's own green, out of two of the palette's ramps
+		_pal["smoke"] = PackedColorArray([Color("8a838a"), Color("9c9ba2"), Color("a5a6ae"), Color("adabb4"), Color("c0c0c5"), Color("cfcdd4"), Color("e3dfd8")])      # 1.17.0: smoke is soft: few grays, close together. (In "neutral", from near black to near white, a bank of it was a heap of boulders)
+		_pal["soot"] = PackedColorArray([Color("3d363f"), Color("4c444e"), Color("5f5660"), Color("746c74"), Color("8a838a")])      # and what an explosion leaves is dark and warm, not blue
 		if not _pal.has("neutral"): _pal["neutral"] = PackedColorArray([Color("1e1c24"), Color("6a6873"), Color("efeef2")])
 	return _pal.get(nm, _pal["neutral"])
 

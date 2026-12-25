@@ -4,6 +4,10 @@ var main
 var n := 0
 var fails := 0
 
+func sheet_ok(im: Image, z: int, rows: int) -> bool:
+	## A creature's sheet: fifteen frames across, or twenty-one with the steps between the steps (1.17.0).
+	return im.get_height() == rows * z and im.get_width() in [15 * z, 21 * z, 25 * z]
+
 func know_plans() -> void:
 	for z_kp in Travel.TOOLS: Travel.bought()[z_kp] = 1; if not Travel.own().has(z_kp): Travel.own().append(z_kp)      # 1.14.0: and every travel tool
 	## 1.7.0: these tests were written before a boss carried the plans for a thing: they start knowing how to make everything. (_unlock71 and _bosses171 look at the plans themselves.)
@@ -295,7 +299,7 @@ func _ready() -> void:
 			else: beasts += 1
 			if int(s0.tier) >= 3: boss3 += 1
 			var tx: Texture2D = DB.t("creatures/" + id)
-			if tx == null or tx.get_width() != 15 * int(s0.size) or tx.get_height() < int(s0.size): foes_ok = false; print("  bad sheet ", id)
+			if tx == null or not tx.get_width() in [15 * int(s0.size), 21 * int(s0.size), 25 * int(s0.size)] or tx.get_height() < int(s0.size): foes_ok = false; print("  bad sheet ", id)
 		if folk < 2 or beasts < 2 or boss3 < 1: foes_ok = false
 	check(foes_ok and all_foes.size() == 60, "every island has five enemies of its own: folk, monsters and a leader (%d in all, %d body plans), and none is ever a card" % [all_foes.size(), kinds.size()])
 	p.iframes = 999.0; var ran := 0
@@ -1072,7 +1076,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -3729,7 +3733,7 @@ func _knacks190() -> void:
 	only_kn.call("Weak Point"); a = mk_kn.call(Vector2(24, 0)); a.face = 1.0; a.view = 0; var back: bool = p.kn.sure(a, Vector2.RIGHT); a.face = -1.0; check(back and not p.kn.sure(a, Vector2.RIGHT), "  Weak Point: from behind, and only from behind")
 	only_kn.call("Cutting Wind"); a = mk_kn.call(Vector2(24, 0)); p.combo = 0; p._strike(a, 1.0, Vector2.RIGHT, true); check(w.ents.get_children().any(func(x): return x is KnackBit and x.kind == "wind" and x.ramp == "foam"), "  Cutting Wind: the last hit sends a blade of wind")
 	only_kn.call("Ground Breaker"); G.state.player.weapon = "greatsword"; a = mk_kn.call(Vector2(60, 0)); p.kn.finisher(); await wait(0.8); check(a.hp < 1e6, "  Ground Breaker: the crack reaches past the blade")
-	only_kn.call("Ricochet"); G.state.player.weapon = "crossbow"; check(not p.kn.bolt_on() and not p.kn.bolt_on() and p.kn.bolt_on(), "  Skipping Bolt: every third one jumps")
+	only_kn.call("Ricochet"); G.state.player.weapon = "crossbow"; p.kn.bolts = 0; check(not p.kn.bolt_on() and not p.kn.bolt_on() and p.kn.bolt_on(), "  Skipping Bolt: every third one jumps")
 	only_kn.call("Loaded Dash"); p.reload = 0.5; p.ammo = 0; p.kn.dash(); check(p.reload == 0.0 and p.ammo == p.arms.full_ammo(), "  Loaded Dash: a dash reloads")
 	only_kn.call("Bad Air"); a = mk_kn.call(Vector2(24, 0)); b = mk_kn.call(Vector2(50, 0)); a.venom = 2.0; p.kn.fell(a, a.position); check(b.venom > 0.0, "  Bad Air: the poisoned burst and poison the next")
 	clear_kn.call(); p.set_physics_process(true); G.state.player["equip"] = eq0; G.state.player.weapon = wp0; G.state.player.level = lv0; G.recalc(); p.refresh_weapon(); p.auto_aim = Vector2.ZERO
@@ -4309,7 +4313,7 @@ func _town55() -> void:
 		var keep_it_tw: Dictionary = G.state.items.duplicate(); var keep_g_tw: int = G.state.gold; await _put("kitchen"); G.state.items = keep_it_tw; G.state.gold = keep_g_tw; await wait(0.2); back_b = back_find.call()
 	if back_b != null and not w.town.folk.is_empty():
 		var f_tw: Dictionary = w.town.folk[0]; f_tw.h.post = str(int(back_b.uid)); f_tw.n.position = from_tw; f_tw.goal = w.town.staff_spot(f_tw.h.post); f_tw.erase("path"); f_tw.wait = 30.0
-		var jump_tw := 0.0; var jump_at := Vector2.ZERO; var prev_tw: Vector2 = f_tw.n.position; var t_end := Time.get_ticks_msec() + 60000; var secs_tw := 0.0
+		var jump_tw := 0.0; var jump_at := Vector2.ZERO; var prev_tw: Vector2 = f_tw.n.position; var t_end := Time.get_ticks_msec() + 240000; var secs_tw := 0.0      # (a clock on the wall only so that it ends: on a busy machine a minute was too short)
 		while f_tw.n.position.distance_to(w.town.staff_spot(f_tw.h.post)) > 6.0 and secs_tw < 40.0 and Time.get_ticks_msec() < t_end:
 			await get_tree().process_frame; secs_tw += get_process_delta_time(); f_tw.goal = w.town.staff_spot(f_tw.h.post)
 			if f_tw.n.position.distance_to(prev_tw) > jump_tw: jump_tw = f_tw.n.position.distance_to(prev_tw); jump_at = prev_tw
@@ -7534,9 +7538,10 @@ func _decor90() -> void:
 		if int(Decor.CATALOG[id].hall) > 1: locks.hall += 1
 		if Decor.CATALOG[id].has("rank"): locks.rank += 1
 		if Decor.CATALOG[id].has("region"): locks.region += 1
-	var keep_rep = G.state.rep; var keep_ch: Array = G.state.charts.duplicate(); G.state["rep"] = 0; G.state["charts"] = []; var keep_fd2 := {}
+	var keep_rep = G.state.rep; var keep_ch: Array = G.state.charts.duplicate(); var keep_top := int(G.state.get("rank_top", 1)); G.state["rep"] = 0; G.state["rank_top"] = 1; G.state["charts"] = [];      # (the best rank ever reached counts too: another group may have reached it)
+	var keep_fd2 := {}
 	for zi_d in range(3, 12): keep_fd2[String(DB.ZONE_ORDER[zi_d])] = G.town(String(DB.ZONE_ORDER[zi_d])).get("found", false); G.town(String(DB.ZONE_ORDER[zi_d]))["found"] = false      # no region past the first set foot in
-	var lk_r := G.build_lock("d_throne"); var lk_s := G.build_lock("d_anchor"); G.state["rep"] = keep_rep; G.state["charts"] = keep_ch
+	var lk_r := G.build_lock("d_throne"); var lk_s := G.build_lock("d_anchor"); G.state["rep"] = keep_rep; G.state["rank_top"] = keep_top; G.state["charts"] = keep_ch
 	for zb_d in keep_fd2: G.town(zb_d)["found"] = keep_fd2[zb_d]
 	check(locks.hall >= 20 and locks.rank >= 8 and locks.region >= 10 and lk_r.begins_with("Rank") and lk_s == "Tidelands" and G.build_lock("d_throne") == "" and G.build_lock("d_anchor") == "",
 		"pieces open up as the shop grows, as its reputation rises and as regions open (%s, %s)" % [lk_r, lk_s])
@@ -8171,7 +8176,7 @@ func _cr292() -> void:
 	for id in all_t92:
 		var s: Dictionary = DB.species[id]; var S := int(s.size); var rows := 1 if s.get("enemy", false) else 5
 		var img: Image = DB.t("creatures/" + id).get_image(); img.convert(Image.FORMAT_RGBA8)
-		if img.get_size() != Vector2i(15 * S, rows * S): bad_t92.append("%s size %s" % [id, img.get_size()]); continue
+		if not sheet_ok(img, S, rows): bad_t92.append("%s size %s" % [id, img.get_size()]); continue
 		var u := Rect2i()
 		for r in rows:
 			for f in 15:
@@ -8208,7 +8213,7 @@ func _cr292() -> void:
 			if not ResourceLoader.exists(path): bad_sz.append(id + " no " + nm); continue
 			var O := int(round(S * float(ks[nm]))); O += O % 2
 			var im: Image = DB.t("creatures/sized/%s_%s" % [id, nm]).get_image(); im.convert(Image.FORMAT_RGBA8)
-			if im.get_size() != Vector2i(15 * O, rows * O): bad_sz.append("%s_%s %s" % [id, nm, im.get_size()]); continue
+			if not sheet_ok(im, O, rows): bad_sz.append("%s_%s %s" % [id, nm, im.get_size()]); continue
 			var o: String = off_pal.call(im, Rect2i(0, 0, O, O))
 			if o != "": bad_sz.append("%s_%s colour %s" % [id, nm, o])
 			for f in 15:
@@ -8435,7 +8440,7 @@ func _artdir92() -> void:
 	var bx_a92: Array = DB.species["burrow_fox"].box; var S_a92 := int(DB.species["burrow_fox"].size); var drawn_a92 := Rect2i()
 	for r in 5:
 		for f in 6: var one_a92 := fox_a92.get_region(Rect2i(f * S_a92, r * S_a92, S_a92, S_a92)).get_used_rect(); drawn_a92 = one_a92 if drawn_a92.size == Vector2i.ZERO else drawn_a92.merge(one_a92)
-	check(drawn_a92.position.x == int(bx_a92[0]) and drawn_a92.position.y == int(bx_a92[1]) and drawn_a92.size.x == int(bx_a92[2]) and drawn_a92.size.y == int(bx_a92[3]) and fox_a92.get_size() == Vector2i(15 * S_a92, 5 * S_a92),
+	check(drawn_a92.position.x == int(bx_a92[0]) and drawn_a92.position.y == int(bx_a92[1]) and drawn_a92.size.x == int(bx_a92[2]) and drawn_a92.size.y == int(bx_a92[3]) and sheet_ok(fox_a92, S_a92, 5),
 		"the Burrow Fox's world sheet keeps its 15 frames by 5 forms, and its box in the data matches what is drawn (%s)" % str(bx_a92))
 	# the sky is the same for everyone playing together: the weather comes from the clock and the zone, not a private roll
 	var wx_a92: Array = []
@@ -9004,7 +9009,7 @@ func _cr392() -> void:
 	for id in uniq_c3:
 		var s0 = DB.species[id]; var z := int(s0.size); var rows := 1 if s0.get("enemy", false) else 5
 		var img: Image = DB.t("creatures/" + id).get_image(); img.convert(Image.FORMAT_RGBA8)
-		if img.get_size() != Vector2i(15 * z, rows * z): bad_size.append("%s %s" % [id, str(img.get_size())]); continue
+		if not sheet_ok(img, z, rows): bad_size.append("%s %s" % [id, str(img.get_size())]); continue
 		var used := Rect2i()                                             # the box is what the standing and walking frames (0-5) of every form cover
 		for r in rows:
 			for f in 15:
@@ -9051,7 +9056,7 @@ func _cr392() -> void:
 			if not ResourceLoader.exists(path): sz_bad.append("%s %s missing" % [id, n]); continue
 			var o := int(roundf(z * float(sz_k[n]))); o += o % 2
 			var im: Image = DB.t("creatures/sized/%s_%s" % [id, n]).get_image(); im.convert(Image.FORMAT_RGBA8); sz_n += 1
-			if im.get_size() != Vector2i(15 * o, rows1 * o): sz_bad.append("%s %s %s" % [id, n, str(im.get_size())]); continue
+			if not sheet_ok(im, o, rows1): sz_bad.append("%s %s %s" % [id, n, str(im.get_size())]); continue
 			for r in rows1:
 				for f in 15:
 					var u := im.get_region(Rect2i(f * o, r * o, o, o)).get_used_rect()
@@ -9435,7 +9440,7 @@ func _cr192() -> void:
 	for id in kin_c92 + folk_c92 + boss_c92:
 		var s: Dictionary = DB.species[id]; var S := int(s.size); var rows := 1 if s.get("enemy", false) else 5
 		var img: Image = DB.t("creatures/" + id).get_image(); img.convert(Image.FORMAT_RGBA8)
-		if img.get_size() != Vector2i(15 * S, rows * S): bad_c92.append("%s size %s" % [id, img.get_size()]); continue
+		if not sheet_ok(img, S, rows): bad_c92.append("%s size %s" % [id, img.get_size()]); continue
 		var u := Rect2i()
 		for r in rows:
 			var o: String = off_pal.call(img, Rect2i(0, r * S, S, S))
@@ -9456,7 +9461,7 @@ func _cr192() -> void:
 			if not ResourceLoader.exists(path): bad_sz.append(id + " no " + n); continue
 			var O := int(round(S * float(cells[n]))); O += O % 2
 			var im: Image = DB.t("creatures/sized/%s_%s" % [id, n]).get_image(); im.convert(Image.FORMAT_RGBA8)
-			if im.get_size() != Vector2i(15 * O, rows * O): bad_sz.append("%s_%s %s" % [id, n, im.get_size()]); continue
+			if not sheet_ok(im, O, rows): bad_sz.append("%s_%s %s" % [id, n, im.get_size()]); continue
 			var o: String = off_pal.call(im, Rect2i(0, 0, O, O))
 			if o != "": bad_sz.append("%s_%s colour %s" % [id, n, o])
 	check(bad_sz.is_empty(), "every Greenlands creature and enemy has a giant, a runt and an alpha sheet drawn at 1.3, 0.78 and 1.755 times its frame (even sizes, palette only) %s" % str(bad_sz.slice(0, 4)))
@@ -9545,7 +9550,7 @@ func _cr492() -> void:
 	for id in kin_c4 + under_c4 + folk_c4 + boss_c4:
 		var s: Dictionary = DB.species[id]; var S := int(s.size); var rows := 1 if s.get("enemy", false) else 5
 		var img: Image = DB.t("creatures/" + id).get_image(); img.convert(Image.FORMAT_RGBA8)
-		if img.get_size() != Vector2i(15 * S, rows * S): bad_c4.append("%s size %s" % [id, img.get_size()]); continue
+		if not sheet_ok(img, S, rows): bad_c4.append("%s size %s" % [id, img.get_size()]); continue
 		var u := Rect2i()
 		for r in rows:
 			var o: String = off_pal.call(img, Rect2i(0, r * S, 15 * S, S))
@@ -9571,7 +9576,7 @@ func _cr492() -> void:
 			if not ResourceLoader.exists(path): bad_sz.append(id + " no " + n); continue
 			var O := int(round(S * float(cells[n]))); O += O % 2
 			var im: Image = DB.t("creatures/sized/%s_%s" % [id, n]).get_image(); im.convert(Image.FORMAT_RGBA8)
-			if im.get_size() != Vector2i(15 * O, rows * O): bad_sz.append("%s_%s %s" % [id, n, im.get_size()]); continue
+			if not sheet_ok(im, O, rows): bad_sz.append("%s_%s %s" % [id, n, im.get_size()]); continue
 			var o: String = off_pal.call(im, Rect2i(0, 0, 15 * O, O))
 			if o != "": bad_sz.append("%s_%s colour %s" % [id, n, o])
 			if not bool(s.flying) and not (id in hover_c4) and not (im.get_region(Rect2i(0, 0, O, O)).get_used_rect().end.y in [O - 2, O - 1]): bad_sz.append("%s_%s feet" % [id, n])
@@ -11437,6 +11442,47 @@ func _new170() -> void:
 	check(ok_n7 and kinds.has("show"), "every card the rival plays is held up first (%s)" % ", ".join(kinds)); await until(func(): return not rw.reveal.is_empty() and rw.tell != "", 8.0)
 	check(rw.tell.contains("plays") or rw.tell.contains("sets a trap"), "and the table says what it is ('%s')" % rw.tell); G.settings["ring_pace"] = 1; check(RingWindow.pace() == 1.0, "a match runs at the normal pace unless you change it"); G.settings["ring_pace"] = 2
 	hud.close_window(false); G.recalc(); G.changed.emit()
+
+func _new270() -> void:
+	# ---- 1.17.0: the big look-over: walks with the steps between, a hero who faces where he goes, living water, footsteps by the ground, bubbles ----
+	var hud = main.hud; var w: World = main.world; hud.close_window(false); w.spawn_t = 99999.0; var p = w.player
+	var odd := []; var flat := []; var n_s := 0
+	for id in DB.species:
+		var s: Dictionary = DB.species[id]; var z := int(s.size)
+		if z >= 96 or id == "foe_hornet" or id == "foe_snarer": continue
+		var im: Image = DB.t("creatures/" + id).get_image(); im.convert(Image.FORMAT_RGBA8)
+		if im.get_width() != 25 * z: odd.append("%s %d" % [id, im.get_width()]); continue
+		for f in range(15, 25):
+			var u := im.get_region(Rect2i(f * z, 0, z, z)).get_used_rect(); if u.size == Vector2i.ZERO or u.position.x < 1 or u.position.y < 1 or u.end.x > z - 1 or u.end.y > z - 1: odd.append("%s frame %d %s" % [id, f, u])
+		if im.get_region(Rect2i(15 * z, 0, z, z)).get_data() == im.get_region(Rect2i(2 * z, 0, z, z)).get_data() and im.get_region(Rect2i(16 * z, 0, z, z)).get_data() == im.get_region(Rect2i(3 * z, 0, z, z)).get_data(): flat.append(id)
+		n_s += 1
+	check(odd.is_empty() and flat.is_empty() and n_s > 160, "%d creatures and enemies walk on eight pictures from the side and four from the front, and strike as they look from the front and from behind, each inside its frame  %s %s" % [n_s, str(odd.slice(0, 5)), str(flat.slice(0, 5))])
+	var c := Creature.new(); c.smooth = true; check(range(8).map(func(i): return c.step_of(0, i * 0.5)) == [2, 15, 3, 16, 4, 17, 5, 18] and c.step_of(1, 0.5) == 19 and c.step_of(2, 1.0) == 14, "the steps between fall between the steps")
+	c.smooth = false; check(range(4).map(func(i): return c.step_of(0, float(i))) == [2, 3, 4, 5] and c.step_of(2, 1.0) == 14 and c.way_to(Vector2(0, 1)) == 0, "a boss's sheet walks as it did, and strikes from the side"); c.free()
+	var fo := w.spawn_creature({"sp": DB.foes_by_biome["meadow"][0], "v": 0, "mods": [], "lvl": 2}, w.shop_door() + Vector2(0, 90)); fo.set_physics_process(false); var blow := []; fo.face = -1.0; fo.flash = 0.0; fo.recoil = 0.0
+	for q in [[0, 0.2, false], [0, 0.8, false], [0, 1.0, true], [1, 0.5, false], [1, 1.0, true], [2, 0.5, false], [2, 1.0, true]]:
+		fo.view = int(q[0]); fo.state = Creature.S_ATTACK if q[2] else Creature.S_WINDUP; fo.wind_total = 1.0; fo.wind = float(q[1]); fo.strike_t = 0.3 if q[2] else 0.0; fo._look(0.0, false); blow.append(int(fo.spr.region_rect.position.x) / fo.cell * (-1 if fo.spr.flip_h else 1))
+	check(blow == [-6, -9, -7, 21, 22, 23, 24] and fo.way_to(Vector2(0.2, 1)) == 1 and fo.way_to(Vector2(0.2, -1)) == 2 and fo.way_to(Vector2(1, 1)) == 0, "an enemy strikes the way it faces: to the side, toward you, or away  %s" % str(blow)); fo.queue_free(); w.creatures.erase(fo)
+	# the hero faces the way he walks, and the pointer when there is something to point at
+	w.leave(); await wait(0.3); for cc in w.creatures: if is_instance_valid(cc): cc.queue_free()
+	w.creatures.clear(); p.position = w._free_near(w.shop_door() + Vector2(0, 150)); p.state = Player.MOVE; p.arms.fought = 9.0; p.last_foe_t = 9.0; p.hurt_t = 0.0; p.wary = 0.0; var aim0: Vector2 = p.aim; var got := {}
+	for q in [["right", Vector2(1, 0), 0, false], ["left", Vector2(-1, 0), 0, true], ["up", Vector2(0, -1), 2, false], ["down", Vector2(0, 1), 1, false]]:
+		p.aim = -(q[1] as Vector2); p.going = Vector2.ZERO; p._animate(0.016, q[1]); got[q[0]] = int(p.body.frame) / 17 == int(q[2]) and (int(q[2]) != 0 or p.body.flip_h == bool(q[3])) and p.aim == -(q[1] as Vector2)
+	check(got.values().all(func(v): return v), "walking, the hero faces the way he goes and still aims at the pointer  %s" % str(got))
+	p.aim = Vector2(-1, 0); p.arms.fought = 0.2; p._animate(0.016, Vector2(1, 0)); check(p.body.flip_h and int(p.body.frame) / 17 == 0, "just after an attack he faces the pointer"); p.arms.fought = 9.0
+	p.state = Player.DASH; p.dash_dir = Vector2(0, -1); p._animate(0.016, Vector2(0, -1)); check(int(p.body.frame) == 17 * 2 + 8, "a dash up is seen from behind"); p.state = Player.MOVE; p.aim = aim0
+	# footsteps, water, bubbles, plurals
+	odd = []; for k in World.UNDERFOOT: if not DB.ground_order.has(k) or int(Sfx.mix.variants.get(World.UNDERFOOT[k], 1)) != 4 or not Sfx.mix.sfx.has(World.UNDERFOOT[k]) or Sfx._stream(String(World.UNDERFOOT[k])) == null: odd.append(k)
+	check(odd.is_empty() and w.tread(w.shop_door() + Vector2(0, 40)) == "step_stone", "a step sounds of what is underfoot  %s" % str(odd))
+	var wetk = null
+	for k in w.chunks: for sp in ([w.chunks[k].sprite] if w.chunks[k].sprite != null else []): for ch in sp.get_children(): if ch is Sprite2D and ch.material == WaterFx.mat(): wetk = k
+	if wetk == null: p.position = Vector2(8, 8) + 16.0 * Vector2(w.centers["coast"]); w._update_chunks(true); for k in w.chunks: for ch in (w.chunks[k].sprite.get_children() if w.chunks[k].sprite != null else []): if ch is Sprite2D and ch.material == WaterFx.mat(): wetk = k
+	check(wetk != null and WaterFx.ROW.size() >= 13 and WaterFx.RAMPS.size() == 10, "ground with water in it lays living water under itself")
+	WaterFx.quiet(true); var q1 := float(WaterFx.mat().get_shader_parameter("still")); WaterFx.quiet(false); check(q1 == 1.0 and float(WaterFx.mat().get_shader_parameter("still")) == 0.0, "Low lighting stills it")
+	var tg := Speech.tag(); w.add_child(tg); Speech.put(tg, "Really?!"); var wide := tg.size.x; Speech.put(tg, "Ha!"); check(tg.visible and tg.size.x < wide and absf(tg.position.x + tg.size.x / 2.0) <= 1.0, "a bubble is as wide as its word and stands over the speaker"); tg.queue_free()
+	check(Jobs.many("Web Lurker", 4) == "Web Lurkers" and Jobs.many("Goblin Bog Witch", 6) == "Goblin Bog Witches" and Jobs.many("Snow Yeti", 1) == "Snow Yeti", "enemies are counted in plain English")
+	for sid in DB.COUNTER_GOODS: hud.open_shop(sid); await wait(0.3); fit("counter " + sid); check(hud.window.size.y < 260.0 and _button(hud.window, "Buy 1") != null, "%s is a small window" % sid); hud.close_window(false)
+	w.enter_shop(false); await wait(0.2)
 
 func _new260() -> void:
 	# ---- 1.16.0: the shop's rank opens stations and machines; bosses teach gear and leave trophies the Grand Card Hall needs ----

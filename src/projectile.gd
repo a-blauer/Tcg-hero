@@ -212,7 +212,7 @@ func _impact(spent: bool) -> void:
 	var white := FxDraw.c("foam", 2); var lc := ShotLook.line_col(look)
 	match look:                                                     # 1.7.0: fire bursts and slime splats, drawn
 		"flame", "candle", "fireball", "magma":
-			FxSheet.play(world.fx_root, "boom_s_smoke", at + Vector2(0, -3), "slate"); FxSheet.play(world.fx_root, "boom_s", at, "fire", {"world": world})
+			FxSheet.play(world.fx_root, "boom_s_smoke", at + Vector2(0, -3), "soot"); FxSheet.play(world.fx_root, "boom_s", at, "fire", {"world": world})
 		"spark", "glint", "beam", "wisp", "spirit", "crystal": FxSheet.play(world.fx_root, "burst", at, String(GLOW[look]).split(":")[0], {"world": world})
 	if String(L.get("hit", "")) == "splash" and not spent: FxSheet.play(world.floor_fx, "splat", position, FxDraw.near_ramp(c[0]), {"flip": vel.x < 0.0})
 	match String(L.get("hit", "")):

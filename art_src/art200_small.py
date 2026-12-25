@@ -7,7 +7,7 @@ def idx(fn, S=64):
     def make(K):
         out = []
         for i, p in enumerate(SP): f = figs(S); fn(f, p, 0, 0 if p['ph'] is None else (1, 0, -1, 0)[p['ph']], i, K); out.append(f.done())
-        for v, s in ((1, -1), (1, 1), (2, -1), (2, 1)): f = figs(S); fn(f, P(), v, s, 1 + s, K); out.append(f.done())
+        for v, s in ((1, -1), (1, 1), (2, -1), (2, 1)): f = figs(S); fn(f, PA(), v, s, 1 + s, K); out.append(f.done())
         return out
     return make
 def face(f, x, y, p, w=3, c=None, mouth=True, big=1.):
@@ -38,11 +38,13 @@ def mudcore(f, b, w, h, p, v, i, g): [f.ball((b[0] + a * w, b[1] - c * h), 1.7, 
 def spid(f, p, v, s0, i, K, eyes='magic_red', mark='C', furry=True, thorns=None):
     A, B, C = K; ph = p['ph']; LGc = B if B not in ('brass',) else 'coal'; x = 30 + p['dx']; y = G - 11 + p['bob'] - p['up'] * 2; M = {'A': A, 'B': B, 'C': C}.get(mark, mark)
     if v == 0:
-        def legs(bk):
-            for n, (a, l) in enumerate(((-7, -13), (-3, -6), (2, 7), (6, 15))): k = 0 if ph is None else ((ph + n + bk * 2) % 4 == 1) * 3; ft = (x + 2 + l + (-2 if bk else 1) + (p['hit'] * 4 if n > 1 else 0), G - 1.6 - k - (p['up'] * 10 if n == 3 else p['up'] * 4 if n == 2 else 0)); kn = (x + 2 + l * .62 + a * .15, y - 10.4 - (0 if bk else -1.4) - (n == 3) * p['up'] * 4); c = far(LGc) if bk else LGc; f.limb((x + 2 + a * .3, y), kn, 1.5, 1.2, c); f.limb(kn, ft, 1.2, .6, c); f.px(kn[0], kn[1] - 1, R5(M)[3])
-        legs(1); q = (x - 8, y - 3.4 + p['up']); f.ball(q, 8.6, 7.6, A); furry and fur(f, q, q, 7, 7, A, 1.2)
+        def legs(bk, who=(0, 1, 2, 3)):      # 1.17.0: the near legs go down behind the body, but for the first pair, and splay: they stood in front of it like a fence
+            for n, (a, l) in enumerate(((-7, -17), (-3, -8.4), (2, 5), (6, 16))):
+              if n in who:
+                k = 0 if ph is None else ((ph + n + bk * 2) % 4 == 1) * 3; ft = (x + 2 + l + (-2 if bk else 1) + (p['hit'] * 4 if n > 1 else 0), G - 1.6 - k - (p['up'] * 10 if n == 3 else p['up'] * 4 if n == 2 else 0)); kn = (x + 2 + l * .62 + a * .15, y - 10.4 - (0 if bk else -1.4) - (n == 3) * p['up'] * 4); c = far(LGc) if bk else LGc; f.limb((x + 2 + a * .3, y), kn, 1.5, 1.2, c); f.limb(kn, ft, 1.2, .6, c); f.px(kn[0], kn[1] - 1, R5(M)[3])
+        legs(1); legs(0, (0, 1, 2)); q = (x - 8, y - 3.4 + p['up']); f.ball(q, 8.6, 7.6, A); furry and fur(f, q, q, 7, 7, A, 1.2)
         thorns and thorns(f, q, p) or [f.ball((q[0] - 1 + a, q[1] + b), r1, r2, M, edge=False) for a, b, r1, r2 in ((-3, -3, 1.8, 1.5), (1.6, -4, 1.6, 1.3), (-1, 1, 1.8, 1.6), (4, 0, 1.2, 1.2))]
-        f.ball((x + 3, y), 5, 4.4, LGc); f.ball((x + 7, y + .6), 3.6, 3.3, LGc); [f.px(x + 7 + a, y + b, R5(eyes)[c]) for a, b, c in ((1, -2, 4), (3, -1, 3), (0, 0, 3), (2, 1, 2))]; f.limb((x + 8.6, y + 2.6), (x + 10 + p['jaw'], y + 6), 1.1, .5, 'marble'); f.limb((x + 6.6, y + 3), (x + 7.4, y + 6.4), 1, .5, 'marble'); legs(0)
+        f.ball((x + 3, y), 5, 4.4, LGc); legs(0, (3,)); f.ball((x + 7, y + .6), 3.8, 3.5, LGc); [f.px(x + 7 + a, y + b, R5(eyes)[c]) for a, b, c in ((1, -2, 4), (3, -1, 3), (0, 0, 3), (2, 1, 2))]; f.limb((x + 8.6, y + 2.6), (x + 10 + p['jaw'], y + 6), 1.1, .5, 'marble'); f.limb((x + 6.6, y + 3), (x + 7.4, y + 6.4), 1, .5, 'marble')
     else:
         x = 32; q = (x, y - 4)
         if v == 1: f.ball(q, 8.2, 7.4, A); thorns and thorns(f, q, p)
@@ -70,7 +72,7 @@ def scorp(f, p, v, s0, i, K):
         f.ball((x, y - 1), 6.4, 5.4, A); [f.line((x - 5, y - 3 + a), (x + 5, y - 3 + a), R5(A)[1]) for a in (0, 3)]; v == 1 and [aeye(f, x + s * 2.4 - .5, y, None, 'petal_yellow') for s in (-1, 1)]; v == 2 and tailv()
 def bug(shape):
     def d(f, p, v, s0, i, K):
-        A, B, C = K; ph = p['ph']; z = {'furnace': 1.24, 'bone': .92, 'scarab': 1.}[shape]; x = 31 + p['dx'] * .8; y = G - 7 * z + p['bob'] * .5 + p['up'] * .6 - p['hit']; SH = {'furnace': 'coal' if B == 'basalt' else B, 'bone': B, 'scarab': A}[shape]; HD = {'furnace': 'coal' if B == 'basalt' else B, 'bone': A, 'scarab': deep(A)}[shape]; GL = {'furnace': A, 'bone': A, 'scarab': B}[shape]
+        A, B, C = K; ph = p['ph']; z = {'furnace': 1.24, 'bone': .92, 'scarab': 1.}[shape]; x = 31 + p['dx'] * .8; y = G - 7 * z + p['bob'] * .5 + p['up'] * .6 - p['hit']; SH = {'furnace': 'coal' if B == 'basalt' else B, 'bone': B, 'scarab': A}[shape]; HD = {'furnace': light(SH) if shape == 'furnace' else 0, 'bone': A, 'scarab': deep(A)}[shape]; GL = {'furnace': A, 'bone': A, 'scarab': B}[shape]
         def horn(b, c): 
             if shape == 'furnace': f.limb(b, (b[0] + 4, b[1] - 6 - p['up'] * 2 + p['hit'] * 3), 2.3, 1.5, c); f.limb((b[0] + 4, b[1] - 6 - p['up'] * 2 + p['hit'] * 3), (b[0] + 9 + p['hit'] * 2, b[1] - 8 - p['up'] * 2 + p['hit'] * 4), 1.5, .5, c)
             if shape == 'scarab': f.limb(b, (b[0] + 4, b[1] - 4.4), 1.4, .5, c)
@@ -81,6 +83,8 @@ def bug(shape):
             hx, hy = x + 10 * z + p['hit'] * 2, y + .6 * z - p['up'] * 2; f.ball((hx, hy), 4 * z, 3.7 * z, HD); horn((hx + 1.6 * z, hy - 2 * z), 'cloth_brown' if shape == 'furnace' else GL); f.ball((x + 4.4 * z, y - .8 * z), 5.4 * z, 5.6 * z, HD); f.ball((x - 2 * z, y - 1.4 * z), 9.4 * z, 7.6 * z, SH, cut=lambda a, b: b < 5 * z)
             f.line((x - 11 * z, y + 1.4 * z), (x + 6 * z, y - 5.6 * z) if shape != 'x' else 0, R5(SH)[0]) if shape != 'bone' else None
             if shape == 'furnace': [f.limb((x - 8 + a, y - 6 + abs(a - 6) * .3), (x - 9.4 + a, y + 2.4), 1.3, .9, GL, edge=False, bias=.2) for a in (0, 5.4, 10.6)]
+            if shape == 'furnace':      # 1.17.0: head, shoulders and shell were one black ball: a paler head, a lit seam under the shell and a plate behind the horn
+                [f.limb((x + a * z, y + (3.0 if n % 2 else 3.4) * z), (x + (a + 2.6) * z, y + 3.4 * z), .8, .8, [R5(GL)[q] for q in (0, 1, 1, 2, 2)], edge=False) for n, a in enumerate((-9.6, -5.8, -2.0, 1.8))]; f.line((x + 5.4 * z, y - 5.4 * z), (x + 7.6 * z, y - 1.6 * z), R5(HD)[4], False); f.line((x + 7.6 * z, y - 1.6 * z), (x + 7.4 * z, y + 2.4 * z), R5(HD)[3], False); f.px(hx + 3.4 * z, hy + 1.6 * z, R5(GL)[3]); f.px(hx + 2.4 * z, hy + 2.2 * z, R5(GL)[2])
             if shape == 'scarab': [f.limb(m, n_, 1, .9, GL, edge=False, bias=.1) for m, n_ in (((x - 9, y - 1), (x - 2, y - 5.4)), ((x - 6, y + 2.6), (x + 3, y - 1)))]; f.ball((x - 3, y - 6), 1.4, 1, light(SH), edge=False, flat=4)
             if shape == 'bone': [f.limb((x - 8 + a, y - 5.4 + abs(a - 6) * .4), (x - 9 + a, y + 2.8), 1.2, 1, 'marble') for a in (0, 4, 8, 12)]; f.limb((x - 10, y - 3), (x + 4, y - 6.4), 1.3, 1.3, 'marble')
             aeye(f, hx + 1 * z, hy - 1.4, p, {'furnace': 'fire', 'scarab': 'petal_yellow', 'bone': 'magic_red'}[shape])
@@ -92,7 +96,7 @@ def bug(shape):
                 if shape == 'furnace': f.limb((x + s * 3.6 * z, y - 5 * z), (x + s * 4.4 * z, y + 3 * z), 1.3, .9, GL, edge=False, bias=.2)
                 if shape == 'scarab': f.limb((x + s * 2, y - 5), (x + s * 6, y - 1), 1, .9, GL, edge=False, bias=.1); f.limb((x + s * 2, y), (x + s * 5.4, y + 4), 1, .9, GL, edge=False, bias=.1)
             if shape == 'bone': [f.limb((x - 6, y + a), (x + 6, y + a), 1.2, 1.2, 'marble') for a in (-5, -1, 3)]; f.limb((x, y - 7), (x, y + 5), 1.3, 1.3, 'marble')
-            if v == 1: f.ball((x, y + 3 * z), 4.6 * z, 3.8 * z, HD); [aeye(f, x + s * 2.2 * z - .5, y + 2 * z, None, {'furnace': 'fire', 'scarab': 'petal_yellow', 'bone': 'magic_red'}[shape]) for s in (-1, 1)]; shape == 'furnace' and f.limb((x, y), (x, y - 9 * z), 2.2, .6, 'cloth_brown'); shape == 'scarab' and f.ball((x, y - 1), 2, 1.6, GL); shape == 'bone' and [f.limb((x + s * 2, y + 5.4), (x + s * .6, y + 8), 1.2, .5, 'marble') for s in (-1, 1)]
+            if v == 1: f.ball((x, y + 3 * z), 4.6 * z, 3.8 * z, HD); [aeye(f, x + s * 2.2 * z - .5, y + 2 * z, None, {'furnace': 'fire', 'scarab': 'petal_yellow', 'bone': 'magic_red'}[shape]) for s in (-1, 1)]; shape == 'furnace' and (f.limb((x - 2 * z, y + 5 * z), (x + 2 * z, y + 5 * z), .9, .9, GL, edge=False), f.limb((x, y), (x, y - 9 * z), 2.2, .6, 'cloth_brown')); shape == 'scarab' and f.ball((x, y - 1), 2, 1.6, GL); shape == 'bone' and [f.limb((x + s * 2, y + 5.4), (x + s * .6, y + 8), 1.2, .5, 'marble') for s in (-1, 1)]
     return d
 def crawler(f, p, v, s0, i, K):
     A, B, C = K; ph = p['ph']; x = 31 + p['dx'] * .8; y = G - 8.4 + p['bob'] * .5 + p['up'] * .8 - p['hit']; DK = deep(A)
@@ -153,7 +157,10 @@ def seal(kind):
             x = 32; [f.limb((x + s * 5, y - 1), (x + s * 9.4, G - 2 - (s == s0) * 1.4), 2.6, 2, deep(A)) for s in (-1, 1)]; f.ball((x, y), 8.4 * z, 7 * z, A); hy = y - 8.6 * z
             if v == 1:
                 f.limb((x, y), (x, hy), 6 * z, 4.8 * z, A, edge=False); f.ball((x, y - 1), 5, 6, B if not tusk else light(A), edge=False); f.ball((x, hy), 5.6 * z, 5 * z, A); M = light(A) if tusk else B; [f.ball((x + s * 2, hy + 2.4), 2.6, 2.2, M) for s in (-1, 1)]; f.px(x - 1, hy + .6, 'ink:0'); f.px(x, hy + .6, 'ink:0'); tusk and [f.limb((x + s * 2.2, hy + 4), (x + s * 2.6, hy + 10.4), 1.4, .6, 'marble') for s in (-1, 1)]; [aeye(f, x + s * 3.2 - .5, hy - 1.6, None, None, True) for s in (-1, 1)]
-            else: f.ball((x, hy), 5.4 * z, 4.8 * z, A); f.limb((x, hy + 2), (x, y), 5 * z, 7.4 * z, A, edge=False); [f.limb((x, y + 4), (x + s * 4.4 + s0, G - 2), 2, 1.8, deep(A)) for s in (-1, 1)]
+            else:      # 1.17.0: from behind it was a blank lump: its spine, its spots, and the hind flippers spread toward us
+                f.ball((x, hy), 5.4 * z, 4.8 * z, A); f.limb((x, hy + 2), (x, y), 5 * z, 7.4 * z, A, edge=False); f.line((x - .5, hy + 3), (x - .5, y + 2), deep(A)[1]); f.line((x - 1.5, hy + 4), (x - 1.5, y + 1), light(A)[3])
+                [f.ball((x + a, y + b), 1.4, 1.1, deep(A), edge=False) for a, b in ((-4.4, -4), (3.4, -6), (5, -1), (-5.4, .6), (2.4, 1.4))] if kind == 'shore' else [f.line((x + a, y + b), (x + a + 2.4, y + b + 1), deep(A)[1]) for a, b in ((-6, -3), (3, -4), (-5, 1), (4, 0))]
+                for s in (-1, 1): q = (x + s * 1.2 + s0 * .8, y + 4.4); f.plate([(q[0], q[1] - 1), (q[0] + s * 4.6, q[1] - .6), (q[0] + s * 7.6, G - 2.6), (q[0] + s * 4.8, G - 1.4), (q[0] + s * 1.2, G - 1.2)], light(A), n=(s * .1, -.5)); [f.line((q[0] + s * (1.4 + a), q[1] + 1), (q[0] + s * (2 + a * 1.6), G - 2), deep(A)[1]) for a in (.6, 2.4)]
     return d
 def worm(f, p, v, s0, i, K):
     A, B, C = K; t = i * 1.4; x = 30 + p['dx'] * .7

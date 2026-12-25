@@ -17,8 +17,12 @@ def walker(p, o, v=0, st=0):
         x = 32
         for s in (-1, 1): lf = 2.4 if s == st else 0; f.limb((x + s * sp_, y), (x + s * (sp_ + .6), G - 2.6 - lf), rl, rl * .86, cl); f.ball((x + s * (sp_ + .8), G - 2 - lf), rl * 1.25, rl * .8, cf, cut=lambda u, w: w < 1.4)
         ch = (x, y - tr); v == 1 and o.get('cape') and o['cape'](f, (x, y), ch, p, v)
-        for s in (-1, 1): sh = (x + s * sw_, ch[1] + rt * .2); h = (x + s * (sw_ + 2.4), ch[1] + al * .95 + s * st * 1.2); e = ((sh[0] + h[0]) / 2 + s * 1.6, (sh[1] + h[1]) / 2); s > 0 and v == 2 and o.get('hold') and o['hold'](f, h, -70, p, v); f.limb(sh, e, ra * 1.1, ra, ca); f.limb(e, h, ra, ra * .9, ca); f.ball(h, ra * 1.25, ra * 1.2, ch_); s < 0 and v == 1 and o.get('hold') and o['hold'](f, h, -110, p, v)
-        f.limb((x, y), ch, rt * o.get('waist', .86), rt * o.get('chest', 1.1), ct); o.get('deco') and o['deco'](f, (x, y), ch, p, v); o['head'](f, (ch[0], ch[1] - rt * .7 - o.get('neck', 2)), p, v)
+        AT = ACT[0]      # 1.17.0: both arms up, then both brought down before it
+        def arms_():
+            for s in (-1, 1): sh = (x + s * sw_, ch[1] + rt * .2); h = (x + s * (sw_ + 2.6), ch[1] - al * .82) if AT == 'up' else ((x + s * sw_ * .42, ch[1] + al * .92) if v == 1 else (x + s * (sw_ + 2.2), ch[1] - al * .3)); e = knee(sh, h, al * .56, al * .56, s if AT == 'up' else -s); s > 0 and v == 2 and o.get('hold') and o['hold'](f, h, -80, p, v); f.limb(sh, e, ra * 1.1, ra, ca); f.limb(e, h, ra, ra * .9, ca); f.ball(h, ra * 1.3, ra * 1.25, ch_); s < 0 and v == 1 and o.get('hold') and o['hold'](f, h, -100 if AT == 'up' else 70, p, v)
+        if AT and (AT == 'up' or v == 2): arms_()
+        for s in ((-1, 1) if not AT else ()): sh = (x + s * sw_, ch[1] + rt * .2); h = (x + s * (sw_ + 2.4), ch[1] + al * .95 + s * st * 1.2); e = ((sh[0] + h[0]) / 2 + s * 1.6, (sh[1] + h[1]) / 2); s > 0 and v == 2 and o.get('hold') and o['hold'](f, h, -70, p, v); f.limb(sh, e, ra * 1.1, ra, ca); f.limb(e, h, ra, ra * .9, ca); f.ball(h, ra * 1.25, ra * 1.2, ch_); s < 0 and v == 1 and o.get('hold') and o['hold'](f, h, -110, p, v)
+        f.limb((x, y), ch, rt * o.get('waist', .86), rt * o.get('chest', 1.1), ct); o.get('deco') and o['deco'](f, (x, y), ch, p, v); o['head'](f, (ch[0], ch[1] - rt * .7 - o.get('neck', 2) + (1.6 if AT == 'hit' else 0)), dict(p, up=0, hit=0), v); AT == 'hit' and v == 1 and arms_()
         v == 2 and o.get('cape') and o['cape'](f, (x, y), ch, p, v); return f.done()
     x = 31 + p['dx'] * .6; ln = p['hit'] * 4 - p['up'] * 2.6 + o.get('lean', 1); ph = LEGS[p['ph']] if p['ph'] is not None else ((-2.4, 0), (2.2, 0)); k = o.get('step', 1.2)
     ch = (x + ln, y - tr + p['hit'] * 1.6 + p['up'] * .6); sh = (ch[0] + .4, ch[1] + rt * .2)
@@ -156,14 +160,16 @@ def mycel(cap, b, spot, crown=None):
         x, y = h; f.ball((x, y + 2), 5, 5.4, b); q = -p['up'] * 1.4
         for s in faces(v): e = x + (2.4 if not s else s * 2.4 - .5); (f.line((e - 1, y + 2), (e + 1, y + 2), 'ink:0') if p['shut'] else (f.ball((e + .4, y + 2), 1.7, 2, 'ink', edge=False), f.px(e + .4, y + 1.4, R5(spot)[4])))
         if v < 2: j = p['jaw']; m = x + (2 if v == 0 else -1); f.plate([(m - 1, y + 5), (m + 3, y + 5), (m + 2, y + 5.8 + j), (m, y + 5.8 + j)], ['ink:0', 'ink:0', 'cloth_red:0', 'cloth_red:1', 'cloth_red:1'], edge=False)
-        f.ball((x, y - 1 + q), 12.6, 10, cap, cut=lambda u, w: w < 1.2); f.line((x - 11, y + .6 + q), (x + 11, y + .6 + q), R5(b)[2]); [f.line((x + a, y + 1.2 + q), (x + a * .7, y + 2.6 + q), R5(b)[1]) for a in (-9, -6, 6, 9)]
+        f.ball((x, y - 1 + q), 13.6, 10.8, cap, cut=lambda u, w: w < 1.2); f.line((x - 12, y + .6 + q), (x + 12, y + .6 + q), R5(b)[2]); [f.line((x + a, y + 1.2 + q), (x + a * .7, y + 2.6 + q), R5(b)[1]) for a in (-10, -7, 7, 10)]
         for a, c, r in ((-7, -4, 2.2), (0, -7.4, 2.4), (6.6, -4.6, 2), (2.4, -2.4, 1.4), (-3, -1.6, 1.2)): f.ball((x + a, y + c + q), r, r * .74, spot, edge=False)
         if crown: [f.limb((x + a, y - 9 + q + abs(a) * .3), (x + a * 1.3, y - 14 + q + abs(a) * .4), 1.3, .5, crown) for a in (-4, 0, 4)]
     def deco(f, hip, ch, p, v):
-        for a in (-3, 0, 3): f.line((ch[0] + a, ch[1] + 3), (hip[0] + a * 1.2, hip[1] - 1), R5(b)[1])
-        for s in ((-1, 1) if v else (-1,)): f.ball((hip[0] + s * 5, hip[1] - 4), 3, 1.8, cap); f.ball((ch[0] + s * 4.8, ch[1] + 4), 2.4, 1.5, cap)
-        for i in range(5): f.plate([(hip[0] - 6 + i * 2.6, hip[1]), (hip[0] - 3.6 + i * 2.6, hip[1]), (hip[0] - 5 + i * 2.8, hip[1] + 5 + i % 2 * 2)], b, curve=.4)
-    return frw(dict(leg=12, tor=11, arm=12, rl=2.8, rt=4.8, ra=2, cl=R5(b), ct=R5(b), ca=R5(b), cf=deep(b), ch=R5(b), head=head, deco=deco, neck=3, hipw=2.8, shw=5, waist=1.05, chest=.9))
+        # 1.17.0: a stalk that spreads to its foot, with the torn ring of its veil under the cap. (On long bare legs it was a naked person in a hat.)
+        for a in (-4, -1.4, 1.4, 4): f.line((ch[0] + a * .7, ch[1] + 5), (hip[0] + a * 1.3, hip[1] + 1), R5(b)[1])
+        for s in ((-1, 1) if v else (-1,)): f.ball((hip[0] + s * 6.4, hip[1] - 2.4), 3, 1.8, cap)
+        for i in range(6): f.plate([(hip[0] - 8 + i * 2.7, hip[1] - .6), (hip[0] - 4.8 + i * 2.7, hip[1] - .6), (hip[0] - 5.2 + i * 2.8, hip[1] + 4.6 + i % 2), (hip[0] - 6.8 + i * 2.8, hip[1] + 6.6 - i % 2), (hip[0] - 8.4 + i * 2.8, hip[1] + 4.4 + i % 2)], b, curve=.3, n=(-.2 + i * .14, -.3))
+        f.ball((ch[0], ch[1] + .4), 7.4, 2.4, spot, bias=.1); [f.plate([(ch[0] - 7 + i * 3, ch[1] + .8), (ch[0] - 4 + i * 3, ch[1] + .8), (ch[0] - 6 + i * 3, ch[1] + 3.8 + i % 2 * 1.2)], spot, curve=.3, n=((i - 2) * .16, -.3), edge=False) for i in range(5)]
+    return frw(dict(leg=6, tor=12, arm=11, rl=3.3, rt=5, ra=2.1, cl=R5(b), ct=R5(b), ca=R5(b), cf=deep(b), ch=R5(b), head=head, deco=deco, neck=2, hipw=3.4, shw=5.4, waist=1.5, chest=.86, step=.8))
 def straw(hat, coat, sack, patch):
     ST = R5('straw')
     def wisps(f, c, a, n=4, l=5): [f.line(c, pol(c, a - 40 + 80 * i / (n - 1), l), ST[2 + i % 3], False) for i in range(n)]

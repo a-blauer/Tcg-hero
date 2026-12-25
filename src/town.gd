@@ -241,8 +241,7 @@ func _build_city() -> void:
 		var child: bool = i >= 28; if child: s.texture = DB.t(Looks.child(i))      # 0.92.0: children are drawn as children
 		Looks.vary(s, s.texture.resource_path, fmod(i * 0.173, 1.0) if i % 3 > 0 else -1.0)
 		var h: Dictionary = haunts[randi() % haunts.size()]; s.position = h.pos + Vector2(randf_range(-12, 12), randf_range(0, 10)); world.ents.add_child(s)
-		var bub := Label.new(); bub.theme = DB.theme; bub.add_theme_font_override("font", DB.fonts["Jersey15-Regular"]); bub.add_theme_font_size_override("font_size", 14); bub.add_theme_color_override("font_color", Color("fbf3dc")); bub.add_theme_color_override("font_outline_color", Color("1a1220")); bub.add_theme_constant_override("outline_size", 4)
-		bub.position = Vector2(-20, -52); bub.size = Vector2(40, 12); bub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; bub.visible = false; bub.z_index = 20; s.add_child(bub)
+		var bub := Speech.tag(); bub.position = Vector2(-24, -56); bub.visible = false; s.add_child(bub)      # 1.17.0: what they call to each other, in a bubble (it hung in the air as bare letters)
 		walkers.append({"n": s, "goal": s.position, "wait": randf_range(0, 4), "t": randf() * 5.0, "speed": randf_range(52.0, 66.0) if child else randf_range(24.0, 38.0), "child": child, "name": DB.FOLK_NAMES[(i * 7 + 3) % DB.FOLK_NAMES.size()], "bub": bub, "face": "front", "night": i % 5 == 0, "said": 0})
 	var bird := Image.create(6, 5, false, Image.FORMAT_RGBA8)                                   # pigeons on the square: they scatter when you walk through them
 	for px in [[1, 2, "8a8e9a"], [2, 2, "9aa0ac"], [3, 2, "9aa0ac"], [2, 1, "9aa0ac"], [3, 1, "b0b6c0"], [4, 1, "8a8e9a"], [4, 0, "6a6e7a"], [5, 1, "e8a040"], [0, 3, "6a6e7a"], [1, 3, "7a7e8a"], [2, 3, "c0704a"], [3, 4, "c0704a"]]: bird.set_pixel(px[0], px[1], Color(px[2]))
@@ -553,7 +552,7 @@ func put_crate() -> void:
 	var c := carried; var what := String(c.what); var had: int = (c.cards as Array).size() if what == "cards" else int(c.n); var words := G.crate_words(c); drop_crate()
 	var got := G.unload_crate(c)
 	if got <= 0: Sfx.play("error", 0.7); G.toast.emit("There is no room in stock for %s." % words, "house"); return
-	Sfx.play("place", 0.6); world.number(world.shop_door() + Vector2(0, -30), "+%d %s" % [got, "cards" if what == "cards" else String(DB.ITEMS[what][0]).to_lower()], Color("c8f0a0"))
+	Sfx.play("place", 0.6); world.number(world.shop_door() + Vector2(0, -30), "+%d %s" % [got, "cards" if what == "cards" else Jobs.plural(String(DB.ITEMS[what][0]).to_lower(), got)], Color("c8f0a0"))
 	if got < had: G.toast.emit("Only %d fit. The rest are back on the stack." % got, "house")
 	elif G.crates().is_empty(): G.toast.emit("That was the last crate.", "house")
 

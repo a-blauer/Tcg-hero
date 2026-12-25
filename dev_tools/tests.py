@@ -204,7 +204,7 @@ def run(groups, label, out_lines):
     os.makedirs(home, exist_ok=True); os.makedirs(out, exist_ok=True)
     env = dict(os.environ, XDG_DATA_HOME=home, SMOKE_OUT=out)
     cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", GODOT, "--path", ROOT, "--", "--smoke", "--tail", "--just=" + ",".join(groups)]
-    fails, done, errors = None, False, 0
+    fails, done, errors, engine, told = None, False, 0, "", set()
     with open(os.path.join(out, "log.txt"), "w") as log:
         p = subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
         for line in p.stdout:
@@ -212,6 +212,10 @@ def run(groups, label, out_lines):
             if line.startswith("  FAIL") or "SCRIPT ERROR" in line or "Parse Error" in line:
                 out_lines.append("[%s] %s" % (label, line.rstrip()[:400]))
                 if "SCRIPT ERROR" in line or "Parse Error" in line: errors += 1      # an error stops the group it is in: the checks after it never run
+            if line.startswith("ERROR:"): engine = line.rstrip()[:300]      # 1.17.0: what the engine refused to do for a line of our own is a fault too: it draws nothing, and says so only here
+            elif engine and "GDScript backtrace" in line:
+                errors += engine not in told; engine in told or out_lines.append("[%s] %s" % (label, engine)); told.add(engine); engine = ""
+            elif engine and not line.startswith("   at:"): engine = ""
             m = re.match(r"SMOKE DONE, failures: (\d+)", line)
             if m: fails, done = int(m.group(1)), True
         p.wait()

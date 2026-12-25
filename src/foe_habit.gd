@@ -178,12 +178,41 @@ func _untie() -> void:
 	if ally != null and is_instance_valid(ally): ally.linked = null; ally.queue_redraw()
 	ally = null
 
+var held: Held = null
+class Held extends Node2D:
+	## 1.17.0: the shield it holds between itself and you: a real one, round, turned the way it guards, in front of it or behind it. (It was a bare
+	## arc of steel, which read as a scythe lying on the ground.) Goblins carry wood or iron; what has a shell or a hide of its own shows a plate of it.
+	const LOOK := {"foe_raider": ["wood", "steel", 2], "foe_gravewarden": ["iron", "stone", 1], "foe_snapper": ["cloth_red", "cloth_red", 3], "foe_gulper": ["grass_swamp", "stone", 3], "foe_shardstalker": ["magic_violet", "steel", 2]}
+	var h: FoeHabit; var was := Vector2.ZERO; var front := true
+	func turn() -> void:
+		var c: Creature = h.c; visible = h.broken <= 0.0 and c.state in [Creature.S_CHASE, Creature.S_IDLE, Creature.S_WANDER]
+		if not visible: return
+		var over := h.guard.y > -0.30
+		if over != front or was == Vector2.ZERO: front = over; c.move_child(self, -1 if over else 0)
+		if was.distance_to(h.guard) > 0.04: was = h.guard; queue_redraw()
+	func _draw() -> void:
+		var c: Creature = h.c; var g := h.guard; var ci := get_canvas_item(); var look: Array = LOOK.get(String(c.inst.sp), ["wood", "steel", 2]); var face := String(look[0]); var rim := String(look[1]); var tone := int(look[2])
+		var H := clampf(roundf(c.drawn_h * 0.27), 7.0, 13.0); var W := roundf(H * clampf(0.30 + absf(g.y) * 0.75, 0.38, 1.0))      # seen edge on when it guards to the side
+		var at := (Vector2(0, -c.drawn_h * 0.36) + Vector2(g.x * (c.radius + 5.0), g.y * (c.radius * 0.5 + 4.0))).round(); var away := g.y < -0.30
+		for y in range(-int(H) - 1, int(H) + 2):
+			var w0 := roundf((W + 1.0) * sqrt(maxf(0.0, 1.0 - pow(float(y) / (H + 1.2), 2.0)))); if w0 < 1.0: continue
+			draw_rect(Rect2(at.x - w0, at.y + y, w0 * 2.0, 1), Color("1a1220"))
+			if absi(y) > int(H): continue
+			var w1 := maxf(0.0, w0 - 1.0); draw_rect(Rect2(at.x - w1, at.y + y, w1 * 2.0, 1), FxDraw.c(rim, 3 if y < 0 else 2))
+			var w2 := roundf((W - 2.0) * sqrt(maxf(0.0, 1.0 - pow(float(y) / (H - 1.0), 2.0)))) if absi(y) < int(H) - 1 else 0.0
+			if w2 >= 1.0:
+				draw_rect(Rect2(at.x - w2, at.y + y, w2 * 2.0, 1), FxDraw.c(face, maxi(0, tone - 1) if away else tone))
+				if not away: draw_rect(Rect2(at.x - w2, at.y + y, maxf(1.0, roundf(w2 * 0.5)), 1), FxDraw.c(face, tone + 1))      # lit from the upper left
+		if W >= 6.0: for x in [-roundf(W * 0.42), roundf(W * 0.38)]: draw_rect(Rect2(at.x + x, at.y - H * 0.55, 1, H * 1.1), FxDraw.c(face, maxi(0, tone - 2)))      # its boards, or the ribs of a shell
+		if not away:
+			var b := at + Vector2(g.x * 2.0, 0).round(); draw_rect(Rect2(b.x - 3, b.y - 2, 6, 5), Color("1a1220")); draw_rect(Rect2(b.x - 2, b.y - 3, 4, 7), Color("1a1220")); draw_rect(Rect2(b.x - 2, b.y - 2, 4, 5), FxDraw.c(rim, 3)); draw_rect(Rect2(b.x - 2, b.y - 2, 2, 2), FxDraw.c(rim, 5))
+			draw_rect(Rect2(at.x - W * 0.55, at.y - H * 0.72, maxf(2.0, W * 0.4), 1), FxDraw.c(rim, 5))
+		else: draw_rect(Rect2(at.x - W * 0.5, at.y - 1, W, 2), FxDraw.c("leather", 1))      # the strap, from behind
 func draw(ci: RID, top: float) -> void:
 	match kind:
 		"shell":
-			if broken > 0.0 or c.state == Creature.S_DEAD or not c.state in [Creature.S_CHASE, Creature.S_IDLE, Creature.S_WANDER]: return
-			var a := guard.angle(); var rr := roundf(maxf(c.radius + 9.0, c.drawn_h * 0.62)); var mid := Vector2(0, -c.drawn_h * 0.42).round()      # a curved shield of light, out in front of it
-			for q in [[5, "shadow", 0, 0.75, 1.0], [3, "steel", 3, 1.0, 0.94], [1, "steel", 5, 1.0, 0.9]]: FxDraw.ring(ci, mid, rr + (0.0 if int(q[0]) < 5 else 1.0), rr * 0.86, int(q[0]), FxDraw.c(String(q[1]), int(q[2]), float(q[3])), a - float(q[4]), a + float(q[4]))
+			if held == null and c.is_inside_tree(): held = Held.new(); held.h = self; c.add_child(held)
+			if held != null: held.turn()
 		"plates":
 			for i in plates: var x := roundf(-plates * 3.0 + i * 6.0); c.draw_rect(Rect2(x, top + 4, 5, 5), Color("1a1220")); c.draw_rect(Rect2(x + 1, top + 5, 3, 3), col(3)); c.draw_rect(Rect2(x + 1, top + 5, 2, 1), col(4))
 		"counter":

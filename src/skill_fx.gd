@@ -158,7 +158,7 @@ func _begin() -> void:
 		"knives":
 			life = 0.6; var n: int = [5, 7, 9][rank - 1]; Sfx.play("shoot", 0.7, 0.6); Sfx.play("swing1", 0.5)
 			for i in n: nodes.append([Vector2(0, -9), dir.rotated((float(i) / float(n - 1) - 0.5) * 0.95), true])
-		"smoke": life = dmg + 0.9; _sheet("smoke", Vector2.ZERO, "neutral", {"loop_a": 5, "loop_b": 24, "hold": dmg + 0.7, "thin": 0.5}); Sfx.play("thud", 0.6, 0.6); Sfx.play("rustle", 0.8, 0.3)
+		"smoke": life = dmg + 0.9; _sheet("smoke", Vector2.ZERO, "smoke", {"loop_a": 5, "loop_b": 24, "hold": dmg + 0.7, "thin": 0.6}); Sfx.play("thud", 0.6, 0.6); Sfx.play("rustle", 0.8, 0.3)
 		"mark":
 			life = 8.0; Sfx.play("crit", 0.5, 0.6)
 			if owner_c != null and is_instance_valid(owner_c): _aff(owner_c, "mark", 8.0, dmg)
@@ -219,7 +219,7 @@ func _run(dt: float) -> void:
 				for c in world.creatures:
 					if is_instance_valid(c) and c.state != Creature.S_DEAD and c.position.distance_to(position + Vector2(0, 4)) < c.radius + 5.0: struck = c; break
 				if struck != null or t > 1.0 or world.blocked(position + Vector2(0, 8), true):
-					done["pop"] = true; t = 0.0; life = 0.62; var r: float = [18.0, 22.0, 26.0][rank - 1]; _sheet("boom_smoke", Vector2(0, -12), "slate"); _sheet("boom", Vector2(0, -8), "fire", {"world": world}); _both("wave_%d" % FxSheet.nearest(FxSheet.WAVES, r), Vector2.ZERO, "fire")
+					done["pop"] = true; t = 0.0; life = 0.62; var r: float = [18.0, 22.0, 26.0][rank - 1]; _sheet("boom_smoke", Vector2(0, -12), "soot"); _sheet("boom", Vector2(0, -8), "fire", {"world": world}); _both("wave_%d" % FxSheet.nearest(FxSheet.WAVES, r), Vector2.ZERO, "fire")
 					FxDraw.flash(self, Vector2(0, -8), FxDraw.c("fire", 3), 1.4, 0.45, 1.2)      # 0.92.0
 					for c in _near(position, r):
 						_hurt(c, 1.0 if c == struck else 0.5, vel.normalized() * 90.0, c == struck, "fire"); if is_instance_valid(c): _aff(c, "burn", dmg * 0.12)
@@ -244,7 +244,7 @@ func _run(dt: float) -> void:
 				if was < land and t >= land:
 					var at := _star_at(i)
 					for c in _near(position + at, 24.0): _hurt(c, 1.0, (c.position - position - at).normalized() * 120.0, true, "fire")
-					_stop(0.07, 4.5); Sfx.play("thud", 0.9, 0.25); _sheet("boom_smoke", at + Vector2(0, -10), "slate"); _sheet("boom", at + Vector2(0, -6), "fire", {"world": world}); _both("wave_24", at, "fire"); burst(at, 10, Color("ffd890"), 140.0, Vector2.UP, 2.6, 0.4, 1.0, 260.0); burst(at, 5, Color("8a7a70"), 60.0, Vector2.UP, 2.4, 0.55, 2.0, 200.0)
+					_stop(0.07, 4.5); Sfx.play("thud", 0.9, 0.25); _sheet("boom_smoke", at + Vector2(0, -10), "soot"); _sheet("boom", at + Vector2(0, -6), "fire", {"world": world}); _both("wave_24", at, "fire"); burst(at, 10, Color("ffd890"), 140.0, Vector2.UP, 2.6, 0.4, 1.0, 260.0); burst(at, 5, Color("8a7a70"), 60.0, Vector2.UP, 2.4, 0.55, 2.0, 200.0)
 					FxDraw.flash(self, at + Vector2(0, -6), FxDraw.c("fire", 3), 1.3, 0.45, 1.2)      # 0.92.0
 		"mend":
 			if not echo and t < life and owner_p != null and is_instance_valid(owner_p) and not owner_p.dead: owner_p.hp = min(G.max_hp(), owner_p.hp + G.max_hp() * dmg / 100.0 / 3.0 * dt)      # for its three seconds and no longer: it used to go on for as long as its own motes were in the air, and it kept making motes
@@ -542,7 +542,7 @@ func _d_knives() -> void:
 
 # ---- smoke: a bank of grey cloud that billows out from the throw, turns slowly as it hangs, and thins away puff by puff
 func _d_smoke() -> void:
-	if t < 0.14: _ring(Vector2.ZERO, radius * (t / 0.14), _C("neutral", 6), 2.0, 1.0)      # the puff as the bomb breaks; the bank itself is drawn (FxSheet "smoke")
+	if t < 0.14: _ring(Vector2.ZERO, radius * (t / 0.14), _C("smoke", 6), 2.0, 1.0)      # the puff as the bomb breaks; the bank itself is drawn (FxSheet "smoke")
 
 # ---- mark: a red marker over the hunted one, bobbing, and a ring of four turning dashes on the ground round it
 func _d_mark() -> void:
@@ -579,15 +579,15 @@ func _draw_spirit() -> void:
 			2: f = 7; up = sin(clampf(pose_t / LEAP, 0.0, 1.0) * PI) * 9.0      # in the air, jaws open
 			3: f = 10                                                   # the bite
 			_:
-				if tall: f = (11 if vel.y > 0.0 else 13) + int(t * 9.0) % 2
-				elif run: f = 2 + int(t * 13.0) % 4
+				if tall: f = Creature.STEPS[1 if vel.y > 0.0 else 2][int(t * 18.0) % 4]
+				elif run: f = Creature.STEPS[0][int(t * 26.0) % 8]
 		_beast("moss_wolf", Vector2(0, 0), f, face < 0.0 and not tall, up); return
 	var side := dir.orthogonal(); var tall2: bool = absf(dir.y) > absf(dir.x) * 1.2; var order_ := range(HERD.size()); var front := _front()
 	order_.sort_custom(func(i, j): return (dir * (front - float(HERD[i][1])) + side * float(HERD[i][2])).y < (dir * (front - float(HERD[j][1])) + side * float(HERD[j][2])).y)
 	for i in order_:
 		var q: Array = HERD[i]; var along := front - float(q[1])
 		if along < 0.0: continue
-		var beat: float = t * 11.0 + int(i) * 1.3; var k := int(beat) % 4; var f := ((11 if dir.y > 0.0 else 13) + int(beat * 0.7) % 2) if tall2 else int([9, 10, 7, 10][k]); var up := 3.0 if k == 2 else (1.5 if k in [1, 3] else 0.0)      # a gallop: gathered, off, stretched out, down
+		var beat: float = t * 11.0 + int(i) * 1.3; var k := int(beat) % 4; var f: int = Creature.STEPS[1 if dir.y > 0.0 else 2][int(beat * 1.4) % 4] if tall2 else int([9, 10, 7, 10][k]); var up := 3.0 if k == 2 else (1.5 if k in [1, 3] else 0.0)      # a gallop: gathered, off, stretched out, down
 		_beast(String(q[0]), dir * along + side * float(q[2]), f, dir.x < 0.0 and not tall2, up)
 
 ## 1.13.0: the beasts of a stampede: who, how far behind the first, and how far out to the side.
@@ -596,7 +596,7 @@ func _front() -> float: return minf(200.0, 350.0 * t)
 func _beast(who: String, at: Vector2, f: int, left: bool, up: float) -> void:
 	## A spirit in the shape of one of the wild creatures, its feet at `at`. 1.13.0: the size of a frame is read from its sheet (the creatures were redrawn
 	## larger, and the spirits went on being cut out at the old sizes: slivers of two frames at once, or nothing at all).
-	var tex: Texture2D = DB.t("creatures/" + who); var n := tex.get_width() / 15
+	var tex: Texture2D = DB.t("creatures/" + who); var n := DB.cell(tex)
 	var p0 := (at + Vector2(-n / 2.0, 3.0 - n - up)).round(); spirit.draw_texture_rect_region(tex, Rect2(p0, Vector2(-n if left else n, n)), Rect2(f * n, 0, n, n))
 
 # ---- 1.13.0: the wolf's mind. It keeps at your heel until there is a fight, then goes for whatever is fighting you: first what you struck last, then what is

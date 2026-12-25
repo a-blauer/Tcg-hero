@@ -53,7 +53,7 @@ func on() -> bool:
 
 func _glow(col: Color) -> void:
 	was_on = on()
-	if on(): lit = world._light(Vector2(0, -20), 1.5, col); add_child(lit)
+	if on(): lit = world._light(Vector2.ZERO, 1.5, col); lit.get_parent().remove_child(lit); add_child(lit); lit.position = Vector2(0, -20)      # (1.17.0: it was left at the corner of the world, and gave no light here)
 
 var was_on := false
 func switched() -> void:

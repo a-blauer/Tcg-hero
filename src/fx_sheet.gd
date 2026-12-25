@@ -125,7 +125,7 @@ static func _blast(world_, pos: Vector2, r: float, el: String) -> void:
 			both(world_, "wave_%d" % nearest(WAVES, r), pos, "fire", w0)
 			for p in ([Vector2.ZERO] if r < 40.0 else spots(r * 0.8, 30.0, 6, seed_v)):
 				var nm := "boom_s" if r < 24.0 else "boom"; var d: float = p.length() / 260.0
-				play(world_.fx_root, nm + "_smoke", pos + p + Vector2(0, -8), "slate", {"wait": d}); play(world_.fx_root, nm, pos + p + Vector2(0, -5), "fire", {"wait": d, "world": world_})
+				play(world_.fx_root, nm + "_smoke", pos + p + Vector2(0, -8), "soot", {"wait": d, "thin": 0.85}); play(world_.fx_root, nm, pos + p + Vector2(0, -5), "fire", {"wait": d, "world": world_})
 		"frost", "crystal":
 			if el == "frost": play(world_.floor_fx, "frost_%d" % nearest(FROSTS, r), pos, "ice", w0)
 			else: both(world_, "wave_%d" % nearest(WAVES, r), pos, col, w0)

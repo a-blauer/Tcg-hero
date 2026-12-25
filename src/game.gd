@@ -760,7 +760,7 @@ func put_away_words(res: Dictionary) -> String:
 	var parts := []
 	if int(res.essence) > 0: parts.append("%d essence" % int(res.essence))
 	for k in DB.ITEM_ORDER:
-		if (res.items as Dictionary).has(k): parts.append("%d %s" % [int(res.items[k]), String(DB.ITEMS[k][0]).to_lower()])
+		if (res.items as Dictionary).has(k): parts.append("%d %s" % [int(res.items[k]), Jobs.plural(String(DB.ITEMS[k][0]).to_lower(), int(res.items[k]))])
 	if parts.is_empty(): return "The stock is full. Nothing was stored." if int(res.left) > 0 else "You have nothing to store."
 	var shown: Array = parts.slice(0, 4); var more: int = parts.size() - shown.size()
 	return "Stored: %s%s.%s" % [", ".join(shown), (" and %d more kinds" % more) if more > 0 else "", (" No room in stock for %d more." % int(res.left)) if int(res.left) > 0 else ""]
@@ -2442,7 +2442,7 @@ func goal_reward(i: int) -> Dictionary:
 func reward_words(r: Dictionary) -> String:
 	## A reward in words: "10 wood and 5 stone".
 	var parts := []
-	for k in (r.get("items", {}) as Dictionary): parts.append("%d %s" % [int(r.items[k]), String(DB.ITEMS[k][0]).to_lower() if DB.ITEMS.has(k) else String(k)])
+	for k in (r.get("items", {}) as Dictionary): parts.append("%d %s" % [int(r.items[k]), Jobs.plural(String(DB.ITEMS[k][0]).to_lower(), int(r.items[k])) if DB.ITEMS.has(k) else String(k)])
 	if r.has("essence"): parts.append("%d %s essence" % [int(r.essence[0]), String(DB.ESSENCE[int(r.essence[1])]).to_lower()])
 	if r.has("gold"): parts.append("%s gold" % Coin.s(int(r.gold)))
 	if r.has("rep"): parts.append("%d reputation" % int(r.rep))
@@ -4108,7 +4108,7 @@ func next_crate() -> Dictionary:
 func crates_waiting() -> int: return crates().filter(func(c): return not c.get("held", false)).size()
 func crate_words(c: Dictionary) -> String:
 	if String(c.what) == "cards": return "%d printed cards" % (c.cards as Array).size()
-	return "%d %s" % [int(c.n), String(DB.ITEMS[String(c.what)][0]).to_lower()]
+	return "%d %s" % [int(c.n), Jobs.plural(String(DB.ITEMS[String(c.what)][0]).to_lower(), int(c.n))]
 func unload_crate(c: Dictionary) -> int:
 	## One crate into stock. Returns how much of what was in it went in. What does not fit stays in the crate, on the stack.
 	if not crates().has(c): return 0

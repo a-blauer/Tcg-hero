@@ -57,7 +57,7 @@ func add_tab(t: String, cb: Callable, icon := "", key := "", badge := 0) -> Butt
 	if icon != "": b.icon = DB.icon(icon)
 	if key != "": b.tooltip_text = "%s  (%s)" % [t, key]
 	if badge > 0:
-		var dot := UIKit.chip(str(badge) if badge < 10 else "9+", "Warn"); dot.mouse_filter = Control.MOUSE_FILTER_IGNORE; dot.set_anchors_preset(Control.PRESET_TOP_RIGHT); dot.position = Vector2(-9, -6); b.add_child(dot)
+		var dot := UIKit.chip(str(badge) if badge < 10 else "9+", "Warn"); dot.mouse_filter = Control.MOUSE_FILTER_IGNORE; dot.set_anchors_preset(Control.PRESET_TOP_RIGHT); dot.position = Vector2(-5, -9); b.add_child(dot)
 	tab_row.add_child(b); return b
 
 func tab_keys() -> void:
@@ -86,7 +86,7 @@ static func badge(bt: Button, n: int) -> void:
 		if old.name == "Badge": bt.remove_child(old); old.queue_free()
 	if n <= 0: return
 	var dot := UIKit.chip(str(n) if n < 10 else "9+", "Warn"); dot.name = "Badge"; dot.mouse_filter = Control.MOUSE_FILTER_IGNORE; bt.add_child(dot)
-	dot.set_anchors_preset(Control.PRESET_TOP_RIGHT); dot.grow_horizontal = Control.GROW_DIRECTION_BEGIN; dot.offset_left = -4; dot.offset_right = 5; dot.offset_top = -6; dot.offset_bottom = 4
+	dot.set_anchors_preset(Control.PRESET_TOP_RIGHT); dot.grow_horizontal = Control.GROW_DIRECTION_BEGIN; dot.offset_left = 0; dot.offset_right = 9; dot.offset_top = -10; dot.offset_bottom = 0      # (1.17.0: higher and further out: it hid the end of the word)
 
 func cycle(dir: int) -> bool:
 	## Q and E: the page before or after the one that is open.

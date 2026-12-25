@@ -1237,6 +1237,12 @@ func _ready() -> void:
 				for c9 in wl.creatures: if is_instance_valid(c9): c9.queue_free()
 				await shot("%s_%s_%d" % [wh, z9, k9])
 		return
+	if only_has("ext"):                                              # 1.17.0: a look written on the spot: --file=/tmp/x.gd, a script whose run(pk) is awaited (pk is this node: shot, wait, main)
+		var fx := ""
+		for ax in OS.get_cmdline_user_args(): if ax.begins_with("--file="): fx = ax.split("=")[1]
+		var gx := GDScript.new(); gx.source_code = FileAccess.get_file_as_string(fx)
+		if gx.reload() == OK: await gx.new().run(self)
+		print("HARV done"); get_tree().quit(); return
 	if only_has("harvest200"): await _harvest200(); get_tree().quit(); return
 	if only_has("gate200"): await _gate200(); get_tree().quit(); return
 	if only_has("dock200"): G.state.time = DB.DAY_LEN * (1.0 + 23.0 / 24.0); main.hud.open_blimp(); await wait(0.5); await shot("dock_night"); return
@@ -2666,7 +2672,7 @@ func _ready() -> void:
 		for bid9 in w.town.boards: p.position = w.town.boards[bid9].position + Vector2(8, 6); break
 		await wait(0.8); await shot("ui_notice_board"); w.enter_shop(false); await wait(0.5)
 		hud.close_window(false)
-		hud._unhandled_input(_key("build")); await wait(0.45); await shot("ui_build"); _size("ui_build", hud.window); hud.close_window(false)
+		hud._unhandled_input(_key("build")); await wait(0.45); await shot("ui_build"); if hud.decor != null: hud.decor.close(); await wait(0.3)
 		hud.open(StaffWindow.new(hud)); await wait(0.45); await shot("ui_staff"); _size("ui_staff", hud.window); hud.close_window(false)
 		hud.open_trade(String(G.state.start_biome), 0.0); await wait(0.45); await shot("ui_trade"); _size("ui_trade", hud.window); hud.close_window(false)
 		hud.open_blimp(); await wait(0.45); await shot("ui_blimp"); _size("ui_blimp", hud.window); hud.close_window(false)
@@ -2677,18 +2683,7 @@ func _ready() -> void:
 		G.set_works("tannery", "paper"); G.upgrade_lot("tannery"); G.buy_lot("shed"); G.set_works("shed", "print"); G.buy_lot("barn"); G.set_works("barn", "ink"); G.mark_printed(String(DB.by_biome["meadow"][1]), 1); G.lot("shed")["design"] = [String(DB.by_biome["meadow"][1]), 1]
 		hud.window.rebuild(); await wait(0.3); await shot("ui_ops_mill"); _size("ui_ops_mill", hud.window); hud.window.lot_pick = "shed"; hud.window.rebuild(); await wait(0.3); await shot("ui_ops_print"); _size("ui_ops_print", hud.window)
 		G.ops_tick(); OpsWindow.tab = "Deliveries"; hud.window.rebuild(); await wait(0.3); await shot("ui_ops_deliveries"); _size("ui_ops_deliveries", hud.window)
-		OpsWindow.tab = "Contracts"; hud.window.rebuild(); await wait(0.3); await shot("ui_ops_contracts"); _size("ui_ops_contracts", hud.window); OpsWindow.tab = "Grand Hall"; hud.window.rebuild(); await wait(0.3); await shot("ui_ops_hall_0"); _size("ui_ops_hall_0", hud.window)
-		for i9 in 4:
-			G.state.gold = 9000000
-			for k9 in DB.ITEM_ORDER: G.state.items[k9] = 200
-			G.build_hall()
-		hud.window.rebuild(); await wait(0.3); await shot("ui_ops_hall_4"); _size("ui_ops_hall_4", hud.window); OpsWindow.tab = "Properties"; hud.close_window(false)
-		w.leave(); await wait(0.8); p.position = w.town.grand.position + Vector2(0, 14); await wait(1.0); hud.visible = false; await wait(0.3); await shot("ui_hall_site_4")
-		for i9 in 6:
-			G.state.gold = 9000000
-			for k9 in DB.ITEM_ORDER: G.state.items[k9] = 200
-			G.build_hall()
-		w.town.nearest(); await wait(0.5); await shot("ui_hall_site_10"); hud.visible = true; w.enter_shop(false); await wait(0.5)
+		OpsWindow.tab = "Contracts"; hud.window.rebuild(); await wait(0.3); await shot("ui_ops_contracts"); _size("ui_ops_contracts", hud.window); OpsWindow.tab = "Properties"; hud.close_window(false)
 		hud.open(MentorWindow.new(hud)); await wait(0.45); await shot("ui_mentor"); _size("ui_mentor", hud.window); hud.close_window(false)
 		for sid in DB.SHOP_ORDER: hud.open_shop(sid); await wait(0.45); await shot("ui_shop_" + sid); _size("shop_" + sid, hud.window); hud.close_window(false)
 		hud.open_pause(); await wait(0.45); await shot("ui_pause"); _size("ui_pause", hud.window); hud.close_window(false)

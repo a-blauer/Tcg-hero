@@ -85,7 +85,7 @@ static func _tag(win, stock_v: bool, in_shop: bool) -> void:
 	if not made_at.is_empty():
 		r.add_child(_sub("Made at"))
 		for m in made_at.slice(0, 2): r.add_child(UIKit.label(String(DB.BUILDINGS[m[0]].name) + (", from " + G.cost_words(m[1]) if not (m[1] as Dictionary).is_empty() else ""), "", true))
-		if made_at.size() > 2: r.add_child(UIKit.label("and %d other ways (see the station)" % (made_at.size() - 2), "Soft", true))
+		if made_at.size() > 2: r.add_child(UIKit.label("and %d other way%s (see the station)" % [made_at.size() - 2, "" if made_at.size() == 3 else "s"], "Soft", true))
 	if not goes.is_empty():
 		r.add_child(_sub("Used for")); var ur := HFlowContainer.new(); ur.add_theme_constant_override("h_separation", 3); ur.add_theme_constant_override("v_separation", 3); r.add_child(ur)
 		for o in goes:

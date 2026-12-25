@@ -657,10 +657,7 @@ def _(v):
         for x in (2, 62): v.cyl(x, y, 1.6, 0, 18, wd)
     for z in (7, 14):
         v.box(1, 2, z, 63, 4, z + 2, wd); v.box(1, 43, z, 63, 45, z + 2, wd); v.box(1, 2, z, 3, 45, z + 2, wd); v.box(61, 2, z, 63, 45, z + 2, wd)
-    for (x, y, c) in ((22, 20, ('fur_fox', 3)), (42, 28, ('fur_cream', 3))):
-        v.ell(x, y, 8, 8, 5, 5, c); v.ell(x - 8, y + 2, 6, 3.5, 3, 3, c)
-        for lx in (x - 4, x + 4): v.box(int(lx), y + 2, 0, int(lx) + 2, y + 4, 5, c)
-    v.box(28, 42, 0, 38, 45, 3, ('wood_dark', 3))
+    v.box(28, 42, 0, 38, 45, 3, ('wood_dark', 3))                          # (1.17.0: the animals in it are real ones: run art270_corral.py after this)
 
 
 @model('war_drum', 2, 2, 34)

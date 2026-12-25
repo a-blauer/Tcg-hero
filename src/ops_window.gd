@@ -87,7 +87,7 @@ func _deliveries() -> void:
 	for c in cr:
 		var row := UIKit.hbox(6); var what := String(c.what)
 		if what == "cards": row.add_child(UIKit.icon_label("paper", "%d printed cards" % (c.cards as Array).size()))
-		else: row.add_child(UIKit.icon_label(what, "%d %s" % [int(c.n), String(DB.ITEMS[what][0]).to_lower()]))
+		else: row.add_child(UIKit.icon_label(what, "%d %s" % [int(c.n), Jobs.plural(String(DB.ITEMS[what][0]).to_lower(), int(c.n))]))
 		row.add_child(UIKit.spacer()); row.add_child(UIKit.label("from %s" % String(c.from), "Caption")); list.add_child(row)
 	body.add_child(UIKit.fill(list))
 

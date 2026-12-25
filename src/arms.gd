@@ -127,7 +127,7 @@ func puff_at(at: Vector2, ramp: String, dir: Vector2, k := 1.0) -> void:
 func blast_off(k: float) -> void:
 	## The hand cannon goes off: a flash, a tongue of fire, smoke, and a kick back through both arms.
 	var a := p.aim; var at := muzzle(20.0); kick_t = 1.0; kick_big = k; p.knock = -a * 70.0 * k; p.world.kick(-a, 2.0 * k); p.world.shake = maxf(p.world.shake, 1.6 * k)
-	at += Vector2(0, -4); FxSheet.play(p.world.fx_root, "boom_s_smoke", at + a * 4.0, "neutral", {"thin": 0.7}); var fr := "magic_violet" if String(st().id).begins_with("fungal") else "fire"; FxSheet.play(p.world.fx_root, "stab", at, fr, {"dir": a, "world": p.world}); FxDraw.flash(p.world.fx_root, at, FxDraw.c(fr, 4), 0.8 * k, 0.12, 1.2)
+	at += Vector2(0, -4); FxSheet.play(p.world.fx_root, "boom_s_smoke", at + a * 8.0, "smoke", {"thin": 0.7}); var fr := "magic_violet" if String(st().id).begins_with("fungal") else "fire"; FxSheet.play(p.world.fx_root, "stab", at + a * (18.0 if a.y < -0.5 else 12.0), fr, {"dir": a, "world": p.world}); FxDraw.flash(p.world.fx_root, at, FxDraw.c(fr, 4), 0.8 * k, 0.12, 1.2)
 	p.world.spray(at, a, int(6 * k), FxDraw.c(fr, 4), 150.0, 3.0); Sfx.play("cannon", 0.75 + 0.2 * k)
 func _spend(n := 1) -> void:
 	if type() == "crossbow" and n < 9 and G.has_perk("quiver") and shots % 3 == 0: return      # Spare Bolt

@@ -639,7 +639,7 @@ func av_(d: Dictionary) -> void:
 	if not peers.has(id): return
 	var m := d.duplicate(); m.merge(peers[id].get("look", {}), true)      # 0.92.0: the moving part, with their look laid over it
 	peers[id].av = m; peers[id].area = String(d.get("a", ""))
-	if is_host and not peers[id].has("up"): peers[id]["up"] = true; _patient(id, 30)
+	if is_host and not peers[id].has("up"): peers[id]["up"] = Time.get_ticks_msec()      # 1.17.0: the short watch on their line starts twenty seconds after they are first heard from (_process). Started at once, whoever had taken over a minute to load was dropped as they walked in: what they had not answered for that minute counted against them
 
 @rpc("any_peer", "reliable", "call_remote")
 func avl_(d: Dictionary) -> void:
@@ -1076,14 +1076,16 @@ func _process(dt: float) -> void:
 	if not on or multiplayer.multiplayer_peer == null:
 		if w != null and not get_tree().paused and w.freeze <= 0.0 and not (w.hud != null and w.hud.window_open()): beat += dt
 		return
-	if not is_host and w != null and _up < 120:
+	if not is_host and w != null and _up < 1200:
 		_up += 1
-		if _up == 120: _patient(1, 30)                               # the world is up and running: an ordinary watch on the line from here
+		if _up == 1200: _patient(1, 30)                              # the world is up and running: an ordinary watch on the line from here (1.17.0: after twenty seconds of it, not two)
 	var fix := clampf(_beat_far, -0.3 * dt, 0.3 * dt); beat += dt + fix; _beat_far -= fix
 	if w == null: return
 	if is_host:
 		t_beat -= dt
-		if t_beat <= 0.0: t_beat = 1.0; beat_.rpc(beat)
+		if t_beat <= 0.0:
+			t_beat = 1.0; beat_.rpc(beat)
+			for id in peers: if int(peers[id].get("up", 0)) > 0 and not peers[id].has("watched") and Time.get_ticks_msec() - int(peers[id].up) > 20000: peers[id]["watched"] = true; _patient(id, 30)
 	_send_said()
 	var a := area()
 	if a != last_area:                                                 # this player has gone somewhere else: what was shown of the last place is not here

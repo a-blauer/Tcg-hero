@@ -183,6 +183,9 @@ static func plural(name: String, n: int) -> String:
 	## A thing's name for n of them: "3 iron bars", but "3 leather" and "3 cyan ink".
 	var last := name.get_slice(" ", name.get_slice_count(" ") - 1).to_lower()
 	return name + "s" if n != 1 and last in COUNT else name
+static func many(name: String, n: int) -> String:
+	## An enemy's name for n of them: "4 Web Lurkers", "6 Goblin Bog Witches".
+	return name if n == 1 else name + ("es" if name.right(1) in ["s", "x"] or name.right(2) in ["ch", "sh"] else "s")
 static func words(d: Dictionary) -> String:
 	## "3 iron bars, 2 leather": a count of things in plain words.
 	var parts := []

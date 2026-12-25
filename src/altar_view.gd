@@ -17,7 +17,7 @@ static func build(win, body: VBoxContainer, altar: Dictionary) -> void:
 	var top := UIKit.hbox(6); top.size_flags_vertical = Control.SIZE_EXPAND_FILL; body.add_child(top)
 	# ---- the tray
 	var tray_panel := Tray.new(); tray_panel.custom_minimum_size = Vector2(TRAY_W + 14, 0); tray_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL; top.add_child(tray_panel)
-	var tv := VBoxContainer.new(); tv.add_theme_constant_override("separation", 2); tv.set_anchors_preset(Control.PRESET_FULL_RECT); tv.offset_left = 6; tv.offset_top = 5; tv.offset_right = -4; tv.offset_bottom = -5; tray_panel.add_child(tv)
+	var tv := VBoxContainer.new(); tv.add_theme_constant_override("separation", 2); tv.set_anchors_preset(Control.PRESET_FULL_RECT); tv.offset_left = 6; tv.offset_top = 5; tv.offset_right = -10; tv.offset_bottom = -5; tray_panel.add_child(tv)
 	var th := HBoxContainer.new(); tv.add_child(th)
 	var tl := _lbl("ESSENCE IN STOCK", "Jersey15-Regular", 13, Color(1, 0.93, 0.8, 0.85)); th.add_child(tl); var sp := Control.new(); sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; th.add_child(sp)
 	var cnt := _lbl("%d of %d" % [(G.state.get("packs", []) as Array).size(), int(DB.ESSENCE_STOCK)], "Jersey10-Regular", 14, Color(1, 1, 1, 0.55)); th.add_child(cnt)
@@ -74,6 +74,7 @@ static func build(win, body: VBoxContainer, altar: Dictionary) -> void:
 		t.tooltip_text = "Discovered on day %d.\n%s" % [int(log_l[i].get("d", 0)), t.tooltip_text]; t.size_flags_vertical = Control.SIZE_SHRINK_CENTER; fh.add_child(t); shown += 1
 	if shown == 0:
 		var nf := _lbl("Nothing discovered yet. The first copy of each card you imbue counts as a discovery.", "Jersey10-Regular", 14, Color(1, 1, 1, 0.5)); nf.size_flags_vertical = Control.SIZE_SHRINK_CENTER; fh.add_child(nf)
+		nf.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; nf.custom_minimum_size.x = 60; nf.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nf.size_flags_stretch_ratio = 60.0      # 1.17.0: on one line it pushed the paper count and the button out of the window
 	var sp2 := Control.new(); sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL; fh.add_child(sp2)
 	var pr := VBoxContainer.new(); pr.add_theme_constant_override("separation", 1); pr.alignment = BoxContainer.ALIGNMENT_CENTER; fh.add_child(pr); var prr := HBoxContainer.new(); prr.add_theme_constant_override("separation", 4); pr.add_child(prr)
 	var pt := TextureRect.new(); pt.texture = DB.icon("paper"); pt.custom_minimum_size = Vector2(16, 16); pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; pt.size_flags_vertical = Control.SIZE_SHRINK_CENTER; prr.add_child(pt)

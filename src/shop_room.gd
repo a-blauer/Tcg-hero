@@ -241,11 +241,11 @@ func _house(id: String) -> void:
 		_cap(Rect2(x0 - 6, y0 - 78, x1 - x0 + 12, 7))
 		draw_texture_rect_region(wall_tex, Rect2(x0 - 4, y0 - 72, ww, float(a.h)), Rect2(float(a.x), float(a.y), ww, float(a.h)))
 	var ny := y0 - 68.0
-	sign_rects[String(world.house_name(id))] = plate(self, mid, ny - 3.0, String(world.house_name(id)), Color("5a3d28"))      # 0.98.0: its name on a sign like the shop's, sized to the name
+	sign_rects[String(world.house_name(id))] = plate(self, mid, ny - (17.0 if id == "hall" else 3.0), String(world.house_name(id)), Color("5a3d28"))      # (1.17.0: in the Grand Hall it hangs over the cards: they covered half of it) 0.98.0: its name on a sign like the shop's, sized to the name
 	_sides(x0, x1, y0 - 78, y1 + 8)
 	var dx := float((r.position.x + r.size.x / 2) * T)
 	_cap(Rect2(x0 - 6, y1, dx - T - x0 + 6, 8)); _cap(Rect2(dx + T, y1, x1 - dx - T + 6, 8))      # the front wall, seen from above, either side of the door
-	if not prompt_up: draw_string(f, Vector2(dx - 60, y1 + 26), "to the street", HORIZONTAL_ALIGNMENT_CENTER, 120, 16, Color("a6927c"))
+	if not prompt_up: draw_string(f, Vector2(dx - 60, y1 + 26), "To the street", HORIZONTAL_ALIGNMENT_CENTER, 120, 16, Color("d8c4a0"))
 
 # ------------------------------------------------------------------ lamps
 func _sync_lights() -> void:

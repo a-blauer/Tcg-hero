@@ -72,7 +72,7 @@ class Bristleback extends BossFight:
 		else: drop_move(); busy = true; opening(1.0); at(1.0, func(): busy = false)
 	func tusks() -> void:                                            # a hook in front, then a kick behind
 		start("tusks"); wind(0.6); at(0.0, func(): fan(c.position, c.dir, 1.0, 58.0, 0.6, 1.1, {"blade": true, "push": 260.0})); at(0.6, func(): strike(0.25))
-		at(0.85, func(): c.dir = -c.dir; c.state = c.S_WINDUP; c.wind = 0.0; c.wind_total = 0.55; turn_rate = 0.01; fan(c.position, c.dir, 0.8, 52.0, 0.55, 1.0, {"push": 300.0})); at(1.4, func(): strike(0.2)); end(1.7, 0.9)
+		at(0.85, func(): c.dir = -c.dir; c.view = c.way_to(c.dir); c.state = c.S_WINDUP; c.wind = 0.0; c.wind_total = 0.55; turn_rate = 0.01; fan(c.position, c.dir, 0.8, 52.0, 0.55, 1.0, {"push": 300.0})); at(1.4, func(): strike(0.2)); end(1.7, 0.9)
 	func clods() -> void:                                            # it digs, and the turf comes down on you: keep moving
 		start("clods"); wind(0.6, 0.01)
 		for i in (5 if phase == 1 else 7): at(0.6 + i * 0.32, func(): c.strike_t = 0.2; mark(yp(0.5), 22.0, 0.75, 0.9, {"el": "earth"}))
@@ -251,7 +251,7 @@ class HollowStag extends BossFight:
 			var a := randf() * TAU; var real := randi() % 3
 			for i in 3:
 				var q := rim(a + i * TAU / 3.0, 0.86); var d: Vector2 = (yp(0.3) - q).normalized(); lane(q, d, 400.0, 14.0, 1.25, 0.0 if i == real else 0.9, {"dry": i == real, "el": "water"})
-				if i == real: c.position = q; c.dir = d; hide(false); c.state = c.S_WINDUP; c.wind = 0.0; c.wind_total = 1.25; turn_rate = 0.001)
+				if i == real: c.position = q; c.dir = d; c.view = c.way_to(d); hide(false); c.state = c.S_WINDUP; c.wind = 0.0; c.wind_total = 1.25; turn_rate = 0.001)
 		at(2.25, func(): run(c.dir, 420.0, 370.0, 1.5, Callable(), {"crash": func(o): if o != null: daze(3.4)})); end(3.8, 1.4)
 	func moon() -> void:                                             # the wood goes dark, and the moon finds three places: stand in one
 		start("moon"); at(0.0, func(): hop(home + Vector2(0, -30), 0.5, 20.0)); at(0.55, func(): wind(1.9, 0.01); cry(1.0)); at(0.6, func(): var a := randf() * TAU; shelter([rim(a, 0.62), rim(a + TAU / 3.0, 0.5), rim(a + TAU * 2.0 / 3.0, 0.62)], 25.0, 1.9, 1.8, {"el": "shadow"}))

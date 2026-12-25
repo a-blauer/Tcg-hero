@@ -435,10 +435,25 @@ static func _scale3(img: Image) -> Image:
 			out.set_pixel(x * 3, y * 3 + 2, d if hd else e); out.set_pixel(x * 3 + 1, y * 3 + 2, hh if ((fh and e != g) or (hd and e != i)) else e); out.set_pixel(x * 3 + 2, y * 3 + 2, f if fh else e)
 	return out
 
+static var _trims := {}
+static func trimmed(tex: Texture2D) -> Texture2D:
+	## 1.17.0: a picture without the empty space round it, so it can be shown as large as it will go (a small station stood tiny in a big dark box).
+	if tex == null: return tex
+	if _trims.has(tex): return _trims[tex]
+	var out: Texture2D = tex; var img := tex.get_image()
+	if img != null and not img.is_compressed():
+		var r := img.get_used_rect()
+		if r.size.x > 0 and r.size != img.get_size():
+			var at := AtlasTexture.new()
+			if tex is AtlasTexture: at.atlas = (tex as AtlasTexture).atlas; at.region = Rect2((tex as AtlasTexture).region.position + Vector2(r.position), r.size)
+			else: at.atlas = tex; at.region = Rect2(r)
+			out = at
+	_trims[tex] = out; return out
 static func picture(tex: Texture2D, box_size: Vector2, tint := Color.WHITE, flip := false) -> PanelContainer:
 	## A thing's own picture, as large as whole pixels allow, centred on an inset plate. Enlarged pictures are smoothed (see smooth()), not blown up into blocks.
+	tex = trimmed(tex)
 	var pc := PanelContainer.new(); pc.theme_type_variation = "Inset"; pc.custom_minimum_size = box_size
-	var k: float = clampf(floor(min((box_size.x - 12.0) / tex.get_width(), (box_size.y - 12.0) / tex.get_height())), 1.0, 4.0)
+	var k: float = clampf(floor(min((box_size.x - 8.0) / tex.get_width(), (box_size.y - 8.0) / tex.get_height())), 1.0, 4.0)
 	var tr := TextureRect.new(); tr.texture = smooth(tex, int(k)); tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	tr.custom_minimum_size = Vector2(tex.get_width(), tex.get_height()) * k; tr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER; tr.self_modulate = tint; tr.flip_h = flip; tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pc.add_child(tr); return pc
@@ -448,7 +463,7 @@ static func goods(items: Dictionary, show_have := false) -> HBoxContainer:
 	var h := hbox(8)
 	for k in items:
 		var have: int = G.funds() if k == "gold" else G.count(k)
-		var r := icon_label(k, "%s %s" % [Coin.s(items[k]) if k == "gold" else str(int(items[k])), "gold" if k == "gold" else String(DB.ITEMS[k][0]).to_lower()], "Red" if (show_have and have < int(items[k])) else "")
+		var r := icon_label(k, "%s %s" % [Coin.s(items[k]) if k == "gold" else str(int(items[k])), "gold" if k == "gold" else Jobs.plural(String(DB.ITEMS[k][0]).to_lower(), int(items[k]))], "Red" if (show_have and have < int(items[k])) else "")
 		r.tooltip_text = "You have %s" % Coin.s(have) if k == "gold" else ("%d in stock, %d in your bag" % [have, G.carried(k)] if G.carried(k) > 0 else "%d in stock" % have); r.mouse_filter = Control.MOUSE_FILTER_STOP; h.add_child(r)
 	return h
 

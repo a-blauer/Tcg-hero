@@ -143,8 +143,8 @@ func _ready() -> void:
 	if is_boss and size < 96: sc *= 1.35
 	var sheet := sheet_for(String(inst.sp), sc, size)                 # 0.92.0: a giant, a runt or an alpha is drawn from a sheet of its own size: no scaling
 	if inst.has("art") and ResourceLoader.exists("res://assets/creatures/%s.png" % String(inst.art)):      # 1.0: a village chief is drawn from a sheet of its own (one row, 15 frames)
-		var own := DB.t("creatures/" + String(inst.art)); sheet = [own, own.get_width() / 15, 1.0]; inst.v = 0
-	spr = Sprite2D.new(); spr.texture = sheet[0]; spr.region_enabled = true; cell = int(sheet[1]); base_scale = float(sheet[2])
+		var own := DB.t("creatures/" + String(inst.art)); sheet = [own, DB.cell(own), 1.0]; inst.v = 0
+	spr = Sprite2D.new(); spr.texture = sheet[0]; spr.region_enabled = true; cell = int(sheet[1]); base_scale = float(sheet[2]); smooth = spr.texture.get_width() >= cell * 21; blows = spr.texture.get_width() >= cell * 25
 	spr.scale = Vector2(base_scale, base_scale); drawn_h = roundf(float(bx[3]) * cell / size * base_scale)
 	foot_y = roundf(-cell / 2.0 + 3.0 - (7.0 * cell / size if fly else 0.0)); spr.offset = Vector2(0, foot_y); add_child(spr)
 	if GLOWS.has(String(inst.sp)):                                   # 0.92.0 (cr1): what is drawn burning or glowing also lights the ground round it
@@ -204,6 +204,20 @@ func _act_look(dt: float) -> void:
 	if absf(want - shade_k) > 0.06 or (want == 1.0 and shade_k != 1.0): shade_k = want; var q := foot_shadow(radius * want); shadow.texture = q.texture; shadow.offset = q.offset; q.free()
 	shadow.visible = seen() and act != "under" or act == "aloft"           # gone up out of sight: only its shadow is left, hunting over the ground
 
+## 1.17.0: the walk, by what it shows: a sheet of 21 columns has a picture between each two steps (15 to 18 from the side, 19 coming, 20 going), so
+## it walks on eight pictures from the side and four from the front, in the same time as before. A boss's sheet has the fifteen.
+var smooth := false
+var blows := false               # and 25 columns: a blow drawn back and landed as it looks from the front (21, 22) and from behind (23, 24)
+const STEPS := [[2, 15, 3, 16, 4, 17, 5, 18], [11, 19, 12, 19], [13, 20, 14, 20]]
+func step_of(way: int, k: float) -> int:
+	if smooth: return STEPS[way][int(k * 2.0) % STEPS[way].size()]
+	return 2 + int(k) % 4 if way == 0 else 9 + way * 2 + int(k) % 2
+
+func way_to(d: Vector2) -> int:
+	## Which side of it shows when it strikes that way: 0 its side, 1 its front, 2 its back. One with no picture of that keeps to its side.
+	return 0 if not blows or absf(d.y) <= absf(d.x) * 1.35 else (1 if d.y > 0.0 else 2)
+func _stand() -> int: return 9 + view * 2 if not smooth or String(sp.plan) == "serpent" else 18 + view      # seen from the front or from behind
+
 func _frame(f: int) -> void:
 	if own_tex != null and spr.texture != own_tex: spr.texture = own_tex
 	spr.region_rect = Rect2(f * cell, int(inst.get("look", inst.v)) * cell, cell, cell)      # an island's boss is always drawn in its own colours, whatever its strength
@@ -223,7 +237,7 @@ static func sheet_for(id: String, sc: float, size: int) -> Array:
 	if is_equal_approx(sc, 1.0): return [plain, size, 1.0]
 	for n in SIZED:
 		if absf(log(sc / float(SIZED[n]))) < 0.1 and ResourceLoader.exists("res://assets/creatures/sized/%s_%s.png" % [id, n]):
-			var tex := DB.t("creatures/sized/%s_%s" % [id, n]); return [tex, tex.get_width() / 15, 1.0]
+			var tex := DB.t("creatures/sized/%s_%s" % [id, n]); return [tex, DB.cell(tex), 1.0]
 	return [plain, size, sc]
 static func foot_shadow(r: float) -> Sprite2D:
 	## 0.92.0: the contact shadow under a creature (ART_GUIDE 5): an ellipse about as wide as the old one, a third as tall, shadow #1a1424 at
@@ -1252,17 +1266,18 @@ func _look(dt: float, moving: bool) -> void:
 	spr.flip_h = face < 0.0
 	strike_t = max(0.0, strike_t - dt)
 	var jolt := 0.0                                                  # 0.92.0: whole pixels only, never a squash, stretch or tilt of the drawing
+	var facing: bool = blows and view != 0; if facing: spr.flip_h = false      # 1.17.0: it used to turn side-on to strike at someone below or above it
 	if state == S_WINDUP:
-		var k := wind / wind_total; _frame(6 if k < 0.5 else 9)
+		var k := wind / wind_total; _frame((_stand() if k < 0.15 else 19 + view * 2) if facing else (6 if k < 0.5 else 9))
 		if k > 0.6 and int(wind * 18.0) % 2 == 0: jolt = 1.0           # the last of a wind-up: it trembles a pixel to and fro
 	else:
 		recoil = max(0.0, recoil - dt * 5.5)
 		jolt = recoil_dir * (2.0 if recoil > 0.55 else (1.0 if recoil > 0.2 else 0.0))      # struck: knocked two pixels from the blow, then one, then back
-		if flash > 0.0 or state == S_STUN or recoil > 0.35: _frame(8)
-		elif strike_t > 0.14 or state == S_ATTACK: _frame(7)
-		elif strike_t > 0.0: _frame(10)
-		elif view != 0: _frame((11 if view == 1 else 13) + (int(anim * (7.0 if state != S_WANDER else 4.5)) % 2 if moving else 0)); spr.flip_h = false
-		elif moving: _frame(2 + int(anim * (8.0 if state != S_WANDER else 5.0)) % 4)
+		if flash > 0.0 or state == S_STUN or recoil > 0.35: _frame(_stand() if facing else 8)
+		elif strike_t > (0.06 if facing else 0.14) or state == S_ATTACK: _frame(20 + view * 2 if facing else 7)
+		elif strike_t > 0.0: _frame(_stand() if facing else 10)
+		elif view != 0: _frame(_stand() if not moving else step_of(view, anim * (7.0 if state != S_WANDER else 4.5))); spr.flip_h = false
+		elif moving: _frame(step_of(0, anim * (8.0 if state != S_WANDER else 5.0)))
 		else: _frame(int(anim * 1.6) % 2)
 	spr.scale = Vector2(base_scale, base_scale); spr.rotation = 0.0
 	spr.offset = Vector2(jolt, foot_y + (roundf(sin(anim * 3.0) * 2.0) if fly else 0.0))      # a flyer bobs a whole pixel at a time

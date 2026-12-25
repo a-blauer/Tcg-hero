@@ -194,12 +194,13 @@ class Zone:
     def save(z):
         z.furrows()
         path = ROOT + 'data/dress.json'; D = json.load(open(path)) if os.path.exists(path) else {}; runs = []
+        import art270_edges; z.ground = art270_edges.soften(np.asarray(z.ground).astype(np.uint8), [k for k, n in enumerate(z.kinds) if n in art270_edges.LAID], sum(map(ord, z.name)))      # 1.17.0: edges that wander
         for y in range(z.h):
             row = z.ground[y]; x = 0
             while x < z.w:
                 if row[x]: a = x; k = row[x]; x = int(np.argmax(np.append(row[a:] != k, True))) + a; runs += [int(y), int(a), int(x) - 1, int(k)]
                 else: nz = np.flatnonzero(row[x:]); x = x + nz[0] if len(nz) else z.w
-        D[z.name] = {'props': {k: [c for q in v for c in q] for k, v in sorted(z.props.items())}, 'ground': runs, 'kinds': z.kinds, 'sites': z.sites}
+        D[z.name] = {'props': {k: [c for q in v for c in q] for k, v in sorted(z.props.items())}, 'ground': runs, 'kinds': z.kinds, 'sites': z.sites, 'soft': 1}
         json.dump(D, open(path, 'w'), separators=(',', ':')); print(z.name, z.n, 'props', len(runs) // 4, 'runs', os.path.getsize(path) // 1024, 'KB'); print({k: len(v) for k, v in z.props.items()})
     def view(z, out, S=3, x0=310, x1=970):
         base = {'meadow': (96, 160, 74), 'forest': (63, 112, 66), 'autumn': (156, 148, 64), 'coast': (230, 207, 150), 'swamp': (85, 104, 60), 'fungal': (60, 100, 100), 'steppe': (180, 172, 92), 'desert': (220, 174, 104), 'barrens': (180, 104, 74), 'volcanic': (76, 64, 70), 'crystal': (138, 120, 180), 'tundra': (220, 230, 240)}[z.name]

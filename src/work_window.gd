@@ -152,7 +152,7 @@ func _yields() -> void:
 		var gl := UIKit.label(SHORT[k], TONE[k]); gl.custom_minimum_size.x = 30; r.add_child(gl)
 		var sl := UIKit.label(SPAN[k], "Dim"); sl.custom_minimum_size.x = 38; r.add_child(sl)
 		var t: Dictionary = ts[k]; var right := UIKit.hbox(2); right.size_flags_horizontal = Control.SIZE_EXPAND_FILL; right.alignment = BoxContainer.ALIGNMENT_END; r.add_child(right)
-		for it in (t.get("items", {}) as Dictionary): var il := UIKit.icon_label(String(it), "%d" % int(t.items[it]), "LightStrong"); il.tooltip_text = "%d %s" % [int(t.items[it]), String(DB.ITEMS[it][0]).to_lower()]; il.mouse_filter = Control.MOUSE_FILTER_STOP; right.add_child(il)
+		for it in (t.get("items", {}) as Dictionary): var il := UIKit.icon_label(String(it), "%d" % int(t.items[it]), "LightStrong"); il.tooltip_text = "%d %s" % [int(t.items[it]), Jobs.plural(String(DB.ITEMS[it][0]).to_lower(), int(t.items[it]))]; il.mouse_filter = Control.MOUSE_FILTER_STOP; right.add_child(il)
 		if String(t.get("s", "")) != "":
 			var tl := UIKit.label(String(t.s), "Light" if (t.get("items", {}) as Dictionary).is_empty() else "Dim", true); tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			if (t.get("items", {}) as Dictionary).is_empty(): tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -165,7 +165,7 @@ func _so_far() -> void:
 	side.add_child(_rule()); side.add_child(_cap("Made so far" if not out else "Result"))
 	var row := UIKit.hbox(6)
 	if not tally.is_empty():
-		for k in tally: var il := UIKit.icon_label(String(k), "%d" % int(tally[k]), "LightStrong"); il.tooltip_text = "%d %s" % [int(tally[k]), String(DB.ITEMS[k][0]).to_lower()]; il.mouse_filter = Control.MOUSE_FILTER_STOP; row.add_child(il)
+		for k in tally: var il := UIKit.icon_label(String(k), "%d" % int(tally[k]), "LightStrong"); il.tooltip_text = "%d %s" % [int(tally[k]), Jobs.plural(String(DB.ITEMS[k][0]).to_lower(), int(tally[k]))]; il.mouse_filter = Control.MOUSE_FILTER_STOP; row.add_child(il)
 	if not tally.is_empty(): side.add_child(row)      # 1.0.0: no "N pieces" beside it: the counts on the left already say how much was made
 	if tally.is_empty() and not said.is_empty(): side.add_child(UIKit.label(String(said[-1]).left(1).to_upper() + String(said[-1]).substr(1) + ".", "Light", true))
 	var pips := HBoxContainer.new(); pips.add_theme_constant_override("separation", 2)

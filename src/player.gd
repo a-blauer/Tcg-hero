@@ -160,7 +160,7 @@ func _ready() -> void:
 	arms_f = Node2D.new(); arms_f.draw.connect(_draw_arms.bind(true)); rig.add_child(arms_f)
 	gloves_f = Node2D.new(); gloves_f.draw.connect(func(): draw_arms(gloves_f, arm_data, true, sleeve_col, glove_col, 2)); rig.add_child(gloves_f)
 	shield = Sprite2D.new(); shield.texture = DB.t("actors/w_shield_g"); shield.hframes = 6; shield.position = Vector2(0, -8); rig.add_child(shield)      # after the arms: it is strapped over the forearm (0.92.0: one picture per grade)
-	body_shadow = Atmosphere.shadow(body.texture, body.offset, true); body_shadow.hframes = 17; body_shadow.vframes = 3; body.add_child(body_shadow)
+	body_shadow = Atmosphere.shadow(body.texture, body.offset, true); body_shadow.centered = true; body_shadow.hframes = 17; body_shadow.vframes = 3; body.add_child(body_shadow)
 	lantern = world._light(Vector2.ZERO, 2.4, Color(1.0, 0.86, 0.62)); lantern.get_parent().remove_child(lantern); add_child(lantern); lantern.position = Vector2(0, -14); lantern.remove_from_group("night_light"); lantern.add_to_group("lantern_light")
 	hp = min(float(G.state.player.hp), G.max_hp()); mana = G.max_mana()
 	if hp <= 0.0: hp = G.max_hp()
@@ -313,7 +313,7 @@ func _run_tick(dt: float, inp: Vector2, locked: bool) -> void:
 	else: run_k = move_toward(run_k, 1.0 if running else 0.0, dt * (3.4 if running else 7.0))
 	if run_k > 0.4 and vel.length() > 30.0 and state == MOVE:
 		run_t -= dt
-		if run_t <= 0.0: run_t = 0.17; Sfx.play("step", 0.42, 0.15)      # (the dust at the heels: RunWind)
+		if run_t <= 0.0: run_t = 0.17; Sfx.play(world.tread(position), 0.42, 0.15)      # (the dust at the heels: RunWind)
 
 func _run_draw(row: int) -> void:
 	## Into the wind: the whole figure leans the way it is going, and bounds with each stride.
@@ -1148,11 +1148,27 @@ func charge_ramp() -> String:
 func moving_shot() -> bool: return vel.length() > 14.0
 func sp_flash() -> bool: return charge_by == "hold" or String(wdef().special) != "motes"
 
+## 1.17.0: the figure faces the way it walks. It turned to the pointer at all times, so that you ran east looking south, or backward. It still turns to
+## the pointer for everything you point at: an attack, a block, a charge; as long as anything is after you, and a little after a fight; and when you
+## stand still, as soon as the pointer moves.
+var going := Vector2.ZERO; var going_mp := Vector2.ZERO; var wary := 0.0; var wary_t := 0.0
+func _heading(dt: float, inp: Vector2) -> Vector2:
+	wary = maxf(0.0, wary - dt); wary_t -= dt; var mp := get_viewport().get_mouse_position()
+	if wary_t <= 0.0:
+		wary_t = 0.25
+		for c in world.creatures: if is_instance_valid(c) and c.aggro and c.state != Creature.S_DEAD and c.position.distance_squared_to(position) < 28900.0: wary = 1.2; break
+	if state != MOVE or hurt_t > 0.0 or wary > 0.0 or arms.fought < 1.6 or last_foe_t < 2.5 or auto_aim != Vector2.ZERO or absf(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)) + absf(Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)) > 0.4: going = Vector2.ZERO
+	elif inp.length() > 0.1: going = inp.normalized(); going_mp = mp
+	elif mp.distance_to(going_mp) > 6.0: going = Vector2.ZERO
+	return going if going != Vector2.ZERO else aim
+
 func _animate(dt: float, inp: Vector2) -> void:
 	var aim_kept := aim                                                # 1.12.0: a charged attack may turn the figure round on its own while you go on aiming where you like
 	if state == ATTACK and atk_full: face = Vector2.from_angle(atk_dir.angle() + lerpf(swing_from, swing_to, 1.0 - pow(1.0 - clampf(atk_t / maxf(0.01, float(atk[1])), 0.0, 1.0), 3.0)) - 0.5 * signf(swing_to))
 	elif state != ATTACK and face != Vector2.ZERO: face = Vector2.ZERO
 	if face != Vector2.ZERO and state == ATTACK and atk_t <= float(atk[1]) + float(atk[2]) * 0.6: aim = face
+	elif state == DASH: aim = dash_dir                                 # 1.17.0: a dash is drawn the way it goes, not the way you point; and one up or down from behind or in front, not side on
+	else: aim = _heading(dt, inp)
 	anim_t += dt
 	if hurt_t > 0.0: body.frame = 9
 	elif state == DASH: body.frame = 8
@@ -1167,9 +1183,9 @@ func _animate(dt: float, inp: Vector2) -> void:
 	elif inp.length() > 0.1 and state != CHANNEL and state != STANCE: 
 		body.frame = 2 + int(anim_t * (17.0 if run_k > 0.4 else 11.0)) % 6
 		step_t -= dt
-		if step_t <= 0.0 and run_k <= 0.4: step_t = 0.28; Sfx.play("step", 0.35, 0.2)
+		if step_t <= 0.0 and run_k <= 0.4: step_t = 0.28; Sfx.play(world.tread(position), 0.35, 0.2)
 	else: body.frame = int(anim_t * 2.0) % 2
-	var row := 0 if state == DASH else _row_of(aim)
+	var row := _row_of(aim)
 	body.frame = body.frame % 17 + 17 * row
 	body.flip_h = aim.x < 0.0 and row == 0                             # only the side view is turned: facing us or away the figure is not the same on both sides (scarf, deck box)
 	var lk := kn.look(); wind_.tick(dt, position, vel, bool(lk[7]), bool(lk[4]), world, state == DASH, dash_dir)
@@ -1231,7 +1247,7 @@ func _animate(dt: float, inp: Vector2) -> void:
 	elif state == CHARGE: reach = 4.2 + sin(anim_t * 40.0) * 0.3 * charge_t; low = Vector2(0, -1)
 	elif darting(): ang = cast_dir.angle(); reach = 7.5; low = Vector2(0, 1); in_front = true
 	elif state == CHANNEL: ang = -PI / 2 + 0.35 * side; reach = 6.5; low = Vector2.ZERO; in_front = true                     # held up
-	elif state == DASH: ang = dash_dir.angle() + PI - 0.5 * side; reach = 4.5; low = Vector2(0, 2); in_front = false         # trailing behind
+	elif state == DASH: ang = dash_dir.angle() + PI - 0.5 * side; reach = 4.5; low = Vector2(0, 2); in_front = row == 2         # trailing behind
 	if state in [ATTACK, CHARGE] and wtex in ["w_sword", "w_greatsword"] and not atk_full:       # 1.5.0: a blade raised for a cut is raised over the head, arms long, not held up in front of the face
 		var lift := 1.0 if (state != ATTACK or atk_t < 0.0) else 1.0 - clampf(atk_t / maxf(0.01, float(atk[1])), 0.0, 1.0)      # 1.5.1: only on the way up and into the blow: a rising cut ends with the hand at the shoulder, not on the face
 		reach = minf((ARM * 2.0 - 0.4) / Looks.scale(), reach + 4.6 * lift * maxf(0.0, -sin(ang)))

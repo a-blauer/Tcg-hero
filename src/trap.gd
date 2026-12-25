@@ -19,22 +19,22 @@ func _process(_dt: float) -> void:
 	if world == null or world.freeze > 0.0 or (world.hud != null and world.hud.window_open() and not Net.on): return
 	t = fposmod(Net.beat + phase, REST + WARN + UP)                   # 1.9.0: by the clock every player shares: up for one is up for all
 	var was := stage; stage = 0 if t < REST else (1 if t < REST + WARN else 2)
+	var f := _process_look()
+	if f != shown or stage == 1: shown = f; queue_redraw()
 	if stage != was:
-		queue_redraw()
 		if stage == 2:
 			hit_done = false
 			if world.player != null and world.player.position.distance_to(position) < 150.0: Sfx.play("clack", 0.35)
 	if stage == 2 and not hit_done:
 		var pl = world.player
-		if not pl.dead and absf(pl.position.x - position.x) < 9.0 and absf(pl.position.y - position.y - 2.0) < 7.0: hit_done = true; pl.take_hit(dmg, position + Vector2(0, 6)); G.tip("trap", "The spikes go up and down. Cross when they are down.")
+		if not pl.dead and absf(pl.position.x - position.x) < 9.0 and absf(pl.position.y - position.y) < 8.0: hit_done = true; pl.take_hit(dmg, position + Vector2(0, 6)); G.tip("trap", "The spikes go up and down. Cross when they are down.")
 
+var shown := -1               # the frame on show
+func _process_look() -> int:
+	## Which picture of the plate: 0 flat, 1 the points showing, 2 and 3 on the way up, 4 and 5 up, 6 going down (art_src/art270_trap.py).
+	if t < REST: return 6 if t < 0.09 else 0
+	if t < REST + WARN: return 1
+	var u := t - REST - WARN; return 2 if u < 0.04 else (3 if u < 0.08 else (5 if u < 0.16 else 4))
 func _draw() -> void:
-	var ink := Color("1a1220")
-	draw_rect(Rect2(-8, -5, 16, 11), ink); draw_rect(Rect2(-7, -4, 14, 9), Color("4a4354")); draw_rect(Rect2(-7, -4, 14, 1), Color("6a6276")); draw_rect(Rect2(-7, 4, 14, 1), Color("332d3c"))
-	for i in 4:
-		var x := -6 + i * 4; var y := -2 + (i % 2) * 3
-		draw_rect(Rect2(x, y, 2, 2), ink)                              # the holes the points come from
-		if stage == 1: draw_rect(Rect2(x, y - 2, 2, 3), Color("c9c4d4")); draw_rect(Rect2(x, y - 2, 1, 1), Color("ffffff"))
-		elif stage == 2:
-			draw_rect(Rect2(x - 1, y - 9, 4, 11), ink); draw_rect(Rect2(x, y - 8, 2, 9), Color("c9c4d4")); draw_rect(Rect2(x, y - 8, 1, 9), Color("efeaf6")); draw_rect(Rect2(x, y - 9, 1, 1), Color("ffffff"))
-	if stage == 1: draw_rect(Rect2(-8, -5, 16, 11), Color(0.88, 0.2, 0.18, 0.9), false, 1.0)      # the warning: its rim goes red
+	draw_texture_rect_region(DB.t("world/spikes"), Rect2(-12, -22, 24, 30), Rect2(maxi(0, shown) * 24, 0, 24, 30))
+	if stage == 1: draw_rect(Rect2(-7.5, -6.5, 15, 15), Color(0.95, 0.24, 0.18, 0.55 + 0.4 * sin(t * 22.0)), false, 1.0)      # the warning: its rim glows red

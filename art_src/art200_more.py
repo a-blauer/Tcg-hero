@@ -19,12 +19,12 @@ def hare(ears='long', tipc=None, back=None):
     def front(back_, s0, K):
         A, B, C = K; f = figs(64); x = 32; hop = 2.4 if s0 > 0 else 0; y = G - 8 - hop
         for s in (-1, 1): f.ball((x + s * 5, G - 2.4 - hop * .6), 3, 2, A); f.ball((x + s * 5.4, y + 2.6), 3.6, 4.4, A)
-        f.ball((x, y), 7, 7, A); fur(f, (x, y), (x, y), 7, 7, A, .8); hy = y - 8
+        f.ball((x, y), 7, 7, A); fur(f, (x, y), (x, y), 7, 7, A, .8); hy = y - 8 + YY(-1.6, 3.4)
         def ears_():
             for s in (-1, 1): b = (x + s * 2.4, hy - 3); a = -90 + s * (9 + hop * 3); t = pol(b, a, 11.5); m = pol(b, a, 6); q = 3 if ears == 'leaf' else 2.3; f.plate([pol(b, a - 90, 1.3), pol(m, a - 90, q), pol(t, a - 90, .8), pol(t, a + 90, .8), pol(m, a + 90, q), pol(b, a + 90, 1.3)], A, n=(0, -.1)); back_ or f.line(pol(b, a, 2), pol(b, a, 8), 'cloth_pink:2' if ears == 'long' else R5(A)[1]); tipc and f.ball(pol(b, a, 10.6), 1.6, 1.8, tipc, edge=False)
         if back_: ears_(); f.ball((x, hy), 5.8, 5.2, A); f.ball((x, y - .4), 7, 6.6, A); back and back(f, (x, y - 4), P()); f.ball((x, y + 3), 3.2, 3, C)
         else:
-            f.ball((x, y + 1.6), 4, 4.6, B, edge=False); [f.limb((x + s * 2, y + 1), (x + s * 2.2, G - 3 - hop * .4), 1.5, 1.4, A) for s in (-1, 1)]; ears_(); f.ball((x, hy), 5.8, 5.2, A); f.ball((x, hy + 2.2), 3.2, 2.3, B, edge=False, bias=.06); f.px(x - .5, hy + 1, 'cloth_pink:1'); f.px(x - .5, hy + 2, deep(B)[0]); [aeye(f, x + s * 3 - .5, hy - 1) for s in (-1, 1)]
+            f.ball((x, y + 1.6), 4, 4.6, B, edge=False); [f.limb((x + s * 2, y + 1), (x + s * 2.2, G - 3 - hop * .4), 1.5, 1.4, A) for s in (-1, 1)]; ears_(); f.ball((x, hy), 5.8, 5.2, A); f.ball((x, hy + 2.2), 3.2, 2.3, B, edge=False, bias=.06); f.px(x - .5, hy + 1, 'cloth_pink:1'); f.px(x - .5, hy + 2, deep(B)[0]); maw(f, x, hy + 2.6, 1.9); [aeye(f, x + s * 3 - .5, hy - 1) for s in (-1, 1)]
         return f.done()
     return lambda K: frames_of(lambda p: side(p, K), lambda b, s: front(b, s, K))
 
@@ -52,17 +52,17 @@ def low(**o):
     def front(back, s0, K):
         g = slots(o, K); f = figs(S); A = g('col', 'A'); x = 32; y = G - lg - B * .4; w = o.get('lw', 1.9)
         for s in (-1, 1):
-            for i, dy in enumerate((-1.4, 2)): lf = 1.6 if (s == s0) != (i == 1) else 0; k = (x + s * (B + 2.2), y - 1 + dy); ft = (x + s * (B + 3), G - 2.4 - lf - (1 - i) * 1.6); f.limb((x + s * B * .5, y + dy * .4), k, w * 1.1, w, A if i else far(A)); f.limb(k, ft, w, w * .8, A if i else far(A)); f.ball((ft[0] + s * .6, ft[1] + .4), w * 1.2, w * .7, A if i else far(A), cut=lambda u, v: v < 1.3)
+            for i, dy in enumerate((-1.4, 2)): lf = 1.6 if (s == s0) != (i == 1) else 0; sp_ = o.get('splay', 1.); k = (x + s * (B * (1 if sp_ == 1 else .5) + 2.2 * sp_), y - 1 + dy); ft = (x + s * (B * (1 if sp_ == 1 else .62) + 3 * sp_), G - 2.4 - lf - (1 - i) * 1.6); f.limb((x + s * B * .5, y + dy * .4), k, w * 1.1, w, A if i else far(A)); f.limb(k, ft, w, w * .8, A if i else far(A)); f.ball((ft[0] + s * .6, ft[1] + .4), w * 1.2, w * .7, A if i else far(A), cut=lambda u, v: v < 1.3)
         def tail(up):
             q = [(x, y - 1)]
             for i in range(1, 6): u = i / 5; q.append((x + math.sin(u * 3.4) * 5 * s0 * u, y - 1 + (-tl * .42 * u if up else (G - 4 - y) * u + 1.5 * u)))
             for i in range(5, 0, -1): f.limb(q[i - 1], q[i], B * .8 * (1 - (i - 1) / 5 * .84) + .3, B * .8 * (1 - i / 5 * .84) + .3, A)
-        back or tail(True); hy = y - (3.4 if back else -.6) - o.get('ny', 2) * .7
+        back or tail(True); hy = y - (3.4 if back else -.6) - o.get('ny', 2) * .7 + YY(-2.6, 2.6)
         if back: f.ball((x, hy), r * 1.06, r * .9, A)
         f.ball((x, y), B * 1.06, B, A); o.get('fur') and fur(f, (x, y), (x, y), B, B, A, .8); o.get('patf') and o['patf'](f, x, y, B, s0, g, back)
         if back: tail(False)
         else:
-            f.ball((x, hy), r * 1.1, r * .92, A); f.ball((x, hy + r * .5), s1_(o, r) * 1.7, s1_(o, r) * 1.2, g('muz', 'A'), bias=.05); f.px(x - 1.4, hy + r * .4, 'ink:0'); f.px(x + .6, hy + r * .4, 'ink:0'); f.line((x - r * .5, hy + r * .84), (x + r * .5, hy + r * .84), deep(A)[0]); o.get('blind') or [aeye(f, x + s * r * .62 - .5, hy - r * .3, None, o.get('iris')) for s in (-1, 1)]; o.get('headf') and o['headf'](f, x, hy, r, s0, g)
+            f.ball((x, hy), r * 1.1, r * .92, A); f.ball((x, hy + r * .5), s1_(o, r) * 1.7, s1_(o, r) * 1.2, g('muz', 'A'), bias=.05); f.px(x - 1.4, hy + r * .4, 'ink:0'); f.px(x + .6, hy + r * .4, 'ink:0'); f.line((x - r * .5, hy + r * .84), (x + r * .5, hy + r * .84), deep(A)[0]); maw(f, x, hy + r * .66, r * .52); o.get('blind') or [aeye(f, x + s * r * .62 - .5, hy - r * .3, None, o.get('iris')) for s in (-1, 1)]; o.get('headf') and o['headf'](f, x, hy, r, s0, g)
         return f.done()
     return lambda K: frames_of(lambda p: side(p, K), lambda b, s: front(b, s, K))
 def s1_(o, r): return o.get('s1', r * .5)
@@ -104,7 +104,7 @@ def tort(**o):
         for s in (-1, 1): lf = 1.8 if s == s0 else 0; f.limb((x + s * w * .66, y - 1), (x + s * w * .74, G - 2.6 - lf), lw, lw * .9, SK); f.ball((x + s * w * .76, G - 2 - lf), lw * 1.15, 2, SK, cut=lambda u, v: v < 1.4)
         f.ball((x, y), w, H_, SH, cut=lambda u, v: v <= 1); o['plates'](f, x, y, w, H_, g, None); o.get('top') and o['top'](f, x, y - H_, g, P()); f.limb((x - w + 1, y), (x + w - 1, y), 1.9, 1.9, g('rim', 'C'))
         if back: f.limb((x, y), (x + s0, y + 5), 2, .8, SK)
-        else: hy = y - 1; f.ball((x, hy), r * 1.05, r, SK); [aeye(f, x + s * r * .5 - .5, hy - r * .3, None, o.get('iris')) for s in (-1, 1)]; f.line((x - 2, hy + r * .5), (x + 2, hy + r * .5), deep(SK)[0]); o.get('beak') and f.plate([(x - 2, hy), (x + 2, hy), (x, hy + r * .8)], g('beak', 'straw'))
+        else: hy = y - 1 + YY(-2.4, 3); f.ball((x, hy), r * 1.05, r, SK); [aeye(f, x + s * r * .5 - .5, hy - r * .3, None, o.get('iris')) for s in (-1, 1)]; f.line((x - 2, hy + r * .5), (x + 2, hy + r * .5), deep(SK)[0]); o.get('beak') and f.plate([(x - 2, hy), (x + 2, hy), (x, hy + r * .8)], g('beak', 'straw')); maw(f, x, hy + r * .5, r * .5)
         return f.done()
     return lambda K: frames_of(lambda p: side(p, K), lambda b, s: front(b, s, K))
 def scales(f, x, y, R_, H_, g, p):
@@ -136,19 +136,24 @@ def rodent(**o):
         g = slots(o, K); A = g('col', 'A'); B = g('bel', 'C'); f = figs(64); x = 32; y = G - 9; e = o.get('ear', 'round')
         back or o['tailf'](f, x, y, s0, g, False)
         for s in (-1, 1): lf = 1.8 if s == s0 else 0; f.ball((x + s * 3.8, G - 2.2 - lf), 2.6, 1.6, A); f.ball((x + s * 3.8, y + 4 - lf * .5), 3, 3.4, A)
-        f.ball((x, y + 1), 6, 6.6, A); f.limb((x, y), (x, y - 5), 5, 4.2, A, edge=False); fur(f, (x, y), (x, y), 5, 5, A, .7); back or f.limb((x, y + 3), (x, y - 4), 3.6, 2.6, B, edge=False); hy = y - 10.4
-        for s in (-1, 1): f.limb((x + s * 4, y - 3), (x + s * (2.4 if not back else 5), y + .4), 1.6, 1.3, A)
+        f.ball((x, y + 1), 6, 6.6, A); f.limb((x, y), (x, y - 5), 5, 4.2, A, edge=False); fur(f, (x, y), (x, y), 5, 5, A, .7); back or f.limb((x, y + 3), (x, y - 4), 3.6, 2.6, B, edge=False); hy = y - 10.4 + YY(-1.4, 2.6)
+        for s in (-1, 1): f.limb((x + s * 4, y - 3), (x + s * (2.4 if not back else 5), y + .4) if not ACT[0] else ((x + s * 7.4, y - 9) if ACT[0] == 'up' else (x + s * 2.6, y + 4)), 1.6, 1.3, A)
         for s in (-1, 1): f.plate([(x + s * 1, hy - 3), (x + s * 4.4, hy - 9), (x + s * 4.6, hy - 1.6)], A) if e == 'tuft' else f.ball((x + s * 3.8, hy - 3.4), 1.9, 1.8, A)
         f.ball((x, hy), 5.4, 4.8, A)
-        if not back: o.get('hold') and o['hold'](f, (x, y + .4), g); f.ball((x, hy + 2), 3, 2, B, edge=False, bias=.05); f.px(x - .5, hy + .8, 'ink:0'); f.px(x - .5, hy + 3, 'petal_white:4'); [aeye(f, x + s * 2.8 - .5, hy - 1.2) for s in (-1, 1)]
-        else: o['tailf'](f, x, y, s0, g, True)
+        if not back: o.get('hold') and o['hold'](f, (x, y + .4), g); f.ball((x, hy + 2), 3, 2, B, edge=False, bias=.05); f.px(x - .5, hy + .8, 'ink:0'); f.px(x - .5, hy + 3, 'petal_white:4'); maw(f, x, hy + 2.4, 1.8); [aeye(f, x + s * 2.8 - .5, hy - 1.2) for s in (-1, 1)]
+        else:
+            o['tailf'](f, x, y, s0, g, True)
         return f.done()
     return lambda K: frames_of(lambda p: side(p, K), lambda b, s: front(b, s, K))
 def plume(f, b, p, g):
     s = p['sw'] - p['hit'] * 2; q = [b, (b[0] - 5, b[1] - 3), (b[0] - 7.4 - s * .5, b[1] - 9), (b[0] - 6 - s, b[1] - 15), (b[0] - 1.6 - s, b[1] - 18), (b[0] + 1 - s, b[1] - 15.6)]; w = (2.2, 3.6, 4.4, 4.4, 3.2, 1.4)
     for i in range(5): f.limb(q[i], q[i + 1], w[i], w[i + 1], g(None, 'B'), edge=i == 0)
     for i in range(1, 5): f.line((q[i][0] - 2, q[i][1] + 1), (q[i][0] - 1.6, q[i][1] - 2), R5(g(None, 'B'))[4]); f.line((q[i][0] + 1.4, q[i][1] + 2), (q[i][0] + 2, q[i][1] - 1), R5(g(None, 'B'))[1])
-def plumef(f, x, y, s0, g, back): [f.limb((x + s0 * a, y + b), (x + s0 * c, y + d), e, h, g(None, 'B'), edge=i == 0) for i, (a, b, c, d, e, h) in enumerate(((0, 4, 2, -3, 2.4, 4.6), (2, -3, 2.6, -10, 4.6, 4.8), (2.6, -10, 5, -15, 4.6, 2)))]
+def plumef(f, x, y, s0, g, back):
+    if back:      # 1.17.0: the brush hanging over its back, pale down the middle, its tip curled over (it was one flat red shape)
+        B = g(None, 'B'); d = s0 * .8; f.limb((x + d, y + 4), (x + d, y - 4), 3.4, 5.4, B); f.limb((x + d, y - 4), (x + d * 1.4, y - 9), 5.4, 4.6, B, edge=False); f.limb((x + d * 1.4, y - 9), (x + d + 3.4, y - 11.4), 3.6, 2, B)
+        f.limb((x + d, y + 2.4), (x + d, y - 8), .9, 1.7, light(B), edge=False); [f.line((x + d + s * 3.4, y - 6 + a * 3), (x + d + s * 1.8, y - 4.4 + a * 3), deep(B)[1]) for s in (-1, 1) for a in range(3)]; return
+    [f.limb((x + s0 * a, y + b), (x + s0 * c, y + d), e, h, g(None, 'B'), edge=i == 0) for i, (a, b, c, d, e, h) in enumerate(((0, 4, 2, -3, 2.4, 4.6), (2, -3, 2.6, -10, 4.6, 4.8), (2.6, -10, 5, -15, 4.6, 2)))]
 def nut(f, h, g): f.ball((h[0] + 1.2, h[1] + .6), 2.4, 2.7, 'wood_light'); f.ball((h[0] + 1.2, h[1] - 1), 2.6, 1.5, 'bark_dark')
 
 # ------------------------------------------------------------------ on two legs with a tail held out: raptors
@@ -167,9 +172,9 @@ def raptor(**o):
     def front(back, s0, K):
         g = slots(o, K); A = g('col', 'A'); f = figs(80); x = 32; y = G - 15
         for s in (-1, 1): lf = 3 if s == s0 else 0; f.limb((x + s * 3, y + 2), (x + s * 4.6, y + 8 - lf), 3.6, 2.2, A); f.limb((x + s * 4.6, y + 8 - lf), (x + s * 4, G - 2.4 - lf), 1.8, 1.3, A); f.ball((x + s * 4.2, G - 1.8 - lf), 2.8, 1.4, A, cut=lambda u, v: v < 1.2)
-        f.ball((x, y), 6.4, 6.8, A); hy = y - 10
+        f.ball((x, y), 6.4, 6.8, A); hy = y - 10 + YY(-2.4, 4.6)
         if back: f.limb((x, y - 3), (x, hy), 3.8, 3, A); f.ball((x, hy), 4.3, 3.9, g('skull', 'A')); o.get('crest') and o['crest'](f, (x - 1, hy), P(), g); q = [(x, y), (x + s0 * 2, y + 6), (x + s0 * 4, y + 11)]; [f.limb(q[i], q[i + 1], (4.2, 2.8)[i], (2.8, 1)[i], A) for i in (0, 1)]
-        else: f.ball((x, y + 1), 3.8, 5, g('bel', 'C'), edge=False); [f.limb((x + s * 5, y - 2), (x + s * 5.4, y + 3), 1.6, 1, A) for s in (-1, 1)]; f.limb((x, y - 3), (x, hy), 3.8, 3, A); o.get('crest') and o['crest'](f, (x - 1, hy), P(), g); f.ball((x, hy), 4.3, 3.9, g('skull', 'A')); f.ball((x, hy + 2), 2.8, 2.6, g('skull', 'A'), bias=.05); [aeye(f, x + s * 2.6 - .5, hy - 1.4, None, o.get('iris', 'petal_yellow')) for s in (-1, 1)]; f.line((x - 2, hy + 3.4), (x + 2, hy + 3.4), 'ink:0')
+        else: f.ball((x, y + 1), 3.8, 5, g('bel', 'C'), edge=False); [f.limb((x + s * 5, y - 2), (x + s * 5.4, y + 3), 1.6, 1, A) for s in (-1, 1)]; f.limb((x, y - 3), (x, hy), 3.8, 3, A); o.get('crest') and o['crest'](f, (x - 1, hy), P(), g); f.ball((x, hy), 4.3, 3.9, g('skull', 'A')); f.ball((x, hy + 2), 2.8, 2.6, g('skull', 'A'), bias=.05); [aeye(f, x + s * 2.6 - .5, hy - 1.4, None, o.get('iris', 'petal_yellow')) for s in (-1, 1)]; f.line((x - 2, hy + 3.4), (x + 2, hy + 3.4), 'ink:0'); maw(f, x, hy + 2.8, 2.4)
         return f.done()
     return lambda K: frames_of(lambda p: side(p, K), lambda b, s: front(b, s, K))
 
@@ -189,10 +194,10 @@ def imp(**o):
     def front(back, s0, K):
         g = slots(o, K); A = g('col', 'A'); W_ = g('wing', 'B'); f = figs(o.get('S', 64)); x = 32; y = G - 7 * z; ch = (x, y - 7 * z)
         back or [wing(f, (x + s * 2, ch[1]), -90 + s * (48 + s0 * 8), W_, A, s) for s in (-1, 1)]
-        for s in (-1, 1): lf = 2 if s == s0 else 0; f.limb((x + s * 2.4 * z, y + 1), (x + s * 3.4 * z, G - 2.4 - lf), 2.4 * z, 1.7 * z, A); f.ball((x + s * 3.6 * z, G - 2 - lf), 2.6 * z, 1.5, A, cut=lambda u, v: v < 1.2); f.limb((x + s * 4.4 * z, ch[1] + 1), (x + s * 6.4 * z, ch[1] + 7 * z), 1.9 * z, 1.4 * z, A)
+        for s in (-1, 1): lf = 2 if s == s0 else 0; f.limb((x + s * 2.4 * z, y + 1), (x + s * 3.4 * z, G - 2.4 - lf), 2.4 * z, 1.7 * z, A); f.ball((x + s * 3.6 * z, G - 2 - lf), 2.6 * z, 1.5, A, cut=lambda u, v: v < 1.2); f.limb((x + s * 4.4 * z, ch[1] + 1), {None: (x + s * 6.4 * z, ch[1] + 7 * z), 'up': (x + s * 9 * z, ch[1] - 8 * z), 'hit': (x + s * 7.4 * z, ch[1] + 5 * z)}[ACT[0]], 1.9 * z, 1.4 * z, A)
         f.limb((x, y), ch, 4.2 * z, 5 * z, A); back or f.limb((x, y), (x, ch[1] + 1), 2.6 * z, 3 * z, g('bel', 'C'), edge=False); 
         if back: [wing(f, (x + s * 1.6, ch[1]), -90 + s * (48 + s0 * 8), W_, A, s) for s in (-1, 1)]; f.limb((x, y), (x + s0 * 3, y + 5 * z), 1.7 * z, 1 * z, A); o['tip'](f, (x + s0 * 3, y + 5 * z), P(), g)
-        o['head'](f, (x, ch[1] - 6 * z), P(), 2 if back else 1, g, z); return f.done()
+        o['head'](f, (x, ch[1] - 6 * z + YY(-1.4, 2.4)), PA(), 2 if back else 1, g, z); return f.done()
     return lambda K: frames_of(lambda p: side(p, K), lambda b, s: front(b, s, K))
 def imphead(f, h, p, v, g, z):
     x, y = h; A = g('col', 'A'); H = g('hrn', 'C')
@@ -220,7 +225,7 @@ def draketail(f, ra, o, p, A):
     s = p['sw'] * 1.6; q = [(ra[0] - 5, ra[1] - 1), (ra[0] - 12, ra[1] + 3 + s * .5), (ra[0] - 19, ra[1] + 5 + s - p['hit'] * 2), (ra[0] - 26, ra[1] + 2 + s * 1.5 - p['hit'] * 3)]; return q
 SET = {
     'meadow_hopper': hare(), 'snow_hare': hare(tipc='coal'), 'leaf_hare': hare('leaf', None, lambda f, q, p: leafy(f, (q[0], q[1] + 1), 'leaf_autumn', .8, 5)),
-    'surf_otter': low(b=5.2, ln=7.2, tl=13, r=5, sn=3.6, lg=6.4, ny=4.4, nx=6, s1=2.6, belly='C', muz='C', fur=1, rise=1.6, teeth=0, tup=1),
+    'surf_otter': low(splay=.3, b=5.2, ln=7.2, tl=13, r=5, sn=3.6, lg=6.4, ny=4.4, nx=6, s1=2.6, belly='C', muz='C', fur=1, rise=1.6, teeth=0, tup=1),
     'sand_skink': low(b=3.5, ln=7, tl=17, r=3.6, sn=4.4, lg=5.2, lw=1.7, ny=1, belly='fur_cream', pat=bands('C', 5, 4)),
     'ember_salamander': low(b=4.1, ln=7, tl=15, r=4.8, sn=4, lg=5.6, ny=1.6, s1=2.6, belly='C', pat=ridge('C', 6, 5, 'flame'), patf=ridgef('C', 7, 'flame'), iris='petal_yellow', teeth=0),
     'shard_lizard': low(b=4.0, ln=7, tl=15, r=4.3, sn=5, lg=5.8, ny=1.8, belly='C', pat=ridge('B', 7.5, 5), patf=ridgef('B', 8), iris='magic_teal', over=lambda f, ra, rf, h, p, g, o: spire(f, (h[0] - 1, h[1] - 3), -120, 4.4, 1.2, g(None, 'B'))),

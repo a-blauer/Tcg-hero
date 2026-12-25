@@ -596,20 +596,21 @@ func _byword() -> void:
 	print("NET %s DONE, failures: %d" % [role, fails]); get_tree().quit()
 
 func _slowload() -> void:
-	## A slow computer: it hears nothing and says nothing for 50 seconds while its world is laid out. The host must wait for it, and it for the host.
+	## A slow computer: it hears nothing and says nothing for 80 seconds while its world is laid out. The host must wait for it, and it for the host.
+	## (1.17.0: 50 seconds passed, over a minute did not: the host's short watch began the moment they were heard from.)
 	main = get_parent(); host = "--nethost" in OS.get_cmdline_user_args(); role = "host" if host else "join"
 	if host:
 		G.new_game("Larkspur", "meadow", 4242, 9); G.state["meet"] = CODE; main.start_game(false); await wait(1.0); say(Net.host_start() == "", "the host opens its game to others, and runs the place it stands in")
 		say(await until(func(): return Net.peers.size() == 1, 60.0), "someone joins"); var id: int = Net.peers.keys()[0]; var t0 := Time.get_ticks_msec()
-		say(await until(func(): return not Net.peers.has(id) or not (Net.peers[id].av as Dictionary).is_empty(), 60.0) and Net.peers.has(id), "the host waits for them to load (%d s)" % ((Time.get_ticks_msec() - t0) / 1000)); await wait(12.0)
+		say(await until(func(): return not Net.peers.has(id) or not (Net.peers[id].av as Dictionary).is_empty(), 115.0) and Net.peers.has(id), "the host waits for them to load (%d s)" % ((Time.get_ticks_msec() - t0) / 1000)); await wait(26.0)
 		say(Net.peers.has(id), "and they are still here afterward, on the same line")
 	else:
 		Net.uid = "slowclient"; Net.my_name = "Pip"; var got := [0]; Net.welcomed.connect(func(_n): got[0] += 1); Net.closed.connect(func(why): print("NET join closed: '%s' at %d s" % [why, Time.get_ticks_msec() / 1000]))
 		while got[0] == 0:
 			if not Net.looking() and not Net.on: Net.find(CODE, "127.0.0.1")
 			await wait(0.5)
-		OS.delay_msec(50000); G.state.player["look"] = Looks.fix({"hair": "curly"}); main.start_game(false); await wait(10.0)
-		say(got[0] == 1 and Net.on and main.world != null, "a joiner who took 50 seconds to load is in, without having to come back (%d)" % got[0]); await wait(3.0)
+		OS.delay_msec(80000); G.state.player["look"] = Looks.fix({"hair": "curly"}); main.start_game(false); await wait(28.0)
+		say(got[0] == 1 and Net.on and main.world != null, "a joiner who took 80 seconds to load is in, without having to come back (%d)" % got[0]); await wait(5.0)
 	print("NET %s DONE, failures: %d" % [role, fails]); get_tree().quit()
 
 func _snap(nm: String) -> void:

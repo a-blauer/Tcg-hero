@@ -35,6 +35,7 @@ const SHOP_SIZE := [Vector2i(22, 10), Vector2i(22, 10), Vector2i(26, 11), Vector
 const BACK_SIZE := [Vector2i(22, 9), Vector2i(22, 9), Vector2i(26, 10), Vector2i(30, 12), Vector2i(36, 15), Vector2i(42, 18), Vector2i(48, 22)]   # the back room behind it
 const WALL_ROWS := 3                # the wall between the two, with the staff door through it
 const ALLB := ["meadow", "forest", "desert", "tundra", "swamp", "volcanic", "crystal", "coast", "autumn", "fungal", "steppe", "barrens", "cave", "ruin"]
+const LIES_FLAT := ["stairs", "vent", "prayer_flags", "rowboat", "driftwood", "dig_pit", "dig_pit_slate", "ice_hole", "spring", "lily"]      # they lie on the ground or in it: no standing shadow (1.17.0: rugs and pits had one)
 const LAKE := [0.60, 0.60, 0.74, 0.54, 0.36, 0.48, 0.62, 0.46, 0.60, 0.50, 0.68, 0.72]      # few chance ponds: the water that matters on each island is laid by hand (IslePlan)
 ## What is hidden about an island for whoever explores it. The only way underground is the zone's dungeon, behind its camp (IslePlan lays both).
 const POI_KINDS := ["den", "den", "spring", "spring", "statue", "chest", "chest", "chest", "chest", "chest", "chest", "chest", "chest"]      # what chance hides in a zone; what is hidden on purpose is in its plan (ZonePlan)
@@ -1046,7 +1047,7 @@ func _house_dress(id: String) -> void:
 	var cp := Vector2((r.position.x + r.size.x / 2.0) * T, (r.position.y + 3.4) * T)
 	town.things.append({"pos": cp, "r": 30.0, "text": "%s: %s" % [String(sh.keeper), String(sh.what).to_lower()], "cb": hud.open_shop.bind(id), "poi": "house"})
 	live["house"] = nodes
-	G.toast.emit("%s: %s" % [String(sh.keeper), String(sh.hello)], "house")
+	Speech.say(k, String(sh.keeper), String(sh.hello))
 
 ## Where the hips of someone on a table's left and right stool go, in pixels of the table's picture (art92_cityin_props.py).
 const STOOLS := {"in_playtable": [Vector2(5.0, 22.0), Vector2(45.0, 22.0)], "in_table_tea": [Vector2(4.0, 17.0), Vector2(30.0, 17.0)]}
@@ -1590,7 +1591,7 @@ var tone_enabled := true            # 0.92.0 round 3: off on Lighting's Low sett
 func set_tone(on: bool) -> void:
 	## 0.92.0 round 3: the ground's tone on or off, on every piece laid so far and every piece to come. Off, the plain pieces lose the shader
 	## altogether (the cheapest there is); a piece of dungeon rock keeps its RELIEF shader with the tone in it switched off.
-	tone_enabled = on
+	tone_enabled = on; WaterFx.quiet(not on)
 	if tone_mat != null: tone_mat.set_shader_parameter("tone_on", 1.0 if on else 0.0)
 	for k in chunks:
 		var sp = chunks[k].sprite
@@ -1667,6 +1668,15 @@ func in_world(t: Vector2i) -> bool: return t.x >= 0 and t.y >= 0 and t.x < N and
 func _need(tx: int, ty: int) -> void:
 	var ci := (ty >> 4) * CW + (tx >> 4)
 	if cgen[ci] == 0: _gen_chunk(ci)
+## 1.17.0: what a step sounds like, by what is underfoot (art_src/sfx90/sounds_steps.py). What is not here is packed earth.
+const UNDERFOOT := {"meadow": "step_grass", "forest": "step_grass", "autumn": "step_grass", "steppe": "step_grass", "fungal": "step_grass", "sand": "step_sand", "desert": "step_sand", "tundra": "step_snow", "swamp": "step_wet", "ice": "step_stone",
+	"crystal": "step_stone", "cobble": "step_stone", "tile": "step_stone", "ruin_floor": "step_stone", "tomb_floor": "step_stone", "cave_floor": "step_stone", "wet_rock": "step_stone", "planks": "step_wood", "workfloor": "step_wood", "bridge": "step_wood"}
+func tread(p: Vector2) -> String:
+	if in_shop():
+		if upstairs_at(p): return "step_wood"
+		var f := ShopRoom.finish_of(String(shop_side(tile_of(p))), "floor")
+		return "step_stone" if f in ["checker", "flag", "terra", "blue_tile", "slate"] else ("step" if f.ends_with("carpet") else "step_wood")
+	return String(UNDERFOOT.get(DB.ground_order[clampi(ground_at(tile_of(p)), 0, DB.ground_order.size() - 1)], "step"))
 func ground_at(t: Vector2i) -> int:
 	if not in_world(t): return 0
 	_need(t.x, t.y); return ground[t.y * N + t.x]
@@ -1830,7 +1840,8 @@ func _decals(img: Image, tx0: int, ty0: int, g: PackedByteArray) -> void:
 			if x < 0 or y < 0 or x >= N or y >= OH: continue
 			if in_city(x, y): continue
 			var h: int = abs((x * 73856093) ^ (y * 19349663) ^ 0x5bd1e995) % 100000
-			var b: String = ALLB[biome[y * N + x]]; var gv: int = g[(j + 1) * 18 + i + 1]; var l: Array = []; var lo := 0.15; var hi := 3.2
+			var b: String = ALLB[biome[y * N + x]]; var gv: int = g[(j + 1) * 18 + i + 1]; if rock_ids.has(gv) and DB.BIOME.has(b): gv = int(gi.get(String(DB.BIOME[b].ground), -1))      # (1.17.0: the top of a rise too)
+			var l: Array = []; var lo := 0.15; var hi := 3.2
 			if decals.has(b) and DB.BIOME.has(b) and gv == int(gi.get(String(DB.BIOME[b].ground), -1)): l = decals[b]
 			elif gv == int(gi.get("forest", -1)) and decals.has("forest"): l = decals["forest"]; lo = 0.55; hi = 2.0      # a patch of woodland floor always has a few leaves and ferns
 			elif gv == int(gi.get("path", -1)) and decals.has("ground:path"): l = decals["ground:path"]
@@ -1843,16 +1854,27 @@ func _decals(img: Image, tx0: int, ty0: int, g: PackedByteArray) -> void:
 			else: r = rest[(h / 1000) % rest.size()]
 			var px := i * 16 + 8 - int(r[2]) / 2 + ((h / 7) % 9) - 4; var py := j * 16 + 8 - int(r[3]) / 2 + ((h / 11) % 9) - 4
 			img.blend_rect(decal_img, Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3])), Vector2i(px, py))
+const PLAIN := ["sand", "desert", "barrens", "swamp", "steppe", "meadow", "autumn", "forest", "fungal", "tundra", "volcanic", "crystal", "path", "soil", "cave_floor", "ruin_floor", "tomb_floor", "wet_rock"]
+var plain := {}                     # the ids of the open grounds
 func _bake(k: Vector2i) -> void:
 	if not chunks.has(k): return
+	if plain.is_empty(): for nm in PLAIN: plain[int(gi[nm])] = true
 	var tx0 := k.x * 16; var ty0 := k.y * 16
 	var img := Image.create(256, 256, false, Image.FORMAT_RGBA8)
 	var g := PackedByteArray(); g.resize(18 * 18); var present := {}
+	for q in 9: _need(clampi(tx0 + (q % 3 - 1) * 16, 0, N - 1), clampi(ty0 + (q / 3 - 1) * 16, 0, NH - 1))
 	for j in 18:
 		for i in 18:
 			var x := clampi(tx0 + i - 1, 0, N - 1); var y := clampi(ty0 + j - 1, 0, NH - 1)
-			_need(x, y)
-			var v := ground[y * N + x]; g[j * 18 + i] = v; present[v] = true
+			var v := ground[y * N + x]
+			if x > 0 and y > 0 and x < N - 1 and y < NH - 1 and plain.has(v):      # 1.17.0: one odd tile on its own drew as a little diamond: it is laid as what lies all round it
+				var a := ground[y * N + x - 1]
+				if a != v and plain.has(a) and ground[y * N + x + 1] == a and ground[(y - 1) * N + x] == a and ground[(y + 1) * N + x] == a: v = a
+			g[j * 18 + i] = v; present[v] = true
+	var wet: bool = present.has(0) or present.has(gi.lava); var decks: bool = present.has(gi.bridge); var g0 := g
+	if decks:                                                        # 1.17.0: boards are laid last, over whatever they cross: to the other grounds they are water
+		g0 = g.duplicate(); g = g.duplicate(); present.erase(gi.bridge); wet = true
+		for q in g.size(): if g[q] == gi.bridge: g[q] = 0
 	var layers := present.keys(); layers.sort()
 	var vars := DB.mask_variants
 	var rock := -1; var built := false                                # a zone's dungeon: its rock is drawn standing up (see RELIEF)
@@ -1865,7 +1887,7 @@ func _bake(k: Vector2i) -> void:
 		else:
 			for rk in rock_ids:
 				if present.has(rk): rock = int(rk)
-	if mask_shore != null and present.has(0) and layers.size() > 1: _shore(img, g, tx0, ty0, vars)      # 0.92.0
+	var masks := {}; var rims := {}; var aprons := {}                  # 1.17.0: every ground's outline first, as the banks need them all before any ground is laid
 	for l in layers:
 		if l == 0: continue
 		var mask := Image.create(272, 272, false, Image.FORMAT_RGBA8); var rim := Image.create(272, 272, false, Image.FORMAT_RGBA8)
@@ -1879,9 +1901,17 @@ func _bake(k: Vector2i) -> void:
 				if g[j * 18 + i] != l and g[j * 18 + i + 1] != l and g[(j + 1) * 18 + i] != l and g[(j + 1) * 18 + i + 1] != l: continue      # 1.7.0: none of this ground here, only one laid over it, which has an edge of its own (a road through sand had a rim of grass wherever there was grass nearby)
 				if c != 15: rim.blit_rect(mask_rim, Rect2i(c * 16, v * 16, 16, 16), Vector2i(i * 16, j * 16))
 				if am != null and c != 15: am.blit_rect(mask_apron, Rect2i(c * 16, v * 16, 16, 16), Vector2i(i * 16, j * 16))
-		if am != null: img.blit_rect_mask(apron_img[l], am, Rect2i(8, 8, 256, 256), Vector2i.ZERO)
-		img.blit_rect_mask(turf_of(l, k), mask, Rect2i(8, 8, 256, 256), Vector2i.ZERO)
-		if l != rock: img.blit_rect_mask(rim_img[l], rim, Rect2i(8, 8, 256, 256), Vector2i.ZERO)
+		masks[l] = mask; rims[l] = rim
+		if am != null: aprons[l] = am
+	if present.has(0) or decks:
+		var ends := _ends(g)                                            # which grounds end above the water, and where
+		for l in layers: if ends.has(l) and l != 0 and l != rock and l != gi.lava: _bank(img, masks[l], DB.ground_order[l], ends[l])
+	for l in layers:
+		if l == 0: continue
+		if aprons.has(l): img.blit_rect_mask(apron_img[l], aprons[l], Rect2i(8, 8, 256, 256), Vector2i.ZERO)
+		if l == gi.lava: _hole(img, masks[l], _span(g, l)); continue                # 1.17.0: it lies lower than the ground round it, and moves
+		img.blit_rect_mask(turf_of(l, k) if l != rock or ty0 >= OH or built else top_of(l, k, tx0, ty0), masks[l], Rect2i(8, 8, 256, 256), Vector2i.ZERO)
+		if l != rock: img.blit_rect_mask(rim_img[l], rims[l], Rect2i(8, 8, 256, 256), Vector2i.ZERO)
 	if rock >= 0 and built:                                          # a built place has straight walls: the rock, and the floor right against it, are laid square
 		for j in 16:
 			for i in 16:
@@ -1905,17 +1935,84 @@ func _bake(k: Vector2i) -> void:
 			for i in 16:
 				var v := g[(j + 1) * 18 + i + 1]
 				if v == gi.planks or v == gi.rug or v == gi.tile or v == gi.wall_dark or v == gi.workfloor: img.blit_rect(layer_img[v], Rect2i(8 + i * 16, 8 + j * 16, 16, 16), Vector2i(i * 16, j * 16))
-	if present.has(gi.bridge):                                      # a bridge is boards, laid square (1.8.0: underground too)
-		for j in 16:
-			for i in 16:
-				if g[(j + 1) * 18 + i + 1] == gi.bridge: img.blit_rect(layer_img[gi.bridge], Rect2i(8 + i * 16, 8 + j * 16, 16, 16), Vector2i(i * 16, j * 16))
+	if decks: _deck(img, g0, tx0, ty0)
 	var sp := Sprite2D.new(); sp.centered = false; sp.texture = ImageTexture.create_from_image(img); sp.position = Vector2(tx0 * T, ty0 * T)
 	sp.material = tone_mat if tone_enabled else null                  # 0.92.0 round 2: the ground's tone (a chunk with rock gets RELIEF, which has it too)
 	ground_root.add_child(sp); chunks[k].sprite = sp
+	if wet:                                                          # 1.17.0: the water itself, under the ground (WaterFx)
+		var here: String = "" if ty0 < OH else (uz if uz in ["fungal", "swamp", "coast"] else "cave")
+		if present.has(0) or decks: var ws := WaterFx.sheet(self, k, [0], here); ws.position -= sp.position; ws.show_behind_parent = true; ws.z_index = 0; sp.add_child(ws)
+		if present.has(gi.lava): var ls := WaterFx.sheet(self, k, [int(gi.lava)], "lava"); ls.position -= sp.position; ls.show_behind_parent = true; ls.z_index = 0; sp.add_child(ls)
 	if rock >= 0: _relief(k, sp, rock, built)
 	if not chunk_props.has(k): chunk_props[k] = _gen_props(k)
 	for p in chunk_props[k]:
 		if p.alive: _spawn_prop(k, p)
+
+static var _solid := {}
+static func solid_img(hex: String) -> Image:
+	if not _solid.has(hex): var im := Image.create(272, 272, false, Image.FORMAT_RGBA8); im.fill(Color(hex)); _solid[hex] = im
+	return _solid[hex]
+func _ends(g: PackedByteArray) -> Dictionary:
+	## The part of a piece (in its own pixels) where each ground has water below it or beside it: only there does it need a bank.
+	var out := {}
+	for j in range(1, 18):
+		for i in 18:
+			if g[j * 18 + i] != 0: continue
+			for o in [[-1, -18], [-1, -19], [-1, -17], [0, -1], [0, 1]]:
+				if (i == 0 and int(o[1]) in [-19, -1]) or (i == 17 and int(o[1]) in [-17, 1]): continue
+				var nb := g[j * 18 + i + int(o[1])]
+				if nb == 0: continue
+				var r := Rect2i(i - 2, j - 2, 3, 3); out[nb] = (out[nb] as Rect2i).merge(r) if out.has(nb) else r      # in tiles of the piece
+	for nb in out: var q: Rect2i = out[nb]; out[nb] = Rect2i(q.position * 16, q.size * 16).intersection(Rect2i(0, 0, 256, 256))
+	return out
+func _span(g: PackedByteArray, l: int) -> Rect2i:
+	var a := Vector2i(99, 99); var b := Vector2i(-99, -99)
+	for q in g.size(): if g[q] == l: a = Vector2i(mini(a.x, q % 18 - 2), mini(a.y, q / 18 - 2)); b = Vector2i(maxi(b.x, q % 18 + 1), maxi(b.y, q / 18 + 1))
+	return Rect2i(a * 16, (b - a) * 16).intersection(Rect2i(0, 0, 256, 256))
+func _bank(img: Image, mask: Image, ground_name: String, r: Rect2i) -> void:
+	## 1.17.0: what a ground shows to the water where it ends above it: the ground's own outline laid again a few pixels lower, a row at a time,
+	## in earth (or wet sand, ice, basalt). The grounds themselves are laid over it, so only the part that hangs below the edge is seen.
+	var b: Array = WaterFx.bank(ground_name); var beach := ground_name in ["sand", "desert"]
+	var rows: Array = [String(b[1]), String(b[1]), String(b[2])] if beach else [String(b[2]), String(b[0]), String(b[1]), String(b[1]), String(b[2])]
+	if r.size.x <= 0 or r.size.y <= 0: return
+	img.blit_rect_mask(solid_img("0a1a3448"), mask, Rect2i(r.position + Vector2i(8, 8 - rows.size() - 2), r.size), r.position)      # and its shade on the water
+	for q in range(rows.size(), 0, -1): img.blit_rect_mask(solid_img(rows[q - 1]), mask, Rect2i(r.position + Vector2i(8, 8 - q), r.size), r.position)
+func _hole(img: Image, mask: Image, r: Rect2i) -> void:
+	## 1.17.0: a pool cut into the ground: its far edge shows a bank of scorched rock, and the rest is open to what lies under the ground.
+	if r.size.x <= 0 or r.size.y <= 0: return
+	var at := Rect2i(r.position + Vector2i(8, 8), r.size); img.blit_rect_mask(solid_img("231e26"), mask, at, r.position)
+	for q in [[2, "4a3038"], [4, "35222c"], [6, "00000000"]]:
+		var both := Image.create(272, 272, false, Image.FORMAT_RGBA8); var up := Rect2i(at.position - Vector2i(0, int(q[0])), at.size)
+		both.blit_rect_mask(mask.get_region(up), mask.get_region(at), Rect2i(Vector2i.ZERO, r.size), Vector2i.ZERO)      # (a mask must be as large as the picture it is laid through)
+		img.blit_rect_mask(solid_img(String(q[1])), both, Rect2i(Vector2i.ZERO, r.size), r.position)
+func top_of(l: int, k: Vector2i, tx0: int, ty0: int) -> Image:
+	## 1.17.0: out of doors a rise is topped with the zone's own ground, not with bare dark rock: that read as a pit with a rim, or a boat.
+	var b: String = ALLB[biome[clampi(ty0 + 8, 0, NH - 1) * N + clampi(tx0 + 8, 0, N - 1)]]
+	return turf_of(int(gi[String(DB.BIOME[b].ground)]), k) if DB.BIOME.has(b) and gi.has(String(DB.BIOME[b].ground)) else turf_of(l, k)
+var deck_img: Image
+func _is_deck(x: int, y: int) -> bool: return x >= 0 and y >= 0 and x < N and y < NH and ground[y * N + x] == gi.bridge
+func _run_of(x: int, y: int, dx: int, dy: int) -> int:
+	var n := 0
+	while n < 7 and _is_deck(x + dx * (n + 1), y + dy * (n + 1)): n += 1
+	return n
+func _deck(img: Image, g: PackedByteArray, tx0: int, ty0: int) -> void:
+	## 1.17.0: bridges and boardwalks (art_src/art270_deck.py): boards laid across the way you walk, a curb and posts along the water, a beam and
+	## piles under the front edge, and a last board where it comes ashore. It was one tile of boards, laid like bricks.
+	if deck_img == null: deck_img = DB.t("world/deck").get_image(); deck_img.convert(Image.FORMAT_RGBA8)
+	var at := func(i: int, j: int) -> int: return g[(j + 1) * 18 + i + 1]
+	for j in 16:
+		for i in 16:
+			var x := tx0 + i; var y := ty0 + j; var c := Vector2i(i * 16, j * 16)
+			if at.call(i, j) != gi.bridge:
+				if at.call(i, j - 1) == gi.bridge and at.call(i, j) in [0, int(gi.lava)]: img.blend_rect(deck_img, Rect2i(16 if posmod(x, 3) == 0 and at.call(i, j) == 0 else 0, 64, 16, 16), c)
+				continue
+			var across := _run_of(x, y, 1, 0) + _run_of(x, y, -1, 0) >= _run_of(x, y, 0, 1) + _run_of(x, y, 0, -1)      # which way it runs: the longer of the two
+			var v := posmod(hash([x if across else y, 270 if across else 271]), 4)
+			img.blit_rect(deck_img, Rect2i(v * 16, 0 if across else 16, 16, 16), c)
+			for q in [[0, 0, -1, 2], [1, 0, 1, 3], [2, -1, 0, 0], [3, 1, 0, 1]]:
+				var nb: int = at.call(i + int(q[1]), j + int(q[2])); var over: bool = nb in [0, int(gi.lava)]
+				if over: img.blend_rect(deck_img, Rect2i(int(q[0]) * 16, 48 if posmod(x + y * 2, 3) == 0 else 32, 16, 16), c)
+				elif nb != gi.bridge: img.blend_rect(deck_img, Rect2i(int(q[3]) * 16, 80, 16, 16), c)
 
 func _shore(img: Image, g: PackedByteArray, tx0: int, ty0: int, vars: int) -> void:
 	## 0.92.0: where land meets open water, a band of paler shallows and a line of foam just off the land. Laid down before the grounds, which
@@ -1968,7 +2065,7 @@ func _relief(k: Vector2i, sp: Sprite2D, rock: int, built: bool) -> void:
 	m.set_shader_parameter("tone_lut", tone_lut); m.set_shader_parameter("tone_noise", tone_noise); m.set_shader_parameter("tone_on", 1.0 if tone_enabled else 0.0)      # 0.92.0 round 2: the same tone as the open ground
 	if wall_rows.is_empty(): wall_rows = JSON.parse_string(FileAccess.get_file_as_string("res://data/wall_faces.json"))
 	m.set_shader_parameter("faces", DB.t("world/wall_faces")); m.set_shader_parameter("f_n", float((wall_rows.order as Array).size())); m.set_shader_parameter("f_h", float(wall_rows.h)); m.set_shader_parameter("f_row", float(maxi(0, (wall_rows.order as Array).find(_wall_name(rock, ty0, tx0)))))
-	if ty0 < OH: m.set_shader_parameter("top", 0.86); m.set_shader_parameter("rim", 1.12)      # out of doors the top of the rock is in daylight: a ridge you look down on, not a ceiling
+	if ty0 < OH: m.set_shader_parameter("top", 1.10); m.set_shader_parameter("rim", 1.18)      # out of doors the top of the rock is in daylight: a ridge you look down on, not a ceiling
 
 ## 0.92.0 round 2: the small plants that grow in drifts (thick where drift_at is high, sparse between), with about as many in all as before.
 const DRIFTERS := {"grass": true, "flower_r": true, "flower_y": true, "flower_w": true, "flower_b": true}
@@ -2075,7 +2172,7 @@ func _spawn_prop(k: Vector2i, p: Dictionary) -> void:
 		var hj := absi(hash([p.tx, p.ty, 170])); s.position += Vector2(hj % 11 - 5, (hj / 11) % 9 - 4 if int(m.solid) == 0 else (hj / 11) % 5 - 2); s.flip_h = (hj / 101) % 2 == 0 and int(m.w) < 40      # 1.7.0: nothing that grows stands on a grid
 	if m.sway: s.material = sway_tall if int(m.h) >= 40 else sway_mat      # 0.92.0: a tree's crown moves, its trunk does not
 	ents.add_child(s); p.node = s; chunks[k].nodes.append(s)
-	if p.ty < OH and int(m.h) >= 15 and not (p.id in ["stairs", "vent", "prayer_flags", "rowboat", "driftwood"]): s.add_child(Atmosphere.shadow(s.texture, s.offset))      # whatever stands up throws a shadow
+	if p.ty < OH and int(m.h) >= 15 and not (p.id in LIES_FLAT) and not String(p.id).begins_with("rug_"): s.add_child(Atmosphere.shadow(s.texture, s.offset))      # whatever stands up throws a shadow
 	var idx: int = p.ty * N + p.tx
 	p["magic"] = node_magic(idx, p.id) if m.harvest != null and not scenery.has(idx) else 0
 	if String(p.id).begins_with("ore_"): s.add_child(SeamGlint.make(self, idx))
@@ -2996,6 +3093,7 @@ func _poi_spawn(p: Dictionary, pos: Vector2) -> void:
 	if tex != "":
 		var m: Dictionary = DB.props[tex]
 		var s := Sprite2D.new(); s.texture = DB.prop_tex(tex); s.centered = false; s.offset = Vector2(-int(m.w) / 2, -int(m.h) + 2); s.position = pos
+		if p.kind == "cave": s.texture = DB.atlas("world/caves", Rect2(72 * maxi(0, DB.ZONE_ORDER.find(String(p.get("biome", "")))), 0, 72, 58)); s.offset = Vector2(-36, -56)      # 1.17.0: in its zone's own rock (art270_caves.py)
 		if p.kind == "stairs": s.z_index = -2
 		if tex == "chest_open": s.set_meta("open", true)
 		ents.add_child(s); nodes.append(s)

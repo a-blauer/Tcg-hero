@@ -38,9 +38,9 @@ def bird(**o):
     def front(back, s0, K):
         g = slots(o, K); A = g('col', 'A'); f = figs(S); x = 32; fc = g('foot', 'C'); y = G - L_ - ry * .8; w = ry * o.get('fw', 1.05); h = ry * 1.12
         for s in (-1, 1): lf = min(3, L_ * .3) if s == s0 else 0; L_ > 6 and f.limb((x + s * w * .4, y + h * .4), (x + s * w * .46, y + h + L_ * .1), th, lw * 1.2, A); f.limb((x + s * w * .44, y + h * .6), (x + s * w * .46, G - 2 - lf), lw * 1.05, lw, fc); f.line((x + s * w * .46 - 2, G - 2 - lf), (x + s * w * .46 + 2, G - 2 - lf), R5(fc)[2], False)
-        n = o['nk'][-1]; hy = y - h * .5 - n[1]; HC = g('headc', 'col') if o.get('headc') else A; NC = g('neckc', 'col') if o.get('neckc') else A
+        n = o['nk'][-1]; hy = y - h * .5 - n[1] + YY(-1.4, 3.6); HC = g('headc', 'col') if o.get('headc') else A; NC = g('neckc', 'col') if o.get('neckc') else A
         f.ball((x, y), w, h, A); back or f.ball((x, y + h * .16), w * .72, h * .74, g('belly', 'B'), edge=False); W_ = g('wingc', 'A')
-        for s in (-1, 1): f.plate([(x + s * w * .5, y - h * .7), (x + s * (w + 1.4), y - h * .1), (x + s * w * .96, y + h * .66), (x + s * w * .6, y + h * .3)] if not back else [(x + s * w * .1, y - h * .74), (x + s * (w + 1.2), y - h * .1), (x + s * w * .5, y + h * .9), (x + s * .6, y + h * .5)], W_, n=(s * .1, -.1))
+        for s in (-1, 1): f.plate([(x + s * w * .5, y - h * .7), (x + s * (w + ry * .8), y - h * 1.9), (x + s * (w + ry * 1.5), y - h * 1.7), (x + s * (w + ry * 1.2), y - h * .6), (x + s * w * .7, y + h * .3)] if ACT[0] == 'up' else [(x + s * w * .4, y - h * .7), (x + s * (w + ry * 1.5), y - h * .8), (x + s * (w + ry * 1.8), y - h * .1), (x + s * (w + ry * .8), y + h * .5), (x + s * w * .5, y + h * .4)] if ACT[0] else [(x + s * w * .5, y - h * .7), (x + s * (w + 1.4), y - h * .1), (x + s * w * .96, y + h * .66), (x + s * w * .6, y + h * .3)] if not back else [(x + s * w * .1, y - h * .74), (x + s * (w + 1.2), y - h * .1), (x + s * w * .5, y + h * .9), (x + s * .6, y + h * .5)], W_, n=(s * .1, -.1))
         ww = o.get('nw', (ry * .6, r * .8)); f.limb((x, y - h * .5), (x, hy), ww[0] * .9, ww[1], NC, edge=False); o.get('ruff') and [f.ball((x + a, y - h * .72 + abs(a) * .2), 3, 2.6, g('ruff', 'B')) for a in (-4, 4, 0)]
         o.get('crestb') and o['crestb'](f, (x - .5, hy), P(), g); f.ball((x, hy), r * 1.04, r, HC); o.get('crest') and o['crest'](f, (x, hy), P(), g)
         if not back:
@@ -71,7 +71,7 @@ def owl(horns=True, spark=None):
     def make(K):
         out = []
         for p in SP: f = figs(64); s0 = {None: 0, 0: 1, 1: 0, 2: -1, 3: 0}[p['ph']]; d(f, 31 + p['dx'] * .6, G - 11 + p['bob'] * .5 + p['up'] * .8 - p['hit'] * 2, p, 0, K, s0); out.append(f.done())
-        for v, s in ((1, -1), (1, 1), (2, -1), (2, 1)): f = figs(64); d(f, 32, G - 11, P(), v, K, s); out.append(f.done())
+        for v, s in ((1, -1), (1, 1), (2, -1), (2, 1)): f = figs(64); d(f, 32, G - 11, PA(), v, K, s); out.append(f.done())
         return out
     return make
 def penguin(K):
@@ -85,7 +85,7 @@ def penguin(K):
         if v < 2: [f.ball((hx + s * 2.2 + o_ * .9, hy + 1.2), 2.4, 2.6, B, edge=False) for s in ((-1, 1) if v else (0, .6))]; f.plate([(hx + (3.4 if v == 0 else -1.6), hy + .2), (hx + (8.6 if v == 0 else 1.6), hy + 1.4 + p['jaw'] * .3), (hx + (3.4 if v == 0 else 0), hy + 3 + p['jaw'] * .5)], 'cloth_orange'); [aeye(f, hx + s * 2.2 + (1.6 if v == 0 else -.5), hy - 1, p, None, True) for s in ((0,) if v == 0 else (-1, 1))]; f.line((x + o_ - 2.4, y - 5.4), (x + o_ + 2.4, y - 5.4), 'petal_yellow:3')
         for s in ((-1, 1) if v else (-1,)): b = (x + s * 5.4, y - 4.6) if v else (x - .4, y - 4); q = pol(b, 90 - s * a * (1 if v else 1.0) if v else 90 + a, 9.4); f.limb(b, q, 2.3, 1.2, A)
         [f.ball((hx + e, hy - 4.2 + abs(e) * .3), 2.6, 1.9, 'petal_white') for e in (-2.6, 2.4, 0)]; return f.done()
-    return [d(p) for p in SP] + [d(P(), 1, -1), d(P(), 1, 1), d(P(), 2, -1), d(P(), 2, 1)]
+    return [d(p) for p in SP] + [d(PA(), 1, -1), d(PA(), 1, 1), d(PA(), 2, -1), d(PA(), 2, 1)]
 
 def flap(p): return {None: p['bob'] * 1.6 - .5, 0: -1, 1: .3, 2: 1.2, 3: .1}[p['ph']] + p['up'] * -1.4 + p['hit'] * 1.4
 def bat(**o):
@@ -104,7 +104,7 @@ def bat(**o):
             else: [f.line((x + s * 2.2 + o_ - 1, hy), (x + s * 2.2 + o_ + 1, hy), 'ink:0') if p['shut'] else (f.px(x + s * 2.2 + o_ - .5, hy - .4, R5(o.get('eye', 'petal_yellow'))[4]), f.px(x + s * 2.2 + o_ - .5, hy + .6, R5(o.get('eye', 'petal_yellow'))[2]), f.px(x + s * 2.2 + o_ + .5, hy - .4, R5(o.get('eye', 'petal_yellow'))[3])) for s in (-1, 1)]
             f.ball((x + o_ * 1.2, hy + 3), 1.8, .7 + j * .5, INK, edge=False); [f.px(x + o_ * 1.2 + s * 1.2 - .5, hy + 3, 'petal_white:4') for s in (-1, 1)]
         return f.done()
-    return lambda K: [d(p, K) for p in SP] + [d(P(), K, 1, -1), d(P(), K, 1, 1), d(P(), K, 2, -1), d(P(), K, 2, 1)]
+    return lambda K: [d(p, K) for p in SP] + [d(PA(), K, 1, -1), d(PA(), K, 1, 1), d(PA(), K, 2, -1), d(PA(), K, 2, 1)]
 def wisp(kind):
     """A small spirit: a drop of light with a face and a tail that never holds still."""
     def d(p, K, v=0, i=0):
@@ -121,7 +121,7 @@ def wisp(kind):
             f.ball((x + o_, y + 4), 1.2, .6 + p['jaw'] * .5, INK, edge=False); [f.px(x + o_ + s * 4.4, y + 2.6, 'cloth_pink:3') for s in (-1, 1)]
         for k in range(4): a = t * 1.2 + k * 1.57; f.px(x + math.cos(a) * (r + 5), y + math.sin(a) * (r + 3), R5(B if kind == 'glimmer' else 'ice')[4], False); kind == 'glimmer' and f.px(x + math.cos(a) * (r + 5) + 1, y + math.sin(a) * (r + 3), R5(B)[3], False)
         return f.done()
-    return lambda K: [d(p, K, 0, i) for i, p in enumerate(SP)] + [d(P(), K, v, i) for v, i in ((1, 1), (1, 3), (2, 1), (2, 3))]
+    return lambda K: [d(p, K, 0, i) for i, p in enumerate(SP)] + [d(PA(), K, v, i) for v, i in ((1, 1), (1, 3), (2, 1), (2, 3))]
 def candle(K):
     B, A, C = K
     def d(p, v=0, i=0):
@@ -135,7 +135,7 @@ def candle(K):
             for s in (-1, 1): e = (x + o_ + ln * .6 + s * 2.3, y - 4); f.line((e[0] - 1, e[1]), (e[0] + 1, e[1]), 'ink:0') if p['shut'] else (f.ball(e, 1.2, 1.7, INK, edge=False), f.px(e[0] - .6, e[1] - .8, 'petal_white:4'))
             f.ball((x + o_ + ln * .6, y - 1), 1.3, .6 + p['jaw'] * .5, INK, edge=False)
         return f.done()
-    return [d(p, 0, i) for i, p in enumerate(SP)] + [d(P(), v, i) for v, i in ((1, 1), (1, 3), (2, 1), (2, 3))]
+    return [d(p, 0, i) for i, p in enumerate(SP)] + [d(PA(), v, i) for v, i in ((1, 1), (1, 3), (2, 1), (2, 3))]
 def jelly(big, S=64):
     def d(p, K, v=0, i=0):
         A, B, C = K; f = figs(S); t = i * 1.25; z = 1.32 if big else 1.; sq = 1 + math.sin(t) * .1 - p['up'] * .14 + p['hit'] * .16; x = 32 + p['dx'] * .7; y = G - 18 * z - math.sin(t) * 1.4 + p['hit'] * 2; w, h = 9.6 * z / sq ** .5, 8.6 * z * sq; TC = B if big else A
@@ -147,7 +147,7 @@ def jelly(big, S=64):
         if v < 2:
             for s in (-1, 1): e = (x + (1.6 if v == 0 else 0) + s * 3 * z, y - (1.6 if not big else -.6) * z + (0 if not big else -2.6)); f.line((e[0] - 1, e[1]), (e[0] + 1, e[1]), 'ink:0') if p['shut'] else (f.ball(e, 1.2, 1.6, INK, edge=False), f.px(e[0] - .6, e[1] - .8, 'petal_white:4'))
         return f.done()
-    return lambda K: [d(p, K, 0, i) for i, p in enumerate(SP)] + [d(P(), K, v, i) for v, i in ((1, 1), (1, 3), (2, 1), (2, 3))]
+    return lambda K: [d(p, K, 0, i) for i, p in enumerate(SP)] + [d(PA(), K, v, i) for v, i in ((1, 1), (1, 3), (2, 1), (2, 3))]
 def moth(kind):
     def d(p, K, v=0, s0=0):
         A, B, C = K; f = figs(64); fl = flap(p) if v == 0 else s0; x = 32 + p['dx'] * .7; y = G - 8 + p['bob'] * .5 + p['up'] - p['hit'] * 3; W_ = A if kind == 'prism' else B; op = 1 - max(0, fl) * .26; b = (x - 1.4, y - 4)
@@ -165,7 +165,7 @@ def moth(kind):
         else: f.ball((hx, hy), 3.6, 3.3, A); [(f.ball((hx + a, hy - .2), 1.4, 1.7, INK, edge=False), f.px(hx + a - .6, hy - 1, 'petal_white:4')) for a in ((1.2,) if v == 0 else (-1.8, 1.8))]
         for s in (-1, 1): b2 = (hx + s * 1.2, hy - 2.6); t = (hx + s * 4 + (2 if v == 0 else 0), hy - 8 - p['up'] * 2); f.line(b2, t, 'bark_dark:3', False); [f.px(b2[0] + (t[0] - b2[0]) * u + s, b2[1] + (t[1] - b2[1]) * u, R5(C)[3], False) for u in (.4, .7, 1)]
         return f.done()
-    return lambda K: [d(p, K) for p in SP] + [d(P(), K, 1, -.3), d(P(), K, 1, .8), d(P(), K, 2, -.3), d(P(), K, 2, .8)]
+    return lambda K: [d(p, K) for p in SP] + [d(PA(), K, 1, -.3), d(PA(), K, 1, .8), d(PA(), K, 2, -.3), d(PA(), K, 2, .8)]
 def bee(K):
     A, B, C = K
     def d(p, v=0, s0=0, i=0):
@@ -181,7 +181,7 @@ def bee(K):
         if v < 2: [(f.ball((hx + a, hy - .6), 1.5, 1.9, INK, edge=False), f.px(hx + a - .5, hy - 1.6, 'petal_white:4')) for a in ((1.4,) if v == 0 else (-2.2, 2.2))]
         [(f.line((hx + a, hy - 3), (hx + a + (3 if v == 0 else a * .8), hy - 7), R5(A)[1], False), f.px(hx + a + (3 if v == 0 else a * .8), hy - 7, R5(B)[3], False)) for a in ((0, 1.6) if v == 0 else (-1.6, 1.6))]
         return f.done()
-    return [d(p, 0, 0, i) for i, p in enumerate(SP)] + [d(P(), v, 0, i) for v, i in ((1, 0), (1, 1), (2, 0), (2, 1))]
+    return [d(p, 0, 0, i) for i, p in enumerate(SP)] + [d(PA(), v, 0, i) for v, i in ((1, 0), (1, 1), (2, 0), (2, 1))]
 def comb(f, h, p, g): [f.ball((h[0] - 2 + i * 1.8, h[1] - 4.4 - (i == 1)), 1.5, 1.7, 'petal_red') for i in range(3)]; f.ball((h[0] + 2.4, h[1] + 3.6), 1.3, 1.9, 'petal_red')
 def quiff(c, n=3, l=7, a0=-160):
     return lambda f, h, p, g: [f.plate([(h[0] - 1, h[1] - 2), pol(h, a0 + i * 18 - p['up'] * 10, l + i * .6), (h[0] + 1.2, h[1] - 2.6)], g(None, c), n=(-.1, -.2)) for i in range(n)]

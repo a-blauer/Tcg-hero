@@ -163,7 +163,7 @@ func _arrive(f: Dictionary) -> void:
 		_: f.mode = "stay"; var st: Array = STAY.get(String(q.kind), [3.0, 7.0]); f.wait = randf_range(st[0], st[1])
 
 func _say(f: Dictionary, what: String) -> void:
-	f.bub.text = what; f.bub.visible = true; f["bub_t"] = 1.5
+	Speech.put(f.bub, what); f["bub_t"] = 1.5
 
 # ------------------------------------------------------------------ sitting
 static var _bench := {}

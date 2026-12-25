@@ -96,7 +96,7 @@ func tick(dt: float) -> void:
 	elif c.state == c.S_WINDUP:
 		c.wind = minf(c.wind + dt, c.wind_total)
 		if turn_rate <= 0.0 and c.wind < c.wind_total * 0.55: face_you()
-		elif turn_rate > 0.0: c.dir = c.dir.rotated(clampf(wrapf(to.angle() - c.dir.angle(), -PI, PI), -turn_rate * dt, turn_rate * dt)); c.face = signf(c.dir.x) if absf(c.dir.x) > 0.1 else c.face
+		elif turn_rate > 0.0: c.dir = c.dir.rotated(clampf(wrapf(to.angle() - c.dir.angle(), -PI, PI), -turn_rate * dt, turn_rate * dt)); c.face = signf(c.dir.x) if absf(c.dir.x) > 0.1 else c.face; c.view = c.way_to(c.dir)
 	elif c.state == c.S_CHASE and not busy and not still: moving = _walk(dt, to)
 	elif not busy: face_you()
 	if not busy and rest_t <= 0.0 and c.state != c.S_STUN and c.state != c.S_RECOVER: guests = guests.filter(func(g): return is_instance_valid(g) and g.state != g.S_DEAD); next()
@@ -177,7 +177,7 @@ func yp(lead := 0.0) -> Vector2:
 	var p = you(); return inner(p.position + (p.vel if "vel" in p else Vector2.ZERO) * lead, 0.94)
 func toward(lead := 0.0) -> Vector2: var d: Vector2 = yp(lead) - c.position; return d.normalized() if d.length() > 1.0 else Vector2.RIGHT
 func dist() -> float: return c.position.distance_to(you().position)
-func face_you() -> void: c.dir = toward(); c.face = signf(c.dir.x) if absf(c.dir.x) > 0.1 else c.face
+func face_you() -> void: c.dir = toward(); c.face = signf(c.dir.x) if absf(c.dir.x) > 0.1 else c.face; c.view = c.way_to(c.dir)
 func hurt(p, mult: float, from: Vector2, status := {}, shove := 0.0) -> bool:
 	Net.shape = {"kind": "near", "pos": c.position, "r": c.radius + 28.0} if not mover.is_empty() else {}
 	var missed: bool = p.take_hit(c.atk * mult, from, c, status); Net.shape = {}
@@ -187,7 +187,7 @@ func hurt(p, mult: float, from: Vector2, status := {}, shove := 0.0) -> bool:
 # ------------------------------------------------------------------ what its body does
 func wind(t: float, turn := 0.0) -> void:
 	## It draws back. Its body says a blow is coming, before anything on the ground does.
-	face_you(); c.state = c.S_WINDUP; c.wind = 0.0; c.wind_total = t / tempo; turn_rate = turn; c.view = 0; Sfx.play("telegraph", 0.35)
+	face_you(); c.state = c.S_WINDUP; c.wind = 0.0; c.wind_total = t / tempo; turn_rate = turn; c.view = c.way_to(c.dir); Sfx.play("telegraph", 0.35)
 func strike(t := 0.3) -> void: c.state = c.S_ATTACK; c.strike_t = t; at(t * 0.8, func(): if c.state == c.S_ATTACK and mover.is_empty(): c.state = c.S_RECOVER; c.t = 9.0)
 func cry(v := 0.7) -> void: Sfx.play(DB.CRY[c.sp.plan], v, 0.1)
 func _walk(dt: float, to: Vector2) -> bool:
@@ -209,11 +209,11 @@ func _slide(p: Vector2, d: Vector2) -> Vector2:
 	return q
 func run(dir: Vector2, far: float, speed: float, mult: float, done := Callable(), cfg := {}) -> void:
 	## It throws itself along a line. cfg: "crash" (what happens if it runs into something standing), "each" (every so many pixels, do this), "shove".
-	c.dir = dir; c.face = signf(dir.x) if absf(dir.x) > 0.1 else c.face; c.view = 0; c.state = c.S_ATTACK
+	c.dir = dir; c.face = signf(dir.x) if absf(dir.x) > 0.1 else c.face; c.view = c.way_to(dir); c.state = c.S_ATTACK
 	mover = {"kind": "run", "dir": dir, "left": far, "v": speed * tempo, "mult": mult, "hit": [], "done": done, "crash": cfg.get("crash", Callable()), "each": cfg.get("each", Callable()), "gap": float(cfg.get("gap", 24.0)), "last": c.position, "shove": float(cfg.get("shove", 220.0))}; Sfx.play("dash", 0.6)
 func hop(to: Vector2, secs: float, high: float, done := Callable()) -> void:
 	## It leaps, and comes down where you were shown it would.
-	c.state = c.S_ATTACK; c.face = signf(to.x - c.position.x) if absf(to.x - c.position.x) > 2.0 else c.face
+	c.state = c.S_ATTACK; c.face = signf(to.x - c.position.x) if absf(to.x - c.position.x) > 2.0 else c.face; c.view = c.way_to(to - c.position)
 	mover = {"kind": "hop", "from": c.position, "to": inner(to, 0.9), "t": 0.0, "dur": secs / tempo, "high": high, "done": done}; c.perform("hop", secs / tempo, high); Sfx.play("dash", 0.4)
 func soar(r: float, dur: float, mult: float, o := {}, done := Callable()) -> void:
 	## 1.13.2: one great leap: up out of sight, its shadow hunting you over the ground, and down on the mark. It is seen to go and seen to come, and it is

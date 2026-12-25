@@ -346,6 +346,7 @@ def figure(o, view, frame, parts=('body', 'arms', 'head', 'hair', 'beard', 'eyew
     draw_arms = 'arms' in parts and o.get('arms', True)
     hair = o.get('hair', 'short') if 'hair' in parts else None
     if hair == 'bald': hair = None
+    if hair and o.get('hat') == 'hood' and 'hat' in parts and hair in ('crest', 'pony', 'lowpony', 'twin', 'pigtails', 'braid', 'bun', 'buns', 'topknot', 'afro', 'spiky'): hair = 'short'      # 1.17.0: tucked in under a hood
     # what hangs behind everything: long hair and tails, seen from the front
     if hair and view == 'f': hair_under(fig, hair, b)
     if view == 's':

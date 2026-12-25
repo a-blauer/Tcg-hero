@@ -140,7 +140,10 @@ static func hat_on(look: Dictionary, helm: int) -> bool: return helm == 0 and St
 static func hair_path(look: Dictionary, helm: int) -> String:
 	if helm >= 100: helm = int(ZONE_SHAPE[clampi(helm - 100, 0, ZONE_SHAPE.size() - 1)])      # 1.1.0: a zone's helm is cut like one of the grades'
 	var under: bool = helm in [1, 2, 3, 5] or (hat_on(look, helm) and not String(look.hat) in ["bandana", "beret"])      # a helm or a hat that covers the crown: only the hair below its rim shows
-	return "actors/hero_hair_%s%s" % [String(look.hair), "_low" if under else ""]
+	var cut := String(look.hair)
+	if under and helm == 0 and String(look.hat) == "hood" and cut in TUCKED: cut = "short"      # 1.17.0
+	return "actors/hero_hair_%s%s" % [cut, "_low" if under else ""]
+const TUCKED := ["crest", "pony", "lowpony", "twin", "pigtails", "braid", "bun", "buns", "topknot", "afro", "spiky"]      # tucked in under a hood (as in art92_people_draw.py)
 
 static func face_paths(lk: Dictionary) -> Array:
 	## 0.92.11: what changes the face, laid straight over the body and under the hair: the eyes' shape, a mark, and eyewear.

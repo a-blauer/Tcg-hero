@@ -125,7 +125,7 @@ class Sabbak extends BossFight:
 			var a := randf() * TAU
 			for i in 3:
 				var q := rim(a + i * TAU / 3.0, 0.8); var d: Vector2 = (yp(0.2) - q).normalized(); lane(q, d, 330.0, 12.0, 1.1, 0.8, {"el": "earth"})
-				if i == 0: hide(false); c.position = q; c.dir = d; c.state = c.S_WINDUP; c.wind = 0.0; c.wind_total = 1.1; turn_rate = 0.001)
+				if i == 0: hide(false); c.position = q; c.dir = d; c.view = c.way_to(d); c.state = c.S_WINDUP; c.wind = 0.0; c.wind_total = 1.1; turn_rate = 0.001)
 		at(1.9, func(): run(c.dir, 330.0, 460.0, 1.1)); end(3.0, 1.5)
 	func ended() -> void: hide(false)
 
@@ -205,7 +205,7 @@ class Gravejaw extends BossFight:
 	func howl() -> void: start("howl"); wind(0.9, 0.01); cry(1.0); for i in 3: at(0.8 + i * 0.6, func(): c.strike_t = 0.4; var q := rim(randf() * TAU, 0.98); lane(q, (yp(0.2) - q).normalized(), 380.0, 13.0, 0.85, 1.0, {"el": "shadow"})); end(2.9, 1.3)
 	func fetch() -> void:                                            # it goes for a bone, straight there; what is in the way is in the way
 		start("fetch"); var B := things("bone_pile"); if B.is_empty(): at(0.0, func(): opening(2.4); cry(0.4)); end(2.4); return
-		var b = B[randi() % B.size()]; var q := Vector2(b.position); at(0.0, func(): c.state = c.S_WINDUP; c.wind = 0.0; c.wind_total = 1.1; turn_rate = 0.001; c.dir = (q - c.position).normalized(); lane(c.position, c.dir, c.position.distance_to(q), 14.0, 1.1, 0.0, {"dry": true}))
+		var b = B[randi() % B.size()]; var q := Vector2(b.position); at(0.0, func(): c.state = c.S_WINDUP; c.wind = 0.0; c.wind_total = 1.1; turn_rate = 0.001; c.dir = (q - c.position).normalized(); c.view = c.way_to(c.dir); lane(c.position, c.dir, c.position.distance_to(q), 14.0, 1.1, 0.0, {"dry": true}))
 		at(1.1, func(): run(c.dir, c.position.distance_to(q), 330.0, 1.2, func(): eat(b))); end(2.6, 1.6)
 	func eat(b) -> void: if is_instance_valid(b) and b.state != b.S_DEAD: b.on_break = Callable(); guests.erase(b); b._die_now(); c.hp = minf(c.max_hp * (float(cuts[phase - 2]) if phase > 1 else 1.0), c.hp + c.max_hp * 0.05); w.number(c.position + Vector2(0, -c.radius - 8), "+", Color("8af0a0"))
 	func ghosts() -> void: start("ghosts"); wind(0.8, 0.01); cry(0.8); for r in 3: at(0.4 + r * 0.95, func(): var a := randf() * TAU; for i in 4: var q := rim(a + i * PI * 0.5, 0.95); lane(q, (yp(0.25) - q).normalized(), 400.0, 10.0, 0.95, 0.9, {"el": "shadow"})); at(3.4, func(): wind(0.5)); end(3.9, 1.4)

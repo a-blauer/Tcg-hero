@@ -9,6 +9,14 @@ def R5(r): return [r + ':%d' % round(i * (len(RAMPS[r]) - 1) / 4) for i in range
 def far(c): c = R5(c); return [c[i] for i in (0, 0, 1, 2, 2)]
 def deep(c): c = R5(c); return [c[i] for i in (0, 0, 1, 1, 2)]
 def light(c): c = R5(c); return [c[i] for i in (1, 2, 3, 4, 4)]
+# 1.17.0: a blow painted from the front or from behind (ACT, art171_beasts.py): how far the head moves, the pose for painters that take one, an open mouth
+def YY(up=-2.4, hit=4.): return {None: 0, 'up': up, 'hit': hit}[ACT[0]]
+def PA(): return P(**AP())
+def maw(f, x, y, r):
+    if not ACT[0]: return
+    j = min(r * (1.0 if ACT[0] == 'up' else 1.55), G - 1.5 - y)      # never into the ground
+    if j < 1: return
+    f.plate([(x - r, y), (x + r - .4, y), (x + r * .72, y + j), (x - r * .8, y + j)], ['ink:0', 'cloth_red:0', 'cloth_red:0', 'cloth_red:1', 'cloth_red:2'], edge=False); [f.px(x + s * r * .72 - .5, y + i, 'petal_white:4') for s in (-1, 1) for i in ((0, 1) if r > 2 else (0,))]
 def figs(S): return Fig(S, (S - 64) / 2, S - 64)
 def aeye(f, x, y, p=None, iris=None, big=False):
     """An animal's eye: dark with a glint, or with a colored iris if it means harm."""

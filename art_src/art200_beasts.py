@@ -58,7 +58,7 @@ def headf(f, x, y, o, g, back, st):
     else:
         if o.get('mask'): [f.ball((x + s * r * .45, y - .4), r * .42, r * .36, g('mask', 'B'), edge=False) for s in (-1, 1)]
         if o.get('blaze'): f.limb((x, y - r * .7), (x, y + dr), .8, 1.2, g('blaze', 'B'), edge=False)
-        f.ball((x, y + dr), s1 * 1.25, s1, M if o.get('cheek', 1) else (g('sncol', 'A')), bias=.05)
+        ACT[0] and f.ball((x, y + dr + s1 * (.9 if ACT[0] == 'up' else 1.3)), s1 * 1.05, s1 * .9, M, bias=-.1); f.ball((x, y + dr), s1 * 1.25, s1, M if o.get('cheek', 1) else (g('sncol', 'A')), bias=.05); maw(f, x, y + dr + s1 * .45, s1 * .92)
         if o.get('snoutdisc'): f.ball((x, y + dr + .2), s1 * .95, s1 * .72, g('snoutdisc', 'B')); f.px(x - 1.4, y + dr, 'ink:0'); f.px(x + .6, y + dr, 'ink:0')
         else: f.px(x - 1, y + dr - s1 * .5, o.get('nose', 'ink:0')); f.px(x, y + dr - s1 * .5, o.get('nose', 'ink:0')); f.px(x - .5, y + dr + s1 * .2, deep(M)[0])
         for s in (-1, 1):
@@ -107,13 +107,18 @@ def beast(**o):
         o.get('mane_') and o['mane_'](f, ra, rf, (hx, hy), p, g, o); o.get('wing') and o['wing'](f, (x, y), rf, p, g, False)
         head(f, hx, hy, o, g, p); o.get('over') and o['over'](f, ra, rf, (hx, hy), p, g, o); return f.done()
     def front(back, s0, K):
-        g = slots(o, K); f = figs(S); A = R5(g('col', 'A')); LG = R5(g('leg', 'A')); ft = g('foot', 'ink'); hoof = o.get('hoof', 0); x = 32; B = max(hb, cb) * .96; y = G - L_ - B * .42; bob = .6 if s0 > 0 else 0; ot = dict(P()); ot['sw'] = s0
+        g = slots(o, K); f = figs(S); A = R5(g('col', 'A')); LG = R5(g('leg', 'A')); ft = g('foot', 'ink'); hoof = o.get('hoof', 0); x = 32; B = max(hb, cb) * .96; y = G - L_ - B * .42; bob = (.6 if s0 > 0 else 0) + YY(-1.4, 1.2); ot = dict(P()); ot['sw'] = s0
+        # 1.17.0: the rest of the animal, behind: its far end lies higher in the picture (we look down on it), with the far legs under it. It was a ball on two legs
+        D = o.get('deep', ln * .46); fl_ = far(A); fg_ = far(LG); w2 = (hb if not back else cb) * .92; yb = y - D + (1 if not back else -o.get('hump', 0) * .4)
         for s in (-1, 1):
-            lf = 2.2 if s == s0 else 0; q = (x + s * B * .55, G - 2.2 - lf); f.limb((x + s * B * .5, y + 1), q, 2.4 * th, 1.5 * th, LG); f.plate([(q[0] - 1.8 * th, q[1] - 1.4), (q[0] + 1.8 * th, q[1] - 1.4), (q[0] + 2 * th, q[1] + 1.2), (q[0] - 2 * th, q[1] + 1.2)], ft) if hoof else f.ball(q, 2.3 * th, 1.5, ft if o.get('foot') else LG, cut=lambda u, v: v < 1.3)
+            q2 = (x + s * (w2 * .74 if L_ < 9 else B * .55 + 2.3 * th), G - 2.2 - D * (.72 if L_ < 9 else .5) - (1.4 if s == -s0 else 0)); f.limb((x + s * w2 * .6, yb + 1), q2, 2.2 * th, 1.4 * th, fg_); f.limb((q2[0], q2[1]), (q2[0] + .1, q2[1] + .8), 1.5 * th, 1.5 * th, ft if hoof or o.get('foot') else fg_, edge=False)
+        f.ball((x, yb), w2 * 1.0, w2 * .94, A); f.limb((x, yb), (x, y - 1), w2 * .98, B * .98, A, edge=False)
+        for s in (-1, 1):
+            lf = ({'up': min(7, L_ * .7), 'hit': 0}.get(ACT[0], 2.2)) if s == s0 else 0; q = (x + s * B * .55, G - 2.2 - lf); f.limb((x + s * B * .5, y + 1), q, 2.4 * th, 1.5 * th, LG); f.plate([(q[0] - 1.8 * th, q[1] - 1.4), (q[0] + 1.8 * th, q[1] - 1.4), (q[0] + 2 * th, q[1] + 1.2), (q[0] - 2 * th, q[1] + 1.2)], ft) if hoof else f.ball(q, 2.3 * th, 1.5, ft if o.get('foot') else LG, cut=lambda u, v: v < 1.3)
         o.get('wingf') and o['wingf'](f, x, y, s0, g, back)
-        not back and o.get('tail') == 'brush' and (f.limb((x + s0 * 4, y + 2), (x + s0 * 9, y - 1), 2.4, o.get('tw', 3.4), g('tcol', 'A')), f.limb((x + s0 * 9, y - 1), (x + s0 * 11, y - 5), o.get('tw', 3.4), 1.2, g('tip', 'B'))); f.ball((x, y + bob * .4), B * 1.04, B, A); o.get('fur', 1) and fur(f, (x, y), (x, y), B, B, A, .9); hy = y - ny * (.72 if not back else .9) - (cb * .16 if not back else 0) + bob; hy = min(hy, y - 1)
+        not back and o.get('tail') == 'brush' and (f.limb((x + s0 * 4, y + 2), (x + s0 * 9, y - 1), 2.4, o.get('tw', 3.4), g('tcol', 'A')), f.limb((x + s0 * 9, y - 1), (x + s0 * 11, y - 5), o.get('tw', 3.4), 1.2, g('tip', 'B'))); f.ball((x, y + bob * .4), B * 1.04, B, A); o.get('fur', 1) and fur(f, (x, y), (x, y), B, B, A, .9); hy = y - ny * (.72 if not back else .9) - (cb * .16 if not back else D * .8) + bob + YY(-2.4, 3.6 if not back else 1.6); hy = min(hy, y - 1) if ACT[0] != 'hit' else min(hy, y + 2)
         if back:
-            headf(f, x, hy, o, g, True, s0); o.get('manef') and o['manef'](f, x, y, hy, s0, g, o, True); f.ball((x, y + 1), B * .96, B * .92, A); o.get('coatf') and o['coatf'](f, x, y, B, s0, g, o, True)
+            f.limb((x, yb - w2 * .2), (x, hy + 1), cb * nt, o.get('r', 5.) * .78, A); headf(f, x, hy, o, g, True, s0); o.get('manef') and o['manef'](f, x, y - D * .8, hy, s0, g, o, True); f.limb((x, yb + w2 * .15), (x, y), w2 * .96, B * .96, A, edge=False); f.ball((x, y + 1), B * .96, B * .92, A, edge=False); o.get('coatf') and o['coatf'](f, x, y, B, s0, g, o, True)
             t = dict(o); q = o.get('tail', 'stub'); T_ = g('tcol', 'A'); yy = y - B * .2
             if q in ('brush',): f.limb((x, yy), (x + s0 * 1.6, yy + 5), 2, o.get('tw', 3.4), T_); f.limb((x + s0 * 1.6, yy + 5), (x + s0 * 2.6, yy + 10), o.get('tw', 3.4) * .9, 1.4, g('tip', 'B'))
             elif q in ('long', 'tuft', 'horse', 'curl'): f.limb((x, yy), (x + s0 * 1.4, yy + 6), 1.4, 1.2, T_); q != 'curl' and f.ball((x + s0 * 1.6, yy + 7.6), 1.8, 2.4, g('tip', 'B'))

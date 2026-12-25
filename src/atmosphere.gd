@@ -42,7 +42,7 @@ const LOOK := {      # 1.1.3: every zone a mood of its own, pushed well apart (t
 	"tundra": [Color(0.76, 0.90, 1.20), Color(1.02, 1.02, 1.06), 0.90, 1.08, 0.22, 0.0, ""],
 	"swamp": [Color(0.78, 0.98, 0.86), Color(0.98, 1.06, 0.82), 0.84, 1.08, 0.32, 0.10, "fireflies"],
 	"volcanic": [Color(1.14, 0.74, 0.86), Color(1.16, 0.96, 0.78), 1.10, 1.16, 0.50, 0.0, "embers"],
-	"crystal": [Color(0.84, 0.80, 1.24), Color(1.06, 0.98, 1.12), 1.18, 1.08, 0.52, 0.0, "sparkles"],
+	"crystal": [Color(0.88, 0.86, 1.12), Color(1.06, 1.00, 1.05), 1.00, 1.10, 0.50, 0.0, "sparkles"],
 	"coast": [Color(0.84, 1.00, 1.12), Color(1.08, 1.05, 0.92), 1.16, 1.04, 0.30, 0.0, "fireflies"],
 	"autumn": [Color(1.02, 0.82, 1.00), Color(1.14, 1.02, 0.80), 1.16, 1.08, 0.34, 0.14, "fireflies"],
 	"fungal": [Color(0.78, 0.80, 1.20), Color(0.90, 1.08, 1.08), 1.14, 1.10, 0.55, 0.08, "spores"],
@@ -214,6 +214,7 @@ func _sun(h: float, out: bool, night: float) -> void:
 	var day := clampf((h - 5.5) / 14.0, 0.0, 1.0); var low := pow(absf(day * 2.0 - 1.0), 1.6)
 	var ang := lerpf(0.8, -1.2, day) - 0.35 * (1.0 - low); var length := 0.28 + 0.92 * low;      # 0.92.0 final pass: by day they lean down and to the right, as the sprites are lit from the top left, and are short at noon (straight down, a tree's shadow read as its reflection)
 	var a := (0.34 - 0.08 * low) * (1.0 - night) * (0.55 if world.weather != "clear" else 1.0)      # 0.92.0 round 3: longer and lighter as the sun goes down
+	var up := 1.0 - smoothstep(0.12, 0.55, absf(ang)); length *= 1.0 - 0.5 * up; a *= 1.0 - 0.3 * up      # 1.17.0: while a shadow points straight at us (about 8 to 11 in the morning) it is short and pale: at full length a tree's read as its mirror picture
 	if night > 0.5: ang = -0.4; length = 0.5; a = (0.0 if where() == "city" else 0.05) * night      # 0.92.0: a fainter moon shadow, none in town (long ones drew stripes across the lamplit streets)
 	if not out: a = 0.0
 	var low_sun := clampf(maxf(1.0 - absf(h - 18.4) / 1.6, 1.0 - absf(h - 6.4) / 1.2), 0.0, 1.0)      # 0.92.0 round 2: the long shadows of a low sun are violet

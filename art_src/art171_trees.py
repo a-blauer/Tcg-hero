@@ -133,11 +133,11 @@ def forked(seed, col, bark, w=60, h=80, moss=None, extra=None, first=1, bias=0.)
     if extra: extra(p, seed)
     p.outline({1: b[0], 2: c[0]}, {1: b[1], 2: c[min(first, 1)]}); return p
 
-def pine(seed, col='leaf_dark', bark='bark', w=46, h=82, tiers=5, snow=False, wide=19, bare=13):
-    r = random.Random(seed); p = Pic(w, h); b = ramp(bark); c = ramp(col); foot = h - 4; cx = w / 2; trunk(p, cx, foot, foot - bare - 14, 5, b, seed, roots=2, knot=False); topy = 3; low = foot - bare; f = leaf_field(w, h, seed, (2, 3)); sn = ramp('snow')
+def pine(seed, col='leaf_dark', bark='bark', w=46, h=82, tiers=5, snow=False, wide=19, bare=13, top=3):
+    r = random.Random(seed); p = Pic(w, h); b = ramp(bark); c = ramp(col); foot = h - 4; cx = w / 2; trunk(p, cx, foot, foot - bare - 14, 5 if top < 20 else 3, b, seed, roots=2, knot=False); topy = top; low = foot - bare; f = leaf_field(w, h, seed, (2, 3)); sn = ramp('snow')
     # from the lowest skirt up: each is a ragged cone with boughs that dip at their tips
     for t in range(tiers):
-        k = t / max(1, tiers - 1); by = low - (low - topy - 16) * k; ht = 24 - 6 * k; hw = wide * (1 - .70 * k) * r.uniform(.94, 1.06); off = r.uniform(-1, 1); tip = [r.uniform(0, 2.4) for _ in range(9)]
+        k = t / max(1, tiers - 1); by = low - (low - topy - 16) * k; ht = (24 - 6 * k) * (1 if top < 20 else .62); hw = wide * (1 - .70 * k) * r.uniform(.94, 1.06); off = r.uniform(-1, 1); tip = [r.uniform(0, 2.4) for _ in range(9)]
         for y in range(int(by - ht), int(by + 5)):
             u = (y - (by - ht)) / ht
             for x in range(w):
@@ -174,27 +174,31 @@ def willow(seed, col='grass_swamp', bark='bark_dark', w=60, h=80):
     veil(4, 18, True); veil(cx + 9, 53, True)
     p.outline({1: b[0], 2: ramp('grass_swamp')[0]}, {1: b[1], 2: c[0]}); return p
 
-def acacia(seed, col='grass_steppe', bark='bark', w=60, h=80):
-    r = random.Random(seed); p = Pic(w, h); b = ramp(bark); c = ramp(col)[0:7]; foot = h - 4; cx = w / 2; trunk(p, cx, foot, 48, 5, b, seed, lean=r.choice([-3, 3])); d = r.choice([-1, 1])
+def acacia(seed, col='grass_steppe', bark='bark', w=60, h=80, z=1.):
+    r = random.Random(seed); p = Pic(w, h); b = ramp(bark); c = ramp(col)[0:7]; foot = h - 4; cx = w / 2
+    if z < 1:      # a young one: one flat crown on a thin fork
+        trunk(p, cx, foot, foot - 14, 3, b, seed, roots=2, knot=False, lean=r.choice([-2, 2])); [limb(p, cx, foot - 12, cx + a, foot - 24 * z / .62, 2.4, 1.6, b, 1, seed) for a in (-9, 0, 9)]
+        x, y = cx + r.choice([-2, 2]), foot - 27 * z / .62; crown(p, [(x, y, 15, 5)] + [(x + (k - 2) * 7, y - (1.5 if k % 2 else 0), 6, 4.4) for k in range(5)], c, seed, 1, grain=.2, bias=-.02); p.outline({1: b[0], 2: c[0]}, {1: b[1], 2: c[1]}); return p
+    trunk(p, cx, foot, 48, 5, b, seed, lean=r.choice([-3, 3])); d = r.choice([-1, 1])
     for tx, ty in ((-19, 27), (-7, 22), (8, 24), (20, 28)): limb(p, cx, 52, cx + tx, ty, 3.5, 2, b, 1, seed)
     decks = [(cx + d * 12, 30, 15, 6), (cx - d * 14, 25, 14, 6), (cx + d * 3, 17, 21, 8)]
     for i, (x, y, rx, ry) in enumerate(decks): crown(p, [(x, y, rx * .9, ry * .8)] + [(x + (k - 2) * rx * .42, y - (1.5 if k % 2 else 0), rx * .34, ry * .72) for k in range(5)], c, seed + i, 1, grain=.2, bias=-.02)
     p.outline({1: b[0], 2: c[0]}, {1: b[1], 2: c[1]}); return p
 
-def palm(seed, w=60, h=78):
-    r = random.Random(seed); p = Pic(w, h); b = ramp('bark_pale'); c = ramp('leaf'); foot = h - 4; d = -1 if seed % 2 else 1; bend = r.uniform(4, 12) * d; cx = w / 2 - bend * .5; topy = r.randrange(22, 32)
+def palm(seed, w=60, h=78, z=1.):
+    r = random.Random(seed); p = Pic(w, h); b = ramp('bark_pale'); c = ramp('leaf'); foot = h - 4; d = -1 if seed % 2 else 1; bend = r.uniform(4, 12) * d; cx = w / 2 - bend * .5; topy = r.randrange(22, 32) if z == 1 else foot - int(26 * z / .66)
     at = lambda t: (cx + bend * t ** 1.7, foot - (foot - topy) * t)
     for i in range(300):
-        t = i / 299; x, y = at(t); wd = 5.5 - 2.3 * t + max(0, .12 - t) * 22
+        t = i / 299; x, y = at(t); wd = (5.5 - 2.3 * t + max(0, .12 - t) * 22) * (1 if z == 1 else .8)
         for k in range(int(round(wd))):
             f = (k + .5) / wd; ring = int(y) % 5 == 0; p.px(x - wd / 2 + k + .5, y, b[1 if ring else 4 if f < .3 else 3 if f < .62 else 2], 1)
     hx, hy = at(1.); fr = [(-1.0, .42, 25), (1.0, .42, 25), (-.95, -.05, 26), (.95, -.05, 26), (-.6, -.55, 21), (.6, -.55, 21), (0.12, -.85, 17), (-.55, .75, 17), (.55, .75, 17)]; r.shuffle(fr[4:7]); fr.sort(key=lambda q: q[1])
     for i, (ax, ay, l) in enumerate(fr):
-        l *= r.uniform(.88, 1.05); pts = []
+        l *= r.uniform(.88, 1.05) * z; pts = []
         for k in range(int(l) + 1):
             t = k / l; pts.append((hx + ax * l * t, hy + ay * l * .55 * t + 13 * t * t))
         for k, (x, y) in enumerate(pts):
-            t = k / len(pts); hang = int(7 * math.sin(math.pi * min(1, t * .9 + .12))) + 1
+            t = k / len(pts); hang = int(7 * z * math.sin(math.pi * min(1, t * .9 + .12))) + 1
             for q in range(hang):
                 s = 4 if ax < .2 else 3; s -= int(q > hang * .55) + int(k % 3 == 2); p.px(x - (ax > 0) * q * .3 + (ax < 0) * q * .3, y + q, c[max(1, s)], 2)
             p.px(x, y, c[5 if ax < .3 else 4], 2); 
@@ -207,14 +211,15 @@ def palm(seed, w=60, h=78):
                 p.px(hx + a + i, hy + q + j, n[4 if i < 2 and j < 2 else 2], 1)
     p.outline({1: b[0], 2: c[0]}, {1: b[1], 2: c[1]}); return p
 
-def bare(seed, bark='bark_pale', w=48, h=64, ember=False, moss=None, rime=False):
+def bare(seed, bark='bark_pale', w=48, h=64, ember=False, moss=None, rime=False, z=1.):
     r = random.Random(seed); p = Pic(w, h); b = ramp(bark); foot = h - 4; cx = w / 2; lean = r.uniform(-3, 3)
     def grow(x, y, ang, l, wd, dep):
         x1, y1 = x + math.cos(ang) * l, y + math.sin(ang) * l; x1 = min(w - 4, max(3, x1)); y1 = max(3, y1); limb(p, x, y, x1, y1, wd, max(1, wd * .62), b, 1, seed)
         if dep <= 0: return
         for s in ((-1, 1) if dep > 1 or r.random() < .8 else (r.choice([-1, 1]),)): grow(x1, y1, ang + s * r.uniform(.35, .75), l * r.uniform(.6, .8), max(1, wd * .62), dep - 1)
-    trunk(p, cx, foot, foot - 24, 7, b, seed, roots=4, lean=lean, flare=1.3, moss=ramp(moss) if moss else None); tx = cx + lean; ty = foot - 23
-    for a in (-2.35, -1.57 + r.uniform(-.2, .2), -.8): grow(tx, ty, a + r.uniform(-.15, .15), r.uniform(12, 15), 4, 2)
+    trunk(p, cx, foot, foot - int(24 * z), 7 * (1 if z == 1 else .66), b, seed, roots=4, lean=lean, flare=1.3 * z, moss=ramp(moss) if moss else None); tx = cx + lean; ty = foot - int(23 * z)
+    for a in (-2.35, -1.57 + r.uniform(-.2, .2), -.8): grow(tx, ty, a + r.uniform(-.15, .15), r.uniform(12, 15) * z, 4 if z == 1 else 3, 2 if z == 1 else 1)
+    if z < 1: p.outline({1: b[0]}, {1: b[1]}); return p
     hx = cx + 1; ink = ramp('ink')
     for a in range(-2, 2):
         for q in range(-3, 3):
@@ -292,6 +297,16 @@ KINDS = {
     'tree_palm0': [lambda: palm(1), lambda: palm(2)], 'tree_palm1': [lambda: palm(3), lambda: palm(6)], 'tree_dead0': [lambda: bare(1), lambda: bare(2), lambda: bare(3)], 'tree_charred0': [lambda: bare(4, 'coal', ember=True), lambda: bare(5, 'coal', ember=True), lambda: bare(6, 'coal', ember=True)],
     'tree_snag0': [lambda: bare(7, 'bark_dark', moss='grass_swamp'), lambda: bare(8, 'bark_dark', moss='grass_swamp')], 'tree_crystaltree0': [lambda: crystaltree(1), lambda: crystaltree(2), lambda: crystaltree(3)],
     'tree_shroomtree0': [lambda: shroomtree(1), lambda: shroomtree(2)], 'tree_shroomtree1': [lambda: shroomtree(3, 'crystal_blue'), lambda: shroomtree(4, 'crystal_pink')]}
+# 1.17.0: the young and the half grown among them, in the same frame: a wood where every tree is as tall as the next looks planted.
+def sapling(seed, col, bark, **k): return broad(seed, col, bark, shape=(14.5, 13, 50), size=6., n=7, tw=3.4, **k)
+def half(seed, col, bark, **k): return broad(seed, col, bark, shape=(19.5, 17, 40), size=7.4, n=8, tw=4.6, **k)
+for k_, c_, b_, kw in (('tree_oak0', 'leaf', 'bark', {}), ('tree_oak1', 'leaf', 'bark', {}), ('tree_darkoak0', 'leaf_dark', 'bark_dark', dict(moss='grass_forest')), ('tree_darkoak1', 'leaf_dark', 'bark_dark', {}), ('tree_autumn0', A, 'bark', {}), ('tree_maple0', M, 'bark', {}),
+                       ('tree_maple1', M, 'bark', {}), ('tree_gold0', G, 'bark_pale', {}), ('tree_blossom0', 'leaf_blossom', 'bark_dark', dict(extra=petals))):
+    s_ = sum(map(ord, k_)); KINDS[k_] += [lambda s=s_, c=c_, b=b_, kw=kw: sapling(s + 200, c, b, **kw), lambda s=s_, c=c_, b=b_, kw=kw: half(s + 201, c, b, **kw)]
+for k_, sn_ in (('tree_pine0', False), ('tree_pine1', False), ('tree_snowpine0', True), ('tree_snowpine1', True)):
+    s_ = sum(map(ord, k_)); KINDS[k_] += [lambda s=s_, sn=sn_: pine(s + 210, snow=sn, tiers=4, wide=11, bare=5, top=40), lambda s=s_, sn=sn_: pine(s + 211, snow=sn, tiers=5, wide=14.5, bare=8, top=24)]
+KINDS['tree_acacia0'] += [lambda: acacia(8, z=.62)]; KINDS['tree_palm0'] += [lambda: palm(8, z=.66)]; KINDS['tree_palm1'] += [lambda: palm(9, z=.72)]
+KINDS['tree_dead0'] += [lambda: bare(11, z=.62)]; KINDS['tree_charred0'] += [lambda: bare(12, 'coal', ember=True), lambda: bare(13, 'coal', ember=True)]; KINDS['tree_snag0'] += [lambda: bare(14, 'bark_dark', moss='grass_swamp', z=.62)]
 def view(kinds, path, per=12, bg=(74, 120, 62)):
     pics = [(k, f()) for k, l in kinds.items() for f in l]; rows = (len(pics) + per - 1) // per; W = Image.new('RGB', (per * 62, rows * 84), bg)
     for i, (k, p) in enumerate(pics): im = Image.fromarray(p.a); W.paste(im, (i % per * 62 + (62 - p.w) // 2, i // per * 84 + 82 - p.h), im)
