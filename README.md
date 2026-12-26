@@ -177,6 +177,14 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.18.1: Water you can see, and cards at a glance.**
+- **Mirefen's water** looks like water. It was nearly black, with torn bits of duckweed all over it, and was hard to tell from land. Now it is blue-green with flat ripples and a bright edge along the shore, with a few rafts of lily pads and nothing else on it. The wet mud beside it has lost the pale blue pools that looked like water you could not cross, and the mist lies thinner.
+- **No more light bands.** The slanting stripes of light that crossed the whole screen by day are gone from every zone.
+- **Three animals block with their own bodies.** The Reef Snapper, the Bog Gulper and the Shard Stalker used to hold up a round shield. The Snapper now blocks with its big claw, the Gulper pulls the horn plates of its brow down over its face, and the Stalker holds up a wall of crystal. They turn slower than you can run, so you can see which side is open, and a broken guard shows. The fights work as before.
+- **Cards at a glance.** Point at a small card anywhere in the shop and you see the card itself, full size. Beside it are its price, how its market stands, how well it was made and what its keywords mean. It used to be a dozen lines of text. The notes on weapons, on working by hand and on your gold are laid out line by line too.
+- **Staff no longer pile up one card.** They used to print more and more of whatever sold best, even once its price had collapsed. Now they keep up to three of each card and leave a card alone while it is oversold, unless the shop is running out of cards.
+- **Codex:** long animals fit in their frames.
+
 **Changes in 1.18.0: Every zone has its own people, bosses act, and the country is full of places.** The seven weakest things from the big look-over, all redone.
 - **Every zone has its own people.** The enemies out in the zones used to be one goblin body in twelve sets of clothes. Goblins keep the Greenmeadow. The Thornwood has satyrs, the Emberleaf Vale straw men and crow folk, the Saltwind Coast fin and shark folk, Mirefen lizards and toads, Sporehollow mushroom folk, the Stormcrag Steppe centaurs, the Sunscar Dunes jackals, the Bone Barrens skeletons, Emberfall imps and bull demons, the Glimmer Highlands dwarves, and Frostreach trolls and walrus folk. Each hangs its own mark on its halls.
 - **Bosses act.** Every lord and every great beast now has its own pictures for each of its moves: drawing back, striking, landing, being dazed, falling. Breath comes out of the mouth, webs look like webs, and each kind of pool on the ground has its own look.

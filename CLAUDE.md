@@ -24,6 +24,14 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 - A parse error makes the harness hang until its timeout: run `dev_tools/parse_check.sh` first.
 - Two Godot instances at once share user:// saves and settings unless each has its own `XDG_DATA_HOME` (tests.py gives each run its own).
 
+## Added in 1.18.1
+- **Mirefen's water** is drawn by the same shader as all water (`WaterFx`, rows 10 and 11 of its ramps, 4 for its caves), slower and with flat ripples in place of crests. The player found it hard to tell from land: keep it blue, keep its shore bright, put nothing on it but a few lily pads (`art280_lands.py pads` thins them, `thin_pads`), and paint no pale blue on ground you can walk on (`fen_mud`).
+- **No light bands** across the screen (they were in `atmosphere.gd`): the player disliked them. `LOOK` rows have six entries.
+- **A guard that is part of the body:** `FoeHabit.OWN` (snapper, gulper, stalker). Painted by `art171_beasts.py`: a painter asks `guards(p)`; `opened(...)` paints the same pictures with the guard broken, as a second sheet `<name>_open`. After changing one: `python3 art171_beasts.py <name> <name>_open`, then `art270_walk.py` with the same names. `Creature._look` turns them the way they guard, `_show_guard` picks the sheet.
+- **Pointing at a card:** `src/card_tip.gd` (`CardTip`), made by `CardThumb._make_custom_tooltip`. A page adds its own lines to `tooltip_text` as before: one that names a price (`PRICED`) becomes the price tag, the rest stands at the foot.
+- **Long notes:** `src/tip_text.gd` (`TipText`) lays out a tooltip of three lines or more on any `TipButton` (`UIKit.button`, `Desk.hot`): a line "Purse: ..." gets its first words in gold.
+- **What staff reprint:** `G.staff_enough` (`STAFF_KEEP`, `OVERSOLD`), `G.running_short`.
+
 ## Added in 1.18.0
 - **Each zone's people:** `art_src/art280_bodies.py` (bodies by `kind`: legs, trunk, head, tail), called by `art171_folk.py` for whoever has a `kind`; what is held and how it is swung stays there. The marks on their halls and totems: `art280_clans.py`.
 - **Bosses act:** a boss with an entry in `data/boss_acts.json` (`Creature.acts_of(art)`) is drawn from `<name>.png` (25 columns of 144 px) and `<name>_act.png` (208 px cells). An entry has `acts` (pictures side on `s`, from the front `f`, from the back `b`; seconds `t` or a `loop`), `moves` (`{move: {w: drawing back, h: striking, l: while it goes on, r: running, s: its cry}}`, `"*"` for the rest) and, for a great beast, `box`. The fight asks by part: `wind`, `strike`, `run` do it by themselves, `jab(t)` is one of several quick blows, `keep(t)` goes on, `pose` says which move's acts are wanted. The engine asks for `hop`, `bound`, `daze`, `spent`, `fall`, `wake`, `spring`, `drop`, `splat` by name.
