@@ -68,7 +68,7 @@ def _(v):
     for x in (-13, 13): v.post(x, -7, 0, 30, IRON, 1.3)
     v.rod((-14, -7, 28), (14, -7, 28), 1, IRON); v.rod((-14, -7, 13), (14, -7, 13), .9, IRON)
     v.rod((-8, -6, 6), (-8, -6, 27), .9, ('wood', 3), shaded=False); v.box(-11, -7, 24, -5, -4, 29, ('iron', 4)); v.rod((-2, -6, 27), (-3, -6, 8), .8, ('iron', 4), shaded=False); v.rod((0, -6, 27), (1, -6, 8), .8, ('iron', 4), shaded=False); v.rod((7, -6, 5), (7, -6, 28), .9, ('wood', 3), shaded=False); v.slab([(3, 24), (11, 26), (10, 30), (4, 28)], 'y', -7, -5, IRON); v.box(-6, -5, 0, 5, -1, 5, ('wood_dark', 3)); v.box(-5, -4.4, 4, 4, -1.6, 5.4, ('water', 4))
-@prop('volcanic_cabin', foot=(4, 1), room=(1, 1, 1, 0), h=88, light='lamp', lit=(4, -1, 33), lk=.8)
+@prop('volcanic_cabin', foot=(4, 1), room=(1, 1, 1, 0), h=88, light='lamp', lit=(4, -1, 33), far=.8)
 def _(v):
     """A hut of riveted plates, a stove going inside."""
     v.box(-29, -24, 0, 29, -4, 38, ('rust', 2)); v.box(-29, -5, 0, 29, -3.4, 2, IROND)
@@ -169,7 +169,7 @@ def shard(v, x, y, z, r, h, col, lean=(0, 0), glow=False, sides=6, tip=.24):
 def cluster(v, x, y, r, h, seed=1, cols=CRY, n=6):
     q = np.random.RandomState(seed)
     for i in range(n): a = (i + .5) / n * math.pi * 1.0; e = .25 + .75 * abs(math.cos(a)); L = h * (1.1 - .6 * e) * q.uniform(.8, 1.1); shard(v, x + math.cos(a) * r * .55, y - 3 + math.sin(a) * r * .3, 0, max(1.6, r * .26 * q.uniform(.8, 1.2)), L, cols[(i + seed) % len(cols)], (math.cos(a) * r * .5, 0))
-@prop('crystal_lamp', room=(1, 1, 0, 0), h=52, light='crystal', lk=1.4)
+@prop('crystal_lamp', room=(1, 1, 0, 0), h=52, light='crystal', far=1.4)
 def _(v):
     """A lump of light held in a silver claw."""
     v.cyl(0, -7, 5, 0, 2, SILV, ry=3.8); v.cyl(0, -7, 1.4, 2, 28, SILV); v.ball(0, -7, 14, 2.2, ('silver', 4)); 
@@ -358,7 +358,7 @@ def _(v):
     v.rod((-2, -7, 0), (3, -7, 46), 1.3, OAKW); v.slab([(2, 46), (0, 50), (4, 59), (7, 50), (4.6, 46)], 'y', -8, -6, ('steel', 4)); v.slab([(0, 50), (-2, 47), (1.6, 48)], 'y', -8, -6, ('steel', 3)); 
     for z in (12, 14, 16, 18): v.cyl(-2 + 5 * z / 46., -7, 3.2, z, z + 1.6, ('straw', 3) if z % 4 else ('straw', 4), ry=2.4)
     v.decal(-1, -1, 0, ["w..w.w", ".ww.w.", "..ww.."], {'w': ('ice', 4)})
-@prop('tundra_igloo', foot=(4, 1), room=(1, 1, 1, 0), h=64, light='candle', lit=(0, -4, 13), lk=1.4)
+@prop('tundra_igloo', foot=(4, 1), room=(1, 1, 1, 0), h=64, light='candle', lit=(0, -4, 13), far=1.4)
 def _(v):
     """Snow blocks laid in a dome, a tunnel to crawl in by, furs just inside."""
     g = v._sub(-33, -30, 0, 33, 4, 42); sl, (X, Y, Z) = g; q = (X / 31.) ** 2 + ((Y + 14) / 14.) ** 2 + (Z / 36.) ** 2; nr = (X / 31., (Y + 14) / 14., Z / 36.); v._put(sl, q <= 1, SNOW, nrm=nr); a = np.arctan2(Y + 14, X); row = np.floor(Z / 6.).astype(int); v._put(sl, (q <= 1) & ((Z % 6 < 1) | (((a * 9 + row * .5) % 1) < .10)), ('snow', 3), nrm=nr)
@@ -369,7 +369,7 @@ def _(v):
     """On guard. He has a bucket on his head and a broom."""
     v.ell(0, -7, 7, 7.6, 5.6, 7, SNOW, z0=0); v.ell(0, -7, 17, 5.8, 4.4, 5.4, SNOW); v.ell(0, -7, 26, 4.8, 3.6, 4.4, SNOW); v.cone(0, -7, 5, 29, 37, ('iron', 3), ry=3.8, r1=3.8); v.cyl(0, -7, 5.4, 29, 30.4, ('iron', 4), ry=4); v.ell(0, -6.4, 21.6, 5, 4, 1.7, ('petal_red', 3)); v.box(2, -3, 14, 4, -1.8, 21, ('petal_red', 3))
     v.decal(0, -4, 26, ["k..k"], {'k': INK}); v.rod((0, -4, 25.4), (2.4, -1, 25), 1, ('leaf_autumn', 4), r2=.72); v.decal(0, -3, 14, ["k", ".", "k"], {'k': INK}); v.rod((-5, -7, 19), (-9, -5, 16), .8, ('bark', 2), shaded=False); v.rod((5, -7, 19), (9, -5, 22), .8, ('bark', 2), shaded=False); v.rod((-9, -4, 0), (-9, -4, 28), .9, OAKW, shaded=False); v.slab([(-12, 0), (-6, 0), (-7.6, 8), (-10.4, 8)], 'y', -5, -3, ('straw', 3))
-@prop('tundra_tent', foot=(4, 1), room=(1, 1, 1, 0), h=84, light='lamp', lit=(0, -1, 18), lk=.8)
+@prop('tundra_tent', foot=(4, 1), room=(1, 1, 1, 0), h=84, light='lamp', lit=(0, -1, 18), far=.8)
 def _(v):
     """A tent of hides, a stove inside, its flap tied back."""
     for i in range(36):

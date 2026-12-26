@@ -506,7 +506,7 @@ def _(v):
     for i in range(30): a = q.uniform(-.1, 1.1) * math.pi; e = q.uniform(.7, 1); v.rod((math.cos(a) * 11 * e, -8 + math.sin(a) * 7 * e, 0), (math.cos(a) * 2 + q.uniform(-1, 1), -8 + math.sin(a) * 1.4, 30 + q.uniform(-2, 4)), 1.0, [('wheat', 2), ('wheat', 3), ('wheat', 4), ('straw', 3)][q.randint(4)], r2=.72, shaded=False)
     for i in range(9): a = i / 9. * TAU; v.rod((math.cos(a) * 1.6, -8, 32), (math.cos(a) * 7, -7 + math.sin(a) * 3, 36 + math.sin(a * 2) * 2), .8, ('wheat', 4) if i % 2 else ('wheat', 3), shaded=False)
     v.cyl(0, -8, 3.6, 25, 27, ('leaf_red', 3), ry=2.6)
-@prop('autumn_stooktent', foot=(4, 1), room=(1, 1, 1, 0), h=84, light='lamp', lit=(0, -10, 28), lk=.8)
+@prop('autumn_stooktent', foot=(4, 1), room=(1, 1, 1, 0), h=84, light='lamp', lit=(0, -10, 28), far=.8)
 def _(v):
     """Corn stalks leaned together, big enough to sit in."""
     q = np.random.RandomState(3)
