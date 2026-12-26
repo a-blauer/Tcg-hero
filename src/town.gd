@@ -215,6 +215,7 @@ func _build_city() -> void:
 		var inside: bool = CityPlan.WALK.grow(-2).encloses(Rect2i(int(h.tx), int(h.ty), int(h.tw), int(h.th)))
 		if inside and h.face in ["f", "l", "r"]: haunts.append({"pos": house_door(s, d, String(h.face)), "face": "up" if h.face == "f" else "side", "home": true, "house": String(h.id), "door": s.position + (Vector2(float(d.door[0]), float(d.door[1])) if d.has("door") else Vector2.ZERO)})      # 0.88.0: at the door as it is drawn
 	built = taken.duplicate()                                              # 1.1.0: every building's ground, so nothing tall is stood in front of one
+	Fences.town_begin(c, CityPlan.DECOR)
 	for it in CityPlan.DECOR:                                              # 1.7.0: every tree, bench, fence and barrel of the town, each set down by hand (art_src/town_plan.py)
 		if DB.props.has(it[0]): _prop(String(it[0]), c + Vector2i(it[1], it[2]), it[3], it[4], bool(it[5])); taken.append(Rect2i(it[1], it[2], it[3], it[4]))
 	_clutter(c, taken)                                                     # 0.92.0: the city lived in
@@ -266,6 +267,10 @@ func hides(t: Vector2i, tall: int) -> bool:
 
 func _prop(id: String, tl: Vector2i, tw: int, th: int, solid := true) -> Sprite2D:
 	## A lamp, a tree, a bench: something that stands in the street and is in the way.
+	var fs := Fences.town_prop(world, id, tl)                           # 1.18.0: the farms' fences
+	if fs != null:
+		if solid: _solid(Rect2i(tl.x, tl.y, tw, th), true)
+		return fs
 	var m: Dictionary = DB.props[id]
 	var ps := Sprite2D.new(); ps.texture = DB.prop_tex(id); ps.centered = false; ps.offset = Vector2(-int(m.w) / 2, -int(m.h) + 2); ps.position = Vector2((tl.x + tw / 2.0) * T, (tl.y + th) * T); world.ents.add_child(ps)
 	if solid: _solid(Rect2i(tl.x, tl.y, tw, th), true)
@@ -1158,7 +1163,7 @@ func _erase_at(t: Vector2i) -> void:
 			if DB.BUILDINGS[b.type].get("drag", false) and int(b.tx) == t.x and int(b.ty) == t.y: demolish(b); return
 
 func _dock(nm: String, si := 0) -> void:
-	var dt: Vector2i = world.dock_tile(nm, si); var own: bool = DB.batlas.has("blimp_dock_%s_%d" % [nm, si]); var s := _npc_building("blimp_dock_%s_%d" % [nm, si] if own else "blimp_dock", dt)      # 1.9.0: each landing its own
+	var dt: Vector2i = world.dock_tile(nm, si); var own: bool = not Landing.yard(nm, si).is_empty(); var s: Sprite2D = Landing.dock(self, nm, si, dt) if own else _npc_building("blimp_dock", dt)      # 1.9.0: each landing its own
 	var ship := Airship.moor(s, nm if own else "home", si if own else 3)      # 1.17.0: and its blimp, a picture of its own
 	if glow != null: glow.add(ship, String(ship.get_meta("cell")), true)
 	things.append({"pos": world.dock_pos(nm, si), "r": 30.0, "text": "Board the blimp", "cb": world.hud.open_blimp})
