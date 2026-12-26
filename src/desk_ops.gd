@@ -11,9 +11,10 @@ static func staff(win) -> void:
 	for i in rows:
 		var at := Vector2(0, i * 43.0)
 		if i < G.state.crew.size(): _hand(win, c, G.state.crew[i], at, is_same(G.state.crew[i], pick)); continue
-		var open: bool = i < room; Desk.paint(c, at, Vector2(230, 40), func(ci): ci.draw_rect(Rect2(0, 0, 230, 40), Color(0, 0, 0, 0.2 if open else 0.32)); ci.draw_rect(Rect2(0, 0, 230, 40), Color(1, 0.9, 0.7, 0.16 if open else 0.05), false, 1.0); ci.draw_circle(Vector2(20, 14), 6.0, Color(1, 0.9, 0.7, 0.10 if open else 0.0)); ci.draw_rect(Rect2(10, 22, 20, 12), Color(1, 0.9, 0.7, 0.10 if open else 0.0)))
-		if open: Desk.words(c, "A free place", at + Vector2(42, 5), 180, "Light", 14); Desk.words(c, "Hire someone to fill it" if n > 0 else ("Your first hire works at the counter" if i == 0 else "Hire someone to fill it"), at + Vector2(42, 20), 186, "Dim", 13)
-		else: Desk.icon(c, "lock", at + Vector2(12, 12)); Desk.words(c, "No room yet", at + Vector2(42, 5), 180, "Dim", 14); Desk.words(c, "Staff Lockers or a Staff Room make room", at + Vector2(42, 20), 186, "Dim", 13)
+		var open: bool = i < room; var r := Desk.paint(c, at, Vector2(230, 40), func(ci): ci.draw_rect(Rect2(0, 0, 230, 40), Color(0, 0, 0, 0.2 if open else 0.32)); ci.draw_rect(Rect2(0, 0, 230, 40), Color(1, 0.9, 0.7, 0.16 if open else 0.05), false, 1.0); ci.draw_circle(Vector2(20, 14), 6.0, Color(1, 0.9, 0.7, 0.10 if open else 0.0)); ci.draw_rect(Rect2(10, 22, 20, 12), Color(1, 0.9, 0.7, 0.10 if open else 0.0)))
+		if open: Desk.words(c, "A free place", at + Vector2(42, 5), 180, "Light", 14); Desk.words(c, "Hire someone to fill it" if n > 0 or i > 0 else "Your first hire works at the counter", at + Vector2(42, 20), 186, "Dim", 13); continue
+		var ty: String = ["cottage", "townhouse", ""][mini(i - room, 2)]                # what would make room for more, one a line
+		_pic(r, Plans.icon_of(ty) if ty != "" else DB.icon("house"), true); Desk.words(r, String(DB.BUILDINGS[ty].name) if ty != "" else "A bigger shop", Vector2(48, 5), 176, "Dim", 14); Desk.words(r, String(DB.BUILDINGS[ty].desc).trim_suffix(".") if ty != "" else "Room for one more with each size", Vector2(48, 20), 178, "Dim", 13)
 	win.keep_scroll(Desk.scroll(st, c, Vector2(12, 28), Vector2(238, 216)), maxf(0.0, G.state.crew.find(pick) * 43.0 - 90.0))
 	Desk.key(st, "Hire someone", func():
 		if G.hire():
@@ -21,7 +22,7 @@ static func staff(win) -> void:
 			G.toast.emit("%s joins the shop%s." % [String(win.pick.name), "" if String(win.pick.post) == "" else ", and starts at the %s" % G.post_name(String(win.pick.post))], "house"); win.rebuild()
 		else: Sfx.play("error"), Vector2(12, 251), Vector2(98, 23), "GoldButton", "No room for more staff. Build Staff Lockers or a Staff Room." if n >= room else ("" if G.funds() >= Coin.q(cost) else "You need %s gold." % Coin.s(cost)), "They start at the job that suits them best.")
 	Desk.put(st, UIKit.icon_label("gold", Coin.s(cost), "Light" if G.funds() >= cost else "LightBad"), Vector2(118, 254))
-	Desk.words(st, "Staff Lockers or a Staff Room make room for more." if n >= room else ("Each of them eats one meal a day." if n > 0 else "Until then you serve every customer yourself."), Vector2(13, 279), 234, "Dim", 13)
+	Desk.words(st, "Staff Lockers or a Staff Room make room for more." if n >= room and room >= 5 else ("Each of them eats one meal a day." if n > 0 else "Until then you serve every customer yourself."), Vector2(13, 279), 234, "Dim", 13)
 	_person(win, st, pick)
 static func _hand(win, into: Control, h: Dictionary, at: Vector2, on: bool) -> void:
 	## Someone on your staff: their face, what they are good at and where they work.
@@ -95,7 +96,7 @@ static func properties(win) -> void:
 	if mine and use != "": _works(win, st, a, sel, now, use); return
 	Desk.text(a, "On Mill Row. A workshop that makes one kind of item every day." if not mine else "You own this. Choose what it makes.", Vector2(12, 30), 182, "", 14, 3)
 	if not mine:
-		var why := G.lot_why(sel); Desk.put(a, UIKit.cost_row({"gold": int(lot.price)}), Vector2(12, 78)); Desk.text(a, why, Vector2(12, 96), 182, "Red", 13, 2)
+		var why := G.lot_why(sel); Desk.put(a, UIKit.cost_row({"gold": int(lot.price)}), Vector2(12, 67)); Desk.text(a, why, Vector2(12, 86), 182, "Red", 13, 2)
 		Desk.key(a, "Buy this building", func(): if G.buy_lot(sel): Sfx.play("reward", 0.7), Vector2(12, 119), Vector2(182, 23), "GoldButton", why)
 	else:                                                               # what the shop is short of, to choose by
 		Desk.text(a, "You can change it later, and it keeps its level.", Vector2(12, 45), 182, "Soft", 13, 2); Desk.rule(a, Vector2(12, 73), 182); Desk.words(a, "In stock now", Vector2(12, 75), 120, "Strong", 13); Desk.words(a, "room for %d" % G.item_cap(), Vector2(110, 76), 84, "Soft", 12, HORIZONTAL_ALIGNMENT_RIGHT); var q := 0
@@ -167,7 +168,7 @@ static func contracts(win) -> void:
 	for d in DB.DISTRIBUTORS:
 		var id := String(d.id); var o: Dictionary = G.order(id); var why := G.dist_why(id); var open := why == ""; var s := Desk.sheet(st, "note", Vector2(12 + i * 198, 34), Vector2(190, 258), ["red", "blue", "gold"][i]); var n := int(o.n); var sent := int(o.sent); var can: int = G.can_ship(id); i += 1
 		Desk.words(s, String(d.name), Vector2(12, 10), 166, "Title", 17); Desk.text(s, "Buys %s at %d%% of shop price" % [G.dist_wants(id), int(float(d.pay) * 100.0)], Vector2(12, 31), 166, "Soft", 13, 2); Desk.rule(s, Vector2(12, 60), 166)
-		Desk.words(s, "This week: %d of %d" % [sent, n] if open else "First order: %d" % n, Vector2(12, 64), 120, "Strong", 14); Desk.words(s, "%d day%s left" % [left_days, "" if left_days == 1 else "s"], Vector2(110, 65), 68, "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT); var pool: Array = G._ship_pool(id) if open else []; var cols := 7; var most := cols * 3
+		Desk.words(s, "This week: %d of %d" % [sent, n] if open else "First order: %d" % n, Vector2(12, 64), 120, "Strong", 14); Desk.words(s, "%d day%s left" % [left_days, "" if left_days == 1 else "s"] if open else "", Vector2(110, 65), 68, "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT); var pool: Array = G._ship_pool(id) if open else []; var cols := 7; var most := cols * 3
 		for k in mini(most, n):                                          # the order as places for cards: sent, ready to go, still wanted
 			var at := Vector2(12 + (k % cols) * 24, 84 + (k / cols) * 31)
 			if k == most - 1 and n > most: Desk.words(s, "+%d" % (n - most + 1), at + Vector2(-1, 6), 24, "Soft", 13, HORIZONTAL_ALIGNMENT_CENTER); continue
@@ -180,8 +181,14 @@ static func contracts(win) -> void:
 				else: ci.draw_rect(Rect2(3, 3, 16, 23), UIKit.LINE, false, 1.0))
 		if not open: Desk.paint(s, Vector2(8, 82), Vector2(174, 96), func(ci): ci.draw_rect(Rect2(0, 0, 174, 96), Color(0.95, 0.9, 0.8, 0.62))); Desk.icon(s, "lock", Vector2(87, 98)); Desk.text(s, why, Vector2(12, 118), 166, "Red", 14, 2, HORIZONTAL_ALIGNMENT_CENTER)
 		Desk.rule(s, Vector2(12, 181), 166); Desk.words(s, "Standing", Vector2(12, 185), 56, "Soft", 13); var pp := UIKit.pips(int(G.ops().standing.get(id, 0)), 5, "Standing goes up with each order you fill, and so does the size of the next order."); Desk.put(s, pp, Vector2(70, 188))
-		Desk.words(s, "%s gold so far" % Coin.s(int(o.paid)) if open else "", Vector2(90, 185), 88, "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT)
-		if not open: Desk.text(s, "Fill the order each week and the next one is bigger.", Vector2(12, 206), 166, "", 14, 3); continue
+		Desk.words(s, "%s gold so far" % Coin.s(int(o.paid)) if open else ("packs a week" if String(d.wants) == "pack" else "cards a week"), Vector2(90, 185), 88, "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT)
+		if not open:                                                    # how its orders grow, standing by standing
+			var here := int(G.ops().standing.get(id, 0)); var top := float(G.order_size(id, 5))
+			Desk.paint(s, Vector2(12, 203), Vector2(166, 46), func(ci):
+				for q in 6:
+					var v := G.order_size(id, q); var h := roundf(4.0 + 26.0 * v / top); ci.draw_rect(Rect2(q * 28, 46 - h, 25, h), UIKit.BRASS if q == here else UIKit.PAPER_LO); ci.draw_rect(Rect2(q * 28, 46 - h, 25, 1), UIKit.PAPER_HI if q == here else UIKit.LINE)
+					Desk.draw_words(ci, str(v), Vector2(q * 28, 46 - h - 15), 25, 13, UIKit.INK if q == here else UIKit.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER, q == here), "How many it orders in a week, by your standing with it.")
+			continue
 		if sent >= n: Desk.text(s, "Filled. There will be a bigger order next week.", Vector2(12, 206), 166, "Green", 14, 3); continue
 		Desk.text(s, "You can send %d now" % can if can > 0 else "You have no spare %s" % G.dist_wants(id), Vector2(12, 202), 166, "Green" if can > 0 else "Warn", 13, 2)
 		Desk.key(s, "Ship %d" % can, func():

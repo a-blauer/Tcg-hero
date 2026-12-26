@@ -6,7 +6,7 @@
 from art92_people import PEOPLE, crowd
 from art92_people_kit import *
 
-NAMES = ['merchant', 'trader'] + ['villager_%s' % c for c in 'abcdefghijkl']
+NAMES = ['merchant', 'trader'] + ['villager_%s' % c for c in 'abcdefghijkl'] + ['villager_m%02d' % k for k in range(1, 49)]      # 1.18.0: and the forty-eight more (crowd), for the customers' faces in windows
 
 
 class Port:

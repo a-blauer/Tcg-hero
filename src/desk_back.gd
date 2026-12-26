@@ -106,7 +106,7 @@ static func _cut(win, c: Control) -> void:
 	for e in es: Desk.thumb(row, e.c, "", Callable())
 	for k in range(es.size(), 8): Desk.hole(row, "Printed sheets from the Card Press wait here.")
 	var sc := ScrollContainer.new(); sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.add_child(row); Desk.put(c, sc, Vector2(14, 25), Vector2(364, 60))
-	Desk.words(c, "Printing and cutting count for half of a card's quality each:", Vector2(4, 98), 380, "Strong", 14); quality(c, Vector2(2, 116), 388, G.tier(win.b))
+	Desk.box(c, UIKit.paper_box(UIKit.PAPER_HI, UIKit.LINE, 0, 0, Color(0, 0, 0, 0)), Vector2(2, 97), Vector2(387, 17)); Desk.words(c, "Printing and cutting count for half of a card's quality each", Vector2(8, 97), 375, "Strong", 13, HORIZONTAL_ALIGNMENT_CENTER); quality(c, Vector2(2, 116), 388, G.tier(win.b))
 
 static func _recipe(win, c: Control) -> void:
 	## A card for each thing it can make: what goes in, what comes out, how many you could make now, and how much of it is in stock.
@@ -182,7 +182,7 @@ static func _restore(win, c: Control) -> void:
 	var s := Desk.sheet(c, "note", Vector2(0, 94), Vector2(RW - 4, 72)); var why := DeskFront.fix_why(win)
 	if sel.is_empty() and own.is_empty(): Desk.words(s, "Nothing to restore", Vector2(14, 7), 360, "Title", 17); Desk.words(s, "Customers leave worn cards with you at the counter, and pay when they are done.", Vector2(14, 28), 364, "", 14); Desk.words(s, "Room for %d. The fee is %d%% of what the card is worth restored." % [G.repair_cap(), int(G.REPAIR_SHARE * 100.0)], Vector2(14, 46), 364, "Soft", 13); return
 	if not own.is_empty(): Desk.words(s, String(DB.species[own.sp].name), Vector2(14, 7), 230, "Title", 17); Desk.words(s, "One of your own. Worth %s gold now, %s restored." % [Coin.s(G.card_value(own)), Coin.s(G.full_value(own))], Vector2(14, 29), 364, "", 14); Desk.key(s, "Restore", func(): Jobs.open(win.hud, win.b, Jobs.restore(win.b, own)), Vector2(-12, 44), Vector2(92, 21), "GoldButton", why); return
-	var st := String(sel.stage); var late: bool = st != "sent" and int(sel.due) < int(G.state.day); Desk.person(s, int(sel.look), float(sel.hue), Vector2(12, 8)); Desk.words(s, "%s for %s" % [String(DB.species[sel.card.sp].name), String(sel.name)], Vector2(52, 6), 210, "Title", 17); Desk.words(s, DeskFront.due_words(sel) if st != "sent" else "Mailed", Vector2(264, 9), 112, "Red" if late else "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT)
+	var st := String(sel.stage); var late: bool = st != "sent" and int(sel.due) < int(G.state.day); Desk.person(s, int(sel.look), float(sel.hue), Vector2(12, 8), false, String(sel.get("kind", ""))); Desk.words(s, "%s for %s" % [String(DB.species[sel.card.sp].name), String(sel.name)], Vector2(52, 6), 210, "Title", 17); Desk.words(s, DeskFront.due_words(sel) if st != "sent" else "Mailed", Vector2(264, 9), 112, "Red" if late else "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT)
 	var q := []
 	for g2 in 3: var t := sel.duplicate(); t["grade"] = g2; q.append(Coin.s(G.repair_fee(t)))
 	Desk.words(s, ("Pays %s gold." % q[1] if q[0] == q[2] else "Pays %s gold for good work, %s for mint, %s for rough." % [q[1], q[2], q[0]]) if st == "in" else "They pay %s gold%s." % [Coin.s(G.repair_fee(sel)), " when they come in" if st == "sent" else ""], Vector2(52, 27), 324, "", 14)

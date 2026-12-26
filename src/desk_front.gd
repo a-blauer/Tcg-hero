@@ -171,7 +171,7 @@ static func grading(win) -> void:
 	var st := Desk.page(win, "grading"); var have := G.count("moonsilver"); var cards: Array = G.state.cards.filter(func(c): return int(c.get("slab", 0)) == 0 and not c.has("spell"))
 	cards.sort_custom(func(x, y): return G.card_value(x) > G.card_value(y)); var c := pick_of(cards, int(win.tray_sel)); var now := G.card_value(c) if not c.is_empty() else 0; var odds := G.slab_odds(c); var mean := 0.0
 	if c.is_empty(): Desk.hole(st).position = Vector2(54, 62)
-	else: Desk.card(st, c, Vector2(24, 13)); Desk.pic(st, Desk.tex("loupe"), Vector2(80, 100))
+	else: Desk.card(st, c, Vector2(9, 13)); Desk.pic(st, Desk.tex("lens"), Vector2(106, 112))
 	for k in 5:
 		var g := 6 + k; var x := 162.0 + k * 87.0; var o := float(odds.get(g, 0.0)); var w := G.slab_worth(c, g) if not c.is_empty() else 0; mean += o * w; var times := float(DB.SLAB[g])
 		Desk.paint(st, Vector2(x + 22, 15), Vector2(40, 23), func(ci): ci.draw_rect(Rect2(0, 0, 40, 23), UIKit.NIGHT); ci.draw_rect(Rect2(1, 1, 38, 21), Color("d0deff") if o > 0.0 else Color("b9b4b0")); ci.draw_rect(Rect2(1, 1, 38, 1), Color.WHITE); ci.draw_rect(Rect2(3, 18, 34, 2), DB.RARITY_COL[k]); Desk.draw_words(ci, str(g), Vector2(0, -1), 40, 18, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER, true))
@@ -222,7 +222,13 @@ static func repairs(win) -> void:
 	var c := Desk.sheet(st, "note", Vector2(134, 116), Vector2(468, 154))
 	if sel.is_empty(): _repairs_how(win, st, c)
 	else: _repair(win, st, c, sel)
-	var n := Desk.sheet(st, "note_kraft", Vector2(6, 184), Vector2(122, 86)); Desk.words(n, "Room for %d" % maxi(0, G.repair_cap() - os.size()), Vector2(12, 12), 98, "Strong", 16); Desk.words(n, "%d of %d taken" % [os.size(), G.repair_cap()], Vector2(12, 31), 98, "Soft", 12); Desk.words(n, "Up to %d a day" % G.drop_quota(), Vector2(12, 46), 98, "Soft", 12); Desk.words(n, "%d paid so far" % int(G.state.stats.get("repairs", 0)), Vector2(12, 61), 98, "Soft", 12)
+	var n := Desk.sheet(st, "note_kraft", Vector2(6, 184), Vector2(122, 86)); var cap := G.repair_cap(); Desk.words(n, "Repairs", Vector2(12, 11), 56, "Strong", 16); Desk.words(n, "%d of %d" % [os.size(), cap], Vector2(66, 13), 44, "", 14, HORIZONTAL_ALIGNMENT_RIGHT)
+	Desk.paint(n, Vector2(12, 32), Vector2(98, 9), func(ci):                  # a place for each card you may have here at once
+		var w := mini(11, 98 / maxi(1, cap))
+		for k in cap:
+			var r := Rect2(k * w, 0, w - 2, 9); ci.draw_rect(r, UIKit.INK if k < os.size() else Color(0, 0, 0, 0.13))
+			if k < os.size(): ci.draw_rect(r.grow(-1), Color("f3e8cc")), "Room for %d more. A better desk or Restoration Table makes room for more." % maxi(0, cap - os.size()))
+	Desk.words(n, "Up to %d a day" % G.drop_quota(), Vector2(12, 46), 98, "Soft", 13); Desk.words(n, "%d paid so far" % int(G.state.stats.get("repairs", 0)), Vector2(12, 61), 98, "Soft", 13)
 static func _repairs_how(win, st: Control, c: Control) -> void:
 	Desk.hole(st).position = Vector2(47, 62); Desk.pic(st, Desk.tex("loupe"), Vector2(66, 86)); Desk.words(c, "How repairs work", Vector2(14, 7), 300, "Title", 18); Desk.rule(c, Vector2(14, 29), 440); var y := 36.0; var table: bool = not win._table().is_empty(); var i := 1
 	for r in [["blank_card", "Customers leave worn cards with you at the counter."], ["gel", "Restore each one at a Restoration Table, with 1 gel and 1 paper."], ["paper", "Mail it back within %d days." % G.REPAIR_DAYS], ["gold", "They come in and pay %d%% of what the card is worth restored." % int(G.REPAIR_SHARE * 100.0)]]:
@@ -230,7 +236,7 @@ static func _repairs_how(win, st: Control, c: Control) -> void:
 	Desk.words(c, "Nobody has left one yet." if table else "First, build a Restoration Table.", Vector2(14, 125), 440, "Soft" if table else "Red", 14)
 static func _repair(win, st: Control, c: Control, o: Dictionary) -> void:
 	Desk.card(st, o.card, Vector2(18, 13)); var who: Dictionary = G.regular_by(int(o.who)); var stage := String(o.stage); var late: bool = stage != "sent" and int(o.due) < int(G.state.day)
-	var well := UIKit.sunk_box(Color("1f150e"), UIKit.NIGHT, 0, 0); Desk.box(c, well, Vector2(12, 12), Vector2(68, 68)); Desk.person(c, int(o.look), float(o.hue), Vector2(14, 14), true)
+	var well := UIKit.sunk_box(Color("1f150e"), UIKit.NIGHT, 0, 0); Desk.box(c, well, Vector2(12, 12), Vector2(68, 68)); Desk.person(c, int(o.look), float(o.hue), Vector2(14, 14), true, String(o.get("kind", "")))
 	Desk.words(c, String(o.name), Vector2(90, 9), 190, "Title", 18); Desk.words(c, String(DB.PATRONS[String(o.kind)].name) if DB.PATRONS.has(String(o.kind)) else "Customer", Vector2(90, 30), 100, "Soft", 13)
 	if not who.is_empty(): Desk.hearts(c, G.hearts(who), Vector2(88, 45))
 	Desk.words(c, String(DB.species[o.card.sp].name), Vector2(90, 64), 190, "Strong", 14); Desk.words(c, due_words(o) if stage != "sent" else ("They pay when they come in" if int(G.state.day) >= int(o.get("back", 0)) else "Mailed today. They pay tomorrow"), Vector2(230, 12), 224, "Red" if late else "Soft", 14, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -269,14 +275,14 @@ static func window(win) -> void:
 		if k >= (3 if cap <= 3 else 12): break
 		var c: Dictionary = inside[k] if k < inside.size() else {}
 		if cap <= 3:
-			var x := 38.0 + k * 123.0; Desk.pic(st, Desk.tex("stand"), Vector2(x + 30, 130)); var clip := Control.new(); clip.clip_contents = true; Desk.put(st, clip, Vector2(x, 24), Vector2(100, 108)); clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			if c.is_empty(): Desk.paint(clip, Vector2.ZERO, Vector2(100, 108), func(ci): ci.draw_rect(Rect2(0, 0, 100, 108), Color(0, 0, 0, 0.35)); ci.draw_rect(Rect2(0.5, 0.5, 99, 107), Color(UIKit.BRASS, 0.7), false, 1.0); Desk.draw_words(ci, "Empty", Vector2(0, 44), 100, 15, Color(UIKit.CREAM, 0.55), HORIZONTAL_ALIGNMENT_CENTER))
-			else: Desk.card(clip, c, Vector2(1, 1)); Desk.hot(clip, Vector2.ZERO, Vector2(100, 108), func(ci): ci.draw_rect(Rect2(0.5, 0.5, 99, 107), UIKit.CREAM if ci.is_hovered() else UIKit.BRASS_HI, false, 1.0); ci.draw_rect(Rect2(1.5, 1.5, 97, 105), UIKit.BRASS_LO, false, 1.0), func(): flip.call(c), "%s: +%d appeal.\nClick to take it out of the window." % [G.inst_name(c), int(Decor.WINDOW_CARD * (1 + int(c.v)))])
-			if not c.is_empty(): Desk.words(st, "+%d" % int(Decor.WINDOW_CARD * (1 + int(c.v))), Vector2(x, 135), 100, "LightGood", 14, HORIZONTAL_ALIGNMENT_CENTER)
+			var x := 46.0 + k * 123.0; var r := Rect2(x + 4, 11, 90, 151); Desk.pic(st, Desk.tex("stand"), Vector2(x + 13, 160))
+			if c.is_empty(): Desk.paint(st, r.position, r.size, func(ci): ci.draw_rect(Rect2(Vector2.ZERO, r.size), Color(0, 0, 0, 0.35)); ci.draw_rect(Rect2(Vector2(0.5, 0.5), r.size - Vector2.ONE), Color(UIKit.BRASS, 0.7), false, 1.0); Desk.draw_words(ci, "Empty", Vector2(0, 66), 90, 15, Color(UIKit.CREAM, 0.55), HORIZONTAL_ALIGNMENT_CENTER)); continue
+			var up := int(Decor.WINDOW_CARD * (1 + int(c.v))); Desk.card(st, c, Vector2(x, 10)); Desk.pic(st, Desk.tex("plate"), Vector2(x + 37, 163)); Desk.words(st, "+%d" % up, Vector2(x + 37, 161), 24, "Strong", 13, HORIZONTAL_ALIGNMENT_CENTER)
+			Desk.hot(st, r.position, r.size, func(ci): if ci.is_hovered(): ci.draw_rect(Rect2(Vector2(0.5, 0.5), r.size - Vector2.ONE), UIKit.CREAM, false, 1.0), func(): flip.call(c), "%s: +%d appeal.\nClick to take it out of the window." % [G.inst_name(c), up])
 		else:
-			var at := Vector2(52 + (k % 6) * 56, 24 + (k / 6) * 64); Desk.pic(st, Desk.tex("frame_gold" if not c.is_empty() else "frame_empty"), at)
+			var at := Vector2(52 + (k % 6) * 56, 18 + (k / 6) * 68); Desk.pic(st, Desk.tex("frame_gold" if not c.is_empty() else "frame_empty"), at)
 			if not c.is_empty(): var box := Control.new(); Desk.put(st, box, at + Vector2(6, 6), Vector2(40, 52)); Desk.thumb(box, c, "", func(): flip.call(c), "+%d appeal. Click to take it out of the window." % int(Decor.WINDOW_CARD * (1 + int(c.v))))
-	for k in mini(3, inside.size()): Desk.back(st, k * 7 + int(G.state.day) * 3, fmod(0.21 + k * 0.43, 1.0), Vector2([452, 512, 560][k], 141 - (k % 2) * 2))
+	for k in mini(3, inside.size()): Desk.back(st, k * 7 + int(G.state.day) * 3, fmod(0.21 + k * 0.43, 1.0), Vector2([452, 512, 560][k], 142 - (k % 2) * 2))
 	var n := Desk.sheet(st, "note", Vector2(444, 8), Vector2(154, 124)); Desk.words(n, "+%d appeal" % int(G.window_pull()), Vector2(12, 7), 130, "Title", 19); Desk.words(n, "A nicer window brings people in", Vector2(12, 29), 130, "Caption", 12); Desk.rule(n, Vector2(12, 45), 130); var y := 48.0
 	for v in 5: var l := Desk.words(n, String(DB.RARITY[v]), Vector2(12, y), 80, "", 13); l.add_theme_color_override("font_color", (DB.RARITY_COL[v] as Color).darkened(0.45)); Desk.words(n, "+%d" % int(Decor.WINDOW_CARD * (1 + v)), Vector2(92, y), 50, "Strong", 13, HORIZONTAL_ALIGNMENT_RIGHT); y += 14.0
 	var free: Array = G.state.cards.filter(func(c): return G.card_free(c) and not c.get("worn", false)); free.sort_custom(func(x, y2): return int(x.v) * 1000000 + G.card_value(x) > int(y2.v) * 1000000 + G.card_value(y2)); Desk.words(st, "Your spare cards: %d" % free.size(), Vector2(13, 188), 200, "Light", 13); Desk.words(st, "%d of %d in the window. They are not for sale while shown." % [inside.size(), cap], Vector2(220, 188), 376, "CaptionLight", 12, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -342,7 +348,9 @@ static func tradein(win) -> void:
 	for k in 4:
 		var x := 6.0 + k * 150.0
 		if k >= os.size():
-			var words := "Nobody here" if k < room else "Closed"; Desk.words(st, words, Vector2(x + 10, 150), 126, "Dim", 15, HORIZONTAL_ALIGNMENT_CENTER); Desk.text(st, "New sellers come every morning." if k < room else "A better model makes room for one more seller.", Vector2(x + 14, 170), 118, "CaptionLight", 12, 0, HORIZONTAL_ALIGNMENT_CENTER); continue
+			if k < room: Desk.words(st, "Nobody here", Vector2(x + 10, 150), 126, "Dim", 15, HORIZONTAL_ALIGNMENT_CENTER); Desk.text(st, "New sellers come every morning.", Vector2(x + 14, 170), 118, "CaptionLight", 12, 0, HORIZONTAL_ALIGNMENT_CENTER); continue
+			Desk.pic(st, Desk.tex("shutter"), Vector2(x + 1, 0)); Desk.words(st, "Closed", Vector2(x + 41, 25), 62, "Strong", 14, HORIZONTAL_ALIGNMENT_CENTER); var t := UIKit.smooth(DB.fixture_tex("trade_counter", 0, k), 2)      # the model that opens it
+			Desk.pic(st, t, Vector2(x + 73 - floorf(t.get_width() / 2.0), 196 - t.get_height()), Color(0.52, 0.46, 0.5)); Desk.text(st, "The %s model\nopens this window" % String(DB.MODEL_WORDS[k]), Vector2(x + 10, 206), 126, "Dim", 14, 0, HORIZONTAL_ALIGNMENT_CENTER); continue
 		var o: Dictionary = os[k]; var c: Dictionary = o.card; var h := absi(hash([int(o.uid), "seller"])); var worth := G.card_value(c); Desk.person(st, h % DB.TOWNSFOLK.size(), float(h % 97) / 97.0, Vector2(x + 41, 1), true); Desk.card(st, c, Vector2(x + 24, 57))
 		var far: bool = not G.town(String(o.isle)).found; var new_: bool = not G.discovered(String(c.sp), int(c.v)); var tag := "New to you" if new_ else ("Not reached yet" if far else String(DB.biome_info(String(o.isle)).name)); Desk.words(st, tag, Vector2(x + 8, 212), 130, "LightWarn" if new_ or far else "Dim", 13, HORIZONTAL_ALIGNMENT_CENTER).tooltip_text = "From %s." % String(DB.biome_info(String(o.isle)).name)
 		Desk.words(st, "Worth %s gold" % Coin.s(worth), Vector2(x + 8, 226), 130, "Light", 14, HORIZONTAL_ALIGNMENT_CENTER)
@@ -398,7 +406,7 @@ static func vending(win) -> void:
 		var at := Vector2(17 + (k % 4) * 58, 44 + (k / 4) * 62)
 		if k >= packs.size(): continue
 		var lit: bool = k < tonight; var p := Desk.pic(st, Desk.tex(pack_art(int(packs[k]))), at + Vector2(9, 2), Color.WHITE if lit else Color(0.5, 0.5, 0.62)); p.tooltip_text = "Sells tonight for %s gold." % Coin.s(G.good_price("booster", int(packs[k]))) if lit else "Not tonight: the machine sells %d a night, the best ones first." % most; p.mouse_filter = Control.MOUSE_FILTER_STOP
-		Desk.paint(st, at + Vector2(9, 55), Vector2(40, 11), func(ci): ci.draw_rect(Rect2(0, 0, 40, 11), UIKit.NIGHT); ci.draw_rect(Rect2(1, 1, 38, 9), UIKit.PAPER_HI if lit else Color("b9a991")); Desk.draw_words(ci, Coin.s(G.good_price("booster", int(packs[k]))), Vector2(1, -1), 38, 11, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER))
+		Desk.paint(st, at + Vector2(9, 52), Vector2(40, 10), func(ci): ci.draw_rect(Rect2(0, 0, 40, 10), UIKit.NIGHT); ci.draw_rect(Rect2(1, 1, 38, 8), UIKit.PAPER_HI if lit else Color("b9a991")); Desk.draw_words(ci, Coin.s(G.good_price("booster", int(packs[k]))), Vector2(1, -1), 38, 11, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER))
 	Desk.paint(st, Vector2(262, 26), Vector2(38, 30), func(ci): ci.draw_rect(Rect2(0, 0, 38, 30), UIKit.NIGHT); ci.draw_rect(Rect2(1, 1, 36, 28), Color("0f2f1c")); Desk.draw_words(ci, "off" if off else str(packs.size()), Vector2(0, 4), 38, 18, Color("ff8a7a") if off else Color("8fe07a"), HORIZONTAL_ALIGNMENT_CENTER, true), "Packs in stock.")
 	var n := Desk.sheet(st, "note", Vector2(330, 12), Vector2(258, 98), "gold"); Desk.words(n, "Tonight", Vector2(14, 9), 120, "Title", 18); Desk.words(n, "%s gold" % Coin.s(take), Vector2(130, 9), 114, "Title", 18, HORIZONTAL_ALIGNMENT_RIGHT); Desk.rule(n, Vector2(14, 32), 230)
 	Desk.text(n, "It sells up to %d packs every night, the best ones first. Nobody has to be here." % most, Vector2(14, 36), 230, "", 14, 2); Desk.words(n, "%d of %d ready" % [tonight, most], Vector2(14, 74), 90, "Soft" if tonight >= most else "Warn", 13)
@@ -407,9 +415,9 @@ static func vending(win) -> void:
 	var a := Desk.sheet(st, "note_mint", Vector2(466, 122), Vector2(122, 66), "red"); Desk.words(a, "In all", Vector2(12, 8), 100, "Strong", 14); Desk.words(a, "%d packs" % int(G.state.stats.get("vended", 0)), Vector2(12, 26), 98, "", 13); Desk.words(a, "from the machine", Vector2(12, 42), 98, "Soft", 12)
 	var more := G.packs_possible(true); var seal := {}
 	for x in G.state.buildings: if String(x.type) == "pack_sealer": seal = x
-	var f := Desk.sheet(st, "note_kraft", Vector2(330, 200), Vector2(258, 68)); Desk.words(f, "To fill it", Vector2(14, 11), 120, "Strong", 14); var ph := G.pack_have(true); Desk.words(f, "Your spare cards make %d more pack%s." % [more, "" if more == 1 else "s"] if more > 0 else "You can spare %d of %d Commons, %d of %d Rares." % [mini(int(ph[0]), G.PACK_COMMONS), G.PACK_COMMONS, mini(int(ph[1]), G.PACK_RARES), G.PACK_RARES], Vector2(14, 28), 230, "" if more > 0 else "Soft", 13)
-	if seal.is_empty(): Desk.words(f, "Packs are made at a Pack Sealer.", Vector2(14, 43), 230, "Red", 13)
-	else: Desk.key(f, "Open the Pack Sealer", func(): var hh = win.hud; hh.close_window(false); hh.open_building(seal), Vector2(14, 43), Vector2(128, 18), "Small")
+	var f := Desk.sheet(st, "note_kraft", Vector2(330, 200), Vector2(258, 68)); Desk.words(f, "To fill it", Vector2(14, 8), 120, "Strong", 14); var ph := G.pack_have(true); Desk.words(f, "Your spare cards make %d more pack%s." % [more, "" if more == 1 else "s"] if more > 0 else "You can spare %d of %d Commons, %d of %d Rares." % [mini(int(ph[0]), G.PACK_COMMONS), G.PACK_COMMONS, mini(int(ph[1]), G.PACK_RARES), G.PACK_RARES], Vector2(14, 25), 230, "" if more > 0 else "Soft", 13)
+	if seal.is_empty(): Desk.words(f, "Packs are made at a Pack Sealer.", Vector2(14, 41), 230, "Red", 13)
+	else: Desk.key(f, "Open the Pack Sealer", func(): var hh = win.hud; hh.close_window(false); hh.open_building(seal), Vector2(14, 41), Vector2(128, 18), "Small")
 
 # ================================================================== the Goods Rack
 static func rack(win) -> void:
@@ -419,7 +427,7 @@ static func rack(win) -> void:
 		var id := String(k); var n := G.goods_count(id); var held := G.goods_held(id); var x := 9.0 + (i % 2) * 300.0; var y := 9.0 + (i / 2) * 132.0; i += 1; var ps: Array = G.boosters().duplicate(); ps.sort(); ps.reverse(); var dim := Color(0.42, 0.38, 0.48) if held else Color.WHITE
 		Desk.words(st, String(DB.GOODS_NAME[id]), Vector2(x + 10, y + 5), 150, "LightStrong", 16); var like: Dictionary = DB.GOODS[id].like; var fans: Array = like.keys(); fans.sort_custom(func(a, b): return int(like[a]) > int(like[b])); var who := G.and_list(fans.slice(0, 2).map(func(f): return String(DB.PATRONS[f].name).to_lower() + "s"))
 		Desk.words(st, "For %s" % who, Vector2(x + 150, y + 7), 132, "CaptionLight", 12, HORIZONTAL_ALIGNMENT_RIGHT)
-		if n == 0: Desk.pic(st, Desk.tex("pack_red" if id == "booster" else "g_" + id), Vector2(x + 126, y + (35 if id == "booster" else 41)), Color(0.22, 0.17, 0.2, 0.9)); Desk.words(st, "Make them at a %s" % String(made_at[id]), Vector2(x + 10, y + 27), 270, "Dim", 13, HORIZONTAL_ALIGNMENT_CENTER) if not G.has_building(String({"sleeves": "sleeve_cutter", "binder": "binder_bench", "playmat": "mat_loom", "booster": "pack_sealer"}[id])) else Desk.words(st, "None left. Make more at your %s" % String(made_at[id]), Vector2(x + 10, y + 27), 270, "LightWarn", 13, HORIZONTAL_ALIGNMENT_CENTER)
+		if n == 0: Desk.pic(st, Desk.tex("pack_red" if id == "booster" else "g_" + id), Vector2(x + 126, y + (35 if id == "booster" else 41)), Color(0.22, 0.17, 0.2, 0.9)); Desk.words(st, "Make them at a %s" % String(made_at[id]), Vector2(x + 10, y + 24), 270, "Dim", 13, HORIZONTAL_ALIGNMENT_CENTER) if not G.has_building(String({"sleeves": "sleeve_cutter", "binder": "binder_bench", "playmat": "mat_loom", "booster": "pack_sealer"}[id])) else Desk.words(st, "None left. Make more at your %s" % String(made_at[id]), Vector2(x + 10, y + 24), 270, "LightWarn", 13, HORIZONTAL_ALIGNMENT_CENTER)
 		var m := mini(n, 6); var w := 40.0 if id == "booster" else float(Desk.tex("g_" + id).get_width()); var gap := minf(w + 6.0, (268.0 - w) / maxf(1.0, m - 1.0)); var x0 := x + roundf((291.0 - (gap * (m - 1) + w)) / 2.0)
 		for q in m: var art := Desk.tex(pack_art(int(ps[q])) if id == "booster" else "g_" + id); var p := Desk.pic(st, art, Vector2(x0 + q * gap, y + 89 - art.get_height()), dim); if id == "booster": p.tooltip_text = "%s gold" % Coin.s(G.good_price(id, int(ps[q]))); p.mouse_filter = Control.MOUSE_FILTER_STOP
 		var price := "%s gold each" % Coin.s(G.good_price(id)) if id != "booster" or ps.is_empty() else ("%s to %s gold" % [Coin.s(G.good_price(id, int(ps[-1]))), Coin.s(G.good_price(id, int(ps[0])))] if ps.size() > 1 else "%s gold" % Coin.s(G.good_price(id, int(ps[0]))))
@@ -450,7 +458,7 @@ static func sets(win) -> void:
 		else: Desk.text(n, "Creatures worth more make better packs. Printed in two days; launch day brings a crowd.", Vector2(12, 75), 186, "Soft", 13, 3)
 		var why := G.set_why(win.set_name, pick); Desk.key(n, "Send it to the printer", func():
 			if G.commission_set(win.set_name, win.set_pick): Sfx.play("reward"); win.set_pick = []; win.set_name = ""
-			else: Sfx.play("error"); win.rebuild(), Vector2(12, 134), Vector2(186, 23), "GoldButton", why if why != "Give the set a name." else "", why)
+			else: Sfx.play("error"); win.rebuild(), Vector2(12, 134), Vector2(186, 23), "GoldButton", ("Pick %d more creature%s first." % [DB.SET_SIZE - pick.size(), "" if DB.SET_SIZE - pick.size() == 1 else "s"]) if not full else (why if why != "Give the set a name." else ""), why)
 	# ---- what you have released, as wrappers along the back of the desk
 	Desk.words(st, "Sets you have released" if not done.is_empty() else "Your first set will hang here", Vector2(10, 122), 360, "Dim", 13); var x := 10.0
 	for k in mini(4, done.size()): var s: Dictionary = done[done.size() - 1 - k]; var sl := Desk.sheet(st, "note_photo", Vector2(x, 138), Vector2(88, 34)); Desk.words(sl, String(s.name), Vector2(6, 2), 76, "Strong", 13); Desk.words(sl, "Day %d" % int(s.day), Vector2(6, 17), 76, "Soft", 12); x += 93.0
@@ -509,9 +517,28 @@ static func tables(win) -> void:
 		for r in [["Buy-in", "%s gold" % Coin.s(G.host_fee(i))], ["Players", "about %d" % ex], ["Your best", ["Not played", "First", "Second", "Third"][best]]]: Desk.words(c, String(r[0]), Vector2(14, y), 70, "Soft", 13); Desk.words(c, String(r[1]), Vector2(84, y), 86, "Strong", 13, HORIZONTAL_ALIGNMENT_RIGHT); y += 14.0
 		Desk.words(c, shut if shut != "" else "You can hold this one", Vector2(14, 74), 156, "Red" if shut != "" else "Green", 12)
 
+# ================================================================== tournaments at your own tables
+static func host(win) -> void:
+	## Three posters, one for each tournament you can hold: how many would come, what they pay and win, what is left for the shop, and how your own deck compares.
+	var st := Desk.page(win, "host"); var hh := G.host(); var seats := G.host_seats(); var pw := Ring.deck_power(G.deck_cards().slice(0, 8)); var when := "tonight" if G.host_day() == int(G.state.day) else "tomorrow"
+	Desk.words(st, "Your Play Tables", Vector2(18, 9), 126, "LightTitle", 18); Desk.text(st, win._summary(hh) if not hh.is_empty() and String(hh.phase) in ["over", "off"] else "You can host one every %d days. The bracket is drawn at 5 pm, and you play for free." % DB.HOST_GAP, Vector2(152, 8), 280, "Dim", 13, 2)
+	var x := 446.0
+	for q in [[str(seats), "seats", "Four for every set of Play Tables, sixteen at most."], [str(int(G.appeal())), "appeal", "A finer shop draws more players."], [str(G.rep_rank()), "rank", "A better-known shop draws more players."]]:
+		Desk.words(st, String(q[0]), Vector2(x, 6), 48, "LightStrong", 17, HORIZONTAL_ALIGNMENT_CENTER); Desk.words(st, String(q[1]), Vector2(x, 21), 48, "Dim", 12, HORIZONTAL_ALIGNMENT_CENTER); Desk.paint(st, Vector2(x, 7), Vector2(48, 28), func(_ci): pass, String(q[2])); x += 50.0
+	for i in 3:
+		var c: Dictionary = DB.TOURNEYS[i]; var why := G.host_why(i); var best := G.tour_best(i); var n := G.host_expect(i); var fees := float(G.host_fee(i) * n); var s := Desk.sheet(st, "note" if G.host_tier_why(i) == "" else "note_kraft", Vector2(13 + i * 198, 53), Vector2(187, 212), ["red", "blue", "gold"][i]); s.name = "Host%d" % i
+		Desk.pic(s, Desk.tex("cup_" + ["bronze", "silver", "gold"][i]), Vector2(14, 10)); Desk.words(s, String(c.name), Vector2(37, 8), 84, "Title", 17); Desk.words(s, ["", "You won it", "You were 2nd", "You were 3rd"][best], Vector2(110, 12), 63, "Green", 12, HORIZONTAL_ALIGNMENT_RIGHT); Desk.rule(s, Vector2(14, 31), 159)
+		for k in 16: Desk.pic(s, DB.icon("pop"), Vector2(13 + (k % 8) * 20, 35 + (k / 8) * 16), Color.WHITE if k < n else (Color(0.3, 0.2, 0.15, 0.34) if k < seats else Color(0.3, 0.2, 0.15, 0.10)))      # the seats, and who would sit in them
+		Desk.words(s, "about %d player%s" % [n, "" if n == 1 else "s"], Vector2(14, 68), 159, "Green" if n >= 4 else "Red", 14).name = "Expected"; var y := 86.0; var left := fees
+		for p in 3: left -= G.host_cut(fees, p + 1)
+		for r in [["Buy-in", "%s gold each" % Coin.s(G.host_fee(i)), ""], ["Prizes", "%s, %s and %s gold" % [Coin.s(G.host_cut(fees, 1)), Coin.s(G.host_cut(fees, 2)), Coin.s(G.host_cut(fees, 3))], ""], ["For the shop", "about %s gold" % Coin.s(int(left)), "Strong"], ["Deck strength", "%d. Yours is %d" % [int(c.need), pw], "Green" if pw >= int(c.need) else "Warn"]]:
+			Desk.words(s, String(r[0]), Vector2(14, y), 70, "Soft", 13); Desk.words(s, String(r[1]), Vector2(78, y), 95, String(r[2]), 13, HORIZONTAL_ALIGNMENT_RIGHT); y += 15.0
+		var w := Desk.text(s, why if why != "" else ("Fewer than four players would come, so it would be canceled." if n < 4 else ""), Vector2(14, 149), 159, "Red", 13, 2); w.name = "Why"
+		Desk.key(s, "Announce for %s" % when, func(): win._announce(i), Vector2(14, 179), Vector2(159, 22), "GoldButton", why).name = "Announce"
+
 # ================================================================== small windows: a picture of the thing in its corner, and what there is to say about it
 static func small(win) -> void:
-	var b: Dictionary = win.b; var d: Dictionary = win.d; var row := UIKit.hbox(12); win.body.add_child(row); var pt := DB.fixture_tex(String(b.type), 0, int(b.get("lvl", 1))); var v := StationView.framed(b, Vector2(204, 126), 2.0 if String(d.kind) != "decor" or pt.get_height() * 2 < 118 else 1.0); v.tooltip_text = String(d.desc); row.add_child(v); var r := UIKit.vbox(4); r.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(r)
+	var b: Dictionary = win.b; var d: Dictionary = win.d; var row := UIKit.hbox(12); win.body.add_child(row); var pt := DB.fixture_tex(String(b.type), 0, int(b.get("lvl", 1))); var z := 2.0 if pt.get_height() <= 61 else 1.0; var v := StationView.framed(b, Vector2(204, maxf(126.0, pt.get_height() * z + 14.0)), z); v.tooltip_text = String(d.desc); row.add_child(v); var r := UIKit.vbox(4); r.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(r)
 	match String(d.kind):
 		"home": _home(win, r)
 		"store": _store(win, r)

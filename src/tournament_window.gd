@@ -54,21 +54,22 @@ func _bracket() -> void:
 func _play() -> void:
 	var hh = hud; var cfg := G.tour_match(); hh.close_window(false); hh.open(RingWindow.new(hh, cfg))
 
-func _name_of(tr: Dictionary, pl: int) -> String: return "" if pl < 0 else String(tr.names[pl])
+func _name_of(tr: Dictionary, pl: int) -> String: return "" if pl < 0 else plate(String(tr.names[pl]))
+static func plate(n: String) -> String: return String(DB.RING_MASTERS[n].short) if DB.RING_MASTERS.has(n) else n      # a name as it goes on the board: a master by the short one
 
 func _draw_board() -> void:
 	## Eight names down the left, then four, two, and the champion's plate; lines joining each pair to where its winner goes. Your own name
 	## is gold wherever it stands; a beaten player's name is dimmed.
 	var tr := G.tour(); slot_rects = {}
 	if tr.is_empty(): return
-	var f: Font = DB.fonts["Jersey10-Regular"]; var cw := 86.0; var ch := 17.0; var colx := [4.0, 100.0, 196.0, 292.0]
+	var f: Font = DB.fonts["Jersey10-Regular"]; var ch := 17.0; var colx := [4.0, 110.0, 204.0, 298.0]; var colw := [96.0, 84.0, 84.0, 84.0]
 	var ink := Color("1a1220"); var line := Color("8a7a5c"); var lost := {}
 	for rnd in 3:                                                    # who is out: everyone in a played round who did not go through
 		var sl := G.tour_slots(rnd); var win: Array = tr.res[rnd]
 		if win.size() == sl.size() / 2:
 			for pl in sl:
 				if int(pl) >= 0 and not win.has(int(pl)): lost[int(pl)] = true
-	for i in 4: board.draw_string(f, Vector2(colx[i], 11), ["Quarter-finals", "Semi-finals", "Final", "Champion"][i], HORIZONTAL_ALIGNMENT_CENTER, cw, 16, Color("cdbf9c"))
+	for i in 4: board.draw_string(f, Vector2(colx[i], 11), ["Quarter-finals", "Semi-finals", "Final", "Champion"][i], HORIZONTAL_ALIGNMENT_CENTER, colw[i], 16, Color("cdbf9c"))
 	var ys := []
 	for rnd in 4:
 		var sl := G.tour_slots(rnd) if rnd < 3 else ((tr.res[2] as Array).duplicate() if (tr.res[2] as Array).size() == 1 else [-1]); var n := sl.size(); var col_y := []
@@ -77,7 +78,7 @@ func _draw_board() -> void:
 			if rnd == 0: y = 19.0 + k * 24.0 + floorf(k / 2.0) * 8.0
 			else: y = (float(ys[rnd - 1][k * 2]) + float(ys[rnd - 1][k * 2 + 1])) / 2.0
 			col_y.append(y)
-			var r := Rect2(colx[rnd], y, cw, ch); var pl := int(sl[k]); slot_rects["%d:%d" % [rnd, k]] = r
+			var cw: float = colw[rnd]; var r := Rect2(colx[rnd], y, cw, ch); var pl := int(sl[k]); slot_rects["%d:%d" % [rnd, k]] = r
 			var me := pl == 0; var out: bool = lost.has(pl) and not (rnd == 3)
 			if rnd > 0 and rnd < 3 and pl >= 0 and (tr.res[rnd] as Array).size() == sl.size() / 2 and not (tr.res[rnd] as Array).has(pl): out = true
 			elif rnd < 3 and pl >= 0 and ((tr.res[rnd] as Array).size() != sl.size() / 2 or (tr.res[rnd] as Array).has(pl)): out = false      # still standing in this round
@@ -87,20 +88,20 @@ func _draw_board() -> void:
 			if me and not out: board.draw_rect(r, Color("ffd24a"), false, 1.0)
 			var nm := _name_of(tr, pl); var colr := (Color("a8946a") if out else Color("ffe9a8")) if me else (Color("8a8090") if out else Color("f4ead2"))
 			if nm == "": nm = "…" if rnd < 3 else "?"; colr = Color("8a7a5c")
-			var fs := 16
+			var fs := 14
 			while fs > 10 and f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > cw - 6.0: fs -= 1
 			if f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > cw - 6.0: nm = nm.split(" ")[0]
 			board.draw_string(f, r.position + Vector2(3, 12), nm, HORIZONTAL_ALIGNMENT_LEFT, cw - 6.0, fs, colr)
 			if rnd > 0:                                                 # the two it came from, joined to it
-				var a := float(ys[rnd - 1][k * 2]) + ch / 2.0; var b := float(ys[rnd - 1][k * 2 + 1]) + ch / 2.0; var x0: float = colx[rnd - 1] + cw; var xm := x0 + 5.0
+				var a := float(ys[rnd - 1][k * 2]) + ch / 2.0; var b := float(ys[rnd - 1][k * 2 + 1]) + ch / 2.0; var x0: float = colx[rnd - 1] + colw[rnd - 1]; var xm := x0 + 5.0
 				var lc := Color("ffd24a") if (me and rnd <= 3) else line
 				board.draw_line(Vector2(x0, a), Vector2(xm, a), line, 1.0); board.draw_line(Vector2(x0, b), Vector2(xm, b), line, 1.0); board.draw_line(Vector2(xm, a), Vector2(xm, b), line, 1.0)
 				board.draw_line(Vector2(xm, y + ch / 2.0), Vector2(colx[rnd], y + ch / 2.0), lc, 1.0)
 		ys.append(col_y)
 	# the match for third place, under the final
-	var ty := BH - 24.0; board.draw_string(f, Vector2(colx[2], ty - 3.0), "Third place", HORIZONTAL_ALIGNMENT_CENTER, cw, 16, Color("cdbf9c"))
+	var ty := BH - 24.0; board.draw_string(f, Vector2(colx[2], ty - 3.0), "Third place", HORIZONTAL_ALIGNMENT_LEFT, 178.0, 16, Color("cdbf9c"))
 	var third := ""
 	if (tr.res[3] as Array).size() == 1: third = "You" if int(tr.res[3][0]) == 0 else String(tr.names[int(tr.res[3][0])])
-	elif bool(tr.third): third = "You or %s" % String(tr.names[int(tr.third_rival)]).split(" ")[0]
-	var r3 := Rect2(colx[2], ty, cw + 96.0, ch); board.draw_rect(r3, ink); board.draw_rect(r3.grow(-1), Color("6a4a12") if third == "You" else Color("3a2a1c")); slot_rects["third"] = r3
+	elif bool(tr.third): third = "You or %s" % _name_of(tr, int(tr.third_rival))
+	var r3 := Rect2(colx[2], ty, 178.0, ch); board.draw_rect(r3, ink); board.draw_rect(r3.grow(-1), Color("6a4a12") if third == "You" else Color("3a2a1c")); slot_rects["third"] = r3
 	board.draw_string(f, r3.position + Vector2(3, 12), third if third != "" else "The losers of the semi-finals", HORIZONTAL_ALIGNMENT_LEFT, r3.size.x - 6.0, 16 if third != "" else 13, Color("ffe9a8") if third == "You" else Color("cdbf9c"))

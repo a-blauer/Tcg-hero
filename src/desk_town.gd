@@ -14,9 +14,9 @@ static func shop(win) -> void:
 			match kind:
 				"smith": _held(i); win._forge(v)
 				"outfit": _worn(i); win._gear(v)
-static func _keeper(st: Control, sh: Dictionary) -> void:
+static func _keeper(st: Control, sh: Dictionary, says := "") -> void:
 	## Whose shop it is, and what they say.
-	var r: TextureRect = BuildingWindow.keeper_face(sh); Desk.put(st, r, Vector2(65, 41), Vector2(64, 64)); Desk.words(st, String(sh.keeper), Vector2(14, 129), 166, "LightStrong", 16, HORIZONTAL_ALIGNMENT_CENTER); Desk.text(st, "\"%s\"" % String(sh.hello), Vector2(14, 147), 166, "Dim", 14, 3, HORIZONTAL_ALIGNMENT_CENTER)
+	var r: TextureRect = BuildingWindow.keeper_face(sh); Desk.put(st, r, Vector2(65, 41), Vector2(64, 64)); Desk.words(st, String(sh.keeper), Vector2(14, 129), 166, "LightStrong", 16, HORIZONTAL_ALIGNMENT_CENTER); Desk.text(st, "\"%s\"" % (says if says != "" else String(sh.hello)), Vector2(14, 147), 166, "Dim", 14, 3, HORIZONTAL_ALIGNMENT_CENTER)
 static func _held(s: Control) -> void:
 	## The weapon in your hand, and how far the smith has taken it.
 	var zw := G.zw_hand(); var ty := String(G.state.player.weapon); var id := zw if zw != "" else "%s_%d" % [ty, maxi(1, G.wgrade())]; var it := GearUI.info(id); Desk.words(s, "In your hand", Vector2(12, 7), 150, "Strong", 15); Desk.rule(s, Vector2(12, 24), 154)
@@ -161,7 +161,7 @@ static func soles(win) -> void:
 static func arena(win) -> void:
 	## Before you enter the Championship: the days until the next one with the steward, the three masters and the prizes in the hall, what it takes to play, and how
 	## you have done in the cups that are the way in.
-	var st := Desk.page(win, "shop_arena"); _keeper(st, DB.SHOPS["arena"]); var c: Dictionary = DB.TOURNEYS[3]; var days := G.tour_in(); var day := int(G.state.day); var next := day + days
+	var st := Desk.page(win, "shop_arena"); _keeper(st, DB.SHOPS["arena"], "Eight players, three matches, one champion."); var c: Dictionary = DB.TOURNEYS[3]; var days := G.tour_in(); var day := int(G.state.day); var next := day + days
 	var i := Desk.sheet(st, "note", Vector2(8, 196), Vector2(178, 99)); Desk.words(i, String(c.name), Vector2(12, 6), 154, "Strong", 15)
 	Desk.paint(i, Vector2(12, 28), Vector2(154, 18), func(ci):                # the days up to it, one box each
 		for k in DB.TOUR_EVERY:

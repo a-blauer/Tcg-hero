@@ -2332,11 +2332,11 @@ func _plain_ui() -> void:
 				if si_r.get_pixel(ox_r + k_r, oy_r).a > 0.0: edge_r += 1; break
 	check(is_equal_approx(Looks.scale(), 1.2) and top_r <= 7 and top_r >= 2 and edge_r == 0, "people stand about 32 px tall, and no frame of them is cut off by its edge (top row %d, %d frames at an edge)" % [top_r, edge_r])
 	var pbad_r := []
-	for pn_r in ["merchant", "trader"] + DB.VILLAGERS.map(func(v_r): return "villager_" + String(v_r)):
+	for pn_r in ["merchant", "trader"] + DB.TOWNSFOLK.map(func(v_r): return "villager_" + String(v_r)):      # 1.18.0: customers too
 		var big_r: Texture2D = DB.portrait("actors/" + pn_r); var sm_r: Texture2D = DB.portrait("actors/" + pn_r, true)
 		if big_r.get_size() != Vector2(64, 64) or sm_r.get_size() != Vector2(32, 32): pbad_r.append(pn_r)
 	var kf_r: TextureRect = BuildingWindow.keeper_face(DB.SHOPS["smith"]); var sf2_r: TextureRect = StaffWindow.face({"look": 5, "hue": 0.2}, 2); var sf3_r: TextureRect = StaffWindow.face({"look": 5, "hue": 0.2}, 3); var sf1_r: TextureRect = StaffWindow.face({"look": 5, "hue": 0.2}, 1)
-	check(pbad_r.is_empty() and kf_r.texture.get_size() == Vector2(64, 64) and sf2_r.texture.get_size() == Vector2(32, 32) and sf3_r.texture.get_size() == Vector2(64, 64) and sf1_r.texture.get_size() == Vector2(20, 17), "every shopkeeper and worker has a portrait drawn at its own size: 64 px, and 32 px for a list row %s" % str(pbad_r))
+	check(pbad_r.is_empty() and kf_r.texture.get_size() == Vector2(64, 64) and sf2_r.texture.get_size() == Vector2(32, 32) and sf3_r.texture.get_size() == Vector2(64, 64) and sf1_r.texture.get_size() == Vector2(20, 17), "every shopkeeper, worker and customer has a portrait drawn at its own size: 64 px, and 32 px for a list row %s" % str(pbad_r))
 	kf_r.free(); sf2_r.free(); sf3_r.free(); sf1_r.free()
 	var ft_r: Texture2D = DB.fixture_tex("market_stall", 0, 1); var s2_r: Texture2D = UIKit.smooth(ft_r, 2); var s3_r: Texture2D = UIKit.smooth(ft_r, 3); var s4_r: Texture2D = UIKit.smooth(DB.icon("star"), 4)
 	var blocky_r := 0; var i2_r: Image = s2_r.get_image()

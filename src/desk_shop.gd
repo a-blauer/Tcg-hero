@@ -148,16 +148,18 @@ static func _no_flier(ci: CanvasItem) -> void:
 const DOES := {"paper_mill": "paper", "ink_vat": "ink", "card_press": "proofs", "card_cutter": "printed"}
 static func production(win) -> void:
 	## The whole of how a card is made, step by step: what stands at each step, what is waiting there, and what is holding it up.
-	var st := Desk.page(win, "production"); Desk.words(st, "How cards are made", Vector2(14, 6), 200, "LightStrong", 16); Desk.words(st, "%d made so far" % int(G.state.stats.get("made", 0)), Vector2(400, 7), 196, "Dim", 14, HORIZONTAL_ALIGNMENT_RIGHT); var k := 0
+	var st := Desk.page(win, "production"); Desk.words(st, "How cards are made", Vector2(14, 6), 200, "LightStrong", 16); Desk.words(st, "%d made so far" % int(G.state.stats.get("made", 0)), Vector2(440, 7), 156, "Dim", 14, HORIZONTAL_ALIGNMENT_RIGHT); var k := 0; var on := G.line_hands().size()
+	Desk.words(st, "Nobody is on Card Production" if on == 0 else "%d on Card Production: %s" % [on, G.line_status()], Vector2(168, 7), 270, "LightWarn" if on == 0 else "Light", 14)
 	for type in DB.LINE:
 		var bb = null; var x := 9.0 + k * 149.0
 		for b in G.state.buildings: if b.type == type and (bb == null or G.tier(b) > G.tier(bb)): bb = b
 		var s := Desk.sheet(st, "note_photo", Vector2(x, 32), Vector2(144, 176), "red" if k % 2 == 0 else "blue"); k += 1
 		if bb == null:
 			Desk.box(s, UIKit.sunk_box(Color("1f150e"), UIKit.NIGHT, 2, 2), Vector2(6, 7), Vector2(132, 88)); Desk.words(s, "%s: no %s" % [String(DB.LINE_STEP[type]), String(DB.BUILDINGS[type].name)], Vector2(8, 98), 128, "Red", 14); Desk.text(s, "You need one of these to continue. Press B in the back room and build one.", Vector2(8, 115), 128, "Soft", 13, 4); continue
-		var wk = G.worker_of(bb); var staffed: bool = not G.line_hands().is_empty(); var sv := StationView.framed(bb, Vector2(132, 88)); (sv.get_child(0) as StationView).worker = wk; Desk.put(s, sv, Vector2(6, 7), Vector2(132, 88))      # 0.88.0: worked by Card Production
+		var wk = G.worker_of(bb); var sv := StationView.framed(bb, Vector2(132, 88)); (sv.get_child(0) as StationView).worker = wk; Desk.put(s, sv, Vector2(6, 7), Vector2(132, 88))      # 0.88.0: worked by Card Production
 		Desk.words(s, "%s: %s" % [String(DB.LINE_STEP[type]), G.model_name(bb)], Vector2(8, 97), 128, "Strong", 14); Desk.words(s, "%s work, x%s speed" % [String(DB.QUALITY[G.tier(bb)]), str(DB.TIER_SPEED[G.tier(bb)]).trim_suffix(".0")], Vector2(8, 112), 128, "Soft", 13); _waits(s, type)
-		Desk.words(s, "%s is %s" % [String(wk.name), G.line_doing(wk)] if wk != null and G.line_doing(wk) != "" else ("Staff are elsewhere" if staffed else "Nobody works here"), Vector2(8, 153), 82, "Green" if wk != null else ("Soft" if staffed else "Warn"), 13); Desk.key(s, "Open", func(): var hh = win.hud; hh.close_window(false); hh.open_building(bb), Vector2(-7, 151), Vector2(44, 19), "Small")
+		var busy: bool = wk != null and G.line_doing(wk) != ""; var dry := Loads.empty(bb); var ready := G.line_at(0 if type == "card_press" else 1).size() > 0      # what is going on there, or what it waits for
+		Desk.words(s, "%s is %s" % [String(wk.name), G.line_doing(wk)] if busy else (("Nothing loaded" if dry else "Loaded") if Loads.loads(bb) else ("Ready to work" if ready else ("Waits for proofs" if type == "card_press" else "Waits for sheets"))), Vector2(8, 153), 82, "Green" if busy else ("Warn" if dry else "Soft"), 13); Desk.key(s, "Open", func(): var hh = win.hud; hh.close_window(false); hh.open_building(bb), Vector2(-7, 151), Vector2(44, 19), "Small")
 		if k < 4: Desk.pic(st, Desk.tex("next"), Vector2(x + 137, 74))
 	# ---- what comes before and after
 	k = 0
@@ -189,8 +191,8 @@ static func grow(win) -> void:
 static func _projects(win, st: Control) -> void:
 	## The big things a shop saves up for: one at a time, in order, each dearer than the last.
 	var nx := G.next_project(); var done: int = (G.state.get("projects", []) as Array).size(); var k := 0
-	Desk.words(st, "%d of %d built" % [done, DB.PROJECTS.size()], Vector2(168, 6), 80, "Light", 14)
-	if not nx.is_empty(): Desk.bar(st, float(G.funds()) / float(nx[2]), Vector2(250, 10), 146, 8); Desk.words(st, "%s of %s gold for the %s" % [Coin.s(mini(int(G.funds()), int(nx[2]))), Coin.s(int(nx[2])), String(nx[1])], Vector2(402, 6), 199, "Light", 14, HORIZONTAL_ALIGNMENT_RIGHT)
+	Desk.words(st, "%d of %d built, one after another" % [done, DB.PROJECTS.size()], Vector2(166, 6), 154, "Light", 14); var before := ""
+	if not nx.is_empty(): Desk.bar(st, float(G.funds()) / float(nx[2]), Vector2(326, 10), 84, 8); Desk.words(st, "%s of %s gold for the %s" % [Coin.s(mini(int(G.funds()), int(nx[2]))), Coin.s(int(nx[2])), String(nx[1])], Vector2(414, 6), 187, "Light", 14, HORIZONTAL_ALIGNMENT_RIGHT)
 	for p in DB.PROJECTS:
 		var built := G.project(String(p[0])); var next: bool = not nx.is_empty() and String(nx[0]) == String(p[0]); var at := Vector2(8 + (k % 3) * 199, 30 + (k / 3) * 135); k += 1; Desk.pic(st, Desk.tex("plan"), at); Desk.pic(st, Desk.tex("bp_" + String(p[0])), at + Vector2(9, 23), Color.WHITE if built or next else Color(1, 1, 1, 0.55))
 		Desk.words(st, String(p[1]), at + Vector2(10, 5), 172, "LightStrong", 17); Desk.text(st, String(p[3]), at + Vector2(104, 27), 82, "Light" if built or next else "Dim", 14, 5); var foot := at + Vector2(10, 105)
@@ -199,7 +201,8 @@ static func _projects(win, st: Control) -> void:
 			Desk.key(st, "%s gold" % Coin.s(int(p[2])), func():
 				if G.buy_project(): Sfx.play("build"); Sfx.play("reward", 0.6); G.toast.emit("Built the %s." % String(p[1]), "house")
 				else: Sfx.play("error"), foot + Vector2(-1, -4), Vector2(176, 24), "GoldButton", "" if int(G.funds()) >= int(p[2]) else "You need %s gold." % Coin.s(int(p[2])), "Builds the %s." % String(p[1]))
-		else: Desk.icon(st, "lock", foot); Desk.words(st, "%s gold" % Coin.s(int(p[2])), foot + Vector2(18, 0), 80, "Dim", 15); Desk.words(st, "after the one before", foot + Vector2(80, 1), 94, "Dim", 12, HORIZONTAL_ALIGNMENT_RIGHT)
+		else: Desk.icon(st, "lock", foot, "Build the %s first." % before); Desk.words(st, "%s gold" % Coin.s(int(p[2])), foot + Vector2(18, 0), 80, "Dim", 15)
+		before = String(p[1])
 static func _size(win, st: Control) -> void:
 	## Where the shop stands and what the next rank opens; and on the drawing board, what makes the shop itself bigger and better known.
 	var lv: int = G.state.hall_level; var rk := G.rep_rank(); Desk.put(st, RankWindow.plate(), Vector2(8, 27), Vector2(290, 34)); Desk.key(st, "All ranks", func(): var hh = win.hud; hh.close_window(false); hh.open(RankWindow.new(hh, "Grow")), Vector2(-311, 4), Vector2(66, 20), "Small", "", "What every rank unlocks.")      # 1.16.0: the rank opens stations, the size gives room
