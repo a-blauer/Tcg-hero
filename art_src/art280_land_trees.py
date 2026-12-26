@@ -10,7 +10,7 @@ from art171_rocks import boulder, blades, rock, glints
 
 def curve(p, pts, w0, w1, bark, part=1, seed=0, lit=None):
     """A bough or a root along a smooth line through three or four points, w0 thick where it begins and w1 where it ends; lit along its upper left."""
-    n = 60; m = len(bark) - 1; P = np.array(pts, float); k = len(P) - 1; out = []
+    m = len(bark) - 1; P = np.array(pts, float); k = len(P) - 1; out = []; n = max(60, int(np.hypot(*(P[1:] - P[:-1]).T).sum() * 2.2))
     for i in range(n + 1):
         t = i / n; q = P.copy()
         for r in range(k): q = q[:-1] * (1 - t) + q[1:] * t
@@ -22,7 +22,7 @@ def curve(p, pts, w0, w1, bark, part=1, seed=0, lit=None):
             f = j / max(.6, w / 2); s = m if f > .55 and w > 2 else m - 1 if f > .05 else m - 2 if f > -.5 else 1
             if w <= 2: s = m - 1 if f > 0 else max(1, m - 2)
             p.px(x + nx * j, y + ny * j, bark[max(1, min(m, s))], part)
-    return out
+    return [out[int(round(i * n / 60))] for i in range(61)]
 
 
 def strands(p, part, col, seed, n, lo, hi, x0=0, x1=999, thin=1):
