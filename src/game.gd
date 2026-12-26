@@ -2679,6 +2679,7 @@ func task_words(h: Dictionary) -> String:
 	if p == "line": s = "Card Production (%s)" % line_doing(h) if line_machine(h) != null else "Card Production"
 	if h.has("home"): s += ", then back to %s" % (post_name(String(h.home)) if String(h.home) != "" else "resting")
 	return s
+func batch_secs(b: Dictionary) -> float: return float(DB.BUILDINGS[b.type].get("rate", 30.0)) * float(DB.PACE.station) / maxf(0.01, lvl_speed(b) * knack_speed(b) * mood())      # 1.18.0: how long staff take over one batch
 func station_blocked(b: Dictionary) -> String:
 	## Why a station has nothing coming out, in plain words, or "" if it can work.
 	var d: Dictionary = DB.BUILDINGS[b.type]; var r := Jobs.makes(b); var cap := item_cap()

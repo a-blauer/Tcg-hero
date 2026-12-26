@@ -95,6 +95,12 @@ static func back(into: Control, look: int, hue: float, at: Vector2, h := 40.0) -
 	var nm := "actors/villager_" + String(DB.TOWNSFOLK[look % DB.TOWNSFOLK.size()]); var a := AtlasTexture.new(); a.atlas = DB.t(nm); a.region = Rect2(0, 80, 32, h); var r := pic(into, a, at); Looks.vary(r, nm, hue); return r
 static func hearts(into: Control, n: int, at: Vector2) -> void:
 	for i in 5: pic(into, DB.icon("heart"), at + Vector2(i * 13, 0), Color.WHITE if i < n else Color(0.25, 0.16, 0.18, 0.35))
+static func crop(ci: CanvasItem, c: Dictionary, r: Rect2, dim := false) -> void:
+	## A card no larger than a stamp: its picture in the color of its rarity. An empty one is a place for it.
+	ci.draw_rect(r, UIKit.NIGHT); var mod := Color(0.45, 0.4, 0.46) if dim else Color.WHITE
+	if c.is_empty(): ci.draw_rect(r.grow(-1), Color(0.16, 0.1, 0.12)); ci.draw_rect(r.grow(-3), Color(1, 0.94, 0.8, 0.14), false, 1.0); return
+	if not (c.has("spell") and SpellFace.picture_crop(ci, String(c.spell), r.grow(-1), mod)): CardPic.draw_crop(ci, String(c.get("sp", "")), int(c.get("v", 0)), r.grow(-1), mod)
+	ci.draw_rect(r.grow(-1), (DB.RARITY_COL[clampi(int(c.get("v", 0)), 0, 4)] as Color) * mod, false, 1.0)
 static func thumbs(cols: int, gap := 2) -> GridContainer:
 	var g := GridContainer.new(); g.columns = cols; g.add_theme_constant_override("h_separation", gap); g.add_theme_constant_override("v_separation", 3); return g
 static func thumb(into: Control, c: Dictionary, mark: String, cb: Callable, more := "", on := false) -> CardThumb:

@@ -42,6 +42,9 @@ def plate(w, h=12, ramp='brass'):
     for x in (0, w - 1):
         for y in (0, h - 1): o.putpixel((x, y), T)
     return o
+def engraved(im, x, y, w, h=16, ramp='wood_dark', i=1):
+    """A flat strip let into a board, to write on: no grain runs through the words."""
+    rect(im, x, y, w, h, C(ramp, i)); line(im, x, y, w, ramp, max(0, i - 1)); rect(im, x, y, 1, h, C(ramp, max(0, i - 1))); line(im, x, y + h - 1, w, ramp, i + 2)
 def nail(im, x, y, ramp='brass'): rect(im, x, y, 3, 3, INK); rect(im, x, y, 2, 2, C(ramp, 3)); rect(im, x, y, 1, 1, C(ramp, 5))
 def velvet(w, h, ramp='cloth_green', base=1, seed=2):
     """A velvet mat: a fine nap, a line of gold thread inside its edge."""
@@ -74,6 +77,115 @@ def letters():
     bl = new(w=597, h=158); rect(bl, 0, 0, 597, 158, INK); over(bl, hide(597, 158, 'cloth_green', 1, 3, 4, ('gold', 2), 4, .018)); drop(im, bl, 6, 119, 100, 0, 2)
     for cx, cy, fx, fy in ((6, 119, 1, 1), (602, 119, -1, 1), (6, 276, 1, -1), (602, 276, -1, -1)): corner(im, cx, cy, fx, fy, 14)
     foot_shade(im); keep(im, 'letters')
+
+
+# ================================================================ the Card Press: a drying line, a shelf of inks, and the iron bed of the press with a sheet on it
+def drying(im, x, y, w, h, head=22, foot=6, seed=3):
+    """A drying frame against a dark wall: a board along its head to write on, and the wall behind the lines."""
+    o = new(w=w, h=h); board(o, 0, 0, w, h, 'wood_dark', 2, seed); rect(o, 5, head, w - 10, h - head - foot, INK); hole(o, 6, head + 1, w - 12, h - head - foot - 2, 'ui_walnut', 1, 9)
+    engraved(o, 6, 2, w - 12, head - 4, 'wood_dark', 1)
+    for cx in (3, w - 5):
+        for cy in (3, h - 5): nail(o, cx, cy)
+    drop(im, o, x, y, 110, 1, 3)
+def iron(im, x, y, w, h):
+    """The bed of the press: a cast plate with a planed edge and bolts."""
+    o = new(w=w, h=h); rect(o, 0, 0, w, h, INK); rect(o, 1, 1, w - 2, h - 2, C('iron', 2)); r = random.Random(w)
+    for _ in range(w * h // 60): rect(o, r.randint(2, w - 4), r.randint(2, h - 3), r.randint(1, 3), 1, C('iron', r.choice([1, 1, 3])))
+    line(o, 1, 1, w - 2, 'iron', 5); line(o, 1, 2, w - 2, 'iron', 4); rect(o, 1, 1, 1, h - 2, C('iron', 4)); rect(o, w - 2, 1, 1, h - 2, C('iron', 0)); line(o, 1, h - 2, w - 2, 'iron', 0); line(o, 1, h - 3, w - 2, 'iron', 1)
+    ImageDraw.Draw(o).rectangle([5, 5, w - 6, h - 6], outline=C('iron', 1)); line(o, 6, 6, w - 12, 'iron', 3)
+    for cx in (w - 12,):
+        for cy in (8, h - 12): rect(o, cx, cy, 5, 5, INK); rect(o, cx, cy, 4, 4, C('brass', 2)); rect(o, cx, cy, 3, 1, C('brass', 5)); rect(o, cx, cy, 1, 3, C('brass', 4))
+    drop(im, o, x, y, 120, 1, 3)
+def press_sheet(im, x, y, w, h):
+    """An uncut sheet on the bed, with crop marks at its corners and a color bar along its foot."""
+    o = new(w=w, h=h); rect(o, 0, 0, w, h, INK); rect(o, 1, 1, w - 2, h - 2, C('ui_paper', 4)); r = random.Random(5)
+    for _ in range(90): rect(o, r.randint(2, w - 4), r.randint(2, h - 4), r.randint(1, 3), 1, C('ui_paper', 3))
+    line(o, 1, h - 2, w - 2, 'ui_paper', 2); rect(o, w - 2, 1, 1, h - 2, C('ui_paper', 2))
+    for cx, dx in ((3, 1), (w - 4, -1)):
+        for cy, dy in ((3, 1), (h - 4, -1)): rect(o, min(cx, cx + dx * 4), cy, 5, 1, C('stone', 1)); rect(o, cx, min(cy, cy + dy * 4), 1, 5, C('stone', 1))
+    drop(im, o, x, y, 110, 1, 2)
+def press():
+    im = page('wood_dark', 1, 8, 30); lights(im, 300, 150, [330, 240, 160], 11); drying(im, 4, 26, 366, 152)
+    # the shelf of inks
+    rect(im, 4, 183, 366, 58, INK); board(im, 4, 183, 366, 58, 'wood', 2, 6); rect(im, 9, 187, 356, 42, INK); hole(im, 10, 188, 354, 40, 'ui_walnut', 1, 7); board(im, 2, 228, 370, 9, 'wood', 3, 8)
+    for k in range(4): shade(im, 4, 237 + k, 366, 1, 90 - k * 22)
+    iron(im, 376, 26, 229, 209); press_sheet(im, 383, 46, 144, 180); foot_shade(im); keep(im, 'press')
+def proofs():
+    im = page('wood_dark', 1, 11, 30); lights(im, 300, 150, [330, 240, 160], 11); drying(im, 4, 26, 442, 248, 22, 27, 5)
+    o = new(w=153, h=248); board(o, 0, 0, 153, 248, 'wood_dark', 2, 4); rect(o, 4, 4, 145, 219, INK); over(o, velvet(143, 217, 'cloth_navy', 0, 4), 5, 5)
+    for k in range(6): shade(o, 5, 5 + k, 143, 1, 100 - k * 16)
+    drop(im, o, 452, 26, 110, 1, 3); foot_shade(im); keep(im, 'proofs')
+
+
+# ================================================================ the Display Case and the Singles Binder, and the page they are filled from
+def ring(im, x, y):
+    """A binder ring seen from the front, 15 wide: it goes from one page to the next."""
+    o = new(w=15, h=9); d = ImageDraw.Draw(o); d.arc([0, 0, 14, 12], 180, 360, fill=INK); d.arc([1, 1, 13, 11], 180, 360, fill=C('steel', 4)); d.arc([1, 2, 13, 12], 180, 360, fill=C('steel', 3)); d.arc([2, 3, 12, 11], 180, 360, fill=INK)
+    for q in (0, 12): rect(o, q, 6, 3, 3, INK); rect(o, q + 1, 6, 1, 2, C('steel', 1))
+    over(im, o, x, y)
+def leaf(im, x, y, w, h, seed=1):
+    """A page of a binder."""
+    o = new(w=w, h=h); rect(o, 0, 0, w, h, INK); rect(o, 1, 1, w - 2, h - 2, C('ui_paper', 3)); r = random.Random(seed)
+    for _ in range(w * h // 200): rect(o, r.randint(2, w - 5), r.randint(2, h - 3), r.randint(1, 4), 1, C('ui_paper', r.choice([2, 4])))
+    line(o, 1, 1, w - 2, 'ui_paper', 4); line(o, 1, h - 2, w - 2, 'ui_paper', 1); rect(o, w - 2, 1, 1, h - 2, C('ui_paper', 2)); drop(im, o, x, y, 80, 1, 2)
+def side_page(im, ramp):
+    """The binder at the right of either: its cover, its rings and one page."""
+    cv = new(w=232, h=273); rect(cv, 0, 0, 232, 273, INK); over(cv, hide(230, 271, ramp, 1, 7, 5, ('gold', 2), 4, .018), 1, 1); drop(im, cv, 374, 3, 110, 1, 3); leaf(im, 386, 6, 217, 267, 4)
+    for y in (40, 100, 160, 220): ring(im, 377, y)
+def case():
+    im = page('wood_dark', 1, 21, 30); lights(im, 190, 100, [330, 240, 160], 11); o = new(w=366, h=192); board(o, 0, 0, 366, 192, 'wood', 2, 5); engraved(o, 7, 3, 352, 15, 'wood', 1); rect(o, 5, 20, 356, 156, INK); over(o, velvet(354, 154, 'cloth_red', 0, 9), 6, 21)
+    for r in range(2):                                                 # a glass shelf on brass pins, and the dark over it
+        y = 21 + r * 76
+        for k in range(8): shade(o, 6, y + k, 354, 1, 120 - k * 14, (12, 6, 14))
+        rect(o, 6, y + 71, 354, 5, INK); line(o, 6, y + 71, 354, 'ice', 3); line(o, 6, y + 72, 354, 'ice', 1); rect(o, 6, y + 73, 354, 2, C('steel', 0))
+        for x in range(26, 354, 88): rect(o, x, y + 73, 7, 3, C('brass', 3)); line(o, x, y + 73, 7, 'brass', 5)
+    for k in range(4): shade(o, 6 + k, 21, 1, 154, 90 - k * 20, (12, 6, 14)); shade(o, 359 - k, 21, 1, 154, 60 - k * 14, (12, 6, 14))
+    for cx in (2, 361):
+        for cy in (3, 186): nail(o, cx, cy)
+    line(o, 6, 178, 354, 'wood', 4); line(o, 6, 183, 354, 'wood', 1); drop(im, o, 4, 2, 110, 1, 3); side_page(im, 'cloth_green'); foot_shade(im); keep(im, 'case')
+def singles():
+    im = page('wood_dark', 1, 23, 30); lights(im, 190, 120, [330, 240, 160], 11); cv = new(w=367, h=223); rect(cv, 0, 0, 367, 223, INK); over(cv, hide(365, 221, 'cloth_navy', 1, 9, 5, ('gold', 2), 4, .018), 1, 1); drop(im, cv, 4, 2, 110, 1, 3)
+    leaf(im, 10, 23, 171, 198, 6); leaf(im, 193, 23, 171, 198, 8)
+    for k in range(5): shade(im, 180 - k, 24, 1, 195, 60 - k * 12); shade(im, 194 + k, 24, 1, 195, 50 - k * 10)
+    for y in (44, 88, 132, 176): ring(im, 180, y)
+    side_page(im, 'cloth_green'); foot_shade(im); keep(im, 'singles')
+
+
+# ================================================================ the stock, a bedroom's chest, and the bin of finished cards
+def buckle(im, x, y, h=22):
+    """A strap with a brass buckle, hanging down from the top edge."""
+    o = new(w=14, h=h); rect(o, 0, 0, 14, h, INK); over(o, hide(12, h - 1, 'leather', 2, x), 1, 0); rect(o, 1, 0, 1, h - 1, C('leather', 4)); rect(o, 2, h - 14, 10, 9, INK); ImageDraw.Draw(o).rectangle([2, h - 14, 11, h - 6], outline=C('brass', 4)); rect(o, 3, h - 13, 8, 1, C('brass', 5)); rect(o, 6, h - 13, 2, 7, C('brass', 2)); drop(im, o, x, y, 90, 1, 2)
+def open_bag(im, x=4, y=24, w=214, h=251):
+    """Your bag, open and lying flat: a stitched rim, a dark lining, a strap over either corner."""
+    o = new(w=w, h=h); d = ImageDraw.Draw(o); d.rounded_rectangle([0, 0, w - 1, h - 1], 7, fill=INK); b = hide(w - 2, h - 2, 'leather', 2, 5, 6, ('ui_paper', 1), 3, .02); m = Image.new('L', (w - 2, h - 2), 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, w - 3, h - 3], 6, fill=255); o.paste(b, (1, 1), m)
+    engraved(o, 8, 2, w - 16, 17, 'leather', 0); rect(o, 6, 20, w - 12, h - 25, INK); rect(o, 7, 21, w - 14, h - 27, C('ui_walnut', 1)); r = random.Random(3)
+    for _ in range(420): rect(o, r.randint(8, w - 12), r.randint(22, h - 9), r.randint(1, 3), 1, C('ui_walnut', r.choice([0, 2])))
+    for k in range(7): shade(o, 7, 21 + k, w - 14, 1, 130 - k * 18, (12, 6, 14))
+    drop(im, o, x, y, 120, 1, 3)
+def stock():
+    im = page('wood_dark', 1, 31, 30); lights(im, 300, 150, [330, 240, 160], 10); open_bag(im)
+    o = new(w=383, h=251); board(o, 0, 0, 383, 251, 'wood', 2, 5); engraved(o, 7, 3, 369, 15, 'wood', 1); rect(o, 5, 20, 373, 226, INK); hole(o, 6, 21, 371, 224, 'ui_walnut', 1, 9)
+    for x in (127, 247): rect(o, x, 21, 1, 224, C('ui_walnut', 0))
+    for cx in (2, 378):
+        for cy in (3, 124, 245): nail(o, cx, cy)
+    drop(im, o, 222, 24, 120, 1, 3); foot_shade(im); keep(im, 'stock')
+def chest():
+    im = page('wood', 1, 33, 26); lights(im, 300, 150, [330, 240, 160], 10); open_bag(im)
+    o = new(w=383, h=251); board(o, 0, 0, 383, 251, 'wood', 1, 7); engraved(o, 12, 4, 359, 15, 'wood', 0); rect(o, 10, 22, 363, 219, INK); over(o, velvet(361, 217, 'cloth_green', 0, 5), 11, 23)
+    for k in range(9): shade(o, 11, 23 + k, 361, 1, 120 - k * 13, (12, 6, 14)); (shade(o, 11 + k, 23, 1, 217, 70 - k * 8, (12, 6, 14)) if k < 7 else None)
+    for x in (62, 314):                                                # iron bands over the rim, and iron at the corners
+        for y in (0, 241): rect(o, x, y, 16, 10 if y else 22, INK); rect(o, x + 1, y + (0 if y else 1), 14, 9 if y else 20, C('iron', 2)); rect(o, x + 1, y + (0 if y else 1), 1, 9 if y else 20, C('iron', 4)); rect(o, x + 7, y + 4, 2, 2, C('iron', 5))
+    for cx, cy in ((0, 0), (371, 0), (0, 239), (371, 239)):
+        rect(o, cx, cy, 12, 12, INK); rect(o, cx + 1, cy + 1, 10, 10, C('iron', 2)); line(o, cx + 1, cy + 1, 10, 'iron', 4); rect(o, cx + 1, cy + 1, 1, 10, C('iron', 4)); rect(o, cx + 5, cy + 5, 2, 2, C('iron', 5))
+    drop(im, o, 222, 24, 130, 1, 3); foot_shade(im); keep(im, 'chest')
+def bin_cards():
+    im = page('wood_dark', 1, 37, 30); lights(im, 300, 150, [330, 240, 160], 11); o = new(w=442, h=248); board(o, 0, 0, 442, 248, 'wood', 2, 8); engraved(o, 7, 3, 428, 17, 'wood', 1); rect(o, 5, 21, 432, 222, INK); over(o, velvet(430, 220, 'cloth_green', 0, 3), 6, 22)
+    for k in range(8): shade(o, 6, 22 + k, 430, 1, 120 - k * 14, (12, 6, 14)); shade(o, 6 + k, 22, 1, 220, 60 - k * 7, (12, 6, 14))
+    for cx in (2, 437):
+        for cy in (3, 242): nail(o, cx, cy)
+    drop(im, o, 4, 26, 110, 1, 3); o = new(w=153, h=248); board(o, 0, 0, 153, 248, 'wood_dark', 2, 4); rect(o, 4, 4, 145, 219, INK); over(o, velvet(143, 217, 'cloth_navy', 0, 4), 5, 5)
+    for k in range(6): shade(o, 5, 5 + k, 143, 1, 100 - k * 16)
+    drop(im, o, 452, 26, 110, 1, 3); foot_shade(im); keep(im, 'bin_cards')
 
 
 def envelope():
@@ -397,12 +509,46 @@ def easel_small():
     o = new(w=40, h=22); d = ImageDraw.Draw(o); d.line([(8, 0), (3, 21)], fill=INK, width=4); d.line([(32, 0), (37, 21)], fill=INK, width=4); d.line([(8, 0), (3, 21)], fill=C('brass', 3), width=2); d.line([(32, 0), (37, 21)], fill=C('brass', 2), width=2); rect(o, 2, 5, 36, 5, INK); rect(o, 3, 6, 34, 3, C('brass', 4)); line(o, 3, 6, 34, 'brass', 5); return o
 
 
+def peg():
+    """A clothespin on the drying line, seen from the front."""
+    o = new(w=6, h=13); rect(o, 0, 0, 6, 13, INK); rect(o, 1, 1, 2, 11, C('wood', 4)); rect(o, 3, 1, 2, 11, C('wood', 2)); rect(o, 1, 5, 4, 1, C('steel', 4)); rect(o, 1, 1, 1, 3, C('wood', 5)); rect(o, 2, 9, 2, 3, INK)
+    for x, y in ((0, 0), (5, 0), (0, 12), (5, 12)): o.putpixel((x, y), T)
+    return o
+def jar():
+    """A glass ink jar with a cork: the inside (4 to 36, 14 to 52) is left clear for the ink."""
+    o = new(w=40, h=56); d = ImageDraw.Draw(o); d.rounded_rectangle([1, 12, 38, 54], 5, outline=INK); d.rounded_rectangle([2, 13, 37, 53], 4, outline=C('ice', 1)); d.rounded_rectangle([3, 14, 36, 52], 3, outline=C('ice', 3, 120)); rect(o, 6, 17, 3, 30, (255, 255, 255, 120)); rect(o, 10, 17, 1, 24, (255, 255, 255, 70)); rect(o, 32, 20, 2, 28, (20, 20, 40, 50))
+    rect(o, 9, 6, 22, 8, INK); rect(o, 10, 7, 20, 6, C('ice', 2)); rect(o, 11, 7, 3, 6, C('foam', 2)); rect(o, 12, 0, 16, 8, INK); rect(o, 13, 1, 14, 6, C('bark_pale', 3)); line(o, 13, 1, 14, 'bark_pale', 4); rect(o, 16, 4, 2, 1, C('bark_pale', 1)); rect(o, 22, 3, 2, 1, C('bark_pale', 1)); return o
+def jar_small():
+    """The same jar for a shelf: 26 x 33, clear from (3, 10) to (23, 30)."""
+    o = new(w=26, h=33); d = ImageDraw.Draw(o); d.rounded_rectangle([0, 8, 25, 32], 4, outline=INK); d.rounded_rectangle([1, 9, 24, 31], 3, outline=C('ice', 2)); rect(o, 5, 12, 2, 15, (255, 255, 255, 130)); rect(o, 20, 14, 2, 14, (20, 20, 40, 60))
+    rect(o, 5, 4, 16, 6, INK); rect(o, 6, 5, 14, 4, C('ice', 2)); rect(o, 7, 5, 2, 4, C('foam', 2)); rect(o, 8, 0, 10, 5, INK); rect(o, 9, 1, 8, 3, C('bark_pale', 3)); line(o, 9, 1, 8, 'bark_pale', 4); return o
+def shut():
+    """A place in a Display Case that a better one opens: a wooden cover with a brass knob."""
+    o = new(w=40, h=52); board(o, 0, 0, 40, 52, 'wood_dark', 2, 7, True); ImageDraw.Draw(o).rectangle([5, 5, 34, 46], outline=C('wood_dark', 0)); line(o, 6, 47, 29, 'wood_dark', 4); rect(o, 35, 6, 1, 41, C('wood_dark', 4)); rect(o, 18, 24, 5, 5, INK); rect(o, 18, 24, 4, 4, C('brass', 3)); rect(o, 18, 24, 2, 2, C('brass', 5)); return o
+def shut_page():
+    """The same in a binder: a page with no pocket on it yet."""
+    o = new(w=40, h=52); d = ImageDraw.Draw(o)
+    for k in range(0, 40, 4): rect(o, k, 0, 2, 1, C('ui_paper', 1)); rect(o, k, 51, 2, 1, C('ui_paper', 1))
+    for k in range(0, 52, 4): rect(o, 0, k, 1, 2, C('ui_paper', 1)); rect(o, 39, k, 1, 2, C('ui_paper', 1))
+    return o
+def cutmat():
+    """A green cutting mat with a printed grid, a clear strip along its head to write on, and a ruler along its foot."""
+    o = new(w=391, h=96); d = ImageDraw.Draw(o); d.rounded_rectangle([0, 0, 390, 95], 3, fill=INK); d.rounded_rectangle([1, 1, 389, 94], 2, fill=C('cloth_green', 1)); line(o, 3, 1, 385, 'cloth_green', 3)
+    for x in range(11, 385, 12): rect(o, x, 23, 1, 64, C('cloth_green', 2, 110))
+    for y in range(34, 88, 12): rect(o, 5, y, 381, 1, C('cloth_green', 2, 110))
+    d.rectangle([4, 22, 386, 87], outline=C('gold', 2))
+    for k in range(76): rect(o, 5 + k * 5, 89 if k % 5 else 88, 1, 4 if k % 5 else 6, C('gold', 3))
+    return o
+def tray_small(lining):
+    o = new(w=129, h=90); tray(o, 0, 8, 126, 78, 'wood', lining, 5); drop(o, plate(104, 15), 11, 0, 90, 1, 1); return o
+
+
 def dish():
     o = new(w=22, h=6); d = ImageDraw.Draw(o); d.ellipse([0, 0, 21, 5], fill=INK); d.ellipse([1, 0, 20, 4], fill=C('ui_paper', 1)); d.ellipse([4, 1, 17, 3], fill=C('ui_paper', 3)); line(o, 5, 0, 12, 'ui_paper', 4); return o
 
 
 def pieces():
-    P = PIECES; P['env'] = envelope(); P['quill'] = quill(); P['gavel'] = gavel(); P['loupe'] = loupe(); P['lamp'] = lamp(); P['frame_gold'] = frame(); P['frame_empty'] = frame('wood', C('ink', 1)); P.update(boosters()); P.update(goods()); P['stand'] = easel_small(); P['dish'] = dish()
+    P = PIECES; P['env'] = envelope(); P['quill'] = quill(); P['gavel'] = gavel(); P['loupe'] = loupe(); P['lamp'] = lamp(); P['frame_gold'] = frame(); P['frame_empty'] = frame('wood', C('ink', 1)); P.update(boosters()); P.update(goods()); P['stand'] = easel_small(); P['dish'] = dish(); P['peg'] = peg(); P['jar'] = jar(); P['jar_small'] = jar_small(); P['shut'] = shut(); P['shut_page'] = shut_page(); P['cutmat'] = cutmat(); [P.update({'tray_' + n: tray_small(r)}) for n, r in (('wine', 'cloth_red'), ('navy', 'cloth_navy'), ('green', 'cloth_green'))]
     for n, r in (('red', 'cloth_red'), ('green', 'cloth_green'), ('blue', 'cloth_blue'), ('gold', 'gold'), ('gray', 'stone')): P['wax_' + n] = wax(r)
     for n, r, up in (('up', 'cloth_green', 1), ('down', 'cloth_red', 0)):      # buyers want it more than usual; they are tired of it
         o = new(w=10, h=10); q = [(4, 0), (5, 0), (9, 5), (6, 5), (6, 9), (3, 9), (3, 5), (0, 5)]; ImageDraw.Draw(o).polygon([(a, b if up else 9 - b) for a, b in q], fill=C(r, 3), outline=INK); P[n] = o
@@ -425,6 +571,6 @@ def pack_pieces():
     print('pieces', len(at), sh.size)
 
 
-PAGES = {'letters': letters, 'auction': auction, 'grading': grading, 'repairs': repairs, 'gallery': gallery, 'window': window, 'cellar': cellar, 'bin': bin_, 'tradein': tradein, 'decks': decks, 'snacks': snacks, 'vending': vending, 'rack': rack, 'sets': sets, 'library': library, 'tables': tables, 'pieces': pieces}
+PAGES = {'letters': letters, 'auction': auction, 'grading': grading, 'repairs': repairs, 'gallery': gallery, 'window': window, 'cellar': cellar, 'bin': bin_, 'tradein': tradein, 'decks': decks, 'snacks': snacks, 'vending': vending, 'rack': rack, 'sets': sets, 'library': library, 'tables': tables, 'press': press, 'proofs': proofs, 'case': case, 'singles': singles, 'stock': stock, 'chest': chest, 'bin_cards': bin_cards, 'pieces': pieces}
 if __name__ == '__main__':
     for nm in (sys.argv[1:] or PAGES): PAGES[nm]()

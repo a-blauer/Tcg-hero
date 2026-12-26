@@ -19,7 +19,7 @@ func _init(building: Dictionary, sz: Vector2, z := 1.0) -> void:
 func room() -> String: return "up" if String(b.type) == "craft_table" else ("front" if DB.side_of(String(b.type)) == "front" else "back")
 func _ready() -> void:
 	## The people in it: sprites of their own, so each can wear their own colors.
-	var w := size / zoom; line = floorf(w.y * 0.56) if w.y < 74.0 else w.y - 32.0
+	var w := size / zoom; line = clampf(maxf(floorf(w.y * 0.56) if w.y < 74.0 else w.y - 32.0, _pic().get_height() - 12.0), 0.0, w.y - 12.0)      # a tall one stands lower, so its top is not cut off
 	if worker != null: _stand(int(worker.look), float(worker.hue), Vector2(foot().x + _pic().get_width() / 2.0 + 9.0, foot().y + 1.0), 0, true, "actors/villager_" + String(DB.VILLAGERS[int(worker.look) % DB.VILLAGERS.size()]))
 	for s in seated:
 		var path := "actors/villager_" + String(DB.TOWNSFOLK[int(s[0]) % DB.TOWNSFOLK.size()]); var st: Array = Town.seated_tex(path); var row: Array = Town.SEATS[0][int(s[2]) / 2]; var right: bool = int(s[2]) % 2 == 1; var r := TextureRect.new(); r.texture = st[0]; r.flip_h = right; r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; r.mouse_filter = Control.MOUSE_FILTER_IGNORE

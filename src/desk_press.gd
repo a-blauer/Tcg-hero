@@ -1,0 +1,227 @@
+class_name DeskPress
+## 1.18.0: the four pages of the Card Press. Print: the proofs hang on the drying line, the next sheet lies on the bed of the press with a place for every card it
+## holds, and the paper and inks stand on the shelf with what the sheet takes of each. Reprint: the cards you know and the market of the one you pick. Proofs: every
+## one that waits, on the wall. Staff: who works the press, the essence they may use, and what good work is worth.
+const LINE_H := 60.0             # from one drying line to the next
+
+static func page(win) -> void:
+	var tab := String(win.press_tab); var st: Control
+	if tab == "Make cards" or tab == "Proofs": st = Desk.page(win, "press" if tab == "Make cards" else "proofs")
+	else: st = Desk.bare(win); DeskBack.worktop(st, "top_walnut")
+	_tabs(win, st)
+	match tab:
+		"Reprint": _reprint(win, st)
+		"Proofs": _proofs(win, st)
+		"Staff and equipment": _staff(win, st)
+		_: _print(win, st)
+
+static func _tabs(win, st: Control) -> void:
+	var row := UIKit.hbox(3); Desk.put(st, row, Vector2(8, 4), Vector2(593, 20)); var b: Dictionary = win.b
+	for tp in BuildingWindow.PRESS_TABS:
+		var tk: String = tp[0]; var bt := UIKit.button("Proofs %d" % G.line_at(0).size() if tk == "Proofs" else String(tp[1]), func(): win.press_tab = tk; win.rebuild(), "Pill"); bt.toggle_mode = true; bt.set_pressed_no_signal(tk == win.press_tab); row.add_child(bt)
+		bt.tooltip_text = {"Make cards": "Print the proofs waiting: new cards from the Imbuing Altar, and reprints.", "Reprint": "Reprint cards you have discovered, with the essence each one takes. See what each sells for.", "Proofs": "Every imbued card waiting to be printed.", "Staff and equipment": "Who works the press, and its equipment."}[tk]
+	var who: Variant = G.worker_of(b); var crew_n: int = G.line_hands().size()      # 0.88.0: whoever on Card Production is at the press now
+	row.add_child(UIKit.spacer()); var lb := UIKit.button("Logo", func(): var hh = win.hud; hh.close_window(false); hh.open(LogoWindow.new(hh, b)), "Small"); lb.tooltip_text = "Change the logo printed on the back of every card."; row.add_child(lb)
+	var s: Array = win._state(); var short: String = "Switched off" if not b.get("on", true) else ("No staff" if crew_n == 0 else ("Staff elsewhere" if who == null else ("%s is hungry" % String(who.name) if not G.fed(who) else "%s is %s" % [String(who.name), "imbuing" if String(who.get("job", "")) == "imbue" else "printing"])))
+	var wc := UIKit.chip(short, {"good": "Good", "warn": "Warn", "bad": "Bad", "off": ""}.get(String(s[1]), ""))      # how the press stands, in two or three words; the whole of it when you point at it
+	wc.tooltip_text = String(s[0]) + ("\nNobody prints proofs unless you do it by hand. Put someone on Card Production on the Staff screen." if crew_n == 0 else ""); wc.mouse_filter = Control.MOUSE_FILTER_STOP; row.add_child(wc)
+
+# ------------------------------------------------------------------ the drying line
+static func drying(into: Control, es: Array, cols: int, rows: int, pitch: float, at: Vector2, sz: Vector2, make: Callable) -> ScrollContainer:
+	## Proofs hung up to dry: `cols` to a line, at least `rows` lines, every one with its pegs. make(entry, index) gives the card to hang.
+	var n := maxi(rows, ceili(float(es.size()) / cols)); var c := Control.new(); c.custom_minimum_size = Vector2(sz.x - (8.0 if n > rows else 0.0), n * LINE_H); c.mouse_filter = Control.MOUSE_FILTER_PASS
+	var pad := roundf((c.custom_minimum_size.x - (cols * pitch - (pitch - 40.0))) / 2.0)
+	c.draw.connect(func():
+		for r in n: var y := r * LINE_H + 5.0; c.draw_rect(Rect2(0, y + 1, c.size.x, 1), Color(0, 0, 0, 0.35)); c.draw_rect(Rect2(0, y, c.size.x, 1), Color("bcac97")))
+	for i in maxi(es.size(), n * cols):
+		var p := Vector2(pad + (i % cols) * pitch, floorf(i / float(cols)) * LINE_H + 7.0)
+		if i < es.size(): var th: Control = make.call(es[i], i); Desk.put(c, th, p, Vector2(40, 52))
+		Desk.pic(c, Desk.tex("peg"), p + Vector2(17, -7), Color.WHITE if i < es.size() else Color(0.72, 0.68, 0.7))
+	return Desk.scroll(into, c, at, sz)
+static func _proof(win, e: Dictionary, i: int) -> CardThumb:
+	## A proof on the line of the Print page: a click has it printed first, or puts it back.
+	var th := CardThumb.new().setup(e.c, "card", "1" if e.get("first", false) else ""); var need := G.ink_cost(e.c, win.b)
+	if not G.can_pay(need): th.modulate = Color(1, 1, 1, 0.5)
+	th.tooltip_text = "%d. %s%s\nTo print: %s\n%s" % [i + 1, th.tooltip_text, "\nA reprint" if e.c.get("reprint", false) else "", G.cost_words(need), "Prints first. Click to put it back in line." if e.get("first", false) else "Click to print it first."]
+	th.pressed.connect(func(): G.proof_first(e); Sfx.play("ui_click"); win.dirty = true); return th
+
+# ------------------------------------------------------------------ print
+static func _print(win, st: Control) -> void:
+	var b: Dictionary = win.b; var es: Array = G.proofs(); var cap: int = DB.RUN * G.batch(b); var job = Jobs.print_run(b); var run: Array = (job.opts.cards as Array) if not es.is_empty() else []; var can: bool = not G.next_proof(b).is_empty()
+	Desk.words(st, "Proofs waiting: %d" % es.size(), Vector2(14, 29), 200, "LightStrong", 15); Desk.key(st, "See all", func(): win.press_tab = "Proofs"; win.rebuild(), Vector2(309, 29), Vector2(56, 17), "Small", "" if not es.is_empty() else "Nothing is waiting.", "See every proof that is waiting.")
+	drying(st, es, 8, 2, 44.0, Vector2(10, 50), Vector2(354, 122), func(e, i): return _proof(win, e, i))
+	if es.is_empty(): var s := Desk.sheet(st, "note", Vector2(52, 74), Vector2(270, 70), "red"); Desk.words(s, "The line is empty", Vector2(12, 7), 246, "Title", 17, HORIZONTAL_ALIGNMENT_CENTER); Desk.text(s, "Imbue essence at the Imbuing Altar to make new proofs, or reprint a card you have discovered.", Vector2(12, 29), 246, "", 13, 2, HORIZONTAL_ALIGNMENT_CENTER)
+	# the shelf: paper and inks, and what the next sheet takes
+	var uses: Dictionary = job.uses if not run.is_empty() else {}
+	if uses.is_empty() and not run.is_empty(): uses = G.ink_cost(run[0], b)      # nothing in the run can be paid for: show what the first one wants
+	var x := 14.0
+	for id in ["paper"] + Array(DB.INKS):
+		var n := G.count(id); var want: int = int(uses.get(id, 0)); var short: bool = n < want or n == 0; var c := Control.new(); c.mouse_filter = Control.MOUSE_FILTER_STOP; Desk.put(st, c, Vector2(x, 190), Vector2(68, 38)); x += 70.0
+		c.tooltip_text = "Paper: %d sheets. Each reprint takes one, and so does each imbue." % n if id == "paper" else "%s: %d.%s" % [String(DB.ITEMS[id][0]), n, " The next sheet takes %d." % want if want > 0 else ""]
+		if id == "paper": Desk.paint(c, Vector2(0, 8), Vector2(30, 30), func(ci): _pile(ci, n))
+		else: Desk.paint(c, Vector2(2, 5), Vector2(26, 33), func(ci): var h := roundf(20.0 * minf(1.0, sqrt(float(n) / G.item_cap()))); var col: Color = DB.INK_COL[id]; ci.draw_rect(Rect2(3, 10, 20, 20), Color("5d6a78")); ci.draw_rect(Rect2(3, 30 - h, 20, h), col); ci.draw_rect(Rect2(3, 30 - h, 20, minf(1.0, h)), col.lightened(0.35)); ci.draw_texture(Desk.tex("jar_small"), Vector2.ZERO))
+		Desk.words(c, str(n), Vector2(31, 6), 38, "LightBad" if short else "LightStrong", 16)
+		Desk.words(c, "takes %d" % want if want > 0 else ("sheets" if id == "paper" else String(DB.INK_WORD[id])), Vector2(31, 22), 38, "CaptionLight", 12)
+	# how the staff are getting on, and what they may use
+	var pl := Desk.words(st, "", Vector2(12, 243), 180, "Light", 13); var bar := UIKit.meter(100, 7); Desk.put(st, bar, Vector2(196, 249), Vector2(100, 7)); bar.tooltip_text = "Progress of the next proof while a worker is assigned."
+	win.live.append(func(): var pr := clampf(float(b.get("prog", 0.0)), 0.0, 1.0); bar.value = pr; var wk = G.worker_of(b); pl.text = ("Staff: %s %d%%" % ["reprinting" if String(wk.get("job", "")) == "reprint" else "printing", int(pr * 100.0)]) if wk != null else ("No staff: print by hand" if G.line_hands().is_empty() else "Staff at another machine"))
+	var top := G.line_top(); var sl := Desk.words(st, ("Staff reprint best sellers, essence up to %s." % String(DB.ESSENCE[top])) if top > 0 else "Staff only print what is waiting.", Vector2(12, 258), 290, "CaptionLight", 13); sl.mouse_filter = Control.MOUSE_FILTER_STOP
+	sl.tooltip_text = "Card Production staff never imbue. Only you can, at the Imbuing Altar. When no proofs are waiting, they use the essence in stock to reprint a mix of best sellers, one card at a time. You can change this on the Staff page."
+	Desk.key(st, "Change", func(): win.press_tab = "Staff and equipment"; win.rebuild(), Vector2(309, 250), Vector2(56, 19), "Small", "", "Choose the essence staff can reprint with.")
+	# the bed of the press
+	Desk.words(st, "Next sheet", Vector2(384, 29), 90, "LightStrong", 15); var lack: Array = G.short_ink(b) if not can and not es.is_empty() else []
+	Desk.words(st, "" if lack.is_empty() else ("Needs more %s ink" % String(lack[0]) if lack.size() == 1 else "Needs more ink"), Vector2(470, 30), 126, "Dim", 13, HORIZONTAL_ALIGNMENT_RIGHT)
+	for k in 9:
+		var p := Vector2(389 + (k % 3) * 45, 52 + floorf(k / 3.0) * 58.0)
+		if k < run.size():
+			var e: Dictionary = {}
+			for w in es: if is_same(w.c, run[k]): e = w
+			var th := _proof(win, e, es.find(e)); Desk.put(st, th, p, Vector2(40, 52))
+		elif k < cap: var h := CardThumb.new().setup({}, "empty"); h.disabled = true; h.tooltip_text = "The sheet has room for another proof."; Desk.put(st, h, p, Vector2(40, 52))
+		else: Desk.paint(st, p, Vector2(40, 52), _barred, _bigger(int(k / 3.0)))
+	var tx := 532.0; Desk.text(st, "holds up to %d proofs" % cap, Vector2(tx, 50), 66, "Dim", 13, 2).tooltip_text = "Staff print one proof at a time, in the same order."; Desk.rule(st, Vector2(tx, 84), 64, Color(1, 1, 1, 0.2)); var t := G.tier(b)
+	Desk.words(st, "Staff print", Vector2(tx, 90), 66, "Dim", 13); Desk.words(st, String(DB.QUALITY[t]), Vector2(tx, 104), 66, "LightStrong", 15); Desk.words(st, "Best by hand", Vector2(tx, 128), 68, "Dim", 13); Desk.words(st, String(DB.QUALITY[mini(5, t + 1)]), Vector2(tx, 142), 66, "LightStrong", 15)
+	Desk.rule(st, Vector2(tx, 166), 64, Color(1, 1, 1, 0.2)); Desk.words(st, "To be cut", Vector2(tx, 172), 66, "Dim", 13).tooltip_text = "Printed sheets waiting at the Card Cutter."; Desk.words(st, str(G.line_at(1).size()), Vector2(tx, 186), 66, "LightStrong", 15)
+	Desk.key(st, "Print this sheet by hand", func(): win._open_job(win.print_job()), Vector2(377, 240), Vector2(227, 30), "Primary", "" if can else (G.short_words(b) if not es.is_empty() else "Imbue a sheet of paper with essence first."), "Run the press yourself. Ink each plate, place the sheet, and pull the lever once for each color. Prints up to %d proofs, up to one grade better than staff." % cap)
+static func _pile(ci: CanvasItem, n: int) -> void:
+	## A few sheets, or a pile.
+	var k := clampi(ceili(sqrt(float(n)) * 0.7), 0, 13)
+	for i in k: var dx := float([0, 1, 0, 1, 2][i % 5]); ci.draw_rect(Rect2(1 + dx, 26 - i * 2, 26, 3), UIKit.NIGHT); ci.draw_rect(Rect2(2 + dx, 26 - i * 2, 24, 2), Color("f3e8cc") if i % 2 else Color("d1c5ad"))
+	if k > 0: ci.draw_rect(Rect2(1, 26 - k * 2, 27, 3), UIKit.NIGHT); ci.draw_rect(Rect2(2, 26 - k * 2, 25, 2), Color("fbf1df"))
+static func _barred(ci: CanvasItem) -> void:
+	## A place on the sheet this press cannot print yet.
+	ci.draw_rect(Rect2(0, 0, 40, 52), Color("d1c5ad"), false, 1.0)
+	for q in range(-52, 40, 8): var a := Vector2(maxf(q, 0.0), maxf(-q, 0.0)); var l := minf(40.0 - a.x, 52.0 - a.y); ci.draw_line(a + Vector2(0.5, 0.5), a + Vector2(l - 0.5, l - 0.5), Color("d1c5ad"), 1.0)
+static func _bigger(row: int) -> String:
+	var a: Array = DB.MODEL_BATCH.card_press
+	for t in a.size(): if int(a[t]) > row: return "The %s prints %d proofs at a time." % [String(DB.MODELS.card_press[t]), DB.RUN * int(a[t])]
+	return ""
+
+# ------------------------------------------------------------------ every proof
+static func _proofs(win, st: Control) -> void:
+	var b: Dictionary = win.b; var es: Array = G.proofs(); var worth := 0; var sel = null
+	for e in es: worth += G.card_value(e.c); sel = e if int(e.c.uid) == int(win.proof_sel) else sel
+	if sel == null and not es.is_empty(): sel = es[0]; win.proof_sel = int(es[0].c.uid)
+	Desk.words(st, "Imbued and waiting to print: %d" % es.size(), Vector2(14, 29), 240, "LightStrong", 15); Desk.words(st, "worth about %s gold" % Coin.s(worth) if not es.is_empty() else "", Vector2(260, 30), 178, "Dim", 13, HORIZONTAL_ALIGNMENT_RIGHT)
+	var sc := drying(st, es, 9, 3, 47.0, Vector2(10, 50), Vector2(430, 194), func(e, i):
+		var th := CardThumb.new().setup(e.c, "card", "1" if e.get("first", false) else ""); th.selected = is_same(e, sel); th.tooltip_text = "%d. %s" % [i + 1, th.tooltip_text]
+		if not G.can_pay(G.ink_cost(e.c, b)): th.modulate = Color(1, 1, 1, 0.55); th.tooltip_text += "\nNot enough ink to print it."
+		th.pressed.connect(func(): win.proof_sel = int(e.c.uid); Sfx.play("ui_click", 0.5); win.rebuild()); return th)
+	if sel == null:
+		var s := Desk.sheet(st, "note", Vector2(94, 112), Vector2(262, 68), "red"); Desk.words(s, "The line is empty", Vector2(12, 7), 238, "Title", 17, HORIZONTAL_ALIGNMENT_CENTER); Desk.text(s, "Cards you imbue at the Imbuing Altar wait here to be printed.", Vector2(12, 29), 238, "", 13, 2, HORIZONTAL_ALIGNMENT_CENTER)
+		Desk.words(st, "Proofs print in this order, from the top left.", Vector2(14, 252), 420, "CaptionLight", 13); Desk.text(st, "A proof is a card that has been imbued but not printed yet.", Vector2(476, 104), 106, "Dim", 14, 5, HORIZONTAL_ALIGNMENT_CENTER); return
+	win.keep_scroll(sc, floorf(es.find(sel) / 9.0) * LINE_H - 60.0); var at := es.find(sel) + 1; var first: bool = sel.get("first", false); var need := G.ink_cost(sel.c, b)
+	Desk.words(st, "Number %d in line. To print it: %s." % [at, G.cost_words(need).to_lower()], Vector2(14, 252), 424, "Light" if G.can_pay(need) else "Dim", 13)
+	var cv := CardView.new(); Desk.put(st, cv, Vector2(461, 28)); cv.show_card(sel.c); Desk.words(st, "%s gold" % Coin.s(G.card_value(sel.c)), Vector2(457, 255), 60, "LightStrong", 14)
+	Desk.key(st, "Put back" if first else "Print it first", func(): G.proof_first(sel); win.rebuild(), Vector2(520, 255), Vector2(82, 20), "Small" if first else "GoldButton", "", "Number %d of %d. %s" % [at, es.size(), "Return it to its place in line." if first else "Print it on the next sheet."])
+
+# ------------------------------------------------------------------ who works it
+static func _staff(win, st: Control) -> void:
+	var b: Dictionary = win.b; var top := UIKit.vbox(0); Desk.put(st, top, Vector2(8, 28), Vector2(593, 90)); win._hero(top); var left := UIKit.vbox(4); Desk.put(st, left, Vector2(8, 124), Vector2(190, 150)); win._crew(left); win._equipment(left)
+	var c := Control.new(); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; Desk.put(st, c, Vector2(208, 122), Vector2(393, 154))
+	if G.line_cap() > 0:
+		## 1.0.3: staff never imbue (only you do, at the Imbuing Altar). When no proof is waiting, Card Production reprints the assorted, high-demand run
+		## from the essence in stock, one card at a time; this is the rarest essence they may spend on it. None: they only print what is waiting.
+		Desk.words(c, "Staff can reprint with", Vector2(2, 0), 200, "LightStrong", 15); Desk.words(c, "Only you can imbue, at the Imbuing Altar.", Vector2(170, 1), 221, "Dim", 13, HORIZONTAL_ALIGNMENT_RIGHT); var x := 0.0; var wide := [48.0, 63.0, 76.0, 62.0, 62.0, 62.0]
+		for g in 6:
+			var cw: float = wide[g]; var nm: String = "None" if g == 0 else String(DB.ESSENCE[g]); var on: bool = g == G.line_top(); var n := (G.state.get("packs", []) as Array).filter(func(p): return int(p.g) == g).size(); var pb := UIKit.button(nm, func(): G.state["line_top"] = g; Sfx.play("ui_click", 0.6); G.changed.emit(), "Pill")
+			pb.toggle_mode = true; pb.set_pressed_no_signal(on); pb.add_theme_font_size_override("font_size", 13); pb.tooltip_text = "Staff do not reprint. They only print what is waiting." if g == 0 else ("Staff only reprint with Common essence." if g == 1 else "Staff can reprint with essence up to %s." % nm) + "\n%d in stock." % n
+			var used: bool = g > 0 and g <= G.line_top(); Desk.paint(c, Vector2(x, 20), Vector2(cw, 36), func(ci):
+				ci.draw_style_box(UIKit.sunk_box(Color("1f150e"), UIKit.NIGHT, 2, 2), Rect2(0, 0, cw, 36))
+				if g == 0: ci.draw_line(Vector2(cw / 2.0 - 7, 11), Vector2(cw / 2.0 + 7, 25), Color("bcac97"), 2.0); ci.draw_line(Vector2(cw / 2.0 + 7, 11), Vector2(cw / 2.0 - 7, 25), Color("bcac97"), 2.0); return
+				AltarView.orb(ci, Vector2(20, 18), 9.0, (DB.ESSENCE_COL[g] as Color) if used else (DB.ESSENCE_COL[g] as Color).darkened(0.65), 0.0, 1.0 if used else 0.0); Desk.draw_words(ci, str(n), Vector2(35, 10), cw - 40.0, 15, UIKit.CREAM if used else Color("8d7c70"), HORIZONTAL_ALIGNMENT_CENTER, true))
+			Desk.put(c, pb, Vector2(x, 58), Vector2(cw, 19)); x += cw + 4.0
+	else: Desk.text(c, "Staff print here once the shop has a Paper Vat, an Ink Mill, a Card Press and a Card Cutter.", Vector2(2, 14), 388, "Light", 14, 2)
+	Desk.words(c, "Printing and cutting count for half of a card's quality each:", Vector2(2, 82), 388, "Light", 14); DeskBack.quality(c, Vector2(0, 100), 391, G.tier(b), "Staff print")
+
+# ------------------------------------------------------------------ reprints and the market
+static func _reprint(win, st: Control) -> void:
+	## Every card you have discovered, with what it fetches on today's market. Pick one to see its price over the week, how many you have sold lately and
+	## the essence a reprint takes; or let the press choose an assorted run of whatever is dearest and most wanted right now.
+	var b: Dictionary = win.b; var keys: Array = G.reprint_forms(); var s := Desk.sheet(st, "note", Vector2(8, 29), Vector2(366, 199)); var zones := ["", "spells"]
+	for k in keys:
+		if not String(k).begins_with("s:"): var zb := String(DB.species[String(k).split(":")[0]].biome); if not zones.has(zb): zones.append(zb)
+	if not zones.has(win.rp_zone): win.rp_zone = ""
+	var zo := OptionButton.new(); zo.focus_mode = Control.FOCUS_NONE; zo.disabled = keys.is_empty(); Desk.put(s, zo, Vector2(7, 7), Vector2(126, 21))
+	for i in zones.size():
+		zo.add_item("All cards" if zones[i] == "" else ("Spells" if zones[i] == "spells" else AltarView.zone_name(String(zones[i]))))
+		if zones[i] == win.rp_zone: zo.select(i)
+	zo.item_selected.connect(func(i): win.rp_zone = String(zones[i]); Sfx.play("ui_click", 0.5); win.rebuild())
+	var so := UIKit.hbox(2); so.alignment = BoxContainer.ALIGNMENT_END; Desk.put(s, so, Vector2(150, 7), Vector2(208, 21))
+	for q in [["price", "Price", "Most valuable on today's market first."], ["demand", "Demand", "Highest demand first."], ["ready", "Can print", "Cards you have the essence for come first."]]:
+		var sb := UIKit.button(String(q[1]), func(): win.rp_sort = String(q[0]); Sfx.play("ui_click", 0.5); win.rebuild(), "Pill"); sb.toggle_mode = true; sb.set_pressed_no_signal(win.rp_sort == String(q[0])); sb.disabled = keys.is_empty(); sb.tooltip_text = String(q[2]); so.add_child(sb)
+	var shown: Array = keys.filter(func(k): return win.rp_zone == "" or (win.rp_zone == "spells" and String(k).begins_with("s:")) or (not String(k).begins_with("s:") and String(DB.species[String(k).split(":")[0]].biome) == win.rp_zone)); var mp := {}
+	for k in shown: mp[k] = G.market_price(G.key_card(String(k)))
+	match String(win.rp_sort):
+		"demand": shown.sort_custom(func(x, y): return G.demand(String(x)) > G.demand(String(y)))
+		"ready": shown.sort_custom(func(x, y): return [G.reprint_stock(String(x)) > 0, int(mp[x])] > [G.reprint_stock(String(y)) > 0, int(mp[y])])
+		_: shown.sort_custom(func(x, y): return int(mp[x]) > int(mp[y]))
+	if win.rp_sel == "" or not keys.has(win.rp_sel): win.rp_sel = String(shown[0]) if not shown.is_empty() else ""
+	if keys.is_empty(): _no_cards(s)
+	else:
+		var list := Control.new(); list.custom_minimum_size = Vector2(342, shown.size() * 22.0); list.mouse_filter = Control.MOUSE_FILTER_PASS
+		for i in shown.size(): _row(win, list, String(shown[i]), int(mp[shown[i]]), i * 22.0, i % 2 == 1)
+		if shown.is_empty(): Desk.words(list, "No spells discovered yet.", Vector2(4, 4), 330, "Soft", 14)
+		var sc := Desk.scroll(s, list, Vector2(6, 32), Vector2(354, 160)); win.keep_scroll(sc, shown.find(win.rp_sel) * 22.0 - 66.0)
+	# the assorted run: the press picks what is dearest and most wanted, spread over several cards
+	var plan := G.assorted_plan(10); var m := Desk.sheet(st, "note_kraft", Vector2(8, 233), Vector2(366, 41)); Desk.words(m, "Mix of best sellers", Vector2(11, 4), 230, "Strong", 15); Desk.words(m, "The press picks what sells best right now." if not plan.is_empty() else "Takes paper, and essence for cards you know.", Vector2(11, 19), 238, "Soft", 13); var tipw := PackedStringArray()
+	for k in plan.slice(0, 10): tipw.append("%s  %s gold" % [G.card_name_of(String(k)), Coin.s(G.market_price(G.key_card(String(k))))])
+	for an in [5, 10]:
+		var n_ok := mini(an, plan.size()); Desk.key(m, "Print %d" % an, func():
+			var got := G.reprint_assorted(an)
+			if got.is_empty(): Sfx.play("error"); return
+			win.hud.open(PackReveal.new(win.hud, got, String(got[0].ess[0]), int(got[0].ess[1]), b)), Vector2(251 if an == 5 else 305, 10), Vector2(50, 20), "GoldButton" if an == 5 else "", "You need paper, and the right essence for a card you have discovered." if plan.is_empty() else "", "Reprints %d cards, mixed so that no single card floods the market:\n" % n_ok + "\n".join(tipw.slice(0, n_ok)))
+	_market(win, st, Desk.sheet(st, "note", Vector2(380, 29), Vector2(221, 245)))
+static func _no_cards(s: Control) -> void:
+	## Nothing discovered yet: how a card comes to stand in this list.
+	var x := 40.0
+	for q in [["essence", "Essence"], ["paper", "Paper"], ["blank_card", "New proof"], ["deck", "In this list"]]:
+		Desk.paint(s, Vector2(x, 52), Vector2(46, 46), func(ci): ci.draw_style_box(UIKit.sunk_box(Color("1f150e"), UIKit.NIGHT, 2, 2), Rect2(0, 0, 46, 46)); ci.draw_texture_rect(DB.icon(String(q[0])), Rect2(7, 7, 32, 32), false)); Desk.words(s, String(q[1]), Vector2(x - 14, 100), 74, "Soft", 13, HORIZONTAL_ALIGNMENT_CENTER)
+		if q[0] == "essence": Desk.words(s, "+", Vector2(x + 53, 62), 16, "Title", 20)
+		elif q[0] != "deck": DeskBack.arrow(s, Vector2(x + 53, 69))
+		x += 78.0
+	Desk.text(s, "Imbue essence at the Imbuing Altar. Every card you discover can be reprinted here.", Vector2(30, 128), 306, "", 14, 2, HORIZONTAL_ALIGNMENT_CENTER)
+static func _row(win, list: Control, key: String, price: int, y: float, odd: bool) -> void:
+	## One card of the list: its picture and name, how the market is for it, its price, and how many you have the essence for.
+	var kc := G.key_card(key); var es := G.reprint_stock(key); var dw: Array = G.demand_word(key); var sel: bool = key == String(win.rp_sel); var nm := G.card_name_of(key).replace(String(DB.RARITY[int(kc.v)]) + " ", ""); var pic := _pic(key)
+	var bt := Desk.hot(list, Vector2(0, y), Vector2(342, 22), func(ci):
+		if sel or ci.is_hovered(): ci.draw_rect(Rect2(0, 0, 342, 21), Color("fddcb0") if sel else Color(1, 1, 1, 0.45)); ci.draw_rect(Rect2(0, 0, 342, 21), UIKit.BRASS, false, 1.0)
+		elif odd: ci.draw_rect(Rect2(0, 0, 342, 22), Color(0.35, 0.2, 0.1, 0.06))
+		ci.draw_texture_rect(pic, Rect2(4, 1, 20, 20), false)
+		Desk.draw_words(ci, nm, Vector2(28, 2), 128.0, 15, (DB.RARITY_COL[int(kc.v)] as Color).darkened(0.45)), func(): win.rp_sel = key; win.rebuild(), "%s\nMarket today: %s gold (%s)\nTakes 1 paper and 1 %s. You have %d." % [G.card_name_of(key), Coin.s(price), String(dw[0]).to_lower(), G.reprint_essence_words(key), es])
+	var ch := UIKit.chip(String(dw[0]), String(dw[1])); ch.mouse_filter = Control.MOUSE_FILTER_IGNORE; Desk.put(bt, ch, Vector2(164, 2)); Desk.words(bt, Coin.s(price), Vector2(232, 2), 52, "Strong", 15, HORIZONTAL_ALIGNMENT_RIGHT)
+	Desk.icon(bt, "essence", Vector2(296, 3), "", (DB.ESSENCE_COL[int(G.reprint_essence(key).g)] as Color) if es > 0 else Color(0.5, 0.45, 0.45, 0.45)); Desk.words(bt, str(es), Vector2(315, 2), 24, "Strong" if es > 0 else "Caption", 14)
+static func _pic(key: String) -> Texture2D:
+	if key.begins_with("s:"): return DB.icon(String(Ring.SPELL_ICON[key.substr(2)]))
+	var p := key.split(":"); return DB.creature_frame(String(p[0]), int(p[1]), 0)
+static func _market(win, st: Control, s: Control) -> void:
+	## The card picked: whole, what it fetches, its price over the week, and the two buttons that print it.
+	var key := String(win.rp_sel); var why := G.reprint_why(key) if key != "" else "Discover a card first."
+	if key == "":
+		var h := Desk.paint(s, Vector2(10, 10), Vector2(98, 153), func(ci): ci.draw_style_box(UIKit.sunk_box(UIKit.PAPER_LO, UIKit.LINE), Rect2(0, 0, 98, 153)); ci.draw_rect(Rect2(6, 6, 86, 141), Color("bda375"), false, 1.0)); h.name = "NoCard"; Desk.text(s, "Pick a card to see what it sells for and what a copy takes.", Vector2(116, 40), 96, "Soft", 14, 6)
+		_chart(s, [], Vector2(10, 170)); Desk.key(s, "Reprint", func(): pass, Vector2(10, 218), Vector2(97, 21), "GoldButton", why); Desk.key(s, "Reprint 5", func(): pass, Vector2(113, 218), Vector2(97, 21), "", why); return
+	var kc := G.key_card(key); var hist: Array = G.price_history(key); var dw: Array = G.demand_word(key); var es := G.reprint_stock(key); var glut := G.glut_of(key); Desk.card(s, kc, Vector2(8, 8)); var x := 112.0; var w := 102.0
+	Desk.words(s, "%s gold" % Coin.s(G.market_price(kc)), Vector2(x, 6), w, "Title", 18); var dh := UIKit.hbox(5); var ch := UIKit.chip(String(dw[0]), String(dw[1])); ch.tooltip_text = "Demand: %d%% of full value." % int(round(G.demand(key) * 100.0)); ch.mouse_filter = Control.MOUSE_FILTER_STOP; dh.add_child(ch); var dl := UIKit.label("demand", "Soft"); dl.add_theme_font_size_override("font_size", 13); dh.add_child(dl); Desk.put(s, dh, Vector2(x, 28))
+	Desk.rule(s, Vector2(x, 50), w); Desk.words(s, "In your shop", Vector2(x, 54), w, "Soft", 13); Desk.words(s, "%s gold" % Coin.s(G.card_value(kc)), Vector2(x, 68), w, "Strong", 15); Desk.words(s, "Sold this week", Vector2(x, 88), w, "Soft", 13); Desk.words(s, str(G.sold_week(key)), Vector2(x, 102), w, "Strong", 15); Desk.rule(s, Vector2(x, 122), w)
+	Desk.text(s, "Collectors want it this week." if G.hot(key) else ("You sold too many lately. Buyers skip it for now." if glut > 0.6 else ("Every copy sold lowers the price for a few days." if glut > 0.05 else "Few have been sold lately.")), Vector2(x, 126), w, "", 13, 3)
+	_chart(s, hist, Vector2(10, 168)); var gc: Color = DB.ESSENCE_COL[int(G.reprint_essence(key).g)]
+	Desk.icon(s, "paper", Vector2(9, 200), "1 sheet of paper for each copy."); Desk.words(s, "1", Vector2(26, 201), 12, "" if G.paper_ready() > 0 else "Red", 14); Desk.icon(s, "essence", Vector2(40, 200), "A reprint uses 1 sheet of paper and 1 %s.\nIt is the same card, but it never has bonus traits." % G.reprint_essence_words(key), gc); Desk.words(s, "1 %s. You have %d." % [G.reprint_essence_words(key), es], Vector2(58, 201), 154, "" if es > 0 else "Red", 14)
+	for rn in [1, 5]:
+		Desk.key(s, "Reprint" if rn == 1 else "Reprint %d" % rn, func():
+			var got := G.reprint(key, rn)
+			if got.is_empty(): Sfx.play("error"); return
+			win.hud.open(PackReveal.new(win.hud, got, String(got[0].ess[0]), int(got[0].ess[1]), win.b)), Vector2(10 if rn == 1 else 113, 219), Vector2(97, 21), "GoldButton" if rn == 1 else "", why if why != "" else ("You need more paper or essence." if rn > 1 and mini(es, G.paper_ready()) < 2 else ""), "One proof, using 1 paper and 1 essence." if rn == 1 else "Up to %d proofs, if you have enough essence and paper." % rn)
+static func _chart(s: Control, pts: Array, at: Vector2) -> void:
+	## A card's price over the last seven days, today at the right, with the first and the last written in.
+	var lo := float(pts.min()) if not pts.is_empty() else 0.0; var hi := float(pts.max()) if not pts.is_empty() else 1.0
+	if hi - lo < 1.0: hi = lo + 1.0
+	Desk.paint(s, at, Vector2(201, 30), func(ci):
+		ci.draw_rect(Rect2(0, 0, 201, 30), Color("2b2232")); ci.draw_rect(Rect2(0, 0, 201, 30), Color("4a3a40"), false, 1.0)
+		for k in 6: ci.draw_rect(Rect2(33 + k * 27, 1, 1, 28), Color(1, 1, 1, 0.05))
+		if pts.size() < 2: Desk.draw_words(ci, "Price over seven days", Vector2(0, 7), 201.0, 13, Color("8d7c90"), HORIZONTAL_ALIGNMENT_CENTER); return
+		var ln := PackedVector2Array(); var col := Color("8ae0a0") if float(pts[-1]) >= float(pts[0]) else Color("ff8a7a")
+		for i in pts.size(): ln.append(Vector2(roundf(33.0 + 132.0 * i / float(pts.size() - 1)), roundf(25.0 - 20.0 * (float(pts[i]) - lo) / (hi - lo))))
+		ci.draw_polyline(ln, col, 1.0)
+		for q in ln: ci.draw_rect(Rect2(q - Vector2(1, 1), Vector2(2, 2)), col)
+		ci.draw_rect(Rect2(ln[-1] - Vector2(2, 2), Vector2(4, 4)), Color("fff6d0")); Desk.draw_words(ci, Coin.s(int(pts[0])), Vector2(3, clampf(ln[0].y - 8.0, 0.0, 15.0)), 27.0, 13, Color("bcac97"), HORIZONTAL_ALIGNMENT_RIGHT); Desk.draw_words(ci, Coin.s(int(pts[-1])), Vector2(170, clampf(ln[-1].y - 8.0, 0.0, 15.0)), 29.0, 13, UIKit.CREAM, HORIZONTAL_ALIGNMENT_LEFT, true),
+		"The price of a plain copy each day this week: %s gold." % ", ".join(pts.map(func(v): return Coin.s(int(v)))) if pts.size() > 1 else "")
