@@ -186,7 +186,7 @@ class OldSnapjaw extends BossFight:
 	func sink(n: int) -> void:
 		start("sink"); wind(0.6, 0.01)
 		for i in n:
-			at(0.6 + i * 2.2, func(): pool(c.position, 34.0, 3.0, "bog", 0.0, 0.6); burrow(40.0, 1.65, 1.6, Color("6a7a4a"), {"follow": 0.42, "pace": 100.0, "push": 260.0}, func(p): w.shake = 5.0; jab(0.3); pool(p, 30.0, 5.0, "bog", 0.0, 0.8)))
+			at(0.6 + i * 2.2, func(): pool(c.position, 34.0, 3.0, "bog", 0.0, 0.6); burrow(40.0, 1.65, 1.6, Color("6a7a4a"), {"follow": 0.42, "pace": 100.0, "push": 260.0}, func(p): w.shake = 5.0; at(0.14, func(): jab(0.3)); pool(p, 30.0, 5.0, "bog", 0.0, 0.8)))
 			for k in 6: at(0.9 + i * 2.2 + k * 0.22, func(): for e in c.extra: if e.has("follow"): w.fx("sparkle", 3, e.pos + Vector2(randf_range(-12, 12), randf_range(-8, 8)), 0, Color("bfe0a0"), 14.0))
 		end(0.65 + n * 2.2, 2.3)
 	func deathroll() -> void:                                        # it throws itself over and over, straight on, then turns and comes back

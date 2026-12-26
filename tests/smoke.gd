@@ -6833,6 +6833,7 @@ func _tavern88() -> void:
 	check(G.funds() == g4_t8 and g4_t8 == stake_t8 * 2 - Coin.q(stake_t8), "getting up in the middle of a game forfeits the buy-in, and nothing more")
 	# the first win over each of the six regulars still brings a card from their deck and counts toward Card sharp; the pot is paid out of the purse it went in from
 	G.state.erase("tav_beat"); G.state["ladder"] = 0; var p0_t8 := G.tavern_player(String(DB.REGULARS[0][0])); G.state.gold = 100000; G.state.player["purse"] = 0
+	for dg_t8 in G.today().goals: dg_t8.done = true                    # (one of the day's goals may be met by the card itself, and pays its own gold)
 	var c0_t8: int = G.state.cards.size(); var cfg_r: Dictionary = G.tavern_sit(p0_t8); var gr_t8: int = G.funds(); var said_r: Array = cfg_r.on_end.call(0)
 	var c1_t8: int = G.state.cards.size(); var said_r2: Array = G.tavern_sit(p0_t8).on_end.call(0)
 	check(G.ladder() == 1 and c1_t8 == c0_t8 + 1 and G.state.cards.size() == c1_t8 and said_r.size() == 2 and said_r2.size() == 1 and G.funds() == gr_t8 + Coin.q(int(p0_t8.stake)) * 3,
@@ -8376,6 +8377,7 @@ func _artdir92() -> void:
 	var a_spot: LightSpot = Lighting.spot(w.light_root, "torch", p.position + Vector2(40, 0)); var b_spot: LightSpot = Lighting.spot(w.light_root, "torch", p.position + Vector2(44, 2))
 	await settle.call(); await settle.call()
 	var lit_a92: Color = lt.light_at(a_spot.position); var far_a92: Color = lt.light_at(p.position + Vector2(0, -150))
+	for q_a92 in 16: var c_a92: Color = lt.light_at(p.position + Vector2.from_angle(q_a92 * TAU / 16.0) * 190.0); far_a92 = c_a92 if Lighting._luma(c_a92) < Lighting._luma(far_a92) else far_a92      # (the landing has lamps of its own now)
 	check(a_spot.enabled == false and a_spot.reach() > 80.0 and lit_a92.r > far_a92.r + 0.25 and lit_a92.r <= 1.0 and absf(Lighting._luma(far_a92) - Lighting._luma(night_a92)) < 0.12,
 		"a torch (Lighting.spot) lifts the night where it stands, two together still never go past full light, and away from it the night is untouched (at it %s, away %s)" % [lit_a92, far_a92])
 	check(lt.factor(a_spot) > 0.9 and lt.stats.halos >= 2 and lt.stats.tints >= 2 and lt.tint_of(a_spot) > 0.3 and lt.mul_of(a_spot) < 0.9,

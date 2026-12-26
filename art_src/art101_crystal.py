@@ -200,9 +200,9 @@ def frames(fm):
     """Its own sheet: twenty-five pictures, as every creature's (Creature.STEPS)."""
     D = lambda **k: draw(fm, **k); side = [D(gait=i / 8.0) for i in range(8)]; fr = [D(view=v, gait=i / 4.0) for v in ('front', 'back') for i in range(4)]
     return [D(ph=0.0), D(ph=0.5, bob=-1, glow=0.5), side[0], side[2], side[4], side[6],
-            D(hN=(28, -30), glow=0.6, ph=0.3, lean=-.05), D(hN=(44, -26), sa=.5, lean=.14, glow=1.0, ph=0.6, hF=(-20, -14)), D(hurt=True, glow=0.2, bob=2, ph=0.9, lean=-.16, crack=.4, hF=(-22, -24), hN=(32, -14)), D(hN=(26, -48), glow=0.9, ph=0.4, bob=-2, lean=-.08), D(hN=(34, -20), glow=0.6, ph=0.8, sa=.2),
+            D(hN=(28, -30), glow=0.6, ph=0.3, lean=-.05), D(hN=(41, -26), sa=.5, lean=.14, glow=1.0, ph=0.6, hF=(-20, -14)), D(hurt=True, glow=0.2, bob=2, ph=0.9, lean=-.16, crack=.4, hF=(-22, -24), hN=(32, -14)), D(hN=(26, -41), glow=0.9, ph=0.4, bob=-2, lean=-.08), D(hN=(34, -20), glow=0.6, ph=0.8, sa=.2),
             fr[0], fr[2], fr[4], fr[6], side[1], side[3], side[5], side[7], fr[1], fr[5],
-            D(view='front', hands=((26, -44), (24, -6)), glow=.9, bob=-2), D(view='front', hands=((16, -14), (30, -22)), glow=1.0, lean=.5, bob=2), D(view='back', hands=((26, -44), (24, -6)), glow=.9, bob=-2), D(view='back', hands=((18, -20), (30, -22)), glow=1.0, lean=.4, bob=2)]
+            D(view='front', hands=((26, -37), (24, -6)), glow=.9, bob=-2), D(view='front', hands=((16, -14), (30, -22)), glow=1.0, lean=.5, bob=2), D(view='back', hands=((26, -37), (24, -6)), glow=.9, bob=-2), D(view='back', hands=((18, -20), (30, -22)), glow=1.0, lean=.4, bob=2)]
 
 
 if __name__ == '__main__':
