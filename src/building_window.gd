@@ -9,6 +9,8 @@ var result: CardView
 var result_t := 0.0
 var rumour := ""
 var temper_w := ""
+var letter_sel := 0            # 1.18.0: the letter that lies open (its uid)
+var tray_sel := 0              # and the card picked from a tray
 
 var shop := ""            # set when this is one of the city's shops, not a fixture of your own
 
@@ -57,6 +59,7 @@ func blocked() -> String:
 	## Why nothing is coming out, in plain words, or "" if all is well.
 	return G.station_blocked(b)
 
+static var DESKS := {"orders": DeskFront.letters, "preorder": DeskFront.letters, "auction": DeskFront.auction}      # 1.18.0: by the kind of fixture
 func refresh() -> void:
 	if shop != "": _shop_page(); return
 	if not G.state.buildings.has(b): hud.close_window(); return
@@ -64,6 +67,7 @@ func refresh() -> void:
 	title_label.text = d.name; sub_label.text = (G.model_name(b) + "  ·  " if lvl_able and (DB.MODELS.has(b.type) or int(b.lvl) > 1) else "") + ("Shop floor" if DB.side_of(b.type) == "front" else ("Back room" if DB.side_of(b.type) == "back" else "Decor"))
 	if b.type == "town_hall": title_label.text = "Shop"; sub_label.text = ""; ShopNav.sync(title_label.get_parent(), _hall_name()); _hall(body); return      # 0.77.0: the shop's own pages, the full width of the window, under the tabs every shop screen shares
 	if false: sub_label.text = ""      # (the counter itself is only a checkout: this was where the shop is run from, on a key of its own
+	if DESKS.has(String(d.kind)): (DESKS[String(d.kind)] as Callable).call(self); _arrange(); return      # 1.18.0: pages that are the thing itself (Desk)
 	if d.kind == "stall": _case(); _arrange(); return
 	if worked(): _station_page(); _arrange(); return
 	if d.kind == "imbue": sub_label.text = "Back room"; AltarView.build(self, body, b); _arrange(); return      # 1.0.3: the Imbuing Altar has a page of its own
@@ -156,6 +160,7 @@ func _arrange() -> void:
 	if worked(): f.add_child(UIKit.button("Switch off" if b.get("on", true) else "Switch on", func(): b.on = not b.get("on", true); G.changed.emit(), "Small"))
 	if not b.type in ["town_hall", "mailbox", "imbue_altar"]:
 		var rm := UIKit.button("Remove", func(): hud.world.town.demolish(b); hud.close_window(), "Small"); rm.tooltip_text = "Removes it and refunds half its cost"; f.add_child(rm)
+	if not worked() and String(d.kind) in ["rack", "appraise", "auction", "cellar", "bin", "snacks", "decks", "tradein", "preorder", "vending"]: _model_foot(f)
 	f.add_child(UIKit.spacer())
 	# 0.90.0: the paint is one swatch that turns to the next colour each time it is pressed, not six in a row
 	var ti0: int = int(b.get("tint", 0)) % DB.TINTS.size(); var tc0: Color = DB.TINTS[ti0][1]
@@ -424,6 +429,17 @@ func _equipment(left: VBoxContainer) -> void:
 				var fb := UIKit.button(short, func(): if G.buy_fit(b, fid): Sfx.play("build", 0.7); G.toast.emit("Installed %s." % String(fd[0]), "hammer"), "Small")
 				fb.disabled = not G.can_pay(fd[2]); fb.tooltip_text = "%s\n%s\nCosts %s." % [String(fd[0]), String(fd[1]), G.cost_words(fd[2])]; frow.add_child(fb)
 
+func _model_foot(f: HBoxContainer) -> void:
+	## 1.18.0: the better model of a fixture on the shop floor, in the bar along the bottom: what it takes and the button that builds it, or what unlocks it.
+	var nx := G.next_model(b)
+	if nx == "": return
+	var at := f.get_child_count(); var plan := Plans.lock(Plans.model_plan(String(b.type), int(b.lvl) + 1)); var gain := Plans.gain(String(b.type), int(b.lvl) + 1); var row := UIKit.hbox(4); row.name = "Model"; row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(UIKit.spacer(6, 1))
+	if plan != "":
+		row.add_child(UIKit.icon_rect("lock")); var l := UIKit.label("%s: %s" % [nx, plan.trim_suffix(".").to_lower()], "Soft"); l.tooltip_text = gain; l.mouse_filter = Control.MOUSE_FILTER_STOP; l.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(l)
+	else:
+		var why := G.model_why(b); var ub := UIKit.button("Build the %s model" % String(DB.MODEL_WORDS[clampi(int(b.lvl) + 1, 1, 3)]), func(): if G.fit_model(b): Sfx.play("build"); G.toast.emit("Built the %s." % G.model_name(b), "hammer"), "Small"); ub.disabled = why != ""; ub.tooltip_text = gain + ("\n" + why if why != "" else "\nIt replaces the old one."); row.add_child(ub); row.add_child(UIKit.cost_row(G.model_cost(b)))
+	f.add_child(row); f.move_child(row, at)
 func seal_job() -> Dictionary: return Jobs.seal(b)
 func _seal_by_hand() -> void: Jobs.open(hud, b, Jobs.seal(b))
 

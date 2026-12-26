@@ -3496,7 +3496,7 @@ func mail_orders() -> Array:
 		while state.mail.size() < 2 + best_level("mail_desk"):
 			var by_isle := r.randf() < 0.5; var rar = [0, 0, 0, 1, 1, 2][r.randi() % 6]
 			state.mail.append({"uid": uid(), "who": DB.ORDER_NAMES[r.randi() % DB.ORDER_NAMES.size()], "kind": "isle" if by_isle else "rarity", "key": String(isles[r.randi() % isles.size()]) if by_isle else str(rar),
-				"n": r.randi_range(3, 6) if (by_isle or rar < 2) else r.randi_range(2, 3), "due": int(state.day) + 2, "tip": snappedf(r.randf_range(0.15, 0.35), 0.01)})
+				"n": r.randi_range(3, 6) if (by_isle or rar < 2) else r.randi_range(2, 3), "due": int(state.day) + 2, "tip": snappedf(r.randf_range(float(ORDER_TIP[0]), float(ORDER_TIP[1])), 0.01)})
 	return state.mail
 func mail_words(o: Dictionary) -> String:
 	return "%d cards from %s" % [int(o.n), String(DB.BIOME[o.key].name)] if o.kind == "isle" else "%d %s cards" % [int(o.n), String(DB.RARITY[int(o.key)])]
@@ -3523,7 +3523,7 @@ func send_mail(o: Dictionary, dupes_only := false) -> int:
 	if not state.get("mail", []).has(o) or m.size() < int(o.n): return 0
 	var pay_out := mail_pay(o, m)
 	for c in m.slice(0, int(o.n)): market_sold(c, 0.5); remove_card(c)
-	state.mail.erase(o); earn(pay_out); add_rep(2 * int(o.n)); state.stats["mail"] = int(state.stats.get("mail", 0)) + 1; state.stats.sold += int(o.n)
+	state.mail.erase(o); _wrote(String(o.who)); earn(pay_out); add_rep(2 * int(o.n)); state.stats["mail"] = int(state.stats.get("mail", 0)) + 1; state.stats.sold += int(o.n)
 	toast.emit("Sent by blimp to %s: %s, for %s gold." % [String(o.who), mail_words(o), Coin.s(pay_out)], "gold"); changed.emit(); return pay_out
 
 func lots() -> Array: return state.cards.filter(func(c): return c.get("lot", false))
@@ -3532,18 +3532,37 @@ func lot_cap() -> int:
 	for b in state.buildings:
 		if b.type == "auction_block": n += int(b.lvl)
 	return n
+const LOT_PAYS := [0.9, 1.5]       # what the bidders give for a lot, as a share of its market price
+const LOT_WAR := [0.12, 1.6]       # how often two of them refuse to give way, and what that does to the price
+func lot_keen() -> float: return minf(0.4, prosperity() / 500.0) + 0.03 * rep_rank()      # a better-known, better-furnished shop draws keener bidding: added to the share
+func lot_range(c: Dictionary) -> Array:
+	## 1.18.0: what a card can sell for at tonight's auction: [the least, the most, the most after a bidding war]. It is settled in the morning, at that day's demand.
+	var k := mkey(c); var base := float(card_value(c)) * maxf(DEMAND_FLOOR, trend(k, int(state.day) + 1) / (1.0 + glut_of(k))); var hi: float = base * (float(LOT_PAYS[1]) + lot_keen())
+	return [int(base * (float(LOT_PAYS[0]) + lot_keen())), int(hi), int(hi * float(LOT_WAR[1]))]
+func lot_hour(h := -1.0) -> float: return fposmod((hour() if h < 0.0 else h) - DB.DAY_START, 24.0)      # hours since 6 am: the auction's day runs from morning to morning
+func lot_bids(c: Dictionary) -> Array:
+	## 1.18.0: the bids made on a lot so far today: [[hours since 6 am, gold, who bid (one of your regulars, or {})]]. They climb through the shop's hours toward the least it
+	## can sell for, so they never give the night's price away. Worked out from the day and the card: everyone who looks sees the same.
+	if not c.get("lot", false): return []
+	var r := RandomNumberGenerator.new(); r.seed = hash([state.seed, state.day, int(c.uid), "bids"]); var from := float(c.get("lot_h", 0.0)); var shut := maxf(DB.SHOP_CLOSE - DB.DAY_START - 0.4, from + 1.0); var floor_: int = lot_range(c)[0]; var now := lot_hour(); var out := []
+	var keen: Array = regulars().filter(func(q): return String(q.kind) in ["collector", "patron", "player"])
+	for i in 8:
+		var at := lerpf(from + 0.2, shut, (float(i) + r.randf()) / 8.0); var gold := Coin.down(float(floor_) * lerpf(0.4, 1.0, pow(float(i + 1) / 8.0, 0.7))); var who: Dictionary = keen[r.randi() % keen.size()] if not keen.is_empty() else {}
+		if at <= now and gold > 0: out.append([at, gold, who])
+	return out
 func auction_night() -> void:
 	## Overnight the bidders settle every lot. A lot usually goes for a little over its worth; a better-known, better-furnished shop
 	## draws keener bidding, and now and then two bidders refuse to give way.
-	var res := []; var r := RandomNumberGenerator.new(); r.seed = hash([state.seed, state.day, "auction"])
+	var res := []; var r := RandomNumberGenerator.new(); r.seed = hash([state.seed, state.day, "auction"]); var past: Array = state.get("auction_log", [])
 	for c in lots():
-		var mult := r.randf_range(0.9, 1.5) + minf(0.4, prosperity() / 500.0) + 0.03 * rep_rank(); var war := r.randf() < 0.12
-		if war: mult *= 1.6
+		var mult := r.randf_range(float(LOT_PAYS[0]), float(LOT_PAYS[1])) + lot_keen(); var war := r.randf() < float(LOT_WAR[0])
+		if war: mult *= float(LOT_WAR[1])
 		var price := int(card_value(c) * demand_of(c) * mult); var nm := "%s %s" % [String(DB.RARITY[int(c.v)]), inst_name(c) if c.has("spell") else String(DB.species[c.sp].name)]
+		past.push_front({"uid": uid(), "nm": nm, "gold": price, "x": snappedf(mult, 0.1), "war": war, "day": int(state.day) - 1, "sp": String(c.get("sp", "")), "v": int(c.v)})      # 1.18.0: the last few, for the Auction Block's page
 		market_sold(c); remove_card(c); earn(price); add_rep(3 + int(c.v)); state.stats["auctions"] = int(state.stats.get("auctions", 0)) + 1; state.stats.sold += 1
 		res.append([nm, price, snappedf(mult, 0.1), war])
 		toast.emit("Auction: %s sold for %s gold%s." % [nm, Coin.s(price), ", after a bidding war" if war else ""], "gold")
-	if not res.is_empty(): state["auction_last"] = res
+	if not res.is_empty(): state["auction_last"] = res; state["auction_log"] = past.slice(0, 6)
 
 func event_on() -> bool: return int(state.get("event_day", -99)) == int(state.day)
 func _patron_w(k: String) -> float: return float(DB.PATRONS[k].w) * (4.0 if (k == "player" and event_on()) else 1.0)
@@ -4785,7 +4804,16 @@ func add_rep(n: int) -> void:
 		var r := rep_rank(); Net.air_on(Net.SHOP); news.emit("%s is now a %s." % [state.town_name, String(DB.REP_RANKS[r - 1][1]).to_lower()], "star"); Net.air_off()
 	changed.emit()
 
-func order_slots() -> int: var r := rep_rank(); return (0 if r < 2 else (1 if r < 4 else (2 if r < 6 else (3 if r < 10 else 4)))) + best_level("preorder_desk")
+func order_slots() -> int: return order_room(rep_rank()) + best_level("preorder_desk")
+func order_room(r: int) -> int: return 0 if r < 2 else (1 if r < 4 else (2 if r < 6 else (3 if r < 10 else 4)))      # 1.18.0: what the shop's rank alone gives
+func order_rank_next() -> int:
+	## 1.18.0: the next rank that gives room for one more special order, or 0.
+	for r in range(rep_rank() + 1, DB.REP_RANKS.size() + 1): if order_room(r) > order_room(rep_rank()): return r
+	return 0
+func wrote(who: String) -> int: return int((state.get("wrote", {}) as Dictionary).get(who, 0))      # 1.18.0: how many orders you have filled for one of the people who write
+func _wrote(who: String) -> void:
+	if not state.has("wrote"): state["wrote"] = {}
+	state.wrote[who] = wrote(who) + 1
 func price_tier() -> int: return clampi(int(state.get("price_tier", 1)), 0, 2) if rep_rank() >= 3 else 1
 func rank_price() -> float: var r := rep_rank(); return 1.1 if r >= 12 else (1.05 if r >= 9 else 1.0)
 func rank_traffic() -> float: var r := rep_rank(); return 1.25 if r >= 11 else (1.2 if r >= 7 else 1.0)
@@ -5044,16 +5072,22 @@ func orders() -> Array:
 			var b: String = String(seen[r.randi() % seen.size()]); var ids: Array = DB.by_biome[b]; var sp: String = String(ids[r.randi() % ids.size()])
 			var v := 0 if r.randf() < 0.5 else (1 if r.randf() < 0.6 else 2); var s: Dictionary = DB.species[sp]
 			var worth := float(s.value) * float(DB.RARITY_VALUE[v])
-			state.orders.append({"uid": uid(), "who": DB.ORDER_NAMES[r.randi() % DB.ORDER_NAMES.size()], "sp": sp, "v": v, "tip": snappedf(r.randf_range(0.15, 0.35), 0.01), "pay": Coin.q((worth * 2.4 + 40.0) * (float(DB.PREORDER_PAY) if best_level("preorder_desk") > 0 else 1.0)), "rep": 14 + 10 * v + 2 * level_of(b), "due": int(state.day) + (5 if best_level("preorder_desk") > 0 else 3), "done": false})
+			state.orders.append({"uid": uid(), "who": DB.ORDER_NAMES[r.randi() % DB.ORDER_NAMES.size()], "sp": sp, "v": v, "tip": snappedf(r.randf_range(float(ORDER_TIP[0]), float(ORDER_TIP[1])), 0.01), "pay": Coin.q((worth * 2.4 + 40.0) * (float(DB.PREORDER_PAY) if best_level("preorder_desk") > 0 else 1.0)), "rep": 14 + 10 * v + 2 * level_of(b), "due": int(state.day) + (5 if best_level("preorder_desk") > 0 else 3), "done": false})
 	return state.orders
 
 func order_card(o: Dictionary) -> Variant:
 	## The cheapest card you own that would do for this order, or null.
 	var best = null
 	for c in state.cards:
-		if not c.has("spell") and c.sp == o.sp and int(c.v) >= int(o.v) and not state.player.deck.has(int(c.uid)) and not c.get("show", false) and not c.get("held", false):
-			if best == null or card_value(c) < card_value(best): best = c
+		if order_does(o, c) and (best == null or card_value(c) < card_value(best)): best = c
 	return best
+func order_does(o: Dictionary, c: Dictionary) -> bool: return not c.has("spell") and c.sp == o.sp and int(c.v) >= int(o.v) and not state.player.deck.has(int(c.uid)) and not c.get("show", false) and not c.get("held", false)
+func order_cards(o: Dictionary) -> Array:
+	## 1.18.0: every card of yours that would do for it, the one that would go first.
+	var out: Array = state.cards.filter(func(c): return order_does(o, c)); out.sort_custom(func(a, b): return card_value(a) < card_value(b)); var first = order_card(o)
+	if first != null: out.erase(first); out.push_front(first)
+	return out
+const ORDER_TIP := [0.15, 0.35]      # the tip on an order, as a share of the market price
 
 func tip_share(o: Dictionary) -> float:
 	## The tip on an order, as a share of the market price: set when the letter came (15% to 35%), and a fifth of the price more with a Preorder Desk.
@@ -5068,7 +5102,7 @@ func fill_order(o: Dictionary) -> bool:
 	var c = order_card(o)
 	if c == null or o.done: return false
 	var pay_o := order_pay(o, c); o["paid"] = int(pay_o[0]) + int(pay_o[1]); market_sold(c, 0.5)
-	remove_card(c); o.done = true; earn(int(o.paid)); state.stats["orders"] = int(state.stats.get("orders", 0)) + 1; add_rep(int(o.rep)); note("order"); changed.emit(); return true
+	remove_card(c); o.done = true; earn(int(o.paid)); state.stats["orders"] = int(state.stats.get("orders", 0)) + 1; _wrote(String(o.who)); add_rep(int(o.rep)); note("order"); changed.emit(); return true
 
 # ---- milestones: the long goals
 func milestone_value(id: String) -> int:

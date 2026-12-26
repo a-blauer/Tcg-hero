@@ -38,14 +38,18 @@ func frame(title: String, w: int, h: int) -> void:
 	money = MoneyView.new(false); money.size_flags_vertical = Control.SIZE_SHRINK_CENTER; money.mouse_filter = Control.MOUSE_FILTER_STOP; money.visible = title != "Paused"; head.add_child(money)      # 0.92.11: the shop's gold and your purse, named, as on the main screen
 	_gold = money.shop_lbl
 	var cb := UIKit.button("", func(): hud.close_window(), "CloseButton"); cb.tooltip_text = "Close  (Esc)"; cb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; cb.custom_minimum_size = Vector2(20, 20); cb.name = "Close"; head.add_child(cb)      # 1.7.0: a wax seal with its cross pressed in
-	var pad := MarginContainer.new(); pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	for side in ["left", "right", "top", "bottom"]: pad.add_theme_constant_override("margin_" + side, 8)
-	pad.add_theme_constant_override("margin_top", 7)
-	root.add_child(pad)
+	pad = MarginContainer.new(); pad.size_flags_vertical = Control.SIZE_EXPAND_FILL; margins(true); root.add_child(pad)
 	body = UIKit.vbox(6); body.size_flags_vertical = Control.SIZE_EXPAND_FILL; pad.add_child(body)
 	_foot_bar = PanelContainer.new(); _foot_bar.theme_type_variation = "Foot"; _foot_bar.visible = false; root.add_child(_foot_bar)
 	foot = UIKit.hbox(4); _foot_bar.add_child(foot)
 	G.changed.connect(_mark); _purse()
+
+var pad: MarginContainer
+func margins(on: bool) -> void:
+	## 1.18.0: the clear edge round a page of words; a page that is a picture (Desk.page) goes to the frame on every side.
+	if pad == null: return
+	for side in ["left", "right", "bottom"]: pad.add_theme_constant_override("margin_" + side, 8 if on else 0)
+	pad.add_theme_constant_override("margin_top", 7 if on else 0)
 
 static func close_icon() -> Texture2D:
 	## The close key's cross, drawn on whole pixels. 0.92.0: the kit's own (art92_uiart_kit.py).
@@ -148,7 +152,7 @@ func rebuild() -> void:
 	var scrolls := []
 	for s in _scrolls(body): scrolls.append(s.scroll_vertical)
 	UIKit.quiet_until = Time.get_ticks_msec() + 200                  # what is laid out again under the pointer does not greet it again
-	live.clear(); UIKit.clear(body); UIKit.clear(foot); _foot_bar.visible = false; _purse(); refresh()
+	live.clear(); margins(true); UIKit.clear(body); UIKit.clear(foot); _foot_bar.visible = false; _purse(); refresh()
 	if not is_inside_tree() or scrolls.is_empty(): return
 	await get_tree().process_frame
 	if not is_instance_valid(self): return
