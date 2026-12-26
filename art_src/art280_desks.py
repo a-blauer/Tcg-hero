@@ -883,6 +883,16 @@ def pieces():
     pack_pieces()
 
 
+def snap(im):
+    """Every solid pixel in the palette's own color nearest to it: glass and shade are laid on as washes, and come out between two of them."""
+    cols = sorted({tuple(int(h[k:k + 2], 16) for k in (1, 3, 5)) for r in PAL.values() for h in r}); known = set(cols); near = {}; o = im.copy(); px = o.load()
+    for y in range(o.height):
+        for x in range(o.width):
+            c = px[x, y]
+            if c[3] < 255 or c[:3] in known: continue
+            if c[:3] not in near: near[c[:3]] = min(cols, key=lambda q: 3 * (q[0] - c[0]) ** 2 + 4 * (q[1] - c[1]) ** 2 + 2 * (q[2] - c[2]) ** 2)
+            px[x, y] = near[c[:3]] + (255,)
+    return o
 def pack_pieces():
     """All the loose pieces into one sheet, tallest first."""
     names = sorted(PIECES, key=lambda n: (-PIECES[n].height, n)); SW = 512; x = y = row = 0; at = {}
@@ -891,7 +901,7 @@ def pack_pieces():
         if x + p.width > SW: x = 0; y += row + 1; row = 0
         at[n] = [x, y, p.width, p.height]; x += p.width + 1; row = max(row, p.height)
     sh = new(w=SW, h=y + row)
-    for n in names: sh.paste(PIECES[n], (at[n][0], at[n][1]))
+    for n in names: sh.paste(snap(PIECES[n]), (at[n][0], at[n][1]))
     sh.save(OUT + 'desk280.png'); json.dump(at, open(ROOT + 'data/desk280.json', 'w'), separators=(',', ':'))
     if os.environ.get('PREVIEW'): b = new((118, 108, 128, 255), sh.width, sh.height); b.alpha_composite(sh); b.convert('RGB').resize((sh.width * 2, sh.height * 2), Image.NEAREST).save(os.environ['PREVIEW'] + '/pieces.png')
     print('pieces', len(at), sh.size)

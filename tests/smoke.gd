@@ -2286,7 +2286,7 @@ func _plain_ui() -> void:
 	# ---- the tournament: the Regional Championship at the hall, and the three you can hold at your own tables (1.6.0)
 	var tour9 = G.state.get("tour", {}); G.state.erase("tour"); hud.open_tournament(); await wait(0.25); fit("tournament")
 	var tx9: Array = _texts(hud.window, [])
-	check(tx9.has(String(DB.TOURNEYS[3].name)) and tx9.has("Buy-in") and hud.window.find_children("*", "PanelContainer", true, false).filter(func(pc9): return pc9.theme_type_variation in ["Card", "CardOn"]).size() == 2, "the hall's desk shows the Regional Championship with its buy-in and prizes, beside how you have done in the shop cups")
+	check(tx9.has(String(DB.TOURNEYS[3].name)) and tx9.any(func(sx): return String(sx).begins_with("The buy-in: ")) and tx9.has(Coin.s(int(DB.TOURNEYS[3].prize[0]))) and hud.window.find_child("Tour3", true, false) != null and hud.window.find_child("Shops", true, false) != null, "the hall's desk shows the Regional Championship with its buy-in and prizes, beside how you have done in the shop cups")
 	if not (tour9 as Dictionary).is_empty(): G.state["tour"] = tour9
 	hud.close_window(false)
 	var host9 = G.state.get("host", {}); G.state.erase("host"); hud.open(HostWindow.new(hud)); await wait(0.25); fit("tournaments at your tables")
@@ -6598,7 +6598,9 @@ func _restore88() -> void:
 	check(th_r != null and not th_r.disabled, "the worn card is listed at the table")
 	if th_r == null: hud.close_window(false); return
 	var gel0_r := G.count("gel"); var pap0_r := G.count("paper"); var rs0_r := int(G.state.stats.get("restored", 0))
-	th_r.pressed.emit(); await wait(0.3)
+	th_r.pressed.emit(); await settle(hud.window, 0.3)                    # 1.18.0: a click picks the card and shows what it is worth; Restore takes it to the bench
+	var rb_r = find_btn(hud.window, "Restore")
+	if rb_r != null: rb_r.pressed.emit(); await wait(0.3)
 	var ww_r = hud.window; var on_r: bool = ww_r is WorkWindow and ww_r.game is WorkRestore
 	check(on_r and ww_r.game.card_inst == ca_r and ww_r.game.cv.card == ca_r and ca_r.get("worn", false) and G.count("gel") == gel0_r, "clicking a worn card puts that very card on the bench, drawn as the card page draws it, and nothing is used until the work is done")
 	if not on_r: hud.close_window(false); return
