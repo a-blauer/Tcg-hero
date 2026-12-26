@@ -64,5 +64,5 @@
   "props": [[0, 0, "wa_carousel"], [-7, -1, "shroom_lamp!"], [7, -1, "shroom_lamp!"], [5, 3, "bench!"], [-6, 4, "flower_glow"], [8, 3, "flower_glow"], [-8, 2, "fern"], [1, 5, "fern"], [3, -6, "glowshrooms"]],
   "moves": [["wa_carousel_ride", 0, 0.06, 11]],
   "air": [["notes", 0, 0.1, 120]],
-  "folk": [{"at": [-4.8, 1.9], "who": "child_b", "frame": 0, "hue": 0.7, "name": "Pippa", "say": ["You have to jump on. It doesn't stop for anybody.", "I always pick the snail. He never catches the beetle.", "One more turn. Then one more turn."]}]}
+  "folk": [{"at": [-4.8, 1.9], "who": "child_b", "frame": 0, "hue": 0.7, "name": "Pippa", "say": ["You have to jump on. It doesn't stop for anybody.", "I always pick the snail. He never catches the bee.", "One more turn. Then one more turn."]}]}
 ]
