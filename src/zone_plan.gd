@@ -1053,7 +1053,7 @@ static func dress_data() -> Dictionary:
 	return _dress
 static func dress_ground(w: World) -> void:
 	## 1.7.0: the ground a dressed zone's fields and woods stand on, known before anything is laid (World._wild reads it).
-	w.dress_g.clear(); w.dressed.clear(); w.scenery.clear(); w.sites.clear(); w.flats.clear(); w.garden_of.clear(); w.gardens.clear()
+	Country.marks.clear(); w.dress_g.clear(); w.dressed.clear(); w.scenery.clear(); w.sites.clear(); w.flats.clear(); w.garden_of.clear(); w.gardens.clear()
 	for b in dress_data():
 		var D: Dictionary = _dress[b]; var y0: int = w.zone_y0(w.order.find(b)); var g: Array = D.ground; w.dressed[b] = true
 		for q in range(0, g.size(), 4):
@@ -1065,13 +1065,14 @@ static func dressing(w: World, b: String, i: int) -> void:
 	## What stands in a dressed zone (data/dress.json, made by art_src/zone_dress.py). A name that ends in "!" is scenery: a log pile, a field's
 	## gate. 1.10.0: only things nothing could be taken from. Every tree, rock, bush and plant can be gathered.
 	if not dress_data().has(b): return
-	var P: Dictionary = _dress[b].props; var y0: int = w.zone_y0(i); Scenes.lay(w, b, y0); IslePlan.cur = b + " dressing"; var own := not Scenes.of(b).is_empty()
+	var P: Dictionary = _dress[b].props; var y0: int = w.zone_y0(i); Scenes.lay(w, b, y0); Country.lay(w, b, y0); IslePlan.cur = b + " dressing"; var own := not Scenes.of(b).is_empty()
 	for id in P:
 		var nm := String(id).trim_suffix("!"); var still := String(id).ends_with("!"); var L: Array = P[id]
 		for q in range(0, L.size(), 2):
 			var t := Vector2i(int(L[q]), y0 + int(L[q + 1]))
 			if w.village_rects.any(func(r): return (r as Rect2).has_point(Vector2(t))): continue
 			if own and Scenes.taken(b, int(L[q]), int(L[q + 1])): continue
+			if Country.cut(b, int(L[q]), int(L[q + 1])) and int(DB.props[nm].solid) == 0: continue      # 1.18.0: a dune lies here, or a stone
 			if nm.begins_with("furrow"): w.flats[t.y * World.N + t.x] = nm; continue
 			if IslePlan._put_at(w, nm, t, 4) and still and DB.props[nm].harvest == null: w.scenery[t.y * World.N + t.x] = true      # 1.10.0: whatever looks like a tree, a rock or a plant is one
 

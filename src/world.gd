@@ -1935,6 +1935,7 @@ func _bake(k: Vector2i) -> void:
 						if g[(j + 1) * 18 + i + 1 + o] == rock: by_rock = true; break
 				if by_rock: img.blit_rect(turf_of(v, k), Rect2i(8 + i * 16, 8 + j * 16, 16, 16), Vector2i(i * 16, j * 16))
 	if ty0 < OH and not decals.is_empty(): _decals(img, tx0, ty0, g)
+	if Country.marks.has(k): Country.paint(img, k)                    # 1.18.0: drifts of flowers, long grass, dunes: what lies flat in the open country
 	if ty0 < OH and not flats.is_empty():                             # 1.7.0: plowed furrows, painted into the ground itself
 		if flat_img == null:
 			flat_img = (load("res://assets/world/props.png") as Texture2D).get_image()
