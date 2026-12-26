@@ -137,7 +137,7 @@ def _(Y):
     d.post(48, -9, 0, 40, ('wood', 2), 1.4); d.rod((48, -9, 39), (53, -9, 40), .9, ('wood', 2), shaded=False); d.lantern(53, -9, 29, 5, 6); d.rod((53, -9, 37), (53, -9, 40), .72, ('iron', 2), shaded=False)
     Y.set_dock(d); Y.moor(34, -26, 'r', 2); Y.lamp('lantern', 53, -41)
     Y.put('meadow_windsock', 110, -6); Y.nose((110, -80), 1); Y.rope((-60, -49), (-62, -12), 5); g.stamp(-62, -10, '.3.|.2.|121', 'wood')
-    Y.put('meadow_shed', -112, -18); Y.put('meadow_sign', -72, 50); Y.put('meadow_lamp', -44, -16); Y.put('meadow_churns', 76, -4); Y.put('meadow_apples', 84, 44); Y.put('meadow_scarecrow', 146, 40); Y.put('meadow_lamp', 112, 48, True)
+    Y.put('meadow_shed', -112, -18); Y.put('meadow_sign', -72, 50); Y.put('meadow_lamp', -72, 2); Y.put('meadow_churns', 76, -4); Y.put('meadow_apples', 84, 44); Y.put('meadow_scarecrow', 146, 40); Y.put('meadow_lamp', 112, 48, True)
     Y.who(-118, -16, 'villager_m03', ['I sit here even when I have nowhere to go.', 'The hay wagon is the best seat in the meadow.'], 'the traveler', sit=True)
     Y.who(54, 16, 'villager_m17', ['Eggs go on first. Then people. Then the churns.', 'Watch the windsock. When it stands straight out, hold your hat.'], 'the porter')
 
@@ -390,7 +390,7 @@ def _(Y):
     Y.set_dock(d); Y.moor(102, -60, 'r', 22)
     for x, zz in ((-30, 118), (56, 122), (22, 116)): Y.lamp('lantern', x, -zz - 3, .8)
     Y.nose((190, -46), 6, 'vine'); Y.rope((-26, -10), (54, -61), 2, 'vine'); Y.put('forest_lamp', 190, -8, True); Y.wall((-2, -2), (3, -1), (3, -2))
-    Y.put('forest_leanto', -72, 76); Y.put('forest_wood', 82, 14); Y.put('forest_baskets', 114, 20); Y.put('forest_sign', -58, -34); Y.put('forest_lamp', -132, 20); Y.put('forest_lamp', -34, 68, True); Y.put('forest_block', 88, 52)
+    Y.put('forest_leanto', -72, 76); Y.put('forest_wood', 82, 14); Y.put('forest_baskets', 114, 20); Y.put('forest_sign', -46, -32); Y.put('forest_lamp', -132, 20); Y.put('forest_lamp', -34, 68, True); Y.put('forest_block', 88, 52)
     Y.who(-78, 78, 'villager_d', ['Going up in the basket is the best part.', 'Nobody knows how old this oak is. Older than Inkhaven, for sure.'], 'the traveler', sit=True); Y.who(44, 30, 'villager_m12', ['Hop in the basket. I turn the crank and up you go.', 'The door? That is my office. Mind the roots.'], 'the porter')
 
 @makes('forest', 1)

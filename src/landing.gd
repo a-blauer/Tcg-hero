@@ -57,6 +57,19 @@ static func dress(w: World) -> void:
 			var t := site + Vector2i(int(p[1]), int(p[2])); var id := String(p[0])
 			if not DB.props.has(id) or _in_road(w, id, t) or not IslePlan._put_at(w, id, t, 2, true): misses.append([k, id, p[1], p[2]]); continue
 			if (p as Array).size() > 3: w.trim[t.y * World.N + t.x] = [int(p[3]), int(p[4]), p.size() > 5 and bool(p[5])]
+static func aside(w: World, p: Dictionary) -> void:
+	## A chest the zone's plan hid where a landing's yard lies now: it waits at the edge of the yard instead.
+	var t := Vector2i(int(p.tx), int(p.ty))
+	if String(p.kind) != "chest" or not w.pads.has(t.y * World.N + t.x): return
+	for r in range(1, 24):
+		for q in 16:
+			var c := t + Vector2i((Vector2.from_angle(PI + TAU * q / 16.0) * r).round()); var ok := true
+			for dy in [-1, 0, 1]:
+				for dx in [-1, 0, 1]:
+					var n := c + Vector2i(dx, dy); var i := n.y * World.N + n.x
+					if w.pads.has(i) or w.placed.has(i) or w.solid_extra.has(i) or not w._land(n) or w.plan_hit(n, ["road", "water", "lava", "rock"]): ok = false; break
+				if not ok: break
+			if ok: p.tx = c.x; p.ty = c.y; return
 static func _boards(k: String, x: int, y: int) -> bool: return (_d[k].get("kinds", {}) as Dictionary).get("road", []).any(func(q): return int(q[0]) == y and x >= int(q[1]) and x <= int(q[2]))
 static func _in_road(w: World, id: String, t: Vector2i) -> bool:
 	## Whether any of the ground it covers is a road that leads somewhere.
@@ -148,8 +161,7 @@ class Stir extends Node:
 	var s: Sprite2D; var pics: Array = []; var t := 0.0; var fps := 5.0; var now := -1
 	func _init(on: Sprite2D, m: Dictionary) -> void:
 		s = on; fps = float(m.get("fps", 5.0)); t = float(absi(hash(on.position)) % 100) * 0.1
-		var own: Array = m.get("own", ["world/props", m.x, m.y])
-		for i in int(m.anim): pics.append(DB.atlas(String(own[0]), Rect2(int(own[1]) + i * (int(m.w) + 1), int(own[2]), int(m.w), int(m.h))))
+		for i in int(m.anim): pics.append(DB.atlas(String(m.get("sheet", "world/props")), Rect2(int(m.x) + i * (int(m.w) + 1), int(m.y), int(m.w), int(m.h))))
 	func _process(dt: float) -> void:
 		t += dt; var f := int(t * fps) % pics.size()
 		if f != now: now = f; s.texture = pics[f]

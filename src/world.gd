@@ -537,7 +537,7 @@ func generate(seed_: int) -> void:
 	var vs: Vector2i = centers["vault"] + Vector2i(0, -5)
 	pois.append({"id": pois.size(), "kind": "vault", "tx": vs.x, "ty": vs.y, "biome": G.state.start_biome, "slot": 59}); stamp_ellipse(vs + Vector2i(0, 1), 4, 3, "")
 	stamp_ellipse(centers["arena"], 15, 11, "ruin_floor")
-	for pp in plan_pois: pp["id"] = pois.size(); pois.append(pp)
+	for pp in plan_pois: Landing.aside(self, pp); pp["id"] = pois.size(); pois.append(pp)
 	ZonePlan.name_places(self)                                         # 0.78.0: the named places of every zone, after everything older
 	for op in post_pois: op["id"] = pois.size(); pois.append(op)       # 0.97.0: and the outposts after those
 	for op in post_more: op["id"] = pois.size(); pois.append(op)       # 0.98.0: then what their villages hide

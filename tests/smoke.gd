@@ -1076,7 +1076,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -11558,6 +11558,65 @@ func _new280() -> void:
 			check(n1 > n0 and n2 == n1 and not Scenes.ready(String(s0.id), s0), "what is there can be taken once")
 		p.position += Vector2(900, 0); Scenes.tick(w); check(w.town.things.filter(func(t): return String(t.get("poi", "")).begins_with("scene:" + String(s0.id))).is_empty(), "and walking off takes its prompts away"); G.state["scenes"] = kept
 		for n in w.ents.get_children(): if n is Pickup: n.queue_free()
+
+func _yards280() -> void:
+	# ---- 1.18.0: a yard of its own for each of the thirty-six blimp landings, and fences whose picture is chosen by what stands next to them ----
+	var hud = main.hud; var w: World = main.world; hud.close_window(false); w.spawn_t = 99999.0; w.leave(); await wait(0.2); var p = w.player
+	var Y := Landing.data(); var odd := []; var said := {}; var looks := {}; var folk := 0; var n_p := 0; var sheet: Image = DB.t("world/yards").get_image(); var land: Image = DB.t("world/yards_ground").get_image()
+	for z in DB.ZONE_ORDER:
+		for si in 3:
+			var k := Landing.key(z, si)
+			if not Y.has(k): odd.append(k + " has no yard"); continue
+			var y: Dictionary = Y[k]; var sig := {}
+			for it in ["pic", "dock"]:
+				var r: Array = y[it]; var im: Image = land if it == "pic" else sheet; var rc := Rect2i(int(r[0]), int(r[1]), int(r[2]), int(r[3]))
+				if not Rect2i(Vector2i.ZERO, im.get_size()).encloses(rc): odd.append("%s %s off its sheet" % [k, it]); continue
+				var h := hash(im.get_region(rc).get_data()); if looks.has(h): odd.append("%s has the %s of %s" % [k, it, looks[h]]); looks[h] = k
+			for q in y.props:
+				n_p += 1; var id := String(q[0]); sig[id] = true
+				if not DB.props.has(id): odd.append("%s: no prop %s" % [k, id])
+				elif id.begins_with("yd_") and id.get_slice("_", 1) != z: odd.append("%s borrows %s" % [k, id])
+			if sig.size() < 5: odd.append("%s has only %d kinds of things" % [k, sig.size()])
+			if (y.get("lamps", []) as Array).is_empty() and not sig.keys().any(func(id): return DB.props.has(id) and bool(DB.props[id].get("glow", false))): odd.append(k + " is dark at night")
+			if (y.get("folk", []) as Array).is_empty(): odd.append(k + " has nobody")
+			for f in y.get("folk", []):
+				folk += 1; if not ResourceLoader.exists("res://assets/actors/%s.png" % String(f.who)): odd.append("%s: nobody called %s" % [k, f.who])
+				for l in f.get("say", []):
+					if said.has(l) or String(l).length() > 90 or String(l).strip_edges() == "": odd.append("%s: '%s'" % [k, String(l).left(40)])
+					said[l] = true
+	check(Y.size() == 36 and odd.is_empty() and folk >= 60 and n_p > 300, "each of the 36 landings has a yard of its own: ground, dock, things (%d) and people (%d) no other has  %s" % [n_p, folk, str(odd.slice(0, 6))])
+	check(Landing.misses.is_empty(), "everything in the yards stands where it was drawn, none of it on a road or in water  %s" % str(Landing.misses.slice(0, 6)))
+	# you can walk from the boards out of every yard
+	var shut := []
+	for z in DB.ZONE_ORDER:
+		for si in w.zone_stations(z).size():
+			var a := Vector2i((w.dock_pos(z, si) / World.T).floor()); var open := [a]; var seen := {a: true}; var out := false
+			while not open.is_empty() and not out:
+				var t: Vector2i = open.pop_back()
+				for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var q: Vector2i = t + d
+					if seen.has(q) or not w.free_at(Vector2(q * World.T) + Vector2(8, 8), 5.0): continue
+					seen[q] = true; open.append(q); if maxi(absi(q.x - a.x), absi(q.y - a.y)) >= 22: out = true
+			if not out: shut.append(Landing.key(z, si))
+	check(shut.is_empty(), "you can walk out of every yard from where the blimp lets you off  %s" % str(shut))
+	# the people of a yard are there while you are near, and have something to say
+	p.position = w.dock_pos("coast"); w._limits(); w._update_chunks(true); Landing.tick(w); var talk := w.town.things.filter(func(th): return str(th.get("poi", "")) == "landing:coast_0")
+	check(Landing._live.has("coast_0") and not talk.is_empty() and talk.all(func(th): return String(th.text).begins_with("Talk to ")), "somebody waits at the landing, and will talk"); if not talk.is_empty(): (talk[0].cb as Callable).call()
+	p.position = w.shop_door() + Vector2(0, 150); w._limits(); w._update_chunks(true); Landing.tick(w); check(not Landing._live.has("coast_0") and not w.town.things.any(func(th): return str(th.get("poi", "")) == "landing:coast_0"), "and is gone when you are")
+	# every fence, wall and hedge has a picture for the way it runs
+	var bare := {}; var ways := {}; var n_f := 0; var sets: Dictionary = Fences.data().sets
+	for i in w.placed:
+		var id := String(w.placed[i]); var kd := Fences.kind(id)
+		if not kd in ["f", "w", "h"]: continue
+		var t := Vector2i(int(i) % World.N, int(i) / World.N); if t.y >= World.OH: continue
+		var st: String = ("%s:%s" % [kd, Fences.zone_of(w, id, t)]) if kd != "h" else "h:%d" % [0, 1, 0, 2][int(id.right(1))]
+		if not sets.has(st): bare[st] = true; continue
+		var m := Fences.arms(w, kd, t); var pc := Fences.piece(w, kd, st, t); n_f += 1; ways[st + (" up" if m == 17 else (" along" if m == 68 else ""))] = true
+		if not (sets[st] as Dictionary).has(pc): bare["%s %s" % [st, pc]] = true
+		elif m != 0 and int(pc.get_slice(":", 0)) == 0: bare["%s %d alone" % [st, m]] = true
+		elif m == 17 and int(pc.get_slice(":", 0)) != 17: bare["%s up as %s" % [st, pc]] = true
+	for z in DB.ZONE_ORDER: for kd in ["f", "w"]: if not sets.has("%s:%s" % [kd, z]): bare["no %s in %s" % [kd, z]] = true
+	check(bare.is_empty() and n_f > 500, "%d lengths of fence, wall and hedge each have a piece that joins what stands next to them, in their own zone's stuff  %s" % [n_f, str(bare.keys().slice(0, 6))])
 	w.enter_shop(false); await wait(0.2)
 
 func _new270() -> void:
