@@ -18,7 +18,7 @@ const STREET := Color("f1e4c0")
 
 static func zone_tint(w: World, ab: int) -> Color:
 	## A zone's land on the map: its ground's own color, washed toward the paper.
-	var c: Color = w.gcol[int(w.gi[DB.BIOME[World.ALLB[ab]].ground])] if DB.BIOME.has(World.ALLB[ab]) else Color("9ccc65")
+	var c: Color = w.gcol[Lands.base_of(w, World.ALLB[ab])] if DB.BIOME.has(World.ALLB[ab]) else Color("9ccc65")      # 1.18.0: of what its land is drawn as
 	c = Color.from_hsv(c.h, c.s * 0.62, minf(1.0, c.v * 1.04)); return PAPER.lerp(c, 0.58)
 
 static func paper(w: World, nm: String, wpx: int, hidden: Array = []) -> ImageTexture:

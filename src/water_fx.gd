@@ -6,10 +6,12 @@ class_name WaterFx
 
 const REACH := 5                    # how far from land the chart counts, in tiles
 ## Which row of the ramp a place's water takes.
-const ROW := {"meadow": 0, "city": 0, "arena": 0, "steppe": 0, "forest": 1, "autumn": 2, "coast": 3, "desert": 3, "swamp": 4, "fungal": 5, "barrens": 2, "volcanic": 2, "crystal": 6, "tundra": 7, "cave": 8, "lava": 9}
+const ROW := {"meadow": 0, "city": 0, "arena": 0, "steppe": 0, "forest": 1, "autumn": 2, "coast": 3, "desert": 3, "swamp": 4, "fungal": 5, "barrens": 2, "volcanic": 2, "crystal": 6, "tundra": 7, "cave": 8, "lava": 9,
+	"swamp!": 10}      # 1.18.0: Mirefen's water under the open sky (the pools of its dungeon keep the old one)
 ## The bank a ground shows where it ends above water: [lit, mid, dark]. A beach has none: it runs down wet.
 const BANK := {"sand": ["cfae78", "b8925e", "a58961"], "desert": ["c98f4e", "a87038", "8a5a30"], "tundra": ["c9dcec", "9db8d2", "7a96b4"], "volcanic": ["4a3a44", "352a34", "231e26"], "crystal": ["6a5aa8", "4c4086", "312c5f"],
-	"fungal": ["4a5a5e", "35474e", "22343a"], "swamp": ["5a5236", "443e2a", "2e2c1e"], "path": ["8a6442", "6b4a2f", "4d3424"], "cave_floor": ["5e5c66", "474650", "33323c"], "soil": ["5a3a2a", "442a1e", "2e1c14"], "ice": ["d8ecf8", "a8c8e0", "7a9ab2"]}
+	"fungal": ["4a5a5e", "35474e", "22343a"], "swamp": ["5a5236", "443e2a", "2e2c1e"], "path": ["8a6442", "6b4a2f", "4d3424"], "cave_floor": ["5e5c66", "474650", "33323c"], "soil": ["5a3a2a", "442a1e", "2e1c14"], "ice": ["d8ecf8", "a8c8e0", "7a9ab2"],
+	"fen_mud": ["4c444e", "3d363f", "2f2932"], "fen_moss": ["5c573a", "4c462b", "312912"], "fen_peat": ["4e3528", "40291d", "27120b"], "fen_path": ["6d664b", "5c573a", "3e371e"], "basalt": ["4c4452", "38323e", "27222e"], "causeway": ["4c4452", "38323e", "18141e"], "crust": ["38323e", "27222e", "18141e"], "ashfall": ["746c74", "5f5660", "3d363f"], "cinder": ["69616d", "4c4452", "27222e"], "black_flags": ["4c4452", "38323e", "18141e"]}
 const EARTH := ["8a6240", "6b4a2f", "4d3424"]
 
 const CODE := "shader_type canvas_item;
@@ -46,11 +48,22 @@ void fragment() {
 		else if (o.y == y + 1.0 && abs(o.x) < half_w - 1.0) { c = ramp(lv - 1.0, row); }
 	}
 	// foam: lines that come in and thin out as they reach the shore
-	if (hot < 0.5) {
+	bool fen = row == 10.0;                                        // 1.18.0: Mirefen: black water that hardly moves
+	if (fen) {
+		c = ramp(lv, row);
+		float ring = abs(n1.r - b0.g); if (ring < 0.006 && lv < 2.5 && b0.r > 0.42) { c = ramp(lv + 1.0, row); }      // what little stirs it
+		if (d < 0.34 + (b0.g - 0.5) * 0.4) { c = ramp(4.0, row); }
+		if (d < 0.14 + (b0.g - 0.5) * 0.2) { c = ramp(5.0, row); }
+		float sky = texture(noise, q * vec2(1.0, 5.0) / vec2(310.0, 900.0) + vec2(t * 0.0022, 0.0)).g; if (lv < 1.5 && sky > 0.66 && mod(p.y, 3.0) < 1.0) { c = ramp(lv + 1.0, row); }      // the sky in it, in long still strokes
+		// duckweed: in rafts by the shore and out in the middle of the smaller pools, broken up at the edges
+		vec2 leaf = floor(q / 2.0); float gr = h21(leaf); float wd = texture(noise, q / 190.0 + vec2(0.31, 0.13)).r * 0.62 + texture(noise, q / 71.0 + vec2(t * 0.0009, 0.2)).g * 0.38 + (gr - 0.5) * 0.13 + smoothstep(2.6, 0.4, d) * 0.10;
+		if (wd > 0.60 && d > 0.10) { c = gr > 0.74 ? vec3(0.541, 0.651, 0.290) : (gr > 0.30 ? vec3(0.408, 0.510, 0.224) : vec3(0.314, 0.471, 0.176)); if (wd < 0.625) { c = gr > 0.5 ? c * 0.82 : ramp(lv, row); } }
+	}
+	if (hot < 0.5 && !fen) {
 		float f = fract(d * 0.62 + t * 0.085 + (n1.g - 0.5) * 0.45 + b0.r * 0.5); float gate = n2.r + (d < 0.8 ? 0.10 : 0.0);
 		if (d > 0.04 && d < 1.7 && f < 0.085 && gate > 0.50) { c = ramp(d < 0.95 ? 5.0 : 4.0, row); }
 		if (d <= 0.30 + (n2.g - 0.5) * 0.30) { c = ramp(4.0, row); if (d <= 0.10 + (n1.g - 0.5) * 0.22) { c = ramp(5.0, row); } }
-	} else {                                                        // lava: plates of crust drift on it, and it glows brightest where they part
+	} else if (!fen) {                                              // lava: plates of crust drift on it, and it glows brightest where they part
 		float crust = texture(noise, q / 128.0 + vec2(t * 0.006, t * 0.003)).r;
 		if (crust > 0.60) { c = ramp(crust > 0.63 ? 0.0 : 1.0, row); if (crust > 0.72) { c = ramp(0.0, row) * 0.82; } }
 		if (d < 0.35 + (b0.r - 0.5) * 0.3) { c = ramp(5.0, row); }
@@ -77,6 +90,7 @@ const RAMPS := [
 	["34628e", "467ba4", "6a9dbf", "a0c8dc", "d2e8f2", "ffffff"],      # 7 Frostreach
 	["101f3c", "172c4e", "234663", "38697c", "68a0a4", "b2dcd6"],      # 8 pools underground
 	["5a1a12", "8f2a12", "d24a16", "f07a22", "f9a93a", "ffe58a"]]      # 9 lava (crust, crust's edge, then hotter and hotter)
+const MORE := [["0e1a20", "14272c", "1f3a3a", "37543f", "5c7350", "8a9a66"]]      # 10 Mirefen out of doors
 
 static var _mat: ShaderMaterial
 static func mat() -> ShaderMaterial:
@@ -88,8 +102,8 @@ static func mat() -> ShaderMaterial:
 		var ni := fn.get_seamless_image(128, 128, false, false, 0.2, true); ni.convert(Image.FORMAT_L8); two.append(ni)
 	for y in 128: for x in 128: img.set_pixel(x, y, Color((two[0] as Image).get_pixel(x, y).r, (two[1] as Image).get_pixel(x, y).r, 0.0, 1.0))
 	_mat.set_shader_parameter("noise", ImageTexture.create_from_image(img))
-	var ri := Image.create(6, RAMPS.size(), false, Image.FORMAT_RGBA8)
-	for r in RAMPS.size(): for c in 6: ri.set_pixel(c, r, Color(String(RAMPS[r][c])))
+	var rows: Array = RAMPS + MORE; var ri := Image.create(6, rows.size(), false, Image.FORMAT_RGBA8)
+	for r in rows.size(): for c in 6: ri.set_pixel(c, r, Color(String(rows[r][c])))
 	_mat.set_shader_parameter("ramps", ImageTexture.create_from_image(ri)); return _mat
 
 static func quiet(on: bool) -> void:
@@ -131,7 +145,9 @@ static func sheet(w, k: Vector2i, liquids: Array, place := "") -> Sprite2D:
 	var img := Image.create(18, 18, false, Image.FORMAT_RG8)
 	for j in 18:
 		for i in 18:
-			var row := float(ROW.get(place if place != "" else String(w.ALLB[w.biome[clampi(ty0 + j - 1, 0, NH - 1) * N + clampi(tx0 + i - 1, 0, N - 1)]]), 0)) / 20.0
+			var whose: String = place if place != "" else String(w.ALLB[w.biome[clampi(ty0 + j - 1, 0, NH - 1) * N + clampi(tx0 + i - 1, 0, N - 1)]])
+			if whose == "swamp" and place == "": whose = "swamp!"
+			var row := float(ROW.get(whose, 0)) / 20.0
 			img.set_pixel(i, j, Color(clampf(dist[(j + REACH) * S + i + REACH] / 6.5, 0.0, 1.0), row, 0))
 	var s := Sprite2D.new(); s.texture = ImageTexture.create_from_image(img); s.centered = false; s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	s.region_enabled = true; s.region_rect = Rect2(1, 1, 16, 16); s.scale = Vector2(16, 16); s.position = Vector2(tx0, ty0) * 16.0; s.material = mat()
