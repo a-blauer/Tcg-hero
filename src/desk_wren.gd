@@ -10,7 +10,7 @@ const PICS := {
 	"What about the creatures themselves?": [["beast:0", "They fight back"], ["icon:essence", "Now and then, essence"]],
 	"How is the shop laid out?": [["fix:town_hall", "The counter, in front"], ["fix:market_stall", "Cases for customers"], ["fix:card_press", "Stations, in back"], ["kit:sign_open", "The sign on the door"]],
 	"How do I unlock stations?": [["icon:gold", "Sell cards"], ["fix:mailbox", "Fill special orders"], ["icon:star", "The rank goes up"], ["fix:smelter", "New stations open"]],
-	"How do I get staff to make things?": [["icon:staff", "Give someone the job"], ["icon:fiber", "Load materials"], ["fix:paper_mill", "They work"], ["icon:paper", "It lands in stock"]],
+	"How do I get staff to make things?": [["icon:pop", "Give someone the job"], ["icon:fiber", "Load materials"], ["fix:paper_mill", "They work"], ["icon:paper", "It lands in stock"]],
 	"How does the shop sell?": [["fix:market_stall", "Put cards on show"], ["kit:sign_open", "Turn the sign"], ["fix:town_hall", "Serve at the counter"], ["icon:gold", "Take the gold"]],
 	"How do I fight well?": [["icon:shield", "Block at the gold flash"], ["icon:sk_step", "Dash off red ground"], ["icon:sword", "Hold to charge"], ["icon:mana", "Hits give mana back"]],
 	"How do I gain levels?": [["icon:sword", "Fight"], ["icon:map", "Explore"], ["icon:hammer", "Work the stations"], ["icon:deck", "Play cards"]],
@@ -23,7 +23,7 @@ const GOAL := {"foe": [["foe:meadow", "Beat an enemy"], ["icon:essence", "Pick u
 	"sell": [["fix:market_stall", "Put the card on show"], ["kit:sign_open", "Turn the sign"], ["fix:town_hall", "Serve at the counter"], ["icon:gold", "Your first gold"]], "duel": [["fix:tavern", "Sit down at a table"], ["icon:deck", "Play a game"]],
 	"press": [["icon:fiber", "Gather fiber"], ["fix:paper_mill", "Build a Paper Vat"], ["icon:paper", "Make paper"]], "blank": [["icon:woad", "Gather pigment"], ["fix:ink_vat", "Build an Ink Mill"], ["icon:ink_c", "Grind the inks"]],
 	"cave": [["icon:potion", "Bring potions"], ["foe:cave", "Go below"], ["icon:essence", "More essence there"]], "tool": [["icon:gold", "Sell cards"], ["tool:forest", "Buy your first tool"], ["icon:map", "A new zone"]],
-	"worker": [["icon:gold", "Save the fee"], ["icon:staff", "Hire someone"], ["fix:town_hall", "They serve for you"]], "hall2": [["icon:wood", "Bring wood"], ["icon:stone", "And stone"], ["icon:house", "Expand the shop"]],
+	"worker": [["icon:gold", "Save the fee"], ["icon:pop", "Hire someone"], ["fix:town_hall", "They serve for you"]], "hall2": [["icon:wood", "Bring wood"], ["icon:stone", "And stone"], ["icon:house", "Expand the shop"]],
 	"hall1": [["trophy:meadow", "The Slime King's crown"], ["icon:gold", "Gold and materials"], ["hall", "The Hall, one day"]], "deck": [["icon:deck", "Ten of your cards"], ["fix:tavern", "Play them"]], "dungeon": [["icon:potion", "Bring potions"], ["foe:cave", "Fight your way down"], ["icon:star", "Beat the boss"]],
 	"travel": [["tool:autumn", "Buy more tools"], ["icon:map", "Three more zones"]], "study": [["fix:library", "Study Shelves"], ["icon:book", "Pay for a study"]], "bounty": [["icon:star", "Take a job"], ["icon:gold", "Claim your pay"]],
 	"cup": [["icon:deck", "Twenty cards"], ["fix:tavern", "Host a tournament"], ["icon:star", "Win it"]], "mythic": [["orb:5", "Mythic essence"], ["icon:deck", "The rarest card"]], "relics": [["foe:meadow", "Zone bosses"], ["icon:heart", "Six relics"]],
@@ -40,17 +40,17 @@ static func page(win) -> void:
 		var on: bool = k == q; Desk.hot(list, Vector2(0, i * 24.0), Vector2(216, 22), func(b): b.draw_style_box(UIKit.paper_box(Color("fddcb0") if on else (UIKit.PAPER_HI if b.is_hovered() else Color("e5d4b0")), UIKit.LINE, 0, 0, UIKit.BRASS if on else Color(0, 0, 0, 0)), Rect2(0, 0, 216, 22)); Desk.draw_words(b, String(k), Vector2(9, 1), 202.0, 15, UIKit.INK, HORIZONTAL_ALIGNMENT_LEFT, on), func(): win.topic = k; win.rebuild()); i += 1
 	win.keep_scroll(Desk.scroll(st, list, Vector2(11, 112), Vector2(226, 182)), 0.0)
 	var s := Desk.sheet(st, "note", Vector2(252, 6), Vector2(349, 290), "gold"); Desk.words(s, q, Vector2(16, 12), 317, "Title", 19); Desk.rule(s, Vector2(16, 35), 317); Desk.text(s, "\"%s\"" % text, Vector2(16, 42), 317, "", 15, 0)
-	var n := pics.size(); var y := 186.0
-	if n == 0 or Desk.tall("\"%s\"" % text, 317, "", 15) > 138.0: return      # a long answer needs the page to itself
-	var w := 72.0; var gap := 9.0; var x := roundf((349.0 - (n * w + (n - 1) * gap)) / 2.0)
+	var n := pics.size(); var top := 42.0 + Desk.tall("\"%s\"" % text, 317, "", 15) + 8.0
+	if n == 0 or top > 196.0: return                                    # a long answer needs the page to itself
+	var h := clampf(290.0 - 38.0 - top, 60.0, 92.0); var y := 290.0 - 38.0 - h; var w := 76.0; var gap := 5.0; var x := roundf((349.0 - (n * w + (n - 1) * gap)) / 2.0)
 	for p in pics:
-		_picture(s, String(p[0]), Vector2(x, y), Vector2(w, 64)); Desk.text(s, String(p[1]), Vector2(x - 3, y + 67), w + 6, "Soft", 13, 2, HORIZONTAL_ALIGNMENT_CENTER); x += w + gap
+		_picture(s, String(p[0]), Vector2(x, y), Vector2(w, h)); Desk.text(s, String(p[1]), Vector2(x - 2, y + h + 2), w + 4, "Soft", 13, 2, HORIZONTAL_ALIGNMENT_CENTER); x += w + gap
 static func _picture(into: Control, key: String, at: Vector2, sz: Vector2) -> void:
 	## One picture in a sunk frame.
 	Desk.box(into, UIKit.sunk_box(Color("1f150e"), UIKit.NIGHT, 2, 2), at, sz); var id := key.get_slice(":", 1); var t: Texture2D = null; var k := 1.0
 	match key.get_slice(":", 0):
-		"orb": Desk.paint(into, at, sz, func(ci): AltarView.orb(ci, sz / 2.0, 15.0, DB.ESSENCE_COL[int(id)], 0.0, 1.0)); return
-		"icon": t = DB.icon(id); k = 2.0
+		"orb": Desk.paint(into, at, sz, func(ci): AltarView.orb(ci, sz / 2.0, 20.0 if sz.y > 80.0 else 15.0, DB.ESSENCE_COL[int(id)], 0.0, 1.0)); return
+		"icon": t = UIKit.smooth(DB.icon(id), 3 if sz.y > 80.0 else 2)
 		"kit": t = UIKit.kit(id)
 		"fix": t = DB.fixture_tex(id)
 		"tool": t = Travel.icon(id, 48)
@@ -58,6 +58,6 @@ static func _picture(into: Control, key: String, at: Vector2, sz: Vector2) -> vo
 		"hall": t = DB.t("world/grand_hall_12")
 		"beast": t = DB.creature_frame(String(DB.by_biome["meadow"][int(id)]), 0, 0)
 		"foe": var fs: Array = DB.foes_by_biome.get(id, DB.foes_by_biome["meadow"]); t = DB.creature_frame(String(fs[0]), 0, 0)
-	if t == null: t = DB.icon("star"); k = 2.0
+	if t == null: t = UIKit.smooth(DB.icon("star"), 2)
 	var ts := t.get_size() * k; var f := minf(1.0, minf((sz.x - 6.0) / ts.x, (sz.y - 6.0) / ts.y)); ts = (ts * f).round(); var r := TextureRect.new(); r.texture = t; r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.stretch_mode = TextureRect.STRETCH_SCALE; r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if f >= 1.0 else CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; Desk.put(into, r, at + ((sz - ts) / 2.0).round(), ts)

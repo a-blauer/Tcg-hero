@@ -53,7 +53,7 @@ func _about(c: VBoxContainer, z: String) -> void:
 		return
 	var pr := UIKit.vbox(2); here.add_child(pr); var have := mini(G.funds(), Travel.price(z)); var hd := UIKit.hbox(4); pr.add_child(hd); hd.add_child(UIKit.icon_label("gold", "%s of %s gold" % [Coin.s(have), Coin.s(Travel.price(z))])); hd.add_child(UIKit.spacer())
 	hd.add_child(UIKit.label("Enough!" if Travel.share(z) >= 1.0 else "%s more" % Coin.s(Travel.price(z) - have), "Green" if Travel.share(z) >= 1.0 else "Soft")); var br := UIKit.bar("bar_xp", 0, 9); br.size_flags_horizontal = Control.SIZE_EXPAND_FILL; br.value = Travel.share(z); pr.add_child(br)
-	pr.add_child(UIKit.note("Bought once for the whole shop. Everyone who plays here can pick one up." if Net.on else "Gold comes from selling cards. If friends join your shop, they get one too."))
+	if Net.on: pr.add_child(UIKit.note("Bought once for the whole shop. Everyone who plays here can pick one up."))
 	var why := Travel.why(z); f.add_child(UIKit.label(why, "Soft")); f.add_child(UIKit.spacer())
 	var bb := UIKit.button("Buy it for %s gold" % Coin.s(Travel.price(z)), func():
 		if Travel.buy(z): _got(z)

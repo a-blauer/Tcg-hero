@@ -21,7 +21,7 @@ static func staff(win) -> void:
 			G.toast.emit("%s joins the shop%s." % [String(win.pick.name), "" if String(win.pick.post) == "" else ", and starts at the %s" % G.post_name(String(win.pick.post))], "house"); win.rebuild()
 		else: Sfx.play("error"), Vector2(12, 251), Vector2(98, 23), "GoldButton", "No room for more staff. Build Staff Lockers or a Staff Room." if n >= room else ("" if G.funds() >= Coin.q(cost) else "You need %s gold." % Coin.s(cost)), "They start at the job that suits them best.")
 	Desk.put(st, UIKit.icon_label("gold", Coin.s(cost), "Light" if G.funds() >= cost else "LightBad"), Vector2(118, 254))
-	Desk.words(st, "No room for more staff. Build Staff Lockers or a Staff Room." if n >= room else ("Each of them eats one meal a day." if n > 0 else "Until then you serve every customer yourself."), Vector2(13, 279), 234, "Dim", 13)
+	Desk.words(st, "Staff Lockers or a Staff Room make room for more." if n >= room else ("Each of them eats one meal a day." if n > 0 else "Until then you serve every customer yourself."), Vector2(13, 279), 234, "Dim", 13)
 	_person(win, st, pick)
 static func _hand(win, into: Control, h: Dictionary, at: Vector2, on: bool) -> void:
 	## Someone on your staff: their face, what they are good at and where they work.
@@ -31,7 +31,7 @@ static func _hand(win, into: Control, h: Dictionary, at: Vector2, on: bool) -> v
 static func _person(win, st: Control, pick: Dictionary) -> void:
 	## Whoever you picked, and the jobs there are for them.
 	var s := Desk.sheet(st, "note", Vector2(260, 5), Vector2(341, 78)); var y0 := 88.0
-	if pick.is_empty(): Desk.box(s, UIKit.sunk_box(Color("1f150e"), UIKit.NIGHT, 2, 2), Vector2(8, 7), Vector2(64, 64)); Desk.icon(s, "staff", Vector2(32, 31)); Desk.words(s, "Jobs", Vector2(82, 8), 240, "Title", 19); Desk.text(s, "Hire someone, then choose their job. They sell and make things while you are out.", Vector2(82, 31), 248, "Soft", 14, 3)
+	if pick.is_empty(): Desk.box(s, UIKit.sunk_box(Color("1f150e"), UIKit.NIGHT, 2, 2), Vector2(8, 7), Vector2(64, 64)); Desk.pic(s, UIKit.smooth(DB.icon("pop"), 3), Vector2(16, 17)); Desk.words(s, "Jobs", Vector2(82, 8), 240, "Title", 19); Desk.text(s, "Hire someone, then choose their job. They sell and make things while you are out.", Vector2(82, 31), 248, "Soft", 14, 3)
 	else:
 		var k: Dictionary = DB.KNACKS[pick.knack]; Desk.box(s, UIKit.sunk_box(Color("4a3a30"), UIKit.NIGHT, 2, 2), Vector2(8, 6), Vector2(66, 66)); Desk.put(s, StaffWindow.face(pick, 3), Vector2(9, 7), Vector2(64, 64)); Desk.words(s, "Where should %s work?" % String(pick.name), Vector2(82, 5), 250, "Title", 18); Desk.text(s, "%s. %s" % [String(k.name), String(k.desc)], Vector2(82, 25), 250, "", 13, 2)
 		var lv := G.hand_level(pick); var xp := float(pick.get("xp", 0.0)); var grow := "%s, %d%% faster than a new worker." % [G.hand_title(pick), int(round((G.hand_speed(pick) - 1.0) * 100.0))] if lv > 1 else "Apprentice: still learning."
@@ -84,13 +84,12 @@ static func _tabs(win, st: Control) -> void:
 		var n := G.crates().size() if t == "Deliveries" else 0; var bt := UIKit.button(t if n == 0 else "%s (%d)" % [t, n], func(): OpsWindow.tab = t; win.rebuild(), "Pill"); bt.toggle_mode = true; bt.set_pressed_no_signal(t == OpsWindow.tab); pills.add_child(bt)
 	pills.add_child(UIKit.spacer()); pills.add_child(UIKit.label("Running costs: %s gold per day" % Coin.s(G.ops_running()), "Light"))
 static func properties(win) -> void:
-	var st := Desk.page(win, "millrow"); _tabs(win, st); var sel := String(win.lot_pick); Desk.words(st, "Buildings in the city", Vector2(18, 27), 160, "LightStrong", 15); Desk.words(st, "Mill Row, south of the square", Vector2(400, 28), 190, "Light", 13, HORIZONTAL_ALIGNMENT_RIGHT)
+	var st := Desk.page(win, "millrow"); _tabs(win, st); var sel := String(win.lot_pick); Desk.words(st, "Buildings in the city", Vector2(18, 27), 160, "LightStrong", 15); Desk.words(st, "Mill Row, south of the square", Vector2(136, 28), 180, "Light", 13)
 	for i in DB.LOTS.size():
 		var l: Dictionary = DB.LOTS[i]; var id := String(l.id); var own: bool = G.lot_owned(id); var s: Dictionary = G.lot(id); var kind := String(s.get("kind", "")); var art := "works_%s_%s" % ["sale" if not own else ("empty" if kind == "" else kind), id]; var t: Texture2D = DB.building_tex(art) if DB.batlas.has(art) else null
 		var on: bool = id == sel; var word := "%s gold" % Coin.s(int(l.price)) if not own else ("Empty" if kind == "" else ("Paused" if not s.get("on", true) else "Level %d" % int(s.lvl)))
 		Desk.hot(st, Vector2(12 + i * 98, 44), Vector2(96, 96), func(b):
 			if t != null: b.draw_texture(t, Vector2(roundf(48 - t.get_width() / 2.0), 73 - t.get_height()), Color.WHITE if on or b.is_hovered() else Color(0.86, 0.84, 0.88))
-			if on: for k in 3: b.draw_rect(Rect2(45 + k, 0 + k, 7 - k * 2, 1), UIKit.BRASS)
 			b.draw_rect(Rect2(3, 70, 90, 25), UIKit.NIGHT); b.draw_rect(Rect2(4, 71, 88, 23), Color("fddcb0") if on else (Color("fbf1df") if b.is_hovered() else Color("e5d4b0"))); Desk.draw_words(b, String(l.name), Vector2(6, 69), 84.0, 13, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER, on); Desk.draw_words(b, word, Vector2(6, 80), 84.0, 12, Color("6b4a30") if own or G.lot_why(id) == "" else Color("9a3b2e"), HORIZONTAL_ALIGNMENT_CENTER), func(): win.lot_pick = id; win.rebuild(), "%s\n%s" % [String(l.name), ("For sale: %s gold" % Coin.s(int(l.price))) if not own else ("Empty" if kind == "" else "%s, level %d%s" % [String(DB.WORKS[kind].name), int(s.lvl), "" if s.get("on", true) else " (paused)"])])
 	var lot: Dictionary = G.lot_def(sel); var now: Dictionary = G.lot(sel); var use := String(now.get("kind", "")); var mine: bool = G.lot_owned(sel); var a := Desk.sheet(st, "note", Vector2(8, 148), Vector2(206, 149)); Desk.words(a, String(lot.name), Vector2(12, 7), 182, "Title", 18)
 	if mine and use != "": _works(win, st, a, sel, now, use); return
@@ -98,11 +97,14 @@ static func properties(win) -> void:
 	if not mine:
 		var why := G.lot_why(sel); Desk.put(a, UIKit.cost_row({"gold": int(lot.price)}), Vector2(12, 78)); Desk.text(a, why, Vector2(12, 96), 182, "Red", 13, 2)
 		Desk.key(a, "Buy this building", func(): if G.buy_lot(sel): Sfx.play("reward", 0.7), Vector2(12, 119), Vector2(182, 23), "GoldButton", why)
-	else: Desk.text(a, "You can change it later. The building keeps its level.", Vector2(12, 78), 182, "Soft", 14, 3)
+	else:                                                               # what the shop is short of, to choose by
+		Desk.text(a, "You can change it later, and it keeps its level.", Vector2(12, 45), 182, "Soft", 13, 2); Desk.rule(a, Vector2(12, 73), 182); Desk.words(a, "In stock now", Vector2(12, 75), 120, "Strong", 13); Desk.words(a, "room for %d" % G.item_cap(), Vector2(110, 76), 84, "Soft", 12, HORIZONTAL_ALIGNMENT_RIGHT); var q := 0
+		for it in [["wood", G.count("wood")], ["stone", G.count("stone")], ["fiber", G.count("fiber")], ["paper", G.count("paper")], ["ink_c", mini(mini(G.count("ink_c"), G.count("ink_m")), mini(G.count("ink_y"), G.count("ink_k")))], ["essence", (G.state.get("packs", []) as Array).size()], ["booster", G.boosters().size()]]:
+			var at := Vector2(12 + (q % 4) * 46, 92 + (q / 4) * 22); Desk.icon(a, String(it[0]), at, {"ink_c": "The ink you have least of.", "essence": "Essence put away in the shop.", "booster": "Packs waiting to sell."}.get(String(it[0]), String(DB.ITEMS[it[0]][0]) if DB.ITEMS.has(it[0]) else "")); Desk.words(a, str(int(it[1])), at + Vector2(18, 0), 27, "Strong" if int(it[1]) > 0 else "Red", 14); q += 1
 	for i in DB.WORKS_ORDER.size():                                     # what it could be, with the first level's figures
-		var k := String(DB.WORKS_ORDER[i]); var w: Dictionary = DB.WORKS[k]; var c := Desk.sheet(st, "note_kraft", Vector2(220 + i * 77, 148), Vector2(73, 149)); c.tooltip_text = String(w.desc); c.mouse_filter = Control.MOUSE_FILTER_STOP; Desk.paint(c, Vector2(20, 9), Vector2(34, 34), func(ci): ci.draw_style_box(UIKit.sunk_box(Color("1f150e"), UIKit.NIGHT, 2, 2), Rect2(0, 0, 34, 34)); ci.draw_texture_rect(DB.icon(String(WORKS_ICON[k])), Rect2(1, 1, 32, 32), false))
+		var k := String(DB.WORKS_ORDER[i]); var w: Dictionary = DB.WORKS[k]; var c := Desk.sheet(st, "note_kraft", Vector2(220 + i * 77, 148), Vector2(73, 149)); c.tooltip_text = String(w.desc); c.mouse_filter = Control.MOUSE_FILTER_STOP; Desk.paint(c, Vector2(20, 9), Vector2(34, 34), func(ci): ci.draw_style_box(UIKit.sunk_box(Color("1f150e"), UIKit.NIGHT, 2, 2), Rect2(0, 0, 34, 34)); ci.draw_texture(UIKit.smooth(DB.icon(String(WORKS_ICON[k])), 2), Vector2(1, 1)))
 		Desk.text(c, String(w.name), Vector2(5, 45), 63, "Strong", 13, 2, HORIZONTAL_ALIGNMENT_CENTER); Desk.words(c, str(int(w.per[0])), Vector2(5, 71), 63, "", 16, HORIZONTAL_ALIGNMENT_CENTER); Desk.text(c, G.works_unit(k), Vector2(5, 86), 63, "Soft", 12, 2, HORIZONTAL_ALIGNMENT_CENTER); Desk.words(c, "Costs %s a day" % Coin.s(int(w.run[0])), Vector2(5, 109), 63, "Soft", 12, HORIZONTAL_ALIGNMENT_CENTER); var gated: bool = int(G.state.hall_level) < int(w.get("hall", 1))
-		if mine: var why := G.works_why(k); Desk.key(c, "Shop level %d" % int(w.hall) if gated else "Set up  %s" % Coin.s(int(w.setup)), func(): if G.set_works(sel, k): Sfx.play("build"), Vector2(5, 125), Vector2(63, 18), "Small", why, "Costs %s gold to set up. %s" % [Coin.s(int(w.setup)), String(w.desc)])
+		if mine and not gated: var why := G.works_why(k); Desk.key(c, "Set up  %s" % Coin.s(int(w.setup)), func(): if G.set_works(sel, k): Sfx.play("build"), Vector2(5, 125), Vector2(63, 18), "Small", why, "Costs %s gold to set up. %s" % [Coin.s(int(w.setup)), String(w.desc)])
 		else: Desk.words(c, "Shop level %d" % int(w.hall) if gated else "Setup: %s" % Coin.s(int(w.setup)), Vector2(5, 125), 63, "Warn" if gated else "Soft", 12, HORIZONTAL_ALIGNMENT_CENTER)
 static func _works(win, st: Control, a: Control, id: String, s: Dictionary, kind: String) -> void:
 	## A workshop at work: what it sends each morning, what it costs, and how much more it could do.
@@ -133,10 +135,10 @@ static func deliveries(win) -> void:
 		for k in 4 - row:
 			if i >= cr.size(): break
 			var c: Dictionary = cr[i]; i += 1; var at := Vector2(119 + row * 22 + k * 44, 246 - row * 35); Desk.pic(st, Desk.tex("crate"), at); Desk.icon(st, "paper" if String(c.what) == "cards" else String(c.what), at + Vector2(14, 11), "%s, from %s" % [G.crate_words(c), String(c.from)])
-	if cr.size() > 10: Desk.words(st, "+%d more" % (cr.size() - 10), Vector2(230, 128), 70, "Strong", 14, HORIZONTAL_ALIGNMENT_RIGHT)
+	if cr.size() > 10: Desk.words(st, "+%d more" % (cr.size() - 10), Vector2(228, 150), 70, "LightStrong", 15)
 	if dh != null: var a := AtlasTexture.new(); var actor := "actors/villager_" + String(DB.VILLAGERS[int(dh.look) % DB.VILLAGERS.size()]); a.atlas = DB.t(actor); a.region = Rect2(0, 0, 32, 40); var r := Desk.pic(st, a, Vector2(82, 244)); Looks.vary(r, actor, float(dh.hue))
 	var s := Desk.sheet(st, "note", Vector2(320, 28), Vector2(281, 132)); Desk.words(s, "%d crate%s at the door" % [cr.size(), "" if cr.size() == 1 else "s"] if not cr.is_empty() else "No crates waiting", Vector2(12, 7), 200, "Title", 17)
-	if cr.is_empty(): Desk.text(s, "Crates come to your door each morning. Carry them in, or put someone on Deliveries.", Vector2(12, 30), 256, "", 14, 4)
+	if cr.is_empty(): Desk.text(s, "Crates come to your door each morning. Carry them in, or put someone on Deliveries.", Vector2(12, 28), 256, "", 14, 2); _way(s)
 	else:
 		var list := Control.new(); list.mouse_filter = Control.MOUSE_FILTER_PASS; list.custom_minimum_size = Vector2(254, cr.size() * 18.0); var ly := 0.0
 		for q in cr: var fits := G.crate_fits(q); Desk.icon(list, "paper" if String(q.what) == "cards" else String(q.what), Vector2(0, ly)); Desk.words(list, G.crate_words(q), Vector2(20, ly), 116, "" if fits else "Warn", 14); Desk.words(list, String(q.from) if fits else "No room in stock", Vector2(138, ly), 112, "Soft" if fits else "Warn", 13, HORIZONTAL_ALIGNMENT_RIGHT); ly += 18.0
@@ -148,9 +150,17 @@ static func deliveries(win) -> void:
 		var q: Dictionary = G.lot(id); var kind := String(q.get("kind", "")); any = true
 		if y > 104.0: break
 		if kind != "": Desk.icon(t, String(WORKS_ICON[kind]), Vector2(14, y))
-		Desk.words(t, String(l.name), Vector2(34, y), 104, "", 14); Desk.words(t, "nothing: choose what it makes" if kind == "" else ("paused" if not q.get("on", true) else "%d %s" % [int(DB.WORKS[kind].per[int(q.lvl) - 1]), G.works_unit(kind).trim_suffix(" per day")]), Vector2(138, y), 129, "Warn" if kind == "" or not q.get("on", true) else "Green", 13, HORIZONTAL_ALIGNMENT_RIGHT); y += 17.0
+		Desk.words(t, String(l.name), Vector2(34, y), 104, "", 14); Desk.words(t, "not set up yet" if kind == "" else ("paused" if not q.get("on", true) else "%d %s" % [int(DB.WORKS[kind].per[int(q.lvl) - 1]), G.works_unit(kind).trim_suffix(" per day")]), Vector2(138, y), 129, "Warn" if kind == "" or not q.get("on", true) else "Green", 13, HORIZONTAL_ALIGNMENT_RIGHT); y += 17.0
 	if not any: Desk.text(t, "Nothing is on the way. What your buildings on Mill Row make comes here every morning.", Vector2(14, 32), 252, "", 14, 3); Desk.key(t, "See the buildings", func(): OpsWindow.tab = "Properties"; win.rebuild(), Vector2(14, 94), Vector2(112, 21), "Small")
 
+static func _way(s: Control) -> void:
+	## How a delivery goes, for a shop that has had none: the workshop, the crate at the door, the shelves.
+	var k := 0
+	for q in [[DB.building_tex("works_paper_tannery"), "A workshop makes it"], [Desk.tex("crate"), "It waits at your door"], [DB.fixture_tex("storehouse"), "It goes in the stock"]]:
+		var at := Vector2(12 + k * 90, 62); var t: Texture2D = q[0]; var f := minf(1.0, minf(72.0 / t.get_width(), 42.0 / t.get_height())); var ts := (t.get_size() * f).round(); Desk.box(s, UIKit.sunk_box(Color("1f150e"), UIKit.NIGHT, 2, 2), at, Vector2(76, 46))
+		var r := TextureRect.new(); r.texture = t; r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.stretch_mode = TextureRect.STRETCH_SCALE; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if f >= 1.0 else CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; Desk.put(s, r, at + ((Vector2(76, 46) - ts) / 2.0).round(), ts)
+		Desk.words(s, String(q[1]), at + Vector2(-4, 47), 84, "Soft", 12, HORIZONTAL_ALIGNMENT_CENTER); k += 1
+		if k < 3: DeskBack.arrow(s, at + Vector2(77, 17))
 static func contracts(win) -> void:
 	## The three distributors: what each buys, how far this week's order is, and what you could send now.
 	var st := Desk.page(win, "contracts"); _tabs(win, st); var left_days: int = 7 - ((int(G.state.day) - 1) % 7); var i := 0
@@ -173,7 +183,7 @@ static func contracts(win) -> void:
 		Desk.words(s, "%s gold so far" % Coin.s(int(o.paid)) if open else "", Vector2(90, 185), 88, "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT)
 		if not open: Desk.text(s, "Fill the order each week and the next one is bigger.", Vector2(12, 206), 166, "", 14, 3); continue
 		if sent >= n: Desk.text(s, "Filled. There will be a bigger order next week.", Vector2(12, 206), 166, "Green", 14, 3); continue
-		Desk.text(s, "You can send %d now" % can if can > 0 else "Nothing to send. You need spare %s" % G.dist_wants(id), Vector2(12, 203), 166, "Green" if can > 0 else "Warn", 13, 2)
+		Desk.text(s, "You can send %d now" % can if can > 0 else "You have no spare %s" % G.dist_wants(id), Vector2(12, 202), 166, "Green" if can > 0 else "Warn", 13, 2)
 		Desk.key(s, "Ship %d" % can, func():
 			var got := G.ship(id)
-			if got > 0: Sfx.play("coin"); G.toast.emit("Shipped to %s for %s gold." % [String(d.name), Coin.s(got)], "house"), Vector2(12, 229), Vector2(166, 22), "GoldButton", "" if can > 0 else "You have nothing spare that they want.", "Sends your cheapest spare ones, never your last copy.")
+			if got > 0: Sfx.play("coin"); G.toast.emit("Shipped to %s for %s gold." % [String(d.name), Coin.s(got)], "house"), Vector2(12, 230), Vector2(166, 22), "GoldButton", "" if can > 0 else "You have nothing spare that they want.", "Sends your cheapest spare ones, never your last copy.")

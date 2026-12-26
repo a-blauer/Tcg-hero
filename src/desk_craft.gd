@@ -41,6 +41,18 @@ static func _more(s: Control, lines: Array) -> void:
 	## The right half of the card: [[words, look], ...], each wrapped, one under another.
 	var y := 9.0
 	for q in lines: Desk.text(s, String(q[0]), Vector2(250, y), 208, String(q[1]), 14 if String(q[1]) != "Strong" else 15); y += Desk.tall(String(q[0]), 208, String(q[1]), 14 if String(q[1]) != "Strong" else 15) + 2.0
+static func _steps(s: Control, y: float, what: String, vals: Array, sel: int, own: int) -> void:
+	## The same figure for every grade side by side, to see what is worth saving for: the one picked in brass, the best you have in green.
+	if y > 72.0: return                                                 # no room under a long list of what it does
+	var most := 1.0; var n := vals.size(); var w := floorf(216.0 / n)
+	for v in vals: most = maxf(most, float(v))
+	Desk.words(s, "%s, grade by grade" % what, Vector2(14, 70), 216, "Caption", 12)
+	Desk.paint(s, Vector2(14, 83), Vector2(216, 45), func(ci):
+		ci.draw_rect(Rect2(0, 44, 216, 1), UIKit.LINE)
+		for k in n:
+			var h := maxf(2.0, roundf(29.0 * float(vals[k]) / most)); var x := k * w + 3.0; var c: Color = UIKit.BRASS if k + 1 == sel else (Color("4f9b57") if k + 1 == own else Color("d3bd8d"))
+			ci.draw_rect(Rect2(x, 44 - h, w - 6, h), c); ci.draw_rect(Rect2(x, 44 - h, w - 6, 1), c.lightened(0.3)); ci.draw_rect(Rect2(x + w - 7, 44 - h, 1, h), c.darkened(0.2))
+			Desk.draw_words(ci, str(int(round(float(vals[k])))), Vector2(k * w, 44 - h - 15), w, 13, UIKit.INK if k + 1 == sel or k + 1 == own else UIKit.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER, k + 1 == sel))
 static func _foot(s: Control, cost: Dictionary, own: bool, words := "") -> void:
 	## Under the line: what it takes, or a word in place of it.
 	if words != "": Desk.words(s, words, Vector2(14, 138), 330, "Soft", 14); return
@@ -64,6 +76,7 @@ static func _weapons(win, st: Control) -> void:
 	for mv in Knacks.MOVES.get(w, []): if int(mv[0]) == g: var t := "New move, %s: %s" % [String(mv[1]), String(mv[2])]; Desk.text(s, t, Vector2(14, y), 216, "Green", 14, 4); y += Desk.tall(t, 216, "Green", 14) + 2.0
 	var sty := Arsenal.style("", w); _more(s, [["How it fights", "Strong"], [String(wd.desc), ""], ["%s (%s)" % [String(sty.right), String(sty.right_cost)], ""], [String(wd.heavy), ""]]); var why := G.forge_why(w, g); var lvl := int(G.state.player.level)
 	if not G.class_weapon(w): Desk.text(s, G.class_why("%s_1" % w), Vector2(14, minf(y, 100.0)), 216, "Warn", 14, 2)
+	else: _steps(s, y, "Damage", range(1, 7).map(func(q): return DB.weapon(w, q).dmg), g, best)
 	if own:
 		if hand and G.wgrade(w) == g and G.zw_hand() == "": _foot(s, {}, true, "This is the one in your hand."); Desk.words(s, "Equipped", Vector2(368, 137), 90, "Green", 15, HORIZONTAL_ALIGNMENT_RIGHT)
 		else: _foot(s, {}, true, "You own this one."); Desk.key(s, "Equip", func(): G.take_up(w, g); win.hud.world.player.refresh_weapon(); Sfx.play("ui_open", 0.6), Vector2(-13, 135), Vector2(84, 21), "GoldButton", "" if G.class_weapon(w) else G.class_why("%s_1" % w))
@@ -84,7 +97,8 @@ static func _armor(win, st: Control) -> void:
 	var t: int = picked.get(slot, clampi(best + 1, 1, 6)); var doll := GearUI.Doll.new(); Desk.put(st, doll, Vector2(28, 172), Vector2(72, 92)); doll.dress({slot: t})      # you, with the piece on
 	_rail(win, st, slot, 6, t, func(q): var id := "%s_%d" % [slot, q]; return {"pic": GearUI.icon_tex(id), "word": String(DB.GEAR_TIER[q]), "have": G.has_gear(id), "on": G.worn(slot) == id, "shut": not G.has_gear(id) and (Plans.lock("gear:%d" % q) != "" or lvl < int(DB.gear(id).level)), "tip": String(DB.gear(id).name)})
 	var g := DB.gear("%s_%d" % [slot, t]); var s := _card(st, String(g.name), t); var owned := G.has_gear(g.id); var on: bool = G.worn(slot) == String(g.id); var cur := G.worn(slot); var sl := DB.stat_line(g.stats); Desk.text(s, sl, Vector2(14, 32), 216, "Strong", 15, 3); var y := 34.0 + Desk.tall(sl, 216, "Strong", 15)
-	if cur != "" and not on: Desk.text(s, "You wear %s: %s" % [String(DB.gear(cur).name), DB.stat_line(DB.gear(cur).stats)], Vector2(14, y + 2), 216, "Soft", 13, 3)
+	if cur != "" and not on: Desk.text(s, "You wear %s: %s" % [String(DB.gear(cur).name), DB.stat_line(DB.gear(cur).stats)], Vector2(14, y + 2), 216, "Soft", 13, 1 if y < 54.0 else 3); y += 17.0
+	var first: String = String((g.stats as Dictionary).keys()[0]); var unit := String(DB.STAT_TEXT[first]).replace("%d%%", "").replace("%d", "").trim_prefix("+").strip_edges(); _steps(s, y, unit.left(1).to_upper() + unit.substr(1), range(1, 7).map(func(q): return (DB.gear("%s_%d" % [slot, q]).stats as Dictionary).get(first, 0)), t, best)
 	var more := []
 	for q in Knacks.about(String(g.id)): more.append([("Full set, %s" if slot != "charm" else "%s") % String(q[0]), "Strong"]); more.append([String(q[1]), "Green" if q[2] else ""])
 	if slot != "charm":
@@ -109,7 +123,7 @@ static func _tools(win, st: Control) -> void:
 	_rail(win, st, "tools", n, g + 1, func(q): return {"pic": Desk.tex("tool%d" % (q - 1)), "word": String(DB.TOOLS[q - 1].name).get_slice(" ", 0), "have": q - 1 <= tg, "on": q - 1 == tg, "shut": q - 1 > tg and Plans.lock("tools:%d" % (q - 1)) != "", "tip": String(DB.TOOLS[q - 1].name)})
 	var s := _card(st, String(DB.TOOLS[g].name), g + 2); Desk.words(s, "%d per hit" % (g + 1), Vector2(14, 32), 90, "Strong", 16)
 	if g > tg: Desk.words(s, "%d more than now" % (g - tg), Vector2(104, 34), 126, "Green", 14)
-	Desk.text(s, "%d%% more chance of an extra piece." % int(DB.TOOL_YIELD * 100.0 * g) if g > 0 else "The ones you started with.", Vector2(14, 54), 216, "", 14, 2); _more(s, [["What they are for", "Strong"], ["For cutting trees and breaking rocks and ore. Better tools bring more home.", ""], ["Hammer & Tongs sells them too, once you have the plans.", "Soft"]])
+	Desk.text(s, "%d%% more chance of an extra piece." % int(DB.TOOL_YIELD * 100.0 * g) if g > 0 else "The ones you started with.", Vector2(14, 54), 216, "", 14, 1); _steps(s, 72.0, "Pieces per hit", range(1, n + 1), g + 1, tg + 1); _more(s, [["What they are for", "Strong"], ["For cutting trees and breaking rocks and ore. Better tools bring more home.", ""], ["Hammer & Tongs sells them too, once you have the plans.", "Soft"]])
 	if g <= tg: _foot(s, {}, true, "You carry these." if g == tg else "You have better ones."); return
 	var cost := DB.tool_craft(g); _foot(s, cost, true)
 	if Plans.lock("tools:%d" % g) != "": _plans(s, "tools:%d" % g); return

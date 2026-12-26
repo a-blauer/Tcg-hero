@@ -367,20 +367,21 @@ def shopkeep(kind, right='wood_dark'):
     over(o, q, 4, 4); engraved(o, 5, 121, 176, 62, 'wood_dark', 1); drop(im, o, 4, 5, 120, 1, 3); return im
 def shop_smith(): im = shopkeep('smith'); foot_shade(im, 300); keep(im, 'shop_smith')
 def shop_outfit(): im = shopkeep('outfit'); foot_shade(im, 300); keep(im, 'shop_outfit')
-def shop_tavern(): im = shopkeep('tavern'); foot_shade(im, 300); keep(im, 'shop_tavern')
+def card_tray(im, lining, behind):
+    """A tray of small cards under a head to write on, and beside it the frame for the one looked at whole, with a strip for its price."""
+    o = new(w=252, h=294); board(o, 0, 0, 252, 294, 'wood', 2, 152); engraved(o, 6, 3, 240, 18, 'wood', 1); rect(o, 5, 23, 242, 266, INK); over(o, velvet(240, 264, lining, 0, 3), 6, 24)
+    for k in range(8): shade(o, 6, 24 + k, 240, 1, 120 - k * 14, (12, 6, 14))
+    drop(im, o, 199, 4, 110, 1, 3); o = new(w=153, h=294); board(o, 0, 0, 153, 294, 'wood_dark', 2, 4); rect(o, 4, 4, 145, 232, INK); over(o, velvet(143, 230, behind, 0, 4), 5, 5); engraved(o, 5, 238, 143, 51, 'wood_dark', 1); drop(im, o, 453, 4, 110, 1, 3)
+def shop_tavern(): im = shopkeep('tavern'); card_tray(im, 'cloth_green', 'cloth_purple'); foot_shade(im, 300); keep(im, 'shop_tavern')
 def shop_guild(): im = shopkeep('guild'); corkboard(im, 196, 3, 409, 296, 9); foot_shade(im, 300); keep(im, 'shop_guild')
 def shop_rival():
     im = shopkeep('rival'); o = new(w=405, h=196); board(o, 0, 0, 405, 196, 'wood', 2, 151); engraved(o, 6, 3, 393, 16, 'wood', 1); rect(o, 5, 21, 395, 170, INK); over(o, velvet(393, 168, 'cloth_teal', 0, 3), 6, 22)
     for k in range(8): shade(o, 6, 22 + k, 393, 1, 120 - k * 14, (12, 6, 14))
     drop(im, o, 199, 78, 110, 1, 3); foot_shade(im, 300); keep(im, 'shop_rival')
-def shop_exchange():
-    im = shopkeep('exchange'); o = new(w=252, h=294); board(o, 0, 0, 252, 294, 'wood', 2, 152); engraved(o, 6, 3, 240, 18, 'wood', 1); rect(o, 5, 23, 242, 266, INK); over(o, velvet(240, 264, 'cloth_red', 0, 3), 6, 24)
-    for k in range(8): shade(o, 6, 24 + k, 240, 1, 120 - k * 14, (12, 6, 14))
-    drop(im, o, 199, 4, 110, 1, 3); o = new(w=153, h=294); board(o, 0, 0, 153, 294, 'wood_dark', 2, 4); rect(o, 4, 4, 145, 232, INK); over(o, velvet(143, 230, 'cloth_navy', 0, 4), 5, 5); engraved(o, 5, 238, 143, 51, 'wood_dark', 1)
-    drop(im, o, 453, 4, 110, 1, 3); foot_shade(im, 300); keep(im, 'shop_exchange')
+def shop_exchange(): im = shopkeep('exchange'); card_tray(im, 'cloth_red', 'cloth_navy'); foot_shade(im, 300); keep(im, 'shop_exchange')
 def shop_market():
     im = shopkeep('market', 'wood'); d = ImageDraw.Draw(im)
-    o = new(w=202, h=272); board(o, 0, 0, 202, 272, 'wood', 2, 153); engraved(o, 6, 3, 190, 16, 'wood', 1); rect(o, 4, 21, 194, 247, INK); over(o, wood(192, 245, 17, 22, 'wood', 1), 5, 22); drop(im, o, 199, 26, 110, 1, 3)
+    o = new(w=202, h=272); board(o, 0, 0, 202, 272, 'wood', 2, 153); engraved(o, 6, 3, 190, 16, 'wood', 1); rect(o, 4, 21, 194, 247, INK); over(o, wood(192, 245, 17, 22, 'wood', 1), 5, 22); drop(im, o, 199, 26, 110, 1, 3); slate(im, 205, 149, 190, 144)
     for k in range(14): c = 'cloth_red' if k % 2 else 'cloth_white'; d.polygon([(199 + k * 15, 4), (214 + k * 15, 4), (214 + k * 15, 20), (206 + k * 15, 26), (199 + k * 15, 20)], fill=C(c, 3 if k % 2 else 4), outline=INK)
     rect(im, 197, 2, 213, 4, INK); rect(im, 198, 3, 211, 2, C('wood', 4)); o = new(w=195, h=294); dd = ImageDraw.Draw(o); dd.rounded_rectangle([0, 0, 194, 293], 7, fill=INK); b = hide(193, 292, 'leather', 2, 5, 6, ('ui_paper', 1), 3, .02); m = Image.new('L', (193, 292), 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, 192, 291], 6, fill=255); o.paste(b, (1, 1), m); engraved(o, 6, 3, 183, 17, 'leather', 0); rect(o, 4, 22, 187, 267, INK); rect(o, 5, 23, 185, 265, C('ui_walnut', 1)); drop(im, o, 409, 4, 110, 1, 3); foot_shade(im, 300); keep(im, 'shop_market')
 
@@ -769,17 +770,29 @@ def blueprint(w, h, seed=1):
     for y in range(6, h - 2, 8): rect(o, 1, y, w - 2, 1, C('cloth_blue', 1, 90))
     for _ in range(w * h // 500): rect(o, r.randint(2, w - 5), r.randint(2, h - 3), 2, 1, C('cloth_blue', 1))
     ImageDraw.Draw(o).rectangle([3, 3, w - 4, h - 4], outline=C('ice', 1)); line(o, 1, 1, w - 2, 'cloth_blue', 2); return o
-def bp(kind):
-    """A drawing in white line, 60 x 46, for a plan."""
-    o = new(w=60, h=46); d = ImageDraw.Draw(o); L, D, F = C('ice', 3), C('ice', 1), C('cloth_blue', 2)
+class Bigger:
+    """ImageDraw with every point moved out k times: the same drawing larger, still in lines one pixel wide."""
+    def __init__(s, o, k): s.d = ImageDraw.Draw(o); s.k = k
+    def pts(s, q): return [round(v * s.k) for v in q] if not isinstance(q[0], tuple) else [(round(x * s.k), round(y * s.k)) for x, y in q]
+    def polygon(s, q, **a): s.d.polygon(s.pts(q), **a)
+    def line(s, q, **a): s.d.line(s.pts(q), **a)
+    def ellipse(s, q, **a): s.d.ellipse(s.pts(q), **a)
+    def rectangle(s, q, **a): s.d.rectangle(s.pts(q), **a)
+    def rounded_rectangle(s, q, r, **a): s.d.rounded_rectangle(s.pts(q), round(r * s.k), **a)
+    def arc(s, q, a0, a1, **a): s.d.arc(s.pts(q), a0, a1, **a)
+def bp(kind, k=1.0):
+    """A drawing in white line for a plan: 60 x 46, or k times that."""
+    o = new(w=round(60 * k), h=round(46 * k)); d = Bigger(o, k); L, D, F = C('ice', 3), C('ice', 1), C('cloth_blue', 2); flat, along = globals()['rect'], globals()['line']
     def box(x, y, w, h, f=None): d.rectangle([x, y, x + w, y + h], outline=L, fill=f)
+    def rect(o, x, y, w, h, c): flat(o, round(x * k), round(y * k), max(1, round(w * k)) if w > 1 else 1, max(1, round(h * k)) if h > 1 else 1, c)
+    def line(o, x, y, w, ramp, i): along(o, round(x * k), round(y * k), round(w * k), ramp, i)
     if kind == 'skylight':
         d.polygon([(4, 28), (18, 6), (54, 6), (44, 28)], outline=L); d.polygon([(17, 23), (24, 11), (45, 11), (39, 23)], outline=L, fill=F); d.line([(28, 23), (34, 11)], fill=L); d.line([(20, 17), (42, 17)], fill=L)
         for x in (20, 27, 34, 41): d.line([(x, 30), (x - 5, 43)], fill=C('gold', 4))
     elif kind == 'second_till':
         for x in (3, 32):
             box(x, 22, 24, 16, F); box(x + 3, 8, 18, 9); d.line([(x + 2, 22), (x + 6, 17), (x + 18, 17), (x + 22, 22)], fill=L); box(x + 3, 30, 18, 5); rect(o, x + 11, 32, 3, 1, C('gold', 4))
-            for k in range(4): rect(o, x + 5 + k * 4, 25, 2, 2, L)
+            for n in range(4): rect(o, x + 5 + n * 4, 25, 2, 2, L)
         line(o, 0, 40, 60, 'ice', 1)
     elif kind == 'vault':
         box(6, 2, 48, 41); d.ellipse([13, 5, 47, 39], outline=L, fill=F); d.ellipse([18, 10, 42, 34], outline=D); d.ellipse([26, 18, 34, 26], outline=C('gold', 4))
@@ -793,7 +806,7 @@ def bp(kind):
         for x in (38, 46, 54): rect(o, x, 41, 2, 5, D)
     elif kind == 'charter':
         d.rectangle([12, 4, 46, 38], outline=L, fill=F); d.arc([8, 1, 16, 9], 90, 360, fill=L); d.arc([8, 34, 16, 42], 0, 270, fill=L); d.arc([42, 1, 50, 9], 180, 90, fill=L)
-        for k, w in enumerate((16, 24, 24, 20)): rect(o, 17, 10 + k * 5, w, 1, L if k else C('gold', 4))
+        for n, w in enumerate((16, 24, 24, 20)): rect(o, 17, 10 + n * 5, w, 1, L if n else C('gold', 4))
         d.ellipse([34, 28, 46, 40], outline=C('gold', 4), fill=C('cloth_red', 1)); d.line([(37, 40), (35, 45)], fill=C('gold', 4)); d.line([(43, 40), (45, 45)], fill=C('gold', 4))
     elif kind == 'size':
         d.polygon([(18, 22), (30, 13), (42, 22)], outline=L); box(20, 22, 20, 19, F); box(27, 31, 6, 10); box(22, 26, 4, 4)
@@ -802,14 +815,18 @@ def bp(kind):
         for x, s_ in ((9, -1), (50, 1)): d.line([(x - 3 * s_, 24), (x + 3 * s_, 24)], fill=L); d.line([(x + 3 * s_, 24), (x + s_, 22)], fill=L); d.line([(x + 3 * s_, 24), (x + s_, 26)], fill=L)
     elif kind == 'sign':
         box(4, 2, 3, 42, F); d.line([(7, 6), (52, 6)], fill=L); d.arc([6, 6, 24, 24], 270, 360, fill=D); d.line([(18, 6), (18, 12)], fill=L); d.line([(46, 6), (46, 12)], fill=L); d.rounded_rectangle([12, 12, 54, 38], 3, outline=L, fill=F)
-        pts = [(33 + (9 if k % 2 == 0 else 4) * math.sin(k * math.pi / 5), 25 - (9 if k % 2 == 0 else 4) * math.cos(k * math.pi / 5)) for k in range(10)]; d.polygon(pts, outline=C('gold', 4))
+        pts = [(33 + (9 if n % 2 == 0 else 4) * math.sin(n * math.pi / 5), 25 - (9 if n % 2 == 0 else 4) * math.cos(n * math.pi / 5)) for n in range(10)]; d.polygon(pts, outline=C('gold', 4))
     elif kind == 'loft':
         box(2, 2, 55, 41); line(o, 28, 18, 29, 'ice', 3)
-        for k in range(7): d.line([(6 + k * 4, 43 - k * 4), (6 + k * 4, 39 - k * 4)], fill=L); d.line([(6 + k * 4, 39 - k * 4), (10 + k * 4, 39 - k * 4)], fill=L)
+        for n in range(7): d.line([(6 + n * 4, 43 - n * 4), (6 + n * 4, 39 - n * 4)], fill=L); d.line([(6 + n * 4, 39 - n * 4), (10 + n * 4, 39 - n * 4)], fill=L)
         box(38, 8, 9, 9, F); box(48, 11, 7, 6, F); d.line([(38, 12), (47, 12)], fill=D); d.polygon([(38, 26), (50, 26), (50, 36), (38, 36)], outline=C('gold', 4))
     elif kind == 'renown':
         d.polygon([(8, 18), (34, 6), (34, 36), (8, 26)], outline=L, fill=F); box(4, 18, 4, 8); d.line([(14, 28), (17, 40)], fill=L); d.line([(20, 30), (22, 40)], fill=L); d.line([(17, 40), (22, 40)], fill=L); d.arc([30, 14, 38, 28], 270, 90, fill=L)
         for a, b in (((42, 12), (54, 5)), ((44, 21), (57, 21)), ((42, 30), (54, 37))): d.line([a, b], fill=C('gold', 4))
+    if k > 1:                                                              # the large ones have a measure under them, as a builder draws it
+        q = new(w=o.width, h=o.height + 7); over(q, o); y = o.height + 3; flat(q, 1, y, o.width - 2, 1, D)
+        for x, s_ in ((1, 1), (o.width - 2, -1)): flat(q, x, y - 3, 1, 7, D); [flat(q, x + n * s_, y - n, 1, 2 * n + 1, D) for n in (1, 2)]
+        return q
     return o
 def crate():
     """A delivery crate, 44 x 36, with a paper label for what is in it."""
@@ -857,7 +874,7 @@ def dish():
 
 
 def pieces():
-    P = PIECES; P['env'] = envelope(); P['quill'] = quill(); P['gavel'] = gavel(); P['loupe'] = loupe(); P['lamp'] = lamp(); P['frame_gold'] = frame(); P['frame_empty'] = frame('wood', C('ink', 1)); P.update(boosters()); P.update(goods()); P['stand'] = easel_small(); P['dish'] = dish(); P['peg'] = peg(); P['jar'] = jar(); P['crate'] = crate(); P['flier'] = flier(); P['next'] = next_arrow(); P['plan'] = blueprint(193, 129, 3); P['plan_wide'] = blueprint(296, 56, 5); P.update({'bp_' + k: bp(k) for k in ('skylight', 'second_till', 'vault', 'line_shaft', 'berth', 'charter', 'size', 'sign', 'loft', 'renown')}); P.update({'tool%d' % i: tool(m) for i, m in enumerate(('iron', 'steel', 'mithril', 'adamant'))}); P['jar_small'] = jar_small(); P['shut'] = shut(); P['shut_page'] = shut_page(); P['cutmat'] = cutmat(); P['prize'] = prize_card(); P.update({'cup_' + n: cup(17, 18, r) for n, r in (('gold', 'gold'), ('silver', 'steel'), ('bronze', 'copper'), ('none', 'coal'))}); [P.update({'tray_' + n: tray_small(r)}) for n, r in (('wine', 'cloth_red'), ('navy', 'cloth_navy'), ('green', 'cloth_green'))]
+    P = PIECES; P['env'] = envelope(); P['quill'] = quill(); P['gavel'] = gavel(); P['loupe'] = loupe(); P['lamp'] = lamp(); P['frame_gold'] = frame(); P['frame_empty'] = frame('wood', C('ink', 1)); P.update(boosters()); P.update(goods()); P['stand'] = easel_small(); P['dish'] = dish(); P['peg'] = peg(); P['jar'] = jar(); P['crate'] = crate(); P['flier'] = flier(); P['next'] = next_arrow(); P['plan'] = blueprint(193, 129, 3); P['plan_wide'] = blueprint(296, 66, 5); P.update({'bp_' + k: bp(k, 1.0 if k in ('size', 'sign', 'loft', 'renown') else 1.46) for k in ('skylight', 'second_till', 'vault', 'line_shaft', 'berth', 'charter', 'size', 'sign', 'loft', 'renown')}); P.update({'tool%d' % i: tool(m) for i, m in enumerate(('iron', 'steel', 'mithril', 'adamant'))}); P['jar_small'] = jar_small(); P['shut'] = shut(); P['shut_page'] = shut_page(); P['cutmat'] = cutmat(); P['prize'] = prize_card(); P.update({'cup_' + n: cup(17, 18, r) for n, r in (('gold', 'gold'), ('silver', 'steel'), ('bronze', 'copper'), ('none', 'coal'))}); [P.update({'tray_' + n: tray_small(r)}) for n, r in (('wine', 'cloth_red'), ('navy', 'cloth_navy'), ('green', 'cloth_green'))]
     for n, r in (('red', 'cloth_red'), ('green', 'cloth_green'), ('blue', 'cloth_blue'), ('gold', 'gold'), ('gray', 'stone')): P['wax_' + n] = wax(r)
     for n, r, up in (('up', 'cloth_green', 1), ('down', 'cloth_red', 0)):      # buyers want it more than usual; they are tired of it
         o = new(w=10, h=10); q = [(4, 0), (5, 0), (9, 5), (6, 5), (6, 9), (3, 9), (3, 5), (0, 5)]; ImageDraw.Draw(o).polygon([(a, b if up else 9 - b) for a, b in q], fill=C(r, 3), outline=INK); P[n] = o

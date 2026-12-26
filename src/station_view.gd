@@ -16,7 +16,10 @@ const HANG := {"paper_mill": ["c_rolls", "pegs"], "ink_vat": ["c_shelf", "sconce
 
 func _init(building: Dictionary, sz: Vector2, z := 1.0) -> void:
 	b = building; zoom = z; custom_minimum_size = sz; size = sz; clip_contents = true; texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; mouse_filter = Control.MOUSE_FILTER_PASS; ShopRoom.load_pieces()
-func room() -> String: return "up" if String(b.type) == "craft_table" else ("front" if DB.side_of(String(b.type)) == "front" else "back")
+func room() -> String:
+	if spot() != "": return "back" if Decor.room_of(String(b.type), int(b.get("tx", 0)), int(b.get("ty", 0))) == "back" else "front"
+	return "up" if String(b.type) == "craft_table" else ("front" if DB.side_of(String(b.type)) == "front" else "back")
+func spot() -> String: return Decor.spot(String(b.type)) if Decor.is_decor(String(b.type)) else ""      # a decoration: whether it stands, lies or hangs
 func _ready() -> void:
 	## The people in it: sprites of their own, so each can wear their own colors.
 	var w := size / zoom; line = clampf(maxf(floorf(w.y * 0.56) if w.y < 74.0 else w.y - 32.0, _pic().get_height() - 12.0), 0.0, w.y - 12.0)      # a tall one stands lower, so its top is not cut off
@@ -28,7 +31,12 @@ func _stand(_look: int, hue: float, at: Vector2, row: int, flip: bool, path: Str
 	var a := AtlasTexture.new(); a.atlas = DB.t(path); a.region = Rect2(0, row * 40, 32, 40); var r := TextureRect.new(); r.texture = a; r.flip_h = flip; r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; r.scale = Vector2(zoom, zoom); r.position = ((at - Vector2(16, 38)) * zoom).round(); Looks.vary(r, path, hue); add_child(r)
 func foot() -> Vector2:
 	## Where the middle of its foot stands.
-	var w := size / zoom; return Vector2(floorf(w.x / 2.0) - (12.0 if worker != null else 0.0), minf(w.y - 5.0, line + 15.0))
+	var w := size / zoom; var h := float(_pic().get_height())
+	match spot():
+		"rug": return Vector2(floorf(w.x / 2.0), minf(w.y - 3.0, floorf((line + w.y + h) / 2.0) - 1.0))
+		"wall", "window": return Vector2(floorf(w.x / 2.0), floorf(line - (ShopRoom.WALL_H - h) / 2.0) - 1.0)
+		"over": return Vector2(floorf(w.x / 2.0), h + 2.0)
+	return Vector2(floorf(w.x / 2.0) - (12.0 if worker != null else 0.0), minf(w.y - 5.0, line + 15.0))
 func _pic() -> Texture2D: return DB.fixture_tex(String(b.type), 0, int(b.get("lvl", 1)), _fr)
 func _process(dt: float) -> void:
 	if worker == null or not b.get("on", true): return
@@ -50,10 +58,11 @@ func _draw() -> void:
 		y += 32.0
 	draw_rect(Rect2(0, line, w.x, 1), Color(0.08, 0.05, 0.1, 0.5)); draw_rect(Rect2(0, line + 1, w.x, 2), Color(0.08, 0.05, 0.1, 0.2))
 	var p := _pic(); var ft := foot(); var hw := p.get_width() / 2.0
-	if not bare:
+	if not bare and not spot() in ["wall", "window", "over"]:
 		var hung: Array = HANG.get(String(b.type), ["frame0", "sconce_lit"]); var side := (w.x / 2.0 - hw) / 2.0
 		for k in 2: if String(hung[k]) != "": _hang(String(hung[k]), ft.x - hw - side * 0.9 if k == 0 else ft.x + hw + (34.0 if worker != null else side * 0.9), top)
-	for k in 3: draw_rect(Rect2(ft.x - hw + 1 + k * 2, ft.y - 1 + k, p.get_width() - 2 - k * 4, 1), Color(0.06, 0.03, 0.08, 0.34 - k * 0.08))
+	if not spot() in ["rug", "wall", "window", "over"]:
+		for k in 3: draw_rect(Rect2(ft.x - hw + 1 + k * 2, ft.y - 1 + k, p.get_width() - 2 - k * 4, 1), Color(0.06, 0.03, 0.08, 0.34 - k * 0.08))
 	draw_texture(p, (ft - Vector2(hw, p.get_height() - 1.0)).round(), DB.TINTS[int(b.get("tint", 0)) % DB.TINTS.size()][1])
 	for k in 4: draw_rect(Rect2(0, k, w.x, 1), Color(0.06, 0.03, 0.08, 0.36 - k * 0.09)); draw_rect(Rect2(k, 0, 1, w.y), Color(0.06, 0.03, 0.08, 0.24 - k * 0.06)); draw_rect(Rect2(w.x - 1 - k, 0, 1, w.y), Color(0.06, 0.03, 0.08, 0.24 - k * 0.06))
 func _hang(nm: String, cx: float, top: float) -> void:

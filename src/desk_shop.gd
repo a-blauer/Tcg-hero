@@ -91,39 +91,56 @@ static func _counter(win, st: Control) -> void:
 static func marketing(win) -> void:
 	## How many customers come in, what brings them, and what you can do to bring in more. 0.90.0: appeal (decorating) first.
 	var st := Desk.page(win, "marketing"); var per: float = G.customers_per_day(); var n := clampi(int(round(per)), 1, 16)
-	var v := Control.new(); v.clip_contents = true; v.mouse_filter = Control.MOUSE_FILTER_IGNORE; Desk.put(st, v, Vector2(14, 12), Vector2(306, 202)); var f: Texture2D = win.hud.world.town.facade.texture if is_instance_valid(win.hud.world.town.facade) else null
-	if f != null: Desk.pic(v, f, Vector2(roundf((306 - f.get_width()) / 2.0), 180 - f.get_height()))
-	for i in n:                                                         # the people of an ordinary day, some before the door and some along the street
-		var a := AtlasTexture.new(); var actor := "actors/villager_" + String(DB.TOWNSFOLK[(i * 7 + 3) % DB.TOWNSFOLK.size()]); a.atlas = DB.t(actor); a.region = Rect2(0, [40, 0, 80, 0][i % 4], 32, 40); var x := 137.0 + (1.0 if i % 2 else -1.0) * (ceilf(i / 2.0) * 19.0 + 4.0) - (4.0 if i > 0 else 0.0); var r := Desk.pic(v, a, Vector2(roundf(x), 159 + (i * 5) % 9 if i > 0 else 148)); r.flip_h = i % 4 == 1; Looks.vary(r, actor, fmod(i * 0.37, 1.0))
+	var v := Control.new(); v.clip_contents = true; v.mouse_filter = Control.MOUSE_FILTER_IGNORE; Desk.put(st, v, Vector2(14, 12), Vector2(306, 202)); _front(v, win.hud.world.town); var gap := minf(19.0, 128.0 / maxf(1.0, ceilf((n - 1) / 2.0)))
+	for i in n:                                                         # the people of an ordinary day: one in the door, the rest along the street
+		var a := AtlasTexture.new(); var actor := "actors/villager_" + String(DB.TOWNSFOLK[(i * 7 + 3) % DB.TOWNSFOLK.size()]); a.atlas = DB.t(actor); a.region = Rect2(0, [40, 0, 80, 0][i % 4], 32, 40); var x := 137.0 + ((1.0 if i % 2 else -1.0) * (ceilf(i / 2.0) * gap + 4.0) if i > 0 else 0.0); var r := Desk.pic(v, a, Vector2(roundf(x), 159 + (i * 5) % 9 if i > 0 else 143)); r.flip_h = i % 4 == 1; Looks.vary(r, actor, fmod(i * 0.37, 1.0))
 	Desk.words(st, "%.0f" % per if per >= 10.0 else "%.1f" % per, Vector2(12, 229), 88, "BigLight", 24, HORIZONTAL_ALIGNMENT_CENTER); Desk.words(st, "customers a day", Vector2(12, 256), 88, "CaptionLight", 13, HORIZONTAL_ALIGNMENT_CENTER); Desk.words(st, "x%.1f" % G.traffic(), Vector2(102, 229), 96, "BigLight", 24, HORIZONTAL_ALIGNMENT_CENTER); Desk.words(st, "against a new shop", Vector2(102, 256), 96, "CaptionLight", 13, HORIZONTAL_ALIGNMENT_CENTER)
 	var info := G.appeal_info(); var am := BuildWindow.appeal_meter(true); Desk.put(st, am, Vector2(200, 232), Vector2(118, 30)); Desk.words(st, "Next: %s" % String(am.tooltip_text).get_slice(".", 0).trim_prefix("Next: ") if String(am.tooltip_text).begins_with("Next") else "The highest level", Vector2(200, 256), 118, "CaptionLight", 13); Desk.words(st, "People come for the look of the shop, its name and its fliers.", Vector2(14, 279), 306, "CaptionLight", 13)
-	# ---- what brings them
-	var s := Desk.sheet(st, "note", Vector2(334, 6), Vector2(266, 96)); Desk.words(s, "What attracts them", Vector2(12, 6), 160, "Title", 16); var src: Array = G.traffic_sources(); var c := Control.new(); c.mouse_filter = Control.MOUSE_FILTER_PASS; c.custom_minimum_size = Vector2(238, src.size() * 16.0); var y := 0.0; var most := 0.01
+	# ---- what brings them, and what could
+	var rows: Array = (info.rows as Array).slice(0, 8); var ph := 30.0 + ceilf(rows.size() / 2.0) * 17.0; var sh := 180.0 - ph; var s := Desk.sheet(st, "note", Vector2(334, 6), Vector2(266, sh)); Desk.words(s, "What attracts them", Vector2(12, 6), 160, "Title", 16); var src: Array = G.traffic_sources(); var c := Control.new(); c.mouse_filter = Control.MOUSE_FILTER_PASS; var y := 0.0; var most := 0.01
 	for q in src: most = maxf(most, float(q[2]) if String(q[1]) == "add" else absf(float(q[2]) - 1.0))
 	for q in src:
 		var add: bool = String(q[1]) == "add"; var up: bool = add or float(q[2]) >= 1.0; var row := Control.new(); row.mouse_filter = Control.MOUSE_FILTER_STOP; row.tooltip_text = "%s%s" % [String(q[0]), "" if String(q[3]) == "" else ": " + String(q[3])]; Desk.put(c, row, Vector2(0, y), Vector2(238, 16)); Desk.words(row, String(q[0]), Vector2(0, 0), 128, "", 14)
 		Desk.bar(row, (float(q[2]) if add else absf(float(q[2]) - 1.0)) / most, Vector2(132, 6), 60, 5); Desk.words(row, ("+%d%%" % int(round(float(q[2]) * 100.0))) if add else "x%.2f" % float(q[2]), Vector2(194, 0), 44, "Green" if up else "Red", 14, HORIZONTAL_ALIGNMENT_RIGHT); y += 16.0
-	Desk.scroll(s, c, Vector2(12, 27), Vector2(248, 64))
+	var more := _could()
+	if not more.is_empty(): Desk.words(c, "Could bring more", Vector2(0, y + 1), 100, "Caption", 12); Desk.rule(c, Vector2(84, y + 9), 154); y += 17.0
+	for q in more: var row := Control.new(); row.mouse_filter = Control.MOUSE_FILTER_STOP; row.tooltip_text = String(q[2]); Desk.put(c, row, Vector2(0, y), Vector2(238, 16)); Desk.words(row, String(q[0]), Vector2(0, 0), 180, "Soft", 14); Desk.words(row, String(q[1]), Vector2(184, 0), 54, "Soft", 14, HORIZONTAL_ALIGNMENT_RIGHT); y += 16.0
+	c.custom_minimum_size = Vector2(238, y); Desk.scroll(s, c, Vector2(12, 27), Vector2(248, sh - 32.0))
 	# ---- appeal: what it is made of, and the way to raise it
-	var p := Desk.sheet(st, "note", Vector2(334, 108), Vector2(266, 84)); Desk.words(p, "Appeal", Vector2(12, 6), 80, "Title", 16); Desk.words(p, "+%d%% customers" % int(round(G.appeal_traffic() * 100.0)), Vector2(80, 9), 90, "Green", 13); var i := 0; var rows: Array = (info.rows as Array).slice(0, 6)
-	for q in rows: var al := Desk.words(p, String(q[0]), Vector2(12 + (i % 2) * 124, 29 + (i / 2) * 17), 84, "", 14); al.tooltip_text = String(q[2]); al.mouse_filter = Control.MOUSE_FILTER_STOP; Desk.words(p, "+%d" % int(round(float(q[1]))), Vector2(94 + (i % 2) * 124, 29 + (i / 2) * 17), 30, "Green" if float(q[1]) >= 0.5 else "Caption", 14, HORIZONTAL_ALIGNMENT_RIGHT); i += 1
+	var p := Desk.sheet(st, "note", Vector2(334, 192.0 - ph), Vector2(266, ph)); Desk.words(p, "Appeal", Vector2(12, 6), 80, "Title", 16); Desk.words(p, "+%d%% customers" % int(round(G.appeal_traffic() * 100.0)), Vector2(70, 9), 100, "Green", 13); var i := 0
+	for q in rows: var al := Desk.words(p, String(q[0]), Vector2(12 + (i % 2) * 124, 27 + (i / 2) * 17), 84, "", 14); al.tooltip_text = String(q[2]); al.mouse_filter = Control.MOUSE_FILTER_STOP; Desk.words(p, "+%d" % int(round(float(q[1]))), Vector2(94 + (i % 2) * 124, 27 + (i / 2) * 17), 30, "Green" if float(q[1]) >= 0.5 else "Caption", 14, HORIZONTAL_ALIGNMENT_RIGHT); i += 1
 	Desk.key(p, "Decorate", func():
 		var hh = win.hud; hh.close_window(false)
 		if hh.world.in_shop(): DecorScreen.tab = "decor"; hh.open_decor()
 		else: G.toast.emit("Decorate inside your shop: press %s there." % G.key_name("build"), "house"), Vector2(-11, 6), Vector2(66, 19), "Small", "", "Opens the Decorate screen (%s)." % G.key_name("build"))
-	# ---- fliers: printed here, posted by hand on the boards round the square
-	Desk.words(st, "Fliers", Vector2(344, 204), 60, "LightStrong", 15); Desk.words(st, "%d of %d boards  ·  %d in hand" % [G.boards_up(), DB.BOARDS.size(), G.fliers()], Vector2(390, 205), 130, "Light", 13)
-	Desk.key(st, "Print %d" % int(DB.TRAFFIC.flier_batch), func(): if G.print_fliers(): Sfx.play("paper", 0.6), Vector2(-15, 203), Vector2(60, 19), "Small", "" if G.can_pay(DB.FLIER_COST) else "You need %s." % G.cost_words(DB.FLIER_COST), "Post them on the notice boards around town. Each board brings +%d%% customers for %d days." % [int(float(DB.TRAFFIC.board) * 100.0), int(DB.TRAFFIC.flier_days)])
+	# ---- fliers: printed here, posted by hand on the boards in town
+	Desk.words(st, "Fliers", Vector2(345, 203), 50, "LightStrong", 15); Desk.words(st, "%d of %d boards" % [G.boards_up(), DB.BOARDS.size()], Vector2(386, 204), 80, "Light", 13); Desk.put(st, UIKit.cost_row(DB.FLIER_COST), Vector2(470, 203))
+	Desk.key(st, "Print %d" % int(DB.TRAFFIC.flier_batch), func(): if G.print_fliers(): Sfx.play("paper", 0.6), Vector2(-14, 203), Vector2(56, 19), "Small", "" if G.can_pay(DB.FLIER_COST) else "You need %s." % G.cost_words(DB.FLIER_COST), "Post them on the notice boards around town. Each board brings +%d%% customers for %d days." % [int(float(DB.TRAFFIC.board) * 100.0), int(DB.TRAFFIC.flier_days)])
 	for k in DB.BOARDS.size():
-		var days := G.board_days(String(DB.BOARDS[k])); var at := Vector2(343 + k * 42, 228)
-		if days > 0: Desk.pic(st, Desk.tex("flier"), at + Vector2(3, 2)); Desk.pic(st, UIKit.kit("pin_red"), at + Vector2(14, -2))
-		else: Desk.paint(st, at + Vector2(3, 2), Vector2(32, 40), _no_flier)
-		Desk.words(st, "%d day%s" % [days, "" if days == 1 else "s"] if days > 0 else "empty", at + Vector2(0, 45), 38, "Strong" if days > 0 else "Soft", 13, HORIZONTAL_ALIGNMENT_CENTER)
-	Desk.put(st, UIKit.cost_row(DB.FLIER_COST), Vector2(471, 204)); Desk.words(st, "Post them on the boards round the square.", Vector2(344, 283), 246, "Light", 13)
+		var days := G.board_days(String(DB.BOARDS[k])); var at := Vector2(345 + k * 42, 222)
+		if days > 0: Desk.pic(st, Desk.tex("flier"), at + Vector2(3, 0)); Desk.pic(st, UIKit.kit("pin_red"), at + Vector2(14, -4))
+		else: Desk.paint(st, at + Vector2(3, 0), Vector2(32, 40), _no_flier)
+		if days > 0: Desk.words(st, "%d day%s" % [days, "" if days == 1 else "s"], at + Vector2(0, 41), 38, "LightStrong", 12, HORIZONTAL_ALIGNMENT_CENTER)
+	Desk.words(st, "You have %d to post in town." % G.fliers() if G.fliers() > 0 else "Print some, then post them on the boards in town.", Vector2(345, 277), 248, "LightGood" if G.fliers() > 0 else "Light", 13)
+static func _could() -> Array:
+	## What would bring more people that the shop does not have yet: [what, how much, where it comes from].
+	var out := []; var sg := G.sign_tier()
+	if sg + 1 < DB.SIGNS.size(): out.append([String(DB.SIGNS[sg + 1].name), "+%d%%" % int(round((float(DB.SIGNS[sg + 1].traffic) - float(DB.SIGNS[sg].traffic)) * 100.0)), "A better sign over the door. It is on the Grow page."])
+	if G.boards_up() < DB.BOARDS.size(): out.append(["Fliers on all %d boards" % DB.BOARDS.size(), "+%d%%" % int(round(float(DB.TRAFFIC.board) * (DB.BOARDS.size() - G.boards_up()) * 100.0)), "Print them here, then post them on the boards in town."])
+	if not GrandHall.has("ground"): out.append(["The Grand Card Hall", String(GrandHall.STAGES[0].gives).get_slice(" ", 0), "Its first stage already brings people to your shop."])
+	return out
+static func _front(v: Control, town) -> void:
+	## Your shop from across the street as it stands now: the house, its glass and door, the sign, and whatever hangs out front.
+	if town == null or not is_instance_valid(town.facade): return
+	var o := Vector2(153, 178); var fc: Sprite2D = town.facade; Desk.pic(v, fc.texture, o + fc.offset); var ff := ShopFront.FacadeFront.new(); ff.w = fc.texture.get_width(); ff.position = o; v.add_child(ff); var bits: Array = town.front_bits.duplicate()
+	if is_instance_valid(town.shop_sign): bits.push_front(town.shop_sign)
+	for b in bits:
+		if not is_instance_valid(b) or not b is Sprite2D: continue
+		var s := Sprite2D.new(); s.texture = b.texture; s.centered = false; s.vframes = b.vframes; s.offset = b.offset; s.flip_h = b.flip_h; s.material = b.material; s.region_enabled = b.region_enabled; s.region_rect = b.region_rect; s.texture_repeat = b.texture_repeat; s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; s.position = o + (b.position - fc.position).round(); v.add_child(s)
 
 static func _no_flier(ci: CanvasItem) -> void:
 	## A board with nothing on it: where a flier would go.
-	var c := Color(0.2, 0.1, 0.05, 0.6)
+	var c := Color(0.2, 0.1, 0.05, 0.85)
 	for q in range(0, 32, 6): ci.draw_rect(Rect2(q, 0, 3, 1), c); ci.draw_rect(Rect2(q, 39, 3, 1), c)
 	for q in range(1, 38, 6): ci.draw_rect(Rect2(0, q, 1, 3), c); ci.draw_rect(Rect2(31, q, 1, 3), c)
 
@@ -144,7 +161,7 @@ static func production(win) -> void:
 		if k < 4: Desk.pic(st, Desk.tex("next"), Vector2(x + 137, 74))
 	# ---- what comes before and after
 	k = 0
-	for q in [["imbue_altar", "Imbuing Altar", "%d essence in stock" % (G.state.get("packs", []) as Array).size(), "Essence and paper become a proof."], ["grading_desk", "Grading Desk", "", "A high grade makes a card worth more."], ["pack_sealer", "Pack Sealer", "", "Spare cards sell better as a pack."]]:
+	for q in [["imbue_altar", "Imbuing Altar", "%d essence" % (G.state.get("packs", []) as Array).size(), "Essence and paper become a proof."], ["grading_desk", "Grading Desk", "", "A high grade makes a card worth more."], ["pack_sealer", "Pack Sealer", "", "Spare cards sell better as a pack."]]:
 		var type := String(q[0]); var bb = null; var s := Desk.sheet(st, "note_kraft", Vector2(9 + k * 199, 215), Vector2(193, 82)); k += 1
 		for b in G.state.buildings: if b.type == type: bb = b
 		if bb != null: Desk.put(s, StationView.framed(bb, Vector2(66, 62)), Vector2(9, 10), Vector2(66, 62))
@@ -172,11 +189,11 @@ static func grow(win) -> void:
 static func _projects(win, st: Control) -> void:
 	## The big things a shop saves up for: one at a time, in order, each dearer than the last.
 	var nx := G.next_project(); var done: int = (G.state.get("projects", []) as Array).size(); var k := 0
-	Desk.words(st, "%d of %d built" % [done, DB.PROJECTS.size()], Vector2(146, 6), 80, "Light", 14)
-	if not nx.is_empty(): Desk.bar(st, float(G.funds()) / float(nx[2]), Vector2(236, 10), 160, 8); Desk.words(st, "%s of %s gold for the %s" % [Coin.s(mini(int(G.funds()), int(nx[2]))), Coin.s(int(nx[2])), String(nx[1])], Vector2(402, 6), 199, "Light", 14, HORIZONTAL_ALIGNMENT_RIGHT)
+	Desk.words(st, "%d of %d built" % [done, DB.PROJECTS.size()], Vector2(168, 6), 80, "Light", 14)
+	if not nx.is_empty(): Desk.bar(st, float(G.funds()) / float(nx[2]), Vector2(250, 10), 146, 8); Desk.words(st, "%s of %s gold for the %s" % [Coin.s(mini(int(G.funds()), int(nx[2]))), Coin.s(int(nx[2])), String(nx[1])], Vector2(402, 6), 199, "Light", 14, HORIZONTAL_ALIGNMENT_RIGHT)
 	for p in DB.PROJECTS:
-		var built := G.project(String(p[0])); var next: bool = not nx.is_empty() and String(nx[0]) == String(p[0]); var at := Vector2(8 + (k % 3) * 199, 30 + (k / 3) * 135); k += 1; Desk.pic(st, Desk.tex("plan"), at); Desk.pic(st, Desk.tex("bp_" + String(p[0])), at + Vector2(9, 11), Color.WHITE if built or next else Color(1, 1, 1, 0.55))
-		Desk.words(st, String(p[1]), at + Vector2(76, 9), 110, "LightStrong", 16); Desk.text(st, String(p[3]), at + Vector2(76, 28), 108, "Light" if built or next else "Dim", 14, 3); var foot := at + Vector2(10, 101)
+		var built := G.project(String(p[0])); var next: bool = not nx.is_empty() and String(nx[0]) == String(p[0]); var at := Vector2(8 + (k % 3) * 199, 30 + (k / 3) * 135); k += 1; Desk.pic(st, Desk.tex("plan"), at); Desk.pic(st, Desk.tex("bp_" + String(p[0])), at + Vector2(9, 23), Color.WHITE if built or next else Color(1, 1, 1, 0.55))
+		Desk.words(st, String(p[1]), at + Vector2(10, 5), 172, "LightStrong", 17); Desk.text(st, String(p[3]), at + Vector2(104, 27), 82, "Light" if built or next else "Dim", 14, 5); var foot := at + Vector2(10, 105)
 		if built: Desk.icon(st, "check", foot); Desk.words(st, "Built", foot + Vector2(18, 0), 80, "LightGood", 15)
 		elif next:
 			Desk.key(st, "%s gold" % Coin.s(int(p[2])), func():
@@ -185,7 +202,7 @@ static func _projects(win, st: Control) -> void:
 		else: Desk.icon(st, "lock", foot); Desk.words(st, "%s gold" % Coin.s(int(p[2])), foot + Vector2(18, 0), 80, "Dim", 15); Desk.words(st, "after the one before", foot + Vector2(80, 1), 94, "Dim", 12, HORIZONTAL_ALIGNMENT_RIGHT)
 static func _size(win, st: Control) -> void:
 	## Where the shop stands and what the next rank opens; and on the drawing board, what makes the shop itself bigger and better known.
-	var lv: int = G.state.hall_level; var rk := G.rep_rank(); var pl := RankWindow.plate(UIKit.button("All ranks", func(): var hh = win.hud; hh.close_window(false); hh.open(RankWindow.new(hh, "Grow")), "GoldButton")); Desk.put(st, pl, Vector2(8, 27), Vector2(593, 34))      # 1.16.0: the rank opens stations, the size gives room
+	var lv: int = G.state.hall_level; var rk := G.rep_rank(); Desk.put(st, RankWindow.plate(), Vector2(8, 27), Vector2(290, 34)); Desk.key(st, "All ranks", func(): var hh = win.hud; hh.close_window(false); hh.open(RankWindow.new(hh, "Grow")), Vector2(-311, 4), Vector2(66, 20), "Small", "", "What every rank unlocks.")      # 1.16.0: the rank opens stations, the size gives room
 	var s := Desk.sheet(st, "note", Vector2(8, 67), Vector2(290, 230)); var last: int = DB.REP_RANKS.size()
 	if rk < last:
 		var c := Control.new(); c.mouse_filter = Control.MOUSE_FILTER_PASS; var y := 0.0
@@ -199,7 +216,7 @@ static func _size(win, st: Control) -> void:
 		Desk.words(s, "The top rank", Vector2(12, 7), 260, "Title", 17); var y := 28.0
 		for r in last: Desk.icon(s, "check", Vector2(11, y)); Desk.words(s, String(DB.REP_RANKS[r][1]), Vector2(30, y), 130, "Strong" if r == last - 1 else "", 14); Desk.words(s, "%d reputation" % int(DB.REP_RANKS[r][0]), Vector2(164, y), 112, "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT); y += 16.5
 	# ---- the drawing board
-	var y := 67.0; var name := String(G.state.town_name)
+	var y := 27.0; var name := String(G.state.town_name)
 	if lv + 1 < DB.HALL_UPGRADES.size():
 		var up: Dictionary = DB.HALL_UPGRADES[lv + 1]
 		_plan(st, y, "size", "%s, a %s" % [name, G.tier_name().to_lower()], "Next, a %s. %s" % [String(DB.TIERS[lv + 1]).to_lower(), String(up.note)], up.cost, "Expand the shop", func():
@@ -207,14 +224,14 @@ static func _size(win, st: Control) -> void:
 				var old_loft: Rect2i = win.hud.world.loft_rect(); G.state.hall_level += 1; win.hud.world.keep_loft(old_loft)      # 0.90.0: what stands in the loft moves back with it
 				Sfx.play("level_up"); G.flag("hall2"); win.hud.world.town.refresh_facade(); G.toast.emit("%s is now a %s." % [name, G.tier_name().to_lower()], "house"), "" if G.can_pay(up.cost) else (G.rare_hint(up.cost) if G.rare_hint(up.cost) != "" else "You do not have everything it takes."), "", true)
 	else: _plan(st, y, "size", "%s, a %s" % [name, G.tier_name().to_lower()], "The largest size there is.", {}, "", Callable(), "", "Built")
-	y += 58.0; var sg := G.sign_tier(); var now := "%s: +%d%% customers." % [String(DB.SIGNS[sg].name), int(float(DB.SIGNS[sg].traffic) * 100.0)]      # the sign over the door
+	y += 68.0; var sg := G.sign_tier(); var now := "%s: +%d%% customers." % [String(DB.SIGNS[sg].name), int(float(DB.SIGNS[sg].traffic) * 100.0)]      # the sign over the door
 	if sg + 1 < DB.SIGNS.size():
 		var ns: Dictionary = DB.SIGNS[sg + 1]; _plan(st, y, "sign", "Shop sign", "%s A %s brings %d%%." % [now, String(ns.name).to_lower(), int(float(ns.traffic) * 100.0)], ns.cost, "Hang it", func(): if G.buy_sign(): Sfx.play("build"); win.hud.world.town.hang_sign(); win.hud.world.town.dress_front(), "" if G.can_pay(ns.cost) else "You do not have everything it takes.", "", false, "Hang a %s: +%d%% customers, and %s out front." % [String(ns.name).to_lower(), int(float(ns.traffic) * 100.0), ["banners", "an awning", "string lights"][sg]])      # 0.90.0: the shop front comes with the sign
 	else: _plan(st, y, "sign", "Shop sign", now + " The best on the square.", {}, "", Callable(), "", "Built")
-	y += 58.0                                                           # the loft
+	y += 68.0                                                           # the loft
 	if G.has_loft(): _plan(st, y, "loft", "The loft", "A second workroom behind the back room.", {}, "", Callable(), "", "Built")
 	else: _plan(st, y, "loft", "The loft", "A second workroom behind the back room.", DB.LOFT_COST, "Build the loft", func(): if G.buy_loft(): Sfx.play("level_up"); win.hud.world.rebuild_shop(); G.toast.emit("The loft is built. Its stairs are in the back room.", "house"), "Needs shop level 4." if lv < 4 else ("" if G.can_pay(DB.LOFT_COST) else "You do not have everything it takes."), "Needs shop level 4" if lv < 4 else "", false, "More room for stations.")
-	y += 58.0; var rc := G.renown_cost(); var may: bool = G.state.ended or int(G.state.renown) > 0 or lv >= 5
+	y += 68.0; var rc := G.renown_cost(); var may: bool = G.state.ended or int(G.state.renown) > 0 or lv >= 5
 	_plan(st, y, "renown", "Renown %d" % int(G.state.renown), "Each level makes every card you sell worth 1% more.", {"gold": rc} if may else {}, "Advertise" if may else "", func(): if G.pay({"gold": rc}): G.state.renown = int(G.state.renown) + 1; Sfx.play("reward", 0.6), "" if G.funds() >= Coin.q(rc) else "You need %s gold." % Coin.s(rc), "" if may else "Needs shop level 5")
 static func _tile(into: Control, p: String, at: Vector2, lit: bool) -> void:
 	## A thing a rank opens: its picture and its name.
@@ -222,11 +239,11 @@ static func _tile(into: Control, p: String, at: Vector2, lit: bool) -> void:
 	Desk.put(c, ic, Vector2(4, 3), Vector2(26, 21)); Desk.words(c, Plans.name_of(p), Vector2(34, 1), 92, "" if lit else "Soft", 14); Desk.words(c, RankWindow.kind_of(p), Vector2(34, 13), 92, "Caption", 12)
 static func _plan(st: Control, y: float, pic: String, title: String, says: String, cost: Dictionary, act: String, cb: Callable, why := "", state := "", main := false, tip := "") -> void:
 	## One plan on the drawing board: its drawing, what it does, what it takes and the button; or the word for how it stands.
-	var at := Vector2(305, y); Desk.pic(st, Desk.tex("plan_wide"), at); Desk.pic(st, Desk.tex("bp_" + pic), at + Vector2(5, 5)); Desk.words(st, title, at + Vector2(70, 2), 222, "LightStrong", 15); Desk.text(st, says, at + Vector2(70, 17), 222, "Light", 13, 2)
+	var at := Vector2(305, y); Desk.pic(st, Desk.tex("plan_wide"), at); Desk.pic(st, Desk.tex("bp_" + pic), at + Vector2(5, 10)); Desk.words(st, title, at + Vector2(70, 2), 222, "LightStrong", 16); Desk.text(st, says, at + Vector2(70, 19), 222, "Light", 13, 2)
 	if not cost.is_empty() and (state == "" or act != ""):
 		var x := 70.0
-		for k in cost: var n := int(cost[k]); var have: int = int(G.funds()) if String(k) == "gold" else G.count(String(k)); var t := Coin.s(n) if String(k) == "gold" else str(n); Desk.icon(st, String(k), at + Vector2(x, 39), "%s %s. You have %s." % [t, String("gold" if String(k) == "gold" else DB.ITEMS[k][0]).to_lower(), Coin.s(have) if String(k) == "gold" else str(have)]); Desk.words(st, t, at + Vector2(x + 16, 39), 30, "Light" if have >= n else "LightBad", 13); x += 18.0 + Desk.wide(t, "", 13) + 5.0
-	if act != "": Desk.key(st, act, cb, at + Vector2(292 - maxf(64.0, Desk.key_wide(act, "GoldButton" if main else "Small")), 36), Vector2(64, 19), "GoldButton" if main else "Small", why, tip)
+		for k in cost: var n := int(cost[k]); var have: int = int(G.funds()) if String(k) == "gold" else G.count(String(k)); var t := Coin.s(n) if String(k) == "gold" else str(n); Desk.icon(st, String(k), at + Vector2(x, 48), "%s %s. You have %s." % [t, String("gold" if String(k) == "gold" else DB.ITEMS[k][0]).to_lower(), Coin.s(have) if String(k) == "gold" else str(have)]); Desk.words(st, t, at + Vector2(x + 16, 48), 30, "Light" if have >= n else "LightBad", 13); x += 18.0 + Desk.wide(t, "", 13) + 5.0
+	if act != "": Desk.key(st, act, cb, at + Vector2(292 - maxf(64.0, Desk.key_wide(act, "GoldButton" if main else "Small")), 46), Vector2(64, 19), "GoldButton" if main else "Small", why, tip)
 	elif state != "":
-		if state == "Built": Desk.icon(st, "check", at + Vector2(236, 38)); Desk.words(st, state, at + Vector2(252, 38), 40, "LightGood", 14)
-		else: Desk.icon(st, "lock", at + Vector2(70, 38)); Desk.words(st, state, at + Vector2(88, 39), 150, "Dim", 13)
+		if state == "Built": Desk.icon(st, "check", at + Vector2(236, 46)); Desk.words(st, state, at + Vector2(252, 46), 40, "LightGood", 14)
+		else: Desk.icon(st, "lock", at + Vector2(70, 47)); Desk.words(st, state, at + Vector2(88, 48), 150, "Dim", 13)

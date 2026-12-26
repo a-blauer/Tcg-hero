@@ -67,7 +67,7 @@ static func _letter_side(win, st: Control, o: Dictionary) -> void:
 		y = 84.0
 	Desk.rule(c, Vector2(12, 86), w); y = 90.0
 	if G.order_slots() > 0:
-		for r in [["Filled so far", "%d" % int(G.state.stats.get("orders", 0))], ["Open at once", "%d of %d" % [G.orders().size(), G.order_slots()]]]: Desk.words(c, String(r[0]), Vector2(12, y), 112, "Soft", 13); Desk.words(c, String(r[1]), Vector2(112, y), w - 100, "Strong", 13, HORIZONTAL_ALIGNMENT_RIGHT); y += 15.0
+		for r in [["Filled so far", "%d" % int(G.state.stats.get("orders", 0))], ["Open orders", "%d of %d" % [G.orders().size(), G.order_slots()]]]: Desk.words(c, String(r[0]), Vector2(12, y), 112, "Soft", 13); Desk.words(c, String(r[1]), Vector2(112, y), w - 100, "Strong", 13, HORIZONTAL_ALIGNMENT_RIGHT); y += 15.0
 	var nx := G.order_rank_next()
 	if nx > 0: Desk.words(c, ("Rank %d makes room for one more" if G.order_slots() > 0 else "Rank %d makes room for one") % nx, Vector2(12, y), w, "Caption", 12)
 
@@ -502,7 +502,7 @@ static func tables(win) -> void:
 	var line := "Players buy in at the counter. The top three share 60%, and the shop keeps the rest."
 	if live: line = "The %s is %s. %d players are in." % [String(DB.TOURNEYS[int(hh.tier)].name), "taking players until 5 pm" if String(hh.phase) == "reg" else "being played", G.host_seated().size()]
 	elif not hh.is_empty() and String(hh.phase) == "reg" and int(hh.day) > int(G.state.day): line = "The %s is tomorrow at 5 pm." % String(DB.TOURNEYS[int(hh.tier)].name)
-	Desk.text(n, line, Vector2(14, 36), 252, "Green" if live else "", 14, 4); Desk.words(n, "Hosted so far: %d" % int(G.state.stats.get("nights", 0)), Vector2(14, 92), 120, "Soft", 13); Desk.words(n, "Hosts one every %d days" % DB.HOST_GAP, Vector2(14, 107), 130, "Caption", 12)
+	Desk.text(n, line, Vector2(14, 36), 252, "Green" if live else "", 14, 4); Desk.words(n, "Hosted so far: %d" % int(G.state.stats.get("nights", 0)), Vector2(14, 92), 120, "Soft", 13); Desk.words(n, "One every %d days" % DB.HOST_GAP, Vector2(14, 107), 130, "Caption", 12)
 	var tb := Desk.key(n, "Tournaments", func(): win.hud.open(HostWindow.new(win.hud)), Vector2(-14, 98), Vector2(108, 24), "GoldButton"); tb.name = "Tournaments"
 	for i in 3:
 		var t: Dictionary = DB.TOURNEYS[i]; var shut := G.host_tier_why(i); var best := G.tour_best(i); var c := Desk.sheet(st, "note_kraft", Vector2(17 + i * 195, 168), Vector2(184, 96), ["red", "blue", "gold"][i]); Desk.icon(c, "star", Vector2(12, 12), "", [Color("d08a52"), Color("d8dde6"), Color("ffd24a")][i]); Desk.words(c, String(t.name), Vector2(32, 10), 138, "Title", 17); var y := 32.0; var ex := G.host_expect(i)
@@ -511,7 +511,7 @@ static func tables(win) -> void:
 
 # ================================================================== small windows: a picture of the thing in its corner, and what there is to say about it
 static func small(win) -> void:
-	var b: Dictionary = win.b; var d: Dictionary = win.d; var row := UIKit.hbox(12); win.body.add_child(row); var v := StationView.framed(b, Vector2(204, 126), 2.0); v.tooltip_text = String(d.desc); row.add_child(v); var r := UIKit.vbox(4); r.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(r)
+	var b: Dictionary = win.b; var d: Dictionary = win.d; var row := UIKit.hbox(12); win.body.add_child(row); var pt := DB.fixture_tex(String(b.type), 0, int(b.get("lvl", 1))); var v := StationView.framed(b, Vector2(204, 126), 2.0 if String(d.kind) != "decor" or pt.get_height() * 2 < 118 else 1.0); v.tooltip_text = String(d.desc); row.add_child(v); var r := UIKit.vbox(4); r.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(r)
 	match String(d.kind):
 		"home": _home(win, r)
 		"store": _store(win, r)
@@ -524,7 +524,7 @@ static func _home(win, r: VBoxContainer) -> void:
 	for k in maxi(cap, crew.size()):
 		var pc := PanelContainer.new(); pc.add_theme_stylebox_override("panel", UIKit.sunk_box(Color("1f150e"), UIKit.NIGHT, 2, 2) if k < crew.size() else UIKit.sunk_box(UIKit.PAPER_LO, UIKit.LINE, 2, 2)); pc.custom_minimum_size = Vector2(36, 36); g.add_child(pc)
 		if k < crew.size(): var h: Dictionary = crew[k]; pc.add_child(StaffWindow.face(h)); pc.tooltip_text = "%s: %s" % [String(h.name), G.task_words(h)]
-		else: var p := UIKit.icon_rect("staff"); p.modulate = Color(0.3, 0.2, 0.15, 0.28); p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; p.size_flags_vertical = Control.SIZE_SHRINK_CENTER; pc.add_child(p); pc.tooltip_text = "Room for one more. Hire someone on the Staff page."
+		else: var p := UIKit.icon_rect("pop"); p.modulate = Color(0.3, 0.2, 0.15, 0.28); p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; p.size_flags_vertical = Control.SIZE_SHRINK_CENTER; pc.add_child(p); pc.tooltip_text = "Room for one more. Hire someone on the Staff page."
 		pc.mouse_filter = Control.MOUSE_FILTER_STOP
 	r.add_child(g); var foot := UIKit.hbox(6); r.add_child(foot); foot.add_child(UIKit.button("Staff page", func(): ShopNav.go(win.hud, "Staff"), "Small")); var l := UIKit.label("Hiring costs %s gold." % Coin.s(G.hire_cost()) if crew.size() < cap else "Build more rooms to hire more people.", "Soft"); l.size_flags_vertical = Control.SIZE_SHRINK_CENTER; foot.add_child(l)
 static func _store(win, r: VBoxContainer) -> void:

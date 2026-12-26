@@ -8,23 +8,38 @@ static func shop(win) -> void:
 	match kind:
 		"guild": _jobs(win, st)
 		"rival": _rival(win, st)
+		"tavern": _bar(win, st)
 		_:
 			var s := Desk.sheet(st, "note", Vector2(200, 5), Vector2(401, 290)); var v := UIKit.vbox(4); Desk.put(s, v, Vector2(10, 8), Vector2(383, 274)); var i := Desk.sheet(st, "note", Vector2(8, 196), Vector2(178, 99))
 			match kind:
 				"smith": _held(i); win._forge(v)
 				"outfit": _worn(i); win._gear(v)
-				"tavern": _gossip(win, i); win._regulars(v)
 static func _keeper(st: Control, sh: Dictionary) -> void:
 	## Whose shop it is, and what they say.
 	var r: TextureRect = BuildingWindow.keeper_face(sh); Desk.put(st, r, Vector2(65, 41), Vector2(64, 64)); Desk.words(st, String(sh.keeper), Vector2(14, 129), 166, "LightStrong", 16, HORIZONTAL_ALIGNMENT_CENTER); Desk.text(st, "\"%s\"" % String(sh.hello), Vector2(14, 147), 166, "Dim", 14, 3, HORIZONTAL_ALIGNMENT_CENTER)
 static func _held(s: Control) -> void:
 	## The weapon in your hand, and how far the smith has taken it.
 	var zw := G.zw_hand(); var ty := String(G.state.player.weapon); var id := zw if zw != "" else "%s_%d" % [ty, maxi(1, G.wgrade())]; var it := GearUI.info(id); Desk.words(s, "In your hand", Vector2(12, 7), 150, "Strong", 15); Desk.rule(s, Vector2(12, 24), 154)
-	Desk.paint(s, Vector2(12, 31), Vector2(52, 52), func(ci): ci.draw_style_box(UIKit.sunk_box(Color("1f150e"), UIKit.NIGHT, 2, 2), Rect2(0, 0, 52, 52)); ci.draw_texture_rect(GearUI.icon_tex(id), Rect2(2, 2, 48, 48), false))
+	Desk.paint(s, Vector2(12, 31), Vector2(52, 52), func(ci): ci.draw_style_box(UIKit.sunk_box(Color("1f150e"), UIKit.NIGHT, 2, 2), Rect2(0, 0, 52, 52)); ci.draw_texture(UIKit.smooth(GearUI.icon_tex(id), 2), Vector2(2, 2)))
 	Desk.text(s, String(it.name), Vector2(71, 29), 98, "Strong", 14, 2); Desk.words(s, "Damage %d" % int(round(float(it.dmg))), Vector2(71, 57), 98, "", 14); Desk.words(s, "Upgrades: +%d of 5" % int(it.get("hone", 0)), Vector2(71, 72), 98, "Soft", 13)
 static func _worn(s: Control) -> void:
-	Desk.words(s, "You are wearing", Vector2(12, 5), 150, "Strong", 15); var y := 22.0
+	Desk.words(s, "You are wearing", Vector2(12, 4), 150, "Strong", 15); var y := 20.0
 	for sl in DB.GEAR_SLOTS: var cur := G.worn(sl); var ic := Desk.pic(s, DB.icon(GearUI.icon_of(cur if cur != "" else "%s_1" % sl)), Vector2(12, y), Color.WHITE if cur != "" else Color(0.5, 0.42, 0.4, 0.45)); ic.tooltip_text = ""; Desk.words(s, String(DB.gear(cur).name) if cur != "" else "%s: nothing" % String(DB.GEAR_SLOT_NAME[sl]), Vector2(32, y), 136, "" if cur != "" else "Soft", 13); y += 14.6
+static func _bar(win, st: Control) -> void:
+	## Old Thrum's counter: today's ten cards for the Ring on a tray, each with its price, and the one you are looking at whole beside them.
+	_gossip(win, Desk.sheet(st, "note", Vector2(8, 196), Vector2(178, 99))); var ids: Array = G.tavern_spells()
+	if not ids.has(win.card_sel): win.card_sel = String(ids[0])
+	Desk.words(st, "Cards for sale", Vector2(208, 9), 120, "LightStrong", 15); Desk.words(st, "Ten new cards every morning", Vector2(300, 10), 142, "Dim", 13, HORIZONTAL_ALIGNMENT_RIGHT)
+	for k in 12:
+		var at := Vector2(207 + (k % 4) * 59, 31 + (k / 4) * 87)
+		if k >= ids.size(): Desk.paint(st, at + Vector2(9, 5), Vector2(40, 52), func(ci): ci.draw_rect(Rect2(0, 0, 40, 52), Color(0, 0, 0, 0.18)); ci.draw_rect(Rect2(0, 0, 40, 52), Color(1, 0.94, 0.8, 0.13), false, 1.0)); continue
+		var sid := String(ids[k]); var on: bool = sid == String(win.card_sel); var p := G.spell_price(sid); var tag := "%s gold" % Coin.s(p); var tw := Desk.wide(tag, "Strong", 12) + 8.0
+		if on: Desk.paint(st, at + Vector2(1, 0), Vector2(56, 86), func(ci): ci.draw_rect(Rect2(0, 0, 56, 86), Color(1, 0.9, 0.6, 0.10)); ci.draw_rect(Rect2(0, 0, 56, 86), UIKit.BRASS, false, 1.0))
+		var th := CardThumb.new().setup(G.key_card("s:" + sid), "card"); th.selected = on; th.name = "Sale_" + sid; th.pressed.connect(func(): win.card_sel = sid; Sfx.play("ui_click", 0.5); win.rebuild()); Desk.put(st, th, at + Vector2(9, 5), Vector2(40, 52)); Desk.words(st, String(Ring.SPELLS[sid].name), at + Vector2(-1, 57), 60, "Light" if on else "Dim", 12, HORIZONTAL_ALIGNMENT_CENTER)
+		Desk.paint(st, at + Vector2(roundf(29 - tw / 2.0), 71), Vector2(tw, 12), func(ci): ci.draw_rect(Rect2(0, 0, tw, 12), UIKit.NIGHT); ci.draw_rect(Rect2(1, 1, tw - 2, 10), Color("fbf1df")); Desk.draw_words(ci, tag, Vector2(2, -2), tw - 4.0, 12, UIKit.INK if G.can_pay({"gold": p}) else Color("9a3b2e"), HORIZONTAL_ALIGNMENT_CENTER, true))
+	var pick := String(win.card_sel); var face := SpellFace.new(); face.show_spell(pick); Desk.put(st, face, Vector2(461, 12)); var own: int = G.spell_count(pick); var cost: int = G.spell_price(pick); var short: int = cost - int(G.funds())
+	Desk.words(st, "You do not own this card yet" if own == 0 else "You own %d" % own, Vector2(457, 241), 144, "LightGood" if own == 0 else "Dim", 13, HORIZONTAL_ALIGNMENT_CENTER)
+	var bb := Desk.key(st, "Buy for %s gold" % Coin.s(cost) if short <= 0 else "You need %s more gold" % Coin.s(short), func(): Sfx.play("reward" if G.buy_spell(pick) else "error", 0.5), Vector2(457, 262), Vector2(144, 27), "Primary", "" if short <= 0 else "Costs %s gold. You have %s." % [Coin.s(cost), Coin.s(int(G.funds()))], "Buy one %s." % String(Ring.SPELLS[pick].name)); bb.name = "BuyCard"
 static func _gossip(win, s: Control) -> void:
 	## A round of drinks for anyone who knows where things are hidden.
 	var cost := 30 + 10 * int(G.state.hall_level); Desk.words(s, "Gossip", Vector2(12, 7), 150, "Strong", 15); Desk.text(s, win.rumour if win.rumour != "" else "Travelers know where the caves, ruins and dens are. Buy them a drink.", Vector2(12, 25), 154, "Green" if win.rumour != "" else "Soft", 13, 4)
@@ -41,12 +56,12 @@ static func _jobs(win, st: Control) -> void:
 		Desk.words(p, "HUNT" if hunt else "WANTED", Vector2(12, 7), 165, "Title", 20, HORIZONTAL_ALIGNMENT_CENTER)
 		Desk.paint(p, Vector2(13, 31), Vector2(58, 72), func(ci):
 			if not hunt: Desk.crop(ci, {"sp": bo.sp, "v": v}, Rect2(0, 0, 58, 72)); return
-			ci.draw_style_box(UIKit.sunk_box(Color("2b2232"), UIKit.NIGHT, 2, 2), Rect2(0, 0, 58, 72)); var t: Texture2D = DB.creature_frame(String(bo.sp), 0, 0); var ts := t.get_size(); var f := minf(1.0, minf(54.0 / ts.x, 66.0 / ts.y)); ci.draw_texture_rect(t, Rect2((Vector2(29, 68) - Vector2(ts.x * f / 2.0, ts.y * f)).round(), (ts * f).round()), false))
+			var zc: Color = DB.ZONE_COL.get(String(s.biome), Color("6b6777")); ci.draw_rect(Rect2(0, 0, 58, 72), UIKit.NIGHT); ci.draw_rect(Rect2(1, 1, 56, 70), zc.lerp(Color("f3e8cc"), 0.45)); ci.draw_rect(Rect2(1, 54, 56, 17), zc.darkened(0.35)); ci.draw_rect(Rect2(1, 54, 56, 1), zc.darkened(0.15)); ci.draw_rect(Rect2(15, 65, 28, 2), Color(0.06, 0.03, 0.08, 0.3)); Desk.creature(ci, String(bo.sp), Rect2(4, 5, 50, 62)))
 		Desk.text(p, "%d %s" % [int(bo.n), Jobs.many(String(s.name), int(bo.n))] if hunt else String(s.name), Vector2(79, 30), 100, "Strong", 15, 2); var y := 32.0 + Desk.tall("%d %s" % [int(bo.n), Jobs.many(String(s.name), int(bo.n))] if hunt else String(s.name), 100, "Strong", 15)
 		Desk.words(p, "%s or better" % String(DB.RARITY[v]) if not hunt and v > 0 else ("Any card of it" if not hunt else "Beat them in the wild"), Vector2(79, y), 100, "", 13); Desk.words(p, String(DB.biome_info(s.biome).name).replace("The ", ""), Vector2(79, y + 15), 100, "Soft", 13)
 		if hunt: Desk.bar(p, float(bo.prog) / maxf(1.0, float(bo.n)), Vector2(79, 82), 100, 6, "bar_prog"); Desk.words(p, "%d of %d so far" % [mini(int(bo.prog), int(bo.n)), int(bo.n)], Vector2(79, 88), 100, "Green" if can else "Soft", 13)
 		else: Desk.words(p, "You have one" if card != null else ("" if bo.done else "You have none to spare"), Vector2(79, 86), 100, "Green" if card != null else "Soft", 13)
-		Desk.icon(p, "gold", Vector2(13, 109)); Desk.words(p, "%s gold" % Coin.s(int(bo.reward)), Vector2(31, 108), 70, "Strong", 15); Desk.key(p, "Paid" if bo.done else "Claim", func(): if G.claim_bounty(bo): Sfx.play("coin"), Vector2(-12, 107), Vector2(64, 21), "GoldButton", "" if can else ("Paid." if bo.done else ("Not done yet." if hunt else "You have no spare card of this kind.")), "Hands over the card and pays you." if not hunt else "The guild pays you.")
+		Desk.icon(p, "gold", Vector2(13, 107)); Desk.words(p, "%s gold" % Coin.s(int(bo.reward)), Vector2(31, 106), 70, "Strong", 15); Desk.key(p, "Paid" if bo.done else "Claim", func(): if G.claim_bounty(bo): Sfx.play("coin"), Vector2(-12, 104), Vector2(64, 21), "GoldButton", "" if can else ("Paid." if bo.done else ("Not done yet." if hunt else "You have no spare card of this kind.")), "Hands over the card and pays you." if not hunt else "The guild pays you.")
 
 # ------------------------------------------------------------------ the rival
 static func _rival(win, st: Control) -> void:
@@ -91,41 +106,49 @@ static func exchange(win, t: Dictionary, sh: Dictionary) -> void:
 	Desk.words(st, "Worth %s gold in your shop" % Coin.s(G.card_value(cur)), Vector2(457, 241), 144, "Dim", 13, HORIZONTAL_ALIGNMENT_CENTER); Desk.key(st, "Buy for %s gold" % Coin.s(p) if short <= 0 else "You need %s more gold" % Coin.s(short), func(): if G.buy_card(cur, win.biome, win.fee): win.sel = 0; Sfx.play("coin"), Vector2(457, 262), Vector2(144, 27), "Primary", "" if short <= 0 else "Costs %s gold. You have %s." % [Coin.s(p), Coin.s(int(G.funds()))], "Costs %s gold. You have %s." % [Coin.s(p), Coin.s(int(G.funds()))])
 
 static func market(win, t: Dictionary, sh: Dictionary) -> void:
-	## The stall: what is for sale today on the table, and your open bag beside it, with what Hesper gives for what is in it.
+	## The stall: what is for sale today on the table, a slate with what Hesper pays, and your open bag beside it.
 	var st := Desk.page(win, "shop_market"); _keeper(st, sh); var i := Desk.sheet(st, "note", Vector2(8, 196), Vector2(178, 99)); Desk.words(i, "You have %s gold" % Coin.s(int(G.funds())), Vector2(12, 7), 154, "Strong", 15); Desk.text(i, "New stock every morning. Materials sell for little, cooked dishes for full price.", Vector2(12, 27), 154, "Soft", 13, 4)
-	Desk.words(st, "For sale today", Vector2(208, 30), 180, "LightStrong", 15); var ids: Array = t.goods.keys(); var y := 0.0; var h := 45.0; var c := Control.new(); c.mouse_filter = Control.MOUSE_FILTER_PASS; c.custom_minimum_size = Vector2(188, maxi(5, ids.size()) * h)
-	for k in maxi(5, ids.size()):
-		if k >= ids.size(): Desk.paint(c, Vector2(0, y), Vector2(186, h - 4), func(ci): ci.draw_rect(Rect2(0, 0, 186, h - 4), Color(0, 0, 0, 0.18)); ci.draw_rect(Rect2(0, 0, 186, h - 4), Color(1, 0.9, 0.7, 0.10), false, 1.0)); y += h; continue
-		var id := String(ids[k]); var price := int(G.goods_price(id) * (1.0 + win.fee)); var left := int(t.goods[id]); var r := Desk.box(c, UIKit.paper_box(UIKit.PAPER_HI, UIKit.LINE, 0, 0), Vector2(0, y), Vector2(186, h - 4)); y += h; var big: Texture2D = DB.icon24(id)
-		Desk.paint(r, Vector2(5, 5), Vector2(31, 31), func(ci): ci.draw_style_box(UIKit.sunk_box(Color("1f150e"), UIKit.NIGHT, 2, 2), Rect2(0, 0, 31, 31)); ci.draw_texture(big if big != null else DB.icon(id), Vector2(3, 3) if big != null else Vector2(7, 7), Color.WHITE if left > 0 else Color(1, 1, 1, 0.35)))
-		Desk.words(r, String(DB.ITEMS[id][0]), Vector2(42, 5), 74, "Strong", 14); Desk.words(r, "%d left" % left if left > 0 else "Sold out", Vector2(42, 21), 74, "Soft" if left > 0 else "Warn", 13)
+	Desk.words(st, "For sale today", Vector2(208, 30), 180, "LightStrong", 15); var ids: Array = t.goods.keys(); var y := 51.0
+	for q in ids.slice(0, 2):
+		var id := String(q); var price := int(G.goods_price(id) * (1.0 + win.fee)); var left := int(t.goods[id]); var r := Desk.box(st, UIKit.paper_box(UIKit.PAPER_HI, UIKit.LINE, 0, 0), Vector2(207, y), Vector2(186, 45)); y += 49.0; var big: Texture2D = DB.icon24(id)
+		Desk.paint(r, Vector2(6, 5), Vector2(35, 35), func(ci): ci.draw_style_box(UIKit.sunk_box(Color("1f150e"), UIKit.NIGHT, 2, 2), Rect2(0, 0, 35, 35)); ci.draw_texture(big if big != null else DB.icon(id), Vector2(5, 5) if big != null else Vector2(9, 9), Color.WHITE if left > 0 else Color(1, 1, 1, 0.35)))
+		Desk.words(r, String(DB.ITEMS[id][0]), Vector2(49, 7), 66, "Strong", 15); Desk.words(r, "%d left" % left if left > 0 else "Sold out", Vector2(49, 24), 66, "Soft" if left > 0 else "Warn", 13)
 		var b := Desk.key(r, "Buy  %s" % Coin.s(price), func():
-			if G.funds() >= Coin.q(price) and int(t.goods[id]) > 0 and G.bag_room(id) > 0: G.spend(price); t.goods[id] = int(t.goods[id]) - 1; G.bag_add(id, 1); Sfx.play("coin", 0.6), Vector2(114, 11), Vector2(66, 20), "Small", "Your bag is full." if G.bag_room(id) <= 0 else ("Sold out until tomorrow." if left <= 0 else ("" if G.funds() >= Coin.q(price) else "You need %s gold." % Coin.s(price))), "%s gold each. It goes in your bag." % Coin.s(price)); b.icon = DB.icon("gold")
-	if ids.size() > 5: Desk.scroll(st, c, Vector2(207, 50), Vector2(194, 240))
-	else: Desk.put(st, c, Vector2(207, 50), Vector2(188, 240))
-	Desk.words(st, "Sell from your bag", Vector2(415, 9), 180, "LightStrong", 15); var list := Control.new(); list.mouse_filter = Control.MOUSE_FILTER_PASS; y = 0.0; var rows := 0
+			if G.funds() >= Coin.q(price) and int(t.goods[id]) > 0 and G.bag_room(id) > 0: G.spend(price); t.goods[id] = int(t.goods[id]) - 1; G.bag_add(id, 1); Sfx.play("coin", 0.6), Vector2(-8, 12), Vector2(66, 21), "Small", "Your bag is full." if G.bag_room(id) <= 0 else ("Sold out until tomorrow." if left <= 0 else ("" if G.funds() >= Coin.q(price) else "You need %s gold." % Coin.s(price))), "%s gold each. It goes in your bag." % Coin.s(price)); b.icon = DB.icon("gold")
+	# ---- the slate: what is worth bringing, the best paid first
+	Desk.words(st, "What she pays", Vector2(214, 156), 120, "LightTitle", 15); Desk.words(st, "in gold", Vector2(300, 158), 86, "Dim", 12, HORIZONTAL_ALIGNMENT_RIGHT); Desk.rule(st, Vector2(213, 175), 174, Color(1, 1, 1, 0.22)); var own: Array = []; var rest: Array = []; var k := 0
+	for id in DB.ITEM_ORDER:
+		if DB.SELL_PRICE.has(id): (own if G.count(id) + G.carried(id) > 0 else rest).append(String(id))
+	own.sort_custom(func(a, b): return float(_pays(win, a)[1]) / _pays(win, a)[0] > float(_pays(win, b)[1]) / _pays(win, b)[0])
+	for id in (own + rest).slice(0, 12):
+		var pay := _pays(win, id); var at := Vector2(213 + (k % 2) * 88, 179 + (k / 2) * 18); var here: bool = k < own.size(); k += 1; Desk.icon(st, id, at, "%s. You have %d in stock and %d in your bag." % [String(DB.ITEMS[id][0]), G.count(id), G.carried(id)], Color.WHITE if here else Color(1, 1, 1, 0.5)); Desk.words(st, "%d for %s" % [pay[0], Coin.s(pay[1])], at + Vector2(20, 1), 62, "Light" if here else "Dim", 13)
+	# ---- your bag
+	Desk.words(st, "Sell from your bag", Vector2(415, 9), 180, "LightStrong", 15); var list := Control.new(); list.mouse_filter = Control.MOUSE_FILTER_PASS; y = 0.0; var rows := 0; var w1 := Desk.key_wide("Sell 10", "Small"); var bx := 178.0 - 4.0 - Desk.key_wide("Sell all", "Small") - 3.0 - w1
 	for id in DB.ITEM_ORDER:
 		if G.carried(id) <= 0 or not DB.SELL_PRICE.has(id): continue
-		var price := int(max(1.0, DB.SELL_PRICE[id] * (1.0 - win.fee) * (0.6 if not String(id).begins_with("dish") else 1.0)))      # 1.13.0: what is gathered is for making things with: it sells for little
-		# Materials are worth less than a gold piece each, so the stall buys them by the lot: the fewest that come to whole gold (ten wood for 1, five ore for 2).
-		var lot := 10; var a_g := 10; var b_g := price
-		while b_g != 0: var t_g := b_g; b_g = a_g % b_g; a_g = t_g
-		lot = 10 / a_g; var lot_gold := price * lot; var have: int = G.carried(id)
-		if price >= 10: lot = 1; lot_gold = Coin.q(price); price = lot_gold      # worth a gold piece or more: sold one at a time, at the nearest whole gold
-		var r := Desk.box(list, UIKit.paper_box(UIKit.PAPER_HI, UIKit.LINE, 0, 0), Vector2(0, y), Vector2(178, 33)); y += 36.0; rows += 1; Desk.icon(r, String(id), Vector2(5, 8)); Desk.words(r, String(DB.ITEMS[id][0]), Vector2(25, 1), 66, "Strong", 13); Desk.words(r, "x%d  ·  %d for %s" % [have, lot, Coin.s(lot_gold)], Vector2(25, 16), 66, "Soft", 12); var n: int = (have / lot) * lot
-		Desk.key(r, "Sell %d" % lot, func(): G.bag_add(id, -lot); G.gain(lot_gold); Sfx.play("coin", 0.5), Vector2(91, 7), Vector2(40, 19), "Small", "" if have >= lot else "You need %d to sell." % lot, "Sell %d for %s gold." % [lot, Coin.s(lot_gold)])
-		Desk.key(r, "Sell all", func(): G.bag_add(id, -n); G.gain(price * n); Sfx.play("coin", 0.5), Vector2(-4, 7), Vector2(42, 19), "Small", "" if n >= lot * 2 else ("You need %d to sell." % lot if n < lot else "That is all you have."), "Sell %d for %s gold." % [n, Coin.s(price * n)])
-	for k in range(rows, 7): Desk.paint(list, Vector2(0, y), Vector2(178, 33), func(ci): ci.draw_rect(Rect2(0, 0, 178, 33), Color(0, 0, 0, 0.24)); ci.draw_rect(Rect2(0, 0, 178, 33), Color(1, 0.9, 0.7, 0.09), false, 1.0)); y += 36.0
+		var pay := _pays(win, id); var lot: int = pay[0]; var lot_gold: int = pay[1]; var price: int = pay[2]; var have: int = G.carried(id); var n: int = (have / lot) * lot
+		var r := Desk.box(list, UIKit.paper_box(UIKit.PAPER_HI, UIKit.LINE, 0, 0), Vector2(0, y), Vector2(178, 40)); y += 43.0; rows += 1; Desk.icon(r, String(id), Vector2(4, 11)); Desk.words(r, String(DB.ITEMS[id][0]), Vector2(24, 1), 100, "Strong", 14); Desk.words(r, "x%d" % have, Vector2(124, 2), 48, "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT); Desk.words(r, "%d for %s" % [lot, Coin.s(lot_gold)], Vector2(24, 18), bx - 26, "Soft", 13)
+		Desk.key(r, "Sell %d" % lot, func(): G.bag_add(id, -lot); G.gain(lot_gold); Sfx.play("coin", 0.5), Vector2(bx, 18), Vector2(w1, 19), "Small", "" if have >= lot else "You need %d to sell." % lot, "You have %d. Sell %d for %s gold." % [have, lot, Coin.s(lot_gold)])
+		Desk.key(r, "Sell all", func(): G.bag_add(id, -n); G.gain(price * n); Sfx.play("coin", 0.5), Vector2(-4, 18), Vector2(42, 19), "Small", "" if n >= lot * 2 else ("You need %d to sell." % lot if n < lot else "That is all you have."), "You have %d. Sell %d for %s gold." % [have, n, Coin.s(price * n)])
+	for q in range(rows, 6): Desk.paint(list, Vector2(0, y), Vector2(178, 40), func(ci): ci.draw_rect(Rect2(0, 0, 178, 40), Color(0, 0, 0, 0.24)); ci.draw_rect(Rect2(0, 0, 178, 40), Color(1, 0.9, 0.7, 0.09), false, 1.0)); y += 43.0
 	list.custom_minimum_size = Vector2(178, y); Desk.scroll(st, list, Vector2(414, 30), Vector2(187, 260))
 	if rows == 0: var s := Desk.sheet(st, "note", Vector2(420, 112), Vector2(166, 66), "red"); Desk.text(s, "You have nothing to sell. You can only sell what you are carrying.", Vector2(10, 9), 146, "", 14, 3, HORIZONTAL_ALIGNMENT_CENTER)
+static func _pays(win, id: String) -> Array:
+	## What the stall gives for a thing: [how many at a time, the gold for so many, the price of one in tenths]. Materials are worth less than a gold piece each,
+	## so they go by the lot: the fewest that come to whole gold (ten wood for 1, five ore for 2).
+	var price := int(max(1.0, DB.SELL_PRICE[id] * (1.0 - win.fee) * (0.6 if not id.begins_with("dish") else 1.0)))      # 1.13.0: what is gathered is for making things with: it sells for little
+	if price >= 10: return [1, Coin.q(price), Coin.q(price)]                # worth a gold piece or more: sold one at a time, at the nearest whole gold
+	var a := 10; var b := price
+	while b != 0: var c := b; b = a % b; a = c
+	return [10 / a, price * (10 / a), price]
 
 # ------------------------------------------------------------------ running soles, at Stride & Sole
 static func soles(win) -> void:
 	## Six pairs on six shelves, each quicker than the last, with how quick shown as a run along a track. You wear the best you have bought.
-	var st := Desk.bare(win); DeskBack.worktop(st, "top_walnut"); Desk.words(st, "Hold %s to run. You run %d%% faster than you walk." % [G.key_name("dash"), int(round((G.run_pace() - 1.0) * 100.0))], Vector2(10, 5), 420, "Light", 15); Desk.words(st, "Faster than a walk", Vector2(302, 6), 140, "Dim", 13); var on := G.soles()
+	var st := Desk.bare(win); DeskBack.worktop(st, "top_walnut"); Desk.words(st, "Hold %s to run. You run %d%% faster than you walk." % [G.key_name("dash"), int(round((G.run_pace() - 1.0) * 100.0))], Vector2(10, 5), 420, "Light", 15); var on := G.soles()
 	for k in DB.SOLES.size():
 		var m: Dictionary = DB.SOLES[k]; var mine: bool = k + 1 <= on; var now: bool = k + 1 == on; var r := Desk.box(st, UIKit.paper_box(Color("fddcb0") if now else UIKit.PAPER_HI, UIKit.LINE, 0, 0, UIKit.BRASS if now else Color(0, 0, 0, 0)), Vector2(8, 27 + k * 45), Vector2(593, 42)); var sp := float(m.speed)
-		Desk.paint(r, Vector2(6, 3), Vector2(36, 36), func(ci): ci.draw_style_box(UIKit.sunk_box(Color("1f150e"), UIKit.NIGHT, 2, 2), Rect2(0, 0, 36, 36)); ci.draw_texture_rect(DB.icon(String(m.icon)), Rect2(2, 2, 32, 32), false)); Desk.words(r, String(m.name), Vector2(50, 4), 236, "Strong", 15); Desk.words(r, String(m.say), Vector2(50, 21), 238, "Soft", 13)
+		Desk.paint(r, Vector2(6, 3), Vector2(36, 36), func(ci): ci.draw_style_box(UIKit.sunk_box(Color("1f150e"), UIKit.NIGHT, 2, 2), Rect2(0, 0, 36, 36)); ci.draw_texture(UIKit.smooth(DB.icon(String(m.icon)), 2), Vector2(2, 2))); Desk.words(r, String(m.name), Vector2(50, 4), 236, "Strong", 15); Desk.words(r, String(m.say), Vector2(50, 21), 238, "Soft", 13)
 		Desk.paint(r, Vector2(294, 14), Vector2(140, 14), func(ci): ci.draw_rect(Rect2(0, 5, 140, 4), UIKit.PAPER_LO); ci.draw_rect(Rect2(0, 5, roundf(140.0 * sp), 4), Color("4f9b57") if mine else UIKit.BRASS); for q in 5: ci.draw_rect(Rect2(q * 35 - (1 if q == 4 else 0), 3, 1, 8), UIKit.LINE); ci.draw_texture(DB.icon("boot"), Vector2(roundf(140.0 * sp) - 8.0, -1)))
 		Desk.words(r, "+%d%%" % int(round(sp * 100.0)), Vector2(442, 12), 40, "Green", 15)
 		if mine: Desk.words(r, "Wearing now" if now else "You have better ones", Vector2(484, 13), 102, "Green" if now else "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT); continue
@@ -166,5 +189,5 @@ static func arena(win) -> void:
 	# ---- the way in
 	var p := Desk.sheet(st, "note", Vector2(410, 160), Vector2(191, 137)); p.name = "Shops"; Desk.words(p, "Your cups", Vector2(12, 6), 160, "Title", 17); y = 27.0
 	for k in 3:
-		var bk := G.tour_best(k); Desk.pic(p, Desk.tex("cup_" + ["none", "gold", "silver", "bronze"][bk]), Vector2(12, y)); Desk.words(p, String(DB.TOURNEYS[k].name), Vector2(34, y + 1), 78, "Strong" if bk > 0 else "", 14); Desk.words(p, ["Didn't place", "Won", "Second", "Third"][bk], Vector2(112, y + 1), 67, "Gold" if bk in [1, 2] else "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT); y += 20.0
+		var bk := G.tour_best(k); Desk.pic(p, Desk.tex("cup_" + ["none", "gold", "silver", "bronze"][bk]), Vector2(12, y)); Desk.words(p, String(DB.TOURNEYS[k].name), Vector2(34, y + 1), 78, "Strong" if bk > 0 else "", 14); Desk.words(p, ["Didn't place", "Won", "Second", "Third"][bk], Vector2(112, y + 1), 67, "Green" if bk > 0 else "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT); y += 20.0
 	Desk.rule(p, Vector2(12, 90), 167); Desk.text(p, "Cups are held at card shops, yours too. Put up Play Tables and announce one.", Vector2(12, 93), 168, "Soft", 13, 3)

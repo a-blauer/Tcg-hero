@@ -57,7 +57,7 @@ static func key(into: Control, t: String, cb: Callable, at: Vector2, sz := Vecto
 	## A button. With `why`, it cannot be pressed, and says why.
 	## A place whose x is below zero is measured from the right edge of what it lies on.
 	var b := UIKit.button(t, cb, look); b.disabled = why != ""; b.tooltip_text = why if why != "" else tip; var w := maxf(sz.x, key_wide(t, look))
-	return put(into, b, Vector2(into.size.x + at.x - w, at.y) if at.x < 0.0 else at, Vector2(w, sz.y) if sz != Vector2.ZERO else Vector2.ZERO) as Button
+	return put(into, b, Vector2(maxf(into.size.x, into.custom_minimum_size.x) + at.x - w, at.y) if at.x < 0.0 else at, Vector2(w, sz.y) if sz != Vector2.ZERO else Vector2.ZERO) as Button
 static func key_wide(t: String, look := "") -> float:
 	## How wide a button is with these words on it.
 	var sb: StyleBox = DB.theme.get_stylebox("normal", look if look != "" else "Button"); return ceilf(wide(t, look if look != "" else "Button") + sb.get_margin(SIDE_LEFT) + sb.get_margin(SIDE_RIGHT))
@@ -101,6 +101,13 @@ static func crop(ci: CanvasItem, c: Dictionary, r: Rect2, dim := false) -> void:
 	if c.is_empty(): ci.draw_rect(r.grow(-1), Color(0.16, 0.1, 0.12)); ci.draw_rect(r.grow(-3), Color(1, 0.94, 0.8, 0.14), false, 1.0); return
 	if not (c.has("spell") and SpellFace.picture_crop(ci, String(c.spell), r.grow(-1), mod)): CardPic.draw_crop(ci, String(c.get("sp", "")), int(c.get("v", 0)), r.grow(-1), mod)
 	ci.draw_rect(r.grow(-1), (DB.RARITY_COL[clampi(int(c.get("v", 0)), 0, 4)] as Color) * mod, false, 1.0)
+static var _seen := {}
+static func creature(ci: CanvasItem, sp: String, r: Rect2) -> void:
+	## A creature or an enemy standing at the foot of a place, without the empty air round it: a small one twice its size.
+	if not _seen.has(sp):
+		var fr: AtlasTexture = DB.creature_frame(sp, 0, 0); var img: Image = fr.atlas.get_image().get_region(Rect2i(fr.region)); var u := Rect2(img.get_used_rect()); var a := AtlasTexture.new(); a.atlas = fr.atlas; a.region = Rect2(fr.region.position + u.position, u.size)
+		_seen[sp] = UIKit.smooth(a, 2) if u.size.x * 2.0 <= r.size.x and u.size.y * 2.0 <= r.size.y else a
+	var t: Texture2D = _seen[sp]; var ts := t.get_size(); var f := minf(1.0, minf(r.size.x / ts.x, r.size.y / ts.y)); ts = (ts * f).round(); ci.draw_texture_rect(t, Rect2(Vector2(r.position.x + (r.size.x - ts.x) / 2.0, r.end.y - ts.y).round(), ts), false)
 static func thumbs(cols: int, gap := 2) -> GridContainer:
 	var g := GridContainer.new(); g.columns = cols; g.add_theme_constant_override("h_separation", gap); g.add_theme_constant_override("v_separation", 3); return g
 static func thumb(into: Control, c: Dictionary, mark: String, cb: Callable, more := "", on := false) -> CardThumb:

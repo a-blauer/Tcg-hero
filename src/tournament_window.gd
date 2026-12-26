@@ -5,13 +5,13 @@ extends GameWindow
 ## prizes beside it, and the match you play next.
 
 const BW := 384.0
-const BH := 214.0
+const BH := 236.0
 var board: Control
 var slot_rects := {}                 # "round:place" -> where that name is drawn on the board (for the tests)
 
 func cover() -> String: return "purple"
 func _init(h) -> void:
-	hud = h; frame("Champions' Hall", 612, 0); rebuild()
+	hud = h; frame("Champions' Hall", 632, 352); rebuild()
 
 func refresh() -> void:
 	if G.tour().is_empty(): _lobby()
@@ -74,7 +74,7 @@ func _draw_board() -> void:
 		var sl := G.tour_slots(rnd) if rnd < 3 else ((tr.res[2] as Array).duplicate() if (tr.res[2] as Array).size() == 1 else [-1]); var n := sl.size(); var col_y := []
 		for k in n:
 			var y := 0.0
-			if rnd == 0: y = 18.0 + k * 22.0 + (5.0 if k % 2 == 1 else 0.0) - (0.0 if k % 2 == 1 else 0.0) + floorf(k / 2.0) * 2.0
+			if rnd == 0: y = 19.0 + k * 24.0 + floorf(k / 2.0) * 8.0
 			else: y = (float(ys[rnd - 1][k * 2]) + float(ys[rnd - 1][k * 2 + 1])) / 2.0
 			col_y.append(y)
 			var r := Rect2(colx[rnd], y, cw, ch); var pl := int(sl[k]); slot_rects["%d:%d" % [rnd, k]] = r
@@ -103,4 +103,4 @@ func _draw_board() -> void:
 	if (tr.res[3] as Array).size() == 1: third = "You" if int(tr.res[3][0]) == 0 else String(tr.names[int(tr.res[3][0])])
 	elif bool(tr.third): third = "You or %s" % String(tr.names[int(tr.third_rival)]).split(" ")[0]
 	var r3 := Rect2(colx[2], ty, cw + 96.0, ch); board.draw_rect(r3, ink); board.draw_rect(r3.grow(-1), Color("6a4a12") if third == "You" else Color("3a2a1c")); slot_rects["third"] = r3
-	board.draw_string(f, r3.position + Vector2(3, 12), third if third != "" else "The two players who lost in the semi-finals", HORIZONTAL_ALIGNMENT_LEFT, r3.size.x - 6.0, 16 if third != "" else 13, Color("ffe9a8") if third == "You" else Color("cdbf9c"))
+	board.draw_string(f, r3.position + Vector2(3, 12), third if third != "" else "The losers of the semi-finals", HORIZONTAL_ALIGNMENT_LEFT, r3.size.x - 6.0, 16 if third != "" else 13, Color("ffe9a8") if third == "You" else Color("cdbf9c"))
