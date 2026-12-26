@@ -9715,7 +9715,7 @@ func _world392() -> void:
 	var sw_kept := false
 	for i in w.placed:
 		if String(w.placed[i]) == "lm_sunken_head" and w.isle_rect("swamp").has_point(Vector2i(int(i) % World.N, int(i) / World.N)): sw_kept = true
-	check(heads >= 2 and sunk == 0 and sw_kept and wagons == 2, "the Buried City has two of the dunes' own sunken heads (half buried in sand), the swamp keeps its drowned king, and caravan wagons stand at the Caravan Rest and in the raiders' camp on the salt flat (%d heads, %d wagons)" % [heads, wagons])
+	check(heads >= 2 and sunk == 0 and sw_kept and wagons >= 1, "the Buried City has two of the dunes' own sunken heads (half buried in sand), the swamp keeps its drowned king, and a caravan wagon stands in the raiders' camp on the salt flat (%d heads, %d wagons)" % [heads, wagons])
 	check(String(DB.DUNGEON.barrens.wall) == "wall_bone" and w.rock_ids.has(int(w.gi.wall_bone)) and w.rock_ids.has(int(w.gi.wall_sandstone)) and w.rock_ids.has(int(w.gi.ruin_wall)),
 		"the barrens' ridges and the Ossuary are cut from its bone-strewn red rock, the dunes' from layered sandstone, the steppe's from grey stone (each zone's rock is its dungeon's wall)")
 	# down the Ossuary: its walls, its pillars and its braziers are the new art, and the place is dressed as before
@@ -11543,10 +11543,29 @@ func _new280() -> void:
 			if sc.has("find"):
 				finds += 1; var fd: Dictionary = sc.find; words.append_array([String(fd.get("text", "")), String(fd.get("say", "")), String(fd.get("again", ""))])
 				var much := 0; for g in fd.get("give", []): much += int(g[1]) * (3 if String(g[0]) == "essence" else 1); if not (String(g[0]) in ["gold", "essence"] or DB.ITEMS.has(String(g[0])) or DB.REGION_RAW.has(String(g[0]))): odd.append("%s gives %s" % [id, g[0]])
-				if much > 14 or much < 1: odd.append("%s gives %d" % [id, much])
+				if much > 14: odd.append("%s gives %d" % [id, much])      # (nothing at all is fine: a candle is lit for its own sake)
 			for t in words: if String(t).length() > 90 or String(t).strip_edges() == "": odd.append("%s: '%s'" % [id, String(t).left(40)])
 	var bad: Array = IslePlan.misses.filter(func(m): return String(m[0]).begins_with("scene "))
 	check(odd.is_empty() and bad.is_empty() and n_sc >= 90 and finds >= 35 and folk >= 12, "%d places to find in open country, %d with something to take and %d with somebody to talk to, all laid whole  %s %s" % [n_sc, finds, folk, str(odd.slice(0, 6)), str(bad.slice(0, 4))])
+	# the open country between them: what stands there can be gathered like anything that looks like it, all of its tiles at once, and nothing of it lies on a small place
+	odd = []; var n_c := {}; var kinds := {}; var on_sc := 0
+	for i in w.placed:
+		var nm := String(w.placed[i])
+		if not nm.begins_with("wild_"): continue
+		var z: String = World.ALLB[w.biome[i]]; n_c[z] = int(n_c.get(z, 0)) + 1; kinds[nm] = true
+		if DB.props[nm].harvest == null and nm != "wild_trunk_barrens": odd.append(nm + " gives nothing")
+		for o in World.across(DB.props[nm]): if (int(i) % 16 + int(o)) < 0 or (int(i) % 16 + int(o)) > 15: odd.append("%s lies on two pieces of land" % nm)
+		if Scenes.taken(z, int(i) % World.N, int(i) / World.N - w.zone_y0(w.order.find(z))): on_sc += 1
+	for z in DB.ZONE_ORDER: if not z in ["swamp", "volcanic"] and int(n_c.get(z, 0)) < 1200: odd.append("%s has only %d" % [z, int(n_c.get(z, 0))])
+	check(odd.is_empty() and kinds.size() == 50 and on_sc == 0 and Country.marks.size() > 4000, "the open country of ten zones has crags, thickets, fallen trees and tall flowers of its own (%s), and %d pieces of ground with something painted on them  %s %d" % [str(n_c.values()), Country.marks.size(), str(odd.slice(0, 6)), on_sc])
+	w.arrive("meadow"); var big := -1
+	for i in w.placed: if String(w.placed[i]) == "wild_crag_meadow" and big < 0 and not w.harvested.has(int(i)): big = int(i)
+	var bt := Vector2i(big % World.N, big / World.N); p.position = Vector2(bt) * 16.0 + Vector2(8, 44); w._limits(); w._update_chunks(true); w._need(bt.x, bt.y)
+	var bp: Dictionary = w.prop_at.get(big, {}); check(not bp.is_empty() and w.prop_at.get(big - 1) == bp and w.prop_at.get(big + 1) == bp and w.solid[big - 1] & 2 != 0 and w.solid[big + 1] & 2 != 0, "a crag is three tiles of rock")
+	var it0 := w.ents.get_children().filter(func(q): return q is Pickup).size(); var blows := 0
+	while not bp.is_empty() and bp.alive and blows < 30: blows += 1; w._damage_prop(big + 1, bp)
+	var it1 := w.ents.get_children().filter(func(q): return q is Pickup).size(); check(blows <= 10 and it1 - it0 >= 5 and not w.prop_at.has(big) and not w.prop_at.has(big + 1) and w.solid[big + 1] & 2 == 0, "and comes down in %d blows, struck on any of them, for %d pieces, and out of the way" % [blows, it1 - it0])
+	for q in w.ents.get_children(): if q is Pickup: q.queue_free()
 	# coming to one, and taking what is there
 	var s0: Dictionary = {}; for sc in Scenes.of("meadow"): if sc.has("find") and int((sc.find as Dictionary).get("every", 0)) == 0 and s0.is_empty(): s0 = sc
 	if not s0.is_empty():
