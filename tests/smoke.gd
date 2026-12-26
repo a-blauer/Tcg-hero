@@ -1313,7 +1313,7 @@ func _quickfix() -> void:
 	check(lb != null and G.count_of("mailbox") == 1, "the shop has one Letter Box")
 	if lb != null:
 		hud.open_building(lb); await wait(0.25); fit("letter box"); var words: Array = _texts(hud.window, [])
-		check(words.any(func(s): return String(s).begins_with("Open orders")) and _button(hud.window, "Remove") == null, "special orders are read at the Letter Box, and it cannot be thrown out")
+		check(words.any(func(s): return String(s).begins_with("Open orders") or String(s).ends_with("makes room for one")) and _button(hud.window, "Remove") == null, "special orders are read at the Letter Box, and it cannot be thrown out")
 		await shot("letter_box"); hud.close_window()
 	hud.open_building(w.town.counter()); await wait(0.2)
 	check(_button(hud.window, "Special orders") == null, "the counter no longer keeps the special orders"); hud.close_window()
@@ -11601,6 +11601,9 @@ func _new280() -> void:
 	var held: Texture2D = DB.t("creatures/sized/burrow_fox_runt"); DB.t("creatures/sized/burrow_fox_giant"); DB.spare(); var had: bool = DB.tex.has("creatures/sized/burrow_fox_giant")
 	for k in ["creatures/sized/burrow_fox_runt", "creatures/sized/burrow_fox_giant"]: DB.tex_seen[k] = -DB.SHEET_STAYS * 9
 	DB.spare(); check(had and held != null and DB.tex.has("creatures/sized/burrow_fox_runt") and not DB.tex.has("creatures/sized/burrow_fox_giant"), "a creature's pictures are let go of a while after the last of them has gone, and kept while one is there")
+	# every boss's small portrait shows its face
+	odd = []; for id in BossBook.ALL: if not BossBook.FACE.has(id) or not Rect2(Vector2.ZERO, BossBook.picture(id).get_size()).has_point(Vector2(BossBook.FACE[id][0], BossBook.FACE[id][1])): odd.append(id)
+	check(odd.is_empty() and BossBook.FACE.size() == BossBook.ALL.size(), "all thirty-six bosses' small portraits know where the face is  %s" % str(odd))
 
 func _yards280() -> void:
 	# ---- 1.18.0: a yard of its own for each of the thirty-six blimp landings, and fences whose picture is chosen by what stands next to them ----

@@ -83,8 +83,13 @@ static func picture(id: String) -> AtlasTexture:
 	var sh := sheet(id); var z := int(DB.species[species(id)].size) if sh == species(id) else DB.t("creatures/" + sh).get_height()
 	if not _boxes.has(id): _boxes[id] = DB.t("creatures/" + sh).get_image().get_region(Rect2i(0, 0, z, z)).get_used_rect()
 	return DB.atlas("creatures/" + sh, Rect2(_boxes[id]))
+## Where each one's face is in its picture, for the small frames (1.18.0: they used to show the middle of it: a back, a shell, a claw).
+const FACE := {"meadow_1": [32, 20], "meadow_2": [100, 60], "meadow_3": [78, 30], "forest_1": [36, 20], "forest_2": [88, 54], "forest_3": [84, 42], "autumn_1": [28, 20], "autumn_2": [108, 24], "autumn_3": [36, 32],
+	"coast_1": [56, 20], "coast_2": [62, 66], "coast_3": [78, 56], "swamp_1": [26, 28], "swamp_2": [72, 50], "swamp_3": [96, 52], "fungal_1": [32, 26], "fungal_2": [64, 54], "fungal_3": [44, 66],
+	"steppe_1": [42, 22], "steppe_2": [106, 28], "steppe_3": [66, 40], "desert_1": [46, 28], "desert_2": [90, 46], "desert_3": [74, 28], "barrens_1": [30, 20], "barrens_2": [106, 30], "barrens_3": [96, 24],
+	"volcanic_1": [44, 28], "volcanic_2": [54, 26], "volcanic_3": [108, 22], "crystal_1": [28, 18], "crystal_2": [58, 50], "crystal_3": [48, 32], "tundra_1": [44, 26], "tundra_2": [66, 30], "tundra_3": [90, 48]}
 static func framed(id: String, sz: Vector2, k := 1.0) -> Control:
-	## Its portrait: stood on its zone's color in a dark frame. k: how large it is drawn (0.5 for the small ones). One too tall for a small frame shows its head and shoulders.
+	## Its portrait: stood on its zone's color in a dark frame. k: how large it is drawn (0.5 for the small ones). One too large for a small frame shows its face (FACE).
 	var fr := ColorRect.new(); fr.color = Color("30130a"); fr.custom_minimum_size = sz; fr.size = sz; fr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sky := ColorRect.new(); sky.color = (DB.ZONE_COL[id.get_slice("_", 0)] as Color).lerp(Color("f3e8cc"), 0.55); fr.add_child(sky); sky.position = Vector2(1, 1); sky.size = sz - Vector2(2, 2); sky.clip_contents = true; sky.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var gr := ColorRect.new(); gr.color = sky.color.darkened(0.16); sky.add_child(gr); gr.position = Vector2(0, roundf(sky.size.y * 0.8)); gr.size = sky.size; gr.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -93,4 +98,7 @@ static func framed(id: String, sz: Vector2, k := 1.0) -> Control:
 	if k == 1.0 and (d.y > sky.size.y - 6.0 or d.x > sky.size.x - 6.0):   # 1.10.1: all of it, feet and horns, drawn a little smaller rather than cut off
 		d = (d * minf((sky.size.y - 6.0) / d.y, (sky.size.x - 6.0) / d.x)).floor(); tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	tr.size = d; tr.position = Vector2(roundf((sky.size.x - d.x) / 2.0), 3.0 if d.y > sky.size.y - 5.0 else roundf(sky.size.y - 4.0 - d.y))
+	if k < 1.0 and FACE.has(id) and (d.x > sky.size.x or d.y > sky.size.y):
+		var p := (sky.size * 0.5 - Vector2(FACE[id][0], FACE[id][1]) * k).round()
+		tr.position = Vector2(clampf(p.x, sky.size.x - d.x - 2.0, 2.0) if d.x > sky.size.x else tr.position.x, clampf(p.y, sky.size.y - d.y, 2.0) if d.y > sky.size.y else tr.position.y)
 	return fr

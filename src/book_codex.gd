@@ -26,15 +26,30 @@ static func build(win) -> void:
 		var fl: VBoxContainer = win.column(Vector2(384, 58), Vector2(240, 290), 4)
 		for id in DB.foes_by_biome[b]:
 			var s = DB.species[id]; var k := int(killed.get(id, 0)); var z := int(s.size); var row := UIKit.hbox(8); row.custom_minimum_size.y = 50; fl.add_child(row)
-			var pc := PanelContainer.new(); pc.theme_type_variation = "Inset"; pc.custom_minimum_size = Vector2(56, 50); row.add_child(pc); var tr := TextureRect.new(); tr.texture = DB.atlas("creatures/" + id, Rect2(0, 0, z, z)); tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED; tr.clip_contents = true; pc.add_child(tr)
+			var pc := PanelContainer.new(); pc.theme_type_variation = "Inset"; pc.custom_minimum_size = Vector2(56, 50); row.add_child(pc); var tr := TextureRect.new(); tr.texture = _bust(id); tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED; tr.clip_contents = true; pc.add_child(tr)
 			if k <= 0: tr.modulate = Color(0.16, 0.09, 0.07, 0.75)
-			var tv := UIKit.vbox(-3); tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tv.alignment = BoxContainer.ALIGNMENT_CENTER; row.add_child(tv); tv.add_child(UIKit.label(String(s.name) if k > 0 else "Not seen yet", "Strong" if k > 0 else "Soft"))
-			if k > 0: tv.add_child(UIKit.label(String(s.blurb), "Soft", true)); tv.add_child(UIKit.label(("Leader.  " if int(s.tier) >= 3 and String(s.plan) == "humanoid" else "") + "Defeated: %d.  " % k + (String(FoeHabit.HINT[FoeHabit.OF[id]]) if FoeHabit.OF.has(id) else ""), "Caption"))
+			var tv := UIKit.vbox(-3); tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tv.alignment = BoxContainer.ALIGNMENT_CENTER; row.add_child(tv); var top := UIKit.hbox(4); tv.add_child(top); var nl := UIKit.label(String(s.name) if k > 0 else "Not seen yet", "Strong" if k > 0 else "Soft"); nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(nl)
+			if k > 0:                                                  # 1.18.0: the count stands beside the name, so what it does fits on a line of its own
+				top.add_child(UIKit.label("Defeated: %d" % k, "Caption")); tv.add_child(UIKit.label(String(s.blurb), "Soft", true)); var how := "Leader" if int(s.tier) >= 3 and String(s.plan) == "humanoid" else (String(FoeHabit.HINT[FoeHabit.OF[id]]) if FoeHabit.OF.has(id) else "")
+				if how != "": tv.add_child(UIKit.label(how, "Caption"))
 			else: tv.add_child(_lines())
 	else:
 		win.put(UIKit.label("Your album", "Title"), Vector2(386, 35), Vector2(230, 20)); var r: VBoxContainer = win.column(Vector2(386, 62), Vector2(234, 280), 5); var f: Array = G.found_count()
 		r.add_child(UIKit.kv("Creature cards found", "%d of %d" % [int(f[0]), int(f[1])], "Strong")); r.add_child(UIKit.kv("Spells and others found", "%d of %d" % [int(f[2]), int(f[3])], "Strong")); r.add_child(UIKit.kv("Zone sets completed", "%d of 12" % G.state.get("sets", []).size(), "Strong")); r.add_child(UIKit.note(String({"cave": "Creatures found in caves. Their essence comes from enemies underground.", "ruin": "Creatures found in old ruins. Their essence comes from enemies underground.", "boss": "Each boss gives its own card when you beat it."}.get(b, ""))))
 
+static var _busts := {}
+static func _bust(id: String) -> AtlasTexture:
+	## 1.18.0: an enemy's picture for its frame, at its own size: all of it if it fits, or else its head and shoulders. It used to be the middle of its sheet's square, with half of it under the frame's edge.
+	if _busts.has(id): return _busts[id]
+	var s: Dictionary = DB.species[id]; var z := int(s.size); var b: Array = s.box; var sz := Vector2i(50, 44); var at := Vector2i(int(b[0]) + (int(b[2]) - sz.x) / 2, int(b[1]) + int(b[3]) + 2 - sz.y)
+	if int(b[2]) > sz.x: at.x = int(b[0]) + int(b[2]) - sz.x + 2     # a long one: its front
+	if int(b[3]) > sz.y - 3:                                        # a tall one: from the top of its head down, and over its head if it goes on two legs
+		at.y = int(b[1]) - 3
+		if String(s.plan) == "humanoid":
+			var im: Image = DB.t("creatures/" + id).get_image(); var n := 0; var sum := 0
+			for y in range(int(b[1]), int(b[1]) + 22): for x in range(int(b[0]), int(b[0]) + int(b[2])): if im.get_pixel(x, y).a > 0.5: n += 1; sum += x
+			if n > 0: at.x = sum / n - sz.x / 2
+	at = Vector2i(clampi(at.x, 0, z - sz.x), clampi(at.y, 0, z - sz.y)); _busts[id] = DB.atlas("creatures/" + id, Rect2(at, sz)); return _busts[id]
 static func _lines() -> Control:
 	## 1.18.0: two lines left open, for what you will write about an enemy once you have met it.
 	var c := Control.new(); c.custom_minimum_size = Vector2(120, 26); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; c.mouse_filter = Control.MOUSE_FILTER_IGNORE

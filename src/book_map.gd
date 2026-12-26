@@ -27,9 +27,11 @@ static func _boss_list(win, mv) -> void:
 			if not known: fc.get_child(0).get_node("face").modulate = Color(0.1, 0.06, 0.08)
 			var gv := []
 			for g in BossBook.ALL[id].gives: gv.append(Plans.name_of(String(g)))
-			var nm := BookGoals.words(b, String(BossBook.ALL[id].name), Vector2(37, 0), Vector2(120, 14), "Soft" if done else "Strong", 13); nm.clip_text = true
+			Desk.words(b, String(BossBook.ALL[id].name), Vector2(37, 0), 115, "Soft" if done else "Strong", 13)      # 1.18.0: a long name is set smaller, not run into its level
 			BookGoals.words(b, "Lv %d" % BossBook.level(String(id)), Vector2(148, 0), Vector2(34, 14), "Caption", 12, false, HORIZONTAL_ALIGNMENT_RIGHT)
-			var gl := BookGoals.words(b, "Beaten" if done else ", ".join(gv), Vector2(37, 13), Vector2(145, 13), "Green" if done else "Caption", 11); gl.clip_text = true; gl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; gl.set_deferred("size", Vector2(145, 13)); y += 28.0
+			var gt := ", ".join(gv)
+			while gv.size() > 1 and Desk.wide(gt, "Caption", 11) > 145.0: gv.pop_back(); gt = ", ".join(gv) + " and more"
+			Desk.words(b, "Beaten" if done else gt, Vector2(37, 13), 145, "Green" if done else "Caption", 11); y += 28.0
 		y += 1.0
 static func build(win) -> void:
 	var st: Control = win.stage("desk"); var w = win.hud.world; var isle: String = w.isle_at(w.player.position if w.zone.is_empty() else w.return_pos)
