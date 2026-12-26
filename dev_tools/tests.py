@@ -22,6 +22,7 @@ SMOKE = os.path.join(ROOT, "tests", "smoke.gd")
 TIMES = os.path.join(ROOT, "tests", "smoke_times.json")
 GROUPS = os.path.join(ROOT, "tests", "smoke_groups.json")
 GODOT = os.environ.get("GODOT", "godot")
+TAG = os.environ.get("TESTS_TAG", "")      # set it when somebody else runs tests on this machine too: a word of your own for the folders in /tmp
 START = "start: title and new game"     # the part of every run before the first group: the title, a new game and the town
 
 
@@ -200,7 +201,7 @@ def touched(ref):
 
 def run(groups, label, out_lines):
     """One run of the named groups, with its own saves and output folder. Returns the number of failures."""
-    home = "/tmp/smoke_home_%s" % label; out = "/tmp/smoke_out_%s" % label
+    home = "/tmp/smoke_home_%s%s" % (TAG, label); out = "/tmp/smoke_out_%s%s" % (TAG, label)
     os.makedirs(home, exist_ok=True); os.makedirs(out, exist_ok=True)
     env = dict(os.environ, XDG_DATA_HOME=home, SMOKE_OUT=out)
     cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24", GODOT, "--path", ROOT, "--", "--smoke", "--tail", "--just=" + ",".join(groups)]
@@ -235,7 +236,7 @@ def run_all(groups, times, label="run", parallel=True):
     merged = {}
     for i in range(len(runs)):
         try:
-            merged.update(json.load(open("/tmp/smoke_out_%s%d/smoke_times.json" % (label, i + 1))))
+            merged.update(json.load(open("/tmp/smoke_out_%s%s%d/smoke_times.json" % (TAG, label, i + 1))))
         except (OSError, ValueError):
             pass
     for l in lines: print(l)
@@ -252,7 +253,7 @@ def main():
         if merged:
             old = json.load(open(TIMES)) if os.path.exists(TIMES) else {}
             old.update(merged); old.pop(START, None)
-            starts = [json.load(open(p)).get(START) for p in ("/tmp/smoke_out_full1/smoke_times.json", "/tmp/smoke_out_full2/smoke_times.json") if os.path.exists(p)]
+            starts = [json.load(open(p)).get(START) for p in ("/tmp/smoke_out_%sfull1/smoke_times.json" % TAG, "/tmp/smoke_out_%sfull2/smoke_times.json" % TAG) if os.path.exists(p)]
             if starts: old[START] = max(s for s in starts if s)
             json.dump(dict(sorted(old.items())), open(TIMES, "w"), indent=1)
         sys.exit(1 if fails else 0)

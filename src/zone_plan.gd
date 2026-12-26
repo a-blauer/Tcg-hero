@@ -1059,17 +1059,19 @@ static func dress_ground(w: World) -> void:
 		for q in range(0, g.size(), 4):
 			var id := int(w.gi[String(D.kinds[int(g[q + 3])])]); var row := (y0 + int(g[q])) * World.N
 			for x in range(int(g[q + 1]), int(g[q + 2]) + 1): w.dress_g[row + x] = id
+		Scenes.lay_ground(w, b, y0)
 		for st in D.sites: var e: Dictionary = (st as Dictionary).duplicate(); e["biome"] = b; e["tx"] = int(st.x); e["ty"] = int(st.y) + y0; w.sites.append(e)
 static func dressing(w: World, b: String, i: int) -> void:
 	## What stands in a dressed zone (data/dress.json, made by art_src/zone_dress.py). A name that ends in "!" is scenery: a log pile, a field's
 	## gate. 1.10.0: only things nothing could be taken from. Every tree, rock, bush and plant can be gathered.
 	if not dress_data().has(b): return
-	var P: Dictionary = _dress[b].props; var y0: int = w.zone_y0(i); IslePlan.cur = b + " dressing"
+	var P: Dictionary = _dress[b].props; var y0: int = w.zone_y0(i); Scenes.lay(w, b, y0); IslePlan.cur = b + " dressing"; var own := not Scenes.of(b).is_empty()
 	for id in P:
 		var nm := String(id).trim_suffix("!"); var still := String(id).ends_with("!"); var L: Array = P[id]
 		for q in range(0, L.size(), 2):
 			var t := Vector2i(int(L[q]), y0 + int(L[q + 1]))
 			if w.village_rects.any(func(r): return (r as Rect2).has_point(Vector2(t))): continue
+			if own and Scenes.taken(b, int(L[q]), int(L[q + 1])): continue
 			if nm.begins_with("furrow"): w.flats[t.y * World.N + t.x] = nm; continue
 			if IslePlan._put_at(w, nm, t, 4) and still and DB.props[nm].harvest == null: w.scenery[t.y * World.N + t.x] = true      # 1.10.0: whatever looks like a tree, a rock or a plant is one
 

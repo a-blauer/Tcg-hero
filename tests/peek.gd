@@ -989,6 +989,23 @@ func _ready() -> void:
 		if not ups.is_empty():
 			var u: Array = ups[0]; hud.decor.stations.explain_up(u[0], u[1]); await wait(0.4); await shot("pl_build_up"); hud.decor.pick_up(u[0], u[1]); await wait(0.5); await shot("pl_build_fit")
 		get_tree().quit(); return
+	if only_has("scenes280"):                                          # 1.18.0: the small places of the open country (data/scenes): what of each could not be laid, and a picture of each: --zones=meadow,forest [--ids=a,b] [--night] [--wide] [--nolook]
+		var F := OS.get_environment("PEEK_DIR"); var zs: Array = []; var ids: Array = []; var A_ := OS.get_cmdline_user_args()
+		for a in A_:
+			if a.begins_with("--zones="): zs = Array(a.split("=")[1].split(","))
+			if a.begins_with("--ids="): ids = Array(a.split("=")[1].split(","))
+		w.leave(); hud.visible = false; w.spawn_t = 99999.0; w.cam.position_smoothing_enabled = false; G.state.time = DB.DAY_LEN * (0.92 if A_.has("--night") else 0.45)
+		for z in (zs if not zs.is_empty() else w.order):
+			var L: Array = Scenes.of(z); print("SCENES ", z, ": ", L.size()); var y0: int = w.zone_y0(w.order.find(z))
+			for s in L:
+				if not ids.is_empty() and not ids.has(String(s.id)): continue
+				var bad: Array = IslePlan.misses.filter(func(m): return String(m[0]) == "scene " + String(s.id)); print("  ", s.id, " '", s.name, "' at ", s.x, ",", s.y, ": ", (s.get("props", []) as Array).size(), " pieces, not laid: ", bad.map(func(m): return [m[1], int(m[2].x) - int(s.x), int(m[2].y) - y0 - int(s.y), m[3]]))
+				if A_.has("--nolook"): continue
+				p.position = w._free_near(Vector2(int(s.x) + 0.5, y0 + int(s.y) + 3.0) * 16.0); p.iframes = 99999.0; w._limits(); w._update_chunks(true); w.cam.reset_smoothing(); await wait(0.5); Scenes.tick(w); await wait(1.4)
+				for cc in w.creatures: if is_instance_valid(cc): cc.queue_free()
+				w.creatures.clear(); await wait(0.15); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/%s%s.png" % [F, String(s.id), "_night" if A_.has("--night") else ""])
+				if A_.has("--wide"): var z0: Vector2 = w.cam.zoom; w.cam.zoom = z0 * 0.5; await wait(0.8); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/%s_wide.png" % [F, String(s.id)]); w.cam.zoom = z0
+		print("SCENES done"); get_tree().quit(); return
 	if only_has("walk170"):                                            # 1.7.0: a zone looked at from a list of places: --at=x:y,x:y in tiles of the zone (--zone=meadow)
 		var F := OS.get_environment("PEEK_DIR"); var zn := "meadow"; var ats := ""      # also @village
 		for a in OS.get_cmdline_user_args():

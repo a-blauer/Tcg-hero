@@ -2793,7 +2793,7 @@ func lay_crossing(k: int, x: int) -> void:
 
 func _poi_tick() -> void:
 	var list: Array = pois if zone.is_empty() else zone.pois
-	_barrier_tick()
+	_barrier_tick(); Scenes.tick(self)
 	var pp := player.position
 	pass_t -= 0.35
 	if pass_t <= 0.0: pass_t = 6.0; Net.passes_tell(open_passes())  # said again every few seconds, so whoever joins late hears it
