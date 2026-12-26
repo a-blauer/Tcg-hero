@@ -7,7 +7,8 @@ class_name Lands
 ##           (chests, springs, dens, all placed by chance on the bare land) moves because of them. What stands in their way keeps dry ground round it.
 ##   marks   pictures that lie flat (rafts of lily pads, roots, sulfur, stone posts), painted into the ground when it is drawn (assets/world/marks280.png)
 ##   Mist    the fen's mist: it lies on the water and the mud, under everybody's feet, so people stand out against it.
-##   air()   what the landmarks give off (smoke, spray, drips, sparks), for Scenes
+##   fumes   what the landmarks give off (a plume of smoke, steam, marsh lights, bubbles, gobs of melt): "fumes" in data/scenes/swamp.json and volcanic.json,
+##           [[kind, dx, dy, up], ...]. What every place can have in the air ("air") is Scenes' own.
 const SKIN := {
 	"swamp": {"swamp": "fen_moss", "meadow": "fen_moss", "forest": "fen_peat", "path": "fen_path", "sand": "fen_mud", "soil": "fen_peat"},
 	"volcanic": {"volcanic": "basalt", "barrens": "basalt", "meadow": "fen_moss", "path": "cinder", "sand": "ashfall", "ruin_floor": "black_flags", "soil": "ashfall"}}
@@ -189,6 +190,7 @@ static func mist(w: World, k: Vector2i) -> Sprite2D:
 static func tick(w: World) -> void:
 	## How thick the mist lies: most at dawn, thin at noon, back again at dusk; more of it in fog. (World._process)
 	if not _veils.is_empty() and w.player != null: _thin(w)
+	_fumes(w)
 	if _mist == null: return
 	if w.tone_enabled != _seen: _seen = w.tone_enabled; w.get_tree().set_group("fen_mist", "visible", _seen)      # none on Low lighting
 	var h := G.hour(); var k := 0.36
@@ -214,7 +216,19 @@ static func _thin(w: World) -> void:
 		var a: float = move_toward((s as Sprite2D).self_modulate.a, 0.36 if under else 1.0, 0.05)
 		if a != s.self_modulate.a: s.self_modulate.a = a
 
-const AIR := ["plume", "steam", "wisps", "boil", "spit"]
+const FUMES := ["plume", "steam", "wisps", "boil", "spit"]
+static var _aired := {}             # small place -> what Scenes has put up there, once its fumes are with it
+static func _fumes(w: World) -> void:
+	## A place that Scenes has put up gets its fumes too. They go into the same list, and go when it does.
+	for id in Scenes._live:
+		var L: Array = Scenes._live[id]
+		if is_same(_aired.get(id), L): continue
+		_aired[id] = L
+		for b in SKIN:
+			for s in Scenes.of(b):
+				if String(s.id) != String(id): continue
+				for f in s.get("fumes", []):
+					var e := air(String(f[0]), float(f[3])); e.position = Vector2(int(s.x) + 0.5 + float(f[1]), w.zone_y0(w.order.find(b)) + int(s.y) + 0.75 + float(f[2])) * World.T; w.ents.add_child(e); L.append(e)
 static func air(kind: String, up: float) -> Node2D:
 	## plume: a column of smoke from something big; steam: the same in white, thinner and quicker; wisps: marsh lights that wander; boil: bubbles on
 	## what is in a kettle; spit: gobs of melt thrown up and falling back.
