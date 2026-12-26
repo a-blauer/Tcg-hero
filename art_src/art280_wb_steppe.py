@@ -231,13 +231,16 @@ def _(p):
     for x in (c - 18, c, c + 18): p.flat(p.ell(x + .5, f - 5, 4.4, 2.4), 'ink', 1); p.flat(p.ell(x + .5, f - 5, 4.4, 2.4) & ~p.ell(x + .5, f - 5.6, 4.4, 2.4), 'wood', 4)
     for sg in (-1, 1):                                                # bells, and strips of cloth that stream with the wind
         x, y = c + sg * 41, f - 63; p.flat(p.rect(x, y, x + 1, y + 6), 'straw', 1); p.ball(p.poly([(x - 2, y + 11), (x - 1, y + 6), (x + 2, y + 6), (x + 3, y + 11)]), 'brass', x - 1, y + 6, 4, 6, lo=2); p.px(x, y + 12, 'brass', 1)
-    for x, y, l, r in ((c - 29, f - 80, 26, 'cloth_red'), (c + 27, f - 80, 23, 'cloth_blue')):      # all the one way: the wind's
-        m = p.none()
-        for i in range(l): b = y + 2.6 * math.sin(i * .36) + i * .12; m |= p.rect(int(x + i), int(b), int(x + i) + 1, int(b) + (4 if i < l * .6 else 3 if i < l - 3 else 2))
-        p.lay(m, r, .5 + .45 * np.cos((p.xx - x) * .36), lo=2, hi=3, clean=0)
     p.bank('grass_steppe', c - 32, f + 1, 11, 4, lo=2, hi=5); p.bank('grass_steppe', c + 33, f + 1, 11, 4, lo=2, hi=5)
     for x in (c - 38, c - 27, c + 28, c + 40): p.tuft(x, f, h=8)
     p.shadow(c, f + 1, 42, 3.4)
+def stream(p, x, y, l, r, ph, h=4, a=2.8, w=.36):
+    """A strip of cloth fast at x, y, streaming to the right: all the one way, the wind's. ph: how far the wave has run."""
+    m = p.none()
+    for i in range(l): b = y + min(1., i / 7) * a * math.sin(i * w - ph) + i * .12; m |= p.rect(int(x + i), int(b), int(x + i) + 1, int(b) + (h if i < l * .6 else h - 1 if i < l - 3 else max(1, h - 2)))
+    p.lay(m, r, .5 + .45 * np.cos((p.xx - x) * w - ph), lo=2, hi=3, clean=0); return m
+@part('wb_harp', 20, 10, 84, 18, 8, .1)
+def _(p, k): f = p.h - 4; c = 52; ph = k / 8 * 2 * math.pi; stream(p, c - 29, f - 80, 26, 'cloth_red', ph); stream(p, c + 27, f - 80, 23, 'cloth_blue', ph + 1.1)
 
 
 # ------------------------------------------------------------------ the grass loom
@@ -328,7 +331,6 @@ def _(p):
     for pts in ([T(62, f - 88), T(74, f - 72), T(72, f - 42)], [T(82, f - 86), T(94, f - 66), T(92, f - 40)]): p.step(p.curve(*[tuple(map(int, t)) for t in pts]) & sail, -1, lo=1)
     for x, y, w, h, c in ((74, f - 66, 9, 8, 'cloth_blue'), (92, f - 54, 7, 7, 'cloth_green')): a = p.rect(x, y, x + w, y + h); p.flat(a, c, 3); p.flat(a & ~p.rect(x + 1, y + 1, x + w - 1, y + h - 1), c, 1)
     p.flat(p.line(*[tuple(map(int, T(*t))) for t in ((104, f - 42), (112, f - 24))]) | p.line(*[tuple(map(int, T(*t))) for t in ((52, f - 100), (12, f - 34))]) | p.line(*[tuple(map(int, T(*t))) for t in ((52, f - 90), (24, f - 32))]), 'straw', 1)
-    p.lay(p.poly([T(52, f - 104), T(36, f - 107), T(40, f - 102), T(35, f - 98), T(52, f - 97)]), 'cloth_red', .5 + .3 * np.sin(p.xx * .5), lo=2, hi=3)
     # the wheels on the far side, then the hull
     for x, y in ((38, f - 7), (88, f - 5)): p.flat(p.ell(x, y, 7, 7), 'bark_dark', 1)
     hull = p.blob([T(8, f - 40), T(12, f - 34), T(60, f - 30), T(104, f - 34), T(120, f - 42), T(112, f - 24), T(98, f - 13), T(28, f - 12), T(14, f - 22)], 1); p.lay(hull, 'wood', .86 - (p.yy - (f - 36)) / 40 - (p.xx - 60) * .0016, lo=1, hi=4, cuts=[.2, .46, .7])
@@ -343,6 +345,11 @@ def _(p):
         p.flat(p.ell(cx, cy, 2.2), 'iron', 4); p.flat(p.ell(cx + .6, cy + .6, 1.1), 'iron', 1); e = p.grow(W) & ~W; p.flat(e & p.on, 'iron', 0)
     p.flat(p.line((91, f - 8), (94, f - 6), (93, f - 3)), 'ink', 1); p.clear((p.yy > f + 1)); h = p.ell(99, f + .5, 14, 3.2) & (p.yy > f - 2); p.flat(h & (p.yy < f + 1), 'soil', 1); [p.ball(p.ell(x, f - 1, r_, r_ * .8) & (p.yy < f + 1), 'soil', x - 1, f - 3, r_ + 1, r_ + 1, lo=2, hi=5) for x, r_ in ((112, 4), (118, 2.6), (84, 2.6))]
     p.shadow(60, f + 1, 52, 3.2)
+@part('wb_landship', 54, 0, 34, 20, 8, .1)
+def _(p, k):                                                           # her flag, the way the sail is blown
+    ph = k / 8 * 2 * math.pi; m = p.none()
+    for i in range(20): b = 5 + min(1., i / 6) * 1.7 * math.sin(i * .44 - ph) - i * .05; h = 7.6 - i * .2; m |= p.rect(59 + i, int(b), 60 + i, int(b + h)) & ~((p.xx > 74) & (np.abs(p.yy - b - h / 2) < (i - 14) * .42))
+    p.lay(m, 'cloth_red', .5 + .42 * np.cos((p.xx - 59) * .44 - ph), lo=1, hi=3, clean=0)
 
 
 # ------------------------------------------------------------------ the chalk horse
@@ -436,12 +443,21 @@ def mound(p, cx, f, rx, ry, seed=1):
 def _(p): f = p.h - 4; mound(p, 20, f, 17, 17); door(p, 12, f, 'cloth_green', 6, 8); win(p, 24, f - 8, 3, 3); pot(p, 27, f - 13); p.tuft(6, f, n=3, h=5); p.tuft(33, f, n=3, h=5); p.shadow(20, f + 1, 17, 2)
 
 
+def gopher(p, y=0, shut=False):
+    """Somebody in a top hat, as far out of the hole as y says (0: all the way)."""
+    f = p.h - 4 + y; b = p.rrect(13, f - 23, 22, f - 10, 4); p.lay(b, 'fur_fox', p.ballf(15, f - 20, 7, 11), lo=2, hi=4); p.flat(p.ell(17.5, f - 13, 2.6, 2.6), 'fur_cream', 3); [p.px(x, f - 19, 'fur_fox' if shut else 'ink', 1 if shut else 0) for x in (15, 19)]; p.flat(p.rect(16, f - 18, 19, f - 16), 'fur_cream', 3); p.px(17, f - 18, 'ink', 1); p.flat(p.rect(17, f - 16, 18, f - 14), 'cloth_white', 4); p.px(13, f - 22, 'fur_fox', 2); p.px(21, f - 22, 'fur_fox', 2)
+    p.flat(p.rrect(14, f - 28, 21, f - 23, 1), 'cloth_black', 2); p.flat(p.rect(12, f - 23, 23, f - 22), 'cloth_black', 3); p.flat(p.rect(14, f - 24, 21, f - 23), 'cloth_red', 2)
+
+
 @pad('wb_burrow_b', 34, 36, foot=[1, 1])
 def _(p):
-    """Somebody has come up to see who is stamping about."""
-    f = p.h - 4; mound(p, 17, f, 15, 13, 3); p.flat(p.ell(17, f - 11, 6.4, 2.4), 'soil', 0)
-    b = p.rrect(13, f - 23, 22, f - 10, 4); p.lay(b, 'fur_fox', p.ballf(15, f - 20, 7, 11), lo=2, hi=4); p.flat(p.ell(17.5, f - 13, 2.6, 2.6), 'fur_cream', 3); p.px(15, f - 19, 'ink', 0); p.px(19, f - 19, 'ink', 0); p.flat(p.rect(16, f - 18, 19, f - 16), 'fur_cream', 3); p.px(17, f - 18, 'ink', 1); p.flat(p.rect(17, f - 16, 18, f - 14), 'cloth_white', 4); p.px(13, f - 22, 'fur_fox', 2); p.px(21, f - 22, 'fur_fox', 2)
-    p.flat(p.ell(17.5, f - 11, 6, 2) & (p.yy > f - 11), 'soil', 3); p.flat(p.rrect(14, f - 28, 21, f - 23, 1), 'cloth_black', 2); p.flat(p.rect(12, f - 23, 23, f - 22), 'cloth_black', 3); p.flat(p.rect(14, f - 24, 21, f - 23), 'cloth_red', 2); p.tuft(5, f, n=3, h=5); p.shadow(17, f + 1, 15, 2)
+    """A hole in the top of a mound. Somebody keeps coming up to see who is stamping about."""
+    f = p.h - 4; mound(p, 17, f, 15, 13, 3); p.flat(p.ell(17, f - 11, 6.4, 2.4), 'soil', 0); p.flat(p.ell(17.5, f - 11, 6, 2) & (p.yy > f - 11), 'soil', 3); p.tuft(5, f, n=3, h=5); p.shadow(17, f + 1, 15, 2)
+@part('wb_burrow_b', 0, 0, 34, 25, 6, [[0, 2.8], [1, .13], [0, 1.7], [2, .08], [3, .08], [4, .9], [5, 2.6], [4, 1.3], [3, .1], [2, .08]])
+def _(p, k):
+    f = p.h - 4
+    if k < 5: gopher(p, (0, 0, 6, 11, 16)[k], k == 1)
+    p.clear((p.yy > f - 11) | ((p.yy > f - 12) & ~p.ell(17.5, f - 11, 6, 2)))
 
 
 @pad('wb_burrow_field', 48, 30, foot=[2, 1])
@@ -453,7 +469,21 @@ def _(p):
 
 
 # ------------------------------------------------------------------ the weather committee
-def topper(kind):
+def turned(p, c, k):
+    """A flat thing on a post at the column c, turned about it: k is how wide it looks, from 1 to -1 (looking the other way). It darkens as it comes round edge on."""
+    q = Pad(p.w, p.h)
+    for x in range(p.w):
+        u = int(math.floor((x + .5 - c) / k + c))
+        if 0 <= u < p.w: q.r[:, x], q.s[:, x], q.a[:, x] = p.r[:, u], p.s[:, u], p.a[:, u]
+    if abs(k) < .5: q.step(q.on, -1)
+    return q
+
+
+TURNS = (1., .74, .32, -.32, -.74, -1.)                              # the pictures of one that turns; and three ways to go about it
+def restless(a, b, r=0): w = [[0, a], [1, .08], [2, .07], [3, .07], [4, .09], [5, .3], [4, .12], [5, b], [4, .09], [3, .07], [2, .07], [1, .08], [0, .24], [1, .12]]; return [[5 - k if r else k, s] for k, s in w]
+
+
+def topper(kind, k=1.):
     """What turns at the top of a weathervane, 34 x 24, its pivot at (17, 20), looking right."""
     p = Pad(34, 24)
     if kind == 'cock':
@@ -468,35 +498,42 @@ def topper(kind):
         b = p.blob([(4, 14), (10, 8), (18, 8), (25, 6), (30, 8), (27, 12), (20, 14), (10, 16)], 2); p.lay(b, 'brass', p.ballf(12, 6, 18, 11), lo=1, hi=4); p.flat(p.line((24, 6), (17, 1)) | p.line((25, 6), (20, 1)), 'brass', 4); p.px(27, 8, 'ink', 0); p.flat(p.line((7, 15), (1, 18)) | p.line((9, 15), (4, 19)), 'brass', 2); p.flat(p.line((22, 13), (29, 16)) | p.line((20, 13), (27, 18)), 'brass', 3)
     elif kind == 'moon':
         b = p.ell(17, 10, 9) & ~p.ell(21, 9, 7.4); p.lay(b, 'silver', p.ballf(12, 5, 11, 11), lo=1, hi=4); p.flat(p.poly([(25, 5), (26, 8), (29, 8), (27, 10), (28, 13), (25, 11), (22, 13), (23, 10), (21, 8), (24, 8)]), 'gold', 4)
-    p.flat(p.rect(16, 17, 18, 24), 'iron', 3); p.ink(); return p
+    p = turned(p, 17, k) if k != 1 else p; p.flat(p.rect(16, 17, 18, 24), 'iron', 3); p.ink(); return p
 
 
-def vane(name, kind, h, flip=False, lean=0):
+def vane(name, kind, h, when):
     @pad(name, 38, h, foot=[1, 1])
     def _(p):
-        f = p.h - 4; c = 19; p.stick(topper(kind), c - 17, 0, flip); p.flat(p.rect(c - 1, 22, c + 1, f - 3), 'iron', 3); p.flat(p.rect(c, 22, c + 1, f - 3), 'iron', 2); p.flat(p.rect(c - 7, 29, c + 7, 30), 'iron', 3)
+        f = p.h - 4; c = 19; p.flat(p.rect(c - 1, 18, c + 1, f - 3), 'iron', 3); p.flat(p.rect(c, 22, c + 1, f - 3), 'iron', 2); p.flat(p.rect(c - 7, 29, c + 7, 30), 'iron', 3)
         for x in (c - 8, c + 7): p.flat(p.ell(x, 29.5, 1.6), 'iron', 4)
         p.ball(p.ell(c, 25, 2.2), 'gold', c - 1, 24, 3, 3, lo=2); [p.ball(p.ell(c + x, f - y, r_, r_ * .8) & (p.yy < f + 1), 'stone', c + x - 1, f - y - 2, r_ + 1, r_ + 1, lo=1, hi=4) for x, y, r_ in ((-4, 1, 3.6), (4, 1, 3.4), (0, 3, 3.6))]; p.shadow(c, f + 1, 9, 2)
-vane('wb_vane_fish', 'fish', 58); vane('wb_vane_pig', 'pig', 50, True); vane('wb_vane_hare', 'hare', 54); vane('wb_vane_moon', 'moon', 62, True)
+    @part(name, 0, 0, 38, 25, 6, when, line=False)
+    def _(p, k): p.stick(topper(kind, TURNS[k]), 2, 0)
+vane('wb_vane_fish', 'fish', 58, restless(3.4, 2.2)); vane('wb_vane_hare', 'hare', 54, restless(1.7, 1.2)); vane('wb_vane_moon', 'moon', 62, restless(5.2, 3.1, 1))
+vane('wb_vane_pig', 'pig', 50, [[5, 6.2], [4, .14], [5, .5], [4, .14]])         # the pig says north
+
+
+def cock():
+    """The chairman himself, 52 x 36, his post at the column 25: twice as grand as the others."""
+    P2 = Pad(52, 36); s = 1.5
+    e = P2.blob([(x * s, y * s) for x, y in ((6, 12), (12, 13), (18, 11), (23, 5), (27, 6), (26, 12), (22, 18), (14, 19), (9, 16))], 2); P2.lay(e, 'copper', P2.ballf(20, 11, 24, 17), lo=1, hi=4)
+    for k, (mx, my, ex, ey) in enumerate(((13, 6, 19, 1), (8, 8, 11, 1), (4, 12, 4, 3), (3, 17, 0, 9), (4, 21, 0, 17))): t_ = P2.stroke([(15 - (k > 3), 18 + k), (mx, my), (ex, ey)], 1.9, .9); P2.seam(t_, 'copper', 0); P2.lay(t_, 'copper', P2.tubef(t_, 2.4), lo=1, hi=4)
+    P2.flat(P2.poly([(33, 8), (34, 2), (37, 5), (39, 1), (41, 4), (43, 3), (42, 9)]), 'cloth_red', 2); P2.flat(P2.poly([(34, 6), (35, 3), (37, 6)]), 'cloth_red', 3); P2.flat(P2.poly([(41, 10), (47, 13), (41, 14)]), 'gold', 3); P2.flat(P2.rect(37, 10, 39, 12), 'ink', 0); P2.px(37, 10, 'foam', 2); P2.flat(P2.poly([(38, 15), (41, 15), (40, 20)]), 'cloth_red', 2)
+    P2.flat(P2.poly([(17, 20), (30, 19), (24, 26), (15, 25)]), 'copper', 2); [P2.flat(P2.line((17 + k * 3, 21), (15 + k * 3, 25)), 'copper', 1) for k in range(4)]; P2.flat(P2.poly([(17, 19), (30, 18), (30, 20), (17, 21)]), 'copper', 4); return P2
 
 
 @pad('wb_vane_cock', 64, 100, foot=[1, 1])
 def _(p):
     """The chairman: a copper cock on a tall post, the four winds on arms below him, a cairn to hold him up."""
     f = p.h - 4; c = 32
-    q = topper('cock'); b = Pad(68, 48);
     p.flat(p.rect(c - 1, 26, c + 2, f - 10), 'iron', 3); p.flat(p.rect(c + 1, 26, c + 2, f - 10), 'iron', 1); p.flat(p.rect(c - 1, 26, c, f - 10), 'iron', 4)
     p.flat(p.rect(c - 18, 44, c + 19, 46), 'iron', 3); p.flat(p.rect(c - 18, 45, c + 19, 46), 'iron', 1); p.flat(p.line((c, 45), (c - 9, 52)) | p.line((c, 45), (c + 9, 38)), 'iron', 2)
     for x, y, ch in ((c - 23, 42, 'W'), (c + 20, 42, 'E'), (c - 13, 52, 'S'), (c + 9, 33, 'N')): p.write(x, y, ch, 'gold', 4)
     for y in (31, 50): p.ball(p.ell(c + .5, y, 3), 'gold', c - 1, y - 2, 4, 4, lo=2)
-    big = q                                                           # the cock himself, twice as grand: drawn again at his full size
-    P2 = Pad(52, 36); s = 1.5
-    e = P2.blob([(x * s, y * s) for x, y in ((6, 12), (12, 13), (18, 11), (23, 5), (27, 6), (26, 12), (22, 18), (14, 19), (9, 16))], 2); P2.lay(e, 'copper', P2.ballf(20, 11, 24, 17), lo=1, hi=4)
-    for k, (mx, my, ex, ey) in enumerate(((13, 6, 19, 1), (8, 8, 11, 1), (4, 12, 4, 3), (3, 17, 0, 9), (4, 21, 0, 17))): t_ = P2.stroke([(15 - (k > 3), 18 + k), (mx, my), (ex, ey)], 1.9, .9); P2.seam(t_, 'copper', 0); P2.lay(t_, 'copper', P2.tubef(t_, 2.4), lo=1, hi=4)
-    P2.flat(P2.poly([(33, 8), (34, 2), (37, 5), (39, 1), (41, 4), (43, 3), (42, 9)]), 'cloth_red', 2); P2.flat(P2.poly([(34, 6), (35, 3), (37, 6)]), 'cloth_red', 3); P2.flat(P2.poly([(41, 10), (47, 13), (41, 14)]), 'gold', 3); P2.flat(P2.rect(37, 10, 39, 12), 'ink', 0); P2.px(37, 10, 'foam', 2); P2.flat(P2.poly([(38, 15), (41, 15), (40, 20)]), 'cloth_red', 2)
-    P2.flat(P2.poly([(17, 20), (30, 19), (24, 26), (15, 25)]), 'copper', 2); [P2.flat(P2.line((17 + k * 3, 21), (15 + k * 3, 25)), 'copper', 1) for k in range(4)]; P2.flat(P2.poly([(17, 19), (30, 18), (30, 20), (17, 21)]), 'copper', 4); P2.flat(P2.rect(24, 27, 26, 36), 'iron', 3); P2.ink(); p.stick(P2, c - 25, 0)
     for x, y, a, b_ in ((-11, 2, 6.6, 5), (10, 2, 7, 5), (0, 3, 6, 5.4), (-5, 9, 5.6, 4.6), (6, 9, 5.4, 4.4), (0, 14, 4.8, 4)): g = p.ell(c + x, f - y, a, b_) & (p.yy < f + 1); p.ball(g, 'stone', c + x - 2, f - y - 3, a * 1.3, b_ * 1.3, lo=1, hi=5); p.flat((p.grow(g) & ~g) & p.on & (p.yy > f - y - 1), 'stone', 0)
     p.shadow(c, f + 1, 18, 3)
+@part('wb_vane_cock', 2, 0, 60, 37, 6, restless(4.6, 3.6), line=False)
+def _(p, k): q = turned(cock(), 25, TURNS[k]); q.flat(q.rect(24, 27, 26, 36), 'iron', 3); q.ink(); p.stick(q, 7, 0)
 
 
 @vox('wb_minutes', 1, 1, 18)

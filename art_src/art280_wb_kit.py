@@ -51,7 +51,15 @@ def pad(name, w, h, foot=None, solid=True, light=None, lights=None, lies=False, 
     def deco(fn):
         def draw():
             p = Pad(w, h, seed); r = fn(p); return r if isinstance(r, Image.Image) else p.image()
-        PIECES[name] = {'draw': draw, 'meta': _meta(foot, solid and not lies, light, lights, lies, bob, legs, sway, still, sunk)}; return fn
+        PIECES[name] = {'draw': draw, 'size': (w, h), 'meta': _meta(foot, solid and not lies, light, lights, lies, bob, legs, sway, still, sunk)}; return fn
+    return deco
+
+
+def part(name, x, y, w, h, n, t, line=True):
+    """A part of a piece that moves by itself (Scenes.fit plays it): n pictures of it, painted by fn(p, k) on a Pad as large as the piece's own, of which the box x, y, w, h
+    is kept. t: seconds each, or [[which, seconds], ...]. What moves is left out of the piece itself; its shadow is thrown by what stays."""
+    def deco(fn):
+        PIECES[name].setdefault('parts', []).append({'box': (x, y, w, h), 'n': n, 't': t, 'line': line, 'fn': fn}); return fn
     return deco
 
 
@@ -258,6 +266,9 @@ FONT = {'A': ('.#.', '#.#', '###', '#.#', '#.#'), 'B': ('##.', '#.#', '##.', '#.
 
 
 # ==================================================================== for models
+def seated(who):
+    """Somebody of assets/actors sitting down, facing us, made from their standing picture as the game does it (TownLife.bench_tex)."""
+    fr = Image.open(P('assets/actors/%s.png' % who)).convert('RGBA').crop((0, 40, 32, 80)); bot = fr.getbbox()[3]; o = Image.new('RGBA', (32, 40)); o.paste(fr.crop((0, 0, 32, bot - 7)), (0, 4)); o.paste(fr.crop((0, bot - 3, 32, bot)), (0, bot - 3)); return o
 def snowcap(v, seed=1, thick=1, share=.86, ramp=('snow', 6), skip=(), zmin=0):
     """Snow on every top that is open to the sky: a layer that stops short of some edges, thicker toward the middle of a wide top."""
     on = v.m >= 0; H = v.H; f = np.random.RandomState(seed).rand(v.W // 3 + 2, v.D // 3 + 2); skip = [mid(q) for q in skip]; top = np.full((v.W, v.D), -1)
@@ -298,4 +309,12 @@ def drawn(name):
     """(picture, meta) of a piece, cut to size, its lights moved with it."""
     d = PIECES[name]; im = d['draw'](); im, dx, dy = trimmed(im); m = dict(d['meta']); w = dict(m['wild'])
     if 'lights' in w: w['lights'] = [[k[0], int(k[1] - dx), int(k[2] - dy)] + list(k[3:]) for k in w['lights']]
-    m['wild'] = w; return im, m
+    m['wild'] = w; m['parts'] = []; W, H = d.get('size', (0, 0))
+    for q in d.get('parts', []):
+        x, y, a, b = q['box']; pics = []
+        for k in range(q['n']):
+            p = Pad(W, H, 1); over = q['fn'](p, k); im_ = p.image(q['line'])
+            if isinstance(over, tuple): im_.alpha_composite(over[0], over[1:])                      # (a picture to lay on top, and where)
+            pics.append(im_.crop((x, y, x + a, y + b)))
+        m['parts'].append({'at': (int(x - dx), int(y - dy)), 'pics': pics, 't': q['t']})
+    return im, m

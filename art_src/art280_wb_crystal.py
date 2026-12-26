@@ -57,7 +57,10 @@ def _(p):
     """What he is looking at: a beetle, rolling a ball of light, with flags put out so nobody steps on her."""
     f = p.h - 4
     for x, y, c in ((5, f - 3, 'cloth_red'), (39, f - 4, 'cloth_yellow'), (10, 7, 'cloth_blue'), (33, 6, 'cloth_red')): p.flat(p.rect(x, y - 5, x + 1, y + 4), 'wood_light', 2); p.flat(p.poly([(x + 1, y - 5), (x + 6, y - 3), (x + 1, y - 1)]), c, 3)
-    m = p.ell(26, f - 5, 6, 5.6); p.flat(m, 'magic_teal', 2); p.flat(p.ell(25, f - 6, 4, 3.8), 'magic_teal', 3); p.flat(p.ell(24, f - 7, 1.8, 1.6), 'foam', 2); b = p.ell(17, f - 3, 4.4, 3.2); p.seam(b, 'cloth_green', 0); p.lay(b, 'cloth_green', p.ballf(15, f - 5, 6, 5), lo=1, hi=4); p.flat(p.line((13, f - 3), (20, f - 5)) & b, 'cloth_green', 0); p.flat(p.ell(20.5, f - 3, 1.8, 1.8), 'ink', 2); [p.flat(p.line((x, f - 1), (x - 1, f + 1)), 'ink', 1) for x in (15, 18, 20)]; p.px(22, f - 6, 'ink', 1); p.shadow(21, f + 1, 11, 1.8)
+@part('wb_beetle', 8, 8, 30, 20, 7, [[0, 1.6], [1, .28], [2, .28], [3, .28], [4, .34], [5, .4], [6, 1.1], [5, .07], [4, .07], [3, .07], [2, .07], [1, .07]])
+def _(p, k):                                                           # she pushes it along; near the end it gets away from her and rolls back
+    f = p.h - 4; d = k - 3; x = 26 + d; m = p.ell(x, f - 5, 6, 5.6); p.flat(m, 'magic_teal', 2); p.flat(p.ell(x - 1, f - 6, 4, 3.8), 'magic_teal', 3); an = -2.3 + k * .5; p.flat(p.ell(x + 2.9 * math.cos(an), f - 5 + 2.8 * math.sin(an), 1.8, 1.6), 'foam', 2)
+    b = p.ell(17 + d, f - 3, 4.4, 3.2); p.seam(b, 'cloth_green', 0); p.lay(b, 'cloth_green', p.ballf(15 + d, f - 5, 6, 5), lo=1, hi=4); p.flat(p.line((13 + d, f - 3), (20 + d, f - 5)) & b, 'cloth_green', 0); p.flat(p.ell(20.5 + d, f - 3, 1.8, 1.8), 'ink', 2); [p.flat(p.line((q + d, f - 1), (q + d - (1 if (k + i) % 2 else 0), f + 1)), 'ink', 1) for i, q in enumerate((15, 18, 20))]; p.px(22 + d, f - 6 + k % 2, 'ink', 1); p.shadow(21 + d, f + 1, 11, 1.8)
 
 
 # ------------------------------------------------------------------ the spilled rainbow
@@ -135,12 +138,18 @@ def _(p):
     for q in (((14, 60), (18, 74), (15, 90)), ((74, 40), (70, 52), (75, 66)), ((28, 98), (34, 106)), ((60, 98), (66, 104))): p.flat(p.line(*q) & m, R_, 0)
     w = p.blob([(22, 86), (20, 44), (27, 22), (40, 13), (56, 15), (67, 30), (69, 58), (66, 88), (44, 92)], 2); p.flat(p.grow(w, 2) & ~w, R_, 0); p.flat((p.grow(w, 3) & ~p.grow(w, 2)) & (p.xx + p.yy < 100), R_, 5)
     p.lay(w, CB, .9 - (p.yy - 14) / 60, lo=2, hi=4, cuts=[.44, .72]); [p.flat(p.ell(x, y, a, b) & w, 'foam', 2) for x, y, a, b in ((36, 30, 7, 2.6), (41, 27, 5, 3), (59, 38, 6, 2), (56, 36, 3.4, 2.2))]; s = p.ell(55, 24, 4.4); p.flat(s, 'light_warm', 2); p.flat(p.ell(55, 24, 3), 'petal_yellow', 4)
-    sea = w & (p.yy > 52) & (p.yy < 70); p.lay(sea, 'water_teal', .9 - (p.yy - 52) / 26, lo=3, hi=6); [p.flat(p.rect(x, y, x + l, y + 1) & w, 'foam', 1) for x, y, l in ((26, 56, 8), (46, 58, 11), (32, 62, 7), (56, 64, 9))]; sd = w & (p.yy > 68 + 1.6 * np.sin(p.xx * .22)); p.lay(sd, 'sand', .9 - (p.yy - 68) / 50, lo=4, hi=7); e = sd & ~p.move(sd, 0, 1); p.flat(e, 'foam', 2)
+    sea = w & (p.yy > 52) & (p.yy < 70); p.lay(sea, 'water_teal', .9 - (p.yy - 52) / 26, lo=3, hi=6); sd = w & (p.yy > 68); p.lay(sd, 'sand', .9 - (p.yy - 68) / 50, lo=4, hi=7)
     for k, (x, y) in enumerate(curve_pts([(32, 78), (34, 62), (39, 46)])): p.flat(p.rect(x - 1, y, x + 2, y + 1) & w, 'bark_pale', 3 if k % 4 else 1)
     for ex, ey, s_ in ((26, 48, 3), (30, 40, 4), (40, 37, 4), (50, 41, 3), (52, 50, 2), (28, 56, 2)): p.flat(p.stroke([(39, 46), ((39 + ex) // 2, ey - 1), (ex, ey + 4)], 1.5, .7) & w, 'leaf', s_)
     b = p.poly([(50, 77), (62, 77), (60, 81), (52, 81)]) & w; p.flat(b, 'cloth_red', 3); p.flat(p.rect(56, 68, 57, 77), 'wood', 2); p.flat(p.poly([(57, 68), (63, 76), (57, 76)]) & w, 'cloth_white', 4); [p.px(x, y, 'cloth_pink', 3) for x, y in ((40, 84), (30, 86), (46, 80))]
     p.flat(p.line((27, 30), (23, 48)) | p.line((29, 28), (25, 46)), 'foam', 2); p.flat(p.line((64, 66), (62, 82)), 'foam', 1)
     p.gem((14, f), (4, f - 28), 5, CV); p.gem((22, f), (18, f - 16), 3.6, CB); p.gem((72, f), (86, f - 34), 5.4, CB); p.gem((66, f), (72, f - 18), 3.8, CP); p.gem((60, 8), (68, 0), 2.6, CV); rock(p, [(14, f, 9, 4), (32, f + 1, 9, 4), (54, f + 1, 9, 4), (74, f, 9, 4)]); p.shadow(45, f + 1, 38, 3)
+@part('wb_windowstone', 20, 53, 50, 20, 6, [[0, .5], [1, .34], [2, .34], [3, .6], [4, .34], [5, .34]], line=False)
+def _(p, k):                                                           # the sea in it comes in and goes out, and the light runs along the waves
+    w = p.blob([(22, 86), (20, 44), (27, 22), (40, 13), (56, 15), (67, 30), (69, 58), (66, 88), (44, 92)], 2) & (p.yy < 73) & (p.yy > 53); tide = (0, .7, 1.6, 2.2, 1.4, .5)[k]; palm = p.none()
+    for x, y in curve_pts([(32, 78), (34, 62), (39, 46)]): palm |= p.rect(x - 1, y, x + 2, y + 1)
+    sh = 68 + tide + 1.6 * np.sin(p.xx * .22); s = w & (p.yy < sh); p.lay(s, 'water_teal', .9 - (p.yy - 52) / 26, lo=3, hi=6, clean=0); [p.flat(p.rect(x + (k * m) % 7, y, x + (k * m) % 7 + l, y + 1) & s, 'foam', 1) for x, y, l, m in ((24, 56, 8, 1), (44, 58, 10, 2), (30, 62, 7, 1), (54, 64, 8, 2))]
+    p.flat(s & ~p.move(s, 0, -1) & (p.yy > 60), 'foam', 2); wet = w & ~s & (p.yy < 71.6); p.flat(wet, 'sand', 4); m = palm | p.rect(55, 67, 64, 77); p.clear(m)
 
 
 @pad('wb_suitcases', 32, 34, foot=[1, 1])

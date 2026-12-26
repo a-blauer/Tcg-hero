@@ -228,9 +228,11 @@ def _(p):
     for x in (12, 38, 64, 80): p.cyl(p.rect(x - 2, y - 2, x + 3, f + 1), 'wood_dark', x - 2, x + 3, lo=1, hi=4)
     p.flat(p.line((14, y + 4), (36, f - 2)) | p.line((40, y + 4), (62, f - 2)), 'wood_dark', 1); d = p.poly([(x0 + 4, y - 7), (x1 - 2, y - 7), (x1, y), (x0, y)]); p.lay(d, 'wood', .86 - (p.xx - 40) * .002, lo=3, hi=5, cuts=[.5, .8]); [p.flat(p.line((x, y - 7), (x - 1, y)) & d, 'wood', 1) for x in range(x0 + 9, x1, 7)]; e = p.rect(x0, y, x1, y + 4); p.flat(e, 'wood', 2); p.flat(p.rect(x0, y, x1, y + 1), 'wood', 4); p.flat(p.rect(x0, y + 3, x1, y + 4), 'wood', 0); p.clear(p.rect(28, y - 7, 33, y + 4)); p.flat(p.rect(28, y - 6, 33, y + 3), 'ink', 1)      # one plank gone
     q = Pad(58, 62); q.stick(skeleton('cloth_teal', None, 'rod'), 4, 8); q.stick(hat('straw'), 9, 0); p.stick(q, 49, y - 55)
-    rod = p.curve((78, y - 23), (96, y - 38), (112, y - 45), (122, y - 43)); p.seam(rod, 'bark', 0); p.flat(rod, 'wood_light', 3); p.flat(p.rect(122, y - 43, 123, f - 5), 'cloth_white', 2, line=False); fl = p.ell(122.5, f - 3, 2.6, 3); p.flat(fl, 'cloth_white', 4); p.flat(fl & (p.yy < f - 3), 'cloth_red', 2)
+    rod = p.curve((78, y - 23), (96, y - 38), (112, y - 45), (122, y - 43)); p.seam(rod, 'bark', 0); p.flat(rod, 'wood_light', 3); p.flat(p.rect(122, y - 43, 123, f - 5), 'cloth_white', 2, line=False)
     b = p.poly([(30, y - 14), (42, y - 14), (40, y - 4), (32, y - 4)]); p.seam(b, 'iron', 0); p.cyl(b, 'iron', 30, 42, lo=1, hi=5); p.flat(p.ell(36, y - 14, 6, 1.8), 'iron', 1); [p.flat(m, BO, 3) for m in (p.line((33, y - 14), (31, y - 20)), p.line((38, y - 14), (41, y - 21)))]; p.flat(p.poly([(29, y - 23), (33, y - 23), (31, y - 19)]) | p.poly([(39, y - 24), (44, y - 23), (41, y - 20)]), BO, 4); p.flat(p.curve((30, y - 15), (36, y - 22), (42, y - 15)) & ~p.on, 'iron', 2)      # today's catch, long since only bones
     rubble(p, (4, 26, 52, 90), f, r0=2.4); p.shadow(46, f + 1, 40, 2.6); p.shadow(122, f + 1, 4, 1.4)
+@part('wb_angler', 116, 60, 14, 14, 3, [[0, 6.4], [1, .1], [0, .16], [2, .1], [1, .12], [0, 9.2], [1, .12]])
+def _(p, k): f = p.h - 4; y = f - 3 + (0, 1, 2)[k]; fl = p.ell(122.5, y, 2.6, 3) & (p.yy < f + 1); p.flat(fl, 'cloth_white', 4); p.flat(fl & (p.yy < y), 'cloth_red', 2)      # it moves, sometimes. There has been no water for two hundred years
 
 
 @pad('wb_fishbones', 30, 16, solid=False)
@@ -249,13 +251,17 @@ def _(p):
     beam((30, 64), (30, 76), 1.4, .1, 'iron'); q = p.poly([(12, 74), (48, 74), (45, 100), (15, 100)]); p.seam(q, W_, 0); p.lay(q, 'wood_light', .85 - (p.xx - 12) * .012, lo=1, hi=3); [p.flat(p.rect(x, 74, x + 1, 100) & q, 'wood_light', 0) for x in (20, 29, 38)]; p.flat(p.rect(11, 73, 49, 77), 'iron', 3); p.flat(p.rect(11, 76, 49, 77), 'iron', 1)
     e = p.ell(24, 89, 7.4, 7.2); p.flat(e, 'petal_yellow', 2); p.flat(e & ~p.thin(e), 'petal_yellow', 0); p.flat(p.rect(21, 86, 23, 89) | p.rect(26, 86, 28, 89), 'ink', 1); p.flat(p.curve((20, 91), (24, 94), (29, 91)), 'ink', 1); [p.px(x, y, c, 3) for x, y, c in ((17, 81, 'petal_red'), (18, 82, 'petal_red'), (17, 83, 'petal_red'), (16, 82, 'petal_red'), (42, 95, 'petal_blue'), (43, 96, 'petal_blue'), (41, 96, 'petal_blue'), (42, 97, 'petal_blue'))]
     p.cast(arm, 1, 3); p.seam(arm, W_, 0); p.lay(arm, W_, p.tubef(arm, 2.6), lo=1, hi=4); [p.flat(p.ell(x, y, 4.6, 4.2, -.5) & p.grow(arm), 'straw', 2) for x, y in ((44, 54), (88, 27), (110, 16))]
-    for x in (108, 126): p.flat(p.rect(x, 12 if x > 120 else 20, x + 1, f - 20), 'straw', 3); p.flat(p.rect(x + 1, 22, x + 2, f - 20), 'straw', 1)
-    st = p.rrect(103, f - 21, 132, f - 16, 1); p.seam(st, 'cloth_red', 0); p.lay(st, 'cloth_red', .9 - (p.yy - f + 21) / 6, lo=1, hi=3)
     for a, b in (((22, f - 6), (60, 38)), ((104, f - 6), (66, 38))): beam(a, b, 3.)
     beam((36, f - 32), (92, f - 32), 2.2); p.ball(p.ell(63, 39, 6, 5.6), 'iron', 61, 37, 7, 7, lo=1, hi=5); p.flat(p.ell(63, 39, 2), 'iron', 0); b = p.rect(12, f - 9, 114, f - 2); p.cast(b, 0, 2); p.seam(b, W_, 0); p.lay(b, W_, .92 - (p.yy - f + 9) / 9 - (p.xx - 12) * .001, lo=1, hi=5); [p.flat(p.rect(x, f - 9, x + 2, f - 2), 'iron', 3) for x in (28, 62, 98)]
     for x in (22, 104): W = p.ell(x, f - 6, 7) & (p.yy < f + 1); p.seam(W, 'iron', 0); p.flat(W, 'iron', 3); p.flat(p.ell(x, f - 6, 5.2) & (p.yy < f + 1), W_, 3); p.flat(p.ell(x, f - 6, 2), 'iron', 4)
     for k, x in enumerate(range(66, 124, 9)): y = 38 - (x - 64) * .47 + 3; p.flat(p.poly([(x, y), (x + 6, y - 2.6), (x + 4, y + 6)]), ('cloth_blue', 'cloth_yellow', 'cloth_red', 'cloth_green')[k % 4], 3)                             # bunting along the arm
     rubble(p, (12, 46, 84, 116), f, r0=2.6); p.shadow(64, f + 1, 54, 3); p.shadow(117, f + 2, 13, 1.8)
+@part('wb_trebuchet', 99, 10, 38, 114, 6, [[0, .34], [1, .16], [2, .13], [3, .13], [4, .16], [5, .36], [4, .16], [3, .13], [2, .13], [1, .16]])
+def _(p, k):                                                           # Mila on it, toward us and away again: lower as she comes, higher as she goes
+    f = p.h - 4; d = (4, 3, 0, -3, -6, -8)[k]; kid = Image.new('RGBA', (32, 44)); kid.paste(seated('child_b'), (0, 0)); kick = (2, 1, 0, 0, -1, -2)[k]
+    if kick: a = np.array(kid); bot = kid.getbbox()[3]; feet = a[bot - 5:bot].copy(); a[bot - 5:] = 0; a[bot - 5 + kick:bot + kick] = feet; kid = Image.fromarray(a, 'RGBA')
+    for x, y in ((108, 20), (126, 12)): p.flat(p.rect(x, y, x + 1, f - 20 + d), 'straw', 3); p.flat(p.rect(x + 1, y + 3, x + 2, f - 20 + d), 'straw', 1)
+    s = p.rrect(103, f - 21 + d, 132, f - 16 + d, 1); p.seam(s, 'cloth_red', 0); p.lay(s, 'cloth_red', .9 - (p.yy - d - f + 21) / 6, lo=1, hi=3); return kid, 102, 75 + d
 
 
 @pad('wb_shieldslide', 74, 56, foot=[4, 1])

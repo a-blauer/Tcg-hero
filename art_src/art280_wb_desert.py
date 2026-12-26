@@ -262,12 +262,15 @@ def _(p):
     def disc(y, r, b=6): m = p.ell(c, y, r, r * .27) | p.rect(c - r, y, c + r, y + b) | (p.ell(c, y + b, r, r * .27) & (p.yy > y)); p.seam(m, 'wood_dark', 0); p.cyl(m, 'wood', c - r, c + r, lo=1, hi=4); q = p.rect(0, y + b * .45, p.w, y + b * .45 + 9) & m & ~p.ell(c, y, r, r * .27); p.lay(p.ell(c, y, r, r * .27), 'wood', .9 - (p.xx - c) * .006, lo=3, hi=5); e = m & ~p.ell(c, y, r, r * .27) & (np.abs(p.yy - (y + b * .5 + r * .27 * np.sqrt(np.clip(1 - ((p.xx - c) / r) ** 2, 0, 1)))) < 1.2); p.cyl(e, 'brass', c - r, c + r, lo=2, hi=5)
     disc(f - 14, 34, 7); p.cyl(p.rect(c - 2, 22, c + 2, f - 14), 'wood_dark', c - 2, c + 2, lo=1, hi=3)
     B = p.ell(c, 78, 23, 22) & (p.yy > 58); A = p.ell(c, 38, 23, 22) & (p.yy < 58); N = p.poly([(c - 8, 54), (c + 8, 54), (c + 3, 58), (c + 8, 62), (c - 8, 62), (c - 3, 58)]); G = (A | B | N) & (p.yy < f - 12) & (p.yy > 20); p.lay(G, 'ice', np.where(p.yy < 58, p.ballf(34, 28, 32, 32, .2), p.ballf(34, 68, 32, 32, .2)), lo=1, hi=3, cuts=[.36, .74])
-    s1 = (p.ell(c, 38, 20.6, 20) | p.poly([(c - 6, 54), (c + 6, 54), (c + 2, 59), (c - 2, 59)])) & (p.yy > 47 + 2.2 * np.abs(p.xx - c) / 12) & (p.yy < 60); p.lay(s1, 'sand', .85 - (p.xx - c) * .018, lo=2, hi=6); p.flat(p.rect(c - 1, 58, c + 1, 72), 'sand', 6); p.flat(p.rect(c, 58, c + 1, 72), 'sand', 4)
+    s1 = (p.ell(c, 38, 20.6, 20) | p.poly([(c - 6, 54), (c + 6, 54), (c + 2, 59), (c - 2, 59)])) & (p.yy > 47 + 2.2 * np.abs(p.xx - c) / 12) & (p.yy < 60); p.lay(s1, 'sand', .85 - (p.xx - c) * .018, lo=2, hi=6)
     s2 = p.ell(c, 78, 20.6, 20) & (p.yy > 71 + np.abs(p.xx - c) * .55); p.lay(s2, 'sand', .92 - (p.xx - c + 8) * .017, lo=2, hi=6); 
     for y in (29, 69): p.flat(p.stroke([(c - 16, y + 6), (c - 12, y - 2), (c - 6, y - 6)], 1.3) & G, 'foam', 2); p.flat(p.rect(c - 18, y + 9, c - 16, y + 13) & G, 'foam', 1)
     n = p.rrect(c - 7, 55, c + 7, 61, 1); p.seam(n, 'brass', 0); p.cyl(n, 'brass', c - 7, c + 7, lo=1, hi=5)
     for x in (c - 29, c + 26): m = p.rect(x, 16, x + 5, f - 10); p.seam(m, 'wood_dark', 0); p.cyl(m, 'wood', x, x + 5, lo=1, hi=4); [p.flat(p.rect(x, y, x + 5, y + 2), 'brass', 3) for y in (28, 56, 84)]; [p.flat(p.rect(x, y + 1, x + 5, y + 2), 'brass', 1) for y in (28, 56, 84)]
     disc(12, 34, 6); p.ball(p.ell(c, 7, 5, 4), 'brass', c - 2, 5, 6, 5, lo=1); p.bank('sand', c - 26, f + 1, 15, 8, lo=3, hi=7); p.bank('sand', c + 28, f + 1, 13, 6, lo=3, hi=7); p.shadow(c, f + 1, 40, 3.4)
+@part('wb_hourglass', 38, 60, 12, 14, 4, .09, line=False)
+def _(p, k):                                                           # the sand that falls, and the grains that jump where it lands
+    c = 44; [p.px(c - 1 + (y * 5 + k) % 2, y, 'sand', 6 if (y - k) % 4 < 2 else 4) for y in range(61, 72)]; [p.px(c - 1, y, 'sand', 5) for y in range(61, 72) if (y - k) % 4 != 1]; [p.px(c + x, y, 'sand', 7) for x, y in (((-4, 71), (3, 70)), ((-3, 69), (4, 71)), ((2, 69), (-5, 72)), ((4, 72), (-2, 70)))[k]]
 
 
 # ------------------------------------------------------------------ the nose
@@ -277,10 +280,15 @@ def _(p):
     f = p.h - 4; R_ = 'stone_warm'; m = p.blob([(30, 10), (38, 6), (47, 7), (53, 12), (55, 26), (62, 38), (74, 50), (77, 62), (70, f + 2), (14, f + 2), (6, 62), (9, 50), (22, 38), (29, 24)], 2) & (p.yy < f + 1)
     p.lay(m, R_, p.ballf(34, 38, 44, 40, .26) + .10 * ((p.xx > 34) & (p.xx < 44)), lo=1, hi=5); p.lay(p.poly([(46, 8), (53, 12), (55, 26), (62, 38), (58, 44), (50, 30)]) & m, R_, .3, lo=1, hi=3); br = m & (p.yy < 12 + 2 * np.sin(p.xx * .7)); p.flat(br, R_, 5); p.flat(p.move(br, 0, 1) & m & ~br, R_, 2)      # where it broke off
     for x, sg in ((24, -1), (58, 1)): w = p.stroke([(x - sg * 6, 46), (x + sg * 4, 47), (x + sg * 11, 55), (x + sg * 9, 64)], 1.); p.flat(w & m, R_, 1); q = p.ell(x + sg * 1, 60, 10.4, 7.4) & (p.yy < f + 1); p.flat(q, R_, 0); p.flat(p.ell(x + sg * 1, 61, 9, 6.2) & (p.yy < f + 1), 'ink', 1); p.flat(q & ~p.move(q, 0, 1), R_, 5)
-    [p.px(x, 60, 'gold', 4) for x in (20, 24)]; [p.px(x, 61, 'gold', 3) for x in (20, 24)]; p.flat(p.poly([(17, 58), (18, 55), (20, 57)]) | p.poly([(24, 57), (26, 55), (27, 58)]), 'ink', 3)      # two eyes, two ears
+    p.flat(p.poly([(17, 58), (18, 55), (20, 57)]) | p.poly([(24, 57), (26, 55), (27, 58)]), 'ink', 3)      # two eyes, two ears
     p.flat(p.line((48, 10), (45, 18), (49, 25), (46, 33)) & m, R_, 1); p.flat(p.line((66, 48), (62, 52)) & m, R_, 1); t = p.rect(5, 41, 79, 45) & p.grow(m); p.flat(t, 'cloth_yellow', 3); p.flat(t & (p.yy > 43.9), 'cloth_yellow', 1); [p.flat(p.rect(x, 41, x + 1, 43 + (i % 5 == 0)) & t, 'ink', 1) for i, x in enumerate(range(6, 79, 4))]      # the tape
     for x0, x1 in ((3, 14), (80, 70)): b = p.stroke([(x0, f), (x1, 40)], 1.6); p.seam(b, 'wood', 0); p.lay(b, 'wood', p.tubef(b), lo=1, hi=4)
     p.bank('desert', 12, f + 1, 13, 4, lo=2, hi=6); p.bank('desert', 72, f + 1, 13, 4, lo=2, hi=6); p.shadow(42, f + 1, 38, 3)
+@part('wb_nose', 17, 57, 48, 7, 6, [[0, 2.8], [1, .13], [0, 1.9], [2, 2.6], [3, .14], [2, 1.1], [4, .12], [2, .8], [5, 1.6], [0, .7], [1, .13]], line=False)
+def _(p, k):                                                           # somebody is at home on the left; now and then somebody looks out on the right, too
+    L, R = ((1, 0), (0, 0), (1, 1), (1, 0), (0, 1), (0, 0))[k]
+    for on_, xs in ((L, (20, 24)), (R, (57, 61))):
+        if on_: [(p.px(x, 60, 'gold', 4), p.px(x, 61, 'gold', 3)) for x in xs]
 
 
 # ------------------------------------------------------------------ the cactus wedding
@@ -290,17 +298,20 @@ def cactus(p, x, f, h=26, w=5, arms=True, hue='cloth_teal'):
     p.seam(m, hue, 0); p.lay(m, hue, p.tubef(m, 2.6), lo=1, hi=4); [p.flat(p.rect(x + d, f - h + 3, x + d + 1, f) & m, hue, 1) for d in (-2, 2)]; [p.px(x + d, y, 'cloth_white', 4) for i, y in enumerate(range(int(f - h + 4), int(f - 2), 5)) for d in ((-4, 3) if i % 2 else (0, 4))]; return m
 
 
-@pad('wb_wedding', 96, 88, foot=[5, 1])
+PAPER = ((19, 34, 4), (27, 20, 6), (37, 13, 4), (60, 13, 5), (70, 20, 7), (77, 34, 4))                 # the paper lanterns in the arch: where, and on how long a string
+@pad('wb_wedding', 96, 88, foot=[5, 1], lights=[['candle', 20, 42, .8], ['candle', 32, 24, .9], ['candle', 65, 26, .9], ['candle', 77, 42, .8]])
 def _(p):
     """An arch of palm and paper flowers, and under it two cacti, one in a veil and one in a top hat. Nobody has owned up to it."""
     f = p.h - 4; c = 48
-    for sg in (-1, 1): m = p.stroke([(c + sg * 38, f), (c + sg * 38, 44), (c + sg * 28, 18), (c, 8)], 2.2, 1.8); p.lay(m, 'wood_light', p.tubef(m), lo=1, hi=3)
+    for sg in (-1, 1): m = p.stroke([(c + sg * 38, f), (c + sg * 38, 44), (c + sg * 28, 18), (c, 8)], 2.2, 1.8) & (p.yy < f - 2); p.lay(m, 'wood_light', p.tubef(m), lo=1, hi=3)
     path = curve_pts([(c - 38, f - 8), (c - 38, 44), (c - 28, 18), (c, 8), (c + 28, 18), (c + 38, 44), (c + 38, f - 8)]); r = p.rng
     for i, k in enumerate(range(0, len(path), 4)): x, y = path[k]; a = r.uniform(0, 6.28); [p.flat(p.line((x, y), (int(x + math.cos(t) * r.uniform(4, 7)), int(y + math.sin(t) * r.uniform(3, 6)))), 'leaf', 1 + (i + j) % 4) for j, t in enumerate((a, a + 2, a + 4.1))]
     for i, k in enumerate(range(3, len(path), 9)):
         x, y = path[k]; q = ('cloth_pink', 'cloth_white', 'cloth_red')[i % 3]; x += (-1, 1)[i % 2]
         for a, b in ((0, -2), (0, 2), (-2, 0), (2, 0), (-1, -1), (1, -1), (-1, 1), (1, 1)): p.px(x + a, y + b, q, 3 - (a + b > 1))
         p.flat(p.rect(x, y, x + 1, y + 1), 'petal_yellow', 2)
+    for i, (x, y, l) in enumerate(PAPER):
+        p.flat(p.rect(x, y, x + 1, y + l), 'straw', 2); g = p.rrect(x - 2, y + l, x + 3, y + l + 7, 1); p.seam(g, 'cloth_orange', 1); p.flat(g, 'light_warm', 1); p.flat(p.rect(x - 1, y + l + 2, x + 2, y + l + 5), 'light_warm', 2); p.flat(p.rect(x - 1, y + l, x + 2, y + l + 1) | p.rect(x - 1, y + l + 6, x + 2, y + l + 7), ('cloth_red', 'cloth_pink')[i % 2], 2)
     b = p.poly([(c - 12, 11), (c, 20), (c + 12, 11), (c + 3, 14), (c - 3, 14)]); p.flat(b, 'cloth_white', 3); p.flat(p.ell(c, 14, 3), 'cloth_pink', 2)
     cactus(p, 32, f, 30, 6); cactus(p, 64, f, 34, 6)
     v = p.poly([(25, f - 32), (32, f - 37), (39, f - 32), (43, f - 6), (39, f - 2), (37, f - 26), (27, f - 26), (25, f - 2), (21, f - 6)]); p.lay(v, 'cloth_white', .9 - (p.xx - 22) * .03, lo=2, hi=4); [p.flat(p.ell(x, y, 1.6), q, 3) for x, y, q in ((27, f - 32, 'cloth_pink'), (31, f - 34, 'petal_yellow'), (36, f - 32, 'cloth_pink'))]; p.flat(p.ell(26, f - 14, 3.6, 3), 'leaf', 2); [p.px(x, y, q, 3) for x, y, q in ((24, f - 15, 'cloth_red'), (26, f - 16, 'cloth_pink'), (28, f - 14, 'cloth_white'), (26, f - 13, 'cloth_red'))]

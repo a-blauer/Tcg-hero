@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """1.18.0: everything new that stands in the small places (data/scenes) of the steppe, the desert, the barrens, the highlands and the tundra. The pieces are painted in
 art280_wb_steppe.py, _desert.py, _barrens.py, _crystal.py and _tundra.py, with the tools of art280_wb_kit.py; this lays them into a band of props.png of their own.
-What lies on the ground (large and flat), and whatever the band has no room for, goes on a sheet of its own, assets/world/wilds.png ("sheet" in data/props.json: DB.prop_tex).
+What lies on the ground (large and flat), what moves by itself (@part), and whatever the band has no room for, goes on a sheet of its own, assets/world/wilds.png ("sheet" in data/props.json: DB.prop_tex).
     python3 art280_wilds_b.py look [zone] [names]   draws them on the zone's own ground to /tmp/wilds_b/look_<zone>.png, a person beside them
     python3 art280_wilds_b.py                       installs them (clears its band, lays its pieces, writes their entries; the same result every time)"""
 import sys, json, importlib
@@ -63,13 +63,19 @@ def install():
     used = [n for n, m in props.items() if m['y'] < BAND[1] and m['y'] + m['h'] > BAND[0]]; assert not used, ('the band is taken', used[:4])
     if atlas.height < BAND[1]: big = Image.new('RGBA', (atlas.width, BAND[1]), (0, 0, 0, 0)); big.paste(atlas, (0, 0)); atlas = big
     atlas.paste(Image.new('RGBA', (atlas.width, BAND[1] - BAND[0])), (0, BAND[0])); it = {n: K.drawn(n) for n in K.PIECES}; size = {n: im.size for n, (im, _) in it.items()}; flat = [n for n in it if it[n][1]['wild'].get('lies')]
-    at = pack({n: size[n] for n in it if n not in flat}, atlas.width, BAND[1] - BAND[0], flat); own = pack({n: size[n] for n in flat}, 512, 4096); H = max(own[n][1] + size[n][1] for n in flat) + 1; S = Image.new('RGBA', (512, H), (0, 0, 0, 0))
+    at = pack({n: size[n] for n in it if n not in flat}, atlas.width, BAND[1] - BAND[0], flat); strip = {}
+    for n in it:                                                         # what moves by itself: its pictures side by side, in as many rows as they need
+        for i, q in enumerate(it[n][1]['parts']):
+            w, h = q['pics'][0].size; c = min(len(q['pics']), 512 // w); T = Image.new('RGBA', (w * c, h * -(-len(q['pics']) // c)), (0, 0, 0, 0)); [T.paste(im, (k % c * w, k // c * h)) for k, im in enumerate(q['pics'])]; strip[(n, i)] = (T, c)
+    own = pack({**{n: size[n] for n in flat}, **{'%s#%d' % k: v[0].size for k, v in strip.items()}}, 512, 4096); H = max(own[n][1] + (size[n] if n in size else strip[(n.split('#')[0], int(n.split('#')[1]))][0].size)[1] for n in own) + 1; S = Image.new('RGBA', (512, H), (0, 0, 0, 0))
+    for (n, i), (T, c) in strip.items():
+        q = it[n][1]['parts'][i]; x, y = own['%s#%d' % (n, i)]; S.paste(T, (x, y)); it[n][1]['wild'].setdefault('moves', []).append([*q['at'], x, y, *q['pics'][0].size, len(q['pics']), c, q['t']])
     for n in it:
         im, m = it[n]
         if n in own: S.alpha_composite(im, own[n]); props[n] = {**meta(im, m, *own[n]), 'sheet': 'world/wilds'}
         else: x, y = at[n]; atlas.alpha_composite(im, (x, y + BAND[0])); props[n] = meta(im, m, x, y + BAND[0])
     atlas.save(P('assets/world/props.png')); S.save(P('assets/world/wilds.png')); json.dump(props, open(P('data/props.json'), 'w'))
-    print(len(it), 'pieces, rows used', max(at[n][1] + size[n][1] for n in at), 'of', BAND[1] - BAND[0], '| on the sheet of their own', len(own), S.size)
+    print(len(it), 'pieces,', len(strip), 'moving parts, rows used', max(at[n][1] + size[n][1] for n in at), 'of', BAND[1] - BAND[0], '| on the sheet of their own', len(own), S.size)
 
 
 if __name__ == '__main__':

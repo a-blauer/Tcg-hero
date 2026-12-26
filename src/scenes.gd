@@ -182,13 +182,20 @@ static func shadowless(m: Dictionary) -> bool:
 	## What lies on the ground, is cut into it ("sunk"), or hangs over it, does not throw the shadow of something that stands on it.
 	var d: Dictionary = m.get("wild", {}); return d.has("lies") or d.has("bob") or d.has("sunk")
 static func fit(w: World, s: Sprite2D, m: Dictionary, nodes: Array) -> void:
-	## "lies": it is part of the ground, under everyone's feet. "lights": [[kind, x, y, size], ...], where they are in the picture. "bob": it hangs in the air, and rises and sinks by so many pixels.
+	## "lies": it is part of the ground, under everyone's feet. "lights": [[kind, x, y, size], ...], where they are in the picture. "bob": it hangs in the air, and rises and sinks by so many pixels. "moves": parts of it with pictures of their own (_part).
 	var d: Dictionary = m.wild
 	if d.has("lies"): s.z_index = -8
 	for q in d.get("lights", []): nodes.append(Lighting.spot(w.light_root, String(q[0]), s.position + s.offset + Vector2(float(q[1]), float(q[2])), float(q[3]) if (q as Array).size() > 3 else 1.0))
+	for q in d.get("moves", []): _part(s, q)
 	if d.has("bob"):
 		var o := s.offset; var n := int(d.bob); var tw := s.create_tween().set_loops(); var rest := 0.24 + fposmod(s.position.x * 0.013, 0.12)
 		for k in range(1, n * 2 + 1): var y := float(k if k <= n else n * 2 - k); tw.tween_callback(func(): s.offset = o - Vector2(0, y)).set_delay(rest * (2.0 if k == 1 or k == n + 1 else 1.0))
+static func _part(s: Sprite2D, q: Array) -> void:
+	## A part of a piece that moves by itself ("moves"): [x, y of it in the piece's picture, x, y of its first picture on the sheet world/wilds, the size of one, how many, how many of them side by side, seconds each or [[which, seconds], ...]].
+	var g := Sprite2D.new(); var n := int(q[6]); g.texture = DB.t("world/wilds"); g.hframes = int(q[7]); g.vframes = ceili(float(n) / g.hframes); g.region_enabled = true; g.region_rect = Rect2(float(q[2]), float(q[3]), float(q[4]) * g.hframes, float(q[5]) * g.vframes)
+	g.centered = false; g.position = s.offset + Vector2(float(q[0]), float(q[1])); s.add_child(g)
+	var tm: Array = q[8] if q[8] is Array else range(n).map(func(k): return [k, q[8]]); var k0 := absi(int(s.position.x) * 7 + int(s.position.y) * 3) % tm.size(); var tw := g.create_tween().set_loops()
+	for k in tm.size(): var st: Array = tm[(k0 + k) % tm.size()]; tw.tween_callback(g.set_frame.bind(int(st[0]))); tw.tween_interval(float(st[1]))
 static func _sit(g: Sprite2D, how: String) -> void:
 	## Somebody sitting down, made from their standing picture: "front" on a bench, facing us; "side" on a chair, facing right.
 	if how == "": return

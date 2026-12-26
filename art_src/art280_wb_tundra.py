@@ -132,11 +132,17 @@ def husky(name, coat, lo, hi, pale='cloth_white', flip=False):
 husky('wb_husky_a', 'slate', 1, 4); husky('wb_husky_b', 'fur_fox', 1, 4, flip=True); husky('wb_husky_c', 'cloth_white', 1, 3)
 
 
+def husky_up(p, tail=None):
+    f = p.h - 4; c = 'slate'; t = p.stroke([(27, f - 6), *(tail or ((32, f - 12), (29, f - 19)))], 2.8, 2.); p.lay(t, c, p.tubef(t), lo=1, hi=4) if tail else None; b = p.blob([(9, f + 1), (9, f - 12), (13, f - 22), (21, f - 22), (27, f - 12), (28, f + 1)], 2) & (p.yy < f + 1); p.lay(b, c, p.ballf(13, f - 18, 17, 20), lo=1, hi=4); k = p.blob([(12, f - 20), (20, f - 20), (20, f - 6), (15, f - 2), (11, f - 8)], 2); p.flat(k, 'cloth_white', 3); [p.flat(p.rect(x, f - 9, x + 4, f + 1), 'cloth_white', 3 - i) for i, x in enumerate((11, 17))]; p.flat(p.rect(15, f - 9, 16, f + 1), c, 1)
+    H = p.ell(16, f - 27, 8, 7); p.seam(H, c, 0); p.lay(H, c, p.ballf(13, f - 30, 10, 9), lo=1, hi=4); [p.flat(p.poly([(x, f - 32), (x + d, f - 40), (x + 5, f - 32)]), c, s) for x, d, s in ((9, 1, 3), (18, 4, 1))]; p.flat(p.ell(16, f - 24, 6, 4) | p.ell(12.5, f - 29, 2, 1.6) | p.ell(19.5, f - 29, 2, 1.6), 'cloth_white', 3); [p.flat(p.rect(x, f - 28, x + 2, f - 26), CB, 2) for x in (12, 18)]; [p.px(x, f - 28, 'ink', 0) for x in (13, 18)]; p.flat(p.rect(14, f - 25, 18, f - 23), 'ink', 1); p.flat(p.rect(15, f - 21, 18, f - 17), 'cloth_pink', 2); s = p.rect(9, f - 21, 24, f - 18) & ~p.rect(15, f - 21, 18, f - 17); p.flat(s, 'cloth_red', 2); snowbank(p, 18, f, 14, 2); p.shadow(18, f + 1, 10, 1.6)
+
+
 @pad('wb_husky_up', 36, 44, foot=[1, 1])
 def _(p):
     """The one that is supposed to be on watch."""
-    f = p.h - 4; c = 'slate'; t = p.stroke([(27, f - 6), (32, f - 12), (29, f - 19)], 2.8, 2.); p.lay(t, c, p.tubef(t), lo=1, hi=4); b = p.blob([(9, f + 1), (9, f - 12), (13, f - 22), (21, f - 22), (27, f - 12), (28, f + 1)], 2) & (p.yy < f + 1); p.lay(b, c, p.ballf(13, f - 18, 17, 20), lo=1, hi=4); k = p.blob([(12, f - 20), (20, f - 20), (20, f - 6), (15, f - 2), (11, f - 8)], 2); p.flat(k, 'cloth_white', 3); [p.flat(p.rect(x, f - 9, x + 4, f + 1), 'cloth_white', 3 - i) for i, x in enumerate((11, 17))]; p.flat(p.rect(15, f - 9, 16, f + 1), c, 1)
-    H = p.ell(16, f - 27, 8, 7); p.seam(H, c, 0); p.lay(H, c, p.ballf(13, f - 30, 10, 9), lo=1, hi=4); [p.flat(p.poly([(x, f - 32), (x + d, f - 40), (x + 5, f - 32)]), c, s) for x, d, s in ((9, 1, 3), (18, 4, 1))]; p.flat(p.ell(16, f - 24, 6, 4) | p.ell(12.5, f - 29, 2, 1.6) | p.ell(19.5, f - 29, 2, 1.6), 'cloth_white', 3); [p.flat(p.rect(x, f - 28, x + 2, f - 26), CB, 2) for x in (12, 18)]; [p.px(x, f - 28, 'ink', 0) for x in (13, 18)]; p.flat(p.rect(14, f - 25, 18, f - 23), 'ink', 1); p.flat(p.rect(15, f - 21, 18, f - 17), 'cloth_pink', 2); s = p.rect(9, f - 21, 24, f - 18) & ~p.rect(15, f - 21, 18, f - 17); p.flat(s, 'cloth_red', 2); snowbank(p, 18, f, 14, 2); p.shadow(18, f + 1, 13, 2)
+    husky_up(p)
+@part('wb_husky_up', 0, 0, 36, 44, 3, [[0, 2.4], [1, .1], [2, .13], [1, .1], [0, .12], [1, .1], [2, .13], [1, .1], [0, .12], [1, .1], [2, .13], [1, .1], [0, 3.6]])
+def _(p, k): husky_up(p, (((31, p.h - 16), (27, p.h - 23)), ((32, p.h - 16), (30, p.h - 23)), ((32.5, p.h - 15), (32, p.h - 21)))[k])      # his tail, now and then
 
 
 @pad('wb_dogsled', 104, 56, foot=[5, 1])
@@ -227,22 +233,28 @@ def _(p):
 
 
 # ------------------------------------------------------------------ hanging out the lights
+SHEETS_ = ((24, 26, 50, ('magic_green', 'magic_teal')), (54, 28, 46, ('magic_teal', 'magic_green')), (86, 26, 48, ('magic_blue', 'magic_violet')), (116, 24, 52, ('magic_pink', 'magic_violet')))
+LINE_ = curve_pts([(16, 12), (48, 19), (82, 21), (116, 19), (148, 12)])
+
+
 @pad('wb_lightline', 164, 88, foot=[9, 1], legs=[-4, 4], lights=[['glowshroom', 38, 44, 1.5], ['glowshroom', 68, 48, 1.5], ['magic', 98, 48, 1.5], ['magic', 128, 44, 1.4]])
 def _(p):
     """A washing line with the northern lights on it: four lengths, still a little damp, letting go of their color."""
-    f = p.h - 4; pts = curve_pts([(16, 12), (48, 19), (82, 21), (116, 19), (148, 12)]); Y = {x: y for x, y in pts}
-    for i, (x0, w, l, R_) in enumerate(((24, 26, 50, ('magic_green', 'magic_teal')), (54, 28, 46, ('magic_teal', 'magic_green')), (86, 26, 48, ('magic_blue', 'magic_violet')), (116, 24, 52, ('magic_pink', 'magic_violet')))):
-        for x in range(x0, x0 + w):
-            u = x - x0; y0 = Y.get(x, 18) + 1; hem = y0 + l + 3.0 * math.sin(u * .55 + i * 1.3) + 1.6 * math.sin(u * 1.3 + i); fold = math.sin(u * .55 + i * 1.3 + .8)
-            for y in range(int(y0), int(hem)):
-                t = (y - y0) / l; r_ = R_[0] if t < .55 + .10 * fold else R_[1]; s = 4 if t < .10 else 3 if t < .34 + .08 * fold else 2 if t < .74 + .1 * fold else 1
-                if fold < -.55 and s > 1: s -= 1
-                q = p.none(); q[min(p.h - 1, y), x] = True; p.flat(q, r_, s, line=False)
-        [p.flat(p.rect(x, Y.get(x, 18) - 2, x + 2, Y.get(x, 18) + 4), 'wood_light', 3) for x in (x0 + 2, x0 + w - 4)]
-    p.flat(p.path_(pts), 'cloth_white', 2)
+    f = p.h - 4; p.flat(p.path_(LINE_), 'cloth_white', 2)
     for x, sg in ((15, -1), (148, 1)):
-        m = p.rect(x - 2, 8, x + 3, f + 1); p.seam(m, 'wood', 0); p.cyl(m, 'wood', x - 2, x + 3, lo=1, hi=4); a = p.rect(x - 8, 10, x + 9, 14); p.seam(a, 'wood', 0); p.lay(a, 'wood', .8, lo=2, hi=4); snowline(p, a | p.rect(x - 2, 7, x + 3, 10), 2, x); snowbank(p, x, f, 11, 4)
+        m = p.rect(x - 2, 8, x + 3, f - 2); p.seam(m, 'wood', 0); p.cyl(m, 'wood', x - 2, x + 3, lo=1, hi=4); a = p.rect(x - 8, 10, x + 9, 14); p.seam(a, 'wood', 0); p.lay(a, 'wood', .8, lo=2, hi=4); snowline(p, a | p.rect(x - 2, 7, x + 3, 10), 2, x); snowbank(p, x, f, 11, 4)
     p.shadow(16, f + 1, 10, 1.8); p.shadow(149, f + 1, 10, 1.8)
+@part('wb_lightline', 22, 8, 120, 70, 8, .19, line=False)
+def _(p, n):                                                           # a slow wave runs through them from left to right, and their colors run up and down with it
+    Y = {x: y for x, y in LINE_}; ph = n / 8 * 2 * math.pi
+    for i, (x0, w, l, R_) in enumerate(SHEETS_):
+        for x in range(x0, x0 + w):
+            u = x - x0; y0 = Y.get(x, 18) + 1; hem = y0 + l + 3.0 * math.sin(u * .55 + i * 1.3 - ph) + 1.6 * math.sin(u * 1.3 + i); fold = math.sin(u * .55 + i * 1.3 + .8 - ph); up = .07 * math.sin(ph + i * 1.7 + u * .12)
+            for y in range(int(y0), int(hem)):
+                t = (y - y0) / l; r_ = R_[0] if t < .55 + up + .10 * fold else R_[1]; s = 4 if t < .10 else 3 if t < .34 + up + .08 * fold else 2 if t < .74 + up + .1 * fold else 1
+                if fold < -.55 and s > 1: s -= 1
+                p.r[min(p.h - 1, y), x] = RN.index(r_); p.s[min(p.h - 1, y), x] = s; p.a[min(p.h - 1, y), x] = 255
+        [p.flat(p.rect(x, Y.get(x, 18) - 2, x + 2, Y.get(x, 18) + 4), 'wood_light', 3) for x in (x0 + 2, x0 + w - 4)]
 
 
 @pad('wb_lightbasket', 42, 36, foot=[1, 1], lights=[['glowshroom', 21, 12, .9]])
