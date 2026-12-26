@@ -213,7 +213,7 @@ func _action() -> Array:
 		"prod", "recipe", "paper":
 			if (mk[0] as Dictionary).is_empty(): return []
 			var hj := Jobs.hand(b, mk); var bh := Jobs.by_hand(hj)
-			return ["Work by hand", func(): _by_hand(mk), Loads.can(b, mk[0]), "Work it yourself, one piece after another, for as long as you like. Each piece uses %s: what is loaded first, then the shop's stock.%s" % [G.cost_words(hj.uses), ("\nHow much each piece makes depends on how well you do: " + bh + ". Staff make " + Jobs.words(mk[1]) + " per batch.") if bh != "" else " The better you do, the more you make."], ("By hand: " + bh) if bh != "" else "good work makes more"]
+			return ["Work by hand", func(): _by_hand(mk), Loads.can(b, mk[0]), "Work it yourself for as long as you like.\nEach piece uses: %s, from what is loaded and then from the stock.\n%s" % [G.cost_words(hj.uses), "You make: %s.\nStaff make: %s per batch." % [bh, Jobs.words(mk[1])] if bh != "" else "You make: more, the better you do."], ("By hand: " + bh) if bh != "" else "good work makes more"]
 	return []
 
 func _hero(into: Control = null) -> void:

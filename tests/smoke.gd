@@ -1076,7 +1076,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -11507,6 +11507,70 @@ func _new170() -> void:
 	check(ok_n7 and kinds.has("show"), "every card the rival plays is held up first (%s)" % ", ".join(kinds)); await until(func(): return not rw.reveal.is_empty() and rw.tell != "", 8.0)
 	check(rw.tell.contains("plays") or rw.tell.contains("sets a trap"), "and the table says what it is ('%s')" % rw.tell); G.settings["ring_pace"] = 1; check(RingWindow.pace() == 1.0, "a match runs at the normal pace unless you change it"); G.settings["ring_pace"] = 2
 	hud.close_window(false); G.recalc(); G.changed.emit()
+
+func _new281() -> void:
+	# ---- 1.18.1: water you can tell from land, animals that block with themselves, cards shown as cards, staff who do not pile up one card ----
+	var hud = main.hud; var w: World = main.world; hud.close_window(false); w.spawn_t = 99999.0; w.leave(); await wait(0.2); var p = w.player; var odd := []
+	# the fen's water: bluer than any ground it lies beside, and nothing on it but a few lily pads
+	for c in WaterFx.MORE[0].slice(0, 4) + WaterFx.RAMPS[4].slice(0, 4): var q := Color(String(c)); if q.b < q.r + 0.14 or q.b < q.g - 0.05: odd.append(c)
+	for g in ["fen_mud", "fen_moss", "fen_peat", "fen_path"]: var q := Color(String(WaterFx.BANK[g][0])); if q.b > q.r + 0.03: odd.append(g)
+	var rafts := 0; var M: Dictionary = ZonePlan.dress_data().swamp.marks
+	for k in M: if String(k).begins_with("pads"): rafts += (M[k] as Array).size() / 3
+	check(odd.is_empty() and rafts > 200 and rafts < 800 and not WaterFx.CODE.contains("weed"), "Mirefen's water is blue, its ground is not, and only %d rafts of lily pads lie on it  %s" % [rafts, str(odd)])
+	odd = []
+	for T in [Atmosphere.LOOK, Atmosphere.OPEN]: for k in T: if (T[k] as Array).size() != 6 or not T[k][5] is String: odd.append(k)
+	check(odd.is_empty() and not "rays" in w.atmos, "no slanting bands of light across the screen  %s" % str(odd))
+	# three animals block with a part of themselves
+	odd = []; var at0 := w.shop_door() + Vector2(0, 140)
+	for sp in FoeHabit.OWN:
+		var c: Creature = w.spawn_creature(G.make_inst(sp, 5, 1.0), at0); c.set_physics_process(false); c.state = Creature.S_CHASE; c.hp = 1e6; c.max_hp = 1e6
+		for v in ["", "_giant", "_runt", "_alpha"]:
+			var f0 := "res://assets/creatures/%s%s.png" % [("sized/" if v != "" else ""), String(sp) + v]; var f1 := "res://assets/creatures/%s%s.png" % [("sized/" if v != "" else ""), String(sp) + "_open" + v]
+			if not ResourceLoader.exists(f1) or (load(f0) as Texture2D).get_size() != (load(f1) as Texture2D).get_size(): odd.append(f1)
+		var seen := []
+		for g in [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]: c.habit.guard = g; c._look(0.02, false); seen.append([c.view, c.spr.flip_h])
+		if seen != [[0, false], [1, false], [0, true], [2, false]]: odd.append("%s faces %s" % [sp, str(seen)])
+		c.habit.guard = Vector2.RIGHT; c.flash = 0.0; c._look(0.02, false); c.queue_redraw(); await wait(0.1); var whole: Texture2D = c.spr.texture; if c.habit.held != null: odd.append(sp + " holds a shield as well")
+		var h0 := c.hp; c.take_hit(20.0, Vector2(-60, 0), false); var kept := h0 - c.hp; c.flash = 0.1; c._look(0.02, false); if c.spr.region_rect.position.x != 0.0: odd.append(sp + " drops its guard at a blow it stopped")
+		h0 = c.hp; c.take_hit(20.0, Vector2(60, 0), false); var open_ := h0 - c.hp; if kept > open_ * 0.3: odd.append("%s: %s from the front, %s from behind" % [sp, kept, open_])
+		c.state = Creature.S_CHASE; c.habit.guard = Vector2.RIGHT; c.take_hit(20.0, Vector2(-200, 0), false); c._look(0.02, false); if c.habit.broken <= 0.0 or c.spr.texture == whole or c.habit.holds(): odd.append(sp + " does not show that it is broken")
+		c.habit.broken = 0.0; c.state = Creature.S_CHASE; c._look(0.02, false); if c.spr.texture != whole: odd.append(sp + " does not lift it again"); 
+		c.habit.said = false; G.state.get("tips", {}).erase("habit_" + String(sp)); if ("Its %s attacks from the front. Get behind it, or break it with a heavy attack." % String(FoeHabit.OWN[sp][0])).length() > 90: odd.append(sp + " says too much")
+		c.queue_free(); await wait(0.02)
+	var jk: Creature = w.spawn_creature(G.make_inst("foe_raider", 5, 1.0), at0); jk.set_physics_process(false); jk.state = Creature.S_CHASE; jk.queue_redraw(); await wait(0.15); check(odd.is_empty() and jk.habit.held != null and not jk.habit.body, "the crab, the gulper and the stalker block with their own bodies, whoever has hands holds a shield  %s" % str(odd.slice(0, 5))); jk.queue_free()
+	# a small card pointed at shows the card itself, and beside it what a page has to say
+	var one := {"sp": "fen_croc", "v": 0, "mods": [], "lvl": 5, "grade": "essence", "gen": 0, "bond": 0, "bonus": 1.0, "uid": 991001, "art": 3, "q": 2, "qs": [3.0, 3.0, 2.0, 2.0], "reprint": true}
+	var th := CardThumb.new().setup(one, "card"); hud.add_child(th); th.tooltip_text += "\nTicket: 28 gold\nClick to take it back into the binder."; var ct = th._make_custom_tooltip(th.tooltip_text)
+	check(ct is CardTip and ct.find_children("*", "CardView", true, false).size() == 1 and ct.said.has("28") and ct.said.has("Ticket price") and ct.said.has("Click to take it back into the binder.") and ct.said.has("-20%") and ct.said.has("Trample") and ct.said.has("Reprint") and ct.said.has("Market today"), "a card pointed at: its price, its market, how it was made, what its words mean and what a click does  %s" % str(ct.said if ct != null else []))
+	th.tooltip_text = "Only this."; check(th._make_custom_tooltip("Only this.") == null, "a page's own words are left alone"); th.queue_free(); ct.free(); odd = []; var tallest := 0.0; var keep_ui = G.settings.get("ui", 1.0)
+	for ui in [1.0, 1.5, 0.5]:
+		G.settings["ui"] = ui
+		for i in 60:
+			var ids: Array = DB.by_biome[DB.BIOMES[i % 12]]; var c := one.duplicate(true); c.sp = ids[(i * 7) % ids.size()]; c.v = i % 5; c.q = 1 + i % 5; c.mods = DB.MODS.keys().slice(i % 5, i % 5 + i % 4)
+			if i % 3 == 0: c.merge({"finish": "holo", "slab": 9, "mint": true, "laid": 14, "worn": i % 2 == 0}, true)
+			if i % 6 == 5: c["spell"] = Ring.SPELL_ORDER[i % Ring.SPELL_ORDER.size()]
+			var t := CardTip.of(c, "card" if i % 7 != 0 else "creature", "Visitors would pay about 12.4 gold a day to see it.\nClick to take it down." if i % 2 == 0 else ""); tallest = maxf(tallest, t.custom_minimum_size.y)
+			if t.custom_minimum_size.y > 346.0 or t.custom_minimum_size.x > 632.0: odd.append("%s %d %s" % [c.sp, c.v, t.custom_minimum_size])
+			t.free()
+	G.settings["ui"] = keep_ui; check(odd.is_empty(), "and it always fits on the screen, the tallest %d px  %s" % [int(tallest), str(odd.slice(0, 4))])
+	# longer notes say first what each line is about
+	var cn: Array = TipText.parts("Charged attack: a slam that stuns everything."); var rm: Array = TipText.parts("Hold right mouse to charge a whirlwind. Let go to spin."); var pl: Array = TipText.parts("You do not own one.")
+	check(cn == ["Charged attack", "A slam that stuns everything.", "left"] and rm[0] == "Hold right mouse" and rm[2] == "right" and pl[0] == "" and TipText.wants(MoneyView.tip()) and not TipText.wants("Close") and UIKit.button("x", func(): pass) is TipButton, "longer notes are laid out line by line")
+	# staff: three of a card, none that is oversold, and no idle hands while the shop runs out
+	var kp := {}; for k in ["cards", "card_market", "printed", "found_spells", "packs", "items"]: kp[k] = G.state.get(k)
+	var kl: Array = G.line().duplicate(); G.line().clear(); G.state.cards = []; G.state["card_market"] = {}; G.state["printed"] = {}; G.state["found_spells"] = {}; G.state.packs = []; G.state.items = {"paper": 60}
+	for sp in ["fen_croc", "bog_toad", "moss_wolf"]: G.mark_printed(sp, 0)
+	for i in 60: G.state.packs.append({"b": G.ESS, "g": 1})
+	for i in 12: G.market_sold(G.key_card("fen_croc:0"))
+	var made := {}
+	for i in 40:
+		var plan: Array = G.assorted_plan(1, 5, 0, true); if plan.is_empty(): break
+		made[plan[0]] = int(made.get(plan[0], 0)) + 1; var cc := G.key_card(String(plan[0])); cc["uid"] = 992000 + i; cc["stall"] = true; G.state.cards.append(cc)
+	check(G.demand_word("fen_croc:0")[0] == "Oversold" and int(made.get("bog_toad:0", 0)) == 3 and int(made.get("moss_wolf:0", 0)) == 3 and int(made.get("fen_croc:0", 0)) == 3, "staff print three of each, the oversold one only because twelve were sold today and the shelves were running empty  %s" % str(made))
+	G.state.cards = G.state.cards.filter(func(c): return String(c.sp) != "fen_croc"); for q in G.state.card_market.values(): q.n = 4
+	check(G.assorted_plan(1, 5, 0, true).is_empty() and not G.assorted_plan(1, 5, 0).is_empty(), "with enough on the shelves they leave the oversold card alone")
+	for k in kp: G.state[k] = kp[k]
+	G.line().append_array(kl); G.recalc(); G.changed.emit()
 
 func _new280() -> void:
 	# ---- 1.18.0: bosses that act what they do, great beasts of their own, a room of its own for every shop, places to find in open country ----

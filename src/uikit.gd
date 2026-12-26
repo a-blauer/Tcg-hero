@@ -477,7 +477,7 @@ static func label(text: String, variation := "", wrap := false) -> Label:
 	return l
 
 static func button(text: String, cb: Callable, variation := "") -> Button:
-	var b := Button.new(); b.text = text; b.focus_mode = Control.FOCUS_NONE
+	var b := TipButton.new(); b.text = text; b.focus_mode = Control.FOCUS_NONE
 	if variation != "": b.theme_type_variation = variation
 	b.pressed.connect(func(): Sfx.play("ui_click", 0.7); cb.call())
 	b.mouse_entered.connect(func(): if not b.disabled and Time.get_ticks_msec() >= quiet_until: Sfx.play("ui_hover", 0.4))

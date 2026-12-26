@@ -66,7 +66,7 @@ static func paint(into: Control, at: Vector2, sz: Vector2, draw: Callable, tip :
 	var c := Control.new(); c.mouse_filter = Control.MOUSE_FILTER_STOP if tip != "" else Control.MOUSE_FILTER_IGNORE; c.tooltip_text = tip; c.draw.connect(func(): draw.call(c)); return put(into, c, at, sz)
 static func hot(into: Control, at: Vector2, sz: Vector2, draw: Callable, cb: Callable, tip := "") -> Button:
 	## A place to press that is painted by hand: draw(button) is called with it, and again whenever the pointer comes or goes.
-	var b := Button.new(); b.flat = true; b.focus_mode = Control.FOCUS_NONE; b.tooltip_text = tip
+	var b := TipButton.new(); b.flat = true; b.focus_mode = Control.FOCUS_NONE; b.tooltip_text = tip
 	for st in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]: b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 	b.draw.connect(func(): draw.call(b)); b.mouse_entered.connect(func(): Sfx.play("ui_hover", 0.35); b.queue_redraw()); b.mouse_exited.connect(b.queue_redraw)
 	b.pressed.connect(func(): Sfx.play("ui_click", 0.6); cb.call()); return put(into, b, at, sz) as Button

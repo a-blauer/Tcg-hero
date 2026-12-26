@@ -446,7 +446,7 @@ static func wrap_tip(t: String) -> String:
 func _tip_tick() -> void:
 	## Whatever the pointer is over has its tooltip wrapped before it shows: every window, the bench, the HUD alike.
 	var h: Control = get_viewport().gui_get_hovered_control()
-	if h == null or h.tooltip_text.length() <= TIP_CHARS: return
+	if h == null or h.tooltip_text.length() <= TIP_CHARS or (h is CardThumb and (h as CardThumb).base_tip != "") or ((h is TipButton or h is MoneyView) and TipText.wants(h.tooltip_text)): return      # (those are laid out: CardTip, TipText)
 	var w := wrap_tip(h.tooltip_text)
 	if w != h.tooltip_text: h.tooltip_text = w
 func _process(dt: float) -> void:

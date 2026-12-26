@@ -43,7 +43,8 @@ func _line(icon: String, name: String, big: bool) -> Array:
 	return [l, d]
 
 static func tip() -> String:
-	return "\n".join(["Shop: the gold in your shop's till. Money from sales goes here.", "Purse: the gold you are carrying. Gold you find and win goes here.", "When you buy something, your purse is used first, then the shop's gold."])
+	return "\n".join(["Shop: the gold in your shop's till. Money from sales goes here.", "Purse: the gold you are carrying. Gold you find and win goes here.", "Paying: your purse is used first, then the shop's gold."])
+func _make_custom_tooltip(t: String) -> Object: return TipText.of(t) if TipText.wants(t) else null
 
 func refresh() -> void:
 	if G.state.is_empty(): return

@@ -1256,11 +1256,21 @@ func unsold() -> Dictionary:
 		if not c.get("stall", false) and not mine.has(k): mine[k] = true; continue
 		out[k] = int(out.get(k, 0)) + 1
 	return out
-func staff_enough(key: String, have_n: int) -> bool:
-	## Whether staff should stop printing a card for now: they keep three on hand, and three days' worth of one that is selling.
-	var e: Dictionary = card_market().get(key, {}); var w: Array = e.get("w", []); var days: Array = w.slice(-3); var sold := int(e.get("n", 0))
-	for q in days: sold += int(q)
-	return have_n >= 3 + sold
+const STAFF_KEEP := 3             # how many copies of a card staff keep on hand
+const OVERSOLD := 0.65            # a card that fetches less than this share of its worth is oversold
+func staff_enough(key: String, have_n: int, short := false) -> bool:
+	## Whether staff should leave a card alone for now: there are three of it not sold yet, or too many have been sold already and its price is down.
+	## (1.18.1: it was three and as many as three days sold, so the better a card sold the more of it they piled up, oversold or not.) While the shop
+	## runs short of cards altogether, an oversold one is better than an empty case.
+	return have_n >= STAFF_KEEP or (not short and demand(key) < OVERSOLD)
+func running_short(left: Dictionary) -> bool:
+	## Whether fewer cards are waiting to be sold than the shop sells in a day.
+	var have := 0; var before := 0.0; var today := 0.0; var m := card_market()
+	for k in left: have += int(left[k])
+	for k in m:
+		today += int(m[k].get("n", 0))
+		for x in (m[k].get("w", []) as Array).slice(-3): before += int(x) / 3.0
+	return have < maxf(before, today)
 
 func assorted_plan(n: int, top := 5, spell_room := -1, staff := false) -> Array:
 	## 1.0.2: "Mix of best sellers": up to n reprints chosen for you from the essence and paper in stock, the dearest on today's market first.
@@ -1272,10 +1282,12 @@ func assorted_plan(n: int, top := 5, spell_room := -1, staff := false) -> Array:
 	for p in state.get("packs", []): var k0 := "%s:%d" % [ESS, int(p.g)]; stock[k0] = int(stock.get(k0, 0)) + 1
 	if spell_room < 0: spell_room = int(floor(float(n) * ASSORTED_SPELLS))
 	var cands := []; var left := unsold()
-	for k in reprint_forms():
-		if staff and staff_enough(String(k), int(left.get(String(k), 0))): continue
-		var c := key_card(String(k)); var e0 := reprint_essence(String(k))
-		if int(e0.g) <= top: cands.append([String(k), float(card_value(c)), sale_weight(c), e0])
+	for go in 2:                                                     # the second time only for staff of a shop that is running short: oversold cards too
+		if go == 1 and not (staff and cands.is_empty() and running_short(left)): break
+		for k in reprint_forms():
+			if staff and staff_enough(String(k), int(left.get(String(k), 0)), go == 1): continue
+			var c := key_card(String(k)); var e0 := reprint_essence(String(k))
+			if int(e0.g) <= top and (not staff or int(stock.get("%s:%d" % [ESS, int(e0.g)], 0)) > 0): cands.append([String(k), float(card_value(c)), sale_weight(c), e0])
 	var plan := []; var extra := {}; var paper := paper_ready(); var spells := 0
 	for cd in cands: extra[cd[0]] = int(left.get(cd[0], 0)) * float(cd[2])      # 1.7.0: copies made and not yet sold will pull the price down just as sales do, so they count already
 	for i in n:
@@ -1397,7 +1409,7 @@ func demand_word(key: String) -> Array:
 	if hot(key) and glut_of(key) < 0.3: return ["In demand", "Gold"]
 	if r >= 1.08: return ["Strong", "Good"]
 	if r >= 0.9: return ["Steady", ""]
-	if r >= 0.65: return ["Soft", "Warn"]
+	if r >= OVERSOLD: return ["Soft", "Warn"]
 	return ["Oversold", "Bad"]
 func card_name_of(key: String) -> String:
 	if key.begins_with("s:"): return String(Ring.SPELLS[key.substr(2)].name)

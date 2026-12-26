@@ -6,6 +6,7 @@ var inst := {}
 var kind := "card"       # card | essence | creature | empty
 var marked := ""         # small corner note: "D" deck, "S" stall
 var selected := false
+var base_tip := ""      # 1.18.1: what its tooltip_text says of the card itself; whatever a page adds to it goes to the foot of the picture (CardTip)
 
 func _init() -> void:
 	custom_minimum_size = Vector2(40, 52); flat = true; focus_mode = Control.FOCUS_NONE
@@ -30,9 +31,13 @@ func setup(i: Dictionary, k: String, mark := "") -> CardThumb:
 		if k == "card": tip += ("\n" + String(DB.FINISH[i.finish][0]) if String(i.get("finish", "")) != "" else "") + ("\nGraded %d" % int(i.slab) if int(i.get("slab", 0)) > 0 else "") + ("\nWorn. Restore it to get its full value." if i.get("worn", false) else "") + ("\nAged %d nights: +%d%%" % [int(i.laid), int(G.vintage(i) * 100.0)] if int(i.get("laid", 0)) > 0 else "") + ("\n%s magic paper: +%d%%" % [String(DB.RARITY[int(i.magic)]), int(G.magic_of(i) * 100.0)] if int(i.get("magic", 0)) > 0 else "") + "\nWorth %s gold" % Coin.s(G.card_value(i)) + "\nMarket today: %s gold (%s)" % [Coin.s(G.market_price(i)), String(G.demand_word(G.mkey(i))[0]).to_lower()]
 		else: tip += "  Lv %d\nWorth %s gold as a card" % [i.lvl, Coin.s(G.value_of(i, "pedigree" if int(i.get("gen", 0)) > 0 else "living"))]
 		tooltip_text = tip
-	HoloFx.clear(self)
+	base_tip = tooltip_text if not i.is_empty() else ""; HoloFx.clear(self)
 	if k == "card" and String(i.get("finish", "")) == "holo": HoloFx.over(self, Vector2(40, 52), Rect2(4, 4, 32, 34), 2.0, 0.9, float(int(i.get("uid", 3)) % 97) if i.get("uid", 3) is int else 3.0, HoloFx.kind_of(i), 0.6)      # 1.5.1: the prism film, even this small
 	queue_redraw(); return self
+
+func _make_custom_tooltip(text: String) -> Object:
+	## 1.18.1: the card itself, full size, with what it cannot say beside it. A page that has put words of its own in place of the card's keeps them.
+	return CardTip.of(inst, kind, text.replace(base_tip, "\n")) if base_tip != "" and text.contains(base_tip) else null
 
 func _draw() -> void:
 	## A card at a glance: the creature on its island, what it costs to summon, attack and health.

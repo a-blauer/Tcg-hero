@@ -66,7 +66,7 @@ static func _print(win, st: Control) -> void:
 	var pl := Desk.words(st, "", Vector2(12, 243), 180, "Light", 13); var bar := UIKit.meter(100, 7); Desk.put(st, bar, Vector2(196, 249), Vector2(100, 7)); bar.tooltip_text = "Progress of the next proof while a worker is assigned."
 	win.live.append(func(): var pr := clampf(float(b.get("prog", 0.0)), 0.0, 1.0); bar.value = pr; var wk = G.worker_of(b); pl.text = ("Staff: %s %d%%" % ["reprinting" if String(wk.get("job", "")) == "reprint" else "printing", int(pr * 100.0)]) if wk != null else ("No staff: print by hand" if G.line_hands().is_empty() else "Staff at another machine"))
 	var top := G.line_top(); var sl := Desk.words(st, ("Staff reprint best sellers, essence up to %s." % String(DB.ESSENCE[top])) if top > 0 else "Staff only print what is waiting.", Vector2(12, 258), 290, "CaptionLight", 13); sl.mouse_filter = Control.MOUSE_FILTER_STOP
-	sl.tooltip_text = "With no proofs waiting, staff reprint best sellers. Change this on the Staff page."
+	sl.tooltip_text = "With no proofs waiting, staff reprint what sells best.\nThey keep up to %d of each card, and leave oversold cards alone.\nChange the essence they use on the Staff page." % G.STAFF_KEEP
 	Desk.key(st, "Change", func(): win.press_tab = "Staff and equipment"; win.rebuild(), Vector2(309, 250), Vector2(56, 19), "Small", "", "Choose the essence staff can reprint with.")
 	# the bed of the press
 	Desk.words(st, "Next sheet", Vector2(384, 29), 90, "LightStrong", 15); var lack: Array = G.short_ink(b) if not can and not es.is_empty() else []
