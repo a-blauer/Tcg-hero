@@ -159,8 +159,7 @@ def _(p):
 def _(p):
     """A stair cut down into the rock, to a door. The door is paint: half of it is done, the other half is still charcoal."""
     f = p.h - 4; R_ = 'sandstone'; r = p.rng; pit = p.rect(17, 14, 83, f + 1)
-    def slab(x, y, w, h, k): q = p.rrect(x, y, x + w, y + h, 1); p.flat(p.grow(q) & ~q, R_, 1); p.lay(q, R_, .5, lo=3 + k % 2, hi=3 + k % 2); p.flat(q & ~p.move(q, 0, 1), R_, 5); p.flat(q & ~p.move(q, 0, -1), R_, 2)
-    for i, (x, y, w, h) in enumerate(((6, 7, 18, 7), (25, 6, 15, 7), (41, 7, 20, 7), (62, 6, 14, 7), (77, 7, 17, 7), (8, 15, 9, 13), (5, 29, 12, 11), (8, 41, 9, 14), (6, 56, 11, 10), (8, 67, 9, 12), (83, 15, 11, 11), (83, 27, 8, 14), (83, 42, 12, 11), (83, 54, 9, 12), (83, 67, 11, 12))): slab(x, y, w, h, i)
+    lip = p.blob([(9, 13), (13, 7), (30, 9), (46, 6), (60, 9), (78, 6), (89, 9), (92, 22), (88, 40), (92, 58), (89, f + 1), (9, f + 1), (12, 60), (8, 42), (12, 28)], 2) & (p.yy < f + 1); p.lay(lip, 'desert', .72 - (p.xx - 50) * .003 - (p.yy - 40) * .002 + .08 * p.field(5, 5, 3), lo=4, hi=7, clean=9); p.noline |= lip; p.flat(lip & ~p.move(lip, 0, -1), 'desert', 2, line=False); p.flat(lip & ~p.move(lip, -1, 0), 'desert', 2, line=False)      # the sand, dug out and thrown up round it
     p.flat(pit, R_, 0); wall = p.rect(17, 14, 83, 62); p.lay(wall, R_, .74 - (p.yy - 14) * .004, lo=1, hi=3, cuts=[.4, .72], clean=9); p.flat(p.rect(17, 14, 83, 17), R_, 0); p.flat(p.rect(17, 17, 83, 19), R_, 1)
     [p.flat(p.rect(17, y, 83, y + 1) & wall, R_, 1) for y in range(23, 62, 9)]; [p.flat(p.rect(x + (j % 2) * 7, y, x + 1 + (j % 2) * 7, y + 9) & wall, R_, 1) for j, y in enumerate(range(14, 62, 9)) for x in range(24, 82, 15)]
     p.flat(p.rect(17, 14, 20, f + 1), R_, 0); p.flat(p.rect(80, 14, 83, f + 1), R_, 1)
@@ -174,7 +173,8 @@ def _(p):
     for k in range(6):                                                # the steps, down toward it, each darker than the one before
         y = f - 3 - k * 4; q = p.rect(20, y - 1, 80, y + 4); p.flat(q, R_, 4 - (k + 1) // 2); p.flat(p.rect(20, y - 1, 80, y), R_, 5 - (k + 1) // 2); p.flat(p.rect(20, y + 3, 80, y + 4), R_, max(0, 2 - k // 2))
     p.flat(p.rect(20, 62, 80, 64), R_, 0); [p.flat(p.ell(x, y, a, b), c, 3) for x, y, a, b, c in ((34, f - 4, 2.6, 1.4, 'cloth_teal'), (38, f - 9, 1.5, 1, 'cloth_teal'), (57, f - 6, 2, 1.2, 'cloth_red'), (60, f - 13, 1.4, .9, 'cloth_yellow'), (45, f - 15, 1.6, .9, 'cloth_red'))]
-    p.drift('desert', 12, f + 1, 11, 6, lo=2, hi=6); p.drift('desert', 89, f + 1, 10, 7, lo=2, hi=6); t = p.blob([(4, 9), (12, 3), (30, 4), (46, 9), (40, 15), (24, 13), (8, 16)], 2); p.lay(t, 'desert', p.ballf(20, 6, 30, 9), lo=3, hi=6)
+    for x, l, w in ((24, 9, 4), (62, 13, 5), (72, 6, 3)): q = p.poly([(x - w, 14), (x + w, 14), (x + 1, 14 + l), (x - 1, 14 + l)]); p.flat(q, 'desert', 4); p.flat(q & (p.xx < x), 'desert', 5)      # it runs back in, a little, all day
+    for x in (17, 80): p.drift('desert', x + 1, f + 1, 9, 6, lo=3, hi=6)
 
 
 @pad('wb_paints', 46, 26, foot=[2, 1])

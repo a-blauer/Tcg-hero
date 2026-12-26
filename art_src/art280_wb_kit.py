@@ -97,6 +97,11 @@ class Pad:
         for x, y in curve_pts(list(pts)):
             if 0 <= x < s.w and 0 <= y < s.h: m[y, x] = True
         return m
+    def path_(s, pts):
+        m = s.none()
+        for x, y in pts:
+            if 0 <= int(x) < s.w and 0 <= int(y) < s.h: m[int(y), int(x)] = True
+        return m
     def stroke(s, pts, r0, r1=None, bend=True):
         """A stroke that tapers from r0 to r1 along a path: a branch, a tusk, a rope."""
         r1 = r0 if r1 is None else r1; path = curve_pts(pts) if bend and len(pts) > 2 else [q for i in range(len(pts) - 1) for q in line_pts(*pts[i], *pts[i + 1])]
