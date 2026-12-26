@@ -3,7 +3,7 @@ class_name Scenes
 ##   {"id": "meadow_table", "name": "The Long Table", "x": 512, "y": 300,          its middle, in tiles from the zone's north-west corner (as in data/dress.json)
 ##    "clear": [10, 7],                                                            half the ground it needs, across and down: the zone's own dressing keeps off it
 ##    "ground": [["soil", dx, dy, rx, ry], ...],                                   patches of other ground: soil forest meadow path sand desert barrens swamp autumn volcanic steppe ruin_floor
-##    "props": [[dx, dy, "in_x!"], ...],                                           what stands there; a name ending in "!" cannot be gathered
+##    "props": [[dx, dy, "in_x!"], ...],                                           what stands there; a name ending in "!" cannot be gathered; a fourth word "wet": exactly there, in water too
 ##    "air": [["smoke", dx, dy, up], ...],                                         what moves in the air: smoke sparks motes drip flies (up: how many pixels over the ground it begins)
 ##    "folk": [{"at": [dx, dy], "who": "villager_m07", "frame": 17, "flip": false, "name": "Old Perrin", "say": ["...", "..."]}],
 ##    "find": {"at": [dx, dy], "text": "Look in the basket", "say": "Somebody left their lunch.", "again": "The basket is empty.", "every": 0, "give": [["food", 1], ["gold", 2]]}}
@@ -37,7 +37,7 @@ static func lay(w: World, b: String, y0: int) -> void:
 		IslePlan.cur = "scene " + String(s.id)
 		for q in s.get("props", []):
 			var nm := String(q[2]).trim_suffix("!"); var t := Vector2i(int(s.x) + int(q[0]), y0 + int(s.y) + int(q[1]))
-			if IslePlan._put_at(w, nm, t, 1) and String(q[2]).ends_with("!") and DB.props[nm].harvest == null: w.scenery[t.y * World.N + t.x] = true
+			if IslePlan._put_at(w, nm, t, 2 if (q as Array).size() > 3 else 1) and String(q[2]).ends_with("!") and DB.props[nm].harvest == null: w.scenery[t.y * World.N + t.x] = true
 
 static var _live := {}                  # id -> what was set down for it
 static func tick(w: World) -> void:
@@ -90,6 +90,7 @@ static func _show(w: World, id: String, s: Dictionary, pos: Vector2, z: String) 
 	_live[id] = nodes
 static func _air(kind: String, up: float) -> Node2D:
 	## Smoke from a fire, sparks, motes of dust in the light, drops from something wet, small flies. Each is a few pixels that move by themselves.
+	if Lands.AIR.has(kind): return Lands.air(kind, up)              # 1.18.0: what the landmarks of Mirefen and Emberfall give off
 	var h := Node2D.new(); var p := CPUParticles2D.new(); p.position = Vector2(0, -up); h.add_child(p); p.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE; var c0 := Color.WHITE; var c1 := Color.WHITE
 	match kind:
 		"smoke": p.amount = 10; p.lifetime = 3.2; p.direction = Vector2(0.15, -1); p.spread = 10.0; p.gravity = Vector2(3, -4); p.initial_velocity_min = 7.0; p.initial_velocity_max = 11.0; p.scale_amount_min = 2.0; p.scale_amount_max = 4.0; p.emission_sphere_radius = 2.0; c0 = FxDraw.c("smoke", 3, 0.55); c1 = FxDraw.c("smoke", 5, 0.0)

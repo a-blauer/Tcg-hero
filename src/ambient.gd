@@ -96,7 +96,7 @@ var motes := []                       # air and floor: {k, p, h, v, t, life, ...
 var glows := []                       # glow layer: {k, p, h, v, t, life, ...}
 var ripples := []                     # {k: "ripple"/"fish"/"splash", p, t, dir}
 var parted := {}                      # sprite instance id -> [sprite, its own material, push, time left]
-var scan := {"flowers": [], "trees": [], "blossoms": [], "crystals": [], "vents": [], "open": [], "shore": [], "lava": [], "fires": [], "chimneys": [], "plants": [], "sand": []}
+var scan := {"flowers": [], "trees": [], "blossoms": [], "crystals": [], "vents": [], "open": [], "shore": [], "lava": [], "fires": [], "chimneys": [], "plants": [], "sand": [], "fumes": [], "hots": []}
 var scan_t := 0.0
 var think_t := 0.0
 var part_t := 0.0
@@ -248,6 +248,8 @@ func _scan() -> void:
 		if id == "tree_blossom0": scan.blossoms.append([s.position, int(m.w), int(m.h)])
 		if id in CRYSTAL_IDS: scan.crystals.append([s, int(m.w), int(m.h)])
 		if id == "vent": scan.vents.append(s.position)
+		if m.has("fume"): var fm: Array = m.fume; var fs := -1.0 if s.flip_h else 1.0; scan.fumes.append([s.position + Vector2(float(fm[1]) * fs, -float(fm[2])), String(fm[0]), float(fm[3])])      # 1.18.0: what smokes or steams of itself: [smoke or steam, across, up, how thick]
+		if m.get("hot", false): scan.hots.append(s.position + Vector2(0, -4))
 		if _parts.has(id): scan.plants.append(s)
 	if world.zone.is_empty():
 		var t0: Vector2i = world.tile_of(v.position); var t1: Vector2i = world.tile_of(v.end)
@@ -284,7 +286,7 @@ static func _id_map() -> Dictionary:
 		var sid := String(id)
 		var part: bool = (bool(m.get("sway", false)) and int(m.h) < 40 and not bool(m.get("solid", 0))) or sid.begins_with("flower_") or sid in ["fern", "pig_marigold", "pig_woad", "pig_madder", "pig_saffron"]
 		if part: _parts[sid] = true
-		if part or sid in FLOWER_IDS or sid.begins_with("tree_") or sid in CRYSTAL_IDS or sid == "vent":
+		if part or sid in FLOWER_IDS or sid.begins_with("tree_") or sid in CRYSTAL_IDS or sid == "vent" or m.has("fume") or m.get("hot", false):
 			for lk in maxi(1, (m.get("looks", []) as Array).size()): _ids[DB.prop_tex(sid, lk)] = sid
 	return _ids
 
@@ -337,7 +339,7 @@ func _think() -> void:
 		for i in 2:
 			if _count_m(kind) < want: _new_mote(kind, v)
 	# smoke and steam
-	if L.get("smoke", false) or not scan.fires.is_empty() or (L.get("steam", false) and not scan.vents.is_empty()): _smoke(v)
+	if L.get("smoke", false) or not scan.fires.is_empty() or not scan.fumes.is_empty() or (L.get("steam", false) and not scan.vents.is_empty()): _smoke(v)
 	# what glows
 	var ff := int(round(float(L.get("fireflies", 0)) * k * (1.0 if w == "clear" else 0.4))) if night and outdoors else 0
 	for i in 2:
@@ -643,6 +645,7 @@ func _smoke(v: Rect2) -> void:
 	if (LIFE.get(place, {}) as Dictionary).get("steam", false):
 		for vp in scan.vents:
 			if absi(hash(Vector2i(vp))) % 3 == 0: srcs.append([(vp as Vector2) + Vector2(0, -6), "steam", 0.7])      # a third of the vents are steaming at any time
+	srcs.append_array(scan.fumes)                                     # 1.18.0
 	for s in srcs:
 		if motes.size() >= cap + 40: break
 		if randf() > float(s[2]) * k * 0.5: continue                     # about a puff a second from each on Full
@@ -703,7 +706,8 @@ func _new_glow(kind: String, v: Rect2) -> void:
 		"embers":
 			var src := p
 			var r := randf()
-			if r < 0.45 and not scan.vents.is_empty(): src = (scan.vents[randi() % scan.vents.size()] as Vector2) + Vector2(randf_range(-4, 4), -4)
+			var hv: Array = scan.vents + scan.hots
+			if r < 0.45 and not hv.is_empty(): src = (hv[randi() % hv.size()] as Vector2) + Vector2(randf_range(-4, 4), -4)
 			elif r < 0.8 and not scan.lava.is_empty(): src = Vector2(scan.lava[randi() % scan.lava.size()]) * 16.0 + Vector2(randf() * 16.0, randf() * 16.0)
 			m.p = src; m.h = 0.0 if src != p else randf_range(0.0, 40.0); m.v = Vector2(randf_range(-3.0, 3.0), 0.0); m.vh = randf_range(12.0, 20.0); m.life = randf_range(1.4, 2.8)
 		"spores":

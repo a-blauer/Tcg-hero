@@ -63,7 +63,13 @@ const HAZE := {
 func haze() -> Array:
 	## The haze where the hero stands, by day and night: [] if there is none here.
 	if not world.zone.is_empty(): return []
-	var key := where(); return HAZE.get(key, [])
+	var key := where(); return OPEN_HAZE.get(key, HAZE.get(key, []))
+## 1.18.0: how Mirefen and Emberfall look under the open sky (their dungeons keep LOOK): the fen cool in its shadows and gold where light falls on
+## moss; Emberfall slate and violet, so that the only warm thing in it is fire.
+const OPEN := {
+	"swamp": [Color(0.84, 0.95, 1.06), Color(1.07, 1.05, 0.90), 1.06, 1.10, 0.36, 0.13, "fireflies"],
+	"volcanic": [Color(0.94, 0.90, 1.12), Color(1.07, 1.00, 0.95), 1.12, 1.14, 0.62, 0.0, "embers"]}
+const OPEN_HAZE := {"swamp": [Color(0.78, 0.87, 0.90), 0.055], "volcanic": [Color(0.40, 0.38, 0.47), 0.13]}
 const AIR := {      # colour, how many, lifetime, drift, rises
 	"fireflies": [Color(0.80, 1.00, 0.40), 26, 5.0, 9.0, 0.0], "embers": [Color(1.00, 0.52, 0.16), 44, 3.6, 8.0, -16.0], "sparkles": [Color(0.75, 0.92, 1.00), 30, 3.0, 3.0, -3.0],
 	"spores": [Color(0.50, 1.00, 0.88), 36, 6.0, 5.0, -5.0], "dust": [Color(1.00, 0.94, 0.78), 22, 6.0, 12.0, 0.0], "lamplight": [Color(1.00, 0.86, 0.56), 14, 7.0, 3.0, -1.5],
@@ -176,7 +182,7 @@ func where() -> String:
 func _process(dt: float) -> void:
 	if world.player == null or world.cam == null: return
 	grade_rect.visible = bool(G.settings.get("grade", true))          # the one part of this that costs a full-screen pass: it can be switched off
-	var key := where(); var L: Array = LOOK[key]; var h := G.hour(); var out: bool = world.zone.is_empty()
+	var key := where(); var h := G.hour(); var out: bool = world.zone.is_empty(); var L: Array = OPEN[key] if out and OPEN.has(key) else LOOK[key]
 	var shade: Color = L[0]; var light: Color = L[1]; var sat: float = L[2]; var con: float = L[3]; var bloom: float = float(L[4]) * 0.6; var vig: float = float(MOOD.get(key, 0.10)) if out else 0.16
 	var night := 0.0; var gold := 0.0                              # how far into the night, and how near sunrise or sunset
 	if out:

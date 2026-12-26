@@ -86,14 +86,16 @@ const KINDS := {
 	"glowshroom": {"color": "7ae8d8", "reach": 54.0, "energy": 0.75, "pulse": 0.5, "glow": 6.0, "glow_a": 0.4, "day": 0.25, "tint": 0.3, "when": "glow"},
 	"lava": {"color": "ff7a3a", "reach": 84.0, "energy": 0.9, "pulse": 0.4, "glow": 0.0, "glow_a": 0.0, "day": 0.0, "tint": 0.6, "when": "glow"},
 	"magic": {"color": "c89cff", "reach": 60.0, "energy": 0.8, "pulse": 0.5, "glow": 7.0, "glow_a": 0.5, "day": 0.4, "tint": 0.32, "when": "glow"},
+	"heat": {"color": "ff7a3a", "reach": 40.0, "energy": 0.75, "pulse": 0.6, "glow": 5.0, "glow_a": 0.42, "day": 0.45, "tint": 0.40, "when": "glow"},      # 1.18.0: a vent or a crack: it warms the stone round it, not half the screen
+	"wisp": {"color": "7ae8c8", "reach": 46.0, "energy": 0.75, "pulse": 0.7, "glow": 7.0, "glow_a": 0.5, "day": 0.3, "tint": 0.30, "when": "glow"},      # 1.18.0: marsh light
 }
 ## The colour the dark takes outdoors at night, by zone: a deep blue-teal, so warm lights stand out against it (round 2: was a murky
 ## green-grey); a little warmer over the barrens, redder over the volcano.
 const NIGHT := {"meadow": Color(0.15, 0.24, 0.44), "forest": Color(0.13, 0.22, 0.39), "autumn": Color(0.17, 0.21, 0.40), "coast": Color(0.14, 0.24, 0.45),
-	"swamp": Color(0.13, 0.24, 0.34), "fungal": Color(0.12, 0.23, 0.36), "steppe": Color(0.17, 0.23, 0.42), "desert": Color(0.19, 0.23, 0.44),
-	"barrens": Color(0.21, 0.20, 0.34), "volcanic": Color(0.28, 0.16, 0.21), "crystal": Color(0.17, 0.18, 0.44), "tundra": Color(0.19, 0.27, 0.48), "city": Color(0.15, 0.21, 0.40)}
+	"swamp": Color(0.14, 0.23, 0.35), "fungal": Color(0.12, 0.23, 0.36), "steppe": Color(0.17, 0.23, 0.42), "desert": Color(0.19, 0.23, 0.44),
+	"barrens": Color(0.21, 0.20, 0.34), "volcanic": Color(0.20, 0.17, 0.30), "crystal": Color(0.17, 0.18, 0.44), "tundra": Color(0.19, 0.27, 0.48), "city": Color(0.15, 0.21, 0.40)}
 ## Full daylight, by zone. Light can only take colour away here (1 is a sprite's own colour): a forest's day is a shade greener and dimmer under the leaves.
-const DAY := {"forest": Color(0.93, 0.97, 0.92), "swamp": Color(0.95, 0.97, 0.90), "fungal": Color(0.90, 0.95, 0.97), "volcanic": Color(1.0, 0.94, 0.89), "crystal": Color(0.97, 0.95, 1.0), "barrens": Color(1.0, 0.96, 0.93)}
+const DAY := {"forest": Color(0.93, 0.97, 0.92), "fungal": Color(0.90, 0.95, 0.97), "crystal": Color(0.97, 0.95, 1.0), "barrens": Color(1.0, 0.96, 0.93)}      # 1.18.0: Mirefen and Emberfall lie in plain daylight: their colors are in the ground now
 const DAWN := Color(0.97, 0.88, 0.84)
 const GOLD := Color(1.0, 0.975, 0.95)          # round 3: near daylight, a touch warm: a strong multiply took the green away and turned the grass olive and dim
 const SET := Color(0.97, 0.88, 0.84)
