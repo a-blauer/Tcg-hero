@@ -39,6 +39,8 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 - **Fences:** `src/fences.gd` picks each tile's picture by what stands next to it; they are laid and solid as before. Art `art280_fences.py`.
 - **After any change of the land** (a zone's plan, roads, scenes, yards): bake the roads, then empty `data/strew.json` to `{}`, run `open280`, then `python3 art283_strew.py`. In that order, or plants stand on the new thing.
 - **Station and town windows:** `src/desk.gd` (`Desk`; its header says how): a page is a painted picture (`art280_desks.py`, `assets/ui/desk_<name>.png`) with things laid on it by hand. Which window has which page: `DESKS` in `building_window.gd`; the pages are in `src/desk_*.gd`. `src/station_view.gd` shows a station standing in the shop. They only show numbers the game already works with: keep it so.
+- **Portraits:** `BossBook.FACE` says where each boss's face is in its picture (checked: a redrawn boss may need a new spot); the Codex cuts an enemy's picture by its box (`BookCodex._bust`).
+- **Memory:** `DB.spare()` lets go of creatures' sheets nobody has been drawn from for four minutes. Keep no texture of a creature in a static of your own.
 - **Tests:** `TESTS_TAG=<word>_` gives a run of `tests.py` its own folders in /tmp, for when somebody else runs tests on the same machine.
 
 ## Added in 1.17.0

@@ -188,7 +188,7 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 - **36 blimp landings,** each a yard of its own with a dock, a shelter, cargo and people waiting. They used to share one round patch of dirt.
 - **Fences, camp walls, pens and hedges** are drawn new for every zone, turn corners, end in posts and leave gates. A fence that runs up the screen no longer looks like a string of beads.
 - **Stations and town windows** are now the thing itself: a rack of pigeonholes with your letters in it, an auction stage where you see the bids climb, a grader's desk with a lens on your card. Every station is also shown standing in your shop, with its worker.
-- **Portraits** for all sixty townspeople, at the counter and in every list.
+- **Portraits** for all sixty townspeople, at the counter and in every list. The map's list of bosses shows each one's face, and the Codex shows every enemy whole.
 - **Fixed:** in a rich shop, a few windows were wider than the screen. On a long trip through many zones, the game no longer holds on to the pictures of every creature you have met.
 
 **Changes in 1.17.0: The big look-over.** We went through the whole game picture by picture, everything but the cards, and redrew or fixed what looked weak.

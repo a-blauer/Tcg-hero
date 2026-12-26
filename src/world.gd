@@ -2934,7 +2934,7 @@ func _village_folk(p: Dictionary) -> void:
 	## posts, the monsters they keep. A sentry is of the second rank. They are in parties by the part of the village they live in, so walking
 	## into one yard does not bring the whole village down on you. More tamers, a few more of them. The chief is at the hall (_village_chief).
 	var b := String(p.biome); var lvl := G.level_of(b); var folk: Array = p.get("folk", []); var base := 1 + randi() % 1000000
-	var extra := more(folk.size()) - folk.size()
+	var extra := more(folk.size()) - folk.size(); var posts: Array = []
 	for k in folk.size() + extra:
 		var f: Array = folk[k % folk.size()]; var role := String(f[2])
 		var id := G.zone_foe(b, "mA" if role == "M" else ("f2" if role == "s" else "f1"))
@@ -2945,6 +2945,14 @@ func _village_folk(p: Dictionary) -> void:
 			for tries in 12:
 				var q := cp + Vector2(randf_range(-24, 24), randf_range(-16, 16))
 				if free_at(q, 6.0): cp = q; break
+		if role == "s":                                                     # 1.18.0: a gate's second pair of sentries stood half inside the first: each has room of its own, or is not there
+			var room := func(q: Vector2) -> bool: return posts.all(func(o): return absf(o.x - q.x) > 26.0 or absf(o.y - q.y) > 50.0)
+			if not room.call(cp):
+				var to: Variant = null
+				for dy in [24.0, -24.0, 40.0, -40.0, 56.0, -56.0]: if to == null and room.call(cp + Vector2(0, dy)) and free_at(cp + Vector2(0, dy), 6.0): to = cp + Vector2(0, dy)
+				if to == null: continue
+				cp = to
+			posts.append(cp)
 		var inst := G.make_inst(id, lvl, 1.0); inst.v = 0; inst.mods = []; inst["party"] = base + (int(f[0]) + 64) / 12 * 100 + (int(f[1]) + 64) / 10
 		var c = spawn_creature(inst, cp); c.home = cp; c.resident = true; c.roam = float(Outpost.V_FOLK.get(role, 26.0))
 		if role == "s": c.lookout = c.can_horn()                               # 1.1.0: a sentry at its post has a horn, and the whole village in earshot
