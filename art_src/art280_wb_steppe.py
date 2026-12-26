@@ -1,5 +1,5 @@
-"""1.18.0: the Stormcrag Steppe's small places (art280_wilds_b.py, art280_wb_kit.py): the tree where every hat the wind takes ends up, a race nobody has finished,
-jars of lightning, a harp for the wind, the cheese tent, a ship on wheels, the chalk horse, a giant's footprint, the burrow town, the weathervanes that never agree."""
+"""1.18.0: the Stormcrag Steppe's small places (art280_wilds_b.py, art280_wb_kit.py): an orchard of hats, a race nobody has finished,
+jars of lightning, a harp for the wind, the loom the steppe comes off, a ship on wheels, the chalk horse, a giant's footprint, the burrow town, the weathervanes that never agree."""
 from art280_wb_kit import *
 
 # ------------------------------------------------------------------ hats (also for the snowmen and the cactus wedding)
@@ -48,27 +48,47 @@ def hat(kind, lean=0.):
     p.ink(); return p
 
 
-@pad('wb_hattree', 112, 106, foot=[1, 1], still=True)
+def foliage(p, pts, r0, seed=1):
+    """Sprays of leaves along the boughs, behind the hats."""
+    f = p.field(seed, 3, 2)
+    for x, y in pts: q = p.ell(x, y, r0 * 1.2, r0) & (p.ell(x, y, r0 * .8, r0 * .7) | (f > -.3)); p.step(p.move(q, 1, 1) & ~q & p.on, -1, lo=0); p.lay(q, 'leaf', p.ballf(x - r0 * .4, y - r0 * .5, r0 * 1.5, r0 * 1.4) + .14 * f, lo=1, hi=5)
+
+
+@pad('wb_hattree', 116, 108, foot=[1, 1], still=True)
 def _(p):
-    """The thorn tree that catches every hat the wind takes: bent over by the wind, one on nearly every branch."""
+    """A hat tree in full fruit: every kind there is, ripe on the bough."""
     f = p.h - 4; wood = []
-    B = [([(45, f), (43, f - 16), (46, f - 32), (55, f - 44)], 5.6, 3.6), ([(55, f - 44), (68, f - 53), (84, f - 55), (98, f - 62)], 3.4, 1.0), ([(54, f - 42), (56, f - 58), (66, f - 72), (80, f - 80)], 3.2, .9), ([(47, f - 34), (36, f - 48), (22, f - 54), (10, f - 52)], 2.8, .9),
-         ([(47, f - 32), (62, f - 36), (76, f - 34), (90, f - 38)], 2.6, .8), ([(36, f - 48), (34, f - 62), (40, f - 74)], 1.9, .8), ([(56, f - 58), (48, f - 70), (50, f - 82)], 1.8, .8), ([(76, f - 54), (84, f - 66), (94, f - 74)], 1.6, .8), ([(44, f - 20), (32, f - 28), (22, f - 28)], 1.9, .8)]
-    for x, d in ((34, -1), (38, -1), (52, 1), (58, 1)): m = p.stroke([(45 + d * 3, f - 5), (x + 2 * -d, f - 2), (x, f)], 2.6, 1.); p.tube(m, 'bark', lo=1, hi=4)
-    for pts, a, b in reversed(B): m = p.stroke(pts, a, b); p.lay(m, 'bark', p.tubef(m, 2.6), lo=1, hi=4); wood.append(m)
+    B = [([(48, f), (46, f - 16), (49, f - 32), (57, f - 44)], 5.8, 3.8), ([(57, f - 44), (70, f - 53), (86, f - 55), (100, f - 62)], 3.4, 1.0), ([(56, f - 42), (58, f - 58), (68, f - 72), (82, f - 80)], 3.2, .9), ([(50, f - 34), (39, f - 48), (25, f - 54), (13, f - 52)], 2.8, .9),
+         ([(50, f - 32), (64, f - 36), (78, f - 34), (92, f - 38)], 2.6, .8), ([(39, f - 48), (37, f - 62), (43, f - 74)], 1.9, .8), ([(58, f - 58), (50, f - 70), (52, f - 82)], 1.8, .8), ([(78, f - 54), (86, f - 66), (96, f - 74)], 1.6, .8), ([(47, f - 20), (35, f - 28), (25, f - 28)], 1.9, .8)]
+    foliage(p, [(30, f - 60), (52, f - 62), (74, f - 60), (92, f - 64), (64, f - 74), (44, f - 72), (82, f - 40), (30, f - 34), (68, f - 44), (86, f - 78), (46, f - 50)], 8.6, 5)
+    for x, d in ((37, -1), (41, -1), (55, 1), (61, 1)): m = p.stroke([(48 + d * 3, f - 5), (x + 2 * -d, f - 2), (x, f)], 2.6, 1.); p.tube(m, 'bark', lo=1, hi=4)
+    for pts, a, b in reversed(B): m = p.stroke(pts, a, b); p.seam(m, 'leaf', 0); p.lay(m, 'bark', p.tubef(m, 2.6), lo=1, hi=4); wood.append(m)
     m = wood[-1]
-    for k, (x, y, l) in enumerate(((41, f - 6, 8), (46, f - 14, 9), (43, f - 24, 7), (48, f - 30, 6))): p.flat(p.line((x, y), (x + 1, y - l)) & m, 'bark', 1)
-    p.flat(p.ell(44, f - 19, 1.6, 2.4), 'bark', 0)                    # a hollow where a branch broke off
-    r = p.rng
-    for pts, a, b in B[1:]:                                           # thorns, pairs of them, along every bough
-        path = curve_pts(pts)
-        for k in range(6, len(path) - 2, 7): x, y = path[k]; d = r.choice([-1, 1]); p.flat(p.line((x, y - 1), (x + d, y - 4)), 'bark', 3); p.flat(p.line((x + 2, y + 1), (x + 2 + d, y + 3)), 'bark', 1)
-    H = [('straw', 98, f - 60, .2), ('top', 80, f - 80, -.2), ('wizard', 50, f - 82, .15), ('beanie', 10, f - 50, 0), ('chef', 38, f - 72, -.15), ('crown', 94, f - 73, .1), ('bowler', 88, f - 37, 0), ('sombrero', 24, f - 52, -.1), ('tricorne', 66, f - 71, .15), ('feather', 70, f - 33, 0), ('helm', 57, f - 57, 0), ('fez', 21, f - 27, -.2), ('night', 82, f - 53, 0), ('cap', 62, f - 47, .1), ('bonnet', 35, f - 46, 0)]
-    for k, x, y, l in H: q = hat(k, l); p.stick(q, x - 12, y - 14)
-    p.done = False; p.shadow(46, f + 1, 20, 3.4)
+    for k, (x, y, l) in enumerate(((44, f - 6, 8), (49, f - 14, 9), (46, f - 24, 7), (51, f - 30, 6))): p.flat(p.line((x, y), (x + 1, y - l)) & m, 'bark', 1)
+    p.flat(p.ell(47, f - 19, 1.6, 2.4), 'bark', 0); foliage(p, [(20, f - 60), (104, f - 68), (58, f - 86), (76, f - 86), (36, f - 80), (98, f - 44), (18, f - 34), (62, f - 32)], 4.6, 9)
+    H = [('straw', 102, f - 60, .2), ('top', 83, f - 82, -.2), ('wizard', 52, f - 84, .15), ('beanie', 13, f - 49, 0), ('chef', 39, f - 74, -.15), ('crown', 97, f - 75, .1), ('bowler', 91, f - 37, 0), ('sombrero', 27, f - 53, -.1), ('tricorne', 69, f - 72, .15), ('feather', 74, f - 32, 0), ('helm', 58, f - 58, 0), ('fez', 24, f - 27, -.2), ('night', 85, f - 54, 0), ('cap', 66, f - 46, .1), ('bonnet', 38, f - 46, 0)]
+    for k, x, y, l in H: q = hat(k, l); p.flat(p.rect(x, y - 16, x + 1, y - 10), 'leaf', 1); p.stick(q, x - 12, y - 14); [p.px(x + a, y + b, 'leaf', c) for a, b, c in ((-1, -13 if k != 'top' else -14, 4), (-2, -13 if k != 'top' else -14, 3), (1, -13 if k != 'top' else -14, 2))] if k in ('straw', 'top', 'bowler', 'beanie', 'fez', 'chef') else None
+    p.done = False; p.shadow(48, f + 1, 20, 3.4)
 
 
-for _n, _k in (('wb_hat_straw', 'straw'), ('wb_hat_top', 'top'), ('wb_hat_bonnet', 'bonnet'), ('wb_hat_cap', 'cap')):
+@pad('wb_hatsapling', 52, 66, foot=[1, 1])
+def _(p):
+    """A young one, tied to a stake. Berets, by the look of it, and one early top hat."""
+    f = p.h - 4; p.flat(p.rect(33, f - 34, 35, f + 1), 'wood_light', 3); p.flat(p.rect(34, f - 34, 35, f + 1), 'wood_light', 1); foliage(p, [(16, f - 40), (36, f - 44), (26, f - 52), (14, f - 28)], 7, 3); m = p.stroke([(25, f), (24, f - 20), (27, f - 42)], 2.4, 1.2); p.seam(m, 'leaf', 0); p.lay(m, 'bark', p.tubef(m), lo=1, hi=4)
+    for a, b in (((24, f - 22), (12, f - 32)), ((26, f - 34), (40, f - 42))): q = p.stroke([a, b], 1.3, .8, False); p.lay(q, 'bark', p.tubef(q), lo=1, hi=4)
+    p.flat(p.rect(24, f - 26, 35, f - 24), 'straw', 2); foliage(p, [(20, f - 56), (42, f - 50)], 4, 8)
+    for x, y, c, s in ((11, f - 28, 'cloth_blue', 1), (41, f - 38, 'cloth_red', 1), (19, f - 42, 'cloth_green', .8)): e = p.ell(x, y, 6 * s, 3 * s) | p.ell(x - 1, y - 2 * s, 5 * s, 2.6 * s); p.seam(e, c, 0); p.lay(e, c, p.ballf(x - 2, y - 3, 8 * s, 6 * s), lo=1, hi=3); p.flat(p.rect(x - 1, y - 6 * s, x, y - 4 * s), c, 1)
+    p.stick(hat('top', .1), 17, f - 64); m = p.ell(26, f, 13, 3.4) & (p.yy < f + 1); p.lay(m, 'soil', p.ballf(20, f - 3, 16, 5), lo=2, hi=5); p.shadow(26, f + 1, 13, 2)
+
+
+@pad('wb_hatbasket', 48, 48, foot=[2, 1])
+def _(p):
+    """This morning's picking."""
+    f = p.h - 4; [p.stick(hat(k, l), x, y) for k, x, y, l in (('bowler', 4, 6, .1), ('straw', 20, 4, -.1), ('fez', 13, 10, 0), ('beanie', 21, 12, .1), ('feather', 3, 14, 0))]
+    b = p.poly([(5, f - 16), (43, f - 16), (39, f + 1), (9, f + 1)]); p.seam(b, 'straw', 0); p.lay(b, 'straw', .8 - (p.xx - 5) * .012, lo=1, hi=3); [p.flat(p.rect(x + (j % 2) * 3, y, x + 2 + (j % 2) * 3, y + 3) & b, 'straw', 1) for j, y in enumerate(range(f - 13, f, 3)) for x in range(6, 44, 6)]; r = p.rect(3, f - 17, 45, f - 13); p.seam(r, 'straw', 0); p.flat(r, 'straw', 3); p.flat(p.rect(3, f - 14, 45, f - 13), 'straw', 1); p.done = False; p.shadow(24, f + 1, 19, 2)
+
+
+for _n, _k in (('wb_hat_straw', 'straw'), ('wb_hat_top', 'top'), ('wb_hat_bonnet', 'bonnet')):
     @pad(_n, 24, 21, solid=False)
     def _(p, k=_k): p.stick(hat(k, .3 if k in ('top', 'bonnet') else 0), 0, 2); p.shadow(12, 18, 9, 2)
 
@@ -203,31 +223,15 @@ def _(p):
         m = p.none()
         for i in range(l): b = y + 2.6 * math.sin(i * .36) + i * .12; m |= p.rect(int(x + i), int(b), int(x + i) + 1, int(b) + (4 if i < l * .6 else 3 if i < l - 3 else 2))
         p.lay(m, r, .5 + .45 * np.cos((p.xx - x) * .36), lo=2, hi=3, clean=0)
-    p.drift('grass_steppe', c - 32, f + 1, 11, 4, lo=2, hi=5); p.drift('grass_steppe', c + 33, f + 1, 11, 4, lo=2, hi=5)
+    p.bank('grass_steppe', c - 32, f + 1, 11, 4, lo=2, hi=5); p.bank('grass_steppe', c + 33, f + 1, 11, 4, lo=2, hi=5)
     for x in (c - 38, c - 27, c + 28, c + 40): p.tuft(x, f, h=8)
     p.shadow(c, f + 1, 42, 3.4)
 
 
-# ------------------------------------------------------------------ goats and cheese
-def goat(coat='fur_cream', kid=False, lo=1):
-    """A goat, side on, looking right. 34 x 32, its feet on row 29."""
-    p = Pad(34, 32); f = 30; dark = 'bark_dark'
-    if kid:
-        for x, d in ((9, 1), (12, 0), (18, 0), (21, 1)): p.flat(p.rect(x, f - 8, x + 2, f), coat, 2 - d + (lo > 1)); p.flat(p.rect(x, f - 1, x + 2, f), dark, 1)
-        b = p.ell(15.5, f - 11, 7.6, 4.6); p.lay(b, coat, p.ballf(13, f - 13, 9, 6), lo=lo, hi=3); n = p.stroke([(20, f - 12), (23, f - 18)], 2.6, 2.2); p.lay(n, coat, p.tubef(n), lo=lo, hi=3); h = p.ell(24.5, f - 19, 3.6, 2.8) | p.rect(26, f - 19, 30, f - 16); p.lay(h, coat, p.ballf(23, f - 20, 5, 4), lo=lo, hi=3)
-        p.px(26, f - 20, 'ink', 0); p.px(29, f - 18, dark, 1); p.flat(p.line((22, f - 21), (20, f - 23)), dark, 3); p.flat(p.rect(21, f - 19, 23, f - 18), coat, 1); p.flat(p.line((8, f - 13), (6, f - 15)), coat, 3); p.flat(p.ell(13, f - 12, 2.6, 1.8) & b, 'fur_fox', 2)
-    else:
-        for x, d in ((7, 1), (11, 0), (20, 0), (24, 1)): p.lay(p.poly([(x - 1, f - 12), (x + 3, f - 12), (x + 2.6, f), (x + .2, f)]), coat, .8 - d * .5 - .02 * (p.yy - f), lo=lo, hi=3); p.flat(p.rect(x, f - 2, x + 3, f), dark, 1)
-        b = p.blob([(5, f - 17), (10, f - 20), (20, f - 19), (26, f - 20), (28, f - 14), (25, f - 9), (12, f - 9), (5, f - 11)], 2); p.lay(b, coat, p.ballf(12, f - 18, 15, 9), lo=lo, hi=3); p.flat(b & (p.yy > f - 10) & (((p.xx.astype(int) * 3) % 5) < 3), coat, 1)
-        n = p.poly([(22, f - 19), (26, f - 27), (31, f - 25), (29, f - 13)]); p.lay(n, coat, p.ballf(24, f - 24, 9, 11), lo=lo, hi=3); h = p.poly([(25, f - 28), (29, f - 29), (34, f - 24), (33, f - 21), (29, f - 21), (25, f - 24)]); p.lay(h, coat, p.ballf(26, f - 28, 9, 8), lo=lo, hi=3)
-        p.px(29, f - 26, 'ink', 0); p.px(32, f - 23, dark, 1); p.flat(p.rect(30, f - 21, 32, f - 17), 'fur_cream', 3); p.flat(p.rect(24, f - 26, 27, f - 24), coat, 1)
-        p.flat(p.curve((27, f - 29), (24, f - 31), (19, f - 29), (17, f - 26)) | p.curve((26, f - 29), (23, f - 30), (20, f - 28)), 'bark_pale', 3); p.flat(p.line((5, f - 17), (3, f - 20), (4, f - 21)), coat, 3); p.flat(p.poly([(8, f - 19), (15, f - 20), (17, f - 14), (10, f - 12)]) & b, 'fur_fox', 2)
-    p.ink(); return p
-
-
-@vox('wb_cheesetent', 5, 4, 66, foot=[5, 3], lights=[['candle', 41, 102, 1.2]], room=24, post=lambda p: p.stick(goat(), 23, p.h - 104))
+# ------------------------------------------------------------------ the grass loom
+@vox('wb_felttent', 5, 4, 66, foot=[5, 3], lights=[['candle', 41, 78, 1.2]])
 def _(v):
-    """A herder's round tent of white felt, blue thread round it, its door flap tied back. There is a goat on the roof. Nobody put it there."""
+    """A round tent of white felt, blue thread round it, its door flap tied back."""
     cx, cy = 40, 31
     v.cyl(cx, cy, 32, 0, 22, ('cloth_white', 3), ry=25)
     for k in range(17): v.cyl(cx, cy, max(1., 32.6 - k * 1.72), 22 + k, 23 + k, ('cloth_white', 4) if k % 6 != 5 else ('cloth_white', 2), ry=max(1., 25.4 - k * 1.33))
@@ -237,20 +241,66 @@ def _(v):
     v.box(33, 58, 0, 47, 63, 1, ('cloth_red', 3)); v.cyl(66, 24, 2.2, 20, 38, ('iron', 3)); v.cyl(66, 24, 3, 37, 39, ('iron', 2))
 
 
-@vox('wb_cheeses', 3, 1, 32)
-def _(v):
-    """A bench of cheeses under a checkered cloth: wheels, a wedge cut out, a red one, a blue one that is meant to be blue."""
-    for x in (2, 44): v.box(x, 4, 0, x + 2, 6, 24, ('wood', 2)); v.box(x, 12, 0, x + 2, 14, 10, ('wood', 2))
-    v.box(1, 9, 9, 47, 16, 11, ('wood', 4)); v.box(1, 3, 18, 47, 10, 20, ('wood', 4)); v.box(1, 3, 4, 47, 4, 20, ('wood', 2))
-    for x in range(1, 47, 4): v.box(x, 15, 5, min(47, x + 4), 16, 11, ('cloth_red', 3) if (x // 4) % 2 else ('cloth_white', 3), flat=True)
-    v.cyl(8, 12.5, 5, 11, 15, ('cloth_yellow', 3), ry=3.6); v.cyl(8, 12.5, 4.2, 14, 15, ('cloth_yellow', 4), ry=3); v.cyl(20, 12.5, 5, 11, 16, ('cloth_orange', 3), ry=3.6); v.cut(20, 11, 12, 26, 17, 17); v.box(20, 11, 11, 25, 12, 16, ('cloth_yellow', 4)); v.ell(32, 12.5, 14, 3.6, 3.2, 3.4, ('cloth_red', 3)); v.cyl(41, 12.5, 4.4, 11, 15, ('cloth_white', 3), ry=3.4); [v.box(x, y, 14, x + 1, y + 1, 15, ('cloth_blue', 3), flat=True) for x, y in ((38, 11), (40, 13), (42, 11), (43, 13), (41, 15))]
-    v.cyl(9, 6.5, 5.4, 20, 25, ('cloth_yellow', 3), ry=3.2); v.cyl(9, 6.5, 4.6, 25, 29, ('cloth_orange', 3), ry=2.8); v.cyl(22, 6.5, 5, 20, 24, ('straw', 3), ry=3.2); v.box(31, 4, 20, 44, 9, 21, ('wood_light', 3)); v.rod((33, 7, 22), (39, 7, 22), .8, ('steel', 4)); v.rod((39, 7, 22), (43, 7, 22), .9, ('wood', 2)); v.box(34, 5, 21, 38, 8, 24, ('cloth_yellow', 4))
+def _woven(p, x, y, x0, x1):
+    """One stitch of the steppe: the color of the cloth at x, y (y down from the loom), or None for the plain ground of it."""
+    u = x - x0; w = x1 - x0
+    if u < 3 or u >= w - 3: return ('cloth_red', 2) if (y // 3) % 2 else ('cloth_yellow', 3)
+    if u in (4, w - 5): return ('grass_meadow', 1)
+    return None
 
 
-@pad('wb_kid', 34, 40, foot=[1, 1])
+@pad('wb_loom', 132, 96, foot=[8, 1])
 def _(p):
-    """A kid that has found something to stand on, too."""
-    q = Pad(24, 14); q.cyl(q.rect(2, 4, 22, 13), 'wood_light', 2, 22, lo=1); q.ball(q.ell(12, 4.5, 10, 3), 'wood_light', 8, 3, 13, 5, lo=2); q.flat(q.rect(2, 6, 22, 7) | q.rect(2, 11, 22, 12), 'iron', 2); q.ink(); p.stick(q, 5, 24); p.stick(goat('fur_cream', True), 0, 0); p.shadow(17, 38, 12, 2)
+    """A loom as wide as a house, strung with grass. What comes off it is the steppe."""
+    f = p.h - 4; x0, x1 = 22, 110
+    for x in range(x0, x1, 2): p.flat(p.rect(x, 22, x + 1, f - 22), 'straw' if x % 4 else 'grass_meadow', 3 if x % 4 else 5)                                   # the warp
+    c = p.rect(x0, f - 34, x1, f - 2)
+    for y in range(int(f - 34), int(f - 2)):
+        for x in range(x0, x1):
+            k = _woven(p, x, y, x0, x1); q = k or ('grass_meadow', 4 + ((x // 2 + y) % 3 == 0) - ((x // 2 + y) % 5 == 0)); p.r[y, x] = RNAMES_.index(q[0]); p.s[y, x] = q[1]; p.a[y, x] = 255
+    for i, x in enumerate(range(x0 + 12, x1 - 6, 13)): q = ('petal_red', 'petal_white', 'petal_yellow', 'petal_blue')[i % 4]; [p.flat(p.rect(x + a, f - 18 + b, x + a + 2, f - 16 + b), q, 3) for a, b in ((0, -3), (0, 3), (-3, 0), (3, 0))]; p.flat(p.rect(x, f - 18, x + 2, f - 16), 'petal_yellow' if q != 'petal_yellow' else 'cloth_orange', 3)
+    for i, x in enumerate(range(x0 + 5, x1 - 6, 6)): p.flat(p.line((x, f - 29), (x + 3, f - 26), (x + 6, f - 29)), 'grass_meadow', 2)
+    e = p.rect(x0, f - 36, x1, f - 34); [p.flat(p.line((x, f - 34), (x + (x % 3) - 1, f - 37 - x % 4)), 'grass_meadow', 5) for x in range(x0 + 1, x1, 3)]            # the blades she has not beaten down yet
+    for x in (12, 114): m = p.rect(x, 10, x + 7, f + 1); p.seam(m, 'wood', 0); p.cyl(m, 'wood', x, x + 7, lo=1, hi=4); p.ball(p.ell(x + 3.5, 8, 4.4, 3.4), 'wood', x + 2, 6, 5, 4, lo=2, hi=4); [p.flat(p.rect(x, y, x + 7, y + 2), 'cloth_red' if y != 40 else 'cloth_yellow', 2 if y != 40 else 3) for y in (34, 40, 46)]
+    for y, t in ((16, 6), (42, 3), (50, 3)): m = p.rect(8 if t == 6 else 16, y, 125 if t == 6 else 117, y + t); p.cast(m, 0, 2); p.seam(m, 'wood', 0); p.lay(m, 'wood', .95 - (p.yy - y) / (t + 2), lo=1, hi=5)
+    for i, x in enumerate(range(26, 108, 12)): m = p.rrect(x, 11, x + 7, 16, 1); r_ = ('grass_meadow', 'wheat', 'cloth_red', 'grass_meadow', 'petal_blue', 'wheat', 'grass_meadow')[i % 7]; p.seam(m, r_, 0); p.flat(m, r_, 4 if r_ != 'cloth_red' else 3); p.flat(p.rect(x, 14, x + 7, 16), r_, 2)      # spools
+    m = p.poly([(72, 53), (90, 53), (94, 56), (90, 59), (72, 59), (68, 56)]); p.seam(m, 'wood_light', 0); p.lay(m, 'wood_light', .8, lo=2, hi=4); p.flat(p.rect(76, 55, 86, 57), 'grass_meadow', 5); p.shadow(15, f + 1, 8, 2); p.shadow(117, f + 1, 8, 2)
+
+
+RNAMES_ = list(RAMPS)
+
+
+@pad('wb_weave', 150, 110, lies=True)
+def _(p):
+    """The finished end of it: cloth where it leaves the loom, grass by the time it reaches your feet."""
+    x0, x1 = 31, 119; n = p.field(11, 5, 3); s = p.soft(4, 5); r = p.rng; y_, x_ = np.mgrid[0:p.h, 0:p.w]; t = y_ / p.h; grow_ = 26 * t ** 1.6; body = (x_ > x0 - grow_ - 3 * (s - .5) * t * 6) & (x_ < x1 + grow_ + 3 * (s - .5) * t * 6) & (t + (s - .5) * .30 + n * .06 < .97)
+    p.lay(body, 'grass_meadow', .52 + .22 * (s - .5) + .10 * n * (t > .3), lo=2, hi=6, clean=5)
+    for y in range(p.h):
+        for x in range(p.w):
+            if not body[y, x]: continue
+            q = 1 - t[y, x] * 2.1 + (s[y, x] - .5) * .5                   # how much of it is still cloth
+            if q <= 0: continue
+            k = _woven(p, x, y, x0, x1) if x0 <= x < x1 else None
+            if k and (q > .35 or (x + y * 3) % 5 < 2): p.r[y, x] = RNAMES_.index(k[0]); p.s[y, x] = k[1]
+            elif q > .30 and x0 <= x < x1: p.s[y, x] = 4 + ((x // 2 + y) % 3 == 0) - ((x // 2 + y) % 5 == 0)
+    for j, y in enumerate(range(8, p.h - 6, 15)):                        # the flowers: in rows at first, then wherever they like
+        for i in range(6):
+            loose = min(1., max(0., (y - 14) / 52)); x = x0 + 13 + i * 13 + (j % 2) * 6 - 3; x += r.uniform(-16, 16) * loose; yy = y + r.uniform(-7, 7) * loose; c = ('petal_red', 'petal_white', 'petal_yellow', 'petal_blue')[(i + j) % 4]; x, yy = int(x), int(yy)
+            if not (0 <= yy < p.h and 0 <= x < p.w and body[yy, x]): continue
+            if loose < .3: [p.flat(p.rect(x + a, yy + b, x + a + 2, yy + b + 2), c, 3) for a, b in ((0, -3), (0, 3), (-3, 0), (3, 0))]; p.flat(p.rect(x, yy, x + 2, yy + 2), 'petal_yellow' if c != 'petal_yellow' else 'cloth_orange', 3)
+            else: [p.px(x + a, yy + b, c, 3 if a + b < 1 else 2) for a, b in ((0, -1), (-1, 0), (1, 0), (0, 1))]; p.px(x, yy, 'petal_yellow', 3); p.px(x, yy + 2, 'leaf', 2); p.px(x, yy + 3, 'leaf', 2)
+    for k in range(120):                                              # and blades, more and more of them
+        x, y = r.randrange(4, p.w - 4), r.randrange(30, p.h - 3)
+        if body[y, x] and r.random() < t[y, x] * 1.4: p.flat(p.line((x, y), (x + r.choice([-1, 0, 1]), y - r.choice([2, 3, 4]))), 'grass_meadow', r.choice([2, 5, 6, 6]))
+    e = body & ~p.move(body, 0, -1) & (t > .5); p.flat(e & (n > -.4), 'grass_meadow', 2); p.noline[:] = True
+
+
+@pad('wb_grasshanks', 46, 34, foot=[2, 1])
+def _(p):
+    """Her wool: hanks of long grass, a bowl of petals, a pair of shears."""
+    f = p.h - 4
+    for x, y, c in ((5, f - 15, 'wheat'), (16, f - 17, 'grass_meadow'), (28, f - 15, 'wheat')): m = p.rrect(x, y, x + 12, y + 15, 3); p.seam(m, c, 0); p.lay(m, c, .85 - (p.xx - x) / 16, lo=2, hi=5); [p.flat(p.line((x + a, y + 2), (x + a - 1, y + 13)) & m, c, 2) for a in (3, 6, 9)]; p.flat(p.rect(x, y + 6, x + 12, y + 8), 'cloth_red', 2)
+    o = p.ell(35, f - 3, 8, 5) & (p.yy > f - 5) & (p.yy < f + 1); p.seam(o, 'clay', 0); p.cyl(o, 'clay', 27, 43, lo=1, hi=4); p.flat(p.ell(35, f - 5, 8, 2.4), 'clay', 4); [p.flat(p.ell(x, y, 1.6, 1.2), c, 3) for x, y, c in ((31, f - 6, 'petal_red'), (34, f - 5, 'petal_white'), (37, f - 6, 'petal_blue'), (40, f - 5, 'petal_yellow'), (35, f - 7, 'petal_red'))]; p.shadow(23, f + 1, 20, 2)
 
 
 # ------------------------------------------------------------------ the land ship

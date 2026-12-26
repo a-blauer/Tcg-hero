@@ -1,5 +1,5 @@
 """1.18.0: the Frostreach's small places (art280_wilds_b.py, art280_wb_kit.py): a wave that froze with a fish in it, a family of snow, a hot hut and the boots outside it, a
-camp of sled dogs, an igloo with a chimney (the third), a drawing made with skates, the northern lights hung out to dry, a library of ice, a mammoth in a scarf, and ice cream."""
+camp of sled dogs, an igloo with a chimney (the third), a drawing made with skates, the northern lights hung out to dry, shelves of frozen words, a mammoth in a scarf, and ice cream."""
 from art280_wb_kit import *
 from art280_wb_steppe import hat
 
@@ -152,7 +152,7 @@ def _(p):
 
 @pad('wb_dogbowls', 66, 22, foot=[4, 1])
 def _(p):
-    """Four bowls, each with a picture so there is no arguing: a fish, a bone, a star, and one that just says BISCUIT with a biscuit."""
+    """Four bowls, each with a picture so there is no arguing: a fish, a bone, a star, and one that is just a dumpling."""
     f = p.h - 4
     for i, (x, c) in enumerate(((10, 'cloth_blue'), (25, 'cloth_red'), (40, 'cloth_green'), (55, 'cloth_yellow'))):
         m = p.poly([(x - 7, f - 9), (x + 7, f - 9), (x + 5, f + 1), (x - 5, f + 1)]); p.seam(m, c, 0); p.cyl(m, c, x - 7, x + 7, lo=1, hi=3); p.flat(p.ell(x, f - 9, 7, 2), c, 3); p.flat(p.ell(x, f - 9, 5.4, 1.3), 'bark', 2); w = 'cloth_white'
@@ -252,32 +252,38 @@ def _(p):
     b = p.poly([(5, f - 15), (37, f - 15), (33, f + 1), (9, f + 1)]); p.seam(b, 'straw', 0); p.lay(b, 'straw', .8 - (p.xx - 5) * .012, lo=1, hi=3); [p.flat(p.rect(x + (j % 2) * 3, y, x + 2 + (j % 2) * 3, y + 3) & b, 'straw', 1) for j, y in enumerate(range(f - 12, f, 3)) for x in range(6, 38, 6)]; p.flat(p.rect(4, f - 16, 38, f - 13), 'straw', 3); p.flat(p.rect(4, f - 14, 38, f - 13), 'straw', 1); snowbank(p, 21, f, 17, 1.8); p.shadow(21, f + 1, 16, 2)
 
 
-# ------------------------------------------------------------------ the ice library
-@pad('wb_iceshelves', 136, 94, foot=[8, 1], lights=[['crystal', 68, 46, 1.4]])
+# ------------------------------------------------------------------ the frozen words
+def bubble(p, x, y, kind, ramp='cloth_white'):
+    """Something somebody said, 11 x 9, frozen as it left the mouth."""
+    m = p.rrect(x, y, x + 11, y + 7, 2) | p.poly([(x + 2, y + 6), (x + 5, y + 6), (x + 2, y + 10)]); p.flat(m, ramp, 3); p.flat(m & (p.yy > y + 5.9), ramp, 2); q = ('ink', 2) if ramp in ('cloth_white', 'cloth_yellow') else ('cloth_white', 4)
+    G = {'!': ('.#.', '.#.', '.#.', '...', '.#.'), '?': ('##.', '..#', '.#.', '...', '.#.'), '.': ('.......', '.......', '#..#..#'), 'h': ('.#.#.', '#####', '.###.', '..#..'), 'n': ('..##', '..#.', '..#.', '###.', '##..'), 'z': ('###..', '..#..', '.#.##', '###.#'), 'w': ('##.##.#', '.......', '#.##.##')}[kind]
+    p.art(x + (11 - len(G[0])) // 2, y + 1 + (5 - len(G)) // 2, G, {'#': q})
+
+
+@pad('wb_wordshelves', 136, 94, foot=[8, 1], lights=[['crystal', 68, 46, 1.4]])
 def _(p):
-    """Shelves cut out of ice. The books are in them, all the way in: to read one you have to thaw it."""
-    f = p.h - 4; r = p.rng; C_ = ('cloth_red', 'cloth_blue', 'cloth_green', 'cloth_yellow', 'cloth_purple', 'cloth_orange', 'leather', 'cloth_teal'); xs = [(8, 14), (47, 6), (87, 10)]; k = 0
+    """Shelves of ice blocks, and in each block something that somebody said on a very cold day."""
+    f = p.h - 4; r = p.rng; xs = [(8, 14), (47, 6), (87, 10)]; W_ = [('!', 'cloth_red'), ('.', 'cloth_white'), ('?', 'cloth_white'), ('h', 'cloth_pink'), ('w', 'cloth_white'), ('n', 'cloth_teal'), ('w', 'cloth_yellow'), ('z', 'cloth_blue'), ('.', 'cloth_white'), ('?', 'cloth_yellow'), ('w', 'cloth_white'), ('!', 'cloth_white'), ('h', 'cloth_red')]; k = 0
     for i, (x0, y0) in enumerate(xs):                                 # three cases, side by side
-        w = 39; O = p.rect(x0, y0, x0 + w + 1, f + 1); p.lay(O, 'ice', .78 - (p.xx - x0) / w * .3, lo=2, hi=3); n = (f - y0 - 4) // 19
+        w = 39; O = p.rect(x0, y0, x0 + w + 1, f + 1); p.lay(O, 'ice', .78 - (p.xx - x0) / w * .3, lo=1, hi=3); n = (f - y0 - 4) // 19
         for j in range(n):
-            y = y0 + 4 + j * 19; b = p.rect(x0 + 3, y, x0 + w - 2, y + 16); p.flat(b, CB, 0); p.flat(p.rect(x0 + 3, y, x0 + w - 2, y + 2), 'cloth_navy', 0); x = x0 + 4
-            while x < x0 + w - 5:
-                bw = r.choice([3, 3, 4, 5]); bh = r.choice([10, 11, 12, 13]); c = C_[(k * 5 + i) % 8]; k += 1; x1 = min(x0 + w - 3, x + bw)
-                if r.random() < .12: x += bw; continue                # one is out
-                q = p.rect(x, y + 16 - bh, x1, y + 16); p.flat(q, c, 2); p.flat(p.rect(x, y + 16 - bh, x + 1, y + 16), c, 3); p.flat(p.rect(x, y + 18 - bh, x1, y + 19 - bh), 'gold' if k % 3 else 'cloth_white', 3); x = x1 + (1 if r.random() < .3 else 0)
-            g = p.poly([(x0 + 8, y), (x0 + 15, y), (x0 + 7, y + 16), (x0 + 3, y + 16), (x0 + 3, y + 11)]); p.step(g & b, 1); p.flat(p.line((x0 + 17, y), (x0 + 10, y + 15)) & b, 'ice', 4); p.flat(p.line((x0 + 32, y + 2), (x0 + 28, y + 11)) & b, 'ice', 2)      # the ice in front of them
+            y = y0 + 4 + j * 19; b = p.rect(x0 + 3, y, x0 + w - 2, y + 16); p.flat(b, CB, 0); p.flat(p.rect(x0 + 3, y, x0 + w - 2, y + 2), 'cloth_navy', 0)
+            for u in range(2):
+                x = x0 + 4 + u * 17; e = p.rect(x, y + 2, x + 15, y + 16); k += 1
+                if (i, j, u) in ((1, 2, 1), (2, 0, 0)): p.flat(p.ell(x + 7, y + 15.4, 6, 1.2) & b, 'water', 5); continue      # one has gone to be thawed, one has thawed by itself
+                p.flat(e, 'ice', 2); p.flat(p.rect(x, y + 2, x + 15, y + 4), 'ice', 4); p.flat(p.rect(x + 13, y + 4, x + 15, y + 16), 'ice', 1); p.flat(p.rect(x, y + 4, x + 1, y + 16), 'ice', 3); q = W_[(k * 4 + i) % 13]; bubble(p, x + 2, y + 5, q[0], q[1]); p.flat(p.line((x + 3, y + 4), (x + 1, y + 9)), 'foam', 2)
             p.flat(p.rect(x0 + 1, y + 16, x0 + w, y + 17), 'ice', 4); p.flat(p.rect(x0 + 1, y + 18, x0 + w, y + 19), 'ice', 1)
-        p.flat(p.rect(x0, y0, x0 + 1, f + 1), 'ice', 4); p.flat(p.rect(x0 + w, y0, x0 + w + 1, f + 1), 'ice', 0); snowline(p, p.rect(x0, y0, x0 + w + 1, y0 + 4), 3, i + 2); [p.flat(p.poly([(x, y0 + 5), (x + 3, y0 + 5), (x + 1.5, y0 + 5 + l)]), 'ice', 4) for x, l in ((x0 + 9, 5), (x0 + 24, 7), (x0 + 30, 4))]
-    for x in (98, 110): m = p.stroke([(x + 4, 16), (x, f)], 1.4, 1.4, False); p.seam(m, 'wood', 0); p.lay(m, 'wood', .7, lo=2, hi=4)
-    [p.flat(p.rect(99 + (80 - y) // 22, y, 112 + (80 - y) // 22, y + 2), 'wood', 4) for y in range(24, f - 4, 10)]; [snowbank(p, x, f, a, b) for x, a, b in ((12, 11, 5), (66, 14, 3), (126, 9, 6))]; p.shadow(68, f + 1, 60, 3)
+        p.flat(p.rect(x0, y0, x0 + 1, f + 1), 'ice', 4); p.flat(p.rect(x0 + w, y0, x0 + w + 1, f + 1), 'ice', 0); snowline(p, p.rect(x0, y0, x0 + w + 1, y0 + 4), 3, i + 2); [p.flat(p.poly([(x, y0 + 5), (x + 3, y0 + 5), (x + 1.5, y0 + 5 + l)]), 'ice', 4) for x, l in ((x0 + 1, 5), (x0 + 18, 7), (x0 + 35, 4))]
+    [snowbank(p, x, f, a, b) for x, a, b in ((12, 11, 5), (66, 14, 3), (126, 9, 6))]; p.shadow(68, f + 1, 60, 3)
 
 
-@pad('wb_readdesk', 56, 48, foot=[2, 1], lights=[['candle', 40, 10, 1.1]])
+@pad('wb_thawdesk', 60, 52, foot=[2, 1], lights=[['candle', 44, 12, 1.1]])
 def _(p):
-    """A desk, a candle, a block of ice with a book in it, open at page nine, and a bowl for what drips."""
-    f = p.h - 4; [p.cyl(p.rect(x, f - 14, x + 4, f + 1), 'wood', x, x + 4, lo=1, hi=4) for x in (6, 44)]; t = p.rect(3, f - 18, 52, f - 13); p.seam(t, 'wood', 0); p.lay(t, 'wood', .95 - (p.yy - f + 18) / 6, lo=2, hi=5); b = p.poly([(9, f - 32), (13, f - 36), (35, f - 36), (31, f - 32)]) | p.rect(9, f - 32, 31, f - 17); p.seam(b, 'ice', 0); p.flat(b, 'ice', 2); p.flat(p.poly([(9, f - 32), (13, f - 36), (35, f - 36), (31, f - 32)]), 'ice', 4); s = p.poly([(31, f - 32), (35, f - 36), (35, f - 20), (31, f - 17)]); p.flat(s, 'ice', 1)
-    q = p.poly([(11, f - 28), (20, f - 26), (29, f - 28), (29, f - 20), (20, f - 18), (11, f - 20)]); p.flat(q, 'ui_paper', 3); p.flat(p.rect(20, f - 27, 21, f - 18), 'ui_paper', 1); [p.flat(p.rect(x, y, x + 5, y + 1), 'ui_paper', 0) for x in (13, 22) for y in (f - 25, f - 23, f - 21)]; p.flat(p.line((12, f - 31), (10, f - 24)), 'foam', 2)
-    p.flat(p.ell(41, f - 19, 5, 2), 'brass', 3); p.flat(p.rect(39, f - 30, 43, f - 19), 'cloth_white', 4); p.flat(p.rect(42, f - 30, 43, f - 19), 'cloth_white', 1); p.flat(p.ell(41, f - 34, 1.9, 3.4), 'fire', 4); p.px(41, f - 33, 'fire', 5); o = p.ell(24, f - 5, 8, 6) & (p.yy > f - 7) & (p.yy < f + 1); p.seam(o, 'copper', 0); p.cyl(o, 'copper', 16, 32, lo=1, hi=4); p.flat(p.ell(24, f - 7, 8, 2), 'copper', 4); p.flat(p.ell(24, f - 7, 6, 1.3), 'water', 5); snowbank(p, 28, f, 24, 1.8); p.shadow(28, f + 1, 24, 2)
+    """A desk, a candle, one block coming slowly out of the ice, a bowl for the drips, a book to write it down in."""
+    f = p.h - 4; [p.cyl(p.rect(x, f - 14, x + 4, f + 1), 'wood', x, x + 4, lo=1, hi=4) for x in (6, 48)]; t = p.rect(3, f - 18, 56, f - 13); p.seam(t, 'wood', 0); p.lay(t, 'wood', .95 - (p.yy - f + 18) / 6, lo=2, hi=5)
+    b = p.blob([(8, f - 17), (8, f - 34), (13, f - 39), (30, f - 39), (33, f - 34), (32, f - 17)], 1) & (p.yy < f - 17); p.seam(b, 'ice', 0); p.flat(b, 'ice', 2); p.flat(b & (p.yy < f - 35), 'ice', 4); p.flat(b & (p.xx > 29), 'ice', 1); q = p.rrect(11, f - 33, 28, f - 22, 2) | p.poly([(14, f - 23), (18, f - 23), (14, f - 18)]); p.flat(p.grow(q) & b, 'ice', 1); p.flat(q, 'cloth_white', 4); p.write(13, f - 31, 'WHAT', 'ink', 2) if False else [p.flat(p.rect(x, y, x + w_, y + 1), 'ink', 2) for x, y, w_ in ((14, f - 30, 5), (20, f - 30, 6), (14, f - 27, 3), (18, f - 27, 7))]
+    p.flat(p.line((10, f - 34), (9, f - 26)), 'foam', 2); p.flat(p.ell(45, f - 19, 5, 2), 'brass', 3); p.flat(p.rect(43, f - 30, 47, f - 19), 'cloth_white', 4); p.flat(p.rect(46, f - 30, 47, f - 19), 'cloth_white', 1); p.flat(p.ell(45, f - 34, 1.9, 3.4), 'fire', 4); p.px(45, f - 33, 'fire', 5); o = p.ell(20, f - 5, 8, 6) & (p.yy > f - 7) & (p.yy < f + 1); p.seam(o, 'copper', 0); p.cyl(o, 'copper', 12, 28, lo=1, hi=4); p.flat(p.ell(20, f - 7, 8, 2), 'copper', 4); p.flat(p.ell(20, f - 7, 6, 1.3), 'water', 5)
+    z = p.poly([(34, f - 21), (41, f - 21), (40, f - 18), (33, f - 18)]); p.flat(z, 'ui_paper', 4); p.flat(p.rect(35, f - 20, 39, f - 19), 'ui_paper', 1); snowbank(p, 30, f, 25, 1.8); p.shadow(30, f + 1, 26, 2)
 
 
 # ------------------------------------------------------------------ the mammoth

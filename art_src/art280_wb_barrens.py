@@ -1,6 +1,6 @@
 """1.18.0: the Bone Barrens' small places (art280_wilds_b.py, art280_wb_kit.py): a siege tower with vegetables on its top floor, a grave with a chair beside it, a dragon that
-makes a good greenhouse, two old soldiers who never finished their match, a gun with a nest in it, a house roofed in shields, a skeleton fishing where there was a lake, a stone
-dog, dice nobody could throw, and nine hundred letters."""
+makes a good greenhouse, two old soldiers who never finished their match, a gun with a nest in it, a house roofed in shields, a skeleton fishing where there was a lake, a
+trebuchet with a swing on it, dice nobody could throw, and nine hundred letters."""
 from art280_wb_kit import *
 from art280_wb_steppe import hat
 
@@ -114,7 +114,7 @@ def _(p):
 RN = list(RAMPS)
 
 
-# ------------------------------------------------------------------ the longest match
+# ------------------------------------------------------------------ the last battle
 def skeleton(cloth, helm=None, arm='cards', seat=True):
     """An old soldier sitting down, side on, looking right: 46 x 54, his feet on row 51."""
     p = Pad(48, 54); f = 51; c = 16
@@ -237,32 +237,41 @@ def _(p):
 def _(p): p.flat(p.line((6, 8), (22, 8)), BO, 3); [p.flat(p.line((x, 5 + abs(x - 14) // 4), (x - 1, 8)) | p.line((x - 1, 8), (x, 11 - abs(x - 14) // 4)), BO, 3) for x in (9, 13, 17)]; h = p.poly([(20, 5), (25, 6), (27, 8), (25, 10), (20, 11)]); p.flat(h, BO, 4); p.px(24, 7, 'ink', 0); p.flat(p.poly([(3, 4), (7, 8), (3, 12)]), BO, 3); p.shadow(15, 13, 11, 1.4)
 
 
-# ------------------------------------------------------------------ the good dog
-@pad('wb_stonedog', 48, 66, foot=[1, 1])
+# ------------------------------------------------------------------ the playground
+@pad('wb_trebuchet', 148, 124, foot=[6, 1])
 def _(p):
-    """A dog in stone, sitting up. The top of his head is worn smooth and bright."""
-    f = p.h - 4; c = 24; b = p.rect(8, f - 15, 41, f + 1); p.lay(b, 'stone_warm', .74 - (p.xx - 8) * .012, lo=1, hi=4); p.flat(p.rect(6, f - 18, 43, f - 13), 'stone_warm', 4); p.flat(p.rect(6, f - 14, 43, f - 13), 'stone_warm', 1); p.flat(p.rect(6, f - 2, 43, f + 1), 'stone_warm', 3); q = p.rect(14, f - 11, 35, f - 4); p.flat(q, 'brass', 3); p.flat(q & ~p.move(q, 1, 1), 'brass', 4); p.write(17, f - 10, 'GOOD', 'brass', 0)
-    R_ = 'stone'; t = p.stroke([(34, f - 20), (41, f - 22), (42, f - 28)], 2., 1.2); p.lay(t, R_, p.tubef(t), lo=1, hi=4)
-    body = p.blob([(17, f - 18), (16, f - 30), (19, f - 40), (29, f - 40), (36, f - 28), (38, f - 18)], 2) & (p.yy < f - 17); p.lay(body, R_, p.ballf(20, f - 36, 20, 22), lo=1, hi=4); h = p.ell(32, f - 22, 6.4, 5.4) & (p.yy < f - 17); p.flat(p.grow(h) & ~h & body, R_, 1); p.lay(h, R_, p.ballf(30, f - 25, 8, 8), lo=1, hi=4)
-    for x in (18, 24): l = p.rrect(x, f - 32, x + 5, f - 17, 1); p.flat(p.grow(l) & ~l & body, R_, 1); p.cyl(l, R_, x, x + 6, lo=1, hi=4); g = p.ell(x + 2, f - 19, 3.6, 2) & (p.yy < f - 17); p.flat(g, R_, 4)
-    for x, sg in ((14, -1), (32, 1)): e = p.blob([(x, f - 53), (x + sg * 4, f - 50), (x + sg * 5, f - 40), (x + sg * 1, f - 40), (x - sg, f - 46)], 2); p.lay(e, R_, .5 if sg < 0 else .3, lo=1, hi=3)
-    H = p.ell(23, f - 47, 9.4, 8.4); p.seam(H, R_, 0); p.lay(H, R_, p.ballf(20, f - 51, 12, 11), lo=2, hi=4); s_ = p.ell(23, f - 42.5, 5.4, 4); p.lay(s_, R_, .85, lo=4, hi=5); p.flat(p.ell(23, f - 45, 2.4, 1.6), R_, 0); p.flat(p.rect(23, f - 43, 24, f - 40), R_, 1); p.flat(p.line((19, f - 40), (23, f - 39), (27, f - 40)), R_, 1); [p.flat(p.rect(x, f - 49, x + 2, f - 47), 'ink', 1) for x in (18, 26)]
-    w = p.ell(22, f - 53, 6.4, 3) & H; p.flat(w, 'brass', 4); p.flat(w & (p.yy < f - 53) & (p.xx < 24), 'gold', 5)                      # where everybody pats him
-    k = p.curve((15, f - 39), (23, f - 35), (31, f - 39)); p.flat(p.grow(k) & (body | H | s_) & (p.yy > f - 40), 'leaf', 2); [p.flat(p.ell(x, y, 1.6, 1.4), q, 3) for x, y, q in ((17, f - 37, 'petal_yellow'), (21, f - 35, 'cloth_white'), (26, f - 35, 'petal_yellow'), (30, f - 37, 'cloth_white'))]; p.shadow(24, f + 1, 21, 2.6)
+    """It used to throw rocks at a castle. The castle is gone, and there is a swing on it."""
+    f = p.h - 4; W_ = 'wood'
+    def beam(a, b, r_=2.6, d=0., ramp=W_): m = p.stroke([a, b], r_, r_, False); p.cast(m, 1, 2); p.seam(m, ramp, 0); p.lay(m, ramp, p.tubef(m, 2.4) - d, lo=1, hi=4); return m
+    for a, b in (((36, f - 9), (58, 40)), ((92, f - 9), (66, 40))): beam(a, b, 2.4, .22)                                 # the far frame
+    arm = p.stroke([(30, 66), (64, 38), (128, 8)], 4.0, 2.0, False)
+    # the box of stones, painted by whoever plays here
+    beam((30, 64), (30, 76), 1.4, .1, 'iron'); q = p.poly([(12, 74), (48, 74), (45, 100), (15, 100)]); p.seam(q, W_, 0); p.lay(q, 'wood_light', .85 - (p.xx - 12) * .012, lo=1, hi=3); [p.flat(p.rect(x, 74, x + 1, 100) & q, 'wood_light', 0) for x in (20, 29, 38)]; p.flat(p.rect(11, 73, 49, 77), 'iron', 3); p.flat(p.rect(11, 76, 49, 77), 'iron', 1)
+    e = p.ell(24, 89, 7.4, 7.2); p.flat(e, 'petal_yellow', 2); p.flat(e & ~p.thin(e), 'petal_yellow', 0); p.flat(p.rect(21, 86, 23, 89) | p.rect(26, 86, 28, 89), 'ink', 1); p.flat(p.curve((20, 91), (24, 94), (29, 91)), 'ink', 1); [p.px(x, y, c, 3) for x, y, c in ((17, 81, 'petal_red'), (18, 82, 'petal_red'), (17, 83, 'petal_red'), (16, 82, 'petal_red'), (42, 95, 'petal_blue'), (43, 96, 'petal_blue'), (41, 96, 'petal_blue'), (42, 97, 'petal_blue'))]
+    p.cast(arm, 1, 3); p.seam(arm, W_, 0); p.lay(arm, W_, p.tubef(arm, 2.6), lo=1, hi=4); [p.flat(p.ell(x, y, 4.6, 4.2, -.5) & p.grow(arm), 'straw', 2) for x, y in ((44, 54), (88, 27), (110, 16))]
+    for x in (108, 126): p.flat(p.rect(x, 12 if x > 120 else 20, x + 1, f - 20), 'straw', 3); p.flat(p.rect(x + 1, 22, x + 2, f - 20), 'straw', 1)
+    st = p.rrect(103, f - 21, 132, f - 16, 1); p.seam(st, 'cloth_red', 0); p.lay(st, 'cloth_red', .9 - (p.yy - f + 21) / 6, lo=1, hi=3)
+    for a, b in (((22, f - 6), (60, 38)), ((104, f - 6), (66, 38))): beam(a, b, 3.)
+    beam((36, f - 32), (92, f - 32), 2.2); p.ball(p.ell(63, 39, 6, 5.6), 'iron', 61, 37, 7, 7, lo=1, hi=5); p.flat(p.ell(63, 39, 2), 'iron', 0); b = p.rect(12, f - 9, 114, f - 2); p.cast(b, 0, 2); p.seam(b, W_, 0); p.lay(b, W_, .92 - (p.yy - f + 9) / 9 - (p.xx - 12) * .001, lo=1, hi=5); [p.flat(p.rect(x, f - 9, x + 2, f - 2), 'iron', 3) for x in (28, 62, 98)]
+    for x in (22, 104): W = p.ell(x, f - 6, 7) & (p.yy < f + 1); p.seam(W, 'iron', 0); p.flat(W, 'iron', 3); p.flat(p.ell(x, f - 6, 5.2) & (p.yy < f + 1), W_, 3); p.flat(p.ell(x, f - 6, 2), 'iron', 4)
+    for k, x in enumerate(range(66, 124, 9)): y = 38 - (x - 64) * .47 + 3; p.flat(p.poly([(x, y), (x + 6, y - 2.6), (x + 4, y + 6)]), ('cloth_blue', 'cloth_yellow', 'cloth_red', 'cloth_green')[k % 4], 3)                             # bunting along the arm
+    rubble(p, (12, 46, 84, 116), f, r0=2.6); p.shadow(64, f + 1, 54, 3); p.shadow(117, f + 2, 13, 1.8)
 
 
-@pad('wb_sticks', 54, 30, foot=[2, 1])
+@pad('wb_shieldslide', 74, 56, foot=[4, 1])
 def _(p):
-    """Every stick anybody ever brought him."""
-    f = p.h - 4; r = p.rng
-    for k in range(34):
-        t = k / 34; x = 27 + r.uniform(-19, 19) * (1 - t * .72); y = f - 1 - t * 16 + r.uniform(-1, 1); a = r.uniform(-.55, .55); l = r.uniform(7, 13) * (1 - t * .2); m = p.stroke([(x - l * math.cos(a), y - l * math.sin(a) * .6), (x + l * math.cos(a), y + l * math.sin(a) * .6)], 1.1, .9, False) & (p.yy < f + 1); q = r.choice(('wood', 'bark', 'bark_pale', 'wood_light')); p.seam(m, 'bark', 0); p.lay(m, q, .8 if k % 3 else .5, lo=2, hi=3 if q != 'wood' else 4, clean=0)
-    for x, y in ((14, f - 8), (36, f - 12)): p.flat(p.poly([(x, y), (x + 4, y - 3), (x + 5, y + 1)]), 'leaf', 3)
-    p.shadow(27, f + 1, 23, 2.4)
+    """A slide: a tower shield, laid against a barrel and polished by the seats of a great many pants."""
+    f = p.h - 4; q = p.rect(50, 14, 68, f + 1); p.cyl(q, 'wood', 50, 68, lo=1, hi=4); [p.flat(p.rect(49, y, 69, y + 2), 'iron', 3) for y in (18, 34, f - 6)]; p.flat(p.ell(59, 14, 9, 3), 'wood', 4); [p.flat(p.rect(66, y, 72, y + 2), 'wood_light', 3) for y in (22, 30, 38, 46)]; p.flat(p.rect(70, 14, 72, f + 1), 'wood_light', 2)
+    m = p.poly([(6, f - 1), (12, f - 9), (46, 12), (56, 10), (58, 15), (20, f), (8, f + 1)]); p.seam(m, 'steel', 0); p.lay(m, 'cloth_blue', .7 - (p.xx - 6) * .002, lo=2, hi=3); e = p.poly([(12, f - 7), (48, 13), (56, 12), (18, f - 1)]); p.flat(e, 'cloth_blue', 3); p.flat(p.poly([(20, f - 7), (48, 15), (50, 15), (24, f - 6)]), 'cloth_white', 4); p.flat(m & ~p.thin(m, 1), 'steel', 4); x, y = 33, 28; g = p.poly([(x, y - 5), (x + 5, y), (x, y + 6), (x - 5, y + 1)]); p.flat(g, 'gold', 4); p.flat(g & (p.xx > x), 'gold', 3)
+    p.bank('barrens', 14, f + 1, 12, 3, lo=2, hi=6); p.shadow(38, f + 1, 32, 2.4)
 
 
-@pad('wb_stick', 26, 12, solid=False)
-def _(p): m = p.stroke([(4, 8), (12, 6), (22, 7)], 1.3, 1.); p.lay(m, 'bark', .7, lo=3, hi=4); p.flat(p.line((14, 6), (17, 3)), 'bark', 3); p.shadow(13, 9.5, 10, 1.2)
+@pad('wb_sandbox', 56, 28, foot=[3, 1])
+def _(p):
+    """A sandbox in a round shield, with helmets for pails. Somebody has built the castle again."""
+    f = p.h - 4; o = p.ell(28, f - 6, 25, 8) & (p.yy < f + 1); p.seam(o, 'iron', 0); p.lay(o, 'iron', p.ballf(20, f - 12, 32, 12), lo=1, hi=5); s = p.ell(28, f - 7.4, 21.4, 5.8); p.lay(s, 'sand', .7 - (p.xx - 28) * .006, lo=3, hi=6); p.flat(s & ~p.move(s, 0, 1), 'sand', 2)
+    for x, h in ((22, 9), (29, 13), (36, 9)): t = p.rect(x - 3, f - 7 - h, x + 4, f - 6); p.seam(t, 'sand', 1); p.cyl(t, 'sand', x - 3, x + 4, lo=2, hi=6); [p.flat(p.rect(a, f - 9 - h, a + 2, f - 7 - h), 'sand', 6 - (a > x)) for a in (x - 3, x + 2)]
+    p.flat(p.rect(29, f - 25, 30, f - 20), 'wood', 2); p.flat(p.poly([(30, f - 25), (35, f - 23), (30, f - 21)]), 'cloth_red', 3); m = p.ell(45, f - 7, 4.6, 5) & (p.yy < f - 5); p.seam(m, 'steel', 0); p.ball(m, 'steel', 43, f - 10, 6, 6, lo=1, hi=5); p.flat(p.rect(10, f - 9, 17, f - 7), 'wood_light', 3); p.flat(p.rect(7, f - 10, 11, f - 6), 'steel', 3); p.shadow(28, f + 1, 24, 2.2)
 
 
 # ------------------------------------------------------------------ the dice
