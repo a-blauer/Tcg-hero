@@ -1237,9 +1237,10 @@ func _ready() -> void:
 		G.settings["net_games"] = [{"code": "7KQ2-M4XR", "n": "Birchwood", "by": "Mia"}, {"code": "9TRB-0ACD", "n": "Foxglove Cards", "by": "Theo"}]; G.save_game()
 		main.show_title(); await wait(0.8); main.title._together(); Net.meet.near["192.168.1.7"] = {"n": "Larkspur", "by": "Sam", "topic": "x", "v": "", "p": 1, "k": 1, "at": Time.get_ticks_msec() + 600000}; await wait(1.4); await shot("net_title")
 		main.title.back_in("7KQ2-M4XR"); await wait(0.6); await shot("net_back"); Net.stop_looking(); DirAccess.copy_absolute(G.save_path(0), G.backup_path(0)); main.title._load_panel(); await wait(0.4); await shot("net_load"); return
-	if only_has("land190"):                                          # 1.9.0: every blimp landing, and gathering patches: --zones=a,b --what=st|gd|sm
+	if only_has("land190"):                                          # 1.9.0: every blimp landing, and gathering patches: --zones=a,b --what=st|gd|sm [--night]
 		var hl = main.hud; var wl = hl.world; var pl0 = wl.player; hl.close_window(false); if wl.in_shop(): wl.leave()
-		G.state.time = DB.DAY_LEN * 1.5; hl.root.visible = false; var zs9: Array = DB.ZONE_ORDER; var wh := "st"
+		for m9 in Landing.misses: print("LEFT OUT of a landing's yard: ", m9)      # 1.18.0: what would have stood on a road or in water (none, when the land and the yards agree)
+		G.state.time = DB.DAY_LEN * (1.0 + 23.0 / 24.0 if OS.get_cmdline_user_args().has("--night") else 1.5); hl.root.visible = false; var zs9: Array = DB.ZONE_ORDER; var wh := "st"
 		for a9 in OS.get_cmdline_user_args():
 			if a9.begins_with("--zones="): zs9 = Array(a9.substr(8).split(","))
 			if a9.begins_with("--what="): wh = a9.substr(7)
