@@ -315,7 +315,7 @@ def install():
         ims, at, e = prop_pic(n); w = sum(i.width + 1 for i in ims) - 1; h = ims[0].height; S = Image.new('RGBA', (w, h)); x = 0
         for i in ims: S.paste(i, (x, 0)); x += i.width + 1
         pics[n] = S
-    big = {n: i for n, i in pics.items() if int(prop_pic(n)[2].get('anim', 1)) > 1 or i.width * i.height > 5000}        # the largest, and those that move, lie with the docks ("own" in their entry): the band has no room for them
+    big = {n: i for n, i in pics.items() if int(prop_pic(n)[2].get('anim', 1)) > 1 or i.width * i.height > 5000}        # the largest, and those that move, lie with the docks ("sheet" in their entry): the band has no room for them
     at, bottom = pack({n: i for n, i in pics.items() if n not in big}, SHEET, BAND[0]); assert bottom <= BAND[1], 'the props need rows up to %d' % bottom
     P = Image.open(R + '/assets/world/props.png').convert('RGBA')
     if P.height < BAND[1]: q = Image.new('RGBA', (P.width, BAND[1])); q.paste(P, (0, 0)); P = q
@@ -328,7 +328,7 @@ def install():
         y = yard(*k); d, im, a = y.data(); n = '%s_%d' % k; out[n] = d; grounds[n] = im; d['pic'] = [a[0], a[1]]; docks[n] = y.dock[0]; d['dock'] = [y.dock[1][0] - 16, y.dock[1][1]]
         if y.back: docks[n + 'b'] = y.back[0]; d['back'] = [y.back[1][0] - 16, y.back[1][1]]
     docks.update(big); pd, hd = pack(docks, 1024); pg, hg = pack(grounds, 2048)
-    for n in big: J[n]['own'] = ['world/yards', pd[n][0], pd[n][1]]
+    for n in big: J[n].update(x=pd[n][0], y=pd[n][1], sheet='world/yards')
     P.save(R + '/assets/world/props.png'); json.dump(J, open(R + '/data/props.json', 'w'), indent=_indent(R + '/data/props.json'))
     D = Image.new('RGBA', (1024, hd)); GR = Image.new('RGBA', (2048, hg))
     for n, im in docks.items(): D.paste(im, pd[n])

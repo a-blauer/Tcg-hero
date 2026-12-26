@@ -137,8 +137,8 @@ def _(Y):
     for x, c in ((34, REDC), (66, ('cloth_blue', 3)), (96, REDC)): d.ycyl(-46.4, -44.6, x, z + 4.6, 3.4, WHITE); d.ycyl(-45.6, -44.2, x, z + 4.6, 1.5, c)
     d.barrel(-12, -60, z, 4.4, 9, OAKL, ('iron', 3)); d.crate(-6, -65, z, 10, 8, 8)
     Y.set_dock(d); Y.moor(62, -68, 'r', -52); Y.nose((110, -68), 2); Y.rope((-57, -49), (-26, -104), 1); Y.lamp('lamp', -32, -109, 1.4)
-    Y.put('coast_boat', -128, -2); Y.put('coast_nets', 106, -4); Y.put('coast_pots', 64, -6); Y.put('coast_fish', 152, 6); Y.put('coast_sign', -46, 8); Y.put('coast_flags', 134, -14); Y.put('coast_lamp', 88, 28); Y.put('coast_lamp', -62, 62, True); Y.put('coast_bell', -34, 60)
-    Y.who(-136, 0, 'villager_i', ['The crab comes out when it rains.', 'You can see the light from the North Gate, if there is no fog.'], 'the traveler', sit=True); Y.who(42, 14, 'villager_m05', ['Fish first, so they are still cold in Inkhaven.', 'Out along the pier and turn right. Mind the gulls.'], 'the porter')
+    Y.put('coast_boat', -148, 8); Y.put('coast_nets', 106, -4); Y.put('coast_pots', 64, -6); Y.put('coast_fish', 152, 6); Y.put('coast_sign', -46, 8); Y.put('coast_flags', 134, -14); Y.put('coast_lamp', 88, 28); Y.put('coast_lamp', -62, 62, True); Y.put('coast_bell', -34, 60)
+    Y.who(-156, 10, 'villager_i', ['The crab comes out when it rains.', 'You can see the light from the North Gate, if there is no fog.'], 'the traveler', sit=True); Y.who(42, 14, 'villager_m05', ['Fish first, so they are still cold in Inkhaven.', 'Out along the pier and turn right. Mind the gulls.'], 'the porter')
 
 @makes('coast', 1)
 def _(Y):

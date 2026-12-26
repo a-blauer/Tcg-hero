@@ -125,7 +125,7 @@ def _(Y):
     ger(d, -8, -20, 13, 23, 19, 13, True, 14); d.steps(0, 17, -5, 2, 5, 5, OAKL); d.rail((20, -6, 13), (73, -6, 13), 8, CRIM, 9); d.rail((73, -34, 13), (73, -6, 13), 8, CRIM, 9)
     d.sack(30, -26, 13, 4.4, 8, ('straw', 4)); d.sack(38, -28, 13, 4, 7, ('fur_cream', 3)); d.post(72, -8, 13, 46, OAK, 1.3, ('brass', 4)); d.lantern(72, -6, 34, 5, 6, ('brass', 3))
     Y.set_dock(d); Y.moor(58, -36, 'r', -4); Y.nose((126, -92), 2, 'hide'); Y.put('steppe_pole', 126, -10); Y.lamp('lantern', 72, -43); Y.wall((-3, -1), (-2, -1), (3, -1), (4, -1), (-3, -2), (-2, -2), (3, -2), (4, -2))
-    Y.put('steppe_awning', -98, 4); Y.put('steppe_wool', 96, 20); Y.put('steppe_saddles', -154, 8); Y.put('steppe_fire', 56, 48); Y.put('steppe_sign', -34, 32); Y.put('steppe_wool', 128, 24, True); Y.put('steppe_lamp', -142, 30, True); Y.smoke('sparks', 56, 22, 1.0)
+    Y.put('steppe_awning', -98, 4); Y.put('steppe_wool', 96, 20); Y.put('steppe_saddles', -154, 8); Y.put('steppe_fire', 56, 48); Y.put('steppe_sign', -47, 31); Y.put('steppe_wool', 128, 24, True); Y.put('steppe_lamp', -142, 30, True); Y.smoke('sparks', 56, 22, 1.0)
     Y.who(-98, 5, 'villager_m13', ['Sit, sit. The tea is hot and the blimp is late.', 'We move the ring every spring. The blimp always finds us.'], 'the herder', sit=True); Y.who(38, 18, 'villager_m34', ['The tent goes nowhere, but it has wheels, just in case.', 'Wool for the city. They make hats out of it. Small ones.'], 'the porter')
 
 @makes('steppe', 1)
