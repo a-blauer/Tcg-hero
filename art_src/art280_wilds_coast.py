@@ -102,7 +102,7 @@ def _():
 
 
 # ------------------------------------------------------------------ the Keel House
-@piece('wa_keelhouse', (5, 2), 'window', (56, 76), 1.4)
+@piece('wa_keelhouse', (5, 2), 'window', (61, 84), 1.4)
 def _():
     """A fishing boat turned over on low walls: keel for a ridge, portholes for windows, a stovepipe."""
     p = Pic(124, 104); v = Vox(6, 2, 34); v.box(8, 8, 0, 88, 27, 30, ('bark_pale', 3), seam=('z', 6)); r = random.Random(2)
@@ -179,7 +179,7 @@ def _():
 
 
 # ------------------------------------------------------------------ Little Harbor
-@piece('wa_littleharbor', (7, 3), 'lamp', (106, 14), .75, sunk=True)
+@piece('wa_littleharbor', (7, 3), 'lamp', (110, 9), .75, sunk=True)
 def _():
     """A harbor for boats as long as your hand: piers, a breakwater, a street of houses on the rocks, a lighthouse that works."""
     class S(Pic):

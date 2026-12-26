@@ -25,7 +25,7 @@ def shroom(p, cx, foot, h, w, rx, ry, ramp, dots=(), **k): stalk(p, cx, foot, fo
 
 
 # ------------------------------------------------------------------ the Snail Coach
-@piece('wa_snailcoach', (5, 1), 'lantern', (92, 30), .5)
+@piece('wa_snailcoach', (5, 1), 'lantern', (90, 20), .5)
 def _():
     """A snail as big as a cart, a bench and a striped awning on its shell, everybody's bags tied on behind."""
     p = Pic(128, 112); BD = rr('fur_cream', 0, 4)
@@ -44,7 +44,7 @@ def _():
 @flat('wa_slime')
 def _():
     p = Pic(190, 18); x, y = p.grid(); m = np.abs(y - 9 - np.sin(x * .05) * 2.4) < (4.4 + np.sin(x * .21) * .9) * np.clip((188 - x) / 34, 0, 1) ** .6; m &= (x > 3) & ~((x < 24) & (np.sin(x * 1.9 + y * 2.3) > (x - 6) / 16)); p.mask(m, 'water_teal:4'); lf = TR.leaf_field(190, 18, 3, (6, 1), 200); p.mask(m & (lf > .2), 'water_teal:5'); p.mask(m & (lf > .66), 'foam:0'); return p.trim(False)
-@piece('wa_snailstop', (3, 1), 'candle', (46, 24), .9)
+@piece('wa_snailstop', (3, 1), 'candle', (44, 36), .9)
 def _():
     """The stop: a bench under a cap, a sign with a snail on it, a timetable nobody has believed in years."""
     p = Pic(78, 78); v = Vox(3, 1, 20); v.box(3, 4, 7, 45, 14, 9, L_); v.box(3, 3, 9, 45, 5, 17, ('wood_light', 2)); [v.box(x, 5, 0, x + 3, 12, 7, D_) for x in (6, 39)]; b = done(v, shadow=False); stalk(p, 12, 74, 28, 7, flare=1.5); stalk(p, 52, 74, 28, 7, flare=1.5); p.put(b, 8, 76 - b.h); cap(p, 33, 30, 32, 21, 'crystal_violet', dots=((-.55, -.35, 3.4), (-.1, -.7, 4), (.35, -.45, 3.2), (.68, -.25, 2.4), (-.2, -.25, 2.2)))
@@ -97,7 +97,7 @@ def _(): return toad('petal_pink' if 'petal_pink' in RAMPS else 'cloth_pink', fl
 
 
 # ------------------------------------------------------------------ the First Balloon
-@piece('wa_balloon', (3, 1), 'glowshroom', (54, 44), 1.5)
+@piece('wa_balloon', (3, 1), 'glowshroom', (47, 44), 1.5)
 def _():
     """A puffball as big as a house, a net over it, a basket under it, and four ropes that are not sure about any of this."""
     p = Pic(112, 142); PB = rr('fur_cream', 0, 4)
@@ -149,7 +149,7 @@ def _():
     for X, Y, l in ((49, 6, 12), ): s = Pic(96, 76); s.box(48, 4, 50, 14, 'wood:3'); s.edge('ink:1'); p.under(s.im, 0, 0)
     shroom(p, 24, 40, 18, 5, 11, 9, 'crystal_violet', ((-.3, -.5, 2.2), (.4, -.4, 1.8))); shroom(p, 72, 30, 14, 4, 9, 7, 'crystal_blue', ((0, -.55, 2),), dot='magic_teal:4'); shroom(p, 14, 70, 15, 5, 9, 7, 'crystal_blue', ((-.2, -.5, 2),), dot='magic_teal:4'); shroom(p, 82, 71, 22, 6, 12, 10, 'crystal_violet', ((-.4, -.4, 2.4), (.2, -.66, 2.4), (.5, -.3, 1.6))); shroom(p, 54, 71, 9, 3, 6, 5, 'crystal_pink', ((0, -.5, 1.4),))
     p.shade(48, 71.5, 42, 2.8); return p.trim()
-@piece('wa_profdesk', (3, 1), 'lamp', (12, 34), .8)
+@piece('wa_profdesk', (3, 1), 'lamp', (5, 27), .8)
 def _():
     """A folding desk with the work laid out on it, and somebody sitting at it, in his hat and his glasses. It is not him."""
     p = Pic(74, 74); m = Pic(0, 0, beast('mycelid', 11)); a = np.array(m.im); capc = {col(('crystal_violet', i)) for i in range(5)}; p.put(m, 37 - m.w / 2, 64 - m.h - 4); top = 64 - m.h - 4
@@ -181,14 +181,14 @@ def _():
     def goods(v):
         v.box(7, 5, 16, 24, 14, 18, ('straw', 3)); [v.ell(x, y, 19.4, 2.4, 2.2, 2.6, ('wheat', 4)) for x, y in ((10, 9), (15, 8), (20, 10), (13, 11))]; [v.box(29 + k, 6, 16 + k * 3, 43 - k, 13, 19 + k * 3, ((('cloth_teal', 3), ('cloth_orange', 3), ('cloth_white', 3))[k])) for k in range(3)]; v.cyl(52, 9, 4.6, 16, 19, ('clay', 3)); [v.rod((52, 9, 18), (52 + a, 9 + b, 27), .7, ('leaf', 3)) for a, b in ((-3, 0), (0, 1), (3, 0))]; [v.ell(52 + a, 9 + b, 28, 2, 1.8, 1.8, ('petal_violet', 4)) for a, b in ((-3, 0), (0, 1), (3, 0))]
     return stall('crystal_blue', 'magic_teal:4', goods, ('cloth_teal', 2))
-@piece('wa_honestjar', (1, 1), 'candle', (15, 12), solid=False)
+@piece('wa_honestjar', (1, 1), 'candle', (12, 14), solid=False)
 def _():
     """A jar half full of coins on a stool, and a card with a drawing: a coin, an arrow, a jar."""
     v = Vox(2, 1, 30); [v.box(x, y, 0, x + 2, y + 2, 9, D_) for x in (4, 18) for y in (4, 12)]; v.box(2, 3, 9, 22, 15, 11, L_); v.cyl(12, 9, 5, 11, 22, ('ice', 3)); v.cyl(12, 9, 5.2, 12, 17, ('gold', 4)); v.cyl(12, 9, 4.2, 22, 24, ('ice', 4)); p = done(v); q = Pic(p.w + 4, p.h); q.put(p, 0, 0); s = Pic(q.w, q.h); s.box(24, q.h - 30, 26, q.h - 3, 'wood:3'); s.box(17, q.h - 34, 34, q.h - 22, 'ui_paper:4'); s.edge('ink:1'); s.mask(s.ell(21, q.h - 28, 2.2, 2.2), 'gold:3'); s.px([(23, q.h - 28), (24, q.h - 28), (25, q.h - 28), (26, q.h - 28), (25, q.h - 29), (25, q.h - 27), (24, q.h - 30), (24, q.h - 26)], 'ink:2'); s.box(28, q.h - 30, 32, q.h - 25, 'cloth_blue:3'); q.put(s, 0, 0); x, y = spot(v, p, 9, 13, 15); q.px([(x, y), (x + 3, y - 1), (x + 5, y + 1), (x + 2, y + 2)], 'gold:5'); return q.trim()
 
 
 # ------------------------------------------------------------------ the Moth Lamp
-@piece('wa_mothlamp', (1, 1), 'lamp', (39, 28), 1.6)
+@piece('wa_mothlamp', (1, 1), 'lamp', (25, 28), 1.6)
 def _():
     """A tall stalk with one round light at the top. Every moth in the zone knows it."""
     p = Pic(80, 122); stalk(p, 40, 118, 44, 9, flare=2.4, lean=0, ring=True); q = Pic(80, 122); x, y = q.grid(); d = np.hypot((x - 40) / 21, (y - 30) / 21); q.mask(d < 1, 'gold:4'); q.mask(d < .92, 'light_warm:2'); q.mask((np.hypot((x - 36) / 21, (y - 25) / 21) < .62), 'fire:5'); q.mask((d < 1) & (x + y > 90), 'gold:4'); q.mask((d < 1) & (x + y > 97), 'gold:3'); [q.mask((d < .96) & (np.abs(x - 40 - k * 9 * np.sqrt(np.clip(1 - ((y - 30) / 21) ** 2, 0, 1))) < .6), 'gold:4') for k in (-2, -1, 0, 1, 2)]; q.edge('gold:0'); p.put(q, 0, 0); cap(p, 40, 15, 20, 13, 'leaf_autumn', dots=((-.4, -.4, 2.6), (.3, -.55, 2.4)), lip=.2); shroom(p, 24, 118, 16, 4, 8, 6, 'leaf_autumn', ((0, -.5, 1.6),)); shroom(p, 57, 119, 10, 4, 7, 5, 'leaf_autumn', ((-.2, -.5, 1.4),)); p.shade(40, 118.5, 15, 2.6); return p.trim()
@@ -244,7 +244,7 @@ def _():
 
 
 # ------------------------------------------------------------------ the Carousel
-@piece('wa_carousel', (5, 2), 'lamp', (57, 40), 1.35)
+@piece('wa_carousel', (5, 2), 'lamp', (57, 66), 1.35)
 def _():
     """A merry-go-round under a cap: a round floor, a painted middle, bulbs round the rim. The animals are its own (wa_carousel_ride)."""
     p = Pic(116, 126); f = Pic(116, 126); x, y = f.grid(); f.mask(f.ell(58, 110, 50, 12.6), 'wood:1'); f.mask(f.ell(58, 106, 50, 12.6), 'wood_light:3'); f.mask(f.ell(58, 106, 50, 12.6) & (np.mod(np.arctan2((y - 106) / 12.6, (x - 58) / 50) * 28 / (2 * math.pi), 1) < .5), 'wood_light:4'); f.mask(f.ell(58, 106, 50, 12.6) & ~f.ell(58, 106, 47, 11.4), 'cloth_red:3'); f.edge('ink:1')

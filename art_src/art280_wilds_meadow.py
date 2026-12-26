@@ -42,7 +42,7 @@ def _():
 
 
 # ------------------------------------------------------------------ the Ram on the Roof
-@piece('wa_sodhouse', (5, 2), 'window', (47, 82), 1.6)
+@piece('wa_sodhouse', (5, 2), 'window', (47, 63), 1.6)
 def _():
     """A low stone cottage under a roof of living turf."""
     v = Vox(6, 2, 40); ST = ('stone_warm', 3); v.box(12, 8, 0, 84, 27, 34, ST); r = random.Random(4)

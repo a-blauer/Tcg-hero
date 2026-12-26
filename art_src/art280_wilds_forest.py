@@ -5,7 +5,7 @@ D_, W_, L_ = ('wood_dark', 2), ('wood', 3), ('wood_light', 3)
 
 
 # ------------------------------------------------------------------ the Clubhouse
-@piece('wa_treehouse', (1, 1), 'lamp', (37, 60), .9)
+@piece('wa_treehouse', (1, 1), 'lamp', (61, 62), .9)
 def _():
     """A plank house up in an oak: a rope ladder, a lamp, a bucket on a rope, a flag."""
     r = random.Random(3); back = tree(124, 136, TR.ball_ring(r, 62, 36, 52, 30, 14, 14), 'leaf_dark', 'bark_dark', cx=64, tw=17, top=50, seed=9, moss='grass_forest', limbs=((62, 96, 22, 62, 8, 4), (66, 92, 104, 58, 8, 4), (64, 84, 62, 40, 8, 5)))

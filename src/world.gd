@@ -3132,7 +3132,7 @@ func _poi_free(id) -> void:
 	if not live.has(id): return
 	for n in live[id]:
 		if is_instance_valid(n): n.queue_free()
-	live.erase(id); town.things = town.things.filter(func(th): return not (th.has("poi") and str(th.poi) == str(id)))      # (a scene's is a word: "scene:...")
+	live.erase(id); town.things = town.things.filter(func(th): return not (th.has("poi") and str(th.poi) == str(id)))      # (1.18.0: as words: a small place marks its things "scene:...")
 
 func _poi_text(p: Dictionary) -> String:
 	match p.kind:
