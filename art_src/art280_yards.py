@@ -9,7 +9,7 @@ _north.py (volcanic, crystal, tundra). Everything is measured in pixels from the
 the dock's own ground is x -16 to 48, y -32 to 0, and you stand at (8, 11) to board.
 
   python3 art280_yards.py                      installs: the props into rows 9170 to 9770 of assets/world/props.png (and data/props.json, names yd_...),
-                                               the docks into assets/world/yards.png, the ground into assets/world/yards_ground.png, the plans into data/yards.json
+                                               the docks and the largest props into assets/world/yards.png, the ground into assets/world/yards_ground.png, the plans into data/yards.json
   python3 art280_yards.py look [zones|zone_0]  lays a yard over the bare land (photographs in /tmp/yards/bare, if there are any) into /tmp/yards/art/yard_*.png
   python3 art280_yards.py props [zones]        the props alone
 """
@@ -43,13 +43,27 @@ class M(V):
     def decal(s, x, y, z, rows, cols, turned=False):
         """Pixels drawn straight onto the finished picture: their lower middle where (x, y, z) is seen. cols: a color for each letter."""
         s.decals.append((x, y, z, rows, cols, turned))
+    def thread(s, pts, col):
+        """A line one pixel wide through these points, drawn on the finished picture: a string, a wire."""
+        s.decals.append((pts, None, None, None, col, False))
     def finish(s, a, info=None):
         """draw()'s picture with the decals on it."""
         for x, y, z, rows, cols, turned in s.decals:
+            if rows is None:
+                r, k = spec(cols); q = [(p[0] + s.ax + 1, p[1] - p[2] + s.ay + s.H + 1) for p in x]
+                for (x0, y0), (x1, y1) in zip(q, q[1:]):
+                    n = max(1, int(max(abs(x1 - x0), abs(y1 - y0))))
+                    for i in range(n + 1):
+                        py, px = int(round(y0 + (y1 - y0) * i / n)), int(round(x0 + (x1 - x0) * i / n))
+                        if 0 <= py < a.shape[0] and 0 <= px < a.shape[1]: a[py, px] = tuple(RAMPS[r][k]) + (255,)
+                continue
             w = max(len(q) for q in rows); c0 = math.floor(x - w / 2. + .5) + s.ax + 1; r0 = int(round(y - z)) + s.ay + s.H + 1 - len(rows) + 1
             for j, q in enumerate(rows):
                 for i, c in enumerate(q):
-                    if c in cols: r, k = spec(cols[c]); a[r0 + j, c0 + (w - 1 - i if turned else i)] = tuple(RAMPS[r][k]) + (255,)
+                    if c not in cols: continue
+                    r, k = spec(cols[c]); py, px = r0 + j, c0 + (w - 1 - i if turned else i)
+                    if 0 <= py < a.shape[0] and 0 <= px < a.shape[1]: a[py, px] = tuple(RAMPS[r][k]) + (255,)
+                    else: s.lost = getattr(s, 'lost', 0) + 1
         return a
     def picture(s, cast=(.30, .20), **kw):
         """(picture, where its corner lies in the model's own pixels, the info of draw())"""
@@ -131,6 +145,11 @@ def blimp_sign(v, x, y, z, w=24, h=13, board=('wood_light', 3), frame=('wood', 2
     kind = kind or ('big' if w >= 22 and h >= 13 else 'small'); icon(v, x, y - .4, z + (h - len(ICON[kind])) / 2., kind, ship, fin, deck, turned, glow, stripe)
 
 
+def planking(g, m, seed=1, axis='x', ramp='bark_pale', k=2.5, w=6, long=50):
+    """Boards laid on the ground: a side in shade, a shadow under it."""
+    g.add(shift(m, 1, 2) & ~m, -1.0); g.planks(m, ramp, k, w, long, axis, seed, (-.5, 0, 0, .5), gap=('wood_dark', 1)); f = shift(m, 0, 1) & ~m | shift(m, 0, 2) & ~m; g.put(f, ramp, 1)
+
+
 # ==================================================================== the props
 PROPS = {}                                       # name -> (maker, footprint, what else its entry says)
 _PIC = {}
@@ -143,13 +162,13 @@ def prop_pic(id):
     if id not in _PIC:
         f, foot, room, h, kw, cast = PROPS[id]; fx, fy = foot; l, r, b, fr = room; n = int(kw.get('anim', 1)); pics = []; at = None; info = {}
         for k in range(n):
-            v = M(-math.ceil(fx / 2.) * 16 - l * 16, -fy * 16 - b * 16, math.ceil(fx / 2.) * 16 + r * 16, fr * 16, h); f(v, k) if n > 1 else f(v); i2 = {}; a, _, _ = draw(v, cast=cast, info=i2); a = v.finish(a); pics.append(a); info = i2 if k == 0 else info; org = (v.ax, v.ay, v.H)
+            v = M(-math.ceil(fx / 2.) * 16 - l * 16, -fy * 16 - b * 16, math.ceil(fx / 2.) * 16 + r * 16, fr * 16, h); f(v, k) if n > 1 else f(v); i2 = {}; a, _, _ = draw(v, cast=cast, info=i2); a = v.finish(a); print('cut off:', id, v.lost) if getattr(v, 'lost', 0) else None; pics.append(a); info = i2 if k == 0 else info; org = (v.ax, v.ay, v.H)
         al = np.max([p[..., 3] for p in pics], 0); ys, xs = np.nonzero(al); x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1; ims = [Image.fromarray(p[y0:y1, x0:x1], 'RGBA') for p in pics]; at = (int(x0) - org[0] - 1, int(y0) - org[1] - org[2] - 1)
         e = {'solid': kw.get('solid', 1), 'harvest': None, 'hp': 0, 'sway': bool(kw.get('sway', False)), 'glow': kw.get('light') is not None, 'foot': [fx, fy] if (fx, fy) != (1, 1) else None, 'band': 283}
         e['ox'] = at[0] + (8 if fx % 2 == 0 else 0); e['oy'] = at[1] + 3
         if kw.get('light'):
             q = kw.get('at') or ((info['glow'][0] - x0, info['glow'][1] - y0) if 'glow' in info else (ims[0].width / 2., 4)); e['light'] = kw['light']; e['lx'], e['ly'] = int(round(q[0])), int(round(q[1]))
-        for q in ('flat', 'anim', 'fps', 'looks'):
+        for q in ('flat', 'anim', 'fps', 'looks', 'noshade'):
             if q in kw: e[q] = kw[q]
         _PIC[id] = (ims, at, e)
     return _PIC[id]
@@ -282,17 +301,22 @@ def install():
         ims, at, e = prop_pic(n); w = sum(i.width + 1 for i in ims) - 1; h = ims[0].height; S = Image.new('RGBA', (w, h)); x = 0
         for i in ims: S.paste(i, (x, 0)); x += i.width + 1
         pics[n] = S
-    at, bottom = pack(pics, SHEET, BAND[0]); assert bottom <= BAND[1], 'the props need rows up to %d' % bottom
+    big = {n: i for n, i in pics.items() if int(prop_pic(n)[2].get('anim', 1)) > 1 or i.width * i.height > 5000}        # the largest, and those that move, lie with the docks ("own" in their entry): the band has no room for them
+    at, bottom = pack({n: i for n, i in pics.items() if n not in big}, SHEET, BAND[0]); assert bottom <= BAND[1], 'the props need rows up to %d' % bottom
     P = Image.open(R + '/assets/world/props.png').convert('RGBA')
     if P.height < BAND[1]: q = Image.new('RGBA', (P.width, BAND[1])); q.paste(P, (0, 0)); P = q
     P.paste((0, 0, 0, 0), (0, BAND[0], P.width, BAND[1])); J = json.load(open(R + '/data/props.json')); J = {k: v for k, v in J.items() if not k.startswith('yd_')}
-    for n in names: x, y = at[n]; P.paste(pics[n], (x, y)); ims, a, e = prop_pic(n); J[n] = dict(e, x=x, y=y, w=ims[0].width, h=ims[0].height)
-    P.save(R + '/assets/world/props.png'); json.dump(J, open(R + '/data/props.json', 'w'), indent=_indent(R + '/data/props.json'))
+    for n in names:
+        x, y = at.get(n, (0, BAND[0])); ims, a, e = prop_pic(n); J[n] = dict(e, x=x, y=y, w=ims[0].width, h=ims[0].height)
+        if n not in big: P.paste(pics[n], (x, y))
     docks, grounds, out = {}, {}, {}
     for k in sorted(MAKE, key=lambda q: (ZONES.index(q[0]), q[1])):
         y = yard(*k); d, im, a = y.data(); n = '%s_%d' % k; out[n] = d; grounds[n] = im; d['pic'] = [a[0], a[1]]; docks[n] = y.dock[0]; d['dock'] = [y.dock[1][0] - 16, y.dock[1][1]]
         if y.back: docks[n + 'b'] = y.back[0]; d['back'] = [y.back[1][0] - 16, y.back[1][1]]
-    pd, hd = pack(docks, 1024); pg, hg = pack(grounds, 2048); D = Image.new('RGBA', (1024, hd)); GR = Image.new('RGBA', (2048, hg))
+    docks.update(big); pd, hd = pack(docks, 1024); pg, hg = pack(grounds, 2048)
+    for n in big: J[n]['own'] = ['world/yards', pd[n][0], pd[n][1]]
+    P.save(R + '/assets/world/props.png'); json.dump(J, open(R + '/data/props.json', 'w'), indent=_indent(R + '/data/props.json'))
+    D = Image.new('RGBA', (1024, hd)); GR = Image.new('RGBA', (2048, hg))
     for n, im in docks.items(): D.paste(im, pd[n])
     for n, im in grounds.items(): GR.paste(im, pg[n])
     for n, d in out.items():

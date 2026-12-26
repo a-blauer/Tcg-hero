@@ -311,7 +311,7 @@ def _(v):
     v.box(-25, 1, 32, 25, 4.6, 34, ('wood_light', 3)); v.box(-19, -10, 4, 19, -3, 11, ('wood', 2)); v.box(-20, -11, 10, 20, -2, 12, ('wood_light', 4), seam=('y', 4))
     v.xcyl(-39, -36, -14, 19, 18, ('wood_light', 3)); v.rod((24, -18, 34), (30, -17, 46), 4, ('bark', 3), r2=3); v.ell(30, -17, 46, 3, 2.2, 1, ('wood_light', 4))
     for x, y, q in ((-20, -8, 7), (-6, -14, 8), (12, -10, 8), (28, -14, 6), (-31, -6, 5)): v.ell(x, y, 19 + math.sqrt(max(0, 19 ** 2 - (y + 14) ** 2)), q, q * .7, 2.4, MOSS if x % 4 else dk(MOSS))
-    for x in (-32, 30): v.tuft(x, 2, 5, ('leaf_dark', 4), seed=x + 40)
+    for x in (-32, 30): v.tuft(x, -1, 5, ('leaf_dark', 4), seed=x + 40)
     for x, z in ((31, 20), (34, 14)): v.ell(x, 3, z, 4, 3, 1.6, ('fur_cream', 3), z0=z); v.ell(x, 3.4, z, 3.6, 2.6, .8, ('bark_pale', 4))
 @prop('forest_planks', foot=(2, 1), room=(0, 0, 1, 0), h=32)
 def _(v):

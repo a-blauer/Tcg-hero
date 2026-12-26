@@ -3,9 +3,10 @@ extends RefCounted
 ## 1.18.0: the thirty-six blimp landings. Each is a place of its own, drawn by hand in art_src/art280_yards.py: its ground (painted into the land itself, World._bake),
 ## what the blimp ties up to and how you get up to it, where people wait, what is sent from there, a sign, a light for the night. A zone's three share what the
 ## zone builds with and differ in everything else: 0 the Landing, 1 the West Field, 2 the East Field. All of it is kept in data/yards.json, measured from the
-## tile you board on, and the pictures in assets/world/yards.png (the pieces that stand about are props, yd_...). What never changes: the dock's own ground
+## tile you board on, and the pictures in assets/world/yards_ground.png and yards.png (the pieces that stand about are props, yd_...). What never changes: the dock's own ground
 ## is four tiles by two just north of that tile (x -1 to 2, y -2 to -1), and you board from the tile in front of it.
-##   pic      the painted ground: [x, y, w, h in the picture, and where its corner lies]          dock   the dock, the same way, from the middle of its foot
+##   pic      the painted ground: [x, y, w, h in the picture, and where its corner lies]          dock   the dock, the same way, from the middle of its foot;
+##            back  what stands behind the blimp
 ##   kinds    what the ground is, for feet, maps and water: {kind: [[row, first, last], ...]}     keep   the rows nothing else may be set down on
 ##   wall     tiles that are in the way besides                                                   props  [prop, x, y, a few pixels across, down, turned round]
 ##   ship     where the blimp hangs from the dock's foot and which way it points                  ropes  [from the blimp x, y, to x, y, how slack, what of]
@@ -32,7 +33,8 @@ static func ground(w: World, site: Vector2i, b: String, si: int) -> void:
 		var rows: Array = K[g]; var r := _box(rows); var m := PackedByteArray(); m.resize(r.size.x * r.size.y)
 		for q in rows: for x in range(int(q[1]), int(q[2]) + 1): m[(int(q[0]) - r.position.y) * r.size.x + x - r.position.x] = 1
 		w.plan_mask(site.x + r.position.x, site.y + r.position.y, r.size.x, r.size.y, m, String(g))
-	for q in Y.get("keep", []): for x in range(int(q[1]), int(q[2]) + 1): w.pads[(site.y + int(q[0])) * World.N + site.x + x] = true
+	for q in Y.get("keep", []):
+		for x in range(int(q[1]), int(q[2]) + 1): var t := site + Vector2i(x, int(q[0])); w.pads[t.y * World.N + t.x] = true; w.cleared[(t.y / 2) * World.N + t.x / 2] = true
 	if Y.has("pic"): var p: Array = Y.pic; w.yards.append([Rect2i(site.x * World.T + int(p[4]), site.y * World.T + int(p[5]), int(p[2]), int(p[3])), Vector2i(int(p[0]), int(p[1]))])
 static func _box(rows: Array) -> Rect2i:
 	var a := Vector2i(999, 999); var z := Vector2i(-999, -999)
@@ -81,7 +83,7 @@ static func paint(w: World, img: Image, tx0: int, ty0: int) -> void:
 		var r: Rect2i = y[0]
 		if not r.intersects(here): continue
 		if _img == null:
-			_img = (load("res://assets/world/yards.png") as Texture2D).get_image()
+			_img = (load("res://assets/world/yards_ground.png") as Texture2D).get_image()
 			if _img.is_compressed(): _img.decompress()
 			_img.convert(Image.FORMAT_RGBA8)
 		var c := r.intersection(here); img.blend_rect(_img, Rect2i((y[1] as Vector2i) + c.position - r.position, c.size), c.position - here.position)
@@ -91,6 +93,7 @@ static func dock(town, nm: String, si: int, dt: Vector2i) -> Sprite2D:
 	## Town._dock: what the blimp ties up to, its lights, and the ground it stands on.
 	var Y := yard(nm, si); var w: World = town.world; var d: Array = Y.dock; var s := Sprite2D.new(); s.texture = DB.atlas("world/yards", Rect2(d[0], d[1], d[2], d[3])); s.centered = false
 	s.position = Vector2((dt.x + 2) * World.T, (dt.y + 2) * World.T); s.offset = Vector2(float(d[4]), float(d[5])); w.ents.add_child(s); town._solid(Rect2i(dt.x, dt.y, 4, 2), true)
+	if Y.has("back"): var b: Array = Y.back; var s2 := Sprite2D.new(); s2.texture = DB.atlas("world/yards", Rect2(b[0], b[1], b[2], b[3])); s2.centered = false; s2.offset = Vector2(float(b[4]), float(b[5])); s2.show_behind_parent = true; s.add_child(s2)
 	for l in Y.get("lamps", []): Lighting.spot(w.light_root, String(l[0]), s.position + Vector2(float(l[1]), float(l[2])), float(l[3]))
 	return s
 
@@ -129,7 +132,8 @@ class Stir extends Node:
 	var s: Sprite2D; var pics: Array = []; var t := 0.0; var fps := 5.0; var now := -1
 	func _init(on: Sprite2D, m: Dictionary) -> void:
 		s = on; fps = float(m.get("fps", 5.0)); t = float(absi(hash(on.position)) % 100) * 0.1
-		for i in int(m.anim): pics.append(DB.atlas("world/props", Rect2(int(m.x) + i * (int(m.w) + 1), int(m.y), int(m.w), int(m.h))))
+		var own: Array = m.get("own", ["world/props", m.x, m.y])
+		for i in int(m.anim): pics.append(DB.atlas(String(own[0]), Rect2(int(own[1]) + i * (int(m.w) + 1), int(own[2]), int(m.w), int(m.h))))
 	func _process(dt: float) -> void:
 		t += dt; var f := int(t * fps) % pics.size()
 		if f != now: now = f; s.texture = pics[f]

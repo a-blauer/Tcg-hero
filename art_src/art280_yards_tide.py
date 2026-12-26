@@ -122,10 +122,6 @@ def pool(g, m, seed=1, wide=7, weed=True):
     """The wet edge of a tide pool: darker sand, a line of froth and weed left by the last tide."""
     wet = grow(m, wide) & ~grow(m, 1); g.turf(wet, 'sand', -1.0); g.add(wet & (g.n(9, seed + 3, 1) > .55), -.5); line = grow(m, wide + 1) & ~grow(m, wide); g.put(line & (g.n(10, seed + 4, 1) > .42), 'petal_white', 3); near = grow(m, 3) & ~grow(m, 1); g.add(near, -.5)
     if weed: g.strew(grow(m, wide + 5) & ~grow(m, wide - 2), WEED, 26, seed, gap=12)
-def planking(g, m, seed=1, axis='x', ramp='bark_pale', k=2.5, w=6, long=50):
-    """Boards laid on the ground: a side in shade, a shadow under it."""
-    g.add(shift(m, 1, 2) & ~m, -1.0); g.planks(m, ramp, k, w, long, axis, seed, (-.5, 0, 0, .5), gap=('wood_dark', 1)); f = shift(m, 0, 1) & ~m | shift(m, 0, 2) & ~m; g.put(f, ramp, 1)
-
 @makes('coast', 0)
 def _(Y):
     """The pier: out on piles over a tide pool, a small lighthouse at its end."""

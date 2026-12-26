@@ -2196,7 +2196,7 @@ func _spawn_prop(k: Vector2i, p: Dictionary) -> void:
 		var hj := absi(hash([p.tx, p.ty, 170])); s.position += Vector2(hj % 11 - 5, (hj / 11) % 9 - 4 if int(m.solid) == 0 else (hj / 11) % 5 - 2); s.flip_h = (hj / 101) % 2 == 0 and int(m.w) < 40      # 1.7.0: nothing that grows stands on a grid
 	if m.sway: s.material = sway_tall if int(m.h) >= 40 else sway_mat      # 0.92.0: a tree's crown moves, its trunk does not
 	ents.add_child(s); p.node = s; chunks[k].nodes.append(s)
-	if p.ty < OH and int(m.h) >= 15 and not (p.id in LIES_FLAT) and not m.has("flat") and not String(p.id).begins_with("rug_"): s.add_child(Atmosphere.shadow(s.texture, s.offset))      # whatever stands up throws a shadow
+	if p.ty < OH and int(m.h) >= 15 and not (p.id in LIES_FLAT) and not m.has("flat") and not m.has("noshade") and not String(p.id).begins_with("rug_"): s.add_child(Atmosphere.shadow(s.texture, s.offset))      # whatever stands up throws a shadow
 	var idx: int = p.ty * N + p.tx
 	p["magic"] = node_magic(idx, p.id) if m.harvest != null and not scenery.has(idx) else 0
 	if String(p.id).begins_with("ore_"): s.add_child(SeamGlint.make(self, idx))

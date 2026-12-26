@@ -47,11 +47,12 @@ class V(Vox):
         msk = (((X - cx) / (r * k)) ** 2 + ((Y - cy) / (ry * k)) ** 2 <= 1.0) & (Z >= z0) & (Z < z1)
         s._put(sl, msk, col, glow, ((X - cx) / (r * r), (Y - cy) / (ry * ry), np.full(X.shape, taper * 0.6 * max(r, ry) / max(1.0, z1 - z0) / max(r, 1))), cap=True, flat=flat)
 
-    def ell(s, cx, cy, cz, rx, ry, rz, col, glow=False, flat=False, z0=None):
+    def ell(s, cx, cy, cz, rx, ry, rz, col, glow=False, flat=False, z0=None, z1=None):
         g = s._sub(cx - rx - 1, cy - ry - 1, cz - rz - 1, cx + rx + 1, cy + ry + 1, cz + rz + 1)
         if g is None: return
         sl, (X, Y, Z) = g; msk = ((X - cx) / rx) ** 2 + ((Y - cy) / ry) ** 2 + ((Z - cz) / rz) ** 2 <= 1.0
         if z0 is not None: msk &= Z >= z0
+        if z1 is not None: msk &= Z < z1
         s._put(sl, msk, col, glow, ((X - cx) / (rx * rx), (Y - cy) / (ry * ry), (Z - cz) / (rz * rz)), flat=flat)
 
     def rod(s, a, b, r, col, glow=False, flat=False, r2=None, shaded=None, ends=True):
