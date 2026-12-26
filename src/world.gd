@@ -1883,12 +1883,13 @@ func _bake(k: Vector2i) -> void:
 	for j in 18:
 		for i in 18:
 			var x := clampi(tx0 + i - 1, 0, N - 1); var y := clampi(ty0 + j - 1, 0, NH - 1)
-			var v := ground[y * N + x]
-			if x > 0 and y > 0 and x < N - 1 and y < NH - 1 and plain.has(v):      # 1.17.0: one odd tile on its own drew as a little diamond: it is laid as what lies all round it
+			var v := ground[y * N + x]; var bz := biome[y * N + x]
+			if skins.has(bz) and x > 0 and y > 0 and x < N - 1 and y < NH - 1:      # 1.18.0: drawn as something of its own, and alone among tiles that are drawn alike: as they are
+				fen = fen or ALLB[bz] == "swamp"; v = (skins[bz] as PackedByteArray)[v]; var a := Lands.drawn(self, y * N + x - 1)
+				if a != v and plain.has(v) and plain.has(a) and Lands.drawn(self, y * N + x + 1) == a and Lands.drawn(self, (y - 1) * N + x) == a and Lands.drawn(self, (y + 1) * N + x) == a: v = a
+			elif x > 0 and y > 0 and x < N - 1 and y < NH - 1 and plain.has(v):      # 1.17.0: one odd tile on its own drew as a little diamond: it is laid as what lies all round it
 				var a := ground[y * N + x - 1]
 				if a != v and plain.has(a) and ground[y * N + x + 1] == a and ground[(y - 1) * N + x] == a and ground[(y + 1) * N + x] == a: v = a
-			var bz := biome[y * N + x]
-			if skins.has(bz): v = (skins[bz] as PackedByteArray)[v]; fen = fen or ALLB[bz] == "swamp"
 			g[j * 18 + i] = v; present[v] = true
 	var wet: bool = present.has(0) or present.has(gi.lava); var decks: bool = present.has(gi.bridge); var g0 := g
 	if decks:                                                        # 1.17.0: boards are laid last, over whatever they cross: to the other grounds they are water

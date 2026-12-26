@@ -22,6 +22,9 @@ static func skins(w: World) -> Dictionary:
 			for g in SKIN[b]: l[int(w.gi[g])] = int(w.gi[SKIN[b][g]])
 			_lut[World.ALLB.find(b)] = l
 	return _lut
+static func drawn(w: World, i: int) -> int:
+	## What a tile is drawn as.
+	var l = _lut.get(w.biome[i]); return (l as PackedByteArray)[w.ground[i]] if l != null else w.ground[i]
 static func base_of(w: World, b: String) -> int:
 	## The ground a zone's open country is drawn with (for the top of a cliff).
 	var g := String(DB.BIOME[b].ground); return int(w.gi[(SKIN[b] as Dictionary).get(g, g)]) if SKIN.has(b) else int(w.gi[g])

@@ -62,7 +62,7 @@
   "folk": [{"at": [1.6, 3.0], "who": "villager_m44", "frame": 17, "name": "Tibbet", "say": ["They set off on Monday.", "Number two has stopped to think.", "Last year it rained. We had a record."]}, {"at": [3.2, 3.2], "who": "child_d", "frame": 17, "name": "Lettie", "say": ["Come on, three!", "Three is mine. He's resting."]}]},
  {"id": "swamp_ducks", "name": "the Duck Ferry", "x": 811, "y": 183, "clear": [8.5, 5], "pool": [[0, 0, 8.4, 2.4]],
   "ground": [["fen_mud", -5, 3, 4, 1.8]],
-  "props": [[0, 0, "duck_ferry!", "wet"], [-7, 0, "duck_post!", "wet"], [7, 0, "duck_post!", "wet"], [-5, 3, "duck_line!"], [8, 2, "reeds_tall"], [7, 3, "reeds_tall"], [-8, -2, "reeds_tall"]],
+  "props": [[0, 0, "duck_ferry!", "wet"], [-4, 0, "duck_post!", "wet"], [4, 0, "duck_post!", "wet"], [-5, 3, "duck_line!"], [8, 2, "reeds_tall"], [7, 3, "reeds_tall"], [-8, -2, "reeds_tall"]],
   "folk": [{"at": [-1.6, 3.2], "who": "child_g", "frame": 17, "name": "Ollie", "say": ["They never pay. They just look at you.", "The ten o'clock is always full."]}]},
  {"id": "swamp_piano", "name": "the Mud Piano", "x": 749, "y": 350, "clear": [6.5, 5], "pool": [[5.5, -2, 2.6, 1.6]],
   "ground": [["fen_mud", 0, 0, 5.5, 3.2]],

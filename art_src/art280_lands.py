@@ -113,6 +113,11 @@ class Land:
                 X, Y = int(x + a * w / 16), int(y + b * h / 16)
                 if not (0 <= X < W and 0 <= Y < H) or not s.free0[Y, X] or s.water[Y, X] or s.sc[Y, X]: return False
         return True
+    def core(s):
+        """The ground of every scene that has to be seen: its middle and what stands before it."""
+        m = np.zeros((H, W), bool)
+        for q in s.scenes: a, b = q.get('clear', [8, 6]); m |= ((s.X - q['x']) / (a * .92)) ** 2 + ((s.Y - q['y'] - .6) / (b * .72)) ** 2 <= 1
+        return m
     def lay_scene(s, sc):
         for g in sc.get('ground', []):                                      # Scenes.lay_ground does it in the game; here only so that nothing is planted on it
             pass
@@ -156,7 +161,7 @@ class Land:
             if any((x - p) ** 2 + (y - q) ** 2 < gap * gap for p, q in got): continue
             for sd in (side, -side):
                 o = wide / 2 + 1.35; X, Y = x - math.sin(a) * o * sd, y + math.cos(a) * o * sd; X, Y = int(round(X)), int(round(Y))
-                if 12 < X < W - 12 and 5 < Y < H - 5 and s.free0[Y, X] and not s.taken[Y, X] and not s.water[Y, X] and not s.sc[Y, X] and s.d_road[Y, X] > .9 and s.d_keep[Y, X] > 4 and s.d_ring[Y, X] > 3: s.props.setdefault(id_, []).append((X, Y)); s.taken[Y, X] = True; got.append((x, y)); side = -side; break
+                if 12 < X < W - 12 and 5 < Y < H - 5 and s.free0[Y, X] and not s.taken[Y, X] and s.d_wet[Y, X] > 1.5 and not s.sc[Y, X] and s.d_road[Y, X] > .9 and s.d_keep[Y, X] > 4 and s.d_ring[Y, X] > 3: s.props.setdefault(id_, []).append((X, Y)); s.taken[Y, X] = True; got.append((x, y)); side = -side; break
     def runs(s, m):
         out = []
         for y in range(H):
@@ -198,8 +203,8 @@ def fen():
     t = s.rank(s.noise(31, 10) * .58 + s.noise(13, 11) * .42, own); grove = dry & (t > .57) & (s.d_road > 2.6) & (s.d_keep > 3); mud = dry & ((s.d_wet < .9 + 4.4 * s.noise(10, 12) ** 1.5) | (q < .235)) | (s.own & s.water); peat = dry & ~mud & cv2.erode(grove.astype(np.uint8), k3).astype(bool) & (s.noise(6, 13) > .22)
     peat |= dry & ~mud & (s.noise(16, 14) > .80) & (s.d_road > 1.4); s.ground[peat] = KINDS.index('fen_peat'); s.ground[mud] = KINDS.index('fen_mud')
     for sc in s.scenes: s.lay_scene(sc)
-    s.up = s.north(s.road, 2); s.upf = s.north(s.fix | s.poi, 1)
-    room = lambda x, y, h: s.up[y, x] > h / 16 - .4 and s.upf[y, x] > h / 16 - 2.4      # nothing tall may stand where it would hide the road or something worth finding
+    s.up = s.north(s.road, 2); s.upf = s.north(s.fix | s.poi, 1); s.ups = s.north(s.core(), 3)
+    room = lambda x, y, h: s.up[y, x] > h / 16 - .4 and s.upf[y, x] > h / 16 - 2.4 and s.ups[y, x] > h / 16 - .2      # nothing tall may stand where it would hide the road, something worth finding or a scene
     # ---- places to gather, where they always were
     for i, (x, y) in enumerate(TIM): s.timber(x, y, ('tree_cypress0', 'tree_oldwillow0', 'tree_cypress0'), 'swamp stand %d' % (i + 1), 'fen_peat')
     for x, y in OUT: s.outcrop(x, y, 'rock_fen')
@@ -263,8 +268,8 @@ def ember():
     s = Land('volcanic', 281, ('volcanic', 'barrens', 'meadow')); own = s.own & (s.d_sea > 3) & ~s.is_('meadow'); k3 = np.ones((3, 3), np.uint8); fire0 = s.lake & s.is_('lava'); s.d_lava0 = s.dist(fire0 | s.flow)
     # ---- the fire: streams that come down from the caldera and from the lava fields and go under the roads, and pools beside them
     m = np.zeros((H, W), bool)
-    STREAMS = (([(531, 92), (527, 98), (519, 105), (508, 113), (498, 122), (490, 131)], 1.8), ([(800, 272), (792, 292), (772, 314), (752, 334), (736, 354), (727, 374), (722, 392), (714, 410), (706, 431)], 2.1), ([(656, 118), (647, 138), (655, 160), (651, 187), (646, 206), (654, 226), (660, 246)], 1.7),
-                                 ([(484, 203), (487, 222), (480, 238), (474, 252), (470, 270), (452, 288), (446, 304)], 1.7), ([(862, 262), (880, 280), (886, 304), (870, 330), (874, 352)], 1.6), ([(420, 40), (428, 58), (418, 72)], 1.5), ([(836, 46), (852, 60), (846, 80)], 1.5))
+    STREAMS = (([(531, 92), (527, 98), (519, 105), (508, 113), (498, 122), (490, 131)], 1.8), ([(800, 272), (792, 292), (772, 314), (752, 334), (736, 354), (727, 374), (722, 392), (714, 410), (706, 431)], 2.1), ([(656, 118), (647, 138), (655, 160), (657, 176), (658, 188), (661, 200), (656, 214), (655, 228), (660, 246)], 1.7),
+                                 ([(484, 203), (485, 215), (477, 229), (474, 241), (474, 252), (470, 270), (452, 288), (446, 304)], 1.7), ([(862, 262), (880, 280), (886, 304), (870, 330), (874, 352)], 1.6), ([(420, 40), (428, 58), (418, 72)], 1.5), ([(836, 46), (852, 60), (846, 80)], 1.5))
     for i, (p, w) in enumerate(STREAMS): m |= s.line(p, w, k=60 + i, wind=2.2)
     for i, (x, y, a, b) in enumerate(((656, 114, 10, 6), (736, 352, 11, 7), (446, 308, 9, 6), (872, 354, 9, 6), (418, 38, 8, 5), (834, 42, 10, 6), (560, 128, 7, 4.5), (606, 296, 7, 4.5), (556, 372, 9, 6), (806, 372, 9, 6), (690, 34, 8, 5), (742, 214, 8, 5), (530, 262, 7, 5), (900, 226, 8, 6), (508, 330, 9, 6), (604, 66, 7, 5), (878, 398, 8, 5), (484, 408, 9, 5), (640, 418, 9, 4))): m |= s.ell(x, y, a, b, .34, 80 + i)
     dry_ = (s.d_keep > 3.4) & (s.d_ring > 3.6) & (s.d_poi > 3.4) & (s.d_fix > 1.6) & (s.d_rock > 2.5) & (s.d_dry > 1.0); run = np.zeros((H, W), bool)
@@ -287,7 +292,7 @@ def ember():
     # ---- the ground: crust that is still hot beside the fire, a causeway where the posts stand, ash where the wind lets it fall
     a = s.rank(s.noise(44, 10, 20) * .6 + s.noise(17, 11, 9) * .4, own); ash = dry & (a > .70) & (s.d_road > 1.8 + 3.0 * s.noise(7, 15)); b = s.noise(12, 12); cause = dry & ((s.d_rock < 2 + 5 * b) | (s.rank(s.noise(19, 13), own) > .93)); hot = dry & (s.d_fire < .8 + 5.6 * s.noise(9, 14) ** 1.3)
     s.ground[ash] = KINDS.index('ashfall'); s.ground[cause] = KINDS.index('causeway'); s.ground[hot] = KINDS.index('crust'); s.ground[s.own & s.water] = KINDS.index('crust'); s.ground[s.is_('meadow') & s.own] = 0
-    s.up = s.north(s.road, 2); s.upf = s.north(s.fix | s.poi, 1); room = lambda x, y, h: s.up[y, x] > h / 16 - .4 and s.upf[y, x] > h / 16 - 2.4
+    s.up = s.north(s.road, 2); s.upf = s.north(s.fix | s.poi, 1); s.ups = s.north(s.core(), 3); room = lambda x, y, h: s.up[y, x] > h / 16 - .4 and s.upf[y, x] > h / 16 - 2.4 and s.ups[y, x] > h / 16 - .2
     for i, (x, y) in enumerate(((905, 161), (424, 381), (746, 385), (652, 312), (449, 67), (700, 126))): s.timber(x, y, ('tree_burnt0',), 'volcanic stand %d' % (i + 1), 'ashfall')
     for x, y in ((814, 261), (620, 337), (459, 87), (759, 145), (612, 205), (909, 158), (689, 385), (518, 210), (469, 376), (536, 113), (440, 242), (777, 397)): s.outcrop(x, y, 'rock_obsidian')
     for x, y in ((674, 181), (812, 265), (476, 30), (711, 87), (765, 142), (549, 150), (653, 366)): s.crop(x, y, 'crop_yam', 'ashfall')
@@ -311,8 +316,8 @@ def ember():
     for x, y in s.poisson(dry & ~grove & ~new & (s.d_road > 3.4) & (s.d_fire > 2.4), 19, 39): room(x, y, 98) and s.put('tree_burnt0', x, y, 1)
     drift = s.noise(9, 40) * .6 + s.noise(22, 41) * .4; pale = s.ground == KINDS.index('ashfall')
     burst = s.noise(5, 42) * .6 + s.noise(15, 52) * .4
-    for x, y in s.clumps(dry & ~hot & (new | pale & (drift > .58)), 8, 43, 4, 18, 1.2): s.put('fireweed', x, y)
-    for x, y in s.clumps(dry & ~hot & (s.d_road < 6) & (s.d_road > 1.8) & (drift > .50), 15, 54, 2, 9, 1.2): s.put('fireweed', x, y)
+    for x, y in s.clumps(dry & ~hot & (new | pale & (drift > .62)), 11, 43, 3, 16, 1.2): s.put('fireweed', x, y)
+    for x, y in s.clumps(dry & ~hot & (s.d_road < 6) & (s.d_road > 1.8) & (drift > .52), 20, 54, 2, 8, 1.2): s.put('fireweed', x, y)
     # ---- stone
     for x, y in s.poisson(cause & (s.d_road > 2.2) & (s.noise(8, 44) > .44), 3.4, 45): room(x, y, 56) and s.put('rock_columns', x, y, 1)
     for x, y in s.clumps(dry & (s.d_road > 2.2) & ~hot, 17, 46, 1, 4, 2.2): s.put('rock_cinder', x, y, 1)

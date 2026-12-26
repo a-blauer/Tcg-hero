@@ -59,10 +59,16 @@ def waterline(im, y0, col=('water_swamp:0', 'water_swamp:2', 'water_swamp:4'), s
     a = np.array(im); c = rr(col); r = random.Random(seed); xs = np.nonzero(a[y0 - 1, :, 3])[0]
     a[y0:, :, 3] = 0
     if len(xs) == 0: return Image.fromarray(a)
-    x0, x1 = xs.min(), xs.max()
-    for k, (dy, inn, q) in enumerate(((0, 0, 0), (1, 2, 1), (3, -3, 1), (5, 6, 2))):
-        for x in range(max(0, x0 + inn), min(a.shape[1], x1 - inn + 1)):
-            if y0 + dy < a.shape[0] and (k == 0 or (x * 5 + k * 7 + seed) % 11 < (8 if k == 1 else 5)): a[y0 + dy, x] = (*c[q], 255)
+    x0, x1 = xs.min(), xs.max(); mid_ = (x0 + x1) / 2
+    for x in range(x0, x1 + 1):                                              # the line where it goes in, and short strokes of light round that, longer toward the middle
+        if a.shape[0] > y0 and x % 13 != 5: a[y0, x] = (*c[0], 255)
+    for dy, inn, q in ((1, 1, 1), (2, -3, 2), (4, 7, 1), (5, 2, 2)):
+        x = x0 + inn + r.randrange(0, 5)
+        while x < x1 - inn:
+            l = r.randrange(4, 10)
+            for k in range(l):
+                if x + k < x1 - inn and y0 + dy < a.shape[0]: a[y0 + dy, x + k] = (*c[q], 255)
+            x += l + r.randrange(3, 9)
     return Image.fromarray(a)
 
 
@@ -153,7 +159,7 @@ def outl(p, a, b): p.outline(a, b); return p
 
 def toad():
     """A toad of stone as big as a barn, up to its chin in the mud, with moss for a coat. Somebody once gave it eyes of gold glass."""
-    w, h = 164, 116; p = Pic(w, h); c = rr(['stone:0', 'stone:1', 'moss_fungal:3', 'stone:2', 'moss_fungal:5', 'stone:3', 'stone:4', 'stone:5']); mo = rr(['grass_swamp:1', 'grass_swamp:2', 'reed:1', 'reed:2', 'reed:3']); foot = h - 8; f = field(w, h, 5, 6); g = field(w, h, 8, 13); r = random.Random(4)
+    w, h = 164, 116; p = Pic(w, h); c = rr(['stone:0', 'stone:1', 'moss_fungal:3', 'stone:2', 'moss_fungal:5', 'stone:3', 'stone:4', 'stone:5']); mo = rr(['grass_swamp:1', 'grass_swamp:2', 'reed:1', 'reed:2', 'reed:3']); foot = h - 8; f = field(w, h, 5, 6); g = field(w, h, 8, 13); r = random.Random(4); g2 = field(w, h, 21, 4); f2_ = lambda y, x: g2[min(h - 1, y), x] > .74
     def lump(cx, cy, rx, ry, seed, bias=0., flat=.0):
         def s(u, v):
             z = math.sqrt(max(0, 1 - u * u - v * v)); d = -.52 * u - .70 * v + .46 * z + bias; x, y = int(cx + u * rx), int(cy + v * ry); d += (f[min(h - 1, max(0, y)), min(w - 1, max(0, x))] - .5) * .22; k = 1 + int(d > -.36) + int(d > -.08) + int(d > .20) + int(d > .50) + int(d > .78) + int(d > .98); return c[max(1, min(7, k))]
@@ -175,10 +181,10 @@ def toad():
     for y in range(h):                                                       # moss on whatever faces up
         for x in range(w):
             if a[y, x] and p.z[y, x] == 1 and ((up[y, x] < 3 + 9 * g[y, x] and g[y, x] > .34 and y < 86) or (g[y, x] > .78 and x > 90 and y < 92)): k = 3 if up[y, x] < 3 and x < 110 else 2 if f[y, x] > .42 else 1; p.px(x, y, mo[4 if up[y, x] < 2 and f[y, x] > .5 else k], 3)
-    m = rr(['ash:2', 'ash:3', 'ash:4', 'slate:3'])                             # the mud it sits in
-    for x in range(4, w - 4):
-        y0 = foot - 5 + 3 * math.sin(x * .11) + 2 * f[40, x]
-        for y in range(int(y0), h - 3 - int(4 * abs(x - w / 2) / w)): p.px(x, y, m[3 if y == int(y0) else 1 if (x + y * 3) % 7 else 2], 4)
+    m = rr(['ash:1', 'ash:2', 'ash:3', 'ash:4', 'slate:3'])                    # the mud it sits in, pushed up round it
+    for x in range(2, w - 2):
+        e = 1 - abs((x - w / 2) / (w / 2 - 2)) ** 2.2; y0 = foot - 1 - e * (3 + 4 * f[40, x] + 1.5 * math.sin(x * .16)); y1 = foot + 1 + e * (3.4 + 3 * f[60, x] - 1.2)
+        for y in range(int(y0), int(y1) + 1): p.px(x, y, m[4 if y == int(y0) and f[y, x] > .35 else 1 if f2_(y, x) else 2 if (f[y % h, (x * 2) % w] < .6) else 3], 4)
     strands(p, 3, rr(['grass_swamp:1', 'grass_swamp:3', 'reed:1', 'reed:2']), 6, 16, 3, 10); p.outline({1: c[0], 3: mo[0], 4: m[0], 5: mo[0], 7: ey[0]}, {1: c[1], 3: mo[1], 4: m[0], 5: mo[0], 7: ey[0]}); return arr(p), {'glow': (55, 32), 'eyes': glow}
 
 
@@ -350,6 +356,11 @@ def mill(k=0, n=8):
     for q, col in enumerate(cols): v._set(m & (((Z * 1.0 + np.abs(X - cx) * .5) // 4 % 3).astype(int) == q), col, False, (X - cx, Y - cy, (Z - 88)))
     v.xcyl(cx - 21, cx + 21, cy, 91, 1.2, 'wood_dark:1'); v.ycyl(cy + 10, cy + 27, cx, 98, 3.2, 'wood_dark:3'); mossy(v, ['reed:2', 'grass_swamp:4', 'grass_swamp:3'], 9, .30, 40)
     im = v.render(shadow=False); w, h = 150, 190; p = Pic(w, h); ox, oy = 23, h - im.height - 6; p.a[oy:oy + im.height, ox:ox + im.width] = np.array(im); p.z[p.a[..., 3] > 0] = 1; hx, hy = ox + 4 + cx, oy + im.height - 5 - 98 - (64 - (cy + 27)); W_ = rr(['wood_dark:0', 'wood_dark:1', 'wood:2', 'wood:3', 'wood:4', 'wood_light:3']); Cn = rr(['cloth_white:0', 'cloth_white:1', 'cloth_white:2', 'cloth_white:3', 'cloth_white:4'])
+    th = rr(['wood_dark:0', 'straw:0', 'straw:1', 'straw:2', 'straw:3', 'wheat:4']); R2 = np.random.RandomState(5).randint(0, 7, (40, w)); own = {tuple(q) for r_ in ('straw', 'reed', 'wheat') for q in rr(['%s:%d' % (r_, i) for i in range(5)])}
+    for y in range(oy, oy + 52):                                             # the cap is thatch: long straws, course under course
+        xs = [x for x in range(w) if p.a[y, x, 3] and tuple(p.a[y, x, :3]) in own]
+        for x in xs:
+            e = (x - xs[0]) / max(1, xs[-1] - xs[0]); k = int(y + abs(x - hx) * .35 + 3) // 9; d = (y + abs(x - hx) * .35 + 3) % 9; t = R2[k % 40, x]; q = 5 if e < .24 else 4 if e < .5 else 3 if e < .78 else 2; q += 1 if t == 0 else -1 if t in (5, 6) else 0; q -= 2 if d > 7.4 - (t % 2) else 1 if d > 6 else 0; p.px(x, y, th[max(1, min(5, q))], 1)
     # the wheel that lifts the water, at its side
     wx, wy = ox + 8, h - 30; N = 8; rot = k / n * 6.283 / N
     for y in range(-25, 26):
@@ -566,11 +577,11 @@ def wave():
     for (x0, y0, x1, y1) in ((66, 70, 84, 96), (84, 96, 80, 116), (84, 96, 104, 108), (40, 104, 54, 118)):   # cracks, a little light in them
         n = 26
         for k in range(n): t = k / n; x, y = x0 + (x1 - x0) * t + 2 * math.sin(k * .8), y0 + (y1 - y0) * t; p.a[int(y), int(x), 3] and p.px(x, y, fi[2 if .15 < t < .8 else 1], 1)
-    ash = rr(['ash:4', 'ash:5', 'ash:6'])
-    for x in range(2, 170):
-        t = 3 + 5 * f[60, x] + 3 * math.sin(x * .08)
-        for k in range(int(t)): (p.a[foot - k, x, 3] or k < 3) and p.px(x, foot - k, ash[2 if k > t - 2 else 1 if (x + k * 3) % 9 else 0], 3)
-    p.outline({1: c[0], 3: rr(['ash:1'])[0], 7: fi[0]}, {1: c[2], 7: fi[1]}); return arr(p), {'glow': (150, 52)}
+    ash = rr(['ash:3', 'ash:4', 'ash:5', 'ash:6'])                              # ash has drifted up against it: thick in the middle, nothing at the ends
+    for x in range(3, 176):
+        e = 1 - abs((x - 88) / 86) ** 2.6; y0 = foot - e * (2 + 6 * f[60, x] + 2.4 * math.sin(x * .08)); y1 = foot + e * (1 + 3.4 * f[90, x])
+        for y in range(int(round(y0)), int(round(y1)) + 1): p.px(x, y, ash[3 if y == int(round(y0)) and x < 120 else 1 if (x // 3 + y * 2) % 7 == 0 else 2 if x < 120 else 1], 3)
+    q = p.z == 3; p.z[q] = 3; o = p.a.copy(); p.a[q] = 0; p.outline({1: c[0], 7: fi[0]}, {1: c[2], 7: fi[1]}); p.a[q] = o[q]; return arr(p), {'glow': (150, 52)}
 
 
 def firetree():
