@@ -450,8 +450,10 @@ static func _put_at(w: World, id: String, t: Vector2i, mode: int, second := fals
 	w.placed[i] = id
 	var m: Dictionary = DB.props[id]
 	if mode == 1 and _solid_prop(id): arranged.append(i)
-	if ARCH.has(id) or m.has("legs") or (m.get("wild", {}) as Dictionary).has("legs"):         # (1.18.0: or a thing you walk under or through, whose entry says which of its tiles are solid: so many aside, or [aside, down])
-		for dx in ARCH.get(id, m.get("legs", (m.get("wild", {}) as Dictionary).get("legs", []))): w.solid_extra[i + (int(dx[1]) * World.N + int(dx[0]) if dx is Array else int(dx))] = true
+	if ARCH.has(id):
+		for dx in ARCH[id]: w.solid_extra[i + int(dx)] = true
+	elif m.has("legs"):                                              # 1.18.0: a big thing you can walk under or through: only these tiles of it are solid
+		for q in m.legs: w.solid_extra[(t.y + int(q[1])) * World.N + t.x + int(q[0])] = true
 	elif m.get("foot") != null and m.harvest == null:
 		var fw := int(m.foot[0]); var fh := int(m.foot[1]); var x0 := t.x - (fw - 1) / 2
 		for yy in range(t.y - fh + 1, t.y + 1):

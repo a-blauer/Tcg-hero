@@ -1248,7 +1248,7 @@ func prop_tex(id: String, n := 0) -> AtlasTexture:
 	## 1.7.0: trees, rocks and plants have several looks (art171_install.py); n picks one, the same n always the same.
 	var m: Dictionary = props[id]; var lk: Array = m.get("looks", []); var i := posmod(n, lk.size()) if not lk.is_empty() else 0
 	var key := "p:" + id + (":%d" % i if i > 0 else "")
-	if not tex.has(key): tex[key] = atlas(String(m.get("sheet", "world/looks")), Rect2(lk[i][0], lk[i][1], m.w, m.h)) if not lk.is_empty() else atlas(String(m.get("sheet", "world/props")), Rect2(m.x, m.y, m.w, m.h))      # (1.18.0: "sheet": a piece kept on another sheet)
+	if not tex.has(key): tex[key] = atlas(String(m.get("sheet", "world/looks")), Rect2(lk[i][0], lk[i][1], m.w, m.h)) if not lk.is_empty() else atlas(String(m.get("sheet", "world/props")), Rect2(m.x, m.y, m.w, m.h))      # 1.18.0: "sheet": what art280_lands.py paints has a sheet of its own
 	return tex[key]
 
 func cell(sheet: Texture2D) -> int:
