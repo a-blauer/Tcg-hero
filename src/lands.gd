@@ -7,7 +7,14 @@ class_name Lands
 ##           (chests, springs, dens, all placed by chance on the bare land) moves because of them. What stands in their way keeps dry ground round it.
 ##   marks   pictures that lie flat (rafts of lily pads, roots, sulfur, stone posts), painted into the ground when it is drawn (assets/world/marks280.png)
 ##   Mist    the fen's mist: it lies on the water and the mud, under everybody's feet, so people stand out against it.
-##   air()   what the landmarks give off (smoke, spray, drips, sparks), for Scenes
+##   fumes   what the landmarks give off (smoke, steam, marsh lights, sparks): "fumes" in data/scenes/swamp.json and volcanic.json: [[kind, dx, dy, up], ...]
+##   DECKS   the boards of the fen and the black slabs of Emberfall, for bridges
+##   fit()   what a piece asks for besides. What an entry of data/props.json can say since then: "sheet" the picture it is cut from; "legs" [[dx, dy], ...] the
+##           only tiles of it that are solid (a gate, a tree you walk under); "fume" and "hot" for Ambient; and in its "land", which only fit() reads:
+##           "still" it stands exactly where it was put; "lies" it is flat and throws no shadow; "reel" [pictures, seconds each]: they are shown by turns;
+##           "light" the kind of light it has, "lit" [across, up, how far] where, "lits" more of them, "lit_of" one for each of its looks; "veil": how many
+##           pixels over its foot the part begins that thins out while the hero is behind it.
+## In a scene, a prop with a fourth word, "wet", is laid exactly there, in water too; "far" is from how many pixels off you can talk to somebody (26).
 const SKIN := {
 	"swamp": {"swamp": "fen_moss", "meadow": "fen_moss", "forest": "fen_peat", "path": "fen_path", "sand": "fen_mud", "soil": "fen_peat"},
 	"volcanic": {"volcanic": "basalt", "barrens": "basalt", "meadow": "fen_moss", "path": "cinder", "sand": "ashfall", "ruin_floor": "black_flags", "soil": "ashfall"}}
@@ -189,22 +196,31 @@ static func mist(w: World, k: Vector2i) -> Sprite2D:
 static func tick(w: World) -> void:
 	## How thick the mist lies: most at dawn, thin at noon, back again at dusk; more of it in fog. (World._process)
 	if not _veils.is_empty() and w.player != null: _thin(w)
+	_fumes(w)
 	if _mist == null: return
 	if w.tone_enabled != _seen: _seen = w.tone_enabled; w.get_tree().set_group("fen_mist", "visible", _seen)      # none on Low lighting
 	var h := G.hour(); var k := 0.36
 	k += 0.30 * clampf(1.0 - absf(h - 6.4) / 3.0, 0.0, 1.0) + 0.16 * clampf(1.0 - absf(h - 20.0) / 3.5, 0.0, 1.0) + (0.16 if w.weather == "fog" else 0.0)
 	_mist.set_shader_parameter("k", k); _mist.set_shader_parameter("t", fposmod(Net.beat, 36000.0))
 
-# ------------------------------------------------------------------ what moves
-static func play(s: Sprite2D, m: Dictionary) -> void:
-	## A prop with "anim": [how many pictures, how long each stands]: they lie side by side on its sheet, a column apart.
-	var fr := []
-	for i in int(m.anim[0]): fr.append(DB.atlas(String(m.get("sheet", "world/props")), Rect2(int(m.x) + i * (int(m.w) + 1), int(m.y), int(m.w), int(m.h))))
-	var tw := s.create_tween().set_loops()
-	for t in fr: tw.tween_callback(s.set_texture.bind(t)).set_delay(float(m.anim[1]))
+# ------------------------------------------------------------------ what a piece asks for besides
+static func fit(w: World, k: Vector2i, s: Sprite2D, p: Dictionary, m: Dictionary) -> void:
+	## The last thing done to a piece of these two lands as it is stood in the world (World._spawn_prop).
+	var L: Dictionary = m.land; var foot := Vector2(int(p.tx) * World.T + 8, int(p.ty) * World.T + 13)
+	if L.has("still"): s.position = foot; s.flip_h = false
+	elif int(m.w) >= 64 and String(p.id).begins_with("tree_"): var hj := absi(hash([p.tx, p.ty, 170])); s.position = foot + Vector2(hj % 11 - 5, (hj / 11) % 5 - 2)      # the wide trees stand off the grid as the others do
+	if L.has("lies"): for c in s.get_children(): c.queue_free()
+	if L.has("light"):
+		var at := []
+		if L.has("lit_of"): at.append(L.lit_of[posmod(absi(hash([p.ty, p.tx, 171])), (L.lit_of as Array).size())])      # (the look it has: DB.prop_tex)
+		elif L.has("lit"): at.append(L.lit)
+		for q in at + (L.get("lits", []) as Array): w.chunks[k].nodes.append(Lighting.spot(w.light_root, String(L.light), s.position + Vector2(float(q[0]) * (-1.0 if s.flip_h else 1.0), -float(q[1])), float(q[2])))
+	if L.has("veil"): _veils.append([s, Rect2(s.position + s.offset + Vector2(10, 6), Vector2(float(m.w) - 20.0, float(m.h) - float(L.veil) - 6.0))])
+	if L.has("reel"):                                                # its pictures lie side by side on its sheet, a column apart
+		var tw := s.create_tween().set_loops()
+		for i in int(L.reel[0]): tw.tween_callback(s.set_texture.bind(DB.atlas(String(m.get("sheet", "world/props")), Rect2(int(m.x) + i * (int(m.w) + 1), int(m.y), int(m.w), int(m.h))))).set_delay(float(L.reel[1]))
 
 static var _veils := []
-static func veil(s: Sprite2D, m: Dictionary) -> void: _veils.append([s, Rect2(s.position + s.offset + Vector2(10, 6), Vector2(float(m.w) - 20.0, float(m.h) - float(m.veil) - 6.0))])
 static func _thin(w: World) -> void:
 	## A crown or a chain over the road: while the hero stands behind it, it is drawn thinner, on his own screen only.
 	for i in range(_veils.size() - 1, -1, -1):
@@ -215,6 +231,18 @@ static func _thin(w: World) -> void:
 		if a != s.self_modulate.a: s.self_modulate.a = a
 
 const AIR := ["plume", "steam", "wisps", "boil", "spit"]
+static var _aired := {}             # small place -> what Scenes has put up there, once its fumes are with it
+static func _fumes(w: World) -> void:
+	## A place that Scenes has put up gets its fumes too. They go into the same list, and go when it does.
+	for id in Scenes._live:
+		var L: Array = Scenes._live[id]
+		if is_same(_aired.get(id), L): continue
+		_aired[id] = L
+		for b in SKIN:
+			for s in Scenes.of(b):
+				if String(s.id) != String(id): continue
+				for f in s.get("fumes", []):
+					var e := air(String(f[0]), float(f[3])); e.position = Vector2(int(s.x) + 0.5 + float(f[1]), w.zone_y0(w.order.find(b)) + int(s.y) + 0.75 + float(f[2])) * World.T; w.ents.add_child(e); L.append(e)
 static func air(kind: String, up: float) -> Node2D:
 	## plume: a column of smoke from something big; steam: the same in white, thinner and quicker; wisps: marsh lights that wander; boil: bubbles on
 	## what is in a kettle; spit: gobs of melt thrown up and falling back.

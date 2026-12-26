@@ -90,7 +90,6 @@ static func _show(w: World, id: String, s: Dictionary, pos: Vector2, z: String) 
 	_live[id] = nodes
 static func _air(kind: String, up: float) -> Node2D:
 	## Smoke from a fire, sparks, motes of dust in the light, drops from something wet, small flies. Each is a few pixels that move by themselves.
-	if Lands.AIR.has(kind): return Lands.air(kind, up)              # 1.18.0: what the landmarks of Mirefen and Emberfall give off
 	var h := Node2D.new(); var p := CPUParticles2D.new(); p.position = Vector2(0, -up); h.add_child(p); p.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE; var c0 := Color.WHITE; var c1 := Color.WHITE
 	match kind:
 		"smoke": p.amount = 10; p.lifetime = 3.2; p.direction = Vector2(0.15, -1); p.spread = 10.0; p.gravity = Vector2(3, -4); p.initial_velocity_min = 7.0; p.initial_velocity_max = 11.0; p.scale_amount_min = 2.0; p.scale_amount_max = 4.0; p.emission_sphere_radius = 2.0; c0 = FxDraw.c("smoke", 3, 0.55); c1 = FxDraw.c("smoke", 5, 0.0)

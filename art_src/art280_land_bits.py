@@ -277,9 +277,9 @@ MARKS = {      # name: [the picture, the ground it is looked at on]
     'glass0': [lambda: glass(1), 'basalt'], 'glass1': [lambda: glass(2, 28, 16, 5), 'ashfall'], 'dune0': [lambda: dune(1), 'ashfall'], 'dune1': [lambda: dune(2, 54, 18), 'basalt'], 'dune2': [lambda: dune(3, 100, 26), 'ashfall'], 'scorch0': [lambda: scorch(1), 'ashfall'], 'scorch1': [lambda: scorch(3, 42, 26), 'ashfall'],
     **{'logs%d' % k: [lambda k=k: logroad(k, 3), 'fen_path'] for k in range(8)}, **{'logsb%d' % k: [lambda k=k: logroad(k, 41, 4, 40), 'fen_path'] for k in range(8)}}
 BITS = {      # props: name: [looks, (solid, harvest, hp, sway), ground, more of its entry]
-    'vent_cone0': [[lambda: cone(1), lambda: cone(2), lambda: cone(4)], (1, None, 0, False), 'basalt', {'foot': [2, 1], 'light': 'heat', 'glow': True, 'lit': [0, 25, 1.15], 'fume': ['smoke', 0, 27, 1.7], 'hot': True}],
-    'vent_fume0': [[lambda: fumarole(1), lambda: fumarole(2), lambda: fumarole(3), lambda: fumarole(6)], (0, None, 0, False), 'basalt', {'light': 'heat', 'glow': True, 'lit': [0, 11, .7], 'fume': ['steam', 0, 10, 1.3], 'lies': True}],
-    'lava_pillow0': [[lambda: pillow(1), lambda: pillow(2), lambda: pillow(4)], (1, 'stone', 4, False), 'crust', {'light': 'heat', 'glow': True, 'lit': [0, 8, .8]}],
+    'vent_cone0': [[lambda: cone(1), lambda: cone(2), lambda: cone(4)], (1, None, 0, False), 'basalt', {'foot': [2, 1], 'light': 'heat', 'lit': [0, 25, 1.15], 'fume': ['smoke', 0, 27, 1.7], 'hot': True}],
+    'vent_fume0': [[lambda: fumarole(1), lambda: fumarole(2), lambda: fumarole(3), lambda: fumarole(6)], (0, None, 0, False), 'basalt', {'light': 'heat', 'lit': [0, 11, .7], 'fume': ['steam', 0, 10, 1.3], 'lies': True}],
+    'lava_pillow0': [[lambda: pillow(1), lambda: pillow(2), lambda: pillow(4)], (1, 'stone', 4, False), 'crust', {'light': 'heat', 'lit': [0, 8, .8]}],
     'hot_pool0': [[lambda: hotpool(1), lambda: hotpool(3)], (1, None, 0, False), 'basalt', {'foot': [4, 2], 'fume': ['steam', 0, 26, 1.2], 'lies': True}]}
 
 

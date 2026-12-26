@@ -355,6 +355,10 @@ def ember():
 
 
 # ==================================================================== the pictures
+OWN = {'light': 'light', 'lit': 'lit', 'lits': 'lits', 'lit_of': 'lit_of', 'lies': 'lies', 'still': 'still', 'veil': 'veil', 'anim': 'reel'}      # what a painter calls it: what src/lands.gd reads
+def own(e):
+    """An entry of props.json with what only Lands.fit() reads kept apart, in its "land": nobody else's pieces are touched by it, and other code need not know it."""
+    e = dict(e); e['land'] = {OWN[k]: e.pop(k) for k in list(e) if k in OWN}; return e
 def sheet():
     """Everything that has several looks, on a sheet of its own: assets/world/lands280.png, with the entries in props.json ("sheet")."""
     from PIL import Image
@@ -366,7 +370,7 @@ def sheet():
         for p in pics[k]:
             if x + p.w > W_: x = 0; y += rh + 1; rh = 0
             im.paste(Image.fromarray(p.a), (x, y)); at.append([x, y]); x += p.w + 1; rh = max(rh, p.h); n += 1
-        P[k] = {'x': at[0][0], 'y': at[0][1], 'w': pics[k][0].w, 'h': pics[k][0].h, 'solid': solid, 'harvest': harvest, 'hp': hp, 'sway': sway, 'glow': False, 'foot': None, 'looks': at, 'sheet': 'world/lands280', **more}
+        P[k] = own({'x': at[0][0], 'y': at[0][1], 'w': pics[k][0].w, 'h': pics[k][0].h, 'solid': solid, 'harvest': harvest, 'hp': hp, 'sway': sway, 'glow': False, 'foot': None, 'looks': at, 'sheet': 'world/lands280', **more})
     im.crop((0, 0, W_, y + rh + 1)).save(os.path.join(R, 'assets/world/lands280.png')); json.dump(P, open(PJ, 'w')); print(len(all_), 'kinds,', n, 'looks,', y + rh + 1, 'rows'); B.install_marks()
 
 
@@ -411,7 +415,7 @@ def pieces():
                 if not run and x + w > W_: x = 0; y += rh + 1; rh = 0
                 assert y + h <= y0 + room, 'no room left for ' + k
                 im.paste(g, (x, y)); at.append([x, y]); x += w + 1; rh = max(rh, h)
-            P[k] = {'x': at[0][0], 'y': at[0][1], 'w': w, 'h': h, 'solid': 0, 'harvest': None, 'hp': 0, 'sway': False, 'glow': False, 'foot': None, 'legs': legs, 'still': True, **({'looks': at} if len(got) > 1 and not run else {}), **({'sheet': sheet} if sheet else {'sheet': 'world/props', 'from': 'lands280'}), **e}
+            P[k] = own({'x': at[0][0], 'y': at[0][1], 'w': w, 'h': h, 'solid': 0, 'harvest': None, 'hp': 0, 'sway': False, 'glow': False, 'foot': None, 'legs': legs, 'still': True, **({'looks': at} if len(got) > 1 and not run else {}), **({'sheet': sheet} if sheet else {'sheet': 'world/props', 'from': 'lands280'}), **e})
         return y + rh + 1
     im = Image.new('RGBA', (1400, 2400)); n = lay(big, im, 1400, 0, 2400, 'world/landmarks280'); im.crop((0, 0, 1400, n)).save(os.path.join(R, 'assets/world/landmarks280.png')); print(len(big), 'on landmarks280.png,', n, 'rows')
     im = Image.open(PP).convert('RGBA')
