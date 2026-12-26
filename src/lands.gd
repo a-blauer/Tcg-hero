@@ -25,6 +25,12 @@ static func skins(w: World) -> Dictionary:
 static func drawn(w: World, i: int) -> int:
 	## What a tile is drawn as.
 	var l = _lut.get(w.biome[i]); return (l as PackedByteArray)[w.ground[i]] if l != null else w.ground[i]
+static func alone(w: World, i: int, v: int) -> int:
+	## A tile with nothing like it beside it, and three of the four beside it alike: as those are.
+	var l := drawn(w, i - 1); var r := drawn(w, i + 1); var u := drawn(w, i - World.N); var d := drawn(w, i + World.N)
+	if l == v or r == v or u == v or d == v: return v
+	for a in [l, u]: if w.plain.has(a) and int(a == l) + int(a == r) + int(a == u) + int(a == d) >= 3: return a
+	return v
 static func base_of(w: World, b: String) -> int:
 	## The ground a zone's open country is drawn with (for the top of a cliff).
 	var g := String(DB.BIOME[b].ground); return int(w.gi[(SKIN[b] as Dictionary).get(g, g)]) if SKIN.has(b) else int(w.gi[g])

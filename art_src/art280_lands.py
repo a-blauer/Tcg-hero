@@ -113,6 +113,13 @@ class Land:
                 X, Y = int(x + a * w / 16), int(y + b * h / 16)
                 if not (0 <= X < W and 0 <= Y < H) or not s.free0[Y, X] or s.water[Y, X] or s.sc[Y, X]: return False
         return True
+    def short(s, m, most=30):
+        """Only the crossings a road makes in a few steps: where a stream runs along with the road for a while, it stays beside it."""
+        n, lab, st, _c = cv2.connectedComponentsWithStats(m.astype(np.uint8), connectivity=8); m = m.copy()
+        for i in range(1, n):
+            print('   crossing', [int(st[i, 0] + st[i, 2] / 2), int(st[i, 1] + st[i, 3] / 2)], int(st[i, 4]), 'tiles' + ('' if 4 < st[i, 4] <= most else ': left out'))
+            if not 4 < st[i, 4] <= most: m[lab == i] = False
+        return m
     def core(s):
         """The ground of every scene that has to be seen: its middle and what stands before it."""
         m = np.zeros((H, W), bool)
@@ -152,7 +159,7 @@ class Land:
         got = []
         for x, y, a, wide in s.middle():
             X, Y = int(x), int(y)
-            if not (20 < X < W - 20 and 6 < Y < H - 6) or wide < 2.0 or wide > 4.6 or s.keep[Y, X] or s.ring[Y, X] or s.pads[Y, X] or not want(X, Y, s.d_wet[Y, X]): continue
+            if not (20 < X < W - 20 and 6 < Y < H - 6) or wide < 2.0 or wide > 4.2 or s.d_poi[Y, X] < 9 or s.keep[Y, X] or s.ring[Y, X] or s.pads[Y, X] or not want(X, Y, s.d_wet[Y, X]): continue
             if any((x - p) ** 2 + (y - q) ** 2 < 5.2 for p, q in got): continue
             got.append((x, y)); k = int(round(a / (math.pi / 8))) % 8; n = ('logs%d' if wide > 2.7 else 'logsb%d') % k; w, h = s.size[n]; s.mark(n, x * 16 - w / 2, y * 16 - h / 2, 0)
     def lamps(s, id_, gap):
@@ -191,7 +198,7 @@ def fen():
     slough = np.zeros((H, W), bool)
     for i, (p, w) in enumerate((([(498, 352), (512, 366), (520, 380), (530, 396)], 2.0), ([(586, 288), (604, 302), (612, 322)], 1.8), ([(742, 196), (752, 184), (768, 172), (786, 168)], 2.0), ([(780, 118), (796, 112), (818, 110)], 2.0), ([(816, 60), (832, 56), (850, 62)], 1.8), ([(604, 176), (620, 178), (636, 172)], 1.6), ([(512, 84), (516, 96), (512, 112)], 1.6), ([(430, 86), (432, 100), (428, 116)], 1.5),
                                    ([(794, 252), (802, 264), (800, 278)], 1.8), ([(866, 250), (870, 264), (866, 280)], 1.6), ([(724, 314), (732, 328), (728, 342)], 1.6), ([(648, 318), (660, 322), (672, 330)], 1.4))): slough |= s.line(p, w, k=40 + i, wind=1.4)
-    dry_ = (s.d_keep > 3.4) & (s.d_ring > 3.6) & (s.d_poi > 3.2) & (s.d_sc > 1.0) & (s.d_fix > 1.6); ok = s.free0 & own & (s.d_road > 1.0) & dry_ & ~work; q = s.rank(e, own & s.free0); wet = ok & (q < .205) & (s.d_road > 2.0); slough &= dry_ & ~work; cross = slough & s.road & s.is_('path'); slough &= own; wet |= slough & s.free0
+    dry_ = (s.d_keep > 3.4) & (s.d_ring > 3.6) & (s.d_poi > 3.2) & (s.d_sc > 1.0) & (s.d_fix > 1.6) & (s.Y > 13) & (s.Y < H - 17); ok = s.free0 & own & (s.d_road > 1.0) & dry_ & ~work; q = s.rank(e, own & s.free0); wet = ok & (q < .205) & (s.d_road > 2.0); slough &= dry_ & ~work; cross = s.short(slough & s.road & s.is_('path')); slough &= ~s.road | cross; slough &= (s.d_road > 1.6) | (s.dist(cross) < 3.2); slough &= own; wet |= slough & s.free0
     for sc in s.scenes:                                                     # and the pools the scenes and landmarks are drawn with
         for w in sc.get('pool', []): wet |= (np.hypot((s.X - sc['x'] - w[0]) / w[2], (s.Y - sc['y'] - w[1]) / w[3]) + (s.noise(5, 77) - .5) * .4 < 1) & s.free0 & (s.d_road > 1.0)
     pool = wet & s.sc
@@ -201,7 +208,7 @@ def fen():
     wet |= pool; wet = s.join(wet); cross &= s.dist(wet) < 4.5; s.late['water'] = wet | cross; s.cross = cross; s.water = wet | s.lake; s.d_wet = s.dist(s.water); shore = s.dist(~s.water); s.shore = shore; dry = own & s.free0 & ~s.water
     # ---- the ground: mud where the water has been, peat under the trees, moss on what stays dry
     t = s.rank(s.noise(31, 10) * .58 + s.noise(13, 11) * .42, own); grove = dry & (t > .57) & (s.d_road > 2.6) & (s.d_keep > 3); mud = dry & ((s.d_wet < .9 + 4.4 * s.noise(10, 12) ** 1.5) | (q < .235)) | (s.own & s.water); peat = dry & ~mud & cv2.erode(grove.astype(np.uint8), k3).astype(bool) & (s.noise(6, 13) > .22)
-    peat |= dry & ~mud & (s.noise(16, 14) > .80) & (s.d_road > 1.4); s.ground[peat] = KINDS.index('fen_peat'); s.ground[mud] = KINDS.index('fen_mud')
+    peat |= dry & ~mud & (s.noise(16, 14) > .80) & (s.d_road > 1.4); peat &= s.Y > 8; mud &= (s.Y > 8) & (s.Y < H - 13) | s.water; s.ground[peat] = KINDS.index('fen_peat'); s.ground[mud] = KINDS.index('fen_mud')
     for sc in s.scenes: s.lay_scene(sc)
     s.up = s.north(s.road, 2); s.upf = s.north(s.fix | s.poi, 1); s.ups = s.north(s.core(), 3)
     room = lambda x, y, h: s.up[y, x] > h / 16 - .4 and s.upf[y, x] > h / 16 - 2.4 and s.ups[y, x] > h / 16 - .2      # nothing tall may stand where it would hide the road, something worth finding or a scene
@@ -274,7 +281,7 @@ def ember():
     for i, (x, y, a, b) in enumerate(((656, 114, 10, 6), (736, 352, 11, 7), (446, 308, 9, 6), (872, 354, 9, 6), (418, 38, 8, 5), (834, 42, 10, 6), (560, 128, 7, 4.5), (606, 296, 7, 4.5), (556, 372, 9, 6), (806, 372, 9, 6), (690, 34, 8, 5), (742, 214, 8, 5), (530, 262, 7, 5), (900, 226, 8, 6), (508, 330, 9, 6), (604, 66, 7, 5), (878, 398, 8, 5), (484, 408, 9, 5), (640, 418, 9, 4))): m |= s.ell(x, y, a, b, .34, 80 + i)
     dry_ = (s.d_keep > 3.4) & (s.d_ring > 3.6) & (s.d_poi > 3.4) & (s.d_fix > 1.6) & (s.d_rock > 2.5) & (s.d_dry > 1.0); run = np.zeros((H, W), bool)
     for i, (p, w) in enumerate(STREAMS): run |= s.line(p, w, k=60 + i, wind=2.2)
-    ok = s.free0 & own & dry_; near = (s.d_road <= 1.0) & ~run; m &= ok & ~near & ((s.d_sc > 1.0) | s.wild); cross = run & s.road & s.is_('path') & dry_
+    ok = s.free0 & own & dry_; near = (s.d_road <= 1.0) & ~run; m &= ok & ~near & ((s.d_sc > 1.0) | s.wild); cross = s.short(run & s.road & s.is_('path') & dry_)
     pool = np.zeros((H, W), bool)
     for sc in s.scenes:
         for w in sc.get('pool', []): pool |= (np.hypot((s.X - sc['x'] - w[0]) / w[2], (s.Y - sc['y'] - w[1]) / w[3]) + (s.noise(5, 77) - .5) * .4 < 1) & s.free0 & (s.d_road > 1.0)
@@ -310,7 +317,7 @@ def ember():
     s.ground[(grove | new) & (s.noise(7, 34) > .24) & ~cause & ~hot & (s.d_road > 1.8 + 3.0 * s.noise(7, 15))] = KINDS.index('ashfall')
     for x, y in s.poisson(new & (s.d_road > 2.4), (2.6 + 2.4 * s.noise(8, 35)).astype(np.float32), 36):
         if room(x, y, 82): s.put('tree_ashbirch0', x, y, 1)
-    for x, y in s.poisson(grove & ~new, (2.5 + 3.0 * s.noise(9, 37)).astype(np.float32), 38):
+    for x, y in s.poisson(grove & ~new, (3.1 + 4.2 * s.noise(9, 37)).astype(np.float32), 38):      # with room to see who else is in there
         if room(x, y, 98): s.put('tree_burnt0', x, y, 1)
         elif room(x, y, 60): s.put('stump_burnt0', x, y)
     for x, y in s.poisson(dry & ~grove & ~new & (s.d_road > 3.4) & (s.d_fire > 2.4), 19, 39): room(x, y, 98) and s.put('tree_burnt0', x, y, 1)
@@ -386,6 +393,7 @@ def pieces():
         for n in ('win', 'pool', 'top'):
             if n in e: lits = lits + [at(info[n], e.pop(n))]
         if lits: e['lits'] = lits
+        if k in M.LAMPS: e['lit_of'] = [[int(g[1]['glow'][0] - w // 2), int(h - 2 - g[1]['glow'][1]), z] for g in got]
         legs = e.pop('legs', None) or (feet(np.array(im)[..., 3] > 0, depth) if depth else [])
         (big if k in M.MARKS else small).append((k, [g[0] for g in got], legs, e))
     for k, (fs, solid, more) in C.PIECES.items():

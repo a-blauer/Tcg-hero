@@ -80,10 +80,10 @@ def crackle(n, seed, warp=6, squash=1.25, jit=.38):
 def fen_moss():
     """Firm ground: moss in deep soft mats that run together, short sedge where they part."""
     t = Tile(['grass_swamp:1', 'grass_swamp:2', 'grass_swamp:3', 'grass_swamp:4', 'grass_swamp:5', 'reed:1', 'reed:2', 'reed:3', 'mud:3', 'mud:2'], 3); G1, G2, G3, G4, G5, R1, R2, R3, M3, M2 = range(10); r = random.Random(5)
-    n = rag(noise(5, 11), .20, 110, 150, 13); g = rag(noise(6, 12), .24, 100, 140, 14); t.a[n < .30] = G3; t.a[g > .55] = R1; t.a[(g > .55) & (n < .30)] = G3; t.a[(n > .80) & (g < .5)] = G5
+    n = rag(noise(5, 11), .20, 110, 150, 13); g = rag(noise(6, 12), .24, 100, 140, 14); t.a[n < .30] = G3; t.a[g > .56] = G5; t.a[g > .78] = R1; t.a[(g > .56) & (n < .30)] = G3; t.a[(n > .80) & (g < .5)] = G5
     foot = (t.a == R1) & (np.roll(t.a, -1, 0) == G4); t.a[np.roll(foot, 1, 0) & ((XX * 7 + YY * 3) % 5 < 3)] = G3                                            # the lower hem of each mat, in shade
     # the mats: cushions packed side by side, thick in some places and none in others
-    where = rag(noise(5, 21), .10, 40, 60, 23) > .66
+    where = rag(noise(5, 21), .10, 40, 60, 23) > .655
     for x, y in spots(980, 9, 22, where):
         rx = r.choice([4, 5, 5, 6, 7, 8, 10]); ry = rx * r.uniform(.46, .58); ys, xs, dy, dx = box(x, y, rx, ry + 2); q = (dx / rx) ** 2 + (dy / ry) ** 2 + .20 * np.sin(np.arctan2(dy, dx) * 5 + x); lit = -.62 * dx / rx - .78 * dy / ry; m = np.where(lit > .74, R2, np.where(lit > -.42, R1, G3))
         sub = t.a[np.ix_(ys, xs)]; sh = ((dx - 1) / rx) ** 2 + ((dy - 1.4) / ry) ** 2 < 1.02; sub = np.where(sh & (q >= 1), G3, sub); sub = np.where(q < 1, m, sub); t.a[np.ix_(ys, xs)] = sub

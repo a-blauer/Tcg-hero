@@ -1885,8 +1885,8 @@ func _bake(k: Vector2i) -> void:
 			var x := clampi(tx0 + i - 1, 0, N - 1); var y := clampi(ty0 + j - 1, 0, NH - 1)
 			var v := ground[y * N + x]; var bz := biome[y * N + x]
 			if skins.has(bz) and x > 0 and y > 0 and x < N - 1 and y < NH - 1:      # 1.18.0: drawn as something of its own, and alone among tiles that are drawn alike: as they are
-				fen = fen or ALLB[bz] == "swamp"; v = (skins[bz] as PackedByteArray)[v]; var a := Lands.drawn(self, y * N + x - 1)
-				if a != v and plain.has(v) and plain.has(a) and Lands.drawn(self, y * N + x + 1) == a and Lands.drawn(self, (y - 1) * N + x) == a and Lands.drawn(self, (y + 1) * N + x) == a: v = a
+				fen = fen or ALLB[bz] == "swamp"; v = (skins[bz] as PackedByteArray)[v]
+				if plain.has(v): v = Lands.alone(self, y * N + x, v)
 			elif x > 0 and y > 0 and x < N - 1 and y < NH - 1 and plain.has(v):      # 1.17.0: one odd tile on its own drew as a little diamond: it is laid as what lies all round it
 				var a := ground[y * N + x - 1]
 				if a != v and plain.has(a) and ground[y * N + x + 1] == a and ground[(y - 1) * N + x] == a and ground[(y + 1) * N + x] == a: v = a
@@ -2213,7 +2213,8 @@ func _spawn_prop(k: Vector2i, p: Dictionary) -> void:
 		# 0.92.0: a light of a named kind (Lighting.KINDS), with its halo over the darkness. An atlas entry can name its own ("light": "candle").
 		var kind: String = String(m.get("light", "")) if m.get("light") != null else ""
 		if kind == "": kind = Lighting.kind_for(String(p.id), warm)
-		var l := Lighting.spot(light_root, kind, s.position + (Vector2(0, -up) if not m.has("lit") else Vector2(float(m.lit[0]) * (-1.0 if s.flip_h else 1.0), -float(m.lit[1]))), float(m.lit[2]) if m.has("lit") else (2.0 if p.id.begins_with("lm_") else 1.0))      # 1.18.0: "lit": how far across from its middle and over its foot the light is, and how far it falls
+		var lit = m.lit_of[posmod(absi(hash([p.ty, p.tx, 171])), (m.lit_of as Array).size())] if m.has("lit_of") else m.get("lit")
+		var l := Lighting.spot(light_root, kind, s.position + (Vector2(0, -up) if lit == null else Vector2(float(lit[0]) * (-1.0 if s.flip_h else 1.0), -float(lit[1]))), float(lit[2]) if lit != null else (2.0 if p.id.begins_with("lm_") else 1.0))      # 1.18.0: "lit": how far across from its middle and over its foot the light is, and how far it falls
 		chunks[k].nodes.append(l)
 		for q in m.get("lits", []): chunks[k].nodes.append(Lighting.spot(light_root, kind, s.position + Vector2(float(q[0]), -float(q[1])), float(q[2])))
 	if m.has("veil"): Lands.veil(s, m)                                # 1.18.0: something you walk under: it thins out while you are there
