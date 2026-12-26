@@ -125,11 +125,12 @@ class Doll extends Control:
 		set(v): plain = v; queue_redraw()
 	func _init() -> void:
 		custom_minimum_size = Vector2(72, 92); mouse_filter = Control.MOUSE_FILTER_IGNORE
-	func dress() -> void:
+	func dress(over := {}) -> void:
+		## over: a piece to try on, {slot: its number}, in place of what is worn there.
 		if fig != null: fig.queue_free()
 		var look: Dictionary = Looks.fix(G.state.player.get("look", {})); var t: Array = []
 		for slot in ["body", "head", "feet"]:
-			var gid := G.worn(slot); var tr := DB.gear_no(gid) if gid != "" else 0
+			var gid := G.worn(slot); var tr: int = int(over.get(slot, DB.gear_no(gid) if gid != "" else 0))
 			if tr >= 100 and not Looks.zone_art(["body", "helm", "boots"][t.size()], tr, look): tr = DB.gear_art(tr)
 			t.append(tr)
 		fig = Looks.figure(look, t, true); fig.scale = Vector2(2, 2); fig.position = Vector2(36, 82); add_child(fig); Looks.pose(fig, 17)

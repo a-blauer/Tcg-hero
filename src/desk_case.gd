@@ -47,9 +47,9 @@ static func _orders(win, st: Control, inside: Array, room: int, book: bool) -> v
 	for o in BuildingWindow.CASE_REFILL: var rb := UIKit.button(String(o[1]), func(): b["refill"] = String(o[0]); G.case_refill(); G.changed.emit(), "Pill"); rb.toggle_mode = true; rb.set_pressed_no_signal(how == String(o[0])); rb.tooltip_text = String(o[2]); rr.add_child(rb)
 	var none := "Nothing is in it." if inside.is_empty() else ""; var etip := "Takes every card back into the binder, and stops refilling."
 	if book: Desk.key(st, "Empty it", empty, Vector2(308, y), Vector2(58, 19), "Small", none, etip); return
-	Desk.key(st, "Empty the case", empty, Vector2(8, y + 47), Vector2(84, 19), "Small", none, etip); var lit: bool = b.get("lights", false)
+	Desk.key(st, "Empty the case", empty, Vector2(6, y + 47), Vector2(84, 19), "Small", none, etip); var lit: bool = b.get("lights", false)
 	if lit: Desk.icon(st, "check", Vector2(98, y + 48)); Desk.words(st, "Lit. Cards in this case sell for 8% more.", Vector2(117, y + 48), 248, "Light", 14); return
-	Desk.key(st, "Add lighting", func(): if G.buy_case_lights(b): Sfx.play("build", 0.7), Vector2(95, y + 47), Vector2(76, 19), "Small", "" if G.can_pay(DB.CASE_LIGHTS) else "Costs " + G.cost_words(DB.CASE_LIGHTS) + ".", "Costs " + G.cost_words(DB.CASE_LIGHTS) + "."); Desk.words(st, "Adds 8% to prices", Vector2(177, y + 48), 90, "Dim", 13); var cr := UIKit.hbox(4); Desk.put(st, cr, Vector2(268, y + 47), Vector2(98, 18))
+	Desk.key(st, "Add lighting", func(): if G.buy_case_lights(b): Sfx.play("build", 0.7), Vector2(97, y + 47), Vector2(74, 19), "Small", "" if G.can_pay(DB.CASE_LIGHTS) else "Costs " + G.cost_words(DB.CASE_LIGHTS) + ".", "Costs " + G.cost_words(DB.CASE_LIGHTS) + "."); Desk.words(st, "Adds 8% to prices", Vector2(177, y + 48), 90, "Dim", 13); var cr := UIKit.hbox(4); Desk.put(st, cr, Vector2(268, y + 47), Vector2(98, 18))
 	for k in DB.CASE_LIGHTS: var n: int = int(DB.CASE_LIGHTS[k]); var have: int = int(G.state.gold) if String(k) == "gold" else G.count(String(k)); var il := UIKit.icon_label(String(k), Coin.s(n) if String(k) == "gold" else str(n), "Light" if have >= n else "LightBad"); il.tooltip_text = "Lighting takes " + G.cost_words(DB.CASE_LIGHTS) + "."; il.mouse_filter = Control.MOUSE_FILTER_STOP; cr.add_child(il)
 
 static func _choose(win, st: Control, room: int, book: bool) -> void:

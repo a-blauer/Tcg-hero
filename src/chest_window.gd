@@ -25,9 +25,9 @@ func refresh() -> void:
 	for id in DB.ITEM_ORDER:
 		if G.carried(id) > 0: mine.append(_cell(id, G.carried(id), false))
 		if G.chest_count(idx, id) > 0: theirs.append(_cell(id, G.chest_count(idx, id), true))
-	DeskStock.bag(self, st, mine, "Your bag is empty."); Desk.words(st, "In the chest", Vector2(236, 27), 120, "LightStrong", 15); Desk.words(st, "holds %d of each" % int(DB.CHEST_CAP), Vector2(436, 28), 154, "Dim", 13, HORIZONTAL_ALIGNMENT_RIGHT)
-	DeskStock.shelves(st, Rect2(238, 50, 353, 213), 3, 113.0, 23.6, theirs, 27, false)
-	if theirs.is_empty(): var s := Desk.sheet(st, "note", Vector2(312, 122), Vector2(204, 50), "red"); Desk.text(s, "The chest is empty. Put things here that the shop should not use.", Vector2(12, 9), 180, "", 14, 2, HORIZONTAL_ALIGNMENT_CENTER)
+	DeskStock.bag(self, st, mine, "Your bag is empty.", 4.0); Desk.words(st, "In the chest", Vector2(306, 7), 100, "LightStrong", 15); Desk.words(st, "holds %d of each" % int(DB.CHEST_CAP), Vector2(410, 8), 118, "Dim", 13, HORIZONTAL_ALIGNMENT_RIGHT)
+	DeskStock.shelves(st, Rect2(236, 30, 356, 232), 3, 116.0, 23.2, theirs, 30, false)
+	if theirs.is_empty(): var s := Desk.sheet(st, "note", Vector2(312, 112), Vector2(204, 50), "red"); Desk.text(s, "The chest is empty. Put things here that the shop should not use.", Vector2(12, 9), 180, "", 14, 2, HORIZONTAL_ALIGNMENT_CENTER)
 	if sel == "" or not DB.ITEMS.has(sel): DeskStock.bar(self, "", "", "", [["Store all", false, func(): pass, "Pick something first."], ["Take all", false, func(): pass, "Pick something first."]]); return
 	var a := G.carried(sel); var b := G.chest_count(idx, sel); var id := sel
 	DeskStock.bar(self, sel, "Bag %d" % a, "chest %d of %d" % [b, int(DB.CHEST_CAP)], [["Store 1", a > 0, func(): _store(id, 1), "Into the chest."], ["Store 10", a >= 10, func(): _store(id, 10), "Into the chest."], ["Store all", a > 0, func(): _store(id, -1), "Into the chest."], "", ["Take 1", b > 0, func(): _take(id, 1), "Into your bag."], ["Take 10", b >= 10, func(): _take(id, 10), "Into your bag."], ["Take all", b > 0, func(): _take(id, -1), "Into your bag."]])

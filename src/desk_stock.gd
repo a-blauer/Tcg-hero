@@ -53,10 +53,10 @@ static func needs() -> Dictionary:
 		for k in ks: if not out.has(String(k)): out[String(k)] = nm
 	return out
 
-static func bag(win, st: Control, ids: Array, tip: String) -> void:
+static func bag(_win, st: Control, ids: Array, tip: String, top := 24.0) -> void:
 	## Your open bag: what you carry, and the slots still empty.
-	Desk.words(st, "Your bag", Vector2(14, 27), 90, "LightStrong", 15); Desk.words(st, "%d of %d slots" % [G.slots_used(), G.bag_slots()], Vector2(104, 28), 100, "LightWarn" if G.slots_used() >= G.bag_slots() else "Dim", 13, HORIZONTAL_ALIGNMENT_RIGHT); var free: int = maxi(0, G.bag_slots() - G.slots_used())
-	shelves(st, Rect2(12, 46, 200, 226), 2, 94.0, 22.6, ids, ids.size() + free, false)
+	Desk.words(st, "Your bag", Vector2(14, top + 3), 90, "LightStrong", 15); Desk.words(st, "%d of %d slots" % [G.slots_used(), G.bag_slots()], Vector2(104, top + 4), 100, "LightWarn" if G.slots_used() >= G.bag_slots() else "Dim", 13, HORIZONTAL_ALIGNMENT_RIGHT); var free: int = maxi(0, G.bag_slots() - G.slots_used())
+	shelves(st, Rect2(12, top + 22, 200, 250.0 - top), 2, 94.0, 22.6, ids, ids.size() + free, false)
 	if ids.is_empty(): var s := Desk.sheet(st, "note", Vector2(32, 116), Vector2(156, 44), "red"); Desk.text(s, tip, Vector2(10, 9), 136, "", 14, 2, HORIZONTAL_ALIGNMENT_CENTER)
 
 static func bar(win, id: String, mine: String, theirs: String, steps: Array) -> void:

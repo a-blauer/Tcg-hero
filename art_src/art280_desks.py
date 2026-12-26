@@ -170,14 +170,14 @@ def stock():
         for cy in (3, 124, 245): nail(o, cx, cy)
     drop(im, o, 222, 24, 120, 1, 3); foot_shade(im); keep(im, 'stock')
 def chest():
-    im = page('wood', 1, 33, 26); lights(im, 300, 150, [330, 240, 160], 10); open_bag(im)
-    o = new(w=383, h=251); board(o, 0, 0, 383, 251, 'wood', 1, 7); engraved(o, 12, 4, 359, 15, 'wood', 0); rect(o, 10, 22, 363, 219, INK); over(o, velvet(361, 217, 'cloth_green', 0, 5), 11, 23)
-    for k in range(9): shade(o, 11, 23 + k, 361, 1, 120 - k * 13, (12, 6, 14)); (shade(o, 11 + k, 23, 1, 217, 70 - k * 8, (12, 6, 14)) if k < 7 else None)
+    im = page('wood', 1, 33, 26); lights(im, 300, 150, [330, 240, 160], 10); open_bag(im, 4, 4, 214, 271)
+    o = new(w=383, h=271); board(o, 0, 0, 383, 271, 'wood', 1, 7); engraved(o, 80, 4, 232, 15, 'wood', 0); rect(o, 10, 22, 363, 239, INK); over(o, velvet(361, 237, 'cloth_green', 0, 5), 11, 23)
+    for k in range(9): shade(o, 11, 23 + k, 361, 1, 120 - k * 13, (12, 6, 14)); (shade(o, 11 + k, 23, 1, 237, 70 - k * 8, (12, 6, 14)) if k < 7 else None)
     for x in (62, 314):                                                # iron bands over the rim, and iron at the corners
-        for y in (0, 241): rect(o, x, y, 16, 10 if y else 22, INK); rect(o, x + 1, y + (0 if y else 1), 14, 9 if y else 20, C('iron', 2)); rect(o, x + 1, y + (0 if y else 1), 1, 9 if y else 20, C('iron', 4)); rect(o, x + 7, y + 4, 2, 2, C('iron', 5))
-    for cx, cy in ((0, 0), (371, 0), (0, 239), (371, 239)):
+        for y in (0, 261): rect(o, x, y, 16, 10 if y else 22, INK); rect(o, x + 1, y + (0 if y else 1), 14, 9 if y else 20, C('iron', 2)); rect(o, x + 1, y + (0 if y else 1), 1, 9 if y else 20, C('iron', 4)); rect(o, x + 7, y + 4, 2, 2, C('iron', 5))
+    for cx, cy in ((0, 0), (371, 0), (0, 259), (371, 259)):
         rect(o, cx, cy, 12, 12, INK); rect(o, cx + 1, cy + 1, 10, 10, C('iron', 2)); line(o, cx + 1, cy + 1, 10, 'iron', 4); rect(o, cx + 1, cy + 1, 1, 10, C('iron', 4)); rect(o, cx + 5, cy + 5, 2, 2, C('iron', 5))
-    drop(im, o, 222, 24, 130, 1, 3); foot_shade(im); keep(im, 'chest')
+    drop(im, o, 222, 4, 130, 1, 3); foot_shade(im); keep(im, 'chest')
 def bin_cards():
     im = page('wood_dark', 1, 37, 30); lights(im, 300, 150, [330, 240, 160], 11); o = new(w=442, h=248); board(o, 0, 0, 442, 248, 'wood', 2, 8); engraved(o, 7, 3, 428, 17, 'wood', 1); rect(o, 5, 21, 432, 222, INK); over(o, velvet(430, 220, 'cloth_green', 0, 3), 6, 22)
     for k in range(8): shade(o, 6, 22 + k, 430, 1, 120 - k * 14, (12, 6, 14)); shade(o, 6 + k, 22, 1, 220, 60 - k * 7, (12, 6, 14))
@@ -186,6 +186,18 @@ def bin_cards():
     drop(im, o, 4, 26, 110, 1, 3); o = new(w=153, h=248); board(o, 0, 0, 153, 248, 'wood_dark', 2, 4); rect(o, 4, 4, 145, 219, INK); over(o, velvet(143, 217, 'cloth_navy', 0, 4), 5, 5)
     for k in range(6): shade(o, 5, 5 + k, 143, 1, 100 - k * 16)
     drop(im, o, 452, 26, 110, 1, 3); foot_shade(im); keep(im, 'bin_cards')
+
+
+# ================================================================ the Crafting Table: a board of kinds, a rail of grades, and the bench under them
+def craft():
+    im = page('wood_dark', 1, 41, 30); lights(im, 340, 100, [330, 240, 160], 11)
+    b = wood(W, 176, 45, 26, 'wood', 2); im.paste(b.convert('RGBA') if im.mode == 'RGBA' else b, (0, 102)); rect(im, 0, 100, W, 2, INK); line(im, 0, 102, W, 'wood', 5); line(im, 0, 103, W, 'wood', 4)
+    for k in range(6): shade(im, 0, 104 + k, W, 1, 46 - k * 8)
+    o = new(w=122, h=250); board(o, 0, 0, 122, 250, 'wood_dark', 2, 9, True); rect(o, 3, 3, 116, 244, C('wood_dark', 1)); ImageDraw.Draw(o).rectangle([3, 3, 118, 246], outline=C('wood_dark', 0)); line(o, 4, 246, 115, 'wood_dark', 4); rect(o, 118, 4, 1, 243, C('wood_dark', 3)); drop(im, o, 4, 26, 120, 2, 3)
+    o = new(w=475, h=78); board(o, 0, 0, 475, 78, 'wood_dark', 2, 12); rect(o, 3, 3, 469, 72, C('ui_walnut', 1)); ImageDraw.Draw(o).rectangle([3, 3, 471, 74], outline=C('ui_walnut', 0)); line(o, 4, 74, 468, 'wood_dark', 4)
+    for y in range(9, 74, 8):
+        for x in range(9, 470, 8): rect(o, x, y, 2, 2, C('ink', 1)); rect(o, x, y + 2, 2, 1, C('ui_walnut', 3))
+    drop(im, o, 130, 26, 120, 2, 3); foot_shade(im); keep(im, 'craft')
 
 
 def envelope():
@@ -518,6 +530,17 @@ def jar():
     """A glass ink jar with a cork: the inside (4 to 36, 14 to 52) is left clear for the ink."""
     o = new(w=40, h=56); d = ImageDraw.Draw(o); d.rounded_rectangle([1, 12, 38, 54], 5, outline=INK); d.rounded_rectangle([2, 13, 37, 53], 4, outline=C('ice', 1)); d.rounded_rectangle([3, 14, 36, 52], 3, outline=C('ice', 3, 120)); rect(o, 6, 17, 3, 30, (255, 255, 255, 120)); rect(o, 10, 17, 1, 24, (255, 255, 255, 70)); rect(o, 32, 20, 2, 28, (20, 20, 40, 50))
     rect(o, 9, 6, 22, 8, INK); rect(o, 10, 7, 20, 6, C('ice', 2)); rect(o, 11, 7, 3, 6, C('foam', 2)); rect(o, 12, 0, 16, 8, INK); rect(o, 13, 1, 14, 6, C('bark_pale', 3)); line(o, 13, 1, 14, 'bark_pale', 4); rect(o, 16, 4, 2, 1, C('bark_pale', 1)); rect(o, 22, 3, 2, 1, C('bark_pale', 1)); return o
+def tool(metal):
+    """An axe and a pick, crossed: 24 x 24."""
+    o = new(w=24, h=24)
+    for k in range(18): rect(o, 3 + k, 20 - k, 2, 1, C('wood', 3 if k % 6 else 4)); rect(o, 19 - k, 20 - k, 2, 1, C('wood', 2 if k % 6 else 3))
+    d = ImageDraw.Draw(o); d.polygon([(15, 1), (21, 3), (22, 10), (17, 8), (14, 5)], fill=C(metal, 3)); d.line([(21, 3), (22, 10)], fill=C(metal, 5)); d.line([(17, 8), (21, 10)], fill=C(metal, 4)); d.line([(14, 4), (16, 7)], fill=C(metal, 1)); rect(o, 17, 4, 2, 2, C(metal, 4))
+    for k, (x, y) in enumerate(((1, 9), (1, 8), (2, 7), (2, 6), (3, 5), (4, 4), (5, 3), (6, 2), (7, 2), (8, 1), (9, 1), (10, 1), (11, 2))): rect(o, x, y, 2, 2, C(metal, [5, 4, 3, 3, 3, 3, 4, 4, 3, 3, 2, 2, 1][k]))
+    out = new(w=24, h=24); a = o.split()[3]
+    for y in range(24):
+        for x in range(24):
+            if a.getpixel((x, y)) == 0 and any(0 <= x + dx < 24 and 0 <= y + dy < 24 and a.getpixel((x + dx, y + dy)) > 0 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))): out.putpixel((x, y), INK)
+    over(out, o); return out
 def jar_small():
     """The same jar for a shelf: 26 x 33, clear from (3, 10) to (23, 30)."""
     o = new(w=26, h=33); d = ImageDraw.Draw(o); d.rounded_rectangle([0, 8, 25, 32], 4, outline=INK); d.rounded_rectangle([1, 9, 24, 31], 3, outline=C('ice', 2)); rect(o, 5, 12, 2, 15, (255, 255, 255, 130)); rect(o, 20, 14, 2, 14, (20, 20, 40, 60))
@@ -548,7 +571,7 @@ def dish():
 
 
 def pieces():
-    P = PIECES; P['env'] = envelope(); P['quill'] = quill(); P['gavel'] = gavel(); P['loupe'] = loupe(); P['lamp'] = lamp(); P['frame_gold'] = frame(); P['frame_empty'] = frame('wood', C('ink', 1)); P.update(boosters()); P.update(goods()); P['stand'] = easel_small(); P['dish'] = dish(); P['peg'] = peg(); P['jar'] = jar(); P['jar_small'] = jar_small(); P['shut'] = shut(); P['shut_page'] = shut_page(); P['cutmat'] = cutmat(); [P.update({'tray_' + n: tray_small(r)}) for n, r in (('wine', 'cloth_red'), ('navy', 'cloth_navy'), ('green', 'cloth_green'))]
+    P = PIECES; P['env'] = envelope(); P['quill'] = quill(); P['gavel'] = gavel(); P['loupe'] = loupe(); P['lamp'] = lamp(); P['frame_gold'] = frame(); P['frame_empty'] = frame('wood', C('ink', 1)); P.update(boosters()); P.update(goods()); P['stand'] = easel_small(); P['dish'] = dish(); P['peg'] = peg(); P['jar'] = jar(); P.update({'tool%d' % i: tool(m) for i, m in enumerate(('iron', 'steel', 'mithril', 'adamant'))}); P['jar_small'] = jar_small(); P['shut'] = shut(); P['shut_page'] = shut_page(); P['cutmat'] = cutmat(); [P.update({'tray_' + n: tray_small(r)}) for n, r in (('wine', 'cloth_red'), ('navy', 'cloth_navy'), ('green', 'cloth_green'))]
     for n, r in (('red', 'cloth_red'), ('green', 'cloth_green'), ('blue', 'cloth_blue'), ('gold', 'gold'), ('gray', 'stone')): P['wax_' + n] = wax(r)
     for n, r, up in (('up', 'cloth_green', 1), ('down', 'cloth_red', 0)):      # buyers want it more than usual; they are tired of it
         o = new(w=10, h=10); q = [(4, 0), (5, 0), (9, 5), (6, 5), (6, 9), (3, 9), (3, 5), (0, 5)]; ImageDraw.Draw(o).polygon([(a, b if up else 9 - b) for a, b in q], fill=C(r, 3), outline=INK); P[n] = o
@@ -571,6 +594,6 @@ def pack_pieces():
     print('pieces', len(at), sh.size)
 
 
-PAGES = {'letters': letters, 'auction': auction, 'grading': grading, 'repairs': repairs, 'gallery': gallery, 'window': window, 'cellar': cellar, 'bin': bin_, 'tradein': tradein, 'decks': decks, 'snacks': snacks, 'vending': vending, 'rack': rack, 'sets': sets, 'library': library, 'tables': tables, 'press': press, 'proofs': proofs, 'case': case, 'singles': singles, 'stock': stock, 'chest': chest, 'bin_cards': bin_cards, 'pieces': pieces}
+PAGES = {'letters': letters, 'auction': auction, 'grading': grading, 'repairs': repairs, 'gallery': gallery, 'window': window, 'cellar': cellar, 'bin': bin_, 'tradein': tradein, 'decks': decks, 'snacks': snacks, 'vending': vending, 'rack': rack, 'sets': sets, 'library': library, 'tables': tables, 'press': press, 'proofs': proofs, 'case': case, 'singles': singles, 'stock': stock, 'chest': chest, 'craft': craft, 'bin_cards': bin_cards, 'pieces': pieces}
 if __name__ == '__main__':
     for nm in (sys.argv[1:] or PAGES): PAGES[nm]()

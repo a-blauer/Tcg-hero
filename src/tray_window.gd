@@ -39,7 +39,8 @@ func refresh() -> void:
 	var all := UIKit.button("Send all %d to storage" % cards.size() if not cards.is_empty() else "Send all to storage", func(): G.tray_store_all(); Sfx.play("place", 0.6); rebuild(), "GoldButton"); all.disabled = cards.is_empty(); f.add_child(all)
 func keep_scroll(sc: ScrollContainer, at: float) -> void:
 	## The list opens with the card picked in view.
-	sc.ready.connect(func(): (func(): sc.scroll_vertical = int(maxf(0.0, at))).call_deferred())
+	sc.ready.connect(func(): _to.call_deferred(sc, at))
+func _to(sc, at: float) -> void: if is_instance_valid(sc): sc.scroll_vertical = int(maxf(0.0, at))
 
 func _pills(st: Control, rs: Dictionary) -> void:
 	## 0.88.0: the cards in the bin, and the standing order to put them out.
@@ -58,8 +59,8 @@ func _restock(rs: Dictionary, cards: Array) -> void:
 	## 0.88.0: the standing order. On or off, which rarities, and what price range, by the card's ticket. 1.18.0: with the room there is on the shop
 	## floor, and the cards in the bin now, those that match lit up.
 	var st := Desk.bare(self); DeskBack.worktop(st, "top_walnut"); _pills(st, rs); var s := Desk.sheet(st, "note", Vector2(8, 29), Vector2(240, 136), "red")
-	Desk.words(s, "Restock is on" if rs.on else "Restock is off", Vector2(14, 9), 212, "Title", 19); Desk.text(s, _restock_words(rs), Vector2(14, 32), 212, ("Green" if G.clerk() else "Warn") if rs.on else "Soft", 14, 2); Desk.key(s, "Turn restock off" if rs.on else "Turn restock on", func(): G.set_restock("on", not rs.on); Sfx.play("confirm", 0.6); rebuild(), Vector2(14, 50 if not rs.on else 62), Vector2(118, 24 if not rs.on else 20), "" if rs.on else "Primary")
-	Desk.text(s, "Spare copies can go in the Bargain Bin. Cards with nowhere to go stay here.", Vector2(14, 92), 212, "", 14, 2)
+	Desk.words(s, "Restock is on" if rs.on else "Restock is off", Vector2(14, 9), 212, "Title", 19); Desk.text(s, _restock_words(rs), Vector2(14, 32), 212, ("Green" if G.clerk() else "Warn") if rs.on else "Soft", 14, 2); Desk.key(s, "Turn restock off" if rs.on else "Turn restock on", func(): G.set_restock("on", not rs.on); Sfx.play("confirm", 0.6); rebuild(), Vector2(14, 62), Vector2(118, 24), "" if rs.on else "Primary")
+	Desk.text(s, "Spare copies can go in the Bargain Bin. Cards with nowhere to go stay here.", Vector2(14, 94), 212, "", 14, 2); var f := footer(); f.add_child(UIKit.label("Matching cards go into a Display Case or a Singles Binder that has room.", "Soft")); f.add_child(UIKit.spacer())
 	# ---- where they go, and the room there is
 	var k := Desk.sheet(st, "note_kraft", Vector2(8, 172), Vector2(240, 101)); Desk.words(k, "Room on the shop floor", Vector2(14, 7), 212, "Strong", 15); var y := 26.0
 	for q in [["market_stall", "Display Case"], ["singles_binder", "Singles Binder"], ["bargain_bin", "Bargain Bin"]]:

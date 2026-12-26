@@ -62,7 +62,7 @@ func blocked() -> String:
 
 static var DESKS := {"orders": DeskFront.letters, "preorder": DeskFront.letters, "auction": DeskFront.auction, "grade": DeskFront.grading, "appraise": DeskFront.repairs, "museum": DeskFront.gallery, "window": DeskFront.window, "cellar": DeskFront.cellar, "bin": DeskFront.bin, "tradein": DeskFront.tradein,
 	"decks": DeskFront.decks, "snacks": DeskFront.snacks, "vending": DeskFront.vending, "rack": DeskFront.rack, "sets": DeskFront.sets, "study": DeskFront.library, "tavern": DeskFront.tables,
-	"home": DeskFront.small, "store": DeskFront.small, "train": DeskFront.small, "master": DeskFront.small}      # 1.18.0: by the kind of fixture
+	"craft": DeskCraft.page, "home": DeskFront.small, "store": DeskFront.small, "train": DeskFront.small, "master": DeskFront.small}      # 1.18.0: by the kind of fixture
 func refresh() -> void:
 	if shop != "": _shop_page(); return
 	if not G.state.buildings.has(b): hud.close_window(); return
@@ -316,7 +316,8 @@ func _action() -> Array:
 func keep_scroll(sc: ScrollContainer, at: float) -> void:
 	## 1.18.0: a list opens with what is being made in view, and stays where you moved it after that.
 	if scrolled: return
-	scrolled = true; sc.ready.connect(func(): (func(): sc.scroll_vertical = int(maxf(0.0, at))).call_deferred())
+	scrolled = true; sc.ready.connect(func(): _scroll_to.call_deferred(sc, at))
+func _scroll_to(sc, at: float) -> void: if is_instance_valid(sc): sc.scroll_vertical = int(maxf(0.0, at))
 var scrolled := false
 func _hero(into: Control = null) -> void:
 	var hp := UIKit.hero(10); (into if into != null else body).add_child(hp[0]); var row: HBoxContainer = hp[1]
