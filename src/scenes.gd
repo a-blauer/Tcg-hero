@@ -3,13 +3,13 @@ class_name Scenes
 ##   {"id": "meadow_table", "name": "The Long Table", "x": 512, "y": 300,          its middle, in tiles from the zone's north-west corner (as in data/dress.json)
 ##    "clear": [10, 7],                                                            half the ground it needs, across and down: the zone's own dressing keeps off it
 ##    "ground": [["soil", dx, dy, rx, ry, 1], ...],                                patches of other ground: soil forest meadow path sand desert barrens swamp autumn volcanic steppe ruin_floor water. 1 (may be left out): a wide patch with easy edges
-##    "props": [[dx, dy, "in_x!", ox, oy, 1], ...],                                what stands there; a name ending in "!" cannot be gathered. ox, oy (may be left out): moved by so many pixels; 1: turned round
+##    "props": [[dx, dy, "in_x!", ox, oy, 1], ...],                                what stands there; a name ending in "!" cannot be gathered. ox, oy (may be left out): moved by so many pixels; 1: turned round. A fourth word alone, "wet": exactly there, in water too
 ##    "flat": [["wa_quilt", dx, dy], ...],                                         a picture painted into the ground itself, its middle at dx, dy (parts of a tile are fine): you walk over it (SHEETS)
 ##    "moves": [["wa_pinwheel", dx, dy, up, 0.12], ...],                           a picture with frames, its foot at dx, dy and up pixels over the ground; seconds a frame if the sheet does not say (SHEETS)
 ##    "lights": [["lamp", dx, dy, up, 1.0], ...],                                  a light of a kind (Lighting.KINDS), up pixels over the ground, and how far it falls
 ##    "air": [["smoke", dx, dy, up], ...],                                         what moves in the air: smoke sparks motes drip flies wind zap steam petals notes glints bees (up: how many pixels over the ground it begins; a fifth word: a ramp of the palette to paint it in)
 ##    "read": [{"at": [dx, dy], "up": 30, "text": "Read the sign", "name": "The sign", "say": ["...", "..."], "sound": "bell"}],      something to read or look at closely: its lines by turns, in a bubble up pixels over the ground
-##    "folk": [{"at": [dx, dy], "who": "villager_m07", "frame": 17, "flip": false, "name": "Old Perrin", "say": ["...", "..."]}],                      "sit": "front" or "side" instead of a frame: on a bench or a chair; "up": 20: that far off the ground (on a swing)
+##    "folk": [{"at": [dx, dy], "who": "villager_m07", "frame": 17, "flip": false, "name": "Old Perrin", "say": ["...", "..."]}],                      "sit": "front" or "side" instead of a frame: on a bench or a chair; "up": 20: that far off the ground (on a swing); "far": from how many pixels off you can talk to them (26)
 ##    "find": {"at": [dx, dy], "text": "Look in the basket", "say": "Somebody left their lunch.", "again": "The basket is empty.", "every": 0, "give": [["food", 1], ["gold", 2]]}}
 ## Coming to one for the first time says its name and teaches you a little (G.teach). A find is for whoever takes it: once ("every" 0), or again after so many days.
 ## What it gives is what a small chest does (World.drop_item). Gold is in tenths of a piece for each level of the zone: 3 is what a small chest has in it.
@@ -49,7 +49,7 @@ static func lay(w: World, b: String, y0: int) -> void:
 				if w.placed.has(i) and covers(s, int(s.x) + x, int(s.y) + y) and _strewn(String(w.placed[i])): w.placed.erase(i)
 		for q in s.get("props", []):
 			var nm := String(q[2]).trim_suffix("!"); var t := Vector2i(int(s.x) + int(q[0]), y0 + int(s.y) + int(q[1]))
-			if IslePlan._put_at(w, nm, t, 1) and String(q[2]).ends_with("!") and DB.props[nm].harvest == null: w.scenery[t.y * World.N + t.x] = true
+			if IslePlan._put_at(w, nm, t, 2 if (q as Array).size() == 4 else 1) and String(q[2]).ends_with("!") and DB.props[nm].harvest == null: w.scenery[t.y * World.N + t.x] = true
 			if (q as Array).size() > 4 or nm.begins_with("wa_"): w.nudges[t.y * World.N + t.x] = [Vector2(float(q[3]), float(q[4])) if (q as Array).size() > 4 else Vector2.ZERO, (q as Array).size() > 5 and int(q[5]) == 1]      # exactly here: World._spawn_prop moves what grows about a little
 
 # ---- what lies flat on the ground of a place, and what moves by itself: pictures of their own (a sheet each, painted by art_src/art280_<sheet>.py)
@@ -150,7 +150,7 @@ static func _show(w: World, id: String, s: Dictionary, pos: Vector2, z: String) 
 		Looks.vary(g, g.texture.resource_path, float(f.get("hue", fmod(absf(float(hash(id))) * 0.0137, 1.0)))); _sit(g, String(f.get("sit", ""))); w.ents.add_child(g); if not f.has("up"): g.add_child(Looks.shadow(16, 5))
 		nodes.append(g); var lines: Array = f.get("say", []); var nm := String(f.get("name", "")); n += 1
 		if int(f.get("frame", 17)) == 49 or int(f.get("frame", 17)) == 32: var tw := g.create_tween().set_loops(); var f0 := g.frame; tw.tween_callback(func(): g.frame = f0 if g.frame != f0 else f0 + 1).set_delay(0.36 + n * 0.04)
-		if not lines.is_empty(): w.town.things.append({"pos": g.position + Vector2(0, 8), "r": 26.0, "text": "Talk to %s" % nm, "cb": func(): if is_instance_valid(g): Speech.say(g, nm, String(lines[(int(G.state.day) + g.get_meta("said", 0)) % lines.size()])); g.set_meta("said", int(g.get_meta("said", 0)) + 1), "poi": "scene:" + id})
+		if not lines.is_empty(): w.town.things.append({"pos": g.position + Vector2(0, 8), "r": float(f.get("far", 26.0)), "text": "Talk to %s" % nm, "cb": func(): if is_instance_valid(g): Speech.say(g, nm, String(lines[(int(G.state.day) + g.get_meta("said", 0)) % lines.size()])); g.set_meta("said", int(g.get_meta("said", 0)) + 1), "poi": "scene:" + id})
 	if s.has("find"): var f2: Dictionary = s.find; var fp: Vector2 = spot.call(f2.get("at", [0, 0])); w.town.things.append({"pos": fp + Vector2(0, 6), "r": 26.0, "text": String(f2.get("text", "Look here")), "cb": func(): take(w, id, s, fp + Vector2(0, 8), z), "poi": "scene:" + id})
 	_live[id] = nodes
 static func _read(o: Node2D, r: Dictionary) -> void:
@@ -183,13 +183,20 @@ static func shadowless(m: Dictionary) -> bool:
 	## What lies on the ground, is cut into it ("sunk"), or hangs over it, does not throw the shadow of something that stands on it.
 	var d: Dictionary = m.get("wild", {}); return d.has("lies") or d.has("bob") or d.has("sunk")
 static func fit(w: World, s: Sprite2D, m: Dictionary, nodes: Array) -> void:
-	## "lies": it is part of the ground, under everyone's feet. "lights": [[kind, x, y, size], ...], where they are in the picture. "bob": it hangs in the air, and rises and sinks by so many pixels.
+	## "lies": it is part of the ground, under everyone's feet. "lights": [[kind, x, y, size], ...], where they are in the picture. "bob": it hangs in the air, and rises and sinks by so many pixels. "moves": parts of it with pictures of their own (_part).
 	var d: Dictionary = m.wild
 	if d.has("lies"): s.z_index = -8
 	for q in d.get("lights", []): nodes.append(Lighting.spot(w.light_root, String(q[0]), s.position + s.offset + Vector2(float(q[1]), float(q[2])), float(q[3]) if (q as Array).size() > 3 else 1.0))
+	for q in d.get("moves", []): _part(s, q)
 	if d.has("bob"):
 		var o := s.offset; var n := int(d.bob); var tw := s.create_tween().set_loops(); var rest := 0.24 + fposmod(s.position.x * 0.013, 0.12)
 		for k in range(1, n * 2 + 1): var y := float(k if k <= n else n * 2 - k); tw.tween_callback(func(): s.offset = o - Vector2(0, y)).set_delay(rest * (2.0 if k == 1 or k == n + 1 else 1.0))
+static func _part(s: Sprite2D, q: Array) -> void:
+	## A part of a piece that moves by itself ("moves"): [x, y of it in the piece's picture, x, y of its first picture on the sheet world/wilds, the size of one, how many, how many of them side by side, seconds each or [[which, seconds], ...]].
+	var g := Sprite2D.new(); var n := int(q[6]); g.texture = DB.t("world/wilds"); g.hframes = int(q[7]); g.vframes = ceili(float(n) / g.hframes); g.region_enabled = true; g.region_rect = Rect2(float(q[2]), float(q[3]), float(q[4]) * g.hframes, float(q[5]) * g.vframes)
+	g.centered = false; g.position = s.offset + Vector2(float(q[0]), float(q[1])); s.add_child(g)
+	var tm: Array = q[8] if q[8] is Array else range(n).map(func(k): return [k, q[8]]); var k0 := absi(int(s.position.x) * 7 + int(s.position.y) * 3) % tm.size(); var tw := g.create_tween().set_loops()
+	for k in tm.size(): var st: Array = tm[(k0 + k) % tm.size()]; tw.tween_callback(g.set_frame.bind(int(st[0]))); tw.tween_interval(float(st[1]))
 static func _sit(g: Sprite2D, how: String) -> void:
 	## Somebody sitting down, made from their standing picture: "front" on a bench, facing us; "side" on a chair, facing right.
 	if how == "": return

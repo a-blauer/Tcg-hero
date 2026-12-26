@@ -6,7 +6,7 @@ zone files, art280_wb_*.py). Two ways to make a piece:
 What a piece may say of itself: foot=[tiles across, tiles deep] (it cannot be walked through; None: you walk through it, or only its own tile is solid if solid=True),
 light='candle' (Lighting.KINDS), at the middle of the picture, or lights=[[kind, x, y, size], ...] in the picture's own pixels;
 lies=True: it lies on the ground, under everyone's feet; sunk=True: a hole or a pool, which throws no shadow; bob=2: it hangs in the air and rises and sinks by so many pixels; legs=[-2, 2]: a gate to walk through, solid only
-so many tiles either side of its middle. All of this is read by Scenes.fit, ScenePart and IslePlan (src/scenes.gd, src/scene_part.gd, src/isle_plan.gd). What of a piece moves by itself is painted apart: @part."""
+so many tiles either side of its middle. All of this is read by Scenes.fit and IslePlan (src/scenes.gd, src/isle_plan.gd). What of a piece moves by itself is painted apart: @part."""
 import math, random
 import numpy as np
 from PIL import Image
@@ -56,7 +56,7 @@ def pad(name, w, h, foot=None, solid=True, light=None, lights=None, lies=False, 
 
 
 def part(name, x, y, w, h, n, t, line=True):
-    """A part of a piece that moves by itself (src/scene_part.gd plays it): n pictures of it, painted by fn(p, k) on a Pad as large as the piece's own, of which the box x, y, w, h
+    """A part of a piece that moves by itself (Scenes._part plays it): n pictures of it, painted by fn(p, k) on a Pad as large as the piece's own, of which the box x, y, w, h
     is kept. t: seconds each, or [[which, seconds], ...]. What moves is left out of the piece itself; its shadow is thrown by what stays."""
     def deco(fn):
         PIECES[name].setdefault('parts', []).append({'box': (x, y, w, h), 'n': n, 't': t, 'line': line, 'fn': fn}); return fn
