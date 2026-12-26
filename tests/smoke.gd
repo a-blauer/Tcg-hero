@@ -2290,7 +2290,7 @@ func _plain_ui() -> void:
 	if not (tour9 as Dictionary).is_empty(): G.state["tour"] = tour9
 	hud.close_window(false)
 	var host9 = G.state.get("host", {}); G.state.erase("host"); hud.open(HostWindow.new(hud)); await wait(0.25); fit("tournaments at your tables")
-	check(hud.window.find_children("*", "PanelContainer", true, false).filter(func(pc9): return String(pc9.name).begins_with("Host")).size() == 3, "the Play Tables' tournament window shows the three you can hold side by side")
+	check(hud.window.find_children("Host?", "", true, false).size() == 3, "the Play Tables' tournament window shows the three you can hold side by side")
 	if not (host9 as Dictionary).is_empty(): G.state["host"] = host9
 	hud.close_window(false)
 	# ---- settings: three pages, each in groups, each inside the title's panel
