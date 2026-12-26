@@ -2,7 +2,7 @@ class_name Scenes
 ## 1.18.0: small places in the open country that nobody tells you about, made by hand: data/scenes/<zone>.json, a list of
 ##   {"id": "meadow_table", "name": "The Long Table", "x": 512, "y": 300,          its middle, in tiles from the zone's north-west corner (as in data/dress.json)
 ##    "clear": [10, 7],                                                            half the ground it needs, across and down: the zone's own dressing keeps off it
-##    "ground": [["soil", dx, dy, rx, ry], ...],                                   patches of other ground: soil forest meadow path sand desert barrens swamp autumn volcanic steppe ruin_floor
+##    "ground": [["soil", dx, dy, rx, ry, 1], ...],                                patches of other ground: soil forest meadow path sand desert barrens swamp autumn volcanic steppe ruin_floor water. 1 (may be left out): a wide patch with easy edges
 ##    "props": [[dx, dy, "in_x!", ox, oy, 1], ...],                                what stands there; a name ending in "!" cannot be gathered. ox, oy (may be left out): moved by so many pixels; 1: turned round
 ##    "flat": [["wa_quilt", dx, dy], ...],                                         a picture painted into the ground itself, its middle at dx, dy (parts of a tile are fine): you walk over it (SHEETS)
 ##    "moves": [["wa_pinwheel", dx, dy, up, 0.12], ...],                           a picture with frames, its foot at dx, dy and up pixels over the ground; seconds a frame if the sheet does not say (SHEETS)
@@ -30,10 +30,11 @@ static func taken(b: String, x: int, y: int) -> bool:
 static func lay_ground(w: World, b: String, y0: int) -> void:
 	for s in of(b):
 		for g in s.get("ground", []):
-			var id := int(w.gi[String(g[0])]); var rx := float(g[3]); var ry := float(g[4])
+			var id := int(w.gi[String(g[0])]); var rx := float(g[3]); var ry := float(g[4]); var soft: bool = (g as Array).size() > 5
 			for dy in range(-int(ceil(ry)), int(ceil(ry)) + 1):
 				for dx in range(-int(ceil(rx)), int(ceil(rx)) + 1):
 					var e := sin(dx * 1.7 + float(s.x)) * 0.10 + cos(dy * 2.1 + dx * 0.6 + float(s.y)) * 0.12      # never a clean oval
+					if soft: e = sin(dx * 0.55 + float(s.x)) * 0.07 + sin(dy * 0.8 + dx * 0.3 + float(s.y)) * 0.09      # (a sixth word, 1: a wide patch with long, easy edges instead of small teeth)
 					if pow(dx / rx, 2.0) + pow(dy / ry, 2.0) > 1.0 + e: continue
 					w.dress_g[(y0 + int(s.y) + int(g[2]) + dy) * World.N + int(s.x) + int(g[1]) + dx] = id
 static func _strewn(id: String) -> bool:
@@ -110,7 +111,7 @@ static func tick(w: World) -> void:
 	for id in _live.keys():
 		if want.has(id) and (_live[id] as Array).all(func(n): return is_instance_valid(n)): continue
 		for n in _live[id]: if is_instance_valid(n): n.queue_free()
-		_live.erase(id); w.town.things = w.town.things.filter(func(th): return String(th.get("poi", "")) != "scene:" + id)
+		_live.erase(id); w.town.things = w.town.things.filter(func(th): return str(th.get("poi", "")) != "scene:" + id)
 	for id in want:
 		if not _live.has(id): _show(w, id, want[id][0], want[id][1], want[id][2])
 		if (want[id][1] as Vector2).distance_to(w.player.position) < 74.0: _found(w, id, want[id][0])

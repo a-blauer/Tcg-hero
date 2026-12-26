@@ -3132,7 +3132,7 @@ func _poi_free(id) -> void:
 	if not live.has(id): return
 	for n in live[id]:
 		if is_instance_valid(n): n.queue_free()
-	live.erase(id); town.things = town.things.filter(func(th): return not (th.has("poi") and th.poi == id))
+	live.erase(id); town.things = town.things.filter(func(th): return not (th.has("poi") and str(th.poi) == str(id)))      # (a scene's is a word: "scene:...")
 
 func _poi_text(p: Dictionary) -> String:
 	match p.kind:
@@ -3160,7 +3160,7 @@ func _poi_use(p: Dictionary) -> void:
 		"mouth", "cave": enter(p)
 		"switch":
 			_switch_use(p)
-			town.things = town.things.filter(func(th): return th.get("poi", null) != p.id)
+			town.things = town.things.filter(func(th): return str(th.get("poi", "")) != str(p.id))
 		"pass": G.toast.emit("The way north is closed. Beat %s in %s to open it." % [String(DB.ISLE_BOSS_NAME[String(p.biome)]), String(DB.DUNGEON[String(p.biome)].name)], "lock"); Sfx.play("error")
 		"dgate": G.toast.emit(_poi_text(p), "lock"); Sfx.play("error")
 		"vault":

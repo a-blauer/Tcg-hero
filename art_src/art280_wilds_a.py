@@ -20,10 +20,11 @@ _zone = ['meadow']
 def zone(z): _zone[0] = z
 
 
-def piece(name, foot=(1, 1), light=None, at=None, far=None, legs=None, solid=True, sway=False, flat_foot=False):
+def piece(name, foot=(1, 1), light=None, at=None, far=None, legs=None, solid=True, sway=False, lies=False, sunk=False):
     """A thing that stands. foot: the tiles it covers (across, deep), an odd number across so that it stands in the middle of them; None: you walk through it. light: a kind of
-    Lighting.KINDS; at: where in the picture it is; far: how far it falls. legs: an arch: only these tiles (across from the middle) are solid."""
-    def deco(fn): PIECES[name] = dict(fn=fn, foot=foot, light=light, at=at, far=far, legs=legs, solid=solid and foot is not None, sway=sway, zone=_zone[0]); return fn
+    Lighting.KINDS; at: where in the picture it is; far: how far it falls. legs: an arch: only these tiles (across from the middle) are solid.
+    lies: it lies on the ground, under everyone's feet; sunk: it is let into the ground: neither throws a shadow (Scenes.shadowless, fit)."""
+    def deco(fn): PIECES[name] = dict(fn=fn, foot=foot, light=light, at=at, far=far, legs=legs, solid=solid and foot is not None, sway=sway, lies=lies, sunk=sunk, zone=_zone[0]); return fn
     return deco
 def flat(name):
     def deco(fn): FLATS[name] = dict(fn=fn, zone=_zone[0]); return fn
@@ -234,6 +235,7 @@ def install():
         if d['light']: m['light'] = d['light']; m['lx'], m['ly'] = d['at'] or (im.width // 2, im.height // 2)
         if d['far']: m['far'] = d['far']
         if d['legs']: m['legs'] = list(d['legs']); m['solid'] = 0
+        if d['lies'] or d['sunk']: m['wild'] = {'lies': 1} if d['lies'] else {'sunk': 1}
         if n not in at: m['sheet'] = 'world/wilds_a'
         props[n] = m
     atlas.save(P('assets/world/props.png')); json.dump(props, open(P('data/props.json'), 'w')); print(len(ims), 'pieces, rows', BAND[0], 'to', low, 'of', BAND[1], '|', len(over), 'of them on the sheet of their own, with', len(info), 'flat and moving pictures:', W.size, over)
