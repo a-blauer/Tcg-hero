@@ -43,16 +43,19 @@ def cone(seed, w=44, h=36):
     p.outline({1: c[0], 7: fi[0]}, {1: c[1], 7: fi[0]}); return p
 
 
-def fumarole(seed, w=42, h=24):
-    """A hole that steams, its rim crusted yellow."""
-    r = random.Random(seed); p = Pic(w, h); y_ = rr(['cloth_yellow:0', 'cloth_yellow:1', 'cloth_yellow:2', 'cloth_yellow:3', 'cloth_yellow:4']); g = rr(['basalt:0', 'basalt:1', 'basalt:3', 'ash:6']); f = field(w, h, seed, 5); cx, cy = w / 2, h / 2 + 1
+def fumarole(seed, w=44, h=26):
+    """A low hump of rock with a few holes in it that steam, no two of a size, and a stain of sulfur down the side the wind takes it."""
+    r = random.Random(seed); p = Pic(w, h); g = rr(['basalt:0', 'basalt:1', 'basalt:2', 'slate:1', 'basalt:3', 'slate:2', 'basalt:4', 'slate:4']); y_ = rr(['mud:4', 'cloth_yellow:0', 'cloth_yellow:1', 'cloth_yellow:2', 'cloth_yellow:3']); f = field(w, h, seed, 6); f2 = field(w, h, seed + 5, 4); cx, cy = w * .48, h * .60; side = r.choice([-1, 1])
     for y in range(h):
         for x in range(w):
-            u, v = (x + .5 - cx) / (w * .46), (y + .5 - cy) / (h * .42); q = u * u + v * v + (f[y, x] - .5) * .9
-            if q < .92: p.px(x, y, y_[1 if q > .74 else 2 if q > .5 or v > .2 else 3 if (x + y * 2) % 5 else 4], 2)
-    n = r.choice([1, 2]); at = [(cx, cy, 7.5, 4.2)] if n == 1 else [(cx - 7, cy - 1, 5.2, 3.2), (cx + 7, cy + 2, 4.4, 2.8)]
-    for x, y, a, b in at: disc(p, x, y - .6, a + 1.4, b + 1.2, lambda u, v: y_[4 if v < -.1 and u < .4 else 2]); disc(p, x, y, a, b, lambda u, v: g[0 if v < .2 else 1]); disc(p, x, y + b * .35, a * .6, b * .42, lambda u, v: ramp('fire')[1 if v < 0 else 2], 7)
-    p.outline({1: g[0], 2: y_[0], 7: g[0]}, {1: g[0], 2: y_[0], 7: g[0]}); return p
+            u, v = (x + .5 - cx) / (w * .45), (y + .5 - cy) / (h * .38); q = u * u + v * v + (f[y, x] - .5) * .8
+            if q < .80:
+                d = -.55 * u - .8 * v + (f2[y, x] - .5) * .7; c = g[6 if d > .62 else 5 if d > .30 else 4 if d > .0 else 3 if d > -.36 else 2]; st = side * u * .9 + v * .5 + (f2[y, x] - .5) * 1.1
+                if st > .34 and q < .70: c = y_[3 if st > .80 and d > -.2 else 2 if st > .54 else 1]
+                p.px(x, y, c, 1)
+    at = [(cx + r.uniform(-9, -4), cy - r.uniform(1, 3), r.uniform(4, 6)), (cx + r.uniform(3, 8), cy + r.uniform(0, 3), r.uniform(2.6, 4))] + ([(cx + r.uniform(8, 13), cy - r.uniform(2, 4), 1.9)] if seed % 2 else [(cx - r.uniform(12, 14), cy + 2, 1.7)])
+    for x, y, a in at: disc(p, x, y - .8, a + 1.5, a * .56 + 1.4, lambda u, v: g[7 if v < -.2 and u < .3 else 5]); disc(p, x, y, a, a * .56 + .3, lambda u, v: g[0]); a > 2.4 and disc(p, x + .4, y + a * .22, a * .58, a * .26 + .2, lambda u, v: ramp('fire')[1 if v < 0 else 2], 7)
+    p.outline({1: g[0], 7: g[0]}, {1: g[1], 7: g[0]}); return p
 
 
 def pillow(seed, w=42, h=26):
@@ -205,7 +208,7 @@ def crack(seed, w=76, h=46, heat=1.):
 
 def sulfur(seed, w=64, h=36):
     """Yellow crust that has flowered on the rock."""
-    p = Pic(w, h); f = field(w, h, seed, 8); g = field(w, h, seed + 3, 4); c = rr(['mud:4', 'cloth_yellow:0', 'cloth_yellow:1', 'cloth_yellow:2', 'cloth_yellow:3', 'cloth_yellow:4'])
+    p = Pic(w, h); f = field(w, h, seed, 8); g = field(w, h, seed + 3, 4); c = rr(['mud:3', 'mud:4', 'cloth_yellow:0', 'cloth_yellow:1', 'cloth_yellow:2'])
     for y in range(h):
         for x in range(w):
             u, v = (x + .5 - w / 2) / (w * .46), (y + .5 - h / 2) / (h * .44); q = math.hypot(u, v) + (f[y, x] - .5) * 1.25 + (g[y, x] - .5) * .5

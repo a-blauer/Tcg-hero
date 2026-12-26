@@ -367,6 +367,19 @@ def columns(seed, w=50, h=56, n=6, hot=False):
     p.outline({1: c[0], 7: c[0]}, {1: c[1], 7: c[0]}); return p
 
 
+def burntstump(seed, w=22, h=20):
+    """The foot of a burned tree, hollow, a little life left at the bottom of it."""
+    r = random.Random(seed); p = Pic(w, h); b = rr(['coal:0', 'coal:1', 'basalt:1', 'coal:2', 'basalt:3', 'ash:7']); fi = ramp('fire'); foot = h - 4; cx = w / 2; H = r.choice([7, 9, 10])
+    for q in range(-6, 7):
+        top = foot - H - [0, 2, 4, 1, 0, 1, 0, 2, 3, 1, 0, 2, 0][q + 6] * (1 if seed % 2 else .6) + abs(q) * .2
+        for y in range(int(top), foot + 1): wide = 6 if y > foot - 3 else 5; abs(q) <= wide and p.px(cx + q, y, b[4 if q < -3 else 3 if q < 0 else 2 if q < 4 else 1], 1)
+        abs(q) < 6 and p.px(cx + q, top, b[5 if q < 3 else 4], 1)
+    for y in range(-1, 3):                                                   # looked into from above: it is hollow, and red at the bottom
+        for q in range(-4, 5): (q / 4.6) ** 2 + ((y - .5) / 2.2) ** 2 < 1 and p.px(cx + q, foot - H + 1 + y, b[0] if y < 1 else fi[2 if abs(q + seed % 3 - 1) < 2 else 1], 7 if y > 0 else 1)
+    for d in (-1, 1): curve(p, [(cx + d * 4, foot - 2), (cx + d * 8, foot)], 2.6, 1.3, b[:5], 1)
+    x, y = cx - 3 + seed % 3, foot - 2; [p.px(x + k // 2, y - k, fi[2 if k % 2 else 1], 7) for k in range(4)]; p.outline({1: b[0], 7: b[0]}, {1: b[1], 7: b[0]}); return p
+
+
 KINDS = {      # name: [the looks, what is kept of an ordinary prop: solid, harvest, hp, sway], the ground it is looked at on
     'tree_cypress0': [[lambda: cypress(1), lambda: cypress(2), lambda: cypress(5, pads=5), lambda: cypress(8, tall=.80, pads=5), lambda: cypress(11, tall=.62, pads=4)], (1, 'wood', 5, True), 'fen_moss'],
     'tree_mangrove0': [[lambda: mangrove(1), lambda: mangrove(2), lambda: mangrove(4), lambda: mangrove(7, z=.72), lambda: mangrove(9, z=.60)], (1, 'wood', 5, True), 'fen_mud'],
@@ -380,6 +393,7 @@ KINDS = {      # name: [the looks, what is kept of an ordinary prop: solid, harv
     'rock_fen': [[lambda: fenrock(1), lambda: fenrock(2), lambda: fenrock(3), lambda: fenrock(4)], (1, 'stone', 4, False), 'fen_moss'],
     'tree_burnt0': [[lambda: burnt(1), lambda: burnt(2, hollow=True, kind=1), lambda: burnt(3, kind=2), lambda: burnt(4, kind=3), lambda: burnt(6), lambda: burnt(8, kind=2, z=.86), lambda: burnt(7, z=.6), lambda: burnt(9, z=.40, kind=1)], (1, 'wood', 4, False), 'basalt'],
     'tree_ashbirch0': [[lambda: ashbirch(1), lambda: ashbirch(2), lambda: ashbirch(3, z=.8), lambda: ashbirch(4, z=.6)], (1, 'wood', 3, True), 'ashfall'],
+    'stump_burnt0': [[lambda: burntstump(1), lambda: burntstump(2), lambda: burntstump(4)], (0, 'wood', 2, False), 'ashfall'],
     'fireweed': [[lambda: fireweed(1), lambda: fireweed(2, n=4), lambda: fireweed(3, n=6)], (0, 'fiber', 1, True), 'ashfall'],
     'ash_scrub': [[lambda: scrub(1), lambda: scrub(2), lambda: scrub(3)], (0, 'fiber', 2, True), 'basalt'],
     'rock_cinder': [[lambda: cinderrock(1), lambda: cinderrock(2), lambda: cinderrock(3), lambda: cinderrock(5, hot=True)], (1, 'stone', 4, False), 'basalt'],
