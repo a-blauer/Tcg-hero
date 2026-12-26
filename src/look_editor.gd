@@ -107,7 +107,7 @@ func _rebuild() -> void:
 			_swatches(bc, "skin")
 			_tiles(bc, "eyes", Looks.d().get("eyes", ["round"]), Looks.EYES_NAMES, EYES, 2, "Eye shape")
 			_swatches(bc, "eye")
-			_tiles(bc, "marks", Looks.d().get("marks", ["rosy"]), Looks.MARK_NAMES, EYES, 2, "Face")
+			_tiles(bc, "marks", Looks.d().get("marks", ["rosy"]), Looks.MARK_NAMES, EYES, 2, "Face"); _all_round(bc)
 		"hair":
 			_tiles(bc, "hair", Looks.d().hairs, Looks.HAIR_NAMES, HEAD, 1, "Style")
 			_swatches(bc, "hair_col")
@@ -121,6 +121,13 @@ func _rebuild() -> void:
 				if part == "scarf" and String(look.outfit) in Looks.NO_SCARF: continue
 				if part == "legs" and String(look.outfit) in ["robe", "dress"]: continue      # nothing of them shows
 				_swatches(bc, part)
+
+func _all_round(into: VBoxContainer) -> void:
+	## 1.18.0: under the short page: the hero from all four sides at once, on a shelf.
+	var sheet: Texture2D = Looks.baked(look, [0, 0, 0]); var c := Control.new(); c.name = "AllRound"; c.custom_minimum_size = Vector2(340, 86); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; into.add_child(c)
+	c.draw.connect(func(): c.draw_rect(Rect2(2, 76, 336, 8), UIKit.NIGHT); c.draw_rect(Rect2(3, 77, 334, 6), Color("a87a4c")); c.draw_rect(Rect2(3, 77, 334, 1), Color("cfb490")); for k in 4: c.draw_rect(Rect2(26 + k * 84, 75, 36, 2), Color(0.1, 0.05, 0.1, 0.30)))
+	for k in 4:
+		var a := AtlasTexture.new(); a.atlas = sheet; a.region = Rect2(0, [40, 0, 80, 0][k], 32, 40); var r := TextureRect.new(); r.texture = a; r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.stretch_mode = TextureRect.STRETCH_SCALE; r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; r.flip_h = k == 3; c.add_child(r); r.position = Vector2(12 + k * 84, -2); r.size = Vector2(64, 80)
 
 func _process(dt: float) -> void:
 	t += dt

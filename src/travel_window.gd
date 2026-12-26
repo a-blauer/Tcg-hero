@@ -12,7 +12,7 @@ func cover() -> String: return "navy"
 func refresh() -> void:
 	for b in tab_row.get_children(): if b is Button: b.set_pressed_no_signal(String(b.get_meta("tab", "")) == tab)
 	sub_label.text = ""
-	if tab == "Running soles": _soles(); return
+	if tab == "Running soles": DeskTown.soles(self); return
 	var wait := Travel.waiting()
 	if pick == "": pick = String(wait[0]) if not wait.is_empty() else (Travel.next() if Travel.next() != "" else String(DB.ZONE_ORDER[-1]))
 	var cols := columns([212, 0]); _route(cols[0]); _about(cols[1], pick)
@@ -41,10 +41,10 @@ func _show_pick(sc: ScrollContainer, list: VBoxContainer) -> void:
 func _about(c: VBoxContainer, z: String) -> void:
 	var t: Dictionary = Travel.TOOLS[z]; var here := UIKit.vbox(5); c.add_child(here)
 	var view := PanelContainer.new(); view.theme_type_variation = "Inset"; here.add_child(view); var pic := TextureRect.new(); var at := AtlasTexture.new(); at.atlas = DB.t("ui/travel_scenes"); at.region = Rect2(0, Travel.TOOLS.keys().find(z) * 92, 372, 92); pic.texture = at; pic.custom_minimum_size = Vector2(0, 92); pic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED; pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.clip_contents = true; view.add_child(pic)
-	var cap := UIKit.label("%s, on the way into %s" % [String(t.what).left(1).to_upper() + String(t.what).substr(1), String(DB.BIOME[z].name)], "Caption"); here.add_child(cap)
+	var says := "%s, on the way into %s" % [String(t.what).left(1).to_upper() + String(t.what).substr(1), String(DB.BIOME[z].name)]; var cw := Desk.wide(says, "Light", 13) + 12.0; Desk.box(pic, UIKit.sunk_box(Color("1f150e"), UIKit.NIGHT, 2, 2), Vector2(3, 73), Vector2(cw, 16)); Desk.words(pic, says, Vector2(9, 73), cw, "Light", 13)
 	var row := UIKit.hbox(9); here.add_child(row); row.add_child(UIKit.picture(Travel.icon(z, 48), Vector2(62, 62))); var v := UIKit.vbox(1); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(v)
-	v.add_child(UIKit.label(Travel.name_of(z), "Title")); v.add_child(UIKit.label(String(t.say), "", true)); v.add_child(UIKit.note("For level %d and up. Cards made there sell for more." % G.rec_level(G.level_of(z))))
-	c.add_child(UIKit.spacer(0, 1)); var f := footer()
+	v.add_child(UIKit.label(Travel.name_of(z), "Title")); v.add_child(UIKit.label(String(t.say), "", true)); v.add_child(UIKit.note("For level %d and up." % G.rec_level(G.level_of(z))))
+	c.add_child(UIKit.spacer(0, 1)); _worth(c, z); var f := footer()
 	if Travel.mine(z): f.add_child(UIKit.icon_label("check", "You have this.", "Green")); f.add_child(UIKit.spacer()); return
 	if Travel.paid(z):
 		f.add_child(UIKit.label("Your team already paid for this.", "Soft")); f.add_child(UIKit.spacer())
@@ -53,26 +53,20 @@ func _about(c: VBoxContainer, z: String) -> void:
 		return
 	var pr := UIKit.vbox(2); here.add_child(pr); var have := mini(G.funds(), Travel.price(z)); var hd := UIKit.hbox(4); pr.add_child(hd); hd.add_child(UIKit.icon_label("gold", "%s of %s gold" % [Coin.s(have), Coin.s(Travel.price(z))])); hd.add_child(UIKit.spacer())
 	hd.add_child(UIKit.label("Enough!" if Travel.share(z) >= 1.0 else "%s more" % Coin.s(Travel.price(z) - have), "Green" if Travel.share(z) >= 1.0 else "Soft")); var br := UIKit.bar("bar_xp", 0, 9); br.size_flags_horizontal = Control.SIZE_EXPAND_FILL; br.value = Travel.share(z); pr.add_child(br)
-	pr.add_child(UIKit.note("Bought once for the whole shop. Everyone who plays here can pick one up." if Net.on else "Gold comes from selling cards. If friends join your shop, they get one too."))
+	if Net.on: pr.add_child(UIKit.note("Bought once for the whole shop. Everyone who plays here can pick one up."))
 	var why := Travel.why(z); f.add_child(UIKit.label(why, "Soft")); f.add_child(UIKit.spacer())
 	var bb := UIKit.button("Buy it for %s gold" % Coin.s(Travel.price(z)), func():
 		if Travel.buy(z): _got(z)
 		else: Sfx.play("error"), "GoldButton"); bb.name = "Buy"; bb.disabled = why != ""; bb.tooltip_text = why; f.add_child(bb)
+func _worth(c: VBoxContainer, z: String) -> void:
+	## 1.18.0: why you would go: what a Common card from there is worth, against one from the best zone before it that you can walk to.
+	var now := "meadow"
+	for k in DB.ZONE_ORDER:
+		if k == z: break
+		if (not Travel.TOOLS.has(k) or Travel.mine(k)) and G.common_worth(k) > G.common_worth(now): now = k
+	var a := G.common_worth(z); var b := G.common_worth(now); c.add_child(UIKit.section("A Common card is worth")); var box := Control.new(); box.custom_minimum_size = Vector2(364, 30); c.add_child(box); var y := 0.0
+	for q in [[z, a, "bar_xp"], [now, b, ""]]:
+		Desk.words(box, "From %s" % String(DB.BIOME[q[0]].name), Vector2(2, y), 130, "Strong" if q[0] == z else "Soft", 14); Desk.bar(box, float(q[1]) / maxf(1.0, maxf(a, b)), Vector2(138, y + 5), 150, 7, String(q[2])); Desk.words(box, "%s gold" % Coin.s(int(q[1])), Vector2(294, y), 70, "Strong" if q[0] == z else "Soft", 14, HORIZONTAL_ALIGNMENT_RIGHT); y += 15.0
 func _got(z: String) -> void:
 	Sfx.play("reward"); Sfx.play("coin", 0.8)
 	G.news.emit("%s: you can get into %s now." % [Travel.name_of(z), String(DB.BIOME[z].name)], "map"); pick = z; rebuild()
-func _soles() -> void:
-	## Six pairs of running soles, each quicker than the last. You wear the best you have bought.
-	body.add_child(UIKit.note("Hold %s to run. You run %d%% faster than you walk." % [G.key_name("dash"), int(round((G.run_pace() - 1.0) * 100.0))])); var r := UIKit.vbox(4)
-	for k in DB.SOLES.size():
-		var m: Dictionary = DB.SOLES[k]; var row := UIKit.hbox(8); row.add_child(UIKit.well(DB.icon(String(m.icon)), Vector2(26, 26)))
-		var col := UIKit.vbox(0); col.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(col); var hd := UIKit.hbox(6); col.add_child(hd); hd.add_child(UIKit.label(String(m.name))); hd.add_child(UIKit.label("+%d%%" % int(round(float(m.speed) * 100.0)), "Green")); col.add_child(UIKit.note(String(m.say)))
-		if k + 1 <= G.soles(): row.add_child(UIKit.label("Wearing now" if k + 1 == G.soles() else "You have better ones", "Green" if k + 1 == G.soles() else "Soft"))
-		else:
-			var cost := {"gold": int(m.price)}; row.add_child(UIKit.cost_row(cost, true))
-			var bb := UIKit.button("Buy", func():
-				if G.buy_soles(k + 1): Sfx.play("reward", 0.6); G.toast.emit("%s equipped. Hold %s to run." % [String(m.name), G.key_name("dash")], "house")
-				else: Sfx.play("error"), "GoldButton")
-			bb.disabled = not G.can_pay(cost); bb.tooltip_text = "You need %s gold." % Coin.s(int(m.price)) if bb.disabled else "Buy the %s." % String(m.name); bb.custom_minimum_size.x = 50; bb.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(bb)
-		r.add_child(row)
-	body.add_child(UIKit.fill(r))

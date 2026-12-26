@@ -30,10 +30,16 @@ static func build(win) -> void:
 			if k <= 0: tr.modulate = Color(0.16, 0.09, 0.07, 0.75)
 			var tv := UIKit.vbox(-3); tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tv.alignment = BoxContainer.ALIGNMENT_CENTER; row.add_child(tv); tv.add_child(UIKit.label(String(s.name) if k > 0 else "Not seen yet", "Strong" if k > 0 else "Soft"))
 			if k > 0: tv.add_child(UIKit.label(String(s.blurb), "Soft", true)); tv.add_child(UIKit.label(("Leader.  " if int(s.tier) >= 3 and String(s.plan) == "humanoid" else "") + "Defeated: %d.  " % k + (String(FoeHabit.HINT[FoeHabit.OF[id]]) if FoeHabit.OF.has(id) else ""), "Caption"))
+			else: tv.add_child(_lines())
 	else:
 		win.put(UIKit.label("Your album", "Title"), Vector2(386, 35), Vector2(230, 20)); var r: VBoxContainer = win.column(Vector2(386, 62), Vector2(234, 280), 5); var f: Array = G.found_count()
 		r.add_child(UIKit.kv("Creature cards found", "%d of %d" % [int(f[0]), int(f[1])], "Strong")); r.add_child(UIKit.kv("Spells and others found", "%d of %d" % [int(f[2]), int(f[3])], "Strong")); r.add_child(UIKit.kv("Zone sets completed", "%d of 12" % G.state.get("sets", []).size(), "Strong")); r.add_child(UIKit.note(String({"cave": "Creatures found in caves. Their essence comes from enemies underground.", "ruin": "Creatures found in old ruins. Their essence comes from enemies underground.", "boss": "Each boss gives its own card when you beat it."}.get(b, ""))))
 
+static func _lines() -> Control:
+	## 1.18.0: two lines left open, for what you will write about an enemy once you have met it.
+	var c := Control.new(); c.custom_minimum_size = Vector2(120, 26); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(func(): for k in 2: for x in range(0, int(c.size.x) - 10 - k * 56, 6): c.draw_rect(Rect2(x, 11 + k * 11, 3, 1), Color(UIKit.INK_SOFT, 0.45)))
+	return c
 static func _count(b: String) -> Array:
 	var have := 0; var of := 0
 	for sp in DB.by_biome[b]:

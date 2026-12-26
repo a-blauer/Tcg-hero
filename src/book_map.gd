@@ -47,18 +47,20 @@ static func build(win) -> void:
 		right.add_child(UIKit.label(String(DB.REGION[win.map_region]), "Title", true)); var zn := []
 		for zb in mv.zones(): zn.append(String(DB.BIOME[zb].name))
 		right.add_child(UIKit.label(", ".join(zn), "Soft", true))
+	elif isle == "city":                                                 # 1.18.0: at home, the list of who sells what takes the room
+		var pr := Control.new(); pr.custom_minimum_size = Vector2(172, 15); right.add_child(pr); Desk.words(pr, "Zones visited: %d of 12" % G.discovered_count(), Vector2(1, 0), 112, "", 13); Desk.words(pr, "Relics: %d" % G.state.relics.size(), Vector2(112, 0), 60, "", 13, HORIZONTAL_ALIGNMENT_RIGHT)
 	else:
 		right.add_child(UIKit.label(w.isle_title(isle), "Title", true))
 		if DB.BIOMES.has(isle):
 			var lv := G.level_of(isle); right.add_child(UIKit.label(DB.BIOME[isle].blurb, "", true))
 			right.add_child(UIKit.kv("Danger", str(lv), "Strong")); right.add_child(UIKit.kv("Recommended level", "%d or higher" % G.rec_level(lv), "Green" if G.state.player.level >= G.rec_level(lv) else "Red")); right.add_child(UIKit.kv("Boss level", str(lv + 2), "Strong"))
-		elif isle == "city": right.add_child(UIKit.label("Home.", "", true))
 		elif isle == "arena": right.add_child(UIKit.label("The tournament grounds.", "", true))
 		else: right.add_child(UIKit.label("Vault door: %d of 4 region relics." % G.gate_relics(), "", true))
 		right.add_child(UIKit.kv("Zones visited", "%d of 12" % G.discovered_count())); right.add_child(UIKit.kv("Relics", "%d of 12" % G.state.relics.size()))
-	right.add_child(HSeparator.new())
+	var home: bool = isle == "city" and win.map_region < 0
+	if not home: right.add_child(HSeparator.new())
 	var lg := MenuWindow.MapLegend.new(); lg.rows = [["you", "You"]]
-	if isle == "city" and win.map_region < 0: lg.rows += [["home", "Your shop"], ["shop", "Shops"], ["lot", "Your properties, North Gate"], ["dock", "Blimp dock"]]
+	if home: lg.rows += [["dock", "Blimp dock"], ["home", "Your shop"], ["shop", "Shops"], ["lot", "Your properties, North Gate"]]
 	elif win.map_region >= 0 or DB.BIOMES.has(isle):
 		lg.rows += [["boss", "Boss: click for info"] if win.map_region < 0 else ["boss", "Boss"], ["dock", "Blimp station"], ["road", "Main road"]]
 		if mv.unfound_stations() > 0: lg.rows.insert(lg.rows.size() - 1, ["dock_far", "Station not found yet"])      # 0.91.0
@@ -66,5 +68,8 @@ static func build(win) -> void:
 		if win.map_region < 0: lg.rows.append(["camp", "Outposts: %d of %d found" % [w.posts_found(isle), w.posts_in(isle)]])      # 0.97.0
 		if win.map_inks and win.map_region < 0: lg.rows.append(["inks", "Gathering"])
 	else: lg.rows.append(["dock", "Blimp dock"])
-	lg.cols = 1; lg.custom_minimum_size = Vector2(0, 15 * lg.rows.size() + 2); right.add_child(lg)
+	lg.cols = 2 if home else 1; lg.custom_minimum_size = Vector2(0, 15 * (3 if home else lg.rows.size()) + 2); right.add_child(lg)
 	if DB.BIOMES.has(isle) and win.map_region < 0: right.add_child(UIKit.button("Gathering: %s" % ("shown" if win.map_inks else "hidden"), func(): win.map_inks = not win.map_inks; Sfx.play("ui_click", 0.6); win.rebuild(), "Pill"))
+	if home:
+		right.add_child(UIKit.section("Shops in town")); var tl := Control.new(); tl.custom_minimum_size = Vector2(172, DB.SHOP_ORDER.size() * 12.0 + 3); right.add_child(tl); var ty := 0.0
+		for id in DB.SHOP_ORDER: var sh: Dictionary = DB.SHOPS[id]; Desk.words(tl, String(sh.name), Vector2(1, ty), 98, "Strong", 13); Desk.words(tl, String(sh.what).get_slice(" and ", 0), Vector2(96, ty), 76, "Soft", 12, HORIZONTAL_ALIGNMENT_RIGHT); ty += 12.0
