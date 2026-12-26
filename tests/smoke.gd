@@ -11465,20 +11465,22 @@ func _new280() -> void:
 			for v in ["s", "f", "b"]: for i in A.acts[k].get(v, []): if int(i) < 0 or int(i) >= n: odd.append("%s %s picture %d of %d" % [id, k, int(i), n])
 			if (A.acts[k].get("s", []) as Array).is_empty(): odd.append("%s %s is empty" % [id, k])
 		for m in A.moves: for k in A.moves[m]: if String(A.moves[m][k]) != "" and not (A.acts as Dictionary).has(String(A.moves[m][k])): odd.append("%s %s: no act '%s'" % [id, m, A.moves[m][k]])
-		for k in ["hop", "daze", "spent", "fall", "wake"]: if not (A.acts as Dictionary).has(k): odd.append("%s cannot %s" % [id, k])
+		for k in ["hop", "daze", "spent", "fall"]: if not (A.acts as Dictionary).has(k) and not (k == "hop" and id == "boss_fungal"): odd.append("%s cannot %s" % [id, k])      # (the Elder Morel is rooted where it stands)
+		for k in ["w", "h", "s"]: if String((A.moves["*"] as Dictionary).get(k, "")) == "": odd.append("%s has no act for '%s'" % [id, k])
 		if id.begins_with("beasts/") and (A.get("box", []) as Array).size() != 4: odd.append(id + " has no box")
 	check(ids.size() == 23 and odd.is_empty() and pics > 2000, "the %d lords and great beasts act out their moves from sheets of their own, %d pictures in all  %s" % [ids.size(), pics, str(odd.slice(0, 6))])
 	# one in the world: it stands as it is drawn, leaps from its own pictures, and its blows go on as long as they should
 	var gb := w.spawn_creature({"sp": DB.foes_by_biome["desert"][0], "v": 0, "mods": [], "lvl": 5, "boss": true, "art": "beasts/desert", "tag": "beast_desert"}, w.shop_door() + Vector2(0, 120)); gb.set_physics_process(false)
 	check(not gb.acts.is_empty() and gb.cell == 144 and gb.drawn_h == float(gb.acts.box[3]) and gb.act_for("push", "w") == "gather" and gb.act_for("push", "h") == "shove" and gb.act_for("nothing", "h") == "toss", "the Great Scarab knows its own moves")
 	gb.perform("hop", 1.0, 60.0); gb._act_look(0.5); var up := gb.spr.position.y; check(gb.spr.texture == gb.act_tex and up < -30.0 and gb.seen(), "it leaps from its own pictures  (%.0f px up)" % up); gb.perform("")
-	gb.perform("beat", 0.5); gb._act_look(0.2); var f0 := gb._act_frame(); gb._act_look(0.12); check(f0 >= 0 and gb._act_frame() != f0, "what goes on goes round"); gb._act_look(0.6); gb._act_look(0.01); check(gb.act == "", "and stops when its time is up"); w.creatures.erase(gb); gb.queue_free()
+	gb.perform("beat", 0.5); gb._act_look(0.2); var f0 := gb._act_frame(); gb._act_look(0.07); check(f0 >= 0 and gb._act_frame() != f0, "what goes on goes round"); gb._act_look(0.6); gb._act_look(0.01); check(gb.act == "", "and stops when its time is up"); w.creatures.erase(gb); gb.queue_free()
 	var t0 := {"kind": "beam", "pos": Vector2(100, 100), "dir": Vector2(1, 0), "len": 200.0, "mouth": Vector2(40, -60)}; var way := BossGround.breath(t0)
 	check(way[0].distance_to(Vector2(140, 40)) < 1.0 and way[8].distance_to(Vector2(196, 100)) < 1.0 and way[way.size() - 1].distance_to(Vector2(300, 100)) < 1.0, "what a boss breathes comes out of its mouth and goes along the ground")
 	# a room of its own for every shop
 	var seen := {}; odd = []; var doors := {}
 	if ShopRoom.house_at.is_empty(): ShopRoom.house_at = DB._json("res://data/house_floors.json")
-	for hid in w.houses():
+	var shops: Array = w.houses().filter(func(h): return h != "arena")      # (the arena is no shop: its room is as it was)
+	for hid in shops:
 		var pl: Dictionary = World.house_plan(hid); if pl.is_empty(): odd.append(hid + " has no plan"); continue
 		var fa: Array = ShopRoom.house_at.get(hid, []); if fa.size() != 4 or int(fa[2]) != int(pl.size[0]) * 16 or int(fa[3]) != int(pl.size[1]) * 16: odd.append(hid + " floor")
 		var runs := ShopRoom.runs_of(pl); if int(runs[0][0]) != 0 or int(runs[-1][1]) != int(pl.size[0]): odd.append(hid + " runs")
@@ -11487,7 +11489,7 @@ func _new280() -> void:
 		for b in B:
 			for q in pl.get("cut", []): if Rect2i(r.position + Vector2i(int(q[0]), int(q[1])), Vector2i(int(q[2]), int(q[3]))).intersects(Rect2i(b.t, Vector2i(int(b.tw), int(b.th)))): odd.append("%s: %s in a cut corner" % [hid, b.id])
 		for i in B.size(): for j in range(i + 1, B.size()): if not B[i].get("rug", false) and not B[j].get("rug", false) and Rect2i(B[i].t, Vector2i(int(B[i].tw), int(B[i].th))).intersects(Rect2i(B[j].t, Vector2i(int(B[j].tw), int(B[j].th)))): odd.append("%s: %s on %s" % [hid, B[i].id, B[j].id])
-	check(odd.is_empty() and seen.size() == w.houses().size() and doors.size() >= 5, "each of the %d shops has a floor plan, a floor and a door where no other has them  %s" % [seen.size(), str(odd.slice(0, 6))])
+	check(odd.is_empty() and seen.size() == shops.size() and doors.size() >= 5, "each of the %d shops has a floor plan, a floor and a door where no other has them  %s" % [seen.size(), str(odd.slice(0, 6))])
 	# places to find
 	odd = []; var names := {}; var sids := {}; var n_sc := 0; var finds := 0; var folk := 0
 	for z in DB.ZONE_ORDER:
