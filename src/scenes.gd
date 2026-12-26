@@ -5,7 +5,7 @@ class_name Scenes
 ##    "ground": [["soil", dx, dy, rx, ry], ...],                                   patches of other ground: soil forest meadow path sand desert barrens swamp autumn volcanic steppe ruin_floor
 ##    "props": [[dx, dy, "in_x!"], ...],                                           what stands there; a name ending in "!" cannot be gathered; a fourth word "wet": exactly there, in water too
 ##    "air": [["smoke", dx, dy, up], ...],                                         what moves in the air: smoke sparks motes drip flies (up: how many pixels over the ground it begins)
-##    "folk": [{"at": [dx, dy], "who": "villager_m07", "frame": 17, "flip": false, "name": "Old Perrin", "say": ["...", "..."]}],
+##    "folk": [{"at": [dx, dy], "who": "villager_m07", "frame": 17, "flip": false, "name": "Old Perrin", "say": ["...", "..."]}],      "far": from how many pixels off you can talk to them (26)
 ##    "find": {"at": [dx, dy], "text": "Look in the basket", "say": "Somebody left their lunch.", "again": "The basket is empty.", "every": 0, "give": [["food", 1], ["gold", 2]]}}
 ## Coming to one for the first time says its name and teaches you a little (G.teach). A find is for whoever takes it: once ("every" 0), or again after so many days.
 ## What it gives is what a small chest does (World.drop_item). Gold is in tenths of a piece for each level of the zone: 3 is what a small chest has in it.
@@ -85,7 +85,7 @@ static func _show(w: World, id: String, s: Dictionary, pos: Vector2, z: String) 
 		var g := Sprite2D.new(); var path := "actors/" + String(f.who); g.texture = DB.t(path); g.hframes = 17; g.vframes = 3; g.offset = Vector2(0, -17); g.frame = int(f.get("frame", 17)); g.flip_h = bool(f.get("flip", false)); g.position = spot.call(f.at)
 		Looks.vary(g, g.texture.resource_path, float(f.get("hue", fmod(absf(float(hash(id))) * 0.0137, 1.0)))); w.ents.add_child(g); nodes.append(g); var lines: Array = f.get("say", []); var nm := String(f.get("name", "")); n += 1
 		if int(f.get("frame", 17)) == 49 or int(f.get("frame", 17)) == 32: var tw := g.create_tween().set_loops(); var f0 := g.frame; tw.tween_callback(func(): g.frame = f0 if g.frame != f0 else f0 + 1).set_delay(0.36 + n * 0.04)
-		if not lines.is_empty(): w.town.things.append({"pos": g.position + Vector2(0, 8), "r": 26.0, "text": "Talk to %s" % nm, "cb": func(): if is_instance_valid(g): Speech.say(g, nm, String(lines[(int(G.state.day) + g.get_meta("said", 0)) % lines.size()])); g.set_meta("said", int(g.get_meta("said", 0)) + 1), "poi": "scene:" + id})
+		if not lines.is_empty(): w.town.things.append({"pos": g.position + Vector2(0, 8), "r": float(f.get("far", 26.0)), "text": "Talk to %s" % nm, "cb": func(): if is_instance_valid(g): Speech.say(g, nm, String(lines[(int(G.state.day) + g.get_meta("said", 0)) % lines.size()])); g.set_meta("said", int(g.get_meta("said", 0)) + 1), "poi": "scene:" + id})
 	if s.has("find"): var f2: Dictionary = s.find; var fp: Vector2 = spot.call(f2.get("at", [0, 0])); w.town.things.append({"pos": fp + Vector2(0, 6), "r": 26.0, "text": String(f2.get("text", "Look here")), "cb": func(): take(w, id, s, fp + Vector2(0, 8), z), "poi": "scene:" + id})
 	_live[id] = nodes
 static func _air(kind: String, up: float) -> Node2D:

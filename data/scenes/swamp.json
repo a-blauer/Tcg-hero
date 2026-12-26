@@ -48,7 +48,7 @@
   "ground": [["fen_mud", -6, 3, 4, 2]],
   "props": [[0, 0, "last_roof!", "wet"], [-7, 2, "mail_post!", "wet"], [6, 2, "rowboat!", "wet"], [8, -1, "reeds_tall"], [-8, 0, "reeds_tall"]],
   "air": [["smoke", 2.2, 0.2, 76]],
-  "folk": [{"at": [0.4, 0.12], "who": "villager_a", "frame": 25, "name": "Osk", "say": ["The ground floor is a little damp.", "Mind the chimney. My wife is cooking.", "We used to have a garden. Now we have fish."]}],
+  "folk": [{"at": [0.4, 0.12], "who": "villager_a", "frame": 25, "far": 84, "name": "Osk", "say": ["The ground floor is a little damp.", "Mind the chimney. My wife is cooking.", "We used to have a garden. Now we have fish."]}],
   "find": {"at": [-7, 2.4], "text": "Check the mailbox", "say": "A letter, three years old, with a coin stuck to the stamp.", "again": "No mail today.", "every": 5, "give": [["gold", 2], ["paper", 2]]}},
  {"id": "swamp_jars", "name": "the Light Keeper's Shelf", "x": 817, "y": 39, "clear": [6.5, 5],
   "ground": [["fen_moss", 0, 1, 5.5, 3]],

@@ -1966,7 +1966,7 @@ func _bake(k: Vector2i) -> void:
 		if present.has(0): var ws := WaterFx.sheet(self, k, [0], here); ws.position -= sp.position; ws.show_behind_parent = true; ws.z_index = 0; sp.add_child(ws)
 		if present.has(gi.lava): var ls := WaterFx.sheet(self, k, [int(gi.lava)], "lava"); ls.position -= sp.position; ls.show_behind_parent = true; ls.z_index = 0; sp.add_child(ls)
 	if rock >= 0: _relief(k, sp, rock, built)
-	if fen and not lighting.low():
+	if fen:
 		var ms := Lands.mist(self, k)
 		if ms != null: sp.add_child(ms)
 	Lands.light_up(self, k)

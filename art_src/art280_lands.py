@@ -178,8 +178,10 @@ class Land:
                 else: nz = np.flatnonzero(row[x:]); x = x + int(nz[0]) if len(nz) else W
         return out
     def save(s):
-        P = os.path.join(R, 'data/dress.json'); D = json.load(open(P)); g = s.ground.copy(); g[~s.own | s.road] = 0
-        D[s.zone] = {'props': {k: [int(c) for q in v for c in q] for k, v in sorted(s.props.items())}, 'ground': [c for q in s.runs(g) for c in q], 'kinds': KINDS, 'sites': s.sites, 'soft': 1,
+        P = os.path.join(R, 'data/dress.json'); D = json.load(open(P)); g = s.ground.copy(); g[~s.own | s.road] = 0; far = json.load(open(os.path.join(HERE, 'art280_beyond.json')))[s.zone]      # what the old entry set down past the zone's own border (the first of the coast's beach): as it was
+        for k, v in far['props'].items(): s.props.setdefault(k, []).extend((v[i], v[i + 1]) for i in range(0, len(v), 2))
+        over = [c for y, a, b, k in far['ground'] for c in (y, a, b, KINDS.index(k))]
+        D[s.zone] = {'props': {k: [int(c) for q in v for c in q] for k, v in sorted(s.props.items())}, 'ground': [c for q in s.runs(g) for c in q] + over, 'kinds': KINDS, 'sites': s.sites, 'soft': 1,
                      'wet': {k: [c for q in s.runs(v.astype(np.uint8)) for c in q[:3]] for k, v in s.late.items() if v.any()}, 'marks': {k: [c for q in v for c in q] for k, v in sorted(s.marks.items())}, 'lights': s.lights, 'swap': {k: [int(c) for q in v for c in q] for k, v in sorted(s.swap.items())}}
         json.dump(D, open(P, 'w'), separators=(',', ':')); print(s.zone, sum(len(v) for v in s.props.values()), 'props', {k: len(v) for k, v in s.props.items()}); print('   marks', sum(len(v) for v in s.marks.values()), 'lights', len(s.lights), 'late', {k: int(v.sum()) for k, v in s.late.items()}, 'swapped', sum(len(v) for v in s.swap.values()), 'dress.json', os.path.getsize(P) // 1024, 'KB')
 
@@ -235,17 +237,17 @@ def fen():
     for x, y in s.poisson(dry & (s.d_road > 2.2) & (s.d_road < 4.2) & (s.noise(20, 18) > .55), 9, 24): room(x, y, 60) and s.put('tree_sallow0', x, y, 1)      # and young ones along the way
     # ---- the reeds: beds of them where water and mud meet, tall and pale, with gaps to look through
     bed = s.noise(12, 30) * .7 + s.noise(5, 31) * .3; rim = (w_ & (shore < 2.0) | dry & (s.d_wet < 2.6)) & (s.d_road > 1.9)
-    for x, y in s.poisson(rim & (bed > .50), 1.35, 32): z = s.r.random(); s.put('reeds_tall' if z < .74 else 'reeds' if z < .88 else 'reeds_rush', x, y, wet=True)
+    for x, y in s.poisson(rim & (bed > .52), 1.5, 32): z = s.r.random(); s.put('reeds_tall' if z < .74 else 'reeds' if z < .88 else 'reeds_rush', x, y, wet=True)
     for x, y in s.poisson(dry & (s.d_wet < 7) & (bed > .62), 2.4, 33): s.put(s.r.choice(('reeds_rush', 'reeds', 'reeds_tall')), x, y)
     # ---- what is small
     for x, y in s.clumps(dry & (s.d_wet > .8) & (s.d_wet < 5) & (s.noise(8, 34) > .50), 10, 35, 3, 11): s.put('fen_iris', x, y)
     clump = s.noise(7, 36) * .65 + s.noise(24, 45) * .35
-    for x, y in s.clumps(dry & (clump > .42) & (s.d_road > 2.0) & (s.ground != KINDS.index('fen_peat')), 11, 37, 1, 7, 1.6): s.put('fen_tussock', x, y)
+    for x, y in s.clumps(dry & (clump > .42) & (s.d_road > 2.0) & (s.ground != KINDS.index('fen_peat')), 14, 37, 1, 7, 1.6): s.put('fen_tussock', x, y)
     for x, y in s.poisson(dry & (s.d_road > 4.0) & (s.d_fix > 3), 16, 38): room(x, y, 40) and s.put('fen_deadfall', x, y, 2)
     for x, y in s.poisson(dry & (s.d_road > 2.0), 15, 39): s.put('rock_fen', x, y, 1)
-    for i, (x, y) in enumerate(s.clumps(peat & (s.d_road > 1.8), 6.5, 41, 2, 7)): s.put(s.r.choice(('fern', 'fern', 'fern', 'fern', 'mushrooms', 'bush_swamp')), x, y)
-    for x, y in s.clumps(dry & ~grove & (s.d_road > 1.8), 13, 43, 3, 10): s.put('flower_w', x, y)
-    for x, y in s.clumps(dry & ~grove & (s.d_road > 1.8), 10, 47, 2, 6): s.put('grass', x, y)
+    for i, (x, y) in enumerate(s.clumps(peat & (s.d_road > 1.8), 9, 41, 2, 8)): s.put(s.r.choice(('fern', 'fern', 'fern', 'fern', 'mushrooms', 'bush_swamp')), x, y)
+    for x, y in s.clumps(dry & ~grove & (s.d_road > 1.8), 19, 43, 3, 11): s.put('flower_w', x, y)
+    for x, y in s.clumps(dry & ~grove & (s.d_road > 1.8), 16, 47, 2, 7): s.put('grass', x, y)
     for x, y in s.clumps(dry & ~grove & (s.d_road > 2.4), 17, 48, 1, 4, 1.7): s.put('bush_swamp', x, y)
     # ---- what the plans set down by the dozen, as what grows here now
     for i, (id_, x, y) in enumerate(s.trees0):

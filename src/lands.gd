@@ -162,7 +162,7 @@ void fragment() {
 	COLOR = vec4(tint, m * wet * k);
 }"
 const DAMP := {"water": 1.0, "bridge": 0.9, "fen_mud": 0.72, "fen_peat": 0.30, "fen_moss": 0.16, "fen_path": 0.12}      # how much of it lies on each ground
-static var _mist: ShaderMaterial
+static var _mist: ShaderMaterial; static var _seen := true
 static func mist_mat() -> ShaderMaterial:
 	if _mist == null:
 		var sh := Shader.new(); sh.code = MIST; _mist = ShaderMaterial.new(); _mist.shader = sh; _mist.set_shader_parameter("noise", WaterFx.mat().get_shader_parameter("noise"))
@@ -185,11 +185,12 @@ static func mist(w: World, k: Vector2i) -> Sprite2D:
 			var v := 0.0
 			for q in [[0, 0, 0.28], [1, 0, 0.12], [-1, 0, 0.12], [0, 1, 0.12], [0, -1, 0.12], [1, 1, 0.06], [-1, 1, 0.06], [1, -1, 0.06], [-1, -1, 0.06]]: v += d[(j + 2 + int(q[1])) * S + i + 2 + int(q[0])] * float(q[2])
 			img.set_pixel(i, j, Color(clampf(v, 0.0, 1.0), 0, 0))
-	var s := Sprite2D.new(); s.texture = ImageTexture.create_from_image(img); s.centered = false; s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR; s.region_enabled = true; s.region_rect = Rect2(1, 1, 16, 16); s.scale = Vector2(16, 16); s.z_index = 2; s.material = mist_mat(); return s
+	var s := Sprite2D.new(); s.texture = ImageTexture.create_from_image(img); s.centered = false; s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR; s.region_enabled = true; s.region_rect = Rect2(1, 1, 16, 16); s.scale = Vector2(16, 16); s.z_index = 2; s.material = mist_mat(); s.add_to_group("fen_mist"); s.visible = w.tone_enabled; return s
 static func tick(w: World) -> void:
 	## How thick the mist lies: most at dawn, thin at noon, back again at dusk; more of it in fog. (World._process)
 	if not _veils.is_empty() and w.player != null: _thin(w)
 	if _mist == null: return
+	if w.tone_enabled != _seen: _seen = w.tone_enabled; w.get_tree().set_group("fen_mist", "visible", _seen)      # none on Low lighting
 	var h := G.hour(); var k := 0.36
 	k += 0.30 * clampf(1.0 - absf(h - 6.4) / 3.0, 0.0, 1.0) + 0.16 * clampf(1.0 - absf(h - 20.0) / 3.5, 0.0, 1.0) + (0.16 if w.weather == "fog" else 0.0)
 	_mist.set_shader_parameter("k", k); _mist.set_shader_parameter("t", fposmod(Net.beat, 36000.0))
