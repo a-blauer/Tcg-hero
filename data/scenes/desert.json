@@ -24,7 +24,7 @@
   "ground": [["meadow", 0, -1, 7.6, 3.9], ["sand", 8, 2, 3.4, 2]],
   "props": [[0, 0, "wb_pool"], [9, 0, "wb_parasol"], [7, 2, "wb_deckchair"], [9, 2, "wb_drink"], [-7, -2, "tree_palm0"], [-5, -4, "tree_palm1"], [5, -4, "tree_palm0"], [-6, 1, "grass"], [6, -1, "flower_r"], [-3, 2, "flower_r"], [3, -4, "fern"], [-8, 0, "bush_green"], [-1, -4, "grass"], [11, 4, "drygrass"], [-11, 3, "cactus"]],
   "air": [["glints", -1, -1.4, 0], ["glints", 2, -1.6, 0]],
-  "folk": [{"at": [7, 1.55], "who": "villager_m44", "sit": "front", "name": "Rafiq", "say": ["Nobody ever stops. They think I am a mirage. It's wonderful.", "Yes, the water is wet. Please don't tell anyone.", "A whole caravan walked past on Monday. One of them waved.", "You could pretend to walk by again. It looks better that way."]}],
+  "folk": [{"at": [7, 2.15], "who": "villager_m44", "sit": "front", "name": "Rafiq", "say": ["Nobody ever stops. They think I am a mirage. It's wonderful.", "Yes, the water is wet. Please don't tell anyone.", "A whole caravan walked past on Monday. One of them waved.", "You could pretend to walk by again. It looks better that way."]}],
   "find": {"at": [0, 0.7], "text": "Touch the water", "say": "It is wet. There is no question about it.", "again": "Still wet.", "every": 0, "give": []}},
  {"id": "desert_lunch", "name": "Lunch Rock", "x": 602, "y": 280, "clear": [10, 7],
   "ground": [["path", 1, 1, 5.4, 1.6]],
