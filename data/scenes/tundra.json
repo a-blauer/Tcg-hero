@@ -48,7 +48,7 @@
   "ground": [],
   "props": [[1, -2, "wb_mammoth"], [-8, 1, "wb_yarn"], [-5, 1, "wb_teachair"], [9, -4, "tree_snowpine0"], [-10, -3, "tree_snowpine1"], [-3, 4, "frostgrass"], [6, 3, "bush_frost"], [10, 3, "rock_snow"], [-9, 5, "frostgrass"]],
   "air": [["steam", 5.4, -2, 10]],
-  "folk": [{"at": [-5, 1.15], "who": "villager_m03", "sit": "front", "name": "Grandma Oda", "say": ["He looked cold, so I started. That was eleven winters ago.", "He wakes up in spring, eats one tree, and comes back.", "Knit two, purl two, walk round him, knit two.", "Next winter I'm doing the feet."]}],
+  "folk": [{"at": [-5, 1.15], "who": "villager_m03", "sit": "front", "name": "Grandma Oda", "say": ["He looked cold, so I started. That was eleven winters ago.", "He wakes up in spring, eats one tree, and comes back.", "Knit two, purl two, walk around him, knit two.", "Next winter I'm doing the feet."]}],
   "find": {"at": [5.4, -1.2], "text": "Warm your hands", "say": "His breath is warm, and it smells of hay.", "again": "He sighs in his sleep. Your hair moves.", "every": 1, "give": []}},
  {"id": "tundra_icecream", "name": "Ice Cream", "x": 485, "y": 295, "clear": [11, 8],
   "ground": [],
