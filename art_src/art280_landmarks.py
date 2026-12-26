@@ -153,7 +153,7 @@ def mother(front):
     g = rr(['cloth_orange:0', 'cloth_orange:2', 'light_warm:0', 'light_warm:2', 'fire:5'])          # and lamps that people have hung there: the light is always on
     for x, y, l in ((56, 66, 16), (84, 62, 27), (110, 96, 12), (138, 62, 24), (166, 66, 18), (30, 60, 12), (192, 62, 10)):
         [p.px(x, y + k, b[1], 6) for k in range(l)]; disc(p, x + .5, y + l + 4, 4.4, 5, lambda u, v: g[4 if abs(u) < .35 and abs(v) < .5 else 3 if u < .4 and abs(v) < .8 else 2 if u < .8 else 1], 6); [p.px(x - 2 + k, y + l - 1, g[0], 6) for k in range(5)]; glow.append((x, y + l + 4))
-    return arr(outl(p, {1: b[0], 2: c[0], 5: b[0], 6: g[0]}, {1: b[1], 2: c[1], 5: b[1], 6: g[0]})), {'glow': (110, 100)}
+    return arr(outl(p, {1: b[0], 2: c[0], 5: b[0], 6: g[0]}, {1: b[1], 2: c[1], 5: b[1], 6: g[0]})), {'glow': (110, 112)}
 def outl(p, a, b): p.outline(a, b); return p
 
 

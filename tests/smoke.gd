@@ -3619,7 +3619,46 @@ func _continent() -> void:
 		if not keep_routes.has(String(w.order[k])) and not w.passes[k].shut:
 			w.passes[k]["shut"] = true
 			for t_cw in w.passes[k].tiles: w.solid_extra[int(t_cw.y) * World.N + int(t_cw.x)] = true; w.solid[int(t_cw.y) * World.N + int(t_cw.x)] = w.solid[int(t_cw.y) * World.N + int(t_cw.x)] | 4
+	_two_lands(w)
 	_clear_wild(w); w.arrive("home"); await wait(0.3)
+
+func _two_lands(w: World) -> void:
+	# ---- 1.18.0: Mirefen and Emberfall: their landmarks and small places all stand, everybody and everything in them can be reached, and no road is under water ----
+	var odd := []; var big := {}; var small := {}; var people := 0; var finds := 0; var said := {}
+	for b in ["swamp", "volcanic"]:
+		var y0: int = w.zone_y0(w.order.find(b)); var lava := int(w.gi.lava); var path := int(w.gi.path); var deck := int(w.gi.bridge); var boards := 0; var wet := 0
+		for s in Scenes.of(b):
+			var mid := Vector2i(int(s.x), y0 + int(s.y)); var mark := false
+			for q in s.props:
+				var nm := String(q[2]).trim_suffix("!"); var t := mid + Vector2i(int(q[0]), int(q[1])); mark = mark or nm.begins_with("mk_")
+				if String(w.placed.get(t.y * World.N + t.x, "")) != nm: odd.append("%s: %s is not there" % [s.id, nm])
+				if nm.begins_with("mk_") and maxi(int(DB.props[nm].w), int(DB.props[nm].h)) < 80: odd.append("%s is small" % nm)
+			if mark: big[String(s.name)] = b
+			else: small[String(s.name)] = b
+			var spots := []
+			for f in s.get("folk", []):
+				people += 1; spots.append([f.at, float(f.get("far", 26.0)), String(f.name)])
+				for l in f.say: if String(l).length() > 90 or said.has(l): odd.append("%s says '%s'" % [f.name, l])
+				for l in f.say: said[l] = true
+			if s.has("find"):
+				finds += 1; spots.append([s.find.at, 26.0, String(s.id)])
+				for g in s.find.give: if String(g[0]) == "gold" and int(g[1]) > 5 or String(g[0]) != "gold" and not DB.ITEMS.has(String(g[0])) and String(g[0]) != "essence": odd.append("%s gives %s" % [s.id, g])
+			for q in spots:
+				var at := (Vector2(mid) + Vector2(0.5, 0.75) + Vector2(float(q[0][0]), float(q[0][1]))) * 16.0 + Vector2(0, 7); var near := false
+				for dy in range(-6, 7): for dx in range(-6, 7): if not near and Vector2(dx, dy).length() * 16.0 < float(q[1]) - 4.0: near = w.free_at(at + Vector2(dx, dy) * 16.0, 5.0)
+				if not near: odd.append("nobody can get to %s" % q[2])
+		for y in range(y0 + 20, y0 + World.ZH - 20, 2):                    # every road of the zone, every second row of it
+			for x in range(300, 960):
+				var g := w.ground_at(Vector2i(x, y)); var i := y * World.N + x
+				if g == deck: boards += 1
+				elif g == 0 or g == lava: wet += 1
+				if (g == deck or g == path) and w.solid[i] & 1 != 0: odd.append("a road of %s under water at %d,%d" % [b, x, y - y0])
+		if boards < 20 or wet < 2000: odd.append("%s: %d tiles of bridge, %d of water or lava" % [b, boards, wet])
+	check(odd.is_empty() and big.size() >= 14 and small.size() >= 18, "Mirefen and Emberfall: %d landmarks and %d small places all stand, %d people and %d finds can be reached, the roads are dry  %s" % [big.size(), small.size(), people, finds, str(odd.slice(0, 6))])
+	var fen := Vector2i(630, w.zone_y0(w.order.find("swamp")) + 285); var i0 := -1
+	for x in range(-12, 13): if w.ground_at(fen + Vector2i(x, 0)) == int(w.gi.path): i0 = fen.y * World.N + fen.x + x
+	check(i0 >= 0 and Lands.drawn(w, i0) == int(w.gi.fen_path) and w.tread(Vector2(i0 % World.N, i0 / World.N) * 16.0 + Vector2(8, 8)) == "step", "a road is drawn as each land has it, and is still a road to whoever asks")
+
 
 
 func _flood(w, a: Vector2i, box: Rect2i) -> PackedByteArray:
