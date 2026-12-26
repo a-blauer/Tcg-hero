@@ -83,9 +83,9 @@ static func paint(w: World, img: Image, tx0: int, ty0: int) -> void:
 				img.blend_rect(_pics[sh], r, at)
 static func _moving(m: Array, at: Vector2) -> Sprite2D:
 	## One picture with frames, playing over and over. They all go by the same clock, each from its own frame, so a row of them does not move as one.
-	var a := art(String(m[0])); var g := Sprite2D.new(); g.texture = DB.t("world/" + String(a.sheet)); var n := int(a.get("n", 1)); var ww := float(a.at[2]) / n
-	g.region_enabled = true; g.region_rect = Rect2(float(a.at[0]), float(a.at[1]), float(a.at[2]), float(a.at[3])); g.hframes = n; g.centered = false
-	g.position = at; g.offset = Vector2(-floorf(ww / 2.0), -float(a.at[3]) + 2.0 - float(m[3])); var tm = a.get("t", 0.14)
+	var a := art(String(m[0])); var g := Sprite2D.new(); g.texture = DB.t("world/" + String(a.sheet)); var n := int(a.get("n", 1)); var cols := int(a.get("cols", n)); var ww := float(a.at[2]) / cols
+	g.region_enabled = true; g.region_rect = Rect2(float(a.at[0]), float(a.at[1]), float(a.at[2]), float(a.at[3])); g.hframes = cols; g.vframes = ceili(float(n) / cols); g.centered = false      # (a long strip goes on in a second row)
+	g.position = at; g.offset = Vector2(-floorf(ww / 2.0), -float(a.at[3]) / g.vframes + 2.0 - float(m[3])); var tm = a.get("t", 0.14)
 	if tm is float and m.size() > 4: tm = float(m[4])
 	var tw := g.create_tween().set_loops()
 	if tm is Array:

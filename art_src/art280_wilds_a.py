@@ -71,7 +71,9 @@ class Pic:
     def mask(s, m, c, k=0, over=False):
         """Colors the pixels of a mask. over: only those already painted."""
         a = np.array(s.im); m = m & (a[..., 3] > 0) if over else m; a[m] = ca(c, k); s.im = Image.fromarray(a); return s
-    def box(s, x0, y0, x1, y1, c, k=0): ImageDraw.Draw(s.im).rectangle([int(x0), int(y0), int(x1) - 1, int(y1) - 1], fill=ca(c, k)); return s
+    def box(s, x0, y0, x1, y1, c, k=0):
+        if int(x1) > int(x0) and int(y1) > int(y0): ImageDraw.Draw(s.im).rectangle([int(x0), int(y0), int(x1) - 1, int(y1) - 1], fill=ca(c, k))
+        return s
     def poly(s, pts, c, k=0): ImageDraw.Draw(s.im).polygon([(float(x), float(y)) for x, y in pts], fill=ca(c, k)); return s
     def line(s, pts, c, k=0, w=1):
         """A thin line without soft edges through some points."""
@@ -223,7 +225,7 @@ def install():
     atlas.paste(Image.new('RGBA', (atlas.width, BAND[1] - BAND[0])), (0, BAND[0])); ims = {n: picture(d).im for n, d in PIECES.items()}; at, low = pack([(n, i.width, i.height) for n, i in ims.items()], atlas.width, BAND[0], BAND[1]); over = [n for n in ims if n not in at]; own = {n: ims[n] for n in over}; info = {}
     for n, d in FLATS.items(): own[n] = picture(d).im; info[n] = {'n': 1}
     for n, d in MOVES.items():
-        fr = [done(f).im for f in d['fn']()]; assert len({f.size for f in fr}) == 1, (n, 'frames of different sizes'); im = Image.new('RGBA', (sum(f.width for f in fr), fr[0].height)); [im.paste(f, (i * fr[0].width, 0)) for i, f in enumerate(fr)]; own[n] = im; info[n] = {'n': len(fr), 't': d['t']}
+        fr = [done(f).im for f in d['fn']()]; assert len({f.size for f in fr}) == 1, (n, 'frames of different sizes'); fw, fh = fr[0].size; cols = min(len(fr), 512 // fw); im = Image.new('RGBA', (cols * fw, -(-len(fr) // cols) * fh)); [im.paste(f, (i % cols * fw, i // cols * fh)) for i, f in enumerate(fr)]; own[n] = im; info[n] = {'n': len(fr), 't': d['t'], **({'cols': cols} if cols < len(fr) else {})}
     at2, low2 = pack([(n, i.width, i.height) for n, i in own.items()], 512, 0); W = Image.new('RGBA', (512, low2)); [W.paste(im, at2[n]) for n, im in own.items()]
     for n in info: info[n]['at'] = [at2[n][0], at2[n][1], own[n].width, own[n].height]
     for n, im in list(ims.items()) + list(own.items()): bad = strange(im); assert not bad, (n, 'has colors that are not the palette\'s', bad[:4])
