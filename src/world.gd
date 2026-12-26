@@ -1893,7 +1893,8 @@ func _bake(k: Vector2i) -> void:
 	var wet: bool = present.has(0) or present.has(gi.lava); var decks: bool = present.has(gi.bridge); var g0 := g
 	if decks:                                                        # 1.17.0: boards are laid last, over whatever they cross: to the other grounds they are water
 		g0 = g.duplicate(); g = g.duplicate(); present.erase(gi.bridge); wet = true
-		for q in g.size(): if g[q] == gi.bridge: g[q] = 0
+		for q in g.size():
+			if g[q] == gi.bridge: g[q] = Lands.under_boards(self, tx0 + q % 18 - 1, ty0 + q / 18 - 1); present[int(g[q])] = true      # 1.18.0: water, or in Emberfall the lava it crosses
 	var layers := present.keys(); layers.sort()
 	var vars := DB.mask_variants
 	var rock := -1; var built := false                                # a zone's dungeon: its rock is drawn standing up (see RELIEF)
@@ -1922,7 +1923,7 @@ func _bake(k: Vector2i) -> void:
 				if am != null and c != 15: am.blit_rect(mask_apron, Rect2i(c * 16, v * 16, 16, 16), Vector2i(i * 16, j * 16))
 		masks[l] = mask; rims[l] = rim
 		if am != null: aprons[l] = am
-	if present.has(0) or decks:
+	if present.has(0):
 		var ends := _ends(g)                                            # which grounds end above the water, and where
 		for l in layers: if ends.has(l) and l != 0 and l != rock and l != gi.lava: _bank(img, masks[l], DB.ground_order[l], ends[l])
 	for l in layers:
@@ -1961,7 +1962,7 @@ func _bake(k: Vector2i) -> void:
 	ground_root.add_child(sp); chunks[k].sprite = sp
 	if wet:                                                          # 1.17.0: the water itself, under the ground (WaterFx)
 		var here: String = "" if ty0 < OH else (uz if uz in ["fungal", "swamp", "coast"] else "cave")
-		if present.has(0) or decks: var ws := WaterFx.sheet(self, k, [0], here); ws.position -= sp.position; ws.show_behind_parent = true; ws.z_index = 0; sp.add_child(ws)
+		if present.has(0): var ws := WaterFx.sheet(self, k, [0], here); ws.position -= sp.position; ws.show_behind_parent = true; ws.z_index = 0; sp.add_child(ws)
 		if present.has(gi.lava): var ls := WaterFx.sheet(self, k, [int(gi.lava)], "lava"); ls.position -= sp.position; ls.show_behind_parent = true; ls.z_index = 0; sp.add_child(ls)
 	if rock >= 0: _relief(k, sp, rock, built)
 	if fen and not lighting.low():
@@ -2024,19 +2025,20 @@ func _deck(img: Image, g: PackedByteArray, tx0: int, ty0: int) -> void:
 	## piles under the front edge, and a last board where it comes ashore. It was one tile of boards, laid like bricks.
 	if deck_img == null: deck_img = DB.t("world/deck").get_image(); deck_img.convert(Image.FORMAT_RGBA8)
 	var at := func(i: int, j: int) -> int: return g[(j + 1) * 18 + i + 1]
+	var own := Lands.deck_of(self, tx0, ty0); var pic: Image = own[0] if own else deck_img; var ox: int = own[1] if own else 0      # 1.18.0: Mirefen and Emberfall have boards and slabs of their own
 	for j in 16:
 		for i in 16:
 			var x := tx0 + i; var y := ty0 + j; var c := Vector2i(i * 16, j * 16)
 			if at.call(i, j) != gi.bridge:
-				if at.call(i, j - 1) == gi.bridge and at.call(i, j) in [0, int(gi.lava)]: img.blend_rect(deck_img, Rect2i(16 if posmod(x, 3) == 0 and at.call(i, j) == 0 else 0, 64, 16, 16), c)
+				if at.call(i, j - 1) == gi.bridge and at.call(i, j) in [0, int(gi.lava)]: img.blend_rect(pic, Rect2i(ox + (16 if posmod(x, 3) == 0 and (at.call(i, j) == 0 or ox > 0) else 0), 64, 16, 16), c)
 				continue
 			var across := _run_of(x, y, 1, 0) + _run_of(x, y, -1, 0) >= _run_of(x, y, 0, 1) + _run_of(x, y, 0, -1)      # which way it runs: the longer of the two
 			var v := posmod(hash([x if across else y, 270 if across else 271]), 4)
-			img.blit_rect(deck_img, Rect2i(v * 16, 0 if across else 16, 16, 16), c)
+			img.blit_rect(pic, Rect2i(ox + v * 16, 0 if across else 16, 16, 16), c)
 			for q in [[0, 0, -1, 2], [1, 0, 1, 3], [2, -1, 0, 0], [3, 1, 0, 1]]:
 				var nb: int = at.call(i + int(q[1]), j + int(q[2])); var over: bool = nb in [0, int(gi.lava)]
-				if over: img.blend_rect(deck_img, Rect2i(int(q[0]) * 16, 48 if posmod(x + y * 2, 3) == 0 else 32, 16, 16), c)
-				elif nb != gi.bridge: img.blend_rect(deck_img, Rect2i(int(q[3]) * 16, 80, 16, 16), c)
+				if over: img.blend_rect(pic, Rect2i(ox + int(q[0]) * 16, 48 if posmod(x + y * 2, 3) == 0 else 32, 16, 16), c)
+				elif nb != gi.bridge: img.blend_rect(pic, Rect2i(ox + int(q[3]) * 16, 80, 16, 16), c)
 
 func _shore(img: Image, g: PackedByteArray, tx0: int, ty0: int, vars: int) -> void:
 	## 0.92.0: where land meets open water, a band of paler shallows and a line of foam just off the land. Laid down before the grounds, which
@@ -2192,11 +2194,11 @@ func _spawn_prop(k: Vector2i, p: Dictionary) -> void:
 	var m: Dictionary = DB.props[p.id]
 	var s := Sprite2D.new(); s.texture = DB.prop_tex(p.id, absi(hash([p.ty, p.tx, 171]))) if not m.has("chips") else chip_tex(p); s.centered = false; s.offset = Vector2(-int(m.w) / 2, -int(m.h) + 2)
 	s.position = Vector2(p.tx * T + 8, p.ty * T + 13)
-	if p.ty < OH and dressed.has(ALLB[biome[p.ty * N + p.tx]]) and not String(p.id).begins_with("hedge") and not String(p.id).begins_with("crop_") and p.id != "field_gate" and (int(m.solid) == 0 or String(p.id).begins_with("tree_")) and (int(m.w) < 64 or (m.has("sheet") and String(p.id).begins_with("tree_"))):
+	if p.ty < OH and dressed.has(ALLB[biome[p.ty * N + p.tx]]) and not String(p.id).begins_with("hedge") and not String(p.id).begins_with("crop_") and p.id != "field_gate" and (int(m.solid) == 0 or String(p.id).begins_with("tree_")) and (int(m.w) < 64 or (m.has("sheet") and String(p.id).begins_with("tree_"))) and not m.has("still"):
 		var hj := absi(hash([p.tx, p.ty, 170])); s.position += Vector2(hj % 11 - 5, (hj / 11) % 9 - 4 if int(m.solid) == 0 else (hj / 11) % 5 - 2); s.flip_h = (hj / 101) % 2 == 0 and int(m.w) < 40      # 1.7.0: nothing that grows stands on a grid
 	if m.sway: s.material = sway_tall if int(m.h) >= 40 else sway_mat      # 0.92.0: a tree's crown moves, its trunk does not
 	ents.add_child(s); p.node = s; chunks[k].nodes.append(s)
-	if p.ty < OH and int(m.h) >= 15 and not (p.id in LIES_FLAT) and not String(p.id).begins_with("rug_"): s.add_child(Atmosphere.shadow(s.texture, s.offset))      # whatever stands up throws a shadow
+	if p.ty < OH and int(m.h) >= 15 and not (p.id in LIES_FLAT) and not m.has("lies") and not String(p.id).begins_with("rug_"): s.add_child(Atmosphere.shadow(s.texture, s.offset))      # whatever stands up throws a shadow
 	var idx: int = p.ty * N + p.tx
 	p["magic"] = node_magic(idx, p.id) if m.harvest != null and not scenery.has(idx) else 0
 	if String(p.id).begins_with("ore_"): s.add_child(SeamGlint.make(self, idx))
@@ -2212,6 +2214,8 @@ func _spawn_prop(k: Vector2i, p: Dictionary) -> void:
 		if kind == "": kind = Lighting.kind_for(String(p.id), warm)
 		var l := Lighting.spot(light_root, kind, s.position + (Vector2(0, -up) if not m.has("lit") else Vector2(float(m.lit[0]) * (-1.0 if s.flip_h else 1.0), -float(m.lit[1]))), float(m.lit[2]) if m.has("lit") else (2.0 if p.id.begins_with("lm_") else 1.0))      # 1.18.0: "lit": how far across from its middle and over its foot the light is, and how far it falls
 		chunks[k].nodes.append(l)
+		for q in m.get("lits", []): chunks[k].nodes.append(Lighting.spot(light_root, kind, s.position + Vector2(float(q[0]), -float(q[1])), float(q[2])))
+	if m.has("veil"): Lands.veil(s, m)                                # 1.18.0: something you walk under: it thins out while you are there
 	if m.has("anim"): Lands.play(s, m)                                # 1.18.0: what moves of itself (a mill's sails, a fall of lava)
 
 

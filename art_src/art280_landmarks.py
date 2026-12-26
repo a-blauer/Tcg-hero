@@ -126,7 +126,7 @@ def mother(front):
     """The oldest mangrove in the fen. Its roots stand so high that the road goes in under them. In two pictures: what is behind you and what is before you."""
     w, h = 220, 196 if front else 128; p = Pic(w, h); b = rr(['bark_dark:0', 'bark_dark:1', 'soil:3', 'bark_dark:2', 'bark_dark:3', 'bark_pale:1', 'bark_pale:2']); foot = h - 5; cx = 110; r = random.Random(5 if front else 6); c = rr(['leaf_dark:0', 'grass_forest:1', 'leaf_dark:2', 'leaf_dark:3', 'grass_meadow:3', 'grass_meadow:4', 'reed:2'])
     if not front:                                                           # the far roots, in the shade of the crown
-        for d, k, wd in ((-1, .92, 11), (1, .95, 11), (-1, .60, 10), (1, .62, 10), (-1, .34, 8), (1, .30, 8)): x1 = cx + d * 94 * k; curve(p, [(cx + d * 4, 10), (cx + d * 66 * k, 4), (x1 + d * 2, 62), (x1, foot - r.randrange(0, 6))], wd, 5, b[:5], 1)
+        for d, k, wd in ((-1, .94, 11), (1, .97, 11), (-1, .74, 10), (1, .72, 10)): x1 = cx + d * 94 * k; curve(p, [(cx + d * 4, 10), (cx + d * 66 * k, 4), (x1 + d * 2, 62), (x1, foot - r.randrange(0, 6))], wd, 5, b[:5], 1)
         return arr(outl(p, {1: b[0]}, {1: b[1]})), {}
     hub = 112; low = lambda x: hub - 4 - 17 * max(0, 1 - ((x - cx) / 25) ** 2) + 1.6 * math.sin(x * .9)      # the under side of the bole: an arch
     for d, k, wd, up, q0 in ((-1, 1.02, 15, 7, 22), (1, 1., 15, 5, 22), (-1, .80, 15, 0, 18), (1, .78, 15, 2, 18)):
@@ -507,35 +507,38 @@ def chain(p, a, b, sag, part=5, size=5., seed=0, col=('iron:0', 'iron:1', 'iron:
                 elif abs(v) <= 1.3 and abs(u) <= size * 1.3: p.px(q[0] + x, q[1] + y, c[4 if v < 0 else 1], part)
 
 
-def towers():
-    """What is left of the Chain Bridge: its two gate towers, and the chains that still hold them up."""
-    w, h = 236, 204; p = Pic(w, h); foot = h - 6; tops = []
-    def tower(seed, H, broken):
-        v = Vox(4, 4, H + 26); X, Y, Z = v._grid(); st = ['basalt:3', 'basalt:4', 'slate:2', 'basalt:3', 'slate:3']; bricks(v, 8, 10, 0, 56, 56, 18, ['basalt:2', 'basalt:3', 'slate:1'], 'basalt:0', 14, 9, seed); bricks(v, 12, 14, 18, 52, 52, H, st, 'basalt:1', 11, 7, seed + 1)
-        for z in (18, H - 20): v.box(10, 12, z, 54, 54, z + 4, 'slate:3')
-        for z in (40, 66): v.box(11, 13, z, 53, 53, z + 4, 'iron:2'); [v.box(q, 52, z + 1, q + 2, 54, z + 3, 'iron:4') for q in range(14, 52, 8)]              # iron bands
-        for q in (12, 27, 42): v.box(q, 14, H, q + 10, 52, H + 9, 'basalt:4') if not (broken and q > 20) else None
-        v.box(12, 42, H, 52, 52, H + 3, 'slate:2'); v.box(27, 50, 22, 37, 54, 38, 'ink:0', flat=True); v.box(25, 50, 38, 39, 54, 41, 'slate:4'); v.box(29.5, 50, H - 38, 34.5, 53, H - 26, 'fire:3', glow=True)
-        if broken: hs = np.array([0, 0, 9, 24, 40, 33])[np.clip(((X - 8) // 9).astype(int), 0, 5)]; v.m[(Z > H + 9 - hs) & (X > 22)] = -1
-        return v
-    for x0, sd, H, br in ((14, 3, 122, False), (156, 9, 116, True)):
-        im = tower(sd, H, br).render(shadow=False); a = np.array(im); yy = foot + 5 - im.height; q = a[..., 3] > 0; s = p.a[yy:yy + im.height, x0:x0 + im.width]; s[q] = a[q]; p.z[yy:yy + im.height, x0:x0 + im.width][q] = 1; tops.append((x0 + im.width / 2, yy))
-    ax, bx = tops[0][0], tops[1][0]; ty = foot - 116
-    chain(p, (ax + 20, ty + 8), (bx - 20, ty + 26), 26, size=5.4); chain(p, (ax - 20, ty + 10), (ax - 34, foot - 4), 6, size=5.); chain(p, (bx + 20, ty + 30), (bx + 34, foot - 4), 5, size=5.)
-    chain(p, (ax + 22, ty + 36), (ax + 24, foot - 26), 0, size=5.); f = rr(['fire:1', 'fire:2', 'fire:3', 'fire:4', 'fire:5']); fx = ax; fy = tops[0][1] + 30
-    for i in range(6):                                                       # the fire on the tower that still stands
-        x = fx - 8.5 + i * 3.4; L = [12, 20, 27, 22, 25, 13][i]
-        for q in range(L): ww = 3.4 * (1 - q / L) ** .7; [p.px(x + a + 1.8 * math.sin(q * .34 + i * 1.3), fy + 4 - q, f[4 if abs(a) < ww * .4 and q < L * .5 else 3 if q < L * .6 else 2], 7) for a in range(-int(round(ww)), int(round(ww)) + 1)]
-    ic = rr(['iron:0', 'iron:1', 'iron:3', 'iron:4'])
-    for yy in range(12):
-        ww = 12 - yy // 3
-        for q in range(-ww, ww + 1): p.px(fx + q, fy + yy, ic[3 if yy == 0 and q < 4 else 2] if yy in (0, 1, 11) or q % 4 == 0 else f[3 if yy < 5 else 2 if yy < 9 else 1], 6)
+def tower(which):
+    """One of the two gate towers of the Chain Bridge: "a" still has its fire, "b" has lost its top. Their chains hold them up."""
+    H, seed = {'a': (122, 3), 'b': (116, 9)}[which]; broken = which == 'b'; v = Vox(4, 4, H + 26); X, Y, Z = v._grid(); st = ['basalt:3', 'basalt:4', 'slate:2', 'basalt:3', 'slate:3']; bricks(v, 8, 10, 0, 56, 56, 18, ['basalt:2', 'basalt:3', 'slate:1'], 'basalt:0', 14, 9, seed); bricks(v, 12, 14, 18, 52, 52, H, st, 'basalt:1', 11, 7, seed + 1)
+    for z in (18, H - 20): v.box(10, 12, z, 54, 54, z + 4, 'slate:3')
+    for z in (40, 66): v.box(11, 13, z, 53, 53, z + 4, 'iron:2'); [v.box(q, 52, z + 1, q + 2, 54, z + 3, 'iron:4') for q in range(14, 52, 8)]              # iron bands
+    for q in (12, 27, 42): v.box(q, 14, H, q + 10, 52, H + 9, 'basalt:4') if not (broken and q > 20) else None
+    v.box(12, 42, H, 52, 52, H + 3, 'slate:2'); v.box(27, 50, 22, 37, 54, 38, 'ink:0', flat=True); v.box(25, 50, 38, 39, 54, 41, 'slate:4'); v.box(29.5, 50, H - 38, 34.5, 53, H - 26, 'fire:3', glow=True)
+    if broken: hs = np.array([0, 0, 9, 24, 40, 33])[np.clip(((X - 8) // 9).astype(int), 0, 5)]; v.m[(Z > H + 9 - hs) & (X > 22)] = -1
+    im = v.render(shadow=False); w, h = 132, 206; p = Pic(w, h); foot = h - 6; x0 = (w - im.width) // 2; yy = foot + 5 - im.height; p.a[yy:yy + im.height, x0:x0 + im.width] = np.array(im); p.z[p.a[..., 3] > 0] = 1; ax = w / 2; f = rr(['fire:1', 'fire:2', 'fire:3', 'fire:4', 'fire:5'])
+    if not broken: chain(p, (ax - 20, foot - 106), (ax - 40, foot - 4), 6, size=5.); chain(p, (ax + 22, foot - 80), (ax + 24, foot - 26), 0, size=5.)
+    else: chain(p, (ax + 20, foot - 86), (ax + 40, foot - 4), 5, size=5.); [boulder(p, ax + x, foot + 1, q, q * .74, rr(['basalt:0', 'basalt:1', 'slate:1', 'basalt:3', 'slate:2', 'basalt:4', 'slate:4']), int(q * 9), seams=False) for x, q in ((-34, 7), (-46, 4), (30, 5))]
     ha = rr(['ash:4', 'ash:5', 'ash:6', 'ash:7']); g = field(w, h, 6, 8); run = np.zeros(w, int)
     for y in range(h):
         for x in range(w):
             run[x] = run[x] + 1 if p.a[y, x, 3] else 0
             if 1 < run[x] < 2 + 9 * (g[y, x] - .5) and p.z[y, x] == 1 and tuple(p.a[y, x, :3]) not in {tuple(q) for q in f}: p.px(x, y, ha[2 if run[x] < 3 else 1], 1)
-    k = rr(['iron:0']); p.outline({1: rr(['basalt:0'])[0], 5: k[0], 6: k[0], 7: f[0]}, {}); return arr(p), {'fire': (int(ax), fy - 4), 'glow': (int(ax), foot - 70)}
+    fy = yy + 30
+    if not broken:
+        for i in range(6):                                                   # the fire on the tower that still stands
+            x = ax - 8.5 + i * 3.4; L = [12, 20, 27, 22, 25, 13][i]
+            for q in range(L): ww = 3.4 * (1 - q / L) ** .7; [p.px(x + a + 1.8 * math.sin(q * .34 + i * 1.3), fy + 4 - q, f[4 if abs(a) < ww * .4 and q < L * .5 else 3 if q < L * .6 else 2], 7) for a in range(-int(round(ww)), int(round(ww)) + 1)]
+        ic = rr(['iron:0', 'iron:1', 'iron:3', 'iron:4'])
+        for y in range(12):
+            ww = 12 - y // 3
+            for q in range(-ww, ww + 1): p.px(ax + q, fy + y, ic[3 if y == 0 and q < 4 else 2] if y in (0, 1, 11) or q % 4 == 0 else f[3 if y < 5 else 2 if y < 9 else 1], 6)
+    k = rr(['iron:0'])[0]; p.outline({1: rr(['basalt:0'])[0], 5: k, 6: k, 7: f[0]}, {}); return arr(p), {'glow': (int(ax), fy - 4 if not broken else foot - 82), 'win': (int(ax), foot - 98)}
+
+
+def tower_chain(dx=112, dy=48):
+    """The chain between them, over the fire: from the near side of one to the near side of the other, whose foot is lower."""
+    w, h = 200, 168; p = Pic(w, h); foot = h - 2; cx = w / 2; chain(p, (cx - dx + 20, foot - dy - 112), (cx + dx - 20, foot + dy - 92), 24, size=5.6)
+    p.outline({5: rr(['iron:0'])[0]}, {}); return arr(p), {}
 
 
 def wave():
@@ -712,7 +715,22 @@ def emberlamp(k=0):
 
 
 LAND = {'ferry': [ferry, 'fen_mud'], 'mother_back': [lambda: mother(False), 'fen_peat'], 'mother_front': [lambda: mother(True), 'fen_peat'], 'toad': [toad, 'fen_mud'], 'herons': [herons, 'fen_moss'], 'belltower': [belltower, 'fen_mud'], 'kettle': [kettle, 'fen_mud'], 'mill': [mill, 'fen_mud'], 'mill3': [lambda: mill(3), 'fen_mud'],
-    'crater': [crater, 'basalt'], 'anvil': [anvil, 'basalt'], 'towers': [towers, 'basalt'], 'wave': [wave, 'ashfall'], 'firetree': [firetree, 'ashfall'], 'furnace': [furnace, 'cinder'], 'organ': [organ, 'causeway'], 'lamp0': [lambda: fenlamp(0), 'fen_moss'], 'lamp1': [lambda: fenlamp(1), 'fen_moss'], 'lamp2': [lambda: fenlamp(2), 'fen_moss'], 'elamp0': [lambda: emberlamp(0), 'basalt'], 'elamp1': [lambda: emberlamp(1), 'basalt'], 'elamp2': [lambda: emberlamp(2), 'basalt']}
+    'crater': [crater, 'basalt'], 'anvil': [anvil, 'basalt'], 'tower_a': [lambda: tower('a'), 'basalt'], 'tower_b': [lambda: tower('b'), 'basalt'], 'chain': [tower_chain, 'basalt'], 'wave': [wave, 'ashfall'], 'firetree': [firetree, 'ashfall'], 'furnace': [furnace, 'cinder'], 'organ': [organ, 'causeway'], 'lamp0': [lambda: fenlamp(0), 'fen_moss'], 'lamp1': [lambda: fenlamp(1), 'fen_moss'], 'lamp2': [lambda: fenlamp(2), 'fen_moss'], 'elamp0': [lambda: emberlamp(0), 'basalt'], 'elamp1': [lambda: emberlamp(1), 'basalt'], 'elamp2': [lambda: emberlamp(2), 'basalt']}
+
+
+def row(a, b, y=0): return [[x, y] for x in range(a, b + 1)]
+MARKS = {      # name in props.json: [its pictures, how many rows of tiles deep it stands, more of its entry]. "lit" and "lits" are worked out from the picture ("glow", "win", "eyes")
+    'mk_ferry': [[ferry], 1, {'light': 'lamp', 'k': .9, 'legs': row(-2, 2)}],
+    'mk_mother_back': [[lambda: mother(False)], 1, {'legs': row(-5, -4) + row(4, 5)}], 'mk_mother': [[lambda: mother(True)], 1, {'light': 'lamp', 'k': 1.3, 'veil': 104, 'legs': row(-6, -4) + row(4, 6), 'lits': [[-54, 106, .7], [54, 106, .7]]}],
+    'mk_goldeye': [[toad], 3, {'light': 'candle', 'k': 1.2, 'eyes': True}], 'mk_herons': [[herons], 1, {}],
+    'mk_bell': [[belltower], 2, {'legs': row(-3, 1, -1) + row(-3, 1, -2), 'light': 'wisp', 'k': 1.7, 'win': .9}], 'mk_supper': [[kettle], 2, {'light': 'wisp', 'k': 2.2, 'pool': 1.2}],
+    'mk_mill': [[lambda k=k: mill(k) for k in range(8)], 2, {'legs': row(-2, 2) + row(-4, 2, -1), 'anim': [8, .16], 'light': 'candle', 'k': 1.1}],
+    'mk_crater': [[lambda k=k: crater(k) for k in range(6)], 5, {'anim': [6, .13], 'light': 'lava', 'k': 1.5, 'top': 1.6}], 'mk_anvil': [[anvil], 2, {'light': 'lava', 'k': 1.5}],
+    'mk_tower_a': [[lambda: tower('a')], 2, {'light': 'brazier', 'k': 1.5, 'win': .5}], 'mk_tower_b': [[lambda: tower('b')], 2, {'light': 'heat', 'k': .8}], 'mk_chain': [[tower_chain], 0, {'lies': True}],
+    'mk_wave': [[wave], 2, {'light': 'lava', 'k': 1.2}], 'mk_firetree': [[firetree], 2, {'legs': row(-3, 3) + row(-2, 2, -1), 'light': 'brazier', 'k': 1.9, 'hot': True}],
+    'mk_furnace': [[furnace], 3, {'legs': row(-1, -1) + row(-5, 4, -1) + row(-5, 3, -2) + row(-5, 3, -3), 'light': 'brazier', 'k': 1.6, 'top': .7}], 'mk_organ': [[organ], 2, {}],
+}
+LAMPS = {'fen_lamp0': [[lambda: fenlamp(0), lambda: fenlamp(1), lambda: fenlamp(2)], 1, {'light': 'lamp', 'k': .9}], 'ember_lamp0': [[lambda: emberlamp(0), lambda: emberlamp(1), lambda: emberlamp(2)], 1, {'light': 'brazier', 'k': .8}]}
 
 
 def look(names, path, k=2, per=3):

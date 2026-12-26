@@ -420,8 +420,8 @@ def glass_lily():
     x, y = P[-1]
     for i, a in enumerate((-2.72, -.42, -2.18, -.96, -1.57)): petal(p, x, y - 2, a, 35 if i < 4 else 37, 9.6, k if i % 2 == 0 or i == 4 else v, 3 + i)
     for a in (-1.95, -1.57, -1.2): curve(p, [(x, y - 6), (x + 15 * math.cos(a), y - 6 + 15 * math.sin(a))], 1.4, 1.2, go, 9); q = (x + 17 * math.cos(a), y - 6 + 17 * math.sin(a)); disc(p, *q, 2.2, 2.2, lambda a_, b_: go[4 if a_ + b_ < .3 else 3], 9)
-    for q in range(3): boulder(p, cx - 10 + q * 9, foot + 1, 5, 3.4, ROCK, 3 + q, seams=False)
-    return fin(p, {1: g[0], 2: g[0], 3: k[0], 4: k[0], 5: k[0], 6: v[0], 7: k[0], 9: go[0]})
+    for q in range(3): boulder(p, cx - 10 + q * 9, foot + 1, 5, 3.4, ROCK, 3 + q, part=10, seams=False)
+    return fin(p, {10: ROCK[0], 1: g[0], 2: g[0], 3: k[0], 4: k[0], 5: k[0], 6: v[0], 7: k[0], 9: go[0]})
 def glass_bloom(i):
     w, h = 26, 38; p = Pic(w, h); foot = h - 4; g = rr(GL['green']); c = rr(GL[['blue', 'gold', 'pink', 'teal', 'violet'][i]]); go = rr(GL['gold' if i != 1 else 'pink']); P = curve(p, [(12, foot), (14 - i % 3, foot - 10), (13, foot - 20)], 1.8, 1.6, g, 1); petal(p, 12, foot - 2, -2.4, 10, 2.4, g, 2); petal(p, 13, foot - 4, -.7, 10, 2.4, g, 2); x, y = P[-1]
     if i % 3 == 0: [petal(p, x, y, a, 11, 3.2, c, 3) for a in (-2.7, -.44, -1.57)]                                   # a tulip
@@ -520,7 +520,8 @@ def ash_man(i=0):
     re = rr(['cloth_red:0', 'cloth_red:1', 'cloth_red:2', 'cloth_red:3'] if i != 2 else ['cloth_teal:0', 'cloth_teal:1', 'cloth_teal:2', 'cloth_teal:3']); sy = foot - 45 * z
     for q in range(int(-9 * z), int(9 * z) + 1): [p.px(cx + q, sy + e + 2 * z * (1 - (q / (9 * z)) ** 2), re[3 if q < 0 and e < 2 else 2 if e < 3 * z else 1], 5) for e in range(int(5 * z) + 1)]
     [p.px(cx + 4 * z + q, sy + 3 * z + e, re[2 if (e // max(1, int(3 * z))) % 2 else 3], 5) for q in range(int(4 * z) + 1) for e in range(int(13 * z))]
-    for d in (-1, 1): e = 1.5 * z + .6; disc(p, cx + d * 3.4 * z + .5, y - 1.6 * z, e + .7, e + .7, lambda u, v: rr(['coal:0'])[0], 6); p.px(cx + d * 3.4 * z, y - 1.6 * z, FIRE[5], 6); big and p.px(cx + d * 3.4 * z, y - 1.6 * z + 1, FIRE[4], 6)
+    for d in (-1, 1): X = int(cx + d * 3.6 * z); Y = int(y - 2 * z); box(p, X, Y, X + (3 if big else 1), Y + (3 if big else 2), rr(['coal:0'])[0], 6); big and p.px(X, Y, rr(['basalt:4'])[0], 6)
+    if big: [p.px(cx - 4 + q, y + 5 + [0, 1, 1, 2, 2, 1, 1, 0][q], rr(['coal:0'])[0], 6) for q in range(8) if q % 2 == 0 or q in (3,)]
     ca = rr(['cloth_orange:1', 'cloth_orange:3', 'cloth_orange:4']); [p.px(cx - k, y + 1.4 * z + k * .12 + q, ca[2 if q == 0 else 1], 7) for k in range(int(10 * z)) for q in range(2 if k < 6 * z and big else 1)]
     if big:
         [disc(p, cx, foot - 40 + k * 7, 1.7, 1.7, lambda u, v: rr(['coal:0', 'coal:2'])[u + v < -.3], 6) for k in range(2)]; ir = IRON            # a bucket for a hat
@@ -636,6 +637,18 @@ def ember_row():
 def ember_house(i=0): w, h = 30, 46; p = Pic(w, h); c = rr(SMOKE_C); chimney(p, 14, h - 7, [33, 26, 20][i], [11, 10, 9][i], c, i + 1); return fin(p, {1: c[0], 2: INK[0], 3: INK[0], 7: FIRE[0]}, {1: c[1]})
 
 
+def gift_row():
+    """What people leave at the feet of the old toad: candles, a bowl of coins, whatever was in flower."""
+    w, h = 46, 24; p = Pic(w, h); foot = h - 4; iv = rr(['cloth_white:0', 'cloth_white:1', 'cloth_white:3', 'cloth_white:4']); c = rr(['clay:0', 'clay:1', 'clay:2', 'clay:3', 'clay:4']); go = rr(['gold:1', 'gold:3', 'gold:5'])
+    for x, l in ((5, 9), (11, 6), (37, 8), (42, 5)):
+        box(p, x - 1, foot - l, x + 2, foot + 1, iv[2], 1); box(p, x - 1, foot - l, x, foot + 1, iv[3], 1); disc(p, x + .5, foot + .5, 3.4, 1.4, lambda u, v: iv[1], 1); p.px(x, foot - l - 1, FIRE[4], 2); p.px(x, foot - l - 2, FIRE[6], 2); p.px(x, foot - l - 3, FIRE[5], 2); p.px(x + 1, foot - l - 2, FIRE[5], 2)
+    for y in range(foot - 6, foot + 1):
+        hw = 8.4 - (y - foot + 6) * .62; [p.px(24 + q, y, c[4 if q < -hw * .5 else 3 if q < hw * .3 else 2], 3) for q in range(-int(hw), int(hw) + 1)]
+    for i, (x, y) in enumerate(((19, 7), (24, 6), (28, 7), (22, 5), (26, 4), (30, 8), (17, 8))): disc(p, x, foot - 6 - 8 + y, 2.6, 1.9, lambda u, v: go[2 if u + v < -.2 else 1 if u + v < .7 else 0], 4)
+    v = rr(['petal_violet:1', 'petal_violet:3', 'petal_yellow:3', 'leaf_dark:3']); [p.px(31 + q, foot - 1 - (q > 3), v[3], 5) for q in range(7)]; [p.px(30 + a, foot - 2 + b, v[s], 5) for a, b, s in ((0, 0, 2), (-1, 0, 1), (1, 0, 1), (0, -1, 1), (0, 1, 0), (-1, -1, 0), (1, 1, 0))]
+    return fin(p, {1: iv[0], 2: FIRE[1], 3: c[0], 4: go[0], 5: rr(['petal_violet:0'])[0]})
+
+
 PIECES = {      # name: [its pictures, solid, more of its entry]
     'boot_tree': [[boot_tree], 1, {}], 'boot_heap': [[boot_heap], 1, {}], 'boot_lily': [[boot_lily], 0, {}],
     'frog_choir': [[lambda k=k: choir(k) for k in range(5)], 1, {'anim': [5, .55], 'foot': [6, 1]}], 'frog_lead': [[choir_lead], 1, {}],
@@ -646,6 +659,7 @@ PIECES = {      # name: [its pictures, solid, more of its entry]
     'duck_ferry': [[duck_ferry], 1, {'foot': [6, 1]}], 'duck_line': [[duck_line], 0, {}], 'duck_post': [[duck_post], 1, {}],
     'mud_piano': [[mud_piano], 1, {'foot': [5, 1], 'light': 'candle', 'lit': [0, 66, .8]}],
     'bottle_post': [[bottle_post], 1, {'foot': [6, 1]}], 'bottle_desk': [[bottle_desk], 1, {'foot': [3, 1]}],
+    'gift_row': [[gift_row], 0, {'light': 'candle', 'lit': [-10, 12, .7]}],
     'stuck_knight': [[stuck_knight], 1, {'foot': [3, 1]}], 'knight_sword': [[knight_sword], 1, {}],
     'big_egg': [[big_egg], 1, {'foot': [4, 1], 'light': 'heat', 'lit': [0, 8, .9]}], 'egg_yarn': [[egg_yarn], 0, {}],
     'ember_rod': [[ember_rod], 0, {'legs': [[-2, 0]]}], 'ember_catch': [[ember_catch], 1, {'foot': [3, 1], 'light': 'heat', 'lit': [0, 22, .7]}], 'ember_bucket': [[ember_bucket], 1, {'light': 'heat', 'lit': [0, 14, .5]}],

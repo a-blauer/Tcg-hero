@@ -326,6 +326,55 @@ def sheet():
     im.crop((0, 0, W_, y + rh + 1)).save(os.path.join(R, 'assets/world/lands280.png')); json.dump(P, open(PJ, 'w')); print(len(all_), 'kinds,', n, 'looks,', y + rh + 1, 'rows'); B.install_marks()
 
 
+BAND = (8570, 9170)                 # my rows of props.png
+def feet(a, depth):
+    """Which tiles a picture stands on: those its lowest rows cover, a row of tiles for each 16 pixels of depth. Counted from the tile under its middle."""
+    h, w = a.shape; out = []
+    for r in range(depth):
+        y0, y1 = max(0, h - 15 - 16 * r), min(h - 1, h + 1 - 16 * r)
+        for k in range(-(w // 32) - 1, w // 32 + 2):
+            x0, x1 = max(0, int(w / 2 + 16 * k - 8)), min(w, int(w / 2 + 16 * k + 8))
+            if x1 - x0 > 5 and a[y0:y1, x0:x1].mean() * (x1 - x0) / 16 > .42: out.append([k, -r])
+    return out or [[0, 0]]
+def pieces():
+    """The landmarks, the lamps and what stands in the scenes. What moves, and the landmarks, lie on a sheet of their own (assets/world/landmarks280.png,
+    the pictures of a moving one side by side); the rest in my band of props.png."""
+    from PIL import Image
+    import art280_landmarks as M, art280_land_scenes as C
+    PJ = os.path.join(R, 'data/props.json'); PP = os.path.join(R, 'assets/world/props.png'); P = json.load(open(PJ)); big = []; small = []; seen = {}
+    for k in [k for k, m in P.items() if m.get('sheet') == 'world/landmarks280' or m.get('from') == 'lands280']: del P[k]
+    for k, (fs, depth, more) in list(M.MARKS.items()) + list(M.LAMPS.items()):
+        got = [f() for f in fs]; im, info = got[0]; w, h = im.size; e = dict(more); at = lambda q, z: [int(q[0] - w // 2), int(h - 2 - q[1]), z]; seen[k] = {n: (at(v, 0)[:2] if isinstance(v, tuple) else [at(q, 0)[:2] for q in v]) for n, v in info.items()}
+        z = e.pop('k', 1.); lits = e.pop('lits', [])
+        if e.pop('eyes', False): e['lit'] = at(info['eyes'][0], z); lits = [at(info['eyes'][1], z)]
+        elif 'glow' in info and 'light' in e: e['lit'] = at(info['glow'], z)
+        for n in ('win', 'pool', 'top'):
+            if n in e: lits = lits + [at(info[n], e.pop(n))]
+        if lits: e['lits'] = lits
+        legs = e.pop('legs', None) or (feet(np.array(im)[..., 3] > 0, depth) if depth else [])
+        (big if k in M.MARKS else small).append((k, [g[0] for g in got], legs, e))
+    for k, (fs, solid, more) in C.PIECES.items():
+        got = [f() for f in fs]; e = dict(more); d = e.pop('foot', [1, 1])[1]; legs = e.pop('legs', None)
+        if legs is None: legs = feet(np.array(got[0])[..., 3] > 0, d) if solid else []
+        (big if 'anim' in e else small).append((k, got, legs, e))
+    def lay(L, im, W_, y, room, sheet):
+        x = rh = 0; y0 = y
+        for k, got, legs, e in sorted(L, key=lambda q: (-q[1][0].height, q[0])):
+            w, h = got[0].size; assert all(g.size == (w, h) for g in got), k; run = 'anim' in e; at = []; need = (w + 1) * len(got) if run else w
+            if x + need > W_: x = 0; y += rh + 1; rh = 0
+            for g in got:
+                if not run and x + w > W_: x = 0; y += rh + 1; rh = 0
+                assert y + h <= y0 + room, 'no room left for ' + k
+                im.paste(g, (x, y)); at.append([x, y]); x += w + 1; rh = max(rh, h)
+            P[k] = {'x': at[0][0], 'y': at[0][1], 'w': w, 'h': h, 'solid': 0, 'harvest': None, 'hp': 0, 'sway': False, 'glow': False, 'foot': None, 'legs': legs, 'still': True, **({'looks': at} if len(got) > 1 and not run else {}), **({'sheet': sheet} if sheet else {'from': 'lands280'}), **e}
+        return y + rh + 1
+    im = Image.new('RGBA', (1400, 2400)); n = lay(big, im, 1400, 0, 2400, 'world/landmarks280'); im.crop((0, 0, 1400, n)).save(os.path.join(R, 'assets/world/landmarks280.png')); print(len(big), 'on landmarks280.png,', n, 'rows')
+    im = Image.open(PP).convert('RGBA')
+    if im.height < BAND[1]: q = Image.new('RGBA', (im.width, BAND[1])); q.paste(im, (0, 0)); im = q
+    im.paste((0, 0, 0, 0), (0, BAND[0], im.width, BAND[1])); n = lay(small, im, im.width, BAND[0], BAND[1] - BAND[0], ''); im.save(PP); json.dump(P, open(PJ, 'w')); print(len(small), 'in the band of props.png, to row', n, 'of', BAND[1])
+    return seen
+
+
 def chart(s, path, x0=290, x1=990, k=2):
     """The whole zone as laid out."""
     col = {'fen_mud': (92, 82, 92), 'fen_peat': (74, 52, 38), 'fen_moss': (96, 124, 58), '': (96, 124, 58) if s.zone == 'swamp' else (66, 62, 78), 'basalt': (66, 62, 78), 'causeway': (92, 96, 116), 'crust': (120, 48, 34), 'ashfall': (150, 144, 150), 'cinder': (170, 170, 176), 'black_flags': (90, 90, 100), 'soil': (110, 74, 48), 'path': (176, 160, 110), 'meadow': (110, 150, 70)}
@@ -346,7 +395,9 @@ def chart(s, path, x0=290, x1=990, k=2):
 
 if __name__ == '__main__':
     a = sys.argv[1:]
-    if not a or a[0] == 'props': sheet()
+    if not a or a[0] == 'props':
+        sheet(); seen = pieces()
+        if 'say' in a: [print('  ', k, v) for k, v in seen.items()]
     if not a or a[0] == 'dress':
         for nm, f in (('swamp', fen), ('volcanic', ember)):
             if len(a) > 1 and nm not in a[1:]: continue

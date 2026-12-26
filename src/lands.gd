@@ -9,8 +9,8 @@ class_name Lands
 ##   Mist    the fen's mist: it lies on the water and the mud, under everybody's feet, so people stand out against it.
 ##   air()   what the landmarks give off (smoke, spray, drips, sparks), for Scenes
 const SKIN := {
-	"swamp": {"swamp": "fen_moss", "meadow": "fen_moss", "forest": "fen_peat", "path": "fen_path", "sand": "fen_mud"},
-	"volcanic": {"volcanic": "basalt", "barrens": "basalt", "meadow": "fen_moss", "path": "cinder", "sand": "ashfall", "ruin_floor": "black_flags"}}
+	"swamp": {"swamp": "fen_moss", "meadow": "fen_moss", "forest": "fen_peat", "path": "fen_path", "sand": "fen_mud", "soil": "fen_peat"},
+	"volcanic": {"volcanic": "basalt", "barrens": "basalt", "meadow": "fen_moss", "path": "cinder", "sand": "ashfall", "ruin_floor": "black_flags", "soil": "ashfall"}}
 const ROOM := 3.4                   # how much ground a place found by chance keeps round it, in tiles
 
 static var _lut := {}               # region number -> what each ground is drawn as there
@@ -25,6 +25,26 @@ static func skins(w: World) -> Dictionary:
 static func base_of(w: World, b: String) -> int:
 	## The ground a zone's open country is drawn with (for the top of a cliff).
 	var g := String(DB.BIOME[b].ground); return int(w.gi[(SKIN[b] as Dictionary).get(g, g)]) if SKIN.has(b) else int(w.gi[g])
+
+# ------------------------------------------------------------------ bridges
+const DECKS := {"swamp": 0, "volcanic": 64}      # where each one's boards begin on assets/world/deck280.png (art_src/art280_land_deck.py)
+static var _deck: Image
+static func deck_of(w: World, tx0: int, ty0: int) -> Array:
+	## The picture a piece of land's bridges are cut from and how far along it, or [] for the boards every other place has.
+	if ty0 >= World.OH: return []
+	var b: String = World.ALLB[w.biome[(ty0 + 8) * World.N + clampi(tx0 + 8, 0, World.N - 1)]]
+	if not DECKS.has(b): return []
+	if _deck == null: _deck = DB.t("world/deck280").get_image(); _deck.convert(Image.FORMAT_RGBA8); DB.tex.erase("world/deck280")
+	return [_deck, int(DECKS[b])]
+static func under_boards(w: World, x: int, y: int) -> int:
+	## What a bridge crosses at a tile: water everywhere, but in Emberfall whichever of water and lava there is more of round it.
+	if y >= World.OH or World.ALLB[w.biome[clampi(y, 0, World.NH - 1) * World.N + clampi(x, 0, World.N - 1)]] != "volcanic": return 0
+	var n := 0; var lava := int(w.gi.lava)
+	for dy in range(-4, 5):
+		for dx in range(-4, 5):
+			if not w.in_world(Vector2i(x + dx, y + dy)): continue
+			var g := w.ground_at(Vector2i(x + dx, y + dy)); n += 1 if g == lava else (-1 if g == 0 else 0)
+	return lava if n > 0 else 0
 
 # ------------------------------------------------------------------ water, lava and rock laid last
 static func late(w: World) -> void:
@@ -126,9 +146,10 @@ varying vec2 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; }
 void fragment() {
 	float wet = texture(TEXTURE, UV).r; vec2 q = mod(wp, 8192.0);
-	float a = texture(noise, q / vec2(512.0, 372.0) + vec2(t * 0.0060, t * 0.0014)).r;
-	float b = texture(noise, q / vec2(292.0, 205.0) + vec2(-t * 0.0042, t * 0.0021)).g;
-	float m = smoothstep(0.34, 0.86, a * 0.58 + b * 0.42 + (wet - 0.5) * 0.24);
+	float a = texture(noise, q / vec2(1024.0, 292.0) + vec2(t * 0.0042, t * 0.0016)).r;
+	float b = texture(noise, q / vec2(585.0, 146.0) + vec2(-t * 0.0030, t * 0.0024)).g;
+	float c = texture(noise, q / vec2(256.0, 93.0) + vec2(t * 0.0056, 0.0)).b;
+	float m = smoothstep(0.30, 0.92, a * 0.50 + b * 0.36 + c * 0.14 + (wet - 0.5) * 0.20);
 	COLOR = vec4(tint, m * wet * k);
 }"
 const DAMP := {"water": 1.0, "bridge": 0.9, "fen_mud": 0.72, "fen_peat": 0.30, "fen_moss": 0.16, "fen_path": 0.12}      # how much of it lies on each ground
@@ -158,8 +179,9 @@ static func mist(w: World, k: Vector2i) -> Sprite2D:
 	var s := Sprite2D.new(); s.texture = ImageTexture.create_from_image(img); s.centered = false; s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR; s.region_enabled = true; s.region_rect = Rect2(1, 1, 16, 16); s.scale = Vector2(16, 16); s.z_index = 2; s.material = mist_mat(); return s
 static func tick(w: World) -> void:
 	## How thick the mist lies: most at dawn, thin at noon, back again at dusk; more of it in fog. (World._process)
+	if not _veils.is_empty() and w.player != null: _thin(w)
 	if _mist == null: return
-	var h := G.hour(); var k := 0.46
+	var h := G.hour(); var k := 0.36
 	k += 0.30 * clampf(1.0 - absf(h - 6.4) / 3.0, 0.0, 1.0) + 0.16 * clampf(1.0 - absf(h - 20.0) / 3.5, 0.0, 1.0) + (0.16 if w.weather == "fog" else 0.0)
 	_mist.set_shader_parameter("k", k); _mist.set_shader_parameter("t", fposmod(Net.beat, 36000.0))
 
@@ -170,6 +192,17 @@ static func play(s: Sprite2D, m: Dictionary) -> void:
 	for i in int(m.anim[0]): fr.append(DB.atlas(String(m.get("sheet", "world/props")), Rect2(int(m.x) + i * (int(m.w) + 1), int(m.y), int(m.w), int(m.h))))
 	var tw := s.create_tween().set_loops()
 	for t in fr: tw.tween_callback(s.set_texture.bind(t)).set_delay(float(m.anim[1]))
+
+static var _veils := []
+static func veil(s: Sprite2D, m: Dictionary) -> void: _veils.append([s, Rect2(s.position + s.offset + Vector2(10, 6), Vector2(float(m.w) - 20.0, float(m.h) - float(m.veil) - 6.0))])
+static func _thin(w: World) -> void:
+	## A crown or a chain over the road: while the hero stands behind it, it is drawn thinner, on his own screen only.
+	for i in range(_veils.size() - 1, -1, -1):
+		var s = _veils[i][0]
+		if not is_instance_valid(s): _veils.remove_at(i); continue
+		var p: Vector2 = w.player.position + Vector2(0, -14); var under: bool = w.player.position.y < s.position.y and (_veils[i][1] as Rect2).has_point(p)
+		var a: float = move_toward((s as Sprite2D).self_modulate.a, 0.36 if under else 1.0, 0.05)
+		if a != s.self_modulate.a: s.self_modulate.a = a
 
 const AIR := ["plume", "steam", "wisps", "boil", "spit"]
 static func air(kind: String, up: float) -> Node2D:
