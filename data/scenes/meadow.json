@@ -50,7 +50,7 @@
   "ground": [],
   "props": [[-6, 1, "wa_topiary_head"], [0, 0, "wa_topiary_hump"], [6, -1, "wa_topiary_hump2"], [10, -1, "wa_topiary_tail"], [-2, 3, "wa_shears"], [-9, 3, "flower_w"], [-10, -1, "flower_r"], [3, 3, "flower_w"], [8, 2, "flower_r"], [-3, -4, "flower_w"], [4, -4, "grass"], [11, 2, "grass"], [-7, 5, "grass"], [5, 5, "flower_r"]],
   "folk": [{"at": [1.6, 3.0], "who": "villager_a", "frame": 17, "name": "Basil", "say": ["It was supposed to be a rabbit.", "A little off the left, a little off the right. That was nine years ago.", "The neighbors wanted a hedge. They got one."]}],
-  "find": {"at": [0, 0.2], "text": "Look under the middle", "say": "Three coins, a button and a very surprised toad.", "again": "The toad would like some privacy.", "every": 0, "give": [["gold", 1]]}},
+  "find": {"at": [0, 0.2], "text": "Look under the middle", "say": "Three coins, a button and a very surprised toad.", "again": "The toad would like some privacy.", "every": 0, "give": [["gold", 4]]}},
  {"id": "meadow_sleeper", "name": "the Sleeping Giant", "x": 765, "y": 281, "clear": [11, 11],
   "ground": [],
   "props": [[0, -4, "wa_sleeper"], [0, 7, "wa_toes"], [-3, 0, "flower_w"], [2, 1, "flower_y"], [-1, 3, "flower_w"], [3, 4, "flower_w"], [-3, 5, "flower_y"], [1, -1, "flower_w"], [5, -1, "bush_green"], [-7, -4, "bush_berry"], [7, 3, "flower_b"], [-7, 5, "grass"], [6, 8, "grass"]],
