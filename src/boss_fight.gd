@@ -407,6 +407,9 @@ func _ground(dt: float) -> void:
 				for p in mine_here():
 					var o: Vector2 = p.position - e.pos; var along := o.dot(e.dir)
 					if not p.dead and along > 0.0 and along < float(e.len) + 2.0 and absf(o.dot((e.dir as Vector2).orthogonal())) < float(e.w) + 4.0: hurt(p, float(e.mult), e.pos)
+			"tongue":
+				e.t += dt / float(e.dur); e.pos = c.position + Vector2(0, -2)
+				if e.t >= 1.0: c.extra.erase(e)
 			"drag", "gale":
 				e.t += dt / float(e.dur)
 				if e.t >= 1.0: c.extra.erase(e); continue
@@ -424,6 +427,9 @@ func roll(pos: Vector2, dir: Vector2, speed: float, r: float, life: float, mult:
 	## cfg: "boss" (what happens if it runs into the boss), "each"/"gap" (what it leaves behind it), "back" (it turns round and comes back).
 	var s := Sprite2D.new(); var tx: Texture2D = DB.prop_tex(prop); s.texture = tx; s.offset = Vector2(0, -tx.get_height() * 0.5 + 3.0); s.position = pos; w.ents.add_child(s)
 	var o := {"prop": prop, "pos": pos, "dir": dir.normalized(), "v": speed, "r": r, "life": life, "mult": mult, "node": s, "hit": {}, "far": 0.0, "age": 0.0}; o.merge(cfg); rollers.append(o); return o
+static func _turn(s: Sprite2D, prop: String) -> void:
+	## 1.18.0: a ball with a picture for each eighth of a turn shows the one for where it is: every game sees the same.
+	if prop.begins_with("sunball"): s.texture = DB.prop_tex("sunball_%d" % (posmod(int((s.position.x + s.position.y * (0.5 if s.flip_h else -0.5)) / 9.0) * (-1 if s.flip_h else 1), 8)))
 func stop_roller(o: Dictionary, burst_ := true) -> void:
 	rollers.erase(o)
 	if is_instance_valid(o.node): o.node.queue_free()
@@ -441,7 +447,7 @@ func _roll_tick(dt: float) -> void:
 				var off: Vector2 = nx - q.pos
 				if off.length() < float(q.r) + float(o.r) and (o.dir as Vector2).dot(off) < 0.0: o.dir = (o.dir as Vector2).bounce(off.normalized()); Sfx.play("thud", 0.5); if o.has("post"): (o.post as Callable).call(q, o)
 		elif not inside(nx, 1.12): stop_roller(o, false); continue
-		o.pos += o.dir * float(o.v) * dt; o.node.position = (o.pos as Vector2).round(); o.node.flip_h = o.dir.x < 0.0; o.node.offset.y = -o.node.texture.get_height() * 0.5 + 3.0 - absf(sin(float(o.age) * 11.0)) * 2.0
+		o.pos += o.dir * float(o.v) * dt; o.node.position = (o.pos as Vector2).round(); o.node.flip_h = o.dir.x < 0.0; _turn(o.node, String(o.prop)); o.node.offset.y = -o.node.texture.get_height() * 0.5 + 3.0 - absf(sin(float(o.age) * 11.0)) * 2.0
 		if o.has("each") and float(o.far) >= float(o.get("gap", 22.0)): o.far = 0.0; (o.each as Callable).call(o.pos)
 		elif not o.has("each") and int(float(o.age) * 60.0) % 9 == 0: FxSheet.play(w.floor_fx, "dust", o.pos + Vector2(0, 2), FxDraw.ground_ramp(w, o.pos))
 		for p in w.players_here():
@@ -529,7 +535,7 @@ func show_props(rolls: Array) -> void:
 	for i in rolls.size(): seen["r%d" % i] = rolls[i]
 	for k in seen:
 		if not is_instance_valid(props.get(k)): var s := Sprite2D.new(); s.texture = DB.prop_tex(String(seen[k][1])); s.offset = Vector2(0, -s.texture.get_height() * 0.5 + 4.0); s.position = seen[k][0]; w.ents.add_child(s); props[k] = s
-		var q: Sprite2D = props[k]; q.position = q.position.lerp(seen[k][0], 0.4) if String(k).begins_with("r") else seen[k][0]; q.flip_h = bool(seen[k][2])
+		var q: Sprite2D = props[k]; q.position = q.position.lerp(seen[k][0], 0.4) if String(k).begins_with("r") else seen[k][0]; q.flip_h = bool(seen[k][2]); _turn(q, String(seen[k][1]))
 	for k in props.keys(): if not seen.has(k): _drop_prop(k)
 	var p = w.player
 	if p != null and not p.dead:

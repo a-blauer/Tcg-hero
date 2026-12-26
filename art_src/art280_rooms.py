@@ -469,6 +469,8 @@ def furniture():
         info = {}; im = v.turned(0).render(info=info); d = {}
         if n in LIGHT and 'glow' in info: gx, gy, _ = info['glow']; d = {'light': LIGHT[n], 'lx': int(round(gx)), 'ly': int(round(gy - info['top']))}
         out[n] = (im, d)
+    import art282_beasts as B                                         # the ball the Great Scarab rolls, an eighth of a turn apart (BossFight._turn)
+    for k in range(8): C = B.Canvas(144); B.G, was = 999.0, B.G; B.sunball(C, B.FM['desert'], (72, 100), 15.5, k * math.pi / 4); B.G = was; im = C.image().crop((55, 83, 89, 117)); out['sunball_%d' % k] = (im, {'solid': False}); FOOT['sunball_%d' % k] = (1, 1)
     return out
 def floors(): return {k: Image.fromarray(fn().shade_edges(CUTS[k].get('cut', ())).a, 'RGB') for k, fn in FLOORS.items()}
 if __name__ == '__main__':

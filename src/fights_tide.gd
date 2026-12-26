@@ -165,7 +165,7 @@ class GreatGulper extends BossFight:
 	func hops(n: int) -> void: start("hop"); wind(0.6); for i in n: at(0.55 + i * 0.95, func(): var q := yp(0.4); mark(q, 38.0, 0.78, 1.2, {"push": 200.0}); hop(q, 0.78, 40.0, func(): pool(c.position, 22.0, 6.0, "bog", 0.0, 1.0))); end(0.6 + n * 0.95, 1.7)
 	func tongue() -> void:                                           # the tongue: a long lane; if it gets you, the jaws are next
 		start("tongue")
-		for i in 1 if phase == 1 else 2: at(i * 1.3, func(): wind(0.75); lane(c.position, c.dir, 200.0, 9.0, 0.75, 0.5, {"aim": true, "pull": 1.0, "dry": true})); at(0.75 + i * 1.3, func(): strike(0.35); FxDraw.flash(w.fx_root, c.position + c.dir * 60.0, Color("ff8aa0"), 0.6)); at(0.95 + i * 1.3, func(): fan(c.position, toward(), 0.9, 54.0, 0.4, 1.3, {"blade": true, "el": ""}))
+		for i in 1 if phase == 1 else 2: at(i * 1.3, func(): wind(0.75); lane(c.position, c.dir, 200.0, 9.0, 0.75, 0.5, {"aim": true, "pull": 1.0, "dry": true})); at(0.75 + i * 1.3, func(): strike(0.35); c.extra.append({"kind": "tongue", "pos": c.position, "dir": c.dir, "len": _reach(c.position, c.dir, 190.0, 6.0), "mouth": Vector2(30, -40), "t": 0.0, "dur": 0.42})); at(0.95 + i * 1.3, func(): fan(c.position, toward(), 0.9, 54.0, 0.4, 1.3, {"blade": true, "el": ""}))
 		end(1.8 if phase == 1 else 3.1, 1.4)
 	func spit() -> void: start("spit"); wind(0.7); for i in 6: at(0.6 + i * 0.26, func(): jab(0.18); mark(inner(yp(0.5) + Vector2(randf_range(-26, 26), randf_range(-20, 20)), 0.92), 19.0, 0.8, 0.8, {"el": "earth", "cb": func(e): pool(e.pos, 17.0, 5.0, "bog", 0.0, 1.0)})); end(2.8, 1.1)
 
