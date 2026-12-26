@@ -25,6 +25,7 @@
   "ground": [["path", 0, 1, 5.6, 1.2]],
   "props": [[0, -1, "wa_hivetown"], [-6, 0, "wa_hivesign"], [6, 1, "wa_honeytable"], [-5, 3, "flower_b"], [-4, 4, "flower_b"], [-3, 3, "flower_b"], [-6, 4, "flower_w"], [0, 4, "flower_y"], [1, 5, "flower_y"], [2, 4, "flower_y"], [4, 4, "flower_r"], [5, 5, "flower_r"], [6, 4, "flower_r"],
    [-3, -4, "flower_y"], [-1, -4, "flower_r"], [2, -4, "flower_b"], [4, -4, "flower_w"], [7, -3, "bush_berry"], [-8, -2, "bush_green"], [8, 3, "flower_w"], [-8, 2, "flower_y"]],
+  "lights": [["candle", -3.06, -0.5, 23, 0.26], ["candle", -1.69, -0.5, 23, 0.26], ["candle", -0.12, -0.5, 23, 0.32], ["candle", 1.44, -0.5, 23, 0.26], ["candle", 2.88, -0.5, 23, 0.26]],
   "air": [["bees", -2, -0.6, 30], ["bees", 3, -0.6, 24], ["bees", 5, 4, 6], ["bees", -4, 3.6, 6]],
   "folk": [{"at": [3.6, 1.6], "who": "villager_m25", "frame": 17, "name": "Harriet", "say": ["Sixty thousand residents, and they all know each other.", "The mayor lives in the yellow one. She never goes out.", "Don't slam the doors. They remember faces."]}],
   "find": {"at": [6, 1.9], "text": "Take a jar of honey", "say": "The town of Hiveton thanks you for visiting.", "again": "Leave some for the town.", "every": 3, "give": [["food", 2]]}},
