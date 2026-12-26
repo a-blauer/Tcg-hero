@@ -817,25 +817,26 @@ func _gen_outside(bx: int, S: int) -> void:
 
 # ------------------------------------------------------------------ the city's shops, inside
 const HOUSE_SLOT := 48              # the first of the rooms kept for them, after the caves and ruins
-const HOUSE_SIZE := {"bakery": Vector2i(20, 10), "apoth": Vector2i(20, 10), "smith": Vector2i(20, 10), "outfit": Vector2i(20, 10), "exchange": Vector2i(22, 10), "tavern": Vector2i(24, 12), "guild": Vector2i(22, 11), "rival": Vector2i(20, 10), "arena": Vector2i(30, 16), "hall": Vector2i(34, 14)}      # 0.86.0: bigger rooms. 1.2.0: the Champions' Hall is the biggest
+const HOUSE_SIZE := {"arena": Vector2i(30, 16), "hall": Vector2i(34, 14)}      # 0.86.0: bigger rooms. 1.2.0: the Champions' Hall is the biggest. 1.18.0: the shops' are in their plans
 const HOUSE_FLOOR := {"bakery": "tile", "apoth": "tile", "smith": "workfloor", "arena": "tile", "hall": "tile"}
 ## What stands in each, in tiles from the room's top-left corner: ["f", fixture, x, y], ["p", prop, x, y] (one tile), ["i", furniture, x, y] (its own size),
 ## or ["r", rug, x, y] (lies on the floor and can be walked over). The counter and its keeper are set for all of them; the middle of the room is kept clear from the door to the counter.
 const HOUSE_DRESS := {
-	"bakery": [["r", "rug_green", 1, 6], ["r", "rug_green", 15, 6], ["i", "in_sacks", 0, 0], ["i", "in_cooling", 2, 0], ["p", "barrel", 5, 0], ["i", "in_cooling", 15, 0], ["i", "in_sacks", 19, 0],
-		["i", "in_cakes", 1, 3], ["i", "in_basket", 5, 2], ["i", "in_cakes", 16, 3], ["i", "in_basket", 14, 2], ["i", "in_table_tea", 2, 6], ["i", "in_table_tea", 15, 6], ["i", "in_plant", 0, 9], ["i", "in_plant", 19, 9]],
-	"apoth": [["r", "rug_green", 2, 7], ["i", "in_herbrack", 1, 0], ["i", "in_jars", 4, 0], ["i", "in_plant", 6, 0], ["i", "in_jars", 15, 0], ["i", "in_herbrack", 17, 0],
-		["i", "in_cauldron", 3, 5], ["i", "in_alchemy", 14, 4], ["i", "in_armchair", 15, 7], ["i", "in_plant", 16, 7], ["i", "in_armchair", 17, 7], ["i", "in_jars", 6, 8], ["i", "in_plant", 0, 9], ["i", "in_plant", 19, 9]],
-	"smith": [["r", "rug_hide", 13, 7], ["i", "in_weapons", 1, 0], ["i", "in_armor", 5, 0], ["i", "in_armor", 14, 0], ["i", "in_weapons", 16, 0], ["i", "in_coal", 1, 4],
-		["i", "in_anvil", 4, 5], ["i", "in_quench", 6, 5], ["i", "in_grind", 15, 5], ["i", "in_dummy", 18, 7], ["p", "barrel", 1, 8], ["p", "crate", 2, 8], ["i", "in_chest", 19, 9]],
-	"outfit": [["r", "rug_red", 13, 6], ["i", "in_bolts", 1, 0], ["i", "in_hats", 4, 0], ["i", "in_mirror", 15, 0], ["i", "in_bolts", 17, 0], ["i", "in_mannequin", 1, 3], ["i", "in_mannequin_b", 3, 3],
-		["i", "in_mannequin", 16, 3], ["i", "in_mannequin_b", 18, 3], ["i", "in_sewing", 3, 6], ["i", "in_armchair", 14, 7], ["i", "in_armchair", 16, 7], ["i", "in_plant", 0, 9], ["i", "in_plant", 19, 9]],
-	"exchange": [["r", "rug_blue", 9, 5], ["i", "in_packs", 1, 0], ["i", "in_packs", 19, 0], ["i", "in_cardcase", 1, 3], ["i", "in_cardcase", 18, 3], ["i", "in_rope", 8, 4], ["i", "in_rope", 13, 4],
-		["i", "in_pedestal", 6, 5], ["i", "in_pedestal", 15, 5], ["i", "in_cardcase", 1, 6], ["i", "in_cardcase", 18, 6], ["i", "in_armchair", 5, 8], ["i", "in_armchair", 16, 8], ["i", "in_plant", 0, 9], ["i", "in_plant", 21, 9]],
-	"tavern": [["r", "rug_hide", 1, 1], ["i", "in_kegs", 18, 0], ["i", "in_kegs", 21, 0], ["i", "in_stool", 9, 3], ["i", "in_stool", 14, 3], ["i", "in_playtable", 1, 4], ["i", "in_playtable", 16, 4],
-		["i", "in_playtable", 6, 7], ["i", "in_playtable", 19, 7], ["i", "in_playtable", 1, 9], ["i", "in_bench", 17, 10], ["p", "barrel", 23, 3], ["i", "in_plant", 0, 11], ["i", "in_plant", 23, 11]],
-	"guild": [["r", "rug_red", 9, 6], ["i", "in_chest", 1, 0], ["i", "in_chest", 2, 0], ["i", "in_banner", 7, 0], ["i", "in_banner", 14, 0], ["i", "in_weapons", 16, 0], ["i", "in_armor", 19, 0], ["i", "in_armor", 20, 0],
-		["i", "in_table_map", 2, 5], ["i", "in_trophy", 17, 5], ["i", "in_dummy", 19, 6], ["i", "in_dummy", 20, 8], ["i", "in_bench", 2, 9], ["i", "in_bench", 15, 9], ["i", "in_plant", 0, 10], ["i", "in_plant", 21, 10]],
+	# 1.18.0: a room of its own for each (their shapes, doors and counters: data/house_plans.json; the furniture in2_* and the floors: art_src/art280_rooms.py)
+	"bakery": [["i", "in_cakes", 13, 4], ["i", "in_cakes", 16, 4], ["i", "in_cooling", 9, 0], ["i", "in2_dough", 12, 1], ["i", "in_sacks", 19, 0], ["i", "in_sacks", 20, 0], ["i", "in_sacks", 21, 1], ["i", "in_cooling", 20, 2],
+		["i", "in_table_tea", 3, 4], ["i", "in_table_tea", 1, 7], ["i", "in_table_tea", 10, 8], ["i", "in_bench", 1, 1], ["i", "in_bench", 4, 1], ["i", "in2_wedding", 7, 1], ["i", "in2_breadcart", 14, 7], ["i", "in_basket", 13, 7], ["i", "in_basket", 17, 7], ["i", "in2_menu", 7, 9], ["i", "in_plant", 0, 1], ["i", "in_plant", 0, 10], ["i", "in_plant", 21, 8]],
+	"apoth": [["i", "in_cauldron", 7, 5], ["i", "in2_pitcher", 3, 0], ["i", "in_herbrack", 5, 0], ["i", "in2_still", 7, 0], ["i", "in2_glowlog", 12, 0], ["i", "in_jars", 13, 0], ["i", "in_jars", 14, 0], ["i", "in_herbrack", 15, 0],
+		["i", "in2_herbbed", 0, 3], ["i", "in2_herbbed", 0, 6], ["i", "in_jars", 19, 3], ["i", "in_jars", 19, 4], ["i", "in_alchemy", 14, 7], ["i", "in2_glowlog", 18, 7], ["i", "in_armchair", 10, 10], ["i", "in_plant", 11, 10], ["i", "in_armchair", 12, 10], ["i", "in2_glowlog", 2, 10], ["i", "in_plant", 17, 10]],
+	"smith": [["i", "in2_bellows", 7, 0], ["i", "in_coal", 0, 1], ["i", "in_coal", 0, 2], ["i", "in_anvil", 4, 5], ["i", "in_quench", 7, 3], ["i", "in2_triphammer", 6, 8], ["i", "in_grind", 0, 5], ["i", "in2_ingots", 0, 8], ["p", "barrel", 9, 1],
+		["i", "in_armor", 11, 0], ["i", "in_armor", 19, 0], ["i", "in_weapons", 11, 6], ["i", "in_armor", 19, 3], ["i", "in_armor", 19, 5], ["i", "in_weapons", 17, 8], ["i", "in2_swordstone", 11, 9], ["i", "in_chest", 19, 10], ["i", "in_dummy", 17, 5]],
+	"outfit": [["i", "in2_booth", 0, 1], ["i", "in2_booth_b", 3, 1], ["i", "in2_threemirror", 9, 0], ["i", "in_bolts", 14, 0], ["i", "in2_loom", 16, 1], ["i", "in_bolts", 18, 3], ["i", "in_hats", 13, 1], ["i", "in_hats", 6, 1],
+		["i", "in_sewing", 0, 5], ["i", "in_armchair", 2, 8], ["i", "in_plant", 1, 8], ["i", "in_armchair", 8, 7], ["i", "in_mannequin", 9, 9], ["i", "in_mannequin_b", 11, 9], ["i", "in_mannequin", 13, 9], ["i", "in2_shoes", 17, 7], ["i", "in_plant", 0, 10], ["i", "in_plant", 15, 10]],
+	"exchange": [["i", "in2_vault", 3, 0], ["i", "in2_slabs", 15, 0], ["i", "in2_slabs", 17, 0], ["i", "in_packs", 0, 2], ["i", "in_packs", 20, 2], ["i", "in_cardcase", 6, 4], ["i", "in_cardcase", 13, 4], ["i", "in2_island", 4, 7], ["i", "in2_island", 14, 7],
+		["i", "in_pedestal", 0, 5], ["i", "in_pedestal", 21, 5], ["i", "in2_album", 0, 7], ["i", "in2_album", 21, 7], ["i", "in2_globe", 7, 1], ["i", "in_rope", 9, 10], ["i", "in_rope", 12, 10], ["i", "in_armchair", 1, 10], ["i", "in_armchair", 20, 10], ["i", "in_plant", 0, 11], ["i", "in_plant", 21, 11]],
+	"tavern": [["r", "rug_hide", 1, 2], ["i", "in_counter_tavern", 18, 3], ["i", "in_kegs", 20, 0], ["i", "in_kegs", 22, 0], ["i", "in2_piano", 5, 1], ["i", "in_armchair", 0, 3], ["i", "in_armchair", 3, 3], ["i", "in_stool", 13, 4], ["i", "in_stool", 15, 4], ["i", "in_stool", 18, 4], ["i", "in_stool", 21, 4],
+		["i", "in_playtable", 1, 6], ["i", "in_playtable", 19, 6], ["i", "in_playtable", 7, 5], ["i", "in_playtable", 13, 7], ["i", "in_playtable", 5, 9], ["i", "in2_darts", 23, 6], ["i", "in_bench", 10, 11], ["p", "barrel", 23, 10], ["p", "barrel", 22, 10], ["i", "in_plant", 0, 12], ["i", "in_plant", 20, 12]],
+	"guild": [["i", "in2_stairs", 6, 0], ["i", "in2_skull", 10, 0], ["i", "in_banner", 9, 0], ["i", "in_banner", 13, 0], ["i", "in2_board", 14, 1], ["i", "in_weapons", 17, 0], ["i", "in_armor", 20, 0], ["i", "in_armor", 21, 0], ["i", "in_chest", 0, 0], ["i", "in_chest", 5, 0],
+		["i", "in2_longtable", 0, 7], ["i", "in_bench", 0, 9], ["i", "in_bench", 3, 9], ["i", "in_dummy", 15, 7], ["i", "in_dummy", 20, 9], ["i", "in2_target", 17, 5], ["i", "in2_target", 19, 5], ["i", "in_trophy", 12, 8], ["i", "in_plant", 0, 11], ["i", "in_plant", 21, 11]],
 	# 1.2.0: the Champions' Hall: the desk under two bracket boards and the Ring's banners, the prizes on their podium, eight numbered tables
 	# in two blocks either side of the aisle, the final's table roped off on a red rug, and benches for those who came to watch
 	"arena": [["r", "rug_red", 19, 12], ["r", "rug_blue", 4, 12], ["i", "in_podium", 1, 0], ["i", "in_banner", 5, 0], ["i", "in_bracket", 7, 0], ["i", "in_banner", 12, 0], ["i", "in_banner_red", 17, 0],
@@ -851,25 +852,25 @@ const HOUSE_DRESS := {
 		["i", "in_chest", 0, 4, 4], ["i", "in_chest", 0, 5, 4], ["i", "in_pedestal", 2, 4, 4], ["f", "card_press", 29, 4, 5], ["i", "in_table_tea", 26, 10, 5], ["i", "in_packs", 0, 8, 6], ["i", "in_packs", 0, 11, 6], ["i", "in_cardcase", 3, 11, 6],
 		["i", "in_playtable", 8, 10, 7], ["i", "in_playtable", 23, 8, 7], ["i", "in_table_map", 29, 8, 8], ["i", "in_podium", 6, 7, 9], ["i", "in_trophy", 27, 7, 9], ["i", "in_banner", 14, 1, 10], ["i", "in_banner", 19, 1, 10], ["i", "in_cardcase", 30, 11, 11],
 		["i", "in_banner_red", 13, 5, 12], ["i", "in_banner_red", 20, 5, 12], ["i", "in_trophy", 13, 9, 12], ["i", "in_trophy", 20, 9, 12]],
-	"rival": [["r", "rug_blue", 8, 6], ["f", "card_press", 1, 0], ["i", "in_packs", 14, 0], ["i", "in_packs", 17, 0], ["i", "in_cardcase", 1, 4], ["i", "in_cardcase", 16, 4],
-		["i", "in_pedestal", 6, 6], ["i", "in_pedestal", 13, 6], ["i", "in_plant", 0, 9], ["i", "in_plant", 19, 9]]}
+	"rival": [["f", "card_press", 0, 0], ["i", "in_packs", 6, 0], ["i", "in2_standee", 8, 0], ["i", "in2_standee", 12, 0], ["i", "in2_wheel", 14, 1], ["i", "in_packs", 18, 0], ["i", "in2_showtable", 11, 5], ["i", "in2_drape", 8, 3], ["i", "in2_drape", 18, 5],
+		["i", "in_pedestal", 0, 6], ["i", "in_pedestal", 0, 8], ["i", "in_cardcase", 2, 6], ["i", "in2_slabs", 4, 9], ["i", "in_rope", 10, 9], ["i", "in_rope", 16, 9], ["i", "in_trophy", 19, 8]]}
 ## Who else is in, besides the keeper: [x, y in tiles from the room's corner, the frame they stand in, turned the other way, and what they do: "work" at something, "look" along a shelf, or "" sitting still].
 const HOUSE_FOLK := {
-	"bakery": [["l", "in_table_tea", 0, false, "seat"], ["r", "in_table_tea", 1, false, "seat"], [2.5, 4.7, 34, false, "look"], [16.0, 1.4, 49, false, "work"]],
-	"apoth": [[4.0, 7.6, 34, false, "look"], [15.5, 5.6, 49, false, "work"], [17.5, 7.9, 0, false, ""]],
-	"smith": [[5.0, 6.8, 49, false, "work"], [2.5, 1.7, 34, false, "look"], [16.0, 6.6, 34, false, "look"]],
-	"outfit": [[2.5, 4.8, 34, false, "look"], [16.5, 7.9, 0, false, ""], [4.5, 7.6, 49, false, "work"], [17.5, 4.8, 34, false, "look"]],
-	"exchange": [[2.5, 4.7, 34, false, "look"], [19.5, 7.7, 34, false, "look"], [6.5, 6.7, 34, false, "look"], [5.5, 8.9, 0, false, ""]],
-	"tavern": [[9, 3, 34, false, "stool"], [21.0, 1.4, 49, false, "work"]],      # 0.88.0: those at the tables are the players you can sit down with (TAVERN_SEATS)
-	"guild": [[3.0, 5.0, 0, false, ""], [5.0, 5.0, 0, false, ""], [19.5, 7.8, 49, false, "work"], [17.5, 6.7, 34, false, "look"], [3.5, 9.9, 0, false, ""]],
+	"bakery": [["l", "in_table_tea", 0, false, "seat"], ["r", "in_table_tea", 1, false, "seat"], ["l", "in_table_tea", 2, false, "seat"], [13.5, 2.9, 49, false, "work"], [15.5, 6.0, 34, false, "look"]],
+	"apoth": [[8.0, 7.9, 49, false, "work"], [1.6, 9.0, 34, false, "look"], [15.6, 8.9, 34, false, "look"], [10.5, 10.9, 0, false, ""]],
+	"smith": [[5.0, 6.9, 49, false, "work"], [18.4, 9.8, 34, false, "look"], [12.2, 7.9, 34, false, "look"], [1.0, 6.9, 49, false, "work"]],
+	"outfit": [[10.5, 2.4, 34, false, ""], [12.0, 2.9, 49, false, "work"], [1.6, 6.9, 49, false, "work"], [18.0, 8.9, 34, false, "look"], [8.5, 7.9, 0, false, ""]],
+	"exchange": [[5.4, 9.9, 34, false, "look"], [7.2, 9.9, 34, false, "look"], [16.4, 9.9, 34, false, "look"], [21.4, 8.8, 34, false, "look"], [14.6, 5.9, 34, false, "look"]],
+	"tavern": [[13, 4, 34, false, "stool"], [18, 4, 34, false, "stool"], [21.0, 1.6, 49, false, "work"], [9.2, 2.7, 32, false, "play"], [6.4, 2.9, 49, false, "work"]],      # 0.88.0: those at the tables are the players you can sit down with (TAVERN_SEATS)
+	"guild": [[2.0, 9.4, 0, false, ""], [15.5, 8.9, 49, false, "work"], [18.5, 9.6, 34, false, "look"], [15.6, 2.9, 34, false, "look"], [4.4, 6.4, 17, false, ""]],
 	"hall": [[3.5, 2.9, 34, false, "look"], [27.5, 2.9, 34, true, "look"], [9.5, 2.9, 34, false, "look"], [30.5, 6.0, 49, false, "work", 5], ["l", "in_playtable", 0, false, "seat", 7], ["r", "in_playtable", 0, false, "seat", 7], ["l", "in_playtable", 1, false, "seat", 7], ["r", "in_playtable", 1, false, "seat", 7], [22.5, 2.9, 34, true, "look", 9], [15.0, 11.0, 34, false, "look", 12]],
-	"rival": [[2.5, 5.7, 34, false, "look"], [17.5, 5.7, 34, false, "look"], [13.5, 7.7, 34, false, "look"]],
+	"rival": [["l", "in2_showtable", 0, false, "seat"], ["r", "in2_showtable", 0, false, "seat"], [11.6, 10.0, 34, false, "look"], [13.4, 10.2, 34, false, "look"], [15.0, 10.0, 34, false, "look"], [3.6, 7.9, 34, false, "look"]],
 	# 1.2.0: two players at each of six tables, facing each other; a judge walking the aisle; people on the benches and at the bracket
 	"arena": [["l", "in_playtable", 0, false, "seat"], ["r", "in_playtable", 0, false, "seat"], ["l", "in_playtable", 1, false, "seat"], ["r", "in_playtable", 1, false, "seat"], ["l", "in_playtable", 2, false, "seat"], ["r", "in_playtable", 2, false, "seat"],
 		["l", "in_playtable", 3, false, "seat"], ["r", "in_playtable", 3, false, "seat"], ["l", "in_playtable", 4, false, "seat"], ["r", "in_playtable", 4, false, "seat"], ["l", "in_playtable", 5, false, "seat"], ["r", "in_playtable", 5, false, "seat"],
 		[13.0, 6.6, 34, false, "look"], [8.5, 2.0, 34, false, "look"], [21.5, 2.0, 34, true, "look"], [3.0, 12.8, 0, false, ""], [6.0, 12.8, 0, false, ""], [9.0, 14.8, 0, false, ""], [3.0, 14.8, 0, false, ""], [26.5, 14.0, 34, true, "look"]]}
 ## 0.88.0: the Gilded Hand's five tables, one player at each: [which of its two stools they sit on, the table's top-left tile], in tiles from the room's corner. The other stool is yours.
-const TAVERN_SEATS := [["l", 1, 4], ["r", 16, 4], ["l", 6, 7], ["r", 19, 7], ["l", 1, 9]]
+const TAVERN_SEATS := [["l", 1, 6], ["r", 19, 6], ["l", 7, 5], ["r", 13, 7], ["l", 5, 9]]
 ## Where the fire is in each room, for its glow: in tiles from the room's corner (a back wall's hearth sits just above the first row).
 const HOUSE_GLOW := {"bakery": [[10.0, -0.6]], "smith": [[10.0, -0.4]], "tavern": [[2.0, -0.3]], "apoth": [[4.0, 6.0]]}      # 0.92.0: no longer read: each fire and lamp is lit where it is drawn (ShopRoom, props.json "light")
 
@@ -912,8 +913,15 @@ func houses() -> Array:
 	## The shops on the square that you walk into, in the order of their rooms. (A stall trades in the open.)
 	return DB.SHOP_ORDER.filter(func(id): return not String(CityPlan.SITES[id][0]).begins_with("npc_stall"))
 func in_house() -> String: return String(zone.get("house", "")) if not zone.is_empty() and String(zone.get("kind", "")) == "house" else ""
+static var _plans := {}
+static func house_plan(id: String) -> Dictionary:
+	## 1.18.0: a shop's own shape (data/house_plans.json): its size, where its door is (the right one of the two tiles it takes), where the counter stands, where
+	## its sign hangs, and the corners its walls cut off: [x, y, w, h] in tiles.
+	if _plans.is_empty(): _plans = DB._json("res://data/house_plans.json")
+	return _plans.get(id, {})
+func house_door(id: String) -> int: return house_rect(id).position.x + (int(house_plan(id).door) if not house_plan(id).is_empty() else house_rect(id).size.x / 2)
 func house_rect(id: String) -> Rect2i:
-	var slot := house_slot(id); var S := DB.BLOCK; var sz: Vector2i = HOUSE_SIZE.get(id, Vector2i(18, 10) if is_lot(id) else Vector2i(20, 10))
+	var slot := house_slot(id); var S := DB.BLOCK; var pl := house_plan(id); var sz: Vector2i = Vector2i(int(pl.size[0]), int(pl.size[1])) if not pl.is_empty() else HOUSE_SIZE.get(id, Vector2i(18, 10) if is_lot(id) else Vector2i(20, 10))
 	return Rect2i((slot % (N / S)) * S + S / 2 - sz.x / 2, OH + (slot / (N / S)) * S + 60, sz.x, sz.y)
 func house_bits(id: String) -> Array:
 	## Everything that stands in one of these rooms, as {"id", "fix": is it a fixture, "t": top-left tile, "tw", "th"}: the counter first.
@@ -922,6 +930,7 @@ func house_bits(id: String) -> Array:
 	if id == "hall": var gw := int(DB.props["in_counter_guild"].get("tw", 4)); out = [{"id": "in_counter_guild", "fix": false, "t": r.position + Vector2i(r.size.x / 2 - gw / 2, 2), "tw": gw, "th": 1, "big": true}]
 	if DB.props.has("in_counter_" + id):                                # 0.86.0: each trade its own counter: a glass case of pastries, a bar with its taps, the guild's ledger
 		var cw := int(DB.props["in_counter_" + id].get("tw", 4)); out = [{"id": "in_counter_" + id, "fix": false, "t": r.position + Vector2i(r.size.x / 2 - cw / 2, 2), "tw": cw, "th": 1, "big": true}]
+	if not house_plan(id).is_empty(): out[0].t = r.position + Vector2i(int(house_plan(id).counter[0]), int(house_plan(id).counter[1]))
 	for it in HOUSE_DRESS.get(id, []):
 		var fix: bool = String(it[0]) == "f"; var kind := String(it[0])
 		if it.size() > 4 and GrandHall.stage() < int(it[4]): continue
@@ -938,10 +947,13 @@ func _gen_house(id: String) -> Dictionary:
 		for cxx in range(bx / 16, (bx + S) / 16): cgen[cy * CW + cxx] = 1
 	for y in range(by, by + S):
 		for x in range(bx, bx + S): _put(x, y, gi.wall_dark, 13, 1)
-	var fl: int = gi[String(HOUSE_FLOOR.get(id, "workfloor" if is_lot(id) else "planks"))]; var dx := r.position.x + r.size.x / 2
+	var fl: int = gi[String(HOUSE_FLOOR.get(id, "workfloor" if is_lot(id) else "planks"))]; var dx := house_door(id); var pl := house_plan(id)
 	for y in range(r.position.y, r.end.y):
 		for x in range(r.position.x, r.end.x): _put(x, y, fl, 13, 0)
-	for y in range(r.position.y + (r.size.y - 2 if is_lot(id) else 3), r.end.y + 1):      # a runner from the door to the counter; in a works, just a mat at the door
+	for q in pl.get("cut", []):                                         # the corners its walls cut off
+		for y in range(r.position.y + int(q[1]), r.position.y + int(q[1]) + int(q[3])):
+			for x in range(r.position.x + int(q[0]), r.position.x + int(q[0]) + int(q[2])): _put(x, y, gi.wall_dark, 13, 1)
+	for y in range(r.end.y if not pl.is_empty() else r.position.y + (r.size.y - 2 if is_lot(id) else 3), r.end.y + 1):      # a runner from the door to the counter; in a works, just a mat at the door
 		for x in [dx - 1, dx]: _put(x, y, gi.rug, 13, 0)
 	for b in house_bits(id):
 		if b.get("rug", false): continue                                # a rug is walked over
@@ -1031,6 +1043,7 @@ func _house_dress(id: String) -> void:
 		Looks.vary(g, g.texture.resource_path, fmod(0.07 + n_f * 0.23, 1.0)); g.position = Vector2((r.position.x + float(f[0])) * T, (r.position.y + float(f[1])) * T); g.set_meta("net_mirror", true); g.set_meta("folk", true)
 		ents.add_child(g); nodes.append(g); n_f += 1
 		if String(f[4]) == "work": var tw := g.create_tween().set_loops(); tw.tween_callback(func(): g.frame = 49 if g.frame != 49 else 50).set_delay(0.36 + n_f * 0.04)
+		elif String(f[4]) == "play": var tp := g.create_tween().set_loops(); tp.tween_callback(func(): g.frame = 32 if g.frame != 32 else 33).set_delay(0.3)      # 1.18.0: the fiddler on the Gilded Hand's stage
 		elif String(f[4]) == "look":                                     # browsing: a step along the shelf and back, now and then
 			var tl := g.create_tween().set_loops(); var x0 := g.position.x
 			tl.tween_interval(2.0 + n_f * 0.7); tl.tween_property(g, "position:x", x0 + 6.0, 0.6); tl.tween_interval(2.4); tl.tween_property(g, "position:x", x0, 0.6)
@@ -1040,17 +1053,18 @@ func _house_dress(id: String) -> void:
 		if s2 is Sprite2D and s2.has_meta("prop"):
 			var pm: Dictionary = DB.props.get(String(s2.get_meta("prop")), {})
 			if Lighting.KINDS.has(String(pm.get("light", ""))): nodes.append(Lighting.spot(light_root, String(pm.light), s2.position + s2.offset + Vector2(float(pm.get("lx", int(pm.w) / 2)), float(pm.get("ly", int(pm.h) / 2)))))
-	var kp := Vector2((r.position.x + r.size.x / 2.0) * T, (r.position.y + 1.6) * T)      # the keeper, behind the counter
+	var ct: Dictionary = house_bits(id)[0]; var mid := float(ct.t.x) + int(ct.tw) / 2.0
+	var kp := Vector2(mid * T, (float(ct.t.y) - 0.4) * T)               # the keeper, behind the counter
 	var k := Sprite2D.new(); k.texture = DB.t(String(sh.actor)); k.hframes = 17; k.vframes = 3; k.offset = Vector2(0, -17); k.frame = 17; k.position = kp; k.set_meta("net_mirror", true); k.set_meta("keeper", true)
 	if float(sh.hue) > 0.0: Looks.vary(k, String(sh.actor), float(sh.hue))      # 0.92.0: in palette colours of its own, not a tint
 	ents.add_child(k); nodes.append(k)
-	var cp := Vector2((r.position.x + r.size.x / 2.0) * T, (r.position.y + 3.4) * T)
+	var cp := Vector2(mid * T, (float(ct.t.y) + 1.4) * T)
 	town.things.append({"pos": cp, "r": 30.0, "text": "%s: %s" % [String(sh.keeper), String(sh.what).to_lower()], "cb": hud.open_shop.bind(id), "poi": "house"})
 	live["house"] = nodes
 	Speech.say(k, String(sh.keeper), String(sh.hello))
 
 ## Where the hips of someone on a table's left and right stool go, in pixels of the table's picture (art92_cityin_props.py).
-const STOOLS := {"in_playtable": [Vector2(5.0, 22.0), Vector2(45.0, 22.0)], "in_table_tea": [Vector2(4.0, 17.0), Vector2(30.0, 17.0)]}
+const STOOLS := {"in_playtable": [Vector2(5.0, 22.0), Vector2(45.0, 22.0)], "in_table_tea": [Vector2(4.0, 17.0), Vector2(30.0, 17.0)], "in2_showtable": [Vector2(4.0, 16.0), Vector2(62.0, 16.0)]}
 func seat_at(s: Sprite2D, path: String, table: Sprite2D, side: String) -> void:
 	## Sits someone side on at a table, facing across it: hips on the stool, lap at the table's edge, drawn over it.
 	var st := Town.seated_tex(path); var hip: Vector2 = st[1]; var left := side == "r"; var o: Vector2 = STOOLS[String(table.get_meta("prop"))][1 if left else 0]; var at := table.position + table.offset + o

@@ -57,12 +57,12 @@ class Kingclaw extends BossFight:
 		end(3.2 if phase == 1 else 4.6, 1.3)
 	func bubbles() -> void:
 		start("bubbles"); wind(0.7, 0.01); c.dir = toward()
-		for i in 4: at(0.7 + i * 0.5, func(): c.strike_t = 0.2; spread(4 + i % 2, 1.0, 84.0 + i * 8.0, 0.6, "bubble"))
+		for i in 4: at(0.7 + i * 0.5, func(): jab(0.2); spread(4 + i % 2, 1.0, 84.0 + i * 8.0, 0.6, "bubble"))
 		end(3.0, 1.1)
 	func pinch() -> void: start("pinch"); wind(0.65); at(0.0, func(): for s in [-1.0, 1.0]: fan(c.position, c.dir.rotated(s * 0.95), 0.6, 60.0, 0.65, 1.0, {"push": 160.0})); at(0.65, func(): strike(0.2)); at(0.8, func(): wind(0.5); fan(c.position, c.dir, 0.42, 72.0, 0.5, 1.3)); at(1.3, func(): strike(0.2)); end(1.6, 1.2)
 	func dig() -> void:                                              # under the sand, and up beneath you, three times; the hole fills with sea
 		start("dig"); wind(0.7, 0.01)
-		for i in 3: at(0.7 + i * 2.0, func(): burrow(38.0, 1.45, 1.4, Color("e8d0a0"), {"pace": 96.0, "push": 240.0}, func(p): w.shake = 5.0; c.strike_t = 0.3; pool(p, 26.0, 8.0, "water", 0.0, 0.8)))      # 1.13.2: seen to dig in and to come up
+		for i in 3: at(0.7 + i * 2.0, func(): burrow(38.0, 1.45, 1.4, Color("e8d0a0"), {"pace": 96.0, "push": 240.0}, func(p): w.shake = 5.0; at(0.14, func(): jab(0.3)); pool(p, 26.0, 8.0, "water", 0.0, 0.8)))      # 1.13.2: seen to dig in and to come up
 		end(6.4, 2.0)
 	func ended() -> void: hide(false)
 
@@ -150,7 +150,7 @@ class GreatGulper extends BossFight:
 			"spit": spit()
 			_: breath()
 	func breath() -> void:
-		start("breath"); at(0.0, func(): if posts.is_empty(): barrels()); wind(0.8, 0.5); at(0.8, func(): c.state = c.S_ATTACK; c.strike_t = 2.6; drag(66.0, 2.5)); at(2.2, func(): mark(c.position, 60.0 + c.radius * 0.5, 1.1, 0.0, {"el": ""}))
+		start("breath"); at(0.0, func(): if posts.is_empty(): barrels()); wind(0.8, 0.5); at(0.8, func(): keep(2.6); drag(66.0, 2.5)); at(2.2, func(): mark(c.position, 60.0 + c.radius * 0.5, 1.1, 0.0, {"el": ""}))
 		at(3.3, func(): shut())
 		end(3.9, 1.3)
 	func shut() -> void:
@@ -167,7 +167,7 @@ class GreatGulper extends BossFight:
 		start("tongue")
 		for i in 1 if phase == 1 else 2: at(i * 1.3, func(): wind(0.75); lane(c.position, c.dir, 200.0, 9.0, 0.75, 0.5, {"aim": true, "pull": 1.0, "dry": true})); at(0.75 + i * 1.3, func(): strike(0.35); FxDraw.flash(w.fx_root, c.position + c.dir * 60.0, Color("ff8aa0"), 0.6)); at(0.95 + i * 1.3, func(): fan(c.position, toward(), 0.9, 54.0, 0.4, 1.3, {"blade": true, "el": ""}))
 		end(1.8 if phase == 1 else 3.1, 1.4)
-	func spit() -> void: start("spit"); wind(0.7); for i in 6: at(0.6 + i * 0.26, func(): c.strike_t = 0.18; mark(inner(yp(0.5) + Vector2(randf_range(-26, 26), randf_range(-20, 20)), 0.92), 19.0, 0.8, 0.8, {"el": "earth", "cb": func(e): pool(e.pos, 17.0, 5.0, "bog", 0.0, 1.0)})); end(2.8, 1.1)
+	func spit() -> void: start("spit"); wind(0.7); for i in 6: at(0.6 + i * 0.26, func(): jab(0.18); mark(inner(yp(0.5) + Vector2(randf_range(-26, 26), randf_range(-20, 20)), 0.92), 19.0, 0.8, 0.8, {"el": "earth", "cb": func(e): pool(e.pos, 17.0, 5.0, "bog", 0.0, 1.0)})); end(2.8, 1.1)
 
 class OldSnapjaw extends BossFight:
 	## It fights from under the water. Bubbles say where it is. Its bite is quick and long, and leaves its whole side to you.
@@ -232,9 +232,9 @@ class OldRotcap extends BossFight:
 			_: fists()
 	func fists() -> void:                                            # left, right, and both: the last one sticks
 		start("fists"); wind(0.8); at(0.0, func(): mark(c.position + c.dir.rotated(-0.6) * 48.0, 34.0, 0.85, 1.1)); at(0.85, func(): strike(0.2); w.shake = 4.0); at(1.05, func(): wind(0.7); mark(c.position + c.dir.rotated(0.6) * 48.0, 34.0, 0.7, 1.1)); at(1.75, func(): strike(0.2); w.shake = 4.0)
-		at(2.0, func(): wind(1.1, 0.01); mark(c.position + c.dir * 50.0, 52.0, 1.1, 1.7, {"push": 300.0})); at(3.1, func(): strike(0.4); w.shake = 7.0; fissures(3, 0.9, 200.0, "earth", 0.8, c.position + c.dir * 50.0); plate = 1.0); end(3.4, 3.0)
+		at(2.0, func(): pose = "fists3"; wind(1.1, 0.01); mark(c.position + c.dir * 50.0, 52.0, 1.1, 1.7, {"push": 300.0})); at(3.1, func(): strike(0.4); w.shake = 7.0; fissures(3, 0.9, 200.0, "earth", 0.8, c.position + c.dir * 50.0); plate = 1.0); end(3.4, 3.0)
 	func march() -> void: start("march"); wind(0.9, 0.01); var n := 3 if phase == 1 else 5; at(0.0, func(): for a in n: for i in 7: mark(inner(c.position + toward().rotated((a - (n - 1) / 2.0) * 0.5) * (34.0 + i * 32.0), 0.97), 18.0, 0.6, 1.0, {"wait": 0.4 + i * 0.16, "el": "earth"})); at(0.9, func(): strike(0.5)); end(2.4, 1.3)
-	func rain() -> void: start("rain"); wind(0.8, 0.01); cry(1.0); for i in 10 if phase == 1 else 15: at(0.6 + i * 0.2, func(): mark(yp(0.4) if i % 3 == 0 else rim(randf() * TAU, sqrt(randf()) * 0.9), 21.0, 0.95, 0.9, {"el": "nature", "cb": func(e): if randf() < 0.4: pool(e.pos, 20.0, 5.0, "spore", 0.25, 0.6)})); end(3.4 if phase == 1 else 4.4, 1.2)
+	func rain() -> void: start("rain"); wind(0.8, 0.01); cry(1.0); at(0.8, func(): keep(1.9 if phase == 1 else 2.9)); for i in 10 if phase == 1 else 15: at(0.6 + i * 0.2, func(): mark(yp(0.4) if i % 3 == 0 else rim(randf() * TAU, sqrt(randf()) * 0.9), 21.0, 0.95, 0.9, {"el": "nature", "cb": func(e): if randf() < 0.4: pool(e.pos, 20.0, 5.0, "spore", 0.25, 0.6)})); end(3.4 if phase == 1 else 4.4, 1.2)
 	func stomp() -> void: start("stomp"); wind(0.8, 0.01); for i in 2: at(0.7 + i * 0.9, func(): strike(0.2); w.shake = 5.0; surge(c.position, 112.0, 260.0, 0.9, "earth")); end(2.6, 1.6)
 	func cap() -> void:                                              # it throws its own cap: it bounces about for a while, and it is bald until it is done
 		start("cap"); wind(0.9); at(0.9, func(): strike(); plate = 1.0; roll(c.position + toward() * 30.0, toward(), 150.0, 15.0, 7.0, 1.1, "rock_mud")); end(1.5, 1.6)

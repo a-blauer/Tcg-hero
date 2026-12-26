@@ -236,6 +236,7 @@ func _house(id: String) -> void:
 	var r: Rect2i = world.house_rect(id); var f: Font = DB.fonts["Jersey10-Regular"]
 	var x0 := float(r.position.x * T); var x1 := float(r.end.x * T); var y0 := float(r.position.y * T); var y1 := float(r.end.y * T)
 	var key := ("works" if world.is_lot(id) else id) + ("_night" if G.is_night() else "_day"); var mid := (x0 + x1) / 2.0
+	if not World.house_plan(id).is_empty(): _planned(id, r, World.house_plan(id), key); return
 	if wall_at.has(key):
 		var a: Dictionary = wall_at[key]; var ww := minf(float(a.w), x1 - x0 + 8.0)
 		_cap(Rect2(x0 - 6, y0 - 78, x1 - x0 + 12, 7))
@@ -246,6 +247,48 @@ func _house(id: String) -> void:
 	var dx := float((r.position.x + r.size.x / 2) * T)
 	_cap(Rect2(x0 - 6, y1, dx - T - x0 + 6, 8)); _cap(Rect2(dx + T, y1, x1 - dx - T + 6, 8))      # the front wall, seen from above, either side of the door
 	if not prompt_up: draw_string(f, Vector2(dx - 60, y1 + 26), "To the street", HORIZONTAL_ALIGNMENT_CENTER, 120, 16, Color("d8c4a0"))
+
+static var house_tex: Texture2D = null  # 1.18.0: the shops' own floors (art_src/art280_rooms.py)
+static var house_at := {}
+static func runs_of(pl: Dictionary) -> Array:
+	## A room's floor, cut into runs of columns that begin and end in the same rows: [first column, last + 1, first row, last row + 1], in tiles from its corner.
+	var w := int(pl.size[0]); var h := int(pl.size[1]); var xs := {0: true, w: true}
+	for q in pl.get("cut", []): xs[int(q[0])] = true; xs[int(q[0]) + int(q[2])] = true
+	var ks: Array = xs.keys(); ks.sort(); var out := []
+	for i in ks.size() - 1:
+		var top := 0; var bot := h
+		for q in pl.get("cut", []):
+			if int(ks[i]) < int(q[0]) or int(ks[i]) >= int(q[0]) + int(q[2]): continue
+			if int(q[1]) == 0: top = maxi(top, int(q[3]))
+			else: bot = mini(bot, int(q[1]))
+		if not out.is_empty() and out[-1][2] == top and out[-1][3] == bot: out[-1][1] = int(ks[i + 1])
+		else: out.append([int(ks[i]), int(ks[i + 1]), top, bot])
+	return out
+func _planned(id: String, r: Rect2i, pl: Dictionary, key: String) -> void:
+	## 1.18.0: a shop with a shape and a floor of its own (data/house_plans.json): corners cut off it, its door and its sign where its trade wants them.
+	if house_tex == null: house_tex = load("res://assets/interior/house_floors.png"); house_at = DB._json("res://data/house_floors.json")
+	var o := Vector2(r.position * T); var fa: Array = house_at[id]; var R := runs_of(pl); var wa: Dictionary = wall_at[key]; var fc: Dictionary = wall_at[id + "_face"]; var dx := float(world.house_door(id) * T); var n := R.size()
+	for i in n:
+		var a := float(int(R[i][0]) * T); var b := float(int(R[i][1]) * T); var t := float(int(R[i][2]) * T); var u := float(int(R[i][3]) * T)
+		draw_texture_rect_region(house_tex, Rect2(o.x + a, o.y + t, b - a, u - t), Rect2(float(fa[0]) + a, float(fa[1]) + t, b - a, u - t))
+		var x := a - (4.0 if i == 0 else 0.0); var e := b + (4.0 if i == n - 1 else 0.0); var wy := o.y + t - 72.0
+		if t == 0.0: draw_texture_rect_region(wall_tex, Rect2(o.x + x, wy, e - x, 72.0), Rect2(float(wa.x) + x + 4.0, float(wa.y), e - x, 72.0))
+		else:                                                            # a corner cut off: a plain stretch of the same wall, nearer
+			var q := x
+			while q < e: var cw := minf(float(fc.w), e - q); draw_texture_rect_region(wall_tex, Rect2(o.x + q, wy, cw, 72.0), Rect2(float(fc.x), float(fc.y), cw, 72.0)); q += cw
+			draw_rect(Rect2(o.x + (b - 1.0 if i == 0 else a), wy, 1, 72), INK)
+		_cap(Rect2(o.x + x - (2.0 if i == 0 else 0.0), wy - 6.0, e - x + (2.0 if i == 0 else 0.0) + (2.0 if i == n - 1 else 0.0), 7))
+		var fy := o.y + u                                                # the front wall, seen from above, but for the doorway
+		if dx - T >= o.x + a and dx + T <= o.x + b and u == float(r.size.y * T): _cap(Rect2(o.x + a - (6.0 if i == 0 else 0.0), fy, dx - T - o.x - a + (6.0 if i == 0 else 0.0), 8)); _cap(Rect2(dx + T, fy, o.x + b - dx - T + (6.0 if i == n - 1 else 0.0), 8))
+		else: _cap(Rect2(o.x + a - (6.0 if i == 0 else 0.0), fy, b - a + (6.0 if i == 0 else 0.0) + (6.0 if i == n - 1 else 0.0), 8))
+	_cap(Rect2(o.x - 6, o.y + int(R[0][2]) * T - 78, 6, (int(R[0][3]) - int(R[0][2])) * T + 86)); _cap(Rect2(o.x + r.size.x * T, o.y + int(R[-1][2]) * T - 78, 6, (int(R[-1][3]) - int(R[-1][2])) * T + 86))
+	draw_texture_rect_region(house_tex, Rect2(dx - T, o.y + r.size.y * T, 2 * T, 13), Rect2(float(fa[0]) + dx - o.x - T, float(fa[1]) + float(fa[3]) - 14.0, 2 * T, 13)); draw_rect(Rect2(dx - T, o.y + r.size.y * T + 13, 2 * T, 1), INK)      # the mat runs out under the door
+	for i in n - 1:                                                      # where one stretch steps back from the next
+		var x := o.x + int(R[i][1]) * T; var t0 := int(R[i][2]) * T; var t1 := int(R[i + 1][2]) * T; var b0 := int(R[i][3]) * T; var b1 := int(R[i + 1][3]) * T
+		if t0 != t1: _cap(Rect2(x - (6.0 if t0 > t1 else 0.0), o.y - 78 + minf(t0, t1), 6, absf(t0 - t1) + 7))
+		if b0 != b1: _cap(Rect2(x - (6.0 if b0 < b1 else 0.0), o.y + minf(b0, b1), 6, absf(b0 - b1) + 8))
+	sign_rects[String(world.house_name(id))] = plate(self, o.x + float(pl.sign) * T, o.y - 71.0, String(world.house_name(id)), Color("5a3d28"))
+	if not prompt_up: draw_string(DB.fonts["Jersey10-Regular"], Vector2(dx - 60, o.y + r.size.y * T + 26), "To the street", HORIZONTAL_ALIGNMENT_CENTER, 120, 16, Color("d8c4a0"))
 
 # ------------------------------------------------------------------ lamps
 func _sync_lights() -> void:

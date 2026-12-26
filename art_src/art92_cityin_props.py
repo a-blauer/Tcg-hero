@@ -580,7 +580,7 @@ def hide_rug(w=40, h=32):
 
 
 LIGHT_KIND = {'in_counter_bakery': 'lamp', 'in_counter_apoth': 'lamp', 'in_counter_smith': 'lamp', 'in_counter_outfit': 'lamp', 'in_counter_exchange': 'lamp',
-              'in_counter_guild': 'lamp', 'in_counter_arena': 'lamp', 'in_counter_tavern': 'candle', 'in_cauldron': 'glowshroom', 'in_table_map': 'candle', 'in_alchemy': 'candle'}
+              'in_counter_guild': 'lamp', 'in_counter_arena': 'lamp', 'in_counter_tavern': 'candle', 'in_cauldron': 'glowshroom', 'in_table_map': 'candle', 'in_alchemy': 'candle', 'in_playtable': 'candle'}
 
 
 # ==================================================================== packing into this task's band

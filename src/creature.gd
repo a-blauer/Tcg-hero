@@ -145,8 +145,9 @@ func _ready() -> void:
 	if inst.has("art") and ResourceLoader.exists("res://assets/creatures/%s.png" % String(inst.art)):      # 1.0: a village chief is drawn from a sheet of its own (one row, 15 frames)
 		var own := DB.t("creatures/" + String(inst.art)); sheet = [own, DB.cell(own), 1.0]; inst.v = 0
 	spr = Sprite2D.new(); spr.texture = sheet[0]; spr.region_enabled = true; cell = int(sheet[1]); base_scale = float(sheet[2]); smooth = spr.texture.get_width() >= cell * 21; blows = spr.texture.get_width() >= cell * 25
-	if is_boss and not inst.has("art") and is_equal_approx(base_scale, 1.0) and int(inst.get("look", inst.v)) == 0: acts = acts_of(String(inst.sp))      # 1.18.0
+	if is_boss and is_equal_approx(base_scale, 1.0) and int(inst.get("look", inst.v)) == 0: acts = acts_of(String(inst.get("art", inst.sp)))      # 1.18.0: the lords, and the great beasts (drawn from sheets of their own)
 	spr.scale = Vector2(base_scale, base_scale); drawn_h = roundf(float(bx[3]) * cell / size * base_scale)
+	if acts.has("box"): drawn_h = float(acts.box[3])
 	foot_y = roundf(-cell / 2.0 + 3.0 - (7.0 * cell / size if fly else 0.0)); spr.offset = Vector2(0, foot_y); add_child(spr)
 	if GLOWS.has(String(inst.sp)):                                   # 0.92.0 (cr1): what is drawn burning or glowing also lights the ground round it
 		var gw: Array = GLOWS[String(inst.sp)]
@@ -187,8 +188,8 @@ func perform(nm: String, secs := 0.0, high := 0.0) -> void:
 	if act in LIFTS and not (nm in LIFTS): spr.position.y = 0.0
 	act = nm; act_t = 0.0; act_d = secs; act_h = high
 	if nm != "" and own_tex == null:
-		own_tex = spr.texture; var file := "res://assets/creatures/%s_act.png" % String(inst.sp)
-		if ResourceLoader.exists(file) and is_equal_approx(base_scale, 1.0) and not inst.has("art"): act_tex = load(file)
+		own_tex = spr.texture; var file := "res://assets/creatures/%s_act.png" % String(inst.get("art", inst.sp))
+		if ResourceLoader.exists(file) and is_equal_approx(base_scale, 1.0): act_tex = load(file)
 func act_lift() -> float:
 	## How high it is off the ground just now, for what it is acting out: quick away, and faster and faster down.
 	var k := clampf(act_t / maxf(0.01, act_d), 0.0, 1.0)

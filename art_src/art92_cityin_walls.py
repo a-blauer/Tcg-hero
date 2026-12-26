@@ -11,7 +11,7 @@ import os, json, random, math
 import numpy as np
 from art92_cityin_vox import Vox, M, mid, shade, look, PAL, RAMPS, report, report_line, P, PREVIEW, Image
 
-ROOMS = {'bakery': 20, 'apoth': 20, 'smith': 20, 'outfit': 20, 'exchange': 22, 'tavern': 24, 'guild': 22, 'rival': 20, 'works': 18, 'arena': 30}
+ROOMS = {'bakery': 22, 'apoth': 20, 'smith': 20, 'outfit': 20, 'exchange': 22, 'tavern': 24, 'guild': 22, 'rival': 20, 'works': 18, 'arena': 30}
 H = 74                 # model height (the picture keeps the bottom 72 rows: the wall's face and the top of its cap)
 WD, OAK, PINE, IRON, BRASS, PAPER = ('wood_dark', 2), ('wood', 3), ('wood_light', 2), ('iron', 3), ('brass', 4), ('ui_paper', 4)
 
@@ -160,7 +160,7 @@ def bakery(w):
         w.shelf(x0, x1, 30, ['loaf', 'loaf', 'bun'], seed=x0); w.shelf(x0, x1, 46, ['loaf', 'bun', 'loaf'], seed=x0 + 3)
     for px in (24, 300):
         for k in range(3): v.cyl(w.X(px + k * 8), 3, 3.2, 54, 55, ('copper', 3)); v.box(w.X(px + k * 8), 2, 55, w.X(px + k * 8) + 1, 3, 59, ('copper', 2))
-    w.window(60, 52, 20, 10); w.window(180, 52, 20, 10)
+    w.window(60, 52, 20, 10); w.window(180, 52, 20, 10); w.shelf(300, 352, 30, ['bun', 'loaf'], seed=41); w.window(334, 52, 18, 10)      # (1.18.0: two tiles wider)
     w.lamp(124); w.lamp(234)
 
 
@@ -173,14 +173,14 @@ def apoth(w):
         for col in range(5):
             x0 = cx - 22 + col * 9; z0 = 4 + row * 8
             v.box(x0, 6, z0, x0 + 8, 7, z0 + 7, ('wood', 3)); v.box(x0 + 3, 7, z0 + 3, x0 + 5, 8, z0 + 4, BRASS)
-    for (x0, x1) in ((10, 128), (200, 318)):
+    for (x0, x1) in ((42, 128), (200, 286)):
         w.shelf(x0, x1, 26, ['bottle', 'bottle', 'jar'], seed=x0); w.shelf(x0, x1, 40, ['jar', 'bottle', 'bottle'], seed=x0 + 5)
     r = random.Random(3)
-    for px in list(range(14, 128, 14)) + list(range(204, 318, 14)):                                   # herbs drying on a line
+    for px in list(range(46, 128, 14)) + list(range(206, 286, 14)):                                   # herbs drying on a line
         x = w.X(px); c = r.choice((('leaf', 3), ('leaf_dark', 4), ('straw', 3), ('petal_violet', 3)))
         v.box(x, 3, 58, x + 1, 4, 61, ('straw', 2)); v.ell(x + .5, 3.5, 55.5, 2.2, 1.6, 3.0, c)
-    v.box(w.X(8), 2, 61, w.X(320), 3, 62, ('straw', 2))
-    w.window(70, 46, 18, 10); w.window(258, 46, 18, 10); w.lamp(120, 44); w.lamp(208, 44)
+    v.box(w.X(40), 2, 61, w.X(288), 3, 62, ('straw', 2))
+    w.window(78, 46, 18, 10); w.window(250, 46, 18, 10); w.lamp(120, 44); w.lamp(208, 44)
 
 
 def smith(w):
@@ -224,7 +224,7 @@ def outfit(w):
 def exchange(w):
     """Cool blue-grey plaster over a walnut dado: glass-fronted cases of cards and boxes along the wall, framed rare cards over them."""
     w.face('plaster', 'cloth_navy', dado=('wood_dark', 2)); v = w.v; r = random.Random(11)
-    for x0 in (10, 84, 206, 280):
+    for x0 in (42, 110, 184, 252):
         a = w.X(x0); b = a + 66; v.box(a, 0, 18, b, 7, 44, WD); v.cut(a + 2, 4, 20, b - 2, 7, 30); v.cut(a + 2, 4, 32, b - 2, 7, 42)
         for z0 in (20, 32):
             x = a + 3
@@ -232,7 +232,7 @@ def exchange(w):
         v.box(a, 6, 30, b, 7, 32, WD)
     cards = [('rarity_rare', 2), ('rarity_epic', 2), ('rarity_mythic', 2), ('berry', 3), ('rarity_uncommon', 2)]
     k = 0
-    for px in range(12, w.w - 6, 14):                                   # 0.92.0: a gallery of framed rare cards, frame to frame along the wall
+    for px in range(46, w.w - 40, 14):                                   # 0.92.0: a gallery of framed rare cards, frame to frame along the wall
         if any(abs(px - lx) < 9 for lx in (150, 210)): continue          # (the lamps hang between them)
         x = w.X(px); c = cards[k % 5]; k += 1
         v.box(x - 5, 0, 47, x + 5, 3, 61, ('gold', 3)); v.box(x - 4, 2, 48, x + 4, 3, 60, c, flat=True)      # the frame and the card's border
@@ -334,6 +334,10 @@ def build(name, night):
     return w
 
 
+FACES = {'bakery': ('plaster', 'fur_cream', ('cloth_teal', 3)), 'apoth': ('plaster', 'cloth_green', ('wood_dark', 2)), 'smith': ('stone', 'stone', None), 'outfit': ('plaster', 'cloth_pink', ('cloth_white', 3)),
+         'exchange': ('plaster', 'cloth_navy', ('wood_dark', 2)), 'tavern': ('boards', 'wood', None), 'guild': ('stone', 'stone_warm', None), 'rival': ('plaster', 'cloth_purple', ('cloth_navy', 2))}
+
+
 def generic(w):
     w.face('plaster', 'fur_cream', dado=('wood_dark', 2)); w.window(60); w.window(w.w - 60); w.lamp(w.w // 2 - 30); w.lamp(w.w // 2 + 30)
 
@@ -346,6 +350,8 @@ def main():
             pics.append((key, im)); meta[key] = {'x': 0, 'y': y, 'w': im.width, 'h': im.height}
             if night: meta[key]['lamps'] = lamps
             y += im.height
+    for name, face in FACES.items():                                      # 1.18.0: a plain stretch of each wall, for the corners cut off a room
+        w = Wall(8, False); w.face(face[0], face[1], dado=face[2]); im, _ = w.pic(); key = name + '_face'; pics.append((key, im)); meta[key] = {'x': 0, 'y': y, 'w': im.width, 'h': im.height}; y += im.height
     W = max(im.width for _, im in pics); atlas = Image.new('RGBA', (W, y), (0, 0, 0, 0))
     for (k, im) in pics: atlas.paste(im, (0, meta[k]['y']))
     atlas.save(P('assets/interior/walls.png')); json.dump(meta, open(P('data/walls.json'), 'w'))

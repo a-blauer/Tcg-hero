@@ -282,12 +282,16 @@ def glacier():
 LORDS = {'hollow_stag': stag, 'autumn': warden, 'coast': tide, 'swamp': snapjaw, 'fungal': morel, 'steppe': sentinel, 'desert': colossus, 'barrens': walker, 'volcanic': tyrant, 'crystal': sovereign, 'tundra': glacier}
 
 
-def painter(x): return importlib.import_module(MOD[x])
+class Beast:
+    """A great beast (art282_beasts.py), made to look like a lord's painter."""
+    def __init__(s, zone): import art282_beasts as M; s.M = M; s.draw = M.DRAW[zone]; s.frames = M.FRAMES[zone]; s.FORMS = [M.FM[zone]]; s.acts = M.ACTS[zone]
+    Canvas = property(lambda s: s.M.Canvas, lambda s, v: setattr(s.M, 'Canvas', v))
+def painter(x): return Beast(x[7:]) if x.startswith('beasts/') else importlib.import_module(MOD[x])
 def cell(M, fm, pose):
     pose = dict(pose); fl = pose.pop('flip', False); im = M.draw(fm, **pose); return flip(im) if fl else im
 def acts(x, only=None):
     """[every picture once], {act: {s, f, b, t, loop}} with their places in that list, the moves."""
-    M = painter(x); was = M.Canvas; M.Canvas = Wide; A, moves = LORDS[x](); pics = []; seen = {}; T = {}
+    M = painter(x); was = M.Canvas; M.Canvas = Wide; A, moves = (M.acts if x.startswith('beasts/') else LORDS[x])(); pics = []; seen = {}; T = {}
     try:
         for n, a in A.items():
             if only and n not in only: continue
@@ -309,7 +313,7 @@ def acts(x, only=None):
         if a[:, 0].any() or a[:, -1].any() or a[0].any() or a[-1].any(): print('  !', x, 'picture', i, 'touches the edge of its cell:', [n for n in T if any(i in T[n].get(v, []) for v in 'sfb')])
     return pics, T, moves
 if __name__ == '__main__':
-    what = sys.argv[1]; names = [n for n in sys.argv[2:] if n in MOD] or list(LORDS)
+    what = sys.argv[1]; names = [n for n in sys.argv[2:] if n in MOD or n.startswith('beasts/')] or list(LORDS)
     if what == 'look':
         from PIL import ImageDraw
         only = [a for a in sys.argv[3:]]; pics, T, _ = acts(names[0], only); L = [(n + ':' + v + str(i), q) for n in T for v in 'sfb' for i, q in enumerate(T[n].get(v, []))]; cw, ch = 172, 168; per = 11; pages = [L[i:i + per * 6] for i in range(0, len(L), per * 6)]
@@ -328,6 +332,8 @@ if __name__ == '__main__':
             a = np.array(W)[..., 3] > 0; box = None
             for r in range(len(rows)):
                 for f in range(6): ys, xs = np.nonzero(a[r * S:(r + 1) * S, f * S:(f + 1) * S]); b = [xs.min(), ys.min(), xs.max() + 1, ys.max() + 1]; box = b if box is None else [min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3])]
+            if x.startswith('beasts/'):                            # a great beast has no creature of its own: its box is kept with its acts
+                p = ROOT + 'data/boss_acts.json'; d = json.load(open(p)); d.setdefault(x, {})['box'] = [int(box[0]), int(box[1]), int(box[2] - box[0]), int(box[3] - box[1])]; json.dump(d, open(p, 'w'), indent=1); W.save(ROOT + 'assets/creatures/%s.png' % x); print(x, W.size, box); continue
             p = ROOT + 'data/creatures.json'; d = json.load(open(p))
             for c in d:
                 if c['id'] == 'boss_' + x: c['size'] = S; c['box'] = [int(box[0]), int(box[1]), int(box[2] - box[0]), int(box[3] - box[1])]
@@ -337,5 +343,5 @@ if __name__ == '__main__':
         for x in names:
             pics, T, moves = acts(x); cols = 12; W = Image.new('RGBA', (cols * CELL, (len(pics) + cols - 1) // cols * CELL))
             for i, im in enumerate(pics): W.paste(im, (i % cols * CELL, i // cols * CELL))
-            W.save(ROOT + 'assets/creatures/boss_%s_act.png' % x); d = json.load(open(p)) if os.path.exists(p) else {}
-            d['boss_' + x] = dict(cols=cols, acts=T, moves=moves); json.dump(d, open(p, 'w'), indent=1); print(x, len(pics), 'pictures', W.size)
+            nm = x if x.startswith('beasts/') else 'boss_' + x; W.save(ROOT + 'assets/creatures/%s_act.png' % nm); d = json.load(open(p)) if os.path.exists(p) else {}
+            d[nm] = dict(cols=cols, acts=T, moves=moves, **({'box': d[nm]['box']} if 'box' in d.get(nm, {}) else {})); json.dump(d, open(p, 'w'), indent=1); print(x, len(pics), 'pictures', W.size)

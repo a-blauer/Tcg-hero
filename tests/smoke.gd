@@ -2082,10 +2082,16 @@ func _quickfix() -> void:
 			if bit.get("rug", false): continue                          # 0.86.0: a rug is walked over
 			if w.free_at(Vector2((bit.t.x + 0.5) * 16.0, (bit.t.y + 0.5) * 16.0), 2.0): why_h += hid + ": can walk through " + String(bit.id) + "; "
 			if not Rect2i(r_h.position, r_h.size).encloses(Rect2i(bit.t, Vector2i(int(bit.tw), int(bit.th)))): why_h += hid + ": " + String(bit.id) + " in the wall; "
-		var dx_h := r_h.position.x + r_h.size.x / 2                    # 0.86.0: the way from the door to the counter is clear, and someone besides the keeper is in
-		for y_h in range(r_h.position.y + 3, r_h.end.y):
-			for x_h in [dx_h - 1, dx_h]:
-				if not w.free_at(Vector2((x_h + 0.5) * 16.0, (y_h + 0.5) * 16.0), 2.0): why_h += hid + ": the way to the counter is blocked at %d,%d; " % [x_h - r_h.position.x, y_h - r_h.position.y]
+		var door_h := Vector2i(w.house_door(hid), r_h.end.y - 1); var open_h := {door_h: true}; var todo_h := [door_h]      # 1.18.0: there is a way from the door to the counter, to everyone in it, and to every seat at a card table; and someone besides the keeper is in
+		while not todo_h.is_empty():
+			var q_h: Vector2i = todo_h.pop_back()
+			for d_h in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				var e_h: Vector2i = q_h + d_h
+				if r_h.has_point(e_h) and not open_h.has(e_h) and w.free_at(Vector2((e_h.x + 0.5) * 16.0, (e_h.y + 0.5) * 16.0), 3.0): open_h[e_h] = true; todo_h.append(e_h)
+		var ct_h: Dictionary = w.house_bits(hid)[0]
+		if not range(int(ct_h.tw)).any(func(k_h): return open_h.has(Vector2i(int(ct_h.t.x) + k_h, int(ct_h.t.y) + 1))): why_h += hid + ": no way from the door to the counter; "
+		for th5 in w.town.things.filter(func(th): return String(th.get("poi", "")) == "house"):
+			if not open_h.keys().any(func(o_h): return Vector2((o_h.x + 0.5) * 16.0, (o_h.y + 0.5) * 16.0).distance_to(th5.pos) < float(th5.r)): why_h += hid + ": no way to '%s'; " % String(th5.text)
 		if w.live.get("house", []).filter(func(n_h): return is_instance_valid(n_h) and n_h.has_meta("folk")).size() < 3: why_h += hid + ": nobody else in; "
 		if not DB.props.has("in_counter_" + hid) and hid != "rival": why_h += hid + ": no counter of its own; "
 		for x_h in range(r_h.position.x - 1, r_h.end.x + 1):

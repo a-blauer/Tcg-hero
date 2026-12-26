@@ -303,14 +303,14 @@ class BlackWing extends BossFight:
 		end((n - 1) * 1.7 + 2.2, 1.2)
 	func quills() -> void:                                           # feathers in a turning fan: walk with it
 		start("quills"); wind(0.7); var a0 := toward().angle() - 0.9; var way := 1.0 if randf() < 0.5 else -1.0
-		for i in 18: at(0.7 + i * 0.09, func(): c.strike_t = 0.15; for k in 3: shot(Vector2.RIGHT.rotated(a0 + (i * 0.16) * way + k * TAU / 3.0), 125.0, 0.6, "feather"))
+		for i in 18: at(0.7 + i * 0.09, func(): jab(0.15); for k in 3: shot(Vector2.RIGHT.rotated(a0 + (i * 0.16) * way + k * TAU / 3.0), 125.0, 0.6, "feather"))
 		end(2.6, 1.0)
 	func murder() -> void:                                           # the flock crosses in lanes, from one side and then the other
-		start("murder"); wind(0.8, 0.01); cry(1.0)
+		start("murder"); wind(0.8, 0.01); cry(1.0); at(0.8, func(): keep(2.0 if phase == 1 else 3.1))
 		for i in 2 if phase == 1 else 3: at(0.4 + i * 1.15, func(): var open := randi() % 5; rows(i % 2 == 0, 6, 14.0, 0.95, 0.9, [open], {"el": "shadow"}))
 		end(3.0 if phase == 1 else 4.1, 1.0)
 	func gust() -> void:                                             # her wings: you are blown toward the thorns, and quills come down the wind
-		start("gust"); at(0.0, func(): hop(rim(-PI * 0.5, 0.75), 0.5, 40.0)); at(0.55, func(): wind(0.6)); at(1.1, func(): strike(0.5); gale(Vector2.DOWN, 62.0, 3.2)); for i in 5: at(1.4 + i * 0.55, func(): c.strike_t = 0.2; for k in 7: if (k + i) % 3 != 0: shot(Vector2.DOWN, 130.0, 0.7, "feather", rim(-PI * 0.5 + (k - 3) * 0.3, 0.86))); end(4.6, 1.8)
+		start("gust"); at(0.0, func(): hop(rim(-PI * 0.5, 0.75), 0.5, 40.0)); at(0.55, func(): wind(0.6)); at(1.1, func(): keep(3.1); gale(Vector2.DOWN, 62.0, 3.2)); for i in 5: at(1.4 + i * 0.55, func(): jab(0.2); for k in 7: if (k + i) % 3 != 0: shot(Vector2.DOWN, 130.0, 0.7, "feather", rim(-PI * 0.5 + (k - 3) * 0.3, 0.86))); end(4.6, 1.8)
 
 class HarvestWarden extends BossFight:
 	## He goes in a swirl of leaves and is behind you. Later he stands among his scarecrows, and only one of them breathes.

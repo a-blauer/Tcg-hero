@@ -40,14 +40,14 @@ class Matriarch extends BossFight:
 			_: bite()
 	func bite() -> void: start("bite"); for i in 3: at(i * 0.6, func(): wind(0.42); fan(c.position, c.dir, 0.7, 50.0, 0.42, 0.8, {"blade": true, "el": ""})); at(0.42 + i * 0.6, func(): strike(0.14); run(c.dir, 26.0, 260.0, 0.0)); end(2.0, 1.4)
 	func laugh(n: int) -> void:                                      # lines from every side to where you stand, two rounds, turned a little
-		start("laugh"); wind(0.8, 0.01); cry(1.0); var a := randf() * TAU
+		start("laugh"); wind(0.8, 0.01); cry(1.0); at(0.8, func(): keep((2 if phase == 1 else 3) * 1.15 - 0.2)); var a := randf() * TAU
 		for r in 2 if phase == 1 else 3: at(0.5 + r * 1.15, func(): var q := yp(0.2); for i in n: var d := Vector2.RIGHT.rotated(a + r * 0.4 + i * TAU / n); lane(q - d * 150.0, d, 150.0 + 60.0, 11.0, 0.95, 0.9, {"push": 180.0}))
 		at(0.6 + (2 if phase == 1 else 3) * 1.15, func(): wind(0.6)); end(1.1 + (2 if phase == 1 else 3) * 1.15, 1.5)
 	func pounce(n: int) -> void:                                     # she fades into the dust and comes from behind
 		start("pounce")
 		for i in n: at(i * 1.45, func(): w.puff(c.position, 12, Color("e8d0a0"), 26.0, 0.6); hide(true)); at(0.55 + i * 1.45, func(): var d: Vector2 = (you().vel.normalized() if you().vel.length() > 5.0 else -toward()); hide(false); c.position = inner(yp() - d * 84.0, 0.9); wind(0.6); var q := yp(0.3); mark(q, 30.0, 0.8, 1.2, {"push": 200.0}); at(0.35, func(): hop(q, 0.42, 22.0, func(): strike(0.15))))
 		end(n * 1.45 + 0.1, 1.4)
-	func bones() -> void: start("bones"); wind(0.7); for i in 4: at(0.6 + i * 0.4, func(): c.strike_t = 0.18; spread(4 + i % 2, 0.95, 135.0, 0.7, "bone")); end(2.6, 1.0)
+	func bones() -> void: start("bones"); wind(0.7); for i in 4: at(0.6 + i * 0.4, func(): jab(0.18); spread(4 + i % 2, 0.95, 135.0, 0.7, "bone")); end(2.6, 1.0)
 	func ended() -> void: hide(false)
 
 class StormSentinel extends BossFight:
@@ -141,7 +141,7 @@ class GreatScarab extends BossFight:
 			_: push()
 	func push() -> void: start("push"); wind(1.0); lane(c.position, c.dir, 330.0, 15.0, 1.0, 0.0, {"dry": true, "aim": true}); at(1.0, func(): strike(0.3); ball(c.dir)); at(1.5, func(): if phase > 1: wind(0.6)); at(2.1, func(): if phase > 1: strike(0.2); ball(toward(), 150.0)); end(2.6, 1.2)
 	func wings(n: int) -> void: start("wings"); wind(0.6); for i in n: at(0.55 + i * 1.0, func(): var q := yp(0.4); mark(q, 38.0, 0.85, 1.3, {"push": 240.0}); hop(q, 0.85, 60.0, func(): spread(3, 0.55, 135.0, 0.5, "gust"))); end(0.6 + n * 1.0, 1.6)
-	func sand() -> void: start("sand"); wind(0.7); at(0.7, func(): c.state = c.S_ATTACK; c.strike_t = 1.8); var way := 1.0 if randf() < 0.5 else -1.0; for i in 6: at(0.4 + i * 0.3, func(): fan(c.position, toward().rotated(way * (i - 2.5) * 0.3), 0.3, 120.0, 0.55, 0.8, {"slow": 1.5, "el": "earth"})); end(3.0, 1.2)
+	func sand() -> void: start("sand"); wind(0.7); at(0.7, func(): keep(1.8)); var way := 1.0 if randf() < 0.5 else -1.0; for i in 6: at(0.4 + i * 0.3, func(): fan(c.position, toward().rotated(way * (i - 2.5) * 0.3), 0.3, 120.0, 0.55, 0.8, {"slow": 1.5, "el": "earth"})); end(3.0, 1.2)
 	func horn() -> void: start("horn"); wind(0.75); at(0.0, func(): fan(c.position, c.dir, 0.6, 70.0, 0.75, 1.4, {"aim": true, "push": 360.0, "blade": true, "el": ""})); at(0.75, func(): strike(0.3); run(c.dir, 34.0, 260.0, 0.0)); end(1.3, 1.6)
 
 class BuriedColossus extends BossFight:
@@ -202,13 +202,13 @@ class Gravejaw extends BossFight:
 			"ghosts": ghosts()
 			_: chain(2 if phase == 1 else 3)
 	func chain(n: int) -> void: start("chain"); for i in n: at(i * 0.95, func(): wind(0.6 if i > 0 else 0.8); lane(c.position, c.dir, 200.0, 14.0, 0.6 if i > 0 else 0.8, 0.0, {"dry": true, "aim": true})); at((0.8 if i == 0 else 0.6) + i * 0.95, func(): run(c.dir, 200.0, 430.0, 1.1)); end(n * 0.95 + 0.7, 1.7)
-	func howl() -> void: start("howl"); wind(0.9, 0.01); cry(1.0); for i in 3: at(0.8 + i * 0.6, func(): c.strike_t = 0.4; var q := rim(randf() * TAU, 0.98); lane(q, (yp(0.2) - q).normalized(), 380.0, 13.0, 0.85, 1.0, {"el": "shadow"})); end(2.9, 1.3)
+	func howl() -> void: start("howl"); wind(0.9, 0.01); cry(1.0); for i in 3: at(0.8 + i * 0.6, func(): jab(0.4); var q := rim(randf() * TAU, 0.98); lane(q, (yp(0.2) - q).normalized(), 380.0, 13.0, 0.85, 1.0, {"el": "shadow"})); end(2.9, 1.3)
 	func fetch() -> void:                                            # it goes for a bone, straight there; what is in the way is in the way
 		start("fetch"); var B := things("bone_pile"); if B.is_empty(): at(0.0, func(): opening(2.4); cry(0.4)); end(2.4); return
 		var b = B[randi() % B.size()]; var q := Vector2(b.position); at(0.0, func(): c.state = c.S_WINDUP; c.wind = 0.0; c.wind_total = 1.1; turn_rate = 0.001; c.dir = (q - c.position).normalized(); c.view = c.way_to(c.dir); lane(c.position, c.dir, c.position.distance_to(q), 14.0, 1.1, 0.0, {"dry": true}))
 		at(1.1, func(): run(c.dir, c.position.distance_to(q), 330.0, 1.2, func(): eat(b))); end(2.6, 1.6)
-	func eat(b) -> void: if is_instance_valid(b) and b.state != b.S_DEAD: b.on_break = Callable(); guests.erase(b); b._die_now(); c.hp = minf(c.max_hp * (float(cuts[phase - 2]) if phase > 1 else 1.0), c.hp + c.max_hp * 0.05); w.number(c.position + Vector2(0, -c.radius - 8), "+", Color("8af0a0"))
-	func ghosts() -> void: start("ghosts"); wind(0.8, 0.01); cry(0.8); for r in 3: at(0.4 + r * 0.95, func(): var a := randf() * TAU; for i in 4: var q := rim(a + i * PI * 0.5, 0.95); lane(q, (yp(0.25) - q).normalized(), 400.0, 10.0, 0.95, 0.9, {"el": "shadow"})); at(3.4, func(): wind(0.5)); end(3.9, 1.4)
+	func eat(b) -> void: if is_instance_valid(b) and b.state != b.S_DEAD: b.on_break = Callable(); guests.erase(b); b._die_now(); c.hp = minf(c.max_hp * (float(cuts[phase - 2]) if phase > 1 else 1.0), c.hp + c.max_hp * 0.05); show("h", 0.3); w.number(c.position + Vector2(0, -c.radius - 8), "+", Color("8af0a0"))
+	func ghosts() -> void: start("ghosts"); wind(0.8, 0.01); cry(0.8); at(0.8, func(): keep(2.6)); for r in 3: at(0.4 + r * 0.95, func(): var a := randf() * TAU; for i in 4: var q := rim(a + i * PI * 0.5, 0.95); lane(q, (yp(0.25) - q).normalized(), 400.0, 10.0, 0.95, 0.9, {"el": "shadow"})); at(3.4, func(): wind(0.5)); end(3.9, 1.4)
 
 class OssuaryWalker extends BossFight:
 	## A chapel of bones on four legs. When a leg goes into the ground it stays there a while: break it. Every leg gone slows it, and the fourth brings it down.
