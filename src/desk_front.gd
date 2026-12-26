@@ -553,7 +553,7 @@ static func _home(win, r: VBoxContainer) -> void:
 		if k < crew.size(): var h: Dictionary = crew[k]; pc.add_child(StaffWindow.face(h)); pc.tooltip_text = "%s: %s" % [String(h.name), G.task_words(h)]
 		else: var p := UIKit.icon_rect("pop"); p.modulate = Color(0.3, 0.2, 0.15, 0.28); p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; p.size_flags_vertical = Control.SIZE_SHRINK_CENTER; pc.add_child(p); pc.tooltip_text = "Room for one more. Hire someone on the Staff page."
 		pc.mouse_filter = Control.MOUSE_FILTER_STOP
-	r.add_child(g); var foot := UIKit.hbox(6); r.add_child(foot); foot.add_child(UIKit.button("Staff page", func(): ShopNav.go(win.hud, "Staff"), "Small")); var l := UIKit.label("Hiring costs %s gold." % Coin.s(G.hire_cost()) if crew.size() < cap else "Build more rooms to hire more people.", "Soft"); l.size_flags_vertical = Control.SIZE_SHRINK_CENTER; foot.add_child(l)
+	r.add_child(g); var foot := UIKit.hbox(6); r.add_child(foot); foot.add_child(UIKit.button("Staff page", func(): ShopNav.go(win.hud, "Staff"), "Small")); var l := UIKit.label("New staff start at %s gold a day." % Coin.s(G.hire_cost()) if crew.size() < cap else "Build more rooms to hire more people.", "Soft"); l.size_flags_vertical = Control.SIZE_SHRINK_CENTER; foot.add_child(l)
 static func _store(win, r: VBoxContainer) -> void:
 	## What you have most of, and how near it is to the most the stock can hold.
 	var cap := G.item_cap(); r.add_child(UIKit.section("Holds %d of each material" % cap, UIKit.label("These shelves: +%d" % G.SHELF_ROOM, "Soft"))); var ids: Array = DB.ITEM_ORDER.filter(func(i): return G.count(i) > 0); ids.sort_custom(func(a, b): return G.count(a) > G.count(b))

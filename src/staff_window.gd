@@ -1,9 +1,10 @@
 class_name StaffWindow
 extends GameWindow
-## Who works where. On the left, everyone on the payroll; on the right, every post in the shop. Pick a person, then pick their post.
-## Whoever was already on that post swaps with them, so nobody is ever dropped by accident.
+## Who works where, what they cost and what they become. On the left, everyone on the staff and whoever is on leave; on the right, whoever you pick, with every
+## job in the shop or the upgrades of a promotion (desk_staff.gd). Whoever was already on a job swaps with them, so nobody is ever dropped by accident.
 
-var pick: Dictionary = {}        # the hand whose post is being chosen
+var pick: Dictionary = {}        # the one being looked at
+var row := 0                     # 1.19.0: the rank whose three upgrades are laid out, or 0 for the jobs
 
 func _init(h) -> void:
 	hud = h
@@ -21,9 +22,21 @@ static func face(h: Dictionary, px := 2) -> TextureRect:
 
 func refresh() -> void:
 	ShopNav.sync(title_label.get_parent(), "Staff")
-	if not pick.is_empty() and not G.state.crew.has(pick): pick = {}
-	if pick.is_empty() and not G.state.crew.is_empty(): pick = G.state.crew[0]
-	DeskOps.staff(self)
+	var all := Crew.everyone()
+	if not pick.is_empty() and not all.any(func(h): return is_same(h, pick)):      # playing together the list may have come over the line afresh: the same one by name
+		var nm := String(pick.name); pick = {}
+		for h in all: if String(h.name) == nm: pick = h
+	if pick.is_empty() and not all.is_empty(): pick = all[0]
+	if pick.is_empty(): row = 0
+	DeskStaff.page(self)
+
+func pick_one(h: Dictionary) -> void:
+	## Somebody else on the list. While promotions are being given, straight to theirs if one is waiting.
+	pick = h; row = Crew.rank(h) + 1 if row > 0 and Crew.ready(h) and G.state.crew.any(func(x): return is_same(x, h)) else 0; rebuild()
+func promote(h: Dictionary, id: String) -> void:
+	if not Crew.promote(h, id): Sfx.play("error"); return
+	Sfx.play("reward", 0.8); G.toast.emit("%s is now %s, with %s." % [String(h.name), Crew.title(h), String(Crew.up(id).name)], "star")
+	row = Crew.rank(h) + 1 if Crew.ready(h) else 0; rebuild()
 
 func _does(b: Dictionary) -> String:
 	match String(DB.BUILDINGS[b.type].kind):

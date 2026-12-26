@@ -465,14 +465,9 @@ const KNACKS := {
 	"printer": {"name": "Printer's eye", "at": "press", "gain": 0.30, "desc": "Runs a card press 30% faster."},
 	"bench": {"name": "Recipe expert", "at": "recipe", "gain": 0.30, "desc": "Works 30% faster at any station that uses recipes."},
 	"steady": {"name": "Steady worker", "at": "any", "gain": 0.12, "desc": "Works 12% faster at any back-room station."}}
-## Staff learn their trade by working. Days at a post needed for each step, what the step is called, and the specialities one can take at the third.
+## Staff learn their trade by working: the days at a post that earn each rank, and what the ranks are called. What a promotion brings is in src/crew.gd (1.19.0).
 const HAND_STEPS := [0.0, 2.0, 5.0, 10.0, 18.0]
 const HAND_TITLES := ["Apprentice", "Junior", "Skilled", "Senior", "Master"]
-const TRADES := {
-	"seller": {"name": "Good talker", "desc": "When working the counter, customers pay 10% more."},
-	"quick": {"name": "Fast hands", "desc": "Works 33% faster at any station."},
-	"thrifty": {"name": "Thrifty", "desc": "25% of batches use no materials."},
-	"showman": {"name": "Showman", "desc": "When working the counter, 10% more customers come in."}}
 # ---- the trade: what makes a card shop a business with somewhere to go
 ## Reputation ranks: [reputation needed, what the town calls you, what the rank brings]. Reputation comes from sales, special orders and goals.
 ## 1.16.0: each also opens stations and machines (src/ranks.gd), so they come about as fast as the zones do: --peek --only=econ240 prints what a shop day earns.
@@ -577,7 +572,7 @@ const MILESTONES := [
 	["sold", "Shopkeeper", "cards sold", [10, 50, 200, 600, 1500], 20], ["earned", "Gold earned", "gold earned", [1000, 10000, 50000, 250000, 1000000], 25], ["opened", "Card printer", "cards imbued", [10, 50, 200, 600], 20],
 	["orders", "Special deliveries", "special orders filled", [3, 10, 30, 80], 30], ["goods", "Outfitter", "sleeves, binders, mats and packs sold", [15, 80, 300, 1000], 20], ["restored", "Restorer", "worn cards restored", [5, 25, 100, 300], 25],
 	["mail", "By blimp", "mail orders sent", [3, 12, 40, 100], 30], ["auctions", "Auctioneer", "lots sold at auction", [3, 15, 50, 150], 30], ["forms", "Card discoverer", "forms recorded", [20, 60, 150, 300, 575], 25], ["sets", "Completist", "zone sets completed", [1, 3, 6, 12], 40],
-	["isles", "Far traveler", "zones visited", [2, 4, 8, 12], 25], ["staff", "Employer", "staff hired", [1, 3, 6, 10], 20], ["masters", "Good boss", "staff trained to Skilled or better", [1, 3, 6], 30], ["rival", "Beating the competition", "weeks you outsold Vellum & Vane", [1, 3, 6, 12], 40], ["mysets", "Publisher", "sets of your own released", [1, 3, 6], 50], ["ladder", "Card sharp", "tavern regulars beaten", [1, 3, 6], 35],
+	["isles", "Far traveler", "zones visited", [2, 4, 8, 12], 25], ["staff", "Employer", "staff hired", [1, 3, 6, 10], 20], ["masters", "Good boss", "staff promoted to Skilled or better", [1, 3, 6], 30], ["rival", "Beating the competition", "weeks you outsold Vellum & Vane", [1, 3, 6, 12], 40], ["mysets", "Publisher", "sets of your own released", [1, 3, 6], 50], ["ladder", "Card sharp", "tavern regulars beaten", [1, 3, 6], 35],
 	["size", "Builder", "shop size", [2, 3, 4, 5, 6], 40], ["finish", "Finisher", "holo cards made or cards graded", [5, 25, 100], 25], ["relics", "Relic hunter", "relics recovered", [1, 3, 6, 12], 50]]
 const ORDER_NAMES := ["Mrs. Quill", "Young Tobias", "The Harbormaster", "Dame Ashby", "A blimp captain", "Brother Aldous", "The Alderman", "Widow Finch", "A traveling tutor", "The Lamplighter"]
 
@@ -672,6 +667,7 @@ const MENTOR := {
 	"How is the shop laid out?": "The front room has the counter, the display cases and anything customers use. The back room (through the Staff door) has your stations and stock. The build menu shows where each fixture goes.",
 	"How do I unlock stations?": "Raise your shop's rank. Selling cards, filling special orders and finishing the day's goals all earn reputation, and every rank unlocks new stations and better machines for good. The Grow page of the shop menu (H) lists them. Bosses teach you weapons, armor and tools.",
 	"How do I get staff to make things?": "Assign someone to a station on the Staff page of the shop menu (H). Then open the station and choose Load to put materials in from your stock. You decide how much. They use only what you load, and the rest of your stock is left alone. You can work any station by hand without loading it.",
+	"What do staff cost?": "Everyone on your staff is paid each morning, from the shop's gold first and then from your purse. Anyone you can't pay stays home until you can. Days at work make them ready for a promotion, which doubles their wage and gives an upgrade you choose. If you don't need someone, put them on leave. They cost nothing and keep all they have learned.",
 	"How does the shop sell?": "Flip the door sign to OPEN. Customers bring cards from your Display Cases to the counter. Serve them yourself or hire a clerk (press H, then Staff). A better shop attracts more customers.",
 	"How do I fight well?": "Enemies flash gold right before they hit. Dash away, or block at that moment to parry. Red ground is about to be hit by a big attack, so get off it. Heavy attacks interrupt enemies and break shields. The last hit of a combo is heavy, and so is an attack right after a dash. You can also charge one: hold the attack button and let go when your weapon flashes. The right button does something different with almost every weapon. It takes mana, and a few seconds to come back. A zone weapon's charged attack takes mana too. Landing hits gives mana back.",
 	"How do I gain levels?": "Fight enemies, find new places, serve customers, work the stations well, and play cards.",
@@ -977,7 +973,7 @@ var BUILDINGS := {
 	"preorder_desk": {"name": "Preorder Desk", "desc": "+1 special order (2, then 3 when upgraded). Orders pay 20% more and give you 2 extra days.", "cost": {"wood": 60, "paper": 30, "ingot": 3, "gold": 500}, "hall": 1, "kind": "preorder", "appeal": 2},
 	"vending_machine": {"name": "Vending Machine", "desc": "Sells up to 3 packs a night without staff (6, then 9 when upgraded).", "cost": {"steel": 10, "ingot": 10, "stone": 20, "gold": 1500}, "hall": 1, "kind": "vending", "appeal": 2},
 	"market_stall": {"name": "Display Case", "desc": "Holds 8 cards for sale (12, then 16 when upgraded).", "cost": {"wood": 30, "fiber": 10}, "hall": 1, "kind": "stall", "rate": 30.0},
-	"townhouse": {"name": "Staff Room", "desc": "Room for four more staff.", "cost": {"wood": 60, "stone": 50, "gold": 200}, "hall": 1, "kind": "home", "appeal": 2},
+	"townhouse": {"name": "Staff Room", "desc": "Room for four more staff. Everyone learns 50% faster.", "cost": {"wood": 60, "stone": 50, "gold": 200}, "hall": 1, "kind": "home", "appeal": 2},
 	"smelter": {"name": "Smelter", "desc": "Smelts ore into iron, steel, mithril and adamant bars.", "cost": {"stone": 40, "ore": 6, "wood": 10}, "hall": 1, "kind": "recipe", "rate": 14.0,
 		"recipes": [{"in": {"ore": 2, "wood": 2}, "out": {"ingot": 1}}, {"in": {"ore": 2, "coal": 2}, "out": {"steel": 1}}, {"in": {"mithril_ore": 2, "coal": 1}, "out": {"mithril": 1}}, {"in": {"adamant_ore": 2, "coal": 2}, "out": {"adamant": 1}}]},
 	"tannery": {"name": "Tannery", "desc": "Tans each region's hides into leather.", "cost": {"wood": 40, "hide": 6}, "hall": 1, "kind": "recipe", "rate": 14.0,
@@ -1091,7 +1087,7 @@ const JOURNAL := [
 	["five", "Make five more", "Bring home five more essence and make a card from each one."],
 	["cave", "Go underground", "Find a cave or a dungeon and go in. Enemies underground drop more essence. Bring potions."],
 	["tool", "Buy a travel tool", "Something blocks the way into every new zone. Stride & Sole, by the North Gate, sells the tool that gets you through. Sell cards until the shop can pay for the first one."],
-	["worker", "Hire some help", "Hire someone on the Staff page of the shop menu (H). They can serve customers for you."],
+	["worker", "Hire some help", "Hire someone on the Staff page of the shop menu (H). For a daily wage, they serve customers for you."],
 	["hall2", "Grow the business", "Press H for the shop menu and expand the shop."],
 	["hall1", "Break ground", "Beat the Slime King for his crown. Then pay for the first stage of the Grand Card Hall."],
 	["deck", "Build a deck", "Put ten of your own cards in your deck (C). The house adds enough to make 20."],

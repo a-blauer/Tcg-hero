@@ -167,9 +167,12 @@ func _state() -> Array:
 	if G.on_line(b):                                                    # 0.88.0: worked by whoever on Card Production has work for it
 		var wk = G.worker_of(b)
 		if G.line_hands().is_empty(): return ["Nobody is on Card Production. Work it by hand.", "warn"]
+		if not G.line_hands().any(func(h): return Crew.paid(h)): return ["Card Production staff were not paid today, so they stayed home.", "warn"]      # 1.19.0
 		if wk == null: return [blocked(), "warn"] if blocked() != "" else ["Card Production staff will come when there is work here.", "off"]
 		if not G.fed(wk): return ["%s has not eaten today and is working at half speed. Put a meal in stock." % String(wk.name), "warn"]
 		return ["%s is %s." % [String(wk.name), G.line_doing(wk)], "good"]
+	var hw = G.hand_at(str(int(b.uid)))
+	if hw != null and not Crew.paid(hw): return ["%s was not paid today and stayed home. Pay wages on the Staff page." % String(hw.name), "warn"]      # 1.19.0
 	if not G.staffed.has(int(b.uid)): return ["No worker assigned. Nothing is being made.", "warn"]
 	if blocked() != "": return [blocked(), "warn"]
 	if not G.fed_at(b): return ["%s has not eaten today and is working at half speed. Put a meal in stock." % String(G.hand_at(str(int(b.uid))).name), "warn"]
@@ -216,9 +219,10 @@ func _action() -> Array:
 			return ["Work by hand", func(): _by_hand(mk), Loads.can(b, mk[0]), "Work it yourself for as long as you like.\nEach piece uses: %s, from what is loaded and then from the stock.\n%s" % [G.cost_words(hj.uses), "You make: %s.\nStaff make: %s per batch." % [bh, Jobs.words(mk[1])] if bh != "" else "You make: more, the better you do."], ("By hand: " + bh) if bh != "" else "good work makes more"]
 	return []
 
+func _here() -> Variant: var w = G.worker_of(b); return w if Crew.paid(w) else null      # 1.19.0: whoever is really at it today
 func _hero(into: Control = null) -> void:
 	var hp := UIKit.hero(10); (into if into != null else body).add_child(hp[0]); var row: HBoxContainer = hp[1]
-	var pic := StationView.framed(b, Vector2(124, 76)); (pic.get_child(0) as StationView).worker = G.worker_of(b) if G.on_line(b) else G.hand_at(str(int(b.uid))); pic.tooltip_text = String(d.desc); pic.mouse_filter = Control.MOUSE_FILTER_STOP; row.add_child(pic)      # 1.18.0: the station in its own corner of the room, and whoever works there
+	var pic := StationView.framed(b, Vector2(124, 76)); (pic.get_child(0) as StationView).worker = _here(); pic.tooltip_text = String(d.desc); pic.mouse_filter = Control.MOUSE_FILTER_STOP; row.add_child(pic)      # 1.18.0: the station in its own corner of the room, and whoever works there
 	var rightv := UIKit.vbox(3); rightv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; rightv.alignment = BoxContainer.ALIGNMENT_CENTER; row.add_child(rightv)
 	hp[0].tooltip_text = String(d.desc)      # 0.90.0: what the station is for is its tooltip; the plate shows what goes in, what comes out and how it stands
 	row = UIKit.hbox(10); rightv.add_child(row)
@@ -261,13 +265,23 @@ func _crew(left: VBoxContainer) -> void:
 	if G.on_line(b): _line_crew(left); return
 	var cd := UIKit.card(2); left.add_child(cd[0]); var who: Variant = G.hand_at(str(int(b.uid)))
 	var head := UIKit.hbox(4); cd[1].add_child(head); head.add_child(UIKit.label("Worker", "Section")); head.add_child(UIKit.spacer())
-	var fast := int(round((G.knack_speed(b) - 1.0) * 100.0))
-	if who != null and fast > 0: var fc := UIKit.chip("+%d%%" % fast, "Good"); fc.tooltip_text = "%s: %s" % [String(DB.KNACKS[who.knack].name), String(DB.KNACKS[who.knack].desc)]; fc.mouse_filter = Control.MOUSE_FILTER_STOP; head.add_child(fc)
+	var fast := int(round((G.knack_speed(b) * G.skill_speed(b) - 1.0) * 100.0))      # 1.19.0: what they are good at, their rank and their upgrades together
+	if who != null and not Crew.paid(who): var nc := UIKit.chip("Not paid", "Bad"); nc.tooltip_text = "%s stayed home. Pay wages on the Staff page." % String(who.name); nc.mouse_filter = Control.MOUSE_FILTER_STOP; head.add_child(nc)
+	elif who != null and fast > 0: var fc := UIKit.chip("+%d%%" % fast, "Good"); fc.tooltip_text = _why_fast(who); fc.mouse_filter = Control.MOUSE_FILTER_STOP; head.add_child(fc)
 	var wrow := UIKit.hbox(5); cd[1].add_child(wrow)
 	if who != null: wrow.add_child(StaffWindow.face(who, 1))
 	var wl := UIKit.label("Nobody" if who == null else String(who.name), "Warn" if who == null else "Strong"); wl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; wl.clip_text = true; wrow.add_child(wl)
 	if who != null and who.has("home"): wl.tooltip_text = "Working here for now, then going back to %s." % (G.post_name(String(who.home)) if String(who.home) != "" else "resting"); wl.mouse_filter = Control.MOUSE_FILTER_STOP
 	var sb := _send_btn(); sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; cd[1].add_child(sb)      # under the name, the width of the card: the name keeps its room
+
+func _why_fast(who: Dictionary) -> String:
+	## Why somebody works faster than a new hire would: what they are good at here, their rank, and whichever upgrades help.
+	var out := []
+	if G.knack_fits(who, String(DB.BUILDINGS[b.type].kind)): out.append("%s: +%d%%" % [String(DB.KNACKS[who.knack].name), int(round(float(DB.KNACKS[who.knack].gain) * 100.0))])
+	if Crew.rank(who) > 1: out.append("%s: +%d%%" % [Crew.title(who), int(round(Crew.QUICKER * (Crew.rank(who) - 1) * 100.0))])
+	for id in ["quick", "touch"]: if Crew.has(who, id): out.append("%s: +25%%" % String(Crew.up(id).name))
+	if Crew._other(who, "leader"): out.append("%s on the staff: +10%%" % String(Crew.up("leader").name))
+	return "\n".join(out)
 
 func _line_crew(left: VBoxContainer) -> void:
 	## 0.88.0: a machine of the line has no worker of its own. It is worked by Card Production staff: who is at it now, if anyone.

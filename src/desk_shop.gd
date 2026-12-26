@@ -29,6 +29,7 @@ static func _list(win, st: Control, town, open: bool, night: bool) -> void:
 			Desk.key(c, String(it.btn), func():
 				if act == "open": town.flip_sign()
 				elif act == "fill": G.fill_posts(); Sfx.play("confirm", 0.6)
+				elif act == "wages": Sfx.play("coin" if Crew.pay_now() > 0 else "error", 0.7)      # 1.19.0
 				elif act == "mail":                                          # 0.90.0: every restored repair goes back in the post
 					for o in G.repairs_ready().duplicate(): G.mail_repair(o)
 					Sfx.play("paper", 0.6)
@@ -57,7 +58,8 @@ static func _fine(open: bool, night: bool) -> Array:
 	else:
 		if G.clerk(): out.append(["%s is at the counter" % String(G.hand_at("counter").name), true])
 		if not crew.any(func(h): return String(h.get("post", "")) == ""): out.append(["Everyone has a job", true])
-		if not crew.any(func(h): return String(h.get("post", "")) != "" and not G.fed(h)): out.append(["Everyone has eaten today", true])
+		if Crew.unpaid().is_empty(): out.append(["Wages are paid: %s gold a day" % Coin.s(Crew.bill()), true])
+		if not G.eaters().any(func(h): return not G.fed(h)): out.append(["Everyone has eaten today", true])
 	if G.bare_stations() == 0: out.append(["Every station has a worker", true])
 	if Loads.waiting().is_empty(): out.append(["No machine is waiting for materials", true])
 	out.append(["%d proof%s to print" % [G.line_at(0).size(), "" if G.line_at(0).size() == 1 else "s"] if not G.line_at(0).is_empty() else "No proofs to print", not G.line_at(0).is_empty()])

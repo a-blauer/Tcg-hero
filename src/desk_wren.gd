@@ -2,7 +2,7 @@ class_name DeskWren
 ## 1.18.0: Wren's page: who she is and what you can ask at the left, her answer on the open notebook at the right, with a row of pictures under it that show the
 ## same thing: what to pick up, where to take it, what comes of it.
 
-## What the pictures are: "icon:" a thing, "fix:" a station, "foe:" an enemy of a zone, "tool:" a travel tool, "kit:" a piece of the interface, "hall" the finished Hall.
+## What the pictures are: "icon:" a thing, "fix:" a station, "foe:" an enemy of a zone, "tool:" a travel tool, "kit:" a piece of the interface, "up:" a mark of the Staff page, "hall" the finished Hall.
 const MAKE := [["icon:essence", "Store the essence"], ["fix:imbue_altar", "Imbue it on paper"], ["fix:card_press", "Print the proof"], ["fix:card_cutter", "Cut the card"]]
 const PICS := {
 	"Where do cards come from?": MAKE,
@@ -11,6 +11,7 @@ const PICS := {
 	"How is the shop laid out?": [["fix:town_hall", "The counter, in front"], ["fix:market_stall", "Cases for customers"], ["fix:card_press", "Stations, in back"], ["kit:sign_open", "The sign on the door"]],
 	"How do I unlock stations?": [["icon:gold", "Sell cards"], ["fix:mailbox", "Fill special orders"], ["icon:star", "The rank goes up"], ["fix:smelter", "New stations open"]],
 	"How do I get staff to make things?": [["icon:pop", "Give someone the job"], ["icon:fiber", "Load materials"], ["fix:paper_mill", "They work"], ["icon:paper", "It lands in stock"]],
+	"What do staff cost?": [["up:wages", "A wage every morning"], ["up:promote", "Days earn a promotion"], ["up:quick", "You pick the upgrade"], ["up:leave", "Or give them leave"]],
 	"How does the shop sell?": [["fix:market_stall", "Put cards on show"], ["kit:sign_open", "Turn the sign"], ["fix:town_hall", "Serve at the counter"], ["icon:gold", "Take the gold"]],
 	"How do I fight well?": [["icon:shield", "Block at the gold flash"], ["icon:sk_step", "Dash off red ground"], ["icon:sword", "Hold to charge"], ["icon:mana", "Hits give mana back"]],
 	"How do I gain levels?": [["icon:sword", "Fight"], ["icon:map", "Explore"], ["icon:hammer", "Work the stations"], ["icon:deck", "Play cards"]],
@@ -23,7 +24,7 @@ const GOAL := {"foe": [["foe:meadow", "Beat an enemy"], ["icon:essence", "Pick u
 	"sell": [["fix:market_stall", "Put the card on show"], ["kit:sign_open", "Turn the sign"], ["fix:town_hall", "Serve at the counter"], ["icon:gold", "Your first gold"]], "duel": [["fix:tavern", "Sit down at a table"], ["icon:deck", "Play a game"]],
 	"press": [["icon:fiber", "Gather fiber"], ["fix:paper_mill", "Build a Paper Vat"], ["icon:paper", "Make paper"]], "blank": [["icon:woad", "Gather pigment"], ["fix:ink_vat", "Build an Ink Mill"], ["icon:ink_c", "Grind the inks"]],
 	"cave": [["icon:potion", "Bring potions"], ["foe:cave", "Go below"], ["icon:essence", "More essence there"]], "tool": [["icon:gold", "Sell cards"], ["tool:forest", "Buy your first tool"], ["icon:map", "A new zone"]],
-	"worker": [["icon:gold", "Save the fee"], ["icon:pop", "Hire someone"], ["fix:town_hall", "They serve for you"]], "hall2": [["icon:wood", "Bring wood"], ["icon:stone", "And stone"], ["icon:house", "Expand the shop"]],
+	"worker": [["icon:pop", "Hire someone"], ["up:wages", "10 gold every morning"], ["fix:town_hall", "They serve for you"]], "hall2": [["icon:wood", "Bring wood"], ["icon:stone", "And stone"], ["icon:house", "Expand the shop"]],
 	"hall1": [["trophy:meadow", "The Slime King's crown"], ["icon:gold", "Gold and materials"], ["hall", "The Hall, one day"]], "deck": [["icon:deck", "Ten of your cards"], ["fix:tavern", "Play them"]], "dungeon": [["icon:potion", "Bring potions"], ["foe:cave", "Fight your way down"], ["icon:star", "Beat the boss"]],
 	"travel": [["tool:autumn", "Buy more tools"], ["icon:map", "Three more zones"]], "study": [["fix:library", "Study Shelves"], ["icon:book", "Pay for a study"]], "bounty": [["icon:star", "Take a job"], ["icon:gold", "Claim your pay"]],
 	"cup": [["icon:deck", "Twenty cards"], ["fix:tavern", "Host a tournament"], ["icon:star", "Win it"]], "mythic": [["orb:5", "Mythic essence"], ["icon:deck", "The rarest card"]], "relics": [["foe:meadow", "Zone bosses"], ["icon:heart", "Six relics"]],
@@ -52,6 +53,7 @@ static func _picture(into: Control, key: String, at: Vector2, sz: Vector2) -> vo
 		"orb": Desk.paint(into, at, sz, func(ci): AltarView.orb(ci, sz / 2.0, 20.0 if sz.y > 80.0 else 15.0, DB.ESSENCE_COL[int(id)], 0.0, 1.0)); return
 		"icon": t = UIKit.smooth(DB.icon(id), 3 if sz.y > 80.0 else 2)
 		"kit": t = UIKit.kit(id)
+		"up": t = DeskStaff.art(id, 48)
 		"fix": t = DB.fixture_tex(id)
 		"tool": t = Travel.icon(id, 48)
 		"trophy": t = Trophy.icon(id, 48)

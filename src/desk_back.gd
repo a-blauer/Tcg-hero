@@ -113,7 +113,7 @@ static func _recipe(win, c: Control) -> void:
 	var b: Dictionary = win.b; var d: Dictionary = win.d; var kitchen: bool = String(b.type) == "kitchen"; var n: int = d.recipes.size(); var h := clampf(floorf((RH - (24.0 if kitchen else 4.0) - 4.0 * (n - 1)) / n), 38.0, 52.0); var y0 := 0.0
 	if kitchen:                                                        # 0.76.0: you eat here too
 		var why := G.eat_why(); Desk.key(c, "Eat the best meal", func(): Sfx.play("pickup" if G.eat() else "error", 0.7), Vector2(-2, 0), Vector2(112, 19), "Small", why, "Eats your best meal. Your food bar is %d%% full. Better meals give a small bonus." % int(G.full()))
-		Desk.words(c, "%d meals in stock, %d of %d staff fed today" % [G.meals_in_stock(), G.staff_fed(), G.state.crew.filter(func(hh): return String(hh.get("post", "")) != "").size()], Vector2(4, 2), 264, "Light", 14); y0 = 22.0
+		Desk.words(c, "%d meals in stock, %d of %d staff fed today" % [G.meals_in_stock(), G.staff_fed(), G.eaters().size()], Vector2(4, 2), 264, "Light", 14); y0 = 22.0
 	var list := Control.new(); list.custom_minimum_size = Vector2(RW - 12, n * (h + 4.0)); list.mouse_filter = Control.MOUSE_FILTER_PASS; var full: bool = n * (h + 4.0) - 4.0 > RH - y0; var w := RW - (12.0 if full else 2.0); var col := 118.0
 	for rc in d.recipes: col = maxf(col, _wide(rc["in"], true) + 12.0)
 	col = minf(col, 188.0)                                              # the products stand under one another

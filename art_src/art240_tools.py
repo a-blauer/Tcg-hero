@@ -164,4 +164,4 @@ def main():
     for i, z in enumerate(zs): sc.paste(scene(z), (0, i * SH))
     if look: big.save('/tmp/tl.png'); sc.save('/tmp/ts.png')
     else: sc.save(R + '/assets/ui/travel_scenes.png')
-main()
+if __name__ == '__main__': main()

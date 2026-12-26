@@ -811,17 +811,20 @@ func serve(c: Dictionary, price: int, by_player: bool, who := "") -> void:
 	if not queue.has(c): return
 	if c.has("drop") or c.has("pickup"): _repair_serve(c, by_player, who); return      # 0.90.0: a card left for repair, or the fee for one
 	if c.has("entrant"): _entrant_serve(c, by_player, who); return     # 1.6.0: a buy-in for tonight's tournament
-	var s: Sprite2D = c.n; var what := carrying(c)
+	var s: Sprite2D = c.n; var what := carrying(c); var clerked: bool = not by_player and who == ""; var kd := String(c.get("kind", "browser"))      # 1.19.0: served by whoever minds your counter, at the prices they get
 	if c.has("card"):
-		G.ring_up(c.card, price, String(c.get("kind", "browser")), c.get("exact", false), by_player)
-		for a in c.get("also", []): G.ring_up(a.card, int(a.price), String(c.get("kind", "browser")), false, by_player); price += int(a.price)      # the rest of what they carried up, each at its ticket
+		G.ring_up(c.card, price, kd, c.get("exact", false), by_player)
+		for a in c.get("also", []): var ap := Coin.q(int(a.price) * G.counter_gain(a.card)) if clerked else int(a.price); G.ring_up(a.card, ap, kd, false, by_player); price += ap      # the rest of what they carried up, each at its ticket
+		if clerked and Crew.one_more():                                 # an Upseller talks them into another
+			var om := G.also_one(c.card, kd, String(c.get("isle", "")))
+			if not om.is_empty(): var op := Coin.q(int(om.price) * G.counter_gain(om.card)); G.ring_up(om.card, op, kd, false, false); price += op; world.number(s.position + Vector2(0, -46), "And this one too.", Color("e8e0ff"))
 		G.case_refill()
 	else: price = 0
 	if c.has("who"):                                                  # they remember how it went: served by you, and at the price they first offered, counts for most
 		G.loyal_add(c.who, "sale" if by_player else "clerk")
 		if by_player and c.has("card") and price <= int(c.get("open", price)): G.loyal_add(c.who, "fair")
 	if by_player: G.prof_gain("charisma", 2)
-	price += G.sell_goods(c.get("goods", []), by_player and not c.has("card")); queue.erase(c); c.state = "paid"; c.wait = 1.1; c.goal = s.position
+	price += G.sell_goods(c.get("goods", []), by_player and not c.has("card"), G.counter_gain() if clerked else 1.0); queue.erase(c); c.state = "paid"; c.wait = 1.1; c.goal = s.position
 	if c.has("tag") and is_instance_valid(c.tag): c.tag.queue_free()
 	world.number(s.position + Vector2(0, -34), "+%s gold" % Coin.s(price), Color("ffe08a"), true); FxSheet.play(world.fx_root, "coins", s.position + Vector2(0, 2), "gold"); Sfx.play("till", 0.9)
 	world.number(s.position + Vector2(0, -22), "Thank you!" if not c.get("exact", false) else "Just what I wanted!", Color("8af0d0"))
@@ -905,8 +908,8 @@ func _customer_tick(dt: float) -> void:
 			if way.is_empty(): bell()          # the bell over the door: someone has come in
 	_host_town(dt)                                                     # 1.6.0: tonight's tournament players: in to buy in, to their seats, and home again
 	if G.clerk() and not queue.is_empty() and queue[0].get("ready", false):                  # the clerk rings them through, one at a time
-		clerk_t += dt
-		if clerk_t >= 3.5 / (1.5 if G.has_study("patter") else 1.0) / (2.0 if G.project("second_till") else 1.0): clerk_t = 0.0; serve(queue[0], Coin.q(int(queue[0].price) * G.counter_gain()), false)
+		clerk_t += dt * G.hand_speed(Crew.clerk())                        # 1.19.0: the quicker they are, the sooner
+		if clerk_t >= 3.5 / (1.5 if G.has_study("patter") else 1.0) / (2.0 if G.project("second_till") else 1.0): clerk_t = 0.0; serve(queue[0], Coin.q(int(queue[0].price) * G.counter_gain(queue[0].get("card", {}))), false)
 	else: clerk_t = 0.0
 	for c in customers.duplicate():
 		var s: Sprite2D = c.n; c.t += dt; c.age += dt
@@ -1449,7 +1452,7 @@ func nearest() -> Dictionary:
 			if walkers[i].n.visible and not walkers[i].child and wd < 15.0 and wd < bd: bd = wd; best = {"pos": walkers[i].n.position, "r": 15.0, "text": "Talk to %s" % String(walkers[i].name), "cb": _gossip.bind(i)}
 	for i in folk.size():
 		var fd: float = world.player.position.distance_to(folk[i].n.position)
-		if fd < 15.0 and fd < bd: bd = fd; best = {"pos": folk[i].n.position, "r": 15.0, "text": "Talk to %s" % String(folk[i].h.name), "cb": _talk.bind(i)}
+		if folk[i].n.visible and fd < 15.0 and fd < bd: bd = fd; best = {"pos": folk[i].n.position, "r": 15.0, "text": "Talk to %s" % String(folk[i].h.name), "cb": _talk.bind(i)}
 	return best
 
 var mentor: Sprite2D
@@ -1468,7 +1471,9 @@ func talk_line(i: int, from: Vector2) -> String:
 	## A word with one of the staff: they stop what they are doing, turn to whoever spoke, and answer.
 	var f: Dictionary = folk[i]; f.wait = 2.5; f.goal = f.n.position; f.n.flip_h = from.x < f.n.position.x
 	var said: String = DB.FOLK_LINES[(i * 7 + int(G.state.day) + int(f.get("said", 0))) % DB.FOLK_LINES.size()]; f.said = int(f.get("said", 0)) + 1
-	if int(f.said) % 3 == 0: said = {"thriving": "I've never seen the shop this busy.", "content": "Can't complain. Well, I can, but I won't.", "uneasy": "People are unhappy here. It slows us all down.", "miserable": "We're unhappy. Nobody's at full speed."}[G.mood_text()]
+	if int(f.h.get("glad", -9)) >= int(G.state.day) - 1 and int(f.said) % 2 == 1: said = "Thank you for the promotion. I won't let you down."      # 1.19.0
+	elif Crew.ready(f.h) and int(f.said) % 2 == 1: said = "I've learned a lot here. I think I'm ready for more."
+	elif int(f.said) % 3 == 0: said = {"thriving": "I've never seen the shop this busy.", "content": "Can't complain. Well, I can, but I won't.", "uneasy": "People are unhappy here. It slows us all down.", "miserable": "We're unhappy. Nobody's at full speed."}[G.mood_text()]
 	return "%s: %s" % [String(f.h.name), said]
 
 func interact() -> void:
@@ -2185,7 +2190,7 @@ func _folk_tick(dt: float) -> void:
 	if folk.size() != G.state.crew.size(): _spawn_folk()
 	for f in folk:
 		var s: Sprite2D = f.n; f.t += dt; var post := _post_of(f.h); var spot := staff_spot(post)      # 0.88.0: on Card Production, the machine they are at now
-		if post.begins_with("gather"):                                                      # 0.73.0: out gathering: not in the shop at all
+		if post.begins_with("gather") or not Crew.paid(f.h):                                # 0.73.0: out gathering: not in the shop at all; 1.19.0: nor when they were not paid today
 			s.visible = false; f.at = post; continue
 		elif not s.visible:                                                                 # back from gathering: in at the staff door
 			s.visible = true; var sd0: Vector2i = world.staff_door(); s.position = Vector2((sd0.x + 1) * T, (sd0.y + World.WALL_ROWS + 0.6) * T); f.erase("path")

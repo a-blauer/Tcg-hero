@@ -1076,7 +1076,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -1237,17 +1237,16 @@ func _trades() -> void:
 	## Staff learn by working, and choose a speciality.
 	var hud = main.hud; var w = main.world
 	if G.hands() < 3: G.add_hands(3 - G.hands())
-	G.fill_posts(); var h: Dictionary = G.state.crew[0]; G.set_post(h, "counter"); h["xp"] = 0.0; h.erase("trade")
-	var idle: Dictionary = G.state.crew[1]; G.set_post(idle, ""); idle["xp"] = 0.0
+	G.fill_posts(); var h: Dictionary = G.state.crew[0]; G.set_post(h, "counter"); h["xp"] = 0.0; h["ups"] = []; h["paid"] = int(G.state.day)
+	var idle: Dictionary = G.state.crew[1]; G.set_post(idle, ""); idle["xp"] = 0.0; idle["ups"] = []
 	check(G.hand_level(h) == 1 and G.hand_title(h) == "Apprentice", "a new hand starts as an apprentice")
 	for i in 5: G.staff_night()
-	var need: int = int(ceil(5.0 / G.learn_rate()))
-	check(G.hand_level(h) >= 3 and G.hand_level(idle) == 1 and G.hand_speed(h) > 1.1, "days at a post make them skilled; days with no post teach nothing (level %d after 5 days, learning at %.1f)" % [G.hand_level(h), G.learn_rate()])
-	var gain0: float = G.counter_gain(); var ok_spec: bool = G.can_specialise(h) and G.specialise(h, "seller")
-	check(ok_spec and G.counter_gain() > gain0 + 0.09 and not G.can_specialise(h) and not G.specialise(h, "quick"), "at Skilled they take one specialty, for good: a shop talker gets a tenth more at the counter")
-	var f0: float = G.footfall(); h.erase("trade"); G.specialise(h, "showman")
-	check(G.footfall() > f0 + 0.09, "a showman on the counter brings more people in")
-	hud.open(StaffWindow.new(hud)); await wait(0.2); fit("staff with levels"); hud.window.pick = idle; idle["xp"] = 6.0; hud.window.rebuild(); await settle(hud.window, 0.2); fit("staff choosing a specialty"); await shot("staff_trades"); hud.close_window()
+	check(G.hand_level(h) >= 3 and G.hand_level(idle) == 1 and Crew.ready(h) and not Crew.ready(idle) and G.hand_title(h) == "Apprentice", "days at a post make them ready for a promotion; days with no post teach nothing (level %d after 5 days, learning at %.1f)" % [G.hand_level(h), G.learn_rate()])
+	var gain0: float = G.counter_gain(); var ok_spec: bool = Crew.promote(h, "seller")
+	check(ok_spec and G.counter_gain() > gain0 + 0.09 and not Crew.promote(h, "quick"), "a promotion brings one upgrade, for good: a good talker gets a tenth more at the counter")
+	var f0: float = G.footfall(); Crew.promote(h, "showman")
+	check(G.footfall() > f0 + 0.09 and G.hand_title(h) == "Skilled", "a showman on the counter brings more people in")
+	hud.open(StaffWindow.new(hud)); await wait(0.2); fit("staff with levels"); hud.window.pick = idle; idle["xp"] = 6.0; hud.window.rebuild(); await settle(hud.window, 0.2); fit("staff ready for a promotion"); await shot("staff_trades"); hud.close_window()
 
 
 func _day(d: int) -> void:
@@ -11508,6 +11507,95 @@ func _new170() -> void:
 	check(ok_n7 and kinds.has("show"), "every card the rival plays is held up first (%s)" % ", ".join(kinds)); await until(func(): return not rw.reveal.is_empty() and rw.tell != "", 8.0)
 	check(rw.tell.contains("plays") or rw.tell.contains("sets a trap"), "and the table says what it is ('%s')" % rw.tell); G.settings["ring_pace"] = 1; check(RingWindow.pace() == 1.0, "a match runs at the normal pace unless you change it"); G.settings["ring_pace"] = 2
 	hud.close_window(false); G.recalc(); G.changed.emit()
+
+func _new290() -> void:
+	# ---- 1.19.0: staff earn a daily wage, are promoted, and can be put on leave (src/crew.gd) ----
+	var hud = main.hud; var w: World = main.world; hud.close_window(false); w.spawn_t = 99999.0; if not w.in_shop(): w.enter_shop(false)
+	await wait(0.3); var town = w.town; var keep := {}; var odd := []
+	for k in ["crew", "away", "buildings", "gold", "items", "hall_level", "time", "day", "shop_open", "packs", "line", "stats", "grand_hall"]: if G.state.has(k): keep[k] = G.state[k].duplicate(true) if G.state[k] is Array or G.state[k] is Dictionary else G.state[k]
+	var purse0: int = G.purse(); G.state.crew = []; G.state["away"] = []; G.state.hall_level = 4; G.state["grand_hall"] = 0; G.state.time = DB.DAY_LEN * (int(G.state.day) + 0.0) - DB.DAY_LEN * 0.5; G.state.day = G.day_of(G.state.time); town.set_physics_process(false)
+	for b in G.state.buildings.duplicate(): if b.type in ["townhouse", "sleeve_cutter", "smelter", "kitchen"]: G.state.buildings.erase(b)
+	var cut := {"uid": G.uid(), "type": "sleeve_cutter", "tx": 2, "ty": 2, "lvl": 1, "on": true, "rot": 0, "prog": 0.0}; var melt := {"uid": G.uid(), "type": "smelter", "tx": 5, "ty": 2, "lvl": 1, "on": true, "rot": 0, "prog": 0.0}; G.state.buildings.append_array([cut, melt])
+	# taking somebody on: no fee, only the day's wage, and it doubles with each promotion
+	G.state.gold = 90; G.state.player["purse"] = 0; var poor: bool = G.hire(); G.state.gold = 500; var ok1: bool = G.hire(); var a: Dictionary = G.state.crew[0]; var g1: int = G.state.gold; var ok2: bool = G.hire(); var b2: Dictionary = G.state.crew[1]
+	check(not poor and ok1 and ok2 and g1 == 400 and G.state.gold == 300 and Crew.wage(a) == 100 and Crew.bill() == 200 and Crew.paid(a) and String(a.post) == "counter" and G.clerk(), "staff are hired for their first day's wage, 10 gold, however many there are, and the first minds the counter")
+	for i in range(1, Crew.WAGES.size()): if int(Crew.WAGES[i]) != 2 * int(Crew.WAGES[i - 1]): odd.append("wage %d" % i)
+	if Crew.UPS.size() != Crew.WAGES.size() - 1 or DB.HAND_STEPS.size() != Crew.WAGES.size() or DB.HAND_TITLES.size() != Crew.WAGES.size(): odd.append("ranks")
+	var seen := {}
+	for row in Crew.UPS:
+		if row.map(func(u): return u.at) != ["counter", "station", "any"]: odd.append("row")
+		for u in row:
+			if seen.has(u.id) or String(u.desc).length() > 60 or String(u.name).length() > 20: odd.append(u.id)
+			seen[u.id] = true
+			for px in [16, 24, 48]: var at: AtlasTexture = DeskStaff.art(String(u.id), px); if at == null or at.region.size != Vector2(px, px): odd.append("%s has no picture at %d" % [u.id, px])
+	check(odd.is_empty() and seen.size() == 12, "a promotion doubles the wage and offers three upgrades: one for the counter, one for a station, one for any job; each has its picture  %s" % str(odd)); odd = []
+	# morning: the shop's gold first, then the purse, whoever minds the counter first
+	G.set_post(b2, str(int(cut.uid))); G.add_hands(1); var c3: Dictionary = G.state.crew[2]; G.set_post(c3, str(int(melt.uid))); a["ups"] = ["seller", "showman"]; a["xp"] = 6.0
+	var pay := func(gold: int, purse: int) -> Array:
+		G.state.gold = gold; G.state.player["purse"] = purse; for h in G.state.crew: h["paid"] = int(G.state.day) - 1
+		Crew.pay_day(); return [G.state.gold, G.purse(), Crew.paid(a), Crew.paid(b2), Crew.paid(c3)]
+	var p1: Array = pay.call(1000, 1000); var p2: Array = pay.call(450, 1000); var p3: Array = pay.call(300, 200); var p4: Array = pay.call(150, 0)
+	check(p1 == [400, 1000, true, true, true] and p2 == [0, 850, true, true, true] and p3 == [0, 0, true, true, false] and p4 == [50, 0, false, true, false], "wages come out of the shop's gold, then the purse, the counter first; whoever there is not enough for goes unpaid  %s" % str([p1, p2, p3, p4]))
+	# unpaid: at home. Not at the counter, not at a station, not in the shop, not fed, not learning
+	G.assign_workers(); G.state.items["food"] = 5; for h in G.state.crew: h["fed"] = 0
+	town._spawn_folk(); for i in 3: town._folk_tick(0.05)
+	var fa: Dictionary = town.folk.filter(func(f): return is_same(f.h, a))[0]; var fb: Dictionary = town.folk.filter(func(f): return is_same(f.h, b2))[0]; var ate: int = G.feed_staff(); var xa := float(a.xp); G.state.day += 1; G.staff_night(); G.state.day -= 1
+	check(not G.clerk() and G.staffed.has(int(cut.uid)) and not G.staffed.has(int(melt.uid)) and not fa.n.visible and fb.n.visible and ate == 1 and float(a.xp) == xa and float(b2.get("xp", 0.0)) > 0.0 and G.hand_at("counter") == a, "whoever was not paid stays home: no clerk, no work, no meal and nothing learned, and their job is kept for them")
+	var at0: Array = G.attention().map(func(x): return [x.text, x.act]); check(at0.any(func(x): return String(x[0]).begins_with("2 staff not paid today") and x[1] == "wages") and not at0.any(func(x): return String(x[0]) == "Nobody is at the counter"), "the Today page says so, and offers to pay them")
+	# paid later: by itself out of what the shop takes, not out of the purse; not in the evening; by the button with the purse too
+	G.state.gold = 100; G.state.player["purse"] = 5000; G.state.time = DB.DAY_LEN * (int(G.state.day) + 0.0) - DB.DAY_LEN * 0.5; Crew.late_pay(); var l1 := [G.state.gold, G.purse(), Crew.paid(a), Crew.paid(c3)]; c3["paid"] = 0; G.state.gold = 5000; G.state.time += DB.DAY_LEN * 0.23; Crew.late_pay(); var l2 := Crew.paid(c3); G.state.gold = 50; var n_now := Crew.pay_now()
+	check(l1 == [0, 5000, false, true] and not l2 and n_now == 2 and G.state.gold == 0 and G.purse() == 5000 - 450 and Crew.unpaid().is_empty(), "as soon as the shop has taken enough they are paid and come in, not after 5 pm; the Pay button uses the purse as well  %s" % str([l1, l2, n_now, G.state.gold, G.purse()]))
+	G.assign_workers(); town._folk_tick(0.05); check(fa.n.visible and G.clerk(), "and they are back in the shop")
+	# promotions: earned by days at work, given by you, one of the three each time
+	var pr: Dictionary = G.new_hand(); pr["post"] = ""; G.state.crew.append(pr); var early: bool = Crew.promote(pr, "quick"); pr["xp"] = 5.0; var sp0: float = G.hand_speed(pr); var t0 := G.hand_title(pr)
+	var wrong: bool = Crew.promote(pr, "thrifty") or Crew.promote(pr, "nothing"); var ok_p: bool = Crew.ready(pr) and Crew.promote(pr, "quick"); var sp1: float = G.hand_speed(pr); var ok_q: bool = Crew.ready(pr) and Crew.promote(pr, "thrifty"); var third: bool = Crew.promote(pr, "double")
+	check(not early and t0 == "Apprentice" and sp0 == 1.0 and not wrong and ok_p and ok_q and not third and Crew.title(pr) == "Skilled" and Crew.wage(pr) == 400 and is_equal_approx(sp1, 1.31) and is_equal_approx(G.hand_speed(pr), 1.37) and Crew.days_left(pr) == 5, "days at work make them ready, and nothing changes until you promote them: then twice the wage, 6% faster and the upgrade you pick")
+	# what each upgrade does
+	G.state.crew = [a]; a["knack"] = "maker"; a["ups"] = []; a["paid"] = int(G.state.day); var rare := {"v": 2}; var com := {"v": 1}; var base: Array = [G.counter_gain(com), G.counter_gain(rare), G.footfall()]
+	a["ups"] = ["seller"]; var u1: Array = [G.counter_gain(com), G.footfall()]; a["ups"] = ["seller", "showman"]; var u2: float = G.footfall(); var trf: bool = G.traffic_sources().any(func(x): return String(x[0]) == "Showman at the counter"); a["ups"] = ["seller", "showman", "upsell", "friend"]; var u4: Array = [G.counter_gain(com), G.counter_gain(rare)]
+	seed(9); var more := 0
+	for i in 2000: if Crew.one_more(): more += 1
+	check(base[0] == 1.0 and base[1] == 1.0 and is_equal_approx(u1[0], 1.1) and is_equal_approx(u2, float(base[2]) + 0.1) and trf and is_equal_approx(u4[0], 1.1) and is_equal_approx(u4[1], 1.25) and more > 330 and more < 470, "at the counter: 10%% more for a card, 10%% more customers, one customer in five buys another (%d of 2000), and 15%% more for a Rare card" % more)
+	a["paid"] = 0; check(G.counter_gain(rare) == 1.0 and Crew.crowd() == 0.0 and not Crew.one_more(), "and none of it on a day they stayed home"); a["paid"] = int(G.state.day)
+	G.set_post(a, str(int(cut.uid))); a["ups"] = []; var v0: float = G.skill_speed(cut); a["ups"] = ["quick"]; var v1: float = G.skill_speed(cut); a["ups"] = ["quick", "thrifty", "double", "touch"]; var v4: float = G.skill_speed(cut); G.rng.seed = 4; var free := 0; var two := 0
+	for i in 2000: free += int(G.thrift(cut)); two += G.twice(cut) - 1
+	check(v0 == 1.0 and is_equal_approx(v1, 1.31) and is_equal_approx(v4, 1.74) and free > 430 and free < 570 and two > 330 and two < 470 and Crew.finer(a) == 1.0, "at a station: 25%% faster, one batch in four free (%d of 2000), one in five double (%d of 2000), and a master's touch" % [free, two])
+	var b9: Dictionary = G.new_hand(); G.state.crew.append(b9); b9["post"] = ""; var lr: float = G.learn_rate(); var s9: float = G.hand_speed(b9); a["ups"] = ["frugal", "mentor", "helper", "leader"]; a["fed"] = 0; var l9 := Crew.learns(b9); var own := Crew.learns(a); var s10: float = G.hand_speed(b9); var a10: float = G.hand_speed(a)
+	b9["ups"] = ["frugal", "mentor"]; b9["post"] = "counter"; check(is_equal_approx(l9, lr * 1.5) and is_equal_approx(own, lr) and is_equal_approx(s10, s9 + 0.1) and is_equal_approx(a10, 1.24) and G.fed(a) and G.eaters().is_empty() and is_equal_approx(Crew.learns({"name": "x"}), lr * 1.5), "for everyone: a Mentor teaches the others half as fast again, a Team leader makes them 10% faster, two do not add up, and a Small appetite needs no meal")
+	# a Helping hand with nothing to do goes to an empty station, and back when their own has work
+	G.state.crew = [a]; a["ups"] = ["frugal", "mentor", "helper"]; a.erase("home"); a["post"] = str(int(cut.uid)); melt["on"] = true; cut["loaded"] = {}; melt["loaded"] = {}; melt["recipe"] = 0; G.state.items = {}; var ri: Dictionary = Loads.row(melt).uses
+	for id in ri: G.state.items[id] = 60
+	Loads.put(melt, "", 3); for i in 10: Crew.helpers(1.0)
+	var went := String(a.post) == str(int(melt.uid)) and String(a.get("home", "")) == str(int(cut.uid)); G.assign_workers(); var works: bool = G.staffed.has(int(melt.uid)); for id in Loads.row(cut).uses: G.state.items[id] = 60
+	Loads.put(cut, "", 3); G.task_step(0.1); check(went and works and String(a.post) == str(int(cut.uid)) and not a.has("home") and not a.has("lent"), "a Helping hand whose station is empty works at another, and goes back once there is something to do at their own")
+	# leave: off the staff, nothing to pay, everything kept
+	G.state.crew = [a, b2, c3]; a["ups"] = ["seller", "mentor"]; a["xp"] = 7.0; a["post"] = "counter"; b2["post"] = str(int(cut.uid)); c3["post"] = ""; for h in G.state.crew: h["paid"] = int(G.state.day)
+	var bill0 := Crew.bill(); Crew.put_on_leave(a); var on: Array = [G.hands(), Crew.away().size(), Crew.bill(), G.clerk()]; G.state.gold = 0; G.state.player["purse"] = 0; var again: bool = Crew.call_back(a); var kept := [Crew.rank(a), float(a.xp), String(a.post), G.hands()]
+	check(bill0 == 600 and on == [2, 1, 200, false] and again and kept == [3, 7.0, "counter", 3] and Crew.away().is_empty(), "somebody on leave costs nothing and takes no place; called back the same day they are not paid twice, and have their rank, their days and their job again  %s" % str([bill0, on, again, kept]))
+	Crew.put_on_leave(a); G.state.day += 1; G.state.time += DB.DAY_LEN; var no_gold: bool = Crew.call_back(a); G.set_post(c3, "counter"); G.state.gold = 1000; var back: bool = Crew.call_back(a); check(not no_gold and back and G.state.gold == 600 and String(a.post) != "counter" and String(c3.post) == "counter", "on a later day they come back for that day's wage, and whoever took their job keeps it")
+	G.state.hall_level = 1; Crew.put_on_leave(a); while G.hands() < G.pop_cap(): G.add_hands(1)
+	check(Crew.back_why(a).begins_with("No room") and not Crew.call_back(a), "and only when there is a place for them"); var nm := String(a.name); var dup := false
+	for i in 40: if String(G.new_hand().name) == nm: dup = true
+	check(not dup and G.milestone_value("staff") == G.hands() + 1 and G.milestone_value("masters") == 1, "nobody new has the name of somebody on leave, and they count for the goals"); Crew.let_go(a); check(Crew.away().is_empty(), "fired from leave, they are gone")
+	# an older save: everybody on the lowest wage, their promotions waiting
+	G.state.hall_level = 4; G.state.erase("wages290"); G.state.erase("away"); var old := {"name": "Old hand", "look": 1, "hue": 0.2, "knack": "people", "post": "counter", "day": 1, "xp": 11.0, "trade": "quick"}; G.state.crew = [old]; Crew.older()
+	check(Crew.rank(old) == 1 and not old.has("trade") and Crew.paid(old) and Crew.ready(old) and G.hand_level(old) == 4 and Crew.wage(old) == 100 and G.state.get("away") == [] and G.clerk(), "staff from an older save start on 10 gold a day with three promotions waiting")
+	# the page: every state of it fits, a promotion is chosen on it, leave and calling back work, and firing somebody with a rank is asked twice
+	G.add_hands(3); G.state.gold = 20000; G.state.crew[1]["xp"] = 30.0; G.state.crew[1]["ups"] = ["seller", "showman", "upsell"]; hud.open(StaffWindow.new(hud)); await settle(hud.window, 0.3); fit("staff page"); var pg = hud.window; var tx := _texts(pg, []); odd = []
+	if not tx.has("Wages every morning") or not tx.has("10 a day"): odd.append(tx)
+	var pb = _button(pg, "Promote"); pb.pressed.emit(); await settle(pg, 0.2); fit("a promotion to choose"); tx = _texts(pg, []); if not tx.has("Good talker") or not tx.has("Fast hands") or not tx.has("Small appetite") or not tx.has("Wage: 10 to 20 gold a day"): odd.append(tx)
+	odd.append_array(UIKit.spills(pg)); _button(pg, "Choose").pressed.emit(); await settle(pg, 0.2); if Crew.ups(old) != ["seller"] or pg.row != 3: odd.append([Crew.ups(old), pg.row])
+	pg.pick_one(G.state.crew[1]); await settle(pg, 0.2); if pg.row != 5: odd.append("next in line"); for r in [2, 3, 4, 5]: pg.row = r; pg.rebuild(); await settle(pg, 0.1); fit("staff rank %d" % r); odd.append_array(UIKit.spills(pg))
+	pg.row = 0; pg.rebuild(); await settle(pg, 0.1); var who: Dictionary = pg.pick; _button(pg, "Put on leave").pressed.emit(); await settle(pg, 0.2); fit("on leave"); odd.append_array(UIKit.spills(pg)); if not Crew.away().has(who) or _button(pg, "Call back") == null: odd.append("leave")
+	var fr = _button(pg, "Fire"); fr.pressed.emit(); if not Crew.away().has(who) or String(fr.text) != "Sure?": odd.append("fired at once")
+	_button(pg, "Call back").pressed.emit(); await settle(pg, 0.2); if not G.state.crew.has(who): odd.append("back")
+	for h in G.state.crew: h["paid"] = 0
+	G.state.gold = 0; G.state.player["purse"] = 100000; pg.rebuild(); await settle(pg, 0.2); fit("staff not paid"); odd.append_array(UIKit.spills(pg)); var pay_b = _button(pg, "Pay "); if pay_b == null: odd.append("no Pay button")
+	else: pay_b.pressed.emit(); await settle(pg, 0.2); if not Crew.unpaid().is_empty(): odd.append("not paid by it")
+	check(odd.is_empty(), "the Staff page shows wages, gives promotions one after another, sends people on leave and calls them back, pays, and asks twice before it fires  %s" % str(odd.slice(0, 4))); hud.close_window(false)
+	for k in keep: G.state[k] = keep[k]
+	G.state["wages290"] = true; if not keep.has("away"): G.state["away"] = []
+	G.state.player["purse"] = purse0; town.set_physics_process(true); G.assign_workers(); town._spawn_folk(); G.recalc(); G.changed.emit(); await wait(0.2)
 
 func _new281() -> void:
 	# ---- 1.18.1: water you can tell from land, animals that block with themselves, cards shown as cards, staff who do not pile up one card ----

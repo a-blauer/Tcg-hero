@@ -3,13 +3,13 @@ class_name ShopNav
 ## Production, Grow), of the Staff screen and of Operations, which are all the same size and stand in the same place: moving between
 ## them reads as turning a page, and there is always a way back. A tab says how many things on its page are waiting for you.
 const TABS := ["Today", "Staff", "Marketing", "Production", "Grow", "Operations"]
-const TIP := {"Today": "What needs your attention  (H)", "Staff": "Hire and assign staff", "Marketing": "Customers and how to attract more",
+const TIP := {"Today": "What needs your attention  (H)", "Staff": "Jobs, wages and promotions", "Marketing": "Customers and how to attract more",
 	"Production": "Every step of making a card", "Grow": "Shop size, sign and projects", "Operations": "City buildings, deliveries, contracts"}
 
 static func waiting(t: String) -> int:
 	## How many things on that page want doing.
 	match t:
-		"Staff": return G.state.crew.filter(func(h): return String(h.get("post", "")) == "").size() + G.bare_stations()
+		"Staff": return G.state.crew.filter(func(h): return String(h.get("post", "")) == "").size() + G.bare_stations() + Crew.waiting() + Crew.unpaid().size()
 		"Operations": return G.crates().size()
 	return 0
 
