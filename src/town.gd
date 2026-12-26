@@ -1444,7 +1444,9 @@ func nearest() -> Dictionary:
 		for s in Net.mirror.values():
 			if not is_instance_valid(s) or not s.has_meta("talk"): continue
 			var who: Array = s.get_meta("talk"); var md: float = world.player.position.distance_to(s.position)
-			if md < 15.0 and md < bd: bd = md; best = {"pos": s.position, "r": 15.0, "text": "Talk to %s" % String(who[2]), "cb": func(): Net.talk_.rpc_id(1, String(who[0]), int(who[1])); Sfx.play("ui_click")}
+			var ph := _promotable(String(who[2])) if String(who[0]) == "f" else {}
+			if md < 15.0 and md < bd and not ph.is_empty(): bd = md; best = _promote_word(ph, s.position)
+			elif md < 15.0 and md < bd: bd = md; best = {"pos": s.position, "r": 15.0, "text": "Talk to %s" % String(who[2]), "cb": func(): Net.talk_.rpc_id(1, String(who[0]), int(who[1])); Sfx.play("ui_click")}
 		return best
 	if world.zone.is_empty():
 		for i in walkers.size():
@@ -1452,7 +1454,8 @@ func nearest() -> Dictionary:
 			if walkers[i].n.visible and not walkers[i].child and wd < 15.0 and wd < bd: bd = wd; best = {"pos": walkers[i].n.position, "r": 15.0, "text": "Talk to %s" % String(walkers[i].name), "cb": _gossip.bind(i)}
 	for i in folk.size():
 		var fd: float = world.player.position.distance_to(folk[i].n.position)
-		if folk[i].n.visible and fd < 15.0 and fd < bd: bd = fd; best = {"pos": folk[i].n.position, "r": 15.0, "text": "Talk to %s" % String(folk[i].h.name), "cb": _talk.bind(i)}
+		if folk[i].n.visible and fd < 15.0 and fd < bd and Crew.fresh(folk[i].h): bd = fd; best = _promote_word(folk[i].h, folk[i].n.position)
+		elif folk[i].n.visible and fd < 15.0 and fd < bd: bd = fd; best = {"pos": folk[i].n.position, "r": 15.0, "text": "Talk to %s" % String(folk[i].h.name), "cb": _talk.bind(i)}
 	return best
 
 var mentor: Sprite2D
@@ -1465,6 +1468,18 @@ func _place_mentor() -> void:
 	things = things.filter(func(th): return not th.has("mentor"))
 	things.append({"pos": mentor.position, "r": 20.0, "text": "Talk to Wren", "cb": func(): world.hud.open(MentorWindow.new(world.hud)), "mentor": true})
 
+func _promotable(nm: String) -> Dictionary:
+	for h in G.state.crew: if String(h.name) == nm and Crew.fresh(h): return h
+	return {}
+func _promote_word(h: Dictionary, at: Vector2) -> Dictionary:
+	## 1.19.0: somebody on the staff who is ready for a promotion you have not looked at yet: a word with them opens it.
+	return {"pos": at, "r": 15.0, "text": "Promote %s" % String(h.name), "cb": func(): Sfx.play("ui_open", 0.6); world.hud.open(StaffWindow.new(world.hud, h))}
+func _up_mark(f: Dictionary) -> void:
+	## Two gold chevrons over their head until then. A mark over somebody is shown to friends as well (Net._send_folk).
+	var m = f.n.get_node_or_null("up")
+	if Crew.fresh(f.h) == (m != null): return
+	if m != null: f.n.remove_child(m); m.queue_free(); return
+	m = Sprite2D.new(); m.name = "up"; m.texture = DB.icon("promote"); m.scale = Vector2(0.5, 0.5); m.position = Vector2(0, -40); m.set_meta("mark", "promote"); m.z_index = 2; f.n.add_child(m)
 func _talk(i: int) -> void: G.toast.emit(talk_line(i, world.player.position), "house"); Sfx.play("ui_click")
 
 func talk_line(i: int, from: Vector2) -> String:
@@ -2194,6 +2209,7 @@ func _folk_tick(dt: float) -> void:
 			s.visible = false; f.at = post; continue
 		elif not s.visible:                                                                 # back from gathering: in at the staff door
 			s.visible = true; var sd0: Vector2i = world.staff_door(); s.position = Vector2((sd0.x + 1) * T, (sd0.y + World.WALL_ROWS + 0.6) * T); f.erase("path")
+		_up_mark(f)
 		if post != String(f.at): f.at = post; f.wait = 0.0                                  # given a new post: go there now
 		var working: bool = post != "" and spot != Vector2.ZERO
 		var lugging: bool = post == "dock" and working and G.dock_phase() >= 0.5            # on Deliveries, with a crate: in at the front door and through to the back room

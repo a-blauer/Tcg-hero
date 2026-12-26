@@ -103,6 +103,7 @@ static func _slot(win, into: Control, h: Dictionary, i: int, at: Vector2, ready:
 static func _choose(win, st: Control, h: Dictionary, r: int) -> void:
 	## What a promotion to rank r brings: three upgrades, one for each kind of job, of which one is theirs.
 	var now := Crew.rank(h); var had: bool = r <= now; var open: bool = r == now + 1 and Crew.ready(h); var t := String(DB.HAND_TITLES[r - 1]); var d := Crew.days_left(h, r)
+	if open and Crew.fresh(h): h["shown"] = r; ShopNav.sync(win.title_label.get_parent(), "Staff")      # looked at: nothing else reminds you of it
 	Desk.words(st, ("Promote %s to %s" % [String(h.name), t]) if open else t, Vector2(262, 85), 200, "LightTitle", 18)
 	Desk.words(st, "Wage: %s to %s gold a day" % [Coin.s(Crew.WAGES[r - 2]), Coin.s(Crew.WAGES[r - 1])], Vector2(452, 88), 149, "LightStrong", 14, HORIZONTAL_ALIGNMENT_RIGHT)
 	Desk.words(st, "Pick one. They also work 6% faster, and earn more from tomorrow." if open else ("Already promoted. The upgrade is theirs for good." if had else "%d more day%s at work before %s can be promoted this far." % [d, "" if d == 1 else "s", String(h.name)]), Vector2(262, 104), 339, "Light", 14)

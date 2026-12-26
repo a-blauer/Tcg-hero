@@ -6,9 +6,11 @@ extends GameWindow
 var pick: Dictionary = {}        # the one being looked at
 var row := 0                     # 1.19.0: the rank whose three upgrades are laid out, or 0 for the jobs
 
-func _init(h) -> void:
+func _init(h, who := {}) -> void:
+	## who: somebody to open it at, with their promotion if one is waiting.
 	hud = h
-	if not G.state.crew.is_empty(): pick = G.state.crew[0]
+	if not who.is_empty(): pick = who; row = Crew.rank(who) + 1 if Crew.ready(who) else 0
+	elif not G.state.crew.is_empty(): pick = G.state.crew[0]
 	frame("Shop", 604, 332); refresh()
 func _header(head: HBoxContainer) -> void: ShopNav.add(head, hud, "Staff")      # 0.77.0: the same tabs as the rest of the shop
 

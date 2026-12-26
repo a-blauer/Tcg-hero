@@ -27,9 +27,10 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 ## Added in 1.19.0
 - **Staff:** all the rules of wages, promotions and leave are in `src/crew.gd` (`Crew`; its header says what somebody is made of). `WAGES` by rank, `UPS` (a row of three for each promotion: counter, station, any job). `Crew.rank(h)` is the promotions given; `G.hand_level(h)` is what their days have earned. Everything an upgrade does is asked of `Crew` (`speed`, `gain`, `one_more`, `crowd`, `thrift`, `doubles`, `finer`, `learns`, `helpers`).
 - **Not paid, not there:** `Crew.paid(h)` is true only on a day they were paid for. `G.hand_at(post)` says whose job it is; ask `Crew.clerk()`, `G.dock_hand()` or `G.staffed` for who is doing it now. A test that moves the day on must pay them (`h["paid"] = int(G.state.day)`), or they stay home.
+- **Ready:** `Crew.ready(h)` stays true until they are promoted; `Crew.fresh(h)` only until the player has looked at the choice (`h.shown`). Whatever reminds the player (the Today page, the tab's count, the mark over their head, "Promote" in place of "Talk to") goes by `fresh`.
 - **On leave:** `G.state.away` (`Crew.away()`), so loops over `G.state.crew` see only who is on the staff; `Crew.everyone()` is both. Everybody has a `uid`: two games tell them apart by it.
 - **The page:** `src/desk_staff.gd` (`win.row`: the rank whose upgrades are laid out, 0 for the jobs). Pictures of the upgrades: `art_src/art290_ups.py` (`look` draws to /tmp/ups.png), used through `DeskStaff.art(id, px)`.
-- A usual crew, promoted as soon as they are ready, costs about a fifth to a third of what a full shop earns in each zone (`econ240`); check that before changing `WAGES`.
+- A usual crew, promoted as soon as they are ready, costs 7% to 28% of what a full shop earns a day in each zone (the last columns of `--peek --only=econ240`); look at it before changing `WAGES`.
 
 ## Added in 1.18.1
 - **Mirefen's water** is drawn by the same shader as all water (`WaterFx`, rows 10 and 11 of its ramps, 4 for its caves), slower and with flat ripples in place of crests. The player found it hard to tell from land: keep it blue, keep its shore bright, put nothing on it but a few lily pads (`art280_lands.py pads` thins them, `thin_pads`), and paint no pale blue on ground you can walk on (`fen_mud`).

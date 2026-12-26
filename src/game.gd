@@ -2988,10 +2988,13 @@ func thrift(b: Dictionary) -> bool: return Crew.thrift(worker_of(b))      # whet
 func twice(b: Dictionary) -> int: return 2 if (has_fit(b, "double") and rng.randf() < 0.2) or Crew.doubles(worker_of(b)) else 1      # what comes of a batch: a wider bench or Big batches make it double now and then
 func staff_night() -> void:
 	## A day's work is a day's learning, for everyone who had a post and was there to work it.
+	var up := []
 	for h in state.crew:
 		if String(h.post) == "" or int(h.get("paid", 0)) < int(state.day) - 1: continue
-		var before := hand_level(h); h["xp"] = float(h.get("xp", 0.0)) + Crew.learns(h)
-		if hand_level(h) > before: news.emit("%s is ready for a promotion. Choose their upgrade on the Staff page." % String(h.name), "star")
+		var before := Crew.ready(h); h["xp"] = float(h.get("xp", 0.0)) + Crew.learns(h)
+		if Crew.ready(h) and not before: up.append(String(h.name))
+	if up.size() == 1: news.emit("%s is ready for a promotion. Choose their upgrade on the Staff page." % up[0], "promote")
+	elif not up.is_empty(): news.emit("%s are ready for a promotion. See the Staff page." % (and_list(up) if up.size() < 4 else "%d of your staff" % up.size()), "promote")
 
 func new_hand() -> Dictionary:
 	var used := []
@@ -4458,8 +4461,8 @@ func attention() -> Array:
 	var bare: int = bare_stations()
 	var unfed: int = eaters().filter(func(h): return not fed(h)).size()
 	if shop_hours() and not state.get("shop_open", false): out.append({"icon": "house", "text": "The shop is closed", "btn": "Open", "act": "open"})
-	if not Crew.unpaid().is_empty(): out.append({"icon": "gold", "text": "%d staff not paid today. They stayed home." % Crew.unpaid().size(), "btn": "Pay %s" % Coin.s(Crew.owed()), "act": "wages"})      # 1.19.0
-	if Crew.waiting() > 0: out.append({"icon": "star", "text": "%s ready for a promotion" % ("1 of your staff is" if Crew.waiting() == 1 else "%d of your staff are" % Crew.waiting()), "btn": "Staff", "act": "tab:Staff"})
+	if not Crew.unpaid().is_empty(): out.append({"icon": "wages", "text": "%d staff not paid today. They stayed home." % Crew.unpaid().size(), "btn": "Pay %s" % Coin.s(Crew.owed()), "act": "wages"})      # 1.19.0
+	if Crew.waiting() > 0: out.append({"icon": "promote", "text": "%s ready for a promotion" % ("1 of your staff is" if Crew.waiting() == 1 else "%d of your staff are" % Crew.waiting()), "btn": "Staff", "act": "tab:Staff"})
 	if idle > 0 and bare > 0: out.append({"icon": "hammer", "text": "%d staff without a job, %d station%s empty" % [idle, bare, "" if bare == 1 else "s"], "btn": "Fill jobs", "act": "fill"})
 	elif idle > 0: out.append({"icon": "hammer", "text": "%d staff have no job" % idle, "btn": "Staff", "act": "tab:Staff"})
 	elif bare > 0: out.append({"icon": "hammer", "text": "Nobody is on Card Production" if (bare == 1 and line_bare()) else "%d station%s with no worker" % [bare, "" if bare == 1 else "s"], "btn": "Staff", "act": "tab:Staff"})      # 0.88.0

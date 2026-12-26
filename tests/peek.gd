@@ -7397,8 +7397,10 @@ func _econ240() -> void:
 	## A shop day as the game stands when each zone has just been reached: the size, name and looks a shop usually has by then, its cases full of what common
 	## essence turns into, and four hundred customers. "cards a day" is what the counter can sell; what you can make is the other limit (essence).
 	var hall := [1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5]; var rank := [1, 2, 3, 4, 5, 6, 6, 7, 8, 9, 10, 11]; var look := [10, 25, 40, 60, 90, 120, 150, 180, 220, 260, 320, 380]; var made := [2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5]
+	## 1.19.0: and what a usual crew costs a day by then, with everyone promoted as soon as they are ready: how many have had 0, 1, 2, 3 and 4 promotions.
+	var crew := [[1], [1, 1], [1, 2], [1, 1, 2], [1, 1, 2, 1], [1, 1, 2, 2], [0, 1, 2, 2, 2], [0, 1, 1, 2, 4], [0, 1, 1, 1, 6], [0, 1, 1, 1, 7], [0, 1, 1, 1, 8], [0, 1, 1, 1, 9]]
 	G.imbue_only = ""; randomize()
-	print("ECON zone       lvl | a common  mean card | people  buy  cards each | cards a day  gold a day")
+	print("ECON zone       lvl | a common  mean card | people  buy  cards each | cards a day  gold a day | staff  wages")
 	for n in 12:
 		for i in 12: G.town(String(DB.ZONE_ORDER[i])).found = i <= n
 		G.state.hall_level = hall[n]; G.state["rep"] = int(DB.REP_RANKS[rank[n] - 1][0]); G.state["sign"] = clampi(hall[n] - 1, 0, DB.SIGNS.size() - 1); G.appeal_info(true)
@@ -7418,7 +7420,9 @@ func _econ240() -> void:
 			if pick.is_empty() or randf() > G.buy_chance(String(who.kind)): continue
 			var also: Array = G.customer_also(pick.card, String(who.kind), String(who.isle)); buys += 1; sold += 1 + also.size(); gold += (float(pick.price) + G.also_total({"also": also})) / 10.0
 			fame += float(DB.PATRONS[String(who.kind)].rep) + int(pick.card.v) + (2 if pick.get("exact", false) else 0)
-		print("ECON %-10s %3d | %7.1f  %8.1f | %6.0f %4.0f%% %8.1f | %9.0f  %9.0f" % [DB.ZONE_ORDER[n], G.level_of(String(DB.ZONE_ORDER[n])), com / maxi(1, cn), tot / m, people, buys / 4.0, float(sold) / maxi(1, buys), people * sold / 400.0, people * gold / 400.0], "  reputation %3.0f" % (people * fame / 400.0))      # 1.16.0: what the ranks are set by (DB.REP_RANKS)
+		var pays := 0.0; var heads := 0
+		for r in crew[n].size(): pays += float(Crew.WAGES[r]) / 10.0 * int(crew[n][r]); heads += int(crew[n][r])
+		print("ECON %-10s %3d | %7.1f  %8.1f | %6.0f %4.0f%% %8.1f | %9.0f  %9.0f" % [DB.ZONE_ORDER[n], G.level_of(String(DB.ZONE_ORDER[n])), com / maxi(1, cn), tot / m, people, buys / 4.0, float(sold) / maxi(1, buys), people * sold / 400.0, people * gold / 400.0], " | %4d  %5.0f (%2.0f%%)" % [heads, pays, 100.0 * pays / maxf(1.0, people * gold / 400.0)], "  reputation %3.0f" % (people * fame / 400.0))      # 1.16.0: what the ranks are set by (DB.REP_RANKS)
 func _gold230() -> void:
 	## 1.13.0: what a zone pays in gold against what its cards sell for, in whole gold: godot --headless --path . -- --peek --only=gold230
 	## (enemies leave no coins at all; an hour out is taken as a hundred enemies, twelve leaders, two bosses, five chests and two hunts)

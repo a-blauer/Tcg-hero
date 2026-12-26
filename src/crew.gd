@@ -72,19 +72,20 @@ static func pay_day() -> void:
 	## Six in the morning.
 	if G.state.get("crew", []).is_empty(): return
 	var due := owed(); var got := _pay_all(true); var out := unpaid()
-	if not got.is_empty(): G.news.emit("Wages: %s gold for %d staff." % [Coin.s(due - owed()), got.size()], "gold")
-	if not out.is_empty(): G.news.emit("Not enough gold for wages. %s stay%s home." % [G.and_list(out.map(func(h): return String(h.name))) if out.size() < 4 else "%d staff" % out.size(), "s" if out.size() == 1 else ""], "gold")
+	if not got.is_empty(): G.news.emit("Wages: %s gold for %d staff." % [Coin.s(due - owed()), got.size()], "wages")
+	if not out.is_empty(): G.news.emit("Not enough gold for wages. %s stay%s home." % [G.and_list(out.map(func(h): return String(h.name))) if out.size() < 4 else "%d staff" % out.size(), "s" if out.size() == 1 else ""], "wages")
 static func late_pay() -> void:
 	## Whoever stayed home unpaid is sent for as soon as the shop has taken enough, while there is still some of the day left to work.
 	if G.hour() >= LATE or unpaid().is_empty(): return
-	for h in _pay_all(false): G.news.emit("%s has been paid and is on the way in." % String(h.name), "gold")
+	for h in _pay_all(false): G.news.emit("%s has been paid and is on the way in." % String(h.name), "wages")
 static func pay_now() -> int:
 	## The Pay button: whoever there is gold for, from the shop and the purse, at any hour.
 	return _pay_all(true).size()
 
 # ------------------------------------------------------------------ promotions
 static func ready(h: Dictionary) -> bool: return rank(h) < WAGES.size() and G.hand_level(h) > rank(h)
-static func waiting() -> int: return G.state.get("crew", []).filter(func(h): return ready(h)).size()
+static func fresh(h: Dictionary) -> bool: return ready(h) and int(h.get("shown", 0)) <= rank(h)      # ready, and you have not looked at the choice yet: you may be holding it back on purpose
+static func waiting() -> int: return G.state.get("crew", []).filter(func(h): return fresh(h)).size()
 static func row_of(r: int) -> Array: return UPS[r - 2] if r >= 2 and r - 2 < UPS.size() else []      # the three to choose from when somebody is raised to rank r
 static func fits(h: Dictionary, kind: String) -> Array:
 	## Why somebody is a good fit for a job: what they are good at of themselves, and the upgrades they have for it. Each a line to read.

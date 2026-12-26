@@ -1203,6 +1203,7 @@ func portrait(actor: String, small := false) -> Texture2D:
 func icon(id: String) -> AtlasTexture:
 	var key := "icon:" + id
 	if not tex.has(key):
+		if not icons.has(id): var up := UIKit.sprite("ups16", id); if up != null: tex[key] = up; return up      # 1.19.0: the marks of the Staff page: promote, leave, wages and the upgrades
 		var a := AtlasTexture.new(); a.atlas = t("ui/icons")
 		var p = icons.get(id, icons["star"]); a.region = Rect2(p[0], p[1], 16, 16); tex[key] = a
 	return tex[key]
