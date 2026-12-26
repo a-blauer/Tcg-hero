@@ -1883,11 +1883,13 @@ func _bake(k: Vector2i) -> void:
 	var g := PackedByteArray(); g.resize(18 * 18); var present := {}
 	for q in 9: _need(clampi(tx0 + (q % 3 - 1) * 16, 0, N - 1), clampi(ty0 + (q / 3 - 1) * 16, 0, NH - 1))
 	var skins: Dictionary = Lands.skins(self) if ty0 < OH else {}; var fen := false      # 1.18.0: Mirefen and Emberfall have a look of their own for the grounds every zone has
+	var strip: PackedByteArray = Lands.strip(self, tx0, ty0) if ty0 < OH and (Lands.border(self, ty0 - 1) >= 0 or Lands.border(self, ty0 + 16) >= 0) else PackedByteArray()      # and round their borders the ground goes by the barrier, not by whose tile it is
 	for j in 18:
 		for i in 18:
 			var x := clampi(tx0 + i - 1, 0, N - 1); var y := clampi(ty0 + j - 1, 0, NH - 1)
 			var v := ground[y * N + x]; var bz := biome[y * N + x]
-			if skins.has(bz) and x > 0 and y > 0 and x < N - 1 and y < NH - 1:      # 1.18.0: drawn as something of its own, and alone among tiles that are drawn alike: as they are
+			if not strip.is_empty() and Lands.border(self, y) >= 0: v = strip[j * 18 + i]; fen = fen or ALLB[Lands.look(self, y * N + x)] == "swamp"
+			elif skins.has(bz) and x > 0 and y > 0 and x < N - 1 and y < NH - 1:      # 1.18.0: drawn as something of its own, and alone among tiles that are drawn alike: as they are
 				fen = fen or ALLB[bz] == "swamp"; v = (skins[bz] as PackedByteArray)[v]
 				if plain.has(v): v = Lands.alone(self, y * N + x, v)
 			elif x > 0 and y > 0 and x < N - 1 and y < NH - 1 and plain.has(v):      # 1.17.0: one odd tile on its own drew as a little diamond: it is laid as what lies all round it
@@ -2019,7 +2021,7 @@ func _hole(img: Image, mask: Image, r: Rect2i) -> void:
 		img.blit_rect_mask(solid_img(String(q[1])), both, Rect2i(Vector2i.ZERO, r.size), r.position)
 func top_of(l: int, k: Vector2i, tx0: int, ty0: int) -> Image:
 	## 1.17.0: out of doors a rise is topped with the zone's own ground, not with bare dark rock: that read as a pit with a rim, or a boat.
-	var b: String = ALLB[biome[clampi(ty0 + 8, 0, NH - 1) * N + clampi(tx0 + 8, 0, N - 1)]]
+	var b: String = ALLB[Lands.look(self, clampi(ty0 + 8, 0, NH - 1) * N + clampi(tx0 + 8, 0, N - 1))]
 	return turf_of(Lands.base_of(self, b), k) if DB.BIOME.has(b) and gi.has(String(DB.BIOME[b].ground)) else turf_of(l, k)
 var deck_img: Image
 func _is_deck(x: int, y: int) -> bool: return x >= 0 and y >= 0 and x < N and y < NH and ground[y * N + x] == gi.bridge

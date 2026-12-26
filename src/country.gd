@@ -31,6 +31,7 @@ static func lay(w: World, b: String, y0: int) -> void:
 		var r: Array = _pics[id]; var L: Array = D.marks[id]
 		for q in range(0, L.size(), 3):
 			var x := int(L[q]); var y := int(L[q + 1]) + y0 * World.T; var e := [r, x, y, int(L[q + 2]) == 1]
+			if Lands.beyond(w, b, (x + int(r[2]) / 2) / World.T, (y + int(r[3]) / 2) / World.T): continue      # on the other side of a barrier, where this land's ground is not drawn
 			for ky in range(y / 256, (y + int(r[3]) - 1) / 256 + 1):
 				for kx in range(x / 256, (x + int(r[2]) - 1) / 256 + 1):
 					var k := Vector2i(kx, ky)

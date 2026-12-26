@@ -50,6 +50,7 @@ static func paper(w: World, nm: String, wpx: int, hidden: Array = []) -> ImageTe
 				if sum > most: most = sum; best = ks[a]
 			kind[y * wpx + x] = best; w._tile(tx, ty); zb[y * wpx + x] = w._tb; return
 		var t := Vector2i(r.position.x + int((x + 0.5) * step), r.position.y + int((y + 0.5) * step)); var g: int = w._tile(t.x, t.y); var i := y * wpx + x; zb[i] = w._tb
+		if t.y < World.OH and t.y >= 0 and Lands.border(w, t.y) >= 0: zb[i] = Lands.look(w, t.y * World.N + clampi(t.x, 0, World.N - 1))      # 1.18.0: round those borders it goes by the barrier, as on the land
 		var k := 0
 		if g == w.gi.water: k = 1
 		elif g == w.gi.lava: k = 2
@@ -242,10 +243,11 @@ static func _city(w: World, r: Rect2i, step: float, img: Image) -> void:
 				if d <= 2.6: img.set_pixel(o.x + x, o.y + y, leaf.lightened(0.18) if x + y < -1 else (leaf.darkened(0.25) if x + y > 2 else leaf))
 				elif d <= 3.3 and x + y > 1: img.set_pixel(o.x + x, o.y + y, img.get_pixel(o.x + x, o.y + y).darkened(0.18))
 
-static func mini_col(w: World, t: Vector2i) -> Color:
+static func mini_col(w: World, t: Vector2i, near := false) -> Color:
 	## The minimap's color for a tile, in the map's own colors: the ground that is really there (roads, bridges, water, rock), washed like the map.
 	if t.x < 0 or t.y < 0 or t.x >= World.N or t.y >= World.OH: return pal(DEEP)
 	var g := w.ground_at(t); var i := t.y * World.N + t.x
+	if near and Lands.look(w, i) != w.biome[i]: g = Lands.raw(w, i)
 	if g == w.gi.water: return pal(SEA)
 	if g == w.gi.lava: return pal(LAVA)
 	if g == w.gi.path or g == w.gi.bridge or g == w.gi.ruin_floor or g == w.gi.tomb_floor or g == int(w.gi.get(CityPlan.SETTS, -1)) or g == int(w.gi.get(CityPlan.SQUARE, -1)): return pal(Color("f3e3b8") if g != w.gi.bridge else Color("b98a5a"))      # 0.92.0: the city's paving too

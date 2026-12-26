@@ -3643,7 +3643,7 @@ func _two_lands(w: World) -> void:
 				for l in f.say: said[l] = true
 			if s.has("find"):
 				finds += 1; spots.append([s.find.at, 26.0, String(s.id)])
-				for g in s.find.give: if String(g[0]) == "gold" and int(g[1]) > 5 or String(g[0]) != "gold" and not DB.ITEMS.has(String(g[0])) and String(g[0]) != "essence": odd.append("%s gives %s" % [s.id, g])
+				for g in s.find.give: if String(g[0]) == "gold" and (int(g[1]) > 5 or int(g[1]) * G.level_of(b) < 10) or String(g[0]) != "gold" and not DB.ITEMS.has(String(g[0])) and String(g[0]) != "essence": odd.append("%s gives %s" % [s.id, g])      # (under ten tenths it may be nothing)
 			for q in spots:
 				var at := (Vector2(mid) + Vector2(0.5, 0.75) + Vector2(float(q[0][0]), float(q[0][1]))) * 16.0 + Vector2(0, 7); var near := false
 				for dy in range(-6, 7): for dx in range(-6, 7): if not near and Vector2(dx, dy).length() * 16.0 < float(q[1]) - 4.0: near = w.free_at(at + Vector2(dx, dy) * 16.0, 5.0)
@@ -3659,6 +3659,21 @@ func _two_lands(w: World) -> void:
 	var fen := Vector2i(630, w.zone_y0(w.order.find("swamp")) + 285); var i0 := -1
 	for x in range(-12, 13): if w.ground_at(fen + Vector2i(x, 0)) == int(w.gi.path): i0 = fen.y * World.N + fen.x + x
 	check(i0 >= 0 and Lands.drawn(w, i0) == int(w.gi.fen_path) and w.tread(Vector2(i0 % World.N, i0 / World.N) * 16.0 + Vector2(8, 8)) == "step", "a road is drawn as each land has it, and is still a road to whoever asks")
+	# round their borders what is drawn goes by the barrier: nothing of the one land on the other's side, and no tile alone among others
+	odd = []; var seen_n := 0; var mixed := 0; var own := {"swamp": ["fen_moss", "fen_peat", "fen_mud", "fen_path"], "volcanic": ["basalt", "causeway", "crust", "ashfall", "cinder", "black_flags"]}
+	for k in Lands.BORDERS:
+		var mine: String = "swamp" if k < 5 else "volcanic"
+		for cx in range(22, 60):
+			for cy in range(int(w.ridge_y(k, cx * 16.0 + 8.0)) / 16 - 1, int(w.ridge_y(k, cx * 16.0 + 8.0)) / 16 + 2):
+				for q in 9: w._need((cx + q % 3 - 1) * 16, (cy + q / 3 - 1) * 16)
+				var g := Lands.strip(w, cx * 16, cy * 16)
+				for j in range(1, 17):
+					for i in range(1, 17):
+						var x := cx * 16 + i - 1; var y := cy * 16 + j - 1; var at := y * World.N + x; var v := g[j * 18 + i]; var nm: String = DB.ground_order[v]; var side: String = World.ALLB[Lands.look(w, at)]; seen_n += 1; mixed += int(side != World.ALLB[w.biome[at]])
+						if absf(y - w.ridge_y(k, float(x))) > 5.0 and side != String(w.order[k + 1] if y < w.ridge_y(k, float(x)) else w.order[k]): odd.append("%d,%d is %s's" % [x, y, side])
+						if side == mine and nm in ["sand", "meadow", "forest", "fungal", "crystal", "swamp", "volcanic", "path", "soil"] or side != mine and nm in own[mine]: odd.append("%s on the side of %s at %d,%d" % [nm, side, x, y])
+						if w.plain.has(v) and v != g[j * 18 + i - 1] and v != g[j * 18 + i + 1] and v != g[(j - 1) * 18 + i] and v != g[(j + 1) * 18 + i] and w.plain.has(g[j * 18 + i - 1]) and g[j * 18 + i - 1] == g[j * 18 + i + 1] and g[(j - 1) * 18 + i] == g[(j + 1) * 18 + i] and g[j * 18 + i - 1] == g[(j - 1) * 18 + i]: odd.append("%s alone at %d,%d" % [nm, x, y])
+	check(odd.is_empty() and mixed > 2000, "round their borders the ground is drawn by the barrier: %d tiles looked at, %d of them the other land's by number, none drawn on the wrong side, none alone  %d %s" % [seen_n, mixed, odd.size(), str(odd.slice(0, 5))])
 
 
 
