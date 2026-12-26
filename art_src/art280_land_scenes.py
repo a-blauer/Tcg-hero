@@ -295,33 +295,110 @@ def mud_piano():
     mud_foot(p, 4, w - 6, foot, 3, 9); return fin(p, {1: c[0], 2: c[0], 3: pa[0], 4: c[0], 5: FIRE[1], 6: g[0], 7: pk[0], 9: MUD[0]})
 
 
-def bottle(p, x, y, col, part=3, tilt=0):
-    c = rr([col + ':0', col + ':1', col + ':2', col + ':3', col + ':4'])
-    for k in range(11):
-        hw = 1 if k < 3 else 2 if k == 3 else 3
-        for q in range(-hw, hw + 1): p.px(x + q + tilt * (k - 5) * .25, y + k, c[4 if q == -hw + (1 if hw > 1 else 0) and k > 3 else 2 if q < hw else 1], part)
-    box(p, x - 1, y - 2, x + 2, y, WD[5], part); [p.px(x + q, y + 5 + e, rr(['ui_paper:4', 'ui_paper:2'])[q == 1], part) for q in range(-1, 2) for e in range(4)]
-BOT = ['leaf_teal', 'magic_green', 'cloth_blue', 'cloth_orange', 'leaf_teal', 'cloth_blue', 'magic_green']
-
-
-def bottle_post():
-    """Letters that came by water, hung up to dry until somebody asks for them."""
-    w, h = 104, 82; p = Pic(w, h); foot = h - 4
-    for x in (9, 51, 94): curve(p, [(x, foot), (x + 1, foot - 34), (x, foot - 62)], 4.4, 3.6, WD[:6], 1)
-    for i in range(3):
-        yy = foot - 57 + i * 19; [p.px(x, yy + e + 1.5 * math.sin((x - 9) / 21 * 3.14 * .5) ** 2, WD[5 if e == 0 else 3 if e == 1 else 1], 1) for x in range(6, 98) for e in range(3)]
-        for q in range(9):
-            if (i, q) in ((1, 3), (2, 7), (0, 8)): continue
-            x = 15 + q * 9.6 + (i % 2) * 1; [p.px(x, yy + 3 + e, rr(['straw:2'])[0], 2) for e in range(3)]; bottle(p, x, yy + 7, BOT[(q * 3 + i * 2) % 7], 3)
-    for x in range(1, 103):                                                  # a strip of roof
-        y0 = foot - 74 + abs(x - 51) * .13; [p.px(x, y0 + e, rr(['reed:0', 'straw:1', 'straw:2', 'straw:3', 'wheat:4'])[max(0, min(4, 4 - e // 2 - (1 if (x * 7) % 5 == 0 else 0)))], 4) for e in range(9 + (x * 5) % 3)]
-    return fin(p, {1: WD[0], 2: WD[0], 3: INK[0], 4: WD[0]}, {1: WD[1]})
-def bottle_desk():
-    w, h = 48, 38; p = Pic(w, h); foot = h - 4; pa = rr(['ui_paper:1', 'ui_paper:3', 'ui_paper:4'])
-    for x in (6, 38): box(p, x, foot - 14, x + 3, foot, WD[3], 1); box(p, x, foot - 14, x + 1, foot, WD[5], 1)
-    box(p, 4, foot - 14, 43, foot - 10, WD[3], 1); poly(p, [(4, foot - 14), (43, foot - 14), (40, foot - 21), (7, foot - 21)], lambda x, y: WD[5 if (y + 40) % 4 else 4], 1); bottle(p, 35, foot - 29, 'leaf_teal', 3)
-    for x, y, d in ((11, foot - 20, 0), (18, foot - 18, 1), (14, foot - 22, 0)): poly(p, [(x, y), (x + 9, y - 1), (x + 9, y + 4), (x, y + 5)], lambda a, b: pa[2 if a < x + 7 else 1], 2 + d * 3); [p.px(x + 2 + q, y + 2, pa[0], 2 + d * 3) for q in range(5)]
-    curve(p, [(27, foot - 17), (29, foot - 24), (33, foot - 30)], 1.6, 1.2, rr(['cloth_white:1', 'cloth_white:3', 'cloth_white:4']), 4); return fin(p, {1: WD[0], 2: pa[0], 3: INK[0], 4: rr(['cloth_white:0'])[0], 5: pa[0]})
+CROC = rr(['grass_forest:0', 'leaf_dark:1', 'leaf_dark:2', 'cloth_green:1', 'cloth_green:2', 'skin_goblin:2', 'skin_goblin:3', 'skin_goblin:4'])
+BELLY = rr(['straw:1', 'straw:2', 'straw:3', 'straw:4'])
+GUM = rr(['berry:0', 'cloth_red:1', 'petal_red:2', 'cloth_pink:2', 'cloth_pink:3', 'cloth_pink:4'])
+IVORY = rr(['stone_warm:1', 'cloth_white:2', 'cloth_white:4', 'petal_white:4'])
+def spline(P, x):
+    """A smooth line through points that go from left to right: its height at x."""
+    i = max(k for k in range(len(P) - 1) if k == 0 or x >= P[k][0]); a, b = P[i], P[i + 1]; n = len(P) - 1; g = lambda j: (P[min(n, j + 1)][1] - P[max(0, j - 1)][1]) / (P[min(n, j + 1)][0] - P[max(0, j - 1)][0]); d = b[0] - a[0]; t = min(1, max(0, (x - a[0]) / d))
+    return (2 * t ** 3 - 3 * t * t + 1) * a[1] + (t ** 3 - 2 * t * t + t) * g(i) * d + (-2 * t ** 3 + 3 * t * t) * b[1] + (t ** 3 - t * t) * g(i + 1) * d
+def tooth(p, x, y, c, l=6, w=3, d=1, part=7):
+    """One tooth, its root at x, y; d 1 points down, -1 up."""
+    for e in range(l): n = max(1, w - (e * w) // l); [p.px(x - n // 2 + q, y + d * e, c[3 if q == 0 else 1 if q == n - 1 and n > 1 else 2], part) for q in range(n)]
+def patient(k=0):
+    """A crocodile with a toothache, his chin on a cushion and a post between his jaws so that he cannot change his mind. His tail and his front foot are nervous."""
+    w, h = 176, 94; p = Pic(w, h); foot = h - 6; C = CROC; sw = [0, 2, 4, 5, 3, 1][k]; shut = k in (3, 4); tap = [0, 0, 3, 0, 3, 0][k]; f = field(w, h, 4, 5)
+    T = curve(p, [(66, foot - 12), (30, foot + 4), (3 + sw, foot - 4), (11 + sw * 1.5, foot - 34)], 25, 2.2, C, 1)                                      # the tail, lying in the mud and curling up at its end
+    for i in range(int(len(T) * .22), len(T) - 8, 11):
+        x, y = T[i]; a, b = T[i - 5], T[i + 5]; l = math.hypot(b[0] - a[0], b[1] - a[1]) or 1; nx, ny = -(b[1] - a[1]) / l, (b[0] - a[0]) / l; r = (25 - 22.8 * i / len(T)) / 2; s = 3 if i < len(T) * .72 else 2
+        for e in range(s): [p.px(x + nx * (r + e - .5) + (q if abs(ny) > .5 else 0), y + ny * (r + e - .5) + (0 if abs(ny) > .5 else q), C[7 if e and q <= 0 else 5], 1) for q in range(-1 + e // 2, 2 - (e + 1) // 2)]
+    top = [(46, foot - 21), (54, foot - 27), (68, foot - 33), (88, foot - 35), (104, foot - 40), (120, foot - 50)]; bot = [(46, foot), (62, foot + 1), (90, foot), (104, foot - 7), (120, foot - 19)]
+    for x in range(46, 121):                                                 # the body
+        a, b = spline(top, x), spline(bot, x)
+        for y in range(int(a), int(b) + 1):
+            v = (y - a) / max(1, b - a) + (f[y, x] - .5) * .08; s = 7 if v < .06 else 6 if v < .17 else 5 if v < .34 else 4 if v < .55 else 3 if v < .72 else 2
+            if v > .80 and x > 62: c = BELLY[2 if v < .87 else 1 if v < .95 else 0]; c = BELLY[max(0, BELLY.index(c) - 1)] if (x + int((y - a) * .4)) % 7 == 0 else c
+            else: q = (x + (int(y - a) // 6) * 4) % 8; c = C[s + 1 if s < 6 and v > .12 and q in (1, 2, 3) and int(y - a) % 6 == 2 else max(1, s - 1) if v > .12 and q in (2, 3, 4) and int(y - a) % 6 == 3 else s]       # scales, each a glint over a shade
+            p.px(x, y, c, 1)
+    for i, x in enumerate(range(52, 104, 8)): y = spline(top, x); [p.px(x + q, y - e, C[7 if e and q <= 0 else 5], 1) for e in range(4) for q in range(-2 + (e + 1) // 2, 3 - (e + 1) // 2)]                 # the ridge of his back
+    def paw(x, y, lift, l):
+        curve(p, [(x, y - 3 - lift), (x + l * .5, y - 3.4 - lift), (x + l, y - 1.6 - lift)], 6.4, 5, C[:7], 2)
+        for q in range(3): X, Y = x + l + 1 + [1, 2, 0][q], y - 4 - lift + q * 2; [p.px(X + e, Y + (e > 1), IVORY[3 - e // 2 - (q > 1)], 7) for e in range(3)]
+    disc(p, 57, foot - 11, 14, 12, lambda u, v: C[7 if u + v < -1.05 else 6 if u + v < -.62 else 5 if u + v < -.12 else 4 if u + v < .42 else 3], 2); paw(58, foot + 1, 0, 14)      # hind leg
+    curve(p, [(92, foot - 20), (90, foot - 11), (94, foot - 4 - tap * .6)], 13, 8, C, 2); paw(93, foot + 1, tap, 12)                                                      # front leg
+    # a cushion for his chin, on a sawn-off stump
+    st = rr(['bark_dark:0', 'bark_dark:1', 'bark:2', 'bark:3', 'bark:4', 'wood_light:3']); ru = rr(['cloth_red:0', 'cloth_red:1', 'cloth_red:2', 'cloth_red:3', 'cloth_red:4']); go = rr(['gold:1', 'gold:3', 'gold:5'])
+    for y in range(foot - 5, foot + 2): [p.px(x, y, st[4 if x < 133 else 3 if x < 148 else 1 if x % 5 == 0 else 2], 3) for x in range(126 - (y > foot - 2), 160 + (y > foot - 2))]
+    disc(p, 143, foot - 9, 21, 6, lambda u, v: ru[4 if v < -.2 and u < .1 else 3 if v < .25 else 2 if v < .7 else 1], 3)
+    for x in (121, 164): [p.px(x + q, foot - 9 + e, go[2 if e < 2 else 1 if e < 5 else 0], 3) for q in range(-1, 2) for e in range(6) if e < 5 or q != 0]
+    hx, hy = 118, foot - 30; up = lambda t: (hx + 41 * t, hy - 3 - 35 * t + 5 * math.sin(t * 3.14)); lo = lambda t: (hx + 47 * t, hy + 5 + 3 * math.sin(t * 3.14) - 1.5 * t)                                 # the corner of his mouth, and both lines of gum from there
+    poly(p, [(hx - 5, hy - 6), up(.3), up(.62), (hx + 21, hy - 6), lo(.7), lo(.3), (hx - 5, hy + 6)], lambda x, y: GUM[0 if x < hx + 6 else 1 if x < hx + 16 else 2], 4)
+    curve(p, [(hx + 5, hy + 4), (hx + 22, hy - 6), (hx + 36, hy + 2)], 6.4, 4.4, GUM[1:], 4)                                                                        # his tongue
+    curve(p, [(hx - 10, hy + 6), (hx + 16, hy + 13), (hx + 35, hy + 12), (hx + 50, hy + 5)], 13, 7, C, 5)                                                              # lower jaw
+    for x in range(hx - 6, hx + 50):
+        ys = [y for y in range(h) if p.z[y, x] == 5]
+        if ys: [p.px(x, y, BELLY[2 if y < ys[-1] else 1], 5) for y in ys[-3:]]
+        if x > hx + 1 and x < hx + 48: y = lo((x - hx) / 47)[1]; p.px(x, y, GUM[4], 5); p.px(x, y + 1, GUM[3], 5)
+    for i in range(6):                                                         # his teeth; the third is the trouble
+        x, y = lo(.15 + i * .15); bad = i == 2; tooth(p, x, y, rr(['ink:1', 'wood_dark:0', 'wood_dark:2', 'bark:4']) if bad else IVORY, 9 if bad else 6, 5 if bad else 3, -1)
+        if bad: bx, by = x, y - 9; [p.px(x + q, y + e, GUM[2], 5) for q in range(-3, 4) for e in range(2)]
+    a, b = lo(.91), up(.93); curve(p, [(a[0] + 1, a[1] + 1), (a[0], (a[1] + b[1]) / 2), (b[0] + 4, b[1] - 3)], 4.6, 4.6, WD, 8); [p.px(a[0] + 1 + e, a[1] + g, WD[5 if g == 0 else 1], 8) for e in range(-4, 5) for g in range(2)]      # the post
+    curve(p, [(hx - 16, hy - 3), (hx + 6, hy - 19), (hx + 24, hy - 30), (hx + 43, hy - 44)], 19, 9, C, 6); disc(p, hx + 41, hy - 45, 7.4, 6.4, lambda u, v: C[7 if u + v < -.6 else 6 if u + v < 0 else 5 if u + v < .6 else 4], 6); [p.px(hx + 42 + q, hy - 48 + e, C[1], 6) for q, e in ((0, 0), (1, 0), (1, 1), (2, 1))]      # upper jaw, his nose at the end of it
+    for t in (.30, .46, .62, .78): x, y = hx + 41 * t - 5, hy - 12 - 35 * t; [p.px(x + q, y + q * 0 + e, C[7 if e == 0 else 4], 6) for q in range(3) for e in range(2)]                                                         # bumps along it
+    for t in np.linspace(.05, .98, 80): x, y = up(t); [p.px(x + e * .7, y - 1 + e, GUM[4 - e], 6) for e in range(2)]
+    for i in range(5): x, y = up(.13 + i * .165); [p.px(x + 1 + q + e * .5, y + e, IVORY[3 if q == 0 else 1 if q == max(1, 3 - e // 2) - 1 else 2], 7) for e in range(6) for q in range(max(1, 3 - e // 2))]
+    ex, ey = hx - 7, hy - 20; disc(p, ex, ey, 10, 9, lambda u, v: C[7 if u + v < -.8 else 6 if u + v < -.25 else 5 if u + v < .4 else 4], 9); Y = rr(['ink:0', 'gold:2', 'petal_yellow:3', 'petal_yellow:4'])                  # his eye on its mound, and a brow that slants the worried way
+    if shut:
+        for q in range(9): p.px(ex - 3 + q, ey + 1 + (2 if q in (3, 4, 5) else 1 if q in (1, 2, 6, 7) else 0), Y[0], 9); p.px(ex - 3 + q, ey + (2 if q in (3, 4, 5) else 1 if q in (1, 2, 6, 7) else 0), C[2], 9)
+        for q in range(3): p.px(ex + 7 + q, ey - 1 - q // 2, C[1], 9)
+    else: disc(p, ex + 1.5, ey + 1, 6, 6, lambda u, v: C[2] if u * u + v * v > .80 else Y[3 if v < .30 else 2], 9); disc(p, ex + 3.6, ey + 2.6, 2.1, 2.6, lambda u, v: Y[0], 9); p.px(ex + 3, ey + 1, IVORY[3], 9)
+    for q in range(9): [p.px(ex - 2 + q, ey - 5 - q * .5 + e, C[1 if e else 2], 9) for e in range(2) if e or shut]
+    te = rr(['magic_blue:2', 'magic_blue:3', 'magic_blue:4']); dy = [9, None, None, 0, 1, 5][k]
+    if dy is not None: x, y = ex + 4, ey + 6 + dy; p.px(x, y - 1, te[2], 10); [p.px(x + q, y + e, te[2 if q < 1 else 1], 10) for q in range(-1, 2) for e in range(2)]; p.px(x, y + 2, te[1], 10)
+    if shut: ye = rr(['petal_yellow:2', 'petal_yellow:4']); [p.px(bx + dx * e, by - 1 + dy_ * e, ye[e % 2], 13) for dx, dy_ in ((-1, -1), (0, -1.3), (1, -1)) for e in range(2, 5)]                                              # it hurts
+    cw = rr(['cloth_white:1', 'cloth_white:3', 'cloth_white:4']); cb = rr(['cloth_blue:2', 'cloth_blue:3'])                                                              # a clean bib, tied behind his neck
+    def bib(x, y): on = ((x + y // 7) // 4) % 2 + (y // 4) % 2; return cb[1 if x < 110 else 0] if on == 2 else cw[1] if on == 1 or x > 114 else cw[2]
+    poly(p, [(100, foot - 38), (115, foot - 26), (120, foot - 14), (111, foot - 7), (101, foot - 10), (97, foot - 24)], bib, 11); curve(p, [(96, foot - 43), (101, foot - 36), (116, foot - 24)], 3.6, 3, cw, 11)
+    for d in ((-7, -4), (-7, 3)): curve(p, [(97, foot - 42), (97 + d[0] * .6, foot - 43 + d[1]), (97 + d[0], foot - 39 + d[1] * 1.4)], 3.6, 2.6, cw, 11)
+    p.outline({1: C[0], 2: C[0], 3: st[0], 4: GUM[0], 5: C[0], 6: C[0], 7: IVORY[0], 8: WD[0], 9: C[0], 10: te[0], 11: rr(['cloth_blue:1'])[0], 13: GUM[1]}, {1: C[1], 6: C[1], 9: C[1]}); return arr(p)
+def molar(p, cx, cy, s=1., part=4, c=None):
+    """A back tooth as they draw it on signs: two bumps, two roots."""
+    c = c or IVORY; g = lambda u, v: c[3 if u + v < -.3 else 2 if u + v < .7 else 1]
+    for d in (-1, 1): disc(p, cx + d * 3.4 * s, cy - 2 * s, 4.6 * s, 4.4 * s, g, part); curve(p, [(cx + d * 3.6 * s, cy), (cx + d * 4 * s, cy + 5 * s), (cx + d * 2.6 * s, cy + 9 * s)], 4.6 * s, 1.6, [c[1], c[1], c[2], c[3]], part)
+    box(p, cx - 4 * s, cy - 4 * s, cx + 4 * s, cy + 3 * s, c[2], part); p.px(cx - 5 * s, cy - 3 * s, c[3], part)
+def tooth_sign():
+    w, h = 38, 58; p = Pic(w, h); foot = h - 4; curve(p, [(8, foot), (9, foot - 24), (8, foot - 48)], 4.6, 4, WD[:6], 1); curve(p, [(5, foot - 45), (18, foot - 47), (34, foot - 45)], 3.6, 3, WD[:6], 1); curve(p, [(9, foot - 34), (14, foot - 41), (19, foot - 45)], 2.6, 2.4, WD[:5], 1)
+    for x in (17, 31): [p.px(x, foot - 43 + e, IRON[4 if e % 2 else 2], 2) for e in range(5)]
+    te = rr(['cloth_teal:0', 'cloth_teal:1', 'cloth_teal:2', 'cloth_teal:3']); box(p, 13, foot - 38, 36, foot - 16, te[2], 3); box(p, 13, foot - 38, 36, foot - 37, te[3], 3); box(p, 13, foot - 38, 14, foot - 16, te[3], 3); box(p, 13, foot - 17, 36, foot - 16, te[1], 3); box(p, 35, foot - 38, 36, foot - 16, te[1], 3); molar(p, 24.5, foot - 29, 1.05); return fin(p, {1: WD[0], 2: INK[0], 3: te[0], 4: te[0]}, {1: WD[1]})
+def tooth_jar():
+    """What came out, in a jar on a crate. One of them shines."""
+    w, h = 34, 48; p = Pic(w, h); foot = h - 4; gl = rr(['moss_fungal:3', 'leaf_teal:2', 'leaf_teal:3', 'leaf_teal:4']); go = rr(['gold:2', 'gold:4', 'gold:5'])
+    box(p, 4, foot - 14, 30, foot + 1, WD[3], 1); [box(p, 4, y, 30, y + 1, WD[1], 1) for y in (foot - 9, foot - 4)]; [box(p, x, foot - 14, x + 3, foot + 1, WD[4], 1) for x in (4, 27)]; poly(p, [(4, foot - 14), (30, foot - 14), (28, foot - 19), (6, foot - 19)], lambda x, y: WD[5], 1)
+    box(p, 7, foot - 35, 28, foot - 16, gl[1], 2); box(p, 7, foot - 35, 9, foot - 16, gl[3], 2); box(p, 26, foot - 35, 28, foot - 16, gl[2], 2)
+    for n, (x, y) in enumerate(((10, -23), (16, -24), (22, -23), (11, -31), (16, -32), (22, -31))):                                                         # each: a crown and two roots, and a gap to the next
+        c = [go[0], go[0], go[1], go[2]] if n == 5 else IVORY; box(p, x, foot + y, x + 4, foot + y + 4, c[2], 3); [p.px(x + q, foot + y, c[3], 3) for q in (0, 1)]; [p.px(x + 3, foot + y + e, c[1], 3) for e in range(1, 4)]; [p.px(x + q, foot + y + 4 + e, c[2 if q == 0 else 1], 3) for q in (0, 3) for e in range(2)]
+    box(p, 6, foot - 39, 29, foot - 35, WD[4], 4); box(p, 6, foot - 39, 29, foot - 38, WD[5], 4); box(p, 15, foot - 41, 20, foot - 39, WD[5], 4); return fin(p, {1: WD[0], 2: gl[0], 3: gl[0], 4: WD[0]})
+def tooth_brush():
+    """A brush for him: as long as an oar, in a bucket of suds."""
+    w, h = 32, 66; p = Pic(w, h); foot = h - 4; re = rr(['cloth_red:1', 'cloth_red:2', 'cloth_red:3', 'cloth_white:3', 'cloth_white:4']); c = IRON; su = rr(['cloth_white:2', 'foam:1', 'foam:2'])
+    for k in range(50): x = 14 + k * .16; s = (k // 5) % 2; [p.px(x + q, foot - 10 - k, (re[4 if q == 0 else 3] if s else re[2 if q == 0 else 1 if q < 3 else 0]), 1) for q in range(4)]
+    for k in range(15): x = 19.4 + k * .16; [p.px(x + 4 + q, foot - 42 - k, IVORY[3 if q < 2 else 2 if q < 6 else 1] if k % 3 else IVORY[1], 2) for q in range(7)]; [p.px(x + 2 + q, foot - 42 - k, rr(['cloth_blue:3', 'cloth_blue:2'])[q], 2) for q in range(2)]
+    for y in range(foot - 15, foot + 1): v = (y - foot + 15) / 15; a = 10 - v * 2.6; [p.px(x, y, c[5 if x - 15 < -a * .55 else 4 if x - 15 < 0 else 3 if x - 15 < a * .6 else 2] if (y - foot) not in (-11, -3) else c[1], 3) for x in range(int(15 - a), int(15 + a) + 1)]
+    for x, y, r in ((9, 0, 3.4), (14, -2, 3.8), (20, 0, 3.4), (5, 3, 2.6), (24, 2, 2.6)): disc(p, x, foot - 16 + y, r, r * .86, lambda u, v: su[2 if u + v < .1 else 1 if u + v < .8 else 0], 4)
+    [p.px(26 + q, foot - 27 + e, su[2 if q + e < 5 else 1], 4) for q, e in ((1, 0), (2, 0), (3, 0), (0, 1), (4, 1), (0, 2), (4, 2), (0, 3), (4, 3), (1, 4), (2, 4), (3, 4), (1, 1))]; return fin(p, {1: re[0], 2: IVORY[0], 3: INK[0], 4: rr(['moss_fungal:4'])[0]})
+def tooth_turtle():
+    """Next, please. He has a cloth round his jaw, and all day."""
+    w, h = 44, 44; p = Pic(w, h); foot = h - 4; g = rr(['grass_forest:1', 'cloth_green:1', 'cloth_green:2', 'skin_goblin:2', 'skin_goblin:3', 'skin_goblin:4']); s = rr(['wood_dark:0', 'bark:1', 'bark:3', 'bark:4', 'wheat:2', 'wheat:3']); cw = rr(['cloth_white:1', 'cloth_white:3', 'cloth_white:4'])
+    box(p, 4, foot - 5, 34, foot - 2, WD[4], 1); box(p, 4, foot - 5, 34, foot - 4, WD[5], 1); [box(p, x, foot - 2, x + 4, foot + 1, WD[2], 1) for x in (7, 28)]                    # a bench
+    disc(p, 17, foot - 14, 13, 11, lambda u, v: s[5 if u + v < -.9 else 4 if u + v < -.4 else 3 if u + v < .3 else 2], 2)
+    for a in range(-2, 3): x = 17 + a * 5.4; [p.px(x + (y - foot + 14) * a * .10, y, s[1], 2) for y in range(foot - 23, foot - 5) if ((x - 17) / 13) ** 2 + ((y - foot + 14) / 11) ** 2 < .9]
+    for y in (foot - 18, foot - 11): [p.px(x, y + abs(x - 17) * .10, s[1], 2) for x in range(5, 29) if ((x - 17) / 13) ** 2 + ((y - foot + 14) / 11) ** 2 < .94]
+    disc(p, 17, foot - 6, 14, 2.6, lambda u, v: s[4 if v < 0 else 2], 2); [curve(p, [(x, foot - 6), (x + 2, foot - 2), (x + 3, foot + 1)], 5, 4.6, g, 3) for x in (9, 23)]
+    curve(p, [(26, foot - 10), (30, foot - 13), (31, foot - 18)], 6.4, 6.4, g, 3); disc(p, 32, foot - 22, 8, 7.4, lambda u, v: g[5 if u + v < -.75 else 4 if u + v < -.1 else 3 if u + v < .6 else 2], 4)
+    box(p, 34, foot - 25, 38, foot - 21, IVORY[3], 4); box(p, 35, foot - 23, 37, foot - 21, INK[0], 4); [p.px(33 + q, foot - 27 + (q < 3), g[1], 4) for q in range(6)]; [p.px(34 + q, foot - 18 - (1 if q in (1, 2) else 0), g[0], 4) for q in range(4)]                # a wide eye, a mouth turned down
+    for y in range(foot - 30, foot - 13): x = 28.6 + ((y - foot + 22) / 8.) ** 2 * 1.2; [p.px(x + q, y, cw[2 if q == 0 else 1], 5) for q in range(4)]
+    curve(p, [(30, foot - 30), (27, foot - 34), (23, foot - 35)], 3.4, 2.6, cw, 5); curve(p, [(31, foot - 30), (34, foot - 34), (38, foot - 34)], 3.4, 2.6, cw, 5); return fin(p, {1: WD[0], 2: s[0], 3: g[0], 4: g[0], 5: rr(['cloth_gray:1'])[0]})
 
 
 def stuck_knight():
@@ -658,7 +735,7 @@ PIECES = {      # name: [its pictures, solid, more of its entry]
     'snail_one': [[lambda k=k: snail(1, k) for k in range(4)], 1, {'anim': [4, .5], 'foot': [2, 1]}], 'snail_two': [[lambda k=k: snail(2, (k + 1) % 4) for k in range(4)], 1, {'anim': [4, .62], 'foot': [2, 1]}], 'snail_three': [[lambda k=k: snail(3, (k + 2) % 4) for k in range(4)], 1, {'anim': [4, .56], 'foot': [2, 1]}], 'snail_gate': [[snail_gate], 0, {'legs': [[-2, 0], [2, 0]]}],
     'duck_ferry': [[duck_ferry], 1, {'foot': [6, 1]}], 'duck_line': [[duck_line], 0, {}], 'duck_post': [[duck_post], 1, {}],
     'mud_piano': [[mud_piano], 1, {'foot': [5, 1], 'light': 'candle', 'lit': [0, 66, .8]}],
-    'bottle_post': [[bottle_post], 1, {'foot': [6, 1]}], 'bottle_desk': [[bottle_desk], 1, {'foot': [3, 1]}],
+    'tooth_patient': [[lambda k=k: patient(k) for k in range(6)], 1, {'anim': [6, .42], 'foot': [9, 2]}], 'tooth_sign': [[tooth_sign], 1, {}], 'tooth_jar': [[tooth_jar], 1, {'foot': [2, 1]}], 'tooth_brush': [[tooth_brush], 1, {}], 'tooth_turtle': [[tooth_turtle], 1, {'foot': [2, 1]}],
     'gift_row': [[gift_row], 0, {'light': 'candle', 'lit': [-10, 12, .7]}],
     'stuck_knight': [[stuck_knight], 1, {'foot': [3, 1]}], 'knight_sword': [[knight_sword], 1, {}],
     'big_egg': [[big_egg], 1, {'foot': [4, 1], 'light': 'heat', 'lit': [0, 8, .9]}], 'egg_yarn': [[egg_yarn], 0, {}],

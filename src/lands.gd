@@ -9,6 +9,12 @@ class_name Lands
 ##   Mist    the fen's mist: it lies on the water and the mud, under everybody's feet, so people stand out against it.
 ##   fumes   what the landmarks give off (a plume of smoke, steam, marsh lights, bubbles, gobs of melt): "fumes" in data/scenes/swamp.json and volcanic.json,
 ##           [[kind, dx, dy, up], ...]. What every place can have in the air ("air") is Scenes' own.
+##   DECKS   the boards of the fen and the black slabs of Emberfall, for bridges
+## What an entry of data/props.json can say besides, since then: "sheet" the picture it is cut from; "legs" [[dx, dy], ...] the only tiles of it that are
+## solid (a gate, a tree you walk under); "still" it stands exactly where it was put; "lies" it is flat and throws no shadow; "anim" [pictures, seconds each]
+## (a yard's own pieces, those with "ox", have an "anim" of another kind: Landing.Stir); "light" with "lit" [across, up, how far] where it shines from, "lits"
+## more of them, "lit_of" one for each of its looks; "fume" and "hot" for Ambient; "veil": how many pixels over its foot the part begins that thins out
+## while the hero is behind it.
 const SKIN := {
 	"swamp": {"swamp": "fen_moss", "meadow": "fen_moss", "forest": "fen_peat", "path": "fen_path", "sand": "fen_mud", "soil": "fen_peat"},
 	"volcanic": {"volcanic": "basalt", "barrens": "basalt", "meadow": "fen_moss", "path": "cinder", "sand": "ashfall", "ruin_floor": "black_flags", "soil": "ashfall"}}
