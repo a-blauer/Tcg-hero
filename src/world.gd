@@ -2179,6 +2179,7 @@ func node_magic(i: int, id: String) -> int:
 	if float(absi(hash([LAND_SEED, i, int(G.state.day), 6151])) % 100000) / 100000.0 >= float(DB.NODE_ENCHANTED): return 0      # one in 100 is enchanted
 	return G.rare_split(float(absi(hash([LAND_SEED, i, int(G.state.day), 977])) % 100000) / 100000.0)                              # and that one rolls its rarity
 func _spawn_prop(k: Vector2i, p: Dictionary) -> void:
+	if p.ty < OH and Fences.stand(self, k, p): return                 # 1.18.0: fences, walls and hedges: their picture is chosen by what stands next to them
 	var m: Dictionary = DB.props[p.id]
 	var s := Sprite2D.new(); s.texture = DB.prop_tex(p.id, absi(hash([p.ty, p.tx, 171]))) if not m.has("chips") else chip_tex(p); s.centered = false; s.offset = Vector2(-int(m.w) / 2, -int(m.h) + 2)
 	s.position = Vector2(p.tx * T + 8, p.ty * T + 13)
