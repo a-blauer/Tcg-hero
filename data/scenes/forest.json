@@ -36,7 +36,7 @@
   "clear": [9, 6],
   "ground": [["path", 0, 1, 3.8, 1.6]],
   "props": [[0, 0, "wa_bearbath"], [3, 1, "wa_bathstool"], [-5, 0, "log_sled!"], [-4, -3, "lantern_post"], [6, -2, "rock_moss"], [-6, 3, "glowshrooms"], [-7, 2, "glowshrooms"], [6, 3, "glowshrooms"], [4, 4, "fern"], [-2, -4, "fern"], [3, -4, "glowshrooms"], [-8, -1, "tree_pine0"], [8, 0, "glowshrooms"]],
-  "air": [["steam", 0, 0.1, 52]],
+  "air": [["steam", -1.1, 0.1, 46], ["steam", 1.1, 0.1, 46]],
   "read": [{"at": [0, 0.8], "up": 70, "text": "Say hello", "name": "", "say": ["He opens one eye. He closes it again.", "He asks for five more minutes."]}]},
  {"id": "forest_chess", "name": "a Slow Game", "x": 666, "y": 233,
   "clear": [9, 6],
