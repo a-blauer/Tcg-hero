@@ -84,9 +84,9 @@ class TideMother extends BossFight:
 		for i in 4 if phase == 1 else 5: at(0.5 + i * 0.75, func(): jab(0.3); var y := home.y + ry * (i / 2.2 - 0.85); var gap := randf_range(-0.6, 0.6) * rx; for s in [-1.0, 1.0]: lane(Vector2(home.x + gap + s * 24.0, y), Vector2(s, 0), rx * 1.1, 14.0, 0.95, 1.0, {"push": 160.0}))
 		end(4.0 if phase == 1 else 4.8, 1.3)
 	func eggs() -> void:
-		start("eggs"); wind(0.9, 0.01); at(0.9, func(): strike(); for i in 3: var g = thing("cocoon_rack", inner(c.position + Vector2.RIGHT.rotated(i * TAU / 3.0 + randf()) * 80.0, 0.8), 0.009, Callable()); g.set_meta("hatch", clock + 9.0)); end(1.5, 1.4)
+		start("eggs"); wind(0.9, 0.01); at(0.9, func(): strike(); for i in 3: var g = thing("tide_egg", inner(c.position + Vector2.RIGHT.rotated(i * TAU / 3.0 + randf()) * 80.0, 0.8), 0.009, Callable()); g.set_meta("hatch", clock + 9.0)); end(1.5, 1.4)
 	func tock(_dt: float) -> void:
-		for e in things("cocoon_rack"):
+		for e in things("tide_egg"):
 			if clock > float(e.get_meta("hatch", 1e9)): var q := Vector2(e.position); guests.erase(e); e._die_now(); var s = w.spawn_creature(G.make_inst("reef_jelly", maxi(1, int(c.inst.lvl) - 1), 1.0), q); s.aggro = true; s.kit_owner = c; guests.append(s)
 	func spray() -> void: start("spray"); wind(0.7); for i in 5: at(0.6 + i * 0.32, func(): jab(0.2); spread(3 + i % 2, 0.7, 130.0, 0.7, "jet")); end(2.8, 1.1)
 	func wave() -> void:                                             # the sea draws back; then it all comes at once, from her: get a rock between you
@@ -165,7 +165,7 @@ class GreatGulper extends BossFight:
 	func hops(n: int) -> void: start("hop"); wind(0.6); for i in n: at(0.55 + i * 0.95, func(): var q := yp(0.4); mark(q, 38.0, 0.78, 1.2, {"push": 200.0}); hop(q, 0.78, 40.0, func(): pool(c.position, 22.0, 6.0, "bog", 0.0, 1.0))); end(0.6 + n * 0.95, 1.7)
 	func tongue() -> void:                                           # the tongue: a long lane; if it gets you, the jaws are next
 		start("tongue")
-		for i in 1 if phase == 1 else 2: at(i * 1.3, func(): wind(0.75); lane(c.position, c.dir, 200.0, 9.0, 0.75, 0.5, {"aim": true, "pull": 1.0, "dry": true})); at(0.75 + i * 1.3, func(): strike(0.35); FxDraw.flash(w.fx_root, c.position + c.dir * 60.0, Color("ff8aa0"), 0.6)); at(0.95 + i * 1.3, func(): fan(c.position, toward(), 0.9, 54.0, 0.4, 1.3, {"blade": true, "el": ""}))
+		for i in 1 if phase == 1 else 2: at(i * 1.3, func(): wind(0.75); lane(c.position, c.dir, 200.0, 9.0, 0.75, 0.5, {"aim": true, "pull": 1.0, "dry": true})); at(0.75 + i * 1.3, func(): strike(0.35); c.extra.append({"kind": "tongue", "pos": c.position, "dir": c.dir, "len": _reach(c.position, c.dir, 190.0, 6.0), "mouth": Vector2(30, -40), "t": 0.0, "dur": 0.42})); at(0.95 + i * 1.3, func(): fan(c.position, toward(), 0.9, 54.0, 0.4, 1.3, {"blade": true, "el": ""}))
 		end(1.8 if phase == 1 else 3.1, 1.4)
 	func spit() -> void: start("spit"); wind(0.7); for i in 6: at(0.6 + i * 0.26, func(): jab(0.18); mark(inner(yp(0.5) + Vector2(randf_range(-26, 26), randf_range(-20, 20)), 0.92), 19.0, 0.8, 0.8, {"el": "earth", "cb": func(e): pool(e.pos, 17.0, 5.0, "bog", 0.0, 1.0)})); end(2.8, 1.1)
 

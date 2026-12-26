@@ -139,6 +139,9 @@ static func _blast(world_, pos: Vector2, r: float, el: String) -> void:
 		"slime":                                                         # 1.13.2: a great weight of jelly coming down: gobs of it thrown up all round the edge
 			both(world_, "wave_%d" % nearest(WAVES, r), pos, "goo", w0)
 			for i in (3 if r < 26.0 else 7): var a := i * TAU / (3.0 if r < 26.0 else 7.0) + 0.3; stand(world_, "splat", pos + Vector2(cos(a), sin(a) * 0.72) * r * 0.92, "goo", {"wait": 0.02 * (i % 3), "flip": cos(a) < 0.0})
+		"web":                                                           # 1.18.0: threads whip up out of the ground and fall slack
+			both(world_, "wave_%d" % nearest(WAVES, r), pos, "snow", w0); play(world_.fx_root, "dust_big" if r > 26.0 else "dust", pos + Vector2(0, 2), FxDraw.ground_ramp(world_, pos))
+			for p in spots(r * 0.82, 20.0, 7, seed_v): stand(world_, "vine_%d" % (randi() % 5), pos + p, "snow", {"wait": p.length() / 420.0, "flip": randf() < 0.5, "back": true, "fps": 24.0})
 		"water":
 			both(world_, "wave_%d" % nearest(WAVES, r), pos, "crystal_blue", w0)
 			for p in ([Vector2.ZERO] if r < 34.0 else spots(r * 0.7, 26.0, 6, seed_v)): play(world_.fx_root, "splat", pos + p, "crystal_blue", {"wait": p.length() / 380.0, "flip": randf() < 0.5})

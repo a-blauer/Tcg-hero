@@ -148,6 +148,7 @@ func _ready() -> void:
 	if is_boss and is_equal_approx(base_scale, 1.0) and int(inst.get("look", inst.v)) == 0: acts = acts_of(String(inst.get("art", inst.sp)))      # 1.18.0: the lords, and the great beasts (drawn from sheets of their own)
 	spr.scale = Vector2(base_scale, base_scale); drawn_h = roundf(float(bx[3]) * cell / size * base_scale)
 	if acts.has("box"): drawn_h = float(acts.box[3])
+	if not acts.is_empty(): var br := BossReach.new(); br.who = self; add_child(br)
 	foot_y = roundf(-cell / 2.0 + 3.0 - (7.0 * cell / size if fly else 0.0)); spr.offset = Vector2(0, foot_y); add_child(spr)
 	if GLOWS.has(String(inst.sp)):                                   # 0.92.0 (cr1): what is drawn burning or glowing also lights the ground round it
 		var gw: Array = GLOWS[String(inst.sp)]

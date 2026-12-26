@@ -132,7 +132,7 @@ class Sabbak extends BossFight:
 class GreatScarab extends BossFight:
 	## It rolls a ball of baked dung as big as you are, and thinks of nothing else. The ball bounces off pillars: make it come back.
 	func setup() -> void: stand = 70.0; plant(5, 0.6, "pillar_desert", 9.0, 3, 0.3)
-	func ball(dir: Vector2, speed := 175.0) -> void: roll(c.position + dir * (c.radius + 14.0), dir, speed, 15.0, 6.5, 1.3, "rock_sand", {"boss": func(o): if c.winded <= 0.0: stop_roller(o); drop_move(); daze(3.8), "each": func(p): if phase > 1: pool(p, 13.0, 3.5, "fire", 0.4, 0.0), "gap": 26.0})
+	func ball(dir: Vector2, speed := 175.0) -> void: roll(c.position + dir * (c.radius + 14.0), dir, speed, 15.0, 6.5, 1.3, "sunball_0", {"boss": func(o): if c.winded <= 0.0: stop_roller(o); drop_move(); daze(3.8), "each": func(p): if phase > 1: pool(p, 13.0, 3.5, "fire", 0.4, 0.0), "gap": 26.0})
 	func next() -> void:
 		match turn(["push", "wings", "sand", "push", "horn"] if phase == 1 else ["push", "wings", "push", "horn", "sand"]):
 			"wings": wings(2 if phase == 1 else 3)

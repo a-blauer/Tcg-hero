@@ -157,7 +157,7 @@ const DRAWN := {
 			["cliff", [[1056, 376], [1060, 366], [1074, 360], [1088, 366], [1092, 382], [1086, 398], [1072, 404], [1060, 398], [1058, 390]], 3.0],
 			["cliff", [[880, 300], [898, 380], [884, 448]], 3.0], ["cliff", [[892, 484], [912, 560], [896, 622]], 3.0],
 			# ---- ground
-			["patch", 190, 168, 26, 18, "fungal"], ["patch", 1044, 152, 18, 24, "ruin_floor"], ["patch", 770, 590, 15, 11, "soil"], ["patch", 900, 828, 18, 11, "meadow"],
+			["patch", 190, 168, 26, 18, "fungal"], ["patch", 1044, 152, 18, 24, "ruin_floor"], ["patch", 900, 828, 18, 11, "meadow"],
 			["patch", 790, 440, 16, 11, "soil"], ["patch", 1074, 382, 14, 19, "path"], ["patch", 1070, 640, 12, 9, "soil"], ["patch", 130, 598, 14, 10, "meadow"],
 			["patch", 690, 150, 104, 58, "meadow"], ["patch", 180, 806, 12, 9, "soil"], ["patch", 1076, 802, 12, 8, "soil"],
 			["clear", 190, 168, 26, 18], ["clear", 770, 590, 16, 12], ["clear", 900, 828, 18, 11], ["clear", 560, 772, 84, 52], ["clear", 790, 440, 17, 12], ["clear", 1070, 640, 13, 10], ["clear", 130, 598, 14, 10],
@@ -181,7 +181,7 @@ const DRAWN := {
 			["one", "lantern_post", 892, 838], ["one", "lantern_post", 901, 819], ["one", "bench", 907, 830], ["spring", 912, 822], ["haunt", 900, 832, 36, {"calm": true}], ["haunt", 430, 440, 34, {"calm": true}],
 			["wood", ["bush_dark", "bush_dark", "tree_darkoak0"], 840, 836, 16, 10, 40], ["cache", 838, 838, 1],
 			# ---- the woodcutters' landing: stumps and stacked logs round the blimp station
-			["ring", ["stump", "stump", "stump", "fallen_log"], 770, 590, 14, 10, 18], ["ring", "stump", 770, 590, 11, 8, 7], ["one", "crate", 781, 595], ["one", "crate", 782, 596], ["one", "barrel", 759, 595], ["row", "fallen_log", 754, 583, 764, 583, 3, 0],
+			["row", "fallen_log", 754, 583, 764, 583, 3, 0],
 			["haunt", 770, 590, 30, {"calm": true}],
 			# ---- the goblins' patrols below the warren, and the camp they keep at the gap in the Thornwall
 			["haunt", 470, 610, 60, {"foe": "f1", "n": [2, 3]}],
@@ -253,7 +253,7 @@ const DRAWN := {
 			["cliff", [[1010, 762], [1040, 742], [1090, 738], [1130, 758]], 3.0],
 			# ---- ground
 			["patch", 190, 300, 56, 38, "barrens"], ["patch", 560, 222, 24, 16, "soil"], ["patch", 548, 214, 5, 4, "ruin_floor"], ["patch", 573, 216, 5, 4, "ruin_floor"], ["patch", 560, 233, 6, 4, "ruin_floor"],
-			["patch", 1034, 250, 30, 20, "soil"], ["patch", 300, 130, 12, 9, "meadow"], ["patch", 630, 580, 15, 11, "soil"], ["patch", 980, 606, 20, 12, "soil"], ["patch", 1076, 790, 26, 16, "soil"],
+			["patch", 1034, 250, 30, 20, "soil"], ["patch", 300, 130, 12, 9, "meadow"], ["patch", 980, 606, 20, 12, "soil"], ["patch", 1076, 790, 26, 16, "soil"],
 			["patch", 1088, 420, 18, 18, "meadow"], ["patch", 700, 780, 26, 14, "soil"], ["patch", 384, 838, 16, 10, "meadow"],
 			["clear", 190, 300, 56, 38], ["clear", 560, 222, 24, 16], ["clear", 1034, 250, 30, 20], ["clear", 300, 130, 12, 9], ["clear", 630, 580, 16, 12], ["clear", 980, 606, 20, 12], ["clear", 1004, 626, 8, 6],
 			["clear", 1076, 790, 26, 16], ["clear", 1088, 420, 18, 18], ["clear", 700, 780, 26, 14], ["clear", 384, 838, 16, 10], ["clear", 124, 604, 12, 14], ["clear", 440, 384, 7, 5],
@@ -272,7 +272,7 @@ const DRAWN := {
 			["one", "lantern_post", 386, 846], ["one", "lantern_post", 398, 826], ["one", "bench", 376, 836], ["spring", 372, 828], ["haunt", 384, 838, 36, {"calm": true}], ["haunt", 820, 470, 34, {"calm": true}],
 			["wood", ["bush_ember", "bush_ember", "tree_maple0"], 336, 838, 14, 9, 36], ["cache", 334, 840, 1],
 			# ---- the hop yard, round the blimp station
-			["field", "bush_berry", 612, 566, 3, 3, 3, 4], ["field", "bush_berry", 642, 566, 3, 3, 3, 4], ["one", "crate", 642, 588], ["one", "barrel", 618, 588], ["one", "hay_bale", 644, 590], ["haunt", 630, 580, 30, {"calm": true}],
+			["field", "bush_berry", 588, 566, 3, 3, 3, 4], ["field", "bush_berry", 660, 566, 3, 3, 3, 4], ["haunt", 630, 580, 30, {"calm": true}],
 			# ---- Lantern Lake. Nothing hunts here
 			["ring", "lantern_post", 440, 384, 38, 26, 8], ["ring", ["tree_gold0", "tree_maple0", "tree_gold0"], 440, 384, 44, 31, 26], ["scatter", ["reeds", "grass_russet"], 440, 384, 40, 28, 40],
 			["cache", 441, 385, 3], ["shrine", 446, 414, "mana"], ["wet", "rowboat", 462, 376], ["haunt", 440, 384, 52, {"calm": true}],
@@ -345,7 +345,7 @@ const DRAWN := {
 			["one", "lantern_post", 852, 844], ["one", "lantern_post", 862, 824], ["one", "bench", 848, 834], ["spring", 870, 828], ["haunt", 856, 836, 36, {"calm": true}], ["haunt", 520, 410, 34, {"calm": true}],
 			["wood", ["bush_sea", "bush_sea", "tree_palm1"], 810, 842, 14, 9, 36], ["cache", 808, 844, 1],
 			# ---- the landing above Gull Sound, round the blimp station
-			["ring", "tree_palm1", 790, 262, 15, 11, 10], ["one", "crate", 801, 268], ["one", "crate", 802, 269], ["one", "barrel", 779, 268], ["one", "lantern_post", 782, 272], ["one", "lantern_post", 798, 272], ["haunt", 790, 262, 30, {"calm": true}],
+			["haunt", 790, 262, 30, {"calm": true}],
 			# ---- Gull Sound: Seal Rocks off the north shore, the serpent's bar on the south
 			["wet", "rowboat", 1090, 352], ["wet", "rowboat", 1112, 357], ["one", "lantern_post", 1098, 340],
 			["rare", "Old Whiskers", "shore_seal", 1094, 372], ["cache", 1108, 375, 3], ["strew", ["rock_beach", "shell", "driftwood"], 1100, 373, 16, 9, 14],
@@ -401,8 +401,8 @@ const DRAWN := {
 			# ---- rock: the mudbank behind the huts
 			["cliff", [[640, 330], [700, 316], [760, 322]], 3.0],
 			# ---- ground
-			["patch", 470, 300, 15, 12, "land"], ["patch", 240, 180, 24, 17, "land"], ["patch", 600, 480, 17, 13, "land"], ["patch", 1040, 470, 12, 10, "land"], ["patch", 306, 840, 18, 12, "land"],      # dry ground first: the chance pools do not ask
-			["patch", 470, 300, 13, 10, "ruin_floor"], ["patch", 240, 180, 22, 15, "meadow"], ["patch", 600, 480, 15, 11, "path"], ["patch", 1040, 470, 10, 8, "path"], ["patch", 306, 840, 16, 10, "meadow"],
+			["patch", 470, 300, 15, 12, "land"], ["patch", 240, 180, 24, 17, "land"], ["patch", 1040, 470, 12, 10, "land"], ["patch", 306, 840, 18, 12, "land"],      # dry ground first: the chance pools do not ask
+			["patch", 470, 300, 13, 10, "ruin_floor"], ["patch", 240, 180, 22, 15, "meadow"], ["patch", 1040, 470, 10, 8, "path"], ["patch", 306, 840, 16, 10, "meadow"],
 			["clear", 300, 430, 15, 11], ["clear", 238, 402, 9, 6], ["clear", 470, 300, 13, 10], ["clear", 240, 180, 22, 15], ["clear", 600, 480, 16, 12], ["clear", 1040, 470, 10, 8], ["clear", 306, 840, 16, 10],
 			["clear", 1000, 722, 60, 38], ["clear", 1100, 474, 12, 5], ["clear", 1080, 210, 70, 44],
 			# ---- tracks: boards wherever they meet water
@@ -420,7 +420,7 @@ const DRAWN := {
 			["one", "lantern_post", 302, 848], ["one", "lantern_post", 314, 828], ["one", "bench", 298, 838], ["spring", 322, 830], ["haunt", 306, 840, 36, {"calm": true}], ["haunt", 754, 471, 34, {"calm": true}],
 			["wood", ["bush_swamp", "bush_swamp", "tree_willow1"], 260, 846, 14, 9, 36], ["cache", 258, 848, 1],
 			# ---- the Lantern Landing, round the blimp station
-			["ring", "lantern_post", 600, 480, 14, 10, 8], ["one", "crate", 611, 486], ["one", "crate", 612, 487], ["one", "barrel", 589, 486], ["haunt", 600, 480, 30, {"calm": true}],
+			["haunt", 600, 480, 30, {"calm": true}],
 			# ---- the Long Mere: the witches' isle at the end of the long boards, and Heron Rock beyond it
 			["ring", "tree_snag0", 300, 430, 13, 9, 9], ["one", "lm_stilt_hut", 296, 425], ["one", "campfire", 301, 432], ["one", "skull_pole", 294, 434], ["one", "skull_pole", 307, 434], ["one", "lantern_post", 311, 429],
 			["shrine", 306, 425, "atk"], ["cache", 292, 435, 3], ["haunt", 300, 430, 22, {"foe": "f2", "n": [3, 4], "up": 2, "elder": true}],
@@ -472,7 +472,7 @@ const DRAWN := {
 			["cliff", [[760, 362], [820, 344], [880, 358]], 3.0],
 			# ---- ground
 			["patch", 300, 440, 22, 13, "soil"], ["patch", 240, 700, 30, 20, "soil"], ["patch", 240, 702, 12, 9, "ruin_floor"], ["patch", 820, 420, 14, 10, "soil"], ["patch", 1080, 760, 20, 14, "meadow"],
-			["patch", 800, 560, 15, 11, "path"], ["patch", 140, 618, 10, 8, "sand"], ["patch", 936, 838, 16, 10, "meadow"],
+			["patch", 140, 618, 10, 8, "sand"], ["patch", 936, 838, 16, 10, "meadow"],
 			["clear", 300, 440, 22, 13], ["clear", 240, 700, 30, 20], ["clear", 820, 420, 14, 10], ["clear", 1080, 760, 20, 14], ["clear", 800, 560, 16, 12], ["clear", 140, 618, 10, 8], ["clear", 936, 838, 16, 10],
 			["clear", 220, 220, 80, 50], ["clear", 760, 172, 130, 20], ["clear", 1040, 420, 9, 7], ["clear", 1076, 436, 6, 5], ["clear", 140, 440, 12, 9],
 			# ---- tracks
@@ -487,7 +487,7 @@ const DRAWN := {
 			["one", "lantern_post", 930, 846], ["one", "lantern_post", 944, 826], ["one", "bench", 926, 836], ["spring", 950, 830], ["haunt", 936, 838, 36, {"calm": true}], ["haunt", 480, 441, 34, {"calm": true}],
 			["wood", ["bush_swamp", "bush_swamp", "tree_shroomtree0"], 890, 844, 14, 9, 36], ["cache", 888, 846, 1],
 			# ---- the landing, round the blimp station
-			["ring", "glowshrooms", 800, 560, 14, 10, 14], ["one", "lantern_post", 792, 570], ["one", "lantern_post", 808, 570], ["one", "crate", 811, 566], ["one", "barrel", 789, 566], ["haunt", 800, 560, 30, {"calm": true}],
+			["haunt", 800, 560, 30, {"calm": true}],
 			# ---- the Capwood: the caps stand thick, and the oldest of them walks
 			["grove", ["tree_shroomtree0", "tree_shroomtree1"], 220, 220, 80, 50, 600], ["strew", ["glowshrooms", "mushrooms", "fern", "rock_moss"], 220, 220, 76, 46, 220],
 			["shrine", 220, 216, "hp"], ["ring", "flower_glow", 220, 217, 6, 4, 12], ["rare", "The Morel King", "elder_morel", 170, 240], ["cache", 272, 190, 2], ["haunt", 220, 220, 64, {"foe": "mA", "n": [2, 3]}], ["cache", 300, 70, 1],
@@ -535,7 +535,7 @@ const DRAWN := {
 			["cliff", [[250, 732], [200, 740], [150, 730], [140, 760], [150, 790], [200, 782], [250, 792]], 3.0],
 			# ---- ground
 			["patch", 1060, 240, 20, 14, "soil"], ["patch", 320, 560, 16, 11, "soil"], ["patch", 560, 120, 14, 10, "ruin_floor"], ["patch", 1080, 480, 18, 13, "volcanic"], ["patch", 1000, 770, 18, 12, "meadow"],
-			["patch", 520, 300, 15, 11, "path"], ["patch", 160, 440, 30, 16, "path"], ["patch", 426, 838, 16, 10, "meadow"],
+			["patch", 160, 440, 30, 16, "path"], ["patch", 426, 838, 16, 10, "meadow"],
 			["clear", 1060, 240, 20, 14], ["clear", 320, 560, 16, 11], ["clear", 560, 120, 14, 10], ["clear", 1080, 480, 18, 13], ["clear", 1000, 770, 18, 12], ["clear", 520, 300, 16, 12], ["clear", 160, 440, 30, 16], ["clear", 426, 838, 16, 10],
 			["clear", 200, 760, 50, 18], ["clear", 1131, 110, 14, 12], ["clear", 200, 190, 6, 5],
 			# ---- tracks
@@ -550,7 +550,7 @@ const DRAWN := {
 			["one", "lantern_post", 420, 846], ["one", "lantern_post", 434, 826], ["one", "bench", 416, 836], ["spring", 440, 830], ["haunt", 426, 838, 36, {"calm": true}], ["haunt", 800, 431, 34, {"calm": true}],
 			["wood", ["bush_dry", "bush_dry", "tree_acacia0"], 380, 844, 14, 9, 36], ["cache", 378, 846, 1],
 			# ---- the landing, round the blimp station
-			["ring", "standing_stone", 520, 300, 14, 10, 8], ["one", "prayer_flags", 520, 290], ["one", "crate", 531, 306], ["one", "barrel", 509, 306], ["haunt", 520, 300, 30, {"calm": true}],
+			["haunt", 520, 300, 30, {"calm": true}],
 			# ---- Skywater. Nothing hunts here
 			["ring", "tree_acacia0", 200, 190, 46, 31, 16], ["scatter", ["reeds", "grass", "flower_y"], 200, 190, 46, 31, 50], ["cache", 201, 190, 3], ["shrine", 250, 198, "mana"], ["one", "prayer_flags", 200, 226],
 			["haunt", 200, 190, 52, {"calm": true}], ["cache", 110, 80, 1], ["haunt", 420, 180, 60, {"foe": "mA", "n": [3, 4]}],
@@ -599,7 +599,7 @@ const DRAWN := {
 			# ---- ground
 			["river", [[985, 206], [1005, 300], [985, 400], [1015, 500], [995, 594]], 2.0, "path"],
 			["patch", 200, 200, 18, 17, "ruin_floor"], ["patch", 300, 760, 14, 9, "ruin_floor"], ["patch", 268, 748, 7, 5, "ruin_floor"], ["patch", 332, 772, 7, 5, "ruin_floor"],
-			["patch", 1060, 760, 40, 26, "path"], ["patch", 800, 560, 15, 11, "path"], ["patch", 876, 838, 16, 10, "meadow"],
+			["patch", 1060, 760, 40, 26, "path"], ["patch", 876, 838, 16, 10, "meadow"],
 			["clear", 200, 200, 18, 17], ["clear", 300, 760, 36, 18], ["clear", 1060, 760, 40, 26], ["clear", 800, 560, 16, 12], ["clear", 876, 838, 16, 10], ["clear", 1090, 140, 22, 15],
 			["clear", 160, 562, 20, 14], ["clear", 640, 240, 40, 26], ["clear", 800, 400, 10, 8], ["clear", 122, 404, 10, 8],
 			# ---- tracks
@@ -615,8 +615,7 @@ const DRAWN := {
 			["one", "lantern_post", 870, 846], ["one", "lantern_post", 884, 826], ["one", "bench", 866, 836], ["spring", 890, 830], ["haunt", 876, 838, 36, {"calm": true}], ["haunt", 470, 470, 34, {"calm": true}],
 			["wood", ["bush_dry", "bush_dry", "cactus"], 830, 844, 14, 9, 36], ["cache", 828, 846, 1],
 			# ---- the caravan rest, round the blimp station
-			["ring", "tree_palm0", 800, 560, 14, 10, 8], ["one", "tent_desert", 812, 556], ["one", "urn", 789, 566], ["one", "urn", 790, 567], ["one", "crate", 811, 566], ["haunt", 800, 560, 30, {"calm": true}],
-			["one", "wagon", 787, 556],                                     # 0.92.0: a caravan's wagon, unhitched at the rest
+			["haunt", 800, 560, 30, {"calm": true}],
 			# ---- Sunbreak: the raiders' fort
 			["row", "pillar_desert", 200, 216, 200, 196, 3, 5], ["one", "tent_desert", 188, 198], ["one", "tent_desert", 212, 198], ["one", "brazier", 190, 210], ["one", "brazier", 210, 210],
 			["one", "banner_desert", 192, 186], ["one", "banner_desert", 208, 186], ["one", "urn", 186, 206], ["one", "cage", 214, 206], ["shrine", 200, 189, "atk"], ["cache", 213, 190, 3],
@@ -664,7 +663,7 @@ const DRAWN := {
 			["cliff", [[840, 600], [940, 580], [1040, 600], [1140, 590]], 3.2],
 			["cliff", [[200, 700], [150, 690], [110, 700], [104, 722], [110, 744], [150, 752], [200, 742]], 3.0],
 			# ---- ground
-			["patch", 1100, 100, 18, 12, "meadow"], ["patch", 600, 780, 16, 11, "soil"], ["patch", 1100, 460, 18, 12, "soil"], ["patch", 500, 520, 15, 11, "path"], ["patch", 346, 838, 16, 10, "path"],
+			["patch", 1100, 100, 18, 12, "meadow"], ["patch", 600, 780, 16, 11, "soil"], ["patch", 1100, 460, 18, 12, "soil"], ["patch", 346, 838, 16, 10, "path"],
 			["clear", 1100, 100, 18, 12], ["clear", 600, 780, 16, 11], ["clear", 1100, 460, 18, 12], ["clear", 500, 520, 16, 12], ["clear", 346, 838, 16, 10],
 			["clear", 460, 380, 40, 22], ["clear", 204, 494, 30, 26], ["clear", 1000, 700, 40, 24], ["clear", 1080, 228, 10, 8], ["clear", 260, 200, 60, 44], ["clear", 150, 722, 44, 18],
 			# ---- tracks
@@ -678,7 +677,7 @@ const DRAWN := {
 			["one", "lantern_post", 340, 846], ["one", "lantern_post", 354, 826], ["one", "bench", 336, 836], ["spring", 360, 830], ["haunt", 346, 838, 36, {"calm": true}], ["haunt", 780, 442, 34, {"calm": true}],
 			["wood", ["bush_dry", "bush_dry", "tree_dead0"], 300, 844, 14, 9, 36], ["cache", 298, 846, 1],
 			# ---- the landing, round the blimp station
-			["ring", "skull_pole", 500, 520, 14, 10, 6], ["one", "tent_barrens", 518, 512], ["one", "crate", 513, 528], ["one", "barrel", 489, 526], ["haunt", 500, 520, 30, {"calm": true}], ["haunt", 584, 584, 50, {"foe": "f1", "n": [2, 3]}],
+			["haunt", 500, 520, 30, {"calm": true}], ["haunt", 584, 584, 50, {"foe": "f1", "n": [2, 3]}],
 			# ---- the Ossuary Fields: graves in rows, and what will not lie in them
 			["post", "barrens_ossuary", 460, 380], ["shrine", 400, 330, "hp"], ["cache", 530, 420, 2], ["cache", 600, 300, 1],      # 0.97.0: the pickers' bone yard
 			# ---- the Seeps
@@ -723,7 +722,7 @@ const DRAWN := {
 			["cliff", [[194, 222], [182, 218], [176, 200], [182, 184], [200, 178], [218, 184], [224, 200], [218, 218], [206, 222]], 3.0],
 			["cliff", [[230, 680], [200, 672], [174, 684], [166, 704], [178, 724], [204, 732], [230, 724]], 3.0],
 			# ---- ground
-			["patch", 200, 200, 18, 17, "ruin_floor"], ["patch", 800, 300, 15, 11, "path"], ["patch", 1100, 240, 16, 11, "path"], ["patch", 916, 838, 16, 10, "path"],
+			["patch", 200, 200, 18, 17, "ruin_floor"], ["patch", 1100, 240, 16, 11, "path"], ["patch", 916, 838, 16, 10, "path"],
 			["clear", 200, 200, 18, 17], ["clear", 800, 300, 16, 12], ["clear", 1100, 240, 16, 11], ["clear", 916, 838, 16, 10], ["clear", 640, 760, 20, 13], ["clear", 240, 460, 40, 26],
 			["clear", 900, 160, 60, 36], ["clear", 760, 560, 16, 11], ["clear", 1020, 440, 10, 7], ["clear", 200, 702, 30, 26], ["clear", 760, 120, 10, 8],
 			# ---- tracks
@@ -738,7 +737,7 @@ const DRAWN := {
 			["one", "brazier", 910, 846], ["one", "brazier", 924, 826], ["one", "bench", 906, 836], ["spring", 930, 830], ["haunt", 916, 838, 36, {"calm": true}], ["haunt", 520, 462, 34, {"calm": true}],
 			["wood", ["rock_ash", "tree_charred0", "rock_obsidian"], 872, 844, 14, 9, 30], ["cache", 870, 846, 1],
 			# ---- the landing, round the blimp station
-			["ring", "brazier", 800, 300, 14, 10, 6], ["one", "crate", 811, 306], ["one", "urn", 789, 306], ["haunt", 800, 300, 30, {"calm": true}], ["haunt", 700, 400, 56, {"foe": "f1", "n": [2, 3]}],
+			["haunt", 800, 300, 30, {"calm": true}], ["haunt", 700, 400, 56, {"foe": "f1", "n": [2, 3]}],
 			# ---- the cult's sanctum, beyond the Ember Run
 			["one", "lm_altar", 200, 190], ["ring", "torch", 200, 192, 9, 6, 6], ["one", "brazier", 190, 210], ["one", "brazier", 210, 210], ["one", "tent_volcanic", 188, 202], ["one", "tent_volcanic", 212, 202],
 			["one", "banner_volcanic", 190, 186], ["one", "banner_volcanic", 210, 186], ["one", "urn", 186, 208], ["one", "urn", 214, 208], ["shrine", 200, 200, "atk"], ["cache", 214, 189, 3],
@@ -779,7 +778,7 @@ const DRAWN := {
 			["cliff", [[140, 300], [260, 284], [380, 296], [500, 280], [600, 290]], 3.2], ["cliff", [[640, 290], [700, 300]], 3.2], ["cliff", [[840, 290], [960, 280], [1080, 296], [1190, 286]], 3.2],
 			["cliff", [[530, 150], [540, 126], [564, 116], [588, 128], [594, 150]], 3.0],
 			# ---- ground
-			["patch", 1062, 441, 20, 19, "cave_floor"], ["patch", 220, 720, 20, 13, "fungal"], ["patch", 1040, 160, 16, 11, "soil"], ["patch", 510, 612, 15, 11, "path"], ["patch", 406, 838, 16, 10, "path"],
+			["patch", 1062, 441, 20, 19, "cave_floor"], ["patch", 220, 720, 20, 13, "fungal"], ["patch", 1040, 160, 16, 11, "soil"], ["patch", 406, 838, 16, 10, "path"],
 			["clear", 1062, 441, 20, 19], ["clear", 220, 720, 20, 13], ["clear", 1040, 160, 16, 11], ["clear", 510, 612, 16, 12], ["clear", 406, 838, 16, 10],
 			["clear", 1000, 740, 44, 28], ["clear", 180, 480, 20, 14], ["clear", 300, 180, 7, 5], ["clear", 562, 136, 22, 14], ["clear", 600, 800, 10, 8],
 			# ---- tracks
@@ -794,7 +793,7 @@ const DRAWN := {
 			["one", "lamp", 400, 846], ["one", "lamp", 414, 826], ["one", "bench", 396, 836], ["spring", 420, 830], ["haunt", 406, 838, 36, {"calm": true}], ["haunt", 760, 442, 34, {"calm": true}],
 			["wood", ["rock_glim", "crystal_c", "tree_crystaltree0"], 362, 844, 14, 9, 30], ["cache", 360, 846, 1],
 			# ---- the landing, round the blimp station
-			["ring", "lamp", 510, 612, 14, 10, 6], ["one", "crate", 521, 618], ["one", "crate", 522, 619], ["one", "barrel", 499, 618], ["haunt", 510, 612, 30, {"calm": true}], ["haunt", 560, 540, 50, {"foe": "f1", "n": [2, 3]}],
+			["haunt", 510, 612, 30, {"calm": true}], ["haunt", 560, 540, 50, {"foe": "f1", "n": [2, 3]}],
 			# ---- Star Lake, up on the Shelf. Nothing hunts here
 			["ring", "tree_crystaltree0", 300, 180, 50, 33, 16], ["scatter", ["flower_glow", "rock_glim", "glowshrooms"], 300, 180, 52, 35, 60], ["cache", 301, 181, 3], ["shrine", 256, 208, "mana"],
 			["haunt", 300, 180, 52, {"calm": true}], ["rare", "Starcrown", "star_stag", 226, 140], ["cache", 480, 70, 1],
@@ -833,7 +832,7 @@ const DRAWN := {
 			["cliff", [[560, 206], [520, 196], [510, 140], [540, 90], [600, 72], [660, 90], [690, 140], [680, 196], [640, 208], [600, 210]], 3.2], ["cliff", [[560, 170], [600, 160], [640, 170]], 3.0],
 			["cliff", [[820, 300], [920, 290], [1020, 304], [1100, 296]], 3.2],
 			# ---- ground
-			["patch", 240, 180, 18, 12, "path"], ["patch", 1040, 780, 16, 11, "path"], ["patch", 840, 612, 15, 11, "path"], ["patch", 796, 838, 16, 10, "path"],
+			["patch", 240, 180, 18, 12, "path"], ["patch", 1040, 780, 16, 11, "path"], ["patch", 796, 838, 16, 10, "path"],
 			["clear", 240, 180, 18, 12], ["clear", 1040, 780, 16, 11], ["clear", 840, 612, 16, 12], ["clear", 796, 838, 16, 10], ["clear", 260, 420, 12, 9], ["clear", 260, 740, 60, 36],
 			["clear", 1000, 560, 36, 22], ["clear", 600, 130, 80, 66], ["clear", 1040, 150, 12, 9], ["clear", 420, 620, 56, 34], ["clear", 1116, 424, 12, 16],
 			# ---- tracks
@@ -847,7 +846,7 @@ const DRAWN := {
 			["one", "lantern_post", 790, 846], ["one", "lantern_post", 804, 826], ["one", "bench", 786, 836], ["spring", 810, 830], ["haunt", 796, 838, 36, {"calm": true}], ["haunt", 600, 432, 34, {"calm": true}],
 			["wood", ["bush_frost", "bush_frost", "tree_snowpine0"], 752, 844, 14, 9, 36], ["cache", 750, 846, 1],
 			# ---- the landing, round the blimp station
-			["ring", "cairn", 840, 612, 14, 10, 6], ["one", "lantern_post", 832, 622], ["one", "lantern_post", 848, 622], ["one", "crate", 851, 618], ["one", "barrel", 829, 618], ["haunt", 840, 612, 30, {"calm": true}],
+			["haunt", 840, 612, 30, {"calm": true}],
 			["haunt", 760, 540, 50, {"foe": "f1", "n": [2, 3]}], ["cache", 860, 440, 1],
 			# ---- Glasswater: the trolls' throne on the rise in the middle of the ice
 			["strew", ["icespike", "icespike", "rock_snow"], 260, 420, 86, 52, 70],
@@ -1053,7 +1052,7 @@ static func dress_data() -> Dictionary:
 	return _dress
 static func dress_ground(w: World) -> void:
 	## 1.7.0: the ground a dressed zone's fields and woods stand on, known before anything is laid (World._wild reads it).
-	w.dress_g.clear(); w.dressed.clear(); w.scenery.clear(); w.sites.clear(); w.flats.clear(); w.garden_of.clear(); w.gardens.clear()
+	Country.marks.clear(); w.dress_g.clear(); w.dressed.clear(); w.scenery.clear(); w.sites.clear(); w.flats.clear(); w.nudges.clear(); w.garden_of.clear(); w.gardens.clear()
 	for b in dress_data():
 		var D: Dictionary = _dress[b]; var y0: int = w.zone_y0(w.order.find(b)); var g: Array = D.ground; w.dressed[b] = true
 		for q in range(0, g.size(), 4):
@@ -1065,13 +1064,14 @@ static func dressing(w: World, b: String, i: int) -> void:
 	## What stands in a dressed zone (data/dress.json, made by art_src/zone_dress.py). A name that ends in "!" is scenery: a log pile, a field's
 	## gate. 1.10.0: only things nothing could be taken from. Every tree, rock, bush and plant can be gathered.
 	if not dress_data().has(b): return
-	var P: Dictionary = _dress[b].props; var y0: int = w.zone_y0(i); Scenes.lay(w, b, y0); IslePlan.cur = b + " dressing"; var own := not Scenes.of(b).is_empty()
+	var P: Dictionary = _dress[b].props; var y0: int = w.zone_y0(i); Scenes.lay(w, b, y0); Country.lay(w, b, y0); IslePlan.cur = b + " dressing"; var own := not Scenes.of(b).is_empty()
 	for id in P:
 		var nm := String(id).trim_suffix("!"); var still := String(id).ends_with("!"); var L: Array = P[id]
 		for q in range(0, L.size(), 2):
 			var t := Vector2i(int(L[q]), y0 + int(L[q + 1]))
 			if w.village_rects.any(func(r): return (r as Rect2).has_point(Vector2(t))): continue
 			if own and Scenes.taken(b, int(L[q]), int(L[q + 1])): continue
+			if Country.cut(b, int(L[q]), int(L[q + 1])) and int(DB.props[nm].solid) == 0: continue      # 1.18.0: a dune lies here, or a stone
 			if nm.begins_with("furrow"): w.flats[t.y * World.N + t.x] = nm; continue
 			if IslePlan._put_at(w, nm, t, 4) and still and DB.props[nm].harvest == null: w.scenery[t.y * World.N + t.x] = true      # 1.10.0: whatever looks like a tree, a rock or a plant is one
 

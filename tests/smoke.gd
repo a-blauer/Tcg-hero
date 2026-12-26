@@ -1076,7 +1076,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_new280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -11488,13 +11488,84 @@ func _new170() -> void:
 	check(rw.tell.contains("plays") or rw.tell.contains("sets a trap"), "and the table says what it is ('%s')" % rw.tell); G.settings["ring_pace"] = 1; check(RingWindow.pace() == 1.0, "a match runs at the normal pace unless you change it"); G.settings["ring_pace"] = 2
 	hud.close_window(false); G.recalc(); G.changed.emit()
 
+func _new280() -> void:
+	# ---- 1.18.0: bosses that act what they do, great beasts of their own, a room of its own for every shop, places to find in open country ----
+	var hud = main.hud; var w: World = main.world; hud.close_window(false); w.spawn_t = 99999.0; w.leave(); await wait(0.2); var p = w.player
+	# every lord but the Slime King (he has his own way) and every great beast acts from its own sheet
+	var ids := []; for z in DB.ZONE_ORDER: if z != "meadow": ids.append("boss_" + ("hollow_stag" if z == "forest" else z))
+	for z in DB.ZONE_ORDER: ids.append("beasts/" + z)
+	var odd := []; var pics := 0
+	for id in ids:
+		var A: Dictionary = Creature.acts_of(id); if A.is_empty(): odd.append(id + " has no acts"); continue
+		var tx: Texture2D = DB.t("creatures/" + id); if tx.get_width() != 25 * 144: odd.append("%s sheet %d wide" % [id, tx.get_width()])
+		var at: Texture2D = DB.t("creatures/%s_act" % id); var n := int(A.cols) * (at.get_height() / Creature.ACT_CELL); pics += n
+		if at.get_width() != int(A.cols) * Creature.ACT_CELL or at.get_height() % Creature.ACT_CELL != 0: odd.append("%s acts %s" % [id, at.get_size()])
+		for k in A.acts:
+			for v in ["s", "f", "b"]: for i in A.acts[k].get(v, []): if int(i) < 0 or int(i) >= n: odd.append("%s %s picture %d of %d" % [id, k, int(i), n])
+			if (A.acts[k].get("s", []) as Array).is_empty(): odd.append("%s %s is empty" % [id, k])
+		for m in A.moves: for k in A.moves[m]: if String(A.moves[m][k]) != "" and not (A.acts as Dictionary).has(String(A.moves[m][k])): odd.append("%s %s: no act '%s'" % [id, m, A.moves[m][k]])
+		for k in ["hop", "daze", "spent", "fall"]: if not (A.acts as Dictionary).has(k) and not (k == "hop" and id == "boss_fungal"): odd.append("%s cannot %s" % [id, k])      # (the Elder Morel is rooted where it stands)
+		for k in ["w", "h", "s"]: if String((A.moves["*"] as Dictionary).get(k, "")) == "": odd.append("%s has no act for '%s'" % [id, k])
+		if id.begins_with("beasts/") and (A.get("box", []) as Array).size() != 4: odd.append(id + " has no box")
+	check(ids.size() == 23 and odd.is_empty() and pics > 2000, "the %d lords and great beasts act out their moves from sheets of their own, %d pictures in all  %s" % [ids.size(), pics, str(odd.slice(0, 6))])
+	# one in the world: it stands as it is drawn, leaps from its own pictures, and its blows go on as long as they should
+	var gb := w.spawn_creature({"sp": DB.foes_by_biome["desert"][0], "v": 0, "mods": [], "lvl": 5, "boss": true, "art": "beasts/desert", "tag": "beast_desert"}, w.shop_door() + Vector2(0, 120)); gb.set_physics_process(false)
+	check(not gb.acts.is_empty() and gb.cell == 144 and gb.drawn_h == float(gb.acts.box[3]) and gb.act_for("push", "w") == "gather" and gb.act_for("push", "h") == "shove" and gb.act_for("nothing", "h") == "toss", "the Great Scarab knows its own moves")
+	gb.perform("hop", 1.0, 60.0); gb._act_look(0.5); var up := gb.spr.position.y; check(gb.spr.texture == gb.act_tex and up < -30.0 and gb.seen(), "it leaps from its own pictures  (%.0f px up)" % up); gb.perform("")
+	gb.perform("beat", 0.5); gb._act_look(0.2); var f0 := gb._act_frame(); gb._act_look(0.07); check(f0 >= 0 and gb._act_frame() != f0, "what goes on goes round"); gb._act_look(0.6); gb._act_look(0.01); check(gb.act == "", "and stops when its time is up"); w.creatures.erase(gb); gb.queue_free()
+	var t0 := {"kind": "beam", "pos": Vector2(100, 100), "dir": Vector2(1, 0), "len": 200.0, "mouth": Vector2(40, -60)}; var way := BossGround.breath(t0)
+	check(way[0].distance_to(Vector2(140, 40)) < 1.0 and way[8].distance_to(Vector2(196, 100)) < 1.0 and way[way.size() - 1].distance_to(Vector2(300, 100)) < 1.0, "what a boss breathes comes out of its mouth and goes along the ground")
+	# a room of its own for every shop
+	var seen := {}; odd = []; var doors := {}
+	if ShopRoom.house_at.is_empty(): ShopRoom.house_at = DB._json("res://data/house_floors.json")
+	var shops: Array = w.houses().filter(func(h): return h != "arena")      # (the arena is no shop: its room is as it was)
+	for hid in shops:
+		var pl: Dictionary = World.house_plan(hid); if pl.is_empty(): odd.append(hid + " has no plan"); continue
+		var fa: Array = ShopRoom.house_at.get(hid, []); if fa.size() != 4 or int(fa[2]) != int(pl.size[0]) * 16 or int(fa[3]) != int(pl.size[1]) * 16: odd.append(hid + " floor")
+		var runs := ShopRoom.runs_of(pl); if int(runs[0][0]) != 0 or int(runs[-1][1]) != int(pl.size[0]): odd.append(hid + " runs")
+		var r: Rect2i = w.house_rect(hid); seen[str([pl.size, pl.get("cut", []), pl.door])] = true; doors[int(pl.door)] = true
+		var B: Array = w.house_bits(hid)
+		for b in B:
+			for q in pl.get("cut", []): if Rect2i(r.position + Vector2i(int(q[0]), int(q[1])), Vector2i(int(q[2]), int(q[3]))).intersects(Rect2i(b.t, Vector2i(int(b.tw), int(b.th)))): odd.append("%s: %s in a cut corner" % [hid, b.id])
+		for i in B.size(): for j in range(i + 1, B.size()): if not B[i].get("rug", false) and not B[j].get("rug", false) and Rect2i(B[i].t, Vector2i(int(B[i].tw), int(B[i].th))).intersects(Rect2i(B[j].t, Vector2i(int(B[j].tw), int(B[j].th)))): odd.append("%s: %s on %s" % [hid, B[i].id, B[j].id])
+	check(odd.is_empty() and seen.size() == shops.size() and doors.size() >= 5, "each of the %d shops has a floor plan, a floor and a door where no other has them  %s" % [seen.size(), str(odd.slice(0, 6))])
+	# places to find
+	odd = []; var names := {}; var sids := {}; var n_sc := 0; var finds := 0; var folk := 0
+	for z in DB.ZONE_ORDER:
+		var L: Array = Scenes.of(z); if L.size() < 6: odd.append("%s has only %d" % [z, L.size()])
+		for sc in L:
+			n_sc += 1; var id := String(sc.id); if sids.has(id) or names.has(String(sc.name)): odd.append(id + " twice"); sids[id] = true; names[String(sc.name)] = true
+			if int(sc.x) < 14 or int(sc.x) > World.N - 14 or int(sc.y) < 8 or int(sc.y) > World.ZH + 120: odd.append(id + " outside its zone")
+			for q in sc.get("props", []): if not DB.props.has(String(q[2]).trim_suffix("!")): odd.append("%s: no prop %s" % [id, q[2]])
+			for a in sc.get("air", []): if not Scenes.KINDS.has(String(a[0])): odd.append("%s: air %s" % [id, a[0]])
+			var words: Array = [String(sc.name)]; for f in sc.get("folk", []): folk += 1; words.append_array(f.get("say", [])); if not ResourceLoader.exists("res://assets/actors/%s.png" % String(f.who)): odd.append("%s: nobody called %s" % [id, f.who])
+			if sc.has("find"):
+				finds += 1; var fd: Dictionary = sc.find; words.append_array([String(fd.get("text", "")), String(fd.get("say", "")), String(fd.get("again", ""))])
+				var much := 0; for g in fd.get("give", []): much += int(g[1]) * (3 if String(g[0]) == "essence" else 1); if not (String(g[0]) in ["gold", "essence"] or DB.ITEMS.has(String(g[0])) or DB.REGION_RAW.has(String(g[0]))): odd.append("%s gives %s" % [id, g[0]])
+				if much > 14 or much < 1: odd.append("%s gives %d" % [id, much])
+			for t in words: if String(t).length() > 90 or String(t).strip_edges() == "": odd.append("%s: '%s'" % [id, String(t).left(40)])
+	var bad: Array = IslePlan.misses.filter(func(m): return String(m[0]).begins_with("scene "))
+	check(odd.is_empty() and bad.is_empty() and n_sc >= 90 and finds >= 35 and folk >= 12, "%d places to find in open country, %d with something to take and %d with somebody to talk to, all laid whole  %s %s" % [n_sc, finds, folk, str(odd.slice(0, 6)), str(bad.slice(0, 4))])
+	# coming to one, and taking what is there
+	var s0: Dictionary = {}; for sc in Scenes.of("meadow"): if sc.has("find") and int((sc.find as Dictionary).get("every", 0)) == 0 and s0.is_empty(): s0 = sc
+	if not s0.is_empty():
+		var kept: Dictionary = (G.state.get("scenes", {}) as Dictionary).duplicate(true); G.state["scenes"] = {}; w.arrive("meadow"); var pos := Vector2((int(s0.x) + 0.5) * 16.0, (w.zone_y0(w.order.find("meadow")) + int(s0.y) + 0.75) * 16.0)
+		p.position = w._free_near(pos + Vector2(0, 30)); p.iframes = 99999.0; w._update_chunks(true); Scenes.tick(w); var th: Array = w.town.things.filter(func(t): return String(t.get("poi", "")) == "scene:" + String(s0.id) and String(t.text) == String(s0.find.text))
+		check(Scenes.seen(String(s0.id)) and th.size() == 1, "coming to %s for the first time counts it as found" % s0.name)
+		if th.size() == 1:
+			var n0 := w.ents.get_children().filter(func(n): return n is Pickup).size(); th[0].cb.call(); var n1 := w.ents.get_children().filter(func(n): return n is Pickup).size(); th[0].cb.call(); var n2 := w.ents.get_children().filter(func(n): return n is Pickup).size()
+			check(n1 > n0 and n2 == n1 and not Scenes.ready(String(s0.id), s0), "what is there can be taken once")
+		p.position += Vector2(900, 0); Scenes.tick(w); check(w.town.things.filter(func(t): return String(t.get("poi", "")).begins_with("scene:" + String(s0.id))).is_empty(), "and walking off takes its prompts away"); G.state["scenes"] = kept
+		for n in w.ents.get_children(): if n is Pickup: n.queue_free()
+	w.enter_shop(false); await wait(0.2)
+
 func _new270() -> void:
 	# ---- 1.17.0: the big look-over: walks with the steps between, a hero who faces where he goes, living water, footsteps by the ground, bubbles ----
 	var hud = main.hud; var w: World = main.world; hud.close_window(false); w.spawn_t = 99999.0; var p = w.player
 	var odd := []; var flat := []; var n_s := 0
 	for id in DB.species:
 		var s: Dictionary = DB.species[id]; var z := int(s.size)
-		if z >= 96 or id == "foe_hornet" or id == "foe_snarer": continue
+		if z >= 96 or id == "foe_hornet" or id == "foe_snarer": continue      # (1.18.0: the lords and the great beasts: _new280)
 		var im: Image = DB.t("creatures/" + id).get_image(); im.convert(Image.FORMAT_RGBA8)
 		if im.get_width() != 25 * z: odd.append("%s %d" % [id, im.get_width()]); continue
 		for f in range(15, 25):

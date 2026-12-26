@@ -1033,7 +1033,7 @@ def _gulper():
     A['inhale'] = dict(s=[dict(jaw=1.15 + .08 * (i % 2), tilt=.03, squash=-.05 - .05 * (i % 2), look=1, bx=(-1, 0, 1, 0)[i]) for i in range(4)], f=[F(jaw=1.1 + .1 * (i % 2), squash=-.05 * (i % 2)) for i in range(4)], b=[B(squash=.1 * (i % 2)) for i in range(2)], loop=9)
     A['gulp'] = dict(s=[dict(jaw=.9, tilt=-.04, bx=5, squash=.1, look=1), dict(jaw=.0, shut=True, squash=.4, sac=.8, bx=4), dict(jaw=.0, shut=True, squash=.7, sac=1.2, bx=2), dict(squash=.4, sac=.7)], f=[F(jaw=.8), F(shut=True, squash=.4, sac=.9), F(shut=True, squash=.7, sac=1.3)], b=[B(squash=.2), B(squash=.6)], t=[.05, .10, .16, .12])
     A['aim'] = dict(s=[dict(squash=.3, look=1), dict(squash=.55, tilt=.04, look=1, jaw=.05, bx=-4), dict(squash=.7, tilt=.06, look=1, jaw=.1, bx=-7, sac=.3)], f=[F(squash=.3), F(squash=.7, sac=.3)], b=[B(squash=.3), B(squash=.7)])
-    A['lick'] = dict(s=[dict(jaw=.5, tongue=.45, bx=-6, look=1), dict(jaw=.55, tongue=1.0, bx=-10, look=1, tilt=-.03), dict(jaw=.55, tongue=.9, ta=-.06, bx=-10, look=1, tilt=-.03), dict(jaw=.5, tongue=.35, bx=-6), dict(jaw=.1, squash=.2, bx=-2)], f=[F(jaw=.5, tongue=.4), F(jaw=.6, tongue=1.0), F(jaw=.5, tongue=.5)], b=[B(squash=-.1), B()], t=[.04, .10, .10, .08, .08])
+    A['lick'] = dict(s=[dict(jaw=.5, bx=-3, look=1, squash=.1), dict(jaw=.75, bx=2, look=1, tilt=-.03), dict(jaw=.7, bx=1, look=1, tilt=-.03), dict(jaw=.5, bx=-2), dict(jaw=.1, squash=.2, bx=-2)], f=[F(jaw=.5), F(jaw=.8), F(jaw=.5)], b=[B(squash=-.1), B()], t=[.04, .12, .14, .08, .08])      # (the tongue itself: src/boss_reach.gd)
     A['cough'] = dict(s=[dict(squash=.4, sac=.6), dict(squash=.7, sac=1.4, shut=True), dict(squash=.8, sac=1.7, shut=True, tilt=.05)], f=[F(squash=.4, sac=.6), F(squash=.8, sac=1.7, shut=True)], b=[B(squash=.4), B(squash=.8)])
     A['spit'] = dict(s=[dict(jaw=.6, gob=.8, tilt=.14, squash=.0, sac=.6), dict(jaw=.9, tilt=.18, squash=-.1, look=1), dict(jaw=.4, tilt=.08, squash=.2, sac=.6)], f=[F(jaw=.6, gob=.8), F(jaw=.9, squash=-.1), F(jaw=.3, squash=.2, sac=.6)], b=[B(squash=-.1), B(squash=.2)], t=[.05, .09, .08])
     A['hop'] = dict(s=[dict(squash=.9, sac=.3, look=1), dict(tilt=.42, ext=1.0, squash=-.1, by=-4, feet={0: (100, 104, .4), 1: (94, 110, .4), 2: (24, 138, .9), 3: (18, 139, .9)}), dict(tilt=.06, ext=.6, by=-8, feet={0: (104, 112, .3), 1: (98, 116, .3), 2: (14, 118, 1.2), 3: (8, 122, 1.2)}, jaw=.2), dict(tilt=-.22, by=-6, feet={0: (100, 134, 0), 1: (94, 138, 0), 2: (20, 116, .6), 3: (14, 120, .6)}, jaw=.3)], f=[F(squash=.9), F(squash=-.3, by=-4), F(squash=-.1, by=-4, jaw=.2)], b=[B(squash=.9), B(squash=-.3, by=-4), B(squash=-.1, by=-4)])
@@ -1295,3 +1295,295 @@ def _prism():
     A['fall'] = dict(s=[dict(pupil=1.6, glow=1.0, flash=1.4, bloom=1.0, by=-4, crackd=.5, lean=.10), dict(pupil=1.2, glow=.7, flash=.5, bloom=.8, by=4, crackd=1.0, lean=-.12, hurt=False), dict(shut=.4, pupil=.6, glow=.1, by=14, crackd=1.0, lean=.2, dust=2, bloom=1.0), dict(shut=.5, dead=True, glow=0, by=24, crackd=1.0, lean=.34, dust=4, bloom=1.2), dict(shut=.62, dead=True, glow=0, by=26, crackd=1.0, lean=.36, bloom=1.25)], t=[.22, .16, .14, .2, 9.])
     return A, {'*': dict(w='focus', h='blink', s='wake', l='shine'), 'stare': dict(w='gather', h='stare', l='stare'), 'rings': dict(w='gather', h='burst'), 'bounce': dict(w='focus', h='blink'), 'wheel': dict(w='gather', h='burst', l='roll'), 'regrow': dict(w='grow', h='shine'), 'rouse': dict(w='gather', h='shine')}
 ACTS['crystal'] = _prism
+
+
+# ================================================================== Old Bristleback
+FM['meadow'] = dict(fur=R(['ink:0', 'bark_dark:1', 'bark_dark:2', 'bark:2', 'bark:3', 'wood:3', 'wood_light:3']), dark=R(['ink:0', 'ink:1', 'bark_dark:0', 'bark_dark:1', 'bark_dark:2']), thorn=R(['ink:0', 'leaf_dark:0', 'leaf_dark:1', 'leaf_dark:2', 'leaf:3', 'reed:3']), moss=R(['ink:0', 'leaf:0', 'leaf:1', 'leaf:2', 'leaf:3']), flower=R(['ink:0', 'petal_violet:0', 'petal_violet:1', 'petal_violet:2', 'petal_violet:3', 'petal_violet:4']),
+    ivory=R(['ink:1', 'bark_pale:1', 'bark_pale:3', 'salt:2', 'salt:4']), snout=R(['ink:0', 'clay:0', 'clay:2', 'cloth_pink:2', 'cloth_pink:3']), eye_=R(['ember:0', 'ember:2', 'fire:3', 'fire:4', 'fire:5']), wood=R(['ink:0', 'wood:1', 'wood:3', 'wood:4', 'wood_light:3']), steel=R(['ink:0', 'iron:2', 'steel:2', 'steel:3', 'steel:4']), dust=R(['ink:0', 'soil:2', 'dirt:2', 'dirt:4', 'sand:3']))
+
+
+def thornrow(C, fm, pts, ln, a0, flare, wv, big=1.0):
+    """The hedge that has grown along its back: thorns as long as swords, and thistles in flower between them."""
+    n = len(pts)
+    for i, q in enumerate(pts):
+        t = i / (n - 1.0); l = ln * (.62 + .5 * math.sin(math.pi * min(1, t * 1.15 + .12))) * (1 + flare * .3); a = a0 + .5 * (t - .5) - flare * .16 + math.sin(wv + i * .8) * .04; e = add(q, (math.cos(a) * l, -math.sin(a) * l)); fl = i % 4 == 2
+        if fl:
+            e = add(q, (math.cos(a) * l * .86, -math.sin(a) * l * .86)); C.paint(C.limb([q, e], [1.8, 1.3]), fm['thorn'], steps=[1, 2, 3], mix=.2); C.paint(C.ell(e[0], e[1] + .6, 3.2 * big, 2.8 * big), fm['thorn'], steps=[2, 3, 4], mix=.3); [C.paint(C.tri(add(e, (j * 1.5 - 1.3, 0)), add(e, (j * 1.5 + 1.3, 0)), add(e, (j * 2.7 * big, (-6.4 + abs(j) * 1.2) * big))), fm['flower'], steps=[3, 4], mix=0) for j in (-1, 1, 0)]
+        else: blade(C, fm['thorn'], add(q, (0, 3)), e, 3.2 * big)
+def bristle(fm, view='side', head=0.0, up=0.0, jaw=0.0, glow=.5, hurt=False, dead=False, dust=0, flare=0.0, tail=0.0, clod=0.0, sway=0.0, breath=0.0, **p):
+    """Old Bristleback: a boar as big as a hay cart. The hedge on its back is its own; the broken spear is not. head: down; up: tossed up; clod: earth on its tusks."""
+    C = Canvas(S); FU, DK, TH, MO, IV, SN, EY = (fm[k] for k in ('fur', 'dark', 'thorn', 'moss', 'ivory', 'snout', 'eye_'))
+    if view != 'side': return bristle_front(fm, C, view == 'back', head, up, jaw, glow, hurt, dust, flare, sway, clod, breath, **p)
+    P, tl, ft, wv = four(p, (92, 38, 84, 32), None, None, (8.0, 7.0), (24.0, 18.0)); rn = p.get('run') is not None
+    if rn: head = max(head, .5); flare = max(flare, .5)
+    hump, mid, rump = P((16, -12)), P((-6, 0)), P((-26, 6)); C.body_light(C.limb([rump, mid, hump], [18, 22, 28]) | C.limb([hump, P((42, 2))], [20, 14]), flat=.2, top=.35)
+    leg4(C, FU, P((-22, 12)), ft[1][0], False, (14, 13, 11), (10, 6.0, 4.0), far=True, hoof=DK, fold=ft[1][1]); leg4(C, FU, P((22, 10)), ft[0][0], True, (17, 15, 7), (10, 6.0, 4.2), far=True, hoof=DK, fold=ft[0][1])
+    tq = [P((-42, -2)), P((-49, -4 - tail * 5)), P((-52, 2 - tail * 9)), P((-48, 5 - tail * 9)), P((-46, 0 - tail * 7))]; C.paint(C.limb(tq, [3.4, 2.6, 2.4, 2.0, 1.4]), FU, steps=[2, 3], mix=.2)
+    thornrow(C, fm, [lerp(P((26, -34)), P((-4, -32)), t / 5.0) if t < 6 else lerp(P((-4, -32)), P((-40, -8)), (t - 5) / 6.0) for t in range(12)], 21, 2.05 + tl * .6, flare, wv)
+    spq = P((-12, -20)); se = P((-26, -46)); C.paint(C.limb([spq, se], [1.6, 1.5]), fm['wood'], steps=[2, 3, 4], mix=.2); C.paint(C.poly([add(se, (-2, 1)), add(se, (-3.6, -4)), add(se, (0, -2.4)), add(se, (2.4, -5)), add(se, (2, 1))]), fm['wood'], steps=[3, 4], mix=0)
+    body = C.limb([rump, mid, hump], [18, 22, 28]); C.paint(body, FU, steps=[1, 2, 3, 4, 5], mix=.55, pw=1.1)
+    U = (C.xx - P((0, 0))[0]) * math.cos(tl) - (C.yy - P((0, 0))[1]) * math.sin(tl); V = (C.xx - P((0, 0))[0]) * math.sin(tl) + (C.yy - P((0, 0))[1]) * math.cos(tl)
+    C.paint(body & (V < -22 - (U - 10) * .02 * np.sign(U - 10) * np.abs(U - 10) * .30 + np.sin(U * .55) * 2.4), MO, steps=[1, 2, 3, 4], mix=.5, edge=False)
+    for u, v, l in ((-30, 0, 5), (-22, 8, 6), (-24, -6, 5), (-12, 2, 6), (-14, 12, 6), (-3, -6, 5), (0, 8, 6), (10, -12, 6), (12, 4, 6), (20, -4, 5), (24, 10, 5)): a = P((u, v)); b = P((u - l - 2, v + 3.4)); m = C.limb([a, lerp(a, b, .6), b], [1.4, 1.1, .5]) & body; C.flat(m, FU, 2 if v > 1 else 3); C.flat(C.cap(add(a, (0, -1.6)), add(b, (2, -1.6)), .5) & body, FU, 4 if v > 1 else 5)
+    leg4(C, FU, P((-24, 13)), ft[3][0], False, (15, 13, 11), (13.5, 7.4, 4.6), hoof=DK, fold=ft[3][1], steps=[1, 2, 3, 4])
+    # the head: a wedge as long as a man's arm, carried low
+    nk = add(P((30, -6)), rot((8, 6 + head * 7 - up * 9), tl * .5)); hd = tl * .5 - .30 - head * .52 + up * .80; H = lambda o: add(nk, rot(o, hd)); J = lambda o: H(add((2, 8), rot((o[0] - 2, o[1] - 8), -jaw * .6)))
+    neck = C.limb([P((14, -8)), nk], [26, 17]); C.paint(neck, FU, steps=[1, 2, 3, 4, 5], mix=.5)
+    for k in range(6): a = lerp(P((8, 10)), P((26, 14)), k / 5.0); C.paint(C.limb([a, add(a, (-1 + math.sin(wv + k) * .8, 9 + (k % 2) * 3))], [2.8, .7]), FU, steps=[1, 2], mix=.2)      # the shag under its throat
+    leg4(C, FU, P((18, 12)), ft[2][0], True, (17, 15, 7), (13, 7.2, 4.8), hoof=DK, fold=ft[2][1], steps=[1, 2, 3, 4])
+    C.paint(C.poly([H(q) for q in ((-6, -10), (-10, -23), (-2, -22), (3, -10))]), FU, steps=[1, 2], mix=.2)
+    if jaw > .05: C.flat(C.blob([H((0, 6)), H((28, 4)), J((26, 7)), J((2, 9))], 1), SN, 0)
+    low = C.blob([J(q) for q in ((-6, 4), (10, 6), (27, 5), (28, 9), (12, 13), (-6, 11))], 2); C.paint(low, FU, steps=[1, 2, 3], mix=.4)
+    for a, k in ((20, .74), (0, 1.0)):                                # tusks: a small pair behind a great pair
+        b = J((22 if a == 0 else 16, 7)); C.paint(C.limb([b, add(b, rot((6 * k, -1), hd)), add(b, rot((9 * k, -8 * k), hd)), add(b, rot((7 * k, -17 * k), hd))], [3.4 * k, 3.1 * k, 2.4 * k, .7]), IV, steps=[2, 3, 4], mix=.3)
+    hm = C.blob([H(q) for q in ((-14, -6), (-4, -14), (8, -12), (22, -5), (32, -4), (34, 3), (28, 7), (8, 8), (-10, 9))], 2); C.paint(hm, FU, steps=[1, 2, 3, 4, 5], mix=.5, pw=1.1)
+    sn = H((32, .5)); C.paint(C.ell(sn[0], sn[1], 4.0, 6.0, -hd), SN, steps=[2, 3, 4], mix=.35); [C.flat(C.ell(*H((32.6, y)), 1.0, 1.5, -hd), SN, 0) for y in (-1.8, 2.4)]
+    e = H((6, -5)); C.paint(C.limb([add(e, (-5, -4)), add(e, (5, -3))], [2.8, 2.0]), FU, steps=[2, 3], mix=.2)
+    if dead: [C.flat(C.cap(add(e, (-2.4, -1.6 * z + .6)), add(e, (2.4, 1.6 * z + .6)), .7), INK, 0) for z in (-1, 1)]
+    elif hurt: C.flat(C.cap(add(e, (-2.6, 1)), add(e, (2.6, .2)), .9), INK, 0)
+    else: C.flat(C.ell(e[0], e[1] + 1, 3.0, 2.2, .2), INK, 0); C.flat(C.ell(e[0] + .4, e[1] + 1, 2.0, 1.5, .2), EY, 2 if glow < .8 else 3, glow=True); C.flat(C.ell(e[0] + 1, e[1] + .6, .8, .8), EY, 4, glow=True)
+    for k in range(3): a = H((12 + k * 3.4, -9 + k * 1.6)); C.set(C.cap(a, add(a, rot((-2.4, 9), hd)), .7) & hm, 5, FU); C.set(C.cap(add(a, (.9, 0)), add(a, rot((-1.5, 9), hd)), .4) & hm, 1, FU)      # three old claw marks
+    b0 = H((-9, -8)); er = lambda o: add(b0, rot(o, tl * .5 + (.5 if hurt else 0) + up * .3 - head * .12)); ear = C.blob([er(q) for q in ((-5, 2), (-8, -8), (-9, -19), (-1, -13), (4, -3), (1, 3))], 1); C.paint(ear, FU, steps=[2, 3, 4, 5], mix=.3); C.flat(C.blob([er(q) for q in ((-3, 0), (-5, -8), (-6.6, -14), (-1.4, -10), (1, -3))], 1) & ear, SN, 2)
+    if clod: 
+        q = J((34, -6)); r = np.random.RandomState(4); [C.paint(C.ell(q[0] + (r.rand() - .5) * 14 * clod, q[1] - r.rand() * 12 * clod, 2 + r.rand() * 4 * clod, 1.8 + r.rand() * 3 * clod), fm['dust'], steps=[1, 2, 3], mix=.4) for _ in range(6)]; C.paint(C.ell(q[0], q[1], 7 * clod, 5.4 * clod), fm['dust'], steps=[1, 2, 3], mix=.4); [blade(C, MO, add(q, (j * 3, -3)), add(q, (j * 4.4, -10 * clod)), 1.4, glint=False) for j in (-1, 0, 1)]
+    if breath: [C.flat(C.ell(sn[0] + 4 + k * 4.4 * breath, sn[1] + 3 + (k % 2) * 2, 2.6 - k * .5, 1.9 - k * .3) & ~C.op.copy(), fm['ivory'], 4 - k // 2) for k in range(4)]
+    if dust: dust_(C, fm['dust'], 62 + p.get('bx', 0.0), 38, dust, 8)
+    C.op &= C.yy < G; top_light(C, [FU, MO])
+    return C.image()
+def bristle_front(fm, C, back, head, up, jaw, glow, hurt, dust, flare, sway, clod, breath, by=0.0, bx=0.0, gait=None, run=None, rear=0.0, kick=0.0, **_):
+    FU, DK, TH, MO, IV, SN, EY = (fm[k] for k in ('fur', 'dark', 'thorn', 'moss', 'ivory', 'snout', 'eye_')); ph = run if run is not None else (gait or 0.0); wv = 6.283 * ph; cx = 72 + sway * 3
+    if gait is not None: by += 1.2 * math.cos(wv * 2); cx += 1.8 * math.sin(wv)
+    if run is not None: by += -2 - 3 * math.sin(wv); head = max(head, .5); flare = max(flare, .5)
+    by -= rear * 12; C.body_light(C.ell(cx, 84 + by, 31, 32), flat=.2, top=.35)
+    def legs(fore):
+        near = fore != back
+        for sg in (-1, 1):
+            lift = 0.0
+            if gait is not None: _, lift = step(gait - (.25 if fore else 0) - (.5 if sg > 0 else 0), 9, .62, 7)
+            if run is not None: _, lift = step(run - (.46 if fore else 0) - (.12 if sg > 0 else 0), 9, .3, 17)
+            if rear and fore: lift = max(lift, (28 if sg > 0 else 22) * rear)
+            if kick and not fore: lift = max(lift, 26 * kick)
+            dx = 17 if near else 15; y = G - 2 - lift - (0 if near else 4); top = (cx + sg * dx, 100 + by); kn = (cx + sg * (dx + 1), (top[1] + y) / 2); C.paint(C.limb([top, kn, (72 + sg * (dx + 1), y - 2)], [10.4, 6.6, 5.0]) & (C.yy < G - 1), FU, steps=[1, 2, 3, 4] if near else [1, 1, 2], mix=.35); C.paint(C.ell(72 + sg * (dx + 1), y - .5, 5.6, 3.4) & (C.yy < G - 1), DK, steps=[2, 3, 4], mix=.2); C.set(C.cap((72 + sg * (dx + 1), y - 3), (72 + sg * (dx + 1), y + 2), .5) & C.op, 0, DK)
+    legs(back); top_ = 52 + by
+    if not back: thornrow(C, fm, [(cx - 22 + i * 4.4, top_ + 5 + abs(i - 5) * 1.7) for i in range(11)], 19, 1.57, flare, wv)
+    body = C.blob([(cx - 24, top_ + 14), (cx - 12, top_ + 1), (cx + 12, top_ + 1), (cx + 24, top_ + 14), (cx + 30, 86 + by), (cx + 25, 107 + by), (cx, 113 + by), (cx - 25, 107 + by), (cx - 30, 86 + by)], 3); C.paint(body, FU, steps=[1, 2, 3, 4, 5], mix=.55, pw=1.1); C.paint(body & (C.yy < top_ + 14 + np.abs(C.xx - cx) * .34 + np.sin(C.xx * .6) * 2), MO, steps=[1, 2, 3, 4], mix=.5, edge=False)
+    if back:
+        for j in range(5): thornrow(C, fm, [(cx - 12 + j * 1.0 + i * 6 - j * .4, top_ + 8 + j * 8) for i in range(5)], 15 - j, 1.57, flare, wv + j, .9)
+        rump = C.ell(cx, 98 + by, 25, 19); C.paint(rump, FU, steps=[1, 2, 3, 4, 5], mix=.5); C.set(C.cap((cx, 92 + by), (cx, 112 + by), .6) & rump, 1, FU); tq = [(cx, 90 + by), (cx + 6 + math.sin(wv), 86 + by), (cx + 9, 92 + by), (cx + 4, 95 + by)]; C.paint(C.limb(tq, [3, 2.4, 2.1, 1.3]), FU, steps=[2, 3, 4], mix=.2)
+        for sg in (-1, 1): C.paint(C.poly([(cx + sg * 15, top_ + 8), (cx + sg * 27, top_ - 3), (cx + sg * 26, top_ + 12)]), FU, steps=[1, 2, 3], mix=.3)
+        legs(False)
+    else:
+        legs(True); hy = 84 + by + head * 17 - up * 14 - rear * 4; H = lambda x, y: (cx + sway * 3 + x, hy + y); jy = jaw * 9
+        for k in range(7): a = (cx - 18 + k * 6, 103 + by); C.paint(C.limb([a, add(a, (math.sin(wv + k), 9 + (k % 2) * 3))], [3, .7]), FU, steps=[1, 2], mix=.2)
+        for sg in (-1, 1): ear = C.poly([H(sg * 11, -13), H(sg * 25, -23 + (7 if hurt else 0)), H(sg * 24, -10), H(sg * 15, -5)]); C.paint(ear, FU, steps=[2, 3, 4], mix=.3); C.flat(C.poly([H(sg * 14, -13), H(sg * 22, -19 + (7 if hurt else 0)), H(sg * 21, -11)]) & ear, SN, 2)
+        if jaw > .05: C.paint(C.ell(*H(0, 21 + jy), 9, 6), FU, steps=[1, 2, 3], mix=.4); C.flat(C.ell(*H(0, 18 + jy * .6), 8, 2 + jy * .6), SN, 0)
+        hm = C.blob([H(-17, -10), H(-8, -17), H(8, -17), H(17, -10), H(16, 6), H(11, 19), H(-11, 19), H(-16, 6)], 3); C.paint(hm, FU, steps=[1, 2, 3, 4, 5], mix=.5, pw=1.1)
+        for sg in (-1, 1):
+            C.paint(C.limb([H(sg * 9, 17 + jy * .5), H(sg * 16, 17 + jy * .5), H(sg * 20, 9 + jy * .5), H(sg * 18, -1 + jy * .5)], [3.4, 3.2, 2.4, .7]), IV, steps=[2, 3, 4], mix=.3); e = H(sg * 9, -3); C.paint(C.limb([H(sg * 4, -5), H(sg * 14, -9)], [2.6, 2.2]), FU, steps=[2, 3], mix=.2)
+            if hurt: C.flat(C.cap(add(e, (-2.4, 0)), add(e, (2.4, 0)), .9), INK, 0)
+            else: C.flat(C.ell(e[0], e[1], 2.8, 2.2), INK, 0); C.flat(C.ell(e[0], e[1], 1.9, 1.5), EY, 2 if glow < .8 else 3, glow=True); C.flat(C.ell(e[0], e[1] - .5, .8, .7), EY, 4, glow=True)
+        C.paint(C.ell(*H(0, 13), 9.4, 7.0), SN, steps=[1, 2, 3, 4], mix=.35); [C.flat(C.ell(*H(sg * 3.6, 13), 1.5, 2.2), SN, 0) for sg in (-1, 1)]
+        for k in range(3): C.set(C.cap(H(-7 + k * 3, -13), H(-5 + k * 3, -5), .7) & hm, 5, FU)
+        if clod: C.paint(C.ell(*H(0, 24), 12 * clod, 6 * clod), fm['dust'], steps=[1, 2, 3], mix=.4); [blade(C, MO, H(j * 5, 22), H(j * 7, 12), 1.5, glint=False) for j in (-1, 0, 1)]
+        if breath: [C.flat(C.ell(*H(sg * (9 + k * 4 * breath), 19 + k), 2.4 - k * .5, 1.8 - k * .3) & ~C.op.copy(), IV, 4 - k // 2) for sg in (-1, 1) for k in range(3)]
+    if dust: dust_(C, fm['dust'], 72, 34, dust, 8)
+    C.op &= C.yy < G; top_light(C, [FU, MO])
+    return C.image()
+DRAW['meadow'] = bristle
+FRAMES['meadow'] = lambda fm: std_frames(lambda **k: bristle(fm, **k), dict(by=4, head=.5, flare=.5, bx=-3, breath=.6), dict(head=.25, up=.35, bx=-2, jaw=.4, glow=1.0), dict(rear=.12, up=.5, jaw=.6, hurt=True, bx=-3), dict(by=7, head=.75, flare=1.0, bx=-5, breath=1.0, glow=1.0), dict(head=.2, up=.1, bx=-1), dict(head=.6, by=4, flare=1.0, breath=1.0), dict(head=.1, up=.4, jaw=.6, by=2, glow=1.0), dict(by=4, flare=1.0), dict(by=2, flare=.4), dict(by=1, head=.06, breath=.4))
+def _bristle():
+    A = {}; F = lambda **k: dict(F_, **k); B = lambda **k: dict(B_, **k)
+    A['paw'] = dict(s=[dict(by=3, head=.4, flare=.4, bx=-2), dict(by=5, head=.6, flare=.7, bx=-5, feet={2: (88, 128, .7)}, breath=.5), dict(by=6, head=.7, flare=.8, bx=-7, feet={2: (68, 138, .2)}, dust=2, breath=.9, glow=1.0), dict(by=6, head=.72, flare=.9, bx=-7, feet={2: (86, 126, .8)}, breath=.4, glow=1.0), dict(by=7, head=.78, flare=1.0, bx=-9, feet={2: (66, 138, .2)}, dust=3, breath=1.0, glow=1.0)], f=[F(by=3, head=.4, flare=.5), F(by=5, head=.6, flare=.9, breath=.6, glow=1.0), F(by=6, head=.7, flare=1.0, breath=1.0, glow=1.0)], b=[B(by=3, flare=.5), B(by=6, flare=1.0, dust=2)])
+    A['run'] = dict(s=seq(8, lambda k: dict(run=k, head=.62, flare=.7, glow=1.0, tail=1.0)), f=seq(6, lambda k: F(run=k, head=.6, glow=1.0)), b=seq(6, lambda k: B(run=k)), loop=17)
+    A['hook_w'] = dict(s=[dict(head=.5, by=4, bx=-3, flare=.3), dict(head=.95, by=7, bx=-7, flare=.6, pitch=-.05, glow=1.0), dict(head=1.05, by=8, bx=-8, flare=.7, pitch=-.06, glow=1.0)], f=[F(head=.6, by=3, flare=.4), F(head=1.0, by=6, flare=.8, glow=1.0)], b=[B(by=3, flare=.4), B(by=6, flare=.8)])
+    A['hook'] = dict(s=[dict(head=.6, bx=3, by=3, glow=1.0), dict(up=.6, bx=6, by=0, jaw=.5, glow=1.0, pitch=.06), dict(up=1.0, bx=6, by=-1, jaw=.7, glow=1.0, pitch=.12), dict(up=.6, bx=3, jaw=.3, pitch=.05)], f=[F(head=.6, by=3), F(up=.9, jaw=.7, glow=1.0), F(up=.5, jaw=.3)], b=[B(by=2), B(by=-2, flare=.6)], t=[.04, .06, .12, .08])
+    A['bunch'] = dict(s=[dict(by=3, head=.3, bx=2), dict(by=6, head=.6, bx=5, pitch=-.10, flare=.5), dict(by=7, head=.7, bx=6, pitch=-.13, flare=.6)], f=[F(by=3, head=.3), F(by=6, head=.7)], b=[B(by=3), B(by=6, flare=.6)])
+    A['kick'] = dict(s=[dict(by=2, head=.7, bx=5, pitch=-.24, feet={1: (18, 112, .9), 3: (12, 114, .9)}, flare=.8, jaw=.4), dict(by=1, head=.75, bx=5, pitch=-.30, feet={1: (6, 104, .5), 3: (0, 107, .5)}, flare=1.0, jaw=.6), dict(by=3, head=.5, bx=3, pitch=-.12, feet={1: (24, 124, .6), 3: (18, 126, .6)}, flare=.6)], f=[F(by=1, head=.8, flare=.8), F(by=0, head=.9, flare=1.0)], b=[B(by=-2, kick=.6, flare=.8), B(by=-3, kick=1.0, flare=1.0), B(by=0, kick=.3)], t=[.05, .10, .10])
+    A['root'] = dict(s=[dict(head=.7, by=5, bx=1, flare=.2), dict(head=1.15, by=8, bx=3, pitch=-.08, dust=1), dict(head=1.2, by=9, bx=6, pitch=-.09, dust=3, clod=.4)], f=[F(head=.8, by=4), F(head=1.2, by=7, clod=.6, dust=2)], b=[B(by=4), B(by=7, dust=2)])
+    A['fling'] = dict(s=[dict(head=1.0, by=8, bx=5, clod=1.0, dust=2), dict(up=.5, by=2, bx=7, clod=1.1, jaw=.3, pitch=.05), dict(up=.95, by=0, bx=6, jaw=.6, pitch=.09), dict(head=.6, by=5, bx=4)], f=[F(head=1.0, by=6, clod=1.0), F(up=.7, clod=1.0, jaw=.4), F(up=.9, jaw=.6), F(head=.6, by=3)], b=[B(by=6), B(by=-1), B(by=3)], t=[.04, .06, .08, .08])
+    A['rear'] = dict(s=[dict(by=4, head=.4, flare=.3, bx=-2), dict(rear=.32, up=.2, flare=.6, jaw=.3), dict(rear=.62, up=.35, flare=.9, jaw=.7, glow=1.0), dict(rear=.68, up=.4, flare=1.0, jaw=.8, glow=1.0)], f=[F(by=4, head=.4), F(rear=.6, up=.3, jaw=.4, flare=.7), F(rear=1.0, up=.5, jaw=.8, flare=1.0, glow=1.0)], b=[B(by=4), B(rear=.6, flare=.8), B(rear=1.0, flare=1.0)])
+    A['stamp'] = dict(s=[dict(rear=.25, head=.4, bx=3, jaw=.5), dict(by=9, head=.75, bx=4, dust=3, pitch=-.05), dict(by=7, head=.65, bx=3, dust=5, flare=.5)], f=[F(rear=.4, jaw=.5), F(by=7, head=.7, dust=3), F(by=5, head=.6, dust=5)], b=[B(rear=.3), B(by=6, dust=3), B(by=4)], t=[.05, .12, .12])
+    A['hop'] = dict(s=[dict(by=9, head=.6, flare=.6, bx=-3), dict(run=.30, pitch=.22, by=-2, up=.2), dict(run=.86, by=-5, pitch=.03, jaw=.5), dict(run=.45, pitch=-.16, by=-3, head=.4)], f=[F(by=8, head=.6), F(run=.25), F(run=.75, jaw=.6)], b=[B(by=8), B(run=.25), B(run=.75)])
+    A['bound'] = dict(s=[dict(by=11, head=.8, dust=2, flare=1.0), dict(by=7, head=.5), dict(by=3, head=.2)], f=[F(by=8, head=.7, dust=2), F(by=3, head=.3)], t=[.09, .10, .10])
+    low = {0: (100, 139), 1: (24, 139), 2: (94, 139), 3: (20, 139)}
+    A['wake'] = dict(s=[dict(by=26, head=.5, feet=low, hurt=True), dict(by=25, head=.45, feet=low, hurt=True, breath=.7), dict(by=24, head=.3, feet=low, breath=.4), dict(by=12, head=.3, flare=.3, dust=2), dict(by=2, up=.2, flare=.6), dict(up=.8, jaw=.9, flare=1.0, by=-1, glow=1.0), dict(up=.95, jaw=1.1, flare=1.1, by=-1, glow=1.1), dict(up=.8, jaw=.9, flare=1.0, by=-1, glow=1.0), dict(head=.3, flare=.5, breath=1.0)])
+    A['bellow'] = dict(s=[dict(up=.95, jaw=1.1, flare=1.1, by=-1, glow=1.1), dict(up=.8, jaw=.8, flare=1.0, by=1, glow=1.0)], f=[F(up=.8, jaw=1.1, flare=1.1, glow=1.1), F(up=.6, jaw=.8, flare=1.0, by=1, glow=1.0)], b=[B(flare=1.1), B(flare=.9, by=1)], loop=8)
+    A['daze'] = dict(s=[dict(by=8, head=(.7, .55, .45, .55)[i], hurt=True, pitch=(-.05, .02, .04, .0)[i], jaw=.35, feet={0: (100, 139), 2: (92, 139)}) for i in range(4)], f=[F(by=6, head=.7, hurt=True, sway=(-1, 0, 1, 0)[i], jaw=.3) for i in range(4)], b=[B(by=6, sway=(-1, 0, 1, 0)[i]) for i in range(4)], loop=4)
+    A['spent'] = dict(s=[dict(by=5, head=.6, jaw=.3, breath=.3), dict(by=8, head=.72, jaw=.55, breath=1.0), dict(by=6, head=.65, jaw=.4, breath=.6)], f=[F(by=4, head=.55, jaw=.3), F(by=7, head=.7, jaw=.6, breath=1.0)], b=[B(by=4), B(by=7)], loop=3)
+    A['fall'] = dict(s=[dict(rear=.4, up=.8, jaw=1.1, hurt=True, flare=1.0), dict(by=8, up=.3, jaw=.8, hurt=True, pitch=-.06), dict(by=20, head=.3, jaw=.6, hurt=True, dust=2, feet=low), dict(by=28, head=.62, jaw=.35, dead=True, dust=4, feet=low, flare=-.4), dict(by=29, head=.68, jaw=.3, dead=True, feet=low, flare=-.6)], t=[.2, .15, .13, .2, 9.])
+    return A, {'*': dict(w='hook_w', h='hook', r='run', s='wake', l='bellow'), 'charge': dict(w='paw', r='run'), 'kick': dict(w='bunch', h='kick'), 'clods': dict(w='root', h='fling'), 'stamp': dict(w='rear', h='stamp'), 'rouse': dict(w='rear', h='stamp')}
+ACTS['meadow'] = _bristle
+
+
+# ================================================================== the Broodmother
+FM['forest'] = dict(chitin=R(['ink:0', 'obsidian:1', 'obsidian:2', 'ground_crystal:2', 'obsidian:3', 'obsidian:4', 'ground_crystal:6']), leg=R(['ink:0', 'obsidian:0', 'obsidian:1', 'obsidian:2', 'obsidian:3', 'obsidian:4']), mark=R(['magic_red:0', 'magic_red:1', 'petal_red:2', 'magic_red:2', 'magic_red:3', 'petal_white:4']), hair=R(['ink:0', 'bark_dark:1', 'bark:2', 'bark:4', 'bark_pale:3']), silk=R(['snow:3', 'snow:4', 'snow:5', 'snow:6', 'snow:7']), venom=R(['ink:0', 'leaf:2', 'magic_green:1', 'magic_green:2', 'magic_green:3']), dust=R(['ink:0', 'soil:2', 'dirt:2', 'dirt:4', 'sand:3']))
+
+
+def sleg(C, fm, hip, foot, arch, near=True, k=1.0, side=1):
+    """One leg: out of the body, up to a knee above it, and down on a point; hairy, with a red band where it bends the second time."""
+    LG, MK = fm['leg'], fm['mark']; st = [1, 2, 3, 4] if near else [1, 1, 2]; kn = (lerp(hip, foot, .46)[0] + side * 3, min(hip[1], foot[1]) - arch); up_ = foot[1] < hip[1] - 14
+    if up_: kn = add(lerp(hip, foot, .50), (-side * 5, -7))                          # held up: out of the body, bent once, and pointing at you
+    an = lerp(kn, foot, .50 if up_ else .60); an = (an[0] + side * (-1.5 if up_ else 3.4), an[1] - (3 if up_ else 1))
+    for i, t in enumerate((.25, .5, .75)): q = lerp(kn, an, t); blade(C, LG, q, add(q, (side * 5, -3.4)), 1.2, far=not near, glint=False)
+    m = C.limb([hip, lerp(hip, kn, .5), kn], [4.8 * k, 4.6 * k, 3.6 * k]); C.paint(m, LG, steps=st, mix=.35); C.paint(C.limb([kn, an], [3.5 * k, 2.6 * k]), LG, steps=st, mix=.35); C.paint(C.limb([an, foot], [2.3 * k, .8]) & (C.yy < G), LG, steps=st, mix=.3)
+    C.paint(C.ell(*kn, 3.9 * k, 3.7 * k), LG, steps=st[1:], mix=.3); C.flat(C.ell(*an, 2.8 * k, 2.6 * k) & C.op, MK, 3 if near else 1, glow=near); C.flat(C.ell(an[0] - .8, an[1] - .8, 1.0, .9) & C.op, MK, 4 if near else 2, glow=near)
+def brood(fm, view='side', lean=0.0, sac=0.0, fangs=.15, reach=None, gather=0.0, hurt=False, dead=False, dust=0, silk=0.0, thread=0.0, glow=.6, look=0.0, drip=0.0, swell=0.0, curl=0.0, sway=0.0, **p):
+    """The Broodmother: a spider the size of a cart, a red hourglass burning on a sack as big as a door, and her youngest riding on it. reach: {near leg: (foot x, y, arch)};
+    gather: the legs drawn in under her; sac: her hind part lifted (up) or let down (below nought); silk: a thread out behind; thread: a thread she hangs by; curl: dead."""
+    C = Canvas(S); CH, LG, MK, HA, SI = (fm[k] for k in ('chitin', 'leg', 'mark', 'hair', 'silk')); gait, rn = p.get('gait'), p.get('run'); by, bx = p.get('by', 0.0), p.get('bx', 0.0); ph = rn if rn is not None else gait; wv = 6.283 * (ph or 0)
+    if ph is not None: by += (1.2 if rn is None else 2.2) * math.cos(wv * 2)
+    if view != 'side': return brood_front(fm, C, view == 'back', sac, fangs, reach, gather, hurt, dust, silk, thread, glow, ph, rn is not None, by, bx, swell, sway, lean)
+    c0 = (80 + bx, 92 + by); P = lambda o: add(c0, rot(o, lean)); sa = lean * .7 + sac * .55; ab = add(P((-10, -5)), rot((-25, -9), sa)); hd = P((20, 2)); C.body_light(C.ell(*ab, 32, 27) | C.ell(*c0, 18, 13), flat=.15, top=.35)
+    if thread: C.flat(C.box(ab[0] - 1, -70, ab[0] + 1, ab[1] - 20) if hasattr(C, 'box') else C.cap((ab[0], -70), (ab[0], ab[1] - 20), .8), SI, 3)
+    N_ = [(127, G - 2, 40), (105, G - 1, 46), (55, G - 1, 46), (24, G - 2, 40)]; F_a = [(119, G - 6, 38), (97, G - 6, 42), (63, G - 6, 42), (38, G - 6, 38)]
+    def feet(L, near):
+        out = []
+        for i, (x, y, a) in enumerate(L):
+            x += bx * .3; h = 0
+            if ph is not None: d, h = step(ph + (i % 2) * .5 + (0 if near else .5) + i * .06, 9 if rn is None else 15, .6 if rn is None else .5, 8 if rn is None else 12); x += d
+            q = [x, y - h, a + by * -.2]
+            if gather: g_ = add(c0, ((x - c0[0]) * .42, 26)); q = [q[0] + (g_[0] - q[0]) * gather, q[1] + (min(G - 2, g_[1]) - q[1]) * gather, q[2] - 8 * gather]
+            if curl: g_ = add(c0, ((i - 1.5) * -9, -34)); q = [q[0] + (g_[0] - q[0]) * curl, q[1] + (g_[1] - q[1]) * curl, 10]
+            if near and reach and i in reach: q = [reach[i][0], reach[i][1], reach[i][2] if len(reach[i]) > 2 else a]
+            if not near and reach and i + 4 in reach: q = [reach[i + 4][0], reach[i + 4][1], reach[i + 4][2] if len(reach[i + 4]) > 2 else a]
+            out.append(q)
+        return out
+    hips = [P((12, 2)), P((5, 5)), P((-4, 5)), P((-11, 2))]
+    for i, q in enumerate(feet(F_a, False)): sleg(C, fm, add(hips[i], (2, -3)), q[:2], q[2], False, .92, 1 if i < 2 else -1)
+    if silk:                                                          # a thread, or a cloud of it, from behind
+        s0 = add(ab, rot((-31, 6), sa)); [C.paint(C.limb([s0, add(s0, (-6 * silk - k * 4, -8 + k * 7)), add(s0, (-16 * silk - (k % 2) * 6, -10 + k * 10))], [1.6, 1.1, .7]), SI, steps=[2, 3, 4], mix=.2) for k in range(4)]
+    # the sack
+    rx, ry = 31 * (1 + swell * .08), 25.5 * (1 + swell * .10); A = C.ell(*ab, rx, ry, sa * .8 + .18); C.paint(A, CH, steps=[1, 2, 3, 4, 5], mix=.55, pw=1.2); X = lambda o: add(ab, rot(o, sa * .8 + .18))
+    for k in range(5): a = X((-22 + k * 10.5, 0)); C.set(C.limb([add(a, rot((3, -25), sa)), add(a, rot((-2, 0), sa)), add(a, rot((3, 25), sa))], [.6] * 3) & A, 1, CH)
+    for k in range(26): r = np.random.RandomState(k); q = X(((r.rand() - .5) * 54, (r.rand() - .55) * 40)); C.set(C.cap(q, add(q, (-3, 2.4)), .5) & A, 5 if q[1] < ab[1] - 4 else 3, CH)
+    X_ = X; X = lambda o: X_((o[0] - 6, o[1])); hg = C.poly([X(q) for q in ((-17, -9), (-4, -2.2), (9, -10), (9, 9), (-4, 2.2), (-17, 8))]) & A; C.flat(hg, MK, 1, glow=True); C.flat(hg & C.poly([X(q) for q in ((-15, -6.4), (-4, -.6), (7, -7), (7, 6), (-4, .6), (-15, 5.4))]), MK, 3 if glow > .4 else 2, glow=True)
+    if glow > .8: C.flat(hg & C.poly([X(q) for q in ((-12, -3.4), (-4, 0), (5, -4), (5, 3), (-4, 0), (-12, 2.6))]), MK, 4, glow=True)
+    X = X_
+    for k in range(9): t = k / 8.0; q = X((-24 + 46 * t, -ry * math.sqrt(max(0, 1 - ((-24 + 46 * t) / rx) ** 2)) + 1)); blade(C, HA, add(q, (0, 2)), add(q, (-3 - 2 * (k % 2), -6 - (k % 3))), 1.3, glint=False)
+    if not dead:                                                       # the youngest, holding on
+        for k, (x, y) in enumerate(((-13, -21), (-3, -24), (7, -21), (14, -16), (-20, -15))): q = add(X((x, y)), (0, math.sin(wv * 2 + k * 2) * .8 - 1.4)); [C.flat(C.cap(add(q, (j * 1.6, 0)), add(q, (j * 4.4, 2.6 - abs(j) * .4)), .5), INK, 0) for j in (-1, -.5, .5, 1)]; C.paint(C.ell(*q, 3.2, 2.6), LG, steps=[2, 3, 4], mix=.3); C.flat(C.ell(q[0] + 1.6, q[1] - .4, .9, .8), MK, 4, glow=True)
+    sp = X((-30, 4)); C.paint(C.ell(*sp, 5, 4.4, sa), CH, steps=[1, 2], mix=.3)
+    # the front of her, and the near legs
+    T_ = C.blob([P(q) for q in ((-15, -4), (-8, -13), (6, -13), (17, -6), (17, 6), (4, 12), (-10, 9))], 2); C.paint(T_, CH, steps=[1, 2, 3, 4, 5], mix=.5, pw=1.1); C.set(C.limb([P((-9, -9)), P((2, -5)), P((10, -9))], [.7] * 3) & T_, 1, CH)
+    order = (3, 2, 1, 0); fN = feet(N_, True)
+    for i in order: sleg(C, fm, hips[i], fN[i][:2], fN[i][2], True, 1.0, 1 if i < 2 else -1)
+    # head: eight eyes, and what is under them
+    H = lambda o: add(hd, rot(o, lean))
+    for j, far in ((0, True), (1, False)):
+        b = H((7 - (3 if far else 0), 6)); op = .35 + fangs * .9; k1 = add(b, rot((6, 7), lean + op * .8)); C.paint(C.limb([b, k1], [5.0, 4.0]), CH, steps=[1, 2, 3] if far else [2, 3, 4, 5], mix=.3); tp = add(k1, rot((1.5 - 3 * (1 - fangs), 12), lean + op * .7 * fangs)); blade(C, R(['ink:0', 'magic_red:0', 'magic_red:1', 'petal_red:3', 'petal_white:3', 'petal_white:4']), k1, tp, 3.0)
+        if drip and not far: C.flat(C.ell(tp[0], tp[1] + 2 + drip * 4, 1.4, 2.0), fm['venom'], 3, glow=True)
+    HD = C.ell(*H((3, 0)), 13, 11, lean); C.paint(HD, CH, steps=[2, 3, 4, 5, 6], mix=.5); [blade(C, HA, H((-5 + k * 3.4, -9)), H((-8 + k * 3.4, -15 - (k % 2) * 2)), 1.1, glint=False) for k in range(5)]
+    for ex, ey, r in ((11, -2, 3.4), (4.5, -3.4, 3.2), (12.5, 4, 1.7), (7, 3.4, 1.6), (0, -7, 1.7), (6, -8.4, 1.6), (11, -7.4, 1.4), (-3, -2, 1.5)):
+        q = H((ex + look, ey))
+        if dead: C.set(C.ell(*q, r, r * .9), 1, CH); continue
+        C.flat(C.ell(q[0], q[1], r + .9, r + .7), INK, 0)
+        if hurt and r > 2: C.flat(C.cap(add(q, (-r * .7, .6)), add(q, (r * .7, .2)), .8), MK, 3); continue
+        C.flat(C.ell(*q, r, r * .92), MK, 2 if glow < .8 else 3, glow=True); C.flat(C.ell(q[0] - r * .3, q[1] - r * .35, r * .42, r * .36), MK, 5, glow=True)
+    if dust: dust_(C, fm['dust'], 72 + bx, 40, dust, 8)
+    C.op &= C.yy < G; top_light(C, [CH])
+    return C.image()
+def brood_front(fm, C, back, sac, fangs, reach, gather, hurt, dust, silk, thread, glow, ph, running, by, bx, swell, sway, lean):
+    CH, LG, MK, HA, SI = (fm[k] for k in ('chitin', 'leg', 'mark', 'hair', 'silk')); wv = 6.283 * (ph or 0); cx = 72 + sway * 4; by -= lean * 10
+    ab = (cx, (64 if not back else 82) + by - sac * (4.5 if not back else 6)); ce = (cx, (96 if not back else 74) + by); C.body_light(C.ell(*ab, 33, 28), flat=.15, top=.35)
+    if thread: C.flat(C.cap((cx, -70), (cx, ab[1] - 22), .8), SI, 3)
+    def legs(which):
+        for i in which:
+            for sg in (-1, 1):
+                x, y, a = 72 + sg * (60 - i * 9), G - 2 - i * 1.6, 40 - i * 2; h = 0
+                if ph is not None: _, h = step(ph + (i % 2) * .5 + (.5 if sg > 0 else 0) + i * .06, 9, .6 if not running else .5, 9 if not running else 13)
+                y -= h; hp = (cx + sg * (13 - i * .6), ce[1] - 2 + i * 3)
+                if gather: x += (cx + sg * (22 + i * 3) - x) * gather; y += (min(G - 2, ce[1] + 30) - y) * gather
+                key = i * 2 + (sg > 0)
+                if reach and key in reach: x, y, a = reach[key]
+                sleg(C, fm, hp, (x, y), a - 8, i in (0, 3), .95, sg)
+    A = C.ell(*ab, 32 * (1 + swell * .08), 26 * (1 + swell * .1))
+    def sack():
+        C.paint(A, CH, steps=[1, 2, 3, 4, 5], mix=.55, pw=1.2)
+        for k in range(4): C.set(C.limb([(cx - 31, ab[1] - 15 + k * 10), (cx, ab[1] - 9 + k * 10), (cx + 31, ab[1] - 15 + k * 10)], [.6] * 3) & A, 1, CH)
+        for k in range(26): r = np.random.RandomState(k + 40); q = (cx + (r.rand() - .5) * 56, ab[1] + (r.rand() - .55) * 44); C.set(C.cap(q, add(q, (0, 3.4)), .5) & A, 5 if q[1] < ab[1] - 4 else 3, CH)
+        y0 = ab[1] + (2 if back else -4); hg = C.poly([(cx - 9, y0 - 14), (cx + 9, y0 - 14), (cx + 2.4, y0), (cx + 9, y0 + 14), (cx - 9, y0 + 14), (cx - 2.4, y0)]) & A; C.flat(hg, MK, 1, glow=True); C.flat(hg & C.poly([(cx - 6.4, y0 - 12), (cx + 6.4, y0 - 12), (cx + .7, y0), (cx + 6.4, y0 + 12), (cx - 6.4, y0 + 12), (cx - .7, y0)]), MK, 3 if glow > .4 else 2, glow=True)
+        for k in range(9): a = math.pi * (.12 + .76 * k / 8.0); q = (cx + math.cos(a) * 32, ab[1] - math.sin(a) * 26); blade(C, HA, q, add(q, (math.cos(a) * 4, -math.sin(a) * 7)), 1.3, glint=False)
+        for k, (x, y) in enumerate(((-15, -21), (-5, -26), (7, -25), (17, -19))): q = (cx + x, ab[1] + y + math.sin(wv * 2 + k * 2) * .8); [C.flat(C.cap(add(q, (j * 1.6, 0)), add(q, (j * 4.4, 2.6)), .5), INK, 0) for j in (-1, 1)]; C.paint(C.ell(*q, 3.2, 2.6), LG, steps=[2, 3, 4], mix=.3); C.flat(C.ell(q[0] + (0 if back else -1), q[1] + .2, .8, .8), MK, 4, glow=True) if not back else None
+    if back:
+        C.paint(C.ell(ce[0], ce[1] - 13, 11, 9), CH, steps=[1, 2, 3], mix=.4); C.paint(C.ell(*ce, 19, 15), CH, steps=[1, 2, 3, 4], mix=.5); legs((0, 1, 2, 3)); sack(); C.paint(C.ell(cx, ab[1] + 24, 6, 5), CH, steps=[1, 2, 3], mix=.3)
+        if silk: [C.paint(C.limb([(cx, ab[1] + 26), (cx + (k - 1.5) * 8, ab[1] + 34), (cx + (k - 1.5) * 16 * silk, ab[1] + 40 + (k % 2) * 6)], [1.6, 1.1, .7]) & (C.yy < G), SI, steps=[2, 3, 4], mix=.2) for k in range(4)]
+    else:
+        C.paint(C.limb([(cx, ab[1] + 16), ce], [11, 12]), CH, steps=[1, 2, 3], mix=.4); sack(); legs((3, 2, 1)); C.paint(C.ell(*ce, 19, 15), CH, steps=[1, 2, 3, 4, 5], mix=.5, pw=1.1); legs((0,)); hd = (cx, ce[1] + 5)
+        for sg in (-1, 1): b = (cx + sg * 5, hd[1] + 7); k1 = add(b, (sg * (2 + fangs * 5), 8)); C.paint(C.limb([b, k1], [4.6, 3.8]), CH, steps=[2, 3, 4, 5], mix=.3); blade(C, R(['ink:0', 'magic_red:0', 'magic_red:1', 'petal_red:3', 'petal_white:3', 'petal_white:4']), k1, add(k1, (-sg * (4 - fangs * 4), 10)), 2.6)
+        C.paint(C.ell(*hd, 14, 11), CH, steps=[2, 3, 4, 5, 6], mix=.5)
+        for ex, ey, r in ((-5, 0, 3.3), (5, 0, 3.3), (-11, -2, 1.7), (11, -2, 1.7), (-7, -6.4, 1.6), (7, -6.4, 1.6), (-2.2, -7, 1.4), (2.2, -7, 1.4)):
+            q = (hd[0] + ex, hd[1] + ey); C.flat(C.ell(q[0], q[1], r + .9, r + .7), INK, 0)
+            if hurt and r > 2: C.flat(C.cap(add(q, (-r * .7, .4)), add(q, (r * .7, .4)), .8), MK, 3); continue
+            C.flat(C.ell(*q, r, r * .92), MK, 2 if glow < .8 else 3, glow=True); C.flat(C.ell(q[0] - r * .3, q[1] - r * .35, r * .42, r * .36), MK, 5, glow=True)
+    if dust: dust_(C, fm['dust'], 72, 42, dust, 8)
+    C.op &= C.yy < G; top_light(C, [CH])
+    return C.image()
+DRAW['forest'] = brood
+FRAMES['forest'] = lambda fm: std_frames(lambda **k: brood(fm, **k), dict(by=9, bx=-5, fangs=.7, lean=-.06, sac=.3, glow=1.0), dict(by=4, bx=2, fangs=1.0, lean=-.10, reach={0: (134, 122, 26), 1: (128, 134, 34)}, glow=1.0), dict(hurt=True, lean=.20, by=-4, fangs=.9), dict(by=13, bx=-7, fangs=1.0, sac=.5, glow=1.0), dict(by=3, fangs=.5), dict(by=8, fangs=.8, glow=1.0), dict(by=5, fangs=1.0, reach={0: (50, 134, 30), 1: (94, 134, 30)}, glow=1.0), dict(by=6, sac=.6), dict(by=2, sac=-.3), dict(by=1.2, fangs=.25, swell=.4))
+def _brood():
+    A = {}; F = lambda **k: dict(F_, **k); B = lambda **k: dict(B_, **k)
+    A['crouch'] = dict(s=[dict(by=6, bx=-3, fangs=.4, sac=.2), dict(by=12, bx=-7, fangs=.8, sac=.4, lean=-.04, glow=1.0), dict(by=15, bx=-9, fangs=1.0, sac=.5, lean=-.05, glow=1.0)], f=[F(by=5, fangs=.5), F(by=11, fangs=1.0, sac=.4, glow=1.0)], b=[B(by=5), B(by=10, sac=.5, glow=1.0)])
+    A['bite'] = dict(s=[dict(by=2, bx=6, lean=-.12, fangs=1.1, glow=1.0, reach={0: (136, 120, 24), 1: (128, 128, 30)}), dict(by=6, bx=9, lean=-.18, fangs=.1, glow=1.0, reach={0: (138, 138, 34), 1: (126, 139, 38)}), dict(by=5, bx=6, lean=-.10, fangs=.3, drip=.5)], f=[F(by=2, fangs=1.1, glow=1.0), F(by=7, fangs=.1, glow=1.0), F(by=5, fangs=.3)], b=[B(by=1), B(by=5, sac=-.2)], t=[.05, .09, .12])
+    A['raise'] = dict(s=[dict(lean=.14, by=-3, fangs=.5, reach={0: (120, 84, 18), 4: (112, 78, 16)}), dict(lean=.30, by=-7, bx=-3, fangs=.9, glow=1.0, reach={0: (124, 52, 10), 4: (114, 46, 8), 1: (124, 128, 40)}), dict(lean=.34, by=-8, bx=-4, fangs=1.0, glow=1.0, reach={0: (126, 46, 8), 4: (116, 40, 6), 1: (124, 128, 40)})], f=[F(by=-3, fangs=.6), F(by=-6, fangs=1.0, glow=1.0, reach={0: (34, 52, 10), 1: (110, 52, 10)})], b=[B(by=-3), B(by=-6, glow=1.0, reach={0: (34, 48, 10), 1: (110, 48, 10)})])
+    A['jab'] = dict(s=[dict(lean=.16, by=-2, fangs=.7, glow=1.0, reach={0: (142, 112, 14), 4: (120, 66, 12)}), dict(lean=.10, by=1, bx=3, fangs=.6, glow=1.0, reach={0: (150, 138, 20), 4: (118, 62, 12)}), dict(lean=.16, by=-2, fangs=.6, reach={0: (134, 100, 14), 4: (120, 62, 12)})], f=[F(by=2, fangs=.8, glow=1.0, reach={0: (52, 137, 26), 1: (112, 60, 10)}), F(by=0, fangs=.7, reach={0: (40, 90, 16), 1: (110, 56, 10)})], b=[B(by=2, reach={0: (46, 60, 8), 1: (110, 56, 10)}), B(by=0)], t=[.05, .10, .08])
+    A['jab2'] = dict(s=[dict(lean=.16, by=-2, fangs=.7, glow=1.0, reach={4: (138, 108, 14), 0: (124, 62, 12)}), dict(lean=.10, by=1, bx=3, fangs=.6, glow=1.0, reach={4: (146, 133, 20), 0: (122, 58, 12)}), dict(lean=.16, by=-2, fangs=.6, reach={4: (130, 96, 14), 0: (124, 58, 12)})], f=[F(by=2, fangs=.8, glow=1.0, reach={1: (92, 137, 26), 0: (32, 60, 10)}), F(by=0, fangs=.7, reach={1: (104, 90, 16), 0: (34, 56, 10)})], b=[B(by=2, reach={1: (98, 60, 8), 0: (34, 56, 10)}), B(by=0)], t=[.05, .10, .08])
+    A['arch'] = dict(s=[dict(lean=-.08, sac=.5, by=2, swell=.5), dict(lean=-.18, sac=1.2, by=5, swell=1.0, glow=1.0, bx=2), dict(lean=-.22, sac=1.5, by=6, swell=1.3, glow=1.0, bx=3, silk=.3)], f=[F(sac=.8, by=3, swell=.6), F(sac=1.8, by=6, swell=1.2, glow=1.0)], b=[B(sac=.6, swell=.6), B(sac=1.4, swell=1.2, silk=.4, glow=1.0)])
+    A['spin'] = dict(s=[dict(lean=-.20, sac=1.7, by=6, silk=1.4, glow=1.0, bx=4), dict(lean=-.16, sac=1.4, by=5, silk=1.0, bx=3), dict(lean=-.08, sac=.8, by=3, silk=.6)], f=[F(sac=1.9, by=6, glow=1.0), F(sac=1.0, by=3)], b=[B(sac=1.5, silk=1.3, glow=1.0), B(sac=.8, silk=.8)], t=[.08, .12, .12])
+    A['lay'] = dict(s=[dict(sac=-.3, by=3, lean=.05, swell=.6), dict(sac=-.8, by=8, lean=.12, swell=1.3, glow=1.0), dict(sac=-.9, by=10, lean=.14, swell=1.0, glow=1.0), dict(sac=-.8, by=8, lean=.12, swell=1.5, glow=1.0)], f=[F(by=4, swell=.6), F(by=9, swell=1.4, sac=-.6)], b=[B(by=4, sac=-.4, swell=.6), B(by=9, sac=-1.0, swell=1.4, glow=1.0)])
+    A['done'] = dict(s=[dict(sac=.3, by=-1, lean=-.04, swell=-.4), dict(sac=.1, by=2, swell=-.3)], f=[F(by=-2, swell=-.4), F(by=1, swell=-.3)], b=[B(by=-2, sac=.4, swell=-.4), B(by=1, swell=-.3)], t=[.14, .14])
+    A['run'] = dict(s=seq(8, lambda k: dict(run=k, fangs=.8, lean=-.05, glow=1.0, by=3)), f=seq(6, lambda k: F(run=k, fangs=.8, by=3, glow=1.0)), b=seq(6, lambda k: B(run=k, by=3)), loop=22)
+    A['hop'] = dict(s=[dict(by=14, bx=-4, fangs=.6, sac=.3), dict(by=-4, lean=.16, fangs=1.0, gather=.35, glow=1.0, reach={0: (132, 96, 14), 4: (122, 92, 12)}), dict(by=-6, lean=.0, fangs=1.1, gather=.5, glow=1.0, reach={0: (140, 112, 16), 4: (130, 108, 14)}), dict(by=-3, lean=-.14, fangs=1.1, gather=.2, glow=1.0, reach={0: (140, 132, 22), 4: (130, 128, 20)})], f=[F(by=12, fangs=.6), F(by=-4, gather=.6, fangs=1.0), F(by=-2, gather=.3, fangs=1.1)], b=[B(by=12), B(by=-4, gather=.6), B(by=-2, gather=.3)])
+    A['spring'] = dict(s=[dict(by=15, sac=.4), dict(by=-4, gather=.7, lean=.10, sac=.5), dict(by=-4, gather=.95, sac=.7)], f=[F(by=12), F(by=-4, gather=.8)], b=[B(by=12), B(by=-4, gather=.8)])
+    A['drop'] = dict(s=[dict(by=-4, gather=.15, fangs=1.1, glow=1.0, sac=.7)], f=[F(by=-4, gather=.1, fangs=1.1, glow=1.0)], b=[B(by=-4, gather=.1)])
+    A['splat'] = dict(s=[dict(by=18, fangs=1.0, dust=3, sac=-.2), dict(by=12, fangs=.7, dust=5), dict(by=5, fangs=.4), dict(by=1)], f=[F(by=14, fangs=1.0, dust=3), F(by=7, fangs=.6), F(by=1)], b=[B(by=14, dust=3), B(by=7), B(by=1)], t=[.10, .10, .11, .12])
+    A['bound'] = dict(s=[dict(by=16, bx=4, fangs=1.0, dust=2), dict(by=9, bx=2, fangs=.6), dict(by=3, fangs=.3)], f=[F(by=13, fangs=1.0, dust=2), F(by=5, fangs=.5)], b=[B(by=13, dust=2), B(by=5)], t=[.09, .10, .12])
+    A['wake'] = dict(s=[dict(by=20, gather=.6, glow=.2, fangs=0), dict(by=20, gather=.6, glow=.9, fangs=0), dict(by=18, gather=.4, glow=.5, fangs=.3), dict(by=8, fangs=.5, sac=.3, glow=.8, dust=2), dict(by=0, fangs=.8, lean=.12, glow=1.0), dict(lean=.32, by=-7, bx=-3, fangs=1.1, glow=1.0, reach={0: (126, 46, 8), 4: (114, 40, 6)}), dict(lean=.36, by=-8, bx=-3, fangs=.7, glow=1.0, reach={0: (130, 52, 8), 4: (118, 36, 6)}), dict(lean=.32, by=-7, bx=-3, fangs=1.1, glow=1.0, reach={0: (126, 46, 8), 4: (114, 40, 6)}), dict(by=2, fangs=.4)])
+    A['hiss'] = dict(s=[dict(lean=.32, by=-7, bx=-3, fangs=1.1, glow=1.0, reach={0: (126, 46, 8), 4: (114, 40, 6)}), dict(lean=.28, by=-6, bx=-3, fangs=.6, glow=1.0, reach={0: (130, 54, 8), 4: (118, 46, 6)})], f=[F(by=-6, fangs=1.1, glow=1.0, reach={0: (34, 52, 10), 1: (110, 52, 10)}), F(by=-5, fangs=.6, glow=1.0, reach={0: (30, 58, 10), 1: (114, 58, 10)})], b=[B(by=-5, reach={0: (34, 48, 10), 1: (110, 48, 10)}), B(by=-4)], loop=9)
+    A['daze'] = dict(s=[dict(by=15, hurt=True, lean=(.05, .0, -.05, .0)[i], fangs=.6, sac=(-.3, -.2, -.1, -.2)[i], drip=(.2, .6, 1.0, .4)[i], glow=.3) for i in range(4)], loop=4)
+    A['spent'] = dict(s=[dict(by=9, fangs=.4, glow=.4, sac=-.2, swell=.2), dict(by=13, fangs=.5, glow=.3, sac=-.35, swell=-.2), dict(by=11, fangs=.45, glow=.35, sac=-.3)], f=[F(by=8, fangs=.4, glow=.4), F(by=12, fangs=.5, glow=.3)], b=[B(by=8, glow=.4), B(by=12, glow=.3)], loop=3)
+    A['fall'] = dict(s=[dict(lean=.4, by=-8, fangs=1.1, hurt=True, reach={0: (128, 44, 8), 4: (116, 38, 6)}), dict(by=8, hurt=True, fangs=.9, lean=-.1, gather=.2), dict(by=20, hurt=True, fangs=.6, gather=.5, dust=2, glow=.3), dict(by=24, dead=True, fangs=.3, gather=.8, dust=4, glow=.1), dict(by=25, dead=True, fangs=.2, gather=.95, glow=.1)], t=[.22, .15, .15, .2, 9.])
+    return A, {'*': dict(w='crouch', h='bite', r='run', s='wake', l='hiss'), 'legs': dict(w='raise', h='jab'), 'legs2': dict(w='raise', h='jab2'), 'web': dict(w='arch', h='spin'), 'eggs': dict(w='lay', h='done'), 'drop': dict(w='crouch', h='hiss'), 'threads': dict(w='arch', r='run'), 'rouse': dict(w='raise', h='hiss')}
+ACTS['forest'] = _brood
+
+
+# ================================================================== what stands and lies in their rings
+def _silk(C, SI, L, w=.6, step_=4):
+    for a, b in L: C.flat(C.cap(a, b, w), SI, step_)
+def ring_props():
+    """The Broodmother's eggs and the webs she hangs between dead trees, and the Tide Queen's eggs. Name: (picture, the ground it covers)."""
+    global G
+    from PIL import Image, ImageDraw
+    out = {}; was = G; G = 999.0; r5 = lambda *a: R(list(a)); SI = r5('ink:0', 'cloth_gray:2', 'cloth_white:1', 'cloth_white:2', 'cloth_white:3', 'cloth_white:4'); RD = r5('ink:0', 'magic_red:0', 'magic_red:1', 'magic_red:2', 'magic_red:3', 'petal_white:4'); BK = r5('ink:0', 'bark_dark:0', 'bark_dark:1', 'bark_dark:2', 'bark_dark:3', 'bark:4'); LF = r5('ink:0', 'leaf_teal:0', 'leaf_teal:1', 'leaf_teal:2', 'leaf_teal:3')
+    hexc = lambda c: tuple(int(str(R([c])[0]).lstrip('#')[k:k + 2], 16) for k in (0, 2, 4)) + (255,); T0, T1, T2 = hexc('cloth_gray:3'), hexc('cloth_white:3'), hexc('cloth_white:4')
+    def line(d, pts, col): d.line([(int(round(x)), int(round(y))) for x, y in pts], fill=col, width=1)
+    # an egg: a ball of silk made fast to the ground, something moving in it
+    C = Canvas(144); bx, by = 72.0, 88.0; C.body_light(C.ell(bx, by, 14, 16), flat=.25, top=.35)
+    C.paint(C.blob([(bx - 17, by + 20), (bx - 8, by + 15), (bx + 8, by + 15), (bx + 17, by + 20), (bx + 11, by + 25), (bx - 11, by + 25)], 2), SI, steps=[1, 2, 3], mix=.4); m = C.blob([(bx - 8, by - 13), (bx + 1, by - 18), (bx + 9, by - 12), (bx + 14.5, by + 2), (bx + 11, by + 16), (bx, by + 21), (bx - 11, by + 16), (bx - 14.5, by + 2)], 2); C.paint(m, SI, steps=[1, 2, 3, 4, 5], mix=.45, pw=1.0)
+    for k in range(6): y = -16 + k * 7.0; C.set(C.limb([(bx - 16, by + y + 6 - (k % 2) * 7), (bx - 1, by + y + 1), (bx + 16, by + y - 3 + (k % 2) * 8)], [.5, .8, .5]) & m, 2 if k % 2 else 5, SI)
+    for x, y, rx, ry in ((-5, 4, 4.8, 3.8), (6, -4, 3.8, 3.0), (5, 10, 4.2, 3.2)):
+        o = (bx + x, by + y); C.set(C.ell(*o, rx + 1.4, ry + 1.4) & m, 1, SI); C.flat(C.ell(*o, rx, ry) & m, RD, 1); [C.flat(C.cap(add(o, (j * rx * .7, 0)), add(o, (j * (rx + 2.2), 1.6 + abs(j))), .5) & m, RD, 1) for j in (-1, 1)]; C.flat((C.ell(o[0] - 1.4, o[1] - .4, .8, .8) | C.ell(o[0] + 1.4, o[1] - .4, .8, .8)) & m, RD, 4, glow=True)
+    im = C.image(); d = ImageDraw.Draw(im); under = Image.new('RGBA', im.size, (0, 0, 0, 0)); du = ImageDraw.Draw(under)
+    for x, y, h in ((-27, 23, -4), (-21, 27, 4), (21, 27, 3), (28, 22, -6), (-24, 13, -12), (25, 11, -13)): line(du, [(bx + x * .3, by + h), (bx + x * .72, by + h + (y - h) * .62), (bx + x, by + y)], T1); du.ellipse([bx + x - 1, by + y - 1, bx + x + 1, by + y], fill=T0)
+    under.alpha_composite(im); out['brood_egg'] = (under, (1, 1))
+    # a web between two dead saplings, and what she caught in it
+    C = Canvas(144); bx, by = 72.0, 118.0; C.body_light(C.ell(bx, by - 22, 30, 30), flat=.3, top=.3)
+    for sg in (-1, 1):
+        [C.paint(C.limb([(bx + sg * a, by - h), (bx + sg * (a + dx * .6), by - h - dy * .4), (bx + sg * (a + dx), by - h - dy)], [2.0, 1.5, .6]), BK, steps=[2, 3, 4], mix=.3) for a, h, dx, dy in ((25, 20, 10, 9), (22, 34, 9, 13), (17, 44, -1, 12), (22, 6, 9, 3))]
+        C.paint(C.limb([(bx + sg * 21, by), (bx + sg * 25, by - 18), (bx + sg * 21, by - 36), (bx + sg * 11, by - 51)], [4.8, 3.7, 2.8, 1.0]), BK, steps=[1, 2, 3, 4, 5], mix=.5); [C.set(C.cap((bx + sg * 23, by - 6 - k * 9), (bx + sg * 25, by - 12 - k * 9), .5), 1, BK) for k in range(3)]
+        C.paint(C.blob([(bx + sg * 21 - 8, by + 1), (bx + sg * 21 - 3, by - 5), (bx + sg * 21 + 4, by - 5), (bx + sg * 21 + 8, by + 1), (bx + sg * 21, by + 3)], 1), BK, steps=[1, 2, 3], mix=.4)
+    im = C.image(); d = ImageDraw.Draw(im); cx, cy = bx, by - 27; ends = [(cx + math.cos(a) * rx, cy + math.sin(a) * ry) for a, rx, ry in ((0, 24, 0), (.62, 27, 28), (1.25, 24, 25), (1.89, 24, 25), (2.52, 27, 28), (math.pi, 24, 0), (3.75, 27, 28), (4.45, 28, 24), (4.97, 28, 24), (5.67, 27, 28))]
+    for k in (.24, .42, .6, .78, .94):
+        L = [lerp((cx, cy), e, k) for e in ends]
+        for a, b in zip(L, L[1:] + L[:1]): q = lerp(a, b, .5); line(d, [a, (q[0] + (cx - q[0]) * .10, q[1] + (cy - q[1]) * .10), b], T0 if k > .5 else T1)
+    for e in ends: line(d, [(cx, cy), e], T2)
+    C = Canvas(144); C.body_light(C.ell(cx + 5, cy + 4, 7, 11), flat=.3, top=.3); m = C.blob([(cx + 5, cy - 8), (cx + 11, cy - 2), (cx + 10, cy + 10), (cx + 5, cy + 16), (cx - 1, cy + 10), (cx - 1, cy - 2)], 2); C.paint(m, SI, steps=[1, 2, 3, 4, 5], mix=.45); [C.set(C.cap((cx - 3, cy - 1 + k * 5), (cx + 12, cy - 5 + k * 5), .5) & m, 1 if k % 2 else 2, SI) for k in range(4)]; im.alpha_composite(C.image())
+    for x, y in ((-15, -13), (14, -17), (-12, 13)): d.point((cx + x, cy + y), fill=(255, 255, 255, 255))
+    out['brood_web'] = (im, (2, 1))
+    # the Tide Queen's: a clutch of clear eggs on weed, a small jelly curled up in each
+    EG = r5('crystal_blue:0', 'crystal_blue:1', 'crystal_blue:2', 'crystal_blue:3', 'crystal_blue:4', 'petal_white:4'); PK = r5('ink:0', 'cloth_pink:1', 'cloth_pink:2', 'cloth_pink:3', 'cloth_pink:4'); C = Canvas(144); bx, by = 72.0, 100.0; C.body_light(C.ell(bx, by - 8, 18, 16), flat=.3, top=.4)
+    for k, (x, h, b) in enumerate(((-18, 15, -6), (-12, 22, -3), (13, 21, 4), (19, 14, 6), (2, 26, 2))): C.paint(C.limb([(bx + x, by + 8), (bx + x + b * .4, by + 8 - h * .5), (bx + x + b, by + 8 - h)], [2.4, 2.8, .8]), LF, steps=[1, 2, 3, 4], mix=.4)
+    C.paint(C.ell(bx, by + 8, 21, 4.6), LF, steps=[1, 2, 3], mix=.5)
+    for x, y, q in ((-9, -8, 8.4), (8, -9, 8.0), (0, -1, 9.2), (-14, 3, 7.0), (14, 2, 7.4)):
+        o = (bx + x, by + y); C.paint(C.ell(*o, q, q), EG, steps=[1, 2, 2, 3], mix=.4); C.paint(C.blob([(o[0] - q * .45, o[1] + 1), (o[0], o[1] - q * .5), (o[0] + q * .45, o[1] + 1), (o[0], o[1] + q * .25)], 1), PK, steps=[2, 3, 4], mix=.3, edge=False); [C.flat(C.cap((o[0] + j * 1.8, o[1] + q * .2), (o[0] + j * 1.4, o[1] + q * .62), .5), PK, 2) for j in (-1, 0, 1)]; C.flat(C.ell(o[0] - q * .38, o[1] - q * .46, q * .24, q * .17), EG, 5, glow=True); C.flat(C.ell(o[0] + q * .42, o[1] + q * .52, q * .16, q * .1), EG, 4, glow=True)
+    out['tide_egg'] = (C.image(), (1, 1)); G = was
+    return {k: (im.crop(im.getbbox()), ft) for k, (im, ft) in out.items()}

@@ -989,6 +989,7 @@ func _ready() -> void:
 		if not ups.is_empty():
 			var u: Array = ups[0]; hud.decor.stations.explain_up(u[0], u[1]); await wait(0.4); await shot("pl_build_up"); hud.decor.pick_up(u[0], u[1]); await wait(0.5); await shot("pl_build_fit")
 		get_tree().quit(); return
+	if only_has("open280"): await _open280(main.world); get_tree().quit(); return      # 1.18.0: what is free in the open country, for art283_strew.py
 	if only_has("scenes280"):                                          # 1.18.0: the small places of the open country (data/scenes): what of each could not be laid, and a picture of each: --zones=meadow,forest [--ids=a,b] [--night] [--wide] [--nolook]
 		var F := OS.get_environment("PEEK_DIR"); var zs: Array = []; var ids: Array = []; var A_ := OS.get_cmdline_user_args()
 		for a in A_:
@@ -7034,6 +7035,29 @@ func _tour92(w, hud, p) -> void:
 	w.arrive("forest"); var mo: Dictionary = w.mouth_of("forest")
 	p.position = Vector2(int(mo.tx) * 16 + 8, (int(mo.ty) + 1) * 16 + 8); w._limits(); await wait(0.5); w.enter(mo); w.spawn_t = 99999.0; w.cam.reset_smoothing(); flush.call(); await wait(2.0); await settle.call(); await shot("tour_dungeon")
 	w.leave()
+
+func _open280(w) -> void:
+	## 1.18.0: what is free and what is taken in the open country of every zone, for art_src/art283_strew.py: /tmp/open_<zone>.bin, two bytes a tile
+	## (1 dry land, 2 road, 4 kept for something, 8 solid, 16 something solid stands here, 32 a plant, 64 lies flat, 128 a small place; then the ground), and .json.
+	var rocks := []; for k in w.rock_ids: rocks.append(int(k))
+	for zi in w.order.size():
+		var b: String = w.order[zi]; var y0: int = w.zone_y0(zi); var f := FileAccess.open("/tmp/open_%s.bin" % b, FileAccess.WRITE); var row := PackedByteArray(); row.resize(World.N * 2); var pl := []
+		for y in World.ZH:
+			for x in World.N:
+				var t := Vector2i(x, y0 + y); w._need(x, t.y); var i := t.y * World.N + x; var c := 0
+				if w._land(t) and not w.plan_wet(t): c |= 1
+				if w.plan_hit(t, ["road"]): c |= 2
+				if w.kept.has(i) or w.pads.has(i) or w.beside.has(i) or w.on_ring(t): c |= 4
+				if w.solid_extra.has(i): c |= 8
+				if w.placed.has(i): c |= 16 if int(DB.props[w.placed[i]].solid) == 1 else 32
+				if w.flats.has(i): c |= 64
+				if Scenes.taken(b, x, y): c |= 128
+				row[x * 2] = c; row[x * 2 + 1] = int(w.ground[i])
+			f.store_buffer(row)
+		f.close(); var pois := []
+		for q in w.pois + w.plan_pois: if int(q.ty) >= y0 and int(q.ty) < y0 + World.ZH: pois.append([int(q.tx), int(q.ty) - y0, String(q.kind)])
+		var names := {}; for k in w.gi: names[String(k)] = int(w.gi[k])
+		FileAccess.open("/tmp/open_%s.json" % b, FileAccess.WRITE).store_string(JSON.stringify({"w": World.N, "h": World.ZH, "y0": y0, "rock": rocks, "ground": names, "pois": pois, "villages": w.village_rects.map(func(r): return [r.position.x, r.position.y - y0, r.size.x, r.size.y])})); print("HARV open ", b)
 
 func _dump_zone(w, zi: int) -> void:
 	var zb: String = w.order[zi]; var zr: Rect2i = w.zone_rect(zi); zr = Rect2i(zr.position, Vector2i(World.N, World.ZH + 120))

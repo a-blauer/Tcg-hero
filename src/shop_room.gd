@@ -282,7 +282,7 @@ func _planned(id: String, r: Rect2i, pl: Dictionary, key: String) -> void:
 		if dx - T >= o.x + a and dx + T <= o.x + b and u == float(r.size.y * T): _cap(Rect2(o.x + a - (6.0 if i == 0 else 0.0), fy, dx - T - o.x - a + (6.0 if i == 0 else 0.0), 8)); _cap(Rect2(dx + T, fy, o.x + b - dx - T + (6.0 if i == n - 1 else 0.0), 8))
 		else: _cap(Rect2(o.x + a - (6.0 if i == 0 else 0.0), fy, b - a + (6.0 if i == 0 else 0.0) + (6.0 if i == n - 1 else 0.0), 8))
 	_cap(Rect2(o.x - 6, o.y + int(R[0][2]) * T - 78, 6, (int(R[0][3]) - int(R[0][2])) * T + 86)); _cap(Rect2(o.x + r.size.x * T, o.y + int(R[-1][2]) * T - 78, 6, (int(R[-1][3]) - int(R[-1][2])) * T + 86))
-	draw_texture_rect_region(house_tex, Rect2(dx - T, o.y + r.size.y * T, 2 * T, 13), Rect2(float(fa[0]) + dx - o.x - T, float(fa[1]) + float(fa[3]) - 14.0, 2 * T, 13)); draw_rect(Rect2(dx - T, o.y + r.size.y * T + 13, 2 * T, 1), INK)      # the mat runs out under the door
+	draw_texture_rect_region(house_tex, Rect2(dx - T, o.y + r.size.y * T, 2 * T, 15), Rect2(float(fa[0]) + dx - o.x - T, float(fa[1]) + float(fa[3]) - 2.0, 2 * T, 2)); draw_rect(Rect2(dx - T, o.y + r.size.y * T + 15, 2 * T, 1), INK)      # the mat runs out under the door
 	for i in n - 1:                                                      # where one stretch steps back from the next
 		var x := o.x + int(R[i][1]) * T; var t0 := int(R[i][2]) * T; var t1 := int(R[i + 1][2]) * T; var b0 := int(R[i][3]) * T; var b1 := int(R[i + 1][3]) * T
 		if t0 != t1: _cap(Rect2(x - (6.0 if t0 > t1 else 0.0), o.y - 78 + minf(t0, t1), 6, absf(t0 - t1) + 7))
