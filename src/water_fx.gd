@@ -7,7 +7,8 @@ class_name WaterFx
 const REACH := 5                    # how far from land the chart counts, in tiles
 ## Which row of the ramp a place's water takes.
 const ROW := {"meadow": 0, "city": 0, "arena": 0, "steppe": 0, "forest": 1, "autumn": 2, "coast": 3, "desert": 3, "swamp": 4, "fungal": 5, "barrens": 2, "volcanic": 2, "crystal": 6, "tundra": 7, "cave": 8, "lava": 9,
-	"swamp!": 10}      # 1.18.0: Mirefen's water under the open sky (the pools of its dungeon keep the old one)
+	"swamp!": 10, "swamp~": 11}      # 1.18.0: Mirefen's water under the open sky (the pools of its dungeon keep the old one), and where it thins out into the sea
+const NONE := 20                    # 1.18.0: a tile that belongs to the other sheet: lava and water on one piece of land
 ## The bank a ground shows where it ends above water: [lit, mid, dark]. A beach has none: it runs down wet.
 const BANK := {"sand": ["cfae78", "b8925e", "a58961"], "desert": ["c98f4e", "a87038", "8a5a30"], "tundra": ["c9dcec", "9db8d2", "7a96b4"], "volcanic": ["4a3a44", "352a34", "231e26"], "crystal": ["6a5aa8", "4c4086", "312c5f"],
 	"fungal": ["4a5a5e", "35474e", "22343a"], "swamp": ["5a5236", "443e2a", "2e2c1e"], "path": ["8a6442", "6b4a2f", "4d3424"], "cave_floor": ["5e5c66", "474650", "33323c"], "soil": ["5a3a2a", "442a1e", "2e1c14"], "ice": ["d8ecf8", "a8c8e0", "7a9ab2"],
@@ -27,6 +28,7 @@ void fragment() {
 	float d = texture(TEXTURE, uv).r * 6.5 - 0.5;                // tiles from land
 	vec2 q = mod(p, 4096.0); vec2 wob = (texture(noise, q / 220.0).rg - vec2(0.5)) * 34.0;
 	float row = floor(texelFetch(TEXTURE, ivec2(clamp((uv / TEXTURE_PIXEL_SIZE * 16.0 + wob) / 16.0, vec2(0.0), vec2(17.0))), 0).g * 20.0 + 0.5);      // whose water it is: two zones meet along a wandering line
+	if (row > 19.0) { discard; }
 	float hot = row == 9.0 ? 1.0 : 0.0;
 	float t = still > 0.5 ? 0.0 : floor(TIME * 8.0) / 8.0 * (1.0 - 0.55 * hot);
 	vec2 b0 = texture(noise, q / 256.0).rg; vec2 n1 = texture(noise, q * vec2(1.0, 1.7) / 256.0 + vec2(t * 0.012, t * 0.007)).rg;
@@ -90,7 +92,8 @@ const RAMPS := [
 	["34628e", "467ba4", "6a9dbf", "a0c8dc", "d2e8f2", "ffffff"],      # 7 Frostreach
 	["101f3c", "172c4e", "234663", "38697c", "68a0a4", "b2dcd6"],      # 8 pools underground
 	["5a1a12", "8f2a12", "d24a16", "f07a22", "f9a93a", "ffe58a"]]      # 9 lava (crust, crust's edge, then hotter and hotter)
-const MORE := [["0e1a20", "14272c", "1f3a3a", "37543f", "5c7350", "8a9a66"]]      # 10 Mirefen out of doors
+const MORE := [["0e1a20", "14272c", "1f3a3a", "37543f", "5c7350", "8a9a66"],      # 10 Mirefen out of doors
+	["14394f", "1c4e64", "2c6c76", "548f86", "8cb79c", "dbe9c9"]]      # 11 the sea off its shore
 
 static var _mat: ShaderMaterial
 static func mat() -> ShaderMaterial:
@@ -144,10 +147,15 @@ static func sheet(w, k: Vector2i, liquids: Array, place := "") -> Sprite2D:
 			dist[at] = d
 	var img := Image.create(18, 18, false, Image.FORMAT_RG8)
 	for j in 18:
+		var y := clampi(ty0 + j - 1, 0, NH - 1); var west := INF; var east := 0.0
 		for i in 18:
-			var whose: String = place if place != "" else String(w.ALLB[w.biome[clampi(ty0 + j - 1, 0, NH - 1) * N + clampi(tx0 + i - 1, 0, N - 1)]])
-			if whose == "swamp" and place == "": whose = "swamp!"
+			var x := clampi(tx0 + i - 1, 0, N - 1)
+			var whose: String = place if place != "" else String(w.ALLB[Lands.look(w, y * N + x)])
+			if whose == "swamp" and place == "":                     # 1.18.0: the fen's black water runs a little way out to sea, thins, and is gone
+				if west == INF: west = w._west(y); east = w._east(y)
+				var out: float = -minf(x - west, east - x) - w.n_land.get_noise_2d(x, y) * 9.0; whose = "swamp!" if out < 4.0 else ("swamp~" if out < 9.0 else "coast")
 			var row := float(ROW.get(whose, 0)) / 20.0
+			if wet != 0 and gr[y * N + x] == 0: row = NONE / 20.0
 			img.set_pixel(i, j, Color(clampf(dist[(j + REACH) * S + i + REACH] / 6.5, 0.0, 1.0), row, 0))
 	var s := Sprite2D.new(); s.texture = ImageTexture.create_from_image(img); s.centered = false; s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	s.region_enabled = true; s.region_rect = Rect2(1, 1, 16, 16); s.scale = Vector2(16, 16); s.position = Vector2(tx0, ty0) * 16.0; s.material = mat()

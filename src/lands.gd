@@ -31,16 +31,75 @@ static func skins(w: World) -> Dictionary:
 	return _lut
 static func drawn(w: World, i: int) -> int:
 	## What a tile is drawn as.
+	var l = _lut.get(look(w, i)); var v := raw(w, i); return (l as PackedByteArray)[v] if l != null else v
+static func _inland(w: World, i: int) -> int:
+	## The same, for a tile that is nowhere near a border (quicker: every tile of both lands is asked).
 	var l = _lut.get(w.biome[i]); return (l as PackedByteArray)[w.ground[i]] if l != null else w.ground[i]
 static func alone(w: World, i: int, v: int) -> int:
 	## A tile with nothing like it beside it, and three of the four beside it alike: as those are.
-	var l := drawn(w, i - 1); var r := drawn(w, i + 1); var u := drawn(w, i - World.N); var d := drawn(w, i + World.N)
+	var l := _inland(w, i - 1); var r := _inland(w, i + 1); var u := _inland(w, i - World.N); var d := _inland(w, i + World.N)
 	if l == v or r == v or u == v or d == v: return v
 	for a in [l, u]: if w.plain.has(a) and int(a == l) + int(a == r) + int(a == u) + int(a == d) >= 3: return a
 	return v
 static func base_of(w: World, b: String) -> int:
 	## The ground a zone's open country is drawn with (for the top of a cliff).
 	var g := String(DB.BIOME[b].ground); return int(w.gi[(SKIN[b] as Dictionary).get(g, g)]) if SKIN.has(b) else int(w.gi[g])
+
+# ------------------------------------------------------------------ where one land ends and the next begins
+## Round a border the tiles of the two lands lie mixed, an island of one in the other, up to seventeen rows from the barrier that stands there (World._tile).
+## What is drawn goes by the barrier: the one land up to it, the other beyond. Ground, biome and what is walkable stay as they are for whoever asks.
+const BORDERS := {3: 2.4, 4: 0.6, 9: 1.2}      # border (World.ridge_y) -> how many rows under its middle the ground changes: the mire stands in Mirefen's mud
+const REACH := 44                   # how many rows from the ruled line that goes for
+const OPEN := ["sand", "desert", "barrens", "swamp", "steppe", "meadow", "autumn", "forest", "fungal", "tundra", "volcanic", "crystal", "fen_mud", "fen_peat", "fen_moss", "basalt", "causeway", "crust", "ashfall"]
+static var _line := {}              # border -> the row where the ground changes, for every column
+static var _open := {}
+static func border(w: World, y: int) -> int:
+	## The border a row is near, or -1.
+	for k in BORDERS: if absi(y - w.zone_y0(k)) <= REACH: return k
+	return -1
+static func look(w: World, i: int) -> int:
+	## Whose land a tile is drawn as, by its number.
+	var y := i / World.N; var k := border(w, y)
+	if k < 0: return w.biome[i]
+	if not _line.has(k):
+		var l := PackedFloat32Array(); l.resize(World.N)
+		for x in World.N: l[x] = w.ridge_y(k, float(x)) + float(BORDERS[k]) + w.n_det.get_noise_2d(x * 1.9, k * 57.0 + 900.0) * 2.8
+		_line[k] = l
+	return w.zone_b[k + 1] if float(y) < (_line[k] as PackedFloat32Array)[i % World.N] else w.zone_b[k]
+static func raw(w: World, i: int) -> int:
+	## The ground a tile is drawn from. Near a border, open ground that is not its side's own (a tile of the other land, or one the other land's dressing was
+	## laid on) is what grows there a little farther in. A beach stays one; roads, water and whatever was laid on purpose stay what they are.
+	var v: int = w.ground[i]; var y := i / World.N; var k := border(w, y)
+	if k < 0: return v
+	var b := look(w, i); var north: bool = b == w.zone_b[k + 1]; var z0 := w.zone_y0(k)
+	if b == w.biome[i] and (y < z0) == north: return v
+	if _open.is_empty(): for g in OPEN: _open[int(w.gi[g])] = true
+	if not _open.has(v): return v
+	var x := i % World.N
+	if v == int(w.gi.sand) and minf(x - w._west(y), w._east(y) - x) + w.n_land.get_noise_2d(x, y) * 9.0 < 3.5: return v
+	x = clampi(x + roundi(w.n_det.get_noise_2d(x * 4.0, y * 6.0) * 4.0), 0, World.N - 1)      # (not straight up and down)
+	for q in 36:
+		y += -1 if north else 1
+		if (y < z0) != north: continue
+		w._need(x, y); var at := y * World.N + x
+		if w.biome[at] == b and _open.has(w.ground[at]): return w.ground[at]
+	return int(w.gi[String(DB.BIOME[World.ALLB[b]].ground)])
+static func strip(w: World, tx0: int, ty0: int) -> PackedByteArray:
+	## What the 18 by 18 tiles of a piece of ground near a border are drawn as (World._bake), none of them on its own among others.
+	var S := 20; var d := PackedByteArray(); d.resize(S * S); var out := PackedByteArray(); out.resize(18 * 18)
+	for j in S:
+		for i in S: d[j * S + i] = drawn(w, clampi(ty0 + j - 2, 0, World.NH - 1) * World.N + clampi(tx0 + i - 2, 0, World.N - 1))
+	for _go in 2:                                                  # twice: two odd tiles corner to corner
+		for j in range(1, S - 1):
+			for i in range(1, S - 1):
+				var at := j * S + i; var v := d[at]; var l := d[at - 1]; var r := d[at + 1]; var u := d[at - S]; var b := d[at + S]
+				if l == v or r == v or u == v or b == v or not w.plain.has(v): continue
+				for a in [l, u]: if w.plain.has(a) and int(a == l) + int(a == r) + int(a == u) + int(a == b) >= 3: d[at] = a; break
+	for j in 18: for i in 18: out[j * 18 + i] = d[(j + 1) * S + i + 1]
+	return out
+static func beyond(w: World, b: String, x: int, y: int) -> bool:
+	## Whether a place of land b lies on the other side of a border, where nothing of its ground is drawn (for what lies flat).
+	return border(w, y) >= 0 and World.ALLB[look(w, y * World.N + clampi(x, 0, World.N - 1))] != b
 
 # ------------------------------------------------------------------ bridges
 const DECKS := {"swamp": 0, "volcanic": 64}      # where each one's boards begin on assets/world/deck280.png (art_src/art280_land_deck.py)
@@ -64,7 +123,7 @@ static func under_boards(w: World, x: int, y: int) -> int:
 
 # ------------------------------------------------------------------ water, lava and rock laid last
 static func late(w: World) -> void:
-	marks.clear(); lights.clear()
+	marks.clear(); lights.clear(); _line.clear()
 	for b in SKIN:
 		var D: Dictionary = ZonePlan.dress_data().get(b, {}); var zi := w.order.find(b); var y0 := w.zone_y0(zi)
 		if D.is_empty(): continue
@@ -75,7 +134,7 @@ static func late(w: World) -> void:
 				if not w.placed.has(i) or w.solid_extra.has(i): continue
 				if String(id) == "-": w.placed.erase(i)
 				else: w.placed[i] = String(id)
-		_file_marks(D.get("marks", {}), y0); _file_lights(D.get("lights", []), y0)
+		_file_marks(w, b, D.get("marks", {}), y0); _file_lights(D.get("lights", []), y0)
 		if not D.has("wet"): continue
 		var kinds: Dictionary = D.wet; var W := World.N; var H := World.ZH; var on := PackedByteArray(); on.resize(W * H); var names: Array = kinds.keys(); var sunk := {}
 		for k in names.size():
@@ -122,7 +181,7 @@ static func _dry(on: PackedByteArray, W: int, H: int, tx: int, ty: int) -> void:
 static var marks := {}              # piece of land -> [[picture, x, y, turned round], ...] in pixels of the world
 static var _pics := {}              # name -> where it is on the sheet
 static var _sheet: Image; static var _turned: Image
-static func _file_marks(M: Dictionary, y0: int) -> void:
+static func _file_marks(w: World, b: String, M: Dictionary, y0: int) -> void:
 	if M.is_empty() or not FileAccess.file_exists("res://data/marks280.json"): return
 	if _pics.is_empty():
 		_pics = DB._json("res://data/marks280.json"); _sheet = DB.t("world/marks280").get_image(); _sheet.convert(Image.FORMAT_RGBA8); _turned = _sheet.duplicate(); _turned.flip_x(); DB.tex.erase("world/marks280")
@@ -131,6 +190,8 @@ static func _file_marks(M: Dictionary, y0: int) -> void:
 		var r: Array = _pics[id]; var L: Array = M[id]
 		for q in range(0, L.size(), 3):
 			var x := int(L[q]); var y := int(L[q + 1]) + y0 * 16; var e := [r, x, y, int(L[q + 2]) == 1]
+			var mx := (x + int(r[2]) / 2) / 16; var my := (y + int(r[3]) / 2) / 16
+			if w.pads.has(my * World.N + mx) or beyond(w, b, mx, my): continue      # not over a landing's painted ground, nor on the other side of a border
 			for ky in range(y / 256, (y + int(r[3]) - 1) / 256 + 1):
 				for kx in range(x / 256, (x + int(r[2]) - 1) / 256 + 1):
 					var k := Vector2i(kx, ky)
@@ -181,10 +242,10 @@ static func mist(w: World, k: Vector2i) -> Sprite2D:
 	for g in DAMP: damp[int(w.gi[g])] = DAMP[g]
 	var lut: PackedByteArray = skins(w)[fen]
 	for j in S:
-		var y := clampi(ty0 + j - 3, 0, World.NH - 1) * World.N
+		var y := clampi(ty0 + j - 3, 0, World.NH - 1) * World.N; var near := border(w, y / World.N) >= 0
 		for i in S:
 			var at := y + clampi(tx0 + i - 3, 0, World.N - 1)
-			if w.biome[at] == fen: var v: float = damp[lut[w.ground[at]]]; d[j * S + i] = v; sum += v
+			if (look(w, at) if near else w.biome[at]) == fen: var v: float = damp[lut[raw(w, at) if near else w.ground[at]]]; d[j * S + i] = v; sum += v
 	if sum < 1.0: return null
 	var img := Image.create(18, 18, false, Image.FORMAT_R8)
 	for j in 18:

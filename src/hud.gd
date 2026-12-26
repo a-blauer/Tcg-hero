@@ -719,10 +719,11 @@ func _draw_mini() -> void:
 	if mini_tex == null or absi(pt.x - mini_at.x) >= 2 or absi(pt.y - mini_at.y) >= 2 or mini_stamp != world.chart_stamp:
 		mini_at = pt; mini_stamp = world.chart_stamp; var data := PackedByteArray(); data.resize(60 * 60 * 4)
 		for y in 60:                                                   # 0.88.0: in the map's own colors, and round: a window on the map
+			var near := Lands.border(world, pt.y + (y - 30) * 2) >= 0      # 1.18.0: round Mirefen's borders and Emberfall's it shows what is drawn there
 			for x in 60:
 				var o := (y * 60 + x) * 4; var rr := Vector2(x - 29.5, y - 29.5).length()
 				if rr > 30.0: continue
-				var c: Color = MapPaint.mini_col(world, Vector2i(pt.x + (x - 30) * 2, pt.y + (y - 30) * 2))
+				var c: Color = MapPaint.mini_col(world, Vector2i(pt.x + (x - 30) * 2, pt.y + (y - 30) * 2), near)
 				data[o] = int(c.r * 255.0); data[o + 1] = int(c.g * 255.0); data[o + 2] = int(c.b * 255.0); data[o + 3] = 255
 		for ky in range((pt.y - 60) >> 4, ((pt.y + 59) >> 4) + 1):          # the trees: a darker pixel where one stands, so a wood reads as a wood
 			for kx in range((pt.x - 60) >> 4, ((pt.x + 59) >> 4) + 1):
