@@ -326,7 +326,7 @@ class HarvestWarden extends BossFight:
 	func behind(n: int) -> void:
 		start("behind")
 		for i in n:
-			at(i * 1.35, func(): c.state = c.S_WINDUP; c.wind = 0.0; c.wind_total = 0.4; FxSheet.play(w.fx_root, "leaves", c.position + Vector2(0, -10), "leaf_autumn")); at(0.4 + i * 1.35, func(): var d := toward(); blink(yp() + d * 34.0); wind(0.65); fan(c.position, toward(), 1.25, 66.0, 0.65, 1.25, {"blade": true, "el": "", "aim": true, "push": 200.0})); at(1.07 + i * 1.35, func(): strike(0.22))
+			at(i * 1.35, func(): pose = "gone"; c.state = c.S_WINDUP; c.wind = 0.0; c.wind_total = 0.4; show("w", 0.4); FxSheet.play(w.fx_root, "leaves", c.position + Vector2(0, -10), "leaf_autumn")); at(0.4 + i * 1.35, func(): var d := toward(); blink(yp() + d * 34.0); pose = "behind"; wind(0.65); fan(c.position, toward(), 1.25, 66.0, 0.65, 1.25, {"blade": true, "el": "", "aim": true, "push": 200.0})); at(1.07 + i * 1.35, func(): strike(0.22))
 		end(n * 1.35 + 0.1, 1.5)
 	func leaves() -> void:
 		start("leaves"); wind(0.8, 0.01); var a := randf() * TAU; var way := 1.0 if randf() < 0.5 else -1.0; var arms := 3 if phase < 3 else 4

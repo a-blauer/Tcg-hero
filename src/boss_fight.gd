@@ -189,7 +189,9 @@ var pose := ""                   # 1.18.0: which move's acts it is doing: the mo
 func show(part: String, secs := 0.0) -> void:
 	## It acts out this part of its move, if it has pictures for it (Creature.acts).
 	var nm := c.act_for(pose, part)
-	if nm != "": c.perform(nm, secs)
+	if nm == "": return
+	if nm == c.act and c.own_act(nm).has("loop"): c.act_d = maxf(c.act_d, c.act_t + secs); return      # it is going round already, and goes on
+	c.perform(nm, secs)
 func jab(t := 0.2) -> void: c.strike_t = t; show("h", maxf(t, 0.26))      # one of several quick ones, while it stands there
 func keep(t: float) -> void: c.state = c.S_ATTACK; c.strike_t = t; show("l", t / tempo)      # it goes on doing it
 func _acting() -> void:
@@ -235,6 +237,9 @@ func soar(r: float, dur: float, mult: float, o := {}, done := Callable()) -> voi
 	var e := mark(yp() + far, r, dur, mult, {"follow": 0.45, "pace": 98.0}.merged(o, true)); e["cb"] = func(q): _down(q, done)
 	mover = {"kind": "soar", "mark": e, "from": c.position, "up": up / tempo, "down": 0.32 / tempo, "high": 330.0}; c.state = c.S_ATTACK; c.away_t = 999.0
 	if up > 0.0: c.face = signf(-far.x) if absf(far.x) > 2.0 else c.face; c.perform("spring", up / tempo, 330.0); Sfx.play("dash", 0.7)
+func take_off(secs := 0.5) -> void:
+	## 1.18.0: up out of sight in one leap. It stays up there until it comes down again (soar).
+	c.state = c.S_ATTACK; c.perform("spring", secs / tempo, 330.0); Sfx.play("dash", 0.6); w.puff(c.position, 12, Color("c0a890"), 24.0, 0.5); at(secs, func(): c.perform(""); hide(true))
 func burrow(r: float, dur: float, mult: float, dirt: Color, o := {}, done := Callable()) -> void:
 	## The same by way of the ground: it digs itself in, the earth moves toward you, and up it comes.
 	var e := mark(yp(), r, dur, mult, {"follow": 0.45, "pace": 98.0}.merged(o, true)); e["cb"] = func(q): _down(q, done)
@@ -394,6 +399,7 @@ func _ground(dt: float) -> void:
 					e.hit.append(p); hurt(p, float(e.mult), e.pos, {}, 160.0)
 			"beam":
 				if e.get("me", false): e.pos = c.position + Vector2(0, -2)
+				if e.has("mouth"): c.dir = e.dir; c.view = c.way_to(e.dir); c.face = signf(e.dir.x) if absf(e.dir.x) > 0.12 else c.face      # 1.18.0: it breathes it, and turns its head with it
 				if float(e.warm) > 0.0: e.warm = float(e.warm) - dt; e.len = _reach(e.pos, e.dir, float(e.full), float(e.w)); continue
 				e.life = float(e.life) - dt
 				if float(e.life) <= 0.0: c.extra.erase(e); continue

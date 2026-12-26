@@ -60,9 +60,26 @@ static func _beam(ci: RID, t: Dictionary, now: float) -> void:
 		var k := clampf(float(t.warm) / 0.9, 0.0, 1.0); for s in [-1.0, 1.0]: FxDraw.line(ci, a + side * s * float(t.w) * k, b + side * s * float(t.w) * k, col("magic_red", 3, 0.9))
 		FxDraw.line(ci, a, b, col("magic_red", 2, 0.45)); return
 	var w := float(t.w) + (1.0 if int(now * 20.0) % 2 == 0 else 0.0)
+	if t.get("mouth") is Vector2:                                    # 1.18.0: breathed out: from its mouth down to the ground, and along it, licking at the edges
+		var d: Vector2 = t.dir; var from_side := absf(d.y) <= absf(d.x) * 1.35; var L := float(t.len); var join := a + d * minf(L * 0.9, 96.0 if from_side else 22.0); var way := PackedVector2Array()
+		if from_side:
+			var m: Vector2 = a + Vector2((t.mouth as Vector2).x * signf(d.x), (t.mouth as Vector2).y); var turn := a + d * minf(L * 0.6, 58.0) + Vector2(0, -8)
+			for i in 8: var k := i / 8.0; way.append(m.lerp(turn, k).lerp(turn.lerp(join, k), k))
+		var n := maxi(1, int(join.distance_to(b) / 10.0)); for i in n + 1: way.append(join.lerp(b, float(i) / n))
+		for q in [[1.0, 1, 0.9], [0.72, 3, 1.0], [0.34, 5, 1.0]]: _stream(ci, way, w * (0.42 if from_side else 1.0) * q[0], w * 1.1 * q[0], col(ramp, int(q[1]), float(q[2])), now)
+		FxDraw.disc(ci, b, w * 1.5, w * 1.2, col(ramp, 3)); FxDraw.disc(ci, b, w * 0.9, w * 0.7, col(ramp, 5))
+		for i in int(float(t.len) / 14.0): var h := fmod(i * 0.618 + now * 1.7, 1.0); FxDraw.px(ci, join.lerp(b, h) + side * (1.0 if i % 2 == 0 else -1.0) * (w + 2.0 + 5.0 * absf(sin(i * 2.0 + now * 8.0))) + Vector2(0, -3.0 * h), col(ramp, 4))
+		return
 	for q in [[w + 1.0, 1, 0.9], [w * 0.7, 3, 1.0], [w * 0.3, 5, 1.0]]: FxDraw.poly(ci, PackedVector2Array([a + side * q[0], b + side * q[0], b - side * q[0], a - side * q[0]]), col(ramp, int(q[1]), float(q[2])))
 	FxDraw.disc(ci, b, w * 1.5, w * 1.2, col(ramp, 4)); FxDraw.disc(ci, a, w * 1.3, w, col(ramp, 4))
 	for i in int(float(t.len) / 18.0): var h := fmod(i * 0.618 + now * 1.7, 1.0); FxDraw.px(ci, a.lerp(b, h) + side * (w + 2.0 + 3.0 * sin(i * 2.0 + now * 8.0)), col(ramp, 4))
+static func _stream(ci: RID, way: PackedVector2Array, wa: float, wb: float, c0: Color, now: float) -> void:
+	## A band along these points, wider as it goes, whose edges are never still.
+	var n := way.size(); var up := PackedVector2Array(); var dn := PackedVector2Array()
+	for i in n:
+		var side := (way[mini(n - 1, i + 1)] - way[maxi(0, i - 1)]).normalized().orthogonal(); var h := lerpf(wa, wb, clampf(i / 8.0, 0.0, 1.0)); var s := 0.14 + 0.10 * float(i) / n
+		up.append(way[i] + side * h * (1.0 + s * sin(i * 1.9 - now * 21.0))); dn.append(way[i] - side * h * (1.0 + s * sin(i * 2.3 - now * 18.0 + 1.3)))
+	dn.reverse(); up.append_array(dn); FxDraw.poly(ci, up, c0)
 static func _safe(ci: RID, t: Dictionary, now: float) -> void:
 	## Red closes in on the places that are safe, which stay clear and are ringed in white.
 	var k := clampf(float(t.t), 0.0, 1.0); var c0: Vector2 = t.pos; var rows := FxDraw.disc_spans(int(c0.x), int(c0.y), float(t.rx), float(t.ry))

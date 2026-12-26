@@ -262,6 +262,9 @@ class ElderMorel extends BossFight:
 		at(0.0, func(): var S := []; for i in n: S.append(rim(a + i * TAU / n, 0.66)); shelter(S, 26.0, 2.3, 1.7, {"el": "nature"})); at(2.3, func(): strike(0.5))
 		if phase == 3: at(2.5, func(): var S := []; for i in n: S.append(rim(a + PI / n + i * TAU / n, 0.66)); shelter(S, 26.0, 1.9, 1.7, {"el": "nature"}))
 		end(3.0 if phase < 3 else 5.0, 2.4)
-	func ring() -> void: start("ring"); wind(0.8, 0.01); at(0.4, func(): var q := yp(); for s in 3: var rr: float = [82.0, 48.0, 0.0][s]; var n: int = [11, 7, 1][s]; for i in n: mark(inner(q + Vector2.RIGHT.rotated(i * TAU / n + s * 0.3) * rr, 0.97), 21.0 if s < 2 else 32.0, 0.85, 0.9, {"wait": s * 0.65, "cb": func(e): if s == 2: pool(e.pos, 28.0, 5.0, "spore", 0.25, 0.8)})); end(3.0, 1.8)
+	func ring() -> void:
+		start("ring"); wind(1.2, 0.01)
+		for k in 3: at(1.25 + k * 0.65, func(): jab(0.22))
+		at(0.4, func(): var q := yp(); for s in 3: var rr: float = [82.0, 48.0, 0.0][s]; var n: int = [11, 7, 1][s]; for i in n: mark(inner(q + Vector2.RIGHT.rotated(i * TAU / n + s * 0.3) * rr, 0.97), 21.0 if s < 2 else 32.0, 0.85, 0.9, {"wait": s * 0.65, "cb": func(e): if s == 2: pool(e.pos, 28.0, 5.0, "spore", 0.25, 0.8)})); end(3.0, 1.8)
 	func beams() -> void: start("beams"); wind(1.0, 0.01); at(0.0, func(): var a := randf() * TAU; var way := 0.5 if randf() < 0.5 else -0.5; for i in 2 if phase == 2 else 3: beam(home, Vector2.RIGHT.rotated(a + i * TAU / (2 if phase == 2 else 3)), 215.0, 8.0, 1.05, 5.0, way, 1.0, "spore")); at(1.0, func(): keep(5.0)); for i in 3: at(2.0 + i * 1.3, func(): mark(yp(0.4), 24.0, 0.9, 0.9)); end(6.4, 2.2)
 	func slam() -> void: start("slam"); wind(0.9, 0.01); at(0.0, func(): mark(home, 84.0, 0.95, 1.5, {"push": 340.0})); at(0.95, func(): strike(0.4); surge(home, 110.0, 250.0, 0.8, "spore", [[randf() * TAU, 0.6], [randf() * TAU, 0.6]])); end(1.6, 1.8)

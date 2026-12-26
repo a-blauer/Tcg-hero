@@ -169,7 +169,7 @@ def frames(fm):
     side = [D(gait=q(i), by=bob(i), head=0.04 * bob(i)) for i in range(8)]
     fr = [D(view=v, gait=i / 4.0, by=(0, -1)[i % 2], sway=(0.3, 0, -0.3, 0)[i]) for v in ('front', 'back') for i in range(4)]
     return [D(), D(by=1, glow=0.7), side[0], side[2], side[4], side[6],
-            D(head=0.5, paw=1.0, glow=0.7, bx=-2), D(head=0.9, run=0.62, glow=1.0, bx=2), D(rear=0.5, hurt=True, glow=0.2, bx=-2), D(head=1.0, glow=0.9, bx=-4, by=2), D(head=0.3, gait=0.1, glow=0.6, bx=2),
+            D(head=0.5, paw=1.0, glow=0.7, bx=-2), D(head=0.9, run=0.62, glow=1.0, bx=2), D(rear=0.38, hurt=True, glow=0.2, bx=-2), D(head=1.0, glow=0.9, bx=-4, by=2), D(head=0.3, gait=0.1, glow=0.6, bx=2),
             fr[0], fr[2], fr[4], fr[6], side[1], side[3], side[5], side[7], fr[1], fr[5],
             D(view='front', low=0.7, glow=0.9, by=1), D(view='front', low=1.0, glow=1.0, run=0.6), D(view='back', low=0.8, glow=0.9, by=1), D(view='back', low=1.0, run=0.6)]
 

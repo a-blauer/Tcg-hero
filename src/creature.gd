@@ -1224,8 +1224,8 @@ func net_pack() -> Array:
 		_more(), habit.net_pack() if habit != null else []]
 func _more() -> Array:
 	## 1.9.0: what is seldom so: [lookout, horned, hidden, its horn, hastened, striking, how high it is off the ground, who shields it, blinded, marked, how much more, frozen].
-	var out := [lookout, horned, lurk, snappedf(horn_t, 0.01), snappedf(hasten_t, 0.1), snappedf(strike_t, 0.01), roundf(spr.position.y) if state == S_ATTACK else 0.0, linked.net_id if linked != null and is_instance_valid(linked) else "", snappedf(blind, 0.1), snappedf(mark_t, 0.1), mark_more, snappedf(chill, 0.1), act, act_d, act_h]
-	return [] if out == [false, false, false, 0.0, 0.0, 0.0, 0.0, "", 0.0, 0.0, 0.0, 0.0, "", 0.0, 0.0] or (act == "" and out.slice(0, 12) == [false, false, false, 0.0, 0.0, 0.0, 0.0, "", 0.0, 0.0, 0.0, 0.0]) else out
+	var out := [lookout, horned, lurk, snappedf(horn_t, 0.01), snappedf(hasten_t, 0.1), snappedf(strike_t, 0.01), roundf(spr.position.y) if state == S_ATTACK else 0.0, linked.net_id if linked != null and is_instance_valid(linked) else "", snappedf(blind, 0.1), snappedf(mark_t, 0.1), mark_more, snappedf(chill, 0.1), act, act_d, act_h, snappedf(act_t, 0.01)]
+	return [] if act == "" and out.slice(0, 12) == [false, false, false, 0.0, 0.0, 0.0, 0.0, "", 0.0, 0.0, 0.0, 0.0] else out
 
 func net_take(e: Array) -> void:
 	var was_pos := net_pos; var now := Time.get_ticks_msec() / 1000.0; var gap := now - net_at; net_at = now; net_vel = ((e[2] as Vector2) - was_pos) / clampf(gap, 0.06, 0.3) if gap < 0.6 and was_pos.distance_to(e[2]) < 60.0 else Vector2.ZERO
@@ -1237,7 +1237,9 @@ func net_take(e: Array) -> void:
 	var m: Array = e[24] if e.size() > 24 else []
 	if m.is_empty(): m = [false, false, false, 0.0, 0.0, 0.0, 0.0, "", 0.0, 0.0, 0.0, 0.0]
 	var doing := String(m[12]) if m.size() > 14 else ""                 # 1.13.2: what it is acting out
-	if doing != act and knows_act(doing): perform(doing, clampf(float(m[13]) if doing != "" else 0.0, 0.0, 9.0), clampf(float(m[14]) if doing != "" else 0.0, 0.0, 400.0))
+	var into := clampf(float(m[15]), 0.0, 9.0) if m.size() > 15 else 0.0      # 1.18.0: and how far into it, so one blow after another shows as that
+	if doing != act and knows_act(doing): perform(doing, clampf(float(m[13]) if doing != "" else 0.0, 0.0, 9.0), clampf(float(m[14]) if doing != "" else 0.0, 0.0, 400.0)); act_t = into if doing != "" else 0.0
+	elif doing != "" and doing == act: act_d = clampf(float(m[13]), 0.0, 9.0); act_t = into if absf(act_t - into) > 0.2 else act_t
 	lookout = m[0]; horned = m[1]; horn_t = float(m[3]); hasten_t = float(m[4]); strike_t = maxf(strike_t - 0.1, float(m[5])); net_lift = float(m[6]); linked = Net.cre.get(String(m[7])) if String(m[7]) != "" else null; blind = float(m[8]); mark_t = float(m[9]); mark_more = float(m[10]); chill = float(m[11])
 	if lurk != bool(m[2]): lurk = bool(m[2]); visible = not lurk
 	if e.size() > 25 and not (e[25] as Array).is_empty():

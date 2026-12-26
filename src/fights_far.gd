@@ -77,9 +77,9 @@ class StormSentinel extends BossFight:
 		for i in 4 if phase == 1 else 6: at(0.4 + i * (0.9 if phase == 1 else 0.75), func(): jab(0.25); mark(yp(), 26.0, 1.25, 1.1, {"follow": 0.4, "pace": 92.0, "el": "storm", "cb": func(e): charge_rod(e.pos)}))
 		end(4.6 if phase == 1 else 5.6, 1.2)
 	func slam() -> void: start("slam"); wind(0.95); at(0.0, func(): mark(c.position + c.dir * 34.0, 56.0, 0.95, 1.5, {"push": 260.0})); at(0.95, func(): strike(0.35); w.shake = 6.0; fissures(3, 1.1, 230.0, "storm", 0.9)); end(1.5, 1.9)
-	func cross() -> void: start("cross"); wind(0.8, 0.01); var a := toward().angle(); for r in 3: at(0.3 + r * 0.95, func(): for i in 4: lane(c.position, Vector2.RIGHT.rotated(a + i * PI * 0.5 + r * PI * 0.25), 260.0, 10.0, 0.85, 1.0, {"el": "storm"})); end(3.6, 1.5)
+	func cross() -> void: start("cross"); wind(1.1, 0.01); var a := toward().angle(); for r in 3: at(1.15 + r * 0.95, func(): jab(0.3)); at(0.3 + r * 0.95, func(): for i in 4: lane(c.position, Vector2.RIGHT.rotated(a + i * PI * 0.5 + r * PI * 0.25), 260.0, 10.0, 0.85, 1.0, {"el": "storm"})); end(3.6, 1.5)
 	func arc() -> void:                                              # lightning runs from rod to rod, round the ring, then across it
-		start("arc"); wind(0.9, 0.01)
+		start("arc"); wind(1.4, 0.01); at(1.48, func(): jab(0.3)); at(2.62, func(): jab(0.3))
 		at(0.5, func(): for i in posts.size(): var u: Dictionary = posts[i]; var v: Dictionary = posts[(i + 1) % posts.size()]; lane(u.pos, (v.pos - u.pos).normalized(), u.pos.distance_to(v.pos), 9.0, 1.0, 1.0, {"el": "storm"})); at(1.7, func(): for i in posts.size() / 2: var u: Dictionary = posts[i]; var v: Dictionary = posts[(i + 2) % posts.size()]; lane(u.pos, (v.pos - u.pos).normalized(), u.pos.distance_to(v.pos), 9.0, 0.95, 1.0, {"el": "storm"})); end(3.0, 1.3)
 	func eye() -> void: start("eye"); at(0.0, func(): hop(home, 0.6, 20.0)); at(0.65, func(): wind(1.9, 0.01); cry(1.0); band(home, 62.0, 400.0, 1.95, 1.8, {"el": "storm"})); at(2.65, func(): strike(0.3); mark(home, 66.0, 1.15, 1.6, {"el": "storm", "push": 320.0})); end(4.0, 2.4)
 
@@ -159,10 +159,10 @@ class BuriedColossus extends BossFight:
 	func stomp() -> void: start("stomp"); wind(0.95, 0.01); at(0.0, func(): mark(c.position, 62.0, 0.95, 1.5, {"push": 240.0})); at(0.95, func(): strike(0.3); w.shake = 7.0; columns(3); surge(c.position, 108.0, 260.0, 0.9, "earth")); end(2.1, 1.7)
 	func sweep() -> void: start("sweep"); wind(0.95); at(0.0, func(): fan(c.position, c.dir, 1.45, 96.0, 0.95, 1.4, {"aim": true, "push": 300.0})); at(0.95, func(): strike(0.35); for o in posts.duplicate(): if o.pos.distance_to(c.position) < 96.0 and absf(c.dir.angle_to(o.pos - c.position)) < 1.5: break_post(o)); end(1.6, 1.8)
 	func storm() -> void:                                            # the sandstorm: it comes across from one side and scours everything not in the shelter of a pillar
-		start("storm"); at(0.0, func(): if posts.size() < 2: columns(3)); var side := 1.0 if randf() < 0.5 else -1.0; at(0.3, func(): hop(home + Vector2(-side * rx * 0.8, 0), 0.7, 16.0)); at(1.05, func(): wind(2.0, 0.01); cry(1.0); gale(Vector2(side, 0), 30.0, 4.4); mark(c.position, 460.0, 2.2, 1.7, {"block": true, "push": 260.0, "el": "earth"})); at(3.25, func(): keep(1.6)); at(3.4, func(): if phase > 1: mark(c.position, 460.0, 1.8, 1.7, {"block": true, "push": 260.0, "el": "earth"})); end(3.8 if phase == 1 else 5.4, 2.2)
+		start("storm"); at(0.0, func(): if posts.size() < 2: columns(3)); var side := 1.0 if randf() < 0.5 else -1.0; at(0.3, func(): hop(home + Vector2(-side * rx * 0.8, 0), 0.7, 3.0)); at(1.05, func(): wind(2.0, 0.01); cry(1.0); gale(Vector2(side, 0), 30.0, 4.4); mark(c.position, 460.0, 2.2, 1.7, {"block": true, "push": 260.0, "el": "earth"})); at(3.25, func(): keep(1.6)); at(3.4, func(): if phase > 1: mark(c.position, 460.0, 1.8, 1.7, {"block": true, "push": 260.0, "el": "earth"})); end(3.8 if phase == 1 else 5.4, 2.2)
 	func sink() -> void: start("sink"); wind(0.7, 0.01); for i in 1 if phase == 1 else 2: at(0.7 + i * 2.8, func(): burrow(50.0, 1.85, 1.7, Color("e8d0a0"), {"pace": 94.0, "push": 300.0}, func(p): w.shake = 7.0; jab(0.3); for k in 6: lane(p, Vector2.RIGHT.rotated(k * TAU / 6.0), 150.0, 9.0, 0.7, 0.9))); end(3.1 if phase == 1 else 5.9, 2.4)
 	func hands() -> void: start("hands"); wind(0.8, 0.01); for i in 5: at(0.5 + i * 0.55, func(): var q := yp(0.35); mark(q, 27.0, 0.95, 1.2, {"net": 0.7, "el": "earth"}); jab(0.2)); end(4.1, 1.5)
-	func sun() -> void: start("sun"); at(0.0, func(): hop(home, 0.7, 20.0)); at(0.75, func(): wind(1.0, 0.01); var a := randf() * TAU; var way := 0.45 if randf() < 0.5 else -0.45; for i in 2: beam(home, Vector2.RIGHT.rotated(a + i * PI), 215.0, 9.0, 1.05, 5.4, way, 1.2, "fire", {"me": true})); at(1.8, func(): keep(5.3)); at(2.6, func(): columns(2)); end(7.3, 2.2)
+	func sun() -> void: start("sun"); at(0.0, func(): hop(home, 0.7, 3.0)); at(0.75, func(): wind(1.0, 0.01); var a := randf() * TAU; var way := 0.45 if randf() < 0.5 else -0.45; for i in 2: beam(home, Vector2.RIGHT.rotated(a + i * PI), 215.0, 9.0, 1.05, 5.4, way, 1.2, "fire", {"me": true})); at(1.8, func(): keep(5.3)); at(2.6, func(): columns(2)); end(7.3, 2.2)
 	func ended() -> void: hide(false)
 
 # ================================================================== the barrens
@@ -225,10 +225,10 @@ class OssuaryWalker extends BossFight:
 			"rain": rain()
 			_: stab()
 	func stab() -> void:                                             # four legs, four stabs, each where you will be; the ones that stick can be broken
-		start("stab"); wind(0.7)
-		for i in 4: at(0.5 + i * 0.6, func(): jab(0.2); mark(yp(0.3), 20.0, 0.8, 1.2, {"el": "", "cb": func(e): w.shake = 3.0; leg(e.pos)}))
-		end(3.4, 1.6)
+		start("stab"); wind(1.25)
+		for i in 4: at(0.5 + i * 0.6, func(): mark(yp(0.3), 20.0, 0.8, 1.2, {"el": "", "cb": func(e): w.shake = 3.0; leg(e.pos)})); at(1.27 + i * 0.6, func(): pose = "stab" if i % 2 == 0 else "stab2"; jab(0.2); show("h", 0.58))
+		end(3.6, 1.6)
 	func cage() -> void:                                             # three rings of bone round you, each with one way out
-		start("cage"); wind(0.8, 0.01); at(0.4, func(): var q := yp(); for s in 3: var rr: float = [88.0, 58.0, 30.0][s]; var n: int = [15, 10, 6][s]; var open := randi() % n; for i in n: if i != open and i != (open + 1) % n: mark(inner(q + Vector2.RIGHT.rotated(i * TAU / n) * rr, 0.98), 16.0, 0.85, 1.0, {"wait": s * 0.75, "el": "shadow"})); end(3.4, 1.5)
+		start("cage"); wind(0.8, 0.01); at(0.8, func(): keep(2.4)); at(0.4, func(): var q := yp(); for s in 3: var rr: float = [88.0, 58.0, 30.0][s]; var n: int = [15, 10, 6][s]; var open := randi() % n; for i in n: if i != open and i != (open + 1) % n: mark(inner(q + Vector2.RIGHT.rotated(i * TAU / n) * rr, 0.98), 16.0, 0.85, 1.0, {"wait": s * 0.75, "el": "shadow"})); end(3.4, 1.5)
 	func scuttle() -> void: start("scuttle"); for i in 2: at(i * 1.6, func(): wind(0.85); lane(c.position, c.dir, 300.0, 22.0, 0.85, 0.0, {"dry": true, "aim": true})); at(0.85 + i * 1.6, func(): run(c.dir, 300.0, 330.0, 1.3, Callable(), {"each": func(p): mark(p + c.dir.orthogonal() * 26.0, 14.0, 0.6, 0.7, {"el": ""}); mark(p - c.dir.orthogonal() * 26.0, 14.0, 0.6, 0.7, {"el": ""}), "gap": 40.0})); end(3.4, 1.6)
-	func rain() -> void: start("rain"); wind(0.9, 0.01); for i in 4: at(0.5 + i * 0.8, func(): var open := randi() % 6; rows(i % 2 == 0, 7, 12.0, 0.9, 0.9, [open, open + 1], {"el": "shadow"})); end(4.2, 1.6)
+	func rain() -> void: start("rain"); wind(0.9, 0.01); at(0.9, func(): keep(3.1)); for i in 4: at(0.5 + i * 0.8, func(): var open := randi() % 6; rows(i % 2 == 0, 7, 12.0, 0.9, 0.9, [open, open + 1], {"el": "shadow"})); end(4.2, 1.6)
