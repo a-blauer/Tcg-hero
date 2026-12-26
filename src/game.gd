@@ -529,11 +529,12 @@ func apply_offline() -> void:
 
 # ------------------------------------------------------------------ items
 func count(id: String) -> int: return int(state.items.get(id, 0))
+const SHELF_ROOM := 150      # what one set of Stock Shelves adds
 func item_cap() -> int:
 	var n := 0
 	for b in state.buildings:
 		if b.type == "storehouse": n += 1
-	return 200 + 150 * n + (200 if has_study("pockets") else 0)
+	return 200 + SHELF_ROOM * n + (200 if has_study("pockets") else 0)
 
 func add(id: String, n: int, quiet := true) -> int:
 	if id == "gold":

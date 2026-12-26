@@ -24,7 +24,7 @@ func _init(h, building: Dictionary) -> void:
 		shop = String(b.shop); d = DB.SHOPS[shop]; var few: bool = DB.COUNTER_GOODS.has(shop)      # 1.17.0: a counter with one thing on it is a small window, not a full page left blank
 		frame(d.name, 470 if few else 604, 0 if few else 332); rebuild(); return
 	d = DB.BUILDINGS[b.type]
-	frame(d.name, 604, 0 if d.kind in ["home", "store", "decor", "train", "road"] else 332); rebuild()      # a fixture with nothing to work is only as tall as what there is to say about it
+	frame(d.name, 604, 0 if d.kind in ["home", "store", "decor", "train", "road", "master"] else 332); rebuild()      # a fixture with nothing to work is only as tall as what there is to say about it
 
 func _exit_tree() -> void:
 	if hud and hud.world and hud.world.town: hud.world.town.boost_uid = 0
@@ -61,7 +61,8 @@ func blocked() -> String:
 	return G.station_blocked(b)
 
 static var DESKS := {"orders": DeskFront.letters, "preorder": DeskFront.letters, "auction": DeskFront.auction, "grade": DeskFront.grading, "appraise": DeskFront.repairs, "museum": DeskFront.gallery, "window": DeskFront.window, "cellar": DeskFront.cellar, "bin": DeskFront.bin, "tradein": DeskFront.tradein,
-	"decks": DeskFront.decks, "snacks": DeskFront.snacks, "vending": DeskFront.vending, "rack": DeskFront.rack, "sets": DeskFront.sets, "study": DeskFront.library}      # 1.18.0: by the kind of fixture
+	"decks": DeskFront.decks, "snacks": DeskFront.snacks, "vending": DeskFront.vending, "rack": DeskFront.rack, "sets": DeskFront.sets, "study": DeskFront.library, "tavern": DeskFront.tables,
+	"home": DeskFront.small, "store": DeskFront.small, "train": DeskFront.small, "master": DeskFront.small}      # 1.18.0: by the kind of fixture
 func refresh() -> void:
 	if shop != "": _shop_page(); return
 	if not G.state.buildings.has(b): hud.close_window(); return
@@ -76,7 +77,7 @@ func refresh() -> void:
 	var cols := columns([196, 0]); var left: VBoxContainer = cols[0]; var right: VBoxContainer = cols[1]
 	# ---------------------------------------------------------------- what it is: its picture and a line about it, on a dark plate down the side
 	var plate := _side(left)
-	plate.add_child(UIKit.well(DB.fixture_tex(b.type, int(b.get("rot", 0)), int(b.get("lvl", 1))), Vector2(178, 58 if b.type == "town_hall" else 70), DB.TINTS[int(b.get("tint", 0)) % DB.TINTS.size()][1]))
+	plate.add_child(StationView.framed(b, Vector2(178, 104), 2.0))
 	plate.add_child(UIKit.note("The shop." if b.type == "town_hall" else d.desc, "Dim"))
 	if d.has("appeal") and int(d.appeal) > 0 and not Decor.is_decor(String(b.type)):      # 0.90.0: a decoration says what it adds where it stands, on the right
 		var ap := UIKit.hbox(4); ap.add_child(UIKit.label("Shop appeal", "CaptionLight")); ap.add_child(UIKit.spacer()); ap.add_child(UIKit.chip("+%d" % int(d.appeal), "Good")); ap.tooltip_text = "Appeal brings in more customers, makes them pay more, and lets you hire more staff."; ap.mouse_filter = Control.MOUSE_FILTER_STOP; plate.add_child(ap)
@@ -312,7 +313,7 @@ func _action() -> Array:
 
 func _hero() -> void:
 	var hp := UIKit.hero(10); body.add_child(hp[0]); var row: HBoxContainer = hp[1]
-	var pic := UIKit.well(DB.fixture_tex(b.type, int(b.get("rot", 0)), int(b.get("lvl", 1))), Vector2(88, 70), DB.TINTS[int(b.get("tint", 0)) % DB.TINTS.size()][1]); pic.tooltip_text = String(d.desc); pic.mouse_filter = Control.MOUSE_FILTER_STOP; row.add_child(pic)
+	var pic := StationView.framed(b, Vector2(124, 76)); (pic.get_child(0) as StationView).worker = G.worker_of(b) if G.on_line(b) else G.hand_at(str(int(b.uid))); pic.tooltip_text = String(d.desc); pic.mouse_filter = Control.MOUSE_FILTER_STOP; row.add_child(pic)      # 1.18.0: the station in its own corner of the room, and whoever works there
 	var rightv := UIKit.vbox(3); rightv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; rightv.alignment = BoxContainer.ALIGNMENT_CENTER; row.add_child(rightv)
 	hp[0].tooltip_text = String(d.desc)      # 0.90.0: what the station is for is its tooltip; the plate shows what goes in, what comes out and how it stands
 	row = UIKit.hbox(10); rightv.add_child(row)
