@@ -287,6 +287,7 @@ var poi_t := 0.0
 var hud
 var _last_dark := -1.0
 var weather := "clear"
+var spare_t := 20.0
 var weather_t := 40.0
 
 func _ready() -> void:
@@ -1768,6 +1769,8 @@ func _process(dt: float) -> void:
 	if not bake_queue.is_empty(): _bake(bake_queue.pop_front())
 	_chart_tick(dt)
 	_daylight(); Lands.tick(self)
+	spare_t -= dt
+	if spare_t <= 0.0: spare_t = 20.0; DB.spare()
 	var wp := (player.position / 128.0).floor() * 128.0
 	var flip := int(Time.get_ticks_msec() / 700) % 2
 	for i in 2: water[i].position = wp; water[i].visible = i == flip and zone.is_empty()

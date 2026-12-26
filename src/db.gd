@@ -1185,6 +1185,19 @@ func _json(path: String):
 func t(path: String) -> Texture2D:
 	if not tex.has(path): tex[path] = load("res://assets/" + path + ".png")
 	return tex[path]
+const SHEET_STAYS := 240            # seconds a creature's sheet is kept after the last of them has gone
+var tex_seen := {}
+func spare() -> void:
+	## 1.18.0: lets go of the creatures' sheets that nobody has been drawn from for a while. All of them together are close to three gigabytes, and somebody who
+	## walks through all twelve zones in one sitting used to end up holding most of that. World asks for it every so often.
+	var now := Time.get_ticks_msec() / 1000
+	for pass_ in 2:                                                 # first the single pictures cut from them (creature_frame), then the sheets
+		for k in tex.keys():
+			if not (String(k).begins_with("c:") if pass_ == 0 else String(k).begins_with("creatures/")): continue
+			var q: Texture2D = tex[k]
+			if q == null: continue
+			if q.get_reference_count() > 2 or not tex_seen.has(k): tex_seen[k] = now      # (this list holds it, and so does q)
+			elif now - int(tex_seen[k]) > SHEET_STAYS: tex.erase(k); tex_seen.erase(k)
 
 func portrait(actor: String, small := false) -> Texture2D:
 	## A person's portrait, head and shoulders, drawn at three times the detail of their sprite (art_src/gen_portraits.py): 64 px, or 32 px for a row in a list.

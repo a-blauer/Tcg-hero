@@ -177,6 +177,20 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.18.0: Every zone has its own people, bosses act, and the country is full of places.** The seven weakest things from the big look-over, all redone.
+- **Every zone has its own people.** The enemies out in the zones used to be one goblin body in twelve sets of clothes. Goblins keep the Greenmeadow. The Thornwood has satyrs, the Emberleaf Vale straw men and crow folk, the Saltwind Coast fin and shark folk, Mirefen lizards and toads, Sporehollow mushroom folk, the Stormcrag Steppe centaurs, the Sunscar Dunes jackals, the Bone Barrens skeletons, Emberfall imps and bull demons, the Glimmer Highlands dwarves, and Frostreach trolls and walrus folk. Each hangs its own mark on its halls.
+- **Bosses act.** Every lord and every great beast now has its own pictures for each of its moves: drawing back, striking, landing, being dazed, falling. Breath comes out of the mouth, webs look like webs, and each kind of pool on the ground has its own look.
+- **Twelve great beasts of their own.** The second boss of each zone used to be a wild creature drawn larger. Now they are Old Bristleback, the Broodmother, Black Wing, Kingclaw, the Great Gulper, Old Rotcap, the Hyena Matriarch, the Great Scarab, Gravejaw, the Slag Golem, the Great Prism Eye and Old Whitemane, each drawn from nothing.
+- **134 small places** stand out in the open country that nobody tells you about: a library in a hollow tree, a hotel for fireflies, a mammoth with a half-knitted scarf. Most have somebody to talk to, something to read, or something to find once.
+- **The open country** has crags, thickets, fallen trees, tall flowers, long grass, dunes, salt and ice. Nearly everything that stands there can be gathered.
+- **Mirefen and Emberfall** are made over. Mirefen has black water, duckweed, moss, peat, mist and lights in the trees. Emberfall has lava rivers, basalt columns, ash fields, hot springs and trees that live with the fire. Each has landmarks you can find your way by.
+- **Eight shops, eight rooms.** Every shop in Inkhaven has its own floor plan, walls, floor and furniture.
+- **36 blimp landings,** each a yard of its own with a dock, a shelter, cargo and people waiting. They used to share one round patch of dirt.
+- **Fences, camp walls, pens and hedges** are drawn new for every zone, turn corners, end in posts and leave gates. A fence that runs up the screen no longer looks like a string of beads.
+- **Stations and town windows** are now the thing itself: a rack of pigeonholes with your letters in it, an auction stage where you see the bids climb, a grader's desk with a lens on your card. Every station is also shown standing in your shop, with its worker.
+- **Portraits** for all sixty townspeople, at the counter and in every list.
+- **Fixed:** in a rich shop, a few windows were wider than the screen. On a long trip through many zones, the game no longer holds on to the pictures of every creature you have met.
+
 **Changes in 1.17.0: The big look-over.** We went through the whole game picture by picture, everything but the cards, and redrew or fixed what looked weak.
 - **Water moves.** Seas, lakes and rivers have shallows, depth, waves and foam, in each zone's own colors. So do lava and the pools in caves. The land ends in a bank above the water, and bridges and boardwalks are real boards on posts.
 - **Your hero** faces the way they walk, and turns to the pointer when you attack, block or are being hunted. Dashes up and down are drawn from the front and the back. Footsteps sound like grass, stone, wood, sand, snow or water.

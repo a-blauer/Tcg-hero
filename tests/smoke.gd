@@ -11595,6 +11595,10 @@ func _new280() -> void:
 			check(n1 > n0 and n2 == n1 and not Scenes.ready(String(s0.id), s0), "what is there can be taken once")
 		p.position += Vector2(900, 0); Scenes.tick(w); check(w.town.things.filter(func(t): return String(t.get("poi", "")).begins_with("scene:" + String(s0.id))).is_empty(), "and walking off takes its prompts away"); G.state["scenes"] = kept
 		for n in w.ents.get_children(): if n is Pickup: n.queue_free()
+	# a creature's sheet is let go of some minutes after the last of them has gone, and never while somebody is drawn from it
+	var held: Texture2D = DB.t("creatures/sized/burrow_fox_runt"); DB.t("creatures/sized/burrow_fox_giant"); DB.spare(); var had: bool = DB.tex.has("creatures/sized/burrow_fox_giant")
+	for k in ["creatures/sized/burrow_fox_runt", "creatures/sized/burrow_fox_giant"]: DB.tex_seen[k] = -DB.SHEET_STAYS * 9
+	DB.spare(); check(had and held != null and DB.tex.has("creatures/sized/burrow_fox_runt") and not DB.tex.has("creatures/sized/burrow_fox_giant"), "a creature's pictures are let go of a while after the last of them has gone, and kept while one is there")
 
 func _yards280() -> void:
 	# ---- 1.18.0: a yard of its own for each of the thirty-six blimp landings, and fences whose picture is chosen by what stands next to them ----
