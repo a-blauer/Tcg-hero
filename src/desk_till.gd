@@ -9,7 +9,7 @@ static func _page(win, kind: String, who: Dictionary, said: String, behind: int)
 	var st := Desk.page(win, "till"); st.custom_minimum_size = SIZE; var c: Dictionary = win.c
 	Desk.person(st, int(who.get("look", absi(hash(kind)))), float(who.get("hue", 0.0)), Vector2(164, 10), true, kind)
 	Desk.paint(st, Vector2(230, 12), Vector2(160, 48), func(ci): ci.draw_style_box(UIKit.paper_box(UIKit.PAPER_HI, UIKit.LINE, 0, 0, Color(0, 0, 0, 0)), Rect2(7, 0, 153, 48)); ci.draw_colored_polygon(PackedVector2Array([Vector2(8, 17), Vector2(0, 24), Vector2(8, 28)]), UIKit.PAPER_HI); ci.draw_polyline(PackedVector2Array([Vector2(7, 17), Vector2(0, 24), Vector2(7, 28)]), UIKit.LINE, 1.0))
-	Desk.text(st, said, Vector2(244, 14), 140, "", 14, 3)
+	var lines := Desk.text(st, said, Vector2(244, 14), 140, "", 14, 3); lines.position.y = 12.0 + floorf((48.0 - minf(45.0, Desk.tall(said, 140, "", lines.get_theme_font_size("font_size")))) / 2.0)      # in the middle of the bubble
 	# ---- whoever waits, by the door: the next in line in front
 	if behind > 0:
 		var line: Array = [] if c.get("remote", false) else (win.town.queue as Array).slice(1); var n := mini(3, behind)
@@ -20,7 +20,7 @@ static func _page(win, kind: String, who: Dictionary, said: String, behind: int)
 	var name := G.who_name(who, kind); var v := int(who.get("visits", 1)); var x := 165.0 + minf(112.0, ceilf(Desk.wide(name, "LightStrong", 15))) + 7.0
 	Desk.words(st, name, Vector2(165, 76), 112, "LightStrong", 15); Desk.words(st, ("%s, " % String(DB.PATRONS[kind].name).to_lower() if who.get("known", false) else "") + ("first visit" if v <= 1 else "visit %d" % v), Vector2(x, 78), 376.0 - x, "Dim", 13)
 	var hs := UIKit.hbox(-3); hs.tooltip_text = "Loyalty: %d of 5 hearts. Learn their name, talk to them and treat them fairly." % G.hearts(who) + "\nA loyal customer comes more often and pays more."; hs.mouse_filter = Control.MOUSE_FILTER_STOP; Desk.put(st, hs, Vector2(381, 77), Vector2(68, 16))
-	for i in 5: var h := UIKit.icon_rect("heart"); h.modulate = Color.WHITE if i < G.hearts(who) else Color(0.42, 0.32, 0.34, 0.55); hs.add_child(h)
+	for i in 5: var h := UIKit.icon_rect("heart"); h.modulate = Color.WHITE if i < G.hearts(who) else Color(0.66, 0.54, 0.56, 0.6); hs.add_child(h)
 	return st
 static func _talk(win, st: Control, who: Dictionary) -> void:
 	## One thing to say before the money: ask a stranger's name, name a regular, or pass the time of day.
@@ -80,8 +80,11 @@ static func goods(win) -> void:
 	for k in n:
 		var g: Array = list[k]; var id := String(g[0]); var cell := Vector2(136.0 / cols, 226.0 / maxi(rows, 1)); var at := Vector2(10, 9) + Vector2(cell.x * (k % cols), cell.y * (k / cols)) + cell / 2.0
 		if id == "spellcard": Desk.thumb(st, G.key_card("s:" + String(Ring.SPELL_ORDER[int(g[2])])), "", Callable()).position = (at - Vector2(20, 32)).round()
-		else: var t: Texture2D = Desk.tex(DeskFront.pack_art(int(g[2])) if id == "booster" else "g_" + id); Desk.pic(st, t, at - Vector2(floorf(t.get_width() / 2.0), 6.0 + floorf(t.get_height() / 2.0)))
-		Desk.paint(st, at + Vector2(-24, 24), Vector2(48, 13), func(ci): ci.draw_rect(Rect2(0, 0, 48, 13), UIKit.NIGHT); ci.draw_rect(Rect2(1, 1, 46, 11), UIKit.PAPER_HI); Desk.draw_words(ci, "%s gold" % Coin.s(int(g[1])), Vector2(1, -1), 46, 12, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER))
+		else:
+			var t: Texture2D = Desk.tex(DeskFront.pack_art(int(g[2])) if id == "booster" else "g_" + id)
+			if n <= 2: t = UIKit.smooth(t, 2)                               # one or two things lie larger
+			Desk.pic(st, t, at - Vector2(floorf(t.get_width() / 2.0), 6.0 + floorf(t.get_height() / 2.0)))
+		Desk.paint(st, at + Vector2(-24, 24 if n > 2 or id == "spellcard" else 46), Vector2(48, 13), func(ci): ci.draw_rect(Rect2(0, 0, 48, 13), UIKit.NIGHT); ci.draw_rect(Rect2(1, 1, 46, 11), UIKit.PAPER_HI); Desk.draw_words(ci, "%s gold" % Coin.s(int(g[1])), Vector2(1, -1), 46, 12, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER))
 	var s := Desk.sheet(st, "note", SLIP.position, SLIP.size); var y := 6.0
 	for k in mini(n, 4):
 		if n > 4 and k == 3: Desk.words(s, "and %d more" % (n - 3), Vector2(12, y), 180, "Soft", 13); break
@@ -102,5 +105,6 @@ static func repair(win) -> void:
 		rows = [["Fee agreed", "%s gold" % Coin.s(int(o.fee)), ""], ["Work", ["Rough  -20%", "Good", "Mint  +25%"][g], "Warn" if g == 0 else ("Green" if g == 2 else "")]]
 		if late > 0: rows.append(["Late", "%d day%s  -%d%%" % [late, "" if late == 1 else "s", int(round(100.0 * minf(1.0 - G.REPAIR_FLOOR, G.REPAIR_LATE * late)))], "Warn"])
 	for r in rows: Desk.words(s, String(r[0]), Vector2(12, y), 100, "Soft", 15); Desk.words(s, String(r[1]), Vector2(113, y), 170, String(r[2]), 15, HORIZONTAL_ALIGNMENT_RIGHT); y += 19.0
+	if c.has("pickup"): Desk.rule(s, Vector2(12, 66), 271); Desk.words(s, "They pay", Vector2(12, 67), 100, "Strong", 16); Desk.words(s, "%s gold" % Coin.s(G.repair_fee(o)), Vector2(123, 67), 160, "Title", 17, HORIZONTAL_ALIGNMENT_RIGHT)
 	if c.has("drop"): Desk.key(st, "Accept it", func(): win.town.serve(c, 0, true); win.hud.close_window(false), TILL, Vector2(180, 24), "GoldButton"); _off(win, st, "Not now", "Maybe another time, then.")
 	else: Desk.key(st, "Take %s gold" % Coin.s(G.repair_fee(o)), func(): win.town.serve(c, 0, true); win.hud.close_window(false), TILL, Vector2(180, 24), "GoldButton")

@@ -14,7 +14,7 @@ static func staff(win) -> void:
 		var open: bool = i < room; var r := Desk.paint(c, at, Vector2(230, 40), func(ci): ci.draw_rect(Rect2(0, 0, 230, 40), Color(0, 0, 0, 0.2 if open else 0.32)); ci.draw_rect(Rect2(0, 0, 230, 40), Color(1, 0.9, 0.7, 0.16 if open else 0.05), false, 1.0); ci.draw_circle(Vector2(20, 14), 6.0, Color(1, 0.9, 0.7, 0.10 if open else 0.0)); ci.draw_rect(Rect2(10, 22, 20, 12), Color(1, 0.9, 0.7, 0.10 if open else 0.0)))
 		if open: Desk.words(c, "A free place", at + Vector2(42, 5), 180, "Light", 14); Desk.words(c, "Hire someone to fill it" if n > 0 or i > 0 else "Your first hire works at the counter", at + Vector2(42, 20), 186, "Dim", 13); continue
 		var ty: String = ["cottage", "townhouse", ""][mini(i - room, 2)]                # what would make room for more, one a line
-		_pic(r, Plans.icon_of(ty) if ty != "" else DB.icon("house"), true); Desk.words(r, String(DB.BUILDINGS[ty].name) if ty != "" else "A bigger shop", Vector2(48, 5), 176, "Dim", 14); Desk.words(r, String(DB.BUILDINGS[ty].desc).trim_suffix(".") if ty != "" else "Room for one more with each size", Vector2(48, 20), 178, "Dim", 13)
+		_pic(r, Plans.icon_of(ty) if ty != "" else DB.icon("house"), true); Desk.words(r, String(DB.BUILDINGS[ty].name) if ty != "" else "A bigger shop", Vector2(42, 5), 182, "Dim", 14); Desk.words(r, String(DB.BUILDINGS[ty].desc).trim_suffix(".") if ty != "" else "Room for one more with each size", Vector2(42, 20), 184, "Dim", 13)
 	win.keep_scroll(Desk.scroll(st, c, Vector2(12, 28), Vector2(238, 216)), maxf(0.0, G.state.crew.find(pick) * 43.0 - 90.0))
 	Desk.key(st, "Hire someone", func():
 		if G.hire():
@@ -186,7 +186,7 @@ static func contracts(win) -> void:
 			var here := int(G.ops().standing.get(id, 0)); var top := float(G.order_size(id, 5))
 			Desk.paint(s, Vector2(12, 203), Vector2(166, 46), func(ci):
 				for q in 6:
-					var v := G.order_size(id, q); var h := roundf(4.0 + 26.0 * v / top); ci.draw_rect(Rect2(q * 28, 46 - h, 25, h), UIKit.BRASS if q == here else UIKit.PAPER_LO); ci.draw_rect(Rect2(q * 28, 46 - h, 25, 1), UIKit.PAPER_HI if q == here else UIKit.LINE)
+					var v := G.order_size(id, q); var h := roundf(4.0 + 26.0 * v / top); var col: Color = UIKit.BRASS if q == here else Color("d3bd8d"); ci.draw_rect(Rect2(q * 28, 46 - h, 25, h), col); ci.draw_rect(Rect2(q * 28, 46 - h, 25, 1), col.lightened(0.3)); ci.draw_rect(Rect2(q * 28 + 24, 46 - h, 1, h), col.darkened(0.2))
 					Desk.draw_words(ci, str(v), Vector2(q * 28, 46 - h - 15), 25, 13, UIKit.INK if q == here else UIKit.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER, q == here), "How many it orders in a week, by your standing with it.")
 			continue
 		if sent >= n: Desk.text(s, "Filled. There will be a bigger order next week.", Vector2(12, 206), 166, "Green", 14, 3); continue
