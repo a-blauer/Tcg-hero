@@ -154,7 +154,8 @@ def planking(g, m, seed=1, axis='x', ramp='bark_pale', k=2.5, w=6, long=50):
 PROPS = {}                                       # name -> (maker, footprint, what else its entry says)
 _PIC = {}
 def prop(name, foot=(1, 1), room=(1, 1, 1, 0), h=48, solid=1, light=None, cast=None, **kw):
-    """A thing that stands about in a yard: drawn by a function on a model whose (0, 0) is the middle of its footprint's lower edge. room: tiles of air left, right, behind, before."""
+    """A thing that stands about in a yard: drawn by a function on a model whose (0, 0) is the middle of its footprint's lower edge. room: tiles of air left, right, behind, before.
+    light: what kind of light it gives (Lighting.KINDS), from the middle of what glows on it, or from lit=(x, y, z) on the model; lk: how far that falls (1)."""
     def reg(f): PROPS['yd_' + name] = (f, foot, room, h, dict(solid=solid, light=light, **kw), cast); return f
     return reg
 def prop_pic(id):
@@ -167,8 +168,8 @@ def prop_pic(id):
         e = {'solid': kw.get('solid', 1), 'harvest': None, 'hp': 0, 'sway': bool(kw.get('sway', False)), 'glow': kw.get('light') is not None, 'foot': [fx, fy] if (fx, fy) != (1, 1) else None, 'band': 283}
         e['ox'] = at[0] + (8 if fx % 2 == 0 else 0); e['oy'] = at[1] + 3
         if kw.get('light'):
-            q = kw.get('at') or ((info['glow'][0] - x0, info['glow'][1] - y0) if 'glow' in info else (ims[0].width / 2., 4)); e['light'] = kw['light']; e['lx'], e['ly'] = int(round(q[0])), int(round(q[1]))
-        for q in ('flat', 'anim', 'fps', 'looks', 'noshade'):
+            q = kw.get('at') or ((kw['lit'][0] - at[0], kw['lit'][1] - kw['lit'][2] - at[1]) if 'lit' in kw else None) or ((info['glow'][0] - x0, info['glow'][1] - y0) if 'glow' in info else (ims[0].width / 2., 4)); e['light'] = kw['light']; e['lx'], e['ly'] = int(round(q[0])), int(round(q[1]))
+        for q in ('flat', 'anim', 'fps', 'looks', 'noshade', 'lk'):
             if q in kw: e[q] = kw[q]
         _PIC[id] = (ims, at, e)
     return _PIC[id]

@@ -14,14 +14,14 @@ def net(v, x0, x1, z0, z1, y, sag=3, col=('leaf_teal', 2), mesh=4, floats=True):
         for z in range(int(z0), int(top)):
             if (x + z) % mesh == 0 or (x - z) % mesh == 0: v.box(x, y, z, x + 1, y + 1, z + 1, col if (x + z) % 3 else lt(col))
         if floats and (x - int(x0)) % 6 == 2: v.ball(x, y + .6, top, 1.5, ('leaf_autumn', 4) if (x // 6) % 2 else WHITE)
-@prop('coast_boat', foot=(4, 1), room=(1, 1, 1, 0), h=72)
+@prop('coast_boat', foot=(4, 1), room=(1, 1, 1, 0), h=72, light='lamp', lit=(-13, -5, 31), lk=.8)
 def _(v):
     """An old rowing boat, keel up on four posts, makes a dry place to wait."""
     for x in (-25, 25): v.post(x, -3, 0, 40, GRAY, 1.7); v.post(x, -19, 0, 40, dk(GRAY), 1.7)
     v.box(-25, -21, 6, 25, -19, 40, GRAY, seam=('z', 6)); v.box(-19, -10, 6, 19, -3, 8, OAKL, seam=('y', 4)); v.box(-17, -9, 0, -15, -4, 6, GRAY); v.box(15, -9, 0, 17, -4, 6, GRAY)
     g = v._sub(-40, -26, 38, 40, 4, 58); sl, (X, Y, Z) = g; u = X / 38.; hw = np.clip(1 - np.abs(u) ** 2.6, 0, 1); d = 14.0 * hw + .1; top = 40 + 14 * np.sqrt(np.clip(1 - ((Y + 11) / np.maximum(d, .2)) ** 2, 0, 1)) * (.55 + .45 * hw); m = (np.abs(Y + 11) < d) & (Z >= 40) & (Z < top); nr = (X * .004, (Y + 11) / 14., (Z - 38) / 16.)
     v._put(sl, m, ('cloth_blue', 3), nrm=nr); k = np.floor((Z - 40) / 3.).astype(int); v._put(sl, m & (((Z - 40) % 3) < 1), ('cloth_blue', 2), nrm=nr); v._put(sl, m & (Z < 43), WHITE, nrm=nr); v.box(-37, -12, 52, 37, -10, 56, ('cloth_blue', 2))
-    v.rod((-30, -1, 30), (14, -1, 44), .9, OAKL, shaded=False); v.box(12, -2, 42, 20, 0, 46, OAKL); net(v, 6, 24, 20, 36, -2, 2); v.ball(-22, -2, 33, 2.4, REDC)
+    v.rod((-30, -1, 30), (14, -1, 44), .9, OAKL, shaded=False); v.box(12, -2, 42, 20, 0, 46, OAKL); net(v, 6, 24, 20, 36, -2, 2); v.ball(-22, -2, 33, 2.4, REDC); v.rod((-13, -5, 41), (-13, -5, 36), .72, ('brass', 3), shaded=False); v.lantern(-13, -5, 28, 4, 6, ('brass', 3))
 @prop('coast_pots', foot=(2, 1), room=(0, 0, 1, 0), h=36)
 def _(v):
     """Lobster pots, with a claw through one of them."""
@@ -81,13 +81,14 @@ def _(v):
     v.xcyl(-9, 7, -9, 19, 6, ('wood_dark', 3)); 
     for x in (-7, 4): v.xcyl(x, x + 1.4, -9, 19, 6.5, ('brass', 3))
     v.decal(-8, -1, 4, [".ww.", "wkwk", "wwww", ".kk."], {'w': ('petal_white', 3), 'k': ('wood_dark', 1)}); v.ball(13, -3, 3, 3.4, ('bark', 3)); v.ball(15, -6, 2.6, 3, ('bark', 2)); v.box(12.4, -.6, 3, 13.4, 0, 4, INK, flat=True)
-@prop('coast_sailtent', foot=(4, 1), room=(1, 1, 1, 0), h=68)
+@prop('coast_sailtent', foot=(4, 1), room=(1, 1, 1, 0), h=68, light='lamp', lit=(1, -5, 30), lk=.8)
 def _(v):
     """A torn sail over crossed oars, two sea chests to sit on."""
     for x in (-27, 27): v.rod((x - 5, -4, 0), (x + 4, -4, 50), 1.2, OAKL); v.rod((x + 5, -4, 0), (x - 4, -4, 50), 1.2, OAKL)
     v.rod((-34, -20, 26), (34, -20, 26), 1, GRAY); v.box(-28, -21, 0, 28, -19, 24, ('bark_dark', 2), seam=('x', 7))
     v.cloth(lambda x, y: 45 + (y + 2) * .55 - 3.4 * math.sin((x + 34) / 68. * math.pi) if not (abs(x - 17) < 3 and -12 < y < -7) else None, -34, -24, 34, 1, [WHITE, WHITE, ('petal_white', 2)], 2, stripe=11)
     v.box(-9, -8, 39, 5, -7, 44, ('petal_white', 2)); v.slab([(-14, 46), (-4, 46), (-4, 39), (-14, 40)], 'y', -6, -5, ('petal_red', 2))
+    v.rod((1, -5, 42), (1, -5, 35), .72, ('brass', 3), shaded=False); v.lantern(1, -5, 27, 4, 6, ('brass', 3))
     for x, c in ((-21, ('wood', 3)), (3, ('wood_dark', 3))): v.box(x, -11, 0, x + 18, -3, 7, c, seam=('z', 4)); v.box(x - .6, -11.6, 7, x + 18.6, -2.4, 10, lt(c)); v.box(x + 3, -3, 0, x + 5, -2, 10, ('brass', 3)); v.box(x + 13, -3, 0, x + 15, -2, 10, ('brass', 3)); v.box(x + 8, -3, 5, x + 10, -1.6, 8, ('brass', 4))
 @prop('coast_figure', room=(1, 1, 0, 0), h=56)
 def _(v):
@@ -218,7 +219,7 @@ def _(v):
     for a in ([(0, -8, 78), (14, -7, 90), (30, -7, 94), (42, -7, 104)], [(0, -8, 94), (-16, -7, 104), (-30, -7, 104), (-40, -7, 112)], [(0, -8, 110), (7, -8, 124), (5, -8, 138)], [(30, -7, 94), (36, -7, 88), (44, -7, 87)], [(-16, -7, 104), (-20, -7, 116), (-17, -7, 124)], [(0, -8, 60), (-12, -7, 68), (-22, -7, 66)]): v.line3(a, 3.0 if len(a) == 4 else 2.0, ROT, r2=.9)
     beard(v, 22, -6, 92, 7, 1); beard(v, -26, -6, 103, 8, 2); beard(v, -18, -6, 66, 4, 3); beard(v, 38, -6, 99, 4, 4); 
     for i, (x, z, s_) in enumerate(((32, 78, 8), (-34, 88, 9), (16, 74, 6), (-10, 84, 8))): bottle(v, x, -5, z, GLASS[i], 6, s_)
-@prop('swamp_porch', foot=(3, 1), room=(1, 1, 1, 0), h=68)
+@prop('swamp_porch', foot=(3, 1), room=(1, 1, 1, 0), h=68, light='glowshroom', lit=(13, -1, 28), lk=1.3)
 def _(v):
     """A porch of reeds on crooked legs."""
     for x, q in ((-22, 2), (22, -3)): v.line3([(x, -3, 0), (x + q, -3, 20), (x - q * .5, -3, 42)], 1.6, ROT)
@@ -248,7 +249,7 @@ def _(v):
 def _(v):
     v.line3([(1, -7, 0), (-1, -7, 14), (2, -7, 28), (0, -7, 38)], 1.8, ROT); v.slab([(-15, 17), (13, 14), (15, 28), (-13, 32)], 'y', -6, -4, ('bark_pale', 3)); v.slab([(-15, 17), (13, 14), (13, 15), (-15, 18.4)], 'y', -4.6, -3.6, ('bark_pale', 1)); icon(v, 0, -4, 17, 'big', ('leaf', 3), ('leaf_dark', 3), ('bark_dark', 1), stripe=('petal_yellow', 4)); v.ell(-9, -5, 31, 5, 2, 2, MOSSY); v.ell(-5, -4.6, 32, 3, 1.6, 1.4, lt(MOSSY)); v.tuft(0, -3, 5, ('reed', 3), seed=7)
     v.ball(9, -5, 30, 2.6, ('leaf', 4)); v.decal(9, -3, 31, ["w.w", "k.k"], {'w': ('petal_yellow', 4), 'k': INK})
-@prop('swamp_lamp', room=(1, 1, 0, 0), h=52, light='glowshroom')
+@prop('swamp_lamp', room=(1, 1, 0, 0), h=52, light='glowshroom', lk=1.7)
 def _(v):
     v.line3([(-3, -7, 0), (-4, -7, 14), (-1, -7, 26), (-3, -7, 36), (2, -7, 42), (7, -7, 41)], 1.7, ROT, r2=1.0); v.line3([(-1, -7, 26), (-7, -7, 31)], .9, ROT); beard(v, -5, -6, 30, 3, 5); bottle(v, 7, -7, 27, GLASS[0], 8, 5); bottle(v, -7, -6, 21, GLASS[4], 5, 4); v.tuft(-3, -4, 5, ('reed', 3), seed=4)
 @prop('swamp_bottletree', foot=(2, 1), room=(1, 1, 0, 0), h=84, light='glowshroom')
@@ -266,7 +267,7 @@ def _(v):
     for x in (-8, -2, 5): v.cyl(x, -6, 2.4, 0, 6, ('fire', 3), glow=True, ry=2); v.cyl(x + 1, -5, 1.4, 4, 9, ('fire', 5), glow=True, ry=1.2)
     for a in (-1, 1): v.rod((-9, -4, 1.4), (9, -4 + a * 3, 2), 1.6, ROT)
     v.ell(0, -8, 16, 10.6, 7.4, 8, ('iron', 2)); v.cyl(0, -8, 9.6, 20, 23, ('iron', 3), ry=6.6); v.cyl(0, -8, 8, 21.6, 23, ('magic_green', 2), glow=True, ry=5.4); v.ball(-3, -8, 23, 1.7, ('magic_green', 3), glow=True); v.ball(3, -6, 23, 1.2, ('magic_green', 4), glow=True); v.rod((4, -9, 22), (12, -12, 34), .9, ('wood_light', 3), shaded=False)
-@prop('swamp_hammock', foot=(4, 1), room=(1, 1, 1, 0), h=68)
+@prop('swamp_hammock', foot=(4, 1), room=(1, 1, 1, 0), h=68, light='candle', lit=(20, -2, 31), lk=1.4)
 def _(v):
     """A patched tarp between two stumps, a plank and a hammock under it."""
     for x in (-28, 28): v.bark(x, -8, 3.4, 0, 46, ROT, ry=2.8, taper=.2, ribs=5, moss=MOSSY)
@@ -274,7 +275,7 @@ def _(v):
     for x in range(-34, 34, 3): v.rod((x, 1, 44), (x, 1.4, 40 + (x % 2) * 2), .8, ('cloth_green', 1), shaded=False)
     for i in range(-26, 27): z = 25 - 13 * math.cos(i / 26. * 1.45) + 1; v.box(i, -13, z, i + 1, -6, z + 1.4, ('cloth_red', 3) if (i // 4) % 2 else ('cloth_yellow', 3))
     v.box(-16, -5, 5, 16, 1, 7, ('bark_pale', 3), seam=('y', 3)); v.box(-14, -4, 0, -12, 0, 5, ROT); v.box(12, -4, 0, 14, 0, 5, ROT); bottle(v, 20, -2, 28, GLASS[4], 6, 9)
-@prop('swamp_skull', foot=(4, 1), room=(1, 1, 1, 0), h=64)
+@prop('swamp_skull', foot=(4, 1), room=(1, 1, 1, 0), h=64, light='glowshroom', lit=(26, -2, 27), lk=1.3)
 def _(v):
     """The skull of a crocodile as long as a boat. Its jaws make a fine roof."""
     B = ('fur_cream', 3); g = v._sub(-42, -30, 0, 44, 6, 62); sl, (X, Y, Z) = g; u = np.clip((X + 38) / 78., 0, 1); lift = 27 + 9 * u                # the upper jaw: high at the back, long and flat, a bump for the nose
@@ -320,7 +321,7 @@ def _(Y):
     for x, y, q_ in ((-13, -3, 3), (22, -2, -2), (50, -3, -3), (-13, -29, 2), (50, -29, -2)): d.line3([(x, y, 0), (x + q_, y, 9), (x, y, z + (12 if x != 22 else 0))], 1.9, ROT)
     d.deck(-16, -32, 54, -4, z, ('bark_pale', 2), 3, 6, 'x', ROT); d.steps(0, 17, -5, 2, 5, 5, ('bark_pale', 2)); d.rope((-13, -3, z + 11), (1, -3, z + 9), 3, ('straw', 2), .8); d.rope((18, -3, z + 9), (50, -3, z + 11), 4, ('straw', 2), .8); d.post(1, -3, z, z + 10, ROT, 1.2); d.post(18, -3, z, z + 10, ROT, 1.2)
     d.line3([(50, -29, z), (52, -28, z + 24), (47, -26, z + 34), (40, -25, z + 35)], 1.6, ROT, r2=1); bottle(d, 40, -25, z + 20, GLASS[0], 7, 6); d.barrel(-8, -22, z, 4.4, 9, ROT, ('iron', 2)); d.ell(-9, -20, z + 9, 4, 3, 1.4, MOSSY)
-    Y.dry = (17, 13); Y.set_dock(d); Y.moor(24, -38, 'r', -6); Y.put('swamp_cypress', -68, -12); Y.put('swamp_cypress', 112, -10, True); Y.nose((104, -92), 5, 'vine'); Y.rope((-57, -49), (-38, -106), 3, 'vine'); Y.lamp('glowshroom', 40, -54, .9); Y.lamp('glowshroom', -100, -104, .8); Y.lamp('glowshroom', 78, -92, .8); Y.lamp('glowshroom', -36, -92, .7)
+    Y.dry = (17, 13); Y.set_dock(d); Y.moor(24, -38, 'r', -6); Y.put('swamp_cypress', -68, -12); Y.put('swamp_cypress', 112, -10, True); Y.nose((104, -92), 5, 'vine'); Y.rope((-57, -49), (-38, -106), 3, 'vine'); Y.lamp('glowshroom', 40, -54, 1.6); Y.lamp('glowshroom', -100, -104, .8); Y.lamp('glowshroom', 78, -92, .8); Y.lamp('glowshroom', -36, -92, .7)
     Y.put('swamp_porch', -114, 78); Y.put('swamp_traps', 142, 14); Y.put('swamp_jars', -94, -8); Y.put('swamp_sign', -122, 2); Y.put('swamp_lamp', -112, 34); Y.put('swamp_lamp', 130, 40, True); Y.put('swamp_reeds', 62, 100); Y.smoke('motes', 16, 40, .6)
     Y.who(-122, 80, 'villager_l', ['Do not whistle. Something out there whistles back.', 'My grandmother filled those bottles. Nobody has had to fill them since.'], 'the traveler', sit=True); Y.who(34, 24, 'villager_m16', ['Stay on the planks. I mean it.', 'Eels to Inkhaven. People pay good money for them. I do not ask.'], 'the porter')
 
@@ -340,7 +341,7 @@ def _(Y):
     for i in range(5): z = 6 * (i + 1); y = 1 - i * 3.6; d.rod((0, y, z - 1.8), (18, y, z - 1.8), 2.3, ('bark_pale', 3)); d.ball(-.6, y, z - 1.8, 2.2, ('wood_light', 4)); d.ball(18.6, y, z - 1.8, 2.2, ('wood_light', 4))
     d.deck(cx - 16, cy - 11, 52, cy + 5, h + 2, ('bark_pale', 2), 2, 5, 'x', ROT); d.post(50, cy + 3, 0, h, ROT, 1.7); d.post(50, cy - 9, 0, h, ROT, 1.7); d.rail((22, cy + 4, h + 2), (51, cy + 4, h + 2), 8, ROT, 8)
     d.line3([(cx - 14, cy - 6, h), (cx - 18, cy - 6, h + 22), (cx - 12, cy - 6, h + 42), (cx - 15, cy - 6, h + 58)], 2.2, ROT, r2=1.2); d.line3([(cx - 13, cy - 6, h + 40), (cx - 24, cy - 5, h + 44), (cx - 30, cy - 5, h + 42)], 1.2, ROT); bottle(d, cx - 29, cy - 5, h + 26, GLASS[1], 8, 6); bottle(d, cx - 21, cy - 5, h + 28, GLASS[2], 6, 8); beard(d, cx - 25, cy - 4.6, h + 43, 4, 4); d.ell(34, 4, 6, 6, 4, 5, MOSSY); d.ell(-8, -2, 9, 6, 4, 5, MOSSY)
-    Y.set_dock(d); Y.moor(66, -50, 'l', 0); Y.nose((2, -108), 2, 'vine'); Y.rope((-60, -49), (150, -28), 7, 'vine'); g.stamp(150, -26, '.3.|.2.|121', 'bark'); Y.lamp('glowshroom', -13, -78, 1.0); Y.wall((3, -1), (3, -2), (-2, -1), (-2, -2))
+    Y.set_dock(d); Y.moor(66, -50, 'l', 0); Y.nose((2, -108), 2, 'vine'); Y.rope((-60, -49), (150, -28), 7, 'vine'); g.stamp(150, -26, '.3.|.2.|121', 'bark'); Y.lamp('glowshroom', -13, -78, 1.5); Y.wall((3, -1), (3, -2), (-2, -1), (-2, -2))
     Y.put('swamp_bottletree', -62, -16); Y.put('swamp_bottletree', -110, 44); Y.put('swamp_bottletree', 104, 66, True); Y.put('swamp_cauldron', -72, 24); Y.put('swamp_hammock', -56, 92); Y.put('swamp_sign', 116, 6); Y.put('swamp_jars', 72, 14); Y.put('swamp_traps', 58, 50, True); Y.put('swamp_lamp', 80, -34, True); Y.smoke('smoke', -72, -4, .8)
     Y.who(-64, 94, 'villager_m44', ['The soup is good. The green comes from the light.', 'Something big built that mound. It has not asked for it back.'], 'the traveler', sit=True); Y.who(36, 20, 'villager_m23', ['Step on the logs, not between them.', 'Count the trees. If there is one more than last time, walk faster.'], 'the porter')
 
@@ -360,7 +361,7 @@ def _(Y):
     for bx, by, c in ((66, 40, ('leaf_dark', 3)), (98, 56, ('bark_pale', 2))):                              # the punts, on the water
         d.slab([(bx - 25, by - 5), (bx - 20, by - 8), (bx + 20, by - 8), (bx + 25, by - 5), (bx + 25, by + 3), (bx + 20, by + 6), (bx - 20, by + 6), (bx - 25, by + 3)], 'z', 0, 5, c)
         d.cutaway(bx - 20, by - 6, 2, bx + 20, by + 4, 6); d.box(bx - 20, by - 6, 1, bx + 20, by + 4, 2, dk(c, 2), seam=('x', 6)); d.box(bx - 9, by - 7, 3, bx - 4, by + 5, 5, lt(c)); d.box(bx + 8, by - 7, 3, bx + 13, by + 5, 5, lt(c)); d.rod((bx - 16, by - 2, 5), (bx + 28, by + 2, 6), .8, ('wood_light', 3), shaded=False)
-    Y.set_dock(d); Y.moor(38, -42, 'r', -4); Y.nose((128, -48), 5, 'vine'); Y.put('swamp_lamp', 134, -2, True); Y.lamp('glowshroom', 32, -72, 1.0); Y.rope((-57, -49), (-58, -26), 6, 'vine'); g.stamp(-58, -24, '.3.|.2.|121', 'bark'); Y.wall((3, -1), (3, -2))
+    Y.set_dock(d); Y.moor(38, -42, 'r', -4); Y.nose((128, -48), 5, 'vine'); Y.put('swamp_lamp', 134, -2, True); Y.lamp('glowshroom', 32, -72, 1.6); Y.rope((-57, -49), (-58, -26), 6, 'vine'); g.stamp(-58, -24, '.3.|.2.|121', 'bark'); Y.wall((3, -1), (3, -2))
     Y.put('swamp_skull', -84, 24); Y.put('swamp_reeds', 80, -8); Y.put('swamp_traps', 104, 2); Y.put('swamp_sign', -112, -14); Y.put('swamp_jars', -36, -10); Y.put('swamp_lamp', -46, 66); Y.smoke('motes', 70, 50, .6)
     Y.who(-88, 26, 'villager_m47', ['It has been dead a hundred years. I still check first.', 'Sit down, there is room. Just do not touch the teeth.'], 'the traveler', sit=True); Y.who(40, 14, 'villager_m29', ['It moves a little when you step on. That is normal.', 'The punts go to the islands. Those trips are extra.'], 'the porter')
 
@@ -382,11 +383,11 @@ def stem(v, x, y, r, z0, z1, col=STEM, bend=0.0, skirt=True, foot=1.35):
     if skirt: t = .72; a, b, c = f(t); v.cone(a, b, r * 1.9, c - 4, c + 1, lt(col), ry=r * 1.3, r1=r)
 def capling(v, x, y, h, r, col, seed=1, bend=1.0):
     stem(v, x, y, max(1.1, r * .30), 0, h, STEM, bend, False); cap(v, x, y, h, r, r * .8, col, spots=3 if r > 4 else 1, seed=seed, lip=1)
-@prop('fungal_lamp', room=(1, 1, 0, 0), h=56, light='glowshroom')
+@prop('fungal_lamp', room=(1, 1, 0, 0), h=56, light='glowshroom', lk=1.5)
 def _(v):
     """A tall curled stalk with a cap of light hanging from it."""
     v.line3([(-3, -7, 0), (-5, -7, 12), (-3, -7, 26), (2, -7, 38), (8, -7, 42), (12, -7, 38)], 2.2, ('leaf_teal', 2), r2=1.0); v.cone(12, -7, 6, 28, 36, GLOW, ry=4.4, r1=1.6, glow=True); v.cyl(12, -7, 6.2, 27, 28.6, ('magic_teal', 4), ry=4.6, glow=True); v.ball(12, -7, 25.6, 1.8, ('magic_teal', 4), glow=True); v.cyl(12, -7, 1.6, 35, 38, ('leaf_teal', 2)); capling(v, 3, -5, 6, 3.4, CAPB, 2); v.tuft(-4, -3, 4, ('leaf_teal', 3), seed=2)
-@prop('fungal_hut', foot=(4, 1), room=(1, 1, 1, 0), h=88)
+@prop('fungal_hut', foot=(4, 1), room=(1, 1, 1, 0), h=88, light='glowshroom', lk=1.2)
 def _(v):
     """A cap as big as a roof, its stem hollowed out for a seat."""
     v.cyl(0, -13, 22, 0, 40, STEM, ry=12, taper=.06); 
@@ -411,7 +412,7 @@ def _(v):
 def _(v):
     """A shelf mushroom grown flat enough to paint on."""
     stem(v, 0, -7, 2.6, 0, 18, STEM, 2, False); v.ycyl(-8, -5, 0, 27, 13, CAPV); v.ycyl(-5, -4, 0, 27, 11.4, ('petal_violet', 4)); icon(v, .5, -4, 21, 'big', CAPB, CAPR, ('wood_dark', 1)); capling(v, 7, -4, 5, 3.4, CAPR, 3); capling(v, -7, -3, 4, 2.8, CAPB, 6); v.tuft(1, -2, 4, ('leaf_teal', 3), seed=5)
-@prop('fungal_umbrella', foot=(3, 1), room=(2, 2, 1, 1), h=72)
+@prop('fungal_umbrella', foot=(3, 1), room=(2, 2, 1, 1), h=72, light='glowshroom', lit=(-20, -8, 36), lk=1.3)
 def _(v):
     """A wide flat cap with toadstools to sit on under it."""
     stem(v, 0, -14, 3.6, 0, 46, STEM, 3); cap(v, 1, -12, 46, 36, 13, CAPB, 17, 9, 6, flat=.1)

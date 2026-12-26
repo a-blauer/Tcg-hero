@@ -2210,7 +2210,7 @@ func _spawn_prop(k: Vector2i, p: Dictionary) -> void:
 		# 0.92.0: a light of a named kind (Lighting.KINDS), with its halo over the darkness. An atlas entry can name its own ("light": "candle").
 		var kind: String = String(m.get("light", "")) if m.get("light") != null else ""
 		if kind == "": kind = Lighting.kind_for(String(p.id), warm)
-		var l := Lighting.spot(light_root, kind, s.position + (Vector2(0, -up) if not m.has("ox") else Vector2(s.offset.x + (float(m.lx) if not s.flip_h else float(m.w) - float(m.lx)), s.offset.y + float(m.ly))), 2.0 if p.id.begins_with("lm_") else 1.0)
+		var l := Lighting.spot(light_root, kind, s.position + (Vector2(0, -up) if not m.has("ox") else Vector2(s.offset.x + (float(m.lx) if not s.flip_h else float(m.w) - float(m.lx)), s.offset.y + float(m.ly))), 2.0 if p.id.begins_with("lm_") else float(m.get("lk", 1.0)))
 		chunks[k].nodes.append(l)
 
 

@@ -236,7 +236,7 @@ def _(v):
     v.slab([(-22, -9), (-15, -17), (15, -17), (22, -9), (22, -5), (15, 2), (-15, 2), (-22, -5)], 'z', 0, 7, CREAM); v.slab([(-19, -9), (-13, -15), (13, -15), (19, -9), (19, -6), (13, -.6), (-13, -.6), (-19, -6)], 'z', 6, 8, ('water_teal', 5)); v.cyl(0, -8, 5, 6, 12, CREAM, ry=3.4); v.cyl(0, -8, 6.6, 12, 14, TURQ, ry=4.4); v.cyl(0, -8, 5.4, 13, 14.4, ('water_teal', 6), ry=3.4)
     for s in (-1, 0, 1): v.line3([(0, -8, 14), (s * 2, -7, 22), (s * 4.6, -6, 14)], .8, ('water_teal', 7), shaded=False)
     for i, x in enumerate(range(-14, 15, 7)): v.decal(x, 2, 1, [".t.", "tot", ".t."], {'t': TURQ, 'o': TERRA})
-@prop('desert_pavilion', foot=(4, 1), room=(1, 1, 1, 0), h=80)
+@prop('desert_pavilion', foot=(4, 1), room=(1, 1, 1, 0), h=80, light='lamp', lit=(0, -8, 35), lk=.8)
 def _(v):
     """An alcove of mud brick, arched, cool inside."""
     brickwork(v, -30, -24, 0, 30, -1, 52, MUDB, 4); v.cutaway(-19, -18, 0, 19, 2, 30); arch = [(-19, 0), (19, 0), (19, 30), (15, 38), (8, 43), (0, 45), (-8, 43), (-15, 38), (-19, 30)]
@@ -380,7 +380,7 @@ def bigskull(v, x, y, z, r, horns=None, col=BONE):
     v.decal(x, f, z + r * .10, {5: ["kk.kk", "kk.kk", "..k..", "w.w.w"], 7: [".kk.kk.", "kkk.kkk", ".kk.kk.", "...k...", ".w.w.w."]}.get(7 if r > 6 else 5), {'k': ('wood_dark', 0), 'w': dk(col, 2)})
     if horns:
         for s_ in (-1, 1): v.line3([(x + s_ * r * .7, y, z + r * 1.5), (x + s_ * r * 1.5, y, z + r * 1.7), (x + s_ * r * 1.9, y, z + r * 2.5)], r * .24, horns, r2=.7)
-@prop('barrens_skull', foot=(4, 1), room=(2, 2, 1, 0), h=88)
+@prop('barrens_skull', foot=(4, 1), room=(2, 2, 1, 0), h=88, light='torch', lit=(0, -3, 16), lk=.7)
 def _(v):
     """The skull of something that could have swallowed a wagon. There is a bench in it now."""
     g = v._sub(-34, -26, 0, 34, 0, 62); sl, (X, Y, Z) = g; m = ((X / 31.) ** 2 + ((Y + 13) / 13.) ** 2 + ((Z - 34) / 25.) ** 2 <= 1) & (Z > 16); nr = (X / 31., (Y + 13) / 13., (Z - 34) / 25.); v._put(sl, m, BONE, nrm=nr); w = 21 - (Z < 6) * 2; m = (np.abs(X) < w) & (np.abs(Y + 11) < 9) & (Z < 26); v._put(sl, m, BONED, nrm=(X / 40., X * 0 + .8, X * 0 + .3)); v.noisy(BONE, 4, .4, 8)
@@ -409,7 +409,7 @@ def _(v):
 def _(v):
     """A shoulder blade on a thigh bone, a blimp scratched into it."""
     v.bone((0, -7, 0), (0, -7, 18), 1.8, BONED, 3.4); v.slab([(-13, 32), (-8, 38), (6, 38), (14, 30), (10, 20), (2, 14), (-4, 15), (-11, 22)], 'y', -7, -4, BONE); v.slab([(-13, 32), (-11, 22), (-4, 15), (2, 14), (3, 15.4), (-3, 16.6), (-9.6, 23), (-11.4, 32)], 'y', -4.6, -3.6, BONED); icon(v, 1, -4, 21, 'big', RUSTY, ('leather', 2), ('wood_dark', 1), stripe=('leaf_autumn', 4)); v.rod((-3, -4, 15), (3, -4, 18), .8, ('leather', 2), shaded=False); v.rod((3, -4, 15), (-3, -4, 18), .8, ('leather', 2), shaded=False)
-@prop('barrens_lamp', room=(1, 1, 0, 0), h=56, light='candle')
+@prop('barrens_lamp', room=(1, 1, 0, 0), h=56, light='candle', lk=1.8)
 def _(v):
     """A rib in the ground, a horned skull hung from it with a candle inside."""
     v.line3([(-5, -7, 0), (-7, -7, 14), (-5, -7, 30), (1, -7, 40), (8, -7, 43)], 2.4, BONE, r2=1.1); v.thread([(8, -7, 42), (8, -7, 37)], ('iron', 3)); bigskull(v, 8, -7, 24, 5.4, BONED); v.box(5.6, -3.6, 28, 7.2, -2.6, 30, ('fire', 5), glow=True); v.decal(8, -3, 28, ["ff.ff", "gf.fg"], {'f': ('fire', 5), 'g': ('fire', 3)}); v.ell(-5, -4, 0, 6, 3, 3, ('barrens', 4), z0=0)
@@ -419,7 +419,7 @@ def _(v):
     S = ('basalt', 3); 
     for z in range(0, 88): k = z / 88.; w = 8.6 - 2.6 * k; x = -4 + 9 * k; v.box(x - w, -13, z, x + w, -2.6 - 2 * k, z + 1, S if z % 22 else dk(S))
     v.slab([(-1.4, 88), (11, 88), (8, 97), (3, 97)], 'y', -13, -5, lt(S)); v.noisy(S, 7, .5, 7); bigskull(v, 3.4, -4.6, 68, 4.6); v.box(-2, -3.4, 40, 4, -1.6, 46, ('iron', 3)); v.ycyl(-3, -1, 1, 37, 4, ('iron', 4)); v.cutaway(-.8, -4, 35, 2.8, 0, 39); v.thread([(-7, -3, 20), (-3, -3, 28), (-5, -3, 34), (-1, -3, 50)], ('basalt', 1)); v.ell(-6, -4, 0, 13, 6, 5, ('barrens', 4), z0=0)
-@prop('barrens_chapel', foot=(4, 1), room=(1, 1, 1, 0), h=84)
+@prop('barrens_chapel', foot=(4, 1), room=(1, 1, 1, 0), h=84, light='candle', lit=(-25, -8, 9), lk=1.3)
 def _(v):
     """What is left of a chapel wall, with one pew."""
     S = ('basalt', 3); top = lambda x: 58 - abs(x + 6) * .5 + 5 * math.sin(x * .5) - (16 if x > 18 else 0)
@@ -437,7 +437,7 @@ def _(v):
 @prop('barrens_raven', room=(0, 0, 0, 0), h=36)
 def _(v):
     S = ('basalt', 3); v.slab([(-7, 0), (7, 0), (7, 13), (4, 17), (-4, 17), (-7, 13)], 'y', -9, -4, S); v.decal(0, -3, 5, ["..s..", ".sss.", "sssss", ".s.s."], {'s': dk(S, 2)}); v.ell(1, -7, 22, 4, 2.6, 3.4, ('cloth_black', 3)); v.ball(-2.4, -7, 26, 2.6, ('cloth_black', 3)); v.rod((-4, -6, 26), (-7.4, -6, 25), .9, ('iron', 3), r2=.72); v.slab([(4, 22), (9, 18), (8, 21)], 'y', -8, -6, ('cloth_black', 2)); v.decal(-3, -5, 26, ["r"], {'r': ('petal_red', 4)}); v.ell(-3, -3, 0, 7, 3, 2.4, ('barrens', 4), z0=0)
-@prop('barrens_digtent', foot=(4, 1), room=(1, 1, 1, 0), h=72)
+@prop('barrens_digtent', foot=(4, 1), room=(1, 1, 1, 0), h=72, light='lamp', lit=(0, -4, 35), lk=.8)
 def _(v):
     """A digger's tent, its front tied open: a table of finds, a stool."""
     C_ = ('cloth_brown', 4); 
