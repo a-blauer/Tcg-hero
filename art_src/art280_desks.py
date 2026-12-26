@@ -14,7 +14,7 @@ PIECES = {}
 def page(ramp='wood_dark', base=1, seed=3, plank=30, vertical=False): return wood(W, H, seed, plank, ramp, base, vertical)
 def keep(im, name):
     im.convert('RGB').save(OUT + 'desk_%s.png' % name)
-    if os.environ.get('PREVIEW'): im.convert('RGB').resize((W * 2, H * 2), Image.NEAREST).save(os.environ['PREVIEW'] + '/desk_%s.png' % name)
+    if os.environ.get('PREVIEW'): im.convert('RGB').resize((im.width * 2, im.height * 2), Image.NEAREST).save(os.environ['PREVIEW'] + '/desk_%s.png' % name)
     print('page', name)
 def lights(im, cx, cy, rs, a=12, sy=.7, col=(255, 200, 120)): lamplight(im, cx, cy, rs, col, a, sy)
 def foot_shade(im, y=HF - 5): shade(im, 0, y, W, 5, 26); shade(im, 0, y + 3, W, 2, 30)
@@ -537,6 +537,12 @@ def loupe():
     d.ellipse([0, 0, 54, 54], fill=INK); d.ellipse([1, 1, 53, 53], fill=C('brass', 3)); d.arc([2, 2, 52, 52], 160, 300, fill=C('brass', 5), width=2); d.arc([2, 2, 52, 52], 340, 110, fill=C('brass', 1), width=2); d.ellipse([5, 5, 49, 49], fill=INK); d.ellipse([6, 6, 48, 48], fill=(214, 236, 255, 26))
     for k in range(9): rect(o, 14 + k, 24 - k, 2, 1, (255, 255, 255, 120)); rect(o, 19 + k // 2, 27 - k // 2, 2, 1, (255, 255, 255, 70))
     return o
+def lens():
+    """The small one, beside a card on the pad."""
+    o = new(w=42, h=42); d = ImageDraw.Draw(o); d.line([(26, 26), (38, 38)], fill=INK, width=7); d.line([(26, 26), (38, 38)], fill=C('wood_dark', 2), width=5); d.line([(27, 25), (38, 36)], fill=C('wood_dark', 4), width=1); d.line([(24, 24), (28, 28)], fill=C('brass', 3), width=6)
+    d.ellipse([0, 0, 30, 30], fill=INK); d.ellipse([1, 1, 29, 29], fill=C('brass', 3)); d.arc([1, 1, 29, 29], 160, 300, fill=C('brass', 5), width=1); d.arc([1, 1, 29, 29], 340, 110, fill=C('brass', 1), width=1); d.ellipse([4, 4, 26, 26], fill=INK); d.ellipse([5, 5, 25, 25], fill=(214, 236, 255, 40))
+    for k in range(5): rect(o, 9 + k, 14 - k, 2, 1, (255, 255, 255, 130)); rect(o, 12 + k // 2, 16 - k // 2, 1, 1, (255, 255, 255, 80))
+    return o
 def lamp():
     """A banker's lamp: green glass on a brass stem."""
     o = new(w=62, h=58); d = ImageDraw.Draw(o); d.ellipse([16, 47, 46, 57], fill=INK); d.ellipse([17, 47, 45, 55], fill=C('brass', 2)); d.arc([19, 48, 43, 53], 180, 320, fill=C('brass', 5)); rect(o, 28, 14, 6, 36, INK); rect(o, 29, 14, 4, 36, C('brass', 3)); rect(o, 29, 14, 1, 36, C('brass', 5))
@@ -589,12 +595,12 @@ def bricks(w, h, ramp='clay', base=2, seed=3):
     return o
 def window():
     im = new(INK, W, H); over(im, bricks(W, 172, 'clay', 2, 7), 0, 0); [shade(im, 0, k, W, 1, 80 - k * 10) for k in range(8)]
-    over(im, wood(W, 14, 5, 14, 'stone', 3), 0, 166); rect(im, 0, 166, W, 14, C('stone', 3)); [rect(im, x, 166, 1, 14, C('stone', 1)) for x in range(20, W, 46)]; line(im, 0, 166, W, 'stone', 5); rect(im, 0, 180, W, H, INK); over(im, wood(W, H - 181, 8, 34, 'wood_dark', 1), 0, 181)
-    fr = new(w=424, h=168); board(fr, 0, 0, 424, 168, 'wood', 2, 3); rect(fr, 9, 9, 406, 146, INK); rect(fr, 10, 10, 404, 144, C('ui_walnut', 1)); over(fr, wood(404, 40, 8, 13, 'wood', 1), 10, 114)
-    for k in range(10): shade(fr, 10, 10 + k, 404, 1, 100 - k * 10)
-    for cx in (80, 212, 344): lights(fr, cx, 84, [66, 46, 28], 22, 1.1, (255, 214, 140))
-    for sx, sgn in ((10, 1), (384, -1)): curtain(fr, sx, 10, 30, 104, 'cloth_teal', 3 + sgn); rect(fr, sx, 60, 30, 3, C('gold', 3)); rect(fr, sx, 63, 30, 1, C('gold', 1))
-    valance(fr, 10, 10, 404, 'cloth_teal', 8, 11); board(fr, 4, 154, 416, 12, 'wood', 3, 9); drop(im, fr, 6, 0, 120, 3, 3)
+    rect(im, 0, 170, W, 11, C('stone', 3)); [rect(im, x, 170, 1, 11, C('stone', 1)) for x in range(20, W, 46)]; line(im, 0, 170, W, 'stone', 5); rect(im, 0, 180, W, H, INK); over(im, wood(W, H - 181, 8, 34, 'wood_dark', 1), 0, 181)
+    fr = new(w=424, h=177); board(fr, 0, 0, 424, 177, 'wood', 2, 3); rect(fr, 9, 4, 406, 161, INK); rect(fr, 10, 5, 404, 159, C('ui_walnut', 1)); over(fr, wood(404, 38, 8, 13, 'wood', 1), 10, 126)
+    for k in range(10): shade(fr, 10, 5 + k, 404, 1, 100 - k * 10)
+    for cx in (89, 212, 335): lights(fr, cx, 84, [70, 50, 32], 20, 1.2, (255, 214, 140))
+    for sx, sgn in ((10, 1), (384, -1)): curtain(fr, sx, 5, 30, 121, 'cloth_teal', 3 + sgn); rect(fr, sx, 66, 30, 3, C('gold', 3)); rect(fr, sx, 69, 30, 1, C('gold', 1)); shade(fr, sx, 126, 30, 3, 70)
+    valance(fr, 10, 5, 404, 'cloth_teal', 8, 7); board(fr, 4, 163, 416, 13, 'wood', 3, 9); drop(im, fr, 6, 0, 120, 3, 3)
     tray(im, 4, 181, 601, 95, 'wood', 'cloth_teal', 6); foot_shade(im); keep(im, 'window')
 
 
@@ -741,8 +747,20 @@ def goods():
     rect(o, 0, 1, 46, 5, INK); rect(o, 1, 2, 44, 3, C('wood', 3)); line(o, 1, 2, 44, 'wood', 5); rect(o, 3, 5, 40, 42, INK); rect(o, 4, 6, 38, 40, C('cloth_green', 1)); rect(o, 6, 8, 34, 36, C('cloth_blue', 2)); d.polygon([(6, 44), (6, 32), (16, 20), (24, 30), (31, 23), (39, 33), (39, 44)], fill=C('leaf_dark', 3)); d.polygon([(6, 44), (6, 38), (20, 32), (39, 39), (39, 44)], fill=C('leaf', 3)); d.ellipse([28, 11, 35, 18], fill=C('gold', 4)); rect(o, 9, 12, 9, 2, C('foam', 1)); rect(o, 12, 10, 8, 2, C('foam', 2)); [rect(o, x, 45, 2, 1, C('gold', 3)) for x in range(5, 41, 4)]; [rect(o, x, 6, 2, 1, C('gold', 3)) for x in range(5, 41, 4)]
     for k in range(3): shade(o, 4, 6 + k, 38, 1, 60 - k * 18)
     out['g_playmat'] = o; return out
+def shutter():
+    """A place at the trade-in counter with its blind down, and a sign on a string to write on."""
+    o = new(w=142, h=60); rect(o, 0, 0, 142, 60, INK)
+    for k in range(9):
+        y = 1 + k * 6; over(o, wood(140, 5, 30 + k, 90, 'wood', 2), 1, y); line(o, 1, y, 140, 'wood', 4); line(o, 1, y + 4, 140, 'wood', 1)
+    for k in range(6): shade(o, 1, 1 + k, 140, 1, 96 - k * 16)
+    rect(o, 1, 54, 140, 5, C('wood', 3)); line(o, 1, 54, 140, 'wood', 5); line(o, 1, 58, 140, 'wood', 1); rect(o, 62, 55, 18, 3, INK); rect(o, 63, 55, 16, 2, C('brass', 4))
+    d = ImageDraw.Draw(o); d.line([(71, 14), (46, 25)], fill=INK); d.line([(71, 14), (96, 25)], fill=INK); rect(o, 70, 12, 3, 3, INK); rect(o, 71, 13, 1, 1, C('brass', 5))
+    sg = new(w=66, h=18); board(sg, 0, 0, 66, 18, 'ui_paper', 2, 3); rect(sg, 1, 1, 64, 16, C('ui_paper', 3)); line(sg, 1, 1, 64, 'ui_paper', 4); line(sg, 1, 16, 64, 'ui_paper', 1); drop(o, sg, 38, 25, 90, 1, 2); return o
 def easel_small():
-    o = new(w=40, h=22); d = ImageDraw.Draw(o); d.line([(8, 0), (3, 21)], fill=INK, width=4); d.line([(32, 0), (37, 21)], fill=INK, width=4); d.line([(8, 0), (3, 21)], fill=C('brass', 3), width=2); d.line([(32, 0), (37, 21)], fill=C('brass', 2), width=2); rect(o, 2, 5, 36, 5, INK); rect(o, 3, 6, 34, 3, C('brass', 4)); line(o, 3, 6, 34, 'brass', 5); return o
+    """The brass rest a card stands on in the shop's window: a lip along the front and two feet."""
+    o = new(w=72, h=8); rect(o, 0, 0, 72, 5, INK); rect(o, 1, 1, 70, 3, C('brass', 3)); line(o, 1, 1, 70, 'brass', 5); line(o, 1, 3, 70, 'brass', 2)
+    for x in (7, 58): rect(o, x, 3, 7, 5, INK); rect(o, x + 1, 3, 5, 4, C('brass', 2)); rect(o, x + 1, 3, 1, 4, C('brass', 4))
+    return o
 
 
 def peg():
@@ -869,12 +887,35 @@ def tray_small(lining):
     o = new(w=129, h=90); tray(o, 0, 8, 126, 78, 'wood', lining, 5); drop(o, plate(104, 15), 11, 0, 90, 1, 1); return o
 
 
+# ================================================================ tournaments at your own tables: a plank for the facts, and cork for three posters
+def host():
+    im = page('wood_dark', 1, 171, 32); lights(im, 304, 70, [340, 250, 170], 12); o = new(w=601, h=37); board(o, 0, 0, 601, 37, 'wood', 2, 172); engraved(o, 5, 4, 591, 29, 'wood_dark', 1); drop(im, o, 4, 3, 110, 1, 2); corkboard(im, 4, 43, 601, 232, 5); foot_shade(im); keep(im, 'host')
+
+
+# ================================================================ your own counter, from behind it (a smaller window: 457 x 245)
+def till():
+    """The card on its mat; the shop floor and the door behind whoever is being served, a plank for the name; and the counter top to do the deal on."""
+    w, h = 457, 245; im = new(INK, w, h); over(im, wood(w, h, 161, 30, 'wood', 1), 0, 0); lights(im, 300, 170, [280, 200, 130], 12, .8); lights(im, 78, 120, [130, 90], 10, 1.3); drop(im, mat(148, 237, 'cloth_green', 1), 4, 4, 110, 2, 3)
+    o = new(w=299, h=94); board(o, 0, 0, 299, 94, 'wood_dark', 2, 162); rect(o, 3, 3, 293, 68, INK); q = new(w=291, h=66); over(q, damask(291, 66, 'cloth_green', 1), 0, 0); over(q, wood(291, 24, 9, 11, 'wood_dark', 2, True), 0, 42); rect(q, 0, 40, 291, 3, C('wood_dark', 3)); line(q, 0, 40, 291, 'wood_dark', 4); line(q, 0, 43, 291, 'wood_dark', 0)
+    r = random.Random(7)
+    for sx, n in ((2, 5),):                                                  # a shelf of cards behind the customer
+        shelf(q, sx, 30, 76)
+        for k in range(n): x = sx + 2 + k * 15; c = r.choice(['rarity_common', 'rarity_uncommon', 'rarity_rare', 'rarity_epic', 'rarity_mythic']); rect(q, x, 11, 13, 19, INK); rect(q, x + 1, 12, 11, 17, C(c, 2)); rect(q, x + 3, 14, 7, 7, C(r.choice(['water', 'leaf', 'sandstone', 'crystal_violet']), 4)); rect(q, x + 3, 24, 7, 3, C('ui_paper', 4))
+    d = new(w=46, h=64); board(d, 0, 0, 46, 64, 'wood_dark', 2, 163, True); board(d, 5, 4, 36, 60, 'wood', 2, 164, True); rect(d, 9, 8, 28, 28, INK)      # the door to the street, in daylight
+    for y in range(26): rect(d, 10, 9 + y, 26, 1, C('ice', 3 if y > 16 else 2 if y > 7 else 1))
+    for x, k in ((10, 8), (18, 12), (27, 9)): rect(d, x, 35 - k, 8 if x < 27 else 9, k, C('sandstone', 2)); rect(d, x + 2, 38 - k, 2, 3, C('light_warm', 1))
+    rect(d, 22, 9, 2, 26, C('wood', 1)); rect(d, 10, 21, 26, 1, C('wood', 1)); ImageDraw.Draw(d).rectangle([11, 42, 34, 58], outline=C('wood', 0), fill=C('wood', 1)); rect(d, 36, 40, 4, 7, INK); rect(d, 37, 41, 2, 5, C('brass', 4)); over(q, d, 236, 2)
+    for k in range(6): shade(q, 0, k, 291, 1, 90 - k * 14); shade(q, k, 0, 1, 66, 50 - k * 8); shade(q, 290 - k, 0, 1, 66, 50 - k * 8)
+    lights(q, 40, 20, [90, 60], 14, .8); over(o, q, 4, 4); rect(o, 3, 70, 293, 2, INK); engraved(o, 5, 73, 289, 17, 'wood_dark', 1); drop(im, o, 154, 4, 110, 1, 3)
+    foot_shade(im, h - 5); keep(im, 'till')
+
+
 def dish():
     o = new(w=22, h=6); d = ImageDraw.Draw(o); d.ellipse([0, 0, 21, 5], fill=INK); d.ellipse([1, 0, 20, 4], fill=C('ui_paper', 1)); d.ellipse([4, 1, 17, 3], fill=C('ui_paper', 3)); line(o, 5, 0, 12, 'ui_paper', 4); return o
 
 
 def pieces():
-    P = PIECES; P['env'] = envelope(); P['quill'] = quill(); P['gavel'] = gavel(); P['loupe'] = loupe(); P['lamp'] = lamp(); P['frame_gold'] = frame(); P['frame_empty'] = frame('wood', C('ink', 1)); P.update(boosters()); P.update(goods()); P['stand'] = easel_small(); P['dish'] = dish(); P['peg'] = peg(); P['jar'] = jar(); P['crate'] = crate(); P['flier'] = flier(); P['next'] = next_arrow(); P['plan'] = blueprint(193, 129, 3); P['plan_wide'] = blueprint(296, 66, 5); P.update({'bp_' + k: bp(k, 1.0 if k in ('size', 'sign', 'loft', 'renown') else 1.46) for k in ('skylight', 'second_till', 'vault', 'line_shaft', 'berth', 'charter', 'size', 'sign', 'loft', 'renown')}); P.update({'tool%d' % i: tool(m) for i, m in enumerate(('iron', 'steel', 'mithril', 'adamant'))}); P['jar_small'] = jar_small(); P['shut'] = shut(); P['shut_page'] = shut_page(); P['cutmat'] = cutmat(); P['prize'] = prize_card(); P.update({'cup_' + n: cup(17, 18, r) for n, r in (('gold', 'gold'), ('silver', 'steel'), ('bronze', 'copper'), ('none', 'coal'))}); [P.update({'tray_' + n: tray_small(r)}) for n, r in (('wine', 'cloth_red'), ('navy', 'cloth_navy'), ('green', 'cloth_green'))]
+    P = PIECES; P['env'] = envelope(); P['quill'] = quill(); P['gavel'] = gavel(); P['loupe'] = loupe(); P['lens'] = lens(); P['lamp'] = lamp(); P['frame_gold'] = frame(); P['frame_empty'] = frame('wood', C('ink', 1)); P.update(boosters()); P.update(goods()); P['stand'] = easel_small(); P['shutter'] = shutter(); P['dish'] = dish(); P['peg'] = peg(); P['jar'] = jar(); P['crate'] = crate(); P['flier'] = flier(); P['next'] = next_arrow(); P['plan'] = blueprint(193, 129, 3); P['plan_wide'] = blueprint(296, 66, 5); P.update({'bp_' + k: bp(k, 1.0 if k in ('size', 'sign', 'loft', 'renown') else 1.46) for k in ('skylight', 'second_till', 'vault', 'line_shaft', 'berth', 'charter', 'size', 'sign', 'loft', 'renown')}); P.update({'tool%d' % i: tool(m) for i, m in enumerate(('iron', 'steel', 'mithril', 'adamant'))}); P['jar_small'] = jar_small(); P['shut'] = shut(); P['shut_page'] = shut_page(); P['cutmat'] = cutmat(); P['prize'] = prize_card(); P.update({'cup_' + n: cup(17, 18, r) for n, r in (('gold', 'gold'), ('silver', 'steel'), ('bronze', 'copper'), ('none', 'coal'))}); [P.update({'tray_' + n: tray_small(r)}) for n, r in (('wine', 'cloth_red'), ('navy', 'cloth_navy'), ('green', 'cloth_green'))]
     for n, r in (('red', 'cloth_red'), ('green', 'cloth_green'), ('blue', 'cloth_blue'), ('gold', 'gold'), ('gray', 'stone')): P['wax_' + n] = wax(r)
     for n, r, up in (('up', 'cloth_green', 1), ('down', 'cloth_red', 0)):      # buyers want it more than usual; they are tired of it
         o = new(w=10, h=10); q = [(4, 0), (5, 0), (9, 5), (6, 5), (6, 9), (3, 9), (3, 5), (0, 5)]; ImageDraw.Draw(o).polygon([(a, b if up else 9 - b) for a, b in q], fill=C(r, 3), outline=INK); P[n] = o
@@ -883,6 +924,16 @@ def pieces():
     pack_pieces()
 
 
+def snap(im):
+    """Every solid pixel in the palette's own color nearest to it: glass and shade are laid on as washes, and come out between two of them."""
+    cols = sorted({tuple(int(h[k:k + 2], 16) for k in (1, 3, 5)) for r in PAL.values() for h in r}); known = set(cols); near = {}; o = im.copy(); px = o.load()
+    for y in range(o.height):
+        for x in range(o.width):
+            c = px[x, y]
+            if c[3] < 255 or c[:3] in known: continue
+            if c[:3] not in near: near[c[:3]] = min(cols, key=lambda q: 3 * (q[0] - c[0]) ** 2 + 4 * (q[1] - c[1]) ** 2 + 2 * (q[2] - c[2]) ** 2)
+            px[x, y] = near[c[:3]] + (255,)
+    return o
 def pack_pieces():
     """All the loose pieces into one sheet, tallest first."""
     names = sorted(PIECES, key=lambda n: (-PIECES[n].height, n)); SW = 512; x = y = row = 0; at = {}
@@ -891,12 +942,12 @@ def pack_pieces():
         if x + p.width > SW: x = 0; y += row + 1; row = 0
         at[n] = [x, y, p.width, p.height]; x += p.width + 1; row = max(row, p.height)
     sh = new(w=SW, h=y + row)
-    for n in names: sh.paste(PIECES[n], (at[n][0], at[n][1]))
+    for n in names: sh.paste(snap(PIECES[n]), (at[n][0], at[n][1]))
     sh.save(OUT + 'desk280.png'); json.dump(at, open(ROOT + 'data/desk280.json', 'w'), separators=(',', ':'))
     if os.environ.get('PREVIEW'): b = new((118, 108, 128, 255), sh.width, sh.height); b.alpha_composite(sh); b.convert('RGB').resize((sh.width * 2, sh.height * 2), Image.NEAREST).save(os.environ['PREVIEW'] + '/pieces.png')
     print('pieces', len(at), sh.size)
 
 
-PAGES = {'letters': letters, 'auction': auction, 'grading': grading, 'repairs': repairs, 'gallery': gallery, 'window': window, 'cellar': cellar, 'bin': bin_, 'tradein': tradein, 'decks': decks, 'snacks': snacks, 'vending': vending, 'rack': rack, 'sets': sets, 'library': library, 'tables': tables, 'press': press, 'proofs': proofs, 'case': case, 'singles': singles, 'stock': stock, 'chest': chest, 'craft': craft, 'today': today, 'marketing': marketing, 'production': production, 'plans': plans, 'wren': wren, 'shop_smith': shop_smith, 'shop_outfit': shop_outfit, 'shop_tavern': shop_tavern, 'shop_guild': shop_guild, 'shop_rival': shop_rival, 'shop_exchange': shop_exchange, 'shop_market': shop_market, 'shop_arena': shop_arena, 'staff': staff, 'millrow': millrow, 'door': door, 'contracts': contracts, 'bin_cards': bin_cards, 'pieces': pieces}
+PAGES = {'letters': letters, 'auction': auction, 'grading': grading, 'repairs': repairs, 'gallery': gallery, 'window': window, 'cellar': cellar, 'bin': bin_, 'tradein': tradein, 'decks': decks, 'snacks': snacks, 'vending': vending, 'rack': rack, 'sets': sets, 'library': library, 'tables': tables, 'press': press, 'proofs': proofs, 'case': case, 'singles': singles, 'stock': stock, 'chest': chest, 'craft': craft, 'today': today, 'marketing': marketing, 'production': production, 'plans': plans, 'wren': wren, 'shop_smith': shop_smith, 'shop_outfit': shop_outfit, 'shop_tavern': shop_tavern, 'shop_guild': shop_guild, 'shop_rival': shop_rival, 'shop_exchange': shop_exchange, 'shop_market': shop_market, 'shop_arena': shop_arena, 'staff': staff, 'millrow': millrow, 'door': door, 'till': till, 'host': host, 'contracts': contracts, 'bin_cards': bin_cards, 'pieces': pieces}
 if __name__ == '__main__':
     for nm in (sys.argv[1:] or PAGES): PAGES[nm]()

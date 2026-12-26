@@ -45,6 +45,7 @@ func _about(c: VBoxContainer, z: String) -> void:
 	var row := UIKit.hbox(9); here.add_child(row); row.add_child(UIKit.picture(Travel.icon(z, 48), Vector2(62, 62))); var v := UIKit.vbox(1); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(v)
 	v.add_child(UIKit.label(Travel.name_of(z), "Title")); v.add_child(UIKit.label(String(t.say), "", true)); v.add_child(UIKit.note("For level %d and up." % G.rec_level(G.level_of(z))))
 	c.add_child(UIKit.spacer(0, 1)); _worth(c, z); var f := footer()
+	if Travel.mine(z): _there(c, z)
 	if Travel.mine(z): f.add_child(UIKit.icon_label("check", "You have this.", "Green")); f.add_child(UIKit.spacer()); return
 	if Travel.paid(z):
 		f.add_child(UIKit.label("Your team already paid for this.", "Soft")); f.add_child(UIKit.spacer())
@@ -67,6 +68,15 @@ func _worth(c: VBoxContainer, z: String) -> void:
 	var a := G.common_worth(z); var b := G.common_worth(now); c.add_child(UIKit.section("A Common card is worth")); var box := Control.new(); box.custom_minimum_size = Vector2(364, 30); c.add_child(box); var y := 0.0
 	for q in [[z, a, "bar_xp"], [now, b, ""]]:
 		Desk.words(box, "From %s" % String(DB.BIOME[q[0]].name), Vector2(2, y), 130, "Strong" if q[0] == z else "Soft", 14); Desk.bar(box, float(q[1]) / maxf(1.0, maxf(a, b)), Vector2(138, y + 5), 150, 7, String(q[2])); Desk.words(box, "%s gold" % Coin.s(int(q[1])), Vector2(294, y), 70, "Strong" if q[0] == z else "Soft", 14, HORIZONTAL_ALIGNMENT_RIGHT); y += 15.0
+func _there(c: VBoxContainer, z: String) -> void:
+	## 1.18.0: once the way is open: the creatures whose cards come from there, and which of them you have found so far.
+	var ids: Array = DB.by_biome[z]; var known: Array = ids.filter(func(sp): return range(5).any(func(v): return G.discovered(String(sp), v)))
+	var box := Control.new(); box.custom_minimum_size = Vector2(364, 26); c.add_child(box); Desk.words(box, "Creatures there", Vector2(2, -2), 92, "Strong", 14); Desk.words(box, "%d of %d found" % [known.size(), ids.size()], Vector2(2, 12), 92, "Soft", 13)
+	for k in ids.size():
+		var sp := String(ids[k]); var yes := known.has(sp)
+		Desk.paint(box, Vector2(102 + k * 33, 0), Vector2(26, 26), func(ci):
+			if yes: Desk.stamp(ci, Vector2.ZERO, sp, 0); return
+			ci.draw_rect(Rect2(0, 0, 26, 26), UIKit.LINE); ci.draw_rect(Rect2(1, 1, 24, 24), UIKit.PAPER_LO); Desk.draw_words(ci, "?", Vector2(0, 2), 26, 17, UIKit.INK_SOFT, HORIZONTAL_ALIGNMENT_CENTER), String(DB.species[sp].name) if yes else "You have not found this one yet.")
 func _got(z: String) -> void:
 	Sfx.play("reward"); Sfx.play("coin", 0.8)
 	G.news.emit("%s: you can get into %s now." % [Travel.name_of(z), String(DB.BIOME[z].name)], "map"); pick = z; rebuild()

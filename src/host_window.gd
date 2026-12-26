@@ -24,29 +24,7 @@ func _process(_dt: float) -> void:
 	if board != null and is_instance_valid(board): board.queue_redraw()
 
 # ---------------------------------------------------------------- before one is announced
-func _lobby() -> void:
-	var rk := G.rep_rank()
-	body.add_child(UIKit.page_head("Your Play Tables", "You can host one every %d days." % DB.HOST_GAP, [[str(G.host_seats()), "Seats"], [String(DB.REP_RANKS[rk - 1][1]), "Rank"], [str(int(G.appeal())), "Appeal"]]))
-	var when := "tonight" if G.host_day() == int(G.state.day) else "tomorrow"
-	body.add_child(UIKit.label("Players buy in at the counter, then take a seat. The bracket is drawn at 5 pm. A better, more famous shop attracts more players.", "Soft", true))
-	var row := UIKit.hbox(5); row.size_flags_vertical = Control.SIZE_EXPAND_FILL; body.add_child(row)
-	for i in 3:
-		var c: Dictionary = DB.TOURNEYS[i]; var why := G.host_why(i); var best := G.tour_best(i); var n := G.host_expect(i)
-		var pc := PanelContainer.new(); pc.name = "Host%d" % i; pc.theme_type_variation = "CardOn" if why == "" else "Card"; pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL; pc.custom_minimum_size.y = 150; row.add_child(pc)
-		var col := UIKit.vbox(2); pc.add_child(col)
-		var head := UIKit.hbox(3); col.add_child(head); var cup := UIKit.icon_rect("star"); cup.modulate = [Color("d08a52"), Color("d8dde6"), Color("ffd24a")][i]; cup.size_flags_vertical = Control.SIZE_SHRINK_CENTER; head.add_child(cup)
-		var nm := UIKit.label(String(c.name), "Title"); nm.clip_text = true; nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; head.add_child(nm)
-		col.add_child(UIKit.chip(["", "You came first", "You came second", "You came third"][best], "Good") if best > 0 else UIKit.chip("Open" if G.host_tier_why(i) == "" else "Locked", "Warn" if G.host_tier_why(i) == "" else ""))
-		var fr := UIKit.hbox(3); col.add_child(fr); fr.add_child(UIKit.label("Buy-in", "Soft")); fr.add_child(UIKit.spacer()); fr.add_child(UIKit.label("%s gold" % Coin.s(G.host_fee(i)), "Title"))
-		var er := UIKit.hbox(3); col.add_child(er); er.add_child(UIKit.label("Players", "Soft")); er.add_child(UIKit.spacer()); var el := UIKit.label("about %d" % n, "Gold" if n >= 4 else "Red"); el.name = "Expected"; er.add_child(el)
-		col.add_child(HSeparator.new())
-		col.add_child(UIKit.label("The top three share 60%% of the buy-ins. You play for free. Strength %d." % int(c.need), "Caption", true))
-		var gap := UIKit.spacer(); gap.size_flags_vertical = Control.SIZE_EXPAND_FILL; col.add_child(gap)
-		if why != "": var wl := UIKit.label(why, "Red", true); wl.name = "Why"; col.add_child(wl)
-		elif n < 4: col.add_child(UIKit.label("Fewer than four players would come, so it would be canceled.", "Red", true))
-		var b := UIKit.button("Announce for %s" % when, func(): _announce(i), "Primary" if why == "" else "Small"); b.name = "Announce"; b.disabled = why != ""; col.add_child(b)
-	var hh := G.host()
-	if not hh.is_empty() and String(hh.phase) in ["over", "off"]: body.add_child(UIKit.label(_summary(hh), "Caption", true))
+func _lobby() -> void: DeskFront.host(self)      # 1.18.0: three posters on a board
 
 func _announce(i: int) -> void:
 	if G.host_announce(i): Sfx.play("level_up", 0.6); rebuild()
@@ -168,7 +146,7 @@ func _draw_board() -> void:
 			if r == rounds and pl >= 0: bg = Color("8a6410")
 			board.draw_rect(rr, ink); board.draw_rect(rr.grow(-1), bg)
 			if me and not out: board.draw_rect(rr, Color("ffd24a"), false, 1.0)
-			var nm := "bye" if pl == -1 else ("…" if pl == -2 else String(hh.people[pl].name)); var colr := Color("8a7a5c") if pl < 0 else ((Color("a8946a") if out else Color("ffe9a8")) if me else (Color("8a8090") if out else Color("f4ead2")))
+			var nm := "bye" if pl == -1 else ("…" if pl == -2 else TournamentWindow.plate(String(hh.people[pl].name))); var colr := Color("8a7a5c") if pl < 0 else ((Color("a8946a") if out else Color("ffe9a8")) if me else (Color("8a8090") if out else Color("f4ead2")))
 			var fs := 16 if ch >= 15.0 else 13
 			while fs > 10 and f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > cw - 6.0: fs -= 1
 			if f.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > cw - 6.0: nm = nm.split(" ")[0]
@@ -181,8 +159,10 @@ func _draw_board() -> void:
 	# the match for third place, under the bracket
 	var ty := BH - 22.0; var third := "The two players who lost in the semi-finals"
 	for m in hh.get("matches", []):
-		if bool(m.third): third = "%s v %s" % [String(hh.people[int(m.a)].name).split(" ")[0], String(hh.people[int(m.b)].name).split(" ")[0]] + ("" if int(m.win) < 0 else ": %s" % String(hh.people[int(m.win)].name).split(" ")[0])
+		if bool(m.third): third = "%s against %s" % [TournamentWindow.plate(String(hh.people[int(m.a)].name)), TournamentWindow.plate(String(hh.people[int(m.b)].name))] + ("" if int(m.win) < 0 else ": %s" % TournamentWindow.plate(String(hh.people[int(m.win)].name)))
 	for p in hh.people:
-		if int(p.place) == 3: third = "Third: %s" % String(p.name)
+		if int(p.place) == 3: third = "Third: %s" % TournamentWindow.plate(String(p.name))
 	var r3 := Rect2(4.0, ty, BW - 8.0, 17.0); board.draw_rect(r3, ink); board.draw_rect(r3.grow(-1), Color("3a2a1c")); slot_rects["third"] = r3
-	board.draw_string(f, r3.position + Vector2(4, 13), "Third place: " + third if not third.begins_with("Third") else third, HORIZONTAL_ALIGNMENT_LEFT, r3.size.x - 8.0, 16, Color("cdbf9c"))
+	var words := "Third place: " + third if not third.begins_with("Third") else third; var ts := 16
+	while ts > 11 and f.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, ts).x > r3.size.x - 8.0: ts -= 1
+	board.draw_string(f, r3.position + Vector2(4, 13), words, HORIZONTAL_ALIGNMENT_LEFT, r3.size.x - 8.0, ts, Color("cdbf9c"))

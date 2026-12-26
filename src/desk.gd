@@ -85,8 +85,9 @@ static func draw_words(ci: CanvasItem, s: String, at: Vector2, w: float, fs := 1
 static func stamp(ci: CanvasItem, at: Vector2, sp: String, v: int, dim := false) -> void:
 	## A postage stamp with a card's picture on it: 26 px.
 	CardPic.draw_crop(ci, sp, v, Rect2(at + Vector2(3, 3), Vector2(20, 20)), Color(0.72, 0.68, 0.7) if dim else Color.WHITE); ci.draw_texture(tex("stamp"), at)
-static func person(into: Control, look: int, hue: float, at: Vector2, big := false) -> TextureRect:
-	## A customer's portrait, 32 px or 64; one who has none is shown as they stand in the shop.
+static func person(into: Control, look: int, hue: float, at: Vector2, big := false, kind := "") -> TextureRect:
+	## A customer's portrait, 32 px or 64: the same person as in the shop, where collectors and patrons have a look of their own (Town). One who has none is shown as they stand there.
+	if kind == "collector" or kind == "patron": return face(into, "actors/trader" if kind == "collector" else "actors/merchant", -1.0 if kind == "collector" else 0.62, at, not big)
 	var nm := "villager_" + String(DB.TOWNSFOLK[look % DB.TOWNSFOLK.size()])
 	if ResourceLoader.exists("res://assets/portraits/%s.png" % nm): return face(into, "actors/" + nm, hue, at, not big)
 	var a := AtlasTexture.new(); a.atlas = DB.t("actors/" + nm); a.region = Rect2(0, 40, 32, 32); var r := pic(into, UIKit.smooth(a, 2) if big else a, at); Looks.vary(r, "actors/" + nm, hue); return r

@@ -3820,8 +3820,8 @@ func _host_finish() -> void:
 	changed.emit()
 func host_prize(place: int) -> int:
 	## What place 1, 2 or 3 wins: a share of tonight's buy-ins.
-	var h := host()
-	return int(round(float(h.get("fees", 0)) * float(DB.HOST_CUT[place - 1]))) if place >= 1 and place <= 3 else 0
+	return host_cut(float(host().get("fees", 0)), place)
+func host_cut(fees: float, place: int) -> int: return int(round(fees * float(DB.HOST_CUT[place - 1]))) if place >= 1 and place <= 3 else 0      # the same of any sum
 func _host_your_place(pl: int) -> void:
 	## How you did in your own tournament: the champion's card for winning, fame for placing, and the way into the Regional Championship.
 	var h: Dictionary = state.host; var i := int(h.tier); var c: Dictionary = DB.TOURNEYS[i]
@@ -4206,8 +4206,9 @@ func order(id: String) -> Dictionary:
 	if o.is_empty() or int(o.week) != week():
 		var st := int(ops().standing.get(id, 0))
 		if not o.is_empty() and int(o.sent) < int(o.n) and int(o.week) == week() - 1 and dist_why(id) == "": st = maxi(0, st - 1); ops().standing[id] = st
-		o = {"week": week(), "n": int(round(float(dist_def(id).base) * (1.0 + 0.6 * st) * (2.0 if GrandHall.has("trade") else 1.0))), "sent": 0, "paid": 0}; ops().orders[id] = o
+		o = {"week": week(), "n": order_size(id, st), "sent": 0, "paid": 0}; ops().orders[id] = o
 	return o
+func order_size(id: String, st: int) -> int: return int(round(float(dist_def(id).base) * (1.0 + 0.6 * st) * (2.0 if GrandHall.has("trade") else 1.0)))      # what it orders in a week, by your standing with it
 func _ship_pool(id: String) -> Array:
 	## What could go to this distributor right now: spare cards of the kind it buys (never your last copy), cheapest first; or packs, as their worth.
 	var wants := String(dist_def(id).wants)

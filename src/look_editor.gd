@@ -12,6 +12,7 @@ var t := 0.0
 var walking := true
 var rows: VBoxContainer
 var page := "body"              # which page of choices is open: "body", "hair" or "clothes"
+var tall := false               # 1.18.0: the mirror has more room than the title: a larger hero, and more of the choices at once
 const PAGES := {"body": "Body", "hair": "Hair", "clothes": "Clothes"}
 const HEAD := Rect2(5, 40, 22, 22)        # the head and what is on it, in the first frame facing us (row 1 of a sheet)
 const CHIN := Rect2(7, 46, 18, 18)        # the lower face, for beards
@@ -26,8 +27,8 @@ func _init(start := {}) -> void:
 func _ready() -> void:
 	## Left: the hero on a dark plate, with the buttons that turn them and pick a random look. Right: the pages of choices.
 	var hp := PanelContainer.new(); hp.theme_type_variation = "Hero"; add_child(hp); var left := UIKit.vbox(4); hp.add_child(left)
-	var frame := PanelContainer.new(); frame.theme_type_variation = "Well"; frame.custom_minimum_size = Vector2(112, 138); left.add_child(frame)
-	stage = Control.new(); stage.custom_minimum_size = Vector2(104, 130); stage.clip_contents = true; frame.add_child(stage)
+	var frame := PanelContainer.new(); frame.theme_type_variation = "Well"; frame.custom_minimum_size = Vector2(112, 194 if tall else 138); left.add_child(frame)
+	stage = Control.new(); stage.custom_minimum_size = Vector2(104, 186 if tall else 130); stage.clip_contents = true; frame.add_child(stage)
 	stage.draw.connect(func():                                          # 0.92.0: a corner of the shop on whole pixels in palette steps: plaster, a rail, planks, and a contact shadow
 		var sw: float = stage.size.x; var sh: float = stage.size.y; var fy: float = sh - 26.0
 		stage.draw_rect(Rect2(0, 0, sw, fy), Color("ecdcc0")); stage.draw_rect(Rect2(0, 0, sw, 2), Color("d1c5ad"))
@@ -90,15 +91,15 @@ func _tiles(into: VBoxContainer, part: String, list: Array, names: Dictionary, c
 
 func _rebuild() -> void:
 	if fig != null: fig.queue_free()
-	fig = Looks.figure(look, [0, 0, 0], true); fig.scale = Vector2(3, 3); fig.position = Vector2(52, 112); stage.add_child(fig)
+	fig = Looks.figure(look, [0, 0, 0], true); fig.scale = Vector2(4, 4) if tall else Vector2(3, 3); fig.position = Vector2(52, 168 if tall else 112); stage.add_child(fig)
 	_mat = Looks.material(look)
 	UIKit.clear(rows)
 	var tabs := UIKit.hbox(3); rows.add_child(tabs)                   # three pages, so that every choice has room: the person, their hair, and what they wear
 	for pg in PAGES:
 		var tb2 := UIKit.button(String(PAGES[pg]), func(): page = pg; _rebuild(); Sfx.play("ui_click"), "Pill"); tb2.toggle_mode = true; tb2.set_pressed_no_signal(page == pg); tb2.custom_minimum_size.x = 76; tb2.name = "page_" + pg; tabs.add_child(tb2)
 	# 1.1.2: the choices scroll inside a box of a fixed height, so a long page (every color of every part) can never push the window off the screen
-	var one_card := UIKit.card(3); rows.add_child(one_card[0]); (one_card[0] as Control).custom_minimum_size.y = 214
-	var sc := ScrollContainer.new(); sc.name = "choices"; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.custom_minimum_size = Vector2(0, 204); sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var one_card := UIKit.card(3); rows.add_child(one_card[0]); (one_card[0] as Control).custom_minimum_size.y = 236 if tall else 214
+	var sc := ScrollContainer.new(); sc.name = "choices"; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.custom_minimum_size = Vector2(0, 226 if tall else 204); sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	(one_card[1] as VBoxContainer).add_child(sc); var bc := UIKit.vbox(2); bc.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.add_child(bc)
 	sc.ready.connect(func(): sc.scroll_vertical = _scroll.get(page, 0)); sc.get_v_scroll_bar().value_changed.connect(func(v): _scroll[page] = int(v))
 	match page:
@@ -112,6 +113,7 @@ func _rebuild() -> void:
 			_tiles(bc, "hair", Looks.d().hairs, Looks.HAIR_NAMES, HEAD, 1, "Style")
 			_swatches(bc, "hair_col")
 			_tiles(bc, "beard", Looks.d().beards, Looks.BEARD_NAMES, CHIN, 1, "Beard")
+			if tall: _all_round(bc)
 		"clothes":
 			_tiles(bc, "outfit", Looks.d().get("outfits", ["vest"]), Looks.OUTFIT_NAMES, WHOLE, 1, "Outfit")      # 1.1.2: each outfit shown on the hero
 			_tiles(bc, "hat", Looks.d().get("hats", ["none"]), Looks.HAT_NAMES, HEAD, 1, "Hat")
@@ -123,11 +125,17 @@ func _rebuild() -> void:
 				_swatches(bc, part)
 
 func _all_round(into: VBoxContainer) -> void:
-	## 1.18.0: under the short page: the hero from all four sides at once, on a shelf.
-	var sheet: Texture2D = Looks.baked(look, [0, 0, 0]); var c := Control.new(); c.name = "AllRound"; c.custom_minimum_size = Vector2(340, 86); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; into.add_child(c)
-	c.draw.connect(func(): c.draw_rect(Rect2(2, 76, 336, 8), UIKit.NIGHT); c.draw_rect(Rect2(3, 77, 334, 6), Color("a87a4c")); c.draw_rect(Rect2(3, 77, 334, 1), Color("cfb490")); for k in 4: c.draw_rect(Rect2(26 + k * 84, 75, 36, 2), Color(0.1, 0.05, 0.1, 0.30)))
+	## 1.18.0: under the short pages: the hero from all four sides at once, along a shelf.
+	var sheet: Texture2D = Looks.baked(look, [0, 0, 0]); var c := Control.new(); c.name = "AllRound"; c.custom_minimum_size = Vector2(300, 86); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; into.add_child(c); var four: Array = []
+	var mid := func(k: int) -> float: return roundf(c.size.x * (k * 2 + 1) / 8.0)
 	for k in 4:
-		var a := AtlasTexture.new(); a.atlas = sheet; a.region = Rect2(0, [40, 0, 80, 0][k], 32, 40); var r := TextureRect.new(); r.texture = a; r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.stretch_mode = TextureRect.STRETCH_SCALE; r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; r.flip_h = k == 3; c.add_child(r); r.position = Vector2(12 + k * 84, -2); r.size = Vector2(64, 80)
+		var a := AtlasTexture.new(); a.atlas = sheet; a.region = Rect2(0, [40, 0, 80, 0][k], 32, 40); var r := TextureRect.new(); r.texture = a; r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.stretch_mode = TextureRect.STRETCH_SCALE; r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; r.flip_h = k == 3; r.size = Vector2(64, 80); c.add_child(r); four.append(r)
+	var place := func() -> void:
+		for k in 4: four[k].position = Vector2(float(mid.call(k)) - 32.0, -2.0)
+	c.resized.connect(place); place.call()
+	c.draw.connect(func():
+		var w := c.size.x - 4.0; c.draw_rect(Rect2(2, 76, w, 8), UIKit.NIGHT); c.draw_rect(Rect2(3, 77, w - 2.0, 6), Color("a87a4c")); c.draw_rect(Rect2(3, 77, w - 2.0, 1), Color("cfb490"))
+		for k in 4: c.draw_rect(Rect2(float(mid.call(k)) - 18.0, 75, 36, 2), Color(0.1, 0.05, 0.1, 0.30)))
 
 func _process(dt: float) -> void:
 	t += dt

@@ -486,7 +486,7 @@ func _no_plans(p: String) -> Control:
 	var who := UIKit.note(String(BossBook.ALL[Plans.from(p)].name)); who.tooltip_text = Plans.lock(p); who.mouse_filter = Control.MOUSE_FILTER_STOP; v.add_child(who); return v
 func _wares(r: VBoxContainer, shop_id: String) -> void:
 	## What this shop has in today: five pieces for gold, new every morning.
-	r.add_child(UIKit.section("For sale today", UIKit.label("New pieces every morning", "Soft")))
+	r.add_child(UIKit.section("For sale today"))
 	var ws: Array = G.wares(shop_id)
 	if ws.is_empty(): r.add_child(UIKit.note("You own all of these."))
 	for i in ws.size():
