@@ -56,17 +56,17 @@ func end(t: float, open := 0.0) -> void:
 		busy = false; mover = {}; c.spr.position.y = 0.0; rest_t = 0.35 / tempo
 		if open > 0.0: opening(open)
 		elif c.state != c.S_STUN: c.state = c.S_CHASE)
-func start(nm: String) -> void: last = nm; busy = true; step_n += 1; turn_rate = 0.0; c.atk_kind = "script"
+func start(nm: String) -> void: last = nm; pose = nm; busy = true; step_n += 1; turn_rate = 0.0; c.atk_kind = "script"
 func drop_move() -> void:
 	if String(mover.get("kind", "")) in ["soar", "dive"]: hide(false)
 	if c.act != "": c.perform("")
 	queue.clear(); mover = {}; busy = false; c.spr.position.y = 0.0; c.tele = {}
 func opening(t: float) -> void:
 	## It is spent: it stands where it is, and takes more from every blow.
-	c.state = c.S_RECOVER; c.t = t; c.open_t = t; rest_t = t
+	c.state = c.S_RECOVER; c.t = t; c.open_t = t; rest_t = t; if not c.own_act("spent").is_empty(): c.perform("spent", t)
 func daze(t: float) -> void:
 	## Knocked silly: by running into something, or by what you broke. The best opening there is.
-	drop_move(); clear_marks(); c.winded = t; c.state = c.S_STUN; c.t = t; rest_t = t + 0.2
+	drop_move(); clear_marks(); c.winded = t; c.state = c.S_STUN; c.t = t; rest_t = t + 0.2; if not c.own_act("daze").is_empty(): c.perform("daze", t)
 	w.fx("ring", 5, c.position + Vector2(0, -c.radius), 0, Color("ffe08a"), 20.0, 1.6); w.shake = maxf(w.shake, 4.0); Sfx.play("thud", 0.9)
 func clear_marks() -> void: c.extra = c.extra.filter(func(e): return String(e.kind) in ["pool", "post", "ringline"])
 
@@ -101,18 +101,18 @@ func tick(dt: float) -> void:
 	elif not busy: face_you()
 	if not busy and rest_t <= 0.0 and c.state != c.S_STUN and c.state != c.S_RECOVER: guests = guests.filter(func(g): return is_instance_valid(g) and g.state != g.S_DEAD); next()
 	tock(dt); _ground(dt); _roll_tick(dt); _bounds()
-	c.kv = Vector2.ZERO; c._look(dt, moving)
+	c.kv = Vector2.ZERO; _acting(); c._look(dt, moving)
 
 func _begin() -> void:
 	on = true; intro = 1.9; clock = 0.0; c.phase = 1; setup(); _close()
-	Sfx.play(DB.CRY[c.sp.plan], 1.0, 0.0); Sfx.play("boom", 0.7); w.shake = maxf(w.shake, 5.0)
+	pose = ""; show("s", 1.5); Sfx.play(DB.CRY[c.sp.plan], 1.0, 0.0); Sfx.play("boom", 0.7); w.shake = maxf(w.shake, 5.0)
 	w.hud.boss_card(String(D.name), String(D.title)); w.look_at_boss(c, 1.6)
 	FxSheet.blast(w, c.position, 58.0, String(c.sp.element))
 	for k in 3: w.fx("ring", 5, c.position + Vector2(0, -c.radius), 0, Color("ffe6b0"), 16.0 - k * 3.0, 1.8 + k * 0.9)
 func _rouse(ph: int) -> void:
 	## A share of its health is gone: it breaks off what it was doing, roars, throws everyone back, and the fight changes.
 	phase = ph; c.phase = mini(ph, 3); drop_move(); clear_marks(); tempo = 1.0 + 0.12 * (ph - 1); c.winded = 0.0; c.open_t = 0.0; start("rouse")
-	c.state = c.S_WINDUP; c.wind = 0.0; c.wind_total = 0.9; Sfx.play(DB.CRY[c.sp.plan], 1.0, 0.0); w.shake = maxf(w.shake, 5.0)
+	c.state = c.S_WINDUP; c.wind = 0.0; c.wind_total = 0.9; show("w", 0.9); Sfx.play(DB.CRY[c.sp.plan], 1.0, 0.0); w.shake = maxf(w.shake, 5.0)
 	at(0.0, func(): mark(c.position, 60.0 + c.radius, 0.95, 0.8, {"col": "", "push": 260.0}))
 	at(1.0, func():
 		strike(0.4); Sfx.play("boom", 0.9)
@@ -185,10 +185,23 @@ func hurt(p, mult: float, from: Vector2, status := {}, shove := 0.0) -> bool:
 	return missed
 
 # ------------------------------------------------------------------ what its body does
+var pose := ""                   # 1.18.0: which move's acts it is doing: the move's own name, unless a move changes it halfway (start)
+func show(part: String, secs := 0.0) -> void:
+	## It acts out this part of its move, if it has pictures for it (Creature.acts).
+	var nm := c.act_for(pose, part)
+	if nm != "": c.perform(nm, secs)
+func jab(t := 0.2) -> void: c.strike_t = t; show("h", maxf(t, 0.26))      # one of several quick ones, while it stands there
+func keep(t: float) -> void: c.state = c.S_ATTACK; c.strike_t = t; show("l", t / tempo)      # it goes on doing it
+func _acting() -> void:
+	## Between one act and the next: drawn back, it stays drawn back until it strikes; and nothing goes on once it has stopped.
+	if c.acts.is_empty(): return
+	if c.act == "" and c.state == c.S_WINDUP: show("w")
+	elif c.act != "" and c.state == c.S_CHASE and mover.is_empty(): c.perform("")
+	elif c.act != "" and c.act == c.act_for(pose, "r") and mover.is_empty(): c.perform("")
 func wind(t: float, turn := 0.0) -> void:
 	## It draws back. Its body says a blow is coming, before anything on the ground does.
-	face_you(); c.state = c.S_WINDUP; c.wind = 0.0; c.wind_total = t / tempo; turn_rate = turn; c.view = c.way_to(c.dir); Sfx.play("telegraph", 0.35)
-func strike(t := 0.3) -> void: c.state = c.S_ATTACK; c.strike_t = t; at(t * 0.8, func(): if c.state == c.S_ATTACK and mover.is_empty(): c.state = c.S_RECOVER; c.t = 9.0)
+	face_you(); c.state = c.S_WINDUP; c.wind = 0.0; c.wind_total = t / tempo; turn_rate = turn; c.view = c.way_to(c.dir); Sfx.play("telegraph", 0.35); show("w", t / tempo)
+func strike(t := 0.3) -> void: c.state = c.S_ATTACK; c.strike_t = t; show("h", maxf(t, 0.28)); at(t * 0.8, func(): if c.state == c.S_ATTACK and mover.is_empty(): c.state = c.S_RECOVER; c.t = 9.0)
 func cry(v := 0.7) -> void: Sfx.play(DB.CRY[c.sp.plan], v, 0.1)
 func _walk(dt: float, to: Vector2) -> bool:
 	## Between moves it comes to the distance it likes and circles there: slow, watching you.
@@ -210,7 +223,7 @@ func _slide(p: Vector2, d: Vector2) -> Vector2:
 func run(dir: Vector2, far: float, speed: float, mult: float, done := Callable(), cfg := {}) -> void:
 	## It throws itself along a line. cfg: "crash" (what happens if it runs into something standing), "each" (every so many pixels, do this), "shove".
 	c.dir = dir; c.face = signf(dir.x) if absf(dir.x) > 0.1 else c.face; c.view = c.way_to(dir); c.state = c.S_ATTACK
-	mover = {"kind": "run", "dir": dir, "left": far, "v": speed * tempo, "mult": mult, "hit": [], "done": done, "crash": cfg.get("crash", Callable()), "each": cfg.get("each", Callable()), "gap": float(cfg.get("gap", 24.0)), "last": c.position, "shove": float(cfg.get("shove", 220.0))}; Sfx.play("dash", 0.6)
+	mover = {"kind": "run", "dir": dir, "left": far, "v": speed * tempo, "mult": mult, "hit": [], "done": done, "crash": cfg.get("crash", Callable()), "each": cfg.get("each", Callable()), "gap": float(cfg.get("gap", 24.0)), "last": c.position, "shove": float(cfg.get("shove", 220.0))}; Sfx.play("dash", 0.6); show("r")
 func hop(to: Vector2, secs: float, high: float, done := Callable()) -> void:
 	## It leaps, and comes down where you were shown it would.
 	c.state = c.S_ATTACK; c.face = signf(to.x - c.position.x) if absf(to.x - c.position.x) > 2.0 else c.face; c.view = c.way_to(to - c.position)

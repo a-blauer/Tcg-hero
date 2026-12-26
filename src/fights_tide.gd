@@ -81,21 +81,21 @@ class TideMother extends BossFight:
 			_: tide()
 	func tide() -> void:                                             # rows of water roll down the shore, each with one way through
 		start("tide"); wind(0.8, 0.01)
-		for i in 4 if phase == 1 else 5: at(0.5 + i * 0.75, func(): c.strike_t = 0.3; var y := home.y + ry * (i / 2.2 - 0.85); var gap := randf_range(-0.6, 0.6) * rx; for s in [-1.0, 1.0]: lane(Vector2(home.x + gap + s * 24.0, y), Vector2(s, 0), rx * 1.1, 14.0, 0.95, 1.0, {"push": 160.0}))
+		for i in 4 if phase == 1 else 5: at(0.5 + i * 0.75, func(): jab(0.3); var y := home.y + ry * (i / 2.2 - 0.85); var gap := randf_range(-0.6, 0.6) * rx; for s in [-1.0, 1.0]: lane(Vector2(home.x + gap + s * 24.0, y), Vector2(s, 0), rx * 1.1, 14.0, 0.95, 1.0, {"push": 160.0}))
 		end(4.0 if phase == 1 else 4.8, 1.3)
 	func eggs() -> void:
 		start("eggs"); wind(0.9, 0.01); at(0.9, func(): strike(); for i in 3: var g = thing("cocoon_rack", inner(c.position + Vector2.RIGHT.rotated(i * TAU / 3.0 + randf()) * 80.0, 0.8), 0.009, Callable()); g.set_meta("hatch", clock + 9.0)); end(1.5, 1.4)
 	func tock(_dt: float) -> void:
 		for e in things("cocoon_rack"):
 			if clock > float(e.get_meta("hatch", 1e9)): var q := Vector2(e.position); guests.erase(e); e._die_now(); var s = w.spawn_creature(G.make_inst("reef_jelly", maxi(1, int(c.inst.lvl) - 1), 1.0), q); s.aggro = true; s.kit_owner = c; guests.append(s)
-	func spray() -> void: start("spray"); wind(0.7); for i in 5: at(0.6 + i * 0.32, func(): c.strike_t = 0.2; spread(3 + i % 2, 0.7, 130.0, 0.7, "jet")); end(2.8, 1.1)
+	func spray() -> void: start("spray"); wind(0.7); for i in 5: at(0.6 + i * 0.32, func(): jab(0.2); spread(3 + i % 2, 0.7, 130.0, 0.7, "jet")); end(2.8, 1.1)
 	func wave() -> void:                                             # the sea draws back; then it all comes at once, from her: get a rock between you
 		start("wave"); at(0.0, func(): hop(rim(-PI * 0.5, 0.66), 0.6, 16.0)); at(0.65, func(): wind(2.1, 0.01); cry(1.0); gale(Vector2.UP, 26.0, 1.9); if posts.is_empty(): post(rim(PI * 0.5, 0.4), "rock_beach", 14.0, 2); mark(c.position, 400.0, 2.1, 1.9, {"block": true, "push": 340.0, "quiet_fx": true}))
 		at(2.75, func(): strike(0.5); w.shake = 7.0; surge(c.position, 260.0, 420.0, 0.0, "water", [], 10.0)); at(2.9, func(): if posts.size() > 2: break_post(posts[randi() % posts.size()])); end(3.3, 2.2)
 	func whirl() -> void:                                            # a whirlpool round her: walk against it, and be out when it shuts
-		start("whirl"); wind(0.6, 0.01); at(0.6, func(): drag(58.0, 3.0); c.state = c.S_ATTACK; c.strike_t = 3.0); at(2.0, func(): mark(c.position, 78.0, 1.6, 1.6, {"push": 260.0})); for i in 3: at(1.0 + i * 0.7, func(): spread(4, 0.9, 96.0, 0.6, "bubble"))
+		start("whirl"); wind(0.6, 0.01); at(0.6, func(): drag(58.0, 3.0); keep(3.0)); at(2.0, func(): mark(c.position, 78.0, 1.6, 1.6, {"push": 260.0})); for i in 3: at(1.0 + i * 0.7, func(): spread(4, 0.9, 96.0, 0.6, "bubble"))
 		end(3.8, 1.9)
-	func jets() -> void: start("jets"); at(0.0, func(): hop(home, 0.5, 16.0)); at(0.5, func(): wind(0.9, 0.01); var a := randf() * TAU; for i in 2: beam(home, Vector2.RIGHT.rotated(a + i * PI), 210.0, 8.0, 0.95, 4.6, 0.62, 1.0, "water", {"me": true})); at(1.4, func(): c.state = c.S_ATTACK; c.strike_t = 4.5); end(6.1, 2.0)
+	func jets() -> void: start("jets"); at(0.0, func(): hop(home, 0.5, 16.0)); at(0.5, func(): wind(0.9, 0.01); var a := randf() * TAU; for i in 2: beam(home, Vector2.RIGHT.rotated(a + i * PI), 210.0, 8.0, 0.95, 4.6, 0.62, 1.0, "water", {"me": true})); at(1.4, func(): keep(4.5)); end(6.1, 2.0)
 
 # ================================================================== the swamp
 class Murkwell extends BossFight:
@@ -186,14 +186,14 @@ class OldSnapjaw extends BossFight:
 	func sink(n: int) -> void:
 		start("sink"); wind(0.6, 0.01)
 		for i in n:
-			at(0.6 + i * 2.2, func(): pool(c.position, 34.0, 3.0, "bog", 0.0, 0.6); burrow(40.0, 1.65, 1.6, Color("6a7a4a"), {"follow": 0.42, "pace": 100.0, "push": 260.0}, func(p): w.shake = 5.0; c.strike_t = 0.3; pool(p, 30.0, 5.0, "bog", 0.0, 0.8)))
+			at(0.6 + i * 2.2, func(): pool(c.position, 34.0, 3.0, "bog", 0.0, 0.6); burrow(40.0, 1.65, 1.6, Color("6a7a4a"), {"follow": 0.42, "pace": 100.0, "push": 260.0}, func(p): w.shake = 5.0; jab(0.3); pool(p, 30.0, 5.0, "bog", 0.0, 0.8)))
 			for k in 6: at(0.9 + i * 2.2 + k * 0.22, func(): for e in c.extra: if e.has("follow"): w.fx("sparkle", 3, e.pos + Vector2(randf_range(-12, 12), randf_range(-8, 8)), 0, Color("bfe0a0"), 14.0))
 		end(0.65 + n * 2.2, 2.3)
 	func deathroll() -> void:                                        # it throws itself over and over, straight on, then turns and comes back
 		start("roll")
 		for i in 2 if phase < 3 else 3: at(i * 1.75, func(): wind(0.85); lane(c.position, c.dir, 330.0, 22.0, 0.85, 0.0, {"dry": true, "aim": true})); at(0.85 + i * 1.75, func(): run(c.dir, 330.0, 330.0, 1.4, Callable(), {"each": func(p): FxSheet.play(w.fx_root, "splat", p, "crystal_blue"), "gap": 30.0}))
 		end(3.7 if phase < 3 else 5.4, 1.6)
-	func gulp() -> void: start("drag"); wind(0.6, 0.3); at(0.6, func(): c.state = c.S_ATTACK; c.strike_t = 2.2; drag(60.0, 2.2)); at(1.7, func(): mark(c.position, 66.0, 1.2, 1.8, {"push": 280.0, "el": ""})); end(3.0, 1.8)
+	func gulp() -> void: start("drag"); wind(0.6, 0.3); at(0.6, func(): keep(2.2); drag(60.0, 2.2)); at(1.7, func(): mark(c.position, 66.0, 1.2, 1.8, {"push": 280.0, "el": ""})); end(3.0, 1.8)
 	func flood() -> void:                                            # the water comes up. Four tussocks stay dry, then two
 		start("flood"); at(0.0, func(): hop(home, 0.5, 14.0)); at(0.5, func(): wind(1.7, 0.01); cry(1.0); var a := randf() * TAU; shelter([rim(a, 0.62), rim(a + 1.57, 0.62), rim(a + 3.14, 0.62), rim(a + 4.71, 0.62)], 22.0, 1.75, 1.6, {"el": "water"}); shelter([rim(a + 0.8, 0.6), rim(a + 3.9, 0.6)], 24.0, 1.7, 1.6, {"el": "water", "wait": 1.95})); at(2.3, func(): strike()); end(4.4, 2.0)
 	func ended() -> void: hide(false)
@@ -255,7 +255,7 @@ class ElderMorel extends BossFight:
 				else: roots()
 	func roots() -> void:                                            # roots burst up in spokes that turn a step at a time
 		start("roots"); wind(0.8, 0.01); var a := randf() * TAU; var turn_by := 0.33 if randf() < 0.5 else -0.33; var arms := 4 if phase < 3 else 5
-		for k in 5: at(0.4 + k * 0.62, func(): c.strike_t = 0.2; for i in arms: lane(home, Vector2.RIGHT.rotated(a + i * TAU / arms + k * turn_by), 200.0, 10.0, 0.75, 1.0))
+		for k in 5: at(0.4 + k * 0.62, func(): jab(0.2); for i in arms: lane(home, Vector2.RIGHT.rotated(a + i * TAU / arms + k * turn_by), 200.0, 10.0, 0.75, 1.0))
 		end(4.1, 1.9)
 	func bad_air() -> void:                                          # the air goes bad: stand by a glowing cap
 		start("bad"); wind(2.2, 0.01); cry(0.8); var n := 3 if phase == 1 else 2; var a := randf() * TAU
@@ -263,5 +263,5 @@ class ElderMorel extends BossFight:
 		if phase == 3: at(2.5, func(): var S := []; for i in n: S.append(rim(a + PI / n + i * TAU / n, 0.66)); shelter(S, 26.0, 1.9, 1.7, {"el": "nature"}))
 		end(3.0 if phase < 3 else 5.0, 2.4)
 	func ring() -> void: start("ring"); wind(0.8, 0.01); at(0.4, func(): var q := yp(); for s in 3: var rr: float = [82.0, 48.0, 0.0][s]; var n: int = [11, 7, 1][s]; for i in n: mark(inner(q + Vector2.RIGHT.rotated(i * TAU / n + s * 0.3) * rr, 0.97), 21.0 if s < 2 else 32.0, 0.85, 0.9, {"wait": s * 0.65, "cb": func(e): if s == 2: pool(e.pos, 28.0, 5.0, "spore", 0.25, 0.8)})); end(3.0, 1.8)
-	func beams() -> void: start("beams"); wind(1.0, 0.01); at(0.0, func(): var a := randf() * TAU; var way := 0.5 if randf() < 0.5 else -0.5; for i in 2 if phase == 2 else 3: beam(home, Vector2.RIGHT.rotated(a + i * TAU / (2 if phase == 2 else 3)), 215.0, 8.0, 1.05, 5.0, way, 1.0, "spore")); at(1.0, func(): c.state = c.S_ATTACK; c.strike_t = 5.0); for i in 3: at(2.0 + i * 1.3, func(): mark(yp(0.4), 24.0, 0.9, 0.9)); end(6.4, 2.2)
+	func beams() -> void: start("beams"); wind(1.0, 0.01); at(0.0, func(): var a := randf() * TAU; var way := 0.5 if randf() < 0.5 else -0.5; for i in 2 if phase == 2 else 3: beam(home, Vector2.RIGHT.rotated(a + i * TAU / (2 if phase == 2 else 3)), 215.0, 8.0, 1.05, 5.0, way, 1.0, "spore")); at(1.0, func(): keep(5.0)); for i in 3: at(2.0 + i * 1.3, func(): mark(yp(0.4), 24.0, 0.9, 0.9)); end(6.4, 2.2)
 	func slam() -> void: start("slam"); wind(0.9, 0.01); at(0.0, func(): mark(home, 84.0, 0.95, 1.5, {"push": 340.0})); at(0.95, func(): strike(0.4); surge(home, 110.0, 250.0, 0.8, "spore", [[randf() * TAU, 0.6], [randf() * TAU, 0.6]])); end(1.6, 1.8)

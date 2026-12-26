@@ -145,6 +145,7 @@ func _ready() -> void:
 	if inst.has("art") and ResourceLoader.exists("res://assets/creatures/%s.png" % String(inst.art)):      # 1.0: a village chief is drawn from a sheet of its own (one row, 15 frames)
 		var own := DB.t("creatures/" + String(inst.art)); sheet = [own, DB.cell(own), 1.0]; inst.v = 0
 	spr = Sprite2D.new(); spr.texture = sheet[0]; spr.region_enabled = true; cell = int(sheet[1]); base_scale = float(sheet[2]); smooth = spr.texture.get_width() >= cell * 21; blows = spr.texture.get_width() >= cell * 25
+	if is_boss and not inst.has("art") and is_equal_approx(base_scale, 1.0) and int(inst.get("look", inst.v)) == 0: acts = acts_of(String(inst.sp))      # 1.18.0
 	spr.scale = Vector2(base_scale, base_scale); drawn_h = roundf(float(bx[3]) * cell / size * base_scale)
 	foot_y = roundf(-cell / 2.0 + 3.0 - (7.0 * cell / size if fly else 0.0)); spr.offset = Vector2(0, foot_y); add_child(spr)
 	if GLOWS.has(String(inst.sp)):                                   # 0.92.0 (cr1): what is drawn burning or glowing also lights the ground round it
@@ -169,6 +170,19 @@ const LIFTS := ["spring", "drop", "hop"]          # off the ground
 const SEEN := ["spring", "drop", "under", "out"]  # out of reach, but still to be seen
 var act := ""; var act_t := 0.0; var act_d := 0.0; var act_h := 0.0
 var act_tex: Texture2D = null; var own_tex: Texture2D = null; var shade_k := 1.0
+## 1.18.0: the lords' own acts (data/boss_acts.json, painted by art_src/art281_lords.py): each has its pictures from the side (s), coming (f) and going (b),
+## and a time for each (t), a speed to go round them at (loop), or neither: then they are spread over as long as it lasts. A sheet of these is a grid.
+var acts := {}
+static var _all_acts := {}
+static func acts_of(id: String) -> Dictionary:
+	if _all_acts.is_empty(): var q = JSON.parse_string(FileAccess.get_file_as_string("res://data/boss_acts.json")); _all_acts = q if q is Dictionary else {"": {}}
+	return _all_acts.get(id, {})
+func own_act(nm: String) -> Dictionary: return (acts.acts as Dictionary).get(nm, {}) if not acts.is_empty() else {}
+func act_for(move: String, part: String) -> String:
+	## Which act goes with this part of a move: w drawing back, h striking, l while it goes on, r running, s a cry.
+	if acts.is_empty(): return ""
+	var M: Dictionary = acts.moves; var own: Dictionary = M.get(move, {}); return String(own.get(part, (M.get("*", {}) as Dictionary).get(part, "")))
+func knows_act(nm: String) -> bool: return nm in ACTS or nm in ["", "hop", "aloft", "under", "out"] or not own_act(nm).is_empty()
 func perform(nm: String, secs := 0.0, high := 0.0) -> void:
 	if act in LIFTS and not (nm in LIFTS): spr.position.y = 0.0
 	act = nm; act_t = 0.0; act_d = secs; act_h = high
@@ -182,6 +196,23 @@ func act_lift() -> float:
 	return -act_h * (sin(k * PI * 0.5) if act == "spring" else ((1.0 - pow(k, 1.8)) if act == "drop" else sin(k * PI)))
 func seen() -> bool: return away_t <= 0.0 or act in SEEN
 func _act_frame() -> int:
+	if not acts.is_empty():
+		var A := own_act(act)
+		if A.is_empty(): return -1
+		var L: Array = A.get("sfb"[clampi(view, 0, 2)], A.get("s", [])); var n := L.size(); var kk := 1.0 if act_d <= 0.0 else act_t / act_d
+		if A.has("loop"): return int(L[int(act_t * float(A.loop)) % n]) if act_d <= 0.0 or act_t < act_d else -1
+		if act == "hop":
+			var cuts: Array = [0.16, 0.44, 0.66] if n == 4 else ([0.16, 0.58] if n == 3 else [0.5]); var i := 0
+			while i < cuts.size() and i < n - 1 and kk >= float(cuts[i]): i += 1
+			return int(L[i])
+		if A.has("t"):
+			var S: Array = A.get("s", L); var u := 0.0                  # its times are those of the pictures from the side: as many as there are of the others are spread over the same
+			for i in S.size():
+				u += float(A.t[mini(i, (A.t as Array).size() - 1)])
+				if act_t < u: return int(L[mini(n - 1, int(i * n / float(S.size())))])
+			return -1
+		if kk >= 1.0: return int(L[n - 1]) if A.has("hold") else -1
+		return int(L[mini(n - 1, int(kk * n))])
 	if act == "hop": var k := act_t / maxf(0.01, act_d); return 2 if act_t < minf(0.09, act_d * 0.4) else (3 if k < 0.42 else (4 if k < 0.62 else 5))
 	var at := 0.0
 	for s in ACTS.get(act, []):
@@ -192,15 +223,17 @@ func _act_look(dt: float) -> void:
 	## After the frame it would be in otherwise: the one it is acting, how high it is, how much of it is above the ground, and how big its shadow is.
 	if own_tex == null: return
 	act_t += dt; var f := _act_frame()
-	if act != "" and f < 0 and ACTS.has(act): perform("")
+	if act != "" and f < 0 and (not own_act(act).is_empty() if not acts.is_empty() else ACTS.has(act)): perform("")
 	if f >= 0 and act_tex != null:
-		spr.texture = act_tex; spr.region_rect = Rect2(f * ACT_CELL, int(inst.get("look", inst.v)) * ACT_CELL, ACT_CELL, ACT_CELL); spr.offset.y = -ACT_CELL / 2.0 + 3.0; spr.flip_h = face < 0.0
+		var cols: int = int(acts.get("cols", 0)); var row := int(inst.get("look", inst.v))
+		spr.texture = act_tex; spr.region_rect = Rect2(f * ACT_CELL, row * ACT_CELL, ACT_CELL, ACT_CELL) if cols == 0 else Rect2(f % cols * ACT_CELL, f / cols * ACT_CELL, ACT_CELL, ACT_CELL)
+		spr.offset.y = -ACT_CELL / 2.0 + 3.0; spr.flip_h = face < 0.0 and (view == 0 or acts.is_empty() or not own_act(act).has("sfb"[clampi(view, 0, 2)]))
 	if act in LIFTS: spr.position.y = roundf(act_lift())
 	elif act in ["under", "out"]:                                        # into the ground, or up out of it: what is below the line of the ground is not drawn
 		var k := clampf(act_t / maxf(0.01, act_d), 0.0, 1.0); var n := 2.0 * roundf(drawn_h * (k if act == "under" else 1.0 - k) * 0.5)
 		spr.region_rect.size.y -= n; spr.offset.y += n * 0.5
 		if act == "out" and k >= 1.0: perform("")
-	var want := 0.7 if act == "aloft" else (clampf(1.0 + spr.position.y / 400.0, 0.7, 1.0) if act in LIFTS else (1.3 if f == 6 or f == 7 else 1.0))
+	var want := 0.7 if act == "aloft" else (clampf(1.0 + spr.position.y / 400.0, 0.7, 1.0) if act in LIFTS else (1.3 if acts.is_empty() and (f == 6 or f == 7) else 1.0))
 	if absf(want - shade_k) > 0.06 or (want == 1.0 and shade_k != 1.0): shade_k = want; var q := foot_shadow(radius * want); shadow.texture = q.texture; shadow.offset = q.offset; q.free()
 	shadow.visible = seen() and act != "under" or act == "aloft"           # gone up out of sight: only its shadow is left, hunting over the ground
 
@@ -1174,9 +1207,15 @@ func _die_now() -> void:
 	if is_boss:
 		for i in randi_range(2, 4): world.drop_item("paper", position + Vector2(randf_range(-12, 12), 0))
 		world.boss_fell(self)
+	if fall(): return
 	var tw := create_tween().set_parallel(true)
 	_frame(8); tw.tween_property(spr, "modulate:a", 0.0, 0.3)            # 0.92.0: it falls in its hurt frame and fades (no squash)
 	tw.chain().tween_callback(queue_free)
+func fall() -> bool:
+	## 1.18.0: a lord goes down slowly, lies there, and is gone. In every game: this one runs it, the others hear that it is dead ("die").
+	if own_act("fall").is_empty(): return false
+	state = S_DEAD; view = 0; tele = {}; extra.clear(); spr.position.y = 0.0; spr.modulate = Color.WHITE; perform("fall"); _act_look(0.0); _rim_tick(0.0); queue_redraw()
+	var tw := create_tween(); tw.tween_method(func(s: float): act_t = s; _act_look(0.0), 0.0, 1.5, 1.5); tw.tween_property(spr, "modulate:a", 0.0, 0.5); tw.parallel().tween_property(shadow, "modulate:a", 0.0, 0.5); tw.tween_callback(queue_free); return true
 
 # ------------------------------------------------------------------ playing together
 func net_pack() -> Array:
@@ -1198,7 +1237,7 @@ func net_take(e: Array) -> void:
 	var m: Array = e[24] if e.size() > 24 else []
 	if m.is_empty(): m = [false, false, false, 0.0, 0.0, 0.0, 0.0, "", 0.0, 0.0, 0.0, 0.0]
 	var doing := String(m[12]) if m.size() > 14 else ""                 # 1.13.2: what it is acting out
-	if doing != act and (doing in ACTS or doing in ["", "hop", "aloft", "under", "out"]): perform(doing, clampf(float(m[13]) if doing != "" else 0.0, 0.0, 9.0), clampf(float(m[14]) if doing != "" else 0.0, 0.0, 400.0))
+	if doing != act and knows_act(doing): perform(doing, clampf(float(m[13]) if doing != "" else 0.0, 0.0, 9.0), clampf(float(m[14]) if doing != "" else 0.0, 0.0, 400.0))
 	lookout = m[0]; horned = m[1]; horn_t = float(m[3]); hasten_t = float(m[4]); strike_t = maxf(strike_t - 0.1, float(m[5])); net_lift = float(m[6]); linked = Net.cre.get(String(m[7])) if String(m[7]) != "" else null; blind = float(m[8]); mark_t = float(m[9]); mark_more = float(m[10]); chill = float(m[11])
 	if lurk != bool(m[2]): lurk = bool(m[2]); visible = not lurk
 	if e.size() > 25 and not (e[25] as Array).is_empty():
@@ -1246,6 +1285,7 @@ func net_die() -> void:
 func _net_die_now() -> void:
 	if state == S_DEAD: return
 	no_ghost(); state = S_DEAD; tele = {}; extra.clear()             # 1.9.0: how it goes (the burst, the cry) comes with the rest of what is seen there (NetShow)
+	if fall(): return
 	var tw := create_tween().set_parallel(true)
 	_frame(8); tw.tween_property(spr, "modulate:a", 0.0, 0.3); tw.chain().tween_callback(queue_free)      # 0.92.0: hurt frame and fade, no squash
 
@@ -1262,7 +1302,7 @@ func charge_trail() -> void:
 
 # ------------------------------------------------------------------ looks
 func _look(dt: float, moving: bool) -> void:
-	if state == S_DEAD: return                                       # 0.92.0: fallen (a puppet too): it keeps its hurt frame while it fades
+	if state == S_DEAD: return                                       # 0.92.0: fallen (a puppet too): it keeps its hurt frame while it fades (a lord goes down on its own clock: fall)
 	spr.flip_h = face < 0.0
 	strike_t = max(0.0, strike_t - dt)
 	var jolt := 0.0                                                  # 0.92.0: whole pixels only, never a squash, stretch or tilt of the drawing

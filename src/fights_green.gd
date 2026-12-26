@@ -244,14 +244,14 @@ class HollowStag extends BossFight:
 		end(0.6 + n * 1.35 + 0.3, 1.0)
 	func sweep() -> void:                                            # antlers low, twice, then it rears and stamps
 		start("sweep"); wind(0.6); at(0.0, func(): fan(c.position, c.dir, 1.15, 62.0, 0.6, 1.1, {"blade": true, "push": 240.0})); at(0.6, func(): strike(0.2)); at(0.85, func(): wind(0.5); fan(c.position, c.dir, 1.15, 62.0, 0.5, 1.1, {"blade": true, "push": 240.0}))
-		at(1.35, func(): strike(0.2)); at(1.6, func(): wind(0.8, 0.01); mark(c.position, 58.0, 0.8, 1.4)); at(2.4, func(): strike(0.4); fissures(3, 1.0, 230.0, "nature", 0.8)); end(2.8, 1.6)
+		at(1.35, func(): strike(0.2)); at(1.6, func(): pose = "sweep3"; wind(0.8, 0.01); mark(c.position, 58.0, 0.8, 1.4)); at(2.4, func(): strike(0.4); fissures(3, 1.0, 230.0, "nature", 0.8)); end(2.8, 1.6)
 	func three() -> void:                                            # three stags at the edge of the trees. Only one casts a shadow: it is the one that hits, and the one to hit
 		start("three"); wind(0.6, 0.01); at(0.6, func(): hide(true); w.puff(c.position, 16, Color("9af0d0"), 26.0, 0.6))
 		at(1.0, func():
 			var a := randf() * TAU; var real := randi() % 3
 			for i in 3:
 				var q := rim(a + i * TAU / 3.0, 0.86); var d: Vector2 = (yp(0.3) - q).normalized(); lane(q, d, 400.0, 14.0, 1.25, 0.0 if i == real else 0.9, {"dry": i == real, "el": "water"})
-				if i == real: c.position = q; c.dir = d; c.view = c.way_to(d); hide(false); c.state = c.S_WINDUP; c.wind = 0.0; c.wind_total = 1.25; turn_rate = 0.001)
+				if i == real: c.position = q; c.dir = d; c.view = c.way_to(d); hide(false); c.state = c.S_WINDUP; c.wind = 0.0; c.wind_total = 1.25; turn_rate = 0.001; show("w", 1.25))
 		at(2.25, func(): run(c.dir, 420.0, 370.0, 1.5, Callable(), {"crash": func(o): if o != null: daze(3.4)})); end(3.8, 1.4)
 	func moon() -> void:                                             # the wood goes dark, and the moon finds three places: stand in one
 		start("moon"); at(0.0, func(): hop(home + Vector2(0, -30), 0.5, 20.0)); at(0.55, func(): wind(1.9, 0.01); cry(1.0)); at(0.6, func(): var a := randf() * TAU; shelter([rim(a, 0.62), rim(a + TAU / 3.0, 0.5), rim(a + TAU * 2.0 / 3.0, 0.62)], 25.0, 1.9, 1.8, {"el": "shadow"}))
@@ -330,7 +330,7 @@ class HarvestWarden extends BossFight:
 		end(n * 1.35 + 0.1, 1.5)
 	func leaves() -> void:
 		start("leaves"); wind(0.8, 0.01); var a := randf() * TAU; var way := 1.0 if randf() < 0.5 else -1.0; var arms := 3 if phase < 3 else 4
-		for i in 24: at(0.8 + i * 0.1, func(): c.strike_t = 0.15; for k in arms: shot(Vector2.RIGHT.rotated(a + way * i * 0.21 + k * TAU / arms), 92.0, 0.65, "leaf"))
+		for i in 24: at(0.8 + i * 0.1, func(): jab(0.15); for k in arms: shot(Vector2.RIGHT.rotated(a + way * i * 0.21 + k * TAU / arms), 92.0, 0.65, "leaf"))
 		end(3.5, 1.3)
 	func reap_rows() -> void:
 		start("rows"); at(0.0, func(): hop(rim(-PI * 0.5, 0.7), 0.4, 20.0)); at(0.45, func(): wind(0.95, 0.01); rows(false, 7, 15.0, 1.0, 1.2, [1, 3, 5], {"el": "fire"})); at(1.5, func(): strike(0.2); rows(false, 7, 15.0, 0.9, 1.2, [0, 2, 4, 6], {"el": "fire"})); at(2.4, func(): strike(0.2))
@@ -354,5 +354,5 @@ class HarvestWarden extends BossFight:
 		hide(false); c.position = q; clear_crows(); daze(4.0)
 	func trap(q: Vector2) -> void: if not over and on: mark(q, 46.0, 0.6, 1.2, {"el": "fire", "push": 240.0})
 	func wheel() -> void:                                            # the scythe goes round him on a long chain: three blades of it, turning
-		start("wheel"); at(0.0, func(): hop(home, 0.5, 20.0)); at(0.5, func(): wind(0.9, 0.01); var a := randf() * TAU; var way := 0.85 if randf() < 0.5 else -0.85; for i in 3: beam(home, Vector2.RIGHT.rotated(a + i * TAU / 3.0), 190.0, 6.0, 1.0, 4.4, way, 1.0, "fire", {"me": true})); at(1.5, func(): c.state = c.S_ATTACK; c.strike_t = 4.0); end(6.0, 2.2)
+		start("wheel"); at(0.0, func(): hop(home, 0.5, 20.0)); at(0.5, func(): wind(0.9, 0.01); var a := randf() * TAU; var way := 0.85 if randf() < 0.5 else -0.85; for i in 3: beam(home, Vector2.RIGHT.rotated(a + i * TAU / 3.0), 190.0, 6.0, 1.0, 4.4, way, 1.0, "fire", {"me": true})); at(1.5, func(): keep(4.0)); end(6.0, 2.2)
 	func ended() -> void: hide(false)
