@@ -92,12 +92,14 @@ static func paint(w: World, img: Image, tx0: int, ty0: int) -> void:
 static func _open(w: World, c: Rect2i, to: Vector2i) -> void:
 	## Where a road runs through a yard's open ground (its alpha is 254 in the picture) that ground is taken away again, a tile to either side: the road
 	## shows, and only floors that were laid on purpose lie over it. `to`: from the world's pixels to the picture's.
-	for ty in range(c.position.y / World.T, (c.end.y - 1) / World.T + 1):
-		for tx in range(c.position.x / World.T, (c.end.x - 1) / World.T + 1):
-			var near := false
-			for dy in [0, -1, 1]:
-				for dx in [0, -1, 1]: if not near and w.plan_hit(Vector2i(tx + dx, ty + dy), ["road"]): near = true
-			if not near: continue
+	var a := c.position / World.T; var z := (c.end - Vector2i.ONE) / World.T; var near := {}
+	for ty in range(a.y - 1, z.y + 2):
+		for tx in range(a.x - 1, z.x + 2):
+			if not w.plan_hit(Vector2i(tx, ty), ["road"]): continue
+			for dy in [-1, 0, 1]: for dx in [-1, 0, 1]: near[(ty + dy) * World.N + tx + dx] = true
+	for ty in range(a.y, z.y + 1):
+		for tx in range(a.x, z.x + 1):
+			if not near.has(ty * World.N + tx): continue
 			var q := Rect2i(tx * World.T, ty * World.T, World.T, World.T).intersection(c); var at := Rect2i(q.position + to, q.size); var d := _img.get_region(at).get_data(); var any := false
 			for i in range(3, d.size(), 4): if d[i] == 254: d[i] = 0; any = true
 			if any: _img.blit_rect(Image.create_from_data(q.size.x, q.size.y, false, Image.FORMAT_RGBA8, d), Rect2i(Vector2i.ZERO, q.size), at.position)
