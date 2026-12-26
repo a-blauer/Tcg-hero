@@ -13,10 +13,14 @@ _P = json.load(open(R + '/data/palette.json'))['ramps']
 _hx = lambda h: tuple(int(h.lstrip('#')[i:i + 2], 16) for i in (0, 2, 4))
 NAMES = sorted(n for n in _P if not n.endswith('_h')); ID = {n: i for i, n in enumerate(NAMES)}; LEN = np.array([len(_P[n]) for n in NAMES])
 TAB = np.zeros((len(NAMES), 18, 3), np.uint8)                              # color by ramp and twice the step
+_ALL = np.array(sorted({_hx(q) for c in _P.values() for q in c}))
+def _near(c):
+    """The palette's own color nearest to one (for a half step of a ramp that has none)."""
+    return tuple(int(v) for v in _ALL[(((_ALL - np.array(c)) ** 2) * (2, 4, 3)).sum(1).argmin()])
 for _n in NAMES:
     _c = [_hx(q) for q in _P[_n]]; _h = [_hx(q) for q in _P.get(_n + '_h', [])]
     for _k in range(2 * len(_c) - 1):
-        TAB[ID[_n], _k] = _c[_k // 2] if _k % 2 == 0 else (_h[_k // 2] if _k // 2 < len(_h) else tuple((_c[_k // 2][i] + _c[_k // 2 + 1][i]) // 2 for i in range(3)))
+        TAB[ID[_n], _k] = _c[_k // 2] if _k % 2 == 0 else (_h[_k // 2] if _k // 2 < len(_h) else _near([(_c[_k // 2][i] + _c[_k // 2 + 1][i]) // 2 for i in range(3)]))
 GRASS = {'meadow': 'grass_meadow', 'forest': 'grass_forest', 'autumn': 'grass_autumn', 'coast': 'grass_meadow', 'swamp': 'grass_swamp', 'steppe': 'grass_steppe', 'fungal': 'moss_fungal', 'sand': 'sand', 'desert': 'desert', 'barrens': 'barrens', 'tundra': 'snow', 'volcanic': 'ash', 'crystal': 'ground_crystal', 'path': 'dirt', 'soil': 'soil'}
 _J = json.load(open(R + '/data/turf.json')); _S = _J['size']; _T = None; _TC = {}
 # Mirefen and Emberfall are drawn in grounds of their own (Lands.SKIN): what is laid here as swamp or path is painted as they show it, where the turf sheet has it
