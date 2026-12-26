@@ -11639,6 +11639,17 @@ func _yards280() -> void:
 		elif m == 17 and int(pc.get_slice(":", 0)) != 17: bare["%s up as %s" % [st, pc]] = true
 	for z in DB.ZONE_ORDER: for kd in ["f", "w"]: if not sets.has("%s:%s" % [kd, z]): bare["no %s in %s" % [kd, z]] = true
 	check(bare.is_empty() and n_f > 500, "%d lengths of fence, wall and hedge each have a piece that joins what stands next to them, in their own zone's stuff  %s" % [n_f, str(bare.keys().slice(0, 6))])
+	# and a field's hedge has a hole only where there is a reason for one: a road, a village, a yard, something set down in its place
+	var gaps := []
+	for z in ZonePlan.dress_data():
+		var P: Dictionary = ZonePlan.dress_data()[z].props; var y0: int = w.zone_y0(w.order.find(z)); var n_h := 0; var lost := 0
+		for id in P:
+			if Fences.kind(String(id).trim_suffix("!")) != "h": continue
+			for q in range(0, (P[id] as Array).size(), 2):
+				var t := Vector2i(int(P[id][q]), y0 + int(P[id][q + 1])); var i := t.y * World.N + t.x; n_h += 1
+				if not (w.placed.has(i) or w.pads.has(i) or w.solid_extra.has(i) or w.plan_wet(t) or not w._land(t) or w.plan_hit(t, ["road"]) or w.village_rects.any(func(r): return (r as Rect2).has_point(Vector2(t)))): lost += 1
+		if lost > maxi(4, n_h / 50): gaps.append("%s: %d of %d gone" % [z, lost, n_h])
+	check(gaps.is_empty(), "the fields' hedges stand whole  %s" % str(gaps))
 	w.enter_shop(false); await wait(0.2)
 
 func _new270() -> void:

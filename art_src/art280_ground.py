@@ -13,10 +13,22 @@ _P = json.load(open(R + '/data/palette.json'))['ramps']
 _hx = lambda h: tuple(int(h.lstrip('#')[i:i + 2], 16) for i in (0, 2, 4))
 NAMES = sorted(n for n in _P if not n.endswith('_h')); ID = {n: i for i, n in enumerate(NAMES)}; LEN = np.array([len(_P[n]) for n in NAMES])
 TAB = np.zeros((len(NAMES), 18, 3), np.uint8)                              # color by ramp and twice the step
+_ALL = np.array(sorted({_hx(q) for c in _P.values() for q in c}))
+def _lab(c):
+    """A color as the eye measures it (OKLab)."""
+    c = np.asarray(c, float) / 255.; c = np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
+    return np.cbrt(c @ np.array([[.4122214708, .2119034982, .0883024619], [.5363325363, .6806995451, .2817188376], [.0514459929, .1073969566, .6299787005]])) @ np.array([[.2104542553, 1.9779984951, .0259040371], [.7936177850, -2.4285922050, .7827717662], [-.0040720468, .4505937099, -.8086757660]])
+_LAB = _lab(_ALL)
+def _near(c, up):
+    """For a half step of a ramp that has none of its own: the palette's color that looks most like it, if there is one of the same hue; else the next step up."""
+    d = _LAB - _lab(c); hue = np.hypot(d[:, 1], d[:, 2]); q = np.sqrt(d[:, 0] ** 2 + 2.5 * hue ** 2) + (hue > .018); j = int(q.argmin()); return (tuple(int(v) for v in _ALL[j]), True) if q[j] <= .05 else (up, False)
+OWN = np.zeros((len(NAMES), 18), bool); HAVE = np.ones((len(NAMES), 18), bool)          # which of those are the ramp's own steps, and which half steps look like one
 for _n in NAMES:
     _c = [_hx(q) for q in _P[_n]]; _h = [_hx(q) for q in _P.get(_n + '_h', [])]
     for _k in range(2 * len(_c) - 1):
-        TAB[ID[_n], _k] = _c[_k // 2] if _k % 2 == 0 else (_h[_k // 2] if _k // 2 < len(_h) else tuple((_c[_k // 2][i] + _c[_k // 2 + 1][i]) // 2 for i in range(3)))
+        OWN[ID[_n], _k] = _k % 2 == 0 or _k // 2 < len(_h)
+        if OWN[ID[_n], _k]: TAB[ID[_n], _k] = _c[_k // 2] if _k % 2 == 0 else _h[_k // 2]
+        else: TAB[ID[_n], _k], HAVE[ID[_n], _k] = _near([(_c[_k // 2][i] + _c[_k // 2 + 1][i]) // 2 for i in range(3)], _c[_k // 2 + 1])
 GRASS = {'meadow': 'grass_meadow', 'forest': 'grass_forest', 'autumn': 'grass_autumn', 'coast': 'grass_meadow', 'swamp': 'grass_swamp', 'steppe': 'grass_steppe', 'fungal': 'moss_fungal', 'sand': 'sand', 'desert': 'desert', 'barrens': 'barrens', 'tundra': 'snow', 'volcanic': 'ash', 'crystal': 'ground_crystal', 'path': 'dirt', 'soil': 'soil'}
 _J = json.load(open(R + '/data/turf.json')); _S = _J['size']; _T = None; _TC = {}
 # Mirefen and Emberfall are drawn in grounds of their own (Lands.SKIN): what is laid here as swamp or path is painted as they show it, where the turf sheet has it
@@ -29,20 +41,20 @@ def skin(zone, kind):
 
 
 def turf_piece(kind):
-    """A square of the open land as ramps and steps: every color looked up among the palette's (its own ramp first)."""
+    """A square of the open land as ramps and steps: every color looked up among the palette's (its own ramp first), the colors themselves, and which of them are a ramp's own."""
     global _T
     if kind not in _TC:
         if _T is None: _T = np.array(Image.open(R + '/assets/world/turf.png').convert('RGB')).astype(int)
-        x, y = _J['at'][kind]; a = _T[y * _S:y * _S + _S, x * _S:x * _S + _S]; key = a[..., 0] * 65536 + a[..., 1] * 256 + a[..., 2]; r = np.zeros(key.shape, np.int16); k = np.zeros(key.shape, np.float32)
+        x, y = _J['at'][kind]; a = _T[y * _S:y * _S + _S, x * _S:x * _S + _S]; key = a[..., 0] * 65536 + a[..., 1] * 256 + a[..., 2]; r = np.zeros(key.shape, np.int16); k = np.zeros(key.shape, np.float32); e = np.zeros(key.shape, bool)
         own = ID[GRASS[kind]]; order = [own] + [i for i in range(len(NAMES)) if i != own]
         for c in np.unique(key):
             q = np.array([c >> 16, (c >> 8) & 255, c & 255]); best = None
             for i in order:
-                d = np.abs(TAB[i, :2 * LEN[i] - 1].astype(int) - q).sum(1); j = int(d.argmin()); v = int(d[j]) + (0 if i == own else 6)
+                d = np.abs(TAB[i, :2 * LEN[i] - 1].astype(int) - q).sum(1) + ~OWN[i, :2 * LEN[i] - 1] * 9999; j = int(d.argmin()); v = int(d[j]) + (0 if i == own else 6)
                 if best is None or v < best[0]: best = (v, i, j / 2.0)
                 if i == own and d[j] == 0: break
-            m = key == c; r[m] = best[1]; k[m] = best[2]
-        _TC[kind] = (r, k)
+            m = key == c; r[m] = best[1]; k[m] = best[2]; e[m] = best[0] % 6 == 0 and tuple(TAB[best[1], int(best[2] * 2)]) == tuple(q)
+        _TC[kind] = (r, k, key.astype(np.int32), e)
     return _TC[kind]
 
 
@@ -65,7 +77,7 @@ def rnd(*a):
 class Plot:
     def __init__(s, zone, site, x0=-256, y0=-224, x1=256, y1=160):
         s.zone = zone; s.site = site; s.x0, s.y0, s.w, s.h = x0, y0, x1 - x0, y1 - y0; s.X, s.Y = np.meshgrid(np.arange(x0, x1) + .5, np.arange(y0, y1) + .5)
-        s.r = np.full((s.h, s.w), -1, np.int16); s.k = np.zeros((s.h, s.w), np.float32); s.kinds = {}; s._n = {}
+        s.r = np.full((s.h, s.w), -1, np.int16); s.k = np.zeros((s.h, s.w), np.float32); s.kinds = {}; s._n = {}; s.was = [s.r.copy(), s.k.copy(), np.full((s.h, s.w), -1, np.int32), np.zeros((s.h, s.w), bool)]      # was: turf nothing has been painted over yet: ramp, step, its very color, and whether that color is a ramp's own
         s.wx = (site[0] * 16 + np.arange(x0, x1)) % _S; s.wy = (site[1] * 16 + np.arange(y0, y1)) % _S; s.none = np.zeros((s.h, s.w), bool); s.all = ~s.none
 
     # ------------------------------------------------------------ shapes
@@ -107,10 +119,14 @@ class Plot:
     def put(s, m, ramp, k): s.r[m] = ID[ramp]; s.k[m] = k if np.isscalar(k) else k[m]
     def add(s, m, d): m = m & s.on; s.k[m] += d if np.isscalar(d) else d[m]
     def turf(s, m, kind=None, d=0.0):
-        r, k = turf_piece(skin(s.zone, kind or ('sand' if s.zone == 'coast' else s.zone))); ix = np.ix_(s.wy, s.wx); m = m & True; s.r[m] = r[ix][m]; s.k[m] = (k[ix] + d)[m]
+        """The open land's own turf (or another kind's). Where nothing is painted over it later it keeps the land's very colors, so it meets the land round it without a seam."""
+        r, k, c, e = turf_piece(skin(s.zone, kind or ('sand' if s.zone == 'coast' else s.zone))); ix = np.ix_(s.wy, s.wx); m = m & True; r, k, c, e = r[ix], k[ix], c[ix], e[ix]; k = np.where(e, k + d, k); s.r[m] = r[m]; s.k[m] = k[m]
+        for a, b in zip(s.was, (r, k, np.where(e & (d != 0), -1, c), e)): a[m] = b[m]
+    def bare(s): return (s.was[2] >= 0) & (s.r == s.was[0]) & (s.k == s.was[1])
     def patches(s, m, size=30, seed=1, lo=.36, hi=.64, down=-.5, up=.5):
         """Large soft patches a half step lighter and darker."""
-        q = s.n(size, seed); s.add(m & (q < lo), down); s.add(m & (q > hi), up)
+        q = s.n(size, seed)
+        for w, d in ((q < lo, down), (q > hi, up)): w = w & m & s.on & ~(s.bare() & ~s.was[3]); w[w] = HAVE[s.r[w], np.clip(np.round((s.k[w] + d) * 2).astype(int), 0, 17)]; s.add(w, d)
     def edge(s, m, dx, dy): return m & ~shift(m, dx, dy)                                            # the pixels of m with nothing of m beside them on that side: (0, 1) its top, (1, 0) its left
     def rim(s, m, ramp, k, sides='tlbr', broken=0.0, seed=1):
         e = s.none.copy()
@@ -308,6 +324,6 @@ class Plot:
         return out
     def image(s, open_=True):
         """(picture, its corner from the tile's corner). The open land's own ground has an alpha of 254 (open_): where a road runs through it the game lets the road show (Landing._open)."""
-        on = s.r >= 0; k = np.clip(np.round(s.k * 2).astype(int), 0, None); k = np.minimum(k, 2 * LEN[np.where(on, s.r, 0)] - 2); a = np.zeros((s.h, s.w, 4), np.uint8); a[on, :3] = TAB[s.r[on], k[on]]; a[on, 3] = 255; a[on & (s.r == ID[GRASS['sand' if s.zone == 'coast' else s.zone]]), 3] = 254 if open_ else 255; ys, xs = np.nonzero(on)
+        on = s.r >= 0; k = np.clip(np.round(s.k * 2).astype(int), 0, None); k = np.minimum(k, 2 * LEN[np.where(on, s.r, 0)] - 2); a = np.zeros((s.h, s.w, 4), np.uint8); a[on, :3] = TAB[s.r[on], k[on]]; q = s.bare(); a[q, :3] = np.stack([s.was[2][q] >> 16, (s.was[2][q] >> 8) & 255, s.was[2][q] & 255], 1); a[on, 3] = 255; a[on & (s.r == ID[GRASS['sand' if s.zone == 'coast' else s.zone]]), 3] = 254 if open_ else 255; ys, xs = np.nonzero(on)
         if not len(xs): return Image.new('RGBA', (1, 1)), (0, 0)
         x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1; return Image.fromarray(a[y0:y1, x0:x1], 'RGBA'), (int(x0) + s.x0, int(y0) + s.y0)
