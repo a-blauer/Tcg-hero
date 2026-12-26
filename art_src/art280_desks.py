@@ -200,6 +200,229 @@ def craft():
     drop(im, o, 130, 26, 120, 2, 3); foot_shade(im); keep(im, 'craft')
 
 
+# ================================================================ the shop's own pages: the door and the counter, the street, the workshop, the drawing board
+def today():
+    im = new(w=W, h=H); d_ = damask(W, 210, 'cloth_green'); im.paste(d_, (0, 0)); over(im, wood(W, H - 206, 51, 26, 'wood_dark', 2), 0, 206); lights(im, 300, 60, [330, 240, 160], 9)
+    rect(im, 0, 200, W, 2, INK); rect(im, 0, 202, W, 4, C('wood_dark', 3)); line(im, 0, 202, W, 'wood_dark', 4); rect(im, 0, 206, W, 1, INK)
+    for k in range(6): shade(im, 0, 207 + k, W, 1, 60 - k * 10)
+    # the door: a frame, a pane with the street in it, two panels and a handle, the bell over it
+    o = new(w=126, h=200); board(o, 0, 0, 126, 200, 'wood_dark', 2, 61, True); rect(o, 9, 7, 108, 193, INK); board(o, 10, 8, 106, 191, 'wood', 2, 62, True); rect(o, 18, 14, 90, 94, INK); sky = C('water', 6); rect(o, 19, 15, 88, 92, C('ice', 2))
+    for y in range(92): rect(o, 19, 15 + y, 88, 1, C('ice', 3 if y > 58 else 2 if y > 24 else 1))
+    dr = ImageDraw.Draw(o)
+    for x, h, c in ((19, 34, 1), (36, 44, 2), (60, 30, 1), (82, 40, 2)): rect(o, x, 107 - h, 24 if x < 82 else 25, h, C('sandstone', c)); dr.polygon([(x - 1, 107 - h), (x + 12, 96 - h), (x + 25, 107 - h)], fill=C('rust', c)); rect(o, x + 5, 112 - h, 4, 5, C('light_warm', 1)); rect(o, x + 14, 112 - h, 4, 5, C('light_warm', 1))
+    rect(o, 18, 14, 90, 94, T) if False else None
+    for x in (62,): rect(o, x, 15, 2, 92, C('wood', 1)); rect(o, x, 15, 1, 92, C('wood', 3))
+    rect(o, 19, 60, 88, 2, C('wood', 1)); line(o, 19, 60, 88, 'wood', 3)
+    for k in range(4): shade(o, 19, 15 + k, 88, 1, 90 - k * 22)
+    for x in (20, 66): rect(o, x, 172, 40, 20, INK); rect(o, x + 1, 173, 38, 18, C('wood', 1)); line(o, x + 1, 190, 38, 'wood', 4); rect(o, x + 38, 173, 1, 18, C('wood', 4))
+    rect(o, 18, 113, 90, 52, C('wood', 1)); ImageDraw.Draw(o).rectangle([18, 113, 107, 164], outline=C('wood', 0)); rect(o, 109, 116, 6, 16, INK); rect(o, 110, 117, 4, 14, C('brass', 3)); rect(o, 110, 117, 1, 14, C('brass', 5)); drop(im, o, 7, 4, 120, 2, 0)
+    rect(im, 60, 0, 1, 8, C('steel', 1)); o = new(w=16, h=13); dd = ImageDraw.Draw(o); dd.pieslice([1, 0, 14, 16], 180, 360, fill=C('brass', 3), outline=INK); rect(o, 0, 8, 16, 3, INK); rect(o, 1, 9, 14, 1, C('brass', 4)); rect(o, 6, 11, 4, 2, C('brass', 2)); rect(o, 5, 3, 2, 4, C('brass', 5)); over(im, o, 104, 0)
+    # the clipboard
+    o = new(w=238, h=272); board(o, 0, 0, 238, 272, 'wood', 3, 64, True); rect(o, 8, 14, 222, 252, (30, 14, 8, 120)); rect(o, 7, 12, 222, 252, C('ui_paper', 4)); r = random.Random(6)
+    for _ in range(260): rect(o, r.randint(8, 224), r.randint(13, 260), r.randint(1, 4), 1, C('ui_paper', 3))
+    line(o, 7, 263, 222, 'ui_paper', 1); rect(o, 228, 12, 1, 252, C('ui_paper', 2)); rect(o, 86, 2, 66, 16, INK); rect(o, 87, 3, 64, 14, C('steel', 3)); line(o, 87, 3, 64, 'steel', 5); line(o, 87, 16, 64, 'steel', 1); rect(o, 104, 6, 30, 5, C('steel', 1)); line(o, 104, 10, 30, 'steel', 4); drop(im, o, 137, 2, 130, 2, 4)
+    slate(im, 383, 3, 221, 156); foot_shade(im); keep(im, 'today')
+def marketing():
+    im = page('wood_dark', 1, 71, 30); lights(im, 300, 150, [330, 240, 160], 11)
+    # the window onto the street: a frame, the sky, roofs across the way and the pavement; the game puts your front and the people in it
+    o = new(w=318, h=214); board(o, 0, 0, 318, 214, 'wood', 2, 72); rect(o, 5, 5, 308, 204, INK); q = new(w=306, h=202); r = random.Random(12)
+    for y in range(202): rect(q, 0, y, 306, 1, C('ice', 3 if y > 96 else 2 if y > 40 else 1))
+    for x, y, w in ((20, 18, 46), (120, 9, 60), (236, 22, 44)):
+        for k, dx in enumerate((8, 3, 0, 5)): rect(q, x + dx, y + k * 2, w - dx * 2, 2, C('foam', 2 if k < 2 else 1))
+    dr = ImageDraw.Draw(q); x = -14
+    while x < 306:
+        w = r.randint(34, 52); h = r.randint(64, 104); c = r.randint(1, 3); rect(q, x, 172 - h, w, h, C('sandstone', c)); rect(q, x + w - 2, 172 - h, 2, h, C('sandstone', c - 1)); dr.polygon([(x - 3, 172 - h), (x + w // 2, 150 - h), (x + w + 3, 172 - h)], fill=C('rust', r.randint(1, 3)))
+        for yy in range(180 - h, 156, 18):
+            for xx in range(x + 6, x + w - 8, 13): rect(q, xx, yy, 6, 8, C('wood_dark', 1)); rect(q, xx + 1, yy + 1, 4, 6, C('light_warm', 0) if r.random() < .4 else C('water', 3))
+        x += w + 1
+    over(q, new((236, 226, 214, 70), 306, 172), 0, 0); rect(q, 0, 172, 306, 30, C('stone_warm', 3)); line(q, 0, 172, 306, 'stone_warm', 5); line(q, 0, 173, 306, 'stone_warm', 1)
+    for y in range(176, 202, 6):
+        xx = -(y * 5) % 17
+        while xx < 306: L = r.randint(10, 17); rect(q, xx, y, L - 1, 5, C('stone_warm', r.choice([2, 3, 3, 4]))); line(q, xx, y, L - 2, 'stone_warm', 4); xx += L
+    over(o, q, 6, 6); drop(im, o, 8, 6, 120, 2, 3); o = new(w=318, h=74); board(o, 0, 0, 318, 74, 'wood_dark', 2, 74); engraved(o, 4, 4, 310, 66, 'wood_dark', 1); drop(im, o, 8, 225, 100, 1, 3)
+    corkboard(im, 334, 197, 268, 102, 6); foot_shade(im, 300); keep(im, 'marketing')
+def production():
+    im = page('wood', 1, 81, 28); lights(im, 300, 150, [330, 240, 160], 10); o = new(w=599, h=20); board(o, 0, 0, 599, 20, 'wood_dark', 2, 82); engraved(o, 4, 2, 591, 16, 'wood_dark', 1); drop(im, o, 5, 4, 100, 1, 2); foot_shade(im, 300); keep(im, 'production')
+def plans():
+    """A drawing board, with a T-square along its head and brass pins."""
+    im = page('wood', 2, 91, 32); lights(im, 300, 150, [330, 240, 160], 10)
+    for x, y in ((2, 2), (603, 2), (2, 299), (603, 299)): nail(im, x, y)
+    for k in range(5): shade(im, 0, 25 + k, W, 1, 40 - k * 8)
+    foot_shade(im, 300); keep(im, 'plans')
+
+
+# ================================================================ Staff and Operations: the board with its hooks, Mill Row, the door, the contracts
+def pegs(im, x, y, w, h, ramp='ui_walnut'):
+    """A pegboard in a wooden frame."""
+    o = new(w=w, h=h); board(o, 0, 0, w, h, 'wood_dark', 2, 12); rect(o, 3, 3, w - 6, h - 6, C(ramp, 1)); ImageDraw.Draw(o).rectangle([3, 3, w - 4, h - 4], outline=C(ramp, 0)); line(o, 4, h - 4, w - 7, 'wood_dark', 4)
+    for yy in range(8, h - 6, 8):
+        for xx in range(8, w - 6, 8): rect(o, xx, yy, 2, 2, C('ink', 1)); rect(o, xx, yy + 2, 2, 1, C(ramp, 3))
+    drop(im, o, x, y, 110, 1, 3)
+def staff():
+    im = page('wood_dark', 1, 101, 30); lights(im, 300, 150, [330, 240, 160], 11); pegs(im, 4, 3, 250, 296); engraved(im, 9, 6, 240, 19, 'ui_walnut', 0); rect(im, 9, 246, 240, 49, C('ui_walnut', 1)); line(im, 9, 246, 240, 'ui_walnut', 3); foot_shade(im, 300); keep(im, 'staff')
+def cobbles(w, h, seed=2, ramp='stone_warm'):
+    q = new(C(ramp, 3), w, h); r = random.Random(seed)
+    for y in range(0, h, 6):
+        xx = -(y * 5) % 17 - 17
+        while xx < w: L = r.randint(10, 17); rect(q, xx, y, L - 1, 5, C(ramp, r.choice([2, 3, 3, 4]))); line(q, max(0, xx), y, L - 2, ramp, 4); xx += L
+    return q
+def millrow():
+    """Mill Row seen from across the street: sky, roofs far off, a hedge and the pavement the six buildings stand on."""
+    im = page('wood_dark', 1, 111, 30); lights(im, 300, 220, [330, 240, 160], 11); o = new(w=601, h=119); board(o, 0, 0, 601, 119, 'wood', 2, 112); rect(o, 4, 4, 593, 111, INK); q = new(w=591, h=109); r = random.Random(14); dr = ImageDraw.Draw(q)
+    for y in range(109): rect(q, 0, y, 591, 1, C('ice', 3 if y > 52 else 2 if y > 22 else 1))
+    for x, y, w in ((60, 20, 46), (230, 12, 60), (420, 22, 44), (530, 14, 40)):
+        for k, dx in enumerate((8, 3, 0, 5)): rect(q, x + dx, y + k * 2, w - dx * 2, 2, C('foam', 2 if k < 2 else 1))
+    x = -10
+    while x < 591:                                                     # roofs far off
+        w = r.randint(22, 40); h = r.randint(8, 24); c = r.randint(2, 3); rect(q, x, 74 - h, w, h, C('slate', c)); dr.polygon([(x - 2, 74 - h), (x + w // 2, 64 - h), (x + w + 2, 74 - h)], fill=C('slate', c - 1)); x += w + r.randint(-2, 6)
+    for x in range(591): h = 9 + int(2 * math.sin(x * .21) + 2 * math.sin(x * .087)); rect(q, x, 74 - h, 1, h, C('leaf_dark', 2)); rect(q, x, 74 - h, 1, 1, C('leaf_dark', 4)); (rect(q, x, 70, 1, 4, C('leaf_dark', 1)))
+    over(q, cobbles(591, 36, 5), 0, 73); line(q, 0, 73, 591, 'stone_warm', 5); line(q, 0, 74, 591, 'stone_warm', 1); over(o, q, 5, 5); engraved(o, 8, 5, 584, 14, 'wood', 1); drop(im, o, 4, 23, 120, 1, 3); foot_shade(im, 300); keep(im, 'millrow')
+def door():
+    """Your own front step early in the morning: the wall, the door, and a pallet on the pavement for the crates."""
+    im = page('wood_dark', 1, 121, 30); lights(im, 430, 150, [330, 240, 160], 11); o = new(w=306, h=272); board(o, 0, 0, 306, 272, 'wood', 2, 122); rect(o, 5, 5, 296, 262, INK); q = new(w=294, h=260); over(q, bricks(294, 200), 0, 0)
+    rect(q, 0, 0, 294, 12, C('wood_dark', 2)); line(q, 0, 12, 294, 'wood_dark', 0); line(q, 0, 0, 294, 'wood_dark', 4)
+    for k in range(8): shade(q, 0, 13 + k, 294, 1, 100 - k * 12)
+    dd = new(w=76, h=140); board(dd, 0, 0, 76, 140, 'wood_dark', 2, 123, True); board(dd, 7, 7, 62, 133, 'wood', 2, 124, True); rect(dd, 14, 14, 48, 50, INK)
+    for y in range(48): rect(dd, 15, 15 + y, 46, 1, C('light_warm', 0 if y > 30 else 1 if y > 12 else 2))
+    rect(dd, 37, 15, 2, 48, C('wood', 1)); rect(dd, 15, 38, 46, 2, C('wood', 1)); ImageDraw.Draw(dd).rectangle([14, 74, 61, 126], outline=C('wood', 0), fill=C('wood', 1)); rect(dd, 60, 80, 5, 12, INK); rect(dd, 61, 81, 3, 10, C('brass', 4)); over(q, dd, 12, 62)
+    rect(q, 100, 34, 178, 76, INK); rect(q, 101, 35, 176, 74, C('wood_dark', 2)); rect(q, 105, 39, 168, 66, INK)      # the shop window, lit from inside
+    for y in range(64): rect(q, 106, 40 + y, 166, 1, C('light_warm', 0 if y > 44 else 1 if y > 18 else 2))
+    for x in (146, 190, 234): rect(q, x, 39, 3, 66, C('wood_dark', 2)); rect(q, x, 39, 1, 66, C('wood_dark', 4))
+    for x, h in ((112, 18), (122, 22), (156, 16), (170, 26), (200, 20), (212, 15), (244, 24), (256, 18)): rect(q, x, 104 - h, 8, h, C('ui_walnut', 1)); rect(q, x + 1, 105 - h, 6, 2, C('ui_walnut', 3))
+    rect(q, 100, 110, 178, 5, C('wood_dark', 3)); line(q, 100, 110, 178, 'wood_dark', 4); over(q, cobbles(294, 62, 9), 0, 200); line(q, 0, 199, 294, 'stone_warm', 5); line(q, 0, 200, 294, 'stone_warm', 1); rect(q, 8, 198, 84, 8, INK); rect(q, 9, 199, 82, 6, C('stone', 3)); line(q, 9, 199, 82, 'stone', 5)
+    rect(q, 100, 248, 190, 9, INK)                                       # the pallet
+    for k in range(3): rect(q, 101 + k * 80, 252, 28, 4, C('wood', 1))
+    rect(q, 101, 249, 188, 3, C('wood', 3)); line(q, 101, 249, 188, 'wood', 4); over(o, q, 6, 6); drop(im, o, 7, 26, 120, 1, 3); foot_shade(im, 300); keep(im, 'door')
+def contracts():
+    im = page('wood_dark', 1, 131, 30); lights(im, 300, 150, [330, 240, 160], 11); corkboard(im, 4, 26, 601, 273, 8); foot_shade(im, 300); keep(im, 'contracts')
+
+
+# ================================================================ the shops of the town: each keeper behind their own counter
+def shelf(q, x, y, w, ramp='wood_dark'): rect(q, x, y, w, 4, INK); rect(q, x, y, w, 3, C(ramp, 3)); line(q, x, y, w, ramp, 4); shade(q, x, y + 4, w, 3, 60)
+def bottle(q, x, y, h, ramp, w=7): rect(q, x, y - h, w, h, INK); rect(q, x + 1, y - h + 1, w - 2, h - 2, C(ramp, 2)); rect(q, x + 1, y - h + 1, 1, h - 2, C(ramp, 4)); rect(q, x + 2, y - h - 3, w - 4, 4, INK); rect(q, x + 3, y - h - 3, max(1, w - 6), 3, C('bark_pale', 3))
+def star(q, cx, cy, r, ramp='gold', lit=4):
+    """A five-pointed star with a lit side to every arm."""
+    d = ImageDraw.Draw(q); pt = lambda k, rr: (cx + rr * math.sin(math.pi * k / 5), cy - rr * math.cos(math.pi * k / 5)); out = [pt(k, r if k % 2 == 0 else r * .44) for k in range(10)]; d.polygon(out, fill=C(ramp, lit - 1), outline=INK)
+    for k in range(0, 10, 2): d.polygon([(cx, cy), out[(k - 1) % 10], out[k]], fill=C(ramp, lit)); d.line([out[(k - 1) % 10], out[k]], fill=INK)
+def cup(w, h, ramp='gold'):
+    """A cup with two handles on a foot, w x h."""
+    o = new(w=w, h=h); d = ImageDraw.Draw(o); b = round(h * .55); m = w // 2; a = max(3, round(w * .2)); hw = max(3, w // 5)
+    for x0, x1 in ((0, a + hw), (w - 1 - a - hw, w - 1)): d.ellipse([x0, 2, x1, b - 2], outline=INK, width=3 if w > 20 else 2); (d.ellipse([x0 + 1, 3, x1 - 1, b - 3], outline=C(ramp, 3)) if w > 20 else None)
+    d.polygon([(a - 1, 0), (w - a, 0), (w - a - 1, round(b * .6)), (m + 2, b), (m - 3, b), (a, round(b * .6))], fill=INK); rect(o, a, 1, w - 2 * a, 2, C(ramp, 5))
+    for y in range(3, b):
+        t = (y - 3) / max(1, b - 3); half = (w / 2 - a) * (1 if t < .5 else math.sqrt(max(0, 1 - ((t - .5) * 2) ** 2))); x0, x1 = round(w / 2 - half), round(w / 2 + half)
+        for x in range(x0, x1): u = (x - x0) / max(1, x1 - x0); rect(o, x, y, 1, 1, C(ramp, 5 if .16 < u < .3 else 4 if u < .45 else 3 if u < .75 else 2))
+    rect(o, m - 2, b, 4, h - b - 4, INK); rect(o, m - 1, b, 2, h - b - 4, C(ramp, 3)); rect(o, m - 2 - h // 9, h - 5, 4 + 2 * (h // 9), 5, INK); rect(o, m - 1 - h // 9, h - 4, 2 + 2 * (h // 9), 3, C(ramp, 3)); rect(o, m - 1 - h // 9, h - 4, 2 + 2 * (h // 9), 1, C(ramp, 5)); return o
+def inn_wall(q, kind, r):
+    d = ImageDraw.Draw(q); w, h = q.size
+    if kind == 'smith':
+        over(q, bricks(w, h, 'slate', 2, 4)); d.pieslice([8, 22, 56, 78], 180, 360, fill=INK); rect(q, 8, 50, 49, 46, INK); d.pieslice([12, 26, 52, 74], 180, 360, fill=C('coal', 0)); rect(q, 12, 50, 41, 46, C('coal', 0))
+        for x in range(14, 51):                                          # tongues of flame, pale at the root and red at the tips
+            t = (x - 14) / 36; hh = int((8 + 15 * abs(math.sin(x * .52)) + r.randint(0, 5)) * math.sin(max(.12, min(1, t * 1.1)) * math.pi * .9 + .15))
+            for y in range(max(3, hh)): rect(q, x, 93 - y, 1, 1, C('fire', max(1, 5 - int(y * 5 / max(4, hh)))))
+        rect(q, 12, 90, 41, 6, C('ember', 1)); lights(q, 32, 78, [70, 50, 32], 26, 1.0, (255, 150, 60)); rect(q, 124, 14, 50, 3, C('iron', 3))
+        for k, x in enumerate((130, 142, 154, 166)):
+            rect(q, x, 17, 1, 3, C('iron', 4)); rect(q, x - 1, 20, 3, 24, INK); rect(q, x, 20, 1, 23, C('wood', 3) if k % 2 else C('steel', 4)); (rect(q, x - 4, 40, 9, 7, INK), rect(q, x - 3, 41, 7, 5, C('steel', 3 + k % 2))) if k != 2 else (rect(q, x - 3, 20, 7, 3, C('brass', 3)))
+    elif kind == 'outfit':
+        over(q, damask(w, h, 'cloth_purple', 1)); shelf(q, 6, 38, 50); shelf(q, 6, 66, 50); shelf(q, 6, 94, 50)
+        for row, y in enumerate((38, 66, 94)):
+            for k, c in enumerate([('cloth_red', 'cloth_blue', 'gold', 'cloth_green'), ('cloth_teal', 'cloth_pink', 'cloth_navy', 'cloth_orange'), ('cloth_white', 'cloth_purple', 'cloth_brown', 'cloth_teal')][row]): rect(q, 9 + k * 11, y - 18, 10, 18, INK); rect(q, 10 + k * 11, y - 17, 8, 16, C(c, 2)); rect(q, 10 + k * 11, y - 17, 2, 16, C(c, 3)); rect(q, 12 + k * 11, y - 13, 3, 3, C(c, 1))
+        rect(q, 148, 78, 3, 20, C('wood', 2)); rect(q, 140, 96, 19, 3, C('wood', 3)); d.ellipse([141, 28, 158, 44], fill=C('sand', 3), outline=INK); d.polygon([(134, 46), (165, 46), (161, 82), (138, 82)], fill=C('cloth_navy', 2), outline=INK); rect(q, 149, 47, 2, 34, C('gold', 4)); d.line([(136, 48), (139, 80)], fill=C('cloth_navy', 4)); rect(q, 144, 58, 3, 3, C('gold', 4)); rect(q, 153, 58, 3, 3, C('gold', 4))
+    elif kind == 'guild':
+        over(q, bricks(w, h, 'stone_warm', 2, 7))
+        for x, c in ((10, 'cloth_red'), (146, 'cloth_blue')): d.polygon([(x, 6), (x + 26, 6), (x + 26, 66), (x + 13, 56), (x, 66)], fill=C(c, 2), outline=INK); rect(q, x + 1, 7, 24, 3, C('gold', 4)); rect(q, x + 1, 10, 3, 48, C(c, 3)); d.ellipse([x + 7, 22, x + 19, 34], fill=C('gold', 4), outline=INK); rect(q, x + 11, 26, 4, 4, C(c, 1)); rect(q, x - 2, 4, 31, 3, C('wood', 3))
+        d.line([(66, 6), (112, 34)], fill=INK, width=4); d.line([(112, 6), (66, 34)], fill=INK, width=4); d.line([(66, 6), (112, 34)], fill=C('steel', 4), width=2); d.line([(112, 6), (66, 34)], fill=C('steel', 4), width=2)
+    elif kind == 'tavern':
+        over(q, wood(w, h, 12, 18, 'wood_dark', 2, True)); shelf(q, 4, 34, 58); shelf(q, 4, 62, 58); shelf(q, 118, 34, 58); shelf(q, 118, 62, 58)
+        for sx in (8, 122):
+            for row, y in enumerate((34, 62)):
+                x = sx
+                while x < sx + 48: c = r.choice(['cloth_green', 'cloth_red', 'gold', 'cloth_navy', 'cloth_teal', 'rust']); hh = r.randint(12, 18); bottle(q, x, y, hh, c); x += r.randint(8, 11)
+        for x in (8, 128): d.ellipse([x, 70, x + 42, 108], fill=C('wood', 2), outline=INK); d.ellipse([x + 5, 74, x + 37, 104], outline=C('wood', 0)); rect(q, x + 19, 86, 5, 5, C('brass', 4)); d.line([(x + 6, 82), (x + 36, 82)], fill=C('wood', 1)); d.line([(x + 6, 97), (x + 36, 97)], fill=C('wood', 1))
+        lights(q, 90, 20, [80, 56, 36], 26, .9, (255, 200, 120))
+    elif kind in ('rival', 'exchange'):
+        over(q, damask(w, h, 'cloth_teal' if kind == 'rival' else 'cloth_red', 1 if kind == 'rival' else 0))
+        for sx in (6, 122):
+            for y in (32, 62, 92):
+                shelf(q, sx, y, 52)
+                for k in range(3): x = sx + 4 + k * 16; c = r.choice(['rarity_common', 'rarity_uncommon', 'rarity_rare', 'rarity_epic', 'rarity_mythic']); rect(q, x, y - 20, 14, 19, INK); rect(q, x + 1, y - 19, 12, 17, C(c, 2)); rect(q, x + 3, y - 17, 8, 8, C(r.choice(['water', 'leaf', 'sandstone', 'crystal_violet']), 4)); rect(q, x + 3, y - 7, 8, 3, C('ui_paper', 4))
+    elif kind == 'arena':
+        over(q, damask(w, h, 'cloth_purple', 0))
+        for x in (0, w - 13): rect(q, x, 0, 13, h, INK); rect(q, x + 1, 0, 11, h, C('marble', 2)); rect(q, x + 1, 0, 3, h, C('marble', 4)); rect(q, x + 6, 0, 1, h, C('marble', 1)); rect(q, x + 9, 0, 1, h, C('marble', 1)); rect(q, x + 11, 0, 1, h, C('marble', 0)); rect(q, x, 9, 13, 5, INK); rect(q, x + 1, 10, 11, 3, C('gold', 3)); line(q, x + 1, 10, 11, 'gold', 5)
+        x = 20; d.polygon([(x, 8), (x + 30, 8), (x + 30, 74), (x + 15, 63), (x, 74)], fill=C('cloth_red', 2), outline=INK); rect(q, x + 1, 9, 3, 58, C('cloth_red', 3)); rect(q, x + 26, 9, 3, 58, C('cloth_red', 1)); rect(q, x - 2, 6, 35, 3, INK); rect(q, x - 1, 7, 33, 1, C('gold', 4)); star(q, x + 15, 36, 11, 'gold')
+        over(q, cup(30, 38, 'gold'), 126, 28); rect(q, 124, 66, 34, 5, INK); rect(q, 125, 67, 32, 3, C('marble', 4)); rect(q, 128, 71, 26, 40, INK); rect(q, 129, 71, 24, 40, C('marble', 2)); rect(q, 129, 71, 5, 40, C('marble', 3)); rect(q, 149, 71, 4, 40, C('marble', 1)); lights(q, 141, 40, [70, 46, 26], 18, 1.0, (255, 220, 130))
+    elif kind == 'market':
+        for y in range(h): rect(q, 0, y, w, 1, C('ice', 3 if y > 60 else 2 if y > 28 else 1))
+        for k in range(12): c = 'cloth_red' if k % 2 else 'cloth_white'; d.polygon([(k * 15, 0), (k * 15 + 15, 0), (k * 15 + 15, 26), (k * 15 + 7, 32), (k * 15, 26)], fill=C(c, 3 if k % 2 else 4)); rect(q, k * 15, 24, 1, 5, C(c, 1))
+        rect(q, 0, 0, w, 3, C('wood', 3)); rect(q, 4, 28, 4, 80, C('wood', 2)); rect(q, w - 8, 28, 4, 80, C('wood', 2)); shade(q, 0, 32, w, 4, 50)
+        for x in (12, 134):
+            rect(q, x, 74, 34, 24, INK); rect(q, x + 1, 75, 32, 22, C('wood_light', 2)); line(q, x + 1, 82, 32, 'wood_light', 0); line(q, x + 1, 89, 32, 'wood_light', 0)
+            for k in range(7): c = 'berry' if x < 50 else 'leaf'; d.ellipse([x + 2 + k * 4, 67 + (k % 2) * 2, x + 9 + k * 4, 75 + (k % 2) * 2], fill=C(c, 2 + k % 2), outline=INK)
+def shopkeep(kind, right='wood_dark'):
+    """A page of a town shop: at the left the keeper's own room with its counter, a plank for the name and a space for a card about you; the rest a counter top."""
+    im = page(right, 1, 140 + len(kind), 30); lights(im, 420, 150, [330, 240, 160], 11); r = random.Random(len(kind) * 7); o = new(w=186, h=188); board(o, 0, 0, 186, 188, 'wood', 2, 141); rect(o, 3, 3, 180, 116, INK); q = new(w=178, h=114); inn_wall(q, kind, r)
+    for k in range(6): shade(q, 0, k, 178, 1, 90 - k * 14); shade(q, k, 0, 1, 114, 50 - k * 8); shade(q, 177 - k, 0, 1, 114, 50 - k * 8)
+    rect(q, 0, 97, 178, 17, INK); rect(q, 0, 98, 178, 4, C('wood', 4)); line(q, 0, 98, 178, 'wood', 5); rect(q, 0, 102, 178, 12, C('wood', 2)); line(q, 0, 102, 178, 'wood', 0)
+    for x in range(20, 178, 36): rect(q, x, 103, 1, 11, C('wood', 1))
+    over(o, q, 4, 4); engraved(o, 5, 121, 176, 62, 'wood_dark', 1); drop(im, o, 4, 5, 120, 1, 3); return im
+def shop_smith(): im = shopkeep('smith'); foot_shade(im, 300); keep(im, 'shop_smith')
+def shop_outfit(): im = shopkeep('outfit'); foot_shade(im, 300); keep(im, 'shop_outfit')
+def shop_tavern(): im = shopkeep('tavern'); foot_shade(im, 300); keep(im, 'shop_tavern')
+def shop_guild(): im = shopkeep('guild'); corkboard(im, 196, 3, 409, 296, 9); foot_shade(im, 300); keep(im, 'shop_guild')
+def shop_rival():
+    im = shopkeep('rival'); o = new(w=405, h=196); board(o, 0, 0, 405, 196, 'wood', 2, 151); engraved(o, 6, 3, 393, 16, 'wood', 1); rect(o, 5, 21, 395, 170, INK); over(o, velvet(393, 168, 'cloth_teal', 0, 3), 6, 22)
+    for k in range(8): shade(o, 6, 22 + k, 393, 1, 120 - k * 14, (12, 6, 14))
+    drop(im, o, 199, 78, 110, 1, 3); foot_shade(im, 300); keep(im, 'shop_rival')
+def shop_exchange():
+    im = shopkeep('exchange'); o = new(w=252, h=294); board(o, 0, 0, 252, 294, 'wood', 2, 152); engraved(o, 6, 3, 240, 18, 'wood', 1); rect(o, 5, 23, 242, 266, INK); over(o, velvet(240, 264, 'cloth_red', 0, 3), 6, 24)
+    for k in range(8): shade(o, 6, 24 + k, 240, 1, 120 - k * 14, (12, 6, 14))
+    drop(im, o, 199, 4, 110, 1, 3); o = new(w=153, h=294); board(o, 0, 0, 153, 294, 'wood_dark', 2, 4); rect(o, 4, 4, 145, 232, INK); over(o, velvet(143, 230, 'cloth_navy', 0, 4), 5, 5); engraved(o, 5, 238, 143, 51, 'wood_dark', 1)
+    drop(im, o, 453, 4, 110, 1, 3); foot_shade(im, 300); keep(im, 'shop_exchange')
+def shop_market():
+    im = shopkeep('market', 'wood'); d = ImageDraw.Draw(im)
+    o = new(w=202, h=272); board(o, 0, 0, 202, 272, 'wood', 2, 153); engraved(o, 6, 3, 190, 16, 'wood', 1); rect(o, 4, 21, 194, 247, INK); over(o, wood(192, 245, 17, 22, 'wood', 1), 5, 22); drop(im, o, 199, 26, 110, 1, 3)
+    for k in range(14): c = 'cloth_red' if k % 2 else 'cloth_white'; d.polygon([(199 + k * 15, 4), (214 + k * 15, 4), (214 + k * 15, 20), (206 + k * 15, 26), (199 + k * 15, 20)], fill=C(c, 3 if k % 2 else 4), outline=INK)
+    rect(im, 197, 2, 213, 4, INK); rect(im, 198, 3, 211, 2, C('wood', 4)); o = new(w=195, h=294); dd = ImageDraw.Draw(o); dd.rounded_rectangle([0, 0, 194, 293], 7, fill=INK); b = hide(193, 292, 'leather', 2, 5, 6, ('ui_paper', 1), 3, .02); m = Image.new('L', (193, 292), 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, 192, 291], 6, fill=255); o.paste(b, (1, 1), m); engraved(o, 6, 3, 183, 17, 'leather', 0); rect(o, 4, 22, 187, 267, INK); rect(o, 5, 23, 185, 265, C('ui_walnut', 1)); drop(im, o, 409, 4, 110, 1, 3); foot_shade(im, 300); keep(im, 'shop_market')
+
+
+def shop_arena():
+    """The Champions' Hall: the masters' three gilt frames on a purple wall, and the winners' steps with the prize card on the highest."""
+    im = shopkeep('arena'); o = new(w=405, h=150); board(o, 0, 0, 405, 150, 'wood_dark', 3, 154); rect(o, 4, 4, 397, 142, INK); q = new(w=395, h=140); over(q, damask(395, 140, 'cloth_purple', 0))
+    for x in (0, 255, 384): rect(q, x, 0, 11, 140, INK); rect(q, x + 1, 0, 9, 140, C('marble', 2)); rect(q, x + 1, 0, 3, 140, C('marble', 4)); rect(q, x + 5, 0, 1, 140, C('marble', 1)); rect(q, x + 8, 0, 2, 140, C('marble', 1)); rect(q, x, 8, 11, 4, INK); rect(q, x + 1, 9, 9, 2, C('gold', 4))
+    for k in range(3):                                                       # a frame, 72 x 72, and a brass plate under it
+        x = 12 + k * 81; f = new(w=72, h=72); rect(f, 0, 0, 72, 72, INK); rect(f, 1, 1, 70, 70, C('gold', 3)); line(f, 1, 1, 70, 'gold', 5); rect(f, 1, 1, 1, 70, C('gold', 4)); line(f, 1, 70, 70, 'gold', 1); rect(f, 70, 1, 1, 70, C('gold', 2)); rect(f, 3, 3, 66, 66, INK); over(f, damask(64, 64, ['leaf_dark', 'cloth_brown', 'cloth_navy'][k], 1 if k else 2), 4, 4); shade(f, 4, 4, 64, 2, 90)
+        for cx in (0, 65):
+            for cy in (0, 65): rect(f, cx, cy, 7, 7, INK); rect(f, cx + 1, cy + 1, 5, 5, C('gold', 4)); rect(f, cx + 2, cy + 2, 2, 2, C('gold', 5))
+        drop(q, f, x, 8, 120, 2, 3); drop(q, plate(72, 15), x, 82, 110, 1, 2)
+    fl = 126; rect(q, 266, fl, 118, 14, INK); over(q, parquet(118, 13, 'wood', 2), 266, fl + 1); shade(q, 266, fl + 1, 118, 3, 70)
+    for k in range(9): shade(q, 325 - 6 - k * 3, 0, 13 + k * 6, fl, 7, (255, 236, 190))      # a shaft of light on the highest step
+    for x, hh, rm in ((268, 52, 'steel'), (345, 43, 'copper'), (306, 66, 'gold')):
+        w = 38; y = fl + 8 - hh; rect(q, x, y, w + 1, hh, INK); rect(q, x + 1, y + 1, w - 1, hh - 2, C('marble', 3)); rect(q, x + 1, y + 1, w - 1, 3, C('marble', 4)); line(q, x + 1, y + 4, w - 1, 'marble', 1); rect(q, x + 1, y + 5, 2, hh - 6, C('marble', 4)); rect(q, x + w - 3, y + 5, 3, hh - 6, C('marble', 1))
+        d = ImageDraw.Draw(q); d.ellipse([x + 11, y + 7, x + 27, y + 23], fill=INK); d.ellipse([x + 12, y + 8, x + 26, y + 22], fill=C(rm, 2)); d.ellipse([x + 13, y + 9, x + 25, y + 21], fill=C(rm, 4)); d.arc([x + 12, y + 8, x + 26, y + 22], 150, 290, fill=C(rm, 5))
+    for k in range(6): shade(q, 0, k, 395, 1, 110 - k * 17)
+    over(o, q, 5, 5); drop(im, o, 199, 4, 110, 1, 3); foot_shade(im, 300); keep(im, 'shop_arena')
+def prize_card():
+    """The Championship's own card, from the back: gold edge, violet field, a star with a shine across it."""
+    o = new(w=28, h=38); rect(o, 0, 0, 28, 38, INK); rect(o, 1, 1, 26, 36, C('gold', 4)); line(o, 1, 1, 26, 'gold', 5); line(o, 1, 36, 26, 'gold', 2); rect(o, 3, 3, 22, 32, INK); over(o, damask(20, 30, 'cloth_purple', 1), 4, 4); star(o, 14, 19, 8, 'gold')
+    for k in range(30):
+        x = 21 - k // 2; y = 4 + k
+        for j, c in enumerate(('magic_pink', 'magic_gold', 'magic_teal')):
+            if 4 <= x + j * 2 < 24: px = o.getpixel((x + j * 2, y)); q = C(c, 3); o.putpixel((x + j * 2, y), tuple((px[i] + q[i]) // 2 for i in range(3)) + (255,))
+    for x in (0, 27):
+        for y in (0, 37): o.putpixel((x, y), T)
+    return o
+
+
+# ================================================================ Wren: her nook by the old press, the questions under it, and a desk for the notebook
+def wren():
+    im = page('wood_dark', 1, 161, 30); lights(im, 430, 150, [330, 240, 160], 11); r = random.Random(16); o = new(w=240, h=296); board(o, 0, 0, 240, 296, 'wood', 2, 162); rect(o, 4, 4, 232, 100, INK); q = new(w=230, h=98); over(q, damask(230, 98, 'cloth_teal', 1), 0, 0)
+    for k in range(6): shade(q, 0, k, 230, 1, 90 - k * 14)
+    for y in (24, 25): rect(q, 0, y, 96, 1, C('cloth_white', 2) if y == 24 else (10, 6, 14, 120))      # a drying line behind her
+    for k, c in enumerate(('rarity_common', 'rarity_uncommon', 'rarity_rare', 'rarity_epic', 'rarity_mythic')): x = 5 + k * 18; rect(q, x, 26, 14, 19, INK); rect(q, x + 1, 27, 12, 17, C(c, 2)); rect(q, x + 3, 29, 8, 8, C(['leaf', 'water', 'sandstone', 'crystal_violet', 'fire'][k], 4)); rect(q, x + 3, 39, 8, 3, C('ui_paper', 4)); rect(q, x + 6, 22, 2, 6, C('wood', 4))
+    rect(q, 0, 92, 230, 6, INK); rect(q, 0, 93, 230, 5, C('wood', 3)); line(q, 0, 93, 230, 'wood', 5); over(o, q, 5, 5); rect(o, 101, 10, 132, 86, INK); rect(o, 102, 11, 130, 84, C('wood_dark', 1)); line(o, 102, 11, 130, 'wood_dark', 0); line(o, 102, 94, 130, 'wood_dark', 3)
+    rect(o, 4, 106, 232, 186, INK); hole(o, 5, 107, 230, 184, 'ui_walnut', 1, 8); drop(im, o, 4, 4, 120, 1, 3); foot_shade(im, 300); keep(im, 'wren')
+
+
 def envelope():
     o = new(w=50, h=34); d = ImageDraw.Draw(o); rect(o, 0, 0, 50, 34, INK); rect(o, 1, 1, 48, 32, C('ui_paper', 2)); d.polygon([(1, 32), (24, 15), (48, 32)], fill=C('ui_paper', 3)); d.line([(1, 32), (24, 15)], fill=C('ui_paper', 0)); d.line([(48, 32), (25, 15)], fill=C('ui_paper', 0))
     d.polygon([(1, 1), (48, 1), (25, 20), (24, 20)], fill=C('ui_paper', 3)); d.line([(1, 2), (24, 20)], fill=C('sand', 4)); d.line([(48, 2), (25, 20)], fill=C('sand', 3)); line(o, 1, 1, 48, 'ui_paper', 4); line(o, 1, 32, 48, 'ui_paper', 0); return o
@@ -530,6 +753,69 @@ def jar():
     """A glass ink jar with a cork: the inside (4 to 36, 14 to 52) is left clear for the ink."""
     o = new(w=40, h=56); d = ImageDraw.Draw(o); d.rounded_rectangle([1, 12, 38, 54], 5, outline=INK); d.rounded_rectangle([2, 13, 37, 53], 4, outline=C('ice', 1)); d.rounded_rectangle([3, 14, 36, 52], 3, outline=C('ice', 3, 120)); rect(o, 6, 17, 3, 30, (255, 255, 255, 120)); rect(o, 10, 17, 1, 24, (255, 255, 255, 70)); rect(o, 32, 20, 2, 28, (20, 20, 40, 50))
     rect(o, 9, 6, 22, 8, INK); rect(o, 10, 7, 20, 6, C('ice', 2)); rect(o, 11, 7, 3, 6, C('foam', 2)); rect(o, 12, 0, 16, 8, INK); rect(o, 13, 1, 14, 6, C('bark_pale', 3)); line(o, 13, 1, 14, 'bark_pale', 4); rect(o, 16, 4, 2, 1, C('bark_pale', 1)); rect(o, 22, 3, 2, 1, C('bark_pale', 1)); return o
+def flier():
+    """A flier for the shop, 32 x 40: a star, a card and lines of type."""
+    o = new(w=33, h=42); rect(o, 1, 1, 32, 41, (20, 10, 6, 90)); rect(o, 0, 0, 32, 40, C('ui_paper', 4)); line(o, 0, 39, 32, 'ui_paper', 1); rect(o, 31, 0, 1, 40, C('ui_paper', 2)); rect(o, 3, 3, 26, 7, C('cloth_red', 2)); line(o, 3, 3, 26, 'cloth_red', 3); rect(o, 7, 6, 18, 1, C('ui_paper', 4))
+    rect(o, 10, 13, 12, 15, INK); rect(o, 11, 14, 10, 13, C('gold', 4)); rect(o, 12, 15, 8, 6, C('water', 5)); rect(o, 12, 22, 8, 4, C('ui_paper', 4))
+    for y, w in ((31, 22), (34, 16)): rect(o, 16 - w // 2, y, w, 1, C('ui_walnut', 2))
+    return o
+def next_arrow():
+    """A brass arrow from one machine to the next, 20 x 18."""
+    o = new(w=20, h=18); d = ImageDraw.Draw(o); q = [(0, 5), (9, 5), (9, 0), (10, 0), (19, 9), (10, 17), (9, 17), (9, 12), (0, 12)]; d.polygon(q, fill=C('brass', 3), outline=INK); line(o, 1, 6, 9, 'brass', 5); d.line([(10, 2), (17, 9)], fill=C('brass', 5)); line(o, 1, 11, 9, 'brass', 1); return o
+def blueprint(w, h, seed=1):
+    """A sheet of blueprint paper, ruled fine, with a white line inside its edge and a turned corner."""
+    o = new(w=w + 2, h=h + 2); rect(o, 2, 2, w, h, (10, 6, 14, 110)); rect(o, 0, 0, w, h, INK); rect(o, 1, 1, w - 2, h - 2, C('cloth_blue', 0)); r = random.Random(seed)
+    for x in range(6, w - 2, 8): rect(o, x, 1, 1, h - 2, C('cloth_blue', 1, 90))
+    for y in range(6, h - 2, 8): rect(o, 1, y, w - 2, 1, C('cloth_blue', 1, 90))
+    for _ in range(w * h // 500): rect(o, r.randint(2, w - 5), r.randint(2, h - 3), 2, 1, C('cloth_blue', 1))
+    ImageDraw.Draw(o).rectangle([3, 3, w - 4, h - 4], outline=C('ice', 1)); line(o, 1, 1, w - 2, 'cloth_blue', 2); return o
+def bp(kind):
+    """A drawing in white line, 60 x 46, for a plan."""
+    o = new(w=60, h=46); d = ImageDraw.Draw(o); L, D, F = C('ice', 3), C('ice', 1), C('cloth_blue', 2)
+    def box(x, y, w, h, f=None): d.rectangle([x, y, x + w, y + h], outline=L, fill=f)
+    if kind == 'skylight':
+        d.polygon([(4, 28), (18, 6), (54, 6), (44, 28)], outline=L); d.polygon([(17, 23), (24, 11), (45, 11), (39, 23)], outline=L, fill=F); d.line([(28, 23), (34, 11)], fill=L); d.line([(20, 17), (42, 17)], fill=L)
+        for x in (20, 27, 34, 41): d.line([(x, 30), (x - 5, 43)], fill=C('gold', 4))
+    elif kind == 'second_till':
+        for x in (3, 32):
+            box(x, 22, 24, 16, F); box(x + 3, 8, 18, 9); d.line([(x + 2, 22), (x + 6, 17), (x + 18, 17), (x + 22, 22)], fill=L); box(x + 3, 30, 18, 5); rect(o, x + 11, 32, 3, 1, C('gold', 4))
+            for k in range(4): rect(o, x + 5 + k * 4, 25, 2, 2, L)
+        line(o, 0, 40, 60, 'ice', 1)
+    elif kind == 'vault':
+        box(6, 2, 48, 41); d.ellipse([13, 5, 47, 39], outline=L, fill=F); d.ellipse([18, 10, 42, 34], outline=D); d.ellipse([26, 18, 34, 26], outline=C('gold', 4))
+        for a in range(6): t = a * math.pi / 3; d.line([(30 + 5 * math.cos(t), 22 + 5 * math.sin(t)), (30 + 11 * math.cos(t), 22 + 11 * math.sin(t))], fill=C('gold', 4))
+        for y in (12, 30): rect(o, 8, y, 4, 5, L)
+    elif kind == 'line_shaft':
+        box(2, 6, 55, 3, F)
+        for x in (12, 30, 48): d.ellipse([x - 6, 1, x + 6, 13], outline=L); rect(o, x, 7, 1, 1, L); d.line([(x - 6, 8), (x - 4, 28)], fill=D); d.line([(x + 6, 8), (x + 4, 28)], fill=D); d.ellipse([x - 4, 26, x + 4, 34], outline=C('gold', 4)); box(x - 7, 34, 14, 9, F)
+    elif kind == 'berth':
+        d.ellipse([6, 3, 52, 23], outline=L, fill=F); d.line([(6, 13), (52, 13)], fill=D); d.arc([16, 3, 42, 23], 90, 270, fill=D); d.arc([16, 3, 42, 23], 270, 90, fill=D); d.polygon([(4, 6), (11, 11), (4, 18)], outline=L); box(22, 26, 16, 6); d.line([(24, 23), (24, 26)], fill=L); d.line([(36, 23), (36, 26)], fill=L); d.line([(50, 16), (55, 40)], fill=C('gold', 4)); line(o, 34, 40, 25, 'ice', 3)
+        for x in (38, 46, 54): rect(o, x, 41, 2, 5, D)
+    elif kind == 'charter':
+        d.rectangle([12, 4, 46, 38], outline=L, fill=F); d.arc([8, 1, 16, 9], 90, 360, fill=L); d.arc([8, 34, 16, 42], 0, 270, fill=L); d.arc([42, 1, 50, 9], 180, 90, fill=L)
+        for k, w in enumerate((16, 24, 24, 20)): rect(o, 17, 10 + k * 5, w, 1, L if k else C('gold', 4))
+        d.ellipse([34, 28, 46, 40], outline=C('gold', 4), fill=C('cloth_red', 1)); d.line([(37, 40), (35, 45)], fill=C('gold', 4)); d.line([(43, 40), (45, 45)], fill=C('gold', 4))
+    elif kind == 'size':
+        d.polygon([(18, 22), (30, 13), (42, 22)], outline=L); box(20, 22, 20, 19, F); box(27, 31, 6, 10); box(22, 26, 4, 4)
+        for x in range(3, 57, 5): rect(o, x, 4, 3, 1, C('gold', 4)); rect(o, x, 42, 3, 1, C('gold', 4))
+        for y in range(5, 42, 5): rect(o, 3, y, 1, 3, C('gold', 4)); rect(o, 57, y, 1, 3, C('gold', 4))
+        for x, s_ in ((9, -1), (50, 1)): d.line([(x - 3 * s_, 24), (x + 3 * s_, 24)], fill=L); d.line([(x + 3 * s_, 24), (x + s_, 22)], fill=L); d.line([(x + 3 * s_, 24), (x + s_, 26)], fill=L)
+    elif kind == 'sign':
+        box(4, 2, 3, 42, F); d.line([(7, 6), (52, 6)], fill=L); d.arc([6, 6, 24, 24], 270, 360, fill=D); d.line([(18, 6), (18, 12)], fill=L); d.line([(46, 6), (46, 12)], fill=L); d.rounded_rectangle([12, 12, 54, 38], 3, outline=L, fill=F)
+        pts = [(33 + (9 if k % 2 == 0 else 4) * math.sin(k * math.pi / 5), 25 - (9 if k % 2 == 0 else 4) * math.cos(k * math.pi / 5)) for k in range(10)]; d.polygon(pts, outline=C('gold', 4))
+    elif kind == 'loft':
+        box(2, 2, 55, 41); line(o, 28, 18, 29, 'ice', 3)
+        for k in range(7): d.line([(6 + k * 4, 43 - k * 4), (6 + k * 4, 39 - k * 4)], fill=L); d.line([(6 + k * 4, 39 - k * 4), (10 + k * 4, 39 - k * 4)], fill=L)
+        box(38, 8, 9, 9, F); box(48, 11, 7, 6, F); d.line([(38, 12), (47, 12)], fill=D); d.polygon([(38, 26), (50, 26), (50, 36), (38, 36)], outline=C('gold', 4))
+    elif kind == 'renown':
+        d.polygon([(8, 18), (34, 6), (34, 36), (8, 26)], outline=L, fill=F); box(4, 18, 4, 8); d.line([(14, 28), (17, 40)], fill=L); d.line([(20, 30), (22, 40)], fill=L); d.line([(17, 40), (22, 40)], fill=L); d.arc([30, 14, 38, 28], 270, 90, fill=L)
+        for a, b in (((42, 12), (54, 5)), ((44, 21), (57, 21)), ((42, 30), (54, 37))): d.line([a, b], fill=C('gold', 4))
+    return o
+def crate():
+    """A delivery crate, 44 x 36, with a paper label for what is in it."""
+    o = new(w=44, h=36); board(o, 0, 0, 44, 36, 'wood_light', 2, 4); 
+    for x in (2, 36): rect(o, x, 2, 6, 32, C('wood_light', 1)); rect(o, x, 2, 1, 32, C('wood_light', 3)); rect(o, x + 2, 5, 2, 2, INK); rect(o, x + 2, 29, 2, 2, INK)
+    line(o, 9, 12, 26, 'wood_light', 0); line(o, 9, 23, 26, 'wood_light', 0); rect(o, 11, 8, 22, 21, INK); rect(o, 12, 9, 20, 19, C('ui_paper', 4)); line(o, 12, 27, 20, 'ui_paper', 1); return o
 def tool(metal):
     """An axe and a pick, crossed: 24 x 24."""
     o = new(w=24, h=24)
@@ -571,7 +857,7 @@ def dish():
 
 
 def pieces():
-    P = PIECES; P['env'] = envelope(); P['quill'] = quill(); P['gavel'] = gavel(); P['loupe'] = loupe(); P['lamp'] = lamp(); P['frame_gold'] = frame(); P['frame_empty'] = frame('wood', C('ink', 1)); P.update(boosters()); P.update(goods()); P['stand'] = easel_small(); P['dish'] = dish(); P['peg'] = peg(); P['jar'] = jar(); P.update({'tool%d' % i: tool(m) for i, m in enumerate(('iron', 'steel', 'mithril', 'adamant'))}); P['jar_small'] = jar_small(); P['shut'] = shut(); P['shut_page'] = shut_page(); P['cutmat'] = cutmat(); [P.update({'tray_' + n: tray_small(r)}) for n, r in (('wine', 'cloth_red'), ('navy', 'cloth_navy'), ('green', 'cloth_green'))]
+    P = PIECES; P['env'] = envelope(); P['quill'] = quill(); P['gavel'] = gavel(); P['loupe'] = loupe(); P['lamp'] = lamp(); P['frame_gold'] = frame(); P['frame_empty'] = frame('wood', C('ink', 1)); P.update(boosters()); P.update(goods()); P['stand'] = easel_small(); P['dish'] = dish(); P['peg'] = peg(); P['jar'] = jar(); P['crate'] = crate(); P['flier'] = flier(); P['next'] = next_arrow(); P['plan'] = blueprint(193, 129, 3); P['plan_wide'] = blueprint(296, 56, 5); P.update({'bp_' + k: bp(k) for k in ('skylight', 'second_till', 'vault', 'line_shaft', 'berth', 'charter', 'size', 'sign', 'loft', 'renown')}); P.update({'tool%d' % i: tool(m) for i, m in enumerate(('iron', 'steel', 'mithril', 'adamant'))}); P['jar_small'] = jar_small(); P['shut'] = shut(); P['shut_page'] = shut_page(); P['cutmat'] = cutmat(); P['prize'] = prize_card(); P.update({'cup_' + n: cup(17, 18, r) for n, r in (('gold', 'gold'), ('silver', 'steel'), ('bronze', 'copper'), ('none', 'coal'))}); [P.update({'tray_' + n: tray_small(r)}) for n, r in (('wine', 'cloth_red'), ('navy', 'cloth_navy'), ('green', 'cloth_green'))]
     for n, r in (('red', 'cloth_red'), ('green', 'cloth_green'), ('blue', 'cloth_blue'), ('gold', 'gold'), ('gray', 'stone')): P['wax_' + n] = wax(r)
     for n, r, up in (('up', 'cloth_green', 1), ('down', 'cloth_red', 0)):      # buyers want it more than usual; they are tired of it
         o = new(w=10, h=10); q = [(4, 0), (5, 0), (9, 5), (6, 5), (6, 9), (3, 9), (3, 5), (0, 5)]; ImageDraw.Draw(o).polygon([(a, b if up else 9 - b) for a, b in q], fill=C(r, 3), outline=INK); P[n] = o
@@ -594,6 +880,6 @@ def pack_pieces():
     print('pieces', len(at), sh.size)
 
 
-PAGES = {'letters': letters, 'auction': auction, 'grading': grading, 'repairs': repairs, 'gallery': gallery, 'window': window, 'cellar': cellar, 'bin': bin_, 'tradein': tradein, 'decks': decks, 'snacks': snacks, 'vending': vending, 'rack': rack, 'sets': sets, 'library': library, 'tables': tables, 'press': press, 'proofs': proofs, 'case': case, 'singles': singles, 'stock': stock, 'chest': chest, 'craft': craft, 'bin_cards': bin_cards, 'pieces': pieces}
+PAGES = {'letters': letters, 'auction': auction, 'grading': grading, 'repairs': repairs, 'gallery': gallery, 'window': window, 'cellar': cellar, 'bin': bin_, 'tradein': tradein, 'decks': decks, 'snacks': snacks, 'vending': vending, 'rack': rack, 'sets': sets, 'library': library, 'tables': tables, 'press': press, 'proofs': proofs, 'case': case, 'singles': singles, 'stock': stock, 'chest': chest, 'craft': craft, 'today': today, 'marketing': marketing, 'production': production, 'plans': plans, 'wren': wren, 'shop_smith': shop_smith, 'shop_outfit': shop_outfit, 'shop_tavern': shop_tavern, 'shop_guild': shop_guild, 'shop_rival': shop_rival, 'shop_exchange': shop_exchange, 'shop_market': shop_market, 'shop_arena': shop_arena, 'staff': staff, 'millrow': millrow, 'door': door, 'contracts': contracts, 'bin_cards': bin_cards, 'pieces': pieces}
 if __name__ == '__main__':
     for nm in (sys.argv[1:] or PAGES): PAGES[nm]()

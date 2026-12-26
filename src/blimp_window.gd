@@ -102,7 +102,8 @@ func _ticket(right: VBoxContainer) -> void:
 	else: why = String(DB.BIOME[sel].blurb) + (" The enemies there are much too strong for you right now." if int(G.state.player.level) < G.rec_level(G.level_of(sel)) - 3 else "")
 	var wl := UIKit.label(why, "Soft", true); wl.custom_minimum_size.x = 214; right.add_child(wl)
 	if DB.BIOMES.has(sel): right.add_child(_zone_map())
-	else: right.add_child(UIKit.spacer(0, 2))
+	elif sel == "home": _waiting_home(right)                          # 1.18.0: what you would come home to
+	else: _relics(right)
 	var gap := Control.new(); gap.size_flags_vertical = Control.SIZE_EXPAND_FILL; gap.mouse_filter = Control.MOUSE_FILTER_IGNORE; right.add_child(gap)
 	# the foot of the ticket: the fare, and the key that flies you there, or why not
 	if sel == here and (not DB.BIOMES.has(sel) or G.stations_found(sel).size() < 2): right.add_child(UIKit.label("You are here", "Green")); return
@@ -118,6 +119,20 @@ func _ticket(right: VBoxContainer) -> void:
 		G.spend(pay); var dest := sel; var ds := sel_si; var hh = hud; hh.close_window(false); hh.fly_to(dest, ds), "Primary")
 	b.disabled = G.funds() < Coin.q(f) and sel != "home"; b.custom_minimum_size.x = 104; row.add_child(b)
 	if sel == "home" and G.late_fare() > 0: right.add_child(UIKit.label("After midnight, flights cost %s gold." % Coin.s(int(DB.LATE_FARE)), "Warn", true))
+
+func _waiting_home(right: VBoxContainer) -> void:
+	var todo: Array = G.attention(); right.add_child(UIKit.section("Waiting at home", UIKit.label("%d thing%s" % [todo.size(), "" if todo.size() == 1 else "s"] if not todo.is_empty() else "all good", "Soft"))); var t := G.today()
+	for it in todo.slice(0, 5):
+		var row := UIKit.hbox(4); right.add_child(row); var ic := UIKit.icon_rect(String(it.icon)); ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; row.add_child(ic); var l := UIKit.label(String(it.text), "", true); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.custom_minimum_size.x = 180; row.add_child(l)
+	if todo.is_empty(): right.add_child(UIKit.note("Nothing needs your attention."))
+	if todo.size() < 5:
+		for q in [["Cards sold today", str(int(t.sold))], ["Gold earned today", Coin.s(int(t.gold))], ["Cards on show", str(G.state.cards.filter(func(c): return c.get("stall", false)).size())]]: right.add_child(UIKit.kv(String(q[0]), String(q[1])))
+func _relics(right: VBoxContainer) -> void:
+	## The four relics the sealed door asks for, and whose they are.
+	right.add_child(UIKit.section("The four slots"))
+	for z in G.gate_zones():
+		var has: bool = G.state.relics.has(z); var row := UIKit.hbox(4); right.add_child(row); row.add_child(UIKit.icon_rect("check" if has else "lock")); var v := UIKit.vbox(-3); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(v)
+		v.add_child(UIKit.label(String(DB.RELICS[z][0]) if DB.RELICS.has(z) else title_of(z), "Strong" if has else "")); v.add_child(UIKit.label("You have it" if has else "Guarded by the boss of %s" % title_of(z), "Green" if has else "Caption"))
 
 func _zone_map() -> Control:
 	## The zone from above, and its three landings: click one you have found to come down there.

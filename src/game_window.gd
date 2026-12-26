@@ -159,6 +159,13 @@ func rebuild() -> void:
 	var after := _scrolls(body)
 	for i in min(after.size(), scrolls.size()): after[i].scroll_vertical = scrolls[i]
 
+var _opened := {}
+func keep_scroll(sc: ScrollContainer, at: float, key := "list") -> void:
+	## 1.18.0: a list opens with what is picked in view: once, after that it stays where you move it.
+	if _opened.has(key): return
+	_opened[key] = true; sc.ready.connect(func(): _scroll_to.call_deferred(sc, at))
+func _scroll_to(sc, at: float) -> void: if is_instance_valid(sc): sc.scroll_vertical = int(maxf(0.0, at))
+
 func _scrolls(n: Node) -> Array:
 	var out := []
 	for c in n.get_children():

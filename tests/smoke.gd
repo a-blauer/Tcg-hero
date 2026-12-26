@@ -635,7 +635,7 @@ func _ready() -> void:
 			if b.type == "card_press":
 				if G.line_at(0).is_empty(): G.state.items["paper"] = 5; G.add_essence(biome, 1); G.deposit_essence(); G.imbue_cards(String(G.essence_stacks()[0].b), int(G.essence_stacks()[0].g), 1)
 				hud.window.rebuild(); await get_tree().process_frame; await get_tree().process_frame; await shot("press_window")
-				fit("card press with a proof waiting"); check(_button(hud.window, "Print this sheet by hand") != null and _texts(hud.window, []).any(func(sx): return String(sx).begins_with("holds up to %d proofs" % DB.RUN)) and _texts(hud.window, []).any(func(sx): return String(sx).begins_with("1. Proofs waiting")) and _button(hud.window, "Imbue") == null,
+				fit("card press with a proof waiting"); check(_button(hud.window, "Print this sheet by hand") != null and _texts(hud.window, []).any(func(sx): return String(sx).begins_with("holds up to %d proofs" % DB.RUN)) and _texts(hud.window, []).any(func(sx): return String(sx).begins_with("Proofs waiting")) and _button(hud.window, "Imbue") == null,
 					"the press is laid out as its two jobs: the proofs waiting on the left, and on the right the next sheet, how many proofs it holds, and a run by hand; nothing is imbued here")
 		await wait(0.25)
 		if b.type in ["town_hall", "card_press", "market_stall", "lumber_camp", "quarry", "farm", "paper_mill", "ink_vat", "library", "museum", "tavern", "alchemist"]: await shot("b_" + b.type)
@@ -2808,7 +2808,7 @@ func _plain_ui() -> void:
 	var tx_p: Array = _texts(hud.window, [])
 	var list_p: ScrollContainer = null
 	for sc_p in hud.window.find_children("*", "ScrollContainer", true, false): list_p = sc_p if list_p == null else list_p
-	check(_button(hud.window, "Imbue") == null and tx_p.has("Next sheet") and tx_p.any(func(sx): return String(sx).begins_with("1. Proofs waiting: 5")) and _button(hud.window, "Staff") != null and _button(hud.window, "Print this sheet by hand") != null, "the window shows every proof waiting, the next sheet of %d, and what waits after it  [%d proofs, %s]" % [DB.RUN, G.proofs().size(), str(tx_p.filter(func(sx): return String(sx).begins_with("Waiting") or String(sx).begins_with("Next") or String(sx).begins_with("Imbue"))).left(160)])
+	check(_button(hud.window, "Imbue") == null and tx_p.has("Next sheet") and tx_p.any(func(sx): return String(sx).begins_with("Proofs waiting: 5")) and _button(hud.window, "Staff") != null and _button(hud.window, "Print this sheet by hand") != null, "the window shows every proof waiting, the next sheet of %d, and what waits after it  [%d proofs, %s]" % [DB.RUN, G.proofs().size(), str(tx_p.filter(func(sx): return String(sx).begins_with("Waiting") or String(sx).begins_with("Next") or String(sx).begins_with("Imbue"))).left(160)])
 	check(list_p != null and list_p.size.y >= 60.0 and list_p.size.x >= 300.0, "the proofs waiting are the largest thing in the window (%s)" % (str(list_p.size) if list_p != null else "none"))
 	var tab_p = _button(hud.window, "Staff")
 	if tab_p != null: tab_p.pressed.emit(); await wait(0.3)

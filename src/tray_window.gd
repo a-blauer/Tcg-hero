@@ -37,10 +37,6 @@ func refresh() -> void:
 		rebuild(), Vector2(529, 255), Vector2(72, 20), "GoldButton", why, "Adds it to your deck for the Ring. It will not be sold while it is there.")
 	var f := footer(); f.add_child(UIKit.label("From storage, a card can go in a case, a binder or a pack.", "Soft")); f.add_child(UIKit.spacer())
 	var all := UIKit.button("Send all %d to storage" % cards.size() if not cards.is_empty() else "Send all to storage", func(): G.tray_store_all(); Sfx.play("place", 0.6); rebuild(), "GoldButton"); all.disabled = cards.is_empty(); f.add_child(all)
-func keep_scroll(sc: ScrollContainer, at: float) -> void:
-	## The list opens with the card picked in view.
-	sc.ready.connect(func(): _to.call_deferred(sc, at))
-func _to(sc, at: float) -> void: if is_instance_valid(sc): sc.scroll_vertical = int(maxf(0.0, at))
 
 func _pills(st: Control, rs: Dictionary) -> void:
 	## 0.88.0: the cards in the bin, and the standing order to put them out.

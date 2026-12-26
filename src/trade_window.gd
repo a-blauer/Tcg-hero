@@ -19,6 +19,8 @@ func _init(h, b: String, f: float, m := "all") -> void:
 func refresh() -> void:
 	var t := G.town(biome)
 	sub_label.text = "card dealer" if mode != "goods" else "buy and sell materials"
+	if mode == "cards": DeskTown.exchange(self, t, DB.SHOPS["exchange"]); return      # 1.18.0: the two on the square are laid out as what they are
+	if mode == "goods": DeskTown.market(self, t, DB.SHOPS["market"]); return
 	var tabs: Array = {"cards": [], "goods": []}.get(mode, ["Buy cards", "Goods"])
 	if not tabs.is_empty():
 		var tb := UIKit.hbox(3); body.add_child(tb)

@@ -109,7 +109,7 @@ static func _tools(win, st: Control) -> void:
 	_rail(win, st, "tools", n, g + 1, func(q): return {"pic": Desk.tex("tool%d" % (q - 1)), "word": String(DB.TOOLS[q - 1].name).get_slice(" ", 0), "have": q - 1 <= tg, "on": q - 1 == tg, "shut": q - 1 > tg and Plans.lock("tools:%d" % (q - 1)) != "", "tip": String(DB.TOOLS[q - 1].name)})
 	var s := _card(st, String(DB.TOOLS[g].name), g + 2); Desk.words(s, "%d per hit" % (g + 1), Vector2(14, 32), 90, "Strong", 16)
 	if g > tg: Desk.words(s, "%d more than now" % (g - tg), Vector2(104, 34), 126, "Green", 14)
-	Desk.text(s, "%d%% more chance of an extra piece." % int(DB.TOOL_YIELD * 100.0 * g) if g > 0 else "The ones you started with.", Vector2(14, 54), 216, "", 14, 2); _more(s, [["What they are for", "Strong"], ["You cut trees and break rocks and ore with them. Better tools bring more home from the same walk.", ""], ["Hammer & Tongs sells them too, once you have the plans.", "Soft"]])
+	Desk.text(s, "%d%% more chance of an extra piece." % int(DB.TOOL_YIELD * 100.0 * g) if g > 0 else "The ones you started with.", Vector2(14, 54), 216, "", 14, 2); _more(s, [["What they are for", "Strong"], ["For cutting trees and breaking rocks and ore. Better tools bring more home.", ""], ["Hammer & Tongs sells them too, once you have the plans.", "Soft"]])
 	if g <= tg: _foot(s, {}, true, "You carry these." if g == tg else "You have better ones."); return
 	var cost := DB.tool_craft(g); _foot(s, cost, true)
 	if Plans.lock("tools:%d" % g) != "": _plans(s, "tools:%d" % g); return

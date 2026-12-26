@@ -112,7 +112,7 @@ static func _recipe(win, c: Control) -> void:
 	## A card for each thing it can make: what goes in, what comes out, how many you could make now, and how much of it is in stock.
 	var b: Dictionary = win.b; var d: Dictionary = win.d; var kitchen: bool = String(b.type) == "kitchen"; var n: int = d.recipes.size(); var h := clampf(floorf((RH - (24.0 if kitchen else 4.0) - 4.0 * (n - 1)) / n), 38.0, 52.0); var y0 := 0.0
 	if kitchen:                                                        # 0.76.0: you eat here too
-		var why := G.eat_why(); Desk.key(c, "Eat the best meal", func(): Sfx.play("pickup" if G.eat() else "error", 0.7), Vector2(-2, 0), Vector2(112, 19), "Small", why, "Eats the best meal you have. Your food bar is %d%% full. Better meals fill more of it and give you a small bonus." % int(G.full()))
+		var why := G.eat_why(); Desk.key(c, "Eat the best meal", func(): Sfx.play("pickup" if G.eat() else "error", 0.7), Vector2(-2, 0), Vector2(112, 19), "Small", why, "Eats your best meal. Your food bar is %d%% full. Better meals give a small bonus." % int(G.full()))
 		Desk.words(c, "%d meals in stock, %d of %d staff fed today" % [G.meals_in_stock(), G.staff_fed(), G.state.crew.filter(func(hh): return String(hh.get("post", "")) != "").size()], Vector2(4, 2), 264, "Light", 14); y0 = 22.0
 	var list := Control.new(); list.custom_minimum_size = Vector2(RW - 12, n * (h + 4.0)); list.mouse_filter = Control.MOUSE_FILTER_PASS; var full: bool = n * (h + 4.0) - 4.0 > RH - y0; var w := RW - (12.0 if full else 2.0); var col := 118.0
 	for rc in d.recipes: col = maxf(col, _wide(rc["in"], true) + 12.0)
@@ -127,6 +127,10 @@ static func _recipe(win, c: Control) -> void:
 		Desk.key(card, "Making this" if on else "Make this", func(): Loads.choose(b, i), Vector2(w - 76, roundf(h / 2.0) - 10), Vector2(70, 19), "Small", "Staff make this now." if on else "")
 	if full: var sc := Desk.scroll(c, list, Vector2(0, y0), Vector2(RW, RH - y0)); win.keep_scroll(sc, float(int(b.get("recipe", 0))) * (h + 4.0) - 30.0)
 	else: Desk.put(c, list, Vector2(0, y0), Vector2(RW, RH - y0))
+	var end := y0 + n * (h + 4.0); var good := String(d.recipes[0].out.keys()[0])
+	if RH - end >= 50.0 and DB.GOODS.has(good):                          # room to spare: what it all is for
+		var s := Desk.sheet(c, "note_kraft", Vector2(0, end + 2), Vector2(w, 52)); Desk.pic(s, UIKit.smooth(DB.icon(good), 2), Vector2(12, 10)); var rack := G.rack_level() > 0
+		Desk.words(s, "A %s sells for %s gold" % [name_for(good, 1), Coin.s(G.good_price(good))], Vector2(54, 8), w - 70, "Title", 16); Desk.words(s, "They sell from your Goods Rack, along with the cards." if rack else "They sell from a Goods Rack. You have not built one yet.", Vector2(54, 27), w - 70, "Soft" if rack else "Warn", 13)
 static func arrow(into: Control, at: Vector2) -> void:
 	Desk.paint(into, at, Vector2(18, 12), func(ci): ci.draw_rect(Rect2(1, 5, 10, 2), UIKit.BRASS); ci.draw_colored_polygon(PackedVector2Array([Vector2(10, 1), Vector2(17, 6), Vector2(10, 11)]), UIKit.BRASS))
 static func name_for(id: String, n: int) -> String:
@@ -181,7 +185,7 @@ static func _restore(win, c: Control) -> void:
 	var st := String(sel.stage); var late: bool = st != "sent" and int(sel.due) < int(G.state.day); Desk.person(s, int(sel.look), float(sel.hue), Vector2(12, 8)); Desk.words(s, "%s for %s" % [String(DB.species[sel.card.sp].name), String(sel.name)], Vector2(52, 6), 210, "Title", 17); Desk.words(s, DeskFront.due_words(sel) if st != "sent" else "Mailed", Vector2(264, 9), 112, "Red" if late else "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT)
 	var q := []
 	for g2 in 3: var t := sel.duplicate(); t["grade"] = g2; q.append(Coin.s(G.repair_fee(t)))
-	Desk.words(s, "Pays %s gold for good work, %s for mint, %s for rough." % [q[1], q[2], q[0]] if st == "in" else "They pay %s gold%s." % [Coin.s(G.repair_fee(sel)), " when they come in" if st == "sent" else ""], Vector2(52, 27), 324, "", 14)
+	Desk.words(s, ("Pays %s gold." % q[1] if q[0] == q[2] else "Pays %s gold for good work, %s for mint, %s for rough." % [q[1], q[2], q[0]]) if st == "in" else "They pay %s gold%s." % [Coin.s(G.repair_fee(sel)), " when they come in" if st == "sent" else ""], Vector2(52, 27), 324, "", 14)
 	if st == "in": Desk.key(s, "Restore", func(): Jobs.open(win.hud, win.b, Jobs.restore(win.b, sel.card)), Vector2(-12, 45), Vector2(92, 21), "GoldButton", why, "Restore it at the bench. Uses 1 gel and 1 paper.")
 	elif st == "done": Desk.key(s, "Mail back", func(): G.mail_repair(sel); Sfx.play("paper", 0.6), Vector2(-12, 45), Vector2(92, 21), "GoldButton", "", "They come in to pay the day after.")
 

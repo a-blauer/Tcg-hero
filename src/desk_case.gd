@@ -79,7 +79,7 @@ static func _choose(win, st: Control, room: int, book: bool) -> void:
 	if spare.is_empty(): var s := Desk.sheet(st, "note", Vector2(402, 104), Vector2(178, 74), "red"); Desk.text(s, "No matches." if n_all > 0 else ("No spare Common or Uncommon cards. Rarer cards go in a Display Case." if book else "No cards. Send cut cards to storage from the Finished Cards bin."), Vector2(12, 12), 156, "", 14, 4, HORIZONTAL_ALIGNMENT_CENTER)
 	Desk.key(st, "Sorted: %s" % String(win.case_sort).to_lower(), func(): win.case_sort = BuildingWindow.CASE_SORTS[(BuildingWindow.CASE_SORTS.find(win.case_sort) + 1) % BuildingWindow.CASE_SORTS.size()]; win.rebuild(), Vector2(391, 252), Vector2(116, 18), "Small", "", "Click to change the order: most valuable, cheapest, or by zone.")
 	var busy := G.busy_cards()
-	if busy > 0: var bl := Desk.words(st, "%d in use" % busy, Vector2(520, 254), 80, "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT); bl.tooltip_text = "Cards in the Finished Cards bin, a deck, the gallery, the window, the cellar or an auction cannot go in a case."; bl.mouse_filter = Control.MOUSE_FILTER_STOP
+	if busy > 0: var bl := Desk.words(st, "%d in use" % busy, Vector2(520, 254), 80, "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT); bl.tooltip_text = "Cards in the bin, a deck, the gallery, the window, the cellar or an auction stay there."; bl.mouse_filter = Control.MOUSE_FILTER_STOP
 
 static func foot(win, f: HBoxContainer) -> void:
 	## The better case, in the bar along the bottom: how many more it holds, and what it costs.

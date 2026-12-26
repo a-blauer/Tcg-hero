@@ -18,37 +18,7 @@ func refresh() -> void:
 	else: _bracket()
 
 # ---------------------------------------------------------------- before you enter
-func _lobby() -> void:
-	## 1.6.0: only the Regional Championship is played here, every tenth day. The other three are held at card shops, your own among them.
-	var deck := G.ring_deck(); var pw := Ring.deck_power(G.deck_cards().slice(0, 8)); var days := G.tour_in()
-	var when := "Tonight" if days == 0 else ("Tomorrow" if days == 1 else "In %d days" % days)
-	body.add_child(UIKit.page_head("Regional Championship", "Every %d days. Doors open at 5 pm." % DB.TOUR_EVERY, [[when, "Next"], ["%d/%d" % [deck.size(), Ring.DECK], "Deck"], [str(pw), "Strength"]]))
-	var note := "Eight of the best players compete, including the three masters of the Ring. Win three matches to become champion."
-	if days == 0 and not G.tour_open(): note = "Tonight. Doors open at 5 pm. It is %s now." % G.clock_text()
-	body.add_child(UIKit.label(note, "Soft"))
-	var row := UIKit.hbox(5); row.size_flags_vertical = Control.SIZE_EXPAND_FILL; body.add_child(row)
-	var i := 3; var c: Dictionary = DB.TOURNEYS[i]; var why := G.tour_why(i); var best := G.tour_best(i)
-	var pc := PanelContainer.new(); pc.name = "Tour3"; pc.theme_type_variation = "CardOn" if why == "" else "Card"; pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL; pc.size_flags_stretch_ratio = 1.4; pc.custom_minimum_size.y = 150; row.add_child(pc)
-	var col := UIKit.vbox(2); pc.add_child(col)
-	var head := UIKit.hbox(3); col.add_child(head); var cup := UIKit.icon_rect("star"); cup.modulate = Color("b48cff"); cup.size_flags_vertical = Control.SIZE_SHRINK_CENTER; head.add_child(cup)
-	var nm := UIKit.label(String(c.name), "Title"); nm.clip_text = true; nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; head.add_child(nm)
-	head.add_child(UIKit.chip(["", "Champion", "Finalist", "Third place"][best], "Good") if best > 0 else UIKit.chip("Open" if G.tour_unlocked(i) else "Locked", "Warn" if G.tour_unlocked(i) else ""))
-	var fr := UIKit.hbox(3); col.add_child(fr); fr.add_child(UIKit.label("Buy-in", "Soft")); fr.add_child(UIKit.spacer()); fr.add_child(UIKit.label("%s gold" % Coin.s(int(c.fee)), "Title"))
-	col.add_child(HSeparator.new())
-	for k in 3:
-		var pr := UIKit.hbox(3); col.add_child(pr); pr.add_child(UIKit.label(["1st", "2nd", "3rd"][k], "Soft")); pr.add_child(UIKit.spacer()); pr.add_child(UIKit.label("%s gold" % Coin.s(int(c.prize[k])), "Gold" if k == 0 else ""))
-	col.add_child(UIKit.label("The champion also wins the Championship's own holo Mythic card, marked with the day. There is only one. Strength %d." % int(c.need), "Caption", true))
-	var gap := UIKit.spacer(); gap.size_flags_vertical = Control.SIZE_EXPAND_FILL; col.add_child(gap)
-	if why != "": var wl := UIKit.label(why, "Red", true); wl.name = "Why"; col.add_child(wl)
-	var b := UIKit.button("Enter", func(): _enter(i), "Primary" if why == "" else "Small"); b.name = "Enter"; b.disabled = why != ""; col.add_child(b)
-	var sp := PanelContainer.new(); sp.name = "Shops"; sp.theme_type_variation = "Card"; sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(sp)
-	var sc := UIKit.vbox(2); sp.add_child(sc)
-	sc.add_child(UIKit.label("How to qualify", "Title"))
-	sc.add_child(UIKit.label("Finish first or second in a Town Cup or a Masters Cup. These are held at card shops, including yours. Put up Play Tables and announce one.", "Soft", true))
-	sc.add_child(HSeparator.new())
-	for k in 3:
-		var pr := UIKit.hbox(3); sc.add_child(pr); var cl := UIKit.label(String(DB.TOURNEYS[k].name)); cl.clip_text = true; cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL; pr.add_child(cl)
-		var bk := G.tour_best(k); pr.add_child(UIKit.label(["Didn't place", "Won", "Second", "Third"][bk], "Gold" if bk in [1, 2] and k > 0 else "Soft"))
+func _lobby() -> void: DeskTown.arena(self)      # 1.6.0: only the Regional Championship is played here, every tenth day. The other three are held at card shops, your own among them.
 
 func _enter(i: int) -> void:
 	if G.tour_enter(i): Sfx.play("level_up", 0.6); rebuild()

@@ -1194,6 +1194,11 @@ func key_card(key: String) -> Dictionary:
 		var id := key.substr(2); return {"spell": id, "sp": String(DB.species.keys()[0]), "v": spell_rarity(id), "mods": [], "lvl": 1, "grade": "essence", "gen": 0, "bond": 0, "bonus": 1.0}
 	var p := key.split(":"); var sp := String(p[0]); var bio := String(DB.species[sp].biome)
 	return {"sp": sp, "v": int(p[1]), "mods": [], "lvl": max(1, level_of(bio if DB.BIOMES.has(bio) else state.start_biome)), "grade": "essence", "gen": 0, "bond": 0, "bonus": 1.0}
+func common_worth(zone: String) -> int:
+	## 1.18.0: what a Common card from a zone is worth, over all its creatures: for the travel shop's page.
+	var sum := 0; var ids: Array = DB.by_biome[zone]
+	for sp in ids: sum += card_value(key_card("%s:0" % sp))
+	return Coin.q(float(sum) / maxf(1.0, ids.size()))
 func reprint_essence(key: String) -> Dictionary:
 	## The essence a reprint takes, as {"b": "" for any, "g": strength}: one of the card's own rarity.
 	return {"b": "", "g": int(key_card(key).v) + 1}                    # 1.8.0: any essence of the card's rarity
@@ -4003,12 +4008,13 @@ func tour_match() -> Dictionary:
 	## The match you are about to play, for RingWindow: the opponent's deck and play get better every round up the bracket.
 	var tr := tour(); var rnd := 1 if bool(tr.third) else int(tr.round); var rv := tour_rival()
 	return tour_cfg(int(tr.tier), rnd, String(tr.names[rv]), hash([int(tr.seed), rnd, rv, 7]), float(tr.rate[rv]), bool(tr.third), rv)
+func tour_face(look: int) -> String: return "actors/" + ["trader", "merchant", "villager_a", "villager_b", "villager_c", "villager_d"][look % 6]      # by their place in the draw; the masters stand in the places 5, 3 and 7
 func tour_cfg(i: int, rnd: int, who: String, sd: int, rate: float, third := false, look := 0) -> Dictionary:
 	## A match of tournament i in round rnd against `who`. A master of the Ring brings their own deck and way of playing.
 	var c: Dictionary = DB.TOURNEYS[i]; var pool := tour_zones(i); var bz: String = pool[absi(sd) % pool.size()]
 	var luck := float(c.luck) + float(DB.TOUR_STEP[1]) * rnd + rate * 0.5; var skill := minf(1.0, float(c.skill) + float(DB.TOUR_STEP[0]) * rnd + rate * 0.06)
 	var stage: String = "Match for third place" if third else String(DB.TOUR_ROUNDS[rnd])
-	return Ring.master({"name": who, "deck": Ring.npc_deck(bz, sd, luck), "skill": skill, "actor": "actors/" + ["trader", "merchant", "villager_a", "villager_b", "villager_c", "villager_d"][look % 6], "can_again": false,
+	return Ring.master({"name": who, "deck": Ring.npc_deck(bz, sd, luck), "skill": skill, "actor": tour_face(look), "can_again": false,
 		"again_win": "Back to the bracket", "title": "%s: %s" % [String(c.name), stage.to_lower()], "tour": true,
 		"on_again": func(w): var hh = w.hud; hh.close_window(false); hh.open_tournament(),
 		"on_end": func(w: int) -> Array: return tour_result(w == 0)}, who, sd, luck)
@@ -4289,7 +4295,8 @@ func vintage(card: Dictionary) -> float:
 	## What a card has gained from its nights in the cellar. It keeps this when it is brought back up.
 	return minf(1.0 if GrandHall.has("vault") else 0.5, 0.02 * int(card.get("laid", 0)))
 func cellar_night() -> void:
-	for c in cellar_cards(): c["laid"] = mini(50 if GrandHall.has("vault") else 25, int(c.get("laid", 0)) + 1)
+	for c in cellar_cards(): c["laid"] = mini(cellar_most(), int(c.get("laid", 0)) + 1)
+func cellar_most() -> int: return 50 if GrandHall.has("vault") else 25                    # how many nights a card goes on gaining
 func has_loft() -> bool: return state.get("loft", false)
 func buy_loft() -> bool:
 	if has_loft() or int(state.hall_level) < 4 or not pay(DB.LOFT_COST): return false

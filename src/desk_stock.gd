@@ -32,7 +32,7 @@ static func shelves(into: Control, box: Rect2, cols: int, tw: float, pitch: floa
 		for r in rows:
 			if boards: var y := r * pitch + th; c.draw_rect(Rect2(0, y, c.size.x, 3), UIKit.NIGHT); c.draw_rect(Rect2(0, y, c.size.x, 2), Color("85553a")); c.draw_rect(Rect2(0, y, c.size.x, 1), Color("bb8a5a"))
 			for k in cols:
-				if r * cols + k < maxi(list.size(), least) or boards: var p := Rect2(k * (tw + 2.0), r * pitch, tw, th); c.draw_rect(p, Color(0, 0, 0, 0.26)); c.draw_rect(Rect2(p.position, Vector2(tw, 1)), Color(0, 0, 0, 0.35)); (c.draw_rect(Rect2(p.position.x, p.end.y - 1, tw, 1), Color(1, 0.9, 0.7, 0.14)) if not boards else c.draw_rect(Rect2(p.position, Vector2(1, th)), Color(0, 0, 0, 0.35))))
+				if r * cols + k < maxi(list.size(), least) or boards: var p := Rect2(k * (tw + 2.0), r * pitch, tw, th); c.draw_rect(p, Color(0, 0, 0, 0.26)); c.draw_rect(Rect2(p.position, Vector2(tw, 1)), Color(0, 0, 0, 0.35)); c.draw_rect(Rect2(p.position, Vector2(1, th)), Color(0, 0, 0, 0.35 if boards else 0.0)); c.draw_rect(Rect2(p.position.x, p.end.y - 1, tw, 1), Color(1, 0.9, 0.7, 0.0 if boards else 0.14)))
 	for i in list.size():
 		var q: Dictionary = list[i]; var t := Tile.new(); t.id = q.id; t.n = q.n; t.tint = q.get("tint", Color.WHITE); t.full = q.get("full", false); t.none = q.get("none", false); t.picked = q.get("on", false); t.tooltip_text = String(q.get("tip", "")); t.pressed.connect(q.pick)
 		if q.has("twice"): var tb: Callable = q.twice; t.gui_input.connect(func(e: InputEvent): if e is InputEventMouseButton and e.double_click and e.button_index == MOUSE_BUTTON_LEFT: tb.call())
