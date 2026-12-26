@@ -72,7 +72,7 @@ class Bristleback extends BossFight:
 		else: drop_move(); busy = true; opening(1.0); at(1.0, func(): busy = false)
 	func tusks() -> void:                                            # a hook in front, then a kick behind
 		start("tusks"); wind(0.6); at(0.0, func(): fan(c.position, c.dir, 1.0, 58.0, 0.6, 1.1, {"blade": true, "push": 260.0})); at(0.6, func(): strike(0.25))
-		at(0.85, func(): pose = "kick"; c.dir = -c.dir; c.view = c.way_to(c.dir); c.state = c.S_WINDUP; c.wind = 0.0; c.wind_total = 0.55; turn_rate = 0.01; fan(c.position, c.dir, 0.8, 52.0, 0.55, 1.0, {"push": 300.0})); at(1.4, func(): strike(0.2)); end(1.7, 0.9)
+		at(0.85, func(): pose = "kick"; c.state = c.S_WINDUP; c.wind = 0.0; c.wind_total = 0.55 / tempo; turn_rate = 0.01; show("w", 0.55 / tempo); fan(c.position, -c.dir, 0.8, 58.0, 0.55, 1.0, {"push": 300.0})); at(1.4, func(): strike(0.2)); end(1.7, 0.9)
 	func clods() -> void:                                            # it digs, and the turf comes down on you: keep moving
 		start("clods"); wind(0.6, 0.01)
 		for i in (5 if phase == 1 else 7): at(0.6 + i * 0.32, func(): jab(0.2); mark(yp(0.5), 22.0, 0.75, 0.9, {"el": "earth"}))
@@ -184,13 +184,13 @@ class Briarback extends BossFight:
 
 class Broodmother extends BossFight:
 	## She lays, she hides, she drops. Break the eggs before they hatch; watch the shadows on the ground when she goes up.
-	func setup() -> void: stand = 66.0; plant(3, 0.72, "web_frame", 11.0, 2, 0.5)
+	func setup() -> void: stand = 66.0; strikes_as = "web"; plant(3, 0.72, "brood_web", 11.0, 2, 0.5)
 	func lay(n: int) -> void:
 		for i in n:
-			var q := inner(c.position + Vector2.RIGHT.rotated(randf() * TAU) * randf_range(60.0, 110.0), 0.85); var born := clock; var egg = thing("cocoon_rack", q, 0.009, Callable(), "raise")
+			var q := inner(c.position + Vector2.RIGHT.rotated(randf() * TAU) * randf_range(60.0, 110.0), 0.85); var born := clock; var egg = thing("brood_egg", q, 0.009, Callable(), "raise")
 			egg.set_meta("hatch", born + 8.0)
 	func tock(_dt: float) -> void:
-		for e in things("cocoon_rack"):
+		for e in things("brood_egg"):
 			if clock > float(e.get_meta("hatch", 1e9)):
 				var at_ := Vector2(e.position); e.on_break = Callable(); guests.erase(e); e._die_now()
 				for k in 2: var s = w.spawn_creature(G.make_inst("thorn_spider", maxi(1, int(c.inst.lvl) - 2), 1.0), at_ + Vector2(k * 14 - 7, 0)); s.aggro = true; s.kit_owner = c; guests.append(s)

@@ -84,9 +84,9 @@ class TideMother extends BossFight:
 		for i in 4 if phase == 1 else 5: at(0.5 + i * 0.75, func(): jab(0.3); var y := home.y + ry * (i / 2.2 - 0.85); var gap := randf_range(-0.6, 0.6) * rx; for s in [-1.0, 1.0]: lane(Vector2(home.x + gap + s * 24.0, y), Vector2(s, 0), rx * 1.1, 14.0, 0.95, 1.0, {"push": 160.0}))
 		end(4.0 if phase == 1 else 4.8, 1.3)
 	func eggs() -> void:
-		start("eggs"); wind(0.9, 0.01); at(0.9, func(): strike(); for i in 3: var g = thing("cocoon_rack", inner(c.position + Vector2.RIGHT.rotated(i * TAU / 3.0 + randf()) * 80.0, 0.8), 0.009, Callable()); g.set_meta("hatch", clock + 9.0)); end(1.5, 1.4)
+		start("eggs"); wind(0.9, 0.01); at(0.9, func(): strike(); for i in 3: var g = thing("tide_egg", inner(c.position + Vector2.RIGHT.rotated(i * TAU / 3.0 + randf()) * 80.0, 0.8), 0.009, Callable()); g.set_meta("hatch", clock + 9.0)); end(1.5, 1.4)
 	func tock(_dt: float) -> void:
-		for e in things("cocoon_rack"):
+		for e in things("tide_egg"):
 			if clock > float(e.get_meta("hatch", 1e9)): var q := Vector2(e.position); guests.erase(e); e._die_now(); var s = w.spawn_creature(G.make_inst("reef_jelly", maxi(1, int(c.inst.lvl) - 1), 1.0), q); s.aggro = true; s.kit_owner = c; guests.append(s)
 	func spray() -> void: start("spray"); wind(0.7); for i in 5: at(0.6 + i * 0.32, func(): jab(0.2); spread(3 + i % 2, 0.7, 130.0, 0.7, "jet")); end(2.8, 1.1)
 	func wave() -> void:                                             # the sea draws back; then it all comes at once, from her: get a rock between you

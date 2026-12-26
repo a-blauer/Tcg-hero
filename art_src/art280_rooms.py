@@ -471,6 +471,7 @@ def furniture():
         out[n] = (im, d)
     import art282_beasts as B                                         # the ball the Great Scarab rolls, an eighth of a turn apart (BossFight._turn)
     for k in range(8): C = B.Canvas(144); B.G, was = 999.0, B.G; B.sunball(C, B.FM['desert'], (72, 100), 15.5, k * math.pi / 4); B.G = was; im = C.image().crop((55, 83, 89, 117)); out['sunball_%d' % k] = (im, {'solid': False}); FOOT['sunball_%d' % k] = (1, 1)
+    for k, (im, ft) in B.ring_props().items(): out[k] = (im, {}); FOOT[k] = ft      # what stands in the rings of the Broodmother and the Tide Queen
     return out
 def floors(): return {k: Image.fromarray(fn().shade_edges(CUTS[k].get('cut', ())).a, 'RGB') for k, fn in FLOORS.items()}
 if __name__ == '__main__':

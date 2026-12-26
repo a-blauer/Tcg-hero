@@ -1544,3 +1544,46 @@ def _brood():
     A['fall'] = dict(s=[dict(lean=.4, by=-8, fangs=1.1, hurt=True, reach={0: (128, 44, 8), 4: (116, 38, 6)}), dict(by=8, hurt=True, fangs=.9, lean=-.1, gather=.2), dict(by=20, hurt=True, fangs=.6, gather=.5, dust=2, glow=.3), dict(by=24, dead=True, fangs=.3, gather=.8, dust=4, glow=.1), dict(by=25, dead=True, fangs=.2, gather=.95, glow=.1)], t=[.22, .15, .15, .2, 9.])
     return A, {'*': dict(w='crouch', h='bite', r='run', s='wake', l='hiss'), 'legs': dict(w='raise', h='jab'), 'legs2': dict(w='raise', h='jab2'), 'web': dict(w='arch', h='spin'), 'eggs': dict(w='lay', h='done'), 'drop': dict(w='crouch', h='hiss'), 'threads': dict(w='arch', r='run'), 'rouse': dict(w='raise', h='hiss')}
 ACTS['forest'] = _brood
+
+
+# ================================================================== what stands and lies in their rings
+def _silk(C, SI, L, w=.6, step_=4):
+    for a, b in L: C.flat(C.cap(a, b, w), SI, step_)
+def ring_props():
+    """The Broodmother's eggs and the webs she hangs between dead trees, and the Tide Queen's eggs. Name: (picture, the ground it covers)."""
+    global G
+    from PIL import Image, ImageDraw
+    out = {}; was = G; G = 999.0; r5 = lambda *a: R(list(a)); SI = r5('ink:0', 'cloth_gray:2', 'cloth_white:1', 'cloth_white:2', 'cloth_white:3', 'cloth_white:4'); RD = r5('ink:0', 'magic_red:0', 'magic_red:1', 'magic_red:2', 'magic_red:3', 'petal_white:4'); BK = r5('ink:0', 'bark_dark:0', 'bark_dark:1', 'bark_dark:2', 'bark_dark:3', 'bark:4'); LF = r5('ink:0', 'leaf_teal:0', 'leaf_teal:1', 'leaf_teal:2', 'leaf_teal:3')
+    hexc = lambda c: tuple(int(str(R([c])[0]).lstrip('#')[k:k + 2], 16) for k in (0, 2, 4)) + (255,); T0, T1, T2 = hexc('cloth_gray:3'), hexc('cloth_white:3'), hexc('cloth_white:4')
+    def line(d, pts, col): d.line([(int(round(x)), int(round(y))) for x, y in pts], fill=col, width=1)
+    # an egg: a ball of silk made fast to the ground, something moving in it
+    C = Canvas(144); bx, by = 72.0, 88.0; C.body_light(C.ell(bx, by, 14, 16), flat=.25, top=.35)
+    C.paint(C.blob([(bx - 17, by + 20), (bx - 8, by + 15), (bx + 8, by + 15), (bx + 17, by + 20), (bx + 11, by + 25), (bx - 11, by + 25)], 2), SI, steps=[1, 2, 3], mix=.4); m = C.blob([(bx - 8, by - 13), (bx + 1, by - 18), (bx + 9, by - 12), (bx + 14.5, by + 2), (bx + 11, by + 16), (bx, by + 21), (bx - 11, by + 16), (bx - 14.5, by + 2)], 2); C.paint(m, SI, steps=[1, 2, 3, 4, 5], mix=.45, pw=1.0)
+    for k in range(6): y = -16 + k * 7.0; C.set(C.limb([(bx - 16, by + y + 6 - (k % 2) * 7), (bx - 1, by + y + 1), (bx + 16, by + y - 3 + (k % 2) * 8)], [.5, .8, .5]) & m, 2 if k % 2 else 5, SI)
+    for x, y, rx, ry in ((-5, 4, 4.8, 3.8), (6, -4, 3.8, 3.0), (5, 10, 4.2, 3.2)):
+        o = (bx + x, by + y); C.set(C.ell(*o, rx + 1.4, ry + 1.4) & m, 1, SI); C.flat(C.ell(*o, rx, ry) & m, RD, 1); [C.flat(C.cap(add(o, (j * rx * .7, 0)), add(o, (j * (rx + 2.2), 1.6 + abs(j))), .5) & m, RD, 1) for j in (-1, 1)]; C.flat((C.ell(o[0] - 1.4, o[1] - .4, .8, .8) | C.ell(o[0] + 1.4, o[1] - .4, .8, .8)) & m, RD, 4, glow=True)
+    im = C.image(); d = ImageDraw.Draw(im); under = Image.new('RGBA', im.size, (0, 0, 0, 0)); du = ImageDraw.Draw(under)
+    for x, y, h in ((-27, 23, -4), (-21, 27, 4), (21, 27, 3), (28, 22, -6), (-24, 13, -12), (25, 11, -13)): line(du, [(bx + x * .3, by + h), (bx + x * .72, by + h + (y - h) * .62), (bx + x, by + y)], T1); du.ellipse([bx + x - 1, by + y - 1, bx + x + 1, by + y], fill=T0)
+    under.alpha_composite(im); out['brood_egg'] = (under, (1, 1))
+    # a web between two dead saplings, and what she caught in it
+    C = Canvas(144); bx, by = 72.0, 118.0; C.body_light(C.ell(bx, by - 22, 30, 30), flat=.3, top=.3)
+    for sg in (-1, 1):
+        [C.paint(C.limb([(bx + sg * a, by - h), (bx + sg * (a + dx * .6), by - h - dy * .4), (bx + sg * (a + dx), by - h - dy)], [2.0, 1.5, .6]), BK, steps=[2, 3, 4], mix=.3) for a, h, dx, dy in ((25, 20, 10, 9), (22, 34, 9, 13), (17, 44, -1, 12), (22, 6, 9, 3))]
+        C.paint(C.limb([(bx + sg * 21, by), (bx + sg * 25, by - 18), (bx + sg * 21, by - 36), (bx + sg * 11, by - 51)], [4.8, 3.7, 2.8, 1.0]), BK, steps=[1, 2, 3, 4, 5], mix=.5); [C.set(C.cap((bx + sg * 23, by - 6 - k * 9), (bx + sg * 25, by - 12 - k * 9), .5), 1, BK) for k in range(3)]
+        C.paint(C.blob([(bx + sg * 21 - 8, by + 1), (bx + sg * 21 - 3, by - 5), (bx + sg * 21 + 4, by - 5), (bx + sg * 21 + 8, by + 1), (bx + sg * 21, by + 3)], 1), BK, steps=[1, 2, 3], mix=.4)
+    im = C.image(); d = ImageDraw.Draw(im); cx, cy = bx, by - 27; ends = [(cx + math.cos(a) * rx, cy + math.sin(a) * ry) for a, rx, ry in ((0, 24, 0), (.62, 27, 28), (1.25, 24, 25), (1.89, 24, 25), (2.52, 27, 28), (math.pi, 24, 0), (3.75, 27, 28), (4.45, 28, 24), (4.97, 28, 24), (5.67, 27, 28))]
+    for k in (.24, .42, .6, .78, .94):
+        L = [lerp((cx, cy), e, k) for e in ends]
+        for a, b in zip(L, L[1:] + L[:1]): q = lerp(a, b, .5); line(d, [a, (q[0] + (cx - q[0]) * .10, q[1] + (cy - q[1]) * .10), b], T0 if k > .5 else T1)
+    for e in ends: line(d, [(cx, cy), e], T2)
+    C = Canvas(144); C.body_light(C.ell(cx + 5, cy + 4, 7, 11), flat=.3, top=.3); m = C.blob([(cx + 5, cy - 8), (cx + 11, cy - 2), (cx + 10, cy + 10), (cx + 5, cy + 16), (cx - 1, cy + 10), (cx - 1, cy - 2)], 2); C.paint(m, SI, steps=[1, 2, 3, 4, 5], mix=.45); [C.set(C.cap((cx - 3, cy - 1 + k * 5), (cx + 12, cy - 5 + k * 5), .5) & m, 1 if k % 2 else 2, SI) for k in range(4)]; im.alpha_composite(C.image())
+    for x, y in ((-15, -13), (14, -17), (-12, 13)): d.point((cx + x, cy + y), fill=(255, 255, 255, 255))
+    out['brood_web'] = (im, (2, 1))
+    # the Tide Queen's: a clutch of clear eggs on weed, a small jelly curled up in each
+    EG = r5('crystal_blue:0', 'crystal_blue:1', 'crystal_blue:2', 'crystal_blue:3', 'crystal_blue:4', 'petal_white:4'); PK = r5('ink:0', 'cloth_pink:1', 'cloth_pink:2', 'cloth_pink:3', 'cloth_pink:4'); C = Canvas(144); bx, by = 72.0, 100.0; C.body_light(C.ell(bx, by - 8, 18, 16), flat=.3, top=.4)
+    for k, (x, h, b) in enumerate(((-18, 15, -6), (-12, 22, -3), (13, 21, 4), (19, 14, 6), (2, 26, 2))): C.paint(C.limb([(bx + x, by + 8), (bx + x + b * .4, by + 8 - h * .5), (bx + x + b, by + 8 - h)], [2.4, 2.8, .8]), LF, steps=[1, 2, 3, 4], mix=.4)
+    C.paint(C.ell(bx, by + 8, 21, 4.6), LF, steps=[1, 2, 3], mix=.5)
+    for x, y, q in ((-9, -8, 8.4), (8, -9, 8.0), (0, -1, 9.2), (-14, 3, 7.0), (14, 2, 7.4)):
+        o = (bx + x, by + y); C.paint(C.ell(*o, q, q), EG, steps=[1, 2, 2, 3], mix=.4); C.paint(C.blob([(o[0] - q * .45, o[1] + 1), (o[0], o[1] - q * .5), (o[0] + q * .45, o[1] + 1), (o[0], o[1] + q * .25)], 1), PK, steps=[2, 3, 4], mix=.3, edge=False); [C.flat(C.cap((o[0] + j * 1.8, o[1] + q * .2), (o[0] + j * 1.4, o[1] + q * .62), .5), PK, 2) for j in (-1, 0, 1)]; C.flat(C.ell(o[0] - q * .38, o[1] - q * .46, q * .24, q * .17), EG, 5, glow=True); C.flat(C.ell(o[0] + q * .42, o[1] + q * .52, q * .16, q * .1), EG, 4, glow=True)
+    out['tide_egg'] = (C.image(), (1, 1)); G = was
+    return {k: (im.crop(im.getbbox()), ft) for k, (im, ft) in out.items()}

@@ -13,9 +13,9 @@ func _process(_dt: float) -> void:
 	if on or had: queue_redraw()
 	had = on
 func _draw() -> void:
-	if who.away_t > 0.0: return
 	var ci := get_canvas_item(); var now := Time.get_ticks_msec() / 1000.0; var from := -global_position
 	if String(who.inst.get("art", "")) == "beasts/forest" and String(who.act) in ["spring", "drop", "splat"]: thread(ci, now)
+	if who.away_t > 0.0: return
 	for e in who.extra:
 		if String(e.kind) == "beam" and e.has("mouth") and float(e.warm) <= 0.0:
 			var d: Vector2 = e.dir
