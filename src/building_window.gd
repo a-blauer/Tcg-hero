@@ -11,6 +11,7 @@ var rumour := ""
 var temper_w := ""
 var letter_sel := 0            # 1.18.0: the letter that lies open (its uid)
 var tray_sel := 0              # and the card picked from a tray
+var study_sel := ""            # the book taken down from the Study Shelves
 
 var shop := ""            # set when this is one of the city's shops, not a fixture of your own
 
@@ -59,7 +60,8 @@ func blocked() -> String:
 	## Why nothing is coming out, in plain words, or "" if all is well.
 	return G.station_blocked(b)
 
-static var DESKS := {"orders": DeskFront.letters, "preorder": DeskFront.letters, "auction": DeskFront.auction}      # 1.18.0: by the kind of fixture
+static var DESKS := {"orders": DeskFront.letters, "preorder": DeskFront.letters, "auction": DeskFront.auction, "grade": DeskFront.grading, "appraise": DeskFront.repairs, "museum": DeskFront.gallery, "window": DeskFront.window, "cellar": DeskFront.cellar, "bin": DeskFront.bin, "tradein": DeskFront.tradein,
+	"decks": DeskFront.decks, "snacks": DeskFront.snacks, "vending": DeskFront.vending, "rack": DeskFront.rack, "sets": DeskFront.sets, "study": DeskFront.library}      # 1.18.0: by the kind of fixture
 func refresh() -> void:
 	if shop != "": _shop_page(); return
 	if not G.state.buildings.has(b): hud.close_window(); return

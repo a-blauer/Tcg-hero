@@ -85,3 +85,28 @@ static func draw_words(ci: CanvasItem, s: String, at: Vector2, w: float, fs := 1
 static func stamp(ci: CanvasItem, at: Vector2, sp: String, v: int, dim := false) -> void:
 	## A postage stamp with a card's picture on it: 26 px.
 	CardPic.draw_crop(ci, sp, v, Rect2(at + Vector2(3, 3), Vector2(20, 20)), Color(0.72, 0.68, 0.7) if dim else Color.WHITE); ci.draw_texture(tex("stamp"), at)
+static func person(into: Control, look: int, hue: float, at: Vector2, big := false) -> TextureRect:
+	## A customer's portrait, 32 px or 64; one who has none is shown as they stand in the shop.
+	var nm := "villager_" + String(DB.TOWNSFOLK[look % DB.TOWNSFOLK.size()])
+	if ResourceLoader.exists("res://assets/portraits/%s.png" % nm): return face(into, "actors/" + nm, hue, at, not big)
+	var a := AtlasTexture.new(); a.atlas = DB.t("actors/" + nm); a.region = Rect2(0, 40, 32, 32); var r := pic(into, UIKit.smooth(a, 2) if big else a, at); Looks.vary(r, "actors/" + nm, hue); return r
+static func back(into: Control, look: int, hue: float, at: Vector2, h := 40.0) -> TextureRect:
+	## Someone seen from behind, as they stand in the shop; h: how much of them, from the top of the head.
+	var nm := "actors/villager_" + String(DB.TOWNSFOLK[look % DB.TOWNSFOLK.size()]); var a := AtlasTexture.new(); a.atlas = DB.t(nm); a.region = Rect2(0, 80, 32, h); var r := pic(into, a, at); Looks.vary(r, nm, hue); return r
+static func hearts(into: Control, n: int, at: Vector2) -> void:
+	for i in 5: pic(into, DB.icon("heart"), at + Vector2(i * 13, 0), Color.WHITE if i < n else Color(0.25, 0.16, 0.18, 0.35))
+static func thumbs(cols: int, gap := 2) -> GridContainer:
+	var g := GridContainer.new(); g.columns = cols; g.add_theme_constant_override("h_separation", gap); g.add_theme_constant_override("v_separation", 3); return g
+static func thumb(into: Control, c: Dictionary, mark: String, cb: Callable, more := "", on := false) -> CardThumb:
+	## A small card to press.
+	var th := CardThumb.new().setup(c, "card", mark); th.selected = on
+	if more != "": th.tooltip_text += "\n" + more
+	if cb.is_valid(): th.pressed.connect(cb)
+	else: th.mouse_default_cursor_shape = Control.CURSOR_ARROW
+	into.add_child(th); return th
+static func hole(into: Control, tip := "") -> CardThumb:
+	## A place for a card with none in it.
+	var e := CardThumb.new().setup({}, "empty"); e.disabled = true; e.tooltip_text = tip; into.add_child(e); return e
+static func card(into: Control, c: Dictionary, at: Vector2) -> CardSlot:
+	## A card to look at, two thirds of its size: 98 x 153.
+	var cs := CardSlot.new().setup(c); cs.mouse_filter = Control.MOUSE_FILTER_IGNORE; return put(into, cs, at, Vector2(98, 153)) as CardSlot

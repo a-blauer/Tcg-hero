@@ -1073,8 +1073,17 @@ func grade_card(card: Dictionary) -> int:
 		r -= float(o[1])
 		if r <= 0.0: g = int(o[0]); break
 	if card.get("mint", false): g = max(g, 8)
-	card["slab"] = g; state.stats["graded"] = int(state.stats.get("graded", 0)) + 1; changed.emit(); return g
+	var was := card_value(card); card["slab"] = g; state.stats["graded"] = int(state.stats.get("graded", 0)) + 1
+	var past: Array = state.get("graded_log", []); past.push_front({"uid": uid(), "sp": String(card.get("sp", "")), "v": int(card.get("v", 0)), "g": g, "was": was, "now": card_value(card)}); state["graded_log"] = past.slice(0, 8); changed.emit(); return g      # 1.18.0: the last few, for the desk's page
 
+func slab_odds(card: Dictionary) -> Dictionary:
+	## 1.18.0: how likely each grade is for this card. A mint card never grades below 8.
+	var out := {}
+	for o in DB.SLAB_ODDS: var g := maxi(int(o[0]), 8) if card.get("mint", false) else int(o[0]); out[g] = float(out.get(g, 0.0)) + float(o[1])
+	return out
+func slab_worth(card: Dictionary, g: int) -> int:
+	## What this card would be worth with that grade on it.
+	var c := card.duplicate(); c["slab"] = g; return card_value(c)
 func card_is(card: Dictionary, want: String) -> bool:
 	return int(card.get("slab", 0)) > 0 if want == "graded" else String(card.get("finish", "")) == want
 
@@ -3331,6 +3340,11 @@ func feature() -> String:
 func feature_gain() -> float: return float(DB.FEATURE_GAIN[clampi(best_level("deck_table"), 1, 3) - 1]) if best_level("deck_table") > 0 else 0.0
 func feature_bonus(c: Dictionary) -> float:
 	var e := feature(); return 1.0 + feature_gain() if e != "" and String(DB.species[c.sp].element) == e else 1.0
+func feature_extra(e: String) -> int:
+	## 1.18.0: how much more the cards of an element now on sale fetch together while it is featured.
+	var t := 0.0
+	for c in state.cards: if c.get("stall", false) and c.has("sp") and String(DB.species[c.sp].element) == e: t += float(ticket(c)) / feature_bonus(c)
+	return Coin.q(t * feature_gain())
 func feature_why() -> String:
 	if best_level("deck_table") < 1: return "Needs a Deck Table."
 	return "Already changed today." if int(state.get("feature_day", -1)) == int(state.day) and feature() != "" else ""
@@ -4754,6 +4768,12 @@ func sleep(late := false) -> Dictionary:
 	if state.get("reopen", false): state["shop_open"] = true; state.erase("reopen")
 	recalc(); changed.emit(); return {"fare": fare}
 
+func gallery_cap() -> int: return 4 + 2 * int(state.hall_level)
+func gallery_pay(c: Dictionary) -> float: return card_value(c) * 0.03 * (1.0 + prosperity() / 200.0)      # what a day's visitors pay to see one card
+func gallery_income() -> float:
+	var t := 0.0
+	for c in state.cards: if c.get("show", false): t += gallery_pay(c)
+	return t
 func _new_day() -> void:
 	Net.air_on(Net.SHOP); _day_turns(); Net.air_off()
 func _day_turns() -> void:
@@ -4768,10 +4788,7 @@ func _day_turns() -> void:
 	if tour_day(): news.emit("The Regional Championship is tonight at the Champions' Hall. Doors open at 5 pm.", "star")      # 1.2.0, 1.6.0
 	var hn := host()
 	if not hn.is_empty() and int(hn.day) == int(state.day) and String(hn.phase) == "reg": news.emit("Tonight at 5 pm: your %s. Players buy in at the counter." % String(DB.TOURNEYS[int(hn.tier)].name), "star")
-	var income := 0.0
-	for c in state.cards:
-		if c.get("show", false): income += card_value(c) * 0.03
-	income *= 1.0 + prosperity() / 200.0
+	var income := gallery_income()
 	if income >= 1.0 and has_building("museum"): earn(int(income)); news.emit("Gallery: %s gold." % Coin.s(int(income)), "gold")
 	auction_night(); market_day(); cellar_night(); staff_night(); rival_tick(); launch_tick(); bounties(); orders(); mail_orders(); trade_ins()
 	var vend := vending_night()

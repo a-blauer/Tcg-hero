@@ -325,7 +325,9 @@ def vending():
         for c in range(4):
             x = 9 + c * 58
             for k in range(6): d.arc([x + 7 + k * 8, y + 38, x + 17 + k * 8, y + 54], 200, 20, fill=C('steel', 2)); d.arc([x + 7 + k * 8, y + 38, x + 17 + k * 8, y + 54], 20, 200, fill=C('steel', 1))
-    for k in range(3): d.line([(20 + k * 5, 224), (90 + k * 5, 40)], fill=(255, 255, 255, 16), width=3)
+    gl = new(w=306, h=268); g = ImageDraw.Draw(gl)
+    for a, wd in ((30, 16), (58, 5)): g.polygon([(a, 224), (a + wd, 224), (a + wd + 74, 40), (a + 74, 40)], fill=(170, 205, 255, 15))
+    m.alpha_composite(gl); d = ImageDraw.Draw(m)
     d.rounded_rectangle([8, 232, 243, 260], 3, fill=INK); rect(m, 10, 234, 232, 24, C('ink', 1)); rect(m, 10, 234, 232, 10, C('steel', 1)); line(m, 10, 234, 232, 'steel', 3)
     rect(m, 250, 8, 46, 252, INK); rect(m, 251, 9, 44, 250, C('steel', 2)); rect(m, 251, 9, 44, 1, C('steel', 5)); rect(m, 251, 9, 1, 250, C('steel', 4)); rect(m, 294, 9, 1, 250, C('steel', 1))
     for r in range(4):
@@ -375,8 +377,23 @@ def library():
     lights(im, 304, 240, [330, 230], 10, .35); foot_shade(im); keep(im, 'library')
 
 
+def goods():
+    """What the Goods Rack sells, as it stands on a shelf: a box of sleeves, a binder, a rolled playmat."""
+    out = {}; o = new(w=38, h=46); d = ImageDraw.Draw(o)                  # sleeves: an open box with the sleeves standing in it
+    for k, (r, i) in enumerate((('cloth_blue', 1), ('cloth_blue', 2), ('cloth_blue', 3))): rect(o, 5 + k * 3, 1 + k * 2, 24, 22, INK); rect(o, 6 + k * 3, 2 + k * 2, 22, 20, C(r, i)); rect(o, 6 + k * 3, 2 + k * 2, 22, 1, C(r, i + 1))
+    rect(o, 1, 15, 36, 31, INK); rect(o, 2, 16, 34, 29, C('cloth_blue', 2)); line(o, 2, 16, 34, 'cloth_blue', 4); rect(o, 32, 17, 4, 28, C('cloth_blue', 1)); line(o, 2, 44, 34, 'cloth_blue', 0); rect(o, 6, 21, 25, 17, INK); rect(o, 7, 22, 23, 15, C('ui_paper', 3)); rect(o, 9, 24, 7, 10, C('cloth_red', 2)); rect(o, 10, 25, 5, 4, C('gold', 4)); rect(o, 13, 26, 7, 10, C('cloth_green', 2)); rect(o, 14, 27, 5, 4, C('ice', 3)); [rect(o, 22, 25 + k * 3, 6, 1, C('ui_paper', 0)) for k in range(3)]
+    out['g_sleeves'] = o; o = new(w=38, h=48); d = ImageDraw.Draw(o)       # a binder, standing: spine at the left, a brass clasp
+    rect(o, 1, 1, 36, 46, INK); rect(o, 32, 4, 4, 40, C('ui_paper', 3)); [rect(o, 32, y, 4, 1, C('ui_paper', 0)) for y in range(5, 44, 3)]; rect(o, 2, 2, 31, 44, C('cloth_purple', 2)); line(o, 2, 2, 31, 'cloth_purple', 4); rect(o, 2, 2, 7, 44, C('cloth_purple', 1)); rect(o, 9, 2, 1, 44, INK); rect(o, 3, 8, 5, 2, C('gold', 4)); rect(o, 3, 38, 5, 2, C('gold', 4)); d.rectangle([12, 6, 29, 41], outline=C('gold', 3)); d.ellipse([15, 17, 26, 28], fill=C('gold', 3), outline=INK); d.ellipse([18, 20, 23, 25], fill=C('cloth_purple', 1)); rect(o, 29, 21, 7, 5, INK); rect(o, 30, 22, 5, 3, C('brass', 4)); line(o, 2, 45, 31, 'cloth_purple', 0)
+    out['g_binder'] = o; o = new(w=46, h=48); d = ImageDraw.Draw(o)        # a playmat, hung over a rod: a printed field with a stitched edge
+    rect(o, 0, 1, 46, 5, INK); rect(o, 1, 2, 44, 3, C('wood', 3)); line(o, 1, 2, 44, 'wood', 5); rect(o, 3, 5, 40, 42, INK); rect(o, 4, 6, 38, 40, C('cloth_green', 1)); rect(o, 6, 8, 34, 36, C('cloth_blue', 2)); d.polygon([(6, 44), (6, 32), (16, 20), (24, 30), (31, 23), (39, 33), (39, 44)], fill=C('leaf_dark', 3)); d.polygon([(6, 44), (6, 38), (20, 32), (39, 39), (39, 44)], fill=C('leaf', 3)); d.ellipse([28, 11, 35, 18], fill=C('gold', 4)); rect(o, 9, 12, 9, 2, C('foam', 1)); rect(o, 12, 10, 8, 2, C('foam', 2)); [rect(o, x, 45, 2, 1, C('gold', 3)) for x in range(5, 41, 4)]; [rect(o, x, 6, 2, 1, C('gold', 3)) for x in range(5, 41, 4)]
+    for k in range(3): shade(o, 4, 6 + k, 38, 1, 60 - k * 18)
+    out['g_playmat'] = o; return out
+def easel_small():
+    o = new(w=40, h=22); d = ImageDraw.Draw(o); d.line([(8, 0), (3, 21)], fill=INK, width=4); d.line([(32, 0), (37, 21)], fill=INK, width=4); d.line([(8, 0), (3, 21)], fill=C('brass', 3), width=2); d.line([(32, 0), (37, 21)], fill=C('brass', 2), width=2); rect(o, 2, 5, 36, 5, INK); rect(o, 3, 6, 34, 3, C('brass', 4)); line(o, 3, 6, 34, 'brass', 5); return o
+
+
 def pieces():
-    P = PIECES; P['env'] = envelope(); P['quill'] = quill(); P['gavel'] = gavel(); P['loupe'] = loupe(); P['lamp'] = lamp(); P['frame_gold'] = frame(); P['frame_empty'] = frame('wood', C('ink', 1)); P.update(boosters())
+    P = PIECES; P['env'] = envelope(); P['quill'] = quill(); P['gavel'] = gavel(); P['loupe'] = loupe(); P['lamp'] = lamp(); P['frame_gold'] = frame(); P['frame_empty'] = frame('wood', C('ink', 1)); P.update(boosters()); P.update(goods()); P['stand'] = easel_small()
     for n, r in (('red', 'cloth_red'), ('green', 'cloth_green'), ('blue', 'cloth_blue'), ('gold', 'gold'), ('gray', 'stone')): P['wax_' + n] = wax(r)
     for n, r, up in (('up', 'cloth_green', 1), ('down', 'cloth_red', 0)):      # buyers want it more than usual; they are tired of it
         o = new(w=10, h=10); q = [(4, 0), (5, 0), (9, 5), (6, 5), (6, 9), (3, 9), (3, 5), (0, 5)]; ImageDraw.Draw(o).polygon([(a, b if up else 9 - b) for a, b in q], fill=C(r, 3), outline=INK); P[n] = o
