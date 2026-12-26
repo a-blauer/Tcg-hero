@@ -200,7 +200,7 @@ def fen():
     slough = np.zeros((H, W), bool)
     for i, (p, w) in enumerate((([(498, 352), (512, 366), (520, 380), (530, 396)], 2.0), ([(586, 288), (604, 302), (612, 322)], 1.8), ([(742, 196), (752, 184), (768, 172), (786, 168)], 2.0), ([(780, 118), (796, 112), (818, 110)], 2.0), ([(816, 60), (832, 56), (850, 62)], 1.8), ([(604, 176), (620, 178), (636, 172)], 1.6), ([(512, 84), (516, 96), (512, 112)], 1.6), ([(430, 86), (432, 100), (428, 116)], 1.5),
                                    ([(794, 252), (802, 264), (800, 278)], 1.8), ([(866, 250), (870, 264), (866, 280)], 1.6), ([(724, 314), (732, 328), (728, 342)], 1.6), ([(648, 318), (660, 322), (672, 330)], 1.4))): slough |= s.line(p, w, k=40 + i, wind=1.4)
-    dry_ = (s.d_keep > 3.4) & (s.d_ring > 3.6) & (s.d_poi > 3.2) & (s.d_sc > 1.0) & (s.d_fix > 1.6) & (s.Y > 13) & (s.Y < H - 17); ok = s.free0 & own & (s.d_road > 1.0) & dry_ & ~work; q = s.rank(e, own & s.free0); wet = ok & (q < .205) & (s.d_road > 2.0); slough &= dry_ & ~work; cross = s.short(slough & s.road & s.is_('path')); slough &= ~s.road | cross; slough &= (s.d_road > 1.6) | (s.dist(cross) < 3.2); slough &= own; wet |= slough & s.free0
+    inn = (s.Y > 9 + 16 * s.noise(17, 60) * s.noise(41, 62)) & (s.Y < H - 14 - 22 * s.noise(17, 61) * s.noise(41, 63)); dry_ = (s.d_keep > 3.4) & (s.d_ring > 3.6) & (s.d_poi > 3.2) & (s.d_sc > 1.0) & (s.d_fix > 1.6) & inn; ok = s.free0 & own & (s.d_road > 1.0) & dry_ & ~work; q = s.rank(e, own & s.free0); wet = ok & (q < .205) & (s.d_road > 2.0); slough &= dry_ & ~work; cross = s.short(slough & s.road & s.is_('path')); slough &= ~s.road | cross; slough &= (s.d_road > 1.6) | (s.dist(cross) < 3.2); slough &= own; wet |= slough & s.free0
     for sc in s.scenes:                                                     # and the pools the scenes and landmarks are drawn with
         for w in sc.get('pool', []): wet |= (np.hypot((s.X - sc['x'] - w[0]) / w[2], (s.Y - sc['y'] - w[1]) / w[3]) + (s.noise(5, 77) - .5) * .4 < 1) & s.free0 & (s.d_road > 1.0)
     pool = wet & s.sc
@@ -210,7 +210,7 @@ def fen():
     wet |= pool; wet = s.join(wet); cross &= s.dist(wet) < 4.5; s.late['water'] = wet | cross; s.cross = cross; s.water = wet | s.lake; s.d_wet = s.dist(s.water); shore = s.dist(~s.water); s.shore = shore; dry = own & s.free0 & ~s.water
     # ---- the ground: mud where the water has been, peat under the trees, moss on what stays dry
     t = s.rank(s.noise(31, 10) * .58 + s.noise(13, 11) * .42, own); grove = dry & (t > .57) & (s.d_road > 2.6) & (s.d_keep > 3); mud = dry & ((s.d_wet < .9 + 4.4 * s.noise(10, 12) ** 1.5) | (q < .235)) | (s.own & s.water); peat = dry & ~mud & cv2.erode(grove.astype(np.uint8), k3).astype(bool) & (s.noise(6, 13) > .22)
-    peat |= dry & ~mud & (s.noise(16, 14) > .80) & (s.d_road > 1.4); peat &= s.Y > 8; mud &= (s.Y > 8) & (s.Y < H - 13) | s.water; s.ground[peat] = KINDS.index('fen_peat'); s.ground[mud] = KINDS.index('fen_mud')
+    peat |= dry & ~mud & (s.noise(16, 14) > .80) & (s.d_road > 1.4); rim_ = (s.Y > 5 + 7 * s.noise(9, 64)) & (s.Y < H - 9 - 9 * s.noise(9, 65)); peat &= rim_; mud &= rim_ | s.water; s.ground[peat] = KINDS.index('fen_peat'); s.ground[mud] = KINDS.index('fen_mud')
     for sc in s.scenes: s.lay_scene(sc)
     s.up = s.north(s.road, 2); s.upf = s.north(s.fix | s.poi, 1); s.ups = s.north(s.core(), 3)
     room = lambda x, y, h: s.up[y, x] > h / 16 - .4 and s.upf[y, x] > h / 16 - 2.4 and s.ups[y, x] > h / 16 - .2      # nothing tall may stand where it would hide the road, something worth finding or a scene
