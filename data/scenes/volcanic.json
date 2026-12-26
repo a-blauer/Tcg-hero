@@ -9,7 +9,7 @@
   "air": [["sparks", 0.8, 0.3, 84], ["sparks", 0.8, 0.3, 30]],
   "folk": [{"at": [-3.4, 1.8], "who": "villager_m46", "frame": 17, "name": "Brandt", "say": ["I bring my horseshoes here. It saves on coal.", "Somebody swung a hammer at that. I'd like to meet the hammer.", "Don't lean on it. I leaned on it once."]}]},
  {"id": "volcanic_chain", "name": "the Chain Bridge", "x": 723, "y": 385, "clear": [13, 9], "flow": 1,
-  "props": [[0, 0, "mk_chain!", "wet"], [-7, -3, "mk_tower_a!", "wet"], [7, 3, "mk_tower_b!", "wet"]],
+  "props": [[0, 0, "mk_chain!", "wet"], [-7, -3, "mk_tower_a!", "wet"], [8, 3, "mk_tower_b!", "wet"]],
   "air": [["sparks", -7, -2.8, 160]]},
  {"id": "volcanic_wave", "name": "the Black Wave", "x": 827, "y": 145, "clear": [9, 6],
   "ground": [["ashfall", 0, 1, 8, 3]],

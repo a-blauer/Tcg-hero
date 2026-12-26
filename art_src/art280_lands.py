@@ -66,6 +66,18 @@ class Land:
             x, y = int(xs[i]), int(ys[i]); q = float(G[y, x]) if G is not None else gap; a, b = int(x // big), int(y // big)
             if all((px - x) ** 2 + (py - y) ** 2 >= q * q for u in (-1, 0, 1) for v in (-1, 0, 1) for (px, py) in cell.get((a + u, b + v), ())): cell.setdefault((a, b), []).append((x, y)); out.append((x, y))
         return out
+    def clumps(s, m, gap, k, lo, hi, near=1.35):
+        """Things that grow in company: a few here, a dozen there, close together, and nothing between."""
+        r = random.Random(s.seed * 13 + k); out = []; have = {}
+        for x, y in s.poisson(m, gap, k):
+            n = int(round(lo + (hi - lo) * r.random() ** 1.8)); got = []
+            for i in range(n * 5):
+                if len(got) >= n: break
+                a, d = r.uniform(0, math.tau), (.0 if i == 0 else near * r.uniform(.8, 1.3) * math.sqrt(1 + len(got)) * .95); X, Y = int(round(x + math.cos(a) * d * 1.25)), int(round(y + math.sin(a) * d * .85))
+                if not (0 <= X < W and 0 <= Y < H) or not m[Y, X] or any((X - p) ** 2 + ((Y - q) * 1.15) ** 2 < near * near for p, q in got) or (X, Y) in have: continue
+                got.append((X, Y)); have[(X, Y)] = 1
+            out += got
+        return out
     def free(s, x, y, wet=False):
         if not (12 <= x < W - 12 and 4 <= y < H - 4): return False
         return bool(s.free0[y, x] and not s.taken[y, x] and not s.sc[y, x] and s.d_road[y, x] > 1.6 and s.d_sea[y, x] > 1.2 and (wet or not s.water[y, x]))
@@ -174,7 +186,7 @@ def fen():
     slough = np.zeros((H, W), bool)
     for i, (p, w) in enumerate((([(498, 352), (512, 366), (520, 380), (530, 396)], 2.0), ([(586, 288), (604, 302), (612, 322)], 1.8), ([(742, 196), (752, 184), (768, 172), (786, 168)], 2.0), ([(780, 118), (796, 112), (818, 110)], 2.0), ([(816, 60), (832, 56), (850, 62)], 1.8), ([(604, 176), (620, 178), (636, 172)], 1.6), ([(512, 84), (516, 96), (512, 112)], 1.6), ([(430, 86), (432, 100), (428, 116)], 1.5),
                                    ([(794, 252), (802, 264), (800, 278)], 1.8), ([(866, 250), (870, 264), (866, 280)], 1.6), ([(724, 314), (732, 328), (728, 342)], 1.6), ([(648, 318), (660, 322), (672, 330)], 1.4))): slough |= s.line(p, w, k=40 + i, wind=1.4)
-    dry_ = (s.d_keep > 3.4) & (s.d_ring > 3.6) & (s.d_poi > 3.2) & (s.d_sc > 1.0) & (s.d_fix > 1.6); ok = s.free0 & own & (s.d_road > 1.0) & dry_ & ~work; q = s.rank(e, own & s.free0); wet = ok & (q < .205) & (s.d_road > 2.0); slough &= s.own & dry_ & ~work; wet |= slough & s.free0; cross = slough & s.road & s.is_('path')
+    dry_ = (s.d_keep > 3.4) & (s.d_ring > 3.6) & (s.d_poi > 3.2) & (s.d_sc > 1.0) & (s.d_fix > 1.6); ok = s.free0 & own & (s.d_road > 1.0) & dry_ & ~work; q = s.rank(e, own & s.free0); wet = ok & (q < .205) & (s.d_road > 2.0); slough &= dry_ & ~work; cross = slough & s.road & s.is_('path'); slough &= own; wet |= slough & s.free0
     for sc in s.scenes:                                                     # and the pools the scenes and landmarks are drawn with
         for w in sc.get('pool', []): wet |= (np.hypot((s.X - sc['x'] - w[0]) / w[2], (s.Y - sc['y'] - w[1]) / w[3]) + (s.noise(5, 77) - .5) * .4 < 1) & s.free0 & (s.d_road > 1.0)
     pool = wet & s.sc
@@ -214,19 +226,22 @@ def fen():
     for x, y in s.poisson(rim & (bed > .50), 1.35, 32): z = s.r.random(); s.put('reeds_tall' if z < .74 else 'reeds' if z < .88 else 'reeds_rush', x, y, wet=True)
     for x, y in s.poisson(dry & (s.d_wet < 7) & (bed > .62), 2.4, 33): s.put(s.r.choice(('reeds_rush', 'reeds', 'reeds_tall')), x, y)
     # ---- what is small
-    for x, y in s.poisson(dry & (s.d_wet > .8) & (s.d_wet < 5) & (s.noise(8, 34) > .66), 1.7, 35): s.put('fen_iris', x, y)
+    for x, y in s.clumps(dry & (s.d_wet > .8) & (s.d_wet < 5) & (s.noise(8, 34) > .50), 10, 35, 3, 11): s.put('fen_iris', x, y)
     clump = s.noise(7, 36) * .65 + s.noise(24, 45) * .35
-    for x, y in s.poisson(dry & (clump > .66) & (s.d_road > 2.0) & (s.ground != KINDS.index('fen_peat')), 1.7, 37): s.r.random() < .8 and s.put('fen_tussock', x, y)
+    for x, y in s.clumps(dry & (clump > .42) & (s.d_road > 2.0) & (s.ground != KINDS.index('fen_peat')), 11, 37, 1, 7, 1.6): s.put('fen_tussock', x, y)
     for x, y in s.poisson(dry & (s.d_road > 4.0) & (s.d_fix > 3), 16, 38): room(x, y, 40) and s.put('fen_deadfall', x, y, 2)
     for x, y in s.poisson(dry & (s.d_road > 2.0), 15, 39): s.put('rock_fen', x, y, 1)
-    for x, y in s.poisson(peat & (s.noise(7, 40) > .55), 2.2, 41): s.put(s.r.choice(('fern', 'fern', 'fern', 'mushrooms', 'bush_swamp')), x, y)
-    for x, y in s.poisson(dry & ~grove & (s.noise(6, 42) * .6 + s.noise(20, 46) * .4 > .64), 1.9, 43): s.r.random() < .7 and s.put(s.r.choice(('grass', 'grass', 'fen_tussock', 'bush_swamp', 'flower_w', 'flower_w')), x, y)
+    for i, (x, y) in enumerate(s.clumps(peat & (s.d_road > 1.8), 6.5, 41, 2, 7)): s.put(s.r.choice(('fern', 'fern', 'fern', 'fern', 'mushrooms', 'bush_swamp')), x, y)
+    for x, y in s.clumps(dry & ~grove & (s.d_road > 1.8), 13, 43, 3, 10): s.put('flower_w', x, y)
+    for x, y in s.clumps(dry & ~grove & (s.d_road > 1.8), 10, 47, 2, 6): s.put('grass', x, y)
+    for x, y in s.clumps(dry & ~grove & (s.d_road > 2.4), 17, 48, 1, 4, 1.7): s.put('bush_swamp', x, y)
     # ---- what the plans set down by the dozen, as what grows here now
     for i, (id_, x, y) in enumerate(s.trees0):
         z = s.r.random(); new = id_
         if id_ in ('tree_willow0', 'tree_willow1') and z < .72: new = 'tree_mangrove0' if s.d_wet[y, x] < 2.5 and z < .5 else 'tree_cypress0' if z < .40 else 'tree_sallow0' if z < .60 else 'tree_oldwillow0'
         elif id_ == 'tree_snag0' and z < .82 or id_ == 'tree_dead0': new = 'tree_silver0'
-        if new != id_: s.swap.setdefault(new, []).append((x, y))
+        if s.sc[y, x]: s.swap.setdefault('-', []).append((x, y))      # what the plans strewed where a scene stands now is taken away
+        elif new != id_: s.swap.setdefault(new, []).append((x, y))
     # ---- marks
     calm = s.noise(11, 50)
     for x, y in s.poisson(s.water & s.free0 & (shore > .9) & (calm > .42), 4.4, 51):
@@ -254,7 +269,7 @@ def ember():
     for i, (x, y, a, b) in enumerate(((656, 114, 10, 6), (736, 352, 11, 7), (446, 308, 9, 6), (872, 354, 9, 6), (418, 38, 8, 5), (834, 42, 10, 6), (560, 128, 7, 4.5), (606, 296, 7, 4.5), (556, 372, 9, 6), (806, 372, 9, 6), (690, 34, 8, 5), (742, 214, 8, 5), (530, 262, 7, 5), (900, 226, 8, 6), (508, 330, 9, 6), (604, 66, 7, 5), (878, 398, 8, 5), (484, 408, 9, 5), (640, 418, 9, 4))): m |= s.ell(x, y, a, b, .34, 80 + i)
     dry_ = (s.d_keep > 3.4) & (s.d_ring > 3.6) & (s.d_poi > 3.4) & (s.d_fix > 1.6) & (s.d_rock > 2.5) & (s.d_dry > 1.0); run = np.zeros((H, W), bool)
     for i, (p, w) in enumerate(STREAMS): run |= s.line(p, w, k=60 + i, wind=2.2)
-    ok = s.free0 & own & dry_; near = (s.d_road <= 1.0) & ~run; m &= ok & ~near & ((s.d_sc > 1.0) | s.wild); cross = run & s.own & s.road & s.is_('path') & dry_
+    ok = s.free0 & own & dry_; near = (s.d_road <= 1.0) & ~run; m &= ok & ~near & ((s.d_sc > 1.0) | s.wild); cross = run & s.road & s.is_('path') & dry_
     pool = np.zeros((H, W), bool)
     for sc in s.scenes:
         for w in sc.get('pool', []): pool |= (np.hypot((s.X - sc['x'] - w[0]) / w[2], (s.Y - sc['y'] - w[1]) / w[3]) + (s.noise(5, 77) - .5) * .4 < 1) & s.free0 & (s.d_road > 1.0)
@@ -296,17 +311,19 @@ def ember():
     for x, y in s.poisson(dry & ~grove & ~new & (s.d_road > 3.4) & (s.d_fire > 2.4), 19, 39): room(x, y, 98) and s.put('tree_burnt0', x, y, 1)
     drift = s.noise(9, 40) * .6 + s.noise(22, 41) * .4; pale = s.ground == KINDS.index('ashfall')
     burst = s.noise(5, 42) * .6 + s.noise(15, 52) * .4
-    for x, y in s.poisson(dry & ~hot & ((new & (burst > .52)) | pale & (drift > .64) & (burst > .55) | (s.d_road < 5) & (s.d_road > 1.8) & (drift > .66) & (burst > .50)), 1.45, 43): s.r.random() < .86 and s.put('fireweed', x, y)
+    for x, y in s.clumps(dry & ~hot & (new | pale & (drift > .58)), 8, 43, 4, 18, 1.2): s.put('fireweed', x, y)
+    for x, y in s.clumps(dry & ~hot & (s.d_road < 6) & (s.d_road > 1.8) & (drift > .50), 15, 54, 2, 9, 1.2): s.put('fireweed', x, y)
     # ---- stone
     for x, y in s.poisson(cause & (s.d_road > 2.2) & (s.noise(8, 44) > .44), 3.4, 45): room(x, y, 56) and s.put('rock_columns', x, y, 1)
-    for x, y in s.poisson(dry & (s.d_road > 2.2) & ~hot, 12, 46): s.put('rock_cinder', x, y, 1)
+    for x, y in s.clumps(dry & (s.d_road > 2.2) & ~hot, 17, 46, 1, 4, 2.2): s.put('rock_cinder', x, y, 1)
     for x, y in s.poisson(dry & (s.d_road > 3), 34, 47): [s.put('rock_obsidian', x + a, y + b) for a, b in ((0, 0), (2, 1), (-1, 2))]
     tuft = s.noise(6, 48) * .6 + s.noise(19, 53) * .4
-    for x, y in s.poisson(dry & ~hot & ~cause & (tuft > .67) & (s.d_road > 1.8), 1.9, 49): s.r.random() < .8 and s.put('ash_scrub', x, y)
+    for x, y in s.clumps(dry & ~hot & ~cause & (tuft > .40) & (s.d_road > 1.8), 11, 49, 1, 7, 1.7): s.put('ash_scrub', x, y)
     for x, y in s.poisson(grove, 7, 50): s.put('stump_burnt0', x, y)
     for x, y in s.poisson(dry & (s.d_road > 3), 44, 51): s.put(s.r.choice(('bones', 'bones', 'skull')), x, y)
     for i, (id_, x, y) in enumerate(s.trees0):
-        if id_ == 'tree_charred0': s.swap.setdefault('tree_burnt0', []).append((x, y))
+        if s.sc[y, x]: s.swap.setdefault('-', []).append((x, y))
+        elif id_ == 'tree_charred0': s.swap.setdefault('tree_burnt0', []).append((x, y))
     for (x, y), id_ in sorted(s.put_.items()):
         if s.keep[y, x] if 0 <= y < H else True: continue
         if id_ == 'vent': s.swap.setdefault('vent_fume0', []).append((x, y))
@@ -379,7 +396,7 @@ def pieces():
                 if not run and x + w > W_: x = 0; y += rh + 1; rh = 0
                 assert y + h <= y0 + room, 'no room left for ' + k
                 im.paste(g, (x, y)); at.append([x, y]); x += w + 1; rh = max(rh, h)
-            P[k] = {'x': at[0][0], 'y': at[0][1], 'w': w, 'h': h, 'solid': 0, 'harvest': None, 'hp': 0, 'sway': False, 'glow': False, 'foot': None, 'legs': legs, 'still': True, **({'looks': at} if len(got) > 1 and not run else {}), **({'sheet': sheet} if sheet else {'from': 'lands280'}), **e}
+            P[k] = {'x': at[0][0], 'y': at[0][1], 'w': w, 'h': h, 'solid': 0, 'harvest': None, 'hp': 0, 'sway': False, 'glow': False, 'foot': None, 'legs': legs, 'still': True, **({'looks': at} if len(got) > 1 and not run else {}), **({'sheet': sheet} if sheet else {'sheet': 'world/props', 'from': 'lands280'}), **e}
         return y + rh + 1
     im = Image.new('RGBA', (1400, 2400)); n = lay(big, im, 1400, 0, 2400, 'world/landmarks280'); im.crop((0, 0, 1400, n)).save(os.path.join(R, 'assets/world/landmarks280.png')); print(len(big), 'on landmarks280.png,', n, 'rows')
     im = Image.open(PP).convert('RGBA')

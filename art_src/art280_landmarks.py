@@ -126,7 +126,7 @@ def mother(front):
     """The oldest mangrove in the fen. Its roots stand so high that the road goes in under them. In two pictures: what is behind you and what is before you."""
     w, h = 220, 196 if front else 128; p = Pic(w, h); b = rr(['bark_dark:0', 'bark_dark:1', 'soil:3', 'bark_dark:2', 'bark_dark:3', 'bark_pale:1', 'bark_pale:2']); foot = h - 5; cx = 110; r = random.Random(5 if front else 6); c = rr(['leaf_dark:0', 'grass_forest:1', 'leaf_dark:2', 'leaf_dark:3', 'grass_meadow:3', 'grass_meadow:4', 'reed:2'])
     if not front:                                                           # the far roots, in the shade of the crown
-        for d, k, wd in ((-1, .94, 11), (1, .97, 11), (-1, .74, 10), (1, .72, 10)): x1 = cx + d * 94 * k; curve(p, [(cx + d * 4, 10), (cx + d * 66 * k, 4), (x1 + d * 2, 62), (x1, foot - r.randrange(0, 6))], wd, 5, b[:5], 1)
+        for d, k, wd in ((-1, .84, 11), (1, .86, 11), (-1, .66, 10), (1, .64, 10)): x1 = cx + d * 94 * k; curve(p, [(cx + d * 4, 26), (cx + d * 62 * k, 20), (x1 + d * 2, 70), (x1, foot - r.randrange(0, 6))], wd, 5, b[:5], 1)
         return arr(outl(p, {1: b[0]}, {1: b[1]})), {}
     hub = 112; low = lambda x: hub - 4 - 17 * max(0, 1 - ((x - cx) / 25) ** 2) + 1.6 * math.sin(x * .9)      # the under side of the bole: an arch
     for d, k, wd, up, q0 in ((-1, 1.02, 15, 7, 22), (1, 1., 15, 5, 22), (-1, .80, 15, 0, 18), (1, .78, 15, 2, 18)):
@@ -537,7 +537,7 @@ def tower(which):
 
 def tower_chain(dx=112, dy=48):
     """The chain between them, over the fire: from the near side of one to the near side of the other, whose foot is lower."""
-    w, h = 200, 168; p = Pic(w, h); foot = h - 2; cx = w / 2; chain(p, (cx - dx + 20, foot - dy - 112), (cx + dx - 20, foot + dy - 92), 24, size=5.6)
+    w, h = 226, 168; p = Pic(w, h); foot = h - 2; cx = w / 2; chain(p, (cx - dx + 20, foot - dy - 112), (cx + dx - 4, foot + dy - 92), 24, size=5.6)
     p.outline({5: rr(['iron:0'])[0]}, {}); return arr(p), {}
 
 

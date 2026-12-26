@@ -1,7 +1,7 @@
 [
  {"id": "swamp_mother", "name": "Mother Mangrove", "x": 786, "y": 132, "clear": [9, 8], "pool": [[-9, -1, 3.4, 3], [10, -1, 3.4, 3.4]],
   "ground": [["fen_peat", 0, -1, 8, 5]],
-  "props": [[0, 0, "mk_mother!", "wet"], [2, -4, "mk_mother_back!", "wet"], [-8, 2, "reeds_tall"], [-9, 1, "reeds_tall"], [9, 1, "reeds_tall"], [8, -5, "reeds_tall"], [-6, -5, "fen_iris"], [7, 2, "fern"], [-5, 3, "mushrooms"]],
+  "props": [[0, 0, "mk_mother!", "wet"], [1, -3, "mk_mother_back!", "wet"], [-8, 2, "reeds_tall"], [-9, 1, "reeds_tall"], [9, 1, "reeds_tall"], [8, -5, "reeds_tall"], [-6, -5, "fen_iris"], [7, 2, "fern"], [-5, 3, "mushrooms"]],
   "air": [["motes", 1, -2, 34], ["motes", -2, 1, 60]]},
  {"id": "swamp_bell", "name": "the Drowned Bell", "x": 604, "y": 285, "clear": [9, 6], "pool": [[-1, -1, 8, 4.4]],
   "ground": [["fen_mud", 0, 3, 7, 2.6]],
