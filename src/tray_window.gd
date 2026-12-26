@@ -27,7 +27,7 @@ func refresh() -> void:
 	keep_scroll(Desk.scroll(st, g, Vector2(14, 51), Vector2(424, 217)), floorf(cards.find(sel) / 9.0) * 55.0 - 60.0)
 	if sel == null:
 		var s := Desk.sheet(st, "note", Vector2(104, 116), Vector2(240, 66), "red"); Desk.words(s, "The bin is empty", Vector2(12, 7), 216, "Title", 17, HORIZONTAL_ALIGNMENT_CENTER); Desk.text(s, "Cards from the Card Cutter wait here until you send them on.", Vector2(12, 29), 216, "", 13, 2, HORIZONTAL_ALIGNMENT_CENTER)
-		Desk.text(st, "Pick a card to look at it here.", Vector2(478, 116), 102, "Dim", 14, 3, HORIZONTAL_ALIGNMENT_CENTER)
+		var gh := CardView.new(); gh.face_down = true; gh.modulate = Color(1, 1, 1, 0.22); Desk.put(st, gh, Vector2(461, 27)); Desk.text(st, "Pick a card to look at it here.", Vector2(478, 116), 102, "Light", 14, 3, HORIZONTAL_ALIGNMENT_CENTER)
 	else: var cv := CardView.new(); Desk.put(st, cv, Vector2(461, 28)); cv.show_card(sel)
 	var why: String = G.tray_deck_why(sel) if sel != null else "The bin is empty."
 	Desk.key(st, "To storage", func(): G.tray_store(sel); Sfx.play("place", 0.6); rebuild(), Vector2(457, 255), Vector2(68, 20), "Small", "" if sel != null else "The bin is empty.", "Moves it to the shop's storage. From there it can go in a case, a binder or a pack.")

@@ -109,7 +109,7 @@ static func _proofs(win, st: Control) -> void:
 		th.pressed.connect(func(): win.proof_sel = int(e.c.uid); Sfx.play("ui_click", 0.5); win.rebuild()); return th)
 	if sel == null:
 		var s := Desk.sheet(st, "note", Vector2(94, 112), Vector2(262, 68), "red"); Desk.words(s, "The line is empty", Vector2(12, 7), 238, "Title", 17, HORIZONTAL_ALIGNMENT_CENTER); Desk.text(s, "Cards you imbue at the Imbuing Altar wait here to be printed.", Vector2(12, 29), 238, "", 13, 2, HORIZONTAL_ALIGNMENT_CENTER)
-		Desk.words(st, "Proofs print in this order, from the top left.", Vector2(14, 252), 420, "CaptionLight", 13); Desk.text(st, "A proof is a card that has been imbued but not printed yet.", Vector2(476, 104), 106, "Dim", 14, 5, HORIZONTAL_ALIGNMENT_CENTER); return
+		Desk.words(st, "Proofs print in this order, from the top left.", Vector2(14, 252), 420, "CaptionLight", 13); var gh := CardView.new(); gh.face_down = true; gh.modulate = Color(1, 1, 1, 0.22); Desk.put(st, gh, Vector2(461, 28)); Desk.text(st, "A proof is a card that has been imbued but not printed yet.", Vector2(476, 104), 106, "Light", 14, 5, HORIZONTAL_ALIGNMENT_CENTER); return
 	win.keep_scroll(sc, floorf(es.find(sel) / 9.0) * LINE_H - 60.0, "proofs"); var at := es.find(sel) + 1; var first: bool = sel.get("first", false); var need := G.ink_cost(sel.c, b)
 	Desk.words(st, "Number %d in line. To print it: %s." % [at, G.cost_words(need).to_lower()], Vector2(14, 252), 424, "Light" if G.can_pay(need) else "Dim", 13)
 	var cv := CardView.new(); Desk.put(st, cv, Vector2(461, 28)); cv.show_card(sel.c); Desk.words(st, "%s gold" % Coin.s(G.card_value(sel.c)), Vector2(457, 255), 60, "LightStrong", 14)

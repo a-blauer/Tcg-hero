@@ -239,11 +239,11 @@ static func _tile(into: Control, p: String, at: Vector2, lit: bool) -> void:
 	Desk.put(c, ic, Vector2(4, 3), Vector2(26, 21)); Desk.words(c, Plans.name_of(p), Vector2(34, 1), 92, "" if lit else "Soft", 14); Desk.words(c, RankWindow.kind_of(p), Vector2(34, 13), 92, "Caption", 12)
 static func _plan(st: Control, y: float, pic: String, title: String, says: String, cost: Dictionary, act: String, cb: Callable, why := "", state := "", main := false, tip := "") -> void:
 	## One plan on the drawing board: its drawing, what it does, what it takes and the button; or the word for how it stands.
-	var at := Vector2(305, y); Desk.pic(st, Desk.tex("plan_wide"), at); Desk.pic(st, Desk.tex("bp_" + pic), at + Vector2(5, 10)); Desk.words(st, title, at + Vector2(70, 2), 222, "LightStrong", 16); Desk.text(st, says, at + Vector2(70, 19), 222, "Light", 13, 2)
+	var at := Vector2(305, y); Desk.pic(st, Desk.tex("plan_wide"), at); Desk.pic(st, Desk.tex("bp_" + pic), at + Vector2(5, 10)); var bw := maxf(58.0, Desk.key_wide(act, "GoldButton" if main else "Small")) if act != "" else 0.0; Desk.words(st, title, at + Vector2(70, 3), 220.0 - bw, "LightStrong", 16); Desk.text(st, says, at + Vector2(70, 21), 222, "Light", 13, 2)
 	if not cost.is_empty() and (state == "" or act != ""):
 		var x := 70.0
 		for k in cost: var n := int(cost[k]); var have: int = int(G.funds()) if String(k) == "gold" else G.count(String(k)); var t := Coin.s(n) if String(k) == "gold" else str(n); Desk.icon(st, String(k), at + Vector2(x, 48), "%s %s. You have %s." % [t, String("gold" if String(k) == "gold" else DB.ITEMS[k][0]).to_lower(), Coin.s(have) if String(k) == "gold" else str(have)]); Desk.words(st, t, at + Vector2(x + 16, 48), 30, "Light" if have >= n else "LightBad", 13); x += 18.0 + Desk.wide(t, "", 13) + 5.0
-	if act != "": Desk.key(st, act, cb, at + Vector2(292 - maxf(64.0, Desk.key_wide(act, "GoldButton" if main else "Small")), 46), Vector2(64, 19), "GoldButton" if main else "Small", why, tip)
+	if act != "": Desk.key(st, act, cb, at + Vector2(292.0 - bw, 3), Vector2(bw, 19), "GoldButton" if main else "Small", why, tip)
 	elif state != "":
 		if state == "Built": Desk.icon(st, "check", at + Vector2(236, 46)); Desk.words(st, state, at + Vector2(252, 46), 40, "LightGood", 14)
 		else: Desk.icon(st, "lock", at + Vector2(70, 47)); Desk.words(st, state, at + Vector2(88, 48), 150, "Dim", 13)
