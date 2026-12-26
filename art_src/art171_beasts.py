@@ -134,18 +134,58 @@ def antf(back, st):
     f.ball((x, y - 5), 7.6, 6.6, C); [(f.limb((x + a, y - 9), (x + a, y - 15 - b), 1, .8, 'cloth_white'), f.ball((x + a, y - 15 - b), 2.8, 1.9, 'magic_green')) for a, b in ((-4, 0), (1, 3), (5, -1))]
     if not back: f.ball((x, y + 1), 5.6, 5, C); [eye(f, x + s * 2.8 - .5, y, 'magic_green') for s in (-1, 1)]; [f.limb((x + s * 1.6, y + 4), (x + s * (3 if not A else 5), y + (8 if A != 'hit' else 10)), 1.3 if not A else 1.7, .6, 'brass') for s in (-1, 1)]; [f.line((x + s * 2, y - 3), (x + s * 5, y - 9), 'bark_dark:2', False) for s in (-1, 1)]
     return f.done()
+# 1.18.1: the crab, the gulper and the stalker keep a blow off with their own bodies (each used to carry a round shield in front of it). GUARD[0] is False
+# while the same pictures are painted with that guard broken: sheets of their own, <name>_open (src/foe_habit.gd says when they are shown).
+GUARD = [True]
+def guards(p): return GUARD[0] and not (p['up'] or p['hit'] or p['shut'])
+def opened(fn):
+    def go():
+        GUARD[0] = False
+        try: return fn()
+        finally: GUARD[0] = True
+    return go
+CLAW = ['cloth_red:0', 'cloth_red:1', 'cloth_red:3', 'cloth_red:4', 'cloth_orange:4']      # a shade lighter than the rest of it, so it stands out in front
+def bigclaw(f, at, a, r, C):
+    """The crab's big claw, shut and held flat to whoever comes, as broad as a door: a ridge of knobs along its edge, barnacles on it."""
+    u = lambda d, s: pol(pol(at, a, d * r), a + 90, s * r)
+    for k in range(5): f.ball(u(-.35 + k * .44, -1.0 + abs(k - 1.6) * .07), 1.7, 1.6, C)
+    f.ball(u(.45, 0), r * 1.2, r * .96, C, rot=math.radians(a))
+    f.plate([u(1.1, .92), u(1.8, .86), u(2.34, .46), u(2.5, .10), u(1.9, .06), u(1.2, .12)], C, n=(.1, .1), bias=-.10)
+    f.plate([u(1.05, -.95), u(1.9, -.90), u(2.56, -.36), u(2.66, .02), u(1.9, -.02), u(1.2, .06)], C, n=(-.2, -.3), bias=.05)
+    f.line(u(1.25, .06), u(2.45, .05), 'cloth_red:0')
+    for d, t, q in ((.15, .30, 1.7), (.75, -.34, 1.9), (.95, .40, 1.4)): f.ball(u(d, t), q, q * .9, 'fur_cream'); f.px(*u(d, t), 'fur_cream:0')
 def crab(p, back=False, front_=False, st=0):
-    f = fig(); x, y = 31 + p['dx'], 49 + p['bob'] - p['up'] * 2; C = 'cloth_red'; ph = p['ph']
+    f = fig(); g = guards(p); two = back or front_; x, y = 31 + p['dx'] - (3 if g and not two else 0), 49 + p['bob'] - p['up'] * 2; C = 'cloth_red'; ph = p['ph']
+    def big():
+        if g and front_: f.limb((x + 9, y), (x + 10, y + 8), 2.8, 2.6, C); bigclaw(f, (x + 2.2, y + 7.6), -92, 7.8, CLAW)
+        elif g and back: f.limb((x + 9, y - 1), (x + 10, y - 6), 2.8, 2.5, C); bigclaw(f, (x + 1.6, y + 1), -88, 8.0, CLAW)
+        elif g: f.limb((x + 7, y + 1), (x + 13, y + 7), 2.8, 2.6, C); bigclaw(f, (x + 14.5, y + 5.6), -86, 8.6, CLAW)
+        elif not GUARD[0] and not (p['up'] or p['hit']):              # it hangs open, cracked, and drags along the ground
+            a = 24 if two else 12; e = (x + 13, y + 6 - p['sw'] * .5); f.limb((x + 9, y), e, 2.6, 2.2, C); claw(f, e, a, 7.2, 4.4, CLAW); q = pol(e, a, 6); [f.line((q[0] + i, q[1] - 5 + j), (q[0] + i + k, q[1] - 5 + j + 3), 'fur_cream:4') for i, j, k in ((0, 0, -2), (-2, 3, 3), (1, 6, -2))]
+        else:
+            a = -62 - p['up'] * 50 + p['hit'] * 84; e = (x + 13 - p['hit'] * 1 - p['up'] * 5, y - 7 - p['up'] * 6 + p['hit'] * 5)
+            if two and p['hit']: a = 82 if front_ else -84; e = (x + 8, y - 1) if front_ else (x + 9, y - 9)
+            f.limb((x + 9, y - 1), e, 2.8, 2.5, C); claw(f, e, a, 8.2, p['jaw'] + 1.4, CLAW)
+    if back: big()
     for s in (-1, 1):
         for i, a in enumerate((10, 14, 17)): k = 0 if ph is None else ((ph + i + (s > 0)) % 2) * 2.4; kn = (x + s * a * .8, y - 3 + i * 1.5); f.limb((x + s * 7, y + 2), kn, 1.7, 1.3, C); f.limb(kn, (x + s * (a + 1), G - 1 - k), 1.3, .6, C)
-    sm = (x - 12, y - 4 + p['sw']); f.limb((x - 8, y), sm, 2, 1.8, C); claw(f, sm, -110, 4.2, 1, C); f.ball((x, y), 12.4, 8.2, C); f.ball((x, y + 4), 9.4, 3.6, 'fur_cream', edge=False, bias=-.1); [f.ball((x + a, y + b), 1.4, 1.1, 'cloth_orange', edge=False) for a, b in ((-6, -4), (-1, -6), (5, -4), (8, -1))]
+    sm = (x - 12, y - 4 + p['sw']); f.limb((x - 8, y), sm, 2, 1.8, C); claw(f, sm, -110, 4.2, 1, C); f.ball((x, y), 12.4, 8.2, C); back or f.ball((x, y + 4), 9.4, 3.6, 'fur_cream', edge=False, bias=-.1); [f.ball((x + a, y + b), 1.4, 1.1, 'cloth_orange', edge=False) for a, b in ((-6, -4), (-1, -6), (5, -4), (8, -1))]
     if not back:
         for s in (-1, 1): e = (x + s * 3 + 1.5, y - 11 + p['up']); f.limb((x + s * 3 + 1, y - 6), e, 1.2, 1.2, C); f.ball(e, 2.3, 2.3, 'petal_white'); f.px(e[0] + .6, e[1], 'ink:0') if not p['shut'] else f.line((e[0] - 1, e[1]), (e[0] + 1, e[1]), 'ink:0')
         f.line((x - 1, y + 2), (x + 5, y + 2), 'ink:0'); [f.px(x + a, y + 3, 'petal_white:4') for a in (0, 4)]
-    a = -62 - p['up'] * 50 + p['hit'] * 84; e = (x + 13 - p['hit'] * 1 - p['up'] * 5, y - 7 - p['up'] * 6 + p['hit'] * 5); f.limb((x + 9, y - 1), e, 2.8, 2.5, C); claw(f, e, a, 8.2, p['jaw'] + 1.4, C); return f.done()
+        big()
+    else: [f.line((x + a, y - 5 + abs(a) * .3), (x + a * 1.15, y + 5), 'cloth_red:1') for a in (-5, 0, 5)]      # the seams of its shell
+    return f.done()
 def claw(f, at, a, r, gap, C): c = pol(at, a, r * .8); f.ball(c, r, r * .74, C, rot=math.radians(a)); u = lambda d, s: pol(pol(at, a, d), a + 90, s); f.plate([u(r, -r * .7), u(r * 2.1, -r * .62 - gap * .5), u(r * 2.6, -gap * .5), u(r * 1.5, -.3 - gap * .2)], C, n=(-.2, -.3)); f.plate([u(r, r * .7), u(r * 2.0, r * .5 + gap * .5), u(r * 2.4, .8 + gap * .5), u(r * 1.5, .3 + gap * .2)], C, n=(0, 0), bias=-.1); f.line(u(r * 1.6, -1 - gap * .3), u(r * 2.3, -1 - gap * .5), 'fur_cream:4')
+def shard(f, b, h, l, w=2.7, K='crystal_blue'):
+    """One crystal: its foot at b, h tall, leaning l at the top; a bright edge on its left face, its right one in shade."""
+    f.plate([(b[0] - w, b[1]), (b[0] - w * .92 + l * .62, b[1] - h * .72), (b[0] + l, b[1] - h), (b[0] + w * .95 + l * .6, b[1] - h * .66), (b[0] + w, b[1])], K, n=(-.15, -.2), curve=.8)
+    f.line((b[0] - w * .35 + l * .1, b[1] - 1), (b[0] - w * .30 + l * .66, b[1] - h * .74), 'crystal_blue:4'); f.px(b[0] + l, b[1] - h + 1, 'crystal_blue:4')
 def scorpion(p, back=False, front_=False):
-    f = fig(); x, y = 29 + p['dx'], 51 + p['bob']; C = ['ground_crystal:0', 'ground_crystal:2', 'ground_crystal:4', 'ground_crystal:5', 'ground_crystal:7']; K = 'crystal_blue'; ph = p['ph']; two = back or front_
+    f = fig(); g = guards(p); x, y = 29 + p['dx'] - (4 if g and not (back or front_) else 0), 51 + p['bob']; C = ['ground_crystal:0', 'ground_crystal:2', 'ground_crystal:4', 'ground_crystal:5', 'ground_crystal:7']; K = 'crystal_blue'; ph = p['ph']; two = back or front_; calm = not (p['up'] or p['hit'])
+    def wall(up=0):      # what it has grown on its pincers, held up edge to edge
+        for d, h, l in ((-13, 13, -4), (13, 13, 4), (-7.4, 19, -2), (7.4, 19, 2), (0, 24, 0)): shard(f, (x + d, y + 9 - up), h, l, 4.0)
+    if back and g: X = x; x += 3; wall(7); x = X
     for b in ((0,) if two else (1, 0)):
         for i, a in enumerate((-10, -3, 4, 10)):
             k = 0 if ph is None else ((ph + i + b) % 2) * 2.4
@@ -155,15 +195,28 @@ def scorpion(p, back=False, front_=False):
     T = [(x - (0 if two else 10), y - 1)]; a = -150 if not two else -90; h_ = p['hit']; u = p['up']
     for i in range(6): T.append(pol(T[-1], a, 6.2 - i * .3)); a += (34 - h_ * 9 + u * 5) if not two else 0
     if two: T = [(x, y - 2 - i * (5 + u * .7 - (h_ * 2.2 if front_ else 0))) for i in range(6)]
-    if not front_ or True:
-        for i in range(len(T) - 1): f.ball(T[i], 4.2 - i * .42, 3.8 - i * .4, C)
+    for i in range(len(T) - 1): f.ball(T[i], 4.2 - i * .42, 3.8 - i * .4, C)
     s = T[-2]; e = pol(s, (a - 30) if not two else -90, 9); f.plate([pol(s, a + 60 if not two else 180, 3), e, pol(s, a - 120 if not two else 0, 3)], K, n=(-.2, -.3)); f.ball(s, 3, 2.8, K)
     f.ball((x, y), 11 if not two else 9, 6.4, C)
     for q in ((-7, -4, 6), (-1, -5, 9), (5, -4, 6)): f.plate([(x + q[0] - 2.4, y + q[1] + 1), (x + q[0] - .6, y + q[1] - q[2]), (x + q[0] + 2.2, y + q[1] + 1)], K, n=(-.2, -.3)); f.line((x + q[0] - .6, y + q[1] - q[2] + 1), (x + q[0] - 1, y + q[1]), 'crystal_blue:4')
+    def stubs(at, d=1):      # what is left of the wall on a pincer: short while it strikes, snapped off once it is broken
+        for q, h in ((-3, 5 if GUARD[0] else 3), (1, 7 if GUARD[0] else 4), (4.6, 4 if GUARD[0] else 2)): shard(f, (at[0] + q * d, at[1] - 1.6), h, .8 * d, 1.7)
     if two:
-        for s_ in (-1, 1): e = (x + s_ * (13 - h_ * 5), y - 1 - u * 6 + (h_ * 5 if front_ else -h_ * 6)); f.limb((x + s_ * 7, y), e, 2, 1.8, C); claw(f, e, (-90 + s_ * 20) if not (h_ and front_) else (90 - s_ * 14), 4.8 if not h_ else 5.6, 1.4 + p['jaw'], C)
-        not back and [eye(f, x + s_ * 2.4 - .5, y, 'magic_teal') for s_ in (-1, 1)]
-    else: hx = x + 10; e = (hx + 7 + h_ * 4 - u * 2, y - 2 - u * 3); f.ball((hx, y - .4), 4.8, 4, C); eye(f, hx + 1, y - 2, 'magic_teal', p); f.limb((hx + 1, y + 1), e, 2.2, 1.9, C); claw(f, e, -8 - u * 20, 5.4, 1.2 + p['jaw'], C)
+        for s_ in (-1, 1):
+            if g: e = (x + s_ * 13, y + 5); f.limb((x + s_ * 7, y), e, 2, 1.8, C); back or claw(f, e, -90 - s_ * 34, 4.8, .6, C); continue
+            e = (x + s_ * (13 - h_ * 5), y - 1 - u * 6 + (h_ * 5 if front_ else -h_ * 6)) if GUARD[0] or not calm else (x + s_ * 14, y + 5); f.limb((x + s_ * 7, y), e, 2, 1.8, C); an = (-90 + s_ * 20) if not (h_ and front_) else (90 - s_ * 14)
+            if not GUARD[0] and calm: an = 90 - s_ * 40
+            claw(f, e, an, 4.8 if not h_ else 5.6, 1.4 + p['jaw'], C); (h_ and front_) or stubs((e[0] - 1, e[1] - (3 if calm and GUARD[0] else 1)), 1)
+        if g and front_: wall()
+        not back and [(eye(f, x + s_ * 2.4 - .5, y - (4 if g else 0), 'magic_teal'), g and f.px(x + s_ * 2.4 - .5, y - 5, 'magic_teal:4')) for s_ in (-1, 1)]
+    else:
+        hx = x + 10; f.ball((hx, y - .4), 4.8, 4, C); eye(f, hx + 1, y - 2, 'magic_teal', p)
+        if g:
+            e = (hx + 7, y + 4); f.limb((hx + 1, y + 1), e, 2.2, 1.9, C)
+            for d, h, l in ((17.5, 13, 3.4), (13, 20, 1.8), (8, 24, .4)): shard(f, (hx + d, y + 10), h, l, 3.6)
+            claw(f, e, 14, 5.0, .6, C)
+        elif GUARD[0] or not calm: e = (hx + 7 + h_ * 4 - u * 2, y - 2 - u * 3); f.limb((hx + 1, y + 1), e, 2.2, 1.9, C); claw(f, e, -8 - u * 20, 5.4, 1.2 + p['jaw'], C); stubs(pol(e, -8 - u * 20, 5))
+        else: e = (hx + 7, y + 5); f.limb((hx + 1, y + 1), e, 2.2, 1.9, C); claw(f, e, 22, 5.4, 3, C); stubs(pol(e, 10, 4))
     return f.done()
 
 # ------------------------------------------------------------------ great walkers: a hulk with arms to the ground
@@ -307,17 +360,40 @@ def leech(p, v=0):
     for i in range(7): f.limb(pts[i], pts[i + 1], R[i], R[i + 1], C)
     for i in range(1, 7): q = pts[i]; f.line((q[0], q[1] - R[i] + 1), (q[0] - 1, q[1] + R[i] - 1), 'berry:0'); f.px(q[0] + 2, q[1] - R[i] * .5, 'petal_red:4')
     h = pts[-1]; f.ball((h[0] + 2, h[1]), 3.6 + p['jaw'] * .5, 4.8 + p['jaw'] * .5, 'petal_red'); f.ball((h[0] + 3.4, h[1]), 2 + p['jaw'] * .5, 3 + p['jaw'] * .6, 'ink', edge=False); [f.px(h[0] + 3.4 + b, h[1] + d * (1 + p['jaw'] * .16), 'petal_white:4') for b, d in ((-1.6, -2), (1, -3), (1, 3), (-1.6, 2), (2, 0))]; return f.done()
+HORN = ['bark_pale:0', 'bark_pale:1', 'bark_pale:2', 'bark_pale:3', 'bark_pale:4']
+def scute(f, c, a, r0, r1, w, bias=0.):
+    """One plate of the gulper's brow: a rounded tile standing out from c at the angle a, with a groove along it."""
+    f.plate([pol(c, a + w * .62, r0), pol(c, a + w * .56, r1 * .90), pol(c, a + w * .2, r1), pol(c, a - w * .2, r1), pol(c, a - w * .56, r1 * .90), pol(c, a - w * .62, r0)], HORN, n=(math.cos(math.radians(a)) * .35 - .05, math.sin(math.radians(a)) * .35), curve=.7, bias=bias)
+    f.line(pol(c, a, r0 + 2), pol(c, a, r1 - 3), 'bark_pale:1'); f.line(pol(c, a - w * .2, r0 + 3), pol(c, a - w * .2, r1 - 2.4), 'bark_pale:4')
 def gulper(p, v=0):
-    f = fig(); C = ['slate:0', 'slate:1', 'slate:2', 'slate:4', 'slate:5']; B_ = 'grass_swamp'; x = 30 + p['dx']; y = 48 + p['bob'] - p['up'] * 1 - p['hit'] * 3; j = p['jaw']; hop = 0 if p['ph'] is None else (0, 4, 6, 2)[p['ph']]; y -= hop
+    f = fig(); C = ['slate:0', 'slate:1', 'slate:2', 'slate:4', 'slate:5']; B_ = 'grass_swamp'; g = guards(p); x = 30 + p['dx']; y = 48 + p['bob'] - p['up'] * 1 - p['hit'] * 3; j = p['jaw']; hop = 0 if p['ph'] is None else (0, 4, 6, 2)[p['ph']]; hop *= .5 if g else 1; y -= hop
     if v:
-        x = 32; [f.limb((x + s * 9, y + 3), (x + s * 14, G - 2), 4.6, 2.8, C) for s in (-1, 1)]; f.ball((x, y), 15, 12.6, C); [f.ball((x + s * 9, y - 11), 4.2, 4, C) for s in (-1, 1)]
-        if v == 1: f.ball((x, y + 3), 12.6, 7.4, 'grass_swamp', edge=False); f.plate([(x - 12, y), (x + 12, y), (x + 9, y + 6), (x - 9, y + 6)], ['ink:0', 'berry:0', 'berry:1', 'berry:1', 'berry:2'], edge=False); teeth(f, x - 10, x + 10, y, 7, 2); [(f.ball((x + s * 9, y - 11), 2.6, 2.6, 'petal_yellow'), f.line((x + s * 9 - 1, y - 11), (x + s * 9 + 1, y - 11), 'ink:0')) for s in (-1, 1)]
+        x = 32; low = 3 if g else 0
+        if v == 2 and g: [scute(f, (x, y + 2), a, 10, 19 - abs(a + 90) * .05, 30) for a in (-138, -42, -114, -66, -90)]
+        [f.limb((x + s * 9, y + 3), (x + s * 14, G - 2), 4.6, 2.8, C) for s in (-1, 1)]; f.ball((x, y), 15, 12.6, C); [f.ball((x + s * 9, y - 11 + low * .6), 4.2, 4, C) for s in (-1, 1)]
+        if v == 1:
+            f.ball((x, y + 3), 12.6, 7.4, 'grass_swamp', edge=False)
+            if not g: f.plate([(x - 12, y), (x + 12, y), (x + 9, y + 6), (x - 9, y + 6)], ['ink:0', 'berry:0', 'berry:1', 'berry:1', 'berry:2'], edge=False); teeth(f, x - 10, x + 10, y, 7, 2)
+            [(f.ball((x + s * 9, y - 11 + low * .6), 2.6, 2.6, 'petal_yellow'), f.line((x + s * 9 - 1, y - 11 + low * .6), (x + s * 9 + 1, y - 11 + low * .6), 'ink:0')) for s in (-1, 1)]
+            if g:      # the brow drawn down over the whole of its face, two rows of plates, the upper over the lower
+                for a in (152, 28, 121, 59, 90): scute(f, (x, y - 8), a, 9, 21 - abs(a - 90) * .055, 34, -.10)
+                for a in (166, 14, 134, 46, 104, 76): scute(f, (x, y - 9), a, 3, 13.4 + abs(a - 90) * .045, 34, .06)
+            elif GUARD[0]: [scute(f, (x, y - 5), a, 6, 14 - abs(a + 90) * .05, 34) for a in (-128, -52, -90)]      # thrown up over its eyes while it bites
+            else: [scute(f, (x + d, y - 4), a, 2, 6.5, 44) for d, a in ((-3.4, -104), (3.2, -78))]; f.line((x - 1, y - 9), (x + 1, y - 5), 'ink:0')      # two stumps of them between its eyes
         else: [f.ball((x + a, y + b), 2, 1.5, B_, edge=False) for a, b in ((-7, -4), (0, -7), (6, -3), (-2, 2), (8, 4), (-9, 4))]
         return f.done()
-    f.limb((x - 11, y + 4), (x - 17 - p['hit'] * 4, G - 4 - hop), 6, 3, C); f.ball((x - 13, G - 2.4 - hop), 6, 2.4, C, cut=lambda u, w: w < 1.6); f.ball((x - 1, y), 16, 12, C, rot=-.12)
+    f.limb((x - 11, y + 4), (x - 17 - p['hit'] * 4, G - 4 - hop), 6, 3, C); f.ball((x - 13, G - 2.4 - hop), 6, 2.4, C, cut=lambda u, w: w < 1.6); f.ball((x - 1, y), 16, 12, C, rot=-.12 if not g else .06)
     [f.ball((x + a, y + b), 2, 1.5, B_, edge=False) for a, b in ((-9, -5), (-3, -8), (-12, 1), (-5, -1))]
+    if g:      # its head down and its brow drawn over it: five plates, from its crown to the ground
+        f.ball((x + 8, y + 1), 12, 9, C); f.ball((x + 3, y - 8), 4.2, 4, C); f.ball((x + 4.6, y - 8.6), 2.6, 2.6, 'petal_yellow'); f.line((x + 4, y - 8.6), (x + 6, y - 8.6), 'ink:0')
+        f.limb((x + 1, y + 7), (x + 4, G - 3 - hop), 3.6, 2.4, C); f.ball((x + 5, G - 2 - hop), 4, 2, C, cut=lambda u, w: w < 1.4)
+        for a in (52, 24, -4, -32, -60): scute(f, (x + 7, y + 1), a, 5, 16.6 if a > -40 else 14.4, 36, .02)
+        return f.done()
     f.ball((x + 7, y + 5 + j * .8), 12, 7 + j * .4, B_, bias=-.05); f.plate([(x - 3, y + 1), (x + 20, y - 2 - j * .4), (x + 19, y + 3 + j * 1.6), (x + 5, y + 5 + j * 1.4)], ['ink:0', 'berry:0', 'berry:1', 'berry:1', 'berry:2'], edge=False); f.limb((x + 2, y + 4 + j), (x + 13, y + 3 + j * 1.4), 1.8, 2.2, 'petal_red', edge=False) if j else 0
-    f.ball((x + 8, y - 4 - j * .7), 13, 6.6, C); teeth(f, x + 4, x + 19, y + 1 - j * .5, 6, 2); f.ball((x + 9, y - 11 - j * .7), 4.4, 4.2, C); p['shut'] and f.line((x + 8, y - 11), (x + 12, y - 11), 'ink:0') or (not p['shut'] and (f.ball((x + 10.4, y - 11.4 - j * .7), 2.8, 2.8, 'petal_yellow'), f.line((x + 10, y - 11.4 - j * .7), (x + 12, y - 11.4 - j * .7), 'ink:0')))
+    f.ball((x + 8, y - 4 - j * .7), 13, 6.6, C)
+    if GUARD[0]: [scute(f, (x + 9, y - 7 - j * .7), a, 4, 13, 34) for a in (-20, -44)]      # thrown back off its jaws
+    else: [scute(f, (x + 13, y - 7 - j * .7), a, 2, 7, 40) for a in (-24, -74)]; f.line((x + 15, y - 8 - j * .7), (x + 18, y - 5 - j * .7), 'ink:0')
+    teeth(f, x + 4, x + 19, y + 1 - j * .5, 6, 2); f.ball((x + 9, y - 11 - j * .7), 4.4, 4.2, C); p['shut'] and f.line((x + 8, y - 11), (x + 12, y - 11), 'ink:0') or (not p['shut'] and (f.ball((x + 10.4, y - 11.4 - j * .7), 2.8, 2.8, 'petal_yellow'), f.line((x + 10, y - 11.4 - j * .7), (x + 12, y - 11.4 - j * .7), 'ink:0')))
     f.limb((x + 6, y + 7), (x + 9 + p['hit'] * 6, G - 3 - hop), 3.6, 2.4, C); f.ball((x + 10 + p['hit'] * 6, G - 2 - hop), 4, 2, C, cut=lambda u, w: w < 1.4); return f.done()
 def stumpy(p, v=0):
     f = fig(); C = ['bark:0', 'bark:1', 'bark:2', 'bark:3', 'bark:4']; x = 32 + p['dx']; y = 46 + p['bob'] + p['up'] * 2 - p['hit']; ph = p['ph']; sq = p['up'] * 1.4
@@ -354,12 +430,13 @@ BEASTS = {
     'foe_magmahound': fr_q(dict(col='basalt', body=6.8, leg=14, long=11, neck=8, nh=8, ear=6, mane='fire', tail='fire', snout=9, cracks=1, eye='fire', paw='coal', thin=.92)), 'foe_dusthyena': fr_q(dict(col=['bark_pale:0', 'bark_pale:1', 'wood_light:2', 'wood_light:3', 'wood_light:4'], body=7.2, leg=13, long=11, hump=5, rump=.74, neck=8, nh=6, ear=5, mane='bark_dark', mh=6, tail='brush', spots='bark_dark', snout=8, muzzle='bark_dark', eye='petal_yellow', paw='bark_dark')),
     'foe_bonehound': fr_q(dict(col=['bark_pale:1', 'marble:0', 'marble:1', 'marble:2', 'marble:4'], body=6.8, leg=14, long=11, neck=8, nh=8, ear=0, bones=1, thin=.62, tail='whip', snout=9, eye='magic_red')),
     'foe_lurker': lambda: [spider(p) for p in SP] + [spiderf(False, 0), spiderf(False, 1), spiderf(True, 0), spiderf(True, 1)], 'foe_scarab': lambda: [beetle(p) for p in SP] + [beetlef(False, 0), beetlef(False, 1), beetlef(True, 0), beetlef(True, 1)], 'foe_moldcrawler': lambda: [ant(p) for p in SP] + [antf(False, 0), antf(False, 1), antf(True, 0), antf(True, 1)],
-    'foe_snapper': lambda: [crab(p) for p in SP] + [crab(F1), crab(F2), crab(F1, back=True), crab(F2, back=True)], 'foe_shardstalker': lambda: [scorpion(p) for p in SP] + [scorpion(F1, front_=True), scorpion(F2, front_=True), scorpion(F1, back=True), scorpion(F2, back=True)],
+    'foe_snapper': lambda: [crab(p) for p in SP] + [crab(F1, front_=True), crab(F2, front_=True), crab(F1, back=True), crab(F2, back=True)], 'foe_shardstalker': lambda: [scorpion(p) for p in SP] + [scorpion(F1, front_=True), scorpion(F2, front_=True), scorpion(F1, back=True), scorpion(F2, back=True)],
     'foe_yeti': fr_h(dict(col=YF, foot=YS, fist=YS, front=['ice:1', 'ice:2', 'ice:3', 'ice:4', 'foam:1'], deco=yeti_deco, head=yeti_head, B=1.0)), 'foe_sporehulk': fr_h(dict(col=MC, deco=spore_deco, head=spore_head, fist='petal_red', foot='cloth_gray', B=.94)), 'foe_slaggolem': fr_h(dict(col=LV, deco=slag_deco, head=slag_head, arm=slag_arm, B=1.04, fist='coal', foot='coal')),
     'foe_murdercrow': fr_b(dict(col=['ink:0', 'ink:1', 'cloth_navy:1', 'cloth_navy:2', 'water:5'], leg=8, legc='coal', beakc='brass', beak=8, nx=9, ny=8, z=.94)), 'foe_vulture': fr_b(dict(col='bark_dark', leg=11, legc='brass', beakc='brass', beak=7, hook=2, nx=12, ny=11, neckc='petal_red', headc=['berry:1', 'berry:2', 'petal_red:3', 'petal_red:4', 'skin_2:3'], ruff='marble', eye='petal_yellow', z=1.12)),
     'foe_chillwraith': fr_f(ghost), 'foe_prismeye': fr_f(prism), 'foe_gravewisp': fr_f(wisp),
     'foe_dunestalker': fr_s(dict(col=['desert:1', 'desert:2', 'desert:4', 'desert:5', 'desert:6'], belly='sand', rise=13, r=5.4, mound=1, spots='bark', hood='leaf_autumn', horn=1, eye='magic_green')), 'foe_brineeel': fr_s(dict(col=['cloth_navy:0', 'water:1', 'water:3', 'water:5', 'water:7'], belly='wheat', rise=17, r=5.4, fin='petal_yellow', spots='petal_yellow', hz=1.08, eye='magic_teal')),
     'foe_leech': fr_v(leech), 'foe_gulper': fr_v(gulper), 'foe_stump': fr_v(stumpy), 'foe_gourd': fr_v(gourd)}
+for n_ in ('foe_snapper', 'foe_gulper', 'foe_shardstalker'): BEASTS[n_ + '_open'] = opened(BEASTS[n_])
 if __name__ == '__main__':
     a = [q for q in sys.argv[1:] if q not in ('view', 'edges')] or list(BEASTS)
     if 'view' in sys.argv:

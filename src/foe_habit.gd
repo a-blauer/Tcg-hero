@@ -2,7 +2,7 @@ class_name FoeHabit
 extends RefCounted
 ## 1.8.0: how an enemy fights besides its blows. The first region's have none: they teach you to read a wind-up. From the second region on each has a
 ## habit that asks something of you, and further on more of them do:
-##   shell: carries a shield before it. Go round it, strike as it strikes, or break it with a heavy blow.
+##   shell: carries a shield before it. Go round it, strike as it strikes, or break it with a heavy blow. (1.18.1: an animal blocks with itself: OWN.)
 ##   plates: its first few blows only crack its plates. Heavy blows crack two.          burst: swells and bursts where it falls. Step away.
 ##   pack: gets behind you while another holds you, and is quicker at your back.         burrow: goes under and comes up behind you.
 ##   link: keeps an ally from harm while its thread holds. Strike it first.              rise: falls to bones and gets up once. Break the bones.
@@ -20,7 +20,12 @@ const TIP := {"shell": "Its shield blocks attacks from the front. Get behind it,
 	"counter": "It is ready to counter your next attack. Wait until it lowers its weapon.", "blaze": "It catches fire when it is hurt. Stay out of the flames it leaves behind."}
 const HINT := {"shell": "Attack it from behind.", "plates": "Heavy attacks break its armor.", "burst": "Explodes when it dies.", "pack": "Tries to get behind you.", "burrow": "Digs, and comes up behind you.", "link": "Shields an ally. Attack it first.",
 	"rise": "Break its bones or it rises again.", "dodge": "Jumps away when you swing.", "counter": "Don't attack while it glows.", "blaze": "Catches fire at half health."}
+## 1.18.1: what each of them blocks with when it is a part of its own body (it used to hold up a round shield, a thing no crab has): painted on it by
+## art_src/art171_beasts.py, with a second sheet, <name>_open, for while it is broken. It turns the way it guards (Creature._look): what you see of it is
+## where it is safe from you. [what the tip calls it, what flies off it when it is struck].
+const OWN := {"foe_snapper": ["claw blocks", "cloth_red"], "foe_gulper": ["plates block", "bark_pale"], "foe_shardstalker": ["crystals block", "crystal_blue"]}
 var c: Creature
+var body := false             # whether it is one of those
 var kind := ""
 var cd := 2.0
 var on := 0.0                 # a stance, a dive, a hop, a fall: how long it has left
@@ -35,13 +40,13 @@ var said := false
 static func make(who: Creature) -> FoeHabit:
 	if not OF.has(String(who.inst.sp)) or who.is_boss or who.inst.has("ward") or who.inst.has("risen") or who.inst.has("cub"): return null      # (a boss's helpers keep to their blows: the boss is enough to watch)
 	if String(OF[String(who.inst.sp)]) == "rise" and who.world != null and String(who.world.zone.get("locks", "")) == "gravelight": return null      # in the Ossuary it is the grave lights that raise them
-	var h := FoeHabit.new(); h.c = who; h.kind = String(OF[String(who.inst.sp)]); h.cd = randf_range(1.5, 3.5)
+	var h := FoeHabit.new(); h.c = who; h.kind = String(OF[String(who.inst.sp)]); h.cd = randf_range(1.5, 3.5); h.body = OWN.has(String(who.inst.sp)); h.guard = Vector2(who.face, 0.0)
 	if h.kind == "plates": h.plates = 4 if int(who.sp.tier) >= 3 else 3
 	return h
 
 # 1.9.0: playing together, the other games are shown the same habit: where the shield faces, how many plates are left, whose thread it holds.
 static func shown_for(who: Creature) -> FoeHabit:
-	var h := FoeHabit.new(); h.c = who; h.kind = String(OF.get(String(who.inst.sp), "")); h.used = true; return h
+	var h := FoeHabit.new(); h.c = who; h.kind = String(OF.get(String(who.inst.sp), "")); h.used = true; h.body = OWN.has(String(who.inst.sp)); return h
 func net_pack() -> Array:
 	return [snappedf(guard.angle(), 0.02), plates, broken > 0.0, snappedf(on, 0.02), ally.net_id if ally != null and is_instance_valid(ally) else "", used]
 func net_take(e: Array) -> void:
@@ -52,7 +57,13 @@ func shown(dt: float) -> void:
 	guard = guard.rotated(clampf(wrapf(guard_to - guard.angle(), -PI, PI), -6.0 * dt, 6.0 * dt)); on = maxf(0.0, on - dt)
 
 func _tell() -> void:
-	if not said: said = true; G.tip("habit_" + kind, String(TIP[kind]))
+	if said: return
+	said = true
+	if body: G.tip("habit_" + String(c.inst.sp), "Its %s attacks from the front. Get behind it, or break it with a heavy attack." % String(OWN[String(c.inst.sp)][0]))
+	else: G.tip("habit_" + kind, String(TIP[kind]))
+func holds() -> bool:
+	## Whether its shield is up, and would take a blow from the front.
+	return kind == "shell" and broken <= 0.0 and c.state in [Creature.S_CHASE, Creature.S_IDLE, Creature.S_WANDER]
 
 func tick(dt: float, pl, to: Vector2, d: float) -> bool:
 	## Once a tick, before it decides anything. True if the habit has it for now.
@@ -148,10 +159,13 @@ func struck(knock: Vector2, crit: bool) -> float:
 			if to.length() < 74.0: pl.take_hit(c.atk * 1.15, c.position, c)
 			return -1.0
 		"shell":
-			if broken > 0.0 or not c.state in [Creature.S_CHASE, Creature.S_IDLE, Creature.S_WANDER] or knock.length() < 1.0 or absf(guard.angle_to(-knock)) > 1.2: return 1.0
+			if not holds() or knock.length() < 1.0 or absf(guard.angle_to(-knock)) > 1.2: return 1.0
+			if body:                                                    # chips of what it is made of, more of them when it breaks
+				var cp := String(OWN[String(c.inst.sp)][1]); c.world.spray(c.position + guard * 10.0 + Vector2(0, -c.radius), guard, 16 if hard else 6, FxDraw.c(cp, 4 if hard else 3), 120.0 if hard else 90.0); Sfx.play("mine" if hard else "clack", 0.6, 0.15)
 			if hard:
 				broken = 3.2; c.world.fx("ring", 5, c.position + guard * 9.0 + Vector2(0, -c.radius), 0, Color("ffe08a"), 18.0, 1.3); Sfx.play("thud", 0.7); c.stun(0.9); return 0.6
-			c.world.spray(c.position + guard * 10.0 + Vector2(0, -c.radius), guard, 6, Color("d8e4f0"), 90.0); Sfx.play("block", 0.55, 0.15); return 0.12
+			if not body: c.world.spray(c.position + guard * 10.0 + Vector2(0, -c.radius), guard, 6, Color("d8e4f0"), 90.0); Sfx.play("block", 0.55, 0.15)
+			return 0.12
 		"plates":
 			if plates <= 0: return 1.0
 			plates = maxi(0, plates - (2 if hard or crit else 1)); c.world.spray(c.position + Vector2(0, -c.radius), -knock.normalized(), 8, col(3), 110.0)
@@ -181,11 +195,11 @@ func _untie() -> void:
 var held: Held = null
 class Held extends Node2D:
 	## 1.17.0: the shield it holds between itself and you: a real one, round, turned the way it guards, in front of it or behind it. (It was a bare
-	## arc of steel, which read as a scythe lying on the ground.) Goblins carry wood or iron; what has a shell or a hide of its own shows a plate of it.
-	const LOOK := {"foe_raider": ["wood", "steel", 2], "foe_gravewarden": ["iron", "stone", 1], "foe_snapper": ["cloth_red", "cloth_red", 3], "foe_gulper": ["grass_swamp", "stone", 3], "foe_shardstalker": ["magic_violet", "steel", 2]}
+	## arc of steel, which read as a scythe lying on the ground.) For whoever has hands to hold one; the animals block with themselves (OWN).
+	const LOOK := {"foe_raider": ["wood", "steel", 2], "foe_gravewarden": ["iron", "stone", 1]}
 	var h: FoeHabit; var was := Vector2.ZERO; var front := true
 	func turn() -> void:
-		var c: Creature = h.c; visible = h.broken <= 0.0 and c.state in [Creature.S_CHASE, Creature.S_IDLE, Creature.S_WANDER]
+		var c: Creature = h.c; visible = h.holds()
 		if not visible: return
 		var over := h.guard.y > -0.30
 		if over != front or was == Vector2.ZERO: front = over; c.move_child(self, -1 if over else 0)
@@ -211,6 +225,7 @@ class Held extends Node2D:
 func draw(ci: RID, top: float) -> void:
 	match kind:
 		"shell":
+			if body: return
 			if held == null and c.is_inside_tree(): held = Held.new(); held.h = self; c.add_child(held)
 			if held != null: held.turn()
 		"plates":

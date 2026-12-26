@@ -5,9 +5,10 @@ entries (which it does not touch). src/lands.gd lays what the dressing cannot: l
     python3 art280_land_ground.py            the painted grounds (once; again after anything else has changed ground.png or turf.png)
     python3 art280_lands.py props            the pictures: lands280.png, marks280.png, puffs280.png, the band 8570 to 9170 of props.png, and props.json
     python3 art280_lands.py dress [zone]     the land-use of both zones: data/dress.json; a chart of each to /tmp/lands/plan_<zone>.png
+    python3 art280_lands.py pads             1.18.1: only thins out the lily pads in data/dress.json (part of "dress" too)
     python3 art280_lands.py                  props, then dress
 The scenes and landmarks are in data/scenes/swamp.json and volcanic.json; the dressing keeps off their ground, so run "dress" after changing them."""
-import json, math, os, random, sys
+import json, math, os, random, sys, zlib
 import numpy as np, cv2
 HERE = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(HERE) + '/'
 W, H = 1280, 435
@@ -186,6 +187,17 @@ class Land:
         json.dump(D, open(P, 'w'), separators=(',', ':')); print(s.zone, sum(len(v) for v in s.props.values()), 'props', {k: len(v) for k, v in s.props.items()}); print('   marks', sum(len(v) for v in s.marks.values()), 'lights', len(s.lights), 'late', {k: int(v.sum()) for k, v in s.late.items()}, 'swapped', sum(len(v) for v in s.swap.values()), 'dress.json', os.path.getsize(P) // 1024, 'KB')
 
 
+PADS = {'pads0': 8, 'pads1': 8, 'pads4': 8.5, 'pads2': 6.5, 'pads6': 6, 'pads3': 5, 'pads5': 5}      # how far apart rafts of each size lie, in tiles
+def thin_pads(marks, size):
+    """1.18.1: the water has to show between the lily pads: of those that were laid, the ones kept lie well apart from one another."""
+    kept = []
+    for _, k, x, y, f in sorted((zlib.crc32(b'%s %d %d' % (k.encode(), x, y)), k, x, y, f) for k in PADS for x, y, f in marks.get(k, [])):
+        a, b = size[k]; c = ((x + a / 2) / 16, (y + b / 2) / 16)
+        if all(math.hypot(c[0] - q[0], (c[1] - q[1]) * 1.25) >= (PADS[k] + q[2]) / 2 for q in kept): kept.append((*c, PADS[k], (k, x, y, f)))
+    for k in PADS: marks[k] = sorted(q[3][1:] for q in kept if q[3][0] == k)
+    return len(kept)
+
+
 def fen():
     s = Land('swamp', 280, ('swamp', 'meadow', 'forest')); own = s.own & (s.d_sea > 3)
     TIM = ((844, 276), (559, 243), (606, 68), (788, 94), (419, 91), (790, 394)); OUT = ((641, 403), (818, 72), (577, 308), (515, 168), (419, 108), (780, 166), (473, 372), (683, 231), (637, 143)); CROP = ((407, 108), (895, 273), (660, 369), (762, 248), (813, 81), (447, 369)); work = np.zeros((H, W), bool)
@@ -268,6 +280,7 @@ def fen():
     for id_ in ('tree_mangrove0', 'tree_oldwillow0'):
         for x, y in s.props.get(id_, []):
             if not s.water[y, x] and s.r.random() < .4: a, b = s.size['sprawl2']; s.mark('sprawl2', x * 16 + 8 - a / 2, y * 16 + 6, 0)
+    thin_pads(s.marks, s.size)
     # ---- a lamp at every bend, so that nobody walks off the road in the dark
     s.lamps('fen_lamp0', 17)
     return s
@@ -440,6 +453,9 @@ def chart(s, path, x0=290, x1=990, k=2):
 
 if __name__ == '__main__':
     a = sys.argv[1:]
+    if a == ['pads']:
+        P = os.path.join(R, 'data/dress.json'); D = json.load(open(P)); M = D['swamp']['marks']; T = {k: [tuple(v[i:i + 3]) for i in range(0, len(v), 3)] for k, v in M.items()}; n = sum(len(T[k]) for k in PADS)
+        print(n, 'rafts,', thin_pads(T, {k: v[2:4] for k, v in json.load(open(os.path.join(R, 'data/marks280.json'))).items()}), 'kept'); D['swamp']['marks'] = {k: [c for q in v for c in q] for k, v in sorted(T.items())}; json.dump(D, open(P, 'w'), separators=(',', ':')); sys.exit()
     if not a or a[0] == 'props':
         sheet(); seen = pieces()
         if 'say' in a: [print('  ', k, v) for k, v in seen.items()]

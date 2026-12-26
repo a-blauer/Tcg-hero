@@ -30,7 +30,8 @@ void fragment() {
 	float row = floor(texelFetch(TEXTURE, ivec2(clamp((uv / TEXTURE_PIXEL_SIZE * 16.0 + wob) / 16.0, vec2(0.0), vec2(17.0))), 0).g * 20.0 + 0.5);      // whose water it is: two zones meet along a wandering line
 	if (row > 19.0) { discard; }
 	float hot = row == 9.0 ? 1.0 : 0.0;
-	float t = still > 0.5 ? 0.0 : floor(TIME * 8.0) / 8.0 * (1.0 - 0.55 * hot);
+	bool fen = row == 10.0;                                        // Mirefen: still water. 1.18.1: it is drawn as all water is, only slower
+	float t = still > 0.5 ? 0.0 : floor(TIME * 8.0) / 8.0 * (1.0 - 0.55 * hot) * (fen ? 0.6 : 1.0);
 	vec2 b0 = texture(noise, q / 256.0).rg; vec2 n1 = texture(noise, q * vec2(1.0, 1.7) / 256.0 + vec2(t * 0.012, t * 0.007)).rg;
 	vec2 n2 = texture(noise, q * vec2(1.0, 1.7) / 204.8 + vec2(-t * 0.009, t * 0.011)).rg;
 	float e = d + (b0.g - 0.5) * 1.5 + (n1.r - 0.5) * 0.35;       // the bands wander, and breathe a little
@@ -38,34 +39,29 @@ void fragment() {
 	float net = abs(n1.r - n2.g); float lee = abs(texture(noise, (q + vec2(0.0, -2.0)) * vec2(1.0, 1.7) / 256.0 + vec2(t * 0.012, t * 0.007)).r - texture(noise, (q + vec2(0.0, -2.0)) * vec2(1.0, 1.7) / 204.8 + vec2(-t * 0.009, t * 0.011)).g);
 	float thin = mix(0.004, 0.028, smoothstep(2.9, 0.4, e));      // light through shallow water: a net of bright lines, thinner out in the deep
 	float w = lv;
-	if (net < thin && b0.r > 0.36) { w = lv + 1.0; }
+	if (fen && e > 1.5) { }                                        // (none of it in the still deep of a fen)
+	else if (net < thin && b0.r > 0.36) { w = lv + 1.0; }
 	else if (lee < thin && b0.r > 0.36 && lv < 2.5) { w = lv - 0.0; if (lv > 0.5) { w = lv - 1.0; } }
 	vec3 c = ramp(min(w, 4.0), row);
 	// the crests: small arcs that rise and sink in open water
 	vec2 cell = floor(q / vec2(44.0, 26.0)); float r1 = h21(cell); float ph = fract(t * 0.16 + r1 * 7.0);
 	vec2 o = q - cell * vec2(44.0, 26.0) - vec2(8.0 + r1 * 24.0, 6.0 + fract(r1 * 17.0) * 14.0); float half_w = 2.0 + 6.0 * sin(ph * 3.1416);
-	if (r1 > 0.42 && e > 1.4 && ph < 0.96 && abs(o.x) <= half_w) {
+	if (!fen && r1 > 0.42 && e > 1.4 && ph < 0.96 && abs(o.x) <= half_w) {
 		float y = floor(o.x * o.x / 22.0);
 		if (o.y == y) { c = ramp(lv + 1.0, row); }
 		else if (o.y == y + 1.0 && abs(o.x) < half_w - 1.0) { c = ramp(lv - 1.0, row); }
 	}
-	// foam: lines that come in and thin out as they reach the shore
-	bool fen = row == 10.0;                                        // 1.18.0: Mirefen: black water that hardly moves
-	if (fen) {
-		c = ramp(lv, row);
-		float ring = abs(n1.r - b0.g); if (ring < 0.006 && lv < 2.5 && b0.r > 0.42) { c = ramp(lv + 1.0, row); }      // what little stirs it
-		if (d < 0.34 + (b0.g - 0.5) * 0.4) { c = ramp(4.0, row); }
-		if (d < 0.14 + (b0.g - 0.5) * 0.2) { c = ramp(5.0, row); }
-		float sky = texture(noise, q * vec2(1.0, 5.0) / vec2(310.0, 900.0) + vec2(t * 0.0022, 0.0)).g; if (lv < 1.5 && sky > 0.66 && mod(p.y, 3.0) < 1.0) { c = ramp(lv + 1.0, row); }      // the sky in it, in long still strokes
-		// duckweed: in rafts by the shore and out in the middle of the smaller pools, broken up at the edges
-		vec2 leaf = floor(q / 2.0); float gr = h21(leaf); float wd = texture(noise, q / 190.0 + vec2(0.31, 0.13)).r * 0.62 + texture(noise, q / 71.0 + vec2(t * 0.0009, 0.2)).g * 0.38 + (gr - 0.5) * 0.13 + smoothstep(2.6, 0.4, d) * 0.10;
-		if (wd > 0.60 && d > 0.10) { c = gr > 0.74 ? vec3(0.541, 0.651, 0.290) : (gr > 0.30 ? vec3(0.408, 0.510, 0.224) : vec3(0.314, 0.471, 0.176)); if (wd < 0.625) { c = gr > 0.5 ? c * 0.82 : ramp(lv, row); } }
+	if (fen) {                                                      // no waves on a fen: long flat ripples, a short one under each, that stretch and shrink
+		vec2 cs = vec2(62.0, 13.0); vec2 ce = floor(q / cs); float s1 = h21(ce + 3.0); float s2 = fract(s1 * 23.0); float ln = floor(7.0 + 17.0 * s2 + 4.0 * sin(t * 0.9 + s1 * 40.0));
+		vec2 so = q - ce * cs - vec2(4.0 + floor(s2 * 30.0), 3.0 + floor(fract(s1 * 57.0) * 6.0));
+		if (s1 > 0.40 && e > 1.0 && so.x >= 0.0 && so.x < ln) { if (so.y == 0.0) { c = ramp(lv + 1.0, row); } else if (so.y == 2.0 && so.x >= 4.0 && so.x < ln - 5.0) { c = ramp(lv + 1.0, row); } else if (so.y == 1.0 && so.x >= 1.0 && so.x < ln - 1.0 && lv > 0.5) { c = ramp(lv - 1.0, row); } }
 	}
-	if (hot < 0.5 && !fen) {
+	// foam: lines that come in and thin out as they reach the shore
+	if (hot < 0.5) {
 		float f = fract(d * 0.62 + t * 0.085 + (n1.g - 0.5) * 0.45 + b0.r * 0.5); float gate = n2.r + (d < 0.8 ? 0.10 : 0.0);
-		if (d > 0.04 && d < 1.7 && f < 0.085 && gate > 0.50) { c = ramp(d < 0.95 ? 5.0 : 4.0, row); }
+		if (d > 0.04 && d < 1.7 && f < 0.085 && gate > (fen ? 0.56 : 0.50)) { c = ramp(d < 0.95 && !fen ? 5.0 : 4.0, row); }
 		if (d <= 0.30 + (n2.g - 0.5) * 0.30) { c = ramp(4.0, row); if (d <= 0.10 + (n1.g - 0.5) * 0.22) { c = ramp(5.0, row); } }
-	} else if (!fen) {                                              // lava: plates of crust drift on it, and it glows brightest where they part
+	} else {                                                        // lava: plates of crust drift on it, and it glows brightest where they part
 		float crust = texture(noise, q / 128.0 + vec2(t * 0.006, t * 0.003)).r;
 		if (crust > 0.60) { c = ramp(crust > 0.63 ? 0.0 : 1.0, row); if (crust > 0.72) { c = ramp(0.0, row) * 0.82; } }
 		if (d < 0.35 + (b0.r - 0.5) * 0.3) { c = ramp(5.0, row); }
@@ -73,11 +69,6 @@ void fragment() {
 	// a glint now and then
 	vec2 gc = floor(q / 30.0); float g1 = h21(gc + 9.0); vec2 go = q - gc * 30.0 - vec2(4.0 + g1 * 20.0, 4.0 + fract(g1 * 31.0) * 20.0); float gp = fract(t * 0.23 + g1 * 11.0);
 	if (hot < 0.5 && g1 > 0.62 && gp < 0.10 && e > 0.5) { float a = abs(go.x) + abs(go.y); if (a == 0.0 || (a == 1.0 && gp > 0.025 && gp < 0.075)) { c = ramp(5.0, row); } }
-	// duckweed on a fen: still, in drifts
-	if (row == 4.0) {
-		float wd = texture(noise, q / 150.0 + vec2(0.3, 0.1)).r + (h21(floor(q / 2.0)) - 0.5) * 0.16;
-		if (wd > 0.62) { c = vec3(0.33, 0.44, 0.20); if (h21(floor(q / 2.0) + 3.0) > 0.62) { c = vec3(0.45, 0.57, 0.25); } }
-	}
 	COLOR = vec4(c, 1.0);
 }"
 ## [deep, open, mid, shallow, pale, foam] for each row.
@@ -86,14 +77,14 @@ const RAMPS := [
 	["1d5068", "27667a", "39868c", "62ab9f", "a3d2bd", "e6f7ea"],      # 1 Thornwood
 	["2b4c70", "386289", "50809c", "7fa9b0", "b9cdc2", "f3f0df"],      # 2 Emberleaf, the Barrens
 	["17649a", "2280b0", "3aa6c0", "74cdc9", "b4e6d8", "f6fdf3"],      # 3 Saltwind Coast
-	["24413a", "2d5246", "3c674f", "577f58", "83a16e", "bcd19a"],      # 4 Mirefen
+	["12303e", "193f4e", "265a68", "468684", "83bfae", "d0ecd9"],      # 4 pools in Mirefen's caves (1.18.1: as blue as the water outside; it was as green as their floor)
 	["1c3a6c", "264f86", "3573a4", "4fa9bd", "84dccf", "cffaea"],      # 5 Sporehollow
 	["2f3a8c", "4152a6", "5d7cc2", "8fb0de", "c3d6f2", "f6f4ff"],      # 6 Glimmer Highlands
 	["34628e", "467ba4", "6a9dbf", "a0c8dc", "d2e8f2", "ffffff"],      # 7 Frostreach
 	["101f3c", "172c4e", "234663", "38697c", "68a0a4", "b2dcd6"],      # 8 pools underground
 	["5a1a12", "8f2a12", "d24a16", "f07a22", "f9a93a", "ffe58a"]]      # 9 lava (crust, crust's edge, then hotter and hotter)
-const MORE := [["0e1a20", "14272c", "1f3a3a", "37543f", "5c7350", "8a9a66"],      # 10 Mirefen out of doors
-	["14394f", "1c4e64", "2c6c76", "548f86", "8cb79c", "dbe9c9"]]      # 11 the sea off its shore
+const MORE := [["173f52", "1f5364", "2f737f", "5aa39f", "a1d4c2", "eefaf0"],      # 10 Mirefen out of doors: 1.18.1: blue-green water that nothing on its land is like (it was near black, and a third of it lay under duckweed: it read as land)
+	["17526f", "216886", "348b9d", "65b7b2", "a9ddcf", "f2fbf1"]]      # 11 the sea off its shore
 
 static var _mat: ShaderMaterial
 static func mat() -> ShaderMaterial:

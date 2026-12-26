@@ -141,7 +141,7 @@ func _ready() -> void:
 	if is_foe and not puppet: habit = FoeHabit.make(self)               # 1.8.0
 	shadow = foot_shadow(radius); shadow.z_index = -1; add_child(shadow)      # 0.92.0: an ellipse drawn at its size, not a blob scaled to it
 	if is_boss and size < 96: sc *= 1.35
-	var sheet := sheet_for(String(inst.sp), sc, size)                 # 0.92.0: a giant, a runt or an alpha is drawn from a sheet of its own size: no scaling
+	drawn_as = sc; var sheet := sheet_for(String(inst.sp), sc, size)                 # 0.92.0: a giant, a runt or an alpha is drawn from a sheet of its own size: no scaling
 	if inst.has("art") and ResourceLoader.exists("res://assets/creatures/%s.png" % String(inst.art)):      # 1.0: a village chief is drawn from a sheet of its own (one row, 15 frames)
 		var own := DB.t("creatures/" + String(inst.art)); sheet = [own, DB.cell(own), 1.0]; inst.v = 0
 	spr = Sprite2D.new(); spr.texture = sheet[0]; spr.region_enabled = true; cell = int(sheet[1]); base_scale = float(sheet[2]); smooth = spr.texture.get_width() >= cell * 21; blows = spr.texture.get_width() >= cell * 25
@@ -288,6 +288,13 @@ static func foot_shadow(r: float) -> Sprite2D:
 				if ins.call(x, y): img.set_pixel(x, y, Color(Color("1a1424"), 0.18 if not (ins.call(x - 1, y) and ins.call(x + 1, y) and ins.call(x, y - 1) and ins.call(x, y + 1)) else 0.36))
 		_shadows[w] = ImageTexture.create_from_image(img)
 	var s := Sprite2D.new(); s.texture = _shadows[w]; s.centered = false; s.offset = Vector2(-w / 2, -h / 2); return s
+
+var guard_tex: Array = []        # 1.18.1: [its sheet, the one with its guard broken]
+var drawn_as := 1.0              # how much larger or smaller than its kind it is drawn
+func _show_guard() -> void:
+	if guard_tex.is_empty(): guard_tex = [spr.texture, sheet_for(String(inst.sp) + "_open", drawn_as, int(sp.size))[0]]
+	var tx: Texture2D = guard_tex[1 if habit.broken > 0.0 else 0]
+	if spr.texture != tx: spr.texture = tx
 
 func hostile() -> bool: return temper == "hostile" or aggro
 
@@ -1307,6 +1314,10 @@ func charge_trail() -> void:
 # ------------------------------------------------------------------ looks
 func _look(dt: float, moving: bool) -> void:
 	if state == S_DEAD: return                                       # 0.92.0: fallen (a puppet too): it keeps its hurt frame while it fades (a lord goes down on its own clock: fall)
+	var guards: bool = habit != null and habit.body; var braced := false      # 1.18.1: one that blocks with its own body turns with its guard, slower than you can run
+	if guards and state in [S_CHASE, S_IDLE, S_WANDER]:
+		view = way_to(habit.guard); braced = habit.holds()
+		if absf(habit.guard.x) > 0.15: face = signf(habit.guard.x)
 	spr.flip_h = face < 0.0
 	strike_t = max(0.0, strike_t - dt)
 	var jolt := 0.0                                                  # 0.92.0: whole pixels only, never a squash, stretch or tilt of the drawing
@@ -1317,12 +1328,13 @@ func _look(dt: float, moving: bool) -> void:
 	else:
 		recoil = max(0.0, recoil - dt * 5.5)
 		jolt = recoil_dir * (2.0 if recoil > 0.55 else (1.0 if recoil > 0.2 else 0.0))      # struck: knocked two pixels from the blow, then one, then back
-		if flash > 0.0 or state == S_STUN or recoil > 0.35: _frame(_stand() if facing else 8)
+		if flash > 0.0 or state == S_STUN or recoil > 0.35: _frame(_stand() if facing else (0 if braced else 8))
 		elif strike_t > (0.06 if facing else 0.14) or state == S_ATTACK: _frame(20 + view * 2 if facing else 7)
 		elif strike_t > 0.0: _frame(_stand() if facing else 10)
 		elif view != 0: _frame(_stand() if not moving else step_of(view, anim * (7.0 if state != S_WANDER else 4.5))); spr.flip_h = false
 		elif moving: _frame(step_of(0, anim * (8.0 if state != S_WANDER else 5.0)))
 		else: _frame(int(anim * 1.6) % 2)
+	if guards: _show_guard()
 	spr.scale = Vector2(base_scale, base_scale); spr.rotation = 0.0
 	spr.offset = Vector2(jolt, foot_y + (roundf(sin(anim * 3.0) * 2.0) if fly else 0.0))      # a flyer bobs a whole pixel at a time
 	_act_look(dt)

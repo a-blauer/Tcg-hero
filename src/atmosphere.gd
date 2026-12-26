@@ -5,7 +5,8 @@ extends Node
 ##      (what Graveyard Keeper does with a colour table for each time of day and zone);
 ##   2. bloom: whatever is bright bleeds a little into what is beside it, so lava, lamps and crystals glow;
 ##   3. a sun that moves: everything standing throws a shadow that swings and stretches through the day (Sea of Stars);
-##   4. air: shafts of light under trees, fireflies at night, embers on the volcano, dust in the shop's lamplight.
+##   4. air: fireflies at night, embers on the volcano, dust in the shop's lamplight. (1.18.1: the slanting bands of light that crossed the whole
+##      screen are gone: they lay on nothing. Sunlight is told by the grade, the shadows and Ambient's clouds.)
 ## The sprites themselves are untouched and stay on the pixel grid; all of this is laid over or under them.
 
 const SHADER := """shader_type canvas_item;
@@ -34,23 +35,23 @@ void fragment() {
 	COLOR = vec4(clamp(c, 0.0, 1.0), 1.0);
 }"""
 
-# where: [shadows lean to, lights lean to, saturation, contrast, bloom, shafts of light (alpha), what drifts in the air]
+# where: [shadows lean to, lights lean to, saturation, contrast, bloom, what drifts in the air]
 const LOOK := {      # 1.1.3: every zone a mood of its own, pushed well apart (they were all within a few percent of plain daylight)
-	"meadow": [Color(0.90, 0.98, 1.08), Color(1.08, 1.05, 0.93), 1.20, 1.05, 0.30, 0.05, "fireflies"],
-	"forest": [Color(0.74, 0.94, 0.98), Color(1.08, 1.06, 0.84), 1.10, 1.12, 0.36, 0.20, "fireflies"],
-	"desert": [Color(1.02, 0.84, 1.14), Color(1.12, 1.03, 0.84), 1.08, 1.08, 0.30, 0.0, "dust"],
-	"tundra": [Color(0.76, 0.90, 1.20), Color(1.02, 1.02, 1.06), 0.90, 1.08, 0.22, 0.0, ""],
-	"swamp": [Color(0.78, 0.98, 0.86), Color(0.98, 1.06, 0.82), 0.84, 1.08, 0.32, 0.10, "fireflies"],
-	"volcanic": [Color(1.14, 0.74, 0.86), Color(1.16, 0.96, 0.78), 1.10, 1.16, 0.50, 0.0, "embers"],
-	"crystal": [Color(0.88, 0.86, 1.12), Color(1.06, 1.00, 1.05), 1.00, 1.10, 0.50, 0.0, "sparkles"],
-	"coast": [Color(0.84, 1.00, 1.12), Color(1.08, 1.05, 0.92), 1.16, 1.04, 0.30, 0.0, "fireflies"],
-	"autumn": [Color(1.02, 0.82, 1.00), Color(1.14, 1.02, 0.80), 1.16, 1.08, 0.34, 0.14, "fireflies"],
-	"fungal": [Color(0.78, 0.80, 1.20), Color(0.90, 1.08, 1.08), 1.14, 1.10, 0.55, 0.08, "spores"],
-	"steppe": [Color(0.90, 0.92, 1.08), Color(1.12, 1.05, 0.84), 1.06, 1.06, 0.28, 0.0, "dust"],
-	"barrens": [Color(1.04, 0.86, 0.94), Color(1.04, 0.99, 0.90), 0.72, 1.14, 0.26, 0.0, "dust"],
-	"city": [Color(0.94, 0.95, 1.05), Color(1.05, 1.02, 0.94), 1.04, 1.03, 0.34, 0.0, ""],
-	"shop": [Color(1.03, 0.93, 0.90), Color(1.07, 1.01, 0.88), 1.04, 1.04, 0.42, 0.0, "lamplight"],
-	"cave": [Color(0.86, 0.90, 1.14), Color(1.04, 1.00, 0.96), 0.96, 1.08, 0.45, 0.0, "sparkles"],
+	"meadow": [Color(0.90, 0.98, 1.08), Color(1.08, 1.05, 0.93), 1.20, 1.05, 0.30, "fireflies"],
+	"forest": [Color(0.74, 0.94, 0.98), Color(1.08, 1.06, 0.84), 1.10, 1.12, 0.36, "fireflies"],
+	"desert": [Color(1.02, 0.84, 1.14), Color(1.12, 1.03, 0.84), 1.08, 1.08, 0.30, "dust"],
+	"tundra": [Color(0.76, 0.90, 1.20), Color(1.02, 1.02, 1.06), 0.90, 1.08, 0.22, ""],
+	"swamp": [Color(0.78, 0.98, 0.86), Color(0.98, 1.06, 0.82), 0.84, 1.08, 0.32, "fireflies"],
+	"volcanic": [Color(1.14, 0.74, 0.86), Color(1.16, 0.96, 0.78), 1.10, 1.16, 0.50, "embers"],
+	"crystal": [Color(0.88, 0.86, 1.12), Color(1.06, 1.00, 1.05), 1.00, 1.10, 0.50, "sparkles"],
+	"coast": [Color(0.84, 1.00, 1.12), Color(1.08, 1.05, 0.92), 1.16, 1.04, 0.30, "fireflies"],
+	"autumn": [Color(1.02, 0.82, 1.00), Color(1.14, 1.02, 0.80), 1.16, 1.08, 0.34, "fireflies"],
+	"fungal": [Color(0.78, 0.80, 1.20), Color(0.90, 1.08, 1.08), 1.14, 1.10, 0.55, "spores"],
+	"steppe": [Color(0.90, 0.92, 1.08), Color(1.12, 1.05, 0.84), 1.06, 1.06, 0.28, "dust"],
+	"barrens": [Color(1.04, 0.86, 0.94), Color(1.04, 0.99, 0.90), 0.72, 1.14, 0.26, "dust"],
+	"city": [Color(0.94, 0.95, 1.05), Color(1.05, 1.02, 0.94), 1.04, 1.03, 0.34, ""],
+	"shop": [Color(1.03, 0.93, 0.90), Color(1.07, 1.01, 0.88), 1.04, 1.04, 0.42, "lamplight"],
+	"cave": [Color(0.86, 0.90, 1.14), Color(1.04, 1.00, 0.96), 0.96, 1.08, 0.45, "sparkles"],
 }
 ## 1.1.3: how closed-in each zone feels by day (the dark at the edge of the screen), and the haze that lies over it: its color and how thick.
 ## The haze is two slow layers of soft cloud that stay with the ground (Hud draws it, as it draws fog): mist on the swamp, blown snow on the
@@ -67,8 +68,8 @@ func haze() -> Array:
 ## 1.18.0: how Mirefen and Emberfall look under the open sky (their dungeons keep LOOK): the fen cool in its shadows and gold where light falls on
 ## moss; Emberfall slate and violet, so that the only warm thing in it is fire.
 const OPEN := {
-	"swamp": [Color(0.84, 0.95, 1.06), Color(1.07, 1.05, 0.90), 1.06, 1.10, 0.36, 0.13, "fireflies"],
-	"volcanic": [Color(0.94, 0.90, 1.12), Color(1.07, 1.00, 0.95), 1.12, 1.14, 0.62, 0.0, "embers"]}
+	"swamp": [Color(0.84, 0.95, 1.06), Color(1.07, 1.05, 0.90), 1.06, 1.10, 0.36, "fireflies"],
+	"volcanic": [Color(0.94, 0.90, 1.12), Color(1.07, 1.00, 0.95), 1.12, 1.14, 0.62, "embers"]}
 const OPEN_HAZE := {"swamp": [Color(0.78, 0.87, 0.90), 0.055], "volcanic": [Color(0.40, 0.38, 0.47), 0.13]}
 const AIR := {      # colour, how many, lifetime, drift, rises
 	"fireflies": [Color(0.80, 1.00, 0.40), 26, 5.0, 9.0, 0.0], "embers": [Color(1.00, 0.52, 0.16), 44, 3.6, 8.0, -16.0], "sparkles": [Color(0.75, 0.92, 1.00), 30, 3.0, 3.0, -3.0],
@@ -78,11 +79,9 @@ const AIR := {      # colour, how many, lifetime, drift, rises
 var world: World
 var mat: ShaderMaterial
 var air: CanvasLayer                 # moves with the camera but is not darkened at night
-var rays: Node2D
 var motes: CPUParticles2D
 var mote_kind := "?"
 var cur := [Color.WHITE, Color.WHITE, 1.0, 1.0, 0.3, 0.25]      # shade, light, sat, con, bloom, vignette: eased toward the target
-var ray_a := 0.0; var ray_col := Color(1, 0.95, 0.7)
 var sun_t := 0.0
 var grade_rect: ColorRect
 static var halo_mat: CanvasItemMaterial
@@ -95,7 +94,6 @@ func _init(w: World) -> void:
 	var sh := Shader.new(); sh.code = SHADER; mat = ShaderMaterial.new(); mat.shader = sh; r.material = mat; grade.add_child(r); grade_rect = r
 	air = CanvasLayer.new(); air.layer = 3; air.follow_viewport_enabled = true; add_child(air)      # 0.92.0: over Lighting's light map (layer 2), so fireflies and embers are never darkened
 	var add := CanvasItemMaterial.new(); add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	rays = Node2D.new(); rays.material = add; rays.draw.connect(_draw_rays); air.add_child(rays)
 	motes = CPUParticles2D.new(); motes.material = add; motes.emitting = false; motes.local_coords = false
 	motes.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE; motes.emission_rect_extents = Vector2(350, 200); motes.direction = Vector2(1, 0); motes.spread = 180.0; motes.gravity = Vector2.ZERO
 	motes.scale_amount_min = 1.0; motes.scale_amount_max = 2.0
@@ -198,12 +196,8 @@ func _process(dt: float) -> void:
 	cur[2] = lerpf(cur[2], sat, k); cur[3] = lerpf(cur[3], con, k); cur[4] = lerpf(cur[4], bloom, k); cur[5] = lerpf(cur[5], vig, k)
 	mat.set_shader_parameter("shade", Vector3(cur[0].r, cur[0].g, cur[0].b)); mat.set_shader_parameter("light", Vector3(cur[1].r, cur[1].g, cur[1].b))
 	mat.set_shader_parameter("sat", cur[2]); mat.set_shader_parameter("con", cur[3]); mat.set_shader_parameter("bloom", cur[4]); mat.set_shader_parameter("vig", cur[5]); mat.set_shader_parameter("cut", lerpf(0.70, 0.84, night))
-	# shafts of light, by day, under trees
-	var want_rays: float = float(L[5]) * 0.45 * (1.0 - night) * (1.0 + gold) * (0.3 if world.weather != "clear" else 1.0) if out else 0.0
-	ray_a = lerpf(ray_a, want_rays, k); ray_col = Color(0.6, 1.0, 0.95) if key == "fungal" else Color(1.0, 0.93, 0.66).lerp(Color(1.0, 0.72, 0.42), gold)
-	rays.position = world.cam.get_screen_center_position(); rays.scale = Vector2.ONE / world.cam.zoom; rays.visible = ray_a > 0.004; rays.queue_redraw()
 	# what drifts in the air: most of it only comes out at night
-	var kind: String = L[6]
+	var kind: String = L[5]
 	if kind == "fireflies" and night < 0.5: kind = ""
 	if kind == "dust" and (night > 0.5 or world.weather != "clear"): kind = ""
 	if kind != "" and world.ambient != null and world.ambient.takes_air(kind): kind = ""      # 0.92.0 (ambient): Ambient draws these on whole pixels (Scene life Full or Low)
@@ -227,14 +221,6 @@ func _sun(h: float, out: bool, night: float) -> void:
 	var sc := Color(0.07, 0.05, 0.16).lerp(Color(0.17, 0.07, 0.30), low_sun); sc.a = a
 	sun = [ang, -length, sc]
 	var tree := get_tree(); tree.call_group("sun_shadow", "set_skew", ang); tree.call_group("sun_shadow", "set_scale", Vector2(1.0, -length)); tree.call_group("sun_shadow", "set_modulate", sc)
-
-func _draw_rays() -> void:
-	if ray_a <= 0.004: return
-	var cx: float = rays.position.x; var t := Time.get_ticks_msec() / 1000.0
-	for i in 7:
-		var x := fposmod(i * 131.0 - cx * 0.35 + t * 3.0 + sin(t * 0.21 + i) * 14.0, 860.0) - 430.0; var w := 16.0 + (i * 37 % 30); var a := ray_a * (0.6 + 0.4 * sin(t * 0.5 + i * 1.7))
-		var top := Color(ray_col.r, ray_col.g, ray_col.b, a); var bot := Color(ray_col.r, ray_col.g, ray_col.b, 0.0)
-		rays.draw_polygon(PackedVector2Array([Vector2(x, -200), Vector2(x + w, -200), Vector2(x + w - 150, 200), Vector2(x - 150, 200)]), PackedColorArray([top, top, bot, bot]))
 
 static var _add_mat: CanvasItemMaterial
 static func add_mat() -> CanvasItemMaterial:

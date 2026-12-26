@@ -126,14 +126,16 @@ def fen_peat():
 
 
 def fen_mud():
-    """Wet mud, violet gray and brown, with the sky lying in its hollows."""
+    """Wet mud, violet gray and brown, darker and shining where it lies lowest. (1.18.1: its hollows were pools of pale blue, which looked like water you could not cross.)"""
     t = Tile(['ash:2', 'ash:3', 'mud:2', 'ash:4', 'mud:3', 'ash:5', 'mud:4', 'ash:6', 'slate:2', 'slate:3', 'slate:4', 'water_swamp:2', 'slate:5'], 3); A2, A3, M2, A4, M3, A5, M4, A6, L2, L3, L4, W2, L5 = range(13); r = random.Random(9)
     n = rag(noise(5, 61), .16, 40, 150, 68); br = rag(noise(4, 62), .20, 44, 160, 69); wet = rag(noise(9, 63, 2, .5, 15), .05, 40, 120, 70); t.a[n > .64] = A5; t.a[n < .28] = A3; b = br > .66; t.a[b] = np.where(n > .64, M4, np.where(n < .28, M2, M3))[b]
-    # the wet hollows: a dark lip above, the sky's color in them, a bright line where the light catches the far edge
-    w = wet > .84; core = w & np.roll(w, 3, 0) & np.roll(w, -2, 0) & np.roll(w, 2, 1) & np.roll(w, -2, 1); t.a[w] = L2; t.a[core] = L3; t.a[core & (wet > .95)] = L4
-    t.a[w & ~np.roll(w, 1, 0)] = A2; t.a[w & ~np.roll(w, -1, 0)] = L4; t.a[~w & np.roll(w, 1, 0)] = A5; t.a[~w & np.roll(w, 2, 0) & ~np.roll(w, 1, 0)] = A6
-    for x, y in spots(50, 20, 64, wet > .90):
-        for k in range(r.randrange(4, 9)): t.put(x + k, y, L5)
+    # the wet hollows: a dark lip above, soaked mud in them, and the light lying on it in short flat strokes
+    w = wet > .84; core = w & np.roll(w, 3, 0) & np.roll(w, -2, 0) & np.roll(w, 2, 1) & np.roll(w, -2, 1); t.a[w] = A3
+    t.a[w & ~np.roll(w, 1, 0)] = A2; t.a[w & ~np.roll(w, -1, 0)] = A5; t.a[~w & np.roll(w, 1, 0)] = A5; t.a[~w & np.roll(w, 2, 0) & ~np.roll(w, 1, 0)] = A6
+    for i, (x, y) in enumerate(spots(210, 7, 64, wet > .89)):
+        for k in range(r.randrange(3, 10)): t.put(x + k, y, L4 if i % 5 == 0 else L3 if i % 2 else L2)
+        if i % 3 == 1:
+            for k in range(r.randrange(2, 5)): t.put(x + 2 + k, y + 2, L2)
     # ridges the water left
     for x, y in spots(460, 13, 65, wet < .80):
         l = r.randrange(5, 14); a = r.uniform(-.12, .12); on = t.get(x, y); li = {A4: A5, A5: A6, A3: A4, M3: M4, M4: A6, M2: M3}.get(int(on), A5); dk = {A4: A3, A5: A4, A3: A2, M3: M2, M4: M3, M2: A2}.get(int(on), A3)

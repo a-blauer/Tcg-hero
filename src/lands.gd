@@ -229,7 +229,7 @@ void fragment() {
 	float m = smoothstep(0.30, 0.92, a * 0.50 + b * 0.36 + c * 0.14 + (wet - 0.5) * 0.20);
 	COLOR = vec4(tint, m * wet * k);
 }"
-const DAMP := {"water": 1.0, "bridge": 0.9, "fen_mud": 0.72, "fen_peat": 0.30, "fen_moss": 0.16, "fen_path": 0.12}      # how much of it lies on each ground
+const DAMP := {"water": 0.55, "bridge": 0.45, "fen_mud": 0.72, "fen_peat": 0.30, "fen_moss": 0.16, "fen_path": 0.12}      # how much of it lies on each ground
 static var _mist: ShaderMaterial; static var _seen := true
 static func mist_mat() -> ShaderMaterial:
 	if _mist == null:
