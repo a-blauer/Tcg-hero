@@ -9095,7 +9095,7 @@ func _cr392() -> void:
 	var sz_bad := []; var sz_pal := []; var sz_feet := []; var sz_n := 0; var sz_k := {"giant": 1.3, "runt": 0.78, "alpha": 1.755}      # creature.gd's SIZED
 	for id in uniq_c3:
 		var s1 = DB.species[id]; var z := int(s1.size)
-		if z >= 96: continue
+		if s1.get("boss", false): continue
 		var rows1 := 1 if s1.get("enemy", false) else 5
 		for n in ["giant", "runt", "alpha"]:
 			var path := "res://assets/creatures/sized/%s_%s.png" % [id, n]
@@ -11552,7 +11552,8 @@ func _new280() -> void:
 	for i in w.placed:
 		var nm := String(w.placed[i])
 		if not nm.begins_with("wild_"): continue
-		var z: String = World.ALLB[w.biome[i]]; n_c[z] = int(n_c.get(z, 0)) + 1; kinds[nm] = true
+		var zi_c := 0; while zi_c < 11 and int(i) / World.N < w.zone_y0(zi_c): zi_c += 1
+		var z: String = w.order[zi_c]; n_c[z] = int(n_c.get(z, 0)) + 1; kinds[nm] = true
 		if DB.props[nm].harvest == null and nm != "wild_trunk_barrens": odd.append(nm + " gives nothing")
 		for o in World.across(DB.props[nm]): if (int(i) % 16 + int(o)) < 0 or (int(i) % 16 + int(o)) > 15: odd.append("%s lies on two pieces of land" % nm)
 		if Scenes.taken(z, int(i) % World.N, int(i) / World.N - w.zone_y0(w.order.find(z))): on_sc += 1

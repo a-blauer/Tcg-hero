@@ -75,7 +75,7 @@ def draw(fm, view='side', bob=0.0, swell=0.0, glow=0.4, hurt=False, gait=None, b
     front = view != 'side'; back = view == 'back'; g_ = 0.0 if gait is None else 2 * math.pi * gait
     cx = 66.0 if not front else 72.0; L = 62.0 - bob - down; ba = (cx, G - 13); top = add(ba, rot((sway * .4, -L), ang * .8)); tx, top_y = top[0] + sway * .6, top[1]; T = lambda o: add((tx, top_y), rot(o, ang))
     mid = add(ba, rot((0, -L * .5), ang * .35))
-    stalk = C.limb([ba, mid, (tx, top_y)], [18.5, 16.5, 16]) | C.blob([(cx - 21, G - 8), (cx - 17, G - 22), (cx + 17, G - 22), (cx + 22, G - 8), (cx, G - 4)], 1)
+    stalk = C.limb([ba, mid, (tx, top_y)], [18.5, 16.5, 16]) | C.blob([(cx - 21, G - 8), (cx - 17, G - 22), (cx + 17, G - 22), (cx + 22, G - 8), (cx, G - 4)], 1); stalk &= C.yy < G - 2      # (it ends on the ground, not under it)
     C.body_light(stalk | C.ell(*T((0, -26)), 30, 30), flat=0.2, top=0.3)
     roots(C, fm, cx, g_, True)
     if roots_ is not None:
