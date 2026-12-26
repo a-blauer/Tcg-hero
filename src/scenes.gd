@@ -36,9 +36,16 @@ static func lay_ground(w: World, b: String, y0: int) -> void:
 					var e := sin(dx * 1.7 + float(s.x)) * 0.10 + cos(dy * 2.1 + dx * 0.6 + float(s.y)) * 0.12      # never a clean oval
 					if pow(dx / rx, 2.0) + pow(dy / ry, 2.0) > 1.0 + e: continue
 					w.dress_g[(y0 + int(s.y) + int(g[2]) + dy) * World.N + int(s.x) + int(g[1]) + dx] = id
+static func _strewn(id: String) -> bool:
+	for k in ["tree_", "bush_", "rock_", "flower_", "grass", "fern", "mushrooms", "glowshrooms", "reeds", "stump", "fallen_log", "seagrass", "drygrass", "driftwood", "shell"]: if id.begins_with(k) and id != "rock_ore": return true
+	return false
 static func lay(w: World, b: String, y0: int) -> void:
 	for s in of(b):
-		IslePlan.cur = "scene " + String(s.id)
+		IslePlan.cur = "scene " + String(s.id); var c: Array = s.get("clear", [8, 6])
+		for y in range(-int(c[1]), int(c[1]) + 1):                     # what the zone's plan strewed here first (trees, rocks, bushes) makes room; ore, ink and anything laid on purpose stays
+			for x in range(-int(c[0]), int(c[0]) + 1):
+				var i := (y0 + int(s.y) + y) * World.N + int(s.x) + x
+				if w.placed.has(i) and covers(s, int(s.x) + x, int(s.y) + y) and _strewn(String(w.placed[i])): w.placed.erase(i)
 		for q in s.get("props", []):
 			var nm := String(q[2]).trim_suffix("!"); var t := Vector2i(int(s.x) + int(q[0]), y0 + int(s.y) + int(q[1]))
 			if IslePlan._put_at(w, nm, t, 1) and String(q[2]).ends_with("!") and DB.props[nm].harvest == null: w.scenery[t.y * World.N + t.x] = true
@@ -81,7 +88,8 @@ static func _moving(m: Array, at: Vector2) -> Sprite2D:
 	if tm is float and m.size() > 4: tm = float(m[4])
 	var tw := g.create_tween().set_loops()
 	if tm is Array:
-		for st in tm: tw.tween_callback(g.set_frame.bind(int(st[0]))); tw.tween_interval(float(st[1]))
+		var k0 := absi(int(at.x) * 7 + int(at.y) * 3) % (tm as Array).size()
+		for k in (tm as Array).size(): var st: Array = tm[(k0 + k) % (tm as Array).size()]; tw.tween_callback(g.set_frame.bind(int(st[0]))); tw.tween_interval(float(st[1]))
 	else:
 		var from := absi(int(at.x) * 7 + int(at.y) * 3) % n
 		for k in n: tw.tween_callback(g.set_frame.bind((from + k) % n)); tw.tween_interval(float(tm))
