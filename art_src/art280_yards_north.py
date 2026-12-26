@@ -240,7 +240,11 @@ def _(Y):
         m = who == i; q = rnd(n_, 12)
         if q < .34:
             c = ['crystal_violet', 'crystal_blue', 'crystal_pink'][n_ % 3]; e = g.edge(m, 0, 1) | g.edge(m, 1, 0); f = g.edge(m, 0, -1) | g.edge(m, -1, 0); ys, xs = np.nonzero(m); x0, y0 = xs.mean(), ys.mean(); X, Yy = np.meshgrid(np.arange(g.w) - x0, np.arange(g.h) - y0); g.put(m, c, 2); g.put(m & (Yy < -np.abs(X) * .6), c, 3); g.put(m & (X < -np.abs(Yy) * 1.6), c, 3); g.put(m & (Yy > np.abs(X) * .6), c, 1 if c == 'crystal_blue' else 1.5); g.put(e, c, 4); g.put(f & ~e, c, 1)
-    g.kind('tile', body); g.strew(F & ~j & ~body, SPARK, 60, 5, gap=12); r = np.random.RandomState(4)
+    floor = g.none.copy()                                                       # the loose slabs are only paint: the ground under them stays open land, and the road's way with it
+    for i in u:
+        m = who == i
+        if (m & (rr < 84) & F).sum() >= .55 * m.sum(): floor |= m
+    g.kind('tile', floor); g.strew(F & ~j & ~body, SPARK, 60, 5, gap=12); r = np.random.RandomState(4)
     for x, y, ang in ((-96, -20, .4), (110, 48, 3.4), (-84, 56, -.5), (90, -58, 2.0)): g.crack(F & ~body & ~j, x, y, ang, 34, int(x) + 300, 'crystal_blue', 3, lit=0)
     d = Y.model(-64, -80, 128, 16, 120)
     def slab_(x, y, r, z0, z1, c, verts=False):
