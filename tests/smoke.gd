@@ -6834,10 +6834,11 @@ func _tavern88() -> void:
 	# the first win over each of the six regulars still brings a card from their deck and counts toward Card sharp; the pot is paid out of the purse it went in from
 	G.state.erase("tav_beat"); G.state["ladder"] = 0; var p0_t8 := G.tavern_player(String(DB.REGULARS[0][0])); G.state.gold = 100000; G.state.player["purse"] = 0
 	for dg_t8 in G.today().goals: dg_t8.done = true                    # (one of the day's goals may be met by the card itself, and pays its own gold)
+	var sets_t8: Array = G.state.get("sets", []).duplicate(); G.state["sets"] = DB.BIOMES.duplicate()      # (and so does a zone's set, if the card happens to complete one)
 	var c0_t8: int = G.state.cards.size(); var cfg_r: Dictionary = G.tavern_sit(p0_t8); var gr_t8: int = G.funds(); var said_r: Array = cfg_r.on_end.call(0)
 	var c1_t8: int = G.state.cards.size(); var said_r2: Array = G.tavern_sit(p0_t8).on_end.call(0)
 	check(G.ladder() == 1 and c1_t8 == c0_t8 + 1 and G.state.cards.size() == c1_t8 and said_r.size() == 2 and said_r2.size() == 1 and G.funds() == gr_t8 + Coin.q(int(p0_t8.stake)) * 3,
-		"the first win over a regular also earns a card from their deck and counts toward Card sharp; the next win pays the pot alone (%s | ladder %d, cards +%d then +%d, said %d, funds +%d of %d)" % ["; ".join(said_r), G.ladder(), c1_t8 - c0_t8, G.state.cards.size() - c1_t8, said_r2.size(), G.funds() - gr_t8, Coin.q(int(p0_t8.stake)) * 3])
+		"the first win over a regular also earns a card from their deck and counts toward Card sharp; the next win pays the pot alone (%s | ladder %d, cards +%d then +%d, said %d, funds +%d of %d)" % ["; ".join(said_r), G.ladder(), c1_t8 - c0_t8, G.state.cards.size() - c1_t8, said_r2.size(), G.funds() - gr_t8, Coin.q(int(p0_t8.stake)) * 3]); G.state["sets"] = sets_t8
 	G.state["ladder"] = 2; G.state.erase("tav_beat"); check(G.ladder() == 2 and G.tavern_beaten().has(String(DB.REGULARS[1][0])) and not G.tavern_beaten().has(String(DB.REGULARS[2][0])), "an older save keeps its ladder: the regulars it had beaten still count")
 	var hold_t8: int = G.purse(); G.state.gold = 0; G.state.player["purse"] = Coin.q(int(p0_t8.stake)); var cfg_p: Dictionary = G.tavern_sit(p0_t8); var after_t8: int = G.purse(); cfg_p.on_end.call(0)
 	check(after_t8 == 0 and G.purse() == Coin.q(int(p0_t8.stake)) * 2 and int(G.state.gold) == 0, "the buy-in comes out of your own purse and the pot goes back into it: a joiner plays with their own gold")
@@ -11535,7 +11536,7 @@ func _new281() -> void:
 		h0 = c.hp; c.take_hit(20.0, Vector2(60, 0), false); var open_ := h0 - c.hp; if kept > open_ * 0.3: odd.append("%s: %s from the front, %s from behind" % [sp, kept, open_])
 		c.state = Creature.S_CHASE; c.habit.guard = Vector2.RIGHT; c.take_hit(20.0, Vector2(-200, 0), false); c._look(0.02, false); if c.habit.broken <= 0.0 or c.spr.texture == whole or c.habit.holds(): odd.append(sp + " does not show that it is broken")
 		c.habit.broken = 0.0; c.state = Creature.S_CHASE; c._look(0.02, false); if c.spr.texture != whole: odd.append(sp + " does not lift it again"); 
-		c.habit.said = false; G.state.get("tips", {}).erase("habit_" + String(sp)); if ("Its %s attacks from the front. Get behind it, or break it with a heavy attack." % String(FoeHabit.OWN[sp][0])).length() > 90: odd.append(sp + " says too much")
+		c.habit.said = false; G.state.get("tips", {}).erase("habit_" + String(sp)); if ("Its %s attacks from the front. Get behind it, or use a heavy attack." % String(FoeHabit.OWN[sp][0])).length() > 90: odd.append(sp + " says too much")
 		c.queue_free(); await wait(0.02)
 	var jk: Creature = w.spawn_creature(G.make_inst("foe_raider", 5, 1.0), at0); jk.set_physics_process(false); jk.state = Creature.S_CHASE; jk.queue_redraw(); await wait(0.15); check(odd.is_empty() and jk.habit.held != null and not jk.habit.body, "the crab, the gulper and the stalker block with their own bodies, whoever has hands holds a shield  %s" % str(odd.slice(0, 5))); jk.queue_free()
 	# a small card pointed at shows the card itself, and beside it what a page has to say
@@ -11569,7 +11570,9 @@ func _new281() -> void:
 	check(G.demand_word("fen_croc:0")[0] == "Oversold" and int(made.get("bog_toad:0", 0)) == 3 and int(made.get("moss_wolf:0", 0)) == 3 and int(made.get("fen_croc:0", 0)) == 3, "staff print three of each, the oversold one only because twelve were sold today and the shelves were running empty  %s" % str(made))
 	G.state.cards = G.state.cards.filter(func(c): return String(c.sp) != "fen_croc"); for q in G.state.card_market.values(): q.n = 4
 	check(G.assorted_plan(1, 5, 0, true).is_empty() and not G.assorted_plan(1, 5, 0).is_empty(), "with enough on the shelves they leave the oversold card alone")
-	for k in kp: G.state[k] = kp[k]
+	for k in kp:
+		if kp[k] == null: G.state.erase(k)
+		else: G.state[k] = kp[k]
 	G.line().append_array(kl); G.recalc(); G.changed.emit()
 
 func _new280() -> void:

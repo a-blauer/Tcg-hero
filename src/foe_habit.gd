@@ -59,7 +59,7 @@ func shown(dt: float) -> void:
 func _tell() -> void:
 	if said: return
 	said = true
-	if body: G.tip("habit_" + String(c.inst.sp), "Its %s attacks from the front. Get behind it, or break it with a heavy attack." % String(OWN[String(c.inst.sp)][0]))
+	if body: G.tip("habit_" + String(c.inst.sp), "Its %s attacks from the front. Get behind it, or use a heavy attack." % String(OWN[String(c.inst.sp)][0]))
 	else: G.tip("habit_" + kind, String(TIP[kind]))
 func holds() -> bool:
 	## Whether its shield is up, and would take a blow from the front.
