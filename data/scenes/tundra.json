@@ -1,5 +1,5 @@
 [
- {"id": "tundra_wave", "name": "the Frozen Wave", "x": 809, "y": 196, "clear": [13, 9],
+ {"id": "tundra_wave", "name": "the Frozen Wave", "x": 631, "y": 118, "clear": [13, 9],
   "ground": [["ice", 1, 1, 8.6, 2.6]],
   "props": [[0, -1, "wb_wave"], [8, 2, "icespike"], [-9, 0, "icespike"], [-6, 3, "driftwood!"], [6, -4, "rock_snow"], [-9, -4, "rock_snow"], [3, 5, "frostgrass"], [-3, 5, "frostgrass"], [10, 0, "bush_frost"], [-11, 3, "frostgrass"]],
   "air": [["glints", -1, -1, 60]],

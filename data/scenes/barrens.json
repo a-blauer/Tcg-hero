@@ -31,7 +31,7 @@
   "props": [[0, -2, "wb_shieldhouse"], [-6, 1, "wb_spearfence"], [6, 1, "wb_spearfence"], [-2, 0, "wb_helmpot_a"], [2, 0, "wb_helmpot_b"], [-8, -3, "laundry!"], [8, -2, "chop_block!"], [10, -2, "log_pile!"], [-5, -1, "drygrass"], [5, 3, "drygrass"], [-9, 4, "drygrass"], [9, 5, "bones"]],
   "air": [["smoke", 1.75, -2, 100]],
   "folk": [{"at": [2.8, 2.0], "who": "villager_j", "frame": 17, "name": "Brenna", "say": ["Each of those kept somebody alive once. Now they keep me dry.", "You should hear it when it hails.", "That one was my father's. The dent is from my mother.", "The helmet on the chimney does nothing. I just like it."]}]},
- {"id": "barrens_angler", "name": "the Patient Angler", "x": 464, "y": 207, "clear": [11, 7],
+ {"id": "barrens_angler", "name": "the Patient Angler", "x": 560, "y": 227, "clear": [11, 7],
   "ground": [["sand", 4, 1, 7.4, 3.2]],
   "props": [[-1, 0, "wb_angler"], [7, 3, "wb_fishbones"], [4, 3, "wb_fishbones"], [9, 0, "rowboat!"], [2, 4, "shell"], [8, -2, "shell"], [-5, 2, "drygrass"], [-7, -2, "drygrass"], [-3, 3, "drygrass"], [6, -4, "rock_red"], [-8, 3, "bones"]],
   "air": [],

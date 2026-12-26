@@ -14,7 +14,7 @@
   "props": [[0, -1, "wb_carpetrail"], [-4, 2, "wb_carpet_red"], [0, 2, "wb_carpet_blue"], [4, 2, "wb_carpet_green"], [-4, 1, "wb_shade"], [0, 1, "wb_shade"], [4, 1, "wb_shade"], [8, 2, "wb_carpetroll"], [-8, 1, "wb_beater"], [9, -2, "water_jars!"], [-9, -3, "cactus"], [6, -4, "rock_sand"], [-4, 5, "drygrass"], [10, 5, "drygrass"], [2, -5, "bones"]],
   "air": [],
   "folk": [{"at": [-6.6, 1.6], "who": "villager_m18", "frame": 0, "name": "Idris", "say": ["Do not pat the red one.", "The one on the end is asleep. He was out late.", "Brush them with the pattern. Never against it.", "You can't rent one. You can ask if it likes you."]}]},
- {"id": "desert_door", "name": "the Painted Door", "x": 518, "y": 344, "clear": [10, 8],
+ {"id": "desert_door", "name": "the Painted Door", "x": 756, "y": 246, "clear": [10, 8],
   "ground": [["sand", 0, 1, 5.4, 1.8]],
   "props": [[0, 0, "wb_sunkstair"], [5, 1, "wb_paints"], [-5, 0, "crate!"], [-6, -2, "rock_sand"], [6, -3, "cactus"], [-8, 3, "drygrass"], [8, 3, "rock_sand"], [2, 5, "drygrass"], [-3, -5, "bones"]],
   "air": [],
