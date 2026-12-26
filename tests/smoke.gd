@@ -3633,6 +3633,7 @@ func _two_lands(w: World) -> void:
 				var nm := String(q[2]).trim_suffix("!"); var t := mid + Vector2i(int(q[0]), int(q[1])); mark = mark or nm.begins_with("mk_")
 				if String(w.placed.get(t.y * World.N + t.x, "")) != nm: odd.append("%s: %s is not there" % [s.id, nm])
 				if nm.begins_with("mk_") and maxi(int(DB.props[nm].w), int(DB.props[nm].h)) < 80: odd.append("%s is small" % nm)
+			for a in s.get("fumes", []): if not Lands.FUMES.has(String(a[0])): odd.append("%s gives off %s" % [s.id, a[0]])
 			if mark: big[String(s.name)] = b
 			else: small[String(s.name)] = b
 			var spots := []
