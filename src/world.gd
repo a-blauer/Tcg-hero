@@ -69,6 +69,7 @@ var dressed := {}               # 1.7.0: the zones dressed by hand (ZonePlan.dre
 var pads := {}                  # 1.9.0: the tiles of the blimp landings' yards (Landing): only what stands there on purpose does
 var dress_g := {}               # the ground under their fields and woods, by tile
 var flat_img: Image = null
+var nudges := {}                # 1.18.0: what a hand-made place (Scenes) set down exactly: tile -> [so many pixels aside, turned round]
 var flats := {}                 # what lies flat on the ground there (plowed furrows): tile -> prop
 var scenery := {}               # tiles whose tree, bush or crop is only to look at: nothing can be taken from it
 var gardens := []               # ink plants growing together: {mid, tiles, id}
@@ -1944,6 +1945,7 @@ func _bake(k: Vector2i) -> void:
 			for i in range(-3, 16):
 				var fq := (ty0 + j) * N + tx0 + i
 				if tx0 + i >= 0 and flats.has(fq): var fm: Dictionary = DB.props[flats[fq]]; img.blend_rect(flat_img, Rect2i(int(fm.x), int(fm.y), int(fm.w), int(fm.h)), Vector2i(i * 16, j * 16))
+	if ty0 < OH: Scenes.paint(self, img, tx0, ty0)                   # 1.18.0: and what lies flat in a hand-made place: a quilt, a dance floor
 	if ty0 >= OH:                         # indoors, floors meet walls and carpets in straight lines
 		for j in 16:
 			for i in 16:
@@ -2182,7 +2184,8 @@ func _spawn_prop(k: Vector2i, p: Dictionary) -> void:
 	var m: Dictionary = DB.props[p.id]
 	var s := Sprite2D.new(); s.texture = DB.prop_tex(p.id, absi(hash([p.ty, p.tx, 171]))) if not m.has("chips") else chip_tex(p); s.centered = false; s.offset = Vector2(-int(m.w) / 2, -int(m.h) + 2)
 	s.position = Vector2(p.tx * T + 8, p.ty * T + 13)
-	if p.ty < OH and dressed.has(ALLB[biome[p.ty * N + p.tx]]) and not String(p.id).begins_with("hedge") and not String(p.id).begins_with("crop_") and p.id != "field_gate" and (int(m.solid) == 0 or String(p.id).begins_with("tree_")) and int(m.w) < 64:
+	if p.ty < OH and nudges.has(p.ty * N + p.tx): var nd: Array = nudges[p.ty * N + p.tx]; s.position += nd[0]; s.flip_h = nd[1]      # 1.18.0: set down by hand, exactly here
+	elif p.ty < OH and dressed.has(ALLB[biome[p.ty * N + p.tx]]) and not String(p.id).begins_with("hedge") and not String(p.id).begins_with("crop_") and p.id != "field_gate" and (int(m.solid) == 0 or String(p.id).begins_with("tree_")) and int(m.w) < 64:
 		var hj := absi(hash([p.tx, p.ty, 170])); s.position += Vector2(hj % 11 - 5, (hj / 11) % 9 - 4 if int(m.solid) == 0 else (hj / 11) % 5 - 2); s.flip_h = (hj / 101) % 2 == 0 and int(m.w) < 40      # 1.7.0: nothing that grows stands on a grid
 	if m.sway: s.material = sway_tall if int(m.h) >= 40 else sway_mat      # 0.92.0: a tree's crown moves, its trunk does not
 	ents.add_child(s); p.node = s; chunks[k].nodes.append(s)
@@ -2196,11 +2199,12 @@ func _spawn_prop(k: Vector2i, p: Dictionary) -> void:
 		var nl := _light(s.position + Vector2(0, -6), 0.5, DB.AURA_COL[int(p.magic)]); chunks[k].nodes.append(nl)
 	if m.glow or m.has("light"):
 		var warm: bool = p.id in ["d_campfire", "vent", "tree_charred0", "torch", "brazier", "lamp", "campfire", "lantern_post", "lm_altar", "lm_obsidian_spire", "lm_stilt_hut", "lm_lighthouse", "lm_ossuary_gate", "vein_gilt"]
-		var up: float = {"lm_lighthouse": 128.0, "lm_great_crystal": 70.0, "lm_giant_cap": 14.0, "lantern_post": 30.0, "mouth_autumn": 22.0, "lm_hollow_tree": 16.0}.get(p.id, int(m.h) / 2.0)      # 0.92.0: the Barrow's door torches, the Hollow King's glowing hall
+		var up: float = {"lm_lighthouse": 128.0, "lm_great_crystal": 70.0, "lm_giant_cap": 14.0, "lantern_post": 30.0, "mouth_autumn": 22.0, "lm_hollow_tree": 16.0}.get(p.id, int(m.h) / 2.0 if not m.has("ly") else int(m.h) - 2.0 - float(m.ly))      # 0.92.0: the Barrow's door torches, the Hollow King's glowing hall (1.18.0: "lx", "ly": where in the picture its light is)
 		# 0.92.0: a light of a named kind (Lighting.KINDS), with its halo over the darkness. An atlas entry can name its own ("light": "candle").
 		var kind: String = String(m.get("light", "")) if m.get("light") != null else ""
 		if kind == "": kind = Lighting.kind_for(String(p.id), warm)
-		var l := Lighting.spot(light_root, kind, s.position + Vector2(0, -up), 2.0 if p.id.begins_with("lm_") else 1.0)
+		var side := (float(m.lx) - int(m.w) / 2) * (-1.0 if s.flip_h else 1.0) if m.has("lx") else 0.0
+		var l := Lighting.spot(light_root, kind, s.position + Vector2(side, -up), 2.0 if p.id.begins_with("lm_") else float(m.get("far", 1.0)))
 		chunks[k].nodes.append(l)
 
 

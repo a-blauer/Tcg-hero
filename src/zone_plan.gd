@@ -1053,7 +1053,7 @@ static func dress_data() -> Dictionary:
 	return _dress
 static func dress_ground(w: World) -> void:
 	## 1.7.0: the ground a dressed zone's fields and woods stand on, known before anything is laid (World._wild reads it).
-	w.dress_g.clear(); w.dressed.clear(); w.scenery.clear(); w.sites.clear(); w.flats.clear(); w.garden_of.clear(); w.gardens.clear()
+	w.dress_g.clear(); w.dressed.clear(); w.scenery.clear(); w.sites.clear(); w.flats.clear(); w.nudges.clear(); w.garden_of.clear(); w.gardens.clear()
 	for b in dress_data():
 		var D: Dictionary = _dress[b]; var y0: int = w.zone_y0(w.order.find(b)); var g: Array = D.ground; w.dressed[b] = true
 		for q in range(0, g.size(), 4):
