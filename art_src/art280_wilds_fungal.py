@@ -43,12 +43,12 @@ def _():
     t = Pic(128, 132); t.line([(82, 24), (92, 24), (92, 30)], 'iron:4', w=1); t.box(89, 30, 96, 38, 'light_warm:2'); t.box(88, 29, 97, 31, 'iron:3'); t.box(88, 38, 97, 40, 'iron:3'); t.edge('ink:1'); out.put(t, 0, 0); ladder(out, 60, 124, 56, 72, w=7, c='wood_light', gap=6); out.shade(60, 127, 54, 3); return out.trim()
 @flat('wa_slime')
 def _():
-    p = Pic(150, 18); x, y = p.grid(); m = np.abs(y - 9 - np.sin(x * .05) * 2.4) < 4.4 + np.sin(x * .21) * .9; m &= (x > 3) & ~((x < 24) & (np.sin(x * 1.9 + y * 2.3) > (x - 6) / 16)); p.mask(m, 'water_teal:4'); lf = TR.leaf_field(150, 18, 3, (6, 1), 160); p.mask(m & (lf > .2), 'water_teal:5'); p.mask(m & (lf > .66), 'foam:0'); return p.trim(False)
+    p = Pic(190, 18); x, y = p.grid(); m = np.abs(y - 9 - np.sin(x * .05) * 2.4) < (4.4 + np.sin(x * .21) * .9) * np.clip((188 - x) / 34, 0, 1) ** .6; m &= (x > 3) & ~((x < 24) & (np.sin(x * 1.9 + y * 2.3) > (x - 6) / 16)); p.mask(m, 'water_teal:4'); lf = TR.leaf_field(190, 18, 3, (6, 1), 200); p.mask(m & (lf > .2), 'water_teal:5'); p.mask(m & (lf > .66), 'foam:0'); return p.trim(False)
 @piece('wa_snailstop', (3, 1), 'candle', (46, 24), .9)
 def _():
     """The stop: a bench under a cap, a sign with a snail on it, a timetable nobody has believed in years."""
-    p = Pic(74, 78); v = Vox(3, 1, 20); v.box(3, 4, 7, 45, 14, 9, L_); v.box(3, 3, 9, 45, 5, 17, ('wood_light', 2)); [v.box(x, 5, 0, x + 3, 12, 7, D_) for x in (6, 39)]; b = done(v, shadow=False); stalk(p, 12, 74, 28, 7, flare=1.5); stalk(p, 52, 74, 28, 7, flare=1.5); p.put(b, 8, 76 - b.h); cap(p, 33, 30, 32, 21, 'crystal_violet', dots=((-.55, -.35, 3.4), (-.1, -.7, 4), (.35, -.45, 3.2), (.68, -.25, 2.4), (-.2, -.25, 2.2)))
-    q = Pic(74, 78); q.box(66, 16, 69, 74, 'wood:3'); q.box(66, 16, 67, 74, 'wood:4'); q.box(59, 6, 74, 21, 'gold:3'); q.box(59, 6, 74, 7, 'gold:5'); q.edge('ink:1'); p.put(q, 0, 0); p.put(asc("""
+    p = Pic(78, 78); v = Vox(3, 1, 20); v.box(3, 4, 7, 45, 14, 9, L_); v.box(3, 3, 9, 45, 5, 17, ('wood_light', 2)); [v.box(x, 5, 0, x + 3, 12, 7, D_) for x in (6, 39)]; b = done(v, shadow=False); stalk(p, 12, 74, 28, 7, flare=1.5); stalk(p, 52, 74, 28, 7, flare=1.5); p.put(b, 8, 76 - b.h); cap(p, 33, 30, 32, 21, 'crystal_violet', dots=((-.55, -.35, 3.4), (-.1, -.7, 4), (.35, -.45, 3.2), (.68, -.25, 2.4), (-.2, -.25, 2.2)))
+    q = Pic(78, 78); q.box(66, 16, 69, 74, 'wood:3'); q.box(66, 16, 67, 74, 'wood:4'); q.box(59, 6, 74, 21, 'gold:3'); q.box(59, 6, 74, 7, 'gold:5'); q.edge('ink:1'); p.put(q, 0, 0); p.put(asc("""
 ...##....##
 ..####..#.#
 .#.##.#.##.
@@ -56,7 +56,7 @@ def _():
 .#..##.###.
 ..#########
 ..########.
-""", {'#': 'ink:2'}), 61, 10); q = Pic(74, 78); q.box(24, 40, 41, 54, 'ui_paper:4'); [q.box(26, 42 + k * 3, 34, 43 + k * 3, 'ui_paper:1') for k in range(4)]; [q.box(36, 42 + k * 3, 39, 43 + k * 3, 'cloth_red:3') for k in range(4)]; q.edge('ink:1'); p.put(q, 0, 0); q = Pic(74, 78); q.box(44, 34, 45, 38, 'iron:3'); q.box(42, 38, 47, 45, 'light_warm:2'); q.box(41, 37, 48, 39, 'iron:3'); q.edge('ink:1'); p.put(q, 0, 0); p.shade(34, 74.5, 30, 2.6); return p.trim()
+""", {'#': 'ink:2'}), 61, 10); q = Pic(78, 78); q.box(24, 40, 41, 54, 'ui_paper:4'); [q.box(26, 42 + k * 3, 34, 43 + k * 3, 'ui_paper:1') for k in range(4)]; [q.box(36, 42 + k * 3, 39, 43 + k * 3, 'cloth_red:3') for k in range(4)]; q.edge('ink:1'); p.put(q, 0, 0); q = Pic(78, 78); q.box(44, 34, 45, 38, 'iron:3'); q.box(42, 38, 47, 45, 'light_warm:2'); q.box(41, 37, 48, 39, 'iron:3'); q.edge('ink:1'); p.put(q, 0, 0); p.shade(34, 74.5, 30, 2.6); return p.trim()
 
 
 # ------------------------------------------------------------------ the Rain Cap
@@ -109,9 +109,13 @@ def _():
     b = grown(142, 142, ball); p.put(b.im.crop((0, 0, 112, 142)), 0, 0); n = Pic(112, 142)
     for k in range(-4, 5): n.curve([(54 + k * 1.4, 9), (54 + k * 12.4, 40), (54 + k * 9.4, 72), (54 + k * 3.6, 98)], 'straw:2')
     for Y, w in ((24, 38), (44, 45), (62, 41), (78, 28)): n.curve([(54 - w, Y), (54 - w * .5, Y + 6), (54, Y + 8), (54 + w * .5, Y + 6), (54 + w, Y)], 'straw:2')
-    a = np.array(n.im); a[~p.solid() & (n.grid()[1] < 92)] = 0; n.im = Image.fromarray(a); p.put(n, 0, 0); r_ = Pic(112, 142); [r_.line([(X0, 92), (X1, 112)], 'straw:3') for X0, X1 in ((42, 40), (50, 48), (58, 60), (66, 68))]; r_.edge('wood:0') if False else None; p.put(r_, 0, 0)
-    v = Vox(3, 1, 26); v.box(8, 2, 3, 40, 15, 21, ('straw', 2)); [v.box(x, 14, 3, x + 2, 15, 21, ('straw', 3), flat=True) for x in range(9, 40, 4)]; [v.box(8, 14, z, 40, 15, z + 1, ('straw', 1), flat=True) for z in range(6, 20, 4)]; v.box(7, 1, 20, 41, 16, 23, L_); v.box(10, 4, 21, 38, 13, 23, ('ink', 1), flat=True); [v.ell(x, 15.5, 11, 2.6, 2, 3.6, ('cloth_brown', 3)) for x in (13, 24, 35)]; k = done(v, shadow=False); p.put(k, 54 - k.w / 2, 140 - k.h + 1)
-    q = Pic(112, 142); [q.line([(X0, Y0), (X1, 138)], 'straw:2') for X0, Y0, X1 in ((40, 122, 12), (68, 122, 98))]; [q.box(X - 1, 133, X + 2, 140, 'wood:3') for X in (12, 98)]; q.edge('wood:0'); p.put(q, 0, 0); f = Pic(112, 142); f.box(66, 105, 68, 116, 'wood:3'); f.poly([(68, 105), (78, 107), (68, 111)], 'cloth_red:3'); f.edge('ink:1'); p.put(f, 0, 0); p.shade(54, 139, 22, 2.6); return p.trim()
+    a = np.array(n.im); a[~p.solid()] = 0; n.im = Image.fromarray(a); p.put(n, 0, 0)
+    v = Vox(3, 1, 26); v.box(8, 2, 3, 40, 15, 21, ('straw', 2)); [v.box(x, 14, 3, x + 2, 15, 21, ('straw', 3), flat=True) for x in range(9, 40, 4)]; [v.box(8, 14, z, 40, 15, z + 1, ('straw', 1), flat=True) for z in range(6, 20, 4)]; v.box(7, 1, 20, 41, 16, 23, L_); v.box(10, 4, 21, 38, 13, 23, ('ink', 1), flat=True); [v.ell(x, 15.5, 11, 2.6, 2, 3.6, ('cloth_brown', 3)) for x in (13, 24, 35)]; k = done(v, shadow=False); bx, by = 54 - k.w // 2, 141 - k.h; p.put(k, bx, by)
+    hole = np.zeros((142, 112), bool); K = np.array(k.im); dark = (K[..., 3] > 0) & (K[..., :3] == col('ink:1')[:3]).all(-1); yy, xx = np.nonzero(dark); core = (xx > 6) & (xx < k.w - 7) & (yy < 16); x0, x1, y0, y1 = bx + xx[core].min(), bx + xx[core].max(), by + yy[core].min(), by + yy[core].max()
+    q = Pic(112, 142); q.box(x0, y0, x1 + 1, y0 + 6, 'straw:1'); [q.box(X, y0, X + 1, y0 + 6, 'straw:0') for X in range(int(x0) + 2, int(x1), 4)]; q.box(x0, y0 + 3, x1 + 1, y0 + 4, 'straw:0'); q.box(x0, y0 + 6, x1 + 1, y1 + 1, 'wood:0'); p.put(q, 0, 0)
+    for X0, Y0, X1 in ((22, 77, x0 - 2), (40, 91, x0 + 4), (68, 91, x1 - 4), (86, 77, x1 + 2)): r_ = Pic(112, 142); r_.line([(X0, Y0), (X1, y0 - 1 if X1 in (x0 + 4, x1 - 4) else y0 + 1)], 'straw:3'); r_.edge('wood:0'); p.put(r_, 0, 0) if X1 in (x0 - 2, x1 + 2) else p.under(r_.im, 0, 0)
+    t = beast('rot_toad', 11); T = Pic(0, 0, t); T = Pic(T.w, 13, T.im.crop((0, 0, T.w, 13))); q = Pic(112, 142); q.put(T, 54 - T.w // 2, y1 - 12); p.put(q, 0, 0)
+    q = Pic(112, 142); [q.line([(X0, Y0), (X1, 138)], 'straw:2') for X0, Y0, X1 in ((40, 122, 12), (68, 122, 98))]; [q.box(X - 1, 133, X + 2, 140, 'wood:3') for X in (12, 98)]; q.edge('wood:0'); p.put(q, 0, 0); p.shade(54, 139, 22, 2.6); return p.trim()
 @piece('wa_balloonkit', (1, 1), solid=False)
 def _():
     """A bellows, a coil of rope, a list of what went wrong last time."""
@@ -247,10 +251,10 @@ def _():
     for k in range(13): a = math.pi * (k + .5) / 13; X, Y = 58 + math.cos(a) * 49, 111 + math.sin(a) * 12; f.poly([(X - 3, Y - 3), (X + 3, Y - 3), (X, Y + 2)], ('cloth_yellow:3', 'cloth_teal:3')[k % 2])
     p.put(f, 0, 0); m = Pic(116, 126); m.box(47, 46, 69, 104, 'cloth_white:4'); m.mask(m.ell(58, 104, 11, 3), 'cloth_white:4'); [m.box(47 + k * 5.5, 46, 47 + k * 5.5 + 2.6, 106, ('cloth_red:3', 'cloth_teal:3')[k % 2]) for k in range(4)]; m.box(64, 46, 69, 105, 'cloth_white:2'); m.mask(m.ell(58, 72, 6.6, 8), 'gold:3'); m.mask(m.ell(58, 72, 5, 6.4), 'ice:4'); m.px([(55, 69), (56, 68), (57, 67), (56, 70)], 'cloth_white:4'); m.box(46, 88, 70, 91, 'gold:3'); m.box(46, 88, 70, 89, 'gold:5'); m.edge('ink:1'); p.put(m, 0, 0)
     cap(p, 58, 44, 55, 40, 'petal_red', dots=((-.8, -.2, 4), (-.6, -.52, 5.4), (-.3, -.3, 4.4), (-.24, -.76, 5.4), (.08, -.5, 5), (.3, -.84, 3.6), (.42, -.28, 4.6), (.6, -.56, 4.6), (.82, -.2, 3.4)), hue=(0, 3), line='petal_red:0'); s = Pic(116, 126)
-    for k in range(15): a = math.pi * (k + .5) / 15; X, Y = 58 + math.cos(a) * 54, 46 + math.sin(a) * 9.6; c = ('gold:4', 'cloth_red:3')[k % 2]; s.poly([(X - 4, Y - 3), (X + 4, Y - 3), (X + 3, Y + 3), (X, Y + 6), (X - 3, Y + 3)], c)
+    for k in range(15): a = math.pi * (k + .5) / 15; X, Y = 58 + math.cos(a) * 52.6, 46 + math.sin(a) * 9.6; c = ('gold:4', 'cloth_red:3')[k % 2]; s.poly([(X - 4, Y - 3), (X + 4, Y - 3), (X + 3, Y + 3), (X, Y + 6), (X - 3, Y + 3)], c)
     s.edge('ink:1'); p.put(s, 0, 0); q = Pic(116, 126)
-    for k in range(14): a = math.pi * (k + 1) / 15; X, Y = 58 + math.cos(a) * 54, 44 + math.sin(a) * 9.6; q.box(X - 1, Y - 1, X + 2, Y + 2, 'light_warm:2' if k % 2 else 'fire:5')
-    q.edge('gold:0'); p.put(q, 0, 0); t = Pic(116, 126); t.box(57, 0, 59, 8, 'gold:3'); t.poly([(59, 0), (70, 3), (59, 6)], 'cloth_teal:3'); t.edge('ink:1'); r = Pic(116, 130); r.put(p, 0, 4); r.put(t, 0, 0); r.shade(58, 121, 48, 4); return r.trim()
+    for k in range(14): a = math.pi * (k + 1) / 15; X, Y = 58 + math.cos(a) * 53, 44 + math.sin(a) * 9.6; q.box(X - 1, Y - 1, X + 2, Y + 2, 'light_warm:2' if k % 2 else 'fire:5')
+    q.edge('gold:0'); p.put(q, 0, 0); t = Pic(116, 126); t.box(57, 1, 59, 9, 'gold:3'); t.poly([(59, 1), (70, 4), (59, 7)], 'cloth_teal:3'); t.edge('ink:1'); r = Pic(116, 130); r.put(p, 0, 4); r.put(t, 0, 0); r.shade(58, 121, 48, 4); return r.trim()
 def mount(kind, bob):
     """One of the animals, on its pole, facing right."""
     p = Pic(30, 60)

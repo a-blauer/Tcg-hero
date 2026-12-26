@@ -60,7 +60,8 @@
  {"id": "meadow_biscuit", "name": "Biscuit's Tree", "x": 412, "y": 100, "clear": [7, 6],
   "ground": [],
   "props": [[0, -1, "wa_dogstone"], [3, -2, "tree_blossom0"], [-4, 0, "bench!"], [-1, 0, "flower_w", -4, 0], [1, 0, "flower_y", 6, -6], [-3, -2, "flower_w"], [5, 0, "flower_b"], [3, 3, "flower_w"], [-5, 4, "grass"], [6, 3, "grass"]],
-  "flat": [["wa_ball", 1.5, 0.9], ["wa_bowl", -1.8, 0.4], ["wa_sticks", 3.2, 0.6]],
+  "flat": [["wa_ball", 1.5, 0.9], ["wa_bowl", -1.8, 0.4], ["wa_sticks", 3.2, 0.6], ["wa_dighole", -3.8, 2.7]],
   "air": [["petals", 3, -1.5, 44]],
-  "read": [{"at": [0, -0.7], "up": 34, "text": "Read the stone", "name": "Biscuit", "say": ["He never once caught the ball. He never once stopped trying."]}]}
+  "read": [{"at": [0, -0.7], "up": 34, "text": "Read the stone", "name": "Biscuit", "say": ["He never once caught the ball. He never once stopped trying."]}],
+  "find": {"at": [-3.6, 2.9], "text": "Look where he used to dig", "say": "One bone, one boot, and a few coins. He was saving up.", "again": "You leave him the bone.", "every": 0, "give": [["gold", 4]]}}
 ]

@@ -18,7 +18,7 @@ def strawman(coat, hat, hatband, arms, flip=False, lean=0):
 def fiddler():
     p = strawman('cloth_green', 'straw', 'cloth_red', (((7, 28), (11, 21)), ((28, 27), (24, 23)))); q = Pic(34, 52); q.mask(q.ell(9, 20, 4, 2.8), 'wood:3'); q.mask(q.ell(4.5, 22, 3.2, 2.6), 'wood:3'); q.px([(8, 19), (4, 21)], 'wood:4'); q.line([(12, 19), (15, 17)], 'ink:1', w=1); q.edge('ink:1'); p.put(q, 0, 0); p.line([(1, 14), (25, 25)], 'wood_light:4'); p.line([(1, 15), (25, 26)], 'wood:1'); return p
 def tuba():
-    p = strawman('cloth_blue', 'cloth_brown', 'cloth_yellow', (((8, 30), (14, 33)), ((27, 29), (22, 31)))); q = Pic(34, 52); q.line([(21, 34), (26, 32), (27, 24), (27, 14)], 'gold:3', w=4); q.line([(12, 34), (21, 36)], 'gold:3', w=4); q.line([(12, 34), (11, 27), (15, 25)], 'gold:3', w=2); q.poly([(22, 14), (34, 14), (31, 4), (25, 4)][::-1], 'gold:3'); q.mask(q.ell(28, 6, 6, 4), 'gold:4'); q.mask(q.ell(28, 6, 4, 2.4), 'gold:1'); q.line([(21, 34), (26, 32), (27, 24), (27, 14)], 'gold:5'); q.line([(12, 34), (20, 36)], 'gold:5'); q.edge('ink:1'); p.put(q, 0, 0); return p
+    p = strawman('cloth_blue', 'cloth_brown', 'cloth_yellow', (((8, 30), (14, 33)), ((27, 29), (22, 31)))); q = Pic(34, 52); q.line([(21, 34), (26, 32), (27, 24), (27, 14)], 'gold:3', w=4); q.line([(12, 34), (21, 36)], 'gold:3', w=4); q.line([(12, 34), (11, 27), (15, 25)], 'gold:3', w=2); q.poly([(21, 14), (32, 14), (30, 4), (24, 4)][::-1], 'gold:3'); q.mask(q.ell(27, 6, 6, 4), 'gold:4'); q.mask(q.ell(27, 6, 4, 2.4), 'gold:1'); q.line([(21, 34), (26, 32), (27, 24), (27, 14)], 'gold:5'); q.line([(12, 34), (20, 36)], 'gold:5'); q.edge('ink:1'); p.put(q, 0, 0); return p
 def drummer():
     p = strawman('cloth_red', 'cloth_navy', 'cloth_white', (((6, 28), (9, 33)), ((28, 27), (25, 32)))); q = Pic(34, 52); x, y = q.grid(); q.mask((np.abs(x - 17) < 11) & (y > 38) & (y < 48 + 2.6 * np.sqrt(np.clip(1 - ((x - 17) / 11) ** 2, 0, 1))), 'cloth_white:3'); q.mask((np.abs(x - 17) < 11) & (y > 38) & (y < 51) & (np.mod(x - 6, 6) < 3) & q.solid(), 'cloth_red:3'); q.mask(q.ell(17, 38.5, 11, 3.4), 'fur_cream:4'); q.box(6, 40, 28, 41, 'brass:3') if False else None; q.edge('ink:1'); p.put(q, 0, 0); p.line([(9, 34), (15, 37)], 'wood_light:4', w=2); p.line([(25, 33), (20, 37)], 'wood_light:4', w=2); return p
 @piece('wa_strawband', (5, 2))
@@ -114,24 +114,24 @@ def _():
 @piece('wa_pumpkinshed', (5, 2))
 def _():
     """A prize pumpkin that went on growing after they shut the door. It wears the roof now."""
-    p = Pic(124, 118); O = 'leaf_autumn'; b = Pic(124, 118); x, y = b.grid()
+    p = Pic(128, 118); O = 'leaf_autumn'; b = Pic(128, 118); x, y = b.grid()
     for q, lean, X in ((((2, 112), (4, 60), (22, 56), (30, 112)), -1, 8), (((94, 112), (102, 56), (120, 62), (123, 112)), 1, 104)): b.poly(q, 'wood:2')
     for k in range(5): b.line([(6 + k * 5.4, 58 - k * .6), (5 + k * 6, 112)], 'wood:0'); b.line([(103 + k * 4.4, 57 + k * 1.2), (97 + k * 6, 112)], 'wood:0'); b.line([(7 + k * 5.4, 60), (6 + k * 6, 112)], 'wood:3'); b.line([(104 + k * 4.4, 60 + k), (98 + k * 6, 112)], 'wood:3')
     for X, Y in ((3, 58), (9, 54), (15, 57), (20, 52), (103, 54), (109, 58), (114, 55), (119, 60)): b.poly([(X - 2, Y + 4), (X, Y - 3), (X + 2, Y + 4)], 'wood:3')
     b.edge('ink:1'); p.put(b, 0, 0)
-    g = Pic(124, 118); cy = 76                                            # the pumpkin: ribs from behind to the front
+    g = Pic(128, 118); cy = 76                                            # the pumpkin: ribs from behind to the front
     for dx, rx, s in ((-34, 16, 2), (34, 16, 1), (-23, 18, 3), (23, 18, 2), (-11, 17, 3), (12, 17, 3), (0, 15, 4)):
         q = g.ell(62 + dx, cy, rx, 37 - abs(dx) * .12); g.mask(q, (O, max(1, s - 1))); g.mask(g.ell(62 + dx - 2, cy - 2, rx - 3, 34 - abs(dx) * .12), (O, s)); g.mask(g.ell(62 + dx - 4, cy - 10, max(2, rx - 9), 17), (O, min(4, s + 1))); e = q & ~(shift(q, 0, 1) & shift(q, 0, -1)); g.mask(e, (O, 0 if s < 3 else 1))
     g.mask(g.solid() & (y > 106), (O, 1), over=True); g.mask(g.solid() & (y > 110), (O, 0), over=True); a = np.array(g.im); a[113:] = 0; g.im = Image.fromarray(a); g.edge('leaf_autumn:0'); p.put(g, 0, 0)
-    f = Pic(124, 118)                                                     # what is left of the front: a door off its hinge, boards, a window frame round nothing but pumpkin
+    f = Pic(128, 118)                                                     # what is left of the front: a door off its hinge, boards, a window frame round nothing but pumpkin
     f.poly([(10, 114), (13, 68), (31, 71), (27, 115)], 'cloth_teal:2'); f.poly([(13, 68), (31, 71), (31, 73), (13, 70)], 'cloth_teal:4'); [f.line([(14 + k * 5, 70 + k), (12 + k * 5, 113)], 'cloth_teal:1') for k in (1, 2)]; f.line([(12, 82), (30, 84)], 'wood:3', w=2); f.line([(11, 102), (28, 104)], 'wood:3', w=2); f.px([(27, 94), (27, 95), (28, 94)], 'gold:4')
-    f.edge('ink:1'); p.put(f, 0, 0); f = Pic(124, 118); f.poly([(33, 108), (93, 101), (94, 106), (34, 113)], 'wood:3'); f.line([(33, 108), (93, 101)], 'wood:4'); f.poly([(88, 98), (99, 92), (101, 96), (90, 102)], 'wood_light:3'); f.poly([(30, 113), (52, 114), (52, 117), (30, 116)], 'wood:2'); f.edge('ink:1'); p.put(f, 0, 0)
-    w = Pic(124, 118); w.poly([(78, 66), (97, 63), (99, 82), (80, 85)], 'wood_light:3'); w.poly([(81, 69), (94, 67), (96, 79), (83, 81)], (O, 3)); w.line([(88, 67), (90, 81)], 'wood_light:2', w=2); w.line([(81, 75), (96, 73)], 'wood_light:2', w=2); w.edge('ink:1'); p.put(w, 0, 0)
-    r = Pic(124, 118)                                                     # its hat
+    f.edge('ink:1'); p.put(f, 0, 0); f = Pic(128, 118); f.poly([(33, 108), (93, 101), (94, 106), (34, 113)], 'wood:3'); f.line([(33, 108), (93, 101)], 'wood:4'); f.poly([(88, 98), (99, 92), (101, 96), (90, 102)], 'wood_light:3'); f.poly([(30, 113), (52, 114), (52, 117), (30, 116)], 'wood:2'); f.edge('ink:1'); p.put(f, 0, 0)
+    w = Pic(128, 118); w.poly([(78, 66), (97, 63), (99, 82), (80, 85)], 'wood_light:3'); w.poly([(81, 69), (94, 67), (96, 79), (83, 81)], (O, 3)); w.line([(88, 67), (90, 81)], 'wood_light:2', w=2); w.line([(81, 75), (96, 73)], 'wood_light:2', w=2); w.edge('ink:1'); p.put(w, 0, 0)
+    r = Pic(128, 118)                                                     # its hat
     r.poly([(24, 48), (44, 14), (92, 20), (106, 56)], 'cloth_red:2'); r.poly([(24, 48), (44, 14), (58, 15.6), (46, 50)], 'cloth_red:3')
     for k in range(5): t = k / 5; y0, y1 = 14 + 34 * t, 20 + 36 * t; r.line([(44 - 20 * t, y0 + 6), (92 + 14 * t, y1 + 7)], 'cloth_red:0'); [r.px([(X_, y0 + 6 + j * .9 - q) for q in range(1, 6) for X_ in (44 - 20 * t + 5 + j * 9 + (k % 2) * 4,) if X_ < 90 + 14 * t], 'cloth_red:1') for j in range(9)]
     r.poly([(24, 48), (106, 56), (107, 60), (23, 52)], 'wood:3'); r.line([(24, 48), (106, 56)], 'wood_light:4'); r.box(80, 6, 88, 21, 'clay:3'); r.box(80, 6, 82, 21, 'clay:4'); r.box(78, 4, 90, 8, 'clay:2'); r.line([(52, 13), (50, 2)], 'iron:3', w=1); r.poly([(44, 4), (56, 1), (52, 5)], 'gold:4'); r.edge('ink:1'); p.put(r, 0, 0)
-    s = Pic(124, 118); s.line([(67, 40), (71, 30), (78, 27)], 'leaf:1', w=4) if False else None
+    s = Pic(128, 118); s.line([(67, 40), (71, 30), (78, 27)], 'leaf:1', w=4) if False else None
     for X, Y, n in ((36, 112, 10), (70, 113, 14), (90, 112, 8)): p.curve([(X, Y), (X + n / 2, Y - 4), (X + n, Y - 1), (X + n + 3, Y + 2)], 'leaf:2')
     leafy(p, [(42, 113, 6, 4), (76, 114, 7, 4), (99, 114, 6, 3)], 'leaf', 5, rough=.3); p.shade(62, 114.5, 56, 3); return p.trim()
 
@@ -152,7 +152,7 @@ def _():
 def _():
     """A crate of spare stars."""
     v = Vox(2, 1, 14); v.box(3, 3, 0, 29, 15, 10, W_, seam=('x', 9)); v.box(5, 5, 8, 27, 13, 10, ('ink', 1), flat=True); v.box(3, 14, 3, 29, 15, 5, D_); p0 = done(v); p = Pic(p0.w, p0.h + 10); p.put(p0, 0, 10)
-    for x, y, r in ((9, 9, 5.4), (19, 7, 6.4), (26, 11, 4.4)):
+    for x, y, r in ((9, 9, 5.4), (19, 8.4, 6.4), (26, 11, 4.4)):
         s = Pic(p.w, p.h); s.poly([(x + math.cos(-1.57 + k * math.pi / 5) * (r if k % 2 == 0 else r * .46), y + math.sin(-1.57 + k * math.pi / 5) * (r if k % 2 == 0 else r * .46)) for k in range(10)], 'light_warm:2'); s.mask(s.solid() & (s.grid()[0] > x + 1) & (s.grid()[1] > y), 'gold:4'); s.edge('wood:1'); p.put(s, 0, 0)
     f = Pic(p.w, p.h); f.put(p0, 0, 10); a = np.array(f.im); a[:p.h - 15] = 0; f.im = Image.fromarray(a); p.put(f, 0, 0); return p.trim()
 
@@ -396,3 +396,11 @@ wwwwwwww.......
 """, {'w': 'cloth_white:4'}); p.put(g, x + 1, y + 2); q = Pic(p.w, p.h); q.box(x + 16, y + 5, x + 23, y + 7, 'cloth_white:4'); q.poly([(x + 22, y + 2), (x + 27, y + 6), (x + 22, y + 9)], 'cloth_white:4'); X, Y = x + 34, y + 6; q.mask(q.ell(X, Y, 3.6, 3.6), 'gold:4'); [q.px([(X + math.cos(a) * 5.4, Y + math.sin(a) * 5.4), (X + math.cos(a) * 6.2, Y + math.sin(a) * 6.2)], 'gold:4') for a in np.arange(0, 6.28, .785)]; p.put(q, 0, 0)
     for k, c in enumerate(('cloth_green:4', 'cloth_red:4')): yy = y + 14 + k * 5; p.box(x + 1, yy, x + 14, yy + 1, 'cloth_white:2'); p.box(x + 1, yy + 2, x + 9, yy + 3, 'cloth_white:1'); p.box(x + 18, yy, x + 24, yy + 1, 'cloth_white:2'); p.box(x + 32, yy - 1, x + 37, yy + 2, c)
     return p.trim()
+@piece('wa_goosebags', (1, 1), solid=False)
+def _():
+    """What a goose packs: a trunk, a hatbox, a small red case, and a tag on each."""
+    p = Pic(34, 34)
+    def case(x, y, w, h, c, strap):
+        q = Pic(34, 34); q.box(x, y, x + w, y + h, (c, 3)); q.box(x, y, x + w, y + 2, (c, 4)); q.box(x, y + h - 2, x + w, y + h, (c, 2)); q.box(x + w - 2, y + 2, x + w, y + h, (c, 2)); [q.box(X, y, X + 2, y + h, strap) for X in (x + 3, x + w - 5)]; q.px([(x + w // 2 - 1, y + h // 2), (x + w // 2, y + h // 2)], 'gold:4'); q.edge('ink:1'); p.put(q, 0, 0)
+    case(3, 20, 17, 11, 'leather', 'leather:1'); q = Pic(34, 34); q.box(9, 17, 15, 18, 'leather:1'); q.px([(9, 18), (14, 18), (9, 19), (14, 19)], 'leather:1'); p.put(q, 0, 0); q = Pic(34, 34); q.box(7, 10, 18, 17, 'cloth_white:4'); q.mask(q.ell(12.5, 17, 5.6, 1.9), 'cloth_white:4'); g = q.solid(); x, y = q.grid(); q.mask(g & (np.mod(x - 7, 4) < 2), 'cloth_teal:3'); q.mask(g & (x > 15) & (np.mod(x - 7, 4) < 2), 'cloth_teal:2'); q.mask(g & (x > 15) & (np.mod(x - 7, 4) >= 2), 'cloth_white:2'); q.mask(q.ell(12.5, 10, 7, 2.8), 'cloth_teal:2'); q.mask(q.ell(12.5, 9, 7, 2.6), 'cloth_teal:4'); q.mask(q.ell(12.5, 9, 4.6, 1.4), 'cloth_teal:3'); q.edge('ink:1'); q.px([(10, 6), (10, 5), (11, 4), (12, 4), (13, 4), (14, 5), (14, 6)], 'straw:3'); p.put(q, 0, 0)
+    case(20, 23, 11, 8, 'cloth_red', 'cloth_red:1'); q = Pic(34, 34); q.box(24, 20, 28, 21, 'cloth_red:1'); q.px([(24, 21), (27, 21)], 'cloth_red:1'); q.poly([(21, 25), (25, 27), (24, 31), (20, 29)], 'ui_paper:4'); q.edge('ink:1'); p.put(q, 0, 0); p.px([(22, 28), (23, 28)], 'ui_paper:1'); p.shade(17, 31.5, 14, 1.8); return p.trim()

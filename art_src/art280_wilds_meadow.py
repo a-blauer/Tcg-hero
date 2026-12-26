@@ -19,7 +19,7 @@ def tail(p, pts, ramp, k=3, gap=9):
         if d >= gap: d = 0; x, y = round(x1), round(y1); p.px([(x - 2, y - 1), (x - 1, y - 1), (x - 2, y), (x + 1, y), (x + 2, y), (x + 2, y + 1), (x + 1, y + 1)], (ramp, k)); p.px([(x - 1, y)], (ramp, k - 1)); p.px([(x, y)], (ramp, 1)); p.px([(x - 2, y + 1), (x + 2, y - 1), (x - 1, y + 1), (x + 1, y - 1)], (ramp, 0))
 @piece('wa_kitetree', (1, 1))
 def _():
-    r = random.Random(5); p = tree(118, 122, TR.ball_ring(r, 58, 44, 50, 34, 15, 14), 'leaf', 'bark', cx=59, tw=12, top=60, seed=7, limbs=((58, 92, 30, 58, 6, 3), (60, 88, 88, 56, 6, 3), (59, 80, 60, 40, 6, 4)), size=14)
+    r = random.Random(5); p = tree(118, 122, TR.ball_ring(r, 60, 44, 48, 34, 15, 14), 'leaf', 'bark', cx=59, tw=12, top=60, seed=7, limbs=((58, 92, 30, 58, 6, 3), (60, 88, 88, 56, 6, 3), (59, 80, 60, 40, 6, 4)), size=14)
     for x, y, w, h, a, c, tl in ((20, 34, 20, 27, -.5, 'cloth_red', ((22, 49), (27, 58), (20, 68), (26, 80))), (92, 26, 21, 29, .55, 'cloth_yellow', ((84, 41), (80, 52), (87, 62), (82, 74))), (56, 14, 18, 25, .12, 'cloth_blue', ((55, 28), (51, 37), (58, 45), (53, 54))),
                                  (74, 56, 18, 24, -.3, 'cloth_purple', ((78, 69), (83, 78), (76, 88), (80, 97))), (40, 62, 17, 23, .5, 'cloth_white', ((34, 74), (30, 82), (36, 91), (31, 99)))):
         k, _b = kite(w, h, a, c); tail(p, tl, c if c != 'cloth_white' else 'cloth_teal'); p.put(k, x - 20, y - 20)
@@ -281,6 +281,11 @@ kk.kkk.kk
 def _(): p = Pic(10, 10); p.mask(p.ell(5, 5, 3.6, 3.6), 'cloth_red:2'); p.mask(p.ell(4.4, 4.2, 2.6, 2.6), 'cloth_red:3'); p.px([(3, 3), (4, 3)], 'cloth_red:4'); p.px([(2, 6), (3, 6), (4, 6), (5, 6), (6, 6), (7, 6)], 'cloth_white:3'); p.edge('cloth_red:0'); return p.trim(False)
 @flat('wa_bowl')
 def _(): p = Pic(16, 11); p.mask(p.ell(8, 6.5, 6.4, 3.6), 'cloth_blue:2'); p.mask(p.ell(8, 5, 6.4, 3), 'cloth_blue:4'); p.mask(p.ell(8, 5.2, 4.8, 2), 'cloth_navy:1'); p.mask(p.ell(8, 5.6, 4, 1.4), 'water:5'); p.edge('cloth_navy:0'); return p.trim(False)
+@flat('wa_dighole')
+def _():
+    """Where he used to dig: a hole, the earth he threw out behind him, and one bone he meant to come back for."""
+    p = Pic(44, 24); p.mask(p.ell(31, 9, 9.4, 5.2), 'dirt:2'); p.mask(p.ell(30, 7.6, 7, 3.6), 'dirt:3'); p.mask(p.ell(28.6, 6.6, 3.6, 1.8), 'dirt:4'); p.px([(38, 4), (41, 8), (36, 14), (24, 3), (40, 12), (22, 16)], 'dirt:2'); p.px([(26, 9), (33, 11), (35, 8), (30, 12)], 'dirt:1')
+    h = Pic(44, 24); h.mask(h.ell(14, 14, 10.6, 6), 'dirt:3'); h.mask(h.ell(14, 14.4, 9, 4.8), 'dirt:1'); h.mask(h.ell(14.4, 15.4, 7.2, 3.4), 'dirt:0'); h.edge('dirt:1'); p.put(h, 0, 0); b = Pic(44, 24); b.line([(9, 17), (18, 11)], 'fur_cream:4', w=2); [b.mask(b.ell(X, Y, 1.7, 1.5), 'fur_cream:4') for X, Y in ((8, 16), (9.4, 18.6), (17.4, 9.6), (19.4, 11.6))]; b.edge('ink:1'); p.put(b, 0, 0); return p.trim(False)
 @flat('wa_sticks')
 def _():
     p = Pic(30, 16); [p.line(q, 'bark:%d' % c, w=2) for q, c in ((((3, 11), (22, 8)), 3), (((5, 6), (26, 12)), 4), (((8, 13), (24, 4)), 2), (((17, 7), (20, 2)), 4))]; return p.edge('bark:0').trim(False)
