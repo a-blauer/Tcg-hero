@@ -122,10 +122,11 @@ static func stand(w: World, k: Vector2i, p: Dictionary) -> bool:
 		"w":
 			var st := "w:" + zone_of(w, id, t); var down := id.begins_with("wallv_")
 			for i in 3: var q := t + (Vector2i(0, -i) if down else Vector2i([0, -1, 1][i], 0)); out.append(_sprite(st, piece(w, "w", st, q), q))
+			if not down and _id(w, t + Vector2i(-3, 0)).begins_with("tower_"):      # it runs on behind a watchtower, whose picture stands a little to the left of its ground
+				var q := t + Vector2i(-2, 0); var s := _sprite(st, "68:0%d" % (posmod(t.x, 4)), q); s.position.y -= 8.0; s.offset.y += 8.0; out.append(s)
 		"g": out.append(_sprite("g", zone_of(w, id, t), t, Vector2(_gap(w, t), 0)))
 		"p":
 			out.append(_sprite("p", "steppe" if id == "corral" else zone_of(w, id, t), t))
-			if id == "corral": out[0].offset.y += 0.0
 		"s":
 			var z := w.biome_at(Vector2(t.x * T + 8, t.y * T + 8)); var ws := ways(w, t); var st := "r:" + z; var key := ""
 			if not ws.is_empty() and data().sets.has(st):
@@ -138,11 +139,17 @@ static func stand(w: World, k: Vector2i, p: Dictionary) -> bool:
 	p.node = out[0]; return true
 
 static func _gap(w: World, t: Vector2i) -> float:
-	## A gate stands in the middle of the opening it was left: how far that is from the tile it was set down on, in pixels.
-	var a := 0; var b := 0
-	for i in range(1, 7): if a == 0 and (_wall_at(w, t + Vector2i(-i, 0)) or _wall_at(w, t + Vector2i(-i, 1))): a = -i
-	for i in range(1, 7): if b == 0 and (_wall_at(w, t + Vector2i(i, 0)) or _wall_at(w, t + Vector2i(i, 1))): b = i
-	return (a + b) * T / 2.0 if a != 0 and b != 0 else 8.0
+	## A gate stands in the middle of the opening it was left: how far that is from the middle of the tile it was set down on, in pixels. A watchtower's
+	## picture is as wide as its two tiles and stands over the first of them.
+	var side := func(way: int) -> float:
+		for i in range(1, 7):
+			for dy in [0, 1, -1]:
+				var q := t + Vector2i(way * i, dy); var id := _id(w, q)
+				if id.begins_with("tower_"): return i * T - 16.0
+				if id.begins_with("wall_"): return (i - 1) * T - 8.0
+		return 0.0
+	var a: float = side.call(-1); var b: float = side.call(1)
+	return roundf((b - a) / 2.0) if a > 0.0 and b > 0.0 else 0.0
 
 static func _nearest(have: Dictionary, ws: Array, post: bool) -> String:
 	## A turn of the ring nobody drew: the drawn one most like it.

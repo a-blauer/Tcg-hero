@@ -1,96 +1,69 @@
 class_name Landing
 extends RefCounted
-## 1.9.0: the thirty-six blimp landings, each a place of its own. A zone's three are of three makes (art_src/art190_docks.py paints them): 0 the Landing, a
-## boarded stage with a tall mast; 1 the West Field, a mound with the blimp pegged down; 2 the East Field, a stair tower. What is trodden round each is
-## laid by ground(), and what its people have left standing there by dress(), by hand: every piece is [prop, x, y], in tiles from the middle of the yard.
-## The dock stands on x -1 to 2, y -2 to -1, and the hero boards just below it: keep x -3 to 4 clear.
+## 1.18.0: the thirty-six blimp landings. Each is a place of its own, drawn by hand in art_src/art280_yards.py: its ground (painted into the land itself, World._bake),
+## what the blimp ties up to and how you get up to it, where people wait, what is sent from there, a sign, a light for the night. A zone's three share what the
+## zone builds with and differ in everything else: 0 the Landing, 1 the West Field, 2 the East Field. All of it is kept in data/yards.json, measured from the
+## tile you board on, and the pictures in assets/world/yards.png (the pieces that stand about are props, yd_...). What never changes: the dock's own ground
+## is four tiles by two just north of that tile (x -1 to 2, y -2 to -1), and you board from the tile in front of it.
+##   pic      the painted ground: [x, y, w, h in the picture, and where its corner lies]          dock   the dock, the same way, from the middle of its foot
+##   kinds    what the ground is, for feet, maps and water: {kind: [[row, first, last], ...]}     keep   the rows nothing else may be set down on
+##   wall     tiles that are in the way besides                                                   props  [prop, x, y, a few pixels across, down, turned round]
+##   ship     where the blimp hangs from the dock's foot and which way it points                  ropes  [from the blimp x, y, to x, y, how slack, what of]
+##   lamps    [kind (Lighting.KINDS), x, y, how strong]      air  what moves in the air (Scenes._air)      folk  who is there: the porter, and whoever waits
+const NEAR := 470.0
+const ORDER := ["water", "lava", "land"]      # laid first, in this order; then every kind of floor; then boards ("road": over water they are a bridge)
+static var _d := {}
+static var _img: Image = null
+static var _live := {}                 # zone key -> what was set down for it: the people and the smoke, only while somebody is near
+static var misses: Array = []          # what could not be set down where it was meant to stand: [yard, prop, x, y] (the picture run prints them)
 
-## What the yard is trodden to, and what the corner where the goods stand is laid with.
-const FLOOR := {"meadow": ["path", "soil"], "forest": ["soil", "path"], "autumn": ["path", "soil"], "coast": ["sand", "path"], "swamp": ["soil", "path"], "fungal": ["soil", "path"],
-	"steppe": ["path", "soil"], "desert": ["ruin_floor", "path"], "barrens": ["soil", "ruin_floor"], "volcanic": ["ruin_floor", "soil"], "crystal": ["ruin_floor", "path"], "tundra": ["path", "soil"]}
-const YARD := {
-	"meadow": [
-		[["wagon", -6, -1], ["stook", -8, 0], ["hay_bale", -8, 2], ["hay_bale", -6, 2], ["lantern_post", 5, 2], ["bench", 7, 3], ["barrel", 6, -1], ["crate", 7, -1], ["sacks", 7, 0], ["flower_y", 8, 2], ["flower_w", -4, 3]],
-		[["apple_crates", 6, -1], ["cart", 7, 1], ["sacks", 5, 0], ["lantern_post", -5, 2], ["bench", -6, 3], ["laundry", -7, -1], ["planter", -8, 1], ["flower_r", -4, 3], ["flower_r", 5, 3], ["flower_y", 6, 4]],
-		[["scarecrow_post", -6, -2], ["cabbages", -8, 0], ["cabbages", -7, 0], ["cabbages", -6, 0], ["cabbages", -5, 0], ["cabbages", -8, 1], ["cabbages", -7, 1], ["cabbages", -6, 1], ["fence", -8, 3], ["fence", -7, 3], ["fence", -6, 3], ["lantern_post", -4, 3], ["barrel_stack", 6, 0], ["bench", 6, 3]]],
-	"forest": [
-		[["log_pile", 7, 0], ["chop_block", -6, 1], ["stump", -7, 2], ["lantern_post", -5, 3], ["bench_log", 6, 3], ["fern", 8, 2], ["fern", -8, 0]],
-		[["lumber_stack", -7, 0], ["lantern_post", -5, 3], ["saw_bench", 7, 1], ["stump", 6, 3], ["stump", 8, 3], ["crate", 5, -1], ["mushrooms", -7, 2], ["fern", -8, 3]],
-		[["tent_forest", -7, 0], ["campfire", -5, 2], ["bench_log", -7, 3], ["crates2", 6, 0], ["barrel", 7, 1], ["lantern_post", 5, 3], ["fern", 8, 2], ["mushrooms", 7, 3]]],
-	"autumn": [
-		[["pumpkin_pile", -7, 0], ["pumpkin", -8, 2], ["pumpkin", -6, 2], ["pumpkin", -5, 1], ["barrel_stack", 7, 0], ["lantern_post", 5, 2], ["bench", 7, 3], ["grass_russet", -7, 3], ["grass_russet", 8, 2]],
-		[["cider_press", 7, 0], ["apple_crates", 6, 2], ["barrel", 8, 2], ["barrel", 5, 0], ["bench", -6, 3], ["lantern_post", -5, 2], ["planter", -7, 1], ["grass_russet", -8, 2], ["grass_russet", 5, 3]],
-		[["scarecrow_post", -6, -2], ["stook", -8, -1], ["stook", -8, 1], ["stook", -6, 1], ["stook", -7, 3], ["wagon", 7, 1], ["sacks", 5, 0], ["lantern_post", 5, 3], ["pumpkin", 7, 3], ["pumpkin", 8, 3]]],
-	"coast": [
-		[["fish_rack", 7, 0], ["crate", 5, 0], ["barrel", 6, 2], ["anchor", -5, 1], ["rowboat", -7, 3], ["driftwood", -7, 0], ["lantern_post", 5, 3], ["shell", -5, 3], ["seagrass", 8, 3]],
-		[["cannon", 7, 0], ["cannon", 7, 2], ["crates2", 5, 0], ["anchor", -7, 0], ["lantern_post", -5, 2], ["bench", -6, 3], ["barrel", -8, 1], ["shell", 5, 3], ["seagrass", 8, 3]],
-		[["tent_coast", -7, 0], ["campfire", -5, 2], ["driftwood", -7, 3], ["fish_rack", 6, 0], ["barrel_stack", 8, 1], ["lantern_post", 5, 3], ["shell", -5, 4], ["shell", 7, 3], ["seagrass", -8, 2]]],
-	"swamp": [
-		[["eel_trap", -6, 0], ["eel_trap", -7, 1], ["barrel", -5, 1], ["reeds_rush", -8, 2], ["reeds_rush", -7, 3], ["bottle_tree", 7, 0], ["lantern_post", 5, 2], ["bench", 7, 3], ["reeds", 8, 2]],
-		[["cauldron", 7, 0], ["pots", 5, 0], ["pots", 6, 2], ["bottle_tree", -7, 0], ["bottle_tree", -5, 2], ["lantern_post", 5, 3], ["reeds_rush", -8, 2], ["reeds", -7, 3], ["reeds", 8, 3]],
-		[["rack_swamp", -7, 0], ["eel_trap", -5, 1], ["rowboat", -7, 3], ["crates2", 6, 0], ["barrel", 7, 1], ["lantern_post", 5, 3], ["reeds_rush", 8, 2], ["reeds_rush", 7, 3], ["bush_swamp", -8, 2]]],
-	"fungal": [
-		[["cap_basket", 6, 0], ["cap_basket", 7, 1], ["crate", 5, 0], ["shroom_lamp", -5, 2], ["shroom_lamp", 5, 3], ["bench", -7, 3], ["glowshrooms", -7, 1], ["mushrooms", -8, 2], ["mushrooms", 8, 3], ["flower_glow", -6, 1]],
-		[["spore_bed", 7, 1], ["cap_basket", 5, 0], ["cap_basket", 6, 3], ["shroom_lamp", -5, 2], ["shroom_lamp", -8, 0], ["glowshrooms", -7, 2], ["glowshrooms", -6, 3], ["mushrooms", 8, 3], ["flower_glow", -7, 0]],
-		[["tent_fungal", -7, 0], ["shroom_lamp", -5, 2], ["pots", -8, 2], ["bench_log", -7, 3], ["cauldron", 7, 0], ["cap_basket", 5, 0], ["shroom_lamp", 5, 3], ["glowshrooms", 7, 2], ["mushrooms", 8, 2], ["flower_glow", 6, 3]]],
-	"steppe": [
-		[["saddle_rail", 7, 0], ["saddle_rail", 7, 2], ["hay_bale", 5, 0], ["banner_steppe", -5, 2], ["rug_red", -7, 1], ["pots", -8, -1], ["bench", -7, 3], ["lantern_post", 5, 3], ["drygrass", 8, 3]],
-		[["tent_steppe", 7, 0], ["campfire", 5, 2], ["rug_hide", 7, 3], ["tail_standard", -7, 0], ["tail_standard", -5, 2], ["pots", -8, 1], ["sacks", -7, 2], ["drygrass", -8, 3], ["drygrass", 8, 2]],
-		[["war_drum", -7, 0], ["banner_steppe", -5, 1], ["banner_steppe", -8, 2], ["bench_log", -7, 3], ["wagon", 7, 0], ["hay_bale", 6, 2], ["hay_bale", 8, 2], ["lantern_post", 5, 3], ["drygrass", -5, 3]]],
-	"desert": [
-		[["stall_desert", -7, 0], ["water_jars", -5, 0], ["rug_blue", -7, 2], ["urn", -8, 3], ["brazier", 5, 2], ["crates2", 6, 0], ["sacks", 7, 1], ["bench", 7, 3], ["cactus", 8, -1]],
-		[["tent_desert", 7, 0], ["rug_red", 7, 2], ["water_jars", 5, 0], ["urn", 8, 3], ["brazier", -5, 2], ["cactus", -7, 0], ["cactus", -8, 2], ["bench", -6, 3]],
-		[["pillar_desert", -8, -1], ["pillar_desert", -6, -1], ["pillar_desert", -8, 2], ["urn", -6, 1], ["urn", -7, 3], ["cart", 7, 0], ["water_jars", 6, 2], ["water_jars", 7, 2], ["brazier", 5, 3], ["cactus", -5, 3]]],
-	"barrens": [
-		[["bone_cart", -7, 0], ["skull_pole", -5, 2], ["bones", -7, 2], ["bone_pile", 7, 0], ["crate", 5, 0], ["lantern_post", 5, 3], ["bench", 7, 3], ["skull", 8, 2]],
-		[["tent_barrens", 7, 0], ["campfire", 5, 2], ["bone_pile", 7, 3], ["pillar_barrens", -7, 0], ["pillar_barrens", -5, 2], ["skull", -7, 2], ["bones", -8, 3], ["crate", 5, -1]],
-		[["skull_heap", -6, 0], ["skull_heap", -8, 1], ["skull_pole", -5, 3], ["bones", -7, 3], ["crates2", 6, 0], ["barrel", 7, 1], ["cart", 8, 2], ["lantern_post", 5, 3], ["skull", 6, 3]]],
-	"volcanic": [
-		[["anvil_block", -6, 0], ["slag_heap", -7, 1], ["brazier", -5, 2], ["barrel", -8, 2], ["minecart", 7, 0], ["slag_heap", 6, 2], ["brazier", 5, 3], ["crate", 5, 0]],
-		[["claim_stake", -7, 0], ["slag_heap", -6, 2], ["slag_heap", -8, 2], ["brazier", -5, 3], ["minecart", 6, 0], ["minecart", 7, 2], ["crates2", 8, 0], ["brazier", 5, 3]],
-		[["winch", -7, 0], ["chain_post", -5, 2], ["chain_post", -8, 2], ["slag_heap", -7, 3], ["anvil_block", 6, 0], ["barrel_stack", 8, 1], ["brazier", 5, 3], ["vent", 7, 3]]],
-	"crystal": [
-		[["crystal_heap", 7, 0], ["crate", 5, 0], ["crystal_p", 6, 2], ["lamp", 5, 3], ["lamp", -5, 2], ["bench", -7, 3], ["crystal_c", -7, 0], ["flower_glow", -8, 2], ["flower_glow", 8, 3]],
-		[["sluice", 7, 1], ["crystal_heap", 6, 3], ["crates2", 5, 0], ["lamp", -5, 2], ["crystal_c", -7, 0], ["crystal_c", -8, 2], ["bench", -6, 3], ["flower_glow", 8, 3]],
-		[["crystal_p", -6, -1], ["crystal_c", -8, 0], ["crystal_p", -8, 2], ["crystal_c", -6, 3], ["lamp", -5, 1], ["minecart", 7, 0], ["crystal_heap", 7, 2], ["lamp", 5, 3], ["barrel", 5, 0]]],
-	"tundra": [
-		[["sled_tundra", -7, 0], ["sacks", -5, 0], ["barrel", -8, 2], ["lantern_post", -5, 2], ["hide_line", 7, 1], ["bench", 7, 3], ["frostgrass", 5, 3], ["frostgrass", -7, 3]],
-		[["tent_tundra", 7, 0], ["campfire", 5, 2], ["bench_log", 7, 3], ["log_sled", -7, 0], ["log_sled", -6, 2], ["lantern_post", -5, 3], ["icespike", -8, 3], ["frostgrass", 8, 2]],
-		[["ice_hole", -7, 1], ["fish_rack", -6, -1], ["barrel", -8, 0], ["crates2", -5, 1], ["bench", -7, 3], ["bonfire", 7, 1], ["sled_tundra", 7, 3], ["lantern_post", 5, 3], ["icespike", 8, -1]]],
-}
+static func data() -> Dictionary:
+	if _d.is_empty(): _d = DB._json("res://data/yards.json")
+	return _d
+static func key(b: String, si: int) -> String: return "%s_%d" % [b, si]
+static func yard(b: String, si: int) -> Dictionary: return data().get(key(b, si), {})
 
 static func ground(w: World, site: Vector2i, b: String, si: int) -> void:
-	## The yard: open land, and the ground worn round the dock in a shape that suits how it is boarded and where the goods stand.
-	w.plan_ell(site, 9.0, 7.0, "land"); w.plan_clear(site, 9, 7)
-	var f: Array = FLOOR.get(b, ["path", "soil"]); var s := -1 if (w.order.find(b) % 2 == 0) else 1
-	match si:
-		0:                                                          # a broad apron before the stage, and a track along to where the goods stand
-			w.plan_ell(site + Vector2i(6, 1), 3.0, 2.2, f[1]); w.plan_ell(site + Vector2i(-6, 1), 3.2, 2.4, f[1])
-			w.plan_ell(site + Vector2i(1, 0), 5.0, 2.6, f[0]); w.plan_ell(site + Vector2i(1, 2), 3.4, 2.2, f[0])
-		1:                                                          # a ring trodden round the mound
-			w.plan_ell(site + Vector2i(6, 1), 3.4, 3.0, f[1])
-			w.plan_ell(site + Vector2i(0, -1), 4.4, 3.8, f[0]); w.plan_ell(site + Vector2i(-4, 2), 2.2, 1.6, f[0])
-		_:                                                          # the foot of the stair, and two worn corners with a path between them
-			w.plan_ell(site + Vector2i(-6, 0), 3.4, 2.8, f[1]); w.plan_ell(site + Vector2i(6, 1), 2.6, 2.2, f[0])
-			w.plan_ell(site + Vector2i(0, 1), 4.6, 1.7, f[0]); w.plan_ell(site + Vector2i(s, 4), 1.6, 2.4, f[0])
-	for y in range(-6, 7):                                           # and nothing grows on it, whoever dresses the zone (IslePlan._put_at)
-		for x in range(-8, 9):
-			if (x / 8.5) * (x / 8.5) + (y / 6.5) * (y / 6.5) <= 1.0: w.pads[(site.y + y) * World.N + site.x + x] = true
+	## The yard's ground: open land, what is laid on it tile by tile, and nothing growing there whoever dresses the zone (IslePlan._put_at).
+	w.plan_ell(site, 9.0, 7.0, "land"); w.plan_clear(site, 9, 7); var Y := yard(b, si)
+	var K: Dictionary = Y.get("kinds", {})
+	for g in ORDER + K.keys().filter(func(k): return not k in ORDER and k != "road") + ["road"]:
+		if not K.has(g): continue
+		var rows: Array = K[g]; var r := _box(rows); var m := PackedByteArray(); m.resize(r.size.x * r.size.y)
+		for q in rows: for x in range(int(q[1]), int(q[2]) + 1): m[(int(q[0]) - r.position.y) * r.size.x + x - r.position.x] = 1
+		w.plan_mask(site.x + r.position.x, site.y + r.position.y, r.size.x, r.size.y, m, String(g))
+	for q in Y.get("keep", []): for x in range(int(q[1]), int(q[2]) + 1): w.pads[(site.y + int(q[0])) * World.N + site.x + x] = true
+	if Y.has("pic"): var p: Array = Y.pic; w.yards.append([Rect2i(site.x * World.T + int(p[4]), site.y * World.T + int(p[5]), int(p[2]), int(p[3])), Vector2i(int(p[0]), int(p[1]))])
+static func _box(rows: Array) -> Rect2i:
+	var a := Vector2i(999, 999); var z := Vector2i(-999, -999)
+	for q in rows: a = Vector2i(mini(a.x, int(q[1])), mini(a.y, int(q[0]))); z = Vector2i(maxi(z.x, int(q[2])), maxi(z.y, int(q[0])))
+	return Rect2i(a, z - a + Vector2i.ONE)
 
 static func dress(w: World) -> void:
-	## Once the roads are laid: what stands in each yard. A piece the road needs the room of steps outward, or is left out.
-	for b in YARD:
-		for si in 3:
-			var key: String = b if si == 0 else "%s#%d" % [b, si]
-			if not w.stations.has(key): continue
-			var site: Vector2i = (w.stations[key] as Vector2i) + Vector2i(1, 2)
-			for p in YARD[b][si]:
-				var solid := IslePlan._solid_prop(String(p[0])); var out := signi(int(p[1]))
-				for step in ([[0, 0], [out, 0], [0, 1], [out, 1], [0, -1]] if solid else [[0, 0]]):
-					var t := site + Vector2i(int(p[1]) + int(step[0]), int(p[2]) + int(step[1]))
-					if _free(w, String(p[0]), t, solid): IslePlan._put_at(w, String(p[0]), t, 2, true); break
+	## Once the roads are laid: what stands in each yard, exactly where it was drawn. A piece in the way of a road is left out.
+	misses.clear()
+	for k in data():
+		var b := String(k).get_slice("_", 0); var si := int(String(k).get_slice("_", 1)); var st := World.station_key(b, si)
+		if not w.stations.has(st): continue
+		var site: Vector2i = (w.stations[st] as Vector2i) + Vector2i(1, 2); IslePlan.cur = "landing " + String(k)
+		for q in _d[k].get("wall", []):
+			var i := (site.y + int(q[1])) * World.N + site.x + int(q[0])
+			if w.plan_hit(site + Vector2i(int(q[0]), int(q[1])), ["road"]) and not _boards(k, int(q[0]), int(q[1])): misses.append([k, "wall", q[0], q[1]])
+			else: w.solid_extra[i] = true
+		for p in _d[k].get("props", []):
+			var t := site + Vector2i(int(p[1]), int(p[2])); var id := String(p[0])
+			if not DB.props.has(id) or _in_road(w, id, t) or not IslePlan._put_at(w, id, t, 2, true): misses.append([k, id, p[1], p[2]]); continue
+			if (p as Array).size() > 3: w.trim[t.y * World.N + t.x] = [int(p[3]), int(p[4]), p.size() > 5 and bool(p[5])]
+static func _boards(k: String, x: int, y: int) -> bool: return (_d[k].get("kinds", {}) as Dictionary).get("road", []).any(func(q): return int(q[0]) == y and x >= int(q[1]) and x <= int(q[2]))
+static func _in_road(w: World, id: String, t: Vector2i) -> bool:
+	## Whether any of the ground it covers is a road that leads somewhere.
+	var ft = DB.props[id].get("foot"); var f := Vector2i(int(ft[0]), int(ft[1])) if ft is Array else Vector2i.ONE
+	if int(DB.props[id].solid) == 0 and not ft is Array: return false
+	for y in f.y: for x in f.x: if w.plan_hit(t + Vector2i(x - (f.x - 1) / 2, -y), ["road"]): return true
+	return false
 
 static func _free(w: World, id: String, t: Vector2i, solid: bool) -> bool:
+	## Room for a piece among the roads (GateCommon asks this too).
 	var m: Dictionary = DB.props.get(id, {}); var half := 0
 	if m.is_empty(): return false
 	if solid: half = maxi(1, int(ceil(float(m.w) / 32.0)))
@@ -100,3 +73,63 @@ static func _free(w: World, id: String, t: Vector2i, solid: bool) -> bool:
 			if w.plan_hit(q, ["road"]): return false
 			if dy == 0 and (w.solid_extra.has(q.y * World.N + q.x) or not w._land(q) or w.plan_wet(q)): return false
 	return not w.placed.has(t.y * World.N + t.x)
+
+static func paint(w: World, img: Image, tx0: int, ty0: int) -> void:
+	## World._bake: the part of any yard's painted ground that lies on this piece of the land.
+	var here := Rect2i(tx0 * World.T, ty0 * World.T, 256, 256)
+	for y in w.yards:
+		var r: Rect2i = y[0]
+		if not r.intersects(here): continue
+		if _img == null:
+			_img = (load("res://assets/world/yards.png") as Texture2D).get_image()
+			if _img.is_compressed(): _img.decompress()
+			_img.convert(Image.FORMAT_RGBA8)
+		var c := r.intersection(here); img.blend_rect(_img, Rect2i((y[1] as Vector2i) + c.position - r.position, c.size), c.position - here.position)
+
+# ------------------------------------------------------------------ the dock and its blimp
+static func dock(town, nm: String, si: int, dt: Vector2i) -> Sprite2D:
+	## Town._dock: what the blimp ties up to, its lights, and the ground it stands on.
+	var Y := yard(nm, si); var w: World = town.world; var d: Array = Y.dock; var s := Sprite2D.new(); s.texture = DB.atlas("world/yards", Rect2(d[0], d[1], d[2], d[3])); s.centered = false
+	s.position = Vector2((dt.x + 2) * World.T, (dt.y + 2) * World.T); s.offset = Vector2(float(d[4]), float(d[5])); w.ents.add_child(s); town._solid(Rect2i(dt.x, dt.y, 4, 2), true)
+	for l in Y.get("lamps", []): Lighting.spot(w.light_root, String(l[0]), s.position + Vector2(float(l[1]), float(l[2])), float(l[3]))
+	return s
+
+# ------------------------------------------------------------------ who is there
+static func tick(w: World) -> void:
+	## The people of a landing, and its smoke and sparks, while somebody is near enough to see them.
+	if w.player == null: return
+	var want := {}
+	if w.zone.is_empty():
+		for k in data():
+			var b := String(k).get_slice("_", 0); var si := int(String(k).get_slice("_", 1)); var st := World.station_key(b, si)
+			if not w.stations.has(st): continue
+			var at := Vector2((w.stations[st] as Vector2i) + Vector2i(1, 2)) * World.T
+			if at.distance_to(w.player.position) < NEAR: want[k] = at
+	for k in _live.keys():
+		if want.has(k) and (_live[k] as Array).all(func(n): return is_instance_valid(n)): continue
+		for n in _live[k]: if is_instance_valid(n): n.queue_free()
+		_live.erase(k); w.town.things = w.town.things.filter(func(th): return String(th.get("poi", "")) != "landing:" + String(k))
+	for k in want: if not _live.has(k): _show(w, String(k), want[k])
+static func _show(w: World, k: String, at: Vector2) -> void:
+	var nodes := []; var Y: Dictionary = _d[k]
+	for a in Y.get("air", []): var e := Scenes._air(String(a[0]), float(a[3])); e.position = at + Vector2(float(a[1]), float(a[2])); w.ents.add_child(e); nodes.append(e)
+	var n := 0
+	for f in Y.get("folk", []):
+		var g := Sprite2D.new(); var path := "res://assets/actors/%s.png" % String(f.who); n += 1
+		if bool(f.get("sit", false)): g.texture = TownLife.bench_tex(path); g.offset = Vector2(0, -17)
+		else: g.texture = load(path); g.hframes = 17; g.vframes = 3; g.offset = Vector2(0, -17); g.frame = int(f.get("frame", 17)); g.flip_h = bool(f.get("flip", false))
+		g.position = at + Vector2(float(f.at[0]), float(f.at[1])); Looks.vary(g, path, fmod(absf(float(hash(k))) * 0.0137 + n * 0.29, 1.0)); w.ents.add_child(g); nodes.append(g); var lines: Array = f.get("say", [])
+		if not lines.is_empty():
+			w.town.things.append({"pos": g.position + Vector2(0, 8), "r": 24.0, "text": "Talk to %s" % String(f.get("as", "the traveler")), "cb": func():
+				if is_instance_valid(g): Speech.say(g, String(f.get("as", "the traveler")).trim_prefix("the ").capitalize(), String(lines[(int(G.state.day) + int(g.get_meta("said", 0))) % lines.size()])); g.set_meta("said", int(g.get_meta("said", 0)) + 1), "poi": "landing:" + k})
+	_live[k] = nodes
+
+class Stir extends Node:
+	## Something in a yard the wind moves: a windsock, streamers, washing: a few pictures side by side in the sheet, shown in turn.
+	var s: Sprite2D; var pics: Array = []; var t := 0.0; var fps := 5.0; var now := -1
+	func _init(on: Sprite2D, m: Dictionary) -> void:
+		s = on; fps = float(m.get("fps", 5.0)); t = float(absi(hash(on.position)) % 100) * 0.1
+		for i in int(m.anim): pics.append(DB.atlas("world/props", Rect2(int(m.x) + i * (int(m.w) + 1), int(m.y), int(m.w), int(m.h))))
+	func _process(dt: float) -> void:
+		t += dt; var f := int(t * fps) % pics.size()
+		if f != now: now = f; s.texture = pics[f]
