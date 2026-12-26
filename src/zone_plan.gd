@@ -1071,7 +1071,7 @@ static func dressing(w: World, b: String, i: int) -> void:
 			var t := Vector2i(int(L[q]), y0 + int(L[q + 1]))
 			if w.village_rects.any(func(r): return (r as Rect2).has_point(Vector2(t))): continue
 			if own and Scenes.taken(b, int(L[q]), int(L[q + 1])): continue
-			if Country.cut(b, int(L[q]), int(L[q + 1])) and int(DB.props[nm].solid) == 0: continue      # 1.18.0: a dune lies here, or a stone
+			if Country.cut(b, int(L[q]), int(L[q + 1])) and int(DB.props[nm].solid) == 0 and Fences.kind(nm) == "": continue      # 1.18.0: a dune lies here, or a stone (a hedge stays whole)
 			if nm.begins_with("furrow"): w.flats[t.y * World.N + t.x] = nm; continue
 			if IslePlan._put_at(w, nm, t, 4) and still and DB.props[nm].harvest == null: w.scenery[t.y * World.N + t.x] = true      # 1.10.0: whatever looks like a tree, a rock or a plant is one
 

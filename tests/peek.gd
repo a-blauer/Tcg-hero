@@ -7050,7 +7050,7 @@ func _open280(w) -> void:
 				if w.plan_hit(t, ["road"]): c |= 2
 				if w.kept.has(i) or w.pads.has(i) or w.beside.has(i) or w.on_ring(t): c |= 4
 				if w.solid_extra.has(i): c |= 8
-				if w.placed.has(i): c |= 16 if int(DB.props[w.placed[i]].solid) == 1 else 32
+				if w.placed.has(i): c |= 16 if int(DB.props[w.placed[i]].solid) == 1 or Fences.kind(String(w.placed[i])) != "" else 32      # (a hedge counts as solid: nothing is set down in one)
 				if w.flats.has(i): c |= 64
 				if Scenes.taken(b, x, y): c |= 128
 				row[x * 2] = c; row[x * 2 + 1] = int(w.ground[i])
