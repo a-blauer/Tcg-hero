@@ -103,7 +103,7 @@ def _():
     p = Pic(150, 132); x, y = p.grid(); q = chaikin([(140, 2), (128, 30), (110, 58), (84, 86), (52, 108), (12, 122)], 4, False); d = np.full(x.shape, 99.); s_ = np.zeros(x.shape); L = 0
     for (x0, y0), (x1, y1) in zip(q, q[1:]):
         vx, vy = x1 - x0, y1 - y0; l = math.hypot(vx, vy); t = np.clip(((x - x0) * vx + (y - y0) * vy) / (l * l), 0, 1); e = (x - x0 - t * vx) * -vy + (y - y0 - t * vy) * vx; e = e / l; n = np.hypot(x - x0 - t * vx, y - y0 - t * vy); near = n < np.abs(d); d = np.where(near, np.sign(e) * n, d); s_ = np.where(near, L + t * l, s_); L += l
-    w = 7.4 + np.sin(s_ * .3) * .7 + np.sin(s_ * .13) * .8; lf = TR.leaf_field(150, 132, 5, (4, 2), 150 * 132 // 14); torn = (s_ < 16) & (np.sin(x * 1.9 + y * 1.1) > s_ / 8 - 1)
+    w = 9.2 + np.sin(s_ * .3) * .7 + np.sin(s_ * .13) * .8; lf = TR.leaf_field(150, 132, 5, (4, 2), 150 * 132 // 14); torn = (s_ < 16) & (np.sin(x * 1.9 + y * 1.1) > s_ / 8 - 1)
     m = (np.abs(d) < w) & ~torn & (s_ > 1) & (s_ < L - 1); p.mask(m, 'grass_meadow:3'); p.mask(m & (lf > .4), 'grass_meadow:4'); p.mask(m & (lf < -.5), 'grass_meadow:2'); p.mask(m & (d < -w + 2.2), 'grass_meadow:6'); p.mask(m & (d > w - 2.6), 'grass_meadow:2'); p.mask(m & (d > w - 1.3), 'grass_meadow:1'); r = random.Random(3)
     for k in range(4, len(q) - 4, 6): (x0, y0), g = q[k], r.choice((-1, 1)); X, Y = x0 + g * 8 + r.randrange(-2, 3), y0 + g * 7; p.px([(X, Y), (X + 1, Y), (X + 2, Y), (X + 1, Y - 1)], 'dirt:4'); p.px([(X, Y + 1), (X + 1, Y + 1), (X + 2, Y + 1)], 'dirt:2')      # turned-up sods beside it
     return p.trim(False)
@@ -350,11 +350,15 @@ def _():
     p = grown(74, 44, f); turf(p, p.solid(), seed=9, n=9, keep=lambda x, y: y > 26); return p.trim()
 @flat('wa_blanket')
 def _():
-    """The rest of him, under the turf: a long swell in the ground, lit from the upper left."""
-    p = Pic(150, 118); x, y = p.grid(); u = (x - 75) / 70; v = (y - 59) / 56; q = u * u + v * v + np.sin(x * .21) * .02 + np.sin(y * .17 + 1) * .02; lf = TR.leaf_field(150, 118, 8, (6, 2), 150 * 118 // 18); k = -u * .55 - v * .8 + lf * .16
-    p.mask((q < 1) & (q > .62) & (k > .52), 'grass_meadow:6'); p.mask((q < 1) & (q > .80) & (k > .62), 'grass_meadow:7'); p.mask((q < 1) & (q > .60) & (k < -.50), 'grass_meadow:3'); p.mask((q < 1) & (q > .78) & (k < -.58), 'grass_meadow:2')
-    for cx, cy in ((56, 44), (92, 48)): d = ((x - cx) / 15) ** 2 + ((y - cy) / 12) ** 2; p.mask((d < 1) & (d > .55) & (lf * .2 - (x - cx) / 15 * .5 - (y - cy) / 12 * .7 > .45), 'grass_meadow:6'); p.mask((d < 1) & (d > .55) & (lf * .2 - (x - cx) / 15 * .5 - (y - cy) / 12 * .7 < -.5), 'grass_meadow:3')
-    return p.trim(False)
+    """The rest of him, tucked in under the meadow: a turned-down edge of daisies, the shape of him, two long legs."""
+    p = Pic(140, 142); x, y = p.grid(); c = x - 70; hw = 58 + np.sin(y * .09) * 2 + np.sin(y * .23 + 1) * .8 - np.clip((y - 112) / 5, 0, 9) ** 1.5; top = 4 + np.sin(x * .1) * 1.2; bot = 138 + np.sin(x * .19) * 1.2; lf = TR.leaf_field(140, 142, 8, (5, 2), 140 * 142 // 16); G = 'grass_meadow:%d'
+    m = (np.abs(c) < hw) & (y > top) & (y < bot) & (np.abs(c) + np.clip(18 - y, 0, 99) * .5 < 62); p.mask(m, G % 4); body = np.cos(np.clip(c / 58, -1, 1) * 1.5 + .5) * .8 - .12; legs = body * 0
+    for side in (-1, 1): legs = np.where(c * side > 0, np.cos((c - side * 27) / 27 * 1.45 + .55) * .75 - .12, legs)      # his legs: each lit along its left
+    k = np.clip((y - 46 - np.abs(c) * .35) / 34, 0, 1); k = k * k * (3 - 2 * k); v = body * (1 - k) + legs * k + lf * .17
+    p.mask(m & (v > .52), G % 5); p.mask(m & (v > .80), G % 6); p.mask(m & (v < .10), G % 3); p.mask(m & (v < -.16), G % 2)
+    f = m & (y < 21 + np.sin(x * .12) * 1.4); p.mask(f, G % 6); p.mask(f & (lf > .35), G % 7); p.mask(f & (lf < -.5), G % 5); e = shift(~f, -1, 0) & f; p.mask(e, G % 2); p.mask(shift(e, 1, 0) & m, G % 1); p.mask(shift(shift(e, 1, 0), 1, 0) & m, G % 2)
+    for k in range(9): X = 18 + k * 13; Y = 12 + (k % 2) * 2; p.px([(X, Y - 1), (X - 1, Y), (X + 1, Y), (X, Y + 1)], 'petal_white:4'); p.px([(X, Y)], 'petal_yellow:3'); p.px([(X, Y + 2), (X + 1, Y + 2)], G % 4)
+    rim = m & (shift(~m, -1, 0) | shift(~m, 0, -1)); p.mask(rim, G % 1); rim2 = m & (shift(~m, 1, 0) | shift(~m, 0, 1)) & ~rim; p.mask(rim2, G % 7); return p.trim(False)
 @flat('wa_rug_duchess')
 def _():
     p = Pic(112, 50); x, y = p.grid()
