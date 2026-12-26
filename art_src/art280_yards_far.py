@@ -314,7 +314,7 @@ def _(Y):
     for x, c in ((28, CRIM), (40, SUN)): d.ell(x, -28, z2 + 2, 6, 4, 3, c, z0=z2)
     d.drum(72, -44, 4, z2, z2 + 9, ('clay', 3)); d.drum(72, -44, 4.4, z2 + 8, z2 + 10, ('clay', 4)); d.drum(64, -48, 3.4, z2, z2 + 7, TERRA); d.rod((79, -22, z2 + 38), (74, -20, z2 + 38), 1, ('brass', 3), shaded=False); d.lantern(73, -20, z2 + 27, 5, 7, ('brass', 3)); d.box(-29, -52, z1, -16, -40, z1 + 8, MUDB); d.ell(-22, -46, z1 + 9, 6, 4, 3, TURQ, z0=z1 + 8)
     Y.set_dock(d); Y.moor(92, -70, 'r', -10); Y.nose((158, -61), 5, 'gilt'); Y.put('desert_hand', 158, -10); Y.lamp('lamp', 73, -51); Y.wall((-2, -1), (-2, -2), (-2, -3), (3, -1), (3, -2), (4, -1), (4, -2), (-1, -3), (0, -3), (1, -3), (2, -3), (3, -3), (4, -3))
-    Y.put('desert_pavilion', -66, -18); Y.put('desert_jars', 100, 4); Y.put('desert_spice', 68, 6); Y.put('desert_dates', 130, 14); Y.put('desert_basin', -74, 60); Y.put('desert_brazier', -30, 42); Y.put('desert_brazier', 62, 64); Y.put('desert_sign', -140, 22); Y.put('desert_lamp', 102, 60, True)
+    Y.put('wagon', 152, 64); Y.put('desert_pavilion', -66, -18); Y.put('desert_jars', 100, 4); Y.put('desert_spice', 68, 6); Y.put('desert_dates', 130, 14); Y.put('desert_basin', -74, 60); Y.put('desert_brazier', -30, 42); Y.put('desert_brazier', 62, 64); Y.put('desert_sign', -140, 22); Y.put('desert_lamp', 102, 60, True)
     Y.who(-70, -16, 'villager_m18', ['Shade is worth more than gold out here. This is free.', 'They say the rest of him is still down there. Lying on his back.'], 'the traveler', sit=True); Y.who(40, 20, 'villager_m24', ['Hold the rail. The bricks are older than they look.', 'Cinnamon goes in the front. The whole blimp smells wonderful.'], 'the porter')
 
 @makes('desert', 1)
