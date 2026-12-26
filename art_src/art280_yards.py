@@ -30,7 +30,7 @@ SHIP_W, SHIP_H = 128, 78
 class M(V):
     """A model measured in its own pixels: x0 to x1 across, y0 to y1 toward the viewer (whole tiles), h high."""
     def __init__(s, x0, y0, x1, y1, h):
-        x0, y0, x1, y1 = (int(math.floor(x0 / 16.) * 16), int(math.floor(y0 / 16.) * 16), int(math.ceil(x1 / 16.) * 16), int(math.ceil(y1 / 16.) * 16)); super().__init__((x1 - x0) // 16, (y1 - y0) // 16, h); s.ax, s.ay = -x0, -y0
+        x0, y0, x1, y1 = (int(math.floor(x0 / 16.) * 16), int(math.floor(y0 / 16.) * 16), int(math.ceil(x1 / 16.) * 16), int(math.ceil(y1 / 16.) * 16)); super().__init__((x1 - x0) // 16, (y1 - y0) // 16, h); s.ax, s.ay = -x0, -y0; s.decals = []
     def _sub(s, x0, y0, z0, x1, y1, z1):
         g = super()._sub(x0 + s.ax, y0 + s.ay, z0, x1 + s.ax, y1 + s.ay, z1)
         if g is None: return None
@@ -40,9 +40,20 @@ class M(V):
         super().cloth(lambda x, y: f(x - s.ax, y - s.ay), x0 + s.ax, y0 + s.ay, x1 + s.ax, y1 + s.ay, cols, thick, step, stripe, axis, glow)
     def cutaway(s, x0, y0, z0, x1, y1, z1):
         a, b, c, d, e, f = s._clip(x0, y0, z0, x1, y1, z1); s.m[a:d, b:e, c:f] = -1
+    def decal(s, x, y, z, rows, cols, turned=False):
+        """Pixels drawn straight onto the finished picture: their lower middle where (x, y, z) is seen. cols: a color for each letter."""
+        s.decals.append((x, y, z, rows, cols, turned))
+    def finish(s, a, info=None):
+        """draw()'s picture with the decals on it."""
+        for x, y, z, rows, cols, turned in s.decals:
+            w = max(len(q) for q in rows); c0 = math.floor(x - w / 2. + .5) + s.ax + 1; r0 = int(round(y - z)) + s.ay + s.H + 1 - len(rows) + 1
+            for j, q in enumerate(rows):
+                for i, c in enumerate(q):
+                    if c in cols: r, k = spec(cols[c]); a[r0 + j, c0 + (w - 1 - i if turned else i)] = tuple(RAMPS[r][k]) + (255,)
+        return a
     def picture(s, cast=(.30, .20), **kw):
         """(picture, where its corner lies in the model's own pixels, the info of draw())"""
-        info = {}; a, _, _ = draw(s, cast=cast, info=info, **kw); ys, xs = np.nonzero(a[..., 3]);
+        info = {}; a, _, _ = draw(s, cast=cast, info=info, **kw); a = s.finish(a); ys, xs = np.nonzero(a[..., 3]);
         if not len(ys): return Image.new('RGBA', (1, 1)), (0, 0), info
         x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1; info['crop'] = (int(x0), int(y0)); return Image.fromarray(a[y0:y1, x0:x1], 'RGBA'), (int(x0) - s.ax - 1, int(y0) - s.ay - s.H - 1), info
     # ------------------------------------------------------------ a few more parts every yard uses
@@ -70,11 +81,11 @@ class M(V):
         for z in range(int(z0) + 3, int(z1), 4): q = y - lean * (z - z0) / max(1, z1 - z0); s.rod((x - w / 2., q, z), (x + w / 2., q, z), .72, lt(col), shaded=False)
     def ball(s, x, y, z, r, col, **kw): s.ell(x, y, z, r, r * .74, r * .74, col, **kw)               # a round thing that looks round: seen from above and in front at once, a true ball would look tall
     def drum(s, x, y, r, z0, z1, col, flatly=.62, **kw): s.cyl(x, y, r, z0, z1, col, ry=max(1.0, r * flatly), **kw)
+    TUFT = [["..4....4..", ".4.3.4.3.4", ".3433433.3", "3.3233233.", ".2122122.."], [".4...4...", "..3.4.4.4", "4.343.33.", ".3323332.", "..12212.."], ["...4.....", ".4.3..4..", "..343.3.4", "4.33433..", ".322332..", "..1212..."]]
     def tuft(s, x, y, r=4, col=('leaf', 3), n=7, z=0, seed=1, flowers=()):
         """A tuft of grass at the foot of something, flowers in it if any are named."""
-        for i in range(n):
-            u = (i + .5) / n * 2 - 1; q = rnd(seed, i, 7); s.rod((x + u * r * .45, y + q, z), (x + u * r * (1 + q * .3), y + q * 1.6, z + r * (1.25 - abs(u) * .55) * (.8 + q * .4)), .72, (dk(col), col, lt(col))[int(q * 3)], shaded=False)
-        for i, c in enumerate(flowers): q = rnd(seed, i, 9); s.ball(x + (i - (len(flowers) - 1) / 2.) * r * .8, y + 1, z + r * (.7 + q * .5), 1.25, c)
+        s.decal(x, y, z, s.TUFT[seed % 3] if r >= 4 else s.TUFT[seed % 3][1:], {'4': lt(col), '3': col, '2': dk(col), '1': dk(col, 2)}, seed % 2 == 0)
+        for i, c in enumerate(flowers): u = (i - (len(flowers) - 1) / 2.) * 3.4; s.decal(x + u, y, z + 3 + (i + seed) % 2 * 2, [".f.", "fyf", ".f."] if (i + seed) % 3 else ["f.f", ".y.", "f.f"], {'f': c, 'y': ('petal_yellow', 3) if c[0] != 'petal_yellow' else ('gold', 2)})
     def bark(s, x, y, r, z0, z1, col=('bark', 3), ry=None, taper=0.0, seed=1, ribs=11, moss=None):
         """A tree's trunk: a round core and the ridges of its bark."""
         ry = ry or r * .8; s.cyl(x, y, r, z0, z1, col, ry=ry, taper=taper); h = z1 - z0
@@ -112,11 +123,7 @@ ICON = {'big': ["......1222221........", "aa..123344433221.....", "aaa1234444444
         'small': ["....12221.....", "a.1234433321..", "aa2sssssssss2.", "aa1222333221..", "a...1122211...", ".....b..b.....", "....cccccc....", ".....bbbb....."]}
 def icon(v, x, y, z, kind='big', ship=('petal_red', 3), fin=None, deck=('wood_dark', 2), turned=False, glow=False, stripe=('petal_white', 3)):
     """A little blimp drawn on something that faces the viewer: its middle at x, on the face at y, its lower edge at z."""
-    rows = ICON[kind]; w = max(len(q) for q in rows); h = len(rows); fin = fin or dk(ship)
-    for j, q in enumerate(rows):
-        for i, c in enumerate(q):
-            if c == '.': continue
-            col = {'a': fin, 'b': deck, 'c': lt(deck), 's': stripe}.get(c) or shade(ship, int(c) - 3); a = math.floor(x - w / 2. + .5) + (w - 1 - i if turned else i); zz = math.floor(z) + h - 1 - j; yy = math.floor(y); v.box(a, yy, zz, a + 1, yy + 1, zz + 1, col, flat=True, glow=glow)
+    fin = fin or dk(ship); v.decal(x, y, z, ICON[kind], {'a': fin, 'b': deck, 'c': lt(deck), 's': stripe, '1': dk(ship, 2), '2': dk(ship), '3': ship, '4': lt(ship)}, turned)
 def blimp_sign(v, x, y, z, w=24, h=13, board=('wood_light', 3), frame=('wood', 2), ship=('petal_red', 3), deck=('wood_dark', 2), kind=None, glow=False, thick=2, fin=None, turned=False, stripe=('petal_white', 3)):
     """A board with a blimp on it, facing the viewer: its middle at x, its front at y, its lower edge at z."""
     a = x - w / 2.; v.box(a, y - thick, z, a + w, y, z + h, board)
@@ -136,7 +143,7 @@ def prop_pic(id):
     if id not in _PIC:
         f, foot, room, h, kw, cast = PROPS[id]; fx, fy = foot; l, r, b, fr = room; n = int(kw.get('anim', 1)); pics = []; at = None; info = {}
         for k in range(n):
-            v = M(-math.ceil(fx / 2.) * 16 - l * 16, -fy * 16 - b * 16, math.ceil(fx / 2.) * 16 + r * 16, fr * 16, h); f(v, k) if n > 1 else f(v); i2 = {}; a, _, _ = draw(v, cast=cast, info=i2); pics.append(a); info = i2 if k == 0 else info; org = (v.ax, v.ay, v.H)
+            v = M(-math.ceil(fx / 2.) * 16 - l * 16, -fy * 16 - b * 16, math.ceil(fx / 2.) * 16 + r * 16, fr * 16, h); f(v, k) if n > 1 else f(v); i2 = {}; a, _, _ = draw(v, cast=cast, info=i2); a = v.finish(a); pics.append(a); info = i2 if k == 0 else info; org = (v.ax, v.ay, v.H)
         al = np.max([p[..., 3] for p in pics], 0); ys, xs = np.nonzero(al); x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1; ims = [Image.fromarray(p[y0:y1, x0:x1], 'RGBA') for p in pics]; at = (int(x0) - org[0] - 1, int(y0) - org[1] - org[2] - 1)
         e = {'solid': kw.get('solid', 1), 'harvest': None, 'hp': 0, 'sway': bool(kw.get('sway', False)), 'glow': kw.get('light') is not None, 'foot': [fx, fy] if (fx, fy) != (1, 1) else None, 'band': 283}
         e['ox'] = at[0] + (8 if fx % 2 == 0 else 0); e['oy'] = at[1] + 3
@@ -210,31 +217,47 @@ def _sheet(p):
 def _shade(im, at, base, W, k=(.42, .22)):
     """Roughly what the game throws on the ground for a standing picture."""
     a = np.array(im)[..., 3] > 200; h, w = a.shape; ys, xs = np.nonzero(a); up = h - 2 - ys; X = (at[0] + xs + up * k[0]).astype(int); Y = (at[1] + h - 2 - up * k[1] * -1 - 0).astype(int); m = np.zeros((base.height, base.width), bool); ok = (X >= 0) & (X < base.width) & (Y >= 0) & (Y < base.height); m[Y[ok], X[ok]] = True; A = np.array(base).astype(float); A[m, :3] = A[m, :3] * .72 + np.array([20, 14, 44]) * .06; return Image.fromarray(A.astype(np.uint8), 'RGBA')
+def tint(W, ox, oy, zone):
+    """How the light of the photograph colors things: the open ground in it against the ground as it is painted."""
+    from art280_ground import turf_piece
+    a = np.array(W)[..., :3].reshape(-1, 3).astype(float); r, k = turf_piece('sand' if zone == 'coast' else zone); raw = TAB[r, (k * 2).astype(int)].reshape(-1, 3).astype(float); m0 = np.median(raw, 0); n = a / np.maximum(a.sum(1, keepdims=True), 1); d = np.abs(n - m0 / m0.sum()).sum(1); near = a[(d < .10) & (np.abs(a.sum(1) - m0.sum()) < 160)]
+    return np.clip(np.median(near, 0) / m0, .7, 1.35) if len(near) > 4000 else np.ones(3)
 def look(zone, si, scale=2, box=None, bare='/tmp/yards/bare', out='/tmp/yards/art', shades=True):
     y = yard(zone, si); d, im, at = y.data(); sx, sy = y.site[0] * 16, y.site[1] * 16; p = '%s/g_%s_%d.png' % (bare, zone, si); near = []
     if os.path.exists(p):
         B = json.load(open('/tmp/yards/bare2.json'))['yards']['%s_%d' % (zone, si)]; W = Image.open(p).convert('RGBA').resize((640, 360), 0); ox, oy = sx - (B['cam'][0] - 320), sy - (B['cam'][1] - 180); ks = {(x, r[0]) for r in d['keep'] for x in range(r[1], r[2] + 1)}
         near = [[q[2], q[0], q[1], 0, 0, False] for q in B['props'] if (q[0], q[1]) not in ks]
     else: W = Image.new('RGBA', (640, 360), TABC(GRASS['sand' if zone == 'coast' else zone], 4)); ox, oy = 312, 200
-    ox, oy = int(round(ox)), int(round(oy)); W.alpha_composite(im, (ox + at[0], oy + at[1])) if ox + at[0] >= 0 and oy + at[1] >= 0 else W.paste(im, (ox + at[0], oy + at[1]), im); L = []
+    ox, oy = int(round(ox)), int(round(oy)); tn = tint(W, ox, oy, zone) if os.path.exists(p) else np.ones(3)
+    def lit(i): q = np.array(i.convert('RGBA')).astype(float); q[..., :3] = np.clip(q[..., :3] * tn, 0, 255); return Image.fromarray(q.astype(np.uint8), 'RGBA')
+    im = lit(im); wt = y.g.kinds.get('water', set()) | y.g.kinds.get('lava', set())
+    if wt:
+        q = Image.new('L', (640, 360)); px = q.load()
+        for a, b in wt:
+            for i in range(16):
+                for j in range(16):
+                    if 0 <= ox + a * 16 + i < 640 and 0 <= oy + b * 16 + j < 360: px[ox + a * 16 + i, oy + b * 16 + j] = 255
+        from PIL import ImageFilter
+        q = q.filter(ImageFilter.GaussianBlur(5)).point(lambda v: 255 if v > 118 else 0); rr = 'lava' if y.g.kinds.get('lava') else {'swamp': 'water_swamp', 'coast': 'water_teal'}.get(zone, 'water'); W.paste(Image.new('RGBA', (640, 360), TABC(rr, 4)), (0, 0), q)
+    W.alpha_composite(im, (ox + at[0], oy + at[1])) if ox + at[0] >= 0 and oy + at[1] >= 0 else W.paste(im, (ox + at[0], oy + at[1]), im); L = []
     def pic(id):
         if id in PROPS: ims, a, e = prop_pic(id); return ims[0], e['ox'], e['oy']
         e = OLD()[id]; return _sheet('world/props.png').crop((e['x'], e['y'], e['x'] + e['w'], e['y'] + e['h'])), -(e['w'] // 2), -e['h'] + 2
     for id, tx, ty, dx, dy, fl in y.props + near:
         if id not in PROPS and id not in OLD(): continue
-        i, a, b = pic(id); px, py = tx * 16 + 8 + dx, ty * 16 + 13 + dy
+        i, a, b = pic(id); i = lit(i); px, py = tx * 16 + 8 + dx, ty * 16 + 13 + dy
         if fl: i = i.transpose(Image.FLIP_LEFT_RIGHT); a = -a - i.width
         z = -999 if (PROPS[id][4].get('flat') if id in PROPS else id.startswith('rug_')) else py; L.append((z, i, (px + a, py + b), z > -900))
     for f in y.folk:
         s2 = _sheet('actors/%s.png' % f['who']); fr = f['frame']; q = s2.crop((fr % 17 * 32, fr // 17 * 40, fr % 17 * 32 + 32, fr // 17 * 40 + 40));
         if f.get('sit'): q2 = Image.new('RGBA', (32, 40)); q2.paste(q.crop((0, 0, 32, 30)), (0, 4)); q2.paste(q.crop((0, 34, 32, 40)), (0, 34)); q = q2
         if f.get('flip'): q = q.transpose(Image.FLIP_LEFT_RIGHT)
-        L.append((f['at'][1], q, (f['at'][0] - 16, f['at'][1] - 37), True))
+        L.append((f['at'][1], lit(q), (f['at'][0] - 16, f['at'][1] - 37), True))
     def dockpic():
-        if y.back: W.alpha_composite(y.back[0], (ox + y.back[1][0], oy + y.back[1][1]))
+        if y.back: W.alpha_composite(lit(y.back[0]), (ox + y.back[1][0], oy + y.back[1][1]))
         if y.ship:
-            Bt = json.load(open(R + '/data/buildings_atlas.json')); k = 'blimp_ship_%s_%s' % (zone if 'blimp_ship_%s_r' % zone in Bt else 'home', y.ship[2]); e = Bt[k]; W.alpha_composite(_sheet('buildings/buildings.png').crop((e['x'], e['y'], e['x'] + e['w'], e['y'] + e['h'])), (ox + int(y.ship[0]) - e['w'] // 2, oy + int(y.ship[1]) - e['h']))
-        if y.dock: W.alpha_composite(y.dock[0], (ox + y.dock[1][0], oy + y.dock[1][1]))
+            Bt = json.load(open(R + '/data/buildings_atlas.json')); k = 'blimp_ship_%s_%s' % (zone if 'blimp_ship_%s_r' % zone in Bt else 'home', y.ship[2]); e = Bt[k]; W.alpha_composite(lit(_sheet('buildings/buildings.png').crop((e['x'], e['y'], e['x'] + e['w'], e['y'] + e['h']))), (ox + int(y.ship[0]) - e['w'] // 2, oy + int(y.ship[1]) - e['h']))
+        if y.dock: W.alpha_composite(lit(y.dock[0]), (ox + y.dock[1][0], oy + y.dock[1][1]))
         px = W.load(); st = {'rope': ('straw', 3, 1), 'chain': ('iron', 4, 1), 'vine': ('leaf_dark', 4, 1), 'hide': ('leather', 3, 1), 'reed': ('reed', 3, 1), 'wire': ('silver', 3, 1), 'gilt': ('gold', 3, 1), 'silk': ('petal_white', 3, 1)}
         for a, b, c, e, sl, stf in y.ropes:
             p0 = (y.ship[0] + a, y.ship[1] + b); p1 = (c, e); n = max(2, int(max(abs(p1[0] - p0[0]), abs(p1[1] - p0[1]) + sl))); r = st[stf]; hi, lo = TABC(r[0], r[1]), TABC(r[0], r[2])

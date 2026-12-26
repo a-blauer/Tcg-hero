@@ -278,6 +278,16 @@ class Plot:
         """The tiles (from the one you board on) of which at least `share` lies in m."""
         tx0, ty0 = s.x0 // 16, s.y0 // 16; q = m.reshape(s.h // 16, 16, s.w // 16, 16).mean((1, 3)) >= share; ys, xs = np.nonzero(q); return {(int(x) + tx0, int(y) + ty0) for x, y in zip(xs, ys)}
     def kind(s, name, m, share=.5): s.kinds.setdefault(name, set()).update(m if isinstance(m, set) else s.tiles(m, share))
+    def cells_of(s, t):
+        """The pixels of these tiles."""
+        m = s.none.copy()
+        for x, y in t:
+            a, b = x * 16 - s.x0, y * 16 - s.y0
+            if 0 <= a < s.w and 0 <= b < s.h: m[b:b + 16, a:a + 16] = True
+        return m
+    def wet(s, m, name='water', share=.5, edge=5):
+        """Real water (or lava) where m is, tile by tile: the paint stops short of it, so the game can draw its own bank and shore there. Gives back its pixels."""
+        t = s.tiles(m, share); s.kind(name, t); c = s.cells_of(t); s.r[grow(c, edge, True)] = -1; return c
     @staticmethod
     def rows(t):
         """Tiles as [row, first, last] runs."""

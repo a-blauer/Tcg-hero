@@ -445,13 +445,10 @@ def pumpkin(v, x, y, z, r, col=PUMP, stem=True, squash=.80, deep=None, n=None):
     U, W, Q = (X - x) / rx, (Y - y) / ry, (Z - cz) / rz; ph = np.arctan2(W, U); rib = np.abs(np.cos(ph * n / 2.)); rho = np.hypot(U, W); lim = (.93 + .08 * rib) ** 2; dim = .22 * np.exp(-(rho / .30) ** 2); m = rho ** 2 + (Q + np.where(Q > 0, dim, 0)) ** 2 <= lim; nr = (U / rx * .9, W / ry, Q / rz)
     v._put(sl, m, col, nrm=nr); v._put(sl, m & (rib < (.30 if r > 12 else .36)), dk(col), nrm=nr); v._put(sl, m & (rib < (.12 if r > 12 else .16)), dk(col, 2), nrm=nr); v._put(sl, m & (rib > .90) & (U < .35) & (Q > -.2), lt(col), nrm=nr)
     if stem: t = z + rz * 1.72; v.line3([(x, y, t), (x + r * .05, y, t + r * .22), (x + r * .24, y, t + r * .36)], max(.8, r * .12), ('leaf', 2)); v.ell(x, y, t + .4, max(1.4, r * .26), max(1., r * .18), max(.8, r * .08), ('leaf', 3))
-FACE = [".2.....2.", "222...222", ".2.....2.", ".........", "2.2.2.2.2", "222222222", ".22.2.22."]; FACE5 = ["2...2", "22.22", ".....", "2.2.2", ".222."]
+FACE = ["d2d...d2d", "222d.d222", "dddd.dddd", ".........", "2dd2d2dd2", "d2222222d", ".dd2d2dd."]; FACE5 = ["2d.d2", "dd.dd", ".....", "2d2d2", "d222d"]
 def carved(v, x, y, z, r):
     """The face of a lantern cut into it, lit from within."""
-    pumpkin(v, x, y, z, r); q = FACE if r >= 6 else FACE5; f = math.floor(y + r * .72 + 1.4); w = len(q[0]); a0 = math.floor(x - w / 2. + .5); z0 = math.floor(z + r * .8 * .94 - len(q) / 2. + (.6 if r >= 6 else 0))
-    for j, t in enumerate(q):
-        for i, c in enumerate(t):
-            if c != '.': zz = z0 + len(q) - 1 - j; v.box(a0 + i, f - 4, zz, a0 + i + 1, f, zz + 1, ('light_warm', 2 if j < 3 or i % 3 else 1), glow=True)
+    pumpkin(v, x, y, z, r, ('leaf_autumn', 3)); q = FACE if r >= 6 else FACE5; v.box(x - 1, y - 1, z + r, x + 1, y + 1, z + r + 1, ('light_warm', 2), glow=True); v.decal(x, y + r * .72, z + r * .8 * .94 - len(q) / 2. + (3 if r >= 6 else 2), q, {'2': ('petal_yellow', 4), '1': ('fire', 3), 'd': ('leaf_red', 0)})
 def sheaf(v, x, y, h=20, col=('wheat', 4), seed=1, r=3.4):
     q = np.random.RandomState(seed)
     for i in range(17): a = q.rand() * TAU; e = q.rand(); v.rod((x + math.cos(a) * r * e, y + math.sin(a) * r * .6 * e, 0), (x + math.cos(a) * r * 1.5 * e + q.uniform(-.6, .6), y + math.sin(a) * r * .8 * e, h * q.uniform(.8, 1.06)), .8, [dk(col), col, col, lt(col)][q.randint(4)], shaded=False)
