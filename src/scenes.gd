@@ -2,7 +2,7 @@ class_name Scenes
 ## 1.18.0: small places in the open country that nobody tells you about, made by hand: data/scenes/<zone>.json, a list of
 ##   {"id": "meadow_table", "name": "The Long Table", "x": 512, "y": 300,          its middle, in tiles from the zone's north-west corner (as in data/dress.json)
 ##    "clear": [10, 7],                                                            half the ground it needs, across and down: the zone's own dressing keeps off it
-##    "ground": [["soil", dx, dy, rx, ry], ...],                                   patches of other ground: soil forest meadow path sand desert barrens swamp autumn volcanic steppe ruin_floor
+##    "ground": [["soil", dx, dy, rx, ry, 1], ...],                                patches of other ground: soil forest meadow path sand desert barrens swamp autumn volcanic steppe ruin_floor water. 1 (may be left out): a wide patch with easy edges
 ##    "props": [[dx, dy, "in_x!", ox, oy, 1], ...],                                what stands there; a name ending in "!" cannot be gathered. ox, oy (may be left out): moved by so many pixels; 1: turned round
 ##    "flat": [["wa_quilt", dx, dy], ...],                                         a picture painted into the ground itself, its middle at dx, dy (parts of a tile are fine): you walk over it (SHEETS)
 ##    "moves": [["wa_pinwheel", dx, dy, up, 0.12], ...],                           a picture with frames, its foot at dx, dy and up pixels over the ground; seconds a frame if the sheet does not say (SHEETS)
@@ -30,10 +30,11 @@ static func taken(b: String, x: int, y: int) -> bool:
 static func lay_ground(w: World, b: String, y0: int) -> void:
 	for s in of(b):
 		for g in s.get("ground", []):
-			var id := int(w.gi[String(g[0])]); var rx := float(g[3]); var ry := float(g[4])
+			var id := int(w.gi[String(g[0])]); var rx := float(g[3]); var ry := float(g[4]); var soft: bool = (g as Array).size() > 5
 			for dy in range(-int(ceil(ry)), int(ceil(ry)) + 1):
 				for dx in range(-int(ceil(rx)), int(ceil(rx)) + 1):
 					var e := sin(dx * 1.7 + float(s.x)) * 0.10 + cos(dy * 2.1 + dx * 0.6 + float(s.y)) * 0.12      # never a clean oval
+					if soft: e = sin(dx * 0.55 + float(s.x)) * 0.07 + sin(dy * 0.8 + dx * 0.3 + float(s.y)) * 0.09      # (a sixth word, 1: a wide patch with long, easy edges instead of small teeth)
 					if pow(dx / rx, 2.0) + pow(dy / ry, 2.0) > 1.0 + e: continue
 					w.dress_g[(y0 + int(s.y) + int(g[2]) + dy) * World.N + int(s.x) + int(g[1]) + dx] = id
 static func _strewn(id: String) -> bool:
@@ -82,9 +83,9 @@ static func paint(w: World, img: Image, tx0: int, ty0: int) -> void:
 				img.blend_rect(_pics[sh], r, at)
 static func _moving(m: Array, at: Vector2) -> Sprite2D:
 	## One picture with frames, playing over and over. They all go by the same clock, each from its own frame, so a row of them does not move as one.
-	var a := art(String(m[0])); var g := Sprite2D.new(); g.texture = DB.t("world/" + String(a.sheet)); var n := int(a.get("n", 1)); var ww := float(a.at[2]) / n
-	g.region_enabled = true; g.region_rect = Rect2(float(a.at[0]), float(a.at[1]), float(a.at[2]), float(a.at[3])); g.hframes = n; g.centered = false
-	g.position = at; g.offset = Vector2(-floorf(ww / 2.0), -float(a.at[3]) + 2.0 - float(m[3])); var tm = a.get("t", 0.14)
+	var a := art(String(m[0])); var g := Sprite2D.new(); g.texture = DB.t("world/" + String(a.sheet)); var n := int(a.get("n", 1)); var cols := int(a.get("cols", n)); var ww := float(a.at[2]) / cols
+	g.region_enabled = true; g.region_rect = Rect2(float(a.at[0]), float(a.at[1]), float(a.at[2]), float(a.at[3])); g.hframes = cols; g.vframes = ceili(float(n) / cols); g.centered = false      # (a long strip goes on in a second row)
+	g.position = at; g.offset = Vector2(-floorf(ww / 2.0), -float(a.at[3]) / g.vframes + 2.0 - float(m[3])); var tm = a.get("t", 0.14)
 	if tm is float and m.size() > 4: tm = float(m[4])
 	var tw := g.create_tween().set_loops()
 	if tm is Array:
@@ -182,11 +183,11 @@ static func shadowless(m: Dictionary) -> bool:
 	## What lies on the ground, is cut into it ("sunk"), or hangs over it, does not throw the shadow of something that stands on it.
 	var d: Dictionary = m.get("wild", {}); return d.has("lies") or d.has("bob") or d.has("sunk")
 static func fit(w: World, s: Sprite2D, m: Dictionary, nodes: Array) -> void:
-	## "lies": it is part of the ground, under everyone's feet. "lights": [[kind, x, y, size], ...], where they are in the picture. "bob": it hangs in the air, and rises and sinks by so many pixels. "moves": parts of it with pictures of their own (_part).
+	## "lies": it is part of the ground, under everyone's feet. "lights": [[kind, x, y, size], ...], where they are in the picture. "bob": it hangs in the air, and rises and sinks by so many pixels.
 	var d: Dictionary = m.wild
 	if d.has("lies"): s.z_index = -8
 	for q in d.get("lights", []): nodes.append(Lighting.spot(w.light_root, String(q[0]), s.position + s.offset + Vector2(float(q[1]), float(q[2])), float(q[3]) if (q as Array).size() > 3 else 1.0))
-	for q in d.get("moves", []): _part(s, q)
+	for q in d.get("moves", []): _part(s, q)                           # and what of it moves by itself
 	if d.has("bob"):
 		var o := s.offset; var n := int(d.bob); var tw := s.create_tween().set_loops(); var rest := 0.24 + fposmod(s.position.x * 0.013, 0.12)
 		for k in range(1, n * 2 + 1): var y := float(k if k <= n else n * 2 - k); tw.tween_callback(func(): s.offset = o - Vector2(0, y)).set_delay(rest * (2.0 if k == 1 or k == n + 1 else 1.0))
