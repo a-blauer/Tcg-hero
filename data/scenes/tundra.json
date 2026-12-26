@@ -26,7 +26,7 @@
   "ground": [],
   "props": [[4, -1, "wb_igloo"], [-5, 0, "wb_igloo_old"], [-11, 1, "wb_stove"], [9, 1, "barrel!"], [10, -1, "log_pile!"], [-8, -4, "rock_snow"], [12, -4, "tree_snowpine0"], [-1, 4, "frostgrass"], [-9, 4, "bush_frost"], [8, 4, "frostgrass"]],
   "air": [["smoke", 5.7, -1, 82], ["drip", 2.3, -1, 34]],
-  "folk": [{"at": [6.6, 0.8], "who": "villager_m06", "frame": 17, "name": "Osk", "say": ["My sister said a stove in an igloo was a bad idea. This is my third igloo.", "The first one lasted until the soup was ready.", "It's very cozy, right up until noon.", "I've nearly worked out where to put the chimney."]}]},
+  "folk": [{"at": [6.6, 0.8], "who": "villager_m06", "frame": 17, "name": "Ansgar", "say": ["My sister said a stove in an igloo was a bad idea. This is my third igloo.", "The first one lasted until the soup was ready.", "It's very cozy, right up until noon.", "I've nearly worked out where to put the chimney."]}]},
  {"id": "tundra_skate", "name": "the Skated Swan", "x": 675, "y": 346, "clear": [13, 9],
   "ground": [],
   "props": [[0, 3, "wb_skatepond"], [8, 1, "wb_skates"], [-8, 2, "bench_log!"], [7, -3, "lantern_post!"], [-7, -4, "lantern_post!"], [10, -2, "tree_snowpine1"], [-11, -1, "tree_snowpine0"], [9, 5, "bush_frost"], [-9, 5, "frostgrass"], [2, -6, "rock_snow"]],
