@@ -19,6 +19,13 @@ for _n in NAMES:
         TAB[ID[_n], _k] = _c[_k // 2] if _k % 2 == 0 else (_h[_k // 2] if _k // 2 < len(_h) else tuple((_c[_k // 2][i] + _c[_k // 2 + 1][i]) // 2 for i in range(3)))
 GRASS = {'meadow': 'grass_meadow', 'forest': 'grass_forest', 'autumn': 'grass_autumn', 'coast': 'grass_meadow', 'swamp': 'grass_swamp', 'steppe': 'grass_steppe', 'fungal': 'moss_fungal', 'sand': 'sand', 'desert': 'desert', 'barrens': 'barrens', 'tundra': 'snow', 'volcanic': 'ash', 'crystal': 'ground_crystal', 'path': 'dirt', 'soil': 'soil'}
 _J = json.load(open(R + '/data/turf.json')); _S = _J['size']; _T = None; _TC = {}
+# Mirefen and Emberfall are drawn in grounds of their own (Lands.SKIN): what is laid here as swamp or path is painted as they show it, where the turf sheet has it
+SKIN = {'swamp': {'swamp': 'fen_moss', 'path': 'fen_path', 'soil': 'fen_peat', 'sand': 'fen_mud'}, 'volcanic': {'volcanic': 'basalt', 'path': 'cinder', 'soil': 'ashfall', 'sand': 'ashfall'}}
+GRASS.update(fen_moss='grass_swamp', fen_path='mud', fen_peat='soil', fen_mud='ash', basalt='basalt', cinder='ash', ashfall='ash')
+BLADES = {'fen_moss': ('reed', -3.5)}                                      # whose blades hang over an edge in another ramp, and how many steps from the 4.5 they have elsewhere
+RIMS = {'fen_path': ('mud', 0.5), 'cinder': ('ash', 0.5)}                   # what a rim of trodden earth is there
+def skin(zone, kind):
+    q = SKIN.get(zone, {}).get(kind, kind); return q if q in _J['at'] else kind
 
 
 def turf_piece(kind):
@@ -100,7 +107,7 @@ class Plot:
     def put(s, m, ramp, k): s.r[m] = ID[ramp]; s.k[m] = k if np.isscalar(k) else k[m]
     def add(s, m, d): m = m & s.on; s.k[m] += d if np.isscalar(d) else d[m]
     def turf(s, m, kind=None, d=0.0):
-        r, k = turf_piece(kind or ('sand' if s.zone == 'coast' else s.zone)); ix = np.ix_(s.wy, s.wx); m = m & True; s.r[m] = r[ix][m]; s.k[m] = (k[ix] + d)[m]
+        r, k = turf_piece(skin(s.zone, kind or ('sand' if s.zone == 'coast' else s.zone))); ix = np.ix_(s.wy, s.wx); m = m & True; s.r[m] = r[ix][m]; s.k[m] = (k[ix] + d)[m]
     def patches(s, m, size=30, seed=1, lo=.36, hi=.64, down=-.5, up=.5):
         """Large soft patches a half step lighter and darker."""
         q = s.n(size, seed); s.add(m & (q < lo), down); s.add(m & (q > hi), up)
@@ -110,6 +117,7 @@ class Plot:
         for c, (dx, dy) in {'t': (0, 1), 'l': (1, 0), 'b': (0, -1), 'r': (-1, 0)}.items():
             if c in sides: e |= s.edge(m, dx, dy)
         if broken: e &= s.n(8, seed + 20, 1) > broken
+        if ramp == 'dirt' and skin(s.zone, 'path') in RIMS: q = RIMS[skin(s.zone, 'path')]; ramp, k = q[0], k + q[1]
         s.put(e, ramp, k); return e
     def sunk(s, m, d=-1.0, n=2):
         """The ground of m lies lower than what is round it: the shade of its upper and left edge falls on it."""
@@ -126,7 +134,7 @@ class Plot:
         return f
     def fringe(s, m, kind=None, seed=1, long=3, thick=.55, d=0.0, top=True):
         """The turf round a floor hangs over its edge: blades standing up along its lower side, a lip in shade along its upper and left side."""
-        kind = kind or s.zone; own = GRASS[kind]; n1 = s.n(7, seed + 40, 1); n2 = np.random.RandomState(seed + 9).rand(1, s.w); bot = s.edge(m, 0, -1) & (n1 > 1 - thick) ; lay = s.none.copy()
+        kind = skin(s.zone, kind or s.zone); own, more = BLADES.get(kind, (GRASS[kind], 0)); d += more; n1 = s.n(7, seed + 40, 1); n2 = np.random.RandomState(seed + 9).rand(1, s.w); bot = s.edge(m, 0, -1) & (n1 > 1 - thick) ; lay = s.none.copy()
         for i in range(long): lay |= shift(bot, 0, -i) & (n2 > .30 + .2 * i) & m
         side = (s.edge(m, 1, 0) | s.edge(m, -1, 0)) & (n1 > 1 - thick * .8); lay |= side
         if top: t = s.edge(m, 0, 1); lay |= t & (n1 > 1 - thick); lay |= shift(t, 0, 1) & (n1 > 1 - thick) & (n2 > .5) & m

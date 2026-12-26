@@ -415,15 +415,15 @@ class Caps:
 class Screens:
     """The Windsteppe: hide screens on poles, set zigzag so the wind does not lay them flat, each with its clan's sign."""
     def run(v, r):
-        c = [('fur_cream', 3), ('cloth_red', 3), ('fur_cream', 2), ('cloth_yellow', 3)][(r.seed + (r.bit in (E_, S_, SE, SW))) % 4]; m = ('cloth_red', 2) if c[0] != 'cloth_red' else ('cloth_yellow', 4)
-        if not r.ew: c = ('fur_cream', 3 if r.post else 2)                # going away from you: one cloth all along, or it is nothing but stripes
+        late = r.bit in (E_, S_, SE, SW); red = r.ew and r.seed % 4 == 1                 # one screen in four is red; the rest are plain hide, or it is nothing but stripes
+        c = ('cloth_red', 3) if red else ('fur_cream', 3 if r.ew or r.post else 2); m = ('cloth_yellow', 4) if red else ('cloth_red', 3)
         z = 4.6 if not r.ew else 2.6; o0, o1 = (z, 0) if r.post else (-z, 0)
         a, b = r.at(0, o0), r.at(r.L, o1); n = (-(b[1] - a[1]), b[0] - a[0]); q = math.hypot(*n); n = (n[0] / q, n[1] / q)
         if n[1] < 0: n = (-n[0], -n[1])
         th = .9; v.slab([(a[0] - n[0] * th, a[1] - n[1] * th), (b[0] - n[0] * th, b[1] - n[1] * th), (b[0] + n[0] * th, b[1] + n[1] * th), (a[0] + n[0] * th, a[1] + n[1] * th)], 'z', 2, 23, c)
         def on(t, z0, z1, col, w=1.0): p, p2 = lerp(a, b, t), lerp(a, b, min(1, t + w / r.L)); v.slab([(p[0], p[1]), (p2[0], p2[1]), (p2[0] + n[0] * 1.7, p2[1] + n[1] * 1.7), (p[0] + n[0] * 1.7, p[1] + n[1] * 1.7)], 'z', z0, z1, col)
-        on(0, 21, 23, ('leather', 3) if r.ew else ('cloth_red', 3), r.L); on(0, 2, 4, ('leather', 2), r.L)
-        for i in range(4 if r.ew else 0): on(.05 + i * .24, 14 - abs(i - 1.5) * 2 + (2 if r.seed % 2 else 0), 16.6 - abs(i - 1.5) * 2 + (2 if r.seed % 2 else 0), m, 2.0)
+        on(0, 20 if r.ew else 21, 23, m if r.ew else ('cloth_red', 3), r.L); on(0, 2, 4, ('leather', 2), r.L)
+        if r.ew and not r.post and r.seed % 4 in (1, 3) and late: on(.40, 9, 16, m, 2.2); on(.22, 11, 14, m, 5.0)                    # a clan's sign: a plain diamond
         x, y, _ = r.at(r.L, 0); v.cyl(x, y, 1.3, 0, 25, ('wood_light', 2)); v.ell(x, y, 25.6, 1.8, 1.7, 1.4, ('wood', 3))
     def post(v, x, y, arms, seed, gate=0):
         s = 4.6 if arms & (N_ | S_) else 2.6; p = (x + s, y) if arms & (N_ | S_) and not arms & (E_ | W_) else (x, y + s)

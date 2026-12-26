@@ -137,7 +137,7 @@ def _(Y):
     d.post(48, -9, 0, 40, ('wood', 2), 1.4); d.rod((48, -9, 39), (53, -9, 40), .9, ('wood', 2), shaded=False); d.lantern(53, -9, 29, 5, 6); d.rod((53, -9, 37), (53, -9, 40), .72, ('iron', 2), shaded=False)
     Y.set_dock(d); Y.moor(34, -26, 'r', 2); Y.lamp('lantern', 53, -41)
     Y.put('meadow_windsock', 110, -6); Y.nose((110, -80), 1); Y.rope((-60, -49), (-62, -12), 5); g.stamp(-62, -10, '.3.|.2.|121', 'wood')
-    Y.put('meadow_shed', -112, -18); Y.put('meadow_sign', -72, 50); Y.put('meadow_lamp', -72, 2); Y.put('meadow_churns', 76, -4); Y.put('meadow_apples', 84, 44); Y.put('meadow_scarecrow', 146, 40); Y.put('meadow_lamp', 112, 48, True)
+    Y.put('meadow_shed', -112, -18); Y.put('meadow_sign', -72, 50); Y.put('meadow_lamp', -72, -2); Y.put('meadow_churns', 76, -4); Y.put('meadow_apples', 84, 44); Y.put('meadow_scarecrow', 146, 40); Y.put('meadow_lamp', 112, 48, True)
     Y.who(-118, -16, 'villager_m03', ['I sit here even when I have nowhere to go.', 'The hay wagon is the best seat in the meadow.'], 'the traveler', sit=True)
     Y.who(54, 16, 'villager_m17', ['Eggs go on first. Then people. Then the churns.', 'Watch the windsock. When it stands straight out, hold your hat.'], 'the porter')
 
@@ -479,7 +479,7 @@ def _(v):
     v.post(-9, -7, 0, 38, ('wood', 2), 1.6, ('wood', 4)); v.rod((-9, -7, 35), (13, -7, 35), 1.1, ('wood', 2)); v.rod((-9, -7, 27), (-2, -7, 35), .9, ('wood', 2), shaded=False)
     for x in (-3, 9): v.rod((x, -6, 35), (x, -6, 31), .72, ('iron', 3), shaded=False)
     v.box(-8, -7, 17, 14, -5, 31, OAKL); v.box(-8, -7, 30, 14, -5, 31, lt(OAKL)); v.box(-8, -5.4, 17, 14, -4.6, 18, ('wood', 3)); icon(v, 3.5, -5, 18, 'big', ('leaf_autumn', 4), ('petal_red', 3), ('wood', 1)); pumpkin(v, -4, -3, 0, 4, ('leaf_autumn', 4)); sheaf(v, -11, -4, 15, seed=5, r=2.6)
-@prop('autumn_lantern', room=(0, 0, 0, 0), h=40, light='candle')
+@prop('autumn_lantern', room=(0, 0, 0, 0), h=40, light='torch')
 def _(v): v.bark(0, -7, 4, 0, 15, ('bark', 3), ry=3, ribs=6); v.cyl(0, -7, 4.4, 14, 15.6, ('wood_light', 3), ry=3.2); carved(v, 0, -7, 15.6, 6.6); v.tuft(-3, -3, 4, ('leaf_gold', 3), seed=2); v.tuft(4, -3, 3, ('leaf_gold', 2), seed=5)
 @prop('autumn_roller', foot=(2, 1), room=(1, 1, 0, 0), h=32)
 def _(v):
@@ -493,7 +493,7 @@ def _(v):
     for i, x in enumerate((-6, 0, 6)): v.rod((x - 1, -4, 0), (x * .35, -7, 26), .9, ('wood_light', 3), shaded=False)
     for k in (-2, 0, 2): v.rod((-2.1 + k * .8, -7, 26), (-2.6 + k * 1.3, -7, 33), .72, ('iron', 3), shaded=False)
     v.rod((-5, -7, 26.5), (1, -7, 26.5), .72, ('iron', 3), shaded=False); v.box(-3, -7, 27, 4, -6, 29, ('wood', 2)); v.rod((2.4, -7, 26), (7, -6, 17), 1.2, ('wood', 3)); v.rod((-8, -8, 14), (8, -8, 14), 1, ('wood', 2)); v.post(-8, -8, 0, 15, ('wood', 2), 1.2); v.post(8, -8, 0, 15, ('wood', 2), 1.2)
-@prop('autumn_bigpumpkin', foot=(4, 1), room=(1, 1, 1, 0), h=84)
+@prop('autumn_bigpumpkin', foot=(4, 1), room=(1, 1, 1, 0), h=84, light='lamp', lit=(21, 1, 30))
 def _(v):
     """The pumpkin that won the fair: big enough to wait inside."""
     x, y, z, r, rz = 0, -14, 0, 34, 27; pumpkin(v, x, y, z, r, PUMP, False, rz / 34., 17, 16)
@@ -506,7 +506,7 @@ def _(v):
     for i in range(30): a = q.uniform(-.1, 1.1) * math.pi; e = q.uniform(.7, 1); v.rod((math.cos(a) * 11 * e, -8 + math.sin(a) * 7 * e, 0), (math.cos(a) * 2 + q.uniform(-1, 1), -8 + math.sin(a) * 1.4, 30 + q.uniform(-2, 4)), 1.0, [('wheat', 2), ('wheat', 3), ('wheat', 4), ('straw', 3)][q.randint(4)], r2=.72, shaded=False)
     for i in range(9): a = i / 9. * TAU; v.rod((math.cos(a) * 1.6, -8, 32), (math.cos(a) * 7, -7 + math.sin(a) * 3, 36 + math.sin(a * 2) * 2), .8, ('wheat', 4) if i % 2 else ('wheat', 3), shaded=False)
     v.cyl(0, -8, 3.6, 25, 27, ('leaf_red', 3), ry=2.6)
-@prop('autumn_stooktent', foot=(4, 1), room=(1, 1, 1, 0), h=84)
+@prop('autumn_stooktent', foot=(4, 1), room=(1, 1, 1, 0), h=84, light='lamp', lit=(0, -10, 28), far=.8)
 def _(v):
     """Corn stalks leaned together, big enough to sit in."""
     q = np.random.RandomState(3)
@@ -518,7 +518,7 @@ def _(v):
     v.slab([(-15, 0), (15, 0), (4, 42), (-4, 42)], 'y', -17, -15, ('wood_dark', 1))
     for s in (-1, 1): v.rod((s * 17, 0, 0), (s * 3, -9, 50), 1.6, ('wheat', 4), r2=1.0)
     for i in range(13): a = i / 13. * TAU; v.rod((math.cos(a) * 2, -13, 60), (math.cos(a) * 11, -12 + math.sin(a) * 5, 66 + math.sin(a * 3) * 2), .9, ('wheat', 4) if i % 2 else ('wheat', 3), shaded=False)
-    v.cyl(0, -13, 5, 51, 54, ('leaf_red', 3), ry=3.6); bale(v, -11, -11, 0, 11, -2, 9, seed=5); v.ball(-10, -13, 26, 1.6, ('light_warm', 2), glow=True)
+    v.cyl(0, -13, 5, 51, 54, ('leaf_red', 3), ry=3.6); bale(v, -11, -11, 0, 11, -2, 9, seed=5); v.rod((0, -10, 40), (0, -10, 33), .72, ('straw', 2), shaded=False); v.lantern(0, -10, 25, 4, 6, ('brass', 3))
 @prop('autumn_rollsign', foot=(2, 1), room=(0, 0, 0, 0), h=36)
 def _(v):
     """A roll of hay with a blimp painted on its end."""
@@ -566,7 +566,7 @@ def _(Y):
     for x in (66, 95): d.post(x, -52, 0, zg - 2, ('wood', 2), 1.7); d.post(x, -68, 0, zg - 2, ('wood', 2), 1.7)
     d.rod((66, -51, zg - 14), (80, -51, zg - 3), 1, OAK, shaded=False); d.rod((95, -51, zg - 14), (81, -51, zg - 3), 1, OAK, shaded=False); d.rail((49, -51, zg), (97, -51, zg), 8, OAK, 8); d.rail((97, -69, zg), (97, -51, zg), 8, OAK, 9)
     d.cyl(xm, y0 + 14, .9, zf + 64, zf + 78, ('iron', 3)); d.slab([(xm - 8, zf + 75), (xm - 3, zf + 78), (xm + 3, zf + 77), (xm + 5, zf + 81), (xm + 8, zf + 79), (xm + 6, zf + 75), (xm + 3, zf + 74), (xm + 3, zf + 71), (xm - 3, zf + 74)], 'y', y0 + 13, y0 + 15, ('rust', 3))
-    Y.set_dock(d); Y.moor(104, -84, 'r', 60); Y.lamp('candle', -9, -16, .8); Y.lamp('candle', 26, -16, .8); Y.lamp('lantern', -3, -64, .8); Y.nose((178, -44), 4); g.stamp(178, -42, '.3.|.2.|121', 'wood')
+    Y.set_dock(d); Y.moor(104, -84, 'r', 60); Y.lamp('candle', -9, -16, 1.2); Y.lamp('candle', 26, -16, 1.2); Y.lamp('lantern', -3, -64, .8); Y.nose((178, -44), 4); g.stamp(178, -42, '.3.|.2.|121', 'wood')
     Y.wall(*[(x, y) for x in range(-3, 3) for y in (-3, -4, -5)], *[(x, y) for x in (3, 4, 5) for y in (-4, -5)])
     Y.put('autumn_booth', -72, -36); Y.put('autumn_roller', -96, 22); Y.put('autumn_cider', 62, -18); Y.put('autumn_pumpkins', 66, 14); Y.put('autumn_corn', 92, -8); Y.put('autumn_sign', 58, 62); Y.put('autumn_lantern', -34, 34); Y.put('autumn_lantern', -138, 34); Y.put('autumn_tools', -132, -8); Y.put('autumn_stook', -148, 10); Y.put('autumn_stook', -118, -30)
     Y.who(-80, -34, 'villager_e', ['The cider is for the trip. That is what I keep telling myself.', 'They land by the hay door, so everyone gets off with straw in their hair.'], 'the traveler', sit=True); Y.who(44, 20, 'villager_m09', ['Up the ramp, through the barn, out the side. Watch the bale.', 'Twenty sacks of grain and you. I only have to carry the sacks.'], 'the porter')
@@ -590,7 +590,7 @@ def _(Y):
         ox = (0, -2, 1)[i]; d.cyl(cx + ox, cy, r, z0, z1, S if i % 2 == 0 else ('stone', 4), ry=ry); d.cyl(cx + ox, cy, r + .5, z0 + 3, z0 + 5, ('iron', 2), ry=ry + .5); sl, (X, Yy, Z) = d._sub(cx - r - 3, cy - ry - 1, z1 - 1, cx + r + 3, cy + ry + 1, z1); q = np.hypot((X - cx - ox) / r, (Yy - cy) / ry); a = np.arctan2((Yy - cy) / ry, (X - cx - ox) / r) + i; sec = (a / TAU * 12) % 1; d._put(sl, (q < .96) & (q > .2) & (np.abs((sec - .5) * TAU / 12 * q * r + q * r * .2) < .8), dk(S), flat=True)
     d.cyl(cx + 1, cy - 1, 2.4, 24, 60, ('wood', 2)); d.cyl(cx + 1, cy - 1, 3, 40, 42, ('iron', 3)); d.cyl(cx + 1, cy - 1, 3, 56, 58, ('iron', 3)); d.rod((cx + 1, cy - 1, 58), (cx - 11, cy, 60), 1.1, ('wood', 2)); d.rod((cx - 10, cy, 59), (cx - 10, cy, 55), .72, ('straw', 3), shaded=False); carved(d, cx - 10, cy + 1, 44, 5); d.deck(28, -28, 52, -14, 24, OAKL, 2, 5, 'x', OAK); d.post(50, -15, 0, 22, ('wood', 2), 1.5); d.post(50, -26, 0, 22, ('wood', 2), 1.5)
     d.steps(0, 16, -3, 2, 4, 5, ('wood_light', 3)); d.wheel(-20, -3, 11, 11, ('stone', 3), ('stone', 2), ('wood_dark', 1), w=3, spokes=10)
-    Y.set_dock(d); Y.moor(66, -42, 'l', 6); Y.lamp('candle', 4, -66); Y.nose((14, -72), 1); Y.rope((-60, -49), (146, -32), 5); g.stamp(146, -30, '.3.|.2.|121', 'wood')
+    Y.set_dock(d); Y.moor(66, -42, 'l', 6); Y.lamp('torch', 4, -66); Y.nose((14, -72), 1); Y.rope((-60, -49), (146, -32), 5); g.stamp(146, -30, '.3.|.2.|121', 'wood')
     Y.put('autumn_bigpumpkin', -78, 18); Y.put('autumn_pumpkins', 84, 0); Y.put('autumn_pumpkins', -42, 62, True); Y.put('autumn_cider', 104, 22); Y.put('autumn_rollsign', 26, 66); Y.put('autumn_lantern', 122, 46); Y.put('autumn_lantern', -26, 6); Y.put('autumn_corn', 110, -10, True); Y.put('autumn_stook', -124, -20)
     Y.who(-79, 20, 'villager_g', ['Best Pumpkin, three years running. Now it has a door.', 'It smells like pie in here. All the time.'], 'the traveler', sit=True); Y.who(46, 14, 'villager_m33', ['The mill wore them out. They are fine for steps.', 'Pumpkins ride in the back. They roll.'], 'the porter')
 
@@ -625,7 +625,7 @@ def _(Y):
     n = 10; d.stair_x(-24, -3, 5, n, 5, 5.4, OAKL, 1, solid=False); d.rod((-24, 4, 0), (30, 4, zd - 2), 1.2, OAK, shaded=False); d.rod((-22, 4, 12), (30, 4, zd + 9), .9, OAKL, shaded=False)
     for i in (0, 3, 6, 9): x = -22 + i * 5.6; q = (i + .6) * 5; d.post(x, 4, q, q + 10, OAK, 1)
     d.deck(28, -8, 44, 5, zd, OAKL, 3, 5, 'x', OAK); d.post(42, 3, 0, zd - 2, ('wood', 2), 1.5); d.rail((31, 4, zd), (43, 4, zd), 9, OAK, 6); d.rail((44, -8, zd), (75, -8, zd), 9, OAK, 8); d.post(74, -9, zd, zd + 26, ('wood', 2), 1.3); d.rod((74, -9, zd + 25), (74, -4, zd + 25), .8, ('wood', 2), shaded=False); carved(d, 74, -6, zd + 10, 5)
-    Y.set_dock(d); Y.moor(98, -72, 'r', 30); Y.lamp('candle', 74, -72); Y.nose((172, -30), 4); Y.wall((3, -1), (3, -2), (4, -1), (4, -2), (-2, -1), (-2, 0)); g.stamp(172, -28, '.3.|.2.|121', 'wood')
+    Y.set_dock(d); Y.moor(98, -72, 'r', 30); Y.lamp('torch', 74, -72); Y.nose((172, -30), 4); Y.wall((3, -1), (3, -2), (4, -1), (4, -2), (-2, -1), (-2, 0)); g.stamp(172, -28, '.3.|.2.|121', 'wood')
     Y.put('autumn_stooktent', -72, -10); Y.put('autumn_rollsign', -84, 56)
     for x, y in ((112, -44), (136, -16), (-20, -64), (24, -78), (142, 40), (100, 62)): Y.put('autumn_stook', x, y, x % 3 == 0)
     Y.put('autumn_corn', 88, 10); Y.put('autumn_corn', 62, 34, True); Y.put('autumn_lantern', -36, 44); Y.put('autumn_lantern', 112, 22); Y.put('autumn_tools', -100, 26)
