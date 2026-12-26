@@ -56,46 +56,67 @@ class Land:
             a = z.r.uniform(0, 6.283); d = z.r.uniform(.55, 1.05); got += bool(getattr(z, 'mark' if kind not in FOOT else 'prop')(kind, x + math.cos(a) * rx * d, y + math.sin(a) * ry * d, **k))
         return got
 
+    def stand(z, x, y, n, s=None):
+        """Tall flowers shoulder to shoulder, as they seed themselves: one stand, not one here and one there."""
+        x, y = int(round(x)), int(round(y)); at = [(0, 0), (1, 0), (-1, 0), (0, 1), (2, 0), (1, 1), (-1, 1), (-2, 0), (2, 1), (0, -1)]; z.r.shuffle(at); got = 0
+        for dx, dy in [(0, 0)] + at:
+            if got >= n: break
+            got += z.prop('tall', x + dx, y + dy, s)
+        return got
+
 # ---------------------------------------------------------------- what goes together
 def crag(z, x, y, s):
     if not z.prop('crag', x, y, s, 2): return False
-    z.mark('scatter', x + z.r.choice((-3, 3)), y + 1.5, s); z.around('stone', x, y, z.r.randrange(0, 3), 6, 3.2); z.around('tall', x, y + 1, z.r.randrange(2, 5), 4.5, 2.4); z.r.random() < .5 and z.around('thicket', x, y, 1, 7, 3.4); z.r.random() < .6 and z.around('drift', x, y, 1, 6, 4); return True
+    d = z.r.choice((-1, 1)); z.mark('scatter', x + d * 3, y + 1.5, s); z.r.random() < .35 and z.prop('crag', x - d * 5, y - z.r.choice((1, 2)), s); z.around('stone', x, y, z.r.randrange(0, 3), 6, 3.2); z.stand(x + d * 3, y + 1, z.r.randrange(2, 5), s); z.r.random() < .5 and z.around('thicket', x, y, 1, 7, 3.4); z.r.random() < .6 and z.around('drift', x, y, 2, 6, 4); return True
 def hollow(z, x, y, s):
     """A thicket or two with something growing in front of it."""
     if not z.prop('thicket', x, y, s, 2): return False
-    z.r.random() < .55 and z.prop('thicket', x + z.r.choice((-4, 4)), y - z.r.choice((1, 2)), s, 1); z.around('tall', x, y + 1.5, z.r.randrange(2, 4), 3.6, 1.6); z.mark(z.r.choice(('drift', 'longgrass')), x + z.r.uniform(-2, 2), y + 3, s); z.r.random() < .35 and z.around('stone', x, y, 1, 6, 3); return True
+    d = z.r.choice((-1, 1)); z.r.random() < .6 and z.prop('thicket', x + d * 4, y - z.r.choice((1, 2)), s, 1) and z.r.random() < .4 and z.prop('thicket', x + d * 8, y, s, 1); z.stand(x + d * 2, y + 1.5, z.r.randrange(2, 5), s); z.mark(z.r.choice(('drift', 'longgrass')), x + z.r.uniform(-2, 2), y + 3, s); z.r.random() < .35 and z.around('stone', x, y, 1, 6, 3); return True
 def giant(z, x, y, s):
     if not z.prop('trunk', x, y, s, 2): return False
-    z.around('tall', x, y, z.r.randrange(2, 5), 4.4, 2.2); z.mark('scatter' if z.r.random() < .4 else 'longgrass', x + z.r.choice((-3, 3)), y + 2.5, s); z.r.random() < .5 and z.around('thicket', x, y, 1, 6, 3); return True
+    d = z.r.choice((-1, 1)); z.stand(x + d * 3, y + 1, z.r.randrange(2, 5), s); z.mark('scatter' if z.r.random() < .4 else 'longgrass', x - d * 3, y + 2.5, s); z.r.random() < .5 and z.around('thicket', x, y, 1, 6, 3); return True
+def spread(z, kind, x, y, s, n, dx=6., dy=3.1, over=.45):
+    """So many of one picture run together into a field: rows, each a little to the side of the last, the field longer than it is deep."""
+    a = z.r.uniform(-.4, .4); got = 0; rows = 1 if n < 4 else 2 if n < 8 else 3
+    for i in range(n):
+        k, j = i // rows, i % rows; got += z.mark(kind if isinstance(kind, str) else z.r.choice(kind), x + (k - (n / rows - 1) / 2) * dx + (j % 2) * dx * .5 + z.r.uniform(-1, 1), y + (j - (rows - 1) / 2) * dy + k * math.sin(a) * 1.6 + z.r.uniform(-.8, .8), s, over=over)
+    return got
 def field(z, x, y, s):
-    """Long grass, three or four pieces running together, with whatever stands above it here and there."""
-    a = z.r.uniform(-.35, .35); n = 0
-    for i in range(z.r.randrange(2, 5)): n += z.mark('longgrass' if s != 'fungal' else z.r.choice(('spores', 'longgrass')), x + (i - 1) * 6.2 + z.r.uniform(-1, 1), y + (i - 1) * 6 * math.sin(a) + z.r.uniform(-1.6, 1.6), s, over=.45)
+    """Long grass, running on, with whatever stands above it here and there."""
+    n = spread(z, 'longgrass' if s != 'fungal' else ('spores', 'longgrass'), x, y, s, z.r.choice((3, 4, 5, 6, 8, 10)))
     if not n: return False
-    z.around('tall', x + 2, y, z.r.randrange(3, 8), 7, 2.6); z.r.random() < .4 and z.prop('stone', x + z.r.uniform(-5, 5), y + z.r.uniform(-2, 2), s); return True
+    for _ in range(1 + n // 3): z.stand(x + z.r.uniform(-2.6, 2.6) * n ** .8, y + z.r.uniform(-2, 2.4), z.r.randrange(1, 5), s)
+    z.r.random() < .4 and z.prop('stone', x + z.r.uniform(-5, 5), y + z.r.uniform(-2, 2), s); return True
 def flowers(z, x, y, s):
-    a = z.r.uniform(-.5, .5); n = 0
-    for i in range(z.r.randrange(2, 5)): n += z.mark('drift', x + (i - 1) * 6.6 + z.r.uniform(-1.4, 1.4), y + (i - 1) * 5 * math.sin(a) + z.r.uniform(-1.8, 1.8), s, over=.4)
+    n = spread(z, 'drift', x, y, s, z.r.choice((2, 3, 4, 6, 8)), 6.4, 3.0, .4)
     if not n: return False
-    z.around('tall', x, y, z.r.randrange(1, 5), 6, 2.6); return True
+    for _ in range(n // 3 + (z.r.random() < .5)): z.stand(x + z.r.uniform(-2.4, 2.4) * n ** .8, y + z.r.uniform(-2, 2), z.r.randrange(2, 5), s)
+    return True
 def dunes(z, x, y, s):
     """One behind another, each a little to the side of the last."""
     d = z.r.choice((-1, 1)); n = 0
-    for i in range(z.r.randrange(2, 5)): n += z.mark('dune', x + d * i * 3.6 + z.r.uniform(-1, 1), y + i * 3.4, s, over=.12)
+    for i in range(z.r.randrange(2, 6)): n += z.mark('dune', x + d * i * 3.6 + z.r.uniform(-1, 1), y + i * 3.4, s, over=.12)
     if not n: return False
-    z.r.random() < .7 and z.mark('ripples', x + d * 9, y - 2, s, over=.1); z.around('tall', x, y + 3, z.r.randrange(0, 3), 7, 4); return True
+    z.r.random() < .7 and z.mark('ripples', x + d * 9, y - 2, s, over=.1); z.r.random() < .5 and z.stand(x - d * 5, y + 3, z.r.randrange(2, 5), s); return True
 def pan(z, x, y, s):
-    k = {'barrens': 'salt', 'tundra': 'iceplate', 'crystal': 'glowcrack', 'fungal': 'threads', 'coast': 'tideline', 'autumn': 'leaves', 'forest': 'ferns', 'meadow': 'puddle'}.get(s)
-    if k is None or not z.mark(k, x, y, s): return False
-    for i in range(z.r.randrange(1, 4)): z.mark(k, x + z.r.choice((-1, 1)) * z.r.uniform(5, 9), y + z.r.uniform(-3.5, 3.5), s, over=.35 if k in ('leaves', 'ferns', 'threads') else .05)
-    z.around('tall', x, y, z.r.randrange(1, 4), 6, 3); return True
-def odd(z, x, y, s): return z.mark(z.r.choice(('scatter', 'prints', 'ruts', 'puddle', 'bonesand', 'ripples')), x, y, s)
-def small(z, x, y, s): return bool(z.mark(z.r.choice(('drift', 'scatter', 'longgrass')), x, y, s)) | bool(z.around('tall', x, y, z.r.randrange(1, 4), 3, 1.8)) | bool(z.r.random() < .4 and z.around('stone', x, y, 1, 3.5, 2))
-BIG = {None: [(crag, 2), (hollow, 2.6), (giant, 1.1), (field, 3), (flowers, 3), (pan, 1.6), (odd, 1.5)], 'desert': [(dunes, 4.2), (crag, 2.6), (hollow, 1.5), (giant, .7), (flowers, 1), (field, .8), (odd, 2.2)], 'coast': [(dunes, 2.4), (field, 2), (pan, 1.6), (hollow, 1.6), (crag, 1.6), (giant, 1.2), (flowers, 1), (odd, 1.6)],
-    'tundra': [(dunes, 3.6), (pan, 2), (crag, 2.2), (hollow, 2), (giant, 1.4), (flowers, 1.2), (odd, 1.8)], 'barrens': [(pan, 3), (crag, 3), (hollow, 2.2), (giant, 1), (flowers, .9), (odd, 2.4)], 'crystal': [(field, 0), (pan, 2.4), (crag, 2.4), (hollow, 2.4), (giant, .9), (flowers, 2.2), (odd, 1.2)], 'steppe': [(field, 4), (crag, 2.4), (flowers, 2.4), (hollow, 2), (giant, .8), (odd, 1.6)], 'fungal': [(pan, 3), (field, 2), (flowers, 2), (hollow, 2.2), (crag, 1.8), (giant, 1.2), (odd, 1)]}
+    k = {'barrens': 'salt', 'tundra': 'iceplate', 'crystal': 'glowcrack', 'fungal': 'threads', 'coast': 'tideline', 'autumn': 'leaves', 'forest': 'ferns'}.get(s)
+    if k is None: return False
+    if k in ('leaves', 'ferns'): n = spread(z, k, x, y, s, z.r.choice((2, 3, 4, 6)), 5.6, 2.8, .45)
+    else:
+        n = z.mark(k, x, y, s)
+        for i in range(z.r.randrange(0, 3 if k != 'iceplate' else 2) if n else 0): z.mark(k, x + z.r.choice((-1, 1)) * z.r.uniform(6, 9), y + z.r.uniform(-3.5, 3.5), s, over=.2 if k == 'threads' else .05)
+    if not n: return False
+    z.r.random() < .7 and z.stand(x + z.r.choice((-5, 5)), y + z.r.uniform(-2, 3), z.r.randrange(2, 5), s); return True
+def pool(z, x, y, s):
+    if not z.mark('puddle', x, y, s): return False
+    z.stand(x + z.r.choice((-3, 3)), y + z.r.choice((-1, 1)), z.r.randrange(2, 5), s); z.r.random() < .5 and z.around('stone', x, y, 1, 4, 2.4); return True
+def odd(z, x, y, s): return z.mark(z.r.choice(('scatter', 'scatter', 'prints', 'ruts', 'bonesand', 'ripples')), x, y, s)
+def small(z, x, y, s): return bool(z.mark(z.r.choice(('drift', 'scatter', 'longgrass')), x, y, s)) | bool(z.r.random() < .5 and z.stand(x + z.r.uniform(-2, 2), y + z.r.uniform(-1, 2), z.r.randrange(2, 4), s)) | bool(z.r.random() < .35 and z.around('stone', x, y, 1, 3.5, 2))
+BIG = {None: [(crag, 2), (hollow, 2.6), (giant, 1.1), (field, 3), (flowers, 3), (pan, 1.6), (odd, 1.3), (pool, .35)], 'desert': [(dunes, 4.2), (crag, 2.6), (hollow, 1.5), (giant, .7), (flowers, 1), (field, .8), (odd, 2.2)], 'coast': [(dunes, 2.4), (field, 2), (pan, 1.6), (hollow, 1.6), (crag, 1.6), (giant, 1.2), (flowers, 1), (odd, 1.6)],
+    'tundra': [(dunes, 3.6), (pan, 2), (crag, 2.2), (hollow, 2), (giant, 1.4), (flowers, 1.2), (odd, 1.8)], 'barrens': [(pan, 3), (crag, 3), (hollow, 2.2), (giant, 1), (flowers, .9), (odd, 2.4)], 'crystal': [(field, 0), (pan, 2.4), (crag, 2.4), (hollow, 2.4), (giant, .9), (flowers, 2.2), (odd, 1.2)], 'steppe': [(field, 4), (crag, 2.4), (flowers, 2.4), (hollow, 2), (giant, .8), (odd, 1.6)], 'fungal': [(pan, 3), (field, 2), (flowers, 2), (hollow, 2.2), (crag, 1.8), (giant, 1.2), (odd, 1), (pool, .3)]}
 def heath(z, x, y, s):
-    n = sum(bool(z.mark('heath', x + (i - 1) * 7 + z.r.uniform(-1, 1), y + z.r.uniform(-2, 2), s, over=.4)) for i in range(z.r.randrange(2, 4)))
-    if n: z.around('tall', x, y, z.r.randrange(2, 6), 6, 2.4)
+    n = spread(z, 'heath', x, y, s, z.r.choice((2, 3, 4, 6)), 6.6, 3.2, .4)
+    if n: z.stand(x + z.r.choice((-4, 4)), y + z.r.uniform(-2, 2), z.r.randrange(2, 5), s)
     return n > 0
 BIG['crystal'][0] = (heath, 3)
 def pick(r, L):
@@ -110,15 +131,15 @@ def strew(name, gap=(14., 9.5)):
         x, y = xs[i], ys[i]; k = (int(x // gap[0]), int(y // gap[1]))
         if any(((px - x) / gap[0]) ** 2 + ((py - y) / gap[1]) ** 2 < 1 for a in (-1, 0, 1) for b in (-1, 0, 1) for px, py in cell.get((k[0] + a, k[1] + b), ())): continue
         cell.setdefault(k, []).append((x, y)); pts.append((int(x), int(y)))
-    hit = 0; kinds = {}
+    hit = 0; kinds = {}; rs = np.random.RandomState(sum(map(ord, name)) + 3); rich = cv2.resize(rs.rand(z.h // 34 + 3, z.w // 46 + 3).astype(np.float32), (z.w, z.h), interpolation=cv2.INTER_CUBIC); rich = np.clip(rich * 1.3 - .15, 0, 1)      # rich country and plain, by stretches of a screen or two
     for x, y in pts:
         s = z.set_(x, y)
-        if s is None: continue
+        if s is None or r.random() > (.62 if name == 'tundra' else .50) + .70 * rich[y, x]: continue
         rm = z.room[y, x]; L = BIG.get(s, BIG[None]) if rm > 4.6 else [(small, 4), (pan, 3), (hollow, .8), (flowers, 1.2), (odd, .6)] if rm > 2 else [(small, 3), (pan, 3), (odd, .4)]
         for _ in range(4):
             f = pick(r, L)
             if f(z, x, y, s): hit += 1; kinds[f.__name__] = kinds.get(f.__name__, 0) + 1; break
-    cut = z.cut & z.plant; runs = []
+    thin = (np.random.RandomState(9).rand(z.h, z.w) < .38 * (1 - rich) + .10) & z.plant; cut = (z.cut | thin) & z.plant; runs = []      # and fewer single tufts where the country is plain
     for y in range(z.h):
         x = 0; row = cut[y]
         if not row.any(): continue
