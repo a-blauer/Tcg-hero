@@ -35,7 +35,7 @@ class Land:
         if x0 < 10 or y0 < 3 or x0 + W >= z.w - 10 or y0 + H >= z.h - 3: return False
         on = T > 26; S = (slice(y0, y0 + H), slice(x0, x0 + W)); bad = z.no if kind not in BARE else (z.no | z.hard | z.block)
         if (bad[S] & (T > 0)).any() or (z.under[S] & on).sum() > over * on.sum(): return False
-        if (z.g[S][on] != z.g[int(y), int(x)]).mean() > .12: return False                # all on one kind of ground
+        if (z.g[S][on] != z.g[int(y), int(x)]).mean() > (.03 if kind in BARE else .12): return False      # all on one kind of ground
         dx, dy = z.r.randrange(-5, 6), z.r.randrange(-5, 6); shift = (W * 16 - w) if turned else 0; z.marks.setdefault(n, []).extend([x0 * 16 + (shift if turned else 0) + (dx if kind in BARE else 0) * 0, y0 * 16, int(turned)]); z.under[S] |= on; z.n[kind] = z.n.get(kind, 0) + 1
         if kind in BARE: z.block[S] |= on; z.cut[S] |= T > 40
         elif kind in ('longgrass', 'ferns', 'leaves', 'scatter', 'threads', 'spores', 'heath', 'drift'): z.cut[S] |= T > 90
@@ -44,7 +44,7 @@ class Land:
         x, y = int(round(x)), int(round(y)); st = st or z.set_(x, y)
         if st is None or not (12 <= x < z.w - 12 and 6 <= y < z.h - 4) or z.d_road[y, x] < road: return False
         fw, fh = FOOT[kind]; x0 = x - (fw - 1) // 2; big = kind != 'tall'; p = pad if big else 0; S = (slice(y - fh + 1 - p, y + 1 + p), slice(x0 - p, x0 + fw + p))
-        if z.block[S].any(): return False
+        if z.block[S].any() or x0 // 16 != (x0 + fw - 1) // 16: return False      # (all of it on one piece of land: World._gen_props)
         z.props.setdefault('wild_%s_%s' % (kind, st), []).extend([x, y]); z.n[kind] = z.n.get(kind, 0) + 1; z.block[y - fh + 1:y + 1, x0:x0 + fw] = True; z.cut[max(0, y - fh):y + 2, x0:x0 + fw] = True
         if big: z.block[y + 1, x0:x0 + fw] = True                          # room to walk in front of it
         return True

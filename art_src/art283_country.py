@@ -582,7 +582,12 @@ def look(names, path='/tmp/country/look.png', k=2):
     W = W.convert('RGB').crop((0, 0, 960, y)); W.resize((W.width * k, W.height * k), Image.NEAREST).save(path); print(path, W.size)
 def install():
     st = standing(); W, at = pack({'%s:%d' % (n, i): img(p) for n, (L, ft, sw) in st.items() for i, p in enumerate(L)}, 1024); W.save(os.path.join(R, 'assets/world/country.png')); f = os.path.join(R, 'data/props.json'); props = json.load(open(f))
-    for n, (L, ft, sw) in st.items(): x, y = at[n + ':0']; solid = not sw; props[n] = {'x': x, 'y': y, 'w': L[0].w, 'h': L[0].h, 'solid': int(solid), 'harvest': None, 'hp': 0, 'sway': sw, 'glow': False, 'foot': ft, 'tw': ft[0], 'th': ft[1], 'sheet': 'world/country', 'looks': [list(at['%s:%d' % (n, i)]) for i in range(len(L))]}
+    for n, (L, ft, sw) in st.items():                                      # what looks like a rock, a bush or a tree can be gathered, like every other one: all of it at once, for more than a small one gives
+        x, y = at[n + ':0']; _, kind, z = n.split('_'); wood = props[{'crystal': 'tree_crystaltree0', 'fungal': 'tree_shroomtree0'}.get(z, 'tree_oak0')]['harvest']
+        what, hp, much = {'crag': ('stone', 10, 5), 'stone': ('stone', 6, 3), 'thicket': ('mushroom' if z == 'fungal' else 'wood' if z == 'barrens' else 'fiber', 5, 4 if z != 'fungal' else 2), 'trunk': (wood, 8, 4), 'tall': ('fiber', 1, 0)}[kind]
+        props[n] = {'x': x, 'y': y, 'w': L[0].w, 'h': L[0].h, 'solid': int(not sw), 'harvest': what, 'hp': hp, 'sway': sw, 'glow': False, 'foot': None, 'sheet': 'world/country', 'looks': [list(at['%s:%d' % (n, i)]) for i in range(len(L))]}
+        if much: props[n].update(yields=much, across=[o for o in range(-((ft[0] - 1) // 2), ft[0] - (ft[0] - 1) // 2) if o])
+        if n == 'wild_trunk_barrens': props[n].update(harvest=None, hp=0, foot=ft, tw=ft[0], th=ft[1]); props[n].pop('yields'); props[n].pop('across')      # (a bone: nobody gathers those)
     json.dump(props, open(f, 'w')); F_ = {n: img(p) for n, p in flats().items()}; W2, at2 = pack(F_, 1024); W2.save(os.path.join(R, 'assets/world/strewn.png')); json.dump({n: [*at2[n], F_[n].width, F_[n].height] for n in F_}, open(os.path.join(R, 'data/strewn.json'), 'w')); print(len(st), 'kinds stand', W.size, len(F_), 'lie flat', W2.size)
 if __name__ == '__main__':
     os.makedirs('/tmp/country', exist_ok=True); look(sys.argv[2:]) if len(sys.argv) > 1 and sys.argv[1] == 'look' else install()

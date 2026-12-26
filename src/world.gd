@@ -2119,8 +2119,8 @@ func _gen_props(k: Vector2i) -> Array:
 				var pp := {"id": placed[i], "tx": tx, "ty": ty, "hp": 1 if garden_of.has(i) and int(pm.solid) == 0 else int(pm.hp), "alive": true, "node": null}; out.append(pp)
 				if int(pm.solid) == 1 and (pm.get("foot") == null or pm.harvest != null): solid[i] = solid[i] | 2
 				if pm.harvest != null and not scenery.has(i): prop_at[i] = pp
+				for o in across(pm): var j := i + int(o); solid[j] = solid[j] | (2 if int(pm.solid) == 1 else 0); prop_at[j] = pp      # 1.18.0: a crag, a thicket or a fallen trunk is struck and stood against on every tile of it
 				if pm.has("chips"):                                      # 1.10.1: a big ore rock: three tiles wide, and as worn down as it was left today
-					for j in [i - 1, i + 1]: solid[j] = solid[j] | 2; prop_at[j] = pp
 					var left: Array = (G.state.get("chips", {}) as Dictionary).get(str(i), [])
 					if left.size() == 2 and int(left[0]) == int(G.state.day): pp.hp = clampi(int(left[1]), 1, int(pm.hp))
 				continue
@@ -2329,6 +2329,9 @@ func prop_index(origin: Vector2, dir: Vector2, reach: float, half_angle: float) 
 			if d < bd: bd = d; best = i
 	return best
 
+static func across(m: Dictionary) -> Array:
+	## The tiles either side of its own that a wide thing to gather lies on: a big ore rock, and ("across" in its entry) the great pieces of the open country.
+	return [-1, 1] if m.has("chips") else m.get("across", [])
 func hit_props(origin: Vector2, dir: Vector2, reach: float, half_angle: float) -> bool:
 	var struck := false if zone.is_empty() else _strike_things(origin, dir, reach, half_angle); var hit_big := []; var c := tile_of(origin); var rt := int(ceil(reach / T)) + 1
 	for ty in range(c.y - rt, c.y + rt + 1):
@@ -2341,7 +2344,7 @@ func hit_props(origin: Vector2, dir: Vector2, reach: float, half_angle: float) -
 			var pos := Vector2(tx * T + 8, ty * T + 8); var to := pos - origin
 			if to.length() > reach + 6.0: continue
 			if to.length() > 10.0 and abs(dir.angle_to(to)) > half_angle + 0.25: continue
-			if DB.props[p.id].has("chips"):                              # once a swing, however many of its tiles are in reach
+			if not across(DB.props[p.id]).is_empty():                    # once a swing, however many of its tiles are in reach
 				if hit_big.has(p.ty * N + p.tx): continue
 				hit_big.append(p.ty * N + p.tx)
 			struck = true; _damage_prop(i, p)
@@ -2377,8 +2380,7 @@ func net_cut() -> void:
 		harvested[i] = d
 		if prop_at.has(i):
 			var p: Dictionary = prop_at[i]; p.alive = false; prop_at.erase(i); solid[i] = solid[i] & ~2
-			if DB.props[p.id].has("chips"):
-				for j in [i - 1, i + 1]: prop_at.erase(j); solid[j] = solid[j] & ~2
+			for o in across(DB.props[p.id]): prop_at.erase(i + int(o)); solid[i + int(o)] = solid[i + int(o)] & ~2
 			if p.node and is_instance_valid(p.node): p.node.queue_free()
 			puff(Vector2(p.tx * T + 8, p.ty * T + 6), 6, Color("e8dcc0"))
 
@@ -2458,9 +2460,8 @@ func _damage_prop(i: int, p: Dictionary, shown := false) -> void:
 		if not G.state.has("chips"): G.state["chips"] = {}
 		G.state.chips[str(i)] = [int(G.state.day), int(p.hp)]
 	if p.hp <= 0:
-		if m.has("chips"):
-			for j in [i - 1, i + 1]: prop_at.erase(j); solid[j] = solid[j] & ~2
-			(G.state.get("chips", {}) as Dictionary).erase(str(i))
+		for o in across(m): prop_at.erase(i + int(o)); solid[i + int(o)] = solid[i + int(o)] & ~2
+		if m.has("chips"): (G.state.get("chips", {}) as Dictionary).erase(str(i))
 		p.alive = false; prop_at.erase(i); solid[i] = solid[i] & ~2; harvested[i] = NEVER if once.has(i) else int(G.state.day)
 		if p.node and is_instance_valid(p.node): p.node.queue_free()
 		if shown: return
@@ -2484,7 +2485,8 @@ func _damage_prop(i: int, p: Dictionary, shown := false) -> void:
 		var n := (1 if picked else (randi_range(1, 2) if kind in ["wood", "stone", "fiber"] else ((3 if randf() < 0.3 else 2) if DB.PIGMENT.has(kind) or lode else (2 if randf() < 0.3 else 1)))) * (2 if G.has_relic("autumn") else 1)      # an ink plant gives two or three
 		if not picked and (kind in ["wood", "stone", "fiber"] or DB.PIGMENT.has(kind)): n += (level_at(pos) - 1) / 3        # the further from home, the more there is in everything
 		if not picked and randf() < DB.TOOL_YIELD * G.tool_grade(): n += 1        # and a better axe or pick shakes one more piece loose now and then
-		if kind == "wood" and not picked: n += 1                           # 1.10.0: every tree can be felled now, so each gives a little, not an armful
+		if m.has("yields"): n = int(m.yields) + randi_range(0, 1) + (level_at(pos) - 1) / 3 + (1 if randf() < DB.TOOL_YIELD * G.tool_grade() else 0)      # 1.18.0: a crag, a thicket, a fallen giant: more of it than a stone or a bush has
+		elif kind == "wood" and not picked: n += 1                         # 1.10.0: every tree can be felled now, so each gives a little, not an armful
 		G.state.stats["gathered"] = int(G.state.stats.get("gathered", 0)) + 1
 		if garden_of.has(i): n = maxi(1, n - 1)                            # a garden has many plants in it
 		var mg := int(p.get("magic", 0))
