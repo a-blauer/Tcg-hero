@@ -134,6 +134,18 @@ def _(v):
     v.box(11, 7, 13, 21, 14, 14, ('leather', 2)); v.box(12, 8, 14, 20, 13, 15, ('ui_paper', 4), flat=True); v.box(16, 8, 14, 17, 13, 15, ('ui_paper', 1), flat=True); [v.box(13, 9 + k, 14, 15, 10 + k, 15, ('ui_paper', 1), flat=True) for k in (0, 2)]
 
 
+@pad('wb_odds', 44, 46, foot=[2, 1])
+def _(p):
+    """What people think of the runners' chances. It has not been wiped in nine years."""
+    f = p.h - 4
+    for a, b in ((9, 14), (34, 29)): q = p.stroke([(a, f), (b, 8)], 1.5, 1.4, False); p.seam(q, 'wood', 0); p.cyl(q, 'wood', min(a, b) - 1, max(a, b) + 2, lo=2, hi=4)
+    b = p.rrect(4, 6, 40, f - 7, 1); p.seam(b, 'wood', 0); p.lay(b, 'wood', .9 - (p.xx - 4) * .006, lo=2, hi=5); s = p.rect(6, 8, 38, f - 9); p.flat(s, 'slate', 1); p.flat(s & (p.yy < 9), 'slate', 0); p.flat(p.rect(3, f - 9, 41, f - 6), 'wood', 3); p.flat(p.rect(3, f - 9, 41, f - 8), 'wood', 5)
+    p.write(9, 10, 'TO WIN', 'foam', 1); p.flat(p.rect(9, 16, 35, 17), 'slate', 3)
+    for k, (c, l, n) in enumerate((('cloth_red', 8, '2'), ('cloth_blue', 6, '3'), ('cloth_yellow', 9, '9'))):
+        y = 19 + k * 5; p.flat(p.rect(9, y, 12, y + 3), c, 3); p.flat(p.rect(14, y + 1, 14 + l, y + 2), 'slate', 5); [p.px(27 + i * 2, y + 1, 'foam', 1) for i in range((2, 1, 4)[k])]
+    p.flat(p.rect(34, f - 10, 37, f - 8), 'cloth_white', 4); p.shadow(21, f + 1, 15, 1.8)
+
+
 # ------------------------------------------------------------------ lightning in jars
 def bolt(p, pts, ramp='magic_blue', halo=2):
     m = p.line(*pts); g = p.grow(m); p.flat(g & p.on, ramp, halo); p.flat(m, ramp, 4); return m

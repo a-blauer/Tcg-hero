@@ -8,7 +8,7 @@ class_name Scenes
 ##    "folk": [{"at": [dx, dy], "who": "villager_m07", "frame": 17, "flip": false, "name": "Old Perrin", "say": ["...", "..."]}],                      "sit": "front" or "side" instead of a frame: on a bench or a chair; "up": 20: that far off the ground (on a swing)
 ##    "find": {"at": [dx, dy], "text": "Look in the basket", "say": "Somebody left their lunch.", "again": "The basket is empty.", "every": 0, "give": [["food", 1], ["gold", 2]]}}
 ## Coming to one for the first time says its name and teaches you a little (G.teach). A find is for whoever takes it: once ("every" 0), or again after so many days.
-## What it gives is what a small chest does (World.drop_item); gold is by the piece and grows with the zone's level.
+## What it gives is what a small chest does (World.drop_item). Gold is in tenths of a piece for each level of the zone: 3 is what a small chest has in it.
 const NEAR := 460.0
 const KINDS := ["smoke", "sparks", "motes", "drip", "flies", "wind", "zap", "steam", "petals", "notes", "glints"]
 static var _all := {}
@@ -74,7 +74,7 @@ static func take(w: World, id: String, s: Dictionary, pos: Vector2, z: String) -
 	var had: Dictionary = (G.state.scenes.get(id, {"day": int(G.state.day)}) as Dictionary).duplicate(); had["got"] = int(G.state.day); G.state.scenes[id] = had
 	Sfx.play("chest", 0.6); G.toast.emit(String(f.get("say", "You found something.")), "map"); var k := 0; var lv := G.level_of(z)
 	for g in f.get("give", []):
-		if String(g[0]) == "gold": w.drop_item("gold", pos, {"n": int(g[1]) * lv * 10}); continue      # (in tenths)
+		if String(g[0]) == "gold": w.drop_item("gold", pos, {"n": int(g[1]) * lv}); continue
 		for i in int(g[1]): w.drop_item(String(g[0]), pos + Vector2(randf_range(-10, 10), randf_range(-2, 5)), {"b": G.ESS, "g": G.essence_strength(lv, 1)} if String(g[0]) == "essence" else {}); k += 1
 	G.changed.emit()
 static func _show(w: World, id: String, s: Dictionary, pos: Vector2, z: String) -> void:

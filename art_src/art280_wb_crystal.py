@@ -152,25 +152,41 @@ def _(p):
 
 
 # ------------------------------------------------------------------ the firefly hotel
-@pad('wb_fireflyhotel', 124, 92, foot=[7, 1], lights=[['candle', 26, 52, 1.1], ['candle', 62, 42, 1.4], ['candle', 98, 52, 1.1]])
+@pad('wb_fireflyhotel', 132, 112, foot=[6, 2], lights=[['candle', 38, 74, 1.1], ['candle', 58, 50, 1.3], ['candle', 80, 74, 1.1], ['magic', 114, 62, .7]])
 def _(p):
-    """Three houses of glass on a bench, with doors, numbers and balconies, for guests who bring their own light."""
-    f = p.h - 4; b = p.rect(4, f - 16, 120, f - 11); p.lay(b, 'wood', .9 - (p.yy - f + 16) / 6, lo=2, hi=5); [p.cyl(p.rect(x, f - 11, x + 4, f + 1), 'wood', x, x + 4, lo=1, hi=4) for x in (9, 60, 111)]; p.flat(p.rect(4, f - 11, 120, f - 10) & p.on, 'wood', 0)
-    for no, (cx, h, w) in enumerate(((26, 38, 16), (62, 54, 19), (98, 38, 16))):
-        y0 = f - 16; n = 4 if h < 50 else 5; m = p.none(); lv = []
-        for k in range(n):                                            # story over story, each of glass cut into faces
-            a, b_ = y0 - h * k / n, y0 - h * (k + 1) / n; wa, wb = w * (1 - .13 * k - (.08 if k == n - 1 else 0)), w * (1 - .13 * (k + 1) - (.26 if k == n - 1 else 0)); q = p.poly([(cx - wa, a), (cx - wa, b_ + 3), (cx - wb, b_), (cx + wb, b_), (cx + wa, b_ + 3), (cx + wa, a)]); m |= q; lv.append((q, a, b_, wa, wb))
-        p.seam(m, 'gold', 0)
-        for k, (q, a, b_, wa, wb) in enumerate(lv):
-            u = (p.xx - cx) / wa; st = np.select([u < -.62, u < -.12, u < .42], [5, 4, 3], 2); [p.flat(q & (st == s), 'gold', int(s)) for s in (2, 3, 4, 5)]; [p.flat(p.line((int(cx + d * wa), int(a) - 1), (int(cx + d * wa), int(b_) + 3)) & q, 'gold', 5) for d in (-.62, -.12, .42)]; p.flat(q & (p.yy > a - 1.4), 'copper', 2); p.flat(q & (p.yy < b_ + 1), 'gold', 5)
-            if k:                                                     # windows, some of them lit
-                for j, x in enumerate(((cx - 6, cx + 3) if k < n - 1 else (cx - 2,))): z = p.rect(x, b_ + 5, x + 4, a - 2) & m; p.flat(p.grow(z) & m, 'copper', 1); lit_ = (j + k + no) % 3 != 1; p.flat(z, 'light_warm' if lit_ else 'cloth_navy', 2 if lit_ else 2)
-        d = p.rect(cx - 3, y0 - 8, cx + 4, y0) | (p.ell(cx + .5, y0 - 8, 3.5, 3) & (p.yy < y0 - 7)); p.flat(p.grow(d) & m, 'copper', 1); p.flat(d, 'cloth_red' if no != 1 else 'cloth_teal', 2); p.flat(d & (p.xx < cx - 1), 'cloth_red' if no != 1 else 'cloth_teal', 3); p.px(cx + 2, y0 - 4, 'gold', 5)
-        aw = p.poly([(cx - 5, y0 - 12), (cx + 6, y0 - 12), (cx + 8, y0 - 9), (cx - 7, y0 - 9)]); p.seam(aw, 'cloth_white', 0); [p.flat(aw & (((p.xx - cx + 7) // 2).astype(int) % 2 == t), ('cloth_white', 'cloth_red')[t], 3) for t in (0, 1)]; p.write(cx + w - 7, y0 - 7, str(no + 1), 'copper', 0); p.ball(p.ell(cx, y0 - h - 1, 2.8, 2.4), CB, cx - 1, y0 - h - 2, 3, 3, lo=2)
-        p.flat(p.line((int(cx - w * .78), int(y0 - 3)), (int(cx - w * .74), int(y0 - h * .22))), 'foam', 2)
-    for x, y in ((44, 30), (80, 20), (10, 34), (114, 38), (43, f - 24), (81, f - 26), (34, 18), (92, 26)): p.flat(p.ell(x + .5, y + .5, 1.6, 1.6), 'magic_gold', 2, line=False); p.flat(p.rect(x, y, x + 1, y + 1), 'magic_gold', 4, line=False)
-    p.flat(p.rect(117, f - 44, 119, f - 15), 'wood', 2); p.flat(p.rect(104, f - 46, 119, f - 44), 'wood', 3); z = p.rrect(104, f - 42, 116, f - 30, 1); p.seam(z, 'cloth_navy', 0); p.flat(z, 'cloth_navy', 2); o = p.ell(109, f - 36, 4) & ~p.ell(111, f - 37, 3.4); p.flat(o, 'magic_gold', 2); p.px(113, f - 34, 'magic_gold', 3); p.px(112, f - 39, 'magic_gold', 3)
-    p.shadow(62, f + 1, 55, 2.4)
+    """A grand hotel no taller than two people, for guests who bring their own light: five windows across, a striped awning, a red carpet the width of a hand."""
+    f = p.h - 4; c = 59; x0, x1 = 16, 102; y1 = f - 5; y0 = f - 62
+    q = p.rrect(8, y1 - 1, 110, f + 1, 1); p.lay(q, 'slate', .85 - (p.yy - y1) / 9 - (p.xx - 8) * .0016, lo=1, hi=5); p.flat(p.rect(8, y1 + 1, 110, y1 + 3) & q, 'slate', 1)                            # the step it stands on
+    w = p.rect(x0, y0, x1, y1); p.seam(w, 'ui_walnut', 0); p.flat(w, 'cloth_white', 3); p.flat(p.rect(x0, y0, x0 + 3, y1), 'cloth_white', 4); p.flat(p.rect(x1 - 5, y0, x1, y1), 'cloth_white', 2)
+    for y in (y0 + 19, y0 + 38): p.flat(p.rect(x0 - 1, y - 1, x1 + 1, y + 2), 'gold', 3); p.flat(p.rect(x0 - 1, y - 1, x1 + 1, y + 1), 'gold', 4); p.flat(p.rect(x0, y + 1, x1, y + 3), 'cloth_white', 2)      # a ledge between the floors
+    def window(x, y, lit, who=0, drape='cloth_red'):
+        z = p.rect(x - 1, y + 2, x + 11, y + 15) | (p.ell(x + 5, y + 5, 5.4, 5) & (p.yy < y + 4)); g = p.rect(x, y + 3, x + 10, y + 14) | (p.ell(x + 5, y + 5, 4.4, 4) & (p.yy < y + 4)); p.flat(z, 'copper', 1); p.flat(p.rect(x - 2, y + 13, x + 12, y + 15), 'copper', 3)
+        if not lit: p.flat(g, 'cloth_navy', 1); p.flat(g & (p.xx + p.yy < x + y + 11) & (p.xx + p.yy > x + y + 7), 'cloth_navy', 3); p.flat(p.line((x + 5, y + 2), (x + 5, y + 13)), 'copper', 1); return
+        p.flat(g, 'light_warm', 1); p.flat(g & p.ell(x + 5, y + 8, 3.6, 4.6), 'light_warm', 2); p.flat(g & (p.xx < x + 2), drape, 3); p.flat(g & (p.xx > x + 8), drape, 2); p.flat(g & (p.yy < y + 3), drape, 2)
+        if who: p.art(x + 3, y + 6, ('k...k', '.k.k.', '.kkk.', '..k..', '.kkk.', '.ggg.', '..g..') if who == 1 else ('k.k..', '.kk..', '.kkk.', '..kkk', '...gg', '...gg'), {'k': ('ink', 1), 'g': ('magic_gold', 4)})                                          # a guest, looking out
+        else: p.flat(p.line((x + 5, y + 3), (x + 5, y + 12)) & g, 'copper', 2)
+    for r_, y in enumerate((y0 + 2, y0 + 21)):
+        for k, x in enumerate((20, 37, 54, 71, 88)): window(x, y, (r_, k) not in ((0, 3), (1, 0)), {(0, 1): 1, (1, 3): 2, (1, 2): 1}.get((r_, k), 0), ('cloth_red', 'cloth_teal')[r_])
+    for x in (54,): m = p.rect(x - 4, y0 + 33, x + 14, y0 + 35); p.seam(m, 'cloth_white', 2); p.flat(m, 'gold', 4); [p.flat(p.rect(a, y0 + 34, a + 1.5, y0 + 38), 'gold', 3) for a in range(x - 4, x + 14, 3)]                                    # the best room has a balcony
+    for x in (20, 88): window(x, y0 + 39, True, 0, 'cloth_red')
+    d = p.rect(c - 8, y1 - 14, c + 9, y1); p.flat(p.grow(d) & w, 'gold', 2); p.flat(d, 'cloth_teal', 2); p.flat(p.rect(c, y1 - 14, c + 1.5, y1), 'cloth_teal', 0); [p.flat(p.rect(a, y1 - 12, a + 5, y1 - 4), 'light_warm', 2) for a in (c - 6, c + 3)]; [p.px(a, y1 - 6, 'gold', 5) for a in (c - 1, c + 2)]
+    aw = p.poly([(c - 11, y1 - 21), (c + 12, y1 - 21), (c + 17, y1 - 14), (c - 16, y1 - 14)]); p.cast(aw, 1, 3, -1); p.seam(aw, 'cloth_white', 0); [p.flat(aw & (np.floor((p.xx - c + 16) / 4).astype(int) % 2 == t_), ('cloth_white', 'cloth_red')[t_], 3) for t_ in (0, 1)]; p.flat(p.rect(c - 16, y1 - 15, c + 17, y1 - 13), 'cloth_red', 1)
+    for x in range(int(c) - 14, int(c) + 16, 4): p.px(x, y1 - 13, 'cloth_red', 2); p.px(x + 1, y1 - 13, 'cloth_red', 2)
+    for x in (c - 23, c + 18): p.flat(p.rect(x, y1 - 4, x + 6, y1 + 1), 'copper', 3); p.flat(p.rect(x + 3, y1 - 4, x + 6, y1 + 1), 'copper', 2); g = p.ell(x + 3, y1 - 8, 4, 4.4); p.seam(g, 'leaf', 0); p.ball(g, 'leaf', x + 2, y1 - 10, 5, 5, lo=2, hi=6)              # a round bush in a pot, either side
+    k = p.poly([(c - 5, y1 - 1), (c + 6, y1 - 1), (c + 9, f + 1), (c - 8, f + 1)]); p.flat(k, 'cloth_red', 3); p.flat(k & ((p.xx < c - 5 - (p.yy - y1) * .5) | (p.xx > c + 5 + (p.yy - y1) * .5)), 'gold', 4); p.flat(k & (p.yy > y1 + 1) & (p.yy < y1 + 3), 'cloth_red', 1)
+    # the roof: steep, of blue slate, with three round windows in it and a crest of small balls
+    rf = p.poly([(x0 - 5, y0 + 1), (x0 + 3, y0 - 20), (x1 - 3, y0 - 20), (x1 + 5, y0 + 1)]); p.seam(rf, CV, 0); u = (p.xx - x0) / (x1 - x0); p.lay(rf, 'cloth_navy', .92 - u * .42 - np.clip((p.yy - y0 + 20) / 90, 0, .2), lo=1, hi=4)
+    for i, y in enumerate(range(int(y0) - 17, int(y0), 4)): p.flat(rf & (np.floor(p.yy) == y), 'cloth_navy', 1); [p.px(x, y + s_, 'cloth_navy', 1) for x in range(int(x0) - 6 + (i % 2) * 4, int(x1) + 6, 8) for s_ in (1, 2, 3) if 0 <= y + s_ < p.h and rf[int(y + s_), int(x)]]
+    p.flat(p.rect(x0 - 6, y0 - 1, x1 + 6, y0 + 2), 'gold', 3); p.flat(p.rect(x0 - 6, y0 - 1, x1 + 6, y0 + 1), 'gold', 4); p.flat(p.rect(x0 + 2, y0 - 22, x1 - 2, y0 - 19), 'gold', 3)
+    for x in range(int(x0) + 5, int(x1) - 3, 8): p.flat(p.ell(x + .5, y0 - 24, 1.6, 1.6), 'gold', 4)
+    for x, on_ in ((34, True), (59, True), (84, False)):
+        z = p.ell(x, y0 - 9, 6.4, 6.4) | p.rect(x - 7, y0 - 9, x + 7, y0 - 2); p.seam(z, 'cloth_navy', 0); p.flat(z, 'cloth_white', 3); p.flat(z & (p.xx > x + 3), 'cloth_white', 2); g = p.ell(x, y0 - 9, 3.8, 3.8); p.flat(p.grow(g), 'copper', 1); p.flat(g, 'light_warm' if on_ else 'cloth_navy', 2 if on_ else 2); p.flat(p.line((x, int(y0) - 12), (x, int(y0) - 6)) & g, 'copper', 2 if on_ else 1)
+        cap = (p.ell(x, y0 - 10, 8, 7.4) & ~p.ell(x, y0 - 9, 6.4, 6.4) & (p.yy < y0 - 9)); p.flat(cap, 'cloth_navy', 3)
+    p.flat(p.rect(58, y0 - 38, 60, y0 - 20), 'gold', 3); fl = p.poly([(60, y0 - 38), (73, y0 - 36), (69, y0 - 33), (73, y0 - 29), (60, y0 - 28)]); p.seam(fl, 'cloth_red', 0); p.flat(fl, 'cloth_red', 3); p.flat(fl & (p.xx > 67), 'cloth_red', 2); o = p.ell(64.5, y0 - 33, 2.6) & ~p.ell(65.8, y0 - 33.6, 2.2); p.flat(o, 'magic_gold', 3)
+    # its name, down the side
+    z = p.rrect(105, y0 - 8, 118, y0 + 38, 2); [p.flat(p.rect(100, a, 107, a + 2), 'gold', 2) for a in (y0 - 2, y0 + 30)]; p.cast(z, 2, 1, -1); p.seam(z, 'cloth_navy', 0); p.flat(z, 'gold', 4); n = p.thin(z); p.flat(n, 'cloth_navy', 1); [p.write(110 if ch != 'X' else 110, y0 - 4 + i * 8, ch, 'magic_gold', 3) for i, ch in enumerate('HOTEL')]
+    for x, y in ((6, 40), (12, 22), (24, 12), (46, 6), (88, 8), (103, 20), (126, 40), (122, 84), (4, 74), (128, 66)): p.flat(p.ell(x + .5, y + .5, 1.6, 1.6), 'magic_gold', 2, line=False); p.px(x, y, 'magic_gold', 4)
+    p.shadow(59, f + 1, 54, 2.4)
 
 
 @pad('wb_frontdesk', 50, 48, foot=[2, 1], lights=[['candle', 12, 20, .8]])

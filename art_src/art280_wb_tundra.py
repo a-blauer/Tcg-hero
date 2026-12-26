@@ -4,7 +4,7 @@ from art280_wb_kit import *
 from art280_wb_steppe import hat
 
 SN = 'snow'
-def snowbank(p, cx, f, rx, ry, seed=0): m = p.drift(SN, cx, f + 1, rx, ry, lo=5, hi=7, seed=seed); p.noline |= m; return m      # (snow on snow has no hard edge)
+def snowbank(p, cx, f, rx, ry, seed=0): return p.bank(SN, cx, f + 1, rx, ry, lo=5, hi=7, seed=seed)      # (snow on snow has no hard edge)
 def snowline(p, m, d=2, seed=1, lo=5):
     """Snow along the top of a part: a soft layer that follows its upper edge, thicker here and there."""
     f = p.field(seed, 5, 2); t = p.none()
@@ -34,7 +34,7 @@ def _(p):
     # the boat
     B = Pad(40, 44); B.flat(B.rect(18, 4, 20, 28), 'wood', 3); B.lay(B.poly([(20, 6), (34, 22), (20, 25)]), 'cloth_white', .8 - (B.xx - 20) * .02, lo=2, hi=3); B.lay(B.poly([(17, 9), (17, 25), (7, 24)]), 'cloth_white', .5, lo=1, hi=2); h = B.poly([(4, 27), (36, 27), (30, 36), (9, 36)]); B.lay(h, 'cloth_red', .9 - (B.yy - 27) * .06, lo=1, hi=3); B.flat(B.rect(4, 27, 36, 29) & h, 'cloth_white', 3); B.flat(B.poly([(18, 2), (12, 4), (18, 6)]), 'cloth_yellow', 3)
     im = B.raw().rotate(28, Image.NEAREST, center=(20, 32)); Q = Pad.of(im); Q.done = False; Q.ink(); p.stick(Q, 14, f - 78); e = p.ell(40, f - 45, 13, 4, -.55) & m; p.flat(e, SN, 6); p.flat(e & ~p.move(e, 0, -1), SN, 4)
-    [p.gem(a, b, w, 'ice', lo=1) for a, b, w in (((118, f), (112, f - 14), 4), ((130, f), (136, f - 12), 3.4), ((8, f), (3, f - 12), 3))]; [snowbank(p, x, f, a, b) for x, a, b in ((20, 16, 6), (56, 20, 4), (90, 16, 4), (134, 18, 5))]; p.shadow(76, f + 1, 68, 3.4)
+    [p.gem(a, b, w, 'ice', lo=1) for a, b, w in (((118, f), (112, f - 14), 4), ((130, f), (136, f - 12), 3.4), ((8, f), (3, f - 12), 3))]; [snowbank(p, x, f, a, b) for x, a, b in ((20, 16, 6), (56, 20, 4), (90, 16, 4), (134, 18, 5))]; p.shadow(56, f + 1, 34, 1.4)
 
 
 CB = 'crystal_blue'
@@ -52,7 +52,7 @@ def _(p):
     """The father. That is a real hat."""
     f = p.h - 4; ball(p, 30, f - 11, 16); ball(p, 30, f - 32, 12); ball(p, 30, f - 49, 9.6); face(p, 30, f - 49); [p.flat(p.rect(29, y, 31, y + 2), 'coal', 1) for y in (f - 38, f - 32, f - 26)]
     for q in ([(19, f - 35), (10, f - 40), (4, f - 47)], [(41, f - 35), (50, f - 38), (56, f - 46)]): p.flat(p.line(*q), 'bark', 2); x, y = q[-1]; p.flat(p.line((x, y), (x - 2, y - 3)) | p.line((x, y), (x + 3, y - 2)), 'bark', 2)
-    s = p.poly([(20, f - 42), (40, f - 42), (41, f - 38), (19, f - 38)]) | p.rect(35, f - 40, 40, f - 26); p.seam(s, 'cloth_green', 0); p.flat(s, 'cloth_green', 3); p.flat(s & (((p.xx + p.yy).astype(int)) % 6 < 2), 'cloth_white', 3); p.stick(hat('bowler'), 18, f - 71); snowbank(p, 30, f, 20, 3.4); p.shadow(30, f + 1, 21, 2.4)
+    s = p.poly([(20, f - 42), (40, f - 42), (41, f - 38), (19, f - 38)]) | p.rect(35, f - 40, 40, f - 26); p.seam(s, 'cloth_green', 0); p.flat(s, 'cloth_green', 3); p.flat(s & (((p.xx + p.yy).astype(int)) % 6 < 2), 'cloth_white', 3); p.stick(hat('bowler'), 18, f - 71); snowbank(p, 30, f, 20, 3.4); p.shadow(30, f + 1, 14, 1.6)
 
 
 @pad('wb_snow_ma', 54, 66, foot=[1, 1])
@@ -60,7 +60,7 @@ def _(p):
     """The mother: twigs for hair, a string of red berries."""
     f = p.h - 4; ball(p, 27, f - 10, 14.4); ball(p, 27, f - 28, 10.6); [p.flat(p.line((27 + a, f - 50), (27 + b, f - 59)), 'bark', 3 - (a % 2)) for a, b in ((-6, -10), (-3, -5), (0, 0), (3, 5), (6, 11))]; ball(p, 27, f - 43, 8.6); face(p, 27, f - 43, .9); k = p.curve((18, f - 35), (27, f - 30), (36, f - 35)); [p.flat(p.ell(x + .5, y + .5, 1.4), 'petal_red', 2) for x, y in ((18, f - 35), (21, f - 33), (24, f - 31), (28, f - 31), (31, f - 32), (34, f - 34))]
     for q in ([(17, f - 29), (8, f - 26), (4, f - 30)], [(37, f - 29), (46, f - 33), (50, f - 39)]): p.flat(p.line(*q), 'bark', 2)
-    snowbank(p, 27, f, 18, 3); p.shadow(27, f + 1, 19, 2.2)
+    snowbank(p, 27, f, 18, 3); p.shadow(27, f + 1, 13, 1.6)
 
 
 @pad('wb_snow_kid', 40, 48, foot=[1, 1])
@@ -75,7 +75,7 @@ def _(p):
     f = p.h - 4; ball(p, 20, f - 32, 7); ball(p, 20, f - 20, 8.4); ball(p, 20, f - 7, 7.6); [p.flat(p.rect(20 + d, f - 7, 22 + d, f - 5), 'coal', 1) for d in (-4, 2)]; p.flat(p.poly([(19, f - 8), (22, f - 8), (28, f - 10)]) | p.rect(19, f - 9, 22, f - 8), 'cloth_orange', 2); [p.px(20 + d, f - 11 - (abs(d) < 3), 'coal', 1) for d in (-4, -2, 0, 2)]
     for q in ([(12, f - 17), (6, f - 8), (5, f - 2)], [(28, f - 17), (34, f - 8), (35, f - 2)]): p.flat(p.line(*q), 'bark', 2)
     for x, d in ((17, -3), (23, 3)): p.flat(p.rect(x - 1, f - 42, x + 1, f - 37), 'bark', 2); b = p.poly([(x - 2, f - 43), (x + 2, f - 43), (x + 2 + max(d, 0), f - 40), (x - 2 + min(d, 0), f - 40)]); p.flat(b, 'leather', 2)
-    snowbank(p, 20, f, 13, 2.6); p.shadow(20, f + 1, 12, 2)
+    snowbank(p, 20, f, 13, 2.6); p.shadow(20, f + 1, 8, 1.6)
 
 
 @pad('wb_snow_dog', 46, 36, foot=[1, 1])
@@ -97,7 +97,7 @@ def _(p):
     d = p.rect(38, 66, 58, f + 1); p.flat(p.grow(d, 2, True) & (p.yy < f + 1), 'wood_light', 2); p.flat(d, 'ember', 1); p.flat(p.rect(41, 68, 58, f + 1), 'ember', 2); p.lay(p.rect(44, 72, 58, f - 2), 'fire', 1 - np.hypot(p.xx - 52, (p.yy - 90) * .7) / 16, lo=1, hi=4); o = p.poly([(38, 66), (27, 69), (27, f + 3), (38, f + 1)]) & (p.yy < f + 1); p.seam(o, 'wood', 0); p.lay(o, 'wood', .6, lo=3, hi=3); [p.flat(p.line((x, 68), (x, f)) & o, 'wood', 1) for x in (30, 34)]; p.flat(p.rect(28, 82, 30, 86), 'iron', 4)
     q = p.rect(70, 66, 90, 80); p.flat(p.grow(q, 2, True), 'wood_light', 2); p.flat(p.grow(q), 'wood', 0); p.flat(q, 'light_warm', 0); p.flat(p.rect(70, 66, 90, 70), 'light_warm', 1); p.flat(p.rect(79, 66, 81, 80) | p.rect(70, 72, 90, 73), 'wood', 2); snowline(p, p.rect(67, 82, 93, 85), 2)
     for x, c in ((95, 'cloth_red'), (101, 'cloth_white')): p.flat(p.rect(x, 64, x + 1, 66), 'iron', 4); p.flat(p.rect(x - 2, 66, x + 4, 84), c, 3); p.flat(p.rect(x - 2, 80, x + 4, 82), 'cloth_blue', 3); p.flat(p.rect(x + 2, 66, x + 4, 84), c, 2)
-    [snowbank(p, x, f, a, b) for x, a, b in ((14, 12, 7), (82, 22, 6), (106, 8, 5))]; st = p.rect(36, f - 3, 62, f + 1); p.flat(st, 'stone', 4); p.flat(st & (p.yy > f - 1), 'stone', 2); p.shadow(58, f + 1, 52, 3)
+    [snowbank(p, x, f, a, b) for x, a, b in ((14, 12, 7), (82, 22, 6), (106, 8, 5))]; st = p.rect(36, f - 3, 62, f + 1); p.flat(st, 'stone', 4); p.flat(st & (p.yy > f - 1), 'stone', 2); p.shadow(56, f + 1, 44, 1.6)
 
 
 def boot(p, x, f, s, c, flip=False):
@@ -184,7 +184,7 @@ def _(p):
     o = p.ell(50, f, 14, 20) & (p.yy < f + 1); p.flat(p.grow(o) & t, 'ice', 0); p.flat(o, 'ember', 1); p.lay(p.ell(50, f + 2, 12, 17) & (p.yy < f + 1), 'light_warm', .3 + (p.yy - f + 16) / 24, lo=0, hi=1); d = p.poly([(50, f - 20), (64, f - 8), (64, f + 1), (56, f + 1), (54, f - 12)]) & o; p.flat(d, 'cloth_red', 2); p.flat(d & (p.xx < 58), 'cloth_red', 3)      # a curtain, pulled back
     for x, l in ((30, 6), (74, 7), (95, 5)): y = f - 62 * math.sqrt(1 - ((x - c) / 52) ** 2) + 9; p.flat(p.poly([(x - 1, y), (x + 2, y), (x + .5, y + l)]), 'ice', 3)
     p.flat(p.rect(71, f - 34, 78, f - 33), 'iron', 2); p.flat(p.rect(72, f - 33, 78, f - 24), 'iron', 1); p.flat(p.rect(73, f - 32, 77, f - 25), 'light_warm', 2); q = p.poly([(36, f - 2), (66, f - 2), (68, f + 1), (34, f + 1)]); p.flat(q, 'cloth_blue', 2); p.flat(p.rect(34, f - 1, 68, f), 'cloth_yellow', 3)
-    snowbank(p, 14, f, 13, 6); snowbank(p, 104, f, 14, 7); p.shadow(c, f + 1, 54, 3)
+    snowbank(p, 14, f, 13, 6); snowbank(p, 104, f, 14, 7); p.shadow(c, f + 1, 44, 1.4)
 
 
 @pad('wb_igloo_old', 100, 52, foot=[5, 1])
@@ -193,7 +193,7 @@ def _(p):
     f = p.h - 4; e = p.ell(52, f - 5, 44, 8) & (p.yy < f + 1); p.flat(e, 'ice', 2); p.flat(e & ~p.move(e, 0, 2), 'ice', 1); [p.flat(p.rect(x, y, x + l, y + 1) & e, 'foam', 1) for x, y, l in ((40, f - 8, 12), (62, f - 5, 9), (30, f - 3, 8))]
     cut = p.yy > f - 34 + 5 * np.sin(p.xx * .21) + np.abs(p.xx - 34) * .42; dome(p, 50, f - 4, 42, 46, cut & (p.xx < 80)); r = p.on & ~p.move(p.on, 0, 1) & (p.yy > f - 40) & (p.yy < f - 9); p.flat(r & (p.r == RN.index(SN)), SN, 7)
     s = p.rect(64, f - 34, 69, f - 5); p.seam(s, 'iron', 0); p.cyl(s, 'iron', 64, 69, lo=1, hi=5); b = p.rrect(58, f - 16, 76, f - 3, 2); p.seam(b, 'iron', 0); p.cyl(b, 'iron', 58, 76, lo=1, hi=4); p.flat(p.rect(63, f - 11, 71, f - 6), 'ink', 1); p.flat(p.rect(62, f - 36, 71, f - 33), 'iron', 4); snowline(p, p.rect(62, f - 36, 71, f - 33), 1)      # the stove, which was the trouble
-    [p.ball(p.rrect(x, f - 6 + d, x + 9, f + 1, 1), SN, x + 2, f - 5, 9, 8, lo=3, hi=7) for x, d in ((82, 0), (4, 1), (88, 3))]; snowbank(p, 16, f, 13, 3.4); p.shadow(50, f + 1, 44, 2.4)
+    [p.ball(p.rrect(x, f - 6 + d, x + 9, f + 1, 1), SN, x + 2, f - 5, 9, 8, lo=3, hi=7) for x, d in ((82, 0), (4, 1), (88, 3))]; snowbank(p, 16, f, 13, 3.4); p.shadow(52, f + 1, 34, 1.4)
 
 
 @pad('wb_stove', 40, 48, foot=[1, 1])
@@ -214,6 +214,7 @@ def _(p):
     def cut_(pts, w=1): q = p.path_(curve_pts(pts)) & m; q = q | p.move(q, 0, 1) if w > 1 else q; p.flat(p.move(q, 1, 1) & m, 'ice', 1, line=False); p.flat(q, 'foam', 2, line=False)
     cut_([(28, 92), (56, 97), (100, 98), (140, 90), (160, 72), (166, 56), (150, 62), (134, 60), (120, 70), (100, 76), (86, 70), (82, 54), (90, 40), (92, 28), (84, 19), (72, 19), (64, 27), (54, 31), (66, 32), (74, 31), (80, 36), (76, 48), (66, 62), (62, 78), (72, 90), (92, 95)], 2)
     cut_([(98, 74), (116, 62), (138, 48), (160, 42)]); cut_([(106, 82), (124, 72), (146, 60)]); cut_([(114, 88), (130, 80), (148, 72)]); cut_([(26, 100), (44, 103), (62, 100), (80, 104), (98, 101), (116, 104), (134, 99)]); q = p.ell(74, 24, 1.6, 1.4); p.flat(q, 'ice', 0, line=False)
+    for x, y in ((34, 76), (40, 79), (33, 81)): e = p.ell(x + .5, y + .5, 2.6, 1.9); p.flat(p.move(e, 1, 1), 'ice', 1, line=False); p.flat(e, 'gold', 3, line=False); p.flat(e & (p.xx + p.yy < x + y + 1), 'gold', 5, line=False)                       # somebody's lucky coins, down in the ice
     p.noline[:] = True
 
 
@@ -274,7 +275,7 @@ def _(p):
                 p.flat(e, 'ice', 2); p.flat(p.rect(x, y + 2, x + 15, y + 4), 'ice', 4); p.flat(p.rect(x + 13, y + 4, x + 15, y + 16), 'ice', 1); p.flat(p.rect(x, y + 4, x + 1, y + 16), 'ice', 3); q = W_[(k * 4 + i) % 13]; bubble(p, x + 2, y + 5, q[0], q[1]); p.flat(p.line((x + 3, y + 4), (x + 1, y + 9)), 'foam', 2)
             p.flat(p.rect(x0 + 1, y + 16, x0 + w, y + 17), 'ice', 4); p.flat(p.rect(x0 + 1, y + 18, x0 + w, y + 19), 'ice', 1)
         p.flat(p.rect(x0, y0, x0 + 1, f + 1), 'ice', 4); p.flat(p.rect(x0 + w, y0, x0 + w + 1, f + 1), 'ice', 0); snowline(p, p.rect(x0, y0, x0 + w + 1, y0 + 4), 3, i + 2); [p.flat(p.poly([(x, y0 + 5), (x + 3, y0 + 5), (x + 1.5, y0 + 5 + l)]), 'ice', 4) for x, l in ((x0 + 1, 5), (x0 + 18, 7), (x0 + 35, 4))]
-    [snowbank(p, x, f, a, b) for x, a, b in ((12, 11, 5), (66, 14, 3), (126, 9, 6))]; p.shadow(68, f + 1, 60, 3)
+    [snowbank(p, x, f, a, b) for x, a, b in ((12, 11, 5), (66, 14, 3), (126, 9, 6))]; p.shadow(66, f + 1, 54, 1.6)
 
 
 @pad('wb_thawdesk', 60, 52, foot=[2, 1], lights=[['candle', 44, 12, 1.1]])
@@ -308,7 +309,7 @@ def _(p):
     # snow on his back and his head, a tail
     top = b & ~p.move(b, 0, 7) & (p.xx < 88); t = top & (p.field(9, 6, 3) > -.75) | (b & ~p.move(b, 0, 4) & (p.xx < 90)); p.lay(t, SN, .95 - (p.xx - 20) * .004, lo=5, hi=7); p.flat(t & ~p.move(t, 0, -1), SN, 3); kt = k & ~p.move(k, 0, 4); p.flat(kt, SN, 6); q = p.stroke([(16, f - 56), (8, f - 46), (9, f - 32)], 2.4, 1.6); p.seam(q, R_, 0); p.lay(q, R_, p.tubef(q), lo=0, hi=2); B = Pad(12, 11); 
     B.ball(B.ell(5, 6.4, 3.8, 2.8), 'cloth_red', 3, 5, 5, 4, lo=1); B.flat(B.ell(8.2, 4, 2.1), 'bark_pale', 2); B.px(9, 3, 'ink', 0); B.px(10, 4, 'gold', 3); B.ink(); p.stick(B, 50, f - 91)
-    [snowbank(p, x, f, a, b_) for x, a, b_ in ((26, 14, 5), (58, 20, 3), (92, 16, 4), (134, 14, 3))]; p.shadow(74, f + 1, 66, 3.6)
+    [snowbank(p, x, f, a, b_) for x, a, b_ in ((26, 14, 5), (58, 20, 3), (92, 16, 4), (134, 14, 3))]; [p.shadow(x, f + 1, 8, 1.8) for x in (28, 43, 88, 103)]
 
 
 @pad('wb_yarn', 56, 50, foot=[2, 1])
@@ -337,7 +338,7 @@ def _(p):
         e = p.ell((ya + yb) / 2, 28, 5, 5) & (p.yy > 27.5); p.flat(e, 'cloth_pink' if k % 2 == 0 else 'cloth_white', 2)
     snowline(p, p.poly([(14, 14), (17, 8), (79, 8), (82, 14)]) & (p.yy < 14), 3, 5); p.flat(p.rect(86, f - 40, 88, f - 34), 'brass', 3); p.ball(p.ell(87, f - 32, 3.4, 3), 'brass', 86, f - 33, 4, 4, lo=1)
     for x in (30, 66): W = p.ell(x, f - 7, 7.6); p.seam(W, 'iron', 0); p.flat(W, 'iron', 3); p.flat(p.ell(x, f - 7, 6), 'cloth_red', 2); [p.flat(p.line((x, f - 7), (int(x + 5 * math.cos(t)), int(f - 7 + 5 * math.sin(t)))), 'cloth_white', 3) for t in np.arange(.2, 6.2, 1.05)]; p.flat(p.ell(x, f - 7, 1.8), 'brass', 4)
-    m = p.stroke([(x1, f - 26), (92, f - 28)], 1.4, 1.4, False); p.lay(m, 'wood', .7, lo=2, hi=4); snowbank(p, 48, f, 38, 2.4); p.shadow(48, f + 1, 36, 2.6)
+    m = p.stroke([(x1, f - 26), (92, f - 28)], 1.4, 1.4, False); p.lay(m, 'wood', .7, lo=2, hi=4); snowbank(p, 48, f, 38, 2.4); p.shadow(48, f + 1, 32, 1.8)
 
 
 @pad('wb_conesign', 34, 58, foot=[1, 1])
@@ -354,4 +355,4 @@ def _(p):
     f = p.h - 4
     for a, b in ((8, 41), (42, 75)): q = p.stroke([(a, f - 17), ((a + b) // 2, f - 9), (b, f - 17)], 1.4); p.lay(q, 'cloth_red', p.tubef(q), lo=1, hi=3)
     for x in (7, 41, 75): p.cyl(p.rect(x - 1, f - 19, x + 2, f), 'brass', x - 1, x + 2, lo=2, hi=5); p.ball(p.ell(x + .5, f - 20, 2.6), 'brass', x, f - 21, 3, 3, lo=2); p.flat(p.ell(x + .5, f - .4, 5, 1.8) & (p.yy < f + 1), 'brass', 2); snowbank(p, x, f, 7, 1.6)
-    p.shadow(41, f + 1, 38, 1.6)
+    [p.shadow(x, f + 1, 5, 1.6) for x in (7, 41, 75)]

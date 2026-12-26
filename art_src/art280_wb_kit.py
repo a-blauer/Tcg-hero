@@ -181,16 +181,17 @@ class Pad:
         """The shade a part throws on what it stands before (call it before the part is painted)."""
         s.step(s.move(m, dx, dy) & ~m, n, lo=1)
     # shapes most pictures want
-    def drift(s, ramp, cx, cy, rx, ry, lo=2, hi=None, seed=0):
-        """Sand or snow heaped against something: a few low humps, lit on top, darker at the foot and to the right."""
+    def drift(s, ramp, cx, cy, rx, ry, lo=2, hi=None, seed=0, loose=False):
+        """Sand or snow heaped against something: a few low humps, lit on top, darker at the foot and to the right. loose: its foot runs out unevenly, as such heaps do."""
         r = random.Random(int(cx * 31 + cy * 7 + seed)); m = s.none(); n = max(2, int(rx // 7))
         for k in range(n):
             f = (k + .5) / n; m |= s.ell(cx - rx + 2 * rx * f + r.uniform(-2, 2), cy, rx / n * r.uniform(1.2, 1.6), ry * r.uniform(.7, 1.) * (1 - .55 * abs(f - .5)))
-        m &= s.yy < cy + .5; s.ball(m, ramp, cx - rx * .3, cy - ry * .7, rx * 1.2, ry * 1.6, amb=.3, lo=lo, hi=hi); return m
+        m &= s.yy < cy + .5
+        if loose: u = np.abs(s.xx - cx) / max(1., rx); m &= s.yy < cy + .5 - np.clip(u * 3.4 - 1.7, 0, 3) - np.clip(1.1 * np.sin(s.xx * .36 + cx) + .7 * np.sin(s.xx * .83 + cx * 1.7), 0, 1.7)
+        s.ball(m, ramp, cx - rx * .3, cy - ry * .7, rx * 1.2, ry * 1.6, amb=.3, lo=lo, hi=hi); return m
     def bank(s, ramp, cx, cy, rx, ry, **k):
         """A drift of the zone's own ground: no hard line round it, and no straight edge at its foot."""
-        m = s.drift(ramp, cx, cy, rx, ry, **k); u = np.abs(s.xx - cx) / max(1., rx); cut = m & (s.yy > cy - .5 - np.clip(u * 2.6 - 1.2, 0, 2.4) - .8 * np.sin(s.xx * .55 + cx))
-        s.clear(cut); m &= ~cut; s.noline |= m; return m
+        m = s.drift(ramp, cx, cy, rx, ry, loose=True, **k); s.noline |= m; return m
     def gem(s, foot, tip, w, ramp, lo=0, base=None):
         """A long crystal, six-sided: a bright face to the light, a broad middle one, a dark one, a cut point. foot and tip are the middles of its ends."""
         (bx, by), (tx, ty) = foot, tip; L = math.hypot(tx - bx, ty - by); ux, uy = (tx - bx) / L, (ty - by) / L; nx, ny = -uy, ux
