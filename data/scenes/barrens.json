@@ -27,7 +27,7 @@
   "air": [],
   "find": {"at": [-7, 1.4], "text": "Look in the powder barrel", "say": "No powder. Bread crusts, and two good feathers.", "again": "Only crumbs.", "every": 0, "give": [["feather", 2]]}},
  {"id": "barrens_shields", "name": "the Shield House", "x": 409, "y": 189, "clear": [12, 9],
-  "ground": [["path", 0, 1, 1.9, 3.5], ["steppe", 0, -1, 8.0, 3.1]],
+  "ground": [["steppe", 0, -1, 8.0, 3.1], ["path", 0, 1, 1.9, 3.5]],
   "props": [[0, -2, "wb_shieldhouse"], [-6, 1, "wb_spearfence"], [6, 1, "wb_spearfence"], [-2, 0, "wb_helmpot_a"], [2, 0, "wb_helmpot_b"], [-8, -3, "laundry!"], [8, -2, "chop_block!"], [10, -2, "log_pile!"], [-5, -1, "drygrass"], [5, 3, "drygrass"], [-9, 4, "drygrass"], [9, 5, "bones"]],
   "air": [["smoke", 1.75, -2, 100]],
   "folk": [{"at": [2.8, 2.0], "who": "villager_j", "frame": 17, "name": "Runa", "say": ["Each of those kept somebody alive once. Now they keep me dry.", "You should hear it when it hails.", "That one was my father's. The dent is from my mother.", "The helmet on the chimney does nothing. I just like it."]}]},

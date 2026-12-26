@@ -54,5 +54,5 @@
   "props": [[0, -1, "wb_towertop"], [-5, 1, "pots!"], [6, 0, "barrel!"], [-7, -3, "cactus"], [8, 3, "rock_sand"], [-8, 3, "drygrass"], [4, 5, "drygrass"], [9, -4, "bones"]],
   "air": [],
   "folk": [{"at": [3.9, 0.9], "who": "villager_m47", "frame": 17, "name": "Yusra", "say": ["There used to be a hundred steps up to here. Now there's a mat.", "Every few years I move up a floor. This is the last one.", "The cellar is very deep these days.", "The neighbors are lovely. They're all lizards."]}],
-  "find": {"at": [1.7, 0.2], "text": "Look in the letter box", "say": "A bill for fixing the roof. It is sixty years old.", "again": "Nothing new.", "every": 0, "give": []}}
+  "read": [{"at": [1.7, 0.2], "up": 52, "text": "Look in the letter box", "name": "The letter box", "say": ["A bill for fixing the roof. It is sixty years old.", "A card from the floor below: It is getting dark down here.", "Your parcel is at the bottom of the stairs. Good luck."]}]}
 ]
