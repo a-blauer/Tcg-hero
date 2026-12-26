@@ -54,7 +54,7 @@ static func tick(w: World) -> void:
 	for id in _live.keys():
 		if want.has(id) and (_live[id] as Array).all(func(n): return is_instance_valid(n)): continue
 		for n in _live[id]: if is_instance_valid(n): n.queue_free()
-		_live.erase(id); w.town.things = w.town.things.filter(func(th): return String(th.get("poi", "")) != "scene:" + id)
+		_live.erase(id); w.town.things = w.town.things.filter(func(th): return str(th.get("poi", "")) != "scene:" + id)
 	for id in want:
 		if not _live.has(id): _show(w, id, want[id][0], want[id][1], want[id][2])
 		if (want[id][1] as Vector2).distance_to(w.player.position) < 74.0: _found(w, id, want[id][0])

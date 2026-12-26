@@ -125,20 +125,20 @@ def pool(g, m, seed=1, wide=7, weed=True):
 @makes('coast', 0)
 def _(Y):
     """The pier: out on piles over a tide pool, a small lighthouse at its end."""
-    g = Y.g; P = g.ell(24, -56, 116, 33, 7, 1, 2.3) & ~g.rect(-70, -26, 100, 40, 0, 3, 2); land = (g.ell(16, -44, 160, 72, 9, 3, 2.4) | g.rect(-130, -40, 150, 18, 20, 5, 4)) & (g.Y < 17 + (g.n(20, 5) - .5) * 8); beach(g, land, 6, 60); P = g.cells_of(g.tiles(P, .55)); pool(g, P, 7); g.wet(P); g.kind('sand', land & ~P)
+    g = Y.g; P = g.ell(42, -56, 96, 33, 6, 1, 2.3) & ~g.rect(-70, -26, 100, 40, 0, 3, 2) & (g.X > -46); land = (g.ell(20, -44, 156, 72, 9, 3, 2.4) | g.rect(-130, -40, 150, 18, 20, 5, 4)) & (g.Y < 17 + (g.n(20, 5) - .5) * 8); beach(g, land, 6, 60); P = g.cells_of(g.tiles(P, .55)); pool(g, P, 7); g.wet(P); g.kind('sand', land & ~P)
     g.strew(land & ~P & (g.Y > -24), [('.2.|...|2..', 'dirt'), ('3.|.2', 'stone')], 14, 8, gap=20)
     d = Y.model(-112, -96, 160, 16, 110); z = 12; B, BL = GRAY, GRAYL
-    d.deck(-2, -46, 20, 0, z, BL, 3, 5, 'y', B); d.deck(-60, -66, 112, -46, z, BL, 3, 5, 'x', B)
-    for x, y in ((0, -3), (18, -3), (0, -24), (18, -24), (-56, -49), (-28, -49), (46, -49), (78, -49), (108, -49), (-56, -64), (108, -64)): d.cyl(x, y, 2.4, 0, z + 5, dk(B)); d.cyl(x, y, 2.9, z + 4, z + 6, B); d.cyl(x, y, 2.9, 1, 3, ('leaf_teal', 2))
-    d.steps(0, 18, 0, 2, 4, 5, BL); striped(d, -48, -57, 9, z, z + 34, 8, WHITE, REDC, 6.6, .22); d.cyl(-48, -57, 9, z + 34, z + 36, ('iron', 3), ry=6.6); d.cyl(-48, -57, 5, z + 36, z + 44, ('light_warm', 2), glow=True, ry=3.8)
-    for x in (-53, -48, -43.5): d.box(x, -53.6, z + 36, x + 1, -52.6, z + 44, ('iron', 2))
-    d.cyl(-48, -57, 7.4, z + 44, z + 46, ('iron', 3), ry=5.4); d.cone(-48, -57, 7, z + 46, z + 52, REDC, ry=5); d.ball(-48, -57, z + 53, 1.6, ('brass', 4)); d.box(-51, -51, z, -45, -49.8, z + 11, NAVY); d.box(-46.4, -50, z + 5, -45.6, -49.4, z + 6, ('brass', 4), flat=True)
-    d.rail((20, -46.6, z), (110, -46.6, z), 8, BL, 11); d.rail((-34, -46.6, z), (-3, -46.6, z), 8, BL, 11)
+    d.deck(-2, -46, 20, 0, z, BL, 3, 5, 'y', B); d.deck(-46, -66, 112, -46, z, BL, 3, 5, 'x', B)
+    for x, y in ((0, -3), (18, -3), (0, -24), (18, -24), (-42, -49), (-20, -49), (46, -49), (78, -49), (108, -49), (-42, -64), (108, -64)): d.cyl(x, y, 2.4, 0, z + 5, dk(B)); d.cyl(x, y, 2.9, z + 4, z + 6, B); d.cyl(x, y, 2.9, 1, 3, ('leaf_teal', 2))
+    d.steps(0, 18, 0, 2, 4, 5, BL); striped(d, -32, -57, 9, z, z + 34, 8, WHITE, REDC, 6.6, .22); d.cyl(-32, -57, 9, z + 34, z + 36, ('iron', 3), ry=6.6); d.cyl(-32, -57, 5, z + 36, z + 44, ('light_warm', 2), glow=True, ry=3.8)
+    for x in (-37, -32, -27.5): d.box(x, -53.6, z + 36, x + 1, -52.6, z + 44, ('iron', 2))
+    d.cyl(-32, -57, 7.4, z + 44, z + 46, ('iron', 3), ry=5.4); d.cone(-32, -57, 7, z + 46, z + 52, REDC, ry=5); d.ball(-32, -57, z + 53, 1.6, ('brass', 4)); d.box(-35, -51, z, -29, -49.8, z + 11, NAVY); d.box(-30.4, -50, z + 5, -29.6, -49.4, z + 6, ('brass', 4), flat=True)
+    d.rail((20, -46.6, z), (110, -46.6, z), 8, BL, 11); d.rail((-22, -46.6, z), (-3, -46.6, z), 8, BL, 9)
     for x, c in ((34, REDC), (66, ('cloth_blue', 3)), (96, REDC)): d.ycyl(-46.4, -44.6, x, z + 4.6, 3.4, WHITE); d.ycyl(-45.6, -44.2, x, z + 4.6, 1.5, c)
-    d.barrel(-20, -58, z, 4.4, 9, OAKL, ('iron', 3)); d.crate(-14, -63, z, 10, 8, 8)
-    Y.set_dock(d); Y.moor(58, -68, 'r', -52); Y.nose((110, -68), 2); Y.rope((-57, -49), (-42, -101), 2); Y.lamp('lamp', -48, -109, 1.4)
-    Y.put('coast_boat', -106, -2); Y.put('coast_nets', 90, -4); Y.put('coast_pots', 60, -6); Y.put('coast_fish', 58, 58); Y.put('coast_sign', -46, 8); Y.put('coast_flags', 128, 2); Y.put('coast_lamp', 84, 62); Y.put('coast_lamp', -62, 62, True); Y.put('coast_bell', -34, 60)
-    Y.who(-114, 0, 'villager_i', ['The crab comes out when it rains.', 'You can see the light from the North Gate, if there is no fog.'], 'the traveler', sit=True); Y.who(42, 14, 'villager_m05', ['Fish first, so they are still cold in Inkhaven.', 'Out along the pier and turn right. Mind the gulls.'], 'the porter')
+    d.barrel(-12, -60, z, 4.4, 9, OAKL, ('iron', 3)); d.crate(-6, -65, z, 10, 8, 8)
+    Y.set_dock(d); Y.moor(62, -68, 'r', -52); Y.nose((110, -68), 2); Y.rope((-57, -49), (-26, -104), 1); Y.lamp('lamp', -32, -109, 1.4)
+    Y.put('coast_boat', -128, -2); Y.put('coast_nets', 106, -4); Y.put('coast_pots', 64, -6); Y.put('coast_fish', 152, 6); Y.put('coast_sign', -46, 8); Y.put('coast_flags', 134, -14); Y.put('coast_lamp', 88, 28); Y.put('coast_lamp', -62, 62, True); Y.put('coast_bell', -34, 60)
+    Y.who(-136, 0, 'villager_i', ['The crab comes out when it rains.', 'You can see the light from the North Gate, if there is no fog.'], 'the traveler', sit=True); Y.who(42, 14, 'villager_m05', ['Fish first, so they are still cold in Inkhaven.', 'Out along the pier and turn right. Mind the gulls.'], 'the porter')
 
 @makes('coast', 1)
 def _(Y):
@@ -320,8 +320,8 @@ def _(Y):
     for x, y, q_ in ((-13, -3, 3), (22, -2, -2), (50, -3, -3), (-13, -29, 2), (50, -29, -2)): d.line3([(x, y, 0), (x + q_, y, 9), (x, y, z + (12 if x != 22 else 0))], 1.9, ROT)
     d.deck(-16, -32, 54, -4, z, ('bark_pale', 2), 3, 6, 'x', ROT); d.steps(0, 17, -5, 2, 5, 5, ('bark_pale', 2)); d.rope((-13, -3, z + 11), (1, -3, z + 9), 3, ('straw', 2), .8); d.rope((18, -3, z + 9), (50, -3, z + 11), 4, ('straw', 2), .8); d.post(1, -3, z, z + 10, ROT, 1.2); d.post(18, -3, z, z + 10, ROT, 1.2)
     d.line3([(50, -29, z), (52, -28, z + 24), (47, -26, z + 34), (40, -25, z + 35)], 1.6, ROT, r2=1); bottle(d, 40, -25, z + 20, GLASS[0], 7, 6); d.barrel(-8, -22, z, 4.4, 9, ROT, ('iron', 2)); d.ell(-9, -20, z + 9, 4, 3, 1.4, MOSSY)
-    Y.set_dock(d); Y.moor(24, -38, 'r', -6); Y.put('swamp_cypress', -68, -12); Y.put('swamp_cypress', 112, -10, True); Y.nose((104, -92), 5, 'vine'); Y.rope((-57, -49), (-38, -106), 3, 'vine'); Y.lamp('glowshroom', 40, -54, .9); Y.lamp('glowshroom', -100, -104, .8); Y.lamp('glowshroom', 78, -92, .8); Y.lamp('glowshroom', -36, -92, .7)
-    Y.put('swamp_porch', -114, 78); Y.put('swamp_traps', 92, -4); Y.put('swamp_jars', -44, -8); Y.put('swamp_sign', -122, 2); Y.put('swamp_lamp', -112, 34); Y.put('swamp_lamp', 130, 40, True); Y.put('swamp_reeds', 108, 92); Y.smoke('motes', 16, 40, .6)
+    Y.dry = (17, 13); Y.set_dock(d); Y.moor(24, -38, 'r', -6); Y.put('swamp_cypress', -68, -12); Y.put('swamp_cypress', 112, -10, True); Y.nose((104, -92), 5, 'vine'); Y.rope((-57, -49), (-38, -106), 3, 'vine'); Y.lamp('glowshroom', 40, -54, .9); Y.lamp('glowshroom', -100, -104, .8); Y.lamp('glowshroom', 78, -92, .8); Y.lamp('glowshroom', -36, -92, .7)
+    Y.put('swamp_porch', -114, 78); Y.put('swamp_traps', 142, 14); Y.put('swamp_jars', -94, -8); Y.put('swamp_sign', -122, 2); Y.put('swamp_lamp', -112, 34); Y.put('swamp_lamp', 130, 40, True); Y.put('swamp_reeds', 62, 100); Y.smoke('motes', 16, 40, .6)
     Y.who(-122, 80, 'villager_l', ['Do not whistle. Something out there whistles back.', 'My grandmother filled those bottles. Nobody has had to fill them since.'], 'the traveler', sit=True); Y.who(34, 24, 'villager_m16', ['Stay on the planks. I mean it.', 'Eels to Inkhaven. People pay good money for them. I do not ask.'], 'the porter')
 
 @makes('swamp', 1)
@@ -361,7 +361,7 @@ def _(Y):
         d.slab([(bx - 25, by - 5), (bx - 20, by - 8), (bx + 20, by - 8), (bx + 25, by - 5), (bx + 25, by + 3), (bx + 20, by + 6), (bx - 20, by + 6), (bx - 25, by + 3)], 'z', 0, 5, c)
         d.cutaway(bx - 20, by - 6, 2, bx + 20, by + 4, 6); d.box(bx - 20, by - 6, 1, bx + 20, by + 4, 2, dk(c, 2), seam=('x', 6)); d.box(bx - 9, by - 7, 3, bx - 4, by + 5, 5, lt(c)); d.box(bx + 8, by - 7, 3, bx + 13, by + 5, 5, lt(c)); d.rod((bx - 16, by - 2, 5), (bx + 28, by + 2, 6), .8, ('wood_light', 3), shaded=False)
     Y.set_dock(d); Y.moor(38, -42, 'r', -4); Y.nose((128, -48), 5, 'vine'); Y.put('swamp_lamp', 134, -2, True); Y.lamp('glowshroom', 32, -72, 1.0); Y.rope((-57, -49), (-58, -26), 6, 'vine'); g.stamp(-58, -24, '.3.|.2.|121', 'bark'); Y.wall((3, -1), (3, -2))
-    Y.put('swamp_skull', -84, 24); Y.put('swamp_reeds', 80, -8); Y.put('swamp_traps', 104, 2); Y.put('swamp_sign', -112, -14); Y.put('swamp_jars', -36, -10); Y.put('swamp_lamp', -26, 64); Y.smoke('motes', 70, 50, .6)
+    Y.put('swamp_skull', -84, 24); Y.put('swamp_reeds', 80, -8); Y.put('swamp_traps', 104, 2); Y.put('swamp_sign', -112, -14); Y.put('swamp_jars', -36, -10); Y.put('swamp_lamp', -46, 66); Y.smoke('motes', 70, 50, .6)
     Y.who(-88, 26, 'villager_m47', ['It has been dead a hundred years. I still check first.', 'Sit down, there is room. Just do not touch the teeth.'], 'the traveler', sit=True); Y.who(40, 14, 'villager_m29', ['It moves a little when you step on. That is normal.', 'The punts go to the islands. Those trips are extra.'], 'the porter')
 
 
@@ -454,8 +454,8 @@ def _(Y):
     stem(d, 66, -34, 3.4, 40, 96, STEM, 4); cap(d, 66, -34, 96, 17, 12, CAPR, 10, 6, 3); d.rod((58, -30, 97), (58, -30, 88), .72, STEM, shaded=False); d.ball(58, -30, 85, 2.8, ('magic_teal', 4), glow=True); d.rod((75, -30, 97), (75, -30, 91), .72, STEM, shaded=False); d.ball(75, -30, 88, 2.4, ('magic_teal', 4), glow=True)
     for x, y, z_, r_ in ((-16, -14, 0, 4), (78, -8, 0, 5), (70, -4, 0, 3.4)): capling(d, x, y, 7 if r_ < 4 else 11, r_, CAPB if x < 0 else CAPR, int(r_ * 3))
     Y.set_dock(d); Y.moor(16, -68, 'l', -4); Y.nose((-84, -98), 5, 'vine'); Y.rope((-54, -49), (68, -122), 1, 'vine'); Y.lamp('glowshroom', 58, -115, .9); Y.lamp('glowshroom', 75, -118, .7)
-    Y.put('fungal_lamp', -86, -58, True); Y.put('fungal_hut', -104, 18); Y.put('fungal_spores', 94, 6); Y.put('fungal_crate', 72, 22); Y.put('fungal_sign', -62, 60); Y.put('fungal_bells', 116, -20); Y.put('fungal_lamp', 66, 70, True); Y.put('fungal_puffs', -8, 66); Y.smoke('motes', 14, 10, .8)
-    Y.who(-104, 20, 'villager_m11', ['It grew back once. The bench had to be cut again.', 'Is it morning? I never can tell down here.'], 'the traveler', sit=True); Y.who(44, 16, 'villager_m38', ['Yellow, red, blue, purple. Big steps now.', 'They bounce a little. Everybody likes the red one.'], 'the porter')
+    Y.put('fungal_lamp', -86, -58, True); Y.put('fungal_hut', -104, 0); Y.put('fungal_spores', 94, 6); Y.put('fungal_crate', 72, 22); Y.put('fungal_sign', -62, 60); Y.put('fungal_bells', 116, -20); Y.put('fungal_lamp', 66, 70, True); Y.put('fungal_puffs', -8, 66); Y.smoke('motes', 14, 10, .8)
+    Y.who(-104, 2, 'villager_m11', ['It grew back once. The bench had to be cut again.', 'Is it morning? I never can tell down here.'], 'the traveler', sit=True); Y.who(44, 16, 'villager_m38', ['Yellow, red, blue, purple. Big steps now.', 'They bounce a little. Everybody likes the red one.'], 'the porter')
 
 @makes('fungal', 1)
 def _(Y):

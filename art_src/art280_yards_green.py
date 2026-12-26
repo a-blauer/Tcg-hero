@@ -107,7 +107,7 @@ def _(v):
 @makes('meadow', 0)
 def _(Y):
     """The mown field: striped like a lawn, a chalk ring where the blimp comes down, a hay wagon to climb, a windsock on a painted pole."""
-    g = Y.g; F = g.rect(-168, -116, 176, 70, 40, 7, 3); g.turf(F, 'meadow')
+    Y.open = False; g = Y.g; F = g.rect(-168, -116, 176, 70, 40, 7, 3); g.turf(F, 'meadow')
     v = g.Y + (g.n(24, 9) - .5) * 5; band = np.floor(v / 15.).astype(int) % 2 == 0; g.add(F & band, .5); g.add(F & ~band, -.5); e = F & (band != shift(band, 0, 1)); tuft = np.random.RandomState(4).rand(1, g.w) > .55; g.add(e & tuft, .5)
     g.fringe(~F & grow(F, 5), seed=3); 
     edge = grow(F, 3) & ~F; g.turf(edge, 'meadow', -1.0); g.add(edge & (g.n(6, 5, 1) > .5), .5)              # the tall grass it stops at
@@ -137,7 +137,7 @@ def _(Y):
     d.post(48, -9, 0, 40, ('wood', 2), 1.4); d.rod((48, -9, 39), (53, -9, 40), .9, ('wood', 2), shaded=False); d.lantern(53, -9, 29, 5, 6); d.rod((53, -9, 37), (53, -9, 40), .72, ('iron', 2), shaded=False)
     Y.set_dock(d); Y.moor(34, -26, 'r', 2); Y.lamp('lantern', 53, -41)
     Y.put('meadow_windsock', 110, -6); Y.nose((110, -80), 1); Y.rope((-60, -49), (-62, -12), 5); g.stamp(-62, -10, '.3.|.2.|121', 'wood')
-    Y.put('meadow_shed', -112, -18); Y.put('meadow_sign', -72, 50); Y.put('meadow_lamp', -40, 0); Y.put('meadow_churns', 76, -4); Y.put('meadow_apples', 84, 44); Y.put('meadow_scarecrow', 146, 40); Y.put('meadow_lamp', 112, 48, True)
+    Y.put('meadow_shed', -112, -18); Y.put('meadow_sign', -72, 50); Y.put('meadow_lamp', -44, -16); Y.put('meadow_churns', 76, -4); Y.put('meadow_apples', 84, 44); Y.put('meadow_scarecrow', 146, 40); Y.put('meadow_lamp', 112, 48, True)
     Y.who(-118, -16, 'villager_m03', ['I sit here even when I have nowhere to go.', 'The hay wagon is the best seat in the meadow.'], 'the traveler', sit=True)
     Y.who(54, 16, 'villager_m17', ['Eggs go on first. Then people. Then the churns.', 'Watch the windsock. When it stands straight out, hold your hat.'], 'the porter')
 
@@ -195,7 +195,7 @@ def _(v):
 @makes('meadow', 1)
 def _(Y):
     """The rick: tall grass with one long swirl cut into it, a round haystack in the middle and a stage of planks at its side."""
-    g = Y.g; cx, cy = 20, -18; F = g.ell(cx, cy, 150, 112, 9, 21, 2.2); g.turf(F, 'meadow', -1.0); r = np.random.RandomState(3)
+    Y.open = False; g = Y.g; cx, cy = 20, -18; F = g.ell(cx, cy, 150, 112, 9, 21, 2.2); g.turf(F, 'meadow', -1.0); r = np.random.RandomState(3)
     tall = F.copy(); R0 = np.hypot((g.X - cx), (g.Y - cy) * 1.32); A = np.arctan2((g.Y - cy) * 1.32, g.X - cx); sp = (R0 + (g.n(26, 31) - .5) * 7) / 27. - A / TAU; band = (sp - np.floor(sp)); cut = (band < .46) & F & (R0 < 142); mid_ = g.ell(cx, cy, 58, 46, 5, 22); way = g.mouth([(150, 66), (108, 48), (60, 22), (10, 10)], 40, 22, 4, 23); cut |= mid_ | (way & grow(F, 6)); cut &= F | way
     tall &= ~cut; up = shift(cut, 0, 0)
     blade = (r.rand(g.h, g.w) < .22) & tall                                     # the standing grass: tips in the light, its foot dark where it meets the cut
@@ -256,7 +256,7 @@ def _(Y):
     d.post(29, 2, 0, z - 4, ('wood', 2), 1.4); d.rail((31, 1, z), (46, -5, z), 8, OAK, 8); d.rail((46, -9.4, z), (73, -9.4, z), 8, OAK, 9); d.rail((-5, -10, z), (3, -2, z), 8, OAK, 7)
     dove(d, 6, -4, 57); dove(d, 33, -4, 60, -1); dove(d, 27, -2, 41, 1); dove(d, 58, -9, z + 8, -1); d.post(73, -11, z, 60, ('wood', 2), 1.2); d.lantern(73, -11, 60, 5, 6)
     Y.set_dock(d); Y.moor(80, -50, 'r', 8); Y.lamp('lantern', 73, -74); Y.put('meadow_lamp', 150, -4, True); Y.nose((149, -38), 3); Y.wall((3, -1), (3, -2), (4, -1), (4, -2))
-    Y.put('meadow_arbor', -64, 6); Y.put('meadow_pump', 50, 28); Y.put('meadow_barrow', -58, 40); Y.put('meadow_apples', 118, 6); Y.put('meadow_sign', -112, 34); Y.put('meadow_honey', 92, 12); Y.put('meadow_scarecrow', 112, -62); Y.put('meadow_lamp', -106, 78)
+    Y.put('meadow_arbor', -64, 6); Y.put('meadow_pump', 74, 30); Y.put('meadow_barrow', -58, 40); Y.put('meadow_apples', 130, 6); Y.put('meadow_sign', -112, 34); Y.put('meadow_honey', 92, 12); Y.put('meadow_scarecrow', 112, -62); Y.put('meadow_lamp', -106, 78)
     Y.who(-64, 8, 'villager_b', ['Those doves know when it is coming. They all face north.', 'I planted these roses the year the first blimp came.'], 'the gardener', sit=True); Y.who(40, 14, 'villager_m30', ['Straight up the stairs, and please do not feed the doves.', 'Cabbages on board, then you. The cabbages paid first.'], 'the porter')
 
 
@@ -367,7 +367,7 @@ def _(Y):
     for i, (x, y, s_) in enumerate(((-84, 6, 9), (-62, 2, 8), (-41, 9, 9), (-22, 4, 8), (-34, 28, 7), (-50, 42, 9), (-70, 50, 7), (54, 26, 8), (72, 36, 7))): logslice(g, x, y, s_, i + 3)
     g.strew(g.ell(cx, cy, 96, 72) & ~F, LEAFS + [('.a.|aba|.2.', 'grass_forest', 'petal_white'), ('5.5|.4.', 'grass_forest')], 40, 14, gap=14); g.kind('soil', F)
     d = Y.model(-112, -80, 176, 32, 212); B = ('bark', 3); z = 44
-    for i in range(10): t = (.02 + i / 9. * .96) * math.pi; ln = 13 + 7 * rnd(i, 2); d.line3([(cx + math.cos(t) * 17, cy + math.sin(t) * 13, 15), (cx + math.cos(t) * 23, cy + math.sin(t) * 18, 6), (cx + math.cos(t + .1) * (24 + ln), cy + math.sin(t + .1) * (17 + ln * .7), 0)], 4.6, B if i % 2 else dk(B), r2=1.4)
+    for t in [q * math.pi for q in (.02, .11, .21, .31, .69, .79, .89, .98)]: i = int(t * 9); ln = 13 + 7 * rnd(i, 2); d.line3([(cx + math.cos(t) * 17, cy + math.sin(t) * 13, 15), (cx + math.cos(t) * 23, cy + math.sin(t) * 18, 6), (cx + math.cos(t + .1) * (24 + ln), cy + math.sin(t + .1) * (17 + ln * .7), 0)], 4.6, B if i % 2 else dk(B), r2=1.4)
     d.bark(cx, cy, 20, 0, 150, B, ry=15, taper=.30, seed=3, ribs=17, moss=MOSS)
     d.slab([(cx - 7, 0), (cx + 7, 0), (cx + 7, 16), (cx + 4, 21), (cx, 23), (cx - 4, 21), (cx - 7, 16)], 'y', cy + 12, cy + 16, ('wood', 3)); d.slab([(cx - 5, 0), (cx + 5, 0), (cx + 5, 15), (cx + 3, 19), (cx, 21), (cx - 3, 19), (cx - 5, 15)], 'y', cy + 15, cy + 17, ('leaf_red', 2)); d.box(cx - 2, cy + 16, 12, cx + 2, cy + 17.6, 16, ('light_warm', 2), glow=True); d.box(cx + 3, cy + 17, 7, cx + 4, cy + 18, 8, ('brass', 4), flat=True)
     for i in range(12): t = (i + .5) / 12. * TAU; d.rod((cx + math.cos(t) * 17, cy + math.sin(t) * 12, z - 20), (cx + math.cos(t) * 34, cy + math.sin(t) * 24, z - 3), 1.3, ('wood', 2))
@@ -379,18 +379,18 @@ def _(Y):
         x2, y2 = P[(i + 1) % len(P)]; d.post(x, y, z, z + 9, OAK, 1)
         if not (x > 48 and y < -8): d.rod((x, y, z + 9), (x2, y2, z + 9), .9, OAKL, shaded=False); d.rod((x, y, z + 5), (x2, y2, z + 5), .72, OAK, shaded=False)
     d.deck(52, -30, 70, -16, z, OAKL, 2, 5, 'y', OAK)                           # the plank across to the blimp
-    d.rod((-30, -4, 82), (-8, -4, 82), 1.5, ('bark', 3)); d.line3([(4, -14, 92), (-8, -4, 84), (-30, -4, 82)], 2.2, B, r2=1.2)
-    for x in (-24, -11): d.rod((x, 2, 12), (x, 2, 80), .8, ('straw', 3), shaded=False)
-    d.ycyl(0, 3, -17.5, 80, 4, ('wood', 2)); d.ycyl(2, 4, -17.5, 80, 1.4, ('iron', 3)); d.drum(-17.5, 2, 9.4, 0, 9, ('straw', 2), .66)      # the basket
-    for q in (1, 4, 7): d.drum(-17.5, 2, 9.9, q, q + 1.4, ('straw', 3), .66)
-    d.drum(-17.5, 2, 10.4, 9, 10.6, ('straw', 4), .66); d.drum(-17.5, 2, 8.2, 9.4, 11, ('wood', 2), .66)
+    d.line3([(6, -10, 96), (-2, -4, 86), (-24, -2, 83)], 2.2, B, r2=1.2)
+    for x in (-14.6, -2): d.rod((x, 4, 12), (x, 4, 81), .8, ('straw', 3), shaded=False)
+    d.ycyl(1, 5, -8.3, 81, 4, ('wood', 2)); d.ycyl(4, 6, -8.3, 81, 1.4, ('iron', 3)); d.drum(-8.3, 3, 9, 0, 9, ('straw', 2), .62)      # the basket
+    for q in (1, 4, 7): d.drum(-8.3, 3, 9.5, q, q + 1.4, ('straw', 3), .62)
+    d.drum(-8.3, 3, 10, 9, 10.6, ('straw', 4), .62); d.drum(-8.3, 3, 7.8, 9.4, 11, ('wood', 2), .62)
     for t0, t1, zz in ((.96, 1.5, 118), (.1, -.5, 122), (.55, .2, 126)): d.line3([(cx + math.cos(t0 * math.pi) * 13, cy + 6, zz - 14), (cx + math.cos(t0 * math.pi) * 30, cy + 8, zz + 2), (cx + math.cos(t0 * math.pi) * 48, cy + 8, zz + 8)], 4.4, B, r2=1.8)
     d.crown(cx, cy, 158, 58, 26, 28, ('leaf_dark', 3), 46, (11, 17), 5, ('leaf_dark', 5))
     for x, zz in ((-30, 118), (56, 122), (22, 116)): d.rod((x, 0, zz + 16), (x, 0, zz + 7), .72, ('straw', 3), shaded=False); d.lantern(x, 0, zz, 5, 6)
     Y.set_dock(d); Y.moor(102, -60, 'r', 22)
     for x, zz in ((-30, 118), (56, 122), (22, 116)): Y.lamp('lantern', x, -zz - 3, .8)
-    Y.nose((190, -46), 6, 'vine'); Y.rope((-26, -10), (54, -61), 2, 'vine'); Y.put('forest_lamp', 190, -8, True); Y.wall((-2, 0), (-2, -1), (-2, -2), (3, -1), (3, -2))
-    Y.put('forest_leanto', -72, 76); Y.put('forest_wood', 82, 14); Y.put('forest_baskets', 114, 20); Y.put('forest_sign', -66, -14); Y.put('forest_lamp', -106, 34); Y.put('forest_block', 88, 52)
+    Y.nose((190, -46), 6, 'vine'); Y.rope((-26, -10), (54, -61), 2, 'vine'); Y.put('forest_lamp', 190, -8, True); Y.wall((-2, -2), (3, -1), (3, -2))
+    Y.put('forest_leanto', -72, 76); Y.put('forest_wood', 82, 14); Y.put('forest_baskets', 114, 20); Y.put('forest_sign', -58, -34); Y.put('forest_lamp', -132, 20); Y.put('forest_lamp', -34, 68, True); Y.put('forest_block', 88, 52)
     Y.who(-78, 78, 'villager_d', ['Going up in the basket is the best part.', 'Nobody knows how old this oak is. Older than Inkhaven, for sure.'], 'the traveler', sit=True); Y.who(44, 30, 'villager_m12', ['Hop in the basket. I turn the crank and up you go.', 'The door? That is my office. Mind the roots.'], 'the porter')
 
 @makes('forest', 1)
@@ -626,7 +626,7 @@ def _(Y):
     for i in (0, 3, 6, 9): x = -22 + i * 5.6; q = (i + .6) * 5; d.post(x, 4, q, q + 10, OAK, 1)
     d.deck(28, -8, 44, 5, zd, OAKL, 3, 5, 'x', OAK); d.post(42, 3, 0, zd - 2, ('wood', 2), 1.5); d.rail((31, 4, zd), (43, 4, zd), 9, OAK, 6); d.rail((44, -8, zd), (75, -8, zd), 9, OAK, 8); d.post(74, -9, zd, zd + 26, ('wood', 2), 1.3); d.rod((74, -9, zd + 25), (74, -4, zd + 25), .8, ('wood', 2), shaded=False); carved(d, 74, -6, zd + 10, 5)
     Y.set_dock(d); Y.moor(98, -72, 'r', 30); Y.lamp('candle', 74, -72); Y.nose((172, -30), 4); Y.wall((3, -1), (3, -2), (4, -1), (4, -2), (-2, -1), (-2, 0)); g.stamp(172, -28, '.3.|.2.|121', 'wood')
-    Y.put('autumn_stooktent', -72, -26); Y.put('autumn_rollsign', -84, 56)
+    Y.put('autumn_stooktent', -72, -10); Y.put('autumn_rollsign', -84, 56)
     for x, y in ((112, -44), (136, -16), (-20, -64), (24, -78), (142, 40), (100, 62)): Y.put('autumn_stook', x, y, x % 3 == 0)
-    Y.put('autumn_corn', 88, 10); Y.put('autumn_corn', 62, 34, True); Y.put('autumn_lantern', -36, 44); Y.put('autumn_lantern', 112, 22); Y.put('autumn_tools', 60, -2)
-    Y.who(-73, -24, 'villager_h', ['I came to hide from the wind and fell asleep. Did I miss it?', 'You can hear the mice in here. They sound busy.'], 'the traveler', sit=True); Y.who(54, 18, 'villager_m27', ['Fifty steps up. Well, ten. It feels like fifty with a sack.', 'The crows know the timetable better than I do.'], 'the porter')
+    Y.put('autumn_corn', 88, 10); Y.put('autumn_corn', 62, 34, True); Y.put('autumn_lantern', -36, 44); Y.put('autumn_lantern', 112, 22); Y.put('autumn_tools', -100, 26)
+    Y.who(-73, -8, 'villager_h', ['I came to hide from the wind and fell asleep. Did I miss it?', 'You can hear the mice in here. They sound busy.'], 'the traveler', sit=True); Y.who(54, 18, 'villager_m27', ['Fifty steps up. Well, ten. It feels like fifty with a sack.', 'The crows know the timetable better than I do.'], 'the porter')

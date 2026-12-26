@@ -46,16 +46,16 @@ class M(V):
     def thread(s, pts, col):
         """A line one pixel wide through these points, drawn on the finished picture: a string, a wire."""
         s.decals.append((pts, None, None, None, col, False))
-    def finish(s, a, info=None):
-        """draw()'s picture with the decals on it."""
+    def finish(s, a, oy=None):
+        """draw()'s picture with the decals on it. oy: how near the viewer what each pixel shows is: a thread is hidden by what stands in front of it."""
         for x, y, z, rows, cols, turned in s.decals:
             if rows is None:
-                r, k = spec(cols); q = [(p[0] + s.ax + 1, p[1] - p[2] + s.ay + s.H + 1) for p in x]
-                for (x0, y0), (x1, y1) in zip(q, q[1:]):
+                r, k = spec(cols); q = [(p[0] + s.ax + 1, p[1] - p[2] + s.ay + s.H + 1, p[1] + s.ay) for p in x]
+                for (x0, y0, d0), (x1, y1, d1) in zip(q, q[1:]):
                     n = max(1, int(max(abs(x1 - x0), abs(y1 - y0))))
                     for i in range(n + 1):
                         py, px = int(round(y0 + (y1 - y0) * i / n)), int(round(x0 + (x1 - x0) * i / n))
-                        if 0 <= py < a.shape[0] and 0 <= px < a.shape[1]: a[py, px] = tuple(RAMPS[r][k]) + (255,)
+                        if 0 <= py < a.shape[0] and 0 <= px < a.shape[1] and (oy is None or oy[py, px] <= max(d0, d1) + 2.5): a[py, px] = tuple(RAMPS[r][k]) + (255,)
                 continue
             w = max(len(q) for q in rows); c0 = math.floor(x - w / 2. + .5) + s.ax + 1; r0 = int(round(y - z)) + s.ay + s.H + 1 - len(rows) + 1
             for j, q in enumerate(rows):
@@ -67,7 +67,7 @@ class M(V):
         return a
     def picture(s, cast=(.30, .20), **kw):
         """(picture, where its corner lies in the model's own pixels, the info of draw())"""
-        info = {}; a, _, _ = draw(s, cast=cast, info=info, **kw); a = s.finish(a); ys, xs = np.nonzero(a[..., 3]);
+        info = {}; a, _, oy = draw(s, cast=cast, info=info, **kw); a = s.finish(a, oy); ys, xs = np.nonzero(a[..., 3]);
         if not len(ys): return Image.new('RGBA', (1, 1)), (0, 0), info
         x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1; info['crop'] = (int(x0), int(y0)); return Image.fromarray(a[y0:y1, x0:x1], 'RGBA'), (int(x0) - s.ax - 1, int(y0) - s.ay - s.H - 1), info
     # ------------------------------------------------------------ a few more parts every yard uses
@@ -162,7 +162,7 @@ def prop_pic(id):
     if id not in _PIC:
         f, foot, room, h, kw, cast = PROPS[id]; fx, fy = foot; l, r, b, fr = room; n = int(kw.get('anim', 1)); pics = []; at = None; info = {}
         for k in range(n):
-            v = M(-math.ceil(fx / 2.) * 16 - l * 16, -fy * 16 - b * 16, math.ceil(fx / 2.) * 16 + r * 16, fr * 16, h); f(v, k) if n > 1 else f(v); i2 = {}; a, _, _ = draw(v, cast=cast, info=i2); a = v.finish(a); print('cut off:', id, v.lost) if getattr(v, 'lost', 0) else None; pics.append(a); info = i2 if k == 0 else info; org = (v.ax, v.ay, v.H)
+            v = M(-math.ceil(fx / 2.) * 16 - l * 16, -fy * 16 - b * 16, math.ceil(fx / 2.) * 16 + r * 16, fr * 16, h); f(v, k) if n > 1 else f(v); i2 = {}; a, _, oy = draw(v, cast=cast, info=i2); a = v.finish(a, oy); print('cut off:', id, v.lost) if getattr(v, 'lost', 0) else None; pics.append(a); info = i2 if k == 0 else info; org = (v.ax, v.ay, v.H)
         al = np.max([p[..., 3] for p in pics], 0); ys, xs = np.nonzero(al); x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1; ims = [Image.fromarray(p[y0:y1, x0:x1], 'RGBA') for p in pics]; at = (int(x0) - org[0] - 1, int(y0) - org[1] - org[2] - 1)
         e = {'solid': kw.get('solid', 1), 'harvest': None, 'hp': 0, 'sway': bool(kw.get('sway', False)), 'glow': kw.get('light') is not None, 'foot': [fx, fy] if (fx, fy) != (1, 1) else None, 'band': 283}
         e['ox'] = at[0] + (8 if fx % 2 == 0 else 0); e['oy'] = at[1] + 3
@@ -177,7 +177,7 @@ def prop_pic(id):
 # ==================================================================== a yard
 class Yard:
     def __init__(s, zone, si):
-        s.zone, s.si = zone, si; s.site = SITE[zone][si]; s.g = Plot(zone, s.site); s.props = []; s.dock = s.back = None; s.ship = None; s.ropes = []; s.lamps = []; s.air = []; s.folk = []; s.walls = set(); s.more = set(); s.free = set()
+        s.zone, s.si = zone, si; s.site = SITE[zone][si]; s.g = Plot(zone, s.site); s.props = []; s.dock = s.back = None; s.ship = None; s.ropes = []; s.lamps = []; s.air = []; s.folk = []; s.walls = set(); s.more = set(); s.free = set(); s.dry = None; s.open = True                      # open: a road that runs through its open ground shows
     def model(s, x0=-80, y0=-64, x1=112, y1=16, h=140): return M(x0, y0, x1, y1, h)
     def set_dock(s, v, cast=(.30, .20), **kw): s.dock = v.picture(cast, **kw)[:2]
     def set_back(s, v, cast=(.30, .20), **kw): s.back = v.picture(cast, **kw)[:2]                       # what stands behind the blimp
@@ -207,9 +207,10 @@ class Yard:
     def cover(s, *t): s.more |= set(t)                                                               # tiles nothing else may stand on, though nothing is painted there
     def data(s):
         """This yard's entry in data/yards.json but for where its pictures lie."""
-        im, at = s.g.image(); on = s.g.r >= 0; keep = s.g.tiles(on, .25) | s.more | {(x, y) for x in range(-3, 5) for y in range(-3, 5)}; keep -= s.free; mx = lambda p: [p[0] - 16, p[1]]
+        im, at = s.g.image(s.open); on = s.g.r >= 0; keep = s.g.tiles(on, .25) | s.more | {(x, y) for x in range(-3, 5) for y in range(-3, 5)}; keep -= s.free; mx = lambda p: [p[0] - 16, p[1]]
         d = {'kinds': {k: Plot.rows(t) for k, t in s.g.kinds.items() if t}, 'keep': Plot.rows(keep), 'wall': sorted([list(t) for t in s.walls], key=lambda t: (t[1], t[0])), 'props': [[p[0], p[1], p[2]] + ([p[3], p[4]] + ([True] if p[5] else []) if p[3] or p[4] or p[5] else []) for p in sorted(s.props, key=lambda p: (p[2], p[1]))],
              'ship': mx(s.ship[:2]) + [s.ship[2]] + ([s.ship[3]] if s.ship[3] is not None else []), 'ropes': [[r[0], r[1], r[2] - 16, r[3], r[4], r[5]] for r in s.ropes], 'lamps': [[l[0], l[1] - 16, l[2], l[3]] for l in s.lamps], 'air': s.air, 'folk': s.folk}
+        if s.dry: d['dry'] = list(s.dry)
         return d, im, at
 
 _OLD = None
@@ -290,6 +291,19 @@ def look(zone, si, scale=2, box=None, bare='/tmp/yards/bare', out='/tmp/yards/ar
         if st and shades and i.height >= 15: W = _shade(i, (x, yy), W, None)
         c = Image.new('RGBA', W.size); c.paste(i, (x, yy)); W = Image.alpha_composite(W, c)
     b = box or (0, 0, 640, 360); W = W.crop(b); os.makedirs(out, exist_ok=True); f = '%s/yard_%s_%d.png' % (out, zone, si); W.convert('RGB').resize((W.width * scale, W.height * scale), 0).save(f); return W
+def clash(zone, si, p='/tmp/yards/roads.json'):
+    """What would stand on a road (the game leaves it out) or in the water: needs the roads as they were baked (a dump of the game's)."""
+    if not os.path.exists(p): return []
+    y = yard(zone, si); D = json.load(open(p))['yards']['%s_%d' % (zone, si)]; road = {tuple(t) for t in D['road']} - y.g.kinds.get('road', set()); wet = y.g.kinds.get('water', set()) | y.g.kinds.get('lava', set()); out = []; at = {}
+    for id, tx, ty, dx, dy, fl in y.props:
+        e = prop_pic(id)[2] if id in PROPS else OLD()[id]; fx, fy = e.get('foot') or (1, 1); c = {(tx - (fx - 1) // 2 + i, ty - j) for i in range(fx) for j in range(fy)}
+        if e['solid'] and c & (road | (wet - y.g.kinds.get('road', set()))): out.append((id, 'on the road' if c & road else 'in the water', (tx, ty), 'free of it by moving', sorted(((abs(a) + abs(b), a, b) for a in range(-6, 7) for b in range(-5, 6) if not {(q + a, r + b) for q, r in c} & (road | wet)))[:3]))
+        for q in c:
+            if q in at and e['solid']: out.append((id, 'stands in', at[q], q))
+            at[q] = id
+    for t in y.walls:
+        if t in road: out.append(('wall', t, 'on the road'))
+    return out
 def TABC(r, k): return tuple(int(q) for q in TAB[ID[r], int(k * 2)]) + (255,)
 
 
@@ -337,6 +351,9 @@ if __name__ == '__main__':
     if not a: install()
     elif a[0] == 'look':
         for k in sorted(MAKE, key=lambda q: (ZONES.index(q[0]), q[1])):
-            if len(a) < 2 or k[0] in a[1:] or '%s_%d' % k in a[1:]: look(*k); print('yard_%s_%d' % k)
+            if len(a) < 2 or k[0] in a[1:] or '%s_%d' % k in a[1:]: look(*k); print('yard_%s_%d' % k, *clash(*k), sep='\n   ')
+    elif a[0] == 'clash':
+        for k in sorted(MAKE, key=lambda q: (ZONES.index(q[0]), q[1])):
+            q = clash(*k); print('%s_%d' % k, *q, sep='\n   ') if q else None
     elif a[0] == 'props':
         z = a[1:]; it = [(n, prop_pic(n)[0][0]) for n in PROPS if not z or n.split('_')[1] in z or n[3:] in z]; os.makedirs('/tmp/yards/art', exist_ok=True); sheet(it, '/tmp/yards/art/props.png', 3, 8, bg=(120, 128, 96))

@@ -3137,7 +3137,7 @@ func _poi_free(id) -> void:
 	if not live.has(id): return
 	for n in live[id]:
 		if is_instance_valid(n): n.queue_free()
-	live.erase(id); town.things = town.things.filter(func(th): return not (th.has("poi") and th.poi == id))
+	live.erase(id); town.things = town.things.filter(func(th): return not (th.has("poi") and typeof(th.poi) == typeof(id) and th.poi == id))
 
 func _poi_text(p: Dictionary) -> String:
 	match p.kind:

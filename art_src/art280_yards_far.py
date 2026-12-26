@@ -116,7 +116,7 @@ def trod(g, m, seed=1, k=-.5):
 def _(Y):
     """The herders' ring: a round tent on a wagon to board from, a tall pole of ribbons, carpets laid out over the trampled grass."""
     g = Y.g; X, Yy = g.warp(9, 1); R1 = np.hypot((X - 14) / 142., (Yy + 6) / 86.); R2 = np.hypot((X - 14) / 70., (Yy + 34) / 50.); F = (R1 < 1) & (g.Y < 56); trod(g, F, 2); ring = (R1 > .72) & (R1 < .96) & (g.Y < 34); g.turf(ring, 'path'); g.patches(ring, 18, 3); g.rim(ring, 'dirt', 3, broken=.35); g.fringe(ring, 'steppe', 4, 3, .55); g.strew(ring, [(HOOF, 'dirt')], 60, 5, gap=11)
-    way = g.mouth([(8, 70), (8, 40)], 46, 34, 5, 6); g.turf(way, 'path'); g.rim(way, 'dirt', 3, broken=.4); carpet(g, -7, 13, 24, 52, 'cloth_red', 'cloth_navy', 'cloth_yellow', 7); carpet(g, 62, 10, 104, 34, 'cloth_blue', 'cloth_brown', 'petal_white', 8, 'x', 'zigzag'); carpet(g, -66, 18, -22, 42, 'cloth_yellow', 'cloth_red', 'cloth_navy', 9, 'x', 'dots')
+    way = g.mouth([(8, 70), (8, 40)], 46, 34, 5, 6); g.turf(way, 'path'); g.rim(way, 'dirt', 3, broken=.4); carpet(g, -7, 13, 24, 52, 'cloth_red', 'cloth_navy', 'cloth_yellow', 7); carpet(g, 62, 10, 104, 34, 'cloth_blue', 'cloth_brown', 'petal_white', 8, 'x', 'zigzag'); carpet(g, -92, 16, -48, 40, 'cloth_yellow', 'cloth_red', 'cloth_navy', 9, 'x', 'dots')
     g.strew(F & ~ring & ~way & g.isr('grass_steppe'), STEPS_, 60, 10, gap=12); g.kind('path', ring | way)
     d = Y.model(-64, -64, 112, 16, 90); zb = 12
     for x in (-22, 6, 34, 58): d.wheel(x, -34, 8, 8, OAK, ('wood_dark', 3)); d.wheel(x, -5, 8, 8, OAKL, ('wood_dark', 3), CRIM, 3, 6)
@@ -125,7 +125,7 @@ def _(Y):
     ger(d, -8, -20, 13, 23, 19, 13, True, 14); d.steps(0, 17, -5, 2, 5, 5, OAKL); d.rail((20, -6, 13), (73, -6, 13), 8, CRIM, 9); d.rail((73, -34, 13), (73, -6, 13), 8, CRIM, 9)
     d.sack(30, -26, 13, 4.4, 8, ('straw', 4)); d.sack(38, -28, 13, 4, 7, ('fur_cream', 3)); d.post(72, -8, 13, 46, OAK, 1.3, ('brass', 4)); d.lantern(72, -6, 34, 5, 6, ('brass', 3))
     Y.set_dock(d); Y.moor(58, -36, 'r', -4); Y.nose((126, -92), 2, 'hide'); Y.put('steppe_pole', 126, -10); Y.lamp('lantern', 72, -43); Y.wall((-3, -1), (-2, -1), (3, -1), (4, -1), (-3, -2), (-2, -2), (3, -2), (4, -2))
-    Y.put('steppe_awning', -98, 4); Y.put('steppe_wool', 96, 20); Y.put('steppe_saddles', -78, 48); Y.put('steppe_fire', 56, 48); Y.put('steppe_sign', -34, 58); Y.put('steppe_lamp', 104, 50); Y.put('steppe_wool', 128, 24, True); Y.put('steppe_lamp', -126, 34, True); Y.smoke('sparks', 56, 22, 1.0)
+    Y.put('steppe_awning', -98, 4); Y.put('steppe_wool', 96, 20); Y.put('steppe_saddles', -154, 8); Y.put('steppe_fire', 56, 48); Y.put('steppe_sign', -34, 32); Y.put('steppe_wool', 128, 24, True); Y.put('steppe_lamp', -142, 30, True); Y.smoke('sparks', 56, 22, 1.0)
     Y.who(-98, 5, 'villager_m13', ['Sit, sit. The tea is hot and the blimp is late.', 'We move the ring every spring. The blimp always finds us.'], 'the herder', sit=True); Y.who(38, 18, 'villager_m34', ['The tent goes nowhere, but it has wheels, just in case.', 'Wool for the city. They make hats out of it. Small ones.'], 'the porter')
 
 @makes('steppe', 1)
@@ -155,7 +155,7 @@ def _(Y):
             t = j / float(L); px, py, pz = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t - s_ * 4 * t * (1 - t); c = [SKY, ('petal_white', 3), CRIM, ('cloth_green', 3), SUN][j % 5]; d.box(px - 2.4, py, pz - 6, px + 2.6, py + 1, pz, c); d.box(px - 2.4, py, pz - 7, px, py + 1, pz - 6, dk(c))
     d.deck(30, -26, 56, -10, 30, OAKL, 3, 5, 'x', CRIM); d.post(54, -11, 0, 28, OAK, 1.6); d.post(54, -24, 0, 28, OAK, 1.6); d.post(54, -11, 30, 54, OAK, 1.2, ('brass', 4)); d.lantern(54, -9, 42, 5, 6, ('brass', 3))
     Y.set_dock(d); Y.moor(80, -46, 'l', 0); Y.nose((17, -106), 1, 'hide'); Y.rope((-60, -49), (164, -34), 5, 'hide'); g.stamp(164, -32, '.3.|.2.|121', 'wood'); Y.lamp('lantern', 54, -54); Y.wall((3, -1), (3, -2), (-2, -1), (-2, -2))
-    Y.put('steppe_windbreak', -86, 58); Y.put('steppe_fire', -36, 62); Y.put('steppe_wool', 92, 8); Y.put('steppe_sign', 60, 66); Y.put('steppe_lamp', 130, 44); Y.put('steppe_lamp', -30, -30, True); Y.put('steppe_target', -110, -20); Y.smoke('sparks', -36, 36, 1.0)
+    Y.put('steppe_windbreak', -86, 58); Y.put('steppe_fire', -36, 62); Y.put('steppe_wool', 92, 8); Y.put('steppe_sign', 60, 66); Y.put('steppe_lamp', 130, 44); Y.put('steppe_lamp', -50, -34, True); Y.put('steppe_target', -110, -20); Y.smoke('sparks', -36, 36, 1.0)
     Y.who(-96, 57, 'villager_m22', ['Add a stone before you go. Then you come back.', 'My great-grandfather put down the first one. He says.'], 'the traveler', sit=True); Y.who(46, 18, 'villager_m41', ['Left foot first on the stones. It is only polite.', 'When the flags snap, hold on to your hat and your lunch.'], 'the porter')
 
 @makes('steppe', 2)
@@ -177,7 +177,7 @@ def _(Y):
     for x, z in ((-14, 9), (-18, 9)): d.rod((x, -1, 1), (x + 5, -2, 24), 1.2, OAKL); d.ball(x + 5.4, -2, 26, 3.2, FELT); d.cyl(x + 5.2, -2, 1.7, 21, 23, CRIM)
     d.post(74, -10, h, h + 26, OAK, 1.3, ('brass', 4)); d.lantern(74, -8, h + 14, 5, 6, ('brass', 3))
     Y.set_dock(d); Y.moor(100, -52, 'r', 0); Y.nose((166, -40), 4, 'hide'); Y.put('steppe_lamp', 168, -4, True); Y.lamp('lantern', 74, -53); Y.wall((3, -1), (3, -2), (4, -1), (4, -2), (-2, -1), (-2, -2))
-    Y.put('steppe_ger', -92, 14); Y.put('steppe_kite', -34, -62); Y.put('steppe_kite', 128, 62); Y.put('steppe_target', 128, -52); Y.put('steppe_fire', 58, 34); Y.put('steppe_sign', -44, 26); Y.put('steppe_wool', 96, 12); Y.put('steppe_saddles', -58, 72); Y.put('steppe_lamp', -120, 46); Y.smoke('sparks', 58, 8, 1.0)
+    Y.put('steppe_ger', -92, 14); Y.put('steppe_kite', -34, -62); Y.put('steppe_kite', 128, 62); Y.put('steppe_target', -136, -18); Y.put('steppe_fire', 58, 34); Y.put('steppe_sign', -44, 26); Y.put('steppe_wool', 96, 12); Y.put('steppe_saddles', -58, 72); Y.put('steppe_lamp', -120, 46); Y.smoke('sparks', 58, 8, 1.0)
     Y.who(-92, 16, 'villager_m28', ['One beat for a storm, two for supper, three for the blimp.', "That kite is my grandson's. It has been up since Tuesday."], 'the traveler', sit=True); Y.who(40, 18, 'villager_m02', ['Yes, you walk on the drum. No, you do not jump.', 'They hear it in the desert when the wind is right.'], 'the porter')
 
 
@@ -314,8 +314,8 @@ def _(Y):
     for x, c in ((28, CRIM), (40, SUN)): d.ell(x, -28, z2 + 2, 6, 4, 3, c, z0=z2)
     d.drum(72, -44, 4, z2, z2 + 9, ('clay', 3)); d.drum(72, -44, 4.4, z2 + 8, z2 + 10, ('clay', 4)); d.drum(64, -48, 3.4, z2, z2 + 7, TERRA); d.rod((79, -22, z2 + 38), (74, -20, z2 + 38), 1, ('brass', 3), shaded=False); d.lantern(73, -20, z2 + 27, 5, 7, ('brass', 3)); d.box(-29, -52, z1, -16, -40, z1 + 8, MUDB); d.ell(-22, -46, z1 + 9, 6, 4, 3, TURQ, z0=z1 + 8)
     Y.set_dock(d); Y.moor(92, -70, 'r', -10); Y.nose((158, -61), 5, 'gilt'); Y.put('desert_hand', 158, -10); Y.lamp('lamp', 73, -51); Y.wall((-2, -1), (-2, -2), (-2, -3), (3, -1), (3, -2), (4, -1), (4, -2), (-1, -3), (0, -3), (1, -3), (2, -3), (3, -3), (4, -3))
-    Y.put('desert_pavilion', -98, -14); Y.put('desert_jars', 96, 4); Y.put('desert_spice', 74, 6); Y.put('desert_dates', 118, 14); Y.put('desert_basin', -62, 58); Y.put('desert_brazier', -36, 16); Y.put('desert_brazier', 62, 64); Y.put('desert_sign', -120, 54); Y.put('desert_lamp', 102, 60, True)
-    Y.who(-102, -12, 'villager_m18', ['Shade is worth more than gold out here. This is free.', 'They say the rest of him is still down there. Lying on his back.'], 'the traveler', sit=True); Y.who(40, 20, 'villager_m24', ['Hold the rail. The bricks are older than they look.', 'Cinnamon goes in the front. The whole blimp smells wonderful.'], 'the porter')
+    Y.put('desert_pavilion', -66, -18); Y.put('desert_jars', 100, 4); Y.put('desert_spice', 68, 6); Y.put('desert_dates', 130, 14); Y.put('desert_basin', -74, 60); Y.put('desert_brazier', -30, 42); Y.put('desert_brazier', 62, 64); Y.put('desert_sign', -140, 22); Y.put('desert_lamp', 102, 60, True)
+    Y.who(-70, -16, 'villager_m18', ['Shade is worth more than gold out here. This is free.', 'They say the rest of him is still down there. Lying on his back.'], 'the traveler', sit=True); Y.who(40, 20, 'villager_m24', ['Hold the rail. The bricks are older than they look.', 'Cinnamon goes in the front. The whole blimp smells wonderful.'], 'the porter')
 
 @makes('desert', 1)
 def _(Y):
@@ -336,7 +336,7 @@ def _(Y):
     for x in (60, 73): d.post(x, -16, 0, 22, ('wood_dark', 3), 1.7); d.post(x, -34, 0, 22, ('wood_dark', 3), 1.7)
     d.rail((36, -14.6, 24), (75, -14.6, 24), 8, ('wood_dark', 3), 9); d.post(74, -16, 24, 50, ('wood_dark', 3), 1.3, ('brass', 4)); d.lantern(74, -14, 38, 5, 7, ('brass', 3)); d.ell(-20, -2, 0, 15, 5, 5, ('desert', 5), z0=0); d.ell(46, -2, 0, 13, 4, 4, ('desert', 4), z0=0); d.barrel(66, -30, 24, 4, 8, OAKL, ('brass', 3))
     Y.set_dock(d); Y.moor(98, -52, 'l', 4); Y.nose((22, -93), 2, 'gilt'); Y.rope((-60, -49), (180, -34), 5, 'gilt'); g.stamp(180, -32, '.3.|.2.|121', 'wood'); Y.lamp('lamp', 74, -57); Y.wall((-2, -1), (-2, -2), (3, -1), (3, -2), (4, -1), (4, -2), (-1, -3), (0, -3), (1, -3), (2, -3))
-    Y.put('desert_fallen', -86, 44); Y.put('tree_palm1', -122, -34); Y.put('tree_palm0', -52, -66); Y.put('desert_trough', -78, -14); Y.put('desert_jars', 98, 8); Y.put('desert_dates', 76, 4); Y.put('desert_spice', 90, 48); Y.put('desert_sign', 62, 66); Y.put('desert_brazier', -32, 28); Y.put('desert_brazier', 126, 32)
+    Y.put('desert_fallen', -86, 44); Y.put('tree_palm1', -122, -34); Y.put('tree_palm0', -52, -66); Y.put('desert_trough', -78, -14); Y.put('desert_jars', 98, -8); Y.put('desert_dates', 78, 6); Y.put('desert_spice', 90, 48); Y.put('desert_sign', 62, 66); Y.put('desert_brazier', -32, 28); Y.put('desert_brazier', 122, 46)
     Y.who(-90, 45, 'villager_m36', ['It fell the day after they finished it. That is the story, anyway.', 'The spring is sweet. The camels think so, too.'], 'the traveler', sit=True); Y.who(42, 18, 'villager_m20', ['Four big steps, then the planks. Easy.', 'If the sand starts singing, we leave early.'], 'the porter')
 
 @makes('desert', 2)
@@ -362,8 +362,8 @@ def _(Y):
     for x in range(-20, 58, 11): d.box(x, -28, zt + 11.6, x + 5, -26.6, zt + 13, TURQ, flat=True)
     d.noisy(S, 9, .4, 7); d.rod((-10, -29, z + 50), (-10, -26, z + 50), 1, ('brass', 3)); d.lantern(-10, -26, z + 38, 5, 7, ('brass', 3)); d.rod((44, -29, z + 50), (44, -26, z + 50), 1, ('brass', 3)); d.lantern(44, -26, z + 38, 5, 7, ('brass', 3)); d.ell(-26, -4, 0, 13, 5, 6, ('desert', 5), z0=0); d.ell(60, -4, 0, 14, 5, 5, ('desert', 4), z0=0)
     Y.set_dock(d); Y.moor(16, -60, 'r', -36); Y.nose((104, -84), 5, 'gilt'); Y.rope((-57, -49), (-66, -82), 4, 'gilt'); Y.lamp('lamp', -10, -68); Y.lamp('lamp', 44, -68); Y.wall((-2, -1), (-2, -2), (3, -1), (3, -2), (-1, -3), (0, -3), (1, -3), (2, -3))
-    Y.put('desert_column', -66, -30); Y.put('desert_column', 104, -34); Y.put('desert_drums', 116, 12); Y.put('desert_cat', -40, 10); Y.put('desert_cat', 74, 10, True); Y.put('desert_tent', -90, 46); Y.put('desert_jars', 88, 48); Y.put('desert_spice', 112, 60); Y.put('desert_sign', -34, 82); Y.put('desert_brazier', -46, 36); Y.put('desert_lamp', 134, 40, True); Y.put('desert_dates', 60, 74)
-    Y.who(-92, 47, 'villager_m39', ['A gate with nothing behind it. Then the blimp comes, and there is something.', 'I left milk for the cat. It was gone in the morning. It is stone, you know.'], 'the traveler', sit=True); Y.who(44, 20, 'villager_m10', ['Up the steps and through the gate. It feels grand every time.', 'Wipe your boots. Sand gets into everything on board.'], 'the porter')
+    Y.put('desert_column', -66, -30); Y.put('desert_column', 104, -34); Y.put('desert_drums', -124, 46); Y.put('desert_cat', -40, 10); Y.put('desert_cat', 74, 10, True); Y.put('desert_tent', 114, 44); Y.put('desert_jars', 98, 78); Y.put('desert_spice', 128, 72); Y.put('desert_sign', -34, 82); Y.put('desert_brazier', -46, 36); Y.put('desert_lamp', 156, 46, True); Y.put('desert_dates', 60, 74)
+    Y.who(106, 45, 'villager_m39', ['A gate with nothing behind it. Then the blimp comes, and there is something.', 'I left milk for the cat. It was gone in the morning. It is stone, you know.'], 'the traveler', sit=True); Y.who(44, 20, 'villager_m10', ['Up the steps and through the gate. It feels grand every time.', 'Wipe your boots. Sand gets into everything on board.'], 'the porter')
 
 
 # ==================================================================== the Bone Barrens
@@ -474,8 +474,8 @@ def _(Y):
     for i in range(3): zz = 4.6 * (i + 1); y = -1 - i * 4; d.ell(8.5, y - 1, zz - 2.4, 10 - i * .6, 3.6, 3, BONE); d.ell(8.5, y - 1, zz - .6, 6, 2.6, 1.4, lt(BONE)); d.box(-2, y - 3, 0, 19, y, zz - 3, BONED) if i else None
     for x in (-8, 58): d.bone((x, -12, z), (x, -12, z + 13), 1.3, BONE, 2.6)
     d.rope((-8, -12, z + 11), (0, -11, z + 9), 1, ('leather', 3), .8); d.rope((18, -11, z + 9), (58, -12, z + 11), 4, ('leather', 3), .8); d.bone((0, -11, z), (0, -11, z + 11), 1.1, BONE, 2.2); d.bone((18, -11, z), (18, -11, z + 11), 1.1, BONE, 2.2); bigskull(d, 58, -11, z + 13, 4.6); d.decal(58, -8, z + 17, ["f...f"], {'f': ('fire', 5)}); candle(d, 58, -11, z + 21, 4); bigskull(d, -8, -11, z + 13, 4.6); candle(d, -8, -11, z + 21, 4)
-    Y.set_dock(d); Y.set_back(Bk); Y.moor(30, -40, 'r', -14); Y.rope((40, -66), (92, -104), 3, 'hide'); Y.rope((-40, -66), (-32, -110), 3, 'hide'); Y.lamp('candle', 58, -49); Y.lamp('candle', -8, -49); Y.wall((-5, -1), (-4, -1), (5, -1), (6, -1), (-5, -2), (-4, -2), (5, -2), (6, -2), (3, -1), (3, -2))
-    Y.put('barrens_skull', -106, 58); Y.put('barrens_cart', 138, 34); Y.put('barrens_urns', -76, 22); Y.put('barrens_candles', -40, 26); Y.put('barrens_candles', 118, 60); Y.put('barrens_sign', 68, 84); Y.put('barrens_lamp', -46, 74, True); Y.put('barrens_lamp', 140, -22); Y.put('barrens_finds', -100, -8)
+    Y.set_dock(d); Y.set_back(Bk); Y.moor(30, -40, 'r', -14); Y.rope((40, -66), (92, -104), 3, 'hide'); Y.rope((-40, -66), (-32, -110), 3, 'hide'); Y.lamp('candle', 58, -49); Y.lamp('candle', -8, -49); Y.wall((-5, -1), (-4, -1), (5, -1), (6, -1), (-5, -2), (-4, -2), (5, -2), (6, -2))
+    Y.put('barrens_skull', -106, 58); Y.put('barrens_cart', 156, 34); Y.put('barrens_urns', -76, 22); Y.put('barrens_candles', -40, 26); Y.put('barrens_candles', 92, 74); Y.put('barrens_sign', 68, 84); Y.put('barrens_lamp', -46, 74, True); Y.put('barrens_lamp', 140, -22); Y.put('barrens_finds', -100, -8)
     Y.who(-106, 60, 'villager_m31', ['It has all its teeth. I counted, to pass the time.', 'No, it is not going to close. I asked the same thing.'], 'the traveler', sit=True); Y.who(44, 18, 'villager_m45', ['Everybody ducks going under. Nobody has ever hit their head.', 'Bones for the garden, two crowns a cart. Roses love them.'], 'the porter')
 
 @makes('barrens', 1)
@@ -511,7 +511,7 @@ def _(Y):
     fx, fy = -74, 66; X, Yy = g.X - fx, g.Y - fy + 4 * np.sin((g.X - fx) / 22.)                    # and the backbone of a long fish, still in the ground
     bed = g.ell(fx, fy, 52, 17, 4, 47, 2.4); g.turf(bed, 'barrens', -1.0); g.rim(bed, 'barrens', 2, broken=.2); sp = bed & (np.abs(Yy) < 2.2) & (np.abs(X) < 44); g.put(sp, 'fur_cream', 3); g.put(sp & (np.floor(X / 3.).astype(int) % 2 == 0), 'fur_cream', 2); rb = bed & (np.abs(Yy) < 11 * np.sqrt(np.clip(1 - (X / 40.) ** 2, 0, 1))) & (np.floor((X + np.abs(Yy) * .5) / 1.5).astype(int) % 4 == 0) & (X > -34) & (X < 28); g.put(rb & ~sp, 'fur_cream', 3); hd = bed & (((X + 40) / 9.) ** 2 + (Yy / 7.) ** 2 < 1); g.put(hd, 'fur_cream', 3); g.put(hd & (np.hypot(X + 42, Yy + 1) < 2), 'wood_dark', 1); tl = bed & (X > 34) & (np.abs(Yy) < (X - 32) * .8) & (np.floor(Yy / 2.).astype(int) % 2 == 0); g.put(tl, 'fur_cream', 2)
     for x, y in ((-122, 50), (-26, 50), (-122, 84), (-24, 84)): g.stamp(x, y, '.3.|.2.|121', 'wood')
-    for a_, b_ in (((-122, 46), (-26, 46)), ((-122, 80), (-24, 80)), ((-122, 46), (-122, 80)), ((-26, 46), (-24, 80))): s_ = g.line([a_, b_], 1.0); g.put(s_, 'petal_white', 2)
+    for a_, b_ in (((-122, 46), (-26, 46)), ((-122, 80), (-24, 80)), ((-122, 46), (-122, 80)), ((-26, 46), (-24, 80))): s_ = g.line([a_, b_], 1.0); g.add(shift(s_, 0, 1) & ~s_, -1.0); g.put(s_, 'straw', 3); g.put(s_ & (g.n(5, 60, 1) > .62), 'straw', 2)
     pl = g.line([(84, 8), (58, 14), (30, 16)], 11); planking(g, pl, 48, 'y'); g.strew(F & ~pit & ~bed, GRIT, 60, 49, gap=13); bones(g, F & ~pit & ~bed & ~yd, 6, 50); g.kind('path', yd | pl)
     d = Y.model(-64, -80, 160, 32, 130); z = 32; W_ = ('wood_dark', 3); WL = ('wood_dark', 4)
     for x in (-12, 20, 52, 80):
@@ -521,6 +521,6 @@ def _(Y):
     d.wheel(66, -12, z + 14, 11, W_, WL, ('iron', 3), 2, 6); d.xcyl(60, 73, -16, z + 14, 3.6, ('straw', 3)); d.rope((66, -16, z + 17), (66, -19, z + 42), 0, ('straw', 3), .8, n=2)
     d.box(100, 0, 34, 124, 14, 36, WL); d.rod((102, 2, 36), (112, 6, 43), .8, ('straw', 3), shaded=False); d.rod((122, 2, 36), (112, 6, 43), .8, ('straw', 3), shaded=False); bigskull(d, 112, 7, 36, 7.4, BONED)
     d.crate(-10, -28, z, 11, 9, 9); d.barrel(6, -26, z, 4.4, 9, W_, ('iron', 3)); d.post(-13, -5, z, z + 26, W_, 1.3); d.rod((-13, -5, z + 25), (-19, -4, z + 25), .9, W_, shaded=False); d.lantern(-19, -4, z + 14, 5, 6)
-    Y.set_dock(d); Y.moor(28, -72, 'r', -30); Y.nose((112, -101), 3); Y.rope((-60, -49), (-94, -40), 6); Y.put('barrens_lamp', -98, -8, True); Y.lamp('lantern', -19, -51); Y.wall((-2, -1), (-2, -2), (3, -1), (3, -2), (4, -1), (4, -2), *[(x, y) for x in range(5, 9) for y in (1, 2, 3)], (6, 0), (7, 0), (9, 2))
+    Y.set_dock(d); Y.moor(28, -72, 'r', -30); Y.nose((111, -92), 3); Y.rope((-60, -49), (-94, -40), 6); Y.put('barrens_lamp', -98, -8, True); Y.lamp('lantern', -19, -51); Y.wall((-2, -1), (3, -1), (3, -2), (4, -1), (4, -2), *[(x, y) for x in range(5, 9) for y in (1, 2, 3)], (6, 0), (7, 0), (9, 2))
     Y.put('barrens_digtent', -66, 14); Y.put('barrens_finds', 34, 66); Y.put('barrens_finds', 58, 74, True); Y.put('barrens_cart', 14, 92); Y.put('barrens_urns', -116, 26); Y.put('barrens_sign', -28, -48); Y.put('barrens_lamp', -10, 52)
     Y.who(-76, 15, 'villager_m42', ['This was all sea once. That one was the size of a barn.', 'Brush, do not dig. Brush. How many times.'], 'the digger', sit=True); Y.who(42, 16, 'villager_m25', ['Up the ladder. The crane does the heavy ones, not you.', 'That skull is going to the city. It has its own seat.'], 'the porter')

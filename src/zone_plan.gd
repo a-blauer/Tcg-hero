@@ -401,7 +401,7 @@ const DRAWN := {
 			# ---- rock: the mudbank behind the huts
 			["cliff", [[640, 330], [700, 316], [760, 322]], 3.0],
 			# ---- ground
-			["patch", 470, 300, 15, 12, "land"], ["patch", 240, 180, 24, 17, "land"], ["patch", 600, 480, 17, 13, "land"], ["patch", 1040, 470, 12, 10, "land"], ["patch", 306, 840, 18, 12, "land"],      # dry ground first: the chance pools do not ask
+			["patch", 470, 300, 15, 12, "land"], ["patch", 240, 180, 24, 17, "land"], ["patch", 1040, 470, 12, 10, "land"], ["patch", 306, 840, 18, 12, "land"],      # dry ground first: the chance pools do not ask
 			["patch", 470, 300, 13, 10, "ruin_floor"], ["patch", 240, 180, 22, 15, "meadow"], ["patch", 1040, 470, 10, 8, "path"], ["patch", 306, 840, 16, 10, "meadow"],
 			["clear", 300, 430, 15, 11], ["clear", 238, 402, 9, 6], ["clear", 470, 300, 13, 10], ["clear", 240, 180, 22, 15], ["clear", 600, 480, 16, 12], ["clear", 1040, 470, 10, 8], ["clear", 306, 840, 16, 10],
 			["clear", 1000, 722, 60, 38], ["clear", 1100, 474, 12, 5], ["clear", 1080, 210, 70, 44],

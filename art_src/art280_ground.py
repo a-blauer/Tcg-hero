@@ -298,8 +298,8 @@ class Plot:
                 if x is None or x != p + 1: out.append([y, a, p]); a = x
                 p = x
         return out
-    def image(s):
-        """(picture, its corner from the tile's corner)"""
-        on = s.r >= 0; k = np.clip(np.round(s.k * 2).astype(int), 0, None); k = np.minimum(k, 2 * LEN[np.where(on, s.r, 0)] - 2); a = np.zeros((s.h, s.w, 4), np.uint8); a[on, :3] = TAB[s.r[on], k[on]]; a[on, 3] = 255; ys, xs = np.nonzero(on)
+    def image(s, open_=True):
+        """(picture, its corner from the tile's corner). The open land's own ground has an alpha of 254 (open_): where a road runs through it the game lets the road show (Landing._open)."""
+        on = s.r >= 0; k = np.clip(np.round(s.k * 2).astype(int), 0, None); k = np.minimum(k, 2 * LEN[np.where(on, s.r, 0)] - 2); a = np.zeros((s.h, s.w, 4), np.uint8); a[on, :3] = TAB[s.r[on], k[on]]; a[on, 3] = 255; a[on & (s.r == ID[GRASS['sand' if s.zone == 'coast' else s.zone]]), 3] = 254 if open_ else 255; ys, xs = np.nonzero(on)
         if not len(xs): return Image.new('RGBA', (1, 1)), (0, 0)
         x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1; return Image.fromarray(a[y0:y1, x0:x1], 'RGBA'), (int(x0) + s.x0, int(y0) + s.y0)

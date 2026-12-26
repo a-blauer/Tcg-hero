@@ -8,6 +8,7 @@ extends RefCounted
 ##   pic      the painted ground: [x, y, w, h in the picture, and where its corner lies]          dock   the dock, the same way, from the middle of its foot;
 ##            back  what stands behind the blimp
 ##   kinds    what the ground is, for feet, maps and water: {kind: [[row, first, last], ...]}     keep   the rows nothing else may be set down on
+##   dry      how far round it no chance pond may lie, across and down ([9, 7] if it does not say)
 ##   wall     tiles that are in the way besides                                                   props  [prop, x, y, a few pixels across, down, turned round]
 ##   ship     where the blimp hangs from the dock's foot and which way it points                  ropes  [from the blimp x, y, to x, y, how slack, what of]
 ##   lamps    [kind (Lighting.KINDS), x, y, how strong]      air  what moves in the air (Scenes._air)      folk  who is there: the porter, and whoever waits
@@ -26,7 +27,7 @@ static func yard(b: String, si: int) -> Dictionary: return data().get(key(b, si)
 
 static func ground(w: World, site: Vector2i, b: String, si: int) -> void:
 	## The yard's ground: open land, what is laid on it tile by tile, and nothing growing there whoever dresses the zone (IslePlan._put_at).
-	w.plan_ell(site, 9.0, 7.0, "land"); w.plan_clear(site, 9, 7); var Y := yard(b, si)
+	var Y := yard(b, si); var dry: Array = Y.get("dry", [9, 7]); w.plan_ell(site, float(dry[0]), float(dry[1]), "land"); w.plan_clear(site, 9, 7)
 	var K: Dictionary = Y.get("kinds", {})
 	for g in ORDER + K.keys().filter(func(k): return not k in ORDER and k != "road") + ["road"]:
 		if not K.has(g): continue
@@ -86,7 +87,20 @@ static func paint(w: World, img: Image, tx0: int, ty0: int) -> void:
 			_img = (load("res://assets/world/yards_ground.png") as Texture2D).get_image()
 			if _img.is_compressed(): _img.decompress()
 			_img.convert(Image.FORMAT_RGBA8)
-		var c := r.intersection(here); img.blend_rect(_img, Rect2i((y[1] as Vector2i) + c.position - r.position, c.size), c.position - here.position)
+		var c := r.intersection(here); _open(w, c, (y[1] as Vector2i) - r.position); img.blend_rect(_img, Rect2i((y[1] as Vector2i) + c.position - r.position, c.size), c.position - here.position)
+
+static func _open(w: World, c: Rect2i, to: Vector2i) -> void:
+	## Where a road runs through a yard's open ground (its alpha is 254 in the picture) that ground is taken away again, a tile to either side: the road
+	## shows, and only floors that were laid on purpose lie over it. `to`: from the world's pixels to the picture's.
+	for ty in range(c.position.y / World.T, (c.end.y - 1) / World.T + 1):
+		for tx in range(c.position.x / World.T, (c.end.x - 1) / World.T + 1):
+			var near := false
+			for dy in [0, -1, 1]:
+				for dx in [0, -1, 1]: if not near and w.plan_hit(Vector2i(tx + dx, ty + dy), ["road"]): near = true
+			if not near: continue
+			var q := Rect2i(tx * World.T, ty * World.T, World.T, World.T).intersection(c); var at := Rect2i(q.position + to, q.size); var d := _img.get_region(at).get_data(); var any := false
+			for i in range(3, d.size(), 4): if d[i] == 254: d[i] = 0; any = true
+			if any: _img.blit_rect(Image.create_from_data(q.size.x, q.size.y, false, Image.FORMAT_RGBA8, d), Rect2i(Vector2i.ZERO, q.size), at.position)
 
 # ------------------------------------------------------------------ the dock and its blimp
 static func dock(town, nm: String, si: int, dt: Vector2i) -> Sprite2D:
@@ -111,7 +125,7 @@ static func tick(w: World) -> void:
 	for k in _live.keys():
 		if want.has(k) and (_live[k] as Array).all(func(n): return is_instance_valid(n)): continue
 		for n in _live[k]: if is_instance_valid(n): n.queue_free()
-		_live.erase(k); w.town.things = w.town.things.filter(func(th): return String(th.get("poi", "")) != "landing:" + String(k))
+		_live.erase(k); w.town.things = w.town.things.filter(func(th): return str(th.get("poi", "")) != "landing:" + String(k))
 	for k in want: if not _live.has(k): _show(w, String(k), want[k])
 static func _show(w: World, k: String, at: Vector2) -> void:
 	var nodes := []; var Y: Dictionary = _d[k]
