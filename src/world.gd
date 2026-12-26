@@ -2194,6 +2194,7 @@ func _spawn_prop(k: Vector2i, p: Dictionary) -> void:
 	var idx: int = p.ty * N + p.tx
 	p["magic"] = node_magic(idx, p.id) if m.harvest != null and not scenery.has(idx) else 0
 	if String(p.id).begins_with("ore_"): s.add_child(SeamGlint.make(self, idx))
+	if m.has("wild") and (m.wild as Dictionary).has("moves"): ScenePart.put(s, m.wild.moves)      # 1.18.0: what of it moves by itself
 	if int(p.magic) > 0:                                             # enchanted: a pool of light under it in its rarity's color, slowly breathing
 		var au := DB.aura_sprite(DB.AURA_COL[int(p.magic)], clampf(float(m.w) * 1.9, 38.0, 76.0), clampf(float(m.w) * 0.95, 19.0, 36.0)); au.position = Vector2(0, -2); au.z_index = 0; au.show_behind_parent = true; s.add_child(au)      # after the shadow, so the light lies on it
 		var tw := au.create_tween().set_loops(); tw.tween_property(au, "modulate:a", 0.62, 1.3).set_trans(Tween.TRANS_SINE); tw.tween_property(au, "modulate:a", 0.95, 1.3).set_trans(Tween.TRANS_SINE)
