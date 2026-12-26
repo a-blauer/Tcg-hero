@@ -2182,11 +2182,12 @@ func _spawn_prop(k: Vector2i, p: Dictionary) -> void:
 	var m: Dictionary = DB.props[p.id]
 	var s := Sprite2D.new(); s.texture = DB.prop_tex(p.id, absi(hash([p.ty, p.tx, 171]))) if not m.has("chips") else chip_tex(p); s.centered = false; s.offset = Vector2(-int(m.w) / 2, -int(m.h) + 2)
 	s.position = Vector2(p.tx * T + 8, p.ty * T + 13)
-	if p.ty < OH and dressed.has(ALLB[biome[p.ty * N + p.tx]]) and not String(p.id).begins_with("hedge") and not String(p.id).begins_with("crop_") and p.id != "field_gate" and (int(m.solid) == 0 or String(p.id).begins_with("tree_")) and int(m.w) < 64:
+	if p.ty < OH and dressed.has(ALLB[biome[p.ty * N + p.tx]]) and not String(p.id).begins_with("hedge") and not String(p.id).begins_with("crop_") and p.id != "field_gate" and not m.has("wild") and (int(m.solid) == 0 or String(p.id).begins_with("tree_")) and int(m.w) < 64:
 		var hj := absi(hash([p.tx, p.ty, 170])); s.position += Vector2(hj % 11 - 5, (hj / 11) % 9 - 4 if int(m.solid) == 0 else (hj / 11) % 5 - 2); s.flip_h = (hj / 101) % 2 == 0 and int(m.w) < 40      # 1.7.0: nothing that grows stands on a grid
 	if m.sway: s.material = sway_tall if int(m.h) >= 40 else sway_mat      # 0.92.0: a tree's crown moves, its trunk does not
 	ents.add_child(s); p.node = s; chunks[k].nodes.append(s)
-	if p.ty < OH and int(m.h) >= 15 and not (p.id in LIES_FLAT) and not String(p.id).begins_with("rug_"): s.add_child(Atmosphere.shadow(s.texture, s.offset))      # whatever stands up throws a shadow
+	if p.ty < OH and int(m.h) >= 15 and not (p.id in LIES_FLAT) and not String(p.id).begins_with("rug_") and not Scenes.shadowless(m): s.add_child(Atmosphere.shadow(s.texture, s.offset))      # whatever stands up throws a shadow
+	if m.has("wild"): Scenes.fit(self, s, m, chunks[k].nodes)              # 1.18.0: a piece made for one of the small places (Scenes)
 	var idx: int = p.ty * N + p.tx
 	p["magic"] = node_magic(idx, p.id) if m.harvest != null and not scenery.has(idx) else 0
 	if String(p.id).begins_with("ore_"): s.add_child(SeamGlint.make(self, idx))
