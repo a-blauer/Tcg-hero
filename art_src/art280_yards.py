@@ -17,7 +17,7 @@ import json, os, sys, math
 import numpy as np
 from PIL import Image
 from art280_kit import *
-from art280_ground import Plot, R, GRASS, TAB, ID, shift, grow, shrink
+from art280_ground import Plot, R, GRASS, TAB, ID, shift, grow, shrink, skin
 ZONES = ['meadow', 'forest', 'autumn', 'coast', 'swamp', 'fungal', 'steppe', 'desert', 'barrens', 'volcanic', 'crystal', 'tundra']
 BAND = (9170, 9770); SHEET = 512
 # where each lies in the world (its tile you board on): only so the grass of a painted yard runs on in the grass round it

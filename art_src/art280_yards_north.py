@@ -77,6 +77,12 @@ def _(v):
     for y in range(-27, 0): z = 38 + (1 - abs(y + 13.5) / 13.5) * 10; v.box(-33, y, z - 2, 33, y + 1, z + 1, ('rust', 3) if y % 6 else ('rust', 1), seam=('x', 8))
     v.cyl(19, -15, 3, 46, 66, IRON, ry=2.4); v.cyl(19, -15, 4.4, 64, 66, IROND, ry=3.4); v.box(10, -10, 6, 28, -1, 8, ('wood_dark', 4), seam=('y', 4)); v.box(12, -4, 0, 14, -2, 6, IRON); v.box(24, -4, 0, 26, -2, 6, IRON); v.lantern(4, -1, 30, 4, 5)
 def cinder(g, m, seed=1, k=0.0): g.turf(m, 'volcanic', k); g.patches(m, 26, seed, .36, .64)
+def ashdrift(g, m, spots, seed=1):
+    """Ash blown in from the fields, lying in low drifts (only where Emberfall has its ash fields)."""
+    if skin('volcanic', 'sand') == 'sand': return
+    q = g.none.copy()
+    for i, (x, y, a, b) in enumerate(spots): q |= g.ell(x, y, a, b, 5, seed + i, 2.0, 16)
+    q &= m; g.add(shift(q, 1, 2) & ~q & m, -.5); g.turf(q, 'sand'); g.add(g.edge(q, 0, 1), .5); g.add(g.edge(q, 0, -1) & (g.n(6, seed, 1) > .35), -1.0)
 SLAG = [('.4.|343|.1.', 'ash'), ('5.|.4', 'ash'), ('.3|33', 'basalt'), ('.a.|aba|.1.', 'ash', 'ember'), ('.4..|45.4|.33.', 'basalt'), ('a|1', 'ash', 'lava')]
 def glowcrack(g, m, x, y, a, n, seed=1):
     q = g.crack(m, x, y, a, n, seed, 'lava', 3, lit=0, fork=.05); e = grow(q, 1) & m & ~q; g.put(e & (g.n(5, seed + 3, 1) > .3), 'ash', 1); g.put(q & (g.n(6, seed + 2, 1) > .5), 'lava', 4); g.put(q & (g.n(4, seed + 4, 1) > .8), 'lava', 5); return q
@@ -117,6 +123,7 @@ def _(Y):
     sc = pl & (np.hypot(g.X - 14, (g.Y - 0) * 1.5) + (g.n(12, 23) - .5) * 26 < 58); g.add(sc, -.5); g.put(sc & (g.n(5, 24, 1) > .80), 'ember', 1); g.kind('tile', pl)
     way = g.mouth([(112, 14), (72, 14), (20, 13)], 38, 26, 5, 25) & ~pl; g.turf(way, 'path', -.5); g.rim(way, 'dirt', 2.5, broken=.4); g.kind('path', way); r = np.random.RandomState(3)
     for x, y, a in ((-92, -20, .3), (-70, 62, -.4), (104, 54, 2.8), (60, -66, .2)): glowcrack(g, F & ~pl & ~way, x, y, a, r.uniform(26, 44), int(x) + 230)
+    ashdrift(g, F & ~pl & ~way, ((-106, -34, 30, 9), (-34, 82, 38, 9), (66, -70, 34, 9), (118, 70, 26, 8), (-60, -66, 22, 6)), 260)
     g.strew(F & ~pl & ~way, SLAG, 70, 26, gap=12); g.strew(pl, [('a|1', 'iron', 'ember'), ('.b.|bab|.1.', 'ash', 'ember'), ('4.|.3', 'ash')], 26, 27, gap=16)
     d = Y.model(-96, -64, 128, 16, 100); S, SL = ('iron', 3), ('iron', 5); y0, y1 = -30, -8
     d.slab([(-24, 0), (54, 0), (50, 8), (40, 12), (-10, 12), (-20, 8)], 'y', y0 - 2, y1 + 2, S); d.slab([(-4, 12), (34, 12), (28, 20), (36, 26), (-6, 26), (2, 20)], 'y', y0 + 3, y1 - 3, ('iron', 2)); d.slab([(-26, 26), (62, 26), (62, 40), (-26, 40)], 'y', y0, y1, S); d.box(-26, y0, 38, 62, y1, 40, SL); d.box(-26, y1 - 1, 26, 62, y1 + .6, 27, IROND)
@@ -139,6 +146,7 @@ def _(Y):
     pts = [(-150, 64), (-96, 60), (-50, 44), (-8, 20)]; D, T, Q = g.along(pts); L = sum(math.dist(a, b) for a, b in zip(pts, pts[1:])); on_ = (T > 1) & (T < L - 1); bal = (D < 12 + (g.n(6, 46, 1) - .5) * 4) & on_; g.put(bal, 'ash', 3.5); g.add(bal & (g.n(4, 47, 1) > .55), .5); g.add(bal & (g.n(4, 48, 1) > .62), -1.0); k = np.floor(T / 7.).astype(int); f = T - k * 7; tie = (D < 10) & (f < 3) & on_; g.put(tie, 'wood_dark', 2); g.put(tie & (f < 1), 'wood_dark', 3); g.put(tie & (f > 2), 'wood_dark', 0.5); rail = (np.abs(D - 6) < 1.1) & on_; g.put(rail, 'iron', 4); g.put(shift(rail, 0, 1) & ~rail & bal, 'iron', 1)             # the rails
     way = g.mouth([(-140, 70), (-100, 62)], 40, 26, 4, 49) & ~bal; g.turf(way, 'path', -.5); g.kind('path', bal | way); ap = g.ell(12, 14, 44, 20, 5, 50) & ~bal; g.stones(ap, g.grid(ap, 13, 10, 51), 'basalt', 3.5, 52, (-.5, 0, .5), ('ash', 1.5)); g.strew(F & ~pool & ~bal & ~ap, SLAG, 80, 53, gap=11)
     for x, y, a in ((-80, -30, .4), (30, -64, .1), (110, -40, 1.4), (20, 74, 3.0)): glowcrack(g, F & ~pool & ~bal, x, y, a, r.uniform(26, 44), int(x) + 260)
+    ashdrift(g, F & ~pool & ~bal & ~way & ~ap, ((-14, 78, 40, 9), (104, -48, 32, 9), (-104, -6, 24, 7), (76, 74, 24, 7), (-40, -58, 26, 7)), 280)
     d = Y.model(-64, -64, 144, 16, 156); z, H_ = 48, 116; G_ = IRON
     for x0, y0 in ((-14, -4), (46, -4), (-14, -30), (46, -30)): sx = 1 if x0 < 0 else -1; d.rod((x0, y0, 0), (x0 + sx * 13, y0 + (3 if y0 < -10 else -3), H_), 2.0, G_ if y0 > -10 else IROND); d.box(x0 - 4, y0 - 3, 0, x0 + 4, y0 + 3, 4, BASALT)
     lv = [4, 30, 54, 76, 96, H_]; ex = lambda q: (-14 + 13 * q / H_, 46 - 13 * q / H_)
@@ -226,7 +234,7 @@ def heath(g, m, seed=1, k=0.0): g.turf(m, 'crystal', k); g.patches(m, 28, seed, 
 @makes('crystal', 0)
 def _(Y):
     """The hexagons: slabs of lit crystal rising to the blimp, more of them set in the ground, the light running along the joints."""
-    g = Y.g; F = g.ell(16, 4, 142, 88, 11, 1, 2.3); heath(g, F, 2, -.5); cx, cy = 16, 6; rr = np.hypot(g.X - cx, (g.Y - cy) * 1.25) + (g.n(22, 3) - .5) * 26; hxm = (rr < 84) & F; who = g.hexes(hxm, 15, 'marble', 2.5, 4, (-.5, 0, .5), ('ground_crystal', 1), 2.4, .55, 1.0, -1.0, (8, 14)); body = who >= 0; j = grow(body, 3) & ~body & (rr < 92); g.put(j, 'crystal_violet', 1)
+    g = Y.g; F = g.ell(16, 4, 142, 88, 11, 1, 2.3); heath(g, F, 2, -.5); cx, cy = 16, 6; rr = np.hypot(g.X - cx, (g.Y - cy) * 1.25) + (g.n(22, 3) - .5) * 26; out = g.line([(62, 40), (100, 50), (138, 70)], 27, 3, 9); hxm = ((rr < 84) & F) | out; who = g.hexes(hxm, 15, 'marble', 2.5, 4, (-.5, 0, .5), ('ground_crystal', 1), 2.4, .55, 1.0, -1.0, (8, 14)); body = who >= 0; j = grow(body, 3) & ~body & ((rr < 92) | grow(out, 4)); g.put(j, 'crystal_violet', 1)                    # (a few loose slabs lead out to the road)
     a = np.arctan2(g.Y - cy, g.X - cx); lit = j & (rr < 40 + 40 * np.abs(np.sin(a * 3))); g.put(lit, 'crystal_blue', 3); g.put(lit & (rr < 34), 'crystal_blue', 4); u = np.unique(who[body])
     for n_, i in enumerate(u):                                                   # some slabs are crystal through and through
         m = who == i; q = rnd(n_, 12)
