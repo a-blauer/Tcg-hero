@@ -1,4 +1,4 @@
-"""1.18.0: the Glimmer Highlands' small places (art280_wilds_b.py, art280_wb_kit.py): an organ grown out of the rock, a telescope pointed the wrong way, a prism that spills a
+"""1.18.0: the Glimmer Highlands' small places (art280_wilds_b.py, art280_wb_kit.py): a crystal ball a good deal too big, a telescope pointed the wrong way, a prism that spills a
 rainbow, a tree kept whole in a crystal, a queen somebody is still carving, a stone with a window in it, a hotel for fireflies, a ballroom, a room in a geode, and not candy."""
 from art280_wb_kit import *
 from art280_wb_barrens import leaves
@@ -15,26 +15,48 @@ def facet(p, m, ramp, cuts, lo=1):
     for a, b, s in cuts[1:]: q = p.line((int(a), int(y0)), (int(b), int(y1))) & p.thin(m); p.flat(q, ramp, min(len(RAMPS[ramp]) - 1, int(s) + 1))
 
 
-# ------------------------------------------------------------------ the glass organ
-@pad('wb_organ', 124, 112, foot=[6, 1], lights=[['crystal', 62, 40, 1.2], ['magic', 30, 60, .9], ['magic', 94, 60, .9]])
+# ------------------------------------------------------------------ the big crystal ball
+BALL = (60, 52, 45)                                                    # where it is, and how big: she had asked for a small one
+def swirl(p, n):
+    """What goes on in it: mist going round, a few sparks. n: 0 to 1, once round."""
+    cx, cy, r = BALL; x, y = (p.xx - cx) / r, (p.yy - cy) / r; q = np.hypot(x, y); th = np.arctan2(y, x); a = th + 2.6 * (1 - q) - n * 2 * math.pi; m = p.ell(cx, cy, r - 3, r - 3)
+    v = .5 + .30 * np.sin(2 * a + 5 * q) + .16 * np.sin(3 * a - 7 * q + 1.3) + .10 * np.sin(a - 11 * q); v = v * (1 - .35 * np.clip(q, 0, 1) ** 2) + .10 * np.clip(-x - y, 0, 1)
+    for lo_, hi_, ramp, s in ((-9, .24, CV, 0), (.24, .40, CV, 1), (.40, .54, 'magic_violet', 1), (.54, .68, 'magic_violet', 2), (.68, .82, 'magic_blue', 3), (.82, 9, 'magic_blue', 4)): p.flat(m & (v >= lo_) & (v < hi_), ramp, s, line=False)
+    for k, (d, w) in enumerate(((.35, 0), (.62, 1.7), (.5, 3.1), (.75, 4.4), (.24, 5.2))): z = w + n * 2 * math.pi; i, j = int(cx + r * d * math.cos(z)), int(cy + r * d * math.sin(z)); p.px(i, j, 'foam', 2); [p.px(i + s_, j, 'magic_gold', 3) for s_ in (-1, 1)] if k % 2 else None
+
+
+def glass(p):
+    """The light on the outside of it."""
+    cx, cy, r = BALL; q = p.stroke([(cx - 33, cy + 8), (cx - 33, cy - 14), (cx - 14, cy - 33)], 2.6, 1.2); p.flat(q, 'foam', 2, line=False); p.flat(p.ell(cx - 6, cy - 37, 2.6, 1.6), 'foam', 2, line=False); z = p.stroke([(cx + 14, cy + 36), (cx + 30, cy + 26), (cx + 37, cy + 10)], 1.7, .8); p.flat(z, CB, 4, line=False)
+
+
+@pad('wb_bigball', 120, 122, foot=[5, 2], lights=[['magic', 60, 50, 1.8], ['crystal', 44, 38, 1.1]])
 def _(p):
-    """Fifteen crystals that happen to grow in order of size, a keyboard somebody has built up to them, a stool."""
-    f = p.h - 4; c = 62
-    for k in (7, 6, 5, 4, 3, 2, 1, 0):
-        for sg in ((-1, 1) if k else (1,)):
-            x = c + sg * k * 7.4; h = 96 - k * 9.5 - (k % 2) * 3; r_ = (CB, CV, CP)[k % 3]; p.gem((x, f - 12), (x + sg * k * .9, f - 12 - h + 10), 4.6 - k * .12, r_)
-            q = p.ell(x, f - 26 - (7 - k) * 1.2, 1.5, 2.4); p.flat(q, 'ink', 1); p.flat(p.ell(x, f - 28.6 - (7 - k) * 1.2, 1.8, .8), r_, 4)           # each has a mouth, as a pipe has
-    rock(p, [(10, f - 6, 8, 7), (22, f - 8, 9, 8), (102, f - 8, 9, 8), (114, f - 6, 8, 7), (36, f - 5, 8, 6), (88, f - 5, 8, 6)])
-    b = p.rect(c - 28, f - 24, c + 28, f + 1); p.seam(b, 'wood_dark', 0); p.lay(b, 'wood_dark', .75 - (p.xx - c + 28) * .006, lo=1, hi=3); [p.flat(p.rect(x, f - 20, x + 14, f - 3), 'wood_dark', 1) for x in (c - 25, c - 7, c + 11)]; [p.flat(p.rect(x + 1, f - 19, x + 14, f - 3), 'wood_dark', 2) for x in (c - 25, c - 7, c + 11)]
-    for j, y in enumerate((f - 30, f - 25)):                          # two rows of keys
-        k = p.rect(c - 26 + j, y, c + 26 - j, y + 5); p.flat(k, 'ice', 4 - j); p.flat(k & (p.yy > y + 4), 'ice', 1); [p.flat(p.rect(x, y, x + 1, y + 5) & k, 'ice', 1) for x in range(c - 26 + j, c + 27, 4)]; [p.flat(p.rect(x + 3, y, x + 5, y + 3) & k, 'obsidian', 1) for i, x in enumerate(range(c - 26 + j, c + 22, 4)) if i % 7 not in (2, 6)]
-    q = p.rect(c - 9, f - 44, c + 9, f - 31); p.seam(q, 'ink', 1); p.flat(q, 'ui_paper', 4); [p.flat(p.rect(c - 7, y, c + 7, y + 1), 'ui_paper', 1) for y in (f - 42, f - 39, f - 36)]; [p.flat(p.rect(x, y, x + 2, y + 2), 'ink', 2) for x, y in ((c - 5, f - 41), (c, f - 40), (c + 4, f - 38), (c - 3, f - 35))]; p.flat(p.rect(c, f - 44, c + 1, f - 31), 'ui_paper', 1)
-    for x in (c - 23, c + 21): p.flat(p.rect(x, f - 37, x + 2, f - 30), 'cloth_white', 4); p.px(x, f - 38, 'fire', 5); p.px(x + 1, f - 39, 'fire', 4); p.px(x + 1, f - 38, 'fire', 4)
-    p.shadow(c, f + 1, 54, 3)
+    """A crystal ball you could keep a horse in, on a cushion that was made for a crystal ball."""
+    f = p.h - 4; cx, cy, r = BALL
+    q = p.rrect(10, f - 14, 110, f + 1, 7) | (p.ell(60, f - 13, 47, 8) & (p.yy < f - 6)); p.seam(q, 'cloth_red', 0); p.lay(q, 'cloth_red', 1.02 - (p.yy - f + 20) / 30 - (p.xx - 10) * .0022, lo=1, hi=4); p.flat(p.line((11, f - 6), (60, f - 4), (109, f - 6)) & q, 'gold', 4); p.flat(p.line((11, f - 5), (60, f - 3), (109, f - 5)) & q, 'gold', 2)      # the cushion
+    for x in (30, 60, 90): p.flat(p.line((x, f - 13), (x - (60 - x) // 12, f - 7)) & q, 'cloth_red', 1)
+    for x, sg in ((8, -1), (112, 1)): e = p.ell(x, f - 4, 3, 3); p.seam(e, 'gold', 0); p.flat(e, 'gold', 4); [p.flat(p.line((x + d, f - 2), (x + d + sg, f)), 'gold', 3 + (d == 0)) for d in (-2, 0, 2)]      # and its tassels
+    b = p.ell(cx, cy, r, r); p.seam(b, CV, 0); p.flat(b, CV, 1); e = b & ~p.ell(cx - 1.4, cy - 1.4, r - 1.6, r - 1.6); p.flat(e, CV, 2)
+    g = (p.ell(60, f - 14, 31, 8) & (p.yy > f - 15)) | (p.ell(60, f - 16, 31, 6) & ~p.ell(60, f - 19, 30, 6) & (p.yy > f - 17)); p.seam(g, 'gold', 0); p.cyl(g, 'gold', 28, 92, lo=1, hi=5); [p.ball(p.ell(x, f - 9, 2.4, 2.4), CP, x - 1, f - 10, 3, 3, lo=1) for x in (38, 52, 68, 82)]      # the ring it sits in
+    for x, sg in ((29, 1), (91, -1)): c = p.stroke([(x, f - 27), (x + sg * 1, f - 20), (x + sg * 6, f - 12)], 1.7, 3.); p.seam(c, 'gold', 0); p.lay(c, 'gold', p.tubef(c), lo=1, hi=5)
+    p.shadow(60, f + 1, 50, 2.6)
+@part('wb_bigball', 15, 7, 90, 90, 11, [[k, .17] for k in range(8)] * 3 + [[8, .3], [9, 2.4], [8, .3]], line=False)
+def _(p, k):                                                           # round and round; and then, for a moment, soup
+    swirl(p, (k if k < 8 else 0) / 8)
+    if k >= 8:
+        cx, cy, r = BALL; m = p.ell(cx, cy, 31, 29); p.flat(m, 'magic_violet', 1 if k == 8 else 2, line=False); p.flat(p.ell(cx, cy, 27, 25), 'magic_blue', 2 if k == 8 else 4, line=False)
+        if k >= 9:
+            b = p.ell(cx, cy + 2, 19, 15) & (p.yy > cy + 2); p.seam(b, 'cloth_white', 0); p.cyl(b, 'cloth_white', cx - 19, cx + 19, lo=2, hi=4); p.flat(p.rect(cx - 8, cy + 15, cx + 8, cy + 18), 'cloth_white', 2); e = p.ell(cx, cy + 2, 19, 5); p.flat(e, 'cloth_white', 4); p.flat(p.ell(cx, cy + 2, 16, 3.6), 'cloth_orange', 2); [p.flat(p.ell(x, y, 2, 1), c, 3) for x, y, c in ((cx - 7, cy + 2, 'leaf'), (cx + 3, cy + 1, 'cloth_yellow'), (cx + 9, cy + 3, 'leaf'), (cx - 1, cy + 4, 'cloth_yellow'))]
+            s = p.stroke([(cx + 8, cy + 1), (cx + 21, cy - 15)], 1.3, 1.6, False); p.seam(s, 'iron', 0); p.flat(s, 'iron', 5); [p.flat(p.curve((x, cy - 4), (x + 3, cy - 9), (x - 1, cy - 14), (x + 2, cy - 19)), 'foam', 2, line=False) for x in (cx - 9, cx - 1)]
+    glass(p)
 
 
-@vox('wb_organstool', 1, 1, 16)
-def _(v): v.cyl(8, 9, 5, 0, 2, ('wood_dark', 2)); v.cyl(8, 9, 1.4, 2, 8, ('brass', 3)); v.cyl(8, 9, 6, 8, 10, ('wood_dark', 3)); v.cyl(8, 9, 5.6, 10, 12, ('cloth_purple', 3))
+@pad('wb_fortunesign', 46, 42, foot=[2, 1])
+def _(p):
+    """Her sign, and under it the price."""
+    f = p.h - 4; [p.cyl(p.rect(x, 10, x + 4, f + 1), 'wood', x, x + 4, lo=1, hi=4) for x in (8, 33)]; b = p.rrect(2, 6, 43, f - 10, 2); p.seam(b, 'wood', 0); p.lay(b, 'cloth_purple', .85 - (p.xx - 2) * .008, lo=1, hi=3); p.flat(b & ~p.thin(b), 'gold', 3); p.write(7, 10, 'FORTUNES', 'magic_gold', 3)
+    e = p.ell(15, 22, 4, 3); p.flat(e, 'foam', 2); p.flat(p.ell(15, 22, 1.8, 2), CB, 2); p.px(15, 22, 'ink', 0); o = p.ell(30, 22, 4, 4) & ~p.ell(32, 21, 3.4, 3.4); p.flat(o, 'magic_gold', 2); p.px(23, 21, 'magic_gold', 4); p.px(22, 22, 'magic_gold', 3); p.px(24, 22, 'magic_gold', 3); p.px(23, 23, 'magic_gold', 3); p.shadow(22, f + 1, 17, 1.8)
 
 
 # ------------------------------------------------------------------ the wrong-way telescope

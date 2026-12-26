@@ -1,5 +1,5 @@
 """1.18.0: the Bone Barrens' small places (art280_wilds_b.py, art280_wb_kit.py): a siege tower with vegetables on its top floor, a grave with a chair beside it, a dragon that
-makes a good greenhouse, two old soldiers who never finished their match, a gun with a nest in it, a house roofed in shields, a skeleton fishing where there was a lake, a
+makes a good greenhouse, two old soldiers still arm wrestling for a hill, a gun with a nest in it, a house roofed in shields, a skeleton fishing where there was a lake, a
 trebuchet with a swing on it, dice nobody could throw, and nine hundred letters."""
 from art280_wb_kit import *
 from art280_wb_steppe import hat
@@ -129,20 +129,28 @@ def skeleton(cloth, helm=None, arm='cards', seat=True):
         for k, (dx, r_) in enumerate(((0, 'cloth_blue'), (3, 'cloth_red'), (6, 'cloth_yellow'))): q = p.poly([(c + 11 + dx, f - 32 + k), (c + 16 + dx, f - 31 + k * 2), (c + 14 + dx, f - 23 + k), (c + 10 + dx * .6, f - 24 + k)]); p.flat(p.grow(q), 'ink', 1); p.flat(q, 'ui_paper', 4); p.flat(p.thin(q), r_, 3)
         p.flat(p.ell(c + 14, f - 23, 2, 1.8), BO, 4)
     elif arm == 'chin': a = p.stroke([(c - 1, f - 27), (c + 9, f - 19), (c + 9, f - 29)], 2., 1.7, False); p.seam(a, B2, 0); bone(p, a)
+    elif arm == 'down': a = p.stroke([(c - 1, f - 28), (c - 5, f - 20), (c + 4, f - 15)], 2., 1.6, False); p.seam(a, B2, 0); bone(p, a)      # (the hand that is not busy)
     elif arm == 'rod': a = p.stroke([(c - 1, f - 28), (c + 5, f - 20), (c + 13, f - 22)], 2., 1.6, False); p.seam(a, B2, 0); bone(p, a)
     p.ink(); return p
 
 
 @pad('wb_bonematch', 116, 72, foot=[5, 1])
 def _(p):
-    """Blue against red. Both of them are still thinking about it."""
+    """The war, down to the last two: an elbow each on a keg, a treaty under the elbows, and moss on both of them."""
     f = p.h - 4; c = 58
-    for x, w, r_ in ((8, 22, 'wood'), (86, 22, 'stone')): m = p.rrect(x, f - 15, x + w, f + 1, 2); p.cyl(m, r_, x, x + w, lo=1, hi=4); p.flat(p.ell(x + w / 2, f - 15, w / 2, 3), r_, 4); (p.flat(p.rect(x, f - 11, x + w, f - 9), 'iron', 2), p.flat(p.rect(x, f - 4, x + w, f - 2), 'iron', 2)) if r_ == 'wood' else None      # a keg, and a piece of a column
-    p.stick(skeleton('cloth_blue', 'kettle', 'cards'), 2, f - 51); p.stick(skeleton('cloth_red', 'crest', 'chin'), 66, f - 51, True)
-    s = p.rect(c - 7, f - 18, c + 7, f + 1); p.seam(s, 'stone', 0); p.cyl(s, 'stone', c - 8, c + 7, lo=1, hi=4); t = p.ell(c, f - 21, 24, 7) | p.rect(c - 24, f - 21, c + 24, f - 17) | (p.ell(c, f - 17, 24, 7) & (p.yy > f - 17)); p.seam(t, 'stone', 0); p.cyl(t, 'stone', c - 26, c + 24, lo=1, hi=3); q = p.ell(c, f - 21, 24, 7); p.flat(q, 'stone', 4); p.flat(q & ~p.move(q, 0, -1), 'stone', 5); p.flat(p.line((c + 10, f - 26), (c + 14, f - 21), (c + 11, f - 14)) & t, 'stone', 1)
-    for x, y, r_ in ((c - 17, f - 22, 'cloth_blue'), (c - 10, f - 24, 'cloth_green'), (c - 9, f - 18, 'cloth_blue'), (c + 3, f - 25, 'cloth_red'), (c + 11, f - 22, 'cloth_purple'), (c + 2, f - 18, 'cloth_red')): m = p.poly([(x + 1, y - 2), (x + 7, y - 2), (x + 6, y + 2), (x, y + 2)]); p.flat(p.move(m, 0, 1), 'stone', 1); p.flat(m, 'ui_paper', 4); p.flat(p.poly([(x + 2, y - 1), (x + 6, y - 1), (x + 5, y + 1), (x + 1, y + 1)]), r_, 3)
-    p.flat(p.rect(c - 1, f - 27, c + 2, f - 21), 'cloth_white', 3); p.flat(p.rect(c - 2, f - 22, c + 3, f - 20), 'cloth_white', 2); w = p.line((c + 24, f - 23), (c + 32, f - 32)) | p.line((c + 20, f - 25), (c + 31, f - 36)) | p.line((c + 24, f - 28), (c + 28, f - 24)); p.flat(w & ~p.on, 'cloth_white', 2, line=False)      # a candle burned out long ago, a web
-    rubble(p, (4, 40, 78, 111), f, r0=2.6); p.shadow(c, f + 1, 52, 3)
+    for x, w, r_ in ((14, 20, 'wood'), (82, 20, 'stone')): m = p.rrect(x, f - 15, x + w, f + 1, 2); p.cyl(m, r_, x, x + w, lo=1, hi=4); p.flat(p.ell(x + w / 2, f - 15, w / 2, 3), r_, 4); (p.flat(p.rect(x, f - 11, x + w, f - 9), 'iron', 2), p.flat(p.rect(x, f - 4, x + w, f - 2), 'iron', 2)) if r_ == 'wood' else None      # a keg, and a piece of a column
+    p.stick(skeleton('cloth_blue', 'kettle', 'down'), 7, f - 51); p.stick(skeleton('cloth_red', 'crest', 'down'), 61, f - 51, True)
+    k = p.rrect(c - 14, f - 19, c + 14, f + 1, 3) | (p.ell(c, f - 9, 16, 11) & (p.yy < f + 1)); p.seam(k, 'wood', 0); p.cyl(k, 'wood', c - 17, c + 16, lo=1, hi=4); [p.flat(p.rect(x, f - 19, x + 1, f + 1) & k, 'wood', 1) for x in (c - 9, c - 3, c + 3, c + 9)]; [p.flat(p.rect(c - 18, y, c + 18, y + 2) & k, 'iron', 3) for y in (f - 16, f - 4)]; [p.flat(p.rect(c - 18, y + 1, c + 18, y + 2) & k, 'iron', 1) for y in (f - 16, f - 4)]
+    q = p.ell(c, f - 19, 17, 5); p.seam(q, 'wood', 0); p.flat(q, 'wood', 4); p.flat(p.ell(c, f - 19, 14.6, 3.8), 'wood', 3); [p.flat(p.line((x, f - 23), (x, f - 16)) & p.ell(c, f - 19, 14.6, 3.8), 'wood', 2) for x in (c - 8, c, c + 8)]
+    s = p.poly([(c - 5, f - 21), (c + 7, f - 20), (c + 8, f - 9), (c + 5, f - 7), (c - 3, f - 9)]); p.seam(s, 'ui_paper', 0); p.lay(s, 'ui_paper', .9 - (p.yy - f + 21) / 30, lo=2, hi=4); [p.flat(p.rect(c - 2, y, c + 4 - (i % 2) * 2, y + 1), 'ui_paper', 1) for i, y in enumerate((f - 18, f - 16, f - 14))]; p.flat(p.ell(c + 4, f - 10, 1.8, 1.8), 'cloth_red', 2)      # the treaty: nobody has signed it
+    for x, y, n in ((c - 22, f - 16, 3), (c + 23, f - 17, 3), (27, f - 51, 4), (30, f - 50, 3)): [p.flat(p.ell(x + i * 2.2, y - (i % 2), 1.9, 1.5), 'moss_fungal', 3 + i % 2, line=False) for i in range(n)]
+    w = p.line((c + 17, f - 20), (c + 27, f - 31)) | p.line((c + 14, f - 21), (c + 25, f - 36)) | p.line((c + 20, f - 26), (c + 22, f - 22)) | p.line((c + 22, f - 31), (c + 25, f - 26)); p.flat(w & ~p.on, 'cloth_white', 2, line=False)      # a web
+    rubble(p, (6, 40, 78, 109), f, r0=2.6); p.shadow(c, f + 1, 48, 3)
+@part('wb_bonematch', 26, 18, 64, 36, 3, [[1, 3.1], [0, .12], [1, .1], [0, .14], [1, .1], [2, .12], [1, .12], [2, .9], [1, .2], [0, 1.6], [1, .14], [2, .1], [1, 2.2]])
+def _(p, k):                                                           # their hands: a hair this way, a hair that way, for two hundred years
+    f = p.h - 4; c = 58; d = (-1.6, 0, 1.6)[k]; hx, hy = c + d, f - 35 + abs(d) * .3
+    for sg in (-1, 1): u = p.stroke([(c + sg * 27, f - 28), (c + sg * 11, f - 21.4)], 2.1, 1.9, False); p.seam(u, B2, 0); bone(p, u); a = p.stroke([(c + sg * 11, f - 21.4), (hx + sg * 1.4, hy + 1)], 1.9, 1.7, False); p.seam(a, B2, 0); bone(p, a); p.ball(p.ell(c + sg * 11, f - 21.4, 2.6, 2.4), BO, c + sg * 11 - 1, f - 23, 3, 3, lo=2)
+    h = p.ell(hx - 1.4, hy, 3.4, 3.6) | p.ell(hx + 1.6, hy - .6, 3.2, 3.6); p.seam(h, B2, 0); p.ball(h, BO, hx - 2, hy - 2, 6, 6, lo=2, hi=4); [p.flat(p.line((int(hx - 3 + i * 2), int(hy - 3)), (int(hx - 3 + i * 2), int(hy + 1))) & h, B2, 1) for i in range(4)]
 
 
 # ------------------------------------------------------------------ the nesting gun

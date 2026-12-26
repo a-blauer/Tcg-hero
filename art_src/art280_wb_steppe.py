@@ -1,5 +1,5 @@
 """1.18.0: the Stormcrag Steppe's small places (art280_wilds_b.py, art280_wb_kit.py): an orchard of hats, a race nobody has finished,
-jars of lightning, a harp for the wind, the loom the steppe comes off, a ship on wheels, the chalk horse, a giant's footprint, the burrow town, the weathervanes that never agree."""
+jars of lightning, a harp for the wind, the loom the steppe comes off, a ship on wheels, the chalk horse, a giant's footprint, a herd of clouds, the weathervanes that never agree."""
 from art280_wb_kit import *
 
 # ------------------------------------------------------------------ hats (also for the snowmen and the cactus wedding)
@@ -402,45 +402,9 @@ def _(p):
     p.noline |= lip
 
 
-# ------------------------------------------------------------------ the burrow town
-def door(p, x, y, c, w=5, h=7, lit=False):
-    """A door as tall as your thumb, its foot at y."""
-    p.flat(p.rrect(x - 1, y - h - 1, x + w + 1, y, 2), 'wood_light', 2); p.flat(p.rrect(x, y - h, x + w, y, 1), c, 2); p.flat(p.rect(x, y - h + 1, x + 1, y), c, 3); p.px(x + w - 2, y - 3, 'gold', 4); p.flat(p.rect(x - 1, y, x + w + 1, y + 1), 'stone_warm', 4)
-def win(p, x, y, w=3, h=3): p.flat(p.rect(x - 1, y - 1, x + w + 1, y + h + 1), 'wood_light', 1); p.flat(p.rect(x, y, x + w, y + h), 'light_warm', 1); p.flat(p.rect(x + w // 2, y, x + w // 2 + 1, y + h), 'wood', 1)
-def pot(p, x, y): p.flat(p.rect(x, y - 5, x + 3, y), 'clay', 3); p.flat(p.rect(x - 1, y - 6, x + 4, y - 5), 'clay', 4); p.flat(p.rect(x + 2, y - 5, x + 3, y), 'clay', 2)
-
-
-@pad('wb_burrowtown', 116, 72, foot=[7, 2], lights=[['candle', 26, 48, .9], ['candle', 60, 28, .9], ['candle', 92, 46, .9]])
-def _(p):
-    """A mound no higher than your chest, with two streets, eleven front doors, a town hall and washing out."""
-    f = p.h - 4; m = p.blob([(4, f + 2), (8, 52), (20, 36), (36, 24), (54, 14), (72, 16), (88, 28), (102, 42), (111, 56), (114, f + 2)], 2) & (p.yy < f + 1); n = p.field(2, 4, 2)
-    p.lay(m, 'grass_meadow', p.ballf(44, 34, 74, 58, .28) + .05 * n, lo=2, hi=6, clean=9)
-    for k in range(70): x, y = p.rng.randrange(6, 110), p.rng.randrange(16, f); q = p.line((x, y), (x + p.rng.choice([-1, 0, 1]), y - 2)) & m; p.step(q, p.rng.choice([-1, 1, 1]), lo=1)
-    def street(pts, w):
-        q = p.stroke(pts, w) & m; p.flat(p.move(q, 0, 1) & m, 'soil', 3); p.lay(q, 'dirt', .6 + .2 * n, lo=4, hi=6)
-    street([(6, f - 8), (30, f - 12), (56, f - 9), (84, f - 11), (110, f - 5)], 1.8); street([(22, 41), (42, 40), (64, 37), (84, 39), (98, 44)], 1.7); street([(22, 41), (14, 48), (12, 56), (20, f - 10)], 1.3); street([(98, 44), (106, 52), (100, f - 9)], 1.3); street([(58, 37), (52, 30), (62, 24)], 1.2)
-    # the lower street
-    for x, c, w in ((18, 'cloth_red', 1), (34, 'cloth_blue', 1), (52, 'cloth_green', 0), (70, 'cloth_orange', 1), (87, 'cloth_teal', 1)): door(p, x, f - 13 + abs(x - 52) // 18, c); (win(p, x + 9, f - 19 + abs(x - 52) // 18) if w else None)
-    # the upper street
-    for x, y, c, w in ((26, 39, 'cloth_purple', 1), (43, 38, 'cloth_yellow', 0), (74, 36, 'cloth_red', 1), (88, 39, 'cloth_blue', 0)): door(p, x, y, c); (win(p, x + 9, y - 6) if w else None)
-    # the town hall: a gable, two windows, a clock, a flag
-    p.lay(p.rect(53, 17, 69, 28), 'stone_warm', .8 - (p.xx - 53) * .03, lo=2, hi=4); p.lay(p.poly([(50, 18), (61, 7), (72, 18)]), 'cloth_red', .9 - (p.xx - 50) * .035, lo=1, hi=3); door(p, 58, 28, 'wood_dark', 5, 6); win(p, 54, 20, 2, 3); win(p, 66, 20, 2, 3); p.flat(p.ell(61, 14, 2.6), 'cloth_white', 4); p.px(61, 13, 'ink', 1); p.px(61, 12, 'ink', 1); p.px(62, 14, 'ink', 1)
-    p.flat(p.rect(61, 0, 62, 8), 'wood', 3); p.flat(p.poly([(62, 0), (70, 2), (62, 5)]), 'cloth_yellow', 3)
-    for x, y in ((39, 31), (83, 27), (29, 27 + 6), (97, 38)): pot(p, x, y)
-    # washing on a line, a barrel, a lamp, three flower beds
-    p.flat(p.rect(30, 25, 31, 32) | p.rect(45, 18, 46, 25), 'wood', 2); p.flat(p.line((30, 25), (45, 18)), 'cloth_white', 2)
-    for x, y, c in ((32, 25, 'cloth_red'), (35, 24, 'cloth_white'), (38, 22, 'cloth_blue'), (41, 21, 'cloth_yellow')): p.flat(p.rect(x, y, x + 2, y + 3), c, 3)
-    for x, y, c in ((44, f - 6, 'petal_red'), (64, f - 5, 'petal_yellow'), (80, f - 6, 'petal_violet'), (100, f - 3, 'petal_red')): [p.px(x + k * 2, y + (k % 2), c, 3 - k % 2) for k in range(4)]; [p.px(x + 1 + k * 2, y + 1, 'leaf', 3) for k in range(3)]
-    for x in (8, 30, 66, 106): p.tuft(x, f, n=4, h=6)
-    p.shadow(58, f + 1, 54, 3)
-
-
+# ------------------------------------------------------------------ the gopher
 def mound(p, cx, f, rx, ry, seed=1):
     m = p.ell(cx, f + 1, rx, ry) & (p.yy < f + 1); p.lay(m, 'grass_meadow', p.ballf(cx - rx * .3, f - ry * .6, rx * 1.3, ry * 1.2, .28) + .05 * p.field(seed, 4, 2), lo=2, hi=6, clean=6); return m
-
-
-@pad('wb_burrow_a', 40, 28, foot=[1, 1], lights=[['candle', 26, 17, .7]])
-def _(p): f = p.h - 4; mound(p, 20, f, 17, 17); door(p, 12, f, 'cloth_green', 6, 8); win(p, 24, f - 8, 3, 3); pot(p, 27, f - 13); p.tuft(6, f, n=3, h=5); p.tuft(33, f, n=3, h=5); p.shadow(20, f + 1, 17, 2)
 
 
 def gopher(p, y=0, shut=False):
@@ -449,23 +413,77 @@ def gopher(p, y=0, shut=False):
     p.flat(p.rrect(14, f - 28, 21, f - 23, 1), 'cloth_black', 2); p.flat(p.rect(12, f - 23, 23, f - 22), 'cloth_black', 3); p.flat(p.rect(14, f - 24, 21, f - 23), 'cloth_red', 2)
 
 
-@pad('wb_burrow_b', 34, 36, foot=[1, 1])
+@pad('wb_gopher', 34, 36, foot=[1, 1])
 def _(p):
     """A hole in the top of a mound. Somebody keeps coming up to see who is stamping about."""
     f = p.h - 4; mound(p, 17, f, 15, 13, 3); p.flat(p.ell(17, f - 11, 6.4, 2.4), 'soil', 0); p.flat(p.ell(17.5, f - 11, 6, 2) & (p.yy > f - 11), 'soil', 3); p.tuft(5, f, n=3, h=5); p.shadow(17, f + 1, 15, 2)
-@part('wb_burrow_b', 0, 0, 34, 25, 6, [[0, 2.8], [1, .13], [0, 1.7], [2, .08], [3, .08], [4, .9], [5, 2.6], [4, 1.3], [3, .1], [2, .08]])
+@part('wb_gopher', 0, 0, 34, 25, 6, [[0, 2.8], [1, .13], [0, 1.7], [2, .08], [3, .08], [4, .9], [5, 2.6], [4, 1.3], [3, .1], [2, .08]])
 def _(p, k):
     f = p.h - 4
     if k < 5: gopher(p, (0, 0, 6, 11, 16)[k], k == 1)
     p.clear((p.yy > f - 11) | ((p.yy > f - 12) & ~p.ell(17.5, f - 11, 6, 2)))
 
 
-@pad('wb_burrow_field', 48, 30, foot=[2, 1])
+# ------------------------------------------------------------------ the cloud herd
+def fluff(p, puffs, cx, cy, ramp='snow', lo=3, hi=7, line=2, base=0.):
+    """A small cloud: round puffs on a flat belly. puffs: (x, y, radius across, radius down), the middle at cx, cy."""
+    m = p.none()
+    for x, y, a, b in puffs: m |= p.ell(cx + x, cy + y, a, b)
+    bot = max(y + b for x, y, a, b in puffs); m &= p.yy < cy + bot - 1.5; p.seam(m, ramp, line); w = max(abs(x) + a for x, y, a, b in puffs); top = min(y - b for x, y, a, b in puffs)
+    L = np.zeros((p.h, p.w))
+    for x, y, a, b in puffs: e = p.ell(cx + x, cy + y, a, b); L = np.where(e, np.maximum(L, p.ballf(cx + x - a * .3, cy + y - b * .35, a * 1.3, b * 1.3, .2)), L)
+    p.lay(m, ramp, L * .72 + .26 - (p.yy - cy - top) / (bot - top) * .30 + base, lo=lo, hi=hi, clean=8); return m
+
+
+def collar(p, x, y, w=7, ramp='cloth_red'):
+    """A ribbon round the front of it, and a bell: they are easily lost."""
+    b = p.curve((x - w, y - 2), (x, y + 1), (x + w, y - 2)); b = (b | p.move(b, 0, 1)) & p.on; p.flat(b, ramp, 2); p.flat(b & ~p.move(b, 0, 1), ramp, 3); g = p.poly([(x - 2, y + 6), (x - 1.4, y + 2), (x + 2.4, y + 2), (x + 3, y + 6)]); p.seam(g, 'gold', 0); p.flat(g, 'gold', 4); p.flat(g & (p.xx > x + 1), 'gold', 2); p.px(x, y + 6, 'gold', 1)
+
+
+def cloud(name, w, h, puffs, ribbon, dark=False, when=((0, .5), (1, .3), (2, .3), (3, .6), (2, .3), (1, .3)), **q):
+    """One of the herd. Only its shadow is on the ground; it hangs a hand over it, up and down a little. ribbon: (x, y, width, ramp) from its middle."""
+    @pad(name, w, h, foot=[2, 1], **q)
+    def _(p): e = max(abs(x) + a for x, y, a, b in puffs); f = p.h - 4; p.glaze(p.ell(w / 2, f - 4, e * .86, 4.6), 'shadow', 0); p.noline[:] = True
+    @part(name, 0, 0, w, h - 4, 4, [list(k) for k in when])
+    def _(p, k):
+        cx, cy = w // 2, h // 2 - 3 - k
+        fluff(p, puffs, cx, cy, *(('slate', 1, 4, 0, -.06) if dark else ()))
+        if dark: bolt(p, [(cx + 4, cy + 11), (cx, cy + 16), (cx + 5, cy + 16), (cx + 1, cy + 23)], 'magic_blue', 3) if k in (1, 2) else None
+        collar(p, cx + ribbon[0], cy + ribbon[1], *ribbon[2:])
+cloud('wb_cloud_a', 64, 60, [(-17, 4, 11, 8), (-9, -6, 11, 10), (5, -9, 13, 12), (17, 0, 11, 9), (2, 4, 16, 8)], (-16, 4, 7, 'cloth_red'))                            # the old one: big, never in a hurry
+cloud('wb_cloud_b', 52, 52, [(-12, 3, 9, 7), (-4, -5, 10, 9), (8, -2, 10, 9), (0, 4, 14, 6)], (10, 4, 6, 'cloth_blue'), when=((3, .4), (2, .3), (1, .3), (0, .5), (1, .3), (2, .3)))
+cloud('wb_cloud_d', 68, 52, [(-21, 3, 9, 6), (-11, -2, 11, 9), (3, -5, 11, 10), (15, 0, 11, 8), (23, 4, 7, 5), (0, 4, 20, 6)], (-14, 5, 6, 'cloth_green'), when=((1, .3), (2, .3), (3, .6), (2, .3), (1, .3), (0, .5)))
+cloud('wb_cloud_c', 40, 46, [(-7, 2, 7, 5), (1, -3, 8, 7), (8, 2, 6, 5)], (-6, 3, 5, 'cloth_yellow'), when=((0, .2), (1, .14), (2, .14), (3, .3), (2, .14), (1, .14)))      # the small one: he only drizzles
+cloud('wb_cloud_dark', 60, 62, [(-15, 4, 11, 8), (-8, -5, 11, 10), (6, -8, 12, 11), (16, 1, 11, 9), (1, 4, 16, 8)], (-16, 4, 6, 'cloth_purple'), dark=True, when=((0, 1.6), (1, .1), (0, .1), (2, .12), (3, .9), (0, .4)), lights=[['crystal', 34, 46, .8]])      # and the one who rained on a wedding. He is not sorry
+
+
+def hurdle(p, x0=4, x1=52, seed=1):
+    """A length of woven fence, four stakes and the withies between."""
+    f = p.h - 4
+    for k, y in enumerate((f - 17, f - 11, f - 5)): q = p.path_([(x, int(round(y + 1.5 * math.sin((x - x0) * .21 + k * math.pi)))) for x in range(x0, x1)]); q = q | p.move(q, 0, 1) | p.move(q, 0, 2); p.seam(q, 'bark', 0); p.lay(q, 'bark_pale', p.tubef(q, 2.) - .06 * k, lo=1, hi=3)
+    for x in np.linspace(x0 + 2, x1 - 3, 4): s = p.rect(int(x), f - 21, int(x) + 3, f + 1); p.seam(s, 'bark', 0); p.flat(s, 'bark', 4); p.flat(p.rect(int(x) + 2, f - 21, int(x) + 3, f + 1), 'bark', 2); p.px(int(x), f - 21, 'bark_pale', 4)
+
+
+@pad('wb_hurdle', 56, 30, foot=[3, 1])
+def _(p): hurdle(p); f = p.h - 4; [p.tuft(x, f, n=3, h=5) for x in (10, 38)]; p.shadow(28, f + 1, 24, 1.8)
+
+
+@pad('wb_hurdle_crook', 56, 56, foot=[3, 1])
 def _(p):
-    """Their field: four rows of barley, a scarecrow the size of a spoon."""
-    f = p.h - 4; q = p.poly([(5, f - 11), (43, f - 11), (47, f + 1), (1, f + 1)]); p.flat(q, 'soil', 3); [p.flat(p.rect(2, y, 46, y + 1) & q, 'soil', 1) for y in (f - 8, f - 5, f - 2)]
-    for j, y in enumerate((f - 8, f - 5, f - 2, f + 1)): [(p.px(x, y - 2, 'leaf', 3), p.px(x, y - 3, 'wheat', 3), p.px(x, y - 4, 'wheat', 4), p.px(x + 1, y - 4, 'wheat', 3)) for x in range(6 - j, 43 + j, 4) if abs(x - 25) > 4 or j != 1]
-    x, y = 24, f - 5; p.flat(p.rect(x, y - 15, x + 1, y), 'wood', 3); p.flat(p.rect(x - 5, y - 10, x + 6, y - 9), 'wood', 3); p.flat(p.rect(x - 2, y - 10, x + 3, y - 4), 'cloth_blue', 3); p.flat(p.ell(x + .5, y - 13, 2.4), 'straw', 3); p.flat(p.rect(x - 3, y - 16, x + 4, y - 15), 'bark', 3); p.flat(p.rect(x - 1, y - 18, x + 2, y - 16), 'bark', 3)
+    """The same, and his crook leaning on it, with a hook wide enough for a cloud."""
+    hurdle(p); f = p.h - 4; q = p.stroke([(40, f), (33, f - 36)], 1.4, 1.3, False); h = p.stroke([(33, f - 36), (30, f - 47), (18, f - 49), (13, f - 40), (18, f - 34)], 1.4, 1.2); m = q | h; p.seam(m, 'wood', 0); p.lay(m, 'wood_light', p.tubef(m), lo=1, hi=4); p.tuft(12, f, n=3, h=5); p.shadow(28, f + 1, 24, 1.8)
+
+
+@pad('wb_raintrough', 56, 28, foot=[3, 1])
+def _(p):
+    """What the small one is good for: it is never empty."""
+    f = p.h - 4
+    for x in (10, 42): p.flat(p.poly([(x - 3, f + 1), (x, f - 5), (x + 4, f - 5), (x + 7, f + 1)]), 'wood', 1)
+    b = p.poly([(3, f - 14), (53, f - 14), (48, f - 2), (8, f - 2)]); p.seam(b, 'wood', 0); p.lay(b, 'wood', .84 - (p.yy - f + 14) / 26 - (p.xx - 3) * .003, lo=1, hi=4); [p.flat(p.line((x, f - 14), (x + (28 - x) // 9, f - 2)) & b, 'wood', 1) for x in (18, 38)]; e = p.ell(28, f - 14, 25, 4); p.seam(e, 'wood', 0); p.flat(e, 'wood', 5); w = p.ell(28, f - 13.6, 22, 2.8); p.lay(w, 'water_teal', .9 - (p.xx - 6) / 60, lo=3, hi=6); [p.flat(p.rect(x, y, x + l, y + 1) & w, 'foam', 1) for x, y, l in ((14, f - 15, 6), (30, f - 13, 8))]; p.shadow(28, f + 1, 24, 1.8)
+
+
+@pad('wb_puddle', 40, 16, lies=True)
+def _(p): m = p.ell(20, 8, 17, 5.4) | p.ell(30, 10, 8, 3.4) | p.ell(9, 6, 7, 3); p.flat(p.grow(m), 'grass_steppe', 1, line=False); p.lay(m, 'water_teal', .8 - (p.yy - 3) / 16, lo=2, hi=5); [p.flat(p.rect(x, y, x + l, y + 1) & m, 'foam', 1, line=False) for x, y, l in ((10, 6, 6), (22, 9, 7))]; p.noline[:] = True
 
 
 # ------------------------------------------------------------------ the weather committee

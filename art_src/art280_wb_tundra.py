@@ -1,4 +1,4 @@
-"""1.18.0: the Frostreach's small places (art280_wilds_b.py, art280_wb_kit.py): a wave that froze with a fish in it, a family of snow, a hot hut and the boots outside it, a
+"""1.18.0: the Frostreach's small places (art280_wilds_b.py, art280_wb_kit.py): a snowball that got away, a family of snow, a hot hut and the boots outside it, a
 camp of sled dogs, an igloo with a chimney (the third), a drawing made with skates, the northern lights hung out to dry, shelves of frozen words, a mammoth in a scarf, and ice cream."""
 from art280_wb_kit import *
 from art280_wb_steppe import hat
@@ -12,29 +12,54 @@ def snowline(p, m, d=2, seed=1, lo=5):
     p.flat(t, SN, 6); p.flat(t & ~p.move(t, 0, -1), SN, 4); p.flat(t & ~p.move(t, 0, 1) & (p.xx < p.w * .62), SN, 7); return t
 
 
-# ------------------------------------------------------------------ the frozen wave
-@pad('wb_wave', 156, 116, foot=[9, 2], lights=[['crystal', 74, 70, 1.3]])
+# ------------------------------------------------------------------ the snowball
+def goat_head(p, x, y):
+    """A goat's face, 20 x 20 about x, y, looking out of whatever it is in. It is not upset."""
+    for sg in (-1, 1): h = p.stroke([(x + sg * 3, y - 6), (x + sg * 6, y - 11), (x + sg * 10, y - 11)], 1.7, .8); p.seam(h, 'bark', 0); p.lay(h, 'bark_pale', p.tubef(h), lo=1, hi=4)
+    for sg in (-1, 1): e = p.poly([(x + sg * 4, y - 4), (x + sg * 11, y - 3), (x + sg * 9, y), (x + sg * 4, y - 1)]); p.seam(e, 'bark', 0); p.flat(e, 'fur_cream', 2 if sg > 0 else 3)
+    m = p.blob([(x - 5, y - 6), (x + 5, y - 6), (x + 6, y), (x + 4, y + 7), (x, y + 9), (x - 4, y + 7), (x - 6, y)], 2); p.seam(m, 'bark', 0); p.lay(m, 'fur_cream', p.ballf(x - 2, y - 4, 9, 13), lo=1, hi=4)
+    for sg in (-1, 1): p.flat(p.rect(x + sg * 3 - 1, y - 3, x + sg * 3 + 1, y - 1), 'gold', 3); p.px(x + sg * 3 - (sg > 0), y - 2, 'ink', 0)
+    p.flat(p.ell(x, y + 6, 3, 2.4), 'bark_pale', 3); p.px(x - 2, y + 5, 'ink', 1); p.px(x + 1, y + 5, 'ink', 1); p.flat(p.line((x - 1, y + 8), (x + 2, y + 7)), 'ink', 1); b = p.poly([(x - 2, y + 9), (x + 2, y + 9), (x, y + 13)]); p.flat(b, 'fur_cream', 2); p.flat(p.line((x + 2, y + 7), (x + 7, y + 9)), 'leaf_dark', 3)      # (a bit of pine, for the road)
+
+
+def clumps(p, pts):
+    """Snow pressed up against what is stuck in it."""
+    for x, y, r in pts: m = p.ell(x, y, r, r * .72) & p.on; p.flat(m, SN, 6); p.flat(m & ~p.move(m, 0, -1), SN, 4)
+
+
+@pad('wb_snowball', 144, 120, foot=[6, 2])
 def _(p):
-    """A wave that came in from somewhere, as high as a barn, and froze as it broke. There is a fish in it, still going, and a boat on its back."""
-    f = p.h - 4; O = [(6, f + 3), (10, f - 14), (26, f - 34), (46, f - 62), (66, f - 88), (90, f - 103), (114, f - 100), (134, f - 84), (142, f - 64), (136, f - 56), (128, f - 68), (114, f - 74), (102, f - 66), (96, f - 48), (100, f - 26), (114, f - 10), (132, f - 4), (148, f + 3)]
-    m = p.blob(O, 2) & (p.yy < f + 1); L_ = 1.02 - (p.xx - 8) * .0034 - (p.yy - (f - 100)) * .0044; p.lay(m, 'ice', L_, lo=1, hi=4, cuts=[.30, .52, .74], clean=12)
-    hollow = p.blob([(142, f - 62), (128, f - 70), (112, f - 76), (100, f - 66), (92, f - 46), (96, f - 24), (112, f - 8), (120, f - 12), (108, f - 30), (106, f - 48), (112, f - 60), (126, f - 62)], 2) & m; p.lay(hollow, CB, .5, lo=1, hi=2, cuts=[.4]); p.flat(hollow & ~p.thin(hollow, 2) & (p.xx < 106), CB, 0)
-    for k in range(9):                                                # the lines the water was running in
-        o = k * 7.4; q = p.curve((12 + o, f), (30 + o * .8, f - 32 + o * .1), (54 + o * .55, f - 66 + o * .22), (84 + o * .28, f - 92 + o * .30), (108 + o * .1, f - 92 + o * .24), (126, f - 78 + o * .12)) & m & ~hollow; p.flat(q, 'ice', 4 if k % 2 else 1); p.flat(p.move(q, 1, 0) & m & ~hollow, 'ice', 2 if k % 2 else 3) if k % 3 == 0 else None
-    # the fish
-    F = Pad(48, 30); b = F.blob([(8, 15), (16, 8), (28, 7), (38, 11), (43, 16), (36, 21), (24, 23), (14, 20)], 2); F.lay(F.poly([(11, 15), (1, 6), (4, 15), (1, 25)]), 'cloth_orange', .6, lo=2, hi=3); F.lay(b, 'cloth_orange', F.ballf(24, 9, 22, 13), lo=1, hi=3); F.flat(b & (F.yy > 18), 'cloth_white', 3); F.flat(F.poly([(20, 8), (26, 1), (32, 8)]), 'cloth_orange', 2); F.flat(F.poly([(24, 21), (22, 28), (30, 22)]), 'cloth_orange', 2); [F.flat(F.ell(x, y, 3, 2.2) & b, 'cloth_white', 3) for x, y in ((18, 12), (28, 11))]; F.flat(F.ell(37, 14, 1.7), 'cloth_white', 4); F.px(37, 14, 'ink', 0); F.px(38, 14, 'ink', 0); F.flat(F.curve((33, 10), (31, 15), (33, 20)), 'cloth_orange', 1); F.ink(); p.stick(F, 48, f - 58)
-    for x, y in ((100, f - 58), (96, f - 64), (94, f - 72)): e = p.ell(x, y, 2 if y != f - 72 else 1.4); p.flat(e, CB, 3); p.px(x - 1, y - 1, 'foam', 2)
-    p.step(p.poly([(40, f - 30), (50, f - 34), (92, f - 74), (84, f - 74)]) & m & ~hollow, 1)      # the light through it
-    # the foam: claws of snow all along the lip
-    C = [(44, f - 63, 3), (52, f - 74, 4), (61, f - 84, 5), (72, f - 93, 6), (85, f - 100, 7), (99, f - 103, 7.4), (113, f - 101, 7.4), (126, f - 93, 7.4), (136, f - 82, 7), (141, f - 70, 6), (134, f - 66, 5), (124, f - 72, 4.6), (113, f - 77, 3.6)]; Z = p.none()
-    for x, y, r_ in C: Z |= p.ell(x, y, r_ * 1.15, r_ * .9)
-    for x, y, a, b in ((143, f - 66, 151, f - 53), (137, f - 62, 142, f - 48), (130, f - 64, 132, f - 53), (122, f - 69, 121, f - 60), (145, f - 74, 154, f - 67), (113, f - 75, 110, f - 68)): Z |= p.stroke([(x, y), ((x + a) / 2 + 1, (y + b) / 2), (a, b)], 3., .7)
-    p.seam(Z, 'ice', 1); p.lay(Z, SN, p.tubef(Z, 2.2) * .7 + .34 - (p.yy - f + 104) * .004 - (p.xx - 90) * .001, lo=4, hi=7, clean=7)
-    for x, y, r_ in C[1:-1]: q = p.curve((int(x - r_ * .7), int(y + r_ * .5)), (int(x), int(y + r_ * .75)), (int(x + r_ * .8), int(y + r_ * .2))) & Z; p.flat(q, SN, 3)      # the curls in it
-    # the boat
-    B = Pad(40, 44); B.flat(B.rect(18, 4, 20, 28), 'wood', 3); B.lay(B.poly([(20, 6), (34, 22), (20, 25)]), 'cloth_white', .8 - (B.xx - 20) * .02, lo=2, hi=3); B.lay(B.poly([(17, 9), (17, 25), (7, 24)]), 'cloth_white', .5, lo=1, hi=2); h = B.poly([(4, 27), (36, 27), (30, 36), (9, 36)]); B.lay(h, 'cloth_red', .9 - (B.yy - 27) * .06, lo=1, hi=3); B.flat(B.rect(4, 27, 36, 29) & h, 'cloth_white', 3); B.flat(B.poly([(18, 2), (12, 4), (18, 6)]), 'cloth_yellow', 3)
-    im = B.raw().rotate(28, Image.NEAREST, center=(20, 32)); Q = Pad.of(im); Q.done = False; Q.ink(); p.stick(Q, 14, f - 78); e = p.ell(40, f - 45, 13, 4, -.55) & m; p.flat(e, SN, 6); p.flat(e & ~p.move(e, 0, -1), SN, 4)
-    [p.gem(a, b, w, 'ice', lo=1) for a, b, w in (((118, f), (112, f - 14), 4), ((130, f), (136, f - 12), 3.4), ((8, f), (3, f - 12), 3))]; [snowbank(p, x, f, a, b) for x, a, b in ((20, 16, 6), (56, 20, 4), (90, 16, 4), (134, 18, 5))]; p.shadow(56, f + 1, 34, 1.4)
+    """It was a small one when it started. It has since been through two farms and a crossroads."""
+    f = p.h - 4; c = 70; cy = f - 45
+    # what stands out behind it
+    q = p.stroke([(38, f - 62), (20, f - 100)], 2., 1.8, False); p.seam(q, 'wood', 0); p.lay(q, 'wood', p.tubef(q), lo=1, hi=4); b = p.poly([(5, f - 107), (34, f - 112), (36, f - 99), (7, f - 94)]); p.seam(b, 'wood', 0); p.lay(b, 'wood_light', .8 - (p.xx - 5) * .008, lo=1, hi=3)
+    for i, ch in enumerate('SLOW'): p.write(9 + i * 6 - (i > 3), f - 105 - i, ch, 'ink', 1)
+    for k, (w, l) in enumerate(((13, 11), (10, 9), (7, 8))):          # a young pine, on its side
+        x0 = 112 + k * 8; y0 = f - 66 - k * 6; tri = p.poly([(x0 - w * .5, y0 - w * .9), (x0 + w * .55, y0 + w * .8), (x0 + l * 1.35, y0 - l * .95)]); p.seam(tri, 'leaf_dark', 0); p.lay(tri, 'leaf_dark', .85 - (p.xx - x0 + 8) * .02 - (p.yy - y0 + 8) * .02, lo=1, hi=4); p.flat(tri & p.poly([(x0 - w * .5, y0 - w * .9), (x0 - w * .1, y0 - w * .4), (x0 + l * 1.35, y0 - l * .95)]), SN, 6)
+    for x, h in ((3, 20), (12, 23), (21, 19)): k = p.poly([(x, f - 26 + (20 - h)), (x + 3, f - 30 + (20 - h)), (x + 6, f - 26 + (20 - h)), (x + 6, f - 4), (x, f - 4)]); p.seam(k, 'wood', 0); p.lay(k, 'wood_light', .8 - (p.xx - x) * .06, lo=1, hi=3)
+    r_ = p.rect(0, f - 20, 34, f - 17) | p.rect(0, f - 11, 34, f - 8); p.seam(r_, 'wood', 0); p.flat(r_, 'wood', 3)
+    # the ball
+    m = p.ell(c, cy, 50, 47) & (p.yy < f + 1); n = p.field(5, 6, 4); p.seam(m, SN, 1); p.lay(m, SN, p.ballf(c - 16, cy - 20, 66, 64, .30) + .05 * n, lo=3, hi=7, cuts=[.44, .60, .76, .92], clean=12)
+    for r0, a0, a1 in ((43, 2.2, 4.4), (42, -.9, 1.0), (35, .4, 2.4), (34, 3.0, 5.2), (26, 3.1, 5.6), (25, -.2, 1.6), (17, .9, 3.6), (9, 3.6, 6.4)):      # the way it was rolled
+        pts = [(c + 4 + r0 * 1.05 * math.cos(a0 + (a1 - a0) * i / 14), cy + 2 + r0 * math.sin(a0 + (a1 - a0) * i / 14)) for i in range(15)]; q = p.path_(curve_pts([(int(x), int(y)) for x, y in pts])) & m; p.step(q, -1, lo=2); p.step(p.move(q, 0, 1) & m & ~q, 1, hi=7)
+    # what it picked up
+    W = p.ell(100, f - 27, 13, 13); p.seam(W, 'iron', 0); p.flat(W, 'iron', 3); p.flat(p.ell(100, f - 27, 11, 11), SN, 4); [p.flat(p.line((100, f - 27), (int(100 + 11 * math.cos(z)), int(f - 27 + 11 * math.sin(z)))), 'wood', 3) for z in np.arange(8) * math.pi / 4 + .3]; p.flat(p.ell(100, f - 27, 11, 11) & ~p.ell(100, f - 27, 9, 9), 'wood', 3); p.flat(p.ell(100, f - 27, 3), 'iron', 4); clumps(p, [(91, f - 17, 8), (109, f - 19, 6), (100, f - 14, 7)])
+    B = p.rrect(62, f - 27, 78, f - 9, 2); p.seam(B, 'wood', 0); p.cyl(B, 'wood', 62, 78, lo=1, hi=4); [p.flat(p.rect(62, y, 78, y + 2) & B, 'iron', 3) for y in (f - 24, f - 14)]; clumps(p, [(64, f - 9, 7), (76, f - 10, 7), (70, f - 28, 6)])      # half a barrel
+    goat_head(p, 46, f - 48); clumps(p, [(38, f - 42, 5), (46, f - 37, 6), (54, f - 41, 5)])
+    q = p.stroke([(92, f - 60), (108, f - 97)], 1.5, 1.4, False); p.seam(q, 'wood', 0); p.lay(q, 'wood_light', p.tubef(q), lo=1, hi=3); z = p.poly([(103, f - 98), (108, f - 96), (114, f - 95), (117, f - 104), (113, f - 112), (106, f - 108)]); p.seam(z, 'iron', 0); p.lay(z, 'iron', .8 - (p.xx - 103) * .03, lo=2, hi=5); p.flat(p.line((109, f - 98), (112, f - 108)), 'iron', 2); clumps(p, [(92, f - 59, 5)])      # a spade
+    p.stick(hat('straw'), 56, f - 107); clumps(p, [(61, f - 90, 4), (75, f - 90, 4)])
+    x = 72; m2 = p.rrect(x - 8, f - 75, x + 9, f - 61, 4) & (p.yy < f - 62); p.seam(m2, 'cloth_blue', 0); p.lay(m2, 'cloth_blue', .8 - (p.xx - x + 7) * .03, lo=1, hi=3); p.flat(p.rect(x - 4, f - 70, x + 5, f - 69), 'ink', 1); p.flat(p.rect(x + 9, f - 77, x + 11, f - 68), 'cloth_red', 2); p.flat(p.rect(x + 9, f - 77, x + 14, f - 73), 'cloth_red', 3); clumps(p, [(x - 4, f - 61, 6), (x + 6, f - 60, 6)])      # somebody's mailbox
+    [snowbank(p, x, f, a, b) for x, a, b in ((30, 16, 7), (62, 20, 4), (104, 18, 6), (128, 10, 4))]; p.shadow(70, f + 1, 44, 1.6)
+
+
+@pad('wb_snowtrack', 176, 104, lies=True)
+def _(p):
+    """The way it came: no wider than a hand up there, and wide as a road down here."""
+    n = p.field(7, 5, 3); u = np.clip(p.xx / 176, 0, 1); mid = 7 + 55 * u ** 1.15; half = 1.6 + 33 * u ** 1.5; d = (p.yy - mid) / half + .10 * n; m = np.abs(d) < 1; p.flat(m, SN, 5, line=False); p.flat(m & (d < -.72), SN, 3, line=False); p.flat(m & (d > .80), SN, 7, line=False)
+    for k, o in enumerate((-.45, -.12, .22, .52)): q = m & (np.abs((p.yy - mid) / half - o - .03 * np.sin(p.xx * .16 + k)) < .55 / np.maximum(half, 1)); p.flat(q & (np.floor(p.xx / 9 + k * .7) % 3 != 0), SN, 4, line=False)
+    e = p.grow(m, 1) & ~m & (n > .1); p.flat(e, SN, 7, line=False)
+    for x, y, a in ((58, 44, .5), (96, 14, -.4)): q = p.stroke([(x, y), (x + 11 * math.cos(a), y + 11 * math.sin(a))], 1.6, 1.2, False); p.seam(q, 'wood', 1); p.flat(q, 'wood_light', 2)      # bits of a fence
+    p.noline[:] = True
 
 
 CB = 'crystal_blue'
