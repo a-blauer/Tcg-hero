@@ -21,7 +21,7 @@
   "moves": [["wa_roofram", -0.6, -0.9, 72]],
   "air": [["smoke", 1.65, -0.9, 90]],
   "folk": [{"at": [2.0, 2.3], "who": "villager_c", "frame": 17, "name": "Old Hob", "say": ["He knows the way up. He forgets the way down.", "We stopped mowing the roof. No need.", "Best view in the valley, and all he looks at is the grass."]}]},
- {"id": "meadow_hives", "name": "Hiveton", "x": 771, "y": 79, "clear": [10, 7],
+ {"id": "meadow_hives", "name": "Hiveton", "x": 763, "y": 79, "clear": [10, 7],
   "ground": [["path", 0, 1, 5.6, 1.2]],
   "props": [[0, -1, "wa_hivetown"], [-6, 0, "wa_hivesign"], [6, 1, "wa_honeytable"], [-5, 3, "flower_b"], [-4, 4, "flower_b"], [-3, 3, "flower_b"], [-6, 4, "flower_w"], [0, 4, "flower_y"], [1, 5, "flower_y"], [2, 4, "flower_y"], [4, 4, "flower_r"], [5, 5, "flower_r"], [6, 4, "flower_r"],
    [-3, -4, "flower_y"], [-1, -4, "flower_r"], [2, -4, "flower_b"], [4, -4, "flower_w"], [7, -3, "bush_berry"], [-8, -2, "bush_green"], [8, 3, "flower_w"], [-8, 2, "flower_y"]],
