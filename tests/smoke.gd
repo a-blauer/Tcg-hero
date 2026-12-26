@@ -635,7 +635,7 @@ func _ready() -> void:
 			if b.type == "card_press":
 				if G.line_at(0).is_empty(): G.state.items["paper"] = 5; G.add_essence(biome, 1); G.deposit_essence(); G.imbue_cards(String(G.essence_stacks()[0].b), int(G.essence_stacks()[0].g), 1)
 				hud.window.rebuild(); await get_tree().process_frame; await get_tree().process_frame; await shot("press_window")
-				fit("card press with a proof waiting"); check(_button(hud.window, "Print this sheet by hand") != null and _texts(hud.window, []).any(func(sx): return String(sx).begins_with("holds up to %d proofs" % DB.RUN)) and _texts(hud.window, []).any(func(sx): return String(sx).begins_with("1. Proofs waiting")) and _button(hud.window, "Imbue") == null,
+				fit("card press with a proof waiting"); check(_button(hud.window, "Print this sheet by hand") != null and _texts(hud.window, []).any(func(sx): return String(sx).begins_with("holds up to %d proofs" % DB.RUN)) and _texts(hud.window, []).any(func(sx): return String(sx).begins_with("Proofs waiting")) and _button(hud.window, "Imbue") == null,
 					"the press is laid out as its two jobs: the proofs waiting on the left, and on the right the next sheet, how many proofs it holds, and a run by hand; nothing is imbued here")
 		await wait(0.25)
 		if b.type in ["town_hall", "card_press", "market_stall", "lumber_camp", "quarry", "farm", "paper_mill", "ink_vat", "library", "museum", "tavern", "alchemist"]: await shot("b_" + b.type)
@@ -2577,7 +2577,7 @@ func _plain_ui() -> void:
 	for t_s in new_s:
 		hud.open_building(made_s[t_s]); await wait(0.25); fit(t_s)
 		if not (hud.window is BuildingWindow) or (pages_s.has(t_s) and _button(hud.window, String(pages_s[t_s])) == null): bad_s += t_s + " "
-		if t_s == "deck_table" and _button(hud.window, "Fire") == null: bad_s += "deck_table "
+		if t_s == "deck_table" and hud.window.find_child("El_fire", true, false) == null: bad_s += "deck_table "
 		if t_s == "preorder_desk" and not _texts(hud.window, []).has("Open orders"): bad_s += "preorder_desk "
 		hud.close_window(false)
 	check(bad_s == "", "each of the seven has its own page, and every one fits the screen %s" % bad_s)
@@ -2808,7 +2808,7 @@ func _plain_ui() -> void:
 	var tx_p: Array = _texts(hud.window, [])
 	var list_p: ScrollContainer = null
 	for sc_p in hud.window.find_children("*", "ScrollContainer", true, false): list_p = sc_p if list_p == null else list_p
-	check(_button(hud.window, "Imbue") == null and tx_p.has("Next sheet") and tx_p.any(func(sx): return String(sx).begins_with("1. Proofs waiting: 5")) and _button(hud.window, "Staff") != null and _button(hud.window, "Print this sheet by hand") != null, "the window shows every proof waiting, the next sheet of %d, and what waits after it  [%d proofs, %s]" % [DB.RUN, G.proofs().size(), str(tx_p.filter(func(sx): return String(sx).begins_with("Waiting") or String(sx).begins_with("Next") or String(sx).begins_with("Imbue"))).left(160)])
+	check(_button(hud.window, "Imbue") == null and tx_p.has("Next sheet") and tx_p.any(func(sx): return String(sx).begins_with("Proofs waiting: 5")) and _button(hud.window, "Staff") != null and _button(hud.window, "Print this sheet by hand") != null, "the window shows every proof waiting, the next sheet of %d, and what waits after it  [%d proofs, %s]" % [DB.RUN, G.proofs().size(), str(tx_p.filter(func(sx): return String(sx).begins_with("Waiting") or String(sx).begins_with("Next") or String(sx).begins_with("Imbue"))).left(160)])
 	check(list_p != null and list_p.size.y >= 60.0 and list_p.size.x >= 300.0, "the proofs waiting are the largest thing in the window (%s)" % (str(list_p.size) if list_p != null else "none"))
 	var tab_p = _button(hud.window, "Staff")
 	if tab_p != null: tab_p.pressed.emit(); await wait(0.3)
@@ -6738,7 +6738,7 @@ func _tavern88() -> void:
 	var bar_ok := false
 	if not bar_t8.is_empty():
 		bar_t8[0].cb.call(); await wait(0.3); fit("the bar at the Gilded Hand")
-		bar_ok = buttons(hud.window).all(func(bt): return not String(bt.text).begins_with("Play")) and buttons(hud.window).any(func(bt): return bt.name == "BuyCard") and buttons(hud.window).filter(func(bt): return bt is CardSlot).size() == 10; hud.close_window(false)
+		bar_ok = buttons(hud.window).all(func(bt): return not String(bt.text).begins_with("Play")) and buttons(hud.window).any(func(bt): return bt.name == "BuyCard") and buttons(hud.window).filter(func(bt): return bt is CardThumb).size() == 10; hud.close_window(false)
 	check(bar_ok, "Old Thrum behind the bar still sells cards for the Ring, and no longer starts games")
 	# who sits there changes by the day, the same for everyone on the same day; a Master on some days
 	var changes_t8 := 0; var masters_t8 := 0; var tiers_ok := true

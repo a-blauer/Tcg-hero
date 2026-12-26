@@ -17,7 +17,7 @@ def _(v):
     for x, h, r in ((-2, 41, 2), (0, 46, 2.6), (2.2, 42, 1.9)): v.cone(x, -7, r, 33, h, ('fire', 3), ry=r * .8, glow=True); v.cone(x, -6.4, r * .5, 33, h - 4, ('fire', 5), ry=r * .5, glow=True)
     for x in (-5, -2, 1.4, 4.2): v.rod((x, -4.4, 33), (x * 1.05, -4.4, 42), .72, IROND, shaded=False)
     v.rod((-5.4, -4.4, 42), (5.4, -4.4, 42), .72, IRON, shaded=False)
-@prop('volcanic_hood', foot=(4, 1), room=(1, 1, 1, 0), h=96)
+@prop('volcanic_hood', foot=(4, 1), room=(1, 1, 1, 0), h=96, light='hearth')
 def _(v):
     """An old forge's hood with the fire still in. The warmest bench north of Inkhaven."""
     for x in (-28, 28): v.box(x - 3, -8, 0, x + 3, -2, 40, BASALT, seam=('z', 8)); v.box(x - 4, -9, 0, x + 4, -1, 4, ('basalt', 4))
@@ -51,7 +51,7 @@ def _(v):
     """An iron plate with a blimp cut out of it, a fire behind."""
     for x in (-12, 12): v.box(x - 1.4, -9, 0, x + 1.4, -5, 34, IRON); v.box(x - 3, -10, 0, x + 3, -4, 3, BASALT)
     v.box(-14, -8, 13, 14, -5, 32, IROND); v.box(-14, -5.6, 13, 14, -4.4, 14, IRON); v.box(-14, -5.6, 31, 14, -4.4, 32, ('iron', 4)); icon(v, .5, -4, 16, 'big', ('fire', 4), ('fire', 3), ('ember', 2), stripe=('fire', 5)); [v.decal(x, -4, z, ["i"], {'i': ('iron', 5)}) for x in (-12, 12) for z in (15, 30)]; v.box(-1, -9, 24, 1, -8, 26, ('fire', 4), glow=True)
-@prop('volcanic_furnace', foot=(4, 1), room=(1, 1, 1, 0), h=96)
+@prop('volcanic_furnace', foot=(4, 1), room=(1, 1, 1, 0), h=96, light='hearth')
 def _(v):
     """A brick furnace, a seat built into its warm side."""
     B = ('clay', 2); v.box(-30, -26, 0, 4, -3, 44, B)
@@ -68,7 +68,7 @@ def _(v):
     for x in (-13, 13): v.post(x, -7, 0, 30, IRON, 1.3)
     v.rod((-14, -7, 28), (14, -7, 28), 1, IRON); v.rod((-14, -7, 13), (14, -7, 13), .9, IRON)
     v.rod((-8, -6, 6), (-8, -6, 27), .9, ('wood', 3), shaded=False); v.box(-11, -7, 24, -5, -4, 29, ('iron', 4)); v.rod((-2, -6, 27), (-3, -6, 8), .8, ('iron', 4), shaded=False); v.rod((0, -6, 27), (1, -6, 8), .8, ('iron', 4), shaded=False); v.rod((7, -6, 5), (7, -6, 28), .9, ('wood', 3), shaded=False); v.slab([(3, 24), (11, 26), (10, 30), (4, 28)], 'y', -7, -5, IRON); v.box(-6, -5, 0, 5, -1, 5, ('wood_dark', 3)); v.box(-5, -4.4, 4, 4, -1.6, 5.4, ('water', 4))
-@prop('volcanic_cabin', foot=(4, 1), room=(1, 1, 1, 0), h=88)
+@prop('volcanic_cabin', foot=(4, 1), room=(1, 1, 1, 0), h=88, light='lamp', lit=(4, -1, 33), far=.8)
 def _(v):
     """A hut of riveted plates, a stove going inside."""
     v.box(-29, -24, 0, 29, -4, 38, ('rust', 2)); v.box(-29, -5, 0, 29, -3.4, 2, IROND)
@@ -77,6 +77,12 @@ def _(v):
     for y in range(-27, 0): z = 38 + (1 - abs(y + 13.5) / 13.5) * 10; v.box(-33, y, z - 2, 33, y + 1, z + 1, ('rust', 3) if y % 6 else ('rust', 1), seam=('x', 8))
     v.cyl(19, -15, 3, 46, 66, IRON, ry=2.4); v.cyl(19, -15, 4.4, 64, 66, IROND, ry=3.4); v.box(10, -10, 6, 28, -1, 8, ('wood_dark', 4), seam=('y', 4)); v.box(12, -4, 0, 14, -2, 6, IRON); v.box(24, -4, 0, 26, -2, 6, IRON); v.lantern(4, -1, 30, 4, 5)
 def cinder(g, m, seed=1, k=0.0): g.turf(m, 'volcanic', k); g.patches(m, 26, seed, .36, .64)
+def ashdrift(g, m, spots, seed=1):
+    """Ash blown in from the fields, lying in low drifts (only where Emberfall has its ash fields)."""
+    if skin('volcanic', 'sand') == 'sand': return
+    q = g.none.copy()
+    for i, (x, y, a, b) in enumerate(spots): q |= g.ell(x, y, a, b, 5, seed + i, 2.0, 16)
+    q &= m; g.add(shift(q, 1, 2) & ~q & m, -.5); g.turf(q, 'sand'); g.add(g.edge(q, 0, 1), .5); g.add(g.edge(q, 0, -1) & (g.n(6, seed, 1) > .35), -1.0)
 SLAG = [('.4.|343|.1.', 'ash'), ('5.|.4', 'ash'), ('.3|33', 'basalt'), ('.a.|aba|.1.', 'ash', 'ember'), ('.4..|45.4|.33.', 'basalt'), ('a|1', 'ash', 'lava')]
 def glowcrack(g, m, x, y, a, n, seed=1):
     q = g.crack(m, x, y, a, n, seed, 'lava', 3, lit=0, fork=.05); e = grow(q, 1) & m & ~q; g.put(e & (g.n(5, seed + 3, 1) > .3), 'ash', 1); g.put(q & (g.n(6, seed + 2, 1) > .5), 'lava', 4); g.put(q & (g.n(4, seed + 4, 1) > .8), 'lava', 5); return q
@@ -117,6 +123,7 @@ def _(Y):
     sc = pl & (np.hypot(g.X - 14, (g.Y - 0) * 1.5) + (g.n(12, 23) - .5) * 26 < 58); g.add(sc, -.5); g.put(sc & (g.n(5, 24, 1) > .80), 'ember', 1); g.kind('tile', pl)
     way = g.mouth([(112, 14), (72, 14), (20, 13)], 38, 26, 5, 25) & ~pl; g.turf(way, 'path', -.5); g.rim(way, 'dirt', 2.5, broken=.4); g.kind('path', way); r = np.random.RandomState(3)
     for x, y, a in ((-92, -20, .3), (-70, 62, -.4), (104, 54, 2.8), (60, -66, .2)): glowcrack(g, F & ~pl & ~way, x, y, a, r.uniform(26, 44), int(x) + 230)
+    ashdrift(g, F & ~pl & ~way, ((-106, -34, 30, 9), (-34, 82, 38, 9), (66, -70, 34, 9), (118, 70, 26, 8), (-60, -66, 22, 6)), 260)
     g.strew(F & ~pl & ~way, SLAG, 70, 26, gap=12); g.strew(pl, [('a|1', 'iron', 'ember'), ('.b.|bab|.1.', 'ash', 'ember'), ('4.|.3', 'ash')], 26, 27, gap=16)
     d = Y.model(-96, -64, 128, 16, 100); S, SL = ('iron', 3), ('iron', 5); y0, y1 = -30, -8
     d.slab([(-24, 0), (54, 0), (50, 8), (40, 12), (-10, 12), (-20, 8)], 'y', y0 - 2, y1 + 2, S); d.slab([(-4, 12), (34, 12), (28, 20), (36, 26), (-6, 26), (2, 20)], 'y', y0 + 3, y1 - 3, ('iron', 2)); d.slab([(-26, 26), (62, 26), (62, 40), (-26, 40)], 'y', y0, y1, S); d.box(-26, y0, 38, 62, y1, 40, SL); d.box(-26, y1 - 1, 26, 62, y1 + .6, 27, IROND)
@@ -139,6 +146,7 @@ def _(Y):
     pts = [(-150, 64), (-96, 60), (-50, 44), (-8, 20)]; D, T, Q = g.along(pts); L = sum(math.dist(a, b) for a, b in zip(pts, pts[1:])); on_ = (T > 1) & (T < L - 1); bal = (D < 12 + (g.n(6, 46, 1) - .5) * 4) & on_; g.put(bal, 'ash', 3.5); g.add(bal & (g.n(4, 47, 1) > .55), .5); g.add(bal & (g.n(4, 48, 1) > .62), -1.0); k = np.floor(T / 7.).astype(int); f = T - k * 7; tie = (D < 10) & (f < 3) & on_; g.put(tie, 'wood_dark', 2); g.put(tie & (f < 1), 'wood_dark', 3); g.put(tie & (f > 2), 'wood_dark', 0.5); rail = (np.abs(D - 6) < 1.1) & on_; g.put(rail, 'iron', 4); g.put(shift(rail, 0, 1) & ~rail & bal, 'iron', 1)             # the rails
     way = g.mouth([(-140, 70), (-100, 62)], 40, 26, 4, 49) & ~bal; g.turf(way, 'path', -.5); g.kind('path', bal | way); ap = g.ell(12, 14, 44, 20, 5, 50) & ~bal; g.stones(ap, g.grid(ap, 13, 10, 51), 'basalt', 3.5, 52, (-.5, 0, .5), ('ash', 1.5)); g.strew(F & ~pool & ~bal & ~ap, SLAG, 80, 53, gap=11)
     for x, y, a in ((-80, -30, .4), (30, -64, .1), (110, -40, 1.4), (20, 74, 3.0)): glowcrack(g, F & ~pool & ~bal, x, y, a, r.uniform(26, 44), int(x) + 260)
+    ashdrift(g, F & ~pool & ~bal & ~way & ~ap, ((-14, 78, 40, 9), (104, -48, 32, 9), (-104, -6, 24, 7), (76, 74, 24, 7), (-40, -58, 26, 7)), 280)
     d = Y.model(-64, -64, 144, 16, 156); z, H_ = 48, 116; G_ = IRON
     for x0, y0 in ((-14, -4), (46, -4), (-14, -30), (46, -30)): sx = 1 if x0 < 0 else -1; d.rod((x0, y0, 0), (x0 + sx * 13, y0 + (3 if y0 < -10 else -3), H_), 2.0, G_ if y0 > -10 else IROND); d.box(x0 - 4, y0 - 3, 0, x0 + 4, y0 + 3, 4, BASALT)
     lv = [4, 30, 54, 76, 96, H_]; ex = lambda q: (-14 + 13 * q / H_, 46 - 13 * q / H_)
@@ -169,13 +177,13 @@ def shard(v, x, y, z, r, h, col, lean=(0, 0), glow=False, sides=6, tip=.24):
 def cluster(v, x, y, r, h, seed=1, cols=CRY, n=6):
     q = np.random.RandomState(seed)
     for i in range(n): a = (i + .5) / n * math.pi * 1.0; e = .25 + .75 * abs(math.cos(a)); L = h * (1.1 - .6 * e) * q.uniform(.8, 1.1); shard(v, x + math.cos(a) * r * .55, y - 3 + math.sin(a) * r * .3, 0, max(1.6, r * .26 * q.uniform(.8, 1.2)), L, cols[(i + seed) % len(cols)], (math.cos(a) * r * .5, 0))
-@prop('crystal_lamp', room=(1, 1, 0, 0), h=52, light='crystal')
+@prop('crystal_lamp', room=(1, 1, 0, 0), h=52, light='crystal', far=1.4)
 def _(v):
     """A lump of light held in a silver claw."""
     v.cyl(0, -7, 5, 0, 2, SILV, ry=3.8); v.cyl(0, -7, 1.4, 2, 28, SILV); v.ball(0, -7, 14, 2.2, ('silver', 4)); 
     for a in (.1, .5, .9): v.line3([(0, -7, 27), (math.cos(a * math.pi) * 5, -7 + math.sin(a * math.pi) * 3, 31), (math.cos(a * math.pi) * 4.6, -7 + math.sin(a * math.pi) * 2.8, 36)], .9, SILV, shaded=False)
     shard(v, 0, -7, 29, 4, 17, ('crystal_blue', 4), glow=True)
-@prop('crystal_geode', foot=(4, 1), room=(1, 1, 1, 0), h=80)
+@prop('crystal_geode', foot=(4, 1), room=(1, 1, 1, 0), h=80, light='magic', lit=(0, -8, 26))
 def _(v):
     """Half of a geode, taller than a door. Sit down inside and it hums."""
     R0 = ('slate', 3); g = v._sub(-36, -28, 0, 36, 0, 66); sl, (X, Y, Z) = g; d = (X / 34.) ** 2 + ((Y + 10) / 17.) ** 2 + ((Z - 24) / 36.) ** 2; nr = (X / 34., (Y + 10) / 17., (Z - 24) / 36.); v._put(sl, (d <= 1) & (Y < -5), R0, nrm=nr); v._put(sl, (d <= 1) & (Y < -5) & (Y >= -7), ('petal_white', 2)); q = (X / 29.) ** 2 + ((Z - 24) / 31.) ** 2
@@ -204,14 +212,14 @@ def _(v):
 def _(v): v.box(-6, -12, 0, 6, -2, 12, ('marble', 3), seam=('z', 6)); v.box(-7, -13, 11, 7, -1, 13, ('marble', 4)); v.slab([(-6, 13), (6, 13), (0, 25)], 'y', -11, -4, ('crystal_blue', 4), glow=True); v.decal(-1, -3, 15, ["...w...", "..w....", "..w....", ".w....."], {'w': ('petal_white', 4)})
 @prop('crystal_cluster', foot=(2, 1), room=(1, 1, 0, 0), h=44, light='crystal')
 def _(v): cluster(v, 0, -6, 15, 32, 4, n=8); v.box(-1, -6, 8, 1, -5, 9, ('crystal_pink', 4), glow=True)
-@prop('crystal_jar', foot=(3, 1), room=(1, 1, 1, 0), h=84)
+@prop('crystal_jar', foot=(3, 1), room=(1, 1, 1, 0), h=84, light='magic')
 def _(v):
     """A glass bell over a bench. You can hear your own heart in there."""
     v.cyl(0, -11, 26, 0, 4, SILV, ry=13); v.cyl(0, -11, 24, 3, 5, ('petal_violet', 4), ry=11.6); v.box(-15, -13, 5, 15, -5, 12, ('cloth_purple', 3), seam=('x', 10)); v.box(-15, -16, 5, 15, -13, 24, ('cloth_purple', 2), seam=('x', 10)); v.box(-16, -17, 23, 16, -12, 25, SILV)
     for a in np.linspace(0, math.pi, 7): v.line3([(math.cos(a) * 24, -11 + math.sin(a) * 11.4 * (1 if a not in (0, math.pi) else 1), 4), (math.cos(a) * 24.4, -11 + math.sin(a) * 11.6, 34), (math.cos(a) * 19, -11 + math.sin(a) * 9, 50), (math.cos(a) * 9, -11 + math.sin(a) * 4, 59), (0, -11, 62)], .8, SILV if a in (0, math.pi) else ('silver', 2), shaded=False) if abs(a - math.pi / 2) > .3 else None
     v.cyl(0, -11, 24.6, 32, 34, SILV, ry=11.8); v.cutaway(-21, -16, 31, 21, 6, 35); v.ball(0, -11, 64, 3, ('crystal_pink', 4), glow=True); v.cyl(0, -11, 4, 60, 62, SILV, ry=3)
     for p in ([(-20, 0, 12), (-21, 0, 26), (-19, 0, 38)], [(-17, 0, 40), (-13, 0, 48)], [(-17, 0, 14), (-18, 0, 24)], [(18, 0, 34), (15, 0, 42)]): v.thread(p, ('crystal_blue', 4))
-@prop('crystal_canopy', foot=(4, 1), room=(1, 1, 1, 0), h=76)
+@prop('crystal_canopy', foot=(4, 1), room=(1, 1, 1, 0), h=76, light='crystal')
 def _(v):
     """Panes of crystal like petals on brass stems."""
     for x in (-26, 0, 26): v.line3([(x, -18, 0), (x, -18, 26), (x * 1.02, -14, 44)], 1.3, ('brass', 3))
@@ -226,7 +234,7 @@ def heath(g, m, seed=1, k=0.0): g.turf(m, 'crystal', k); g.patches(m, 28, seed, 
 @makes('crystal', 0)
 def _(Y):
     """The hexagons: slabs of lit crystal rising to the blimp, more of them set in the ground, the light running along the joints."""
-    g = Y.g; F = g.ell(16, 4, 142, 88, 11, 1, 2.3); heath(g, F, 2, -.5); cx, cy = 16, 6; rr = np.hypot(g.X - cx, (g.Y - cy) * 1.25) + (g.n(22, 3) - .5) * 26; hxm = (rr < 84) & F; who = g.hexes(hxm, 15, 'marble', 2.5, 4, (-.5, 0, .5), ('ground_crystal', 1), 2.4, .55, 1.0, -1.0, (8, 14)); body = who >= 0; j = grow(body, 3) & ~body & (rr < 92); g.put(j, 'crystal_violet', 1)
+    g = Y.g; F = g.ell(16, 4, 142, 88, 11, 1, 2.3); heath(g, F, 2, -.5); cx, cy = 16, 6; rr = np.hypot(g.X - cx, (g.Y - cy) * 1.25) + (g.n(22, 3) - .5) * 26; out = g.line([(62, 40), (100, 50), (138, 70)], 27, 3, 9); hxm = ((rr < 84) & F) | out; who = g.hexes(hxm, 15, 'marble', 2.5, 4, (-.5, 0, .5), ('ground_crystal', 1), 2.4, .55, 1.0, -1.0, (8, 14)); body = who >= 0; j = grow(body, 3) & ~body & ((rr < 92) | grow(out, 4)); g.put(j, 'crystal_violet', 1)                    # (a few loose slabs lead out to the road)
     a = np.arctan2(g.Y - cy, g.X - cx); lit = j & (rr < 40 + 40 * np.abs(np.sin(a * 3))); g.put(lit, 'crystal_blue', 3); g.put(lit & (rr < 34), 'crystal_blue', 4); u = np.unique(who[body])
     for n_, i in enumerate(u):                                                   # some slabs are crystal through and through
         m = who == i; q = rnd(n_, 12)
@@ -358,7 +366,7 @@ def _(v):
     v.rod((-2, -7, 0), (3, -7, 46), 1.3, OAKW); v.slab([(2, 46), (0, 50), (4, 59), (7, 50), (4.6, 46)], 'y', -8, -6, ('steel', 4)); v.slab([(0, 50), (-2, 47), (1.6, 48)], 'y', -8, -6, ('steel', 3)); 
     for z in (12, 14, 16, 18): v.cyl(-2 + 5 * z / 46., -7, 3.2, z, z + 1.6, ('straw', 3) if z % 4 else ('straw', 4), ry=2.4)
     v.decal(-1, -1, 0, ["w..w.w", ".ww.w.", "..ww.."], {'w': ('ice', 4)})
-@prop('tundra_igloo', foot=(4, 1), room=(1, 1, 1, 0), h=64)
+@prop('tundra_igloo', foot=(4, 1), room=(1, 1, 1, 0), h=64, light='candle', lit=(0, -4, 13), far=1.4)
 def _(v):
     """Snow blocks laid in a dome, a tunnel to crawl in by, furs just inside."""
     g = v._sub(-33, -30, 0, 33, 4, 42); sl, (X, Y, Z) = g; q = (X / 31.) ** 2 + ((Y + 14) / 14.) ** 2 + (Z / 36.) ** 2; nr = (X / 31., (Y + 14) / 14., Z / 36.); v._put(sl, q <= 1, SNOW, nrm=nr); a = np.arctan2(Y + 14, X); row = np.floor(Z / 6.).astype(int); v._put(sl, (q <= 1) & ((Z % 6 < 1) | (((a * 9 + row * .5) % 1) < .10)), ('snow', 3), nrm=nr)
@@ -369,7 +377,7 @@ def _(v):
     """On guard. He has a bucket on his head and a broom."""
     v.ell(0, -7, 7, 7.6, 5.6, 7, SNOW, z0=0); v.ell(0, -7, 17, 5.8, 4.4, 5.4, SNOW); v.ell(0, -7, 26, 4.8, 3.6, 4.4, SNOW); v.cone(0, -7, 5, 29, 37, ('iron', 3), ry=3.8, r1=3.8); v.cyl(0, -7, 5.4, 29, 30.4, ('iron', 4), ry=4); v.ell(0, -6.4, 21.6, 5, 4, 1.7, ('petal_red', 3)); v.box(2, -3, 14, 4, -1.8, 21, ('petal_red', 3))
     v.decal(0, -4, 26, ["k..k"], {'k': INK}); v.rod((0, -4, 25.4), (2.4, -1, 25), 1, ('leaf_autumn', 4), r2=.72); v.decal(0, -3, 14, ["k", ".", "k"], {'k': INK}); v.rod((-5, -7, 19), (-9, -5, 16), .8, ('bark', 2), shaded=False); v.rod((5, -7, 19), (9, -5, 22), .8, ('bark', 2), shaded=False); v.rod((-9, -4, 0), (-9, -4, 28), .9, OAKW, shaded=False); v.slab([(-12, 0), (-6, 0), (-7.6, 8), (-10.4, 8)], 'y', -5, -3, ('straw', 3))
-@prop('tundra_tent', foot=(4, 1), room=(1, 1, 1, 0), h=84)
+@prop('tundra_tent', foot=(4, 1), room=(1, 1, 1, 0), h=84, light='lamp', lit=(0, -1, 18), far=.8)
 def _(v):
     """A tent of hides, a stove inside, its flap tied back."""
     for i in range(36):

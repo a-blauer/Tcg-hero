@@ -107,7 +107,7 @@ static func short_of(b: Dictionary) -> String:
 	for id in u: if n(b, id) + G.count(id) < int(u[id]): return String(DB.ITEMS[id][0]).to_lower()
 	return ""
 static func empty_words(b: Dictionary) -> String:
-	return "Nothing loaded. Load %s to get it going." % what(b) if short_of(b) == "" else "Nothing loaded, and not enough %s in stock." % short_of(b)
+	return "Nothing loaded. Load %s%s." % [what(b), "" if _kind(b) != "ink" and row(b).uses.size() > 2 else " to get it going"] if short_of(b) == "" else "Nothing loaded, and not enough %s in stock." % short_of(b)
 static func manned(b: Dictionary) -> bool: return b.get("on", true) and (G.has_fit(b, "hopper") or G.hand_at(str(int(b.uid))) != null or (G.on_line(b) and not G.line_hands().is_empty()))
 static func waiting() -> Array:
 	## The machines with staff to work them and nothing in them, that could be loaded now.

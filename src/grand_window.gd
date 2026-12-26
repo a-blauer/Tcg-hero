@@ -77,7 +77,9 @@ func _paint(c: Control) -> void:
 	for i in n: c.draw_rect(Rect2(0, i * 4, w, 4), top.lerp(low, floorf(float(i) / n * 9.0) / 9.0))
 	if night: for i in 46: var q := absi(hash(i * 77)); c.draw_rect(Rect2(q % int(w), (q >> 9) % int(h * 0.6), 1, 1), Color(1, 1, 0.9, 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.002 + i)))
 	var foot := h - 12.0; c.draw_rect(Rect2(0, foot - 26, w, h), Color("4e8a48") if not night else Color("26443c")); c.draw_rect(Rect2(0, foot - 6, w, h), Color("c9b08a") if not night else Color("59526a")); c.draw_rect(Rect2(0, foot - 6, w, 1), Color("9a8262") if not night else Color("3c3850"))
-	var tex := DB.t("world/grand_hall_%d" % GrandHall.stage()); var at := Vector2(roundf((w - tex.get_width()) / 2.0), roundf(foot + 4.0 - tex.get_height())); c.draw_texture(tex, at, Color(0.52, 0.55, 0.80) if night else (Color(1.0, 0.9, 0.84) if dusk else Color.WHITE))
+	var tex := DB.t("world/grand_hall_%d" % GrandHall.stage()); var at := Vector2(roundf((w - tex.get_width()) / 2.0), roundf(foot + 4.0 - tex.get_height()))
+	if GrandHall.stage() < 12: c.draw_texture(DB.t("world/grand_hall_12"), at, Color(0.86, 0.94, 1.0, 0.26))      # 1.18.0: what it will be, faint against the sky
+	c.draw_texture(tex, at, Color(0.52, 0.55, 0.80) if night else (Color(1.0, 0.9, 0.84) if dusk else Color.WHITE))
 	if night or dusk: c.draw_texture(DB.t("world/grand_hall_%d_lit" % GrandHall.stage()), at)
 	if burst > 0.0:
 		var t := 2.6 - burst; c.draw_rect(Rect2(0, 0, w, h), Color(1, 1, 0.9, clampf(0.7 - t * 2.4, 0.0, 0.7)))

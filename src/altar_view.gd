@@ -22,26 +22,24 @@ static func build(win, body: VBoxContainer, altar: Dictionary) -> void:
 	var tl := _lbl("ESSENCE IN STOCK", "Jersey15-Regular", 13, Color(1, 0.93, 0.8, 0.85)); th.add_child(tl); var sp := Control.new(); sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; th.add_child(sp)
 	var cnt := _lbl("%d of %d" % [(G.state.get("packs", []) as Array).size(), int(DB.ESSENCE_STOCK)], "Jersey10-Regular", 14, Color(1, 1, 1, 0.55)); th.add_child(cnt)
 	cnt.tooltip_text = "The essence in your shop's stock. Store more at the Stock hatch."; cnt.mouse_filter = Control.MOUSE_FILTER_STOP
-	if stacks.is_empty():
-		var em := _lbl(G.no_essence_words() + "\n\nCombine one essence and one sheet of paper to make a new card.", "Jersey10-Regular", 15, Color(1, 0.93, 0.8, 0.7))
-		em.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; em.custom_minimum_size = Vector2(TRAY_W - 10, 0); em.size_flags_vertical = Control.SIZE_EXPAND_FILL; em.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; em.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tv.add_child(em)
-	else:
+	if true:                                                            # 1.18.0: the five kinds stand here from the first day, dark until you have some
 		var grid := EssenceGrid.new(); grid.win = win; grid.altar = altar; grid.by = by
 		grid.custom_minimum_size = Vector2(TRAY_W, 5 * ROW_H + 2)
 		var sc := ScrollContainer.new(); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.size_flags_vertical = Control.SIZE_EXPAND_FILL; sc.custom_minimum_size = Vector2(TRAY_W, 60); sc.add_child(grid); tv.add_child(sc)
-		var hint := _lbl("Click an orb to select it. Double-click to imbue one.", "Jersey10-Regular", 13, Color(1, 1, 1, 0.42)); tv.add_child(hint)
+		var hint := _lbl("Click an orb to select it. Double-click to imbue one." if not stacks.is_empty() else "One essence and one sheet of paper make a new card.", "Jersey10-Regular", 13, Color(1, 1, 1, 0.42)); tv.add_child(hint)
 	# ---- the basin
 	var basin := Basin.new(); basin.size_flags_horizontal = Control.SIZE_EXPAND_FILL; basin.size_flags_vertical = Control.SIZE_EXPAND_FILL; basin.clip_contents = true; top.add_child(basin)
 	var pg := int(win.imbue_sel); var pb: String = G.ESS; var have := int(by.get(pg, 0)); basin.g = pg
 	var bv := VBoxContainer.new(); bv.add_theme_constant_override("separation", 3); bv.set_anchors_preset(Control.PRESET_FULL_RECT); bv.offset_left = 10; bv.offset_right = -10; bv.offset_top = Basin.ORB_Y + 34; bv.offset_bottom = -8; basin.add_child(bv)
 	if pg <= 0:
-		var nl := _lbl("You have no essence.", "Jersey15-Regular", 17, Color(1, 0.93, 0.8, 0.8)); nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; bv.add_child(nl)
-		var nl2 := _lbl("Beat enemies in the wild to collect some.", "Jersey10-Regular", 15, Color(1, 1, 1, 0.5)); nl2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; bv.add_child(nl2)
+		var nl := _lbl("No essence in stock", "Jersey15-Regular", 17, Color(1, 0.93, 0.8, 0.8)); nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; bv.add_child(nl)
+		var nl2 := _lbl(G.no_essence_words().trim_prefix("No essence in stock. "), "Jersey10-Regular", 14, Color(1, 1, 1, 0.62)); nl2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; nl2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; nl2.custom_minimum_size.x = 60; bv.add_child(nl2)
+		var fb0 := FoundBars.new(); fb0.custom_minimum_size = Vector2(0, 34); bv.add_child(fb0); var ib0 := UIKit.button("Imbue", func(): pass, "GoldButton"); ib0.disabled = true; ib0.tooltip_text = "You need an essence. Enemies drop it."; bv.add_child(ib0)
 	else:
 		var name_row := HBoxContainer.new(); name_row.alignment = BoxContainer.ALIGNMENT_CENTER; name_row.add_theme_constant_override("separation", 6); bv.add_child(name_row)
 		name_row.add_child(_lbl("%s essence" % String(DB.ESSENCE[pg]), "Jersey15-Regular", 17, (DB.ESSENCE_COL[pg] as Color).lightened(0.15)))
 		name_row.add_child(_lbl("x%d" % have, "Jersey15-Regular", 17, Color(1, 1, 1, 0.6)))
-		var mk := _lbl("A %s card or better" % String(DB.ESSENCE[pg]), "Jersey10-Regular", 14, Color(1, 1, 1, 0.62)); mk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; bv.add_child(mk)
+		var mk := _lbl("A Mythic card" if pg == 5 else "A %s card or better" % String(DB.ESSENCE[pg]), "Jersey10-Regular", 14, Color(1, 1, 1, 0.62)); mk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; bv.add_child(mk)
 		var from: Array = G.essence_zones(); mk.tooltip_text = "From %s.\nAbout one card in four is a spell or utility card." % ", ".join(from.map(func(b): return zone_name(String(b)))); mk.mouse_filter = Control.MOUSE_FILTER_STOP
 		var fb := FoundBars.new(); fb.g = pg; fb.custom_minimum_size = Vector2(0, 34); bv.add_child(fb)
 		var fc := all_found()
@@ -72,9 +70,7 @@ static func build(win, body: VBoxContainer, altar: Dictionary) -> void:
 		if k.begins_with("s:"): t = SpellThumb.new().setup(k.substr(2), G.spell_count(k.substr(2)))
 		else: t = CardThumb.new().setup(G.key_card(k), "card", "")
 		t.tooltip_text = "Discovered on day %d.\n%s" % [int(log_l[i].get("d", 0)), t.tooltip_text]; t.size_flags_vertical = Control.SIZE_SHRINK_CENTER; fh.add_child(t); shown += 1
-	if shown == 0:
-		var nf := _lbl("Nothing discovered yet. The first copy of each card you imbue counts as a discovery.", "Jersey10-Regular", 14, Color(1, 1, 1, 0.5)); nf.size_flags_vertical = Control.SIZE_SHRINK_CENTER; fh.add_child(nf)
-		nf.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; nf.custom_minimum_size.x = 60; nf.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nf.size_flags_stretch_ratio = 60.0      # 1.17.0: on one line it pushed the paper count and the button out of the window
+	for i in range(shown, 6): var e := CardThumb.new().setup({}, "empty"); e.disabled = true; e.tooltip_text = "The first copy of each card you imbue is a discovery. The latest six show here."; e.size_flags_vertical = Control.SIZE_SHRINK_CENTER; fh.add_child(e)      # 1.18.0: places, in place of a sentence
 	var sp2 := Control.new(); sp2.size_flags_horizontal = Control.SIZE_EXPAND_FILL; fh.add_child(sp2)
 	var pr := VBoxContainer.new(); pr.add_theme_constant_override("separation", 1); pr.alignment = BoxContainer.ALIGNMENT_CENTER; fh.add_child(pr); var prr := HBoxContainer.new(); prr.add_theme_constant_override("separation", 4); pr.add_child(prr)
 	var pt := TextureRect.new(); pt.texture = DB.icon("paper"); pt.custom_minimum_size = Vector2(16, 16); pt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; pt.size_flags_vertical = Control.SIZE_SHRINK_CENTER; prr.add_child(pt)

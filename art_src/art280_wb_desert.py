@@ -1,6 +1,6 @@
 """1.18.0: the Sunscar Dunes' small places (art280_wilds_b.py, art280_wb_kit.py): a stone hand holding a bath for birds, a wall one of whose lions has walked off, carpets
-tied to a rail, a door that is only painted, a pool people take for a mirage, lunch fried on a rock, an hourglass as tall as a house, a nose, a cactus wedding, the top floor of a
-tower the sand has swallowed."""
+tied to a rail, a door that is only painted, a pool people take for a mirage, a corn field that popped, an hourglass as tall as a house, a nose, a cactus wedding, and a dune
+with a ski lift."""
 from art280_wb_kit import *
 from art280_wb_steppe import hat
 
@@ -229,29 +229,67 @@ def _(p):
     f = p.h - 4; p.flat(p.rect(11, 18, 13, f), 'wood', 2); p.flat(p.ell(12, f - .5, 5, 1.6), 'wood', 2); p.flat(p.ell(12, 17, 9, 3.6), 'wood', 2); p.flat(p.ell(12, 16, 9, 3.4), 'wood_light', 3); m = p.poly([(8, 6), (15, 6), (14, 16), (9, 16)]); p.flat(p.grow(m), 'cloth_navy', 0); p.flat(m, 'cloth_orange', 3); p.flat(m & (p.yy < 9), 'cloth_red', 3); p.flat(m & (p.xx < 9.6), 'cloth_yellow', 4); p.flat(p.rect(10, 9, 12, 11), 'foam', 1); p.flat(p.line((12, 6), (15, 0)), 'cloth_white', 4); p.flat(p.ell(8, 5, 2.4), 'petal_yellow', 2); p.flat(p.ell(8, 5, 1.2), 'petal_yellow', 4); p.shadow(12, f + 1, 8, 1.8)
 
 
-# ------------------------------------------------------------------ lunch rock
-@pad('wb_lunchrock', 132, 86, foot=[7, 1])
-def _(p):
-    """A brass lens on a stand, noon in it, and a flat black rock with four eggs on it, done to a turn."""
-    f = p.h - 4; T = p.poly([(60, f - 24), (74, f - 30), (112, f - 30), (127, f - 23), (118, f - 14), (68, f - 14)]); S = p.poly([(60, f - 24), (68, f - 14), (118, f - 14), (127, f - 23), (125, f - 4), (114, f + 1), (70, f + 1), (61, f - 6)])
-    p.lay(S, 'basalt', .7 - (p.xx - 62) / 90, lo=1, hi=4); p.flat(p.line((68, f - 14), (69, f)) & S, 'basalt', 1); p.flat(p.line((118, f - 14), (116, f)) & S, 'basalt', 1); [p.flat(p.line(*q) & S, 'basalt', 0) for q in (((84, f - 14), (82, f - 6), (86, f)), ((104, f - 14), (106, f - 5)))]; p.lay(T, 'basalt', .9 - (p.xx - 60) / 260, lo=4, hi=5, cuts=[.72]); p.flat(T & ~p.move(T, 0, -1), 'basalt', 5)
-    q = p.ell(86, f - 22, 15, 5.4) & T; p.flat(q, 'ember', 1); p.flat(p.ell(86, f - 22, 10, 3.6) & T, 'ember', 2)                 # where the light falls
-    for x, y in ((79, f - 24), (91, f - 21), (100, f - 26), (108, f - 20)): e = p.blob([(x - 7, y), (x - 3, y - 3), (x + 3, y - 3.4), (x + 7, y - 1), (x + 5, y + 3), (x - 2, y + 3)], 2); p.flat(e, 'cloth_white', 4); p.flat(e & ~p.move(e, 0, -1), 'cloth_white', 1); p.flat(p.ell(x, y - .6, 2.8, 1.9), 'petal_yellow', 2); p.px(x - 1, y - 2, 'petal_yellow', 4)
-    for x, y in ((70, f - 19), (115, f - 24)): b = p.stroke([(x - 4, y), (x, y - 2), (x + 4, y)], 1.5); p.flat(b, 'cloth_red', 2); p.flat(b & (p.yy < y - 1), 'cloth_pink', 3)
-    # the beam, from the glass to the rock
-    B = p.poly([(30, 14), (50, 34), (98, f - 22), (76, f - 24)]); p.glaze(B, 'light_warm', 2, .62) 
-    # the lens in its ring, on a post that can be cranked round after the sun
-    for q, r_ in (([(38, 34), (38, f - 4)], 2.2), ([(38, f - 14), (24, f)], 1.7), ([(38, f - 14), (52, f)], 1.7)): m = p.stroke(q, r_); p.lay(m, 'wood', p.tubef(m), lo=1, hi=4)
-    p.lay(p.rrect(33, 36, 44, 43, 1), 'brass', p.cylf(32, 44), lo=1, hi=4); L_ = p.ell(38, 21, 20, 17.5, .62); g = p.ell(38, 21, 17.2, 14.8, .62); p.lay(L_, 'brass', p.ballf(30, 12, 26, 24), lo=1, hi=5); p.flat(p.grow(g) & ~g, 'brass', 0); p.lay(g, 'ice', p.ballf(30, 12, 24, 22, .2), lo=1, hi=4); p.flat(p.poly([(28, 14), (34, 9), (38, 9), (28, 20)]) & g, 'foam', 2); p.flat(p.poly([(41, 30), (48, 23), (49, 25), (44, 31)]) & g, 'ice', 4)
-    [p.ball(p.ell(x, y, 2.2), 'brass', x - 1, y - 1, 3, 3, lo=2) for x, y in ((21, 12), (55, 31))]; p.shadow(38, f + 1, 18, 2.4); p.shadow(93, f + 1, 32, 3)
+# ------------------------------------------------------------------ the popped field
+def puff(p, x, y, r=2.6, k=0):
+    """One piece of popcorn: three or four lobes and the brown of its skin."""
+    m = p.none()
+    for i, (dx, dy, s) in enumerate(((-1, .3, 1.), (1., -.4, .95), (.1, 1.1, .8), (.2, -1.2, .75))[:3 + k % 2]): m |= p.ell(x + dx * r * .75, y + dy * r * .7, r * s, r * s * .9)
+    p.flat(p.grow(m) & ~m & p.on, 'wheat', 1); p.lay(m, 'cloth_white', p.ballf(x - r * .7, y - r * .7, r * 2.6, r * 2.4, .3), lo=2, hi=4, clean=0); p.px(x + (k % 3 - 1), y + 1, 'petal_yellow', 2 + k % 2)
+    if k % 4 == 0: p.px(x + 1, y, 'wheat', 1)
+    return m
 
 
-@pad('wb_spices', 40, 34, foot=[2, 1])
+def stalk(p, x, f, h, seed=0, popped=True):
+    """A stalk of corn, and what the sun did to it."""
+    r = random.Random(seed); s = p.stroke([(x, f), (x + r.uniform(-1.5, 1.5), f - h)], 1.6, 1.); p.seam(s, 'leaf', 0); p.lay(s, 'leaf', p.tubef(s), lo=2, hi=5)
+    for i in range(4):
+        y = f - 7 - i * (h - 12) / 4; d = -1 if (i + seed) % 2 else 1; l = 13 - i * 1.6; q = p.stroke([(x, y), (x + d * l * .55, y - 7), (x + d * l, y - 2 + r.uniform(-1, 2))], 1.5, .6); p.seam(q, 'leaf', 0); p.lay(q, 'leaf', p.tubef(q) - .08 * (d > 0), lo=1, hi=5)
+    for i in range(3): p.flat(p.line((x, int(f - h)), (x + (i - 1) * 3, int(f - h - 6 + abs(i - 1)))), 'wheat', 3)
+    for i, y in enumerate((f - h * .42, f - h * .70)):
+        d = 1 if (i + seed) % 2 else -1; c = p.ell(x + d * 4, y, 2.6, 5, d * .35); p.seam(c, 'leaf', 0); p.flat(c, 'petal_yellow', 2); p.flat(c & (p.xx < x + d * 4), 'petal_yellow', 3)
+        if popped: [puff(p, x + d * 4 + a_, y + b_, 2.3, i * 3 + j + seed) for j, (a_, b_) in enumerate(((-2, -4), (2, -2), (-2, 1), (1, 4)))]
+
+
+@pad('wb_popheap', 136, 78, foot=[7, 2])
 def _(p):
-    """A crate for a kitchen: salt, two peppers, a stack of plates, bread under a cloth."""
-    f = p.h - 4; m = p.rect(4, 18, 36, f + 1); p.lay(m, 'wood', .8 - (p.xx - 4) * .014, lo=2, hi=4); [p.flat(p.rect(4, y, 36, y + 1), 'wood', 1) for y in (22, 26)]; p.flat(p.rect(4, 15, 36, 19), 'wood_light', 3); p.flat(p.rect(4, 18, 36, 19), 'wood_light', 1)
-    for x, r, h in ((7, 'cloth_white', 6), (12, 'cloth_red', 5), (16, 'bark', 5)): p.cyl(p.rect(x, 16 - h, x + 4, 17), r, x, x + 4, lo=1, hi=4); p.flat(p.rect(x, 15 - h, x + 4, 16 - h), 'iron', 4)
-    [p.flat(p.ell(26, 16 - k * 1.6, 5.4, 1.7), 'cloth_white', 2 + k % 2) for k in range(5)]; q = p.ell(33, 14, 4.4, 4) & (p.yy < 17); p.flat(q, 'cloth_blue', 3); p.flat(q & ((p.xx.astype(int) + p.yy.astype(int)) % 4 < 2), 'cloth_white', 3); p.shadow(20, f + 1, 17, 2)
+    """What became of the rest of the field. The wagon is under there."""
+    f = p.h - 4; r = random.Random(11); c = 68
+    for x, h, s in ((26, 40, 1), (104, 44, 4), (116, 34, 7)): stalk(p, x, f - 8, h, s)
+    w = p.ell(110, f - 9, 12, 12) & (p.yy < f + 1); p.seam(w, 'iron', 0); p.flat(w, 'iron', 3); p.flat(p.ell(110, f - 9, 10, 10) & (p.yy < f + 1), 'wood_dark', 1); [p.flat(p.line((110, f - 9), (int(110 + 10 * math.cos(z)), int(f - 9 + 10 * math.sin(z)))) & p.ell(110, f - 9, 10, 10), 'wood', 3) for z in np.arange(8) * math.pi / 4 + .2]; p.flat(p.ell(110, f - 9, 2.6), 'iron', 4)
+    top = lambda x: 50 * max(0., 1 - abs((x - c) / 60) ** 2.1) ** .72 + 2.4 * math.sin(x * .35)          # how high it lies
+    body = p.none()
+    for x in range(8, 129): body |= p.rect(x, f - top(x) + 2, x + 1, f + 1)
+    p.lay(body, 'cloth_white', .6, lo=2, hi=2); pts = []
+    for y in range(int(f - 54), int(f + 2), 5):
+        for x in range(8, 130, 6):
+            X = x + r.uniform(-1.6, 1.6) + (y // 5 % 2) * 3; Y = y + r.uniform(-1.2, 1.2)
+            if Y > f - top(X) and 6 < X < 131: pts.append((Y, X))
+    for i, (y, x) in enumerate(sorted(pts)): puff(p, x, min(y, f - 1.6), r.uniform(2.4, 3.2), i)
+    u = np.clip((p.xx - 82) / 46, 0, 1) + np.clip((p.yy - f + 16) / 22, 0, 1) * .8; low = p.on & (p.r == list(RAMPS).index('cloth_white')); p.step(low & (u > .55), -1, lo=1)      # the far side of it is in the shade
+    p.stick(__import__('art280_wb_steppe').hat('straw'), 50, f - 66); q = p.stroke([(84, f - 34), (99, f - 62)], 1.5, 1.4, False); p.seam(q, 'wood', 0); p.lay(q, 'wood_light', p.tubef(q), lo=1, hi=3); [puff(p, x, y, 2.6, k) for k, (x, y) in enumerate(((56, f - 49), (66, f - 48), (82, f - 34), (87, f - 32), (60, f - 47)))]      # his hat, and a rake
+    p.shadow(c, f + 1, 56, 2.6)
+
+
+@pad('wb_cornstalks', 92, 66, foot=[5, 1])
+def _(p):
+    """The end of the row. It was meant to be picked on Friday."""
+    f = p.h - 4; [stalk(p, x, f, h, s, k) for x, h, s, k in ((12, 44, 2, True), (30, 50, 5, True), (47, 46, 3, False), (64, 52, 8, True), (80, 43, 9, True))]; n = p.field(4, 3, 2); p.clear(p.yy > f - 1); m = (p.yy > f - 5 - 1.5 * np.sin(p.xx * .37) - .9 * n) & (p.yy < f + 1 - 1.2 * (np.abs(p.xx - 46) > 38)) & (p.xx > 3 + n) & (p.xx < 89 + n); p.lay(m, 'dirt', .92 - (p.yy - f + 7) / 11 + .10 * n, lo=1, hi=5, clean=3); [puff(p, x, y, 2.4, i) for i, (x, y) in enumerate(((20, f - 2), (37, f - 1), (56, f - 2), (73, f - 1)))]; p.shadow(46, f + 1, 40, 1.8)
+
+
+@pad('wb_popbox', 44, 58, foot=[2, 1])
+def _(p):
+    """A box of it. He had them made for apples."""
+    f = p.h - 4; b = p.poly([(5, f - 30), (39, f - 30), (34, f + 1), (10, f + 1)]); p.seam(b, 'cloth_red', 0); k = np.floor((p.xx - 22) / (3.6 + (f - p.yy) * .030) + 20).astype(int) % 2 == 0; p.lay(b & k, 'cloth_red', .84 - (p.xx - 5) * .014, lo=1, hi=3); p.lay(b & ~k, 'cloth_white', .95 - (p.xx - 5) * .014, lo=1, hi=4)
+    e = p.ell(22, f - 14, 10, 6.4); p.flat(p.grow(e), 'cloth_red', 1); p.flat(e, 'cloth_white', 4); p.write(17, f - 16, 'POP', 'cloth_red', 2); p.flat(p.rect(4, f - 31, 40, f - 28), 'cloth_red', 2); p.flat(p.rect(4, f - 31, 40, f - 30), 'cloth_red', 3); r = random.Random(4)
+    for i, (x, y) in enumerate(((8, -32), (15, -33), (23, -33), (30, -33), (36, -32), (11, -36), (19, -38), (27, -38), (34, -36), (16, -41), (24, -43), (31, -40), (21, -46))): puff(p, x, f + y, 3.2, i)
+    p.shadow(22, f + 1, 14, 2)
+
+
+@pad('wb_popscatter', 100, 46, lies=True)
+def _(p):
+    """And what the wind has had."""
+    r = random.Random(8); pts = [(r.uniform(6, 94), r.uniform(5, 40)) for _ in range(30)]
+    for i, (x, y) in enumerate(sorted(pts, key=lambda q: q[1])): m = puff(p, x, y, r.uniform(2., 2.8), i); s = p.move(m, 1, 2) & ~p.on; p.flat(s, 'sand', 2, line=False)
 
 
 # ------------------------------------------------------------------ the hourglass
@@ -340,21 +378,47 @@ def _(p):
     for k in range(34): x, y = r.randrange(4, 34), r.randrange(4, 74); q = r.choice(('cloth_pink', 'cloth_white', 'cloth_pink')); p.px(x, y, q, 3); p.px(x + 1, y, q, 4)
 
 
-# ------------------------------------------------------------------ the top floor
-@pad('wb_towertop', 104, 104, foot=[5, 2], lights=[['window', 44, 66, 1.3], ['candle', 66, 60, .8]])
+# ------------------------------------------------------------------ the ski slope
+def gate(p, x, y, c, l=9):
+    """Two flags to ski between."""
+    for d in (0, l): p.flat(p.rect(x + d, y - 10, x + d + 1, y), 'wood', 2, line=False); g = p.poly([(x + d + 1, y - 10), (x + d + 7, y - 8), (x + d + 1, y - 5)]); p.flat(g, c, 3, line=False); p.flat(g & (p.yy > y - 7.4), c, 2, line=False)
+
+
+@pad('wb_skidune', 232, 104, foot=[13, 3])
 def _(p):
-    """All that still stands out of the sand of a tower sixty feet high: a roof, one room, a window that has to do for a door."""
-    f = p.h - 4; c = 52; R_ = 'sandstone'; m = p.rect(c - 34, 30, c + 34, f + 1); p.cyl(m, R_, c - 36, c + 34, lo=1, hi=4)
-    for j, y in enumerate(range(36, f, 8)): p.flat(p.curve((c - 34, y), (c, y + 5), (c + 34, y)) & m, R_, 1); [p.flat(p.line((c + int(33 * math.sin(a)), int(y + 5 * math.cos(a))), (c + int(33 * math.sin(a)), int(y + 5 * math.cos(a)) + 7)) & m, R_, 1) for a in np.arange(-1.4 + (j % 2) * .2, 1.4, .42)]
-    b = p.rect(c - 38, 20, c + 38, 31) | (p.ell(c, 31, 38, 6) & (p.yy > 30)); p.seam(b, R_, 0); p.cyl(b, R_, c - 38, c + 38, lo=2, hi=5); q = p.ell(c, 20, 38, 9); p.flat(q, R_, 1); p.lay(p.ell(c, 21, 33, 6.8), 'sand', .7, lo=3, hi=5)
-    for x in range(-34, 35, 17): a = x / 38; y = 20 + 9 * math.sqrt(max(0, 1 - a * a)); z = p.rect(c + x - 5, int(y) - 9, c + x + 5, int(y) + 1); p.seam(z, R_, 0); p.cyl(z, R_, c - 38, c + 38, lo=2, hi=5); p.flat(p.rect(c + x - 5, int(y) - 9, c + x + 5, int(y) - 7), R_, 5)      # its battlements
-    for x in (-24, 24): a = x / 38; y = 20 - 9 * math.sqrt(1 - a * a); p.flat(p.rect(c + x - 4, int(y) - 7, c + x + 4, int(y) + 1), R_, 3)
-    # washing across the roof, a pot of basil
-    p.flat(p.rect(c - 28, 1, c - 26, 20) | p.rect(c + 26, 1, c + 28, 20), 'wood', 2); p.flat(p.curve((c - 27, 2), (c, 5), (c + 27, 2)), 'cloth_white', 2)
-    for x, w, h, r in ((c - 22, 8, 9, 'cloth_red'), (c - 11, 6, 7, 'cloth_white'), (c - 2, 10, 10, 'cloth_blue'), (c + 11, 5, 6, 'cloth_yellow'), (c + 18, 6, 9, 'cloth_white')): y = 4; z = p.rect(x, y, x + w, y + h); p.flat(z, r, 3); p.flat(z & (p.xx > x + w - 2), r, 2)
-    # the window that is a door now: a mat, a step ladder laid flat, a lamp beside it
-    w = p.rect(c - 18, 58, c + 2, 84) | (p.ell(c - 8, 58, 10, 9) & (p.yy < 59)); p.flat(p.grow(w, 2, True), 'stone_warm', 4); p.flat(p.grow(w, 2, True) & (p.xx > c + 2), 'stone_warm', 2); p.flat(p.grow(w), 'stone_warm', 1); p.flat(w, 'light_warm', 0); p.flat(w & (p.yy < 60), 'light_warm', 1); p.flat(p.rect(c - 9, 48, c - 7, 84) & w, 'wood', 2); p.flat(p.rect(c - 18, 66, c + 2, 68), 'wood', 2)
-    p.flat(p.rect(c - 18, 48, c - 14, 84) & w, 'cloth_teal', 2); p.flat(p.rect(c - 2, 48, c + 2, 84) & w, 'cloth_teal', 1); p.flat(p.ell(c - 12, 62, 1.6, 2), 'bark', 1); s = p.rect(c - 22, 84, c + 6, 88); p.seam(s, 'stone_warm', 0); p.flat(s, 'stone_warm', 4); p.flat(s & (p.yy > 86), 'stone_warm', 2)
-    p.flat(p.rect(c - 21, 78, c - 12, 84), 'clay', 3); p.flat(p.rect(c - 21, 78, c - 12, 80), 'clay', 4); [p.flat(p.ell(x, y, 2.4, 2.2), 'leaf', s_) for x, y, s_ in ((c - 20, 76, 2), (c - 16, 75, 4), (c - 13, 77, 3))]; [p.px(x, y, 'petal_red', 3) for x, y in ((c - 19, 74), (c - 15, 73), (c - 13, 75))]
-    p.flat(p.rect(c + 13, 54, c + 14, 58), 'iron', 2); p.flat(p.rect(c + 11, 58, c + 17, 65), 'iron', 1); p.flat(p.rect(c + 12, 59, c + 16, 64), 'light_warm', 2); b_ = p.rect(c + 20, 62, c + 28, 71); p.flat(b_, 'cloth_blue', 2); p.flat(p.rect(c + 20, 62, c + 28, 64), 'cloth_blue', 3); p.flat(p.rect(c + 22, 65, c + 26, 66), 'ink', 1); p.flat(p.rect(c + 28, 58, c + 29, 65), 'cloth_red', 2); p.flat(p.rect(c + 28, 58, c + 32, 61), 'cloth_red', 2)      # a letter box, its flag up
-    p.bank('desert', c - 26, f + 1, 24, 15, lo=2, hi=6); p.bank('desert', c + 26, f + 1, 24, 19, lo=2, hi=6, seed=3); p.bank('desert', c - 4, f + 1, 22, 5, lo=2, hi=6); [p.flat(p.curve((x, y), (x + 10, y - 2), (x + 20, y)) & (p.r == p_i('desert')), 'desert', 2) for x, y in ((8, f - 3), (66, f - 5), (72, f - 11))]; r = p.ell(c - 7, f - 1, 9, 2.6); p.flat(r, 'cloth_red', 2); p.flat(r & ~p.ell(c - 7, f - 1, 7, 1.7), 'cloth_yellow', 3); p.shadow(c, f + 1, 46, 3)
+    """The highest dune for a day's walk; all the way down it, in good style, the tracks of one pair of skis; and a lift: one chair, and somebody has to pull."""
+    f = p.h - 4; X = 40; pk = (X + 116, f - 82); O = [(X - 8, f + 2), (X + 16, f - 7), (X + 40, f - 21), (X + 66, f - 43), (X + 84, f - 62), (X + 102, f - 78), pk, (X + 127, f - 77), (X + 143, f - 53), (X + 161, f - 24), (X + 186, f + 2)]
+    m = p.blob(O, 2) & (p.yy < f + 1); ridge = curve_pts([pk, (X + 110, f - 62), (X + 124, f - 44), (X + 112, f - 22), (X + 128, f + 1)]); R_ = {}
+    for x, y in ridge: R_.setdefault(int(y), x)
+    edge = np.array([R_.get(y, 999 if y < pk[1] else X + 128) for y in range(p.h)])[:, None]; sun = m & (p.xx < edge); n = p.field(9, 7, 3)
+    p.lay(m & ~sun, 'desert', .34 - (p.xx - X - 116) * .0016 + .06 * n, lo=1, hi=3, cuts=[.22, .36], clean=14); p.lay(sun, 'desert', 1.0 - (p.yy - f + 84) * .0040 - (X + 116 - p.xx) * .0009 + .07 * n, lo=4, hi=7, cuts=[.62, .78, .92], clean=16)
+    p.flat(sun & (p.xx > edge - 2), 'desert', 7); p.flat(m & ~sun & (p.xx < edge + 2), 'desert', 2)
+    for k in range(5): q = p.curve((X + 14 + k * 16, f - 5 - k * 5), (X + 40 + k * 14, f - 9 - k * 9), (X + 62 + k * 12, f - 4 - k * 11)) & p.thin(sun, 3); p.flat(q & (np.floor(p.xx / 11 + k) % 4 != 0), 'desert', 5)      # what the wind has drawn
+    for k in range(4): q = p.curve((X + 130 + k * 7, f - 62 + k * 17), (X + 140 + k * 7, f - 52 + k * 16), (X + 148 + k * 9, f - 36 + k * 12)) & p.thin(m & ~sun, 2); p.flat(q, 'desert', 1 if k % 2 else 3)
+    c = curve_pts([(X + x, f + y) for x, y in ((112, -76), (100, -65), (88, -58), (96, -48), (104, -40), (84, -33), (62, -27), (74, -18), (92, -11), (72, -5), (50, -1))])
+    for d in (0, 4): q = p.path_([(x + d, y + d // 4) for x, y in c]) & m; p.flat(p.move(q, 0, 1) & m, 'desert', 7); p.flat(q, 'desert', 2)      # two lines, never crossing: he is quite good
+    for x, y, col in ((85, -53, 'cloth_blue'), (99, -36, 'cloth_red'), (59, -22, 'cloth_blue'), (87, -7, 'cloth_red')): gate(p, X + x, f + y, col, 12)
+    s = p.rect(X + 114, f - 97, X + 116, f - 80); p.seam(s, 'wood', 0); p.flat(s, 'wood', 3); g = p.poly([(X + 116, f - 97), (X + 128, f - 94), (X + 124, f - 92), (X + 128, f - 88), (X + 116, f - 88)]); p.seam(g, 'cloth_red', 0); p.lay(g, 'cloth_red', .8 - (p.xx - X - 116) * .03, lo=1, hi=3)      # the top
+    cut = m & (p.yy > f - .5 - 1.6 * np.clip(np.sin(p.xx * .19) + .4 * np.sin(p.xx * .47), 0, 2)); p.clear(cut); p.noline |= p.on & (p.yy > f - 9)
+    # the lift: a post at the foot, a post near the top, a rope round the two
+    tx, ty = X + 98, f - 88; s = p.rect(tx - 1, ty, tx + 2, f - 71); p.seam(s, 'wood', 0); p.flat(s, 'wood', 3); c = 22
+    for y0, y1 in ((-87, -92), (-71, -84)): p.flat(p.line((c, f + y0), (tx, f + y1)), 'ink', 1, line=False)
+    w = p.ell(tx + .5, ty, 4, 4); p.seam(w, 'iron', 0); p.flat(w, 'iron', 3); p.flat(p.ell(tx + .5, ty, 1.6), 'iron', 5)
+    p.cyl(p.rect(c - 2, f - 82, c + 3, f + 1), 'wood', c - 2, c + 3, lo=1, hi=5); p.seam(p.rect(c - 2, f - 82, c + 3, f + 1), 'wood', 0); q = p.stroke([(c + 3, f - 52), (c + 15, f - 66)], 1.5, 1.4, False); p.seam(q, 'wood', 0); p.lay(q, 'wood', p.tubef(q), lo=1, hi=4); a = p.rect(c - 5, f - 70, c + 26, f - 65); p.seam(a, 'wood', 0); p.lay(a, 'wood', .9 - (p.yy - f + 70) / 8, lo=2, hi=5)
+    w = p.ell(c + .5, f - 79, 8, 8); p.seam(w, 'iron', 0); p.flat(w, 'iron', 3); p.flat(p.ell(c + .5, f - 79, 6, 6), 'wood', 2); [p.flat(p.line((c, f - 79), (int(c + 6 * math.cos(z)), int(f - 79 + 6 * math.sin(z)))), 'wood', 4) for z in np.arange(6) * math.pi / 3 + .3]; p.flat(p.ell(c + .5, f - 79, 2), 'iron', 5)
+    b = p.rrect(2, f - 48, 19, f - 35, 1); p.seam(b, 'wood', 0); p.flat(b, 'cloth_white', 4); p.flat(b & ~p.thin(b), 'cloth_blue', 2); p.write(4, f - 44, 'LIFT', 'cloth_blue', 1)
+    d = p.rrect(3, f - 31, 18, f - 15, 1); p.seam(d, 'wood', 0); p.flat(d, 'wood', 2); [(p.flat(p.rect(x, y, x + 5, y + 6), 'cloth_white', 4), p.flat(p.rect(x, y, x + 5, y + 3), 'cloth_blue', 3), p.flat(p.poly([(x, y + 3), (x + 2.5, y + 1), (x + 5, y + 3)]), 'foam', 2)) for x, y in ((4, f - 30), (11, f - 30), (4, f - 22), (11, f - 22))]      # brochures: a white mountain on every one
+    p.bank('desert', c, f + 1, 12, 4, lo=2, hi=6); p.shadow(c, f + 1, 9, 1.6); p.shadow(X + 130, f + 1, 40, 1.8)
+@part('wb_skidune', 24, 34, 40, 62, 5, [[0, .5], [1, .26], [2, .22], [3, .26], [4, .5], [3, .26], [2, .22], [1, .26]])
+def _(p, k):                                                           # the chair, never quite still
+    f = p.h - 4; d = (k - 2) * 1.3; x = 43 + d; p.flat(p.line((43, f - 64), (int(x - 7), f - 46)) | p.line((44, f - 64), (int(x + 8), f - 46)), 'iron', 2)
+    bk = p.rect(x - 8, f - 46, x + 9, f - 31); p.seam(bk, 'wood', 0); [p.flat(p.rect(x - 8, y, x + 9, y + 3), 'cloth_red', 3 - (i > 1)) for i, y in enumerate((f - 46, f - 41, f - 36))]; s = p.rect(x - 9, f - 32, x + 10, f - 27); p.seam(s, 'wood', 0); p.lay(s, 'wood', .95 - (p.yy - f + 32) / 8, lo=2, hi=5); p.flat(p.rect(x - 8, f - 27, x - 7, f - 23) | p.rect(x + 8, f - 27, x + 9, f - 23), 'iron', 2)
+
+
+@pad('wb_skis', 34, 54, foot=[1, 1])
+def _(p):
+    """Skis, poles, a wool hat. He will not need the hat."""
+    f = p.h - 4
+    for x, l in ((11, 0), (17, 1)): k = p.stroke([(x, f - 2), (x + l, f - 38), (x + l - 1, f - 45)], 2.1, 1.7); p.seam(k, 'cloth_blue', 0); p.lay(k, 'cloth_blue', p.tubef(k), lo=1, hi=4); p.flat(k & (np.abs(p.yy - f + 20) < 2.4), 'ink', 1); p.flat(k & (p.yy < f - 40), 'cloth_white', 3); p.flat(k & (np.abs(p.yy - f + 32) < 1), 'cloth_yellow', 3)
+    for a, b in (((25, f - 1), (21, f - 31)), ((22, f - 1), (28, f - 31))): q = p.line(a, b); p.flat(q, 'iron', 4); p.flat(p.rect(b[0] - 1, b[1] - 3, b[0] + 2, b[1] + 1), 'ink', 1); p.flat(p.ell((a[0] * 5 + b[0]) / 6, f - 6, 2.6, 1.2) & ~q, 'iron', 2)
+    p.stick(__import__('art280_wb_steppe').hat('beanie'), 3, f - 58); p.bank('desert', 17, f + 1, 14, 4, lo=2, hi=6); p.shadow(17, f + 1, 11, 1.6)

@@ -38,7 +38,7 @@ func _draw() -> void:
 	## A card at a glance: the creature on its island, what it costs to summon, attack and health.
 	var f: Font = DB.fonts["Jersey10-Regular"]; var ink := Color("2e2226")
 	if inst.is_empty():
-		draw_rect(Rect2(1, 1, 38, 50), Color(0.18, 0.13, 0.15, 0.35)); draw_rect(Rect2(1, 1, 38, 50), Color(0.18, 0.13, 0.15, 0.6), false, 1.0); return
+		empty_place(self); return
 	CardThumb.face(self, inst, kind)
 	if marked != "":
 		draw_rect(Rect2(26, 2, 12, 12), ink); draw_string(f, Vector2(29, 12), marked, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UIKit.GOLD)
@@ -46,6 +46,14 @@ func _draw() -> void:
 	if selected or is_hovered(): draw_rect(Rect2(0, 0, 40, 52), Color(1, 1, 0.8, 0.95), false, 1.0); draw_rect(Rect2(1, 1, 38, 50), Color(1, 1, 0.8, 0.5), false, 1.0)
 
 
+static func empty_place(ci: CanvasItem) -> void:
+	## 1.18.0: a place for a card with none in it: a sunk bed, a line of stitches inside its edge, the mark of the card's back pressed in the middle.
+	var dk := Color(0.10, 0.06, 0.09, 0.46); ci.draw_rect(Rect2(1, 1, 38, 50), Color(0.12, 0.07, 0.10, 0.26))
+	for r in [Rect2(2, 1, 36, 1), Rect2(1, 2, 1, 48), Rect2(2, 2, 36, 1)]: ci.draw_rect(r, dk)
+	for r in [Rect2(2, 50, 36, 1), Rect2(38, 2, 1, 48)]: ci.draw_rect(r, Color(1, 0.94, 0.8, 0.30))
+	for x in range(6, 34, 4): ci.draw_rect(Rect2(x, 5, 2, 1), Color(1, 0.94, 0.8, 0.34)); ci.draw_rect(Rect2(x, 46, 2, 1), Color(1, 0.94, 0.8, 0.34))
+	for y in range(6, 46, 4): ci.draw_rect(Rect2(5, y, 1, 2), Color(1, 0.94, 0.8, 0.34)); ci.draw_rect(Rect2(34, y, 1, 2), Color(1, 0.94, 0.8, 0.34))
+	for k in 6: ci.draw_rect(Rect2(20 - k, 20 + k, 1, 1), dk); ci.draw_rect(Rect2(19 + k, 20 + k, 1, 1), dk); ci.draw_rect(Rect2(20 - k, 31 - k, 1, 1), dk); ci.draw_rect(Rect2(19 + k, 31 - k, 1, 1), dk)
 static func back(ci: CanvasItem) -> void:
 	## 1.0.2: a card not discovered yet: its back, darkened, with a question mark over the medallion.
 	Logo.draw_back(ci, Rect2(0, 0, 40, 52), Logo.of(G.state)); ci.draw_rect(Rect2(1, 1, 38, 50), Color(0.08, 0.05, 0.1, 0.45))
