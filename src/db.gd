@@ -1087,7 +1087,7 @@ const JOURNAL := [
 	["five", "Make five more", "Bring home five more essence and make a card from each one."],
 	["cave", "Go underground", "Find a cave or a dungeon and go in. Enemies underground drop more essence. Bring potions."],
 	["tool", "Buy a travel tool", "Something blocks the way into every new zone. Stride & Sole, by the North Gate, sells the tool that gets you through. Sell cards until the shop can pay for the first one."],
-	["worker", "Hire some help", "Hire someone on the Staff page of the shop menu (H). For a daily wage, they serve customers for you."],
+	["worker", "Hire some help", "Hire someone on the Staff page (H). They serve customers for you, for a daily wage."],
 	["hall2", "Grow the business", "Press H for the shop menu and expand the shop."],
 	["hall1", "Break ground", "Beat the Slime King for his crown. Then pay for the first stage of the Grand Card Hall."],
 	["deck", "Build a deck", "Put ten of your own cards in your deck (C). The house adds enough to make 20."],

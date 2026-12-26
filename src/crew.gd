@@ -4,7 +4,7 @@ class_name Crew
 ## home until they can. Days at work make somebody ready for a promotion (G.hand_level is over their rank), and nothing changes until you give it: it
 ## doubles their wage, makes them quicker and brings one upgrade of the three in its row of UPS. People on leave are in G.state.away: they cost nothing, do
 ## nothing and take no place on the staff, and they keep all they have.
-## Somebody: {name, look, hue, knack, post, day, xp (days at work), ups (upgrades chosen, one a promotion, in order), paid (the last day paid for), fed, was}
+## Somebody: {uid, name, look, hue, knack, post, day, xp (days at work), ups (upgrades chosen, one a promotion, in order), paid (the last day paid for), fed, was}
 
 const WAGES := [100, 200, 400, 800, 1600]      # a day at each rank, in tenths: a promotion doubles it
 const QUICKER := 0.06                          # what each promotion adds to their speed
@@ -86,6 +86,12 @@ static func pay_now() -> int:
 static func ready(h: Dictionary) -> bool: return rank(h) < WAGES.size() and G.hand_level(h) > rank(h)
 static func waiting() -> int: return G.state.get("crew", []).filter(func(h): return ready(h)).size()
 static func row_of(r: int) -> Array: return UPS[r - 2] if r >= 2 and r - 2 < UPS.size() else []      # the three to choose from when somebody is raised to rank r
+static func fits(h: Dictionary, kind: String) -> Array:
+	## Why somebody is a good fit for a job: what they are good at of themselves, and the upgrades they have for it. Each a line to read.
+	var out := []; var at := "counter" if kind == "counter" else "station"
+	if G.knack_fits(h, kind): out.append("%s: %s" % [String(DB.KNACKS[h.knack].name), String(DB.KNACKS[h.knack].desc)])
+	for id in ups(h): var u := up(String(id)); if String(u.get("at", "")) == at: out.append("%s: %s" % [String(u.name), String(u.desc)])
+	return out
 static func promote(h: Dictionary, id: String) -> bool:
 	if not ready(h) or not row_of(rank(h) + 1).any(func(u): return String(u.id) == id): return false
 	h["ups"] = ups(h) + [id]; h["glad"] = int(G.state.day); G.changed.emit(); return true
@@ -183,7 +189,7 @@ static func let_go(h: Dictionary) -> void:
 static func older() -> void:
 	## A save from before 1.19.0: everyone starts on the lowest wage, and the promotions their days have earned are waiting for them. What somebody had
 	## specialized in is one of the upgrades to choose now.
-	away()
+	for h in everyone(): if not h.has("uid"): h["uid"] = G.uid()      # playing together, two games tell people apart by it (Net._diff)
 	if G.state.get("wages290", false): return
 	G.state["wages290"] = true
 	for h in G.state.get("crew", []): h["ups"] = []; h.erase("trade"); h["paid"] = int(G.state.day)

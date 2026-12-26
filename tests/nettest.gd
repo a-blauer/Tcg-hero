@@ -192,6 +192,9 @@ func _host() -> void:
 	say(put >= 3 and Net.area() == "meadow", "the host stocks the case, opens the shop and stays out on the island (%d cards on show)" % put)
 	say(await until(func(): return w.town.customers.size() >= 1, 40.0) and not w.in_shop() and w.town.shop_live(), "with the joiner in the shop, customers come in, though the host is away")
 	say(w.crowd() == 1 and w.more(3) == 3, "and with the joiner back in the shop, the zone's enemies are counted and built for the one tamer who is out there")
+	say(await until(func(): return step("staff_join") >= 1, 200.0) and await until(func(): return G.hands() == 0 and Crew.away().size() == 1, 10.0) and Crew.rank(Crew.away()[0]) == 2 and Crew.has(Crew.away()[0], "quick"), "the joiner's promotion and leave reach the host: on leave once, and off the staff (%d on the staff, %d on leave)" % [G.hands(), Crew.away().size()])
+	G.state.q["staff_host"] = 1; say(await until(func(): return step("staff_join") >= 2, 30.0) and await until(func(): return G.hands() == 1 and Crew.away().is_empty(), 10.0) and Crew.paid(G.state.crew[0]), "and coming back, already paid for today")
+	G.state.crew[0]["paid"] = 0; var g19 := int(G.state.gold); G.state.gold = 0; G.state.q["staff_host"] = 2; await until(func(): return step("staff_join") >= 3, 30.0); var byj19: bool = await until(func(): return Crew.unpaid().is_empty(), 10.0); G.state.gold += g19; say(byj19, "wages the joiner pays out of their purse are paid for the host")
 	say(await until(func(): return step("client_step") == 8, 200.0) and int(G.state.stats.sold) > sold0 and int(G.state.gold) > gold9 and Net.area() == "meadow", "the joiner rings a customer up at the counter: the sale and the gold are the shop's (gold %d to %d)" % [gold9, int(G.state.gold)])
 	say(step("client_put") >= 1 and int(G.state.items.wood) >= wood0 + step("client_put") and G.carried("wood") == own_wood, "what the joiner put away at the hatch is in the host's stock (%d wood, was %d)" % [int(G.state.items.wood), wood0])
 	say(await until(func(): return ((G.state.guests.get("testclient", {}) as Dictionary).get("bag", {}) as Dictionary).has("items"), 12.0), "and the joiner's bag is kept with their tamer in the host's save")
@@ -442,6 +445,11 @@ func _join() -> void:
 	heard[0] = ""; if nt2.has("cb"): nt2.cb.call()
 	say(await until(func(): return heard[0].begins_with(wname + ": "), 6.0), "and has something to say: %s" % heard[0].substr(0, 70))
 	await wait(0.4); say(is_instance_valid(wm) and wm.flip_h and absf(wm.position.x - wx) < 12.0, "having stopped and turned to face the joiner")
+	# 1.19.0: the staff are everyone's: the joiner gives a promotion, then leave, then calls them back, and unpaid staff are missing for both
+	var h19: Dictionary = G.state.crew[0]; h19["xp"] = 6.0; var pm19: bool = Crew.promote(h19, "quick"); await wait(0.6); Crew.put_on_leave(h19); G.state.q["staff_join"] = 1
+	say(pm19 and await until(func(): return step("staff_host") >= 1, 30.0), "the joiner promotes the clerk and puts them on leave, and the host's game has it")
+	var cb19: bool = Crew.call_back(Crew.away()[0]); G.state.q["staff_join"] = 2; say(cb19 and G.hands() == 1 and Crew.away().is_empty(), "and calls them back"); await until(func(): return step("staff_host") >= 2, 30.0)
+	say(await until(func(): return Crew.unpaid().size() == 1, 20.0), "somebody the host's game could not pay is not in the shop for the joiner either"); G.state.player["purse"] = G.purse() + 5000; Crew.pay_now(); G.state.q["staff_join"] = 3
 	G.state.q["client_step"] = 8
 	# the city's shops are rooms like any other: two players in the tavern see each other there
 	var door9: Array = w.town.things.filter(func(th): return String(th.get("town_shop", "")) == "tavern")

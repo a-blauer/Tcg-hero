@@ -2737,8 +2737,9 @@ func best_post(h: Dictionary) -> String:
 	return any
 
 func fill_posts() -> int:
-	var n := 0
-	for h in state.crew:
+	var n := 0; var free: Array = state.crew.filter(func(h): return String(h.post) == "")
+	if hand_at("counter") == null: free.sort_custom(func(a, b): return Crew.fits(a, "counter").size() > Crew.fits(b, "counter").size())      # 1.19.0: whoever is best with customers gets the counter
+	for h in free:
 		if String(h.post) == "":
 			var p := best_post(h)
 			if p != "": h["post"] = p; n += 1
@@ -2998,7 +2999,7 @@ func new_hand() -> Dictionary:
 	var names: Array = DB.FOLK_NAMES.filter(func(n): return not used.has(n))
 	var nm: String = String(names[randi() % names.size()]) if not names.is_empty() else "Give %d" % (state.crew.size() + 1)
 	var ks: Array = DB.KNACKS.keys()
-	return {"name": nm, "look": randi() % DB.VILLAGERS.size(), "hue": snappedf(randf(), 0.01), "knack": String(ks[randi() % ks.size()]), "post": "", "day": int(state.day), "ups": [], "paid": int(state.day)}
+	return {"uid": uid(), "name": nm, "look": randi() % DB.VILLAGERS.size(), "hue": snappedf(randf(), 0.01), "knack": String(ks[randi() % ks.size()]), "post": "", "day": int(state.day), "ups": [], "paid": int(state.day)}
 
 func add_hands(n: int) -> void:
 	## Hands taken on for nothing: old saves that had staff before staff were people, and the tests.
@@ -3009,8 +3010,8 @@ func add_hands(n: int) -> void:
 func hire_cost() -> int: return int(Crew.WAGES[0])      # 1.19.0: no fee, only the first day's wage
 
 func hire() -> bool:
-	if hands() >= pop_cap() or not pay({"gold": hire_cost()}): return false
-	var h := new_hand(); state.crew.append(h); h["post"] = best_post(h); assign_workers(); flag("hire"); changed.emit(); return true
+	if hands() >= pop_cap() or funds() < hire_cost(): return false
+	Crew._pay(hire_cost()); var h := new_hand(); state.crew.append(h); h["post"] = best_post(h); assign_workers(); flag("hire"); changed.emit(); return true
 
 func dismiss(h: Dictionary) -> void:
 	state.crew.erase(h); assign_workers(); changed.emit()

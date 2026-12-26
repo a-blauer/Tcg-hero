@@ -24,7 +24,7 @@ static func page(win) -> void:
 			_hand(win, c, h, y, is_same(h, pick), true); y += 43.0
 	for ty in ["cottage", "townhouse", ""]:                            # what would make room for more, while the board has room to say so
 		if y > 180.0 or room >= 5: break
-		var r := _blank(c, y, false); pic(r, Plans.icon_of(ty) if ty != "" else DB.icon("house"), true); Desk.words(r, String(DB.BUILDINGS[ty].name) if ty != "" else "A bigger shop", Vector2(42, 5), 182, "Dim", 14); Desk.words(r, String(DB.BUILDINGS[ty].desc).trim_suffix(".") if ty != "" else "Room for one more with each size", Vector2(42, 20), 184, "Dim", 13); y += 43.0
+		var r := _blank(c, y, false); pic(r, Plans.icon_of(ty) if ty != "" else DB.icon("house"), true); Desk.words(r, String(DB.BUILDINGS[ty].name) if ty != "" else "A bigger shop", Vector2(42, 5), 182, "Dim", 14); Desk.words(r, String(DB.BUILDINGS[ty].desc).get_slice(".", 0) if ty != "" else "Room for one more with each size", Vector2(42, 20), 184, "Dim", 13); y += 43.0
 	c.custom_minimum_size = Vector2(230, y); win.keep_scroll(Desk.scroll(st, c, Vector2(12, 28), Vector2(238, 216)), maxf(0.0, at - 90.0))
 	_foot(win, st, n, room)
 	if pick.is_empty(): _nobody(st)
@@ -68,7 +68,7 @@ static func _foot(win, st: Control, n: int, room: int) -> void:
 		Desk.words(st, "%d not paid today" % Crew.unpaid().size(), Vector2(13, 279), 110, "LightWarn", 13)
 		Desk.key(st, "Pay %s" % Coin.s(due), func(): Sfx.play("coin" if Crew.pay_now() > 0 else "error", 0.7); win.rebuild(), Vector2(128, 276), Vector2(116, 19), "Small", "" if G.funds() >= Coin.q(Crew.unpaid().map(func(h): return Crew.wage(h)).min()) else "The shop and your purse are both short of gold.", "Pay them for today and they come in to work."); return
 	var short: bool = G.funds() < bill; Desk.words(st, "Wages every morning", Vector2(13, 279), 120, "LightWarn" if short else "Dim", 13)
-	var bl := UIKit.icon_label("gold", Coin.s(bill), "LightBad" if short else "LightStrong"); bl.tooltip_text = "Everyone on your staff is paid each morning: first from the shop's gold, then from your purse.\nAnyone you can't pay stays home until you can." ; bl.mouse_filter = Control.MOUSE_FILTER_STOP; var hb := UIKit.hbox(0); hb.alignment = BoxContainer.ALIGNMENT_END; hb.add_child(bl); Desk.put(st, hb, Vector2(140, 278), Vector2(104, 18))
+	var bl := UIKit.icon_label("gold", Coin.s(bill), "LightBad" if short else "LightStrong"); bl.tooltip_text = "Paid each morning from the shop's gold, then from your purse.\n" + "Anyone you can't pay stays home until you can."; bl.mouse_filter = Control.MOUSE_FILTER_STOP; var hb := UIKit.hbox(0); hb.alignment = BoxContainer.ALIGNMENT_END; hb.add_child(bl); Desk.put(st, hb, Vector2(140, 278), Vector2(104, 18))
 
 static func _nobody(st: Control) -> void:
 	var s := Desk.sheet(st, "note", Vector2(260, 5), Vector2(341, 78)); Desk.box(s, UIKit.sunk_box(Color("1f150e"), UIKit.NIGHT, 2, 2), Vector2(8, 7), Vector2(64, 64)); Desk.pic(s, UIKit.smooth(DB.icon("pop"), 3), Vector2(16, 17)); Desk.words(s, "Jobs", Vector2(82, 8), 240, "Title", 19); Desk.text(s, "Hire someone, then choose their job. They sell and make things while you are out.", Vector2(82, 31), 248, "Soft", 14, 3)
@@ -125,7 +125,7 @@ static func _card(win, st: Control, h: Dictionary, u: Dictionary, r: int, at: Ve
 static func _on_leave(win, st: Control, h: Dictionary) -> void:
 	## Somebody who is on leave: what they keep, and calling them back.
 	var why := Crew.back_why(h); var cost := Crew.back_costs(h); var s := Desk.sheet(st, "note_kraft", Vector2(260, 92), Vector2(341, 96)); Desk.pic(s, art("leave", 48), Vector2(14, 14)); Desk.words(s, "%s is on leave" % String(h.name), Vector2(76, 8), 252, "Title", 18)
-	Desk.text(s, "They earn no wage, do no work and take no place on your staff. They keep their rank, their upgrades and their days at work.", Vector2(76, 28), 256, "", 13, 3)
+	Desk.text(s, "No wage, no work, no place taken on your staff. They keep all they have learned.", Vector2(76, 28), 256, "", 13, 3)
 	Desk.key(s, "Call back", func():
 		if Crew.call_back(h): Sfx.play("reward", 0.7); win.row = 0; G.toast.emit("%s is back%s." % [String(h.name), ", at the %s" % G.post_name(String(h.post)) if String(h.post) != "" else ""], "house"); win.rebuild()
 		else: Sfx.play("error"), Vector2(76, 68), Vector2(90, 21), "GoldButton", why, "They come in today." if cost > 0 else "They are already paid for today.")
@@ -176,7 +176,7 @@ static func _job(win, into: Control, p: Dictionary, pick: Dictionary, y: float) 
 		tip = "Serves customers so that cards sell without you." if id == "counter" else ("Unloads the crates your properties send, as soon as there is room in stock." if plain else win._does(p.b)); if not plain and int(p.b.lvl) > 1: name += "  (level %d)" % int(p.b.lvl)
 	var r := Desk.box(into, UIKit.paper_box(Color("fddcb0") if here else UIKit.PAPER_HI, UIKit.LINE, 0, 0, UIKit.BRASS if here else Color(0, 0, 0, 0)), Vector2(0, y), Vector2(332, 38)); r.mouse_filter = Control.MOUSE_FILTER_PASS; r.tooltip_text = tip; pic(r, Plans.icon_of("town_hall" if id == "counter" else ("card_press" if line else ("storehouse" if plain else String(p.b.type))))); var w := 270.0
 	if not pick.is_empty():
-		var fits := G.knack_fits(pick, String(p.kind)); w = 118.0 if fits else 172.0
-		if fits: var ch := UIKit.chip("Good fit", "Good"); ch.tooltip_text = "%s: %s" % [String(DB.KNACKS[pick.knack].name), String(DB.KNACKS[pick.knack].desc)]; ch.mouse_filter = Control.MOUSE_FILTER_STOP; Desk.put(r, ch, Vector2(170, 10))
+		var fits := Crew.fits(pick, String(p.kind)); w = 118.0 if not fits.is_empty() else 172.0
+		if not fits.is_empty(): var ch := UIKit.chip("Good fit", "Good"); ch.tooltip_text = "\n".join(fits); ch.mouse_filter = Control.MOUSE_FILTER_STOP; Desk.put(r, ch, Vector2(170, 10))
 		var full: bool = line and not here and G.line_room() <= 0; Desk.key(r, "Works here now" if here else ("Swap" if there != null else "Assign here"), func(): G.set_post_for_good(pick, id); Sfx.play("confirm", 0.6); win.rebuild(), Vector2(226, 9), Vector2(100, 20), "Small", "%s already works here." % String(pick.name) if here else (("Build a Paper Vat, Ink Mill, Card Press or Card Cutter first." if G.line_cap() == 0 else "Full: one person per machine.") if full else ""), "Swap with %s." % String(there.name) if there != null else "")
 	Desk.words(r, name, Vector2(48, 4), w, "Strong", 14); Desk.words(r, sub, Vector2(48, 19), w, "Warn" if bad else "Soft", 13)

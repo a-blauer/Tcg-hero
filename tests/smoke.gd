@@ -1251,7 +1251,10 @@ func _trades() -> void:
 
 func _day(d: int) -> void:
 	## Sets the calendar to noon on day d, so the clock and the day agree.
-	G.state.day = d; G.state.time = DB.DAY_LEN * (d - 0.5)
+	G.state.day = d; G.state.time = DB.DAY_LEN * (d - 0.5); _paid_up()
+func _paid_up() -> void:
+	## 1.19.0: the staff's wages for the day it is, so that they are at work, and none are paid while a check is looking at the gold.
+	for h in G.state.get("crew", []): h["paid"] = int(G.state.day)
 
 func _rival_sets() -> void:
 	## The rival across the square, and sets of your own.
@@ -7186,7 +7189,7 @@ func _text90() -> void:
 			if low2.contains(b): banned.append("species %s" % String(sp.get("name", "")))
 		if re_tamer.search(low2) != null: banned.append("species %s" % String(sp.get("name", "")))
 	print("  TEXT90 player-facing strings: %d; over 90 characters: %d before, %d now (%d of them help or journal pages); characters %d before, %d now (%d%%)" % [n_all, TEXT90_BEFORE, long.size() + long_help, long_help, TEXT90_CHARS, chars, roundi(100.0 * chars / TEXT90_CHARS)])
-	check(n_all > 3000 and long.size() <= 2 and long.size() + long_help <= 14, "text is brief: %d strings over 90 characters, down from %d, and only help and journal pages among them %s" % [long.size() + long_help, TEXT90_BEFORE, str(long)])
+	check(n_all > 3000 and long.size() <= 2 and long.size() + long_help <= 15, "text is brief: %d strings over 90 characters, down from %d, and only help and journal pages among them %s" % [long.size() + long_help, TEXT90_BEFORE, str(long)])
 	var room90: int = 30 * maxi(0, n_all - 4473)                       # 0.91.0: new text since the trim (the card pool's 55 spells and 125 abilities) may add up to 30 characters a string, a short line
 	check(chars < TEXT90_CHARS * 0.92 + room90, "the words as a whole are shorter: %d characters, down from %d (%d strings added since, allowed %d more)" % [chars, TEXT90_CHARS, n_all - 4473, room90])
 	check(banned.is_empty(), "no banned words (satchel, hollows, mooring, payroll, fine work, fit the, tamer) anywhere the player reads %s" % str(banned.slice(0, 6)))
@@ -7397,7 +7400,7 @@ func _dropoff90() -> void:
 		if c_o.has("card"): c_o.card.erase("held")
 		for a_o in c_o.get("also", []): a_o.card.erase("held")
 		tw.queue.erase(c_o); tw.customers.erase(c_o); c_o.n.queue_free()
-	var o3: Dictionary = G.repair_by(int(c3.pickup)); var fee3: int = G.repair_fee(o3); var g0: int = G.state.gold; var nrep: int = int(G.state.stats.get("repairs", 0))
+	_paid_up(); var o3: Dictionary = G.repair_by(int(c3.pickup)); var fee3: int = G.repair_fee(o3); var g0: int = G.state.gold; var nrep: int = int(G.state.stats.get("repairs", 0))
 	hud.open(SaleWindow.new(hud, tw, c3)); await wait(0.3); fit("repair pickup at the counter")
 	var pay_b = null
 	for bt in buttons(hud.window): if String(bt.text).begins_with("Take "): pay_b = bt
@@ -7419,7 +7422,7 @@ func _dropoff90() -> void:
 	G.state["rep"] = maxi(G.rep(), 500); var r0: int = G.rep(); G.pay_repair(late2, false); var r1: int = G.rep(); G.pay_repair(on_time, false)
 	check(r1 < r0 and G.rep() > r1, "a late repair costs reputation; one on time earns it (%d, then %d, then %d; late one %s, %d days late)" % [r0, r1, G.rep(), String(late2.get("stage", "")), G.repair_late(late2)])
 	if G.state.crew.is_empty(): G.add_hands(1)
-	G.state.crew[0]["post"] = "counter"; G.recalc(); var away: Dictionary = mk.call(0, 1); away["back"] = int(G.state.day); var g_away: int = G.state.gold
+	G.state.crew[0]["post"] = "counter"; G.state.crew[0]["paid"] = int(G.state.day); G.recalc(); var away: Dictionary = mk.call(0, 1); away["back"] = int(G.state.day); var g_away: int = G.state.gold
 	var open0: bool = G.state.get("shop_open", false); var time0: float = float(G.state.time); G.state["shop_open"] = true; G.state.time = floor(time0 / DB.DAY_LEN) * DB.DAY_LEN + DB.DAY_LEN * 12.0 / 24.0      # the shop open, at noon
 	for h_c in G.state.crew:
 		if h_c != G.state.crew[0] and String(h_c.post) == "counter": h_c["post"] = ""

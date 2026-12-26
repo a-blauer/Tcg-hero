@@ -108,7 +108,7 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 - **Orders and lots:** a Mail-order Desk takes bulk orders by blimp. An Auction Block sells one lot a night.
 - **Events:** host a tournament night at the Play Tables.
 - **Premises:** a Window Display and a better sign (shop screen, Grow) bring more people in. A Cellar ages cards. The loft (shop screen, Grow) is a third room, and there is a floor upstairs with four bedrooms.
-- **Staff:** days at a post take a hand from Apprentice to Master. At Skilled they choose a specialty on the Staff screen.
+- **Staff:** each is paid every morning, from 10 gold a day. Days at work make them ready for a promotion, from Apprentice up to Master. It doubles their wage and gives an upgrade you choose. Someone you don't need for now can go on leave.
 - **The rival:** Vellum & Vane, east of the square, races you for the week's takings. Win four weeks and you can buy them out.
 - **Your own sets:** at a Typesetter's Desk, name a set, choose six creatures and send it to the printer. Launch day fills the shop.
 
@@ -176,6 +176,18 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 **Changes in 0.25.3.** Title picture again. The hero now holds the sword raised straight overhead, with a glint at its point. The right side is cleared: the string lights, flower bed, drying line and poles are gone, the house stands further right, and in front of it is one newly drawn printing press: a wooden frame with two rollers, a crank, four pots of ink in a row on top, and a sheet of six cards coming out of the rollers.
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
+
+**Changes in 1.19.0: Staff earn a wage, and you decide who gets promoted.**
+- **A daily wage.** Hiring no longer costs a one-time fee. Everyone on your staff is paid each morning, starting at 10 gold a day, from the shop's gold first and then from your purse. The Staff page shows what each of them costs and what they cost together. Anyone you can't pay stays home, and comes in as soon as the shop has taken enough (until 5 pm) or you press Pay.
+- **Promotions.** Days at work make someone ready for a promotion, and you decide whether to give it. It doubles their wage from the next morning (10, 20, 40, 80, then 160 gold a day), makes them 6% faster, and lets you pick one of three upgrades: one for the counter, one for a station, one for any job. Four promotions make a Master.
+  - **Junior:** Good talker (customers pay 10% more), Fast hands (25% faster), or Small appetite (never needs a meal).
+  - **Skilled:** Showman (10% more customers), Thrifty (1 batch in 4 uses no materials), or Mentor (everyone else learns 50% faster).
+  - **Senior:** Upseller (1 customer in 5 buys another card), Big batches (1 batch in 5 makes double), or Helping hand (with nothing to do, they go and work at an empty station).
+  - **Master:** Collectors' friend (Rare and better cards sell for 15% more), Master's touch (25% faster, and cards come out one quality better), or Team leader (everyone else works 10% faster).
+- **Leave.** Put someone on leave and they cost nothing and take no place on your staff. Call them back whenever you like: they keep their rank, their upgrades and their days at work, and get their old job back if it is free.
+- **What your clerk is good at counts while you are out,** and for everything they sell. It used to count only while you were in the shop, and only for the first card.
+- **The Staff page** is redone: every upgrade has its own picture, "Good fit" counts upgrades too, and firing someone you have promoted is asked twice. Wren has an answer to "What do staff cost?"
+- **Older saves:** your staff start at 10 gold a day, with every promotion their days have earned waiting for you. What someone had specialized in is one of the upgrades to choose from.
 
 **Changes in 1.18.1: Water you can see, and cards at a glance.**
 - **Mirefen's water** looks like water. It was nearly black, with torn bits of duckweed all over it, and was hard to tell from land. Now it is blue-green with flat ripples and a bright edge along the shore, with a few rafts of lily pads and nothing else on it. The wet mud beside it has lost the pale blue pools that looked like water you could not cross, and the mist lies thinner.
