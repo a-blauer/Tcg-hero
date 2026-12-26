@@ -241,7 +241,7 @@ def _shade(im, at, base, W, k=(.42, .22)):
 def tint(W, ox, oy, zone):
     """How the light of the photograph colors things: the open ground in it against the ground as it is painted."""
     from art280_ground import turf_piece
-    a = np.array(W)[..., :3].reshape(-1, 3).astype(float); r, k = turf_piece('sand' if zone == 'coast' else zone); raw = TAB[r, (k * 2).astype(int)].reshape(-1, 3).astype(float); m0 = np.median(raw, 0); n = a / np.maximum(a.sum(1, keepdims=True), 1); d = np.abs(n - m0 / m0.sum()).sum(1); near = a[(d < .10) & (np.abs(a.sum(1) - m0.sum()) < 160)]
+    a = np.array(W)[..., :3].reshape(-1, 3).astype(float); r, k = turf_piece('sand' if zone == 'coast' else zone)[:2]; raw = TAB[r, (k * 2).astype(int)].reshape(-1, 3).astype(float); m0 = np.median(raw, 0); n = a / np.maximum(a.sum(1, keepdims=True), 1); d = np.abs(n - m0 / m0.sum()).sum(1); near = a[(d < .10) & (np.abs(a.sum(1) - m0.sum()) < 160)]
     return np.clip(np.median(near, 0) / m0, .7, 1.35) if len(near) > 4000 else np.ones(3)
 def look(zone, si, scale=2, box=None, bare='/tmp/yards/bare', out='/tmp/yards/art', shades=True):
     y = yard(zone, si); d, im, at = y.data(); sx, sy = y.site[0] * 16, y.site[1] * 16; p = '%s/g_%s_%d.png' % (bare, zone, si); near = []
