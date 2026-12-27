@@ -115,7 +115,7 @@ func _host() -> void:
 	say(await until(func(): return dk("hall_j") >= 2, 20.0) and GrandHall.stage() == 1 and GrandHall.fund().is_empty(), "the joiner puts in the rest and builds the first stage (stage %d, %s)" % [GrandHall.stage(), str(GrandHall.fund())])
 	G.state["grand_hall"] = 0; G.state["rep"] = rep240; G.state.q["hall_h"] = 3; await until(func(): return dk("hall_j") >= 3, 10.0)
 	# 1.16.0: the shop's rank opens things for everyone, and a trophy is the shop's whoever picks it up
-	var rp260 := G.rep(); G.state["unlocks"] = []; G.state["beat"] = {}; G.state["rep"] = 95; G.state["rank_top"] = 2; await wait(0.3); G.add_rep(10); G.state.q["rank_h"] = 1
+	var rp260 := G.rep(); G.state["unlocks"] = []; G.state["beat"] = {}; G.state["rep"] = int(DB.REP_RANKS[2][0]) - 5; G.state["rank_top"] = 2; await wait(0.3); G.add_rep(10); G.state.q["rank_h"] = 1
 	say(await until(func(): return dk("rank_j") >= 1 and Trophy.mine("meadow") and Plans.beaten("meadow_3"), 20.0) and Ranks.top() == 3, "the joiner picks up the Slime King's crown for the shop"); G.state["rep"] = rp260; G.state.q["rank_h"] = 2; await until(func(): return dk("rank_j") >= 2, 10.0)
 	# 1.15.0: a machine is loaded by one player while the host's staff use it up
 	var v250: Dictionary = vat250(); G.state.items["fiber"] = int(G.state.items.get("fiber", 0)) + 90; v250["on"] = false; Loads.put(v250, "", 10); var all250: int = G.count("fiber") + Loads.n(v250, "fiber"); G.state.q["load_h"] = 1
