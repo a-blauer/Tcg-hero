@@ -7,10 +7,10 @@ from PIL import Image
 import art170_kit2 as K2
 from art170_kit2 import Fig, RAMPS, ROOT, SCALE
 import art92_cr2_serpents as A, art92_cr3_reptiles as B, art92_cr4_bugs as C, art92_cr4_under as D
-F = {'sun_cobra': B.COBRA_FORMS, 'grass_viper': B.VIPER_FORMS, 'gem_serpent': C.SERP_FORMS, 'archive_serpent': D.ARCH_FORMS, 'sea_serpent': A.SERPENT_FORMS, 'mud_eel': A.EEL_FORMS}
+F = {'sun_cobra': B.COBRA_FORMS, 'grass_viper': B.VIPER_FORMS, 'gem_serpent': C.SERP_FORMS, 'archive_serpent': D.ARCH_FORMS, 'sea_serpent': A.SERPENT_FORMS}
 # S the frame, r how thick, L how long it lies side on, up how high it holds its head, hd the head's length
 P = {'sun_cobra': dict(S=48, r=3.0, L=34, up=9, hood=1), 'gem_serpent': dict(S=48, r=3.6, L=33, up=8, horn=1, pat='gem'), 'archive_serpent': dict(S=48, r=3.6, L=33, up=8, crest=1, pat='band', sh=1),
-     'sea_serpent': dict(S=64, r=4.0, L=46, up=13, fins=1, sail=1), 'grass_viper': dict(S=32, r=2.1, L=23, up=4, pat='gem', only=(11, 12, 13, 14)), 'mud_eel': dict(S=32, r=2.2, L=22, up=1.5, fins=1, squat=.8, only=(11, 12, 13, 14))}
+     'sea_serpent': dict(S=64, r=4.0, L=46, up=13, fins=1, sail=1), 'grass_viper': dict(S=32, r=2.1, L=23, up=4, pat='gem', only=(11, 12, 13, 14))}      # 1.21.0: the Mud Eel is painted by art200_small.py
 def st(f, key, df=None, n=5):
     r = f.get(key, df)
     if r is None: return None

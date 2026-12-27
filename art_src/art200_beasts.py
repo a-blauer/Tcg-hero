@@ -183,6 +183,10 @@ FOX = dict(L=9, ln=6.6, hb=4.6, cb=5, neck=(6, 5.4), r=5.2, sn=6, s0=2.8, s1=1.4
 WOLF = dict(L=11, ln=8.4, hb=5.4, cb=6.6, neck=(7.6, 6.4), r=5.2, sn=7.4, s0=3.2, s1=1.9, droop=1.4, el=5.8, tail='brush', tl=11, tw=3.7, hump=1.2, iris='petal_yellow')
 RAM = dict(L=9.6, ln=6.8, hb=6, cb=6.4, neck=(6.8, 4.8), r=4.6, sn=5, s0=3, s1=2.1, droop=2.4, horn='ram', hoof=1, tail='stub', ear='droop', el=4, hump=.6)
 STAG = dict(S=80, L=15, ln=8.2, hb=5.8, cb=6.6, neck=(7, 14.6), r=4.7, sn=7, s0=3, s1=1.7, droop=2, ear='leaf', el=6, horn='antler', hoof=1, tail='deer', nt=.6, th=.94, bige=True)
+def boar_(k):
+    """1.21.0: the boars have the body of the Hedge Mauler (art171_beasts.py boar), in their own coats."""
+    def go(K): o = (thistle_ if k == 'thistle' else harvest_)(*K); return frames_of(lambda p: boar(p, o), lambda b, s: boarf(o, b == 1, s))
+    return go
 SET = {
     'burrow_fox': beast(**FOX), 'thorn_fox': beast(**{**FOX, 'col': 'B', 'hcol': 'B', 'muz': 'A', 'belly': 'A', 'bib': 'A', 'tip': 'A', 'tcol': 'B', 'leg': 'bark_dark', 'foot': 'bark_dark', 'mane_': lambda f, ra, rf, h, p, g, o: [(f.limb((ra[0] - 1 + i * 4.4, ra[1] - 4), (ra[0] - 2.6 + i * 4.4, ra[1] - 8.6 - (i % 2)), .9, .5, 'leaf_dark'), f.plate([(ra[0] + i * 4.4 - 2, ra[1] - 5.4), (ra[0] + i * 4.4 + 2.4, ra[1] - 7.4), (ra[0] + i * 4.4 + 1.4, ra[1] - 4)], 'leaf', n=(-.1, -.3))) for i in range(4)]}),
     'moss_wolf': beast(**WOLF, tip='B', belly='C', bib='C', muz='C', mane_=lambda *a: (ruff('B')(*a), moss('leaf')(*a)), manef=rufff('B'), coatf=mossf('leaf')),
@@ -190,8 +194,8 @@ SET = {
     'dust_jackal': beast(**{**WOLF, 'L': 11.4, 'ln': 7.4, 'hb': 4.5, 'cb': 5.4, 'r': 4.6, 'el': 8, 'sn': 7, 's0': 2.6, 's1': 1.4, 'tw': 3, 'th': .84, 'iris': None}, bige=True, col='B', hcol='B', tcol='B', leg='B', tip='A', sad='A', coat=saddle, muz='C', belly='C', bib='C'),
     'frost_lynx': beast(L=10.4, ln=7.8, hb=5.6, cb=6, neck=(6.8, 5.4), r=5.6, sn=3.8, s0=3, s1=2.2, droop=1.8, ear='tuft', el=6, tail='stub', th=1.08, iris='magic_teal', muz='petal_white', belly='petal_white', bib='petal_white', spot='C', coat=spots, rise=1.4, mane_=lambda f, ra, rf, h, p, g, o: [f.plate([(h[0] - 1, h[1] + a), (h[0] - 3.4, h[1] + a + 5), (h[0] + 2, h[1] + a + 2)], g(None, 'A'), n=(-.1, .2)) for a in (1, 3)]),
     'laughing_hyena': beast(**{**WOLF, 'hb': 4.8, 'cb': 6.8, 'hump': 3.4, 'neck': (7.4, 5.4), 'r': 5.2, 'sn': 6.4, 's0': 3.4, 's1': 2.6, 'ear': 'round', 'el': 6, 'tail': 'long', 'tl': 7, 'iris': 'petal_yellow'}, spot='B', coat=spots, muz='B', sncol='B', tip='B', mane_=bristle('B', 5, 8), manef=bristlef('B', 5), foot='B'),
-    'thistle_boar': beast(S=80, cx=-2, L=8.4, ln=8.6, hb=7, cb=8.2, neck=(8.2, 2.2), r=6.2, sn=8.4, s0=4.4, s1=2.6, droop=3, el=5, tail='curl', tusk=1, snoutdisc='cloth_pink', hoof=1, hump=2, muz='A', cheek=0, th=1.1, iris='fire', mane_=lambda *a: (bristle('A', 4, 7)(*a), moss('B', 'C')(*a)), manef=bristlef('A', 4), coatf=mossf('B', 'C')),
-    'harvest_boar': beast(S=80, cx=-2, L=7.8, ln=9, hb=7.4, cb=8.2, neck=(8.2, 1.4), r=6.2, sn=8, s0=4.4, s1=2.7, droop=3, ear='droop', el=5, tail='curl', tusk=1, snoutdisc='cloth_pink', hoof=1, hump=1.6, muz='A', cheek=0, th=1.1, belly='B', mane_=lambda *a: (bristle('C', 4, 7)(*a), [f_leaf(a[0], (a[1][0] + 2 + i * 5, a[1][1] - 6.4 - (i % 2)), i) for i in range(4)]), manef=bristlef('C', 4)),
+    'thistle_boar': boar_('thistle'),
+    'harvest_boar': boar_('harvest'),
     'pasture_ram': beast(**{**RAM, 'fur': 0, 'hb': 6.6, 'cb': 6.8}, wool='A', hcol='B', muz='B', leg='B', hrn='C', cheek=0, coat=wool('A'), coatf=woolf('A'), tcol='A'),
     'quartz_ram': beast(**RAM, fur=0, hrn='C', muz='B', leg='A', coat=wool('B', .9), coatf=woolf('B', .9), mane_=crystals('B'), cheek=0),
     'thunder_ram': beast(**{**RAM, 'fur': 0, 'hb': 6.6, 'cb': 7}, col='B', wool='B', hcol='A', muz='A', leg='A', hrn='C', cheek=0, coat=wool('B'), coatf=woolf('B'), tcol='B', iris='petal_yellow', over=lambda f, ra, rf, h, p, g, o: [f.line((ra[0] + a, ra[1] + b), (ra[0] + a + c, ra[1] + b + d), 'petal_yellow:4') for a, b, c, d in ((2, -4, 2, 3), (4, -1, -2, 1), (2, 0, 2, 3), (9, -5, 2, 3), (11, -2, -2, 1), (9, -1, 2, 3))]),

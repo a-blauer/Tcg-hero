@@ -246,4 +246,10 @@ SET = {
 }
 def tar(K): B = {'stone': 'coal', 'basalt': 'bark_dark'}.get(K[1], K[1]); return slime(col=B, core=tarstuff, eye='petal_yellow')(K)
 SET['tar_slime'] = tar
+def mudeel(K):
+    """1.21.0: the Brine Eel's body (art171_beasts.py eel) at three fifths of its size: it was a smear in the mud."""
+    A = ['bark_dark:0', 'soil:2', 'soil:4', 'soil:6', 'soil:7'] if K[0] == 'soil' else K[0]; o = dict(col=A, belly=K[3], fin=K[1], spot=K[2], eye='petal_red' if K[0] == 'petal_white' else 'petal_yellow'); k = SCALE[0]; SCALE[0] = k * .6
+    try: return frames_of(lambda p: eel(p, o), lambda b, s: eelf(o, b == 1, s))
+    finally: SCALE[0] = k
+SET['mud_eel'] = mudeel
 if __name__ == '__main__': main(SET)

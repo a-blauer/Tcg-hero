@@ -88,3 +88,4 @@ tomb_scarab | cloth_navy/cloth_purple/obsidian/cloth_pink/gold | gold/magic_gree
 candle_wisp | brass/cloth_orange/steel/leaf/gold | petal_yellow/cloth_orange/petal_white/cloth_pink/brass | fire/fire/coal/magic_green/petal_white
 mimic | leather/bark_dark/obsidian/water/gold | cloth_brown/bark_dark/obsidian/water/brass | gold/magic_green/petal_blue/steel/petal_white
 gargoyle | stone/slate/marble/cloth_navy/gold | stone/slate/marble/cloth_navy/fire | stone/slate/marble/cloth_navy/fire
+mud_eel | soil/clay/petal_white/rust/gold | leaf_dark/leaf_dark/stone_warm/ember/brass | magic_green/magic_green/magic_green/petal_yellow/salt | fur_cream/fur_cream/salt/cloth_orange/petal_yellow

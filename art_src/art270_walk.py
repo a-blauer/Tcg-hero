@@ -113,7 +113,7 @@ def jobs():
         keep = {}
         for nm in ('F1', 'F2'):
             if nm in M.__dict__: keep[nm] = M.__dict__[nm]; M.__dict__[nm] = B.P()
-        for nm in ('quadf', 'hulkf', 'birdf', 'snakef'):
+        for nm in ('quadf', 'hulkf', 'birdf', 'boarf', 'apef', 'stalkerf', 'eelf', 'crawlerf', 'lurkerf'):
             if nm in M.__dict__: keep[nm] = M.__dict__[nm]; M.__dict__[nm] = lambda o, b, s, g=keep[nm]: g(o, b, 0)
         try: return fn()
         finally: M.__dict__.update(keep)

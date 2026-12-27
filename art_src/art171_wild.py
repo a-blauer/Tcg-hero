@@ -53,43 +53,44 @@ def blockhead(f, at, w, h, r, ear=0): x, y = at; f.plate([(x - w, y + h * .8), (
 def slit(f, x, y, c, p, w=2):
     if p['shut']: f.line((x, y), (x + w, y), 'ink:0'); return
     f.line((x - 1, y), (x + w + 1, y), 'ink:0'); f.line((x - 1, y + 1), (x + w + 1, y + 1), 'ink:0'); f.line((x, y), (x + w, y), c + ':4'); f.px(x + w, y + 1, c + ':3')
+# 1.21.0: these three are piles of rock on the body of the Slag Golem (art171_beasts.py ape, GOLEM): seen from the side they were a column with one arm.
+def spike(f, b, a, l, w, c):
+    """A crystal or an icicle: a long face in the light, a narrow one in the shade."""
+    t = pol(b, a, l); m = pol(b, a, l * .62); f.plate([pol(b, a - 90, w), pol(m, a - 90, w * 1.05), t, pol(m, a + 90, w * 1.05), pol(b, a + 90, w)], c, n=(-.1, -.1), curve=.95); q = R5(c); f.line(pol(b, a - 90, w * .3), pol(b, a, l * .86), q[4])
+def golem(rock, c, e, grow, **k):
+    C = R5(c); E = R5(e); return dict(GOLEM, rock=R5(rock), rockd=far(rock), hot=k.get('hot', [C[0], C[0], C[1], C[2], C[2]]), maw=k.get('maw', ['ink:0', C[0], C[1], C[2], C[3]]), eyes=(E[4], E[4], E[3]), brow=['ink:0'] * 3 + deep(rock)[1:3], grow=grow, **{q: v for q, v in k.items() if q not in ('hot', 'maw')})
 def crystal(b, c, e='petal_white'):
-    def deco(f, x, y, ch, p, B, v):
-        L_ = ((-11, -1, 12, 3, -4), (-7, -6, 17, 3.4, -2), (-1, -9, 13, 2.8, 1), (-13, 7, 8, 2.4, -4)) if v == 0 else ((-11, -3, 13, 3, -4), (11, -3, 13, 3, 4), (-5, -8, 15, 3, -2), (5, -8, 15, 3, 2))
-        shards(f, ch, L_, c); f.plate([(ch[0] - 1, ch[1] + 1), (ch[0] + 4, ch[1] - 3), (ch[0] + 7, ch[1] + 2), (ch[0] + 3, ch[1] + 8)], c, curve=.9) if v == 0 else (v == 1 and f.plate([(ch[0] - 4, ch[1] + 3), (ch[0], ch[1] - 2), (ch[0] + 4, ch[1] + 3), (ch[0], ch[1] + 10)], c, curve=.9))
-        for a, q in ((-6, 6), (4, 13), (-3, 14)): f.line((ch[0] + a, ch[1] + q), (ch[0] + a + 3, ch[1] + q - 3), R5(b)[4])
-    def head(f, h, p, v):
-        x, y = h; blockhead(f, (x, y), 6.4, 5.6, b); shards(f, (x, y - 4), ((-3, 0, 6, 1.8, -2), (1.6, 0, 8, 2, 1)), c)
-        for s in faces(v): slit(f, x + (1 if not s else s * 3 - 1), y - 1, e, p)
-    def arm(f, e, h, p): shards(f, (h[0] - 1, h[1] - 2), ((-2, 0, 5, 1.6, -1.6), (2, .4, 5.6, 1.6, .6)), c)
-    return dict(col=R5(b), deco=deco, head=head, arm=arm, B=.88)
+    def grow(f, A, where, at, v):
+        x, y = at
+        if where == 'back': [spike(f, (x + a, y + d), t, l, w_, c) for a, d, t, l, w_ in (((-9, 2, -150, 15, 3), (-9, -5, -128, 19, 3.6), (-3, -8, -104, 21, 3.8), (3, -8, -80, 14, 2.8)) if v == 0 else ((-10, -4, -122, 18, 3.4), (10, -4, -58, 18, 3.4), (-4.4, -8, -102, 21, 3.6), (4.4, -8, -78, 21, 3.6)))]
+        if where == 'top' and v < 2: q = (x + (2 if v == 0 else 0), y + 8); f.plate([(q[0] - 3.4, q[1]), (q[0], q[1] - 5.4), (q[0] + 3.4, q[1]), (q[0], q[1] + 6)], c, curve=.95)
+        if where == 'shoulder': s = v; [spike(f, (x + a, y - 4), t, l, 2, c) for a, t, l in ((-2.4, -112, 8), (2, -84, 9))]
+        if where == 'arm': s = v or -1; [spike(f, (x + s * 3.4, y + a), -90 + s * t, l, 1.8, c) for a, t, l in ((-2, 58, 7.4), (2, 78, 6))]
+        if where == 'head': [spike(f, (x + a, y - 5), t, l, w_, c) for a, t, l, w_ in (((-2.6, -118, 9, 2), (1.4, -92, 11, 2.3)) if v == 0 else ((-3, -106, 9, 2), (3, -74, 9, 2), (0, -90, 12, 2.3)))]
+    return golem(b, c, e, grow, lit=R5(c)[3])
 def ice(b, c, e='magic_blue', sn='snow'):
     SN = [sn + ':%d' % i for i in (3, 4, 5, 6, 7)] if sn == 'snow' else R5(sn)
-    def deco(f, x, y, ch, p, B, v):
-        f.ball((ch[0] - (3 if v == 0 else 0), ch[1] - 6), 11.6 if v == 0 else 13, 5.4, SN); shards(f, ch, ((-10, -8, 9, 2.4, -3), (-4, -10, 12, 2.6, -1), (2, -10, 8, 2, 1)) if v == 0 else ((-10, -8, 10, 2.4, -3), (10, -8, 10, 2.4, 3), (-4, -10, 11, 2.4, -1), (4, -10, 11, 2.4, 1)), c)
-        for a, l in ((-9, 6), (-5, 8), (-1, 5), (4, 7)): f.plate([(ch[0] + a - 1.4, ch[1] + 1), (ch[0] + a + 1.4, ch[1] + 1), (ch[0] + a, ch[1] + 1 + l)], c, curve=.4)
-        for a, q in ((-4, 12), (3, 15)): f.line((ch[0] + a, ch[1] + q), (ch[0] + a + 4, ch[1] + q - 4), R5(b)[4])
-    def head(f, h, p, v):
-        x, y = h; blockhead(f, (x, y), 6.2, 5.8, b); f.ball((x - .4, y - 4.4), 6.6, 2.8, SN)
-        for s in faces(v): slit(f, x + (1 if not s else s * 3 - 1), y - .6, e, p)
-        if v < 2: [f.plate([(x + a - 1, y + 4), (x + a + 1, y + 4), (x + a, y + 4 + l)], c, curve=.3) for a, l in (((-1, 4), (2, 6), (5, 3)) if v == 0 else ((-4, 4), (-1, 6), (2, 5), (4, 3)))]
-    def arm(f, e, h, p): f.ball((e[0], e[1] - 2), 4.6, 2.6, SN)
-    return dict(col=R5(b), deco=deco, head=head, arm=arm, fist=c, B=.86)
+    def grow(f, A, where, at, v):
+        x, y = at
+        if where == 'back': [spike(f, (x + a, y + d), t, l, w_, c) for a, d, t, l, w_ in (((-10, 0, -146, 14, 2.6), (-8, -6, -122, 17, 3), (-1, -9, -98, 16, 2.8)) if v == 0 else ((-10, -5, -120, 16, 2.8), (10, -5, -60, 16, 2.8), (0, -9, -90, 16, 3)))]
+        if where == 'top': [f.ball((x + a, y + d), r, r * .52, SN, edge=q == 0) for q, (a, d, r) in enumerate(((-10, -10.4, 6), (-3, -14.6, 6.4)) if v == 0 else ((0, -8.4, 9), (-6, -7.4, 5), (6, -7.4, 5)))]
+        if where == 'shoulder': f.ball((x, y - 4.4), 7.6, 3.6, SN); [spike(f, (x + a, y + 1.4), 90, l, 1.3, c) for a, l in ((-5, 6), (-1.4, 8), (2.4, 5.6))]
+        if where == 'arm': s = v or -1; [spike(f, (x + s * (1 + i * 1.4), y + 3 - i * 2), 90 - s * 16, l, 1.4, c) for i, l in enumerate((7, 8, 6))]
+        if where == 'brow': f.ball((x + (1.4 if v == 0 else 0), y - 6), 7.6, 3, SN); v < 2 and [spike(f, (x + a, y + 6 + (A['p']['jaw'] or 0)), 90, l, 1.1, c) for a, l in (((1, 4.4), (4, 6.4), (7, 4)) if v == 0 else ((-4, 4), (-1.4, 6.4), (1.6, 5), (4, 3.6)))]
+    return golem(b, c, e, grow, hot=deep(b))
 def lava(b, c, e='petal_yellow', top=None):
     C = R5(c)
-    def seam(f, a, z): f.line(a, z, C[2]); f.line((a[0], a[1] + 1), (z[0], z[1] + 1), C[1]); f.px((a[0] + z[0]) / 2, (a[1] + z[1]) / 2, C[4])
-    def deco(f, x, y, ch, p, B, v):
-        for a, q in ((-9, -3), (-5, -8), (1, -9)) if v == 0 else ((-10, -4), (10, -4), (-5, -8), (5, -8)): f.plate([(ch[0] + a - 5, ch[1] + q + 5), (ch[0] + a - 4, ch[1] + q - 3), (ch[0] + a, ch[1] + q - 5), (ch[0] + a + 4, ch[1] + q - 2), (ch[0] + a + 5, ch[1] + q + 5)], b, n=(-.1, -.3))
-        if top: [f.ball((ch[0] + a, ch[1] + q), 3.4, 1.8, top) for a, q in ((-9, -8), (-3, -12), (3, -10))]
-        else: [flame(f, (ch[0] + a, ch[1] + q), r, p['sw'] if p else 0) for a, q, r in ((-7, -10, 4.4), (-1, -13, 5))] if c in ('fire', 'magic_red') else None
-        if v < 2: f.ball((ch[0] + (4 if v == 0 else 0), ch[1] + 4), 4.6, 5, ['ink:0', C[0], C[1], C[2], C[2]], edge=False); f.ball((ch[0] + (4 if v == 0 else 0), ch[1] + 4.4), 2.8, 3.2, C, bias=.3, edge=False)
-        seam(f, (ch[0] - 8, ch[1] + 3), (ch[0] - 3, ch[1] + 9)); seam(f, (ch[0] - 3, ch[1] + 9), (ch[0] - 5, ch[1] + 15)); seam(f, (ch[0] + 2, ch[1] + 12), (ch[0] + 6, ch[1] + 16))
-    def head(f, h, p, v):
-        x, y = h; blockhead(f, (x, y), 6.4, 5.8, b)
-        for s in faces(v): slit(f, x + (1 if not s else s * 3 - 1), y - 1.4, e, p)
-        if v < 2: j = p['jaw']; a = x - (1 if v == 0 else 4); f.plate([(a, y + 2), (a + 7, y + 2), (a + 6, y + 3.4 + j), (a + 1, y + 3.4 + j)], [C[2], C[2], C[3], C[3], C[4]], edge=False)
-    def arm(f, e, h, p): seam(f, (e[0] - 2, e[1]), (h[0] - 1, h[1] - 4)); f.line((h[0] - 3, h[1]), (h[0] + 2, h[1] - 1), C[3])
-    return dict(col=R5(b), deco=deco, head=head, arm=arm, B=.9)
+    def grow(f, A, where, at, v):
+        x, y = at; s = (A['p'] or {}).get('sw', 0)
+        def fl(q, r): tongue(f, q, r, C, s) if not top else f.ball(q, r * .8, r * .44, top)
+        if where == 'back': [fl((x + a, y + d), r) for a, d, r in (((-11, -9, 6), (-5, -13, 7.4), (2, -12, 5.6)) if v == 0 else ((-10, -8, 6), (10, -8, 6), (-4, -11, 7), (4, -11, 7)))]
+        if where == 'head': [fl((x + a, y - 7), r) for a, r in (((-2.4, 5), (2.4, 5.6)) if v == 0 else ((-3.6, 5), (3.6, 5), (0, 6.4)))]
+        if where == 'shoulder': fl((x, y - 5.4), 5)
+    return golem(b, c, e, grow, hot=[C[0], C[1], C[2], C[3], C[3]], maw=[C[1], C[2], C[3], C[3], C[4]], crack=(C[2], C[4]), heart=c, lit=C[3])
+def tongue(f, at, r, C, s=0):
+    """A flame of any color."""
+    x, y = at
+    for z, i in ((1, 1), (.72, 2), (.44, 4)): f.plate([(x + r * .7 * z, y + r * .3 * z), (x + r * .5 * z, y - r * .5 * z), (x + s * .6, y - r * 1.6 * z), (x - r * .45 * z, y - r * .5 * z), (x - r * .7 * z, y + r * .3 * z)], [C[i]] * 5, edge=False)
 def tomb(b, t, e='magic_teal', gem='magic_teal'):
     """Cut blocks, a painted band, a carved headdress."""
     T_ = R5(t); D_ = deep(b)
@@ -252,10 +253,11 @@ def devil(b, e, leaf=None):
     return lambda: [d(p, 0, i) for i, p in enumerate(SP)] + [d(F1, 1, 1), d(F2, 1, 3), d(F1, 2, 1), d(F2, 2, 3)]
 
 def H(o): return fr_h(o)
+def HG(o): return lambda: [ape(p, o) for p in SP] + [apef(o, False, 1), apef(o, False, -1), apef(o, True, 1), apef(o, True, -1)]
 SET = {   # each: its five looks, in the order of its sheet's rows
-    'crystal_golem': [H(crystal('crystal_violet', 'crystal_pink')), H(crystal('cloth_navy', 'magic_pink')), H(crystal('petal_white', 'petal_red', 'magic_red')), H(crystal('cloth_navy', 'gold', 'petal_yellow')), H(crystal('gold', 'marble'))],
-    'ice_golem': [H(ice(['water:2', 'ice:1', 'ice:2', 'ice:3', 'ice:4'], 'ice')), H(ice('cloth_blue', 'crystal_violet', 'magic_violet')), H(ice('obsidian', 'copper', 'petal_yellow', 'cloth_brown')), H(ice('rust', 'cloth_orange', 'petal_white', 'ember')), H(ice('gold', 'marble', 'petal_white', 'marble'))],
-    'lava_golem': [H(lava('basalt', 'fire')), H(lava('coal', 'magic_red', 'petal_white')), H(lava('marble', 'petal_red', 'magic_red')), H(lava('cloth_pink', 'magic_green', 'petal_white', 'leaf')), H(lava('gold', 'petal_white', 'petal_white', 'marble'))],
+    'crystal_golem': [HG(crystal('crystal_violet', 'crystal_pink')), HG(crystal('cloth_navy', 'magic_pink')), HG(crystal('petal_white', 'petal_red', 'magic_red')), HG(crystal('cloth_navy', 'gold', 'petal_yellow')), HG(crystal('gold', 'marble'))],
+    'ice_golem': [HG(ice(['water:2', 'ice:1', 'ice:2', 'ice:3', 'ice:4'], 'ice')), HG(ice('cloth_blue', 'crystal_violet', 'magic_violet')), HG(ice('obsidian', 'copper', 'petal_yellow', 'cloth_brown')), HG(ice('rust', 'cloth_orange', 'petal_white', 'ember')), HG(ice('gold', 'marble', 'petal_white', 'marble'))],
+    'lava_golem': [HG(lava('basalt', 'fire')), HG(lava('coal', 'magic_red', 'petal_white')), HG(lava('marble', 'petal_red', 'magic_red')), HG(lava('cloth_pink', 'magic_green', 'petal_white', 'leaf')), HG(lava('gold', 'petal_white', 'petal_white', 'marble'))],
     'sandstone_golem': [tomb('sandstone', 'cloth_teal'), tomb(['leaf:1', 'leaf:2', 'leaf:4', 'leaf:5', 'leaf:6'], 'cloth_brown', 'petal_yellow', 'petal_yellow'), tomb('obsidian', 'cloth_purple', 'magic_violet', 'magic_violet'), tomb('cloth_pink', 'cloth_green', 'magic_green', 'magic_green'), tomb('gold', 'marble', 'petal_white', 'petal_white')],
     'stone_sentinel': [sentinel('stone', 'leaf', 'brass', 'magic_gold'), sentinel('slate', 'leaf_dark', 'cloth_teal', 'magic_green'), sentinel('obsidian', 'cloth_purple', 'magic_violet', 'magic_violet'), sentinel('rust', 'leaf_autumn', 'brass', 'fire'), sentinel('gold', 'leaf', 'marble', 'petal_white')],
     'bloom_shambler': [bloom('petal_red', 'petal_yellow', 'leaf'), bloom('magic_pink', 'petal_yellow', 'leaf_dark'), bloom('petal_white', 'cloth_white', ['leaf:1', 'leaf:2', 'leaf:4', 'leaf:5', 'leaf:6']), bloom('petal_violet', 'petal_yellow', 'cloth_navy', 'gold'), bloom('cloth_yellow', 'petal_white', 'gold', 'marble')],

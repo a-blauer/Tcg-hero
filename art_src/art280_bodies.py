@@ -593,12 +593,28 @@ def trl_torso(f, c):
     f.plate([(hip[0] - 6.2 * k, hip[1] - 1), (hip[0] + 7 * k, hip[1] - 1), (hip[0] + 6.6 * k, hip[1] + 6 * k), (hip[0] + 3 * k, hip[1] + 4.4 * k), (hip[0] + 1 * k, hip[1] + 7 * k), (hip[0] - 2 * k, hip[1] + 4.6 * k), (hip[0] - 6 * k, hip[1] + 6.4 * k)], o.get('skirt', 'fur_cream'), n=(-.05, .2)); belt(f, c, hip[0] - 6 * k, hip[0] + 6.8 * k, hip[1]); f.ball((hip[0] + 3 * k, hip[1] - 1.4), 1.7 * k, 1.7 * k, 'marble')
     o.get('chest') and f.ball((ch[0] + 2 * k, ch[1] + 2 * k), 5.6 * k, 5.4 * k, o['chest'])
     f.plate([(ch[0] + 3 * k, ch[1] - 6 * k), (ch[0] - 4 * k, ch[1] - 8 * k), (ch[0] - 10 * k, ch[1] - 3 * k), (ch[0] - 11.4 * k, ch[1] + 4 * k + t * .5), (ch[0] - 8.6 * k, ch[1] + 2.4 * k), (ch[0] - 8.8 * k, ch[1] + 9 * k + t * .6), (ch[0] - 5.4 * k, ch[1] + 4 * k), (ch[0] - 3.4 * k, ch[1] + 7 * k), (ch[0] - 1 * k, ch[1] - .6 * k)], H, n=(-.25, -.2), curve=.8); o.get('ice') and [shard(f, ch[0] + a * k, ch[1] + b * k, r, l * k, 1.7 * k, 'ice') for a, b, r, l in ((-6, -5, -118, 8), (-2, -6.4, -96, 7), (-9, -1, -146, 6))]
+NOSE = ['cloth_purple:0', 'cloth_purple:2', 'cloth_pink:1', 'cloth_pink:2', 'cloth_pink:3']      # bitten by the frost: the one warm thing about them, so the face can be read
+FANG = ['bark_pale:1', 'marble:2', 'marble:4', 'petal_white:4', 'petal_white:4']
+def trl_ear(f, x, y, z, q, S, e=0):
+    f.plate([(x, y - 2.2 * q), (x + z * 5 * q, y - 5 * q + e), (x + z * 10.4 * q, y - 5.4 * q + e * 1.6), (x + z * 7 * q, y - .6 * q + e * .8), (x + z * .6 * q, y + 2 * q)], S, n=(z * .15, -.3), curve=.5); f.line((x + z * 2.4 * q, y - .8 * q), (x + z * 7 * q, y - 3.4 * q + e), NOSE[1])
 def trl_head(f, c):
-    o, q, p = c.o, c.q, c.p; x, y = c.hd; S = o['skin']; H = o.get('hair', 'cloth_white'); j = p.get('jaw', 0); e = p.get('ear', 0); f.limb((c.chest[0] + 1, c.chest[1]), (x - 1, y + 1), 5.4 * q, 4.8 * q, S)
-    if o.get('beard'): f.plate([(x - 2 * q, y + 4 * q), (x + 7 * q, y + (6 + j * .5) * q), (x + 5 * q, y + 13 * q), (x + 2.6 * q, y + 10 * q), (x + .4 * q, y + 15 * q), (x - 2.6 * q, y + 9 * q)], o['beard'], n=(0, 0))
-    f.ball((x + 2 * q, y + (3.4 + j * .5) * q), 6.6 * q, 4.2 * q, S, bias=-.1); f.plate([(x + 1.8 * q, y + 2 * q), (x + 8.4 * q, y + 2 * q), (x + 7 * q, y + (3.4 + j) * q), (x + 2.6 * q, y + (3.4 + j) * q)], MAW, edge=False) if j else f.line((x + 1 * q, y + 3 * q), (x + 8 * q, y + 2.6 * q), T(S, 0)); f.ball((x - .4 * q, y - 1 * q), 6.8 * q, 5.0 * q, S); [f.limb((x + d * q, y + (4 + j * .6) * q), (x + (d + 1) * q, y - (1.4 - j * .5) * q), 1.4 * q, .5 * q, 'marble') for d in (2.4, 7.4)]
-    f.limb((x + 1 * q, y - 3.0 * q), (x + 6.6 * q, y - 2.8 * q), 1.9 * q, 1.6 * q, S, bias=.08); eye(f, x + 3 * q, y - 1.2 * q, o.get('eye', 'petal_yellow'), p.get('shut')); f.limb((x + 5.6 * q, y - 1.6 * q), (x + 10 * q, y + 1.6 * q), 1.9 * q, 2.7 * q, o.get('noseC', S), bias=.1)
-    f.plate([(x - 2 * q, y - 1.6 * q), (x - 6.4 * q, y - 4.6 * q + e), (x - 11 * q, y - 3 * q + e * 1.4), (x - 7 * q, y + .4 * q + e * .6), (x - 2.4 * q, y + 1.6 * q)], S, n=(-.2, -.3), curve=.5); o['hat'] == 'none' and f.plate([(x + 4.6 * q, y - 4 * q), (x + 1 * q, y - 8.6 * q + e * .3), (x - 5 * q, y - 8 * q), (x - 7.4 * q, y - 3 * q), (x - 2.6 * q, y - 4 * q), (x + 1 * q, y - 4.6 * q)], H, n=(-.1, -.3), curve=.7); o['hat'] != 'none' and hat(f, c, (x - .8 * q, y - .8 * q), q * .92, 0)
+    o, q, p = c.o, c.q, c.p; x, y = c.hd; S = o['skin']; H = o.get('hair', 'cloth_white'); M = o.get('belly', S); j = p.get('jaw', 0); e = p.get('ear', 0); bare = o['hat'] == 'none'
+    f.limb((c.chest[0] + 1, c.chest[1] - .6), (x - 1.4 * q, y + 1.4 * q), 5.8 * q, 5.0 * q, S)
+    if o.get('beard'): f.plate([(x - 3 * q, y + 4 * q), (x + 7.4 * q, y + (6 + j * .5) * q), (x + 5.4 * q, y + 12 * q), (x + 2.8 * q, y + 10 * q), (x + .2 * q, y + 14.6 * q), (x - 3.2 * q, y + 9 * q)], o['beard'], n=(0, 0))
+    # the jaw: it juts out past the nose, two tusks standing up from it
+    f.ball((x + 2.6 * q, y + (3.8 + j * .55) * q), 7.0 * q, 3.8 * q, M, bias=-.04)
+    f.plate([(x + .6 * q, y + 1.6 * q), (x + 9.4 * q, y + 1.8 * q), (x + 8.6 * q, y + (3 + j) * q), (x + 1.6 * q, y + (3 + j) * q)], MAW, edge=False) if j else f.line((x + .4 * q, y + 2.4 * q), (x + 8.8 * q, y + 2.2 * q), T(S, 0))
+    f.ball((x - .6 * q, y - 1.2 * q), 6.9 * q, 5.4 * q, S)
+    for d, l in ((3.2, 3.4), (7.8, 4.6)): a = (x + d * q, y + (3.2 + j * .8) * q); f.limb(a, (a[0] + .9 * q, a[1] - l * q), 1.35 * q, .5 * q, FANG, bias=.1)
+    # the eye in its socket, the nose, and a brow like a snowdrift
+    f.ball((x + 3.2 * q, y - 1.4 * q), 2.4 * q, 1.7 * q, [T(S, 0)] * 5, edge=False); eye(f, x + 3.2 * q, y - 1.4 * q, o.get('eye', 'petal_yellow'), p.get('shut'))
+    f.limb((x + 5.4 * q, y - 2.0 * q), (x + 9.4 * q, y - .4 * q), 1.7 * q, 2.9 * q, o.get('noseC', NOSE), bias=.08); f.px(x + 10 * q, y + 1.0 * q, NOSE[0])
+    f.limb((x + 1.2 * q, y - 3.8 * q), (x + 5.8 * q, y - 3.4 * q), 1.4 * q, 1.0 * q, S, bias=.12); f.line((x + 1.4 * q, y - 3.4 * q), (x + 6 * q, y - 2.8 * q), T(H, 3))
+    trl_ear(f, x - 2.6 * q, y - .6 * q, -1, q, S, e)
+    if bare:      # a mane of white hair, blown back in spikes
+        for a, l, b, d in ((-158, 9.5, -3.4, -2.2), (-138, 9.5, -2.6, -4), (-118, 8.6, -.6, -5), (-98, 7.4, 1.6, -5.2), (-76, 5.6, 3.4, -4.8)): u = (x + b * q, y + d * q); t = pol(u, a + e, l * q); f.plate([pol(u, a - 90, 2.4 * q), t, pol(u, a + 90, 2.4 * q)], H, n=(-.15, -.25), curve=.5)
+        f.limb((x - 4 * q, y - 3.8 * q), (x + 2.6 * q, y - 5.4 * q), 2.2 * q, 1.7 * q, H, edge=False)
+    else: hat(f, c, (x - .8 * q, y - 1.4 * q), q * .92, 0)
 def trl_torsof(f, c):
     o, k, cx, hip, ch = c.o, c.k, c.cx, c.hip, c.ch; S = o['skin']; H = o.get('hair', 'cloth_white'); f.ball((cx, hip - 3 * k), 8.0 * k, 6.8 * k, S); f.ball((cx, ch + 1 * k), 9.6 * k, 6.8 * k, S)
     if not c.back: f.ball((cx, hip - 2.6 * k), 5.6 * k, 5.2 * k, o.get('belly', S), edge=False, bias=.05); f.px(cx - .5, hip - 3 * k, T(S, 0)); o.get('chest') and f.ball((cx, ch + 2 * k), 7 * k, 5.6 * k, o['chest'])
@@ -606,11 +622,19 @@ def trl_torsof(f, c):
     if c.back: f.plate([(cx - 9 * k, ch - 5 * k), (cx + 9 * k, ch - 5 * k), (cx + 10 * k, ch + 4 * k), (cx + 6 * k, ch + 3 * k), (cx + 4 * k, ch + 10 * k), (cx, ch + 5 * k), (cx - 3.4 * k, ch + 11 * k), (cx - 6 * k, ch + 3 * k), (cx - 10 * k, ch + 4 * k)], H, n=(0, -.2), curve=.8); o.get('ice') and [shard(f, cx + a * k, ch + b * k, r, l * k, 1.7 * k, 'ice') for a, b, r, l in ((-5, 0, -112, 8), (0, -2, -90, 9), (5, 0, -68, 8))]
     else: [f.plate([(cx + z * 3 * k, ch - 6 * k), (cx + z * 10.4 * k, ch - 4 * k), (cx + z * 11 * k, ch + 3 * k), (cx + z * 8.4 * k, ch + 1 * k), (cx + z * 7 * k, ch + 5 * k), (cx + z * 5 * k, ch - 1 * k)], H, n=(z * .2, -.2)) for z in (-1, 1)]
 def trl_headf(f, c):
-    o, q, cx, y, b = c.o, c.q, c.cx, c.hy, c.back; S = o['skin']; H = o.get('hair', 'cloth_white'); j = jaw(c); [f.plate([(cx + z * 5.4 * q, y - 2 * q), (cx + z * 11 * q, y - 4.4 * q), (cx + z * 13 * q, y - 2 * q), (cx + z * 9.4 * q, y + 1 * q), (cx + z * 5.6 * q, y + 1.6 * q)], S, n=(z * .15, -.3), curve=.5) for z in (-1, 1)]; f.ball((cx, y + (3 + j * .3) * q), 7.4 * q, 4.6 * q, S, bias=-.1); f.ball((cx, y - 1 * q), 7.2 * q, 5.4 * q, S)
+    o, q, cx, y, b = c.o, c.q, c.cx, c.hy, c.back; S = o['skin']; H = o.get('hair', 'cloth_white'); M = o.get('belly', S); j = jaw(c); [trl_ear(f, cx + z * 5.2 * q, y - .6 * q, z, q, S) for z in (-1, 1)]
+    f.ball((cx, y + (3.4 + j * .4) * q), 7.4 * q, 4.4 * q, M if not b else S, bias=-.04); f.ball((cx, y - 1.2 * q), 7.2 * q, 5.6 * q, S)
     if not b:
-        [(f.limb((cx + z * 1.2 * q, y - 3 * q), (cx + z * 5.4 * q, y - 3 * q), 1.7 * q, 1.4 * q, S, bias=.08), eye(f, cx + z * 3.6 * q, y - 1.2 * q, o.get('eye', 'petal_yellow'))) for z in (-1, 1)]; f.plate([(cx - 5 * q, y + 3 * q), (cx + 5 * q, y + 3 * q), (cx + 3.6 * q, y + (4.4 + j) * q), (cx - 3.8 * q, y + (4.4 + j) * q)], MAW, edge=False) if j else f.line((cx - 5 * q, y + 4 * q), (cx + 4.6 * q, y + 4 * q), T(S, 0)); [f.limb((cx + z * 4.6 * q, y + (5 + j * .5) * q), (cx + z * 5.2 * q, y - .2 * q), 1.4 * q, .5 * q, 'marble') for z in (-1, 1)]; f.limb((cx, y - 1.4 * q), (cx, y + 2 * q), 1.6 * q, 2.7 * q, o.get('noseC', S), bias=.12)
-        o.get('beard') and f.plate([(cx - 6 * q, y + 5.4 * q), (cx, y + 7 * q), (cx + 6 * q, y + 5.4 * q), (cx + 3.6 * q, y + 12 * q), (cx, y + 15 * q), (cx - 3.6 * q, y + 12 * q)], o['beard'])
-    o['hat'] == 'none' and f.plate([(cx - 6.6 * q, y - 2.4 * q), (cx - 4.4 * q, y - 8 * q), (cx, y - 9 * q), (cx + 4.4 * q, y - 8 * q), (cx + 6.6 * q, y - 2.4 * q)] + ([(cx + 4 * q, y + 6 * q), (cx, y + 8 * q), (cx - 4 * q, y + 6 * q)] if b else [(cx + 3 * q, y - 4 * q), (cx, y - 3.4 * q), (cx - 3 * q, y - 4 * q)]), H, n=(0, -.25), curve=.7); o['hat'] != 'none' and hat(f, c, (cx, y - .8 * q), q * .96, 2 if b else 1)
+        f.plate([(cx - 5 * q, y + 2.6 * q), (cx + 5 * q, y + 2.6 * q), (cx + 4 * q, y + (4 + j) * q), (cx - 4 * q, y + (4 + j) * q)], MAW, edge=False) if j else f.line((cx - 5 * q, y + 3.6 * q), (cx + 4.6 * q, y + 3.6 * q), T(S, 0))
+        for z in (-1, 1): f.ball((cx + z * 3.6 * q, y - 1.4 * q), 2.1 * q, 1.6 * q, [T(S, 0)] * 5, edge=False); eye(f, cx + z * 3.6 * q, y - 1.4 * q, o.get('eye', 'petal_yellow')); a = (cx + z * 4.8 * q, y + (4.6 + j * .7) * q); f.limb(a, (a[0] + z * .5 * q, a[1] - 4.6 * q), 1.35 * q, .5 * q, FANG, bias=.1)
+        f.limb((cx, y - 1.6 * q), (cx, y + 1.2 * q), 1.6 * q, 2.7 * q, o.get('noseC', NOSE), bias=.08); [f.px(cx - .5 + z * 1.4 * q, y + 2.2 * q, NOSE[0]) for z in (-1, 1)]
+        [(f.limb((cx + z * 1.6 * q, y - 3.4 * q), (cx + z * 5.6 * q, y - 4 * q), 1.4 * q, 1.0 * q, S, bias=.12), f.line((cx + z * 1.4 * q - .5, y - 2.8 * q), (cx + z * 5.8 * q - .5, y - 3.6 * q), T(H, 3))) for z in (-1, 1)]
+        o.get('beard') and f.plate([(cx - 6 * q, y + (5.6 + j * .5) * q), (cx, y + (7.2 + j * .5) * q), (cx + 6 * q, y + (5.6 + j * .5) * q), (cx + 3.6 * q, y + 12 * q), (cx, y + 15 * q), (cx - 3.6 * q, y + 12 * q)], o['beard'])
+    if o['hat'] == 'none':
+        for i, a in enumerate((-150, -30, -128, -52, -106, -74, -90)): u = (cx + math.cos(math.radians(a)) * 4.4 * q, y - 2.6 * q + math.sin(math.radians(a)) * 2.6 * q); t = pol(u, a, (8 - abs(a + 90) * .03) * q); f.plate([pol(u, a - 90, 2.4 * q), t, pol(u, a + 90, 2.4 * q)], H, n=(0, -.25), curve=.5)
+        f.limb((cx - 4 * q, y - 4.4 * q), (cx + 4 * q, y - 4.4 * q), 1.9 * q, 1.9 * q, H, edge=False)
+        if b: f.plate([(cx - 6.4 * q, y - 4 * q), (cx + 6.4 * q, y - 4 * q), (cx + 6 * q, y + 3 * q), (cx + 3.4 * q, y + 6 * q), (cx + 1.6 * q, y + 4.6 * q), (cx, y + 8 * q), (cx - 2 * q, y + 5 * q), (cx - 4.4 * q, y + 6.4 * q), (cx - 6 * q, y + 2.6 * q)], H, n=(0, -.1), curve=.7, edge=False)
+    else: hat(f, c, (cx, y - 1.2 * q), q * .96, 2 if b else 1)
 
 # ================================================================== the walrus folk, who hunt the ice edge
 def wal_torso(f, c):
@@ -656,5 +680,5 @@ KINDS = dict(
     bull=dict(leg_='digi-hoof', thin=1.08, nx=2.6, ny=-2.4, arm_=(3.2, 2.6, 2.5, 2.1), wide=7.6, behind=bull_behind, torso=bull_torso, head=bull_head, behindf=bull_behindf, torsof=bull_torsof, headf=bull_headf, low=1.8),
     dwarf=dict(leg=-3.4, thin=1.2, tall=-1.4, ny=-1.0, nx=-.4, hx=1, torso=dwf_torso, head=dwf_head, torsof=clothesf, headf=dwf_headf, stance=4.8, low=.6),
     shard=dict(leg=-1.6, thin=.96, nx=3.6, ny=-3.0, cx=1.6, reach=1.16, hand='claw', arm_=(2.4, 2.0, 2.0, 2.0), behind=shd_behind, torso=shd_torso, head=shd_head, over=shd_over, torsof=shd_torsof, headf=shd_headf, low=2.4),
-    troll=dict(rest={-52: 24}, leg_='stub', leg=-2.4, nx=4.2, ny=-4.2, cx=1.4, reach=1.14, hand='mitt', arm_=(3.6, 3.0, 2.9, 2.6), wide=8.4, stance=5.0, torso=trl_torso, head=trl_head, torsof=trl_torsof, headf=trl_headf, low=3.4),
+    troll=dict(rest={-52: 24}, leg_='stub', leg=-2.4, nx=6.4, ny=-5.6, cx=1.4, reach=1.14, hand='mitt', arm_=(3.6, 3.0, 2.9, 2.6), wide=8.4, stance=5.0, torso=trl_torso, head=trl_head, torsof=trl_torsof, headf=trl_headf, low=3.4),
     walrus=dict(leg_='web', leg=-2.4, tall=-1.4, nx=-.2, ny=-1.8, hand='mitt', arm_=(3.4, 2.9, 2.6, 2.3), wide=7.4, stance=4.8, torso=wal_torso, head=wal_head, torsof=wal_torsof, headf=wal_headf, low=1.4))
