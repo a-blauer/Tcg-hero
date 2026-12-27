@@ -1347,11 +1347,13 @@ func _quickfix() -> void:
 			fit("paper vat result"); check(_button(hud.window, "Again") == null and (_button(hud.window, "Done") != null or _button(hud.window, "Stop here") != null) and hud.window.size == Vector2(640, 360) and not (hud.window is GameWindow), "the bench has the whole screen to itself, and the result has one way out and no Again to press")
 		await shot("vat_by_hand"); hud.close_window()
 	check(G.made_at("paper").size() >= 1 and G.made_at("ink_k").size() >= 1 and G.made_at("potion").size() >= 1 and G.made_at("ink_c").size() >= 1 and G.made_at("food").size() >= 1, "everything the bag used to make is made at a station")
+	var lone_p: bool = G.carried("paper") == 0; if lone_p: G.bag_add("paper", 1)      # a sheet to look at: with none carried, the page shows whatever is
 	hud.open_menu("Bag"); await wait(0.25)
 	if hud.window != null:
 		hud.window.bag_sel = "paper"; hud.window.rebuild(); await settle(hud.window, 0.15); fit("bag, paper")
 		var bw: Array = _texts(hud.window, [])
 		check(bw.has("Made at") and _button(hud.window, "Make ") == null, "the bag says where a thing is made and makes nothing itself (%s)" % ("" if bw.has("Made at") else ", ".join(bw.slice(0, 40)))); await shot("bag_made_at"); hud.close_window()
+	if lone_p: G.bag_add("paper", -1)
 	for c in hud.toasts.get_children(): c.free()
 	G.toast.emit("One notice.", "star"); G.toast.emit("One notice.", "star"); G.toast.emit("Another.", "star"); await wait(0.1)
 	check(hud.toasts.get_child_count() == 2, "the same notice is not shown twice")
@@ -11569,6 +11571,7 @@ func _new290() -> void:
 	check(v0 == 1.0 and is_equal_approx(v1, 1.31) and is_equal_approx(v4, 1.74) and free > 430 and free < 570 and two > 330 and two < 470 and Crew.finer(a) == 1.0, "at a station: 25%% faster, one batch in four free (%d of 2000), one in five double (%d of 2000), and a master's touch" % [free, two])
 	var b9: Dictionary = G.new_hand(); G.state.crew.append(b9); b9["post"] = ""; var lr: float = G.learn_rate(); var s9: float = G.hand_speed(b9); a["ups"] = ["frugal", "mentor", "helper", "leader"]; a["fed"] = 0; var l9 := Crew.learns(b9); var own := Crew.learns(a); var s10: float = G.hand_speed(b9); var a10: float = G.hand_speed(a)
 	b9["ups"] = ["frugal", "mentor"]; b9["post"] = "counter"; check(is_equal_approx(l9, lr * 1.5) and is_equal_approx(own, lr) and is_equal_approx(s10, s9 + 0.1) and is_equal_approx(a10, 1.24) and G.fed(a) and G.eaters().is_empty() and is_equal_approx(Crew.learns({"name": "x"}), lr * 1.5), "for everyone: a Mentor teaches the others half as fast again, a Team leader makes them 10% faster, two do not add up, and a Small appetite needs no meal")
+	a["paid"] = int(G.state.day) - 1; check(is_equal_approx(G.hand_speed(b9), 1.12), "a Team leader who stayed home leads nobody"); a["paid"] = int(G.state.day)
 	# a Helping hand with nothing to do goes to an empty station, and back when their own has work
 	G.state.crew = [a]; a["ups"] = ["frugal", "mentor", "helper"]; a.erase("home"); a["post"] = str(int(cut.uid)); melt["on"] = true; cut["loaded"] = {}; melt["loaded"] = {}; melt["recipe"] = 0; G.state.items = {}; var ri: Dictionary = Loads.row(melt).uses
 	for id in ri: G.state.items[id] = 60

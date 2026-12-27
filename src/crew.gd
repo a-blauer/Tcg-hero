@@ -66,7 +66,7 @@ static func _pay_all(purse_too: bool) -> Array:
 	for h in _in_turn():
 		if paid(h) or (G.funds() if purse_too else int(G.state.gold)) < wage(h): continue
 		_pay(wage(h)); h["paid"] = int(G.state.day); out.append(h)
-	if not out.is_empty(): G.assign_workers(); G.changed.emit()
+	if not out.is_empty(): var t := G.today(); t["wages"] = int(t.get("wages", 0)) + out.reduce(func(n, h): return n + wage(h), 0); G.assign_workers(); G.changed.emit()
 	return out
 static func pay_day() -> void:
 	## Six in the morning.
@@ -103,11 +103,11 @@ static func days_left(h: Dictionary, r := 0) -> int:
 	return maxi(0, ceili((float(DB.HAND_STEPS[r - 1]) - float(h.get("xp", 0.0))) / learns(h) - 0.001))
 static func learns(h: Dictionary) -> float:
 	## How many days' experience a day's work gives them: more with a Staff Room, the Hall's school, or a Mentor on the staff.
-	return G.learn_rate() * (1.5 if _other(h, "mentor") else 1.0)
-static func _other(h: Dictionary, id: String) -> bool:
-	## Whether somebody else at work today has an upgrade that helps the rest.
+	return G.learn_rate() * (1.5 if _other(h, "mentor", 1) else 1.0)      # what a day taught is counted the next morning
+static func _other(h: Dictionary, id: String, ago := 0) -> bool:
+	## Whether somebody else at work today (or that many days ago) has an upgrade that helps the rest.
 	for x in G.state.get("crew", []):
-		if not is_same(x, h) and has(x, id) and String(x.get("post", "")) != "" and int(x.get("paid", -1)) >= int(G.state.day) - 1: return true
+		if not is_same(x, h) and has(x, id) and String(x.get("post", "")) != "" and int(x.get("paid", -1)) >= int(G.state.day) - ago: return true
 	return false
 
 # ------------------------------------------------------------------ what the upgrades do
