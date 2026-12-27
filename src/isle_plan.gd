@@ -421,16 +421,25 @@ static func free_row(w: World, t: Vector2i, r: int) -> bool:
 	return true
 static func _solid_prop(id: String) -> bool:
 	var m: Dictionary = DB.props[id]; return m.get("foot") != null and m.get("harvest") == null
+static var singles: Array = []        # 1.20.0: the single tufts and flowers the plans drawn by hand have put down: [tile, ...]
+static func grown(w: World, i_zone: int) -> void:
+	## 1.20.0: a zone's single tufts and flowers become the clumps they are now, two in five of them ("grows" in props.json). Once everything that looks for a
+	## place by chance has found one (the ink gardens, the lodes): so that all of it stands where it always stood.
+	var y0: int = w.zone_y0(i_zone); var rest := []
+	for i in singles:
+		var y: int = int(i) / World.N
+		if y < y0 or (y >= y0 + World.ZH and i_zone > 0): rest.append(i); continue
+		var g = DB.props[w.placed[i]].get("grows") if w.placed.has(i) else null
+		if g == null: continue
+		if absi(hash([int(i) % World.N, y, 300])) % 5 > 1 or String(w.placed.get(i - 1, "")).begins_with("clump_") or String(w.placed.get(i + 1, "")).begins_with("clump_"): w.placed.erase(i)
+		else: w.placed[i] = "clump_" + String((g as Dictionary).get(w.order[i_zone], g[""]))
+	singles = rest
 static func _put_at(w: World, id: String, t: Vector2i, mode: int, second := false) -> bool:
 	## mode 0: strewn (keeps off water, roads and clearings).  1: arranged (keeps off water).  2: exactly here.  3: strewn in a clearing (keeps off water and roads).
 	if w.on_ring(t): return false                                    # 1.7.0: a boss's floor is kept clear
 	if not DB.props.has(id) or t.x < 8 or t.y < 8 or t.x >= World.N - 8 or t.y >= World.OH - 8: return false
 	var i := t.y * World.N + t.x
 	if w.beside.has(i): return false                                  # 1.10.1: where a big ore rock lies
-	var grows = DB.props[id].get("grows")
-	if grows != null and mode != 4:                                   # 1.20.0: a single tuft or flower of a plan drawn by hand: two in five stay, as the clumps they are now (art300_scenes.py says which is which)
-		if absi(hash([t.x, t.y, 300])) % 5 > 1 or String(w.placed.get(i - 1, "")).begins_with("clump_") or String(w.placed.get(i + 1, "")).begins_with("clump_"): return false
-		id = "clump_" + String((grows as Dictionary).get(w.order[clampi(11 - (t.y - World.CAP) / World.ZH, 0, 11)], grows[""]))      # (by its row: which land a tile is isn't worked out yet)
 	if w.placed.has(i) or w.solid_extra.has(i):
 		if mode in [1, 2]: misses.append([cur, id, t, "taken by " + String(w.placed.get(i, "something's footing"))])
 		return false
@@ -452,6 +461,7 @@ static func _put_at(w: World, id: String, t: Vector2i, mode: int, second := fals
 			var room := 5 if String(q.kind) == "rare" else 2
 			if absi(int(q.tx) - t.x) <= room and absi(int(q.ty) - t.y) <= room: return false
 	w.placed[i] = id
+	if mode != 4 and DB.props[id].has("grows"): singles.append(i)
 	var m: Dictionary = DB.props[id]
 	if mode == 1 and _solid_prop(id): arranged.append(i)
 	if ARCH.has(id) or m.has("legs") or (m.get("wild", {}) as Dictionary).has("legs"):         # (1.18.0: or a thing you walk under or through, whose entry says which of its tiles are solid: so many aside, or [aside, down])

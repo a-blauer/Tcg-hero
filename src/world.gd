@@ -499,7 +499,7 @@ func generate(seed_: int) -> void:
 		var site := _find_site(Vector2i(roundi(PlanScale.x(HEART[i][0], true)), zone_y0(i) + roundi(PlanScale.y(HEART[i][1], true))), 10); centers[order[i]] = site; stamp_ellipse(site, 9, 7)
 	for b in DB.BIOMES: G.biome_center[b] = Vector2(centers[b])
 	ZonePlan.lay(self)                                              # the road north, the passes, the stations
-	RoadNet.reset()
+	RoadNet.reset(); IslePlan.singles.clear()
 	ZonePlan.dress_ground(self)
 	for b in DB.BIOMES: IslePlan.lay(self, b, 0)                    # each zone's old heart: its river, its landmarks, the camp at the mouth of its dungeon
 	ZonePlan.dress(self, 0)                                         # and the country round each heart, for the zones that have been built out by hand

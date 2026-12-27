@@ -6,9 +6,9 @@ extends RefCounted
 ## [prop, x, y] in tiles from the gate, north being less. It is there to start a shop with, once: what is taken from it does not grow back (World.once).
 const WOODLOT := [["tree_oak0", -9, -9], ["tree_oak1", -13, -8], ["tree_oak0", -17, -10], ["tree_oak1", -11, -13], ["tree_oak0", -15, -14], ["tree_oak0", -20, -14], ["tree_oak1", -8, -17], ["tree_oak0", -12, -18], ["tree_oak1", -17, -18], ["tree_oak0", -21, -19],
 	["tree_oak0", -14, -22], ["tree_oak1", -19, -23], ["fallen_log", -10, -11], ["fallen_log", -18, -12], ["stump", -13, -11], ["stump", -15, -16], ["stump", -9, -14], ["stump", -17, -21], ["log_pile", -6, -12], ["chop_block", -7, -10], ["lantern_post", -5, -9],
-	["clump_forest_fern", -11, -16], ["clump_forest_fern", -20, -17], ["clump_forest_fern", -18, -17], ["clump_forest_cap", -12, -20], ["clump_meadow_grass", -4, -14], ["clump_meadow_grass", -5, -15], ["clump_meadow_daisy", -3, -15]]
+	["fern", -11, -16], ["fern", -16, -12], ["fern", -20, -17], ["mushrooms", -12, -20], ["mushrooms", -18, -16], ["fern", -14, -19]]
 const STONES := [["rock_stone", 9, -8], ["rock_stone", 12, -7], ["rock_moss", 14, -9], ["rock_stone", 11, -11], ["rock_stone", 16, -7], ["rock_moss", 17, -11], ["rock_stone", 13, -13], ["rock_stone", 19, -9], ["rock_moss", 10, -14], ["rock_stone", 16, -14], ["rock_stone", 20, -13],
-	["standing_stone", 15, -11], ["cairn", 22, -10], ["cart", 8, -11], ["lantern_post", 7, -8], ["clump_meadow_grass", 9, -15], ["clump_meadow_grass", 7, -14], ["clump_meadow_poppy", 8, -15]]
+	["standing_stone", 15, -11], ["cairn", 22, -10], ["cart", 8, -11], ["lantern_post", 7, -8], ["fern", 13, -10], ["fern", 18, -13]]
 const HAY := [["bush_green", -4, -20], ["bush_green", -6, -23], ["bush_green", 9, -18], ["bush_green", 20, -17], ["bush_green", -23, -11], ["bench", -4, -6], ["bench", 6, -6]]
 const BEDS := [["pig_woad", 12, -21, 0], ["bush_berry", 21, -22, 1], ["pig_marigold", -9, -27, 2], ["pig_soot", 27, -14, 3]]
 

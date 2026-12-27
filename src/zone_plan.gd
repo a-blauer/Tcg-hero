@@ -1043,6 +1043,7 @@ static func dress(w: World, part := -1) -> void:
 					if not (w._land(t + Vector2i(0, 1)) and w._land(t + Vector2i(1, 0)) and w._land(t + Vector2i(-1, 0)) and w._land(t + Vector2i(0, -1))): continue
 					if IslePlan._put(w, "vein_" + kind, t, 1): got.append(t)
 		_ore_beds(w, b, i)
+		IslePlan.grown(w, i)
 		dressing(w, b, i)
 
 static var _dress := {}
