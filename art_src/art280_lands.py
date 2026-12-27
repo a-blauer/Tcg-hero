@@ -182,7 +182,8 @@ class Land:
         P = os.path.join(R, 'data/dress.json'); D = json.load(open(P)); g = s.ground.copy(); g[~s.own | s.road] = 0; far = json.load(open(os.path.join(HERE, 'art280_beyond.json')))[s.zone]      # what the old entry set down past the zone's own border (the first of the coast's beach): as it was
         for k, v in far['props'].items(): s.props.setdefault(k, []).extend((v[i], v[i + 1]) for i in range(0, len(v), 2))
         over = [c for y, a, b, k in far['ground'] for c in (y, a, b, KINDS.index(k))]
-        D[s.zone] = {'props': {k: [int(c) for q in v for c in q] for k, v in sorted(s.props.items())}, 'ground': [c for q in s.runs(g) for c in q] + over, 'kinds': KINDS, 'sites': s.sites, 'soft': 1,
+        if s.zone == 'swamp': import art300_sow; s.props = art300_sow.gather(s.props)      # 1.20.0: Mirefen's single ferns, flowers and mushrooms, as clumps
+        D[s.zone] = {'props': {k: [int(c) for q in v for c in q] for k, v in sorted(s.props.items())}, 'ground': [c for q in s.runs(g) for c in q] + over, 'kinds': KINDS, 'sites': s.sites, 'soft': 1, 'calm': 1,
                      'wet': {k: [c for q in s.runs(v.astype(np.uint8)) for c in q[:3]] for k, v in s.late.items() if v.any()}, 'marks': {k: [c for q in v for c in q] for k, v in sorted(s.marks.items())}, 'lights': s.lights, 'swap': {k: [int(c) for q in v for c in q] for k, v in sorted(s.swap.items())}}
         json.dump(D, open(P, 'w'), separators=(',', ':')); print(s.zone, sum(len(v) for v in s.props.values()), 'props', {k: len(v) for k, v in s.props.items()}); print('   marks', sum(len(v) for v in s.marks.values()), 'lights', len(s.lights), 'late', {k: int(v.sum()) for k, v in s.late.items()}, 'swapped', sum(len(v) for v in s.swap.values()), 'dress.json', os.path.getsize(P) // 1024, 'KB')
 

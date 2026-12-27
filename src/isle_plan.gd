@@ -427,6 +427,10 @@ static func _put_at(w: World, id: String, t: Vector2i, mode: int, second := fals
 	if not DB.props.has(id) or t.x < 8 or t.y < 8 or t.x >= World.N - 8 or t.y >= World.OH - 8: return false
 	var i := t.y * World.N + t.x
 	if w.beside.has(i): return false                                  # 1.10.1: where a big ore rock lies
+	var grows = DB.props[id].get("grows")
+	if grows != null and mode != 4:                                   # 1.20.0: a single tuft or flower of a plan drawn by hand: two in five stay, as the clumps they are now (art300_scenes.py says which is which)
+		if absi(hash([t.x, t.y, 300])) % 5 > 1 or String(w.placed.get(i - 1, "")).begins_with("clump_") or String(w.placed.get(i + 1, "")).begins_with("clump_"): return false
+		id = "clump_" + String((grows as Dictionary).get(w.order[clampi(11 - (t.y - World.CAP) / World.ZH, 0, 11)], grows[""]))      # (by its row: which land a tile is isn't worked out yet)
 	if w.placed.has(i) or w.solid_extra.has(i):
 		if mode in [1, 2]: misses.append([cur, id, t, "taken by " + String(w.placed.get(i, "something's footing"))])
 		return false

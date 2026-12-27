@@ -1848,8 +1848,8 @@ func rebake(r: Rect2i) -> void:
 			var k := Vector2i(cxx, cy)
 			if chunks.has(k): _drop_chunk(k); chunks[k] = {"sprite": null, "nodes": []}; _bake(k)
 
-const DECAL_RATE := 0.16                                             # 0.83.0: about one tile in six of open ground carries a mark
-const FLOWER_SHARE := 30                                             # 0.92.0 round 2: of the marks in a drift, this many in 100 are flowers
+const DECAL_RATE := 0.07                                             # 0.83.0: how many tiles of open ground carry a mark. 1.20.0: a third of what it was, and none outside the drifts: they were read as dust
+const FLOWER_SHARE := 12                                             # 0.92.0 round 2: of the marks in a drift, this many in 100 are flowers
 func _decals(img: Image, tx0: int, ty0: int, g: PackedByteArray) -> void:
 	## Flowers, leaves, shells, cracks, drifts and shards, baked into the ground of open country. Each lies on its own zone's ground only (not on
 	## roads, water or patches of another ground), and which and where is worked out from the tile, so it is the same for everyone and every visit.
@@ -1863,10 +1863,10 @@ func _decals(img: Image, tx0: int, ty0: int, g: PackedByteArray) -> void:
 			if in_city(x, y): continue
 			var h: int = abs((x * 73856093) ^ (y * 19349663) ^ 0x5bd1e995) % 100000
 			var b: String = ALLB[biome[y * N + x]]; var gv: int = g[(j + 1) * 18 + i + 1]; if rock_ids.has(gv) and DB.BIOME.has(b): gv = int(gi.get(String(DB.BIOME[b].ground), -1))      # (1.17.0: the top of a rise too)
-			var l: Array = []; var lo := 0.15; var hi := 3.2
+			var l: Array = []; var lo := 0.0; var hi := 2.6
 			if decals.has(b) and DB.BIOME.has(b) and gv == int(gi.get(String(DB.BIOME[b].ground), -1)): l = decals[b]
-			elif gv == int(gi.get("forest", -1)) and decals.has("forest"): l = decals["forest"]; lo = 0.55; hi = 2.0      # a patch of woodland floor always has a few leaves and ferns
-			elif gv == int(gi.get("path", -1)) and decals.has("ground:path"): l = decals["ground:path"]
+			elif gv == int(gi.get("forest", -1)) and decals.has("forest"): l = decals["forest"]; lo = 0.2; hi = 2.0      # a patch of woodland floor always has a few leaves and ferns
+			elif gv == int(gi.get("path", -1)) and decals.has("ground:path"): l = decals["ground:path"]; lo = 0.3; hi = 3.0
 			if l.is_empty(): continue
 			if float(h % 1000) >= DECAL_RATE * 1000.0 * (lo + hi * drift_at(x, y)): continue      # about as many marks in all as before, but in drifts
 			var flowers := []; var rest := []
@@ -2121,6 +2121,7 @@ func _gen_props(k: Vector2i) -> Array:
 			if placed.has(i):                                           # set down by hand: always there, exactly there
 				if harvested.has(i) and int(harvested[i]) >= int(G.state.day): continue
 				var pm: Dictionary = DB.props[placed[i]]
+				if pm.has("picks") and ty < OH and (solid_extra.has(i) or gr == gi.water or gr == gi.water2 or gr == gi.path or gr == gi.bridge or gr == gi.cobble or gr == gi.ruin_floor or gr == gi.planks): continue      # 1.20.0: no clump of flowers comes up through a road or a floor, or out of water laid later
 				var pp := {"id": placed[i], "tx": tx, "ty": ty, "hp": 1 if garden_of.has(i) and int(pm.solid) == 0 else int(pm.hp), "alive": true, "node": null}; out.append(pp)
 				if int(pm.solid) == 1 and (pm.get("foot") == null or pm.harvest != null): solid[i] = solid[i] | 2
 				if pm.harvest != null and not scenery.has(i): prop_at[i] = pp
@@ -2491,6 +2492,7 @@ func _damage_prop(i: int, p: Dictionary, shown := false) -> void:
 		if not picked and (kind in ["wood", "stone", "fiber"] or DB.PIGMENT.has(kind)): n += (level_at(pos) - 1) / 3        # the further from home, the more there is in everything
 		if not picked and randf() < DB.TOOL_YIELD * G.tool_grade(): n += 1        # and a better axe or pick shakes one more piece loose now and then
 		if m.has("yields"): n = int(m.yields) + randi_range(0, 1) + (level_at(pos) - 1) / 3 + (1 if randf() < DB.TOOL_YIELD * G.tool_grade() else 0)      # 1.18.0: a crag, a thicket, a fallen giant: more of it than a stone or a bush has
+		elif m.has("picks"): n = int(m.picks) * (2 if G.has_relic("autumn") else 1)      # 1.20.0: a clump of plants gives what the single ones that stood there gave
 		elif kind == "wood" and not picked: n += 1                         # 1.10.0: every tree can be felled now, so each gives a little, not an armful
 		G.state.stats["gathered"] = int(G.state.stats.get("gathered", 0)) + 1
 		if garden_of.has(i): n = maxi(1, n - 1)                            # a garden has many plants in it
@@ -2500,7 +2502,8 @@ func _damage_prop(i: int, p: Dictionary, shown := false) -> void:
 			fx("sparkle", 8, pos + Vector2(0, -8), 0, DB.AURA_COL[mg], 16.0); Sfx.play("seal", 0.6)
 		for j in n: drop_item(kind, pos + Vector2(randf_range(-8, 8), randf_range(-4, 8)), {}, lode)
 		if kind == "wood" and randf() < 0.15: drop_item("fiber", pos)
-		if kind == "fiber" and region_here(pos) > 0 and randf() < DB.THREAD_CHANCE: drop_item(String(DB.REGION_THREAD[region_here(pos)]), pos)      # 0.80.0: the region's own thread
+		if kind == "fiber" and region_here(pos) > 0:
+			for q_t in int(m.get("picks", 1)): if randf() < DB.THREAD_CHANCE: drop_item(String(DB.REGION_THREAD[region_here(pos)]), pos)      # 0.80.0: the region's own thread
 		if kind == "stone" and randf() < 0.08: drop_item("ore", pos)
 		var here: String = String(zone.get("biome", "")) if not zone.is_empty() and String(zone.get("biome", "")) != "" else biome_at(pos)
 		if not zone.is_empty() and String(zone.get("kind", "")) == "delve": here = "cave"      # underground, rock is rock: coal, whichever island lies above

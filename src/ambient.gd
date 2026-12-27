@@ -243,7 +243,7 @@ func _scan() -> void:
 		var id: String = ids.get(s.texture, "")
 		if id == "": continue
 		var m: Dictionary = DB.props[id]
-		if id in FLOWER_IDS: scan.flowers.append(s.position + Vector2(0, -int(m.h) * 0.5 + 2))
+		if id in FLOWER_IDS or blooms(id): scan.flowers.append(s.position + Vector2(0, -int(m.h) * 0.5 + 2))
 		if id.begins_with("tree_") and not id in ["tree_dead0", "tree_charred0", "tree_snag0", "tree_crystaltree0"]: scan.trees.append([s.position, int(m.w), int(m.h), id])
 		if id == "tree_blossom0": scan.blossoms.append([s.position, int(m.w), int(m.h)])
 		if id in CRYSTAL_IDS: scan.crystals.append([s, int(m.w), int(m.h)])
@@ -277,6 +277,7 @@ func _scan() -> void:
 
 static var _ids := {}
 static var _parts := {}
+static func blooms(id: String) -> bool: return id.begins_with("clump_") and not id.split("_")[2] in ["grass", "fern", "cap", "glowcap", "heap", "thorn", "cactus"]      # 1.20.0: a clump in flower
 static func _id_map() -> Dictionary:
 	## Each prop picture the life gathers round, by the texture it is drawn with (DB.prop_tex keeps one per prop), and which plants part
 	## (_parts: low plants that sway and nothing can stand on, and flowers and ferns).
@@ -286,7 +287,7 @@ static func _id_map() -> Dictionary:
 		var sid := String(id)
 		var part: bool = (bool(m.get("sway", false)) and int(m.h) < 40 and not bool(m.get("solid", 0))) or sid.begins_with("flower_") or sid in ["fern", "pig_marigold", "pig_woad", "pig_madder", "pig_saffron"]
 		if part: _parts[sid] = true
-		if part or sid in FLOWER_IDS or sid.begins_with("tree_") or sid in CRYSTAL_IDS or sid == "vent" or m.has("fume") or m.get("hot", false):
+		if part or sid in FLOWER_IDS or blooms(sid) or sid.begins_with("tree_") or sid in CRYSTAL_IDS or sid == "vent" or m.has("fume") or m.get("hot", false):
 			for lk in maxi(1, (m.get("looks", []) as Array).size()): _ids[DB.prop_tex(sid, lk)] = sid
 	return _ids
 

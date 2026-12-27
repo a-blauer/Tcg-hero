@@ -177,6 +177,15 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.20.0: Calmer zones.**
+- **Patches, not sprinkles.** There were 86,000 single tufts, flowers, shells and bones spread evenly over the land, up to 130 things on one screen. About 7 in 10 are gone. What's left stands in patches, with open ground between them.
+- **Proper plants.** The small plants are now clumps you can tell apart: 39 kinds, in 128 pictures. Greenmeadow has daisies, buttercups, poppies and cornflowers. Thornwood has ferns, bluebells and rings of mushrooms. Emberleaf Vale has heaps of leaves, the desert has round cactus, and every other zone has its own.
+- **About as much to pick as before.** A clump gives two or three of what the single plants gave one of, with one swing. Clumps of flowers can be picked too, which the single flowers couldn't.
+- **Flower beds and leaf piles** lie on the ground where there used to be patches of dots.
+- **Quieter ground.** The Glimmer Highlands lost the pale streaks that looked like rain, and some of the cracks. Emberfall's black rock has larger plates, with fewer cracks, ripples and glowing seams. The specks on the ground everywhere are down to about a third.
+- **"Click to pick" only when you point at something.** The outline, the icon and the words used to show for whatever you happened to stand next to. With a controller, they show for what you're facing.
+- The trees, crags, thickets and small places to find are where they were. The hand-made places have the new plants too.
+
 **Changes in 1.19.0: Staff earn a wage, and you decide who gets promoted.**
 - **A daily wage.** Hiring no longer costs a one-time fee. Everyone on your staff is paid each morning, starting at 10 gold a day, from the shop's gold first and then from your purse. The Staff page shows what each of them costs and what they cost together, and the note you wake up to shows the morning's wages. Anyone you can't pay stays home, and comes in as soon as the shop has taken enough (until 5 pm) or you press Pay.
 - **Promotions.** Days at work make someone ready for a promotion, and you decide whether to give it. It doubles their wage from the next morning (10, 20, 40, 80, then 160 gold a day), makes them 6% faster, and lets you pick one of three upgrades: one for the counter, one for a station, one for any job. Four promotions make a Master. Someone who is ready has two gold chevrons over their head in the shop, and talking to them opens the choice.

@@ -10,6 +10,7 @@ import numpy as np
 from PIL import Image
 from art171_trees import Pic, ramp, crown, limb, leaf_field, sprinkle, RAMP, R
 from art171_rocks import boulder
+from art300_clumps import carpet, litter, sprays, lights, lush      # 1.20.0: beds of flowers, drifts of leaves, heath, small lights, deeper grass
 def rr(*spec): return [tuple(int(RAMP[c.split(':')[0]][int(c.split(':')[1])][i:i + 2], 16) for i in (1, 3, 5)) for c in spec]
 def fld(w, h, seed, cell=11):
     r = np.random.RandomState(seed); a = r.rand(h // cell + 3, w // cell + 3); ys = np.arange(h) / cell; xs = np.arange(w) / cell; i, j = ys.astype(int), xs.astype(int); f, g = ys - i, xs - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g)
@@ -533,16 +534,16 @@ def puddle(z, seed, size=(70, 36)):
     return p
 
 FLAT = {
-    'meadow': [(drift, (128, 72)), (drift, (92, 54)), (drift, (150, 66)), (longgrass, (112, 64)), (longgrass, (140, 60)), (scatter, (84, 48)), (scatter, (70, 42)), (ruts, (176, 40)), (puddle, (70, 36)), (prints, (120, 48))],
-    'forest': [(drift, (112, 64)), (drift, (92, 54)), (drift, (128, 60)), (longgrass, (100, 58)), (ferns, (120, 66)), (ferns, (92, 54)), (ferns, (140, 66)), (scatter, (84, 48)), (scatter, (70, 42)), (puddle, (70, 36)), (prints, (120, 48))],
-    'autumn': [(leaves, (112, 62)), (leaves, (140, 70)), (leaves, (84, 50)), (drift, (120, 66)), (longgrass, (112, 64)), (longgrass, (140, 60)), (scatter, (84, 48)), (ruts, (176, 40)), (puddle, (70, 36)), (prints, (120, 48))],
-    'coast': [(tideline, (150, 40)), (tideline, (150, 40)), (dune, (168, 56)), (dune, (130, 46)), (ripples, (120, 60)), (ripples, (140, 56)), (longgrass, (100, 58)), (longgrass, (120, 60)), (drift, (104, 58)), (scatter, (84, 48)), (prints, (120, 48))],
-    'fungal': [(threads, (140, 84)), (threads, (128, 80)), (threads, (150, 84)), (spores, (112, 64)), (spores, (128, 66)), (longgrass, (100, 58)), (drift, (112, 64)), (scatter, (84, 48)), (puddle, (70, 36))],
-    'steppe': [(longgrass, (140, 72)), (longgrass, (120, 66)), (longgrass, (150, 64)), (drift, (120, 66)), (drift, (104, 58)), (drift, (128, 60)), (scatter, (84, 48)), (scatter, (96, 52)), (ruts, (176, 40)), (prints, (120, 48))],
-    'desert': [(dune, (168, 56)), (dune, (200, 60)), (dune, (140, 50)), (ripples, (120, 60)), (ripples, (150, 60)), (drift, (96, 54)), (longgrass, (90, 50)), (scatter, (84, 48)), (scatter, (96, 52)), (prints, (120, 48))],
-    'barrens': [(salt, (128, 72)), (salt, (150, 76)), (salt, (104, 62)), (bonesand, (110, 60)), (ripples, (120, 60)), (drift, (96, 54)), (scatter, (96, 52)), (scatter, (84, 48)), (ruts, (176, 40))],
-    'crystal': [(heath, (128, 70)), (heath, (150, 74)), (heath, (104, 60)), (glowcrack, (150, 60)), (glowcrack, (120, 56)), (drift, (112, 64)), (drift, (120, 60)), (scatter, (84, 48)), (scatter, (96, 52))],
-    'tundra': [(dune, (168, 56)), (dune, (140, 50)), (dune, (190, 60)), (iceplate, (120, 66)), (iceplate, (140, 70)), (drift, (104, 60)), (drift, (92, 54)), (scatter, (84, 48)), (ruts, (176, 40)), (prints, (120, 48))]}
+    'meadow': [(carpet, (128, 70)), (carpet, (112, 60)), (carpet, (120, 64)), (carpet, (104, 60)), (lush, (112, 62)), (lush, (88, 50)), (lush, (140, 66)), (longgrass, (112, 64)), (longgrass, (140, 60)), (scatter, (84, 48)), (scatter, (70, 42)), (ruts, (176, 40)), (puddle, (70, 36)), (prints, (120, 48))],
+    'forest': [(carpet, (112, 64)), (carpet, (104, 58)), (carpet, (120, 60)), (lush, (104, 58)), (lush, (84, 48)), (lush, (128, 62)), (longgrass, (100, 58)), (ferns, (120, 66)), (ferns, (92, 54)), (ferns, (140, 66)), (scatter, (84, 48)), (scatter, (70, 42)), (puddle, (70, 36)), (prints, (120, 48))],
+    'autumn': [(carpet, (120, 66)), (carpet, (104, 58)), (litter, (112, 62)), (litter, (140, 70)), (litter, (84, 50)), (lush, (112, 62)), (lush, (88, 50)), (longgrass, (112, 64)), (longgrass, (140, 60)), (scatter, (84, 48)), (ruts, (176, 40)), (puddle, (70, 36)), (prints, (120, 48))],
+    'coast': [(carpet, (104, 58)), (carpet, (112, 60)), (tideline, (150, 40)), (tideline, (150, 40)), (dune, (168, 56)), (dune, (130, 46)), (ripples, (120, 60)), (ripples, (140, 56)), (longgrass, (100, 58)), (longgrass, (120, 60)), (scatter, (84, 48)), (prints, (120, 48))],
+    'fungal': [(carpet, (112, 64)), (carpet, (104, 58)), (lights, (112, 64)), (lights, (128, 66)), (lights, (96, 56)), (lush, (104, 58)), (lush, (84, 48)), (threads, (140, 84)), (threads, (128, 80)), (threads, (150, 84)), (longgrass, (100, 58)), (scatter, (84, 48)), (puddle, (70, 36))],
+    'steppe': [(carpet, (120, 66)), (carpet, (112, 60)), (longgrass, (140, 72)), (longgrass, (120, 66)), (longgrass, (150, 64)), (lush, (120, 62)), (lush, (92, 52)), (scatter, (84, 48)), (scatter, (96, 52)), (ruts, (176, 40)), (prints, (120, 48))],
+    'desert': [(carpet, (104, 58)), (carpet, (96, 54)), (dune, (168, 56)), (dune, (200, 60)), (dune, (140, 50)), (ripples, (120, 60)), (ripples, (150, 60)), (longgrass, (90, 50)), (scatter, (84, 48)), (scatter, (96, 52)), (prints, (120, 48))],
+    'barrens': [(carpet, (96, 54)), (carpet, (104, 56)), (salt, (128, 72)), (salt, (150, 76)), (salt, (104, 62)), (bonesand, (110, 60)), (ripples, (120, 60)), (scatter, (96, 52)), (scatter, (84, 48)), (ruts, (176, 40))],
+    'crystal': [(carpet, (112, 64)), (carpet, (120, 60)), (sprays, (128, 70)), (sprays, (150, 74)), (sprays, (104, 60)), (glowcrack, (150, 60)), (glowcrack, (120, 56)), (scatter, (84, 48)), (scatter, (96, 52))],
+    'tundra': [(carpet, (104, 60)), (carpet, (96, 56)), (dune, (168, 56)), (dune, (140, 50)), (dune, (190, 60)), (iceplate, (120, 66)), (iceplate, (140, 70)), (scatter, (84, 48)), (ruts, (176, 40)), (prints, (120, 48))]}
 def standing():
     """Everything that stands: name -> (its looks, the ground it covers, whether it sways)."""
     out = {}
@@ -550,7 +551,8 @@ def standing():
         out['wild_crag_' + z] = ([crag(z, s) for s in (0, 1, 2)], [3, 1], False); out['wild_stone_' + z] = ([crag(z, s + 5, False) for s in (0, 1, 2)], [2, 1], False); out['wild_thicket_' + z] = ([thicket(z, s) for s in (0, 1, 2)], [3, 1], False)
         out['wild_tall_' + z] = ([tall(z, s) for s in (0, 1, 2, 3, 4, 5)], [1, 1], True); out['wild_trunk_' + z] = ([trunk_(z, s) for s in (0, 1)], [5, 1], False)
     return out
-def flats(z=None): return {'%s_%s%d' % (y, fn.__name__, i): fn(y, i * 3 + 1, sz) for y in Z if z in (None, y) for i, (fn, sz) in enumerate(FLAT[y])}
+FLAT['swamp'] = [(carpet, (112, 64)), (lush, (104, 58)), (lush, (84, 48))]      # 1.20.0: Mirefen's ground where it lies in other zones
+def flats(z=None): return {'%s_%s%d' % (y, fn.__name__, i): fn(y, i * 3 + 1, sz) for y in FLAT if z in (None, y) for i, (fn, sz) in enumerate(FLAT[y])}
 def img(p): return Image.fromarray(p.a, 'RGBA')
 def pack(items, width):
     """name -> picture, laid out row by row on one sheet."""
@@ -586,6 +588,7 @@ def install():
         x, y = at[n + ':0']; _, kind, z = n.split('_'); wood = props[{'crystal': 'tree_crystaltree0', 'fungal': 'tree_shroomtree0'}.get(z, 'tree_oak0')]['harvest']
         what, hp, much = {'crag': ('stone', 10, 5), 'stone': ('stone', 6, 3), 'thicket': ('mushroom' if z == 'fungal' else 'wood' if z == 'barrens' else 'fiber', 5, 4 if z != 'fungal' else 2), 'trunk': (wood, 8, 4), 'tall': ('fiber', 1, 0)}[kind]
         props[n] = {'x': x, 'y': y, 'w': L[0].w, 'h': L[0].h, 'solid': int(not sw), 'harvest': what, 'hp': hp, 'sway': sw, 'glow': False, 'foot': None, 'sheet': 'world/country', 'looks': [list(at['%s:%d' % (n, i)]) for i in range(len(L))]}
+        if kind == 'tall': props[n]['picks'] = 2                           # 1.20.0: there are fewer of them
         if much: props[n].update(yields=much, across=[o for o in range(-((ft[0] - 1) // 2), ft[0] - (ft[0] - 1) // 2) if o])
         if n == 'wild_trunk_barrens': props[n].update(harvest=None, hp=0, foot=ft, tw=ft[0], th=ft[1]); props[n].pop('yields'); props[n].pop('across')      # (a bone: nobody gathers those)
     json.dump(props, open(f, 'w')); F_ = {n: img(p) for n, p in flats().items()}; W2, at2 = pack(F_, 1024); W2.save(os.path.join(R, 'assets/world/strewn.png')); json.dump({n: [*at2[n], F_[n].width, F_[n].height] for n in F_}, open(os.path.join(R, 'data/strewn.json'), 'w')); print(len(st), 'kinds stand', W.size, len(F_), 'lie flat', W2.size)

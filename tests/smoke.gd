@@ -1076,7 +1076,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -3746,7 +3746,8 @@ func _zones() -> void:
 			if not String(pr.id).begins_with("vein_"): continue
 			var tl := Vector2i(int(i_ld) % World.N, int(i_ld) / World.N)
 			if not box.has_point(tl): continue
-			lodes += 1; lodes_ok += int(at.call(tl)); lode_at["%d,%d" % [(tl.x - o.x) / 20 * 20, (tl.y - o.y) / 20 * 20]] = String(pr.id)
+			lodes += 1; lodes_ok += int(at.call(tl)); if not at.call(tl): print("LODE out of reach: ", b_zn, " ", tl - o)
+			lode_at["%d,%d" % [(tl.x - o.x) / 20 * 20, (tl.y - o.y) / 20 * 20]] = String(pr.id)
 		print("LODES ", b_zn, " ", lodes, " reachable ", lodes_ok, " ", lode_at)
 		if i_zn >= 1: check(lodes >= 8 and lodes_ok == lodes, "%s has %d lodes of its rare material, and all %d can be walked to" % [b_zn, lodes, lodes_ok])
 		check(lost.is_empty(), "%s: everything put there on purpose can be walked to from its crossroads: both passes, the dungeon, the station, %d hidden chests, %d shrines, %d named beasts, %d springs, %d secret caves (%d%% of the zone can be stood on; %d ms)%s" % [String(DB.BIOME[b_zn].name), n_zn.cache, n_zn.statue, n_zn.rare, n_zn.spring, int(n_zn.get("cave", 0)), reached * 400 / (box.size.x * box.size.y), Time.get_ticks_msec() - t0, "" if lost.is_empty() else "  NOT REACHED: " + "; ".join(lost)])
@@ -5756,10 +5757,10 @@ func _meal76() -> void:
 	var fed_n: int = G.staff_fed(); var food_left: int = G.count("food"); var p1: float = float(sm.prog) + G.count("ingot") * 0.0; var made_a: int = G.count("ingot")
 	var one_fed: bool = G.fed(h1) and not G.fed(h2) and not G.fed(h3) and G.hungry
 	G.state.items["food"] = 5; G.sim_buildings(0.01, -1); var fed_all: int = G.staff_fed(); var food_after: int = G.count("food")
-	G.state.day = int(G.state.day) + 1; var next_fed: int = G.staff_fed(); G.sim_buildings(0.01, -1); var food_day2: int = G.count("food"); G.state.day = int(G.state.day) - 1
+	G.state.day = int(G.state.day) + 1; _paid_up(); var next_fed: int = G.staff_fed(); G.sim_buildings(0.01, -1); var food_day2: int = G.count("food"); G.state.day = int(G.state.day) - 1; _paid_up()      # (paid for the day, or they stay home and eat nothing)
 	check(fed_n == 1 and food_left == 0 and one_fed and fed_all == 2 and food_after == 4 and next_fed == 0 and food_day2 == 2 and not G.hungry,
 		"each of the staff with a job eats one meal a day from the stock: with one meal one eats, with more the other does too and no more is taken that day; the next day they eat again (%d, then %d, then %d meals left)" % [food_left, food_after, food_day2])
-	h1.erase("fed"); h2["fed"] = int(G.state.day); sm.prog = 0.0; sm2.prog = 0.0; G.state.items["food"] = 0; G.state.items["ingot"] = 0; var before_a := 0.0; var before_b := 0.0
+	G.state.items["ore"] = 100; G.state.items["wood"] = 100; load_all(20); h1.erase("fed"); h2["fed"] = int(G.state.day); sm.prog = 0.0; sm2.prog = 0.0; G.state.items["food"] = 0; G.state.items["ingot"] = 0; var before_a := 0.0; var before_b := 0.0
 	for i in 60: G.sim_buildings(0.2, -1)
 	var slow: float = float(sm.prog) + float(G.count("ingot")) * 0.0; var ratio: float = (float(sm.prog) + before_a) / maxf(0.0001, float(sm2.prog) + before_b) if G.count("ingot") == 0 else -1.0
 	check(G.count("ingot") == 0 and absf(ratio - DB.HUNGRY_PACE) < 0.02 and not G.fed_at(sm) and G.fed_at(sm2), "whoever has not eaten works at half speed, and only they do (%.2f of the fed worker's pace)" % ratio)
@@ -11513,6 +11514,63 @@ func _new170() -> void:
 	check(rw.tell.contains("plays") or rw.tell.contains("sets a trap"), "and the table says what it is ('%s')" % rw.tell); G.settings["ring_pace"] = 1; check(RingWindow.pace() == 1.0, "a match runs at the normal pace unless you change it"); G.settings["ring_pace"] = 2
 	hud.close_window(false); G.recalc(); G.changed.emit()
 
+func _new320() -> void:
+	# ---- 1.20.0: calmer zones: the small plants are clumps, a clump stands among others of its sort, and nothing is marked but what you point at ----
+	var hud = main.hud; var w: World = main.world; hud.close_window(false); w.spawn_t = 99999.0; w.leave(); await wait(0.2); var p: Player = w.player; p.iframes = 1e9
+	var OLD := ["grass", "fern", "drygrass", "flower_w", "flower_y", "flower_r", "flower_b", "seagrass", "frostgrass", "grass_russet", "flower_glow", "mushrooms", "glowshrooms"]; var LIE := ["bones", "skull", "shell"]
+	for id in OLD:                                                      # what each of the old ones is now, in every zone
+		var g = DB.props[id].get("grows"); if g == null: check(false, id + " has no clump"); continue
+		for z in g: check(DB.props.has("clump_" + String(g[z])), "%s in %s is a clump that exists: %s" % [id, z, g[z]])
+	var small := {}; var clumps := {}; var lone := 0; var all := 0; var single := {}; var where := []; var first := {}
+	for z in DB.ZONE_ORDER: small[z] = 0; clumps[z] = 0
+	for i in w.placed:
+		var id := String(w.placed[i]); var y: int = int(i) / World.N
+		if y >= World.OH: continue
+		var b: String = w.order[clampi(11 - (y - World.CAP) / World.ZH, 0, 11)]
+		if id in OLD: single[id] = int(single.get(id, 0)) + 1
+		elif id in LIE: small[b] += 1
+		elif id.begins_with("clump_"):
+			small[b] += 1; clumps[b] += 1; all += 1; if not first.has(id): first[id] = int(i)
+			var t := Vector2i(int(i) % World.N, y); if w.on_ring(t) or (w.plan_wet(t) and not Scenes.taken(b, t.x, t.y - w.zone_y0(w.order.find(b)))): where.append([id, t])      # (a small place may have an island of its own)
+			var near := false
+			for dy in range(-3, 4): for dx in range(-5, 6): if (dx != 0 or dy != 0) and String(w.placed.get(int(i) + dy * World.N + dx, "")).begins_with("clump_"): near = true; break
+			lone += int(not near)
+	check(single.is_empty(), "no single tufts and flowers are left out in the zones  %s" % str(single))
+	var counts := DB.ZONE_ORDER.filter(func(z): return int(small[z]) > 3000 or (z != "volcanic" and int(clumps[z]) < 1100)); check(counts.is_empty() and all > 18000 and all < 28000, "each zone has its clumps, and not too many: %d in all, where there were 86,184 single things  %s" % [all, str(small)])
+	check(lone < all * 0.16, "clumps stand together: %d of %d have no other near" % [lone, all]); check(where.size() < 3 and where.all(func(e): return not w.on_ring(e[1])), "none on a boss's ring, and those that water was laid over later are not shown  %s" % str(where.slice(0, 5)))
+	# every sort is drawn, and gives what it says: one blow, no matter how good the tool or how far from home
+	var odd := []; var kinds := 0
+	for id in DB.props:
+		if not String(id).begins_with("clump_"): continue
+		kinds += 1; var m: Dictionary = DB.props[id]; var L: Array = m.looks
+		if L.size() < 3 or int(m.solid) != 0 or int(m.hp) != 1 or not String(m.harvest) in ["fiber", "mushroom", "glowcap"] or not int(m.picks) in [2, 3]: odd.append(id)
+		for k in L.size(): var tx: Texture2D = DB.prop_tex(String(id), k); if tx == null or tx.get_size() != Vector2(42, 30) or tx.get_image().get_used_rect().size.x < 24: odd.append("%s look %d" % [id, k])
+	check(kinds == 39 and odd.is_empty(), "%d sorts of clump, each in three looks or more  %s" % [kinds, str(odd)]); odd = []
+	var took := func(i: int) -> int:
+		var t := Vector2i(i % World.N, i / World.N); p.position = Vector2(t) * 16.0 + Vector2(8, 60); w._limits(); w._update_chunks(true)
+		if not w.prop_at.has(i): return -1
+		var had := {}; for n in w.ents.get_children(): if n is Pickup: had[n] = true
+		var kind := String(DB.props[w.prop_at[i].id].harvest); w.prop_at[i]["magic"] = 0; w._damage_prop(i, w.prop_at[i]); var got := 0
+		for n in w.ents.get_children(): if n is Pickup and not had.has(n): got += int(n.item == kind); n.queue_free()
+		return got
+	var none := 0
+	for id in first:
+		var got: int = took.call(first[id])
+		if got < 0: none += 1
+		elif got != int(DB.props[id].picks) * (2 if G.has_relic("autumn") else 1): odd.append([id, got])
+	check(odd.is_empty() and none < 6 and first.size() > 30, "a clump gives two or three, every sort of it  (%d sorts, %d not in reach)  %s" % [first.size(), none, str(odd)])
+	# pointing at things
+	var at := -1
+	for i in w.placed: if String(w.placed[i]) == "clump_meadow_grass" and not w.harvested.has(i) and not w.placed.has(int(i) + World.N * 2) and not w.placed.has(int(i) + World.N): at = int(i); break
+	var q := Vector2i(at % World.N, at / World.N); p.position = Vector2(q) * 16.0 + Vector2(8, 30); w._limits(); w._update_chunks(true); await wait(0.1)
+	var n0: Sprite2D = w.prop_at[at].node; var mid := n0.position + Vector2(0, -8)
+	check(ReachMark.under(w, p, mid) == at, "what the pointer is on, in reach, is marked"); check(ReachMark.under(w, p, mid + Vector2(0, 90)) == -1 and ReachMark.under(w, p, p.position + Vector2(150, 40)) != at, "open ground is not")
+	p.position += Vector2(0, 90); check(ReachMark.under(w, p, mid) == -1, "nor is what you are too far from"); p.iframes = 0.0
+	# the ground: quieter, and every zone's beds of flowers lie on its own
+	var marks := 0; for k in Country.marks: marks += (Country.marks[k] as Array).size()
+	var names := {}; for z in DB.ZONE_ORDER: for id in Country.of(z).get("marks", {}): names[String(id).split("_")[1].rstrip("0123456789")] = true
+	check(marks > 3000 and names.has("carpet") and names.has("lush") and names.has("litter") and not names.has("drift") and not names.has("leaves") and World.DECAL_RATE < 0.1, "beds of flowers, deeper grass and leaf drifts lie where the dots were  (%s)" % str(names.keys()))
+
 func _new290() -> void:
 	# ---- 1.19.0: staff earn a daily wage, are promoted, and can be put on leave (src/crew.gd) ----
 	var hud = main.hud; var w: World = main.world; hud.close_window(false); w.spawn_t = 99999.0; if not w.in_shop(): w.enter_shop(false)
@@ -11741,7 +11799,7 @@ func _new280() -> void:
 		if DB.props[nm].harvest == null and nm != "wild_trunk_barrens": odd.append(nm + " gives nothing")
 		for o in World.across(DB.props[nm]): if (int(i) % 16 + int(o)) < 0 or (int(i) % 16 + int(o)) > 15: odd.append("%s lies on two pieces of land" % nm)
 		if Scenes.taken(z, int(i) % World.N, int(i) / World.N - w.zone_y0(w.order.find(z))): on_sc += 1
-	for z in DB.ZONE_ORDER: if not z in ["swamp", "volcanic"] and int(n_c.get(z, 0)) < 1200: odd.append("%s has only %d" % [z, int(n_c.get(z, 0))])
+	for z in DB.ZONE_ORDER: if not z in ["swamp", "volcanic"] and int(n_c.get(z, 0)) < 800: odd.append("%s has only %d" % [z, int(n_c.get(z, 0))])
 	check(odd.is_empty() and kinds.size() == 50 and on_sc == 0 and Country.marks.size() > 4000, "the open country of ten zones has crags, thickets, fallen trees and tall flowers of its own (%s), and %d pieces of ground with something painted on them  %s %d" % [str(n_c.values()), Country.marks.size(), str(odd.slice(0, 6)), on_sc])
 	w.arrive("meadow"); var big := -1
 	for i in w.placed: if String(w.placed[i]) == "wild_crag_meadow" and big < 0 and not w.harvested.has(int(i)): big = int(i)

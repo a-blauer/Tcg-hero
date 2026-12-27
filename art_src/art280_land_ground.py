@@ -168,18 +168,19 @@ def fen_path():
 
 # ==================================================================== Emberfall
 def basalt():
-    """Lava long cold: broad plates, black and slate, wrinkled like cloth where it last moved."""
-    t = Tile(['basalt:0', 'slate:0', 'basalt:1', 'basalt:2', 'slate:1', 'basalt:3', 'slate:2', 'basalt:4', 'coal:2'], 3); B0, L0, B1, B2, L1, B3, L2, B4, K2 = range(9); r = random.Random(15); who, e, ox, oy = crackle(9, 81, 9); k = who.max() + 1; cn = noise(3, 82)
-    kind = [r.random() for _ in range(k)]; mid = {int(w): float(cn[who == w].mean()) for w in range(k)}; cool = np.array([mid[w] + r.uniform(-.18, .18) > .50 for w in range(k)])[who]; base = np.where(cool, L1, B2); lv = np.array([r.choice([0, 0, 0, 0, 1, -1]) for _ in range(k)])[who]
-    U = np.where(cool, L2, B3); D = np.where(cool, L0, B1); wear = rag(noise(8, 88), .3, 110, 150, 89); t.a = np.where(lv == 1, U, np.where(lv == -1, D, base)); t.a = np.where((lv == 0) & (wear > .86), U, np.where((lv == 0) & (wear < .13), D, t.a)); t.a = np.where((lv != 0) & (wear > .35) & (wear < .72), base, t.a)
+    """Lava long cold: broad plates, black and slate, wrinkled like cloth where it last moved. (1.20.0: quieter: larger plates, most cracks closed, one plate in six
+    wrinkled where it was one in two, the wrinkles only in shade, and no more flecks: it fought with everything that stood on it.)"""
+    t = Tile(['basalt:0', 'slate:0', 'basalt:1', 'basalt:2', 'slate:1', 'basalt:3', 'slate:2', 'basalt:4', 'coal:2'], 3); B0, L0, B1, B2, L1, B3, L2, B4, K2 = range(9); r = random.Random(15); who, e, ox, oy = crackle(7, 81, 10); k = who.max() + 1; cn = noise(3, 82)
+    kind = [r.random() for _ in range(k)]; mid = {int(w): float(cn[who == w].mean()) for w in range(k)}; cool = np.array([mid[w] + r.uniform(-.10, .10) > .58 for w in range(k)])[who]; base = np.where(cool, L1, B2); lv = np.array([r.choice([0, 0, 0, 0, 0, 0, 1, -1]) for _ in range(k)])[who]
+    U = np.where(cool, L2, B3); D = np.where(cool, L0, B1); wear = rag(noise(5, 88), .10, 60, 90, 89); t.a = np.where(lv == 1, U, np.where(lv == -1, D, base)); t.a = np.where((lv == 0) & (wear < .16), D, t.a); t.a = np.where((lv != 0) & (wear > .30) & (wear < .62), base, t.a)
     # wrinkles: bows that follow the way each plate flowed
-    ang = np.array([r.uniform(0, 6.283) for _ in range(k)])[who]; rope = np.array([q < .46 for q in kind])[who]; u = ox * np.cos(ang) + oy * 1.3 * np.sin(ang); v = -ox * np.sin(ang) + oy * 1.3 * np.cos(ang); w = u + .012 * v * v * np.sign(np.sin(ang * 3)) + 3 * noise(20, 83)
-    ring = np.mod(w, 7.0); fade = (np.abs(v) < 17 + 6 * noise(12, 84)) & (e > 7) & rope; t.a = np.where(fade & (ring < 1.1), U, np.where(fade & (ring > 1.1) & (ring < 2.4), D, t.a))
-    gone = noise(7, 85) < .30; crack = (e < 1.7) & ~gone; deep = (e < 1.0) & ~gone; lip = np.roll(crack, 1, 0) & ~crack; side = np.roll(crack, 1, 1) & ~crack & ~lip; t.a[lip] = U[lip]; t.a[side & (YY % 3 > 0)] = U[side & (YY % 3 > 0)]; t.a[crack] = B1; t.a[deep] = B0
-    for x, y in spots(90, 30, 86, e > 6):                                   # gas holes
+    ang = np.array([r.uniform(0, 6.283) for _ in range(k)])[who]; rope = np.array([q < .17 for q in kind])[who]; u = ox * np.cos(ang) + oy * 1.3 * np.sin(ang); v = -ox * np.sin(ang) + oy * 1.3 * np.cos(ang); w = u + .012 * v * v * np.sign(np.sin(ang * 3)) + 3 * noise(20, 83)
+    ring = np.mod(w, 9.0); fade = (np.abs(v) < 17 + 6 * noise(12, 84)) & (e > 9) & rope; t.a = np.where(fade & (ring < 1.3), D, t.a)
+    gone = noise(5, 85); crack = (e < 1.5) & (gone > .50); deep = (e < 1.0) & (gone > .80); lip = np.roll(crack, 1, 0) & ~crack & (gone > .66); t.a[lip] = U[lip]; t.a[crack] = D[crack]; t.a[deep] = B0
+    for x, y in spots(26, 60, 86, e > 6):                                   # gas holes
         for a, b in r.choice((((0, 0), (1, 0)), ((0, 0), (1, 0), (0, 1), (1, 1)), ((0, 0),))): t.put(x + a, y + b, B0)
         t.put(x, y + 2, B3)
-    for x, y in spots(70, 34, 87):                                          # chips
+    for x, y in spots(18, 70, 87):                                          # chips
         w_ = r.choice([2, 3, 4]); [t.put(x + a, y, B4 if a < w_ - 1 else B3) for a in range(w_)]; [t.put(x + a, y + 1, B1) for a in range(w_ + 1)]
     return t
 
@@ -202,12 +203,12 @@ def causeway():
 
 
 def crust():
-    """The skin on what is still hot: black plates, and the fire showing between them."""
-    t = Tile(['coal:0', 'basalt:0', 'basalt:1', 'basalt:2', 'ember:0', 'ember:1', 'lava:2', 'lava:3', 'fire:3', 'fire:4', 'basalt:3', 'obsidian:2'], 2); K0, B0, B1, B2, E0, E1, V2, V3, F3, F4, B3, O2 = range(12); r = random.Random(19); who, e, ox, oy = crackle(13, 101, 7, 1.3, .42); k = who.max() + 1; lv = np.array([r.choice([-1, 0, 0, 0, 1]) for _ in range(k)])[who]; t.a = np.where(lv == 1, B2, np.where(lv == -1, B0, B1))
-    heat = noise(5, 102); wide = .8 + 2.6 * np.clip((heat - .44) / .5, 0, 1); hot = heat > .40
-    t.a[(e < wide + 3.6) & hot] = E0; t.a[(e < wide + 1.8) & hot] = E1; t.a[(e < wide + .5) & hot] = V2; t.a[(e < wide * .62) & hot] = V3; t.a[(e < wide * .34) & hot & (heat > .56)] = F3; t.a[(e < wide * .17) & hot & (heat > .78)] = F4; cold = (e < 1.6) & ~hot; t.a[cold] = K0
+    """The skin on what is still hot: black plates, and the fire showing between them (1.20.0: larger plates, and fire in four cracks of ten, not six)."""
+    t = Tile(['coal:0', 'basalt:0', 'basalt:1', 'basalt:2', 'ember:0', 'ember:1', 'lava:2', 'lava:3', 'fire:3', 'fire:4', 'basalt:3', 'obsidian:2'], 2); K0, B0, B1, B2, E0, E1, V2, V3, F3, F4, B3, O2 = range(12); r = random.Random(19); who, e, ox, oy = crackle(10, 101, 8, 1.3, .42); k = who.max() + 1; lv = np.array([r.choice([-1, 0, 0, 0, 1]) for _ in range(k)])[who]; t.a = np.where(lv == 1, B2, np.where(lv == -1, B0, B1))
+    heat = noise(4, 102); wide = .7 + 2.3 * np.clip((heat - .60) / .4, 0, 1); hot = heat > .58
+    t.a[(e < wide + 3.6) & hot] = E0; t.a[(e < wide + 1.8) & hot] = E1; t.a[(e < wide + .5) & hot] = V2; t.a[(e < wide * .62) & hot] = V3; t.a[(e < wide * .34) & hot & (heat > .56)] = F3; t.a[(e < wide * .17) & hot & (heat > .78)] = F4; cold = (e < 1.4) & ~hot; t.a[cold] = B0
     lit = (e > wide + 3.6) & (e < wide + 5.4) & (oy < 0) & (ox < 4); t.a[lit & (lv >= 0)] = np.where(lv == 1, B3, B2)[lit & (lv >= 0)]
-    for x, y in spots(110, 26, 103, e > 10):
+    for x, y in spots(34, 54, 103, e > 10):
         for a, b in ((0, 0), (1, 0), (2, 0)): t.put(x + a, y, O2)
         t.put(x + 1, y + 1, K0)
     return t
@@ -221,7 +222,7 @@ def ashfall():
     for a, b in up.items(): t.a[(wave < 1) & on & (a0 == a)] = b
     dn = {A5: A4, A6: A5, A7: A6, S3: A7}
     for a, b in dn.items(): t.a[(wave >= 1) & (wave < 2) & on & (g > .62) & (a0 == a)] = b
-    for i, (x, y) in enumerate(spots(190, 17, 115, noise(6, 118) > .45)):
+    for i, (x, y) in enumerate(spots(54, 34, 115, noise(6, 118) > .55)):
         w = r.choice([1, 2, 2, 3]); [t.put(x + q, y, K2 if q else A4) for q in range(w)]; [t.put(x + q, y + 1, K1) for q in range(w)]; [t.put(x + q + 1, y + 2, A5) for q in range(w)]
     return t
 
@@ -230,14 +231,14 @@ def cinder():
     """The road: clinker raked level, pale enough to follow at night."""
     t = Tile(['basalt:2', 'basalt:3', 'stone:1', 'stone:2', 'stone:3', 'ash:6', 'basalt:4', 'rust:0', 'stone:4', 'basalt:1', 'ash:5'], 6); B2, B3, S1, S2, S3, A6, B4, RU, S4, B1, A5 = range(11); r = random.Random(23); n = rag(noise(6, 121), .34, 130, 180, 125); t.a[n > .58] = A6; t.a[n < .30] = A5
     thick = rag(noise(7, 123), .12, 40, 60, 126)
-    for i, (x, y) in enumerate(spots(2300, 5, 122, thick > .52)):           # stones, thick at the sides of old ruts and thin where wheels went
+    for i, (x, y) in enumerate(spots(820, 7, 122, thick > .64)):           # stones, thick at the sides of old ruts and thin where wheels went
         w = r.choice([1, 2, 2, 3, 3, 4, 5]); h = 1 if w <= 2 else 2 if w < 5 else 3; c = r.choice([S2, A6, S2, B4, S3, S2, S3, S1, S3, S2, S4]) if i % 23 else RU; d = {S4: S2, S3: S1, S2: S1, A6: A5, B4: B3, S1: B2, RU: B1}[c]
         for b in range(h):
             for a in range(w):
                 if w > 2 and (a, b) in ((0, h - 1), (w - 1, 0)): continue
                 t.put(x + a, y + b, d if (b == h - 1 and h > 1) or (a == w - 1 and w > 2) else c)
         for a in range(w): t.put(x + a + (1 if w > 2 else 0), y + h, B3)
-    for x, y in spots(60, 40, 124, thick < .40):
+    for x, y in spots(26, 60, 124, thick < .40):
         l = r.randrange(10, 26)
         for k in range(l): t.put(x + k, y + math.sin(k * .3) * .8, A5 if t.get(x + k, y) != A5 else B3)
     return t

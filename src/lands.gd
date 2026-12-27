@@ -142,6 +142,11 @@ static func late(w: World) -> void:
 			for q in range(0, runs.size(), 3):
 				var row := int(runs[q]) * W
 				for x in range(int(runs[q + 1]), int(runs[q + 2]) + 1): on[row + x] = k + 1
+		for i in w.placed.keys():                                     # 1.20.0: a lode of rare material that would stand in the water: on the nearest dry ground instead
+			var ly := int(i) / W - y0
+			if ly < 6 or ly >= H - 6 or on[ly * W + int(i) % W] == 0 or not String(w.placed[i]).begins_with("vein_"): continue
+			var to := _shore(w, on, int(i) % W, ly, y0)
+			if to.x > 0: w.placed[(to.y + y0) * W + to.x] = w.placed[i]; w.placed.erase(i)
 		# ground for whatever chance put here in this game, and a way to it
 		for p in w.pois:
 			var tx := int(p.tx); var ty := int(p.ty) - y0
@@ -158,6 +163,20 @@ static func late(w: World) -> void:
 							if on[(y - y0) * W + x] == k + 1: m[(y - yy) * (x1 - x0) + x - x0] = 1; any = true
 					if any: w.plan_mask(x0, yy, x1 - x0, y1 - yy, m, String(names[k]), int(w.rock_g[mini(zi, 10)]))
 		for ci in range((y0 / 16 - 1) * World.CW, ((y0 + H) / 16 + 2) * World.CW): if ci >= 0 and ci < w.cgen.size() and ci < World.CW * (World.OH / 16): w.cgen[ci] = 0      # laid out afresh when it is next looked at
+static func _shore(w: World, on: PackedByteArray, tx: int, ty: int, y0: int) -> Vector2i:
+	## The nearest tile with dry open ground on it and all round it.
+	for r in range(1, 40):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dy)) != r: continue
+				var x := tx + dx; var y := ty + dy; var ok := x > 12 and x < World.N - 12 and y > 6 and y < World.ZH - 6
+				for oy in range(-1, 2):
+					for ox in range(-2, 3):
+						if not ok: break
+						var t := Vector2i(x + ox, y + oy + y0); var i := t.y * World.N + t.x
+						if on[(y + oy) * World.N + x + ox] != 0 or w.placed.has(i) or w.solid_extra.has(i) or not w._land(t) or w.plan_wet(t) or w.plan_hit(t, ["road"]): ok = false
+				if ok: return Vector2i(x, y)
+	return Vector2i(-1, -1)
 static func _dry(on: PackedByteArray, W: int, H: int, tx: int, ty: int) -> void:
 	var near := false; var R := int(ceil(ROOM))
 	for dy in range(-R, R + 1):
