@@ -233,8 +233,8 @@ func draw(ci: RID, top: float) -> void:
 		"counter":
 			if on > 0.0:
 				var k := 0.6 + 0.4 * sin(c.anim * 16.0); var rr := roundf(c.radius + 8.0)
-				for q in [[3, "shadow", 0, 0.6], [2, "magic_gold", 3, k]]: FxDraw.ring(ci, Vector2(0, -c.drawn_h * 0.45).round(), rr, rr * 1.1, int(q[0]), FxDraw.c(String(q[1]), int(q[2]), float(q[3])))
-				c.draw_rect(Rect2(-2, top - 32, 4, 9), Color("1a1220")); c.draw_rect(Rect2(-2, top - 23, 4, 4), Color("1a1220")); c.draw_rect(Rect2(-1, top - 31, 2, 7), Color("ffd24a")); c.draw_rect(Rect2(-1, top - 22, 2, 2), Color("ffd24a"))      # a mark over its level
+				for q in [[3, "shadow", 0, 0.6], [2, "ice", 4, k]]: FxDraw.ring(ci, Vector2(0, -c.drawn_h * 0.45).round(), rr, rr * 1.1, int(q[0]), FxDraw.c(String(q[1]), int(q[2]), float(q[3])))
+				c.draw_rect(Rect2(-2, top - 32, 4, 9), Color("1a1220")); c.draw_rect(Rect2(-2, top - 23, 4, 4), Color("1a1220")); c.draw_rect(Rect2(-1, top - 31, 2, 7), Color("bfe8ff")); c.draw_rect(Rect2(-1, top - 22, 2, 2), Color("bfe8ff"))      # a mark over its head (1.22.0: cold blue: gold is for "hit it now")
 		"link":
 			if ally != null and is_instance_valid(ally) and c.state != Creature.S_DEAD:
 				var a := Vector2(0, -c.drawn_h * 0.5).round(); var b := (ally.position - c.position + Vector2(0, -ally.drawn_h * 0.5)).round()

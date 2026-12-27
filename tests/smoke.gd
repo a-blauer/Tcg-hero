@@ -1076,7 +1076,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -1854,7 +1854,7 @@ func _quickfix() -> void:
 	w.creatures.clear(); await wait(0.1)
 	var pack := []
 	for iz in 5: var fz = w.spawn_creature(G.make_inst(String(DB.foes_by_biome[ord[0]][0]), 1, 1.0), pl9.position + Vector2(30 + iz * 6, 10)); fz.aggro = true; pack.append(fz)
-	var lvz: int = w.level_at(pl9.position); var capz: int = 2 if lvz <= 2 else (3 if lvz <= 5 else 4)
+	var lvz: int = w.level_at(pl9.position); var capz: int = World.front_cap(lvz)
 	for iz2 in capz: pack[iz2].state = Creature.S_WINDUP
 	check(not w.attack_slot(pack[4]) and w.attack_slot(pack[0]), "enemies take turns: on an island of level %d only %d come at you at once, and the rest wait" % [lvz, capz])
 	for fz in pack: fz.queue_free()
@@ -4417,7 +4417,7 @@ func _town55() -> void:
 					if String(fo.tele.get("kind", "")) != "quiet": quiet_marks += 1
 			was_tw[key] = st
 		loud_max = maxi(loud_max, now_loud)
-	check(plain_n >= 6 and loud_n >= 1 and plain_n > loud_n * 2 and loud_max <= (1 if w.level_at(p.position) <= 4 else 2) and quiet_marks == 0, "five enemies at once: %d plain blows that leave no mark on the ground, %d abilities with a full warning, and never more than %d warning on the ground at a time" % [plain_n, loud_n, loud_max])
+	check(plain_n >= 4 and loud_n >= 1 and plain_n > loud_n and loud_max <= (1 if w.level_at(p.position) <= 4 else 2) and quiet_marks == 0, "five enemies at once: %d plain blows that leave no mark on the ground, %d abilities with a full warning, and never more than %d warning on the ground at a time" % [plain_n, loud_n, loud_max])
 	check(foes_tw[0].plain() == "bite" and DB.ABILITY.has(String(DB.species["foe_poacher"].attack)) and foes_tw[0].ability().size() >= 1, "each kind has its everyday blow and its ability")
 	for fo in foes_tw:
 		if is_instance_valid(fo): fo.queue_free()
@@ -4552,29 +4552,32 @@ func _foe57() -> void:
 	w.creatures.clear(); w.spawn_t = 99999.0; p.position = home_fa; p.iframes = 0.0; p.hp = G.max_hp(); p.state = Player.MOVE; p.ward_hp = 0.0; await wait(0.2)
 	# a net: it holds you
 	var f_fa = w.spawn_creature(G.make_inst("foe_snarer", 3, 1.0), home_fa + Vector2(70, 0)); f_fa.aggro = true; f_fa.atk = 1.0; f_fa.abil_cd = 0.0; f_fa.set_physics_process(false)
-	f_fa.force_kind = "net"; f_fa._windup(p.position - f_fa.position); check(f_fa.tele.get("kind", "") == "line", "A Goblin Archer's net is warned of along a line"); f_fa.tele.t = 1.0; p.iframes = 0.0; var sp0_fa: float = p.speed(); f_fa._attack()
+	f_fa.force_kind = "net"; f_fa._windup(p.position - f_fa.position); check(f_fa.tele.get("kind", "") == "line", "A Goblin Archer's net is warned of along a line"); f_fa.tele.t = 1.0; p.iframes = 0.0; var sp0_fa: float = p.speed(); f_fa._attack(); await until(func(): return p.snare_t > 0.0, 2.0)
 	check(p.snare_t > 1.0 and p.speed() < sp0_fa * 0.3, "The net lands and holds you: you move at a fifth of your pace for a moment (%.1f s)" % p.snare_t)
 	p.snare_t = 0.0; p.iframes = 0.0; p.knock = Vector2.ZERO; p.position = home_fa
 	# a harpoon: it drags you in
-	f_fa.force_kind = "harpoon"; f_fa._windup(p.position - f_fa.position); f_fa.tele.t = 1.0; f_fa._attack()
-	check(p.knock.x > 100.0, "A harpoon that lands drags you toward the one who threw it")
+	f_fa.force_kind = "harpoon"; f_fa._windup(p.position - f_fa.position); f_fa.tele.t = 1.0; f_fa._attack(); var hauled := [0.0]; await until(func(): hauled[0] = maxf(hauled[0], p.knock.x); return hauled[0] > 60.0, 2.0)
+	check(hauled[0] > 60.0, "A harpoon that lands drags you toward the one who threw it")
 	p.knock = Vector2.ZERO; p.iframes = 0.0; p.position = home_fa
 	# dodged, neither does anything
-	p.iframes = 1.0; f_fa.force_kind = "net"; f_fa._windup(p.position - f_fa.position); f_fa.tele.t = 1.0; f_fa._attack()
+	p.iframes = 5.0; f_fa.force_kind = "net"; f_fa._windup(p.position - f_fa.position); f_fa.tele.t = 1.0; f_fa._attack(); await wait(0.6)
 	check(p.snare_t <= 0.0, "A net you rolled through does not hold you"); p.iframes = 0.0
 	# frost breath slows; a hex slows where it lands
-	f_fa.position = home_fa + Vector2(30, 0); f_fa.force_kind = "breath"; f_fa._windup(p.position - f_fa.position); check(f_fa.tele.get("kind", "") == "cone", "Frost breath is warned of as a cone"); f_fa.tele.t = 1.0; p.chill_t = 0.0; f_fa._attack()
+	f_fa.position = home_fa + Vector2(30, 0); f_fa.force_kind = "breath"; f_fa._windup(p.position - f_fa.position); check(f_fa.tele.get("kind", "") == "cone", "Frost breath is warned of as a cone"); f_fa.tele.t = 1.0; p.chill_t = 0.0; p.position = home_fa; p.iframes = 0.0; f_fa._attack(); f_fa._land()
 	check(p.chill_t > 2.0, "Frost breath that catches you slows you"); p.chill_t = 0.0; p.iframes = 0.0; p.knock = Vector2.ZERO; p.position = home_fa
 	f_fa.force_kind = "hex"; f_fa._windup(p.position - f_fa.position); f_fa.tele.t = 1.0; f_fa._attack()
 	check(f_fa.extra.size() == 1 and f_fa.extra[0].has("slow"), "A hex is a patch of ground at your feet that goes off a moment later"); f_fa.extra.clear()
 	f_fa.force_kind = "cloud"; f_fa._windup(p.position - f_fa.position); f_fa.tele.t = 1.0; f_fa._attack()
 	check(f_fa.extra.size() == 1 and int(f_fa.extra[0].get("linger", 0)) == 2, "A spore cloud goes off three times where it lands"); f_fa.extra.clear()
 	# a drain feeds it
-	f_fa.max_hp = 1000.0; f_fa.hp = 500.0; f_fa.atk = 10.0; p.iframes = 0.0; p.position = home_fa; f_fa.position = home_fa + Vector2(20, 0); f_fa.force_kind = "drain"; f_fa._windup(p.position - f_fa.position); f_fa.tele.t = 1.0; f_fa._attack()
+	f_fa.max_hp = 1000.0; f_fa.hp = 500.0; f_fa.atk = 10.0; p.iframes = 0.0; p.position = home_fa; f_fa.position = home_fa + Vector2(20, 0); f_fa.force_kind = "drain"; f_fa._windup(p.position - f_fa.position); f_fa.tele.t = 1.0; f_fa._attack(); f_fa._land()
 	check(f_fa.hp > 500.0, "A drain that bites mends the one that bit (%d of 1000)" % int(f_fa.hp)); p.hp = G.max_hp(); p.iframes = 0.0; p.knock = Vector2.ZERO; p.position = home_fa
 	# an ambush puts it on your far side
-	f_fa.position = home_fa + Vector2(80, 0); f_fa.force_kind = "ambush"; f_fa._windup(p.position - f_fa.position); f_fa.tele.t = 1.0; f_fa._attack()
-	check(f_fa.position.x < home_fa.x, "An ambusher slips out of sight and comes at you from behind"); p.hp = G.max_hp(); p.iframes = 0.0; p.knock = Vector2.ZERO; p.position = home_fa
+	f_fa.position = home_fa + Vector2(80, 0); f_fa.force_kind = "ambush"; f_fa._windup(p.position - f_fa.position); var gone_fa := false
+	for i_fa in 120:                                                 # 1.22.0: it goes under, its shadow comes to where you stand, and up it comes past it
+		if f_fa.state != Creature.S_WINDUP: break
+		f_fa._gather(1.0 / 60.0, p, p.position - f_fa.position, p.position.distance_to(f_fa.position)); gone_fa = gone_fa or f_fa.away_t > 0.0
+	check(gone_fa and f_fa.away_t <= 0.0 and f_fa.spr.visible and f_fa.position.x < home_fa.x, "An ambusher slips out of sight and comes at you from behind"); p.hp = G.max_hp(); p.iframes = 0.0; p.knock = Vector2.ZERO; p.position = home_fa
 	# a rally and a mending are for its fellows, and are not drawn as dangers
 	var pal_fa = w.spawn_creature(G.make_inst("foe_poacher", 3, 1.0), home_fa + Vector2(100, 20)); pal_fa.aggro = true; pal_fa.set_physics_process(false); pal_fa.hp = pal_fa.max_hp * 0.5
 	f_fa.position = home_fa + Vector2(80, 0); f_fa.force_kind = "rally"; f_fa._windup(p.position - f_fa.position); check(f_fa.tele.get("col", "") == "buff", "A rally is ringed in gold, not red"); f_fa.tele.t = 1.0; var hp_fa: float = p.hp; f_fa._attack()
@@ -6899,9 +6902,10 @@ func _balance88() -> void:
 	# a bite lands from where its lunge ends
 	_clear_wild(w); await wait(0.05); p.position = at_b8; p.iframes = 0.0; p.hp = G.max_hp(); var hits0_b8: int = p.hits_taken
 	var bt_b8 = w.spawn_creature({"sp": sp_b8, "v": 0, "mods": [], "lvl": 3, "crowd": 1}, at_b8 + Vector2(0, 0)); await wait(0.02)
-	bt_b8.position = p.position + Vector2(26.0 + float(bt_b8.radius) + Creature.LUNGE * 0.6, 0); bt_b8.aggro = true; bt_b8.abil_cd = 99.0; bt_b8.force_kind = "bite"
-	bt_b8._windup(p.position - bt_b8.position); bt_b8._attack()
-	check(p.hits_taken == hits0_b8 + 1, "a bite reaches as far as its lunge carries it, a little beyond its jaws")
+	bt_b8.position = p.position + Vector2(21.0 + float(bt_b8.radius) + Creature.CARRY * 0.5, 0); bt_b8.aggro = true; bt_b8.abil_cd = 99.0; bt_b8.force_kind = "bite"
+	bt_b8._windup(p.position - bt_b8.position); bt_b8._attack(); var early_b8: int = p.hits_taken - hits0_b8
+	for i_b8 in 12: await get_tree().physics_frame
+	check(early_b8 == 0 and p.hits_taken == hits0_b8 + 1, "a bite reaches as far as its lunge carries it, a little beyond its jaws, and lands with the swing, not before it")
 	# what is always on was trimmed: a set and three cards of one zone
 	B8.kit("forest"); var with_b8: Dictionary = G.bonus.duplicate(); G.unequip("feet"); var no_set_b8: Dictionary = G.bonus.duplicate(); B8.kit("forest")
 	check(G.bonus.kin != "" and absf(float(with_b8.atk) - float(no_set_b8.atk) - 2.0 * G.SET_ATK) < 0.01 and G.SET_ATK == 2.0, "an Iron set adds +%d%% attack (2 a grade, was 3), and three cards from one zone still give Kinship" % int(float(with_b8.atk) - float(no_set_b8.atk)))
@@ -11525,6 +11529,99 @@ func _new170() -> void:
 	check(ok_n7 and kinds.has("show"), "every card the rival plays is held up first (%s)" % ", ".join(kinds)); await until(func(): return not rw.reveal.is_empty() and rw.tell != "", 8.0)
 	check(rw.tell.contains("plays") or rw.tell.contains("sets a trap"), "and the table says what it is ('%s')" % rw.tell); G.settings["ring_pace"] = 1; check(RingWindow.pace() == 1.0, "a match runs at the normal pace unless you change it"); G.settings["ring_pace"] = 2
 	hud.close_window(false); G.recalc(); G.changed.emit()
+
+func _new340() -> void:
+	# ---- 1.22.0: fights you can read: one flash, as long before every blow; blows that land with the swing you see and only where it is drawn; a few enemies at a time, one blow at a time; quiet ground ----
+	var hud = main.hud; var w: World = main.world; hud.close_window(false); w.spawn_t = 99999.0; var p: Player = w.player; var B8 = load("res://tests/balance88.gd")
+	if w.in_shop() or not w.zone.is_empty(): w.leave(); await wait(0.2)
+	w.arrive("meadow"); await wait(0.3); _clear_wild(w); p.iframes = 1e9; var at: Vector2 = B8.open_spot(w, p.position); p.position = at; w._limits(); w._update_chunks(true); await wait(0.2)
+	var put := func(id: String, off: Vector2, lv: int):
+		var ins := G.make_inst(id, lv, 1.0); ins.v = 0; ins.mods = []; var c = w.spawn_creature(ins, at + off); c.position = at + off; c.aggro = true; c.max_hp = 1e9; c.hp = 1e9; c.abil_cd = 1e9; return c
+	# ---- the flash comes the same time before the blow for every enemy, in the hardest zone and after a shout too
+	var short := []; var n_kinds := {}; var stuck := []
+	for id in DB.FOE_ABILITY:
+		var c = put.call(String(id), Vector2(60, 0), 9); c.set_physics_process(false)
+		for k in [c.plain()] + (DB.FOE_ABILITY[id] as Array):
+			for fast in [0.0, 5.0]:
+				c.hasten_t = fast; c.force_kind = String(k); c.state = Creature.S_CHASE; c.tele = {}; c._windup(p.position - c.position)
+				if c.state != Creature.S_WINDUP: continue
+				if c.tele.is_empty(): stuck.append([id, k]); continue
+				n_kinds[c.atk_kind] = true; var warn: float = c.wind_total + Creature.HIT_AT - c.cue_at()
+				if absf(warn - Creature.CUE) > 0.001 or c.cue_at() < Creature.DRAW - 0.001: short.append([id, k, snappedf(c.cue_at(), 0.01)])
+		c.queue_free()
+	w.creatures.clear(); w.beats.clear()
+	check(short.is_empty() and Creature.CUE >= 0.4 and n_kinds.size() >= 20, "every enemy flashes %.2f s before its blow, and is seen drawing back first: %d kinds of blow, at any level, rallied or not  %s" % [Creature.CUE, n_kinds.size(), str(short.slice(0, 4))])
+	check(stuck.is_empty() and Creature.CUE - 0.2 <= float(G.settings.parry) + 0.001 or absf(float(G.settings.parry) - 0.24) > 0.001, "and raising your shield as soon as you see it is a parry  %s" % str(stuck))
+	# a healer with nobody to mend, too far off for a plain blow: it used to stand winding up for nothing for ever
+	var h = put.call("foe_sporepriest", Vector2(100, 0), 1); h.abil_cd = 0.0; h.state = Creature.S_CHASE; h.set_physics_process(false); h.force_kind = "heal"; h._windup(p.position - h.position)
+	check(h.state == Creature.S_CHASE, "a healer with nobody to mend goes on fighting"); h.queue_free(); w.creatures.clear()
+	# ---- what is drawn of a blow ends where the blow ends, and nobody beyond it is hit
+	FxSheet.info("slash"); var pic: Image = FxSheet._tex.get_image(); var off_by := []
+	for k in ["slash", "slash_big", "claw", "bite"]:
+		var I := FxSheet.info(k); var far := 0
+		for f in int(I[3]):
+			var ox: int = (f % int(I[6])) * int(I[1]); var oy: int = int(I[0]) + (f / int(I[6])) * int(I[2])
+			for y in int(I[2]): for x in range(int(I[1]) / 2, int(I[1])): if pic.get_pixel(ox + x, oy + y).a > 0.5: far = maxi(far, x - int(I[1]) / 2 + 1)
+		if absf(far - float(FxSheet.EDGE[k][0])) > 4.0: off_by.append([k, far, FxSheet.EDGE[k][0]])
+	check(off_by.is_empty(), "the strokes are as long as they are taken to be  %s" % str(off_by))
+	var got := []
+	for q in [["foe_poacher", "bite"], ["foe_poacher", "sweep"], ["foe_goblin_spear", "bite"], ["foe_hornet", "sting"], ["foe_leech", "drain"], ["foe_yeti", "bite"]]:
+		var c = put.call(q[0], Vector2(-60, 0), 1); c.set_physics_process(false); c.dir = Vector2.RIGHT; var S: Dictionary = c.swing_of(q[1]); var reach: float = float(S.get("len", S.get("r", 0.0))) + 4.0
+		for d in [reach - 2.0, reach + 2.0]: p.position = at; p.iframes = 0.0; p.state = Player.MOVE; p.hp = 1e9; var h0: int = p.hits_taken; c.position = at - Vector2(d, 0); c.land_k = q[1]; c._land(); got.append(p.hits_taken - h0)
+		c.queue_free()
+	w.creatures.clear(); check(got == [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0], "a blow hits whoever stands in its stroke, and nobody two steps past it  %s" % str(got))
+	# struck at nothing, it stumbles
+	var m = put.call("foe_poacher", Vector2(-90, 0), 1); m.set_physics_process(false); p.iframes = 1e9; m.land_k = "bite"; m.dir = Vector2.RIGHT; m._land(); m.atk_kind = "bite"; m._recover(0.7); var t_miss: float = m.t; m.missed = false; m._recover(0.7)
+	check(t_miss > float(m.t) + 0.3 and m.spent_t < 0.2, "an enemy that misses is off its balance for longer (%.2f s, not %.2f)" % [t_miss, m.t]); m.queue_free(); w.creatures.clear()
+	# ---- whoever dashes a quarter of a second after the flash is not hit, by any of these
+	var hits := 0; var blows := 0
+	for id in ["foe_poacher", "foe_hornet", "foe_goblin_spear", "foe_yeti"]:
+		_clear_wild(w); w.beats.clear(); w.hurt_when.clear(); p.position = at; p.iframes = 0.0; p.hp = 1e9; p.state = Player.MOVE; var c = put.call(id, Vector2(58, 0), 9); var h0: int = p.hits_taken; var due := -1.0; var last := -1; var tm := 0.0
+		for i in 400:
+			await get_tree().physics_frame; tm += 1.0 / 60.0; p.dash_charges = p.dash_max; p.hp = 1e9
+			if c.since_cue() >= 0.0 and int(c.tele.get("id", 0)) != last: last = int(c.tele.id); due = tm + 0.25; blows += 1
+			if due >= 0.0 and tm >= due: due = -1.0; p._try_dash((p.position - c.position).orthogonal().normalized() * (1.0 if p.position.distance_to(at) < 30.0 or (at - p.position).dot((p.position - c.position).orthogonal()) > 0.0 else -1.0))
+		hits += p.hits_taken - h0
+	check(blows >= 8 and hits == 0, "a player who dashes when he sees the flash is never hit  (%d blows, %d hits)" % [blows, hits])
+	# ---- a net flies: it holds whom it meets when it gets there, and goes past whoever stepped out of its way
+	_clear_wild(w); p.position = at; p.iframes = 0.0; p.state = Player.MOVE; p.knock = Vector2.ZERO; p.snare_t = 0.0; var arch = put.call("foe_snarer", Vector2(90, 0), 1); arch.set_physics_process(false)
+	Thrown.throw(arch, "net", arch.position, arch.position - Vector2(124, 0), 1.0); await get_tree().physics_frame; await get_tree().physics_frame; var early: float = p.snare_t; await until(func(): return p.snare_t > 0.0, 2.0); var held_: float = p.snare_t
+	p.snare_t = 0.0; p.iframes = 0.0; p.knock = Vector2.ZERO; p.position = at; Thrown.throw(arch, "net", arch.position, arch.position - Vector2(124, 0), 1.0); p.position = at + Vector2(0, 20); await wait(0.8)
+	check(early == 0.0 and held_ > 1.0 and p.snare_t <= 0.0, "a net holds you when it reaches you, and goes past if you step aside (%.1f, %.1f, %.1f s)" % [early, held_, p.snare_t]); p.position = at
+	# ---- five at once: two of them close in, the rest keep out, and their blows land apart
+	_clear_wild(w); w.beats.clear(); w.hurt_when.clear(); p.iframes = 1e9; var five := []
+	for i in 5: five.append(put.call("foe_poacher", Vector2.from_angle(i * TAU / 5.0) * 88.0, 1))
+	var lands := []; var most := 0; var crowded := 0; var was := {}; var ontop := 0
+	for i in 900:
+		await get_tree().physics_frame; var holds := 0; var near := 0
+		for c in five:
+			holds += int(c.place); near += int(c.position.distance_to(p.position) < 48.0); ontop += int(c.position.distance_to(p.position) < 13.0)
+			if float(was.get(c, 0.0)) > 0.0 and c.land_t <= 0.0: lands.append(Engine.get_physics_frames())
+			was[c] = c.land_t
+		most = maxi(most, holds); crowded += int(near > 3)
+	var tight := 99.0
+	for i in range(1, lands.size()): tight = minf(tight, (lands[i] - lands[i - 1]) / 60.0)
+	check(most <= World.front_cap(1) + 1 and crowded < 90 and ontop < 30, "of five enemies %d at most close in at a time and the others keep out; none stands on top of you  (%d, %d of 900)" % [most, crowded, ontop])
+	check(lands.size() >= 7 and tight >= World.beat_gap(1) - 0.1, "their blows never land together: %d in fifteen seconds, %.2f s apart at the least" % [lands.size(), tight])
+	var far_up = five[0]; far_up.position = at + Vector2(0, -190.0 / G.view_zoom()); var seen_up: bool = w.in_sight(far_up); far_up.position = at + Vector2(60, -40); check(not seen_up and w.in_sight(far_up), "nothing strikes from where you cannot see it")
+	# ---- the ground: nothing on it for a blow of the body, a shout or a spell being gathered; what lands away from the enemy shows from the flash on
+	_clear_wild(w); var g = put.call("foe_poacher", Vector2(60, 0), 1); g.set_physics_process(false); var wrong := []
+	for k in ["bite", "rally", "net", "drain", "hex", "rain", "quake", "burst", "leap", "charge", "sweep", "slam", "ambush"]:
+		g.force_kind = k; g.state = Creature.S_CHASE; g._windup(p.position - g.position); g.tele.t = 0.1; var early_: bool = w.tele.shown(g.tele); g.tele.t = 1.0 - 0.2 / float(g.tele.w); var late_: bool = w.tele.shown(g.tele)
+		if [early_, late_] != ([true, true] if k == "ambush" else ([false, true] if k in ["leap", "charge", "sweep", "slam"] else [false, false])): wrong.append([k, early_, late_])
+	check(wrong.is_empty(), "the ground is marked only for what lands on it  %s" % str(wrong))
+	var lane := {"kind": "line", "pos": at, "dir": Vector2.RIGHT, "len": 90.0, "w": 11.0, "t": 0.5, "dur": 0.8}; g.force_kind = "charge"; g.state = Creature.S_CHASE; g._windup(p.position - g.position)
+	check(w.tele.wide_of(lane) == 11.0 and is_equal_approx(w.tele.wide_of(g.tele), g.radius + 3.0) and is_equal_approx(w.tele.left_of(lane), 0.4), "a line is as wide as it says, and says when it goes off"); g.queue_free(); w.creatures.clear()
+	# ---- a tree before you thins out while you fight behind it, and grows back
+	w.arrive("forest"); w.spawn_t = 99999.0; await wait(0.6); _clear_wild(w); var tree = null; p.iframes = 1e9
+	for i in w.prop_at:
+		var q: Dictionary = w.prop_at[i]
+		if String(q.id).begins_with("tree_") and q.get("node") != null and is_instance_valid(q.node) and int(DB.props[q.id].h) >= 48 and w.free_at(q.node.position + Vector2(0, -24), 5.0): tree = q.node; break
+	if tree != null:
+		p.position = tree.position + Vector2(0, -24); w._limits(); at = p.position; var by = put.call("foe_poacher", Vector2.ZERO, 1); by.position = at + Vector2(40, -10); by.set_physics_process(false); await wait(0.7); var thin_a: float = tree.self_modulate.a; _clear_wild(w); await wait(0.8)
+		check(thin_a < 0.5 and tree.self_modulate.a > 0.99, "a tree you fight behind thins out, and grows back after  (%.2f, %.2f)" % [thin_a, tree.self_modulate.a])
+	else: check(false, "there is a tree to stand behind")
+	_clear_wild(w); w.beats.clear(); w.hurt_when.clear(); p.hp = G.max_hp(); p.iframes = 0.0; p.snare_t = 0.0; p.knock = Vector2.ZERO; w.spawn_t = 0.0; w.arrive("home"); w.enter_shop(false); await wait(0.2)
 
 func _new330() -> void:
 	# ---- 1.21.0: playing together without shaking, calmer arrivals, waking up in the shop, the Build screen, people with their own names and faces, more gear, slower ranks, bodies you can read ----

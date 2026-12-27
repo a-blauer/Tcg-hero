@@ -38,7 +38,7 @@ func _ready() -> void:
 	if look != "" and not friendly:                                   # 0.88.0: drawn as itself; the old ball is only for a shot that has no look
 		if not ShotLook.LOOKS.has(look): look = "wisp"
 		var L: Dictionary = ShotLook.LOOKS[look]; turn = randf() * TAU; alt = randi() % (1 + L.get("alts", []).size()); age = randf() * 2.0
-		var sh := Sprite2D.new(); sh.texture = FxDraw.shadow(32.0 * float(L.get("shadow", 0.3))); sh.z_index = -1; add_child(sh)
+		var sh := Sprite2D.new(); sh.texture = FxDraw.shadow(32.0 * float(L.get("shadow", 0.3))); sh.z_as_relative = false; sh.z_index = -1; add_child(sh); z_index = 2      # 1.22.0: over the crowns of trees and whatever else stands about: you see every shot that is coming
 		if GLOW.has(look): lamp = FxDraw.glow(self, Vector2(0, -LIFT), ShotLook.col(String(GLOW[look])), 0.45, 0.7)
 		return
 	if friendly and tex != "fx/orb": return                           # 0.92.0: the bolt is drawn at its angle in _draw (FxSprites.turned)

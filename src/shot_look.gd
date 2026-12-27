@@ -10,6 +10,7 @@ class_name ShotLook
 ## Each look: "shape" (see _layers), "pal" (colors the shape uses: 0.92.0 named as palette ramp and step, "steel:4"), "line" (outline, or "" for none), "mode" ("dir": points along its flight;
 ## "spin": tumbles; "still": does not turn; "upright": points along its flight but never upside down), "spin" (turns a second), "frames"
 ## and "fps" (how it moves while it flies), "trail" and "hit" (Projectile draws them), "box" (image size), "shadow" (the shadow's scale).
+const DANGER := Color(1.0, 0.34, 0.24, 0.92)
 const LOOKS := {
 	"arrow": {"shape": "arrow", "pal": ["wood:3", "steel:4", "cloth_white:3", "cloth_red:2"], "line": "wood_dark:0", "mode": "dir", "trail": "streak", "hit": "stick", "box": 20},
 	"harpoon": {"shape": "harpoon", "pal": ["wood:2", "steel:5", "steel:1", "straw:3"], "line": "wood_dark:0", "mode": "dir", "trail": "rope", "hit": "stick", "box": 24},
@@ -157,6 +158,7 @@ static func body(look: String, ang: float, frame: int, alt := 0, exact := false)
 				if fill[y * S + x] == 1: continue
 				if (x > 0 and fill[y * S + x - 1] == 1) or (x < S - 1 and fill[y * S + x + 1] == 1) or (y > 0 and fill[(y - 1) * S + x] == 1) or (y < S - 1 and fill[(y + 1) * S + x] == 1): img.set_pixel(x, y, oc)
 	FxDraw.unchecker(img)                                             # 0.92.0: no checkerboard where two tones meet on a slant
+	var big := Image.create(S + 2, S + 2, false, Image.FORMAT_RGBA8); big.blit_rect(img, Rect2i(0, 0, S, S), Vector2i(1, 1)); FxDraw.outline_img(big, DANGER); img = big      # 1.22.0: and a red edge outside its dark one: whatever flies with that edge is meant for you
 	var tex := ImageTexture.create_from_image(img); cache[key] = tex; return tex      # an odd size, so the middle of the shot is the middle of a pixel and a line along it is one pixel wide
 
 static func _in(ly: Array, q: Vector2) -> bool:

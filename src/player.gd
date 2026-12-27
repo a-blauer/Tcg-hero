@@ -1037,7 +1037,7 @@ func _take_hit(dmg: float, from: Vector2, source = null, status: Dictionary = {}
 			"nature": burn_t = 4.0; burn_dmg = dmg * 0.06
 			"frost": chill_t = 2.0
 			"storm": mana = max(0.0, mana - 8.0)
-	hits_taken += 1; hp -= dmg; iframes = 0.65; hurt_t = 0.25; unhurt = 0.0; knock = -to.normalized() * (0.0 if hold_t > 0.0 else 150.0)
+	hits_taken += 1; world.hurt_when[get_instance_id()] = World.clock_s(); hp -= dmg; iframes = 0.65; hurt_t = 0.25; unhurt = 0.0; knock = -to.normalized() * (0.0 if hold_t > 0.0 else 150.0)
 	world.hitstop(0.07, 3.5); world.kick(-to, 4.0); world.spray(position + Vector2(0, -9), -to.normalized(), 8, Color("ff6a5a"), 90.0)
 	if state in [STANCE, ATTACK] or (state == CHARGE and wdef().special != "whirl"): state = MOVE      # a tether already thrown still lands: being hit hurts, but it does not undo the catch
 	Sfx.play("hurt", 0.8); world.hitstop(0.06, 4.0); world.number(position, str(int(round(dmg))), Color("ff6a5a"))

@@ -187,8 +187,10 @@ func _draw() -> void:
 		draw_circle(Vector2.ZERO, r, Color(0.04, 0.05, 0.12, 0.25 + 0.45 * k)); draw_arc(Vector2.ZERO, r + 1.0, 0.0, TAU, 28, Color(1.0, 0.42, 0.34, 0.45 + 0.5 * k), 1.6)
 	elif kind == "blast":                                              # the body swelling, and the reach of it
 		var k := 1.0 - t / 0.95; var rc := String(p.get("col", "magic_green")); var ci := get_canvas_item()
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.7)); draw_circle(Vector2.ZERO, 38.0 * k, Color(1.0, 0.36, 0.28, 0.22)); draw_arc(Vector2.ZERO, 38.0, 0.0, TAU, 40, Color(1.0, 0.42, 0.34, 0.9), 1.6)
-		draw_set_transform(Vector2.ZERO); var r := roundf(6.0 + 5.0 * k + (1.0 if int(t * 22.0) % 2 == 0 else 0.0))
+		FxDraw.snap_origin(ci, self); FxDraw.disc(ci, Vector2.ZERO, 38.0, 27.0, Color(0.08, 0.05, 0.13, 0.16))      # 1.22.0: as every mark on the ground is drawn now (Telegraphs): a little shade, and a broken edge that closes and brightens just before it goes
+		if t <= Creature.CUE: FxDraw.ring(ci, Vector2.ZERO, 38.0, 27.0, 1, Color(1.0, 0.95, 0.84))
+		else: for i in 16: FxDraw.ring(ci, Vector2.ZERO, 38.0, 27.0, 1, Color(1.0, 0.56, 0.42, 0.85), i * TAU / 16.0, (i + 0.5 + 0.5 * k) * TAU / 16.0)
+		var r := roundf(6.0 + 5.0 * k + (1.0 if int(t * 22.0) % 2 == 0 else 0.0))
 		for q in [[1.0, "shadow", 0], [0.0, rc, 1], [-2.0, rc, 2], [-4.0, rc, 3]]: draw_circle(Vector2(-(1.0 - float(q[0])) * 0.4, -r * 0.8), maxf(1.0, r + float(q[0])), FxDraw.c(String(q[1]), int(q[2])))
 	elif kind == "flame":
 		var f := int(t * 9.0) % 4; var big := 1.0 if t > 0.5 else t / 0.5

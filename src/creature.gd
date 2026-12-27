@@ -343,17 +343,17 @@ func _goes_off(e: Dictionary) -> void:
 func _ground_goes(e: Dictionary) -> void:
 	## 1.7.0: the ground going off, as its element does it: fire erupts, ice drives up crystals, brambles whip out, lightning comes down (FxSheet.blast).
 	## A band (r0 to r) goes off along its middle, so what is safe looks safe.
-	var r := float(e.r); var r0 := float(e.get("r0", 0.0))
+	var r := float(e.r); var r0 := float(e.get("r0", 0.0)); var small := not is_boss      # 1.22.0: an ordinary enemy's throws up less: what comes next has to be seen through it
 	var el: String = fight.strikes_as if fight != null and fight.strikes_as != "" else String(sp.element)
-	if r0 <= 0.0: FxSheet.blast(world, e.pos, r, el); return
-	var mid := (r + r0) * 0.5; var n := clampi(int(TAU * mid / 40.0), 6, 16); var here: Vector2 = world.player.position if world.player != null else e.pos
+	if r0 <= 0.0: FxSheet.blast(world, e.pos, r if not small or r < 32.0 else r * 0.72, el); return
+	var mid := (r + r0) * 0.5; var n := clampi(int(TAU * mid / (40.0 if not small else 62.0)), 6, 16); var here: Vector2 = world.player.position if world.player != null else e.pos
 	for i in n:
 		var at: Vector2 = e.pos + Vector2.RIGHT.rotated(i * TAU / n) * mid
-		if at.distance_to(here) < 360.0: FxSheet.blast(world, at, minf(24.0, (r - r0) * 0.5), el)
+		if at.distance_to(here) < 360.0: FxSheet.blast(world, at, minf(24.0 if not small else 13.0, (r - r0) * 0.5), el)
 
 func blow_kind() -> String:
 	## How this one strikes with its body: jaws, claws, a sting, a blade, a fist.
-	if atk_kind == "sting": return "stab"
+	if atk_kind == "sting" or String(inst.sp) in THRUSTS: return "stab"
 	match String(sp.plan):
 		"quad", "frog", "seal", "serpent": return "bite" if atk_kind != "sweep" else "claw"
 		"bird", "biped", "crab": return "claw"
@@ -531,7 +531,9 @@ func _live(dt: float) -> void:
 	if winded > 0.0: winded = max(0.0, winded - dt); queue_redraw()
 	var move := Vector2.ZERO; var sp_mult := (0.55 if weak else 1.0) * (0.55 if chill > 0.0 else 1.0)
 	chill = max(0.0, chill - dt); mark_t = max(0.0, mark_t - dt); blind = max(0.0, blind - dt)
+	if hasten_t > 0.0: sp_mult *= 1.2                                 # 1.22.0: rallied, it is quicker on its feet and waits less between blows. It warns you as long as ever
 	if root > 0.0: root = max(0.0, root - dt); sp_mult = 0.0
+	if away_t > 50.0 and not is_boss and state != S_WINDUP: away_t = 0.0; perform(""); _show_self(true)      # (broken off in the middle of an ambush: it is here again)
 	if pull_t > 0.0 and state != S_DEAD:
 		pull_t -= dt; position = world.slide(position, (pull_to - position) * minf(1.0, dt * 16.0), radius * 0.6); kv = Vector2.ZERO
 	if venom > 0.0 and state != S_DEAD:
@@ -598,6 +600,7 @@ func _live(dt: float) -> void:
 			if pl.dead or d > 300.0: calm()
 			else:
 				var want := _range(); var need := _room()                  # need: the room its next move wants (a thrown net, a charge)
+				_take_place(dt, d)
 				orbit_t -= dt
 				if orbit_t <= 0.0: orbit_t = randf_range(1.6, 3.6); orbit = -orbit if randf() < 0.5 else orbit
 				var backing: bool = need > 0.0 and d < need and back_t > 0.0 and cd <= 0.3
@@ -608,47 +611,48 @@ func _live(dt: float) -> void:
 					var hold := want * (0.8 if _ranged() else 1.0) + (4.0 if _ranged() else 9.0)
 					move = (to.orthogonal().normalized() * orbit * (0.3 if is_boss else 0.5) + to.normalized() * clampf((d - hold) / 14.0, -1.0, 1.0) * 0.5) * spd
 				elif d > want: move = to.normalized() * spd
-				if habit != null and not backing: move = habit.steer(dt, move, pl, to, d, want)
-				if d <= want + 6.0 and cd <= 0.0 and not backing:
+				if not place:                                              # 1.22.0: others have the floor: it keeps out, and goes round you
+					var out := RING + float(get_instance_id() % 3) * 11.0; move = (to.orthogonal().normalized() * orbit * 0.42 + to.normalized() * clampf((d - out) / 16.0, -1.0, 0.95)) * spd
+				elif habit != null and not backing: move = habit.steer(dt, move, pl, to, d, want)
+				if not is_boss and d < 130.0: move = (move + _spread(to) * spd * 0.8).limit_length(maxf(spd, move.length()))
+				var hides: bool = not is_boss and want < 60.0 and absf(angle_difference(PI * 0.5, (-to).angle())) < 0.55 and side_t < 1.1      # 1.22.0: straight below you, its body would hide you and itself: it comes round to your side first
+				side_t = side_t + dt if hides else 0.0
+				if hides and d < want + 16.0: move = _spread(to).normalized() * spd + to.normalized() * clampf((d - want - 4.0) / 14.0, -1.0, 1.0) * spd * 0.5
+				if d <= want + 6.0 and cd <= 0.0 and not backing and not hides and (place or want > 60.0) and (is_boss or world.in_sight(self)):
 					if is_boss or world.attack_slot(self): _windup(to)
-					else: cd = 0.35                                       # others are already at you: it waits its turn
+					else: cd = randf_range(0.15, 0.3)                     # others are already at you: it waits its turn
 		S_WINDUP:
-			wind += dt
-			if not locked:
-				if tele.kind != "circle" or atk_kind == "leap":
-					dir = to.normalized() if d > 1.0 else dir
-					if atk_kind == "leap": tele.pos = position + dir * min(d, 96.0)
-					else: tele.dir = dir
-				if wind > wind_total * 0.62: locked = true
-			if atk_kind == "ambush":
-				if not locked: tele.pos = pl.position
-			elif atk_kind == "heal":
-				if heal_tg != null and is_instance_valid(heal_tg): tele.pos = heal_tg.position
-			elif tele.kind == "circle" and atk_kind != "leap": tele.pos = position
-			elif tele.kind != "circle": tele.pos = position + Vector2(0, -2)
-			tele.t = wind / wind_total
-			if wind >= wind_total: _attack()
+			if tele.is_empty(): state = S_CHASE; cd = 0.3
+			else: _gather(dt, pl, to, d)
 		S_ATTACK:
+			if land_t > 0.0:                                          # 1.22.0: the swing you see is the swing that hits
+				land_t -= dt
+				if land_t <= 0.0: _land()
 			match atk_kind:
 				"charge":
 					var st = dir * max(250.0, spd * 4.5) * dt
 					var before := position; position = world.slide(position, st, radius * 0.6, fly); charge_left -= st.length()
 					if int(charge_left) % 24 < 5: charge_trail()
 					if not charge_hit and d < radius + 9.0: charge_hit = true; pl.take_hit(atk * 1.2, position, self)
-					if charge_left <= 0.0 or position.distance_to(before) < st.length() * 0.3: _recover(0.9)
+					if charge_left <= 0.0 or position.distance_to(before) < st.length() * 0.3: missed = not charge_hit; _recover(0.9)
 				"leap":
-					var k := 1.0 - t / 0.34
+					var k := 1.0 - t / LEAP
 					position = leap_from.lerp(goal, clampf(k, 0.0, 1.0)); spr.position.y = -sin(clampf(k, 0.0, 1.0) * PI) * 26.0
+					if not tele.is_empty(): tele.t = clampf(1.0 - t / float(tele.w), 0.0, 1.0)      # 1.22.0: its shadow waits for it where it comes down
 					if k >= 1.0:
-						spr.position.y = 0.0; FxSheet.both(world, "wave_%d" % FxSheet.nearest(FxSheet.WAVES, 24.0 + radius * 0.5), position, FxDraw.ground_ramp(world, position)); FxSheet.play(world.fx_root, "dust_big", position + Vector2(0, 3), FxDraw.ground_ramp(world, position)); world.shake = max(world.shake, 2.0)
-						if pl.position.distance_to(position) < 24.0 + radius * 0.5: pl.take_hit(atk * 1.3, position, self)
+						tele = {}; missed = true; spr.position.y = 0.0; FxSheet.both(world, "wave_%d" % FxSheet.nearest(FxSheet.WAVES, 24.0 + radius * 0.5), position, FxDraw.ground_ramp(world, position)); FxSheet.play(world.fx_root, "dust_big", position + Vector2(0, 3), FxDraw.ground_ramp(world, position)); world.shake = max(world.shake, 2.0)
+						for pv in world.players_here() + ([pl] if pl in world.decoys else []):
+							if pv.dead or pv.position.distance_to(position) >= 24.0 + radius * 0.5: continue
+							var gone: bool = pv == world.player and pv.iframes > 0.0
+							Net.shape = {"kind": "circle", "pos": position, "r": 22.0 + radius * 0.5}; pv.take_hit(atk * 1.3, position, self); Net.shape = {}
+							if not gone: missed = false
 						_recover(0.8)
 				_:
 					if t <= 0.0:
 						if spin_left > 0:
 							spin_left -= 1; t = 0.28
 							for i in 10: _shoot(Vector2.RIGHT.rotated(i * TAU / 10.0 + spin_left * 0.31), 96.0, 0.7)
-						elif sting_more > 0: sting_more -= 1; t = 0.16; _melee(to, 0.7, LUNGE * 0.75)
+						elif sting_more > 0: sting_more -= 1; t = 0.2; strike_t = 0.3; _swing("sting", "stab", 110.0)
 						else: _recover(0.7)
 		S_RECOVER:
 			if t <= 0.0:
@@ -670,9 +674,11 @@ func _live(dt: float) -> void:
 		var push := Vector2.ZERO
 		for c in world.creatures:
 			if c == self or not is_instance_valid(c) or c.state == S_DEAD or absf(c.position.x - position.x) > 60.0: continue
-			var off := Vector2(position.x - c.position.x, (position.y - c.position.y) * 1.35); var room: float = (radius + c.radius) * 1.15 + 5.0; var od := off.length()
-			if od < room: push += (off / od if od > 0.01 else Vector2.RIGHT.rotated(float(get_instance_id() % 7))) * (1.0 - od / room) * 85.0
-		if push.length() > 2.0 and not is_boss and state != S_ATTACK: position = world.slide(position, push.limit_length(70.0) * dt, radius * 0.6, fly)
+			var off := Vector2(position.x - c.position.x, (position.y - c.position.y) * 1.15); var room: float = (radius + c.radius) * 1.3 + 9.0; var od := off.length()
+			if od < room: push += (off / od if od > 0.01 else Vector2.RIGHT.rotated(float(get_instance_id() % 7))) * (1.0 - od / room) * 110.0
+		var dn := Vector2(to.x, to.y * (0.76 if to.y < 0.0 else 1.0)).length()      # (from below it takes more room to be clear of you: they are taller than they are wide)
+		if aggro and dn < radius + 15.0: push -= to.normalized() * (radius + 15.0 - dn) * 7.0      # 1.22.0: and they do not stand on top of you
+		if push.length() > 2.0 and not is_boss and state != S_ATTACK: position = world.slide(position, push.limit_length(80.0) * dt * (0.4 if state == S_WINDUP else 1.0), radius * 0.6, fly)
 	if move.length() > 0.1:
 		face = 1.0 if move.x > 0.0 else (-1.0 if move.x < 0.0 else face)
 	elif state in [S_WINDUP, S_CHASE]: face = 1.0 if to.x > 0.0 else -1.0
@@ -695,7 +701,7 @@ func _notice(d: float, pl) -> void:
 		if state != S_CHASE: cd = min(cd, 0.4)
 		if state != S_CHASE and not puppet: world.band_alert(self)
 		state = S_CHASE; aggro = true
-		if not spar: G.tip("telegraph", "Enemies flash gold right before they hit. Block then. Stay off red ground.")
+		if not spar: G.tip("telegraph", "Enemies flash red right before they hit. Dash or block when you see it.")
 		if is_foe: G.tip("foe", "Enemies drop essence. Their camps also keep it in jars, so break them.")
 
 func _find_prey():
@@ -722,6 +728,78 @@ func mauled(dmg: float, by) -> void:
 func _ranged() -> bool: return String(sp["attack"]) in ["spit", "volley"] if not is_boss else (atk_kind in ["spit", "volley", "spin", "rain", "lines", "summon", "nova", "cross", "pools", "cage"] or atk_kind in DB.SIG_KINDS)
 var move_i := 0               # how many blows it has struck: every fourth, a seasoned one does something else
 var rush_left := 0            # charges still to come in a rush
+
+# ---- 1.22.0: every blow goes the same way: it draws back, holds, flashes, strikes, and stands a moment after ----
+## The flash is the one thing to learn. It comes CUE seconds before the blow lands, for every enemy in every zone, and nothing shortens it: a person needs about a
+## quarter of a second to see it and do something, and has the rest to do it in. At the flash its aim is set: it no longer turns with whoever it is after. The
+## enemies of the harder zones hold their pose for longer or shorter first, and wait less between blows; they do not warn you any less.
+## (It was a gold edge 0.2 s before the blow, wind-ups shrank to 0.36 s, and it turned with you until they were two thirds over: whoever stepped aside the
+## moment it drew back was still hit eight times in ten.)
+const CUE := 0.42
+const HIT_AT := 0.07           # the blow lands this long into the swing: with the swing you see, not before it
+const DRAW := 0.24             # and it is seen drawing back for at least this long before the flash
+const LEAP := 0.36             # how long a leap is in the air
+## How long each blow takes to gather, from the first of it to the strike.
+const WIND := {"bite": 0.74, "sting": 0.66, "slam": 0.9, "charge": 0.8, "leap": 0.78, "burst": 0.85, "spit": 0.66, "volley": 0.8, "summon": 0.95, "spin": 0.9, "rain": 0.7, "lines": 0.7, "quake": 0.95, "cross": 0.8, "nova": 0.95, "pools": 0.7,
+	"cage": 0.8, "rush": 0.7, "net": 0.85, "harpoon": 0.85, "rally": 0.8, "heal": 0.9, "hex": 0.7, "ambush": 0.95, "breath": 0.85, "drain": 0.7, "cloud": 0.8, "sweep": 0.88}
+## What is not a blow of its body but called down, up or out: the ground (or the one it helps) shows where, and it does not flash for it.
+const CASTS := ["rain", "lines", "cross", "pools", "cage", "hex", "cloud", "summon", "rally", "heal", "quake"]
+const THRUSTS := ["foe_goblin_spear", "foe_lizard", "foe_rimestalker"]      # what they carry is driven forward: farther than a swing, and no wider than the point of it
+func _gathers(k: String) -> float:
+	## Seconds from the first of its wind-up to the strike. Never so short that there is not something to see before the flash.
+	var s: float = float(WIND.get(k, 1.0)) * G.mod_mult(inst, "haste") * (1.25 if weak else 1.0)      # a boss's own move takes a full second to gather
+	if is_boss: s *= float([1.0, 1.0, 0.92, 0.86][phase])              # roused, it draws back quicker
+	elif int(inst.lvl) >= 4 and not (k in CASTS): s += randf() * 0.3      # you cannot count along with it: watch for the flash
+	return maxf(s, DRAW + CUE - HIT_AT)
+func cue_at() -> float: return wind_total + (HIT_AT if fight == null else 0.0) - CUE      # how far into its wind-up the flash comes
+func tells() -> bool: return state == S_WINDUP and wind_total > 0.0 and not (atk_kind in CASTS) and String(tele.get("col", "")) == ""      # it is about to strike, and a flash comes first
+func _its_turn(to: Vector2) -> float:
+	## How much longer it has to hold its blow so that it lands apart from everyone else's on the same hero (World.beat_for). -1: too long: it waits.
+	var after := HIT_AT; var d := to.length()
+	match atk_kind:
+		"rally", "heal", "summon": return 0.0
+		"spit", "volley", "burst", "nova", "spin": after = d / 140.0
+		"net", "harpoon": after = d / Thrown.PACE
+		"charge", "rush": after = d / 250.0
+		"leap": after = LEAP
+		"rain", "hex", "cloud", "pools", "cage", "lines", "cross": after = 0.8
+		"quake": after = 0.6
+	return world.beat_for(self, wind_total + after)
+func _worst_hurt():
+	## Whom a healer mends: the most hurt of its fellows near it, or itself; nobody if nobody is.
+	var tg = null; var worst := 0.97
+	for o in world.creatures:
+		if is_instance_valid(o) and o != self and o.state != S_DEAD and (o.is_foe or o.is_boss) and o.position.distance_to(position) < 150.0 and o.hp / o.max_hp < worst: worst = o.hp / o.max_hp; tg = o
+	return self if tg == null and hp < max_hp * 0.97 else tg
+
+# ---- 1.22.0: a few at a time ----
+## Two of a crowd close with a hero, three in the harder zones (World.front_room). The rest keep out at RING and circle, and when one has had its go it steps
+## back and lets another in. (They used to stand on top of the hero and of each other, and nobody could see what any of them was about to do.)
+const RING := 80.0
+var place := false             # it is one of the few
+var place_n := 0               # blows it has struck since it came in
+var out_t := 0.0               # it has had its go: it keeps out for this long
+var side_t := 0.0              # it has been coming round from below for this long
+func _take_place(dt: float, d: float) -> void:
+	out_t = maxf(0.0, out_t - dt)
+	if is_boss or spar or _ranged(): place = true; return
+	if place:
+		if d > 190.0: place = false
+	elif (out_t <= 0.0 and d < 46.0) or ((out_t <= 0.0 or not world.others_wait(self)) and world.front_room(self)): place = true; place_n = 0      # (whoever is gone after stands and fights)
+func _let_in() -> void:
+	## It has had its go. If somebody else is waiting, it steps back.
+	if is_boss or spar or _ranged(): return
+	place_n += 1
+	if world.others_wait(self): place = false; out_t = randf_range(1.1, 1.8)
+func _spread(to: Vector2) -> Vector2:
+	## Where round the hero it stands: beside him or above, where both of them can be seen, and not where another already is. A push along the ring.
+	var from := -to; var a := from.angle(); var push := 0.0; var down := angle_difference(PI * 0.5, a)
+	if absf(down) < 0.8: push += (1.0 if down > 0.0 or (down == 0.0 and orbit > 0.0) else -1.0) * (0.8 - absf(down)) * 1.2      # straight below, its whole body would be drawn over him
+	for o in world.creatures:
+		if not is_instance_valid(o) or o == self or not o.aggro or o.state == S_DEAD or o.position.distance_to(position) > 74.0: continue
+		var q := angle_difference((o.position - position + from).angle(), a)
+		if absf(q) < 0.85: push += (signf(q) if absf(q) > 0.02 else (1.0 if get_instance_id() > o.get_instance_id() else -1.0)) * (0.85 - absf(q))
+	return Vector2(-from.y, from.x).normalized() * clampf(push, -1.0, 1.0)
 func _range() -> float:
 	if is_boss:
 		if abil_cd > 0.0 and rush_left <= 0: return _range_of(plain())
@@ -757,8 +835,9 @@ func ability() -> Array:
 	## What it does now and then, with a warning on the ground. Seasoned ones (tier 3 and up) have a second, used every third time.
 	if DB.FOE_ABILITY.has(String(inst.sp)): return DB.FOE_ABILITY[String(inst.sp)]      # 0.57.0: an enemy's own, by its family
 	var ab: Array = DB.ABILITY.get(String(sp["attack"]), ["slam"]); return ab if int(sp.tier) >= 3 else [ab[0]]
-func loud() -> bool: return state == S_WINDUP and not tele.is_empty() and String(tele.get("kind", "")) != "quiet"
+func loud() -> bool: return state == S_WINDUP and not tele.is_empty() and String(tele.get("kind", "")) != "quiet"      # it is on a move, not a plain blow
 func _windup(to: Vector2) -> void:
+	var asked := force_kind != ""; var was := [abil_cd, abil_n, boss_i, move_i]
 	if force_kind != "": atk_kind = force_kind; force_kind = ""      # a test asks for one move in particular
 	elif is_boss and rush_left > 0: atk_kind = "rush"                 # in the middle of a rush: the next charge, aimed afresh
 	elif is_boss:
@@ -778,51 +857,110 @@ func _windup(to: Vector2) -> void:
 		# Its ability (see DB.ABILITY) is for now and then: it has its own wait, and only so many enemies may be marking the ground at once.
 		var ab := ability(); move_i += 1
 		if abil_cd <= 0.0 and _fits(String(ab[0]), to.length()) and world.ability_slot(self):      # 0.66.0: and only when the move suits where you are standing
-			atk_kind = ab[1] if ab.size() > 1 and abil_n % 3 == 2 else ab[0]; abil_n += 1
+			atk_kind = ab[1] if ab.size() > 1 and abil_n % 3 == 2 and _fits(String(ab[1]), to.length()) else ab[0]; abil_n += 1
 			abil_cd = randf_range(7.0, 10.0) - minf(2.5, 0.8 * (int(sp.tier) - 1)) - (1.5 if inst.get("elite", false) else 0.0)
 		else:
 			atk_kind = plain()
 			if abil_cd <= 0.0: abil_cd = 1.2                           # someone else has the floor: it asks again shortly
 			if to.length() > _range_of(atk_kind) + 8.0: cd = 0.25; return      # it had come to ability distance: it closes in first
-	state = S_WINDUP; wind = 0.0; locked = false; dir = to.normalized() if to.length() > 1.0 else Vector2.RIGHT; world.last_wind = Engine.get_physics_frames()
-	var base: float = {"bite": 0.6, "sting": 0.48, "slam": 0.8, "charge": 0.7, "leap": 0.7, "burst": 0.75, "spit": 0.5, "volley": 0.7, "summon": 0.9, "spin": 0.8, "rain": 0.6, "lines": 0.6, "quake": 0.9, "cross": 0.7, "nova": 0.85, "pools": 0.6, "cage": 0.7, "rush": 0.6,
-		"net": 0.75, "harpoon": 0.75, "rally": 0.8, "heal": 0.9, "hex": 0.6, "ambush": 0.6, "breath": 0.75, "drain": 0.55, "cloud": 0.7, "sweep": 0.75}.get(atk_kind, 1.0)      # a boss's own move takes a full second to gather
-	if hasten_t > 0.0: base *= 0.8                                    # rallied by its captain
-	if is_boss: base *= float([1.0, 1.0, 0.86, 0.74][phase])           # roused, it warns less; enraged, less again
-	wind_total = base * G.mod_mult(inst, "haste") * (1.25 if weak else 1.0) * max(0.75, 1.0 - 0.03 * (inst.lvl - 1))
+	if atk_kind == "heal":
+		heal_tg = _worst_hurt()
+		if heal_tg == null:                                             # nobody is hurt: an ordinary blow instead
+			atk_kind = plain(); abil_cd = 3.0
+			if to.length() > _range_of(atk_kind) + 8.0: cd = 0.25; state = S_CHASE; return      # 1.22.0: (it stood winding up for nothing for ever after, if that blow would not have reached)
+	wind_total = _gathers(atk_kind); var hold := _its_turn(to)
+	if hold < -0.5 and not asked:                                       # 1.22.0: others' blows are on their way to the same hero: it waits
+		abil_cd = maxf(was[0], 0.3); abil_n = was[1]; boss_i = was[2]; move_i = was[3]; cd = randf_range(0.15, 0.3); return
+	wind_total += maxf(0.0, hold)
+	state = S_WINDUP; wind = 0.0; locked = false; missed = false; dir = to.normalized() if to.length() > 1.0 else Vector2.RIGHT; world.last_wind = Engine.get_physics_frames()
+	# 1.22.0: "show" says what of it is marked on the ground: 0 nothing (its body says it), 1 a thin edge from the flash on, for what reaches wider than you
+	# would think or lands away from it, 2 from the start.
 	match atk_kind:
-		"bite", "sting": tele = {"kind": "quiet", "shape": "cone", "pos": position, "dir": dir, "half": 0.75, "r": 24.0 + radius, "t": 0.0}
-		"slam": tele = {"kind": "circle", "pos": position, "r": 34.0 + radius, "t": 0.0}
-		"burst", "summon", "spin", "rain", "lines", "cross", "nova", "pools", "cage": tele = {"kind": "circle", "pos": position, "r": 14.0 + radius, "t": 0.0}
-		"quake": tele = {"kind": "circle", "pos": position, "r": 40.0 + radius, "t": 0.0}
-		"net", "harpoon": tele = {"kind": "line", "pos": position, "dir": dir, "len": 120.0, "w": 6.0, "t": 0.0}
-		"breath": tele = {"kind": "cone", "pos": position, "dir": dir, "half": 0.5, "r": 62.0, "t": 0.0}
-		"sweep": tele = {"kind": "cone", "pos": position, "dir": dir, "half": 1.35, "r": 32.0 + radius, "t": 0.0}
-		"drain": tele = {"kind": "cone", "pos": position, "dir": dir, "half": 0.75, "r": 24.0 + radius, "t": 0.0}
-		"ambush": tele = {"kind": "circle", "pos": to + position, "r": 22.0, "t": 0.0}
-		"rally": tele = {"kind": "circle", "pos": position, "r": 70.0, "t": 0.0, "col": "buff"}
-		"hex", "cloud": tele = {"kind": "circle", "pos": position, "r": 12.0 + radius, "t": 0.0}
-		"heal":
-			heal_tg = null; var worst := 0.97
-			for o in world.creatures:
-				if is_instance_valid(o) and o != self and o.state != S_DEAD and (o.is_foe or o.is_boss) and o.position.distance_to(position) < 150.0 and o.hp / o.max_hp < worst: worst = o.hp / o.max_hp; heal_tg = o
-			if heal_tg == null and hp < max_hp * 0.97: heal_tg = self
-			if heal_tg == null: atk_kind = plain(); abil_cd = 3.0; _windup(to); return      # nobody is hurt: an ordinary blow instead
-			tele = {"kind": "circle", "pos": heal_tg.position, "r": 16.0, "t": 0.0, "col": "heal"}
-		"rush": tele = {"kind": "line", "pos": position, "dir": dir, "len": 120.0, "w": radius + 3.0, "t": 0.0}
-		"leap": tele = {"kind": "circle", "pos": position + dir * min(to.length(), 96.0), "r": 24.0 + radius * 0.5, "t": 0.0}
-		"charge": tele = {"kind": "line", "pos": position, "dir": dir, "len": 120.0, "w": radius + 3.0, "t": 0.0}
-		"spit": tele = {"kind": "quiet", "shape": "line", "pos": position, "dir": dir, "len": 150.0, "w": 2.0, "t": 0.0}
+		"bite", "sting": tele = swing_of(atk_kind); tele["shape"] = tele.kind; tele.kind = "quiet"
+		"slam": tele = swing_of("slam"); tele["show"] = 1
+		"sweep", "breath": tele = swing_of(atk_kind); tele["show"] = 1
+		"drain": tele = swing_of("drain"); tele["show"] = 0
+		"burst", "summon", "spin", "rain", "lines", "cross", "nova", "pools", "cage": tele = {"kind": "circle", "pos": position, "r": 14.0 + radius, "show": 0}
+		"quake": tele = {"kind": "circle", "pos": position, "r": 40.0 + radius, "show": 0}
+		"net", "harpoon": tele = {"kind": "line", "pos": position, "dir": dir, "len": 120.0, "w": 6.0, "show": 0}
+		"ambush": tele = {"kind": "circle", "pos": position, "r": 20.0, "show": 2, "look": "shade"}
+		"rally": tele = {"kind": "circle", "pos": position, "r": 70.0, "col": "buff", "show": 0}
+		"hex", "cloud": tele = {"kind": "circle", "pos": position, "r": 12.0 + radius, "show": 0}
+		"heal": tele = {"kind": "circle", "pos": heal_tg.position, "r": 16.0, "col": "heal", "show": 0}
+		"rush", "charge": tele = {"kind": "line", "pos": position, "dir": dir, "len": 120.0, "w": radius + 3.0, "show": 1, "look": "run"}
+		"leap": tele = {"kind": "circle", "pos": position + dir * min(to.length(), 96.0), "r": 24.0 + radius * 0.5, "show": 1, "look": "land", "from": CUE - HIT_AT + LEAP}
+		"spit": tele = {"kind": "quiet", "shape": "line", "pos": position, "dir": dir, "len": 150.0, "w": 2.0}
 		"bounce", "stampede", "leafstorm", "tide", "gulp", "bloom", "storm", "burrow", "bonecage", "eruption", "prism", "blizzard":      # 0.68.0: a boss's own move: it gathers itself, and the ground round it shows it
-			tele = {"kind": "circle", "pos": position, "r": 18.0 + radius, "t": 0.0}; Sfx.play(DB.CRY[sp.plan], 0.6, 0.1)
-		_: tele = {"kind": "line", "pos": position, "dir": dir, "len": 110.0 if not is_boss else 150.0, "w": 2.0, "t": 0.0}
-	tele["w"] = wind_total; tele["id"] = randi()                   # 0.94.0: how long it gathers, so the ground can show the last moment (the parry window); and which blow it is
-	heavy = loud() and not (is_boss and atk_kind == plain()); back_t = 1.1      # a boss's everyday blow, however it looks, leaves no opening
+			tele = {"kind": "circle", "pos": position, "r": 18.0 + radius, "show": 0}; Sfx.play(DB.CRY[sp.plan], 0.6, 0.1)
+		_: tele = {"kind": "line", "pos": position, "dir": dir, "len": 110.0 if not is_boss else 150.0, "w": 2.0, "show": 0}
+	if tele.has("w"): tele["wide"] = tele.w                           # (a line's width; "w" is the time it takes. The one used to be written over the other)
+	tele["t"] = 0.0; tele["w"] = wind_total + (LEAP if atk_kind == "leap" else HIT_AT); tele["id"] = randi()                   # 0.94.0: how long until it lands, so the ground can show the last moment; and which blow it is
+	heavy = not (atk_kind in ["bite", "sting", "spit"]) and not (is_boss and atk_kind == plain()); back_t = 1.1      # a boss's everyday blow, however it looks, leaves no opening
 	if loud(): Sfx.play("telegraph", 0.35)
+
+func swing_of(k: String) -> Dictionary:
+	## 1.22.0: the ground a blow of its body covers, from where it stands as it lands. The mark, the stroke that is drawn and what it hits are all this one
+	## shape (NetShow.inside allows four pixels more, the drawn stroke five).
+	match k:
+		"bite" when String(inst.sp) in THRUSTS: return {"kind": "line", "pos": position, "dir": dir, "len": 22.0 + radius, "w": 5.0}
+		"bite": return {"kind": "cone", "pos": position, "dir": dir, "half": 0.85, "r": 17.0 + radius}
+		"sting": return {"kind": "line", "pos": position, "dir": dir, "len": 18.0 + radius, "w": 5.0}
+		"sweep": return {"kind": "cone", "pos": position, "dir": dir, "half": 1.35, "r": 28.0 + radius}
+		"drain": return {"kind": "cone", "pos": position, "dir": dir, "half": 0.8, "r": 19.0 + radius}
+		"breath": return {"kind": "cone", "pos": position, "dir": dir, "half": 0.5, "r": 58.0}
+		"slam": return {"kind": "circle", "pos": position, "r": 31.0 + radius}
+		"ambush": return {"kind": "circle", "pos": tele.pos if tele.has("pos") else position, "r": 20.0}
+	return {"kind": "circle", "pos": position, "r": 20.0}
+
+var land_t := 0.0               # 1.22.0: until the swing under way lands
+var land_k := ""                # which blow of its body it is
+var land_at := Vector2.ZERO     # (an ambush: the spot it was shown to come for)
+var missed := false             # it hit nobody: it is thrown off balance
+const CARRY := 6.9              # how far the strike has thrown it forward by the time it lands
+func _hand() -> Vector2: return Vector2(0, -roundf(clampf(drawn_h * 0.35, 7.0, 13.0)))      # how high its strokes are drawn: where they meet a hero's body, not his feet
+func _swing(k: String, how: String, push := 150.0) -> void:
+	## The swing begins. The body is thrown forward, and the stroke is drawn where it will be when it lands, its outer edge where its reach ends. What it
+	## hits is settled as it lands (_land).
+	land_k = k; land_t = HIT_AT; missed = false; kv = dir * push; var S := swing_of(k); var far := float(S.get("len", S.get("r", 20.0))) + 5.0 + CARRY * push / 150.0
+	FxSheet.swing(world, how, position + _hand(), dir, far, String(sp.element), is_boss or radius >= 11.0 or k == "sweep")
+const BLOWS := {"bite": 1.0, "sting": 0.7, "slam": 1.4, "sweep": 1.2, "breath": 0.9, "drain": 0.9, "ambush": 1.3}      # what each does, in its attack
+func _land() -> void:
+	## It lands, on everyone who stands in the stroke as it was drawn, and on nobody else.
+	var S := swing_of(land_k); var met := false; var heroes: Array = world.players_here(); var after = whom()
+	if land_k == "ambush": S["pos"] = land_at
+	if not heroes.has(after): heroes = heroes + [after]              # (a scarecrow left for it)
+	for pv in heroes:
+		if pv == null or not is_instance_valid(pv) or pv.dead or not NetShow.inside(S, pv.position): continue
+		var gone: bool = pv == world.player and pv.iframes > 0.0      # dashed through it: it met nobody
+		Net.shape = S; var past: bool = pv.take_hit(atk * float(BLOWS.get(land_k, 1.0)), position, self, {"slow": 3.0} if land_k == "breath" and String(sp.element) != "fire" else {}); Net.shape = {}
+		if not gone: met = true
+		if land_k == "drain" and not past: var got := minf(max_hp - hp, atk * 2.5); hp += got; world.number(position + Vector2(0, -radius - 6), "+%d" % int(got), Color("8af0a0"))
+	missed = not met
+
+func _gather(dt: float, pl, to: Vector2, d: float) -> void:
+	## Winding up: it follows whoever it is after until the flash, and not a moment longer.
+	wind += dt
+	if not locked:
+		if atk_kind == "ambush":                                      # it sinks into its shadow, and the shadow comes for you
+			tele.pos = (tele.pos as Vector2).move_toward(pl.position, 210.0 * dt)
+			if away_t <= 0.0 and act == "" and wind > 0.1: perform("under", 0.22)
+			if wind > 0.34 and away_t <= 0.0: perform(""); away_t = 99.0; _show_self(false)
+		elif atk_kind == "heal":
+			if heal_tg != null and is_instance_valid(heal_tg): tele.pos = heal_tg.position
+		elif String(tele.kind) == "circle" and atk_kind != "leap": tele.pos = position
+		else:
+			dir = to.normalized() if d > 1.0 else dir
+			if atk_kind == "leap": tele.pos = position + dir * minf(d, 96.0)
+			else: tele.dir = dir
+			view = way_to(dir)                                         # and turns the way it will strike
+		if wind >= cue_at() - (0.2 if atk_kind == "ambush" else 0.0): locked = true; dir = to.normalized() if d > 1.0 else dir
+	if tele.has("dir"): tele.pos = position                          # (it may be pushed about: the stroke goes with it)
+	tele.t = clampf(wind / float(tele.w), 0.0, 1.0)
+	if wind >= wind_total: _attack()
 
 func _attack() -> void:
 	var pl = whom(); var to: Vector2 = pl.position - position
-	var prev: Dictionary = tele; tele = {}; state = S_ATTACK; strike_t = 0.3; cd = randf_range(0.9, 1.6) * (1.0 if not weak else 1.3) * (0.6 if hasten_t > 0.0 else 1.0)
+	var prev: Dictionary = tele; tele = prev if atk_kind == "leap" else {}; state = S_ATTACK; strike_t = 0.3; land_t = 0.0; missed = false; cd = randf_range(0.9, 1.6) * (1.0 if not weak else 1.3) * (0.6 if hasten_t > 0.0 else 1.0) * (1.0 if is_boss else maxf(0.7, 1.0 - 0.035 * (inst.lvl - 1)))      # 1.22.0: the harder zones' enemies wait less between blows (they used to warn less)
 	if is_boss and rush_left <= 0:                                    # the rhythm of the fight: one blow at a time at first; roused, two together; enraged, three. Then it is winded
 		# 0.55.0: one status only. It attacks on and on, a little faster as its health goes; after a long unbroken run (nine to twelve attacks) it is stunned once, and the count starts again
 		boss_n += 1; cd = randf_range(0.75, 1.1) * float([1.0, 1.0, 0.85, 0.7][phase])
@@ -831,17 +969,16 @@ func _attack() -> void:
 			var pv2: Vector2 = pl.velocity if "velocity" in pl else Vector2.ZERO
 			for i in (phase - 1): extra.append({"kind": "circle", "pos": pl.position + pv2 * (0.35 + 0.3 * i), "r": 24.0, "t": 0.0, "dur": 0.75, "wait": 0.55 + 0.4 * i, "mult": 0.75})
 	match atk_kind:
-		"bite": t = 0.12; kv = dir * 120.0; _melee(to, 1.0, LUNGE)
-		"sting": t = 0.14; kv = dir * 90.0; sting_more = 1; _melee(to, 0.7, LUNGE * 0.75)
-		"slam":
-			t = 0.2; FxSheet.blast(world, position, 34.0 + radius, String(sp.element)); world.shake = max(world.shake, 2.5); Sfx.play("boom", 0.45)
-			if to.length() < 34.0 + radius: pl.take_hit(atk * 1.4, position, self)
+		"bite": t = 0.16; _swing("bite", blow_kind())
+		"sting": t = 0.18; sting_more = 1; _swing("sting", "stab", 130.0)
+		"slam": t = 0.24; land_k = "slam"; land_t = HIT_AT; FxSheet.blast(world, position, 34.0 + radius, String(sp.element)); world.shake = max(world.shake, 2.5); Sfx.play("boom", 0.45)
 		"charge": charge_left = 130.0; charge_hit = false; Sfx.play("dash", 0.4)
-		"rush":                                                       # three charges, one after another, each aimed afresh
+		"rush":                                                       # a boss's: three charges, one after another, each aimed afresh; an ordinary enemy's is one
 			charge_left = 130.0; charge_hit = false; Sfx.play("dash", 0.4); atk_kind = "charge"
-			if rush_left <= 0: rush_left = 2
-			else: rush_left -= 1
-			if rush_left > 0: cd = 0.12
+			if is_boss:
+				if rush_left <= 0: rush_left = 2
+				else: rush_left -= 1
+				if rush_left > 0: cd = 0.12
 		"quake":                                                      # the ground goes in three rings, each wider than the last: get clear, do not stand and wait
 			t = 0.25; world.shake = max(world.shake, 3.0); Sfx.play("boom", 0.6)
 			var q0 := 40.0 + radius                                    # first the ground at its feet, then a band beyond it, then a band beyond that: step in behind each wave
@@ -863,30 +1000,17 @@ func _attack() -> void:
 			t = 0.3
 			for i in (8 if is_boss else 6): extra.append({"kind": "circle", "pos": pl.position + Vector2.RIGHT.rotated(i * TAU / (8.0 if is_boss else 6.0)) * 52.0, "r": 20.0, "t": 0.0, "dur": 0.85})
 			extra.append({"kind": "circle", "pos": pl.position, "r": 34.0, "t": 0.0, "dur": 0.75, "wait": 0.85})
-		"leap": leap_from = position; goal = prev.pos; t = 0.34
+		"leap": leap_from = position; goal = prev.pos; t = LEAP
 		# ---- 0.57.0: the families' own abilities
 		"net", "harpoon":                                             # thrown along the line: a net holds you where you stand, a harpoon drags you in
-			t = 0.25; Sfx.play("shoot", 0.5, 0.4); var reach := 120.0
-			for pv in world.players_here():
-				var rel: Vector2 = pv.position - position; var along := rel.dot(dir)
-				if along > -4.0 and along < 126.0 and absf(rel.dot(dir.orthogonal())) < 11.0:
-					reach = minf(reach, maxf(10.0, along)); pv.take_hit(atk * 0.7, position, self, {"net": 1.6} if atk_kind == "net" else {"pull": 1.0})
-			Thrown.cast(world, atk_kind, position, position + dir * reach); Net.tell("thrown", [atk_kind, position, position + dir * reach])
-		"sweep", "breath", "drain":                                   # a wide swing; a cone of frost that slows; a bite that feeds it
-			t = 0.2
-			if atk_kind != "breath": FxSheet.blow(world, "slash" if atk_kind == "sweep" else "bite", position + Vector2(0, -radius * 0.6) + dir * 16.0, dir, String(sp.element), atk_kind == "sweep")
-			if atk_kind == "breath": _breathe(float(prev.r), float(prev.half))
-			for pv in world.players_here():
-				var rel2: Vector2 = pv.position - position
-				if rel2.length() < float(prev.r) + 4.0 and (rel2.length() < 10.0 or absf(dir.angle_to(rel2)) < float(prev.half) + 0.1):
-					var missed: bool = pv.take_hit(atk * (1.2 if atk_kind == "sweep" else 0.9), position, self, {"slow": 3.0} if (atk_kind == "breath" and String(sp.element) != "fire") else {})
-					if atk_kind == "drain" and not missed: var got := minf(max_hp - hp, atk * 2.5); hp += got; world.number(position + Vector2(0, -radius - 6), "+%d" % int(got), Color("8af0a0"))
+			t = 0.25; Sfx.play("shoot", 0.5, 0.4); Thrown.throw(self, atk_kind, position, position + dir * 124.0, atk * 0.7)      # 1.22.0: it hits what it meets, as it gets there (it used to have hit you before it left the hand)
+		"sweep": t = 0.24; _swing("sweep", "slash", 60.0)              # a wide swing; a cone of frost that slows; a bite that feeds it
+		"drain": t = 0.18; _swing("drain", "bite", 130.0)
+		"breath": t = 0.24; land_k = "breath"; land_t = HIT_AT; _breathe(float(prev.r) + 4.0, float(prev.half))
 		"ambush":                                                     # gone, and then behind you
-			world.puff(position + Vector2(0, -radius), 8, Color("3a3048"), 12.0, 0.4); var spot: Vector2 = prev.pos + dir * (radius + 10.0); dir = -dir; face = -1.0 if dir.x < 0.0 else 1.0
+			away_t = 0.0; perform(""); _show_self(true); var spot: Vector2 = prev.pos + dir * (radius + 10.0); dir = -dir; face = -1.0 if dir.x < 0.0 else 1.0
 			position = spot if world.free_at(spot, radius) else (prev.pos if world.free_at(prev.pos, radius) else position); world.puff(position + Vector2(0, -radius), 8, Color("3a3048"), 12.0, 0.4)
-			t = 0.14; kv = dir * 60.0; FxSheet.blow(world, blow_kind(), position + Vector2(0, -radius * 0.6) + dir * 12.0, dir, "shadow")
-			for pv in world.players_here():
-				if pv.position.distance_to(prev.pos) < float(prev.r) + 4.0: pv.take_hit(atk * 1.3, position, self)
+			t = 0.18; land_k = "ambush"; land_t = HIT_AT; land_at = prev.pos; kv = dir * 60.0; FxSheet.swing(world, blow_kind(), position + _hand(), dir, 34.0, "shadow", false)
 		"rally":                                                      # a shout: its fellows near it strike faster for a while
 			t = 0.3; Sfx.play(DB.CRY[sp.plan], 0.8, 0.1)
 			for o in world.creatures:
@@ -927,8 +1051,8 @@ func _attack() -> void:
 func _breathe(r: float, half: float) -> void:
 	## A breath fills the cone it was warned in, near to far: gouts of fire, or cold with crystals left standing in it.
 	var hot := String(sp.element) == "fire"
-	for i in 9:
-		var k := (i / 3 + 1) / 3.0; var d := dir.rotated((float(i % 3) - 1.0) * half * 0.62); var at := position + d * r * k * 0.88
+	for i in (9 if hot or is_boss else 6):                            # (cold stands about: fewer, or it hides who is in it)
+		var n := 3 if hot or is_boss else 2; var k := (i / n + 1) / 3.0; var d := dir.rotated((float(i % n) - (n - 1) * 0.5) * half * (0.62 if n == 3 else 1.0)); var at := position + d * r * k * 0.88
 		if hot: FxSheet.play(world.fx_root, "boom_s", at + Vector2(0, -5), "fire", {"wait": k * 0.16, "world": world})
 		else: FxSheet.stand(world, "spike_%d" % (randi() % 4), at, "ice", {"wait": k * 0.16, "flip": randf() < 0.5, "fps": 22.0}); FxSheet.play(world.fx_root, "dust", at, "ice", {"wait": k * 0.16})
 
@@ -985,11 +1109,6 @@ func _signature(k: String, pl, to: Vector2) -> void:
 			extra.append({"kind": "circle", "pos": position, "r": 56.0 + radius, "t": 0.0, "dur": 0.7, "wait": 1.35, "mult": 1.3})
 	world.shake = max(world.shake, 2.0)
 
-const LUNGE := 10.0            # 0.88.0: how far a bite carries it forward: what it reaches is measured from where the lunge ends, not where it began
-func _melee(to: Vector2, mult: float, lunge := 0.0) -> void:
-	FxSheet.blow(world, blow_kind(), position + Vector2(0, -radius * 0.6) + dir * 14.0, dir, String(sp.element), is_boss)
-	if to.length() < 26.0 + radius + lunge and (to.length() < 10.0 or abs(dir.angle_to(to)) < 0.95): Net.shape = {"kind": "near", "pos": position, "r": 34.0 + radius + lunge}; whom().take_hit(atk * mult, position, self); Net.shape = {}
-
 func _shoot(d: Vector2, speed: float, mult: float, by := "") -> void:
 	var p := Projectile.new(); p.world = world; p.vel = d * speed; p.dmg = atk * mult; p.col = ELEM_COL[sp.element]; p.source = self; p.position = position + d * (radius + 2.0)
 	p.look = ShotLook.of(String(inst.sp), by if by != "" else atk_kind)      # 0.88.0: what it fires is drawn as what it is: an arrow, a glob of venom, a rock
@@ -1017,9 +1136,12 @@ func _fits(k: String, d: float) -> bool:
 				if is_instance_valid(o) and o != self and o.is_foe and o.aggro and o.state != S_DEAD and o.hasten_t <= 0.0 and o.position.distance_to(position) < 110.0: return true
 			return false
 	return true
+var spent_t := 0.0              # 1.22.0: it hangs in the end of its stroke this long: over it, or off its balance
 func _recover(time: float) -> void:
-	state = S_RECOVER; t = time * (1.3 if weak else 1.0)
-	if heavy and not spar and rush_left <= 0:                         # 0.66.0: a move with a warning leaves it open when it is done (or when it is broken off): step in
+	var off := missed and not is_boss; missed = false; _let_in()
+	state = S_RECOVER; t = time * (1.3 if weak else 1.0) + (0.45 if off else 0.0); spent_t = 0.6 if off else 0.12      # 1.22.0: whoever strikes at nothing stumbles after it: that is your moment
+	if off and atk_kind in BLOWS: world.fx("dust", 3, position + dir * 6.0, 0, Color.WHITE, 12.0, 0.9)
+	if heavy and not spar and rush_left <= 0 and not (atk_kind in ["rally", "heal", "summon"]):                         # 0.66.0: a move with a warning leaves it open when it is done (or when it is broken off): step in
 		heavy = false; open_t = maxf(t, float([1.3, 1.3, 1.15, 1.0][clampi(phase, 0, 3)]) if is_boss else 1.15); t = open_t
 	elif atk_kind == "sting" and not is_boss and not heavy: kv = -dir * 150.0      # a stinger jabs and darts back out of reach
 	heavy = false
@@ -1123,7 +1245,7 @@ func _take_hit(dmg: float, knock: Vector2, crit: bool, el := "") -> void:
 	if blind > 0.0: crit = true
 	hp -= dmg; flash = 0.07 if not crit else 0.11; show_bar = 4.0; recoil = 1.0 if not armor else 0.5; recoil_dir = signf(knock.x) if absf(knock.x) > 1.0 else recoil_dir
 	Net.show("struck", position, [net_id, flash, recoil, recoil_dir])
-	world.number(position + Vector2(0, -radius), str(int(round(dmg))), Color("ffe08a") if crit else (Color("8a8a96") if guarded else (Color("ff9a4a") if em > 1.0 else (Color("a8a8b0") if em < 1.0 else Color.WHITE))), crit)
+	world.number(position + Vector2(0, 12.0 - drawn_h), str(int(round(dmg))), Color("ffe08a") if crit else (Color("8a8a96") if guarded else (Color("ff9a4a") if em > 1.0 else (Color("a8a8b0") if em < 1.0 else Color.WHITE))), crit)
 	Sfx.play("c_hurt", 0.5, 0.25)
 	var braced: bool = state == S_WINDUP and not spar                # 0.88.0: set for its own blow, it gives only a little ground. Pushed back out of reach every time it wound up, it hardly ever landed one
 	kv = knock * (0.25 if armor or braced else 1.0) * 2.4      # thrown hard, then friction takes it: most of the distance in the first tenth of a second
@@ -1311,7 +1433,8 @@ func _puppet(dt: float) -> void:
 			"ringline", "post": pass
 			_: e.t = minf(1.0, float(e.t) + dt / maxf(0.05, float(e.dur)))
 		if String(e.kind) == "beam" and float(e.warm) <= 0.0: e.dir = (e.dir as Vector2).rotated(float(e.spin) * dt)
-	if state == S_WINDUP: wind = minf(wind_total, wind + dt); if tele.has("t"): tele.t = wind / maxf(0.01, wind_total)
+	if state == S_WINDUP: wind = minf(wind_total, wind + dt)
+	if tele.has("t") and state in [S_WINDUP, S_ATTACK]: tele.t = clampf(wind / maxf(0.05, float(tele.get("w", wind_total))) if state == S_WINDUP else float(tele.t) + dt / maxf(0.05, float(tele.get("w", 1.0))), 0.0, 1.0)
 	hasten_t = maxf(0.0, hasten_t - dt); horn_t = maxf(0.0, horn_t - dt)
 	if habit != null: habit.shown(dt)
 	_look(dt, position.distance_to(before) > 8.0 * dt); if not (act in LIFTS): spr.position.y = net_lift if net_lift != 0.0 else (0.0 if lift_was != 0.0 else spr.position.y)
@@ -1362,14 +1485,15 @@ func _look(dt: float, moving: bool) -> void:
 	strike_t = max(0.0, strike_t - dt)
 	var jolt := 0.0                                                  # 0.92.0: whole pixels only, never a squash, stretch or tilt of the drawing
 	var facing: bool = blows and view != 0; if facing: spr.flip_h = false      # 1.17.0: it used to turn side-on to strike at someone below or above it
-	if state == S_WINDUP:
-		var k := wind / wind_total; _frame((_stand() if k < 0.15 else 19 + view * 2) if facing else (6 if k < 0.5 else 9))
-		if k > 0.6 and int(wind * 18.0) % 2 == 0: jolt = 1.0           # the last of a wind-up: it trembles a pixel to and fro
+	spent_t = maxf(0.0, spent_t - dt)
+	if state == S_WINDUP:                                             # 1.22.0: it draws back, and then it holds still: whoever holds still is about to strike
+		var k := clampf(wind / maxf(0.05, cue_at()), 0.0, 1.0); _frame((_stand() if k < 0.2 else 19 + view * 2) if facing else (6 if k < 0.55 else 9))
 	else:
 		recoil = max(0.0, recoil - dt * 5.5)
 		jolt = recoil_dir * (2.0 if recoil > 0.55 else (1.0 if recoil > 0.2 else 0.0))      # struck: knocked two pixels from the blow, then one, then back
 		if flash > 0.0 or state == S_STUN or recoil > 0.35: _frame(_stand() if facing else (0 if braced else 8))
 		elif strike_t > (0.06 if facing else 0.14) or state == S_ATTACK: _frame(20 + view * 2 if facing else 7)
+		elif state == S_RECOVER and (spent_t > 0.0 or open_t > 0.35) and not is_boss: _frame(20 + view * 2 if facing else 10); jolt = 1.0 if int(anim * 5.0) % 3 == 0 else 0.0      # 1.22.0: bent over the end of its stroke, getting its breath: your moment
 		elif strike_t > 0.0: _frame(_stand() if facing else 10)
 		elif view != 0: _frame(_stand() if not moving else step_of(view, anim * (7.0 if state != S_WANDER else 4.5))); spr.flip_h = false
 		elif moving: _frame(step_of(0, anim * (8.0 if state != S_WANDER else 5.0)))
@@ -1379,16 +1503,15 @@ func _look(dt: float, moving: bool) -> void:
 	spr.offset = Vector2(jolt, foot_y + (roundf(sin(anim * 3.0) * 2.0) if fly else 0.0))      # a flyer bobs a whole pixel at a time
 	_act_look(dt)
 	# 0.55.0: a plain blow is acted out by the body: it draws back as it winds up, throws itself forward as it strikes (or kicks back as it shoots)
-	if not is_boss and atk_kind in ["bite", "sting", "spit", "slam", "burst", "volley"] and state != S_STUN:
+	if not is_boss and not (atk_kind in ["leap", "ambush"]) and not (atk_kind in CASTS) and state != S_STUN:
 		var lean := Vector2.ZERO
-		if state == S_WINDUP: lean = -dir * 4.0 * clampf(wind / maxf(0.01, wind_total), 0.0, 1.0)
-		elif strike_t > 0.0: lean = dir * (7.0 if atk_kind in ["bite", "sting"] else -3.0) * (strike_t / 0.3)
-		spr.position = spr.position.lerp(lean, minf(1.0, dt * 30.0))
+		if state == S_WINDUP: var k := clampf(wind / maxf(0.05, cue_at()), 0.0, 1.0); lean = -dir * 6.0 * (1.0 - (1.0 - k) * (1.0 - k))      # back, and there it stays until it strikes
+		elif strike_t > 0.0: lean = dir * (-3.0 if atk_kind in ["spit", "burst", "volley", "nova", "spin", "net", "harpoon"] else 5.0) * (strike_t / 0.3)
+		spr.position = spr.position.lerp(lean.round(), minf(1.0, dt * 30.0))
 	elif not is_boss and atk_kind != "leap": spr.position = spr.position.lerp(Vector2.ZERO, minf(1.0, dt * 30.0))
 	var col := Color.WHITE
 	if flash > 0.0: col = Color(8, 8, 8) if not is_boss else Color(1.7, 1.6, 1.5)      # 1.7.0: a boss is too big to blink out white at every blow: it brightens
 	elif state == S_STUN: col = Color(0.75, 0.8, 1.0)
-	if state == S_WINDUP and atk_kind == "ambush": col = Color(0.6, 0.6, 0.75, 0.35)      # slipping out of sight
 	if hasten_t > 0.0 and int(anim * 6.0) % 3 == 0 and flash <= 0.0: col = Color(col.r * 1.25, col.g * 1.15, col.b * 0.8, col.a)      # rallied: a warm flicker
 	_rim_tick(col.a)
 	spr.modulate = col; FxDraw.flash_on(spr, flash > 0.0)      # 0.92.0: a blow turns it one clean white for its frames (Color(8, 8, 8) alone left coloured fringes)
@@ -1400,34 +1523,45 @@ func _look(dt: float, moving: bool) -> void:
 			world.fx("sparkle", 3, position + Vector2(randf_range(-radius, radius), -randf_range(0, radius * 2.0)), 0, DB.RARITY_COL[inst.v].lightened(0.5), 9.0); Net.hushed -= 1
 	queue_redraw()
 
-var rim: Array = []              # 1.10.0: four copies of its shape behind it, a pixel out each way: the edge of light a wind-up shows by
-static var _rim_mat: ShaderMaterial
-static var _top_mat: ShaderMaterial
-var rim_top: Sprite2D = null     # 1.13.1: the same edge once more, over the top of everything a fight throws up, so that no effect hides that it is about to strike
+## 1.22.0: what says that a blow is coming is the enemy itself, in three steps, the same for all of them. Drawing back: a thin dim red edge. The flash (CUE before
+## the blow lands): it goes white and then red all over, for a tenth of a second. Then it holds, with a bright double edge, until it strikes. A spell gathers in
+## the color of its element and does not flash: where it comes down shows on the ground. All of it is drawn over whatever a fight throws up (1.13.1).
+var edge: Sprite2D = null; var blaze: Sprite2D = null
+static var _edge_mats := {}
+static func edge_mat(inner: Color, outer: Color) -> ShaderMaterial:
+	var key := inner.to_html() + outer.to_html()
+	if not _edge_mats.has(key):
+		var sh: Shader = _edge_mats.get("sh")
+		if sh == null:
+			sh = Shader.new(); sh.code = "shader_type canvas_item;\nrender_mode unshaded;\nuniform vec4 one; uniform vec4 two; varying float see;\nvoid vertex() { see = COLOR.a; }\nvoid fragment() {\n	vec2 p = TEXTURE_PIXEL_SIZE; vec2 x = vec2(p.x, 0.0); vec2 y = vec2(0.0, p.y);\n	float me = texture(TEXTURE, UV).a;\n	float a = max(max(texture(TEXTURE, UV + x).a, texture(TEXTURE, UV - x).a), max(texture(TEXTURE, UV + y).a, texture(TEXTURE, UV - y).a));\n	float b = max(max(max(texture(TEXTURE, UV + x + x).a, texture(TEXTURE, UV - x - x).a), max(texture(TEXTURE, UV + y + y).a, texture(TEXTURE, UV - y - y).a)), max(max(texture(TEXTURE, UV + x + y).a, texture(TEXTURE, UV - x - y).a), max(texture(TEXTURE, UV + x - y).a, texture(TEXTURE, UV - x + y).a)));\n	vec4 c = a > 0.5 ? one : (b > 0.5 ? two : vec4(0.0)); COLOR = vec4(c.rgb, me > 0.5 ? 0.0 : c.a * see);\n}"; _edge_mats["sh"] = sh
+		var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("one", inner); m.set_shader_parameter("two", outer); _edge_mats[key] = m
+	return _edge_mats[key]
+static func blaze_mat(c: Color) -> ShaderMaterial:
+	var key := "f" + c.to_html()
+	if not _edge_mats.has(key):
+		var sh := Shader.new(); sh.code = "shader_type canvas_item;\nrender_mode unshaded;\nuniform vec4 one;\nvoid fragment() { COLOR = vec4(one.rgb, step(0.5, texture(TEXTURE, UV).a) * one.a); }"
+		var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("one", c); _edge_mats[key] = m
+	return _edge_mats[key]
+const RED := Color("ff4434")
+func since_cue() -> float: return wind - cue_at() if tells() else -1.0      # how long ago it flashed (below nothing: not yet, or it does not)
 func _rim_tick(see: float) -> void:
-	## An enemy about to strike lights up round its edge: ember red as it gathers, gold in the moment to block. A crowd stays readable, since only
-	## those who are striking are lit, and nothing is laid on the ground for a plain blow.
-	var on: bool = state == S_WINDUP and see > 0.5 and wind_total > 0.0 and not is_deco()
+	var on: bool = state == S_WINDUP and see > 0.5 and wind_total > 0.0 and not is_deco() and seen()
 	if not on:
-		for r in rim: r.visible = false
-		if rim_top != null: rim_top.visible = false
+		if edge != null: edge.visible = false; blaze.visible = false
 		return
-	if _rim_mat == null:
-		var sh := Shader.new(); sh.code = "shader_type canvas_item;\nrender_mode unshaded;\nvarying vec4 tone;\nvoid vertex() { tone = COLOR; }\nvoid fragment() { COLOR = vec4(tone.rgb, step(0.5, texture(TEXTURE, UV).a) * tone.a); }"
-		_rim_mat = ShaderMaterial.new(); _rim_mat.shader = sh
-	if rim.is_empty():
-		for d in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]: var q := Sprite2D.new(); q.show_behind_parent = true; q.material = _rim_mat; q.position = d; q.centered = spr.centered; spr.add_child(q); rim.append(q)
-	var k := clampf(wind / wind_total, 0.0, 1.0); var now: bool = (1.0 - k) * wind_total <= float(G.settings.get("parry", 0.2)) and String(tele.get("col", "")) == ""
-	var c := Color("fff0a0") if now else Color("c83a34").lerp(Color("ff9a4a"), k); if not now: c.a = clampf(0.35 + k * 1.1, 0.0, 1.0)
-	if String(tele.get("col", "")) == "heal": c = Color("8af07a")
-	elif String(tele.get("col", "")) == "buff": c = Color("ffd24a")
-	if rim_top == null:
-		if _top_mat == null:
-			var s2 := Shader.new(); s2.code = "shader_type canvas_item;\nrender_mode unshaded;\nvarying vec4 tone;\nvoid vertex() { tone = COLOR; }\nvoid fragment() { vec2 p = TEXTURE_PIXEL_SIZE; float n = max(max(texture(TEXTURE, UV + vec2(p.x, 0.0)).a, texture(TEXTURE, UV - vec2(p.x, 0.0)).a), max(texture(TEXTURE, UV + vec2(0.0, p.y)).a, texture(TEXTURE, UV - vec2(0.0, p.y)).a)); COLOR = vec4(tone.rgb, step(0.5, n) * (1.0 - step(0.5, texture(TEXTURE, UV).a)) * tone.a); }"
-			_top_mat = ShaderMaterial.new(); _top_mat.shader = s2
-		rim_top = Sprite2D.new(); rim_top.material = _top_mat; rim_top.centered = spr.centered; rim_top.z_as_relative = false; rim_top.z_index = 60; spr.add_child(rim_top)
-	for r in rim + [rim_top]:
-		r.visible = true; r.modulate = c; r.offset = spr.offset; r.flip_h = spr.flip_h
+	if edge == null:
+		blaze = Sprite2D.new(); edge = Sprite2D.new()
+		for q in [blaze, edge]: q.centered = spr.centered; q.z_as_relative = false; q.z_index = 60; spr.add_child(q)
+	var ago := since_cue(); var tone := String(tele.get("col", "")); var fades := 1.0
+	if atk_kind in CASTS or tone != "":                               # a spell, a shout, a mending: its own color, breathing
+		var c: Color = Color("8af07a") if tone == "heal" else (Color("ffd24a") if tone == "buff" else (ELEM_COL[sp.element] as Color)); edge.material = edge_mat(c, Color(c, 0.0)); fades = 0.55 + 0.35 * sin(anim * 14.0)
+	elif ago < 0.0: edge.material = edge_mat(Color("d8402e"), Color("d8402e", 0.0)); fades = clampf(0.25 + 0.6 * wind / maxf(0.05, cue_at()), 0.0, 0.85)
+	else: edge.material = edge_mat(Color("fff4d8"), RED)
+	blaze.visible = ago >= 0.0 and ago < 0.12
+	if blaze.visible: blaze.material = blaze_mat(Color(RED, 0.5) if is_boss else (Color.WHITE if ago < 0.045 else RED))      # (one of the big ones is not blotted out: it reddens)
+	edge.visible = true; edge.modulate = Color(1, 1, 1, snappedf(fades, 0.05))
+	for r in [edge, blaze]:
+		r.offset = spr.offset; r.flip_h = spr.flip_h
 		if r.texture != spr.texture: r.texture = spr.texture; r.hframes = spr.hframes; r.vframes = spr.vframes
 		r.region_enabled = spr.region_enabled; r.region_rect = spr.region_rect; r.frame = spr.frame
 func is_deco() -> bool: return spar
@@ -1439,7 +1573,8 @@ func _plate(top: float) -> void:
 	var f: Font = DB.fonts["Jersey10-Regular"]; var d: float = position.distance_to(world.player.position)
 	var y := top - 4.0 - (5.0 if show_bar > 0.0 else 0.0); var mp := get_global_mouse_position(); var md: float = mp.distance_to(global_position + Vector2(0, top * 0.5)); var over: bool = md < max(16.0, radius + 8.0); var quiet := false
 	if is_foe:
-		if d > 150.0: return
+		if d > 150.0 or (aggro and int(sp.tier) < 3): return           # 1.22.0: in a fight only the one who gives the orders keeps its mark. What you need to see of the others is what they do
+		if aggro: _crown(roundf(y)); return
 		for o in world.creatures:                                     # 1.8.0: in a crowd of one level it is said once, over whoever leads it; and the pointer names one of them, not all
 			if o == self or not is_instance_valid(o) or not o.is_foe or o.state == S_DEAD or o.position.distance_to(position) > 52.0: continue
 			if over and mp.distance_to(o.global_position + Vector2(0, -o.drawn_h * 0.5)) < md: over = false
@@ -1465,6 +1600,9 @@ func _plate(top: float) -> void:
 		var nm := "%s  Lv %d" % [G.inst_name(inst), shown_level()]
 		draw_string_outline(f, Vector2(-90, roundf(y) - 12), nm, HORIZONTAL_ALIGNMENT_CENTER, 180, 16, 3, PLATE_INK); draw_string(f, Vector2(-90, roundf(y) - 12), nm, HORIZONTAL_ALIGNMENT_CENTER, 180, 16, rc)
 
+func _crown(y: float) -> void:
+	draw_rect(Rect2(-4, y - 3, 7, 3), PLATE_INK); draw_rect(Rect2(-5, y - 4, 3, 3), PLATE_INK); draw_rect(Rect2(-2, y - 5, 3, 4), PLATE_INK); draw_rect(Rect2(1, y - 4, 3, 3), PLATE_INK)
+	draw_rect(Rect2(-3, y - 2, 5, 1), Color("fec665")); draw_rect(Rect2(-4, y - 3, 1, 1), Color("fec665")); draw_rect(Rect2(-1, y - 4, 1, 2), Color("fec665")); draw_rect(Rect2(2, y - 3, 1, 1), Color("fec665"))
 const PLATE_INK := Color("1f1a28")      # 0.92.0: ink 1, the outline of the marks over a creature
 const GEM_LIT := [Color("cac9cf"), Color("add69a"), Color("9ebeff"), Color("d299f1"), Color("feddae")]      # 0.92.0: each rarity's lightest step
 func shown_level() -> int:
@@ -1518,11 +1656,9 @@ func _draw() -> void:
 	if hasten_t > 0.0 and state != S_DEAD:                            # rallied: an orange mark rising over it while it lasts
 		var ry := roundf(top - 13.0 - fmod(anim * 10.0, 5.0))      # 0.92.0: on whole pixels
 		draw_colored_polygon(PackedVector2Array([Vector2(-4, ry + 4), Vector2(4, ry + 4), Vector2(0, ry - 2)]), Color("1a1220")); draw_colored_polygon(PackedVector2Array([Vector2(-2, ry + 3), Vector2(2, ry + 3), Vector2(0, ry)]), Color("ff9a4a"))
-	if open_t > 0.0 and winded <= 0.0 and state != S_DEAD:            # left open: a gold mark dropping onto it
-		var pr := radius + 5.0 + 2.0 * sin(anim * 9.0)                 # and a gold ring on the ground round it, beating: no words (0.66.1)
-		FxDraw.ring(get_canvas_item(), Vector2(0, 1), roundf(pr), roundf(pr) * 0.5, 1, FxDraw.c("magic_gold", 2, 0.85))      # 0.92.0: in whole pixels
-		var oy := roundf(top - 17.0 + fmod(anim * 12.0, 5.0))      # 0.92.0: on whole pixels
-		draw_colored_polygon(PackedVector2Array([Vector2(-5, oy - 5), Vector2(5, oy - 5), Vector2(0, oy + 2)]), Color("1a1220")); draw_colored_polygon(PackedVector2Array([Vector2(-3, oy - 4), Vector2(3, oy - 4), Vector2(0, oy)]), Color("ffd24a"))
+	if open_t > 0.0 and winded <= 0.0 and state != S_DEAD:            # left open after a big move: a small gold mark dropping onto its head (1.22.0: and nothing on the ground; its body hangs in the end of the blow)
+		var oy := roundf(top - (18.0 if is_foe and int(sp.tier) >= 3 else 9.0) + fmod(anim * 10.0, 4.0))      # 0.92.0: on whole pixels
+		draw_colored_polygon(PackedVector2Array([Vector2(-4, oy - 4), Vector2(4, oy - 4), Vector2(0, oy + 2)]), Color("1a1220")); draw_colored_polygon(PackedVector2Array([Vector2(-2, oy - 3), Vector2(2, oy - 3), Vector2(0, oy)]), Color("ffd24a"))
 	if weak and state != S_DEAD:
 		for i in 3:
 			var a := anim * 4.0 + i * TAU / 3.0

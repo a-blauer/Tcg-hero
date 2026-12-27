@@ -151,6 +151,15 @@ static func _blast(world_, pos: Vector2, r: float, el: String) -> void:
 		_:
 			var g := FxDraw.ground_ramp(world_, pos); both(world_, "wave_%d" % nearest(WAVES, r), pos, g, w0); play(world_.fx_root, "dust_big" if r > 26.0 else "dust", pos + Vector2(0, 2), g)
 
+## 1.22.0: how far ahead of its middle each stroke is drawn, and how far _blow moves it: so a stroke can be laid with its outer edge where the blow ends.
+const EDGE := {"slash": [27.0, -8.0], "slash_big": [43.0, -8.0], "claw": [14.0, 3.0], "stab": [27.0, 3.0], "bite": [21.0, 5.0], "splat": [21.0, 8.0], "fist": [15.0, 6.0], "crit": [18.0, 6.0]}
+static func swing(world_, how: String, from: Vector2, dir: Vector2, far: float, el: String, big := false) -> void:
+	## An enemy's blow that reaches `far` from where it stands: what is drawn is what it hits.
+	var k := how if EDGE.has(how) else "slash"
+	if big and k == "slash": k = "slash_big"
+	elif big and k == "fist": k = "crit"
+	blow(world_, how, from + dir * (far - float(EDGE[k][0]) - float(EDGE[k][1])), dir, el, big)
+
 static func blow(world_, how: String, pos: Vector2, dir: Vector2, el: String, big := false) -> void:
 	## An enemy's blow, by how it strikes: claws, jaws, a point, a blade, a fist.
 	Net.show("blow", pos, [how, dir, el, big]); Net.hushed += 1; _blow(world_, how, pos, dir, el, big); Net.hushed -= 1

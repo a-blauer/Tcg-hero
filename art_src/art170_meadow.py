@@ -146,7 +146,8 @@ def hornetf(back, w):
     return f.done()
 def hornets():
     F = [hornet(dict(wing=0)), hornet(dict(wing=2, bob=1))] + [hornet(dict(wing=(0, 2, 1, 3)[i], bob=(0, -1, 0, 1)[i], tilt=6)) for i in range(4)]
-    F += [hornet(dict(wing=1, bob=-2, curl=1.0, tilt=-10, dx=-3)), hornet(dict(wing=3, bob=1, curl=2.6, tilt=-26, dx=5, jaw=1)), hornet(dict(wing=0, bob=-1, curl=-.4, tilt=22, dx=-3, jaw=1)), hornet(dict(wing=2, bob=-3, curl=1.7, tilt=-18, dx=-5)), hornet(dict(wing=1, bob=1, curl=1.8, tilt=-14, dx=3))]
+    # 1.22.0: it draws its tail up behind it, and swings it under and forward to sting (it curled up in both, and nothing of it reached you)
+    F += [hornet(dict(wing=1, bob=-1, curl=-1.7, tilt=14, dx=-2)), hornet(dict(wing=3, bob=-4, curl=.55, tilt=-52, dx=1, jaw=1)), hornet(dict(wing=0, bob=-1, curl=-.4, tilt=22, dx=-3, jaw=1)), hornet(dict(wing=2, bob=1, curl=-2.7, tilt=30, dx=0)), hornet(dict(wing=1, bob=-2, curl=.8, tilt=-34, dx=1))]
     return F + [hornetf(False, 0), hornetf(False, 1), hornetf(True, 0), hornetf(True, 1)]
 
 

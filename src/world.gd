@@ -1718,13 +1718,88 @@ func zone_name(p: Vector2) -> String:
 	return ("Caverns under " if zone.kind == "cave" else "Ruins under ") + DB.BIOME[zone.biome].name
 var last_wind := 0                 # the frame someone last began to wind up a blow
 func attack_slot(c) -> bool:
-	## Enemies take turns: only so many may be winding up or striking at you at once, fewer on the gentler islands. The rest hang back and wait.
+	## Enemies take turns: only so many may be winding up or striking at you at once, fewer in the gentler zones. The rest hang back and wait.
 	if player == null: return true
 	if absi(Engine.get_physics_frames() - last_wind) < 16: return false      # 1.10.0: and never two in the same breath: the blows of a crowd come one after another, so each can be read
-	var at: Vector2 = _set_upon(c); var lv := level_at(at); var cap := 2 if lv <= 2 else (3 if lv <= 5 else 4); var busy := 0
+	var at: Vector2 = _set_upon(c); var cap := front_cap(level_at(at)); var busy := 0
 	for o in creatures:
 		if is_instance_valid(o) and o != c and not o.is_boss and o.aggro and o.state in [Creature.S_WINDUP, Creature.S_ATTACK] and o.position.distance_to(at) < 170.0: busy += 1
 	return busy < cap
+
+# ---- 1.22.0: a crowd you can read ----
+## Two may close with a hero at a time, three in the harder zones; the others keep out and circle (Creature.RING). Their blows on one hero land well apart, so that
+## each can be seen and answered; whoever has just been hit gets a breath; and nothing strikes from where the hero cannot see it.
+const THIN := 0.34                 # how much is left of a tree that hides somebody in a fight
+var thin := {}                     # {the instance id of something tall: [its picture, how much of it is left]}
+var thin_want := {}; var thin_t := 0.0
+func _thin_tick(dt: float) -> void:
+	## Nobody fights behind a tree: while there is a fight, whatever tall stands before the hero, or before an enemy that is after one, thins out and lets them
+	## be seen; and grows back when they are gone from behind it.
+	thin_t -= dt
+	if thin_t <= 0.0:
+		thin_t = 0.1; thin_want.clear(); var any := false
+		for c in creatures:
+			if not is_instance_valid(c) or not c.aggro or c.state == Creature.S_DEAD or c.away_t > 0.0 or absf(c.position.x - player.position.x) > 330.0 or absf(c.position.y - player.position.y) > 200.0: continue
+			any = any or c.position.distance_to(player.position) < 190.0; _before(c.position, c.drawn_h)
+		if any: _before(player.position, 34.0)
+	for id in thin_want: if not thin.has(id): thin[id] = [thin_want[id], 1.0]
+	for id in thin.keys():
+		var e: Array = thin[id]
+		if not is_instance_valid(e[0]): thin.erase(id); continue
+		e[1] = move_toward(float(e[1]), THIN if thin_want.has(id) else 1.0, dt * 4.5); (e[0] as Sprite2D).self_modulate.a = float(e[1])
+		if float(e[1]) >= 1.0: thin.erase(id)
+func _before(at: Vector2, tall: float) -> void:
+	## Everything tall that is drawn over whoever stands here.
+	var body := Rect2(at.x - 8.0, at.y - tall * 0.9, 16.0, tall * 0.75); var seen := {}
+	for dx in [-60.0, 60.0]:
+		for dy in [2.0, 100.0]:
+			var k := Vector2i(int(floor((at.x + dx) / (T * 16.0))), int(floor((at.y + dy) / (T * 16.0))))
+			if seen.has(k) or not chunks.has(k): continue
+			seen[k] = true
+			for n in chunks[k].nodes:
+				if not (n is Sprite2D) or not is_instance_valid(n) or n.position.y <= at.y + 1.0 or n.position.y > at.y + 130.0 or absf(n.position.x - at.x) > 90.0 or n.has_meta("veil"): continue
+				var r: Rect2 = n.get_rect()
+				if r.size.y < 34.0: continue
+				r = Rect2(n.position + r.position + Vector2(r.size.x * 0.12, 0.0), Vector2(r.size.x * 0.76, r.size.y)); var over := r.intersection(body)
+				if over.get_area() > body.get_area() * 0.3: thin_want[n.get_instance_id()] = n
+
+static func front_cap(lv: int) -> int: return 2 if lv <= 5 else 3
+static func beat_gap(lv: int) -> float: return 0.8 if lv <= 2 else (0.68 if lv <= 5 else 0.56)      # seconds between one blow and the next
+var beats := {}                    # {an enemy's instance id: [when its blow lands, on whom (instance id), the enemy]}
+var hurt_when := {}                # {a hero's instance id: when they were last hit}
+static func clock_s() -> float: return Engine.get_physics_frames() / float(Engine.physics_ticks_per_second)
+func beat_for(c, lands: float) -> float:
+	## c means to land a blow in so many seconds. Says how much longer it has to hold it to keep clear of the others' (0: not at all; -1: too long, let it wait).
+	var hero = c.whom(); var hid: int = hero.get_instance_id(); var now := clock_s(); var gap := beat_gap(level_at(hero.position)); var taken := []
+	for k in beats.keys():
+		var b: Array = beats[k]
+		if not is_instance_valid(b[2]) or now - float(b[0]) > 1.5: beats.erase(k); continue
+		if k == c.get_instance_id() or int(b[1]) != hid or (float(b[0]) > now and not (b[2].state in [Creature.S_WINDUP, Creature.S_ATTACK])): continue      # (its own last one; another hero's; one that was broken off)
+		taken.append(float(b[0]))
+	if hurt_when.has(hid): taken.append(float(hurt_when[hid]) + 0.3)
+	taken.sort(); var at := now + lands
+	for t in taken:
+		if absf(at - t) < gap: at = t + gap
+	var wait := maxf(0.0, at - now - lands)
+	if c.is_boss: wait = 0.0
+	if wait > 0.55: return -1.0
+	beats[c.get_instance_id()] = [now + lands + wait, hid, c]; return wait
+func front_room(c) -> bool:
+	## Whether one more may close with the hero c is after.
+	var hero = c.whom(); var n := 0
+	for o in creatures:
+		if is_instance_valid(o) and o != c and o.place and not o.is_boss and o.aggro and not o._ranged() and o.state != Creature.S_DEAD and o.whom() == hero and o.position.distance_to(hero.position) < 150.0: n += 1
+	return n < front_cap(level_at(hero.position))
+func others_wait(c) -> bool:
+	## Whether somebody else is waiting for a turn at the same hero.
+	var hero = c.whom()
+	for o in creatures:
+		if is_instance_valid(o) and o != c and not o.place and o.out_t <= 0.0 and not o.is_boss and not o.spar and o.aggro and not o._ranged() and o.state in [Creature.S_CHASE] and o.whom() == hero and o.position.distance_to(hero.position) < 200.0: return true
+	return false
+func in_sight(c) -> bool:
+	## Whether the hero it is after can see it: nothing strikes or shoots from off the screen. (Another player's screen is taken at its narrowest.)
+	var hero = c.whom(); var o: Vector2 = c.position - hero.position; var half := Vector2(320.0, 180.0) / (G.view_zoom() if hero == player else 2.0)
+	return absf(o.x) < half.x - 12.0 and o.y > 24.0 - half.y and o.y < half.y - 6.0
 func _set_upon(c) -> Vector2: return c.whom().position if Net.on else player.position      # 1.21.0: they take turns at whoever they are after. It went by the player whose game runs the zone: round everyone else they could all strike at once
 func ability_slot(c) -> bool:
 	## Only so many enemies may be marking the ground with a warning at once: one, and two in the far north (1.10.0: it was up to three).
@@ -1774,7 +1849,7 @@ func _process(dt: float) -> void:
 	_update_chunks(false)
 	if not bake_queue.is_empty(): _bake(bake_queue.pop_front())
 	_chart_tick(dt)
-	_daylight(); Lands.tick(self)
+	_daylight(); Lands.tick(self); _thin_tick(dt)
 	spare_t -= dt
 	if spare_t <= 0.0: spare_t = 20.0; DB.spare()
 	var wp := (player.position / 128.0).floor() * 128.0

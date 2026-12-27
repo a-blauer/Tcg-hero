@@ -66,12 +66,12 @@ def quadf(o, back, st):
     D = o.get('long', 9) * .55; w2 = B * o.get('rump', 1.) * .94      # 1.17.0: the rest of the animal behind: its far end higher up, and the far legs outside the near ones (it was a ball on two legs)
     for s in (-1, 1): lf = 1.4 if s == -st else 0; q = (x + s * (5 + 2.2 * th), G - 3 - D * .44 - lf); f.limb((x + s * 4.6, y - 1), q, 2.6 * th, 1.8 * th, dk(c)); f.ball((q[0] + s * .3, q[1] + 1), 2.3, 1.6, dk(o.get('paw', c)), cut=lambda u, v: v < 1.4)
     f.ball((x, y - D), w2, w2 * .96, c); f.limb((x, y - D), (x, y), w2 * .97, B, c, edge=False)
-    A = ACT[0]; y += {'up': -1.6, 'hit': 1}.get(A, 0)      # it rears a little, one paw up; then it comes down on you, jaws first
-    for s in (-1, 1): lf = (8 if A == 'up' else 0 if A else 2.2) if s == st else 0; f.limb((x + s * 4.4, y + 2), (x + s * 5, G - 3 - lf), 3 * th, 2 * th, c); f.ball((x + s * 5.2, G - 2 - lf), 2.7, 1.9, o.get('paw', c), cut=lambda u, v: v < 1.4)
+    A = ACT[0]; y += {'up': -3.2, 'hit': 2}.get(A, 0)      # it rears, one paw up; then it comes down on you, jaws first
+    for s in (-1, 1): lf = (10 if A == 'up' else 0 if A else 2.2) if s == st else 0; f.limb((x + s * 4.4, y + 2), (x + s * 5, G - 3 - lf), 3 * th, 2 * th, c); f.ball((x + s * 5.2, G - 2 - lf), 2.7, 1.9, o.get('paw', c), cut=lambda u, v: v < 1.4)
     f.ball((x, y), B * 1.02, B * 1.08, c, edge=False)
     if o.get('bones'): [f.line((x - 5, y - 3 + i * 3), (x + 5, y - 3 + i * 3), 'ink:1') for i in range(3)]
     if o.get('cracks'): f.line((x - 4, y - 3), (x + 1, y + 2), 'fire:3'); f.line((x + 1, y + 2), (x + 4, y - 1), 'fire:3')
-    m = o.get('mane'); hy = y - o.get('nh', 5) - 1 - (D * .75 if back else 0) + {'up': -3, 'hit': 2.4 if back else 4.4}.get(A, 0); Z = 1.14 if A == 'hit' and not back else 1
+    m = o.get('mane'); hy = y - o.get('nh', 5) - 1 - (D * .75 if back else 0) + {'up': -3.6, 'hit': 3 if back else 5.4}.get(A, 0); Z = 1.24 if A == 'hit' and not back else 1
     if m and o.get('tail') != 'fire': [f.plate([(x + d - 2.4, hy - 1), (x + d * 1.3, hy - 4 - o.get('mh', 6) * (1 - abs(d) / 9)), (x + d + 2.4, hy - 1)], m, n=(0, -.3)) for d in (-6, -3, 0, 3, 6)]
     if m and o.get('tail') == 'fire': [flame(f, (x + d, hy - 3), 5.4, st) for d in (-4, 4, 0)]
     if back:
@@ -88,11 +88,11 @@ def quadf(o, back, st):
 
 # ------------------------------------------------------------------ on six legs, eight, or with claws
 def beetle(p):
-    f = fig(); x, y = 25 + p['dx'] * .5, 53 + p['bob'] * .5; C = ['ink:0', 'cloth_navy:1', 'cloth_navy:2', 'water:5', 'magic_teal:3']; roll = 0 if p['ph'] is None else p['ph']; bx = x + 20 + p['hit'] * 7 - p['up'] * 3; by = G - 9
+    f = fig(); x, y = 25 + p['dx'] * .5, 53 + p['bob'] * .5; C = ['ink:0', 'cloth_navy:1', 'cloth_navy:2', 'water:5', 'magic_teal:3']; roll = (0 if p['ph'] is None else p['ph']) - p['up'] * 2 + p['hit'] * 2; bx = x + 20 + p['hit'] * 10 - p['up'] * 5; by = G - 9      # 1.22.0: it pulls the ball back under it and rears up over it, horn high; then it shoves
     f.ball((bx, by), 8.6, 8.4, 'dirt'); [f.px(*pol((bx, by), a + roll * 24, 5), 'dirt:%d' % (1 if i % 2 else 6)) for i, a in enumerate(range(0, 360, 45))]; [f.px(*pol((bx, by), a - roll * 24, 2.4), 'straw:3') for a in (20, 150, 260)]
     for i, a in enumerate((-7, 0, 7)): k = ((roll + i) % 2) * 1.6 if p['ph'] is not None else 0; q = (x + a + 2, y + 1); f.limb(q, (q[0] + 3, y + 5), 1.4, 1, C); f.limb((q[0] + 3, y + 5), (q[0] + 1, G - 1 - k), 1, .6, C)
-    f.ball((x, y - 1 - p['up'] * 2), 10.4, 7.6, C); f.line((x - 9, y - 1 - p['up'] * 2), (x + 6, y - 4 - p['up'] * 2), 'ink:0'); f.line((x - 7, y - 5 - p['up'] * 2), (x + 1, y - 7 - p['up'] * 2), 'magic_teal:4')
-    hx = x + 9 + p['hit'] * 2; hy = y - p['up'] * 4; f.ball((hx, hy), 5, 4.6, C); f.limb((hx + 2, hy - 2), (hx + 6, hy - 9), 1.7, .7, 'brass'); f.limb((hx + 3, hy + 3), (hx + 8, hy + 3 - p['jaw']), 1.4, .6, 'brass'); eye(f, hx + 2, hy - 1, 'fire', p); f.limb((hx, hy + 3), (hx + 6, hy + 6 - p['up'] * 4), 1.3, .8, C); return f.done()
+    f.ball((x, y - 1 - p['up'] * 3), 10.4, 7.6, C); f.line((x - 9, y + 1 - p['up'] * 2), (x + 6, y - 4 - p['up'] * 5), 'ink:0'); f.line((x - 7, y - 5 - p['up'] * 3), (x + 1, y - 7 - p['up'] * 4), 'magic_teal:4')
+    hx = x + 9 + p['hit'] * 4 - p['up'] * 2; hy = y - p['up'] * 8 + p['hit'] * 2; f.ball((hx, hy), 5, 4.6, C); f.limb((hx + 2, hy - 2), (hx + 6 + p['hit'] * 5, hy - 9 - p['up'] * 3 + p['hit'] * 5), 1.7, .7, 'brass'); f.limb((hx + 3, hy + 3), (hx + 8, hy + 3 - p['jaw']), 1.4, .6, 'brass'); eye(f, hx + 2, hy - 1, 'fire', p); f.limb((hx, hy + 3), (hx + 6, hy + 6 - p['up'] * 4), 1.3, .8, C); return f.done()
 def beetlef(back, st):
     f = fig(); x, y = 32, 51; C = ['ink:0', 'cloth_navy:1', 'cloth_navy:2', 'water:5', 'magic_teal:3']; A = ACT[0]; y += {'up': -2.6, 'hit': 1.4}.get(A, 0)
     for s in (-1, 1): [f.limb((x + s * 5, y + a), (x + s * (12 - i), y + a + 4 + ((i + (s > 0) + st) % 2)), 1.3, .7, C) for i, a in enumerate((-2, 2, 5))]
@@ -432,7 +432,7 @@ def boar(p, o):
     if hit: f.px(*H(15.6, 5.6), 'foam:2') ; f.px(*H(17, 3.8), 'foam:2')
     return f.done()
 def boarf(o, back, st):
-    f = fig(); C = r5(o['col']); D = dark(C); M = o['spike']; A = ACT[0]; x = 32; y = 44 + {'up': 1.6, 'hit': -.6}.get(A, 0)
+    f = fig(); C = r5(o['col']); D = dark(C); M = o['spike']; A = ACT[0]; x = 32; y = 44 + {'up': 3, 'hit': -3}.get(A, 0)
     legs = lambda dy, col, w, lift: [(f.limb((x + s * w, y + dy + 2), (x + s * (w + .4), G - 4 - (lift if s == st else 0)), 4.0, 2.4, col), f.plate([(x + s * (w + .4) - 2.8, G - 4 - (lift if s == st else 0)), (x + s * (w + .4) + 2.8, G - 4 - (lift if s == st else 0)), (x + s * (w + .4) + 3.2, G - (lift if s == st else 0)), (x + s * (w + .4) - 3.2, G - (lift if s == st else 0))], o.get('hoof', 'coal'), n=(0, -.2))) for s in (-1, 1)]
     ds = o.get('spine', dark(M))
     def ridge(yy, w, k, back_=False):
@@ -443,9 +443,9 @@ def boarf(o, back, st):
                 if row and o.get('leaves') and i % 2 == 0: leaf_(f, pol(b, a, 5 * k), i + 3)
         for i in o.get('blooms', ())[:2]: u = (-.62, .5)[o['blooms'].index(i)]; q = pol((x + u * w, yy + u * u * 4.6), -90 + u * 42, 10.4 * k); f.ball(q, 2.5, 2.3, o['bloom'])
     if not back:
-        legs(-1, D, 6.6, 1.6 if st else 0); f.ball((x, y - 1), 10.6, 10.4, C); ridge(y - 9.6, 8.6, 1.06 if A != 'up' else 1.24)
+        legs(-1, D, 6.6, 1.6 if st else 0); f.ball((x, y - 1), 10.6, 10.4, C); ridge(y - 9.6, 8.6, 1.06 if A != 'up' else 1.36)
         lift = 6 if A == 'up' else 2.2 if not A else 0; legs(1, C, 5.4, lift if st else 0); f.ball((x, y + 1.4), 9.6, 9.6, C, edge=False)
-        hy = y + 2 + {'up': 3.2, 'hit': 1.6}.get(A, 0); Z = 1.12 if A == 'hit' else 1.
+        hy = y + 2 + {'up': 4.6, 'hit': -1}.get(A, 0); Z = 1.22 if A == 'hit' else 1.      # 1.22.0: head down to the ground, every spine up; then up and at you
         for s in (-1, 1): f.plate([(x + s * 3.2, hy - 5), (x + s * 10.4, hy - 11), (x + s * 8.2, hy - 2.6)], C, n=(0, -.3)); f.plate([(x + s * 4.8, hy - 5.2), (x + s * 9, hy - 9), (x + s * 7.4, hy - 4)], o.get('inner', 'berry'), edge=False)
         f.ball((x, hy), 7.6 * Z, 7.2 * Z, C); f.ball((x, hy + 4.6), 5.2 * Z, 4.4 * Z, C)
         if A: j = 2.6 if A == 'up' else 4.4; f.plate([(x - 3.4 * Z, hy + 7), (x + 3.4 * Z, hy + 7), (x + 2.6 * Z, hy + 7.6 + j), (x - 2.6 * Z, hy + 7.6 + j)], ['ink:0', 'cloth_red:0', 'cloth_red:0', 'cloth_red:1', 'cloth_red:2'], edge=False)

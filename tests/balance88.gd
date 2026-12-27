@@ -166,7 +166,7 @@ static func fight(tree: SceneTree, w, b: String, kind: String, bot: String, limi
 			if s1 == Creature.S_WINDUP and s0 != s1: winds += 1
 			if s1 == Creature.S_ATTACK and s0 == Creature.S_WINDUP:
 				strikes += 1; var dd: float = c.position.distance_to(p.position); gap += dd
-				if c.atk_kind in ["bite", "sting"] and dd >= 26.0 + c.radius + Creature.LUNGE * (1.0 if c.atk_kind == "bite" else 0.75): far += 1
+				if c.atk_kind in ["bite", "sting"] and dd >= 22.0 + c.radius + Creature.CARRY * (1.0 if c.atk_kind == "bite" else 0.8): far += 1
 			if s0 == Creature.S_WINDUP and s1 in [Creature.S_RECOVER, Creature.S_STUN, Creature.S_CHASE]: broken += 1
 			was[c] = s1
 		var near = live[0]

@@ -152,5 +152,5 @@ static func _safe(ci: RID, t: Dictionary, now: float) -> void:
 	## Red closes in on the places that are safe, which stay clear and are ringed in white.
 	var k := clampf(float(t.t), 0.0, 1.0); var c0: Vector2 = t.pos; var rows := FxDraw.disc_spans(int(c0.x), int(c0.y), float(t.rx), float(t.ry))
 	for s in t.spots: rows = FxDraw.cut(rows, FxDraw.disc_spans(int(s.x), int(s.y), float(t.r), float(t.r)))
-	FxDraw.fill(ci, rows, col("magic_red", 1, 0.12 + 0.24 * k))
+	FxDraw.fill(ci, rows, col("magic_red", 1, 0.10 + 0.16 * k))
 	for s in t.spots: FxDraw.ring(ci, s, float(t.r), float(t.r), 1, col("foam", 2, 0.9)); var q := float(t.r) * (0.5 + 0.5 * absf(sin(now * 3.0))); FxDraw.ring(ci, s, q, q, 1, col("magic_green", 3, 0.7))

@@ -50,7 +50,7 @@ def bow(f, h, a, o):
 def claws(f, h, a, o): [f.line(pol(h, a + d, 2), pol(h, a + d, 6), 'petal_white:3', False) for d in (-32, 0, 32)]
 HELD = dict(bow=bow, club=club, bone=bone, axe=axe, hammer=hammer, pick=pick, sword=sword, dagger=dagger, spear=spear, staff=staff, scythe=scythe, shovel=shovel, claws=claws, cleaver=cleaver)
 TWO = dict(spear=8, scythe=-6, shovel=7, pick=-4, hammer=-4, axe=-4, staff=-6)      # held in both hands: how far along the shaft from the near hand the other one is
-WAY = dict(bow='shoot', cleaver='sweep', club='chop', bone='chop', axe='chop', hammer='chop', pick='chop', sword='sweep', scythe='chop', shovel='chop', dagger='stab', claws='stab', spear='thrust', staff='cast')
+WAY = dict(bow='shoot', cleaver='sweep', club='chop', bone='chop', axe='chop', hammer='chop', pick='chop', sword='sweep', scythe='chop', shovel='chop', dagger='stab', claws='claw', spear='thrust', staff='cast')
 
 # ------------------------------------------------------------------ what is worn on the head. s: seen from the side (0), the front (1) or behind (2)
 def hood(f, h, q, p, o, s):
@@ -202,7 +202,7 @@ def person(p, o):
 # 1.17.0: the blow seen from the front and from behind (it was only ever drawn side on, so an enemy coming down at you turned away to strike): for each
 # way of fighting, drawn back and landed: [where the hand is from the middle of the chest, which way the weapon points, how much of it is seen].
 BLOW = {'chop': dict(up=((10, -7.5, -76, .95), (9.5, -8, -74, .95)), hit=((2.4, 7.6, 74, .62), (7, -5.5, -98, .95))), 'sweep': dict(up=((12, -1, -28, 1.), (12, -1, -28, 1.)), hit=((-3, 6.4, 155, .95), (-3, -1, -146, 1.05))),
-        'stab': dict(up=((10.5, 4.4, 62, .6), (10, 4, 62, .6)), hit=((3, 8, 96, .8), (7, -4.6, -96, 1.1))), 'thrust': dict(up=((9.6, -.6, -66, .85), (9.6, -.6, -66, .85)), hit=((4, 6.4, 97, .5), (7.4, -4, -95, .85))),
+        'stab': dict(up=((10.4, -6.6, -70, 1.), (10, -7, -70, 1.)), hit=((3, 8, 96, .8), (7, -4.6, -96, 1.1))),         'claw': dict(up=((10.4, -6.6, -70, 1.), (10, -7, -70, 1.)), hit=((3, 8, 96, .8), (7, -4.6, -96, 1.1))), 'thrust': dict(up=((9.6, -.6, -66, .85), (9.6, -.6, -66, .85)), hit=((4, 6.4, 97, .5), (7.4, -4, -95, .85))),
         'shoot': dict(up=((5.4, 2.6, 90, .6), (5.4, -3.4, -90, .6)), hit=((5.4, 3.4, 90, .6), (5.4, -4, -90, .6))),
         'cast': dict(up=((9.6, -5.6, -86, 1.), (9.6, -5.6, -86, 1.)), hit=((6, 5, -124, .85), (6, .6, -112, .8)))}
 def front(o, back=False, step=0, bob=0, act=None):
@@ -257,10 +257,15 @@ def poses(way):
         A = dict(lean=-2, bob=1, arm=(-7, 2), wpn=172, far=(10, 1), legs=((-6, 0), (5, 0)), ear=-1, jaw=1, flow=-2); B = dict(A, lean=-3, bob=2, arm=(-9, 1), wpn=180, far=(11, 0), jaw=2, flow=-3); C = dict(lean=5.5, bob=2, arm=(12, 1), wpn=0, far=(-6, 4), legs=((-9, 0), (7, 0)), ear=3, jaw=2.4, tail=3, flow=7); D = dict(lean=4, bob=2, arm=(9.6, 5.4), wpn=22, far=(-4, 6), legs=((-7, 0), (6, 0)), ear=2, tail=2, flow=4)
     elif way == 'stab':
         for q in P: q.setdefault('wpn', -10); q['arm'] = (q.get('arm', (7, 7))[0] + 1, 6)
-        A = dict(lean=-2, bob=2, arm=(-4, 5), wpn=6, far=(9, 2), legs=((-6, 0), (4, 0)), ear=-1, jaw=1, tail=-1, flow=-2); B = dict(A, lean=-3.4, bob=3.4, arm=(-7, 5), jaw=2); C = dict(lean=7, bob=2.6, arm=(12.4, 2), wpn=4, far=(-6, 2), legs=((-10, 0), (8, 0)), ear=4, jaw=2.6, tail=4, flow=7); D = dict(lean=4.4, bob=2, arm=(9.6, 5), wpn=14, far=(-3, 5), legs=((-7, 0), (6, 0)), ear=2, tail=2, flow=4)
+        A = dict(lean=-2.4, bob=1, arm=(-7, -1.6), wpn=-152, far=(9, 1), legs=((-6, 0), (4, 0)), ear=-1, jaw=1, tail=-1, flow=-2); B = dict(A, lean=-4.2, bob=2, arm=(-10, -3.2), wpn=-160, far=(10, -1), jaw=2)      # 1.22.0: drawn right back, the blade out behind it where it can be seen (it was held at the waist, behind the body)
+        C = dict(lean=7, bob=2.6, arm=(12.4, 2), wpn=4, far=(-6, 2), legs=((-10, 0), (8, 0)), ear=4, jaw=2.6, tail=4, flow=7); D = dict(lean=4.4, bob=2, arm=(9.6, 5), wpn=14, far=(-3, 5), legs=((-7, 0), (6, 0)), ear=2, tail=2, flow=4)
+    elif way == 'claw':
+        for q in P: q.setdefault('wpn', -10); q['arm'] = (q.get('arm', (7, 7))[0] + 1, 6)
+        A = dict(lean=-2.4, bob=1, arm=(-5, -5), wpn=-62, far=(9, 1), legs=((-6, 0), (4, 0)), ear=-1, jaw=1, tail=-1, flow=-2); B = dict(A, lean=-4.2, bob=2, arm=(-7.4, -8), wpn=-74, far=(10, -1), jaw=2)      # 1.22.0: up over the shoulder, where it can be seen (it was at the waist, behind the body)
+        C = dict(lean=7, bob=2.6, arm=(12.4, 2), wpn=4, far=(-6, 2), legs=((-10, 0), (8, 0)), ear=4, jaw=2.6, tail=4, flow=7); D = dict(lean=4.4, bob=2, arm=(9.6, 5), wpn=14, far=(-3, 5), legs=((-7, 0), (6, 0)), ear=2, tail=2, flow=4)
     elif way == 'thrust':
         for q in P: q.setdefault('wpn', -26); q['arm'] = (4.6 + q.get('arm', (7, 7))[0] * .25, 6)
-        A = dict(lean=-2, bob=1, arm=(-5, 3), wpn=-4, far=(8, 3), legs=((-6, 0), (4, 0)), ear=-1, jaw=1, flow=-2); B = dict(A, lean=-3.4, bob=2, arm=(-8, 2.6), wpn=-2, far=(9, 2), jaw=2); C = dict(lean=5, bob=2, arm=(9, 2.4), wpn=0, far=(3, 4), legs=((-10, 0), (7, 0)), ear=4, jaw=2.4, tail=4, flow=6); D = dict(lean=4, bob=1.6, arm=(8, 4), wpn=4, far=(4, 6), legs=((-7, 0), (6, 0)), ear=2, tail=2, flow=3)
+        A = dict(lean=-2.4, bob=1, arm=(-6, 1), wpn=-6, far=(8, 2), legs=((-6, 0), (4, 0)), ear=-1, jaw=1, flow=-2); B = dict(A, lean=-4.4, bob=2.4, arm=(-9.4, -.6), wpn=-4, far=(10, 0), legs=((-7, 0), (5, 0)), jaw=2); C = dict(lean=5, bob=2, arm=(9, 2.4), wpn=0, far=(3, 4), legs=((-10, 0), (7, 0)), ear=4, jaw=2.4, tail=4, flow=6); D = dict(lean=4, bob=1.6, arm=(8, 4), wpn=4, far=(4, 6), legs=((-7, 0), (6, 0)), ear=2, tail=2, flow=3)
     elif way == 'shoot':
         for q in P: q.setdefault('wpn', 24); q['arm'] = (q.get('arm', (7, 7))[0] + 1.4, 7)
         A = dict(lean=-1, bob=.4, arm=(11, -1), wpn=-6, far=(8, 0), legs=((-5, 0), (4, 0)), ear=-1, draw=.4, flow=1); B = dict(A, lean=-2.4, bob=1, arm=(12.4, -2), wpn=-4, far=(3, -1.4), draw=1, jaw=1, tail=-1, flow=-1); C = dict(lean=1, bob=.6, arm=(12.4, -2), wpn=-2, far=(-6, -1), legs=((-6, 0), (5, 0)), ear=3, jaw=2, tail=3, flow=4); D = dict(lean=1, bob=.6, arm=(11, 2), wpn=8, far=(-2, 5), legs=((-5, 0), (4, 0)), ear=1, tail=1, flow=2); H['wpn'] = 30

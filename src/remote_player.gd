@@ -133,4 +133,5 @@ func take_hit(dmg: float, from: Vector2, _source = null, status: Dictionary = {}
 	if dead or hit_cd > 0.0: return false
 	var was: Dictionary = Net.shape
 	if was.is_empty() and _source is Creature: Net.shape = {"kind": "near", "pos": _source.position, "r": position.distance_to(_source.position) + 14.0}      # they may have got away already, in their own game: it looks again (NetShow.inside)
-	hit_cd = 0.12; Net.hurt(peer, dmg, from, status, _source.net_id if _source is Creature else ""); Net.shape = was; return false
+	hit_cd = 0.12; if _source is Creature: _source.world.hurt_when[get_instance_id()] = World.clock_s()
+	Net.hurt(peer, dmg, from, status, _source.net_id if _source is Creature else ""); Net.shape = was; return false

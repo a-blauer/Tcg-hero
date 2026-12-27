@@ -13,7 +13,7 @@ const PICS := {
 	"How do I get staff to make things?": [["icon:pop", "Give someone the job"], ["icon:fiber", "Load materials"], ["fix:paper_mill", "They work"], ["icon:paper", "It lands in stock"]],
 	"What do staff cost?": [["up:wages", "A wage every morning"], ["up:promote", "Days earn a promotion"], ["up:quick", "You pick the upgrade"], ["up:leave", "Or give them leave"]],
 	"How does the shop sell?": [["fix:market_stall", "Put cards on show"], ["kit:sign_open", "Turn the sign"], ["fix:town_hall", "Serve at the counter"], ["icon:gold", "Take the gold"]],
-	"How do I fight well?": [["icon:shield", "Block at the gold flash"], ["icon:sk_step", "Dash off red ground"], ["icon:sword", "Hold to charge"], ["icon:mana", "Hits give mana back"]],
+	"How do I fight well?": [["icon:shield", "Block at the red flash"], ["icon:sk_step", "Dash off marked ground"], ["icon:sword", "Hold to charge"], ["icon:mana", "Hits give mana back"]],
 	"How do I gain levels?": [["icon:sword", "Fight"], ["icon:map", "Explore"], ["icon:hammer", "Work the stations"], ["icon:deck", "Play cards"]],
 	"How do I reach new zones?": [["icon:gold", "Sell cards"], ["tool:forest", "Buy the tool"], ["icon:map", "Walk past the barrier"]],
 	"What is the Grand Card Hall?": [["hall", "The finished Hall"], ["icon:gold", "Gold"], ["icon:stone", "Materials"], ["trophy:meadow", "Boss trophies"]],
