@@ -178,7 +178,7 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
 **Changes in 1.22.0: Fights you can read.**
-- **One signal for every attack.** An enemy draws back, holds still, flashes red all over, and strikes 0.4 seconds later. The flash comes that long before the blow for all sixty enemies, in every zone and at every level. Before, it was a thin gold edge 0.2 seconds before the blow, and the wind-up got shorter the farther north you went.
+- **One signal for every attack.** An enemy draws back, holds still, flashes red all over, and strikes 0.4 seconds later. The flash comes that long before the blow for all sixty enemies, in every zone and at every level. Before, it was a thin gold edge 0.2 seconds before the blow, and the wind-up got shorter the farther north you went. Spells don't flash: the ground shows where they will land.
 - **Stepping aside works.** An enemy's aim is set the moment it flashes. It used to keep turning with you almost until it struck, so a step to the side was hit 8 times in 10.
 - **A blow hits where you see it.** The swing you see, the ground it covers and the moment it lands are now the same thing. Blows used to reach 10 to 15 pixels past the swing and landed before it. Nets and harpoons fly now, and catch you only if they get to you.
 - **A miss gives you an opening.** An enemy that hits nothing stumbles and stands bent over for almost half a second longer.
@@ -189,7 +189,7 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 - **Clearer wind-ups.** The hornet, the claw and dagger fighters, the spear throwers, the scarab, the boar and the hounds were drawn again for the moment before they strike.
 - **Harder zones are still harder.** Enemies there wait less between blows and hold their pose for longer or shorter, so you watch for the flash instead of counting.
 - **Fixed:** a healer with nobody to heal could stand still for the rest of a fight. Some of the long marks on the ground were drawn much too thin.
-- Tested with a simulated player with normal reactions against every enemy: dashing at the flash went from hit 9 times in 10 to never hit by a close attack, and stepping aside from 8 in 10 to never. Standing still still gets you hit.
+- Tested with a simulated player with normal reactions, against each of the sixty enemies in turn. Dashing at the flash used to get hit by 9 close attacks in 10, and stepping aside by 8 in 10. Now neither gets hit. If you stand still, they still hit you.
 
 **Changes in 1.21.0: Playing together, calmer fights, and people who are themselves.**
 - **Enemies no longer shake when several of you fight.** The other games guessed where a struck enemy was going and kept correcting the guess, so it swung back and forth. Now the game that runs an enemy says how it moves. An enemy between two heroes also keeps to one of them, where it used to turn from one to the other many times a second.
