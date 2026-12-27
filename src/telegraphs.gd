@@ -2,7 +2,7 @@ extends Node2D
 ## What is about to happen to the ground: drawn under everyone, in whole pixels (FxDraw), and as little of it as will do.
 ## 1.22.0: the ground is marked only where something comes down on it, up out of it or across it: a leap, a spell, falling stones, a boss's blow. A blow of an
 ## enemy's body is told by its body (Creature._rim_tick), and what is not a danger (a shout, a mending, a spell being gathered) is not marked at all.
-## A mark is a patch of shade with a thin broken edge. The edge closes up as the time runs out; when it is closed it brightens, CUE seconds before the ground
+## A mark is a lightly tinted patch with a thin broken edge. The edge closes up as the time runs out; when it is closed it brightens, CUE seconds before the ground
 ## goes, which is the same warning an enemy's flash gives. Marks that overlap are one patch with one edge round the whole of it.
 ## (They were washes of red with a second fill growing inside, turning gold at the end, one on top of another: in a crowd the ground was all of it red.)
 ##
@@ -11,8 +11,9 @@ extends Node2D
 ## enemy that has slipped into its own shadow, on its way to you).
 var world
 
-const SHADE := Color(0.08, 0.05, 0.13, 0.21)
-const HOT := Color(1.0, 0.26, 0.18, 0.09)
+const SHADE := Color(0.08, 0.05, 0.13, 0.13)      # a little darker, which shows on snow, sand and grass
+const TINT := Color(0.95, 0.2, 0.15, 0.145)        # and a little redder, which shows on dark ground: whichever it is, you see which side of the line to be on
+const HOT := Color(1.0, 0.26, 0.18, 0.1)
 const EDGE := Color(1.0, 0.56, 0.42, 0.85)
 const LIT := Color(1.0, 0.95, 0.84, 1.0)
 const RED := Color(1.0, 0.27, 0.2, 0.9)
@@ -91,7 +92,7 @@ func _draw() -> void:
 			list.append(t); key = hash([key, t.pos, t.get("r", 0.0), t.get("r0", 0.0), t.get("dir", 0.0), t.get("len", 0.0), t.get("half", 0.0), wide_of(t)])
 	if list.is_empty(): _kept = {}; return
 	if _kept.is_empty() or int(_kept.key) != key: _plan(list, key)      # its shape is worked out afresh only when a mark comes, goes or moves
-	FxDraw.fill(ci, _kept.all, Color(SHADE, _kept.dim * SHADE.a)); var hot := PackedInt32Array(); var bright := lit()
+	FxDraw.fill(ci, _kept.all, Color(SHADE, _kept.dim * SHADE.a)); FxDraw.fill(ci, _kept.all, Color(TINT, _kept.dim * TINT.a)); var hot := PackedInt32Array(); var bright := lit()
 	for i in list.size():
 		var t: Dictionary = list[i]; var now := is_now(t); var parts: Array = _kept.parts[i]
 		if now: hot.append_array(spans_of(t, 1.0))
@@ -120,7 +121,7 @@ func _plan(list: Array, key: int) -> void:
 		parts.append(four)
 	var area := 0
 	for i in range(0, all.size(), 3): area += all[i + 1] - all[i] + 1
-	_kept = {"key": key, "all": all, "parts": parts, "dim": clampf(1.25 - area / 22000.0, 0.45, 1.0) * (0.65 if world.player != null and world.biome_at(world.player.position) == "tundra" else 1.0)}      # a great patch is shaded less than a small one: its edge says it, and the ground is still to be seen
+	_kept = {"key": key, "all": all, "parts": parts, "dim": clampf(1.1 - area / 60000.0, 0.85, 1.0) * (0.65 if world.player != null and world.biome_at(world.player.position) == "tundra" else 1.0)}      # a great patch is shaded less than a small one: its edge says it, and the ground is still to be seen
 
 func _reach(ci: RID, t: Dictionary) -> void:
 	## A wide stroke of the body: only how far it goes, a thin line before it.

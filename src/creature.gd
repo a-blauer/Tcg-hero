@@ -640,6 +640,7 @@ func _live(dt: float) -> void:
 				elif habit != null and not backing: move = habit.steer(dt, move, pl, to, d, want)
 				if not is_boss and d < 130.0 and (not place or _ranged()): move = (move + _spread(to) * spd * 0.8).limit_length(maxf(spd, move.length()))
 				var hides: bool = absf(astray) > 0.5 and want < 60.0 and side_t < 1.1      # 1.22.0: it comes round to its place first: straight below you, or behind another, nobody would see it strike
+				if not hides and place and not is_boss and not _ranged() and cd <= 0.0 and d <= want + 6.0 and side_t < 1.1 and _lapped(): hides = true; stand_t = minf(stand_t, 0.3)
 				side_t = side_t + dt if hides and d < want + 16.0 else 0.0
 				if d <= want + 6.0 and cd <= 0.0 and not backing and not hides and (place or want > 60.0) and (is_boss or world.in_sight(self)):
 					if is_boss or world.attack_slot(self): _windup(to)
@@ -831,14 +832,22 @@ func _pick_side(pl, want: float) -> void:
 	for i in 12:
 		var a := now + i * TAU / 12.0; var s := -absf(wrapf(a - now, -PI, PI)) * 0.55 + randf() * 0.3; var down := absf(angle_difference(PI * 0.5, a))
 		if down < 0.95: s -= (0.95 - down) * 2.6
-		var go := wrapf(a - now, -PI, PI); var low := angle_difference(now, PI * 0.5); if signf(go) == signf(low) and absf(go) > absf(low): s -= 1.0      # (nor does it care to cross in front of him)
+		var go := wrapf(a - now, -PI, PI); var low := angle_difference(now, PI * 0.5); if signf(go) == signf(low) and absf(go) > absf(low): s -= 0.5      # (nor does it care to cross in front of him)
 		for o in world.creatures:
 			if not is_instance_valid(o) or o == self or not o.aggro or o.state == S_DEAD or o.position.distance_to(pl.position) > 74.0: continue
 			var q := absf(angle_difference(o.stand_a if o.place and not o._ranged() and o.stand_t > 0.0 else (o.position - pl.position).angle(), a))
-			if q < 1.25: s -= (1.25 - q) * 2.2
+			if q < 1.25: s -= (1.25 - q) * 3.0
 		if not world.free_at(pl.position + Vector2.from_angle(a) * (want + 4.0), radius * 0.6, fly): s -= 3.0
 		if s > top: top = s; best = a
 	stand_a = best; stand_t = randf_range(1.2, 2.2)
+func _lapped() -> bool:
+	## Whether another of them stands before it or behind it, so that you could not tell their pictures apart.
+	var me := Rect2(position.x - drawn_h * 0.35, position.y - drawn_h, drawn_h * 0.7, drawn_h)
+	for o in world.creatures:
+		if not is_instance_valid(o) or o == self or not o.aggro or o.state == S_DEAD or o.position.distance_to(position) > 44.0: continue
+		var it := Rect2(o.position.x - o.drawn_h * 0.35, o.position.y - o.drawn_h, o.drawn_h * 0.7, o.drawn_h)
+		if me.intersection(it).get_area() > minf(me.get_area(), it.get_area()) * 0.35: return true
+	return false
 func _range() -> float:
 	if is_boss:
 		if abil_cd > 0.0 and rush_left <= 0: return _range_of(plain())
