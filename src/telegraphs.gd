@@ -17,6 +17,10 @@ const EDGE := Color(1.0, 0.56, 0.42, 0.85)
 const LIT := Color(1.0, 0.95, 0.84, 1.0)
 const RED := Color(1.0, 0.27, 0.2, 0.9)
 
+func lit() -> Color:
+	## The edge of the last moment: pale on dark ground, red on snow and sand, where pale would be lost.
+	return RED if world.player != null and (String(world.zone.get("biome", "")) if not world.zone.is_empty() else world.biome_at(world.player.position)) in ["tundra", "desert", "coast", "steppe"] else LIT
+
 func left_of(t: Dictionary) -> float:
 	## Seconds until the warning goes off, or -1 if it does not say how long it takes. (A blow's says it in "w", what lies on the ground in "dur"; "w" is a line's width too.)
 	var w := float(t.get("dur", t.get("w", -1.0)))
@@ -87,11 +91,11 @@ func _draw() -> void:
 			list.append(t); key = hash([key, t.pos, t.get("r", 0.0), t.get("r0", 0.0), t.get("dir", 0.0), t.get("len", 0.0), t.get("half", 0.0), wide_of(t)])
 	if list.is_empty(): _kept = {}; return
 	if _kept.is_empty() or int(_kept.key) != key: _plan(list, key)      # its shape is worked out afresh only when a mark comes, goes or moves
-	FxDraw.fill(ci, _kept.all, Color(SHADE, _kept.dim * SHADE.a)); var hot := PackedInt32Array()
+	FxDraw.fill(ci, _kept.all, Color(SHADE, _kept.dim * SHADE.a)); var hot := PackedInt32Array(); var bright := lit()
 	for i in list.size():
 		var t: Dictionary = list[i]; var now := is_now(t); var parts: Array = _kept.parts[i]
 		if now: hot.append_array(spans_of(t, 1.0))
-		for b in (4 if now else 1 + int(clampf(float(t.t), 0.0, 0.99) * 3.0)): FxDraw.fill(ci, parts[b], LIT if now else EDGE)
+		for b in (4 if now else 1 + int(clampf(float(t.t), 0.0, 0.99) * 3.0)): FxDraw.fill(ci, parts[b], bright if now else EDGE)
 	if not hot.is_empty(): FxDraw.fill(ci, FxDraw.merge(hot), Color(HOT, _kept.dim * HOT.a))
 var _kept := {}
 
@@ -132,14 +136,14 @@ func _run(ci: RID, t: Dictionary) -> void:
 func _land(ci: RID, t: Dictionary) -> void:
 	## Something comes down here: its shadow, larger and darker as it falls, and a thin edge where it reaches.
 	var p: Vector2 = (t.pos as Vector2).round(); var r := roundf(float(t.r) + 1.0); var k := clampf(1.0 - left_of(t) / float(t.get("from", 0.72)), 0.0, 1.0)
-	FxDraw.disc(ci, p, r, r, Color(SHADE, 0.14)); FxDraw.disc(ci, p, r * (0.3 + 0.45 * k), r * (0.3 + 0.45 * k) * 0.6, Color(SHADE, 0.30 + 0.25 * k)); FxDraw.ring(ci, p, r, r, 1, LIT if is_now(t) else EDGE)
+	FxDraw.disc(ci, p, r, r, Color(SHADE, 0.14)); FxDraw.disc(ci, p, r * (0.3 + 0.45 * k), r * (0.3 + 0.45 * k) * 0.6, Color(SHADE, 0.30 + 0.25 * k)); FxDraw.ring(ci, p, r, r, 1, lit() if is_now(t) else EDGE)
 func _shade(ci: RID, t: Dictionary, clock: float) -> void:
 	## An enemy gone into its own shadow: a dark puddle that slides toward you, with two eyes in it, and stops where it will come up.
 	var p: Vector2 = (t.pos as Vector2).round(); var pts := PackedVector2Array(); var grown := clampf(float(t.t) * 4.0, 0.15, 1.0)
 	for i in 16: var a := TAU * i / 16.0; pts.append(p + Vector2(cos(a), sin(a) * 0.62) * 15.0 * grown * (1.0 + 0.10 * sin(a * 3.0 + clock * 9.0)))
 	FxDraw.poly(ci, pts, Color(0.09, 0.06, 0.15, 0.72))
 	if grown >= 1.0: for s in [-1.0, 1.0]: FxDraw.rect(ci, p.x + s * 4.0 - 1.0, p.y - 1.0, 2, 1, Color("ffb35a"))
-	if left_of(t) < Creature.CUE + 0.2: FxDraw.ring(ci, p, float(t.r) + 2.0, float(t.r) + 2.0, 1, LIT if is_now(t) else EDGE)
+	if left_of(t) < Creature.CUE + 0.2: FxDraw.ring(ci, p, float(t.r) + 2.0, float(t.r) + 2.0, 1, lit() if is_now(t) else EDGE)
 
 static func wide_of(t: Dictionary) -> float: return float(t.get("wide", t.get("w", 0.0)))      # how wide a line is to either side
 static func spans_of(t: Dictionary, k: float) -> PackedInt32Array:

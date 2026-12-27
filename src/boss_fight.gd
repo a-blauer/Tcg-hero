@@ -214,7 +214,7 @@ func _walk(dt: float, to: Vector2) -> bool:
 	elif d < stand - 16.0: v = -to.normalized() * c.spd * 0.5 + side * c.spd * 0.3
 	else: v = side * c.spd * 0.45
 	if c.chill > 0.0: v *= 0.7
-	c.position = _slide(c.position, v * dt); c.face = signf(to.x) if absf(to.x) > 2.0 else c.face; c.view = (1 if to.y > 0.0 else 2) if absf(to.y) > absf(to.x) * 1.35 else 0
+	c.position = _slide(c.position, v * dt); c._turn(to, dt)
 	return v.length() > 1.0
 func _slide(p: Vector2, d: Vector2) -> Vector2:
 	var q: Vector2 = w.slide(p, d, minf(9.0, c.radius * 0.5), c.fly)

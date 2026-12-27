@@ -5017,7 +5017,7 @@ func _fight66() -> void:
 		var was: Vector2 = b_ft.position; await wait(0.05); var dd: float = b_ft.position.distance_to(p.position); near_ft = minf(near_ft, dd); far_ft = maxf(far_ft, dd)
 		if b_ft.position.distance_to(was) < 0.05: still += 1
 	var swept: float = absf(angle_difference(ang0, (b_ft.position - p.position).angle()))
-	check(swept > 0.5 and near_ft > 12.0 and far_ft < 70.0 and still < 6 and b_ft.state == Creature.S_CHASE, "an enemy waiting for its next blow circles you instead of standing still (went %.1f of a turn round in 1.5 s, between %d and %d px away)" % [swept / TAU, int(near_ft), int(far_ft)])
+	check(swept > 0.25 and near_ft > 12.0 and far_ft < 70.0 and still < 10 and b_ft.state == Creature.S_CHASE, "an enemy waiting for its next blow steps round you instead of standing still (%d degrees in 1.5 s, between %d and %d px away, still %d of 30)" % [int(rad_to_deg(swept)), int(near_ft), int(far_ft), still])
 	# making room for a throw
 	wipe.call(); await wait(0.1); var thrower := ""
 	for id_ft in DB.FOE_ABILITY:
@@ -11591,14 +11591,20 @@ func _new340() -> void:
 	# ---- five at once: two of them close in, the rest keep out, and their blows land apart
 	_clear_wild(w); w.beats.clear(); w.hurt_when.clear(); p.iframes = 1e9; var five := []
 	for i in 5: five.append(put.call("foe_poacher", Vector2.from_angle(i * TAU / 5.0) * 88.0, 1))
-	var lands := []; var most := 0; var crowded := 0; var was := {}; var ontop := 0
+	var lands := []; var most := 0; var crowded := 0; var was := {}; var ontop := 0; var dither := 0; var looks := {}; var aside := 0; var ready := 0
 	for i in 900:
 		await get_tree().physics_frame; var holds := 0; var near := 0
 		for c in five:
+			var lk: Array = looks.get(c, [c.face, c.view, -99])
+			if c.face != lk[0] or c.view != lk[1]: dither += int(i - int(lk[2]) < 18); looks[c] = [c.face, c.view, i]
+			else: looks[c] = lk
+			if c.state == Creature.S_WINDUP and c.locked: ready += 1; aside += int(absf(angle_difference(PI * 0.5, (c.position - p.position).angle())) > 0.4)
 			holds += int(c.place); near += int(c.position.distance_to(p.position) < 48.0); ontop += int(c.position.distance_to(p.position) < 13.0)
 			if float(was.get(c, 0.0)) > 0.0 and c.land_t <= 0.0: lands.append(Engine.get_physics_frames())
 			was[c] = c.land_t
 		most = maxi(most, holds); crowded += int(near > 3)
+	check(dither <= 6, "nobody turns round and straight back again: %d times in fifteen seconds for the five of them (it was about 150)" % dither)
+	check(ready > 60 and aside > ready * 0.8, "and when they strike, it is from beside you or above, where you can see them  (%d of %d)" % [aside, ready])
 	var tight := 99.0
 	for i in range(1, lands.size()): tight = minf(tight, (lands[i] - lands[i - 1]) / 60.0)
 	check(most <= World.front_cap(1) + 1 and crowded < 90 and ontop < 30, "of five enemies %d at most close in at a time and the others keep out; none stands on top of you  (%d, %d of 900)" % [most, crowded, ontop])

@@ -245,12 +245,27 @@ var smooth := false
 var blows := false               # and 25 columns: a blow drawn back and landed as it looks from the front (21, 22) and from behind (23, 24)
 const STEPS := [[2, 15, 3, 16, 4, 17, 5, 18], [11, 19, 12, 19], [13, 20, 14, 20]]
 func step_of(way: int, k: float) -> int:
-	if smooth: return STEPS[way][int(k * 2.0) % STEPS[way].size()]
-	return 2 + int(k) % 4 if way == 0 else 9 + way * 2 + int(k) % 2
+	if smooth: return STEPS[way][posmod(int(floorf(k * 2.0)), STEPS[way].size())]      # (k may run backward: a step back)
+	return 2 + posmod(int(floorf(k)), 4) if way == 0 else 9 + way * 2 + posmod(int(floorf(k)), 2)
 
 func way_to(d: Vector2) -> int:
 	## Which side of it shows when it strikes that way: 0 its side, 1 its front, 2 its back. One with no picture of that keeps to its side.
 	return 0 if not blows or absf(d.y) <= absf(d.x) * 1.35 else (1 if d.y > 0.0 else 2)
+## 1.22.0: an enemy turns only for what lasts. It used to be turned round by every little step, and coming round you, or keeping its distance, it could face
+## left and right by turns many times a second. Close to you it keeps its eyes on you, whichever way it steps; the ones that prowl look where they go.
+const PROWLS := ["quad", "serpent", "bird"]
+var turn_t := 0.0              # it has wanted to face another way for this long
+var gait := Vector2.ZERO       # how it is really moving: it takes a moment to get going, to stop and to turn
+var backs := false             # stepping back: its legs go the other way round
+func _turn(d: Vector2, dt: float, at_once := false) -> void:
+	if d.length() < 0.5: return
+	var n := d.normalized(); var v := 0; var f := face
+	if absf(n.y) > absf(n.x) * (1.1 if view != 0 else 1.6): v = 1 if n.y > 0.0 else 2      # (it takes more to turn it than to keep it as it is)
+	if v != 0 and state == S_WINDUP and not blows: v = 0
+	if absf(n.x) > 0.16: f = signf(n.x)
+	if v == view and f == face: turn_t = 0.0; return
+	turn_t += dt
+	if at_once or turn_t >= 0.1: face = f; view = v; turn_t = 0.0
 func _stand() -> int: return 9 + view * 2 if not smooth or String(sp.plan) == "serpent" else 18 + view      # seen from the front or from behind
 
 func _frame(f: int) -> void:
@@ -611,13 +626,21 @@ func _live(dt: float) -> void:
 					var hold := want * (0.8 if _ranged() else 1.0) + (4.0 if _ranged() else 9.0)
 					move = (to.orthogonal().normalized() * orbit * (0.3 if is_boss else 0.5) + to.normalized() * clampf((d - hold) / 14.0, -1.0, 1.0) * 0.5) * spd
 				elif d > want: move = to.normalized() * spd
+				var astray := 0.0                                          # how far round the hero it still has to go to its place
+				if place and not is_boss and not _ranged() and d < 118.0:
+					stand_t -= dt
+					if stand_t <= 0.0: _pick_side(pl, minf(want, 60.0))
+					elif cd > 0.25:                                            # waiting, it steps slowly round you, but not down to where it would hide you
+						stand_a = wrapf(stand_a + orbit * 0.45 * dt, -PI, PI); var dn := angle_difference(PI * 0.5, stand_a); if absf(dn) < 0.7: orbit = 1.0 if dn > 0.0 else -1.0
+					astray = angle_difference((-to).angle(), stand_a); var near := minf(want, 60.0) + (9.0 if cd > 0.0 else 0.0)
+					if not backing and (absf(astray) > 0.12 or cd > 0.0): move = (Vector2(to.y, -to.x).normalized() * clampf(astray * 2.4, -0.9, 0.9) + to.normalized() * clampf((d - near) / 12.0, -0.8, 1.0)) * spd
+				else: stand_t = 0.0
 				if not place:                                              # 1.22.0: others have the floor: it keeps out, and goes round you
 					var out := RING + float(get_instance_id() % 3) * 11.0; move = (to.orthogonal().normalized() * orbit * 0.42 + to.normalized() * clampf((d - out) / 16.0, -1.0, 0.95)) * spd
 				elif habit != null and not backing: move = habit.steer(dt, move, pl, to, d, want)
-				if not is_boss and d < 130.0: move = (move + _spread(to) * spd * 0.8).limit_length(maxf(spd, move.length()))
-				var hides: bool = not is_boss and want < 60.0 and absf(angle_difference(PI * 0.5, (-to).angle())) < 0.55 and side_t < 1.1      # 1.22.0: straight below you, its body would hide you and itself: it comes round to your side first
-				side_t = side_t + dt if hides else 0.0
-				if hides and d < want + 16.0: move = _spread(to).normalized() * spd + to.normalized() * clampf((d - want - 4.0) / 14.0, -1.0, 1.0) * spd * 0.5
+				if not is_boss and d < 130.0 and (not place or _ranged()): move = (move + _spread(to) * spd * 0.8).limit_length(maxf(spd, move.length()))
+				var hides: bool = absf(astray) > 0.5 and want < 60.0 and side_t < 1.1      # 1.22.0: it comes round to its place first: straight below you, or behind another, nobody would see it strike
+				side_t = side_t + dt if hides and d < want + 16.0 else 0.0
 				if d <= want + 6.0 and cd <= 0.0 and not backing and not hides and (place or want > 60.0) and (is_boss or world.in_sight(self)):
 					if is_boss or world.attack_slot(self): _windup(to)
 					else: cd = randf_range(0.15, 0.3)                     # others are already at you: it waits its turn
@@ -670,23 +693,23 @@ func _live(dt: float) -> void:
 			if t <= 0.0: state = S_CHASE if aggro else S_IDLE
 		S_TAMING: pass
 		S_DEAD: return
+	if state == S_CHASE: gait = gait.lerp(move, minf(1.0, dt * 9.0)); move = gait if gait.length() > 9.0 else Vector2.ZERO      # 1.22.0: this way and that way by turns comes to standing still
+	else: gait = move
 	if aggro or move.length() > 0.1:                                  # 1.8.0: they give each other room, standing or walking, so a band is a crowd you can count and not a pile
 		var push := Vector2.ZERO
 		for c in world.creatures:
 			if c == self or not is_instance_valid(c) or c.state == S_DEAD or absf(c.position.x - position.x) > 60.0: continue
-			var off := Vector2(position.x - c.position.x, (position.y - c.position.y) * 1.15); var room: float = (radius + c.radius) * 1.3 + 9.0; var od := off.length()
-			if od < room: push += (off / od if od > 0.01 else Vector2.RIGHT.rotated(float(get_instance_id() % 7))) * (1.0 - od / room) * 110.0
+			var off := Vector2(position.x - c.position.x, (position.y - c.position.y) * 1.15); var room: float = (radius + c.radius) * 1.3 + 12.0; var od := off.length()
+			if od < room: push += (off / od if od > 0.01 else Vector2.RIGHT.rotated(float(get_instance_id() % 7))) * (1.0 - od / room) * 150.0
 		var dn := Vector2(to.x, to.y * (0.76 if to.y < 0.0 else 1.0)).length()      # (from below it takes more room to be clear of you: they are taller than they are wide)
 		if aggro and dn < radius + 15.0: push -= to.normalized() * (radius + 15.0 - dn) * 7.0      # 1.22.0: and they do not stand on top of you
 		if push.length() > 2.0 and not is_boss and state != S_ATTACK: position = world.slide(position, push.limit_length(80.0) * dt * (0.4 if state == S_WINDUP else 1.0), radius * 0.6, fly)
-	if move.length() > 0.1:
-		face = 1.0 if move.x > 0.0 else (-1.0 if move.x < 0.0 else face)
-	elif state in [S_WINDUP, S_CHASE]: face = 1.0 if to.x > 0.0 else -1.0
+	if state == S_CHASE and aggro and (move.length() < 0.1 or (d < 135.0 and not (String(sp.plan) in PROWLS))): _turn(to, dt)
+	elif move.length() > 0.1: _turn(move, dt)
+	backs = state == S_CHASE and move.length() > 0.1 and move.dot(Vector2(face, 0.0) if view == 0 else Vector2(0.0, 1.0 if view == 1 else -1.0)) < -3.0
 	kv = kv.lerp(Vector2.ZERO, min(1.0, 13.0 * dt))
 	if state != S_ATTACK or not (atk_kind in ["charge", "leap"]):
 		position = world.slide(position, (move * sp_mult + kv) * dt, radius * 0.6, fly)
-	if move.length() > 0.1: view = (1 if move.y > 0.0 else 2) if absf(move.y) > absf(move.x) * 1.35 else 0
-	elif state == S_CHASE and pl != null: var tv: Vector2 = pl.position - position; view = (1 if tv.y > 0.0 else 2) if absf(tv.y) > absf(tv.x) * 1.35 else 0
 	_look(dt, move.length() > 0.1)
 
 func _notice(d: float, pl) -> void:
@@ -798,8 +821,24 @@ func _spread(to: Vector2) -> Vector2:
 	for o in world.creatures:
 		if not is_instance_valid(o) or o == self or not o.aggro or o.state == S_DEAD or o.position.distance_to(position) > 74.0: continue
 		var q := angle_difference((o.position - position + from).angle(), a)
-		if absf(q) < 0.85: push += (signf(q) if absf(q) > 0.02 else (1.0 if get_instance_id() > o.get_instance_id() else -1.0)) * (0.85 - absf(q))
+		if absf(q) < 1.2: push += (signf(q) if absf(q) > 0.02 else (1.0 if get_instance_id() > o.get_instance_id() else -1.0)) * (1.2 - absf(q)) * 0.9
 	return Vector2(-from.y, from.x).normalized() * clampf(push, -1.0, 1.0)
+## Where round the hero it means to stand and strike from. It picks the best of twelve places: near where it is, clear of where the others stand or are going, not
+## straight below (its body would be drawn over him) and not on a tree. It thinks again now and then, so nobody stands like a post.
+var stand_a := 0.0; var stand_t := 0.0
+func _pick_side(pl, want: float) -> void:
+	var now: float = (position - pl.position).angle(); var top := -1e9; var best := now
+	for i in 12:
+		var a := now + i * TAU / 12.0; var s := -absf(wrapf(a - now, -PI, PI)) * 0.55 + randf() * 0.3; var down := absf(angle_difference(PI * 0.5, a))
+		if down < 0.95: s -= (0.95 - down) * 2.6
+		var go := wrapf(a - now, -PI, PI); var low := angle_difference(now, PI * 0.5); if signf(go) == signf(low) and absf(go) > absf(low): s -= 1.0      # (nor does it care to cross in front of him)
+		for o in world.creatures:
+			if not is_instance_valid(o) or o == self or not o.aggro or o.state == S_DEAD or o.position.distance_to(pl.position) > 74.0: continue
+			var q := absf(angle_difference(o.stand_a if o.place and not o._ranged() and o.stand_t > 0.0 else (o.position - pl.position).angle(), a))
+			if q < 1.25: s -= (1.25 - q) * 2.2
+		if not world.free_at(pl.position + Vector2.from_angle(a) * (want + 4.0), radius * 0.6, fly): s -= 3.0
+		if s > top: top = s; best = a
+	stand_a = best; stand_t = randf_range(1.2, 2.2)
 func _range() -> float:
 	if is_boss:
 		if abil_cd > 0.0 and rush_left <= 0: return _range_of(plain())
@@ -872,7 +911,7 @@ func _windup(to: Vector2) -> void:
 	if hold < -0.5 and not asked:                                       # 1.22.0: others' blows are on their way to the same hero: it waits
 		abil_cd = maxf(was[0], 0.3); abil_n = was[1]; boss_i = was[2]; move_i = was[3]; cd = randf_range(0.15, 0.3); return
 	wind_total += maxf(0.0, hold)
-	state = S_WINDUP; wind = 0.0; locked = false; missed = false; dir = to.normalized() if to.length() > 1.0 else Vector2.RIGHT; world.last_wind = Engine.get_physics_frames()
+	state = S_WINDUP; wind = 0.0; locked = false; missed = false; dir = to.normalized() if to.length() > 1.0 else Vector2.RIGHT; world.last_wind = Engine.get_physics_frames(); _turn(dir, 0.0, true)
 	# 1.22.0: "show" says what of it is marked on the ground: 0 nothing (its body says it), 1 a thin edge from the flash on, for what reaches wider than you
 	# would think or lands away from it, 2 from the start.
 	match atk_kind:
@@ -941,6 +980,7 @@ func _gather(dt: float, pl, to: Vector2, d: float) -> void:
 	## Winding up: it follows whoever it is after until the flash, and not a moment longer.
 	wind += dt
 	if not locked:
+		_turn(to if atk_kind != "heal" or heal_tg == null or not is_instance_valid(heal_tg) or heal_tg == self else heal_tg.position - position, dt)      # it faces the way it will strike
 		if atk_kind == "ambush":                                      # it sinks into its shadow, and the shadow comes for you
 			tele.pos = (tele.pos as Vector2).move_toward(pl.position, 210.0 * dt)
 			if away_t <= 0.0 and act == "" and wind > 0.1: perform("under", 0.22)
@@ -952,7 +992,6 @@ func _gather(dt: float, pl, to: Vector2, d: float) -> void:
 			dir = to.normalized() if d > 1.0 else dir
 			if atk_kind == "leap": tele.pos = position + dir * minf(d, 96.0)
 			else: tele.dir = dir
-			view = way_to(dir)                                         # and turns the way it will strike
 		if wind >= cue_at() - (0.2 if atk_kind == "ambush" else 0.0): locked = true; dir = to.normalized() if d > 1.0 else dir
 	if tele.has("dir"): tele.pos = position                          # (it may be pushed about: the stroke goes with it)
 	tele.t = clampf(wind / float(tele.w), 0.0, 1.0)
@@ -1495,8 +1534,8 @@ func _look(dt: float, moving: bool) -> void:
 		elif strike_t > (0.06 if facing else 0.14) or state == S_ATTACK: _frame(20 + view * 2 if facing else 7)
 		elif state == S_RECOVER and (spent_t > 0.0 or open_t > 0.35) and not is_boss: _frame(20 + view * 2 if facing else 10); jolt = 1.0 if int(anim * 5.0) % 3 == 0 else 0.0      # 1.22.0: bent over the end of its stroke, getting its breath: your moment
 		elif strike_t > 0.0: _frame(_stand() if facing else 10)
-		elif view != 0: _frame(_stand() if not moving else step_of(view, anim * (7.0 if state != S_WANDER else 4.5))); spr.flip_h = false
-		elif moving: _frame(step_of(0, anim * (8.0 if state != S_WANDER else 5.0)))
+		elif view != 0: _frame(_stand() if not moving else step_of(view, anim * (7.0 if state != S_WANDER else 4.5) * (-1.0 if backs else 1.0))); spr.flip_h = false
+		elif moving: _frame(step_of(0, anim * (8.0 if state != S_WANDER else 5.0) * (-1.0 if backs else 1.0)))
 		else: _frame(int(anim * 1.6) % 2)
 	if guards: _show_guard()
 	spr.scale = Vector2(base_scale, base_scale); spr.rotation = 0.0
@@ -1545,7 +1584,7 @@ static func blaze_mat(c: Color) -> ShaderMaterial:
 const RED := Color("ff4434")
 func since_cue() -> float: return wind - cue_at() if tells() else -1.0      # how long ago it flashed (below nothing: not yet, or it does not)
 func _rim_tick(see: float) -> void:
-	var on: bool = state == S_WINDUP and see > 0.5 and wind_total > 0.0 and not is_deco() and seen()
+	var on: bool = state == S_WINDUP and see > 0.5 and wind_total > 0.0 and not is_deco() and seen() and wind < wind_total + 0.2      # (a boss may keep the pose for a string of throws: the light goes with the first)
 	if not on:
 		if edge != null: edge.visible = false; blaze.visible = false
 		return
@@ -1569,7 +1608,7 @@ func is_deco() -> bool: return spar
 func _plate(top: float) -> void:
 	## Very little is written over anything. An enemy: a red mark and its level, and a wisp for each creature it has eaten.
 	## A creature: a gem if it is something better than common. Names show only under the pointer.
-	if state == S_DEAD or is_boss or spar or inst.has("straw") or world.player == null: return
+	if state == S_DEAD or is_boss or spar or inst.has("straw") or inst.has("prop") or world.player == null: return      # (1.22.0: a boss's jars, eggs and scarecrows have no level and no name)
 	var f: Font = DB.fonts["Jersey10-Regular"]; var d: float = position.distance_to(world.player.position)
 	var y := top - 4.0 - (5.0 if show_bar > 0.0 else 0.0); var mp := get_global_mouse_position(); var md: float = mp.distance_to(global_position + Vector2(0, top * 0.5)); var over: bool = md < max(16.0, radius + 8.0); var quiet := false
 	if is_foe:
@@ -1596,7 +1635,7 @@ func _plate(top: float) -> void:
 	if inst.v >= 1:
 		var gy := roundf(top - 6.0 + roundf(sin(anim * 3.0) * 1.5))      # 0.92.0: bobs a whole pixel at a time
 		_diamond(Vector2(0, gy), 3, DB.RARITY_COL[inst.v], rc)          # 0.92.0: a gem of whole pixels in its rarity's palette steps
-	if over and d < 150.0:
+	if over and d < 150.0 and not aggro:                              # (nor in a fight, where the pointer is always over something)
 		var nm := "%s  Lv %d" % [G.inst_name(inst), shown_level()]
 		draw_string_outline(f, Vector2(-90, roundf(y) - 12), nm, HORIZONTAL_ALIGNMENT_CENTER, 180, 16, 3, PLATE_INK); draw_string(f, Vector2(-90, roundf(y) - 12), nm, HORIZONTAL_ALIGNMENT_CENTER, 180, 16, rc)
 

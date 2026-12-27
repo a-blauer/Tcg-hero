@@ -48,7 +48,7 @@ Up to eight players in one shop, over the internet or at home. Everyone needs th
 
 ## Your first hour
 
-1. **Out of the North Gate.** Beat an enemy for essence. An enemy lights up as it winds up and flashes gold as it strikes: dash away, or guard on the flash to parry. Red ground is about to be hit: step off it. There are trees, rocks and all four ink plants just outside the gate, enough for your first stations.
+1. **Out of the North Gate.** Beat an enemy for essence. An enemy draws back, holds still, and flashes red just before it strikes. That flash is your cue: dash, step back, or raise your shield to parry. A blow that misses leaves it off balance, so hit it then. A line on the ground means something is about to land there: step out of it. There are trees, rocks and all four ink plants just outside the gate, enough for your first stations.
 2. **Your first card.** Your grandmother left you an old Card Press and a Card Cutter, and paper and ink for the first few cards. Put the essence in Stock, imbue a sheet at the Imbuing Altar, print it, and cut it.
 3. **Your first sale.** Send the card to storage from the Finished Cards bin, display it, flip the sign to OPEN and serve.
 4. **Your first game.** Sit down with an Easy player at the Gilded Hand. The first game is free and is explained as you play. The house lends you plain cards for every empty place in your deck, so you need none of your own.
@@ -176,6 +176,20 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 **Changes in 0.25.3.** Title picture again. The hero now holds the sword raised straight overhead, with a glint at its point. The right side is cleared: the string lights, flower bed, drying line and poles are gone, the house stands further right, and in front of it is one newly drawn printing press: a wooden frame with two rollers, a crank, four pots of ink in a row on top, and a sheet of six cards coming out of the rollers.
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
+
+**Changes in 1.22.0: Fights you can read.**
+- **One signal for every attack.** An enemy draws back, holds still, flashes red all over, and strikes 0.4 seconds later. The flash comes that long before the blow for all sixty enemies, in every zone and at every level. Before, it was a thin gold edge 0.2 seconds before the blow, and the wind-up got shorter the farther north you went.
+- **Stepping aside works.** An enemy's aim is set the moment it flashes. It used to keep turning with you almost until it struck, so a step to the side was hit 8 times in 10.
+- **A blow hits where you see it.** The swing you see, the ground it covers and the moment it lands are now the same thing. Blows used to reach 10 to 15 pixels past the swing and landed before it. Nets and harpoons fly now, and catch you only if they get to you.
+- **A miss gives you an opening.** An enemy that hits nothing stumbles and stands bent over for almost half a second longer.
+- **They take turns.** Two enemies close in on you at a time, three in the harder zones, and the rest circle farther out. Their blows never land together, and nothing strikes from off the screen. Each one picks a clear side to stand on, so you can see it, and nobody stands on top of you.
+- **They hold themselves steady.** Enemies close to you turned left and right by turns, up to several times a second. They keep their eyes on you now, take steps instead of trembling, and step back when they back off.
+- **Quiet ground.** A blow of an enemy's own body marks nothing on the ground. What lands away from it, such as a leap, falling rocks or a spell, has a light shade and a thin broken line that closes up and brightens just before it lands. On snow and sand that last line is red. Bosses use the same marks.
+- **You can see what you are fighting.** Trees and other tall things thin out when they hide you or the enemy that is about to strike. Names and levels go away in a fight; only a leader keeps a small crown. Enemy shots have a red edge and pass in front of the trees. Damage shows over your head, not on it.
+- **Clearer wind-ups.** The hornet, the claw and dagger fighters, the spear throwers, the scarab, the boar and the hounds were drawn again for the moment before they strike.
+- **Harder zones are still harder.** Enemies there wait less between blows and hold their pose for longer or shorter, so you watch for the flash instead of counting.
+- **Fixed:** a healer with nobody to heal could stand still for the rest of a fight. Some of the long marks on the ground were drawn much too thin.
+- Tested with a simulated player with normal reactions against every enemy: dashing at the flash went from hit 9 times in 10 to never hit by a close attack, and stepping aside from 8 in 10 to never. Standing still still gets you hit.
 
 **Changes in 1.21.0: Playing together, calmer fights, and people who are themselves.**
 - **Enemies no longer shake when several of you fight.** The other games guessed where a struck enemy was going and kept correcting the guess, so it swung back and forth. Now the game that runs an enemy says how it moves. An enemy between two heroes also keeps to one of them, where it used to turn from one to the other many times a second.

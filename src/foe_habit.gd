@@ -84,7 +84,7 @@ func tick(dt: float, pl, to: Vector2, d: float) -> bool:
 					on = 0.24; c.kv = (side - to.normalized() * 0.45).normalized() * 540.0; c.cd = 0.18; c.world.fx("dust", 4, c.position, 0, Color.WHITE, 16.0, 1.0); Sfx.play("dash", 0.45, 0.2); _tell()
 		"counter":
 			if on > 0.0:
-				on -= dt; c.face = 1.0 if to.x > 0.0 else -1.0; c._look(dt, false); c.queue_redraw()
+				on -= dt; c._turn(to, dt); c._look(dt, false); c.queue_redraw()
 				if on <= 0.0: cd = randf_range(4.0, 6.0); c.cd = 0.2
 				return on > 0.0
 			if cd <= 0.0 and c.aggro and c.state == Creature.S_CHASE and d < 84.0: on = 1.5; _tell(); Sfx.play("glint", 0.6)

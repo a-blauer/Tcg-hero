@@ -181,7 +181,12 @@ if __name__ == '__main__':
                     for i in (2, 3, 11): 
                         q = row[:, i * S:i * S + S]; same = (shifted(raw[i], low(q) - low(raw[i])) == q).all()
                         if not same: raise ValueError('picture %d is not what the painter paints (%d px off)' % (i, int(np.any(shifted(raw[i], low(q) - low(raw[i])) != q, -1).sum())))
-                    out.append(add(row, raw, side, fr, bk, act))
+                    done_ = add(row, raw, side, fr, bk, act)
+                    foot = max(low(done_[:, i * S:i * S + S]) for i in range(15))
+                    for i in range(15, done_.shape[1] // S):         # 1.22.0: none of the new ones stands lower than the old ones by more than a pixel (the largest boar's front legs ran out of the picture)
+                        q = done_[:, i * S:i * S + S]
+                        if low(q) > foot + 1: done_[:, i * S:i * S + S] = shifted(q, foot - low(q))
+                    out.append(done_)
                     if 'try' in sys.argv and v == '':
                         def near_(i): q = out[-1][:, i * S:i * S + S, 3] > 0; return {w for w, t in (('top', q[1].any()), ('foot', q[-2].any()), ('side', q[:, 1].any() or q[:, -2].any())) if t}
                         def off_(i): q = out[-1][:, i * S:i * S + S, 3] > 0; return ''.join(w for w, t in ((' top', q[0].any()), (' foot', q[-1].any()), (' left', q[:, 0].any()), (' right', q[:, -1].any())) if t)
