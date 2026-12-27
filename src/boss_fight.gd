@@ -171,7 +171,7 @@ func _bounds() -> void:
 
 # ------------------------------------------------------------------ who it is after
 func you():
-	return w.prey_of(c.position, true)
+	return c.whom() if c.is_boss else w.prey_of(c.position, true)      # 1.21.0: one hero at a time (Creature._after)
 func yp(lead := 0.0) -> Vector2:
 	## Where you are, or where you will be in so many seconds if you keep running.
 	var p = you(); return inner(p.position + (p.vel if "vel" in p else Vector2.ZERO) * lead, 0.94)

@@ -154,7 +154,7 @@ func struck(knock: Vector2, crit: bool) -> float:
 		"burrow": return -1.0 if on > 0.0 else 1.0
 		"counter":
 			if on <= 0.0: return 1.0
-			on = 0.0; cd = randf_range(4.5, 6.5); var pl = c.world.prey_of(c.position); var to: Vector2 = pl.position - c.position
+			on = 0.0; cd = randf_range(4.5, 6.5); var pl = c.whom(); var to: Vector2 = pl.position - c.position
 			c.world.fx("ring", 5, c.position + Vector2(0, -c.radius), 0, Color("ffe08a"), 20.0, 1.4); Sfx.play("block", 0.9); FxSheet.blow(c.world, c.blow_kind(), c.position + Vector2(0, -c.radius * 0.6) + to.normalized() * 12.0, to.normalized(), ""); c.strike_t = 0.3
 			if to.length() < 74.0: pl.take_hit(c.atk * 1.15, c.position, c)
 			return -1.0

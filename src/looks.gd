@@ -215,6 +215,18 @@ static func child(i: int) -> String:
 	## A child's sheet (actors/child_<letter>): drawn at a child's own size, never a grown-up scaled down.
 	var ks: Array = d().get("children", ["child_a"]); return "actors/" + String(ks[posmod(i, ks.size())])
 
+static func fem(sheet: String) -> bool: return (folk().get("women", []) as Array).has(sheet.get_file().get_basename().trim_suffix("_s"))      # 1.21.0: whether a picture is of a woman or a girl, for the name that goes with it
+static func visitor(kind: String, i: int) -> String:
+	## 1.21.0: the sheet of one of the shop's customers: the same person at every visit, at the counter and in their portrait. A child is a child there too.
+	match kind:
+		"kid": return child(i)
+		"collector": return "actors/" + String(DB.COLLECTORS[posmod(i, DB.COLLECTORS.size())])
+		"patron": return "actors/" + String(DB.FINE_FOLK[posmod(i, DB.FINE_FOLK.size())])
+	return "actors/villager_" + String(DB.TOWNSFOLK[posmod(i, DB.TOWNSFOLK.size())])
+static func someone(woman: bool, n: int, among: Array) -> int:
+	## The place in a list of townsfolk of the n-th who is a woman, or a man.
+	var fits: Array = range(among.size()).filter(func(k): return fem("villager_" + String(among[k])) == woman); return int(fits[posmod(n, fits.size())])
+
 static var _folk := {}
 static var _folk_mats := {}
 static func folk() -> Dictionary:
@@ -232,6 +244,31 @@ static func vary(n: CanvasItem, sheet: String, hue: float) -> void:
 	if sw.is_empty() or hue < 0.0: n.material = null; return
 	var k := int(floor(fposmod(hue, 1.0) * 64.0)); var key := "%s:%d" % [name, k]
 	if _folk_mats.has(key): n.material = _folk_mats[key]; return
+	var sws := _swaps(sw, k); var kf: PackedVector3Array = sws[0]; var kt: PackedVector3Array = sws[1]
+	if _shader == null: _shader = Shader.new(); _shader.code = SHADER
+	var m := ShaderMaterial.new(); m.shader = _shader
+	while kf.size() < 72: kf.append(Vector3.ZERO); kt.append(Vector3.ZERO)
+	m.set_shader_parameter("key", kf); m.set_shader_parameter("to", kt); m.set_shader_parameter("n", mini(72, int(sws[2])))
+	_folk_mats[key] = m; n.material = m
+static var _dyed := {}
+static func dyed(sheet: String, hue: float) -> Texture2D:
+	## 1.21.0: someone's sheet in the clothes vary() gives them, for a place that draws it by hand.
+	var name := sheet.get_file().get_basename(); var sw: Dictionary = folk().get("sheets", {}).get(name, {}); var base: Texture2D = DB.t(sheet)
+	if sw.is_empty() or hue < 0.0: return base
+	var key := "%s:%d" % [name, int(floor(fposmod(hue, 1.0) * 64.0))]
+	if not _dyed.has(key):
+		var sws := _swaps(sw, int(floor(fposmod(hue, 1.0) * 64.0))); var img := base.get_image().duplicate() as Image; var to := {}
+		if img.is_compressed(): img.decompress()
+		for q in int(sws[2]): to[Color(sws[0][q].x, sws[0][q].y, sws[0][q].z).to_html(false)] = Color(sws[1][q].x, sws[1][q].y, sws[1][q].z)
+		for y in img.get_height():
+			for x in img.get_width():
+				var c := img.get_pixel(x, y)
+				if c.a > 0.0 and to.has(c.to_html(false)): var d: Color = to[c.to_html(false)]; d.a = c.a; img.set_pixel(x, y, d)
+		if _dyed.size() > 12: _dyed.clear()
+		_dyed[key] = ImageTexture.create_from_image(img)
+	return _dyed[key]
+static func _swaps(sw: Dictionary, k: int) -> Array:
+	## [the colors that change, what each becomes, how many]
 	var kf := PackedVector3Array(); var kt := PackedVector3Array(); var i := 0
 	for part in sw:
 		var from: String = sw[part]; var fam: Array = []
@@ -244,11 +281,7 @@ static func vary(n: CanvasItem, sheet: String, hue: float) -> void:
 			var c0 := Color(String(a[j])); var c1 := Color(String(b[int(round(float(j) * (b.size() - 1) / maxf(1.0, a.size() - 1)))]))
 			kf.append(Vector3(c0.r, c0.g, c0.b)); kt.append(Vector3(c1.r, c1.g, c1.b))
 		i += 1
-	if _shader == null: _shader = Shader.new(); _shader.code = SHADER
-	var m := ShaderMaterial.new(); m.shader = _shader
-	while kf.size() < 72: kf.append(Vector3.ZERO); kt.append(Vector3.ZERO)
-	m.set_shader_parameter("key", kf); m.set_shader_parameter("to", kt); m.set_shader_parameter("n", mini(72, kf.size()))
-	_folk_mats[key] = m; n.material = m
+	return [kf, kt, mini(72, kf.size())]
 
 # ---- 0.92.0: palette ramps, the shadow under a person, and how held things are drawn
 static var _pal := {}

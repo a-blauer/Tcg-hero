@@ -571,10 +571,14 @@ func flag_(key: String) -> void:
 	if is_host: G.flag(key)
 
 # ------------------------------------------------------------------ where everyone is
+var stood := ""                 # the zone this player was last in, above ground
 func area() -> String:
 	var w = world()
 	if w == null: return ""
-	return ("z%d" % int(w.zone.get("slot", -1))) if not w.zone.is_empty() else String(w.isle_at(w.player.position))
+	if not w.zone.is_empty(): stood = ""; return "z%d" % int(w.zone.get("slot", -1))
+	var at: Vector2 = w.player.position; var a := String(w.isle_at(at))
+	if a != stood and stood != "" and (String(w.isle_at(at + Vector2(0, 40))) == stood or String(w.isle_at(at - Vector2(0, 40))) == stood): return stood      # 1.21.0: along the line between two zones, who runs what does not change at every step: it takes a few steps past it
+	stood = a; return a
 
 func mine() -> bool:
 	## Whether this game runs the creatures of the place its player is in.
@@ -605,15 +609,51 @@ func _assign() -> void:
 @rpc("authority", "reliable")
 func owners_(o: Dictionary) -> void: owners = o; _owning()
 
+var ran := ""                   # 1.21.0: the place this game runs now, once it has taken it over
 func _owning() -> void:
 	## If the place this player is in has just become theirs to run, what was only shown here comes to life where it stands.
 	var w = world()
-	if w == null or not mine(): return
+	if w == null or not mine(): ran = ""; return
+	if ran == area(): return
+	ran = area(); w.took_over()
 	for c in w.creatures:
 		if is_instance_valid(c) and c.puppet:
-			c.puppet = false; c.home = c.position
+			c.puppet = false; c.home = c.position; c.kv = c.net_kv; c.quarry = null
 			if c.is_boss and BossBook.by_tag(String(c.inst.get("tag", ""))) != "": var at_: Vector2 = c.ghost.home if c.ghost != null else c.position; c.no_ghost(); c.extra.clear(); w.give_fight(c, at_)      # 1.7.0: its fight starts over, in this game
 	_adopt()
+func _drop(c) -> void:
+	var w = world(); w.creatures.erase(c)
+	if c.fight != null: c.fight.over = true; c.fight.queue.clear(); c.fight.unshow()
+	if w.boss == c: w.boss = null
+	c.queue_free()
+func _left(was: String) -> void:
+	## 1.21.0: this player has walked out of a place. What another game ran there was only shown here, and goes. What this game ran there goes on in the game
+	## of whoever is still there. (It all used to stay here as well, as a second copy: with a few of you walking from zone to zone, the enemies along the
+	## borders doubled and doubled again, and some of them stood frozen.) If nobody is left there, what was after you is still after you.
+	var w = world(); ran = ""
+	if w == null: return
+	var others := anyone_in(was)
+	for c in w.creatures.duplicate():
+		if is_instance_valid(c) and c.state != Creature.S_DEAD and (c.puppet or (others and not c.spar)): _drop(c)
+func _tidy() -> void:
+	## 1.21.0: every creature is run by one game, the one that runs the place. What followed this player into a place that is someone else's to run is handed over.
+	var w = world(); var o := int(owners.get(area(), 0))
+	if w == null: return
+	for c in w.creatures.duplicate():
+		if not is_instance_valid(c) or c.state == Creature.S_DEAD: continue
+		if c.puppet:
+			if cre.get(c.net_id) != c: _drop(c)
+		elif o != 0 and o != me and not c.spar:
+			if c.aggro and not c.is_boss and w.zone.is_empty(): over_.rpc_id(o, c.inst, c.position, c.hp / maxf(1.0, c.max_hp))
+			_drop(c)
+	_owning()
+@rpc("any_peer", "reliable")
+func over_(inst: Dictionary, pos: Vector2, share: float) -> void:
+	## An enemy that chased a player over the line between two zones: it goes on here.
+	if not _known(): return
+	var w = world()
+	if w == null or not mine() or not w.zone.is_empty() or not pos.is_finite() or not is_finite(share) or inst.get("boss", false) or not DB.species.has(String(inst.get("sp", ""))) or w.creatures.size() > 45: return
+	var c = w.spawn_creature(inst.duplicate(true), pos); c.hp = c.max_hp * clampf(share, 0.01, 1.0); c.aggro = true; c.show_bar = 3.0
 func _adopt() -> void:
 	## Drops whose holder has gone are held by whoever runs the place now.
 	if not on or not mine(): return
@@ -1089,7 +1129,7 @@ func _process(dt: float) -> void:
 	_send_said()
 	var a := area()
 	if a != last_area:                                                 # this player has gone somewhere else: what was shown of the last place is not here
-		last_area = a; cre.clear(); pik.clear(); till = {}
+		_left(last_area); last_area = a; cre.clear(); pik.clear(); till = {}
 		if is_host: _assign()
 		for k in mirror:
 			if is_instance_valid(mirror[k]): mirror[k].queue_free()
@@ -1109,7 +1149,7 @@ func _process(dt: float) -> void:
 	if t_ops <= 0.0: t_ops = 0.12; _send_ops()
 	t_ent -= dt
 	if t_ent <= 0.0:
-		t_ent = 0.1; _send_ents(); _send_folk(); _adopt()
+		t_ent = 0.1; _tidy(); _send_ents(); _send_folk(); _adopt()
 		if client():                                                     # the townsfolk are the host's: this game's own stand-ins are not shown
 			for n in w.ents.get_children():
 				if n is Sprite2D and n.texture != null and not n.has_meta("net_mirror") and String(n.texture.resource_path).contains("/actors/"): n.visible = false

@@ -301,7 +301,7 @@ func hostile() -> bool: return temper == "hostile" or aggro
 func _physics_process(dt: float) -> void:
 	var was_src := Sfx.src; Sfx.src = global_position      # what it sounds like depends on how far off it is (Sfx.src)
 	if puppet or not Net.on: _live(dt)
-	else: Net.air_on(Net.WORLD); _live(dt); Net.air_off()             # 1.9.0: whatever it does is seen and heard in every game here
+	else: var from := position; Net.air_on(Net.WORLD); _live(dt); Net.air_off(); went = (position - from) / maxf(dt, 0.001)      # 1.9.0: whatever it does is seen and heard in every game here
 	Sfx.src = was_src
 const STAYS := ["pool", "surge", "beam", "drag", "gale", "post", "ringline"]
 var fight: BossFight = null      # 1.7.0: a boss whose fight is written by hand (BossFight): it decides everything it does
@@ -518,8 +518,8 @@ func _live(dt: float) -> void:
 		return
 	if fight == null and world.boss != null and is_instance_valid(world.boss) and world.boss.fight != null and world.boss.fight.on and kit_owner != world.boss and state != S_DEAD and position.distance_to(world.boss.fight.home) < 460.0:
 		_watch(world.boss.fight, dt); return
-	if is_boss and fight == null and _kit_tick(dt, world.prey_of(position, true)): return
-	var pl = world.prey_of(position, is_boss); var to: Vector2 = pl.position - position; var d := to.length()
+	if is_boss and fight == null and _kit_tick(dt, whom()): return
+	var pl = _after(dt); var to: Vector2 = pl.position - position; var d := to.length()
 	flash = max(0.0, flash - dt); show_bar = max(0.0, show_bar - dt); stagger_cd = max(0.0, stagger_cd - dt); cd = max(0.0, cd - dt); t -= dt; anim += dt
 	if aggro: abil_cd = max(0.0, abil_cd - dt)
 	open_t = max(0.0, open_t - dt)
@@ -821,7 +821,7 @@ func _windup(to: Vector2) -> void:
 	if loud(): Sfx.play("telegraph", 0.35)
 
 func _attack() -> void:
-	var pl = world.prey_of(position, is_boss); var to: Vector2 = pl.position - position
+	var pl = whom(); var to: Vector2 = pl.position - position
 	var prev: Dictionary = tele; tele = {}; state = S_ATTACK; strike_t = 0.3; cd = randf_range(0.9, 1.6) * (1.0 if not weak else 1.3) * (0.6 if hasten_t > 0.0 else 1.0)
 	if is_boss and rush_left <= 0:                                    # the rhythm of the fight: one blow at a time at first; roused, two together; enraged, three. Then it is winded
 		# 0.55.0: one status only. It attacks on and on, a little faster as its health goes; after a long unbroken run (nine to twelve attacks) it is stunned once, and the count starts again
@@ -988,7 +988,7 @@ func _signature(k: String, pl, to: Vector2) -> void:
 const LUNGE := 10.0            # 0.88.0: how far a bite carries it forward: what it reaches is measured from where the lunge ends, not where it began
 func _melee(to: Vector2, mult: float, lunge := 0.0) -> void:
 	FxSheet.blow(world, blow_kind(), position + Vector2(0, -radius * 0.6) + dir * 14.0, dir, String(sp.element), is_boss)
-	if to.length() < 26.0 + radius + lunge and (to.length() < 10.0 or abs(dir.angle_to(to)) < 0.95): Net.shape = {"kind": "near", "pos": position, "r": 34.0 + radius + lunge}; world.prey_of(position, is_boss).take_hit(atk * mult, position, self); Net.shape = {}
+	if to.length() < 26.0 + radius + lunge and (to.length() < 10.0 or abs(dir.angle_to(to)) < 0.95): Net.shape = {"kind": "near", "pos": position, "r": 34.0 + radius + lunge}; whom().take_hit(atk * mult, position, self); Net.shape = {}
 
 func _shoot(d: Vector2, speed: float, mult: float, by := "") -> void:
 	var p := Projectile.new(); p.world = world; p.vel = d * speed; p.dmg = atk * mult; p.col = ELEM_COL[sp.element]; p.source = self; p.position = position + d * (radius + 2.0)
@@ -1165,6 +1165,7 @@ func _die_now() -> void:
 	if inst.has("risen"):                                            # 1.8.0: up again by a grave light: it has nothing left on it, and will be up once more while the light burns
 		Sfx.play("c_die", 0.5); _death_fx(); world.fell(self); return
 	if inst.has("delve"): world.fell(self)
+	if is_foe and not is_boss and not spar and world.zone.is_empty(): world.hushed_by(position)      # 1.21.0: no new party comes in round here for a while
 	for wd in wards:
 		if is_instance_valid(wd): wd.queue_free()
 	for kd in kids:
@@ -1211,8 +1212,9 @@ func _die_now() -> void:
 	if world.zone.is_empty() and DB.BIOMES.has(where) and is_foe and not is_boss and not spar:      # 0.97.0: only a foe's; a wild creature's soul is not taken      # 0.61.0: out in a harder zone, a kill may also give essence of the gentler zones behind you
 		for e in G.extra_essence(where, 0.0, int(sp.tier)): world.drop_item("essence", position + Vector2(randf_range(-10, 10), randf_range(-5, 5)), e)
 	if (is_foe or is_boss) and not spar and DB.ZONE_SETS.has(where):      # 1.1.0: the zone's own armor and weapons, now and then: more often from an elder or a leader, most often from a boss
-		var gid := G.roll_gear(where, "boss" if is_boss else ("lead" if int(sp.tier) >= 3 or inst.mods.has("elder") or inst.mods.has("giant") else "foe"))
-		if gid != "": world.drop_item("gear", position + Vector2(randf_range(-8, 8), 2), {"id": gid})
+		for q in world.crowd():                                       # 1.21.0: a chance for each hero here (four of you shared the one chance)
+			var gid := G.roll_gear(where, "boss" if is_boss else ("lead" if int(sp.tier) >= 3 or inst.mods.has("elder") or inst.mods.has("giant") else "foe"))
+			if gid != "": world.drop_item("gear", position + Vector2(randf_range(-8, 8) + (q - (world.crowd() - 1) / 2.0) * 12.0, 2), {"id": gid})
 	if is_boss:
 		for i in randi_range(2, 4): world.drop_item("paper", position + Vector2(randf_range(-12, 12), 0))
 		world.boss_fell(self)
@@ -1226,18 +1228,53 @@ func fall() -> bool:
 	state = S_DEAD; view = 0; tele = {}; extra.clear(); spr.position.y = 0.0; spr.modulate = Color.WHITE; perform("fall"); _act_look(0.0); _rim_tick(0.0); queue_redraw()
 	var tw := create_tween(); tw.tween_method(func(s: float): act_t = s; _act_look(0.0), 0.0, 1.5, 1.5); tw.tween_property(spr, "modulate:a", 0.0, 0.5); tw.parallel().tween_property(shadow, "modulate:a", 0.0, 0.5); tw.tween_callback(queue_free); return true
 
+# ---- 1.21.0: whom it goes for ----
+var quarry = null                # whom it is after
+var nearer_t := 0.0              # how long someone else has been nearer to it
+func whom():
+	## Whoever it is after now.
+	if quarry != null and is_instance_valid(quarry) and not quarry.dead and not quarry.is_queued_for_deletion(): return quarry
+	quarry = world.prey_of(position, is_boss); return quarry
+func _after(dt: float):
+	## It keeps to one hero, and turns to another only when they have been nearer for a while, or are a good deal nearer, and never in the middle of a blow.
+	## (It used to go for whoever was nearest at every step: with a hero on either side of it, it turned from one to the other many times a second and shook.)
+	var near = world.prey_of(position, is_boss)
+	if not Net.on or near in world.decoys: quarry = near; nearer_t = 0.0; return near
+	var now = whom()
+	if now == near: nearer_t = 0.0; return now
+	if now in world.decoys: quarry = near; nearer_t = 0.0; return near
+	var a: float = now.position.distance_to(position); var b: float = near.position.distance_to(position)
+	nearer_t += dt
+	if state in [S_WINDUP, S_ATTACK]: return now
+	if nearer_t > 1.4 or a - b > 56.0: quarry = near; nearer_t = 0.0
+	return quarry
+
 # ------------------------------------------------------------------ playing together
+var went := Vector2.ZERO         # 1.21.0: how fast it is really moving, whatever moves it
+func _going() -> Array:
+	## 1.21.0: how it moves at this moment, so the other games can carry it on until the next word of it: [as it walks, as it was thrown (which wears off),
+	## how much farther this move goes (-1: it does not say)]. Nothing at all while it stands, or if it was put somewhere else.
+	var v := went.length()
+	if v < 4.0 or v > 1200.0: return []
+	var to := went / v; var thrown := clampf(kv.dot(to), 0.0, v); var far := -1.0
+	if state == S_ATTACK and fight == null:
+		if atk_kind == "charge": far = maxf(0.0, charge_left)
+		elif atk_kind == "leap": far = position.distance_to(goal)
+	return [(to * (v - thrown)).round(), (to * thrown).round(), roundf(far)]
 func net_pack() -> Array:
 	## Everything another game needs to show this creature as it is now.
 	return [net_id, inst, position, hp, max_hp, state, dir, face, view, tele, extra.map(NetShow.warn), wind, wind_total, winded, roar, phase, show_bar, aggro, atk_kind, open_t, away_t, hit_run, hit_gap, fight.rollers.map(func(o): return [o.pos, String(o.get("prop", "crate")), o.dir.x < 0.0]) if fight != null else [],      # 0.90.0: the run of blows too, so a joiner sees the stun ring fill
-		_more(), habit.net_pack() if habit != null else []]
+		_more(), habit.net_pack() if habit != null else [], _going()]
 func _more() -> Array:
 	## 1.9.0: what is seldom so: [lookout, horned, hidden, its horn, hastened, striking, how high it is off the ground, who shields it, blinded, marked, how much more, frozen].
 	var out := [lookout, horned, lurk, snappedf(horn_t, 0.01), snappedf(hasten_t, 0.1), snappedf(strike_t, 0.01), roundf(spr.position.y) if state == S_ATTACK else 0.0, linked.net_id if linked != null and is_instance_valid(linked) else "", snappedf(blind, 0.1), snappedf(mark_t, 0.1), mark_more, snappedf(chill, 0.1), act, act_d, act_h, snappedf(act_t, 0.01)]
 	return [] if act == "" and out.slice(0, 12) == [false, false, false, 0.0, 0.0, 0.0, 0.0, "", 0.0, 0.0, 0.0, 0.0] else out
 
 func net_take(e: Array) -> void:
-	var was_pos := net_pos; var now := Time.get_ticks_msec() / 1000.0; var gap := now - net_at; net_at = now; net_vel = ((e[2] as Vector2) - was_pos) / clampf(gap, 0.06, 0.3) if gap < 0.6 and was_pos.distance_to(e[2]) < 60.0 else Vector2.ZERO
+	## 1.21.0: how fast it moves is said by the game that runs it. It used to be worked out here, from where this game had guessed it would be by now: one push and
+	## it swung from side to side for as long as anything was said of it.
+	var g: Array = e[26] if e.size() > 26 and e[26] is Array and (e[26] as Array).size() > 2 and e[26][0] is Vector2 and e[26][1] is Vector2 else []
+	net_at = Time.get_ticks_msec() / 1000.0; net_vel = (g[0] as Vector2).limit_length(1200.0) if g.size() > 2 else Vector2.ZERO; net_kv = (g[1] as Vector2).limit_length(1200.0) if g.size() > 2 else Vector2.ZERO; net_far = float(g[2]) if g.size() > 2 else 0.0
 	net_pos = e[2]; hp = e[3]; max_hp = e[4]; dir = e[6]; face = e[7]; view = e[8]; tele = e[9]; extra = e[10]; wind = e[11]; wind_total = e[12]; winded = e[13]; roar = e[14]; phase = e[15]; show_bar = maxf(show_bar, float(e[16])); aggro = e[17]; atk_kind = e[18]
 	if e.size() > 19: open_t = float(e[19])
 	if e.size() > 20: away_t = float(e[20])
@@ -1261,7 +1298,10 @@ func _puppet(dt: float) -> void:
 	## Shown, not run: it goes where its own game says it is, and looks as that game says it looks.
 	flash = max(0.0, flash - dt); show_bar = max(0.0, show_bar - dt); anim += dt
 	var before := position
-	if Time.get_ticks_msec() / 1000.0 - net_at < 0.16: net_pos += net_vel * dt      # 1.9.0: it goes on as it was going until the next word of it comes, so it moves as smoothly here as there
+	if Time.get_ticks_msec() / 1000.0 - net_at < 0.18:               # 1.9.0: it goes on as it was going until the next word of it comes, so it moves as smoothly here as there
+		var st := (net_vel + net_kv) * dt; net_kv = net_kv.lerp(Vector2.ZERO, minf(1.0, 13.0 * dt))      # 1.21.0: and what threw it wears off here as it does there (_live)
+		if net_far >= 0.0: st = st.limit_length(net_far); net_far = maxf(0.0, net_far - st.length())
+		net_pos += st
 	position = net_pos if position.distance_to(net_pos) > 90.0 else position.lerp(net_pos, 1.0 - exp(-dt * 16.0))
 	for e in extra:                                                   # and what lies on the ground fills, spreads and turns between one word and the next
 		if float(e.get("wait", 0.0)) > 0.0: e["wait"] = float(e.wait) - dt; continue
@@ -1278,7 +1318,7 @@ func _puppet(dt: float) -> void:
 	lift_was = net_lift; queue_redraw()
 	if is_boss: _arena()
 var struck_at := -99999           # when this game's hero last struck it
-var net_at := 0.0; var net_vel := Vector2.ZERO; var net_lift := 0.0; var lift_was := 0.0
+var net_at := 0.0; var net_vel := Vector2.ZERO; var net_kv := Vector2.ZERO; var net_far := -1.0; var net_lift := 0.0; var lift_was := 0.0
 var net_rolls: Array = []
 var ghost: BossFight               # 1.7.0: the arena of a fight another game runs, as it is shown here
 func _arena() -> void:

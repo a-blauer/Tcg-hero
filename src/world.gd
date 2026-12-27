@@ -462,7 +462,9 @@ func _view() -> void:
 	var z := Vector2.ONE * G.view_zoom()
 	if not cam.zoom.is_equal_approx(z): cam.zoom = z; _limits()
 
+var view_up := false                # the floor of the shop the view is on
 func _limits() -> void:
+	view_up = in_shop() and player != null and upstairs_at(player.position)
 	var r := Rect2i(0, 0, N, OH) if zone.is_empty() else zone.rect as Rect2i      # the overworld is one piece: the view stops only at its edges
 	var vw: float = 320.0 / cam.zoom.x; var vh: float = 180.0 / cam.zoom.y            # half of what the camera shows
 	if in_shop() or in_house() != "":   # a small room sits still in the middle of the screen; a big one scrolls
@@ -1132,11 +1134,14 @@ func bed(late := false) -> Dictionary:
 	player.position = _free_near(up_bed_spot(0)); player.vel = Vector2.ZERO; player.hp = G.max_hp(); player.mana = G.max_mana(); player.auto_aim = player.auto_aim; _limits(); bake_view()      # 0.74.0: you wake by your own bed, upstairs (0.92.0 round 3: bake_view)
 	store_player(); G.save_game(); return res
 
-func enter_shop(at_door := true) -> void:
+func enter_shop(at_door := true, at := Vector2.INF) -> void:
+	## at: where you find yourself, if not at the door. (1.21.0: it is set before the view is. Knocked out in a cave, the hero was put by the counter after it: the
+	## caves that lie on the rows of the room upstairs, or below them, had the view go up there, and it stayed there.)
 	if not blocks.has(SHOP_SLOT): blocks[SHOP_SLOT] = _gen_shop()
 	return_pos = shop_door() + Vector2(0, 10)
 	_clear_live(); zone = blocks[SHOP_SLOT]
 	if at_door: player.position = Vector2(zone.entry.x * T, zone.entry.y * T + 8); player.vel = Vector2.ZERO
+	if at != Vector2.INF: player.position = at; player.vel = Vector2.ZERO
 	_limits(); bake_view(); Sfx.play("ui_open", 0.5); G.changed.emit()      # 0.92.0 round 3: the shop's floor is laid before the first frame inside
 
 func rebuild_shop() -> void:
@@ -1716,16 +1721,17 @@ func attack_slot(c) -> bool:
 	## Enemies take turns: only so many may be winding up or striking at you at once, fewer on the gentler islands. The rest hang back and wait.
 	if player == null: return true
 	if absi(Engine.get_physics_frames() - last_wind) < 16: return false      # 1.10.0: and never two in the same breath: the blows of a crowd come one after another, so each can be read
-	var lv := level_at(player.position); var cap := 2 if lv <= 2 else (3 if lv <= 5 else 4); var busy := 0
+	var at: Vector2 = _set_upon(c); var lv := level_at(at); var cap := 2 if lv <= 2 else (3 if lv <= 5 else 4); var busy := 0
 	for o in creatures:
-		if is_instance_valid(o) and o != c and not o.is_boss and o.aggro and o.state in [Creature.S_WINDUP, Creature.S_ATTACK] and o.position.distance_to(player.position) < 170.0: busy += 1
+		if is_instance_valid(o) and o != c and not o.is_boss and o.aggro and o.state in [Creature.S_WINDUP, Creature.S_ATTACK] and o.position.distance_to(at) < 170.0: busy += 1
 	return busy < cap
+func _set_upon(c) -> Vector2: return c.whom().position if Net.on else player.position      # 1.21.0: they take turns at whoever they are after. It went by the player whose game runs the zone: round everyone else they could all strike at once
 func ability_slot(c) -> bool:
 	## Only so many enemies may be marking the ground with a warning at once: one, and two in the far north (1.10.0: it was up to three).
 	if player == null: return true
-	var lv := level_at(player.position); var cap := 1 if lv <= 7 else 2; var busy := 0
+	var at: Vector2 = _set_upon(c); var lv := level_at(at); var cap := 1 if lv <= 7 else 2; var busy := 0
 	for o in creatures:
-		if is_instance_valid(o) and o != c and not o.is_boss and (o.loud() or (o.state == Creature.S_ATTACK and not o.atk_kind in ["bite", "sting", "spit"])) and o.position.distance_to(player.position) < 220.0: busy += 1
+		if is_instance_valid(o) and o != c and not o.is_boss and (o.loud() or (o.state == Creature.S_ATTACK and not o.atk_kind in ["bite", "sting", "spit"])) and o.position.distance_to(at) < 220.0: busy += 1
 	return busy < cap
 
 func turf_of(l: int, k: Vector2i) -> Image:
@@ -1795,6 +1801,7 @@ func _physics_process(dt: float) -> void:
 	if player == null or get_tree().paused: return
 	if freeze > 0.0: freeze -= dt; return
 	G.tick(dt)
+	if in_shop() and hud != null and hud.decor == null and upstairs_at(player.position) != view_up: _limits(); bake_view()      # 1.21.0: whatever moved the hero, the view is on the floor they are on
 	spawn_t -= dt
 	if spawn_t <= 0.0: spawn_t = 0.5; _spawn_tick()
 	weather_t -= dt
@@ -2517,25 +2524,59 @@ func _spawn_tick() -> void:
 	for c in creatures:
 		if not c.puppet and prey_of(c.position, true).position.distance_to(c.position) > 640.0 and c.state != Creature.S_TAMING and not c.inst.get("boss", false): c.queue_free()
 	if Net.on and not Net.mine(): return                             # another game runs this place: what lives here is theirs to bring
-	var own_player := player; var all_here := players_here()
-	if all_here.size() > 1:                                           # each tamer here has things come in round them, as one alone would
-		for pl in all_here: _spawn_near(pl)
-		return
-	_spawn_near(player)
+	quiet = quiet.filter(func(q): return float(q.t) > 0.0)
+	for q in quiet: q.t = float(q.t) - 0.5
+	var been: Array = []; var all_here := players_here(); all_here.shuffle()
+	for pl in all_here:                                               # 1.21.0: heroes who keep together meet as much as one alone would. (It went once for each of them: with four of you a party that fell was made up for four times as fast.) Whoever goes off on their own has things come in round them
+		if not is_instance_valid(pl) or been.any(func(o): return o.position.distance_to(pl.position) < 520.0): continue
+		been.append(pl); _spawn_near(pl, is_quiet(pl.position))
 
-func _spawn_near(player: Node2D) -> void:
-	## New creatures come in out of sight of one tamer. (Named as it is so the rest of this reads as it did when there was only one.)
+const QUIET := [8.0, 13.0, 17.0, 20.0]      # 1.21.0: for this many seconds after an enemy falls out in the open, no new party comes in round there: longer the more of you there are, for the faster they fall
+var quiet: Array = []               # {at, t}
+func hushed_by(pos: Vector2) -> void:
+	var t: float = QUIET[mini(crowd(), QUIET.size()) - 1]
+	for q in quiet:
+		if (q.at as Vector2).distance_to(pos) < 110.0: q.t = t; return
+	quiet.append({"at": pos, "t": t})
+func is_quiet(pos: Vector2) -> bool: return quiet.any(func(q): return float(q.t) > 0.0 and (q.at as Vector2).distance_to(pos) < 430.0)
+func took_over() -> void:
+	## 1.21.0: this game runs this place from now on, as someone else's did until now. What is here already is not brought in a second time: the guards of a
+	## dungeon's chambers, a village's people, a boss. (A chamber used to be filled again on top of whoever was still in it.)
+	var tags := {}; var rooms := {}
+	for c in creatures:
+		if not is_instance_valid(c) or c.state == Creature.S_DEAD: continue
+		if String(c.inst.get("tag", "")) != "": tags[String(c.inst.tag)] = true
+		if c.inst.has("room"): rooms[int(c.inst.room)] = int(rooms.get(int(c.inst.room), 0)) + 1
+	for p in (pois if zone.is_empty() else zone.pois):
+		var pos := Vector2(p.tx * T + 8, p.ty * T + 12)
+		match String(p.kind):
+			"room":
+				var n := int(rooms.get(int(p.i), 0))
+				if n > 0 and p.get("done", false) and int(p.get("n", 0)) - int(p.get("k", 0)) == n: continue      # as this game left it
+				p["done"] = n > 0
+				if n > 0: p["k"] = 0; p["n"] = n
+			"outpost": p["out"] = poi_day("o%d" % p.id) >= int(G.state.day) and _near_any(pos, float(maxi(int(p.hw), int(p.hh))) * T + 760.0)
+			"hold": p["out"] = poi_day("h%d" % p.id) >= int(G.state.day) and _near_any(pos, 700.0)
+			"arena": p["out"] = tags.has("isle_" + String(p.biome))
+			"den": p["out"] = tags.has("k%s" % str(p.id))
+			"rare":
+				var beast := BossBook.lair(String(p.get("biome", "")), String(p.get("lair", p.get("name", ""))))
+				p["out"] = tags.has(BossBook.tag_of(beast)) if beast != "" else tags.has("rare%s" % str(p.id))
+
+func _spawn_near(player: Node2D, rest := false) -> void:
+	## New creatures come in out of sight of one tamer. (Named as it is so the rest of this reads as it did when there was only one.) rest: no party that hunts,
+	## for now: something has just been fought here (QUIET).
 	if not zone.is_empty(): return                                   # underground, who is there is set by the place: a dungeon's chambers, the Vault's rooms
-	var k := crowd()                                                  # the limits below are for one tamer: there is room for more when there are more of you (more())
-	if creatures.size() >= 26 + 8 * (k - 1) or not DB.BIOMES.has(isle_at(player.position)): return
+	var near: Array = creatures.filter(func(c): return is_instance_valid(c) and c.position.distance_to(player.position) < 660.0)      # 1.21.0: the limits below are for what is round these heroes, however many of them stand together (there was room for a party more for each of you)
+	if near.size() >= 26 or creatures.size() >= 26 + 14 * (crowd() - 1) or not DB.BIOMES.has(isle_at(player.position)): return
 	var ang := randf() * TAU; var pos = player.position + Vector2.RIGHT.rotated(ang) * randf_range(330.0, 440.0)
 	if pos.y > (OH - 2) * T or not free_at(pos, 8.0): return
 	var t := tile_of(pos)
 	if ground_at(t) == gi.path or town.near_any_town(t, 18): return
 	var foes := 0; var parties := {}
-	for c in creatures:
-		if is_instance_valid(c) and c.is_foe: foes += 1; parties[int(c.inst.get("party", 0))] = true
-	var b := biome_at(pos); var stray := G.wild_foe(b)
+	for c in near:
+		if c.is_foe: foes += 1; parties[int(c.inst.get("party", 0))] = true
+	var b := biome_at(pos); var stray := G.wild_foe(b) if not rest else ""
 	if _camp_near(pos, 420.0): return                                # nothing wanders in round the camp: who stands there is its garrison
 	var danger := int(G.biome_level.get(b, 1)); var pack := more((2 if danger <= 2 else randi_range(2, 3)) + (1 if danger >= 6 else 0))      # 0.48.0: smaller parties, and fewer of them (was 2 to 3, and 4 from the fifth zone)
 	var hh := {}                                                      # a hunting ground laid by hand decides who is met there
@@ -2543,7 +2584,7 @@ func _spawn_near(player: Node2D) -> void:
 		if (h.pos as Vector2).distance_to(pos) < float(h.r): hh = h; break
 	if hh.get("calm", false): stray = ""                               # a quiet place: nothing hunts here
 	elif not hh.is_empty():
-		if parties.size() < 2 + (k - 1) and foes <= more(10) and randf() < 0.45:
+		if not rest and parties.size() < 2 and foes <= more(10) and randf() < 0.45:
 			var kind := G.zone_foe(b, String(hh.get("foe", "mA"))); var nn: Array = hh.get("n", [2, 3]); var party_h := 1 + randi() % 1000000
 			var many := more(maxi(2, randi_range(int(nn[0]), int(nn[1])) - 1));      # one fewer than the plan says (0.48.0)
 			var wide := 30.0 + 3.0 * many; var made_h: Array = []
@@ -2554,7 +2595,7 @@ func _spawn_near(player: Node2D) -> void:
 			group_plan(made_h, pos, b, player)
 			return
 		stray = ""                                                    # and nothing else hunts there: the open country's parties keep out of it
-	if parties.size() < 3 + k and foes <= more(10) and stray != "" and randf() < 0.3:      # 0.97.0: the zone's own folk hold the country now: more of their parties, and closer together      # open country is hunted: up to three parties in reach of you at a time, and more come as those fall                 # the overland is for walking and gathering. What hunts it hunts together: one party at a time, two or three strong (four on the worse islands), and
+	if parties.size() < 4 and foes <= more(10) and stray != "" and randf() < 0.3:      # 0.97.0: the zone's own folk hold the country now: more of their parties, and closer together      # open country is hunted: up to three parties in reach of you at a time, and more come as those fall                 # the overland is for walking and gathering. What hunts it hunts together: one party at a time, two or three strong (four on the worse islands), and
 		var party_id := 1 + randi() % 1000000; var greater := G.zone_foe(b, "mB"); var lead_big: bool = int(DB.species[greater].tier) < 3 and randf() < (0.15 if danger <= 2 else 0.35)
 		if randf() < 0.6 and G.zone_foe(b, "f1") != "":                  # 0.97.0: most parties out in the open are the zone's poachers, a second-rank one leading
 			stray = G.zone_foe(b, "f1"); greater = G.zone_foe(b, "f2"); lead_big = greater != stray      # the first of them is the one to watch: an old one, a level up, or one of the island's greater monsters
@@ -2565,17 +2606,17 @@ func _spawn_near(player: Node2D) -> void:
 				var si := G.make_inst(greater if i == 0 and lead_big else stray, G.level_of(b) + (1 if i == 0 and danger >= 3 else 0), 1.0); si.v = 0; si.mods = ["elder"] if i == 0 and not lead_big and danger >= 3 else []; si["party"] = party_id; made.append(spawn_creature(si, sp_pos))
 		group_plan(made, pos, b, player)
 		return
-	if creatures.size() - foes >= more(3): return                            # 0.97.0: the wild creatures that are left are few, a herd or two in reach: the rest of the room is for those who hunt them
+	if near.size() - foes >= more(3): return                            # 0.97.0: the wild creatures that are left are few, a herd or two in reach: the rest of the room is for those who hunt them
 	var sp := G.roll_species(b)
 	if String(DB.species[sp].get("temper", "")) == "hostile":      # of the creatures that attack on sight, no more than two in reach of one tamer at a time (0.48.0)
 		var fierce := 0
-		for c in creatures:
+		for c in near:
 			if not c.is_foe and String(c.sp.get("temper", "")) == "hostile": fierce += 1
-		if fierce >= 2 + (k - 1): return
+		if fierce >= 2: return
 	var luck := G.luck_bonus() * (1.0 + (0.5 if G.is_night() else 0.0) + (0.6 if b == "crystal" else 0.0) + (0.35 if weather != "clear" else 0.0))
 	var s = DB.species[sp]; var n := 1
 	if int(s.tier) <= 2 and randf() < 0.45: n = 2                       # 0.97.0: a pair at most, where there were herds of three
-	n = mini(n, more(3) - (creatures.size() - foes))                    # and never past the few the zone keeps
+	n = mini(n, more(3) - (near.size() - foes))                    # and never past the few the zone keeps
 	for i in n:
 		var p = pos + Vector2(randf_range(-26, 26), randf_range(-26, 26)) * (1 if i > 0 else 0)
 		if free_at(p, 8.0): spawn_creature(G.wild_inst(sp, G.level_of(b), luck), p)
@@ -3254,8 +3295,9 @@ func _poi_use(p: Dictionary) -> void:
 					for i in maxi(1, cache): drop_item("essence", pos + Vector2(randf_range(-9, 9), randf_range(-4, 4)), {"b": eb, "g": G.essence_strength(lv + cache, 2 if cache >= 2 else 1)})
 				if cache >= 2: drop_item("potion", pos + Vector2(6, 2))
 			var gz := String(p.get("biome", zone.get("biome", biome_at(pos)) if not zone.is_empty() else biome_at(pos)))      # 1.1.0: a piece of the zone's gear, not often
-			var gid := G.roll_gear(gz, "boss" if p.kind == "relic" else ("cache" if cache > 0 or not zone.is_empty() else "chest"))
-			if gid != "": drop_item("gear", pos + Vector2(randf_range(-10, 10), 4), {"id": gid})
+			for q_g in crowd():
+				var gid := G.roll_gear(gz, "boss" if p.kind == "relic" else ("cache" if cache > 0 or not zone.is_empty() else "chest"))
+				if gid != "": drop_item("gear", pos + Vector2(randf_range(-10, 10) + (q_g - (crowd() - 1) / 2.0) * 12.0, 4), {"id": gid})
 			if p.kind == "relic":
 				var b: String = p.get("biome", biome_at(pos)); var inst := G.make_inst(G.roll_species(b if DB.by_biome.has(b) else "cave"), lv, 1.0); inst.v = max(int(inst.v), 2); drop_item("card", pos, inst)
 			elif randf() < G.chest_card_odds(p.kind == "chest" and zone.is_empty() and cache == 0, cache):      # 1.1.0: now and then one of the zone's own cards, as rare as its essence

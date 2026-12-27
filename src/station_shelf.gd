@@ -2,8 +2,9 @@ class_name StationShelf
 extends Control
 ## 1.7.0: the Stations page of the Decorate screen. Down the left side, every station by the job it does, each with its picture, its name and
 ## what it does, and how it stands with you: how many you have, that you can build it, what you are short of, or what opens it. The best next
-## steps come first. Beside the list, a card explains the one under the pointer (it stays until you point at another): what goes in, what
-## comes out, where that goes, and what it costs. Clicking a row takes the station up to place.
+## steps come first. While you point at the list, a card beside it explains the one under the pointer: what goes in, what comes out, where
+## that goes, and what it costs. (1.21.0: it is gone as soon as the pointer is over the shop, and never in the way of a click. It used to stay,
+## with the far left of the shop under it.) Clicking a row takes the station up to place.
 
 const W := 218.0
 const CARD_W := 200.0
@@ -25,7 +26,7 @@ func _ready() -> void:
 	for p in [["all", "All"], ["can", "Can build now"], ["new", "Not built yet"]]:
 		pills.add_child(screen._pill(String(p[1]), only == p[0], func(): only = String(p[0]); Sfx.play("ui_click", 0.5); screen.refresh_tray()))
 	list = UIKit.vbox(2); list.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.add_child(UIKit.fill(list))
-	card = PanelContainer.new(); card.theme_type_variation = "Card"; card.position = Vector2(W + 5, 5); card.custom_minimum_size = Vector2(CARD_W, 0); card.mouse_filter = Control.MOUSE_FILTER_STOP; add_child(card)
+	card = PanelContainer.new(); card.theme_type_variation = "Card"; card.position = Vector2(W + 5, 5); card.custom_minimum_size = Vector2(CARD_W, 0); card.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(card)
 	body = UIKit.vbox(3); card.add_child(body)
 	fill()
 
@@ -80,7 +81,7 @@ func explain(id: String) -> void:
 	for k in d.cost:
 		var have: int = G.funds() if k == "gold" else G.count(k); var need := int(d.cost[k]); var low := have < need
 		var il := UIKit.icon_label(k, ("%s gold" % Coin.s(need)) if k == "gold" else "%d of %d" % [mini(have, need), need], "Red" if low else "Green")
-		il.tooltip_text = "%s: you have %s and need %s." % [StationGuide.item_name(k), Coin.s(have) if k == "gold" else str(have), Coin.s(need) if k == "gold" else str(need)]; il.mouse_filter = Control.MOUSE_FILTER_STOP; il.custom_minimum_size.x = (CARD_W - 20) / 2.0; cg.add_child(il)
+		il.custom_minimum_size.x = (CARD_W - 20) / 2.0; cg.add_child(il)
 	var short := StationGuide.short_of(id)
 	if short.is_empty(): _say(body, "You have everything. Click it to place it.", "Caption", 11, CARD_W - 14)
 	else: _say(body, "You still need: " + ", ".join(short.map(func(q): return "%s %s" % [Coin.s(int(q[1])) if q[0] == "gold" else str(int(q[1])), StationGuide.item_name(String(q[0])).to_lower()])) + ".", "Red", 11, CARD_W - 14)
@@ -108,14 +109,20 @@ func _say(to: Control, text: String, v: String, px: int, w: float) -> void:
 	var l := UIKit.label(text, v, true); l.add_theme_font_size_override("font_size", px); l.custom_minimum_size.x = w; to.add_child(l)
 func _rule() -> Control: var c := ColorRect.new(); c.color = UIKit.LINE; c.custom_minimum_size = Vector2(0, 1); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; return c
 func _goods(what: String, ids: Array) -> void:
-	## One line of the card: what goes in or comes out. A few things are named; more than two show as pictures with their names on hover.
+	## One line of the card: what goes in or comes out, each with its picture and its name.
 	var row := UIKit.hbox(4); body.add_child(row); var l := UIKit.label(what, "Caption"); l.add_theme_font_size_override("font_size", 11); l.custom_minimum_size.x = 50; l.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(l)
 	var flow := HFlowContainer.new(); flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL; flow.add_theme_constant_override("h_separation", 5); flow.add_theme_constant_override("v_separation", 0); row.add_child(flow)
 	for k in ids:
 		if not (DB.ITEMS.has(k) or StationGuide.NAMES.has(k)): var wl := UIKit.label(String(k), "Strong"); wl.add_theme_font_size_override("font_size", 12); flow.add_child(wl); continue
-		var il := UIKit.icon_label(k, StationGuide.item_name(k) if ids.size() <= 2 else "", ""); il.tooltip_text = StationGuide.item_name(k); il.mouse_filter = Control.MOUSE_FILTER_STOP; flow.add_child(il)
+		var il := UIKit.icon_label(k, StationGuide.item_name(k), ""); il.mouse_filter = Control.MOUSE_FILTER_IGNORE; flow.add_child(il)
+		if ids.size() > 2: for ch in il.get_children(): if ch is Label: ch.add_theme_font_size_override("font_size", 12)
 
-func _process(_dt: float) -> void: card.visible = screen.town.placing == "" and screen.sel.is_empty() and screen.fitting.is_empty()      # out of the way while you place something
+func _process(dt: float) -> void: show_card(self, card, screen.town.placing == "" and screen.sel.is_empty() and screen.fitting.is_empty(), dt)      # out of the way while you place something
+static func show_card(shelf_: Control, card_: Control, may: bool, dt: float) -> void:
+	## The card is there while the pointer is on the list, and fades the moment it leaves.
+	var m := shelf_.get_local_mouse_position(); var on: bool = may and (held or (m.x >= 0.0 and m.x < W and m.y >= 0.0 and m.y < shelf_.size.y))
+	card_.modulate.a = move_toward(card_.modulate.a, 1.0 if on else 0.0, dt * (12.0 if on else 9.0)); card_.visible = card_.modulate.a > 0.02
+static var held := false                 # for pictures and checks: as if the pointer were on the list
 
 class UpRow extends Button:
 	## One better machine in the list.

@@ -1,7 +1,8 @@
 class_name DeskPress
 ## 1.18.0: the four pages of the Card Press. Print: the proofs hang on the drying line, the next sheet lies on the bed of the press with a place for every card it
 ## holds, and the paper and inks stand on the shelf with what the sheet takes of each. Reprint: the cards you know and the market of the one you pick. Proofs: every
-## one that waits, on the wall. Staff: who works the press, the essence they may use, and what good work is worth.
+## one that waits, on the wall. Staff: who works the press, the essence they may use, and what good work is worth. Upgrade (1.21.0: it was at the foot of the
+## Staff page, where nobody looked for it): your press beside the next model, what gets better, what it takes, and its fittings.
 const LINE_H := 60.0             # from one drying line to the next
 
 static func page(win) -> void:
@@ -13,13 +14,15 @@ static func page(win) -> void:
 		"Reprint": _reprint(win, st)
 		"Proofs": _proofs(win, st)
 		"Staff and equipment": _staff(win, st)
+		"Upgrade": _upgrade(win, st)
 		_: _print(win, st)
 
 static func _tabs(win, st: Control) -> void:
 	var row := UIKit.hbox(3); Desk.put(st, row, Vector2(8, 4), Vector2(593, 20)); var b: Dictionary = win.b
 	for tp in BuildingWindow.PRESS_TABS:
 		var tk: String = tp[0]; var bt := UIKit.button("Proofs %d" % G.line_at(0).size() if tk == "Proofs" else String(tp[1]), func(): win.press_tab = tk; win.rebuild(), "Pill"); bt.toggle_mode = true; bt.set_pressed_no_signal(tk == win.press_tab); row.add_child(bt)
-		bt.tooltip_text = {"Make cards": "Print the proofs waiting: new cards from the Imbuing Altar, and reprints.", "Reprint": "Reprint cards you have discovered, with the essence each takes, and see their prices.", "Proofs": "Every imbued card waiting to be printed.", "Staff and equipment": "Who works the press, and its equipment."}[tk]
+		if tk == "Upgrade" and G.next_model(b) != "" and G.model_why(b) == "": Desk.paint(bt, Vector2(Desk.key_wide("Upgrade", "Pill") - 5.0, -1), Vector2(7, 7), func(ci): ci.draw_rect(Rect2(0, 0, 7, 7), UIKit.NIGHT); ci.draw_rect(Rect2(1, 1, 5, 5), Color("8ee08a")))      # it can be built now
+		bt.tooltip_text = {"Upgrade": "A better press: better cards, faster staff, more on every sheet.", "Make cards": "Print the proofs waiting: new cards from the Imbuing Altar, and reprints.", "Reprint": "Reprint cards you have discovered, with the essence each takes, and see their prices.", "Proofs": "Every imbued card waiting to be printed.", "Staff and equipment": "Who works the press, and its equipment."}[tk]
 	var who: Variant = G.worker_of(b); var crew_n: int = G.line_hands().size()      # 0.88.0: whoever on Card Production is at the press now
 	row.add_child(UIKit.spacer()); var lb := UIKit.button("Logo", func(): var hh = win.hud; hh.close_window(false); hh.open(LogoWindow.new(hh, b)), "Small"); lb.tooltip_text = "Change the logo printed on the back of every card."; row.add_child(lb)
 	var s: Array = win._state(); var short: String = "Switched off" if not b.get("on", true) else ("No staff" if crew_n == 0 else ("Not paid today" if not G.line_hands().any(func(h): return Crew.paid(h)) else "Staff elsewhere" if who == null else ("%s is hungry" % String(who.name) if not G.fed(who) else "%s is %s" % [String(who.name), "imbuing" if String(who.get("job", "")) == "imbue" else "printing"])))
@@ -117,7 +120,8 @@ static func _proofs(win, st: Control) -> void:
 
 # ------------------------------------------------------------------ who works it
 static func _staff(win, st: Control) -> void:
-	var b: Dictionary = win.b; var top := UIKit.vbox(0); Desk.put(st, top, Vector2(8, 28), Vector2(593, 90)); win._hero(top); var left := UIKit.vbox(4); Desk.put(st, left, Vector2(8, 124), Vector2(190, 150)); win._crew(left); win._equipment(left)
+	var b: Dictionary = win.b; var top := UIKit.vbox(0); Desk.put(st, top, Vector2(8, 28), Vector2(593, 90)); win._hero(top); var left := UIKit.vbox(4); Desk.put(st, left, Vector2(8, 124), Vector2(190, 150)); win._crew(left)
+	var uc := UIKit.card(2); left.add_child(uc[0]); uc[1].add_child(UIKit.label(G.model_name(b), "Strong")); uc[1].add_child(UIKit.label("Model %d of %d" % [G.model_no(b), G.model_count(b)], "Caption")); var ug := UIKit.button("See the upgrade" if G.next_model(b) != "" else "See the press", func(): win.press_tab = "Upgrade"; win.rebuild(), "Small"); ug.size_flags_horizontal = Control.SIZE_EXPAND_FILL; uc[1].add_child(ug)
 	var c := Control.new(); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; Desk.put(st, c, Vector2(208, 122), Vector2(393, 154))
 	if G.line_cap() > 0:
 		## 1.0.3: staff never imbue (only you do, at the Imbuing Altar). When no proof is waiting, Card Production reprints the assorted, high-demand run
@@ -133,6 +137,42 @@ static func _staff(win, st: Control) -> void:
 			Desk.put(c, pb, Vector2(x, 58), Vector2(cw, 19)); x += cw + 4.0
 	else: Desk.text(c, "Staff print here once the shop also has a Paper Vat, an Ink Mill and a Card Cutter.", Vector2(2, 14), 388, "Light", 14, 2)
 	Desk.words(c, "Printing and cutting count for half of a card's quality each:", Vector2(2, 82), 388, "Light", 14); DeskBack.quality(c, Vector2(0, 100), 391, G.tier(b), "Staff print")
+
+# ------------------------------------------------------------------ the next model
+static func _upgrade(win, st: Control) -> void:
+	var b: Dictionary = win.b; var nx: String = G.next_model(b); var t := G.tier(b); var nb: Dictionary = b.duplicate(); nb["lvl"] = int(b.lvl) + 1
+	_model(st, b, "note", Vector2(8, 30), "Your press", G.model_name(b), {}); var c := Desk.sheet(st, "note_mint", Vector2(306, 30), Vector2(292, 192))
+	if nx == "": Desk.words(c, "This is the best press there is", Vector2(14, 10), 262, "Title", 18); Desk.text(c, "Nothing prints better cards, or prints them faster.", Vector2(14, 38), 262, "", 14)
+	else:
+		c.queue_free(); _model(st, nb, "note_mint", Vector2(306, 30), "Next model", nx, b)
+	var foot := Control.new(); foot.mouse_filter = Control.MOUSE_FILTER_IGNORE; Desk.put(st, foot, Vector2(8, 228), Vector2(592, 48))
+	# what it takes, and the button
+	if nx != "":
+		var plan := Plans.lock(Plans.model_plan("card_press", int(b.lvl) + 1)); var why: String = G.model_why(b)
+		if plan != "": Desk.icon(foot, "lock", Vector2(300, 8)); Desk.text(foot, plan, Vector2(320, 8), 270, "Light", 14, 2)
+		else:
+			var cost: Dictionary = G.model_cost(b); var ready_: bool = int(Plans.kits().get(Plans.kit_key("card_press", int(b.lvl) + 1), 0)) > 0; var x := 300.0
+			if ready_: Desk.words(foot, "Built and ready to put in", Vector2(300, 10), 160, "LightStrong", 14)
+			else:
+				var n := 0
+				for k in cost:
+					var need: int = Coin.q(int(cost[k])) if k == "gold" else int(cost[k]); var have: int = G.funds() if k == "gold" else G.count(k); var low := have < need; var at := Vector2(x + (n % 2) * 78.0, 2.0 + (n / 2) * 21.0); n += 1
+					Desk.icon(foot, String(k), at); var l := Desk.words(foot, Coin.s(need) if k == "gold" else "%d of %d" % [mini(have, need), need], at + Vector2(19, 1), 58, "LightBad" if low else "LightStrong", 14); l.mouse_filter = Control.MOUSE_FILTER_STOP; l.tooltip_text = "Gold" if k == "gold" else String(DB.ITEMS[k][0])
+			Desk.key(foot, "Build it", func(): if G.fit_model(b): Sfx.play("build"); G.toast.emit("Built the %s." % G.model_name(b), "hammer"), Vector2(462, 6), Vector2(130, 30), "Primary", why, "It replaces your %s. Your proofs and your staff stay." % G.model_name(b))
+	# the fittings, bought once for this press
+	Desk.words(foot, "Fittings", Vector2(2, 0), 80, "LightStrong", 14); var fx := 2.0
+	for fid in DB.FIT_ORDER:
+		var fd: Array = DB.FITTINGS[fid]; var short := String(fd[0]).split(" ")[-1].capitalize(); var tip := "%s\n%s" % [String(fd[0]), String(fd[1])]
+		if G.has_fit(b, fid): var ch := UIKit.chip(short, "Good"); ch.mouse_filter = Control.MOUSE_FILTER_STOP; ch.tooltip_text = tip + "\nInstalled."; Desk.put(foot, ch, Vector2(fx, 20)); fx += 72.0
+		else:
+			var fb := Desk.key(foot, short, func(): if G.buy_fit(b, fid): Sfx.play("build", 0.7); G.toast.emit("Installed %s." % String(fd[0]), "hammer"), Vector2(fx, 18), Vector2(68, 19), "Small", "" if G.can_pay(fd[2]) else "%s\nCosts %s." % [tip, G.cost_words(fd[2])], "%s\nCosts %s." % [tip, G.cost_words(fd[2])]); fb.name = "Fit_" + String(fid); fx += 72.0
+static func _model(st: Control, b: Dictionary, paper: String, at: Vector2, head: String, nm: String, was: Dictionary) -> void:
+	## One press on its sheet: its picture, and the four things a better one does better. was: the one it is measured against.
+	var c := Desk.sheet(st, paper, at, Vector2(292, 192)); var t := G.tier(b); Desk.words(c, head, Vector2(14, 6), 120, "Caption", 13); Desk.words(c, "Model %d of %d" % [G.model_no(b), G.model_count(b)], Vector2(158, 6), 120, "Caption", 13, HORIZONTAL_ALIGNMENT_RIGHT)
+	Desk.words(c, nm, Vector2(14, 20), 264, "Title", 18); Desk.box(c, UIKit.sunk_box(Color("1f150e"), UIKit.NIGHT, 0, 0), Vector2(14, 44), Vector2(104, 84)); var shown := b.duplicate(); shown.erase("fit"); Desk.put(c, StationView.new(shown, Vector2(100, 80), 1.0), Vector2(16, 46), Vector2(100, 80))
+	var W: Array = DB.MODEL_WORK.card_press; Desk.text(c, String(W[t - 1]), Vector2(14, 134), 264, "Soft", 13, 3); var y := 46.0; var t0 := G.tier(was) if not was.is_empty() else t
+	for r in [["Staff print", String(DB.QUALITY[t]), t > t0, "The quality of cards your staff print."], ["Best by hand", String(DB.QUALITY[mini(5, t + 1)]), mini(5, t + 1) > mini(5, t0 + 1), "The best you can print yourself."], ["Cards a sheet", str(DB.RUN * G.batch(b)), not was.is_empty() and G.batch(b) > G.batch(was), "How many cards you print by hand at a time."], ["Staff speed", "x%s" % str(DB.TIER_SPEED[t]), float(DB.TIER_SPEED[t]) > float(DB.TIER_SPEED[t0]), "Compared with the first model."]]:
+		var l := Desk.words(c, String(r[0]), Vector2(128, y), 86, "Soft", 14); l.mouse_filter = Control.MOUSE_FILTER_STOP; l.tooltip_text = String(r[3]); Desk.words(c, String(r[1]), Vector2(206, y), 72, "Green" if r[2] else "Strong", 15, HORIZONTAL_ALIGNMENT_RIGHT); y += 20.0
 
 # ------------------------------------------------------------------ reprints and the market
 static func _reprint(win, st: Control) -> void:

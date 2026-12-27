@@ -3,27 +3,28 @@
 # swaps dress the portrait as they dress the sprite) at about three times its detail. Each size is drawn at its own size from the same
 # shapes, never scaled. Light from the top left; clean tone shapes; a selective outline, ink where a part is light.
 #   python3 art92_people_portraits.py
-from art92_people import PEOPLE, crowd
+from art92_people import PEOPLE, KIDS, FINE, crowd
 from art92_people_kit import *
 
-NAMES = ['merchant', 'trader'] + ['villager_%s' % c for c in 'abcdefghijkl'] + ['villager_m%02d' % k for k in range(1, 49)]      # 1.18.0: and the forty-eight more (crowd), for the customers' faces in windows
+NAMES = ['merchant', 'trader'] + ['villager_%s' % c for c in 'abcdefghijkl'] + ['villager_m%02d' % k for k in range(1, 49)] + sorted(FINE) + sorted(KIDS)      # 1.18.0: and the forty-eight more (crowd), for the customers' faces in windows
 
 
 class Port:
     """A portrait being drawn: k scales the shapes (1 at 64 px, 0.5 at 32 px), cols names each part's ramp."""
     def __init__(s, size, cols):
-        s.S = size; s.k = size / 64.0; s.c = Canvas(size, size, PAL); s.mat = {}; s.cols = dict(KEY); s.cols.update(cols)
+        s.ax = 1.0; s.S = size; s.k = size / 64.0; s.c = Canvas(size, size, PAL); s.mat = {}; s.cols = dict(KEY); s.cols.update(cols)
     def M(s, part):
         r = s.cols.get(part, part)
         if r not in s.mat: s.mat[r] = s.c.material(r)
         return s.mat[r]
-    def E(s, cx, cy, rx, ry): k = s.k; return s.c.ellipse(cx * k, cy * k, max(0.6, rx * k), max(0.6, ry * k))
-    def Pm(s, pts): k = s.k; return s.c.poly([(x * k, y * k) for x, y in pts])
-    def R(s, x0, y0, x1, y1): k = s.k; return s.c.rect(int(round(x0 * k)), int(round(y0 * k)), int(round(x1 * k)), int(round(y1 * k)))
+    def X(s, x): return 32 + (x - 32) * s.ax                          # 1.21.0: a child's shoulders are drawn narrower
+    def E(s, cx, cy, rx, ry): k = s.k; return s.c.ellipse(s.X(cx) * k, cy * k, max(0.6, rx * s.ax * k), max(0.6, ry * k))
+    def Pm(s, pts): k = s.k; return s.c.poly([(s.X(x) * k, y * k) for x, y in pts])
+    def R(s, x0, y0, x1, y1): k = s.k; x0 = s.X(x0); x1 = s.X(x1); return s.c.rect(int(round(x0 * k)), int(round(y0 * k)), int(round(x1 * k)), int(round(y1 * k)))
     def ball(s, mask, part, cx, cy, rx, ry, amb=0.3):
         k = s.k; return s.c.sphere(mask, s.M(part), cx * k, cy * k, rx * k, ry * k, amb=amb)
     def cyl(s, mask, part, x0, x1, amb=0.3):
-        k = s.k; return s.c.cylinder(mask, s.M(part), x0 * k, x1 * k, amb=amb)
+        k = s.k; return s.c.cylinder(mask, s.M(part), s.X(x0) * k, s.X(x1) * k, amb=amb)
     def px(s, x, y, part, step):
         k = s.k; s.c.put(int(x * k), int(y * k), PAL.col(s.cols.get(part, part), step))
 
@@ -185,8 +186,8 @@ def hat(p, o):
 
 
 def portrait(name, size):
-    o = PEOPLE[name]; p = Port(size, o.get('cols', {}))
-    hair(p, o, front=False); body(p, o); face = head(p, o); hair(p, o, True); beard(p, o); hat(p, o); features(p, o, face)
+    o = PEOPLE.get(name) or FINE.get(name) or KIDS[name]; p = Port(size, o.get('cols', {})); child = o['build'] == 'child'
+    hair(p, o, front=False); p.ax = 0.74 if child else 1.0; body(p, o); p.ax = 1.0; face = head(p, o); hair(p, o, True); beard(p, o); hat(p, o); features(p, o, face)
     cuts = {}
     for r, mi in p.mat.items():
         n = len(PAL.ramp(r)); cuts[mi] = ([0.42, 0.66, 0.9] if n >= 5 else [0.5, 0.8], 1)
@@ -195,12 +196,14 @@ def portrait(name, size):
     a = np.array(img)
     for y, x in zip(*np.nonzero(a[..., 3] > 0)):
         st = PAL.step_of(a[y, x, :3]); fig.m[y, x] = st[0] if st else 'ink'
-    return people_outline(img, fig)
+    out = people_outline(img, fig)
+    if not child: return out
+    low = Image.new('RGBA', (size, size)); low.paste(out, (0, 5 * size // 64)); return low      # a child stands lower in the frame
 
 
-def install():
+def install(only=None):
     crowd(); out = []
-    for n in NAMES:
+    for n in only or NAMES:
         for size, suf in ((64, ''), (32, '_s')):
             im = portrait(n, size); im.save(P('assets/portraits/%s%s.png' % (n, suf))); out.append((n + suf, im))
     print('portraits written:', len(out))
@@ -208,7 +211,7 @@ def install():
 
 
 if __name__ == '__main__':
-    out = install()
+    out = install(sys.argv[1:] or None)
     if os.environ.get('PREVIEW'):                                       # 0.92.0 (round 2): contact sheets only when asked for (PREVIEW=dir), never into a shared folder by default
         sheet([(n, im) for n, im in out if not n.endswith('_s')], os.path.join(PREVIEW, 'people_portraits.png'), scale=3, cols=7, bg=PAL.col('ui_walnut', 3))
         sheet([(n, im) for n, im in out if n.endswith('_s')], os.path.join(PREVIEW, 'people_portraits_small.png'), scale=4, cols=7, bg=PAL.col('ui_walnut', 3))

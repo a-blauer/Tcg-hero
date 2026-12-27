@@ -394,7 +394,7 @@ var rp_sel := ""                  # the card picked on the Reprint page (a marke
 var rp_zone := ""                 # its filter: "" every card, a zone, or "spells"
 var rp_sort := "price"            # "price", "demand" or "ready"
 var proof_sel := 0                # the proof picked on the Proofs page (its uid)
-const PRESS_TABS := [["Make cards", "Print"], ["Reprint", "Reprint"], ["Proofs", "Proofs"], ["Staff and equipment", "Staff"]]
+const PRESS_TABS := [["Make cards", "Print"], ["Reprint", "Reprint"], ["Proofs", "Proofs"], ["Upgrade", "Upgrade"], ["Staff and equipment", "Staff"]]
 func _press_page() -> void: DeskPress.page(self)      # 1.18.0: the four pages of the Card Press
 
 func _table() -> Dictionary:

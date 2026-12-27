@@ -187,7 +187,7 @@ func new_game(town_name: String, biome: String, seed_: int, slot_: int) -> void:
 		"items": {}, "line": [], "q": {},      # nothing to build or print with: wood, stone, fiber and pigments all come from the islands
 		"player": {"x": 0.0, "y": 0.0, "hp": 100.0, "level": 1, "xp": 0, "weapon": "sword", "owned": ["sword"], "wlv": {"sword": 1}, "perks": [], "deck": [0, 0, 0, 0, 0, 0, 0, 0], "bag": {"items": {"potion": 2}, "packs": []}},
 		"essences": [], "packs": [], "creatures": [], "cards": [], "codex": {}, "buildings": [], "crew": [], "away": [], "wages290": true, "shop_open": false, "hall_level": 1, "hall": [0, 0], "towns": {}, "seen": {},
-		"journal": 0, "loads250": true, "ranks260": true, "goals260": true, "next_uid": 1, "stats": {"kills": 0, "tamed": 0, "pressed": 0, "sold": 0, "earned": 0, "bred": 0, "duels": 0, "duel_wins": 0, "raids": 0, "caves": 0, "dungeons": 0, "bounties": 0, "chests": 0, "bosses": 0}, "saved_at": 0, "play_time": 0.0, "goals180": true, "goals240": true, "hall_fund": {}, "travel": {}, "scenes": {}, "starter": true,
+		"journal": 0, "loads250": true, "ranks260": true, "goals260": true, "reps330": true, "next_uid": 1, "stats": {"kills": 0, "tamed": 0, "pressed": 0, "sold": 0, "earned": 0, "bred": 0, "duels": 0, "duel_wins": 0, "raids": 0, "caves": 0, "dungeons": 0, "bounties": 0, "chests": 0, "bosses": 0}, "saved_at": 0, "play_time": 0.0, "goals180": true, "goals240": true, "hall_fund": {}, "travel": {}, "scenes": {}, "starter": true,
 		"relics": [], "studies": [], "ngplus": 0, "renown": 0, "tips": [], "raid_day": 0, "folk": [], "duel_day": {}, "ended": false, "boons": {"hp": 0, "mana": 0, "crit": 0, "atk": 0}, "poi": {}, "bounties": [], "bounty_day": 0, "mount": 0, "roads": [], "decor_store": {}, "decor93": true, "facade": {}, "finish": {}}
 	offline_report = {}; recalc()
 
@@ -395,6 +395,7 @@ func _migrate(d: Dictionary) -> void:
 	## Brings a save from the previous release up to date: everything that did not exist yet starts empty.
 	decor_retire(d); _been_under(d); Travel.older(d); GrandHall.older(d)
 	if not d.has("scenes"): d["scenes"] = {}                         # 1.18.0: the small places found
+	normal_names(d); _reps330(d)
 	if int(d.get("version", 1)) >= SAVE_VERSION: _goals180(d); _goals240(d); _goals260(d); return
 	var from_v := int(d.get("version", 1))
 	if from_v >= 9:                                                  # 9 to 10 only moved some goals in the journal; 10 to 11 is the new world, and nothing else
@@ -946,11 +947,16 @@ func gain_gear(id: String) -> bool:
 		state.player.gear.append(id)
 	state.stats["gear_found"] = int(state.stats.get("gear_found", 0)) + 1; gear_fit(); changed.emit(); return true
 func gear_name(id: String) -> String: return String(DB.zone_weapon(id).name) if ":" in id else String(DB.gear(id).name)
-const GEAR_DROP := {"foe": 0.012, "lead": 0.05, "boss": 0.35, "chest": 0.05, "cache": 0.10}      # the chance of a piece of the zone's gear: an enemy, a leader or elder, a boss; a chest in the open, a hidden one
+const GEAR_DROP := {"foe": 0.015, "lead": 0.08, "boss": 0.5, "chest": 0.08, "cache": 0.15}      # the chance of a piece of the zone's gear: an enemy, a leader or elder, a boss; a chest in the open, a hidden one. Each hero there has a chance of their own (World.crowd)
+const GEAR_DRY := 0.0006           # 1.21.0: and this much more for every enemy since the last piece: one in about 33 on average (it was one in 83), and seldom more than a hundred without any
 func roll_gear(zone: String, what: String) -> String:
 	## "" or the id of a piece of the zone's gear that drops: armor more often than a weapon, and kinds you lack a little before ones you have.
-	if not DB.ZONE_SETS.has(zone) or randf() >= float(GEAR_DROP[what]) * gear_luck: return ""
-	var pool: Array = DB.zone_armor_ids(zone) if randf() < 0.62 else DB.zone_weapon_ids(zone)
+	if not DB.ZONE_SETS.has(zone): return ""
+	var foe: bool = what in ["foe", "lead"]; var dry := int(state.get("gear_dry", 0)) if foe else 0
+	if randf() >= (float(GEAR_DROP[what]) + GEAR_DRY * dry) * gear_luck:
+		if foe: state["gear_dry"] = dry + 1
+		return ""
+	state["gear_dry"] = 0; var pool: Array = DB.zone_armor_ids(zone) if randf() < 0.62 else DB.zone_weapon_ids(zone)
 	var mine: Array = pool.filter(func(id): return class_why(String(id)) == "")      # 1.1.1: three drops in four are something your class can use
 	if not mine.is_empty() and randf() < 0.75: pool = mine
 	var mine_b: Array = (zw_owned() + state.player.get("gear", [])).map(func(id): return DB.bare(String(id)))
@@ -961,7 +967,7 @@ var gear_luck := 1.0               # for the tests
 func gear_scrap(id: String) -> int:
 	## What a piece is worth in gold. (Another exactly like one you have is sold off on the spot.) 1.13.0: about a tenth of what it was: found gear was
 	## the best trade in the game, far ahead of cards.
-	var lv: int = int(DB.zone_weapon(id).level) if ":" in id else int(DB.gear(id).level); return int(round((5.0 + 1.6 * lv) * Mods.worth(id))) * 10
+	var lv: int = int(DB.zone_weapon(id).level) if ":" in id else int(DB.gear(id).level); return int(round((3.0 + 0.9 * lv) * Mods.worth(id))) * 10      # 1.21.0: and less again, for about twice as much is found now
 var wmod := {}                      # 1.12.0: what the modifiers of the weapon in hand do in a fight (Mods.fights)
 func wm(k: String) -> float: return float(wmod.get(k, 0.0))
 func magic_hand() -> bool: return Arsenal.MAGIC.has(String(state.player.weapon))
@@ -2999,10 +3005,10 @@ func staff_night() -> void:
 func new_hand() -> Dictionary:
 	var used := []
 	for h in Crew.everyone(): used.append(String(h.name))
-	var names: Array = DB.FOLK_NAMES.filter(func(n): return not used.has(n))
+	var look := randi() % DB.VILLAGERS.size(); var names: Array = DB.names(Looks.fem("villager_" + String(DB.VILLAGERS[look])), true).filter(func(n): return not used.has(n))
 	var nm: String = String(names[randi() % names.size()]) if not names.is_empty() else "Give %d" % (state.crew.size() + 1)
 	var ks: Array = DB.KNACKS.keys()
-	return {"uid": uid(), "name": nm, "look": randi() % DB.VILLAGERS.size(), "hue": snappedf(randf(), 0.01), "knack": String(ks[randi() % ks.size()]), "post": "", "day": int(state.day), "ups": [], "paid": int(state.day)}
+	return {"uid": uid(), "name": nm, "look": look, "hue": snappedf(randf(), 0.01), "knack": String(ks[randi() % ks.size()]), "post": "", "day": int(state.day), "ups": [], "paid": int(state.day)}
 
 func add_hands(n: int) -> void:
 	## Hands taken on for nothing: old saves that had staff before staff were people, and the tests.
@@ -3072,6 +3078,7 @@ func ring_up(card: Dictionary, price: int, kind := "browser", exact := false, by
 	var rare: bool = int(card.v) >= 2; var rp: int = int(DB.PATRONS[kind].rep) + int(card.v) + (2 if exact else 0)
 	selling = true; market_sold(card); remove_card(card); earn(price); state.stats.sold += 1; flag("sell")
 	var t := today(); t.sold = int(t.sold) + 1; t.gold = int(t.gold) + price; t.best = max(int(t.best), price)
+	if String(card.get("grade", "living")) == "living": rp = 1; tip("found_card", "Cards you found sell for gold. Cards your own shop made also earn it a name.")      # 1.21.0: not off your press: it says little about the shop. (Found cards had a new shop at rank 2 before it had made one)
 	add_rep(int(round(rp * (1.5 if price_tier() == 0 else 1.0))))
 	note("sold"); note("gold", price)
 	if rare: note("rare")
@@ -3647,12 +3654,12 @@ func host_expect(i: int) -> int:
 func host_announce(i: int) -> bool:
 	if host_why(i) != "": return false
 	var d := host_day(); var sd := hash([int(state.seed), d, i, 6101]); var r := RandomNumberGenerator.new(); r.seed = sd
-	var n := clampi(int(round(float(host_expect(i)) * r.randf_range(0.85, 1.15))), 0, mini(host_seats(), DB.TOUR_NAMES.size()))
-	var pool: Array = DB.TOUR_NAMES.duplicate(); var people := []
+	var n := clampi(int(round(float(host_expect(i)) * r.randf_range(0.85, 1.15))), 0, mini(host_seats(), DB.TOUR_W.size() + DB.TOUR_M.size()))
+	var pool: Array = DB.TOUR_W + DB.TOUR_M; var people := []
 	var t0: float = DB.DAY_START + 1.0 if d > int(state.day) else maxf(hour() + 0.4, DB.DAY_START + 1.0)
 	for k in n:
 		var j := r.randi() % pool.size(); var nm := String(pool[j]); pool.remove_at(j)
-		people.append({"name": nm, "rate": r.randf() * 0.8, "look": r.randi() % 997, "hue": r.randf(), "arrive": r.randf_range(t0, DB.TOUR_HOUR - 0.3), "st": "due", "seat": -1, "paid": 0, "place": 0})
+		people.append({"name": nm, "rate": r.randf() * 0.8, "look": Looks.someone(DB.TOUR_W.has(nm), r.randi() % 997, DB.TOWNSFOLK), "hue": r.randf(), "arrive": r.randf_range(t0, DB.TOUR_HOUR - 0.3), "st": "due", "seat": -1, "paid": 0, "place": 0})
 	if i == 2 and n >= 6:                                                   # a master of the Ring comes to the Masters Cup
 		var mp: Dictionary = people[r.randi() % n]; mp["name"] = String(DB.TOUR_MASTERS[r.randi() % DB.TOUR_MASTERS.size()]); mp["rate"] = 0.9 + 0.1 * r.randf(); mp["master"] = true
 	people.sort_custom(func(a, b): return float(a.arrive) < float(b.arrive))
@@ -3873,7 +3880,8 @@ func host_match() -> Dictionary:
 	m["end"] = maxf(float(m.end), float(state.time) + _host_hours(6.0))  # sat down to play: your opponent does not walk off while you do
 	var standing: int = (h.draws[-1] as Array).size(); var rnd: int = 1 if bool(m.third) else clampi(2 - int(round(log(float(standing)) / log(2.0))) + 1, 0, 2)
 	var p: Dictionary = h.people[rv]
-	var cfg := tour_cfg(int(h.tier), rnd, String(p.name), hash([int(h.seed), standing, rv, 7]), float(p.rate), bool(m.third), int(p.look))
+	var cfg := tour_cfg(int(h.tier), rnd, String(p.name), hash([int(h.seed), standing, rv, 7]), float(p.rate), bool(m.third), int(p.look) if not p.get("master", false) else -1)
+	if not p.get("master", false): cfg["hue"] = float(p.hue)
 	cfg["again_win"] = "Back to the tables"; cfg["title"] = "%s: %s" % [String(DB.TOURNEYS[int(h.tier)].name), "match for third place" if bool(m.third) else host_round_of(standing)]
 	cfg["on_again"] = func(w): var hh = w.hud; hh.close_window(false); hh.open(HostWindow.new(hh))
 	cfg["on_end"] = func(w: int) -> Array: return host_result(w == 0)
@@ -3952,7 +3960,7 @@ func tour_enter(i: int) -> bool:
 func _tour_draw(i: int) -> void:
 	## Tonight's bracket of eight at the Champions' Hall, you in the first place.
 	var sd := hash([state.seed, state.day, i, 4107]); var r := RandomNumberGenerator.new(); r.seed = sd
-	var pool: Array = DB.TOUR_NAMES.duplicate(); var names := ["You"]; var rate := [0.0]
+	var pool: Array = DB.TOUR_W + DB.TOUR_M; var names := ["You"]; var rate := [0.0]
 	for k in 7:
 		var j := r.randi() % pool.size(); names.append(String(pool[j])); pool.remove_at(j); rate.append(r.randf() * 0.8)
 	if i >= 2:                                                          # the masters play in the top two, in different quarters of the draw, and seldom go out early
@@ -4026,14 +4034,18 @@ func tour_zones(i: int) -> Array:
 func tour_match() -> Dictionary:
 	## The match you are about to play, for RingWindow: the opponent's deck and play get better every round up the bracket.
 	var tr := tour(); var rnd := 1 if bool(tr.third) else int(tr.round); var rv := tour_rival()
-	return tour_cfg(int(tr.tier), rnd, String(tr.names[rv]), hash([int(tr.seed), rnd, rv, 7]), float(tr.rate[rv]), bool(tr.third), rv)
-func tour_face(look: int) -> String: return "actors/" + ["trader", "merchant", "villager_a", "villager_b", "villager_c", "villager_d"][look % 6]      # by their place in the draw; the masters stand in the places 5, 3 and 7
-func tour_cfg(i: int, rnd: int, who: String, sd: int, rate: float, third := false, look := 0) -> Dictionary:
+	return tour_cfg(int(tr.tier), rnd, String(tr.names[rv]), hash([int(tr.seed), rnd, rv, 7]), float(tr.rate[rv]), bool(tr.third))
+func tour_face(who: String) -> String:
+	## 1.21.0: a tournament player's sheet, by their name: a woman for a woman's name, the same person each time, and a face of their own for each master.
+	if DB.TOUR_LOOKS.has(who): return "actors/" + String(DB.TOUR_LOOKS[who])
+	return "actors/villager_" + String(DB.TOWNSFOLK[Looks.someone(DB.TOUR_W.has(who), absi(hash(who)) % 997, DB.TOWNSFOLK)])
+func tour_hue(who: String) -> float: return -1.0 if DB.TOUR_LOOKS.has(who) else float(absi(hash(who)) % 97) / 97.0
+func tour_cfg(i: int, rnd: int, who: String, sd: int, rate: float, third := false, look := -1) -> Dictionary:
 	## A match of tournament i in round rnd against `who`. A master of the Ring brings their own deck and way of playing.
 	var c: Dictionary = DB.TOURNEYS[i]; var pool := tour_zones(i); var bz: String = pool[absi(sd) % pool.size()]
 	var luck := float(c.luck) + float(DB.TOUR_STEP[1]) * rnd + rate * 0.5; var skill := minf(1.0, float(c.skill) + float(DB.TOUR_STEP[0]) * rnd + rate * 0.06)
 	var stage: String = "Match for third place" if third else String(DB.TOUR_ROUNDS[rnd])
-	return Ring.master({"name": who, "deck": Ring.npc_deck(bz, sd, luck), "skill": skill, "actor": tour_face(look), "can_again": false,
+	return Ring.master({"name": who, "deck": Ring.npc_deck(bz, sd, luck), "skill": skill, "actor": tour_face(who) if look < 0 else "actors/villager_" + String(DB.TOWNSFOLK[look % DB.TOWNSFOLK.size()]), "hue": tour_hue(who), "can_again": false,
 		"again_win": "Back to the bracket", "title": "%s: %s" % [String(c.name), stage.to_lower()], "tour": true,
 		"on_again": func(w): var hh = w.hud; hh.close_window(false); hh.open_tournament(),
 		"on_end": func(w: int) -> Array: return tour_result(w == 0)}, who, sd, luck)
@@ -4945,8 +4957,10 @@ func regulars() -> Array:
 func hearts(who: Dictionary) -> int: return clampi(int(who.get("loyal", 0)) / int(DB.LOYAL.heart), 0, 5) if not who.is_empty() else 0
 func visitor(kind: String, isle := "") -> Dictionary:
 	## Who the next customer of this kind is: someone who has been in before, or a new face, who is then remembered.
-	var back: Array = regulars().filter(func(r): return String(r.kind) == kind and int(r.get("in", 0)) == 0)
-	if not back.is_empty() and randf() < float(DB.RETURN_CHANCE) + 0.02 * rep_rank():
+	## 1.21.0: nobody comes in again until a few days have gone by (DB.RETURN_DAYS), and while few people know the shop nearly everyone is new. In a new game the
+	## same two or three used to come back several times a day.
+	var back: Array = regulars().filter(func(r): return String(r.kind) == kind and int(r.get("in", 0)) == 0 and int(state.day) - int(r.get("day", 0)) >= int(DB.RETURN_DAYS[1 if hearts(r) >= 3 else 0]))
+	if not back.is_empty() and randf() < (float(DB.RETURN_CHANCE) + 0.02 * rep_rank()) * minf(1.0, float(back.size()) / 10.0):
 		var total := 0.0
 		for r in back: total += return_weight(r)
 		var x := randf() * total
@@ -4956,9 +4970,9 @@ func visitor(kind: String, isle := "") -> Dictionary:
 		return back[0]
 	var used := {}
 	for r in regulars(): used[String(r.name)] = true
-	var names: Array = DB.CUSTOMER_NAMES.filter(func(n): return not used.has(n))
+	var look := _new_look(kind); var names: Array = DB.names(Looks.fem(Looks.visitor(kind, look))).filter(func(n): return not used.has(n))
 	var fresh_id := uid()
-	var fresh := {"id": fresh_id, "uid": fresh_id, "name": String(names[randi() % names.size()]) if not names.is_empty() else "Visitor %d" % (regulars().size() + 1), "kind": kind, "look": randi() % DB.TOWNSFOLK.size(), "hue": snappedf(randf(), 0.01),
+	var fresh := {"id": fresh_id, "uid": fresh_id, "name": String(names[randi() % names.size()]) if not names.is_empty() else "Visitor %d" % (regulars().size() + 1), "kind": kind, "look": look, "hue": snappedf(randf(), 0.01),
 		"isle": isle, "likes": String(DB.BIOMES[randi() % DB.BIOMES.size()]) if isle == "" else isle, "visits": 0, "loyal": 0, "known": false, "talked": 0, "day": int(state.day)}
 	regulars().append(fresh)
 	if regulars().size() > DB.REGULAR_CAP:                             # the town only keeps track of so many: the stranger you know least is forgotten
@@ -4968,6 +4982,38 @@ func visitor(kind: String, isle := "") -> Dictionary:
 			if drop.is_empty() or int(r.loyal) < int(drop.loyal) or (int(r.loyal) == int(drop.loyal) and int(r.day) < int(drop.day)): drop = r
 		if not drop.is_empty(): regulars().erase(drop)
 	return fresh
+func _new_look(kind: String) -> int:
+	## 1.21.0: how a new face looks: like nobody who has been in lately, as far as there are looks enough.
+	var n: int = {"kid": Looks.d().get("children", ["child_a"]).size(), "collector": DB.COLLECTORS.size(), "patron": DB.FINE_FOLK.size()}.get(kind, DB.TOWNSFOLK.size()); var lately := {}
+	var rs := regulars(); var plain: bool = not kind in ["kid", "collector", "patron"]
+	for i in range(rs.size() - 1, maxi(-1, rs.size() - 1 - n * (1 if plain else 4)), -1):
+		var k := String(rs[i].kind)
+		if k == kind or (plain and not k in ["kid", "collector", "patron"]): lately[posmod(int(rs[i].look), n)] = true
+		if lately.size() >= n - maxi(2, n / 6): break
+	var free: Array = range(n).filter(func(q): return not lately.has(q)); return int(free[randi() % free.size()]) if not free.is_empty() else randi() % n
+func _reps330(d: Dictionary) -> void:
+	## 1.21.0: the ranks ask for more reputation. A save from before keeps its rank and its way to the next one.
+	if d.get("reps330", false): return
+	d["reps330"] = true; var rep_ := int(d.get("rep", 0)); var last: int = DB.REP_WAS.size() - 1
+	for i in range(last, -1, -1):
+		if rep_ < int(DB.REP_WAS[i]): continue
+		var into := float(rep_ - int(DB.REP_WAS[i])); var lo := int(DB.REP_RANKS[i][0])
+		d["rep"] = lo + (int(into) if i == last else int(into / float(int(DB.REP_WAS[i + 1]) - int(DB.REP_WAS[i])) * float(int(DB.REP_RANKS[i + 1][0]) - lo))); return
+func normal_names(d: Dictionary) -> void:
+	## 1.21.0: everyday names for the people an older save remembers. Each keeps the first letter of the one they had; whoever writes for a card has the name that took the old one's place.
+	var ok := {}; var used := {}
+	for n in DB.CUSTOMER_W + DB.CUSTOMER_M: ok[n] = true
+	for r in d.get("regulars", []): if ok.has(String(r.name)): used[String(r.name)] = true
+	for r in d.get("regulars", []):
+		if ok.has(String(r.name)): continue
+		var was := String(r.name); var pool: Array = DB.names(Looks.fem(Looks.visitor(String(r.kind), int(r.get("look", 0))))).filter(func(n): return not used.has(n))
+		if pool.is_empty(): continue
+		var same: Array = pool.filter(func(n): return String(n)[0] == was[0]); r["name"] = String(same[0] if not same.is_empty() else pool[int(r.get("id", 0)) % pool.size()]); used[String(r.name)] = true
+		for o in d.get("repairs", []): if int(o.get("who", 0)) == int(r.get("id", -1)): o["name"] = String(r.name)
+	for key in ["orders", "mail"]:
+		for o in d.get(key, []): if typeof(o) == TYPE_DICTIONARY and DB.ORDER_WAS.has(String(o.get("who", ""))): o["who"] = String(DB.ORDER_NAMES[DB.ORDER_WAS.find(String(o.who))])
+	var wrote_: Dictionary = d.get("wrote", {}) if d.get("wrote") is Dictionary else {}
+	for i in DB.ORDER_WAS.size(): if wrote_.has(DB.ORDER_WAS[i]): wrote_[DB.ORDER_NAMES[i]] = int(wrote_.get(DB.ORDER_NAMES[i], 0)) + int(wrote_[DB.ORDER_WAS[i]]); wrote_.erase(DB.ORDER_WAS[i])
 func return_weight(r: Dictionary) -> float:
 	## How likely someone who has been in before is to be the next one back: the ones who like the shop most, far more than a stranger you never spoke to.
 	return 1.0 + float(r.get("loyal", 0)) / 20.0 if (r.get("known", false) or int(r.get("loyal", 0)) > 0) else float(DB.STRANGER_WEIGHT)
@@ -4982,7 +5028,7 @@ func who_name(who: Dictionary, kind := "browser") -> String:
 	return String(who.name) if (not who.is_empty() and who.get("known", false)) else "A %s" % String(DB.PATRONS[kind].name).to_lower()
 func decoys(who: Dictionary, n := 2) -> Array:
 	## Names that are not theirs, to pick among when you greet a regular. With Good memory there is one fewer.
-	var pool: Array = DB.CUSTOMER_NAMES.filter(func(x): return String(x) != String(who.name)); pool.shuffle()
+	var pool: Array = DB.names(Looks.fem(Looks.visitor(String(who.get("kind", "browser")), int(who.get("look", 0))))).filter(func(x): return String(x) != String(who.name)); pool.shuffle()
 	return pool.slice(0, n)
 
 # ------------------------------------------------------------------ haggling: back and forth, nobody storms out over one question
@@ -5028,7 +5074,7 @@ func today() -> Dictionary:
 			var g: Array = pool.pop_at(r.randi() % pool.size()); var scale := clampf(0.05 + 0.07 * rep_rank() + 0.04 * int(state.hall_level), 0.0, 1.0)
 			var n := int(round(lerpf(float(g[2]), float(g[3]), scale * r.randf_range(0.6, 1.0))))
 			if g[0] == "gold": n = int(round(n / 50.0)) * 50
-			goals.append({"id": g[0], "ev": g[1], "n": max(1, n), "prog": 0, "done": false, "text": (String(g[4]) % Coin.s(max(1, n))) if String(g[0]) == "gold" else (String(g[4]) % max(1, n)), "gold": int(max(10.0, float(g[5]) * max(1, n) * 0.5)), "rep": 8 + 2 * rep_rank()})
+			goals.append({"id": g[0], "ev": g[1], "n": max(1, n), "prog": 0, "done": false, "text": (String(g[4]) % Coin.s(max(1, n))) if String(g[0]) == "gold" else (String(g[4]) % max(1, n)), "gold": int(max(10.0, float(g[5]) * max(1, n) * 0.5)), "rep": 5 + 2 * rep_rank()})
 		state["today"] = {"day": int(state.day), "sold": 0, "gold": 0, "lost": 0, "rep": 0, "best": 0, "goals": goals}
 	return state.today
 
@@ -5187,7 +5233,7 @@ func milestones() -> Array:
 	for m in DB.MILESTONES:
 		var step := int(got.get(m[0], 0)); var steps: Array = m[3]; var val := milestone_value(String(m[0]))
 		var nxt := int(steps[step]) if step < steps.size() else -1
-		out.append({"id": m[0], "name": m[1], "what": m[2], "value": val, "step": step, "steps": steps.size(), "next": nxt, "ready": nxt >= 0 and val >= nxt, "rep": int(m[4]) * (step + 1), "gold": 60 * (step + 1) * (step + 1)})
+		out.append({"id": m[0], "name": m[1], "what": m[2], "value": val, "step": step, "steps": steps.size(), "next": nxt, "ready": nxt >= 0 and val >= nxt, "rep": roundi(float(m[4]) * (step + 1) * 0.6 / 5.0) * 5, "gold": 60 * (step + 1) * (step + 1)})
 	return out
 
 func claim_milestone(id: String) -> bool:
@@ -5246,7 +5292,7 @@ func tavern_player(who: String) -> Dictionary:
 		if String(row[0]) != who: continue
 		var t := int(row[3]); var h := absi(hash(who))
 		return {"name": who, "island": String(row[1]), "skill": float(row[2]), "tier": t, "level": String(DB.TAVERN_TIERS[t][0]), "stake": 0 if t == 0 and first_game() else int(DB.TAVERN_TIERS[t][1]),
-			"actor": "actors/villager_" + DB.VILLAGERS[h % DB.VILLAGERS.size()], "hue": float(h % 97) / 97.0}
+			"actor": "actors/villager_" + DB.VILLAGERS[Looks.someone(DB.TAVERN_WOMEN.has(who), h % 997, DB.VILLAGERS)], "hue": float(h % 97) / 97.0}
 	return {}
 
 func tavern_tables(day := -1) -> Array:
@@ -5271,7 +5317,7 @@ func tavern_match(p: Dictionary) -> Dictionary:
 	var deck: Array = Ring.master({}, who, seed_m, luck_m).get("deck", [])       # a master's deck is built, not dealt
 	if deck.is_empty(): deck = tavern_deck(p)
 	var regular := DB.REGULARS.any(func(rg): return String(rg[0]) == who)
-	return Ring.master({"title": "The Gilded Hand", "name": who, "deck": deck, "skill": float(p.skill), "actor": String(p.get("actor", "actors/villager_a")), "stake": stake, "can_again": false, "on_end": func(w: int) -> Array:
+	return Ring.master({"title": "The Gilded Hand", "name": who, "deck": deck, "skill": float(p.skill), "actor": String(p.get("actor", "actors/villager_a")), "hue": float(p.get("hue", -1.0)), "stake": stake, "can_again": false, "on_end": func(w: int) -> Array:
 		var lines := []
 		if w < 0:
 			if stake > 0: gain(stake); lines.append("It's a draw. You get your %s gold back." % Coin.s(stake))

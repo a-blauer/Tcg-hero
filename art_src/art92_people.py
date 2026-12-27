@@ -270,16 +270,38 @@ KIDS = {
 }
 KIDS['child_g']['cols']['hat'] = 'cloth_orange'
 
+# 1.21.0: the shop's collectors and patrons. There was one of each (the trader, the merchant), so every collector who came in was the same man.
+# A collector wears a long coat and a box of cards at the belt; a patron is dressed in rich colors with gold on them.
+FINE = {
+ 'collector_a': F('f', 'coat', 'bob', dict(skin='skin_2', hair='hair_auburn', shirt='fur_cream', coat='cloth_teal', legs='cloth_black', boot='leather', belt='wood_dark', trim='brass', scarf='cloth_yellow', hat='berry', eye='cloth_green'), neck='scarf', hat='beret', glasses='gold', deck=True),
+ 'collector_b': F('thin', 'coat', 'short', dict(skin='skin_3', hair='hair_gray', shirt='cloth_white', coat='cloth_navy', legs='cloth_gray', boot='cloth_black', belt='bark_dark', trim='silver', scarf='cloth_red', hat='cloth_brown', eye='slate'), neck='collar', hat='cap', glasses='iron', beard='short', old=1, deck=True),
+ 'collector_c': F('stout_f', 'coat', 'curly', dict(skin='skin_6', hair='hair_brown', shirt='cloth_white', coat='cloth_purple', legs='cloth_black', boot='bark_dark', belt='wood_dark', trim='gold', scarf='cloth_orange', eye='cloth_brown'), neck='scarf', deck=True),
+ 'collector_d': F('tall', 'coat', 'swept', dict(skin='skin_1', hair='hair_blond', shirt='ice', coat='cloth_green', legs='bark_dark', boot='leather', belt='cloth_brown', trim='brass', scarf='cloth_blue', eye='cloth_blue'), neck='scarf', freckles=True, deck=True),
+ 'collector_e': F('f', 'coat', 'long', dict(skin='skin_1', hair='hair_ginger', shirt='cloth_white', coat='clay', legs='cloth_navy', boot='wood_dark', belt='cloth_brown', trim='brass', hat='cloth_teal', eye='cloth_green'), neck='collar', hat='beanie', deck=True),
+ 'collector_f': F('stout', 'coat', 'bald', dict(skin='skin_5', hair='hair_black', shirt='fur_cream', coat='cloth_red', legs='cloth_black', boot='bark_dark', belt='wood_dark', trim='gold', eye='cloth_brown'), neck='collar', beard='full', glasses='gold', deck=True),
+ 'collector_g': F('a', 'coat', 'crest', dict(skin='skin_hobgoblin', hair='hair_black', shirt='fur_cream', coat='cloth_blue', legs='cloth_brown', boot='leather', belt='bark_dark', trim='brass', scarf='cloth_yellow', eye='gold'), neck='scarf', deck=True),
+ 'patron_a': F('f', 'dress', 'bun', dict(skin='skin_2', hair='salt', coat='berry', shirt='cloth_white', legs='cloth_purple', boot='cloth_purple', belt='gold', trim='gold', eye='slate'), neck='collar', old=1, glasses='gold'),
+ 'patron_b': F('tall', 'coat', 'swept', dict(skin='skin_3', hair='hair_gray', shirt='cloth_white', coat='cloth_navy', legs='cloth_black', boot='cloth_black', belt='gold', trim='gold', scarf='berry', eye='cloth_blue'), neck='scarf', beard='moustache', old=1),
+ 'patron_c': F('stout_f', 'dress', 'long', dict(skin='skin_5', hair='hair_black', coat='cloth_purple', shirt='fur_cream', legs='cloth_purple', boot='bark_dark', belt='gold', trim='gold', hat='cloth_yellow', eye='cloth_brown'), neck='collar', hat='beret'),
+ 'patron_d': F('stout', 'robe', 'short', dict(skin='skin_4', hair='wood_dark', coat='cloth_teal', trim='gold', boot='bark_dark', legs='cloth_brown', hat='berry', eye='cloth_brown'), hat='cap', beard='full'),
+ 'patron_e': F('f', 'dress', 'braid', dict(skin='skin_1', hair='hair_blond', coat='cloth_blue', shirt='cloth_white', legs='cloth_navy', boot='cloth_black', belt='gold', trim='gold', eye='cloth_blue'), neck='collar'),
+ 'patron_f': F('a', 'robe', 'bald', dict(skin='skin_6', hair='salt', coat='cloth_red', trim='gold', boot='cloth_black', legs='cloth_brown', eye='cloth_brown'), beard='short', old=1),
+ 'patron_g': F('f', 'coat', 'pony', dict(skin='skin_4', hair='hair_auburn', shirt='cloth_white', coat='fur_cream', legs='cloth_brown', boot='leather', belt='gold', trim='gold', scarf='berry', eye='cloth_green'), neck='scarf'),
+ 'wren': F('f', 'apron', 'bun', dict(skin='skin_3', hair='hair_gray', shirt='ice', coat='cloth_navy', legs='cloth_brown', boot='leather', belt='wood_dark', trim='brass', scarf='cloth_red', eye='cloth_brown'), neck='collar', old=1, glasses='gold'),      # who ran the press for your grandmother: she was the trader in other colors
+}
+WOMEN = ('f', 'stout_f')
+def is_woman(name, o): return o['build'] in WOMEN or (o['build'] == 'child' and (o['outfit'] == 'dress' or o['hair'] in ('twin', 'braid', 'pony')))
+
 
 def folk(names=None):
     crowd(); bad = 0; out = []
-    people = dict(PEOPLE); people.update(KIDS)
+    people = dict(PEOPLE); people.update(KIDS); people.update(FINE)
     for name, o in people.items():
         if names and name not in names: continue
         sh = sheet(o); save(sh, name); bad += check_frames(name, sh); out.append(name)
     print('townsfolk written:', len(out), 'sheets; frames with a fault:', bad)
     # data/people.json: for each sheet, the ramps of what a crowd may swap, so the game can dress the same person in other colours
-    pj = {'sheets': {}, 'families': CLOTH_FAMILIES, 'ramps': {}}
+    pj = {'sheets': {}, 'families': CLOTH_FAMILIES, 'ramps': {}, 'women': [n for n, o in people.items() if is_woman(n, o)]}      # 1.21.0: whose name should be a woman's
     for name, o in people.items():
         sw = {}
         for mat in SWAPPABLE:

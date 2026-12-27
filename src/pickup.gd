@@ -17,6 +17,7 @@ var net_from := 0             # 1.9.0: which player's game holds it
 ## glint off it (gold for coin, its rarity's colour for a card, its own for essence). A card lies in a small pool of its rarity's light,
 ## essence in its own glow, and both give off a little light after dark.
 var glint: Node2D
+var tag: Label = null
 var glint_t := 0.0
 var glint_col := Color.WHITE
 
@@ -35,6 +36,8 @@ func _ready() -> void:
 		var gid := String(inst.id); var zc: Color = DB.ZONE_COL.get(DB.item_zone(gid), Color.WHITE)
 		spr.texture = GearUI.icon_tex(gid); glint_col = zc.lightened(0.4)
 		var au3 := DB.aura_sprite(zc, 24.0, 10.0); add_child(au3); move_child(au3, 0); FxDraw.glow(self, Vector2(0, -6), zc, 0.5, 0.6)
+		tag = Label.new(); tag.text = G.gear_name(gid); tag.add_theme_font_override("font", DB.fonts["Jersey10-Regular"]); tag.add_theme_font_size_override("font_size", 12); tag.add_theme_color_override("font_color", zc.lightened(0.5)); tag.add_theme_color_override("font_outline_color", Color("171320")); tag.add_theme_constant_override("outline_size", 4)      # 1.21.0: its name over it, once you are near enough to go and get it
+		add_child(tag); tag.reset_size(); tag.position = Vector2(roundf(-tag.size.x / 2.0), -36); tag.z_index = 30; tag.modulate.a = 0.0; Net.hushed += 1; Sfx.src = global_position; Sfx.play("seal", 0.8); Sfx.src = Vector2.INF; Net.hushed -= 1
 	if item == "plans":                                                # 1.7.0: a boss's plans: a sheet of blueprint in a pillar of its own light
 		var gv := String(BossBook.ALL[String(inst.boss)].gives[0]); spr.texture = Trophy.icon(gv.get_slice(":", 1), 24) if gv.begins_with("trophy:") else (UIKit.kit("jar_%s" % gv.get_slice(":", 1)) if gv.begins_with("essence:") else DB.t("ui/plans")); glint_col = Color("bfe4ff"); var au4 := DB.aura_sprite(Color("6ab8ff"), 40.0, 18.0); add_child(au4); move_child(au4, 0); FxDraw.glow(self, Vector2(0, -8), Color("7ac0ff"), 0.9, 0.9); FxSheet.play(world.floor_fx, "pillar", position, "crystal_blue")
 	if item == "essence":
@@ -58,6 +61,7 @@ func _physics_process(dt: float) -> void:
 	glint_t -= dt
 	if glint_t < -1.6 - randf() * 0.4: glint_t = 0.32
 	if glint != null: glint.queue_redraw()
+	if tag != null: tag.modulate.a = move_toward(tag.modulate.a, 1.0 if position.distance_to(world.player.position) < 210.0 and age > 0.25 else 0.0, dt * 4.0)
 	var d: Vector2 = world.player.position - position
 	var room := _room()
 	## 0.66.6: something you have no room for stays where it lies. It used to fly to you, bounce off and try again, with a message and a sound every
@@ -93,7 +97,7 @@ static var told := {}          # the kinds of thing the player has already been 
 func _full() -> void:
 	if age > full_t:
 		full_t = age + 4.0; Sfx.play("error", 0.5)
-		G.toast.emit("Your essence pouch is full. Store it in your shop." if item == "essence" else "Your bag is full: no room for %s." % String(DB.ITEMS[item][0]).to_lower(), item)
+		G.toast.emit("Your essence pouch is full. Store it in your shop." if item == "essence" else "Your bag is full: no room for %s." % (G.gear_name(String(inst.id)) if item == "gear" else String(DB.ITEMS[item][0]).to_lower()), "shield" if item == "gear" else item)
 
 func _collect() -> bool:
 	var was_src := Sfx.src; Sfx.src = position; Net.air_on(Net.HERO); var out := _collected(); Net.air_off(); Sfx.src = was_src; return out

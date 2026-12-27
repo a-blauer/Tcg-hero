@@ -2,8 +2,8 @@ class_name DeskFront
 ## 1.18.0: the pages of what stands on the shop floor, each laid out as the thing it is (see Desk).
 
 # ================================================================== the Letter Box, and the Preorder Desk
-const WRITERS := {"Mrs. Quill": ["villager_k", 0.3], "Young Tobias": ["villager_g", 0.0], "The Harbormaster": ["villager_c", 0.62], "Dame Ashby": ["villager_j", 0.0], "A blimp captain": ["trader", 0.6],
-	"Brother Aldous": ["villager_h", 0.0], "The Alderman": ["villager_d", 0.5], "Widow Finch": ["villager_f", 0.7], "A traveling tutor": ["villager_e", 0.0], "The Lamplighter": ["villager_a", 0.12]}      # who writes: their portrait
+const WRITERS := {"Mrs. Carter": ["villager_k", 0.3], "Tommy Reed": ["villager_g", 0.0], "Captain Hayes": ["villager_c", 0.62], "Miss Ashby": ["patron_g", 0.0], "Mr. Brooks": ["trader", 0.6],
+	"Mr. Aldridge": ["villager_h", 0.0], "The mayor": ["villager_d", 0.5], "Mrs. Finch": ["villager_f", 0.7], "Miss Palmer": ["villager_e", 0.0], "Mr. Foster": ["villager_a", 0.12]}      # who writes: their portrait
 static func letters(win) -> void:
 	## A rack of ten pigeonholes, one for each of the people who write; a letter waiting in one shows the card it asks for as its stamp, a green seal if you
 	## have that card, and how many days are left. The letter picked lies open on the desk under the rack, beside the card.
@@ -104,7 +104,7 @@ static func auction(win) -> void:
 	var i := 0
 	for k in there:
 		if i >= 10: break
-		var who: Dictionary = there[k]; var at := AtlasTexture.new(); var sheet := "actors/villager_" + String(DB.TOWNSFOLK[int(who.look) % DB.TOWNSFOLK.size()]); at.atlas = DB.t(sheet); at.region = Rect2(0, 80, 32, 30)
+		var who: Dictionary = there[k]; var at := AtlasTexture.new(); var sheet := Looks.visitor(String(who.get("kind", "")), int(who.look)); at.atlas = DB.t(sheet); at.region = Rect2(0, 80, 32, 30)
 		var r := Desk.pic(st, at, Vector2(150 + (i * 7 % 10) * 45 + (i % 3) * 5, 148)); Looks.vary(r, sheet, float(who.hue)); r.tooltip_text = "%s is bidding." % G.who_name(who, String(who.kind)); r.mouse_filter = Control.MOUSE_FILTER_STOP; i += 1
 	if there.is_empty(): Desk.pic(st, Desk.tex("gavel"), Vector2(250, 146))
 	_sold(st)

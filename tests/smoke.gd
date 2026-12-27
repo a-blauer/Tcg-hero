@@ -2878,21 +2878,27 @@ func _plain_ui() -> void:
 	# regulars
 	var back_c: float = minf(0.9, float(DB.RETURN_CHANCE) + 0.02 * G.rep_rank())      # how often a visitor is someone who has been in before, at the shop's standing in these checks
 	var seen_c := {}; var first_c: Dictionary = G.visitor("browser")
-	for i_c in 80: var v_c: Dictionary = G.visitor("browser"); seen_c[int(v_c.id)] = true
-	check(DB.CUSTOMER_NAMES.size() >= 200 and DB.REGULAR_CAP >= 200 and DB.CUSTOMER_NAMES.size() > DB.REGULAR_CAP, "the town is large: %d people are kept track of at once, out of %d names, and new faces keep arriving after that" % [DB.REGULAR_CAP, DB.CUSTOMER_NAMES.size()])
+	var day_c: int = int(G.state.day); var twice_c := 0
+	for i_c in 80:                                                  # 1.21.0: eight of them a day, for ten days
+		G.state.day = day_c + i_c / 8; var v_c: Dictionary = G.visitor("browser")
+		if seen_c.has(int(v_c.id)) and int(seen_c[int(v_c.id)]) > int(G.state.day) - 2: twice_c += 1
+		v_c["day"] = int(G.state.day); seen_c[int(v_c.id)] = int(G.state.day)
+	G.state.day = day_c; var town_c: Array = DB.CUSTOMER_W + DB.CUSTOMER_M
+	check(town_c.size() >= 200 and DB.REGULAR_CAP >= 200 and town_c.size() > DB.REGULAR_CAP, "the town is large: %d people are kept track of at once, out of %d names, and new faces keep arriving after that" % [DB.REGULAR_CAP, town_c.size()])
+	check(twice_c == 0, "nobody comes in again within two days")
 	var uniq_c := {}
-	for nm_c in DB.CUSTOMER_NAMES: uniq_c[nm_c] = true
-	check(uniq_c.size() == DB.CUSTOMER_NAMES.size() and not DB.CUSTOMER_NAMES.any(func(x): return DB.FOLK_NAMES.has(x)), "no two townsfolk share a name, and none shares one with your staff")
+	for nm_c in town_c + DB.FOLK_W + DB.FOLK_M: uniq_c[nm_c] = true
+	check(uniq_c.size() == town_c.size() + DB.FOLK_W.size() + DB.FOLK_M.size(), "no two townsfolk share a name, and none shares one with your staff")
 	check(G.regulars().size() <= DB.REGULAR_CAP and seen_c.size() < 80 and seen_c.size() >= int(80.0 * (1.0 - back_c) * 0.7) and String(first_c.name) != "" and not first_c.known and G.who_name(first_c, "browser") == "A browser", "people who come in are remembered and come back: 80 visits were %d different people, and a stranger has no name until you ask" % seen_c.size())
 	G.state["regulars"] = []; var crowd_c := {}
-	for i_c in 600: var v2_c: Dictionary = G.visitor(["browser", "kid"][i_c % 2]); crowd_c[int(v2_c.id)] = true
+	for i_c in 600: G.state.day = day_c + i_c / 20; var v2_c: Dictionary = G.visitor(["browser", "kid"][i_c % 2]); v2_c["day"] = int(G.state.day); crowd_c[int(v2_c.id)] = true
 	var friend_c: Dictionary = G.regulars()[3]; friend_c["known"] = true; friend_c["loyal"] = 100; var came_c := 0; var stranger_c: Dictionary = G.regulars()[5]; var came2_c := 0
 	for i_c in 400:
-		var v3_c: Dictionary = G.visitor(String(friend_c.kind))
+		G.state.day = day_c + 40 + i_c / 10; var v3_c: Dictionary = G.visitor(String(friend_c.kind)); v3_c["day"] = int(G.state.day)
 		if is_same(v3_c, friend_c): came_c += 1
 		if is_same(v3_c, stranger_c) and String(stranger_c.kind) == String(friend_c.kind): came2_c += 1
 	check(crowd_c.size() >= int(600.0 * (1.0 - back_c) * 0.85) and crowd_c.size() > DB.REGULAR_CAP and G.regulars().size() == DB.REGULAR_CAP and G.regulars().has(friend_c) and came_c >= 5 and came_c > came2_c * 2, "600 customers were %d different people; when the roster is full the strangers you know least make room, and a loyal regular comes back far more often than a stranger (%d visits against %d)" % [crowd_c.size(), came_c, came2_c])
-	var reg_c: Dictionary = G.regulars()[0]; reg_c["loyal"] = 0; reg_c["known"] = true
+	G.state.day = day_c; var reg_c: Dictionary = G.regulars()[0]; reg_c["loyal"] = 0; reg_c["known"] = true
 	G.loyal_add(reg_c, "ask"); G.loyal_add(reg_c, "name"); G.loyal_add(reg_c, "chat"); G.loyal_add(reg_c, "sale"); var h1_c: int = G.hearts(reg_c)
 	G.sure_sale = false; var cold_c: float = G.buy_chance("browser", false, {"who": {"loyal": 0}}); reg_c["loyal"] = 100; var warm_c: float = G.buy_chance("browser", false, {"who": reg_c}); G.sure_sale = true
 	check(h1_c == 1 and G.hearts(reg_c) == 5 and warm_c >= cold_c + 0.19 and G.who_name(reg_c, "browser") == String(reg_c.name), "asking a name, remembering it, talking and a sale earn a heart; a regular with five buys %d%% of the time against %d%%" % [int(warm_c * 100), int(cold_c * 100)])
@@ -11044,7 +11050,11 @@ func _v110() -> void:
 	G.gear_luck = 1.0; var some := 0
 	for i in 4000:
 		if G.roll_gear("forest", "foe") != "": some += 1
-	check(got_a > got_w and got_w > 20 and some > 15 and some < 110 and float(G.GEAR_DROP.chest) <= 0.05, "an enemy drops gear about once in 80, armor more often than weapons (%d in 4000)" % some)
+	var dry_w := 0; var dry_n := 0
+	for i in 4000:
+		if G.roll_gear("forest", "foe") == "": dry_n += 1
+		else: dry_w = maxi(dry_w, dry_n); dry_n = 0
+	check(got_a > got_w and got_w > 20 and some > 90 and some < 160 and dry_w < 170 and float(G.GEAR_DROP.chest) <= 0.1, "an enemy drops gear about once in 33, armor more often than weapons (%d in 4000), and never for long without any (%d at most)" % [some, dry_w])
 	hud.open_menu("Gear"); await wait(0.5); fit("hero page"); var hw = hud.window
 	check(hw.find_children("Plus_*", "Button", true, false).size() == 4 and UIKit.spills(hw).is_empty() and GearUI.pack().size() >= 6, "the Hero page: four stats, the pack, nothing cut off")
 	G.gain_gear("swamp:0"); hud.close_window(false); hud.open_menu("Bag"); await wait(0.5); fit("bag with gear"); hw = hud.window
@@ -11961,7 +11971,7 @@ func _new260() -> void:
 	for id in Ranks.EARLY: if G.build_lock(id) != "": odd.append(id)
 	check(odd.is_empty() and G.build_lock("tavern") == "Rank 3" and G.build_lock_long("tavern").contains("corner shop") and Plans.lock("model:paper_mill:2").contains("rank 2"), "in a new shop of the smallest size nothing you need early is locked  %s" % str(odd))
 	for i in range(1, DB.REP_RANKS.size()): if int(DB.REP_RANKS[i][0]) <= int(DB.REP_RANKS[i - 1][0]) or (i > 1 and int(DB.REP_RANKS[i][0]) - int(DB.REP_RANKS[i - 1][0]) <= int(DB.REP_RANKS[i - 1][0]) - int(DB.REP_RANKS[i - 2][0])): odd.append(i)
-	check(odd.is_empty() and int(DB.REP_RANKS[1][0]) == 30, "each rank asks for a little more than the last, and the first for thirty")
+	check(odd.is_empty() and int(DB.REP_RANKS[1][0]) == 60, "each rank asks for a little more than the last, and the first for sixty")
 	# reaching a rank: said to everyone, once, and for good
 	var told := []; var ear := func(r: int) -> void: told.append(r)
 	G.ranked_up.connect(ear); hud.treasure.queue.clear(); hud.treasure.now = {}; G.add_rep(29); var not_yet := told.is_empty(); G.add_rep(1)

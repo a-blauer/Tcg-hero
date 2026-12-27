@@ -7433,7 +7433,7 @@ func _gold230() -> void:
 		var b := G.hunt_pay(2, 6, lv) / 10.0; var by := [[], [], []]
 		for s in DB.species: if String(DB.species[s].get("biome", "")) == z and not bool(DB.species[s].get("foe", false)): var t: int = clampi(int(DB.species[s].tier) - 1, 0, 2); var mk := G.make_inst(s, lv, 1.0); mk.v = 0; mk.mods = []; mk["grade"] = "living"; by[t].append(G.market_price(mk) / 10.0)
 		var av := by.map(func(l): return (l.reduce(func(a, x): return a + x, 0.0) / l.size()) if not l.is_empty() else 0.0)
-		var hour := [5.0 * chest, (100.0 * float(G.GEAR_DROP.foe) + 12.0 * float(G.GEAR_DROP.lead) + 5.0 * float(G.GEAR_DROP.chest) + 2.0 * float(G.GEAR_DROP.boss)) * gear, 2.0 * b]
+		var hour := [5.0 * chest, (100.0 / 33.0 + 12.0 * float(G.GEAR_DROP.lead) + 5.0 * float(G.GEAR_DROP.chest) + 2.0 * float(G.GEAR_DROP.boss)) * gear, 2.0 * b]
 		print("HARV %-10s %4d | %4.1f %6.1f %8.0f %8.0f | %8.1f %9.1f %8.1f | %6.0f %6.0f %6.0f = %.0f gold" % [z, lv, chest, relic, gear, b, av[0], av[1], av[2], hour[0], hour[1], hour[2], hour[0] + hour[1] + hour[2]])
 const BENCH_IDS := ["sword", "greatsword", "dagger", "crossbow", "bow", "axes", "cannon", "staff", "wand", "meadow:0", "meadow:1", "meadow:2", "meadow:3", "meadow:4", "meadow:5", "forest:0", "forest:1", "forest:2", "forest:3", "forest:4", "forest:5", "autumn:0", "autumn:1", "autumn:2", "autumn:3", "autumn:4", "autumn:5"]
 func _bench220() -> void:

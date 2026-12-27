@@ -363,6 +363,89 @@
    "coat": "reed",
    "legs": "cloth_brown",
    "shirt": "fur_cream"
+  },
+  "collector_a": {
+   "coat": "cloth_teal",
+   "legs": "cloth_black",
+   "scarf": "cloth_yellow",
+   "hat": "berry",
+   "shirt": "fur_cream"
+  },
+  "collector_b": {
+   "coat": "cloth_navy",
+   "legs": "cloth_gray",
+   "hat": "cloth_brown",
+   "shirt": "cloth_white"
+  },
+  "collector_c": {
+   "coat": "cloth_purple",
+   "legs": "cloth_black",
+   "scarf": "cloth_orange",
+   "shirt": "cloth_white"
+  },
+  "collector_d": {
+   "coat": "cloth_green",
+   "legs": "bark_dark",
+   "scarf": "cloth_blue",
+   "shirt": "ice"
+  },
+  "collector_e": {
+   "coat": "clay",
+   "legs": "cloth_navy",
+   "hat": "cloth_teal",
+   "shirt": "cloth_white"
+  },
+  "collector_f": {
+   "coat": "cloth_red",
+   "legs": "cloth_black",
+   "shirt": "fur_cream"
+  },
+  "collector_g": {
+   "coat": "cloth_blue",
+   "legs": "cloth_brown",
+   "scarf": "cloth_yellow",
+   "shirt": "fur_cream"
+  },
+  "patron_a": {
+   "coat": "berry",
+   "legs": "cloth_purple",
+   "shirt": "cloth_white"
+  },
+  "patron_b": {
+   "coat": "cloth_navy",
+   "legs": "cloth_black",
+   "scarf": "berry",
+   "shirt": "cloth_white"
+  },
+  "patron_c": {
+   "coat": "cloth_purple",
+   "hat": "cloth_yellow",
+   "shirt": "fur_cream"
+  },
+  "patron_d": {
+   "coat": "cloth_teal",
+   "legs": "cloth_brown",
+   "hat": "berry"
+  },
+  "patron_e": {
+   "coat": "cloth_blue",
+   "legs": "cloth_navy",
+   "shirt": "cloth_white"
+  },
+  "patron_f": {
+   "coat": "cloth_red",
+   "legs": "cloth_brown"
+  },
+  "patron_g": {
+   "coat": "fur_cream",
+   "legs": "cloth_brown",
+   "scarf": "berry",
+   "shirt": "cloth_white"
+  },
+  "wren": {
+   "coat": "cloth_navy",
+   "legs": "cloth_brown",
+   "shirt": "ice"
   }
  },
  "families": {
@@ -554,5 +637,49 @@
    "#efebe4",
    "#f9f6f1"
   ]
- }
+ },
+ "women": [
+  "villager_b",
+  "villager_e",
+  "villager_f",
+  "villager_i",
+  "villager_k",
+  "villager_l",
+  "villager_m01",
+  "villager_m03",
+  "villager_m05",
+  "villager_m07",
+  "villager_m09",
+  "villager_m11",
+  "villager_m13",
+  "villager_m15",
+  "villager_m17",
+  "villager_m19",
+  "villager_m21",
+  "villager_m23",
+  "villager_m25",
+  "villager_m27",
+  "villager_m29",
+  "villager_m31",
+  "villager_m33",
+  "villager_m35",
+  "villager_m37",
+  "villager_m39",
+  "villager_m41",
+  "villager_m43",
+  "villager_m45",
+  "villager_m47",
+  "child_b",
+  "child_d",
+  "child_e",
+  "child_h",
+  "collector_a",
+  "collector_c",
+  "collector_e",
+  "patron_a",
+  "patron_c",
+  "patron_e",
+  "patron_g",
+  "wren"
+ ]
 }

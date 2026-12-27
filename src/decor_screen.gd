@@ -6,6 +6,8 @@ extends Control
 ## move it. The view pans with WASD, the arrow keys or the middle mouse button, and the mouse wheel steps it in and out.
 
 const TOP_H := 26.0
+const FOLD_W := 0.0                      # 1.21.0: what is left of the list when it is folded away: only its tab
+static var folded := false
 const PAN := 240.0                       # pixels a second, at zoom 1
 
 static var tab := "stations"             # "stations", "decor", "outside" or "rooms"
@@ -29,6 +31,7 @@ var hint: Label
 var hint_bg: PanelContainer
 var meter: Control
 var undo_btn: Button
+var fold_btn: Button                    # the tab at the edge of the list that folds it away and brings it back
 var tab_btns := {}
 var sel_bar: PanelContainer
 var sel_swatches: HBoxContainer
@@ -60,7 +63,9 @@ func _ready() -> void:
 	_build_top(); _build_sel()
 	hint_bg = PanelContainer.new(); hint_bg.theme_type_variation = "Dark"; hint_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(hint_bg)
 	hint = UIKit.label("", "Light"); hint.add_theme_font_size_override("font_size", 12); hint.mouse_filter = Control.MOUSE_FILTER_IGNORE; hint_bg.add_child(hint)
-	refresh_tray(); _refresh_meter()
+	fold_btn = UIKit.button("", func(): fold(not folded), "Small"); fold_btn.name = "Fold"; fold_btn.custom_minimum_size = Vector2(16, 40); fold_btn.size = Vector2(16, 40); add_child(fold_btn)
+	refresh_tray(); _refresh_meter(); _fold_look()
+	world.cam.position.x -= side_w() / 2.0 / zoom; _clamp_view()      # 1.21.0: what was in the middle of the screen is in the middle of what the list leaves open
 	modulate.a = 0.0; create_tween().tween_property(self, "modulate:a", 1.0, 0.15)
 	Sfx.play("ui_open", 0.8)
 
@@ -87,12 +92,21 @@ func _camera_close() -> void:
 	var cam: Camera2D = world.cam; cam.position = Vector2.ZERO; cam.zoom = keep_zoom
 	if keep_limits.size() == 4: cam.limit_left = keep_limits[0]; cam.limit_top = keep_limits[1]; cam.limit_right = keep_limits[2]; cam.limit_bottom = keep_limits[3]
 	world._limits()
+func side_w() -> float: return FOLD_W if folded else StationShelf.W
+func fold(on: bool) -> void:
+	## 1.21.0: the list folds away, so the whole shop can be seen and reached (Tab, or the tab at its edge).
+	if folded == on: return
+	var was := side_w(); folded = on; Sfx.play("ui_click", 0.8 if on else 1.0); _fold_look(); world.cam.position.x += (was - side_w()) / 2.0 / zoom; _apply_zoom(zoom)
+func _fold_look() -> void:
+	for s in [stations, shelf]: if s != null: s.visible = not folded
+	move_child(fold_btn, 0)                                          # under the card beside the list
+	fold_btn.text = ">" if folded else "<"; fold_btn.position = Vector2(side_w() + (2.0 if folded else 1.0), 172); fold_btn.tooltip_text = "Show the list (Tab)" if folded else "Hide the list (Tab)"
 func zoom_steps() -> Array: return G.scale_steps(0.5, 2.0)
 func _apply_zoom(z: float) -> void:
 	## The view stops at the shop's edges, with room under the tray and over the band, so every corner can be brought into the open.
 	var cam: Camera2D = world.cam; zoom = z; cam.zoom = Vector2(z, z)
 	var half := Vector2(320.0, 180.0) / z; var extra_top := TOP_H / z; var extra_bot := 14.0 / z
-	var b := bounds.grow_individual(StationShelf.W / z, extra_top, 0, extra_bot)
+	var b := bounds.grow_individual((side_w() + 130.0) / z, extra_top + 90.0 / z, 130.0 / z, extra_bot + 80.0 / z)      # 1.21.0: and a good way past them: anything in the shop can be brought well clear of the list and the bands (it stopped right at the list, under the card)
 	var cx := b.get_center()
 	cam.limit_left = int(floor(minf(b.position.x, cx.x - half.x))); cam.limit_right = int(ceil(maxf(b.end.x, cx.x + half.x)))
 	cam.limit_top = int(floor(minf(b.position.y, cx.y - half.y))); cam.limit_bottom = int(ceil(maxf(b.end.y, cx.y + half.y)))
@@ -110,7 +124,7 @@ func step_zoom(dir: int) -> void:
 	i = clampi(i + dir, 0, st.size() - 1)
 	if absf(float(st[i]) - zoom) > 0.001: _apply_zoom(float(st[i])); Sfx.play("ui_click", 0.8 + 0.1 * i)
 func look_at_px(p: Vector2) -> void:
-	world.cam.position = p - world.player.position; _clamp_view()
+	world.cam.position = p - Vector2(side_w() / 2.0 / zoom, 0) - world.player.position; _clamp_view()      # in the middle of what the list leaves open
 
 # ------------------------------------------------------------------ the band along the top
 func _build_top() -> void:
@@ -166,6 +180,7 @@ func refresh_tray() -> void:
 	if shelf != null: shelf.queue_free(); remove_child(shelf); shelf = null
 	if tab == "stations": stations = StationShelf.new(self); stations.shown = was; add_child(stations); move_child(stations, 0); _show_info()
 	else: shelf = DecorShelf.new(self); shelf.shown = was2; add_child(shelf); move_child(shelf, 0)
+	if fold_btn != null: _fold_look()
 
 # ------------------------------------------------------------------ 1.10.1: trying a finish on
 func try_on(part: String, id: String) -> void:
@@ -196,7 +211,7 @@ func _fill_try() -> void:
 	var cl := UIKit.label("%s  ·  %s appeal" % [where, "no change in" if is_zero_approx(gain) else ("+" if gain > 0 else "-") + DecorShelf.num(absf(gain))], "Caption"); tv.add_child(cl)
 	var b := UIKit.hbox(6); b.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_child(b); var no := UIKit.button("Cancel", drop_try, "Small"); no.name = "TryCancel"; no.custom_minimum_size.x = 76; no.tooltip_text = "Keep what you have (Esc)"; b.add_child(no)
 	var yes := UIKit.button("Confirm: %s" % ("free" if free_ else "%s gold" % Coin.s(int(cost.gold))), confirm_try, "GoldButton"); yes.name = "TryConfirm"; yes.custom_minimum_size.x = 118; yes.disabled = not G.can_pay(cost); yes.tooltip_text = "You need %s gold." % Coin.s(int(cost.gold)) if yes.disabled else "Pay for it and keep it"; b.add_child(yes)
-	try_bar.reset_size(); try_bar.position = Vector2(roundf((StationShelf.W + 640.0) / 2.0 - try_bar.get_combined_minimum_size().x / 2.0), 332.0 - try_bar.get_combined_minimum_size().y)
+	try_bar.reset_size(); try_bar.position = Vector2(roundf((side_w() + 640.0) / 2.0 - try_bar.get_combined_minimum_size().x / 2.0), 332.0 - try_bar.get_combined_minimum_size().y)
 
 func _rooms() -> Array:
 	if floor_up: return ["up"]
@@ -308,7 +323,7 @@ func _place_sel() -> void:
 	var a: Vector2 = ct * r.position; var bpos: Vector2 = ct * Vector2(r.end.x, r.position.y)
 	var sz := sel_bar.size; var x := (a.x + bpos.x) / 2.0 - sz.x / 2.0; var y := a.y - sz.y - 4.0
 	if y < TOP_H + 18.0: y = (ct * r.end).y + 4.0
-	sel_bar.position = Vector2(clampf(x, StationShelf.W + 4.0, 636.0 - sz.x), clampf(y, TOP_H + 18.0, 340.0 - sz.y))
+	sel_bar.position = Vector2(clampf(x, side_w() + 4.0, 636.0 - sz.x), clampf(y, TOP_H + 18.0, 340.0 - sz.y))
 func _piece_rect(b: Dictionary) -> Rect2:
 	var n = town.nodes.get(int(b.uid))
 	if n == null or not is_instance_valid(n): return Rect2()
@@ -362,6 +377,7 @@ func handle(e: InputEvent) -> void:
 			if town.placing != "": town.turn_placing()
 			elif not sel.is_empty() and town.can_turn(String(sel.type)): _turn(sel)
 		elif k == KEY_F and not sel.is_empty() and town.can_flip(sel) and String(sel.type) != "town_hall": town.flip_piece(sel)
+		elif k == KEY_TAB: fold(not folded)
 		elif k in [KEY_EQUAL, KEY_KP_ADD]: step_zoom(1)
 		elif k in [KEY_MINUS, KEY_KP_SUBTRACT]: step_zoom(-1)
 		get_viewport().set_input_as_handled(); return
@@ -428,7 +444,7 @@ func _process(dt: float) -> void:
 		if not sel.is_empty(): t = "Drag it to move it.  R turns it, F flips it, Delete puts it away.  Right-click to let go."
 	elif not town.is_paving(): t = t.replace("Right-click to cancel.", "Right-click to stop placing.")
 	if hint.text != t: hint.text = t; hint_bg.reset_size()
-	hint_bg.position = Vector2(roundf((StationShelf.W + 640.0) / 2.0 - hint_bg.size.x / 2.0), 357.0 - hint_bg.size.y)
+	hint_bg.position = Vector2(roundf((side_w() + 640.0) / 2.0 - hint_bg.size.x / 2.0), 357.0 - hint_bg.size.y)
 	_refresh_meter()
 
 func _acted(rec: Dictionary) -> void:

@@ -1148,7 +1148,7 @@ func _beat_pic(r: Rect2, one: Dictionary) -> void:
 	if one.has("hero"):
 		var worn := []
 		for sl in ["body", "head", "feet"]: var gid := G.worn(sl); var gt := DB.gear_no(gid) if gid != "" else 0; worn.append(DB.gear_art(gt) if gt >= 100 else gt)
-		var tex: Texture2D = Looks.baked(G.state.player.get("look", {}), worn) if side == 0 else DB.t(String(cfg.get("actor", "actors/trader")))
+		var tex: Texture2D = Looks.baked(G.state.player.get("look", {}), worn) if side == 0 else Looks.dyed(String(cfg.get("actor", "actors/trader")), float(cfg.get("hue", -1.0)))
 		c.draw_texture_rect_region(tex, inn, Rect2(4, 7 + (40 if tex.get_height() >= 120 else 0), 24, 24)); return
 	if bool(one.get("down", false)): _draw_back(inn); return
 	var card: Dictionary = one.card
@@ -1386,7 +1386,7 @@ func _draw_heroes() -> void:
 		var tx: float = SEAT_X; var top: float = ROW_Y[side] + 2.0; var feet: float = top + 55.0
 		var sh := Vector2(randf_range(-2, 2), randf_range(-2, 2)) if hurt_t[side] > 0.0 else Vector2.ZERO
 		var tint := Color(3, 1.4, 1.4) if hurt_t[side] > 0.0 else Color.WHITE
-		var tex: Texture2D = Looks.baked(G.state.player.get("look", {}), worn) if side == 0 else DB.t(String(cfg.get("actor", "actors/trader")))      # 1.7.0: head and shoulders, facing you, in a frame
+		var tex: Texture2D = Looks.baked(G.state.player.get("look", {}), worn) if side == 0 else Looks.dyed(String(cfg.get("actor", "actors/trader")), float(cfg.get("hue", -1.0)))      # 1.7.0: head and shoulders, facing you, in a frame
 		var bob := 1.0 if fmod(tick + side * 0.7, 2.4) < 1.2 else 0.0; var win := Rect2(tx - 26, top + 4, 52, 54); var row := 40 if tex.get_height() >= 120 else 0; var fallen: bool = int(show_hp[side]) <= 0
 		var src := Rect2(3, row + 8, 26, 27); var dst := win; dst.position += sh; dst.position.y += bob; dst.size.y -= bob; src.size.y -= bob / 2.0
 		c.draw_texture_rect_region(tex, Rect2(dst.position.round(), dst.size), src, Color(0.5, 0.45, 0.55) if fallen else tint)

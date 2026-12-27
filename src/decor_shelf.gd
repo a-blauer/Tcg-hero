@@ -160,7 +160,7 @@ func _settle() -> void: card.reset_size(); card.set_deferred("size", Vector2(CAR
 func _say(to: Control, text: String, v: String, px: int, w: float) -> void:
 	var l := UIKit.label(text, v, true); l.add_theme_font_size_override("font_size", px); l.custom_minimum_size.x = w; to.add_child(l)
 func _rule() -> Control: var c := ColorRect.new(); c.color = UIKit.LINE; c.custom_minimum_size = Vector2(0, 1); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; return c
-func _process(_dt: float) -> void: card.visible = shown != "" and screen.town.placing == "" and screen.sel.is_empty() and Decor.trying.is_empty()      # out of the way while you place or try something
+func _process(dt: float) -> void: StationShelf.show_card(self, card, shown != "" and screen.town.placing == "" and screen.sel.is_empty() and Decor.trying.is_empty(), dt)      # out of the way while you place or try something, and while you point at the shop
 
 class SetBar extends Control:
 	## The set you are looking at: how much of it is out, and the bonus at each step.

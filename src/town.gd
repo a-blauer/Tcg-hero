@@ -243,7 +243,7 @@ func _build_city() -> void:
 		Looks.vary(s, s.texture.resource_path, fmod(i * 0.173, 1.0) if i % 3 > 0 else -1.0)
 		var h: Dictionary = haunts[randi() % haunts.size()]; s.position = h.pos + Vector2(randf_range(-12, 12), randf_range(0, 10)); world.ents.add_child(s)
 		var bub := Speech.tag(); bub.position = Vector2(-24, -56); bub.visible = false; s.add_child(bub)      # 1.17.0: what they call to each other, in a bubble (it hung in the air as bare letters)
-		walkers.append({"n": s, "goal": s.position, "wait": randf_range(0, 4), "t": randf() * 5.0, "speed": randf_range(52.0, 66.0) if child else randf_range(24.0, 38.0), "child": child, "name": DB.FOLK_NAMES[(i * 7 + 3) % DB.FOLK_NAMES.size()], "bub": bub, "face": "front", "night": i % 5 == 0, "said": 0})
+		walkers.append({"n": s, "goal": s.position, "wait": randf_range(0, 4), "t": randf() * 5.0, "speed": randf_range(52.0, 66.0) if child else randf_range(24.0, 38.0), "child": child, "name": String(DB.names(Looks.fem(s.texture.resource_path), true)[(i * 7 + 3) % DB.names(Looks.fem(s.texture.resource_path), true).size()]), "bub": bub, "face": "front", "night": i % 5 == 0, "said": 0})
 	var bird := Image.create(6, 5, false, Image.FORMAT_RGBA8)                                   # pigeons on the square: they scatter when you walk through them
 	for px in [[1, 2, "8a8e9a"], [2, 2, "9aa0ac"], [3, 2, "9aa0ac"], [2, 1, "9aa0ac"], [3, 1, "b0b6c0"], [4, 1, "8a8e9a"], [4, 0, "6a6e7a"], [5, 1, "e8a040"], [0, 3, "6a6e7a"], [1, 3, "7a7e8a"], [2, 3, "c0704a"], [3, 4, "c0704a"]]: bird.set_pixel(px[0], px[1], Color(px[2]))
 	var btex := ImageTexture.create_from_image(bird); var pfr: Array = Ambient.frames("life_pigeon")      # 0.92.0 (ambient): drawn in the new style, with frames to flap (art_src/art92_ambient_life.py)
@@ -898,10 +898,8 @@ func _customer_tick(dt: float) -> void:
 			var for_goods: bool = rack_ok and (not cards_ok or randf() < (0.6 if G.launch_on() else 0.25))      # some come in only for sleeves, a binder, a mat or a pack
 			var cs: Dictionary = racks()[randi() % racks().size()] if for_goods else cases[randi() % cases.size()]
 			var who := G.roll_patron(); var kind := String(who.kind)
-			if kind == "collector": s.texture = DB.t("actors/trader"); Looks.vary(s, "trader", -1.0)
-			elif kind == "patron": s.texture = DB.t("actors/merchant"); Looks.vary(s, "merchant", 0.62)      # 0.92.0: a patron in their finest (a palette swap, not a gold tint)
 			var reg: Dictionary = G.visitor(kind, String(who.isle))          # a face: someone who has been in before, or a new one who will be remembered
-			if not kind in ["collector", "patron"]: s.texture = DB.t("actors/villager_" + DB.TOWNSFOLK[int(reg.look) % DB.TOWNSFOLK.size()] if kind != "kid" else Looks.child(int(reg.look))); Looks.vary(s, s.texture.resource_path, float(reg.hue))      # the same person looks the same every visit (0.92.0: a child is drawn as one)
+			s.texture = DB.t(Looks.visitor(kind, int(reg.look))); Looks.vary(s, s.texture.resource_path, float(reg.hue))      # the same person looks the same every visit (0.92.0: a child is drawn as one; 1.21.0: and no two collectors are the same man)
 			reg["in"] = 1; reg["visits"] = int(reg.get("visits", 0)) + 1; reg["day"] = int(G.state.day)
 			var nc := {"n": s, "state": "in", "goal": front_pos(cs, 0.6), "t": 0.0, "age": 0.0, "side": 1.0, "stuck": 0.0, "want": _customer_want() if kind in ["browser", "collector", "patron"] else "", "kind": kind, "isle": String(who.isle), "goods_only": for_goods, "who": reg, "walk": way}
 			customers.append(nc); _snack_first(nc)
@@ -1084,9 +1082,7 @@ func _repair_customer(o: Dictionary, offer: Dictionary) -> Dictionary:
 	else:
 		var p := G.roll_patron(); kind = "browser" if String(p.kind) in ["kid", "tourist"] else String(p.kind); who = G.visitor(kind, String(p.isle))
 	var s := Sprite2D.new(); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -17)
-	if kind == "collector": s.texture = DB.t("actors/trader")
-	elif kind == "patron": s.texture = DB.t("actors/merchant"); Looks.vary(s, "merchant", 0.62)
-	else: s.texture = DB.t("actors/villager_" + DB.TOWNSFOLK[int(who.get("look", 0)) % DB.TOWNSFOLK.size()]); Looks.vary(s, s.texture.resource_path, float(who.get("hue", 0.0)))
+	s.texture = DB.t(Looks.visitor(kind, int(who.get("look", 0)))); Looks.vary(s, s.texture.resource_path, float(who.get("hue", 0.0)))
 	var e: Vector2i = shop_zone().entry; s.position = Vector2(e.x * T, (e.y + 1.5) * T); world.ents.add_child(s)
 	who["in"] = 1; who["visits"] = int(who.get("visits", 0)) + 1; who["day"] = int(G.state.day)
 	var w: float = float(DB.PATRONS[kind].wait) * G.rank_patience() * 1.5
@@ -1462,7 +1458,7 @@ var mentor: Sprite2D
 func _place_mentor() -> void:
 	## Wren worked your grandmother's press. She stands by the Town Hall and answers questions.
 	if mentor == null:
-		mentor = Sprite2D.new(); mentor.texture = DB.t("actors/trader"); mentor.hframes = 17; mentor.vframes = 3; mentor.offset = Vector2(0, -17); Looks.vary(mentor, "trader", 0.77); world.ents.add_child(mentor)
+		mentor = Sprite2D.new(); mentor.texture = DB.t("actors/wren"); mentor.hframes = 17; mentor.vframes = 3; mentor.offset = Vector2(0, -17); world.ents.add_child(mentor)
 		var tw := mentor.create_tween().set_loops(); mentor.frame = 17; tw.tween_property(mentor, "frame", 18, 0.0).set_delay(0.7); tw.tween_property(mentor, "frame", 17, 0.0).set_delay(0.7)
 	mentor.position = world.shop_door() + Vector2(3.2 * T, -4.0)
 	things = things.filter(func(th): return not th.has("mentor"))
@@ -2322,7 +2318,7 @@ static func seated_tex(path: String) -> Array:
 	return _seat_tex[path]
 func _person_tex(p: Dictionary) -> Array:
 	## The sheet and the clothes a tournament player wears: the same every time they are seen.
-	if p.get("master", false): return ["actors/merchant", 0.62]
+	if p.get("master", false): return [G.tour_face(String(p.name)), -1.0]
 	return ["actors/villager_" + DB.TOWNSFOLK[int(p.look) % DB.TOWNSFOLK.size()], float(p.hue)]
 func _standing(p: Dictionary, at: Vector2) -> Sprite2D:
 	var tx := _person_tex(p); var s := Sprite2D.new(); s.texture = DB.t(String(tx[0])); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -17); Looks.vary(s, s.texture.resource_path, float(tx[1]))

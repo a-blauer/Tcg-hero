@@ -57,6 +57,7 @@ func _ready() -> void:
 	if "--picture" in OS.get_cmdline_user_args(): await _picture(); return
 	if "--byword" in OS.get_cmdline_user_args(): await _byword(); return
 	if "--slowload" in OS.get_cmdline_user_args(): await _slowload(); return
+	if "--border" in OS.get_cmdline_user_args(): await _border(); return
 	main = get_parent(); host = "--nethost" in OS.get_cmdline_user_args(); role = "host" if host else "join"
 	if host: await _host()
 	else: await _join()
@@ -619,6 +620,98 @@ func _slowload() -> void:
 			await wait(0.5)
 		OS.delay_msec(80000); G.state.player["look"] = Looks.fix({"hair": "curly"}); main.start_game(false); await wait(28.0)
 		say(got[0] == 1 and Net.on and main.world != null, "a joiner who took 80 seconds to load is in, without having to come back (%d)" % got[0]); await wait(5.0)
+	print("NET %s DONE, failures: %d" % [role, fails]); get_tree().quit()
+
+# ---- 1.21.0: enemies when several play: none shakes, none turns from one hero to the other at every step, and none is ever there twice ----
+func foes(w) -> Array: return w.creatures.filter(func(c): return is_instance_valid(c) and not c.is_queued_for_deletion() and c.state != Creature.S_DEAD)
+func standing(w) -> int: return w.ents.get_children().filter(func(c): return c is Creature and not c.is_queued_for_deletion() and c.state != Creature.S_DEAD).size()
+func _border() -> void:
+	main = get_parent(); host = "--nethost" in OS.get_cmdline_user_args(); role = "host" if host else "join"
+	if host: G.new_game("Larkspur", "meadow", 4242, 9); G.state["meet"] = CODE
+	else:
+		Net.uid = "testclient"; Net.my_name = "Pip"; var got := [false]; Net.welcomed.connect(func(_n): got[0] = true)
+		while not got[0]:
+			if not Net.looking() and not Net.on: Net.find(CODE, "127.0.0.1")
+			await wait(0.5)
+		G.state.player["look"] = Looks.fix({"hair": "curly"})
+	main.start_game(false)
+	while main.world == null or main.world.player == null: await get_tree().process_frame
+	var w = main.world; var p = w.player; await wait(1.0)
+	if host: say(Net.host_start() == "", "the host opens its game to others, and runs the place it stands in")
+	for z in Travel.TOOLS:
+		Travel.bought()[z] = 1
+		if not Travel.own().has(z): Travel.own().append(z)
+	w.leave(); w.arrive("meadow"); w.spawn_t = 99999.0; p.iframes = 99999.0
+	say(await until(func(): return puppets(w).size() == 1, 60.0), "the two are together in the Greenmeadow"); G.state.q["b_t" + role] = 1; await until(func(): return step("b_thost") == 1 and step("b_tjoin") == 1, 40.0)
+	# a place on either side of the line between the first two zones, with open ground round it
+	var spot := func(k: int, dy: int) -> Vector2:
+		var by: Vector2i = w.pass_tile(0) + Vector2i(0, dy); p.position = Vector2(by * 16); w._update_chunks(true)
+		for r in range(0, 26):
+			for x in [by.x + r, by.x - r]:
+				for y in range(by.y - 4, by.y + 5):
+					var q := Vector2(x * 16 + 8, y * 16 + 8)
+					if w.isle_at(q) == ["meadow", "forest"][k] and [Vector2.ZERO, Vector2(60, 0), Vector2(-60, 0), Vector2(30, 0), Vector2(-30, 0), Vector2(52, 0), Vector2(0, 24), Vector2(0, -14)].all(func(o): return w.free_at(q + o, 8.0)): return q
+		return Vector2.ZERO
+	var at_m: Vector2 = spot.call(0, 22); var at_f: Vector2 = spot.call(1, -22)
+	say(at_m != Vector2.ZERO and at_f != Vector2.ZERO, "there is room on either side of the border (%s, %s)" % [str(at_m), str(at_f)])
+	p.position = at_m + Vector2(-46 if host else 46, 0); w._update_chunks(true); await wait(0.5); w.spawn_t = 99999.0
+	if host:
+		for c in w.creatures.duplicate(): if is_instance_valid(c): w.creatures.erase(c); c.queue_free()
+		await wait(0.4)
+		var one: Creature = w.spawn_creature(G.make_inst("foe_poacher", 1, 1.0), at_m); one.max_hp = 9999.0; one.hp = 9999.0; one.aggro = true; one.cd = 999.0; one.state = Creature.S_CHASE
+		G.state.q["b_h"] = 1; var turns := 0; var was: float = one.face
+		for i in 240:
+			await get_tree().physics_frame; one.cd = 999.0
+			if one.face != was: turns += 1; was = one.face
+		say(turns <= 6, "with a hero on either side, an enemy keeps to one of them (it turned round %d times in 4 seconds)" % turns)
+		one.spd = 0.0; await wait(0.4); G.state.q["b_h"] = 2; await wait(0.8)
+		for i in 3: one.take_hit(5.0, Vector2(160, 0), false); await wait(0.9)
+		one.take_hit(5.0, Vector2(-160, 0), false); await until(func(): return step("b_j") >= 2, 20.0)
+		w.creatures.erase(one); one.queue_free(); await wait(0.4)
+	else:
+		say(await until(func(): return step("b_h") >= 2 and foes(w).size() == 1, 30.0), "the joiner is shown the host's enemy"); var c: Creature = foes(w)[0]; var back := 0; var dir := 0.0; var x0 := c.position.x; var path := 0.0
+		for i in 270:                                                  # struck three times to the right, each time from a standstill: it goes right, and never comes back
+			await get_tree().physics_frame
+			var dx := c.position.x - x0; x0 = c.position.x; path += absf(dx)
+			if absf(dx) > 0.05:
+				if dir != 0.0 and signf(dx) != dir: back += 1
+				dir = signf(dx)
+		say(back <= 2, "struck by the host, it is thrown and stays where it lands: it does not swing to and fro (it changed direction %d times, moving %d pixels in all)" % [back, int(path)]); G.state.q["b_j"] = 2
+	# three enemies, and each of the two walks over the border and back
+	if host:
+		for i in 3: var f: Creature = w.spawn_creature(G.make_inst("foe_poacher", 1, 1.0), at_m + Vector2(-20 + i * 20, -14)); f.cd = 999.0; f.spd = 0.0
+		G.state.q["b_h"] = 3; await until(func(): return step("b_j") >= 3, 20.0)
+		p.position = at_f; w._update_chunks(true); w.spawn_t = 99999.0; await wait(1.2)
+		say(Net.area() == "forest" and standing(w) == 0, "the host walks into the Bramblewood: what it ran in the Greenmeadow goes on in the joiner's game, and is not in the host's any more (%d still there)" % standing(w)); G.state.q["b_h"] = 4
+		await until(func(): return step("b_j") >= 4, 20.0); p.position = at_m + Vector2(-46, 0); w._update_chunks(true); w.spawn_t = 99999.0; await wait(1.5)
+		say(standing(w) == 3 and foes(w).size() == 3 and foes(w).all(func(c): return c.puppet), "back in the Greenmeadow the host sees the same three, once each (%d there, %d of them run by this game)" % [standing(w), foes(w).filter(func(c): return not c.puppet).size()]); G.state.q["b_h"] = 5
+		await until(func(): return step("b_j") >= 5, 20.0); await wait(1.2)
+		say(standing(w) == 3 and foes(w).all(func(c): return not c.puppet), "the joiner walks over: the host runs the three again (%d there)" % standing(w))
+		# one that is after the host follows it into a zone the joiner runs
+		for c in foes(w): w.creatures.erase(c); c.queue_free()
+		await wait(0.3); var hunter: Creature = w.spawn_creature(G.make_inst("foe_poacher", 1, 1.0), at_m + Vector2(-20, 0)); hunter.aggro = true; hunter.cd = 999.0; hunter.hp = hunter.max_hp * 0.5; await wait(0.3)
+		p.position = at_f + Vector2(30, 0); hunter.position = at_f + Vector2(52, 0); w._update_chunks(true); w.spawn_t = 99999.0
+		say(await until(func(): return standing(w) == 1 and foes(w).size() == 1 and foes(w)[0].puppet, 10.0), "an enemy that chases the host over the border goes on there, run by the joiner's game (%d there)" % standing(w)); G.state.q["b_h"] = 6; await until(func(): return step("b_j") >= 6, 20.0)
+	else:
+		say(await until(func(): return step("b_h") >= 3 and foes(w).size() == 3, 20.0), "three enemies stand there"); G.state.q["b_j"] = 3; await until(func(): return step("b_h") >= 4, 30.0); await wait(0.4)
+		say(standing(w) == 3 and foes(w).all(func(c): return not c.puppet), "the joiner's game runs the three once the host has gone (%d there)" % standing(w)); G.state.q["b_j"] = 4
+		await until(func(): return step("b_h") >= 5, 30.0); say(standing(w) == 3, "the host is back, and there are still three (%d)" % standing(w))
+		p.position = at_f; w._update_chunks(true); w.spawn_t = 99999.0; await wait(1.0); say(standing(w) == 0, "the joiner walks over the border: none of them is left standing there in the joiner's game (%d)" % standing(w)); G.state.q["b_j"] = 5
+		await until(func(): return step("b_h") >= 6, 30.0); say(standing(w) == 1 and not foes(w)[0].puppet and absf(foes(w)[0].hp / foes(w)[0].max_hp - 0.5) < 0.06, "the enemy that came after the host is the joiner's to run now, as hurt as it was"); G.state.q["b_j"] = 6
+	# a dungeon: whoever came first goes home, and the chamber is not filled a second time
+	for k_r in G.state.poi.keys(): if String(k_r).begins_with("r_"): G.state.poi.erase(k_r)
+	var mouth: Dictionary = w.mouth_of("meadow"); var room := func() -> int: return foes(w).filter(func(c): return int(c.inst.get("room", -1)) == 1).size()
+	if host: await until(func(): return step("b_j") >= 7, 60.0)
+	w.leave(); w.enter(mouth); p.iframes = 99999.0; var r1 = null
+	for q in w.zone.pois: if q.kind == "room" and int(q.i) == 1: r1 = q
+	p.position = Vector2(r1.tx * 16 + (8 if host else 30), r1.ty * 16 + 12)
+	if host:
+		say(await until(func(): return room.call() >= 2 and not Net.mine(), 20.0), "the host goes down after the joiner and is shown the chamber's guards (%d)" % room.call()); var n0: int = room.call(); G.state.q["b_h"] = 7
+		say(await until(func(): return Net.mine() and step("b_j") >= 8, 30.0), "the joiner goes home, and the host's game runs the dungeon"); await wait(3.0)
+		say(room.call() == n0 and standing(w) == foes(w).size(), "the same guards are there, and no more (%d, were %d)" % [room.call(), n0]); G.state.q["b_h"] = 8; await wait(1.5)
+	else:
+		say(await until(func(): return room.call() >= 2 and Net.mine(), 20.0), "the joiner goes down first and finds the first chamber's guards (%d)" % room.call()); G.state.q["b_j"] = 7
+		await until(func(): return step("b_h") >= 7, 60.0); await wait(0.3); w.leave(); w.arrive("meadow"); p.iframes = 99999.0; G.state.q["b_j"] = 8; await until(func(): return step("b_h") >= 8, 40.0)
 	print("NET %s DONE, failures: %d" % [role, fails]); get_tree().quit()
 
 func _snap(nm: String) -> void:

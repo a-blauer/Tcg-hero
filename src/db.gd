@@ -438,6 +438,9 @@ const VILLAGERS := ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"] 
 ## Everyone else in town: the twelve above and forty-eight more (art_src/gen_humans.py "crowd"), for customers and the people in the street. Staff keep to the first twelve. Everyone has a portrait (1.18.0).
 const TOWNSFOLK := ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m01", "m02", "m03", "m04", "m05", "m06", "m07", "m08", "m09", "m10", "m11", "m12", "m13", "m14", "m15", "m16", "m17", "m18", "m19", "m20", "m21", "m22", "m23", "m24",
 	"m25", "m26", "m27", "m28", "m29", "m30", "m31", "m32", "m33", "m34", "m35", "m36", "m37", "m38", "m39", "m40", "m41", "m42", "m43", "m44", "m45", "m46", "m47", "m48"]
+const COLLECTORS := ["trader", "collector_a", "collector_b", "collector_c", "collector_d", "collector_e", "collector_f", "collector_g"]      # 1.21.0: the shop's collectors and patrons (art92_people.py FINE): there was one of each
+const FINE_FOLK := ["merchant", "patron_a", "patron_b", "patron_c", "patron_d", "patron_e", "patron_f", "patron_g"]
+func names(fem: bool, staff := false) -> Array: return (FOLK_W if fem else FOLK_M) if staff else (CUSTOMER_W if fem else CUSTOMER_M)
 const BOSS_HP := 1400.0          # an island boss's health on a level 1 island
 const BOSS_ATK := 28.0           # and what an ordinary blow from it does there: a slam is half as much again
 const KIND_WORDS := {"quad": "four-legged", "bird": "bird", "blob": "slime", "bug": "insect", "shroom": "mushroom", "biped": "two-legged", "floater": "floating", "serpent": "serpent", "golem": "golem", "seal": "seal", "frog": "frog", "crab": "crab"}      # a creature's kind, as the set of its zone counts it
@@ -473,17 +476,18 @@ const HAND_TITLES := ["Apprentice", "Junior", "Skilled", "Senior", "Master"]
 ## 1.16.0: each also opens stations and machines (src/ranks.gd), so they come about as fast as the zones do: --peek --only=econ240 prints what a shop day earns.
 const REP_RANKS := [
 	[0, "Unknown stall", "A sign, a display case and a cash register."],
-	[30, "Back-street stall", "Special orders."],
-	[100, "Corner shop", "Card players start visiting and want strong cards. You can set your own prices."],
-	[220, "Known shop", "Collectors start visiting and want rare forms. +1 special order."],
-	[400, "Busy shop", "Customers wait 50% longer before they give up."],
-	[650, "Respected shop", "Travelers start visiting and want cards from one zone. +1 special order."],
-	[980, "Town favorite", "20% more customers."],
-	[1400, "Collectors' favorite", "Patrons start visiting. They want the best cards and pay 50% more."],
-	[1950, "Known across the region", "Every card sells for 5% more."],
-	[2650, "Famous shop", "+1 special order."],
-	[3500, "Grand card shop", "25% more customers."],
-	[4600, "Legendary shop", "Every card sells for 10% more. This is the top rank."]]
+	[60, "Back-street stall", "Special orders."],
+	[180, "Corner shop", "Card players start visiting and want strong cards. You can set your own prices."],
+	[380, "Known shop", "Collectors start visiting and want rare forms. +1 special order."],
+	[680, "Busy shop", "Customers wait 50% longer before they give up."],
+	[1080, "Respected shop", "Travelers start visiting and want cards from one zone. +1 special order."],
+	[1600, "Town favorite", "20% more customers."],
+	[2250, "Collectors' favorite", "Patrons start visiting. They want the best cards and pay 50% more."],
+	[3050, "Known across the region", "Every card sells for 5% more."],
+	[4000, "Famous shop", "+1 special order."],
+	[5100, "Grand card shop", "25% more customers."],
+	[6400, "Legendary shop", "Every card sells for 10% more. This is the top rank."]]
+const REP_WAS := [0, 30, 100, 220, 400, 650, 980, 1400, 1950, 2650, 3500, 4600]      # 1.21.0: what each rank asked for before: an older save keeps its rank, and how far along it is to the next (G._reps330)
 ## Who comes through the door. rank: the reputation rank they first appear at; w: how common; pay: what they offer against a card's worth;
 ## wait: seconds of patience at the counter; rep: reputation for serving them; say: what they say if nothing in the cases suits.
 const PATRONS := {
@@ -537,20 +541,24 @@ const PROF_PERKS := {
 	"silver_tongue": ["charisma", 2, "Silver tongue", "Customers will go 10% higher when you haggle.", 0.1], "house_favorite": ["charisma", 2, "House favorite", "Customers are 8% more likely to buy.", 0.08]}
 const BENCH_PROF := {"sheet": "paper", "stir": "ink", "press": "print", "cut": "cut"}
 ## Regulars: the people who come into the shop have names, and remember how they were treated.
-const CUSTOMER_NAMES := ["Mara", "Tolliver", "Greta", "Pim", "Odalys", "Barnaby", "Soren", "Idris", "Calla", "Fitz", "Noor", "Hattie", "Lucan", "Esme", "Radek", "Juniper", "Milo", "Saoirse", "Benno", "Thea",
-	"Cormac", "Ingrid", "Davin", "Posy", "Ravi", "Elowen", "Kasper", "Briar", "Otto", "Linnea", "Jasper", "Marigold", "Teague", "Anouk", "Felix", "Rosalind", "Emmerich", "Suki", "Alaric", "Dahlia",
-	"Quill", "Yara", "Leopold", "Nessa", "Hugo", "Clementine", "Stellan", "Beatrix", "Amos", "Fleur", "Lorcan", "Winnie", "Casimir", "Opal", "Rafe", "Sylvie", "Torben", "Zinnia", "Gideon", "Ada",
-	"Bertram", "Cecily", "Dov", "Edda", "Florian", "Gwen", "Harlan", "Ione", "Jules", "Kit", "Lark", "Mabel", "Nico", "Orla", "Percy", "Queenie", "Rowan", "Sable", "Tamsyn", "Ulric",
-	"Vesper", "Willa", "Xander", "Ysolde", "Zeb", "Agnes", "Bastian", "Coral", "Dermot", "Elspeth", "Fergus", "Ginny", "Hobart", "Isla", "Jonah", "Kezia", "Lyle", "Minna", "Ned", "Olive",
-	"Piers", "Rhoda", "Silas", "Tilda", "Umber", "Viola", "Wystan", "Yvette", "Zeke", "Alma", "Boris", "Cleo", "Darcy", "Enid", "Finch", "Gareth", "Honor", "Ivo", "Jessamy", "Kip",
-	"Lottie", "Merrick", "Oswin", "Pearl", "Quentin", "Rue", "Sorrel", "Tobias", "Una", "Vance", "Wilhelmina", "Yorick", "Zora", "Abel", "Bryony", "Caspian", "Delphine", "Eamon", "Fern", "Grover",
-	"Hester", "Ignatius", "Joss", "Keira", "Lambert", "Maud", "Nolan", "Ottilie", "Pascoe", "Rhea", "Sten", "Tansy", "Urban", "Verity", "Wendell", "Yvaine", "Zachary", "Anselm", "Blythe", "Corbin",
-	"Dulcie", "Everard", "Fenella", "Gus", "Hazel", "Inigo", "Josie", "Kellan", "Liv", "Matthias", "Nerys", "Ozias", "Primrose", "Rupert", "Saffron", "Thaddeus", "Ursa", "Virgil", "Wynne", "Xenia",
-	"Yusuf", "Zelda", "Aldous", "Birdie", "Clovis", "Dorrie", "Ezra", "Flora", "Godfrey", "Hilda", "Ismay", "Jarvis", "Kitty", "Lazar", "Myrtle", "Newt", "Odo", "Petal", "Quincy", "Roisin",
-	"Selwyn", "Talia", "Uriah", "Vida", "Walden", "Yael", "Zephyr", "Arlo", "Bettina", "Cyril", "Dinah", "Emrys", "Frida", "Garnet", "Imogen", "Jem", "Kai", "Leda", "Monty", "Nan",
-	"Oberon", "Pru", "Ruben", "Signy", "Tavish", "Uma", "Val", "Wim", "Yoli", "Zane", "Ambrose", "Bea", "Colm", "Dara", "Eli", "Fay"]
+## 1.21.0: everyday names, a woman's for a woman and a man's for a man (Looks.fem says which a picture is). They used to be Odalys, Tolliver and Ysolde, given to anyone.
+const CUSTOMER_W := ["Emma", "Olivia", "Sophie", "Grace", "Lily", "Chloe", "Hannah", "Emily", "Sarah", "Anna", "Julia", "Laura", "Megan", "Rachel", "Rebecca", "Kate", "Lucy", "Molly", "Amy", "Alice",
+	"Claire", "Nina", "Maria", "Elena", "Rosa", "Carmen", "Diana", "Helen", "Ruth", "Martha", "Nora", "Ella", "Mia", "Zoe", "Ava", "Ivy", "Holly", "Jenny", "Jessica", "Nicole",
+	"Amanda", "Andrea", "Angela", "Audrey", "Beth", "Bonnie", "Brenda", "Carla", "Carol", "Cathy", "Cindy", "Daisy", "Dana", "Dawn", "Debbie", "Denise", "Donna", "Doris", "Edith", "Eileen",
+	"Elaine", "Ellen", "Erin", "Eva", "Faith", "Fiona", "Frances", "Gail", "Gina", "Gloria", "Heather", "Heidi", "Hope", "Irene", "Iris", "Jane", "Janet", "Jean", "Jill", "Joan",
+	"Joy", "Joyce", "Judy", "June", "Karen", "Kathy", "Kelly", "Kim", "Kristen", "Lauren", "Leah", "Linda", "Lisa", "Lori", "Lynn", "Mary", "Maya", "Melissa", "Michelle", "Monica",
+	"Nancy", "Naomi", "Natalie", "Pam", "Patricia", "Paula", "Priya", "Rose", "Ruby", "Sally", "Samantha", "Sandra", "Sharon", "Stella", "Susan", "Tanya", "Tara", "Teresa", "Tina", "Vanessa",
+	"Vicky", "Violet", "Wendy", "Yolanda"]
+const CUSTOMER_M := ["Jack", "Ben", "Tom", "James", "Daniel", "Sam", "Luke", "Adam", "Ryan", "Matt", "Nick", "Alex", "Chris", "Kevin", "Brian", "Eric", "Mark", "Paul", "Peter", "John",
+	"David", "Michael", "Steve", "Scott", "Andrew", "Anthony", "Aaron", "Albert", "Allen", "Arthur", "Barry", "Bill", "Bob", "Brad", "Brandon", "Bruce", "Calvin", "Carl", "Carlos", "Charlie",
+	"Colin", "Craig", "Dale", "Dean", "Dennis", "Derek", "Diego", "Donald", "Doug", "Dylan", "Earl", "Eddie", "Edward", "Ethan", "Evan", "Frank", "Fred", "Gary", "George", "Gerald",
+	"Glenn", "Gordon", "Grant", "Greg", "Harold", "Harry", "Henry", "Howard", "Ian", "Isaac", "Ivan", "Jacob", "Jake", "Jason", "Jeff", "Jeremy", "Jerry", "Jim", "Joe", "Joel",
+	"Jose", "Josh", "Juan", "Justin", "Keith", "Ken", "Kyle", "Larry", "Lee", "Leo", "Leon", "Liam", "Logan", "Louis", "Marcus", "Mario", "Martin", "Mason", "Max", "Mike",
+	"Nathan", "Neil", "Noah", "Oliver", "Omar", "Oscar", "Owen", "Patrick", "Phil", "Ralph", "Ray", "Richard", "Rick", "Robert", "Roger", "Ron", "Ross", "Russell", "Sean", "Simon",
+	"Stuart", "Ted", "Terry", "Theo", "Tim", "Tony", "Travis", "Troy", "Tyler", "Victor", "Vincent", "Walter", "Warren", "Wayne", "Will", "Zach"]
 const REGULAR_CAP := 220              # how many townsfolk are kept track of at once. New faces keep coming after that: the stranger you know least is forgotten to make room
-const RETURN_CHANCE := 0.33           # how often the next customer is someone who has been in before
+const RETURN_CHANCE := 0.33           # how often the next customer is someone who has been in before, once there are plenty of them (G.visitor)
+const RETURN_DAYS := [3, 2]           # 1.21.0: days before someone comes in again: a stranger, and someone who likes the shop (three hearts)
 const STRANGER_WEIGHT := 0.15         # among those, how likely one you never spoke to is to be the one: the people who come back are mostly the ones you got to know
 const LOYAL := {"sale": 6, "clerk": 2, "name": 8, "ask": 4, "chat": 5, "fair": 2, "wrong": -3, "greedy": -4, "left": -8, "heart": 20}
 const HAGGLE_SAY := {"deal": ["Deal. %s it is.", "All right, %s.", "You're a tough negotiator. %s."], "close": ["Hmm. I could do %s.", "That's a little more than I wanted to pay. How about %s?", "Can we split the difference? %s."],
@@ -574,7 +582,8 @@ const MILESTONES := [
 	["mail", "By blimp", "mail orders sent", [3, 12, 40, 100], 30], ["auctions", "Auctioneer", "lots sold at auction", [3, 15, 50, 150], 30], ["forms", "Card discoverer", "forms recorded", [20, 60, 150, 300, 575], 25], ["sets", "Completist", "zone sets completed", [1, 3, 6, 12], 40],
 	["isles", "Far traveler", "zones visited", [2, 4, 8, 12], 25], ["staff", "Employer", "staff hired", [1, 3, 6, 10], 20], ["masters", "Good boss", "staff promoted to Skilled or better", [1, 3, 6], 30], ["rival", "Beating the competition", "weeks you outsold Vellum & Vane", [1, 3, 6, 12], 40], ["mysets", "Publisher", "sets of your own released", [1, 3, 6], 50], ["ladder", "Card sharp", "tavern regulars beaten", [1, 3, 6], 35],
 	["size", "Builder", "shop size", [2, 3, 4, 5, 6], 40], ["finish", "Finisher", "holo cards made or cards graded", [5, 25, 100], 25], ["relics", "Relic hunter", "relics recovered", [1, 3, 6, 12], 50]]
-const ORDER_NAMES := ["Mrs. Quill", "Young Tobias", "The Harbormaster", "Dame Ashby", "A blimp captain", "Brother Aldous", "The Alderman", "Widow Finch", "A traveling tutor", "The Lamplighter"]
+const ORDER_NAMES := ["Mrs. Carter", "Tommy Reed", "Captain Hayes", "Miss Ashby", "Mr. Brooks", "Mr. Aldridge", "The mayor", "Mrs. Finch", "Miss Palmer", "Mr. Foster"]
+const ORDER_WAS := ["Mrs. Quill", "Young Tobias", "The Harbormaster", "Dame Ashby", "A blimp captain", "Brother Aldous", "The Alderman", "Widow Finch", "A traveling tutor", "The Lamplighter"]      # what they were called before 1.21.0
 
 ## The shops of Inkhaven: who keeps each one, what it is for, and which house on the square it is.
 ## "at" is the house's top-left tile, counted from the middle of the city.
@@ -583,12 +592,12 @@ const SHOPS := {
 	"bakery": {"name": "Crumb & Kettle", "what": "Bakery", "keeper": "Nell Harrow", "hello": "Hungry staff work slowly. So do heroes.", "house": "city2_bakery", "at": [-25, 5], "actor": "actors/villager_b", "hue": 0.08},
 	"apoth": {"name": "The Green Bottle", "what": "Apothecary", "keeper": "Mirin Vale", "hello": "Red potions heal you. Drink one before it is too late.", "house": "city2_apoth", "at": [18, 5], "actor": "actors/villager_c", "hue": 0.36},
 	"smith": {"name": "Hammer & Tongs", "what": "Smith", "keeper": "Bram Ironhand", "hello": "Five new pieces every morning. I upgrade weapons too.", "house": "city2_smith", "at": [18, -5], "actor": "actors/villager_d", "hue": 0.02},
-	"outfit": {"name": "Needle & Rivet", "what": "Outfitter", "keeper": "Odette Marl", "hello": "Five new pieces every morning.", "house": "city2_outfit", "at": [24, 5], "actor": "actors/villager_a", "hue": 0.78},
+	"outfit": {"name": "Needle & Rivet", "what": "Outfitter", "keeper": "Odette Marl", "hello": "Five new pieces every morning.", "house": "city2_outfit", "at": [24, 5], "actor": "actors/villager_f", "hue": 0.78},
 	"exchange": {"name": "Collectors' Exchange", "what": "Card dealer", "keeper": "Lumen Arkwright", "hello": "I sell the cards your customers want. What you do with them is up to you.", "house": "city2_exchange", "at": [8, -10], "actor": "actors/trader", "hue": 0.6},
 	"tavern": {"name": "The Gilded Hand", "what": "Tavern", "keeper": "Old Thrum", "hello": "Everyone in here plays cards. Sit down if you brought a deck.", "house": "city2_tavern", "at": [-27, -5], "actor": "actors/villager_d", "hue": 0.12},
 	"guild": {"name": "Heroes' Guild", "what": "Guild hall", "keeper": "Captain Dory", "hello": "Jobs are on the board. We pay when they are done.", "house": "city2_guild", "at": [-17, -10], "actor": "actors/villager_a", "hue": 0.55},
 	"rival": {"name": "Vellum & Vane", "what": "Rival card shop", "keeper": "Corvin Vane", "hello": "Still in business? Good. I like having competition.", "house": "city2_rival", "at": [-11, 17], "actor": "actors/merchant", "hue": 0.78},
-	"stable": {"name": "Stride & Sole", "what": "Travel tools and running soles", "keeper": "Tobin Reed", "hello": "Every zone has something in the way. I sell what gets you past it.", "house": "npc_stall2_travel", "at": [-8, -32], "actor": "actors/villager_b", "hue": 0.1}
+	"stable": {"name": "Stride & Sole", "what": "Travel tools and running soles", "keeper": "Tobin Reed", "hello": "Every zone has something in the way. I sell what gets you past it.", "house": "npc_stall2_travel", "at": [-8, -32], "actor": "actors/villager_g", "hue": 0.1}
 	,"arena": {"name": "Champions' Hall", "what": "Tournaments", "keeper": "Steward Halvard", "hello": "The Regional Championship is every tenth day. Doors open at 5 pm.", "house": "city2_arena", "at": [35, -4], "actor": "actors/trader", "hue": 0.15}}
 const SHOP_ORDER := ["market", "bakery", "apoth", "smith", "outfit", "exchange", "tavern", "guild", "rival", "stable", "arena"]
 ## 1.2.0: the tournaments at the Champions' Hall (1.6.0: now only the last; the rest are held at card shops). Every third day, from 5 pm, eight players and one bracket: a quarter-final, a semi-final
@@ -617,9 +626,9 @@ const TOUR_ROUNDS := ["Quarter-final", "Semi-final", "Final"]
 const TOUR_TARGET := [80, 55, 35, 20]      # 1.4.0: how often a reference deck (a careful player midway in strength, TOUR_REF) should win a match in each tournament
 const TOUR_REF := 80                       # the strength of that deck's eight best cards (Ring.power)
 const TOUR_MASTERS := ["Lady Ashgrove", "Corvane of the Dunes", "Maelis, the Champion"]      # the three masters of the Ring (RING_MASTERS) enter the top two tournaments, and are the ones to beat
-const TOUR_NAMES := ["Pell the Farmhand", "Old Marrow", "Captain Ibis", "Sister Vane", "Thane Orrick", "The Glassmaker", "Maelis Thorn",
-	"Dunstan Reeve", "Ysolde Marsh", "Brannoc Hale", "Tamsin Quill", "Garrow Flint", "Ilse Vanterpool", "Rook Ashdown", "Mother Bracken", "Wendeline Frost", "Hob Tanner",
-	"Serah Lowe", "Kestrel Dane", "Old Jessamy", "Fenwick Starling", "Dame Orla Pike", "Barnaby Cole", "Liss the Dealer", "Varo Brightwater", "Hester Gale", "Mungo Thrice", "Anselm Wray"]
+const TOUR_W := ["Anna Marsh", "Julie Barnes", "Sarah Lowe", "Kate Dane", "Rosie Pike", "Helen Gale", "Wendy Frost", "Tina Moss", "Ellen Webb", "Maggie Cole", "Laura Flint", "Nora Hill", "Beth Rowe", "Diane Cross"]
+const TOUR_M := ["Paul Hale", "Dan Reeve", "Jack Tanner", "Sam Hollis", "Marcus Bell", "Joe Marlow", "Ellis Park", "Ben Starling", "Peter Wray", "Tom Barker", "Rick Ashton", "Will Thorne", "Greg Shaw", "Henry Stone"]
+const TOUR_LOOKS := {"Lady Ashgrove": "patron_e", "Corvane of the Dunes": "collector_g", "Maelis, the Champion": "patron_c"}      # 1.21.0: the masters of the Ring look like nobody else
 ## The regulars at the Gilded Hand, weakest first: beat all six for Card sharp. [name, the island their deck comes from, skill, prize in gold, what they say]. 0.88.0: they sit at the tables on some days (TAVERN_PLAYERS); the prize column is no longer paid: the pot is.
 const REGULARS := [
 	["Jory the Pot-boy", "meadow", 0.2, 60, "I only know the meadow cards. Go easy."],
@@ -636,6 +645,7 @@ const TAVERN_PLAYERS := [
 	["Garrick of the Docks", "coast", 0.55, 1], ["Brenna Mossfoot", "swamp", 0.5, 1], ["Fenn Undercap", "fungal", 0.5, 1], ["Hale the Drover", "steppe", 0.5, 1],
 	["Sister Isolde", "tundra", 0.65, 2], ["Dunstan Sandmere", "desert", 0.8, 2], ["Rurik Ashfist", "volcanic", 0.75, 2], ["Maeve of the Barrens", "barrens", 0.8, 2],
 	["Corwin Blackglass", "crystal", 1.0, 3], ["The Gilded Hand", "volcanic", 1.0, 3]]
+const TAVERN_WOMEN := ["Petra Quickfingers", "Tamsin Reed", "Brenna Mossfoot", "Sister Isolde", "Maeve of the Barrens"]
 ## 0.88.0: each tier: its name, what each player puts up to play (in tenths: the winner takes both), the color it is written in, and the
 ## deck they carry: how lucky its cards are and how strong it is (Ring.deck_power) as near as their zone allows. Decks are dealt at random,
 ## and a dealt deck can be far stronger or weaker than its zone suggests: aiming each tier at its own strength keeps the label honest.
@@ -652,7 +662,8 @@ const RING_MASTERS := {
 ## What the apothecary and the bakery sell, a few of each a day: [item, price, how many a day].
 const COUNTER_GOODS := {"apoth": [["potion", 28, 8]], "bakery": [["food", 30, 6]]}
 
-const FOLK_NAMES := ["Marta", "Edrik", "Sunniva", "Tobin", "Hale", "Brenna", "Osric", "Wyn", "Cade", "Liesel", "Garrick", "Petra", "Alder", "Mirin", "Jory", "Tamsin", "Bram", "Odette", "Fenn", "Isolde", "Corwin", "Nell", "Rurik", "Ansel", "Maeve", "Dunstan"]
+const FOLK_W := ["Abby", "Bridget", "Cassie", "Christine", "Connie", "Debra", "Dorothy", "Evelyn", "Georgia", "Jackie", "Jasmine", "Josie", "Kayla", "Kendra", "Lena", "Lindsay", "Maggie", "Marie", "Paige", "Penny", "Rita", "Sadie", "Sylvia", "Tess", "Tracy", "Vera", "Yvonne"]      # your staff, and the people in the street
+const FOLK_M := ["Andy", "Brett", "Cody", "Curtis", "Darren", "Dominic", "Felix", "Gabe", "Gavin", "Hank", "Hugo", "Hunter", "Jared", "Jesse", "Kurt", "Lance", "Lewis", "Marvin", "Miles", "Mitch", "Norman", "Pete", "Randy", "Reggie", "Rob", "Seth", "Shane", "Spencer", "Stan", "Todd", "Trevor", "Vince", "Wade", "Wes"]
 const FOLK_LINES := ["Nice morning.", "The press has been running all day.", "My cousin swears she saw a Gilded one near the water.", "We need more carpet. My feet hurt.", "A customer asked for a stag card. We had none.", "They say the ruins hum at night.",
 	"We're not out of food. Not yet, anyway.", "I remember when this place was just a stall.", "People came in asking for your cards by name.", "I wouldn't go underground without potions."]
 const TRADERS := {"meadow": ["Hesper Vane", "New faces and new cards. Have a seat."], "forest": ["Old Thrum", "Watch your step. What did you bring me?"], "desert": ["Sahir of the Well", "Let's get out of the sun first. Then we'll talk business."],

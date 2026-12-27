@@ -1060,8 +1060,7 @@ func _die() -> void:
 	world.puff(position, 14, Color("ff6a5a"), 24.0, 0.6)
 
 func _respawn() -> void:
-	world.enter_shop(false)        # you come round on the shop floor, in front of your own counter
-	position = world.town.till() + world.town.till_dir() * 12.0
+	world.enter_shop(false, world.town.till() + world.town.till_dir() * 12.0)        # you come round on the shop floor, in front of your own counter
 	hp = G.max_hp(); mana = G.max_mana(); dead = false; state = MOVE; iframes = 2.0; vel = Vector2.ZERO; knock = Vector2.ZERO
 	for c in world.creatures:
 		if is_instance_valid(c): c.calm()
