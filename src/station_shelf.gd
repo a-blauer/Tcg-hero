@@ -104,7 +104,11 @@ func explain_up(type: String, n: int) -> void:
 		var il := UIKit.icon_label(k, ("%s gold" % Coin.s(int(c[k]))) if k == "gold" else "%d of %d" % [mini(own, need), need], "Red" if low else "Green"); il.custom_minimum_size.x = (CARD_W - 20) / 2; cg.add_child(il)
 	var y := Plans.why(type, n); _say(body, y if y != "" else "You have everything. Click it to build it.", "Red" if y != "" else "Caption", 11, CARD_W - 14); _settle()
 
-func _settle() -> void: card.reset_size(); card.set_deferred("size", Vector2(CARD_W, 0))
+func _settle() -> void: hush(card); card.reset_size(); card.set_deferred("size", Vector2(CARD_W, 0))
+static func hush(n: Control) -> void:
+	## The card and all that is on it let every click through to what lies under it.
+	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for c in n.get_children(): if c is Control: hush(c)
 func _say(to: Control, text: String, v: String, px: int, w: float) -> void:
 	var l := UIKit.label(text, v, true); l.add_theme_font_size_override("font_size", px); l.custom_minimum_size.x = w; to.add_child(l)
 func _rule() -> Control: var c := ColorRect.new(); c.color = UIKit.LINE; c.custom_minimum_size = Vector2(0, 1); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; return c

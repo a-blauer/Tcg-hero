@@ -760,7 +760,7 @@ def crawler(p):
     [f.px(ab[0] + a + s * b * .3, ab[1] - b, GL[3 + i % 2], False) for i, (a, b) in enumerate(((-13, 17), (10, 24), (-10, 27)))]      # spores
     return f.done()
 def crawlerf(o, back, st):
-    f = fig(); A = ACT[0]; x = 32; y = 47 + {'up': -3, 'hit': 2}.get(A, 0); s = st * .8
+    f = fig(); A = ACT[0]; x = 32; y = 47 + {'up': -3, 'hit': .6}.get(A, 0); s = st * .8
     def legs(row, c):
         for z in (-1, 1):
             for i in row:
@@ -771,7 +771,7 @@ def crawlerf(o, back, st):
         f.ball(q, 10.4 * k, 9.4 * k, AC); f.ball((q[0], q[1] - 4.6 * k), 8 * k, 4 * k, ML); [f.ball((q[0] + a * k, q[1] + b * k), 2 * k, 1.7 * k, ML, edge=False) for a, b in ((-6, -.6), (5, .4), (0, 0))]
         for a, l, r in ((-7, 9, 3.2), (7, 8, 2.9), (0, 17, 4.8), (-3.6, 13, 3.6), (4, 12.4, 3.4)): shroom(f, (q[0] + a * .8 * k, q[1] - 5 * k), (q[0] + a * 1.15 * k + s, q[1] - (5 + l) * k), r * k, k)
     if not back:
-        legs((0,), AK); abdomen((x, y - 9), .9); legs((1,), AC); f.ball((x, y - 1), 6, 5, AC); legs((2,), AC); q = (x, y + 3 + {'up': -3, 'hit': 1.4}.get(A, 0)); Z = 1.14 if A == 'hit' else 1.; j = {'up': 3.4, 'hit': 1}.get(A, 0)
+        legs((0,), AK); abdomen((x, y - 9), .9); legs((1,), AC); f.ball((x, y - 1), 6, 5, AC); legs((2,), AC); q = (x, y + 3 + {'up': -3, 'hit': -.4}.get(A, 0)); Z = 1.14 if A == 'hit' else 1.; j = {'up': 3.4, 'hit': 1}.get(A, 0)
         for z in (-1, 1): m = (q[0] + z * 6, q[1] - 10); f.limb((q[0] + z * 2, q[1] - 4), m, .95, .75, AC); f.limb(m, (m[0] + z * 6, m[1] - 1.4 + s * z), .75, .5, AC)
         f.ball(q, 6.8 * Z, 6 * Z, AC); f.ball((q[0], q[1] - 3.6), 3.6, 2.2, ML, edge=False); shroom(f, (q[0], q[1] - 4.4), (q[0] + s * .5, q[1] - 11), 3, .9)
         for z in (-1, 1):
@@ -803,18 +803,18 @@ def lurker(p):
     else: f.ball((hd[0] + 2.6, hd[1] - 1.4), 1.7, 1.6, RED, edge=False, bias=.3); [f.px(hd[0] + a, hd[1] + b, 'magic_red:%d' % c) for a, b, c in ((2, -2, 4), (-.6, -1, 3), (-.6, 0, 4), (4.6, -2.6, 4), (.6, -3.4, 3), (4.6, .4, 3))]; f.px(hd[0] + 2, hd[1] - 2, 'petal_white:4')
     legs(False, (3,)); return f.done()
 def lurkerf(o, back, st):
-    f = fig(); A = ACT[0]; x = 32; y = 47 + {'up': -4, 'hit': 2.4}.get(A, 0)
+    f = fig(); A = ACT[0]; x = 32; y = 47 + {'up': -4, 'hit': .8}.get(A, 0)
     def legs(who, c):
         for z in (-1, 1):
             for i in who:
                 w, hi, by = ((19, 12, -11), (26, 13, -5), (25, 12, 1), (14, 11, 0))[i]; by = min(by, 0); lf = 2.6 if st and (i + (z > 0) + (st > 0)) % 2 else 0; b = (x + z * w, G - 1 + by - lf); a = (x + z * 3.4, y - 2 + i); hh = hi
                 if A == 'up' and i == 3 and not back or A == 'up' and i == 0 and back: b = (x + z * 15, y - 22); hh = 1
-                if A == 'hit' and i == 3 and not back: b = (x + z * 6, G + .4); hh = 9
+                if A == 'hit' and i == 3 and not back: b = (x + z * 6, G - 1.2); hh = 9
                 k = (x + z * (w * .64), min(a[1], b[1]) - hh * .82); f.limb(a, k, 1.75, 1.45, c); f.limb(k, b, 1.35, .55, c)
                 if c is WK: f.px(k[0] - .5, k[1] - .6, RED[3]); f.px(k[0] + .5, k[1] - .6, RED[3]); u = (k[0] * .55 + b[0] * .45, k[1] * .55 + b[1] * .45); f.px(u[0], u[1], RED[2]); f.px(u[0], u[1] + 1, RED[3])
     if not back:
         legs((0,), WD); widow(f, (x, y - 8), 10.8, 9.4, .9); legs((1, 2), WK); f.ball((x, y - .4), 6.2, 5, WK); legs((3,), WK); q = (x, y + 2.6); Z = 1.14 if A == 'hit' else 1.; f.ball(q, 5.8 * Z, 5 * Z, WK); j = 1.6 if A else 0
-        for z in (-1, 1): f.ball((q[0] + z * 2.2, q[1] + 4), 2, 1.9, WK); f.limb((q[0] + z * 2.4, q[1] + 5), (q[0] + z * (1.4 + j), q[1] + 10 + (A == 'hit')), 1.3, .4, FG); f.ball((q[0] + z * 2.9, q[1] - .6), 1.6, 1.6, RED, edge=False, bias=.3); f.px(q[0] + z * 2.9 - 1, q[1] - 1.4, 'petal_white:4'); [f.px(q[0] + z * a - .5, q[1] + b, 'magic_red:%d' % c) for a, b, c in ((5, -2.4, 4), (1.2, -3.4, 4), (3.2, -3.6, 3), (.5, -1, 3))]
+        for z in (-1, 1): f.ball((q[0] + z * 2.2, q[1] + 4), 2, 1.9, WK); f.limb((q[0] + z * 2.4, q[1] + 5), (q[0] + z * (1.4 + j), min(q[1] + 10 + (A == 'hit'), G - 3.8)), 1.3, .4, FG); f.ball((q[0] + z * 2.9, q[1] - .6), 1.6, 1.6, RED, edge=False, bias=.3); f.px(q[0] + z * 2.9 - 1, q[1] - 1.4, 'petal_white:4'); [f.px(q[0] + z * a - .5, q[1] + b, 'magic_red:%d' % c) for a, b, c in ((5, -2.4, 4), (1.2, -3.4, 4), (3.2, -3.6, 3), (.5, -1, 3))]
     else: legs((0,), WK); f.ball((x, y - 9), 5.4, 4.6, WK); f.ball((x, y - 5), 6.2, 5, WK); legs((1, 2), WK); legs((3,), WK); widow(f, (x, y + 1), 11.6, 10.4, 1.06); f.limb((x, y + 10), (x, y + 13), 1.7, .9, WK)
     return f.done()
 

@@ -1076,7 +1076,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -11523,6 +11523,96 @@ func _new170() -> void:
 	check(ok_n7 and kinds.has("show"), "every card the rival plays is held up first (%s)" % ", ".join(kinds)); await until(func(): return not rw.reveal.is_empty() and rw.tell != "", 8.0)
 	check(rw.tell.contains("plays") or rw.tell.contains("sets a trap"), "and the table says what it is ('%s')" % rw.tell); G.settings["ring_pace"] = 1; check(RingWindow.pace() == 1.0, "a match runs at the normal pace unless you change it"); G.settings["ring_pace"] = 2
 	hud.close_window(false); G.recalc(); G.changed.emit()
+
+func _new330() -> void:
+	# ---- 1.21.0: playing together without shaking, calmer arrivals, waking up in the shop, the Build screen, people with their own names and faces, more gear, slower ranks, bodies you can read ----
+	var hud = main.hud; var w: World = main.world; hud.close_window(false); w.spawn_t = 99999.0; var p: Player = w.player; p.iframes = 1e9
+	if w.in_shop() or not w.zone.is_empty(): w.leave(); await wait(0.2)
+	w.arrive("meadow"); await wait(0.3)
+	# an enemy another game runs: pushed once, it slides and stands there, whatever is said of it from then on
+	var a = w.spawn_creature(G.make_inst("foe_mauler", 3, 1.0), p.position + Vector2(90, 0)); a.set_physics_process(false); a.puppet = true; var word: Array = a.net_pack(); var x0: float = a.position.x; var x := x0; var push := 220.0
+	var back := 0.0; var was: float = x0; var top := x0
+	for i in 150:
+		if i % 6 == 0: word[2] = Vector2(x, a.position.y); word[26] = [Vector2.ZERO, Vector2(push, 0), -1.0] if push > 4.0 else []; a.net_take(word)
+		x += push / 60.0; push = lerpf(push, 0.0, minf(1.0, 13.0 / 60.0)); a._puppet(1.0 / 60.0); back = maxf(back, was - a.position.x); was = a.position.x; top = maxf(top, was)
+	check(back < 0.7 and absf(a.position.x - x) < 1.0 and x > x0 + 10.0, "an enemy another player struck slides back and stands still  (%.2f px back, %.1f of %.1f px)" % [back, a.position.x - x0, x - x0])
+	word[26] = "nonsense"; a.net_take(word); word[26] = [1, 2, 3]; a.net_take(word); check(a.net_vel == Vector2.ZERO, "and what another game says of its speed is checked"); word.resize(20); a.net_take(word)
+	# it keeps to one hero: with one on either side it used to turn from one to the other at every step
+	var n2 := Node2D.new(); n2.set_script(load("res://tests/stand_in.gd")); w.ents.add_child(n2); a.puppet = false; a.position = p.position + Vector2(60, 0); n2.position = p.position + Vector2(121, 0)
+	Net.on = true; Net.peers[77] = {"node": n2, "area": Net.area()}; a.quarry = null; var turns := 0; var last = a._after(0.016); a.state = Creature.S_CHASE
+	for i in 60: a.position.x += 2.4 * (1 if i % 2 == 0 else -1); var now = a._after(0.016); turns += int(now != last); last = now
+	n2.position = a.position + Vector2(2, 0); var turned = a._after(0.016); a.state = Creature.S_WINDUP; n2.position = a.position + Vector2(400, 0); var held_ = a._after(0.016); Net.on = false; Net.peers.erase(77)
+	check(turns == 0 and last == p, "an enemy between two heroes keeps to one of them  (%d turns)" % turns); check(turned == n2 and held_ == n2, "and turns to who is much nearer, but not in the middle of a blow"); n2.queue_free(); a.queue_free(); w.creatures.erase(a)
+	# a fight is followed by a quiet spell there, longer with more of you
+	w.quiet.clear(); var spell := []
+	for n in [1, 2, 4]: w.crowd_as = n; w.quiet.clear(); w.hushed_by(p.position); spell.append(float(w.quiet[0].t))
+	w.crowd_as = 0; check(spell == [8.0, 13.0, 20.0] and w.is_quiet(p.position + Vector2(200, 0)) and not w.is_quiet(p.position + Vector2(700, 0)), "no new party comes in where one has just fallen  %s" % str(spell)); w.quiet.clear()
+	# ---- knocked out anywhere, you wake by your counter, and see it: the caves on the rows of the room upstairs left the view up there
+	var bad := []
+	for row in [0, 40, 80, 130, 200]:
+		p.position = Vector2(300 * 16, (World.OH + row) * 16); w.view_up = true; p.dead = true; p._respawn(); await wait(0.05)
+		var cam: Vector2 = w.cam.get_screen_center_position(); if not w.in_shop() or w.view_up or w.upstairs_at(p.position) or not w.shop_bounds().grow(3).has_point(w.tile_of(p.position)) or cam.distance_to(p.position) > 400.0: bad.append([row, p.position, cam])
+	check(bad.is_empty(), "knocked out in any cave, you wake in the shop with the view on you  %s" % str(bad))
+	p.position = w.up_bed_spot(0); await wait(0.1); check(w.view_up == w.upstairs_at(p.position), "wherever the hero is put, the view goes to that floor"); p.position = w.town.till() + w.town.till_dir() * 12.0; await wait(0.1); check(not w.view_up, "and back down"); p.iframes = 1e9
+	# ---- the Build screen: what a thing costs is told while you point at it, and nothing in the shop is out of reach
+	rich(); hud.open_decor(); await wait(0.3); var ds = hud.decor
+	if ds != null:
+		check(ds.stations.card.mouse_filter == Control.MOUSE_FILTER_IGNORE and _all_ignore(ds.stations.card), "the card beside the list takes no clicks")
+		StationShelf.held = false; get_viewport().warp_mouse(Vector2(900, 400)); await wait(0.5); StationShelf.show_card(ds.stations, ds.stations.card, false, 1.0); check(not ds.stations.card.visible, "the card is gone when you point elsewhere")
+		var corner: Vector2 = Vector2(w.shop_bounds().position) * 16.0; ds.world.cam.position = corner - Vector2(900, 700) - p.position; ds._clamp_view(); await wait(0.05)
+		var on: Vector2 = (corner - (p.position + ds.world.cam.position)) * ds.zoom + Vector2(320, 180); check(on.x > ds.side_w() + 60.0 and on.y > 40.0, "the far left corner of the shop can be brought clear of the list  %s" % str(on))
+		var w0: float = ds.side_w(); ds.fold(true); check(ds.side_w() == 0.0 and not ds.stations.visible, "the list folds away"); ds.fold(false); check(ds.side_w() == w0 and ds.stations.visible, "and comes back"); ds.close(); await wait(0.1)
+	else: check(false, "the Build screen opens")
+	# ---- people: a face and a name of their own, and days between two visits
+	var odd := []
+	for kind in ["browser", "kid", "collector", "patron"]:
+		for i in 60:
+			var sh := Looks.visitor(kind, i); var nm := sh.get_file(); if not ResourceLoader.exists("res://assets/%s.png" % sh) or not ResourceLoader.exists("res://assets/portraits/%s.png" % nm): odd.append(sh)
+	check(odd.is_empty(), "every customer has a picture and a portrait of the same person  %s" % str(odd.slice(0, 4)))
+	var both := DB.CUSTOMER_W.filter(func(n): return n in DB.CUSTOMER_M); check(both.is_empty() and DB.CUSTOMER_W.size() > 100 and DB.CUSTOMER_M.size() > 100, "women's names and men's names  %s" % str(both))
+	var keep: Dictionary = {}; for k in ["regulars", "day", "gear_dry", "rep", "reps330"]: keep[k] = G.state.get(k)
+	G.state["regulars"] = []; G.state["day"] = 1; var came := {}; var soon := 0; var wrong := 0
+	for d in range(1, 8):
+		G.state["day"] = d
+		for i in 22:
+			var r: Dictionary = G.visitor(["browser", "browser", "collector", "kid"][i % 4]); var id := int(r.id)
+			if came.has(id) and d - int(came[id]) < int(DB.RETURN_DAYS[1]): soon += 1
+			came[id] = d; r["day"] = d; r["visits"] = int(r.get("visits", 0)) + 1; var woman := Looks.fem(Looks.visitor(String(r.kind), int(r.look))); if not String(r.name) in (DB.CUSTOMER_W if woman else DB.CUSTOMER_M): wrong += 1
+	check(soon == 0 and came.size() > 100, "in a new shop's first week %d people come in 154 times, and nobody twice in a row of days" % came.size()); check(wrong == 0, "a woman has a woman's name, a man a man's")
+	var old := {"regulars": [{"id": 3, "name": "Brindle Oakhollow", "kind": "browser", "look": 0}], "orders": [{"who": String(DB.ORDER_WAS[0])}], "wrote": {String(DB.ORDER_WAS[1]): 2}}; G.normal_names(old)
+	check(String(old.regulars[0].name).begins_with("B") and String(old.regulars[0].name) in DB.CUSTOMER_W + DB.CUSTOMER_M and String(old.orders[0].who) == String(DB.ORDER_NAMES[0]) and int(old.wrote.get(DB.ORDER_NAMES[1], 0)) == 2, "an older save's people get everyday names  %s" % str(old.regulars[0].name))
+	# ---- the press shows its own upgrade
+	var tabs: Array = BuildingWindow.PRESS_TABS.map(func(t): return String(t[0])); check("Upgrade" in tabs and tabs.find("Upgrade") < tabs.find("Staff and equipment"), "the Card Press has a page of its own for its upgrade")
+	# ---- gear: more of it, and each hero has a chance of their own
+	seed(33); G.state["gear_dry"] = 0; var luck: float = G.gear_luck; G.gear_luck = 1.0; var got := 0; var longest := 0; var run := 0
+	for i in 6000: run += 1; if G.roll_gear("meadow", "foe") != "": got += 1; longest = maxi(longest, run); run = 0
+	G.gear_luck = luck; var every := 6000.0 / maxf(1.0, got); check(every > 26.0 and every < 42.0 and longest < 190, "a piece of gear for every %.0f enemies, and never %d without" % [every, longest])
+	# ---- the ranks: slower, and an older save stays where it was
+	check(int(DB.REP_RANKS[1][0]) == 60 and int(DB.REP_RANKS[3][0]) == 380, "the first ranks take longer"); var kept := []
+	for v in [0, 15, 30, 99, 100, 310, 700, 4600, 9000]:
+		var sv := {"rep": v}; G._reps330(sv); var before := 0; for i in DB.REP_WAS.size(): if v >= int(DB.REP_WAS[i]): before = i
+		var after := 0; for i in DB.REP_RANKS.size(): if int(sv.rep) >= int(DB.REP_RANKS[i][0]): after = i
+		if before != after: kept.append([v, sv.rep]);
+		var again := int(sv.rep); G._reps330(sv); if int(sv.rep) != again: kept.append([v, "twice"])
+	check(kept.is_empty(), "a save keeps its rank  %s" % str(kept))
+	for k in keep:
+		if keep[k] == null: G.state.erase(k)
+		else: G.state[k] = keep[k]
+	# ---- the ones painted again: every picture is there, on its feet, and none runs out of its frame
+	var cut := []
+	for id in ["foe_mauler", "foe_lurker", "foe_moldcrawler", "foe_yeti", "foe_sporehulk", "foe_slaggolem", "foe_dunestalker", "foe_brineeel", "foe_troll", "foe_troll_chief", "thistle_boar", "harvest_boar", "mud_eel", "crystal_golem", "ice_golem", "lava_golem"]:
+		for v in ["", "giant", "runt", "alpha"]:
+			var im: Image = (load("res://assets/creatures/%s.png" % (id if v == "" else "sized/%s_%s" % [id, v])) as Texture2D).get_image(); var rows: int = 1 if id.begins_with("foe_") else 5; var S := im.get_height() / rows
+			if im.get_width() != S * 25: cut.append([id, v, "size"]); continue
+			for r in rows:
+				var low := []
+				for f in 25: var u := im.get_region(Rect2i(f * S, r * S, S, S)).get_used_rect(); low.append(u.end.y); if u.size.y < S * 0.18 or u.position.y < 1 or u.end.y > S - 1: cut.append([id, v, r, f, u])
+				if absi(int(low[0]) - int(low[3])) > 1 or absi(int(low[0]) - int(low[11])) > 1: cut.append([id, v, r, "feet", low[0], low[3], low[11]])
+	check(cut.is_empty(), "sixteen creatures drawn anew, whole and on their feet in all their sizes  %s" % str(cut.slice(0, 5)))
+	p.iframes = 0.0
+func _all_ignore(n: Node) -> bool:
+	for c in n.get_children(): if c is Control and ((c as Control).mouse_filter != Control.MOUSE_FILTER_IGNORE or not _all_ignore(c)): return false
+	return true
 
 func _new320() -> void:
 	# ---- 1.20.0: calmer zones: the small plants are clumps, a clump stands among others of its sort, and nothing is marked but what you point at ----

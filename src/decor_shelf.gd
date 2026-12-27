@@ -156,7 +156,7 @@ static func real(part: String) -> String:
 	## What is really there, whatever is being tried on.
 	var keep := Decor.trying; Decor.trying = {}; var v := ShopRoom.finish_of(DecorScreen.room_id, part) if part in ["wall", "floor"] else Decor.facade(part); Decor.trying = keep; return v
 static func num(x: float) -> String: return str(int(x)) if absf(x - roundf(x)) < 0.05 else "%.1f" % x
-func _settle() -> void: card.reset_size(); card.set_deferred("size", Vector2(CARD_W, 0))
+func _settle() -> void: StationShelf.hush(card); card.reset_size(); card.set_deferred("size", Vector2(CARD_W, 0))
 func _say(to: Control, text: String, v: String, px: int, w: float) -> void:
 	var l := UIKit.label(text, v, true); l.add_theme_font_size_override("font_size", px); l.custom_minimum_size.x = w; to.add_child(l)
 func _rule() -> Control: var c := ColorRect.new(); c.color = UIKit.LINE; c.custom_minimum_size = Vector2(0, 1); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; return c
