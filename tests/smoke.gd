@@ -11626,6 +11626,7 @@ func _new340() -> void:
 	if tree != null:
 		p.position = tree.position + Vector2(0, -24); w._limits(); at = p.position; var by = put.call("foe_poacher", Vector2.ZERO, 1); by.position = at + Vector2(40, -10); by.set_physics_process(false); await wait(0.7); var thin_a: float = tree.self_modulate.a; _clear_wild(w); await wait(0.8)
 		check(thin_a < 0.5 and tree.self_modulate.a > 0.99, "a tree you fight behind thins out, and grows back after  (%.2f, %.2f)" % [thin_a, tree.self_modulate.a])
+		var ck := Vector2i(int(floor(at.x / (World.T * 16.0))), int(floor(at.y / (World.T * 16.0)))); var gone := Sprite2D.new(); var had: Array = w.chunks[ck].nodes; had.append(gone); gone.free(); w._before(at, 34.0); w.chunks[ck].nodes = had.filter(func(n): return is_instance_valid(n))      # (one that was felled a moment ago: it was an error at every look)
 	else: check(false, "there is a tree to stand behind")
 	_clear_wild(w); w.beats.clear(); w.hurt_when.clear(); p.hp = G.max_hp(); p.iframes = 0.0; p.snare_t = 0.0; p.knock = Vector2.ZERO; w.spawn_t = 0.0; w.arrive("home"); w.enter_shop(false); await wait(0.2)
 

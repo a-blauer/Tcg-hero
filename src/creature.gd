@@ -1472,11 +1472,12 @@ func _puppet(dt: float) -> void:
 			"ringline", "post": pass
 			_: e.t = minf(1.0, float(e.t) + dt / maxf(0.05, float(e.dur)))
 		if String(e.kind) == "beam" and float(e.warm) <= 0.0: e.dir = (e.dir as Vector2).rotated(float(e.spin) * dt)
-	if state == S_WINDUP: wind = minf(wind_total, wind + dt)
+	if state == S_WINDUP: wind = minf(wind_total + 0.3, wind + dt)
 	if tele.has("t") and state in [S_WINDUP, S_ATTACK]: tele.t = clampf(wind / maxf(0.05, float(tele.get("w", wind_total))) if state == S_WINDUP else float(tele.t) + dt / maxf(0.05, float(tele.get("w", 1.0))), 0.0, 1.0)
 	hasten_t = maxf(0.0, hasten_t - dt); horn_t = maxf(0.0, horn_t - dt)
 	if habit != null: habit.shown(dt)
-	_look(dt, position.distance_to(before) > 8.0 * dt); if not (act in LIFTS): spr.position.y = net_lift if net_lift != 0.0 else (0.0 if lift_was != 0.0 else spr.position.y)
+	var went := position - before; backs = state == S_CHASE and aggro and went.dot(Vector2(face, 0.0) if view == 0 else Vector2(0.0, 1.0 if view == 1 else -1.0)) < -4.0 * dt      # 1.22.0: stepping back, here as there
+	_look(dt, went.length() > 8.0 * dt); if not (act in LIFTS): spr.position.y = net_lift if net_lift != 0.0 else (0.0 if lift_was != 0.0 else spr.position.y)
 	lift_was = net_lift; queue_redraw()
 	if is_boss: _arena()
 var struck_at := -99999           # when this game's hero last struck it

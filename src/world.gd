@@ -1757,7 +1757,7 @@ func _before(at: Vector2, tall: float) -> void:
 			if seen.has(k) or not chunks.has(k): continue
 			seen[k] = true
 			for n in chunks[k].nodes:
-				if not (n is Sprite2D) or not is_instance_valid(n) or n.position.y <= at.y + 1.0 or n.position.y > at.y + 130.0 or absf(n.position.x - at.x) > 90.0 or n.has_meta("veil"): continue
+				if not is_instance_valid(n) or not (n is Sprite2D) or n.position.y <= at.y + 1.0 or n.position.y > at.y + 130.0 or absf(n.position.x - at.x) > 90.0 or n.has_meta("veil"): continue
 				var r: Rect2 = n.get_rect()
 				if r.size.y < 34.0: continue
 				r = Rect2(n.position + r.position + Vector2(r.size.x * 0.12, 0.0), Vector2(r.size.x * 0.76, r.size.y)); var over := r.intersection(body)
