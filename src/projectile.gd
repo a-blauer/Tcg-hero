@@ -29,6 +29,9 @@ var dying := -1.0             # 0.88.0: it has struck: what is left is its impac
 var bits := []                # 0.88.0: trail and debris, in world space: [pos, vel, life, life0, color, size, gravity, kind]
 var ghost := {}               # 0.88.0: what is left of the shot itself after it struck: an arrow falling, a fish flopping
 const LIFT := 8.0             # an enemy's shot flies at shoulder height
+const UP := Vector2(0, -4)    # 1.23.0: and a hero's bolt is drawn this much above where it flies
+var first := Vector2.INF      # where its first step is measured from: the chest of whoever shot it, so that someone right against him is hit too
+var brushed := -1             # the plant it last went through
 ## 0.92.0: the shots that give off light, and its colour (palette ramp:step).
 const GLOW := {"flame": "fire:3", "candle": "light_warm:1", "fireball": "fire:3", "magma": "lava:3", "spark": "magic_gold:3", "glint": "magic_pink:3",
 	"beam": "magic_pink:3", "wisp": "magic_violet:3", "spirit": "magic_teal:3", "glowspores": "magic_gold:2", "crystal": "magic_pink:2"}
@@ -55,25 +58,28 @@ func _fly(dt: float) -> void:
 		dying += dt
 		if dying > 1.2 or (bits.is_empty() and ghost.is_empty()): queue_free()
 		return
-	life -= dt; position += vel * dt; trail -= dt
+	var from := first if first != Vector2.INF else position; first = Vector2.INF; life -= dt; position += vel * dt; trail -= dt
 	if look != "": age += dt; turn += dt * float(ShotLook.LOOKS[look].get("spin", 0.0)) * (1.0 if vel.x >= 0.0 else -1.0); _trail()
 	elif trail <= 0.0: trail = 0.05 if not big else 0.015; world.puff(position + Vector2(0, -8 if not friendly else 0), 1, col if not friendly else (Color("ffd070") if big else Color("fff6d0")), 2.0, 0.2 if not big else 0.3)
-	if life <= 0.0 or (fight != null and (fight.blocks(position) or not fight.inside(position, 0.99))) or world.blocked(position + Vector2(0, 9 if friendly else 0), true): _pop(life <= 0.0); return      # a bolt flies at shoulder height: what stops it is what stands on the ground beneath it
-	if friendly and not shown and world.bolt_prop(position + Vector2(0, 9)): _pop(); return      # 0.94.0: a bolt breaks what grows or stands in its way, as a blade does: you can gather with a crossbow
-	if friendly and shown:                                           # 1.9.0: another hero's bolt: it flies and stops here as it does for them, and strikes nothing
-		for c in world.creatures:
-			if is_instance_valid(c) and c.state != Creature.S_DEAD and not hit.has(c) and c.position.distance_to(position + Vector2(0, 6)) < c.radius + 5.0:
-				hit.append(c)
-				if not pierce: queue_free(); return
-	elif friendly:
-		for c in world.creatures:
-			if is_instance_valid(c) and c.state != Creature.S_DEAD and not hit.has(c) and c.position.distance_to(position + Vector2(0, 6)) < c.radius + 5.0:
-				hit.append(c); world.player.bolt_hit(c, dmg, vel.normalized(), big)
-				if skips > 0:                                          # 1.9.0: Skipping Bolt: on to whoever else is near
-					skips -= 1; var nx: Array = world.creatures.filter(func(o): return is_instance_valid(o) and o.state != Creature.S_DEAD and not hit.has(o) and o.position.distance_to(position) < 130.0)
-					nx.sort_custom(func(x, y): return x.position.distance_to(position) < y.position.distance_to(position))
-					if not nx.is_empty(): vel = (nx[0].position + Vector2(0, -6) - position).normalized() * vel.length(); life = 1.0; return
-				if not pierce: queue_free(); return
+	var over := Vector2(0, 9 if friendly else 0); var met: Array = world.shot_meets(from + over, position + over)      # a bolt flies at shoulder height: what stops it is what stands on the ground beneath it. 1.23.0: a trunk or a rock stops anyone's shot, and nothing soft stops any
+	if friendly:                                                      # 1.23.0: whoever its picture meets on the way, nearest first
+		for q in HurtShape.along(world, from + UP, position + UP, 1.5 if not big else 3.0):
+			var c = q[1]
+			if hit.has(c): continue
+			if not met.is_empty() and float(q[0]) > float(met[0]): break
+			hit.append(c); var at: Vector2 = from.lerp(position, float(q[0])) + vel.normalized() * 3.0
+			if not shown: world.player.touch_at = at + UP; world.player.bolt_hit(c, dmg, vel.normalized(), big); world.player.touch_at = Vector2.INF      # (another hero's bolt flies and stops here as it does for them, and strikes nothing)
+			if skips > 0:                                              # 1.9.0: Skipping Bolt: on to whoever else is near
+				skips -= 1; var nx: Array = world.creatures.filter(func(o): return HurtShape.hittable(o) and not hit.has(o) and o.position.distance_to(position) < 130.0)
+				nx.sort_custom(func(x, y): return x.position.distance_to(position) < y.position.distance_to(position))
+				if not nx.is_empty(): position = at; vel = (nx[0].mid() - UP - position).normalized() * vel.length(); life = 1.0; return
+			if not pierce: position = at; HeroShot.lodge(world, c, at + UP, vel.angle(), tex); queue_free(); return
+	if not met.is_empty():
+		position = from.lerp(position, float(met[0]))
+		if friendly and not shown: world.shot_strikes(int(met[1]))    # 0.94.0: you can chop and mine with a crossbow
+		_pop(); return
+	if life <= 0.0 or (fight != null and (fight.blocks(position) or not fight.inside(position, 0.99))) or world.blocked(position + over, true): _pop(life <= 0.0); return
+	if friendly: brushed = HeroShot.brush(world, position + over, vel, brushed)
 	else:                                                              # 1.9.0: every game has this shot, and each settles whether it found its own hero: what you see miss you, misses you
 		for p in world.players_here():
 			if not p.dead and p.position.distance_to(position) < 7.0:

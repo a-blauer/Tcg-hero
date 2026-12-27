@@ -31,6 +31,6 @@ func _process(dt: float) -> void:
 	dead = true; world.decoys.erase(self)
 	if flare != 0.0:
 		Net.hushed += 1; FxSheet.blast(world, position, 40.0, "fire" if of == null else "crystal"); Sfx.src = position; Sfx.play("boom", 0.6); Sfx.src = Vector2.INF; Net.hushed -= 1
-		if mine: for c in world.creatures.duplicate(): if is_instance_valid(c) and c.state != Creature.S_DEAD and c.position.distance_to(position) < c.radius + 44.0: c.take_hit(flare, (c.position - position).normalized() * 120.0, false, "fire" if of == null else G.lead_element())
+		if mine: for c in HurtShape.within(world, position, 44.0, true): c.take_hit(flare, (c.position - position).normalized() * 120.0, false, "fire" if of == null else G.lead_element())
 	else: Net.hushed += 1; world.puff(position + Vector2(0, -8), 8, Color("e0c070"), 14.0, 0.4); Net.hushed -= 1
 	queue_free()

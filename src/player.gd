@@ -329,8 +329,12 @@ func on_kill() -> void:
 	if G.skill_rank("thirst") > 0: hp = min(G.max_hp(), hp + G.max_hp() * G.skill_v("thirst") / 100.0)
 	if G.skill_rank("tap") > 0: mana = min(G.max_mana(), mana + G.skill_v("tap"))
 	if G.wm("siphon") > 0.0: mana = min(G.max_mana(), mana + G.wm("siphon"))
+func spot_under(point: Vector2) -> Vector2:
+	## 1.23.0: the place on the ground you mean: where the pointer is, or, with the pointer on somebody, where he stands.
+	var on = HurtShape.pointed(world, point); return on.position if on != null else point
 func _aimed_enemy(point: Vector2, reach: float):
-	## The living creature nearest to where you are pointing, if it is within reach of you.
+	## The living creature you are pointing at, or the one nearest to where you point, if it is within reach of you.
+	var on = HurtShape.pointed(world, point); if on != null and position.distance_to(on.position) < reach + on.radius: return on
 	var best = null; var bd := 70.0
 	for c in world.creatures:
 		if is_instance_valid(c) and c.state != Creature.S_DEAD and position.distance_to(c.position) < reach + c.radius and c.position.distance_to(point) - c.radius < bd: bd = c.position.distance_to(point) - c.radius; best = c
@@ -462,14 +466,14 @@ func _tick(dt: float) -> void:
 				if ghost_t <= 0.0: ghost_t = 0.02; _ghost()
 				position = world.slide(position, cast_dir * 96.0 / cast_len * dt, RADIUS)
 				for c in world.creatures:
-					if is_instance_valid(c) and c.state != Creature.S_DEAD and not cast_hit.has(c) and c.position.distance_to(position) < c.radius + 13.0:
+					if not cast_hit.has(c) and HurtShape.hittable(c) and passing(c, 13.0):
 						cast_hit.append(c); _skill_strike(c, cast_dmg, cast_dir, true)
 			elif cast_kind == "flit":                                      # 1.11.0: the daggers' charged attack: through them, a cut as you pass
 				ghost_t -= dt
 				if ghost_t <= 0.0: ghost_t = 0.03; _ghost()
 				position = world.slide(position, cast_dir * 88.0 / cast_len * dt, RADIUS)
 				for c in world.creatures:
-					if is_instance_valid(c) and c.state != Creature.S_DEAD and not cast_hit.has(c) and c.position.distance_to(position) < c.radius + 14.0:
+					if not cast_hit.has(c) and HurtShape.hittable(c) and passing(c, 14.0):
 						cast_hit.append(c); charged = true; _strike(c, cast_dmg, cast_dir, true); charged = false
 			elif cast_kind == "hop":                                       # 1.12.0: back out of reach, shooting as you go
 				cast_hop = sin(k * PI) * 9.0; position = world.slide(position, cast_dir * 62.0 / cast_len * dt, RADIUS)
@@ -506,6 +510,7 @@ func try_skill(i: int) -> bool:
 	if float(skill_cd.get(id, 0.0)) > 0.0: Sfx.play("error", 0.25); return false
 	if mana < float(d.mana): world.number(position, "No mana", Color("8ab4ff")); Sfx.play("error", 0.25); return false
 	var point: Vector2 = get_global_mouse_position() if (pad_aim == Vector2.ZERO and auto_aim == Vector2.ZERO) else position + aim * 90.0
+	if id in ["spark", "starfall", "vines"]: point = spot_under(point)
 	var foe = _aimed_enemy(point, 150.0) if id in ["step", "mark"] else null
 	if id == "mark" and foe == null: world.number(position, "No target", Color("ff8a7a")); Sfx.play("error", 0.25); return false
 	mana -= float(d.mana); skill_cd[id] = float(d.cd); kn.cast(id); calm_t = 0.0; buffered = 0.0
@@ -550,7 +555,7 @@ func try_skill(i: int) -> bool:
 		"bash":                                                            # 1.1.1: the Knight's opener: everything in front of you is struck and stunned
 			var struck := 0
 			for c in world.creatures.duplicate():
-				if is_instance_valid(c) and c.state != Creature.S_DEAD and c.position.distance_to(position) < 30.0 + c.radius and (c.position - position).normalized().dot(aim) > 0.2:
+				if HurtShape.hittable(c) and ((c.position.distance_to(position) < 30.0 + c.radius and (c.position - position).normalized().dot(aim) > 0.2) or blade_meets(c, aim, 32.0, 1.1)):
 					_skill_strike(c, power * v, aim, true); struck += 1
 					if is_instance_valid(c) and c.state != Creature.S_DEAD: c.stun(1.5)
 			knock = aim * 60.0; world.fx("dust", 4, position + aim * 10.0, 0, Color.WHITE, 20.0, 1.4); world.fx("ring", 5, position + aim * 14.0 + Vector2(0, -8), 0, Color("ffe9a8"), 20.0, 1.2)
@@ -595,7 +600,7 @@ func _whirl_turn(dmg: float, turn: int) -> void:
 func _whirl(dmg: float, turn: int) -> void:
 	if dead or not is_inside_tree(): return
 	for c in world.creatures.duplicate():
-		if is_instance_valid(c) and c.state != Creature.S_DEAD and c.position.distance_to(position) < 40.0 + c.radius: _skill_strike(c, dmg, (c.position - position).normalized(), false)
+		if HurtShape.hittable(c) and (c.position.distance_to(position) < 40.0 + c.radius or blade_meets(c, aim, 40.0, PI)): _skill_strike(c, dmg, (c.position - position).normalized(), false)
 	for q in 2: FxSheet.play(world.fx_root, "slash_big", position + Vector2(0, -8), "foam", {"dir": Vector2.RIGHT.rotated(turn * 1.3 + q * PI), "world": world})
 	FxSheet.both(world, "wave_44", position, FxDraw.ground_ramp(world, position)); Sfx.play("swing3", 0.9, 0.1 * turn)
 
@@ -604,7 +609,7 @@ func _skill_strike(c, dmg: float, dir: Vector2, heavy: bool) -> void:
 	## A blow from an ability that the body itself delivers: the same freeze, sparks and kick as a sword cut.
 	var crit: bool = randf() * 100.0 < crit_chance()
 	c.take_hit(dmg * (1.6 if crit else 1.0), dir * (170.0 if heavy else 110.0), crit, G.lead_element())
-	var at: Vector2 = c.position + Vector2(0, -c.radius) if is_instance_valid(c) else position
+	var at: Vector2 = where_struck(c) if is_instance_valid(c) else position
 	if crit: FxSheet.play(world.fx_root, "crit", at, "magic_gold", {"world": world})
 	world.slashmark(at, dir, 26.0, Color("fff6d0") if crit else Color.WHITE)
 	world.spray(at, dir, 10, Color.WHITE, 150.0); world.hitstop(0.07 + (0.03 if crit else 0.0), 2.0); world.kick(dir, 3.0); Sfx.play("crit" if crit else "hit", 0.8)
@@ -614,7 +619,13 @@ func _tool_wanted() -> String:
 	## The tool for what is in front of you, if this swing is for gathering: there is something to chop or mine there, and nothing alive within reach.
 	for c in world.creatures:
 		if is_instance_valid(c) and c.state != Creature.S_DEAD and position.distance_to(c.position) < 44.0 + c.radius: return ""
-	return String(TOOL_FOR.get(world.prop_ahead(position + Vector2(0, -6), aim, 22.0, 0.9), ""))
+	var got := String(TOOL_FOR.get(world.prop_ahead(position + Vector2(0, -6), aim, 22.0, 0.9), "")); return got if got != "" or not arms.shoots() or not _plant_at_hand() else "sickle"
+func _plant_at_hand() -> bool:
+	## 1.23.0: what you shoot goes through grass, wheat and bushes now, so somebody with a bow or a staff cuts them by hand: the plant the pointer is on (with a
+	## controller, the one you squarely face), if it is in reach and nothing is after you.
+	for c in world.creatures: if is_instance_valid(c) and c.state != Creature.S_DEAD and c.aggro and position.distance_to(c.position) < 210.0: return false
+	var j: int = ReachMark.under(world, self, get_global_mouse_position()) if pad_aim == Vector2.ZERO and auto_aim == Vector2.ZERO else world.prop_index(position + Vector2(0, -6), aim, 18.0, 0.3)
+	return j >= 0 and World.soft(String(world.prop_at[j].id))
 
 func _begin_tool_swing(tw: String) -> void:
 	## An overhead blow with the axe or the pick, down and forward onto what is in front of you.
@@ -624,7 +635,8 @@ func _begin_tool_swing(tw: String) -> void:
 	state = ATTACK; combo = 0; combo_reset = 0.6; swing_from = -1.5 * (1.0 if aim.x >= 0.0 else -1.0); swing_to = 0.5 * (1.0 if aim.x >= 0.0 else -1.0); smear_reach = 22.0; smear_heavy = true; smear_t = 9.0
 	if Net.on: _show_swing.call_deferred()
 	if _row_of(aim) != 0: swing_from = 1.5; swing_to = -0.5          # 0.94.0: facing us or away, the tool starts out wide on its own hand's side and comes in to what it strikes (it went from the chest outward)
-	Sfx.play("swing_heavy", 0.5)
+	if tw == "sickle": var way := 1.0 if aim.x >= 0.0 else -1.0; swing_from = -1.35 * way; swing_to = 0.62 * way; smear_heavy = false      # a sweep across, low and quick
+	Sfx.play("swing_heavy" if tw != "sickle" else "swing1", 0.5)
 
 func _take_tool(t: String) -> void:
 	tool = t; tool_hold = 0.7; Looks.held(weapon, "actors/wr_" + t)
@@ -716,7 +728,7 @@ func _release_swing() -> void:
 	var finisher := smear_heavy
 	if not told: var aw := atk_wind; atk_wind = 0.0; _show_swing(); atk_wind = aw
 	knock = atk_dir * float(atk[4]) * 1.25
-	if finisher and combo == 0 and not charged: kn.finisher()
+	if finisher and combo == 0 and not charged and tool == "": kn.finisher()
 	if not charged: arms.more.swung(); _row_end(finisher and combo == 0)
 	if thrust:
 		for q in ([-3.5, 3.5] if row_as == 2 or arms.snip_pose else [0.0]): FxSheet.play(world.fx_root, "stab", position + atk_dir * (34.0 if row_as != 2 else 26.0) + atk_dir.orthogonal() * float(q) + Vector2(0, -11), swing_ramp(), {"dir": atk_dir, "world": world})
@@ -760,11 +772,29 @@ func _parry_up() -> void:
 	state = STANCE; stance_t = 0.0; arms.fought = 0.0; sp_used("parry"); Sfx.play("glint", 0.55); var at := position + Vector2(0, -13) + aim * (12.0 if _row_of(aim) == 0 else 9.0)
 	FxSheet.play(world.fx_root, "gleam", at, "foam", {"world": world, "fps": 30.0}); world.spray(at, aim, 4, FxDraw.c("foam", 4), 60.0, 2.0)
 
+# ---- 1.23.0: what a blade hits is what it is seen to cross: the body as it is drawn (HurtShape), not a circle round its feet.
+var touch_at := Vector2.INF        # where a shot of yours has just gone in (none: a blade's blow lands on the side toward you)
+func passing(c, r: float) -> bool: return c.position.distance_to(position) < c.radius + r or HurtShape.gap(c, position + Vector2(0, -9)) < r * 0.6
+func blade_meets(c, way: Vector2, reach: float, half: float) -> bool:
+	## The great ones by all of their body; anybody else has to stand about as near as he always had to, but a tall one in front of you is reached by his back too.
+	var arm := position + Vector2(0, -10); var off: Vector2 = c.position - position
+	if not c.is_boss and c.radius < 13.0 and (absf(off.x) > reach + c.radius + 2.0 or off.y < -reach - c.radius or off.y > reach + c.radius + minf(16.0, c.drawn_h * 0.35)): return false
+	var near: float = HurtShape.gap(c, arm) if absf(c.position.x - position.x) < 200.0 + reach and absf(c.position.y - position.y) < 200.0 + reach else 1e9
+	if near > reach: return false
+	if half >= PI or near < 1.0: return true
+	var n := maxi(1, ceili(half / 0.35))
+	for i in range(-n, n + 1): if HurtShape.meets(c, arm, arm + way.rotated(half * i / float(n)) * reach, 1.0) <= 1.0: return true
+	return false
+func where_struck(c) -> Vector2:
+	## Where on its body a blow of yours shows: where the shot went in, or a little inside the side nearest to you.
+	if touch_at != Vector2.INF: return touch_at
+	var on: Vector2 = HurtShape.nearest(c, position + Vector2(0, -11)); return on.move_toward(c.mid(), 5.0)
+
 func _attack_tick(dt: float) -> void:
 	if atk_t < 0.0 and atk_t + dt >= 0.0 and _still_down(): atk_t = -0.0001; return
 	var was := atk_t; atk_t += dt
 	if was < 0.0 and atk_t >= 0.0 and not atk_full:
-		if arms.shoots(): arms.loose()
+		if arms.shoots() and tool == "": arms.loose()      # 1.23.0: (chopping a tree with a bow in hand used to send an arrow off as well)
 		else: _release_swing()
 	if atk_t < 0.0: return
 	var swing := float(atk[1]); var rec := float(atk[2])
@@ -774,11 +804,13 @@ func _attack_tick(dt: float) -> void:
 	if atk_t <= swing and atk_t >= swing * (0.0 if atk_full else 0.3) and float(atk[3]) > 0.0:      # the blow lands as the blade comes across, not the instant it starts
 		var half := PI if atk_full else deg_to_rad(float(atk[5])) * 0.5
 		var origin := position + Vector2(0, -6)
-		for c in (world.creatures if tool == "" else []):             # an axe or a pick is not swung at anything alive
+		var most := 3 if G.state.player.weapon == "dagger" and not charged and not atk_full else 99; var all: Array = world.creatures if tool == "" else []      # an axe or a pick is not swung at anything alive
+		if most < 99 and all.size() > 1: all = all.filter(func(c): return is_instance_valid(c)); all.sort_custom(func(a, b): return a.position.distance_squared_to(position) < b.position.distance_squared_to(position))      # 1.23.0: a knife cuts the three nearest to you, not a whole crowd
+		for c in all:
+			if atk_hit.size() >= most: break
 			if not is_instance_valid(c) or c.state == Creature.S_DEAD or atk_hit.has(c): continue
 			var to: Vector2 = c.position + Vector2(0, -c.radius * 0.6) - origin
-			if to.length() > float(atk[3]) + c.radius: continue
-			if not atk_full and to.length() > 12.0 and abs(atk_dir.angle_to(to)) > half + 0.2: continue
+			if (to.length() > float(atk[3]) + c.radius or (not atk_full and to.length() > 12.0 and abs(atk_dir.angle_to(to)) > half + 0.2)) and not (c.away_t <= 0.0 and blade_meets(c, atk_dir, float(atk[3]), half)): continue
 			atk_hit.append(c); _strike(c, atk_coef, to.normalized() if to.length() > 1.0 else atk_dir, combo == 0 or atk_full or atk_dash or charged)      # (1.11.0: an attack out of a dash is a heavy one, as the game has always said)
 			if twin and is_instance_valid(c) and c.state != Creature.S_DEAD: _strike(c, atk_coef * 0.8, to.normalized().rotated(0.5) if to.length() > 1.0 else atk_dir, false)      # Twin Fangs
 		if not atk_props_done:
@@ -872,7 +904,7 @@ func _slam_land() -> void:
 	FxSheet.play(world.floor_fx, "wave_%d" % FxSheet.nearest(FxSheet.WAVES, r), at, gr, {"world": world}); FxSheet.play(world.floor_fx, "dust_big", at + Vector2(0, 3), gr); FxSheet.play(world.fx_root, "rubble", at, gr, {"world": world})
 	Sfx.play("thud", 1.0); Sfx.play("boom", 0.45); world.shake = maxf(world.shake, 5.0); world.kick(Vector2.DOWN, 3.0)
 	for c in world.creatures.duplicate():
-		if not is_instance_valid(c) or c.state == Creature.S_DEAD or c.position.distance_to(at) > r + c.radius: continue
+		if not HurtShape.hittable(c) or not HurtShape.reached(c, at, r): continue
 		var to: Vector2 = c.position - at; _strike(c, atk_coef, to.normalized() if to.length() > 4.0 else atk_dir, true)
 		if is_instance_valid(c) and c.state != Creature.S_DEAD: c.stun(0.9)
 	world.hit_props(at, atk_dir, r * 0.7, PI)
@@ -905,7 +937,7 @@ func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
 	dmg *= kn.mult(c, heavy, dir); var round_: bool = kn.answer
 	if empower > 0.0: dmg *= 1.5; crit = true; empower = 0.0
 	if ambush_t > 0.0: dmg *= 1.0 + ambush_more; crit = true; ambush_t = 0.0
-	if blade_t > 0.0 and G.skill_rank("spellblade") > 0: dmg *= 1.0 + G.skill_v("spellblade") / 100.0; blade_t = 0.0; world.fx("ring", 5, c.position + Vector2(0, -c.radius), 0, Color("bfa8ff"), 22.0, 1.0)
+	if blade_t > 0.0 and G.skill_rank("spellblade") > 0: dmg *= 1.0 + G.skill_v("spellblade") / 100.0; blade_t = 0.0; world.fx("ring", 5, c.mid(), 0, Color("bfa8ff"), 22.0, 1.0)
 	if G.skill_rank("ambush") > 0 and c.hp >= c.max_hp - 0.5: dmg *= 1.0 + G.skill_v("ambush") / 100.0
 	if summons > 0: dmg *= 1.0 + G.skill_v("kin") / 100.0
 	if fury > 0.0: dmg *= 1.3
@@ -917,6 +949,7 @@ func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
 	var kb := float(sty.get("knock", 110.0)) * (1.0 + G.wm("shove") / 100.0)
 	if arms.shove > 0.0: kb = maxf(kb, arms.shove)
 	if heavy: kb = maxf(kb * (2.4 if charged and w == "crossbow" else 1.6), HEAVY_KNOCK)      # 1.11.0: any heavy attack is one, whatever the weapon: a dagger's used to be too light to break a shield
+	var at: Vector2 = where_struck(c) if is_instance_valid(c) else position + dir * 20.0; var heart: Vector2 = c.mid() if is_instance_valid(c) else at
 	Creature.blow_part = 1.0 if heavy else part; c.take_hit(dmg, dir * kn.knock(kb * (1.8 if el == "earth" else 1.0)), crit, el); Creature.blow_part = 1.0
 	if crit: arms.crit_landed()
 	if float(sty.get("stun", 0.0)) > 0.0 and combo == 0 and not charged and not arms.shoots() and is_instance_valid(c): c.stun(float(sty.stun))      # the Pumpkin Maul's second blow
@@ -928,7 +961,7 @@ func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
 	if G.skill_rank("venom") > 0 and is_instance_valid(c): c.afflict("poison", G.weapon_damage() * G.skill_v("venom") / 100.0)
 	for mk in G.wmod:                                                  # 1.12.0: the weapon's own modifiers (1.1.0: its zone's trick)
 		if not is_instance_valid(c) or c.state == Creature.S_DEAD or not HIT_COL.has(mk) or randf() * 100.0 >= float(G.wmod[mk]) * part: continue
-		world.puff(c.position + Vector2(0, -c.radius), 5, Color(String(HIT_COL[mk])), 12.0, 0.3)
+		world.puff(at, 5, Color(String(HIT_COL[mk])), 12.0, 0.3)
 		match String(mk):
 			"mend": hp = min(G.max_hp(), hp + G.max_hp() * 0.02)
 			"poison": c.afflict("poison", G.weapon_damage() * 0.22)
@@ -950,15 +983,14 @@ func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
 				if is_instance_valid(o) and o != c and o.state != Creature.S_DEAD and o.position.distance_to(c.position) < 64.0:
 					o.take_hit(dmg * 0.35, Vector2.ZERO, false, el); world.puff(o.position + Vector2(0, -o.radius), 5, Color("f8e860"), 10.0, 0.25); break
 	var killed: bool = not is_instance_valid(c) or c.state == Creature.S_DEAD
-	var at: Vector2 = c.position + Vector2(0, -c.radius) if is_instance_valid(c) else position + dir * 20.0
-	kn.hit(c, dir, heavy, crit, killed, at)
+	kn.hit(c, dir, heavy, crit, killed, c.position + Vector2(0, -c.radius) if is_instance_valid(c) else at)
 	var weight := {"greatsword": 1.35, "dagger": 0.7, "bow": 0.75, "axes": 0.75, "cannon": 0.4, "staff": 0.7, "wand": 0.4}.get(w, 1.0) as float
 	if charged: weight = maxf(weight, 1.0)
 	var slight: float = arms.brisk * (float(ArmsMore.BRISK.get(String(ch_now.get("id", "")), 1.0)) if charged or atk_full else 1.0); weight *= slight; var few := slight < 0.4      # (one of many small hits: it must not hide the rest)
 	var big: bool = (crit or heavy) and not few
 	var telling: bool = is_instance_valid(c) and c.state == Creature.S_WINDUP      # 1.13.1: it is about to strike: what you do to it must not hide that
-	var see := 0.5 if telling else 0.9; var on: Vector2 = at + (position - c.position).normalized() * minf(6.0, c.radius * 0.5) if is_instance_valid(c) else at      # small, short, and on the near side of whoever is struck
-	if killed: FxSheet.play(world.fx_root, "burst", at, FxSheet.RAMPS.get(el, "foam"), {"world": world, "fps": 40.0}); world.slashmark(at, dir, 26.0 * weight, Color("fff6d0") if crit else Color.WHITE)
+	var see := 0.5 if telling else 0.9; var on := at      # small, short, and where it was struck (1.23.0: on the body, not at its feet)
+	if killed: at = heart; FxSheet.play(world.fx_root, "burst", at, FxSheet.RAMPS.get(el, "foam"), {"world": world, "fps": 40.0}); world.slashmark(at, dir, 26.0 * weight, Color("fff6d0") if crit else Color.WHITE)
 	elif not few or crit:
 		FxSheet.play(world.fx_root, "hit_s" if big and not telling else "nick", on, "magic_gold" if crit else (String(FxSheet.RAMPS.get(el, "foam")) if el != "" and heavy else "foam"), {"dir": dir if dir != Vector2.ZERO else Vector2.RIGHT, "world": world, "fps": 46.0, "thin": see})
 		if crit: FxSheet.play(world.fx_root, "star_s", on, "magic_gold", {"world": world, "fps": 50.0, "thin": see})
@@ -973,7 +1005,7 @@ func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
 	mana = min(G.max_mana(), mana + G.MANA_HIT * part)
 
 func _bolt(dir: Vector2, coef: float, pierce: bool, big := false) -> void:
-	var p := Projectile.new(); p.world = world; p.friendly = true; p.vel = dir * (520.0 if big else 380.0); p.big = big; p.dmg = coef; p.pierce = pierce; p.position = position + Vector2(0, -9) + dir * 10.0; p.tex = "actors/w_bolt"; p.skips = 1 if kn.bolt_on() else 0
+	var p := Projectile.new(); p.world = world; p.friendly = true; p.vel = dir * (520.0 if big else 380.0); p.big = big; p.dmg = coef; p.pierce = pierce; p.position = position + Vector2(0, -9) + dir * 10.0; p.tex = "actors/w_bolt"; p.skips = 1 if kn.bolt_on() else 0; p.first = position + Vector2(0, -10)
 	world.ents.add_child(p); Net.show("bolt", p.position, [p.vel, pierce, big])
 
 func bolt_hit(c, coef: float, dir: Vector2, big := false) -> void: charged = big; _strike(c, coef * (1.25 if G.has_perk("barbed") else 1.0), dir, big); charged = false

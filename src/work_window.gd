@@ -38,6 +38,7 @@ var carry := {}                 # what one piece leaves the next (WorkGame.leave
 var fade_t := 0.0               # the shadow over the bench as one piece is cleared and the next set out
 var floats := []                # what each piece made, rising off the bench: {items, word, k, t}
 var layer: Control
+var supply: SupplyBar            # 1.23.0: what is left in the station, along the foot of the bench
 const NEXT_WAIT := 0.2          # 0.95.0: from a finished piece to the next (was 0.9, after a result to read; 2.6 before 0.48.0)
 const FADE := 0.3               # how long the shadow takes to lift
 const TURN := {"smelt": 0.1, "press": 0.15, "cut": 0.15, "crimp": 0.1}
@@ -56,7 +57,7 @@ func _init(h, building: Dictionary, j: Dictionary) -> void:
 	var pad := MarginContainer.new(); ticket.add_child(pad)
 	for sd in ["left", "right", "top", "bottom"]: pad.add_theme_constant_override("margin_" + sd, 1)
 	side = UIKit.vbox(3); pad.add_child(side)
-	rebuild()
+	rebuild(); supply = SupplyBar.new(self); add_child(supply)
 
 static func grade_of(q: float) -> int: return 2 if q >= FINE else (1 if q >= GOOD else 0)
 const FINE := 0.9                # fine work is every step done well; good work is most of them; anything less is rough
@@ -237,7 +238,7 @@ func _done(q: float) -> void:
 	if made != "" and DB.BENCH_PROF.has(String(job.game)): G.prof_gain(String(DB.BENCH_PROF[job.game]), int(DB.PROF_XP[grade]) * (2 if perfect else 1))      # the work teaches the hand that did it
 	Sfx.play(["work_rough", "work_good", "work_great"][grade], 0.6); best_grade = maxi(best_grade, grade)
 	if perfect: Sfx.play("glint", 0.6)
-	game.leave(carry)
+	game.leave(carry); if supply != null: supply.sync()
 	if _next_job().is_empty(): out = true; next_t = -1.0
 	else: next_t = 0.02 if game.runs_on else float(TURN.get(String(job.game), NEXT_WAIT))
 	if made != "": floats.append({"items": got, "word": ("Perfect!" if perfect else String(GRADES[grade][0])) + ("  x%d" % streak if streak >= 3 and has_streak() else ""), "k": 3 if perfect else grade, "t": 0.0, "spark": perfect, "at": Vector2(WorkGame.W / 2.0, 92) if out else game.float_at})      # off to the side while there is more to do, in the middle for the last

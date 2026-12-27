@@ -39,7 +39,7 @@ func _ready() -> void:
 		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/audio_mix.json"))
 		if d is Dictionary:
 			for k in mix: mix[k] = d.get(k, {})
-	for i in 16:
+	for i in 24:                                                      # (1.23.0: 16. A crowd has more to say now)
 		var p := AudioStreamPlayer.new(); p.bus = "SFX"; add_child(p); pool.append(p)
 	music_a = AudioStreamPlayer.new(); music_b = AudioStreamPlayer.new(); music_a.bus = "Music"; music_b.bus = "Music"; add_child(music_a); add_child(music_b)
 	amb = AudioStreamPlayer.new(); amb.bus = "Amb"; add_child(amb)
@@ -69,8 +69,9 @@ func heard(vol: float) -> float:
 	var d := src.distance_to(ear)
 	return 0.0 if d >= FAR else (vol if d <= NEAR else vol * (1.0 - (d - NEAR) / (FAR - NEAR)))
 
-func play(name: String, vol := 1.0, pitch_var := 0.06) -> void:
-	if Net.live() and not name.begins_with("ui_") and name != "error": Net.show("sfx", src, [name, vol, pitch_var])      # 1.9.0: heard by whoever else is there, from where it is
+func play(name: String, vol := 1.0, pitch_var := 0.06, pitch := 1.0) -> void:
+	## pitch: how high it is played, 1 as it was recorded (1.23.0: a bigger creature has a lower voice).
+	if Net.live() and not name.begins_with("ui_") and name != "error": Net.show("sfx", src, [name, vol, pitch_var] if pitch == 1.0 else [name, vol, pitch_var, pitch])      # 1.9.0: heard by whoever else is there, from where it is
 	vol = heard(vol)
 	if vol <= 0.0: return
 	played[name] = int(played.get(name, 0)) + 1
@@ -85,7 +86,7 @@ func play(name: String, vol := 1.0, pitch_var := 0.06) -> void:
 	if s == null: return
 	last_at[name] = now
 	var p := pool[_idx]; _idx = (_idx + 1) % pool.size()
-	p.stream = s; p.volume_db = gain_db(name) + linear_to_db(max(0.001, vol * float(G.settings.sfx) / SFX_UNITY)); p.pitch_scale = 1.0 + randf_range(-pitch_var, pitch_var); p.play()
+	p.stream = s; p.volume_db = gain_db(name) + linear_to_db(max(0.001, vol * float(G.settings.sfx) / SFX_UNITY)); p.pitch_scale = pitch * (1.0 + randf_range(-pitch_var, pitch_var)); p.play()
 	if mix.duck.has(name): _duck(float(mix.duck[name]))
 
 func _duck(secs: float) -> void:

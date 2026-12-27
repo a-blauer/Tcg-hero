@@ -37,7 +37,7 @@ func _physics_process(dt: float) -> void:
 		if p == world.player and p.iframes > 0.0 and p.state == Player.DASH: continue      # dashed through it
 		Net.shape = {"kind": "line", "pos": from + d * (along - 16.0), "dir": d, "len": 32.0, "w": WIDE}; p.take_hit(dmg, from, by if is_instance_valid(by) else null, {"net": 1.6} if kind == "net" else {"pull": 1.0}); Net.shape = {}
 		to = from + d * maxf(10.0, along); over = 0.0; return
-	if gone >= from.distance_to(to) - 0.5 or world.blocked(from + d * gone, true): to = from + d * gone; over = 0.0
+	if gone >= from.distance_to(to) - 0.5 or world.blocked(from + d * gone, true) or not (world.shot_meets(from + d * was, from + d * gone) as Array).is_empty(): to = from + d * gone; over = 0.0      # (1.23.0: a trunk or a rock stops it, as it stops any shot)
 
 func _draw() -> void:
 	var ci := get_canvas_item(); FxDraw.snap_origin(ci, self); var up := Vector2(0, -9); var far := maxf(1.0, 124.0); var at := from + (to - from).normalized() * (gone if over < 0.0 else from.distance_to(to))

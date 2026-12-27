@@ -129,7 +129,7 @@ func ready(id: String, secs: float) -> bool:
 	if float(t.get(id, 0.0)) > 0.0: return false
 	t[id] = secs; return true
 func W() -> float: return G.weapon_damage()
-func foes(at: Vector2, r: float) -> Array: return p.world.creatures.filter(func(c): return is_instance_valid(c) and c.state != Creature.S_DEAD and c.away_t <= 0.0 and c.position.distance_to(at) < r + c.radius)
+func foes(at: Vector2, r: float) -> Array: return HurtShape.within(p.world, at, r)
 func blast(at: Vector2, r: float, mult: float, knock := 90.0, what := "", much := 0.0, but = null) -> int:
 	## Strikes everything in a circle. (No knack sets off another: these blows go straight to whoever they land on.)
 	var hit := 0

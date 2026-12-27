@@ -197,6 +197,17 @@ func act_lift() -> float:
 	if act_tex != null and act != "drop": var held := minf(0.09 / maxf(0.01, act_d), 0.4); k = maxf(0.0, (k - held) / (1.0 - held))      # it pulls itself up off the ground before it leaves it
 	return -act_h * (sin(k * PI * 0.5) if act == "spring" else ((1.0 - pow(k, 1.8)) if act == "drop" else sin(k * PI)))
 func seen() -> bool: return away_t <= 0.0 or act in SEEN
+## 1.23.0: its body as it is drawn now (HurtShape), worked out once for each place and picture it is in.
+var _hurt := []; var _hurt_b := Rect2(); var _hurt_k := []
+func hurt() -> Array:
+	var k := [position, spr.region_rect, spr.offset, spr.position, spr.flip_h, spr.texture] if spr != null else []
+	if _hurt.is_empty() or k != _hurt_k:
+		_hurt_k = k; _hurt = HurtShape.bars(self); _hurt_b = _hurt[0]
+		for q in _hurt: _hurt_b = _hurt_b.merge(q)
+	return _hurt
+var heard := [0, 0, 0]          # 1.23.0: which blow of its own it has been heard making ready, and whether its cue and its stroke have sounded (FoeVoice)
+func hurt_box() -> Rect2: hurt(); return _hurt_b
+func mid() -> Vector2: return HurtShape.mid(self)
 func _act_frame() -> int:
 	if not acts.is_empty():
 		var A := own_act(act)
@@ -334,7 +345,7 @@ func _goes_off(e: Dictionary) -> void:
 			if fight != null and e.get("block", false) and fight.covered(e.pos, pv.position): continue
 			Net.shape = e; var dodged: bool = pv.take_hit(atk * float(e.get("mult", 1.1)), e.pos, self, _status(e)); Net.shape = {}
 			if e.has("push") and not dodged and "knock" in pv: pv.knock = (e.dir if e.has("dir") else (pv.position - e.pos).normalized()) * float(e.push)
-	var el := String(e.get("el", sp.element)); Sfx.play("boom", 0.4); world.shake = maxf(world.shake, 2.0)
+	var el := String(e.get("el", sp.element)); Sfx.play(FoeVoice.blast(el), 0.5); world.shake = maxf(world.shake, 2.0)
 	match String(e.kind):
 		"line":
 			var n := maxi(1, int(float(e.len) / 30.0))
@@ -360,6 +371,7 @@ func _ground_goes(e: Dictionary) -> void:
 	## A band (r0 to r) goes off along its middle, so what is safe looks safe.
 	var r := float(e.r); var r0 := float(e.get("r0", 0.0)); var small := not is_boss      # 1.22.0: an ordinary enemy's throws up less: what comes next has to be seen through it
 	var el: String = fight.strikes_as if fight != null and fight.strikes_as != "" else String(sp.element)
+	var was_src := Sfx.src; Sfx.src = e.pos; Sfx.play(FoeVoice.blast(el), 0.42 if small else 0.32, 0.09); Sfx.src = was_src      # 1.23.0: heard as well as seen (it went off in silence)
 	if r0 <= 0.0: FxSheet.blast(world, e.pos, r if not small or r < 32.0 else r * 0.72, el); return
 	var mid := (r + r0) * 0.5; var n := clampi(int(TAU * mid / (40.0 if not small else 62.0)), 6, 16); var here: Vector2 = world.player.position if world.player != null else e.pos
 	for i in n:
@@ -721,7 +733,7 @@ func _notice(d: float, pl) -> void:
 		G.tip("lookout", "A lookout is about to blow its horn. Kill it first!")
 		return
 	if (temper == "hostile" and d < r) or (aggro and d < 200.0):
-		if state != S_CHASE and randf() < 0.6: Sfx.play(DB.CRY[sp.plan], 0.45, 0.25)
+		if state != S_CHASE and randf() < 0.6: FoeVoice.cry(self, 0.5, 0.12)
 		if state != S_CHASE: cd = min(cd, 0.4)
 		if state != S_CHASE and not puppet: world.band_alert(self)
 		state = S_CHASE; aggro = true
@@ -743,7 +755,7 @@ func mauled(dmg: float, by) -> void:
 	if hp > 0.0:
 		if state != S_FLEE: state = S_FLEE; t = 2.6; tele = {}
 		return
-	state = S_DEAD; tele = {}; Sfx.play(DB.CRY[sp.plan], 0.4, 0.3); world.puff(position + Vector2(0, -radius), 8, ELEM_COL[sp.element], 14.0, 0.4)
+	state = S_DEAD; tele = {}; FoeVoice.cry(self, 0.4, 0.2); world.puff(position + Vector2(0, -radius), 8, ELEM_COL[sp.element], 14.0, 0.4)
 	by.fed = min(2, int(by.fed) + 1); by.sated = 45.0; by.prey = null; pass      # 0.55.0: what it eats no longer adds to what it drops
 	var tw := create_tween().set_parallel(true)
 	_frame(8); tw.tween_property(spr, "modulate:a", 0.0, 0.3)            # 0.92.0: it falls in its hurt frame and fades (no squash)
@@ -939,12 +951,11 @@ func _windup(to: Vector2) -> void:
 		"leap": tele = {"kind": "circle", "pos": position + dir * min(to.length(), 96.0), "r": 24.0 + radius * 0.5, "show": 1, "look": "land", "from": CUE - HIT_AT + LEAP}
 		"spit": tele = {"kind": "quiet", "shape": "line", "pos": position, "dir": dir, "len": 150.0, "w": 2.0}
 		"bounce", "stampede", "leafstorm", "tide", "gulp", "bloom", "storm", "burrow", "bonecage", "eruption", "prism", "blizzard":      # 0.68.0: a boss's own move: it gathers itself, and the ground round it shows it
-			tele = {"kind": "circle", "pos": position, "r": 18.0 + radius, "show": 0}; Sfx.play(DB.CRY[sp.plan], 0.6, 0.1)
+			tele = {"kind": "circle", "pos": position, "r": 18.0 + radius, "show": 0}; FoeVoice.cry(self, 0.7)
 		_: tele = {"kind": "line", "pos": position, "dir": dir, "len": 110.0 if not is_boss else 150.0, "w": 2.0, "show": 0}
 	if tele.has("w"): tele["wide"] = tele.w                           # (a line's width; "w" is the time it takes. The one used to be written over the other)
 	tele["t"] = 0.0; tele["w"] = wind_total + (LEAP if atk_kind == "leap" else HIT_AT); tele["id"] = randi()                   # 0.94.0: how long until it lands, so the ground can show the last moment; and which blow it is
 	heavy = not (atk_kind in ["bite", "sting", "spit"]) and not (is_boss and atk_kind == plain()); back_t = 1.1      # a boss's everyday blow, however it looks, leaves no opening
-	if loud(): Sfx.play("telegraph", 0.35)
 
 func swing_of(k: String) -> Dictionary:
 	## 1.22.0: the ground a blow of its body covers, from where it stands as it lands. The mark, the stroke that is drawn and what it hits are all this one
@@ -1019,16 +1030,16 @@ func _attack() -> void:
 	match atk_kind:
 		"bite": t = 0.16; _swing("bite", blow_kind())
 		"sting": t = 0.18; sting_more = 1; _swing("sting", "stab", 130.0)
-		"slam": t = 0.24; land_k = "slam"; land_t = HIT_AT; FxSheet.blast(world, position, 34.0 + radius, String(sp.element)); world.shake = max(world.shake, 2.5); Sfx.play("boom", 0.45)
-		"charge": charge_left = 130.0; charge_hit = false; Sfx.play("dash", 0.4)
+		"slam": t = 0.24; land_k = "slam"; land_t = HIT_AT; FxSheet.blast(world, position, 34.0 + radius, String(sp.element)); world.shake = max(world.shake, 2.5); Sfx.play(FoeVoice.blast(String(sp.element)), 0.55)
+		"charge": charge_left = 130.0; charge_hit = false
 		"rush":                                                       # a boss's: three charges, one after another, each aimed afresh; an ordinary enemy's is one
-			charge_left = 130.0; charge_hit = false; Sfx.play("dash", 0.4); atk_kind = "charge"
+			charge_left = 130.0; charge_hit = false; atk_kind = "charge"
 			if is_boss:
 				if rush_left <= 0: rush_left = 2
 				else: rush_left -= 1
 				if rush_left > 0: cd = 0.12
 		"quake":                                                      # the ground goes in three rings, each wider than the last: get clear, do not stand and wait
-			t = 0.25; world.shake = max(world.shake, 3.0); Sfx.play("boom", 0.6)
+			t = 0.25; world.shake = max(world.shake, 3.0); Sfx.play("blast_earth", 0.7)
 			var q0 := 40.0 + radius                                    # first the ground at its feet, then a band beyond it, then a band beyond that: step in behind each wave
 			for i in (3 if is_boss else 2): extra.append({"kind": "circle", "pos": position, "r": q0 + i * 34.0, "r0": 0.0 if i == 0 else q0 + (i - 1) * 34.0, "t": 0.0, "dur": 0.6, "wait": i * 0.5, "mult": 0.9})      # an ordinary enemy's quake has two rings, a boss's three
 		"cross":                                                      # lines out along a plus, then along a cross: stand in the gaps, then move
@@ -1051,7 +1062,7 @@ func _attack() -> void:
 		"leap": leap_from = position; goal = prev.pos; t = LEAP
 		# ---- 0.57.0: the families' own abilities
 		"net", "harpoon":                                             # thrown along the line: a net holds you where you stand, a harpoon drags you in
-			t = 0.25; Sfx.play("shoot", 0.5, 0.4); Thrown.throw(self, atk_kind, position, position + dir * 124.0, atk * 0.7)      # 1.22.0: it hits what it meets, as it gets there (it used to have hit you before it left the hand)
+			t = 0.25; Sfx.play("throw", 0.7, 0.1, 0.9); Thrown.throw(self, atk_kind, position, position + dir * 124.0, atk * 0.7)      # 1.22.0: it hits what it meets, as it gets there (it used to have hit you before it left the hand)
 		"sweep": t = 0.24; _swing("sweep", "slash", 60.0)              # a wide swing; a cone of frost that slows; a bite that feeds it
 		"drain": t = 0.18; _swing("drain", "bite", 130.0)
 		"breath": t = 0.24; land_k = "breath"; land_t = HIT_AT; _breathe(float(prev.r) + 4.0, float(prev.half))
@@ -1060,7 +1071,7 @@ func _attack() -> void:
 			position = spot if world.free_at(spot, radius) else (prev.pos if world.free_at(prev.pos, radius) else position); world.puff(position + Vector2(0, -radius), 8, Color("3a3048"), 12.0, 0.4)
 			t = 0.18; land_k = "ambush"; land_t = HIT_AT; land_at = prev.pos; kv = dir * 60.0; FxSheet.swing(world, blow_kind(), position + _hand(), dir, 34.0, "shadow", false)
 		"rally":                                                      # a shout: its fellows near it strike faster for a while
-			t = 0.3; Sfx.play(DB.CRY[sp.plan], 0.8, 0.1)
+			t = 0.3; FoeVoice.cry(self, 1.0, 0.05)
 			for o in world.creatures:
 				if is_instance_valid(o) and o != self and o.state != S_DEAD and (o.is_foe or o.is_boss) and o.position.distance_to(position) < 74.0: o.hasten_t = 6.0; world.fx("ring", 5, o.position + Vector2(0, -o.radius), 0, Color("ff9a4a"), 20.0, 1.2)
 		"heal":
@@ -1084,7 +1095,7 @@ func _attack() -> void:
 					var ap := position + Vector2.RIGHT.rotated(randf() * TAU) * (radius + 26.0)
 					if world.free_at(ap, 7.0):
 						var c2 = world.spawn_creature(G.make_inst(add, max(1, int(inst.lvl) - 2), 1.0), ap); c2.aggro = true; world.puff(ap, 8, ELEM_COL[sp.element], 14.0, 0.4)
-			Sfx.play(DB.CRY[sp.plan], 0.7, 0.1)
+			FoeVoice.cry(self, 0.8)
 		"spin": t = 0.1; spin_left = (4 if hp < max_hp * 0.5 else 3) if is_boss else 2
 		"rain":
 			t = 0.3
@@ -1160,7 +1171,7 @@ func _signature(k: String, pl, to: Vector2) -> void:
 func _shoot(d: Vector2, speed: float, mult: float, by := "") -> void:
 	var p := Projectile.new(); p.world = world; p.vel = d * speed; p.dmg = atk * mult; p.col = ELEM_COL[sp.element]; p.source = self; p.position = position + d * (radius + 2.0)
 	p.look = ShotLook.of(String(inst.sp), by if by != "" else atk_kind)      # 0.88.0: what it fires is drawn as what it is: an arrow, a glob of venom, a rock
-	world.ents.add_child(p); Sfx.play("shoot", 0.3); Net.tell("shot", [p.position, p.vel, p.col, p.look, p.dmg, net_id, p.life])
+	world.ents.add_child(p); Sfx.play(FoeVoice.shot(p.look), 0.55, 0.1); Net.tell("shot", [p.position, p.vel, p.col, p.look, p.dmg, net_id, p.life])
 
 const OPEN_MORE := 1.3          # what it takes while it is open
 var heavy := false              # the blow it is on was a move with a warning on the ground
@@ -1208,7 +1219,7 @@ func _spring(pl) -> void:
 	lurk = false; lurk_t = 0.0; visible = true; aggro = true; state = S_CHASE; cd = 0.55
 	var to: Vector2 = pl.position - position
 	if to.length() > 34.0: position = world.slide(position, to.normalized() * minf(26.0, to.length() - 30.0), radius * 0.6, fly)
-	world.fx("dust", 4, position, 0, Color.WHITE, 16.0, 1.4); world.puff(position + Vector2(0, -6), 8, Color("8fd06a"), 22.0, 0.5); Sfx.play(DB.CRY[sp.plan], 0.6, 0.2)
+	world.fx("dust", 4, position, 0, Color.WHITE, 16.0, 1.4); world.puff(position + Vector2(0, -6), 8, Color("8fd06a"), 22.0, 0.5); FoeVoice.cry(self, 0.7, 0.12)
 	show_bar = 3.0; world.band_alert(self)
 	if lurk_grass != null and is_instance_valid(lurk_grass): lurk_grass.shake(0.5)
 	G.tip("ambush", "If tall grass is shaking, an enemy is hiding in it. Go around, or be ready.")
@@ -1247,7 +1258,7 @@ func _afflict(what: String, a := 0.0, b := 0.0) -> void:
 func _next_phase(ph: int) -> void:
 	## Two thirds down, and again at one third: it throws you off, calls its own to it, and comes on faster.
 	phase = ph; roar = 1.3; tele = {}; winded = 0.0; wind_next = false; rush_left = 0; spin_left = 0; charge_left = 0.0; state = S_RECOVER; t = 1.3
-	world.shake = max(world.shake, 4.0); Sfx.play(DB.CRY[sp.plan], 0.9, 0.1); Sfx.play("boom", 0.7)
+	world.shake = max(world.shake, 4.0); FoeVoice.cry(self, 1.0); Sfx.play("boom", 0.7)
 	if String(DB.BOSS_KIT.get(inst.sp, {}).get("mech", "")) == "split": _split(ph)
 	if DB.BOSS_SIG.has(inst.sp): force_kind = String(DB.BOSS_SIG[inst.sp][0]); abil_cd = 0.0      # 0.68.0: roused or enraged, the first thing it does is its own move
 	for rk in (2 if ph == 2 else 3): world.fx("ring", 5, position + Vector2(0, -radius), 0, Color("ff9a4a") if ph == 2 else Color("ff5a4a"), 16.0 - rk * 3.0, 1.8 + rk * 0.9)      # 0.66.2: no word: rings of its new temper breaking out from it
@@ -1340,7 +1351,7 @@ func _die_now() -> void:
 		if is_instance_valid(wd): wd.queue_free()
 	for kd in kids:
 		if is_instance_valid(kd): kd.queue_free()
-	Sfx.play("c_die", 0.6); Sfx.play(DB.CRY[sp.plan], 0.5, 0.3); _death_fx()
+	Sfx.play("c_die", 0.6); FoeVoice.cry(self, 0.5, 0.18); _death_fx()
 	for id in sp.drops:
 		if randf() < float(DB.PACE.loot_foe if is_foe else DB.PACE.loot_creature): world.drop_item(id, position)
 	if is_foe and sp.plan == "humanoid":                               # folk keep tallies of what they take: there is paper and ink on most of them

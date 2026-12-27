@@ -115,7 +115,7 @@ func tick(dt: float, pl, to: Vector2, d: float) -> bool:
 			if on > 0.0:
 				on -= dt; c.queue_redraw()
 				if on <= 0.0:
-					c.hp = c.max_hp * 0.5; c.state = Creature.S_CHASE; c.cd = 0.5; c._show_self(true); c.show_bar = 3.0; FxSheet.play(c.world.floor_fx, "pillar", c.position, "magic_green"); Sfx.play(DB.CRY[c.sp.plan], 0.5, 0.2)
+					c.hp = c.max_hp * 0.5; c.state = Creature.S_CHASE; c.cd = 0.5; c._show_self(true); c.show_bar = 3.0; FxSheet.play(c.world.floor_fx, "pillar", c.position, "magic_green"); FoeVoice.cry(c, 0.5, 0.12)
 				return true
 		"blaze":
 			if not used and c.hp < c.max_hp * 0.5 and c.aggro: used = true; c.spd *= 1.25; _tell(); FxSheet.play(c.world.fx_root, "pillar", c.position, "fire"); Sfx.play("boom", 0.4)

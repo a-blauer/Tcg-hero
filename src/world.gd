@@ -2449,15 +2449,48 @@ func fell_near(at: Vector2, r: float) -> void:
 			done[p.ty * N + p.tx] = true; var n := 0; var tree: bool = String(DB.props[p.id].get("harvest", "")) == "wood"
 			_damage_prop(ty * N + tx, p)
 			while tree and p.alive and n < 14: n += 1; _damage_prop(ty * N + tx, p)
-func bolt_prop(at: Vector2) -> bool:
-	## 0.94.0: a bolt that reaches something to gather (a plant, a bush, a tree, a rock) strikes it, once, as a blow would. True if it did.
-	var c := tile_of(at)
-	if c.x < 0 or c.y < 0 or c.x >= N or c.y >= NH: return false
-	var i := c.y * N + c.x
-	if not prop_at.has(i): return false
-	var p: Dictionary = prop_at[i]
-	if not p.alive or String(DB.props[p.id].get("harvest", "")) == "": return false
-	_damage_prop(i, p); return true
+# ---- 1.23.0: what stops a shot. A trunk, a rock, a barrel does, and only where it stands: data/stops.json says how wide each is at the height a shot
+# flies. Nothing soft does (grass, wheat, bushes, crops, hay): until now whatever could be gathered took the arrow meant for the enemy behind it.
+static var _stops := {}
+var _stop_memo := {}
+static func stops(id: String) -> Array:
+	if _stops.is_empty(): var q = JSON.parse_string(FileAccess.get_file_as_string("res://data/stops.json")); _stops = q if q is Dictionary else {"": []}
+	return _stops.get(id, [])
+static func soft(id: String) -> bool:
+	## Something to gather that a shot goes straight through.
+	var h = DB.props[id].get("harvest"); return h != null and String(h) != "" and stops(id).is_empty()
+func stops_near(t: Vector2i) -> Array:
+	## What stops a shot around a tile: [[the ground it stands on, its tile], ...]. Looked up afresh five times a second.
+	var now := Engine.get_physics_frames(); var m = _stop_memo.get(t)
+	if m != null and now - int(m[0]) < 12 and now >= int(m[0]): return m[1]
+	var out := []; var had := {}
+	for ty in range(maxi(0, t.y - 1), mini(NH, t.y + 3)):
+		for tx in range(maxi(0, t.x - 4), mini(N, t.x + 5)):
+			var i := ty * N + tx
+			if not prop_at.has(i): continue
+			var p: Dictionary = prop_at[i]; var at: int = p.ty * N + p.tx
+			if had.has(at) or not p.alive: continue
+			had[at] = true; var w: Array = stops(String(p.id))
+			if w.is_empty(): continue
+			var foot := Vector2(p.tx * T + 8, p.ty * T + 13); var x0 := float(w[0]); var x1 := float(w[1])
+			if p.node != null and is_instance_valid(p.node) and p.node is Sprite2D: foot = p.node.position; if p.node.flip_h: var q := x0; x0 = -x1; x1 = -q
+			var deep := 6.0 if String(p.id).begins_with("tree_") else 10.0; out.append([Rect2(foot.x + x0, foot.y - deep, x1 - x0, deep + 2.0), at])
+	if _stop_memo.size() > 500: _stop_memo.clear()
+	_stop_memo[t] = [now, out]; return out
+func shot_meets(a: Vector2, b: Vector2, r := 1.0) -> Array:
+	## The first trunk or rock a shot meets, going over the ground from a to b: [how far along (0 to 1), its tile], or [].
+	var best := []
+	for q in stops_near(tile_of(b)):
+		var k := HurtShape._cut((q[0] as Rect2).grow(r), a, b - a)
+		if k <= 1.0 and (best.is_empty() or k < float(best[0])) and prop_at.has(int(q[1])) and prop_at[int(q[1])].alive: best = [k, int(q[1])]
+	return best
+func shot_strikes(i: int) -> void:
+	## It is struck as a blow would strike it: you can chop and mine from afar.
+	if prop_at.has(i) and prop_at[i].alive: _damage_prop(i, prop_at[i])
+func brushed(at: Vector2) -> int:
+	## The tile of something soft that grows where a shot flies over, or -1.
+	var c := tile_of(at); var i := c.y * N + c.x
+	return i if c.x >= 0 and c.y >= 0 and c.x < N and c.y < NH and prop_at.has(i) and prop_at[i].alive and soft(String(prop_at[i].id)) else -1
 
 func net_cut() -> void:
 	## Playing together, or loading a day already begun: what has been felled or mined today is gone here too.

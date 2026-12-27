@@ -34,20 +34,20 @@ func _process(dt: float) -> void:
 	t += dt; queue_redraw()
 	match kind:
 		"wind":
-			position += vel * dt
+			var was := position; position += vel * dt
 			if world.blocked(position, true): t = life
 			if mine:
 				for c in world.creatures:
-					if is_instance_valid(c) and c.state != Creature.S_DEAD and not had.has(c) and c.position.distance_to(position) < c.radius + 13.0:
+					if HurtShape.hittable(c) and not had.has(c) and (c.position.distance_to(position) < c.radius + 13.0 or (absf(c.position.x - position.x) < 200.0 and absf(c.position.y - position.y) < 200.0 and HurtShape.meets(c, was + Vector2(0, -8), position + Vector2(0, -8), 9.0) <= 1.0)):
 						had.append(c); c.take_hit(dmg, vel.normalized() * 100.0, false, G.lead_element()); if what != "" and is_instance_valid(c): c.afflict(what, much)
 		"shard":
-			if is_instance_valid(to): goal = to.position + Vector2(0, -to.radius)
+			if is_instance_valid(to): goal = to.mid()
 			position = from.lerp(goal, clampf(t / life, 0.0, 1.0))
 			if t >= life and mine and is_instance_valid(to) and to.state != Creature.S_DEAD: to.take_hit(dmg, Vector2.ZERO, false, "crystal")
 		"crack":
 			if t >= 0.0 and had.is_empty():
 				had.append(1); Net.hushed += 1; FxSheet.blast(world, position, 24.0, "earth"); FxSheet.play(world.fx_root, "rubble", position, FxDraw.ground_ramp(world, position)); Sfx.src = position; Sfx.play("thud", 0.6); Sfx.src = Vector2.INF; Net.hushed -= 1
-				if mine: for c in world.creatures.duplicate(): if is_instance_valid(c) and c.state != Creature.S_DEAD and c.position.distance_to(position) < c.radius + 20.0: c.take_hit(dmg, Vector2.UP * 60.0, false, "earth")
+				if mine: for c in HurtShape.within(world, position, 20.0): c.take_hit(dmg, Vector2.UP * 60.0, false, "earth")
 		"bud":
 			var p = world.player
 			if mine and t > 0.4 and p.position.distance_to(position) < 18.0:

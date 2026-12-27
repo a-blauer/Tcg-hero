@@ -1076,7 +1076,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -3277,7 +3277,7 @@ func _skills2() -> void:
 	check(f1.blind > 0.0 and f1.state == Creature.S_STUN, "Smoke Bomb blinds the enemies around you: they cannot act")
 	# Death Mark
 	f1 = fresh.call(Vector2(50, 0)); var f2 = w.spawn_creature({"sp": DB.foes_by_biome["meadow"][0], "v": 0, "mods": [], "lvl": 30}, home_s2 + Vector2(50, 40)); f2.set_physics_process(false); f2.aggro = true; f2.max_hp = 1e7; f2.hp = 1e7; await wait(0.1)
-	p.auto_aim = Vector2.ZERO; var aimed = p._aimed_enemy(f1.position, 150.0); p.auto_aim = Vector2.RIGHT; use.call("mark"); await wait(0.2)
+	p.auto_aim = Vector2.ZERO; var aimed = p._aimed_enemy(f1.mid(), 150.0); p.auto_aim = Vector2.RIGHT; use.call("mark"); await wait(0.2)
 	var a0: float = f1.hp; f1.take_hit(100.0, Vector2.ZERO, false); var marked_loss: float = a0 - f1.hp; var b0: float = f2.hp; f2.take_hit(100.0, Vector2.ZERO, false); var plain_loss: float = b0 - f2.hp
 	check(aimed == f1 and f1.mark_t > 0.0 and f2.mark_t == 0.0 and is_equal_approx(marked_loss, plain_loss * 1.30), "Death Mark makes one enemy take 30%% more from everything (%d where its neighbor took %d)" % [int(marked_loss), int(plain_loss)])
 	f1.take_hit(1e9, Vector2.ZERO, false); await wait(0.5)
@@ -10554,7 +10554,7 @@ func _fight94() -> void:
 		if foe.state == Creature.S_WINDUP and not foe.tele.is_empty():
 			saw_mark = true; has_w = has_w or float(foe.tele.get("w", 0.0)) > 0.0
 			if w.tele.is_now(foe.tele): saw_now = true
-			if saw_now and foe.get_meta("glint", -1) == int(foe.tele.get("id", 0)): glinted = true
+			if saw_now and int(foe.heard[0]) == int(foe.tele.get("id", 0)) and int(foe.heard[1]) == 1: glinted = true      # (1.23.0: the sound that goes with the flash: FoeVoice)
 		if glinted: break
 	if is_instance_valid(foe): foe.queue_free()
 	w.creatures.clear()
@@ -10581,12 +10581,14 @@ func _fight94() -> void:
 	var plant := -1; var pd := 1e9
 	for i in w.prop_at:
 		var pp: Dictionary = w.prop_at[i]
-		if not pp.alive or String(DB.props[pp.id].get("harvest", "")) == "": continue
+		if not pp.alive or String(DB.props[pp.id].get("harvest", "")) == "" or World.soft(String(pp.id)): continue      # (1.23.0: what is soft lets a bolt by)
 		var d := Vector2(pp.tx * 16 + 8, pp.ty * 16 + 8).distance_to(home_f4)
 		if d < pd: pd = d; plant = i
 	var struck := false; var hp_a := 0; var hp_b := 0; var plant_id := "none"
 	if plant >= 0:
-		var pl: Dictionary = w.prop_at[plant]; plant_id = String(pl.id); hp_a = int(pl.hp); struck = w.bolt_prop(Vector2(pl.tx * 16 + 8, pl.ty * 16 + 8)); hp_b = int(pl.hp) if pl.alive else -1
+		var pl: Dictionary = w.prop_at[plant]; plant_id = String(pl.id); hp_a = int(pl.hp); var foot4 := Vector2(pl.tx * 16 + 8, pl.ty * 16 + 11); w._stop_memo.clear(); var got4: Array = w.shot_meets(foot4 + Vector2(-3, 0), foot4); struck = not got4.is_empty()
+		if struck: w.shot_strikes(int(got4[1]))
+		hp_b = int(pl.hp) if pl.alive else -1
 	check(plant >= 0 and struck and (hp_b < hp_a), "a crossbow bolt that reaches something to gather strikes it (%s: %d -> %d)" % [plant_id, hp_a, hp_b])
 	p.auto_aim = Vector2.ZERO; G.state.player.weapon = "sword"; p.refresh_weapon(); p.iframes = 0.0
 
@@ -11530,6 +11532,144 @@ func _new170() -> void:
 	check(rw.tell.contains("plays") or rw.tell.contains("sets a trap"), "and the table says what it is ('%s')" % rw.tell); G.settings["ring_pace"] = 1; check(RingWindow.pace() == 1.0, "a match runs at the normal pace unless you change it"); G.settings["ring_pace"] = 2
 	hud.close_window(false); G.recalc(); G.changed.emit()
 
+func _plant(w: World, id: String, at: Vector2) -> int:
+	## Sets something down to gather, where a test wants it.
+	var t := w.tile_of(at); var i := t.y * World.N + t.x; var k := Vector2i(t.x >> 4, t.y >> 4); w.solid[i] = 0
+	if w.prop_at.has(i) and w.prop_at[i].node != null and is_instance_valid(w.prop_at[i].node): w.prop_at[i].node.queue_free()
+	var q := {"id": id, "tx": t.x, "ty": t.y, "hp": int(DB.props[id].hp), "alive": true, "node": null}; w.prop_at[i] = q; w.chunk_props[k].append(q); w._spawn_prop(k, q); w._stop_memo.clear()
+	if int(DB.props[id].solid) == 1: w.solid[i] = w.solid[i] | 2
+	return i
+func _bare(w: World, at: Vector2, rx: int, ry: int) -> void:
+	## Takes away whatever grows round a place.
+	var t := w.tile_of(at)
+	for y in range(t.y - ry, t.y + ry + 1):
+		for x in range(t.x - rx, t.x + rx + 1):
+			var i := y * World.N + x
+			if w.prop_at.has(i): var o: Dictionary = w.prop_at[i]; o.alive = false; w.prop_at.erase(i); if o.node != null and is_instance_valid(o.node): o.node.queue_free()
+			w.solid[i] = w.solid[i] & ~2
+	w._stop_memo.clear()
+func _new350() -> void:
+	# ---- 1.23.0: what you shoot hits whoever it is seen to hit, and goes through whatever is soft ----
+	var hud = main.hud; var w: World = main.world; hud.close_window(false); w.spawn_t = 99999.0; var p: Player = w.player; var B8 = load("res://tests/balance88.gd")
+	if w.in_shop() or not w.zone.is_empty(): w.leave(); await wait(0.2)
+	w.arrive("meadow"); await wait(0.3); _clear_wild(w); p.iframes = 1e9; var at: Vector2 = B8.open_spot(w, p.position); p.position = at; w._limits(); w._update_chunks(true); await wait(0.2); _bare(w, at, 14, 9)
+	var put := func(id: String, off: Vector2, lv: int):
+		var ins := G.make_inst(id, lv, 1.0); ins.v = 0; ins.mods = []; if id.begins_with("boss_"): ins["boss"] = true
+		var c = w.spawn_creature(ins, at + off); c.position = at + off; c.aggro = true; c.max_hp = 1e9; c.hp = 1e9; c.abil_cd = 1e9; c.set_physics_process(false); return c
+	# ---- everything that lives has a body for every side it is seen from, no bigger than its picture; a shot across its head, its middle or its legs finds it, and one above it does not
+	var none := []; var wide := []; var past := []; var ghost := []
+	for id in DB.species:
+		var c = put.call(String(id), Vector2.ZERO, 1); var D := HurtShape.sheet(String(id))
+		if not D.has("s") or not D.has("f") or not D.has("b"): none.append(id); c.free(); continue
+		for v in 3:
+			c.view = v; c.face = 1.0; c.state = Creature.S_CHASE; c.anim = 0.1; c._look(0.0, false); var B: Rect2 = c.hurt_box(); var half := float(c.cell) * 0.5
+			if B.position.x < c.position.x - half or B.end.x > c.position.x + half or B.size.y > float(c.cell) or B.end.y > c.position.y + 4.0 or B.size.y < 8.0 or B.size.x < 8.0: wide.append([id, v, B])
+			var M: Vector2 = c.mid()
+			if HurtShape.meets(c, M + Vector2(-90, 0), M + Vector2(90, 0)) > 1.0 or HurtShape.meets(c, M + Vector2(0, -150), M + Vector2(0, 150)) > 1.0: past.append([id, v])
+			if HurtShape.meets(c, Vector2(B.position.x - 90, B.position.y - 6.0), Vector2(B.end.x + 90, B.position.y - 6.0)) <= 1.0: ghost.append([id, v])
+		c.free()
+	w.creatures.clear()
+	check(none.is_empty() and wide.is_empty(), "all %d creatures have a body to hit, from the side, the front and behind  %s %s" % [DB.species.size(), str(none.slice(0, 4)), str(wide.slice(0, 3))])
+	check(past.is_empty() and ghost.is_empty(), "a shot through the middle of any of them hits, and one over its head does not  %s %s" % [str(past.slice(0, 4)), str(ghost.slice(0, 4))])
+	# a giant's is as much bigger as it is drawn, and it goes up with it when it leaps
+	var small = put.call("foe_troll", Vector2.ZERO, 1); var gi := G.make_inst("clover_stag", 1, 1.0); gi.v = 0; gi.mods = ["giant"]; var big = w.spawn_creature(gi, at); big.set_physics_process(false); big._look(0.0, false); var plain = put.call("clover_stag", Vector2.ZERO, 1); plain._look(0.0, false)
+	var hb0: Rect2 = small.hurt_box(); small.spr.position.y = -20.0; var up_: float = hb0.position.y - small.hurt_box().position.y; check(big.hurt_box().size.y > plain.hurt_box().size.y * 1.2 and is_equal_approx(up_, 20.0), "a giant's body is bigger (%.0f, %.0f), and one that has leapt is where you see it" % [big.hurt_box().size.y, plain.hurt_box().size.y])
+	small.free(); big.free(); plain.free(); w.creatures.clear()
+	# ---- every weapon's shot, thrown at the head, the middle and the feet of a tall enemy from four sides
+	var KIN := {"arrow": 380.0, "axe": 300.0, "pellet": 420.0, "bolt": 330.0, "spark": 280.0, "orb": 260.0, "ball": 330.0, "seed": 380.0, "wave": 260.0, "bubble": 200.0, "needle": 400.0, "shell": 320.0, "blade": 380.0, "skull": 240.0, "scarab": 260.0, "flame": 220.0, "flake": 280.0, "wisp": 220.0, "sunball": 260.0, "fuse": 360.0, "xcut": 300.0, "ember": 260.0}
+	var lost := []; var n_shots := 0; p.set_physics_process(false); var foe = put.call("foe_marauder", Vector2.ZERO, 1)
+	for k in KIN:
+		for side in 4:
+			for part in [0.12, 0.5, 0.88]:
+				foe.view = 0; foe._look(0.0, false); var hb: Rect2 = foe.hurt_box(); var goal := Vector2(foe.mid().x, lerpf(hb.position.y, hb.end.y, part)); p.position = at + Vector2.from_angle(side * PI * 0.5 + 0.4) * 84.0; var a: Vector2 = (goal - p.position - Vector2(0, -14)).normalized(); foe.hp = 1e9; foe.recoil = 0.0; foe.kv = Vector2.ZERO; foe.position = at
+				var s := HeroShot.make(w, p, String(k), p.position + Vector2(0, -10) + a * 12.0, a * float(KIN[k]), {"coef": 6.0, "life": 0.7, "range": 130.0, "size": 9.0, "ramp": "fire", "stick": 0.1, "r": 24.0} if k in ["orb", "ball", "sunball", "fuse", "bubble"] else {"coef": 6.0, "life": 0.7, "range": 130.0, "size": 9.0, "ramp": "fire"}); s.set_physics_process(false); n_shots += 1
+				for f in 60:
+					w.freeze = 0.0
+					if s.gone or foe.hp < 1e9 - 0.5: break
+					s._physics_process(1.0 / 60.0)
+				if foe.hp >= 1e9 - 0.5 and k != "bubble" or (k == "bubble" and not s.gone): lost.append([k, side, part])
+				s.free()
+	check(lost.is_empty(), "%d shots of %d kinds at the head, the middle and the feet of an enemy, from four sides: every one hits  %s" % [n_shots, KIN.size(), str(lost.slice(0, 5))])
+	# someone right against you is hit too, though the shot leaves a step ahead of you
+	var close := 0
+	for dx in [2.0, 6.0, 10.0]: p.position = at + Vector2(-dx, 0); foe.hp = 1e9; foe.position = at; var s2 := HeroShot.make(w, p, "arrow", p.position + Vector2(12, -10), Vector2(380, 0), {"coef": 6.0, "life": 0.5}); s2.set_physics_process(false); w.freeze = 0.0; s2._physics_process(1.0 / 60.0); s2._physics_process(1.0 / 60.0); close += 1 if foe.hp < 1e9 - 0.5 else 0; s2.free()
+	check(close == 3, "an arrow hits whoever stands right against you (%d of 3)" % close)
+	# ---- grass, wheat, bushes and hay let it by; a tree stops it, by its trunk and not by its leaves; the enemy behind the wheat is hit
+	var hard := []; var soft_ := []; for id in DB.props: if DB.props[id].get("harvest") != null and int(DB.props[id].solid) == 0 and not World.stops(String(id)).is_empty(): hard.append(id)
+	for id in ["crop_wheat", "crop_barley", "grass", "bush_green", "reeds", "hay_bale", "stook", "clump_meadow_grass", "wild_tall_meadow"]: if not World.soft(id): soft_.append(id)
+	check(hard.is_empty() and soft_.is_empty() and not World.stops("tree_oak0").is_empty() and not World.stops("rock_stone").is_empty() and not World.stops("ore_iron").is_empty(), "nothing soft stops a shot; trees, rocks and ore do  %s %s" % [str(hard.slice(0, 4)), str(soft_)])
+	p.position = at + Vector2(-80, 0); foe.position = at + Vector2(40, 0); foe.hp = 1e9; var field := []; for x in 5: field.append(_plant(w, ["crop_wheat", "grass", "bush_green", "stook", "wild_tall_meadow"][x], at + Vector2(-48 + x * 16, 3))); w.solid[field[x]] = 0
+	for k in ["arrow", "bolt", "crossbow"]:
+		foe.hp = 1e9
+		if k == "crossbow": p._bolt(Vector2.RIGHT, 6.0, false)
+		else: HeroShot.make(w, p, k, p.position + Vector2(12, -10), Vector2(380, 0), {"coef": 6.0, "life": 0.6})
+		await until(func(): return foe.hp < 1e9 - 0.5, 1.5); if foe.hp >= 1e9 - 0.5: soft_.append(k)
+	check(soft_.is_empty() and field.all(func(i): return w.prop_at.has(i) and w.prop_at[i].alive), "an arrow, a spell and a bolt fly through a field and hit who stands behind it, and the field still stands  %s" % str(soft_))
+	_bare(w, at, 14, 9); var tree := _plant(w, "tree_oak0", at + Vector2(0, 3)); var foot: Vector2 = w.prop_at[tree].node.position; var in_way: Array = w.shot_meets(foot + Vector2(-6, -40), foot + Vector2(0, -1)); var beside: Array = w.shot_meets(foot + Vector2(12, 6), foot + Vector2(12, -8)); var hp0: int = w.prop_at[tree].hp
+	foe.hp = 1e9; foe.position = Vector2(at.x + 50.0, foot.y - 2.0); p.position = Vector2(at.x - 80.0, foot.y - 2.0); HeroShot.make(w, p, "arrow", p.position + Vector2(12, -10), Vector2(380, 0), {"coef": 6.0, "life": 0.6}); await wait(0.6)
+	check(not in_way.is_empty() and beside.is_empty() and foe.hp >= 1e9 - 0.5 and int(w.prop_at[tree].hp) < hp0, "a trunk stops an arrow (and is chopped by it), and one that passes beside it flies on")
+	# ---- and an enemy's: behind a trunk you are safe from it, in the open you are not
+	p.set_physics_process(true); p.auto_aim = Vector2.LEFT; var took := []
+	for open in [false, true]:
+		if open: _bare(w, at, 14, 9)
+		p.position = Vector2(at.x - 44.0, foot.y - 2.0); p.vel = Vector2.ZERO; p.knock = Vector2.ZERO; p.iframes = 0.0; p.hp = 1e9; p.state = Player.MOVE; var h0: int = p.hits_taken; var e := Projectile.new(); e.world = w; e.vel = Vector2(-190, 0); e.dmg = 1.0; e.look = "arrow"; e.source = foe; e.position = Vector2(at.x + 40.0, foot.y - 2.0); w.ents.add_child(e); await wait(0.7); took.append(p.hits_taken - h0)
+	p.iframes = 1e9; p.auto_aim = Vector2.ZERO; check(took == [0, 1], "an enemy's arrow is stopped by a trunk too, and hits you in the open  %s" % str(took))
+	# ---- a blade hits what it is seen to cross: the great beasts from beside them, a tall enemy from behind it
+	p.set_physics_process(false); foe.free(); w.creatures.clear(); G.state.player.weapon = "sword"; p.refresh_weapon(); var cuts := []
+	for q in [["boss_king_slime", "left"], ["boss_volcanic", "right"], ["foe_marauder", "behind"], ["foe_marauder", "far"]]:
+		var b = put.call(q[0], Vector2.ZERO, 1); b.view = 0; b.face = 1.0; b._look(0.0, false); var bx: Rect2 = b.hurt_box(); var out_: Rect2 = b.hurt()[0]
+		for bar in b.hurt(): if bar.end.x > out_.end.x: out_ = bar
+		p.position = {"left": Vector2(bx.position.x - 16.0, at.y - 12.0), "right": Vector2(bx.end.x + 16.0, out_.get_center().y + 10.0), "behind": Vector2(at.x, bx.position.y - 6.0), "far": at + Vector2(-150, 0)}[q[1]]; var way: Vector2 = (b.mid() - p.position - Vector2(0, -10)).normalized(); cuts.append(p.blade_meets(b, way, 30.0, 0.8)); b.free()
+	w.creatures.clear(); check(cuts == [true, true, true, false], "a sword reaches a great beast's side, and a tall enemy's back, and nobody far off  %s" % str(cuts))
+	# ---- with a bow in hand you still cut what you point at, and shoot when something is after you
+	p.set_physics_process(true); p.position = at; G.state.player.weapon = "bow"; p.refresh_weapon(); var gr := _plant(w, "grass", at + Vector2(16, 0)); p.auto_aim = Vector2(1, 0.1).normalized(); await wait(0.05); p.aim = p.auto_aim; var idle := p._tool_wanted(); var hunter = put.call("foe_poacher", Vector2(110, 0), 1); var hunted := p._tool_wanted(); hunter.free(); w.creatures.clear()
+	p.reload = 0.0; p.state = Player.MOVE; p.buffered = 0.0; var loosed: int = p.arms.shots; p._begin_attack(); await wait(0.4); var cut_it: bool = not w.prop_at.has(gr) or not w.prop_at[gr].alive or int(w.prop_at[gr].hp) < int(DB.props.grass.hp)
+	var strays: int = p.arms.shots - loosed; check(idle == "sickle" and hunted == "" and cut_it and strays == 0 and DB.t("actors/wr_sickle") != null, "with a bow you cut the plant in front of you with a sickle, and no arrow goes with it, unless something is after you  (%s, %s, %d)" % [idle, hunted, strays])
+	p.auto_aim = Vector2.ZERO; p.iframes = 0.0; G.state.player.weapon = "sword"; p.refresh_weapon(); _clear_wild(w)
+	# ---- what enemies sound like: every one of them has a line of its own, every sound named there exists, and a fight is not one sound over and over ----
+	var quiet := []; var lines := {}; var files := []
+	for id in DB.species:
+		if (String(id).begins_with("foe_") or String(id).begins_with("boss_")) and not FoeVoice.WHO.has(id): quiet.append(id)
+	for id in FoeVoice.WHO:
+		var v: Array = FoeVoice.WHO[id]; lines[str([v[0], v[1]])] = true
+		for nm in [FoeVoice.READY.get(v[0], ""), FoeVoice.BLOW.get(v[0], ""), v[1]]: if not Sfx.mix.sfx.has(nm) or not Sfx.mix.level.has(nm): files.append([id, nm])
+	for t in [FoeVoice.GATHER, FoeVoice.BLAST, FoeVoice.SHOT, FoeVoice.READY, FoeVoice.BLOW]:
+		for k in t:
+			for i in int(Sfx.mix.variants.get(t[k], 1)): if not ResourceLoader.exists("res://assets/audio/%s%s.wav" % [t[k], "" if i == 0 else "_%d" % (i + 1)]): files.append([k, t[k], i])
+	for lk in ShotLook.LOOKS: if not FoeVoice.SHOT.has(lk): files.append(["shot", lk])
+	check(quiet.is_empty() and files.is_empty() and lines.size() >= 40, "every enemy and boss has its own voice and its own sound to strike with: %d different pairs  %s %s" % [lines.size(), str(quiet.slice(0, 4)), str(files.slice(0, 5))])
+	p.position = at; p.iframes = 1e9; await wait(0.1); var tells := {}; var hears := {}; var struck_n := 0; var glints := int(Sfx.played.get("glint", 0)); var ticks := int(Sfx.played.get("telegraph", 0))
+	for id in ["foe_poacher", "foe_goblin", "foe_goblin_spear", "foe_hornet", "foe_mauler", "foe_yeti", "foe_snapper", "foe_murdercrow", "foe_leech", "foe_stump", "foe_ghoul", "foe_snarer", "foe_bogwitch", "foe_pyre_priest"]:
+		_clear_wild(w); w.beats.clear(); var c = put.call(id, Vector2(34, 0) if not (id in ["foe_snarer", "foe_bogwitch", "foe_pyre_priest"]) else Vector2(80, 0), 1); c.set_physics_process(true); var had: Dictionary = Sfx.played.duplicate(); var cue := ""; var blow := ""; c.cd = 0.0; Sfx.ear = p.global_position
+		for i in 420:
+			await get_tree().physics_frame
+			for nm in Sfx.played:
+				if int(Sfx.played[nm]) == int(had.get(nm, 0)): continue
+				if cue == "" and String(nm).begins_with("ready_"): cue = nm
+				if cue != "" and blow == "" and (String(nm).begins_with("foe_") or String(nm).begins_with("shot_") or nm in ["bow", "dash", "throw"]): blow = nm
+			if cue != "" and blow != "": break
+		tells[cue] = true; hears[blow] = true; struck_n += 1 if cue != "" and blow != "" else 0
+	_clear_wild(w); p.iframes = 0.0
+	check(struck_n == 14 and tells.size() >= 10 and hears.size() >= 9 and int(Sfx.played.get("glint", 0)) == glints and int(Sfx.played.get("telegraph", 0)) == ticks, "fourteen enemies, %d different warnings and %d different blows, each heard before it lands, and the old tick is gone  %s %s" % [tells.size(), hears.size(), str(tells.keys()), str(hears.keys())])
+	# ---- at a station: a bar for what is left in it, that goes down as you work and says when it is the stock you are working from ----
+	w.enter_shop(false); await wait(0.3); var keep_i: Dictionary = G.state.items.duplicate(); var keep_b: int = G.state.buildings.size(); G.state.hall_level = maxi(4, int(G.state.hall_level)); w.rebuild_shop(); await wait(0.2); var at_: Dictionary = {}; var rr350: Rect2i = w.back_rect(); G.state.gold = maxi(int(G.state.gold), 900000)
+	for t in ["paper_mill", "smelter", "card_press"]:
+		for b in G.state.buildings: if b.type == t: at_[t] = b
+		if at_.has(t): continue
+		for id in DB.ITEM_ORDER: G.state.items[id] = 2000
+		for yy in range(rr350.position.y + 1, rr350.end.y - 1):
+			for xx in range(rr350.position.x + 1, rr350.end.x - 1): if not at_.has(t) and w.town.can_place(t, Vector2i(xx, yy), 0, true) == "" and w.town.place_at(t, Vector2i(xx, yy)): at_[t] = G.state.buildings[-1]
+	for id in DB.ITEM_ORDER: G.state.items[id] = 60
+	var bar := []; var fits := true
+	if at_.size() == 3:
+		var vat: Dictionary = at_.paper_mill; Loads.put_back(vat); Loads.put(vat, "", 4); Jobs.open(hud, vat, Jobs.for_station(vat)); await wait(0.2); var sb: SupplyBar = hud.window.supply; var per: int = int(hud.window.job.uses.fiber)
+		bar.append([sb.visible, sb.rows.size(), String(sb.rows[0].word), int(sb.rows[0].left) == Loads.n(vat, "fiber"), int(sb.rows[0].stock) == G.count("fiber")]); var had_f := int(sb.rows[0].left); fits = sb.position.y >= WorkGame.O.y + WorkGame.H and Rect2(0, 0, 640, 360).encloses(Rect2(sb.position, sb.size))
+		hud.window.game.settle(0.95); await wait(0.1); bar.append(int(sb.rows[0].left) == had_f - per); Loads.put_back(vat); sb.sync(); bar.append([sb.rows[0].get("dry", false), String(sb.rows[0].word)]); hud.close_window(false); await wait(0.1)
+		var sm: Dictionary = at_.smelter; Loads.put(sm, "", 5); Jobs.open(hud, sm, Jobs.for_station(sm)); await wait(0.1); bar.append(hud.window.supply.rows.size() == Loads.row(sm).uses.size()); hud.close_window(false); await wait(0.1)
+		for q in 5: G.state.packs.append({"b": G.ESS, "g": 1})
+		G.imbue_only = "creature"; G.imbue_cards(G.ESS, 1, 5); G.imbue_only = ""; Jobs.open(hud, at_.card_press, Jobs.for_station(at_.card_press)); await wait(0.1); bar.append([String(hud.window.supply.rows[0].word), int(hud.window.supply.rows[0].left) == G.proofs().size(), G.proofs().size() >= 5]); hud.close_window(false)
+	check(fits and str(bar) == str([[true, 1, "Fiber loaded", true, true], true, [true, "Fiber in stock"], true, ["Cards left to print", true, true]]), "a station shows what is left in it, and goes down as you work  %s" % str(bar)); G.state.items = keep_i
+
 func _new340() -> void:
 	# ---- 1.22.0: fights you can read: one flash, as long before every blow; blows that land with the swing you see and only where it is drawn; a few enemies at a time, one blow at a time; quiet ground ----
 	var hud = main.hud; var w: World = main.world; hud.close_window(false); w.spawn_t = 99999.0; var p: Player = w.player; var B8 = load("res://tests/balance88.gd")
@@ -12405,7 +12545,9 @@ func _new232() -> void:
 	w.leave(); w.arrive("meadow"); var rw := RunWind.new(); w.ents.add_child(rw); var at: Vector2 = p.position; var kinds := []
 	for d in [Vector2.RIGHT, Vector2.UP, Vector2(-1, 1).normalized()]:
 		rw.gusts.clear(); rw.puffs.clear()
-		for i in 30: at += d * 3.5; rw.tick(1.0 / 60.0, at, d * 210.0, true, true, w)
+		for i in 120:                                                    # (they come at random moments: wait for the third)
+			at += d * 3.5; rw.tick(1.0 / 60.0, at, d * 210.0, true, true, w)
+			if i >= 29 and rw.gusts.size() >= 3 and rw.gusts.filter(func(g): return (g.pts as Array).size() >= 4).size() >= 2: break
 		var along := 0; var all := 0
 		for g in rw.gusts:
 			var q: Array = g.pts; if q.size() < 4: continue

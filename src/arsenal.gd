@@ -23,7 +23,7 @@ const OWN := {
 		"charge": {"id": "lark", "time": 0.60, "coef": 2.29, "slow": 0.6}, "heavy": "Charged attack: a singing arrow that swoops through three enemies."},
 	"meadow:4": {"desc": "Throws petals that curl toward enemies.",
 		"combo": [[0.87, 0.07, 0.115, 0, 0, 0]], "shot": {"look": "petal", "ramp": "petal_yellow", "turn": 5.5},
-		"charge": {"id": "petals", "time": 0.70, "coef": 0.51, "slow": 0.55}, "heavy": "Charged attack: a ring of petals circles you for 4 seconds and cuts enemies."},
+		"charge": {"id": "petals", "time": 0.70, "coef": 0.35, "slow": 0.55}, "heavy": "Charged attack: a ring of petals circles you for 4 seconds and cuts enemies."},
 	"meadow:5": {"desc": "Heavy iron shoes. They fly slower than axes and hit harder on the way out.", "special": "trip",
 		"combo": [[1.45, 0.14, 0.17, 0, 0, 0]], "shot": {"look": "shoe", "back": 0.35, "speed": 265.0, "range": 105.0},
 		"charge": {"id": "shoe", "time": 0.60, "coef": 2.46, "slow": 0.5}, "heavy": "Charged attack: a heavy throw that stuns an enemy and bounces to two more."},
@@ -45,7 +45,7 @@ const OWN := {
 		"charge": {"id": "roots", "time": 0.80, "coef": 3.03, "slow": 0.45}, "heavy": "Charged attack: roots burst from the ground where you aim and hold enemies."},
 	"forest:5": {"desc": "Quick, short throws. They do as much damage coming back.", "special": "twirl",
 		"combo": [[0.79, 0.10, 0.13, 0, 0, 0]], "shot": {"back": 0.66, "speed": 330.0, "range": 88.0},
-		"charge": {"id": "hover", "time": 0.65, "coef": 0.872, "slow": 0.5}, "heavy": "Charged attack: both hatchets spin in place where you aim, then fly back."},
+		"charge": {"id": "hover", "time": 0.65, "coef": 0.39, "slow": 0.5}, "heavy": "Charged attack: both hatchets spin in place where you aim, then fly back."},
 	# ---------------------------------------------------------------- Emberleaf Vale: weight and fire
 	"autumn:0": {"desc": "A heavy blade for wide cuts. Two-hit combo.",
 		"combo": [[1.12, 0.14, 0.26, 35, 70, 120], [1.59, 0.18, 0.34, 40, 90, 175]],
@@ -183,7 +183,7 @@ const OWN := {
 		"charge": {"id": "fiveblades", "time": 0.70, "coef": 0.792, "slow": 0.50}, "heavy": "Charged attack: five blades of light appear and fly out one by one."},
 	"crystal:1": {"desc": "Two swings, then a narrow, crushing smash.",
 		"combo": [[1.22, 0.2, 0.29, 46, 85, 115], [1.22, 0.2, 0.29, 46, 85, 115], [2.02, 0.28, 0.46, 46, 150, 70]], "special": "crack",
-		"charge": {"id": "geode", "time": 0.85, "coef": 4.79, "slow": 0.40}, "heavy": "Charged attack: a slam that drives a cone of crystal spikes out of the ground."},
+		"charge": {"id": "geode", "time": 0.85, "coef": 3.1, "slow": 0.40}, "heavy": "Charged attack: a slam that drives a cone of crystal spikes out of the ground."},
 	"crystal:2": {"desc": "Three quick cuts, then a spinning one that hits all around you.",
 		"combo": [[0.47, 0.06, 0.09, 31, 50, 70], [0.47, 0.06, 0.09, 31, 50, 70], [0.47, 0.06, 0.09, 31, 50, 70], [0.93, 0.12, 0.18, 36, 20, 300]],
 		"charge": {"id": "image", "time": 0.50, "coef": 2.5, "slow": 0.60}, "heavy": "Charged attack: jump back and leave an image of you that bursts."},
@@ -202,13 +202,13 @@ const OWN := {
 		"charge": {"id": "blizzard", "time": 0.90, "coef": 2.23, "slow": 0.40}, "heavy": "Charged attack: spin three times on the move. The cold slows whoever you hit."},
 	"tundra:2": {"desc": "Long knives. A little slower, with more reach.",
 		"combo": [[0.49, 0.08, 0.12, 37, 60, 75], [0.49, 0.08, 0.12, 37, 60, 75], [0.49, 0.08, 0.12, 37, 60, 75], [0.88, 0.11, 0.22, 41, 80, 120]],
-		"charge": {"id": "iceslide", "time": 0.50, "coef": 1.49, "slow": 0.60}, "heavy": "Charged attack: slide ahead, cutting. Spikes of ice come up behind you."},
+		"charge": {"id": "iceslide", "time": 0.50, "coef": 0.95, "slow": 0.60}, "heavy": "Charged attack: slide ahead, cutting. Spikes of ice come up behind you."},
 	"tundra:3": {"desc": "Slow to draw. Looses two arrows at once.",
 		"combo": [[0.62, 0.2, 0.22, 0, 0, 0]], "perhit": 0.6, "shot": {"n": 2, "fan": 0.09, "speed": 450.0, "life": 0.70}, "special": "icehop",
-		"charge": {"id": "hail", "time": 0.85, "coef": 0.684, "slow": 0.40}, "heavy": "Charged attack: icicles rain down over a wide area."},
+		"charge": {"id": "hail", "time": 0.85, "coef": 0.42, "slow": 0.40}, "heavy": "Charged attack: icicles rain down over a wide area."},
 	"tundra:4": {"desc": "Snowflakes that swing out wide and go right through enemies.",
 		"combo": [[0.53, 0.07, 0.13, 0, 0, 0]], "shot": {"ramp": "ice", "look": "flake", "pierce": true, "turn": 3.6, "swerve": 2.4, "speed": 235.0, "life": 1.0}, "special": "nova",
-		"charge": {"id": "bigflake", "time": 0.75, "coef": 1.56, "slow": 0.50}, "heavy": "Charged attack: a huge snowflake that shatters into eight."},
+		"charge": {"id": "bigflake", "time": 0.75, "coef": 1.0, "slow": 0.50}, "heavy": "Charged attack: a huge snowflake that shatters into eight."},
 }
 ## 1.13.0: the right button's moves: [its name in the list of controls, the line about it, the mana it takes, the seconds before it is ready again]. A kind of weapon has one in DB.WEAPONS
 ## ("special"), and a zone's own weapon may have another above. guard, whirl, parry and motes are held or answered in Player; the first nine others are

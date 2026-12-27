@@ -53,10 +53,7 @@ func _process(_dt: float) -> void:
 			elif sh == "cone": mid = t.pos + Vector2.RIGHT.rotated(t.dir.angle()) * t.r * 0.5; r = t.r * 0.6
 			elif sh == "line": mid = t.pos + t.dir * t.len * 0.5; r = t.len * 0.5
 			_glow(n, mid, r, LIT if now else EDGE, 1.0 if now else 0.6 * clampf(float(t.get("t", 0.0)), 0.0, 1.0)); n += 1
-		if not c.tele.is_empty() and c.since_cue() >= 0.0 and c.get_meta("glint", -1) != int(c.tele.get("id", 0)):      # the flash: a bright tick with it, if it is coming for you
-			c.set_meta("glint", int(c.tele.get("id", 0)))
-			if world.player != null and _threatens(c.tele, world.player.position):
-				var was_src := Sfx.src; Sfx.src = c.global_position; Sfx.play("glint", 0.8); Sfx.src = was_src
+		if world.player != null and c.global_position.distance_to(Sfx.ear) < Sfx.FAR: FoeVoice.tick(c, not c.tele.is_empty() and _threatens(c.tele, world.player.position))      # 1.23.0: what it sounds like, drawing back, at the flash and as it strikes (it was one bright tick for all of them)
 	for i in range(n, glows.size()): (glows[i] as LightSpot).visible = false
 
 func _glow(i: int, at: Vector2, r: float, col: Color, k: float) -> void:

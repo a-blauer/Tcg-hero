@@ -98,7 +98,7 @@ func cast_tick(dt: float, k: float) -> void:
 		"race", "slide":
 			for c in p.kn.foes(p.position, 20.0):
 				if p.cast_hit.has(c): continue
-				p.cast_hit.append(c); hit(c, p.cast_dmg, p.cast_dir.rotated(0.6 if p.cast_hit.size() % 2 == 0 else -0.6), {"brisk": 0.5, "chill": 3.0 if kd == "slide" else 0.0}); fx("slash", c.position + Vector2(0, -c.radius), "straw" if kd == "race" else "ice", {"dir": p.cast_dir})
+				p.cast_hit.append(c); hit(c, p.cast_dmg, p.cast_dir.rotated(0.6 if p.cast_hit.size() % 2 == 0 else -0.6), {"brisk": 0.5, "chill": 3.0 if kd == "slide" else 0.0}); fx("slash", p.where_struck(c) if is_instance_valid(c) else p.position, "straw" if kd == "race" else "ice", {"dir": p.cast_dir})
 		"lance", "shoulder":
 			for c in p.kn.foes(p.position + p.cast_dir * 12.0, 17.0 if kd == "lance" else 19.0):
 				if not p.cast_hit.has(c):
@@ -156,7 +156,7 @@ func special(kind: String) -> void:
 		# ---- bows
 		"rain":
 			var at := arms.aimed(150.0); arms.arrow(Vector2(a.x * 0.35, -1.0).normalized(), 0.0, {"life": 0.22}); arms._flourish(0.22)
-			for i in 9: var q := Vector2.from_angle(i * 2.4) * (0.0 if i == 0 else 6.0 + 30.0 * sqrt(i / 9.0)); patch("fall", at + Vector2(q.x, q.y * 0.7), {"wait": 0.42 + i * 0.05, "r": 15.0, "coef": c1 * 0.34, "look": "arrow_yew", "ramp": "leaf", "area": 42.0 if i == 0 else 0.0, "life": 0.9})
+			for i in 9: var q := Vector2.from_angle(i * 2.4) * (0.0 if i == 0 else 6.0 + 30.0 * sqrt(i / 9.0)); patch("fall", at + Vector2(q.x, q.y * 0.7), {"wait": 0.42 + i * 0.05, "r": 15.0, "coef": c1 * 0.26, "look": "arrow_yew", "ramp": "leaf", "area": 42.0 if i == 0 else 0.0, "life": 0.9})
 		"roll": var in_ := p.vel.normalized() if p.vel.length() > 20.0 else -a; _go("roll", in_, 78.0, 0.26, 0.0, 0.30)
 		"snare": _room("snare", 3); patch("snare", p.position + a * 16.0, {"life": 14.0, "sense": 13.0, "r": 18.0, "coef": 1.5, "root": 2.6}); arms._flourish(0.20); Sfx.play("clack", 0.6)
 		"icehop": leave("ice", p.position); arms.special_hop(c1)
@@ -165,7 +165,8 @@ func special(kind: String) -> void:
 		"gas": shot("arrow", arms.muzzle(12.0), a * 360.0, {"coef": 0.9, "life": minf(0.6, arms.aimed(190.0).distance_to(p.position) / 360.0 + 0.02), "look": "reed", "r": 20.0, "leave": "gas", "ramp": "magic_green"}); _thunk(0.7)
 		"zip":
 			var n := 0.0; while n < 175.0 and not w.blocked(p.position + a * (n + 10.0)): n += 5.0
-			var got = null; for f in p.kn.foes(p.position + a * n * 0.5, n * 0.5 + 10.0): var t2: Vector2 = f.position - p.position; if t2.dot(a) > 14.0 and absf(t2.dot(a.orthogonal())) < f.radius + 9.0 and t2.dot(a) < n: n = t2.dot(a); got = f
+			var got = null; var line := HurtShape.along(w, p.position + Vector2(0, -14), p.position + Vector2(0, -14) + a * (n + 10.0), 3.0)      # (as the line that is thrown flies)
+			for q0 in line: if float(q0[0]) * (n + 10.0) > 10.0: got = q0[1]; n = minf(n, maxf(14.0, float(q0[0]) * (n + 10.0) + 6.0)); break
 			_go("zip", a, maxf(6.0, n - (16.0 if got != null else 6.0)), clampf(n / 520.0, 0.10, 0.34), 0.0, 0.30); shot("arrow", arms.muzzle(12.0), a * 720.0, {"coef": c1 * 0.6, "life": maxf(0.05, n / 720.0), "look": "harpoon", "chain": true, "stun": 0.6}); _kick(0.8); Sfx.play("shoot", 0.9); Sfx.play("swing3", 0.4)
 		"flash":
 			var at3 := arms.aimed(150.0); arms._flourish(0.22); _kick(0.6); Sfx.play("shoot", 0.5); later(0.12, func(): _flash(at3, 46.0))
@@ -186,7 +187,7 @@ func special(kind: String) -> void:
 		"gust":
 			for i in 3: var q3 := (i - 1) * 0.30; shot("wave", arms.cast_from(), a.rotated(q3) * 270.0, {"coef": 0.35, "life": 0.42, "size": 15.0, "wide": 9.0, "pierce": true, "ramp": "foam", "shove": 330.0})
 			arms.clear_ahead(a, 95.0); arms._flourish(0.28); Sfx.play("swing_heavy", 0.7); Sfx.play("cast", 0.5); p.zw_haste = maxf(p.zw_haste, 1.5)
-		"skullring": _orbiters(3, "skull", 0.22, 5.0, 30.0, "magic_violet")
+		"skullring": _orbiters(3, "skull", 0.165, 5.0, 30.0, "magic_violet")
 		"mirror": patch("mirror", p.position, {"life": 1.5, "r": 27.0, "coef": 1.0}); arms._flourish(0.18); Sfx.play("glint", 0.9)
 		# ---- wands
 		"bubble":
@@ -201,7 +202,7 @@ func special(kind: String) -> void:
 				if w.blocked(q4, false): break                                # (under the sand, but not under a wall, a gate or a cliff)
 				end = q4
 			_sand(from4); p.position = end; _sand(end); p.iframes = maxf(p.iframes, 0.30); arms._flourish(0.14); Sfx.play("dash", 0.8); ring(from4, 30.0, 0.8, {"stun": 0.5, "part": 0.5, "heavy": false})
-		"embers": _orbiters(4, "ember", 0.11, 5.0, 28.0, "fire", 0.03)
+		"embers": _orbiters(4, "ember", 0.07, 5.0, 28.0, "fire", 0.03)
 		"nova": _wave("ice", 58.0, {"root": 1.4, "chill": 3.0, "part": 0.5}, 1.0); fx("frost_54", p.position, "ice")
 		_: p.mana += need
 func _wave(rp: String, r: float, o: Dictionary, c: float) -> void:
@@ -373,15 +374,15 @@ func slammed(at: Vector2) -> bool:
 func _refract(a: Vector2, c: float) -> void:
 	## A ray that breaks in three on the first enemy it meets, and turns off a wall.
 	var from := arms.muzzle(16.0); var hitc = null; var best := 190.0
-	for f in p.kn.foes(from + a * 95.0, 105.0): var to: Vector2 = f.position + Vector2(0, -minf(9.0, f.radius)) - from; var al := to.dot(a); if al > 0.0 and al < best and absf(to.dot(a.orthogonal())) < f.radius + 5.0: best = al; hitc = f
+	var line := HurtShape.along(p.world, p.position + Vector2(0, -10), from + a * best, 4.0)
+	if not line.is_empty(): hitc = line[0][1]; best = clampf(float(line[0][0]) * (best + 16.0) - 10.0, 6.0, 190.0)
 	if hitc == null: arms._ray(a, c, 190.0, "crystal_pink"); return
 	HeroBeam.fire(p.world, from, a, best, "crystal_pink"); Net.show("hbeam", from, [a, best, "crystal_pink"]); Sfx.play("ray", 0.9); shake(3.0); hit(hitc, c, a); var at: Vector2 = from + a * best; fx("crit", at, "crystal_blue"); var had := [hitc]
 	for i in 3:
 		var dir := a.rotated((i - 1) * 0.62); var rp: String = ["crystal_blue", "magic_gold", "magic_green"][i]; HeroBeam.fire(p.world, at, dir, 105.0, rp); Net.show("hbeam", at, [dir, 105.0, rp])
-		for f in p.world.creatures.duplicate():
-			if not is_instance_valid(f) or f.state == Creature.S_DEAD or had.has(f): continue
-			var t2: Vector2 = f.position + Vector2(0, -minf(9.0, f.radius)) - at; if t2.dot(dir) < 0.0 or t2.dot(dir) > 105.0 + f.radius or absf(t2.dot(dir.orthogonal())) > f.radius + 5.0: continue
-			had.append(f); hit(f, c * 0.7, dir)
+		for q in HurtShape.along(p.world, at, at + dir * 105.0, 4.0):
+			if had.has(q[1]): continue
+			had.append(q[1]); p.touch_at = at + dir * (105.0 * float(q[0]) + 4.0); hit(q[1], c * 0.7, dir); p.touch_at = Vector2.INF
 func struck(id: String, c) -> void:
 	## A charged blade has gone in (Player._strike): what these do besides.
 	match id:

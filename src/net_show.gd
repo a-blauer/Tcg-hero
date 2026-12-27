@@ -26,7 +26,7 @@ static func one(w, k: String, at: Vector2, a: Array, from: int) -> void:
 			FxSheet.play(w.floor_fx if String(a[0]) == "floor" else w.fx_root, nm, at, String(a[2]), cfg)
 		"blast": FxSheet.blast(w, at, float(a[0]), String(a[1]))
 		"blow": FxSheet.blow(w, String(a[0]), at, a[1], String(a[2]), bool(a[3]))
-		"sfx": Sfx.play(String(a[0]), clampf(float(a[1]), 0.0, 1.5), float(a[2]))
+		"sfx": Sfx.play(String(a[0]), clampf(float(a[1]), 0.0, 1.5), clampf(float(a[2]), 0.0, 0.6), clampf(float(a[3]), 0.4, 2.0) if a.size() > 3 and is_finite(float(a[3])) else 1.0)
 		"shake":
 			var d: float = w.player.position.distance_to(at)
 			if d < 420.0: w.shake = maxf(w.shake, float(a[0]) * clampf(1.4 - d / 420.0, 0.0, 1.0))

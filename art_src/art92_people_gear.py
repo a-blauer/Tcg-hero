@@ -114,11 +114,19 @@ def draw(kind, g, ang, size):
                 if c.diag: x3, y3 = c.at(13.3 - k * k * 0.07, side * (k + 0.5)); c.f.put(x3, y3, 'iron', 3)
                 if k < 4: x2, y2 = c.at(13.0 - k * k * 0.07, side * (k + 0.5)); c.f.put(x2, y2, 'iron', 2 if not c.diag else 3)
         c.seg(12.5, 15.0, 'iron', 1.2, (3, 2))
+    elif kind == 'sickle':                                                            # 1.23.0: what someone with a bow or a staff in hand cuts grass and crops with
+        c.seg(-4.0, 4.6, 'wood', 0.75, (3, 2))
+        yy, xx = np.mgrid[0:c.S, 0:c.S]; px = xx + 0.5 - c.c; py = yy + 0.5 - c.c
+        u = px * c.d[0] + py * c.d[1] - 10.8; v = px * c.n[0] + py * c.n[1] + 0.6; far = np.hypot(u, v); deg = np.degrees(np.arctan2(v, u))      # the blade: an arc from the handle's end, out and round
+        wide = 0.75 + 0.95 * np.clip((deg + 58.0) / 150.0, 0.0, 1.0); bl = (deg >= -58.0) & (deg <= 178.0) & (np.abs(far - 5.9) <= wide)
+        c.f.fill(bl, 'iron', np.where(v * c.lit_side > 0, 3, 2) if not c.diag else 3)
+        c.f.fill(bl & (far < 5.9 - wide * 0.15), 'steel', 4)                            # the inside is the edge
+        c.seg(4.2, 6.0, 'brass', 1.05, (4, 3))
     img = c.img()
     return img
 
 
-SIZES = {'sword': 44, 'greatsword': 60, 'dagger': 30, 'crossbow': 40, 'axe': 36, 'pick': 36}
+SIZES = {'sword': 44, 'greatsword': 60, 'dagger': 30, 'crossbow': 40, 'axe': 36, 'pick': 36, 'sickle': 40}
 
 
 def strip(kind, g):
@@ -194,7 +202,7 @@ def install(out_dir=None):
         for g in range(1, 7):
             strip(kind, g).save(os.path.join(out_dir, 'wr_%s_%d.png' % (kind, g))); made.append('wr_%s_%d' % (kind, g))
         upright(kind).save(os.path.join(out_dir, 'w_%s.png' % kind))
-    for kind in ('axe', 'pick'):
+    for kind in ('axe', 'pick', 'sickle'):
         strip(kind, 1).save(os.path.join(out_dir, 'wr_%s.png' % kind)); upright(kind).save(os.path.join(out_dir, 'w_%s.png' % kind)); made.append('wr_' + kind)
     shield(1).save(os.path.join(out_dir, 'w_shield.png'))
     sg = Image.new('RGBA', (13 * 6, 15))
@@ -207,5 +215,6 @@ def install(out_dir=None):
 
 if __name__ == '__main__':
     import sys
-    if 'back' in sys.argv[1:]: install_back()                                          # just the shield's back (0.92.11), leaving every other picture as it is
+    if 'sickle' in sys.argv[1:]: strip('sickle', 1).save(P('assets/actors/wr_sickle.png')); upright('sickle').save(P('assets/actors/w_sickle.png'))      # 1.23.0: just the sickle
+    elif 'back' in sys.argv[1:]: install_back()                                          # just the shield's back (0.92.11), leaving every other picture as it is
     else: install(); install_back()

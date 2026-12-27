@@ -105,14 +105,14 @@ func tick(dt: float) -> void:
 
 func _begin() -> void:
 	on = true; intro = 1.9; clock = 0.0; c.phase = 1; setup(); _close()
-	pose = ""; show("s", 1.5); Sfx.play(DB.CRY[c.sp.plan], 1.0, 0.0); Sfx.play("boom", 0.7); w.shake = maxf(w.shake, 5.0)
+	pose = ""; show("s", 1.5); FoeVoice.cry(c, 1.0, 0.02); Sfx.play("boom", 0.7); w.shake = maxf(w.shake, 5.0)
 	w.hud.boss_card(String(D.name), String(D.title)); w.look_at_boss(c, 1.6)
 	FxSheet.blast(w, c.position, 58.0, String(c.sp.element))
 	for k in 3: w.fx("ring", 5, c.position + Vector2(0, -c.radius), 0, Color("ffe6b0"), 16.0 - k * 3.0, 1.8 + k * 0.9)
 func _rouse(ph: int) -> void:
 	## A share of its health is gone: it breaks off what it was doing, roars, throws everyone back, and the fight changes.
 	phase = ph; c.phase = mini(ph, 3); drop_move(); clear_marks(); tempo = 1.0 + 0.12 * (ph - 1); c.winded = 0.0; c.open_t = 0.0; start("rouse")
-	c.state = c.S_WINDUP; c.wind = 0.0; c.wind_total = 0.9; show("w", 0.9); Sfx.play(DB.CRY[c.sp.plan], 1.0, 0.0); w.shake = maxf(w.shake, 5.0)
+	c.state = c.S_WINDUP; c.wind = 0.0; c.wind_total = 0.9; show("w", 0.9); FoeVoice.cry(c, 1.0, 0.02); w.shake = maxf(w.shake, 5.0)
 	at(0.0, func(): mark(c.position, 60.0 + c.radius, 0.95, 0.8, {"col": "", "push": 260.0}))
 	at(1.0, func():
 		strike(0.4); Sfx.play("boom", 0.9)
@@ -202,9 +202,9 @@ func _acting() -> void:
 	elif c.act != "" and c.act == c.act_for(pose, "r") and mover.is_empty(): c.perform("")
 func wind(t: float, turn := 0.0) -> void:
 	## It draws back. Its body says a blow is coming, before anything on the ground does.
-	face_you(); c.state = c.S_WINDUP; c.wind = 0.0; c.wind_total = t / tempo; turn_rate = turn; c.view = c.way_to(c.dir); Sfx.play("telegraph", 0.35); show("w", t / tempo)
+	face_you(); c.state = c.S_WINDUP; c.wind = 0.0; c.wind_total = t / tempo; turn_rate = turn; c.view = c.way_to(c.dir); FoeVoice.winds(c); show("w", t / tempo)
 func strike(t := 0.3) -> void: c.state = c.S_ATTACK; c.strike_t = t; show("h", maxf(t, 0.28)); at(t * 0.8, func(): if c.state == c.S_ATTACK and mover.is_empty(): c.state = c.S_RECOVER; c.t = 9.0)
-func cry(v := 0.7) -> void: Sfx.play(DB.CRY[c.sp.plan], v, 0.1)
+func cry(v := 0.7) -> void: FoeVoice.cry(c, v, 0.08)
 func _walk(dt: float, to: Vector2) -> bool:
 	## Between moves it comes to the distance it likes and circles there: slow, watching you.
 	var d := to.length(); var v := Vector2.ZERO; var side: Vector2 = to.orthogonal().normalized() * c.orbit
@@ -316,7 +316,7 @@ func beam(pos: Vector2, dir: Vector2, far: float, wide: float, warm: float, life
 	var e := {"kind": "beam", "pos": pos, "dir": dir, "len": far, "full": far, "w": wide, "warm": warm / tempo, "life": life, "spin": spin * tempo, "mult": mult, "look": look, "t": 0.0, "dur": 99.0}; e.merge(o); c.extra.append(e); return e
 func shot(dir: Vector2, speed: float, mult := 0.8, look := "", from := Vector2.INF) -> void:
 	var p := Projectile.new(); p.world = w; p.vel = dir * speed; p.dmg = c.atk * mult; p.col = c.ELEM_COL[c.sp.element]; p.source = c; p.position = (c.position + dir * (c.radius + 2.0)) if from == Vector2.INF else from
-	p.look = look if look != "" else ShotLook.of(String(c.inst.sp), "volley"); p.fight = self; p.life = 3.2; w.ents.add_child(p); Sfx.play("shoot", 0.3); Net.tell("shot", [p.position, p.vel, p.col, p.look, p.dmg, c.net_id, p.life])
+	p.look = look if look != "" else ShotLook.of(String(c.inst.sp), "volley"); p.fight = self; p.life = 3.2; w.ents.add_child(p); Sfx.play(FoeVoice.shot(p.look), 0.5, 0.1, 0.9); Net.tell("shot", [p.position, p.vel, p.col, p.look, p.dmg, c.net_id, p.life])
 func spread(n: int, arc: float, speed: float, mult := 0.8, look := "", dir := Vector2.ZERO) -> void:
 	var d := toward() if dir == Vector2.ZERO else dir
 	for i in n: shot(d.rotated((i - (n - 1) / 2.0) * (arc / maxf(1.0, n - 1))), speed, mult, look)

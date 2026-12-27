@@ -44,7 +44,7 @@ static func pic(nm: String) -> Texture2D: return DB.t("actors/sh_" + nm)
 func ramp() -> String: return String(d.get("ramp", {"cloud": "magic_green", "mud": "mud", "ice": "ice", "sun": "fire", "twister": "foam", "prism": "crystal_pink", "bubble": "water", "mirror": "crystal_blue", "shroom": "magic_pink", "cap": "magic_violet"}.get(kind, "magic_gold")))
 func r() -> float: return float(d.get("r", 24.0))
 func more() -> ArmsMore: return world.player.arms.more
-func foes(at: Vector2, rr: float) -> Array: return world.creatures.filter(func(c): return is_instance_valid(c) and c.state != Creature.S_DEAD and c.away_t <= 0.0 and c.position.distance_to(at) < rr + c.radius)
+func foes(at: Vector2, rr: float) -> Array: return HurtShape.within(world, at, rr, kind in ["cloud", "twister", "sun", "prism", "fall", "erupt", "cap", "shroom"])      # (mud, ice and a trap are on the ground: only what stands on them)
 
 func _ready() -> void:
 	if kind in ["sun", "prism", "mirror", "bubble"]: lamp = FxDraw.glow(self, Vector2(0, -12), FxDraw.c(ramp(), 3), 1.1 if kind == "sun" else 0.7, 0.8)
@@ -136,7 +136,7 @@ func _shine() -> void:
 	## The prism finds someone in reach and sends a ray through them.
 	var near := foes(position, r()); near.sort_custom(func(a, b): return a.position.distance_to(position) < b.position.distance_to(position))
 	if near.is_empty(): tick = 0.15; return
-	var from := position + Vector2(0, -16); var c = near[0]; var to: Vector2 = c.position + Vector2(0, -c.radius * 0.7) - from; HeroBeam.fire(world, from, to.normalized(), to.length() + 14.0, ["crystal_pink", "crystal_blue", "magic_gold"][int(t * 3.0) % 3]); Sfx.play("glint", 0.45)
+	var from := position + Vector2(0, -16); var c = near[0]; var to: Vector2 = c.mid() - from; HeroBeam.fire(world, from, to.normalized(), to.length() + 14.0, ["crystal_pink", "crystal_blue", "magic_gold"][int(t * 3.0) % 3]); Sfx.play("glint", 0.45)
 	if mine: Net.air_on(Net.HERO); more().graze(c, float(d.get("coef", 0.5)), to.normalized(), 60.0, d); Net.air_off()
 func _reflect() -> void:
 	## Every enemy shot that comes near turns round, and is yours.

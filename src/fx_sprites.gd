@@ -115,11 +115,12 @@ static func totem(lit: int) -> ImageTexture:
 				if best.a > 0.0: out.set_pixel(x, y, FxDraw.dark_of(best))
 		return out)
 
-static func turned(path: String, ang: float) -> ImageTexture:
+static func turned(path: String, ang: float, keep := 1.0) -> ImageTexture:
 	## A small sprite (a crossbow bolt) drawn at one of 32 angles, once, from its own pixels: each new pixel takes the colour most of
 	## its 4 x 4 sample points land on (no smoothing, no new colours), so its outline stays whole at every angle.
+	## keep: how much of its length is drawn, from the back (1.23.0: an arrow whose head is in somebody).
 	var ai := _ai(ang)
-	return _bake("turn|%s|%d" % [path, ai], func() -> Image:
+	return _bake("turn|%s|%d" % [path, ai] + ("" if keep >= 1.0 else "|%.2f" % keep), func() -> Image:
 		var src: Image = DB.t(path).get_image(); src.convert(Image.FORMAT_RGBA8); var sw := src.get_width(); var sh := src.get_height()
 		var S := (int(ceil(sqrt(float(sw * sw + sh * sh)))) + 2) | 1; var img := Image.create(S, S, false, Image.FORMAT_RGBA8)
 		var a := ai * TAU / ANGLES; var ca := cos(a); var sa := sin(a)
@@ -130,7 +131,7 @@ static func turned(path: String, ang: float) -> ImageTexture:
 					for sx in 4:
 						var px := x + (sx + 0.5) / 4.0 - S * 0.5; var py := y + (sy + 0.5) / 4.0 - S * 0.5
 						var u := px * ca + py * sa + sw * 0.5; var v := -px * sa + py * ca + sh * 0.5      # back into the sprite's own pixels
-						if u < 0.0 or v < 0.0 or u >= sw or v >= sh: continue
+						if u < 0.0 or v < 0.0 or u >= sw * keep or v >= sh: continue
 						var c := src.get_pixel(int(u), int(v))
 						if c.a < 0.5: continue
 						var key := c.to_html(); votes[key] = int(votes.get(key, 0)) + 1

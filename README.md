@@ -177,6 +177,18 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.23.0: Shots that land, and enemies you can tell apart by ear.**
+- **Enemies sound different now.** Every attack used to make the same ping. Now you hear what is coming: a bowstring pulled back, a club lifted, jaws opening, rock grinding, a spell building up, and then the blow itself. Goblins, trolls, insects, ghosts and the rest each have their own voices, and a giant sounds bigger than a runt. There are 68 new sounds in 204 takes. The warning still comes 0.4 seconds before the blow, and only from an enemy that is coming for you.
+- **A shot hits what you see it hit.** Arrows and spells used to count only near an enemy's feet, so three in ten of the shots that touched an enemy did nothing, and seven in ten with the biggest bosses. Now every enemy, wild creature and boss can be hit anywhere on its body. That goes for arrows, bolts, throwing axes, cannons, staffs, wands, tomes, abilities and traps.
+- **Shots go through grass and wheat.** Plants, crops, bushes, hay and mushrooms sway as a shot goes past and no longer stop it. Trees, rocks, ore and barrels still do, by the trunk and not by the leaves. They stop enemy shots too, so you can take cover behind them.
+- **A sickle for archers and mages.** Your shots pass over plants now, so with a bow, a cannon or a staff in hand you cut the plant you point at with a sickle. If an enemy is after you, you shoot instead.
+- **Arrows stay in.** An arrow or a bolt sticks in whoever it hits for a moment.
+- **Blades reach what you see, too.** A sword finds the side of a great beast and the back of a tall enemy.
+- **Evened out.** More hits land, so the attacks that hit many times in a row do a little less with each: Petals, Hover, Ice Slide, Hail, the Geode, the Snowflake, embers, orbiting skulls and arrow rain. A dagger cuts the three enemies nearest to you, not a whole crowd. Against one enemy, every weapon does as much damage as before.
+- **See what is left in a station.** While you work, a bar along the bottom shows what is loaded: fiber, ore, coal, ink, and how many cards are left to print, cut, seal or restore. It goes from green to gold to red as it runs down, and its blinking end is what the piece in hand will use. If the machine is empty and you are working from the shop's stock, the bar turns blue and says so.
+- **Fixed:** chopping a tree or mining a rock with a bow in hand shot an arrow as well.
+- Everyone who plays together needs this version.
+
 **Changes in 1.22.0: Fights you can read.**
 - **One signal for every attack.** An enemy draws back, holds still, flashes red all over, and strikes 0.4 seconds later. The flash comes that long before the blow for all sixty enemies, in every zone and at every level. Before, it was a thin gold edge 0.2 seconds before the blow, and the wind-up got shorter the farther north you went. Spells don't flash: the ground shows where they will land.
 - **Stepping aside works.** An enemy's aim is set the moment it flashes. It used to keep turning with you almost until it struck, so a step to the side was hit 8 times in 10.

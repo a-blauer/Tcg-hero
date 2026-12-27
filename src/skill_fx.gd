@@ -120,11 +120,10 @@ func _hurt(c, coef: float, knock: Vector2, heavy := false, el := "") -> void:
 	if not is_instance_valid(c) or c.state == Creature.S_DEAD: return
 	var crit: bool = randf() * 100.0 < 5.0 + float(G.bonus.crit) + G.skill_v("precision") or c.blind > 0.0
 	c.take_hit(dmg * coef * randf_range(0.94, 1.06) * (1.6 if crit else 1.0), knock, crit, el)
-	var at: Vector2 = (c.position + Vector2(0, -c.radius) if is_instance_valid(c) else position)
+	var at: Vector2 = (c.mid() if is_instance_valid(c) else position)
 	world.slashmark(at, knock.normalized() if knock != Vector2.ZERO else Vector2.RIGHT, 22.0 if heavy else 14.0, Color("fff6d0") if crit else Color.WHITE)
 
-func _near(c: Vector2, r: float) -> Array:
-	return world.creatures.filter(func(o): return is_instance_valid(o) and o.state != Creature.S_DEAD and o.position.distance_to(c) < r + o.radius)
+func _near(c: Vector2, r: float, air := false) -> Array: return HurtShape.within(world, c, r, air)      # 1.23.0
 
 func _quarry(c: Vector2, r: float):
 	## What a summoned thing goes for: the nearest enemy, or anything that is already fighting you. It leaves the wildlife alone.
@@ -180,9 +179,9 @@ func _chain() -> void:
 	for j in jumps:
 		var best = null; var bd := 110.0 if first else 76.0
 		for o in world.creatures:
-			if is_instance_valid(o) and o.state != Creature.S_DEAD and not hit.has(o) and o.position.distance_to(at) < bd: bd = o.position.distance_to(at); best = o
+			if HurtShape.hittable(o) and not hit.has(o) and o.position.distance_to(at) < bd: bd = o.position.distance_to(at); best = o
 		if best == null: break
-		hit.append(best); at = best.position; nodes.append(best.position + Vector2(0, -best.radius) - position); first = false
+		hit.append(best); at = best.position; nodes.append(best.mid() - position); first = false
 		_hurt(best, coef, (best.position - (position if j == 0 else to)).normalized() * 40.0, false, "storm"); coef *= 0.85
 	if nodes.size() == 1: nodes.append(to - position + Vector2(0, -8))      # nothing to strike: it goes to ground where you pointed
 	else: _stop(0.05, 2.2)
@@ -213,15 +212,15 @@ func _run(dt: float) -> void:
 				_stop(0.04, 3.0); _both("wave_72", Vector2(0, -2), "fire"); _sheet("crit_big", Vector2(0, -14), "fire"); burst(Vector2(0, -14), 10, Color("ffb050"), 90.0, Vector2.ZERO, TAU, 0.35, 1.0, -30.0)
 		"firebolt":
 			if not done.has("pop"):
-				position += vel * minf(dt, 0.04)                                  # on a slow frame it goes slower, not through things
+				var from: Vector2 = position - dir * 8.0 if was <= 0.0 else position; position += vel * minf(dt, 0.04)      # on a slow frame it goes slower, not through things
 				if fmod(t, 0.03) < dt: bits.append([Vector2(randf_range(-2, 2), -10 + randf_range(-2, 2)), -vel * 0.12 + Vector2(randf_range(-14, 14), randf_range(-22, -4)), 0.3, 0.3, [Color("ffd070"), Color("ff8a30"), Color("c84a20")][randi() % 3], 2.0, -30.0])
-				var struck = null
-				for c in world.creatures:
-					if is_instance_valid(c) and c.state != Creature.S_DEAD and c.position.distance_to(position + Vector2(0, 4)) < c.radius + 5.0: struck = c; break
-				if struck != null or t > 1.0 or world.blocked(position + Vector2(0, 8), true):
+				var struck = null; var met := HurtShape.along(world, from + Vector2(0, -8), position + Vector2(0, -8), 4.0); var stop: Array = world.shot_meets(from + Vector2(0, 5), position + Vector2(0, 5))      # 1.23.0: whoever it is seen to touch; a trunk stops it, grass does not
+				if not met.is_empty() and (stop.is_empty() or float(met[0][0]) <= float(stop[0])): struck = met[0][1]; position = from.lerp(position, float(met[0][0]))
+				if struck != null or t > 1.0 or not stop.is_empty() or world.blocked(position + Vector2(0, 8), true):
 					done["pop"] = true; t = 0.0; life = 0.62; var r: float = [18.0, 22.0, 26.0][rank - 1]; _sheet("boom_smoke", Vector2(0, -12), "soot"); _sheet("boom", Vector2(0, -8), "fire", {"world": world}); _both("wave_%d" % FxSheet.nearest(FxSheet.WAVES, r), Vector2.ZERO, "fire")
 					FxDraw.flash(self, Vector2(0, -8), FxDraw.c("fire", 3), 1.4, 0.45, 1.2)      # 0.92.0
-					for c in _near(position, r):
+					var all := _near(position, r, true); if struck != null and not all.has(struck): all.append(struck)
+					for c in all:
 						_hurt(c, 1.0 if c == struck else 0.5, vel.normalized() * 90.0, c == struck, "fire"); if is_instance_valid(c): _aff(c, "burn", dmg * 0.12)
 					_stop(0.06, 3.0); Sfx.play("thud", 0.8, 0.3); world.kick(vel, 2.0)
 					burst(Vector2(0, -8), 12, Color("ffb040"), 130.0, -vel, 2.2, 0.36, 1.0, 120.0); burst(Vector2(0, -12), 6, Color("8b8994"), 40.0, Vector2.UP, 2.6, 0.6, 2.0, -50.0)      # 0.92.0: pale smoke, rising from above the blast (dark, it showed as a black square in the flash)
@@ -243,7 +242,7 @@ func _run(dt: float) -> void:
 				var land := 0.55 + i * (0.9 / n)
 				if was < land and t >= land:
 					var at := _star_at(i)
-					for c in _near(position + at, 24.0): _hurt(c, 1.0, (c.position - position - at).normalized() * 120.0, true, "fire")
+					for c in _near(position + at, 24.0, true): _hurt(c, 1.0, (c.position - position - at).normalized() * 120.0, true, "fire")
 					_stop(0.07, 4.5); Sfx.play("thud", 0.9, 0.25); _sheet("boom_smoke", at + Vector2(0, -10), "soot"); _sheet("boom", at + Vector2(0, -6), "fire", {"world": world}); _both("wave_24", at, "fire"); burst(at, 10, Color("ffd890"), 140.0, Vector2.UP, 2.6, 0.4, 1.0, 260.0); burst(at, 5, Color("8a7a70"), 60.0, Vector2.UP, 2.4, 0.55, 2.0, 200.0)
 					FxDraw.flash(self, at + Vector2(0, -6), FxDraw.c("fire", 3), 1.3, 0.45, 1.2)      # 0.92.0
 		"mend":
@@ -259,16 +258,17 @@ func _run(dt: float) -> void:
 				var n_sub := maxi(1, ceili(vel.length() * dt / 6.0))             # in steps of six pixels at most: on a slow frame it used to jump clean over an enemy (0.51.0)
 				for s_i in n_sub:
 					if done.has("back"): break
-					position += vel * dt / float(n_sub)
-					for c in world.creatures:
-						if is_instance_valid(c) and c.state != Creature.S_DEAD and c.position.distance_to(position + Vector2(0, 2)) < c.radius + 7.0:
+					var from: Vector2 = position; position += vel * dt / float(n_sub)
+					for q in HurtShape.along(world, from + Vector2(0, -8), position + Vector2(0, -8), 5.0):
+						var c = q[1]
+						if true:
 							hit = [c]; done["back"] = true; _hurt(c, 1.0, -dir * 30.0, true)
 							if is_instance_valid(c):
 								var home: Vector2 = owner_p.position + dir * (c.radius + 15.0)
 								_aff(c, "pull", home.x, home.y); _aff(c, "stun", [0.5, 0.7, 0.9][rank - 1])
 							_stop(0.06, 3.0); Sfx.play("block", 0.7, 0.5); burst(Vector2(0, -8), 6, Color("e8e0d0"), 80.0, -dir, 2.0, 0.25)
 							break
-					if not done.has("back") and (position.distance_to(to) > 118.0 or world.blocked(position + Vector2(0, 4), true)): done["back"] = true; burst(Vector2(0, -8), 4, Color("c8c0b0"), 50.0, -dir, 2.0, 0.2)
+					if not done.has("back") and (position.distance_to(to) > 118.0 or world.blocked(position + Vector2(0, 4), true) or not (world.shot_meets(from + Vector2(0, 4), position + Vector2(0, 4)) as Array).is_empty()): done["back"] = true; burst(Vector2(0, -8), 4, Color("c8c0b0"), 50.0, -dir, 2.0, 0.2)
 			else:                                                              # and back: with what it caught, or empty
 				var holds: bool = not hit.is_empty() and is_instance_valid(hit[0]) and hit[0].state != Creature.S_DEAD
 				if holds: position = hit[0].position
@@ -277,10 +277,11 @@ func _run(dt: float) -> void:
 		"knives":
 			for kn in nodes:
 				if not kn[2]: continue
-				kn[0] += kn[1] * minf(340.0 * dt, 11.0); var wp: Vector2 = position + kn[0]      # never more than a knife's own reach in one frame, so none slips past an enemy
-				if (kn[0] - Vector2(0, -9)).length() > 122.0 or world.blocked(wp + Vector2(0, 9), true): kn[2] = false; burst(kn[0], 2, Color("e8e8f0"), 40.0, -kn[1], 1.6, 0.16); continue
-				for c in world.creatures:
-					if is_instance_valid(c) and c.state != Creature.S_DEAD and c.position.distance_to(wp + Vector2(0, 9)) < c.radius + 6.0 and int(done.get(c.get_instance_id(), 0)) < 3:
+				var from: Vector2 = position + kn[0]; kn[0] += kn[1] * minf(340.0 * dt, 11.0); var wp: Vector2 = position + kn[0]; var met := HurtShape.along(world, from, wp, 2.0)      # never more than a knife's own reach in one frame, so none slips past an enemy
+				if met.is_empty() and ((kn[0] - Vector2(0, -9)).length() > 122.0 or world.blocked(wp + Vector2(0, 9), true) or not (world.shot_meets(from + Vector2(0, 9), wp + Vector2(0, 9)) as Array).is_empty()): kn[2] = false; burst(kn[0], 2, Color("e8e8f0"), 40.0, -kn[1], 1.6, 0.16); continue
+				for q in met:
+					var c = q[1]
+					if int(done.get(c.get_instance_id(), 0)) < 3:
 						done[c.get_instance_id()] = int(done.get(c.get_instance_id(), 0)) + 1; kn[2] = false; _hurt(c, 1.0, kn[1] * 50.0)
 						if is_instance_valid(c): _aff(c, "poison", dmg * 0.3)
 						burst(kn[0], 3, Color("9ae06a"), 50.0, -kn[1], 1.8, 0.2); break
@@ -309,7 +310,7 @@ func _run(dt: float) -> void:
 			if t >= 0.5 and t < life - 0.3 and t - zap >= 1.0:
 				var q = _quarry(position, 112.0)
 				if q != null:
-					zap = t; nodes = [Vector2(0, -29), q.position + Vector2(0, -q.radius) - position]; _sheet("burst", nodes[1], "magic_blue")
+					zap = t; nodes = [Vector2(0, -29), q.mid() - position]; _sheet("burst", nodes[1], "magic_blue")
 					FxDraw.flash(self, nodes[1], FxDraw.c("magic_gold", 3), 0.7, 0.3, 1.0)      # 0.92.0
 					_hurt(q, 1.0, (q.position - position).normalized() * 40.0, false, "storm"); Sfx.play("crit", 0.45, 0.5)
 		"stampede":
@@ -317,7 +318,7 @@ func _run(dt: float) -> void:
 			for c in world.creatures:
 				if not is_instance_valid(c) or c.state == Creature.S_DEAD or hit.has(c): continue
 				var rel: Vector2 = c.position - position; var along := rel.dot(dir)
-				if along > -6.0 and along < front + 10.0 and absf(rel.dot(side)) < 24.0 + c.radius:
+				if (along > -6.0 and along < front + 10.0 and absf(rel.dot(side)) < 24.0 + c.radius) or (rel.length() < front + 200.0 and HurtShape.hittable(c) and HurtShape.low_gap(c, position + dir * clampf(along, 0.0, front)) < 22.0):
 					hit.append(c); _hurt(c, 1.0, dir * 210.0, true)
 					if is_instance_valid(c): _aff(c, "stun", 0.8)
 					_stop(0.05, 3.5)

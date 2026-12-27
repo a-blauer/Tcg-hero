@@ -7,6 +7,11 @@ extends Node2D
 const KINDS := ["arrow", "axe", "pellet", "bolt", "spark", "orb", "ball", "bomb", "keg", "lantern", "gourd", "seed", "petal", "mote", "ember",
 	"wave", "bubble", "needle", "shell", "blade", "skull", "scarab", "flame", "flake", "wisp", "puffball", "sunball", "fuse", "xcut"]      # (the second row: 1.13.0, the zones' own)
 const OVER := 9.0
+## 1.23.0: what it hits is what it is seen to hit: the way it has come since the last step, as it is drawn (UP above where it flies, GIRTH thick to each side), against
+## the body of whoever stands there as THAT is drawn (HurtShape). A trunk or a rock stops it (World.shot_meets); grass, wheat, bushes and crops do not.
+const UP := Vector2(0, -4)
+const GIRTH := {"arrow": 1.0, "pellet": 1.5, "needle": 1.0, "seed": 1.5, "ember": 2.0, "fuse": 2.0, "blade": 2.0, "spark": 2.5, "mote": 2.5, "bolt": 3.0, "shell": 3.0, "scarab": 3.0, "flake": 3.0, "petal": 3.0,
+	"skull": 4.0, "wisp": 4.0, "orb": 4.0, "ball": 4.5, "bomb": 4.5, "sunball": 5.0, "flame": 5.0, "axe": 6.0, "bubble": 7.0, "wave": 3.0, "xcut": 3.0}
 const GLOW := {"bolt": 0.4, "orb": 0.9, "spark": 0.3, "mote": 0.35, "lantern": 0.8, "ember": 0.35, "blade": 0.3, "wisp": 0.5, "sunball": 0.7, "flake": 0.3, "xcut": 0.6}
 
 var world
@@ -26,6 +31,8 @@ var bits := []                      # its trail: [pos, vel, life, life at first,
 var trail_t := 0.0
 var lamp: LightSpot = null
 var gone := false
+var first := Vector2.INF            # where its first step is measured from: the chest of whoever sent it, so that someone right against him is hit too
+var brushed := -1                   # the plant it last went through
 var strip: Texture2D = null
 var left := 0                       # bounces, or enemies an arrow may still swoop to
 
@@ -35,6 +42,7 @@ static func make(w, who_, kind_: String, at: Vector2, vel_: Vector2, d_: Diction
 	if not KINDS.has(kind_): return null
 	var s := HeroShot.new(); s.world = w; s.who = who_; s.kind = kind_; s.position = at; s.from = at; s.vel = vel_; s.d = d_; s.mine = mine_
 	s.life = float(d_.get("life", 1.0)); s.spin = vel_.angle(); s.left = int(d_.get("bounce", 0))
+	if is_instance_valid(who_) and kind_ != "petal" and at.distance_to(who_.position + Vector2(0, -10)) < 30.0: s.first = who_.position + Vector2(0, -10)
 	if d_.has("arc"): var a := maxf(0.1, float(d_.arc)); s.life = a; s.vh = 260.0 * a * 0.5; s.h = OVER
 	w.ents.add_child(s)
 	if mine_: Net.show("hshot", at, [kind_, vel_, d_])
@@ -59,8 +67,48 @@ func _ready() -> void:
 		var sh := Sprite2D.new(); sh.texture = FxDraw.shadow(12.0); sh.position = Vector2(0, OVER); sh.show_behind_parent = true; add_child(sh)
 	z_index = 1 if kind in ["petal", "mote"] else 0
 func ramp() -> String: return String(d.get("ramp", {"spark": "magic_violet", "mote": "magic_violet", "petal": "petal_yellow", "ember": "fire", "lantern": "fire", "seed": "leaf_autumn", "wave": "foam", "bubble": "water", "blade": "crystal_pink", "wisp": "magic_green", "flake": "ice", "flame": "fire", "xcut": "fire", "sunball": "fire", "skull": "magic_violet", "scarab": "magic_gold"}.get(kind, "magic_blue")))
-func foes(at: Vector2, r: float) -> Array: return world.creatures.filter(func(c): return is_instance_valid(c) and c.state != Creature.S_DEAD and c.away_t <= 0.0 and c.position.distance_to(at) < r + c.radius)
+func foes(at: Vector2, r: float) -> Array: return HurtShape.within(world, at, r, true)
 func ground() -> Vector2: return position + Vector2(0, OVER)
+func seen() -> Vector2: return position + (UP if kind != "bomb" else Vector2(0, 5.0 - h))      # where it is drawn
+func _from() -> Vector2:
+	## Where this step begins.
+	var a := first if first != Vector2.INF else position; first = Vector2.INF; return a
+func girth() -> float:
+	var s := float(d.get("size", 0.0)); var g := float(GIRTH.get(kind, 2.0)) + float(d.get("wide", 0.0)) * 0.7
+	return maxf(g, s * 0.85) if kind in ["orb", "bubble"] else g + (1.5 if d.get("heavy", false) and kind in ["arrow", "bolt"] else 0.0)
+func met(a: Vector2, b: Vector2) -> Array:
+	## Everyone it touches going from a to b (as it flies, not as it is drawn), in the order it comes to them: [[how far along, who], ...].
+	var r := girth(); var up := seen() - position; var out := HurtShape.along(world, a + up, b + up, r); var sw := 0.0
+	if kind == "wave": sw = float(d.get("size", 12.0)) * 0.85
+	elif kind == "xcut": sw = 11.0
+	if sw > 0.0:                                                       # a broad front: from one end of it to the other
+		var o := vel.normalized().orthogonal() * sw
+		for q in [o, -o, o * 0.5, o * -0.5]:
+			for e in HurtShape.along(world, a + up + q, b + up + q, r): if not out.any(func(x): return x[1] == e[1]): out.append(e)
+		out.sort_custom(func(x, y): return float(x[0]) < float(y[0]))
+	return out
+static func brush(w, at: Vector2, way: Vector2, last: int) -> int:
+	## Through grass, wheat or a bush: a few leaves fly, and on it goes. What it went through last, so that each plant answers once.
+	var i: int = w.brushed(at)
+	if i < 0 or i == last: return last if i < 0 else i
+	var p: Dictionary = w.prop_at[i]; var tex: Texture2D = p.node.texture if p.node != null and is_instance_valid(p.node) and p.node is Sprite2D else null; Net.hushed += 1
+	w.spray(at + Vector2(0, -7), way.normalized(), 3, FxDraw.c(w.prop_ramp(String(p.id), tex, true, World.LEAF_RAMPS), 3), 55.0, 1.6); Sfx.play("rustle", 0.16); Net.hushed -= 1
+	if tex != null and DB.props[p.id].get("sway", false): var tw: Tween = p.node.create_tween(); tw.tween_property(p.node, "rotation", 0.10 * signf(way.x if absf(way.x) > 1.0 else 1.0), 0.05); tw.tween_property(p.node, "rotation", 0.0, 0.16)
+	return i
+class Lodged extends Node2D:
+	## An arrow or a bolt left standing in whoever it hit, for a moment: gone when they turn round.
+	var c; var pic: Texture2D; var t := 0.0; var off := Vector2.ZERO; var way := 1.0; var view := 0
+	func _ready() -> void: off = position - c.spr.position; way = c.face; view = c.view
+	func _process(dt: float) -> void:
+		t += dt
+		if t > 1.7 or c.state == Creature.S_DEAD or c.face != way or c.view != view or c.away_t > 0.0 or c.act != "": queue_free(); return
+		position = c.spr.position + off; visible = t < 1.35 or int(t * 24.0) % 2 == 0; queue_redraw()
+	func _draw() -> void: var ci := get_canvas_item(); FxDraw.snap_origin(ci, self); draw_texture(pic, (-pic.get_size() * 0.5).round())
+static func lodge(w, c, at: Vector2, ang: float, tex: String) -> void:
+	if not is_instance_valid(c) or c.state == Creature.S_DEAD or c.is_queued_for_deletion() or w.player == null: return
+	var had: Array = c.get_children().filter(func(n): return n is Lodged)
+	if had.size() >= 5: had[0].queue_free()
+	var s := Lodged.new(); s.c = c; s.pic = FxSprites.turned(tex, ang, 0.62); s.position = at - c.position; c.add_child(s)
 
 func _physics_process(dt: float) -> void:
 	if world.freeze > 0.0 or (world.hud != null and world.hud.window_open() and not Net.on): return
@@ -94,7 +142,7 @@ func _fly(dt: float) -> void:
 		if is_instance_valid(who): var ba: float = (who.aim as Vector2).angle() + PI + float(d.get("a0", 0.0)); position = position.lerp(who.position + Vector2(0, -15) + Vector2(cos(ba) * 17.0, sin(ba) * 12.0), 1.0 - exp(-dt * 20.0)); vel = (who.aim as Vector2) * vel.length()
 		return
 	if d.has("hold") and not d.has("went"):
-		d["went"] = true; from = position; Sfx.play("swing2" if kind == "blade" else "cast", 0.35); var tg = _sought(190.0, 1.5); if tg != null: vel = (tg.position + Vector2(0, -tg.radius * 0.6) - position).normalized() * vel.length()
+		d["went"] = true; from = position; first = Vector2.INF; Sfx.play("swing2" if kind == "blade" else "cast", 0.35); var tg = _sought(190.0, 1.5); if tg != null: vel = (tg.mid() - seen()).normalized() * vel.length()
 	if d.has("splitat") and age >= float(d.splitat) and not hits.has("split"):
 		hits.append("split")
 		if mine: for sg in [-1.0, 1.0]: var o2 := d.duplicate(); o2.erase("splitat"); o2["coef"] = float(d.coef) * 0.55; o2["life"] = life + 0.1; make(world, who, kind, position, vel.rotated(0.13 * sg), o2)
@@ -102,22 +150,31 @@ func _fly(dt: float) -> void:
 	var turn := float(d.get("turn", 0.0))
 	if turn > 0.0 and age > 0.06:                                       # it seeks: toward whoever is nearest its way
 		var t = _sought(150.0, float(d.get("sight", 1.1))); turn += age * float(d.get("quick", 0.0))      # (what swoops looks all around it, and turns tighter the longer it flies: it can not circle someone for ever)
-		if t != null: vel = vel.rotated(clampf(vel.angle_to(t.position + Vector2(0, -t.radius * 0.6) - position), -turn * dt, turn * dt))
+		if t != null: vel = vel.rotated(clampf(vel.angle_to(t.mid() - seen()), -turn * dt, turn * dt))
 	if float(d.get("fall", 0.0)) > 0.0: vel *= maxf(0.0, 1.0 - float(d.fall) * dt)
-	position += vel * dt; spin += dt * (14.0 if kind in ["seed", "ball", "shell", "flake"] or String(d.get("look", "")) == "bone" else 0.0); _trail(dt)
+	var was := _from(); position += vel * dt; spin += dt * (14.0 if kind in ["seed", "ball", "shell", "flake"] or String(d.get("look", "")) == "bone" else 0.0); _trail(dt)
 	if life > 0.0 and int(d.get("ric", 0)) > 0 and world.blocked(ground(), true):      # off a wall, and on
 		d["ric"] = int(d.ric) - 1; Sfx.play("clack", 0.6); position -= vel * dt; var bx: bool = world.blocked(ground() + Vector2(vel.x * dt, 0), true); var by: bool = world.blocked(ground() + Vector2(0, vel.y * dt), true); vel = Vector2(-vel.x if bx or not by else vel.x, -vel.y if by or not bx else vel.y); hits = []; return
-	if life <= 0.0 or world.blocked(ground(), true): _end(life > 0.0); return
-	if mine and d.get("gather", kind != "seed") and world.bolt_prop(ground()): _end(true); return      # (a spray of shot takes one bite out of a tree, not five)
-	for c in foes(position + Vector2(0, 6), 5.0 + float(d.get("wide", 0.0))):
+	var stop: Array = world.shot_meets(was + Vector2(0, OVER), ground()); var went := position
+	for q in met(was, position):
+		var c = q[1]
 		if hits.has(c): continue
-		hits.append(c); _touch(c, float(d.get("coef", 1.0)), vel.normalized())
-		if gone: return
+		if not stop.is_empty() and float(q[0]) > float(stop[0]): break      # (behind the trunk it is about to hit)
+		var v := vel; hits.append(c); position = was.lerp(went, float(q[0])) + v.normalized() * minf(3.0, was.distance_to(went)); _touch(c, float(d.get("coef", 1.0)), v.normalized())      # it is where it touched them: what it does there, it does there
+		if gone or vel != v: return
+		position = went
+	if not stop.is_empty():
+		position = was.lerp(went, float(stop[0]))
+		if mine and d.get("gather", kind != "seed"): world.shot_strikes(int(stop[1]))      # (a spray of shot takes one bite out of a tree, not five)
+		_end(true); return
+	if life <= 0.0 or world.blocked(ground(), true): _end(life > 0.0); return
+	if not (kind in ["flame", "seed", "ember", "flake"]) and (kind != "pellet" or d.get("gather", true)): brushed = brush(world, ground(), vel, brushed)
 func _sought(r: float, half: float):
 	var best = null; var bs := 1e9; var way := vel.angle()
-	for c in foes(position, r):
-		if hits.has(c): continue
-		var to: Vector2 = c.position + Vector2(0, -c.radius * 0.6) - position; var off := absf(angle_difference(way, to.angle()))
+	for c in world.creatures:
+		if not HurtShape.hittable(c) or hits.has(c) or c.position.distance_to(position) > r + 60.0: continue
+		var to: Vector2 = c.mid() - seen(); var off := absf(angle_difference(way, to.angle()))
+		if to.length() > r + c.radius: continue
 		if off > half and to.length() > 18.0: continue
 		var s := to.length() * (1.0 + off); if s < bs: bs = s; best = c
 	return best
@@ -136,9 +193,12 @@ func _touch(c, coef: float, dir: Vector2) -> void:
 	if left > 0 and kind in ["arrow", "spark", "bolt", "shell", "scarab"]:                 # on to whoever is next
 		left -= 1; var nx: Array = foes(position, 130.0).filter(func(o): return not hits.has(o)); nx.sort_custom(func(a, b): return a.position.distance_to(position) < b.position.distance_to(position))
 		if not nx.is_empty():
-			vel = (nx[0].position + Vector2(0, -6) - position).normalized() * vel.length(); life = maxf(life, 0.7); FxSheet.play(world.fx_root, "gleam", position, "magic_gold", {"world": world}); return
+			vel = (nx[0].mid() - seen()).normalized() * vel.length(); life = maxf(life, 0.7); FxSheet.play(world.fx_root, "gleam", seen(), "magic_gold", {"world": world}); return
 	if bool(d.get("pierce", false)): return
+	if kind in ["arrow", "needle"] and not d.has("chain"): lodge(world, c, seen(), vel.angle(), "actors/sh_" + _look())
 	_end(true)
+func _look() -> String:
+	var nm := String(d.get("look", kind)); return nm if ResourceLoader.exists("res://assets/actors/sh_%s.png" % nm) else kind
 func _end(struck: bool) -> void:
 	if gone: return
 	if d.has("r"): _burst(); return
@@ -157,12 +217,13 @@ func _splinter(c) -> void:
 func _fuse(dt: float) -> void:
 	## A bolt with a charge on it: it sticks in whoever or whatever it hits, burns down, and goes off.
 	if phase == 0:
-		position += vel * dt; _trail(dt)
-		if life <= 0.0 or world.blocked(ground(), true): phase = 1; age = 0.0; Sfx.play("clack", 0.6); return
-		var near := foes(position + Vector2(0, 6), 6.0)
-		if not near.is_empty():
-			var c = near[0]; phase = 1; age = 0.0; stuck = c; from = position - c.position; Sfx.play("thud", 0.5)
+		var was := _from(); position += vel * dt; _trail(dt); var stop: Array = world.shot_meets(was + Vector2(0, OVER), ground()); var near := met(was, position)
+		if not near.is_empty() and (stop.is_empty() or float(near[0][0]) <= float(stop[0])):
+			var c = near[0][1]; position = was.lerp(position, float(near[0][0])) + vel.normalized() * 3.0; phase = 1; age = 0.0; stuck = c; from = position - c.position; Sfx.play("thud", 0.5)
 			if mine: world.player.arms.struck(self, c, 0.3, vel.normalized())
+			return
+		if not stop.is_empty(): position = was.lerp(position, float(stop[0]))
+		if life <= 0.0 or not stop.is_empty() or world.blocked(ground(), true): phase = 1; age = 0.0; Sfx.play("clack", 0.6)
 		return
 	if is_instance_valid(stuck) and stuck.state != Creature.S_DEAD: position = stuck.position + from
 	trail_t -= dt
@@ -209,7 +270,7 @@ func _burst(first = null) -> void:
 func _axe(dt: float) -> void:
 	## Out, and home again to the hand that threw it. It strikes on the way out and once more on the way back.
 	spin += dt * (26.0 if not d.get("heavy", false) else 20.0) * (1.0 if float(d.get("lean", 1.0)) >= 0.0 else -1.0); trail_t -= dt
-	var far := float(d.get("range", 100.0))
+	var far := float(d.get("range", 100.0)); var was := _from()
 	if phase == 0:
 		var bend := float(d.get("bend", 0.0))
 		if bend != 0.0: vel = vel.rotated(bend * dt)
@@ -229,17 +290,23 @@ func _axe(dt: float) -> void:
 			if mine: world.player.arms.caught(self)
 			_stop(); return
 	if int(age * 60.0) % 2 == 0: bits.append([position, Vector2.ZERO, 0.10, 0.10, "foam" if not d.get("heavy", false) else "magic_gold", 2.0])
-	if phase != 2 and mine and world.bolt_prop(ground()) and phase == 0: phase = 2; age = 0.0; hits = []; return
-	for c in foes(position + Vector2(0, 6), 7.0 + float(d.get("wide", 0.0))):
+	var stop: Array = world.shot_meets(was + Vector2(0, OVER), ground()) if phase == 0 else []; brushed = brush(world, ground(), vel, brushed)
+	for q in met(was, position):
+		var c = q[1]
 		if hits.has(c): continue
+		if not stop.is_empty() and float(q[0]) > float(stop[0]): break
 		hits.append(c); var home_hit := phase == 2
 		if mine: world.player.arms.struck(self, c, float(d.coef) * (float(d.get("back", 0.5)) if home_hit else 1.0), vel.normalized())
 		if phase == 0 and left > 0:                                       # a bounce: on to the next, then home
 			left -= 1; var nx: Array = foes(position, 120.0).filter(func(o): return not hits.has(o)); nx.sort_custom(func(a, b): return a.position.distance_to(position) < b.position.distance_to(position))
 			Sfx.play("clack", 0.7)
 			if nx.is_empty(): phase = 2; age = 0.0; hits = [c]
-			else: vel = (nx[0].position + Vector2(0, -6) - position).normalized() * maxf(260.0, vel.length()); from = position; d["range"] = 130.0; d["bend"] = 0.0; age = 0.0
+			else: vel = (nx[0].mid() - seen()).normalized() * maxf(260.0, vel.length()); from = position; d["range"] = 130.0; d["bend"] = 0.0; age = 0.0
 			return
+	if not stop.is_empty():                                            # into a trunk or a rock: a chop, and home
+		position = was.lerp(position, float(stop[0])); Sfx.play("clack", 0.5)
+		if mine: world.shot_strikes(int(stop[1]))
+		phase = 2; age = 0.0; hits = []
 
 func _circle(dt: float) -> void:
 	## A petal going round you: it cuts what it passes, and each enemy only so often.
@@ -249,7 +316,8 @@ func _circle(dt: float) -> void:
 	var k := clampf(age * (3.0 if not d.has("again") else 7.0), 0.0, 1.0); var a := float(d.get("a0", 0.0)) + age * float(d.get("turnv", 4.2)); var r := float(d.get("r0", 30.0)) * k * (1.0 + 0.10 * sin(age * 3.0 + float(d.get("a0", 0.0))))
 	var was := position; position = who.position + Vector2(0, -OVER) + Vector2(cos(a) * r, sin(a) * r * 0.72); vel = (position - was) / maxf(dt, 0.001); spin += dt * 7.0; _trail(dt)
 	if age - trail_since > float(d.get("again", 0.45)): trail_since = age; hits = []
-	for c in foes(position + Vector2(0, 6), 6.0 + (4.0 if String(d.get("look", "")) == "axe" else 0.0)):
+	for q in met(was if age > 0.1 else position, position):
+		var c = q[1]
 		if hits.has(c): continue
 		hits.append(c)
 		if mine: world.player.arms.struck(self, c, float(d.coef), vel.normalized())
@@ -262,7 +330,7 @@ func _mote(dt: float) -> void:
 		var a := float(d.get("a0", 0.0)) + age * 3.6; var to: Vector2 = who.position + Vector2(0, -14) + Vector2(cos(a) * 17.0, sin(a) * 9.0)
 		position = position.lerp(to, 1.0 - exp(-dt * 16.0)); trail_t -= dt
 		if trail_t <= 0.0: trail_t = 0.06; bits.append([position, Vector2.ZERO, 0.22, 0.22, ramp(), 1.0])
-		if mine and d.get("free", false) and age > 0.35 and not foes(position, 96.0).is_empty(): send((foes(position, 96.0)[0].position - position).normalized())
+		if mine and d.get("free", false) and age > 0.35 and not foes(position, 96.0).is_empty(): send((foes(position, 96.0)[0].mid() - seen()).normalized())
 		if life <= 0.0: _end(false)
 		return
 	d["turn"] = 7.5; _fly(dt)
@@ -278,13 +346,14 @@ func _bomb(dt: float) -> void:
 		if vh < -40.0: vh = -vh * 0.45; vel *= 0.72; Sfx.play("clack", 0.35)
 		else: vh = 0.0; vel *= maxf(0.0, 1.0 - 2.6 * dt)
 	var nxt := position + vel * dt
-	if world.blocked(nxt + Vector2(0, OVER), true): vel = -vel * 0.4
+	var was := position; var by := _from()
+	if world.blocked(nxt + Vector2(0, OVER), true) or not (world.shot_meets(was + Vector2(0, OVER), nxt + Vector2(0, OVER)) as Array).is_empty(): vel = -vel * 0.4
 	else: position = nxt
 	trail_t -= dt
 	if trail_t <= 0.0: trail_t = 0.03; bits.append([position + Vector2(2, -h - 3), Vector2(randf_range(-14, 14), -26), 0.25, 0.25, "fire", 1.0])
 	if life <= 0.0: _burst(); return
 	if age > 0.05 and h < 22.0:
-		for c in foes(ground(), 5.0): _burst(c); return
+		for q in met(by if h < 14.0 else was, position): _burst(q[1]); return
 
 func _trail(dt: float) -> void:
 	trail_t -= dt

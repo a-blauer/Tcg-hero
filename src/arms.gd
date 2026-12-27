@@ -165,7 +165,8 @@ func struck(s: HeroShot, c, coef: float, dir: Vector2) -> void:
 		if w == "crossbow" and G.has_perk("barbed"): coef *= 1.25
 	if s.kind == "axe" and s.phase == 2 and G.has_perk("bothways"): coef *= 1.4
 	brisk = {"flame": 0.12, "needle": 0.3, "petal": 0.4, "scarab": 0.4, "blade": 0.5, "wave": 0.5, "spark": 0.8, "wisp": 0.6, "skull": 0.6}.get(s.kind, 1.0); shove = float(s.d.get("shove", 0.0))
-	Net.air_on(Net.HERO); var was: bool = p.charged; p.charged = hv; p._strike(c, coef, dir, hv); p.charged = was; brisk = 1.0; shove = 0.0
+	p.touch_at = s.seen() if not s.d.has("r") else Vector2.INF       # 1.23.0: the sparks are where it went in
+	Net.air_on(Net.HERO); var was: bool = p.charged; p.charged = hv; p._strike(c, coef, dir, hv); p.charged = was; brisk = 1.0; shove = 0.0; p.touch_at = Vector2.INF
 	if is_instance_valid(c) and c.state != Creature.S_DEAD:
 		if float(s.d.get("stun", 0.0)) > 0.0: c.stun(float(s.d.stun))
 		if float(s.d.get("root", 0.0)) > 0.0: c.afflict("root", float(s.d.root)); s.d["root"] = 0.0
@@ -319,7 +320,7 @@ func after(rec: float) -> void: _flourish(rec); p.charged = false
 func aimed(reach: float) -> Vector2:
 	## The spot on the ground you are pointing at, within reach; with a stick, the enemy that way, or a fair way off.
 	var a := p.aim; var spot := p.position + a * reach * 0.75
-	if p.pad_aim == Vector2.ZERO and p.auto_aim == Vector2.ZERO: spot = p.get_global_mouse_position()
+	if p.pad_aim == Vector2.ZERO and p.auto_aim == Vector2.ZERO: spot = p.spot_under(p.get_global_mouse_position())
 	else: var best = p._aimed_enemy(p.position + a * reach * 0.6, reach); if best != null: spot = best.position
 	var d := spot - p.position; return p.position + (d if d.length() <= reach else d.normalized() * reach)
 func _slam_start(c: float, k: float) -> void:
@@ -372,10 +373,8 @@ func _ray(a: Vector2, c: float, far: float, ramp: String) -> void:
 	var w = p.world; var at := cast_from(); var n := 0.0
 	while n < far and not w.blocked(at + a * n + Vector2(0, 9), true): n += 6.0
 	HeroBeam.fire(w, at, a, n, ramp); Net.show("hbeam", at, [a, n, ramp]); Sfx.play("ray", 0.9); Sfx.play("swing3", 0.4); w.shake = maxf(w.shake, 2.5); w.kick(-a, 2.0)
-	for f in w.creatures.duplicate():
-		if not is_instance_valid(f) or f.state == Creature.S_DEAD or f.away_t > 0.0: continue
-		var to: Vector2 = f.position + Vector2(0, -minf(9.0, f.radius)) - at; var al := to.dot(a)
-		if al < -6.0 or al > n + f.radius or absf(to.dot(a.orthogonal())) > f.radius + 5.0: continue
-		p.charged = true; p._strike(f, c, a, true); p.charged = false
-	var pr := 24.0
-	while pr < n and not w.bolt_prop(at + a * pr + Vector2(0, 9)): pr += 12.0
+	for q in HurtShape.along(w, p.position + Vector2(0, -10), at + a * n, 4.0):      # 1.23.0: whoever the light is seen to cross
+		p.touch_at = HurtShape.nearest(q[1], at + a * maxf(0.0, (q[1].mid() - at).dot(a))); p.charged = true; p._strike(q[1], c, a, true); p.charged = false; p.touch_at = Vector2.INF
+	var got: Array = w.shot_meets(at + a * 6.0 + Vector2(0, 9), at + a * n + Vector2(0, 9)) if n < 40.0 else []; var pr := 24.0
+	while pr < n and got.is_empty(): got = w.shot_meets(at + a * (pr - 14.0) + Vector2(0, 9), at + a * pr + Vector2(0, 9)); pr += 12.0
+	if not got.is_empty(): w.shot_strikes(int(got[1]))
