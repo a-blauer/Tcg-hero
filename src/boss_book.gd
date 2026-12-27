@@ -87,7 +87,7 @@ static func picture(id: String) -> AtlasTexture:
 const FACE := {"meadow_1": [32, 20], "meadow_2": [100, 60], "meadow_3": [78, 30], "forest_1": [36, 20], "forest_2": [88, 54], "forest_3": [84, 42], "autumn_1": [28, 20], "autumn_2": [108, 24], "autumn_3": [36, 32],
 	"coast_1": [56, 20], "coast_2": [62, 66], "coast_3": [78, 56], "swamp_1": [26, 28], "swamp_2": [72, 50], "swamp_3": [96, 52], "fungal_1": [32, 26], "fungal_2": [64, 54], "fungal_3": [44, 66],
 	"steppe_1": [42, 22], "steppe_2": [106, 28], "steppe_3": [66, 40], "desert_1": [46, 28], "desert_2": [90, 46], "desert_3": [74, 28], "barrens_1": [30, 20], "barrens_2": [106, 30], "barrens_3": [96, 24],
-	"volcanic_1": [44, 28], "volcanic_2": [54, 26], "volcanic_3": [108, 22], "crystal_1": [28, 18], "crystal_2": [58, 50], "crystal_3": [48, 32], "tundra_1": [44, 26], "tundra_2": [66, 30], "tundra_3": [90, 48]}
+	"volcanic_1": [44, 28], "volcanic_2": [54, 26], "volcanic_3": [108, 22], "crystal_1": [28, 18], "crystal_2": [58, 50], "crystal_3": [48, 32], "tundra_1": [50, 28], "tundra_2": [66, 30], "tundra_3": [90, 48]}
 static func framed(id: String, sz: Vector2, k := 1.0) -> Control:
 	## Its portrait: stood on its zone's color in a dark frame. k: how large it is drawn (0.5 for the small ones). One too large for a small frame shows its face (FACE).
 	var fr := ColorRect.new(); fr.color = Color("30130a"); fr.custom_minimum_size = sz; fr.size = sz; fr.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -3655,7 +3655,7 @@ func host_announce(i: int) -> bool:
 	if host_why(i) != "": return false
 	var d := host_day(); var sd := hash([int(state.seed), d, i, 6101]); var r := RandomNumberGenerator.new(); r.seed = sd
 	var n := clampi(int(round(float(host_expect(i)) * r.randf_range(0.85, 1.15))), 0, mini(host_seats(), DB.TOUR_W.size() + DB.TOUR_M.size()))
-	var pool: Array = DB.TOUR_W + DB.TOUR_M; var people := []
+	var pool: Array = (DB.TOUR_W + DB.TOUR_M).duplicate(); var people := []
 	var t0: float = DB.DAY_START + 1.0 if d > int(state.day) else maxf(hour() + 0.4, DB.DAY_START + 1.0)
 	for k in n:
 		var j := r.randi() % pool.size(); var nm := String(pool[j]); pool.remove_at(j)
@@ -3960,7 +3960,7 @@ func tour_enter(i: int) -> bool:
 func _tour_draw(i: int) -> void:
 	## Tonight's bracket of eight at the Champions' Hall, you in the first place.
 	var sd := hash([state.seed, state.day, i, 4107]); var r := RandomNumberGenerator.new(); r.seed = sd
-	var pool: Array = DB.TOUR_W + DB.TOUR_M; var names := ["You"]; var rate := [0.0]
+	var pool: Array = (DB.TOUR_W + DB.TOUR_M).duplicate(); var names := ["You"]; var rate := [0.0]
 	for k in 7:
 		var j := r.randi() % pool.size(); names.append(String(pool[j])); pool.remove_at(j); rate.append(r.randf() * 0.8)
 	if i >= 2:                                                          # the masters play in the top two, in different quarters of the draw, and seldom go out early

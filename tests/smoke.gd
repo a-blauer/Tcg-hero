@@ -2816,7 +2816,9 @@ func _plain_ui() -> void:
 	check(list_p != null and list_p.size.y >= 60.0 and list_p.size.x >= 300.0, "the proofs waiting are the largest thing in the window (%s)" % (str(list_p.size) if list_p != null else "none"))
 	var tab_p = _button(hud.window, "Staff")
 	if tab_p != null: tab_p.pressed.emit(); await wait(0.3)
-	fit("card press, staff and equipment"); check(_button(hud.window, "Send someone") != null and _texts(hud.window, []).has("Equipment") and _button(hud.window, "Uncommon") != null, "who works the press and what it is fitted with are on a page of their own")
+	fit("card press, staff"); check(_button(hud.window, "Send someone") != null and _button(hud.window, "See the upgrade") != null and _button(hud.window, "Uncommon") != null, "who works the press is on a page of its own"); var tab_u = _button(hud.window, "See the upgrade")
+	if tab_u != null: tab_u.pressed.emit(); await wait(0.3)
+	fit("card press, its upgrade"); check(_texts(hud.window, []).has("Next model") and _texts(hud.window, []).has("Fittings") and _button(hud.window, "Hopper") != null, "and so are the next press and what it is fitted with")
 	hud.window.press_tab = "Make cards"; hud.close_window(false)
 	G.state["line"] = keep_line_p; G.state.packs = keep_packs_p; G.state.items = keep_items_p; G.changed.emit()
 	# ---- 0.28.0: a day from 6 am to 10 pm, the shop and the blimp shut at night, bed, and the counter as a checkout with the shop menu on a key
@@ -12064,16 +12066,16 @@ func _new260() -> void:
 	check(odd.is_empty() and int(DB.REP_RANKS[1][0]) == 60, "each rank asks for a little more than the last, and the first for sixty")
 	# reaching a rank: said to everyone, once, and for good
 	var told := []; var ear := func(r: int) -> void: told.append(r)
-	G.ranked_up.connect(ear); hud.treasure.queue.clear(); hud.treasure.now = {}; G.add_rep(29); var not_yet := told.is_empty(); G.add_rep(1)
+	G.ranked_up.connect(ear); hud.treasure.queue.clear(); hud.treasure.now = {}; G.add_rep(int(DB.REP_RANKS[1][0]) - 1); var not_yet := told.is_empty(); G.add_rep(1)
 	check(not_yet and told == [2] and G.build_lock("goods_rack") == "" and Plans.known("model:paper_mill:2") and G.build_lock("tavern") == "Rank 3" and hud.treasure.queue.any(func(q): return String(q.name).begins_with("Shop rank 2") and String(q.sub).contains("Goods Rack")), "at rank 2 the Goods Rack and the Oak Vat open, and it is said in the middle of the screen (%s)" % str(told))
 	G.add_rep(-20); check(G.rep_rank() == 1 and G.build_lock("goods_rack") == "" and Plans.known("model:paper_mill:2"), "a shop that slips back keeps what it has opened"); G.add_rep(20); check(told == [2], "and is not told twice")
-	G.add_rep(400); check(told == [2, 5] and G.build_lock("pack_sealer") == "" and G.build_lock("cellar_hatch") == "Rank 6", "two ranks at once open everything on the way"); G.ranked_up.disconnect(ear); Ranks.found(hud, 99); Ranks.found(hud, -3)
+	G.add_rep(int(DB.REP_RANKS[4][0]) - int(DB.REP_RANKS[1][0])); check(told == [2, 5] and G.build_lock("pack_sealer") == "" and G.build_lock("cellar_hatch") == "Rank 6", "two ranks at once open everything on the way"); G.ranked_up.disconnect(ear); Ranks.found(hud, 99); Ranks.found(hud, -3)
 	# the pages
 	G.state.buildings = kept.buildings; w.enter_shop(false); await wait(0.3); G.state["rep"] = 62; G.state["rank_top"] = 2; hud.open_shop_menu(); await wait(0.2); ShopNav.go(hud, "Grow"); await wait(0.3); fit("the Grow page")
 	check(_texts(hud.window, []).has("Play Tables") and _button(hud.window, "All ranks") != null, "the Grow page shows what the next rank opens"); var ab = _button(hud.window, "All ranks")
 	if ab != null: ab.pressed.emit(); await wait(0.4)
 	check(hud.window is RankWindow, "and leads to all of them"); fit("shop ranks")
-	if hud.window is RankWindow: check(range(1, 13).all(func(r): return hud.window.find_child("Rank_%d" % r, true, false) != null) and hud.window.find_child("Open_hero_statue", true, false) != null and _texts(hud.window, []).has("38 more reputation to rank 3"), "twelve ranks, each with what it opens")
+	if hud.window is RankWindow: check(range(1, 13).all(func(r): return hud.window.find_child("Rank_%d" % r, true, false) != null) and hud.window.find_child("Open_hero_statue", true, false) != null and _texts(hud.window, []).has("%d more reputation to rank 3" % (int(DB.REP_RANKS[2][0]) - 62)), "twelve ranks, each with what it opens")
 	hud.close_window(false); for r in DB.REP_RANKS.size(): if Ranks.opens(r + 1).size() > 6: odd.append(r)
 	G.state["rep"] = 9000; G.state["rank_top"] = 12; hud.open(RankWindow.new(hud)); await wait(0.3); fit("shop ranks, at the top"); hud.close_window(false)
 	for r in DB.REP_RANKS.size():
@@ -12094,7 +12096,7 @@ func _new260() -> void:
 	check(int(at.hall1) == int(at.hall2) + 1 and int(at.worker) == int(at.tool) + 1 and String(DB.JOURNAL_NOW[int(at.hall1)]).contains("Slime King") and DB.JOURNAL.size() == DB.JOURNAL_NOW.size() and DB.JOURNAL.size() == DB.JOURNAL_REWARD.size(), "breaking ground for the Hall comes after hiring and expanding")
 	for q in [[8, 8], [9, 9], [10, 9], [11, 10], [12, 12], [20, 20]]: var d_o := {"journal": q[0]}; G._goals260(d_o); G._goals260(d_o); if int(d_o.journal) != int(q[1]): odd.append(q)
 	check(odd.is_empty(), "a save from before keeps its place in the goals  %s" % str(odd))
-	G.state["routes"] = ["meadow", "forest"]; G.state["unlocks"] = ["smelter", "alchemist", "model:paper_mill:2", "tavern"]; G.state["beat"] = {}; G.state.hall_level = 2; G.state["rep"] = 50; G.state.erase("ranks260"); G.state.erase("rank_top"); Ranks.older()
+	G.state["routes"] = ["meadow", "forest"]; G.state["unlocks"] = ["smelter", "alchemist", "model:paper_mill:2", "tavern"]; G.state["beat"] = {}; G.state.hall_level = 2; G.state["rep"] = int(DB.REP_RANKS[1][0]) + 20; G.state.erase("ranks260"); G.state.erase("rank_top"); Ranks.older()
 	check(Trophy.mine("meadow") and Trophy.mine("forest") and not Trophy.mine("autumn") and Plans.beaten("meadow_1") and Plans.beaten("meadow_3") and Plans.beaten("forest_1") and not Plans.beaten("forest_2") and G.build_lock("tavern") == "" and G.build_lock("library") == "" and G.build_lock("townhouse") == "Rank 4" and Ranks.top() == 2, "an older save keeps what its bosses and its size had opened, and has its trophies")
 	for k in kept: G.state[k] = kept[k]
 	for k in G.state.keys(): if not kept.has(k): G.state.erase(k)
