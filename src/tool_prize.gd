@@ -4,15 +4,15 @@ extends Control
 ## way that is open now. It stays until you put it away; the card every win brings (PrizeCard) comes after it.
 signal closed
 const VIEW := Rect2(134, 54, 372, 92)
-var z := ""; var t := 0.0; var b: Button; var says: Label; var opens: Label; var title: Label; var face: Control
+var z := ""; var t := 0.0; var b: Button; var says: Bust.Says; var opens: Label; var title: Label; var face: Bust
 func _init(zone: String) -> void:
 	z = zone; mouse_filter = Control.MOUSE_FILTER_STOP; set_anchors_preset(Control.PRESET_FULL_RECT); theme = DB.theme; size = Vector2(640, 360)
 func _ready() -> void:
 	title = _line("You won the %s!" % Travel.name_of(z), "Title", 24, Rect2(70, 14, 500, 28), 6); title.add_theme_color_override("font_color", Color("ffe08a"))
 	opens = _line("The way into %s is open." % String(DB.BIOME[z].name), "LightStrong", 20, Rect2(120, 206, 400, 24), 5)
 	_line(("Everyone here has %s now. " % ("them" if Travel.plural(z) else "it") if Net.on else "") + "Go to the north end of %s." % String(DB.BIOME[DB.ZONE_ORDER[(DB.ZONE_ORDER as Array).find(z) - 1]].name), "Light", 16, Rect2(120, 228, 400, 20), 4)
-	face = UIKit.picture(DB.portrait(ToolDuel.actor(z), true), Vector2(38, 36)); face.position = Vector2(150, 260); add_child(face)
-	says = UIKit.label("\"%s\"" % String(ToolDuel.foe(z).won), "Light", true); says.position = Vector2(198, 262); says.size = Vector2(300, 34); says.custom_minimum_size = Vector2(300, 0); says.add_theme_constant_override("outline_size", 4); says.add_theme_color_override("font_outline_color", UIKit.NIGHT); add_child(says)
+	face = Bust.new().setup(ToolDuel.actor(z), -1.0, Vector2(168, 150)); face.position = Vector2(10, 210); add_child(face)                    # 1.25.0: they stand there themselves
+	says = Bust.Says.new().setup(String(ToolDuel.foe(z).won), 270.0, 3, "left"); says.position = Vector2(180, 262); add_child(says)
 	b = UIKit.button("Take it" if not Travel.plural(z) else "Take them", _shut, "GoldButton"); b.custom_minimum_size = Vector2(120, 24); add_child(b); b.reset_size(); b.position = Vector2(320 - b.size.x / 2.0, 314); Sfx.play("level_up", 0.8)
 func _line(s: String, look: String, fs: int, r: Rect2, edge: int) -> Label:
 	var l := UIKit.label(s, look); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.position = r.position; l.size = r.size; l.add_theme_font_size_override("font_size", fs); l.add_theme_constant_override("outline_size", edge); l.add_theme_color_override("font_outline_color", UIKit.NIGHT); add_child(l); return l

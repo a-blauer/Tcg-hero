@@ -177,6 +177,17 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.25.0: Faces.**
+- **Everyone up close, painted again.** All 125 people you can see up close have new, large pictures in the style of the eleven who play for the travel tools: shopkeepers, customers, children, collectors, your staff, the tavern's players, the tournament masters and Wren. They breathe, blink, and look calm and friendly. Shirts, sleeves and dresses are in one piece, and everybody has arms. Men look like men and women like women.
+- **Thirty of them have a look of their own.** The twelve shopkeepers, the fourteen tavern players, the three masters and Wren used to be townspeople in other clothes. Now each has a face, clothes and a figure in town that nobody else has.
+- **Shops.** Whoever keeps a shop stands behind the counter, with their name on a brass plate. The bakery, the apothecary and Stride & Sole have pages like the other shops now.
+- **Your counter.** The customer stands across from you and says things in a speech bubble. The next three in line wait by the door behind them.
+- **The card tables.** You see each player at the Gilded Hand from your own chair, with their cards up and both buy-ins on the table, and next to that how strong their deck is and how strong yours is. Each has something to say, and something else once you have beaten them.
+- **Hands.** The eleven opponents hold their cards in real hands: the fingers grow out of the hand and no longer lie on top of it.
+- **Elements no longer count in card games.** A creature did 1 extra damage against one other element out of eight. It was hard to notice and harder to remember, so it is gone. The symbols stay on the cards: the Deck Table and a few cards still use them.
+- **Fixed:** eight men in town wore a girl's ponytail.
+- Everyone who plays together needs this version.
+
 **Changes in 1.24.0: Win your way north.**
 - **Travel tools are won, not bought.** Each of the eleven tools now belongs to someone who plays cards for it at the back table of the Gilded Hand. Hattie Briggs, who trims hedges in Thornwood, has the Bramble Shears and is an easy first game. Ingrid Solberg has the Fur Coat and hasn't lost in nine winters. Each one plays better than the last and has a stronger deck with rarer cards.
 - **How it works.** The buy-in is what the tool used to cost, and it is good for three tries. Win one game and the tool is free for everyone who plays in your shop, right away. Lose all three and it takes another buy-in. A draw gives the try back; leaving early loses it. You play 20 cards of your own, and the house lends you none.

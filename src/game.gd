@@ -5303,9 +5303,9 @@ func tavern_player(who: String) -> Dictionary:
 	## One of the tavern's players, as the tables show them: name, deck zone, skill, tier, buy-in and how they look.
 	for row in DB.TAVERN_PLAYERS:
 		if String(row[0]) != who: continue
-		var t := int(row[3]); var h := absi(hash(who))
+		var t := int(row[3])
 		return {"name": who, "island": String(row[1]), "skill": float(row[2]), "tier": t, "level": String(DB.TAVERN_TIERS[t][0]), "stake": 0 if t == 0 and first_game() else int(DB.TAVERN_TIERS[t][1]),
-			"actor": "actors/villager_" + DB.VILLAGERS[Looks.someone(DB.TAVERN_WOMEN.has(who), h % 997, DB.VILLAGERS)], "hue": float(h % 97) / 97.0}
+			"actor": "actors/" + String(DB.TAVERN_FACES[who][0]), "hue": -1.0}      # 1.25.0: a face of their own (they were townspeople in other clothes)
 	return {}
 
 func tavern_tables(day := -1) -> Array:
@@ -5459,9 +5459,10 @@ func lead_element() -> String:
 	var c = find(state.cards, int(state.player.deck[0])) if int(state.player.deck[0]) != 0 else null
 	return String(DB.species[c.sp].element) if c != null else ""
 
+const EL_BEATS := {"fire": "nature", "nature": "earth", "earth": "storm", "storm": "water", "water": "fire", "frost": "shadow", "shadow": "crystal", "crystal": "frost"}      # out in the zones only (1.25.0: the card game has no such rule any more)
 func elem_mult(attacker: String, target: String) -> float:
 	if attacker == "": return 1.0
-	if Ring.BEATS.get(attacker, "") == target: return 1.3
+	if EL_BEATS.get(attacker, "") == target: return 1.3
 	return 0.8 if attacker == target else 1.0
 
 func has_perk(id: String) -> bool: return not state.is_empty() and state.player.perks.has(id)

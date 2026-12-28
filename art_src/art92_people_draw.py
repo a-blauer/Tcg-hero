@@ -212,6 +212,27 @@ def torso_front(fig, b, o, view):
         n = belt - top
         for i in range(n):
             x = (-3 + int(i * 6 / max(1, n - 1))) * (1 if view == 'f' else -1); fig.put(X(x), top + i, 'straw', 4 if i % 2 else 3); fig.put(X(x + 1), top + i, 'straw', 2)
+    n_ = o.get('named') or {}
+    if n_.get('epaulettes'):                                             # 1.25.0: gold at the shoulders; a shawl; steel over the chest and a cloak on one shoulder
+        a0, a1 = spans[0][1], spans[0][2]
+        for x in (a0 - 1, a0, a1, a1 + 1): fig.put(X(x), top, 'gold', 4 if x < 0 else 3); fig.put(X(x), top + 1, 'gold', 2 if x % 2 else 3)
+    if n_.get('shawl'):
+        a0, a1 = spans[0][1], spans[0][2]; sw = span_mask([(top, a0, a1), (top + 1, a0 - 1, a1 + 1), (top + 2, a0 - 1, a1 + 1), (top + 3, a0, a1)], fig); fig.fill(sw, n_['shawl'], col_tones(sw, 2, 1))
+        for x in range(a0, a1 + 1, 2): fig.put(X(x), top + 4, n_.get('fringe', n_['shawl']), 3)
+        if view == 'f': fig.put(X(-1), top + 2, 'gold', 4); fig.put(X(0), top + 2, 'gold', 3)
+    if n_.get('plate'):
+        a0, a1 = spans[0][1], spans[0][2]
+        if view == 'f':
+            pm = span_mask([(y, -2, 1) for y in range(top, belt)], fig); fig.fill(pm, 'steel', col_tones(pm, 2, 1)); fig.put(X(-1), top + 1, 'steel', 4)
+        for y in range(top, belt + 3): fig.put(X(a1), y, 'cloth_red', 2); fig.put(X(a1 + 1), y, 'cloth_red', 1); fig.put(X(a1 - 1), y, 'cloth_red', 3)
+        for x in (a0 - 1, a0, a0 + 1): fig.put(X(x), top, 'steel', 4); fig.put(X(x), top + 1, 'steel', 3); fig.put(X(x), top + 2, 'steel', 1)
+    if n_.get('sash') and view == 'f':
+        for i in range(belt - top): fig.put(X(-3 + i), top + i, n_['sash'], 3); fig.put(X(-2 + i), top + i, n_['sash'], 2)
+    if n_.get('medal') and view == 'f': fig.put(X(-1), top + 3, 'gold', 4); fig.put(X(0), top + 3, 'gold', 3); fig.put(X(-1), top + 4, 'gold', 3); fig.put(X(0), top + 4, 'gold', 2)
+    if n_.get('stripes'):
+        for y in range(top + 1, belt, 2):
+            for x in range(spans[1][1], spans[1][2] + 1):
+                if fig.m[y, X(x)] == main: fig.put(X(x), y, n_['stripes'], 3 if x < 0 else 2)
     if o.get('deck') and view == 'f':                                    # the deck box on the hip
         for y in (belt, belt + 1):
             for x in (spans[-1][2], spans[-1][2] + 1): fig.put(X(x), y, 'cloth_purple', 3 if y == belt else 2)
@@ -318,6 +339,19 @@ def torso_side(fig, b, o):
         fig.put(X(sx1 + dx), top + 4, 'iron', 3)
     if o.get('rope'):
         for i in range(belt - top): x = sx0 + dx + min(i, sx1 - sx0); fig.put(X(x), top + i, 'straw', 4 if i % 2 else 3); fig.put(X(x + 1), top + i, 'straw', 2)
+    n_ = o.get('named') or {}
+    if n_.get('epaulettes'):
+        for x in range(sx0 + 1 + dx, sx1 + 1 + dx): fig.put(X(x), top, 'gold', 4 if x % 2 else 3)
+    if n_.get('shawl'):
+        sw = span_mask([(top, sx0 + dx, sx1 + dx), (top + 1, sx0 + dx, sx1 + 1 + dx), (top + 2, sx0 + dx, sx1 + 1 + dx), (top + 3, sx0 + dx, sx1 + dx)], fig); fig.fill(sw, n_['shawl'], col_tones(sw, 2, 1))
+        for x in range(sx0 + dx, sx1 + dx + 1, 2): fig.put(X(x), top + 4, n_.get('fringe', n_['shawl']), 3)
+    if n_.get('plate'):
+        for y in range(top, belt): fig.put(X(sx1 + dx), y, 'steel', 3); fig.put(X(sx1 - 1 + dx), y, 'steel', 2)
+        for y in range(top, belt + 3): fig.put(X(sx0 + dx), y, 'cloth_red', 2); fig.put(X(sx0 + 1 + dx), y, 'cloth_red', 3)
+    if n_.get('stripes'):
+        for y in range(top + 1, belt, 2):
+            for x in range(sx0 + dx, sx1 + dx + 1):
+                if fig.m[y, X(x)] in ('coat', 'shirt'): fig.put(X(x), y, n_['stripes'], 2)
     if o.get('deck'):
         for y in (belt, belt + 1):
             fig.put(X(sx0 + dx), y, 'cloth_purple', 3 if y == belt else 2); fig.put(X(sx0 + 1 + dx), y, 'cloth_purple', 3 if y == belt else 2)
@@ -380,6 +414,7 @@ def figure(o, view, frame, parts=('body', 'arms', 'head', 'hair', 'beard', 'eyew
         if hair: hair_over(fig, hair, view, b, low)
         if 'hat' in parts and o.get('hat'): hat(fig, o['hat'], view, b, o)
         if 'hat' in parts and o.get('goggles'): goggles(fig, view, b, o['goggles'])
+        if 'hat' in parts and o.get('named'): marks(fig, view, b, o['named'])
         if 'helm' in parts and o.get('helm'): helm(fig, int(o['helm']), view, b)
         if draw_arms: arm(fig, b, 0, sleeve)
     else:
@@ -393,6 +428,7 @@ def figure(o, view, frame, parts=('body', 'arms', 'head', 'hair', 'beard', 'eyew
         if hair: hair_over(fig, hair, view, b, low)
         if 'hat' in parts and o.get('hat'): hat(fig, o['hat'], view, b, o)
         if 'hat' in parts and o.get('goggles'): goggles(fig, view, b, o['goggles'])
+        if 'hat' in parts and o.get('named'): marks(fig, view, b, o['named'])
         if 'helm' in parts and o.get('helm'): helm(fig, int(o['helm']), view, b)
     return fig
 

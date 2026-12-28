@@ -802,13 +802,63 @@ def hat(fig, name, view, b, o):
     elif name == 'tophat':                                             # a gravedigger's best hat: tall, a little crushed, a ribbon round it
         brim = h.E(7.0 if not s else 6.0, 2.8, 9.4, 1.9 if not s else 1.5); tube = h.Pg([(1.4, 2.8), (0.8, -3.0), (5.0, -3.6), (12.4, -3.1), (12.2, 2.8)]) if not s else h.Pg([(0.8, 2.8), (0.4, -3.2), (5.0, -3.6), (11.2, -3.0), (11.0, 2.8)])
         h.ball(brim, 4.0, 1.6, 11.0, 3.0, amb=0.35); h.ball(tube, 3.4, -3.0, 9.0, 8.0, amb=0.3); trim.flat(trim.R(0, 0, 13, 2) & tube, 0.55); trim_used = True
+    # 1.25.0: five more, for the shopkeepers, the tavern's regulars and the masters of the Ring
+    elif name == 'toque':                                              # a baker's: a band and a soft, puffed crown
+        x = 7.0 if not s else 6.0; puff = h.E(x - 4.0, -1.0, 3.8, 3.0) | h.E(x + 4.0, -1.0, 3.8, 3.0) | h.E(x, -1.6, 4.4, 3.2); bd = h.R(-1, 1, 15, 4) & h.E(x, 3.0, 7.4, 3.0)
+        h.ball(puff, x - 3.0, -3.0, 8.0, 5.0, amb=0.5); h.ball(bd, x - 3.0, 1.0, 9.0, 4.0, amb=0.42); h.line([(x - 2.0, -3.0), (x - 1.6, 0.6)], 2); h.line([(x + 2.4, -3.0), (x + 2.0, 0.6)], 2)
+    elif name == 'drover':                                             # a wide felt hat, its brim turned up at the sides, a feather for those who have one
+        x = 7.0 if not s else 6.0; brim = (h.E(x, 3.2, 10.8, 1.9) | (h.Pg([(-4.4, 0.8), (-1.6, 3.0), (-1.0, 4.4), (-4.0, 3.0)]) | h.Pg([(18.4, 0.8), (15.6, 3.0), (15.0, 4.4), (18.0, 3.0)]))) if not s else h.E(x + .6, 3.2, 10.0, 1.7)
+        crown = h.Pg([(x - 5.6, 3.0), (x - 5.0, -2.8), (x - 2.0, -4.0), (x, -3.0), (x + 2.0, -4.0), (x + 5.0, -2.8), (x + 5.6, 3.0)]); h.ball(brim, 4.0, 2.0, 12.0, 3.4, amb=0.36); h.ball(crown, x - 2.4, -2.6, 7.4, 6.0, amb=0.34); trim.flat(trim.R(-1, 1, 15, 2) & crown, 0.62); trim_used = True
+    elif name == 'mushroom':                                           # a great soft hat like the cap of a mushroom: pale spots, gills under it
+        x = 7.0 if not s else 6.0; g = Shp(fig, b.hx, b.hy, 'fur_cream'); g.flat(g.E(x, 3.6, 8.4, 1.5) & g.R(-4, 3, 18, 6), 0.45); g.lay()
+        cap_ = h.E(x, 3.0, 10.6, 7.0) & h.R(-5, -5, 19, 3); h.ball(cap_, x - 3.4, -1.6, 11.0, 7.4, amb=0.34); m0 = h.lay(contour_onto=(fig.m != '') & (fig.m != 'hat') & (fig.m != 'skin')); sp = Shp(fig, b.hx, b.hy, 'fur_cream')
+        for (cx, cy, r) in ((x - 5.6, 0.6, 1.4), (x - 0.4, -2.0, 1.6), (x + 4.6, 0.2, 1.5), (x + 8.0, 1.8, 0.8), (x - 8.2, 1.8, 0.8)): sp.flat(sp.E(cx, cy, r, r * .8) & cap_, 0.75)
+        sp.lay(); return m0
+    elif name == 'habit':                                              # a veil over a white band, down onto the shoulders
+        x = 7.0 if not s else 5.4
+        if f: v = (h.E(7.0, 5.6, 8.2, 8.4) | h.Pg([(-1.2, 7.0), (15.2, 7.0), (16.2, 17.4), (12.6, 17.4), (12.4, 10.0), (1.6, 10.0), (1.4, 17.4), (-2.2, 17.4)])) & ~h.E(7.0, 9.4, 5.8, 6.6)
+        elif s: v = (h.E(5.0, 5.4, 7.9, 8.0) | h.Pg([(-2.8, 5.0), (5.6, 7.0), (4.6, 17.0), (-3.6, 17.4)])) & ~h.E(11.0, 9.4, 5.2, 6.6)
+        else: v = h.E(7.0, 5.6, 8.2, 8.4) | h.Pg([(-1.2, 7.0), (15.2, 7.0), (15.8, 17.6), (-1.8, 17.6)])
+        h.ball(v, 4.2, 1.0, 10.0, 13.0, amb=0.36); h.band(v, 4.2, 1.0, 10.0, 11.0, dl=0.18)
+        if bk: h.line([(3.6, 8.0), (3.0, 16.0)], 2); h.line([(10.4, 8.0), (11.0, 16.0)], 1)
+        if not bk: trim.flat((trim.R(1, 3, 13, 5) if f else trim.R(7, 3, 14, 5)) & ~(trim.E(7.0 if f else 11.0, 10.6, 6.6, 6.4)), 0.8); trim_used = True
+    elif name == 'circlet':                                            # a ring of metal round the brow, leaves of it standing up, a stone in front
+        x = 7.0 if not s else 6.0; ring = h.E(x, 3.0, 8.0, 1.5) & h.R(-2, 2, 16, 5) & ~h.E(x, 1.4, 6.6, 1.3); lv = np.zeros_like(ring)
+        for q in ((1, 4, 7, 10, 13) if not s else (2, 5, 8, 11)): lv = lv | h.R(q, 0 if q != 7 or s else -1, q + 1, 3)
+        h.ball(ring | lv, 4.0, 1.0, 10.0, 4.0, amb=0.55); m0 = h.lay()
+        if not bk: gx = b.hx + (6 if f else 12); fig.put(gx, b.hy + 3, 'crystal_blue', 3, 13); fig.put(gx + 1, b.hy + 3, 'crystal_blue', 2, 13)
+        return m0
     m = h.lay(contour_onto=(fig.m != '') & (fig.m != 'hat') & (fig.m != 'trim') & ~((fig.m == 'skin') & (np.arange(fig.h)[:, None] < b.hy + 3)))
     if trim_used: trim.lay()
-    if name in ('cap', 'straw', 'wizard', 'veil', 'souwester', 'tophat') and view != 'b':           # a brim throws a little shade on the face under it
+    if name in ('cap', 'straw', 'wizard', 'veil', 'souwester', 'tophat', 'drover') and view != 'b':           # a brim throws a little shade on the face under it
         y = b.hy + (5 if name in ('cap', 'souwester') else 4)
         for x in range(b.hx, b.hx + HW):
             if 0 <= y < fig.h and fig.m[y, x] == 'skin': fig.t[y, x] = max(1, fig.t[y, x] - 1)
     return m
+
+
+def marks(fig, view, b, o):
+    """1.25.0: what tells somebody with a name from everybody else, a few pixels each: a white lock, half a mask of gold, a feather, a needle through the bun."""
+    f = view == 'f'; s = view == 's'; hx, hy = b.hx, b.hy
+    if o.get('streak'):
+        for (x, y) in (((4, -1), (4, 0), (3, 1), (3, 2), (2, 3), (1, 4), (1, 5), (1, 6), (0, 7), (0, 8), (0, 9), (0, 10)) if f else (((8, -1), (9, 0), (10, 1), (10, 2), (9, 3), (8, 4), (7, 5), (7, 6), (6, 7)) if s else ((5, -1), (5, 0), (5, 1), (4, 2), (4, 3)))):
+            if 0 <= hy + y < fig.h and fig.m[hy + y, hx + x] == 'hair': fig.put(hx + x, hy + y, 'salt', 4 if y < 3 else 3, 13)
+    if o.get('halfmask') and view != 'b':
+        g = o['halfmask']
+        for y in (6, 7, 8, 9):
+            for x in (range(1, 13) if f else range(6, 14)):
+                if fig.m[hy + y, hx + x] == 'skin': fig.put(hx + x, hy + y, g, (4 if y == 6 else 3) if x < 8 else (3 if y == 6 else 2), 13)
+    if o.get('feather'):
+        r = o['feather']
+        for i, (x, y) in enumerate(((12, 1), (13, 0), (14, -1), (15, -2), (16, -3), (13, 1), (14, 0), (15, -1)) if not s else ((2, 1), (1, 0), (0, -1), (-1, -2), (-2, -2), (1, 1), (0, 0))):
+            if 1 <= hx + x < fig.w - 1 and 1 <= hy + y < fig.h: fig.put(hx + x, hy + y, r, 3 if i < 5 else 1, 14)
+    if o.get('pins') and view != 'b':
+        for (x, y) in (((4, -3), (6, -4), (8, -4), (10, -5)) if f else ((2, -2), (4, -3), (0, -1))):
+            if 1 <= hy + y < fig.h: fig.put(hx + x, hy + y, o['pins'], 4, 14)
+    if o.get('flower') and view != 'b':
+        x, y = (1, 3) if f else (9, 1)
+        for (dx, dy) in ((0, -1), (-1, 0), (1, 0), (0, 1)): fig.put(hx + x + dx, hy + y + dy, 'petal_white', 4, 14)
+        fig.put(hx + x, hy + y, 'petal_yellow', 2, 14)
 
 
 def goggles(fig, view, b, lens='crystal_blue'):

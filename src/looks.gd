@@ -255,7 +255,7 @@ static func dyed(sheet: String, hue: float) -> Texture2D:
 	## 1.21.0: someone's sheet in the clothes vary() gives them, for a place that draws it by hand.
 	var name := sheet.get_file().get_basename(); var sw: Dictionary = folk().get("sheets", {}).get(name, {}); var base: Texture2D = DB.t(sheet)
 	if sw.is_empty() or hue < 0.0: return base
-	var key := "%s:%d" % [name, int(floor(fposmod(hue, 1.0) * 64.0))]
+	var key := "%s:%d" % [sheet, int(floor(fposmod(hue, 1.0) * 64.0))]      # 1.25.0: by its whole path: a portrait has the name of the sheet it goes with
 	if not _dyed.has(key):
 		var sws := _swaps(sw, int(floor(fposmod(hue, 1.0) * 64.0))); var img := base.get_image().duplicate() as Image; var to := {}
 		if img.is_compressed(): img.decompress()

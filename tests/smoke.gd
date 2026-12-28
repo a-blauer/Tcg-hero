@@ -1076,7 +1076,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -4293,7 +4293,7 @@ func _mount53() -> void:
 	await wait(0.4); G.state.player.erase("soles"); p.state = Player.MOVE; p.iframes = 0.0; p.run_k = 0.0; p.position = (Vector2(w.centers["city"]) + Vector2(0.5, 4.5)) * DB.TILE; await wait(0.2)
 	var walk_mt: float = p.speed(); G.state.player["purse"] = 0; G.state.gold = 100; check(not G.buy_soles(1) and G.soles() == 0 and G.state.gold == 100, "a pair you cannot pay for is not sold")
 	G.state.gold = 3000; check(G.buy_soles(1) and G.state.gold == 2200 and G.soles() == 1 and not G.buy_soles(1) and is_equal_approx(G.run_pace(), 1.0 + float(DB.SOLES[0].speed)), "the cork soles cost 80 gold, are on your feet at once, and cannot be bought twice")
-	TravelWindow.tab = "Running soles"; hud.open_shop("stable"); await wait(0.3); fit("stride and sole"); var tx_mt := _texts(hud.window, []); check(tx_mt.has("Wearing now") and tx_mt.has("Starglass Soles") and hud.window.find_children("*", "Button", true, false).filter(func(b): return b.text == "Buy").size() == 5, "the travel shop lists all six: one worn, five to buy"); TravelWindow.tab = "Zone tools"; hud.close_window(false); await wait(0.2)
+	TravelWindow.tab = "Running soles"; hud.open_shop("stable"); await wait(0.3); fit("stride and sole"); var tx_mt := _texts(hud.window, []); check(tx_mt.has("Wearing now") and tx_mt.has("Starglass Soles") and hud.window.find_children("*", "Button", true, false).filter(func(b): return b.text.ends_with(" gold")).size() == 5, "the travel shop lists all six: one worn, five to buy"); TravelWindow.tab = "Zone tools"; hud.close_window(false); await wait(0.2)
 	# a real run: the key held, a direction held, and the ground covered measured against a walk
 	G.state.player.erase("soles"); p.position = (Vector2(w.centers["city"]) + Vector2(-6.5, 7.5)) * DB.TILE; p.dash_charges = 0; p.dash_cd = 99.0; await wait(0.1); var from_mt: Vector2 = p.position
 	Input.action_press("move_right"); await wait(1.0); var walked_mt: float = p.position.x - from_mt.x; Input.action_release("move_right"); await wait(0.3); p.position = from_mt; p.dash_charges = 0; p.dash_cd = 99.0
@@ -11553,6 +11553,73 @@ func _own_deck(n := 20) -> void:
 	G.state.cards = []; G.state.player.deck.fill(0); G.spell_deck().clear(); var kinds: Array = DB.by_biome["meadow"] + DB.by_biome["forest"] + DB.by_biome["autumn"]
 	for j in n: var c := G.make_inst(String(kinds[j / 2]), 1, 1.0); c["uid"] = 910000 + j; c.v = 0; c.mods = []; G.state.cards.append(c); G.state.player.deck[j] = c.uid
 	G.changed.emit()
+func _new370() -> void:
+	# ---- 1.25.0: everyone seen up close is painted once, large, and stands at that size in their shop, at your counter and at the card tables ----
+	var hud = main.hud; var w: World = main.world; hud.close_window(false); if w.in_shop() or not w.zone.is_empty(): w.leave()
+	await wait(0.3); w.spawn_t = 99999.0; var kept := G.state.duplicate(true); var odd := []; var all := {}; var own := {}
+	for id in DB.SHOPS: own[Bust.key(String(DB.SHOPS[id].actor))] = String(DB.SHOPS[id].keeper)
+	for n in DB.TAVERN_FACES: own[String(DB.TAVERN_FACES[n][0])] = String(n)
+	for n in DB.TOUR_LOOKS: own[String(DB.TOUR_LOOKS[n])] = String(n)
+	own[Bust.key(String(DB.HALL_HOST.actor))] = String(DB.HALL_HOST.keeper); own["wren"] = "Wren"
+	for k in own: all[k] = true
+	for kind in DB.PATRONS: for i in 60: all[Bust.key(Looks.visitor(String(kind), i))] = true
+	for n in all:
+		var t: Texture2D = DB.t("busts/" + String(n)) if ResourceLoader.exists("res://assets/busts/%s.png" % n) else null
+		if t == null or t.get_size() != Vector2(Bust.W, Bust.H * 2.0): odd.append("%s has no picture" % n)
+		if not Bust.has(String(n)) or float(Bust.tops()[n]) < 0.0 or float(Bust.tops()[n]) > 60.0: odd.append("nobody knows where %s's head begins" % n)
+		for s in ["", "_s"]: if not ResourceLoader.exists("res://assets/portraits/%s%s.png" % [n, s]): odd.append("%s has no portrait%s" % [n, s])
+		if not ResourceLoader.exists("res://assets/actors/%s.png" % n): odd.append("%s has no figure" % n)
+	for z in ToolDuel.FOES: if not Bust.has(ToolDuel.actor(z)): odd.append(ToolDuel.actor(z))
+	check(odd.is_empty() and own.size() == DB.SHOPS.size() + DB.TAVERN_FACES.size() + 5 and all.size() > 90, "everyone you can meet up close has a picture, two portraits and a figure, and the %d with a name look like nobody else (%d in all)  %s" % [own.size(), all.size(), str(odd.slice(0, 6))])
+	odd.clear(); for q in [["keeper_market", true], ["keeper_apoth", true], ["keeper_smith", false], ["player_tamsin", true], ["player_garrick", false], ["villager_m40", false], ["villager_m09", true]]: if Looks.fem(String(q[0])) != bool(q[1]): odd.append(q[0])
+	for n in DB.TAVERN_FACES: if not DB.TAVERN_PLAYERS.any(func(r): return String(r[0]) == String(n)): odd.append(n)
+	check(odd.is_empty() and DB.TAVERN_FACES.size() == DB.TAVERN_PLAYERS.size(), "women are known as women and men as men, and every player at the tavern has a face  %s" % str(odd))
+	# they breathe and blink: never shut for long, never often, and the same for the same moment
+	var shut := 0; var run := 0; var longest := 0
+	for i in 20000: if Bust.blinks(i * 0.01): shut += 1; run += 1; longest = maxi(longest, run)
+	else: run = 0
+	check(shut > 400 and shut < 1400 and longest <= 14, "eyes shut for a blink and no more (%d of 20000, at most %d hundredths)" % [shut, longest])
+	# every shop: whoever keeps it stands there from the shoulders up, nothing of their head or hat cut off
+	odd.clear(); G.state.gold = 5000; G.state.player["purse"] = 0
+	for id in DB.SHOP_ORDER:
+		hud.open_shop(String(id)); await settle(hud.window, 0.25); fit("the shop " + String(id)); var bs: Array = hud.window.find_children("Bust", "", true, false); var sh: Dictionary = DB.SHOPS[id]
+		if bs.size() != 1 or String(bs[0].actor) != Bust.key(String(sh.actor)): odd.append("%s: %d there" % [id, bs.size()]); hud.close_window(false); continue
+		var b: Bust = bs[0]; var head := float(Bust.tops()[b.actor])
+		if b.top > head - 2.0 or b.top + b.size.y > Bust.H + 0.5 or b.top + b.size.y < 140.0: odd.append("%s: rows %d to %d, the head at %d" % [id, b.top, b.top + b.size.y, head])
+		if not _texts(hud.window, []).has(String(sh.keeper)): odd.append("%s: no name" % id)
+		hud.close_window(false); await wait(0.05)
+	check(odd.is_empty(), "every shop has its keeper behind the counter, head and shoulders, and their name on it  %s" % str(odd))
+	# the baker and the apothecary sell from a page like the others
+	for kind in DB.COUNTER_GOODS:
+		var g: Array = DB.COUNTER_GOODS[kind][0]; hud.open_shop(String(kind)); await settle(hud.window, 0.2); var had: int = G.carried(String(g[0])) if G.has_method("carried") else G.count(String(g[0])); var gold: int = G.funds(); var one: Button = hud.window.find_child("Buy1", true, false); var five: Button = hud.window.find_child("Buy5", true, false)
+		check(one != null and five != null and not one.disabled and not five.disabled, "%s: one or five" % kind); one.pressed.emit(); await settle(hud.window, 0.2)
+		check(G.funds() == gold - Coin.q(int(g[1])), "%s: one of them for its price (%d, %d)" % [kind, gold, G.funds()]); G.state.gold = 0; hud.window.rebuild(); await settle(hud.window, 0.2); five = hud.window.find_child("Buy5", true, false); check(five.disabled and five.tooltip_text.begins_with("You need"), "%s: not without the gold" % kind); G.state.gold = 5000; hud.close_window(false)
+	# Tobin's soles
+	G.state.player["soles"] = 0; TravelWindow.tab = "Running soles"; hud.open_shop("stable"); await settle(hud.window, 0.2); var bb = _button(hud.window, "80 gold"); check(bb != null and not bb.disabled, "the first pair costs 80 gold")
+	if bb != null: bb.pressed.emit(); await settle(hud.window, 0.3); var tx := _texts(hud.window, []); check(G.soles() == 1 and tx.has("Wearing now") and tx.has("Cork Soles") and _button(hud.window, "80 gold") == null, "and then you wear it")
+	hud.close_window(false)
+	# a game at a table: each of them across from you, with something to say that fits its bubble; something else once you have beaten them
+	odd.clear(); G.state.gold = 90000
+	for n in DB.TAVERN_FACES:
+		hud.open(TableWindow.new(hud, G.tavern_player(String(n)))); await settle(hud.window, 0.15); fit("a table with " + String(n)); var b2: Array = hud.window.find_children("Bust", "", true, false); var sy: Array = hud.window.find_children("Says", "", true, false)
+		if b2.size() != 1 or String(b2[0].actor) != String(DB.TAVERN_FACES[n][0]) or sy.size() != 1 or (sy[0].rows as Array).size() > 4: odd.append(n)
+		for k in [1, 2]: if String(DB.TAVERN_FACES[n][k]).length() > 60: odd.append("%s says too much" % n)
+		hud.close_window(false)
+	check(odd.is_empty(), "each player at the tavern sits across from you  %s" % str(odd))
+	# your own counter: the one you serve and whoever waits, three at most
+	var c := {"kind": "adventurer", "card": G.make_inst("dew_slime", 0, 1.0), "price": 40, "limit": 60, "patience": 60.0, "pat": 2, "pat0": 2, "want": "", "goods": [], "ready": true, "who": {"id": 9001, "look": 7, "hue": 0.3, "visits": 1}}
+	c.card["uid"] = 939001; odd.clear()
+	for kind in DB.PATRONS:
+		c.kind = String(kind)
+		for many in [0, 5]:
+			w.town.queue.clear(); w.town.queue.append(c); for k in many: w.town.queue.append({"kind": "browser", "who": {"look": k * 3, "hue": 0.1 * k}})
+			hud.open(SaleWindow.new(hud, w.town, c)); await settle(hud.window, 0.12); fit("the counter, %s, %d waiting" % [kind, many]); var b3: Array = hud.window.find_children("Bust", "", true, false)
+			if b3.size() != 1 or String(b3[0].actor) != Bust.key(Looks.visitor(String(kind), 7)): odd.append("%s, %d" % [kind, many])
+			hud.close_window(false)
+	w.town.queue.clear(); check(odd.is_empty(), "whoever stands at your counter is the person who came in  %s" % str(odd))
+	for k in kept: G.state[k] = kept[k]
+	for k in G.state.keys(): if not kept.has(k): G.state.erase(k)
+	G.recalc(); G.changed.emit()
 func _new360() -> void:
 	# ---- 1.24.0: a travel tool is won at the back table of the Gilded Hand; the ticket at a bench stays on the screen; every hammer blow has its green ----
 	var hud = main.hud; var w: World = main.world; hud.close_window(false); if w.in_shop() or not w.zone.is_empty(): w.leave()

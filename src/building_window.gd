@@ -125,26 +125,7 @@ static func keeper_face(sh: Dictionary, _px := 4) -> TextureRect:
 func _shop_page() -> void:
 	## A shop on the square: on the left whose it is and what they say, on the right what they do for you.
 	title_label.text = d.name; sub_label.text = String(d.what).to_lower()
-	if not DB.COUNTER_GOODS.has(shop): DeskTown.shop(self); return      # 1.18.0: with the shop itself drawn behind its keeper
-	var cols := columns([150, 0]); var left: VBoxContainer = cols[0]; var right: VBoxContainer = cols[1]
-	var side := _side(left); var plate := PanelContainer.new(); plate.theme_type_variation = "Well"; plate.add_child(keeper_face(d)); side.add_child(plate)
-	side.add_child(UIKit.label(String(d.keeper), "LightStrong")); side.add_child(UIKit.note("\"%s\"" % String(d.hello), "Dim")); _counter(right)
-	left.add_child(UIKit.spacer(0, 2))
-
-func _counter(r: VBoxContainer) -> void:
-	## A plain shop counter: a few things, a price each, so many a day.
-	r.add_child(UIKit.section("For sale today"))
-	for g in DB.COUNTER_GOODS[shop]:
-		var id := String(g[0]); var price := int(g[1]); var left_n := G.counter_left(shop, id); var room: int = G.bag_room(id)      # what you buy over a counter goes in your bag
-		var cd := UIKit.card(0); var row := UIKit.hbox(8); cd[1].add_child(row); row.add_child(UIKit.picture(DB.icon24(id) if DB.icon24(id) != null else DB.icon(id), Vector2(54, 54)))
-		var v := UIKit.vbox(0); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.alignment = BoxContainer.ALIGNMENT_CENTER; row.add_child(v)
-		v.add_child(UIKit.label(String(DB.ITEMS[id][0]), "Strong")); v.add_child(UIKit.label("%s gold each" % Coin.s(price))); v.add_child(UIKit.label("%d left today.  You carry %d." % [left_n, G.carried(id)], "Soft"))
-		for n in [1, 5]:
-			var bt := UIKit.button("Buy %d" % n, func(): Sfx.play("coin", 0.6) if G.counter_buy(shop, id, n) else Sfx.play("error"), "GoldButton" if n == 1 else "")
-			bt.disabled = left_n < n or G.funds() < Coin.q(price) * n or room < n; bt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			bt.tooltip_text = "Sold out until tomorrow." if left_n < n else ("Your bag is full of these." if room < n else "%s gold. It goes in your bag." % Coin.s((price * n))); row.add_child(bt)
-		r.add_child(cd[0])
-	r.add_child(UIKit.note("Restocked every morning. %s" % ("You can brew your own at an Alchemy Bench in your back room." if shop == "apoth" else "You can cook your own at a Staff Kitchen in your back room.")))
+	DeskTown.shop(self)      # 1.18.0: with the shop itself drawn behind its keeper
 
 var tav_tab := "Cards for sale"      # 0.88.0: the bar sells cards only; the regulars are at the tables
 var card_sel := ""                   # 1.10.1: the card on the bar you are looking at

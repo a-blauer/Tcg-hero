@@ -499,6 +499,146 @@
    "legs": "cloth_navy",
    "shirt": "ice"
   },
+  "keeper_market": {
+   "coat": "berry",
+   "legs": "cloth_purple",
+   "shirt": "fur_cream"
+  },
+  "keeper_bakery": {
+   "coat": "cloth_white",
+   "legs": "cloth_brown",
+   "shirt": "clay"
+  },
+  "keeper_apoth": {
+   "coat": "cloth_green",
+   "legs": "cloth_brown"
+  },
+  "keeper_smith": {
+   "coat": "leather",
+   "legs": "bark_dark",
+   "shirt": "cloth_red"
+  },
+  "keeper_outfit": {
+   "coat": "cloth_pink",
+   "legs": "cloth_purple",
+   "shirt": "cloth_white"
+  },
+  "keeper_exchange": {
+   "coat": "cloth_navy",
+   "legs": "cloth_black",
+   "scarf": "cloth_teal",
+   "shirt": "cloth_white"
+  },
+  "keeper_tavern": {
+   "coat": "cloth_green",
+   "legs": "cloth_brown",
+   "shirt": "cloth_white"
+  },
+  "keeper_guild": {
+   "coat": "cloth_blue",
+   "legs": "cloth_navy",
+   "scarf": "cloth_red",
+   "shirt": "cloth_gray"
+  },
+  "keeper_rival": {
+   "coat": "cloth_purple",
+   "legs": "cloth_black",
+   "shirt": "cloth_gray"
+  },
+  "keeper_stable": {
+   "coat": "cloth_green",
+   "legs": "cloth_brown",
+   "scarf": "cloth_orange",
+   "shirt": "fur_cream"
+  },
+  "keeper_arena": {
+   "coat": "cloth_red",
+   "legs": "cloth_black",
+   "shirt": "cloth_white"
+  },
+  "keeper_hall": {
+   "coat": "cloth_teal",
+   "legs": "cloth_gray",
+   "shirt": "cloth_white"
+  },
+  "player_jory": {
+   "coat": "cloth_white",
+   "legs": "cloth_brown",
+   "shirt": "cloth_yellow"
+  },
+  "player_petra": {
+   "coat": "bark_dark",
+   "legs": "cloth_brown",
+   "hat": "cloth_green",
+   "shirt": "reed"
+  },
+  "player_wyn": {
+   "coat": "cloth_brown",
+   "shirt": "cloth_blue"
+  },
+  "player_tamsin": {
+   "coat": "cloth_yellow",
+   "legs": "cloth_green",
+   "shirt": "cloth_white"
+  },
+  "player_garrick": {
+   "coat": "cloth_white",
+   "legs": "cloth_navy"
+  },
+  "player_brenna": {
+   "coat": "cloth_brown",
+   "hat": "reed"
+  },
+  "player_fenn": {
+   "coat": "cloth_teal",
+   "legs": "cloth_brown",
+   "scarf": "cloth_orange",
+   "hat": "berry",
+   "shirt": "cloth_gray"
+  },
+  "player_hale": {
+   "coat": "leather",
+   "legs": "cloth_navy",
+   "scarf": "cloth_red",
+   "shirt": "cloth_white"
+  },
+  "player_isolde": {
+   "coat": "ice",
+   "legs": "cloth_gray"
+  },
+  "player_dunstan": {
+   "coat": "cloth_orange",
+   "legs": "cloth_brown"
+  },
+  "player_rurik": {
+   "coat": "cloth_black",
+   "legs": "bark_dark",
+   "shirt": "cloth_gray"
+  },
+  "player_maeve": {
+   "coat": "cloth_purple",
+   "legs": "cloth_black"
+  },
+  "player_corwin": {
+   "coat": "cloth_black",
+   "scarf": "cloth_purple"
+  },
+  "player_gilded": {
+   "coat": "cloth_red",
+   "legs": "cloth_black"
+  },
+  "master_ashgrove": {
+   "coat": "cloth_green",
+   "shirt": "cloth_white"
+  },
+  "master_corvane": {
+   "coat": "cloth_yellow",
+   "legs": "cloth_brown"
+  },
+  "master_maelis": {
+   "coat": "cloth_white",
+   "legs": "cloth_purple"
+  },
   "wren": {
    "coat": "cloth_navy",
    "legs": "cloth_brown",
@@ -743,6 +883,18 @@
   "rival_desert",
   "rival_volcanic",
   "rival_tundra",
+  "keeper_market",
+  "keeper_bakery",
+  "keeper_apoth",
+  "keeper_outfit",
+  "keeper_guild",
+  "player_petra",
+  "player_tamsin",
+  "player_brenna",
+  "player_isolde",
+  "player_maeve",
+  "master_ashgrove",
+  "master_maelis",
   "wren"
  ]
 }

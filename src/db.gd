@@ -588,17 +588,17 @@ const ORDER_WAS := ["Mrs. Quill", "Young Tobias", "The Harbormaster", "Dame Ashb
 ## The shops of Inkhaven: who keeps each one, what it is for, and which house on the square it is.
 ## "at" is the house's top-left tile, counted from the middle of the city.
 const SHOPS := {
-	"market": {"name": "Hesper's Stall", "what": "General goods", "keeper": "Hesper Vane", "hello": "Wood, stone, paper, ink. If the blimps bring it in, I sell it.", "house": "npc_stall2_market", "at": [-13, 6], "actor": "actors/merchant", "hue": 0.0},
-	"bakery": {"name": "Crumb & Kettle", "what": "Bakery", "keeper": "Nell Harrow", "hello": "Hungry staff work slowly. So do heroes.", "house": "city2_bakery", "at": [-25, 5], "actor": "actors/villager_b", "hue": 0.08},
-	"apoth": {"name": "The Green Bottle", "what": "Apothecary", "keeper": "Mirin Vale", "hello": "Red potions heal you. Drink one before it is too late.", "house": "city2_apoth", "at": [18, 5], "actor": "actors/villager_c", "hue": 0.36},
-	"smith": {"name": "Hammer & Tongs", "what": "Smith", "keeper": "Bram Ironhand", "hello": "Five new pieces every morning. I upgrade weapons too.", "house": "city2_smith", "at": [18, -5], "actor": "actors/villager_d", "hue": 0.02},
-	"outfit": {"name": "Needle & Rivet", "what": "Outfitter", "keeper": "Odette Marl", "hello": "Five new pieces every morning.", "house": "city2_outfit", "at": [24, 5], "actor": "actors/villager_f", "hue": 0.78},
-	"exchange": {"name": "Collectors' Exchange", "what": "Card dealer", "keeper": "Lumen Arkwright", "hello": "I sell the cards your customers want. What you do with them is up to you.", "house": "city2_exchange", "at": [8, -10], "actor": "actors/trader", "hue": 0.6},
-	"tavern": {"name": "The Gilded Hand", "what": "Tavern", "keeper": "Old Thrum", "hello": "Everyone in here plays cards. Sit down if you brought a deck.", "house": "city2_tavern", "at": [-27, -5], "actor": "actors/villager_d", "hue": 0.12},
-	"guild": {"name": "Heroes' Guild", "what": "Guild hall", "keeper": "Captain Dory", "hello": "Jobs are on the board. We pay when they are done.", "house": "city2_guild", "at": [-17, -10], "actor": "actors/villager_a", "hue": 0.55},
-	"rival": {"name": "Vellum & Vane", "what": "Rival card shop", "keeper": "Corvin Vane", "hello": "Still in business? Good. I like having competition.", "house": "city2_rival", "at": [-11, 17], "actor": "actors/merchant", "hue": 0.78},
-	"stable": {"name": "Stride & Sole", "what": "Running soles and the way north", "keeper": "Tobin Reed", "hello": "Every zone has something in the way. The tool that gets you past it is at the Gilded Hand.", "house": "npc_stall2_travel", "at": [-8, -32], "actor": "actors/villager_g", "hue": 0.1}
-	,"arena": {"name": "Champions' Hall", "what": "Tournaments", "keeper": "Steward Halvard", "hello": "The Regional Championship is every tenth day. Doors open at 5 pm.", "house": "city2_arena", "at": [35, -4], "actor": "actors/trader", "hue": 0.15}}
+	"market": {"name": "Hesper's Stall", "what": "General goods", "keeper": "Hesper Vane", "hello": "Wood, stone, paper, ink. If the blimps bring it in, I sell it.", "house": "npc_stall2_market", "at": [-13, 6], "actor": "actors/keeper_market", "hue": -1.0},
+	"bakery": {"name": "Crumb & Kettle", "what": "Bakery", "keeper": "Nell Harrow", "hello": "Hungry staff work slowly. So do heroes.", "house": "city2_bakery", "at": [-25, 5], "actor": "actors/keeper_bakery", "hue": -1.0},
+	"apoth": {"name": "The Green Bottle", "what": "Apothecary", "keeper": "Mirin Vale", "hello": "Red potions heal you. Drink one before it is too late.", "house": "city2_apoth", "at": [18, 5], "actor": "actors/keeper_apoth", "hue": -1.0},
+	"smith": {"name": "Hammer & Tongs", "what": "Smith", "keeper": "Bram Ironhand", "hello": "Five new pieces every morning. I upgrade weapons too.", "house": "city2_smith", "at": [18, -5], "actor": "actors/keeper_smith", "hue": -1.0},
+	"outfit": {"name": "Needle & Rivet", "what": "Outfitter", "keeper": "Odette Marl", "hello": "Five new pieces every morning.", "house": "city2_outfit", "at": [24, 5], "actor": "actors/keeper_outfit", "hue": -1.0},
+	"exchange": {"name": "Collectors' Exchange", "what": "Card dealer", "keeper": "Lumen Arkwright", "hello": "I sell the cards your customers want. What you do with them is up to you.", "house": "city2_exchange", "at": [8, -10], "actor": "actors/keeper_exchange", "hue": -1.0},
+	"tavern": {"name": "The Gilded Hand", "what": "Tavern", "keeper": "Old Thrum", "hello": "Everyone in here plays cards. Sit down if you brought a deck.", "house": "city2_tavern", "at": [-27, -5], "actor": "actors/keeper_tavern", "hue": -1.0},
+	"guild": {"name": "Heroes' Guild", "what": "Guild hall", "keeper": "Captain Dory", "hello": "Jobs are on the board. We pay when they are done.", "house": "city2_guild", "at": [-17, -10], "actor": "actors/keeper_guild", "hue": -1.0},
+	"rival": {"name": "Vellum & Vane", "what": "Rival card shop", "keeper": "Corvin Vane", "hello": "Still in business? Good. I like having competition.", "house": "city2_rival", "at": [-11, 17], "actor": "actors/keeper_rival", "hue": -1.0},
+	"stable": {"name": "Stride & Sole", "what": "Running soles and the way north", "keeper": "Tobin Reed", "hello": "Every zone has something in the way. The tool that gets you past it is at the Gilded Hand.", "house": "npc_stall2_travel", "at": [-8, -32], "actor": "actors/keeper_stable", "hue": -1.0}
+	,"arena": {"name": "Champions' Hall", "what": "Tournaments", "keeper": "Steward Halvard", "hello": "The Regional Championship is every tenth day. Doors open at 5 pm.", "house": "city2_arena", "at": [35, -4], "actor": "actors/keeper_arena", "hue": -1.0}}
 const SHOP_ORDER := ["market", "bakery", "apoth", "smith", "outfit", "exchange", "tavern", "guild", "rival", "stable", "arena"]
 ## 1.2.0: the tournaments at the Champions' Hall (1.6.0: now only the last; the rest are held at card shops). Every third day, from 5 pm, eight players and one bracket: a quarter-final, a semi-final
 ## and the final, with a match for third place between the two who lose their semi-finals. "prize" is gold for 1st, 2nd and 3rd; the
@@ -628,7 +628,7 @@ const TOUR_REF := 80                       # the strength of that deck's eight b
 const TOUR_MASTERS := ["Lady Ashgrove", "Corvane of the Dunes", "Maelis, the Champion"]      # the three masters of the Ring (RING_MASTERS) enter the top two tournaments, and are the ones to beat
 const TOUR_W := ["Anna Marsh", "Julie Barnes", "Sarah Lowe", "Kate Dane", "Rosie Pike", "Helen Gale", "Wendy Frost", "Tina Moss", "Ellen Webb", "Maggie Cole", "Laura Flint", "Nora Hill", "Beth Rowe", "Diane Cross"]
 const TOUR_M := ["Paul Hale", "Dan Reeve", "Jack Tanner", "Sam Hollis", "Marcus Bell", "Joe Marlow", "Ellis Park", "Ben Starling", "Peter Wray", "Tom Barker", "Rick Ashton", "Will Thorne", "Greg Shaw", "Henry Stone"]
-const TOUR_LOOKS := {"Lady Ashgrove": "patron_e", "Corvane of the Dunes": "collector_g", "Maelis, the Champion": "patron_c"}      # 1.21.0: the masters of the Ring look like nobody else
+const TOUR_LOOKS := {"Lady Ashgrove": "master_ashgrove", "Corvane of the Dunes": "master_corvane", "Maelis, the Champion": "master_maelis"}      # 1.21.0: the masters of the Ring look like nobody else
 ## The regulars at the Gilded Hand, weakest first: beat all six for Card sharp. [name, the island their deck comes from, skill, prize in gold, what they say]. 0.88.0: they sit at the tables on some days (TAVERN_PLAYERS); the prize column is no longer paid: the pot is.
 const REGULARS := [
 	["Jory the Pot-boy", "meadow", 0.2, 60, "I only know the meadow cards. Go easy."],
@@ -645,7 +645,22 @@ const TAVERN_PLAYERS := [
 	["Garrick of the Docks", "coast", 0.55, 1], ["Brenna Mossfoot", "swamp", 0.5, 1], ["Fenn Undercap", "fungal", 0.5, 1], ["Hale the Drover", "steppe", 0.5, 1],
 	["Sister Isolde", "tundra", 0.65, 2], ["Dunstan Sandmere", "desert", 0.8, 2], ["Rurik Ashfist", "volcanic", 0.75, 2], ["Maeve of the Barrens", "barrens", 0.8, 2],
 	["Corwin Blackglass", "crystal", 1.0, 3], ["The Gilded Hand", "volcanic", 1.0, 3]]
-const TAVERN_WOMEN := ["Petra Quickfingers", "Tamsin Reed", "Brenna Mossfoot", "Sister Isolde", "Maeve of the Barrens"]
+## 1.25.0: each of them has a face and a figure of their own (art92_people.py FINE, art360_named.py), and something to say as you sit down: [sheet, before the first game, once you have beaten them].
+const TAVERN_FACES := {
+	"Jory the Pot-boy": ["player_jory", "I only know the meadow cards. Go easy.", "Again? I should be washing cups."],
+	"Petra Quickfingers": ["player_petra", "The loser buys the first round.", "I let you win that one. Probably."],
+	"Wyn Applecart": ["player_wyn", "Good harvest this year. Want to play for some of it?", "My uncle says I play too fast. Let's go again."],
+	"Tamsin Reed": ["player_tamsin", "My brother Tobin taught me. I beat him now.", "I practiced since last time. Really!"],
+	"Garrick of the Docks": ["player_garrick", "I have beaten blimp captains with this deck.", "Nobody at the docks believes you beat me."],
+	"Brenna Mossfoot": ["player_brenna", "Mind the frog. He looks at people's cards.", "The frog says you cheated. I told him to hush."],
+	"Fenn Undercap": ["player_fenn", "Oh. Hello. Have I been here all day?", "You again. Or is it still the same day?"],
+	"Hale the Drover": ["player_hale", "Six days on the road. I could use a game.", "You play like somebody who sleeps indoors."],
+	"Sister Isolde": ["player_isolde", "You need patience to win at the Ring. Have a seat.", "You were patient last time. Let's see about today."],
+	"Dunstan Sandmere": ["player_dunstan", "In the desert we play until sunrise.", "I went over our last game all night."],
+	"Rurik Ashfist": ["player_rurik", "Sit. Shuffle. No talking.", "You hit hard. I like that. Sit."],
+	"Maeve of the Barrens": ["player_maeve", "I saw you coming with my bad eye.", "I know how this one ends. Do you?"],
+	"Corwin Blackglass": ["player_corwin", "Nobody has beaten me in three years.", "One loss in three years. It won't happen twice."],
+	"The Gilded Hand": ["player_gilded", "This tavern is named after me. Let's play.", "You have seen me lose. Few people have."]}
 ## 0.88.0: each tier: its name, what each player puts up to play (in tenths: the winner takes both), the color it is written in, and the
 ## deck they carry: how lucky its cards are and how strong it is (Ring.deck_power) as near as their zone allows. Decks are dealt at random,
 ## and a dealt deck can be far stronger or weaker than its zone suggests: aiming each tier at its own strength keeps the label honest.
@@ -693,7 +708,7 @@ const INTRO := ["Your grandmother ran a card stall in " + CITY + ". Every card s
 	"She dreamed of a Grand Card Hall for the town. Sell enough cards and you can build it."]
 const ENDING := ["The Hollow King falls apart, and the relics in your bag go quiet.", "Whatever it was, it had been draining the world from below for a very long time.", "Your shop is on every map now. The binder is almost full.",
 	"Creatures have been stronger since the Vault opened, and their cards are worth more.", "There is always another card to find."]
-const HALL_HOST := {"name": "The Grand Card Hall", "what": "The building plans", "keeper": "Curator Odell", "hello": "Your ten best cards are on the wall. People pay just to look at them.", "actor": "actors/trader", "hue": 0.55}
+const HALL_HOST := {"name": "The Grand Card Hall", "what": "The building plans", "keeper": "Curator Odell", "hello": "Your ten best cards are on the wall. People pay just to look at them.", "actor": "actors/keeper_hall", "hue": -1.0}
 const HALL_ENDING := ["The last gold leaf goes onto the lantern, and the whole town comes out to look up.", "Your grandmother drew this building on the back of a card, years before you were born.", "A card on every wall, a table for every player, and a bell that rings for every winner.", "People will still be trading cards here long after all of us are gone."]
 const TIERS := ["", "Stall", "Card Shop", "Emporium", "Warehouse", "Factory", "Card Works"]
 const RELICS := {

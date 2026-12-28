@@ -26,7 +26,6 @@ const HAND := 4
 const START_SPIRIT := 1
 const INCOME := 2
 const CAP := 10
-const BEATS := {"fire": "nature", "nature": "earth", "earth": "storm", "storm": "water", "water": "fire", "frost": "shadow", "shadow": "crystal", "crystal": "frost"}
 ## How each creature strikes. 0.91.0: Leap (straight past its rival to the player) is gone; those creatures pounce, charge or sting and
 ## most of them trample (see ABIL). The texts were shortened to fit a card beside its ability.
 const MOVE := {
@@ -963,7 +962,7 @@ static func _strike(s: Dictionary, side: int, lane: int, u: Dictionary, ev: Arra
 		dealt = _at_player(s, side, lane, u, atk + surge, ev)
 		if life and dealt > 0 and heals(s): s.hp[side] = int(s.hp[side]) + dealt; ev.append({"t": "heal_p", "side": side, "n": dealt, "left": int(s.hp[side]), "id": u.id})
 		return
-	var dmg := atk + (1 if BEATS.get(u.st.el, "") == tg.st.el else 0)
+	var dmg := atk                                                       # 1.25.0: elements no longer count here (1 more against one other of the eight: nobody noticed it, and nobody could remember it)
 	if has_kw(s, tg, "flying") and not has_kw(s, u, "flying") and not ranged(u) and not pierce: dmg = mini(dmg, 1)      # 0.91.0: Flying: ground blows only graze it
 	if pat == "slam" and not tg.brace: tg.stun = true
 	if pat == "sting": tg.poison = 9
@@ -1208,7 +1207,7 @@ static func built_deck(style: String, biomes: Array, seed_: int, luck: float, lo
 			v -= absf(float(int(cs.cost) - int(want))) * 4.0                      # the right cost for this step of the curve matters most
 			if int(seen_sp.get(pool[i].sp, 0)) >= COPIES: continue              # two of any creature in a deck, whatever its rarity
 			v -= 1.6 * float(int(seen_sp.get(pool[i].sp, 0)))                    # and not a dozen forms of the same creature
-			if not seen_el.has(String(cs.el)): v += 0.6                         # and not all one element, which one counter would beat
+			if not seen_el.has(String(cs.el)): v += 0.6                         # and not all one element: a deck of all sorts to look at
 			if v > best_v: best_v = v; best = i
 		if best < 0: continue
 		var card: Dictionary = pool[best]; pool.remove_at(best); seen_sp[card.sp] = int(seen_sp.get(card.sp, 0)) + 1; seen_el[String(stats(card).el)] = true; card["uid"] = -100 - out.size(); out.append(card)

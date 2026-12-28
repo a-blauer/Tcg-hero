@@ -35,11 +35,11 @@ static func page(win) -> void:
 	if text == "":
 		if goal < DB.JOURNAL.size(): text = "Your next goal is: %s. %s Come back when you have done it." % [DB.JOURNAL[goal][1], DB.JOURNAL[goal][2]]; pics = GOAL.get(String(DB.JOURNAL[goal][0]), [])
 		else: text = "You have done everything in your grandmother's journal. The rest is up to you."; pics = [["hall", "The Hall"], ["orb:5", "The rarest forms"], ["icon:house", "A bigger shop"]]
-	Desk.pic(st, DB.portrait("actors/wren"), Vector2(24, 37)); Desk.words(st, "Wren", Vector2(112, 22), 118, "LightTitle", 20); Desk.text(st, "She ran the press for your grandmother. Ask her anything.", Vector2(112, 46), 118, "Light", 14, 4)
+	Desk.put(st, Bust.new().setup("actors/wren"), Vector2(9, 9), Vector2(150, 141)); Desk.words(st, "Wren", Vector2(166, 24), 67, "LightTitle", 19, HORIZONTAL_ALIGNMENT_CENTER); Desk.text(st, "She ran the press for your grandmother. Ask her anything.", Vector2(167, 50), 65, "Light", 13, 6, HORIZONTAL_ALIGNMENT_CENTER)      # 1.25.0: at her own size
 	var list := Control.new(); list.mouse_filter = Control.MOUSE_FILTER_PASS; var i := 0; list.custom_minimum_size = Vector2(218, DB.MENTOR.size() * 24.0)
 	for k in DB.MENTOR:
 		var on: bool = k == q; Desk.hot(list, Vector2(0, i * 24.0), Vector2(216, 22), func(b): b.draw_style_box(UIKit.paper_box(Color("fddcb0") if on else (UIKit.PAPER_HI if b.is_hovered() else Color("e5d4b0")), UIKit.LINE, 0, 0, UIKit.BRASS if on else Color(0, 0, 0, 0)), Rect2(0, 0, 216, 22)); Desk.draw_words(b, String(k), Vector2(9, 1), 202.0, 15, UIKit.INK, HORIZONTAL_ALIGNMENT_LEFT, on), func(): win.topic = k; win.rebuild()); i += 1
-	win.keep_scroll(Desk.scroll(st, list, Vector2(11, 112), Vector2(226, 182)), 0.0)
+	win.keep_scroll(Desk.scroll(st, list, Vector2(11, 162), Vector2(226, 132)), 0.0)
 	var s := Desk.sheet(st, "note", Vector2(252, 6), Vector2(349, 290), "gold"); Desk.words(s, q, Vector2(16, 12), 317, "Title", 19); Desk.rule(s, Vector2(16, 35), 317); Desk.text(s, "\"%s\"" % text, Vector2(16, 42), 317, "", 15, 0)
 	var n := pics.size(); var top := 42.0 + Desk.tall("\"%s\"" % text, 317, "", 15) + 8.0
 	if n == 0 or top > 196.0: return                                    # a long answer needs the page to itself

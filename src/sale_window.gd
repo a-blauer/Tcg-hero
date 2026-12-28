@@ -12,7 +12,7 @@ var seen := ""                  # playing together: the last state of the counte
 func cover() -> String: return "red"
 func _init(h, t, cust: Dictionary) -> void:
 	hud = h; town = t; c = cust
-	frame("At the counter", 480, 292); refresh()
+	frame("At the counter", 604, 332); refresh()
 	if not cust.get("remote", false): G.tip("counter", "Ask for the customer's name and chat before you name a price.")
 
 var hold_t := 0.0

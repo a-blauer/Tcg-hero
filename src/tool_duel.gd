@@ -76,15 +76,6 @@ static func cards_of(cards: Array, spells: Array) -> Array:
 static func strength(cards: Array) -> int:
 	## As it is counted everywhere (the hero's deck page, the tournaments): its eight strongest creatures.
 	var p: Array = cards.filter(func(c): return not Ring.is_spell(c)).map(func(c): return Ring.power(c)); p.sort(); p.reverse(); return p.slice(0, 8).reduce(func(a, x): return a + int(x), 0)
-static func element(z: String) -> String:
-	## What most of their creatures are, or "" if there is no such thing.
-	var n := {}; var best := ""
-	for c in deck(z): if not Ring.is_spell(c): var el := String(Ring.stats(c).el); n[el] = int(n.get(el, 0)) + 1
-	for el in n: if best == "" or int(n[el]) > int(n[best]): best = String(el)
-	return best if best != "" and int(n[best]) >= 6 else ""
-static func beaten_by(el: String) -> String:
-	for k in Ring.BEATS: if String(Ring.BEATS[k]) == el: return String(k)
-	return ""
 
 # ------------------------------------------------------------------ the buy-in and the tries
 static func book(z: String) -> Dictionary:

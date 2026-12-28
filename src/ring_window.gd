@@ -1155,13 +1155,16 @@ func _beat_pic(r: Rect2, one: Dictionary) -> void:
 	if one.has("hero"):
 		var worn := []
 		for sl in ["body", "head", "feet"]: var gid := G.worn(sl); var gt := DB.gear_no(gid) if gid != "" else 0; worn.append(DB.gear_art(gt) if gt >= 100 else gt)
-		var tex: Texture2D = Looks.baked(G.state.player.get("look", {}), worn) if side == 0 else Looks.dyed(String(cfg.get("actor", "actors/trader")), float(cfg.get("hue", -1.0)))
-		if side == 1 and cfg.has("face"): c.draw_texture_rect_region(DB.portrait(String(cfg.face)), inn, Rect2(10, 6, 44, 44)); return      # 1.24.0: somebody with a portrait of their own
+		if side == 1: c.draw_texture_rect_region(_their_face(), inn, Rect2(10, 8, 44, 44)); return      # 1.25.0: as they are up close, everybody (those who play for the travel tools were the first)
+		var tex: Texture2D = Looks.baked(G.state.player.get("look", {}), worn)
 		c.draw_texture_rect_region(tex, inn, Rect2(4, 7 + (40 if tex.get_height() >= 120 else 0), 24, 24)); return
 	if bool(one.get("down", false)): _draw_back(inn); return
 	var card: Dictionary = one.card
 	if Ring.is_spell(card): SpellFace.picture_crop(c, String(card.spell), inn)
 	else: CardPic.draw_crop(c, String(card.sp), clampi(int(card.v), 0, 4), inn)
+func _their_face() -> Texture2D:
+	## Whoever you play, up close, in the clothes they wear.
+	var who := String(cfg.get("face", cfg.get("actor", "actors/trader"))).get_file(); return Looks.dyed("portraits/" + who, float(cfg.get("hue", -1.0)))
 func reveal_trap(card: Dictionary) -> bool: return Ring.is_spell(card) and String(Ring.SPELLS[card.spell].kind) == "trap"
 
 func _shot(e: Dictionary) -> void:
@@ -1394,10 +1397,10 @@ func _draw_heroes() -> void:
 		var tx: float = SEAT_X; var top: float = ROW_Y[side] + 2.0; var feet: float = top + 55.0
 		var sh := Vector2(randf_range(-2, 2), randf_range(-2, 2)) if hurt_t[side] > 0.0 else Vector2.ZERO
 		var tint := Color(3, 1.4, 1.4) if hurt_t[side] > 0.0 else Color.WHITE
-		var tex: Texture2D = Looks.baked(G.state.player.get("look", {}), worn) if side == 0 else Looks.dyed(String(cfg.get("actor", "actors/trader")), float(cfg.get("hue", -1.0)))      # 1.7.0: head and shoulders, facing you, in a frame
-		var bob := 1.0 if fmod(tick + side * 0.7, 2.4) < 1.2 else 0.0; var win := Rect2(tx - 26, top + 4, 52, 54); var row := 40 if tex.get_height() >= 120 else 0; var fallen: bool = int(show_hp[side]) <= 0
+		var tex: Texture2D = Looks.baked(G.state.player.get("look", {}), worn) if side == 0 else null      # 1.7.0: head and shoulders, facing you, in a frame
+		var bob := 1.0 if fmod(tick + side * 0.7, 2.4) < 1.2 else 0.0; var win := Rect2(tx - 26, top + 4, 52, 54); var row := 40 if side == 0 and tex.get_height() >= 120 else 0; var fallen: bool = int(show_hp[side]) <= 0
 		var src := Rect2(3, row + 8, 26, 27); var dst := win; dst.position += sh; dst.position.y += bob; dst.size.y -= bob; src.size.y -= bob / 2.0
-		if side == 1 and cfg.has("face"): c.draw_texture_rect_region(DB.portrait(String(cfg.face)), Rect2(dst.position.round(), dst.size), Rect2(6, 5, 52, 54.0 - bob), Color(0.5, 0.45, 0.55) if fallen else tint)      # 1.24.0: somebody with a portrait of their own
+		if side == 1: c.draw_texture_rect_region(_their_face(), Rect2(dst.position.round(), dst.size), Rect2(6, 5, 52, 54.0 - bob), Color(0.5, 0.45, 0.55) if fallen else tint)      # 1.25.0: everybody has a portrait
 		else: c.draw_texture_rect_region(tex, Rect2(dst.position.round(), dst.size), src, Color(0.5, 0.45, 0.55) if fallen else tint)
 		var pr := Rect2(tx - 32, top + 67, 64, 30)
 		c.draw_texture_rect(DB.icon("heart"), Rect2(tx - 28, pr.position.y + 4, 16, 16), false)
@@ -2178,14 +2181,14 @@ func _card_rows(card: Dictionary, live) -> Array:
 			if cost > int(s.spirit[0]): rows.append(["line", "You have %d spirit." % int(s.spirit[0]), Color("ff9a8a"), F10, 13])
 			elif Ring.targets(s, 0, card).is_empty(): rows.append(["line", Ring.can_cast(s, 0, hover_card, [-1, -1]) + ".", Color("ff9a8a"), F10, 13])
 		return rows
-	var st := Ring.stats(card); var sp = DB.species[card.sp]; var mv: Array = Ring.MOVE[st.pat]; var beats: String = Ring.BEATS.get(st.el, "")
+	var st := Ring.stats(card); var sp = DB.species[card.sp]; var mv: Array = Ring.MOVE[st.pat]
 	var full_nm := String(st.name); var base_nm := String(sp.name)
 	if full_nm != base_nm and full_nm.ends_with(base_nm) and DB.fonts[F15].get_string_size(full_nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > 150.0:      # 0.89.0: a long name with its traits ran out of the panel: the traits go on their own line
 		rows.append(["head", base_nm, DB.RARITY_COL[int(card.v)].lightened(0.4), F15, 16, "", String(st.el)]); rows.append(["line", full_nm.trim_suffix(base_nm).strip_edges(), UIKit.DIM, F10, 13])
 	else: rows.append(["head", full_nm, DB.RARITY_COL[int(card.v)].lightened(0.4), F15, 16, "", String(st.el)])
 	# 0.94.0: the panel is read at a glance: its numbers, then one short entry per thing it does, each with its mark and a name, then what is on it now as small tags
-	if live != null: rows.append(["stats", [["sword", str(int(live.get("atk", st.atk)))], ["heart", "%d/%d" % [maxi(0, int(live.hp)), int(live.get("max", st.hp))]], ["boot", str(st.spd)]], Color.WHITE, F15, 16, beats])
-	else: rows.append(["stats", [["mana", str(st.cost)], ["sword", str(st.atk)], ["heart", str(st.hp)], ["boot", str(st.spd)]], Color.WHITE, F15, 16, beats])
+	if live != null: rows.append(["stats", [["sword", str(int(live.get("atk", st.atk)))], ["heart", "%d/%d" % [maxi(0, int(live.hp)), int(live.get("max", st.hp))]], ["boot", str(st.spd)]], Color.WHITE, F15, 16])
+	else: rows.append(["stats", [["mana", str(st.cost)], ["sword", str(st.atk)], ["heart", str(st.hp)], ["boot", str(st.spd)]], Color.WHITE, F15, 16])
 	rows.append(["item", "sword", String(mv[0]), String(mv[1]), Color("ffe08a")])
 	var kws: Array = live.get("kws", st.kw) if live != null else st.kw
 	var silenced: bool = live != null and bool(live.get("mute", false))
@@ -2317,10 +2320,6 @@ func _draw_rows(rows: Array, lines: Array, r: Rect2) -> void:
 				for st in row[1]:
 					c.draw_texture(DB.icon(String(st[0])), Vector2(sx, cy - 1)); sx += 17.0
 					sx += _str(Vector2(sx, cy + 11), String(st[1]), Color.WHITE, Rect2(sx, 0, box.end.x - sx, 0), HORIZONTAL_ALIGNMENT_LEFT, F15, 16) + 8.0
-				if row.size() > 5 and String(row[5]) != "":                 # 0.94.0: the element it does +1 against, as a mark at the end of the numbers
-					var vs := "+1 vs" if box.end.x - sx >= 44.0 else "+1"
-					c.draw_texture(DB.icon("el_" + String(row[5])), Vector2(box.end.x - 16, cy - 1))
-					_str(Vector2(box.end.x - 52, cy + 11), vs, Color("ffd890"), Rect2(box.end.x - 52, 0, 34, 0), HORIZONTAL_ALIGNMENT_RIGHT, F10, 13)
 				cy += 16.0
 				c.draw_rect(Rect2(box.position.x, cy - 1, box.size.x, 1), Color("3a3048"))
 			"rule": c.draw_rect(Rect2(box.position.x, cy + 2, box.size.x, 1), Color("3a3048")); cy += 5.0
@@ -2352,7 +2351,7 @@ const RULES := ["Play cards with your spirit, then press Fight. You gain 2 spiri
 	"Spells are used once. Utility cards stay in play or give cards and spirit. Traps are placed face down. Gear goes on a creature. A field affects both players.",
 	"Dead creatures and used cards are gone for the rest of the match. Each player has %d health, and the first to reach zero loses.",
 	"Creatures have keywords such as Guard, Flying and Trample, plus abilities of their own. With Trample, extra damage from a killing hit goes to your opponent.",
-	"Each element does 1 extra damage against one other element. Hover over anything to read about it."]
+	"Hover over anything to read about it."]
 
 func _draw_help() -> void:
 	## How to play, over the whole table: the lines are measured, and set smaller if they would not all fit.
