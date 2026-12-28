@@ -1076,7 +1076,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_new371", "_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -11553,6 +11553,91 @@ func _own_deck(n := 20) -> void:
 	G.state.cards = []; G.state.player.deck.fill(0); G.spell_deck().clear(); var kinds: Array = DB.by_biome["meadow"] + DB.by_biome["forest"] + DB.by_biome["autumn"]
 	for j in n: var c := G.make_inst(String(kinds[j / 2]), 1, 1.0); c["uid"] = 910000 + j; c.v = 0; c.mods = []; G.state.cards.append(c); G.state.player.deck[j] = c.uid
 	G.changed.emit()
+func _astray(w: World) -> Array: return G.state.buildings.filter(func(b): return not BringIn.stands(w, b)).map(func(b): return "%s at %d,%d" % [b.type, int(b.tx), int(b.ty)])
+func _piled(w: World) -> Array:
+	## Pieces that stand on one another.
+	var out := []; var fl: Array = G.state.buildings.filter(func(b): return DB.BUILDINGS.has(String(b.type)) and Decor.blocks(String(b.type)))
+	for i in fl.size():
+		for j in i: if w.town.rect_of(fl[i]).intersects(w.town.rect_of(fl[j])): out.append("%s on %s" % [fl[i].type, fl[j].type])
+	return out
+func _drawn(w: World) -> Array:
+	## Pieces that have no picture where they stand.
+	var out := []
+	for b in G.state.buildings:
+		var n = w.town.nodes.get(int(b.uid))
+		if n == null or not is_instance_valid(n) or not n.is_visible_in_tree() or n.texture == null or n.modulate.a < 0.9 or int(n.get_meta("was").tx) != int(b.tx) or int(n.get_meta("was").ty) != int(b.ty): out.append("%s is not drawn at %d,%d" % [b.type, int(b.tx), int(b.ty)])
+	return out
+func _wheel(at: Vector2, down: bool, n := 1) -> void:
+	for i in n:
+		var m := InputEventMouseMotion.new(); m.position = at; m.global_position = at; main.get_viewport().push_input(m, true); await get_tree().process_frame
+		for on in [true, false]:
+			var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_WHEEL_DOWN if down else MOUSE_BUTTON_WHEEL_UP; e.pressed = on; e.position = at; e.global_position = at; main.get_viewport().push_input(e, true)
+		await get_tree().process_frame
+func _new371() -> void:
+	# ---- 1.25.1: whatever was built stands in the shop's rooms, in a save from any version and in a shop that grows; the wheel stays with the list it is on ----
+	var hud = main.hud; var w: World = main.world; hud.close_window(false); if not w.zone.is_empty(): w.leave()
+	w.spawn_t = 99999.0; var kept := G.state.duplicate(true); var slot: int = G.slot; var odd := []
+	# a shop of today keeps everything where it is
+	var pos := {}; for b in G.state.buildings: pos[int(b.uid)] = [int(b.tx), int(b.ty)]
+	check(BringIn.all(w) == 0 and G.state.buildings.all(func(b): return pos[int(b.uid)] == [int(b.tx), int(b.ty)]) and _astray(w).is_empty(), "a shop of today is left as it is  %s" % str(_astray(w)))
+	# the shop grows: what hangs on the back room's wall, what stands in the loft and what is out front go with their walls, and are drawn there
+	G.state.hall_level = 4; G.state["loft"] = true; w.rebuild_shop(); w.enter_shop(); await wait(0.4); G.state.gold = 9000000; var t: Town = w.town; var put := {}
+	var bk := w.back_rect(); var lf := w.loft_rect(); var sr := t.street_rect()
+	for q in [["d_wall_shelf", Rect2i(bk.position.x + 6, bk.position.y, bk.size.x - 12, 1)], ["d_realm_map", Rect2i(lf.position, Vector2i(lf.size.x, 1))], ["smelter", lf], ["loom", lf], ["d_street_bench", sr]]:
+		for k in DB.BUILDINGS[q[0]].cost: if k != "gold": G.state.items[k] = 900
+		w.player.position = Vector2((q[1].get_center().x + 0.5) * 16.0, (q[1].end.y + (3 if q[0] != "d_street_bench" else -5)) * 16.0); t.start_placing(String(q[0])); t.place_rot = 0
+		for y in range(q[1].position.y, q[1].end.y):
+			for x in range(q[1].position.x, q[1].end.x): if not put.has(q[0]) and t.can_place(String(q[0]), Vector2i(x, y), 0) == "" and t.place_at(String(q[0]), Vector2i(x, y)): put[q[0]] = G.state.buildings[-1]
+		t.stop_placing()
+	check(put.size() == 5, "a shelf, a map, two machines and a bench are set out (%s)" % str(put.keys())); var from := {}; for k in put: from[k] = Vector2i(int(put[k].tx), int(put[k].ty))
+	var old_loft := w.loft_rect(); var y0 := w.shop_rect().end.y; G.state.hall_level = 5; w.keep_loft(old_loft); t.refresh_facade(); await wait(0.3); var up := w.back_rect().position.y - bk.position.y; var out := w.shop_rect().end.y - y0
+	odd = _astray(w) + _drawn(w) + _piled(w)
+	check(up < 0 and out > 0 and put.size() == 5 and int(put["d_wall_shelf"].ty) == w.back_rect().position.y and int(put["d_wall_shelf"].tx) == from["d_wall_shelf"].x and int(put["d_realm_map"].ty) == w.loft_rect().position.y and int(put["smelter"].ty) - from["smelter"].y == up \
+		and int(put["loom"].ty) - from["loom"].y == up and int(put["d_street_bench"].ty) - from["d_street_bench"].y == out and odd.is_empty(), "when the shop grows they all go with their walls, and are drawn where they are  %s" % str(odd))
+	# a loft built where something stands: its stairs come out clear
+	G.state["loft"] = false; var bk2 := w.back_rect(); var there := []; for b in G.state.buildings.duplicate(): if w.town.rect_of(b).intersects(Rect2i(bk2.position, Vector2i(8, 4))) or w.loft_rect().has_point(Vector2i(int(b.tx), int(b.ty))): G.state.buildings.erase(b)
+	for q in [["loom", Vector2i(2, 0)], ["d_wall_clock", Vector2i(3, 0)]]: var nb := {"uid": G.uid(), "type": q[0], "tx": bk2.position.x + q[1].x, "ty": bk2.position.y + q[1].y, "lvl": 1, "rot": 0}; G.state.buildings.append(nb); there.append(nb)
+	t.net_sync(true); check(_astray(w).is_empty(), "a loom and a clock stand and hang at the end of the back room  %s" % str(_astray(w))); G.state["loft"] = true; w.rebuild_shop(); await wait(0.2)
+	var stair := Rect2i(w.loft_door().x - 1, bk2.position.y, 4, 2)
+	check(_astray(w).is_empty() and _drawn(w).is_empty() and _piled(w).is_empty() and w.town.by_uid(int(there[0].uid)) == there[0] and not w.town.rect_of(there[0]).intersects(stair) and not stair.has_point(Vector2i(int(there[1].tx), int(there[1].ty))) and int(there[1].ty) == bk2.position.y, "and step aside for the loft's stairs (to %d,%d and %d,%d)  %s" % [int(there[0].tx) - bk2.position.x, int(there[0].ty) - bk2.position.y, int(there[1].tx) - bk2.position.x, int(there[1].ty) - bk2.position.y, str(_astray(w) + _drawn(w))])
+	# the wheel over the list of the Build screen, at either end of it, is the list's; over the shop it zooms the shop
+	odd.clear(); var tab0 := DecorScreen.tab; hud.open_decor(); await wait(0.4); var dc = hud.decor
+	for tb in ["stations", "decor", "outside", "rooms"]:
+		dc.set_tab(tb); await wait(0.2); var z: float = dc.zoom; var at: Vector2 = w.cam.position; var sc: ScrollContainer = null
+		for n in (dc.stations if tb == "stations" else dc.shelf).find_children("*", "ScrollContainer", true, false): sc = n
+		if sc == null: odd.append(tb + " has no list"); continue
+		sc.scroll_vertical = 0; await _wheel(Vector2(100, 200), false, 3); var top_ok: bool = dc.zoom == z and w.cam.position == at
+		await _wheel(Vector2(100, 200), true, 2); var ran := sc.scroll_vertical > 0; sc.scroll_vertical = 99999; await get_tree().process_frame; await _wheel(Vector2(100, 200), true, 3)
+		if not top_ok or not ran or dc.zoom != z or w.cam.position != at: odd.append("%s: %s %s, zoom %.1f to %.1f" % [tb, top_ok, ran, z, dc.zoom])
+		await _wheel(Vector2(300, 12), true, 1); if dc.zoom != z: odd.append(tb + ": the band at the top")
+		await _wheel(Vector2(480, 220), z > 1.0, 1); if dc.zoom == z: odd.append(tb + ": the shop no longer zooms")
+		dc._apply_zoom(z)
+	check(odd.is_empty(), "the mouse wheel over the Build screen's list never moves or zooms the shop  %s" % str(odd)); dc.close(); DecorScreen.tab = tab0; await wait(0.2)
+	# saves made by older versions (tests/old_saves; dev_tools/old_save.sh makes them): everything they had is there, in a room, in the same order, on nothing else
+	for f in DirAccess.get_files_at("res://tests/old_saves"):
+		if not f.ends_with(".json"): continue
+		var raw = JSON.parse_string(FileAccess.get_file_as_string("res://tests/old_saves/" + f)); DirAccess.copy_absolute(ProjectSettings.globalize_path("res://tests/old_saves/" + f), ProjectSettings.globalize_path(G.save_path(6)))
+		var trash := FileAccess.open(G.save_path(6), FileAccess.WRITE); trash.store_string(JSON.stringify(raw)); trash.close(); main.show_title(); await wait(0.1); var opened: bool = G.load_game(6); main.start_game(false); await wait(1.0); w = main.world; w.spawn_t = 99999.0
+		odd = _astray(w) + _drawn(w) + _piled(w); var same := 0; var by: Vector2i = w._shop_mid() - (BringIn.OLD_MID if int(raw.version) < 11 else w._shop_mid())
+		for b in raw.buildings:
+			var now: Dictionary = w.town.by_uid(int(b.uid))
+			if now.is_empty() or String(now.type) != String(b.type): odd.append("the %s is gone" % b.type)
+			elif int(now.tx) == int(b.tx) + by.x and int(now.ty) == int(b.ty) + by.y: same += 1
+		check(opened and odd.is_empty() and w.in_shop() and (same >= raw.buildings.size() / 2 or int(raw.version) < 7) and w.town.till().distance_to(w.player.position) < 400.0, "a save from %s opens with all it had built in the shop, %d of %d where they stood  %s" % [f.trim_suffix(".json"), same, raw.buildings.size(), str(odd)])
+		if int(raw.version) >= 7 and int(raw.version) < 11: check((G.state.tip_log as Array).has("Your stations are back in your shop."), "and it is said, once")
+	# one that a later version had opened since, with half a new shop beside the lost one; and one so full that something has no place
+	w = main.world; var lost: Array = G.state.buildings.filter(func(b): return String(b.type) in ["storehouse", "loom", "market_stall", "mailbox"]); var was := {}
+	for b in lost: b.tx = int(b.tx) + BringIn.OLD_MID.x - w._shop_mid().x; b.ty = int(b.ty) + BringIn.OLD_MID.y - w._shop_mid().y; var twin: Dictionary = b.duplicate(true); twin.uid = G.uid(); twin.tx = int(b.tx) - BringIn.OLD_MID.x + w._shop_mid().x; twin.ty = int(b.ty) - BringIn.OLD_MID.y + w._shop_mid().y; was[int(twin.uid)] = [twin.tx, twin.ty]; G.state.buildings.append(twin)
+	var moved := BringIn.all(w); w.town.net_sync(true); odd = _astray(w) + _piled(w) + _drawn(w)
+	check(lost.size() >= 4 and moved == lost.size() and odd.is_empty() and was.keys().all(func(u): return [w.town.by_uid(u).tx, w.town.by_uid(u).ty] == was[u]), "what was built since stays, and what was lost finds room beside it (%d of %d)  %s" % [moved, lost.size(), str(odd)])
+	var fr := w.shop_rect(); for b in G.state.buildings.filter(func(b): return DB.side_of(String(b.type)) == "front" and String(b.type) not in ["town_hall", "mailbox"] or Decor.is_decor(String(b.type))): G.state.buildings.erase(b)
+	for y in range(fr.position.y, fr.end.y, 2):
+		for x in range(fr.position.x, fr.end.x, 3):
+			var cs := {"uid": G.uid(), "type": "market_stall", "tx": x, "ty": y, "lvl": 1, "rot": 0}; if BringIn.fits(w, cs, Vector2i(x, y), BringIn.standing(w), 2): G.state.buildings.append(cs)
+	for y in range(fr.position.y, fr.end.y): for x in range(fr.position.x, fr.end.x): var st := {"uid": G.uid(), "type": "stone_marker", "tx": x, "ty": y, "lvl": 1, "rot": 0}; if BringIn.fits(w, st, Vector2i(x, y), BringIn.standing(w), 2): G.state.buildings.append(st)
+	G.state.gold = 100; var n0: int = G.state.buildings.size(); var wood := G.count("wood"); G.state.buildings.append({"uid": 987654, "type": "market_stall", "tx": 3, "ty": 3, "lvl": 2, "rot": 0}); G.state.buildings.append({"uid": 987655, "type": "d_street_bench", "tx": 3, "ty": 9, "lvl": 1, "rot": 0}); var kept_st := G.stored("d_street_bench")
+	BringIn.all(w); check(G.state.buildings.size() == n0 and G.count("wood") >= wood + int(DB.BUILDINGS.market_stall.cost.wood) and G.state.gold > 100 and G.stored("d_street_bench") == kept_st + 1 and _astray(w).is_empty(), "in a shop with no room left, a station's whole cost comes back and a decoration goes into storage (%d wood, %d gold)" % [G.count("wood") - wood, G.state.gold - 100])
+	G.delete_save(6); main.show_title(); await wait(0.1); G.state = kept; G.slot = slot; G.recalc(); main.start_game(false); await wait(1.0); main.world.spawn_t = 99999.0; G.changed.emit()
 func _new370() -> void:
 	# ---- 1.25.0: everyone seen up close is painted once, large, and stands at that size in their shop, at your counter and at the card tables ----
 	var hud = main.hud; var w: World = main.world; hud.close_window(false); if w.in_shop() or not w.zone.is_empty(): w.leave()

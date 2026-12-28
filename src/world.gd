@@ -331,6 +331,8 @@ func _ready() -> void:
 func setup(first_time: bool) -> void:
 	generate(int(G.state.seed))
 	town = Town.new(); town.world = self; add_child(town)
+	if G.state.get("relocate", false): _relocate()
+	BringIn.all(self)                                                   # 1.25.1: everything you have built stands in the shop, whatever version the save is from
 	blocks[SHOP_SLOT] = _gen_shop()
 	if first_time:
 		var r := shop_rect(); var cx := r.position.x + r.size.x / 2
@@ -351,7 +353,6 @@ func setup(first_time: bool) -> void:
 	for k in (G.state.get("cut", {}) as Dictionary):
 		if once.has(int(k)): G.state.cut[k] = NEVER
 		harvested[int(k)] = int(G.state.cut[k])      # what was felled earlier today stays felled
-	if G.state.get("relocate", false): _relocate()
 	town.build_all()
 	player = Player.new(); player.world = self; player.position = Vector2(G.state.player.x, G.state.player.y); ents.add_child(player)
 	cam = Camera2D.new(); cam.position_smoothing_enabled = true; cam.position_smoothing_speed = 9.0
@@ -395,11 +396,12 @@ func _add_line(types: Array = DB.LINE) -> void:
 func _add_mailbox() -> void:
 	## Every shop has one Letter Box. It stands against the back wall of the shop floor, left of the counter, well clear of both doors.
 	var r := shop_rect(); var sd := staff_door(); var cx := r.position.x + r.size.x / 2
+	var box := {"uid": 0, "type": "mailbox", "tx": 0, "ty": 0, "lvl": 1}; var taken := BringIn.standing(self)
 	for y in range(r.position.y + 1, r.end.y - 2):
 		for x in range(r.position.x + 1, r.end.x - 1):
 			if absi(x - sd.x) <= 1 or (absi(x - cx) <= 1 and y > r.end.y - 4): continue
-			if town.can_place("mailbox", Vector2i(x, y), 0, true):
-				G.state.buildings.append({"uid": G.uid(), "type": "mailbox", "tx": x, "ty": y, "lvl": 1}); return
+			if BringIn.fits(self, box, Vector2i(x, y), taken, 1):         # 1.25.1: by footprint (Town.can_place says no to everything while the shop is being laid out, and that was taken for a yes: it could land on something)
+				box.uid = G.uid(); box.tx = x; box.ty = y; G.state.buildings.append(box); return
 
 func _add_altar() -> void:
 	## 1.0.3: the Imbuing Altar stands in the back room from the start, against the back wall towards the Finished Cards bin (the beginner's
@@ -413,9 +415,11 @@ func _add_altar() -> void:
 	for y in range(r.position.y, r.end.y - th + 1):
 		for x in range(r.position.x, r.end.x - tw + 1): spots.append(Vector2i(x, y))
 	spots.sort_custom(func(a, c): return [absi(a.y - near.y), absi(a.x - near.x)] < [absi(c.y - near.y), absi(c.x - near.x)])
-	for s in spots:
-		if room_free(Rect2i(s, Vector2i(tw, th + 1))):              # and a tile in front of it to stand on
-			G.state.buildings.append({"uid": G.uid(), "type": "imbue_altar", "tx": s.x, "ty": s.y, "lvl": 1, "rot": 0}); return
+	var altar := {"uid": 0, "type": "imbue_altar", "tx": 0, "ty": 0, "lvl": 1, "rot": 0}; var taken := BringIn.standing(self)
+	for how in 2:                                                    # 1.25.1: where it stands in nobody's way, if there is such a place (in an older shop with a full back wall it stood right in front of the stations)
+		for s in spots:
+			if room_free(Rect2i(s, Vector2i(tw, th + 1))) and (how > 0 or BringIn.fits(self, altar, s, taken, 0)):      # and a tile in front of it to stand on
+				altar.uid = G.uid(); altar.tx = s.x; altar.ty = s.y; G.state.buildings.append(altar); return
 	G.state.buildings.append({"uid": G.uid(), "type": "imbue_altar", "tx": r.position.x + 1, "ty": r.end.y - 3, "lvl": 1, "rot": 0})      # a full room: it waits to be moved
 
 func room_free(f: Rect2i) -> bool:
@@ -1176,6 +1180,7 @@ func rebuild_shop() -> void:
 		_limits(); _update_chunks(true)
 	town.room.queue_redraw()
 	if town.front != null: town.front.rebuild()                     # 0.90.0: the street outside moves with the front wall
+	town.settle()                                                       # 1.25.1: and so does everything that hangs on a wall or stands past one
 
 func home_way(here: String) -> Vector2:
 	## Where the chart in the corner points for the way home from a place: the shop door in the city; in a zone, its blimp station once you have found it,

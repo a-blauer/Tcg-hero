@@ -177,6 +177,12 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.25.1: Your stations are back in old saves.**
+- **Fixed:** a shop started before December 12 opened empty. The game still counted your stations and display cases as built, but they stood at the spot on the map where the shop used to be. Open the save and they are back in your shop, set out the way you had them. If something you built since is in the way, the old piece goes to the nearest free spot. Newer saves were never affected.
+- **Fixed:** in the Build menu, scrolling past the top or bottom of the list zoomed the view of your shop. The wheel now stays with the list.
+- **Fixed:** when you expand the shop, shelves and clocks on the back room's wall, stations in the loft and pieces out front move with their walls right away. Some hung in the middle of the room, and the rest only moved when you opened the save again. A station that would block the new loft stairs steps aside.
+- Everyone who plays together needs this version.
+
 **Changes in 1.25.0: Faces.**
 - **Everyone up close, painted again.** All 125 people you can see up close have new, large pictures in the style of the eleven who play for the travel tools: shopkeepers, customers, children, collectors, your staff, the tavern's players, the tournament masters and Wren. They breathe, blink, and look calm and friendly. Shirts, sleeves and dresses are in one piece, and everybody has arms. Men look like men and women like women.
 - **Thirty of them have a look of their own.** The twelve shopkeepers, the fourteen tavern players, the three masters and Wren used to be townspeople in other clothes. Now each has a face, clothes and a figure in town that nobody else has.

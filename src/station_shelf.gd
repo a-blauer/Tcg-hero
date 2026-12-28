@@ -21,7 +21,7 @@ func _init(s) -> void:
 	screen = s; mouse_filter = Control.MOUSE_FILTER_IGNORE; position = Vector2(0, DecorScreen.TOP_H); size = Vector2(640, 360.0 - DecorScreen.TOP_H)
 
 func _ready() -> void:
-	var side := PanelContainer.new(); side.theme_type_variation = "HeroSlim"; side.mouse_filter = Control.MOUSE_FILTER_STOP; side.size = Vector2(W, size.y); side.custom_minimum_size = side.size; add_child(side)
+	var side := PanelContainer.new(); side.theme_type_variation = "HeroSlim"; side.mouse_filter = Control.MOUSE_FILTER_STOP; side.mouse_force_pass_scroll_events = false; side.size = Vector2(W, size.y); side.custom_minimum_size = side.size; add_child(side)      # 1.25.1: the wheel is the list's own while the pointer is on it: at its end it went on to the shop behind, and zoomed that
 	var v := UIKit.vbox(4); side.add_child(v); var pills := UIKit.hbox(3); v.add_child(pills)
 	for p in [["all", "All"], ["can", "Can build now"], ["new", "Not built yet"]]:
 		pills.add_child(screen._pill(String(p[1]), only == p[0], func(): only = String(p[0]); Sfx.play("ui_click", 0.5); screen.refresh_tray()))

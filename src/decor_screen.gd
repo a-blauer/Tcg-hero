@@ -128,7 +128,7 @@ func look_at_px(p: Vector2) -> void:
 
 # ------------------------------------------------------------------ the band along the top
 func _build_top() -> void:
-	top = PanelContainer.new(); top.theme_type_variation = "HeroSlim"; top.position = Vector2(0, 0); top.size = Vector2(640, TOP_H); top.custom_minimum_size = top.size; top.mouse_filter = Control.MOUSE_FILTER_STOP; add_child(top)
+	top = PanelContainer.new(); top.theme_type_variation = "HeroSlim"; top.position = Vector2(0, 0); top.size = Vector2(640, TOP_H); top.custom_minimum_size = top.size; top.mouse_filter = Control.MOUSE_FILTER_STOP; top.mouse_force_pass_scroll_events = false; add_child(top)
 	var row := UIKit.hbox(2); top.add_child(row)
 	var ttl := UIKit.label("Build", "LightStrong"); ttl.add_theme_font_size_override("font_size", 16); ttl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; row.add_child(ttl); row.add_child(UIKit.spacer(8))
 	for t in TABS:
@@ -204,7 +204,7 @@ func _fill_try() -> void:
 	if try_bar != null: try_bar.queue_free(); try_bar = null
 	if Decor.trying.is_empty(): return
 	var part := String(Decor.trying.part); var id := String(Decor.trying.id); var free_ := DecorShelf.is_free(part, id); var cost: Dictionary = {} if free_ else DecorShelf.price(part); var gain := DecorShelf.points(part, id) - DecorShelf.points(part, DecorShelf.real(part))
-	try_bar = PanelContainer.new(); try_bar.theme_type_variation = "Card"; try_bar.mouse_filter = Control.MOUSE_FILTER_STOP; add_child(try_bar); var v := UIKit.vbox(3); try_bar.add_child(v)
+	try_bar = PanelContainer.new(); try_bar.theme_type_variation = "Card"; try_bar.mouse_filter = Control.MOUSE_FILTER_STOP; try_bar.mouse_force_pass_scroll_events = false; add_child(try_bar); var v := UIKit.vbox(3); try_bar.add_child(v)
 	var h := UIKit.hbox(6); v.add_child(h); var sw := DecorShelf.Swatch.new(); sw.part = part; sw.id = id; sw.custom_minimum_size = Vector2(44, 30); h.add_child(sw); var tv := UIKit.vbox(-2); tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(tv)
 	tv.add_child(UIKit.label("Preview: %s" % String(DecorShelf._table(part)[id][0]), "Strong"))
 	var where: String = {"wall": "%s walls", "floor": "%s floor", "paint": "Shop front paint", "frame": "Window frames", "awning": "Awning"}[part]; if where.contains("%s"): where = where % String(Decor.ROOMS[room_id])
@@ -290,7 +290,7 @@ func _where(id: String) -> String:
 	return "%s, %d by %d" % [{"front": "Shop floor", "back": "Back room", "any": "Either room"}[DB.side_of(id)], int(at.tw), int(at.th)]
 # ------------------------------------------------------------------ a piece in the shop, picked out
 func _build_sel() -> void:
-	sel_bar = PanelContainer.new(); sel_bar.theme_type_variation = "HeroSlim"; sel_bar.visible = false; sel_bar.mouse_filter = Control.MOUSE_FILTER_STOP; add_child(sel_bar)
+	sel_bar = PanelContainer.new(); sel_bar.theme_type_variation = "HeroSlim"; sel_bar.visible = false; sel_bar.mouse_filter = Control.MOUSE_FILTER_STOP; sel_bar.mouse_force_pass_scroll_events = false; add_child(sel_bar)
 func select(b: Dictionary) -> void:
 	if b.is_empty(): deselect(); return
 	sel = b; Sfx.play("ui_click", 1.2); _fill_sel(); _show_info(); marks.queue_redraw()
@@ -383,6 +383,7 @@ func handle(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled(); return
 	if e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_MIDDLE: pan_from = e.position if e.pressed else Vector2.INF; get_viewport().set_input_as_handled(); return
+		if e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and over_ui(): get_viewport().set_input_as_handled(); return      # 1.25.1: a turn of the wheel over a list, a band or a button is not for the shop
 		if not e.pressed:
 			if e.button_index == MOUSE_BUTTON_LEFT:
 				if dragging and town.placing != "" and not town.moving.is_empty(): town.try_place()

@@ -1680,6 +1680,26 @@ func _rug_why(type: String, t: Vector2i, rot: int) -> String:
 		if int(b.get("uid", 0)) == skip_uid or (not moving.is_empty() and is_same(b, moving)) or Decor.spot(String(b.type)) != "rug": continue
 		if rect_of(b).intersects(r): return "There is already a rug there"
 	return ""
+func clear_why(room: Rect2i, side: String, x: int, y: int) -> String:
+	## Why nothing may take up this tile of a room, or "": it is the way to a door, the stairs, the stock hatch or the Finished Cards bin. 1.25.1: on its own, so that
+	## what is brought in from an older shop (BringIn) keeps the same rules as what you place.
+	var front_r: Rect2i = world.shop_rect(); var door_x := front_r.position.x + front_r.size.x / 2; var sd: Vector2i = world.staff_door()
+	if side == "front" and y >= room.end.y - 2 and x >= door_x - 2 and x <= door_x + 1: return "Keep the path to the front door clear"
+	if side == "front" and y <= room.position.y + 1 and x >= sd.x - 1 and x <= sd.x + 2: return "Keep the staff door clear"
+	if side == "front" and y <= room.position.y + 1 and x >= world.bed_stair().x - 1 and x <= world.bed_stair().x + 2: return "Keep the stairs clear"
+	if room == world.up_rect():
+		var ust: Vector2i = world.up_stair()
+		if x >= ust.x - 2 and y >= ust.y - 1: return "Keep the stairs clear"
+		for i in World.BEDROOMS:
+			if y <= room.position.y + 1 and x >= world.up_door(i).x - 1 and x <= world.up_door(i).x + 2: return "Keep the bedroom doors clear"
+		if y <= room.position.y + 1 and x >= world.up_door(World.MIRROR_DOOR).x + 2 and x <= world.up_door(World.MIRROR_DOOR).x + 4: return "Keep the mirror clear"      # 0.92.11
+	if side == "front" and y <= room.position.y + 1 and x >= world.stock_hatch().x - 1 and x <= world.stock_hatch().x + 2: return "Keep the stock hatch clear"
+	if side == "back" and room == world.back_rect() and y >= room.end.y - 2 and x >= sd.x - 1 and x <= sd.x + 2: return "Keep the staff door clear"
+	if side == "back" and room == world.back_rect() and y <= room.position.y + 1 and x >= world.card_bin().x - 1 and x <= world.card_bin().x + 2: return "Keep the Finished Cards bin clear"
+	if world.has_loft():
+		var ld: Vector2i = world.loft_door()
+		if x >= ld.x - 1 and x <= ld.x + 2 and ((room == world.back_rect() and y <= room.position.y + 1) or (room == world.loft_rect() and y >= room.end.y - 2)): return "Keep the loft stairs clear"
+	return ""
 func can_place(type: String, t: Vector2i, rot := -1, free := false, info := {}) -> String:
 	if rot < 0: rot = place_rot
 	var paid := moving.is_empty() and not free and G.stored(type) <= 0 and not G.can_pay(DB.BUILDINGS[type].cost)      # 0.93.0: a piece from storage costs nothing
@@ -1695,33 +1715,20 @@ func can_place(type: String, t: Vector2i, rot := -1, free := false, info := {}) 
 		if why_d != "": return why_d
 		if paid: return "Not enough materials"
 		return ""
-	var d: Dictionary = DB.fix(type, rot); var room_r: Rect2i = world.shop_rect(); var want := DB.side_of(type)
+	var d: Dictionary = DB.fix(type, rot); var want := DB.side_of(type)
 	if not world.in_shop(): return "Fixtures go inside your shop"
 	if DB.BUILDINGS[type].kind == "road" and world.ground_at(t) == (world.gi.rug if type == "road" else world.gi.tile): return "You have already placed this"
 	var side: String = world.shop_side(t)
 	if side == "" or side == "door": return "It can't go on the floor"
 	if side == "bed": return "Bedrooms have to stay clear"
 	if want != "any" and want != side: return "This goes in the front room" if want == "front" else "This goes in the back room"
-	var room: Rect2i = world.room_at(t); var door_x := room_r.position.x + room_r.size.x / 2; var sd: Vector2i = world.staff_door()
+	var room: Rect2i = world.room_at(t)
 	for y in range(t.y, t.y + int(d.th)):
 		for x in range(t.x, t.x + int(d.tw)):
 			if not room.has_point(Vector2i(x, y)): return "It does not fit there"
 			if DB.BUILDINGS[type].kind != "road":
-				if side == "front" and y >= room.end.y - 2 and x >= door_x - 2 and x <= door_x + 1: return "Keep the path to the front door clear"
-				if side == "front" and y <= room.position.y + 1 and x >= sd.x - 1 and x <= sd.x + 2: return "Keep the staff door clear"
-				if side == "front" and y <= room.position.y + 1 and x >= world.bed_stair().x - 1 and x <= world.bed_stair().x + 2: return "Keep the stairs clear"
-				if room == world.up_rect():
-					var ust: Vector2i = world.up_stair()
-					if x >= ust.x - 2 and y >= ust.y - 1: return "Keep the stairs clear"
-					for i in World.BEDROOMS:
-						if y <= room.position.y + 1 and x >= world.up_door(i).x - 1 and x <= world.up_door(i).x + 2: return "Keep the bedroom doors clear"
-					if y <= room.position.y + 1 and x >= world.up_door(World.MIRROR_DOOR).x + 2 and x <= world.up_door(World.MIRROR_DOOR).x + 4: return "Keep the mirror clear"      # 0.92.11
-				if side == "front" and y <= room.position.y + 1 and x >= world.stock_hatch().x - 1 and x <= world.stock_hatch().x + 2: return "Keep the stock hatch clear"
-				if side == "back" and room == world.back_rect() and y >= room.end.y - 2 and x >= sd.x - 1 and x <= sd.x + 2: return "Keep the staff door clear"
-				if side == "back" and room == world.back_rect() and y <= room.position.y + 1 and x >= world.card_bin().x - 1 and x <= world.card_bin().x + 2: return "Keep the Finished Cards bin clear"
-				if world.has_loft():
-					var ld: Vector2i = world.loft_door()
-					if x >= ld.x - 1 and x <= ld.x + 2 and ((room == world.back_rect() and y <= room.position.y + 1) or (room == world.loft_rect() and y >= room.end.y - 2)): return "Keep the loft stairs clear"
+				var shut := clear_why(room, side, x, y)
+				if shut != "": return shut
 			var s: int = world.solid[y * World.N + x]
 			if s & 4 != 0: return "Something is in the way"
 	if DB.BUILDINGS[type].kind not in ["decor", "road"]:
@@ -1911,7 +1918,15 @@ func net_look() -> void:
 	if front != null: front.rebuild()
 	if facade != null: refresh_facade()
 
-func net_sync() -> void:
+func settle() -> void:
+	## 1.25.1: the shop has grown. What hangs on the back room's wall, what stands in the loft and what stands out front all move with their walls, in the picture as
+	## well (the shelves and clocks stayed hanging in the middle of the bigger room, and the rest was only drawn in its place when the save was next opened).
+	keep_street(); BringIn.all(world)
+	for b in G.state.buildings:
+		if Decor.spot(String(b.type)) == "window" and nodes.has(int(b.uid)): _remove_node(b); _add_node(b)
+	net_sync(true)
+
+func net_sync(quiet := false) -> void:
 	## Playing together: another player built, moved, turned or removed something. Make what stands here match the shop as it now is.
 	if facade != null and front_now != front_id(): _front()                # or made the shop itself bigger
 	var want := {}
@@ -1924,7 +1939,7 @@ func net_sync() -> void:
 	for uid in want:
 		if not nodes.has(uid):
 			_add_node(want[uid])
-			if world.in_shop() and nodes.has(uid): Net.hushed += 1; world.fx("dust", 4, nodes[uid].position, 0, Color.WHITE, 12.0, 1.6); Sfx.src = nodes[uid].position; Sfx.play("place", 0.6); Sfx.src = Vector2.INF; Net.hushed -= 1      # 1.9.0: set down by a friend: with a thump and some dust, as it is for them
+			if world.in_shop() and nodes.has(uid) and not quiet: Net.hushed += 1; world.fx("dust", 4, nodes[uid].position, 0, Color.WHITE, 12.0, 1.6); Sfx.src = nodes[uid].position; Sfx.play("place", 0.6); Sfx.src = Vector2.INF; Net.hushed -= 1      # 1.9.0: set down by a friend: with a thump and some dust, as it is for them
 		else: restyle(want[uid])
 	relook()
 

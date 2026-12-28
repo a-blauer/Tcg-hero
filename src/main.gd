@@ -45,7 +45,7 @@ func _ready() -> void:
 			print("LOADTEST loaded ", lok, " version ", G.state.get("version"), " town ", G.state.get("town_name"), " buildings ", G.state.get("buildings", []).size(), " roads ", G.state.get("roads", []).size(), " cards ", G.state.get("cards", []).size(), " bag ", G.bag().items, " stock potions ", G.count("potion"), " stock kinds ", G.state.items.size())
 			if lok:
 				start_game(false); await get_tree().create_timer(5.0).timeout
-				print("LOADTEST world running ", world != null and world.player != null, " perks ", G.state.player.perks, " day ", G.state.day); G.save_game()
+				print("LOADTEST world running ", world != null and world.player != null, " perks ", G.state.player.perks, " day ", G.state.day, " built ", G.state.buildings.size(), " there ", world.town.nodes.size(), " out of place ", G.state.buildings.filter(func(b): return not BringIn.stands(world, b)).map(func(b): return b.type)); G.save_game()      # 1.25.1: a save opened with its stations out of sight for months, and this only counted them
 				if "--shot" in OS.get_cmdline_user_args(): DirAccess.make_dir_recursive_absolute("/tmp/peek"); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("/tmp/peek/loaded.png")
 			get_tree().quit(); return
 	if "--nethost" in OS.get_cmdline_user_args() or "--netjoin" in OS.get_cmdline_user_args(): G.set_meta("bot", true); add_child(load("res://tests/nettest.gd").new()); return
