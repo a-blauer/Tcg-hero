@@ -345,6 +345,7 @@ func setup(first_time: bool) -> void:
 		G.state.erase("starter")
 		if not G.state.buildings.any(func(b): return DB.LINE.has(String(b.type))): _add_line(["card_press", "card_cutter"])
 		for id in DB.STARTER: G.state.items[id] = int(G.state.items.get(id, 0)) + int(DB.STARTER[id])
+		Learn.start()                                                  # 1.26.0: and your grandmother's cards, which you can print from the first day
 	if G.count_of("mailbox") == 0: _add_mailbox()
 	if G.count_of("imbue_altar") == 0 and not Net.client(): _add_altar()      # 1.0.3: every shop has an Imbuing Altar in its back room
 	if not G.state.get("table_given", false) and not Net.client():    # 0.74.0: every shop has a Crafting Table upstairs from the start; a save that has none is given one, once
@@ -1148,6 +1149,11 @@ func go_to_bed(late := false) -> void:
 		G.sleep(false); G.toast.emit("%s. A new day." % G.clock_text(DB.DAY_START), "house"); return
 	sleeping = true; hud.close_window(false)
 	var sl = Sleep.new(); sl.hud = hud; sl.late = late; hud.root.add_child(sl)
+func wait_to_open() -> void:
+	## 1.26.0: from the sign on the door: the time until the shop opens goes by at once.
+	if sleeping or player == null or Net.client() or not G.before_open(): return
+	sleeping = true; hud.close_window(false); var ws := WaitScreen.new(); ws.hud = hud; hud.root.add_child(ws)
+	if Net.on: Net.air_on(Net.SHOP); Net.show("toast", Vector2.INF, ["%s waited for the shop to open. It's %s." % [Net.my_name, G.clock_text(DB.SHOP_OPEN)], "house"]); Net.air_off()
 func bed(late := false) -> Dictionary:
 	## The night itself: wherever you were, you wake at home, rested, at 6. Out on an island at 2 am, the night blimp brings you back, and charges for it.
 	if not zone.is_empty() and not in_shop(): leave()
@@ -1839,6 +1845,7 @@ func turf_of(l: int, k: Vector2i) -> Image:
 	## The picture of a ground for one piece of the land.
 	return turf[l][posmod(k.x, 2) + 2 * posmod(k.y, 2)] if turf.has(l) else layer_img[l]
 
+func foe_near(at: Vector2, r: float) -> bool: return creatures.any(func(c): return is_instance_valid(c) and c.state != Creature.S_DEAD and (c.aggro or DB.species[c.inst.sp].get("enemy", false)) and c.position.distance_to(at) < r)      # 1.26.0: whether anything hostile is about
 func level_at(p: Vector2) -> int:
 	return int(zone.level) if not zone.is_empty() else G.level_of(biome_at(p))
 

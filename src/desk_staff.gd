@@ -22,9 +22,6 @@ static func page(win) -> void:
 		for h in gone:
 			if is_same(h, pick): at = y
 			_hand(win, c, h, y, is_same(h, pick), true); y += 43.0
-	for ty in ["cottage", "townhouse", ""]:                            # what would make room for more, while the board has room to say so
-		if y > 180.0 or room >= 5: break
-		var r := _blank(c, y, false); pic(r, Plans.icon_of(ty) if ty != "" else DB.icon("house"), true); Desk.words(r, String(DB.BUILDINGS[ty].name) if ty != "" else "A bigger shop", Vector2(42, 5), 182, "Dim", 14); Desk.words(r, String(DB.BUILDINGS[ty].desc).get_slice(".", 0) if ty != "" else "Room for one more with each size", Vector2(42, 20), 184, "Dim", 13); y += 43.0
 	c.custom_minimum_size = Vector2(230, y); win.keep_scroll(Desk.scroll(st, c, Vector2(12, 28), Vector2(238, 216)), maxf(0.0, at - 90.0))
 	_foot(win, st, n, room)
 	if pick.is_empty(): _nobody(st)
@@ -60,7 +57,7 @@ static func _foot(win, st: Control, n: int, room: int) -> void:
 		if G.hire():
 			win.pick = G.state.crew[-1]; win.row = 0; Sfx.play("reward", 0.7)
 			G.toast.emit("%s joins the shop%s." % [String(win.pick.name), "" if String(win.pick.post) == "" else ", and starts at the %s" % G.post_name(String(win.pick.post))], "house"); win.rebuild()
-		else: Sfx.play("error"), Vector2(12, 251), Vector2(98, 23), "GoldButton", "No room for more staff. Build Staff Lockers or a Staff Room." if n >= room else ("" if G.funds() >= Coin.q(cost) else "You need %s gold for their first day." % Coin.s(cost)), "They start at the job that suits them best, and are paid for today.")
+		else: Sfx.play("error"), Vector2(12, 251), Vector2(98, 23), "GoldButton", "You can have %d people on staff. Put somebody on leave to hire another." % Crew.MOST if n >= room else ("" if G.funds() >= Coin.q(cost) else "You need %s gold for their first day." % Coin.s(cost)), "They start at the job that suits them best, and are paid for today.")
 	Desk.put(st, UIKit.icon_label("gold", "%s a day" % Coin.s(cost), "Light" if G.funds() >= cost else "LightBad"), Vector2(118, 254))
 	if n == 0: Desk.words(st, "Until then you serve every customer yourself.", Vector2(13, 279), 234, "Dim", 13); return
 	var due := Crew.owed(); var bill := Crew.bill()

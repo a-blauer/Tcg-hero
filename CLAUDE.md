@@ -24,6 +24,18 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 - A parse error makes the harness hang until its timeout: run `dev_tools/parse_check.sh` first.
 - Two Godot instances at once share user:// saves and settings unless each has its own `XDG_DATA_HOME` (tests.py gives each run its own).
 
+## Added in 1.26.0
+- **The idea:** the shop is the player's to run. It is open for six hours, a card once learned can be printed forever, three people at most help. So what limits a shop is who comes in and what they can spend, never essence.
+- **Hours:** `DB.SHOP_OPEN` and `SHOP_CLOSE` (2 pm to 8 pm), `G.shop_hours()`; the day itself still ends at `DB.NIGHT` (10 pm). `DB.PACE.customer_base` and `customer_floor` are for these hours: `customer_floor` is the least time between two customers, and what a shop is better known than that allows raises what people spend (`G.crowded()`, in `Buyers.mean`). To see whether something still brings the shop more, compare `G.customers_per_day() * Buyers.mean("browser")`, not `customer_gap()`.
+- **Learning:** `src/learn.gd` (`Learn`): `NEED` essence of one rarity for a card you do not know; `Learn.start()` gives a new shop three Commons and 3 essence. What is known is `G.state.printed` and `found_spells`, as before. Nothing else uses essence up.
+- **Printing:** `G.reprint_forms()` is what you know, `G.reprint(key, n)` puts it in the print queue (`G.proofs()`, `G.line()`), `G.unqueue(e)` takes it out again. The pages: `src/desk_press.gd` ("Choose cards" is the tab `Reprint`), `src/altar_view.gd`.
+- **Who buys:** `src/buyers.gd` (`Buyers`; its header says how): `TYPICAL` is the usual budget by rank, `per_day(card)` how many of a day's customers would pay its price, `rate` and `word` the same in words, `mix` what to put on show, `plan` what to print (the press's mix and the staff ask the same). Customers in the shop and those served while everybody is out are rolled by the same `Buyers.roll`. **Look at `--peek --only=econ260 [--days=4 --sets=4 --zones=0,5]` after changing a price, a budget, `RARITY_VALUE`, wages or a buy-in**: gold a day at each zone against `aim`.
+- **Booster packs:** `src/packs.gd` (`Packs`; its header is the rules). A pack is `{uid, c, q}`, never a plain number.
+- **Morning:** `src/morning.gd` (`Morning`): `low()` is what runs short, `ideas()` what to do next. An idea is `{id, icon, title, why, hint, want, from, s}`; `s` is how much it matters; `at(p)` says how far a pinned one is ([1, 1] done, [-1, 1] over). A new idea needs a line in `_all` (through `_add`), a case in `at`, and a place in `FAMILY`. The pin is each player's own (`G.state.player.pin`) and shows in `Aims`. The window is `morning_window.gd` on the painted page `desk_morning` (`art_src/art380_morning.py`); `HUD._morning` opens it, once a day for each player, in a quiet moment. Tests and pictures see it only with `Morning.in_test`.
+- **Staff:** `Crew.MOST` (3) and `WAGES`; `Crew.fewer()` puts whoever is over that in an older save on leave, `one_room()` pays back a second Staff Lockers or Staff Room.
+- **Older saves:** `G._shop380`, `Packs.older`; `NewsWindow` tells the player once (`G.state.news380`). Goals moved: `DB.JOURNAL_380`, state key `goals380`.
+- **Tests:** `tests/kit.gd` (`Kit`) makes random cards, known sets and the cards for packs; `G.imbue_cards` is gone. Beware of one-line loops: in `for i in 6: a(); check(...)` the check is inside the loop.
+
 ## Added in 1.25.1
 - **Whatever is built stands in a room:** `src/bring_in.gd` (`BringIn`; its header says why). `World.setup` runs it on every save it opens and `World.rebuild_shop` when the shop grows (`Town.settle`). `BringIn.stands(w, b)` says whether a piece is somewhere its kind can be; ask that, not whether it has a node. What must stay clear (doors, stairs, the hatch, the bin) is `Town.clear_why`, for what the player places and for what is brought in. `BringIn.fits` checks by footprint and works before the shop is laid out (`Town.can_place` says no to everything then).
 - **If the shop's rooms ever move** (`World._shop_mid`), older saves must be moved with them: give `BringIn` the old middle. Until 0.42.0 it was (2368, 2876): saves from then opened with every station out of sight, and nothing noticed, because the load test only counted them. It now prints what is out of place.
@@ -92,7 +104,7 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 - **Ready:** `Crew.ready(h)` stays true until they are promoted; `Crew.fresh(h)` only until the player has looked at the choice (`h.shown`). Whatever reminds the player (the Today page, the tab's count, the mark over their head, "Promote" in place of "Talk to") goes by `fresh`.
 - **On leave:** `G.state.away` (`Crew.away()`), so loops over `G.state.crew` see only who is on the staff; `Crew.everyone()` is both. Everybody has a `uid`: two games tell them apart by it.
 - **The page:** `src/desk_staff.gd` (`win.row`: the rank whose upgrades are laid out, 0 for the jobs). Pictures of the upgrades: `art_src/art290_ups.py` (`look` draws to /tmp/ups.png), used through `DeskStaff.art(id, px)`.
-- A usual crew, promoted as soon as they are ready, costs 7% to 28% of what a full shop earns a day in each zone (the last columns of `--peek --only=econ240`); look at it before changing `WAGES`.
+- A usual crew, promoted as soon as they are ready, costs 7% to 28% of what a full shop earns a day in each zone (the last columns of `--peek --only=econ260`); look at it before changing `WAGES`.
 
 ## Added in 1.18.1
 - **Mirefen's water** is drawn by the same shader as all water (`WaterFx`, rows 10 and 11 of its ramps, 4 for its caves), slower and with flat ripples in place of crests. The player found it hard to tell from land: keep it blue, keep its shore bright, put nothing on it but a few lily pads (`art280_lands.py pads` thins them, `thin_pads`), and paint no pale blue on ground you can walk on (`fen_mud`).
@@ -100,7 +112,7 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 - **A guard that is part of the body:** `FoeHabit.OWN` (snapper, gulper, stalker). Painted by `art171_beasts.py`: a painter asks `guards(p)`; `opened(...)` paints the same pictures with the guard broken, as a second sheet `<name>_open`. After changing one: `python3 art171_beasts.py <name> <name>_open`, then `art270_walk.py` with the same names. `Creature._look` turns them the way they guard, `_show_guard` picks the sheet.
 - **Pointing at a card:** `src/card_tip.gd` (`CardTip`), made by `CardThumb._make_custom_tooltip`. A page adds its own lines to `tooltip_text` as before: one that names a price (`PRICED`) becomes the price tag, the rest stands at the foot.
 - **Long notes:** `src/tip_text.gd` (`TipText`) lays out a tooltip of three lines or more on any `TipButton` (`UIKit.button`, `Desk.hot`): a line "Purse: ..." gets its first words in gold.
-- **What staff reprint:** `G.staff_enough` (`STAFF_KEEP`, `OVERSOLD`), `G.running_short`.
+- **What staff reprint:** `G.staff_enough` (`STAFF_KEEP`, `OVERSOLD`), and since 1.26.0 `Buyers.plan(..., enough)`.
 
 ## Added in 1.18.0
 - **Each zone's people:** `art_src/art280_bodies.py` (bodies by `kind`: legs, trunk, head, tail), called by `art171_folk.py` for whoever has a `kind`; what is held and how it is swung stays there. The marks on their halls and totems: `art280_clans.py`.
@@ -138,7 +150,7 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 ## Added in 1.16.0
 - **Ranks:** `src/ranks.gd` (`OPENS`: rank to tokens, those of `Plans`; `EARLY`: stations nothing may lock; `WAS_TAUGHT`, `WAS_SIZE`: how it was, for older saves). `Plans.known(p)` is true for what a boss taught (`G.state.unlocks`) and for what the best rank ever reached (`G.state.rank_top`, `Ranks.top()`) opens. No station has a `hall` over 1; only decorations wait on the shop's size. A new station goes in `OPENS` or `EARLY` (checked).
 - The page: `src/rank_window.gd` (`plate`, `opened(r)` are used on the Grow page too). Reaching a rank: `Ranks.rose` (once a rank, for everyone: `Net.show "ranked"`).
-- **The pace of the ranks** (`DB.REP_RANKS`): the last column of `--peek --only=econ240` is the reputation a full shop earns in a day from sales alone; daily goals, orders, bosses and the Hall add about as much again.
+- **The pace of the ranks** (`DB.REP_RANKS`): the last column of `--peek --only=econ260` is the reputation a full shop earns in a day from sales alone; daily goals, orders, bosses and the Hall add about as much again.
 - **Bosses** give (`BossBook.ALL[..].gives`) `gear:n`, `tools:n`, `trophy:<zone>` (each `_3`) or `essence:<strength>`. What has been taken is `G.state.beat` (`Plans.beaten`).
 - **Trophies:** `src/trophy.gd`, art `art_src/art260_trophies.py` (`look` draws to /tmp/tro.png). `GrandHall.trophy()` is asked by `all_in`; `Trophy.show_in` stands them in the Hall.
 - `DB.JOURNAL_260` moves the goals of older saves. `--peek --only=rank260`.
@@ -156,7 +168,7 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 - **The Grand Card Hall:** `src/grand_hall.gd` (`STAGES`, `fund()`, `give`, `build`; ask `GrandHall.has("vault")`, never a number), `grand_window.gd`, `Town.grand_sync` (picture, ground it covers, heap of materials), `Town.grand_view` (the view moves up before it). Art: `art240_hall.py`, one building drawn part by part; the plot and plaza are in `town_plan.py`. Inside is the house "hall" in `World.HOUSE_DRESS` (a fifth number in a row is the stage it comes with), its wall `art240_hallroom.py`, the ten cards `hall_cards.gd`. `--peek --only=hall240 [--stages=0,3,12]`.
 - **The note at the left:** `src/aims.gd`.
 - **Goals** moved again: `DB.JOURNAL_240`, state key `goals240`.
-- `--peek --only=econ240` prints what a shop day brings in as each zone is reached. Look at it before changing a price.
+- `--peek --only=econ260` prints what a shop day brings in as each zone is reached. Look at it before changing a price.
 
 ## Added in 1.13.2
 - **Acting out a leap:** `Creature.perform(name, secs, high)` (`ACTS`, `LIFTS`, `act_lift`, `_act_look`): crouch, loom, spring, drop, hop, bound, splat, rise, under, out, aloft (only its shadow). Each game plays it on its own clock; only the name is sent (`_more`). A creature with a sheet `assets/creatures/<id>_act.png` (208 px cells) is drawn from it: so far the Slime King (`art_src/art232_king.py`).
@@ -238,7 +250,7 @@ A pixel-art trading-card shop game in Godot 4.6.1 (GDScript). You run a card sho
 - **Moving things:** `src/under_thing.gd` (roller, puff, icicle, glowcap, gravelight, blast, flame), art from `art_src/art180_under.py`. A dungeon's locks are `keepers` (captains, warden) or switches; `World._next_lock` is where the gold mark goes, `_lock_key` how it is saved.
 - **Rock faces:** `art_src/art180_walls.py` paints `assets/world/wall_faces.png` (order in `data/wall_faces.json`); the RELIEF shader in `world.gd` stands them up.
 - **Enemy habits:** `src/foe_habit.gd` (`OF` says which enemy has which). Bosses, wards and puppets have none. `--peek --only=habits180`.
-- **Essence** has no zone: its `b` is always `G.ESS`. What it can become: `G.essence_zones()`. `imbue_cards("meadow", ...)` in a test names a zone; the game always passes `G.ESS`.
+- **Essence** has no zone: its `b` is always `G.ESS`. What it can teach: `G.essence_zones()` (1.26.0: `Learn`).
 - **House deck:** `G.play_deck()` is what is played at a table (own cards plus `house_cards`); `G.ring_deck()` is the player's own, and what tournaments use.
 - **Goals** were reordered: `DB.JOURNAL_180` maps an older save's place; a state key `goals180` marks a save as moved.
 - **Experience** outside fights goes through `G.teach(share)`, shares in `DB.LEARN`.

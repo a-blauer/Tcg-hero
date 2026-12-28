@@ -89,7 +89,7 @@ static func print_run(st: Dictionary) -> Dictionary:
 		for e in G.proofs():
 			if cards.size() < cap: cards.append(e.c)
 	return {"title": title(st), "game": "press", "uses": cost, "makes": {}, "opts": {"cards": cards, "inks": G.run_inks(st)}, "st": st, "extra_of": cost,
-		"note": "Prints up to %d proofs. Good work adds half a grade of quality, great work a full one." % cap, "gives": "Quality of the cards", "tiers": grade_up(st),
+		"note": "Prints up to %d cards. Good work adds half a grade of quality, great work a full one." % cap, "gives": "Quality of the cards", "tiers": grade_up(st),
 		"can": func() -> bool: return not G.next_proof(st).is_empty(),
 		"make": func(grade: int) -> String:
 			var n := 0
@@ -118,20 +118,21 @@ static func cut_run(st: Dictionary) -> Dictionary:
 			return "%s card%s%s" % [" and ".join(ks.map(func(k): return "%d %s" % [int(how[k]), String(DB.QUALITY[int(k)]).to_lower()])), "" if done.size() == 1 else "s", ", and a sheet of paper from the scraps" if back > 0 else ""]}
 
 static func seal(st: Dictionary) -> Dictionary:
-	## Sealing a pack by hand: five Commons and a Rare you printed, and the seam is your own, and a tight one sells. (0.88.0: no more island boosters from essence.)
-	var n: int = clampi(G.packs_possible(), 1, G.batch(st))             # 1.7.1: the better machines seal two and three packs in a row
+	## Sealing a pack by hand: five different Commons and a Rare or better you printed (Packs), and the seam is your own, and a tight one sells.
+	var n: int = clampi(Packs.possible(), 1, G.batch(st))              # 1.7.1: the better machines seal two and three packs in a row
 	return {"title": title(st), "game": "crimp", "uses": {}, "makes": {}, "opts": {"foil": Color("7a4eb0"), "packs": n},
 		"boost": func(share: float) -> void:                           # 1.7.1: great work in a row: the packs just sealed sell for more still
 			var bs: Array = G.boosters()
-			for i in mini(n, bs.size()): bs[bs.size() - 1 - i] = int(round(float(bs[bs.size() - 1 - i]) * (1.0 + share)))
+			for i in mini(n, bs.size()): var p: Dictionary = bs[bs.size() - 1 - i]; p["q"] = float(p.get("q", 1.0)) * (1.0 + share)
 			G.changed.emit(),
 		"note": "Good work adds 10% to the pack's price. Great work adds 20%.", "gives": "What the pack sells for", "tiers": [{"s": "Usual price"}, {"s": "10% more"}, {"s": "20% more"}],
-		"can": func() -> bool: return G.spare_for_packs().size() >= DB.PACK_SIZE,
+		"can": func() -> bool: return Packs.why() == "",
 		"make": func(grade: int) -> String:
 			var made := 0; var gold := 0
 			for i in n:
-				if G.seal_pack() <= 0: break
-				var bs: Array = G.boosters(); bs[bs.size() - 1] = int(round(float(bs[bs.size() - 1]) * [1.0, 1.1, 1.2][grade])); made += 1; gold += G.good_price("booster", int(bs[bs.size() - 1]))
+				var p := Packs.seal()
+				if p.is_empty(): break
+				p["q"] = [1.0, 1.1, 1.2][grade]; made += 1; gold += Packs.price(p)
 			if made == 0: return ""
 			G.changed.emit()
 			return ("a booster pack that will sell for %s gold" % Coin.s(gold)) if made == 1 else "%d booster packs that will sell for %s gold in all" % [made, Coin.s(gold)]}
@@ -215,7 +216,7 @@ static func why_not(job: Dictionary, st := {}) -> String:
 	if job.is_empty(): return "This station cannot be worked by hand."
 	if job.has("none"): return String(job.none)
 	if job.has("can") and job.has("why") and not bool(job.can.call()): return String(job.why.call())      # 0.88.0: a job that says why for itself
-	if job.has("can"): return "" if bool(job.can.call()) else {"press": G.short_words(job.get("st", {})) if job.has("st") else "No proof ready. Imbue one at the Imbuing Altar, and check your ink.", "cut": "There are no printed sheets to cut.", "crimp": "You do not have enough spare cards to fill a pack."}.get(String(job.game), "Nothing to work on.")
+	if job.has("can"): return "" if bool(job.can.call()) else {"press": G.short_words(job.get("st", {})) if job.has("st") else "Nothing is ready to print. Choose a card first, and check your ink.", "cut": "There are no printed sheets to cut.", "crimp": "You do not have enough spare cards to fill a pack."}.get(String(job.game), "Nothing to work on.")
 	return "" if Loads.can(st, job.uses) else "You need %s." % G.cost_words(job.uses)
 static func open(hud, st: Dictionary, job: Dictionary) -> bool:
 	## Steps up to the bench with this job, if it can be done. Says why not otherwise.

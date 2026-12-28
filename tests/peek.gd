@@ -105,7 +105,7 @@ func _ready() -> void:
 			th0[0].cb.call(); await wait(0.7); await shot("in_" + hid); w.leave(); await wait(0.4)
 		w.enter_shop(false); await wait(0.3)
 		G.add_made("paper", 4); G.add_made("paper", 3); G.add_made("ink_c", 6); G.add_made("ink_m", 5); G.add_made("ink_y", 9); G.add_made("ink_k", 30); G.state.packs = [{"b": "meadow", "g": 2}, {"b": "meadow", "g": 2}, {"b": "meadow", "g": 3}, {"b": "meadow", "g": 2}]
-		G.imbue_cards("meadow", 2, 3); G.imbue_cards("meadow", 3, 1); G.proof_first(G.proofs()[2])
+		Kit.cards("meadow", 2, 3); Kit.cards("meadow", 3, 1); G.proof_first(G.proofs()[2])
 		var press9 := {"uid": G.uid(), "type": "card_press", "lvl": 1, "fit": [], "x": w.back_rect().position.x + 3, "y": w.back_rect().position.y + 2, "rot": 0}; G.state.buildings.append(press9)
 		hud.open_building(press9); await wait(0.5); await shot("in_press"); print("INSIDE press window ", hud.window.get_global_rect()); hud.close_window(false)
 		for k9 in DB.Q_ITEMS: G.state.items[k9] = 2000
@@ -113,7 +113,7 @@ func _ready() -> void:
 		for sp9 in DB.species:                                           # a proof that takes all four inks, at the head of the queue
 			var mix9: Array = DB.species[sp9].cmyk
 			if int(mix9[0]) > 0 and int(mix9[1]) > 0 and int(mix9[2]) > 0 and int(mix9[3]) > 0: G.proofs()[0].c.sp = sp9; break
-		G.imbue_cards("meadow", 1, 2); G.imbue_cards("meadow", 2, 2); G.imbue_cards("meadow", 3, 2); G.add_essence("meadow", 1); G.deposit_essence(); G.add_essence("meadow", 2); G.deposit_essence(); G.add_essence("crystal", 3); G.deposit_essence()
+		Kit.cards("meadow", 1, 2); Kit.cards("meadow", 2, 2); Kit.cards("meadow", 3, 2); G.add_essence("meadow", 1); G.deposit_essence(); G.add_essence("meadow", 2); G.deposit_essence(); G.add_essence("crystal", 3); G.deposit_essence()
 		hud.open_building(press9); await wait(0.5); await shot("in_press_full"); print("INSIDE press window, full ", hud.window.get_global_rect()); hud.close_window(false)
 		G.add_made("paper", 5); G.add_made("paper", 6); G.add_made("ink_k", 8); G.add_made("ink_c", 4)
 		var jb: Dictionary = Jobs.print_run(press9); print("INSIDE inks ", jb.opts.inks, " uses ", jb.uses)
@@ -207,7 +207,7 @@ func _ready() -> void:
 				if not put_s and w_s.town.can_place(t_s, at_s + Vector2i(dx_s, 0)) == "": put_s = w_s.town.place_at(t_s, at_s + Vector2i(dx_s, 0))
 			print("PLACED ", t_s, " ", put_s, " ", at_s)
 		for i in 14: G.state.cards.append({"uid": G.uid(), "sp": DB.by_biome["meadow"][i % 4], "v": i % 2, "mods": [], "lvl": 1, "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "art": i})
-		G.state["boosters"] = [40, 55, 90, 120]; G.state["feature"] = "nature"; G.bin_fill(); G.state["rep"] = 400
+		G.state["boosters"] = [40, 55, 90, 120].map(func(v): return {"uid": G.uid(), "v": v}); G.state["feature"] = "nature"; G.bin_fill(); G.state["rep"] = 400
 		main.world.player.position = Vector2((fr_s.position.x + fr_s.size.x / 2.0) * 16.0, (fr_s.position.y + 9.0) * 16.0); for bit_s in hud.bits: bit_s.modulate.a = 0.0
 		hud.quest_panel.modulate.a = 0.0; await wait(1.5); await shot("st_floor")
 		for b in G.state.buildings:
@@ -844,7 +844,7 @@ func _ready() -> void:
 				if shots and bot.t >= next_shot and n < 60: p._animate(0.03, bot.walk); await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/%s_%02d.png" % [F, id, n]); n += 1; next_shot += 0.9
 			print("BOSS ", id, "  ", String(pg.name), " level ", G.level_of(z), " hp ", int(bo.max_hp) if is_instance_valid(bo) else 0, ": ", bot.words()); p.set_physics_process(true)
 		get_tree().quit(); return
-	if only_has("econ240"): _econ240(); get_tree().quit(); return       # 1.14.0: what a shop day brings in, zone by zone, against the price of the next travel tool
+	if only_has("econ260"): _econ260(); get_tree().quit(); return       # 1.14.0: what a shop day brings in, zone by zone, against the price of the next travel tool
 	if only_has("hall240"):                                             # 1.14.0: the Grand Card Hall in town at every stage and at night, its page, the travel shop and its page. --stages=0,3,12
 		var st := range(13); w.spawn_t = 99999.0; w.cam.position_smoothing_enabled = false; w.leave(); await wait(0.6); G.state.time = DB.DAY_LEN * 5.45; w.weather = "clear"; G.state["grand_hall"] = 0
 		for a in OS.get_cmdline_user_args(): if a.begins_with("--stages="): st = Array(a.split("=")[1].split(",")).map(func(q): return int(q))
@@ -1169,7 +1169,7 @@ func _ready() -> void:
 		G.state.packs.clear()
 		var zs := ["meadow", "forest", "coast", "autumn", "swamp", "desert", "steppe"]
 		for i in 40: G.state.packs.append({"b": zs[i % zs.size()], "g": 1 + (i * 7 % 5) if i % 3 != 0 else 1})
-		G.imbue_cards("meadow", 1, 3); G.imbue_cards("forest", 1, 2); G.imbue_cards("coast", 2, 1)
+		Kit.cards("meadow", 1, 3); Kit.cards("forest", 1, 2); Kit.cards("coast", 2, 1)
 		if al != null:
 			hud.open(BuildingWindow.new(hud, al)); await wait(0.6); await shot("m103_altar"); _size("altar", hud.window)
 			hud.window.imbue_sel = "3"; hud.window.rebuild(); await wait(0.5); await shot("m103_altar_forest"); hud.close_window(false)
@@ -1228,7 +1228,7 @@ func _ready() -> void:
 		G.state["packs"] = []; G.bag().packs.clear(); G.state.items["paper"] = 30
 		for q in [[1, 22], [2, 6], [3, 2]]:
 			for k in int(q[1]): G.state.packs.append({"b": G.ESS, "g": int(q[0])}); G.bag().packs.append({"b": G.ESS, "g": int(q[0])})
-		G.imbue_cards(G.ESS, 1, 8); G.state.packs.append_array([{"b": G.ESS, "g": 1}, {"b": G.ESS, "g": 1}])
+		Kit.cards(G.ESS, 1, 8); G.state.packs.append_array([{"b": G.ESS, "g": 1}, {"b": G.ESS, "g": 1}])
 		var al8 = null
 		for bb in G.state.buildings:
 			if String(bb.type) == "imbue_altar": al8 = bb
@@ -1727,7 +1727,7 @@ func _ready() -> void:
 		hud.open(BuildingWindow.new(hud, pb)); await wait(0.5); await shot("m102_press_imbue"); _size("press imbue", hud.window)
 		hud.window.imbue_sel = "3"; hud.window.rebuild(); await wait(0.4); await shot("m102_press_imbue_coast"); hud.close_window(false)
 		G.imbue_only = ""
-		var got: Array = G.imbue_cards("meadow", 1, 5)
+		var got: Array = Kit.cards("meadow", 1, 5)
 		hud.open(PackReveal.new(hud, got, "meadow", 1, pb)); await wait(0.4); await shot("m102_reveal_ready"); hud.window._advance()
 		var took := false
 		for i in 200:
@@ -1738,7 +1738,7 @@ func _ready() -> void:
 		print("M102 found in reveal: ", took)
 		hud.close_window(false)
 		G.state.items["paper"] = 9
-		var all_c: Array = G.imbue_all_cards()
+		var all_c: Array = Kit.all()
 		hud.open(PackReveal.new(hud, all_c, String(all_c[0].ess[0]), int(all_c[0].ess[1]), pb)); await wait(0.4); await shot("m102_all_ready"); hud.window._advance()
 		var mid := false
 		for i in 400:
@@ -1790,7 +1790,7 @@ func _ready() -> void:
 		if pb != null:
 			hud.open(BuildingWindow.new(hud, pb)); await wait(0.5); await shot("spell_press_creature")
 			G.imbue_only = "creature"
-			hud.close_window(false); var got_s := G.imbue_spells("meadow", 1, 2); got_s.append_array(G.imbue_spells("meadow", 3, 1)); G.imbue_cards("meadow", 2, 1)
+			hud.close_window(false); var got_s := Kit.cards("", 1, 2, "spell"); got_s.append_array(Kit.cards("", 3, 1, "spell")); Kit.cards("meadow", 2, 1)
 			hud.open(PackReveal.new(hud, got_s, "meadow", 1, pb)); await wait(0.6); hud.window._finish() if false else null; var ev_s := InputEventMouseButton.new(); ev_s.button_index = MOUSE_BUTTON_LEFT; ev_s.pressed = true; ev_s.position = Vector2(640, 360); Input.parse_input_event(ev_s); await wait(4.0); await shot("spell_reveal_2")
 			hud.close_window(false); hud.open(BuildingWindow.new(hud, pb)); await wait(0.5); await shot("spell_press_proofs")
 			hud.close_window(false); Jobs.open(hud, pb, Jobs.print_run(pb)); await wait(0.8); await shot("spell_print_job"); hud.close_window(false)
@@ -2660,7 +2660,7 @@ func _ready() -> void:
 					if not put and w.town.can_place(type, Vector2i(xx, yy)) == "": put = w.town.place_at(type, Vector2i(xx, yy))
 		for i in 3: G.hire()
 		for i in 5: G.state.packs.append({"b": "meadow", "g": 1 + i % 3})
-		G.state["boosters"] = [40, 55, 90]; G.state.items["playmat"] = 0
+		G.state["boosters"] = [40, 55, 90].map(func(v): return {"uid": G.uid(), "v": v}); G.state.items["playmat"] = 0
 		G.state["auction_last"] = [["Rare Antler Stag", 412, 1.6, false]]
 		for i in 6: G.state.cards.append({"uid": G.uid(), "sp": DB.by_biome["meadow"][0], "v": 0, "mods": [], "lvl": 1, "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "art": i})
 		for c in G.state.cards.slice(6): c.stall = true
@@ -2850,7 +2850,7 @@ func _ready() -> void:
 		for k in DB.ITEM_ORDER: G.state.items[k] = 12
 		G.state.items["ink_y"] = 0; G.state.items["lapis"] = 0; G.state.items["azurite"] = 0; G.state.items["woad"] = 0
 		for i in 4: G.add_essence(String(G.state.start_biome), 1); G.deposit_essence()
-		G.add_essence("volcanic", 3); G.deposit_essence(); G.imbue_cards(String(G.state.start_biome), 1, 3)
+		G.add_essence("volcanic", 3); G.deposit_essence(); Kit.cards(String(G.state.start_biome), 1, 3)
 		hud.open_building(by["card_press"]); await wait(0.4); await shot("line_press")
 		G.state.items["ink_y"] = 9; G.print_next(by["card_press"]); G.print_next(by["card_press"]); hud.close_window()
 		hud.open_building(by["card_cutter"]); await wait(0.4); await shot("line_cutter"); hud.close_window()
@@ -3020,7 +3020,7 @@ func _ready() -> void:
 		await wait(0.05); await shot("work_stir_1"); hud.close_window()
 		var demo := []
 		for dsp in ["ember_drake", "meadow_hopper", "sea_serpent"]: demo.append({"sp": dsp, "v": 0})
-		hud.open(WorkWindow.new(hud, fake, {"title": "Proof Press", "game": "press", "uses": {"ink_m": 3, "ink_y": 3, "ink_k": 2}, "makes": {}, "opts": {"cards": demo, "inks": ["ink_m", "ink_y", "ink_k"]}, "note": "One run prints up to 3 proofs. Good work prints them half a grade finer than this press does alone; fine work, a whole grade."})); await wait(0.3); var g3 = hud.window.game
+		hud.open(WorkWindow.new(hud, fake, {"title": "Tabletop Press", "game": "press", "uses": {"ink_m": 3, "ink_y": 3, "ink_k": 2}, "makes": {}, "opts": {"cards": demo, "inks": ["ink_m", "ink_y", "ink_k"]}, "note": "One run prints up to 3 proofs. Good work prints them half a grade finer than this press does alone; fine work, a whole grade."})); await wait(0.3); var g3 = hud.window.game
 		g3.at(g3.SLAB.get_center() + Vector2(40, -20)); g3.tick(0.016); await wait(0.05); await shot("work_press_0")
 		var lane3 := func(yy: float, upto: int):
 			for cx in upto: g3.at(g3.PLATE.position + Vector2(-12 + cx * 14, yy)); g3.tick(0.016)
@@ -3246,7 +3246,7 @@ func _ready() -> void:
 		G.add_made("paper", 28); G.add_made("ink_c", 12); G.add_made("ink_m", 12); G.add_made("ink_y", 12); G.add_made("ink_k", 9)
 		G.state.packs = [{"b": "meadow", "g": 5}, {"b": "meadow", "g": 5}, {"b": "meadow", "g": 2}, {"b": "meadow", "g": 1}, {"b": "meadow", "g": 1}, {"b": "meadow", "g": 1}, {"b": "meadow", "g": 1}, {"b": "meadow", "g": 1}, {"b": "meadow", "g": 1}, {"b": "meadow", "g": 1}, {"b": "forest", "g": 1}, {"b": "forest", "g": 3}]
 		hud.open_building(pb); await wait(0.4); await shot("press_1_essence"); _size("press essence", hud.window); hud.close_window(false)
-		G.imbue_cards("meadow", 1, 5); G.imbue_cards("meadow", 1, 2); hud.open_building(pb); await wait(0.4); await shot("press_2_queue"); _size("press queue", hud.window)
+		Kit.cards("meadow", 1, 5); Kit.cards("meadow", 1, 2); hud.open_building(pb); await wait(0.4); await shot("press_2_queue"); _size("press queue", hud.window)
 		G.proof_first(G.proofs()[5]); hud.window.rebuild(); await wait(0.3); await shot("press_3_moved_up"); _size("press moved up", hud.window); hud.close_window(false)
 		for k_p in DB.INKS: G.state.items[k_p] = 0
 		hud.open_building(pb); await wait(0.4); await shot("press_4_no_ink"); _size("press no ink", hud.window)
@@ -3402,7 +3402,7 @@ func _ready() -> void:
 		if press == null: press = {"uid": G.uid(), "type": "card_press", "tx": 5, "ty": 5, "tier": 1}; G.state.buildings.append(press)
 		hud.open_building(press); await wait(0.4); await shot("magic_press"); hud.close_window()
 		if vat != null: hud.open_building(vat); await wait(0.4); await shot("magic_vat"); hud.close_window()
-		G.imbue_only = "creature"; var got: Array = G.imbue_cards("meadow", 3, 1); G.line_flush(); print("MAGIC card ", got[0].get("magic", 0), " worth ", G.card_value(got[0]))
+		G.imbue_only = "creature"; var got: Array = Kit.cards("meadow", 3, 1); G.line_flush(); print("MAGIC card ", got[0].get("magic", 0), " worth ", G.card_value(got[0]))
 		hud.open_menu("Cards"); await wait(0.3); hud.window.sel_card = int(got[0].uid); hud.window.rebuild(); await wait(0.3); await shot("magic_card"); hud.close_window()
 		get_tree().quit(); return
 	if only_has("spot"):                                                # a place in a zone as it stands, named by where its plan was drawn: --spots=barrens:500:520,desert:800:560
@@ -3659,7 +3659,7 @@ func _ready() -> void:
 		for b in G.state.buildings:
 			if b.type == "card_press": hud.open_building(b); await wait(0.5); await shot("pack_press"); hud.close_window()
 		hud.open_menu("Essence"); await wait(0.4); await shot("pack_menu"); hud.close_window()
-		var got := G.imbue_cards(G.state.start_biome, 2, 5); got[4].v = 3
+		var got := Kit.cards(G.state.start_biome, 2, 5); got[4].v = 3
 		hud.open(PackReveal.new(hud, got, G.state.start_biome, 2)); await wait(0.6); await shot("pack_sealed")
 		hud.window._advance(); await wait(0.33); await shot("pack_tear"); await wait(0.16); await shot("pack_take"); await wait(1.2); await shot("pack_dealt")
 		hud.window._advance(); await wait(0.35); hud.window._advance(); await wait(0.35); await shot("pack_two")
@@ -3816,9 +3816,9 @@ func _ready() -> void:
 			G.send_to(G.state.crew[0], str(int(desk.uid))); hud.open_building(desk); await wait(0.4); await shot("v150_station_sent"); hud.close_window(false)
 		if vat != null: hud.open(WorkWindow.new(hud, vat, Jobs.for_station(vat))); await wait(0.6); await shot("v150_paper_ticket"); hud.close_window(false)
 		if cut != null: hud.open_building(cut); await wait(0.5); await shot("v150_cutter"); hud.close_window(false)
-		G.finish_force = "holo"; G.state.packs = [{"b": "meadow", "g": 3}, {"b": "meadow", "g": 3}]; var rv: Array = G.imbue_cards("meadow", 3, 2)
-		G.finish_force = "holo"; G.state.packs = [{"b": "meadow", "g": 3}, {"b": "meadow", "g": 3}]; rv += G.imbue_cards("meadow", 3, 2); G.finish_force = ""
-		G.state.packs = [{"b": "meadow", "g": 3}]; rv += G.imbue_cards("meadow", 3, 1)
+		G.finish_force = "holo"; G.state.packs = [{"b": "meadow", "g": 3}, {"b": "meadow", "g": 3}]; var rv: Array = Kit.cards("meadow", 3, 2)
+		G.finish_force = "holo"; G.state.packs = [{"b": "meadow", "g": 3}, {"b": "meadow", "g": 3}]; rv += Kit.cards("meadow", 3, 2); G.finish_force = ""
+		G.state.packs = [{"b": "meadow", "g": 3}]; rv += Kit.cards("meadow", 3, 1)
 		hud.open(PackReveal.new(hud, rv, "meadow", 3, null)); await wait(1.0); hud.window._advance()
 		for bt5 in hud.window.find_children("*", "Button", true, false):
 			if String(bt5.text) == "Reveal all": bt5.pressed.emit()
@@ -7393,36 +7393,87 @@ func _arms220() -> void:
 				Engine.time_scale = 1.0; for ac in ["attack", "special", "move_right", "move_left", "move_down", "move_up"]: Input.action_release(ac)
 				await wait(0.5); print("HARV ", id, " ", wh, " ", sd, " dealt ", snappedf((1e7 - c.hp) / G.weapon_damage(), 0.01) if is_instance_valid(c) else -1.0, " blows, state ", p.state); ri += 1
 			sheet.save_png("%s/%s_%s.png" % [OS.get_environment("PEEK_DIR"), String(id).replace(":", "_"), wh])
-func _econ240() -> void:
-	## A shop day as the game stands when each zone has just been reached: the size, name and looks a shop usually has by then, its cases full of what common
-	## essence turns into, and four hundred customers. "cards a day" is what the counter can sell; what you can make is the other limit (essence).
-	var hall := [1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5]; var rank := [1, 2, 3, 4, 5, 6, 6, 7, 8, 9, 10, 11]; var look := [10, 25, 40, 60, 90, 120, 150, 180, 220, 260, 320, 380]; var made := [2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5]
-	## 1.19.0: and what a usual crew costs a day by then, with everyone promoted as soon as they are ready: how many have had 0, 1, 2, 3 and 4 promotions.
-	var crew := [[1], [1, 1], [1, 2], [1, 1, 2], [1, 1, 2, 1], [1, 1, 2, 2], [0, 1, 2, 2, 2], [0, 1, 1, 2, 4], [0, 1, 1, 1, 6], [0, 1, 1, 1, 7], [0, 1, 1, 1, 8], [0, 1, 1, 1, 9]]
-	G.imbue_only = ""; randomize()
-	print("ECON zone       lvl | a common  mean card | people  buy  cards each | cards a day  gold a day | staff  wages")
-	for n in 12:
-		for i in 12: G.town(String(DB.ZONE_ORDER[i])).found = i <= n
-		G.state.hall_level = hall[n]; G.state["rep"] = int(DB.REP_RANKS[rank[n] - 1][0]); G.state["sign"] = clampi(hall[n] - 1, 0, DB.SIGNS.size() - 1); G.appeal_info(true)
-		var com := 0.0; var cn := 0
-		for s in DB.species: if String(DB.species[s].get("biome", "")) == String(DB.ZONE_ORDER[n]) and int(DB.species[s].tier) == 1 and not bool(DB.species[s].get("foe", false)): com += G.value_of({"sp": s, "v": 0, "mods": [], "lvl": G.level_of(String(DB.ZONE_ORDER[n]))}, "essence") / 10.0; cn += 1
-		var tot := 0.0; var dep := 0.0; var m := 1500; G.state["market"] = {}; var stock := []
-		for k in m:
-			var g := 1; var x := randf() * 100.0
-			for e in DB.ESSENCE_ODDS.size():
-				x -= float(DB.ESSENCE_ODDS[e])
-				if x <= 0.0: g = e + 1; break
-			var it := G._imbue_roll("", g); var card := {"uid": 900000 + k, "sp": it.sp, "v": int(it.v), "mods": it.mods, "lvl": int(it.lvl), "grade": "essence", "gen": 0, "bond": 0, "bonus": 1.0, "mint": false, "q": made[n], "stall": true}; G.roll_finish(card, g); stock.append(card); tot += G.card_value(card) / 10.0
-		var t: float = 1.0 + float(DB.TRAFFIC.rank) * rank[n] + Decor.traffic_mix(float(look[n]) * 0.7, float(look[n]) * 0.3) + float(DB.SIGNS[G.sign_tier()].traffic); t *= G.rank_traffic()
-		var people: float = 1200.0 / maxf(float(DB.PACE.customer_floor), float(DB.PACE.customer_base) / t); var sold := 0; var gold := 0.0; var buys := 0; G.state.cards = []; var fame := 0.0
-		for q in 400:
-			G.state.cards = stock.slice((q * 7) % 1400, (q * 7) % 1400 + 14 + 6 * hall[n]).map(func(c): return c.duplicate()); var who := G.roll_patron(); var pick := G.customer_pick("", String(who.kind), String(who.isle))
-			if pick.is_empty() or randf() > G.buy_chance(String(who.kind)): continue
-			var also: Array = G.customer_also(pick.card, String(who.kind), String(who.isle)); buys += 1; sold += 1 + also.size(); gold += (float(pick.price) + G.also_total({"also": also})) / 10.0
-			fame += float(DB.PATRONS[String(who.kind)].rep) + int(pick.card.v) + (2 if pick.get("exact", false) else 0)
-		var pays := 0.0; var heads := 0
-		for r in crew[n].size(): pays += float(Crew.WAGES[r]) / 10.0 * int(crew[n][r]); heads += int(crew[n][r])
-		print("ECON %-10s %3d | %7.1f  %8.1f | %6.0f %4.0f%% %8.1f | %9.0f  %9.0f" % [DB.ZONE_ORDER[n], G.level_of(String(DB.ZONE_ORDER[n])), com / maxi(1, cn), tot / m, people, buys / 4.0, float(sold) / maxi(1, buys), people * sold / 400.0, people * gold / 400.0], " | %4d  %5.0f (%2.0f%%)" % [heads, pays, 100.0 * pays / maxf(1.0, people * gold / 400.0)], "  reputation %3.0f" % (people * fame / 400.0))      # 1.16.0: what the ranks are set by (DB.REP_RANKS)
+const ECON := {"hall": [1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5], "rank": [1, 2, 3, 4, 5, 6, 6, 7, 8, 9, 10, 11], "look": [10, 25, 40, 60, 90, 120, 150, 180, 220, 260, 320, 380], "made": [2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5], "shelf": [8, 16, 20, 28, 36, 40, 44, 56, 60, 64, 80, 88],
+	"aim": [65, 150, 290, 600, 1000, 1400, 1800, 3000, 4000, 5500, 7200, 9500], "wages": [0, 10, 20, 50, 85, 130, 180, 260, 420, 580, 740, 900]}
+func _econ260() -> void:
+	## 1.26.0: what the counter takes in a day while each zone is being played: the size, name and looks a shop usually has by then, the cards it usually
+	## knows by then (another draw of them each time, "sets" of them), printed each morning by the press's own mix (Buyers.plan), put out as places come free,
+	## a few days on end. "none": customers who found nothing they could pay for. The first columns are without a Goods Rack, "with packs" is the same with one
+	## and a few packs sealed each morning. "aim" is what it ought to be, for the cards alone. The player serves everybody here: a clerk alone gets a little
+	## less. --peek --only=econ260 [--days=4] [--sets=4] [--zones=0,5]
+	var days := 4; var sets := 4; var zones: Array = range(12)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--days="): days = int(a.substr(7))
+		if a.begins_with("--sets="): sets = int(a.substr(7))
+		if a.begins_with("--zones="): zones = Array(a.substr(8).split(",")).map(func(x): return int(x))
+	G.imbue_only = ""; randomize(); print("ECON zone       knows C  U  R  E  M | people none buys  sold  each |  gold a day   aim | from C   U   R   E   M (% of the gold) | with packs: packs  gold  all | wages")
+	for n in zones:
+		var line := ""
+		for packs in [false, true]:
+			var r := {"sold": 0, "gold": 0.0, "by": [0.0, 0.0, 0.0, 0.0, 0.0], "sealed": 0, "pg": 0.0, "crowd": 0, "none": 0, "buys": 0, "have": []}
+			for k in sets: _know260(n, r); _shop260(n, packs); _days260(n, k, days, packs, r)
+			var dd := float(days * sets)
+			if not packs: line = "ECON %-10s %3d %3d %3d %2d %2d | %5.0f %3.0f%% %3.0f%% %5.0f %5.0f | %10.0f %6d | %4.0f %3.0f %3.0f %3.0f %3.0f" % ([DB.ZONE_ORDER[n]] + r.have + [r.crowd / dd, 100.0 * r.none / r.crowd, 100.0 * r.buys / r.crowd, r.sold / dd, r.gold / maxf(1.0, r.sold), r.gold / dd, ECON.aim[n]] + r.by.map(func(x): return 100.0 * x / maxf(1.0, r.gold)))
+			else: line += " | %5.1f %6.0f %6.0f | %d" % [r.sealed / dd, r.pg / dd, (r.gold + r.pg) / dd, ECON.wages[n]]
+		print(line); G.gap_scale = 1.0
+func _know260(n: int, r: Dictionary) -> void:
+	## The cards a shop knows by the time a zone has been played: four or five dozen essences a zone, and what its leaders and bosses carry.
+	var k := float(n + 1); var knows := [int(3 + 8 * k), int(2.5 * k), int(3 * k), int(0.4 * k) + maxi(0, n - 6), int(0.1 * k) + maxi(0, n - 9)]; G.state["printed"] = {}; G.state["found_spells"] = {}; r.have = [0, 0, 0, 0, 0]
+	for i in 12: G.town(String(DB.ZONE_ORDER[i])).found = i <= n
+	for v in 5:
+		var pool := []
+		for i in n + 1: for sp in DB.by_biome[String(DB.ZONE_ORDER[i])]: pool.append([String(sp), false])
+		for id in Ring.shown_order(): if G.spell_rarity(String(id)) == v: pool.append([String(id), true])
+		pool.shuffle()
+		for q in pool.slice(0, knows[v]):
+			r.have[v] += 1
+			if q[1]: G.mark_spell_found(String(q[0]))
+			else: G.mark_printed(String(q[0]), v)
+func _shop260(n: int, packs: bool) -> void:
+	G.state.hall_level = ECON.hall[n]; G.state["rep"] = int(DB.REP_RANKS[ECON.rank[n] - 1][0]); G.state["rank_top"] = ECON.rank[n]; G.state["sign"] = clampi(ECON.hall[n] - 1, 0, DB.SIGNS.size() - 1); G.appeal_info(true); G.state.cards = []; G.state["boosters"] = []; G.state["card_market"] = {}; G.state.crew.clear()
+	G.state.buildings = G.state.buildings.filter(func(b): return String(b.type) != "goods_rack"); if packs: G.state.buildings.append({"uid": G.uid(), "type": "goods_rack", "tx": 0, "ty": 0, "lvl": 1 + int(n > 6)})
+	for g in ["sleeves", "binder", "playmat"]: G.state.items[g] = 0
+	var t: float = 1.0 + float(DB.TRAFFIC.rank) * ECON.rank[n] + Decor.traffic_mix(float(ECON.look[n]) * 0.7, float(ECON.look[n]) * 0.3) + float(DB.SIGNS[G.sign_tier()].traffic); t *= G.rank_traffic()
+	G.gap_scale = 1.0; G.gap_scale = maxf(float(DB.PACE.customer_floor), float(DB.PACE.customer_base) / t) * G.traffic() / float(DB.PACE.customer_base)
+func _shelve260(room: int) -> void:
+	var out := 0
+	for c in G.state.cards: if c.stall: out += 1
+	for c in G.state.cards:
+		if out >= room: break
+		if not c.stall: c.stall = true; out += 1
+func _days260(n: int, set_i: int, days: int, packs: bool, r: Dictionary) -> void:
+	var people := int(round(G.customers_per_day())); var rep0: int = G.state.rep; var kinds: Array = G.state.printed.keys(); var room: int = ECON.shelf[n]
+	for d in days + 2:
+		G.state.day = 100 * (n + 1) + 20 * set_i + d; G.state["today"] = {}; G.market_day(); var on: bool = d >= 2
+		for key in Buyers.plan(maxi(0, int(room * 1.5) - G.state.cards.size())): var c := G.key_card(String(key)); c.merge({"uid": G.uid(), "stall": false, "show": false, "mint": false, "q": ECON.made[n]}, true); G.state.cards.append(c)
+		_shelve260(room)
+		if packs and Packs.ready():
+			while G.boosters().size() < 3 + n / 2:
+				var pc: Array = kinds.filter(func(sp): return bool(G.state.printed[sp][0])); var pr: Array = kinds.filter(func(sp): return bool(G.state.printed[sp][2])); pc.shuffle(); pr.shuffle()
+				var cs: Array = pc.slice(0, 5).map(func(sp): return G.key_card("%s:0" % sp)) + [G.key_card("%s:2" % pr[0])]; G.boosters().append({"uid": G.uid(), "q": 1.0, "c": cs.map(func(c): c["q"] = ECON.made[n]; return [G.mkey(c), G.card_value(c)])})
+		var pk0 := G.boosters().size()
+		for i in people:
+			var who := G.roll_patron(); var kind := String(who.kind); var purse := Buyers.roll(kind); var spent := 0
+			if on: r.crowd += 1
+			if packs and not G.goods_stock().is_empty() and randf() < 0.25:
+				var got: int = G.sell_goods(G.pick_goods(kind, true, -1, purse)) if randf() < float(DB.BUY_GOODS) else 0
+				if on: r.pg += got / 10.0
+				continue
+			var pick := G.customer_pick("", kind, String(who.isle), purse)
+			if pick.is_empty():
+				if on: r.none += 1
+				continue
+			if randf() > G.buy_chance(kind, bool(pick.exact)): pick.card.erase("held"); continue
+			if on: r.buys += 1
+			for q in [pick] + G.customer_also(pick.card, kind, String(who.isle), 1.0, purse - int(pick.price)):
+				if on: r.sold += 1; r.gold += float(q.price) / 10.0; r.by[int(q.card.v)] += float(q.price) / 10.0
+				spent += int(q.price); G.ring_up(q.card, int(q.price), kind, false); G.state.rep = rep0
+			var m := G.basket_goods(kind, 1) if packs else 0
+			if m > 0:
+				var got2 := G.sell_goods(G.pick_goods(kind, false, m, maxi(0, purse - spent)))
+				if on: r.pg += got2 / 10.0
+			_shelve260(room)
+		if on: r.sealed += pk0 - G.boosters().size()
 func _gold230() -> void:
 	## 1.13.0: what a zone pays in gold against what its cards sell for, in whole gold: godot --headless --path . -- --peek --only=gold230
 	## (enemies leave no coins at all; an hour out is taken as a hundred enemies, twelve leaders, two bosses, five chests and two hunts)

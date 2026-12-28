@@ -24,7 +24,7 @@ class Tile extends Button:
 		var tw := f.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x; var nm: String = "Gold" if id == "gold" else ("Essence" if id == "essence" else String(DB.ITEMS[id][0])); var room := size.x - tw - 28.0; var fs: int = CardView.fit(f, nm, room, [15, 14, 13, 12, 11, 10])
 		draw_string(f, Vector2(21, base - 1), nm, HORIZONTAL_ALIGNMENT_LEFT, room, fs, ink); draw_string(f, Vector2(size.x - tw - 4, base), n, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, (Color("fc8a7c") if none and not picked else (Color("b33a3a") if none else (Color("8a5a1a") if full else ink))))
 
-static func name_of(id: String) -> String: return "Gold" if id == "gold" else ("Sealed essence" if id == "essence" else String(DB.ITEMS[id][0]))
+static func name_of(id: String) -> String: return "Gold" if id == "gold" else ("Essence" if id == "essence" else String(DB.ITEMS[id][0]))
 static func shelves(into: Control, box: Rect2, cols: int, tw: float, pitch: float, list: Array, least: int, boards: bool) -> ScrollContainer:
 	## Labels in rows, and an empty place for whatever is still to come. list: [{id, n, tint, full, none, tip, pick, twice, on}, ...]; least: how many places there are at the least.
 	var rows := maxi(ceili(float(maxi(list.size(), least)) / cols), int(box.size.y / pitch)); var c := Control.new(); c.mouse_filter = Control.MOUSE_FILTER_PASS; c.custom_minimum_size = Vector2(cols * (tw + 2.0), rows * pitch); var th := pitch - (4.0 if boards else 2.0)

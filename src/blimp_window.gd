@@ -29,7 +29,7 @@ func title_of(nm: String) -> String: return DB.CITY if nm == "home" else (DB.BIO
 func fare(nm: String) -> int:
 	if nm == "home" or nm == G.state.start_biome or G.project("berth"): return 0          # the home run is on your grandmother's standing ticket; with a berth of your own, so is every other
 	return 30 if not DB.BIOMES.has(nm) else 15 + 15 * int(G.biome_level.get(nm, 1))
-func night() -> bool: return not G.shop_hours()                                          # the dock is shut from 10 pm to 6 am: the only flight is the one home
+func night() -> bool: return not G.dock_hours()                                          # the dock is shut from 10 pm to 6 am: the only flight is the one home
 func night_fare(nm: String) -> int: return fare(nm) + (G.late_fare() if nm == "home" else 0)      # and after midnight the night crew charge for it
 func shut(nm: String) -> bool: return DB.BIOMES.has(nm) and G.isle_gate(nm) != ""
 func _danger_kind(nm: String) -> String:
@@ -110,7 +110,7 @@ func _ticket(right: VBoxContainer) -> void:
 	if lock:
 		right.add_child(UIKit.label("Station not found", "Warn")); right.add_child(UIKit.label("Walk to %s and find one of its three stations first." % title_of(sel), "Soft", true)); return
 	if night() and sel != "home":                                     # nothing flies out at night
-		right.add_child(UIKit.label("No flights at night", "Warn")); right.add_child(UIKit.label("The blimp flies from %s to %s." % [G.clock_text(DB.DAY_START), G.clock_text(DB.SHOP_CLOSE)], "Soft", true)); return
+		right.add_child(UIKit.label("No flights at night", "Warn")); right.add_child(UIKit.label("The blimp flies from %s to %s." % [G.clock_text(DB.DAY_START), G.clock_text(DB.NIGHT)], "Soft", true)); return
 	var f := night_fare(sel); var row := UIKit.hbox(8); right.add_child(row); var fv := UIKit.vbox(-2); fv.size_flags_horizontal = Control.SIZE_EXPAND_FILL; row.add_child(fv)
 	fv.add_child(UIKit.label("Fare", "Caption")); fv.add_child(UIKit.label(("%s gold" % Coin.s(f)) if f > 0 else "Free", "Red" if G.funds() < Coin.q(f) else "Strong"))
 	var b := UIKit.button("Fly home" if (night() and sel == "home") else "Fly there", func():

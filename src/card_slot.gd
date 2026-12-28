@@ -30,7 +30,7 @@ func setup(c: Dictionary, mark := "") -> CardSlot:
 
 func setup_spell(spell_id: String, n: int, mark := "", down := false) -> CardSlot:
 	id = spell_id; owned = n; marked = mark; face_down_ = down
-	if down: var b := CardView.new(); b.face_down = true; _seat(b); tooltip_text = "Not discovered yet.\nImbue essence to find it."
+	if down: var b := CardView.new(); b.face_down = true; _seat(b); tooltip_text = "You don't know this card yet.\nLearn it at the Essence Altar."
 	else:
 		var s := SpellFace.new(); _seat(s); s.show_spell(spell_id)
 		if n <= 0: s.modulate = Color(0.42, 0.40, 0.50); tooltip_text = "You do not own this card yet."

@@ -2,11 +2,13 @@ class_name Crew
 ## 1.19.0: what the staff cost, and what becomes of them.
 ## Everyone on the staff (G.state.crew) is paid each morning for the day, out of the shop's gold and then out of the purse. Whoever cannot be paid stays
 ## home until they can. Days at work make somebody ready for a promotion (G.hand_level is over their rank), and nothing changes until you give it: it
-## doubles their wage, makes them quicker and brings one upgrade of the three in its row of UPS. People on leave are in G.state.away: they cost nothing, do
+## more than doubles their wage, makes them quicker and brings one upgrade of the three in its row of UPS. People on leave are in G.state.away: they cost nothing, do
 ## nothing and take no place on the staff, and they keep all they have.
 ## Somebody: {uid, name, look, hue, knack, post, day, xp (days at work), ups (upgrades chosen, one a promotion, in order), paid (the last day paid for), fed, was}
 
-const WAGES := [100, 200, 400, 800, 1600]      # a day at each rank, in tenths: a promotion doubles it
+const MOST := 3                                # 1.26.0: how many can be on the staff at once. The shop is yours to run
+const WAGES := [100, 250, 600, 1400, 3000]     # a day at each rank, in tenths: a promotion more than doubles it (1.26.0: there were up to twelve of them, at half this)
+const ROOMS := {"cottage": 0.1, "townhouse": 0.1}      # what the Staff Lockers and the Staff Room add to everybody's speed
 const QUICKER := 0.06                          # what each promotion adds to their speed
 const LATE := 17.0                             # nobody comes in after this for the rest of a day they were not paid for in the morning
 const IDLE := 6.0                              # seconds with nothing to do before a Helping hand looks for work elsewhere
@@ -112,7 +114,9 @@ static func _other(h: Dictionary, id: String, ago := 0) -> bool:
 
 # ------------------------------------------------------------------ what the upgrades do
 static func speed(h: Dictionary) -> float:
-	return 1.0 + QUICKER * (rank(h) - 1) + (0.25 if has(h, "quick") else 0.0) + (0.25 if has(h, "touch") else 0.0) + (0.1 if _other(h, "leader") else 0.0)
+	var rooms := 0.0
+	for t in ROOMS: if G.has_building(String(t)): rooms += float(ROOMS[t])
+	return 1.0 + rooms + QUICKER * (rank(h) - 1) + (0.25 if has(h, "quick") else 0.0) + (0.25 if has(h, "touch") else 0.0) + (0.1 if _other(h, "leader") else 0.0)
 static func clerk() -> Variant:
 	## Whoever is minding the counter now, or null.
 	var h = G.hand_at("counter"); return h if paid(h) else null
@@ -176,7 +180,7 @@ static func put_on_leave(h: Dictionary) -> void:
 	G.state.crew.erase(h); away().append(h); G.assign_workers(); G.changed.emit()
 static func back_costs(h: Dictionary) -> int: return 0 if paid(h) else wage(h)      # somebody paid this morning is not paid again
 static func back_why(h: Dictionary) -> String:
-	if G.hands() >= G.pop_cap(): return "No room on the staff. Build Staff Lockers or a Staff Room."
+	if G.hands() >= G.pop_cap(): return "You can have %d people on staff. Put somebody else on leave first." % MOST
 	return "" if G.funds() >= back_costs(h) else "You need %s gold for today's wage." % Coin.s(back_costs(h))
 static func call_back(h: Dictionary) -> bool:
 	if not away().has(h) or back_why(h) != "": return false
@@ -187,6 +191,25 @@ static func let_go(h: Dictionary) -> void:
 	away().erase(h); G.dismiss(h)
 
 # ------------------------------------------------------------------ older saves
+static func fewer() -> void:
+	## 1.26.0: a save with more than three on the staff keeps the three furthest along, the clerk among them, and the rest are on leave: nobody is lost.
+	var l: Array = (G.state.get("crew", []) as Array).duplicate()
+	if l.size() <= MOST: return
+	l.sort_custom(func(a, b): return [rank(a), float(a.get("xp", 0.0))] > [rank(b), float(b.get("xp", 0.0))])
+	var ck: Array = l.filter(func(h): return String(h.get("post", "")) == "counter")
+	if not ck.is_empty(): l.erase(ck[0]); l.push_front(ck[0])
+	for h in l.slice(MOST): put_on_leave(h)
+static func one_room() -> Dictionary:
+	## And one set of lockers and one Staff Room are enough: what the others cost comes back. Returns what that was.
+	var back := {}
+	for t in ROOMS:
+		for b in G.state.buildings.filter(func(b): return b.type == t).slice(1):
+			G.state.buildings.erase(b)
+			for k in DB.BUILDINGS[t].cost: back[k] = int(back.get(k, 0)) + int(DB.BUILDINGS[t].cost[k])
+	for k in back:
+		if k == "gold": G.state.gold = int(G.state.gold) + Coin.q(int(back[k]))
+		else: G.state.items[k] = G.count(String(k)) + int(back[k])
+	return back
 static func older() -> void:
 	## A save from before 1.19.0: everyone starts on the lowest wage, and the promotions their days have earned are waiting for them. What somebody had
 	## specialized in is one of the upgrades to choose now.

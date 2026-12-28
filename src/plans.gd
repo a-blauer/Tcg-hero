@@ -31,7 +31,7 @@ static func says(p: String) -> String:
 		"gear": return "Make them at your Crafting Table."
 		"tools": return "Upgrades your axe and pickaxe at the Crafting Table."
 		"trophy": return "The Grand Card Hall needs it for %s." % String(Trophy.stage(q[1]).name).replace("The ", "the ")
-		"essence": return "Makes a card that is %s or better." % String(DB.ESSENCE[clampi(int(q[1]), 1, 5)])
+		"essence": return "Teaches you a new %s card at the Essence Altar." % String(DB.ESSENCE[clampi(int(q[1]), 1, 5)])
 	var i: Dictionary = StationGuide.INFO.get(p, {}); return String(i.get("short", "Unlocked for your shop")) + ". Find it in the build menu (%s)." % G.key_name("build")
 static func icon_of(p: String) -> Texture2D:
 	var q := p.split(":")

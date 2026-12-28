@@ -71,7 +71,7 @@ static func _paper(win, c: Control) -> void:
 		for k in tall: var dx := float([0, 1, 2, 1, 0, 2, 1][k % 7]); var y := 103.0 - k * 2; ci.draw_rect(Rect2(6 + dx, y, 88, 3), UIKit.NIGHT); ci.draw_rect(Rect2(7 + dx, y, 86, 2), Color("d1c5ad") if k % 2 else Color("f3e8cc"))
 		var ty := 103.0 - tall * 2; ci.draw_colored_polygon(PackedVector2Array([Vector2(7, ty + 2), Vector2(21, ty - 11), Vector2(100, ty - 11), Vector2(94, ty + 2)]), Color("fbf1df")); ci.draw_polyline(PackedVector2Array([Vector2(7, ty + 2), Vector2(21, ty - 11), Vector2(100, ty - 11), Vector2(94, ty + 2), Vector2(7, ty + 2)]), UIKit.NIGHT, 1.0), "%d sheets of paper in stock. It holds up to %d." % [n, cap])
 	var s := Desk.sheet(c, "note", Vector2(116, 2), Vector2(272, 112)); Desk.words(s, "%d sheet%s of paper" % [n, "" if n == 1 else "s"] if n > 0 else "No paper left", Vector2(14, 7), 180, "Title", 18); Desk.words(s, "of %d" % cap, Vector2(196, 11), 62, "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT); Desk.rule(s, Vector2(14, 30), 244)
-	Desk.text(s, "Enough to imbue or reprint %d card%s. Each one takes a sheet." % [n, "" if n == 1 else "s"] if n > 0 else "Every card you imbue or reprint takes a sheet.", Vector2(14, 34), 244, "", 14, 2)
+	Desk.text(s, "Enough to print %d card%s. Each one takes a sheet." % [n, "" if n == 1 else "s"] if n > 0 else "Every card you print takes a sheet.", Vector2(14, 34), 244, "", 14, 2)
 	Desk.icon(s, "fiber", Vector2(13, 67)); Desk.words(s, "%d fiber makes %d more. %d for each sheet." % [fib, fib / use, use] if fib >= use else "You have no fiber to spare. %d makes a sheet." % use, Vector2(33, 68), 226, "" if fib >= use else "Red", 14); Desk.words(s, "Tall grass and reeds give fiber." if fib < use else "Staff make about %s an hour." % _hourly(b, 1), Vector2(14, 88), 244, "Soft", 13)
 	outcomes(c, Vector2(2, 124), 386, "paper", 1, Jobs.hand(b, win.makes()))
 static func _hourly(b: Dictionary, n: int) -> String:
@@ -146,23 +146,28 @@ static func _part(card: Control, id: String, n: int, x: float, my: float, need: 
 	Desk.words(card, s, Vector2(x + 18, my - 8), most - 18.0 if most > 0.0 else w + 2, look, 14); return x + 18.0 + w + 8.0
 
 static func _seal(win, c: Control) -> void:
-	## Six places for the cards of the next pack, the pack they make, and what it is worth against the cards one by one.
-	var b: Dictionary = win.b; var spare: Array = G.spare_for_packs(); var n: int = G.packs_possible(); var ph := G.pack_have(); var worth := 0; var pool := [G.pack_pool(0).slice(0, G.PACK_COMMONS), G.pack_pool(2).slice(0, G.PACK_RARES)]
-	for q in spare: worth += G.card_value(q)
-	Desk.box(c, UIKit.leather_box(UIKit.HEAD, 0, 0), Vector2(0, 0), Vector2(RW - 2, 82)); Desk.words(c, "The next pack: %d Commons and a Rare" % G.PACK_COMMONS, Vector2(12, 5), 250, "LightStrong", 14); Desk.words(c, "%d waiting to sell" % G.boosters().size(), Vector2(264, 6), 116, "Dim", 13, HORIZONTAL_ALIGNMENT_RIGHT)
-	for k in G.PACK_COMMONS + G.PACK_RARES:
-		var rare: bool = k >= G.PACK_COMMONS; var box := Control.new(); Desk.put(c, box, Vector2(12 + k * 45 + (8 if rare else 0), 25), Vector2(40, 52)); var from: Array = pool[1 if rare else 0]; var q := k - (G.PACK_COMMONS if rare else 0)
+	## Six places for the cards of the next pack, the pack they make, and what it is worth against the cards one by one; or how far you are from a set to draw from.
+	var b: Dictionary = win.b; var ready := Packs.ready(); var pick: Array = Packs.next(); var n: int = Packs.possible(); var commons: Array = []; var seen := {}; var rares: Array = Packs.pool(true)
+	for q in Packs.pool(false): if commons.size() < Packs.COMMONS and not seen.has(G.mkey(q)): seen[G.mkey(q)] = true; commons.append(q)
+	Desk.box(c, UIKit.leather_box(UIKit.HEAD, 0, 0), Vector2(0, 0), Vector2(RW - 2, 82)); Desk.words(c, "The next pack: %d different Commons and a Rare" % Packs.COMMONS, Vector2(12, 5), 260, "LightStrong", 14); Desk.words(c, "%d waiting to sell" % G.boosters().size(), Vector2(276, 6), 104, "Dim", 13, HORIZONTAL_ALIGNMENT_RIGHT)
+	for k in Packs.COMMONS + Packs.RARES:
+		var rare: bool = k >= Packs.COMMONS; var box := Control.new(); Desk.put(c, box, Vector2(12 + k * 45 + (8 if rare else 0), 25), Vector2(40, 52)); var from: Array = rares if rare else commons; var q := k - (Packs.COMMONS if rare else 0)
 		if q < from.size(): Desk.thumb(box, from[q], "", Callable())
-		else: Desk.hole(box, "Needs a spare Rare card." if rare else "Needs a spare Common card.")
-	arrow(c, Vector2(293, 44)); var made := G.pack_worth(spare) if n > 0 else 0; Desk.pic(c, Desk.tex(DeskFront.pack_art(made)), Vector2(326, 23), Color.WHITE if n > 0 else Color(0.32, 0.28, 0.36))
+		else: Desk.hole(box, "Needs a spare Rare or better." if rare else "Needs another kind of spare Common.")
+	var made := Packs.of_cards(pick) if n > 0 else 0; arrow(c, Vector2(293, 44)); Desk.pic(c, Desk.tex(DeskFront.pack_art(made)), Vector2(326, 23), Color.WHITE if n > 0 else Color(0.32, 0.28, 0.36))
 	var s := Desk.sheet(c, "note", Vector2(0, 90), Vector2(RW - 4, 76))
-	if n < 1: Desk.words(s, "Not enough cards for a pack yet", Vector2(14, 7), 360, "Title", 17); Desk.words(s, "You can spare %d of the %d Commons%s." % [mini(int(ph[0]), G.PACK_COMMONS), G.PACK_COMMONS, " and the Rare" if int(ph[1]) >= G.PACK_RARES else ", and no Rare"], Vector2(14, 28), 360, "Red", 14); Desk.words(s, "Print more cards, or take some out of your cases. A pack sells for more than its cards do.", Vector2(14, 46), 364, "Soft", 13); return
-	Desk.words(s, "%s gold as a pack" % Coin.s(G.good_price("booster", made)), Vector2(14, 6), 170, "Title", 18); Desk.words(s, "%s gold if you sold them one by one" % Coin.s(worth), Vector2(184, 10), 192, "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT); Desk.rule(s, Vector2(14, 29), 362)
-	Desk.key(s, "Seal it by hand", func(): win._seal_by_hand(), Vector2(14, 35), Vector2(104, 20), "GoldButton", "", "Seal the pack yourself. A good seal adds up to 20% to its price." if G.batch(b) == 1 else "Seal up to %d packs in a row yourself. A good seal adds up to 20%% to the price." % G.batch(b)); Desk.key(s, "Seal this pack", func(): if G.seal_pack() > 0: Sfx.play("seal", 1.0), Vector2(126, 36), Vector2(90, 19), "Small")
-	if n > 1: Desk.key(s, "Seal all %d packs" % n, func(): _seal_all(), Vector2(224, 36), Vector2(104, 19), "Small")
-	Desk.words(s, "Packs sell from a Goods Rack. Build one." if G.rack_level() < 1 else "Good work by hand adds 10% to the price, great work 20%.", Vector2(14, 57), 362, "Red" if G.rack_level() < 1 else "Caption", 12)
+	if not ready:
+		var kn := Packs.known(); Desk.words(s, "You need a set to draw from first", Vector2(14, 6), 360, "Title", 17); var x := 14.0
+		for r in [["Commons you know", int(kn[0]), Packs.KNOW_C, 0], ["Rares or better", int(kn[1]), Packs.KNOW_R, 2]]:
+			Desk.words(s, String(r[0]), Vector2(x, 27), 120, "", 13); Desk.words(s, "%d of %d" % [mini(int(r[1]), int(r[2])), int(r[2])], Vector2(x + 110, 27), 58, "Green" if int(r[1]) >= int(r[2]) else "Red", 13, HORIZONTAL_ALIGNMENT_RIGHT); Desk.bar(s, float(r[1]) / float(r[2]), Vector2(x, 43), 168, 6); x += 192.0
+		Desk.words(s, "Learn more cards at the Essence Altar. A pack only sells if its cards are a surprise.", Vector2(14, 55), 364, "Soft", 13); return
+	if n < 1: Desk.words(s, "Not enough cards for a pack yet", Vector2(14, 7), 360, "Title", 17); Desk.words(s, Packs.why(), Vector2(14, 28), 364, "Red", 14); Desk.words(s, "Print more cards, or take some out of your cases.", Vector2(14, 46), 364, "Soft", 13); return
+	Desk.words(s, "%s gold as a pack" % Coin.s(made), Vector2(14, 6), 170, "Title", 18); Desk.words(s, "%s gold if you sold them one by one" % Coin.s(Packs.apart({"c": pick.map(func(q): return [G.mkey(q), G.card_value(q)])})), Vector2(184, 10), 192, "Soft", 13, HORIZONTAL_ALIGNMENT_RIGHT); Desk.rule(s, Vector2(14, 29), 362)
+	Desk.key(s, "Seal it by hand", func(): win._seal_by_hand(), Vector2(14, 34), Vector2(104, 20), "GoldButton", "", "Seal the pack yourself. A good seal adds up to 20% to its price." if G.batch(b) == 1 else "Seal up to %d packs in a row yourself. A good seal adds up to 20%% to the price." % G.batch(b)); Desk.key(s, "Seal this pack", func(): if not Packs.seal().is_empty(): Sfx.play("seal", 1.0), Vector2(126, 35), Vector2(90, 19), "Small")
+	if n > 1: Desk.key(s, "Seal all %d packs" % n, func(): _seal_all(), Vector2(224, 35), Vector2(104, 19), "Small")
+	Desk.words(s, "Packs sell from a Goods Rack. Build one." if G.rack_level() < 1 else Packs.extra_words(), Vector2(14, 56), 364, "Red" if G.rack_level() < 1 else "Soft", 13)
 static func _seal_all() -> void:
-	while G.seal_pack() > 0: pass
+	while not Packs.seal().is_empty(): pass
 	Sfx.play("seal", 1.0)
 
 static func _restore(win, c: Control) -> void:

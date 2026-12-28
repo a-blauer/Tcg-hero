@@ -1,7 +1,7 @@
 # TCG Hero
 
 You have inherited a card stall in the city of Inkhaven. Walk out of the North Gate, beat the enemies that hunt each zone's creatures, bring home the essence they carry,
-turn it into trading cards, and sell them. Grow the stall into the biggest card business there is, and find out what the relics are for.
+learn new trading cards from it, print them, and sell them. Grow the stall into the biggest card business there is, and find out what the relics are for.
 Action combat, hands-on card making, a shop to run and a card game to play, in one top-down pixel-art world. Built in Godot 4.6.
 
 ## Running it
@@ -48,23 +48,27 @@ Up to eight players in one shop, over the internet or at home. Everyone needs th
 
 ## Your first hour
 
-1. **Out of the North Gate.** Beat an enemy for essence. An enemy draws back, holds still, and flashes red just before it strikes. That flash is your cue: dash, step back, or raise your shield to parry. A blow that misses leaves it off balance, so hit it then. A line on the ground means something is about to land there: step out of it. There are trees, rocks and all four ink plants just outside the gate, enough for your first stations.
-2. **Your first card.** Your grandmother left you an old Card Press and a Card Cutter, and paper and ink for the first few cards. Put the essence in Stock, imbue a sheet at the Imbuing Altar, print it, and cut it.
-3. **Your first sale.** Send the card to storage from the Finished Cards bin, display it, flip the sign to OPEN and serve.
-4. **Your first game.** Sit down with an Easy player at the Gilded Hand. The first game is free and is explained as you play. The house lends you plain cards for every empty place in your deck, so you need none of your own.
-5. **Your own supplies.** Build a Paper Vat and an Ink Mill. From there the goals (J) lead on.
+1. **Your first card.** Your grandmother left you an old Card Press, a Card Cutter, some paper and ink, and three cards you already know how to print. Pick one at the press in the back room, print it, and cut it.
+2. **Out of the North Gate.** Beat an enemy for essence. An enemy draws back, holds still, and flashes red just before it strikes. That flash is your cue: dash, step back, or raise your shield to parry. A blow that misses leaves it off balance, so hit it then. A line on the ground means something is about to land there: step out of it. There are trees, rocks and all four ink plants just outside the gate, enough for your first stations.
+3. **Learn a new card.** Put the essence in Stock and use it at the Essence Altar. 4 Common essence teach you a new Common card, and from then on you can print it as often as you like.
+4. **Your first sale.** Send your cards to storage from the Finished Cards bin and put them in a Display Case. The shop is open from 2 pm to 8 pm. Serve whoever comes to the counter.
+5. **Your first game.** Sit down with an Easy player at the Gilded Hand. The first game is free and is explained as you play. The house lends you plain cards for every empty place in your deck, so you need none of your own.
+6. **Your own supplies.** Build a Paper Vat and an Ink Mill. From there the goals (J) lead on.
 
 ## How the game works
 
-- **Essence.** Five kinds: Common, Uncommon, Rare, Epic and Mythic. A Common essence can become any creature from any zone you have visited, of that rarity or better; one in four becomes a spell or utility card. The harder the zone, the more often enemies drop it. Once you have discovered a card, you can reprint it with paper and one essence of its rarity.
+- **Essence.** Five kinds: Common, Uncommon, Rare, Epic and Mythic. At the Essence Altar it teaches you new cards: 4 Common essence for a new Common card, 2 Uncommon for a new Uncommon, and 1 for anything rarer. It is always a card you don't know yet, from the zones you have visited. About one in four is a spell or utility card. The harder the zone, the more often enemies drop essence.
+- **Printing.** Once you know a card, you can print it as often as you like. It takes paper and ink, and no essence. The press shows what each card sells for and how often somebody comes in who would buy it.
 - **Making a card.** Four stations: paper (from fiber), ink (four colors, from plants and minerals), print, cut. Work any station yourself (F): each is a short job done with the mouse, and a streak of good work pays extra. Or hire staff to run it. Better models turn out more. Poor work shows on the card, and lowers its price.
-- **Selling.** Customers pick from your Display Cases and bring the card to the counter. Serve them, or hire a clerk. A better shop draws more of them. Selling many copies of a card lowers what the next one fetches; the market recovers.
+- **Selling.** The shop is open from 2 pm to 8 pm. Customers pick from your Display Cases and bring the card to the counter. Serve them, or hire a clerk. Everyone comes in with a budget: most have a little, a few have a lot. So cheap cards sell quickly, and expensive ones wait for somebody who can afford them. A better-known shop draws more people, and richer ones. Selling many copies of a card lowers what the next one fetches; the market recovers.
+- **Booster packs.** Six different cards: five Commons and one Rare or better. You can make packs once you know 8 Commons and 3 Rares. A pack sells for what its cards are worth, plus up to 60% more as you learn more Rares.
+- **Every morning** a page shows what the shop is running low on and what you could do next. Pin one of the ideas, and it stays on the left of the screen until it is done. Everybody playing gets the page and has a pin of their own.
 - **The world.** Twelve zones in four regions, one after another to the north, all one open land. Each has villages, caves, great beasts, treasures and a lord. Something blocks the way into every zone past the first: brambles, wasps, a river, a blizzard. One tool gets you past each, and you win it at cards: its owner sits at the back table of the Gilded Hand and plays you for it, each a better player than the last. The blimp flies you to any station you have found.
 - **Underground.** Twenty-four caves and four great dungeons. The Harvest Barrow is a ring inside a ring, with millstones that still roll. The Mycelium Deeps are islands in a black lake: wake the glowcaps to open the way. In the Ossuary the dead get up again while a grave light burns. In the Troll Ice Caves the floor slides, and icicles fall on you and the trolls alike.
 - **Enemies.** Each has its own attacks. From the second region on, each also has a habit to learn: some have shells you must get behind or plates to crack, some dodge or dig, some flank in packs, some shield an ally, and some rise again once. The Codex says what each does once you have met it.
 - **Bosses.** Thirty-six, three to a zone. Each has its own ground and its own way of fighting, and teaches you plans for new things to build. They come back after three days.
 - **Your hero.** Five classes, abilities from six schools, gear in six grades. Experience comes from fights, finding places, serving customers yourself, good work at the stations and card games.
-- **The shop.** Expand it, build and decorate (B), hire and train staff, take orders, restore worn cards, host tournaments, and publish your own sets.
+- **The shop.** Expand it, build and decorate (B), hire up to three people and train them, take orders, restore worn cards, host tournaments, and publish your own sets.
 - **The Grand Card Hall.** The empty lot south of the square, and what the whole game builds toward. It goes up in twelve stages, one for each zone. Each needs gold, materials and food grown in that zone, put in whenever you like, and each gives your shop something for good.
 
 ## The Ring, the card game
@@ -176,6 +180,22 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 **Changes in 0.25.3.** Title picture again. The hero now holds the sword raised straight overhead, with a glint at its point. The right side is cleared: the string lights, flower bed, drying line and poles are gone, the house stands further right, and in front of it is one newly drawn printing press: a wooden frame with two rollers, a crank, four pots of ink in a row on top, and a sheet of six cards coming out of the rollers.
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
+
+**Changes in 1.26.0: Cards you learn, and a shop that is yours to run.**
+- **The shop is open from 2 pm to 8 pm.** The customers of a whole day now come in those six hours. The rest of the day is free for exploring, printing and getting ready. The sign turns over by itself. If you are ready before 2, use the sign by the door to skip ahead to opening time.
+- **Essence teaches you cards.** At the Essence Altar, 4 Common essence teach you a new Common card, 2 Uncommon a new Uncommon, and 1 Rare, Epic or Mythic essence a new card of its kind. It is always a card you don't know yet.
+- **Printing no longer takes essence.** A card you know can be printed as often as you like, for paper and ink. At the Card Press, choose cards from a list that shows the price of each, how often somebody comes in who would buy it, and how many you have. Or press Mix of best sellers and let the press choose.
+- **Customers have budgets.** Before, whoever came in could pay for anything, so one expensive card printed over and over would have been all you needed. Now most people have a little to spend and a few have a lot. Cheap cards sell quickly, and expensive ones wait for somebody who can afford them. The better known your shop is, the more people have to spend. "Good mix" fills a case with something for every budget.
+- **Booster packs are fair.** A pack is six different cards: five Commons and one Rare or better. You need to know 8 Commons and 3 Rares before you can make any. With 3 Rares, a pack sells for exactly what its cards are worth. Every Rare you learn after that adds a little, up to 60% more at 12. Packing the same cheap cards again and again brings the price down, just as if you had sold them one by one.
+- **Three people on your staff at most.** They cost more as they get better: 10 gold a day for a new hire, then 25, 60, 140 and 300 after each promotion. Three good workers keep up with about half of what a busy shop sells. The rest is up to you.
+- **A page every morning.** When you wake up, it shows what is running low and up to five ideas for what to do next, picked for how your shop is doing. Pin one, and it stays on the left of the screen until it is done. When you play together, everybody gets the page and pins their own.
+- **A new shop knows three cards** your grandmother left you, so the first thing you do is print one and sell it. The goals follow the new order.
+- **Orders only ask for cards you can print.** So do the guild's weekly deliveries.
+- **Once the shop is as busy as it can get,** a better sign, fliers and decorations bring in people with more to spend. Before, they stopped counting.
+- **Tournament and set launch days** bring in as many extra customers as the Marketing page says. They used to bring in twice that.
+- **Plain words.** Every line of text in the game was read again, and whatever was hard to follow or out of date was rewritten.
+- **Staff Lockers and the Staff Room** no longer make space for more people. The lockers make your staff 10% faster, the Staff Room another 10% and quicker to learn. One of each is enough.
+- **Older saves** open as before. You know every card you have ever printed, your essence and packs are kept, and your goals carry on where they were. If you have more than three people, the rest are put on leave and keep their rank, so you can call any of them back in place of somebody else. If you had built more than one Staff Lockers or Staff Room, the cost of the others is back in your shop. A page tells you all this the first time you open the save.
 
 **Changes in 1.25.1: Your stations are back in old saves.**
 - **Fixed:** a shop started before December 12 opened empty. The game still counted your stations and display cases as built, but they stood at the spot on the map where the shop used to be. Open the save and they are back in your shop, set out the way you had them. If something you built since is in the way, the old piece goes to the nearest free spot. Newer saves were never affected.

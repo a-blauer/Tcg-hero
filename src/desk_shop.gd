@@ -5,21 +5,25 @@ class_name DeskShop
 
 # ------------------------------------------------------------------ today
 static func today(win) -> void:
-	var st := Desk.page(win, "today"); var town = win.hud.world.town; var open: bool = G.state.get("shop_open", false); var night: bool = not G.shop_hours()
+	var st := Desk.page(win, "today"); var town = win.hud.world.town; var open: bool = G.state.get("shop_open", false); var early: bool = G.before_open(); var night: bool = not early and not G.shop_hours()      # 1.26.0: early: before 2 pm
 	# the door, its sign, and the name over it
 	if night: Desk.paint(st, Vector2(27, 19), Vector2(87, 91), func(ci): ci.draw_rect(Rect2(0, 0, 87, 91), Color(0.05, 0.06, 0.2, 0.72)); for k in 9: ci.draw_rect(Rect2(6 + (k * 37) % 78, 5 + (k * 23) % 60, 1, 1), Color(1, 1, 0.9, 0.8)))
-	var sg := TextureButton.new(); sg.texture_normal = UIKit.kit("sign_open" if open and not night else "sign_closed"); sg.focus_mode = Control.FOCUS_NONE; sg.disabled = night; sg.tooltip_text = "The sign on the door. Click to turn it." if not night else "Closed for the night."; sg.pressed.connect(func(): town.flip_sign()); Desk.put(st, sg, Vector2(33, 44), Vector2(74, 46)); UIKit.juice(sg)      # 1.7.0: the sign itself
-	var sgl := Desk.words(sg, "Open" if open and not night else "Closed", Vector2(4, 19), 66, "LightStrong", 17, HORIZONTAL_ALIGNMENT_CENTER); sgl.name = "SignWord"
-	Desk.words(st, "Closed until %s" % G.clock_text(DB.DAY_START) if night else ("Open until %s" % G.clock_text(DB.SHOP_CLOSE) if open else "The door is closed"), Vector2(20, 122), 100, "LightWarn" if night else ("LightGood" if open else "Light"), 13, HORIZONTAL_ALIGNMENT_CENTER)
-	Desk.key(st, "Go to bed" if night else ("Close the shop" if open else "Open the shop"), func():
-		if night: var ww = win.hud.world; win.hud.close_window(false); ww.go_to_bed(false)
-		else: town.flip_sign(), Vector2(20, 143), Vector2(100, 25), "Ghost" if (open and not night) else "Primary", "", "Sleep until %s. A new day begins." % G.clock_text(DB.DAY_START) if night else "The sign on the door. %s" % ("Closed. No new customers come in." if open else "Open. Customers come in while cards are on display."))
+	var sg := TextureButton.new(); sg.texture_normal = UIKit.kit("sign_open" if open else "sign_closed"); sg.focus_mode = Control.FOCUS_NONE; sg.disabled = night or early; sg.tooltip_text = "Closed for the night." if night else ("The shop opens at %s." % G.clock_text(DB.SHOP_OPEN) if early else "The sign on the door. Click to turn it."); sg.pressed.connect(func(): town.flip_sign()); Desk.put(st, sg, Vector2(33, 44), Vector2(74, 46)); UIKit.juice(sg)      # 1.7.0: the sign itself
+	var sgl := Desk.words(sg, "Open" if open else "Closed", Vector2(4, 19), 66, "LightStrong", 17, HORIZONTAL_ALIGNMENT_CENTER); sgl.name = "SignWord"
+	Desk.words(st, "Open until %s" % G.clock_text(DB.SHOP_CLOSE) if open else ("Closed for today" if not early and not night else "Opens at %s" % G.clock_text(DB.SHOP_OPEN)), Vector2(20, 122), 100, "LightGood" if open else ("LightWarn" if night else "Light"), 13, HORIZONTAL_ALIGNMENT_CENTER)
+	Desk.key(st, "Go to bed" if night else ("Wait until %s" % G.clock_text(DB.SHOP_OPEN).replace(":00", "") if early else ("Close for today" if open else "Open again")), func():
+		if night or early:
+			var ww = win.hud.world; win.hud.close_window(false)
+			if night: ww.go_to_bed(false)
+			else: ww.wait_to_open()
+		else: town.flip_sign(), Vector2(20, 143), Vector2(100, 25), "Ghost" if open else "Primary", "Only the host can skip ahead." if early and Net.client() else "", "Sleep until %s. A new day begins." % G.clock_text(DB.DAY_START) if night else ("Skip ahead to opening time. Your staff keep working." if early else ("No new customers come in until tomorrow." if open else "Customers come in again until %s." % G.clock_text(DB.SHOP_CLOSE))))
+	Desk.key(st, "What to do next", func(): var hh = win.hud; hh.close_window(false); hh.open(MorningWindow.new(hh)), Vector2(20, 172), Vector2(100, 21), "Small", "", "What is running low, and what to do next. You can pin a task to the left of your screen.").name = "Ideas"
 	Desk.words(st, "Shop name", Vector2(9, 209), 120, "Light", 13); var le := LineEdit.new(); le.text = G.state.town_name; le.max_length = 18; Desk.put(st, le, Vector2(8, 224), Vector2(122, 22))
 	Desk.key(st, "Rename", func():
 		var nm := le.text.strip_edges()
 		if nm.length() >= 2: G.state.town_name = nm; G.toast.emit("The shop is now called %s." % nm, "house"); Sfx.play("ui_click"), Vector2(8, 250), Vector2(62, 19), "Small")
-	_list(win, st, town, open, night); _slate(st); _counter(win, st)
-static func _list(win, st: Control, town, open: bool, night: bool) -> void:
+	_list(win, st, town, open, night, early); _slate(st); _counter(win, st)
+static func _list(win, st: Control, town, open: bool, night: bool, early: bool) -> void:
 	## What needs you, each with the one button that deals with it; then what is in order.
 	var todo: Array = G.attention(); Desk.words(st, "Needs attention", Vector2(153, 24), 140, "Title", 18); Desk.words(st, "%d thing%s" % [todo.size(), "" if todo.size() == 1 else "s"] if not todo.is_empty() else "all good", Vector2(280, 28), 80, "Warn" if not todo.is_empty() else "Green", 13, HORIZONTAL_ALIGNMENT_RIGHT); Desk.rule(st, Vector2(152, 46), 208)
 	var c := Control.new(); c.mouse_filter = Control.MOUSE_FILTER_PASS; var y := 2.0
@@ -40,7 +44,7 @@ static func _list(win, st: Control, town, open: bool, night: bool) -> void:
 		y += h + 4.0
 	if todo.is_empty(): Desk.words(c, "Nothing needs your attention.", Vector2(0, y), 204, "", 14); y += 20.0
 	Desk.rule(c, Vector2(0, y), 208); y += 4.0
-	for q in _fine(open, night):
+	for q in _fine(open, night, early):
 		if y + 17.0 > 214.0 and not todo.is_empty(): break                 # what is in order gives way to what is not
 		if bool(q[1]): Desk.icon(c, "check", Vector2(0, y - 1))
 		else: Desk.paint(c, Vector2(3, y + 3), Vector2(9, 9), func(ci): ci.draw_rect(Rect2(0, 0, 9, 9), UIKit.LINE, false, 1.0))
@@ -48,21 +52,23 @@ static func _list(win, st: Control, town, open: bool, night: bool) -> void:
 	c.custom_minimum_size = Vector2(208, y)
 	if y > 218.0: Desk.scroll(st, c, Vector2(152, 48), Vector2(218, 218))
 	else: Desk.put(st, c, Vector2(152, 48), Vector2(208, y))
-static func _fine(open: bool, night: bool) -> Array:
+static func _fine(open: bool, night: bool, early: bool) -> Array:
 	## The rest of the round: [words, is it as it should be].
 	var out := []; var shown: int = G.state.cards.filter(func(c): return c.get("stall", false)).size(); var crew: Array = G.state.crew
 	if night: out.append(["Closed for the night", true])
-	elif open: out.append(["The door is open", true])
+	elif early: out.append(["The shop opens at %s" % G.clock_text(DB.SHOP_OPEN), true])
+	elif open: out.append(["The shop is open", true])
 	out.append(["%d card%s on show" % [shown, "" if shown == 1 else "s"] if shown > 0 else "No cards on show", shown > 0])
 	if crew.is_empty(): out.append(["No staff: you serve customers", false])
 	else:
 		if G.clerk(): out.append(["%s is at the counter" % String(G.hand_at("counter").name), true])
+		elif G.hand_at("counter") == null: out.append(["Nobody at the counter: you serve customers", false])
 		if not crew.any(func(h): return String(h.get("post", "")) == ""): out.append(["Everyone has a job", true])
 		if Crew.unpaid().is_empty(): out.append(["Wages are paid: %s gold a day" % Coin.s(Crew.bill()), true])
 		if not G.eaters().any(func(h): return not G.fed(h)): out.append(["Everyone has eaten today", true])
 	if G.bare_stations() == 0: out.append(["Every station has a worker", true])
 	if Loads.waiting().is_empty(): out.append(["No machine is waiting for materials", true])
-	out.append(["%d proof%s to print" % [G.line_at(0).size(), "" if G.line_at(0).size() == 1 else "s"] if not G.line_at(0).is_empty() else "No proofs to print", not G.line_at(0).is_empty()])
+	out.append(["%d card%s in the print queue" % [G.line_at(0).size(), "" if G.line_at(0).size() == 1 else "s"] if not G.line_at(0).is_empty() else "The print queue is empty", not G.line_at(0).is_empty()])
 	if G.fresh_cards().is_empty(): out.append(["The Finished Cards bin is empty", true])
 	if G.crates().is_empty(): out.append(["No crates to unload", true])
 	if G.order_slots() > 0: out.append(["%d order%s in the Letter Box" % [G.orders().size(), "" if G.orders().size() == 1 else "s"], not G.orders().is_empty()])
@@ -70,7 +76,7 @@ static func _fine(open: bool, night: bool) -> Array:
 static func _slate(st: Control) -> void:
 	## The day's figures in chalk, and the week against the rival.
 	var t := G.today(); var idle: int = G.state.crew.filter(func(h): return String(h.post) == "").size(); Desk.words(st, "Today", Vector2(394, 11), 80, "LightTitle", 17); Desk.words(st, "Day %d" % int(G.state.day), Vector2(500, 13), 92, "Dim", 13, HORIZONTAL_ALIGNMENT_RIGHT); var i := 0
-	for f in [[str(int(t.sold)), "sold", false], [Coin.s(int(t.gold)), "gold earned", false], [str(G.state.cards.filter(func(c): return c.get("stall", false)).size()), "on show", false], [str(int(t.lost)), "lost", int(t.lost) > 0], ["%d/%d" % [G.hands(), G.pop_cap()], "staff" if idle == 0 else "%d with no job" % idle, idle > 0], [str(G.count("food")), "meals" if not G.any_unfed() else "staff not fed", G.any_unfed()]]:
+	for f in [[str(int(t.sold)), "sold", false], [Coin.s(int(t.gold)), "gold earned", false], [str(G.state.cards.filter(func(c): return c.get("stall", false)).size()), "on show", false], [str(int(t.lost)), "lost", int(t.lost) > 0], ["%d/%d" % [G.hands(), G.pop_cap()], "staff" if idle == 0 else "%d with no job" % idle, idle > 0], [str(G.meals_in_stock()), "meals" if not G.any_unfed() else "staff not fed", G.any_unfed()]]:
 		var x := 392.0 + (i % 3) * 67.0; var y := 31.0 + (i / 3) * 37.0; Desk.words(st, String(f[0]), Vector2(x, y), 67, "LightBad" if bool(f[2]) else "LightTitle", 19, HORIZONTAL_ALIGNMENT_CENTER); Desk.words(st, String(f[1]), Vector2(x, y + 19), 67, "LightBad" if bool(f[2]) else "CaptionLight", 12, HORIZONTAL_ALIGNMENT_CENTER); i += 1
 	Desk.rule(st, Vector2(394, 107), 197, Color(1, 1, 1, 0.22))
 	if G.rival().owned: Desk.text(st, "Your branch across the square sells for you now.", Vector2(396, 114), 194, "Dim", 14, 2, HORIZONTAL_ALIGNMENT_CENTER); return
@@ -97,7 +103,7 @@ static func marketing(win) -> void:
 	for i in n:                                                         # the people of an ordinary day: one in the door, the rest along the street
 		var a := AtlasTexture.new(); var actor := "actors/villager_" + String(DB.TOWNSFOLK[(i * 7 + 3) % DB.TOWNSFOLK.size()]); a.atlas = DB.t(actor); a.region = Rect2(0, [40, 0, 80, 0][i % 4], 32, 40); var x := 137.0 + ((1.0 if i % 2 else -1.0) * (ceilf(i / 2.0) * gap + 4.0) if i > 0 else 0.0); var r := Desk.pic(v, a, Vector2(roundf(x), 159 + (i * 5) % 9 if i > 0 else 143)); r.flip_h = i % 4 == 1; Looks.vary(r, actor, fmod(i * 0.37, 1.0))
 	Desk.words(st, "%.0f" % per if per >= 10.0 else "%.1f" % per, Vector2(12, 229), 88, "BigLight", 24, HORIZONTAL_ALIGNMENT_CENTER); Desk.words(st, "customers a day", Vector2(12, 256), 88, "CaptionLight", 13, HORIZONTAL_ALIGNMENT_CENTER); Desk.words(st, "x%.1f" % G.traffic(), Vector2(102, 229), 96, "BigLight", 24, HORIZONTAL_ALIGNMENT_CENTER); Desk.words(st, "against a new shop", Vector2(102, 256), 96, "CaptionLight", 13, HORIZONTAL_ALIGNMENT_CENTER)
-	var info := G.appeal_info(); var am := BuildWindow.appeal_meter(true); Desk.put(st, am, Vector2(200, 232), Vector2(118, 30)); Desk.words(st, "Next: %s" % String(am.tooltip_text).get_slice(".", 0).trim_prefix("Next: ") if String(am.tooltip_text).begins_with("Next") else "The highest level", Vector2(200, 256), 118, "CaptionLight", 13); Desk.words(st, "People come for the look of the shop, its name and its fliers.", Vector2(14, 279), 306, "CaptionLight", 13)
+	var info := G.appeal_info(); var am := BuildWindow.appeal_meter(true); Desk.put(st, am, Vector2(200, 232), Vector2(118, 30)); Desk.words(st, "Next: %s" % String(am.tooltip_text).get_slice(".", 0).trim_prefix("Next: ") if String(am.tooltip_text).begins_with("Next") else "The highest level", Vector2(200, 256), 118, "CaptionLight", 13); Desk.words(st, "People come for the look of the shop, its name and its fliers." if G.crowded() < 1.02 else "The shop is full. Being better known now brings in richer customers.", Vector2(14, 279), 306, "CaptionLight", 13)
 	# ---- what brings them, and what could
 	var rows: Array = (info.rows as Array).slice(0, 8); var ph := 30.0 + ceilf(rows.size() / 2.0) * 17.0; var sh := 180.0 - ph; var s := Desk.sheet(st, "note", Vector2(334, 6), Vector2(266, sh)); Desk.words(s, "What attracts them", Vector2(12, 6), 160, "Title", 16); var src: Array = G.traffic_sources(); var c := Control.new(); c.mouse_filter = Control.MOUSE_FILTER_PASS; var y := 0.0; var most := 0.01
 	for q in src: most = maxf(most, float(q[2]) if String(q[1]) == "add" else absf(float(q[2]) - 1.0))
@@ -161,11 +167,11 @@ static func production(win) -> void:
 		var wk = G.worker_of(bb); var sv := StationView.framed(bb, Vector2(132, 88)); (sv.get_child(0) as StationView).worker = wk; Desk.put(s, sv, Vector2(6, 7), Vector2(132, 88))      # 0.88.0: worked by Card Production
 		Desk.words(s, "%s: %s" % [String(DB.LINE_STEP[type]), G.model_name(bb)], Vector2(8, 97), 128, "Strong", 14); Desk.words(s, "%s work, x%s speed" % [String(DB.QUALITY[G.tier(bb)]), str(DB.TIER_SPEED[G.tier(bb)]).trim_suffix(".0")], Vector2(8, 112), 128, "Soft", 13); _waits(s, type)
 		var busy: bool = wk != null and G.line_doing(wk) != ""; var dry := Loads.empty(bb); var ready := G.line_at(0 if type == "card_press" else 1).size() > 0      # what is going on there, or what it waits for
-		Desk.words(s, "%s: %s" % [String(wk.name), {"paper": "making paper", "ink": "grinding ink"}.get(String(wk.get("job", "")), G.line_doing(wk).get_slice(" ", 0))] if busy else (("Nothing loaded" if dry else "Loaded") if Loads.loads(bb) else ("Ready to work" if ready else ("Waits for proofs" if type == "card_press" else "Waits for sheets"))), Vector2(8, 153), 82, "Green" if busy else ("Warn" if dry else "Soft"), 13); Desk.key(s, "Open", func(): var hh = win.hud; hh.close_window(false); hh.open_building(bb), Vector2(-7, 151), Vector2(44, 19), "Small")
+		Desk.words(s, "%s: %s" % [String(wk.name), {"paper": "making paper", "ink": "grinding ink"}.get(String(wk.get("job", "")), G.line_doing(wk).get_slice(" ", 0))] if busy else (("Nothing loaded" if dry else "Loaded") if Loads.loads(bb) else ("Ready to work" if ready else ("Queue is empty" if type == "card_press" else "Waits for sheets"))), Vector2(8, 153), 82, "Green" if busy else ("Warn" if dry else "Soft"), 13); Desk.key(s, "Open", func(): var hh = win.hud; hh.close_window(false); hh.open_building(bb), Vector2(-7, 151), Vector2(44, 19), "Small")
 		if k < 4: Desk.pic(st, Desk.tex("next"), Vector2(x + 137, 74))
 	# ---- what comes before and after
 	k = 0
-	for q in [["imbue_altar", "Imbuing Altar", "%d essence" % (G.state.get("packs", []) as Array).size(), "Essence and paper become a proof."], ["grading_desk", "Grading Desk", "", "A high grade makes a card worth more."], ["pack_sealer", "Pack Sealer", "", "Spare cards sell better as a pack."]]:
+	for q in [["imbue_altar", "Essence Altar", "%d essence" % (G.state.get("packs", []) as Array).size(), "Essence teaches you new cards."], ["grading_desk", "Grading Desk", "", "A high grade makes a card worth more."], ["pack_sealer", "Pack Sealer", "", "The more Rares you know, the better packs sell."]]:
 		var type := String(q[0]); var bb = null; var s := Desk.sheet(st, "note_kraft", Vector2(9 + k * 199, 215), Vector2(193, 82)); k += 1
 		for b in G.state.buildings: if b.type == type: bb = b
 		if bb != null: Desk.put(s, StationView.framed(bb, Vector2(66, 62)), Vector2(9, 10), Vector2(66, 62))
@@ -182,7 +188,7 @@ static func _waits(s: Control, type: String) -> void:
 		var x := 8.0
 		for id in DB.INKS: Desk.icon(s, String(id), Vector2(x - 2, 130), "%s: %d" % [String(DB.ITEMS[id][0]), G.count(id)]); Desk.words(s, str(G.count(id)), Vector2(x + 12, 131), 20, "" if G.count(id) > 0 else "Red", 13); x += 33.0
 		return
-	var n: int = G.count("paper") if type == "paper_mill" else (G.line_at(0).size() if type == "card_press" else G.line_at(1).size()); Desk.icon(s, "paper" if type != "card_press" else "blank_card", Vector2(6, 130)); Desk.words(s, ("%d sheet%s of paper" if type == "paper_mill" else ("%d proof%s to print" if type == "card_press" else "%d sheet%s to cut")) % [n, "" if n == 1 else "s"], Vector2(25, 131), 110, "" if n > 0 else "Soft", 14)
+	var n: int = G.count("paper") if type == "paper_mill" else (G.line_at(0).size() if type == "card_press" else G.line_at(1).size()); Desk.icon(s, "paper" if type != "card_press" else "blank_card", Vector2(6, 130)); Desk.words(s, ("%d sheet%s of paper" if type == "paper_mill" else ("%d card%s to print" if type == "card_press" else "%d sheet%s to cut")) % [n, "" if n == 1 else "s"], Vector2(25, 131), 110, "" if n > 0 else "Soft", 14)
 
 # ------------------------------------------------------------------ grow
 static func grow(win) -> void:

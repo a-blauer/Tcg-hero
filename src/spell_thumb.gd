@@ -12,7 +12,7 @@ func _init() -> void:
 	mouse_entered.connect(queue_redraw); mouse_exited.connect(queue_redraw)
 func setup(spell_id: String, n: int, mark := "", face_down := false) -> SpellThumb:
 	id = spell_id; owned = n; marked = mark; face_down_ = face_down; var d: Dictionary = Ring.SPELLS[id]
-	if face_down_: tooltip_text = "Not discovered yet.\nImbue essence to find it."; queue_redraw(); return self
+	if face_down_: tooltip_text = "You don't know this card yet.\nLearn it at the Essence Altar."; queue_redraw(); return self
 	tooltip_text = "%s\n%s, costs %d spirit\n%s\n%s" % [String(d.name), SpellFace.kind_words(id), int(d.cost), String(d.text), ("You own %d." % n) if n > 0 else "You do not own this card yet."]
 	queue_redraw(); return self
 func _draw() -> void:

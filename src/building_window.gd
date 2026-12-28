@@ -164,14 +164,14 @@ func _flow() -> Array:
 	var mk := makes(); var ins := []; var outs := []
 	match String(d.kind):
 		"press":
-			ins = [["blank_card", "%d" % G.line_at(0).size(), "proofs waiting", false, "Proofs waiting to be printed: from the Imbuing Altar, and reprints."]]
+			ins = [["blank_card", "%d" % G.line_at(0).size(), "in the queue", false, "Cards you chose, waiting to be printed."]]
 			outs = [["paper", "%d" % G.line_at(1).size(), "printed", false, "Printed sheets waiting at the Card Cutter."]]
 		"cut":
 			ins = [["paper", "%d" % G.line_at(1).size(), "printed sheets", false, "Printed sheets waiting to be cut."]]
 			outs = [["deck", "%d" % int(G.state.stats.get("made", 0)), "cards made", false, "Cards finished so far."]]
 		"seal":
-			var ph := G.pack_have(true)
-			ins = [["deck", "%d + %d" % [G.PACK_COMMONS, G.PACK_RARES], "Commons + Rare", int(ph[0]) < G.PACK_COMMONS or int(ph[1]) < G.PACK_RARES, "A pack needs %d spare Commons and %d spare Rare. You have %d Commons and %d Rares to spare." % [G.PACK_COMMONS, G.PACK_RARES, int(ph[0]), int(ph[1])]]]; outs = [["booster", "1", "booster pack", false, "%d waiting to sell." % G.boosters().size()]]
+			var pw := Packs.why(true)
+			ins = [["deck", "%d + %d" % [Packs.COMMONS, Packs.RARES], "Commons + Rare", pw != "", pw if pw != "" else "%d different Commons and a Rare or better, from your spare cards." % Packs.COMMONS]]; outs = [["booster", "1", "booster pack", false, "%d waiting to sell." % G.boosters().size()]]
 		"restore":
 			var rc := G.restore_cost()
 			for k in rc: ins.append([k, Coin.s(rc[k]) if k == "gold" else "%d" % int(rc[k]), String(DB.ITEMS[k][0]).to_lower(), G.count(k) + Loads.n(b, k) < int(rc[k]), "%d loaded. %d in stock." % [Loads.n(b, k), G.count(k)]])
@@ -188,12 +188,12 @@ func _action() -> Array:
 	## The one thing you do here yourself, as [label, what it does, can it be done, tooltip, small print], or [] if there is nothing.
 	var mk := makes()
 	match String(d.kind):
-		"press": return ["Print a run by hand", func(): _open_job(print_job()), not G.next_proof(b).is_empty(), "Run the press yourself. Ink the plate, place the sheet and pull the lever. Prints up to %d proofs at better quality than staff." % (DB.RUN * G.batch(b)), "up to %d proofs, one grade better" % (DB.RUN * G.batch(b))]
+		"press": return ["Print a run by hand", func(): _open_job(print_job()), not G.next_proof(b).is_empty(), "Run the press yourself. Ink the plate, place the sheet and pull the lever. Prints up to %d cards at better quality than staff." % (DB.RUN * G.batch(b)), "up to %d cards, one grade better" % (DB.RUN * G.batch(b))]
 		"cut": return ["Cut a run by hand", func(): _open_job(cut_job()), not G.line_at(1).is_empty(), "Cut the sheets yourself. Cuts up to %d sheets at better quality than staff." % (DB.RUN * G.batch(b)), "up to %d sheets, one grade better" % (DB.RUN * G.batch(b))]
 		"ink":
 			var pg := G.mill_pick(b)
 			return ["Grind by hand", func(): _open_job(ink_job(pg)), pg != "", "Grind it yourself to get more ink from the same pigment. Uses %s.%s" % [String(DB.ITEMS[pg][0]).to_lower() if pg != "" else "any pigment you have", ("\nBy hand: " + Jobs.by_hand(ink_job(pg)) + ", depending on how well you do.") if pg != "" else ""], Jobs.by_hand(ink_job(pg)) if pg != "" else "good work makes more ink"]
-		"seal": return ["Seal a pack by hand" if G.batch(b) == 1 else "Seal packs by hand", func(): _seal_by_hand(), G.spare_for_packs().size() >= DB.PACK_SIZE, "Seal the pack yourself. A good seal adds up to 20% to its price." if G.batch(b) == 1 else "Seal up to %d packs in a row yourself. A good seal adds up to 20%% to the price." % G.batch(b), "a good seal sells for more"]
+		"seal": return ["Seal a pack by hand" if G.batch(b) == 1 else "Seal packs by hand", func(): _seal_by_hand(), Packs.why() == "", "Seal the pack yourself. A good seal adds up to 20% to its price." if G.batch(b) == 1 else "Seal up to %d packs in a row yourself. A good seal adds up to 20%% to the price." % G.batch(b), "a good seal sells for more"]
 		"prod", "recipe", "paper":
 			if (mk[0] as Dictionary).is_empty(): return []
 			var hj := Jobs.hand(b, mk); var bh := Jobs.by_hand(hj)
@@ -369,13 +369,13 @@ func _hall(_r: VBoxContainer) -> void:
 		"Grow": DeskShop.grow(self)
 		_: DeskShop.today(self); _arrange()
 
-var press_tab := "Make cards"
+var press_tab := ""             # 1.26.0: "" until it is opened: what is waiting to be printed, or with nothing waiting, what to print
 var imbue_sel := ""               # 1.0.2: the essence picked in the grid, "zone:strength"
-var rp_sel := ""                  # the card picked on the Reprint page (a market key)
+var rp_sel := ""                  # the card picked on the Choose cards page (a market key)
 var rp_zone := ""                 # its filter: "" every card, a zone, or "spells"
-var rp_sort := "price"            # "price", "demand" or "ready"
-var proof_sel := 0                # the proof picked on the Proofs page (its uid)
-const PRESS_TABS := [["Make cards", "Print"], ["Reprint", "Reprint"], ["Proofs", "Proofs"], ["Upgrade", "Upgrade"], ["Staff and equipment", "Staff"]]
+var rp_sort := "price"            # "price", "fast" or "short"
+var proof_sel := 0                # the card picked on the Queue page (its uid)
+const PRESS_TABS := [["Reprint", "Choose cards"], ["Make cards", "Print"], ["Proofs", "Queue"], ["Upgrade", "Upgrade"], ["Staff and equipment", "Staff"]]
 func _press_page() -> void: DeskPress.page(self)      # 1.18.0: the four pages of the Card Press
 
 func _table() -> Dictionary:
@@ -391,7 +391,7 @@ var case_filter := "All"
 var case_sort := "Most valuable"
 const CASE_FILTERS := ["All", "Spare copies", "Rare and up"]
 const CASE_SORTS := ["Most valuable", "Cheapest", "By zone"]
-const CASE_REFILL := [["off", "Leave empty", "A sold card leaves an empty slot until you fill it."], ["dupes", "Refill: spares", "Refills from your spare copies, cheapest first. You always keep one of each card."], ["best", "Refill: most valuable", "Refills with the most valuable card in your binder."]]
+const CASE_REFILL := [["off", "Nothing", "A sold card leaves an empty slot until you fill it."], ["mix", "Refill: mix", "Refills with cards for every budget, cheap and expensive."], ["dupes", "Refill: spares", "Refills from your spare copies, cheapest first. You always keep one of each card."], ["best", "Refill: best", "Refills with the most valuable card in your binder."]]
 
 func _case() -> void: DeskCase.page(self)      # 1.18.0: the case or the binder, and the page it is filled from
 

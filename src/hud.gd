@@ -31,6 +31,18 @@ var quest_show := 0.0     # the task line glows for a moment when the task chang
 var news_queue := []      # notices that can wait: shown one at a time, with a pause between them, and only when nothing else is up
 var news_gap := 0.0
 var task_t := 0.0
+var morn_t := 1.0; var quiet_n := 0
+func _morning() -> void:
+	## 1.26.0: once a day, for everybody who plays: what the shop is short of and what to do next, as soon as there is a quiet moment for it. The first day has none.
+	if (G.has_meta("bot") and not Morning.in_test) or G.state.is_empty() or G.has_meta("yard") or world == null or world.player == null: return
+	if not G.state.player.has("morning") or int(G.state.day) < 2: Morning.mark_seen()
+	var news: bool = G.state.has("news380") and not Net.client()
+	if Morning.seen() and not news: return
+	var p = world.player; quiet_n = 0 if blocking() or world.sleeping or p.dead or not toasts.visible or world.foe_near(p.position, 260.0) or boss_box.visible else quiet_n + 1
+	if quiet_n < 2: return
+	quiet_n = 0
+	if news: open(NewsWindow.new(self)); G.state.erase("news380")      # an older save, opened for the first time since: what is different now
+	else: Morning.mark_seen(); open(MorningWindow.new(self))
 func _task_text() -> String:
 	var here: String = world.task_here() if world != null else ""
 	return here if here != "" else G.goal_now(world.town.queue.size() if world != null and world.town != null else 0)
@@ -51,7 +63,7 @@ func find_gear(id: String) -> void:
 	if from.begins_with(String(it.sub)) and not (it.mods as Array).is_empty(): from = ". ".join((it.mods as Array).slice(0, 2)) + "."
 	treasure.show_find({"tex": GearUI.icon_tex(id), "name": String(it.name), "sub": from, "col": DB.ZONE_COL.get(z, DB.GEAR_COL[clampi(g, 1, 6)]), "tier": clampi(2 + int(it.rank), 2, 5) if z != "" else clampi(g, 1, 5)})
 func find_essence(_b: String, g: int) -> void:
-	if g >= 2: treasure.show_find({"tex": UIKit.kit("jar_%d" % g), "name": "%s essence" % String(DB.ESSENCE[g]), "sub": "Makes a card that is %s or better" % String(DB.ESSENCE[g]), "col": DB.RARITY_COL[g - 1], "tier": g})
+	if g >= 2: treasure.show_find({"tex": UIKit.kit("jar_%d" % g), "name": "%s essence" % String(DB.ESSENCE[g]), "sub": "%d teach%s you a new %s card" % [Learn.need(g - 1), "es" if Learn.need(g - 1) == 1 else "", String(DB.ESSENCE[g])], "col": DB.RARITY_COL[g - 1], "tier": g})
 func find_card(c: Dictionary) -> void:
 	treasure.show_find({"card": c, "name": G.inst_name(c), "sub": "A card for your binder", "col": DB.RARITY_COL[clampi(int(c.get("v", 0)), 0, 4)], "tier": clampi(int(c.get("v", 0)) + 1, 1, 5)})
 func find_relic(b: String) -> void:
@@ -107,7 +119,7 @@ func _ready() -> void:
 		var n := UIKit.label("", "Light"); n.add_theme_font_size_override("font_size", 11); n.add_theme_constant_override("outline_size", 3); n.add_theme_color_override("font_outline_color", UIKit.NIGHT); n.remove_theme_constant_override("shadow_offset_x")
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; n.position = Vector2(-8, 11); n.size = Vector2(31, 13); n.mouse_filter = Control.MOUSE_FILTER_IGNORE; cell.add_child(n)
 		if String(s[2]) != "": var kc := GameWindow.keycap(String(s[2]).left(1)); kc.position = Vector2(-3, -5); kc.mouse_filter = Control.MOUSE_FILTER_IGNORE; cell.add_child(kc)
-		cell.tooltip_text = {"weapon": "Weapon  (press %s to swap)" % G.key_name("swap"), "potion": "Potions  (press %s to drink)" % G.key_name("potion"), "essence": "Sealed essence you are carrying"}[s[0]]
+		cell.tooltip_text = {"weapon": "Weapon  (press %s to swap)" % G.key_name("swap"), "potion": "Potions  (press %s to drink)" % G.key_name("potion"), "essence": "Essence you are carrying"}[s[0]]
 		slots[s[0]] = [ic, n, s[2]]
 	var bsep := ColorRect.new(); bsep.color = Color("411907"); bsep.custom_minimum_size = Vector2(1, 18); bsep.size_flags_vertical = Control.SIZE_SHRINK_CENTER; belt_row.add_child(bsep)
 	var sb := UIKit.hbox(3); belt_row.add_child(sb)                      # the ability bar, beside the belt
@@ -462,7 +474,7 @@ func _process(dt: float) -> void:
 	spend.tick(dt); lv_lbl.text = str(int(G.state.player.level)); xp_bar.value = float(G.state.player.xp) / G.xp_need(int(G.state.player.level))
 	fed_icon.modulate = Color(1, 1, 1, 1.0 if G.player_fed() else 0.28); food_bar.value = G.full() / 100.0
 	var dish_h := String(G.state.player.get("dish", "")); fed_icon.tooltip_text = ("Food bar %d%% full: +%d health, %d%% faster%s." % [int(G.full()), int(DB.FED.hp), int(DB.FED.speed), ("; " + DB.ITEMS[dish_h][0] + ": " + DB.stat_short(DB.MEALS[dish_h].buff)) if DB.MEALS.has(dish_h) and not (DB.MEALS[dish_h].buff as Dictionary).is_empty() else ""]) if G.player_fed() else "Your food bar is empty. Eat a meal from your Bag."
-	money.shop_lbl.get_parent().visible = world.in_shop() or money.t_shop > 0.0; money.refresh(); clock_lbl.text = "Day %d  ·  %s" % [G.state.day, G.clock_text()]; clock_lbl.add_theme_color_override("font_color", Color("fc8a7c") if not G.shop_hours() else (Color("fec665") if G.hour() >= DB.SHOP_CLOSE - 1.0 else UIKit.DIM))      # amber in the last hour, red once the day is over
+	money.shop_lbl.get_parent().visible = world.in_shop() or money.t_shop > 0.0; money.refresh(); clock_lbl.text = "Day %d  ·  %s" % [G.state.day, G.clock_text()]; clock_lbl.add_theme_color_override("font_color", Color("fc8a7c") if not G.dock_hours() else (UIKit.DIM if not G.state.get("shop_open", false) else (Color("fec665") if G.hour() >= DB.SHOP_CLOSE - 1.0 else Color("a5e08c"))))      # 1.26.0: green while the shop is open, amber in its last hour, red once the day is over
 	var zl: int = world.level_at(p.position); zone_lbl.text = ("%s  Lv %d" % [world.zone_name(p.position), G.rec_level(zl)]) if zl > 0 else String(world.zone_name(p.position))      # indoors there is no danger to rate
 	var bs = world.boss; boss_box.visible = bs != null and is_instance_valid(bs) and bs.state != Creature.S_DEAD and bs.position.distance_to(p.position) < 420.0
 	if boss_box.visible:
@@ -493,6 +505,8 @@ func _process(dt: float) -> void:
 		task_t = 0.5
 		if world != null and int(G.state.journal) < DB.JOURNAL.size() and quest_t.text != _task_text(): quest_t.text = _task_text(); quest_show = 3.0; quest_panel.reset_size()
 	if world != null and aims.tick(dt, not world.zone.is_empty() and String(world.zone.get("kind", "")) in ["delve", "grotto"]): quest_panel.reset_size()
+	morn_t -= dt
+	if morn_t <= 0.0: morn_t = 0.5; _morning()
 	quest_show -= dt; quest_panel.self_modulate = Color(1.0, 0.86, 0.62) if quest_show > 0.0 and fmod(quest_show, 0.6) > 0.3 else Color.WHITE
 	quest_panel.tooltip_text = quest_d.text
 	news_gap -= dt
@@ -642,7 +656,7 @@ func show_ending() -> void:
 	Sfx.play("level_up")
 	slides(DB.ENDING, func():
 		var w := GameWindow.new(); w.hud = self; w.frame("The Vault is quiet", 330, 0); w.fixed = true
-		w.body.add_child(UIKit.label("Day %d.  %d cards printed.  %d card forms discovered." % [G.state.day, G.state.stats.pressed, G.state.codex.size()], "Gold"))
+		w.body.add_child(UIKit.label("Day %d.  %d cards printed.  %d different cards found." % [G.state.day, G.state.stats.pressed, G.state.codex.size()], "Gold"))
 		w.body.add_child(UIKit.label("You can keep playing in this world for as long as you like. Or start New Game+ and keep your level, weapons, perks, cards and studies. Every zone will be four levels harder, and every card will be worth more.", "", true))
 		w.body.add_child(UIKit.button("Start New Game+", func(): close_window(false); get_tree().root.get_node("Main").new_game_plus(), "GoldButton"))
 		w.body.add_child(UIKit.button("Stay in this world", func(): close_window()))

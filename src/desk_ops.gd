@@ -100,7 +100,7 @@ static func contracts(win) -> void:
 			Desk.paint(s, at, Vector2(22, 29), func(ci):
 				if k < sent: ci.draw_rect(Rect2(0, 0, 22, 29), UIKit.NIGHT); ci.draw_rect(Rect2(1, 1, 20, 27), Color("9cc48a")); ci.draw_texture(DB.icon("check"), Vector2(3, 6)); return
 				var c = pool[k - sent] if k - sent < pool.size() else null
-				if c is Dictionary: Desk.crop(ci, c, Rect2(0, 0, 22, 29)); return
+				if c is Dictionary and (c.has("sp") or c.has("spell")): Desk.crop(ci, c, Rect2(0, 0, 22, 29)); return      # (a booster pack is one too, since 1.26.0)
 				ci.draw_rect(Rect2(0, 0, 22, 29), UIKit.NIGHT if c != null else UIKit.LINE); ci.draw_rect(Rect2(1, 1, 20, 27), Color("7a4aa0") if c != null else UIKit.PAPER_LO)
 				if c != null: ci.draw_texture(DB.icon("booster"), Vector2(3, 6))
 				else: ci.draw_rect(Rect2(3, 3, 16, 23), UIKit.LINE, false, 1.0))

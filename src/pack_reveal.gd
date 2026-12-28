@@ -1,13 +1,12 @@
 class_name PackReveal
 extends Control
-## Creating cards. Each sealed essence is imbued into a blank card: the blanks lie in a row with an essence hanging over
-## each, and one at a time the essence sinks into its card and the creature it was comes up on the face. Nothing is
-## "opened": a card is made. The least valuable goes first, so the best comes last.
+## Learning cards at the Essence Altar. Blank cards lie in a row with an essence hanging over each, and one at a time the essence sinks into its card and what it
+## teaches comes up on the face. The least valuable goes first, so the best comes last.
 ## 0.92.0: every card is shown at its own size (136 x 226), never shrunk, side by side. 0.92.1: five do not fit on the screen, so they no
 ## longer overlap (that hid a card's right edge, its health and value): the row slides instead, to keep the card being made, or the one under
 ## the pointer, whole on screen. The blank is the drawn blank card (assets/ui/cards.png).
 ## 1.0.2: each card keeps the colour of its own essence, so Imbue all comes here too, with every kind at once; a long row goes faster and
-## can be revealed at once; and a card that is the first of its kind ever imbued is called out: "Discovered!".
+## can be revealed at once; and a card you did not know is called out: "New card!".
 var hud
 var cards := []            # already made and already yours; this only shows them being made
 var biome := ""
@@ -26,6 +25,7 @@ var parts := []            # [pos, vel, life, colour, size]
 var flash := 0.0
 var shake := 0.0
 var done_btn: Button
+var print_btn: Button     # 1.26.0: straight to the Card Press with the best of them
 var over: Control
 var skip_btn: Button
 var found := []            # 1.0.2: whether each card is the first of its kind: called out as it takes
@@ -89,14 +89,21 @@ func _ready() -> void:
 		var v := CardView.new(); v.show_card(cards[i]); v.position = _slot(i); v.visible = false; add_child(v); views.append(v); lift.append(0.0)
 	under_sign = Node2D.new(); under_sign.z_index = 2; add_child(under_sign)      # 1.7.0: the bursts, over the cards and beneath what is written over them
 	over = Control.new(); over.mouse_filter = Control.MOUSE_FILTER_IGNORE; over.size = size; over.draw.connect(_draw_over); over.z_index = 3; add_child(over)      # sparks and the flash go over the cards
-	done_btn = UIKit.button("Continue", func(): _finish(), "GoldButton"); done_btn.tooltip_text = "These are proofs. Print them at the Card Press, then cut them."; done_btn.position = Vector2(320 - 40, 326); done_btn.visible = false; add_child(done_btn)
-	skip_btn = UIKit.button("Reveal all", func(): speed = 7.0; gap = 99.0; skip_btn.visible = false, "Small"); skip_btn.tooltip_text = "Quickly imbue the rest."; skip_btn.position = Vector2(548, 328); skip_btn.visible = cards.size() > 3; add_child(skip_btn)
+	done_btn = UIKit.button("Continue", func(): _finish(), "GoldButton"); done_btn.position = Vector2(320 - 40, 326); done_btn.visible = false; add_child(done_btn)
+	print_btn = UIKit.button("Print it" if cards.size() == 1 else "Print them", func(): _to_press(), "GoldButton"); print_btn.tooltip_text = "Opens the Card Press."; print_btn.custom_minimum_size = Vector2(84, 0); print_btn.position = Vector2(232, 326); print_btn.visible = false; add_child(print_btn)
+	skip_btn = UIKit.button("Reveal all", func(): speed = 7.0; gap = 99.0; skip_btn.visible = false, "Small"); skip_btn.tooltip_text = "Turn over the rest quickly."; skip_btn.position = Vector2(548, 328); skip_btn.visible = cards.size() > 3; add_child(skip_btn)
 	Sfx.play("ui_open", 0.7); grab_focus()
 
 func _finish() -> void:
 	hud.close_window()
 	if back_to != null and G.state.buildings.has(back_to): hud.open_building(back_to)
 
+func _press() -> Variant:
+	for b in G.state.buildings: if String(b.type) == "card_press": return b
+	return null
+func _to_press() -> void:
+	var b = _press(); var hh = hud; var key := G.mkey(cards[-1]); hh.close_window(false)
+	var bw := BuildingWindow.new(hh, b); bw.press_tab = "Reprint"; bw.rp_sel = key; hh.open(bw); bw._built_frame = -100; bw.rebuild()
 func _advance() -> void:
 	match stage:
 		"ready":
@@ -108,7 +115,8 @@ func _advance() -> void:
 func _go(s: String) -> void:
 	stage = s; st = 0.0
 	if s == "done":
-		done_btn.visible = true; skip_btn.visible = false
+		done_btn.visible = true; print_btn.visible = _press() != null; skip_btn.visible = false
+		if print_btn.visible: done_btn.theme_type_variation = "Button"; done_btn.custom_minimum_size = Vector2(84, 0); done_btn.position = Vector2(324, 326)
 		var best := 0
 		for c in cards: best = max(best, int(c.v))
 		if best >= 3: Sfx.play("win", 0.8)
@@ -211,7 +219,6 @@ func _draw() -> void:
 	for i in 14:                                                     # slow rays behind everything, in the colour of the essence
 		var a := t * 0.25 + i * TAU / 14.0
 		draw_colored_polygon(PackedVector2Array([Vector2(320, 186), Vector2(320, 186) + Vector2.RIGHT.rotated(a) * 460.0, Vector2(320, 186) + Vector2.RIGHT.rotated(a + 0.11) * 460.0]), Color(col.r, col.g, col.b, 0.05))
-	var where: String = DB.biome_info(biome).name if DB.BIOMES.has(biome) else "underground"
 	for i in n:
 		if i < made or (i == cur and hit): continue                  # that card has taken: its face is showing
 		var glow := 0.0
@@ -221,25 +228,18 @@ func _draw() -> void:
 		var wob := Vector2(sin(t * 31.0 + i), cos(t * 27.0)) * 1.2 if (stage == "imbue" and cur < 0 and i == made and i == n - 1 and n > 1) else Vector2.ZERO      # the last one can hardly wait
 		_orb(_orb_pos(i) + wob, 10.0 * grow, i)
 	if stage == "ready":
-		if _mixed(): draw_string(f, Vector2(0, 26), "%d blank sheets, and %d essences of %d kinds" % [n, n, _kinds()], HORIZONTAL_ALIGNMENT_CENTER, 640, 16, Color("fff6d0"))
-		else: draw_string(f, Vector2(0, 26), ("%d blank sheets, and %d %s essence from %s" % [n, n, String(DB.ESSENCE[strength]).to_lower(), where]) if n > 1 else ("A blank sheet, and a %s essence from %s" % [String(DB.ESSENCE[strength]).to_lower(), where]), HORIZONTAL_ALIGNMENT_CENTER, 640, 16, Color("e8dcf0"))
-		draw_string(f, Vector2(0, 346), "Click to imbue the sheet%s" % ("" if n == 1 else "s"), HORIZONTAL_ALIGNMENT_CENTER, 640, 16, Color(1, 1, 1, 0.6 + 0.4 * sin(t * 4.0)))
+		draw_string(f, Vector2(0, 26), "Your essence teaches you %s" % ("%d new cards" % n if n > 1 else "a new card"), HORIZONTAL_ALIGNMENT_CENTER, 640, 16, Color("fff6d0"))
+		draw_string(f, Vector2(0, 346), "Click to see your new card%s" % ("" if n == 1 else "s"), HORIZONTAL_ALIGNMENT_CENTER, 640, 16, Color(1, 1, 1, 0.6 + 0.4 * sin(t * 4.0)))
 	else:
-		var total := 0
 		for i in made:
-			var c: Dictionary = cards[i]; var p := _slot(i); total += G.card_value(c)
-			draw_string(f, Vector2(p.x, p.y + CH + 14), "%s gold" % Coin.s(G.card_value(c)), HORIZONTAL_ALIGNMENT_CENTER, minf(CW, _step() - 4.0), 16, DB.RARITY_COL[int(c.v)].lightened(0.35))
-		var nf := found.count(true); var fw := ("  ·  %d discovered" % nf) if nf > 0 else ""
-		if stage == "done": draw_string(f, Vector2(0, 26), (("%d cards created, worth about %s gold" % [n, Coin.s(total)]) if n > 1 else ("1 card created, worth about %s gold" % Coin.s(total))) + fw, HORIZONTAL_ALIGNMENT_CENTER, 640, 16, Color("fff6d0"))
-		elif made < n: draw_string(f, Vector2(0, 26), "Imbuing card %d of %d" % [mini(made + 1, n), n] if n > 1 else "Imbuing the card", HORIZONTAL_ALIGNMENT_CENTER, 640, 16, Color(1, 1, 1, 0.6))
+			var c: Dictionary = cards[i]; var p := _slot(i)
+			draw_string(f, Vector2(p.x, p.y + CH + 14), "Sells for %s gold" % Coin.s(G.ticket(c)), HORIZONTAL_ALIGNMENT_CENTER, minf(CW, _step() - 4.0), 16, DB.RARITY_COL[int(c.v)].lightened(0.35))
+		if stage == "done": draw_string(f, Vector2(0, 26), "You learned %d new cards. You can print them as often as you like." % n if n > 1 else "You learned a new card. You can print it as often as you like.", HORIZONTAL_ALIGNMENT_CENTER, 640, 16, Color("fff6d0"))
+		elif made < n: draw_string(f, Vector2(0, 26), "Card %d of %d" % [mini(made + 1, n), n] if n > 1 else "Your new card", HORIZONTAL_ALIGNMENT_CENTER, 640, 16, Color(1, 1, 1, 0.6))
 
 func _draw_over() -> void:
 	for p in parts: over.draw_rect(Rect2((p[0] - Vector2(p[4], p[4]) / 2.0).round(), Vector2(p[4], p[4])), Color(p[3].r, p[3].g, p[3].b, clampf(p[2] * 2.0, 0.0, 1.0)))
 	var f: Font = DB.fonts["Jersey10-Regular"]
-	for i in found.size():                                           # a card that was a discovery keeps a small NEW tag at its corner
-		if found[i] and i < made + (1 if (i == cur and hit) else 0):
-			var p := _slot(i) + Vector2(CW - 30, -7 + roundf(float(lift[i])))
-			over.draw_rect(Rect2(p, Vector2(30, 13)), Color("2e2226")); over.draw_rect(Rect2(p + Vector2(1, 1), Vector2(28, 11)), Color("ffd24a")); over.draw_string(f, p + Vector2(0, 11), "NEW", HORIZONTAL_ALIGNMENT_CENTER, 30, 16, Color("2e2226"))
 	for i in cards.size():                                           # 1.5.0: a card that came out holographic says so on a tag at its other corner
 		var fin := String(cards[i].get("finish", ""))
 		if fin != "" and i < made + (1 if (i == cur and hit) else 0):
@@ -252,7 +252,7 @@ func _draw_over() -> void:
 		var w := 128.0 * sc; var hgt := 26.0 * sc; var r := Rect2(c - Vector2(w, hgt) / 2.0, Vector2(w, hgt)).abs()
 		over.draw_rect(r.grow(2.0), Color(0.18, 0.12, 0.16, a)); over.draw_rect(r, Color(0.36, 0.22, 0.10, a)); over.draw_rect(r, Color(1.0, 0.82, 0.29, a), false, 2.0)
 		var fs := 24 if sc < 1.12 else 28
-		over.draw_string(f, Vector2(r.position.x, c.y + fs * 0.32), "Discovered!", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs, Color(1.0, 0.95, 0.7, a))
+		over.draw_string(f, Vector2(r.position.x, c.y + fs * 0.32), "New card!", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, fs, Color(1.0, 0.95, 0.7, a))
 	if flash > 0.0: over.draw_rect(Rect2(-8, -8, 656, 376), Color(1, 1, 1, flash * 0.55))
 
 var under_sign: Node2D

@@ -1378,12 +1378,13 @@ func _die_now() -> void:
 	var n := 0
 	var first: bool = int(G.state.stats.get("essence_got", 0)) == 0 and G.state.packs.is_empty() and int(G.state.stats.get("opened", 0)) == 0
 	var odds: float = (1.0 if (inst.get("delve", false) and int(sp.tier) >= 3) else float(DB.PACE.essence_leader if int(sp.tier) >= 3 else (DB.PACE.essence_delve if inst.get("delve", false) else DB.PACE.essence_foe))) + float(G.bonus.get("essence", 0.0)) / 100.0 + (float(DB.PACE.essence_relic) if G.has_relic("meadow") else 0.0)
+	var more := 1.25 if GrandHall.has("stars") else 1.0; odds *= more      # 1.26.0: the Observatory
 	if is_foe:
 		var ate := 0
 		for i in fed:
 			if randf() < float(DB.PACE.essence_fed): ate += 1               # what it ate does not always come loose
 		n = (1 if first or randf() < odds else 0) + ate
-		if not world.zone.is_empty(): n = 1 if (first or randf() < float(DB.PACE.essence_delve)) else 0      # 0.55.0: below ground every enemy has the same one chance in five, leader or not; bands pay nothing extra
+		if not world.zone.is_empty(): n = 1 if (first or randf() < float(DB.PACE.essence_delve) * more) else 0      # 0.55.0: below ground every enemy has the same one chance in five, leader or not; bands pay nothing extra
 		G.state["dry"] = 0 if n > 0 else int(G.state.get("dry", 0)) + 1
 	if is_foe and first: G.state.stats["essence_got"] = 1
 	elif is_boss: n = 1; strength = G.boss_essence(where, world.zone)

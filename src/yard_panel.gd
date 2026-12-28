@@ -39,7 +39,7 @@ func _ready() -> void:
 	list = UIKit.vbox(3); list.size_flags_horizontal = Control.SIZE_EXPAND_FILL; scroll = ScrollContainer.new(); scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL; scroll.custom_minimum_size = Vector2(IN, 120); scroll.add_child(list); v.add_child(scroll)
 	var card := PanelContainer.new(); card.add_theme_stylebox_override("panel", UIKit.sunk_box(Color("efe2c4"), Color("5a3a22"), 5, 3)); card.custom_minimum_size = Vector2(IN, 146); v.add_child(card)
 	about = UIKit.vbox(0); about.size_flags_horizontal = Control.SIZE_EXPAND_FILL; var asc := ScrollContainer.new(); asc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; asc.add_child(about); card.add_child(asc)
-	meter = Control.new(); meter.position = Vector2(5, 55); meter.size = Vector2(IN, 34); meter.mouse_filter = Control.MOUSE_FILTER_STOP; meter.tooltip_text = "Damage a second, counted from your first hit until you stop for 3 seconds.\nClick to start over."; meter.draw.connect(_draw_meter)
+	meter = Control.new(); meter.position = Vector2(5, 55); meter.size = Vector2(IN, 34); meter.mouse_filter = Control.MOUSE_FILTER_STOP; meter.tooltip_text = "Damage per second, until you stop hitting for 3 seconds.\nClick to start over."; meter.draw.connect(_draw_meter)
 	meter.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: yard.reset_meter(); Sfx.play("ui_click", 0.5)); add_child(meter)
 	flap = _btn("Weapons and abilities (Tab)", func(): toggle(), 150.0); flap.position = Vector2(484, 6); flap.visible = false; add_child(flap)
 	_help(); turn("made")

@@ -17,7 +17,7 @@ func collection(k: int, n: int) -> Array:
 			x -= float(DB.ESSENCE_ODDS[e])
 			if x <= 0.0: g = e + 1; break
 		if randf() < 0.25: var id := spell_of(g); sp[id] = int(sp.get(id, 0)) + 1
-		else: var it := G._imbue_roll("", g); cs.append({"uid": 5000 + i, "sp": it.sp, "v": int(it.v), "mods": it.mods, "lvl": 1, "grade": "essence", "gen": 0, "bond": 0, "bonus": 1.0})
+		else: var it := Kit.roll("", g); cs.append({"uid": 5000 + i, "sp": it.sp, "v": int(it.v), "mods": it.mods, "lvl": 1, "grade": "essence", "gen": 0, "bond": 0, "bonus": 1.0})
 	return [cs, sp]
 func spell_of(g: int) -> String:
 	var pool: Array = Ring.SPELL_ORDER; var tot := 0.0; var wt := [6.0, 4.0, 2.0, 0.6, 0.15]

@@ -18,7 +18,7 @@ static func build(win) -> void:
 		var sp := String(ids[i]); var c := Control.new(); c.custom_minimum_size = Vector2(238, 53); list.add_child(c); var any := false
 		for v in 5: any = any or G.printed(sp, v)
 		var l := UIKit.label(String(DB.species[sp].name) if any else "Not found yet", "Strong" if any else "Soft", true); l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; l.add_theme_constant_override("line_spacing", -4); c.add_child(l); l.position = Vector2(0, 0); l.size = Vector2(76, 36)
-		for v in 5: var s := Sticker.new(); s.sp = sp; s.v = v; s.on = G.printed(sp, v); c.add_child(s); s.position = Vector2(80 + v * 32, 0); s.size = Vector2(30, 36); s.tooltip_text = ("%s\n%s" % [String(DB.species[sp].name), String(DB.species[sp].blurb)] if s.on else ("Not found yet.\n" + ("Beat this boss for its card." if String(DB.species[sp].biome) == "boss" else "Imbue essence from this zone to find it."))) + "\n" + String(DB.RARITY[v])
+		for v in 5: var s := Sticker.new(); s.sp = sp; s.v = v; s.on = G.printed(sp, v); c.add_child(s); s.position = Vector2(80 + v * 32, 0); s.size = Vector2(30, 36); s.tooltip_text = ("%s\n%s" % [String(DB.species[sp].name), String(DB.species[sp].blurb)] if s.on else ("Not found yet.\n" + ("Beat this boss for its card." if String(DB.species[sp].biome) == "boss" else "Learn it at the Essence Altar."))) + "\n" + String(DB.RARITY[v])
 	for c in list.get_children(): c.custom_minimum_size.y = 36.0 if ids.size() <= 8 else 38.0
 	# ---- the right page
 	if DB.foes_by_biome.has(b):

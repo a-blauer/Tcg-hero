@@ -61,6 +61,7 @@ func _money(price: String, what: String) -> void:
 		draw_texture_rect(DB.icon("gold"), Rect2(_x() + 6, y + 10, 16, 16), false); Desk.draw_words(self, big, Vector2(_x() + 27, y - 1), PW - 42.0, 24, UIKit.INK, HORIZONTAL_ALIGNMENT_LEFT, true); Desk.draw_words(self, cap, Vector2(_x() + 27, y + 19), PW - 34.0, FS, UIKit.INK_SOFT)])
 	_gap(3.0); _pair("Worth", Coin.s(worth), UIKit.CREAM)
 	if price != "": _pair("Market today", Coin.s(now), GOOD if now > worth else (BAD if now < worth else UIKit.CREAM), signi(now - worth))
+	if not card.has("slab") and not card.get("worn", false): var bw_: Array = Buyers.word(card); _pair("Buyers in your shop", Buyers.rate(card), {"Good": GOOD, "Warn": SOSO, "Bad": BAD}.get(String(bw_[1]), UIKit.CREAM))      # 1.26.0: who can pay for it
 	var col: Color = {"Good": GOOD, "Gold": UIKit.GOLD, "Warn": SOSO, "Bad": BAD}.get(String(dw[1]), UIKit.CREAM); said.append(String(dw[0]))
 	rows.append([20.0, func(y: float):                                 # its price over the last seven days, and how the market stands
 		var bw := 74.0; draw_rect(Rect2(_x(), y + 2, bw, 16), Color(0, 0, 0, 0.30)); var lo := float(pts.min()); var hi := maxf(float(pts.max()), lo + 1.0); var ln := PackedVector2Array()
@@ -88,7 +89,7 @@ func _chips() -> Array:
 	if i.get("worn", false): out.append(["Worn: restore it", Color("871d29")])
 	if int(i.get("laid", 0)) > 0: out.append(["Aged %d nights  +%d%%" % [int(i.laid), int(G.vintage(i) * 100.0)], Color("5e4130")])
 	if int(i.get("magic", 0)) > 0: out.append(["%s magic paper  +%d%%" % [String(DB.RARITY[int(i.magic)]), int(G.magic_of(i) * 100.0)], Color("4c3a7a")])
-	if i.get("reprint", false): out.append(["Reprint" + ("  -%d%%" % roundi((1.0 - float(G.REPRINT_WORTH)) * 100.0) if float(i.get("bonus", 1.0)) < 0.7 else ""), Color("5e4130")])
+	if i.get("reprint", false) and float(i.get("bonus", 1.0)) < 0.7: out.append(["An old copy  -40%", Color("5e4130")])      # made before 0.61.1
 	return out
 
 func _meanings() -> Array:

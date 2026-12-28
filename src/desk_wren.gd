@@ -3,16 +3,19 @@ class_name DeskWren
 ## same thing: what to pick up, where to take it, what comes of it.
 
 ## What the pictures are: "icon:" a thing, "fix:" a station, "foe:" an enemy of a zone, "tool:" a travel tool, "kit:" a piece of the interface, "up:" a mark of the Staff page, "hall" the finished Hall.
-const MAKE := [["icon:essence", "Store the essence"], ["fix:imbue_altar", "Imbue it on paper"], ["fix:card_press", "Print the proof"], ["fix:card_cutter", "Cut the card"]]
+const MAKE := [["icon:deck", "Pick a card you know"], ["fix:card_press", "Print it"], ["fix:card_cutter", "Cut it"], ["fix:market_stall", "Put it on show"]]
+const LEARN := [["foe:meadow", "Beat an enemy"], ["icon:essence", "Store the essence"], ["fix:imbue_altar", "Learn a new card"], ["fix:card_press", "Print it any time"]]
 const PICS := {
 	"Where do cards come from?": MAKE,
-	"What is in a sealed essence?": [["orb:1", "Common or better"], ["orb:3", "Rare or better"], ["orb:5", "Always Mythic"], ["icon:deck", "Any creature you could meet"]],
+	"How do I learn new cards?": LEARN,
+	"Where do I find better essence?": [["orb:1", "4 for a Common"], ["orb:2", "2 for an Uncommon"], ["orb:3", "1 for a Rare"], ["orb:5", "1 for a Mythic"]],
 	"What about the creatures themselves?": [["beast:0", "They fight back"], ["icon:essence", "Now and then, essence"]],
 	"How is the shop laid out?": [["fix:town_hall", "The counter, in front"], ["fix:market_stall", "Cases for customers"], ["fix:card_press", "Stations, in back"], ["kit:sign_open", "The sign on the door"]],
 	"How do I unlock stations?": [["icon:gold", "Sell cards"], ["fix:mailbox", "Fill special orders"], ["icon:star", "The rank goes up"], ["fix:smelter", "New stations open"]],
 	"How do I get staff to make things?": [["icon:pop", "Give someone the job"], ["icon:fiber", "Load materials"], ["fix:paper_mill", "They work"], ["icon:paper", "It lands in stock"]],
-	"What do staff cost?": [["up:wages", "A wage every morning"], ["up:promote", "Days earn a promotion"], ["up:quick", "You pick the upgrade"], ["up:leave", "Or give them leave"]],
-	"How does the shop sell?": [["fix:market_stall", "Put cards on show"], ["kit:sign_open", "Turn the sign"], ["fix:town_hall", "Serve at the counter"], ["icon:gold", "Take the gold"]],
+	"What do staff cost?": [["up:wages", "A wage every morning"], ["up:promote", "Days earn a promotion"], ["up:quick", "You pick the upgrade"], ["up:leave", "Or put them on leave"]],
+	"How does the shop sell?": [["fix:market_stall", "Put cards on show"], ["kit:sign_open", "Open from 2 to 8"], ["fix:town_hall", "Serve at the counter"], ["icon:gold", "Take the gold"]],
+	"Why don't my expensive cards sell?": [["orb:1", "Cheap cards for most"], ["orb:3", "Rares for a few"], ["orb:5", "Mythics now and then"]],
 	"How do I fight well?": [["icon:shield", "Block at the red flash"], ["icon:sk_step", "Dash off marked ground"], ["icon:sword", "Hold to charge"], ["icon:mana", "Hits give mana back"]],
 	"How do I gain levels?": [["icon:sword", "Fight"], ["icon:map", "Explore"], ["icon:hammer", "Work the stations"], ["icon:deck", "Play cards"]],
 	"How do I reach new zones?": [["icon:deck", "20 of your cards"], ["icon:gold", "Pay the buy-in"], ["tool:forest", "Win one of three"], ["icon:map", "A new zone"]],
@@ -20,8 +23,8 @@ const PICS := {
 	"What is the Ring?": [["fix:tavern", "Sit down at a table"], ["icon:deck", "Play your deck"], ["icon:star", "Win a card each day"]],
 	"What are the relics for?": [["foe:meadow", "Beat a zone's boss"], ["icon:heart", "Its relic helps you"], ["icon:lock", "Four open the Vault"]]}
 ## For "What should I do next?", by goal.
-const GOAL := {"foe": [["foe:meadow", "Beat an enemy"], ["icon:essence", "Pick up its essence"], ["icon:wood", "Cut trees on the way"], ["icon:stone", "Break rocks"]], "card": MAKE, "five": MAKE,
-	"sell": [["fix:market_stall", "Put the card on show"], ["kit:sign_open", "Turn the sign"], ["fix:town_hall", "Serve at the counter"], ["icon:gold", "Your first gold"]], "duel": [["fix:tavern", "Sit down at a table"], ["icon:deck", "Play a game"]],
+const GOAL := {"foe": [["foe:meadow", "Beat an enemy"], ["icon:essence", "Pick up its essence"], ["icon:wood", "Cut trees on the way"], ["icon:stone", "Break rocks"]], "card": MAKE, "five": MAKE, "learn": LEARN,
+	"sell": [["fix:market_stall", "Put cards on show"], ["kit:sign_open", "Open from 2 to 8"], ["fix:town_hall", "Serve at the counter"], ["icon:gold", "Your first gold"]], "duel": [["fix:tavern", "Sit down at a table"], ["icon:deck", "Play a game"]],
 	"press": [["icon:fiber", "Gather fiber"], ["fix:paper_mill", "Build a Paper Vat"], ["icon:paper", "Make paper"]], "blank": [["icon:woad", "Gather pigment"], ["fix:ink_vat", "Build an Ink Mill"], ["icon:ink_c", "Grind the inks"]],
 	"cave": [["icon:potion", "Bring potions"], ["foe:cave", "Go below"], ["icon:essence", "More essence there"]], "tool": [["icon:gold", "Pay the buy-in"], ["fix:tavern", "Three tries"], ["tool:forest", "Win your first tool"], ["icon:map", "A new zone"]],
 	"worker": [["icon:pop", "Hire someone"], ["up:wages", "10 gold every morning"], ["fix:town_hall", "They serve for you"]], "hall2": [["icon:wood", "Bring wood"], ["icon:stone", "And stone"], ["icon:house", "Expand the shop"]],
@@ -34,7 +37,7 @@ static func page(win) -> void:
 	var st := Desk.page(win, "wren"); var q := String(win.topic); var text := String(DB.MENTOR[q]); var goal := int(G.state.journal); var pics: Array = PICS.get(q, [])
 	if text == "":
 		if goal < DB.JOURNAL.size(): text = "Your next goal is: %s. %s Come back when you have done it." % [DB.JOURNAL[goal][1], DB.JOURNAL[goal][2]]; pics = GOAL.get(String(DB.JOURNAL[goal][0]), [])
-		else: text = "You have done everything in your grandmother's journal. The rest is up to you."; pics = [["hall", "The Hall"], ["orb:5", "The rarest forms"], ["icon:house", "A bigger shop"]]
+		else: text = "You have done everything in your grandmother's journal. The rest is up to you."; pics = [["hall", "The Hall"], ["orb:5", "The rarest cards"], ["icon:house", "A bigger shop"]]
 	Desk.put(st, Bust.new().setup("actors/wren"), Vector2(9, 9), Vector2(150, 141)); Desk.words(st, "Wren", Vector2(166, 24), 67, "LightTitle", 19, HORIZONTAL_ALIGNMENT_CENTER); Desk.text(st, "She ran the press for your grandmother. Ask her anything.", Vector2(167, 50), 65, "Light", 13, 6, HORIZONTAL_ALIGNMENT_CENTER)      # 1.25.0: at her own size
 	var list := Control.new(); list.mouse_filter = Control.MOUSE_FILTER_PASS; var i := 0; list.custom_minimum_size = Vector2(218, DB.MENTOR.size() * 24.0)
 	for k in DB.MENTOR:

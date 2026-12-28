@@ -81,7 +81,7 @@ static func goods(win) -> void:
 		var g: Array = list[k]; var id := String(g[0]); var cell := Vector2(136.0 / cols, 226.0 / maxi(rows, 1)); var at := Vector2(10, 9) + Vector2(cell.x * (k % cols), cell.y * (k / cols)) + cell / 2.0
 		if id == "spellcard": Desk.thumb(st, G.key_card("s:" + String(Ring.SPELL_ORDER[int(g[2])])), "", Callable()).position = (at - Vector2(20, 32)).round()
 		else:
-			var t: Texture2D = Desk.tex(DeskFront.pack_art(int(g[2])) if id == "booster" else "g_" + id)
+			var t: Texture2D = Desk.tex(DeskFront.pack_art(int(g[1])) if id == "booster" else "g_" + id)
 			if n <= 2: t = UIKit.smooth(t, 2)                               # one or two things lie larger
 			Desk.pic(st, t, at - Vector2(floorf(t.get_width() / 2.0), 6.0 + floorf(t.get_height() / 2.0)))
 		Desk.paint(st, at + Vector2(-24, 24 if n > 2 or id == "spellcard" else 46), Vector2(48, 13), func(ci): ci.draw_rect(Rect2(0, 0, 48, 13), UIKit.NIGHT); ci.draw_rect(Rect2(1, 1, 46, 11), UIKit.PAPER_HI); Desk.draw_words(ci, "%s gold" % Coin.s(int(g[1])), Vector2(1, -1), 46, 12, UIKit.INK, HORIZONTAL_ALIGNMENT_CENTER))

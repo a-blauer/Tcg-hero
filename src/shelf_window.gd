@@ -43,7 +43,7 @@ func _cell(id: String, n: String, stock_side: bool, tint := Color.WHITE, full :=
 func _store(id: String, k: int) -> void:
 	match id:
 		"gold": _do(G.deposit_gold(k * 10 if k > 0 else -1), "You are not carrying any gold.")
-		"essence": _do(G.deposit_essence(), "The stock cannot hold any more essence (%d). Imbue some at the Imbuing Altar." % int(DB.ESSENCE_STOCK))
+		"essence": _do(G.deposit_essence(), "The stock cannot hold any more essence (%d). Use some at the Essence Altar." % int(DB.ESSENCE_STOCK))
 		_: _do(G.deposit(id, k), "The stock cannot hold any more %s (%d)." % [_name_of(id).to_lower(), G.item_cap()])
 
 func _take(id: String, k: int) -> void:

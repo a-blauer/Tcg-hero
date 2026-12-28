@@ -97,7 +97,7 @@ func _draw() -> void:
 			if crew_n > 0:                                                # 1.19.0: and what the staff were paid this morning
 				draw_rect(Rect2(at + Vector2(12, 90), Vector2(118, 1)), UIKit.LINE); var last := [["Wages today", "-" + Coin.s(int(G.today().get("wages", 0))), UIKit.INK]]; if out_n > 0: last.append(["Not paid", "%d staff" % out_n, Color("9a2f28")])
 				for j in last.size(): draw_string(f2, at + Vector2(12, 104 + j * 15), String(last[j][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, last[j][2]); draw_string(f, at + Vector2(70, 104 + j * 15), String(last[j][1]), HORIZONTAL_ALIGNMENT_RIGHT, 60, 14, last[j][2])
-		var line := "%s. The shop is %s." % [G.clock_text(DB.DAY_START), "open" if G.state.get("shop_open", false) else "closed. Flip the sign on the door to open"]
+		var line := "%s. The shop opens at %s." % [G.clock_text(DB.DAY_START), G.clock_text(DB.SHOP_OPEN)]
 		_text(f, Vector2(0, 308 if out.get("home", false) else 318), "Good morning", 640, 26, Color(1, 0.88, 0.58, b)); _text(f2, Vector2(0, 328 if out.get("home", false) else 338), line, 640, 16, Color(0.98, 0.95, 0.87, b))
 		if out.get("home", false): _text(f2, Vector2(0, 346), "The night blimp brought you home." + (" It cost %s gold." % Coin.s(int(out.fare)) if int(out.get("fare", 0)) > 0 else ""), 640, 16, Color(1, 0.80, 0.58, b))
 	if a < 1.0: draw_rect(Rect2(0, 0, 640, 360), Color(0.05, 0.04, 0.09, 1.0 - a))

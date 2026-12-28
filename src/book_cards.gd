@@ -14,9 +14,9 @@ static func build(win) -> void:
 	# ---- what the binder is open at
 	var x := 24.0
 	for nm in ["Creatures", "Spells and utility", "Proofs"]:
-		var words: String = {"Creatures": "Creatures", "Spells and utility": "Spells", "Proofs": "Proofs %d" % G.line_at(0).size()}[nm]
+		var words: String = {"Creatures": "Creatures", "Spells and utility": "Spells", "Proofs": "Queue %d" % G.line_at(0).size()}[nm]
 		var tb := UIKit.button(words, func(): win.cards_view = nm; win.card_page = 0; win.rebuild(), "Pill"); tb.toggle_mode = true; tb.set_pressed_no_signal(win.cards_view == nm)
-		tb.tooltip_text = {"Creatures": "The creatures you own.", "Spells and utility": "Every spell, utility, trap, gear and field card.", "Proofs": "Cards you have imbued that are waiting to be printed at the Card Press."}[nm]
+		tb.tooltip_text = {"Creatures": "The creatures you own.", "Spells and utility": "Every spell, utility, trap, gear and field card.", "Proofs": "Cards waiting to be printed at the Card Press."}[nm]
 		win.put(tb, Vector2(x, 29), Vector2(66, 17)); x += 68.0
 	match String(win.cards_view):
 		"Creatures": _creatures(win, st)
@@ -83,7 +83,7 @@ static func _creatures(win, st: Control) -> void:
 		return th)
 
 static func _spells(win, st: Control) -> void:
-	## Every spell and utility card there is, cheapest first. One you do not own is dark; one never imbued lies face down.
+	## Every spell and utility card there is, cheapest first. One you do not own is dark; one you do not know lies face down.
 	_tabs(win, SPELL_KINDS.map(func(k): return [k[1], k[2], k[3], win.spell_kind == String(k[0]), func(): win.spell_kind = String(k[0]); win.card_page = 0; win.rebuild()]))
 	_tools(win, [["Owned", func(): win.owned_only = not win.owned_only; win.card_page = 0; win.rebuild(), true, win.owned_only, "Only the cards you own.", 48.0]])
 	var ids: Array = Ring.shown_order().filter(func(id): return (win.spell_kind == "" or String(Ring.SPELLS[id].kind) == win.spell_kind) and (not win.owned_only or G.spell_count(id) > 0))
@@ -97,7 +97,7 @@ static func _proofs(win, st: Control) -> void:
 	## 1.0.2: every card that has been imbued and is waiting to be printed, in the order the press will print them.
 	var es: Array = G.proofs(); var worth := 0
 	for e in es: worth += G.card_value(e.c)
-	if es.is_empty(): _empty(win, "None. Cards you imbue at the Imbuing Altar wait here to be printed."); return
+	if es.is_empty(): _empty(win, "Nothing is waiting to be printed. Choose cards at the Card Press."); return
 	var w := UIKit.label("worth about %s gold" % Coin.s(worth), "CaptionLight"); w.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; win.put(w, Vector2(348, 31), Vector2(114, 14))
 	if not es.any(func(e): return int(e.c.uid) == int(win.proof_sel)): win.proof_sel = 0
 	_pages(win, st, es.size(), func(i: int) -> Control:
@@ -179,7 +179,7 @@ static func _held(win):
 			if id == "" or not Ring.SPELLS.has(id): win.sel_spell = ""; return null
 			var back := ["Deck", func(): win.sel_spell = ""; win.rebuild(), "Small", false, "Close this card and look at your deck."]
 			if not G.spell_found(id):
-				var cb := CardView.new(); cb.face_down = true; face = cb; note = "Not discovered yet. About one in four cards from the Imbuing Altar is a spell or utility card."; acts.append(back)
+				var cb := CardView.new(); cb.face_down = true; face = cb; note = "You don't know this card yet. About one in four cards you learn at the Essence Altar is a spell or utility card."; acts.append(back)
 			else:
 				var sf := SpellFace.new(); sf.show_spell(id); face = sf; var own: int = G.spell_count(id); var inn: bool = G.spell_in_deck(id) > 0
 				if own <= 0: note = "You do not own this card."

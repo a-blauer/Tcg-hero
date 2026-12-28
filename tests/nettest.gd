@@ -224,6 +224,17 @@ func _host() -> void:
 		for c_b in G.case_cards(case_b): G.case_take(c_b)
 		G.case_fill(case_b, "best"); say(not G.case_cards(case_b).has(a_b) and not G.case_cards(case_b).has(s_b) and not G.case_put(case_b, a_b), "filling a case on the host's side leaves the joiner's deck cards alone")
 	G.state.q["bin_host"] = 2
+	# 1.26.0: the window in the morning comes up for everybody, a pinned task is each player's own, and what one learns at the altar both can print
+	var hud380 = get_node("/root/Main").hud; hud380.close_window(false); Morning.in_test = true; G.state.player["morning"] = 0
+	say(await until(func(): return hud380.window is MorningWindow, 12.0), "the morning window comes up for the host"); hud380.close_window(false); Morning.in_test = false
+	Morning.pin_up({"id": "item:wood", "icon": "wood", "title": "Cut some wood", "why": "", "hint": "", "want": 99999, "s": 1.0})
+	for i380 in 4: G.state.packs.append({"b": G.ESS, "g": 1})
+	G.state.items["paper"] = maxi(6, G.count("paper")); var packs380: int = G.state.packs.size(); G.state.q["shop_h"] = 1
+	say(await until(func(): return dk("shop_j") >= 1, 30.0) and String(Morning.pin().get("id", "")) == "item:wood", "the joiner pins something else, and the host's own task stays pinned")
+	var key380 := String(G.state.q.get("learned", "")); say(key380 != "" and G.key_found(key380) and G.state.packs.size() < packs380, "a card the joiner learned at the altar is known in the host's shop, and the essence is used (%s)" % key380)
+	say(await until(func(): return G.proofs().any(func(e): return G.mkey(e.c) == key380), 10.0), "and what the joiner put in the print queue is in the host's queue")
+	var e380: Array = G.proofs().filter(func(e): return G.mkey(e.c) == key380); say(e380.size() == 1 and G.unqueue(e380[0]), "the host takes it out again"); G.state.q["shop_h"] = 2
+	say(await until(func(): return dk("shop_j") >= 2, 20.0), "and it is gone for the joiner too")
 	await wait(1.0)
 
 func _join() -> void:
@@ -482,6 +493,14 @@ func _join() -> void:
 	G.tray_store(jb); say(not jb.has("fresh") and G.fresh_cards().is_empty(), "and the third goes to the shop's storage")
 	G.state.q["bin_join"] = 1
 	say(await until(func(): return step("bin_host") >= 2, 30.0) and G.in_deck(ja) and String(ja.get("decked", "")) == "s1" and not ja.get("stall", false), "after the host has filled its cases, the joiner's cards are still in the joiner's deck")
+	# 1.26.0
+	main.hud.close_window(false); Morning.in_test = true; G.state.player["morning"] = 0
+	say(await until(func(): return main.hud.window is MorningWindow, 12.0), "the morning window comes up for the joiner as well"); main.hud.close_window(false); Morning.in_test = false
+	say(await until(func(): return dk("shop_h") >= 1 and Learn.can(0) > 0, 20.0), "the host puts essence into the stock")
+	Morning.pin_up({"id": "item:stone", "icon": "stone", "title": "Break some rocks", "why": "", "hint": "", "want": 99999, "s": 1.0})
+	var new380: Array = Learn.many(0, 1); var key380: String = G.mkey(new380[0]) if new380.size() == 1 else ""; var put380: Array = G.reprint(key380); await wait(0.5); G.state.q["learned"] = key380; G.state.q["shop_j"] = 1
+	say(key380 != "" and put380.size() == 1, "the joiner learns a card and puts it in the print queue (%s)" % key380)
+	say(await until(func(): return dk("shop_h") >= 2 and not G.proofs().any(func(e): return G.mkey(e.c) == key380), 30.0) and String(Morning.pin().get("id", "")) == "item:stone", "the host takes it out of the queue; the joiner's own task is still pinned"); G.state.q["shop_j"] = 2
 	await wait(1.5)
 
 # ---- 1.9.0: everything one of them sees, the other sees too
@@ -670,13 +689,14 @@ func _border() -> void:
 		w.creatures.erase(one); one.queue_free(); await wait(0.4)
 	else:
 		say(await until(func(): return step("b_h") >= 2 and foes(w).size() == 1, 30.0), "the joiner is shown the host's enemy"); var c: Creature = foes(w)[0]; var back := 0; var dir := 0.0; var x0 := c.position.x; var path := 0.0
-		for i in 270:                                                  # struck three times to the right, each time from a standstill: it goes right, and never comes back
+		var far := c.position.x; p.position = at_m + Vector2(46, 48)      # out of its way: thrown against a hero it is nudged back a little, in both games
+		for i in 270:                                                  # struck three times to the right, each time from a standstill: it goes right, and never comes back (then once to the left)
 			await get_tree().physics_frame
 			var dx := c.position.x - x0; x0 = c.position.x; path += absf(dx)
-			if absf(dx) > 0.05:
-				if dir != 0.0 and signf(dx) != dir: back += 1
-				dir = signf(dx)
-		say(back <= 2, "struck by the host, it is thrown and stays where it lands: it does not swing to and fro (it changed direction %d times, moving %d pixels in all)" % [back, int(path)]); G.state.q["b_j"] = 2
+			if dir == 0.0: dir = signf(dx) if absf(dx) > 0.05 else 0.0; far = x0
+			elif (x0 - far) * dir > 0.0: far = x0
+			elif absf(x0 - far) > 1.5: back += 1; dir = -dir; far = x0      # a step back anybody could see: less than that is the two games' clocks
+		say(back <= 1, "struck by the host, it is thrown and stays where it lands: it does not swing to and fro (it changed direction %d times, moving %d pixels in all)" % [back, int(path)]); p.position = at_m + Vector2(46, 0); G.state.q["b_j"] = 2
 	# three enemies, and each of the two walks over the border and back
 	if host:
 		for i in 3: var f: Creature = w.spawn_creature(G.make_inst("foe_poacher", 1, 1.0), at_m + Vector2(-20 + i * 20, -14)); f.cd = 999.0; f.spd = 0.0
@@ -706,7 +726,7 @@ func _border() -> void:
 	for q in w.zone.pois: if q.kind == "room" and int(q.i) == 1: r1 = q
 	p.position = Vector2(r1.tx * 16 + (8 if host else 30), r1.ty * 16 + 12)
 	if host:
-		say(await until(func(): return room.call() >= 2 and not Net.mine(), 20.0), "the host goes down after the joiner and is shown the chamber's guards (%d)" % room.call()); var n0: int = room.call(); G.state.q["b_h"] = 7
+		say(await until(func(): return room.call() >= 2 and not Net.mine(), 20.0), "the host goes down after the joiner and is shown the chamber's guards (%d)" % room.call()); await wait(1.0); var n0: int = room.call(); G.state.q["b_h"] = 7
 		say(await until(func(): return Net.mine() and step("b_j") >= 8, 30.0), "the joiner goes home, and the host's game runs the dungeon"); await wait(3.0)
 		say(room.call() == n0 and standing(w) == foes(w).size(), "the same guards are there, and no more (%d, were %d)" % [room.call(), n0]); G.state.q["b_h"] = 8; await wait(1.5)
 	else:

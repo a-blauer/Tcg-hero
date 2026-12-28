@@ -39,7 +39,7 @@ static func _orders(win, st: Control, inside: Array, room: int, book: bool) -> v
 		for c in G.case_cards(b): G.case_take(c)
 		b["refill"] = "off"; G.changed.emit()
 	Desk.words(st, "Fill with", Vector2(10, y + 1), 92, "Light", 14); var fill := UIKit.hbox(4); Desk.put(st, fill, Vector2(66 if book else 95, y), Vector2(240, 19))
-	for o in [["dupes", "Spare copies", "Only cards you have more than one of, cheapest first. You keep one of each."], ["cheap", "Cheapest", "The cheapest cards in the binder."], ["best", "Most valuable", "The most valuable cards in the binder."]]:
+	for o in [["mix", "Good mix", "Cards for every budget, cheap and expensive."], ["dupes", "Spares", "Only cards you have more than one of, cheapest first. You keep one of each."], ["cheap", "Cheapest", "The cheapest cards in the binder."], ["best", "Best", "The most valuable cards in the binder."]]:
 		var qb := UIKit.button(String(o[1]), func():
 			if G.case_fill(b, String(o[0])) == 0: G.toast.emit("Nothing to add. The binder has no cards of that kind.", "house")
 			G.changed.emit(), "Small"); qb.disabled = room <= 0; qb.tooltip_text = String(o[2]); fill.add_child(qb)
