@@ -57,7 +57,7 @@ func begin() -> void:
 	for k in inks: var a := PackedByteArray(); a.resize(NX * NY); a.fill(0); layers[k] = a
 	under.resize(NX * NY); under.fill(0)
 	var one := inks.size() == 1
-	view = "top"; steps = ["Ink the plate" if one else "Ink each plate, one color at a time", "Place a sheet straight on the plate", "Pull the lever and hold it in the green" if one else "Pull the lever once for each color"]
+	view = "top"; steps = ["Ink the plate" if one else "Ink each plate", "Place the sheet straight", "Pull the lever"]
 	hint = _ink_hint()
 	band_lo = 0.74 - 0.08 * ease; band_hi = 0.74 + 0.08 * ease
 

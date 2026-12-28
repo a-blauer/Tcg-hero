@@ -16,7 +16,7 @@ var streak := 0
 var loose := []
 
 func begin() -> void:
-	view = "top"; runs_on = true; row_h = 13.0; steps = ["Click each time the shuttle lands"]; hint = "Click when the shuttle lands in its box on either side."
+	view = "top"; runs_on = true; row_h = 13.0; steps = ["Catch the shuttle"]; hint = "Click when the shuttle lands in its box on either side."
 	tool_note = "The cards set the pattern. %d batches per run." % batch if batch > 1 else "The cards set the pattern."
 	var k: int = int(last_piece.get("set", rng.randi() % TIES.size())); set8 = TIES[k]; set_meta("k", k); dye = last_piece.get("dye", DYES[rng.randi() % DYES.size()]); at0 = int(last_piece.get("at0", 0)); ph = float(last_piece.get("ph", -0.4)); from_left = bool(last_piece.get("from_left", true)); streak = int(last_piece.get("streak", 0))
 	for i in mini(3, (last_piece.get("rows", []) as Array).size()): rows.append(last_piece.rows[(last_piece.rows as Array).size() - 3 + i])

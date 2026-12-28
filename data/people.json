@@ -442,6 +442,63 @@
    "scarf": "berry",
    "shirt": "cloth_white"
   },
+  "rival_forest": {
+   "coat": "reed",
+   "legs": "cloth_brown",
+   "hat": "cloth_green",
+   "shirt": "cloth_white"
+  },
+  "rival_autumn": {
+   "coat": "cloth_yellow",
+   "legs": "cloth_brown",
+   "shirt": "fur_cream"
+  },
+  "rival_coast": {
+   "coat": "cloth_navy",
+   "legs": "cloth_gray",
+   "hat": "cloth_white"
+  },
+  "rival_swamp": {
+   "coat": "cloth_yellow",
+   "legs": "reed",
+   "shirt": "cloth_gray"
+  },
+  "rival_fungal": {
+   "coat": "cloth_purple",
+   "legs": "cloth_black",
+   "shirt": "cloth_white"
+  },
+  "rival_steppe": {
+   "coat": "leather",
+   "legs": "cloth_navy",
+   "hat": "cloth_orange",
+   "shirt": "cloth_red"
+  },
+  "rival_desert": {
+   "coat": "cloth_orange",
+   "legs": "cloth_brown",
+   "hat": "fur_cream"
+  },
+  "rival_barrens": {
+   "coat": "cloth_black",
+   "scarf": "cloth_purple",
+   "shirt": "cloth_gray"
+  },
+  "rival_volcanic": {
+   "coat": "leather",
+   "legs": "cloth_black",
+   "shirt": "cloth_gray"
+  },
+  "rival_crystal": {
+   "coat": "cloth_teal",
+   "legs": "cloth_gray",
+   "shirt": "cloth_white"
+  },
+  "rival_tundra": {
+   "coat": "cloth_brown",
+   "legs": "cloth_navy",
+   "shirt": "ice"
+  },
   "wren": {
    "coat": "cloth_navy",
    "legs": "cloth_brown",
@@ -680,6 +737,12 @@
   "patron_c",
   "patron_e",
   "patron_g",
+  "rival_forest",
+  "rival_coast",
+  "rival_fungal",
+  "rival_desert",
+  "rival_volcanic",
+  "rival_tundra",
   "wren"
  ]
 }

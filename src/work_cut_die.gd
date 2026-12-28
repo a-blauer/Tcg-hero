@@ -21,7 +21,7 @@ var tol := 1.6
 
 func begin() -> void:
 	stuff = String(opts.get("stuff", "cards")); view = "top"; n_sheets = sheets_for(4)
-	steps = ["Line the sheet up inside the die's outline", "Pull the lever to stamp it"]; hint = "Drag the sheet until its cards sit inside the gold outline."
+	steps = ["Line up the sheet", "Pull the lever"]; hint = "Drag the sheet until its cards sit inside the gold outline."
 	tool_note = "Cuts three rounded cards per stamp."; tol = 1.6 * ease; _next()
 
 func _next() -> void:

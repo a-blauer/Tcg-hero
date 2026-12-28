@@ -41,8 +41,8 @@ func begin() -> void:
 	if inks.is_empty(): inks = ["ink_k"]
 	inks = inks.slice(0, 4); cards = (opts.get("cards", []) as Array).duplicate(); band = 0.07 * ease; runs_on = true;
 	for i in inks.size(): keys.append(0.12); wants.append(rng.randf_range(0.42, 0.82)); goal.append(rng.randf_range(0.3, 0.88)); sum.append(0.0)
-	view = "side"; steps = ["Move every ink key into the green", "Pull the lever to start the press", "Keep every ink green as it prints"]; hint = "Drag each ink key until its color is in the green."
-	tool_note = "Never stops. Pull the lever lower to print faster, but the inks drift faster too."
+	view = "side"; steps = ["Set the ink keys", "Start the press", "Keep the inks green"]; hint = "Drag each ink key until its color is in the green."
+	tool_note = "Pull lower to print faster. The inks drift faster too."
 	if (last_piece.get("keys", []) as Array).size() == inks.size():       # 0.95.0: the keys stay where they were set, and the ink in the fountains drifts a little from run to run
 		keys = (last_piece.keys as Array).duplicate(); wants = (last_piece.wants as Array).duplicate()
 		if last_piece.get("going", false):                            # 1.7.1: still in gear: the next run comes straight on

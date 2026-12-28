@@ -114,6 +114,25 @@ static func carry_over() -> void:
 	if G.tool_grade() < 3 and int(G.state.player.level) >= 5: add.call("tools:%d" % (G.tool_grade() + 1))
 	G.state["unlocks"] = un
 
+static func take_back() -> void:
+	## 1.24.0: until now a new game, the first time it was opened again, was taken for one from before the plans, and carry_over gave it gear by its hero's level.
+	## Whatever a boss should have taught and none has is locked again, once; what was made with it stays. (A save that is older than 1.16.0 is left alone: there
+	## Ranks.older has marked the boss of everything known as beaten, and what it knew by its hero's level it was meant to keep.)
+	if G.state.get("plans360", false): return
+	G.state["plans360"] = true; if G.tips_seen().has("ranks260"): return
+	var un: Array = (G.state.get("unlocks", []) as Array).duplicate(); var gear := []; var tools := []; var who := []
+	for p in un.duplicate():
+		var q := String(p).split(":"); var id := from(String(p))
+		if not q[0] in ["gear", "tools"] or id == "" or beaten(id): continue
+		un.erase(p); (gear if q[0] == "gear" else tools).append(String(DB.GEAR_TIER[int(q[1])]).to_lower() if q[0] == "gear" else String(DB.TOOLS[int(q[1])].name).to_lower().trim_suffix(" tools"))
+		if not who.has(String(BossBook.ALL[id].name)): who.append(String(BossBook.ALL[id].name))
+	if who.is_empty(): return
+	var what := []
+	if not gear.is_empty(): what.append(_and(gear) + " gear")
+	if not tools.is_empty(): what.append(_and(tools) + " tools")
+	G.state["unlocks"] = un; G.tip("plans360", "A bug unlocked %s too early. To get %s back, beat %s. You keep anything you made." % [_and(what), "it" if gear.size() + tools.size() == 1 and tools.is_empty() else "them", _and(who)])
+static func _and(l: Array) -> String: return String(l[0]) if l.size() == 1 else "%s and %s" % [", ".join(l.slice(0, -1)), String(l[-1])]
+
 # ------------------------------------------------------------------ a better machine, made and then put in the old one's place
 static func kits() -> Dictionary:
 	if not G.state.has("kits"): G.state["kits"] = {}

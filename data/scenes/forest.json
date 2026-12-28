@@ -42,7 +42,7 @@
   "clear": [9, 6],
   "ground": [["soil", 0, 0, 5.4, 2.0]],
   "props": [[0, 0, "wa_stumpchess"], [4, 0, "wa_squirrelseat"], [-5, -1, "stump"], [-8, -3, "tree_darkoak0"], [8, -3, "tree_darkoak1"], [3, -4, "bush_dark"], [-7, 2, "clump_forest_fern"], [1, 4, "clump_forest_cap"]],
-  "folk": [{"at": [-3.4, 0.4], "who": "villager_m02", "frame": 0, "name": "Old Walt", "say": ["It's his move.", "I was winning until he ate my queen.", "He takes the winters off."]}]},
+  "folk": [{"at": [-3.4, 0.4], "who": "villager_m02", "frame": 0, "name": "Old Gus", "say": ["It's his move.", "I was winning until he ate my queen.", "He takes the winters off."]}]},
  {"id": "forest_lostweb", "name": "the Lost and Found", "x": 850, "y": 357,
   "clear": [11, 8],
   "ground": [["path", 2, 1, 5.0, 1.5]],

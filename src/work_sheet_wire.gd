@@ -29,7 +29,7 @@ var drips := []
 var puffs := []
 
 func begin() -> void:
-	view = "side"; steps = ["Set the flow so the thickness is in the green", "Cut each sheet at the gold mark"]; hint = "Drag the flow lever until the thickness is in the green."
+	view = "side"; steps = ["Set the flow", "Cut each sheet"]; hint = "Drag the flow lever until the thickness is in the green."
 	tool_note = "Makes paper in one strip, %d sheets at a time." % batch
 	want = rng.randf_range(0.45, 0.75); band = 0.08 * ease
 	if last_piece.has("flow"):                                    # 0.95.0: the flow lever stays where it was, the stuff in the chest drifts a little, and the strip keeps coming

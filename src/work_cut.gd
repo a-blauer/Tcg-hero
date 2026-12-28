@@ -24,7 +24,7 @@ func begin() -> void:
 	if stuff == "film": sheet = Rect2(62, 48, 268, 164)                     # three sleeves welded side by side in one strip of film, with a ragged strip along their open ends
 	var flip := 1.0 if rng.randf() < 0.5 else -1.0; var y0 := sheet.position.y + 2.0; var y1 := sheet.end.y - 2.0
 	if stuff == "cards":                                                 # a printed sheet: two straight cuts between the cards, then one along the foot
-		steps = ["Cut between the first two cards", "Cut between the last two", "Trim the bottom edge"]; hint = "Drag the knife from the gold dot straight down the line."
+		steps = ["Cut off the first card", "Cut the last two apart", "Trim the bottom edge"]; hint = "Drag the knife from the gold dot straight down the line."
 		for k in 3:
 			var cp := PackedVector2Array()
 			for i in 101:
@@ -33,7 +33,7 @@ func begin() -> void:
 			paths.append(cp)
 		return
 	if stuff == "film":                                                  # sleeves (0.50.0): the same two cuts apart, then the open ends trimmed square. What comes off the mat is three sleeves, not three odd shapes
-		steps = ["Cut between the first two sleeves", "Cut between the last two", "Trim the open ends"]; hint = "Start on the gold dot and cut straight down between the sleeves."
+		steps = ["Cut off the first sleeve", "Cut the last two apart", "Trim the open ends"]; hint = "Start on the gold dot and cut straight down between the sleeves."
 		for k in 3:
 			var fp := PackedVector2Array()
 			for i in 101:

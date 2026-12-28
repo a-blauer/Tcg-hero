@@ -23,7 +23,7 @@ var spilt := false
 
 func begin() -> void:
 	view = "side"; var n := int(opts.get("pours", 2)); var names := ["first", "second", "third"]
-	for i in n: steps.append("Pour the %s up to the mark" % names[i])
+	for i in n: steps.append("Pour the %s bottle" % names[i])
 	hint = "Grab the jug by its handle and drag down to tip it."; tol = 0.032 * ease
 	var all: Array = opts.get("colours", [Color("d59a3e"), Color("efe4c8"), Color("b85a3a")]); var at_ := 0.0
 	for i in n:

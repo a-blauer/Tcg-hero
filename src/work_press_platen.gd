@@ -29,7 +29,7 @@ var tol := 0.1
 var hit := 0.0
 
 func begin() -> void:
-	cards = (opts.get("cards", []) as Array).duplicate(); view = "side"; steps = ["Pull the belt lever to start the press", "Feed a card each time the press opens"]; hint = "Pull the belt lever to start the press."
+	cards = (opts.get("cards", []) as Array).duplicate(); view = "side"; steps = ["Start the press", "Feed in the cards"]; hint = "Pull the belt lever to start the press."
 	tool_note = "Inks and prints by itself, %d cards per run." % maxi(1, cards.size()); tol = 0.1 * ease
 	if last_piece.get("on", false):                               # 0.95.0: the belt was never thrown off: the press is still turning for the next run
 		on = true; lever_a = 1.0; spin = float(last_piece.get("spin", 1.0)); ph = float(last_piece.get("ph", 0.0)); step = 1; hint = "Click to feed a card each time the press opens."

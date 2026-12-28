@@ -21,7 +21,7 @@ var mix := Color.WHITE
 func begin() -> void:
 	view = "side"; n = clampi(int(opts.get("pours", 2)), 2, 3); var all: Array = opts.get("colours", [Color("d59a3e"), Color("efe4c8"), Color("b85a3a")]); band = 0.045 * ease
 	for i in n: cols.append(all[i % all.size()]); level.append(0.0); want.append(rng.randf_range(0.45, 0.85)); rate.append(rng.randf_range(0.2, 0.34) * (1.0 + 0.25 * i)); open.append(false); shut.append(false)
-	steps = ["Open the taps", "Close each tap at its gold mark"]; hint = "Click a tap to open it. Click it again to close it."
+	steps = ["Open the taps", "Close them on the mark"]; hint = "Click a tap to open it. Click it again to close it."
 	tool_note = "Everything pours at once."
 	mix = cols[0]
 	for i in range(1, n): mix = mix.lerp(cols[i], 1.0 / float(i + 1))

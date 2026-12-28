@@ -161,7 +161,7 @@ func _header(h: HBoxContainer) -> void:
 func refresh() -> void: pass
 func rebuild() -> void: pass
 
-func my_deck() -> Array: return G.play_deck()      # 1.8.0: the house lends what your deck lacks
+func my_deck() -> Array: return G.ring_deck() if cfg.get("own", false) else G.play_deck()      # 1.8.0: the house lends what your deck lacks (1.24.0: but not against whoever plays for a travel tool)
 func lesson() -> String:
 	## 1.8.0: the first game at the tables is taught: one line at a time, for the thing to do now.
 	if not cfg.get("teach", false) or phase != "you" or help: return ""
@@ -198,6 +198,7 @@ func _rival_moves() -> void:
 	(s.notes as Array).resize(n0)
 	var st := pre
 	if not acts.is_empty(): queue.append({"t": "msg", "text": "%s's turn" % _short_name(), "d": 1.1})
+	if cfg.has("saw"): for a0 in acts: if not reveal_trap(a0[2]): cfg.saw.call(("s:" + String(a0[2].spell)) if Ring.is_spell(a0[2]) else String(a0[2].sp))      # 1.24.0: whoever plays for a travel tool brings the same deck every time, so what you have seen of it is worth keeping
 	for a in acts:
 		var e := {"t": "summon", "side": 1, "lane": a[1]} if a[0] == "summon" else {"t": "cast", "side": 1, "at": a[1], "card": a[2]}
 		var before := Ring.clone(st); var hi: int = (st.hand[1] as Array).find(a[2])
@@ -277,16 +278,22 @@ func _finish() -> void:
 	var learnt: int = G.teach(float(DB.LEARN.win) + float(DB.LEARN.win_skill) * float(cfg.get("skill", 0.5)) if w == 0 else float(DB.LEARN.loss))
 	if learnt > 0: rewards = rewards.duplicate(); rewards.append("%d experience." % learnt)
 	var won: Array = G.state.cards.filter(func(q): return not had.has(int(q.uid)))
-	if not won.is_empty(): var pz := PrizeCard.new(won, "You won a card!" if won.size() == 1 else "You won %d cards!" % won.size()); add_child(pz); pz.z_index = 50
+	var got_tool: bool = w == 0 and cfg.get("won_tool", false)         # 1.24.0: a travel tool first, then the card
+	if got_tool: var tp := ToolPrize.new(String(cfg.duel)); add_child(tp); tp.z_index = 50; tp.closed.connect(func(): _show_won(won))
+	else: _show_won(won)
 	b_again.visible = cfg.get("can_again", true) or (w == 0 and cfg.has("on_again") and not String(cfg.get("title", "")).ends_with("final") or (w == 0 and String(cfg.get("title", "")).ends_with("semi-final"))); b_again.text = cfg.get("again_win", "Play again") if w == 0 else cfg.get("again", "Play again")
 	if w != 0 and not cfg.get("can_again", true): b_again.visible = false
 	if cfg.get("tour", false): b_again.visible = true; b_again.text = String(cfg.get("again_win", "Back to the bracket"))      # 1.2.0: a tournament match always leads back to the bracket
+	if cfg.has("again_says"): var says := String(cfg.again_says.call(w)); b_again.text = says; b_again.visible = says != ""      # 1.24.0: what it says depends on the tries that are left
 	b_done.visible = true
 	var n := 0
 	for line in rewards: n += wrap_text(String(line), OVER.size.x - 24.0, F10, 16).size()
 	var ah: float = b_done.size.y; var oh: float = clampf(74.0 + n * 13.0 + 6.0 + ah + 10.0, 120.0, TH - 30.0); over_r = Rect2(OVER.position.x, clampf(MID_Y - oh / 2.0, 26.0, TH - 4.0 - oh), OVER.size.x, oh)
 	b_again.position.y = over_r.end.y - 10 - ah; b_done.position.y = b_again.position.y
 	if not b_again.visible: b_done.position.x = TW / 2 - b_done.size.x / 2
+
+func _show_won(won: Array) -> void:
+	if not won.is_empty(): var pz := PrizeCard.new(won, "You won a card!" if won.size() == 1 else "You won %d cards!" % won.size()); add_child(pz); pz.z_index = 50
 
 # ------------------------------------------------------------------ geometry
 func slot_rect(side: int, lane: int) -> Rect2: return Rect2(LANE_X[lane] - HAND_CW / 2.0, ROW_Y[side], HAND_CW, HAND_CH)      # where a card lies: side 0 is yours
@@ -1149,6 +1156,7 @@ func _beat_pic(r: Rect2, one: Dictionary) -> void:
 		var worn := []
 		for sl in ["body", "head", "feet"]: var gid := G.worn(sl); var gt := DB.gear_no(gid) if gid != "" else 0; worn.append(DB.gear_art(gt) if gt >= 100 else gt)
 		var tex: Texture2D = Looks.baked(G.state.player.get("look", {}), worn) if side == 0 else Looks.dyed(String(cfg.get("actor", "actors/trader")), float(cfg.get("hue", -1.0)))
+		if side == 1 and cfg.has("face"): c.draw_texture_rect_region(DB.portrait(String(cfg.face)), inn, Rect2(10, 6, 44, 44)); return      # 1.24.0: somebody with a portrait of their own
 		c.draw_texture_rect_region(tex, inn, Rect2(4, 7 + (40 if tex.get_height() >= 120 else 0), 24, 24)); return
 	if bool(one.get("down", false)): _draw_back(inn); return
 	var card: Dictionary = one.card
@@ -1389,7 +1397,8 @@ func _draw_heroes() -> void:
 		var tex: Texture2D = Looks.baked(G.state.player.get("look", {}), worn) if side == 0 else Looks.dyed(String(cfg.get("actor", "actors/trader")), float(cfg.get("hue", -1.0)))      # 1.7.0: head and shoulders, facing you, in a frame
 		var bob := 1.0 if fmod(tick + side * 0.7, 2.4) < 1.2 else 0.0; var win := Rect2(tx - 26, top + 4, 52, 54); var row := 40 if tex.get_height() >= 120 else 0; var fallen: bool = int(show_hp[side]) <= 0
 		var src := Rect2(3, row + 8, 26, 27); var dst := win; dst.position += sh; dst.position.y += bob; dst.size.y -= bob; src.size.y -= bob / 2.0
-		c.draw_texture_rect_region(tex, Rect2(dst.position.round(), dst.size), src, Color(0.5, 0.45, 0.55) if fallen else tint)
+		if side == 1 and cfg.has("face"): c.draw_texture_rect_region(DB.portrait(String(cfg.face)), Rect2(dst.position.round(), dst.size), Rect2(6, 5, 52, 54.0 - bob), Color(0.5, 0.45, 0.55) if fallen else tint)      # 1.24.0: somebody with a portrait of their own
+		else: c.draw_texture_rect_region(tex, Rect2(dst.position.round(), dst.size), src, Color(0.5, 0.45, 0.55) if fallen else tint)
 		var pr := Rect2(tx - 32, top + 67, 64, 30)
 		c.draw_texture_rect(DB.icon("heart"), Rect2(tx - 28, pr.position.y + 4, 16, 16), false)
 		_str(Vector2(tx - 9, pr.position.y + 19), str(show_hp[side]), Color("ff9a8a") if show_hp[side] <= 5 else Color.WHITE, Rect2(tx - 10, 0, 40, 0), HORIZONTAL_ALIGNMENT_LEFT, F20, 20, 6)
@@ -2041,6 +2050,7 @@ func _draw_tray() -> void:
 	if s.hand[0].is_empty(): _str(Vector2(HAND_X, TRAY + 50), "No cards in hand", Color("d1c5ad"), Rect2(HAND_X, 0, HAND_W, 0), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _short_name() -> String:
+	if cfg.has("short"): return String(cfg.short)
 	var nm := String(cfg.get("name", "Opponent")); var cut := nm.find(",")
 	if cut > 0: nm = nm.left(cut)
 	if nm.contains(" the "): nm = nm.get_slice(" the ", 0)

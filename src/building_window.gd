@@ -523,7 +523,7 @@ func _craft_job(title: String, cost: Dictionary, kind: String, ok: Callable, mak
 	var stuff := cost.duplicate(); stuff.erase("gold"); var st := {"done": false}; var gold := int(cost.get("gold", 0))
 	Jobs.open(hud, b, {"title": title, "game": "forge", "uses": stuff, "makes": {}, "opts": extra.merged({"kind": kind}), "own": true,
 		"note": ("Also costs %s gold. " % Coin.s(gold) if gold > 0 else "") + "Good work returns %d%% of the materials. Great work returns %d%%." % [int(DB.CRAFT_BACK[1] * 100), int(DB.CRAFT_BACK[2] * 100)],
-		"tiers": [{"s": "No materials returned"}, {"s": "%d%% of materials returned" % int(DB.CRAFT_BACK[1] * 100)}, {"s": "%d%% of materials returned" % int(DB.CRAFT_BACK[2] * 100)}], "extra": ("Also costs %s gold." % Coin.s(gold)) if gold > 0 else "",
+		"gives": "Materials you get back", "tiers": [{"s": "None"}, {"s": "%d%%" % int(DB.CRAFT_BACK[1] * 100)}, {"s": "%d%%" % int(DB.CRAFT_BACK[2] * 100)}], "gold": gold,
 		"can": func() -> bool: return not st.done and bool(ok.call()),
 		"make": func(grade: int) -> String:
 			if not bool(make.call()): return ""
@@ -531,7 +531,7 @@ func _craft_job(title: String, cost: Dictionary, kind: String, ok: Callable, mak
 			for k in stuff:
 				var share := float(stuff[k]) * float(DB.CRAFT_BACK[grade]); var n := int(floor(share)) + (1 if randf() < share - floor(share) else 0)      # 0.79.0: the odd part of a share is the chance of one more, so a small piece saves something too
 				if n > 0: back[k] = n; G.add(String(k), n)
-			return title + ("" if back.is_empty() else ", and saved %s" % G.cost_words(back))})
+			return title + (" is done" if back.is_empty() else " is done, and you saved %s" % Jobs.words(back))})
 func _make_weapon(w: String, g := 0) -> void:
 	if g == 0: g = G.wbest(w) + 1
 	var nx := DB.weapon(w, g); var world = hud.world

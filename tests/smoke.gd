@@ -9,7 +9,7 @@ func sheet_ok(im: Image, z: int, rows: int) -> bool:
 	return im.get_height() == rows * z and im.get_width() in [15 * z, 21 * z, 25 * z]
 
 func know_plans() -> void:
-	for z_kp in Travel.TOOLS: Travel.bought()[z_kp] = 1; if not Travel.own().has(z_kp): Travel.own().append(z_kp)      # 1.14.0: and every travel tool
+	for z_kp in Travel.TOOLS: Travel.won()[z_kp] = 1      # 1.14.0: and every travel tool
 	## 1.7.0: these tests were written before a boss carried the plans for a thing: they start knowing how to make everything. (_unlock71 and _bosses171 look at the plans themselves.)
 	var un := []
 	for id in BossBook.ALL: un.append_array(BossBook.ALL[id].gives); if not G.state.has("beat"): G.state["beat"] = {}
@@ -1076,7 +1076,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -3332,7 +3332,7 @@ func _fixes40() -> void:
 	var hud = main.hud; var w = hud.world; var p = w.player; hud.close_window(false)
 	var order_f4 := []
 	for j_f4 in DB.JOURNAL: order_f4.append(String(j_f4[0]))
-	check(order_f4.slice(0, 5) == ["foe", "card", "sell", "duel", "press"] and order_f4.find("dungeon") < order_f4.find("travel") and order_f4.find("cave") < order_f4.find("dungeon") and DB.JOURNAL_NOW.size() == 23 and DB.JOURNAL_REWARD.size() == 23 and String(DB.JOURNAL[order_f4.find("travel")][2]).contains("Stride & Sole") and String(DB.JOURNAL_NOW[order_f4.find("travel")]).contains("zones"), "the goals: essence, a card, a sale and a game of cards first; then a dungeon before they ask for more zones, and that goal says where the tools for the way are sold")
+	check(order_f4.slice(0, 5) == ["foe", "card", "sell", "duel", "press"] and order_f4.find("dungeon") < order_f4.find("travel") and order_f4.find("cave") < order_f4.find("dungeon") and DB.JOURNAL_NOW.size() == 23 and DB.JOURNAL_REWARD.size() == 23 and String(DB.JOURNAL[order_f4.find("travel")][2]).contains("the Gilded Hand") and String(DB.JOURNAL_NOW[order_f4.find("travel")]).contains("zones"), "the goals: essence, a card, a sale and a game of cards first; then a dungeon before they ask for more zones, and that goal says where the tools for the way are won")
 	var old_f4 := {"version": 9, "journal": 9}; G._migrate(old_f4); var old2_f4 := {"version": 9, "journal": 13}; G._migrate(old2_f4)
 	var old3_f4 := {"version": 10, "journal": 6, "start_biome": "meadow", "poi": {"f3": 1, "c9": 2, "lead_meadow": 3, "isle_meadow": 3}, "cut": {"5": 1}, "routes": ["meadow"], "towns": {"meadow": {"found": true}, "forest": {"found": true}, "coast": {"found": false}}}; G._migrate(old3_f4)
 	check(int(old_f4.journal) == 13 and int(old_f4.version) == G.SAVE_VERSION and int(old2_f4.journal) == 17, "a save from 0.39 keeps its place in the goals (old goal 9 is now %d, 13 is now %d)" % [int(old_f4.journal), int(old2_f4.journal)])
@@ -3554,13 +3554,13 @@ func _continent() -> void:
 	check(over, "the road from the crossroads runs on to where the next zone begins: nothing laid by hand stands across it")
 	p.position = Vector2(pt0.x * 16 + 8, (pt0.y - 14) * 16); await wait(0.5); get_tree().paused = false; w.freeze = 0.0; w._poi_tick()
 	check(w.isle_at(p.position) == z1 and G.town(z1).found and w.route_goal(z0).is_empty() and w.level_at(p.position) == G.level_of(z1), "through the pass you are in %s: it counts as reached, and its enemies are its own level (%d)  [at %s, found %s, goal %s, level here %d, zone empty %s, day time %.2f]" % [String(DB.BIOME[z1].name), G.level_of(z1), w.isle_at(p.position), G.town(z1).found, str(w.route_goal(z0)), w.level_at(p.position), w.zone.is_empty(), fmod(float(G.state.time), DB.DAY_LEN) / DB.DAY_LEN])
-	# 1.14.0: the tool for the Wide River is bought in town; it builds a way over anywhere along it, is not used up, and the way stays open for everyone
-	var keep_rt2: Array = (G.state.get("routes", []) as Array).duplicate(); var keep_cr: Array = G.crossings().duplicate(); var keep_own: Array = Travel.own().duplicate(); G.state.player["travel"] = []
+	# 1.14.0: the tool for the Wide River builds a way over anywhere along it, is not used up, and the way stays open for everyone
+	var keep_rt2: Array = (G.state.get("routes", []) as Array).duplicate(); var keep_cr: Array = G.crossings().duplicate(); var keep_own: Dictionary = Travel.won().duplicate(); G.state["travel"] = {}
 	var bx: int = int(w.pass_tile(2).x) + 40; var by: int = roundi(w.ridge_y(2, float(bx))); w.player.position = Vector2(bx * 16 + 8, (by + 30) * 16); w._update_chunks(true)
-	var wet_cr: bool = w.blocked(Vector2(bx * 16 + 8, by * 16 + 8)); var none_cr: bool = G.build_crossing(2, bx); G.state.player["travel"] = ["coast"]; var built_cr: bool = G.build_crossing(2, bx); w.lay_crossing(2, bx)
+	var wet_cr: bool = w.blocked(Vector2(bx * 16 + 8, by * 16 + 8)); var none_cr: bool = G.build_crossing(2, bx); G.state["travel"] = {"coast": 1}; var built_cr: bool = G.build_crossing(2, bx); w.lay_crossing(2, bx)
 	var dry_cr: bool = not w.blocked(Vector2(bx * 16 + 8, by * 16 + 8)) and w.ground[by * World.N + bx] == w.gi.bridge
 	check(not none_cr and wet_cr and built_cr and dry_cr and w.crossed(2, bx) and not w.crossed(2, bx + 5) and Travel.mine("coast"), "the Wide River bars the way north; whoever has the Rope Bridge lays one where they stand, still has it after, and the way stays open")
-	G.state.player["travel"] = keep_own
+	G.state["travel"] = keep_own
 	G.state["crossings"] = keep_cr; w.lay_crossing(2, bx); G.state["routes"] = keep_rt2
 	check(w.blocked(Vector2(bx * 16 + 8, by * 16 + 8)), "(and taken away again for the tests that follow)")
 	# the blimp station
@@ -5464,7 +5464,7 @@ func forge_step(g, good: bool, part := 1.0) -> void:
 			for band in 3:
 				var hits_b := 0; var now_b: int = g.scores.size()
 				while g.sid == "bands" and hits_b < 3 and g.scores.size() == now_b:
-					var want_b: float = minf(0.95, (1.0 - g.val) / 0.62) if good else 0.28
+					var want_b: float = g._even(g.BAND_GIVE[g.heads]) if good else 0.2
 					g.at(Vector2(g._band_now(), 60)); g.down(Vector2(g._band_now(), 60))
 					for i in 400:
 						g.tick(0.016)
@@ -5476,7 +5476,7 @@ func forge_step(g, good: bool, part := 1.0) -> void:
 			for head in 2:
 				var blows := 0
 				while g.sid == "wedge" and blows < 3:
-					var want3: float = minf(0.95, (1.0 - g.val) / 0.55) if good else 0.3
+					var want3: float = g._even(g._wedge_give()) if good else 0.25
 					if part < 1.0 and blows >= 1:
 						g.at(Vector2(g.HX, 60)); g.down(Vector2(g.HX, 60))
 						for i in 400:
@@ -11548,6 +11548,117 @@ func _bare(w: World, at: Vector2, rx: int, ry: int) -> void:
 			if w.prop_at.has(i): var o: Dictionary = w.prop_at[i]; o.alive = false; w.prop_at.erase(i); if o.node != null and is_instance_valid(o.node): o.node.queue_free()
 			w.solid[i] = w.solid[i] & ~2
 	w._stop_memo.clear()
+func _own_deck(n := 20) -> void:
+	## n cards of one's own in the deck, two of a kind, nothing borrowed.
+	G.state.cards = []; G.state.player.deck.fill(0); G.spell_deck().clear(); var kinds: Array = DB.by_biome["meadow"] + DB.by_biome["forest"] + DB.by_biome["autumn"]
+	for j in n: var c := G.make_inst(String(kinds[j / 2]), 1, 1.0); c["uid"] = 910000 + j; c.v = 0; c.mods = []; G.state.cards.append(c); G.state.player.deck[j] = c.uid
+	G.changed.emit()
+func _new360() -> void:
+	# ---- 1.24.0: a travel tool is won at the back table of the Gilded Hand; the ticket at a bench stays on the screen; every hammer blow has its green ----
+	var hud = main.hud; var w: World = main.world; hud.close_window(false); if w.in_shop() or not w.zone.is_empty(): w.leave()
+	await wait(0.3); w.spawn_t = 99999.0; var kept := G.state.duplicate(true); var odd := []; G.state["travel"] = {}; G.state.erase("tool_duel"); G.state.gold = 0; G.state.player["purse"] = 0
+	# who they are: one for each tool, each with better cards than the last, playing better, and nobody else's name
+	var last := [0, 0.0, 0.0]; var names := {}; var f16: Font = DB.fonts["Jersey10-Regular"]
+	for z in ToolDuel.FOES:
+		var f: Dictionary = ToolDuel.FOES[z]; var d := ToolDuel.deck(z); var per := {}; var sum := 0.0; var folk: Array = d.filter(func(c): return not Ring.is_spell(c))
+		if not Travel.TOOLS.has(z) or d.size() != Ring.DECK or folk.size() != 12: odd.append("%s's deck" % f.name)
+		for c in d:
+			var key := String(c.spell) if Ring.is_spell(c) else String(c.sp); per[key] = int(per.get(key, 0)) + 1; if per[key] > Ring.COPIES: odd.append("%s has too many %s" % [f.name, key])
+			if not Ring.is_spell(c): sum += int(c.v); if CardPic.tex(String(c.sp)) == null: odd.append("no picture for " + key)
+		var st := [ToolDuel.strength(d), sum / folk.size(), float(f.skill)]
+		if st[0] <= last[0] or st[1] < last[1] or st[2] < last[2]: odd.append("%s is no better than the one before (%s, %s)" % [f.name, str(st), str(last)])
+		last = st; if names.has(f.name): odd.append("two called " + String(f.name))
+		names[f.name] = true
+		for k in ["hello", "lost", "out", "won"]: if String(f[k]).length() > 105: odd.append("%s says too much: %s" % [f.name, f[k]])
+		if f16.get_string_size(String(f.plays), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > 200.0: odd.append("%s's line is too long" % f.name)
+		for path in ["res://assets/actors/rival_%s.png" % z, "res://assets/portraits/rival_%s.png" % z, "res://assets/portraits/rival_%s_s.png" % z]: if not ResourceLoader.exists(path): odd.append(path)
+	check(odd.is_empty() and ToolDuel.FOES.keys() == Travel.TOOLS.keys() and DB.t("ui/rivals").get_size() == Vector2(168 * 11, 352), "eleven opponents, one for each tool, each with a legal deck of 20, a stronger one with rarer cards than the last, and a better hand at it  %s" % str(odd))
+	# the buy-in: your own cards, the gold, three tries
+	odd.clear(); _own_deck(7); G.state.gold = 5000; check(ToolDuel.now() == "forest" and ToolDuel.why("forest") == "You need 20 cards of your own in your deck. You have 7." and not ToolDuel.sit("forest") and G.state.gold == 5000, "with seven cards of your own you cannot sit down, and nothing is lent (%s)" % ToolDuel.why("forest"))
+	_own_deck(); G.state.gold = 640; check(ToolDuel.why("forest") == "You need 16 more gold for the buy-in." and not ToolDuel.pay("forest"), "nor without the gold (%s)" % ToolDuel.why("forest")); check(ToolDuel.why("coast") == "Beat Hattie Briggs first." and not ToolDuel.sit("coast"), "nor out of order (%s)" % ToolDuel.why("coast"))
+	G.state.gold = 2000; check(ToolDuel.sit("forest") and G.state.gold == 1200 and ToolDuel.left("forest") == 2 and ToolDuel.sit("forest") and G.state.gold == 1200 and ToolDuel.left("forest") == 1, "80 gold is good for three tries, and each game uses one")
+	var g: Dictionary = ToolDuel.game("forest"); var dr: Array = g.on_end.call(-1); check(ToolDuel.left("forest") == 2 and String(dr[0]).begins_with("A draw") and String(g.again_says.call(-1)) == "Try again (2 left)", "a draw gives the try back")
+	var l1: Array = g.on_end.call(1); check(ToolDuel.left("forest") == 2 and String(l1[1]) == "You have 2 tries left." and String(g.again_says.call(1)) == "Try again (2 left)", "a loss says how many are left (%s)" % str(l1))
+	ToolDuel.sit("forest"); ToolDuel.sit("forest"); var l2: Array = g.on_end.call(1); check(ToolDuel.left("forest") == 0 and String(l2[1]) == "Another 3 tries cost 80 gold." and String(g.again_says.call(1)) == "Pay 80 to play", "after the third it takes another buy-in (%s)" % str(l2))
+	G.state.gold = 0; check(String(g.again_says.call(1)) == "" and not ToolDuel.sit("forest"), "which you need the gold for"); G.state.gold = 800; check(ToolDuel.sit("forest") and G.state.gold == 0 and int(ToolDuel.book("forest").paid) == 2, "and then there are three more")
+	# at the table
+	w.enter_house("tavern", w.player.position); await wait(0.6); hud.close_window(false); var at_table := func() -> Array: return w.town.things.filter(func(q): return q.has("duel"))
+	var seat: Array = w.live["house"].filter(func(n): return is_instance_valid(n) and n.has_meta("duel")); var tb: Array = w.live["house"].filter(func(n): return is_instance_valid(n) and n is Node and n.has_node("prize"))
+	check(seat.size() == 1 and String(seat[0].get_meta("duel")) == "forest" and seat[0].get_node("tier").text == "Hattie Briggs" and tb.size() == 1 and tb[0].get_node("prize").visible and at_table.call().size() == 1 and String(at_table.call()[0].text) == "Play Hattie Briggs for the Bramble Shears", "she sits at the back table with the shears on the cushion")
+	at_table.call()[0].cb.call(); await wait(0.4); fit("the back table"); var dw = hud.window; var tx := _texts(dw, []); check(dw is DuelWindow and tx.has("Hattie Briggs") and tx.has("You have 2 tries left") and tx.has("Your deck: 20 of 20") and _button(dw, "Play") != null and not _button(dw, "Play").disabled, "the page says who she is and how many tries are left  %s" % str(tx))
+	_button(dw, "Play").pressed.emit(); await wait(0.4); var rw = hud.window; check(rw is RingWindow and ToolDuel.left("forest") == 1 and rw.my_deck().size() == 20 and rw.my_deck().all(func(c): return int(c.uid) >= 910000) and int(rw.cfg.deck.size()) == 20, "the cards are dealt: your own twenty against hers")
+	hud.close_window(false); await wait(0.3); check(ToolDuel.left("forest") == 1 and int(ToolDuel.book("forest").lost) >= 1 and not Travel.mine("forest"), "leaving the table early is a loss")
+	# winning: everyone's from then on, the goal is done, and the cushion is empty
+	var jt := -1; for i in DB.JOURNAL.size(): if DB.JOURNAL[i][0] == "tool": jt = i
+	G.state.journal = jt; ToolDuel.sit("forest"); rw = DuelWindow.open_game(hud, "forest"); await wait(0.4); rw.s.hp[1] = 0; rw._finish(); await wait(0.5); var pz: Array = rw.get_children().filter(func(q): return q is ToolPrize)
+	check(Travel.mine("forest") and Travel.next() == "autumn" and ToolDuel.now() == "autumn" and int(G.state.journal) > jt and pz.size() == 1 and _texts(pz[0], []).has("You won the Bramble Shears!") and rw.get_children().filter(func(q): return q is PrizeCard).is_empty() and not rw.b_again.visible, "beating her wins the shears for everyone, and they are shown before the card")
+	await wait(0.4); pz[0]._shut(); await wait(0.2); check(rw.get_children().filter(func(q): return q is PrizeCard).size() == 1, "then comes the card every win brings"); hud.close_window(false); await wait(0.3)
+	check(not tb[0].get_node("prize").visible and String(at_table.call()[0].text) == "Talk to Hattie Briggs" and not Travel.win("forest"), "the cushion is empty, and a tool is won once"); at_table.call()[0].cb.call(); await wait(0.2); check(hud.window == null, "she only talks now")
+	w.leave(); await wait(0.3); w.enter_house("tavern", w.player.position); await wait(0.6); hud.close_window(false); check(String(at_table.call()[0].text) == "Play Walt Bixby for the Wasp Smoker", "the next time you come in, the next one sits there")
+	# a friend won it while your game went on
+	Travel.win("autumn"); var late: Array = ToolDuel.game("autumn").on_end.call(0); check(late.any(func(l): return String(l) == "Your team already has the Wasp Smoker."), "if a friend beat them to it, nothing is given twice (%s)" % str(late))
+	for z in Travel.TOOLS: G.state.gold = 999999; hud.open(DuelWindow.new(hud, z)); await wait(0.15); fit("the back table, " + z); hud.close_window(false); Travel.won()[z] = 1
+	w.leave(); await wait(0.2); w.enter_house("tavern", w.player.position); await wait(0.5); hud.close_window(false); check(ToolDuel.now() == "" and at_table.call().is_empty() and w.live["house"].filter(func(n): return is_instance_valid(n) and n.has_meta("duel")).is_empty(), "with all eleven won the table is empty"); w.leave(); await wait(0.2)
+	# the goals: a full deck comes before the first tool, and older saves go on where they were
+	odd.clear(); var ids: Array = DB.JOURNAL.map(func(q): return String(q[0])); if ids.find("deck") + 1 != ids.find("tool") or ids.find("hall1") < ids.find("tool"): odd.append("order")
+	for q in [[3, 3], [8, 8], [9, 8], [10, 11], [11, 12], [12, 13], [13, 13], [20, 20]]: var dg := {"journal": q[0]}; G._goals360(dg); G._goals360(dg); if int(dg.journal) != int(q[1]): odd.append("%d goes to %d" % [int(q[0]), int(dg.journal)])
+	check(odd.is_empty(), "the goals ask for twenty cards of your own, then for the first tool  %s" % str(odd))
+	# grades nobody's boss has taught: a new game never gets them, and a save that did gives them back, once
+	for k in kept: G.state[k] = kept[k]
+	G.state["unlocks"] = ["gear:2", "gear:3", "gear:4", "tools:1", "trophy:meadow"]; G.state["beat"] = {"meadow_2": 3}; G.state.erase("plans360"); G.tips_seen().erase("ranks260"); G.tips_seen().erase("plans360"); Plans.take_back(); var un: Array = G.state.unlocks
+	check(un == ["gear:2", "trophy:meadow"] and String(G.state.tip_log[-1]).begins_with("A bug unlocked steel and mithril gear and steel tools too early. To get them back, beat Kingclaw"), "steel and mithril handed out by the bug are locked again, what a beaten boss taught is not (%s, %s)" % [str(un), String(G.state.tip_log[-1])])
+	G.state.unlocks = ["gear:3"]; Plans.take_back(); check(G.state.unlocks == ["gear:3"], "and only once")
+	for k in kept: G.state[k] = kept[k]
+	for k in G.state.keys(): if not kept.has(k): G.state.erase(k)
+	G.recalc(); G.changed.emit()
+	await _bench360()
+func _bench360() -> void:
+	## Every hammer blow has a green to aim for, and what is written beside a bench never leaves the screen.
+	var hud = main.hud; var odd := []; var kept := G.state.duplicate(true); for id in DB.ITEM_ORDER: G.state.items[id] = 9999
+	G.state.gold = 9999999; G.state.player.level = 60; for p in ["gear:2", "gear:3", "gear:4", "gear:5", "gear:6", "tools:1"]: if not (G.state.unlocks as Array).has(p): G.state.unlocks.append(p)
+	var tb := {"uid": 77001, "type": "craft_table", "tx": 0, "ty": 0, "lvl": 1, "rot": 0}; var jobs := []; for t in DB.WEAPONS: jobs.append(["blade", String(t)])
+	for sl in DB.GEAR_SLOTS: jobs.append(["armor", "%s_1" % sl]); jobs.append(["armor", "%s_5" % sl])
+	var wide := func(ww) -> void:
+		for i in 5: await get_tree().process_frame
+		if ww.ticket.position.y + ww.ticket.size.y > WorkWindow.FOOT + 1.0 or ww.ticket.position.x + ww.ticket.size.x > 640.0: odd.append("%s reaches %d" % [String(ww.job.title), int(ww.ticket.position.y + ww.ticket.size.y)])
+		for l in ww.side.find_children("*", "Label", true, false): if ww.game != null and (ww.game.steps as Array).has(l.text) and l.get_line_count() > 1: odd.append("a step takes two lines: " + l.text)
+	for j in jobs:
+		var bw := BuildingWindow.new(hud, tb); hud.open(bw); if j[0] == "blade": bw._make_weapon(j[1], 6)
+		else: bw._make_gear(j[1])
+		var ww = hud.window
+		if not ww is WorkWindow: hud.close_window(false); continue
+		await wide.call(ww); ww.grade = 1; ww.runs = 1; ww.last_q = 0.8; ww.said.append(String(ww.job.title) + " is done, and you saved 3 starglass bars, 2 dragon leather"); ww.grades.append(1); ww._side(); await wide.call(ww); ww.out = true; ww._side(); await wide.call(ww); hud.close_window(false)
+	for ty in ["paper_mill", "ink_vat", "smelter", "tannery", "loom", "kitchen", "alchemist", "sleeve_cutter", "binder_bench", "mat_loom", "workshop"]:
+		var st := {"uid": -92, "type": ty, "lvl": G.model_max({"type": ty, "lvl": 1, "uid": -92}) if DB.MODELS.has(ty) else 1, "tx": 0, "ty": 0, "rot": 0, "loaded": {}}; var jb := Jobs.for_station(st); if jb.is_empty() or jb.has("none"): continue
+		var w2 := WorkWindow.new(hud, st, jb); hud.open(w2); await wide.call(w2); hud.close_window(false)
+	# the cutter: nine cards at once are pictures, not a list of names
+	G.state["line"] = []; for i in 9: var c := G.make_inst(String(DB.by_biome["meadow"][i % 8]), 1, 1.0); c["uid"] = 88100 + i; G.line().append({"uid": 88000 + i, "st": 1, "qs": [3.0, 3.0, 3.0, 3.0], "c": c})
+	var cs := {"uid": -92, "type": "card_cutter", "lvl": 4, "tx": 0, "ty": 0, "rot": 0, "loaded": {}}; var w3 := WorkWindow.new(hud, cs, Jobs.cut_run(cs)); hud.open(w3); await wide.call(w3); w3._done(0.95); w3.next_t = -1.0; await wide.call(w3); var said: String = String(w3.said[-1]) if not w3.said.is_empty() else ""
+	check(odd.is_empty() and w3.cut.size() == 9 and said.length() < 70 and said.contains("cards"), "beside every bench the ticket fits the screen, each step on a line, and nine cards cut are nine pictures (%s)  %s" % [said, str(odd)]); hud.close_window(false)
+	# the hammer
+	odd.clear()
+	for j in [{"kind": "blade", "type": "cannon", "grade": 3}, {"kind": "blade", "type": "axes", "grade": 3}, {"kind": "tool", "type": "", "grade": 2}, {"kind": "armor", "slot": "body", "grade": 3}]:
+		var g: WorkForge = WorkForge.new(); g.opts = j; hud.root.add_child(g); await wait(0.05); g.set_process(false); if g.make == "tool": g._new_piece("pick"); g._new_piece("axe")
+		for i in g.steps.size():
+			g.step = i; g._start()
+			if g.sid == "forge": g.heat = 0.9; g._release_forge(Vector2.ZERO)
+			if not g._hammer_step(): continue
+			var at := Vector2(g.HX, 60)
+			match g.sid:
+				"bands": at = Vector2(g._band_now(), 60)
+				"shape": at = Vector2(float(g.spots[0].x), 60)
+				"rivet": at = g.spots[0].p
+				"forge": at = Vector2(float(g.pieces[g.shape].bx) + float(g.spots[0].t) * float(g.pieces[g.shape].L), 150)
+			g.at(at); g.tick(0.016); g.queue_redraw(); await wait(0.08); if g.green.x < 0.05 or g.green.x > 0.97 or g.green.y <= 0.0: odd.append("%s, %s: %s" % [g.make, g.sid, str(g.green)])
+		g.queue_free()
+	# three blows in the green bring a band home, and each is a perfect one
+	var c1: WorkForge = WorkForge.new(); c1.opts = {"kind": "blade", "type": "cannon", "grade": 3}; hud.root.add_child(c1); await wait(0.05); c1.set_process(false); c1.step = 1; c1._start(); var hits := 0
+	while c1.sid == "bands" and c1.scores.size() < 3 and hits < 12: c1.at(Vector2(c1._band_now(), 60)); c1.aim = 0; c1._strike_bands(c1._even(c1.BAND_GIVE[c1.heads])); hits += 1
+	check(odd.is_empty() and hits == 9 and c1.scores.size() == 3 and c1.scores.all(func(q): return float(q[1]) > 0.99), "every hammer blow shows how hard it should be, and three in the green seat each of a cannon's bands (%d blows, %s)  %s" % [hits, str(c1.scores), str(odd)]); c1.queue_free()
+	for k in kept: G.state[k] = kept[k]
+	for k in G.state.keys(): if not kept.has(k): G.state.erase(k)
+	G.recalc(); G.changed.emit()
+
 func _new350() -> void:
 	# ---- 1.23.0: what you shoot hits whoever it is seen to hit, and goes through whatever is soft ----
 	var hud = main.hud; var w: World = main.world; hud.close_window(false); w.spawn_t = 99999.0; var p: Player = w.player; var B8 = load("res://tests/balance88.gd")
@@ -12337,7 +12448,7 @@ func _new260() -> void:
 	check(w.in_house() == "hall" and stands.size() == 5 and w.blocked((stands[0].pos as Vector2) + Vector2(0, 8)), "inside the Hall the trophies of the stages built stand on their plinths"); stands[0].cb.call(); w.leave(); await wait(0.3)
 	# the goals, and an older save's place in them
 	var at := {}; for i in DB.JOURNAL.size(): at[String(DB.JOURNAL[i][0])] = i
-	check(int(at.hall1) == int(at.hall2) + 1 and int(at.worker) == int(at.tool) + 1 and String(DB.JOURNAL_NOW[int(at.hall1)]).contains("Slime King") and DB.JOURNAL.size() == DB.JOURNAL_NOW.size() and DB.JOURNAL.size() == DB.JOURNAL_REWARD.size(), "breaking ground for the Hall comes after hiring and expanding")
+	check(int(at.hall1) == int(at.hall2) + 1 and int(at.worker) < int(at.hall2) and int(at.tool) < int(at.hall2) and String(DB.JOURNAL_NOW[int(at.hall1)]).contains("Slime King") and DB.JOURNAL.size() == DB.JOURNAL_NOW.size() and DB.JOURNAL.size() == DB.JOURNAL_REWARD.size(), "breaking ground for the Hall comes after hiring and expanding")
 	for q in [[8, 8], [9, 9], [10, 9], [11, 10], [12, 12], [20, 20]]: var d_o := {"journal": q[0]}; G._goals260(d_o); G._goals260(d_o); if int(d_o.journal) != int(q[1]): odd.append(q)
 	check(odd.is_empty(), "a save from before keeps its place in the goals  %s" % str(odd))
 	G.state["routes"] = ["meadow", "forest"]; G.state["unlocks"] = ["smelter", "alchemist", "model:paper_mill:2", "tavern"]; G.state["beat"] = {}; G.state.hall_level = 2; G.state["rep"] = int(DB.REP_RANKS[1][0]) + 20; G.state.erase("ranks260"); G.state.erase("rank_top"); Ranks.older()
@@ -12424,9 +12535,9 @@ func _new250() -> void:
 	G.state = kept; w.rebuild_shop(); G.recalc(); await wait(0.3); w.town.net_sync()
 
 func _new240() -> void:
-	# ---- 1.14.0: a travel tool for every zone, bought with the shop's gold and picked up by everyone; what stands along the borders; the Grand Card Hall ----
+	# ---- 1.14.0: a travel tool for every zone (how they are won: _new360); what stands along the borders; the Grand Card Hall ----
 	var hud = main.hud; var w: World = main.world; hud.close_window(false); w.leave(); var p = w.player; w.spawn_t = 99999.0; var kept := G.state.duplicate(true); await wait(0.3)
-	G.state["travel"] = {}; G.state.player["travel"] = []; G.state["hall_fund"] = {}; G.state["grand_hall"] = 0; G.state.gold = 0; G.state.player["purse"] = 0
+	G.state["travel"] = {}; G.state["hall_fund"] = {}; G.state["grand_hall"] = 0; G.state.gold = 0; G.state.player["purse"] = 0
 	# the eleven tools: one a zone, each dearer than the last, sold in order
 	var odd := []; var last := 0; var kinds := {}
 	for z in DB.ZONE_ORDER:
@@ -12435,39 +12546,35 @@ func _new240() -> void:
 		if Travel.price(z) <= last or Travel.price(z) != Coin.q(Travel.price(z)): odd.append("%s's price" % z)
 		last = Travel.price(z)
 		for n in [16, 24, 48]: if Travel.icon(z, n) == null or Travel.icon(z, n).get_size() != Vector2(n, n): odd.append("%s's picture" % z)
-		for l in [String(t.say), Travel.need_line(z)]: if l.length() > 110 or l.contains("a the"): odd.append(l)
+		for l in [String(t.say), Travel.need_line(z)]: if l.length() > 130 or l.contains("a the"): odd.append(l)
 	check(odd.is_empty() and Travel.TOOLS.size() == 11 and kinds.size() == 11 and Travel.next() == "forest", "eleven travel tools, one for each zone past the first, each dearer than the one before, each with its own thing in the way  %s" % str(odd))
-	check(Travel.why("forest").begins_with("You need 80 more gold") and not Travel.buy("forest") and Travel.why("coast").begins_with("Buy the Bramble Shears first"), "a tool needs its gold, and the one before it first (%s)" % Travel.why("coast"))
 	G.state.gold = 1000; var said := []; var ear := func(l, _i): said.append(l)
-	G.toast.connect(ear); check(Travel.buy("forest") and G.state.gold == 200 and Travel.mine("forest") and Travel.next() == "autumn" and not Travel.buy("forest"), "the shop pays 80 gold for the Bramble Shears, and you have them")
-	# a friend: paid for by the shop, picked up by each
-	G.state.player["travel"] = []; check(Travel.paid("forest") and not Travel.mine("forest") and Travel.waiting() == ["forest"] and Travel.claim("forest") and Travel.mine("forest") and Travel.waiting().is_empty() and G.state.gold == 200 and not Travel.claim("forest"), "what the shop has paid for, everyone may pick up one of, for nothing")
-	# the shop's page
-	G.state["travel"] = {"forest": 1, "autumn": 2}; G.state.player["travel"] = ["forest"]; G.state.gold = 400; TravelWindow.tab = "Zone tools"; hud.open_shop("stable"); await wait(0.3); fit("the travel shop"); var tw = hud.window
-	var tx := _texts(tw, []); check(tw is TravelWindow and tx.has("Pick up") and tx.has("Wasp Smoker") and _button(tw, "Pick up yours") != null, "its page shows the way north: what you have, what waits for you, what comes next")
-	_button(tw, "Pick up yours").pressed.emit(); await wait(0.3); check(Travel.mine("autumn"), "one key picks it up"); tw.pick = "coast"; tw.rebuild(); await settle(tw, 0.2); fit("the travel shop, saving up"); check(_button(tw, "Buy it for 300 gold") != null and _button(tw, "Buy it for 300 gold").disabled and _texts(tw, []).has("40 of 300 gold"), "it says how much of the price the shop has")
-	for z in ["volcanic", "tundra"]: tw.pick = z; tw.rebuild(); await settle(tw, 0.2); fit("the travel shop, " + z)
-	hud.close_window(false)
+	G.toast.connect(ear)
+	# the travel shop: running soles, and the way north, where nothing is for sale
+	G.state["travel"] = {"forest": 1, "autumn": 2}; G.state.gold = 400; TravelWindow.tab = "The way north"; hud.open_shop("stable"); await wait(0.3); fit("the travel shop"); var tw = hud.window
+	var tx := _texts(tw, []); check(tw is TravelWindow and tx.has("Captain Dyer") and tx.has("Wasp Smoker") and tx.has("Beat Captain Dyer at the Gilded Hand to win the Rope Bridge.") and G.state.gold == 400, "its page shows the way north: what you have, and who plays for what comes next  %s" % str(tx.slice(0, 40)))
+	for z in ["forest", "volcanic", "tundra"]: tw.pick = z; tw.rebuild(); await settle(tw, 0.2); fit("the travel shop, " + z)
+	hud.close_window(false); TravelWindow.tab = "Running soles"
 	# nobody walks into a zone without its tool, nobody is shut in, and with the tool the way is open
 	odd.clear(); var bl: BorderLand = w.border
 	for k in 11:
 		if World.BARRIER.has(k): continue
-		var z := Travel.tool_at(k); var x: float = float(w.PASS_X[k]) * 16.0 + 8.0; var e := BorderLand.edge(w, k, x); G.state.player["travel"] = []; p.position = Vector2(x, e + 40.0); w.cam.reset_smoothing(); await wait(0.3)
+		var z := Travel.tool_at(k); var x: float = float(w.PASS_X[k]) * 16.0 + 8.0; var e := BorderLand.edge(w, k, x); G.state["travel"] = {}; p.position = Vector2(x, e + 40.0); w.cam.reset_smoothing(); await wait(0.3)
 		var stop: Vector2 = bl.keep(Vector2(x, e + 6.0), Vector2(x, e - 14.0)); if absf(stop.y - e) > 1.0: odd.append("%s lets you in" % z)
 		if bl.keep(Vector2(x, e - 60.0), Vector2(x, e - 80.0)) != Vector2(x, e - 80.0) or bl.keep(Vector2(x, e - 10.0), Vector2(x, e + 10.0)) != Vector2(x, e + 10.0): odd.append("%s shuts you in" % z)
 		if bl.k != k or bl.bits.is_empty() or bl.board == null: odd.append("%s is not drawn (border %d, %d pieces, board %s, zone %s, at %.0f of %.0f, vis %s)" % [z, bl.k, bl.bits.size(), bl.board != null, str(w.zone.get("kind", "")), p.position.y, e, bl.can_process()])
-		G.state.player["travel"] = [z]; if bl.keep(Vector2(x, e + 6.0), Vector2(x, e - 14.0)) != Vector2(x, e - 14.0): odd.append("%s stops you with its tool" % z)
+		G.state["travel"] = {z: 1}; if bl.keep(Vector2(x, e + 6.0), Vector2(x, e - 14.0)) != Vector2(x, e - 14.0): odd.append("%s stops you with its tool" % z)
 	check(odd.is_empty(), "eight borders keep out whoever has no tool, never shut anyone in, and open to the tool  %s" % str(odd))
-	var x8: float = float(w.PASS_X[0]) * 16.0 + 8.0; var e8 := BorderLand.edge(w, 0, x8); G.state.player["travel"] = []; p.position = Vector2(x8, e8 + 26.0); w.cam.reset_smoothing(); await wait(0.3); said.clear(); bl.said = 0.0; Input.action_press("move_up"); await wait(1.0); Input.action_release("move_up")
+	var x8: float = float(w.PASS_X[0]) * 16.0 + 8.0; var e8 := BorderLand.edge(w, 0, x8); G.state["travel"] = {}; p.position = Vector2(x8, e8 + 26.0); w.cam.reset_smoothing(); await wait(0.3); said.clear(); bl.said = 0.0; Input.action_press("move_up"); await wait(1.0); Input.action_release("move_up")
 	check(absf(p.position.y - BorderLand.edge(w, 0, p.position.x)) < 3.0 and said.any(func(l): return String(l).contains("Bramble Shears")), "walked into, the brambles stop you and say what you need (%.1f from the edge, state %d, %s)" % [p.position.y - BorderLand.edge(w, 0, p.position.x), p.state, str(said)])
-	G.state.player["travel"] = ["forest"]; Input.action_press("move_up"); await wait(0.9); var cut := 0
+	G.state["travel"] = {"forest": 1}; Input.action_press("move_up"); await wait(0.9); var cut := 0
 	for q in bl.bits.values(): if q.n != null and int(q.o) == 2: cut += 1
 	await wait(1.5); Input.action_release("move_up"); check(p.position.y < BorderLand.edge(w, 0, p.position.x) - 100.0, "with the shears you walk through (%.0f)" % (BorderLand.edge(w, 0, p.position.x) - p.position.y))
 	check(cut > 0, "and they give way round you (%d cut)" % cut); w.arrive("meadow")
-	# nothing else opens the way: no plans from bosses, nothing to craft, no blimp past a tool you have not picked up
+	# nothing else opens the way: no plans from bosses, nothing to craft, no blimp past a tool nobody has won
 	var left := []
 	for b in BossBook.ALL: for g in BossBook.ALL[b].gives: if String(g).begins_with("cross"): left.append(b)
-	G.town("autumn")["station"] = true; G.state.player["travel"] = []; var no_fly := G.isle_gate("autumn"); G.state.player["travel"] = ["autumn"]; check(left.is_empty() and not DB.ITEMS.has("rope_bridge") and no_fly == "tool" and G.isle_gate("autumn") == "", "no boss carries the plans for a crossing any more, and the blimp takes you only where you have the tool for")
+	G.town("autumn")["station"] = true; G.state["travel"] = {}; var no_fly := G.isle_gate("autumn"); G.state["travel"] = {"autumn": 1}; check(left.is_empty() and not DB.ITEMS.has("rope_bridge") and no_fly == "tool" and G.isle_gate("autumn") == "", "no boss carries the plans for a crossing any more, and the blimp takes you only where you have the tool for")
 	# older saves: whoever had been somewhere keeps the way there
 	var old := {"towns": {"meadow": {"found": true}, "forest": {"found": true}}, "routes": ["meadow", "forest", "autumn"], "unlocks": ["cross:2"], "player": {"bag": {"items": {"rope_bridge": 1, "wood": 3}}}, "guests": {"g": {"bag": {"items": {}}}}, "grand_hall": 5, "journal": 9, "items": {"rope_bridge": 2}, "goals180": true}
 	Travel.older(old); GrandHall.older(old); G._goals240(old); check(old.travel.keys() == ["forest", "autumn", "coast"] and old.player.travel == ["forest", "autumn", "coast"] and old.guests.g.travel.size() == 3 and not old.player.bag.items.has("rope_bridge") and not old.items.has("rope_bridge") and int(old.grand_hall) == 7 and int(old.journal) == 11, "an older save keeps every way it had, and as much of its Hall  %s" % str(old))
@@ -12496,13 +12603,13 @@ func _new240() -> void:
 		check(w.in_house() == "hall" and hung.size() == 10 and ask.size() == 1 and String(hung[0].text).contains(Coin.s(G.card_value(HallCards.best()[0]))), "inside hang the shop's ten best cards, the dearest first, and the curator has the plans")
 		hung[0].cb.call(); await wait(0.3); fit("a card on the wall"); check(hud.window is CardLook, "each can be looked at"); hud.close_window(false); ask[0].cb.call(); await wait(0.3); check(hud.window is GrandWindow, "and the plans are at the desk"); hud.close_window(false); w.leave(); await wait(0.4)
 	# the note at the left, and the goals
-	G.state["grand_hall"] = 1; G.state["hall_fund"] = {}; G.state["travel"] = {}; G.state.player["travel"] = []; G.state.gold = 400; G.state.journal = 11; await wait(0.7); var rows := Aims.now()
+	G.state["grand_hall"] = 1; G.state["hall_fund"] = {}; G.state["travel"] = {}; G.state.erase("tool_duel"); G.state.gold = 400; G.state.journal = 12; await wait(0.7); var rows := Aims.now()
 	check(rows.size() == 2 and rows[0][3] == "40 / 80" and absf(float(rows[0][4]) - 0.5) < 0.01 and rows[1][2] == "Foundations" and hud.aims.visible and Aims.now(true).is_empty(), "the note at the left shows the next tool and the Hall, with how far along each is; underground it does not")
 	var gt := -1; var gh := -1; for i in DB.JOURNAL.size(): if DB.JOURNAL[i][0] == "tool": gt = i
 	for i in DB.JOURNAL.size(): if DB.JOURNAL[i][0] == "hall1": gh = i
 	G.state["grand_hall"] = 0; G.state.journal = gt; var g1 := G.goal_now(0); G.state.gold = 800; var g2 := G.goal_now(0); G.state.journal = gh; for id in DB.ITEM_ORDER: G.state.items[id] = 0
-	G.state.player.bag.items.clear(); var g3 := G.goal_now(0); check(gh == gt + 3 and g1.begins_with("Sell cards to buy the Bramble Shears") and g2.begins_with("Buy the Bramble Shears") and g3.begins_with("Get 40 wood") and DB.JOURNAL[-1][0] == "grand" and DB.JOURNAL.size() == DB.JOURNAL_NOW.size() and DB.JOURNAL.size() == DB.JOURNAL_REWARD.size(), "the goals: a first tool, the first stage of the Hall, and at the very end the finished Hall  (%s; %s; %s)" % [g1, g2, g3])
-	G.state.journal = gt; Travel.buy("forest"); check(int(G.state.journal) == gt + 1, "buying the first tool finishes its goal")
+	G.state.player.bag.items.clear(); var g3 := G.goal_now(0); check(gh == gt + 2 and (g1.begins_with("Put ") or g1.begins_with("Make ") or g1.begins_with("Sell cards for the 80 gold buy-in")) and g2 != "" and g3.begins_with("Get 40 wood") and DB.JOURNAL[-1][0] == "grand" and DB.JOURNAL.size() == DB.JOURNAL_NOW.size() and DB.JOURNAL.size() == DB.JOURNAL_REWARD.size(), "the goals: a first tool, the first stage of the Hall, and at the very end the finished Hall  (%s; %s; %s)" % [g1, g2, g3])
+	G.state.journal = gt; G.state["travel"] = {}; Travel.win("forest"); check(int(G.state.journal) >= gt + 1, "winning the first tool finishes its goal")
 	G.toast.disconnect(ear)
 	for k in kept: G.state[k] = kept[k]
 	for k in G.state.keys(): if not kept.has(k): G.state.erase(k)

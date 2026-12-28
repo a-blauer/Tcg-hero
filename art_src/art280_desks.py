@@ -373,6 +373,36 @@ def card_tray(im, lining, behind):
     for k in range(8): shade(o, 6, 24 + k, 240, 1, 120 - k * 14, (12, 6, 14))
     drop(im, o, 199, 4, 110, 1, 3); o = new(w=153, h=294); board(o, 0, 0, 153, 294, 'wood_dark', 2, 4); rect(o, 4, 4, 145, 232, INK); over(o, velvet(143, 230, behind, 0, 4), 5, 5); engraved(o, 5, 238, 143, 51, 'wood_dark', 1); drop(im, o, 453, 4, 110, 1, 3)
 def shop_tavern(): im = shopkeep('tavern'); card_tray(im, 'cloth_green', 'cloth_purple'); foot_shade(im, 300); keep(im, 'shop_tavern')
+# 1.24.0: the back table of the Gilded Hand, from the chair across it: whoever plays for the next travel tool sits behind it (art350_rivals.py), the tool lies
+# on its cushion, your tries are the tokens beside your cards. src/duel_window.gd lays them on. At the right a sheet of paper in a frame, for the words.
+def sconce(q, x, y):
+    """A candle in a brass holder on the wall, and its light."""
+    lights(q, x + 5, y + 4, [64, 46, 30, 16], 20, 1.0, (255, 190, 100)); rect(q, x, y + 18, 11, 4, INK); rect(q, x + 1, y + 18, 9, 3, C('brass', 3)); line(q, x + 1, y + 18, 9, 'brass', 5); rect(q, x + 3, y + 22, 5, 9, INK); rect(q, x + 4, y + 22, 3, 8, C('brass', 2))
+    rect(q, x + 3, y + 8, 5, 10, INK); rect(q, x + 4, y + 9, 3, 9, C('fur_cream', 3)); rect(q, x + 4, y + 9, 1, 9, C('fur_cream', 4)); rect(q, x + 4, y + 2, 3, 6, C('fire', 4)); rect(q, x + 5, y, 1, 7, C('fire', 5)); rect(q, x + 5, y + 5, 1, 2, C('fire', 2))
+def duel():
+    im = page('wood_dark', 1, 211, 30); r = random.Random(11); w, h = 360, 266; o = new(w=w + 8, h=h + 8); board(o, 0, 0, w + 8, h + 8, 'wood', 2, 212); rect(o, 3, 3, w + 2, h + 2, INK); q = new(w=w, h=h); d = ImageDraw.Draw(q)
+    over(q, wood(w, 200, 14, 24, 'wood_dark', 1, True)); rect(q, 0, 0, w, 7, INK); rect(q, 0, 0, w, 6, C('wood', 2)); line(q, 0, 5, w, 'wood', 1)
+    for x in (112, 246): rect(q, x, 6, 13, 194, INK); rect(q, x + 1, 6, 11, 194, C('wood', 1)); rect(q, x + 1, 6, 3, 194, C('wood', 2)); rect(q, x + 9, 6, 3, 194, C('wood', 0))
+    shelf(q, 8, 58, 92); shelf(q, 8, 96, 92)
+    for y in (58, 96):
+        x = 13
+        while x < 90: c = r.choice(['cloth_green', 'cloth_red', 'gold', 'cloth_navy', 'cloth_teal', 'rust']); hh = r.randint(14, 24); bottle(q, x, y, hh, c); x += r.randint(9, 14)
+    rect(q, 284, 26, 56, 44, INK); rect(q, 285, 27, 54, 42, C('gold', 2)); line(q, 285, 27, 54, 'gold', 4); rect(q, 288, 30, 48, 36, INK); rect(q, 289, 31, 46, 34, C('sky_day' if 'sky_day' in PAL else 'ice', 1))      # a picture of the mountains to the north
+    d.polygon([(289, 64), (289, 52), (300, 40), (308, 50), (318, 36), (328, 50), (334, 46), (334, 64)], fill=C('slate', 2)); d.polygon([(318, 36), (322, 43), (314, 43)], fill=C('cloth_white', 4)); d.polygon([(300, 40), (304, 46), (296, 46)], fill=C('cloth_white', 4)); rect(q, 289, 60, 46, 5, C('leaf', 1))
+    rect(q, 0, 128, w, 5, INK); rect(q, 0, 128, w, 4, C('wood', 2)); line(q, 0, 128, w, 'wood', 3); over(q, wood(w, 66, 15, 40, 'wood_dark', 1, True), 0, 133); shade(q, 0, 133, w, 66, 40); shade(q, 0, 133, w, 3, 60)
+    for x in range(12, w, 58): rect(q, x, 140, 44, 50, C('wood_dark', 0)); rect(q, x + 1, 141, 42, 48, C('wood_dark', 1)); line(q, x + 1, 189, 43, 'wood_dark', 3)
+    sconce(q, 106, 40); sconce(q, 247, 40); lights(q, 150, 92, [150, 116, 84, 54], 9, .95, (255, 196, 120))
+    # the table: its far edge, the cloth, a green mat ruled in gold, the near edge toward you
+    rect(q, 0, 197, w, 69, INK); rect(q, 0, 198, w, 68, C('cloth_red', 1)); rect(q, 0, 198, w, 3, C('gold', 3)); line(q, 0, 198, w, 'gold', 4); rect(q, 0, 201, w, 1, C('cloth_red', 0))
+    over(q, velvet(w, 60, 'cloth_red', 1, 6), 0, 202); d.polygon([(40, 208), (w - 40, 208), (w - 14, 258), (14, 258)], fill=INK); d.polygon([(41, 209), (w - 41, 209), (w - 15, 257), (15, 257)], fill=C('gold', 3)); d.polygon([(44, 211), (w - 44, 211), (w - 19, 255), (19, 255)], fill=C('cloth_green', 1))
+    m = Image.new('L', (w, h), 0); ImageDraw.Draw(m).polygon([(44, 211), (w - 44, 211), (w - 19, 255), (19, 255)], fill=255); v = velvet(w, h, 'cloth_green', 1, 9); q.paste(v, (0, 0), m); d.line([(w // 2, 211), (w // 2, 255)], fill=C('gold', 2)); shade(q, 0, 202, w, 5, 60)
+    for k in range(9): shade(q, 0, k, w, 1, 80 - k * 9); shade(q, k, 0, 1, h, 60 - k * 7); shade(q, w - 1 - k, 0, 1, h, 60 - k * 7)
+    over(o, q, 4, 4); drop(im, o, 3, 2, 120, 1, 3)
+    o = new(w=230, h=h + 8); board(o, 0, 0, 230, h + 8, 'wood', 2, 214); rect(o, 4, 4, 222, h, INK); over(o, paper(220, h - 2, 'ui_paper', 3, 0, seed=4, fleck=.006), 5, 5); shade(o, 5, 5, 220, 4, 46); shade(o, 5, 5, 3, h - 2, 30)
+    for x, y in ((9, 9), (216, 9), (9, h - 8), (216, h - 8)): nail(o, x, y)
+    drop(im, o, 375, 2, 120, 1, 3); foot_shade(im); keep(im, 'duel')
+
+
 def shop_guild(): im = shopkeep('guild'); corkboard(im, 196, 3, 409, 296, 9); foot_shade(im, 300); keep(im, 'shop_guild')
 def shop_rival():
     im = shopkeep('rival'); o = new(w=405, h=196); board(o, 0, 0, 405, 196, 'wood', 2, 151); engraved(o, 6, 3, 393, 16, 'wood', 1); rect(o, 5, 21, 395, 170, INK); over(o, velvet(393, 168, 'cloth_teal', 0, 3), 6, 22)
@@ -914,11 +944,27 @@ def dish():
     o = new(w=22, h=6); d = ImageDraw.Draw(o); d.ellipse([0, 0, 21, 5], fill=INK); d.ellipse([1, 0, 20, 4], fill=C('ui_paper', 1)); d.ellipse([4, 1, 17, 3], fill=C('ui_paper', 3)); line(o, 5, 0, 12, 'ui_paper', 4); return o
 
 
+def token(on=True):
+    """One try at the back table: a brass piece lying on the cloth, a star struck in it; or the mark where one lay."""
+    o = new(w=30, h=22); d = ImageDraw.Draw(o)
+    if not on: d.ellipse([2, 5, 27, 19], outline=(12, 6, 14, 110)); d.ellipse([4, 6, 25, 18], fill=(12, 6, 14, 54)); return o
+    d.ellipse([2, 7, 29, 21], fill=(12, 6, 14, 90)); d.ellipse([1, 4, 27, 19], fill=INK); d.ellipse([2, 5, 26, 18], fill=C('brass', 1)); d.ellipse([1, 1, 27, 16], fill=INK); d.ellipse([2, 2, 26, 15], fill=C('brass', 3)); d.arc([3, 3, 25, 14], 150, 320, fill=C('brass', 5)); d.arc([3, 3, 25, 14], -30, 140, fill=C('brass', 1))
+    q = new(w=22, h=22); star(q, 11, 11, 9, 'gold', 5); q = q.resize((18, 10), Image.NEAREST); over(o, q, 5, 4); return o
+def cushion():
+    """What the prize lies on: a purple cushion with a gold cord and a tassel at each corner."""
+    o = new(w=74, h=30); d = ImageDraw.Draw(o); d.ellipse([4, 14, 72, 29], fill=(12, 6, 14, 80)); pts = [(8, 8), (37, 4), (66, 8), (71, 16), (66, 24), (37, 27), (8, 24), (3, 16)]
+    d.polygon(pts, fill=INK); d.polygon([(x + (1 if x < 37 else -1 if x > 37 else 0), y + (1 if y < 16 else -1 if y > 16 else 0)) for x, y in pts], fill=C('gold', 3)); d.polygon([(10, 10), (37, 6), (64, 10), (68, 16), (64, 21), (37, 24), (10, 21), (6, 16)], fill=C('cloth_purple', 2))
+    d.polygon([(11, 10), (37, 7), (60, 10), (50, 14), (22, 15), (8, 16)], fill=C('cloth_purple', 3)); d.polygon([(14, 10), (34, 8), (40, 10), (22, 12)], fill=C('cloth_purple', 4)); d.line([(24, 17), (37, 19), (50, 17)], fill=C('cloth_purple', 1)); d.line([(10, 21), (37, 24), (64, 21)], fill=C('cloth_purple', 1))
+    for x, y in ((4, 20), (69, 20), (6, 8), (67, 8)): rect(o, x - 1, y, 4, 7, INK); rect(o, x, y, 2, 6, C('gold', 3)); rect(o, x, y, 2, 1, C('gold', 5))
+    return o
+
+
 def pieces():
     P = PIECES; P['env'] = envelope(); P['quill'] = quill(); P['gavel'] = gavel(); P['loupe'] = loupe(); P['lens'] = lens(); P['lamp'] = lamp(); P['frame_gold'] = frame(); P['frame_empty'] = frame('wood', C('ink', 1)); P.update(boosters()); P.update(goods()); P['stand'] = easel_small(); P['shutter'] = shutter(); P['dish'] = dish(); P['peg'] = peg(); P['jar'] = jar(); P['crate'] = crate(); P['flier'] = flier(); P['next'] = next_arrow(); P['plan'] = blueprint(193, 129, 3); P['plan_wide'] = blueprint(296, 66, 5); P.update({'bp_' + k: bp(k, 1.0 if k in ('size', 'sign', 'loft', 'renown') else 1.46) for k in ('skylight', 'second_till', 'vault', 'line_shaft', 'berth', 'charter', 'size', 'sign', 'loft', 'renown')}); P.update({'tool%d' % i: tool(m) for i, m in enumerate(('iron', 'steel', 'mithril', 'adamant'))}); P['jar_small'] = jar_small(); P['shut'] = shut(); P['shut_page'] = shut_page(); P['cutmat'] = cutmat(); P['prize'] = prize_card(); P.update({'cup_' + n: cup(17, 18, r) for n, r in (('gold', 'gold'), ('silver', 'steel'), ('bronze', 'copper'), ('none', 'coal'))}); [P.update({'tray_' + n: tray_small(r)}) for n, r in (('wine', 'cloth_red'), ('navy', 'cloth_navy'), ('green', 'cloth_green'))]
     for n, r in (('red', 'cloth_red'), ('green', 'cloth_green'), ('blue', 'cloth_blue'), ('gold', 'gold'), ('gray', 'stone')): P['wax_' + n] = wax(r)
     for n, r, up in (('up', 'cloth_green', 1), ('down', 'cloth_red', 0)):      # buyers want it more than usual; they are tired of it
         o = new(w=10, h=10); q = [(4, 0), (5, 0), (9, 5), (6, 5), (6, 9), (3, 9), (3, 5), (0, 5)]; ImageDraw.Draw(o).polygon([(a, b if up else 9 - b) for a, b in q], fill=C(r, 3), outline=INK); P[n] = o
+    P['token_on'] = token(); P['token_off'] = token(False); P['cushion'] = cushion()      # 1.24.0
     P['stamp'] = stamp(); P['postmark'] = postmark(); P['plate'] = plate(24, 13)
     for n, r, b in (('green', 'cloth_green', 1), ('navy', 'cloth_navy', 1), ('wine', 'cloth_red', 1), ('violet', 'cloth_purple', 1)): P['mat_' + n] = mat(48, 60, r, b)
     pack_pieces()
@@ -948,6 +994,6 @@ def pack_pieces():
     print('pieces', len(at), sh.size)
 
 
-PAGES = {'letters': letters, 'auction': auction, 'grading': grading, 'repairs': repairs, 'gallery': gallery, 'window': window, 'cellar': cellar, 'bin': bin_, 'tradein': tradein, 'decks': decks, 'snacks': snacks, 'vending': vending, 'rack': rack, 'sets': sets, 'library': library, 'tables': tables, 'press': press, 'proofs': proofs, 'case': case, 'singles': singles, 'stock': stock, 'chest': chest, 'craft': craft, 'today': today, 'marketing': marketing, 'production': production, 'plans': plans, 'wren': wren, 'shop_smith': shop_smith, 'shop_outfit': shop_outfit, 'shop_tavern': shop_tavern, 'shop_guild': shop_guild, 'shop_rival': shop_rival, 'shop_exchange': shop_exchange, 'shop_market': shop_market, 'shop_arena': shop_arena, 'staff': staff, 'millrow': millrow, 'door': door, 'till': till, 'host': host, 'contracts': contracts, 'bin_cards': bin_cards, 'pieces': pieces}
+PAGES = {'duel': duel, 'letters': letters, 'auction': auction, 'grading': grading, 'repairs': repairs, 'gallery': gallery, 'window': window, 'cellar': cellar, 'bin': bin_, 'tradein': tradein, 'decks': decks, 'snacks': snacks, 'vending': vending, 'rack': rack, 'sets': sets, 'library': library, 'tables': tables, 'press': press, 'proofs': proofs, 'case': case, 'singles': singles, 'stock': stock, 'chest': chest, 'craft': craft, 'today': today, 'marketing': marketing, 'production': production, 'plans': plans, 'wren': wren, 'shop_smith': shop_smith, 'shop_outfit': shop_outfit, 'shop_tavern': shop_tavern, 'shop_guild': shop_guild, 'shop_rival': shop_rival, 'shop_exchange': shop_exchange, 'shop_market': shop_market, 'shop_arena': shop_arena, 'staff': staff, 'millrow': millrow, 'door': door, 'till': till, 'host': host, 'contracts': contracts, 'bin_cards': bin_cards, 'pieces': pieces}
 if __name__ == '__main__':
     for nm in (sys.argv[1:] or PAGES): PAGES[nm]()

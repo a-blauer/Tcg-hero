@@ -14,7 +14,7 @@ var foot_t := 0.0
 
 func begin() -> void:
 	view = "top"; row_h = 15.0; set4 = TIES[rng.randi() % TIES.size()]; want = ORDERS[rng.randi() % ORDERS.size()]; dye = DYES[rng.randi() % DYES.size()]
-	steps = ["Press the pedal that matches the next row", "Weave all eight rows"]; hint = "Press the pedal that matches the marked row of the pattern."
+	steps = ["Match the pattern", "Weave all eight rows"]; hint = "Press the pedal that matches the marked row of the pattern."
 	tool_note = "The pedals lift the threads. %d batches at a time." % batch if batch > 1 else "The pedals lift the threads for you."
 func pedal(i: int) -> Rect2: return Rect2(62 + i * 64, 236, 56, 26)
 func press(p: Vector2) -> void:

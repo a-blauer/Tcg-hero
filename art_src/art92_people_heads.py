@@ -768,13 +768,56 @@ def hat(fig, name, view, b, o):
         for (x, y) in ((2.5, 0.5), (7.5, -2.5), (11.5, 0.5), (5.0, 2.5), (9.5, 2.5)) if f else (((1.5, 0.5), (6.0, -2.5), (8.0, 1.5), (3.5, 2.5)) if s else ((2.5, 0.5), (7.5, -2.5), (11.5, 0.5), (5.0, 3.5), (9.5, 3.5), (7.0, 7.5))):
             trim.flat(trim.E(x, y, 0.6, 0.6) & sc, 0.72)                 # the print: dots of the trim colour
         trim_used = True
+    # 1.24.0: five more, for the people who play for the travel tools
+    elif name == 'veil':                                               # the beekeeper's: a straw brim, the net turned up over it and hanging behind
+        brim = h.E(7.0 if not s else 6.5, 3.4, 10.4, 2.4 if not s else 1.8); crown = h.E(7.0 if not s else 6.0, 0.8, 5.8, 4.0) & h.R(-3, -6, 17, 3)
+        net = Shp(fig, b.hx, b.hy, 'cloth_gray')
+        if f: nm = h.Pg([(-2.4, 3.6), (0.2, 4.4), (0.0, 13.0), (-2.2, 13.4)]) | h.Pg([(16.4, 3.6), (13.8, 4.4), (14.0, 13.0), (16.2, 13.4)])
+        elif s: nm = h.Pg([(-3.6, 3.6), (3.4, 4.4), (1.6, 13.6), (-3.4, 13.4)])
+        else: nm = h.Pg([(-2.4, 3.6), (16.4, 3.6), (15.8, 13.6), (-1.8, 13.6)])
+        net.ball(nm, 5.0, 4.0, 11.0, 12.0, amb=0.45); net.dots = [(x, y, -1) for x in range(-4, 18) for y in range(3, 15) if (x + y) % 3 == 0]; net.lay()
+        h.ball(brim, 4.0, 2.0, 12.0, 4.0, amb=0.35); h.ball(crown, 5.0, -2.0, 7.0, 5.0, amb=0.35); h.band(crown, 5.0, -2.0, 7.0, 5.0)
+        for x in (-2.0, 2.0, 6.0, 10.0, 14.0): h.line([(x, 3.4), (x + 1.0, 4.6)], 2)
+        trim.flat(trim.R(1, 1, 13, 3) & crown, 0.6); trim_used = True
+    elif name == 'captain':                                            # a ferry captain's: a white top, a dark band with a gold badge, a black peak
+        top = h.E(7.0 if not s else 6.0, 0.6, 8.6, 3.8) & h.R(-3, -5, 17, 2); h.ball(top, 5.0, -2.0, 9.0, 4.6, amb=0.5); bd = Shp(fig, b.hx, b.hy, 'cloth_navy')
+        band_m = (h.E(7.0 if not s else 6.0, 2.6, 7.9, 2.6) & h.R(-2, 1, 16, 5)); bd.ball(band_m, 5.0, 1.0, 9.0, 3.0, amb=0.3); vis = Shp(fig, b.hx, b.hy, 'cloth_black')
+        if f: vis.ball(h.E(7.0, 4.9, 7.4, 1.5) & h.R(-2, 4, 16, 7), 5.0, 3.6, 9.0, 3.0, amb=0.3)
+        elif s: vis.ball(h.Pg([(8.0, 3.6), (15.4, 4.4), (15.0, 5.8), (8.0, 5.2)]), 12.0, 3.6, 6.0, 2.0, amb=0.3)
+        m0 = h.lay(contour_onto=(fig.m != '') & (fig.m != 'hat')); bd.lay(contour_onto=(fig.m != '') & (fig.m != 'cloth_navy') & (fig.m != 'skin') & (fig.m != 'hat')); vis.lay()
+        if not bk: gx = 7.0 if f else 12.0; trim.flat(trim.E(gx, 2.4, 1.6, 1.5), 0.75); trim.lay()
+        return m0
+    elif name == 'souwester':                                          # an oilskin hat: short in front, long down the back of the neck
+        crown = h.E(7.0 if not s else 6.0, 1.6, 7.4, 5.2) & h.R(-3, -5, 17, 4)
+        if f: brim = h.E(7.0, 4.0, 10.6, 2.2)
+        elif s: brim = h.Pg([(-5.0, 7.4), (-2.0, 2.6), (12.0, 2.6), (15.6, 4.4), (12.0, 5.0), (2.0, 4.6), (-3.4, 8.8)])
+        else: brim = h.Pg([(-3.4, 3.4), (17.4, 3.4), (15.4, 8.2), (7.0, 10.0), (-1.4, 8.2)])
+        h.ball(brim, 4.0, 2.6, 12.0, 5.0, amb=0.35); h.ball(crown, 5.0, -1.6, 8.0, 6.0, amb=0.32); h.band(crown, 5.0, -1.4, 8.0, 6.0)
+        h.line([(7.0, -3.0), (7.0, 3.0)] if not s else [(4.0, -3.0), (5.0, 3.0)], 2)
+    elif name == 'wrap':                                               # a desert wrap: cloth wound round the head, its end hanging over a shoulder
+        wr = h.E(7.0 if not s else 6.0, 1.6, 8.4, 5.6) & h.R(-3, -5, 17, 5); h.ball(wr, 4.5, -1.6, 9.0, 6.6, amb=0.34); h.band(wr, 4.5, -1.4, 9.0, 6.4, dl=0.2)
+        for q in (((-1.0, 3.6), (9.0, -3.4)), ((3.0, 4.0), (14.0, -1.0)), ((-1.0, 0.4), (4.0, -3.6))): h.line(list(q), 1)
+        tail = h.Pg([(12.4, 3.4), (15.4, 3.6), (15.8, 13.0), (13.2, 13.6)]) if f else (h.Pg([(-1.6, 3.4), (2.0, 4.0), (0.6, 13.6), (-2.6, 13.0)]) if s else h.Pg([(5.0, 4.0), (9.4, 4.0), (10.0, 13.6), (6.0, 14.0)]))
+        h.ball(tail, 5.0, 5.0, 10.0, 11.0, amb=0.34)
+    elif name == 'tophat':                                             # a gravedigger's best hat: tall, a little crushed, a ribbon round it
+        brim = h.E(7.0 if not s else 6.0, 2.8, 9.4, 1.9 if not s else 1.5); tube = h.Pg([(1.4, 2.8), (0.8, -3.0), (5.0, -3.6), (12.4, -3.1), (12.2, 2.8)]) if not s else h.Pg([(0.8, 2.8), (0.4, -3.2), (5.0, -3.6), (11.2, -3.0), (11.0, 2.8)])
+        h.ball(brim, 4.0, 1.6, 11.0, 3.0, amb=0.35); h.ball(tube, 3.4, -3.0, 9.0, 8.0, amb=0.3); trim.flat(trim.R(0, 0, 13, 2) & tube, 0.55); trim_used = True
     m = h.lay(contour_onto=(fig.m != '') & (fig.m != 'hat') & (fig.m != 'trim') & ~((fig.m == 'skin') & (np.arange(fig.h)[:, None] < b.hy + 3)))
     if trim_used: trim.lay()
-    if name in ('cap', 'straw', 'wizard') and view != 'b':           # a brim throws a little shade on the face under it
-        y = b.hy + (5 if name == 'cap' else 4)
+    if name in ('cap', 'straw', 'wizard', 'veil', 'souwester', 'tophat') and view != 'b':           # a brim throws a little shade on the face under it
+        y = b.hy + (5 if name in ('cap', 'souwester') else 4)
         for x in range(b.hx, b.hx + HW):
             if 0 <= y < fig.h and fig.m[y, x] == 'skin': fig.t[y, x] = max(1, fig.t[y, x] - 1)
     return m
+
+
+def goggles(fig, view, b, lens='crystal_blue'):
+    """1.24.0: goggles pushed up on the brow, over the hair or the hat: two round glasses in brass on a dark strap."""
+    f = view == 'f'; s = view == 's'; strap = Shp(fig, b.hx, b.hy, 'cloth_black'); y = 2.6
+    strap.flat((strap.E(7.0 if not s else 6.0, 2.4, 8.3, 3.0) & strap.R(-3, 1, 17, 4)), 0.45); strap.lay()
+    for (cx, rx) in (((3.4, 2.5), (10.6, 2.5)) if f else (((11.6, 2.0),) if s else ())):
+        rim = Shp(fig, b.hx, b.hy, 'brass'); rim.ball(rim.E(cx, y, rx, 2.3), cx - 1.0, y - 1.0, rx + .6, 3.0, amb=0.4); rim.lay()
+        gl = Shp(fig, b.hx, b.hy, lens); gl.flat(gl.E(cx, y, rx - 1.0, 1.3), 0.55); gl.lay(); fig.put(b.hx + int(cx) - (1 if rx > 2.2 else 0), b.hy + int(y) - 1, 'cloth_white', 4, 13)
 
 
 # ------------------------------------------------------------------ helms, by grade (src/db.gd GEAR_NAME head): each grander than the last

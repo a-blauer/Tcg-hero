@@ -39,6 +39,10 @@ var fade_t := 0.0               # the shadow over the bench as one piece is clea
 var floats := []                # what each piece made, rising off the bench: {items, word, k, t}
 var layer: Control
 var supply: SupplyBar            # 1.23.0: what is left in the station, along the foot of the bench
+var cut := []                   # 1.24.0: the cards the last piece turned out, shown as pictures (it was a list of names, which ran off the screen)
+var spare := []                 # what may be left off the ticket if it would not fit on the screen, first to go first
+var fits := 0
+const FOOT := 354.0             # the ticket ends above this, whatever is written on it
 const NEXT_WAIT := 0.2          # 0.95.0: from a finished piece to the next (was 0.9, after a result to read; 2.6 before 0.48.0)
 const FADE := 0.3               # how long the shadow takes to lift
 const TURN := {"smelt": 0.1, "press": 0.15, "cut": 0.15, "crimp": 0.1}
@@ -118,8 +122,8 @@ func on_track() -> int:
 
 func _side() -> void:
 	if side == null or not is_instance_valid(side): return
-	UIKit.clear(side)
-	_yields()
+	UIKit.clear(side); spare = []
+	if not out: _yields()                                                  # 1.24.0: once the work is over, only what came of it
 	if not out and runs == 0:                                              # the steps, for the first piece; after that the tally takes their place, and the plate over the bench says the step
 		side.add_child(_rule()); side.add_child(_cap("Steps"))
 		for i in game.steps.size():
@@ -128,11 +132,11 @@ func _side() -> void:
 			var l := UIKit.label(String(game.steps[i]), "LightStrong" if now else "Dim", true); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; r.add_child(l)
 			side.add_child(_lit(r) if now else _plain(r))                 # the step in hand stands on a lit row
 		if game.tool_note != "":                            # what the machine now does for you (said once, at the first piece)
-			var tr := UIKit.hbox(4); var ti := UIKit.icon_rect("hammer"); ti.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; tr.add_child(ti); tr.add_child(UIKit.note("" + game.tool_note, "CaptionLight")); side.add_child(tr)
+			var tr := UIKit.hbox(4); var ti := UIKit.icon_rect("hammer"); ti.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; tr.add_child(ti); tr.add_child(UIKit.note("" + game.tool_note, "CaptionLight")); side.add_child(tr); spare.append(tr)
 	if runs > 0: _so_far()
 	side.add_child(UIKit.spacer(0, 1))
 	if out:
-		side.add_child(UIKit.note("You are out of materials for this." if not job.has("can") else "There is nothing left to work on here.", "LightWarn"))
+		if not job.get("own", false): side.add_child(UIKit.note("You are out of materials." if not job.has("can") else "Nothing left to work on.", "LightWarn"))      # (a piece of gear is one job, and it is done)
 		side.add_child(UIKit.button("Done", func(): hud.close_window(), "Primary"))
 	else:
 		var sb := UIKit.button("Stop here", stop, "Primary" if runs > 0 else "Ghost"); sb.tooltip_text = "You keep working, one piece after another, until you stop or run out of materials. If you stop halfway through a piece, it uses nothing."; side.add_child(sb)
@@ -140,13 +144,15 @@ func _side() -> void:
 
 func _yields() -> void:
 	## What goes in, and what each grade of work gives back, the grade your work is on track for lit up.
-	side.add_child(_cap("This job"))
-	var uses: Dictionary = job.uses
-	if not uses.is_empty(): side.add_child(_pips("Uses", uses, true))
+	## 1.24.0: a line for each grade, never more: what a longer one had to say is on its tooltip ("more").
+	var uses: Dictionary = (job.uses as Dictionary).duplicate()
+	if int(job.get("gold", 0)) > 0: uses["gold"] = int(job.gold)
+	side.add_child(_cap("This job" if uses.is_empty() else "This job uses"))
+	if not uses.is_empty(): side.add_child(_pips("", uses, true))
 	var ts := Jobs.tiers(job)
 	if ts.is_empty():
 		side.add_child(UIKit.note(String(job.get("note", "Good work makes twice as much from the same materials. Great work makes three times as much.")), "CaptionLight")); return
-	side.add_child(UIKit.label("What you get", "Dim"))
+	side.add_child(UIKit.label(String(job.get("gives", "What you get")), "Dim"))
 	var lit := on_track()
 	for k in 3:
 		var r := UIKit.hbox(3)
@@ -155,20 +161,23 @@ func _yields() -> void:
 		var t: Dictionary = ts[k]; var right := UIKit.hbox(2); right.size_flags_horizontal = Control.SIZE_EXPAND_FILL; right.alignment = BoxContainer.ALIGNMENT_END; r.add_child(right)
 		for it in (t.get("items", {}) as Dictionary): var il := UIKit.icon_label(String(it), "%d" % int(t.items[it]), "LightStrong"); il.tooltip_text = "%d %s" % [int(t.items[it]), Jobs.plural(String(DB.ITEMS[it][0]).to_lower(), int(t.items[it]))]; il.mouse_filter = Control.MOUSE_FILTER_STOP; right.add_child(il)
 		if String(t.get("s", "")) != "":
-			var tl := UIKit.label(String(t.s), "Light" if (t.get("items", {}) as Dictionary).is_empty() else "Dim", true); tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			if (t.get("items", {}) as Dictionary).is_empty(): tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var tl := UIKit.label(String(t.s), "Light" if (t.get("items", {}) as Dictionary).is_empty() else "Dim"); tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; tl.tooltip_text = String(t.get("more", "")); tl.mouse_filter = Control.MOUSE_FILTER_STOP if t.has("more") else Control.MOUSE_FILTER_IGNORE
 			right.add_child(tl)
 		side.add_child(_lit(r) if k == lit else _plain(r))
-	if String(job.get("extra", "")) != "": side.add_child(UIKit.note(String(job.extra), "CaptionLight"))
 
 func _so_far() -> void:
 	## What this sitting has made so far, how each piece went, and the last one's score.
-	side.add_child(_rule()); side.add_child(_cap("Made so far" if not out else "Result"))
+	if not out: side.add_child(_rule())
+	side.add_child(_cap("Made so far" if not out else "Result"))
 	var row := UIKit.hbox(6)
 	if not tally.is_empty():
 		for k in tally: var il := UIKit.icon_label(String(k), "%d" % int(tally[k]), "LightStrong"); il.tooltip_text = "%d %s" % [int(tally[k]), Jobs.plural(String(DB.ITEMS[k][0]).to_lower(), int(tally[k]))]; il.mouse_filter = Control.MOUSE_FILTER_STOP; row.add_child(il)
 	if not tally.is_empty(): side.add_child(row)      # 1.0.0: no "N pieces" beside it: the counts on the left already say how much was made
-	if tally.is_empty() and not said.is_empty(): side.add_child(UIKit.label(String(said[-1]).left(1).to_upper() + String(said[-1]).substr(1) + ".", "Light", true))
+	if tally.is_empty() and not said.is_empty():
+		var full := String(said[-1]).left(1).to_upper() + String(said[-1]).substr(1) + "."; var ml := UIKit.label(full, "Light", true); ml.max_lines_visible = 3; side.add_child(ml)
+	if not cut.is_empty():
+		var sheet := Control.new(); sheet.custom_minimum_size = Vector2(172, ceili(mini(cut.size(), 12) / 6.0) * 28.0); sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE; side.add_child(sheet)
+		for ci in mini(cut.size(), 12): Desk.card_bit(sheet, Vector2((ci % 6) * 29, (ci / 6) * 28), cut[ci], "%s %s, worth %s gold" % [String(DB.QUALITY[clampi(int(cut[ci].get("q", 3)), 1, 5)]), G.inst_name(cut[ci]), Coin.s(G.card_value(cut[ci]))])
 	var pips := HBoxContainer.new(); pips.add_theme_constant_override("separation", 2)
 	for gi in grades.slice(maxi(0, grades.size() - 18)):
 		var d := ColorRect.new(); d.custom_minimum_size = Vector2(7, 5); d.color = [WorkGame.P("cloth_red", 3), WorkGame.P("brass", 4), WorkGame.P("leaf", 4)][int(gi)]; d.tooltip_text = String(GRADES[int(gi)][0]); d.mouse_filter = Control.MOUSE_FILTER_STOP; pips.add_child(d)
@@ -185,23 +194,28 @@ func _so_far() -> void:
 			if to == "" and streak < int(rung[0]): to = "%d: +%d%%" % [int(rung[0]), int(round(float(rung[1]) * 100.0))]
 		sr.add_child(UIKit.label("+%d%%" % int(round(share(streak) * 100.0)) if share(streak) > 0.0 else to, "LightGood" if share(streak) > 0.0 else "Dim"))
 		sr.tooltip_text = "Great pieces in a row give a bonus: 10% at 3, 20% at 6 and 30% at 10. A perfect piece (98% or better) counts as two and gives you twice as much experience."; sr.mouse_filter = Control.MOUSE_FILTER_STOP; side.add_child(sr)
-	if out and grade < 2: side.add_child(UIKit.note("Great work needs a score of %d%% or more." % int(FINE * 100) if grade == 1 else "Good work needs a score of %d%% or more." % int(GOOD * 100), "CaptionLight"))
+	if out and grade < 2: side.add_child(UIKit.note("Great work needs %d%%." % int(FINE * 100) if grade == 1 else "Good work needs %d%%." % int(GOOD * 100), "CaptionLight"))
 
-func _pips(word: String, items: Dictionary, need: bool) -> HBoxContainer:
+func _pips(word: String, items: Dictionary, need: bool) -> HFlowContainer:
 	## A short row of what goes in or comes out: a picture and a number for each, its name on the tooltip. Red where there is not enough.
-	var row := UIKit.hbox(5)
+	var row := HFlowContainer.new(); row.add_theme_constant_override("h_separation", 6); row.add_theme_constant_override("v_separation", 0); row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if word != "": row.add_child(UIKit.label(word, "Dim"))
 	for k in items:
+		if String(k) == "gold": var gl := UIKit.icon_label("gold", Coin.s(int(items[k])), "LightBad" if need and G.funds() < int(items[k]) else "LightStrong"); gl.tooltip_text = "%s gold" % Coin.s(int(items[k])); gl.mouse_filter = Control.MOUSE_FILTER_STOP; row.add_child(gl); continue
 		var il := UIKit.icon_label(String(k), "%d" % int(items[k]), "LightBad" if need and (G.have(String(k)) if job.get("own", false) else G.count(String(k)) + Loads.n(b, String(k))) < int(items[k]) else "LightStrong"); il.tooltip_text = "%d %s" % [int(items[k]), String(DB.ITEMS[k][0]).to_lower()]; il.mouse_filter = Control.MOUSE_FILTER_STOP; row.add_child(il)
 	return row
 
 func _fit_ticket() -> void:
 	## The ticket is as tall as what is written on it, once the words have been laid out at its width.
-	side.custom_minimum_size.x = 172; ticket.size = Vector2(186, 0)
+	## 1.24.0: and never so tall that it leaves the screen (the button at its foot went with it): what matters least is left off.
+	side.custom_minimum_size.x = 172; ticket.size = Vector2(186, 0); fits += 1; var me := fits
 	if not is_inside_tree(): return
-	for i in 2:
+	for i in 3 + spare.size():
 		await get_tree().process_frame
-		if not is_instance_valid(ticket): return
+		if not is_instance_valid(ticket) or me != fits: return
+		if i >= 2 and not spare.is_empty() and ticket.position.y + ticket.get_combined_minimum_size().y > FOOT:
+			var s = spare.pop_front()
+			if is_instance_valid(s): s.visible = false
 		ticket.size = Vector2(186, 0)
 
 func _done(q: float) -> void:
@@ -213,7 +227,7 @@ func _done(q: float) -> void:
 		for k in job.makes: before[k] = G.count(String(k))
 		made = String(job.make.call(grade))
 		for k in job.makes: var dn: int = G.count(String(k)) - int(before[k]); if dn > 0: got[k] = dn
-		if made != "": said.append(made)
+		if made != "": said.append(made); cut = (job.get("cards", []) as Array).duplicate()
 	elif Loads.pay(b, job.uses):
 		var n := int(GRADES[grade][2])
 		for k in job.makes:

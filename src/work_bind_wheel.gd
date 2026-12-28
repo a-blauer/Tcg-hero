@@ -21,7 +21,7 @@ var t_since := 0.0
 const HANDLE := Vector2(352, 176)
 
 func begin() -> void:
-	view = "top"; pick(); steps = ["Roll the wheel along the line", "Pull the thread until it is tight"]; hint = "Drag the wheel along the chalk line at a steady pace."
+	view = "top"; pick(); steps = ["Roll along the line", "Pull the thread tight"]; hint = "Drag the wheel along the chalk line at a steady pace."
 	tool_note = "Spaces the holes for you. Sews %d covers at a time." % batch if batch > 1 else "Spaces the holes for you."
 	var r := COVER; var x0 := r.position.x + 16.0; var x1 := r.end.x - 16.0; var y0 := r.position.y + 16.0; var y1 := r.end.y - 16.0; var c := 26.0
 	_seg(Vector2(x0, y1), Vector2(x0, y0 + c)); _arc(Vector2(x0 + c, y0 + c), PI, c); _seg(Vector2(x0 + c, y0), Vector2(x1 - c, y0)); _arc(Vector2(x1 - c, y0 + c), 1.5 * PI, c); _seg(Vector2(x1, y0 + c), Vector2(x1, y1))

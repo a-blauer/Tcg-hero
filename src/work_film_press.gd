@@ -18,7 +18,7 @@ var err := 0.0
 var cut_t := -1.0
 
 func begin() -> void:
-	view = "top"; steps = ["Pull the film to the marks", "Hold the pedal until it turns clear", "Pull the film again", "Now seal it"]; hint = "Drag the film right until its gold marks are under the press."
+	view = "top"; steps = ["Pull the film along", "Hold the pedal", "Pull the film again", "Now seal it"]; hint = "Drag the film right until its gold marks are under the press."
 	tool_note = "Seals two seams at once, for %d batches." % batch if batch > 1 else "Seals two seams at once."
 	done = (last_piece.get("done", []) as Array).duplicate()
 func leave(c: Dictionary) -> void: c["done"] = done.slice(-1)

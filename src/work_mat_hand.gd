@@ -12,7 +12,7 @@ var sum := 0.0
 const TABS_Y := 44.0
 
 func begin() -> void:
-	view = "top"; row_h = 24.0; want = PATTERNS[rng.randi() % PATTERNS.size()]; dye = DYES[rng.randi() % DYES.size()]; steps = ["Lift the threads the pattern shows", "Throw the shuttle", "Weave all five rows"]
+	view = "top"; row_h = 24.0; want = PATTERNS[rng.randi() % PATTERNS.size()]; dye = DYES[rng.randi() % DYES.size()]; steps = ["Lift the right threads", "Throw the shuttle", "Weave all five rows"]
 	hint = "Click the threads to match the pattern, then the shuttle."
 func col_at(p: Vector2) -> int: return int(floorf((p.x - MAT.position.x) / CW)) if p.x >= MAT.position.x and p.x < MAT.end.x and p.y > TABS_Y - 22.0 and p.y < fell() else -1
 func press(p: Vector2) -> void:

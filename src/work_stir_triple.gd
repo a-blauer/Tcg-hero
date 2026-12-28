@@ -38,8 +38,8 @@ var dark := Color("3a2a6e")
 var bit_col := Color("b8324a")
 
 func begin() -> void:
-	view = "side"; runs_on = true; steps = ["Set the feed gap", "Set the exit gap", "Hold the lever down and keep the heat in the green"]; hint = "Turn the left handwheel until the feed gap is in the green."
-	tool_note = "%s in one pass. Hold the lever to run it faster, but watch the heat." % ("%d batches" % batch if batch > 1 else "Grinds")
+	view = "side"; runs_on = true; steps = ["Set the feed gap", "Set the exit gap", "Keep the heat green"]; hint = "Turn the left handwheel until the feed gap is in the green."
+	tool_note = "%s in one pass. Running it faster heats it up." % ("%d batches" % batch if batch > 1 else "Grinds")
 	if opts.has("dark"): dark = opts.dark
 	if opts.has("bit"): bit_col = opts.bit
 	wants = [rng.randf_range(0.45, 0.6), rng.randf_range(0.28, 0.42)]; band = 0.08 * ease

@@ -26,7 +26,7 @@ var dark := Color("3a2a6e")
 var bit_col := Color("b8324a")
 
 func begin() -> void:
-	view = "side"; steps = ["Set the gap, then pull the gate", "Second pass, with a smaller gap", "Third pass, with an even smaller gap"]; hint = "Turn the handwheel until the gap dial is in the green."
+	view = "side"; steps = ["First pass", "Second pass, smaller gap", "Third pass, smallest gap"]; hint = "Turn the handwheel until the gap dial is in the green."
 	tool_note = "Grinds %d batches at a time." % batch if batch > 1 else "The rollers do the grinding."
 	if opts.has("dark"): dark = opts.dark
 	if opts.has("bit"): bit_col = opts.bit

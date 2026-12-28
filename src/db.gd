@@ -597,7 +597,7 @@ const SHOPS := {
 	"tavern": {"name": "The Gilded Hand", "what": "Tavern", "keeper": "Old Thrum", "hello": "Everyone in here plays cards. Sit down if you brought a deck.", "house": "city2_tavern", "at": [-27, -5], "actor": "actors/villager_d", "hue": 0.12},
 	"guild": {"name": "Heroes' Guild", "what": "Guild hall", "keeper": "Captain Dory", "hello": "Jobs are on the board. We pay when they are done.", "house": "city2_guild", "at": [-17, -10], "actor": "actors/villager_a", "hue": 0.55},
 	"rival": {"name": "Vellum & Vane", "what": "Rival card shop", "keeper": "Corvin Vane", "hello": "Still in business? Good. I like having competition.", "house": "city2_rival", "at": [-11, 17], "actor": "actors/merchant", "hue": 0.78},
-	"stable": {"name": "Stride & Sole", "what": "Travel tools and running soles", "keeper": "Tobin Reed", "hello": "Every zone has something in the way. I sell what gets you past it.", "house": "npc_stall2_travel", "at": [-8, -32], "actor": "actors/villager_g", "hue": 0.1}
+	"stable": {"name": "Stride & Sole", "what": "Running soles and the way north", "keeper": "Tobin Reed", "hello": "Every zone has something in the way. The tool that gets you past it is at the Gilded Hand.", "house": "npc_stall2_travel", "at": [-8, -32], "actor": "actors/villager_g", "hue": 0.1}
 	,"arena": {"name": "Champions' Hall", "what": "Tournaments", "keeper": "Steward Halvard", "hello": "The Regional Championship is every tenth day. Doors open at 5 pm.", "house": "city2_arena", "at": [35, -4], "actor": "actors/trader", "hue": 0.15}}
 const SHOP_ORDER := ["market", "bakery", "apoth", "smith", "outfit", "exchange", "tavern", "guild", "rival", "stable", "arena"]
 ## 1.2.0: the tournaments at the Champions' Hall (1.6.0: now only the last; the rest are held at card shops). Every third day, from 5 pm, eight players and one bracket: a quarter-final, a semi-final
@@ -682,7 +682,7 @@ const MENTOR := {
 	"How does the shop sell?": "Flip the door sign to OPEN. Customers bring cards from your Display Cases to the counter. Serve them yourself or hire a clerk (press H, then Staff). A better shop attracts more customers.",
 	"How do I fight well?": "Enemies draw back, then flash red right before they hit. When you see the flash, dash, step back, or block to parry. If they miss, they lose their balance for a moment, so hit them then. If the ground has a line around it, something is about to land there. Heavy attacks interrupt enemies and break shields. The last hit of a combo is heavy, and so is an attack right after a dash. You can also charge one: hold the attack button and let go when your weapon flashes. The right button does something different with almost every weapon. It takes mana, and a few seconds to come back. A zone weapon's charged attack takes mana too. Landing hits gives mana back.",
 	"How do I gain levels?": "Fight enemies, find new places, serve customers, work the stations well, and play cards.",
-	"How do I reach new zones?": "Something blocks the way into every zone. Stride & Sole, by the North Gate, sells the tool that gets you past each one. They cost gold, and gold comes from selling cards.",
+	"How do I reach new zones?": "Something blocks the way into every zone, and someone at the Gilded Hand has the tool that gets you past it. Pay the buy-in and you get three tries to beat them at cards. Win once and everyone in your shop can use the tool. You need a full deck of your own: 20 cards.",
 	"What is the Grand Card Hall?": "The empty lot south of the square. Your grandmother always wanted to build it. Bring gold, materials and food from each zone, and the trophy of the zone's boss, and it goes up in twelve stages. Each one helps your shop.",
 	"What is the Ring?": "The card game everyone here plays. Your first win each day in each zone earns a card.",
 	"What are the relics for?": "Each zone boss guards a relic. The four from the region bosses open the Sealed Vault."}
@@ -1086,6 +1086,7 @@ const JOURNAL_MOVED := {5: 6, 6: 7, 7: 8, 8: 9, 9: 10, 10: 10, 11: 12, 12: 13, 1
 ## 1.14.0: a travel tool and the Hall's first stage come after the first cave, and the finished Hall comes last. Where a goal number from before is now.
 const JOURNAL_240 := {8: 10, 9: 11, 10: 12, 11: 13, 12: 14, 13: 15, 14: 16, 15: 17, 16: 18, 17: 19, 18: 20, 19: 21, 20: 22}
 const JOURNAL_260 := {10: 9, 11: 10}      # 1.16.0: breaking ground for the Hall comes after hiring and expanding
+const JOURNAL_360 := {9: 8, 10: 11, 11: 12, 12: 13}      # 1.24.0: a deck of your own comes before the first travel tool, which is played for with it
 const JOURNAL_180 := {0: 0, 1: 1, 2: 1, 3: 1, 4: 2, 5: 3, 6: 6, 7: 8, 8: 9, 9: 10, 10: 11, 11: 12, 12: 13, 13: 14, 14: 15, 15: 15}
 const STARTER := {"paper": 8, "ink_c": 8, "ink_m": 8, "ink_y": 8, "ink_k": 8}      # what is in the stock of a new shop
 const JOURNAL := [
@@ -1097,13 +1098,13 @@ const JOURNAL := [
 	["blank", "Make ink", "Build an Ink Mill. Grind woad, berries, marigold and soot into the four inks."],
 	["five", "Make five more", "Bring home five more essence and make a card from each one."],
 	["cave", "Go underground", "Find a cave or a dungeon and go in. Enemies underground drop more essence. Bring potions."],
-	["tool", "Buy a travel tool", "Something blocks the way into every new zone. Stride & Sole, by the North Gate, sells the tool that gets you through. Sell cards until the shop can pay for the first one."],
 	["worker", "Hire some help", "Hire someone on the Staff page (H). They serve customers for you, for a daily wage."],
+	["deck", "Build a deck", "Put 20 of your own cards in your deck (C). Don't sell them all. Spell cards count too."],
+	["tool", "Win a travel tool", "Something blocks the way into every new zone. Someone at the Gilded Hand has the tool that gets you through, and plays cards for it. The buy-in gets you three tries."],
 	["hall2", "Grow the business", "Press H for the shop menu and expand the shop."],
 	["hall1", "Break ground", "Beat the Slime King for his crown. Then pay for the first stage of the Grand Card Hall."],
-	["deck", "Build a deck", "Put ten of your own cards in your deck (C). The house adds enough to make 20."],
 	["dungeon", "Clear a dungeon", "The last zone in each region has a dungeon. Beat the boss at the end of it."],
-	["travel", "Explore the world", "Visit three more zones. Each one takes its own tool from Stride & Sole."],
+	["travel", "Explore the world", "Visit three more zones. Each one takes a tool that you win at the Gilded Hand."],
 	["study", "Pay for a study", "Place Study Shelves and pay for a study."],
 	["bounty", "Take a bounty", "Finish a job from the Heroes' Guild on the square."],
 	["cup", "Play in a tournament", "Put 20 of your own cards in your deck. Host a tournament at your Play Tables and enter it."],
@@ -1116,7 +1117,7 @@ const JOURNAL := [
 
 ## Each goal again in a few words: the one thing to do now. This is the line that stays at the left of the screen.
 const JOURNAL_NOW := ["Take the North Gate out of town. Beat an enemy", "Imbue, print and cut a card in the back room", "Display your card, open the shop and make a sale", "Play cards at the Gilded Hand on the square",
-	"Build a Paper Vat and make paper", "Build an Ink Mill and grind all four inks", "Make five more cards", "Go underground, into a cave or a dungeon", "Sell cards to buy your first travel tool", "Hire someone in the shop menu (H)", "Expand the shop from the shop menu (H)", "Beat the Slime King, then start the Grand Card Hall", "Put ten of your own cards in your deck (C)",
+	"Build a Paper Vat and make paper", "Build an Ink Mill and grind all four inks", "Make five more cards", "Go underground, into a cave or a dungeon", "Hire someone in the shop menu (H)", "Put 20 of your own cards in your deck (C)", "Win your first travel tool at the Gilded Hand", "Expand the shop from the shop menu (H)", "Beat the Slime King, then start the Grand Card Hall",
 	"Beat the boss at the end of a dungeon", "Find three more zones", "Place Study Shelves and pay for a study", "Finish a job for the Heroes' Guild",
 	"Fill your deck and play in a tournament", "Find a Mythic card", "Recover six relics from zone bosses", "Grow the shop into a Factory", "Open the Vault on the Sealed Isle", "Finish the Grand Card Hall"]
 
@@ -1124,7 +1125,7 @@ const JOURNAL_NOW := ["Take the North Gate out of town. Beat an enemy", "Imbue, 
 ## in 0.25 every one of them paid gold and nothing else.  Keys: items {id: n}, essence [how many, strength], rep, xp, gold.
 const JOURNAL_REWARD := [
 	{"items": {"wood": 10, "stone": 5}}, {"essence": [2, 1]}, {"gold": 40, "items": {"potion": 2}}, {"items": {"wood": 15, "stone": 10}},
-	{"items": {"woad": 3, "berries": 3, "marigold": 3, "soot": 3}}, {"items": {"paper": 4}}, {"items": {"potion": 3, "ore": 6}}, {"essence": [1, 1]}, {"rep": 30, "items": {"potion": 2}}, {"items": {"food": 15}}, {"rep": 40}, {"rep": 50, "essence": [2, 1]}, {"xp": 75, "items": {"gilt_leaf": 2}},
+	{"items": {"woad": 3, "berries": 3, "marigold": 3, "soot": 3}}, {"items": {"paper": 4}}, {"items": {"potion": 3, "ore": 6}}, {"essence": [1, 1]}, {"items": {"food": 15}}, {"xp": 75, "items": {"gilt_leaf": 2}}, {"rep": 30, "items": {"potion": 2}}, {"rep": 40}, {"rep": 50, "essence": [2, 1]},
 	{"essence": [2, 3]}, {"gold": 150}, {"rep": 60}, {"xp": 150},
 	{"rep": 120}, {"gold": 500}, {"items": {"gilt_leaf": 4, "prism_glass": 2}}, {"gold": 1500}, {"rep": 500}, {"rep": 1000}]
 

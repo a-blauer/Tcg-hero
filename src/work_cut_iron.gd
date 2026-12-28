@@ -26,7 +26,7 @@ var clutch_a := 0.0
 
 func begin() -> void:
 	stuff = String(opts.get("stuff", "cards")); view = "top"; n_sheets = sheets_for(3)
-	steps = ["Hold the clamp until it is in the green", "Pull the lever to cut", "Clamp and cut again"]; hint = "Hold the clamp pedal down until the pressure is in the green."
+	steps = ["Clamp the stack", "Pull the lever", "Clamp and cut again"]; hint = "Hold the clamp pedal down until the pressure is in the green."
 	tool_note = "Moves and cuts the stack for you."
 	want = rng.randf_range(0.55, 0.75); band = 0.095 * ease; x = BX + PW - 3.0 * PW
 

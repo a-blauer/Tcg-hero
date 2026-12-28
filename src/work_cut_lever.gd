@@ -22,7 +22,7 @@ var ragged := false
 
 func begin() -> void:
 	stuff = String(opts.get("stuff", "cards")); view = "top"; batch = maxi(2, batch)
-	steps = ["Push the stack into the corner", "Pull the lever all the way down", "Push it up to the guide and cut again"]; hint = "Drag the stack up and to the right until every sheet stops."
+	steps = ["Line up the stack", "Pull the lever down", "Move it and cut again"]; hint = "Drag the stack up and to the right until every sheet stops."
 	var n := sheets_for(3); tool_note = "Cuts the whole stack in one pull."
 	for i in n: sheets.append({"x": 12.0 - rng.randf_range(0.0, 9.0) + i * 2.0, "y": FY + 34.0 + rng.randf_range(0.0, 10.0), "n": 3, "k0": i * 3})
 

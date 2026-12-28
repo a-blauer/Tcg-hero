@@ -21,7 +21,7 @@ var tn := 0
 var said_t := 0.0
 
 func begin() -> void:
-	view = "top"; runs_on = true; steps = ["Keep the knob level with the gold line"]; hint = "Drag the knob to match the gold line at the rollers."
+	view = "top"; runs_on = true; steps = ["Follow the gold line"]; hint = "Drag the knob to match the gold line at the rollers."
 	tool_note = "Feeds itself, %d batches per run. Watch the line and get ahead." % batch if batch > 1 else "The film feeds itself."
 	seed0 = float(last_piece.get("seed0", rng.randf_range(0.0, 99.0))); heat = float(last_piece.get("heat", 0.5)); trace = (last_piece.get("trace", []) as Array).duplicate(); hold_on(last_piece); on = held and bool(last_piece.get("on", false)); grab_dy = float(last_piece.get("grab_dy", 0.0))
 func leave(c: Dictionary) -> void: c["seed0"] = seed0 + run; c["heat"] = heat; c["trace"] = trace; c["held"] = held; c["mouse"] = mouse; c["on"] = on; c["grab_dy"] = grab_dy

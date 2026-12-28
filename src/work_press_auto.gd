@@ -32,7 +32,7 @@ var roll := 0.0
 func begin() -> void:
 	inks = (opts.get("inks", []) as Array).duplicate()
 	if inks.is_empty(): inks = ["ink_k"]
-	view = "top"; steps = ["Place a sheet against the pins", "Turn the wheel to print it"]; hint = "Click the pile to place a sheet on the feed board."
+	view = "top"; steps = ["Place a sheet", "Turn the wheel"]; hint = "Click the pile to place a sheet on the feed board."
 	tool_note = "Inks and prints in one pass."
 
 func handle() -> Vector2: return HUB + Vector2.RIGHT.rotated(ang) * ARM

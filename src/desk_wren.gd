@@ -15,7 +15,7 @@ const PICS := {
 	"How does the shop sell?": [["fix:market_stall", "Put cards on show"], ["kit:sign_open", "Turn the sign"], ["fix:town_hall", "Serve at the counter"], ["icon:gold", "Take the gold"]],
 	"How do I fight well?": [["icon:shield", "Block at the red flash"], ["icon:sk_step", "Dash off marked ground"], ["icon:sword", "Hold to charge"], ["icon:mana", "Hits give mana back"]],
 	"How do I gain levels?": [["icon:sword", "Fight"], ["icon:map", "Explore"], ["icon:hammer", "Work the stations"], ["icon:deck", "Play cards"]],
-	"How do I reach new zones?": [["icon:gold", "Sell cards"], ["tool:forest", "Buy the tool"], ["icon:map", "Walk past the barrier"]],
+	"How do I reach new zones?": [["icon:deck", "20 of your cards"], ["icon:gold", "Pay the buy-in"], ["tool:forest", "Win one of three"], ["icon:map", "A new zone"]],
 	"What is the Grand Card Hall?": [["hall", "The finished Hall"], ["icon:gold", "Gold"], ["icon:stone", "Materials"], ["trophy:meadow", "Boss trophies"]],
 	"What is the Ring?": [["fix:tavern", "Sit down at a table"], ["icon:deck", "Play your deck"], ["icon:star", "Win a card each day"]],
 	"What are the relics for?": [["foe:meadow", "Beat a zone's boss"], ["icon:heart", "Its relic helps you"], ["icon:lock", "Four open the Vault"]]}
@@ -23,10 +23,10 @@ const PICS := {
 const GOAL := {"foe": [["foe:meadow", "Beat an enemy"], ["icon:essence", "Pick up its essence"], ["icon:wood", "Cut trees on the way"], ["icon:stone", "Break rocks"]], "card": MAKE, "five": MAKE,
 	"sell": [["fix:market_stall", "Put the card on show"], ["kit:sign_open", "Turn the sign"], ["fix:town_hall", "Serve at the counter"], ["icon:gold", "Your first gold"]], "duel": [["fix:tavern", "Sit down at a table"], ["icon:deck", "Play a game"]],
 	"press": [["icon:fiber", "Gather fiber"], ["fix:paper_mill", "Build a Paper Vat"], ["icon:paper", "Make paper"]], "blank": [["icon:woad", "Gather pigment"], ["fix:ink_vat", "Build an Ink Mill"], ["icon:ink_c", "Grind the inks"]],
-	"cave": [["icon:potion", "Bring potions"], ["foe:cave", "Go below"], ["icon:essence", "More essence there"]], "tool": [["icon:gold", "Sell cards"], ["tool:forest", "Buy your first tool"], ["icon:map", "A new zone"]],
+	"cave": [["icon:potion", "Bring potions"], ["foe:cave", "Go below"], ["icon:essence", "More essence there"]], "tool": [["icon:gold", "Pay the buy-in"], ["fix:tavern", "Three tries"], ["tool:forest", "Win your first tool"], ["icon:map", "A new zone"]],
 	"worker": [["icon:pop", "Hire someone"], ["up:wages", "10 gold every morning"], ["fix:town_hall", "They serve for you"]], "hall2": [["icon:wood", "Bring wood"], ["icon:stone", "And stone"], ["icon:house", "Expand the shop"]],
-	"hall1": [["trophy:meadow", "The Slime King's crown"], ["icon:gold", "Gold and materials"], ["hall", "The Hall, one day"]], "deck": [["icon:deck", "Ten of your cards"], ["fix:tavern", "Play them"]], "dungeon": [["icon:potion", "Bring potions"], ["foe:cave", "Fight your way down"], ["icon:star", "Beat the boss"]],
-	"travel": [["tool:autumn", "Buy more tools"], ["icon:map", "Three more zones"]], "study": [["fix:library", "Study Shelves"], ["icon:book", "Pay for a study"]], "bounty": [["icon:star", "Take a job"], ["icon:gold", "Claim your pay"]],
+	"hall1": [["trophy:meadow", "The Slime King's crown"], ["icon:gold", "Gold and materials"], ["hall", "The Hall, one day"]], "deck": [["icon:deck", "20 of your cards"], ["icon:essence", "Spells count too"], ["fix:tavern", "Play them"]], "dungeon": [["icon:potion", "Bring potions"], ["foe:cave", "Fight your way down"], ["icon:star", "Beat the boss"]],
+	"travel": [["tool:autumn", "Win more tools"], ["icon:map", "Three more zones"]], "study": [["fix:library", "Study Shelves"], ["icon:book", "Pay for a study"]], "bounty": [["icon:star", "Take a job"], ["icon:gold", "Claim your pay"]],
 	"cup": [["icon:deck", "Twenty cards"], ["fix:tavern", "Host a tournament"], ["icon:star", "Win it"]], "mythic": [["orb:5", "Mythic essence"], ["icon:deck", "The rarest card"]], "relics": [["foe:meadow", "Zone bosses"], ["icon:heart", "Six relics"]],
 	"city": [["icon:house", "Expand the shop"], ["icon:star", "Up to a Factory"]], "vault": [["icon:heart", "Four region relics"], ["icon:lock", "Open the Vault"]], "grand": [["hall", "All twelve stages"]]}
 

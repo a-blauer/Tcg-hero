@@ -31,7 +31,7 @@ var sheets := 0.0               # the sheets coming off at the end
 var lever_a := 0.0
 
 func begin() -> void:
-	view = "side"; steps = ["Open the gate to start the water wheel", "Move each batch along when it is in the green"]; hint = "Pull the gate lever to start the water wheel."
+	view = "side"; steps = ["Open the gate", "Move each batch along"]; hint = "Pull the gate lever to start the water wheel."
 	loads = clampi(ceili(batch / 2.0), 1, 3); tool_note = "Beats rags for %d batches at a time." % batch if batch > 1 else "Water power does the beating."
 	band = 0.11 * ease
 	for i in 3: wants[i] = rng.randf_range(0.55, 0.75)

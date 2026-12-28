@@ -76,7 +76,7 @@ var moulds := 3
 var gap := 0.4                  # half the width of the lip, in radians
 
 func begin() -> void:
-	RS = [10.0, 13.0, 16.0][clampi(tier, 1, 3) - 1]; view = "side"; steps = ["Pump the fire up to heat", "Hold the heat while the ore melts", "Skim the slag off the metal"]
+	RS = [10.0, 13.0, 16.0][clampi(tier, 1, 3) - 1]; view = "side"; steps = ["Pump the fire up to heat", "Hold the heat", "Skim off the slag"]
 	hint = "Drag the bellows handle all the way down, then let it rise."
 	tool_note = "A hotter fire and a wider skimmer: %d batches at a time." % batch if batch > 1 else ""
 	lo = LO - 0.1 * (ease - 1.0); hi = HI + 0.1 * (ease - 1.0); gap = 0.4 * ease; moulds = clampi(2 + batch, 3, 5)

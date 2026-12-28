@@ -635,7 +635,9 @@ func _begin_tool_swing(tw: String) -> void:
 	state = ATTACK; combo = 0; combo_reset = 0.6; swing_from = -1.5 * (1.0 if aim.x >= 0.0 else -1.0); swing_to = 0.5 * (1.0 if aim.x >= 0.0 else -1.0); smear_reach = 22.0; smear_heavy = true; smear_t = 9.0
 	if Net.on: _show_swing.call_deferred()
 	if _row_of(aim) != 0: swing_from = 1.5; swing_to = -0.5          # 0.94.0: facing us or away, the tool starts out wide on its own hand's side and comes in to what it strikes (it went from the chest outward)
-	if tw == "sickle": var way := 1.0 if aim.x >= 0.0 else -1.0; swing_from = -1.35 * way; swing_to = 0.62 * way; smear_heavy = false      # a sweep across, low and quick
+	if tw == "sickle":                                                 # a sweep across, low and quick. 1.24.0: as wide as a sword's, so an archer clears a patch as fast as anyone
+		var way := 1.0 if aim.x >= 0.0 else -1.0; swing_from = -1.35 * way; swing_to = 0.62 * way; smear_heavy = false
+		atk[1] = 0.13 * float(G.settings.swing); atk[2] = 0.18 * float(G.settings.swing); atk[3] = 34.0; atk[5] = 120.0; atk_wind = 0.09; atk_t = -atk_wind
 	Sfx.play("swing_heavy" if tw != "sickle" else "swing1", 0.5)
 
 func _take_tool(t: String) -> void:

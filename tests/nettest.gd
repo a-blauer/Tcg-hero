@@ -105,15 +105,16 @@ func _host() -> void:
 	say(await until(func(): return dk("dec_j") >= 4, 20.0), "the joiner sees the fern the host placed (%s s)" % str(G.state.q.get("dec_jt", "-")))
 	for k_d in ["wood", "fiber", "stone", "berries", "ore", "hide", "ingot", "marigold", "resin"]: G.state.items[k_d] = maxi(0, int(G.state.items.get(k_d, 0)) - 200)      # what was lent for decorating goes back: the stock counts below are the ones they were written for
 	await wait(0.5)
-	# 1.14.0: a travel tool is paid for once and picked up by both; the Grand Card Hall is built together
-	var rep240: int = int(G.state.get("rep", 0)); G.state.gold += 800; say(Travel.buy("forest") and Travel.mine("forest"), "the host buys the Bramble Shears for the shop"); G.state.q["hall_h"] = 1
-	say(await until(func(): return dk("hall_j") >= 1, 20.0) and Travel.own() == ["forest"] and Travel.bought().size() == 1, "the joiner picks up a pair too")
+	# 1.24.0: a travel tool is won once, by whoever sits down with its owner, and both have it; the tries are shared too. The Grand Card Hall is built together
+	var rep240: int = int(G.state.get("rep", 0)); ToolDuel.book("forest").left = 3; ToolDuel.book("forest").paid = 1; G.state.q["hall_h"] = 1
+	say(await until(func(): return dk("hall_j") >= 1, 20.0) and ToolDuel.left("forest") == 2 and Travel.won().is_empty(), "the joiner uses one of the three tries the host paid for (%d left)" % ToolDuel.left("forest"))
+	say(Travel.win("forest") and Travel.mine("forest") and not Travel.win("forest"), "the host wins the Bramble Shears"); G.state.q["hall_h"] = 2; say(await until(func(): return dk("hall_j") >= 2, 20.0), "and the joiner has them")
 	G.state.gold += 400
 	for r240 in [["wood", 40], ["stone", 30], ["wheat", 10]]: G.state.items[r240[0]] = int(G.state.items.get(r240[0], 0)) + int(r240[1])
 	G.state["unlocks"] = (G.state.get("unlocks", []) as Array) + ["trophy:meadow"]
-	say(GrandHall.give("wood", 15) == 15, "the host puts some wood into the Hall"); G.state.q["hall_h"] = 2
-	say(await until(func(): return dk("hall_j") >= 2, 20.0) and GrandHall.stage() == 1 and GrandHall.fund().is_empty(), "the joiner puts in the rest and builds the first stage (stage %d, %s)" % [GrandHall.stage(), str(GrandHall.fund())])
-	G.state["grand_hall"] = 0; G.state["rep"] = rep240; G.state.q["hall_h"] = 3; await until(func(): return dk("hall_j") >= 3, 10.0)
+	say(GrandHall.give("wood", 15) == 15, "the host puts some wood into the Hall"); G.state.q["hall_h"] = 3
+	say(await until(func(): return dk("hall_j") >= 3, 20.0) and GrandHall.stage() == 1 and GrandHall.fund().is_empty(), "the joiner puts in the rest and builds the first stage (stage %d, %s)" % [GrandHall.stage(), str(GrandHall.fund())])
+	G.state["grand_hall"] = 0; G.state["rep"] = rep240; G.state["tool_duel"] = {}; G.state.q["hall_h"] = 4; await until(func(): return dk("hall_j") >= 4, 10.0)
 	# 1.16.0: the shop's rank opens things for everyone, and a trophy is the shop's whoever picks it up
 	var rp260 := G.rep(); G.state["unlocks"] = []; G.state["beat"] = {}; G.state["rep"] = int(DB.REP_RANKS[2][0]) - 5; G.state["rank_top"] = 2; await wait(0.3); G.add_rep(10); G.state.q["rank_h"] = 1
 	say(await until(func(): return dk("rank_j") >= 1 and Trophy.mine("meadow") and Plans.beaten("meadow_3"), 20.0) and Ranks.top() == 3, "the joiner picks up the Slime King's crown for the shop"); G.state["rep"] = rp260; G.state.q["rank_h"] = 2; await until(func(): return dk("rank_j") >= 2, 10.0)
@@ -281,15 +282,15 @@ func _join() -> void:
 	var tj: float = await shown_in(w, dk("dec_hu"))
 	say(tj >= 0.0 and tj < 0.6, "the fern the host placed shows in the joiner's shop in %.2f s" % tj)
 	G.state.q["dec_jt"] = "%.2f" % tj; G.state.q["dec_j"] = 4
-	# 1.14.0: a tool the shop has paid for, and the Hall built together
+	# 1.24.0: a tool the host has won, and the Hall built together
 	var told240 := []; var ear240 := func(l, _i): told240.append(String(l))
 	G.news.connect(ear240)
-	say(await until(func(): return dk("hall_h") >= 1 and Travel.paid("forest"), 20.0) and not Travel.mine("forest") and Travel.waiting() == ["forest"], "the host bought a travel tool: one is waiting for the joiner")
-	say(await until(func(): return told240.any(func(l): return String(l).contains("The team bought")), 8.0), "and the joiner is told (%s)" % str(told240))
-	say(Travel.claim("forest") and Travel.mine("forest") and not Travel.claim("forest"), "they pick it up for nothing, once"); G.state.q["hall_j"] = 1
-	say(await until(func(): return dk("hall_h") >= 2 and int(GrandHall.fund().get("wood", 0)) == 15, 20.0), "what the host put into the Hall shows for the joiner")
-	GrandHall.give("gold", 1 << 30); GrandHall.give_all(); say(GrandHall.all_in() and GrandHall.build(), "the joiner puts in the rest and builds"); G.state.q["hall_j"] = 2
-	await until(func(): return dk("hall_h") >= 3, 20.0); G.news.disconnect(ear240); G.state.q["hall_j"] = 3; await wait(0.3)
+	say(await until(func(): return dk("hall_h") >= 1 and ToolDuel.left("forest") == 3, 20.0) and not Travel.mine("forest"), "the joiner sees the three tries the host paid for"); ToolDuel.book("forest").left = 2; await wait(0.4); G.state.q["hall_j"] = 1
+	say(await until(func(): return dk("hall_h") >= 2 and Travel.mine("forest"), 20.0), "the host won a travel tool, and the joiner has it at once")
+	say(await until(func(): return told240.any(func(l): return String(l).contains("beat Hattie Briggs")), 8.0), "and is told (%s)" % str(told240)); G.state.q["hall_j"] = 2
+	say(await until(func(): return dk("hall_h") >= 3 and int(GrandHall.fund().get("wood", 0)) == 15, 20.0), "what the host put into the Hall shows for the joiner")
+	GrandHall.give("gold", 1 << 30); GrandHall.give_all(); say(GrandHall.all_in() and GrandHall.build(), "the joiner puts in the rest and builds"); G.state.q["hall_j"] = 3
+	await until(func(): return dk("hall_h") >= 4, 20.0); G.news.disconnect(ear240); G.state.q["hall_j"] = 4; await wait(0.3)
 	# 1.16.0
 	say(await until(func(): return dk("rank_h") >= 1 and Plans.known("tavern") and G.build_lock("tavern") == "", 20.0) and await until(func(): return String(w.hud.treasure.now.get("name", "")).begins_with("Shop rank 3") or w.hud.treasure.queue.any(func(q): return String(q.name).begins_with("Shop rank 3")), 5.0), "the shop reaches rank 3: the joiner is told, and can build Play Tables")
 	Plans.take("meadow_3", w.hud); say(Trophy.mine("meadow"), "and picks up a trophy"); G.state.q["rank_j"] = 1; await until(func(): return dk("rank_h") >= 2, 20.0); G.state.q["rank_j"] = 2
@@ -639,8 +640,7 @@ func _border() -> void:
 	var w = main.world; var p = w.player; await wait(1.0)
 	if host: say(Net.host_start() == "", "the host opens its game to others, and runs the place it stands in")
 	for z in Travel.TOOLS:
-		Travel.bought()[z] = 1
-		if not Travel.own().has(z): Travel.own().append(z)
+		Travel.won()[z] = 1
 	w.leave(); w.arrive("meadow"); w.spawn_t = 99999.0; p.iframes = 99999.0
 	say(await until(func(): return puppets(w).size() == 1, 60.0), "the two are together in the Greenmeadow"); G.state.q["b_t" + role] = 1; await until(func(): return step("b_thost") == 1 and step("b_tjoin") == 1, 40.0)
 	# a place on either side of the line between the first two zones, with open ground round it

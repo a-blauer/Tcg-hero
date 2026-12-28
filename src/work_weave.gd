@@ -50,7 +50,7 @@ const WAIT := 1.5               # how long a loose end lasts before it leaves a 
 func begin() -> void:
 	view = "top"; steps = []; dyes = DYES.get(String(opts.get("cloth", "cloth")), DYES.cloth)
 	if tier >= 3:
-		ROWS = 12; rh = 7.0; steps = ["Tie every thread that breaks"]; hint = "Click each thread that breaks before it leaves a gap in the cloth."
+		ROWS = 12; rh = 7.0; steps = ["Tie the broken threads"]; hint = "Click each thread that breaks before it leaves a gap in the cloth."
 		tool_note = "It weaves by itself: %d batches of cloth at a time." % batch; ya = LOOM.position.y + 48.0; yb = ya; half = 9.0; return
 	for i in ROWS: steps.append("Weave row %d" % (i + 1))
 	half = 7.0 * ease; tool_note = "The cord throws the shuttle: %d batches of cloth at a time." % batch if tier == 2 else ""

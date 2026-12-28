@@ -18,7 +18,7 @@ var hi := 82.0
 var foil := Color("7a4eb0")
 
 func begin() -> void:
-	view = "top"; steps = ["Slide the cards into the wrapper", "Seal the top edge, left to right", "Seal the bottom edge, right to left"]; hint = "Drag the cards into the open wrapper."
+	view = "top"; steps = ["Put the cards in", "Seal the top edge", "Seal the bottom edge"]; hint = "Drag the cards into the open wrapper."
 	lo = 70.0 - 34.0 * ease; hi = 70.0 + 34.0 * ease; foil = opts.get("foil", Color("7a4eb0"))
 	for k in 2: marks[k].resize(int(PACK.size.x) - 8)
 

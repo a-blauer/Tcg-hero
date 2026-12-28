@@ -39,7 +39,7 @@ var art: FieldArt                # 0.92.9: the paste drawn as pixel art in whole
 var art_p0 := Color(0, 0, 0, 0)
 
 func begin() -> void:
-	view = "top"; steps = ["Grind the paste until the grit is gone", "Scrape it up and carry it to the jar"]; hint = "Hold the mouse down on the slab and rub where the grit is."
+	view = "top"; steps = ["Grind out the grit", "Scrape it into the jar"]; hint = "Hold the mouse down on the slab and rub where the grit is."
 	tool_note = "Can't spill. Stop when it is smooth, or the ink gets thin."
 	if opts.has("dark"): dark = opts.dark
 	if opts.has("bit"): bit_col = opts.bit

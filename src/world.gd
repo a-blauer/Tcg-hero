@@ -841,7 +841,7 @@ const HOUSE_DRESS := {
 	"exchange": [["i", "in2_vault", 3, 0], ["i", "in2_slabs", 15, 0], ["i", "in2_slabs", 17, 0], ["i", "in_packs", 0, 2], ["i", "in_packs", 20, 2], ["i", "in_cardcase", 6, 4], ["i", "in_cardcase", 13, 4], ["i", "in2_island", 4, 7], ["i", "in2_island", 14, 7],
 		["i", "in_pedestal", 0, 5], ["i", "in_pedestal", 21, 5], ["i", "in2_album", 0, 7], ["i", "in2_album", 21, 7], ["i", "in2_globe", 7, 1], ["i", "in_rope", 9, 10], ["i", "in_rope", 12, 10], ["i", "in_armchair", 1, 10], ["i", "in_armchair", 20, 10], ["i", "in_plant", 0, 11], ["i", "in_plant", 21, 11]],
 	"tavern": [["r", "rug_hide", 1, 2], ["i", "in_counter_tavern", 18, 3], ["i", "in_kegs", 20, 0], ["i", "in_kegs", 22, 0], ["i", "in2_piano", 5, 1], ["i", "in_armchair", 0, 3], ["i", "in_armchair", 3, 3], ["i", "in_stool", 13, 4], ["i", "in_stool", 15, 4], ["i", "in_stool", 18, 4], ["i", "in_stool", 21, 4],
-		["i", "in_playtable", 1, 6], ["i", "in_playtable", 19, 6], ["i", "in_playtable", 7, 5], ["i", "in_playtable", 13, 7], ["i", "in_playtable", 5, 9], ["i", "in2_darts", 23, 6], ["i", "in_bench", 10, 11], ["p", "barrel", 23, 10], ["p", "barrel", 22, 10], ["i", "in_plant", 0, 12], ["i", "in_plant", 20, 12]],
+		["i", "in_playtable", 1, 6], ["i", "in_playtable", 19, 6], ["i", "in_playtable", 7, 5], ["i", "in_playtable", 13, 7], ["i", "in_playtable", 5, 9], ["r", "in2_rug", 8, 9], ["i", "in2_dueltable", 9, 10], ["i", "in2_darts", 23, 6], ["i", "in_bench", 2, 12], ["p", "barrel", 23, 10], ["p", "barrel", 22, 10], ["i", "in_plant", 0, 12], ["i", "in_plant", 20, 12]],
 	"guild": [["i", "in2_stairs", 6, 0], ["i", "in2_skull", 10, 0], ["i", "in_banner", 9, 0], ["i", "in_banner", 13, 0], ["i", "in2_board", 14, 1], ["i", "in_weapons", 17, 0], ["i", "in_armor", 20, 0], ["i", "in_armor", 21, 0], ["i", "in_chest", 0, 0], ["i", "in_chest", 5, 0],
 		["i", "in2_longtable", 0, 7], ["i", "in_bench", 0, 9], ["i", "in_bench", 3, 9], ["i", "in_dummy", 15, 7], ["i", "in_dummy", 20, 9], ["i", "in2_target", 17, 5], ["i", "in2_target", 19, 5], ["i", "in_trophy", 12, 8], ["i", "in_plant", 0, 11], ["i", "in_plant", 21, 11]],
 	# 1.2.0: the Champions' Hall: the desk under two bracket boards and the Ring's banners, the prizes on their podium, eight numbered tables
@@ -1055,7 +1055,7 @@ func _house_dress(id: String) -> void:
 			var tl := g.create_tween().set_loops(); var x0 := g.position.x
 			tl.tween_interval(2.0 + n_f * 0.7); tl.tween_property(g, "position:x", x0 + 6.0, 0.6); tl.tween_interval(2.4); tl.tween_property(g, "position:x", x0, 0.6)
 	if id == "hall": var hc := HallCards.new(); town.things.append_array(hc.hang(self, r)); add_child(hc); nodes.append(hc); town.things.append_array(Trophy.show_in(self, r, nodes))
-	if id == "tavern": nodes.append_array(_tavern_tables(nodes.filter(func(q): return q is Sprite2D and String(q.get_meta("prop", "")) == "in_playtable")))
+	if id == "tavern": nodes.append_array(_tavern_tables(nodes.filter(func(q): return q is Sprite2D and String(q.get_meta("prop", "")) == "in_playtable"))); _duel_table(nodes)
 	for s2 in nodes.duplicate():                                         # 0.92.0: what glows in the room lights it (a counter's lamp, the cauldron's brew); the fires and lamps on the back wall are ShopRoom's
 		if s2 is Sprite2D and s2.has_meta("prop"):
 			var pm: Dictionary = DB.props.get(String(s2.get_meta("prop")), {})
@@ -1071,7 +1071,7 @@ func _house_dress(id: String) -> void:
 	Speech.say(k, String(sh.keeper), String(sh.hello))
 
 ## Where the hips of someone on a table's left and right stool go, in pixels of the table's picture (art92_cityin_props.py).
-const STOOLS := {"in_playtable": [Vector2(5.0, 22.0), Vector2(45.0, 22.0)], "in_table_tea": [Vector2(4.0, 17.0), Vector2(30.0, 17.0)], "in2_showtable": [Vector2(4.0, 16.0), Vector2(62.0, 16.0)]}
+const STOOLS := {"in_playtable": [Vector2(5.0, 22.0), Vector2(45.0, 22.0)], "in2_dueltable": [Vector2(5.0, 27.0), Vector2(61.0, 27.0)], "in_table_tea": [Vector2(4.0, 17.0), Vector2(30.0, 17.0)], "in2_showtable": [Vector2(4.0, 16.0), Vector2(62.0, 16.0)]}
 func seat_at(s: Sprite2D, path: String, table: Sprite2D, side: String) -> void:
 	## Sits someone side on at a table, facing across it: hips on the stool, lap at the table's edge, drawn over it.
 	var st := Town.seated_tex(path); var hip: Vector2 = st[1]; var left := side == "r"; var o: Vector2 = STOOLS[String(table.get_meta("prop"))][1 if left else 0]; var at := table.position + table.offset + o
@@ -1099,6 +1099,27 @@ func _tavern_tables(tables: Array) -> Array:
 		var at := Vector2((r.position.x + int(st[1]) + 1.5) * T, (r.position.y + int(st[2]) + 1.0) * T)
 		town.things.append({"pos": at, "r": 34.0, "text": "Play %s  (%s, %s gold buy-in)" % [String(pl.name), String(tier[0]), Coin.s(int(pl.stake))], "cb": func(): hud.open(TableWindow.new(hud, pl)), "poi": "house", "table": String(pl.name)})
 	return nodes
+
+func _duel_table(nodes: Array) -> void:
+	## 1.24.0: the back table: whoever plays for the next travel tool, sitting on its left and facing the door, and the tool on the cushion. Once they are beaten they stay until you
+	## leave the room, and the next one is there when you come back. With all eleven beaten the table is anybody's.
+	var tb: Array = nodes.filter(func(q): return q is Sprite2D and String(q.get_meta("prop", "")) == "in2_dueltable"); var z := ToolDuel.now()
+	if tb.is_empty() or z == "": return
+	var table: Sprite2D = tb[0]; var g := Sprite2D.new(); seat_at(g, ToolDuel.actor(z), table, "l"); g.set_meta("net_mirror", true); g.set_meta("folk", true); g.set_meta("duel", z); ents.add_child(g); nodes.append(g)
+	var ic := Sprite2D.new(); ic.texture = Travel.icon(z, 24); ic.centered = false; ic.name = "prize"; ic.position = table.offset + Vector2(21, -6); table.add_child(ic)
+	var tag := Label.new(); tag.theme = DB.theme; tag.text = ToolDuel.who(z); tag.add_theme_font_override("font", DB.fonts["Jersey10-Regular"]); tag.add_theme_font_size_override("font_size", 16); tag.add_theme_color_override("font_color", Color("ffd24a"))
+	tag.add_theme_color_override("font_outline_color", Color("1a1220")); tag.add_theme_constant_override("outline_size", 4); tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; tag.size = Vector2(100, 14); tag.position = Vector2(-50, g.offset.y - 13.0); tag.z_index = 40; tag.name = "tier"; g.add_child(tag)
+	town.things.append({"pos": table.position + table.offset + Vector2(33, 34), "r": 52.0, "text": "Play %s for the %s" % [ToolDuel.who(z), Travel.name_of(z)], "cb": func(): _duel(z), "poi": "house", "duel": z})
+	if not G.changed.is_connected(duel_over): G.changed.connect(duel_over)
+func duel_over() -> void:
+	## The tool has been won (by whoever plays here): the cushion is empty, and there is only somebody to talk to.
+	for g in live.get("house", []):
+		if not is_instance_valid(g) or not g.has_meta("duel") or not Travel.mine(String(g.get_meta("duel"))): continue
+		for h in live["house"]: if is_instance_valid(h) and h is Node and h.has_node("prize"): h.get_node("prize").visible = false
+		for th in town.things: if String(th.get("duel", "")) == String(g.get_meta("duel")): th["text"] = "Talk to %s" % ToolDuel.who(String(g.get_meta("duel")))
+func _duel(z: String) -> void:
+	if Travel.mine(z): Speech.say(live["house"].filter(func(n): return is_instance_valid(n) and n is Sprite2D and String(n.get_meta("duel", "")) == z)[0], ToolDuel.who(z), String(ToolDuel.foe(z).won)); return      # beaten a moment ago
+	hud.open(DuelWindow.new(hud, z))
 
 # ------------------------------------------------------------------ the night
 var sleeping := false
@@ -2890,7 +2911,7 @@ func route_goal(isle: String) -> Dictionary:
 		if nz == "" or G.town(nz).found: return {}
 		var k := order.find(isle); var pb := pass_tile(k); var on := String(DB.BIOME[nz].name)      # 1.14.0: what stands along the border, and the tool that gets you through it
 		var bank := Vector2(pb.x, pb.y + (barrier_half(k, float(pb.x)) if BARRIER.has(k) else BorderLand.HALF) + 3.0)
-		if not Travel.mine(nz): return {"t": bank, "text": ("Pick up your %s at %s" if Travel.paid(nz) else "Buy the %s at %s") % [Travel.name_of(nz), Travel.shop()], "short": "On to %s" % on}
+		if not Travel.mine(nz): return {"t": bank, "text": "Win the %s at %s" % [Travel.name_of(nz), ToolDuel.place().replace("The ", "the ")], "short": "On to %s" % on}
 		return {"t": bank, "text": "Go north through %s into %s" % [String(Travel.TOOLS[nz].what), on], "short": "On to %s" % on}
 	var m := mouth_of(isle)
 	if m.is_empty():                                                 # 0.68.0: an optional boss: the road leads to its ground, once you are a match for it; before that, to where its zone's enemies hunt

@@ -22,7 +22,7 @@ var dark := Color("3a2a6e")
 var bit_col := Color("b8324a")
 
 func begin() -> void:
-	view = "top"; steps = ["Drop the pieces in the pot", "Crush each piece with the paddle", "Stir until the color is right", "Bottle it"]; hint = "Drag each piece from the tray into the pot."
+	view = "top"; steps = ["Fill the pot", "Crush the pieces", "Stir until it's ready", "Bottle it"]; hint = "Drag each piece from the tray into the pot."
 	var gel: bool = String(opts.get("kind", "berries")) == "gel"; dark = Color("1e5a5e") if gel else Color("3a2a6e"); bit_col = Color("6fd6c0") if gel else Color("b8324a")
 	if opts.has("dark"): dark = opts.dark
 	if opts.has("bit"): bit_col = opts.bit

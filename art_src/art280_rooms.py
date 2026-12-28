@@ -305,6 +305,25 @@ def _(v):
     v.box(4, 10, 20, 12, 12, 24, ('gold', 4), flat=True); [v.box(x, 10, 24, x + 2, 12, 28, ('gold', 4), flat=True) for x in (4, 7, 10)]; v.box(4, 10, 7, 12, 11, 9, ('ui_paper', 3), flat=True); v.box(4, 10, 11, 10, 11, 12, ('ui_paper', 3), flat=True)
 
 
+@furn('in2_dueltable', 4, 2, 32, 'candle')
+def _(v):
+    """1.24.0: the back table of the Gilded Hand, where whoever has the next travel tool plays for it: longer than the others, a red cloth with a gold
+    fringe hanging down its front, a green playmat, a deck at each end, two brass candlesticks and, at the back between them, a purple cushion. What lies on
+    the cushion (the tool) is put there by World._duel_table."""
+    table(v, 8, 5, 56, 27, 11)
+    v.box(8, 26, 5, 56, 28, 11, ('cloth_red', 2)); v.box(8, 27, 4, 56, 28, 5, ('gold', 3))
+    for x in range(9, 56, 3): v.box(x, 27, 3, x + 1, 28, 4, ('gold', 3))
+    v.box(8, 5, 11, 56, 27, 12, ('cloth_red', 3), flat=True); v.box(8, 26, 11, 56, 27, 12, ('gold', 3), flat=True); v.box(8, 5, 11, 56, 6, 12, ('gold', 2), flat=True)
+    v.box(13, 12, 12, 51, 25, 13, ('cloth_green', 2), flat=True); v.box(13, 12, 12, 51, 13, 13, ('gold', 3), flat=True); v.box(13, 24, 12, 51, 25, 13, ('gold', 3), flat=True); v.box(31, 13, 12, 33, 24, 13, ('cloth_green', 1), flat=True)
+    v.box(14, 14, 13, 18, 19, 16, ('cloth_blue', 3)); v.box(46, 18, 13, 50, 23, 16, ('cloth_purple', 3))
+    for i, (x, y) in enumerate(((20, 14), (25, 14), (35, 14), (40, 14), (20, 19), (25, 19), (35, 19), (40, 19))): card(v, x, y, 13, CARDC[(i * 2 + 1) % len(CARDC)])
+    v.box(25, 6, 12, 39, 11, 14, ('cloth_purple', 2)); v.box(26, 7, 14, 38, 11, 15, ('cloth_purple', 3))
+    for x in (25, 38): v.box(x, 10, 12, x + 1, 11, 14, ('gold', 4), flat=True)
+    for x in (18, 46):
+        v.cyl(x, 8, 2.2, 12, 13, BRASS); v.box(x - 1, 7, 13, x + 1, 9, 18, BRASS); v.cyl(x, 8, 1.8, 18, 19, BRASS); v.box(x - 1, 7, 19, x + 1, 9, 23, ('fur_cream', 4)); v.box(x - 1, 7, 23, x + 1, 9, 26, ('light_warm', 2), glow=True)
+    stool(v, 3, 17, 10, seat=('cloth_red', 3)); stool(v, 61, 17, 10, seat=('cloth_purple', 3))
+
+
 @furn('in2_showtable', 4, 2, 24)
 def _(v):
     """The show table: black lacquer and gold, green felt, a match laid out for whoever stops to watch, a chair at each end."""
@@ -469,6 +488,7 @@ def furniture():
         info = {}; im = v.turned(0).render(info=info); d = {}
         if n in LIGHT and 'glow' in info: gx, gy, _ = info['glow']; d = {'light': LIGHT[n], 'lx': int(round(gx)), 'ly': int(round(gy - info['top']))}
         out[n] = (im, d)
+    out['in2_rug'] = (PR.rug_img(96, 64, ('cloth_navy', 2), ('cloth_navy', 1), ('gold', 3)), {'solid': False}); FOOT['in2_rug'] = (6, 4)      # 1.24.0: under the back table of the Gilded Hand
     import art282_beasts as B                                         # the ball the Great Scarab rolls, an eighth of a turn apart (BossFight._turn)
     for k in range(8): C = B.Canvas(144); B.G, was = 999.0, B.G; B.sunball(C, B.FM['desert'], (72, 100), 15.5, k * math.pi / 4); B.G = was; im = C.image().crop((55, 83, 89, 117)); out['sunball_%d' % k] = (im, {'solid': False}); FOOT['sunball_%d' % k] = (1, 1)
     for k, (im, ft) in B.ring_props().items(): out[k] = (im, {}); FOOT[k] = ft      # what stands in the rings of the Broodmother and the Tide Queen

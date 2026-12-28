@@ -59,7 +59,7 @@ Up to eight players in one shop, over the internet or at home. Everyone needs th
 - **Essence.** Five kinds: Common, Uncommon, Rare, Epic and Mythic. A Common essence can become any creature from any zone you have visited, of that rarity or better; one in four becomes a spell or utility card. The harder the zone, the more often enemies drop it. Once you have discovered a card, you can reprint it with paper and one essence of its rarity.
 - **Making a card.** Four stations: paper (from fiber), ink (four colors, from plants and minerals), print, cut. Work any station yourself (F): each is a short job done with the mouse, and a streak of good work pays extra. Or hire staff to run it. Better models turn out more. Poor work shows on the card, and lowers its price.
 - **Selling.** Customers pick from your Display Cases and bring the card to the counter. Serve them, or hire a clerk. A better shop draws more of them. Selling many copies of a card lowers what the next one fetches; the market recovers.
-- **The world.** Twelve zones in four regions, one after another to the north, all one open land. Each has villages, caves, great beasts, treasures and a lord. Something blocks the way into every zone past the first: brambles, wasps, a river, a blizzard. One tool gets you past each, and Stride & Sole, by the North Gate, sells them for gold. The blimp flies you to any station you have found.
+- **The world.** Twelve zones in four regions, one after another to the north, all one open land. Each has villages, caves, great beasts, treasures and a lord. Something blocks the way into every zone past the first: brambles, wasps, a river, a blizzard. One tool gets you past each, and you win it at cards: its owner sits at the back table of the Gilded Hand and plays you for it, each a better player than the last. The blimp flies you to any station you have found.
 - **Underground.** Twenty-four caves and four great dungeons. The Harvest Barrow is a ring inside a ring, with millstones that still roll. The Mycelium Deeps are islands in a black lake: wake the glowcaps to open the way. In the Ossuary the dead get up again while a grave light burns. In the Troll Ice Caves the floor slides, and icicles fall on you and the trolls alike.
 - **Enemies.** Each has its own attacks. From the second region on, each also has a habit to learn: some have shells you must get behind or plates to crack, some dodge or dig, some flank in packs, some shield an ally, and some rise again once. The Codex says what each does once you have met it.
 - **Bosses.** Thirty-six, three to a zone. Each has its own ground and its own way of fighting, and teaches you plans for new things to build. They come back after three days.
@@ -69,7 +69,7 @@ Up to eight players in one shop, over the internet or at home. Everyone needs th
 
 ## The Ring, the card game
 
-- A deck is 20 cards, at most two of any one. For friendly games the house fills the empty places with plain cards. Tournaments want 20 of your own.
+- A deck is 20 cards, at most two of any one. For friendly games the house fills the empty places with plain cards. Tournaments and the games for travel tools want 20 of your own.
 - Three lanes. Creatures, spells and traps cost spirit. You get more each round, and what you do not spend is kept, up to 10.
 - Each round both sides fight. A creature strikes what faces it in its lane; if the lane is clear it strikes the rival player, who has 16 health.
 - "If you fight now" shows what will happen before you press Fight.
@@ -176,6 +176,19 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 **Changes in 0.25.3.** Title picture again. The hero now holds the sword raised straight overhead, with a glint at its point. The right side is cleared: the string lights, flower bed, drying line and poles are gone, the house stands further right, and in front of it is one newly drawn printing press: a wooden frame with two rollers, a crank, four pots of ink in a row on top, and a sheet of six cards coming out of the rollers.
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
+
+**Changes in 1.24.0: Win your way north.**
+- **Travel tools are won, not bought.** Each of the eleven tools now belongs to someone who plays cards for it at the back table of the Gilded Hand. Hattie Briggs, who trims hedges in Thornwood, has the Bramble Shears and is an easy first game. Ingrid Solberg has the Fur Coat and hasn't lost in nine winters. Each one plays better than the last and has a stronger deck with rarer cards.
+- **How it works.** The buy-in is what the tool used to cost, and it is good for three tries. Win one game and the tool is free for everyone who plays in your shop, right away. Lose all three and it takes another buy-in. A draw gives the try back; leaving early loses it. You play 20 cards of your own, and the house lends you none.
+- **Know who you are up against.** Their page shows how hard they play, how strong their deck is next to yours, what hits it harder, and every card of theirs you have seen so far.
+- **You keep the tools you have.** Stride & Sole still sells running soles, and shows who plays for each tool.
+- **The goals** ask for 20 cards of your own in your deck before the first travel tool.
+- **The side panel at a station always fits.** It could run off the bottom of the screen and take the Stop button with it. Every line is short now, and after cutting you see pictures of the cards you made.
+- **Every hammer blow has a green zone.** Putting the bands on a cannon and the heads on axes and tools never showed how hard to hit.
+- **Archers and mages clear plants faster.** The sickle swings wider and quicker.
+- **Fixed:** in a new game, iron, steel and mithril gear could unlock without beating the boss who teaches it, as soon as the game was closed and opened again. If that happened to you, those grades are locked again until you beat the boss. You keep anything you made.
+- **Fixed:** a note about a change to your save was never shown when you opened it.
+- Everyone who plays together needs this version.
 
 **Changes in 1.23.0: Shots that land, and enemies you can tell apart by ear.**
 - **Enemies sound different now.** Every attack used to make the same ping. Now you hear what is coming: a bowstring pulled back, a club lifted, jaws opening, rock grinding, a spell building up, and then the blow itself. Goblins, trolls, insects, ghosts and the rest each have their own voices, and a giant sounds bigger than a runt. There are 68 new sounds in 204 takes. The warning still comes 0.4 seconds before the blow, and only from an enemy that is coming for you.

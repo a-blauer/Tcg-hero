@@ -147,6 +147,7 @@ func _ready() -> void:
 	G.tip_shown.connect(func(text):
 		tip_queue.append(text)
 		while tip_queue.size() > 2: tip_queue.pop_front())                 # never a backlog: older ones are in the journal
+	tip_queue.append_array(G.tips_wait.slice(-2)); G.tips_wait = []
 	G.toast.connect(toast); G.news.connect(func(text, icon): news_queue.append([text, icon]); news_queue = news_queue.slice(-3)); G.journal_changed.connect(_quest); _quest(); G.ranked_up.connect(func(r: int): Ranks.found(self, r))
 	G.settings_changed.connect(_lay); _lay()
 
@@ -298,7 +299,7 @@ func _draw_feed() -> void:
 
 func fly_to(nm: String, si := -1) -> void:
 	## Off to a place by blimp; to a zone, at one of its stations you have found (si -1: the first of them).
-	if G.isle_gate(nm) == "tool": G.toast.emit("Pick up your %s at %s first." % [Travel.name_of(nm), Travel.shop()], "lock"); return
+	if G.isle_gate(nm) == "tool": G.toast.emit(Travel.need_line(nm), "lock"); return
 	if G.isle_gate(nm) != "": G.toast.emit("The blimp flies to %s once you find one of its stations." % String(DB.BIOME[nm].name), "lock"); return
 	if DB.BIOMES.has(nm) and (si < 0 or not G.station_found(nm, si)): si = int(G.stations_found(nm)[0]) if not G.stations_found(nm).is_empty() else 0
 	var f := Flight.new(); f.hud = self; f.dest = nm; f.si = maxi(si, 0); root.add_child(f)

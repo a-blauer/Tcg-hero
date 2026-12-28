@@ -199,6 +199,19 @@ def torso_front(fig, b, o, view):
         if view == 'f': fig.put(X(0), top + 3, 'scarf', 1); fig.put(X(1), top + 3, 'scarf', 1)
     elif neck == 'collar' and view == 'f':
         for x, tt in ((-2, 4), (-1, 3), (0, 3), (1, 2)): fig.put(X(x), top, 'shirt', tt)
+    elif neck == 'fur':                                                  # 1.24.0: a thick fur collar lying on the shoulders
+        a0, a1 = spans[0][1], spans[0][2]; fr = span_mask([(top - 1, a0 + 1, a1 - 1), (top, a0 - 1, a1 + 1), (top + 1, a0 - 1, a1 + 1)] + ([(top + 2, a0, a0 + 2), (top + 2, a1 - 2, a1)] if view == 'f' else [(top + 2, a0 + 1, a1 - 1)]), fig)
+        fig.fill(fr, 'fur_cream', col_tones(fr, 3, 2))
+        for x in range(a0 - 1, a1 + 2, 2): fig.put(X(x), top + 1, 'fur_cream', 1)
+    if o.get('mask') and view == 'f':                                    # 1.24.0: a spore mask hanging at the chest: teal, with a filter on each side
+        for y in (top + 2, top + 3):
+            for x in range(-2, 2): fig.put(X(x), y, 'cloth_teal', 3 if x < 0 else 2)
+        for x in (-3, 2): fig.put(X(x), top + 3, 'iron', 4); fig.put(X(x), top + 4, 'iron', 2)
+        fig.put(X(-1), top + 4, 'cloth_teal', 1); fig.put(X(0), top + 4, 'cloth_teal', 1); fig.put(X(-2), top + 2, 'magic_green', 3); fig.put(X(1), top + 2, 'magic_green', 3)
+    if o.get('rope'):                                                    # 1.24.0: a coil of rope worn across the body
+        n = belt - top
+        for i in range(n):
+            x = (-3 + int(i * 6 / max(1, n - 1))) * (1 if view == 'f' else -1); fig.put(X(x), top + i, 'straw', 4 if i % 2 else 3); fig.put(X(x + 1), top + i, 'straw', 2)
     if o.get('deck') and view == 'f':                                    # the deck box on the hip
         for y in (belt, belt + 1):
             for x in (spans[-1][2], spans[-1][2] + 1): fig.put(X(x), y, 'cloth_purple', 3 if y == belt else 2)
@@ -297,6 +310,14 @@ def torso_side(fig, b, o):
         sc = span_mask([(top, sx0 + 1 + dx, sx1 + dx), (top + 1, sx1 + dx, sx1 + 1 + dx), (top + 2, sx1 + dx, sx1 + dx)], fig)      # wound at the neck, its end hanging at the front
         fig.fill(sc, 'scarf', col_tones(sc, 2, 1))
     elif neck == 'collar': fig.put(X(sx1 + dx), top, 'shirt', 4)
+    elif neck == 'fur':
+        fr = span_mask([(top - 1, sx0 + 1 + dx, sx1 + dx), (top, sx0 + dx, sx1 + 1 + dx), (top + 1, sx0 + dx, sx1 + 1 + dx), (top + 2, sx1 - 1 + dx, sx1 + 1 + dx)], fig); fig.fill(fr, 'fur_cream', col_tones(fr, 3, 2))
+        for x in range(sx0 + dx, sx1 + dx + 1, 2): fig.put(X(x), top + 1, 'fur_cream', 1)
+    if o.get('mask'):
+        for y in (top + 2, top + 3): fig.put(X(sx1 + dx), y, 'cloth_teal', 3); fig.put(X(sx1 + 1 + dx), y, 'cloth_teal', 2)
+        fig.put(X(sx1 + dx), top + 4, 'iron', 3)
+    if o.get('rope'):
+        for i in range(belt - top): x = sx0 + dx + min(i, sx1 - sx0); fig.put(X(x), top + i, 'straw', 4 if i % 2 else 3); fig.put(X(x + 1), top + i, 'straw', 2)
     if o.get('deck'):
         for y in (belt, belt + 1):
             fig.put(X(sx0 + dx), y, 'cloth_purple', 3 if y == belt else 2); fig.put(X(sx0 + 1 + dx), y, 'cloth_purple', 3 if y == belt else 2)
@@ -358,6 +379,7 @@ def figure(o, view, frame, parts=('body', 'arms', 'head', 'hair', 'beard', 'eyew
         if 'eyewear' in parts and o.get('eyewear', 'none') != 'none': eyewear(fig, view, b.hx, b.hy, o['eyewear'])      # 0.92.11
         if hair: hair_over(fig, hair, view, b, low)
         if 'hat' in parts and o.get('hat'): hat(fig, o['hat'], view, b, o)
+        if 'hat' in parts and o.get('goggles'): goggles(fig, view, b, o['goggles'])
         if 'helm' in parts and o.get('helm'): helm(fig, int(o['helm']), view, b)
         if draw_arms: arm(fig, b, 0, sleeve)
     else:
@@ -370,6 +392,7 @@ def figure(o, view, frame, parts=('body', 'arms', 'head', 'hair', 'beard', 'eyew
         if 'eyewear' in parts and o.get('eyewear', 'none') != 'none': eyewear(fig, view, b.hx, b.hy, o['eyewear'])      # 0.92.11
         if hair: hair_over(fig, hair, view, b, low)
         if 'hat' in parts and o.get('hat'): hat(fig, o['hat'], view, b, o)
+        if 'hat' in parts and o.get('goggles'): goggles(fig, view, b, o['goggles'])
         if 'helm' in parts and o.get('helm'): helm(fig, int(o['helm']), view, b)
     return fig
 

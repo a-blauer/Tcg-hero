@@ -27,7 +27,7 @@ var tol := 7.0
 
 func begin() -> void:
 	view = "top"; runs_on = true; want_n = clampi(int(opts.get("packs", batch)), 1, 3); steps = []
-	for k in want_n: steps.append("Drop the cards into a pocket" if k == 0 else "Now the next pocket")
+	for k in want_n: steps.append("Fill the pocket" if k == 0 else "Fill the next pocket")
 	hint = "Click to drop the cards when a pocket is right under the chute."
 	tool_note = "Wraps and seals by itself, %d packs per run." % want_n if want_n > 1 else "Wraps and seals the pack for you."
 	foil = opts.get("foil", Color("7a4eb0")); tol = 7.0 * ease; run = float(last_piece.get("run", rng.randf_range(0.0, PITCH))); full = (last_piece.get("full", {}) as Dictionary).duplicate(); out = int(last_piece.get("out", 0))

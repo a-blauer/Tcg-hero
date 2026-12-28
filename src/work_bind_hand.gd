@@ -15,7 +15,7 @@ var dev_n := 0
 var poke := 0.0
 
 func begin() -> void:
-	view = "top"; pick(); steps = ["Punch a hole at every cross", "Stitch from hole to hole"]; hint = "Click each cross to punch a hole through it."
+	view = "top"; pick(); steps = ["Punch the holes", "Sew through the holes"]; hint = "Click each cross to punch a hole through it."
 	var r := COVER; var x0 := r.get_center().x + SPINE / 2.0 + 14.0; var x1 := r.end.x - 14.0; var y0 := r.position.y + 16.0; var y1 := r.end.y - 16.0
 	marks = [Vector2(x0, y0), Vector2((x0 + x1) / 2.0, y0), Vector2(x1, y0), Vector2(x1, y0 + (y1 - y0) / 3.0), Vector2(x1, y1 - (y1 - y0) / 3.0), Vector2(x1, y1), Vector2((x0 + x1) / 2.0, y1), Vector2(x0, y1)]
 

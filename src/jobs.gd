@@ -89,7 +89,7 @@ static func print_run(st: Dictionary) -> Dictionary:
 		for e in G.proofs():
 			if cards.size() < cap: cards.append(e.c)
 	return {"title": title(st), "game": "press", "uses": cost, "makes": {}, "opts": {"cards": cards, "inks": G.run_inks(st)}, "st": st, "extra_of": cost,
-		"note": "Prints up to %d proofs. Good work adds half a grade of quality, great work a full one." % cap, "tiers": grade_up(st),
+		"note": "Prints up to %d proofs. Good work adds half a grade of quality, great work a full one." % cap, "gives": "Quality of the cards", "tiers": grade_up(st),
 		"can": func() -> bool: return not G.next_proof(st).is_empty(),
 		"make": func(grade: int) -> String:
 			var n := 0
@@ -99,21 +99,23 @@ static func print_run(st: Dictionary) -> Dictionary:
 			return ("%d printed sheet%s, ready to cut" % [n, "" if n == 1 else "s"]) if n > 0 else ""}
 
 static func cut_run(st: Dictionary) -> Dictionary:
-	var cards := []; var cap: int = DB.RUN * G.batch(st)
+	var cards := []; var cap: int = DB.RUN * G.batch(st); var done := []      # 1.24.0: `done`: the cards themselves, for the ticket to show
 	for e in G.line_at(1):
 		if cards.size() < cap: cards.append(e.c)
 	return {"title": title(st), "game": "cut", "uses": {}, "makes": {}, "opts": {"stuff": "cards", "cards": cards}, "extra_of": {"paper": cards.size()},
-		"note": "Cuts up to %d cards. Good work adds half a grade of quality, great work a full one." % cap, "tiers": grade_up(st),
+		"note": "Cuts up to %d cards. Good work adds half a grade of quality, great work a full one." % cap, "gives": "Quality of the cards", "tiers": grade_up(st), "cards": done,
 		"can": func() -> bool: return not G.line_at(1).is_empty(),
 		"make": func(grade: int) -> String:
-			var names := []
+			done.clear(); var how := {}
 			for i in cap:
 				var c := G.cut_next(st, [0.0, 0.5, 1.0][grade] + G.perk("sharp_blade") + G.perk("master_blade") + 0.001)
 				if c.is_empty(): break
-				names.append("%s %s" % [String(DB.QUALITY[int(c.q)]).to_lower(), G.inst_name(c) if G.is_spell(c) else String(DB.species[c.sp].name)])
-			var back := 1 if (not names.is_empty() and randf() < G.perk("offcuts") + G.perk("spare_sheet")) else 0
+				done.append(c); how[int(c.q)] = int(how.get(int(c.q), 0)) + 1
+			var back := 1 if (not done.is_empty() and randf() < G.perk("offcuts") + G.perk("spare_sheet")) else 0
 			if back > 0: G.add("paper", 1)
-			return ("%d card%s: %s%s" % [names.size(), "" if names.size() == 1 else "s", ", ".join(names), ", and a sheet of paper from the scraps" if back > 0 else ""]) if not names.is_empty() else ""}
+			if done.is_empty(): return ""
+			var ks: Array = how.keys(); ks.sort(); ks.reverse()          # "9 fine cards", or "2 pristine and 7 fine cards" where they came out differently
+			return "%s card%s%s" % [" and ".join(ks.map(func(k): return "%d %s" % [int(how[k]), String(DB.QUALITY[int(k)]).to_lower()])), "" if done.size() == 1 else "s", ", and a sheet of paper from the scraps" if back > 0 else ""]}
 
 static func seal(st: Dictionary) -> Dictionary:
 	## Sealing a pack by hand: five Commons and a Rare you printed, and the seam is your own, and a tight one sells. (0.88.0: no more island boosters from essence.)
@@ -123,7 +125,7 @@ static func seal(st: Dictionary) -> Dictionary:
 			var bs: Array = G.boosters()
 			for i in mini(n, bs.size()): bs[bs.size() - 1 - i] = int(round(float(bs[bs.size() - 1 - i]) * (1.0 + share)))
 			G.changed.emit(),
-		"note": "Good work adds 10% to the pack's price. Great work adds 20%.", "tiers": [{"s": "Usual price"}, {"s": "Sells for 10% more"}, {"s": "Sells for 20% more"}],
+		"note": "Good work adds 10% to the pack's price. Great work adds 20%.", "gives": "What the pack sells for", "tiers": [{"s": "Usual price"}, {"s": "10% more"}, {"s": "20% more"}],
 		"can": func() -> bool: return G.spare_for_packs().size() >= DB.PACK_SIZE,
 		"make": func(grade: int) -> String:
 			var made := 0; var gold := 0
@@ -139,7 +141,7 @@ static func restore(st: Dictionary, c: Dictionary) -> Dictionary:
 	var id := int(c.uid); var cost := G.restore_cost()
 	var find := func() -> Dictionary: return G.card_any(id)          # 0.90.0: one of yours, or a customer's left for repair
 	return {"title": title(st), "game": "restore", "uses": cost, "makes": {}, "opts": {"card": c}, "extra_of": cost,
-		"note": "Good work saves gel and paper. Great work also makes the card grade 8 or better.", "tiers": [{"s": "Restored"}, {"s": "Restored, some gel and paper saved"}, {"s": "Mint, and even more saved"}],
+		"note": "Good work saves gel and paper. Great work also makes the card grade 8 or better.", "gives": "How the card turns out", "tiers": [{"s": "Restored"}, {"s": "Saves materials", "more": "The card is restored, and you save some of the gel and paper."}, {"s": "Mint condition", "more": "The card comes out in mint condition, and you save even more gel and paper."}],
 		"can": func() -> bool: var o: Dictionary = find.call(); return o.get("worn", false) and Loads.can(st, cost),
 		"why": func() -> String: var o: Dictionary = find.call(); return "That card is already restored." if not o.get("worn", false) else "Each card needs 1 gel and 1 paper.",
 		"make": func(grade: int) -> String:
@@ -151,12 +153,12 @@ static func restore(st: Dictionary, c: Dictionary) -> Dictionary:
 				var share := float(cost[k]) * float(DB.CRAFT_BACK[grade]) * 2.0; var n := int(floor(share)) + (1 if randf() < share - floor(share) else 0)      # one piece of each: a share is the chance of getting it back
 				if n > 0: back[k] = n; G.add(String(k), n)
 			var ro := G.repair_of(o)                                    # 0.90.0: a customer's card is theirs
-			return ("%s's %s" % [String(ro.name), G.inst_name(o)] if not ro.is_empty() else G.inst_name(o)) + (", restored to mint condition" if grade >= 2 else ", restored") + ("" if back.is_empty() else ", and saved %s" % G.cost_words(back))}
+			return ("%s's %s" % [String(ro.name), G.inst_name(o)] if not ro.is_empty() else G.inst_name(o)) + (", restored to mint condition" if grade >= 2 else ", restored") + ("" if back.is_empty() else ". Saved %s" % words(back))}
 
 static func grade_up(st: Dictionary) -> Array:
 	## 0.95.0: what each grade of work gives at the press and the knife: the machine's own quality, or better.
 	var q := String(DB.QUALITY[clampi(G.tier(st), 1, 5)]).to_lower()
-	return [{"s": "%s quality" % q.capitalize()}, {"s": "Half a grade better"}, {"s": "A full grade better"}]
+	return [{"s": q.capitalize()}, {"s": "Half a grade up"}, {"s": "A full grade up"}]
 
 static func tiers(job: Dictionary) -> Array:
 	## 0.95.0: what rough, good and great work each give, as [{items: {item: n}, s: words}, ...] for the three grades, or [] if the job cannot say.

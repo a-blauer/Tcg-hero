@@ -26,7 +26,7 @@ var said := 0.0
 var foam := []
 
 func begin() -> void:
-	view = "top"; steps = ["Lower the roller into the green", "Follow the green as the pulp gets finer", "Open the valve to the vat"]; hint = "Drag the roller lever down until it is in the green."
+	view = "top"; steps = ["Lower the roller", "Follow the green", "Open the valve"]; hint = "Drag the roller lever down until it is in the green."
 	tool_note = "Beats pulp for %d batches at a time." % batch if batch > 1 else "The roller does the beating."; band = 0.085 * ease
 	for i in 30: clumps.append({"s": rng.randf(), "lane": rng.randf_range(-27.0, 27.0), "f": rng.randf_range(0.55, 1.0), "c": RAGS[i % 4], "sp": rng.randf_range(0.85, 1.15)})
 

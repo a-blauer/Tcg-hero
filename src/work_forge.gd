@@ -10,16 +10,16 @@ extends WorkGame
 ## opts: {"kind": "blade" | "armor" | "tool", "type": the weapon kind, "slot": the gear slot, "grade": 1 to 6}.
 
 const PLANS := {
-	"blade": [["forge", "Heat and hammer out the blade"], ["quench", "Cool the blade in the water"], ["grind", "Grind both edges"], ["hilt", "Set the guard and wrap the grip"]],
-	"crossbow": [["plane", "Plane the wood down to the line"], ["string", "Mount the bow and string it"], ["trigger", "Set the trigger"]],
+	"blade": [["forge", "Hammer out the blade"], ["quench", "Cool the blade"], ["grind", "Grind both edges"], ["hilt", "Add the guard and grip"]],
+	"crossbow": [["plane", "Plane the wood"], ["string", "String the bow"], ["trigger", "Set the trigger"]],
 	"leather": [["cut", "Cut out the pattern"], ["punch", "Punch the stitch holes"], ["stitch", "Stitch the seam"]],
-	"plate": [["shape", "Hammer the plate over the form"], ["rivet", "Rivet the plates together"], ["strap", "Fasten the straps"]],
+	"plate": [["shape", "Shape the plate"], ["rivet", "Rivet the plates"], ["strap", "Fasten the straps"]],
 	"charm": [["set", "Set the stone"], ["solder", "Solder the loop"], ["polish", "Polish the piece"]],
-	"tool": [["forge", "Heat and hammer the heads"], ["wedge", "Attach the heads to the handles"]],
-	"bow": [["plane", "Plane the wood down to the line"], ["brace", "Bend the bow and string it"]],      # 1.12.0: the five new kinds
-	"axes": [["forge", "Heat and hammer an axe head"], ["wedge", "Attach both heads to their handles"]],
-	"cannon": [["plane", "Plane the stock down to the line"], ["bands", "Drive the bands onto the barrel"]],
-	"staff": [["plane", "Plane the wood down to the line"], ["set", "Set the crystal"], ["polish", "Polish the crystal"]],
+	"tool": [["forge", "Hammer out the heads"], ["wedge", "Attach the handles"]],
+	"bow": [["plane", "Plane the wood"], ["brace", "String the bow"]],      # 1.12.0: the five new kinds
+	"axes": [["forge", "Hammer out an axe head"], ["wedge", "Attach both handles"]],
+	"cannon": [["plane", "Plane the stock"], ["bands", "Hammer on the bands"]],
+	"staff": [["plane", "Plane the wood"], ["set", "Set the crystal"], ["polish", "Polish the crystal"]],
 }
 const METAL := [Color("a6a8b6"), Color("a6a8b6"), Color("b6bec8"), Color("8ea4c0"), Color("98e0e6"), Color("68c898"), Color("c2a6f6")]
 const STONE := [Color("e05a4a"), Color("58c060"), Color("e05a4a"), Color("4a7ae0"), Color("bff4ff"), Color("3ad88a"), Color("b07af0")]
@@ -52,6 +52,7 @@ var aim := -1
 var spots := []                 # what is to be struck in this step
 var misses := 0
 var ring_t := 0.0
+var green := Vector2(-1, 0)     # 1.24.0: the green on the hammer's gauge: how hard the blow should be, and how far off is still in it. It stays put while the hammer comes down
 
 # ---- a blade or tool head: its shape, and how each struck spot came out
 var shape := "sword"            # sword, greatsword, dagger, axe, pick
@@ -842,20 +843,25 @@ func _paint_brace() -> void:
 	elif done_t < 0.0: cue_ring(Vector2(top.x, BOW_C.y), 12)
 
 const BAND_X := [150.0, 214.0, 278.0]
-func _begin_bands() -> void: heads = 0; vals = [0]; val = 0.0; hx = 84.0; hy = 96.0; say("Drive each band to its mark with three hits or fewer.")
+const BAND_GIVE := [0.74, 0.60, 0.49]      # 1.24.0: how far a full blow drives each band: the barrel widens, so each is tighter than the one before
+func _even(give: float) -> float:
+	## 1.24.0: how hard this blow should be: what is left to go, shared out over the blows that are left. (Bands and wedges showed no green at all.)
+	return clampf((1.0 - val) / float(maxi(1, 3 - int(vals[0]))) / give, 0.05, 0.96)
+func _blow_word(p: float, give: float, tol: float, at: Vector2) -> void:
+	var want := _even(give); word(near(p, want, tol / give, 0.3), "Good hit", "Slightly soft" if p < want else "Slightly hard", "Too soft" if p < want else "Too hard", at)
+func _begin_bands() -> void: heads = 0; vals = [0]; val = 0.0; hx = 84.0; hy = 96.0; say("Hold and let go in the green. Three hits for each band.")
 func _band_now() -> float: return lerpf(84.0, float(BAND_X[heads]), val)
 func _aim_bands(p: Vector2) -> void: hx = clampf(p.x, 60.0, 320.0); hy = 96.0; aim = 0 if absf(hx - _band_now()) < 12.0 else -1
 func _strike_bands(p: float) -> void:
 	if aim < 0: misses += 1; pop("Missed the band", Vector2(hx, 64), RED); return
-	val += p * 0.62; vals[0] = int(vals[0]) + 1; Sfx.play("anvil", 0.3)
-	var off_by := absf(val - 1.0)
-	if off_by <= 0.05 * ease or val > 1.0 or int(vals[0]) >= 3:
+	var give: float = BAND_GIVE[heads]; var last := int(vals[0]) >= 2 or absf(val + p * give - 1.0) <= 0.05 * ease or val + p * give > 1.0
+	if not last: _blow_word(p, give, 0.05 * ease, Vector2(_band_now(), 64))
+	val += p * give; vals[0] = int(vals[0]) + 1; Sfx.play("anvil", 0.3)
+	if last:
 		var sc := clampf(near(val, 1.0, 0.05 * ease, 0.34) - 0.06 * misses, 0.0, 1.0); mark("Band %d" % (heads + 1), sc); word(sc, "On the mark", "Close to the mark", "Past the mark" if val > 1.0 else "Too loose", Vector2(_band_now(), 64))
 		vals.append(val); val = 0.0; vals[0] = 0; misses = 0; heads += 1
 		if heads >= 3: heads = 2; val = float(vals[3]); vals[0] = 3; _advance()
-		else: say("Now the next band.")
-		return
-	pop("Keep going", Vector2(_band_now(), 64), GOLD)
+		else: say("The barrel is wider here, so hit harder.")
 func _paint_bands() -> void:
 	shadow_r(54, SURF - 3, 290, 3, 0.36); var m := _mat(); var s := _ms()
 	blk(92, 158, 24, SURF - 158 + 1, "wood", 2); blk(286, 158, 24, SURF - 158 + 1, "wood", 2)                # the cradle it lies in
@@ -863,30 +869,33 @@ func _paint_bands() -> void:
 	for i in 3: R(float(BAND_X[i]) + 5, 104, 1, 64, P("leaf", 5) if i == heads else P("gold", 4))             # the marks
 	for i in heads: var bx := lerpf(84.0, float(BAND_X[i]), float(vals[i + 1])); cylh(bx - 5, 108, 11, 56, "brass", 3)
 	if heads < 3 and (vals.size() <= 3): cylh(_band_now() - 5, 108, 11, 56, "brass", 4)
-	_hammer(hx, 108.0, true, -1.0)
-	for k in 3: ballm(14 + k * 14, 14, 5, "gold" if k < int(vals[0]) else "iron", 3 if k < int(vals[0]) else 1)
+	_hammer(hx, 108.0, true, _even(BAND_GIVE[heads]), 0.05 / float(BAND_GIVE[heads]))
+	for k in 3: ballm(355 + k * 12, 145, 5, "gold" if k < int(vals[0]) else "iron", 3 if k < int(vals[0]) else 1)
 	if int(vals[0]) == 0 and heads == 0 and not raising: cue_ring(Vector2(_band_now(), 76), 15)
 
 # ------------------------------------------------------------------ tools: the heads onto their hafts, and a wedge driven flush in each
 func _begin_wedge() -> void:
-	shape = "axe"; val = 0.0; vals = [0]; hx = HX; hy = 90; say("Drive the wedge in flat with three hits or fewer.")
+	shape = "axe"; val = 0.0; vals = [0]; hx = HX; hy = 90; say("Hold and let go in the green. Three hits drive the wedge in.")
+const WEDGE_GIVE := [0.58, 0.47]                       # 1.24.0: the second one goes in tighter
+func _wedge_give() -> float: return WEDGE_GIVE[1 if shape == "pick" or heads == 1 else 0]
 func _wedge_top() -> float: return 84.0 - 16.0 * (1.0 - val)
 func _aim_wedge(p: Vector2) -> void: hx = clampf(p.x, HX - 40.0, HX + 40.0); hy = _wedge_top(); aim = 0 if absf(hx - HX) < 9.0 else -1
 func _strike_wedge(p: float) -> void:
 	if aim < 0: misses += 1; pop("Missed the wedge", Vector2(hx, hy - 30), RED); return
-	val += p * 0.55; vals[0] = int(vals[0]) + 1; Sfx.play("thud", 0.5)
+	var give := _wedge_give(); var over := val + p * give > 1.1; var last := over or int(vals[0]) >= 2 or absf(val + p * give - 1.0) <= 0.04 * ease
+	if not last: _blow_word(p, give, 0.04 * ease, Vector2(HX, 44))
+	val += p * give; vals[0] = int(vals[0]) + 1; Sfx.play("thud", 0.5)
 	var nm := ("Axe wedge" if shape == "axe" else "Pick wedge") if make != "axes" else ("First axe" if heads == 0 else "Second axe")
 	if val > 1.0 + 0.1:
 		mark(nm, 0.15); val = 1.12; pop("The handle split", Vector2(HX, 44), RED); Sfx.play("fumble", 0.5); _next_wedge(); return
-	if absf(val - 1.0) <= 0.04 * ease or int(vals[0]) >= 3:
-		var sc := clampf(near(val, 1.0, 0.04 * ease, 0.3) - 0.06 * misses, 0.0, 1.0); mark(nm, sc); word(sc, "Flat and tight", "Almost flat", "Sticking out", Vector2(HX, 44)); _next_wedge(); return
-	pop("Keep going", Vector2(HX, 50), GOLD)
+	if last:
+		var sc := clampf(near(val, 1.0, 0.04 * ease, 0.3) - 0.06 * misses, 0.0, 1.0); mark(nm, sc); word(sc, "Flat and tight", "Almost flat", "Sticking out", Vector2(HX, 44)); _next_wedge()
 func _next_wedge() -> void:
 	misses = 0
 	if make == "axes":
-		if heads == 0: heads = 1; val = 0.0; vals = [0]; say("Now the second axe. Three hits or fewer."); return
+		if heads == 0: heads = 1; val = 0.0; vals = [0]; say("Now the second axe. This one is tighter, so hit harder."); return
 		_advance(); return
-	if shape == "axe": shape = "pick"; val = 0.0; vals = [0]; say("Now the pick. Drive its wedge in flat with three hits."); return
+	if shape == "axe": shape = "pick"; val = 0.0; vals = [0]; say("Now the pick. Its wedge is tighter, so hit harder."); return
 	_advance()
 
 # ------------------------------------------------------------------ drawing
@@ -939,7 +948,8 @@ func _hammer(x: float, y: float, gauge: bool, want := -1.0, tol := 0.06) -> void
 	var fy := roundf(y - lift)
 	if lift > 4.0: shadow_e(x, y + 1, 10.0 - minf(4.0, lift / 24.0), 1.5)                                  # its shadow on the work
 	spr("hammer96", x - 12, fy - 39)                                                                        # 0.92.9: a forged head on a hickory handle, its face meeting (x, y)
-	if gauge: meter_v(360, 24, 110, power if raising else (last_p if swing > 0.0 else 0.0), maxf(0.0, want - tol * ease), want + tol * ease if want >= 0.0 else 0.0, "")
+	if swing <= 0.0: green = Vector2(want, tol * ease)
+	if gauge: meter_v(360, 24, 110, power if raising else (last_p if swing > 0.0 else 0.0), maxf(0.0, green.x - green.y), green.x + green.y if green.x >= 0.0 else 0.0, "")
 
 func _anvil() -> void:
 	## The anvil on its stump, its face seen a little from above: the horn to the left, the heel with its two holes to the right.
@@ -1462,8 +1472,8 @@ func _paint_wedge() -> void:
 	elif make == "axes": _piece_draw("axe", 226, SURF - 7, 0.0, [0.0, 0.0], false)
 	elif hs == "axe": _piece_draw("pick", 226, SURF - 7, 0.0, [0.0, 0.0], false)
 	else: _hafted("axe", 262, 58, 128)
-	_hammer(hx, wt, true, -1.0)
-	for k in 3: ballm(14 + k * 14, 14, 5, "gold" if k < int(vals[0]) else "iron", 3 if k < int(vals[0]) else 1)      # the blows so far, out of three
+	_hammer(hx, wt, true, _even(_wedge_give()), 0.04 / _wedge_give())
+	for k in 3: ballm(355 + k * 12, 145, 5, "gold" if k < int(vals[0]) else "iron", 3 if k < int(vals[0]) else 1)      # the blows so far, out of three
 	if int(vals[0]) == 0 and not raising: cue_ring(Vector2(hx, wt - 31), 15)
 
 func prize(c: Vector2) -> Vector2:

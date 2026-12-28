@@ -189,7 +189,7 @@ func new_game(town_name: String, biome: String, seed_: int, slot_: int) -> void:
 		"items": {}, "line": [], "q": {},      # nothing to build or print with: wood, stone, fiber and pigments all come from the islands
 		"player": {"x": 0.0, "y": 0.0, "hp": 100.0, "level": 1, "xp": 0, "weapon": "sword", "owned": ["sword"], "wlv": {"sword": 1}, "perks": [], "deck": [0, 0, 0, 0, 0, 0, 0, 0], "bag": {"items": {"potion": 2}, "packs": []}},
 		"essences": [], "packs": [], "creatures": [], "cards": [], "codex": {}, "buildings": [], "crew": [], "away": [], "wages290": true, "shop_open": false, "hall_level": 1, "hall": [0, 0], "towns": {}, "seen": {},
-		"journal": 0, "loads250": true, "ranks260": true, "goals260": true, "reps330": true, "next_uid": 1, "stats": {"kills": 0, "tamed": 0, "pressed": 0, "sold": 0, "earned": 0, "bred": 0, "duels": 0, "duel_wins": 0, "raids": 0, "caves": 0, "dungeons": 0, "bounties": 0, "chests": 0, "bosses": 0}, "saved_at": 0, "play_time": 0.0, "goals180": true, "goals240": true, "hall_fund": {}, "travel": {}, "scenes": {}, "starter": true,
+		"journal": 0, "loads250": true, "plans17": true, "unlocks": [], "beat": {}, "plans360": true, "ranks260": true, "goals260": true, "goals360": true, "reps330": true, "next_uid": 1, "stats": {"kills": 0, "tamed": 0, "pressed": 0, "sold": 0, "earned": 0, "bred": 0, "duels": 0, "duel_wins": 0, "raids": 0, "caves": 0, "dungeons": 0, "bounties": 0, "chests": 0, "bosses": 0}, "saved_at": 0, "play_time": 0.0, "goals180": true, "goals240": true, "hall_fund": {}, "travel": {}, "scenes": {}, "starter": true,
 		"relics": [], "studies": [], "ngplus": 0, "renown": 0, "tips": [], "raid_day": 0, "folk": [], "duel_day": {}, "ended": false, "boons": {"hp": 0, "mana": 0, "crit": 0, "atk": 0}, "poi": {}, "bounties": [], "bounty_day": 0, "mount": 0, "roads": [], "decor_store": {}, "decor93": true, "facade": {}, "finish": {}}
 	offline_report = {}; recalc()
 
@@ -251,7 +251,7 @@ func load_game(s: int) -> bool:
 	if not FileAccess.file_exists(save_path(s)): return false
 	var d = JSON.parse_string(FileAccess.open(save_path(s), FileAccess.READ).get_as_text())
 	if not (d is Dictionary) or not (int(d.get("version", 1)) in [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, SAVE_VERSION]): return false
-	_migrate(d); state = d; slot = s; _fix_types(); _old_staff(); _retire_fixtures(); retired_spells(); Loads.older(); Crew.older(); offline_report = {}
+	tips_wait = []; _migrate(d); state = d; slot = s; _fix_types(); _old_staff(); _retire_fixtures(); retired_spells(); Loads.older(); Crew.older(); offline_report = {}
 	for r in regulars(): r.erase("in")                                 # nobody is in the shop when a save is opened
 	gear_fit(); recalc(); return true
 
@@ -360,8 +360,8 @@ func _fix_151(x) -> void:
 	## 1.5.1: stamped cards are gone; a card that came out stamped is a plain card now (holographic is the one finish). Walks the whole save:
 	## a card can be in the stock, a case, a binder, a deck, a rival's stock, a trade or the mail.
 	if x is Dictionary:
-		if String((x as Dictionary).get("finish", "")) == "foil": (x as Dictionary).erase("finish")
-		if String((x as Dictionary).get("want", "")) == "foil": (x as Dictionary)["want"] = "holo"      # a customer who came in asking for one
+		if (x as Dictionary).get("finish") is String and String(x["finish"]) == "foil": (x as Dictionary).erase("finish")      # (the shop's own "finish" is a table: its walls and floors)
+		if (x as Dictionary).get("want") is String and String(x["want"]) == "foil": (x as Dictionary)["want"] = "holo"      # a customer who came in asking for one
 		for k in x: _fix_151(x[k])
 	elif x is Array:
 		for v in x: _fix_151(v)
@@ -387,6 +387,11 @@ static func deck_trim(cards: Array, deck: Array) -> int:
 		for k in range(Ring.COPIES, l.size()): deck[int(l[k][0])] = 0; n += 1
 	return n
 func _migrate(d: Dictionary) -> void:
+	## 1.24.0: a game started since 1.8.0 (its save has "goals180" from the first day) was never marked as one that knows of plans, so the first time it was opened
+	## again it was taken for a save from before them, and was given gear by its hero's level and stations by its shop's size, with no boss beaten.
+	if d.get("goals180", false) and not d.has("plans17"):
+		d["plans17"] = true
+		if not d.has("unlocks"): d["unlocks"] = []
 	d["gold"] = Coin.down(int(d.get("gold", 0)) + 5)                  # 0.49.1: the purse holds whole gold (tens underneath): an older save's is rounded to the nearest
 	if d.has("profs") and d.has("player") and not (d.player as Dictionary).has("profs"): d.player["profs"] = d.profs; d.player["prof_perks"] = d.get("prof_perks", [])      # 0.48.0: a profession is each tamer's own
 	d.erase("profs"); d.erase("prof_perks")
@@ -398,11 +403,11 @@ func _migrate(d: Dictionary) -> void:
 	decor_retire(d); _been_under(d); Travel.older(d); GrandHall.older(d)
 	if not d.has("scenes"): d["scenes"] = {}                         # 1.18.0: the small places found
 	normal_names(d); _reps330(d)
-	if int(d.get("version", 1)) >= SAVE_VERSION: _goals180(d); _goals240(d); _goals260(d); return
+	if int(d.get("version", 1)) >= SAVE_VERSION: _goals180(d); _goals240(d); _goals260(d); _goals360(d); return
 	var from_v := int(d.get("version", 1))
 	if from_v >= 9:                                                  # 9 to 10 only moved some goals in the journal; 10 to 11 is the new world, and nothing else
 		if from_v == 9: d["journal"] = int(DB.JOURNAL_MOVED.get(int(d.get("journal", 0)), int(d.get("journal", 0))))
-		_goals180(d); _goals240(d); _goals260(d); _new_world(d); d["version"] = SAVE_VERSION; return
+		_goals180(d); _goals240(d); _goals260(d); _goals360(d); _new_world(d); d["version"] = SAVE_VERSION; return
 	for kv in [["ngplus", 0], ["renown", 0], ["tips", []], ["raid_day", 0], ["folk", []], ["duel_day", {}], ["ended", false]]:
 		if not d.has(kv[0]): d[kv[0]] = kv[1]
 	if not d.player.has("perks"): d.player["perks"] = []
@@ -422,7 +427,7 @@ func _migrate(d: Dictionary) -> void:
 		d["creatures"] = []; d["mount"] = 0; d["packs"] = d.get("packs", []); mix_essence(d.packs)
 		d["items"]["fiber"] = int(d.items.get("fiber", 0)) + 4 * int(d.items.get("tether", 0)); d["items"].erase("tether")
 		d["journal"] = 0                    # the journal is walked forward again from what has already been done
-	d["journal"] = int(DB.JOURNAL_MOVED.get(int(d.get("journal", 0)), int(d.get("journal", 0)))); _goals180(d); _goals240(d); _goals260(d)
+	d["journal"] = int(DB.JOURNAL_MOVED.get(int(d.get("journal", 0)), int(d.get("journal", 0)))); _goals180(d); _goals240(d); _goals260(d); _goals360(d)
 	if int(d.get("version", 1)) < 7: d["relocate"] = true      # version 5: the town became a shop; version 6: the shop has a front and a back room. Either way, everything is set out afresh
 	_new_world(d)
 	d["version"] = SAVE_VERSION
@@ -1439,7 +1444,7 @@ func isle_order() -> Array:
 func isle_gate(b: String) -> String:
 	## Why the blimp will not fly to a zone, or "" if it will: it flies only to a station you have found on foot.
 	if not DB.BIOMES.has(b): return ""
-	if not Travel.mine(b): return "tool"                               # 1.14.0: and whose travel tool you have yourself
+	if not Travel.mine(b): return "tool"                               # 1.14.0: and whose travel tool has been won
 	return "" if station_found(b) else "station"                       # 1.5.0: one land: any zone whose station you have walked up to
 
 func codex_count() -> int:
@@ -2129,7 +2134,7 @@ func _old_unlocks() -> void:
 				if not DB.BUILDINGS.has(id): continue
 				if (int(Ranks.WAS_SIZE.get(id, 1)) <= int(state.hall_level) and int(state.get("day", 1)) > 1) or (state.get("routes", []) as Array).has(String(bk).get_slice("_", 0)): un.append(id)
 		state["unlocks"] = un
-	Plans.carry_over(); Ranks.older()
+	Plans.carry_over(); Ranks.older(); Plans.take_back()
 	for b in state.get("routes", []): Plans.learn(String(b) + "_3")      # 0.79.0: and any save gets what a beaten lord has come to give since
 # ---- 1.14.0: the way from one zone to the next is a tool bought in town (Travel). Three of them build a way over the ground nobody can walk on, between
 # one region and the next; what is built stays, for everyone.
@@ -2396,7 +2401,7 @@ func flag(key: String) -> void:
 		if key != "": Net.flag_.rpc_id(1, key)
 		return
 	var changed_any := false
-	while state.journal < DB.JOURNAL.size() and (DB.JOURNAL[state.journal][0] == key or _already(DB.JOURNAL[state.journal][0])):
+	while state.journal < DB.JOURNAL.size() and ((DB.JOURNAL[state.journal][0] == key and key != "deck") or _already(DB.JOURNAL[state.journal][0])):      # (a deck is built with its last card, not its first)
 		var reward := goal_reward(int(state.journal))
 		Net.air_on(Net.SHOP); toast.emit("Done: %s. You get %s." % [DB.JOURNAL[state.journal][1], reward_words(reward)], "check"); Net.air_off()
 		give_reward(reward); state.journal += 1; changed_any = true; key = ""
@@ -2445,7 +2450,10 @@ func goal_now(at_counter := 0) -> String:
 		"tool":
 			var z := Travel.next()
 			if z == "": return said
-			return "Buy the %s at %s" % [Travel.name_of(z), Travel.shop()] if Travel.why(z) == "" else "Sell cards to buy the %s (%s gold)" % [Travel.name_of(z), Coin.s(Travel.price(z))]
+			if ToolDuel.own_cards() < Ring.DECK: return ToolDuel.deck_line()
+			if ToolDuel.left(z) > 0 or ToolDuel.why(z) == "": return "Beat %s at the Gilded Hand" % ToolDuel.who(z)
+			return "Sell cards for the %s gold buy-in at the Gilded Hand" % Coin.s(Travel.price(z))
+		"deck": return ToolDuel.deck_line() if ToolDuel.own_cards() < Ring.DECK else said
 		"hall1", "grand":
 			if GrandHall.finished(): return said
 			if GrandHall.next().cost.keys().any(func(id): return GrandHall.can_give(String(id)) > 0 and String(id) != "gold"): return "Take what you have to the Grand Card Hall"
@@ -2472,6 +2480,9 @@ func _goals240(d: Dictionary) -> void:
 func _goals260(d: Dictionary) -> void:
 	if d.get("goals260", false): return
 	d["goals260"] = true; d["journal"] = int(DB.JOURNAL_260.get(int(d.get("journal", 0)), int(d.get("journal", 0))))
+func _goals360(d: Dictionary) -> void:
+	if d.get("goals360", false): return
+	d["goals360"] = true; d["journal"] = int(DB.JOURNAL_360.get(int(d.get("journal", 0)), int(d.get("journal", 0))))
 func goal_reward(i: int) -> Dictionary:
 	## What finishing goal number i gives.
 	return DB.JOURNAL_REWARD[i] if i >= 0 and i < DB.JOURNAL_REWARD.size() else {"gold": 50}
@@ -2504,7 +2515,7 @@ func _already(key: String) -> bool:
 		"press": return int(state.stats.get("sheets", 0)) > 0 or (state.stats.pressed > 0 and not state.has("line"))      # paper pulled at your own vat
 		"hall2": return state.hall_level >= 2
 		"cave": return state.stats.caves > 0
-		"tool": return not Travel.bought().is_empty()
+		"tool": return not Travel.won().is_empty()
 		"hall1": return GrandHall.stage() >= 1
 		"grand": return GrandHall.finished()
 		"study": return state.studies.size() > 0
@@ -2517,7 +2528,7 @@ func _already(key: String) -> bool:
 		"cup": return int(state.stats.get("cups", 0)) > 0
 		"vault": return state.ended
 		"worker": return hands() > 0
-		"deck": return deck_total() >= 10
+		"deck": return deck_total() >= Ring.DECK
 		"travel": return discovered_count() >= 4
 		"sell": return state.stats.sold > 0
 	return false
@@ -5495,7 +5506,10 @@ func tip(id: String, text: String) -> void:
 	if Net.air == Net.WORLD: Net.show("tip", Sfx.src, [id, text])
 	var had := tips_seen()
 	if had.has(id): return
-	had.append(id); var log: Array = state.get("tip_log", []); log.append(text); state["tip_log"] = log; tip_shown.emit(text)
+	had.append(id); var log: Array = state.get("tip_log", []); log.append(text); state["tip_log"] = log
+	if tip_shown.get_connections().is_empty(): tips_wait.append(text)       # 1.24.0: said while a save was being opened, before there was anything to show it on: it was never seen
+	tip_shown.emit(text)
+var tips_wait := []
 
 
 func rebind(action: String, keycode: int, save := true) -> void:

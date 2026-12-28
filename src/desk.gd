@@ -85,6 +85,12 @@ static func draw_words(ci: CanvasItem, s: String, at: Vector2, w: float, fs := 1
 static func stamp(ci: CanvasItem, at: Vector2, sp: String, v: int, dim := false) -> void:
 	## A postage stamp with a card's picture on it: 26 px.
 	CardPic.draw_crop(ci, sp, v, Rect2(at + Vector2(3, 3), Vector2(20, 20)), Color(0.72, 0.68, 0.7) if dim else Color.WHITE); ci.draw_texture(tex("stamp"), at)
+static func card_bit(into: Control, at: Vector2, card: Dictionary, tip := "") -> Control:
+	## 1.24.0: a card as a stamp, 26 px: a creature's picture, or a spell's sign on a slip of paper.
+	if card.has("spell"):
+		var ic := DB.icon(String(Ring.SPELL_ICON.get(String(card.spell), "book"))); return paint(into, at, Vector2(26, 26), func(ci): slip(ci); ci.draw_texture(ic, Vector2(5, 5)), tip)
+	return paint(into, at, Vector2(26, 26), func(ci): stamp(ci, Vector2.ZERO, String(card.sp), int(card.get("v", 0))), tip)
+static func slip(ci: CanvasItem) -> void: ci.draw_rect(Rect2(1, 1, 24, 24), UIKit.LINE); ci.draw_rect(Rect2(2, 2, 22, 22), UIKit.PAPER_LO)
 static func person(into: Control, look: int, hue: float, at: Vector2, big := false, kind := "") -> TextureRect:
 	## A customer's portrait, 32 px or 64: the same person as in the shop. One who has none is shown as they stand there.
 	var nm := Looks.visitor(kind, look).get_file()                   # 1.21.0: a child's own portrait (they had a grown-up's), and each collector's and patron's

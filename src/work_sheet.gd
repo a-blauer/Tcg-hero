@@ -21,7 +21,7 @@ var wet_x := 0.0
 var was_under := false
 
 func begin() -> void:
-	view = "side"; steps = ["Dip the frame in the pulp", "Lift it out at the right moment", "Tilt it gently to level it as it drains"]; hint = "Lower the frame into the pulp."
+	view = "side"; steps = ["Dip the frame", "Lift it out", "Level it as it drains"]; hint = "Lower the frame into the pulp."
 	band = 0.06 * ease; cols.resize(14); want = rng.randf_range(0.46, 0.6)
 
 func _mean() -> float:

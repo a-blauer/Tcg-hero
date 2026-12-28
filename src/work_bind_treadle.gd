@@ -16,7 +16,7 @@ var bob := 0.0
 var fresh := false
 
 func begin() -> void:
-	view = "top"; runs_on = true; hide = String(last_piece.get("hide", "")); steps = ["Hold to sew, and steer the line under the needle"]; hint = "Hold to sew. Steer the chalk line under the needle."
+	view = "top"; runs_on = true; hide = String(last_piece.get("hide", "")); steps = ["Sew along the line"]; hint = "Hold to sew. Steer the chalk line under the needle."
 	if hide == "": pick()
 	tool_note = "Sews by itself, %d covers per run. Slow down for the curves." % batch if batch > 1 else "Sews by itself. Slow down for the curves."
 	seed0 = float(last_piece.get("seed0", rng.randf_range(0.0, 900.0))); steer = float(last_piece.get("steer", _line(0.0))); speed = float(last_piece.get("speed", 0.0)); seam = (last_piece.get("seam", []) as Array).duplicate(true); hold_on(last_piece)

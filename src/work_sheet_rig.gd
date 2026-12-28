@@ -23,7 +23,7 @@ var was_under := false
 var rise := 0.0
 
 func begin() -> void:
-	view = "side"; steps = ["Pull the hoist lever to lower the frame", "Let go when the gauge is in the green"]; hint = "Grab the hoist lever and pull it down."
+	view = "side"; steps = ["Lower the frame", "Let go in the green"]; hint = "Grab the hoist lever and pull it down."
 	tool_note = "Lifts and levels the sheet for you."
 	want = rng.randf_range(0.46, 0.6); cols.resize(14)
 

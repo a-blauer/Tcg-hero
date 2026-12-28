@@ -1,7 +1,8 @@
 class_name Aims
 extends Control
-## 1.14.0: the two things a shop saves up for, on the note at the left under the task: the next travel tool, and the Grand Card Hall. A picture, a name and a
+## 1.14.0: the two things a shop works toward, on the note at the left under the task: the next travel tool, and the Grand Card Hall. A picture, a name and a
 ## bar each. They come onto the note one at a time (the tool after the first sale, the Hall once its first stage is the goal) and are left off underground.
+## 1.24.0: a tool is played for: the bar is the gold for the buy-in, then the cards of your own still to come, then the tries that are left.
 const ROW := 21
 var rows := []; var t := 0.0; var was := ""; var glow := {}
 func _init() -> void: mouse_filter = Control.MOUSE_FILTER_PASS; custom_minimum_size = Vector2(124, 0)
@@ -9,11 +10,14 @@ static func now(underground := false) -> Array:
 	## [[key, picture, name, words, share, what the tooltip says], ...]
 	var out := []
 	if G.state.is_empty() or underground or G.has_meta("yard"): return out
-	var wait := Travel.waiting(); var z := Travel.next()
-	if not wait.is_empty(): out.append(["tool", Travel.icon(String(wait[0]), 16), Travel.name_of(String(wait[0])), "Ready", 1.0, "Pick it up at %s." % Travel.shop()])
-	elif z != "" and (int(G.state.journal) >= 3 or not Travel.bought().is_empty()):
-		var p := Travel.price(z); var have := mini(G.funds(), p); out.append(["tool", Travel.icon(z, 16), Travel.name_of(z), "%s / %s" % [Coin.s(have), Coin.s(p)], float(have) / maxf(1.0, float(p)), "Gets you into %s. %s sells it for %s gold." % [String(DB.BIOME[z].name), Travel.shop(), Coin.s(p)]])
-	if not GrandHall.finished() and (GrandHall.stage() > 0 or not GrandHall.fund().is_empty() or int(G.state.journal) >= 11):
+	var z := Travel.next()
+	if z != "" and (int(G.state.journal) >= 3 or not Travel.won().is_empty()):
+		var p := Travel.price(z); var have := mini(G.funds(), p); var n := ToolDuel.left(z); var own := ToolDuel.own_cards(); var nm := Travel.name_of(z); var ic := Travel.icon(z, 16)
+		if own >= Ring.DECK or (have < p and n == 0):
+			if n > 0: out.append(["tool", ic, nm, ToolDuel.tries(n).trim_suffix(" left"), 1.0, "Beat %s at %s. You have %s." % [ToolDuel.who(z), ToolDuel.place(), ToolDuel.tries(n)]])
+			else: out.append(["tool", ic, nm, "%s / %s" % [Coin.s(have), Coin.s(p)], float(have) / maxf(1.0, float(p)), "Gets you into %s. %s plays for it at %s. The buy-in is %s gold for %d tries." % [String(DB.BIOME[z].name), ToolDuel.who(z), ToolDuel.place(), Coin.s(p), ToolDuel.TRIES]])
+		else: out.append(["tool", DB.icon("deck"), "Your own deck", "%d / %d" % [own, Ring.DECK], float(own) / Ring.DECK, "You need %d cards of your own in your deck to play %s for the %s." % [Ring.DECK, ToolDuel.who(z), nm]])
+	if not GrandHall.finished() and (GrandHall.stage() > 0 or not GrandHall.fund().is_empty() or int(G.state.journal) >= 12):
 		out.append(["hall", UIKit.sprite("travel16", "hall"), String(GrandHall.next().name).trim_prefix("The "), "%d%%" % int(floorf(GrandHall.share() * 100.0)), GrandHall.share(), "Stage %d of %d of the Grand Card Hall. %s" % [GrandHall.stage() + 1, GrandHall.STAGES.size(), String(GrandHall.next().gives)]])
 	return out
 func tick(dt: float, underground: bool) -> bool:

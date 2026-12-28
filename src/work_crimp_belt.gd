@@ -32,7 +32,7 @@ var slide := 0.0                # how far the belt has run
 
 func begin() -> void:
 	view = "top"; steps = []; var n := clampi(int(opts.get("packs", batch)), 1, 3)
-	for k in n: packs.append({"x": START - k * STRIDE, "sealed": [false, false], "how": [0.0, 0.0], "dents": 0}); steps.append("Seal both ends of the pack" if n == 1 else "Seal both ends of pack %d" % (k + 1))
+	for k in n: packs.append({"x": START - k * STRIDE, "sealed": [false, false], "how": [0.0, 0.0], "dents": 0}); steps.append("Seal both ends" if n == 1 else "Seal pack %d" % (k + 1))
 	hint = "Click when the front edge of the pack is under the press."
 	tool_note = "Fills the wrappers for you, %d packs in a row." % n if n > 1 else "Fills the wrapper for you."
 	foil = opts.get("foil", Color("7a4eb0")); gone = (last_piece.get("gone", []) as Array).duplicate(); slide = float(last_piece.get("slide", 0.0))
