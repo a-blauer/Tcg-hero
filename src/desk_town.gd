@@ -197,13 +197,13 @@ static func arena(win) -> void:
 	for q in [[1, 472, 91], [0, 510, 77], [2, 549, 100]]:
 		var k := int(q[0]); var at := Vector2(float(q[1]), float(q[2])); Desk.words(st, str(k + 1), at + Vector2(12, 7), 15, "Strong", 13, HORIZONTAL_ALIGNMENT_CENTER); Desk.words(st, Coin.s(int(c.prize[k])), at + Vector2(2, 23), 35, "Strong", 14, HORIZONTAL_ALIGNMENT_CENTER)
 	# ---- what it takes
-	var s := Desk.sheet(st, "note", Vector2(200, 160), Vector2(204, 137)); s.name = "Tour3"; var why := G.tour_why(3); var n: int = G.ring_deck().size(); var pw := Ring.deck_power(G.deck_cards().slice(0, 8)); var best := G.tour_best(3); var y := 27.0; Desk.words(s, "What you need", Vector2(12, 6), 120, "Title", 17)
+	var s := Desk.sheet(st, "note", Vector2(200, 160), Vector2(204, 137)); s.name = "Tour3"; var why := G.tour_why(3); var n: int = G.ring_deck().size(); var best := G.tour_best(3); var y := 27.0; Desk.words(s, "What you need", Vector2(12, 6), 120, "Title", 17)
 	if best > 0: var ch := UIKit.chip(["", "Champion", "Finalist", "Third place"][best], "Good"); ch.tooltip_text = "Your best so far."; Desk.put(s, ch, Vector2(130, 8))
-	for r in [["Top two in a Town or Masters Cup", G.tour_unlocked(3)], ["A full deck: %d of %d cards" % [n, Ring.DECK], n >= Ring.DECK], ["Deck strength %d. Yours is %d" % [int(c.need), pw], pw >= int(c.need)], ["The buy-in: %s gold" % Coin.s(int(c.fee)), G.funds() >= Coin.q(int(c.fee))]]:
+	for r in [["Top two in a Town or Masters Cup", G.tour_unlocked(3)], ["A full deck: %d of %d cards" % [n, Ring.DECK], n >= Ring.DECK], ["The buy-in: %s gold" % Coin.s(int(c.fee)), G.funds() >= Coin.q(int(c.fee))]]:
 		if bool(r[1]): Desk.icon(s, "check", Vector2(11, y))
 		else: Desk.paint(s, Vector2(14, y + 4), Vector2(9, 9), func(ci): ci.draw_rect(Rect2(0, 0, 9, 9), UIKit.LINE, false, 1.0))
 		Desk.words(s, String(r[0]), Vector2(31, y), 164, "" if bool(r[1]) else "Soft", 14); y += 19.0
-	var l := Desk.text(s, why if n >= Ring.DECK and pw >= int(c.need) and G.tour_unlocked(3) else "", Vector2(12, 107), 112, "Warn", 12, 2); l.name = "Why"
+	var l := Desk.text(s, why if n >= Ring.DECK and G.tour_unlocked(3) else "", Vector2(12, 107), 112, "Warn", 12, 2); l.name = "Why"
 	var b := Desk.key(s, "Enter", func(): win._enter(3), Vector2(-12, 106), Vector2(66, 24), "Primary", why, "Pays the buy-in and draws tonight's bracket: eight players, three matches."); b.name = "Enter"
 	# ---- the way in
 	var p := Desk.sheet(st, "note", Vector2(410, 160), Vector2(191, 137)); p.name = "Shops"; Desk.words(p, "Your cups", Vector2(12, 6), 160, "Title", 17); y = 27.0

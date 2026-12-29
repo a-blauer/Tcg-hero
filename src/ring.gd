@@ -7,15 +7,15 @@ extends RefCounted
 ## the creature facing it in its lane, or the rival player if nothing stands in the way. Spells are used once; utility cards stay in play
 ## or give you cards and spirit. Whatever falls or is used is gone for the rest of the match. Spirit pays for cards: 0.91.0: you gain two
 ## every round and keep what you do not spend, up to ten (it was refilled each round, one more each time, up to eight). Every creature
-## has keywords or a triggered ability of its own (ABIL). A player has sixteen health; the first to run out loses.
+## does something of its own (data/ring_cards.json). A player has sixteen health; the first to run out loses.
 
 const LANES := 3
 ## How a master weighs things (see _deep_turn). Three hundred games a setting showed no real difference between settings near these
-## (58 to 63 wins in a hundred against the old careful opponent), so they are left plain. The simulator can still vary them: --ringsim-tune.
+## (58 to 63 wins in a hundred against the old careful opponent), so they are left plain. (They were measured with a simulator of their own, gone since 1.27.0.)
 static var T_HOLD := 0.15       # what committing one more card costs, all else equal
 static var T_FREE := 0.3        # what a point of attack with nothing in front of it is worth
 static var T_BLEND := 0.65      # how much the round after counts against this one
-static var T_SHORT := 8         # how many of the best plans get the longer look
+static var T_SHORT := 7         # how many of the best plays get the longer look
 static var T_NOISE := 12.0      # how far a careless player misjudges a play (times 1 - skill). 0.91.0: was 8; with spirit banked, stopping early costs a careless player little, so their misjudged plays carry the difference (the tavern's tiers stay apart)
 const HEALTH := 16
 const MAX_ROUNDS := 20
@@ -26,153 +26,75 @@ const HAND := 4
 const START_SPIRIT := 1
 const INCOME := 2
 const CAP := 10
-## How each creature strikes. 0.91.0: Leap (straight past its rival to the player) is gone; those creatures pounce, charge or sting and
-## most of them trample (see ABIL). The texts were shortened to fit a card beside its ability.
-const MOVE := {
-	"bite": ["Bite", "A basic attack."],                              # 1.2.2: it used to add 1 damage to every blow: that is just attack, so it is now in the printed number
-	"charge": ["Charge", "+2 attack on the round it is played."],
-	"sting": ["Sting", "Poisons what it hits for 1 damage per round."],
-	"slam": ["Slam", "Stuns what it hits."],
-	"spit": ["Spit", "Ranged. Attacks first."],
-	"volley": ["Volley", "Hits every enemy creature for 1 less."],
-	"burst": ["Burst", "Also deals 1 damage to the lanes next to it."]}
-
-## 0.91.0: keywords a creature can have: [name, what it does]. Shown on the card by name; the table's panel and the card lists explain them.
+## 1.27.0: the words a creature can have on its card besides what is written on it: [name, what it does]. There are eleven, and each is on at least two cards.
+## What only one card does is written out on that card (data/ring_cards.json), so there is no word to learn for it.
 const KW := {
-	"trample": ["Trample", "Extra damage from a killing hit carries over to your opponent."],
 	"guard": ["Guard", "Enemies that would hit you attack this creature instead, for 1 less damage."],
 	"swift": ["Swift", "Attacks before creatures without Swift."],
+	"charge": ["Charge", "+2 attack on the round it is played."],
+	"flying": ["Flying", "Creatures that can't fly deal only 1 damage to it."],
+	"trample": ["Trample", "Extra damage from a killing hit carries over to your opponent."],
 	"lifelink": ["Lifelink", "You heal for the damage it deals to your opponent."],
+	"poison": ["Poison", "What it hits takes 1 damage at the end of every round."],
+	"chill": ["Chill", "What it hits has 2 less attack until the end of next round."],
 	"thorns": ["Thorns", "Creatures that attack it take 1 damage."],
-	"flying": ["Flying", "Creatures that cannot fly and are not ranged deal only 1 damage to it."],
-	"stealth": ["Stealth", "Enemy cards cannot target it on the round it is played."],
-	"regenerate": ["Regenerate", "The first time it would die, it stays at 1 health."],
-	"sturdy": ["Sturdy", "Takes 1 less damage from creatures' attacks."],
-	"chill": ["Chill", "What it hits has 2 less attack next round."],
-	"pierce": ["Pierce", "Its attacks go through wards, Sturdy and Flying."],
-	"enrage": ["Enrage", "+2 attack while it is damaged."]}
+	"sturdy": ["Sturdy", "Takes 1 less damage from attacks."],
+	"regenerate": ["Regenerate", "The first time it would die, it stays at 1 health."]}
 ## The mark each keyword has on the table, beside the creature.
-const KW_ICON := {"guard": "shield", "swift": "boot", "flying": "feather", "trample": "g_feet_4", "stealth": "jet", "lifelink": "heart", "thorns": "flint", "sturdy": "stone", "chill": "el_frost", "pierce": "w_dagger_3", "enrage": "crit", "regenerate": "egg"}
-const KW_ORDER := ["guard", "swift", "flying", "trample", "stealth", "lifelink", "thorns", "sturdy", "chill", "pierce", "enrage", "regenerate"]
-## 0.91.0: triggered and lasting abilities: [short label, text]. %d is the creature's number for it (ABIL's third field).
-const TRIG := {
-	"rally": ["Rally", "Rally: allies next to it have +%d attack."],
-	"rally_all": ["Rally", "Allies have +%d attack."],
-	"pack": ["Pack", "Pack: +%d attack for each ally."],
-	"center_atk": ["Center", "In the center lane: +%d attack."],
-	"spell_grow": ["Spellfed", "+%d attack this round for each spell you cast."],
-	"feast": ["Feast", "When it kills a creature: +%d attack and +%d health."],
-	"hit_steal": ["Sap", "Sap: steals %d attack from what it hits."],
-	"surge": ["Surge", "Deals %d more damage to your opponent."],
-	"scavenge": ["Scavenge", "When an ally dies: +%d attack."],
-	"prism": ["Prism", "Your first spell each round costs %d less."],
-	"play_draw": ["On play", "When played: draw a card."],
-	"play_heal": ["On play", "When played: you heal %d."],
-	"play_ping": ["On play", "When played: deal %d to the creature facing it."],
-	"play_zap": ["On play", "When played: deal %d to every enemy creature."],
-	"play_stun": ["On play", "When played: stun the creature facing it."],
-	"play_bounce": ["On play", "When played: return the creature facing it to hand if it costs %d or less."],
-	"play_ward": ["On play", "When played: the allies next to it gain a ward."],
-	"play_spirit": ["On play", "When played: gain %d spirit."],
-	"play_grow_allies": ["On play", "When played: your other creatures gain +%d health."],
-	"play_weaken": ["On play", "When played: the creature facing it has %d less attack."],
-	"play_kill": ["On play", "When played: destroy the creature facing it if it costs %d or less."],
-	"breath_dmg": ["On death", "When it dies: deal %d to the creature facing it."],
-	"breath_heal": ["On death", "When it dies: you heal %d."],
-	"breath_draw": ["On death", "When it dies: draw a card."],
-	"breath_spirit": ["On death", "When it dies: gain %d spirit."],
-	"breath_allies": ["On death", "When it dies: your other creatures gain +%d attack."],
-	"breath_return": ["On death", "When it dies: it goes back to your hand, once."],
-	"play_poison": ["On play", "When played: poison the creature facing it."],
-	"end_heal": ["Round end", "End of round: it heals %d."],
-	"end_grow": ["Round end", "End of round: it gains +%d health."],
-	"end_atk": ["Round end", "End of round: it gains +%d attack."],
-	"end_zap": ["Round end", "End of round: deal %d to the creature facing it."],
-	"end_ward": ["Round end", "End of round: it gains a ward."],
-	"end_heal_me": ["Round end", "End of round: you heal %d."]}
-## 0.91.0: what each creature does in the Ring beyond its move: [keywords, trigger, its number, a move of its own (for the old leapers)].
-## Chosen by species from its element, tier and what it is: fire burns, frost chills, nature grows and heals, storm zaps, shadow drains,
-## crystal shields, earth guards, water sends things back. The weaker tiers get one thing; the bosses two or three.
-const ABIL := {
-	"meadow_hopper": ["swift", "", 0], "thistle_boar": ["trample", "", 0], "clover_stag": ["", "rally", 2], "dew_slime": ["", "play_heal", 2],
-	"bramble_hen": ["guard", "", 0], "burrow_fox": ["", "play_draw", 0], "honey_beetle": ["", "play_heal", 3], "pasture_ram": ["enrage", "", 0],
-	"moss_wolf": ["", "feast", 1, "bite"], "capling": ["", "breath_heal", 2], "bark_stumpkin": ["sturdy", "end_heal", 1], "hollow_owl": ["flying", "", 0],
-	"thorn_spider": ["", "play_stun", 0], "fern_raptor": ["stealth,trample", "", 0, "charge"], "elder_bear": ["guard,enrage", "", 0], "gloom_bat": ["lifelink", "", 0],
-	"dune_scorpion": ["stealth,pierce", "", 0], "sand_skink": ["", "breath_draw", 0], "prickle_walker": ["thorns", "", 0], "sun_cobra": ["", "play_ping", 2],
-	"dust_jackal": ["", "pack", 1], "dune_strider": ["swift", "surge", 1], "dome_tortoise": ["sturdy", "", 0], "sandstone_golem": ["guard,sturdy", "", 0],
-	"snow_hare": ["stealth", "", 0], "frost_lynx": ["trample", "", 0, "bite"], "tusk_seal": ["guard,thorns", "", 0], "ice_golem": ["chill", "breath_dmg", 2],
-	"woolly_yak": ["trample,sturdy", "", 0], "rime_wisp": ["chill", "", 0], "snowcap_penguin": ["swift", "", 0], "winter_elk": ["chill,trample", "", 0],
-	"bog_toad": ["", "play_bounce", 3, "spit"], "mire_slime": ["regenerate", "", 0], "reed_heron": ["pierce,swift", "", 0], "marsh_snapper": ["sturdy", "", 0],
-	"mud_eel": ["thorns", "", 0], "lantern_jelly": ["", "end_zap", 1], "bloom_shambler": ["", "play_grow_allies", 2], "fen_croc": ["trample", "feast", 1],
-	"cinder_imp": ["", "play_ping", 1], "magma_slime": ["", "breath_dmg", 2], "ash_hound": ["swift", "", 0], "ember_salamander": ["regenerate", "", 0],
-	"lava_golem": ["thorns", "breath_dmg", 3], "soot_bat": ["flying", "", 0], "furnace_beetle": ["thorns,sturdy", "", 0], "ember_drake": ["flying", "play_zap", 1],
-	"shard_lizard": ["", "end_atk", 1], "prism_moth": ["", "play_ward", 0], "crystal_golem": ["sturdy", "end_ward", 0], "geode_crab": ["sturdy", "breath_draw", 0],
-	"glimmer_wisp": ["", "prism", 1], "quartz_ram": ["trample", "", 0], "star_stag": ["stealth", "rally", 1], "gem_serpent": ["", "hit_steal", 1, "burst"],
-	"tide_crab": ["sturdy", "", 0], "salt_gull": ["flying", "", 0], "shore_seal": ["", "pack", 1], "reef_jelly": ["thorns", "", 0],
-	"tidepool_snail": ["sturdy", "end_heal", 1], "surf_otter": ["", "feast", 1], "sea_serpent": ["", "play_bounce", 4], "harbor_pelican": ["", "play_draw", 0],
-	"leaf_hare": ["stealth", "", 0], "acorn_squirrel": ["", "breath_spirit", 2], "maple_stag": ["trample", "end_heal", 1], "harvest_boar": ["", "play_spirit", 1],
-	"gourd_golem": ["guard", "breath_allies", 2], "ember_owl": ["", "surge", 1], "thorn_fox": ["thorns", "", 0, "bite"], "scarecrow": ["guard", "scavenge", 1],
-	"glow_capling": ["", "end_heal_me", 2], "spore_slime": ["", "play_poison", 0], "mycelid": ["", "play_weaken", 2], "puff_moth": ["flying", "", 0],
-	"rot_toad": ["stealth", "", 0], "stalker_spider": ["stealth", "feast", 1, "sting"], "shelf_tortoise": ["guard", "end_heal", 1], "elder_morel": ["regenerate", "play_grow_allies", 3],
-	"steppe_runner": ["swift", "", 0], "prairie_pup": ["guard", "", 0], "thunder_ram": ["trample", "surge", 1], "grass_viper": ["stealth,swift", "", 0, "sting"],
-	"storm_hawk": ["flying", "", 0], "plains_bison": ["trample", "pack", 1], "dust_devil": ["enrage", "", 0], "stone_sentinel": ["guard,sturdy", "end_zap", 2],
-	"bone_beetle": ["", "scavenge", 1], "carrion_bird": ["flying", "breath_heal", 1], "laughing_hyena": ["", "pack", 1], "clay_lizard": ["enrage", "", 0],
-	"rib_stalker": ["lifelink", "feast", 1, "bite"], "tar_slime": ["", "hit_steal", 1], "mesa_ram": ["trample", "center_atk", 1], "bone_colossus": ["guard", "scavenge", 2],
-	"cave_bat": ["lifelink", "", 0], "ore_crawler": ["pierce", "", 0], "blind_newt": ["regenerate", "", 0], "stalag_crab": ["stealth,sturdy", "", 0],
-	"gloom_slime": ["", "breath_spirit", 2], "tunnel_worm": ["trample", "play_stun", 0], "rust_knight": ["guard,regenerate", "", 0], "tomb_scarab": ["", "scavenge", 1],
-	"candle_wisp": ["", "breath_return", 0], "mimic": ["stealth", "play_draw", 0], "gargoyle": ["flying,sturdy", "", 0, "slam"], "archive_serpent": ["", "spell_grow", 1],
-	"boss_broodmother": ["lifelink", "end_zap", 2, "sting"], "boss_king_slime": ["regenerate", "breath_return", 0], "boss_iron_warden": ["guard,thorns", "end_heal", 2], "boss_wyrm": ["flying", "play_zap", 1],
-	"boss_lich_owl": ["flying", "play_draw", 0], "boss_hollow_stag": ["trample", "rally_all", 1], "boss_desert": ["guard,sturdy", "center_atk", 2], "boss_tundra": ["chill,sturdy", "end_grow", 1],
-	"boss_swamp": ["stealth,trample", "feast", 2], "boss_volcanic": ["enrage,trample", "breath_dmg", 2], "boss_crystal": ["pierce", "prism", 2], "boss_coast": ["lifelink", "play_bounce", 4],
-	"boss_autumn": ["guard", "breath_allies", 2], "boss_fungal": ["regenerate", "end_heal_me", 3], "boss_steppe": ["swift,trample", "surge", 2], "boss_barrens": ["lifelink", "scavenge", 2],
-	"boss_final": ["pierce", "play_kill", 4]}
+const KW_ICON := {"guard": "shield", "swift": "boot", "charge": "w_sword_4", "flying": "feather", "trample": "g_feet_4", "lifelink": "heart", "poison": "gel", "thorns": "flint", "sturdy": "stone", "chill": "el_frost", "regenerate": "egg"}
+const KW_ORDER := ["guard", "swift", "charge", "flying", "trample", "lifelink", "poison", "thorns", "sturdy", "chill", "regenerate"]
+## Two more words the cards use, for whoever points at them.
+const WORDS := {"ward": ["Ward", "Blocks the next damage that creature would take. Then it is gone."], "stun": ["Stun", "A stunned creature misses its next attack."],
+	"poison": ["Poison", "A poisoned creature takes 1 damage at the end of every round."], "chill": ["Chill", "A chilled creature has 2 less attack until the end of next round."]}
 
-static func ability(sp: String) -> Array:
-	## [keywords, trigger, n, move] for a species: a species with no row of its own (one added later) gets a plain one by its element.
-	var a: Array = ABIL.get(sp, [])
-	if a.is_empty():
-		var el := String(DB.species[sp].element) if DB.species.has(sp) else "earth"
-		a = {"fire": ["", "play_ping", 1], "frost": ["chill", "", 0], "nature": ["", "end_heal", 1], "storm": ["", "surge", 1], "water": ["", "play_heal", 1], "shadow": ["stealth", "", 0], "crystal": ["", "play_ward", 0]}.get(el, ["sturdy", "", 0])
-	return [Array(String(a[0]).split(",", false)), String(a[1]), int(a[2]), String(a[3]) if a.size() > 3 else ""]
-
-static func trig_text(tr: String, n: int) -> String:
-	if tr == "" or not TRIG.has(tr): return ""
-	return String(TRIG[tr][1]).replace("%d", str(n))
+# ------------------------------------------------------------------ 1.27.0: the creature cards
+## Every creature card does something no other one does, or has more attack, health or speed than you can get for its cost anywhere else. How rare a copy is
+## changes how it looks and what it sells for, and nothing in a match. data/ring_cards.json has a row for each: cost, atk, hp, spd (1 to 9), its keywords (kw),
+## what it does (fx, with its number n), the words on the card (text), what to use it for (tip) and the kinds of deck it belongs in (deck).
+## What an fx means is told by how it begins: play_ when it is played, die_ when it dies, end_ at the end of every round, hurt_ when it is damaged or attacked,
+## kill_ when it kills, mourn_ when an ally dies, cast_ when you cast a spell. The rest are always so. They are all worked out below, each in one place.
+const CARDS := "res://data/ring_cards.json"
+const LOOK := {"moss_wolf": "bite", "fern_raptor": "charge", "frost_lynx": "bite", "bog_toad": "spit", "thorn_fox": "bite", "stalker_spider": "sting", "rib_stalker": "bite", "gargoyle": "slam", "boss_broodmother": "sting", "bloom_shambler": "volley", "tusk_seal": "slam"}      # how a creature strikes on the table: only a picture
+const DOES := {"play_draw": "Draws a card", "play_refill": "Draws cards", "play_twin": "Finds its twin", "play_regain": "Spell returned", "play_steal": "Steals spirit", "play_push": "Pushes it aside", "play_swallow": "Swallows it", "play_eat": "Destroys it", "play_mimic": "Copies it", "play_raise": "Raises the dead", "play_untrap": "Breaks traps", "play_break": "Breaks a card", "asleep": "Asleep", "start_ward": "Ward"}      # what a creature does as it is played, where the numbers do not show it
+static var _rows := {}
+static var _made := {}
+static func rows() -> Dictionary:
+	if _rows.is_empty():
+		_rows = JSON.parse_string(FileAccess.get_file_as_string(CARDS))
+		for sp in _rows:
+			for f in ["cost", "atk", "hp", "spd", "n"]: _rows[sp][f] = int(_rows[sp][f])
+	return _rows
+static func row(sp: String) -> Dictionary:
+	## A creature's row. One that has none (a species added later) is a plain body for its size.
+	if rows().has(sp): return _rows[sp]
+	var t: int = clampi(int(DB.species[sp].tier), 1, 6); return {"cost": t, "atk": t + 1, "hp": 2 * t + 1, "spd": 5, "kw": [], "fx": "", "n": 0, "text": "", "tip": "", "deck": ""}
+static func stats(card: Dictionary) -> Dictionary:
+	## What a creature card is in a match. It is the same for every copy of a card, and nobody may change it: what a match does to a creature is kept with the creature (_unit).
+	var sp := String(card.sp)
+	if card.has("tok"): return _token_stats(card)
+	if not _made.has(sp):
+		var r := row(sp); var look := String(LOOK.get(sp, DB.species[sp].attack))
+		_made[sp] = {"hp": int(r.hp), "atk": int(r.atk), "spd": int(r.spd), "cost": int(r.cost), "pat": look if look != "leap" else "bite", "el": String(DB.species[sp].element), "kw": r.kw, "tr": String(r.fx), "tn": int(r.n), "text": String(r.text), "tip": String(r.tip)}
+	return _made[sp]
+static func _token_stats(card: Dictionary) -> Dictionary:
+	## A creature another card makes: a spiderling, half a slime. tok: [attack, health, what it is called].
+	var t: Array = card.tok; return {"hp": int(t[1]), "atk": int(t[0]), "spd": 5, "cost": 0, "pat": "bite", "el": String(DB.species[card.sp].element), "kw": [], "tr": "", "tn": 0, "text": "", "tip": "", "name": String(t[2])}
+static func name_of(card: Dictionary) -> String: return String(SPELLS[card.spell].name) if is_spell(card) else (String(card.tok[2]) if card.has("tok") else String(DB.species[card.sp].name))
 static func kw_names(kws: Array) -> String:
 	var out := []
 	for k in KW_ORDER:
 		if kws.has(k): out.append(String(KW[k][0]))
 	return ", ".join(out)
 static func rules_text(st: Dictionary) -> String:
-	## Its keywords and ability as one line of plain words: "Guard, Sturdy. End of round: it heals 1."
-	var k := kw_names(st.get("kw", [])); var t := trig_text(String(st.get("tr", "")), int(st.get("tn", 0)))
+	## Its keywords and what it does as one line of plain words: "Guard, Thorns. End of round: it heals 3."
+	var k := kw_names(st.get("kw", [])); var t := String(st.get("text", ""))
 	return (k + "." if k != "" else "") + (" " if k != "" and t != "" else "") + t
-static func short_label(st: Dictionary) -> String:
-	## A word or two for the small card in the hand: its first keyword, or what kind of ability it has.
-	var kws: Array = st.get("kw", [])
-	for k in KW_ORDER:
-		if kws.has(k): return String(KW[k][0])
-	return String(TRIG[st.tr][0]) if TRIG.has(String(st.get("tr", ""))) else ""
 static func glossary(kws: Array) -> Array:
-	## "Guard: Rival creatures that would hit you hit it instead." for each keyword it has.
+	## "Guard: Enemies that would hit you attack this creature instead." for each keyword it has.
 	var out := []
 	for k in KW_ORDER:
 		if kws.has(k): out.append("%s: %s" % [KW[k][0], KW[k][1]])
 	return out
-
-static func stats(card: Dictionary) -> Dictionary:
-	var s = DB.species[card.sp]; var v := int(card.v); var hm := 1.0; var am := 1.0; var sm := 1.0
-	for m in card.mods:
-		var d: Dictionary = DB.MODS[m]; hm *= float(d.get("hp", 1.0)); am *= float(d.get("atk", 1.0)); sm *= float(d.get("spd", 1.0))
-		if d.has("def"): hm *= 1.2
-	var tier: int = clampi(int(s.tier), 1, 6)
-	var grade := 1.0 + (0.1 if String(card.get("grade", "living")) == "pedigree" else 0.0)
-	var hp_raw = [0, 3.0, 4.0, 6.0, 7.0, 9.0, 11.0][tier] * (1.0 + 0.12 * v) * hm * grade
-	var atk_raw = [0, 1.0, 1.8, 2.2, 3.0, 3.8, 4.6][tier] * (1.0 + 0.10 * v) * am
-	var ab := ability(String(card.sp)); var pat := String(s.attack) if String(ab[3]) == "" else String(ab[3])
-	if not MOVE.has(pat): pat = "bite"                                    # 0.91.0: a move the Ring no longer has (Leap) strikes plainly
-	return {"hp": clampi(int(round(hp_raw)), 1, 18), "atk": clampi(int(round(atk_raw)), 1, 8) + (1 if pat == "bite" else 0), "spd": int(round(float(s.spd) * sm)), "cost": tier, "pat": pat, "el": String(s.element), "name": G.inst_name(card),      # 0.91.0: the bosses cost 6 (was 5)
-		"kw": ab[0], "tr": ab[1], "tn": ab[2]}
 
 const DECK := 20                # cards to a deck: creatures, spells and utility together
 const COPIES := 2               # 1.6.0: two of any card in a deck (it was one), a spell by name, a creature by kind whatever its rarity
@@ -202,8 +124,8 @@ const SPELLS := {
 	"quicken": {"name": "Quicken", "kind": "spell", "cost": 0, "on": "own", "op": "haste", "n": 1, "text": "One of your creatures attacks first this round."},
 	"frenzy": {"name": "Frenzy", "kind": "spell", "cost": 2, "on": "own", "op": "twice", "n": 1, "text": "One of your creatures attacks twice this round."},
 	"recall": {"name": "Recall", "kind": "spell", "cost": 0, "on": "own", "op": "bounce", "n": 1, "text": "Return one of your creatures to your hand, fully healed."},
-	"tonic": {"name": "Tonic", "kind": "spell", "cost": 1, "on": "", "op": "heal_me", "n": 3, "text": "You heal 3."},
-	"feast": {"name": "Banquet", "kind": "spell", "cost": 3, "on": "", "op": "heal_me", "n": 6, "draw": 1, "text": "You heal 6. Draw a card."},
+	"tonic": {"name": "Tonic", "kind": "spell", "cost": 1, "on": "", "op": "heal_me", "n": 4, "text": "You heal 4."},
+	"feast": {"name": "Banquet", "kind": "spell", "cost": 2, "on": "", "op": "heal_me", "n": 6, "draw": 1, "text": "You heal 6. Draw a card."},
 	"insight": {"name": "Insight", "kind": "utility", "cost": 2, "on": "", "op": "draw", "n": 2, "text": "Draw 2 cards."},
 	"study": {"name": "Deep Study", "kind": "utility", "cost": 3, "on": "", "op": "draw", "n": 3, "text": "Draw 3 cards."},
 	"kindle": {"name": "Kindle", "kind": "utility", "cost": 1, "on": "", "op": "spirit", "n": 1, "later": true, "text": "Next round you gain 1 more spirit. Draw a card."},
@@ -211,8 +133,8 @@ const SPELLS := {
 	"war_drum": {"name": "War Drum", "kind": "utility", "cost": 3, "on": "", "op": "aura", "n": 1, "text": "Stays in play. Your creatures have +1 attack."},
 	"spring": {"name": "Healing Spring", "kind": "utility", "cost": 2, "on": "", "op": "aura", "n": 1, "text": "Stays in play. Your creatures heal 1 every round."},
 	"spikes": {"name": "Spike Pit", "kind": "utility", "cost": 1, "on": "", "op": "aura", "n": 1, "text": "Stays in play. Enemy creatures take 1 damage when played."},
-	"lantern": {"name": "Scholar's Lantern", "kind": "utility", "cost": 3, "on": "", "op": "aura", "n": 1, "text": "Stays in play. Draw 1 more card every round."},
-	"bulwark": {"name": "Bulwark", "kind": "utility", "cost": 2, "on": "", "op": "aura", "n": 1, "text": "Stays in play. You take 1 less damage from every attack."},
+	"lantern": {"name": "Scholar's Lantern", "kind": "utility", "cost": 1, "on": "", "op": "aura", "n": 1, "text": "Stays in play. Draw 1 more card every round."},
+	"bulwark": {"name": "Bulwark", "kind": "utility", "cost": 1, "on": "", "op": "aura", "n": 1, "text": "Stays in play. You take 1 less damage from every attack."},
 	"focus": {"name": "Focus Stone", "kind": "utility", "cost": 0, "on": "", "op": "aura", "n": 1, "text": "Stays in play. Your damage spells deal 1 more damage."},
 	# ---- 0.59.0: thirty-four more. New kinds: a TRAP lies face down until the rival sets it off; GEAR is worn by one of your creatures until it falls;
 	# a FIELD changes the rules for both players until another field replaces it. Some cards cost health, a creature, or next round's spirit.
@@ -230,8 +152,8 @@ const SPELLS := {
 	"mass_mend": {"name": "Mass Mend", "kind": "spell", "cost": 2, "on": "", "op": "heal_all", "n": 2, "text": "Heal each of your creatures by 2."},
 	"cleanse": {"name": "Cleanse", "kind": "spell", "cost": 0, "on": "own", "op": "cleanse", "n": 1, "text": "Cure your creature of poison, stun, chill and lost attack. Heal it by 1."},
 	"second_wind": {"name": "Second Wind", "kind": "spell", "cost": 1, "on": "", "op": "revive", "n": 1, "text": "Return your most recently killed creature to your hand."},
-	"bargain": {"name": "Bargain", "kind": "utility", "cost": 0, "on": "", "op": "pact", "n": 1, "lose": 1, "text": "Draw 1 card. You lose 1 health."},
-	"soul_pact": {"name": "Soul Pact", "kind": "utility", "cost": 1, "on": "", "op": "pact", "n": 3, "lose": 3, "text": "Draw 3 cards. You lose 3 health."},
+	"bargain": {"name": "Bargain", "kind": "utility", "cost": 0, "on": "", "op": "pact", "n": 2, "lose": 2, "text": "Draw 2 cards. You lose 2 health."},
+	"soul_pact": {"name": "Soul Pact", "kind": "utility", "cost": 1, "on": "", "op": "pact", "n": 4, "lose": 3, "text": "Draw 4 cards. You lose 3 health."},
 	"offering": {"name": "Offering", "kind": "utility", "cost": 1, "on": "own", "op": "sacrifice", "n": 2, "spirit": 1, "text": "Sacrifice one of your creatures. Draw 2 cards and gain 1 spirit."},
 	"overcharge": {"name": "Overcharge", "kind": "utility", "cost": 0, "on": "", "op": "surge", "n": 2, "debt": 2, "text": "Gain 2 spirit and draw a card. Next round you gain 2 less."},
 	"dispel": {"name": "Dispel", "kind": "spell", "cost": 1, "on": "", "op": "dispel", "n": 1, "text": "Destroy enemy traps, their newest utility card and the field."},
@@ -258,8 +180,8 @@ const SPELLS := {
 	"hallow": {"name": "Hallowed Lane", "kind": "utility", "cost": 2, "on": "own", "op": "lane_mark", "n": 1, "text": "Your creature in this lane has +1 attack and takes 1 less damage."},
 	"summoning_circle": {"name": "Summoning Circle", "kind": "utility", "cost": 2, "on": "", "op": "prep", "n": 2, "text": "The next creature you play has +2 attack and +2 health."},
 	"vigor_totem": {"name": "Totem of Vigor", "kind": "utility", "cost": 2, "on": "", "op": "aura", "n": 2, "text": "Stays in play. Creatures you play start with +2 health."},
-	"kin_fury": {"name": "Kindred Fury", "kind": "spell", "cost": 1, "on": "own", "op": "kin_atk", "n": 1, "text": "Your creature gains +1 attack, plus 1 for each ally of its element."},
-	"pack_unity": {"name": "Pack Unity", "kind": "spell", "cost": 1, "on": "", "op": "kin_rally", "n": 2, "text": "This round, your creatures that share an element have +2 attack."},
+	"kin_fury": {"name": "Kindred Fury", "kind": "spell", "cost": 1, "on": "own", "op": "kin_atk", "n": 1, "text": "Give a creature +1 attack for each creature you have."},
+	"pack_unity": {"name": "Pack Unity", "kind": "spell", "cost": 1, "on": "", "op": "kin_rally", "n": 2, "text": "If you have 3 creatures in play, they have +2 attack this round."},
 	"blood_price": {"name": "Blood Price", "kind": "spell", "cost": 1, "on": "own", "op": "hp_hit", "n": 3, "lose": 2, "text": "Your creature loses 2 health and deals 3 damage to the one facing it."},
 	"last_charge": {"name": "Last Charge", "kind": "spell", "cost": 1, "on": "own", "op": "sac_hit", "n": 1, "text": "Sacrifice a creature. The one facing it takes its health as damage."},
 	"meditate": {"name": "Meditate", "kind": "utility", "cost": 1, "on": "own", "op": "atk_draw", "n": 3, "text": "Your creature loses all attack. Draw a card for each point, up to 3."},
@@ -278,31 +200,31 @@ const SPELLS := {
 	"mirror_image": {"name": "Mirror Image", "kind": "spell", "cost": 2, "on": "own", "op": "clone", "n": 1, "text": "Copy your creature into an empty lane. The copy has 1 health."},
 	"doppelganger": {"name": "Doppelganger", "kind": "spell", "cost": 4, "on": "foe", "op": "clone_foe", "n": 1, "text": "Copy an enemy creature into your empty lane at half health."},
 	"steal_strength": {"name": "Steal Strength", "kind": "spell", "cost": 2, "on": "foe", "op": "steal_atk", "n": 2, "text": "An enemy creature loses 2 attack this round. Yours facing it gains 2."},
-	"silence": {"name": "Silence", "kind": "spell", "cost": 1, "on": "foe", "op": "silence", "n": 1, "text": "A creature loses its keywords and ability for the match."},
+	"silence": {"name": "Silence", "kind": "spell", "cost": 1, "on": "foe", "op": "silence", "n": 1, "text": "A creature loses its keywords and its text for the match."},
 	"weary": {"name": "Weary", "kind": "spell", "cost": 2, "on": "foe", "op": "stun2", "n": 2, "text": "An enemy creature misses its next two attacks."},
 	"disarm": {"name": "Disarm", "kind": "spell", "cost": 0, "on": "foe", "op": "disarm", "n": 2, "text": "An enemy creature has 2 less attack this round."},
 	"provoke": {"name": "Provoke", "kind": "spell", "cost": 1, "on": "own", "op": "give_kw", "kw": "guard", "n": 2, "text": "One of your creatures has Guard this round and gains 2 health."},
 	"take_wing": {"name": "Take Wing", "kind": "spell", "cost": 0, "on": "own", "op": "give_kw", "kw": "flying", "n": 0, "text": "One of your creatures has Flying this round."},
 	"vampiric": {"name": "Vampiric Kiss", "kind": "spell", "cost": 0, "on": "own", "op": "give_kw", "kw": "lifelink", "n": 0, "text": "One of your creatures has Lifelink this round."},
 	"stampede": {"name": "Stampede", "kind": "spell", "cost": 2, "on": "", "op": "stampede", "n": 2, "text": "Your creatures gain Trample and +2 attack this round."},
-	"hex": {"name": "Hex", "kind": "spell", "cost": 3, "on": "foe", "op": "hex", "n": 1, "text": "An enemy creature loses its keywords and ability and has 1 attack."},
+	"hex": {"name": "Hex", "kind": "spell", "cost": 3, "on": "foe", "op": "hex", "n": 1, "text": "An enemy creature loses its keywords and its text, and has 1 attack."},
 	"shatter": {"name": "Shatter", "kind": "spell", "cost": 1, "on": "foe", "op": "shatter", "n": 2, "text": "Destroy a creature's ward and gear. Deal 2 damage to it."},
 	"earthquake": {"name": "Earthquake", "kind": "spell", "cost": 3, "on": "", "op": "quake", "n": 3, "text": "Deal 3 damage to every creature without Flying, including yours."},
 	"rummage": {"name": "Rummage", "kind": "utility", "cost": 0, "on": "", "op": "rummage", "n": 2, "text": "Discard the first card in your hand. Draw 2 cards."},
-	"kindred_call": {"name": "Kindred Call", "kind": "utility", "cost": 1, "on": "own", "op": "tutor_el", "n": 1, "text": "Draw a creature of the same element, or any card if there are none."},
+	"kindred_call": {"name": "Kindred Call", "kind": "utility", "cost": 1, "on": "", "op": "tutor_el", "n": 1, "text": "Draw a creature card, or any card if you have none left."},
 	"arcane_search": {"name": "Arcane Search", "kind": "utility", "cost": 1, "on": "", "op": "tutor_spell", "n": 1, "text": "Draw a spell or utility card, or any card if you have none left."},
 	"exhume": {"name": "Exhume", "kind": "spell", "cost": 4, "on": "", "op": "reanimate", "n": 1, "text": "Your best dead creature returns to an empty lane, at half health."},
 	"return_to_earth": {"name": "Return to Earth", "kind": "utility", "cost": 1, "on": "", "op": "recycle", "n": 1, "text": "Shuffle your dead creatures back into your deck. Draw a card."},
 	"scavenge": {"name": "Gather the Fallen", "kind": "utility", "cost": 2, "on": "", "op": "grave_draw", "n": 3, "text": "Draw a card for each of your creatures that has died, up to 3."},
 	"arcane_echo": {"name": "Arcane Echo", "kind": "utility", "cost": 1, "on": "", "op": "combo_draw", "n": 1, "text": "Draw a card, and 1 more for each spell you cast earlier this round."},
 	"momentum": {"name": "Momentum", "kind": "utility", "cost": 1, "on": "", "op": "combo_spirit", "n": 1, "text": "Gain 1 spirit, and 1 more for each spell you cast earlier this round."},
-	"royal_decree": {"name": "Royal Decree", "kind": "spell", "cost": 3, "on": "own", "op": "rarity_buff", "n": 0, "text": "Your creature gains 1 attack and 1 health for each level of its rarity."},
-	"heirloom": {"name": "Heirloom", "kind": "utility", "cost": 1, "on": "", "op": "rarity_draw", "n": 1, "text": "Draw a card, or 2 if you have an Epic or Mythic creature in play."},
-	"prism_burst": {"name": "Prism Burst", "kind": "spell", "cost": 2, "on": "foe", "op": "el_dmg", "n": 1, "text": "Deal 1 damage to a creature, +1 per element among your creatures."},
+	"royal_decree": {"name": "Royal Decree", "kind": "spell", "cost": 1, "on": "", "op": "truce", "n": 0, "text": "No creature attacks this round, yours or theirs."},
+	"heirloom": {"name": "Heirloom", "kind": "gear", "cost": 1, "on": "own", "op": "equip", "n": 1, "text": "When it dies: draw 2 cards."},
+	"prism_burst": {"name": "Prism Burst", "kind": "spell", "cost": 2, "on": "foe", "op": "el_dmg", "n": 1, "text": "Deal 1 damage to a creature, +1 for each creature you have in play."},
 	"ossuary_bell": {"name": "Ossuary Bell", "kind": "utility", "cost": 2, "on": "", "op": "aura", "n": 1, "text": "Stays in play. When one of your creatures dies, gain 1 spirit."},
 	"feather_cloak": {"name": "Feather Cloak", "kind": "gear", "cost": 1, "on": "own", "op": "equip", "n": 1, "text": "It has Flying."},
 	"war_harness": {"name": "War Harness", "kind": "gear", "cost": 2, "on": "own", "op": "equip", "n": 1, "text": "It has Trample and +1 attack."},
-	"blood_charm": {"name": "Blood Charm", "kind": "gear", "cost": 1, "on": "own", "op": "equip", "n": 1, "text": "It has Lifelink."},
+	"blood_charm": {"name": "Blood Charm", "kind": "gear", "cost": 1, "on": "own", "op": "equip", "n": 1, "text": "It has Lifelink and +1 attack."},
 	"tower_shield": {"name": "Tower Shield", "kind": "gear", "cost": 2, "on": "own", "op": "equip", "n": 1, "text": "It has Guard and +2 health."},
 	"thunderstorm": {"name": "Thunderstorm", "kind": "field", "cost": 2, "on": "", "op": "field", "n": 1, "text": "At the end of each round, every creature takes 1 damage."},
 	"blood_moon": {"name": "Blood Moon", "kind": "field", "cost": 2, "on": "", "op": "field", "n": 1, "text": "Every creature has Lifelink."}}
@@ -336,7 +258,7 @@ const SPELL_ICON := {"spark": "el_storm", "firebolt": "el_fire", "fireball": "el
 	"blood_price": "meat", "last_charge": "w_sword_4", "meditate": "book", "spirit_tap": "mana", "shield_wall": "shield", "devour": "meat", "bone_armor": "shell", "life_for_life": "heart", "blood_rite": "jet", "overexert": "boot",
 	"bog_trap": "gel", "counter_charm": "lock", "sidestep": "boot", "shove": "hammer", "tidal_wave": "el_water", "mirror_image": "crystal", "doppelganger": "starglass", "steal_strength": "w_dagger_3", "silence": "feather", "weary": "dust",
 	"disarm": "w_dagger_2", "provoke": "shield", "take_wing": "feather", "vampiric": "gel", "stampede": "hide", "hex": "el_shadow", "shatter": "stone", "earthquake": "stone", "rummage": "bag", "kindred_call": "paw", "arcane_search": "book",
-	"exhume": "egg", "return_to_earth": "el_earth", "scavenge": "shell", "arcane_echo": "pop", "momentum": "mana", "royal_decree": "gold", "heirloom": "g_charm_3", "prism_burst": "crystal", "ossuary_bell": "shell",
+	"exhume": "egg", "return_to_earth": "el_earth", "scavenge": "shell", "arcane_echo": "pop", "momentum": "mana", "royal_decree": "gold", "heirloom": "g_charm_5", "prism_burst": "crystal", "ossuary_bell": "shell",
 	"feather_cloak": "feather", "war_harness": "hide", "blood_charm": "g_charm_3", "tower_shield": "g_body_5", "thunderstorm": "el_storm", "blood_moon": "moonsilver"}
 ## The order cards are listed in. New cards are added at the END, so that a spare card's place in the list (which the Goods Rack remembers) never changes.
 ## 0.91.0: Stash (more spirit next round) meant nothing once spirit is banked; Spirit Tap takes its place in the list, and a Stash you own becomes one.
@@ -359,49 +281,55 @@ const STARTER := {}             # 0.60.0: nobody starts with spell or utility ca
 static func is_spell(card) -> bool: return card is Dictionary and card.has("spell")
 static func spell_card(id: String) -> Dictionary: return {"spell": id}
 static func cost_of(s: Dictionary, side: int, card: Dictionary) -> int:
-	if not is_spell(card): return int(stats(card).cost)
+	if not is_spell(card):
+		var st := stats(card); var k := int(st.cost)
+		if s.is_empty(): return k
+		match String(st.tr):                                                # 1.27.0: two creatures get cheaper as the match goes on
+			"herd": k -= int(st.tn) * _count(s, side)
+			"cheap_grave": k -= int(st.tn) * (s.grave[side] as Array).size()
+		return maxi(1, k)
 	var c := int(SPELLS[card.spell].cost)
 	if s.is_empty(): return c
-	if int(s.chain[side]) == 0 and String(SPELLS[card.spell].kind) == "spell": c = maxi(0, c - _prism(s, side))      # 0.91.0: a creature with Prism makes the first spell of the round cheaper
+	if int(s.chain[side]) == 0 and String(SPELLS[card.spell].kind) == "spell": c = maxi(0, c - _others(s, side, -1, "first_cheap"))      # 0.91.0: a creature that makes the first spell of the round cheaper
 	if has_aura(s, 1 - side, "toll_gate") and String(SPELLS[card.spell].kind) != "utility": c += 1
 	return c
-static func _prism(s: Dictionary, side: int) -> int:
-	var n := 0
-	for u in s.units[side]:
-		if u != null and _tr(u) == "prism": n = maxi(n, int(u.tn))
-	return n
 static func has_aura(s: Dictionary, side: int, id: String) -> bool: return (s.aura[side] as Array).has(id)
 
 # ------------------------------------------------------------------ 0.91.0: keywords and abilities on the table
+# ------------------------------------------------------------------ keywords and abilities on the table
 static func has_kw(s: Dictionary, u, kw: String) -> bool:
 	## Whether a creature on the table has that keyword now: its own (unless silenced), one a spell gave it, its gear's, or the field's.
 	if u == null: return false
 	if not bool(u.get("mute", false)) and ((u.kw as Array).has(kw) or (u.get("tmp", []) as Array).has(kw)): return true
 	if String(GEAR_KW.get(String(u.get("gear", "")), "")) == kw: return true
-	return kw == "lifelink" and not s.is_empty() and String(s.get("field", "")) == "blood_moon"
+	if s.is_empty(): return false
+	if kw == "trample":                                                    # the Hollow Stag gives it to the others
+		for side in 2:
+			var l := _lane_of(s, side, u)
+			if l >= 0: return _others(s, side, l, "lead") > 0
+	return kw == "lifelink" and String(s.get("field", "")) == "blood_moon"
 static func _tr(u) -> String: return "" if u == null or bool(u.get("mute", false)) else String(u.get("tr", ""))
 static func kws_of(s: Dictionary, u) -> Array:
 	var out := []
 	for k in KW_ORDER:
 		if has_kw(s, u, k): out.append(k)
 	return out
-static func ranged(u) -> bool: return String(u.st.pat) in ["spit", "volley"]
-
 static func power(card: Dictionary) -> int:
+	## Which of two creatures is the bigger one: by cost, then by attack and health. (Not how good a card is: they are all worth what they cost.)
 	if is_spell(card): return 3 + 2 * int(SPELLS[card.spell].cost)
-	var st := stats(card); return int(st.hp) + 2 * int(st.atk)
-
-static func deck_power(deck: Array) -> int:
+	var st := stats(card); return 10 * int(st.cost) + int(st.hp) + 2 * int(st.atk)
+static func mean_cost(deck: Array) -> float:
+	## What the cards of a deck cost on average, in spirit.
 	var n := 0
-	for c in deck: n += power(c)
-	return n
+	for c in deck: n += int(SPELLS[c.spell].cost) if is_spell(c) else int(stats(c).cost)
+	return float(n) / maxi(1, deck.size())
 
 static func spirit_for(round_: int) -> int: return mini(CAP, START_SPIRIT + INCOME * round_)      # 0.91.0: the most spirit a player can have in that round (they bank it)
 
 static func new_game(deck_a: Array, deck_b: Array, seed_: int) -> Dictionary:
 	var r := RandomNumberGenerator.new(); r.seed = seed_
 	var s := {"units": [[null, null, null], [null, null, null]], "hp": [HEALTH, HEALTH], "deck": [deck_a.duplicate(), deck_b.duplicate()], "hand": [[], []], "spirit": [START_SPIRIT, START_SPIRIT], "round": 0, "first": r.randi() % 2, "seed": seed_, "n": 0,
-		"aura": [[], []], "gone": [0, 0], "trap": [[], []], "field": "", "chain": [0, 0], "next": [0, 0], "grave": [[], []], "notes": [], "mark": [[0, 0, 0], [0, 0, 0]], "prep": [0, 0]}
+		"aura": [[], []], "gone": [0, 0], "trap": [[], []], "field": "", "chain": [0, 0], "next": [0, 0], "grave": [[], []], "notes": [], "mark": [[0, 0, 0], [0, 0, 0]], "prep": [0, 0], "used": [[], []], "truce": false}
 	for side in 2:
 		var d: Array = s.deck[side]
 		for i in range(d.size() - 1, 0, -1):
@@ -422,13 +350,13 @@ static func income(s: Dictionary, side: int) -> int: return INCOME + (1 if has_a
 static func begin_round(s: Dictionary) -> void:
 	## A new round: each player gains two spirit and keeps what they had, up to ten (0.91.0); each draws a card, and what lasts from round
 	## to round does its work.
-	s.round = int(s.round) + 1; s.first = 1 - int(s.first)
+	s.round = int(s.round) + 1; s.first = 1 - int(s.first); s.truce = false
 	for side in 2:
 		s.spirit[side] = clampi(int(s.spirit[side]) + income(s, side), 0, CAP); s.next[side] = 0; s.chain[side] = 0; _draw(s, side)
 		if has_aura(s, side, "lantern"): _draw(s, side)
 		for u in s.units[side]:
 			if u == null: continue
-			u.fresh = false; u.rally = 0; u.haste = false; u.twice = false; u.disarm = false; u.tmp = []
+			u.fresh = false; u.rally = 0; u.haste = false; u.twice = false; u.tmp = []
 			if bool(u.get("tire", false)): u.tire = false; u.stun = true
 			if int(u.chill) > 0: u.chill = int(u.chill) - 1
 			if has_aura(s, side, "spring") and heals(s): u.hp = mini(int(u.max), int(u.hp) + 1)
@@ -444,20 +372,20 @@ static func can_summon(s: Dictionary, side: int, hi: int, lane: int) -> String:
 	## "" if the creature card can be played there, otherwise the reason in plain words.
 	if hi < 0 or hi >= s.hand[side].size(): return "No such card"
 	if is_spell(s.hand[side][hi]): return "That is not a creature"
-	var st := stats(s.hand[side][hi])
-	if int(st.cost) > int(s.spirit[side]): return "Costs %d spirit, but you have %d" % [st.cost, s.spirit[side]]
+	var c := cost_of(s, side, s.hand[side][hi])
+	if c > int(s.spirit[side]): return "Costs %d spirit, but you have %d" % [c, s.spirit[side]]
 	if s.units[side][lane] != null: return "That lane is taken"
 	return ""
 
 static func _unit(s: Dictionary, card: Dictionary) -> Dictionary:
 	var st := stats(card); s.n = int(s.n) + 1
 	return {"card": card, "st": st, "hp": int(st.hp), "max": int(st.hp), "fresh": true, "stun": false, "brace": false, "poison": 0, "rally": 0, "id": int(s.n), "buff": 0, "shield": false, "chill": 0, "haste": false, "twice": false, "gear": "",
-		"kw": (st.kw as Array).duplicate(), "tr": String(st.tr), "tn": int(st.tn), "mute": false, "regen": false, "tmp": [], "daze": 0, "tire": false, "disarm": false}
+		"kw": (st.kw as Array).duplicate(), "tr": String(st.tr), "tn": int(st.tn), "mute": false, "regen": false, "tmp": [], "daze": 0, "tire": false, "rest": false, "held": null}
 
 static func summon(s: Dictionary, side: int, hi: int, lane: int) -> bool:
 	if can_summon(s, side, hi, lane) != "": return false
-	var card: Dictionary = s.hand[side][hi]; var u := _unit(s, card)
-	s.hand[side].remove_at(hi); s.spirit[side] = int(s.spirit[side]) - int(u.st.cost); s.units[side][lane] = u
+	var card: Dictionary = s.hand[side][hi]; var c := cost_of(s, side, card); var u := _unit(s, card)
+	s.hand[side].remove_at(hi); s.spirit[side] = int(s.spirit[side]) - c; s.units[side][lane] = u
 	_arrive(s, side, lane, u)
 	return true
 
@@ -466,46 +394,74 @@ static func _arrive(s: Dictionary, side: int, lane: int, u: Dictionary) -> void:
 	var foe := 1 - side
 	if int(s.prep[side]) > 0: u.buff = int(u.buff) + int(s.prep[side]); u.max = int(u.max) + int(s.prep[side]); u.hp = int(u.hp) + int(s.prep[side]); s.prep[side] = 0      # Summoning Circle
 	if has_aura(s, side, "vigor_totem"): u.max = int(u.max) + 2; u.hp = int(u.hp) + 2
-	if has_aura(s, side, "armory"): u.shield = true
+	if has_aura(s, side, "armory") or _tr(u) == "start_ward": u.shield = true
+	if _tr(u) == "asleep": u.rest = true
 	if has_aura(s, foe, "spikes"): _hurt(s, side, lane, 1, [], [], "spell")
 	if s.units[side][lane] != null and _spring(s, foe, "snap_trap"): _hurt(s, side, lane, int(SPELLS["snap_trap"].n), [], [], "spell")
-	if s.units[side][lane] != null and _spring(s, foe, "bog_trap"): u.stun = true
+	if s.units[side][lane] != null and _spring(s, foe, "bog_trap"): _stun(u)
 	if s.units[side][lane] == null or int(s.units[side][lane].id) != int(u.id): return
-	var n := int(u.tn); var tg = s.units[foe][lane]
-	match _tr(u):
-		"play_draw": _draw(s, side)
-		"play_heal":
-			if heals(s): s.hp[side] = int(s.hp[side]) + n
-		"play_ping":
-			if tg != null: _hurt(s, foe, lane, n, [], [side, lane], "trig")
-		"play_zap":
-			for l in LANES:
-				if s.units[foe][l] != null: _hurt(s, foe, l, n, [], [side, lane], "trig")
-		"play_stun":
-			if tg != null: tg.stun = true
-		"play_bounce":
-			if tg != null and int(tg.st.cost) <= n and s.hand[foe].size() < HAND_MAX: _leave(s, foe, lane, true)
-		"play_ward":
-			for nb in [lane - 1, lane + 1]:
-				if nb >= 0 and nb < LANES and s.units[side][nb] != null: s.units[side][nb].shield = true
-		"play_spirit": gain(s, side, n)
-		"play_grow_allies":
-			for l in LANES:
-				var v = s.units[side][l]
-				if v != null and l != lane: v.max = int(v.max) + n; v.hp = int(v.hp) + n
+	var n := int(u.tn); var tg = s.units[foe][lane]; var me := [side, lane]
+	match _tr(u):                                                       # 1.27.0: each of these is one card's own
+		"play_draw":
+			for i in n: _draw(s, side)
+		"play_refill":
+			while s.hand[side].size() < n and not (s.deck[side] as Array).is_empty(): _draw(s, side)
+		"play_twin":
+			for i in s.deck[side].size():
+				if not is_spell(s.deck[side][i]) and String(s.deck[side][i].sp) == String(u.card.sp):
+					if s.hand[side].size() < HAND_MAX: s.hand[side].append(s.deck[side].pop_at(i))
+					break
+		"play_regain":
+			if not (s.used[side] as Array).is_empty() and s.hand[side].size() < HAND_MAX: s.hand[side].append((s.used[side] as Array).pop_back())
+		"play_heal": _mend(s, side, n)
+		"play_steal":
+			var got := mini(n, int(s.spirit[foe])); s.spirit[foe] = int(s.spirit[foe]) - got; gain(s, side, got)
+		"play_face": s.hp[foe] = maxi(0, int(s.hp[foe]) - n)
+		"play_ping": _hurt(s, foe, lane, n, [], me, "trig")
+		"play_zap_all":
+			for l in LANES: _hurt(s, foe, l, n, [], me, "trig")
+		"play_quake": _quake(s, side, lane, n, [])
+		"play_destroy_all":
+			for sd in 2:
+				for l in LANES:
+					if s.units[sd][l] != null and int(s.units[sd][l].id) != int(u.id): _hurt(s, sd, l, 0, [], me, "kill")
+		"play_eat":
+			if tg != null and int(tg.hp) <= n: _hurt(s, foe, lane, 0, [], me, "kill")
+		"play_stun": _stun(tg)
+		"play_chill_all":
+			for v in s.units[foe]: _chill(v)
 		"play_weaken":
 			if tg != null: tg.buff = int(tg.buff) - n
-		"play_poison":
-			if tg != null: tg.poison = 9
-		"play_kill":
-			if tg != null and int(tg.st.cost) <= n: tg.shield = false; _hurt(s, foe, lane, 999, [], [side, lane], "trig")
+		"play_push":
+			if tg != null: _shift(s, foe, lane)
+		"play_swallow":
+			if tg != null and int(tg.st.cost) <= n: u.held = tg; s.units[foe][lane] = null
+		"play_bounce_all":
+			for l in LANES:
+				var v = s.units[foe][l]
+				if v != null and int(v.st.cost) <= n: _leave(s, foe, l, true)
+		"play_mimic":
+			if tg != null: u.buff = maxi(0, int(tg.st.atk) + int(tg.buff)) - int(u.st.atk); u.max = maxi(1, int(tg.hp)); u.hp = int(u.max)
+		"play_rally":
+			for v in s.units[side]:
+				if v != null and int(v.id) != int(u.id): v.rally = int(v.rally) + n
+		"play_ward_near":
+			for l in [lane - 1, lane + 1]:
+				if l >= 0 and l < LANES and s.units[side][l] != null: s.units[side][l].shield = true
+		"play_untrap": (s.trap[foe] as Array).clear()
+		"play_break":
+			if not (s.aura[foe] as Array).is_empty(): (s.aura[foe] as Array).pop_back()
+		"play_raise":
+			var to := _free_lane(s, side)
+			if to >= 0 and not (s.grave[side] as Array).is_empty(): s.units[side][to] = _unit(s, (s.grave[side] as Array).pop_back())
 
-static func _leave(s: Dictionary, side: int, lane: int, to_hand: bool) -> void:
-	## A creature leaves its lane without falling: back to its owner's hand (a copy made by a spell is simply gone).
+static func _leave(s: Dictionary, side: int, lane: int, to_hand: bool, ev := []) -> void:
+	## A creature leaves its lane without falling: back to its owner's hand (one that has no card of its own is simply gone).
 	var u = s.units[side][lane]
 	if u == null: return
-	s.units[side][lane] = null
+	s.units[side][lane] = null; ev.append({"t": "leave", "side": side, "lane": lane, "id": int(u.id)})
 	if to_hand and not bool(u.card.get("token", false)) and s.hand[side].size() < HAND_MAX: s.hand[side].append(u.card)
+	_let_out(s, side, lane, u, ev)
 
 static func targets(s: Dictionary, side: int, card: Dictionary) -> Array:
 	## Where a spell or utility card can be aimed: [[side, lane], ...], or [[-1, -1]] for one that is aimed at nothing. Empty: it cannot be played now.
@@ -516,8 +472,12 @@ static func targets(s: Dictionary, side: int, card: Dictionary) -> Array:
 				if has_aura(s, side, String(card.spell)): return []
 			"dmg_all", "poison_all", "stun_all":
 				if not _any(s, 1 - side): return []
-			"atk_round", "grow_all", "stampede", "kin_rally":
+			"atk_round", "grow_all", "stampede":
 				if not _any(s, side): return []
+			"kin_rally":
+				if _count(s, side) < LANES: return []
+			"truce":
+				if bool(s.truce): return []
 			"heal_all":
 				if not heals(s) or not (s.units[side] as Array).any(func(v): return v != null and int(v.hp) < int(v.max)): return []
 			"revive", "recycle", "grave_draw":
@@ -540,11 +500,11 @@ static func targets(s: Dictionary, side: int, card: Dictionary) -> Array:
 				if String(s.field) == String(card.spell): return []
 		return [[-1, -1]]
 	if String(s.field) == "fog" and String(d.kind) == "spell": return []     # Fog: no spell can pick a creature
-	var ts := (1 - side) if String(d.on) == "foe" else side
+	var ts := (1 - side) if String(d.on) == "foe" else side; var rods: bool = ts != side and _others(s, ts, -1, "rod") > 0      # 1.27.0: a Dome Tortoise draws every spell to itself
 	for l in LANES:
 		var u = s.units[ts][l]
 		if u == null: continue
-		if ts != side and bool(u.fresh) and has_kw(s, u, "stealth"): continue      # 0.91.0: Stealth, the round it is played (shadow's old Lurk, for good, is gone)
+		if ts != side and (_tr(u) == "untouchable" or (rods and _tr(u) != "rod")): continue
 		if op == "kill" and int(u.hp) > int(d.n): continue
 		if op == "bounce" and s.hand[ts].size() >= HAND_MAX: continue
 		if op == "heal" and (int(u.hp) >= int(u.max) or not heals(s)): continue
@@ -582,6 +542,8 @@ static func can_cast(s: Dictionary, side: int, hi: int, t: Array) -> String:
 			"clone", "clone_foe": return "You have no empty lane"
 			"hp_hit", "sac_hit": return "There must be an enemy creature facing it"
 			"lane_mark": return "That lane is already yours"
+			"kin_rally": return "You need 3 creatures in play"
+		if String(dd.on) == "foe" and _any(s, 1 - side): return "It can't target any of them"
 		return "There is nothing to use it on"
 	for q in ok:
 		if int(q[0]) == int(t[0]) and int(q[1]) == int(t[1]): return ""
@@ -615,12 +577,10 @@ static func cast(s: Dictionary, side: int, hi: int, t: Array) -> bool:
 	var card: Dictionary = s.hand[side][hi]; var d: Dictionary = SPELLS[card.spell]; var n := int(d.n); var foe := 1 - side
 	s.spirit[side] = int(s.spirit[side]) - cost_of(s, side, card); s.hand[side].remove_at(hi); s.gone[side] = int(s.gone[side]) + 1
 	var ts := int(t[0]); var tl := int(t[1]); var u = s.units[ts][tl] if ts >= 0 else null
-	var more := 1 if has_aura(s, side, "focus") else 0; var prior := int(s.chain[side])
+	var more := (1 if has_aura(s, side, "focus") else 0) + _others(s, side, -1, "spell_power"); var prior := int(s.chain[side])
 	if String(d.kind) == "spell":
-		s.chain[side] = prior + 1
-		for v in s.units[side]:                                         # 0.91.0: Spellfed creatures
-			if v != null and _tr(v) == "spell_grow": v.rally = int(v.rally) + int(v.tn)
-		if String(d.op) != "dispel" and _spring(s, foe, "hush"): return true                           # Hush: the spell is spent and does nothing
+		s.chain[side] = prior + 1; (s.used[side] as Array).append(card)
+		if String(d.op) != "dispel" and _spring(s, foe, "hush"): _on_cast(s, side); return true         # Hush: the spell is spent and does nothing
 	if String(d.kind) == "utility" and _spring(s, foe, "counter_charm"): return true                 # 0.91.0: Counter Charm does the same to a utility card
 	match String(d.op):
 		"drain":
@@ -628,7 +588,7 @@ static func cast(s: Dictionary, side: int, hi: int, t: Array) -> bool:
 			if heals(s): s.hp[side] = int(s.hp[side]) + 2
 		"ping": _hurt(s, ts, tl, n + more, [], [], "spell"); _draw(s, side)
 		"venom":
-			u.poison = 9; _hurt(s, ts, tl, 1 + more, [], [], "spell")
+			_poison(u); _hurt(s, ts, tl, 1 + more, [], [], "spell")
 		"chain":
 			var hit := [tl]
 			for l in LANES:
@@ -637,10 +597,9 @@ static func cast(s: Dictionary, side: int, hi: int, t: Array) -> bool:
 		"combo": _hurt(s, ts, tl, n + 2 * prior + more, [], [], "spell")
 		"poison_all":
 			for l in LANES:
-				if s.units[foe][l] != null: s.units[foe][l].poison = 9; _hurt(s, foe, l, 1 + more, [], [], "spell")
+				if s.units[foe][l] != null: _poison(s.units[foe][l]); _hurt(s, foe, l, 1 + more, [], [], "spell")
 		"stun_all":
-			for v in s.units[foe]:
-				if v != null: v.stun = true
+			for v in s.units[foe]: _stun(v)
 		"atk_round":
 			for v in s.units[side]:
 				if v != null: v.rally = int(v.rally) + n
@@ -648,7 +607,7 @@ static func cast(s: Dictionary, side: int, hi: int, t: Array) -> bool:
 			for v in s.units[side]:
 				if v != null: v.hp = mini(int(v.max), int(v.hp) + n)
 		"cleanse":
-			u.poison = 0; u.stun = false; u.chill = 0; u.buff = maxi(0, int(u.buff)); u.daze = 0; u.disarm = false
+			u.poison = 0; u.stun = false; u.chill = 0; u.buff = maxi(0, int(u.buff)); u.daze = 0
 			if heals(s): u.hp = mini(int(u.max), int(u.hp) + n)
 		"revive":
 			if s.hand[side].size() < HAND_MAX: s.hand[side].append((s.grave[side] as Array).pop_back())
@@ -676,13 +635,12 @@ static func cast(s: Dictionary, side: int, hi: int, t: Array) -> bool:
 			for l in [tl - 1, tl + 1]:
 				if l >= 0 and l < LANES and s.units[ts][l] != null: _hurt(s, ts, l, 1 + more, [], [], "spell")
 			_hurt(s, ts, tl, n + more, [], [], "spell")
-		"kill": u.shield = false; _hurt(s, ts, tl, 999, [], [], "spell")
+		"kill": _hurt(s, ts, tl, 0, [], [], "kill")
 		"dmg_all":
 			for l in LANES:
 				if s.units[foe][l] != null: _hurt(s, foe, l, n + more, [], [], "spell")
 		"face": s.hp[foe] = max(0, int(s.hp[foe]) - n - more)
-		"stun": u.stun = true
-		"poison": u.poison = 9
+		"stun": _stun(u)
 		"atk": u.buff = int(u.buff) + n
 		"hp": u.max = int(u.max) + n; u.hp = int(u.hp) + n
 		"heal":
@@ -714,13 +672,10 @@ static func cast(s: Dictionary, side: int, hi: int, t: Array) -> bool:
 		"lane_mark": s.mark[side][tl] = 1
 		"prep": s.prep[side] = int(s.prep[side]) + n
 		"kin_atk":
-			var kin := 0
-			for v in s.units[side]:
-				if v != null and int(v.id) != int(u.id) and String(v.st.el) == String(u.st.el): kin += 1
-			u.buff = int(u.buff) + n + kin
+			u.buff = int(u.buff) + n * _count(s, side)
 		"kin_rally":
 			for v in s.units[side]:
-				if v != null and (s.units[side] as Array).any(func(w): return w != null and int(w.id) != int(v.id) and String(w.st.el) == String(v.st.el)): v.rally = int(v.rally) + n
+				if v != null: v.rally = int(v.rally) + n
 		"hp_hit":
 			if s.units[foe][tl] != null: _hurt(s, foe, tl, n + more, [], [], "spell")
 			_lose(s, side, tl, int(d.lose))
@@ -760,7 +715,7 @@ static func cast(s: Dictionary, side: int, hi: int, t: Array) -> bool:
 			u.rally = int(u.rally) - n                                       # 1.4.0: for this round, like every spell (it used to be for the match)
 			if s.units[side][tl] != null: s.units[side][tl].rally = int(s.units[side][tl].rally) + n
 		"silence": u.mute = true; u.tmp = []
-		"stun2": u.stun = true; u.daze = 1
+		"stun2": _stun(u); u.daze = 1 if u.stun else 0
 		"disarm": u.rally = int(u.rally) - n                                 # 1.4.0: 2 less attack this round (the round's bonus is cleared each round)
 		"give_kw":                                                          # 1.4.0: a spell gives a keyword for this round only; gear gives it for the match
 			(u.tmp as Array).append(String(d.kw))
@@ -785,7 +740,7 @@ static func cast(s: Dictionary, side: int, hi: int, t: Array) -> bool:
 			var k := -1
 			for i in s.deck[side].size():
 				var c2: Dictionary = s.deck[side][i]
-				if not is_spell(c2) and String(DB.species[c2.sp].element) == String(u.st.el): k = i; break
+				if not is_spell(c2): k = i; break
 			if k >= 0 and s.hand[side].size() < HAND_MAX: s.hand[side].append(s.deck[side].pop_at(k))
 			else: _draw(s, side)
 		"tutor_spell":
@@ -813,51 +768,51 @@ static func cast(s: Dictionary, side: int, hi: int, t: Array) -> bool:
 		"combo_draw":
 			for i in n + prior: _draw(s, side)
 		"combo_spirit": gain(s, side, n + prior)
-		"rarity_buff":
-			var k3 := n + int(u.card.get("v", 0)); u.buff = int(u.buff) + k3; u.max = int(u.max) + k3; u.hp = int(u.hp) + k3
-		"rarity_draw":
-			_draw(s, side)
-			if (s.units[side] as Array).any(func(v): return v != null and int(v.card.get("v", 0)) >= 3): _draw(s, side)
-		"el_dmg":
-			var els := {}
-			for v in s.units[side]:
-				if v != null: els[String(v.st.el)] = true
-			_hurt(s, ts, tl, n + els.size() + more, [], [], "spell")
+		"truce": s.truce = true
+		"el_dmg": _hurt(s, ts, tl, n + _count(s, side) + more, [], [], "spell")
+	if String(d.kind) == "spell": _on_cast(s, side)
 	return true
 
-static func _lose(s: Dictionary, side: int, lane: int, n: int) -> void:
+static func _lose(s: Dictionary, side: int, lane: int, n: int, ev := []) -> void:
 	## A creature pays health for something: no ward or keyword stops it.
 	var u = s.units[side][lane]
 	if u == null: return
 	u.hp = int(u.hp) - n
-	if int(u.hp) <= 0: _fall(s, side, lane, [])
+	if int(u.hp) <= 0: _fall(s, side, lane, ev)
+static func _on_cast(s: Dictionary, side: int) -> void:
+	## 1.27.0: what your creatures do when you cast a spell, once the spell has done its work.
+	for l in LANES:
+		var v = s.units[side][l]; var n := int(v.tn) if v != null else 0
+		match _tr(v):
+			"cast_atk": v.rally = int(v.rally) + n
+			"cast_ward": v.shield = true
+			"cast_draw":
+				for i in n: _draw(s, side)
+			"cast_zap_all":
+				for q in LANES: _hurt(s, 1 - side, q, n, [], [side, l], "trig")
 
 static func atk_of(s: Dictionary, side: int, u: Dictionary) -> int:
-	## What a creature strikes for, before its move and its target are counted: its own attack, what spells have added or taken, the War Drum,
-	## a chill, its gear, the field, and (0.91.0) its own ability and its neighbors'.
-	if bool(u.get("disarm", false)): return 0
+	## What a creature strikes for, before what it hits is counted: its own attack, what spells have added or taken, the War Drum, a chill, its gear, the field,
+	## what it does itself, and what the creatures round it do.
 	var a := int(u.st.atk) + int(u.buff) + int(u.rally) + (1 if has_aura(s, side, "war_drum") else 0) - (2 if int(u.chill) > 0 else 0) + (1 if String(s.field) == "full_moon" else 0)
-	if String(u.gear) == "war_harness": a += 1
-	var lane := -1
-	for l in LANES:
-		var v = s.units[side][l]
-		if v != null and int(v.id) == int(u.id): lane = l
+	if String(u.gear) in ["war_harness", "blood_charm"]: a += 1
+	var lane := _lane_of(s, side, u); var foe := 1 - side; var n := int(u.tn)
 	if lane >= 0:
-		for nb in [lane - 1, lane + 1]:                                 # a Banner or a Rally beside it
-			if nb >= 0 and nb < LANES and s.units[side][nb] != null:
-				var w = s.units[side][nb]
-				if String(w.gear) == "banner": a += 1
-				if _tr(w) == "rally": a += int(w.tn)
+		for nb in [lane - 1, lane + 1]:                                 # a Banner beside it
+			if nb >= 0 and nb < LANES and s.units[side][nb] != null and String(s.units[side][nb].gear) == "banner": a += 1
 		if String(u.gear) == "banner": a += 1
 		if int(s.mark[side][lane]) > 0: a += 1                           # Hallowed Lane
-		for l in LANES:
-			var w2 = s.units[side][l]
-			if w2 != null and l != lane and _tr(w2) == "rally_all": a += int(w2.tn)
-		if _tr(u) == "center_atk" and lane == 1: a += int(u.tn)
-		if _tr(u) == "pack":
-			for l in LANES:
-				if l != lane and s.units[side][l] != null: a += int(u.tn)
-	if has_kw(s, u, "enrage") and int(u.hp) < int(u.max): a += 2
+		a += _near(s, side, lane, "near_atk") + _others(s, side, lane, "lead") - _others(s, foe, -1, "foes_weak")
+		if _tr(s.units[foe][lane]) == "face_weak": a -= int(s.units[foe][lane].tn)
+	match _tr(u):
+		"center":
+			if lane == 1: a += n
+		"pack": a += n * (_count(s, side) - 1)
+		"alone":
+			if _count(s, side) == 1: a += n
+		"grave_atk": a += n * (s.grave[side] as Array).size()
+		"enrage":
+			if int(u.hp) < int(u.max): a += n
 	return maxi(0, a)
 
 static func _fall(s: Dictionary, side: int, lane: int, ev: Array) -> void:
@@ -865,42 +820,78 @@ static func _fall(s: Dictionary, side: int, lane: int, ev: Array) -> void:
 	var u = s.units[side][lane]
 	if u == null: return
 	ev.append({"t": "fall", "side": side, "lane": lane, "id": u.id}); s.units[side][lane] = null; s.gone[side] = int(s.gone[side]) + 1
-	var token: bool = bool(u.card.get("token", false))
-	if not token: (s.grave[side] as Array).append(u.card)
-	if has_aura(s, side, "bone_altar"): s.hp[1 - side] = maxi(0, int(s.hp[1 - side]) - 1)
+	var fx := _tr(u); var n := int(u.tn); var foe := 1 - side; var me := [side, lane]
+	if not bool(u.card.get("token", false)):
+		if s.hand[side].size() < HAND_MAX and (fx == "die_return" or _others(s, side, lane, "others_return") > 0): s.hand[side].append(u.card); _trig_ev(ev, side, lane, u, "Back to hand")
+		else: (s.grave[side] as Array).append(u.card)
+	_let_out(s, side, lane, u, ev)
+	if String(u.gear) == "heirloom":
+		for i in 2: _draw(s, side)
+		_trig_ev(ev, side, lane, u, "Draws 2 cards")
+	if has_aura(s, side, "bone_altar"): s.hp[foe] = maxi(0, int(s.hp[foe]) - 1)
 	if has_aura(s, side, "ossuary_bell"): gain(s, side, 1)
-	if _spring(s, side, "vengeance"): s.hp[1 - side] = maxi(0, int(s.hp[1 - side]) - int(SPELLS["vengeance"].n))
-	var n := int(u.tn); var foe := 1 - side; var tg = s.units[foe][lane]
-	match _tr(u):                                                       # 0.91.0: its last breath
-		"breath_dmg":
-			if tg != null: _trig_ev(ev, side, lane, u, "On death"); _hurt(s, foe, lane, n, ev, [side, lane], "splash")
-		"breath_heal":
-			if heals(s): s.hp[side] = int(s.hp[side]) + n; _trig_ev(ev, side, lane, u, "+%d health" % n, {"php": [side, int(s.hp[side])]})
-		"breath_draw": _draw(s, side); _trig_ev(ev, side, lane, u, "Draws a card")
-		"breath_spirit": gain(s, side, n); _trig_ev(ev, side, lane, u, "+%d spirit" % n)
-		"breath_allies":
-			for v in s.units[side]:
-				if v != null: v.buff = int(v.buff) + n
-			_trig_ev(ev, side, lane, u, "Allies +%d attack" % n)
-		"breath_return":
-			if not token and not bool(u.card.get("back", false)) and s.hand[side].size() < HAND_MAX:
-				(s.grave[side] as Array).erase(u.card); var c := (u.card as Dictionary).duplicate(); c["back"] = true; s.hand[side].append(c); _trig_ev(ev, side, lane, u, "Back to hand")
-	for v in s.units[side]:                                             # Scavenge: an ally has fallen (0.91.0: any creature at first; it won 72 games in 100)
-		if v != null and _tr(v) == "scavenge": v.buff = int(v.buff) + int(v.tn)
+	if _spring(s, side, "vengeance"): s.hp[foe] = maxi(0, int(s.hp[foe]) - int(SPELLS["vengeance"].n))
+	match fx:
+		"die_draw":
+			for i in n: _draw(s, side)
+			_trig_ev(ev, side, lane, u, "Draws a card" if n == 1 else "Draws %d cards" % n)
+		"die_spirit": gain(s, side, n); _trig_ev(ev, side, lane, u, "+%d spirit" % n)
+		"die_ping":
+			if s.units[foe][lane] != null: _trig_ev(ev, side, lane, u, "Bursts"); _hurt(s, foe, lane, n, ev, me, "splash")
+		"die_quake": _trig_ev(ev, side, lane, u, "Bursts"); _quake(s, side, lane, n, ev)
+		"die_poison_all":
+			_trig_ev(ev, side, lane, u, "Poisons all")
+			for l in LANES: if s.units[foe][l] != null: _poison(s.units[foe][l], n); _trig_ev(ev, foe, l, s.units[foe][l], "Poisoned", {"poison": int(s.units[foe][l].poison)})
+		"die_stun_all":
+			_trig_ev(ev, side, lane, u, "Stuns all")
+			for l in LANES: if s.units[foe][l] != null: _stun(s.units[foe][l]); _trig_ev(ev, foe, l, s.units[foe][l], "Stunned", {"stun": bool(s.units[foe][l].stun)})
+		"die_allies_atk":
+			for v in s.units[side]: if v != null: _grown(s, ev, side, v, n, 0)
+		"die_ward_all":
+			for l in LANES: if s.units[side][l] != null: s.units[side][l].shield = true; _trig_ev(ev, side, l, s.units[side][l], "Ward", {"shield": true})
+		"die_copy": _token(s, side, lane, u.card, int(u.st.atk), n, String(DB.species[u.card.sp].name), ev)
+		"die_split":
+			_token(s, side, lane, u.card, 2, n, "Half a Slime King", ev); var to := _free_lane(s, side)
+			if to >= 0: _token(s, side, to, u.card, 2, n, "Half a Slime King", ev)
+	for l in LANES:                                                     # an ally has died
+		var v = s.units[side][l]
+		if v == null or int(v.id) > int(u.id) and bool(v.card.get("token", false)): continue
+		match _tr(v):
+			"mourn_grow": _grown(s, ev, side, v, int(v.tn), int(v.tn))
+			"mourn_face": _trig_ev(ev, side, l, v, "%d damage" % int(v.tn)); _face(s, foe, int(v.tn), ev, [side, l])
 
 static func _trig_ev(ev: Array, side: int, lane: int, u: Dictionary, text: String, more := {}) -> void:
 	var e := {"t": "trig", "side": side, "lane": lane, "id": int(u.id), "text": text}; e.merge(more, true); ev.append(e)
+static func _grown(s: Dictionary, ev: Array, side: int, u: Dictionary, atk: int, hp: int) -> void:
+	## A creature has more attack, more health or both from now on, and the table shows it.
+	u.buff = int(u.buff) + atk; u.max = int(u.max) + hp; u.hp = int(u.hp) + hp; var w := []
+	if atk != 0: w.append("%+d attack" % atk)
+	if hp != 0: w.append("%+d health" % hp)
+	if int(u.hp) > 0: _trig_ev(ev, side, _lane_of(s, side, u), u, ", ".join(w), {"left": int(u.hp), "atk": atk_of(s, side, u)})
 
 static func _hurt(s: Dictionary, side: int, lane: int, dmg: int, ev: Array, from: Array, kind := "hit", pierce := false) -> int:
-	## Damage to a creature. Returns how much was left over once it fell (for Trample): 0 if it stands, or nothing got through.
+	## Damage to a creature. kind: "hit" a creature's attack, "splash" what an attack or a death does besides, "trig" and "zap" an ability, "spell", "poison", and "kill",
+	## which is no damage: it is simply destroyed. Returns how much was left over once it fell (for Trample): 0 if it stands, or nothing got through.
 	var u = s.units[side][lane]
 	if u == null: return 0
-	if kind in ["hit", "splash"] and has_kw(s, u, "sturdy") and not pierce: dmg = maxi(1, dmg - 1)      # Sturdy
-	if int(s.mark[side][lane]) > 0 and kind != "poison": dmg = maxi(1, dmg - 1)                  # Hallowed Lane
-	if u.shield and dmg > 0 and kind != "poison" and not pierce: u.shield = false; ev.append({"t": "block", "side": side, "lane": lane, "id": u.id}); return 0
-	if u.shield and pierce: u.shield = false                            # Pierce breaks the ward on its way through
 	var before := int(u.hp)
-	u.hp = int(u.hp) - dmg; ev.append({"t": kind, "from": from, "side": side, "lane": lane, "dmg": dmg, "left": max(0, int(u.hp)), "id": u.id})
+	if kind != "kill":
+		var fx := _tr(u)
+		if fx == "hidden" and bool(u.fresh): ev.append({"t": "block", "side": side, "lane": lane, "id": u.id}); return 0
+		if kind in ["hit", "splash"] and has_kw(s, u, "sturdy") and not pierce: dmg = maxi(1, dmg - 1)      # Sturdy
+		if kind != "poison":
+			if int(s.mark[side][lane]) > 0: dmg = maxi(1, dmg - 1)       # Hallowed Lane
+			if _near(s, side, lane, "near_less") > 0: dmg = maxi(1, dmg - 1)
+		if fx == "cap": dmg = mini(dmg, int(u.tn))
+		if u.shield and dmg > 0 and kind != "poison" and not pierce: u.shield = false; ev.append({"t": "block", "side": side, "lane": lane, "id": u.id}); return 0
+		if u.shield and pierce: u.shield = false                        # it breaks the ward on its way through
+		u.hp = int(u.hp) - dmg; ev.append({"t": kind, "from": from, "side": side, "lane": lane, "dmg": dmg, "left": max(0, int(u.hp)), "id": u.id, "stun": bool(u.stun), "poison": int(u.poison), "chill": int(u.chill)})
+		if dmg > 0:
+			match fx:                                                       # each time it takes damage
+				"hurt_atk": _grown(s, ev, side, u, int(u.tn), 0)
+				"hurt_face": _trig_ev(ev, side, lane, u, "%d damage" % int(u.tn)); _face(s, 1 - side, int(u.tn), ev, [side, lane])
+				"hurt_heal_me": _mend(s, side, int(u.tn), ev, u, lane)
+	else: u.hp = 0
 	if int(u.hp) <= 0:
 		if String(u.gear) == "lifeline": u.gear = ""; u.hp = 1; _say(s, side, "Lifeline holds."); return 0      # it stays, at 1
 		if has_kw(s, u, "regenerate") and not bool(u.regen): u.regen = true; u.hp = 1; _trig_ev(ev, side, lane, u, "Regenerates", {"left": 1}); return 0
@@ -921,103 +912,84 @@ static func _guard_of(s: Dictionary, side: int) -> int:
 		if v != null and has_kw(s, v, "guard") and (best < 0 or int(v.hp) > int(s.units[side][best].hp)): best = l
 	return best
 
-static func _at_player(s: Dictionary, side: int, lane: int, u: Dictionary, dmg: int, ev: Array, more := {}) -> int:
-	## A creature's blow that would land on the rival player: a Guard takes it instead. Returns what the player took, for Lifelink (1.6.0:
-	## nothing when a Guard took it: Lifelink heals only for damage done to the rival player).
+static func _at_player(s: Dictionary, side: int, lane: int, u: Dictionary, atk: int, ev: Array, more := {}) -> void:
+	## A creature's blow that would land on the other player: a Guard takes it instead, for 1 less. What the player does take heals whoever has Lifelink.
 	var foe := 1 - side; var g := _guard_of(s, foe)
 	if g >= 0:
-		var e2 := ev.size(); _hurt(s, foe, g, dmg if has_kw(s, u, "pierce") else maxi(1, dmg - 1), ev, [side, lane], "hit", has_kw(s, u, "pierce"))      # 1.4.0: for 1 less
+		var e2 := ev.size(); _blow(s, side, lane, u, g, atk if _tr(u) == "pierce" else maxi(1, atk - 1), ev)
 		if ev.size() > e2: ev[e2]["guard"] = true
-		return 0
-	return _face(s, foe, dmg, ev, [side, lane], more)
+		return
+	var dealt := _face(s, foe, atk + (int(u.tn) if _tr(u) == "surge" else 0), ev, [side, lane], more)
+	if dealt <= 0: return
+	if has_kw(s, u, "lifelink") and heals(s): s.hp[side] = int(s.hp[side]) + dealt; ev.append({"t": "heal_p", "side": side, "n": dealt, "left": int(s.hp[side]), "id": u.id})
+	if _tr(u) == "face_draw": _draw(s, side); _trig_ev(ev, side, lane, u, "Draws a card")
 
 static func order(s: Dictionary) -> Array:
-	## Who strikes when this round: the quickened first, then Swift, then ranged, then by speed; ties go to whoever plays first.
+	## Who strikes when this round: whoever is made to go first, then Swift, then by speed; ties go to whoever plays first.
 	var list := []
 	for side in 2:
 		for lane in LANES:
 			var u = s.units[side][lane]
-			if u != null: list.append([side, lane, (5000 if u.haste else 0) + (2500 if has_kw(s, u, "swift") else 0) + (1000 if u.st.pat == "spit" else 0) + int(u.st.spd) * 4 + (2 if side == int(s.first) else 0) + (1 if lane == 0 else 0), u.id])
+			if u != null: list.append([side, lane, (5000 if u.haste or _near(s, side, lane, "near_first") > 0 else 0) + (2500 if has_kw(s, u, "swift") else 0) + int(u.st.spd) * 4 + (2 if side == int(s.first) else 0) + (1 if lane == 0 else 0), u.id])
 	list.sort_custom(func(a, b): return a[2] > b[2] or (a[2] == b[2] and a[3] < b[3]))
 	return list
 
-static func _strike(s: Dictionary, side: int, lane: int, u: Dictionary, ev: Array) -> void:
-	var foe := 1 - side; var atk := atk_of(s, side, u); var pat: String = u.st.pat; var from := [side, lane]; var tg = s.units[foe][lane]
-	var surge := int(u.tn) if _tr(u) == "surge" else 0; var pierce := has_kw(s, u, "pierce"); var life := has_kw(s, u, "lifelink"); var dealt := 0
-	if pat == "charge" and u.fresh: atk += 2
-	ev.append({"t": "act", "side": side, "lane": lane, "pat": pat, "id": u.id})
-	if atk <= 0: return                                                 # disarmed: it goes through the motion and does nothing
-	var direct: bool = tg == null or (pat == "volley" and not _any(s, foe))
-	if direct and _guard_of(s, foe) < 0 and _spring(s, foe, "pitfall"): u.stun = true; _hurt(s, side, lane, int(SPELLS["pitfall"].n), ev, [], "spell"); return      # Pitfall
-	if String(u.gear) == "twin_fang": _face(s, foe, 1, ev, from)
-	if pat == "volley":
-		var any := false
-		for l in LANES:
-			var v = s.units[foe][l]
-			if v != null: any = true; _hurt(s, foe, l, max(1, atk - 1), ev, from, "hit", pierce)      # 0.56.0: no element bonus on a volley: it was winning 61 games in 100
-		if not any: dealt += _at_player(s, side, lane, u, 1 + surge, ev)
-		if life and dealt > 0 and heals(s): s.hp[side] = int(s.hp[side]) + dealt; ev.append({"t": "heal_p", "side": side, "n": dealt, "left": int(s.hp[side]), "id": u.id})
-		return
-	if tg == null:
-		dealt = _at_player(s, side, lane, u, atk + surge, ev)
-		if life and dealt > 0 and heals(s): s.hp[side] = int(s.hp[side]) + dealt; ev.append({"t": "heal_p", "side": side, "n": dealt, "left": int(s.hp[side]), "id": u.id})
-		return
-	var dmg := atk                                                       # 1.25.0: elements no longer count here (1 more against one other of the eight: nobody noticed it, and nobody could remember it)
-	if has_kw(s, tg, "flying") and not has_kw(s, u, "flying") and not ranged(u) and not pierce: dmg = mini(dmg, 1)      # 0.91.0: Flying: ground blows only graze it
-	if pat == "slam" and not tg.brace: tg.stun = true
-	if pat == "sting": tg.poison = 9
-	if has_kw(s, u, "chill"): tg.chill = 2                              # Chill: through the rest of this round and the next
-	if _tr(u) == "hit_steal": tg.buff = int(tg.buff) - int(u.tn); u.buff = int(u.buff) + int(u.tn)
-	var thorny: int = (1 if String(tg.gear) == "thorn_mail" else 0) + (1 if has_kw(s, tg, "thorns") else 0); var tid := int(tg.id)
-	var over := _hurt(s, foe, lane, dmg, ev, from, "hit", pierce)
-	var fell: bool = s.units[foe][lane] == null or int(s.units[foe][lane].id) != tid
-	if fell and _tr(u) == "feast" and s.units[side][lane] != null and int(s.units[side][lane].id) == int(u.id):
-		u.buff = int(u.buff) + int(u.tn); u.max = int(u.max) + int(u.tn); u.hp = int(u.hp) + int(u.tn); _trig_ev(ev, side, lane, u, "Feast", {"left": int(u.hp)})
-	if over > 0 and has_kw(s, u, "trample"): dealt += _at_player(s, side, lane, u, over, ev, {"trample": true})      # 0.91.0: Trample: what was left over goes on through
-	if life and dealt > 0 and heals(s): s.hp[side] = int(s.hp[side]) + dealt; ev.append({"t": "heal_p", "side": side, "n": dealt, "left": int(s.hp[side]), "id": u.id})
-	if thorny > 0 and s.units[side][lane] != null: _hurt(s, side, lane, thorny, ev, [foe, lane], "splash")      # Thorn Mail, Thorns
-	if pat == "burst":
-		for l in [lane - 1, lane + 1]:
-			if l >= 0 and l < LANES and s.units[foe][l] != null: _hurt(s, foe, l, 1, ev, from, "splash")
+static func aims_of(s: Dictionary, side: int, lane: int, u: Dictionary) -> Array:
+	## The lanes of the creatures it attacks: what faces it. Empty: it attacks the player (or whoever guards them).
+	var foe := 1 - side; var out := []
+	match _tr(u):
+		"straight": pass
+		"volley": out = range(LANES).filter(func(l): return s.units[foe][l] != null)
+		"weakest":
+			for l in LANES: if s.units[foe][l] != null and (out.is_empty() or int(s.units[foe][l].hp) < int(s.units[foe][out[0]].hp)): out = [l]
+		_: if s.units[foe][lane] != null: out = [lane]
+	return out
+static func _strike(s: Dictionary, side: int, lane: int, u: Dictionary, ev: Array) -> bool:
+	## A creature attacks once. Returns whether it killed something.
+	var foe := 1 - side; var atk := atk_of(s, side, u) + (2 if has_kw(s, u, "charge") and bool(u.fresh) else 0); var aims := aims_of(s, side, lane, u)
+	ev.append({"t": "act", "side": side, "lane": lane, "pat": u.st.pat, "id": u.id})
+	if atk <= 0: return false                                           # it goes through the motion and does nothing
+	if aims.is_empty() and _guard_of(s, foe) < 0 and _spring(s, foe, "pitfall"): _stun(u); _hurt(s, side, lane, int(SPELLS["pitfall"].n), ev, [], "spell"); return false      # Pitfall
+	if String(u.gear) == "twin_fang": _face(s, foe, 1, ev, [side, lane])
+	if aims.is_empty(): _at_player(s, side, lane, u, atk, ev); return false
+	var killed := false
+	for l in aims:
+		if not _alive(s, side, lane, u): break                            # what it attacked has killed it
+		if s.units[foe][l] != null: killed = _blow(s, side, lane, u, l, atk, ev) or killed
+	return killed
 
 static func resolve(s: Dictionary) -> Array:
 	## Plays out the round's fighting and returns what happened, in order, for the table to show.
 	var ev := []; s["ev"] = ev                                           # 0.88.0: lets _say note where in the fight a trap went off (no effect on the rules)
-	for o in order(s):
-		var side: int = o[0]; var lane: int = o[1]; var u = s.units[side][lane]
-		if u == null or int(u.id) != int(o[3]): continue                 # it fell before its turn came
-		if int(s.hp[0]) <= 0 or int(s.hp[1]) <= 0: break
-		if u.stun:
-			if int(u.get("daze", 0)) > 0: u.daze = int(u.daze) - 1      # Weary: one more round to come
-			else: u.stun = false; u.brace = true
-			ev.append({"t": "stunned", "side": side, "lane": lane, "id": u.id}); continue
-		u.brace = false
-		_strike(s, side, lane, u, ev)
-		if u.twice and s.units[side][lane] != null and int(s.units[side][lane].id) == int(u.id) and int(s.hp[0]) > 0 and int(s.hp[1]) > 0: _strike(s, side, lane, u, ev)
+	if not bool(s.truce):                                               # 1.27.0: Royal Decree: nobody attacks this round
+		for o in order(s):
+			var side: int = o[0]; var lane: int = o[1]; var u = s.units[side][lane]
+			if u == null or int(u.id) != int(o[3]): continue                 # it fell before its turn came
+			if int(s.hp[0]) <= 0 or int(s.hp[1]) <= 0: break
+			if u.rest: u.rest = false; ev.append({"t": "rest", "side": side, "lane": lane, "id": u.id}); continue      # asleep on its first round, or getting its breath back
+			if u.stun:
+				if int(u.get("daze", 0)) > 0: u.daze = int(u.daze) - 1      # Weary: one more round to come
+				else: u.stun = false; u.brace = true
+				ev.append({"t": "stunned", "side": side, "lane": lane, "id": u.id}); continue
+			u.brace = false
+			var fx := _tr(u); var blows := 1 + (1 if u.twice else 0) + (1 if fx == "twice" or (fx == "first_twice" and u.fresh) else 0); var again := 2 if fx == "kill_again" else 0
+			while blows > 0 and _alive(s, side, lane, u) and not u.stun and int(s.hp[0]) > 0 and int(s.hp[1]) > 0:
+				blows -= 1
+				if _strike(s, side, lane, u, ev) and again > 0: again -= 1; blows += 1
+			if fx == "slow": u.rest = true
 	for side in 2:
 		for lane in LANES:
 			var u = s.units[side][lane]
-			if u != null and int(u.poison) > 0: _hurt(s, side, lane, 1, ev, [], "poison")
+			if u != null and int(u.poison) > 0: _hurt(s, side, lane, int(u.poison), ev, [], "poison")
 	if String(s.field) == "thunderstorm":                                # 0.91.0
 		for side in 2:
-			for lane in LANES:
-				if s.units[side][lane] != null: _hurt(s, side, lane, 1, ev, [], "zap")
-	for side in 2:                                                      # 0.91.0: "End of round"
-		for lane in LANES:
-			var u = s.units[side][lane]
-			if u == null: continue
-			var n := int(u.tn)
-			match _tr(u):
-				"end_heal":
-					if heals(s) and int(u.hp) < int(u.max): u.hp = mini(int(u.max), int(u.hp) + n); _trig_ev(ev, side, lane, u, "+%d" % n, {"left": int(u.hp)})
-				"end_grow": u.max = int(u.max) + n; u.hp = int(u.hp) + n; _trig_ev(ev, side, lane, u, "+%d health" % n, {"left": int(u.hp)})
-				"end_atk": u.buff = int(u.buff) + n; _trig_ev(ev, side, lane, u, "+%d attack" % n)
-				"end_zap":
-					if s.units[1 - side][lane] != null: _trig_ev(ev, side, lane, u, "Zap"); _hurt(s, 1 - side, lane, n, ev, [side, lane], "zap")
-				"end_ward":
-					if not u.shield: u.shield = true; _trig_ev(ev, side, lane, u, "Ward")
-				"end_heal_me":
-					if heals(s): s.hp[side] = int(s.hp[side]) + n; _trig_ev(ev, side, lane, u, "+%d health" % n, {"php": [side, int(s.hp[side])]})
+			for lane in LANES: _hurt(s, side, lane, 1, ev, [], "zap")
+	for side in [int(s.first), 1 - int(s.first)]:                       # 0.91.0: "End of round"
+		var here: Array = (s.units[side] as Array).filter(func(v): return v != null)      # (whoever comes only now waits until the next)
+		for u in here:
+			if int(s.hp[0]) <= 0 or int(s.hp[1]) <= 0: break
+			var at := _lane_of(s, side, u)
+			if at >= 0: _round_end(s, side, at, u, ev)
 	s.erase("ev"); return ev
 
 static func finished(s: Dictionary) -> bool: return int(s.hp[0]) <= 0 or int(s.hp[1]) <= 0 or int(s.round) > MAX_ROUNDS
@@ -1031,11 +1003,12 @@ static func clone(s: Dictionary) -> Dictionary:
 	var c := {"units": [[null, null, null], [null, null, null]], "hp": s.hp.duplicate(), "deck": [s.deck[0].duplicate(), s.deck[1].duplicate()], "hand": [s.hand[0].duplicate(), s.hand[1].duplicate()],
 		"spirit": s.spirit.duplicate(), "round": s.round, "first": s.first, "seed": s.seed, "n": s.n, "aura": [s.aura[0].duplicate(), s.aura[1].duplicate()], "gone": s.gone.duplicate(),
 		"trap": [s.trap[0].duplicate(), s.trap[1].duplicate()], "field": s.field, "chain": s.chain.duplicate(), "next": s.next.duplicate(), "grave": [s.grave[0].duplicate(), s.grave[1].duplicate()], "notes": [],
-		"mark": [s.mark[0].duplicate(), s.mark[1].duplicate()], "prep": s.prep.duplicate()}
+		"mark": [s.mark[0].duplicate(), s.mark[1].duplicate()], "prep": s.prep.duplicate(), "used": [s.used[0].duplicate(), s.used[1].duplicate()], "truce": s.truce}
 	for side in 2:
 		for l in LANES:
 			if s.units[side][l] != null:
 				var u: Dictionary = s.units[side][l].duplicate(); u.kw = (u.kw as Array).duplicate(); u.tmp = (u.tmp as Array).duplicate(); c.units[side][l] = u
+				if u.held != null: u.held = (u.held as Dictionary).duplicate()
 	return c
 
 static func _score(s: Dictionary, side: int) -> float:
@@ -1053,9 +1026,10 @@ static func _score(s: Dictionary, side: int) -> float:
 			var fac = s.units[1 - sd][l]
 			if not guarded:
 				if fac == null: free += a
+				elif _tr(u) == "straight": free += a
 				elif has_kw(s, u, "trample"): free += maxi(0, a - int(fac.hp))
 			if int(u.poison) > 0: v -= 0.6 * sign
-			if u.stun: v -= 0.5 * float(a) * sign
+			if u.stun or u.rest: v -= 0.5 * float(a) * sign
 		v += T_FREE * float(free) * sign
 		if free >= int(s.hp[1 - sd]): v += 8.0 * sign                    # it wins next round if nothing is done about it
 		v += 2.2 * float((s.aura[sd] as Array).size()) * sign + 1.8 * float((s.trap[sd] as Array).size()) * sign + 0.7 * float(int(s.next[sd])) * sign
@@ -1067,7 +1041,7 @@ static func _score(s: Dictionary, side: int) -> float:
 			for sd in 2:
 				var healers := (2.0 if has_aura(s, sd, "spring") else 0.0)
 				for u in s.units[sd]:
-					if u != null and (_tr(u) in ["end_heal", "end_heal_me", "breath_heal", "play_heal"] or has_kw(s, u, "lifelink")): healers += 1.0
+					if u != null and (_tr(u) in ["end_heal", "end_heal_full", "end_heal_me", "end_heal_allies", "end_heal_all", "hurt_heal_me"] or has_kw(s, u, "lifelink")): healers += 1.0
 				v += 1.1 * healers * (-1.0 if sd == side else 1.0)
 		"fog":
 			var mine := 0
@@ -1076,22 +1050,33 @@ static func _score(s: Dictionary, side: int) -> float:
 			v += 0.4 * float(s.hand[1 - side].size()) - 0.9 * float(mine)
 	return v
 
+## 1.27.0: about what a creature's own ability is worth to whoever has it, beyond its numbers, as the computer sees it: [for each point of its number, flat]. An attack point
+## counts 1, a health point 0.55. What an ability has done already (a kill, a card drawn, a bonus in atk_of) shows in the position itself and is not counted here.
+const FX_WORTH := {"near_atk": [0.3, 0.0], "near_less": [0.0, 0.7], "near_first": [0.0, 0.5], "lead": [0.5, 0.6], "foes_weak": [0.0, 0.8], "face_weak": [0.4, 0.0], "alone": [0.1, 0.0], "grave_atk": [0.0, 0.4], "herd": [0.0, 0.0],
+	"straight": [0.0, 0.4], "volley": [0.0, 1.6], "weakest": [0.0, 0.5], "execute": [0.4, 0.0], "bully": [0.0, 1.6], "prey": [0.0, 0.8], "stunner": [0.0, 1.8], "venomous": [0.6, 0.0], "steal_atk": [1.2, 0.0], "pierce": [0.0, 0.4], "twice": [0.0, 1.0], "surge": [0.35, 0.0],
+	"cap": [0.0, 2.2], "hardy": [0.0, 0.3], "untouchable": [0.0, 0.8], "rod": [0.0, 0.8], "spell_power": [0.8, 0.0], "first_cheap": [0.9, 0.0], "others_return": [0.0, 1.6], "slow": [0.0, -1.5], "melt": [-0.4, 0.0],
+	"hurt_atk": [0.9, 0.0], "hurt_face": [1.1, 0.0], "hurt_heal_me": [0.8, 0.0], "hurt_poison": [0.9, 0.0], "hurt_stun": [0.0, 1.8], "hurt_weaken": [1.0, 0.0], "strike_back": [0.0, 1.6], "kill_grow": [0.5, 0.0], "kill_ward": [0.0, 0.6], "kill_again": [0.0, 1.5],
+	"end_grow": [2.0, 0.0], "end_atk": [1.5, 0.0], "end_health": [0.6, 0.0], "end_heal": [0.4, 0.0], "end_heal_full": [0.0, 1.0], "end_ward": [0.0, 2.0], "end_heal_me": [1.2, 0.0], "end_heal_allies": [0.4, 0.0], "end_heal_all": [1.3, 0.0], "end_allies_grow": [2.2, 0.0],
+	"end_zap": [0.8, 0.0], "end_zap_all": [1.8, 0.0], "end_face": [2.2, 0.0], "end_draw": [2.0, 0.0], "end_spirit": [1.6, 0.0], "end_spawn": [0.0, 2.4], "end_bounce": [0.0, 2.6], "end_return": [0.0, 0.0],
+	"die_draw": [0.6, 0.0], "die_spirit": [0.4, 0.0], "die_ping": [0.35, 0.0], "die_quake": [0.2, 0.0], "die_poison_all": [0.0, 1.0], "die_stun_all": [0.0, 1.0], "die_allies_atk": [0.5, 0.0], "die_ward_all": [0.0, 0.9], "die_copy": [0.0, 0.7], "die_split": [0.0, 4.0], "die_return": [0.0, 1.0],
+	"mourn_grow": [0.6, 0.0], "mourn_face": [0.7, 0.0], "cast_atk": [0.3, 0.0], "cast_ward": [0.0, 0.8], "cast_draw": [0.0, 1.6], "cast_zap_all": [0.8, 0.0]}
+
 static func _kw_worth(s: Dictionary, side: int, u: Dictionary, a: int) -> float:
-	## 0.91.0: what a creature's keywords and ability are worth beyond its numbers, as a rough guide for the rivals' play.
+	## 0.91.0: what a creature's keywords and ability are worth beyond its numbers, as a rough guide for the computer's play.
 	var w := 0.0
 	if has_kw(s, u, "guard"): w += 0.9
 	if has_kw(s, u, "lifelink"): w += 0.35 * float(a)
 	if has_kw(s, u, "thorns"): w += 0.5
 	if has_kw(s, u, "sturdy"): w += 0.7
 	if has_kw(s, u, "flying"): w += 0.8
+	if has_kw(s, u, "poison"): w += 0.8
 	if has_kw(s, u, "regenerate") and not bool(u.regen): w += 1.2
 	if has_kw(s, u, "swift"): w += 0.3
-	if has_kw(s, u, "chill"): w += 0.3
-	match _tr(u):
-		"end_heal", "end_grow", "end_atk", "end_zap", "end_ward", "end_heal_me", "scavenge": w += 1.0
-		"breath_dmg", "breath_heal", "breath_draw", "breath_spirit", "breath_allies", "breath_return": w += 0.8
-		"feast", "hit_steal": w += 0.6
-		"prism": w += 0.8
+	if has_kw(s, u, "chill"): w += 0.4
+	var fx := _tr(u)
+	if FX_WORTH.has(fx):
+		var q: Array = FX_WORTH[fx]; w += float(q[0]) * int(u.tn) + float(q[1])
+	if u.get("held") != null: var h: Dictionary = u.held; w += 0.6 * (float(h.hp) * 0.55 + float(int(h.st.atk) + int(h.buff)))      # what it has swallowed is off the table for as long as it lives
 	return w
 
 static func _after(s: Dictionary, side: int) -> float:
@@ -1106,7 +1091,7 @@ static func moves(s: Dictionary, side: int) -> Array:
 			if cost_of(s, side, card) > int(s.spirit[side]): continue
 			for t in targets(s, side, card): out.append(["cast", hi, t])
 		else:
-			if int(stats(card).cost) > int(s.spirit[side]): continue
+			if cost_of(s, side, card) > int(s.spirit[side]): continue
 			for l in LANES:
 				if s.units[side][l] == null: out.append(["summon", hi, l])
 	return out
@@ -1118,11 +1103,11 @@ static func _look(s: Dictionary, side: int, deep: int) -> float:
 	## What a position is worth once this round is fought; for a master (deep 2) blended with the round after it, played plainly by both.
 	var c := clone(s); resolve(c); var v := _score(c, side)
 	if deep >= 2 and not finished(c):
-		c.round = int(c.round) + 1; c.first = 1 - int(c.first)
+		c.round = int(c.round) + 1; c.first = 1 - int(c.first); c.truce = false
 		for sd in 2:
 			c.spirit[sd] = clampi(int(c.spirit[sd]) + income(c, sd), 0, CAP); c.next[sd] = 0; c.chain[sd] = 0      # 0.91.0: banked spirit and two more
 			for u in c.units[sd]:
-				if u != null: u.fresh = false; u.haste = false; u.twice = false; u.rally = 0; u.tmp = []; u.disarm = false
+				if u != null: u.fresh = false; u.haste = false; u.twice = false; u.rally = 0; u.tmp = []
 		var scratch := RandomNumberGenerator.new(); scratch.seed = int(s.seed) + int(s.round) * 31
 		_greedy(c, side, 1.0, scratch, 0); resolve(c); v = (1.0 - T_BLEND) * v + T_BLEND * _score(c, side)
 	return v
@@ -1133,16 +1118,21 @@ static func _greedy(s: Dictionary, side: int, skill: float, rng: RandomNumberGen
 	var done := []
 	for step in 8:
 		var hid: Array = s.trap[1 - side]; s.trap[1 - side] = []          # a trap lies face down: nobody plans round one they cannot see
-		var base := _look(s, side, deep); var best_v := base + 0.35; var best := []
-		for m in moves(s, side):
-			var c := clone(s); play(c, side, m)
-			var v := _look(c, side, deep) - T_HOLD + rng.randf_range(-1.0, 1.0) * (1.0 - skill) * T_NOISE
+		var base := _look(s, side, deep); var best_v := base + 0.35; var best := []; var plans := []
+		for m in moves(s, side): var c0 := clone(s); play(c0, side, m); plans.append([m, c0, _look(c0, side, mini(deep, 1))])
+		if deep >= 2:                                                      # 1.27.0: only the plays that look best after this round are followed into the next
+			plans.sort_custom(func(a, b): return a[2] > b[2]); plans = plans.slice(0, T_SHORT)
+			for q in plans: q[2] = _look(q[1], side, deep)
+		for q in plans:
+			var m: Array = q[0]; var c: Dictionary = q[1]; var v: float = float(q[2]) - T_HOLD + rng.randf_range(-1.0, 1.0) * (1.0 - skill) * T_NOISE
 			if String(m[0]) == "cast":
 				var md: Dictionary = SPELLS[s.hand[side][int(m[1])].spell]
 				if String(md.op) in ["spirit", "surge", "sacrifice", "bounce", "atk_spirit", "combo_spirit", "rummage", "tutor_el", "tutor_spell", "prep", "shift"] and (String(md.on) != "foe"):      # a card that makes room for another: judged with the best card it lets you play after it
-					var after := -INF
+					var after := -INF; var then = null
 					for m2 in moves(c, side):
-						var c2 := clone(c); play(c2, side, m2); after = maxf(after, _look(c2, side, deep) - 2.0 * T_HOLD)
+						var c2 := clone(c); play(c2, side, m2); var v2 := _look(c2, side, mini(deep, 1)) - 2.0 * T_HOLD
+						if v2 > after: after = v2; then = c2
+					if then != null and deep >= 2: after = _look(then, side, deep) - 2.0 * T_HOLD
 					if after > -INF: v = maxf(v, after + rng.randf_range(-1.0, 1.0) * (1.0 - skill) * T_NOISE)
 				elif String(md.op) == "pact" and s.hand[side].size() <= 3 and int(s.hp[side]) >= 8 + int(md.lose): v += 1.6 * float(md.lose) + 0.6 * float(md.n)      # health for cards: worth it with an empty hand and health to spare
 			if v > best_v: best_v = v; best = m
@@ -1159,65 +1149,203 @@ static func ai_turn(s: Dictionary, side: int, skill: float, rng: RandomNumberGen
 	return _greedy(s, side, 1.0 if deep > 0 else skill, rng, deep)
 
 static func auto_deck(cards: Array, n := DECK, spells := {}) -> Array:
-	## A sensible deck from a collection: up to twelve creatures in a spread of costs, strongest first within each, and the rest spells.
-	var pool := cards.filter(func(c): return not c.has("spell")); pool.sort_custom(func(a, b): return power(a) > power(b))
-	var out := []; var per := {}; var want := mini(12, n); var seen := {}
-	for c in pool:
-		var k := int(stats(c).cost); var key := String(c.sp)
-		if int(seen.get(key, 0)) >= COPIES: continue                         # two of any creature, whatever its rarity
-		if int(per.get(k, 0)) < 4 and out.size() < want: out.append(c); per[k] = int(per.get(k, 0)) + 1; seen[key] = int(seen.get(key, 0)) + 1
-	for c in pool:
-		var key2 := String(c.sp)
-		if out.size() < want and int(seen.get(key2, 0)) < COPIES and not out.has(c): out.append(c); seen[key2] = int(seen.get(key2, 0)) + 1
-	for id in SPELL_ORDER:
-		for i in mini(COPIES, int(spells.get(id, 0))):
-			if out.size() < n: out.append(spell_card(id))
-	return out
+	## A sensible deck from a collection. 1.27.0: every way of playing (STYLE) is tried, and the one that suits these cards best is built: twelve creatures along its curve,
+	## those that belong in it first, then its own spells, then whatever else there is.
+	var kinds := {}
+	for c in cards:
+		if c.has("spell"): continue
+		var k := String(c.sp); if not kinds.has(k): kinds[k] = []
+		if (kinds[k] as Array).size() < COPIES: kinds[k].append(c)
+	var best := []; var best_v := -INF
+	for style in STYLE:
+		var st: Dictionary = STYLE[style]; var out := []; var used := {}; var v := 0.0; var have := {}
+		for want in (st.curve as Array).slice(0, mini(12, n)):
+			var k := _pick(kinds, used, int(want), String(style))
+			if k == "": break
+			v += _suits(k, int(want), String(style), int(used.get(k, 0))); out.append(kinds[k][int(used.get(k, 0))]); used[k] = int(used.get(k, 0)) + 1
+		for turn in 2:
+			for id in (st.spells if turn == 0 else SPELL_ORDER):
+				var most: int = 1 if turn == 0 else COPIES
+				while out.size() < n and int(have.get(id, 0)) < mini(most, int(spells.get(id, 0))): out.append(spell_card(String(id))); have[id] = int(have.get(id, 0)) + 1; v += 2.0 if turn == 0 else 0.0
+		while out.size() < n:                                             # not enough spells: more creatures
+			var k := _pick(kinds, used, 2, String(style))
+			if k == "": break
+			out.append(kinds[k][int(used.get(k, 0))]); used[k] = int(used.get(k, 0)) + 1
+		if v > best_v: best_v = v; best = out
+	return best
+static func _suits(sp: String, want: int, style: String, already: int) -> float:
+	## How well a creature fills a place that wants a card of this cost in this kind of deck.
+	var rw := row(sp); return (3.0 if style == "balanced" or String(rw.deck).split(",").has(style) else 0.0) - 4.0 * absf(float(int(rw.cost) - want)) - float(already)
+static func _pick(kinds: Dictionary, used: Dictionary, want: int, style: String) -> String:
+	var best := ""; var bv := -INF
+	for k in kinds:
+		if int(used.get(k, 0)) >= (kinds[k] as Array).size(): continue
+		var v := _suits(String(k), want, style, int(used.get(k, 0)))
+		if v > bv: bv = v; best = String(k)
+	return best
+
+# ------------------------------------------------------------------ 1.27.0: the parts the creature cards share
+static func _lane_of(s: Dictionary, side: int, u: Dictionary) -> int:
+	for l in LANES:
+		var v = s.units[side][l]
+		if v != null and int(v.id) == int(u.id): return l
+	return -1
+static func _count(s: Dictionary, side: int) -> int: return (s.units[side] as Array).filter(func(v): return v != null).size()
+static func _others(s: Dictionary, side: int, lane: int, fx: String) -> int:
+	## The numbers of all creatures on that side that do this, but for the one in `lane`, added up.
+	var n := 0
+	for l in LANES:
+		var v = s.units[side][l]
+		if v != null and l != lane and _tr(v) == fx: n += maxi(1, int(v.tn))
+	return n
+static func _near(s: Dictionary, side: int, lane: int, fx: String) -> int:
+	## The same for the creatures in the lanes beside it.
+	var n := 0
+	for l in [lane - 1, lane + 1]:
+		if l >= 0 and l < LANES and _tr(s.units[side][l]) == fx: n += maxi(1, int(s.units[side][l].tn))
+	return n
+static func _stun(u) -> void:
+	if u != null and _tr(u) != "hardy": u.stun = true
+static func _poison(u, n := 1) -> void:
+	if u != null and _tr(u) != "hardy": u.poison = maxi(int(u.poison), n)      # 1.27.0: how much it takes at the end of every round
+static func _chill(u) -> void:
+	if u != null and _tr(u) != "hardy": u.chill = 2
+static func _token(s: Dictionary, side: int, lane: int, card: Dictionary, atk: int, hp: int, nm: String, ev := []) -> void:
+	## A creature that another one makes stands in that lane, if it is free. It has no card of its own: once it leaves it is gone.
+	if s.units[side][lane] != null: return
+	var c := card.duplicate(); c["token"] = true; c["tok"] = [atk, hp, nm]; var u := _unit(s, c); s.units[side][lane] = u; ev.append({"t": "join", "side": side, "lane": lane, "id": int(u.id), "u": u.duplicate()})
+static func _free_lane(s: Dictionary, side: int) -> int:
+	for l in [1, 0, 2]: if s.units[side][l] == null: return l
+	return -1
+static func _mend(s: Dictionary, side: int, n: int, ev := [], u = null, lane := -1) -> void:
+	## A player heals. With a creature: it is that one's doing, and the table shows it.
+	if not heals(s) or n <= 0: return
+	s.hp[side] = int(s.hp[side]) + n
+	if u != null: _trig_ev(ev, side, lane, u, "+%d health" % n, {"php": [side, int(s.hp[side])]})
+static func _quake(s: Dictionary, side: int, lane: int, n: int, ev: Array) -> void:
+	## Every creature but the one in that lane is hurt. All of them at once: whoever falls does not save the next.
+	var me = s.units[side][lane]; var hit := []
+	for sd in 2:
+		for l in LANES:
+			var v = s.units[sd][l]
+			if v != null and (me == null or int(v.id) != int(me.id)): hit.append([sd, l, int(v.id)])
+	for q in hit: if s.units[q[0]][q[1]] != null and int(s.units[q[0]][q[1]].id) == int(q[2]): _hurt(s, q[0], q[1], n, ev, [side, lane], "zap" if not ev.is_empty() else "trig")
+static func _let_out(s: Dictionary, side: int, lane: int, u: Dictionary, ev: Array) -> void:
+	## 1.27.0: what a Bog Toad has swallowed gets out: into the lane facing it, or another free one, or its owner's hand.
+	if u.get("held") == null: return
+	var v: Dictionary = u.held; u.held = null; var foe := 1 - side; var to := lane if s.units[foe][lane] == null else _free_lane(s, foe)
+	if to >= 0: s.units[foe][to] = v; ev.append({"t": "join", "side": foe, "lane": to, "id": int(v.id), "u": v.duplicate()})
+	elif s.hand[foe].size() < HAND_MAX and not bool(v.card.get("token", false)): s.hand[foe].append(v.card)
+static func _alive(s: Dictionary, side: int, lane: int, u: Dictionary) -> bool: return s.units[side][lane] != null and int(s.units[side][lane].id) == int(u.id)
+static func _blow(s: Dictionary, side: int, lane: int, u: Dictionary, at: int, atk: int, ev: Array) -> bool:
+	## One creature's attack lands on another. Returns whether that one fell.
+	var foe := 1 - side; var tg: Dictionary = s.units[foe][at]; var fx := _tr(u); var n := int(u.tn); var pierce := fx == "pierce"; var tid := int(tg.id); var dmg := atk
+	if (fx == "bully" and int(tg.hp) < int(u.hp)) or (fx == "prey" and (tg.stun or tg.brace or int(tg.poison) > 0)): dmg *= 2
+	if has_kw(s, tg, "flying") and not has_kw(s, u, "flying") and not pierce: dmg = mini(dmg, 1)      # Flying: ground blows only graze it
+	if fx == "stunner" and not tg.brace: _stun(tg)
+	if has_kw(s, u, "poison"): _poison(tg)
+	if fx == "venomous": _poison(tg, n)
+	if has_kw(s, u, "chill"): _chill(tg)
+	if fx == "steal_atk" and int(tg.st.atk) + int(tg.buff) > 0: _grown(s, ev, foe, tg, -n, 0); _grown(s, ev, side, u, n, 0)
+	var over := _hurt(s, foe, at, dmg, ev, [side, lane], "hit", pierce)
+	if fx == "execute" and _alive(s, foe, at, tg) and int(tg.hp) <= n: _trig_ev(ev, side, lane, u, "Finishes it"); _hurt(s, foe, at, 0, ev, [side, lane], "kill")
+	var fell := not _alive(s, foe, at, tg)
+	if _alive(s, side, lane, u):
+		if fell and fx == "kill_grow": _grown(s, ev, side, u, n, n)
+		if fell and fx == "kill_ward": u.shield = true; _trig_ev(ev, side, lane, u, "Ward", {"shield": true})
+		if over > 0 and has_kw(s, u, "trample"): _at_player(s, side, lane, u, over, ev, {"trample": true})      # 0.91.0: Trample: what was left over goes on through
+		_struck(s, side, lane, u, at, tg, ev)
+	return fell
+static func _struck(s: Dictionary, side: int, lane: int, u: Dictionary, at: int, tg: Dictionary, ev: Array) -> void:
+	## What it costs a creature (u) to attack that one (tg), whether it still stands or not.
+	var foe := 1 - side; var from := [foe, at]
+	match _tr(tg):
+		"hurt_poison": _poison(u, int(tg.tn)); _trig_ev(ev, side, lane, u, "Poisoned", {"poison": int(u.poison)})
+		"hurt_stun": _stun(u); _trig_ev(ev, side, lane, u, "Stunned", {"stun": bool(u.stun)})
+		"hurt_weaken": _grown(s, ev, side, u, -int(tg.tn), 0)
+		"strike_back":
+			if _alive(s, foe, at, tg): _trig_ev(ev, foe, at, tg, "Strikes back"); _hurt(s, side, lane, atk_of(s, foe, tg), ev, from, "splash")
+	var thorny: int = (1 if String(tg.gear) == "thorn_mail" else 0) + (1 if has_kw(s, tg, "thorns") else 0)
+	if thorny > 0 and _alive(s, side, lane, u): _hurt(s, side, lane, thorny, ev, from, "splash")      # Thorn Mail, Thorns
+static func _round_end(s: Dictionary, side: int, lane: int, u: Dictionary, ev: Array) -> void:
+	var n := int(u.tn); var foe := 1 - side; var others: Array = (s.units[side] as Array).filter(func(v): return v != null and int(v.id) != int(u.id))
+	match _tr(u):
+		"end_heal", "end_heal_full":
+			if heals(s) and int(u.hp) < int(u.max): var was := int(u.hp); u.hp = int(u.max) if n <= 0 else mini(int(u.max), int(u.hp) + n); _trig_ev(ev, side, lane, u, "+%d" % (int(u.hp) - was), {"left": int(u.hp)})
+		"end_health": _grown(s, ev, side, u, 0, n)
+		"end_atk": _grown(s, ev, side, u, n, 0)
+		"end_grow": _grown(s, ev, side, u, n, n)
+		"end_ward":
+			if not u.shield: u.shield = true; _trig_ev(ev, side, lane, u, "Ward", {"shield": true})
+		"end_zap":
+			if s.units[foe][lane] != null: _trig_ev(ev, side, lane, u, "%d damage" % n); _hurt(s, foe, lane, n, ev, [side, lane], "zap")
+		"end_zap_all":
+			if _any(s, foe):
+				_trig_ev(ev, side, lane, u, "%d damage to all" % n)
+				for l in LANES: _hurt(s, foe, l, n, ev, [side, lane], "zap")
+		"end_face": _trig_ev(ev, side, lane, u, "%d damage" % n); _face(s, foe, n, ev, [side, lane])
+		"end_heal_me": _mend(s, side, n, ev, u, lane)
+		"end_heal_allies", "end_heal_all":
+			if not heals(s): return
+			var hurt: Array = (others + ([u] if _tr(u) == "end_heal_all" else [])).filter(func(v): return int(v.hp) < int(v.max))
+			for v in hurt: v.hp = mini(int(v.max), int(v.hp) + n); _trig_ev(ev, side, _lane_of(s, side, v), v, "+%d" % n, {"left": int(v.hp)})
+			if _tr(u) == "end_heal_all": _mend(s, side, n, ev, u, lane)
+		"end_allies_grow":
+			for v in others: _grown(s, ev, side, v, n, n)
+		"end_draw":
+			for i in n: _draw(s, side)
+			_trig_ev(ev, side, lane, u, "Draws a card")
+		"end_spirit": gain(s, side, n); _trig_ev(ev, side, lane, u, "+%d spirit" % n)
+		"end_spawn":
+			var to := _free_lane(s, side)
+			if to >= 0: _token(s, side, to, {"sp": "thorn_spider", "v": 0, "mods": [], "lvl": 1}, 1, 1, "Spiderling", ev)
+		"end_bounce":
+			if s.units[foe][lane] != null and s.hand[foe].size() < HAND_MAX: _trig_ev(ev, side, lane, u, "Sends it back"); _leave(s, foe, lane, true, ev)
+		"end_return":
+			if s.hand[side].size() < HAND_MAX: _leave(s, side, lane, true, ev)
+		"melt": _trig_ev(ev, side, lane, u, "Melts", {"left": maxi(0, int(u.hp) - n)}); _lose(s, side, lane, n, ev)
 
 # ------------------------------------------------------------------ decks built on purpose
-## 0.91.0: "kw" weighs the keywords a style wants, as "pat" weighs moves (Leap is gone from the weights).
+## How a deck can be meant to play: in words, what its twelve creatures cost, and the eight cards that go with them. 1.27.0: which creatures belong in it is on their rows (`deck`).
 const STYLE := {
-	"rush": {"words": "a fast, aggressive deck", "curve": [1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 4, 4], "hp": 0.35, "atk": 1.4, "spd": 0.25, "pat": {"charge": 2.0, "bite": 1.2, "spit": 1.0}, "el": {"storm": 1.5, "fire": 0.8},
-		"kw": {"trample": 2.5, "swift": 1.5, "enrage": 1.0, "surge": 1.5},
-		"spells": ["adrenaline", "blood_rite", "zap", "war_drum", "overcharge", "fury", "dart", "venom"]},
-	"wall": {"words": "a slow deck of tough creatures", "curve": [1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5], "hp": 0.9, "atk": 0.7, "spd": 0.0, "pat": {"slam": 2.0, "sting": 2.2, "volley": 1.0}, "el": {"earth": 1.5, "nature": 1.5, "water": 0.8},
-		"kw": {"guard": 2.5, "sturdy": 1.5, "regenerate": 1.5, "thorns": 1.0, "lifelink": 1.0},
-		"spells": ["mend", "spring", "bulwark", "provoke", "tonic", "lifeline", "hallow", "vigor_totem"]},
-	"control": {"words": "a deck that hits all your cards at once", "curve": [1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 5, 5], "hp": 0.55, "atk": 1.0, "spd": 0.1, "pat": {"volley": 2.5, "burst": 2.0, "spit": 1.5, "sting": 1.2, "slam": 1.2}, "el": {"crystal": 1.5, "frost": 1.2, "shadow": 0.8},
-		"kw": {"chill": 1.5, "flying": 1.0, "end_zap": 1.5, "play_ping": 1.0, "prism": 1.5},
-		"spells": ["venom", "zap", "fireball", "siphon", "wither", "disarm", "silence", "insight"]},
-	"balanced": {"words": "a well-rounded deck", "curve": [1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 5], "hp": 0.55, "atk": 1.0, "spd": 0.1, "pat": {"charge": 0.6, "bite": 0.6, "spit": 0.8, "volley": 0.8, "burst": 0.8, "sting": 0.8, "slam": 0.8}, "el": {},
-		"kw": {"trample": 0.8, "guard": 0.8, "flying": 0.8, "lifelink": 0.8},
-		"spells": ["spark", "venom", "zap", "fireball", "royal_decree", "rummage", "hallow", "siphon"]}}
+	"rush": {"words": "a fast, aggressive deck", "curve": [1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 4, 5], "spells": ["adrenaline", "blood_rite", "zap", "war_drum", "overcharge", "fury", "dart", "venom"]},
+	"wall": {"words": "a slow deck of tough creatures", "curve": [1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 6], "spells": ["siphon", "stoneskin", "spring", "snap_trap", "zap", "fireball", "bulwark", "vigor_totem"]},
+	"control": {"words": "a deck full of tricks", "curve": [1, 1, 2, 2, 2, 2, 3, 3, 3, 4, 5, 6], "spells": ["venom", "zap", "fireball", "siphon", "cull", "shove", "storm", "insight"]},
+	"pack": {"words": "a deck of creatures that help each other", "curve": [1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 5, 6], "spells": ["kin_fury", "prism_burst", "pack_unity", "banner", "war_drum", "mass_mend", "zap", "kindred_call"]},
+	"death": {"words": "a deck that gets stronger as its creatures die", "curve": [1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 5, 6], "spells": ["second_wind", "bone_altar", "devour", "ossuary_bell", "scavenge", "blood_rite", "heirloom", "zap"]},
+	"spell": {"words": "a deck built around its spells", "curve": [1, 1, 2, 2, 2, 2, 3, 3, 3, 4, 4, 5], "spells": ["zap", "spark", "venom", "arcane_echo", "momentum", "firebolt", "crescendo", "insight"]},
+	"balanced": {"words": "a well-rounded deck", "curve": [1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 6], "spells": ["spark", "venom", "zap", "fireball", "stoneskin", "rummage", "banner", "siphon"]}}
 
-static func built_deck(style: String, biomes: Array, seed_: int, luck: float, looked_at := 18) -> Array:
-	## Twenty cards chosen, not dealt: three dozen creatures from the player's zones are looked over, and the twelve that suit the way this
-	## player plays are kept, one for each step of a spirit curve; with them go the eight spells and utility cards that the style is built round.
+static func style_of(who: String) -> String:
+	## How somebody likes to play. It is always the same for the same person.
+	return String(DB.RING_MASTERS[who].style) if DB.RING_MASTERS.has(who) else String(STYLE.keys()[absi(hash(who)) % STYLE.size()])
+static func deck_by(who: String, zones: Array, seed_: int, luck: float, made: int) -> Array:
+	## 1.27.0: the deck of somebody from these zones. All cards are worth what they cost, so what makes one deck better than another is how well its cards go together:
+	## made 0 is whatever cards they have, 1 a deck with a plan, 2 a good one and 3 as good as they come.
+	## The better ones have cards from the caves and ruins too, and the best a boss or two.
+	return npc_deck(String(zones[0]), seed_, luck) if made <= 0 else built_deck(style_of(who), zones + [[], [], ["cave", "ruin"], ["cave", "ruin", "boss"]][clampi(made, 0, 3)], seed_, luck, [0, 16, 32, 60][clampi(made, 0, 3)])
+static func built_deck(style: String, biomes: Array, seed_: int, luck: float, looked_at := 36) -> Array:
+	## Twenty cards chosen, not dealt: so many creatures from the player's zones are looked over (looked_at), and the twelve that suit the way this
+	## player plays are kept, one for each step of a spirit curve; with them go the eight other cards the style is built round.
 	var r := RandomNumberGenerator.new(); r.seed = seed_; var keep := G.rng; G.rng = r; var pool := []; var st: Dictionary = STYLE.get(style, STYLE["balanced"])
-	for i in maxi(looked_at * 2, 30):
-		var inst := G.make_inst(G.roll_species(String(biomes[i % biomes.size()])), 1, luck); pool.append({"sp": inst.sp, "v": inst.v, "mods": inst.mods, "lvl": 1, "grade": "living", "gen": 0})
+	for i in maxi(looked_at, 14):
+		var ids: Array = DB.by_biome[String(biomes[i % biomes.size()])]; pool.append({"sp": String(ids[r.randi() % ids.size()]), "v": G.roll_variant(luck), "mods": [], "lvl": 1, "grade": "living", "gen": 0})
 	G.rng = keep
-	var out := []; var seen_sp := {}; var seen_el := {}
+	var out := []; var kinds := {}; var used := {}
+	for c in pool:
+		if not kinds.has(c.sp): kinds[c.sp] = []
+		if (kinds[c.sp] as Array).size() < COPIES: kinds[c.sp].append(c)
 	for want in st.curve:
-		var best := -1; var best_v := -INF
-		for i in pool.size():
-			var cs := stats(pool[i]); var v := float(cs.hp) * float(st.hp) + float(cs.atk) * float(st.atk) + float(cs.spd) * float(st.spd) * 0.1 + float((st.pat as Dictionary).get(String(cs.pat), 0.0)) + float((st.el as Dictionary).get(String(cs.el), 0.0))
-			for k in cs.kw: v += float((st.kw as Dictionary).get(String(k), 0.0))
-			v += float((st.kw as Dictionary).get(String(cs.tr), 0.0))
-			v -= absf(float(int(cs.cost) - int(want))) * 4.0                      # the right cost for this step of the curve matters most
-			if int(seen_sp.get(pool[i].sp, 0)) >= COPIES: continue              # two of any creature in a deck, whatever its rarity
-			v -= 1.6 * float(int(seen_sp.get(pool[i].sp, 0)))                    # and not a dozen forms of the same creature
-			if not seen_el.has(String(cs.el)): v += 0.6                         # and not all one element: a deck of all sorts to look at
-			if v > best_v: best_v = v; best = i
-		if best < 0: continue
-		var card: Dictionary = pool[best]; pool.remove_at(best); seen_sp[card.sp] = int(seen_sp.get(card.sp, 0)) + 1; seen_el[String(stats(card).el)] = true; card["uid"] = -100 - out.size(); out.append(card)
+		var k := _pick(kinds, used, int(want), style)
+		if k == "": break
+		var card: Dictionary = kinds[k][int(used.get(k, 0))]; used[k] = int(used.get(k, 0)) + 1; card["uid"] = -100 - out.size(); out.append(card)
 	for id in st.spells: out.append(spell_card(String(id)))
 	return out
 
 static func master(cfg: Dictionary, who: String, seed_: int, luck: float) -> Dictionary:
 	## If this player is one of the masters, gives the match their own deck, their way of playing, and a line that says so.
 	if not DB.RING_MASTERS.has(who): return cfg
-	var m: Dictionary = DB.RING_MASTERS[who]; cfg["deck"] = built_deck(String(m.style), m.from, seed_, luck, int(m.looked)); cfg["deep"] = int(m.deep)
+	var m: Dictionary = DB.RING_MASTERS[who]; cfg["deck"] = built_deck(String(m.style), (m.from as Array) + ["cave", "ruin", "boss"], seed_, luck, int(m.looked)); cfg["deep"] = int(m.deep)
 	cfg["style"] = "%s plays %s." % [String(m.short), String(STYLE[m.style].words)]; return cfg
 
 static func npc_deck(biome: String, seed_: int, luck := -1.0) -> Array:
@@ -1230,7 +1358,7 @@ static func npc_deck(biome: String, seed_: int, luck := -1.0) -> Array:
 	while out.size() < 13 and tries < 200:
 		tries += 1; var inst := G.make_inst(G.roll_species(biome), 1, luck); var key := String(inst.sp)
 		if int(have.get(key, 0)) >= COPIES and tries < 150: continue        # two of any creature in a deck, whatever its rarity
-		have[key] = int(have.get(key, 0)) + 1; out.append({"uid": -100 - out.size(), "sp": inst.sp, "v": inst.v, "mods": inst.mods, "lvl": 1, "grade": "living", "gen": 0})
+		have[key] = int(have.get(key, 0)) + 1; out.append({"uid": -100 - out.size(), "sp": inst.sp, "v": inst.v, "mods": [], "lvl": 1, "grade": "living", "gen": 0})
 	G.rng = keep
 	var top := 2 + lv / 2; var pool := []                                 # the dearest card they can have: 2 spirit in the first zone, 6 in the last
 	for id in SPELL_ORDER:

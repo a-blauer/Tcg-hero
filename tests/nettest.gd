@@ -426,12 +426,12 @@ func _join() -> void:
 		say(hadc8 and await until(func(): return Net.till.get("chatted", false) and String(Net.till.get("said", "")) != "", 8.0), "and so is a chat: \"%s\"" % String(Net.till.get("said", "")))
 		if hud8.window is SaleWindow and hud8.window.c.has("card"):
 			var open8: int = int(Net.till.open); var lim8: int = int(Net.till.limit); hud8.window._do("ask", lim8 * 2)
-			var up8: bool = await until(func(): return String(Net.till.get("last", "")) != "" and int(Net.till.pat) < int(Net.till.pat0), 8.0); var mid8: int = int(Net.till.price)
+			var up8: bool = await until(func(): return String(Net.till.get("last", "")) != "" and int(Net.till.pat) < int(Net.till.pat0), 8.0); var mid8: int = int(Net.till.lot)
 			if not Net.till.get("settled", false): hud8.window._do("ask", lim8)
 			var deal8: bool = await until(func(): return Net.till.get("settled", false), 8.0)
-			say(up8 and deal8 and mid8 >= open8 and int(Net.till.price) >= mid8 and await until(func(): return hud8.window is SaleWindow and int(hud8.window.c.price) == int(Net.till.price), 5.0), "the joiner haggles the same way: too much brings a counter-offer and costs patience, then a price is settled (%d, then %d, opened at %d)" % [mid8, int(Net.till.price), open8])
+			say(up8 and deal8 and mid8 >= open8 and int(Net.till.lot) >= mid8 and await until(func(): return hud8.window is SaleWindow and int(hud8.window.c.lot) == int(Net.till.lot) and hud8.window.find_children("Laid", "", true, false).size() + hud8.window.find_children("*", "CardView", true, false).size() >= 1 + (Net.till.get("also", []) as Array).size(), 5.0), "the joiner haggles the same way: too much brings a counter-offer and costs patience, then a price is settled (%d, then %d, opened at %d)" % [mid8, int(Net.till.lot), open8])
 	var gold8 := int(G.state.gold); var cards8: int = G.state.cards.size(); var rc: Dictionary = Net.till.duplicate(true); rc["remote"] = true
-	w.town.serve(rc, int(rc.price), true); hud8.close_window(false)
+	w.town.serve(rc, 0, true); hud8.close_window(false)
 	say(await until(func(): return int(G.state.gold) > gold8 and (G.state.cards.size() < cards8 and G.state.cards.size() >= cards8 - 4 if rc.has("card") else G.state.cards.size() == cards8), 10.0), "ringing it up puts the gold in the shop's till and takes what was bought out of the case (gold %d to %d, %d cards)" % [gold8, int(G.state.gold), cards8 - G.state.cards.size()])
 	# a word with the staff, and with someone in the street: both are in the host's game, and the host is still away
 	var heard := [""]; G.toast.connect(func(text, _icon): heard[0] = String(text))

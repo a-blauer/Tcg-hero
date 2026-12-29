@@ -11,6 +11,7 @@ var tex: Texture2D
 var from := Vector2.ZERO               # where in its sheet the picture lies
 var top := 0.0                         # how many of its rows are above the place
 var low := 0.0                         # how much further down they stand than they would
+var high := 0                          # the hero's: how far down the picture begins (everybody else's is in data/busts.json)
 var held := false                      # `top` was given, and stays
 var seed_ := 0.0
 var _bob := 0.0
@@ -29,10 +30,15 @@ func setup(sheet: String, hue := -1.0, size_ := Vector2(W, H), low_ := 0.0) -> B
 	if actor.begins_with("rival_"): tex = DB.t("ui/rivals"); from = Vector2(maxi(0, Travel.TOOLS.keys().find(actor.trim_prefix("rival_"))) * W, 0)
 	else: tex = DB.t("busts/" + actor); Looks.vary(self, actor, hue)
 	low = low_; fit(); resized.connect(fit); return self
+func hero(look: Dictionary) -> Bust:
+	## 1.27.0: the player's own hero, in the look they chose. The place has its size already.
+	actor = "hero"; tex = HeroBust.texture(look); from = Vector2.ZERO; clip_contents = true; mouse_filter = Control.MOUSE_FILTER_IGNORE; texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; name = "Bust"; seed_ = 3.0; high = HeroBust.top(look); fit()
+	if not resized.is_connected(fit): resized.connect(fit)
+	return self
 func _ready() -> void: fit()                       # (a size given before it is on the screen says nothing about it)
 func fit() -> void:
 	## Somebody short stands lower: their picture always reaches the foot of its place, however tall that is.
-	if not held: top = minf(float(tops().get(actor, 0)) - AIR - low, H - size.y); queue_redraw()
+	if not held: top = minf(float(high if actor == "hero" else tops().get(actor, 0)) - AIR - low, H - size.y); queue_redraw()
 func hold(rows_above: float) -> Bust: held = true; top = rows_above; return self
 
 static func blinks(t: float) -> bool:
@@ -47,7 +53,7 @@ func _draw() -> void:
 
 # ------------------------------------------------------------------ what they say
 class Says extends Control:
-	## A speech bubble that comes in a letter at a time: as tall as it needs to be (no taller than `rows`), its tail toward whoever speaks. The words stay
+	## A speech bubble that comes in a letter at a time: as tall as it needs to be (no taller than `rows`), its tail toward whoever speaks ("left", "down", or "up"). The words stay
 	## on the page when it is laid out again: only new ones are spoken.
 	var line := ""; var rows: Array = []; var shown := 0.0; var fs := 16; var tail := "down"
 	static var _last := ""; static var _when := -9999
@@ -72,15 +78,19 @@ class Says extends Control:
 	func _process(dt: float) -> void:
 		if shown < line.length() + 4.0: shown += dt * 62.0; queue_redraw()
 	func _draw() -> void:
-		var f: Font = DB.fonts["Jersey10-Regular"]; var paper := Color("f7ecd2"); var h := rows.size() * pitch() + 12.0; var x0 := 9.0 if tail == "left" else 4.0; var r := Rect2(x0, 0, size.x - x0 - 2.0, h)
-		draw_rect(Rect2(r.position + Vector2(2, 3), r.size), Color(0.05, 0.03, 0.08, 0.3)); draw_rect(Rect2(r.position.x + 1, 0, r.size.x - 2, h), ink()); draw_rect(Rect2(r.position.x, 1, r.size.x, h - 2), ink())
-		draw_rect(Rect2(r.position + Vector2.ONE, r.size - Vector2(2, 2)), paper); draw_rect(Rect2(r.position.x + 2, h - 3, r.size.x - 4, 1), Color("dcc9a0"))
+		var f: Font = DB.fonts["Jersey10-Regular"]; var paper := Color("f7ecd2"); var h := rows.size() * pitch() + 12.0; var x0 := 9.0 if tail == "left" else 4.0; var up := 8.0 if tail == "up" else 0.0; var r := Rect2(x0, up, size.x - x0 - 2.0, h)
+		draw_rect(Rect2(r.position + Vector2(2, 3), r.size), Color(0.05, 0.03, 0.08, 0.3)); draw_rect(Rect2(r.position.x + 1, up, r.size.x - 2, h), ink()); draw_rect(Rect2(r.position.x, up + 1, r.size.x, h - 2), ink())
+		draw_rect(Rect2(r.position + Vector2.ONE, r.size - Vector2(2, 2)), paper); draw_rect(Rect2(r.position.x + 2, up + h - 3, r.size.x - 4, 1), Color("dcc9a0"))
 		if tail == "left":
 			var y0 := minf(h - 12.0, 16.0)
 			for i in 9: draw_rect(Rect2(r.position.x - i, y0 + i * 0.5, 1, maxf(1.0, 9.0 - i)), ink())
 			for i in 8: draw_rect(Rect2(r.position.x + 1 - i, y0 + 1 + i * 0.5, 1, maxf(1.0, 7.0 - i)), paper)
+		elif tail == "up":                                                 # to somebody over the middle of it
+			var tx := roundf(minf(r.end.x - 16.0, r.position.x + r.size.x * 0.5))
+			for i in 9: draw_rect(Rect2(tx + floorf(i * 0.5), up - i, maxf(1.0, 11.0 - i), 1), ink())
+			for i in 8: draw_rect(Rect2(tx + 1 + floorf(i * 0.5), up + 1 - i, maxf(1.0, 9.0 - i), 1), paper)
 		else:
 			for i in 9: draw_rect(Rect2(14 - i * 1.6, h - 1 + i, 11 - i, 1), ink())
 			for i in 8: draw_rect(Rect2(15 - i * 1.6, h - 2 + i, 9 - i, 1), paper)
-		var y := 15.0 if fs >= 15 else 14.0; var left := int(shown)
+		var y := up + (15.0 if fs >= 15 else 14.0); var left := int(shown)
 		for l in rows: draw_string(f, Vector2(r.position.x + 7, y), String(l).substr(0, maxi(0, left)), HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink()); left -= String(l).length() + 1; y += pitch()

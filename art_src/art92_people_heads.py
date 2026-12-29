@@ -60,10 +60,30 @@ HEAD = {
 EARS = {'f': [(-1, 7, (3, 2)), (14, 7, (2, 1))], 's': [(5, 6)], 'b': [(-1, 7, (3, 2)), (14, 7, (2, 1))]}
 
 
-JAW = {      # 1.1.2: the last three rows of the head, front and back: a man's jaw is square, a woman's chin is small
+JAW = {      # 1.1.2: the last three rows of the head, front and back: a man's jaw is square, a woman's chin is small. 1.27.0: the shape of the face is chosen: the oval is what
+    # everybody has, `_bare` the least of them all, which the hero's bodies are drawn with: the shapes are laid over it (a layer can add to a head, not take from it)
     'm': {'f': [".2333222222221", ".2222222222211", "...22222211..."], 'b': [".2222222222221", ".2222222222211", "...22222111..."]},
     'f': {'f': ["..3332222221..", "...22222221...", ".....2221....."], 'b': ["..2222222221..", "...22222211...", ".....2211....."]},
+    'm_bare': {'f': ["..3332222221..", "...22222221...", ".....2221....."], 'b': ["..2222222221..", "...22222211...", ".....2211....."]},
+    'm_round': {'f': [".2333222222221", "..22222222211.", ".....2221....."], 'b': [".2222222222221", "..22222222211.", ".....2211....."]},
+    'm_square': {'f': [".2333222222221", ".2222222222221", ".2222222222211"], 'b': [".2222222222221", ".2222222222211", ".2222222222111"]},
+    'm_long': {'f': [".2333222222221", ".2222222222211", "..2222222211..", "....222211...."], 'b': [".2222222222221", ".2222222222211", "..2222222111..", "....222111...."]},
+    'm_pointed': {'f': ["..3332222221..", "...22222221...", ".....2221.....", "......21......"], 'b': ["..2222222221..", "...22222211...", ".....2211.....", "......11......"]},
+    'm_full': {'f': ["22333222222221", "22222222222211", "..222222222211"], 'b': ["22222222222221", "22222222222211", "..222222222111"]},
+    'f_bare': {'f': ["..3332222221..", "....222221....", "......21......"], 'b': ["..2222222221..", "....222211....", "......11......"]},
+    'f_round': {'f': [".2333222222221", "..22222222211.", ".....2221....."], 'b': [".2222222222221", "..22222222211.", ".....2211....."]},
+    'f_square': {'f': [".2333222222221", "..22222222211.", "...22222221..."], 'b': [".2222222222221", "..22222222211.", "...22222211..."]},
+    'f_long': {'f': ["..3332222221..", "..2222222211..", "...22222211...", ".....2221....."], 'b': ["..2222222221..", "..2222222211..", "...22222111...", ".....2211....."]},
+    'f_pointed': {'f': ["..3332222221..", "....222221....", "......21......"], 'b': ["..2222222221..", "....222211....", "......11......"]},
+    'f_full': {'f': [".2333222222221", ".2222222222211", "...22222211..."], 'b': [".2222222222221", ".2222222222211", "...22222111..."]},
 }
+FACES = ['oval', 'round', 'square', 'long', 'pointed', 'full']
+
+
+def jaw_of(o, fem, child):
+    """Which lower face somebody has: the hero's is chosen (o['face']: a shape, or 'bare'), everybody else's goes by their build."""
+    if child: return None
+    k = 'f' if fem else 'm'; s = o.get('face') if isinstance(o.get('face'), str) else None; return k if s in (None, 'oval') else k + '_' + s
 
 
 def head(fig, view, hx, hy, depth=10, ears=True, bald=False, jaw=None):
@@ -89,93 +109,136 @@ EY = 6                        # 1.1.2: the row of the eyes' lids, in head-box un
 def is_fem(o): return (o or {}).get('build', 'a') in ('f', 'stout_f')
 
 
+# 1.27.0: the eyes anew. (They had the white on the outside and a black pupil against the nose: everybody squinted.) Each is six columns by up to five rows, from the outer corner to the
+# nose; the third column is the first of the eye's three, the second row its lid. K the lid, W the white or the light in it, w a white in the shade, 0 to 3 the iris from dark to
+# light, s the skin in the shade. The eye on our right is the same, turned over. Then side on: four columns, facing right.
+EYES_ALL = ['round', 'wide', 'narrow', 'sleepy', 'sharp', 'gentle', 'deep', 'small', 'lashes']
+EYE_F = {
+ 'f': {'round': ['......', '.KKKK.', '..1W1.', '..232.'], 'wide': ['..KKK.', '.K1W1.', '..121.', '..232.'], 'narrow': ['......', '.K....', '..KKKK', '..W12.'], 'sleepy': ['......', '..sss.', '.KKKK.', '...22.'], 'sharp': ['K.....', '.KKK..', '..W1K.', '...32.'],
+       'gentle': ['......', '...KK.', '.KKW1.', '..w32.'], 'deep': ['..sss.', '.KKKK.', '..K1W.', '...32.'], 'small': ['......', '..KKK.', '...1..', '...2..'], 'lashes': ['K.....', '.KKKK.', 'K.1W1.', '..232.'], 'shut': ['......', '......', '.K..K.', '..KK..']},
+ 'm': {'round': ['......', '...KK.', '...W1.', '...32.'], 'wide': ['......', '..KKK.', '..1W1.', '..232.'], 'narrow': ['......', '......', '..KKK.', '..W1s.'], 'sleepy': ['......', '..sss.', '..KKK.', '...22.'], 'sharp': ['......', '..KK..', '..W1K.', '...32.'],
+       'gentle': ['......', '...KK.', '..KW1.', '...32.'], 'deep': ['..sss.', '..KKK.', '...W1.', '...s..'], 'small': ['......', '......', '...K..', '...K..'], 'lashes': ['......', '..KKK.', '..KW1.', '...32.'], 'shut': ['......', '......', '..K.K.', '...K..']},
+ 'k': {'round': ['......', '..KKK.', '..1W1.', '..232.'], 'narrow': ['......', '......', '..KKK.', '..W1..'], 'sleepy': ['......', '..sss.', '..KKK.', '...22.']}}
+EYE_S = {
+ 'f': {'round': ['....', 'KKK.', '.W1.', '.32.'], 'wide': ['.KK.', 'KW1.', '.12.', '.32.'], 'narrow': ['....', 'K...', '.KK.', '.W1.'], 'sleepy': ['....', '.ss.', 'KKK.', '.22.'], 'sharp': ['K...', '.KK.', '.W1.', '..2.'],
+       'gentle': ['....', '.KK.', 'KW1.', '..2.'], 'deep': ['.ss.', 'KKK.', '.K1.', '..2.'], 'small': ['....', '.KK.', '..1.', '..2.'], 'lashes': ['K...', '.KK.', 'KW1.', '.32.'], 'shut': ['....', '....', 'K.K.', '.K..']},
+ 'm': {'round': ['....', '.KK.', '.W1.', '..2.'], 'wide': ['....', '.KK.', '.W1.', '.32.'], 'narrow': ['....', '....', '.KK.', '.W1.'], 'sleepy': ['....', '.ss.', '.KK.', '..2.'], 'sharp': ['....', 'KK..', '.WK.', '..2.'],
+       'gentle': ['....', '..K.', '.K1.', '..2.'], 'deep': ['.ss.', '.KK.', '.W1.', '....'], 'small': ['....', '....', '..K.', '..K.'], 'lashes': ['....', 'KKK.', '.W1.', '..2.'], 'shut': ['....', '....', '.K.K', '..K.']},
+ 'k': {'round': ['....', '.KK.', '.W1.', '.32.'], 'narrow': ['....', '....', '.KK.', '.W1.'], 'sleepy': ['....', '.ss.', '.KK.', '..2.']}}
+# the brows: rows from three above the lid down to the one over it; h dark, H lighter, m the hair's own middle tone. Columns as the eyes'
+BROWS_ALL = ['natural', 'thin', 'thick', 'straight', 'arched', 'stern', 'worried']
+BROW_F = {'f': {'natural': ['......', '...HH.', '..H...'], 'thin': ['......', '...mm.', '......'], 'thick': ['......', '..HHH.', '..HHH.'], 'straight': ['......', '..HHHH', '......'], 'arched': ['...H..', '..H.H.', '......'], 'stern': ['......', '..HH..', '....H.'], 'worried': ['....H.', '...H..', '..H...']},
+          'm': {'natural': ['......', '..hhh.', '......'], 'thin': ['......', '...HH.', '......'], 'thick': ['......', '.hhhh.', '..hhh.'], 'straight': ['......', '..hhhh', '......'], 'arched': ['...h..', '..h.hh', '......'], 'stern': ['......', '..hh..', '...hh.'], 'worried': ['....h.', '..hh..', '.h....']}}
+BROW_S = {'natural': (0, 0, 0), 'thin': (None, 0, 0), 'thick': (0, 0, 0), 'straight': (0, 0, 0), 'arched': (0, -1, 0), 'stern': (0, 0, 1), 'worried': (1, 0, -1)}      # side on: how much lower each of its three pixels lies
+NOSES_ALL = ['button', 'small', 'straight', 'long', 'broad', 'hooked', 'upturned']
+NOSE_F = {'button': ((7, 9, 1),), 'small': ((7, 9, 2),), 'straight': ((7, 8, 1), (7, 9, 1)), 'long': ((7, 7, 1), (7, 8, 1), (6, 9, 1), (7, 9, 1)), 'broad': ((5, 9, 1), (6, 9, 1), (7, 9, 1), (8, 9, 1)), 'hooked': ((7, 7, 1), (8, 8, 1), (7, 9, 0)), 'upturned': ((6, 8, 4), (7, 8, 1), (6, 9, 1))}
+MOUTHS_ALL = ['smile', 'calm', 'smirk', 'full', 'small', 'grin', 'frown']
+MOUTH_F = {'smile': ((4, 10, 's'), (5, 11, 's'), (6, 11, 'M'), (7, 11, 'M'), (8, 11, 's'), (9, 10, 's')), 'calm': ((5, 11, 's'), (6, 11, 'M'), (7, 11, 'M'), (8, 11, 's')), 'smirk': ((6, 11, 'M'), (7, 11, 'M'), (8, 11, 'd'), (9, 10, 'd')),
+           'full': ((6, 10, 'U'), (7, 10, 'U'), (5, 11, 'M'), (6, 11, 'M'), (7, 11, 'M'), (8, 11, 'M')), 'small': ((6, 11, 'M'), (7, 11, 'M')), 'grin': ((5, 10, 'd'), (6, 10, 'W'), (7, 10, 'W'), (8, 10, 'd'), (6, 11, 'd'), (7, 11, 'd')), 'frown': ((5, 11, 's'), (6, 10, 'M'), (7, 10, 'M'), (8, 11, 's'))}
+MOUTH_S = {'smile': ((12, 11, 'M'), (11, 11, 'M'), (10, 10, 's')), 'calm': ((12, 11, 'M'), (11, 11, 's')), 'smirk': ((12, 11, 'M'), (11, 10, 'd')), 'full': ((12, 11, 'M'), (11, 11, 'M'), (12, 10, 'U')), 'small': ((12, 11, 'M'),), 'grin': ((12, 11, 'W'), (11, 11, 'W'), (10, 10, 's')), 'frown': ((12, 11, 'M'), (11, 11, 'M'), (10, 12, 's'))}
+MARKS_ALL = ['plain', 'rosy', 'freckles', 'mole', 'scar', 'nosescar', 'lines', 'paint', 'bandage']
+FEATS = ('eyes', 'brows', 'nose', 'mouth', 'marks')
+
+
 def face(fig, view, hx, hy, expr='', age=0, o=None):
-    """Eyes with a white and a glint, brows, a nose's shade, a mouth, cheeks. expr: '' calm, 'squint' hurt, 'grit' straining. o: the person
-    (build, glasses, freckles, eye shape, blush). 1.1.2: the eyes are three pixels wide with a white, and sit a row higher; a man has heavy
-    straight brows, a wider mouth and a longer nose; a woman has lashes, arched brows and coloured lips."""
+    """Eyes, brows, a nose's shade, a mouth, cheeks. expr: '' calm, 'squint' hurt, 'grit' straining. o: the person: build, and the shapes of the tables above by
+    'eyes', 'brows', 'nose', 'mouth' and 'marks'; 'feats' (the hero's layers): which of these to draw at all."""
     if view == 'b': return
-    o = o or {}; ink = 'ink'; ey = EY; fem = is_fem(o); child = o.get('build') == 'child'
+    o = o or {}; ink = 'ink'; ey = EY; fem = is_fem(o); child = o.get('build') == 'child'; k = 'k' if child else 'f' if fem else 'm'; feats = o.get('feats', FEATS)
     brow_c = 'hair' if o.get('hair', 'short') != 'bald' or o.get('beard', 'none') != 'none' else 'skin'
-    shape = o.get('eyes', 'round')
-    eyes = [(2, False), (9, True)] if view == 'f' else [(9, True)]        # the left pixel of each eye; right: the eye on our right
-    for (ex, right) in eyes:
-        x, y = hx + ex, hy + ey
-        side = view == 's'; w = 2 if side else 3
-        cols = [x + i for i in range(w)]
-        outer, inner = (cols[-1], cols[0]) if (right and not side) else (cols[0], cols[-1])
-        if side: outer, inner = cols[0], cols[-1]                         # side on: the white behind, the pupil toward the nose
-        mid = cols[1] if w == 3 else None
-        if expr == 'squint':                                           # eyes shut tight against a blow
-            for c in cols: fig.put(c, y + 1, ink, 1)
-            fig.put(outer, y, ink, 1)
-        elif shape == 'sleepy' or age >= 2:                            # heavy lids: the lower half of the eye
-            for c in cols: fig.put(c, y + 1, ink, 1)
-            fig.put(outer, y + 2, 'petal_white', 3)
-            if mid is not None: fig.put(mid, y + 2, 'eye', 2)
-            fig.put(inner, y + 2, ink, 1)
-        elif shape == 'narrow':                                        # a long, low eye: a lid and one row under it
-            for c in cols: fig.put(c, y + 1, ink, 1)
-            fig.put(outer, y + 2, 'petal_white', 4)
-            if mid is not None: fig.put(mid, y + 2, 'eye', 2)
-            fig.put(inner, y + 2, ink, 1)
+    shape = 'sleepy' if age >= 2 and 'eyes' not in o else o.get('eyes', 'round'); T = EYE_F[k] if view == 'f' else EYE_S[k]; rows = T.get(shape, T['round']); y0 = hy + ey - 1
+    legend = {'K': (ink, 1), 'W': ('petal_white', 4), 'w': ('petal_white', 3), '0': ('eye', 0), '1': ('eye', 1), '2': ('eye', 2), '3': ('eye', 3), 's': ('skin', 1)}
+    def lay(rows, y, leg):
+        for j, row in enumerate(rows):
+            for i, ch in enumerate(row):
+                if ch == '.': continue
+                if view == 'f': fig.put(hx + i, y + j, *leg[ch]); fig.put(hx + 13 - i, y + j, *leg[ch])      # (the eye's first column is hx + 2; the other eye is the same, turned over)
+                else: fig.put(hx + 8 + i, y + j, *leg[ch])
+    if 'eyes' in feats:
+        if expr == 'squint': lay(['..K...', '..KKK.'] if view == 'f' else ['.K..', '.KK.'], y0 + 1, legend)      # shut tight against a blow
+        else: lay(rows, y0, legend)
+    if 'brows' in feats and not child or 'brows' in feats and view == 'f':
+        kind = o.get('brows', 'natural'); up = -1 if shape == 'wide' and fem else 1 if shape == 'deep' and not fem else 0; tones = {'h': (brow_c, 0), 'H': (brow_c, 1), 'm': (brow_c, 2)}
+        if expr == 'grit': kind = 'stern' if kind != 'thick' else kind
+        if expr == 'squint': kind = 'worried' if kind != 'thick' else kind; up = 0
+        if view == 'f': lay(BROW_F['m' if k == 'm' else 'f'].get(kind, BROW_F['f']['natural']), hy + ey - 3 + up, tones)
         else:
-            for c in cols: fig.put(c, y, ink, 1)                           # the lid
-            fig.put(outer, y + 1, 'petal_white', 4); fig.put(inner, y + 1, ink, 1)      # the white, the pupil
-            if mid is not None: fig.put(mid, y + 1, 'eye', 2)
-            fig.put(outer, y + 2, 'petal_white', 3)
-            if mid is not None: fig.put(mid, y + 2, 'eye', 3)
-            fig.put(inner, y + 2, 'eye', 2)
-        if (fem or shape == 'lashes') and expr != 'squint' and not child:      # lashes: the lid drawn out past the outer corner
-            ly = y + (1 if shape in ('sleepy', 'narrow') or age >= 2 else 0)
-            fig.put(outer + (1 if (right and not side) else -1), ly, ink, 1)
-            if shape == 'lashes': fig.put(outer + (1 if (right and not side) else -1), ly - 1, ink, 1)
-        by = y - 2 + (0 if expr != 'grit' else 1)
-        if view == 'f':                                                # brows: three pixels, tilted with the mood; a man's are heavy and low at the nose, a woman's fine and arched
-            bx = cols
-            if fem: tilt = (1, 0, 0) if not right else (0, 0, 1)
-            else: tilt = (0, 0, 1) if not right else (1, 0, 0)
-            if expr == 'grit': tilt = (0, 0, 1) if not right else (1, 0, 0)
-            if expr == 'squint': tilt = (1, 0, 0) if not right else (0, 0, 1)
-            for bb, tt in zip(bx, tilt): fig.put(bb, by + tt, brow_c, 1 if fem or child else 0)
-            if not fem and not child: fig.put(inner, by + 1, brow_c, 1)                # the heavy inner end
-        else:
-            for bb, tt in zip((x, x + 1, x + 2), (0, 0, 1) if not fem else (1, 0, 0)): fig.put(bb, by + tt, brow_c, 1 if fem or child else 0)
-        if o.get('glasses'):                                           # round spectacles: a ring round each eye, a bridge between
-            g = o['glasses']; x0 = cols[0]
+            t = 'm' if kind == 'thin' else 'H' if k != 'm' else 'h'
+            for i, d in enumerate(BROW_S[kind]):
+                if d is None: continue
+                fig.put(hx + 9 + i, hy + ey - 2 + up + d, *tones[t])
+                if kind == 'thick': fig.put(hx + 9 + i, hy + ey - 1 + up + d, *tones[t])
+    if o.get('glasses'):                                               # round spectacles: a ring round each eye, a bridge between
+        g = o['glasses']; y = hy + ey
+        for (ex, right) in ([(2, False), (9, True)] if view == 'f' else [(9, True)]):
+            x0 = hx + ex; w = 3 if view == 'f' else 2
             for dx in range(w): fig.put(x0 + dx, y - 1, g, 3); fig.put(x0 + dx, y + 3, g, 3)
             for dy in range(3): fig.put(x0 - 1, y + dy, g, 3); fig.put(x0 + w, y + dy, g, 3)
             if view == 'f' and not right:
                 for bxx in range(x0 + w + 1, hx + 8): fig.put(bxx, y, g, 3)
-    mk = o.get('marks', 'rosy')                                        # 0.92.11: rosy (the blush), plain, freckles, a scar, a beauty mark
-    lip = ('skin', 5) if fem and not child else ('skin', 0)
+    mk = o.get('marks', 'rosy' if fem or child else 'plain'); lips = {'M': (('skin', 5) if o.get('cols') else ('lip', 1)) if fem and not child else ('skin', 0), 'd': ('skin', 0), 's': ('skin', 1), 'W': ('petal_white', 4)}; lips['U'] = ('lip', 0) if lips['M'][0] == 'lip' else ('skin', 0)
+    if lips['M'] == ('skin', 0) and o.get('mouth') == 'full': lips['M'] = ('skin', 1)
     if view == 'f':
-        fig.put(hx + 7, hy + 10, 'skin', 1)                             # the nose: a little shade under it
-        if not fem and not child: fig.put(hx + 7, hy + 9, 'skin', 1)    # a man's is longer
-        if expr == 'grit': fig.put(hx + 5, hy + 11, ink, 1); fig.put(hx + 6, hy + 11, 'petal_white', 4); fig.put(hx + 7, hy + 11, 'petal_white', 4); fig.put(hx + 8, hy + 11, ink, 1)
-        else:
-            fig.put(hx + 6, hy + 11, *lip); fig.put(hx + 7, hy + 11, *lip)                             # the mouth
-            if not fem and not child and expr != 'squint': fig.put(hx + 5, hy + 11, 'skin', 1); fig.put(hx + 8, hy + 11, 'skin', 1)      # wider, its corners in shade
-        if o.get('blush', True) and mk != 'plain':
-            for (x, y) in ((1, 9), (2, 9), (11, 9), (12, 9)) if fem or child else ((1, 9), (12, 9)): fig.put(hx + x, hy + y, 'skin', 5)   # cheeks (step 5 of skin: its blush)
-        if o.get('freckles') and mk == 'rosy':
-            for (x, y) in ((3, 9), (10, 9), (2, 10), (11, 10)): fig.put(hx + x, hy + y, 'skin', 1)
-        if mk == 'freckles':
-            for (x, y) in ((1, 9), (3, 9), (2, 10), (5, 9), (8, 9), (10, 9), (11, 10), (12, 9)): fig.put(hx + x, hy + y, 'skin', 1)
-        if mk == 'scar':                                               # an old scar down through the left brow and onto the cheek
-            for (x, y, tt) in ((11, 3, 4), (11, 4, 1), (12, 5, 4), (12, 9, 4), (12, 10, 1)): fig.put(hx + x, hy + y, 'skin', tt)
-        if mk == 'mole': fig.put(hx + 10, hy + 10, ink, 1)
-        if age >= 1:
-            for (x, y) in ((1, 7), (12, 7), (5, 3), (8, 3)): fig.put(hx + x, hy + y, 'skin', 1)      # lines at the eyes and on the brow
+        if 'nose' in feats:
+            for (x, y, t) in NOSE_F[o.get('nose', 'button' if fem or child else 'straight')]: fig.put(hx + x, hy + y, 'skin', t)
+        if 'mouth' in feats:
+            if expr == 'grit': fig.put(hx + 5, hy + 11, ink, 1); fig.put(hx + 6, hy + 11, 'petal_white', 4); fig.put(hx + 7, hy + 11, 'petal_white', 4); fig.put(hx + 8, hy + 11, ink, 1)
+            else:
+                for (x, y, c) in MOUTH_F[o.get('mouth', 'calm' if not (fem or child) else 'small')]: fig.put(hx + x, hy + y, *lips[c])
+        if 'marks' in feats:
+            if o.get('blush', True) and mk not in ('plain', 'lines', 'paint') and ('marks' not in o or mk == 'rosy'):
+                for (x, y) in ((1, 9), (2, 9), (11, 9), (12, 9)) if fem or child or 'marks' in o else ((1, 9), (12, 9)): fig.put(hx + x, hy + y, 'skin', 5)   # cheeks (step 5 of skin: its blush)
+            if o.get('freckles') and 'marks' not in o:
+                for (x, y) in ((3, 9), (10, 9), (2, 10), (11, 10)): fig.put(hx + x, hy + y, 'skin', 1)
+            if mk == 'freckles':
+                for (x, y) in ((1, 9), (3, 9), (2, 10), (4, 10), (9, 10), (10, 9), (11, 10), (12, 9)): fig.put(hx + x, hy + y, 'skin', 1)
+            if mk == 'scar':                                           # an old scar down through the brow on our right and onto the cheek
+                for (x, y, tt) in ((12, 3, 4), (12, 4, 0), (12, 5, 4), (12, 9, 4), (12, 10, 0), (11, 11, 4)): fig.put(hx + x, hy + y, 'skin', tt)
+            if mk == 'nosescar':
+                for (x, y, tt) in ((5, 8, 0), (6, 8, 0), (7, 8, 0), (8, 8, 0), (5, 7, 4), (8, 7, 4)): fig.put(hx + x, hy + y, 'skin', tt)
+            if mk == 'mole': fig.put(hx + 10, hy + 10, ink, 1)
+            if mk == 'paint':
+                for (x, y) in ((1, 9), (2, 9), (3, 9), (2, 10), (3, 10), (10, 9), (11, 9), (12, 9), (10, 10), (11, 10)): fig.put(hx + x, hy + y, 'scarf', (3 if y == 9 else 1) if x < 7 else (2 if y == 9 else 1))
+            if mk == 'bandage':
+                for (x, y, tt) in ((9, 10, 3), (10, 9, 4), (10, 10, 4), (11, 9, 4), (12, 9, 3)): fig.put(hx + x, hy + y, 'fur_cream', tt)
+            if age >= 1 or mk == 'lines':
+                for (x, y) in ((1, 7), (12, 7), (5, 3), (8, 3)) if mk != 'lines' else ((1, 8), (12, 8), (5, 3), (6, 3), (7, 3), (8, 3), (4, 10), (9, 10)): fig.put(hx + x, hy + y, 'skin', 1)      # lines at the eyes and on the brow
     else:
-        fig.put(hx + 12, hy + 10, 'skin', 1)                            # under the nose
-        if expr == 'grit': fig.put(hx + 12, hy + 11, ink, 1); fig.put(hx + 11, hy + 11, 'petal_white', 4)
-        else: fig.put(hx + 12, hy + 11, *lip); fig.put(hx + 11, hy + 11, 'skin', 1)
-        if o.get('blush', True) and mk != 'plain': fig.put(hx + 9, hy + 9, 'skin', 5); fig.put(hx + 10, hy + 9, 'skin', 5)
-        if (o.get('freckles') and mk == 'rosy') or mk == 'freckles': fig.put(hx + 10, hy + 9, 'skin', 1); fig.put(hx + 8, hy + 10, 'skin', 1); fig.put(hx + 11, hy + 10, 'skin', 1)
-        if mk == 'scar':
-            for (x, y, tt) in ((8, 8, 4), (8, 9, 1), (9, 11, 4)): fig.put(hx + x, hy + y, 'skin', tt)
-        if mk == 'mole': fig.put(hx + 11, hy + 11, ink, 1)
-        if age >= 1: fig.put(hx + 11, hy + 6, 'skin', 1); fig.put(hx + 9, hy + 3, 'skin', 1)
+        if 'nose' in feats: fig.put(hx + 12, hy + 10, 'skin', 1)       # under the nose
+        if 'mouth' in feats:
+            if expr == 'grit': fig.put(hx + 12, hy + 11, ink, 1); fig.put(hx + 11, hy + 11, 'petal_white', 4)
+            else:
+                for (x, y, c) in MOUTH_S[o.get('mouth', 'calm')]: fig.put(hx + x, hy + y, *lips[c])
+        if 'marks' in feats:
+            if o.get('blush', True) and mk not in ('plain', 'lines', 'paint') and ('marks' not in o or mk == 'rosy'): fig.put(hx + 9, hy + 9, 'skin', 5); fig.put(hx + 10, hy + 9, 'skin', 5)
+            if (o.get('freckles') and 'marks' not in o) or mk == 'freckles': fig.put(hx + 10, hy + 9, 'skin', 1); fig.put(hx + 8, hy + 10, 'skin', 1); fig.put(hx + 11, hy + 10, 'skin', 1)
+            if mk == 'scar':
+                for (x, y, tt) in ((8, 3, 4), (8, 4, 0), (8, 9, 4), (8, 10, 0), (9, 11, 4)): fig.put(hx + x, hy + y, 'skin', tt)
+            if mk == 'nosescar': fig.put(hx + 12, hy + 7, 'skin', 0); fig.put(hx + 11, hy + 7, 'skin', 0)
+            if mk == 'mole': fig.put(hx + 10, hy + 10, ink, 1)
+            if mk == 'paint':
+                for (x, y) in ((8, 9), (9, 9), (10, 9), (9, 10), (10, 10)): fig.put(hx + x, hy + y, 'scarf', 3 if y == 9 else 1)
+            if mk == 'bandage':
+                for (x, y) in ((8, 10), (9, 9), (9, 10), (10, 9)): fig.put(hx + x, hy + y, 'fur_cream', 4 if y == 9 else 3)
+            if age >= 1 or mk == 'lines': fig.put(hx + 11, hy + 6, 'skin', 1); fig.put(hx + 9, hy + 3, 'skin', 1)
+
+
+def pointed_ears(fig, view, hx, hy):
+    """1.27.0: ears that come to a point, up and out from the head."""
+    if view == 's':
+        for (x, y, t) in ((5, 6, 3), (4, 5, 3), (3, 4, 2), (2, 3, 2), (4, 6, 2), (3, 5, 1)): fig.put(hx + x, hy + y, 'skin', t)
+        return
+    for (x, y, t) in ((-1, 7, 3), (-1, 6, 3), (-2, 6, 3), (-2, 5, 3), (-3, 5, 2), (-3, 4, 3), (-1, 8, 2), (-2, 7, 2)):
+        fig.put(hx + x, hy + y, 'skin', t); fig.put(hx + 13 - x, hy + y, 'skin', max(1, t - 1))
+
+
+def ear_rings(fig, view, hx, hy, kind):
+    """1.27.0: a stud, a hoop or a drop at each ear, in the metal of the buckles."""
+    ex = [(-1, 9), (14, 9)] if view != 's' else [(5, 8)]
+    for (x, y) in ex:
+        if kind == 'stud': fig.put(hx + x, hy + y, 'trim', 4)
+        elif kind == 'hoop': d = -1 if x < 0 or view == 's' else 1; fig.put(hx + x, hy + y, 'trim', 3); fig.put(hx + x + d, hy + y + 1, 'trim', 3); fig.put(hx + x, hy + y + 2, 'trim', 2)
+        else: fig.put(hx + x, hy + y, 'trim', 3); fig.put(hx + x, hy + y + 1, 'scarf', 3); fig.put(hx + x, hy + y + 2, 'scarf', 2)
 
 
 # ------------------------------------------------------------------ shapes: hair, beards and headgear as lit shapes
@@ -255,7 +318,7 @@ def draw_hair(fig, style, view, hx, hy, swing=0, low=False, part='over'):
         if style in ('wavy', 'locs', 'mullet') and f:                 # 0.92.11: the hair down the back, seen past the neck and shoulders
             if style == 'wavy': h.ball(h.R(-1, 7, 15, 16) & h.E(7.0, 9.0, 8.4, 7.2), 7.0, 10.0, 9.0, 9.0)
             if style == 'locs': h.ball(h.R(-1, 7, 15, 18) & h.E(7.0, 10.0, 8.6, 8.4), 7.0, 10.0, 9.0, 10.0)
-            if style == 'mullet': h.ball(h.R(1, 8, 13, 15) & h.E(7.0, 9.0, 6.4, 6.4), 7.0, 10.0, 7.0, 8.0)
+            if style == 'mullet': h.ball(h.Pg([(-0.6, 7.0), (14.6, 7.0), (15.6, 13.0), (16.4, 16.0), (13.4, 15.2), (0.6, 15.2), (-2.4, 16.0), (-1.6, 13.0)]), 7.0, 9.0, 9.4, 9.0)
             return h.lay(only=hy + LOW if low else None)
         return np.zeros((fig.h, fig.w), bool)
     if style in ('short', 'messy', 'swept', 'pony', 'braid', 'twin', 'bob', 'long', 'bun', 'curly'):
@@ -276,8 +339,8 @@ def draw_hair(fig, style, view, hx, hy, swing=0, low=False, part='over'):
                 for (bx, by, tx, ty) in ((1.5, 1.0, -1.5, -3.0), (5.0, 0.0, 4.5, -4.2), (9.0, 0.0, 10.5, -4.0), (12.5, 1.5, 15.5, -1.8)) if f else ((0.5, 1.5, -3.0, -2.2), (3.5, 0.0, 2.6, -4.2), (7.0, 0.0, 8.6, -3.8)):
                     h.ball(h.Pg([(bx - 1.6, by + 1.5), (bx + 1.6, by + 1.5), (tx, ty)]), 6.0, 0.0, 8.0, 7.0)          # spikes standing up off the crown
             elif style == 'swept':                                    # a big swoop over one eye
-                sm = h.Pg([(0.5, 2.0), (13.5, 1.0), (14.5, 4.5), (13.4, 7.6), (11.6, 4.8), (6.0, 3.0), (1.0, 4.2)]) if f else h.Pg([(5.0, 0.5), (13.0, 1.0), (14.2, 4.0), (13.4, 7.0), (11.8, 4.6), (7.0, 3.0)])
-                h.ball(sm, 6.0, 1.5, 9.0, 6.0); h.line([(4.0, 2.6), (12.8, 6.0)] if f else [(8.0, 2.2), (12.8, 5.8)], 1)
+                sm = h.Pg([(0.0, 2.6), (3.0, -1.6), (12.0, -1.4), (15.4, 3.0), (15.0, 9.6), (12.6, 9.2), (9.4, 6.0), (4.4, 3.8), (0.6, 5.0)]) if f else h.Pg([(4.0, 0.0), (12.0, -0.6), (14.8, 3.6), (14.0, 9.0), (11.6, 7.6), (9.6, 4.4), (6.0, 3.0)])      # 1.27.0: down over the eye
+                h.ball(sm, 6.0, 0.8, 9.6, 8.0, amb=0.32); h.line([(3.0, 0.8), (13.2, 7.6)] if f else [(7.0, 1.2), (13.0, 7.0)], 1); h.line([(6.0, -0.8), (14.2, 5.0)] if f else [(8.0, -0.2), (13.8, 4.6)], 2)
             elif style in ('bob', 'long'):                            # blunt bangs straight across (bob) or parted (long)
                 if style == 'bob': h.ball(h.R(0, 1, 14, 4) & h.E(7.0, 4.0, 7.6, 5.5) if f else h.R(5, 1, 13, 4) & h.E(8.0, 4.0, 6.0, 5.5), 7.0, 2.0, 8.0, 5.0)
                 else:
@@ -321,6 +384,7 @@ def draw_hair(fig, style, view, hx, hy, swing=0, low=False, part='over'):
             else: h.ball(h.R(-1, 6, 15, 20) & h.E(7.0, 10.0, 8.6, 11.0), 6.0, 8.0, 9.0, 12.0); h.line([(4.0, 9.0), (4.0, 19.0)], 1); h.line([(10.0, 9.0), (10.0, 19.0)], 1)
         if style == 'bob' and (f or s or b):                          # sides to the jaw, rounded under
             if f: h.ball((h.R(-1, 5, 2, 12) | h.R(12, 5, 15, 12)) & h.E(7.0, 6.0, 8.6, 7.4), 4.0, 6.0, 9.0, 8.0)
+            elif s: h.ball(h.Pg([(-2.4, 3.0), (6.0, 3.0), (9.0, 5.0), (8.8, 11.0), (7.6, 13.4), (-0.6, 13.4), (-2.4, 10.0)]), 3.4, 6.0, 8.0, 9.0, amb=0.32); h.line([(5.6, 6.0), (6.0, 12.4)], 1); h.line([(1.6, 6.0), (1.4, 12.4)], 2)      # 1.27.0
             elif b: h.ball(h.E(7.0, 6.5, 8.4, 6.6) & h.R(-2, 6, 16, 14), 6.0, 6.0, 9.0, 8.0)
         if b and style in ('short', 'messy', 'swept', 'pony', 'braid', 'twin', 'bun'):
             h.line([(5.0, 2.0), (4.4, 8.0)], 2); h.line([(9.0, 2.0), (9.6, 8.0)], 1)
@@ -367,35 +431,36 @@ def _hair_112(fig, h, style, view, sw):
         h.ball(m, 5.0, 0.5, 9.0, 8.0, amb=0.26, k=0.9); h.band(m, 6.0, 2.0, 8.0, 7.0, w=0.14, dl=0.2)
         if f:
             for x in (3.5, 6.0, 8.5, 11.0): h.line([(x, 0.6), (x + 0.2, 2.6)], 1)
-    elif style == 'sidepart':                                         # neat, parted on one side and combed across
-        crown = _crown(h, view, temple=6.5); _lit(h, crown, view)
+    elif style == 'sidepart':                                         # neat, parted on one side and combed across. 1.27.0: the parting and the brow under it are seen
         if f:
-            h.ball(h.Pg([(3.4, 0.4), (13.8, 1.4), (14.3, 5.4), (12.2, 4.0), (6.0, 3.3), (3.2, 4.3), (0.0, 5.6), (0.0, 2.4)]), 7.0, 1.5, 9.0, 6.0)
-            h.line([(3.4, -0.6), (3.8, 3.4)], 1); h.line([(7.0, 1.4), (12.4, 3.4)], 2)
-        elif s: h.ball(h.Pg([(5.0, 0.5), (13.0, 1.0), (13.9, 4.2), (11.4, 3.4), (7.0, 3.0)]), 8.0, 1.5, 8.0, 5.0); h.line([(7.0, 1.4), (12.0, 2.8)], 2)
-        else: h.line([(9.6, -0.6), (9.2, 4.0)], 1)
-    elif style == 'slick':                                            # slicked straight back off a high forehead
-        if f:
-            m = (h.E(7.0, 4.2, 7.9, 6.7) & h.R(-2, -5, 16, 6)) & ~h.E(7.0, 6.4, 5.5, 3.7)
-            h.ball(m, 6.0, -1.0, 9.0, 7.0, amb=0.3, k=1.1); h.band(m, 6.5, 1.0, 8.0, 6.0, w=0.16, dl=0.34)
-            for (x0, x1) in ((3.6, 3.0), (5.4, 5.2), (8.6, 8.8), (10.4, 11.0)): h.line([(x0, -1.6), (x1, 1.8)], 1)
+            m = (h.E(7.0, 4.6, 8.0, 7.0) & h.R(-2, -5, 16, 7)) & ~h.Pg([(3.0, -0.6), (4.0, 1.6), (8.0, 3.0), (12.0, 5.4), (12.2, 9.0), (1.8, 9.0), (1.4, 4.4), (2.2, 1.4)])
+            h.ball(m, 6.0, -0.4, 9.0, 7.6, amb=0.3); h.band(m, 7.0, 0.6, 8.0, 6.0, w=0.18, dl=0.32); h.line([(5.4, -1.4), (13.0, 3.6)], 1); h.line([(4.4, 0.4), (11.6, 4.2)], 2)
         elif s:
-            m = noface((h.E(5.2, 4.6, 8.0, 6.9) & (h.R(-4, -4, 9, 11) | h.R(-4, -4, 12, 2))) | h.E(0.2, 7.2, 3.0, 4.4))
-            h.ball(m, 4.0, 0.0, 9.0, 9.0, amb=0.3, k=1.1); h.band(m, 5.0, 2.0, 8.0, 7.0, w=0.16, dl=0.34)
-            for (x0, y0, x1, y1) in ((10.0, 0.6, 3.0, -1.6), (9.0, 2.2, 1.0, 1.0), (7.0, 4.0, -0.4, 4.4)): h.line([(x0, y0), (x1, y1)], 1)
+            m = noface(h.E(5.7, 4.8, 7.8, 7.0) & (h.R(-4, -5, 9, 10) | h.R(-4, -5, 15, 3))) | h.Pg([(6.0, 0.0), (13.4, 0.4), (14.2, 3.6), (12.0, 2.8), (8.0, 2.8)])
+            h.ball(m, 4.6, 0.4, 8.6, 8.0, amb=0.3); h.band(m, 5.4, 1.0, 8.0, 7.0, w=0.18, dl=0.3); h.line([(4.0, 0.6), (13.0, 2.6)], 1); h.line([(3.0, 3.2), (8.0, 4.6)], 2)
+        else: crown = _crown(h, view, low_nape=10.0); _lit(h, crown, view); h.line([(9.6, -0.8), (9.2, 4.0)], 1); h.line([(4.0, 3.0), (3.6, 8.0)], 2)
+    elif style == 'slick':                                            # slicked straight back off a high forehead. 1.27.0: the whole forehead shows
+        if f:
+            m = (h.E(7.0, 3.6, 7.6, 6.2) & h.R(-2, -5, 16, 7)) & ~h.E(7.0, 6.6, 6.1, 5.4)
+            h.ball(m, 6.0, -1.6, 9.0, 7.0, amb=0.34, k=1.1); h.band(m, 6.5, 0.2, 8.0, 5.0, w=0.2, dl=0.36)
+            for (x0, x1) in ((3.6, 2.8), (5.6, 5.2), (8.4, 8.8), (10.4, 11.2)): h.line([(x0, -2.0), (x1, 1.0)], 1)
+        elif s:
+            m = noface((h.E(4.8, 4.2, 7.6, 6.4) & (h.R(-4, -4, 7, 9) | h.R(-4, -4, 11, 2))) | h.E(-0.4, 7.4, 2.8, 3.8))
+            h.ball(m, 3.6, -0.4, 9.0, 8.6, amb=0.34, k=1.1); h.band(m, 4.6, 1.4, 8.0, 6.6, w=0.18, dl=0.36)
+            for (x0, y0, x1, y1) in ((10.0, 0.2, 2.6, -1.8), (9.0, 1.8, 0.6, 0.8), (6.6, 3.8, -0.8, 4.2), (4.4, 6.4, -1.6, 7.4)): h.line([(x0, y0), (x1, y1)], 1)
         else:
-            m = h.E(7.0, 5.2, 8.0, 7.5) & h.R(-2, -4, 16, 11.5)
-            h.ball(m, 5.0, 2.0, 9.0, 9.0, amb=0.3); h.band(m, 6.0, 3.0, 8.0, 8.0, w=0.16, dl=0.3)
+            m = h.E(7.0, 5.0, 7.7, 7.2) & h.R(-2, -4, 16, 11.5)
+            h.ball(m, 5.0, 2.0, 9.0, 9.0, amb=0.32); h.band(m, 6.0, 3.0, 8.0, 8.0, w=0.16, dl=0.3)
             for x in (3.6, 7.0, 10.4): h.line([(x, -0.5), (x + (x - 7.0) * 0.1, 9.5)], 1)
-    elif style == 'undercut':                                         # shaved at the sides, long on top and pushed over
-        sides = h.E(7.0 if not s else 5.9, 5.4, 7.3, 6.6) & h.R(-2, -2, 16, 7 if f else 9)
-        h.flat(noface(sides), 0.24)
-        if f: top = h.Pg([(1.4, 2.6), (2.4, -1.6), (8.0, -3.2), (13.6, -1.6), (15.3, 2.6), (14.7, 6.2), (12.6, 4.2), (7.0, 3.0), (2.4, 3.7)])
-        elif s: top = h.Pg([(0.4, 1.6), (2.0, -2.4), (7.0, -3.7), (12.0, -2.7), (14.7, 0.4), (14.5, 4.8), (12.4, 3.0), (6.0, 2.4)])
-        else: top = h.E(7.0, 0.2, 7.3, 4.0) & h.R(-1, -5, 15, 3)
-        h.ball(top, 5.5, -2.0, 9.0, 6.0); h.band(top, 6.0, -1.0, 8.0, 5.0, dl=0.3)
-        if f: h.line([(4.0, -1.4), (11.6, 3.4)], 1); h.line([(8.0, -2.4), (13.6, 2.4)], 2)
-        elif s: h.line([(4.0, -2.2), (11.0, 1.8)], 1)
+    elif style == 'undercut':                                         # shaved at the sides, long on top and pushed over. 1.27.0: the shaved part is seen to be shaved
+        sides = noface(h.E(7.0 if not s else 5.9, 5.2, 7.2, 6.4) & h.R(-2, -2, 16, 7 if f else 9))
+        h.flat(sides, 0.24)
+        if f: top = h.Pg([(1.0, 3.0), (1.6, -1.8), (6.0, -3.9), (12.6, -3.0), (16.4, 0.6), (16.6, 5.4), (15.4, 8.0), (13.2, 5.0), (8.0, 2.8), (3.0, 3.4)])
+        elif s: top = h.Pg([(-0.6, 1.2), (1.4, -2.8), (7.0, -4.2), (12.6, -3.2), (15.4, 0.6), (15.2, 5.4), (12.6, 3.0), (6.0, 1.8)])
+        else: top = h.E(7.0, 0.0, 7.6, 4.2) & h.R(-1, -5, 15, 3)
+        h.ball(top, 5.5, -2.4, 9.6, 6.6, amb=0.34); h.band(top, 6.0, -1.4, 8.6, 5.4, dl=0.32); h.dots = [(xx, yy, 1) for yy in range(2, 10) for xx in range(-2, 16) if (xx + yy) % 2 == 0 and not top[int(h.hy + yy), int(h.hx + xx)]]
+        if f: h.line([(3.6, -1.6), (13.0, 3.4)], 1); h.line([(7.6, -3.0), (15.0, 2.6)], 2)
+        elif s: h.line([(3.0, -2.2), (12.0, 1.8)], 1); h.line([(6.0, -3.4), (13.8, 0.8)], 2)
     elif style == 'flattop':                                          # cut square and level across the top
         if f: m = h.Pg([(0.0, -2.6), (14.0, -2.6), (14.7, 3.0), (14.5, 7.0), (12.5, 7.0), (12.5, 3.4), (1.5, 3.4), (1.5, 7.0), (-0.5, 7.0), (-0.7, 3.0)])
         elif s: m = noface(h.Pg([(-1.6, -2.6), (12.4, -2.6), (13.0, 3.0), (9.0, 2.6), (8.5, 9.0), (-1.9, 9.0)]))
@@ -403,41 +468,42 @@ def _hair_112(fig, h, style, view, sw):
         h.ball(m, 4.0, -2.0, 10.0, 9.0, amb=0.3); h.flat(m & h.R(-3, -3, 17, -1), 0.86)
         if f or b:
             for x in (3.0, 6.0, 9.0, 12.0): h.line([(x, -0.6), (x, 1.8)], 1)
-    elif style == 'curtains':                                         # parted in the middle, a curtain falling to each cheek
-        crown = _crown(h, view, low_nape=11.0, temple=8.0); _lit(h, crown, view)
+    elif style == 'curtains':                                         # parted in the middle, a curtain falling to each cheek. 1.27.0: the brow shows between them
         if f:
-            for sgn in (1, -1):
-                pts = [(7.0, 0.3), (0.2, 2.0), (-0.9, 8.6), (1.7, 8.6), (3.5, 4.7), (6.7, 2.5)]
-                h.ball(h.Pg([(x if sgn > 0 else 14.0 - x, y) for (x, y) in pts]), 4.0 if sgn > 0 else 9.0, 3.0, 7.0, 7.0)
-            h.line([(7.0, -0.8), (7.0, 2.4)], 1); h.line([(2.0, 4.0), (0.6, 8.0)], 1); h.line([(12.0, 4.0), (13.4, 8.0)], 1)
-        elif s: h.ball(h.Pg([(6.0, 0.5), (13.0, 2.0), (13.7, 7.8), (12.0, 7.2), (11.0, 4.0), (7.0, 3.0)]), 9.0, 3.0, 6.0, 6.0); h.line([(11.6, 3.6), (12.8, 7.2)], 1)
-        else: h.line([(7.0, -0.8), (7.0, 6.0)], 1)
-    elif style == 'lowpony':                                          # pulled back smooth and tied low at the nape
-        crown = _crown(h, view, temple=6.0); _lit(h, crown, view)
-        if f:
-            h.ball(h.Pg([(1.0, 3.6), (7.0, 1.4), (13.0, 3.6), (13.6, 1.6), (7.0, 0.0), (0.4, 1.6)]), 7.0, 1.0, 8.5, 5.0)
-            for (x0, x1) in ((4.0, 3.4), (10.0, 10.6)): h.line([(x0, -0.6), (x1, 2.6)], 1)
+            hole = h.Pg([(7.0, 0.6), (4.0, 2.6), (2.6, 5.4), (2.2, 9.6), (4.0, 14.0), (10.0, 14.0), (11.8, 9.6), (11.4, 5.4), (10.0, 2.6)])
+            m = ((h.E(7.0, 4.8, 8.2, 7.2) & h.R(-2, -5, 16, 7)) | h.Pg([(-1.2, 5.0), (3.4, 4.0), (2.8, 8.0), (1.6, 11.4), (-0.6, 10.0)]) | h.Pg([(15.2, 5.0), (10.6, 4.0), (11.2, 8.0), (12.4, 11.4), (14.6, 10.0)])) & ~hole
+            h.ball(m, 5.4, 0.8, 9.4, 9.0, amb=0.3); h.band(m, 6.0, 1.6, 8.6, 7.0, w=0.18, dl=0.3); h.line([(7.0, -2.0), (7.0, 0.4)], 1); h.line([(4.6, 0.0), (0.8, 7.0)], 1); h.line([(9.4, 0.0), (13.2, 7.0)], 1)
         elif s:
+            m = noface(h.E(5.7, 4.8, 8.0, 7.2) & (h.R(-4, -5, 9, 11) | h.R(-4, -5, 16, 2))) | h.Pg([(6.0, 0.0), (12.8, 0.6), (12.0, 2.8), (9.4, 4.6), (8.4, 7.6), (8.0, 11.4), (5.6, 10.8), (5.2, 5.0)])
+            h.ball(m, 4.4, 1.0, 9.0, 9.0, amb=0.3); h.band(m, 5.4, 1.8, 8.2, 7.4, w=0.18, dl=0.3); h.line([(10.4, 1.4), (7.0, 9.4)], 1); h.line([(4.4, 5.0), (4.0, 9.6)], 2)
+        else: crown = _crown(h, view, low_nape=11.6); _lit(h, crown, view); h.line([(7.0, -0.8), (7.0, 6.0)], 1)
+    elif style == 'lowpony':                                          # pulled back smooth and tied low at the nape. 1.27.0: off the brow, the end of the tail over a shoulder
+        if f:
+            m = (h.E(7.0, 4.2, 7.9, 6.7) & h.R(-2, -5, 16, 8)) & ~h.E(7.0, 6.8, 6.0, 4.9)
+            h.ball(m, 6.0, -0.8, 9.0, 7.4, amb=0.32); h.band(m, 6.5, 0.8, 8.0, 5.6, w=0.18, dl=0.32)
+            for (x0, x1) in ((3.0, 1.0), (5.4, 4.6), (8.6, 9.4), (11.0, 13.0)): h.line([(x0, -1.6), (x1, 2.6)], 1)
+            tail = h.Pg([(12.6, 10.0), (14.6, 10.6), (15.2, 13.6), (14.0, 16.6), (12.8, 14.0)]); h.ball(tail, 13.2, 11.6, 2.4, 4.6); tie = Shp(fig, h.hx, h.hy, 'trim'); tie.flat(tie.E(13.6, 10.4, 1.3, 0.8), 0.6); h.extra = tie
+        elif s:
+            m = noface((h.E(5.2, 4.6, 7.8, 6.8) & (h.R(-4, -4, 8, 10) | h.R(-4, -4, 12, 2)))); h.ball(m, 4.0, 0.0, 9.0, 8.8, amb=0.32); h.band(m, 5.0, 1.8, 8.0, 7.0, w=0.18, dl=0.32)
             tail = h.Pg([(1.6, 8.6), (-0.6, 9.2), (-2.4 - sw * 0.6, 12.4), (-2.6 - sw, 15.4), (-0.8 - sw, 16.0), (0.4 - sw * 0.5, 12.6), (2.0, 10.4)])
             h.ball(tail, -1.0, 11.0, 3.4, 5.0); h.line([(-0.6 - sw * 0.4, 11.0), (-1.6 - sw, 15.0)], 1)
-            for (x0, y0, x1, y1) in ((10.0, 1.0, 2.0, 2.4), (8.6, 3.0, 1.0, 6.0)): h.line([(x0, y0), (x1, y1)], 1)
+            for (x0, y0, x1, y1) in ((10.0, 0.6, 2.0, 2.4), (8.0, 3.0, 1.0, 6.0)): h.line([(x0, y0), (x1, y1)], 1)
             tie = Shp(fig, h.hx, h.hy, 'trim'); tie.flat(tie.E(0.8, 9.6, 1.2, 1.0), 0.6); h.extra = tie
         else:
-            tail = h.Pg([(5.4, 9.4), (8.6, 9.4), (8.8, 13.0), (7.0, 16.4), (5.2, 13.0)])
+            crown = _crown(h, view); _lit(h, crown, view); tail = h.Pg([(5.4, 9.4), (8.6, 9.4), (8.8, 13.0), (7.0, 16.4), (5.2, 13.0)])
             h.ball(tail, 6.0, 11.0, 3.0, 5.0); h.line([(7.0, 11.0), (7.0, 15.4)], 1)
             for x in (4.0, 10.0): h.line([(x, -0.4), (7.0 + (x - 7.0) * 0.4, 8.6)], 1)
             tie = Shp(fig, h.hx, h.hy, 'trim'); tie.flat(tie.R(6, 9, 8, 10), 0.6); h.extra = tie
-    elif style == 'tousled':                                          # short and choppy, pushed about on top
-        crown = _crown(h, view, puff=0.5); _lit(h, crown, view, ry=8.5)
-        if f:
-            locks([((0.0, 2.0), (3.2, 1.6), (1.0, 4.6)), ((2.6, 1.4), (6.0, 1.0), (4.6, 3.6)), ((5.4, 1.0), (8.8, 1.0), (7.8, 4.6)), ((8.2, 1.0), (11.4, 1.4), (10.6, 3.4)), ((10.8, 1.6), (14.0, 2.2), (13.4, 5.2))])
-            locks([((2.4, -0.4), (5.0, -1.6), (2.4, -3.6)), ((6.0, -1.8), (9.0, -1.8), (8.8, -4.2)), ((10.0, -1.2), (12.6, 0.2), (13.8, -2.8))], 6.0, -1.0, 8.0, 6.0, False)
+    elif style == 'tousled':                                          # 1.27.0: blown over to one side (it was the messy one again, with fewer points)
+        d = -1 if b else 1; X_ = (lambda x: x) if d > 0 else (lambda x: 14.0 - x)
+        crown = _crown(h, view, puff=0.4, temple=7.0); _lit(h, crown, view, ry=8.4)
+        if f or b:
+            for q in ([(3.0, 0.0), (8.0, -4.4), (17.4, -4.2), (13.0, -0.6)], [(6.0, 1.0), (13.0, -2.0), (18.6, -0.8), (14.4, 2.4)], [(9.0, 3.0), (14.0, 1.6), (18.2, 4.2), (14.2, 5.2)]): h.ball(h.Pg([(X_(x), y) for x, y in q]), X_(8.0), -2.0, 9.5, 7.0, amb=0.32)
+            for q in ([(5.0, -1.4), (14.6, -2.6)], [(8.0, 1.2), (15.6, 0.4)]): h.line([(X_(x), y) for x, y in q], 1)
+        if f: locks([((-0.6, 2.6), (3.0, 1.6), (4.0, 5.6)), ((2.4, 1.4), (6.4, 1.2), (7.8, 5.0)), ((5.8, 1.2), (10.4, 1.4), (11.6, 5.2)), ((9.8, 1.4), (14.4, 2.4), (15.2, 7.4))])
         elif s:
-            locks([((5.5, 1.0), (9.0, 1.0), (7.6, 3.8)), ((8.4, 1.2), (12.8, 2.2), (12.2, 5.0))])
-            locks([((0.6, -0.2), (4.0, -1.6), (1.0, -3.4)), ((5.0, -1.8), (8.5, -1.6), (8.2, -4.0)), ((-1.6, 3.0), (0.6, 0.6), (-3.2, 0.4))], 5.0, -1.0, 8.0, 6.0, False)
-        else:
-            locks([((2.4, -0.4), (5.0, -1.6), (2.4, -3.6)), ((6.0, -1.8), (9.0, -1.8), (8.8, -4.2)), ((10.0, -1.2), (12.6, 0.2), (13.8, -2.8))], 6.0, -1.0, 8.0, 6.0, False)
-            h.line([(5.0, 2.0), (4.2, 8.0)], 2); h.line([(9.0, 2.0), (9.8, 8.0)], 1); h.line([(7.0, 4.0), (7.2, 9.0)], 1)
+            for q in ([(3.0, 0.4), (-1.0, -3.6), (-5.2, -3.0), (-2.4, 0.6)], [(1.6, 3.0), (-3.0, 0.4), (-6.0, 2.2), (-2.6, 4.4)], [(2.0, 6.0), (-2.6, 4.6), (-4.8, 7.2), (-1.4, 8.0)]): h.ball(h.Pg(q), 2.0, -1.0, 9.0, 7.6, amb=0.32)
+            h.line([(1.0, -1.4), (-3.6, -2.4)], 1); h.line([(0.4, 2.0), (-4.4, 2.0)], 1); locks([((5.5, 1.0), (9.0, 1.0), (10.6, 4.2)), ((8.4, 1.2), (12.8, 2.2), (14.0, 5.4))])
 
 
 # ------------------------------------------------------------------ 0.92.11: twelve more hairstyles
@@ -669,7 +735,7 @@ def beard(fig, view, style, b):
 
 
 # ------------------------------------------------------------------ 0.92.11: eyewear (fixed colours: no key ramp, so the look's swaps leave it be)
-EYEWEAR = ['glasses', 'specs', 'shades', 'patch']
+EYEWEAR = ['glasses', 'specs', 'shades', 'patch', 'monocle']
 
 
 def eyewear(fig, view, hx, hy, style):
@@ -678,6 +744,13 @@ def eyewear(fig, view, hx, hy, style):
     ey = EY; f = view == 'f'; s = view == 's'; bk = view == 'b'
     def P(x, y, mat, tt):
         fig.put(hx + x, hy + y, mat, tt, 13)
+    if style == 'monocle':                                              # 1.27.0: a round glass over the eye on our right, on a fine chain
+        if view == 'f': q = [(9, 5), (10, 5), (11, 5), (8, 6), (8, 7), (8, 8), (12, 6), (12, 7), (12, 8), (9, 9), (10, 9), (11, 9)]; ch = [(13, 9), (13, 10), (12, 11)]
+        elif view == 's': q = [(9, 5), (10, 5), (11, 5), (8, 6), (8, 7), (8, 8), (12, 6), (12, 7), (9, 9), (10, 9), (11, 9)]; ch = [(8, 10), (7, 11)]
+        else: return
+        for i, (x, y) in enumerate(q): fig.put(hx + x, hy + y, 'gold', 4 if y <= 6 else 3 if y <= 8 else 2, 11)
+        for (x, y) in ch: fig.put(hx + x, hy + y, 'gold', 2, 11)
+        return
     if style == 'patch':                                              # a leather patch over the left eye, its strap round the head
         if f:
             for y in range(ey - 1, ey + 3):
@@ -830,10 +903,10 @@ def hat(fig, name, view, b, o):
         return m0
     m = h.lay(contour_onto=(fig.m != '') & (fig.m != 'hat') & (fig.m != 'trim') & ~((fig.m == 'skin') & (np.arange(fig.h)[:, None] < b.hy + 3)))
     if trim_used: trim.lay()
-    if name in ('cap', 'straw', 'wizard', 'veil', 'souwester', 'tophat', 'drover') and view != 'b':           # a brim throws a little shade on the face under it
-        y = b.hy + (5 if name in ('cap', 'souwester') else 4)
+    if name in ('cap', 'straw', 'wizard', 'veil', 'souwester', 'tophat', 'drover') and view != 'b':           # a brim throws a little shade on the face under it: the first skin there is below the hat
         for x in range(b.hx, b.hx + HW):
-            if 0 <= y < fig.h and fig.m[y, x] == 'skin': fig.t[y, x] = max(1, fig.t[y, x] - 1)
+            for y in range(b.hy + 3, min(fig.h, b.hy + 9)):
+                if fig.m[y, x] == 'skin' and fig.m[y - 1, x] in ('hat', 'cloth_gray'): fig.t[y, x] = max(1, fig.t[y, x] - 1); break
     return m
 
 

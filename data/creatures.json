@@ -17869,7 +17869,7 @@
    }
   },
   "id": "elder_morel",
-  "name": "Elder Morel",
+  "name": "Great Morel",
   "biome": "fungal",
   "plan": "shroom",
   "size": 80,
@@ -21450,7 +21450,7 @@
    }
   },
   "id": "bone_colossus",
-  "name": "Ossuary Walker",
+  "name": "Bone Colossus",
   "biome": "barrens",
   "plan": "golem",
   "size": 80,

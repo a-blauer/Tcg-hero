@@ -625,6 +625,7 @@ func _live(dt: float) -> void:
 			_notice(d, pl)
 		S_CHASE:
 			if pl.dead or d > 300.0: calm()
+			elif not is_boss and show_bar <= 0.0 and world.safe_ground(position) and world.safe_ground(pl.position): turn_back()
 			else:
 				var want := _range(); var need := _room()                  # need: the room its next move wants (a thrown net, a charge)
 				_take_place(dt, d)
@@ -725,8 +726,13 @@ func _live(dt: float) -> void:
 		position = world.slide(position, (move * sp_mult + kv) * dt, radius * 0.6, fly)
 	_look(dt, move.length() > 0.1)
 
+func turn_back() -> void:
+	## 1.27.0: it has followed a hero onto the ground outside the city (World.safe_ground) and nothing has struck it there: it gives up and goes back out.
+	calm(); var g: Vector2 = Vector2(world.gate_tile()) * 16.0; var off := (position - g).normalized() if position.distance_to(g) > 1.0 else Vector2.UP
+	home = g + off * (World.SAFE_R * 16.0 + 180.0); goal = home; state = S_WANDER; t = 6.0
+
 func _notice(d: float, pl) -> void:
-	if pl.dead: return
+	if pl.dead or (not aggro and not is_boss and world.safe_ground(pl.position)): return      # 1.27.0: a hero just outside the city is let be
 	var r := 96.0 + (30.0 if G.is_night() else 0.0) + (70.0 if lookout else 0.0)
 	if lookout and can_horn() and not horned and not aggro and horn_t <= 0.0 and temper == "hostile" and d < r:      # 1.1.0: a lookout does not run at you: it raises the horn
 		horn_t = HORN_TIME; Sfx.play("horn", 0.9, 0.03); show_bar = 3.0

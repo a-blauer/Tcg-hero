@@ -17,7 +17,9 @@ func _init(h, t, cust: Dictionary) -> void:
 
 var hold_t := 0.0
 func _process(dt: float) -> void:
-	if not town.selling(c): hud.close_window(false); return
+	if not town.selling(c):
+		if hud.window == self: hud.close_window(false)                   # (and not whatever has been opened since)
+		return
 	if c.get("remote", false):                                         # tell the host's game they are being served, so their patience does not run out meanwhile
 		hold_t -= dt
 		if hold_t <= 0.0: hold_t = 0.4; Net.sale_.rpc_id(1, "hold", int(c.cid), 0, "")

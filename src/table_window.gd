@@ -4,11 +4,10 @@ extends GameWindow
 ## drink. 1.25.0: from your own chair, as with those who play for the travel tools (duel_window.gd): they sit across from you with their cards up, both
 ## buy-ins lie on the cloth, and the paper at the right says how hard they play and what for. (It was a small window with a small face.)
 var p := {}
-var theirs := 0                        # how strong their deck is, as it is counted everywhere
 
 func cover() -> String: return "red"
 func _init(h, player: Dictionary) -> void:
-	hud = h; p = player; theirs = ToolDuel.strength(G.tavern_match(p).get("deck", [])); frame("The Gilded Hand", 632, 352); rebuild()
+	hud = h; p = player; frame("The Gilded Hand", 632, 352); rebuild()
 
 func why_not() -> String:
 	## Why you cannot sit down right now, or "".
@@ -33,15 +32,13 @@ func refresh() -> void:
 	var col: Color = (tier[2] as Color).darkened(0.42); Desk.words(st, String(tier[0]), Vector2(x, y), 60, "Strong", 15).add_theme_color_override("font_color", col)
 	Desk.paint(st, Vector2(x + 48, y + 5), Vector2(60, 10), func(ci):
 		for k in 4: ci.draw_rect(Rect2(k * 9, 0, 7, 7), UIKit.INK); ci.draw_rect(Rect2(k * 9 + 1, 1, 5, 5), col if k <= int(p.tier) else UIKit.PAPER_LO), "How hard they play: %s" % String(tier[0])); y += 20
-	Desk.words(st, ("Plays with %s." % String(Ring.STYLE[m.style].words)) if not m.is_empty() else ("Plays a %s deck." % String(DB.BIOME[String(p.island)].name)), Vector2(x, y), w, "", 14); y += 20
+	var how := "Plays whatever cards they have from %s." % String(DB.BIOME[String(p.island)].name) if m.is_empty() and int(tier[4]) == 0 else "Plays with %s." % String(Ring.STYLE[Ring.style_of(String(p.name))].words)
+	Desk.text(st, how, Vector2(x, y), w, "", 14, 2); y += Desk.tall(how, w, "", 14) + 4.0
 	Desk.rule(st, Vector2(x, y), w); y += 5
 	if stake == 0: Desk.text(st, "Your first game is free. They will teach you how to play.", Vector2(x, y), w, "", 14, 3); y += 34
 	else:
 		for r in [["Your buy-in", stake], ["The winner gets", stake * 2]]: Desk.words(st, String(r[0]), Vector2(x, y), 110, "Soft", 14); Desk.icon(st, "gold", Vector2(x + w - 62, y)); Desk.words(st, Coin.s(int(r[1])), Vector2(x + w - 44, y), 44, "Strong", 15, HORIZONTAL_ALIGNMENT_RIGHT); y += 18
 	Desk.rule(st, Vector2(x, y + 2), w); y += 7
-	var mine := ToolDuel.strength(G.play_deck()); var top := maxf(1.0, maxf(theirs, mine))
-	for r in [["Their deck", theirs, "bar_hp"], ["Your deck", mine, "bar_xp"]]: Desk.words(st, String(r[0]), Vector2(x, y), 62, "Soft", 14); Desk.bar(st, float(r[1]) / top, Vector2(x + 64, y + 5), 100, 7, String(r[2])); Desk.words(st, str(int(r[1])), Vector2(x + 168, y), 32, "Strong", 14, HORIZONTAL_ALIGNMENT_RIGHT); y += 15
-	Desk.rule(st, Vector2(x, y + 3), w); y += 8
 	var lent: int = G.house_lends()                                    # 1.8.0: nobody is turned away for want of cards
 	if lent > 0: var t := "Your deck has %d cards. The house lends you %d basic ones to fill it." % [Ring.DECK - lent, lent] if lent < Ring.DECK else "The house lends you a deck of 20 basic cards."; Desk.text(st, t, Vector2(x, y), w, "Soft", 14, 3); y += Desk.tall(t, w, "Soft", 14) + 4.0
 	if G.tavern_beaten().has(String(p.name)): Desk.words(st, "You have beaten them before", Vector2(x, y), w, "Green", 14)

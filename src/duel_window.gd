@@ -53,9 +53,6 @@ func _words(st: Control) -> void:
 	Desk.pic(st, Travel.icon(z, 24), Vector2(x, y + 2)); Desk.words(st, "Plays for the %s" % Travel.name_of(z), Vector2(x + 30, y - 1), w - 30, "Strong", 15); Desk.words(st, "%s the way into %s." % ["They open" if Travel.plural(z) else "It opens", String(DB.BIOME[z].name)], Vector2(x + 30, y + 13), w - 30, "Soft", 13); y += 31
 	Desk.rule(st, Vector2(x, y), w); y += 3
 	Desk.words(st, String(f.plays), Vector2(x, y), w, "", 14); y += 17
-	var theirs := ToolDuel.strength(ToolDuel.deck(z)); var mine := Ring.deck_power(G.deck_cards().slice(0, 8)); var top := maxf(1.0, maxf(theirs, mine))
-	for r in [["Their deck", theirs, "bar_hp"], ["Your deck", mine, "bar_xp"]]:
-		Desk.words(st, String(r[0]), Vector2(x, y), 62, "Soft", 14); Desk.bar(st, float(r[1]) / top, Vector2(x + 64, y + 5), 100, 7, String(r[2])); Desk.words(st, str(int(r[1])), Vector2(x + 168, y), 32, "Strong", 14, HORIZONTAL_ALIGNMENT_RIGHT); y += 15
 	Desk.rule(st, Vector2(x, y + 1), w); y += 4; var seen: Array = ToolDuel._look(z).get("seen", [])
 	if seen.is_empty():
 		var how := ["The buy-in gets you %d tries." % ToolDuel.TRIES, "Win one and everyone in your shop can use the %s for free." % Travel.name_of(z), "You play with %d cards of your own. The house lends you nothing here." % Ring.DECK]

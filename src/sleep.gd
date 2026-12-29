@@ -54,14 +54,8 @@ func _sky(k: float) -> void:
 
 static func sleeper(look: Dictionary) -> ImageTexture:
 	## Your head on the pillow, looking up at the ceiling with your eyes shut: the side view of it laid on its back. The hat and the glasses are off.
-	var lk: Dictionary = look.duplicate(); lk["hat"] = "none"; lk["eyewear"] = "none"
-	var im: Image = Looks.baked(lk, [0, 0, 0], false).get_image().get_region(Rect2i(0, 0, 32, 20)); var skin := im.get_pixel(20, 14); var white := im.get_pixel(18, 14); var dark := Color("1f1a28")
-	if white.get_luminance() > 0.88 and white.s < 0.12 or im.get_pixel(18, 13).get_luminance() < 0.16:      # (long bangs can cover it)
-		for y in [13, 14, 15]:
-			for x in [17, 18, 19]:
-				var c := im.get_pixel(x, y)
-				if x > 17 or c.get_luminance() < 0.16: im.set_pixel(x, y, skin)
-		for x in [18, 19, 20]: im.set_pixel(x, 15 if x < 20 else 14, dark)
+	var lk: Dictionary = look.duplicate(); lk["hat"] = "none"; lk["eyewear"] = "none"; lk["eyes"] = "shut"
+	var im: Image = Looks.baked(lk, [0, 0, 0], false).get_image().get_region(Rect2i(0, 0, 32, 20))
 	im.rotate_90(COUNTERCLOCKWISE); return ImageTexture.create_from_image(im)
 
 func _text(f: Font, at: Vector2, words: String, w: float, size: int, col: Color, al := HORIZONTAL_ALIGNMENT_CENTER, edge := 6) -> void:

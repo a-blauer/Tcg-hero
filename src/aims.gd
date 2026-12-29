@@ -17,13 +17,13 @@ static func now(underground := false) -> Array:
 	if not p0.is_empty(): out.append(["pin", DB.icon(String(p0.icon)), String(p0.title), Morning.words(p0), Morning.share(p0), "%s %s." % [String(p0.why), String(p0.hint)], String(p0.hint)])
 	if underground: return out
 	var z := Travel.next()
-	if z != "" and not on in ["tool", "deck"] and (int(G.state.journal) >= 4 or not Travel.won().is_empty()):
+	if z != "" and not on in ["tool", "deck"] and (G.goal_past("sell") or not Travel.won().is_empty()):
 		var p := Travel.price(z); var have := mini(G.funds(), p); var n := ToolDuel.left(z); var own := ToolDuel.own_cards(); var nm := Travel.name_of(z); var ic := Travel.icon(z, 16)
 		if own >= Ring.DECK or (have < p and n == 0):
 			if n > 0: out.append(["tool", ic, nm, ToolDuel.tries(n).trim_suffix(" left"), 1.0, "Beat %s at %s. You have %s." % [ToolDuel.who(z), ToolDuel.place(), ToolDuel.tries(n)]])
 			else: out.append(["tool", ic, nm, "%s / %s" % [Coin.s(have), Coin.s(p)], float(have) / maxf(1.0, float(p)), "Gets you into %s. %s plays for it at %s. The buy-in is %s gold for %d tries." % [String(DB.BIOME[z].name), ToolDuel.who(z), ToolDuel.place(), Coin.s(p), ToolDuel.TRIES]])
 		else: out.append(["tool", DB.icon("deck"), "Your own deck", "%d / %d" % [own, Ring.DECK], float(own) / Ring.DECK, "You need %d cards of your own in your deck to play %s for the %s." % [Ring.DECK, ToolDuel.who(z), nm]])
-	if on != "hall" and not GrandHall.finished() and (GrandHall.stage() > 0 or not GrandHall.fund().is_empty() or int(G.state.journal) >= 13):
+	if on != "hall" and not GrandHall.finished() and (GrandHall.stage() > 0 or not GrandHall.fund().is_empty() or int(G.state.journal) >= G.goal_at("hall1")):
 		out.append(["hall", UIKit.sprite("travel16", "hall"), String(GrandHall.next().name).trim_prefix("The "), "%d%%" % int(floorf(GrandHall.share() * 100.0)), GrandHall.share(), "Stage %d of %d of the Grand Card Hall. %s" % [GrandHall.stage() + 1, GrandHall.STAGES.size(), String(GrandHall.next().gives)]])
 	return out
 func tick(dt: float, underground: bool) -> bool:

@@ -181,6 +181,20 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.27.0: Every card has its own use, and a new character creator.**
+- **Every creature card does something no other card does.** All 125 were redesigned. Some have no text and simply the most attack, health or speed you can get for their cost: an Elder Bear is 5 attack and 9 health for 4 spirit. Others are smaller, with a strong effect: a Burrow Fox draws you a card, a Clover Stag gives its neighbors +2 attack, a Bone Colossus gets cheaper for each of your creatures that died. Point at a card and it tells you what it is good for.
+- **Traits are gone.** No more Hardy, Stout or percentages on a card. What is printed on it is all there is.
+- **Rarity is about looks and price.** A Mythic Elder Bear plays exactly like a Common one. It is rarer, prettier, and worth a lot more.
+- **Decks have a plan.** Opponents play fast decks, walls, tricks, packs, decks that feed on their dead and decks built around spells. "Build a deck for me" finds the plan your own cards suit best. The eleven who play for the travel tools have new decks, each with a theme.
+- **A new character creator.** Your hero looks out of a mirror, painted as large as everyone else in town. Choose from 6 face shapes, 9 pairs of eyes, 7 eyebrows, 7 noses, 7 mouths, pointed ears, scars, freckles and face paint, 32 hairstyles that really differ, 7 beards, 7 outfits, 12 hats, glasses and earrings. Every choice is shown on your own hero, in your colors. The mirror upstairs has all of it too, and your portrait is at the card table.
+- **New faces on the small figures.** Everyone in town looks at you now instead of squinting at their own nose. Men have men's eyes and women have women's. Nine hairstyles got a shape of their own.
+- **One price for everything a customer buys.** If they want two cards, both lie on the counter at full size, and you agree on one price for all of it. Three or four cards, or card sleeves and binders, are laid out side by side.
+- **Your first day, step by step.** The goals now walk you through printing a card, cutting it, putting it into your stock and setting it out in the display case before they send you out to fight. A gold arrow shows where to go until your first sale.
+- **No more enemies at the city gate.** Nothing hostile comes within 140 tiles of the North Gate, and whatever chases you there turns back.
+- **Weapons are put away indoors.** You no longer swing, block or cast in your shop or in anybody else's house. Potions still work.
+- **The cards on the station pages** look like the cards in your hand now, small. They still had the old frame.
+- Everyone who plays together needs this version. Older saves open as before: your cards, your deck and your hero are kept.
+
 **Changes in 1.26.0: Cards you learn, and a shop that is yours to run.**
 - **The shop is open from 2 pm to 8 pm.** The customers of a whole day now come in those six hours. The rest of the day is free for exploring, printing and getting ready. The sign turns over by itself. If you are ready before 2, use the sign by the door to skip ahead to opening time.
 - **Essence teaches you cards.** At the Essence Altar, 4 Common essence teach you a new Common card, 2 Uncommon a new Uncommon, and 1 Rare, Epic or Mythic essence a new card of its kind. It is always a card you don't know yet.

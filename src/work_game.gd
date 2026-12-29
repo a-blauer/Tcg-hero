@@ -533,15 +533,9 @@ func shop_mark(c: Vector2, r := 13.0) -> void:
 	ringm(c.x, c.y, r, 3, "gold", 3); disc(c.x, c.y, r - 3.0, snap(bk[0]))
 	draw_texture_rect(Logo.texture(mk), Rect2(roundf(c.x) - 8.0, roundf(c.y) - 8.0, 16, 16), false)
 func card_back(r: Rect2) -> void:
-	## 0.92.0: the back of one of your cards: its stock, a dotted pattern, and the shop's mark in a medallion, all at their own size.
-	var mk := Logo.of(G.state); var bk: Array = Logo.BACKS[clampi(int(mk.get("back", 0)), 0, Logo.BACKS.size() - 1)]
-	R(r.position.x, r.position.y, r.size.x, r.size.y, P("ink", 0)); R(r.position.x + 1, r.position.y + 1, r.size.x - 2, r.size.y - 2, snap(bk[0]))
-	var y := r.position.y + 5.0; var row := 0
-	while y < r.end.y - 4.0:
-		var x := r.position.x + 5.0 + (3.0 if row % 2 == 1 else 0.0)
-		while x < r.end.x - 4.0: R(x, y, 1, 1, snap(bk[1])); x += 6.0
-		y += 6.0; row += 1
-	shop_mark(r.get_center(), minf(13.0, minf(r.size.x, r.size.y) / 2.0 - 2.0))
+	## The back of one of your cards. 1.27.0: the same back as everywhere else, in the color you chose, with the shop's mark in its medallion (the benches still had
+	## one of their own from before, a dotted one).
+	Logo.draw_back(self, r, Logo.of(G.state), true)
 func glow(p: Vector2, r: float, c: Color, a := 0.5) -> void:
 	## Something on the bench gives off light (a fire, hot iron, a lamp): a soft glow is laid over it after the bench is drawn.
 	_glows.append([p, r, c, a])
@@ -821,7 +815,9 @@ func room_top() -> void:
 	## The whole screen, seen from above: the bench top, oak boards running across it. (0.92.0: its edges fall into shade in _light)
 	## 1.7.2: every trade has a worktop of its own, and its own things lying about round the edges of it (TOPS).
 	var t := setting(); tile(String(t[0]), Rect2(0, 0, SW, SH))
-	for q in t[1]: spr(String(q[0]), q[1], q[2])
+	for q in t[1]:
+		if String(q[0]) != "cards": spr(String(q[0]), q[1], q[2]); continue
+		for k in 3: var r := Rect2(float(q[1]) - 9.0 + k * 5.0, float(q[2]) + k * 3.0, 34, 52); shadow_r(r.position.x + 2, r.position.y + 3, 34, 52, 0.3); card_back(r)      # 1.27.0: a few of your own cards, back up
 func side_room() -> void: pass                                        # the room is drawn before the bench now: these are kept so older benches still run
 func top_bench() -> void: pass
 static func _soft() -> GradientTexture2D:

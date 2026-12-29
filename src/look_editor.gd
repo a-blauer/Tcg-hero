@@ -1,135 +1,150 @@
 class_name LookEditor
-extends HBoxContainer
-## The character creator: the hero on the left, walking on the spot and turning when asked; on the right three pages of choices.
-## 0.92.11: Body (build, skin, the eyes' shape and color, marks on the face), Hair (24 styles and 8 beards, each a picture of the hero
-## wearing it, in the hero's own colors) and Clothes (outfit, nine hats, eyewear, and the color of every part). Read `look` when done.
+extends Control
+## The character creator: a page of its own size, for the start of a game, for joining a friend's, and for the mirror upstairs. Read `look` when done.
+## 1.27.0: done over. The hero looks out of a mirror, large, as everybody in town is seen up close (HeroBust), and walks on the rug under it as they will be seen in
+## the game. On the paper beside it, five pages of choices, each choice a picture of this hero with it: body (build, skin, the shape of the face, ears, marks), face
+## (eyes, brows, nose, mouth), hair (32 styles, beards), clothes (outfits, hats, what is worn on the face) and colors. Painted page: art_src/art390_mirror.py.
 signal changed
+const SIZE := Vector2(609, 278)
+const GLASS := Rect2(17, 13, 168, 176)  # the glass of the mirror on the painted page
+const PAPER := Rect2(206, 27, 396, 244)
+const PAGES := {"body": "Body", "face": "Face", "hair": "Hair", "clothes": "Clothes", "colors": "Colors"}
+const WHOLE := Rect2(4, 43, 24, 37)     # the whole small figure, for the outfits
+const KEYS := {"shirt": "Shirt", "coat": "", "scarf": "Scarf", "legs": "Pants", "boot": "Boots", "belt": "Belt", "trim": "Metal", "hat_col": "Hat"}
 var look := {}
 var fig: Node2D
 var stage: Control
-var face := 1                   # 0 side, 1 front, 2 back
+var bust: Bust
+var face := 1                           # which way the small figure faces: 0 side, 1 front, 2 back
 var t := 0.0
-var walking := true
-var rows: VBoxContainer
-var page := "body"              # which page of choices is open: "body", "hair" or "clothes"
-var tall := false               # 1.18.0: the mirror has more room than the title: a larger hero, and more of the choices at once
-const PAGES := {"body": "Body", "hair": "Hair", "clothes": "Clothes"}
-const HEAD := Rect2(5, 40, 22, 22)        # the head and what is on it, in the first frame facing us (row 1 of a sheet)
-const CHIN := Rect2(7, 46, 18, 18)        # the lower face, for beards
-const EYES := Rect2(9, 50, 14, 9)         # the eyes and cheeks (1.1.2: the eyes sit a row higher)
-const WHOLE := Rect2(4, 44, 24, 36)       # the whole figure, for the outfits
+var sheet: Control                      # the choices of the page that is open
+var page := "body"
 var _mat: ShaderMaterial
-var _scroll := {}               # how far down each page was scrolled, kept when a choice rebuilds it
+var _scroll := {}                       # how far down each page was scrolled, kept when a choice lays it out again
+var _tabs: Control
 
 func _init(start := {}) -> void:
-	look = Looks.fix(start); add_theme_constant_override("separation", 8)
+	look = Looks.fix(start); custom_minimum_size = SIZE; size = SIZE; clip_contents = true; name = "LookEditor"
 
 func _ready() -> void:
-	## Left: the hero on a dark plate, with the buttons that turn them and pick a random look. Right: the pages of choices.
-	var hp := PanelContainer.new(); hp.theme_type_variation = "Hero"; add_child(hp); var left := UIKit.vbox(4); hp.add_child(left)
-	var frame := PanelContainer.new(); frame.theme_type_variation = "Well"; frame.custom_minimum_size = Vector2(112, 194 if tall else 138); left.add_child(frame)
-	stage = Control.new(); stage.custom_minimum_size = Vector2(104, 186 if tall else 130); stage.clip_contents = true; frame.add_child(stage)
-	stage.draw.connect(func():                                          # 0.92.0: a corner of the shop on whole pixels in palette steps: plaster, a rail, planks, and a contact shadow
-		var sw: float = stage.size.x; var sh: float = stage.size.y; var fy: float = sh - 26.0
-		stage.draw_rect(Rect2(0, 0, sw, fy), Color("ecdcc0")); stage.draw_rect(Rect2(0, 0, sw, 2), Color("d1c5ad"))
-		stage.draw_rect(Rect2(0, fy - 22, sw, 22), Color("a87a4c")); stage.draw_rect(Rect2(0, fy - 22, sw, 1), Color("cfb490")); stage.draw_rect(Rect2(0, fy - 24, sw, 2), Color("693e1f"))
-		for x in range(6, int(sw), 14): stage.draw_rect(Rect2(x, fy - 21, 1, 21), Color("875933"))
-		stage.draw_rect(Rect2(0, fy, sw, 26), Color("b99669")); stage.draw_rect(Rect2(0, fy, sw, 1), Color("cfb490"))
-		for k in 3: stage.draw_rect(Rect2(0, fy + 7 + k * 7, sw, 1), Color("875933"))
-		for k in 4: stage.draw_rect(Rect2(10 + k * 27 + (k % 2) * 9, fy + 1 + (k % 3) * 7, 1, 6), Color("875933"))
-		var col := Color(0.102, 0.078, 0.141, 0.36); var cx := roundf(sw / 2.0); var cy := sh - 17.0
-		for r in 10:
-			var kk := 1.0 - pow((r + 0.5 - 5.0) / 5.0, 2.0); var hw := roundf(27.0 * sqrt(maxf(kk, 0.0)))
-			if hw > 0.0: stage.draw_rect(Rect2(cx - hw, cy - 5.0 + r, hw * 2.0, 1), col))
-	var tools := UIKit.hbox(3); left.add_child(tools)
-	var tb := UIKit.button("Turn", func(): face = [1, 0, 2][([1, 0, 2].find(face) + 1) % 3]; Sfx.play("ui_click"), "Ghost"); tb.tooltip_text = "Turn your character around."; tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tools.add_child(tb)
-	var wb := UIKit.button("Stand", func(): walking = not walking, "Ghost"); wb.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tools.add_child(wb); wb.pressed.connect(func(): wb.text = "Stand" if walking else "Walk")
-	var rb := UIKit.button("Randomize", func(): look = Looks.random(); _rebuild(); changed.emit(); Sfx.play("ui_click"), "Ghost"); rb.tooltip_text = "Pick a random look."; left.add_child(rb)
-	rows = UIKit.vbox(2); rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL; add_child(rows)
+	var bg := TextureRect.new(); bg.texture = DB.t("ui/desk_mirror"); bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; bg.mouse_filter = Control.MOUSE_FILTER_IGNORE; bg.name = "Scene"; add_child(bg)
+	bust = Bust.new(); Desk.put(self, bust, GLASS.position, GLASS.size)
+	stage = Control.new(); stage.clip_contents = true; stage.mouse_filter = Control.MOUSE_FILTER_IGNORE; Desk.put(self, stage, Vector2(61, 192), Vector2(80, 84))
+	var tb := Desk.key(self, "Turn", func(): face = [1, 0, 2][([1, 0, 2].find(face) + 1) % 3]; t = 0.0, Vector2(8, 236), Vector2(50, 0), "Ghost", "", "Turn your hero around."); tb.name = "Turn"
+	var rb := Desk.key(self, "Random", func(): look = Looks.random(null, String(look.build)); _rebuild(); changed.emit(), Vector2(143, 236), Vector2(54, 0), "Ghost", "", "Someone new, with the same build."); rb.name = "Random"
+	_tabs = Control.new(); Desk.put(self, _tabs, Vector2(PAPER.position.x, 4), Vector2(PAPER.size.x, 20))
 	_rebuild()
 
-func _line(into: VBoxContainer, name: String, sep: int, chosen := "") -> HFlowContainer:
-	## A row: its name on the left (and, under it, what is chosen, where the choices are pictures), the choices flowing on the right.
-	var line := UIKit.hbox(4); into.add_child(line); var lab := UIKit.label(name, "Soft"); lab.custom_minimum_size.x = 58; lab.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	if chosen == "": line.add_child(lab)
-	else:
-		var lv := UIKit.vbox(-3); lv.custom_minimum_size.x = 58; lv.size_flags_vertical = Control.SIZE_SHRINK_BEGIN; line.add_child(lv); lv.add_child(lab)
-		var ch := UIKit.label(chosen, "Caption"); ch.name = "chosen"; ch.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; ch.custom_minimum_size.x = 58; lv.add_child(ch)
-	var flow := HFlowContainer.new(); flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL; flow.add_theme_constant_override("h_separation", sep); flow.add_theme_constant_override("v_separation", sep); line.add_child(flow); return flow
-
+# ------------------------------------------------------------------ laying out a page
 func _choose(part: String, v) -> void:
-	look[part] = v; _rebuild(); changed.emit(); Sfx.play("ui_click")
+	look[part] = v
+	if part == "build":                                                # a face of the other build has its own usual nose and cheeks; and a woman has no beard
+		if v == "b": look.beard = "none"
+		if v == "b" and look.nose == "straight": look.nose = "button"
+		elif v == "a" and look.nose == "button": look.nose = "straight"
+		if v == "b" and look.marks == "plain": look.marks = "rosy"
+		elif v == "a" and look.marks == "rosy": look.marks = "plain"
+		if v == "a": look.lip = "lip_natural"; look.eyes = "round" if look.eyes == "lashes" else look.eyes
+	_rebuild(); changed.emit(); Sfx.play("ui_click")
 
-func _pills(into: VBoxContainer, title: String, part: String, list: Array, names: Dictionary) -> void:
-	var flow := _line(into, title, 2)
+func _head(into: VBoxContainer, title: String, chosen := "") -> void:
+	## What the choices under it are, and which one is taken.
+	var h := UIKit.hbox(5); into.add_child(h); var l := UIKit.label(title, "Section" if DB.theme.get_type_variation_list("Label").has("Section") else ""); h.add_child(l)
+	if chosen != "": var c := UIKit.label(chosen, "Soft"); c.name = "chosen"; h.add_child(c)
+
+func _flow(into: VBoxContainer, sep := 2) -> HFlowContainer:
+	var f := HFlowContainer.new(); f.size_flags_horizontal = Control.SIZE_EXPAND_FILL; f.add_theme_constant_override("h_separation", sep); f.add_theme_constant_override("v_separation", sep); into.add_child(f); return f
+
+func _pills(into: Container, part: String, list: Array, names: Dictionary) -> void:
 	for v in list:
-		var b := UIKit.button(String(names.get(v, v)), func(): _choose(part, v), "Pill"); b.toggle_mode = true; b.set_pressed_no_signal(String(look[part]) == String(v)); b.name = "%s_%s" % [part, v]; flow.add_child(b)
+		var b := UIKit.button(String(names.get(v, v)), func(): _choose(part, v), "Pill"); b.toggle_mode = true; b.set_pressed_no_signal(String(look[part]) == String(v)); b.name = "%s_%s" % [part, v]; into.add_child(b)
 
-func _swatches(into: VBoxContainer, part: String) -> void:
-	var flow := _line(into, String(Looks.OUTFIT_NAMES.get(String(look.outfit), "Vest")) if part == "coat" else String(Looks.PART_NAMES[part]), 1)
-	for hexc in Looks.d().swatch[Looks.GROUP[part]]:
-		var sw := UIKit.swatch(Looks.swatch_color(String(hexc)), String(look[part]) == String(hexc), func(): _choose(part, String(hexc))); sw.custom_minimum_size = Vector2(13, 13); flow.add_child(sw)      # 0.92.0: a palette ramp's light middle tone
+func _swatches(into: Container, part: String, px := 17) -> void:
+	for id in Looks.d().swatch[Looks.GROUP[part]]:
+		var s := String(id); var col := Looks.swatch_color(s) if s != "lip_natural" else Looks.tone(Looks.fix({"skin": look.skin}), "lip", 1)
+		var sw := UIKit.swatch(col, String(look[part]) == s, func(): _choose(part, s)); sw.custom_minimum_size = Vector2(px, 15); sw.name = "%s_%s" % [part, s]
+		if part == "lip": sw.tooltip_text = String(Looks.LIP_NAMES.get(s, ""))
+		into.add_child(sw)
 
-func _tile(part: String, v: String, names: Dictionary, crop: Rect2, sc: int) -> Button:
-	## 0.92.11: a choice shown as a picture: the hero's head (or chin, or eyes) wearing it, in the hero's own colors.
+func _row(into: VBoxContainer, title: String, wide := 62.0) -> HBoxContainer:
+	var h := UIKit.hbox(1); into.add_child(h); var l := UIKit.label(title, "Soft"); l.custom_minimum_size.x = wide; h.add_child(l); return h
+
+func _with(part: String, v: String) -> Dictionary:
+	## This hero with one thing changed, and nothing over it: no hat over a hairstyle, no glasses over the eyes.
 	var lk := look.duplicate(); lk[part] = v
-	if part != "hat" and part != "outfit": lk.hat = "none"            # each picture shows the one thing it offers: no hat over a hairstyle, no glasses over the eyes
+	if part != "hat" and part != "outfit": lk.hat = "none"
 	if part != "eyewear": lk.eyewear = "none"
-	var b := Button.new(); b.toggle_mode = true; b.theme_type_variation = "Pill"; b.focus_mode = Control.FOCUS_NONE; b.name = "%s_%s" % [part, v]; b.tooltip_text = String(names.get(v, v))
-	b.custom_minimum_size = crop.size * sc + Vector2(6, 6); b.set_pressed_no_signal(String(look[part]) == v)
-	b.pressed.connect(func(): _choose(part, v)); UIKit.juice(b)
-	var pic := Control.new(); pic.material = _mat; pic.mouse_filter = Control.MOUSE_FILTER_IGNORE; pic.position = Vector2(3, 3); pic.size = crop.size * sc; b.add_child(pic)
-	for path in Looks.layers(lk, [0, 0, 0], part == "outfit"):
-		var at := AtlasTexture.new(); at.atlas = DB.t(path); at.region = crop
-		var tr := TextureRect.new(); tr.texture = at; tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr.stretch_mode = TextureRect.STRETCH_SCALE; tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		tr.size = crop.size * sc; tr.use_parent_material = true; tr.mouse_filter = Control.MOUSE_FILTER_IGNORE; pic.add_child(tr)
+	if part in ["face", "marks", "mouth", "nose"]: lk.beard = "none"
+	if part == "face" and String(lk.hair) in ["shaggy", "bob", "curtains", "wavy", "long", "locs", "afro", "curly", "braid", "pigtails", "twin"]: lk.hair = "bun" if String(lk.build) == "b" else "slick"      # hair that hides the line of the jaw is out of the way
+	if part == "ears" or part == "earrings": lk.hair = "bun" if String(lk.build) == "b" else "crew"
+	return lk
+
+func _tile(part: String, v: String, names: Dictionary, cut: String) -> Button:
+	## A choice, shown on this hero in this hero's colors.
+	var b := Button.new(); b.toggle_mode = true; b.theme_type_variation = "Pill"; b.focus_mode = Control.FOCUS_NONE; b.name = "%s_%s" % [part, v]; b.tooltip_text = String(names.get(v, v)); b.set_pressed_no_signal(String(look[part]) == v); b.pressed.connect(func(): _choose(part, v)); b.mouse_entered.connect(func(): Sfx.play("ui_hover", 0.3)); UIKit.juice(b)
+	var tex: Texture2D
+	if cut == "whole":                                                 # an outfit from head to foot: the small figure
+		var a := AtlasTexture.new(); a.atlas = Looks.baked(_with(part, v), [0, 0, 0]); a.region = WHOLE; tex = a
+	else: tex = HeroBust.tile(_with(part, v), cut)
+	var k := 2.0 if cut == "whole" else 1.0; var sz := tex.get_size() * k; b.custom_minimum_size = sz + Vector2(4, 4) - Vector2(1 if cut == "hat" else 0, 0)
+	var pic := TextureRect.new(); pic.texture = tex; pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_SCALE; pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; pic.mouse_filter = Control.MOUSE_FILTER_IGNORE; pic.position = Vector2(1 if cut == "hat" else 2, 2); pic.size = sz; b.add_child(pic)
+	if String(look[part]) == v:                                        # the one that is taken: a gold line round it, over the picture
+		var on := Panel.new(); var sb := StyleBoxFlat.new(); sb.draw_center = false; sb.set_border_width_all(2); sb.border_color = UIKit.GOLD; on.add_theme_stylebox_override("panel", sb); on.mouse_filter = Control.MOUSE_FILTER_IGNORE; on.set_anchors_preset(Control.PRESET_FULL_RECT); on.name = "taken"; b.add_child(on)
 	return b
 
-func _tiles(into: VBoxContainer, part: String, list: Array, names: Dictionary, crop: Rect2, sc: int, title: String) -> void:
-	var flow := _line(into, title, 2, String(names.get(String(look[part]), look[part])))
-	for v in list: flow.add_child(_tile(part, String(v), names, crop, sc))
+func _tiles(into: VBoxContainer, title: String, part: String, names: Dictionary, cut: String, only: Array = []) -> void:
+	_head(into, title, String(names.get(String(look[part]), ""))); var f := _flow(into, 1 if cut == "hat" else 2)
+	for v in (only if not only.is_empty() else Looks.d()[Looks.PARTS[part]] as Array): f.add_child(_tile(part, String(v), names, cut))
 
 func _rebuild() -> void:
+	if not is_node_ready(): return
+	look = Looks.fix(look); bust.hero(look)
 	if fig != null: fig.queue_free()
-	fig = Looks.figure(look, [0, 0, 0], true); fig.scale = Vector2(4, 4) if tall else Vector2(3, 3); fig.position = Vector2(52, 168 if tall else 112); stage.add_child(fig)
-	_mat = Looks.material(look)
-	UIKit.clear(rows)
-	var tabs := UIKit.hbox(3); rows.add_child(tabs)                   # three pages, so that every choice has room: the person, their hair, and what they wear
-	for pg in PAGES:
-		var tb2 := UIKit.button(String(PAGES[pg]), func(): page = pg; _rebuild(); Sfx.play("ui_click"), "Pill"); tb2.toggle_mode = true; tb2.set_pressed_no_signal(page == pg); tb2.custom_minimum_size.x = 76; tb2.name = "page_" + pg; tabs.add_child(tb2)
-	# 1.1.2: the choices scroll inside a box of a fixed height, so a long page (every color of every part) can never push the window off the screen
-	var one_card := UIKit.card(3); rows.add_child(one_card[0]); (one_card[0] as Control).custom_minimum_size.y = 236 if tall else 214
-	var sc := ScrollContainer.new(); sc.name = "choices"; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.custom_minimum_size = Vector2(0, 226 if tall else 204); sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	(one_card[1] as VBoxContainer).add_child(sc); var bc := UIKit.vbox(2); bc.size_flags_horizontal = Control.SIZE_EXPAND_FILL; sc.add_child(bc)
-	sc.ready.connect(func(): sc.scroll_vertical = _scroll.get(page, 0)); sc.get_v_scroll_bar().value_changed.connect(func(v): _scroll[page] = int(v))
+	fig = Looks.figure(look, [0, 0, 0], true); fig.scale = Vector2(2, 2); fig.position = Vector2(40, 66); stage.add_child(fig); _mat = Looks.material(look)
+	UIKit.clear(_tabs); var x := 0.0
+	for pg in PAGES:                                                   # five pages, so that every choice has room
+		var b := UIKit.button(String(PAGES[pg]), func(): page = pg; _rebuild(), "Pill"); b.toggle_mode = true; b.set_pressed_no_signal(page == pg); b.name = "page_" + String(pg); Desk.put(_tabs, b, Vector2(x, 0), Vector2(74, 19)); x += 77.0
+	if sheet != null: remove_child(sheet); sheet.queue_free()
+	var man: bool = String(look.build) == "a"; var bc := UIKit.vbox(3); bc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	match page:
 		"body":
-			_pills(bc, "Build", "build", ["a", "b"], Looks.BUILD_NAMES)
-			_swatches(bc, "skin")
-			_tiles(bc, "eyes", Looks.d().get("eyes", ["round"]), Looks.EYES_NAMES, EYES, 2, "Eye shape")
-			_swatches(bc, "eye")
-			_tiles(bc, "marks", Looks.d().get("marks", ["rosy"]), Looks.MARK_NAMES, EYES, 2, "Face"); _all_round(bc)
+			var h := UIKit.hbox(3); bc.add_child(h); _pills(h, "build", ["a", "b"], Looks.BUILD_NAMES); var gap := Control.new(); gap.custom_minimum_size.x = 22; h.add_child(gap); var el := UIKit.label("Ears", "Soft"); el.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(el); _pills(h, "ears", Looks.d().ears, Looks.EAR_NAMES)
+			_swatches(_row(bc, "Skin"), "skin", 24)
+			var two := UIKit.hbox(10); bc.add_child(two); var l := UIKit.vbox(3); l.custom_minimum_size.x = 214; two.add_child(l); var r := UIKit.vbox(3); r.size_flags_horizontal = Control.SIZE_EXPAND_FILL; two.add_child(r)
+			_tiles(l, "Face shape", "face", Looks.FACE_NAMES, "jaw")
+			_tiles(r, "Marks", "marks", Looks.MARK_NAMES, "face")
+		"face":
+			_swatches(_row(bc, "Eye color"), "eye", 24)
+			_tiles(bc, "Eyes", "eyes", Looks.EYES_NAMES, "eyes", (Looks.d().eyes as Array).filter(func(v): return not man or v != "lashes"))
+			_tiles(bc, "Eyebrows", "brows", Looks.BROW_NAMES, "brows")
+			_tiles(bc, "Nose", "nose", Looks.NOSE_NAMES, "nose")
+			_tiles(bc, "Mouth", "mouth", Looks.MOUTH_NAMES, "mouth")
+			if not man: _swatches(_row(bc, "Lip color"), "lip", 24)
 		"hair":
-			_tiles(bc, "hair", Looks.d().hairs, Looks.HAIR_NAMES, HEAD, 1, "Style")
-			_swatches(bc, "hair_col")
-			_tiles(bc, "beard", Looks.d().beards, Looks.BEARD_NAMES, CHIN, 1, "Beard")
-			if tall: _all_round(bc)
+			_swatches(_row(bc, "Hair color"), "hair_col", 20)
+			_tiles(bc, "Hairstyle", "hair", Looks.HAIR_NAMES, "head")
+			if man: _tiles(bc, "Beard", "beard", Looks.BEARD_NAMES, "head")
 		"clothes":
-			_tiles(bc, "outfit", Looks.d().get("outfits", ["vest"]), Looks.OUTFIT_NAMES, WHOLE, 1, "Outfit")      # 1.1.2: each outfit shown on the hero
-			_tiles(bc, "hat", Looks.d().get("hats", ["none"]), Looks.HAT_NAMES, HEAD, 1, "Hat")
-			_tiles(bc, "eyewear", Looks.d().get("eyewear", ["none"]), Looks.EYEWEAR_NAMES, EYES, 2, "Eyewear")
-			for part in ["shirt", "coat", "legs", "boot", "scarf", "belt", "hat_col"]:
+			_tiles(bc, "Outfit", "outfit", Looks.OUTFIT_NAMES, "whole")
+			_tiles(bc, "Hat", "hat", Looks.HAT_NAMES, "hat")
+			_tiles(bc, "Glasses", "eyewear", Looks.EYEWEAR_NAMES, "eyes")
+			_tiles(bc, "Earrings", "earrings", Looks.EARRING_NAMES, "ear")
+		"colors":
+			for part in KEYS:
 				if part == "hat_col" and String(look.hat) == "none": continue
-				if part == "scarf" and String(look.outfit) in Looks.NO_SCARF: continue
+				if part == "scarf" and String(look.outfit) in Looks.NO_SCARF and String(look.earrings) != "drop" and String(look.marks) != "paint": continue
 				if part == "legs" and String(look.outfit) in ["robe", "dress"]: continue      # nothing of them shows
-				_swatches(bc, part)
+				_swatches(_row(bc, String(KEYS[part]) if part != "coat" else String(Looks.OUTFIT_NAMES.get(String(look.outfit), "Vest"))), part)
+			_all_round(bc)
+	var sc := UIKit.scroll(bc, PAPER.size - Vector2(12, 10)) as ScrollContainer; sc.name = "choices"; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sheet = Desk.put(self, sc, PAPER.position + Vector2(8, 5), PAPER.size - Vector2(12, 10)); var pg_ := page
+	sc.set_deferred("scroll_vertical", _scroll.get(page, 0)); sc.get_v_scroll_bar().value_changed.connect(func(v): if v > 0.0 or sc.is_visible_in_tree(): _scroll[pg_] = int(v))
 
 func _all_round(into: VBoxContainer) -> void:
-	## 1.18.0: under the short pages: the hero from all four sides at once, along a shelf.
-	var sheet: Texture2D = Looks.baked(look, [0, 0, 0]); var c := Control.new(); c.name = "AllRound"; c.custom_minimum_size = Vector2(300, 86); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; into.add_child(c); var four: Array = []
+	## 1.18.0: under the colors: the hero from all four sides at once, along a shelf.
+	var tex: Texture2D = Looks.baked(look, [0, 0, 0]); var c := Control.new(); c.name = "AllRound"; c.custom_minimum_size = Vector2(300, 88); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; c.mouse_filter = Control.MOUSE_FILTER_IGNORE; into.add_child(c); var four: Array = []
 	var mid := func(k: int) -> float: return roundf(c.size.x * (k * 2 + 1) / 8.0)
 	for k in 4:
-		var a := AtlasTexture.new(); a.atlas = sheet; a.region = Rect2(0, [40, 0, 80, 0][k], 32, 40); var r := TextureRect.new(); r.texture = a; r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.stretch_mode = TextureRect.STRETCH_SCALE; r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; r.flip_h = k == 3; r.size = Vector2(64, 80); c.add_child(r); four.append(r)
+		var a := AtlasTexture.new(); a.atlas = tex; a.region = Rect2(0, [40, 0, 80, 0][k], 32, 40); var r := TextureRect.new(); r.texture = a; r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.stretch_mode = TextureRect.STRETCH_SCALE; r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; r.mouse_filter = Control.MOUSE_FILTER_IGNORE; r.flip_h = k == 3; r.size = Vector2(64, 80); c.add_child(r); four.append(r)
 	var place := func() -> void:
 		for k in 4: four[k].position = Vector2(float(mid.call(k)) - 32.0, -2.0)
 	c.resized.connect(place); place.call()
@@ -140,5 +155,5 @@ func _all_round(into: VBoxContainer) -> void:
 func _process(dt: float) -> void:
 	t += dt
 	if fig == null: return
-	var fr := (2 + int(t * 9.0) % 6) if walking else int(t * 2.0) % 2
-	Looks.pose(fig, fr + 17 * face); stage.queue_redraw()
+	if t > 6.0: t = 0.0; face = [1, 0, 2][([1, 0, 2].find(face) + 1) % 3]      # they turn by themselves now and then
+	Looks.pose(fig, (2 + int(t * 9.0) % 6) + 17 * face)

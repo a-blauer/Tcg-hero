@@ -19,7 +19,7 @@ if __name__ == '__main__':
             H0 = dict(A.HERO, build=b)
             A.save(S(dict(H0, outfit='a%d' % t), parts), 'hero_body%s_%d' % (bf, t))
             lay, _ = diff_layer(bases[bf], S(dict(H0, boots=t), parts)); A.save(lay, 'hero_boots%s_%d' % (bf, t))
-        lay, _ = diff_layer(bases[''], S(dict(A.HERO, helm=t), parts + ('helm',))); A.save(lay, 'hero_helm_%d' % t)
+        lay, _ = diff_layer(S(A.faced(), parts), S(A.faced(helm=t), parts + ('helm',))); A.save(lay, 'hero_helm_%d' % t)
         body = Image.open(os.path.join(A.OUT, 'hero_body_%d.png' % t)); W = body.width // 17; H = body.height // 3
         cell = Image.new('RGBA', (W * 3, H))
         for r in range(3):

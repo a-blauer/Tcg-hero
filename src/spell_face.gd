@@ -82,11 +82,11 @@ static func icon_picture(ci: CanvasItem, spell_id: String, r: Rect2) -> void:
 static func thumb(ci: CanvasItem, spell_id: String, c: Dictionary = {}) -> void:
 	## 40 x 52, drawn at the origin of whatever is drawing: the small frame of its kind and rarity, a part of its picture, its kind, its cost.
 	var f: Font = DB.fonts["Jersey10-Regular"]; var d: Dictionary = Ring.SPELLS[spell_id]; var k := String(d.kind); var v := Ring.rarity_of(spell_id)
-	if not picture_crop(ci, spell_id, Rect2(4, 4, 32, 34)): icon_picture(ci, spell_id, Rect2(4, 4, 32, 34))
-	if not c.is_empty(): CardMake.picture(ci, c, Rect2(4, 4, 32, 34))
+	if not picture_crop(ci, spell_id, CardThumb.WIN): icon_picture(ci, spell_id, CardThumb.WIN)
+	if not c.is_empty(): CardMake.picture(ci, c, CardThumb.WIN)
 	ci.draw_texture_rect_region(DB.t("ui/card_thumbs"), Rect2(0, 0, 40, 52), Rect2(clampi(v, 0, 4) * 40, int(KIND_ROW.get(k, 1)) * 52, 40, 52))
-	ci.draw_string(f, Vector2(3, 47), kind_words(spell_id), HORIZONTAL_ALIGNMENT_CENTER, 34, 13, Color("f8ecd4"))
-	gem(ci, Vector2(33, 34), spell_id, 3.0)
+	ci.draw_string(f, Vector2(3, 38), kind_words(spell_id), HORIZONTAL_ALIGNMENT_CENTER, 34, 10, Color("f8ecd4")); gem(ci, Vector2(33, 31), spell_id, 3.0)
+	CardThumb.words(ci, [], String(d.text), false)
 	CardView.num(ci, Vector2(3, 12), 10, str(int(d.cost)), 13)
 
 func _draw() -> void:

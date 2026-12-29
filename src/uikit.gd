@@ -682,7 +682,3 @@ static func pips(n: int, of: int, tip := "") -> Control:
 	if tip != "": c.tooltip_text = tip; c.mouse_filter = Control.MOUSE_FILTER_STOP
 	else: c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return c
-static func mods_text(inst: Dictionary) -> String:
-	var a := []
-	for m in inst.mods: a.append(DB.MODS[m].name)
-	return ", ".join(a)

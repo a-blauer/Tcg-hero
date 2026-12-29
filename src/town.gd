@@ -586,6 +586,7 @@ func _mail_mark() -> void:
 	mail_mark.position = bn.position + Vector2(0, float(bn.offset.y) - 9.0)
 
 var load_marks := {}       # machine uid -> what bobs over it
+var guide: Guide           # 1.27.0: the gold arrow of the first goals
 func _load_marks() -> void:
 	## 1.15.0: over a machine with someone to work it and nothing in it, what it wants: its material, bobbing, until it is loaded.
 	var dry := Loads.waiting() if world.in_shop() else []; var on := dry.map(func(b): return int(b.uid))
@@ -760,7 +761,7 @@ static func wants_row(kinds: Array) -> Control:
 
 func bill(c: Dictionary) -> int:
 	## Everything the customer is paying for: the card at the price agreed, and anything picked up from the Goods Rack.
-	return Coin.q(c.get("price", 0)) + int(c.get("also_gold", 0)) + G.goods_total(c.get("goods", [])) + (G.host_fee(int(G.host().get("tier", 0))) if c.has("entrant") else 0)
+	return (G.lot_price(c) if c.has("card") else G.goods_total(c.get("goods", []))) + (G.host_fee(int(G.host().get("tier", 0))) if c.has("entrant") else 0)
 func carrying(c: Dictionary) -> String:
 	if c.has("entrant"): return "tournament buy-in" + ("" if (c.get("goods", []) as Array).is_empty() else " and " + G.goods_words(c.goods))      # 1.6.0
 	if c.has("drop"): return "repair drop-off"                         # 0.90.0
@@ -782,7 +783,7 @@ func counter_ready(c: Dictionary) -> void:
 	counter_names(c)
 func counter_do(c: Dictionary, what: String, n := 0, text := "") -> void:
 	## One thing said or asked at the counter. It happens in the game that owns the customer: a joiner's game sends it here (see Net.sale_).
-	##   "name": ask a stranger their name.  "greet": greet a regular as `text`.  "chat": pass the time of day.  "ask": name a price of n for the card.
+	##   "name": ask a stranger their name.  "greet": greet a regular as `text`.  "chat": pass the time of day.  "ask": name a price of n for all they carry.
 	var who: Dictionary = c.get("who", {}); var kind := String(c.get("kind", "browser"))
 	match what:
 		"name":
@@ -800,21 +801,27 @@ func counter_do(c: Dictionary, what: String, n := 0, text := "") -> void:
 			c["said"] = ("I'm always looking for cards from %s." % String(DB.BIOME[who.likes].name)) if (first and DB.BIOME.has(String(who.get("likes", "")))) else String(lines[randi() % lines.size()])
 		"ask":
 			if not c.has("card"): return
-			var out := G.haggle_ask(c, n); var hl: Array = DB.HAGGLE_SAY[String(out.res)]; c["said"] = String(hl[randi() % hl.size()]) % Coin.s(int(out.price)); c["last"] = String(out.res); bubble(c)
+			var out := G.haggle_ask(c, n); var hl: Array = DB.HAGGLE_SAY[String(out.res)]; c["said"] = String(hl[randi() % hl.size()]) % ("%s gold%s" % [Coin.s(int(out.price)), G.lot_words(c)]); c["last"] = String(out.res); bubble(c)
 
 func haggle_chance(c: Dictionary) -> float:
 	return clampf(0.45 + (0.2 if c.get("exact", false) else 0.0) + (0.15 if G.has_study("bargain") else 0.0) + min(0.15, G.prosperity() / 400.0), 0.1, 0.9)
 
 func serve(c: Dictionary, price: int, by_player: bool, who := "") -> void:
-	## The sale itself: the card leaves the case for good, the gold lands, and the customer goes home pleased.
+	## The sale itself: the card leaves the case for good, the gold lands, and the customer goes home pleased. 1.27.0: served by hand, everything goes for the one
+	## price agreed at the counter (G.lot_price), whatever `price` says; the clerk rings each thing up at its ticket.
 	if c.get("remote", false): Net.sale_.rpc_id(1, "sell", int(c.cid), price, ""); return      # playing together: the customer is in the host's game, which rings it up
 	if not queue.has(c): return
 	if c.has("drop") or c.has("pickup"): _repair_serve(c, by_player, who); return      # 0.90.0: a card left for repair, or the fee for one
 	if c.has("entrant"): _entrant_serve(c, by_player, who); return     # 1.6.0: a buy-in for tonight's tournament
 	var s: Sprite2D = c.n; var what := carrying(c); var clerked: bool = not by_player and who == ""; var kd := String(c.get("kind", "browser"))      # 1.19.0: served by whoever minds your counter, at the prices they get
+	var goods: Array = c.get("goods", []); var fair := false
 	if c.has("card"):
+		var also: Array = c.get("also", []); var each: Array = [price] + also.map(func(a): return Coin.q(int(a.price) * G.counter_gain(a.card)))
+		if not clerked:                                                 # each card and each thing off the rack at its share of the one price
+			fair = G.lot_price(c) <= int(c.get("open", G.lot_price(c))); each = G.shares([Coin.q(c.get("price", 0))] + also.map(func(a): return Coin.q(a.price)) + goods.map(func(g): return Coin.q(g[1])), G.lot_price(c)); price = int(each[0])
+			for i in goods.size(): var gg: Array = (goods[i] as Array).duplicate(); gg[1] = each[1 + also.size() + i]; goods = goods.slice(0, i) + [gg] + goods.slice(i + 1)
 		G.ring_up(c.card, price, kd, c.get("exact", false), by_player)
-		for a in c.get("also", []): var ap := Coin.q(int(a.price) * G.counter_gain(a.card)) if clerked else int(a.price); G.ring_up(a.card, ap, kd, false, by_player); price += ap      # the rest of what they carried up, each at its ticket
+		for i in also.size(): G.ring_up(also[i].card, int(each[1 + i]), kd, false, by_player); price += int(each[1 + i])      # the rest of what they carried up
 		if clerked and Crew.one_more():                                 # an Upseller talks them into another
 			var om := G.also_one(c.card, kd, String(c.get("isle", "")))
 			if not om.is_empty(): var op := Coin.q(int(om.price) * G.counter_gain(om.card)); G.ring_up(om.card, op, kd, false, false); price += op; world.number(s.position + Vector2(0, -46), "And this one too.", Color("e8e0ff"))
@@ -822,9 +829,9 @@ func serve(c: Dictionary, price: int, by_player: bool, who := "") -> void:
 	else: price = 0
 	if c.has("who"):                                                  # they remember how it went: served by you, and at the price they first offered, counts for most
 		G.loyal_add(c.who, "sale" if by_player else "clerk")
-		if by_player and c.has("card") and price <= int(c.get("open", price)): G.loyal_add(c.who, "fair")
+		if by_player and fair: G.loyal_add(c.who, "fair")
 	if by_player: G.prof_gain("charisma", 2)
-	price += G.sell_goods(c.get("goods", []), by_player and not c.has("card"), G.counter_gain() if clerked else 1.0); queue.erase(c); c.state = "paid"; c.wait = 1.1; c.goal = s.position
+	price += G.sell_goods(goods, by_player and not c.has("card"), G.counter_gain() if clerked else 1.0); queue.erase(c); c.state = "paid"; c.wait = 1.1; c.goal = s.position
 	if c.has("tag") and is_instance_valid(c.tag): c.tag.queue_free()
 	world.number(s.position + Vector2(0, -34), "+%s gold" % Coin.s(price), Color("ffe08a"), true); FxSheet.play(world.fx_root, "coins", s.position + Vector2(0, 2), "gold"); Sfx.play("till", 0.9)
 	world.number(s.position + Vector2(0, -22), "Thank you!" if not c.get("exact", false) else "Just what I wanted!", Color("8af0d0"))
@@ -1523,6 +1530,8 @@ func _physics_process(dt: float) -> void:
 			if G.work_hours(): G.sim_buildings(sim_t, 0)                  # the staff work from 6 in the morning until the shop closes
 			G.flag("")
 		sim_t = 0.0; _watch(); _lots_tick(); _mail_mark(); _load_marks()
+		if guide == null or not is_instance_valid(guide): guide = Guide.new(world); world.ents.add_child(guide)
+		guide.look()
 	_crates_tick(dt)
 	G.at_shop = shop_live()                                          # someone is in the shop: this tamer, or anyone playing with them
 	if not Net.client() and G.at_shop: _folk_tick(dt)                # playing together the staff are in the host's game, and shown to the others

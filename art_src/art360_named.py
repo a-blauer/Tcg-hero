@@ -451,3 +451,4 @@ named('patron_e', weave='figure', neck='chain', stone='petal_blue', v=2, s=1, ea
 named('patron_f', weave='figure', neck='chain', stone='petal_violet', v=1, warm=False)
 named('patron_g', weave=None, neck='fur', furr='bark_dark', v=0, earring=('gold', 1), mouth=('smirk', 9), lips=('petal_red', 1), over=_piping)
 named('collector_d', eyes='round', warm=True, mouth=('smile', 9))
+named('villager_m39', earring=('gold', 1), lips=('petal_red', 1), lash=1.6)      # 1.27.0: her hair is as short as a man's

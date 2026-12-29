@@ -28,7 +28,7 @@ func _enter(i: int) -> void:
 func _bracket() -> void:
 	var tr := G.tour(); var c: Dictionary = DB.TOURNEYS[int(tr.tier)]; var rv := G.tour_rival()
 	var stage := "Finished" if bool(tr.over) else ("For third place" if bool(tr.third) else String(DB.TOUR_ROUNDS[int(tr.round)]))
-	body.add_child(UIKit.page_head(String(c.name), "Tonight's bracket.", [[stage, "Round"], [Coin.s(int(c.fee)), "Buy-in"], ["%d" % Ring.deck_power(G.deck_cards().slice(0, 8)), "Strength"]]))
+	body.add_child(UIKit.page_head(String(c.name), "Tonight's bracket.", [[stage, "Round"], [Coin.s(int(c.fee)), "Buy-in"], [Coin.s(int(c.prize[0])), "First prize"]]))
 	var row := UIKit.hbox(6); row.size_flags_vertical = Control.SIZE_EXPAND_FILL; body.add_child(row)
 	var well := PanelContainer.new(); well.theme_type_variation = "Well"; row.add_child(well)
 	board = Control.new(); board.name = "Bracket"; board.custom_minimum_size = Vector2(BW, BH); board.draw.connect(_draw_board); well.add_child(board)

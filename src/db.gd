@@ -479,7 +479,7 @@ const HAND_TITLES := ["Apprentice", "Junior", "Skilled", "Senior", "Master"]
 const REP_RANKS := [
 	[0, "Unknown stall", "A sign, a display case and a cash register."],
 	[60, "Back-street stall", "Special orders."],
-	[180, "Corner shop", "Card players start visiting and want strong cards. You can set your own prices."],
+	[180, "Corner shop", "Card players start visiting, looking for cards for their decks. You can set your own prices."],
 	[380, "Known shop", "Collectors start visiting and want rare cards. +1 special order."],
 	[680, "Busy shop", "Customers wait 50% longer before they give up."],
 	[1080, "Respected shop", "Travelers start visiting and want cards from one zone. +1 special order."],
@@ -495,7 +495,7 @@ const REP_WAS := [0, 30, 100, 220, 400, 650, 980, 1400, 1950, 2650, 3500, 4600] 
 const PATRONS := {
 	"browser": {"name": "Browser", "rank": 1, "w": 50, "pay": 1.0, "wait": 45.0, "rep": 1, "wants": "any card they like", "say": ""},
 	"kid": {"name": "Youngster", "rank": 1, "w": 22, "pay": 1.0, "wait": 32.0, "rep": 1, "wants": "a cheap common card", "say": "That's too expensive for me."},
-	"player": {"name": "Card player", "rank": 3, "w": 22, "pay": 1.15, "wait": 45.0, "rep": 2, "wants": "the strongest card in the case", "say": ""},
+	"player": {"name": "Card player", "rank": 3, "w": 22, "pay": 1.15, "wait": 45.0, "rep": 2, "wants": "a good card for their deck", "say": ""},
 	"collector": {"name": "Collector", "rank": 4, "w": 16, "pay": 1.3, "wait": 60.0, "rep": 3, "wants": "a Rare card or better, or any holo or graded card", "say": "Nothing rare today?"},
 	"tourist": {"name": "Traveler", "rank": 6, "w": 14, "pay": 1.2, "wait": 40.0, "rep": 2, "wants": "a card from one zone", "say": "Nothing from %s?"},
 	"patron": {"name": "Patron", "rank": 8, "w": 7, "pay": 1.5, "wait": 30.0, "rep": 6, "wants": "an Epic card or better", "say": "I heard this was a serious card shop."}}
@@ -563,7 +563,7 @@ const RETURN_CHANCE := 0.33           # how often the next customer is someone w
 const RETURN_DAYS := [3, 2]           # 1.21.0: days before someone comes in again: a stranger, and someone who likes the shop (three hearts)
 const STRANGER_WEIGHT := 0.15         # among those, how likely one you never spoke to is to be the one: the people who come back are mostly the ones you got to know
 const LOYAL := {"sale": 6, "clerk": 2, "name": 8, "ask": 4, "chat": 5, "fair": 2, "wrong": -3, "greedy": -4, "left": -8, "heart": 20}
-const HAGGLE_SAY := {"deal": ["Deal. %s it is.", "All right, %s.", "You're a tough negotiator. %s."], "close": ["Hmm. I could do %s.", "That's a little more than I wanted to pay. How about %s?", "Can we split the difference? %s."],
+const HAGGLE_SAY := {"deal": ["Deal. %s.", "All right, %s.", "You're a tough negotiator. %s."], "close": ["Hmm. I could do %s.", "That's a little more than I wanted to pay. How about %s?", "Can we split the difference? %s."],
 	"mid": ["That's pretty expensive. %s.", "I can't pay that much. I can go to %s."], "far": ["That's way too much. %s, and that's it.", "You must be joking. %s."], "final": ["%s. That is my last offer.", "%s is as high as I'll go."]}
 const CHAT := {"browser": ["I just like the pictures, to be honest.", "My brother got me into these."], "kid": ["I'm saving my pocket money for a rare one!", "My friends all have more cards than me."],
 	"player": ["I play at the Gilded Hand most nights.", "I need something that hits harder for my deck."], "collector": ["I keep every card in a sleeve. Condition is everything.", "I only need three more cards to finish a set."],
@@ -605,16 +605,16 @@ const SHOPS := {
 const SHOP_ORDER := ["market", "bakery", "apoth", "smith", "outfit", "exchange", "tavern", "guild", "rival", "stable", "arena"]
 ## 1.2.0: the tournaments at the Champions' Hall (1.6.0: now only the last; the rest are held at card shops). Every third day, from 5 pm, eight players and one bracket: a quarter-final, a semi-final
 ## and the final, with a match for third place between the two who lose their semi-finals. "prize" is gold for 1st, 2nd and 3rd; the
-## champion also takes a card of rarity "v". "need" is the deck strength asked at the desk; "skill" and "luck" are how the field plays and
-## how good its decks are in the first round (each round after is harder: TOUR_STEP); "lo".."hi" the zone levels its decks are drawn from.
+## champion also takes a card of rarity "v". "skill" is how well the field plays and "luck" how rare its cards are in the first round (each
+## round after is harder: TOUR_STEP), "made" how well its decks are put together (Ring.deck_by), "deep" how many turns ahead everybody in it plans; "lo".."hi" the zone levels its decks are drawn from.
 const TOUR_EVERY := 10     # 1.6.0: the Regional Championship at the Champions' Hall, every tenth day (it was every third, for all four)
 const TOUR_HOUR := 17.0
 const TOUR_STEP := [0.05, 0.4]      # added to skill and to luck for every round you go up the bracket
 const TOURNEYS := [
-	{"name": "Local Open", "fee": 60, "need": 40, "prize": [420, 150, 75], "v": 2, "skill": 0.18, "luck": 0.2, "lo": 1, "hi": 3, "host": [1, 1]},
-	{"name": "Town Cup", "fee": 200, "need": 65, "prize": [1500, 520, 260], "v": 3, "skill": 0.43, "luck": 1.45, "lo": 3, "hi": 6, "host": [2, 4]},
-	{"name": "Masters Cup", "fee": 600, "need": 90, "prize": [4800, 1700, 800], "v": 3, "skill": 0.48, "luck": 1.8, "lo": 5, "hi": 8, "host": [3, 7]},
-	{"name": "Regional Championship", "fee": 1500, "need": 108, "prize": [20000, 7000, 3500], "v": 4, "skill": 0.63, "luck": 2.9, "lo": 7, "hi": 10}]
+	{"name": "Local Open", "fee": 60, "prize": [420, 150, 75], "v": 2, "skill": 0.10, "luck": 0.2, "made": 0, "lo": 1, "hi": 3, "host": [1, 1]},
+	{"name": "Town Cup", "fee": 200, "prize": [1500, 520, 260], "v": 3, "skill": 0.42, "luck": 1.45, "made": 1, "lo": 3, "hi": 6, "host": [2, 4]},
+	{"name": "Masters Cup", "fee": 600, "prize": [4800, 1700, 800], "v": 3, "skill": 0.56, "luck": 1.8, "made": 2, "lo": 5, "hi": 8, "host": [3, 7]},
+	{"name": "Regional Championship", "fee": 1500, "prize": [20000, 7000, 3500], "v": 4, "skill": 0.88, "deep": 2, "luck": 2.9, "made": 3, "lo": 7, "hi": 10}]
 ## 1.6.0: the first three are played at your own shop, when you host them ("host": how many sets of Play Tables, and the reputation rank,
 ## it takes); their "prize" is no longer paid: winners share the buy-ins (HOST_CUT). The last is the Regional Championship at the
 ## Champions' Hall, every TOUR_EVERY days: the hardest field, gold prizes, and for the champion a card there is no other of.
@@ -626,8 +626,7 @@ const HOST_MATCH := [0.45, 0.85]          # hours a match between two players la
 const HOST_LATE := 1.5                    # hours the bracket waits for you to play your match before it goes to your opponent
 const HOST_WAIT := 1.25                   # hours a player waits for someone to take their buy-in before going home
 const TOUR_ROUNDS := ["Quarter-final", "Semi-final", "Final"]
-const TOUR_TARGET := [80, 55, 35, 20]      # 1.4.0: how often a reference deck (a careful player midway in strength, TOUR_REF) should win a match in each tournament
-const TOUR_REF := 80                       # the strength of that deck's eight best cards (Ring.power)
+const TOUR_TARGET := [75, 55, 45, 30]      # 1.4.0: how often an ordinary player with a sensible deck (tests/balance.gd) should win a match in each tournament
 const TOUR_MASTERS := ["Lady Ashgrove", "Corvane of the Dunes", "Maelis, the Champion"]      # the three masters of the Ring (RING_MASTERS) enter the top two tournaments, and are the ones to beat
 const TOUR_W := ["Anna Marsh", "Julie Barnes", "Sarah Lowe", "Kate Dane", "Rosie Pike", "Helen Gale", "Wendy Frost", "Tina Moss", "Ellen Webb", "Maggie Cole", "Laura Flint", "Nora Hill", "Beth Rowe", "Diane Cross"]
 const TOUR_M := ["Paul Hale", "Dan Reeve", "Jack Tanner", "Sam Hollis", "Marcus Bell", "Joe Marlow", "Ellis Park", "Ben Starling", "Peter Wray", "Tom Barker", "Rick Ashton", "Will Thorne", "Greg Shaw", "Henry Stone"]
@@ -645,8 +644,8 @@ const REGULARS := [
 ## and make mistakes, Fair ones the middle zones, Tough ones the north and seldom slip, and Masters build their decks (RING_MASTERS).
 const TAVERN_PLAYERS := [
 	["Jory the Pot-boy", "meadow", 0.2, 0], ["Petra Quickfingers", "forest", 0.3, 0], ["Wyn Applecart", "autumn", 0.2, 0], ["Tamsin Reed", "meadow", 0.25, 0],
-	["Garrick of the Docks", "coast", 0.55, 1], ["Brenna Mossfoot", "swamp", 0.5, 1], ["Fenn Undercap", "fungal", 0.5, 1], ["Hale the Drover", "steppe", 0.5, 1],
-	["Sister Isolde", "tundra", 0.65, 2], ["Dunstan Sandmere", "desert", 0.8, 2], ["Rurik Ashfist", "volcanic", 0.75, 2], ["Maeve of the Barrens", "barrens", 0.8, 2],
+	["Garrick of the Docks", "coast", 0.45, 1], ["Brenna Mossfoot", "swamp", 0.4, 1], ["Fenn Undercap", "fungal", 0.4, 1], ["Hale the Drover", "steppe", 0.4, 1],
+	["Sister Isolde", "tundra", 0.85, 2], ["Dunstan Sandmere", "desert", 0.9, 2], ["Rurik Ashfist", "volcanic", 0.9, 2], ["Maeve of the Barrens", "barrens", 0.9, 2],
 	["Corwin Blackglass", "crystal", 1.0, 3], ["The Gilded Hand", "volcanic", 1.0, 3]]
 ## 1.25.0: each of them has a face and a figure of their own (art92_people.py FINE, art360_named.py), and something to say as you sit down: [sheet, before the first game, once you have beaten them].
 const TAVERN_FACES := {
@@ -665,18 +664,17 @@ const TAVERN_FACES := {
 	"Corwin Blackglass": ["player_corwin", "Nobody has beaten me in three years.", "One loss in three years. It won't happen twice."],
 	"The Gilded Hand": ["player_gilded", "This tavern is named after me. Let's play.", "You have seen me lose. Few people have."]}
 ## 0.88.0: each tier: its name, what each player puts up to play (in tenths: the winner takes both), the color it is written in, and the
-## deck they carry: how lucky its cards are and how strong it is (Ring.deck_power) as near as their zone allows. Decks are dealt at random,
-## and a dealt deck can be far stronger or weaker than its zone suggests: aiming each tier at its own strength keeps the label honest.
-const TAVERN_TIERS := [["Easy", 50, Color("8ee08a"), 0.8, 120], ["Fair", 150, Color("ffe08a"), 2.4, 170], ["Tough", 400, Color("ffa860"), 3.2, 205], ["Master", 1000, Color("ff7a8a"), 3.2, 0]]
-## The masters of the Ring. Everyone else plays one move at a time with whatever eight cards their island dealt them. These build
-## their decks on purpose (style: see Ring.STYLE; from: the islands they pick from; looked: how many creatures they choose their eight from)
+## deck they carry: how rare its cards are, and how well it is put together (Ring.deck_by). The masters' are in RING_MASTERS.
+const TAVERN_TIERS := [["Easy", 50, Color("8ee08a"), 0.8, 0], ["Fair", 150, Color("ffe08a"), 2.4, 1], ["Tough", 400, Color("ffa860"), 3.2, 3], ["Master", 1000, Color("ff7a8a"), 3.2, 3]]
+## The masters of the Ring. Everyone else plays one move at a time, with a deck as well made as the table or the tournament they sit at (Ring.deck_by). These build
+## the best decks there are (style: see Ring.STYLE; from: the zones they pick from; looked: how many creatures they choose their twelve from)
 ## and plan a whole turn at once (deep 1), the best of them a round ahead as well (deep 2).
 const RING_MASTERS := {
-	"Corwin Blackglass": {"short": "Corwin", "style": "control", "from": ["crystal", "tundra"], "deep": 1, "looked": 12},
-	"The Gilded Hand": {"short": "The Gilded Hand", "style": "rush", "from": ["volcanic", "desert"], "deep": 2, "looked": 16},
-	"Lady Ashgrove": {"short": "Lady Ashgrove", "style": "wall", "from": ["forest", "swamp", "fungal"], "deep": 1, "looked": 12},
-	"Corvane of the Dunes": {"short": "Corvane", "style": "rush", "from": ["desert", "barrens", "steppe"], "deep": 2, "looked": 12},
-	"Maelis, the Champion": {"short": "Maelis", "style": "balanced", "from": ["volcanic", "crystal", "tundra", "barrens"], "deep": 2, "looked": 16}}
+	"Corwin Blackglass": {"short": "Corwin", "style": "control", "from": ["crystal", "tundra"], "deep": 1, "looked": 40},
+	"The Gilded Hand": {"short": "The Gilded Hand", "style": "rush", "from": ["volcanic", "desert"], "deep": 2, "looked": 48},
+	"Lady Ashgrove": {"short": "Lady Ashgrove", "style": "wall", "from": ["forest", "swamp", "fungal"], "deep": 1, "looked": 40},
+	"Corvane of the Dunes": {"short": "Corvane", "style": "rush", "from": ["desert", "barrens", "steppe"], "deep": 2, "looked": 40},
+	"Maelis, the Champion": {"short": "Maelis", "style": "balanced", "from": ["volcanic", "crystal", "tundra", "barrens"], "deep": 2, "looked": 60}}
 ## What the apothecary and the bakery sell, a few of each a day: [item, price, how many a day].
 const COUNTER_GOODS := {"apoth": [["potion", 28, 8]], "bakery": [["food", 30, 6]]}
 
@@ -741,18 +739,12 @@ const ELEMENT := {
 	"nature": ["Nature", "+%d max health", 7.0], "earth": ["Earth", "-%d%% damage taken", 2.0], "fire": ["Fire", "+%d%% attack", 3.0], "frost": ["Frost", "+%d max mana", 6.0],
 	"water": ["Water", "+%.1f mana per second", 0.5], "storm": ["Storm", "+%d%% move speed", 2.0], "crystal": ["Crystal", "+%d%% critical chance", 2.0], "shadow": ["Shadow", "+%.1f%% lifesteal", 0.4],
 }
+## What sets one wild creature apart from others of its kind: how much of each it has, times what its kind has. 1.27.0: only out in the zones. A card is its creature
+## and its rarity and nothing else, so every copy of it plays the same.
 const MODS := {
-	"swift": {"name": "Swift", "desc": "Moves much faster.", "spd": 1.3, "val": 1.15},
-	"stout": {"name": "Stout", "desc": "33% more health.", "hp": 1.35, "val": 1.15},
-	"fierce": {"name": "Fierce", "desc": "Hits harder.", "atk": 1.3, "val": 1.2},
-	"keen": {"name": "Keen", "desc": "Attacks sooner.", "atk": 1.15, "haste": 0.8, "val": 1.15},
-	"giant": {"name": "Giant", "desc": "50% larger.", "hp": 1.6, "atk": 1.2, "scale": 1.3, "val": 1.5},
-	"runt": {"name": "Runt", "desc": "Small and quick, and collectors like it.", "hp": 0.7, "spd": 1.15, "scale": 0.78, "val": 1.1},
-	"elder": {"name": "Elder", "desc": "Old, and stronger in every way.", "hp": 1.25, "atk": 1.25, "val": 1.4},
-	"hardy": {"name": "Hardy", "desc": "Takes 20% less damage.", "def": 0.8, "val": 1.15},
-	"feral": {"name": "Feral", "desc": "Attacks on sight and hits hard.", "atk": 1.4, "hp": 0.85, "hostile": true, "val": 1.25},
-	"gentle": {"name": "Gentle", "desc": "Never attacks first.", "passive": true, "val": 1.1},
-	"radiant": {"name": "Radiant", "desc": "Gives off a soft light. Collectors pay well.", "glow": true, "val": 1.6},
+	"swift": {"name": "Swift", "spd": 1.3}, "stout": {"name": "Stout", "hp": 1.35}, "fierce": {"name": "Fierce", "atk": 1.3}, "keen": {"name": "Keen", "atk": 1.15, "haste": 0.8},
+	"giant": {"name": "Giant", "hp": 1.6, "atk": 1.2, "scale": 1.3}, "runt": {"name": "Runt", "hp": 0.7, "spd": 1.15, "scale": 0.78}, "elder": {"name": "Elder", "hp": 1.25, "atk": 1.25},
+	"hardy": {"name": "Hardy", "def": 0.8}, "feral": {"name": "Feral", "atk": 1.4, "hp": 0.85, "hostile": true}, "gentle": {"name": "Gentle", "passive": true}, "radiant": {"name": "Radiant", "glow": true},
 }
 const MOD_ROLL := ["swift", "stout", "fierce", "keen", "giant", "runt", "elder", "hardy", "feral", "gentle", "radiant"]
 const MOD_WEIGHT := [10, 10, 10, 8, 5, 6, 4, 8, 6, 6, 2]
@@ -1107,14 +1099,18 @@ const JOURNAL_MOVED := {5: 6, 6: 7, 7: 8, 8: 9, 9: 10, 10: 10, 11: 12, 12: 13, 1
 const JOURNAL_240 := {8: 10, 9: 11, 10: 12, 11: 13, 12: 14, 13: 15, 14: 16, 15: 17, 16: 18, 17: 19, 18: 20, 19: 21, 20: 22}
 const JOURNAL_260 := {10: 9, 11: 10}      # 1.16.0: breaking ground for the Hall comes after hiring and expanding
 const JOURNAL_380 := {1: 0, 3: 4, 4: 5, 5: 6, 6: 7, 7: 8, 8: 9, 9: 10, 10: 11, 11: 12, 12: 13, 13: 14, 14: 15, 15: 16, 16: 17, 17: 18, 18: 19, 19: 20, 20: 21, 21: 22, 22: 23, 23: 24}      # 1.26.0: the first card is one you know already, then essence, then a new card
+const JOURNAL_390 := {1: 4, 2: 5, 3: 6, 4: 7, 5: 8, 6: 9, 7: 10, 8: 11, 9: 12, 10: 13, 11: 14, 12: 15, 13: 16, 14: 17, 15: 18, 16: 19, 17: 20, 18: 21, 19: 22, 20: 23, 21: 24, 22: 25, 23: 26, 24: 27}      # 1.27.0: the first card is four goals: print it, cut it, store it, put it in a case
 const JOURNAL_360 := {9: 8, 10: 11, 11: 12, 12: 13}      # 1.24.0: a deck of your own comes before the first travel tool, which is played for with it
 const JOURNAL_180 := {0: 0, 1: 1, 2: 1, 3: 1, 4: 2, 5: 3, 6: 6, 7: 8, 8: 9, 9: 10, 10: 11, 11: 12, 12: 13, 13: 14, 14: 15, 15: 15}
 const STARTER := {"paper": 8, "ink_c": 8, "ink_m": 8, "ink_y": 8, "ink_k": 8}      # what is in the stock of a new shop
 const JOURNAL := [
-	["card", "Make your first card", "Your grandmother left you three cards you can print. Pick one at the Card Press in the back room and print it, then cut it at the Card Cutter."],
+	["print", "Print your first cards", "Your grandmother left you three cards you can print. Choose them at the Card Press in the back room, then print them."],
+	["card", "Cut them out", "A printed sheet still has to be cut. Take it to the Card Cutter, also in the back room."],
+	["store", "Put them in storage", "Your cards are in the Finished Cards bin in the back room. Send them to storage."],
+	["case", "Fill the Display Case", "Customers buy what they can see. Put your cards in the Display Case out front."],
 	["foe", "Collect some essence", "Follow the gold marker out the North Gate and beat an enemy for its essence. On the way, cut down trees for wood and break rocks for stone."],
 	["learn", "Learn a new card", "Store the essence at the Stock hatch, then use it at the Essence Altar. 4 Common essence teach you a new Common card, and you can print it from then on."],
-	["sell", "Make a sale", "Send your cards to storage from the Finished Cards bin and put them in a Display Case. The shop is open from 2 pm to 8 pm. Serve customers at the counter."],
+	["sell", "Make a sale", "The shop is open from 2 pm to 8 pm. Be there with cards in your Display Case, and serve customers at the counter."],
 	["duel", "Play a game of cards", "Sit down with an Easy player at the Gilded Hand, on the square. The house lends you cards."],
 	["press", "Make paper", "The old paper won't last. Build a Paper Vat in the back room (B) and work it (F)."],
 	["blank", "Make ink", "Build an Ink Mill. Grind woad, berries, marigold and soot into the four inks."],
@@ -1138,7 +1134,7 @@ const JOURNAL := [
 ]
 
 ## Each goal again in a few words: the one thing to do now. This is the line that stays at the left of the screen.
-const JOURNAL_NOW := ["Print and cut a card in the back room", "Take the North Gate out of town. Beat an enemy", "Learn a new card at the Essence Altar", "Put cards in your display case and make a sale", "Play cards at the Gilded Hand on the square",
+const JOURNAL_NOW := ["Print a card at the Card Press", "Cut your printed card at the Card Cutter", "Store your cards at the Finished Cards bin", "Put your cards in a Display Case", "Take the North Gate out of town. Beat an enemy", "Learn a new card at the Essence Altar", "Put cards in your display case and make a sale", "Play cards at the Gilded Hand on the square",
 	"Build a Paper Vat and make paper", "Build an Ink Mill and grind all four inks", "Make eight cards in all", "Go underground, into a cave or a dungeon", "Hire someone in the shop menu (H)", "Put 20 of your own cards in your deck (C)", "Win your first travel tool at the Gilded Hand", "Expand the shop from the shop menu (H)", "Beat the Slime King, then start the Grand Card Hall",
 	"Beat the boss at the end of a dungeon", "Find three more zones", "Place Study Shelves and pay for a study", "Finish a job for the Heroes' Guild",
 	"Fill your deck and play in a tournament", "Find a Mythic card", "Recover six relics from zone bosses", "Grow the shop into a Factory", "Open the Vault on the Sealed Isle", "Finish the Grand Card Hall"]
@@ -1146,7 +1142,7 @@ const JOURNAL_NOW := ["Print and cut a card in the back room", "Take the North G
 ## What finishing each goal gives, in the same order. Mostly the stuff the next goal needs, sometimes reputation or experience, now and then gold:
 ## in 0.25 every one of them paid gold and nothing else.  Keys: items {id: n}, essence [how many, strength], rep, xp, gold.
 const JOURNAL_REWARD := [
-	{"items": {"paper": 4}}, {"items": {"wood": 10, "stone": 5}}, {"essence": [2, 1]}, {"gold": 40, "items": {"potion": 2}}, {"items": {"wood": 15, "stone": 10}},
+	{"items": {"paper": 2}}, {"items": {"paper": 2}}, {"xp": 10}, {"items": {"potion": 1}}, {"items": {"wood": 10, "stone": 5}}, {"essence": [2, 1]}, {"gold": 40, "items": {"potion": 2}}, {"items": {"wood": 15, "stone": 10}},
 	{"items": {"woad": 3, "berries": 3, "marigold": 3, "soot": 3}}, {"items": {"paper": 4}}, {"items": {"potion": 3, "ore": 6}}, {"essence": [1, 1]}, {"items": {"food": 15}}, {"xp": 75, "items": {"gilt_leaf": 2}}, {"rep": 30, "items": {"potion": 2}}, {"rep": 40}, {"rep": 50, "essence": [2, 1]},
 	{"essence": [2, 3]}, {"gold": 150}, {"rep": 60}, {"xp": 150},
 	{"rep": 120}, {"gold": 500}, {"items": {"gilt_leaf": 4, "prism_glass": 2}}, {"gold": 1500}, {"rep": 500}, {"rep": 1000}]

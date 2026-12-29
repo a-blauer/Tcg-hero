@@ -1,6 +1,6 @@
 # 0.92.0 (cardsframe): the card frames, the card backs, the blank card and the small (40 x 52) frames.
 # Writes assets/ui/cards.png (every full frame: 6 kinds x 5 rarities of 136 x 226, plus the blank card), assets/ui/card_thumbs.png
-# (the same 30 frames at 40 x 52) and assets/ui/card_backs.png (the eight back colours, 136 x 226 and 40 x 52). Only these three files.
+# (the same 30 at 40 x 52: thumb()) and assets/ui/card_backs.png (the eight back colours, 136 x 226 and 40 x 52). Only these three files.
 # The layout here is the one the code draws its words and numbers into (src/card_view.gd, src/spell_face.gd, src/card_thumb.gd):
 #   name plate y 4-21 with the spirit coin at (16, 13); the picture window (6, 24) 124 x 100 (Epic creatures (1, 22) 134 x 104, Mythic
 #   creatures the whole face; field cards (1, 24) 134 x 100); the ribbon y 121-135 between the attack (15, 126) and health (121, 126) gems
@@ -266,23 +266,42 @@ def blank():
     return a
 
 # ---------------------------------------------------------------- the small frames (40 x 52)
+def gem_small(a, cx, cy, r, ramp, metal=None):
+    """The attack and health stones, thirteen pixels across: a dark rim, a facet lit from the top left, one in shade, a glint."""
+    h, w = a.shape[:2]; m = octagon(w, h, cx, cy, r); a[edge_of(m)] = INK0; rr = PAL.ramp(ramp); n = len(rr); yy, xx = np.mgrid[0:h, 0:w]; d = (xx - cx) + (yy - cy)
+    if metal: ring = m & ~octagon(w, h, cx, cy, r - 1); a[ring] = C(metal, 2); a[ring & (d < 0)] = C(metal, -1); r -= 1
+    s = octagon(w, h, cx, cy, r); a[s] = C(ramp, max(1, n // 2 - 1)); a[s & (d < -r * .6)] = C(ramp, min(n - 1, n // 2)); a[s & (d > r * .6)] = C(ramp, max(1, n // 2 - 2))
+    px(a, cx - r + 2, cy - 2, C(ramp, n - 1)); px(a, cx - r + 3, cy - 3, C(ramp, n - 1))
 def thumb(kind, v):
-    """The small card: border, the picture window (4, 4) 32 x 34, the strip under it for the numbers or the kind."""
-    a = new(TW, TH); sil = silhouette(TW, TH, 1); a[sil] = PAPER[2]
+    """1.27.0: the small card, 40 x 52: the card as it is now with its proportions pulled together so that what counts can be read: the border, the spirit coin on its
+    gold ring, the picture (3, 3) 34 x 28, the ribbon in the color of its rarity with the attack and health stones at its ends (creatures) or in the color of its kind
+    with the word on it (the rest), and the box of words (4, 41) 32 x 7, where src/card_thumb.gd draws a chip for each keyword and a line for each line. (It was a
+    frame of its own from 0.92.0, with two red numbers on white: at the stations every card still looked like an old one.)"""
+    a = new(TW, TH); sil = silhouette(TW, TH, 1); a[sil] = PAPER[2]; full = kind == 'creature' and v >= 4
     band = band_of(kind, v) if v < 4 else GOLD
     bevel_band(a, (3, 3, 37, 49), sil, band)
-    if kind != 'creature':                                           # the other kinds wear their colour more: a wider band
-        rect(a, 3, 3, 37, 4, band[1])
-    rect(a, 3, 3, 37, 39, INK1); rect(a, 4, 4, 36, 38, (0, 0, 0, 0))
-    rect(a, 3, 39, 37, 49, PAPER[3]); rect(a, 3, 48, 37, 49, PAPER[1])
-    if kind != 'creature': rect(a, 3, 39, 37, 49, band[0]); rect(a, 4, 40, 36, 48, band[1]); rect(a, 4, 40, 36, 41, band[2])
-    if v >= 2:
-        for (x, y) in ((1, 1), (38, 1), (1, 50), (38, 50)):
-            px(a, x, y, C('silver' if v == 2 else 'gold', 3))
+    if full: a[3:49, 3:37] = C('ink', 1)
+    rect(a, 3, 3, 37, 31, (0, 0, 0, 0)); rect(a, 3, 2, 37, 3, INK1 if v < 3 or kind != 'creature' else C('gold', 1))
+    if kind == 'trap':                                               # a row of teeth
+        for x in range(3, 37, 4): rect(a, x, 30, x + 3, 31, band_of(kind, v)[1]); px(a, x + 1, 29, band_of(kind, v)[1])
+    elif kind == 'gear':
+        for (x0, x1, y0) in ((3, 9, 29), (31, 37, 29), (9, 15, 30), (25, 31, 30)): rect(a, x0, y0, x1, 31, band_of(kind, v)[1])
+    # ---- the ribbon, and the stones at its ends
+    rect(a, 3, 31, 37, 39, INK0)
+    if kind == 'creature':
+        r = RAR[v]; rect(a, 3, 32, 37, 38, C(r, 0)); rect(a, 3, 32, 37, 33, C(r, 1))
+        if v >= 3: rect(a, 3, 37, 37, 38, C('gold', 1))
+    else: d, sh, bo, li = band_of(kind, v); rect(a, 3, 32, 37, 38, sh if kind != 'field' else d); rect(a, 3, 32, 37, 33, bo)
+    # ---- the box of words
+    if full: rect(a, 3, 40, 37, 49, C('ink', 1)); rect(a, 4, 40, 36, 49, C('gold', 1)); rect(a, 5, 41, 35, 48, C('ink', 2))
+    else: rect(a, 3, 39, 37, 49, PAPER[2]); rect(a, 4, 40, 36, 49, INK2 if v < 2 or kind != 'creature' else C(RAR[v], 1)); rect(a, 5, 41, 35, 48, PAPER[4])
+    if kind == 'creature': metal = None if v < 2 else ('silver' if v == 2 else 'gold'); gem_small(a, 7, 35, 6, 'fire', metal); gem_small(a, 32, 35, 6, 'berry', metal)
     if v == 1 and kind == 'creature':
-        for (x, y, sx, sy) in ((4, 4, 1, 1), (35, 4, -1, 1), (4, 37, 1, -1), (35, 37, -1, -1)):
-            px(a, x, y, C('rarity_uncommon', 2)); px(a, x + sx, y, C('rarity_uncommon', 2)); px(a, x, y + sy, C('rarity_uncommon', 2))
-    m = ball(a, 8, 8, 5.2, 'magic_blue', steps=[0.42, 0.62, 0.8, 0.93]); a[edge_of(m)] = INK0
+        for (x, y, sx, sy) in ((36, 3, -1, 1),): px(a, x, y, C('rarity_uncommon', 3)); px(a, x + sx, y, C('rarity_uncommon', 3)); px(a, x, y + sy, C('rarity_uncommon', 3)); px(a, x + 2 * sx, y, C('rarity_uncommon', 2)); px(a, x, y + 2 * sy, C('rarity_uncommon', 2))
+    if v >= 2:
+        for (x, y) in ((1, 1), (38, 1), (1, 50), (38, 50)): px(a, x, y, C('silver' if v == 2 else 'gold', 3))
+    # ---- the coin, on its gold ring
+    yy, xx = np.mgrid[0:TH, 0:TW]; ring = disc_mask(TW, TH, 8, 8, 6.6); a[edge_of(ring)] = INK0; a[ring] = C('gold', 2); a[ring & (xx + yy < 14)] = C('gold', 4); m = ball(a, 8, 8, 5.2, 'magic_blue', steps=[0.42, 0.62, 0.8, 0.93])
     return a
 
 # ---------------------------------------------------------------- the card backs

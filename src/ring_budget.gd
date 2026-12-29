@@ -1,54 +1,40 @@
 class_name RingBudget
-## 1.4.0: the card game's power budget. Every card is measured against its cost by the same rules, so a card that is too strong or too
-## weak for what it costs stands out (tests/smoke.gd checks them all; tests/balance.gd writes them into docs/card_ledger.md).
+## 1.27.0: the rules every card of the card game keeps, checked (tests/smoke.gd) and written up in docs/card_ledger.md (tests/balance.gd).
 ##
-## Creatures: every creature of a tier has the same attack and health at a given rarity, so what sets one apart from another of its tier
-## is what it has beyond them: its keywords, its ability and its move. Each is worth a fixed number of points (in spirit); a creature's
-## extras should sit near the middle of its tier's.
+## Creatures: no two do the same thing. A creature has something no other one does (its fx), or a pair of keywords no other one has, or it is there for its numbers alone.
+## Its words are short and say what the fx does; the numbers in them are the fx's. How strong it is for its cost is not worked out on paper: it is measured
+## (tests/balance.gd plays thousands of matches), and nothing may win much more or less often than other cards of its cost.
 ##
 ## Spells, utility, traps, gear and fields: cards that do the same thing (the same kind, target and operation) form a family. Within a
 ## family, what a card does for each spirit spent, counting the card itself as one more spirit, must not fall as the cost rises; and no
 ## two cards of a family may cost the same.
 
-const KW_VAL := {"trample": 0.75, "guard": 0.5, "swift": 0.5, "lifelink": 0.75, "thorns": 0.5, "flying": 0.75, "stealth": 0.25,
-	"regenerate": 0.75, "sturdy": 0.75, "chill": 0.5, "pierce": 0.5, "enrage": 0.5}
-## an ability: [points it is worth before its number, points for each step of its number]
-const TR_VAL := {"rally": [0.0, 0.6], "rally_all": [0.0, 0.9], "pack": [0.0, 0.6], "center_atk": [0.0, 0.4], "spell_grow": [0.0, 0.5],
-	"feast": [0.0, 0.6], "hit_steal": [0.0, 0.6], "surge": [0.0, 0.6], "scavenge": [0.0, 0.5], "prism": [0.0, 0.6],
-	"play_draw": [1.0, 0.0], "play_heal": [0.0, 0.35], "play_ping": [0.0, 0.5], "play_zap": [0.0, 1.0], "play_stun": [0.75, 0.0],
-	"play_bounce": [0.0, 0.3], "play_ward": [0.75, 0.0], "play_spirit": [0.0, 0.9], "play_grow_allies": [0.0, 0.5], "play_weaken": [0.0, 0.4],
-	"play_kill": [0.0, 0.5], "breath_dmg": [0.0, 0.4], "breath_heal": [0.0, 0.25], "breath_draw": [0.8, 0.0], "breath_spirit": [0.0, 0.5],
-	"breath_allies": [0.0, 0.6], "breath_return": [1.0, 0.0], "play_poison": [0.6, 0.0], "end_heal": [0.0, 0.5], "end_grow": [0.0, 0.6],
-	"end_atk": [0.0, 0.8], "end_zap": [0.0, 0.8], "end_ward": [1.0, 0.0], "end_heal_me": [0.0, 0.5]}
-const MOVE_VAL := {"bite": 0.0, "charge": 0.5, "sting": 0.6, "slam": 0.8, "spit": 0.6, "volley": 0.8, "burst": 0.6}
-const SPREAD := 1.25          # how far a creature's extras may sit from the middle of its tier's before it is flagged
-
-static func extras(st: Dictionary) -> float:
-	## What a creature has beyond its tier's attack and health, in points.
-	var v: float = float(MOVE_VAL.get(String(st.pat), 0.5))
-	for k in st.kw: v += float(KW_VAL.get(String(k), 0.5))
-	var tr := String(st.tr)
-	if TR_VAL.has(tr): v += float(TR_VAL[tr][0]) + float(TR_VAL[tr][1]) * int(st.tn)
-	return v
+const LONGEST := 100         # letters on a creature card, at most
 
 static func plain(sp: String) -> Dictionary: return {"sp": sp, "v": 0, "mods": [], "lvl": 1, "grade": "living", "gen": 0}
 
 static func creatures() -> Array:
-	## [{sp, tier, extras, mid, off}] for every species, with the middle of its tier's extras and how far it sits from it.
-	var by_tier := {}; var rows := []
-	for sp in DB.species_list:                                          # creature cards only (enemies are never cards)
-		var st := Ring.stats(plain(String(sp))); var e := extras(st)
-		rows.append({"sp": String(sp), "tier": int(st.cost), "extras": e, "st": st})
-		if not by_tier.has(int(st.cost)): by_tier[int(st.cost)] = []
-		(by_tier[int(st.cost)] as Array).append(e)
-	var mid := {}
-	for t in by_tier:
-		var a: Array = by_tier[t]; a.sort(); mid[t] = float(a[a.size() / 2])
-	for r in rows: r["mid"] = float(mid[int(r.tier)]); r["off"] = float(r.extras) - float(r.mid)
-	return rows
+	## [{sp, st}] for every species that is a card.
+	return DB.species_list.map(func(sp): return {"sp": String(sp), "st": Ring.stats(plain(String(sp)))})
 
-static func creature_outliers() -> Array:
-	return creatures().filter(func(r): return absf(float(r.off)) > SPREAD)
+static func creature_problems() -> Array:
+	## What is wrong with a creature card, in words.
+	var out := []; var seen := {}
+	for c in creatures():
+		var st: Dictionary = c.st; var sp := String(c.sp); var r := Ring.row(sp); var fx := String(st.tr); var text := String(st.text)
+		if not Ring.rows().has(sp): out.append("%s: has no row in data/ring_cards.json" % sp); continue
+		var kws: Array = (st.kw as Array).duplicate(); kws.sort(); var key := fx if fx != "" else ("+".join(kws) if not kws.is_empty() else "plain, costs %d" % int(st.cost))
+		if seen.has(key): out.append("%s and %s: the same card twice (%s)" % [seen[key], sp, key])
+		seen[key] = sp
+		if (fx == "") != (text == ""): out.append("%s: %s" % [sp, "does something its card does not say" if text == "" else "says something it does not do"])
+		if text.length() > LONGEST: out.append("%s: %d letters on the card" % [sp, text.length()])
+		if text != "" and not text.ends_with("."): out.append("%s: its words end without a period" % sp)
+		if fx != "" and int(st.tn) > 1 and not text.contains(str(int(st.tn))) and not fx in ["play_refill"]: out.append("%s: its number (%d) is not on the card" % [sp, int(st.tn)])
+		for k in st.kw: if not Ring.KW.has(k): out.append("%s: no such keyword: %s" % [sp, k])
+		if String(r.tip) == "" or String(r.tip).length() > 90: out.append("%s: what it is good for is missing or too long" % sp)
+		if String(r.deck) == "": out.append("%s: belongs in no kind of deck" % sp)
+		if int(st.spd) < 1 or int(st.spd) > 9 or int(st.hp) < 1 or int(st.atk) < 0 or int(st.cost) < 1: out.append("%s: a number is out of range" % sp)
+	return out
 
 ## What one card of a family does, as a number to compare by cost: its n, plus a card drawn counted as 1.5.
 static func amount(id: String) -> float:
@@ -84,20 +70,15 @@ static func spell_problems() -> Array:
 	return out
 
 static func name_clashes() -> Array:
-	## Names that two different things share: a card and a keyword, an ability or a move.
+	## Names that two different things share: two cards, or a card and a keyword.
 	var seen := {}; var out := []
 	for id in Ring.SPELL_ORDER: seen[String(Ring.SPELLS[id].name).to_lower()] = "card " + String(id)
-	for k in Ring.KW:
+	for sp in DB.species_list:
+		var nm0 := String(DB.species[sp].name).to_lower().trim_prefix("the ")
+		if seen.has(nm0): out.append("%s: creature and %s" % [nm0, seen[nm0]])
+		seen[nm0] = "creature " + String(sp)
+	for k in Ring.KW:                                                     # (a Ward gives a ward: the words in Ring.WORDS are no names)
 		var nm := String(Ring.KW[k][0]).to_lower()
 		if seen.has(nm): out.append("%s: keyword and %s" % [nm, seen[nm]])
 		seen[nm] = "keyword " + String(k)
-	for m in Ring.MOVE:
-		var nm2 := String(Ring.MOVE[m][0]).to_lower()
-		if seen.has(nm2): out.append("%s: move and %s" % [nm2, seen[nm2]])
-		seen[nm2] = "move " + String(m)
-	for tr in Ring.TRIG:
-		var nm3 := String(Ring.TRIG[tr][0]).to_lower()
-		if nm3 in ["on play", "last breath", "round end", "rally"]: continue          # labels several abilities share on purpose
-		if seen.has(nm3) and not String(seen[nm3]).begins_with("ability"): out.append("%s: ability and %s" % [nm3, seen[nm3]])
-		seen[nm3] = "ability " + String(tr)
 	return out

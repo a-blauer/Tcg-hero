@@ -1,14 +1,14 @@
 class_name CardTag
 extends Control
-## 1.10.1: the small tags on a card: its attack, its keywords and its traits. The card draws them (CardView, SpellFace); one of these lies
+## 1.10.1: the small tags on a card: its keywords. The card draws them (CardView, SpellFace); one of these lies
 ## over each, unseen until the pointer is on it, and says what the word means. Clicks go through to whatever holds the card.
 
 const H := 13.0
-## Three families of keyword, each in its own colour: [fill, lit edge, shaded edge]. An attack is plain wood, a trait is teal.
+## Three families of keyword, each in its own colour: [fill, lit edge, shaded edge]. Plain wood is for the words that are no keyword (Ring.WORDS).
 const COL := {"hit": [Color("a03d2c"), Color("cf6c4c"), Color("6a1c1c")], "hold": [Color("3a5a96"), Color("6e92c8"), Color("22346a")], "move": [Color("4c7a3a"), Color("86ae56"), Color("2a4a28")],
-	"attack": [Color("8a6440"), Color("b8915c"), Color("5a3c28")], "trait": [Color("146169"), Color("3a8a8c"), Color("043e47")]}
-const KIND := {"trample": "hit", "pierce": "hit", "enrage": "hit", "chill": "hit", "guard": "hold", "sturdy": "hold", "thorns": "hold", "regenerate": "hold", "lifelink": "hold",
-	"swift": "move", "flying": "move", "stealth": "move"}
+	"plain": [Color("8a6440"), Color("b8915c"), Color("5a3c28")]}
+const KIND := {"trample": "hit", "charge": "hit", "poison": "hit", "chill": "hit", "guard": "hold", "sturdy": "hold", "thorns": "hold", "regenerate": "hold", "lifelink": "hold",
+	"swift": "move", "flying": "move"}
 const WORD := Color("fbf1df")
 ## The mark of each keyword, seven pixels square.
 const MARK := {
@@ -16,13 +16,12 @@ const MARK := {
 	"swift": ["#..#...", ".#..#..", "..#..#.", "...#..#", "..#..#.", ".#..#..", "#..#..."],
 	"flying": [".......", "##...##", "###.###", ".#####.", "..###..", "...#...", "......."],
 	"trample": ["#..#..#", "#..#..#", ".#.#.#.", ".......", "..###..", ".#####.", ".##.##."],
-	"stealth": [".......", "..###..", ".#...#.", "#..#..#", ".#...#.", "..###..", "......."],
+	"charge": ["...#...", "...##..", "######.", "#######", "######.", "...##..", "...#..."],
+	"poison": ["...#...", "..###..", "..###..", ".#####.", ".##.##.", ".#####.", "..###.."],
 	"lifelink": [".##.##.", "#######", "#######", "#######", ".#####.", "..###..", "...#..."],
 	"thorns": ["...#...", ".#.#.#.", "..###..", "#######", "..###..", ".#.#.#.", "...#..."],
 	"sturdy": ["#######", "#..#..#", "#######", "#.#..##", "#######", "#..#..#", "#######"],
 	"chill": ["...#...", "#..#..#", ".#.#.#.", "..###..", ".#.#.#.", "#..#..#", "...#..."],
-	"pierce": ["....###", ".....##", "....#.#", "...#...", "#.#....", ".#.....", "#.#...."],
-	"enrage": ["...#...", "..##...", "..##.#.", ".#####.", ".##.##.", ".#...#.", "..###.."],
 	"regenerate": ["...##..", "...#...", "..###..", ".##.##.", "##...##", "##.#.##", ".#####."],
 }
 

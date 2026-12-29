@@ -9,16 +9,16 @@ import sys, json, random
 from art92_people_draw import *
 
 OUT = P('assets/actors')
-HERO = dict(build='a', outfit='vest', neck='scarf', deck=True, hair='pony', arms=False)
-HAIRS = ['short', 'crew', 'sidepart', 'tousled', 'messy', 'slick', 'undercut', 'quiff', 'flattop', 'buzz', 'spiky', 'curtains', 'crest', 'receding',
-         'lowpony', 'topknot', 'mullet', 'shaggy', 'swept', 'pony', 'long', 'bob', 'bun', 'braid', 'curly', 'twin', 'afro', 'locs', 'pigtails', 'wavy',
-         'buns', 'bald']      # 0.92.11: twelve more. 1.1.2: eight more (HAIR_112), and the short cuts first
+HERO = dict(build='a', outfit='vest', neck='scarf', deck=True, hair='pony', arms=False, feats=(), face='bare')      # 1.27.0: the bodies have no face, and the narrowest jaw there is: both are laid over them
+FACED = dict(feats=FEATS, face='oval', eyes='round', brows='natural', mouth='smile', marks='plain')      # the face the rest is drawn against (a nose by build)
+HAIRS = ['short', 'crew', 'buzz', 'sidepart', 'tousled', 'messy', 'spiky', 'slick', 'undercut', 'quiff', 'swept', 'flattop', 'crest', 'topknot', 'receding', 'curtains', 'mullet', 'shaggy', 'lowpony',
+         'pony', 'long', 'wavy', 'bob', 'bun', 'buns', 'braid', 'pigtails', 'twin', 'curly', 'afro', 'locs', 'bald']      # 0.92.11: twelve more. 1.1.2: eight more (HAIR_112). 1.27.0: in the order the creator shows them, short to long
 BEARDS = ['none', 'stubble', 'moustache', 'goatee', 'short', 'chops', 'full', 'long']
 OUTFITS = ['vest', 'tunic', 'coat', 'jerkin', 'apron', 'robe', 'dress']      # 1.1.2: three more
 NECK = {'dress': None, 'robe': None}                                 # what is at the neck in each (else the scarf)
-HATS = ['none', 'cap', 'straw', 'bandana', 'hood', 'beanie', 'beret', 'headscarf', 'wizard']
-EYES = ['round', 'narrow', 'sleepy', 'lashes']                       # 0.92.11: the shape of the eyes, the marks on the face, what is worn over the eyes
-MARKS = ['rosy', 'plain', 'freckles', 'scar', 'mole']
+HATS = ['none', 'cap', 'straw', 'bandana', 'hood', 'beanie', 'beret', 'headscarf', 'wizard', 'drover', 'wrap', 'mushroom', 'circlet']      # 1.27.0: the last four
+EYES, BROWS, NOSES, MOUTHS, MARKS = EYES_ALL, BROWS_ALL, NOSES_ALL, MOUTHS_ALL, MARKS_ALL      # 0.92.11, and 1.27.0: the parts of a face (art92_people_heads.py has them drawn)
+EARS_ALL = ['round', 'pointed']; EARRINGS = ['none', 'stud', 'hoop', 'drop']
 EYEWEAR_ALL = ['none'] + EYEWEAR
 KEYED = set(KEY)                       # the hero's colours are the player's: their silhouette line is always ink
 
@@ -30,7 +30,12 @@ SWATCH = {
     'eye': ['cloth_blue', 'cloth_green', 'cloth_brown', 'hair_black', 'cloth_purple', 'gold', 'cloth_red', 'cloth_teal'],
     'cloth': ['cloth_white', 'cloth_red', 'cloth_navy', 'cloth_teal', 'cloth_yellow', 'leather', 'cloth_brown', 'berry', 'reed', 'cloth_purple',
               'cloth_blue', 'cloth_orange', 'cloth_pink', 'cloth_black', 'cloth_gray', 'fur_cream', 'ice', 'cloth_green'],
+    'lip': ['lip_natural', 'lip_rose', 'lip_coral', 'lip_red', 'lip_berry', 'lip_plum'],      # 1.27.0. The natural ones go with the skin (LIP_OF)
 }
+tri = lambda ramp, a, b, c: [rgbhex(PAL.ramp(ramp)[i]) for i in (a, b, c)]                    # dark, middle, light
+LIPS = {'lip_rose': tri('cloth_pink', 1, 2, 3), 'lip_coral': tri('petal_red', 2, 3, 4), 'lip_red': tri('petal_red', 1, 2, 3), 'lip_berry': tri('berry', 0, 1, 3), 'lip_plum': tri('petal_violet', 0, 1, 2)}
+LIP_OF = {'skin_1': tri('cloth_red', 2, 3, 4), 'skin_2': tri('cloth_red', 2, 3, 4), 'skin_3': tri('cloth_red', 1, 2, 3), 'skin_4': tri('leaf_red', 1, 2, 3), 'skin_5': tri('leaf_red', 1, 2, 3), 'skin_6': tri('leaf_red', 1, 2, 3),
+          'skin_hobgoblin': tri('leaf_red', 1, 2, 3), 'skin_goblin': tri('leaf_red', 2, 3, 4), 'stone_warm': tri('clay', 1, 2, 3), 'adamant': tri('magic_pink', 1, 2, 3)}
 # the swatches a look was made of before 0.92.0 (hex colours) and the ramp each became
 LEGACY = {
     'skin': {'#fbe0c8': 'skin_1', '#f0c29c': 'skin_2', '#e2a878': 'skin_2', '#c98a5c': 'skin_3', '#a86c42': 'skin_4', '#84502e': 'skin_5', '#5e3820': 'skin_6',
@@ -67,72 +72,64 @@ def save(img, name):
     img.save(os.path.join(OUT, name + '.png'))
 
 
-def hero():
-    """The hero's layers. Each layer is what it adds to the bare body (diff_layer), so a body and its layers laid up give exactly the dressed
-    figure; colours are keys, swapped by the game for the player's look."""
-    K = KEYED; lost = 0
-    def S(o, parts): return frame_sheet([[figure(o, v, f, parts=parts).render(keyed=K) for f in range(17)] for v in VIEWS])
-    def S_low(o, parts): return frame_sheet([[figure(o, v, f, parts=parts, low=True).render(keyed=K) for f in range(17)] for v in VIEWS])
-    body_parts = ('body', 'head')
-    bases = {}
-    for bf, build in (('', 'a'), ('f', 'f')):
-        H0 = dict(HERO, build=build)
-        bases[bf] = base = S(H0, body_parts); save(base, 'hero_body%s_0' % bf)
-        for of in OUTFITS[1:]: save(S(dict(H0, outfit=of, neck=NECK.get(of, 'scarf')), body_parts), 'hero_body%s_0_%s' % (bf, of))
-        for tier in range(1, 7): save(S(dict(H0, outfit='a%d' % tier), body_parts), 'hero_body%s_%d' % (bf, tier))
-        for tier in range(1, 7):
-            lay, n = diff_layer(base, S(dict(H0, boots=tier), body_parts)); save(lay, 'hero_boots%s_%d' % (bf, tier)); lost += n
-        lay, n = diff_layer(base, S(dict(H0, arms=True), body_parts + ('arms',))); save(lay, 'hero_arms%s' % bf); lost += n
-        cb = S(dict(H0, outfit='coat'), body_parts)
-        lay, n = diff_layer(cb, S(dict(H0, outfit='coat', arms=True), body_parts + ('arms',))); save(lay, 'hero_arms%s_coat' % bf); lost += n
-        jb = S(dict(H0, outfit='jerkin'), body_parts)                  # 1.1.2: bare arms, for the jerkin
-        lay, n = diff_layer(jb, S(dict(H0, outfit='jerkin', arms=True), body_parts + ('arms',))); save(lay, 'hero_arms%s_bare' % bf); lost += n
-        print('  build', build or 'a', 'bodies, boots and arms written')
-    base = bases['']
+def S(o, parts, low=False): return frame_sheet([[figure(o, v, f, parts=parts, low=low).render(keyed=KEYED) for f in range(17)] for v in VIEWS])
+BARE = ('body', 'head')
+
+
+def faced(build='a', **kw): return dict(HERO, build=build, **dict(FACED, nose='button' if build == 'f' else 'straight', **kw))
+
+
+def hero(only=None):
+    """The hero's layers. Each layer is what it adds to the body (diff_layer), so a body and its layers laid up give exactly the dressed figure; colors are
+    keys, swapped by the game for the player's look. 1.27.0: the bodies have no face: every part of it is a layer (Looks.face_parts lays them in order: the shape
+    of the face, ears, the shade of a hat's brim, marks, nose, mouth, earrings, brows, eyes, what is worn over the eyes). only: write just the layers with one
+    of these words in their names."""
+    lost = 0; n_ = 0
+    def put(name, make):
+        nonlocal lost, n_
+        if only and not any(k in name for k in only): return
+        im, n = make(); lost += n; n_ += 1; save(im, name)
+        if not np.array(im)[..., 3].any(): print('  EMPTY LAYER', name)
+    lay = lambda under, over, parts=BARE, low=False: (lambda: diff_layer(memo(under), S(over, parts, low)))
+    known = {}
+    def memo(o):
+        k = repr(sorted(o.items(), key=str))
+        if k not in known: known[k] = S(o, BARE)
+        return known[k]
+    for bf, b in (('', 'a'), ('f', 'f')):
+        H0 = dict(HERO, build=b); no = dict(H0, face='oval'); put('hero_body%s_0' % bf, lambda: (S(H0, BARE), 0))
+        for of in OUTFITS[1:]: put('hero_body%s_0_%s' % (bf, of), lambda: (S(dict(H0, outfit=of, neck=NECK.get(of, 'scarf')), BARE), 0))
+        for tier in list(range(1, 7)) + list(range(100, 124)): put('hero_body%s_%d' % (bf, tier), lambda: (S(dict(H0, outfit='a%d' % tier), BARE), 0)); put('hero_boots%s_%d' % (bf, tier), lay(H0, dict(H0, boots=tier)))
+        put('hero_arms%s' % bf, lay(H0, dict(H0, arms=True), BARE + ('arms',)))
+        for of, tag in (('coat', 'coat'), ('jerkin', 'bare')): put('hero_arms%s_%s' % (bf, tag), lay(dict(H0, outfit=of), dict(H0, outfit=of, arms=True), BARE + ('arms',)))
+        for v in FACES: put('hero_face%s_%s' % (bf, v), lay(H0, dict(H0, face=v)))
+        for part, L in (('eyes', EYES + ['shut']), ('brows', BROWS), ('nose', NOSES), ('mouth', MOUTHS), ('marks', MARKS[1:])):
+            for v in L: put('hero_%s%s_%s' % (part, bf, v), lay(no, dict(no, feats=(part,), hair='short', **{part: v})))
+    no = dict(HERO, face='oval'); put('hero_ears_pointed', lay(no, dict(no, ears='pointed'), BARE + ('ears',)))
+    for v in EARRINGS[1:]: put('hero_earrings_%s' % v, lay(no, dict(no, earrings=v), BARE + ('ears',)))
+    f = faced()
     for st in HAIRS[:-1]:
-        lay, n = diff_layer(base, S(dict(HERO, hair=st), body_parts + ('hair',))); save(lay, 'hero_hair_%s' % st); lost += n
-        lay, n = diff_layer(base, S_low(dict(HERO, hair=st), body_parts + ('hair',))); save(lay, 'hero_hair_%s_low' % st); lost += n
-    for st in BEARDS[1:]:
-        lay, n = diff_layer(base, S(dict(HERO, beard=st), body_parts + ('beard',))); save(lay, 'hero_beard_%s' % st); lost += n
-    for h in HATS[1:]:
-        lay, n = diff_layer(base, S(dict(HERO, hat=h), body_parts + ('hat',))); save(lay, 'hero_hat_%s' % h); lost += n
-    for tier in range(1, 7):
-        lay, n = diff_layer(base, S(dict(HERO, helm=tier), body_parts + ('helm',))); save(lay, 'hero_helm_%d' % tier); lost += n
-    full = base.copy(); full.alpha_composite(Image.open(os.path.join(OUT, 'hero_hair_pony.png'))); full.alpha_composite(Image.open(os.path.join(OUT, 'hero_arms.png')))
-    save(full, 'hero_full')
-    # the old 32 x 32 sheets (only the title art reads them now): the same figure, rows 7 to 38 of each frame
-    for name, im in (('tamer', full), ('tamer_body', _with(base, 'hero_hair_pony'))):
-        small = Image.new('RGBA', (544, 96))
-        for r in range(3):
-            for f in range(17): small.alpha_composite(im.crop((f * W, r * H + 7, f * W + W, r * H + 39)), (f * W, r * 32))
-        save(small, name)
-    print('hero layers written; pixels a layer wanted to take away:', lost)
+        for low in (False, True): put('hero_hair_%s%s' % (st, '_low' if low else ''), lay(f, dict(f, hair=st), BARE + ('hair',), low))
+    for st in BEARDS[1:]: put('hero_beard_%s' % st, lay(f, dict(f, beard=st), BARE + ('beard',)))
+    for h in HATS[1:]:                                                 # the shade a brim throws lies under the face, the hat over it
+        def shade(under):
+            im, n = diff_layer(memo(no), S(dict(no, hat=h), BARE + ('hat',))); a = np.array(im); skin = np.isin([rgbhex(c) for c in a[..., :3].reshape(-1, 3)], tones_of(KEY['skin'], True)[:5]).reshape(a.shape[:2]) & (a[..., 3] > 0) & (np.array(memo(no))[..., 3] > 0); a[~skin if under else skin] = 0; return Image.fromarray(a, 'RGBA'), 0 if under else n
+        put('hero_hat_%s' % h, lambda: shade(False))
+        if h in SHADES: put('hero_shade_%s' % h, lambda: shade(True))
+    for tier in list(range(1, 7)) + list(range(100, 124)): put('hero_helm_%d' % tier, lay(f, dict(f, helm=tier), BARE + ('helm',)))
+    for w in EYEWEAR: put('hero_eyewear_%s' % w, lay(f, dict(f, eyewear=w), BARE + ('eyewear',)))
+    if not only:
+        full = _with(S(faced(), BARE), 'hero_hair_pony', 'hero_arms'); save(full, 'hero_full')
+        # the old 32 x 32 sheets (only the title art reads them now): the same figure, rows 7 to 38 of each frame
+        for name, im in (('tamer', full), ('tamer_body', _with(S(faced(), BARE), 'hero_hair_pony'))):
+            small = Image.new('RGBA', (544, 96))
+            for r in range(3):
+                for f_ in range(17): small.alpha_composite(im.crop((f_ * W, r * H + 7, f_ * W + W, r * H + 39)), (f_ * W, r * 32))
+            save(small, name)
+    print('hero layers written:', n_, '; pixels a layer wanted to take away:', lost)
 
 
-def hero_more(only=None):
-    """0.92.11: the hero's new layers: the twelve new hairstyles (and their cut under a hat), the new beards and hats, and the face: eye shapes,
-    marks and eyewear, each what it changes on the bare body. Leaves every layer that was there before as it was."""
-    K = KEYED; lost = 0
-    def S(o, parts, low=False): return frame_sheet([[figure(o, v, f, parts=parts, low=low).render(keyed=K) for f in range(17)] for v in VIEWS])
-    body_parts = ('body', 'head'); base = S(HERO, body_parts)
-    same = np.array_equal(np.array(base), np.array(Image.open(os.path.join(OUT, 'hero_body_0.png')).convert('RGBA')))
-    print('  the bare body matches hero_body_0.png:', same)
-    jobs = []
-    for st in NEW_HAIR + HAIR_112:
-        jobs += [('hero_hair_%s' % st, dict(HERO, hair=st), body_parts + ('hair',), False), ('hero_hair_%s_low' % st, dict(HERO, hair=st), body_parts + ('hair',), True)]
-    for st in ('stubble', 'moustache', 'goatee', 'chops', 'long'): jobs.append(('hero_beard_%s' % st, dict(HERO, beard=st), body_parts + ('beard',), False))
-    for h in ('beanie', 'beret', 'headscarf', 'wizard'): jobs.append(('hero_hat_%s' % h, dict(HERO, hat=h), body_parts + ('hat',), False))
-    for e in EYES[1:]: jobs.append(('hero_eyes_%s' % e, dict(HERO, eyes=e), body_parts, False))
-    for mk in MARKS[1:]: jobs.append(('hero_marks_%s' % mk, dict(HERO, marks=mk), body_parts, False))
-    HF = dict(HERO, build='f'); base_f = S(HF, body_parts)             # 1.1.2: a woman's face is drawn differently, so what changes it is drawn again on hers
-    for e in EYES[1:]: jobs.append(('hero_eyesf_%s' % e, dict(HF, eyes=e), body_parts, False))
-    for mk in MARKS[1:]: jobs.append(('hero_marksf_%s' % mk, dict(HF, marks=mk), body_parts, False))
-    for w in EYEWEAR: jobs.append(('hero_eyewear_%s' % w, dict(HERO, eyewear=w), body_parts + ('eyewear',), False))
-    for name, o, parts, low in jobs:
-        if only and not any(k in name for k in only): continue
-        lay, n = diff_layer(base_f if o.get('build') == 'f' else base, S(o, parts, low)); save(lay, name); lost += n
-        if not np.array(lay)[..., 3].any(): print('  EMPTY LAYER', name)
-    print('new hero layers written:', len(jobs), '; pixels a layer wanted to take away:', lost)
+SHADES = ('cap', 'straw', 'wizard', 'drover')                         # hats with a brim that shades the brow
 
 
 def _with(base, *layers):
@@ -159,7 +156,9 @@ def data():
     keys = {('hair' if s == 'hair' else s): v for s, v in keys.items()}
     tones = {}
     for g, grp in SWATCH.items():
-        for r in grp: tones[r] = tones_of(r, g == 'skin')
+        for r in grp:
+            if g == 'lip': t = LIPS.get(r, LIP_OF['skin_2']); tones[r] = [t[0], t[1], t[2], t[2], t[2], t[0]]
+            else: tones[r] = tones_of(r, g == 'skin')
     for r in KEY.values(): tones.setdefault(r, tones_of(r))
     legacy = {}
     for grp in LEGACY.values(): legacy.update(grp)
@@ -168,8 +167,9 @@ def data():
         for c in ts[:5]:
             if c in seen and seen[c] != k: print('  KEY CLASH', c, k, seen[c])
             seen[c] = k
+    LIP_OF_ = {k: [t[0], t[1], t[2], t[2], t[2], t[0]] for k, t in LIP_OF.items()}
     d = dict(scale=1.2, keys=keys, swatch=SWATCH, tones=tones, legacy=legacy, shoulders=shoulders('a'), shoulders_f=shoulders('f'), hairs=HAIRS, beards=BEARDS,
-             outfits=OUTFITS, hats=HATS, eyes=EYES, marks=MARKS, eyewear=EYEWEAR_ALL, default=dict(KEY), children=sorted(KIDS), arm_len=6)
+             outfits=OUTFITS, hats=HATS, eyes=EYES, marks=MARKS, eyewear=EYEWEAR_ALL, faces=FACES, brows=BROWS, noses=NOSES, mouths=MOUTHS, ears=EARS_ALL, earrings=EARRINGS, shades=list(SHADES), lip_of=LIP_OF_, default=dict(KEY, lip='lip_natural'), children=sorted(KIDS), arm_len=6)
     json.dump(d, open(P('data/humans.json'), 'w'))
     print('data/humans.json written:', len(tones), 'swatch ramps,', len(legacy), 'old colours mapped')
 
@@ -257,6 +257,8 @@ def crowd():
             cols['hair'] = next(h for h in pick if night_apart(cols['skin'], h))
         if not fem and hair == 'pony': o['hair'] = {33: 'short', 39: 'messy'}.get(i, 'lowpony')      # 1.25.0: a tail high on the side is a girl's, and the player took two bearded men for women
         PEOPLE['villager_m%02d' % (i + 1)] = o
+    for n in ('villager_m16', 'villager_m38'): PEOPLE[n]['beard'] = 'stubble'      # 1.27.0: two young men with a tail at the nape, and a woman with her hair cut short: nobody should have to look twice
+    PEOPLE['villager_m39']['earrings'] = 'hoop'
 
 
 KIDS = {
@@ -375,6 +377,6 @@ if __name__ == '__main__':
     what = sys.argv[1] if len(sys.argv) > 1 else 'all'
     if what in ('all', 'data'): data()
     if what in ('all', 'hero'): hero()
-    if what in ('all', 'more'): hero_more(sys.argv[2:] or None)
+    if what == 'more': hero(sys.argv[2:])
     if what in ('all', 'folk'): folk()
     if what == 'one': folk(sys.argv[2:])

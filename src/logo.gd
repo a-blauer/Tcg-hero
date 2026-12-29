@@ -63,13 +63,14 @@ static func ink(logo: Dictionary) -> Dictionary:
 		var k: int = order[u] if u < 4 and sum[order[u]] > total * 0.15 else order[0]
 		out[DB.INKS[k]] = int(out.get(DB.INKS[k], 0)) + 1
 	return out
-static func draw_back(ci: CanvasItem, r: Rect2, logo: Dictionary) -> void:
+static func draw_back(ci: CanvasItem, r: Rect2, logo: Dictionary, fill := false) -> void:
+	## fill: a small one fills the rectangle too, cut down from the full back (1.27.0: the cards lying on the benches), instead of being drawn at its own size in the middle.
 	## The back of a card, drawn into a rectangle (0.92.0: the drawn backs in assets/ui/card_backs.png, at their own size): a full card
 	## (136 x 226) or a small one (40 x 52) shows its drawing whole; any other size shows the middle of the full back with the gold rules and
 	## corners laid along its own edges. The shop's mark sits in the medallion at its own 16 pixels, never blown up.
 	var i := clampi(int(logo.get("back", 0)), 0, BACKS.size() - 1); var tex: Texture2D = DB.t("ui/card_backs"); r = Rect2(r.position.round(), r.size.round())
 	var mk := texture(logo); var c := r.get_center()
-	if r.size.x <= 60.0 or r.size.y <= 70.0:                        # the small back, centred in the rectangle
+	if not fill and (r.size.x <= 60.0 or r.size.y <= 70.0):         # the small back, centred in the rectangle
 		var at := (c - Vector2(20, 26)).round(); ci.draw_texture_rect_region(tex, Rect2(at, Vector2(40, 52)), Rect2(i * 40, 226, 40, 52))
 		ci.draw_texture_rect(mk, Rect2(at + Vector2(12, 18), Vector2(16, 16)), false); return
 	var w := minf(r.size.x, 136.0); var h := minf(r.size.y, 226.0); var o := (r.position + (r.size - Vector2(w, h)) / 2.0).round()

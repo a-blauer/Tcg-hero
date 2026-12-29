@@ -810,10 +810,10 @@ func _send_folk() -> void:
 	if wanted.has(shop) and not w.town.queue.is_empty() and w.town.queue[0].get("ready", false):      # who is at the counter, so a joiner can serve them
 		var c: Dictionary = w.town.queue[0]
 		head = {"cid": c.n.get_instance_id(), "what": w.town.carrying(c).to_lower() if not c.has("card") else w.town.carrying(c), "bill": w.town.bill(c), "price": int(c.get("price", 0)), "exact": c.get("exact", false), "kind": String(c.get("kind", "browser")),
-			"goods": c.get("goods", []), "haggled": c.get("haggled", false), "behind": w.town.queue.size() - 1}
+			"goods": c.get("goods", []), "behind": w.town.queue.size() - 1}
 		if c.has("card"): head["card"] = c.card
 		w.town.counter_ready(c)                                          # a joiner gets the whole counter: who this is, what they think of the shop, and how the haggling stands
-		for k in ["also_gold", "also_words", "who", "open", "limit", "margin", "pat", "pat0", "settled", "deal", "greeted", "chatted", "names", "crossed", "said", "last", "drop", "pickup", "entrant", "ename"]:      # 0.90.0: and a repair
+		for k in ["also", "also_gold", "also_words", "lot", "who", "open", "limit", "margin", "pat", "pat0", "settled", "deal", "greeted", "chatted", "names", "crossed", "said", "last", "drop", "pickup", "entrant", "ename"]:      # 0.90.0: and a repair
 			if c.has(k): head[k] = c[k]
 		head["perks"] = [G.perk("read_room") > 0.0]
 	for a in wanted:
@@ -895,10 +895,9 @@ func sale_(what: String, cid: int, price: int, text: String) -> void:
 		if is_instance_valid(c.n) and c.n.get_instance_id() == cid:
 			match what:
 				"hold": c["serving"] = 1.2
-				"price": c["price"] = price; c["haggled"] = true; w.town.bubble(c)
 				"name", "greet", "chat", "ask": w.town.counter_do(c, what, price, text)      # said by a joiner, done here where the customer is
 				"sell":
-					w.town.serve(c, int(c.price) if c.has("card") else price, true, String(peers.get(from, {}).get("name", "A friend")))      # at the price agreed here, whatever the joiner's screen last showed
+					w.town.serve(c, price, true, String(peers.get(from, {}).get("name", "A friend")))      # at the price agreed here, whatever the joiner's screen last showed
 					told_.rpc_id(from, "toast", [w.town.last_sale, "gold"])
 				"out": w.town.walk_out(c, text)
 			return

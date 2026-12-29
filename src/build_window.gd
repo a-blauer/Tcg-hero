@@ -52,7 +52,7 @@ func _init(h) -> void:
 func _on_shelf(id: String) -> bool: return _list(shelf).has(id)
 func _first_open() -> String:
 	## Open on whatever the journal is asking for, if it is a building; otherwise the first thing on the shelf.
-	var want: String = {"press": "paper_mill", "blank": "ink_vat", "card": "card_press" if G.count_of("card_press") == 0 else "card_cutter", "study": "library"}.get(DB.JOURNAL[min(int(G.state.journal), DB.JOURNAL.size() - 1)][0], "")
+	var want: String = {"press": "paper_mill", "blank": "ink_vat", "print": "card_press", "card": "card_cutter", "case": "market_stall", "study": "library"}.get(DB.JOURNAL[min(int(G.state.journal), DB.JOURNAL.size() - 1)][0], "")
 	if want == "cottage" and G.has_building("cottage"): want = "craft_table"
 	if want != "" and not G.has_building(want):
 		for i in SHELVES.size():

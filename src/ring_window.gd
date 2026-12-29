@@ -238,7 +238,7 @@ func _sync(st: Dictionary = {}, lag := 0.0) -> void:
 			live[int(u.id)] = true
 			var f := {"hp": int(u.hp), "stun": bool(u.stun), "poison": int(u.poison), "fresh": bool(u.fresh), "atk": Ring.atk_of(st, side, u), "max": int(u.max), "shield": bool(u.shield),
 				"chill": int(u.chill), "twice": bool(u.twice), "haste": bool(u.haste), "gear": String(u.get("gear", "")), "side": side, "lane": l, "rally": 0,
-				"kws": Ring.kws_of(st, u), "mute": bool(u.get("mute", false)), "disarm": bool(u.get("disarm", false)), "regen": bool(u.get("regen", false))}      # 0.91.0: keywords and the states they bring
+				"kws": Ring.kws_of(st, u), "mute": bool(u.get("mute", false)), "regen": bool(u.get("regen", false)), "rest": bool(u.rest), "held": Ring.name_of(u.held.card) if u.held != null else "", "fx": Ring._tr(u)}      # 0.91.0: keywords and the states they bring
 			if not disp.has(int(u.id)):
 				var nd := {"id": int(u.id), "card": u.card, "st": u.st, "ox": 0.0, "oy": 0.0, "flash": 0.0, "tint": Color.WHITE, "alpha": 1.0, "born": 0.0, "frame": 0, "grow": 1.0}
 				nd.merge(f, true); disp[int(u.id)] = nd
@@ -460,6 +460,7 @@ func _diff(a: Dictionary, b: Dictionary) -> Dictionary:
 			var x := {"side": side, "lane": l}
 			if not bu.has(int(u.id)):
 				x["gone"] = "bounce" if ((b.hand[side] as Array).has(u.card) and not (a.hand[side] as Array).has(u.card)) else "fall"
+				if (b.units[1 - side] as Array).any(func(q): return q != null and q.held != null and int(q.held.id) == int(u.id)): x["gone"] = "held"
 			else:
 				var v: Dictionary = bu[int(u.id)][2]
 				if int(v.hp) != int(u.hp): x["dhp"] = int(v.hp) - int(u.hp)
@@ -474,7 +475,6 @@ func _diff(a: Dictionary, b: Dictionary) -> Dictionary:
 				if v.twice and not u.twice: x["twice"] = true
 				if (int(u.poison) > 0 and int(v.poison) == 0) or (u.stun and not v.stun): x["cured"] = true
 				if bool(v.get("mute", false)) and not bool(u.get("mute", false)): x["mute"] = true      # 0.91.0
-				if bool(v.get("disarm", false)) and not bool(u.get("disarm", false)): x["disarm"] = true
 				var nk: Array = Ring.kws_of(b, v).filter(func(k): return not Ring.kws_of(a, u).has(k))
 				if not nk.is_empty() and not x.has("mute"): x["kw"] = nk
 				if int(bu[int(u.id)][1]) != l: x["moved"] = int(bu[int(u.id)][1])
@@ -490,7 +490,7 @@ func _diff(a: Dictionary, b: Dictionary) -> Dictionary:
 static func change_words(x: Dictionary) -> Array:
 	## A creature's change, as a few short labels: [[text, color], ...].
 	var out := []
-	if x.has("gone"): out.append(["Dies" if String(x.gone) == "fall" else "To hand", Color("ff6a5a") if String(x.gone) == "fall" else Color("c8e0ff")]); return out
+	if x.has("gone"): out.append([{"fall": "Dies", "held": "Swallowed"}.get(String(x.gone), "To hand"), Color("ff6a5a") if String(x.gone) == "fall" else Color("c8e0ff")]); return out
 	var dh := int(x.get("dhp", 0)); var dm := int(x.get("dmax", 0))
 	if dh < 0: out.append(["-%d" % -dh, Color("ff8a6a")])
 	elif dh > 0 and dm > 0: out.append(["+%d health" % dh, Color("a8f0a8")])
@@ -505,7 +505,6 @@ static func change_words(x: Dictionary) -> Array:
 	if x.get("twice", false): out.append(["Attacks twice", Color("ffb060")])
 	if x.get("cured", false): out.append(["Cured", Color("e8fff0")])
 	if x.get("mute", false): out.append(["Silenced", Color("c8c0d8")])
-	if x.get("disarm", false): out.append(["Disarmed", Color("8ac8ff")])
 	for k in x.get("kw", []): out.append([String(Ring.KW[k][0]), Color("ffe8a0")])
 	if x.has("moved"): out.append(["Moves", Color("c8e0ff")])
 	return out
@@ -554,12 +553,14 @@ func _summon_fx(side: int, lane: int, pre: Dictionary, post: Dictionary) -> void
 	if (pre.trap[1 - side] as Array).has("bog_trap") and not (post.trap[1 - side] as Array).has("bog_trap"):      # 0.91.0
 		fx_tag = "bog_trap"; _fx("drip", 0.1, 0.8, p + Vector2(0, -10), p, Color("6a7a40"), {"r": 20.0}); _fx("rope", 0.2, 0.6, p + Vector2(0, -14), p, Color("8a9a50"), {"r": 22.0}); _snd(0.2, "water_3", 0.6); fx_tag = ""
 	var nu = post.units[side][lane]
-	if nu != null and Ring._tr(nu).begins_with("play_"):              # 0.91.0: its "When played" goes off as it lands
-		var tp := _unit_mid(side, lane); _fx("glow", 0.25, 0.5, tp, tp, Color("ffe08a"), {"r": 26.0}); _pop(0.28, tp + Vector2(0, -40), String(Ring.TRIG[Ring._tr(nu)][0]), Color("ffe08a"))
-		if Ring._tr(nu) in ["play_ping", "play_stun", "play_bounce", "play_weaken", "play_kill"] and pre.units[1 - side][lane] != null: _fx("beam", 0.3, 0.4, tp, _unit_mid(1 - side, lane), Color("ffd08a"))
-		if Ring._tr(nu) == "play_zap":
-			for q in _units_of(pre, 1 - side): _fx("bolt", 0.3, 0.35, tp, q[0], Color("ffd08a"), {"w": 1.0})
-	var dd: Dictionary = _diff(pre, post)
+	var dd: Dictionary = _diff(pre, post); var fx1 := Ring._tr(nu)
+	if fx1.begins_with("play_") or fx1 in ["asleep", "start_ward"]:       # 0.91.0: its "When played" goes off as it lands
+		var tp := _unit_mid(side, lane); var facing: bool = pre.units[1 - side][lane] != null
+		if not (fx1 in ["play_push", "play_swallow", "play_mimic", "play_eat"] and dd.u.size() <= 1): _fx("glow", 0.25, 0.5, tp, tp, Color("ffe08a"), {"r": 26.0}); _pop(0.28, tp + Vector2(0, -40), String(Ring.DOES.get(fx1, "When played")), Color("ffe08a"))
+		if fx1 in ["play_ping", "play_stun", "play_weaken", "play_push", "play_swallow", "play_eat", "play_mimic"] and facing: _fx("beam", 0.3, 0.4, tp, _unit_mid(1 - side, lane), Color("ffd08a"))
+		if fx1 in ["play_zap_all", "play_chill_all", "play_bounce_all", "play_quake", "play_destroy_all"]:
+			for q in _units_of(pre, 1 - side) + (_units_of(pre, side) if fx1 in ["play_quake", "play_destroy_all"] else []): _fx("bolt", 0.3, 0.35, tp, q[0], Color("ffd08a"), {"w": 1.0})
+		if fx1 in ["play_face", "play_steal"]: _fx("beam", 0.3, 0.4, tp, _hero_at(1 - side), Color("ffd08a"))
 	for id in dd.u:
 		var x: Dictionary = dd.u[id]
 		if x.has("new"): continue
@@ -567,6 +568,8 @@ func _summon_fx(side: int, lane: int, pre: Dictionary, post: Dictionary) -> void
 		for k in mini(2, ww.size()): _pop(0.32 + 0.12 * k, _unit_mid(int(x.side), int(x.lane)) + Vector2(0, -20 - 12 * k), String(ww[k][0]), ww[k][1])
 		if String(x.get("gone", "")) == "bounce" and disp.has(id): disp[id]["gone_fly"] = true; _fx("fly", 0.3, 0.55, unit_pos(int(x.side), int(x.lane)), _hand_at(int(x.side)), Color.WHITE, {"card": disp[id].card, "side": int(x.side)})
 	if int(dd.hp[side]) > 0: _pop(0.2, _hero_at(side) + Vector2(0, -22), "+%d" % int(dd.hp[side]), Color("a8f0a8")); _fx("motes", 0.0, 0.7, _hero_at(side) + Vector2(0, 20), Vector2.ZERO, Color("7ae0a0"), {"r": 16.0, "n": 8, "plus": true})
+	if int(dd.hp[1 - side]) < 0: _pop(0.55, _hero_at(1 - side) + Vector2(0, -26), "%d" % int(dd.hp[1 - side]), Color("ff6a5a"), true); _cue(0.55, func(): hurt_t[1 - side] = 0.35; Sfx.play("hurt", 0.6))      # 1.27.0: a Cinder Imp
+	for sd in 2: if int(dd.hp[sd]) != 0: var sd2: int = sd; _cue(0.5, func(): show_hp[sd2] = int(post.hp[sd2]))
 	fx_lag = 0.0
 
 func _play_fx(side: int, card: Dictionary, at: Array, pre: Dictionary, post: Dictionary) -> void:
@@ -779,9 +782,8 @@ func _recipe(side: int, id: String, at: Array, pre: Dictionary, diff: Dictionary
 			_fx("plates", 0.0, 0.6, me + Vector2(0, 10), me, Color("8ac070"), {"r": 22.0}); _fx("icon", 0.1, 0.6, src, _row_at(side), Color("8ac070"), {"icon": String(Ring.SPELL_ICON[id])}); _snd(0.0, "thud", 0.6); return 0.4
 		"kin_fury", "pack_unity":
 			if id == "kin_fury":
-				var el0 := String(pre.units[int(at[0])][int(at[1])].st.el) if tid != 0 else ""
 				for q in mine:
-					if int(q[1]) != tid and String(pre.units[side][int(q[2])].st.el) == el0: _fx("beam", 0.0, 0.5, q[0], tg, Color("ffb060"))
+					if int(q[1]) != tid: _fx("beam", 0.0, 0.5, q[0], tg, Color("ffb060"))
 				_fx("flare", 0.1, 0.6, tg, tg, Color("ff8a3a"), {"r": 20.0}); _pulse(0.3, tid)
 			else:
 				for q in mine: _fx("beam", 0.0, 0.5, q[0], me + Vector2(0, -10), Color("ffb060")); _pulse(0.3, int(q[1]))
@@ -873,8 +875,7 @@ func _recipe(side: int, id: String, at: Array, pre: Dictionary, diff: Dictionary
 			if not pre.hand[side].is_empty() and pre.hand[side].size() > 1: _fx("smoke", 0.0, 0.5, _hand_at(side) + (Vector2(-140, -10) if side == 0 else Vector2(0, 10)), Vector2.ZERO, Color("a89880"), {"r": 12.0})
 			_fx("cards", 0.15, 0.7, _deck_at(side), _hand_at(side), Color.WHITE, {"n": 2}); _snd(0.0, "paper", 0.6); return 0.4
 		"kindred_call", "arcane_search":
-			var ic: String = ("el_" + String(pre.units[int(at[0])][int(at[1])].st.el)) if id == "kindred_call" and pre.units[int(at[0])][int(at[1])] != null else "book"
-			_fx("icon", 0.0, 0.5, tg if id == "kindred_call" else src, _deck_at(side), Color("c8e0ff"), {"icon": ic}); _fx("cards", 0.4, 0.55, _deck_at(side), _hand_at(side), Color.WHITE, {"n": 1})
+			_fx("icon", 0.0, 0.5, src, _deck_at(side), Color("c8e0ff"), {"icon": "paw" if id == "kindred_call" else "book"}); _fx("cards", 0.4, 0.55, _deck_at(side), _hand_at(side), Color.WHITE, {"n": 1})
 			if id == "arcane_search": _fx("glint", 0.35, 0.4, _deck_at(side), Vector2.ZERO, Color("fff6c0"), {"r": 10.0})
 			_snd(0.0, "card", 0.5); return 0.45
 		"exhume":
@@ -898,10 +899,12 @@ func _recipe(side: int, id: String, at: Array, pre: Dictionary, diff: Dictionary
 			if id == "arcane_echo": _fx("cards", 0.25, 0.6, _deck_at(side), _hand_at(side), Color.WHITE, {"n": 1 + k4})
 			else: _fx("stream", 0.2, 0.6, src, _pool_at(side), Color("6aa8ff"), {"n": 6 + 3 * k4})
 			_snd(0.0, "bell", 0.5); return 0.4
-		"royal_decree", "heirloom":
-			if id == "royal_decree": _fx("icon", 0.0, 0.5, tg + Vector2(0, -50), tg + Vector2(0, -22), Color("ffd75e"), {"icon": "gold"}); _fx("ring", 0.4, 0.5, tg, tg, Color("ffd75e"), {"r": 30.0}); _fx("glint", 0.45, 0.4, tg + Vector2(-10, -16), tg, Color("fff6c0"), {"r": 12.0}); _pulse(0.45, tid)
-			else: _fx("glint", 0.0, 0.5, src, src, Color("ffd75e"), {"r": 14.0}); _fx("glow", 0.0, 0.5, src, src, Color("ffd75e"), {"r": 20.0}); _fx("cards", 0.3, 0.6, _deck_at(side), _hand_at(side), Color("fff0c0"), {"n": int(diff.hand[side]) + 1})
-			_snd(0.0, "bell", 0.6); return 0.45
+		"royal_decree":                                                 # 1.27.0: nobody fights this round: a gold line falls between the two sides
+			var mid := Vector2(MID, MID_Y); _fx("ring", 0.0, 0.8, mid, mid, Color("ffd75e"), {"r": 130.0}); _fx("beam", 0.1, 0.8, Vector2(LANE_X[0] - 60.0, MID_Y), Vector2(LANE_X[2] + 60.0, MID_Y), Color("ffd75e"))
+			for q in mine + theirs: _fx("glint", 0.3, 0.5, q[0], q[0], Color("fff6c0"), {"r": 12.0})
+			_snd(0.0, "bell", 0.8); return 0.4
+		"heirloom":
+			_fx("icon", 0.0, 0.5, tg + Vector2(0, -50), tg + Vector2(0, -10), Color("ffd75e"), {"icon": String(Ring.SPELL_ICON[id])}); _fx("glint", 0.4, 0.5, tg, tg, Color("ffd75e"), {"r": 14.0}); _pulse(0.45, tid); _snd(0.0, "bell", 0.6); return 0.45
 		"prism_burst":
 			var cols := [Color("ff8a8a"), Color("8ae0ff"), Color("ffe08a"), Color("a8f0a8")]
 			for i in 3: _fx("beam", 0.04 * i, 0.4, src + Vector2(0, (i - 1) * 6), tg, cols[i])
@@ -1044,7 +1047,10 @@ func _begin(e: Dictionary) -> void:
 		"trig":                                                           # 0.91.0: a creature's own ability goes off
 			e.d = 1.1; var tp := _unit_mid(int(e.side), int(e.lane))
 			_fx("glow", 0.0, 0.45, tp, tp, Color("ffe08a"), {"r": 24.0}); _pop(0.0, tp + Vector2(0, -30), String(e.text), Color("ffe08a")); Sfx.play("bell", 0.3)
-			if e.has("left") and disp.has(int(e.id)): disp[int(e.id)].hp = int(e.left); disp[int(e.id)].max = maxi(int(disp[int(e.id)].max), int(e.left))
+			if disp.has(int(e.id)):
+				var dt: Dictionary = disp[int(e.id)]
+				if e.has("left"): dt.hp = int(e.left); dt.max = maxi(int(dt.max), int(e.left))
+				for q in ["atk", "shield", "stun", "poison"]: if e.has(q): dt[q] = e[q]      # 1.27.0: what has become of it shows at once
 			if e.has("php"): show_hp[int(e.php[0])] = int(e.php[1])
 		"heal_p":                                                         # Lifelink
 			e.d = 0.85; var hh := _hero_at(int(e.side)); show_hp[int(e.side)] = int(e.left)
@@ -1066,17 +1072,28 @@ func _begin(e: Dictionary) -> void:
 		"stunned":
 			e.d = 1.0; var sp9 := unit_pos(int(e.side), int(e.lane)) + Vector2(0, -44); _fx("motes", 0.0, 0.5, sp9, sp9 + Vector2(0, -8), Color("fff6a0"), {"r": 14.0, "n": 8})      # 0.90.0: the stars burst as the blow is missed; no word
 			if disp.has(int(e.id)): disp[int(e.id)].stun = false
+		"rest":                                                          # 1.27.0: asleep, or getting its breath back
+			e.d = 0.8; var sp8 := unit_pos(int(e.side), int(e.lane)) + Vector2(0, -44); _pop(0.0, sp8, "Z z z", Color("c8d4f0"))
+			if disp.has(int(e.id)): disp[int(e.id)].rest = false
+		"join":                                                          # one that another has made, or has let out, takes its place
+			e.d = 0.8; var ju: Dictionary = e.u; var jp := slot_rect(int(e.side), int(e.lane)).get_center(); _fx("ring", 0.0, 0.5, jp, jp, Color("ffe8b0"), {"r": 34.0}); _fx("motes", 0.0, 0.5, jp, jp, Color("ffe8b0"), {"r": 24.0, "n": 8}); Sfx.play("summon", 0.5)
+			disp[int(e.id)] = {"id": int(e.id), "card": ju.card, "st": ju.st, "ox": 0.0, "oy": 0.0, "flash": 0.0, "tint": Color.WHITE, "alpha": 1.0, "born": 0.0, "frame": 0, "grow": 1.0, "hp": int(ju.hp), "max": int(ju.max), "stun": bool(ju.stun), "poison": int(ju.poison), "fresh": true, "atk": int(ju.st.atk) + int(ju.buff),
+				"shield": bool(ju.shield), "chill": int(ju.chill), "twice": false, "haste": false, "gear": String(ju.gear), "side": int(e.side), "lane": int(e.lane), "rally": 0, "kws": (ju.kw as Array).duplicate(), "mute": bool(ju.mute), "regen": bool(ju.regen), "rest": bool(ju.rest), "held": "", "fx": Ring._tr(ju)}
+		"leave":                                                         # it goes back to its owner's hand
+			e.d = 0.8; Sfx.play("card", 0.5)
+			if disp.has(int(e.id)): _fx("fly", 0.0, 0.55, unit_pos(int(e.side), int(e.lane)), _hand_at(int(e.side)), Color.WHITE, {"card": disp[int(e.id)].card, "side": int(e.side)}); disp.erase(int(e.id))
 		"fall":
 			e.m = 0.45; e.d = 0.9; Sfx.play("c_die", 0.5)
 			if disp.has(int(e.id)):
 				var fc0 := slot_rect(int(e.side), int(e.lane)).get_center()
 				_fx("smoke", 0.1, 0.6, fc0, Vector2.ZERO, Color("d8d0c0"), {"r": 22.0}); _fx("shards", 0.05, 0.5, fc0, Vector2.ZERO, Color("e8e0d0"), {"r": 26.0})
 		"round_end": e.d = 0.5
+	if String(e.t) in ["trig", "zap", "poison"] and not queue.is_empty() and String(queue[0].t) == String(e.t) and String(queue[0].get("text", "")) == String(e.get("text", "")) and str(queue[0].get("from", "")) == str(e.get("from", "")): e.d = 0.1      # 1.27.0: the same thing done to several of them is shown all at once
 
 func _who(id: int, cap := true) -> String:
 	## A creature in play by name, with whose it is when it is yours.
 	if not disp.has(id): return "It" if cap else "it"
-	var d: Dictionary = disp[id]; var nm := _card_name(d.card); return nm if int(d.side) == 1 else (("Your " if cap else "your ") + nm)
+	var d: Dictionary = disp[id]; var nm := _card_name(d.card); return nm if int(d.side) == 1 else (("Your " if cap else "your ") + nm.trim_prefix("The "))
 
 func _words(e: Dictionary) -> String:
 	## 1.7.0: one beat of the match in plain words, for the slip beside the mat (and the strap, while the rival's card is held up).
@@ -1100,7 +1117,10 @@ func _words(e: Dictionary) -> String:
 		"spell": return "%s triggers a trap." % _who(id, false)
 		"block": return "%s blocks the attack." % _who(id)
 		"poison": return "%s takes poison damage." % _who(id, false)
-		"stunned": return "%s is stunned and cannot attack." % _who(id)
+		"stunned": return "%s is stunned and can't attack." % _who(id)
+		"rest": return "%s is resting." % _who(id)
+		"join": return "%s joins the fight." % (("Your " + _card_name(e.u.card).trim_prefix("The ")) if int(e.side) == 0 else _card_name(e.u.card))
+		"leave": return "%s goes back to hand." % _who(id)
 		"fall": return "%s dies." % _who(id)
 		"note": return ("Your " if int(e.side) == 0 else "Their ") + String(e.text)
 	return ""
@@ -1115,7 +1135,8 @@ func _beat_of(e: Dictionary) -> Dictionary:
 		"hit", "splash", "zap", "poison": out.b = one.call(int(e.id)); out.n = int(e.get("dmg", 0)); out.k = "hit"
 		"face": out.b = {"hero": int(e.side)}; out.n = int(e.dmg); out.k = "hit"
 		"heal_p": out.b = {"hero": int(e.side)}; out.n = int(e.n); out.k = "heal"
-		"trig", "stunned", "block", "fall", "spell": out.a = one.call(int(e.get("id", -1)))
+		"trig", "stunned", "rest", "block", "fall", "leave", "spell": out.a = one.call(int(e.get("id", -1)))
+		"join": out.a = {"card": e.u.card, "side": int(e.side)}
 	var who: Dictionary = out.a if not (out.a as Dictionary).is_empty() else out.b
 	out["mine"] = int(who.get("side", who.get("hero", -1))) if not who.is_empty() else -1
 	return out
@@ -1152,16 +1173,12 @@ func _beat_pic(r: Rect2, one: Dictionary) -> void:
 	## One side of a blow: the creature's or card's own picture in a small frame, or the player.
 	var c := table; var side := int(one.get("side", one.get("hero", 0))); var rim: Color = Color("5a90d0") if side == 0 else Color("d05a52"); c.draw_rect(r.grow(1), INK); c.draw_rect(r, rim); var inn := r.grow(-2)
 	c.draw_rect(inn, Color("171320"))
-	if one.has("hero"):
-		var worn := []
-		for sl in ["body", "head", "feet"]: var gid := G.worn(sl); var gt := DB.gear_no(gid) if gid != "" else 0; worn.append(DB.gear_art(gt) if gt >= 100 else gt)
-		if side == 1: c.draw_texture_rect_region(_their_face(), inn, Rect2(10, 8, 44, 44)); return      # 1.25.0: as they are up close, everybody (those who play for the travel tools were the first)
-		var tex: Texture2D = Looks.baked(G.state.player.get("look", {}), worn)
-		c.draw_texture_rect_region(tex, inn, Rect2(4, 7 + (40 if tex.get_height() >= 120 else 0), 24, 24)); return
+	if one.has("hero"): c.draw_texture_rect_region(_their_face() if side == 1 else _my_face(), inn, Rect2(10, 8, 44, 44)); return      # 1.25.0: as they are up close, everybody. 1.27.0: you too
 	if bool(one.get("down", false)): _draw_back(inn); return
 	var card: Dictionary = one.card
 	if Ring.is_spell(card): SpellFace.picture_crop(c, String(card.spell), inn)
 	else: CardPic.draw_crop(c, String(card.sp), clampi(int(card.v), 0, 4), inn)
+func _my_face() -> Texture2D: return HeroBust.portrait(G.state.player.get("look", {}))
 func _their_face() -> Texture2D:
 	## Whoever you play, up close, in the clothes they wear.
 	var who := String(cfg.get("face", cfg.get("actor", "actors/trader"))).get_file(); return Looks.dyed("portraits/" + who, float(cfg.get("hue", -1.0)))
@@ -1203,13 +1220,11 @@ func _run(e: Dictionary, t: float) -> void:
 					var d2: Dictionary = disp[int(e.id)]; d2.hp = int(e.left); d2.flash = 1.0; d2.frame = 8; Sfx.play("hit", 0.6, 0.1); shake = maxf(shake, minf(3.0, 0.5 * int(e.dmg)))
 					_pop(0.0, _unit_mid(int(d2.side), int(d2.lane)) + Vector2(0, -8), "-%d" % int(e.dmg), Color.WHITE, int(e.dmg) >= 4)
 					var a2 = _attacker(e)
-					if a2 != null and e.t == "hit":
-						if a2.st.pat == "slam": d2.stun = true
-						if a2.st.pat == "sting": d2.poison = 9
+					if a2 != null and e.t == "hit": d2.stun = bool(e.stun); d2.poison = int(e.poison); d2.chill = int(e.chill)
 		"poison":
 			if not cur_done and disp.has(int(e.id)):
 				cur_done = true; var d3: Dictionary = disp[int(e.id)]; d3.hp = int(e.left); d3.flash = 1.0
-				_pop(0.0, _unit_mid(int(d3.side), int(d3.lane)) + Vector2(0, -22), "-1 poison", Color("c08aff")); Sfx.play("hit", 0.3)
+				_pop(0.0, _unit_mid(int(d3.side), int(d3.lane)) + Vector2(0, -22), "-%d poison" % int(e.dmg), Color("c08aff")); Sfx.play("hit", 0.3)
 		"fall":
 			if disp.has(int(e.id)): disp[int(e.id)].alpha = maxf(0.0, 1.0 - t / float(e.m)); disp[int(e.id)].frame = 8
 
@@ -1391,17 +1406,14 @@ static func _pring(c: CanvasItem, at: Vector2, r: float, col: Color) -> void:
 func _draw_heroes() -> void:
 	## Each player in a framed seat on the left, beside their own row: their health under them, and beside them what they have in play
 	## for the rest of the match (utility cards by their mark; traps, the rival's face down).
-	var c := table; icon_rects.clear(); var worn := []
-	for sl in ["body", "head", "feet"]: var gid := G.worn(sl); var gt := DB.gear_no(gid) if gid != "" else 0; worn.append(DB.gear_art(gt) if gt >= 100 else gt)
+	var c := table; icon_rects.clear()
 	for side in 2:
 		var tx: float = SEAT_X; var top: float = ROW_Y[side] + 2.0; var feet: float = top + 55.0
 		var sh := Vector2(randf_range(-2, 2), randf_range(-2, 2)) if hurt_t[side] > 0.0 else Vector2.ZERO
 		var tint := Color(3, 1.4, 1.4) if hurt_t[side] > 0.0 else Color.WHITE
-		var tex: Texture2D = Looks.baked(G.state.player.get("look", {}), worn) if side == 0 else null      # 1.7.0: head and shoulders, facing you, in a frame
-		var bob := 1.0 if fmod(tick + side * 0.7, 2.4) < 1.2 else 0.0; var win := Rect2(tx - 26, top + 4, 52, 54); var row := 40 if side == 0 and tex.get_height() >= 120 else 0; var fallen: bool = int(show_hp[side]) <= 0
-		var src := Rect2(3, row + 8, 26, 27); var dst := win; dst.position += sh; dst.position.y += bob; dst.size.y -= bob; src.size.y -= bob / 2.0
-		if side == 1: c.draw_texture_rect_region(_their_face(), Rect2(dst.position.round(), dst.size), Rect2(6, 5, 52, 54.0 - bob), Color(0.5, 0.45, 0.55) if fallen else tint)      # 1.25.0: everybody has a portrait
-		else: c.draw_texture_rect_region(tex, Rect2(dst.position.round(), dst.size), src, Color(0.5, 0.45, 0.55) if fallen else tint)
+		var bob := 1.0 if fmod(tick + side * 0.7, 2.4) < 1.2 else 0.0; var win := Rect2(tx - 26, top + 4, 52, 54); var fallen: bool = int(show_hp[side]) <= 0
+		var dst := win; dst.position += sh; dst.position.y += bob; dst.size.y -= bob
+		c.draw_texture_rect_region(_their_face() if side == 1 else _my_face(), Rect2(dst.position.round(), dst.size), Rect2(6, 5, 52, 54.0 - bob), Color(0.5, 0.45, 0.55) if fallen else tint)      # 1.7.0: head and shoulders, facing you, in a frame. 1.25.0: as they are up close; 1.27.0: you too
 		var pr := Rect2(tx - 32, top + 67, 64, 30)
 		c.draw_texture_rect(DB.icon("heart"), Rect2(tx - 28, pr.position.y + 4, 16, 16), false)
 		_str(Vector2(tx - 9, pr.position.y + 19), str(show_hp[side]), Color("ff9a8a") if show_hp[side] <= 5 else Color.WHITE, Rect2(tx - 10, 0, 40, 0), HORIZONTAL_ALIGNMENT_LEFT, F20, 20, 6)
@@ -1474,7 +1486,7 @@ func _draw_unit(d: Dictionary, ghost := false) -> void:
 	var gone: float = clampf(1.0 - float(d.alpha), 0.0, 1.0) if not ghost else 0.0      # how far it has fallen
 	var sc: float = gs * (1.0 + 0.22 * (1.0 - k)) * (1.0 - 0.12 * gone); var rot: float = gone * 0.3 * (1.0 if int(d.id) % 2 == 0 else -1.0)
 	if float(d.flash) > 0.3 and not moving: off += Vector2(randf_range(-2, 2), randf_range(-2, 2)) * float(d.flash)       # struck: it shakes
-	var mod := Color(1, 1, 1, a * (0.55 if kws.has("stealth") and d.get("fresh", false) and not ghost else 1.0))
+	var mod := Color(1, 1, 1, a)
 	if not ghost and _dimmed(d): mod = Color(0.45, 0.42, 0.5, a)       # a card is held that cannot be aimed at it
 	if gone > 0.0: mod = Color(1.0 - 0.5 * gone, 1.0 - 0.55 * gone, 1.0 - 0.5 * gone, a)
 	if float(d.flash) > 0.0: mod = Color(1.0 + 3.0 * float(d.flash), 1.0 + 3.0 * float(d.flash), 1.0 + 3.0 * float(d.flash), a)
@@ -1504,6 +1516,7 @@ func _draw_unit(d: Dictionary, ghost := false) -> void:
 	if int(d.get("poison", 0)) > 0: tags.append("poison")
 	if d.get("twice", false): tags.append("twice")
 	if d.get("haste", false): tags.append("haste")
+	if d.get("rest", false): tags.append("rest")
 	if int(d.get("chill", 0)) > 0: tags.append("chill")
 	if d.get("mute", false): tags.append("mute")
 	for kw in kws:                                                       # 0.91.0: its keywords, after what has been done to it
@@ -1515,6 +1528,7 @@ func _draw_unit(d: Dictionary, ghost := false) -> void:
 			"poison": c.draw_rect(tr, Color("2c1252")); _pdisc(c, tr.position + Vector2(8, 10), 3.0, Color("b07cff")); c.draw_rect(Rect2(tr.position + Vector2(7, 4), Vector2(3, 3)), Color("b07cff")); c.draw_rect(Rect2(tr.position + Vector2(8, 3), Vector2(1, 1)), Color("b07cff")); c.draw_rect(Rect2(tr.position + Vector2(6, 9), Vector2(2, 2)), Color("dbb7fd"))
 			"twice": c.draw_rect(tr, Color("6a1c1c")); _str(tr.position + Vector2(1, 12), "x2", Color("f6a63a"), Rect2(tr.position.x, 0, 16, 0), HORIZONTAL_ALIGNMENT_CENTER, F10, 13)
 			"haste": c.draw_rect(tr, Color("685620")); c.draw_texture(DB.icon("boot"), tr.position)
+			"rest": c.draw_rect(tr, Color("3a3a5c")); _str(tr.position + Vector2(1, 12), "Zz", Color("d0deff"), Rect2(tr.position.x, 0, 16, 0), HORIZONTAL_ALIGNMENT_CENTER, F10, 13)
 			"chill": c.draw_rect(tr, Color("133662")); c.draw_texture(DB.icon("el_frost"), tr.position)
 			"mute":
 				c.draw_rect(tr, Color("36323e"))
@@ -1563,10 +1577,10 @@ func _draw_order() -> void:
 		if u != null and (show_all or (hover_unit == int(u.id) and _held() < 0)):
 			var col := MINE if side == 0 else THEIRS; var from := _unit_mid(side, lane) + _fwd(side) * 30.0
 			var tgts := []
-			if String(u.st.pat) == "volley" and Ring._any(st, 1 - side):
-				for l in Ring.LANES:
-					if st.units[1 - side][l] != null: tgts.append(_unit_mid(1 - side, l))
-			elif st.units[1 - side][lane] == null or String(u.st.pat) == "volley":
+			var aims := Ring.aims_of(st, side, lane, u)
+			if aims.size() > 1 or (aims.size() == 1 and int(aims[0]) != lane):
+				for l in aims: tgts.append(_unit_mid(1 - side, l))
+			elif aims.is_empty():
 				var g := Ring._guard_of(st, 1 - side)                    # 0.91.0: a Guard takes what would hit the player
 				tgts.append(_unit_mid(1 - side, g) - _fwd(side) * 30.0 if g >= 0 else _hero_at(1 - side) + Vector2(34, 0))
 			else: tgts.append(_unit_mid(1 - side, lane) - _fwd(side) * 30.0)
@@ -1812,25 +1826,6 @@ func _draw_fx(e: Dictionary) -> void:
 			c.draw_line(a + Vector2(-5, -5), a + Vector2(5, 5), Color(1, 0.5, 0.5, 1.0 - u), 2.0); c.draw_line(a + Vector2(5, -5), a + Vector2(-5, 5), Color(1, 0.5, 0.5, 1.0 - u), 2.0)
 
 # ------------------------------------------------------------------ drawing: your hand
-static func hand_words(st: Dictionary, w: float) -> String:
-	## 0.91.0: the bottom line of a creature card in the hand: its move and its first keyword or ability ("Bite, Guard"), or the keyword alone
-	## if both will not fit at a readable size.
-	var mv := String(Ring.MOVE[st.pat][0]); var lb := Ring.short_label(st)
-	if lb == "": return mv
-	var both := "%s, %s" % [mv, lb]
-	return both if move_size(both, w) >= 12 else lb
-
-static func word_room(w: float) -> float:
-	## 0.92.10: how wide the bottom line of a creature card in the hand may run: up to the element's mark on a full-size card; the whole width on
-	## the narrower cards of a hand of six or seven, whose element mark sits on the corner of the picture instead ("Regenerate" and "On death"
-	## would not fit beside it even in the smallest letters).
-	return w - 20.0 if w >= 70.0 else w - 8.0
-static func move_size(nm: String, w: float) -> int:
-	## The size a move's name is written at on a hand card, so that it stops short of the element's mark.
-	for sz in [16, 15, 14, 13, 12, 11]:
-		if DB.fonts[F10].get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x <= word_room(w): return sz
-	return 10
-
 static func name_fit(nm: String, w: float) -> Dictionary:
 	## How a card's name is written in the hand so that it is never cut short: across the top of the card on one line if it fits, else broken at a
 	## space onto two, in letters as large as will fit. (The cost sits on the corner of the picture, so the name has the whole width.)
@@ -2012,7 +2007,7 @@ func _draw_toast() -> void:
 	var a: float = 1.0 if hi >= 0 or taught or not reveal.is_empty() else clampf(say_t * 3.0, 0.0, 1.0)
 	_pill(Vector2(MID, MID_Y), t, Color(col, a), Color(0.08, 0.06, 0.1, 0.88 * a))
 
-func _card_name(card: Dictionary) -> String: return String(Ring.SPELLS[card.spell].name) if Ring.is_spell(card) else String(DB.species[card.sp].name)      # 1.10.1: by its plain name: its rarity and traits are on the card
+func _card_name(card: Dictionary) -> String: return Ring.name_of(card)      # 1.10.1: by its plain name: its rarity and traits are on the card
 
 func _draw_tray() -> void:
 	## Your side: your spirit on the left, what a fight would do beside Fight, and your hand along the near edge.
@@ -2130,17 +2125,18 @@ func _effect_rows(card: Dictionary, live: Dictionary) -> Array:
 	var tags := []
 	if silenced: tags.append(["mute", "Silenced"])
 	if live.get("shield", false): tags.append(["shield", "Ward"])
-	if int(live.get("poison", 0)) > 0: tags.append(["poison", "Poisoned"])
+	if int(live.get("poison", 0)) > 0: tags.append(["poison", "Poisoned" if int(live.poison) == 1 else "Poisoned: %d a round" % int(live.poison)])
 	if int(live.get("chill", 0)) > 0: tags.append(["chill", "Chilled -2"])
 	if live.get("stun", false): tags.append(["stun", "Stunned"])
-	if live.get("disarm", false): tags.append(["disarm", "Disarmed"])
+	if live.get("rest", false): tags.append(["stun", "Resting"])
+	if live.get("held") is String and String(live.held) != "": tags.append(["mute", "Holds %s" % String(live.held)])
 	if live.get("haste", false): tags.append(["haste", "Attacks first"])
 	if live.get("twice", false): tags.append(["twice", "Attacks twice"])
 	if not changed and items.is_empty() and tags.is_empty(): return rows
 	rows.append(["head", "In play now", PAPER, F15, 16])
 	rows.append(["stats", [["sword", str(atk)], ["heart", "%d/%d" % [maxi(0, hp), mx]]], Color.WHITE, F15, 16, ""])
 	rows.append_array(items)
-	if silenced: rows.append(["line", "Silenced: its ability and keywords do nothing.", Color("c8c0d0"), F10, 13])
+	if silenced: rows.append(["line", "Silenced: its keywords and its text do nothing.", Color("c8c0d0"), F10, 13])
 	if not tags.is_empty(): rows.append(["tags", tags])
 	return rows
 
@@ -2181,20 +2177,14 @@ func _card_rows(card: Dictionary, live) -> Array:
 			if cost > int(s.spirit[0]): rows.append(["line", "You have %d spirit." % int(s.spirit[0]), Color("ff9a8a"), F10, 13])
 			elif Ring.targets(s, 0, card).is_empty(): rows.append(["line", Ring.can_cast(s, 0, hover_card, [-1, -1]) + ".", Color("ff9a8a"), F10, 13])
 		return rows
-	var st := Ring.stats(card); var sp = DB.species[card.sp]; var mv: Array = Ring.MOVE[st.pat]
-	var full_nm := String(st.name); var base_nm := String(sp.name)
-	if full_nm != base_nm and full_nm.ends_with(base_nm) and DB.fonts[F15].get_string_size(full_nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > 150.0:      # 0.89.0: a long name with its traits ran out of the panel: the traits go on their own line
-		rows.append(["head", base_nm, DB.RARITY_COL[int(card.v)].lightened(0.4), F15, 16, "", String(st.el)]); rows.append(["line", full_nm.trim_suffix(base_nm).strip_edges(), UIKit.DIM, F10, 13])
-	else: rows.append(["head", full_nm, DB.RARITY_COL[int(card.v)].lightened(0.4), F15, 16, "", String(st.el)])
+	var st := Ring.stats(card); rows.append(["head", Ring.name_of(card), DB.RARITY_COL[int(card.v)].lightened(0.4), F15, 16, "", String(st.el)])
 	# 0.94.0: the panel is read at a glance: its numbers, then one short entry per thing it does, each with its mark and a name, then what is on it now as small tags
 	if live != null: rows.append(["stats", [["sword", str(int(live.get("atk", st.atk)))], ["heart", "%d/%d" % [maxi(0, int(live.hp)), int(live.get("max", st.hp))]], ["boot", str(st.spd)]], Color.WHITE, F15, 16])
 	else: rows.append(["stats", [["mana", str(st.cost)], ["sword", str(st.atk)], ["heart", str(st.hp)], ["boot", str(st.spd)]], Color.WHITE, F15, 16])
-	rows.append(["item", "sword", String(mv[0]), String(mv[1]), Color("ffe08a")])
 	var kws: Array = live.get("kws", st.kw) if live != null else st.kw
 	var silenced: bool = live != null and bool(live.get("mute", false))
 	if not silenced:
-		var tr := String(st.tr)
-		if Ring.TRIG.has(tr): rows.append(["item", "star", String(Ring.TRIG[tr][0]), _ability_words(tr, int(st.tn)), Color("ffd0a0")])
+		if String(st.text) != "": rows.append(["line", String(st.text), PAPER, F10, 16])
 		for k in Ring.KW_ORDER:
 			if kws.has(k): rows.append(["item", String(Ring.KW_ICON.get(k, "star")), String(Ring.KW[k][0]), String(Ring.KW[k][1]), Color("c8e8a0")])
 	if live != null:
@@ -2202,26 +2192,19 @@ func _card_rows(card: Dictionary, live) -> Array:
 		var tags := []
 		if silenced: tags.append(["mute", "Silenced"])
 		if live.get("shield", false): tags.append(["shield", "Ward"])
-		if int(live.get("poison", 0)) > 0: tags.append(["poison", "Poisoned"])
+		if int(live.get("poison", 0)) > 0: tags.append(["poison", "Poisoned" if int(live.poison) == 1 else "Poisoned: %d a round" % int(live.poison)])
 		if int(live.get("chill", 0)) > 0: tags.append(["chill", "Chilled -2"])
 		if live.get("stun", false): tags.append(["stun", "Stunned"])
-		if live.get("disarm", false): tags.append(["disarm", "Disarmed"])
+		if live.get("rest", false): tags.append(["stun", "Resting"])
 		if live.get("haste", false): tags.append(["haste", "Attacks first"])
 		if live.get("twice", false): tags.append(["twice", "Attacks twice"])
 		if not tags.is_empty(): rows.append(["tags", tags])
-	elif phase == "you" and in_hand and int(st.cost) > int(s.spirit[0]): rows.append(["line", "You have %d spirit." % int(s.spirit[0]), Color("ff9a8a"), F10, 13])
+	elif phase == "you" and in_hand and Ring.cost_of(s, 0, card) > int(s.spirit[0]): rows.append(["line", "You have %d spirit." % int(s.spirit[0]), Color("ff9a8a"), F10, 13])
 	return rows
 
 const TIP_W := 200.0
-const TAG_COL := {"mute": Color("4a4654"), "shield": Color("2c4a7a"), "poison": Color("4a2380"), "chill": Color("1d4a80"), "stun": Color("7a5420"), "disarm": Color("6a3030"), "haste": Color("685620"), "twice": Color("6a1c1c")}
+const TAG_COL := {"mute": Color("4a4654"), "shield": Color("2c4a7a"), "poison": Color("4a2380"), "chill": Color("1d4a80"), "stun": Color("7a5420"), "haste": Color("685620"), "twice": Color("6a1c1c")}
 
-func _ability_words(tr: String, n: int) -> String:
-	## An ability's text without its own name in front ("Rally: allies beside it..." is shown under the name Rally as "Allies beside it...").
-	var t := Ring.trig_text(tr, n); var cut := t.find(": ")
-	if cut > 0:
-		var pre := t.substr(0, cut)
-		if pre.to_lower() == String(Ring.TRIG[tr][0]).to_lower() or pre == "When played": t = t.substr(cut + 2, 1).to_upper() + t.substr(cut + 3)
-	return t
 const ITEM_IND := 19.0
 func _row_lines(row: Array) -> Array:
 	match String(row[0]):
@@ -2350,7 +2333,7 @@ const RULES := ["Play cards with your spirit, then press Fight. You gain 2 spiri
 	"It hits the creature facing it. If that lane is empty, it hits your opponent.",
 	"Spells are used once. Utility cards stay in play or give cards and spirit. Traps are placed face down. Gear goes on a creature. A field affects both players.",
 	"Dead creatures and used cards are gone for the rest of the match. Each player has %d health, and the first to reach zero loses.",
-	"Creatures have keywords such as Guard, Flying and Trample, plus abilities of their own. With Trample, extra damage from a killing hit goes to your opponent.",
+	"What makes a creature special is written on its card. A word on a colored tag, such as Guard or Flying, means the same on every card.",
 	"Hover over anything to read about it."]
 
 func _draw_help() -> void:

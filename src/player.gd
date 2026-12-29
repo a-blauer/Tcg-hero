@@ -131,7 +131,7 @@ var arms_f: Node2D
 var gloves_f: Node2D            # the front hands again, over what they hold: a fist closes around a grip
 var lz := [1, -1, -1]            # in front of the body (1) or behind it (-1): weapon, second weapon, shield. Never a z_index: the whole figure must sort as one thing against trees and walls
 var arm_data := []               # for each arm: shoulder, hand, in front of the body?, in shade?
-var calm_t := 0.0                # time since the weapon was last used: in the shop it goes on your back
+var calm_t := 0.0                # time since the weapon was last used
 var body_shadow: Sprite2D
 var worn_spr := {}
 var worn_now := [-1, -1, -1, -1]      # body, head, feet, hands grades last drawn
@@ -151,7 +151,7 @@ func _ready() -> void:
 	if look.is_empty(): look = Looks.fix(G.state.player.get("look", {}))
 	rig = Node2D.new(); add_child(rig); rig.add_child(Node2D.new())      # a blank first child, where the shadow is in the list stack() sorts
 	body = Sprite2D.new(); body.texture = DB.t("actors/hero_body_0"); body.hframes = 17; body.vframes = 3; body.offset = Vector2(0, -17); body.material = Looks.material(look); rig.add_child(body)
-	for nm in ["eyes", "marks", "eyewear", "hair", "beard", "boots", "helm", "hat"]:      # the face, hair, and what is worn on the feet and the head, are laid over the body, frame for frame, and take its colours
+	for nm in Looks.FACE_ORDER + ["hair", "beard", "boots", "helm", "hat"]:      # the face, hair, and what is worn on the feet and the head, are laid over the body, frame for frame, and take its colours
 		var o := Sprite2D.new(); o.hframes = 17; o.vframes = 3; o.offset = body.offset; o.visible = false; o.use_parent_material = true; body.add_child(o); worn_spr[nm] = o
 	hand = Node2D.new(); hand.position = Vector2(0, -9); rig.add_child(hand)
 	weapon = Sprite2D.new(); weapon.centered = false; hand.add_child(weapon)
@@ -184,9 +184,10 @@ func _wear() -> void:
 	worn_spr.hair.visible = look.hair != "bald"; worn_spr.beard.visible = look.beard != "none"
 	if look.hair != "bald": worn_spr.hair.texture = DB.t(Looks.hair_path(look, int(t[1])))      # under a helm or a hat only what hangs below its rim shows
 	if look.beard != "none": worn_spr.beard.texture = DB.t("actors/hero_beard_" + String(look.beard))
-	for part in [["eyes", "round"], ["marks", "rosy"], ["eyewear", "none"]]:      # 0.92.11: the eyes' shape, a mark on the face, eyewear
-		var v := String(look.get(part[0], part[1])); worn_spr[part[0]].visible = v != part[1]
-		if v != part[1]: worn_spr[part[0]].texture = DB.t("actors/hero_%s%s_%s" % [part[0], Looks.bf(look) if part[0] != "eyewear" else "", v])      # 1.1.2: the eyes and marks are drawn for each build
+	var fp := Looks.face_parts(look, int(t[1]))                        # 1.27.0: the whole face is laid on, part by part (0.92.11: it was the eyes, a mark and glasses)
+	for part in Looks.FACE_ORDER:
+		worn_spr[part].visible = fp.has(part)
+		if fp.has(part): worn_spr[part].texture = DB.t(String(fp[part]))
 	sleeve_col = Looks.look_tones(look, Looks.sleeve(look)) if t[0] == 0 else Looks.metal_tones(int(t[0]), SLEEVE_RAMP); glove_col = Looks.look_tones(look, "skin") if t[3] == 0 else Looks.metal_tones(int(t[3]), GLOVE_RAMP)
 
 func set_look(l: Dictionary) -> void:
@@ -353,8 +354,8 @@ func _tick(dt: float) -> void:
 		if world.hud != null and not world.hud.blocking():             # 1.10.2: a key pressed in the beat a blow holds the picture still counts once it moves again (it was lost)
 			for a in ["attack", "special", "dash"]: if Input.is_action_just_pressed(a): late[a] = true
 		return
-	var held_back := late; late = {}
-	var pressed := func(a: String) -> bool: return (held_back.has(a) or Input.is_action_just_pressed(a)) and not (hands_off and a in ["attack", "special"])
+	var held_back := late; late = {}; var ease := at_ease()
+	var pressed := func(a: String) -> bool: return (held_back.has(a) or Input.is_action_just_pressed(a)) and not ((hands_off or ease) and a in ["attack", "special"])
 	var locked: bool = world.hud.blocking()
 	iframes = max(0.0, iframes - dt); potion_cd = max(0.0, potion_cd - dt); empower = max(0.0, empower - dt); fury = max(0.0, fury - dt); zw_haste = max(0.0, zw_haste - dt)
 	dash_max = 2 + (1 if kn.has("Long Road") > 0 else 0) + (1 if int(G.state.player.level) >= 8 else 0) + (1 if G.has_study("wind") else 0) + (1 if G.has_relic("steppe") else 0)
@@ -393,6 +394,7 @@ func _tick(dt: float) -> void:
 		respawn_t -= dt
 		if respawn_t <= 0.0: _respawn()
 		return
+	if ease: _lay_by()
 	var inp := Vector2.ZERO
 	if not locked:
 		inp = Input.get_vector("move_left", "move_right", "move_up", "move_down")
@@ -405,7 +407,7 @@ func _tick(dt: float) -> void:
 		last_mp = mp
 		if pad_aim != Vector2.ZERO: aim = pad_aim
 		if auto_aim != Vector2.ZERO: aim = auto_aim
-		if pressed.call("attack"): buffered = 0.18; press_age = 0.0; held_on = not world.in_shop() and world.in_house() == ""      # 1.13.0: whether this is a tap or the start of a charge is known when it is let go (_still_down)
+		if pressed.call("attack"): buffered = 0.18; press_age = 0.0; held_on = true      # 1.13.0: whether this is a tap or the start of a charge is known when it is let go (_still_down)
 		if pressed.call("dash") and state != CHANNEL: _try_dash(inp)
 		if Input.is_action_just_pressed("potion"): _potion()
 		for i in G.BAR:
@@ -414,13 +416,13 @@ func _tick(dt: float) -> void:
 		if Input.is_action_just_pressed("interact") and state == MOVE: world.town.interact()
 		if Input.is_action_just_pressed("work") and state == MOVE: world.town.work_here()
 	kn.tick(dt, inp); _run_tick(dt, inp, locked)
-	var special: bool = not locked and Input.is_action_pressed("special") and not (hands_off and state == MOVE)
+	var special: bool = not locked and Input.is_action_pressed("special") and not (ease or hands_off and state == MOVE)
 	var sp_kind: String = wdef().special
 	var move_mult := 1.0
 	atk_owed = maxf(0.0, atk_owed - dt); sp_no = maxf(0.0, sp_no - dt)
 	for sk in sp_cds: sp_cds[sk] = maxf(0.0, float(sp_cds[sk]) - dt)
 	if (state == ATTACK or (state == CHARGE and charge_by == "hold")) and not locked and sp_kind in ["guard", "parry"] and pressed.call("special") and (sp_kind == "guard" or sp_ready("parry")): _break_off(sp_kind)
-	var hold: bool = not locked and Input.is_action_pressed("attack") and not (hands_off and state == MOVE)
+	var hold: bool = not locked and Input.is_action_pressed("attack") and not (ease or hands_off and state == MOVE)
 	press_age += dt; last_foe_t += dt
 	if not hold:
 		if held_on and state == ATTACK and atk_t >= 0.0: buffered = 0.18      # tapped during a swing: the next one follows it
@@ -502,10 +504,19 @@ func _tick(dt: float) -> void:
 	_animate(dt, inp)
 
 # ------------------------------------------------------------------ abilities
+func at_ease() -> bool:
+	## 1.27.0: in your shop, and in every other house, the weapon stays on your back: no attacks, no blocking and no abilities until you are outside again.
+	return world.in_shop() or world.in_house() != ""
+func _lay_by() -> void:
+	## Whatever was under way as you came in at the door is over.
+	buffered = 0.0; held_on = false
+	if state in [ATTACK, CHARGE, GUARD, STANCE, CAST, CHANNEL]: state = MOVE; cast_kind = ""; cast_hop = 0.0; charge_by = ""; charge_t = 0.0; atk_full = false; charged = false; smear_t = 9.0; flit_t = 0.0
+	if tool != "": _put_tool_away()
 func try_skill(i: int) -> bool:
 	## Use the ability on key i of the bar, if there is one, it is ready, and there is the mana for it.
 	var id := String(G.skill_bar()[i]); var r := G.skill_rank(id) if id != "" else 0
 	if r <= 0 or dead or state in [DASH, CAST, CHANNEL]: return false
+	if at_ease(): world.number(position, "Not indoors", Color("ffd0a0")); Sfx.play("error", 0.25); return false
 	var d: Dictionary = DB.SKILLS[id]
 	if float(skill_cd.get(id, 0.0)) > 0.0: Sfx.play("error", 0.25); return false
 	if mana < float(d.mana): world.number(position, "No mana", Color("8ab4ff")); Sfx.play("error", 0.25); return false
@@ -1259,7 +1270,7 @@ func _animate(dt: float, inp: Vector2) -> void:
 	for nm in worn_spr: worn_spr[nm].frame = body.frame; worn_spr[nm].flip_h = body.flip_h
 	var moving := inp.length() > 0.1 and state == MOVE; var stride := sin(TAU * fposmod(anim_t * 11.0 / 6.0, 1.0)) if moving else 0.0      # one swing of the arms to one cycle of the six walking frames
 	calm_t = calm_t + dt if (state == MOVE and buffered <= 0.0) else 0.0
-	var sheathed: bool = state == MOVE and calm_t > 1.2 and (world.in_shop() or world.in_house() != "")
+	var sheathed: bool = at_ease()                                     # 1.27.0: always, indoors (it was drawn again by a click)
 	if HoldPose.takes(self):                                           # 1.12.0: everything that is not swung stands as HoldPose says
 		_stand(HoldPose.of(self, row, side, base, s_main, s_off, stride, sheathed, moving), row, side, base, s_main, s_off, sheathed); aim = aim_kept; return
 	pose_row = 0; shield.flip_h = false; if G.state.player.weapon == "sword": shield_fr = clampi(int(G.weapon_now().grade), 1, 6) - 1

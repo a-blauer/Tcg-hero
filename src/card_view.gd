@@ -32,7 +32,7 @@ func _lay_tags() -> void:
 	var out := []
 	if hints and not card.is_empty() and not card.has("spell") and not face_down and DB.species.has(card.get("sp", "")):
 		var off := Vector2(CardMake.miscut(card))
-		for t in text_box(card).tags + trait_tags(card): out.append({"r": Rect2(t.r.position + off, t.r.size), "title": t.word, "says": t.says})
+		for t in text_box(card).tags: out.append({"r": Rect2(t.r.position + off, t.r.size), "title": t.word, "says": t.says})
 		var ft := foot(card); var ms := made_says(card)              # 1.10.2: and the word at its foot
 		if not ms.is_empty(): out.append({"r": Rect2(ft.r.position + off, ft.r.size), "title": ms[0], "says": ms[1]})
 	CardTag.lay(self, out)
@@ -63,24 +63,6 @@ func _gilt(t: float) -> void:
 		for k in 16:
 			var p := fposmod(t * all * 0.5 + side * all * 0.5 - k * 3.0, all); var at := Vector2(p, 0) if p < w else (Vector2(w, p - w) if p < w + h else (Vector2(w - (p - w - h), h) if p < 2.0 * w + h else Vector2(0, all - p)))
 			draw_rect(Rect2(at.round(), Vector2(3, 3)), Color(1.0, 0.98, 0.86, 0.75 * (1.0 - k / 16.0)))
-
-static func trait_text(m: String) -> String: return "%s: %s" % [DB.MODS[m].name, trait_says(m)]
-static func trait_says(m: String) -> String:
-	## What a trait does to a card: its numbers in the Ring (already in the ones printed on it) and what it adds to the price.
-	var d: Dictionary = DB.MODS[m]; var parts := []
-	for k in [["hp", "health"], ["atk", "attack"], ["spd", "speed"]]:
-		if d.has(k[0]): parts.append("%+d%% %s" % [int(round((float(d[k[0]]) - 1.0) * 100.0)), k[1]])
-	if d.has("def"): parts.append("+20% health")
-	return (", ".join(parts) + ". " if not parts.is_empty() else "") + "Sells for %d%% more." % int(round((float(d.get("val", 1.0)) - 1.0) * 100.0))
-static func trait_tags(c: Dictionary) -> Array:
-	## The traits along the foot of the text box: [{word, r, says}]. Three long ones are drawn in smaller letters rather than one being dropped.
-	var f: Font = DB.fonts["Jersey10-Regular"]; var ms: Array = (c.get("mods", []) as Array).slice(0, 3); var out := []
-	for sz in [16, 13, 11]:
-		out.clear(); var x := 9.0
-		for m in ms:
-			var w := CardTag.width(f, String(DB.MODS[m].name), false, sz); out.append({"word": String(DB.MODS[m].name), "r": Rect2(x, 190, w, CardTag.H), "says": trait_says(m), "sz": sz}); x += w + 2.0
-		if x <= W - 7.0: break
-	return out
 
 static func deck_text(c: Dictionary) -> String:
 	var e = DB.ELEMENT[DB.species[c.sp].element]
@@ -191,8 +173,7 @@ func _draw() -> void:
 	var tb := text_box(card)                                         # 1.10.1: its attack and keywords as tags, its own ability under them (see text_box)
 	for t in tb.tags: CardTag.paint(self, t.r, t.word, t.family, t.mark, t.sz)
 	var y: float = tb.top
-	for line in tb.lines: y += float(tb.step); draw_string(f, Vector2(10, y), line, HORIZONTAL_ALIGNMENT_LEFT, 118, int(tb.size), body)
-	for t in trait_tags(card): CardTag.paint(self, t.r, t.word, "trait", "", t.sz)
+	for line in tb.lines: y += float(tb.step); draw_string(f, Vector2(10, y), line, HORIZONTAL_ALIGNMENT_LEFT, 118, int(tb.size), lore_c if tb.lore else body)
 	# ---- foot: its speed, how well it was made (or what makes it special), what it is worth
 	var footc := LIGHT if full else Color("146169")
 	draw_texture(DB.icon("boot"), Vector2(6, 204)); draw_string(f, Vector2(23, 217), str(st.spd), HORIZONTAL_ALIGNMENT_LEFT, 20, 16, Color("94c5bc") if full else Color("146169"))
@@ -236,22 +217,23 @@ static func made_word(c: Dictionary) -> String:
 	return "Holo" if String(c.get("finish", "")) == "holo" else ""
 
 static func text_box(c: Dictionary) -> Dictionary:
-	## 1.10.1: what the text box of a creature card says: its attack and its keywords as tags (what each means shows when it is pointed at),
-	## then its own ability in full. The tags lose their marks, then get smaller letters, only when the ability would not fit under them.
-	## {tags: [{word, r, says, family, mark, sz}], top: the line the words start from, lines, size, step, fits: its ability is all there}.
-	var f: Font = DB.fonts["Jersey10-Regular"]; var st := Ring.stats(c); var mv: Array = Ring.MOVE[st.pat]
-	var bottom := 188.0 if not (c.get("mods", []) as Array).is_empty() else 201.0; var trig := Ring.trig_text(String(st.tr), int(st.tn)); var best := {}
-	for look in [[16, true, 16], [16, false, 16], [13, false, 16], [16, false, 13], [13, false, 13], [13, false, 13, 7.0]]:      # [the tags' letters, marks, the words' letters, and last of all set a little closer]
-		var tags := [{"word": String(mv[0]), "says": String(mv[1]), "family": "attack", "mark": ""}]
+	## 1.27.0: what the text box of a creature card says: its keywords as tags (what each means shows when it is pointed at), then what it does, in full. A card that
+	## has nothing written on it is there for its numbers: it says a line about the creature instead, in paler ink (lore). The words are set a little closer, then the
+	## tags lose their marks and everything gets smaller, only when it would not fit otherwise.
+	## {tags: [{word, r, says, family, mark, sz}], top: the line the words start from, lines, size, step, lore, fits: it is all there}.
+	var f: Font = DB.fonts["Jersey10-Regular"]; var st := Ring.stats(c); var words := String(st.text); var lore: bool = words == "" and not c.has("tok"); var best := {}
+	if lore: words = String(DB.species[c.sp].get("blurb", ""))
+	for look in [[16, true, 16, 12.0], [16, true, 16, 11.0], [16, false, 16, 11.0], [13, false, 16, 11.0], [13, false, 13, 9.0], [13, false, 13, 7.0]]:      # [the tags' letters, marks, the words' letters, how far apart the lines are]
+		var tags := []
 		for k in Ring.KW_ORDER:
 			if (st.kw as Array).has(k): tags.append({"word": String(Ring.KW[k][0]), "says": String(Ring.KW[k][1]), "family": String(CardTag.KIND[k]), "mark": k if look[1] else ""})
-		var x0 := 9.0 if look.size() < 4 else 7.0; var gap := 2.0 if look.size() < 4 else 1.0; var x := x0; var y := 143.0
+		var x := 9.0; var y := 143.0
 		for t in tags:
 			var w := CardTag.width(f, t.word, t.mark != "", look[0])
-			if x + w > W - 8.0 and x > x0: x = x0; y += CardTag.H + 2.0
-			t["r"] = Rect2(x, y, w, CardTag.H); t["sz"] = look[0]; x += w + gap
-		var step := 11.0 if int(look[2]) == 16 else 9.0; var top := y + CardTag.H + 1.0; var lines := wrap_at(f, trig, 116.0, look[2]) if trig != "" else []
-		best = {"tags": tags, "top": top, "lines": lines, "size": look[2], "step": step, "fits": top + step * lines.size() <= bottom}
+			if x + w > W - 8.0 and x > 9.0: x = 9.0; y += CardTag.H + 2.0
+			t["r"] = Rect2(x, y, w, CardTag.H); t["sz"] = look[0]; x += w + 2.0
+		var step: float = look[3]; var top := y + CardTag.H + 1.0 if not tags.is_empty() else 142.0; var lines := wrap_at(f, words, 116.0, look[2]) if words != "" else []
+		best = {"tags": tags, "top": top, "lines": lines, "size": look[2], "step": step, "lore": lore, "fits": top + step * lines.size() <= 201.0}
 		if best.fits: break
 	return best
 

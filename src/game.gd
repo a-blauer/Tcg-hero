@@ -189,7 +189,7 @@ func new_game(town_name: String, biome: String, seed_: int, slot_: int) -> void:
 		"items": {}, "line": [], "q": {},      # nothing to build or print with: wood, stone, fiber and pigments all come from the islands
 		"player": {"x": 0.0, "y": 0.0, "hp": 100.0, "level": 1, "xp": 0, "weapon": "sword", "owned": ["sword"], "wlv": {"sword": 1}, "perks": [], "deck": [0, 0, 0, 0, 0, 0, 0, 0], "bag": {"items": {"potion": 2}, "packs": []}},
 		"essences": [], "packs": [], "creatures": [], "cards": [], "codex": {}, "buildings": [], "crew": [], "away": [], "wages290": true, "shop380": true, "shop_open": false, "hall_level": 1, "hall": [0, 0], "towns": {}, "seen": {},
-		"journal": 0, "loads250": true, "plans17": true, "unlocks": [], "beat": {}, "plans360": true, "ranks260": true, "goals260": true, "goals360": true, "goals380": true, "reps330": true, "next_uid": 1, "stats": {"kills": 0, "tamed": 0, "pressed": 0, "sold": 0, "earned": 0, "bred": 0, "duels": 0, "duel_wins": 0, "raids": 0, "caves": 0, "dungeons": 0, "bounties": 0, "chests": 0, "bosses": 0}, "saved_at": 0, "play_time": 0.0, "goals180": true, "goals240": true, "hall_fund": {}, "travel": {}, "scenes": {}, "starter": true,
+		"journal": 0, "loads250": true, "plans17": true, "unlocks": [], "beat": {}, "plans360": true, "ranks260": true, "goals260": true, "goals360": true, "goals380": true, "goals390": true, "reps330": true, "next_uid": 1, "stats": {"kills": 0, "tamed": 0, "pressed": 0, "sold": 0, "earned": 0, "bred": 0, "duels": 0, "duel_wins": 0, "raids": 0, "caves": 0, "dungeons": 0, "bounties": 0, "chests": 0, "bosses": 0}, "saved_at": 0, "play_time": 0.0, "goals180": true, "goals240": true, "hall_fund": {}, "travel": {}, "scenes": {}, "starter": true,
 		"relics": [], "studies": [], "ngplus": 0, "renown": 0, "tips": [], "raid_day": 0, "folk": [], "duel_day": {}, "ended": false, "boons": {"hp": 0, "mana": 0, "crit": 0, "atk": 0}, "poi": {}, "bounties": [], "bounty_day": 0, "mount": 0, "roads": [], "decor_store": {}, "decor93": true, "facade": {}, "finish": {}}
 	offline_report = {}; recalc()
 
@@ -292,10 +292,26 @@ func _retire_finish() -> void:
 			if String(h.get("post", "")) == str(int(b.uid)): h["post"] = ""
 	state.buildings = state.buildings.filter(func(b): return not FINISH_STATIONS.has(String(b.type)))
 	tip("finish150", "Cards now have a chance to come out holographic. Your finishing stations were refunded.")
+const TRAIT_WORTH := {"swift": 1.15, "stout": 1.15, "fierce": 1.2, "keen": 1.15, "giant": 1.5, "runt": 1.1, "elder": 1.4, "hardy": 1.15, "feral": 1.25, "gentle": 1.1, "radiant": 1.6}
+func _no_traits() -> void:
+	## 1.27.0: some copies of a card had traits (Stout, Hardy, Giant, Elder and seven more) that changed their numbers. They are gone: a card is its creature and its
+	## rarity, and every copy of it plays the same. What they added to the price of your own cards comes back in gold, once: there are none left to find the next time.
+	var back := 0.0
+	for c in state.get("cards", []):
+		var k := 1.0; for m in c.get("mods", []): k *= float(TRAIT_WORTH.get(m, 1.0))
+		if k > 1.0: back += card_value(c) * (k - 1.0)
+	_plain(state)
+	if Coin.q(back) > 0: state.gold = int(state.gold) + Coin.q(back); tip("plain390", "Cards no longer have traits like Stout or Giant. You got %s gold for yours." % Coin.s(back))
+func _plain(x) -> void:
+	## Every card there is anywhere in the save: yours, a customer's, one on a rival's shelf or half printed.
+	if x is Dictionary:
+		if x.has("sp") and x.get("mods") is Array: x["mods"] = []
+		for k in x: if x[k] is Dictionary or x[k] is Array: _plain(x[k])
+	elif x is Array: for q in x: if q is Dictionary or q is Array: _plain(q)
 func _retire_fixtures() -> void:
 	if state.has("decor_gone"): tip("decor211", "Crates, barrels and brooms are no longer decorations. Yours were refunded."); state.erase("decor_gone")
 	_retire_market90(); _retire_signs(); _old_charts(); _old_unlocks(); _own_chests(); _no_gatherers()
-	_retire_finish()
+	_retire_finish(); _no_traits()
 	_no_offers()                                                       # 0.90.0
 	## 0.63.0: the Workbench is no longer part of the game (a Sleeve Cutter makes sleeves, and soot is gathered). One in a save is taken out
 	## and what it cost is given back in full; whoever worked at it is free.
@@ -410,11 +426,11 @@ func _migrate(d: Dictionary) -> void:
 	decor_retire(d); _been_under(d); Travel.older(d); GrandHall.older(d)
 	if not d.has("scenes"): d["scenes"] = {}                         # 1.18.0: the small places found
 	normal_names(d); _reps330(d)
-	if int(d.get("version", 1)) >= SAVE_VERSION: _goals180(d); _goals240(d); _goals260(d); _goals360(d); _goals380(d); return
+	if int(d.get("version", 1)) >= SAVE_VERSION: _goals_moved(d); return
 	var from_v := int(d.get("version", 1))
 	if from_v >= 9:                                                  # 9 to 10 only moved some goals in the journal; 10 to 11 is the new world, and nothing else
 		if from_v == 9: d["journal"] = int(DB.JOURNAL_MOVED.get(int(d.get("journal", 0)), int(d.get("journal", 0))))
-		_goals180(d); _goals240(d); _goals260(d); _goals360(d); _goals380(d); _new_world(d); d["version"] = SAVE_VERSION; return
+		_goals_moved(d); _new_world(d); d["version"] = SAVE_VERSION; return
 	for kv in [["ngplus", 0], ["renown", 0], ["tips", []], ["raid_day", 0], ["folk", []], ["duel_day", {}], ["ended", false]]:
 		if not d.has(kv[0]): d[kv[0]] = kv[1]
 	if not d.player.has("perks"): d.player["perks"] = []
@@ -434,7 +450,7 @@ func _migrate(d: Dictionary) -> void:
 		d["creatures"] = []; d["mount"] = 0; d["packs"] = d.get("packs", []); mix_essence(d.packs)
 		d["items"]["fiber"] = int(d.items.get("fiber", 0)) + 4 * int(d.items.get("tether", 0)); d["items"].erase("tether")
 		d["journal"] = 0                    # the journal is walked forward again from what has already been done
-	d["journal"] = int(DB.JOURNAL_MOVED.get(int(d.get("journal", 0)), int(d.get("journal", 0)))); _goals180(d); _goals240(d); _goals260(d); _goals360(d); _goals380(d)
+	d["journal"] = int(DB.JOURNAL_MOVED.get(int(d.get("journal", 0)), int(d.get("journal", 0)))); _goals_moved(d)
 	if int(d.get("version", 1)) < 7: d["relocate"] = true      # version 5: the town became a shop; version 6: the shop has a front and a back room. Either way, everything is set out afresh
 	_new_world(d)
 	d["version"] = SAVE_VERSION
@@ -843,10 +859,11 @@ func rare_split(roll: float, luck := 1.0) -> int:
 func wild_inst(sp: String, lvl: int, luck := 1.0) -> Dictionary:
 	## A creature met in the wild. 0.66.4: one in 20 is a rarer form, and that one then rolls which rarity (cards and everything else roll as before).
 	var inst := make_inst(sp, lvl, luck)
-	inst.v = rare_split(randf(), luck) if randf() < float(DB.WILD_RARE) else 0
+	## 1.27.0: and only out there can it be a giant, a runt or the like (roll_mods).
+	inst.v = rare_split(randf(), luck) if randf() < float(DB.WILD_RARE) else 0; inst.mods = roll_mods(luck)
 	return inst
 func make_inst(sp: String, lvl: int, luck := 1.0) -> Dictionary:
-	return {"sp": sp, "v": roll_variant(luck), "mods": roll_mods(luck), "lvl": lvl}
+	return {"sp": sp, "v": roll_variant(luck), "mods": [], "lvl": lvl}
 
 func mod_mult(inst: Dictionary, key: String) -> float:
 	var m := 1.0
@@ -887,7 +904,7 @@ func inst_name(inst: Dictionary) -> String:
 func value_of(inst: Dictionary, grade := "echo") -> int:
 	if inst.has("spell"): return spell_value(String(inst.spell))
 	var s = DB.species[inst.sp]
-	var v: float = float(s.value) * DB.RARITY_VALUE[inst.v] * mod_mult(inst, "val") * (1.0 + DB.LEVEL_VALUE * (inst.lvl - 1)) * float(DB.GRADE[grade][1]) * float(DB.ZONE_PRICE.get(String(s.biome), 1.0))
+	var v: float = float(s.value) * DB.RARITY_VALUE[inst.v] * (1.0 + DB.LEVEL_VALUE * (inst.lvl - 1)) * float(DB.GRADE[grade][1]) * float(DB.ZONE_PRICE.get(String(s.biome), 1.0))
 	if grade == "pedigree": v *= 1.0 + 0.08 * min(5, int(inst.get("gen", 1)))
 	v *= (1.0 + 0.04 * int(inst.get("bond", 0))) * (1.0 + 0.01 * int(state.get("renown", 0))) * (1.1 if GrandHall.has("gallery") else 1.0)
 	return int(round(v))
@@ -1172,7 +1189,7 @@ func find_cards(kind: String, b: String, lv: int) -> Array:
 func promo_card(b: String, lv: int) -> Dictionary:
 	## The zone's promo: always the same creature for a zone in a given world, in its Rare form, marked as a promo.
 	var pool: Array = DB.by_biome.get(b, DB.by_biome["cave"]); var sp := String(pool[absi(hash([int(state.seed), b, "promo"])) % pool.size()])
-	var inst := make_inst(sp, maxi(1, lv), 1.0); inst.v = 2; inst.mods = []; inst["promo"] = b; return inst
+	var inst := make_inst(sp, maxi(1, lv), 1.0); inst.v = 2; inst["promo"] = b; return inst
 func is_promo(card: Dictionary) -> bool: return String(card.get("promo", "")) != ""
 func log_found(key: String) -> void:
 	## 1.0.3: the discoveries, newest last, for the altar to show: [{k: market key, d: day}], the last thirty.
@@ -1642,7 +1659,7 @@ func print_next(b: Dictionary, q_bonus := 0.0) -> Dictionary:
 	var c := ink_cost(e.c, b)
 	if not thrift(b):
 		for k in c: take_lot(k, int(c[k]))
-	e.qs[1] = PLAIN_Q; e.qs[2] = minf(5.0, float(tier(b)) + q_bonus); e.st = 1; e.erase("first")
+	e.qs[1] = PLAIN_Q; e.qs[2] = minf(5.0, float(tier(b)) + q_bonus); e.st = 1; e.erase("first"); flag("print")
 	state.stats["printed"] = int(state.stats.get("printed", 0)) + 1; changed.emit(); return e
 func cut_next(b: Dictionary, q_bonus := 0.0, staff := false) -> Dictionary:
 	## Cuts the next printed sheet down into a card, and it is yours. Returns the card, or {}.
@@ -1680,11 +1697,11 @@ func deck_sync() -> void:
 		for c in state.cards:
 			if c.has("spell") and String(c.spell) == String(id) and not _busy(c) and String(c.get("decked", "")) == "": c["decked"] = mine; have[String(id)] = int(have.get(String(id), 0)) + 1; break
 func fresh_cards() -> Array: return state.cards.filter(func(c): return c.get("fresh", false))
-func tray_store(c: Dictionary) -> void: c.erase("fresh"); case_refill(); tip("case", "Next, put the card in a Display Case so customers can buy it."); changed.emit()
+func tray_store(c: Dictionary) -> void: c.erase("fresh"); case_refill(); tip("case", "Next, put the card in a Display Case so customers can buy it."); flag("store"); changed.emit()
 func tray_store_all() -> int:
 	var n := 0
 	for c in fresh_cards(): c.erase("fresh"); n += 1
-	if n > 0: case_refill(); tip("case", "Next, put the card in a Display Case so customers can buy it."); changed.emit()
+	if n > 0: case_refill(); tip("case", "Next, put the card in a Display Case so customers can buy it."); flag("store"); changed.emit()
 	return n
 func tray_deck_why(c: Dictionary) -> String:
 	## Why this card cannot go from the bin into your deck, or "" if it can.
@@ -1722,7 +1739,7 @@ func press_card(src: Dictionary, _unused := false, quality := 1.0) -> Dictionary
 	state.items["paper"] = count("paper") - 1
 	var grade := "echo"
 	var bonus := quality * (1.1 if has_study("press") else 1.0) * (1.15 if has_relic("volcanic") else 1.0)
-	var card := {"uid": uid(), "sp": src.sp, "v": int(src.v), "mods": src.mods.duplicate(), "lvl": int(src.lvl), "grade": grade, "gen": int(src.get("gen", 0)), "stall": false, "show": false,
+	var card := {"uid": uid(), "sp": src.sp, "v": int(src.v), "mods": [], "lvl": int(src.lvl), "grade": grade, "gen": int(src.get("gen", 0)), "stall": false, "show": false,
 		"bond": int(src.get("bond", 0)), "bonus": snappedf(bonus, 0.01), "mint": quality > 1.0}
 	state.cards.append(card); state.stats.pressed += 1; mark_seen(card.sp, card.v); mark_owned(card.sp); flag("card")
 	tip("case", "Put cards in a Display Case to sell them.")
@@ -1731,7 +1748,7 @@ func press_card(src: Dictionary, _unused := false, quality := 1.0) -> Dictionary
 
 func make_card(inst: Dictionary, grade := "living") -> Dictionary:
 	## A finished card that did not come off your own press: found in a chest, or won.
-	var card := {"uid": uid(), "sp": inst.sp, "v": int(inst.v), "mods": inst.mods.duplicate(), "lvl": int(inst.lvl), "grade": grade, "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false}
+	var card := {"uid": uid(), "sp": inst.sp, "v": int(inst.v), "mods": [], "lvl": int(inst.lvl), "grade": grade, "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false}
 	if inst.has("promo"): card["promo"] = String(inst.promo); card["mint"] = true      # 1.1.0: a promo found in the world comes out of its tin mint
 	if inst.has("finish"): card["finish"] = String(inst.finish)
 	if inst.has("trophy"): card["trophy"] = int(inst.trophy); card["mint"] = true      # 1.6.0: the Regional Championship's card
@@ -2270,6 +2287,12 @@ func decor_retire(d: Dictionary) -> void:
 		if k == "gold": d["gold"] = int(d.get("gold", 0)) + int(got[k])
 		else: d["items"][k] = int((d.get("items", {}) as Dictionary).get(k, 0)) + int(got[k])
 	d["decor_gone"] = n
+func _make_next() -> String:
+	## The next step in making a card, as things stand on the press.
+	var l := line()
+	if l.any(func(e): return int(e.st) == 1): return "Cut your printed card at the Card Cutter"
+	if l.any(func(e): return int(e.st) == 0): return "Print your card at the Card Press"
+	return "Choose a card to print at the Card Press" if paper_ready() > 0 else "Make paper at the Paper Vat"
 func goal_now(at_counter := 0) -> String:
 	## 1.10.1: the one thing to do next for the goal in hand, worked out from how things stand, so the line on the left never goes stale:
 	## a card's way from essence to the cutter, and from the bin to the customer's hands. at_counter: how many customers wait to be served.
@@ -2277,11 +2300,13 @@ func goal_now(at_counter := 0) -> String:
 	if i >= DB.JOURNAL.size(): return ""
 	var said := String(DB.JOURNAL_NOW[i])
 	match String(DB.JOURNAL[i][0]):
-		"card", "five":
-			var l := line()
-			if l.any(func(e): return int(e.st) == 1): return "Cut your printed card at the Card Cutter"
-			if l.any(func(e): return int(e.st) == 0): return "Print your card at the Card Press"
-			return "Choose a card to print at the Card Press" if paper_ready() > 0 else "Make paper at the Paper Vat"
+		"print", "card", "five": return _make_next()
+		"store":
+			if not fresh_cards().is_empty(): return said
+			return _make_next()
+		"case":
+			if binder().any(func(c): return not state.player.deck.has(int(c.uid))): return said if not cases().is_empty() else "Build a Display Case (%s)" % key_name("build")
+			return "Store your cards at the Finished Cards bin" if not fresh_cards().is_empty() else _make_next()
 		"learn":
 			if Learn.ready() >= 0: return "Learn a new card at the Essence Altar"
 			if not bag().packs.is_empty(): return "Store your essence at the Stock hatch in your shop"
@@ -2293,8 +2318,8 @@ func goal_now(at_counter := 0) -> String:
 				if shop_hours(): return "Open the shop again with the sign by the front door"
 				return "Be in your shop at %s, when it opens" % clock_text(DB.SHOP_OPEN) if before_open() else "The shop is closed for the night. Go upstairs to bed"
 			if binder().any(func(c): return not state.player.deck.has(int(c.uid))): return "Put your card in a Display Case"
-			if not fresh_cards().is_empty(): return "Send your card to storage from the Finished Cards bin"
-			return "Make another card to sell"
+			if not fresh_cards().is_empty(): return "Store your cards at the Finished Cards bin"
+			return _make_next()
 		"tool":
 			var z := Travel.next()
 			if z == "": return said
@@ -2331,6 +2356,18 @@ func _goals260(d: Dictionary) -> void:
 func _goals380(d: Dictionary) -> void:
 	if d.get("goals380", false): return
 	d["goals380"] = true; d["journal"] = int(DB.JOURNAL_380.get(int(d.get("journal", 0)), int(d.get("journal", 0))))
+func _goals_moved(d: Dictionary) -> void:
+	## Every time the goals were put in another order, oldest first. A save goes through all of them, whichever version it is from (1.27.0: two of the three ways through _migrate had missed the newest).
+	_goals180(d); _goals240(d); _goals260(d); _goals360(d); _goals380(d); _goals390(d)
+func _goals390(d: Dictionary) -> void:
+	if d.get("goals390", false): return
+	d["goals390"] = true; d["journal"] = int(DB.JOURNAL_390.get(int(d.get("journal", 0)), int(d.get("journal", 0))))
+func goal_at(key: String) -> int:
+	## The place of a goal in the list, by its name. 1.27.0: ask this, never a number: goals have moved in six updates.
+	for i in DB.JOURNAL.size():
+		if String(DB.JOURNAL[i][0]) == key: return i
+	return -1
+func goal_past(key: String) -> bool: return int(state.journal) > goal_at(key)      # whether the shop is past that goal
 func _goals360(d: Dictionary) -> void:
 	if d.get("goals360", false): return
 	d["goals360"] = true; d["journal"] = int(DB.JOURNAL_360.get(int(d.get("journal", 0)), int(d.get("journal", 0))))
@@ -2362,7 +2399,10 @@ func _already(key: String) -> bool:
 		"foe": return int(state.stats.get("essence", 0)) > 0
 		"learn": return int(state.stats.get("opened", 0)) > 0
 		"five": return int(state.stats.get("made", state.stats.get("opened", 0))) >= 8
+		"print": return line().any(func(e): return int(e.st) == 1) or _already("card")
 		"card": return int(state.stats.get("made", 0)) > 0 or (state.stats.pressed > 0 and not state.has("line"))
+		"store": return state.stats.sold > 0 or state.cards.any(func(c): return c.has("qs") and not c.get("fresh", false))      # 1.27.0: a card off your own press that is out of the bin
+		"case": return state.stats.sold > 0 or state.cards.any(func(c): return c.get("stall", false))
 		"blank": return int(state.stats.get("ground", 0)) > 0 or (state.stats.pressed > 0 and not state.has("line"))      # ink ground at your own mill, by you or by a hand: picking some up does not count
 		"press": return int(state.stats.get("sheets", 0)) > 0 or (state.stats.pressed > 0 and not state.has("line"))      # paper pulled at your own vat
 		"hall2": return state.hall_level >= 2
@@ -2880,7 +2920,7 @@ func dismiss(h: Dictionary) -> void:
 var too_dear := false               # whether the last customer to look saw something they liked and could not pay for
 func customer_pick(want := "", kind := "browser", isle := "", purse := -1) -> Dictionary:
 	## The card a customer takes from the cases up to the counter, and what they offer for it: {card, price, exact}, or {} if nothing suits.
-	## Each kind of customer has a taste. A browser takes the best card on show; a youngster a Common; a player the strongest; a collector a Rare form or
+	## Each kind of customer has a taste. A browser takes the best card on show; a youngster a Common; a collector a Rare form or
 	## better, or a finished card; a traveler a card from one zone; a patron nothing under Epic. 1.26.0: and nobody takes a card with a ticket over what
 	## they have to spend (purse, Buyers.roll; -1 for no limit). One who came in asking for a finish takes the best card that has it. "exact" means they got
 	## just what they were after, and pay over the odds.
@@ -2888,10 +2928,10 @@ func customer_pick(want := "", kind := "browser", isle := "", purse := -1) -> Di
 	for c in state.cards:
 		if not c.get("stall", false) or c.get("held", false) or not suits(c, kind, isle): continue
 		var v := card_value(c)
-		if best != null and kind != "player" and v <= best_v and (want == "" or not card_is(c, want)): continue      # (cheaper than what they have in hand: no need to look at its ticket)
+		if best != null and v <= best_v and (want == "" or not card_is(c, want)): continue      # (cheaper than what they have in hand: no need to look at its ticket)
 		if purse >= 0 and ticket(c) > purse: too_dear = true; continue
 		if passes(c): continue                                         # 1.0.2: they have seen plenty of this one lately
-		if best == null or (card_power(c) > card_power(best) if kind == "player" else v > best_v): best = c; best_v = v
+		if best == null or v > best_v: best = c; best_v = v
 		if want != "" and card_is(c, want) and (exact == null or v > card_value(exact)): exact = c
 	if best == null and exact == null: return {}
 	too_dear = false; var pick = exact if exact != null else best; pick["held"] = true
@@ -2902,7 +2942,7 @@ func customer_pick(want := "", kind := "browser", isle := "", purse := -1) -> Di
 const ALSO := [0.75, 0.6, 0.45]     # the chance of a second card, a third, a fourth, for as long as there is money left (1.26.0: it went by the rarity of the first)
 func customer_also(main: Dictionary, kind := "browser", isle := "", k := 1.0, left := -1) -> Array:
 	## What else a customer takes to the counter with the card they chose: more cards from the cases that suit them, none dearer than the first, for what they have
-	## left to spend (-1 for no limit). Each is at its ticket price: only the first is haggled over.
+	## left to spend (-1 for no limit). Each is at its ticket price; at the counter there is one price for all of them (lot_price).
 	var out := []
 	for chance in ALSO:
 		if randf() > float(chance) * k and not sure_sale: break      # 0.90.0: k: 1.2 for someone who had a snack
@@ -3101,7 +3141,7 @@ func binder() -> Array:
 func busy_cards() -> int: return state.cards.size() - binder().size() - state.cards.filter(func(c): return c.get("stall", false)).size()
 func case_put(b: Dictionary, c: Dictionary) -> bool:
 	if not card_free(c) or case_room(b) <= 0 or not case_takes(b, c): return false
-	c["stall"] = true; c["case"] = int(b.uid)
+	c["stall"] = true; c["case"] = int(b.uid); flag("case")
 	if not state.get("shop_open", false): tip("sign", "Your card is for sale. The shop opens at %s." % clock_text(DB.SHOP_OPEN))      # 1.10.1: what comes next
 	return true
 func case_take(c: Dictionary) -> void:
@@ -3227,7 +3267,7 @@ func trade_ins() -> Array:
 			if not isles.has(b): isles.append(b); break                    # one island further than you have been
 		for i in 1 + best_level("trade_counter"):
 			var isle: String = isles[r.randi() % isles.size()]; var inst := make_inst(roll_species(isle), max(1, level_of(isle)), 1.4)
-			var card := {"uid": uid(), "sp": inst.sp, "v": int(inst.v), "mods": inst.mods.duplicate(), "lvl": int(inst.lvl), "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "art": r.randi() % 100000}
+			var card := {"uid": uid(), "sp": inst.sp, "v": int(inst.v), "mods": [], "lvl": int(inst.lvl), "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "art": r.randi() % 100000}
 			state.tradeins.append({"uid": uid(), "card": card, "ask": Coin.q(card_value(card) * r.randf_range(float(DB.TRADE_IN[0]), float(DB.TRADE_IN[1]))), "isle": isle})
 		rng = keep
 	return state.tradeins
@@ -3294,7 +3334,7 @@ func drop_offer() -> Dictionary:
 	var isles := isles_seen(); var card := {}
 	for i in 3:
 		var isle: String = isles[randi() % isles.size()]; var inst := make_inst(roll_species(isle), max(1, level_of(isle)), 1.8)
-		var c := {"uid": 0, "sp": inst.sp, "v": maxi(1, int(inst.v)), "mods": inst.mods.duplicate(), "lvl": int(inst.lvl), "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "art": randi() % 100000, "worn": true}
+		var c := {"uid": 0, "sp": inst.sp, "v": maxi(1, int(inst.v)), "mods": [], "lvl": int(inst.lvl), "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "art": randi() % 100000, "worn": true}
 		if card.is_empty() or card_value(c) > card_value(card): card = c
 	card["uid"] = uid()
 	return {"card": card, "fee": maxi(20, Coin.q(full_value(card) * REPAIR_SHARE)), "due": int(state.day) + REPAIR_DAYS}
@@ -3519,9 +3559,7 @@ func host_enter_why() -> String:
 	var h := host()
 	if h.is_empty() or String(h.phase) != "reg" or int(h.day) < int(state.day): return "No tournament is accepting players."
 	if int(h.you) >= 0: return "You are entered in it."
-	var c: Dictionary = DB.TOURNEYS[int(h.tier)]; var pw := Ring.deck_power(deck_cards().slice(0, 8))
 	if ring_deck().size() < Ring.DECK: return "Needs a full deck of %d cards." % Ring.DECK
-	if pw < int(c.need): return "Needs deck strength %d. Yours is %d." % [int(c.need), pw]
 	if _host_free_seat() < 0: return "Every seat is taken."
 	return ""
 func host_enter() -> bool:
@@ -3778,12 +3816,11 @@ func tour_unlocked(i: int) -> bool:
 	return (tour_best(1) >= 1 and tour_best(1) <= 2) or (tour_best(2) >= 1 and tour_best(2) <= 2)
 func tour_why(i: int) -> String:
 	## Why you cannot enter tournament i now, or "" if you can.
-	var c: Dictionary = DB.TOURNEYS[i]; var pw := Ring.deck_power(deck_cards().slice(0, 8))
+	var c: Dictionary = DB.TOURNEYS[i]
 	if i < 3: return "These are played at card shops now. Host one at your Play Tables."      # 1.6.0
 	if not tour().is_empty(): return "You have already played tonight. The next one is in %d days." % DB.TOUR_EVERY if bool(tour().get("over", false)) else "You are already in tonight's bracket."
 	if not tour_unlocked(i): return "Finish first or second in a Town Cup or a Masters Cup to qualify."
 	if ring_deck().size() < Ring.DECK: return "Needs a full deck of %d cards." % Ring.DECK
-	if pw < int(c.need): return "Needs deck strength %d. Yours is %d." % [int(c.need), pw]
 	if not tour_day(): return "The next one is in %d day%s." % [tour_in(), "" if tour_in() == 1 else "s"]
 	if hour() < DB.TOUR_HOUR: return "Doors open at 5 pm."
 	if funds() < Coin.q(int(c.fee)): return "You need %s more gold for the buy-in." % Coin.s(Coin.q(int(c.fee)) - funds())
@@ -3879,10 +3916,12 @@ func tour_cfg(i: int, rnd: int, who: String, sd: int, rate: float, third := fals
 	var c: Dictionary = DB.TOURNEYS[i]; var pool := tour_zones(i); var bz: String = pool[absi(sd) % pool.size()]
 	var luck := float(c.luck) + float(DB.TOUR_STEP[1]) * rnd + rate * 0.5; var skill := minf(1.0, float(c.skill) + float(DB.TOUR_STEP[0]) * rnd + rate * 0.06)
 	var stage: String = "Match for third place" if third else String(DB.TOUR_ROUNDS[rnd])
-	return Ring.master({"name": who, "deck": Ring.npc_deck(bz, sd, luck), "skill": skill, "actor": tour_face(who) if look < 0 else "actors/villager_" + String(DB.TOWNSFOLK[look % DB.TOWNSFOLK.size()]), "hue": tour_hue(who), "can_again": false,
+	var cfg := Ring.master({"name": who, "deck": Ring.deck_by(who, near_zones(bz), sd, luck, int(c.get("made", 0))), "skill": skill, "actor": tour_face(who) if look < 0 else "actors/villager_" + String(DB.TOWNSFOLK[look % DB.TOWNSFOLK.size()]), "hue": tour_hue(who), "can_again": false,
 		"again_win": "Back to the bracket", "title": "%s: %s" % [String(c.name), stage.to_lower()], "tour": true,
 		"on_again": func(w): var hh = w.hud; hh.close_window(false); hh.open_tournament(),
 		"on_end": func(w: int) -> Array: return tour_result(w == 0)}, who, sd, luck)
+	if int(c.get("deep", 0)) > int(cfg.get("deep", 0)): cfg["deep"] = int(c.deep)
+	return cfg
 
 # ------------------------------------------------------------------ the Grand Card Hall (GrandHall)
 func exhibition_income() -> int:
@@ -4213,7 +4252,7 @@ func rival_stock() -> Array:
 		var r := RandomNumberGenerator.new(); r.seed = hash([state.seed, state.day, "rival"]); var keep := rng; rng = r; var isles := isles_seen()
 		for i in 3:
 			var isle: String = isles[r.randi() % isles.size()]; var inst := make_inst(roll_species(isle), max(1, level_of(isle)), 3.0)
-			var card := {"uid": uid(), "sp": inst.sp, "v": int(inst.v), "mods": inst.mods.duplicate(), "lvl": int(inst.lvl), "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "art": r.randi() % 100000}
+			var card := {"uid": uid(), "sp": inst.sp, "v": int(inst.v), "mods": [], "lvl": int(inst.lvl), "grade": "essence", "gen": 0, "stall": false, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "art": r.randi() % 100000}
 			state.rival_stock.append({"uid": uid(), "card": card, "price": Coin.q(int(card_value(card) * 1.35) + 5)})
 		rng = keep
 	return state.rival_stock
@@ -4494,7 +4533,7 @@ func _restock(biome: String, t: Dictionary) -> void:
 	var keep := rng; rng = r
 	for i in 6:
 		var inst := make_inst(roll_species(biome), int(biome_level.get(biome, 1)), 2.2)
-		t.stock.append({"uid": -(i + 1), "sp": inst.sp, "v": inst.v, "mods": inst.mods, "lvl": inst.lvl, "grade": "living", "gen": 0, "stall": false})
+		t.stock.append({"uid": -(i + 1), "sp": inst.sp, "v": inst.v, "mods": [], "lvl": inst.lvl, "grade": "living", "gen": 0, "stall": false})
 	t.wanted = []
 	var others := []
 	for b in DB.BIOMES:
@@ -4861,37 +4900,65 @@ func decoys(who: Dictionary, n := 2) -> Array:
 	var pool: Array = DB.names(Looks.fem(Looks.visitor(String(who.get("kind", "browser")), int(who.get("look", 0))))).filter(func(x): return String(x) != String(who.name)); pool.shuffle()
 	return pool.slice(0, n)
 
+# ------------------------------------------------------------------ 1.27.0: one price for everything somebody carries up to the counter
+# The player was sold two cards and thought it was one: only the first lay on the counter, and only that was haggled over. Now there is one offer, for all of it.
+#   c.card, c.price       what they came for, and its ticket      c.also [{card, price}]   the other cards, each at its ticket      c.goods   off the rack
+#   c.lot                 what they offer for all of it together (haggle_setup), and what it goes up from
+func lot_cards(c: Dictionary) -> Array: return ([c.card] if c.has("card") else []) + (c.get("also", []) as Array).map(func(a): return a.card)
+func lot_ticket(c: Dictionary) -> int: return Coin.q(c.get("price", 0)) + also_total(c) + goods_total(c.get("goods", []))      # every ticket added up
+func lot_price(c: Dictionary) -> int: return int(c.lot) if c.has("lot") else lot_ticket(c)
+func lot_worth(c: Dictionary) -> int: return lot_cards(c).reduce(func(n, k): return n + card_value(k), 0) + goods_total(c.get("goods", []))      # what the cards are worth, and the goods at their tickets
+func lot_words(c: Dictionary) -> String:
+	## What the price is for, said after it: "" for one card.
+	var n := lot_cards(c).size()
+	if not (c.get("goods", []) as Array).is_empty(): return " for everything"
+	return "" if n <= 1 else (" for both" if n == 2 else " for all %d" % n)
+static func shares(tickets: Array, total: int) -> Array:
+	## A price for several things, shared out among them by what each has on its ticket: whole gold, at least one each, and never a coin more or less than the total.
+	var sum := 0; var out := []; var over := []
+	for t in tickets: sum += int(t)
+	for i in tickets.size(): var s := float(tickets[i]) * total / maxf(1.0, float(sum)); out.append(maxi(10, Coin.down(s))); over.append([s - Coin.down(s), i])
+	over.sort_custom(func(a, b): return a[0] > b[0] or (a[0] == b[0] and a[1] < b[1])); var left := total; for s in out: left -= int(s)
+	var k := 0
+	while left >= 10: out[over[k % over.size()][1]] += 10; left -= 10; k += 1
+	while left <= -10:
+		var most := 0
+		for i in out.size(): if int(out[i]) > int(out[most]): most = i
+		if int(out[most]) <= 10: break
+		out[most] = int(out[most]) - 10; left += 10
+	return out
+
 # ------------------------------------------------------------------ haggling: back and forth, nobody storms out over one question
 func haggle_setup(c: Dictionary) -> void:
-	## What this customer would really pay (their limit) and how many counter-offers they will sit through. Set once, when you start serving them.
+	## What this customer would really pay for the lot (their limit) and how many counter-offers they will sit through. Set once, when you start serving them.
 	if c.has("limit"): return
 	var who: Dictionary = c.get("who", {}); var kind := String(c.get("kind", "browser")); var hs := hearts(who)
-	c["price"] = Coin.q(float(c.price) * (1.0 + 0.01 * float(prof_level("charisma") - 1))); c["open"] = int(c.price)      # Charisma: they open a little higher for someone they like dealing with
+	c["lot"] = Coin.q(float(lot_ticket(c)) * (1.0 + 0.01 * float(prof_level("charisma") - 1))); c["open"] = int(c.lot)      # Charisma: they open a little higher for someone they like dealing with
 	var likes: bool = c.has("card") and not who.is_empty() and String(DB.species[c.card.sp].biome) == String(who.get("likes", ""))
 	var m: float = randf_range(0.06, 0.28) + (0.10 if c.get("exact", false) else 0.0) + 0.03 * float(hs) + (0.08 if has_study("bargain") else 0.0) + minf(0.08, prosperity() / 800.0) + (0.10 if likes else 0.0) + perk("silver_tongue")
-	c["margin"] = m; c["limit"] = maxi(int(c.price), Coin.down(float(c.price) * (1.0 + m) + 5.0))      # in whole gold: on a cheap card there may be no room to go up at all
+	c["margin"] = m; c["limit"] = maxi(int(c.lot), Coin.down(float(c.lot) * (1.0 + m) + 5.0))      # in whole gold: on a cheap card there may be no room to go up at all
 	c["pat"] = maxi(1, 2 + (1 if hs >= 3 else 0) + int(perk("patient_ear")) + (1 if kind in ["collector", "patron"] else 0) - (1 if kind == "kid" else 0)); c["pat0"] = int(c.pat)
 func haggle_mood(c: Dictionary) -> String:
 	## How keen they look: the one clue to how far they would go.
 	var m := float(c.get("margin", 0.0)); return "keen" if m >= 0.3 else ("interested" if m >= 0.18 else "lukewarm")
 func haggle_range(c: Dictionary) -> Array:
 	## With Read the room: the limit, to within a tenth either way.
-	var l := float(c.limit); return [maxi(int(c.price), Coin.down(l * 0.95)), Coin.q(l * 1.06)]
+	var l := float(c.limit); return [maxi(int(c.lot), Coin.down(l * 0.95)), Coin.q(l * 1.06)]
 func haggle_ask(c: Dictionary, ask: int) -> Dictionary:
 	## You name a price. At or under their limit, they take it. Over it, they come part of the way up, the more readily the closer you were,
 	## and lose patience. Out of patience, they name a last offer: it stands, and nothing more can be asked. Returns {"res": deal | close | mid | far | final, "price"}.
 	haggle_setup(c)
-	if c.get("settled", false): return {"res": "final", "price": int(c.price)}
+	if c.get("settled", false): return {"res": "final", "price": int(c.lot)}
 	if ask <= int(c.limit):
-		c["price"] = ask; c["settled"] = true; c["deal"] = true
+		c["lot"] = ask; c["settled"] = true; c["deal"] = true
 		prof_gain("charisma", 4 + int(100.0 * (float(ask) / maxf(1.0, float(c.open)) - 1.0) / 3.0)); return {"res": "deal", "price": ask}
 	var over := float(ask - int(c.limit)) / float(c.limit); var res := "close" if over <= 0.10 else ("mid" if over <= 0.25 else "far")
 	var up: float = {"close": 0.6, "mid": 0.35, "far": 0.12}[res]; c["pat"] = int(c.pat) - (2 if res == "far" else 1)
 	if res == "far": loyal_add(c.get("who", {}), "greedy")
-	var before := int(c.price); c["price"] = maxi(before, Coin.down(lerpf(float(before), float(c.limit), up) + 5.0))
-	if int(c.price) > before: prof_gain("charisma", 2)
+	var before := int(c.lot); c["lot"] = maxi(before, Coin.down(lerpf(float(before), float(c.limit), up) + 5.0))
+	if int(c.lot) > before: prof_gain("charisma", 2)
 	if int(c.pat) <= 0: c["settled"] = true; res = "final"
-	return {"res": res, "price": int(c.price)}
+	return {"res": res, "price": int(c.lot)}
 
 func today() -> Dictionary:
 	## The day's tally: what was sold, taken and lost, and how the day's goals stand.
@@ -4971,13 +5038,6 @@ func suits(card: Dictionary, kind: String, isle: String) -> bool:
 		"tourist": return String(DB.species[card.sp].biome) == isle
 		"patron": return int(card.v) >= 3
 	return true
-
-func card_power(card: Dictionary) -> float:
-	## How strong a card is at the Ring table: what a player looks for.
-	var st: Dictionary = Ring.stats(card); var total := 0.0
-	for k in st:
-		if typeof(st[k]) in [TYPE_INT, TYPE_FLOAT]: total += float(st[k])
-	return total
 
 # ---- special orders: named customers who want one particular card, and pay well for it
 func orders_new() -> int:
@@ -5159,18 +5219,16 @@ func tavern_match(p: Dictionary) -> Dictionary:
 		var first := not tavern_beaten().has(who); tavern_beaten()[who] = true; state["ladder"] = ladder()
 		if first and regular:
 			var creatures_d: Array = deck.filter(func(x): return not Ring.is_spell(x)); var c: Dictionary = creatures_d[randi() % creatures_d.size()]
-			var card := make_card({"sp": c.sp, "v": min(4, int(c.v) + (1 if int(p.tier) >= 2 else 0)), "mods": c.mods, "lvl": 1})
+			var card := make_card({"sp": c.sp, "v": min(4, int(c.v) + (1 if int(p.tier) >= 2 else 0)), "mods": [], "lvl": 1})
 			lines.append("Your first win against %s! You also get %s." % [who, inst_name(card)])
 		changed.emit(); return lines}, who, seed_m, luck_m)
 
+func near_zones(b: String) -> Array:
+	## A zone and the ones beside it on the way north: where somebody from there gets their cards.
+	var i := DB.ZONE_ORDER.find(b); return [b] if i < 0 else [b] + DB.ZONE_ORDER.slice(maxi(0, i - 1), i) + DB.ZONE_ORDER.slice(i + 1, i + 2)
 func tavern_deck(p: Dictionary) -> Array:
-	## What a player at the tables carries: of a dozen decks their zone might deal them, the one nearest their tier's strength. The same
-	## deck every time for the same player in the same save.
-	var tier: Array = DB.TAVERN_TIERS[int(p.tier)]; var best := []; var gap := 1 << 30
-	for k in 12:
-		var d := Ring.npc_deck(String(p.island), hash([state.seed, "table", String(p.name), k]), float(tier[3])); var g := absi(Ring.deck_power(d) - int(tier[4]))
-		if g < gap: gap = g; best = d
-	return best
+	## What a player at the tables carries. The same deck every time for the same player in the same save.
+	var tier: Array = DB.TAVERN_TIERS[int(p.tier)]; return Ring.deck_by(String(p.name), near_zones(String(p.island)), hash([state.seed, "table", String(p.name)]), float(tier[3]), int(tier[4]))
 
 func tavern_sit(p: Dictionary) -> Dictionary:
 	## Sit down at a table: the buy-in goes on the table, from your purse first. {} if you cannot cover it.

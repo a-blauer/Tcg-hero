@@ -3,55 +3,56 @@ class_name ToolDuel
 ## and plays for it. A buy-in (what the tool used to cost) is good for three tries. Win one of them and the way is open to everyone who plays in this shop, for
 ## nothing; lose all three and it takes another buy-in. You play your own deck: twenty cards of your own, none lent by the house.
 ## Their decks are laid out here card by card and are the same in every save, so that how hard each one is can be worked out: `dev_tools/duels.gd` plays them
-## against what a player's deck usually is by then. Each has better cards than the last (their rarity) and plays better (skill, then deep: how far it plans).
+## against what a player's deck usually is by then. Each has rarer cards than the last and plays better (skill, then deep: how far it plans); how rare they are
+## makes no difference in the game (1.27.0), so what makes a deck hard is how well its cards go together and how well it is played.
 ## State: G.state.tool_duel = {zone: {"left": tries paid for, "paid": how many buy-ins, "lost": games lost, "seen": the cards they have shown}}. That it has been
 ## won is in G.state.travel (Travel.won).
 const TRIES := 3
 const LEVELS := [["Easy", Color("8ee08a")], ["Fair", Color("ffe08a")], ["Tough", Color("ffa860")], ["Master", Color("ff7a8a")]]      # as at the other tables (DB.TAVERN_TIERS)
 ## cards: "kind:how many:rarity" (0 Common to 4 Mythic; "2,1" gives each of them its own)      spells: "id:how many"
 const FOES := {
-	"forest": {"name": "Hattie Briggs", "short": "Hattie", "job": "Trims hedges in Thornwood", "level": 0, "skill": 0.10, "deep": 0, "plays": "Plants that block and heal.",
-		"cards": ["capling:2:0", "bark_stumpkin:2:0", "bramble_hen:2:0", "thistle_boar:1:0", "burrow_fox:1:0", "meadow_hopper:1:0", "moss_wolf:1:0", "thorn_spider:1:0", "fern_raptor:1:0"], "spells": ["mend:2", "bark:2", "tonic:2", "wild_growth:1", "spark:1"],
+	"forest": {"name": "Hattie Briggs", "short": "Hattie", "job": "Trims hedges in Thornwood", "level": 0, "skill": 0.0, "deep": 0, "plays": "Plants that block and heal.",
+		"cards": ["capling:2:0", "bark_stumpkin:2:0", "bramble_hen:2:0", "honey_beetle:2:0", "thistle_boar:1:0", "burrow_fox:1:0", "thorn_spider:1:0", "elder_bear:1:0"], "spells": ["mend:2", "bark:2", "tonic:2", "wild_growth:1", "spark:1"],
 		"hello": "You want these shears? Beat me at cards and they're yours. I'm not that good, so go ahead.", "lost": "Good game! Want to go again?", "out": "That was your last try. I'll be here all day if you want more.",
 		"won": "You got me! Here, take the shears. Watch your sleeves on those thorns."},
-	"autumn": {"name": "Walt Bixby", "short": "Walt", "job": "Keeps bees in Emberleaf Vale", "level": 0, "skill": 0.30, "deep": 0, "plays": "Lots of small, quick creatures.",
-		"cards": ["honey_beetle:2:0", "acorn_squirrel:1:0", "leaf_hare:2:0", "thorn_fox:2:1", "harvest_boar:2:1", "ember_owl:1:1", "maple_stag:1:1", "gourd_golem:1:1"], "spells": ["venom:2", "summoning_circle:1", "spark:1", "tonic:1", "quicken:1", "mend:1", "adrenaline:1"],
+	"autumn": {"name": "Walt Bixby", "short": "Walt", "job": "Keeps bees in Emberleaf Vale", "level": 0, "skill": 0.06, "deep": 0, "plays": "Lots of small, quick creatures.",
+		"cards": ["leaf_hare:2:0", "meadow_hopper:2:0", "thorn_fox:2:1", "acorn_squirrel:1:0", "honey_beetle:1:0", "ember_owl:1:1", "harvest_boar:1:1", "maple_stag:1:1", "gourd_golem:1:1"], "spells": ["venom:2", "summoning_circle:1", "spark:1", "tonic:1", "quicken:1", "mend:1", "adrenaline:1"],
 		"hello": "The wasps up there are mean. My smoker puts them to sleep. Win it and it's yours.", "lost": "Close one. Shuffle up and try me again.", "out": "That was your last try. Come find me when you want another.",
 		"won": "Well, I'll be. Take the smoker. Keep it lit, and walk slowly."},
-	"coast": {"name": "Captain Dyer", "short": "The captain", "job": "Runs the ferry on the Saltwind Coast", "level": 1, "skill": 0.32, "deep": 0, "plays": "Sea creatures that work together.",
-		"cards": ["tide_crab:2:1", "shore_seal:1:1", "reef_jelly:1:1", "tidepool_snail:2:1", "surf_otter:2:2,1", "harbor_pelican:2:1", "salt_gull:1:1", "sea_serpent:1:1"], "spells": ["pack_unity:2", "dart:1", "snare:1", "mend:1", "insight:1", "whet:1", "gust:1"],
+	"coast": {"name": "Captain Dyer", "short": "The captain", "job": "Runs the ferry on the Saltwind Coast", "level": 1, "skill": 0.12, "deep": 0, "plays": "Sea creatures that work together.",
+		"cards": ["tide_crab:2:1", "shore_seal:2:1", "tidepool_snail:2:1", "harbor_pelican:2:1", "surf_otter:1:2", "salt_gull:1:1", "reef_jelly:1:1", "sea_serpent:1:1"], "spells": ["pack_unity:1", "kin_fury:1", "snare:1", "mend:2", "insight:1", "bark:1", "gust:1"],
 		"hello": "My ferry needs repairs, so you'll need a bridge. I have the rope. Show me you can play.", "lost": "Not bad. It takes more than that at sea.", "out": "Three games, three losses. Go fix that deck.",
 		"won": "Fair and square. The rope is yours. Tie it tight."},
-	"swamp": {"name": "Otis Pickett", "short": "Otis", "job": "Catches eels in Mirefen", "level": 1, "skill": 0.34, "deep": 0, "plays": "Traps and poison.",
-		"cards": ["mire_slime:2:1", "mud_eel:2:1", "bog_toad:2:1", "reed_heron:1:1", "marsh_snapper:2:2,1", "lantern_jelly:1:1", "bloom_shambler:1:1", "fen_croc:1:2"], "spells": ["bog_trap:2", "snap_trap:2", "venom:2", "weary:1", "snare:1"],
+	"swamp": {"name": "Otis Pickett", "short": "Otis", "job": "Catches eels in Mirefen", "level": 1, "skill": 0.16, "deep": 0, "plays": "Traps and poison.",
+		"cards": ["mire_slime:2:1", "mud_eel:2:1", "marsh_snapper:2:2,1", "bog_toad:1:1", "reef_jelly:1:1", "reed_heron:1:1", "lantern_jelly:1:1", "bloom_shambler:1:1", "fen_croc:1:2"], "spells": ["bog_trap:2", "snap_trap:2", "venom:2", "pitfall:1", "snare:1"],
 		"hello": "I walked out of Mirefen in these shoes. Nobody does that without them. Let's play.", "lost": "You stepped right in that one. Try again?", "out": "You're stuck. Come back when you've figured out my traps.",
 		"won": "Huh. You saw every trap. Take the shoes. They're broken in."},
-	"fungal": {"name": "Dr. Abbott", "short": "Dr. Abbott", "job": "The doctor in Sporehollow", "level": 1, "skill": 0.60, "deep": 0, "plays": "Heals faster than you can hurt her.",
-		"cards": ["glow_capling:2:2", "spore_slime:2:2", "mycelid:2:2", "puff_moth:1:1", "rot_toad:1:2", "stalker_spider:1:3", "shelf_tortoise:2:2", "elder_morel:1:2"], "spells": ["siphon:2", "mass_mend:1", "spring:1", "bulwark:1", "wither:1", "plague:1", "mend:1"],
+	"fungal": {"name": "Dr. Abbott", "short": "Dr. Abbott", "job": "The doctor in Sporehollow", "level": 1, "skill": 0.32, "deep": 0, "plays": "Heals faster than you can hurt her.",
+		"cards": ["glow_capling:2:2", "shelf_tortoise:2:2", "spore_slime:1:2", "puff_moth:1:1", "mycelid:1:2", "honey_beetle:1:1", "bark_stumpkin:1:2", "maple_stag:1:2", "stalker_spider:1:3", "elder_morel:1:2"], "spells": ["siphon:2", "mass_mend:1", "spring:1", "bulwark:1", "tonic:1", "plague:1", "stoneskin:1"],
 		"hello": "One breath of those spores will put you in my clinic. Beat me and you can have my mask.", "lost": "My cards heal faster than yours hurt. Think about that.", "out": "That's three. Get some rest, then come see me again.",
 		"won": "Good work. Wear the mask tight, and don't take it off to talk."},
-	"steppe": {"name": "Roy Colter", "short": "Roy", "job": "Guides climbers on Stormcrag Steppe", "level": 2, "skill": 0.63, "deep": 0, "plays": "Charges hard from the first round.",
-		"cards": ["steppe_runner:2:2", "thunder_ram:2:2", "storm_hawk:1:2", "grass_viper:2:2", "plains_bison:2:2", "dust_devil:2:2", "prairie_pup:1:2"], "spells": ["rally_cry:1", "overexert:1", "adrenaline:1", "shove:1", "whet:1", "provoke:1", "insight:1", "quicken:1"],
+	"steppe": {"name": "Roy Colter", "short": "Roy", "job": "Guides climbers on Stormcrag Steppe", "level": 2, "skill": 0.48, "deep": 0, "plays": "Charges hard from the first round.",
+		"cards": ["steppe_runner:2:2", "thunder_ram:2:2", "dust_devil:2:2", "prairie_pup:1:2", "grass_viper:1:2", "thistle_boar:1:2", "fern_raptor:1:3", "storm_hawk:1:2", "plains_bison:1:2"], "spells": ["rally_cry:1", "overexert:1", "adrenaline:1", "war_drum:1", "whet:1", "zap:1", "overcharge:1", "quicken:1"],
 		"hello": "You don't climb the Sheer Cliffs on luck. You climb them with this rig. Win it off me.", "lost": "You hesitated. Don't do that on the cliffs.", "out": "Three falls. Catch your breath, then rope in again.",
 		"won": "Strong finish. The rig is yours. Check every knot twice."},
-	"desert": {"name": "Leila Amari", "short": "Leila", "job": "Leads caravans across Sunscar Dunes", "level": 2, "skill": 0.74, "deep": 0, "plays": "Picks off your creatures one by one.",
-		"cards": ["sand_skink:2:2", "dune_scorpion:2:2", "dust_jackal:1:3", "sun_cobra:2:3,2", "dune_strider:1:2", "prickle_walker:1:2", "dome_tortoise:1:3", "sandstone_golem:2:2"], "spells": ["cull:1", "spikes:1", "pitfall:1", "insight:1", "firebolt:1", "whet:1", "mend:1", "tonic:1"],
+	"desert": {"name": "Leila Amari", "short": "Leila", "job": "Leads caravans across Sunscar Dunes", "level": 2, "skill": 0.50, "deep": 0, "plays": "Picks off your creatures one by one.",
+		"cards": ["dune_scorpion:1:2", "dune_strider:1:2", "sun_cobra:1:3", "sand_skink:1:2", "dust_jackal:1:3", "prickle_walker:2:2", "dome_tortoise:2:3,2", "sandstone_golem:2:3", "burrow_fox:1:2"], "spells": ["cull:1", "firebolt:1", "mend:1", "spikes:1", "insight:1", "pitfall:1", "tonic:1", "wither:1"],
 		"hello": "I've crossed the dunes forty times. These goggles saved my eyes. Play me for them.", "lost": "You showed me your best card too early.", "out": "Three games. You know my deck now, so use that.",
 		"won": "Nicely played. Take the goggles, and bring more water than you think you need."},
-	"barrens": {"name": "Edgar Poole", "short": "Edgar", "job": "Digs graves in the Bone Barrens", "level": 2, "skill": 0.80, "deep": 0, "plays": "Gets stronger when creatures die.",
-		"cards": ["bone_beetle:2:3", "carrion_bird:1:3", "laughing_hyena:1:2", "clay_lizard:1:3", "rib_stalker:2:3", "tar_slime:2:3", "mesa_ram:1:2", "scarecrow:1:3", "bone_colossus:1:3"], "spells": ["bone_altar:1", "vengeance:1", "soul_pact:1", "exhume:1", "mend:1", "siphon:1", "hex:1", "bone_armor:1"],
+	"barrens": {"name": "Edgar Poole", "short": "Edgar", "job": "Digs graves in the Bone Barrens", "level": 2, "skill": 1.0, "deep": 0, "plays": "Gets stronger when creatures die.",
+		"cards": ["bone_beetle:1:3", "carrion_bird:2:3", "laughing_hyena:2:3", "rib_stalker:2:3", "sand_skink:1:3", "mud_eel:1:3", "candle_wisp:1:3", "dew_slime:1:3", "bone_colossus:1:3"], "spells": ["bone_altar:1", "second_wind:1", "devour:1", "scavenge:1", "ossuary_bell:1", "blood_rite:1", "zap:1", "siphon:1"],
 		"hello": "The ghosts leave me alone because of this lantern. They won't leave you alone. Shall we?", "lost": "What you beat has a way of coming back. Plan for it.", "out": "That's three for me. I'm patient. Come back any time.",
 		"won": "Ha! It's been years since I lost. Keep the lantern lit."},
 	"volcanic": {"name": "Greta Stahl", "short": "Greta", "job": "Runs the furnaces in Emberfall", "level": 3, "skill": 1.0, "deep": 2, "plays": "Burns down whatever you play.",
-		"cards": ["cinder_imp:2:3", "magma_slime:1:3", "ash_hound:2:3", "ember_salamander:2:3", "furnace_beetle:2:3", "clay_lizard:1:3", "lava_golem:1:4", "ember_drake:1:4"], "spells": ["focus:1", "fireball:2", "firebolt:1", "crescendo:1", "smite:1", "meteor:1", "inferno:1"],
+		"cards": ["cinder_imp:2:3", "magma_slime:2:3", "furnace_beetle:2:3", "ember_drake:2:4,3", "soot_bat:1:3", "ash_hound:1:3", "sun_cobra:1:3", "lava_golem:1:4"], "spells": ["fireball:2", "firebolt:1", "zap:1", "spark:1", "crescendo:1", "smite:1", "inferno:1"],
 		"hello": "One of these charges turns lava into rock. I don't give them away. Deal the cards.", "lost": "Too slow. You have to stop my fires early.", "out": "You're burned out. Come back with a better deck.",
 		"won": "That's how it's done. Here's your charge. Throw it, then step back."},
-	"crystal": {"name": "Professor Hobbs", "short": "The professor", "job": "Studies lightning in the Glimmer Highlands", "level": 3, "skill": 1.0, "deep": 1, "plays": "Spell after spell in one round.",
-		"cards": ["glimmer_wisp:2:3", "prism_moth:2:3", "shard_lizard:2:4", "geode_crab:1:3", "quartz_ram:1:4", "gem_serpent:2:4", "star_stag:1:4", "crystal_golem:1:4"], "spells": ["arcane_echo:1", "momentum:1", "chain:1", "crescendo:1", "study:1", "zap:1", "doppelganger:1", "fireball:1"],
+	"crystal": {"name": "Professor Hobbs", "short": "The professor", "job": "Studies lightning in the Glimmer Highlands", "level": 3, "skill": 1.0, "deep": 2, "plays": "Spell after spell in one round.",
+		"cards": ["glimmer_wisp:2:4,3", "quartz_ram:2:4,3", "shard_lizard:1:4", "burrow_fox:1:3", "prism_moth:1:3", "furnace_beetle:1:3", "harvest_boar:1:3", "archive_serpent:1:4", "star_stag:1:4", "boss_lich_owl:1:4"], "spells": ["zap:2", "spark:1", "venom:1", "arcane_echo:1", "momentum:1", "chain:1", "crescendo:1"],
 		"hello": "I've been struck by lightning eleven times. Never while holding this rod. Your move.", "lost": "I knew what you would play three rounds ago.", "out": "A useful experiment. Change one thing in your deck and try again.",
 		"won": "Remarkable! I didn't see that coming. The rod is yours."},
 	"tundra": {"name": "Ingrid Solberg", "short": "Ingrid", "job": "The best player in Frostreach", "level": 3, "skill": 1.0, "deep": 2, "plays": "Freezes you, then finishes you.",
-		"cards": ["snowcap_penguin:2:4", "snow_hare:2:4", "rime_wisp:1:4", "frost_lynx:2:4", "woolly_yak:1:4", "ice_golem:2:4", "winter_elk:2:4"], "spells": ["frost_nova:1", "storm:1", "banish:1", "war_drum:1", "royal_decree:1", "execute:1", "siphon:1", "armory:1"],
+		"cards": ["snow_hare:2:4", "rime_wisp:2:4", "frost_lynx:2:4", "tusk_seal:1:4", "stalker_spider:1:4", "woolly_yak:1:4", "winter_elk:1:4", "ice_golem:1:4", "boss_tundra:1:4"], "spells": ["frost_nova:1", "storm:1", "banish:1", "war_drum:1", "siphon:1", "zap:1", "snare:1", "execute:1"],
 		"hello": "I haven't lost a game in nine winters. Beat me and I'll give you the coat off my back.", "lost": "Better. Still not good enough.", "out": "That's three. Most people don't come back. I hope you do.",
 		"won": "So that's what losing feels like. Take the coat. You need it more than I do."}}
 
@@ -73,9 +74,6 @@ static func cards_of(cards: Array, spells: Array) -> Array:
 		var q2 := w.split(":")
 		for i in int(q2[1]): out.append(Ring.spell_card(q2[0]))
 	return out
-static func strength(cards: Array) -> int:
-	## As it is counted everywhere (the hero's deck page, the tournaments): its eight strongest creatures.
-	var p: Array = cards.filter(func(c): return not Ring.is_spell(c)).map(func(c): return Ring.power(c)); p.sort(); p.reverse(); return p.slice(0, 8).reduce(func(a, x): return a + int(x), 0)
 
 # ------------------------------------------------------------------ the buy-in and the tries
 static func book(z: String) -> Dictionary:

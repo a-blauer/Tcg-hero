@@ -393,7 +393,7 @@ def arm(fig, b, which, sleeve, glove='skin', far=False, behind=False):
 
 
 # ------------------------------------------------------------------ the whole figure
-def figure(o, view, frame, parts=('body', 'arms', 'head', 'hair', 'beard', 'eyewear', 'hat', 'helm'), low=False):
+def figure(o, view, frame, parts=('body', 'arms', 'head', 'ears', 'hair', 'beard', 'eyewear', 'hat', 'helm'), low=False):
     """One frame of a person. parts: which parts to draw (the hero's layers leave some out)."""
     ramps = dict(KEY); ramps.update(o.get('cols', {}))
     fig = Fig(ramps); b = Body(view, frame, o.get('build', 'a'), o)
@@ -408,7 +408,7 @@ def figure(o, view, frame, parts=('body', 'arms', 'head', 'hair', 'beard', 'eyew
         if draw_arms: arm(fig, b, 1, sleeve, far=True, behind=True)
         if 'body' in parts:
             legs_side(fig, b, o); skirt_side(fig, b, o); torso_side(fig, b, o)
-        if 'head' in parts: hm = head(fig, view, b.hx, b.hy, bald=(o.get('hair') == 'bald' and 'hair' in parts) or (o.get('hair') == 'bald' and o.get('arms')), jaw=('f' if b.fem else (None if b.child else 'm'))); fig.contour(hm, 'skin', 0); face(fig, view, b.hx, b.hy, b.p['expr'], age=o.get('old', 0), o=o)
+        if 'head' in parts: hm = head(fig, view, b.hx, b.hy, bald=(o.get('hair') == 'bald' and 'hair' in parts) or (o.get('hair') == 'bald' and o.get('arms')), jaw=jaw_of(o, b.fem, b.child)); o.get('ears') == 'pointed' and 'ears' in parts and pointed_ears(fig, view, b.hx, b.hy); o.get('earrings') and 'ears' in parts and ear_rings(fig, view, b.hx, b.hy, o['earrings']); fig.contour(hm, 'skin', 0); face(fig, view, b.hx, b.hy, b.p['expr'], age=o.get('old', 0), o=o)
         if 'beard' in parts and o.get('beard', 'none') != 'none': beard(fig, view, o['beard'], b)
         if 'eyewear' in parts and o.get('eyewear', 'none') != 'none': eyewear(fig, view, b.hx, b.hy, o['eyewear'])      # 0.92.11
         if hair: hair_over(fig, hair, view, b, low)
@@ -422,7 +422,7 @@ def figure(o, view, frame, parts=('body', 'arms', 'head', 'hair', 'beard', 'eyew
             legs_front(fig, b, o); skirt_front(fig, b, o, view); torso_front(fig, b, o, view)
         if draw_arms:
             for k in (0, 1): arm(fig, b, k, sleeve)
-        if 'head' in parts: hm = head(fig, view, b.hx, b.hy, bald=(o.get('hair') == 'bald' and 'hair' in parts) or (o.get('hair') == 'bald' and o.get('arms')), jaw=('f' if b.fem else (None if b.child else 'm'))); fig.contour(hm, 'skin', 0); face(fig, view, b.hx, b.hy, b.p['expr'], age=o.get('old', 0), o=o)
+        if 'head' in parts: hm = head(fig, view, b.hx, b.hy, bald=(o.get('hair') == 'bald' and 'hair' in parts) or (o.get('hair') == 'bald' and o.get('arms')), jaw=jaw_of(o, b.fem, b.child)); o.get('ears') == 'pointed' and 'ears' in parts and pointed_ears(fig, view, b.hx, b.hy); o.get('earrings') and 'ears' in parts and ear_rings(fig, view, b.hx, b.hy, o['earrings']); fig.contour(hm, 'skin', 0); face(fig, view, b.hx, b.hy, b.p['expr'], age=o.get('old', 0), o=o)
         if 'beard' in parts and o.get('beard', 'none') != 'none': beard(fig, view, o['beard'], b)
         if 'eyewear' in parts and o.get('eyewear', 'none') != 'none': eyewear(fig, view, b.hx, b.hy, o['eyewear'])      # 0.92.11
         if hair: hair_over(fig, hair, view, b, low)

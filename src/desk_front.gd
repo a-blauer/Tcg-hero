@@ -520,8 +520,8 @@ static func tables(win) -> void:
 
 # ================================================================== tournaments at your own tables
 static func host(win) -> void:
-	## Three posters, one for each tournament you can hold: how many would come, what they pay and win, what is left for the shop, and how your own deck compares.
-	var st := Desk.page(win, "host"); var hh := G.host(); var seats := G.host_seats(); var pw := Ring.deck_power(G.deck_cards().slice(0, 8)); var when := "tonight" if G.host_day() == int(G.state.day) else "tomorrow"
+	## Three posters, one for each tournament you can hold: how many would come, what they pay and win, what is left for the shop, and whether your own deck is ready.
+	var st := Desk.page(win, "host"); var hh := G.host(); var seats := G.host_seats(); var own: int = mini(G.ring_deck().size(), Ring.DECK); var when := "tonight" if G.host_day() == int(G.state.day) else "tomorrow"
 	Desk.words(st, "Your Play Tables", Vector2(18, 9), 126, "LightTitle", 18); Desk.text(st, win._summary(hh) if not hh.is_empty() and String(hh.phase) in ["over", "off"] else "You can host one every %d days. The bracket is drawn at 5 pm, and you play for free." % DB.HOST_GAP, Vector2(152, 8), 280, "Dim", 13, 2)
 	var x := 446.0
 	for q in [[str(seats), "seats", "Four for every set of Play Tables, sixteen at most."], [str(int(G.appeal())), "appeal", "A finer shop draws more players."], [str(G.rep_rank()), "rank", "A better-known shop draws more players."]]:
@@ -532,7 +532,7 @@ static func host(win) -> void:
 		for k in 16: Desk.pic(s, DB.icon("pop"), Vector2(13 + (k % 8) * 20, 35 + (k / 8) * 16), Color.WHITE if k < n else (Color(0.3, 0.2, 0.15, 0.34) if k < seats else Color(0.3, 0.2, 0.15, 0.10)))      # the seats, and who would sit in them
 		Desk.words(s, "No seats yet" if seats == 0 else ("about %d players" % n if not four else "about %d, and it takes 4 to play" % n), Vector2(14, 68), 159, "Red" if four else "Green", 14).name = "Expected"; var y := 86.0; var left := fees
 		for p in 3: left -= G.host_cut(fees, p + 1)
-		for r in [["Buy-in", "%s gold each" % Coin.s(G.host_fee(i)), ""], ["Prizes" if not four else "Prizes for 4", "%s, %s and %s gold" % [Coin.s(G.host_cut(fees, 1)), Coin.s(G.host_cut(fees, 2)), Coin.s(G.host_cut(fees, 3))], ""], ["For the shop", "about %s gold" % Coin.s(int(left)), "Strong"], ["Deck strength", "%d. Yours is %d" % [int(c.need), pw], "Green" if pw >= int(c.need) else "Warn"]]:
+		for r in [["Buy-in", "%s gold each" % Coin.s(G.host_fee(i)), ""], ["Prizes" if not four else "Prizes for 4", "%s, %s and %s gold" % [Coin.s(G.host_cut(fees, 1)), Coin.s(G.host_cut(fees, 2)), Coin.s(G.host_cut(fees, 3))], ""], ["For the shop", "about %s gold" % Coin.s(int(left)), "Strong"], ["Your deck", "%d of %d cards" % [own, Ring.DECK], "Green" if own >= Ring.DECK else "Warn"]]:
 			Desk.words(s, String(r[0]), Vector2(14, y), 70, "Soft", 13); Desk.words(s, String(r[1]), Vector2(78, y), 95, String(r[2]), 13, HORIZONTAL_ALIGNMENT_RIGHT); y += 15.0
 		var w := Desk.text(s, need if need != "" else (why if why != "" else ("Fewer than four players would come, so it would be canceled." if four else "")), Vector2(14, 149), 159, "Red", 13, 2); w.name = "Why"
 		Desk.key(s, "Announce for %s" % when, func(): win._announce(i), Vector2(14, 179), Vector2(159, 22), "GoldButton", why).name = "Announce"

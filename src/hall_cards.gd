@@ -13,6 +13,6 @@ func hang(w, r: Rect2i) -> Array:
 	position = Vector2(r.position.x * 16 - 4, r.position.y * 16 - 72); z_index = -1; cards = best(); var out := []
 	for i in cards.size():
 		var x: int = FRAMES[ORDER[i]]; var c: Dictionary = cards[i]; var pic := Node2D.new(); pic.position = Vector2(x, 9); add_child(pic); pic.draw.connect(func(): CardThumb.face(pic, c))
-		if String(c.get("finish", "")) == "holo": var ho := Control.new(); ho.mouse_filter = Control.MOUSE_FILTER_IGNORE; pic.add_child(ho); HoloFx.over(ho, Vector2(40, 52), Rect2(4, 4, 32, 34), 2.0, 0.9, float(i * 7))
+		if String(c.get("finish", "")) == "holo": var ho := Control.new(); ho.mouse_filter = Control.MOUSE_FILTER_IGNORE; pic.add_child(ho); HoloFx.over(ho, Vector2(40, 52), CardThumb.WIN, 2.0, 0.9, float(i * 7))
 		out.append({"pos": position + Vector2(x + 20, 84), "r": 20.0, "text": "%s  (%s gold)" % [G.inst_name(c), Coin.s(G.card_value(c))], "cb": func(): w.hud.open(CardLook.new(w.hud, c)), "poi": "house"})
 	return out

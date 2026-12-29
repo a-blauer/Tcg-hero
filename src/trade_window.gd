@@ -52,7 +52,7 @@ static func town_match(b: String) -> Dictionary:
 			G.state.duel_day[b] = int(G.state.day); var c: Dictionary = deck[randi() % deck.size()]
 			if c.has("spell"): G.grant_spell(String(c.spell)); lines.append("Your first win of the day here. You win %s." % String(Ring.SPELLS[String(c.spell)].name))      # a spell card from their deck has no creature on it
 			else:
-				var card := G.make_card({"sp": c.sp, "v": c.v, "mods": c.mods, "lvl": 1}); lines.append("Your first win of the day here. You win %s." % G.inst_name(card))
+				var card := G.make_card({"sp": c.sp, "v": c.v, "mods": [], "lvl": 1}); lines.append("Your first win of the day here. You win %s." % G.inst_name(card))
 		return lines}
 
 func _buy(t: Dictionary) -> void:

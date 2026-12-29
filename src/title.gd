@@ -84,7 +84,7 @@ func _fit_board() -> void:
 		im.blit_rect(full, Rect2i(0, 0, full.get_width(), want - foot), Vector2i.ZERO); im.blit_rect(full, Rect2i(0, full.get_height() - foot, full.get_width(), foot), Vector2i(0, want - foot)); _boards[want] = ImageTexture.create_from_image(im)
 	board.texture = _boards[want]; board.size = Vector2(full.get_width(), want)
 
-func _panel(title: String, w: int) -> VBoxContainer:
+func _panel(title: String, w: int, edge := 7) -> VBoxContainer:
 	## A panel over the title: the same frame and title band as every window in the game, with the way back on the band.
 	UIKit.clear(panel_holder); menu_plate.visible = false; board.visible = false; fan.visible = false
 	var p := PanelContainer.new(); p.custom_minimum_size = Vector2(w, 0); p.add_theme_stylebox_override("panel", UIKit.shell_box()); panel_holder.add_child(p)
@@ -93,7 +93,7 @@ func _panel(title: String, w: int) -> VBoxContainer:
 	var h := UIKit.hbox(6); h.custom_minimum_size.y = 22; band.add_child(h); var bk := UIKit.button("Back", _menu, "Ghost"); bk.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(bk)      # 0.90.0: Back at the left of the band, as in every window
 	var tl := UIKit.label(title, "TitleLight"); tl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(tl); h.add_child(UIKit.spacer())
 	var pad := MarginContainer.new(); col.add_child(pad)
-	for side in ["left", "right", "top", "bottom"]: pad.add_theme_constant_override("margin_" + side, 7)
+	for side in ["left", "right", "top", "bottom"]: pad.add_theme_constant_override("margin_" + side, edge)
 	var v := UIKit.vbox(4); pad.add_child(v)
 	return v
 
@@ -131,7 +131,7 @@ func _new_game() -> void:
 
 func _look_step(nm: String, biome: String, sd: int, slot_: int) -> void:
 	## Who runs the shop: the tamer's hair, face and colours.
-	var v := _panel("%s: create your character" % nm, 520)
+	var v := _panel("%s: create your character" % nm, 632, 3)
 	var ed := LookEditor.new(new_look); v.add_child(ed); ed.changed.connect(func(): new_look = ed.look)
 	var foot := UIKit.hbox(6); v.add_child(foot); foot.add_child(UIKit.label("Step 2 of 3", "Caption")); foot.add_child(UIKit.spacer())
 	foot.add_child(UIKit.button("Next: shop logo", func(): new_look = ed.look; _mark_step(nm, biome, sd, slot_), "Primary"))
@@ -230,7 +230,7 @@ func back_in(code: String) -> void:
 
 func _join_look() -> void:
 	## The first time in someone's game: who are you?
-	var v := _panel("%s: create your character" % String(G.state.town_name), 520)
+	var v := _panel("%s: create your character" % String(G.state.town_name), 632, 3)
 	var ed := LookEditor.new(new_look); v.add_child(ed)
 	var foot := UIKit.hbox(6); v.add_child(foot); foot.add_child(UIKit.spacer())
 	foot.add_child(UIKit.button("Join game", func(): G.state.player["look"] = Looks.fix(ed.look); main.start_game(false), "Primary"))

@@ -1,7 +1,7 @@
 class_name CardTip
 extends Control
 ## 1.18.1: what shows when a small card is pointed at: the card itself, as large as a card is, and beside it only what it cannot say for itself: what it
-## sells for and how its market stands, how well this copy was made, what the words on it mean, and what a click does. (It was a dozen lines of text.)
+## sells for and how its market stands, how well this copy was made, what the words on it mean, what it is good for in a match, and what a click does.
 ## CardThumb makes one from its card and from whatever the page it is on has added to its tooltip_text.
 
 const PW := 142.0            # the panel beside the card
@@ -39,12 +39,14 @@ func _build(more: String) -> void:
 	if kind == "card" and card.has("q"): _gap(5.0); _made()
 	var ch := _chips()
 	if not ch.is_empty(): _gap(4.0); _flow(ch)
-	var ws := _meanings(); var room := MOST - foot.size() * 24.0 - 18.0
+	var use := "" if card.has("spell") or kind != "card" else String(Ring.stats(card).tip)      # 1.27.0: what this creature is good for
+	var ws := _meanings(); var room := MOST - foot.size() * 24.0 - 18.0 - (45.0 if use != "" else 0.0)
 	for r in rows: room -= float(r[0])
-	while not ws.is_empty() and ws.reduce(func(t, w): return t + _word_h(w), 0.0) > room: ws.pop_back()      # (a card with everything there is on it: its traits, the last of them, go by their numbers alone)
+	while not ws.is_empty() and ws.reduce(func(t, w): return t + _word_h(w), 0.0) > room: ws.pop_back()      # (on a card with everything there is on it, the last of them go by their names alone)
 	if not ws.is_empty():
 		_rule()
 		for w in ws: _word(w)
+	if use != "": _rule(); _use(use)
 	if not foot.is_empty():
 		_rule()
 		for s in foot: _hint(String(s))
@@ -98,14 +100,18 @@ func _meanings() -> Array:
 	if card.has("spell"):
 		var t := String(Ring.SPELLS[card.spell].text)
 		for k in Ring.KW_ORDER: if _names(t, String(Ring.KW[k][0])): out.append([String(Ring.KW[k][0]), String(Ring.KW[k][1]), String(CardTag.KIND[k]), k])
-		return out
-	var st := Ring.stats(card); var mv: Array = Ring.MOVE[st.pat]; out.append([String(mv[0]), String(mv[1]), "attack", ""]); var trig := Ring.trig_text(String(st.tr), int(st.tn))
-	for k in Ring.KW_ORDER: if (st.kw as Array).has(k) or _names(trig, String(Ring.KW[k][0])): out.append([String(Ring.KW[k][0]), String(Ring.KW[k][1]), String(CardTag.KIND[k]), k])
-	for m in (card.get("mods", []) as Array).slice(0, 3): out.append([String(DB.MODS[m].name), CardView.trait_says(m), "trait", ""])
-	return out
+		return out + _words_in(t)
+	var st := Ring.stats(card); var says := String(st.text)
+	for k in Ring.KW_ORDER: if (st.kw as Array).has(k) or _names(says, String(Ring.KW[k][0])): out.append([String(Ring.KW[k][0]), String(Ring.KW[k][1]), String(CardTag.KIND[k]), k])
+	return out + _words_in(says)
 static func _names(text: String, word: String) -> bool:
 	for w in text.split(" "): if String(w).rstrip(".,;:!?") == word: return true
 	return false
+static func _words_in(text: String) -> Array:
+	## 1.27.0: a ward, a stun, poison or a chill that the card's own words speak of.
+	var out := []; var low := text.to_lower()
+	for w in Ring.WORDS: if RegEx.create_from_string("\\b%s(s|ned|ed)?\\b" % String(w)).search(low) != null and not text.contains(String(Ring.WORDS[w][1]).left(12)): out.append([String(Ring.WORDS[w][0]), String(Ring.WORDS[w][1]), "plain", ""])
+	return out
 
 # ------------------------------------------------------------------ how it is laid
 func _x() -> float: return CardView.W + GAP
@@ -145,6 +151,12 @@ func _word(w: Array) -> void:
 	rows.append([_word_h(w), func(y: float):
 		CardTag.paint(self, Rect2(_x(), y, tw, CardTag.H), String(w[0]), String(w[2]), String(w[3]), FS)
 		for i in lines.size(): draw_string(f, Vector2(_x() + (tw + 4.0 if i == 0 else 0.0), y + 10.0 + i * STEP + (1.0 if i > 0 else 0.0)), String(lines[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, FS, UIKit.CREAM)])
+func _use(s: String) -> void:
+	## What it is good for, with a star before it.
+	var f := Desk.font_of(""); var lines := CardView.wrap_at(f, s, PW - 13.0, FS); said.append(s)
+	rows.append([STEP * lines.size() + 2.0, func(y: float):
+		draw_texture_rect(DB.icon("star"), Rect2(_x(), y + 1, 10, 10), false)
+		for i in lines.size(): draw_string(f, Vector2(_x() + 13, y + 10.0 + i * STEP), String(lines[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, FS, SOSO)])
 func _hint(s: String) -> void:
 	## What a click does, or what else the page has to say about it: small, with a mouse before it if it is about a click.
 	var f := Desk.font_of(""); var click := s.begins_with("Click") or s.begins_with("Double-click"); var ind := 11.0 if click else 0.0; var lines := CardView.wrap_at(f, s, PW - ind, FS); said.append(s)

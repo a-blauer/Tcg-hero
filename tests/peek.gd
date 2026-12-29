@@ -1605,7 +1605,7 @@ func _ready() -> void:
 		for sp5 in Ring.SPELL_ORDER:                                    # a full deck to enter with
 			for k5 in 3:
 				if G.ring_deck().size() < Ring.DECK: G.grant_spell(String(sp5)); G.deck_spell(String(sp5), true)
-		hud.visible = true; print("T120 deck ", G.ring_deck().size(), " strength ", Ring.deck_power(G.deck_cards().slice(0, 8)), " in ", G.tour_in(), " open ", G.tour_open())
+		hud.visible = true; print("T120 deck ", G.ring_deck().size(), " in ", G.tour_in(), " open ", G.tour_open())
 		hud.open_tournament(); await wait(0.6); await shot("t120_desk_early"); _size("tournament, before 5", hud.window)
 		G.state.time = DB.DAY_LEN * (2.0 + 17.5 / 24.0); G.state.gold = 900000; hud.window.rebuild(); await wait(0.5); await shot("t120_desk_open"); _size("tournament, open", hud.window)
 		for i5 in DB.TOURNEYS.size(): print("T120 why ", i5, " '", G.tour_why(i5), "'")
@@ -3293,7 +3293,7 @@ func _ready() -> void:
 			if ab_s != null: ab_s.pressed.emit(); await wait(0.3)
 			await shot("sale_2_named"); _size("sale named", hud.window)
 			hud.window._do("ask", int(c_s.limit) + 3); await wait(0.3); await shot("sale_3_countered"); _size("sale countered", hud.window)
-			hud.window._do("ask", int(c_s.limit)); await wait(0.3); await shot("sale_4_deal"); _size("sale deal", hud.window); print("SALE open ", c_s.open, " limit ", c_s.limit, " price ", c_s.price, " pat ", c_s.pat, "/", c_s.pat0)
+			hud.window._do("ask", int(c_s.limit)); await wait(0.3); await shot("sale_4_deal"); _size("sale deal", hud.window); print("SALE open ", c_s.open, " limit ", c_s.limit, " lot ", c_s.lot, " pat ", c_s.pat, "/", c_s.pat0)
 			c_s.erase("greeted"); c_s.erase("names"); c_s.erase("limit"); c_s.erase("settled"); c_s.erase("deal"); c_s.who["loyal"] = 64; c_s.who["talked"] = 1; c_s["price"] = int(c_s.open); c_s.erase("said"); hud.window.rebuild(); await wait(0.3); await shot("sale_5_regular"); _size("sale regular", hud.window)
 			hud.close_window(false)
 		else: print("SALE no customer came")

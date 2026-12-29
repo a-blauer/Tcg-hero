@@ -23,7 +23,7 @@ const PICS := {
 	"What is the Ring?": [["fix:tavern", "Sit down at a table"], ["icon:deck", "Play your deck"], ["icon:star", "Win a card each day"]],
 	"What are the relics for?": [["foe:meadow", "Beat a zone's boss"], ["icon:heart", "Its relic helps you"], ["icon:lock", "Four open the Vault"]]}
 ## For "What should I do next?", by goal.
-const GOAL := {"foe": [["foe:meadow", "Beat an enemy"], ["icon:essence", "Pick up its essence"], ["icon:wood", "Cut trees on the way"], ["icon:stone", "Break rocks"]], "card": MAKE, "five": MAKE, "learn": LEARN,
+const GOAL := {"foe": [["foe:meadow", "Beat an enemy"], ["icon:essence", "Pick up its essence"], ["icon:wood", "Cut trees on the way"], ["icon:stone", "Break rocks"]], "print": MAKE, "card": MAKE, "store": MAKE, "case": [["fix:market_stall", "Put cards on show"], ["kit:sign_open", "Open from 2 to 8"]], "five": MAKE, "learn": LEARN,
 	"sell": [["fix:market_stall", "Put cards on show"], ["kit:sign_open", "Open from 2 to 8"], ["fix:town_hall", "Serve at the counter"], ["icon:gold", "Your first gold"]], "duel": [["fix:tavern", "Sit down at a table"], ["icon:deck", "Play a game"]],
 	"press": [["icon:fiber", "Gather fiber"], ["fix:paper_mill", "Build a Paper Vat"], ["icon:paper", "Make paper"]], "blank": [["icon:woad", "Gather pigment"], ["fix:ink_vat", "Build an Ink Mill"], ["icon:ink_c", "Grind the inks"]],
 	"cave": [["icon:potion", "Bring potions"], ["foe:cave", "Go below"], ["icon:essence", "More essence there"]], "tool": [["icon:gold", "Pay the buy-in"], ["fix:tavern", "Three tries"], ["tool:forest", "Win your first tool"], ["icon:map", "A new zone"]],

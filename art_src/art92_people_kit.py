@@ -16,7 +16,7 @@ CX = 16                       # the figure's middle: between columns 15 and 16
 
 # the hero's key ramps: what each part a player can colour is drawn in. They are also the first look (red tail, red vest, teal scarf).
 KEY = {'skin': 'skin_2', 'hair': 'hair_auburn', 'eye': 'cloth_blue', 'shirt': 'cloth_white', 'coat': 'cloth_red', 'legs': 'cloth_navy',
-       'boot': 'leather', 'scarf': 'cloth_teal', 'trim': 'cloth_yellow', 'belt': 'cloth_brown', 'hat': 'cloth_green'}
+       'boot': 'leather', 'scarf': 'cloth_teal', 'trim': 'cloth_yellow', 'belt': 'cloth_brown', 'hat': 'cloth_green', 'lip': 'magic_pink'}      # 1.27.0: the lips have a color of their own
 # what never changes colour: drawn in ramps that no key uses
 FIXED = ['ink', 'iron', 'steel', 'mithril', 'adamant', 'brass', 'gold', 'silver', 'copper', 'wood', 'wood_dark', 'wood_light', 'bark', 'bark_dark',
          'crystal_violet', 'crystal_blue', 'crystal_pink', 'magic_violet', 'magic_teal', 'light_magic', 'cloth_purple', 'cloth_pink', 'cloth_orange',

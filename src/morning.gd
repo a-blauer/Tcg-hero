@@ -9,7 +9,7 @@ const MOST := 5                  # ideas in the window
 const LEAST := 6                 # even a new shop plans for this many sales a day
 const PIG_AT := {"woad": "Blue-flowered plants", "berries": "Berry bushes", "marigold": "Orange flowers", "soot": "Burnt stumps", "azurite": "Blue-banded rocks", "madder": "Shrubs with red roots", "sulphur": "Rocks with yellow crust",
 	"coal": "Black coal rocks", "lapis": "Deep blue stone", "carmine": "Shells on wet rocks", "saffron": "Purple flowers", "jet": "Glossy black stone"}
-const SAME := {"card": ["print", "one"], "foe": ["ess"], "learn": ["learn", "ess"], "sell": ["case"], "press": ["item:fiber", "paper", "build:paper_mill"], "blank": ["ink", "item", "build:ink_vat"], "five": ["print"], "worker": ["hire"], "deck": ["deck"],
+const SAME := {"print": ["print", "one"], "card": ["print", "one"], "store": ["case"], "case": ["case"], "foe": ["ess"], "learn": ["learn", "ess"], "sell": ["case"], "press": ["item:fiber", "paper", "build:paper_mill"], "blank": ["ink", "item", "build:ink_vat"], "five": ["print"], "worker": ["hire"], "deck": ["deck"],
 	"tool": ["tool"], "hall2": ["size"], "hall1": ["hall", "boss:meadow_3"], "grand": ["hall"], "travel": ["zone"], "study": ["build:library"], "cup": ["cup"]}      # what would only say the main goal over again
 const FAMILY := {"paper": "make", "ink": "make", "item": "make", "hire": "staff", "promote": "staff", "job": "staff", "load": "staff", "meals": "staff", "wages": "staff", "build": "grow", "model": "grow", "size": "grow", "hall": "grow", "tool": "north", "zone": "north", "boss": "north",
 	"deck": "north", "learn": "learn", "ess": "learn", "print": "cards", "case": "cards", "cheap": "cards", "one": "cards", "pack": "cards", "goods": "cards", "order": "order"}

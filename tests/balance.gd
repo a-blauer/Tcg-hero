@@ -1,17 +1,18 @@
 extends Node
 ## 1.4.0: the card game's balance, measured, and the card ledger written from it.
-##   godot --headless --path . -- --balance [--games=4000] [--tour=300] [--no-sim] [--no-tour] [--seed=N]
+##   godot --headless --path . -- --balance [--games=4000] [--tour=300] [--styles=0] [--no-sim] [--no-tour] [--seed=N]
 ## 1. Plays --games matches of random decks against each other (every creature and every spell card turns up), both players careful,
 ##    and counts, for every card, how often the player who played it won. Writes them to /tmp/balance_cards.json.
-## 2. Plays a reference deck (a careful player's, about midway in strength) through each tournament, round by round, and prints how
+## 2. Plays an ordinary player's deck (reference_deck) through each tournament, round by round, and prints how
 ##    often it wins a match there against the targets (DB.TOUR_TARGET).
-## 3. Writes docs/card_ledger.md: every move, keyword, ability and card, what it does, what sets it apart (data/card_roles.json),
-##    its power against its cost (RingBudget) and its win rate when played.
+## 3. Writes docs/card_ledger.md: every keyword and card, what it does, what it is for, and its win rate.
+## 4. 1.27.0: --styles=4000 plays decks built for one plan (Ring.STYLE) against each other: how often each kind of deck wins, and how its cards do in it. A card
+##    that needs others round it (a pack, dead creatures, spells) is weak in a random deck and has to be good in its own.
 var games := 10000
 const BAND := 6.0          # aim for 5 points; flag past 6, since changing one card moves the others by about a point
 ## (a dear card is a burden early in a match, so dear cards as a whole win a little less: each is measured against its own cost)
 static func cost_of_key(k: String) -> int:
-	return int(Ring.SPELLS[k.substr(6)].cost) if k.begins_with("spell:") else int(DB.species[k.substr(3)].tier)
+	return int(Ring.SPELLS[k.substr(6)].cost) if k.begins_with("spell:") else int(Ring.row(k.substr(3)).cost)
 static func means(st: Dictionary) -> Dictionary:
 	## The average in-deck win rate of the cards of each cost, creatures and other cards apart ("c3", "s2").
 	var sum := {}; var n := {}
@@ -41,6 +42,9 @@ func _ready() -> void:
 	var stats := {}
 	if not "--no-sim" in args: stats = sim_cards()
 	elif FileAccess.file_exists("/tmp/balance_cards.json"): stats = JSON.parse_string(FileAccess.get_file_as_string("/tmp/balance_cards.json"))
+	for a in args:
+		if a.begins_with("--styles="): sim_styles(int(a.split("=")[1]))
+		if a.begins_with("--ablate="): ablate(a.split("=")[1].split(",")[0], int(a.split("=")[1].split(",")[1]))
 	if not "--no-tour" in args: sim_tours()
 	write_ledger(stats)
 	write_gear_ledger()
@@ -49,17 +53,16 @@ func _ready() -> void:
 
 # ------------------------------------------------------------------ every card's win rate when played
 func random_deck(r: RandomNumberGenerator) -> Array:
-	## Thirteen creatures, as often of each tier as the wild gives them (G.roll_species: many cheap, few dear, a boss now and then), and
-	## seven spell cards drawn evenly from all of them, so every card turns up.
-	var sps: Array = DB.species_list; var out := []; var have := {}; var tw := [0.0, 5.0, 4.0, 2.4, 1.1, 0.45, 0.25]; var tot := 0.0
-	for sp in sps: tot += float(tw[clampi(int(DB.species[sp].tier), 1, 6)])
+	## Thirteen creatures, more cheap ones than dear ones, as in a deck somebody would play, and seven spell cards drawn evenly from all of them, so every card turns up.
+	var sps: Array = DB.species_list; var out := []; var have := {}; var tw := [0.0, 1.0, 1.0, 0.9, 0.9, 0.7, 0.45, 0.45, 0.45]; var tot := 0.0
+	for sp in sps: tot += float(tw[clampi(int(Ring.row(sp).cost), 1, 8)])
 	while out.size() < 13:
 		var x := r.randf() * tot; var sp: String = sps[0]
 		for s2 in sps:
-			x -= float(tw[clampi(int(DB.species[s2].tier), 1, 6)])
+			x -= float(tw[clampi(int(Ring.row(s2).cost), 1, 8)])
 			if x <= 0.0: sp = s2; break
 		if have.has(sp): continue
-		have[sp] = true; out.append({"uid": -100 - out.size(), "sp": sp, "v": r.randi() % 3, "mods": [], "lvl": 1, "grade": "living", "gen": 0})
+		have[sp] = true; out.append({"uid": -100 - out.size(), "sp": sp, "v": 0, "mods": [], "lvl": 1, "grade": "living", "gen": 0})
 	var got := {}
 	while out.size() < Ring.DECK:
 		var id: String = Ring.SPELL_ORDER[r.randi() % Ring.SPELL_ORDER.size()]
@@ -105,18 +108,54 @@ func sim_cards() -> Dictionary:
 	print("BALANCE strongest for their cost: ", ", ".join(hi.map(func(x): return "%s %.0f%% (%+.1f, %d)" % [x[1], x[3], x[0], x[2]])))
 	return out
 
+# ------------------------------------------------------------------ 1.27.0: decks with a plan
+func style_deck(style: String, r: RandomNumberGenerator) -> Array:
+	## Twelve creatures that belong in this kind of deck, one for each step of its curve, no more than two alike, and its eight other cards.
+	var st: Dictionary = Ring.STYLE[style]; var out := []; var have := {}; var mine: Array = DB.species_list.filter(func(sp): return style == "balanced" or String(Ring.row(sp).deck).split(",").has(style))
+	for want in st.curve:
+		for off in [0, 1, -1, 2, -2, 3, -3]:
+			var can: Array = mine.filter(func(sp): return int(Ring.row(sp).cost) == int(want) + off and int(have.get(sp, 0)) < Ring.COPIES)
+			if can.is_empty(): continue
+			var sp: String = can[r.randi() % can.size()]; have[sp] = int(have.get(sp, 0)) + 1; out.append({"uid": -100 - out.size(), "sp": sp, "v": 0, "mods": [], "lvl": 1, "grade": "living", "gen": 0}); break
+	for id in (Ring.STYLE.balanced.spells if "--same-spells" in OS.get_cmdline_user_args() else st.spells): out.append(Ring.spell_card(String(id)))
+	return out
+func ablate(style: String, n: int) -> void:
+	## What each of the eight other cards of a kind of deck brings it: how often it wins against the rest with that card taken out for a Barkskin.
+	var r := RandomNumberGenerator.new(); r.seed = seed_ + 9; var ks: Array = Ring.STYLE.keys().filter(func(k): return k != style)
+	for out_ in [""] + (Ring.STYLE[style].spells as Array):
+		var won := 0
+		for g in n:
+			var da := style_deck(style, r); var dbk := style_deck(String(ks[r.randi() % ks.size()]), r)
+			for i in da.size(): if Ring.is_spell(da[i]) and String(da[i].spell) == String(out_): da[i] = Ring.spell_card("bark")
+			won += 1 if Ring.winner(play(da, dbk, r)) == 0 else 0
+		print("BALANCE ABLATE %s without %s: wins %.0f%%" % [style, out_, 100.0 * won / n])
+func sim_styles(n: int) -> void:
+	var r := RandomNumberGenerator.new(); r.seed = seed_ + 5; var ks: Array = Ring.STYLE.keys(); var won := {}; var tot := {}; var cn := {}; var cw := {}; var rounds := 0; var t0 := Time.get_ticks_msec()
+	for g in n:
+		var a: String = ks[r.randi() % ks.size()]; var b: String = ks[r.randi() % ks.size()]
+		if a == b: continue
+		var da := style_deck(a, r); var dbk := style_deck(b, r); var s := play(da, dbk, r); var w := Ring.winner(s); rounds += int(s.round)
+		if w < 0: continue
+		for q in [[a, b, w == 0, da], [b, a, w == 1, dbk]]:
+			var key := String(q[0]) + "|" + String(q[1]); tot[key] = int(tot.get(key, 0)) + 1; won[key] = int(won.get(key, 0)) + (1 if q[2] else 0); tot[q[0]] = int(tot.get(q[0], 0)) + 1; won[q[0]] = int(won.get(q[0], 0)) + (1 if q[2] else 0)
+			var once := {}
+			for c in q[3]:
+				var ck := String(q[0]) + "|" + key_of(c)
+				if once.has(ck): continue
+				once[ck] = true; cn[ck] = int(cn.get(ck, 0)) + 1; cw[ck] = int(cw.get(ck, 0)) + (1 if q[2] else 0)
+	print("BALANCE STYLES %d games in %.0f s, %.1f rounds on average" % [n, (Time.get_ticks_msec() - t0) / 1000.0, float(rounds) / maxi(1, n)])
+	for a in ks: print("BALANCE STYLE %-9s wins %.0f%%: %s" % [a, 100.0 * won.get(a, 0) / maxi(1, tot.get(a, 0)), ", ".join(ks.filter(func(b): return b != a).map(func(b): return "%s %.0f" % [b, 100.0 * won.get(a + "|" + b, 0) / maxi(1, tot.get(a + "|" + b, 0))]))])
+	for a in ks:
+		var base: float = 100.0 * won.get(a, 0) / maxi(1, tot.get(a, 0)); var rows := []
+		for ck in cn:
+			if String(ck).begins_with(a + "|") and int(cn[ck]) >= 60: rows.append([100.0 * cw[ck] / cn[ck] - base, String(ck).get_slice("|", 1).trim_prefix("sp:"), int(cn[ck])])
+		rows.sort(); rows.reverse(); print("BALANCE IN %s: %s" % [a, ", ".join(rows.map(func(x): return "%s %+.0f" % [x[1], x[0]]))])
+
 # ------------------------------------------------------------------ the tournaments against a reference deck
 func reference_deck(r: RandomNumberGenerator) -> Array:
-	## A careful player's deck about midway in strength (the strength of its eight best cards near DB.TOUR_REF).
-	while true:
-		var d := Ring.npc_deck(DB.BIOMES[r.randi() % DB.BIOMES.size()], r.randi(), 2.6)
-		if absi(top8(d) - int(DB.TOUR_REF)) <= 8: return d
-	return []
-
-static func top8(d: Array) -> int:
-	var p := d.map(func(c): return Ring.power(c)); p.sort(); p.reverse(); var t := 0
-	for i in mini(8, p.size()): t += int(p[i])
-	return t
+	## An ordinary player's deck: a plan, and some choice of cards for it.
+	var zs := []; for i in 3: zs.append(DB.BIOMES[r.randi() % DB.BIOMES.size()])
+	return Ring.built_deck(String(Ring.STYLE.keys()[r.randi() % Ring.STYLE.size()]), zs, r.randi(), 2.0, 24)
 
 func sim_tours() -> Array:
 	var r := RandomNumberGenerator.new(); r.seed = seed_ + 1; var out := []
@@ -148,18 +187,11 @@ func write_ledger(stats: Dictionary) -> void:
 		if not stats.has(k) or int(stats[k].decks) < 150: return ""
 		var p := 100.0 * int(stats[k].deck_won) / int(stats[k].decks); var flag := " ⚠" if flagged(stats, mn, k) else ""
 		return "%.0f%% / %.0f%%%s" % [p, 100.0 * int(stats[k].won) / maxi(1, int(stats[k].played)), flag]
-	# moves, keywords, abilities: how many creatures have each
-	var crs := RingBudget.creatures(); var kw_n := {}; var tr_n := {}; var mv_n := {}
+	var crs := RingBudget.creatures(); var kw_n := {}
 	for c in crs:
 		for k in c.st.kw: kw_n[k] = int(kw_n.get(k, 0)) + 1
-		if String(c.st.tr) != "": tr_n[c.st.tr] = int(tr_n.get(c.st.tr, 0)) + 1
-		mv_n[c.st.pat] = int(mv_n.get(c.st.pat, 0)) + 1
-	L.append("## Moves"); L.append(""); L.append("| Move | What it does | What sets it apart | Points | Creatures |"); L.append("|---|---|---|---|---|")
-	for m in Ring.MOVE: L.append("| %s | %s | %s | %.2f | %d |" % [Ring.MOVE[m][0], Ring.MOVE[m][1], roles.move.get(m, "**missing**"), float(RingBudget.MOVE_VAL.get(m, 0.5)), int(mv_n.get(m, 0))])
-	L.append(""); L.append("## Keywords"); L.append(""); L.append("| Keyword | What it does | What sets it apart | Points | Creatures |"); L.append("|---|---|---|---|---|")
-	for k in Ring.KW_ORDER: L.append("| %s | %s | %s | %.2f | %d |" % [Ring.KW[k][0], Ring.KW[k][1], roles.kw.get(k, "**missing**"), float(RingBudget.KW_VAL.get(k, 0.5)), int(kw_n.get(k, 0))])
-	L.append(""); L.append("## Abilities"); L.append(""); L.append("| Ability | What it does | What sets it apart | Points (flat + per step) | Creatures |"); L.append("|---|---|---|---|---|")
-	for t in Ring.TRIG: L.append("| %s | %s | %s | %.2f + %.2f | %d |" % [t, String(Ring.TRIG[t][1]).replace("%d", "N"), roles.trig.get(t, "**missing**"), float(RingBudget.TR_VAL.get(t, [0, 0])[0]), float(RingBudget.TR_VAL.get(t, [0, 0])[1]), int(tr_n.get(t, 0))])
+	L.append("## Keywords"); L.append(""); L.append("| Keyword | What it does | What sets it apart | Creatures |"); L.append("|---|---|---|---|")
+	for k in Ring.KW_ORDER: L.append("| %s | %s | %s | %d |" % [Ring.KW[k][0], Ring.KW[k][1], roles.kw.get(k, "**missing**"), int(kw_n.get(k, 0))])
 	# cards
 	var fams := RingBudget.families(); var fam_of := {}
 	for f in fams:
@@ -170,14 +202,13 @@ func write_ledger(stats: Dictionary) -> void:
 		var d: Dictionary = Ring.SPELLS[id]
 		L.append("| %s | %s | %d | %s | %s | %s | %s |" % [d.name, d.kind, int(d.cost), d.text, roles.card.get(id, "**missing**"), fam_of.get(id, ""), wr.call("spell:" + String(id))])
 	L.append(""); L.append("## Creatures"); L.append("")
-	L.append("Attack and health are each tier's, at Common (rarer cards are stronger). \"Extras\" are the points of the creature's keywords, ability and move; \"Off\" is how far that sits from the middle of its tier (flagged past %.2f)." % RingBudget.SPREAD)
-	L.append(""); L.append("| Creature | Tier | Atk/Hp | Move | Keywords | Ability | Extras | Off | Win % |"); L.append("|---|---|---|---|---|---|---|---|---|")
-	crs.sort_custom(func(a, b): return int(a.tier) < int(b.tier) or (int(a.tier) == int(b.tier) and String(a.sp) < String(b.sp)))
+	L.append("Every one does something no other does. They are the same at every rarity. The numbers are attack, health and speed."); L.append("")
+	L.append("| Creature | Zone | Cost | Atk/Hp/Spd | Keywords | On the card | Good for | Win % |"); L.append("|---|---|---|---|---|---|---|---|")
+	crs.sort_custom(func(x, y): return int(x.st.cost) < int(y.st.cost) or (int(x.st.cost) == int(y.st.cost) and String(x.sp) < String(y.sp)))
 	for c in crs:
-		var st: Dictionary = c.st; var flag := " ⚠" if absf(float(c.off)) > RingBudget.SPREAD else ""
-		L.append("| %s | %d | %d/%d | %s | %s | %s | %.2f | %+.2f%s | %s |" % [String(DB.species[c.sp].name), int(c.tier), int(st.atk), int(st.hp), Ring.MOVE[st.pat][0], Ring.kw_names(st.kw), Ring.trig_text(String(st.tr), int(st.tn)), float(c.extras), float(c.off), flag, wr.call("sp:" + String(c.sp))])
+		var st: Dictionary = c.st; L.append("| %s | %s | %d | %d/%d/%d | %s | %s | %s | %s |" % [String(DB.species[c.sp].name), String(DB.species[c.sp].biome), int(st.cost), int(st.atk), int(st.hp), int(st.spd), Ring.kw_names(st.kw), String(st.text), String(st.tip), wr.call("sp:" + String(c.sp))])
 	L.append(""); L.append("## Problems"); L.append("")
-	var probs: Array = RingBudget.spell_problems() + RingBudget.name_clashes() + RingBudget.creature_outliers().map(func(c): return "%s: extras %.2f against its tier's %.2f" % [c.sp, float(c.extras), float(c.mid)])
+	var probs: Array = RingBudget.spell_problems() + RingBudget.name_clashes() + RingBudget.creature_problems()
 	for id in Ring.SPELL_ORDER:
 		if not roles.card.has(id): probs.append("%s: nothing says what sets it apart" % id)
 	L.append("None." if probs.is_empty() else "\n".join(probs.map(func(p): return "- " + String(p))))

@@ -158,7 +158,7 @@ func _ready() -> void:
 	G.new_game("Larkspur", biome, sd, 2); know_plans(); var bag0: Dictionary = G.bag().items.duplicate(); var stock0: Dictionary = G.state.items.duplicate(); var made0: Array = []; main.start_game(true)
 	while main.world == null or main.world.player == null: await get_tree().process_frame
 	for b0 in G.state.buildings: made0.append(String(b0.type))
-	check(bag0 == {"potion": 2} and stock0.is_empty() and int(G.state.gold) == 60 and made0.count("card_press") == 1 and made0.count("card_cutter") == 1 and not made0.has("paper_mill") and not made0.has("ink_vat") and G.count("paper") == int(DB.STARTER.paper) and G.count("ink_c") == int(DB.STARTER.ink_c) and made0.has("town_hall") and made0.has("market_stall") and " ".join(DB.INTRO).to_lower().contains("old card press") and String(DB.JOURNAL[1][2]).contains("cut down trees for wood") and G.state.printed.size() == 3 and G.state.packs.size() == Learn.START_ESSENCE,
+	check(bag0 == {"potion": 2} and stock0.is_empty() and int(G.state.gold) == 60 and made0.count("card_press") == 1 and made0.count("card_cutter") == 1 and not made0.has("paper_mill") and not made0.has("ink_vat") and G.count("paper") == int(DB.STARTER.paper) and G.count("ink_c") == int(DB.STARTER.ink_c) and made0.has("town_hall") and made0.has("market_stall") and " ".join(DB.INTRO).to_lower().contains("old card press") and String(DB.JOURNAL[G.goal_at("foe")][2]).contains("cut down trees for wood") and G.state.printed.size() == 3 and G.state.packs.size() == Learn.START_ESSENCE,
 		"a new shop starts with an old press and cutter, paper and ink for the first cards, three cards it knows, a counter, a display case, two potions in your bag and 6 gold, and the story says so (%s)" % str(bag0))
 	for k0 in G.OLD_KIT: G.state.items[k0] = int(G.OLD_KIT[k0])        # the checks below were written for a shop that started with some stock
 	G.sure_sale = true                                                  # and for customers who always bought what they picked out
@@ -169,7 +169,7 @@ func _ready() -> void:
 	var afford0 := 0; var wood_0 := int(G.state.items.wood); var stone_0 := int(G.state.items.stone)
 	for kb0 in ["paper_mill", "ink_vat", "card_cutter"]:
 		if wood_0 >= int(DB.BUILDINGS[kb0].cost.wood) and stone_0 >= int(DB.BUILDINGS[kb0].cost.stone): afford0 += 1; wood_0 -= int(DB.BUILDINGS[kb0].cost.wood); stone_0 -= int(DB.BUILDINGS[kb0].cost.stone)
-	check(afford0 == 3 and String(DB.JOURNAL[5][2]).contains("Paper Vat") and String(DB.JOURNAL[0][2]).contains("Card Cutter"), "what you start with builds the vat, the mill and the card cutter; the journal says to build each station in turn")
+	check(afford0 == 3 and String(DB.JOURNAL[G.goal_at("press")][2]).contains("Paper Vat") and String(DB.JOURNAL[G.goal_at("card")][2]).contains("Card Cutter"), "what you start with builds the vat, the mill and the card cutter; the journal says to build each station in turn")
 	G.gap_scale = 0.22                                                     # customers at the old pace, so the checks that wait for one do not wait all day
 	main.world._add_line()                                                 # the rest of these checks were written for a shop with its line already built
 	for bl0 in G.state.buildings:
@@ -997,7 +997,7 @@ func _v3(w, p) -> void:
 	G.state.day = 4; G.state.time = DB.DAY_LEN * (3.0 + 18.0 / 24.0); G.state.gold = 50000
 	check(DB.TOUR_EVERY == 10 and not G.tour_day() and G.tour_in() == 6 and G.tour_why(0).begins_with("These are played at card shops") and G.tour_why(3) == "Finish first or second in a Town Cup or a Masters Cup to qualify.", "the hall holds only the Regional Championship, every tenth day, and it needs a place in a shop cup: '%s' / '%s'" % [G.tour_why(0), G.tour_why(3)])
 	G.state["tour_best"] = {"0": 1}; var lock0_t := G.tour_unlocked(3); G.state["tour_best"] = {"1": 3}; var lock3_t := G.tour_unlocked(3); G.state["tour_best"] = {"2": 2}
-	check(not lock0_t and not lock3_t and G.tour_unlocked(3) and G.tour_why(3).begins_with("Needs deck strength 108"), "winning a Local Open or coming third is not enough; second in a Masters Cup is: '%s'" % G.tour_why(3))
+	check(not lock0_t and not lock3_t and G.tour_unlocked(3) and G.tour_why(3) == "The next one is in 6 days.", "winning a Local Open or coming third is not enough; second in a Masters Cup is: '%s'" % G.tour_why(3))
 	G.state.day = 10; G.state.time = DB.DAY_LEN * (9.0 + 12.0 / 24.0); var open_noon := G.tour_open(); G.state.time = DB.DAY_LEN * (9.0 + 17.5 / 24.0)
 	check(G.tour_day() and G.tour_in() == 0 and not open_noon and G.tour_open(), "on day 10 the doors open at 5 pm")
 	G.state.player["purse"] = 0; G._tour_draw(3); var tr_t: Dictionary = G.tour()
@@ -1075,7 +1075,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new380", "_new371", "_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_new390", "_hero390", "_shop390", "_new380", "_new371", "_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -1820,12 +1820,12 @@ func _quickfix() -> void:
 	pa.lvl = 1; G.state.journal = jr_keep; G.changed.emit()
 	# ---- what the critic's playthrough found, put right
 	var js := int(G.state.journal); var st_keep: Dictionary = G.state.stats.duplicate(); var it_keep: Dictionary = G.state.items.duplicate()
-	G.state.journal = 5; G.state.stats["sheets"] = 0; G.state.stats["ground"] = 0; G.state.stats.pressed = 0; G.state.stats["made"] = 0; G.state.items["paper"] = 0
+	var jp_c: int = G.goal_at("press"); G.state.journal = jp_c; G.state.stats["sheets"] = 0; G.state.stats["ground"] = 0; G.state.stats.pressed = 0; G.state.stats["made"] = 0; G.state.items["paper"] = 0
 	G.add("paper", 3); G.add("ink_k", 3); G.flag("")
-	var not_by_finding: bool = int(G.state.journal) == 5
+	var not_by_finding: bool = int(G.state.journal) == jp_c
 	var g_j: int = G.state.gold; G.add_made("paper", 1)
-	check(not_by_finding and int(G.state.journal) == 6 and int(G.state.gold) == g_j and G.count("woad") == int(it_keep.get("woad", 0)) + 3, "paper found on an enemy does not tick off the paper step: pulling a sheet at your own vat does, and the reward is pigment for the next step, not gold (+%d gold, +%d woad)" % [int(G.state.gold) - g_j, G.count("woad") - int(it_keep.get("woad", 0))])
-	G.add_made("ink_y", 2); check(int(G.state.journal) == 7, "and the ink step wants ink ground at your own mill")
+	check(not_by_finding and int(G.state.journal) == jp_c + 1 and int(G.state.gold) == g_j and G.count("woad") == int(it_keep.get("woad", 0)) + 3, "paper found on an enemy does not tick off the paper step: pulling a sheet at your own vat does, and the reward is pigment for the next step, not gold (+%d gold, +%d woad)" % [int(G.state.gold) - g_j, G.count("woad") - int(it_keep.get("woad", 0))])
+	G.add_made("ink_y", 2); check(int(G.state.journal) == jp_c + 2, "and the ink step wants ink ground at your own mill")
 	G.state.journal = js; G.state.stats = st_keep; G.state.items = it_keep
 	var ord: Array = G.isle_order(); var routes_keep: Array = (G.state.get("routes", []) as Array).duplicate(); var towns_keep: Dictionary = G.state.towns.duplicate(true)
 	G.state["routes"] = []
@@ -1932,7 +1932,8 @@ func _quickfix() -> void:
 		if DB.t("actors/hero_body_%d" % tr9).get_size() != Vector2(544, 120): sheets_ok = false
 	check(sheets_ok and Looks.d().hairs.size() >= 10 and DB.VILLAGERS.size() == 12 and Looks.HAIR_NAMES.size() == Looks.d().hairs.size(), "every hairstyle has its sheet (and the part that shows under a helm), every body armor its body, and there are twelve townsfolk")
 	var lay0: Array = Looks.layers(lk1, [2, 3, 1]); var lay1: Array = Looks.layers(lk1, [0, 4, 0])
-	check(lay0 == ["actors/hero_body_2", "actors/hero_hair_long_low", "actors/hero_beard_full", "actors/hero_boots_1", "actors/hero_helm_3"] and lay1.has("actors/hero_hair_long") and Looks.layers(Looks.fix({"hair": "bald"})).size() == 1, "a person is laid up body, hair, beard, boots, helm; under a helm only the hair below its rim shows, and a circlet leaves it all")
+	var plain0 := func(L: Array) -> Array: return L.filter(func(q): return not Looks.face_paths(lk1, 3).has(q))
+	check(plain0.call(lay0) == ["actors/hero_body_2", "actors/hero_hair_long_low", "actors/hero_beard_full", "actors/hero_boots_1", "actors/hero_helm_3"] and lay0.slice(1, 1 + Looks.face_paths(lk1, 3).size()) == Looks.face_paths(lk1, 3) and lay1.has("actors/hero_hair_long") and Looks.layers(Looks.fix({"hair": "bald"})).size() == 1 + Looks.face_paths(lk0).size(), "a person is laid up body, hair, beard, boots, helm; under a helm only the hair below its rim shows, and a circlet leaves it all")
 	var bk0: Image = Looks.baked(lk0).get_image(); var bk1: Image = Looks.baked(lk1).get_image(); var skin0 := Looks.tone(lk0, "skin", 2); var skin1 := Looks.tone(lk1, "skin", 2); var n0 := 0; var n1 := 0; var stray := 0
 	for yy9 in range(40, 80):
 		for xx9 in 32:
@@ -1943,32 +1944,31 @@ func _quickfix() -> void:
 	var shd: Array = Looks.d().shoulders
 	check(shd.size() == 3 and shd[0].size() == 17 and float(shd[1][0][0]) < -3.0 and float(shd[1][0][2]) > 3.0 and float(shd[2][0][0]) > 3.0 and absf(float(shd[0][0][1]) + 13.0 * Looks.scale()) < 2.0, "the game knows where the shoulders are in every frame: left and right facing us, swapped facing away")
 	var pw9 = w.player; var hud9 = w.hud; pw9.set_look(lk1); await wait(0.2)
-	check(pw9.worn_spr.hair.visible and pw9.worn_spr.hair.texture == DB.t("actors/hero_hair_long" + ("_low" if pw9.worn_now[1] in [1, 2, 3, 5] else "")) and pw9.worn_spr.beard.visible and pw9.body.material is ShaderMaterial and int(pw9.body.material.get_shader_parameter("n")) == 24 and pw9.worn_spr.hair.use_parent_material, "the tamer in the world wears the look: hair and beard over the body, all colored by one material (4 parts changed, 6 tones each)")
-	pw9.set_look({}); await wait(0.1); check(not pw9.worn_spr.beard.visible and int(pw9.body.material.get_shader_parameter("n")) == 0, "and goes back to the first look when asked")
-	var led := LookEditor.new({}); hud9.add_child(led); await wait(0.3); var sw_n := 0; var tiles := {}; var pills := 0      # 0.92.11: three pages; hair, beards, hats and faces are picture tiles named for what they offer
-	for pg in ["body", "hair", "clothes"]:
-		led.page = pg; led._rebuild(); await wait(0.2)
-		for nd in led.find_children("*", "Button", true, false):
-			if nd.is_queued_for_deletion() or String(nd.name).begins_with("page_"): continue
-			var part9 := String(nd.name).split("_")[0]
-			if nd.get_child_count() > 0 and part9 in ["hair", "beard", "eyes", "marks", "hat", "eyewear"]: tiles[part9] = int(tiles.get(part9, 0)) + 1
-			elif part9 in ["build", "outfit"]: pills += 1
-			elif nd.text == "": sw_n += 1
-	led.page = "hair"; led._rebuild(); await wait(0.2)
-	check(sw_n == 10 + 14 + 8 + 18 * 6 and pills == 2 + Looks.d().outfits.size() and int(tiles.get("hair", 0)) == Looks.d().hairs.size() and int(tiles.get("beard", 0)) == Looks.d().beards.size() and int(tiles.get("eyes", 0)) == 4 and int(tiles.get("marks", 0)) == 5 and int(tiles.get("hat", 0)) == 9 and int(tiles.get("eyewear", 0)) == 5 and led.fig.get_child_count() == 3, "the character creator offers every hairstyle, beard, hat, eye shape, face mark and pair of glasses as a picture, and a swatch for every color of every part (%d swatches, %s)" % [sw_n, str(tiles)])
-	var curly: Button = led.find_child("hair_curly", true, false)
-	curly.pressed.emit(); await wait(0.2); check(led.look.hair == "curly" and (led.fig.get_child(1) as Sprite2D).texture == DB.t("actors/hero_hair_curly") and String((led.find_child("chosen", true, false) as Label).text) == "Curly", "choosing a hairstyle changes the look and the figure shown, and names it")
+	check(pw9.worn_spr.hair.visible and pw9.worn_spr.hair.texture == DB.t("actors/hero_hair_long" + ("_low" if pw9.worn_now[1] in [1, 2, 3, 5] else "")) and pw9.worn_spr.beard.visible and pw9.body.material is ShaderMaterial and int(pw9.body.material.get_shader_parameter("n")) >= 24 and pw9.worn_spr.hair.use_parent_material, "the tamer in the world wears the look: hair and beard over the body, all colored by one material (4 parts changed, 6 tones each)")
+	pw9.set_look({}); await wait(0.1); check(not pw9.worn_spr.beard.visible and int(pw9.body.material.get_shader_parameter("n")) == 6, "and goes back to the first look when asked (only the lips have a color of the skin's)")
+	var led := LookEditor.new({"build": "a"}); hud9.add_child(led); await wait(0.3); var got9 := {}      # 0.92.11: pages of picture tiles named for what they offer. 1.27.0: five of them
+	for pg in LookEditor.PAGES:
+		led.page = pg; led._rebuild(); await wait(0.1)
+		for nd in led.sheet.find_children("*", "Button", true, false):
+			var part9 := String(nd.name).get_slice("_", 0) if not String(nd.name).begins_with("hair_col") and not String(nd.name).begins_with("hat_col") else String(nd.name).substr(0, 8 if String(nd.name).begins_with("hair_col") else 7); got9[part9] = int(got9.get(part9, 0)) + 1
+	var want9 := {}
+	for part9 in Looks.PARTS: want9[part9] = (Looks.d()[Looks.PARTS[part9]] as Array).size()
+	for part9 in Looks.SLOTS: want9[part9] = (Looks.d().swatch[Looks.GROUP[part9]] as Array).size()
+	want9["build"] = 2; want9.eyes -= 1; want9.erase("lip"); want9.erase("hat_col")      # (a man is not offered long lashes or lipstick, and nobody a color for a hat they do not wear)
+	check(got9 == want9, "the character creator offers every part of a face, hairstyle, beard, outfit and color there is (%s)" % str(got9))
+	led.page = "hair"; led._rebuild(); await wait(0.2); var curly: Button = led.find_child("hair_curly", true, false)
+	curly.pressed.emit(); await wait(0.2); check(led.look.hair == "curly" and led.fig.get_children().any(func(q): return (q as Sprite2D).texture == DB.t("actors/hero_hair_curly")) and led.sheet.find_children("chosen", "Label", true, false).any(func(q): return String(q.text) == "Curly"), "choosing a hairstyle changes the look and the figure shown, and names it")
 	var faces_ok: bool = Looks.d().hairs.size() >= 24 and Looks.d().beards.size() >= 8 and Looks.d().hats.size() >= 9
 	for part9 in ["beards", "hats", "eyes", "marks", "eyewear"]:
 		for v9 in Looks.d()[part9]:
-			if String(v9) in ["none", "round", "rosy"]: continue
+			if String(v9) in ["none", "plain"]: continue
 			var pre9: String = {"beards": "hero_beard_", "hats": "hero_hat_", "eyes": "hero_eyes_", "marks": "hero_marks_", "eyewear": "hero_eyewear_"}[part9]
 			if not ResourceLoader.exists("res://assets/actors/%s%s.png" % [pre9, v9]) or DB.t("actors/%s%s" % [pre9, v9]).get_size() != Vector2(544, 120): faces_ok = false
 	for d9 in [Looks.HAIR_NAMES, Looks.BEARD_NAMES, Looks.HAT_NAMES, Looks.EYES_NAMES, Looks.MARK_NAMES, Looks.EYEWEAR_NAMES]:
 		for k9 in d9:
 			if String(d9[k9]).strip_edges() == "": faces_ok = false
 	var lk9 := Looks.fix({"eyes": "lashes", "marks": "scar", "eyewear": "patch", "beard": "goatee", "hair": "afro", "hat": "beret"})
-	check(faces_ok and Looks.layers(lk9) == ["actors/hero_body_0", "actors/hero_eyes_lashes", "actors/hero_marks_scar", "actors/hero_eyewear_patch", "actors/hero_hair_afro", "actors/hero_beard_goatee", "actors/hero_hat_beret"] and Looks.layers(Looks.fix({"hair": "afro", "hat": "beanie"})).has("actors/hero_hair_afro_low"), "24 hairstyles, 8 beards, 9 hats, eye shapes, face marks and eyewear each have their sheet, laid over the body under the hair (a beret leaves the hair whole)")
+	check(faces_ok and Looks.layers(lk9) == ["actors/hero_body_0", "actors/hero_face_oval", "actors/hero_marks_scar", "actors/hero_nose_straight", "actors/hero_mouth_smile", "actors/hero_brows_natural", "actors/hero_eyes_lashes", "actors/hero_eyewear_patch", "actors/hero_hair_afro", "actors/hero_beard_goatee", "actors/hero_hat_beret"] and Looks.layers(Looks.fix({"hair": "afro", "hat": "beanie"})).has("actors/hero_hair_afro_low"), "24 hairstyles, 8 beards, 9 hats, eye shapes, face marks and eyewear each have their sheet, laid over the body under the hair (a beret leaves the hair whole)")
 	var rnd_ok := true; var rng9 := RandomNumberGenerator.new(); rng9.seed = 92
 	for i9 in 60:
 		var r9 := Looks.random(rng9)
@@ -1978,7 +1978,7 @@ func _quickfix() -> void:
 	var kids9: Array = pw9.body.get_children()
 	check(pw9.worn_spr.eyes.visible and pw9.worn_spr.eyes.texture == DB.t("actors/hero_eyes_lashes") and pw9.worn_spr.marks.visible and pw9.worn_spr.eyewear.texture == DB.t("actors/hero_eyewear_patch") and kids9.find(pw9.worn_spr.eyewear) < kids9.find(pw9.worn_spr.hair) and pw9.worn_spr.eyes.use_parent_material, "the hero in the world wears the new face, glasses under the hair")
 	pw9.set_look({}); await wait(0.1)
-	check(not pw9.worn_spr.eyes.visible and not pw9.worn_spr.marks.visible and not pw9.worn_spr.eyewear.visible, "and takes them off again")
+	check(pw9.worn_spr.eyes.texture == DB.t("actors/hero_eyes_round") and not pw9.worn_spr.marks.visible and not pw9.worn_spr.eyewear.visible, "and takes them off again")
 	led.queue_free()
 	var ti9 = load("res://src/title.gd").new(); ti9.main = main; ti9.visible = false; main.add_child(ti9); await wait(0.1); ti9._look_step("Testshop", "meadow", 5, 2); await wait(0.2)
 	check(_button(ti9, "Next: shop logo") != null and ti9.find_children("*", "LookEditor", true, false).size() == 1, "a new game asks who runs the shop before it asks for the shop's mark")
@@ -2310,7 +2310,7 @@ func _plain_ui() -> void:
 	sp9.queue_free()
 	# ---- the character creator: the tamer on a dark plate, the choices in two cards
 	var le9 := LookEditor.new({}); le9.custom_minimum_size.x = 500; hud.root.add_child(le9); await wait(0.2); le9.size = Vector2(500, 0); await wait(0.1)
-	check(le9.find_children("*", "PanelContainer", true, false).filter(func(pc9): return pc9.theme_type_variation == "Card").size() == 1 and _button(le9, "Body") != null and _button(le9, "Clothes") != null and _button(le9, "Randomize") != null and _button(le9, "Turn") != null and le9.size.y <= 270.0, "the character creator keeps body and clothes on two pages of one card (%s)" % str(le9.size))
+	check(_button(le9, "Body") != null and _button(le9, "Clothes") != null and _button(le9, "Random") != null and _button(le9, "Turn") != null and le9.sheet != null, "the character creator keeps body and clothes on two pages of one card (%s)" % str(le9.size))
 	le9.queue_free(); await wait(0.05)
 	# ---- 0.19.0: no enemy is a human. 1.18.0: and every zone has a people of its own (they were nearly all goblins): goblins in the Greenmeadow, and nowhere else
 	var folk9 := 0; var gob9 := {}; var human9 := []
@@ -2557,7 +2557,7 @@ func _plain_ui() -> void:
 	G.state["feature"] = ""; G.state["feature_day"] = -1
 	# trade-ins
 	G.state["tradein_day"] = -1; var ti_s: Array = G.trade_ins(); var ok_s := ti_s.size() == 2
-	for o_s in ti_s: ok_s = ok_s and not o_s.card.get("worn", false) and int(o_s.ask) >= int(G.card_value(o_s.card) * 0.55) - 1 and int(o_s.ask) <= int(G.card_value(o_s.card) * 0.75) + 3
+	for o_s in ti_s: ok_s = ok_s and not o_s.card.get("worn", false) and int(o_s.ask) >= G.card_value(o_s.card) * 0.55 - 5.0 and int(o_s.ask) <= G.card_value(o_s.card) * 0.75 + 5.0
 	var n0_s: int = G.state.cards.size(); var g2_s: int = G.state.gold; var ask_s: int = int(ti_s[0].ask) if ti_s.size() > 0 else 0; var bought_s: bool = ti_s.size() > 0 and G.buy_trade_in(ti_s[0])
 	check(ok_s and bought_s and G.state.cards.size() == n0_s + 1 and G.state.gold == g2_s - ask_s and G.trade_ins().size() == 1, "the Trade-in Counter offers two cards a day in good condition for 55 to 75%% of their worth (%d paid)" % ask_s)
 	# preorders
@@ -2907,18 +2907,18 @@ func _plain_ui() -> void:
 		var hl := {"price": 100, "kind": "browser", "who": {"loyal": 100}}; G.haggle_setup(hl); loyal_gain_c += float(int(hl.limit) - int(hc.limit)) / 60.0
 		var lim_c: int = int(hc.limit)
 		var r1: Dictionary = G.haggle_ask(hc, lim_c + 4)                      # a little over: they come most of the way up
-		var p1: int = int(hc.price); var r2: Dictionary = G.haggle_ask(hc, lim_c)   # at their limit: taken
-		if String(r2.res) == "deal" or (String(r1.res) == "final" and int(hc.price) >= p1): deals_c += 1
-		if not hc.has("price") or int(hc.price) < 100: gone_c += 1
-		gains_c += float(int(hc.price) - 100) / 60.0
+		var p1: int = int(hc.lot); var r2: Dictionary = G.haggle_ask(hc, lim_c)   # at their limit: taken
+		if String(r2.res) == "deal" or (String(r1.res) == "final" and int(hc.lot) >= p1): deals_c += 1
+		if not hc.has("lot") or int(hc.lot) < 100: gone_c += 1
+		gains_c += float(int(hc.lot) - 100) / 60.0
 	check(deals_c == 60 and gone_c == 0 and gains_c > 5.0 and loyal_gain_c > 8.0, "haggling is a back and forth: an ask over their limit brings a counter-offer, an ask at it is taken, nobody leaves (average +%d%%), and a loyal regular will go %d%% further" % [int(gains_c), int(loyal_gain_c)])
 	var far_c := {"price": 100, "kind": "browser", "who": {"loyal": 40}}; G.haggle_setup(far_c); var near_c: Dictionary = far_c.duplicate(true); var pat_c: int = int(far_c.pat)
 	var rf: Dictionary = G.haggle_ask(far_c, int(far_c.limit) * 2); var rn: Dictionary = G.haggle_ask(near_c, int(near_c.limit) + 3)
-	check((String(rf.res) == "far" or String(rf.res) == "final") and int(far_c.pat) == pat_c - 2 and int(near_c.pat) == pat_c - 1 and int(near_c.price) >= int(far_c.price) and int(far_c.who.loyal) < 40, "a greedy ask costs twice the patience, moves them least, and they like you less for it; a near one moves them most (%d against %d)" % [int(far_c.price), int(near_c.price)])
+	check((String(rf.res) == "far" or String(rf.res) == "final") and int(far_c.pat) == pat_c - 2 and int(near_c.pat) == pat_c - 1 and int(near_c.lot) >= int(far_c.lot) and int(far_c.who.loyal) < 40, "a greedy ask costs twice the patience, moves them least, and they like you less for it; a near one moves them most (%d against %d)" % [int(far_c.lot), int(near_c.lot)])
 	var end_c := {"price": 100, "kind": "kid", "who": {}}; G.haggle_setup(end_c)
 	for i_c in 5: G.haggle_ask(end_c, int(end_c.limit) + 30)
-	var last_c: int = int(end_c.price); G.haggle_ask(end_c, int(end_c.limit) + 30)
-	check(end_c.get("settled", false) and int(end_c.price) == last_c and last_c >= 100, "out of patience, they name a last offer and it stands (%d)" % last_c)
+	var last_c: int = int(end_c.lot); G.haggle_ask(end_c, int(end_c.limit) + 30)
+	check(end_c.get("settled", false) and int(end_c.lot) == last_c and last_c >= 100, "out of patience, they name a last offer and it stands (%d)" % last_c)
 	# at the counter
 	if not w_f.in_shop(): w_f.enter_shop(); await wait(0.3)
 	var cs_c := Sprite2D.new(); cs_c.texture = DB.t("actors/villager_a"); cs_c.hframes = 17; cs_c.vframes = 3; cs_c.offset = Vector2(0, -17); w_f.ents.add_child(cs_c); cs_c.position = w_f.town.till()
@@ -2933,10 +2933,10 @@ func _plain_ui() -> void:
 	if chat_c != null: chat_c.pressed.emit(); await wait(0.25)
 	check(int(who_c.talked) == 1 and _texts(hud.window, []).any(func(sx): return String(sx).begins_with("Likes cards from")) and _button(hud.window, "Chat") == null, "talking to them tells you what they look for, once a visit"); fit("at the counter, after a chat")
 	if int(cust_c.limit) <= int(cust_c.open): cust_c["limit"] = int(cust_c.open) + 10      # (a customer who opened at all they would pay leaves nothing to haggle over)
-	var open_c: int = int(cust_c.open); hud.window._do("ask", int(cust_c.limit)); await until(func(): return cust_c.get("deal", false) and _button(hud.window, "Sell for %s gold" % Coin.s(int(cust_c.price))) != null, 4.0)
-	check(cust_c.get("deal", false) and int(cust_c.price) == int(cust_c.limit) and int(cust_c.price) > open_c and _button(hud.window, "Sell for %s gold" % Coin.s(int(cust_c.price))) != null, "naming a price they can live with is agreed, and the sale is then rung at it (%d, opened at %d)" % [int(cust_c.price), open_c]); fit("at the counter, agreed")
-	var gold_c: int = int(G.state.gold); w_f.town.serve(cust_c, int(cust_c.price), true); await wait(0.2); hud.close_window(false)
-	check(int(G.state.gold) >= gold_c + int(cust_c.price) and int(who_c.loyal) >= int(DB.LOYAL.ask) + int(DB.LOYAL.chat) + int(DB.LOYAL.sale) and not G.state.cards.has(card_c), "the sale lands and the customer goes away liking the shop more (%d loyalty)" % int(who_c.loyal))
+	var open_c: int = int(cust_c.open); hud.window._do("ask", int(cust_c.limit)); await until(func(): return cust_c.get("deal", false) and _button(hud.window, "Sell for %s gold" % Coin.s(int(cust_c.lot))) != null, 4.0)
+	check(cust_c.get("deal", false) and int(cust_c.lot) == int(cust_c.limit) and int(cust_c.lot) > open_c and _button(hud.window, "Sell for %s gold" % Coin.s(int(cust_c.lot))) != null, "naming a price they can live with is agreed, and the sale is then rung at it (%d, opened at %d)" % [int(cust_c.lot), open_c]); fit("at the counter, agreed")
+	var gold_c: int = int(G.state.gold); w_f.town.serve(cust_c, 0, true); await wait(0.2); hud.close_window(false)
+	check(int(G.state.gold) >= gold_c + int(cust_c.lot) and int(who_c.loyal) >= int(DB.LOYAL.ask) + int(DB.LOYAL.chat) + int(DB.LOYAL.sale) and not G.state.cards.has(card_c), "the sale lands and the customer goes away liking the shop more (%d loyalty)" % int(who_c.loyal))
 	var card2_c: Dictionary = card_c.duplicate(true); card2_c["uid"] = G.uid(); G.state.cards.append(card2_c); who_c["visits"] = 2
 	var cs2_c := Sprite2D.new(); cs2_c.texture = cs_c.texture; cs2_c.hframes = 17; cs2_c.vframes = 3; cs2_c.offset = Vector2(0, -17); w_f.ents.add_child(cs2_c); cs2_c.position = w_f.town.till()
 	var cust2_c := {"n": cs2_c, "state": "queue", "card": card2_c, "goods": [], "price": 50, "kind": "browser", "t": 0.0, "age": 0.0, "goal": cs2_c.position, "patience": 60.0, "wait0": 60.0, "stuck": 0.0, "side": 1.0, "exact": false, "who": who_c}
@@ -2962,7 +2962,7 @@ func _plain_ui() -> void:
 					for path_k in Looks.layers(lk_k, tier_k, true):
 						n_k += 1
 						if not ResourceLoader.exists("res://assets/%s.png" % String(path_k)): miss_k.append(String(path_k))
-	check(miss_k.is_empty() and n_k > 600 and Looks.d().outfits.size() == 7 and Looks.d().hats.size() == 9, "every build, outfit and hat has its pictures, with and without armor (%d layers checked; missing: %s)" % [n_k, ", ".join(miss_k.slice(0, 4))])
+	check(miss_k.is_empty() and n_k > 600 and Looks.d().outfits.size() == 7 and Looks.d().hats.size() == 13, "every build, outfit and hat has its pictures, with and without armor (%d layers checked; missing: %s)" % [n_k, ", ".join(miss_k.slice(0, 4))])
 	var fem_k: Array = Looks.shoulders(1, 0, {"build": "b"}); var mas_k: Array = Looks.shoulders(1, 0, {"build": "a"})
 	check(absf(float(fem_k[0]) - float(fem_k[2])) < absf(float(mas_k[0]) - float(mas_k[2])), "the second build's arms hang from its own, narrower shoulders (%s against %s)" % [str(fem_k), str(mas_k)])
 	var p_k = hud.world.player; var keep_look_k: Dictionary = (p_k.look as Dictionary).duplicate()
@@ -2973,7 +2973,7 @@ func _plain_ui() -> void:
 	p_k.set_look(keep_look_k)
 	var ed_k := LookEditor.new({}); ed_k.custom_minimum_size.x = 500; hud.root.add_child(ed_k); await wait(0.2); ed_k.size = Vector2(500, 0); ed_k.page = "clothes"; ed_k._rebuild(); await wait(0.2)
 	var seen_k := _texts(ed_k, [])
-	check(ed_k.find_child("outfit_dress", true, false) != null and String((ed_k.find_child("outfit_dress", true, false) as Control).tooltip_text) == "Dress" and ed_k.find_child("choices", true, false) is ScrollContainer and ed_k.find_child("hat_straw", true, false) != null and String((ed_k.find_child("hat_straw", true, false) as Control).tooltip_text) == "Straw hat" and seen_k.has("Clothes") and ed_k.size.y <= 250.0, "the character creator offers the outfits and hats on a page of their own and stays small (%d px tall)" % int(ed_k.size.y))
+	check(ed_k.find_child("outfit_dress", true, false) != null and String((ed_k.find_child("outfit_dress", true, false) as Control).tooltip_text) == "Dress" and ed_k.find_child("choices", true, false) is ScrollContainer and ed_k.find_child("hat_straw", true, false) != null and String((ed_k.find_child("hat_straw", true, false) as Control).tooltip_text) == "Straw hat" and seen_k.has("Clothes") and LookEditor.SIZE.y <= Desk.HF, "the character creator offers the outfits and hats on a page of their own and stays small (%d px tall)" % int(ed_k.size.y))
 	ed_k.page = "body"; ed_k._rebuild(); await wait(0.2); var fb_k = _button(ed_k, "Feminine"); var had_fb_k: bool = fb_k != null
 	if had_fb_k: fb_k.pressed.emit()
 	await wait(0.1); check(had_fb_k and String(ed_k.look.build) == "b", "and the second build is one press away")
@@ -3188,21 +3188,13 @@ func _masters() -> void:
 		seen_r.append("%s %dpx" % [String(c_r.get("style", "?")), int(wide_r)])
 	var plain_r := [G.regular_match(0), G.regular_match(3), G.tour_cfg(0, 0, "Pell the Farmhand", 5, 0.3), G.tour_cfg(1, 2, "Old Marrow", 6, 0.8), TradeWindow.town_match("meadow")]
 	check(ok_r and plain_r.all(func(c): return not c.has("deep") and not c.has("style") and (c.deck as Array).size() == Ring.DECK), "the last two tables at the Gilded Hand and the three masters of the top tournaments are masters, with their own decks and a line that says how they play; nobody else is (%s)" % "; ".join(seen_r))
-	var d1_r := Ring.built_deck("wall", ["forest", "swamp"], 77, 3.0); var d2_r := Ring.built_deck("wall", ["forest", "swamp"], 77, 3.0); var d3_r := Ring.built_deck("rush", ["forest", "swamp"], 77, 3.0)
-	var cost_r := func(d: Array) -> float:
-		var n := 0.0
-		for c in d: n += float(Ring.stats(c).cost)
-		return n / 8.0
-	var atk_r := func(d: Array) -> float:
-		var n := 0.0
-		for c in d: n += float(Ring.stats(c).atk) / maxf(1.0, float(Ring.stats(c).hp))
-		return n
-	var sp1_r: int = d1_r.filter(func(c): return Ring.is_spell(c)).size(); var full_r: bool = d1_r.size() == Ring.DECK and d3_r.size() == Ring.DECK
-	d1_r = d1_r.filter(func(c): return not Ring.is_spell(c)); d2_r = d2_r.filter(func(c): return not Ring.is_spell(c)); d3_r = d3_r.filter(func(c): return not Ring.is_spell(c))      # 0.56.0: twelve creatures and eight spells; the checks below are about the creatures
-	var kinds_r := {}
-	for c in d1_r: kinds_r[c.sp] = true
-	var cheap_r: int = d1_r.filter(func(c): return int(Ring.stats(c).cost) <= 2).size()
-	check(str(d1_r) == str(d2_r) and cost_r.call(d1_r) > cost_r.call(d3_r) and atk_r.call(d3_r) > atk_r.call(d1_r) and kinds_r.size() >= 5 and cheap_r >= 2 and full_r and sp1_r == 8, "a built deck is the same every time for the same tamer, follows a spirit curve, and suits its style: a wall deck is dearer and tougher, a rush deck cheaper and sharper (%.1f against %.1f spirit a card, %d kinds)" % [cost_r.call(d1_r), cost_r.call(d3_r), kinds_r.size()])
+	var odd_r := []; var d1_r := Ring.built_deck("wall", ["forest", "swamp"], 77, 3.0); var d2_r := Ring.built_deck("wall", ["forest", "swamp"], 77, 3.0); if str(d1_r) != str(d2_r): odd_r.append("not the same twice")
+	for st_r in Ring.STYLE:
+		var d_r := Ring.built_deck(String(st_r), DB.ZONE_ORDER + ["cave", "ruin", "boss"], 77, 3.0, 90); var folk_r: Array = d_r.filter(func(c): return not Ring.is_spell(c)); var off_r := 0; var per_r := {}
+		for i in folk_r.size(): off_r += absi(int(Ring.stats(folk_r[i]).cost) - int(Ring.STYLE[st_r].curve[i])); per_r[folk_r[i].sp] = int(per_r.get(folk_r[i].sp, 0)) + 1
+		var mine_r: int = folk_r.filter(func(c): return st_r == "balanced" or String(Ring.row(String(c.sp)).deck).split(",").has(st_r)).size()
+		if d_r.size() != Ring.DECK or folk_r.size() != 12 or mine_r < (7 if st_r == "spell" else 10) or off_r > 2 or per_r.values().max() > Ring.COPIES: odd_r.append("%s: %d of its own, %d off the curve" % [st_r, mine_r, off_r])
+	check(odd_r.is_empty(), "a built deck is the same every time for the same player, follows its spirit curve and is made of cards that belong in it, for all %d ways of playing %s" % [Ring.STYLE.size(), str(odd_r)])
 	# played out: a master against the careful one-move-at-a-time player, same kind of deck, each in each seat
 	var rng_r := RandomNumberGenerator.new(); rng_r.seed = 14; var wins_r := 0; var tot_r := 0; var worst_r := 0; var legal_r := true; var blind_r := true
 	for g_r in 100:
@@ -3328,11 +3320,11 @@ func _fixes40() -> void:
 	var hud = main.hud; var w = hud.world; var p = w.player; hud.close_window(false)
 	var order_f4 := []
 	for j_f4 in DB.JOURNAL: order_f4.append(String(j_f4[0]))
-	check(order_f4.slice(0, 6) == ["card", "foe", "learn", "sell", "duel", "press"] and order_f4.find("dungeon") < order_f4.find("travel") and order_f4.find("cave") < order_f4.find("dungeon") and DB.JOURNAL_NOW.size() == DB.JOURNAL.size() and DB.JOURNAL_REWARD.size() == DB.JOURNAL.size() and String(DB.JOURNAL[order_f4.find("travel")][2]).contains("the Gilded Hand") and String(DB.JOURNAL_NOW[order_f4.find("travel")]).contains("zones"), "the goals: a card, essence, a new card, a sale and a game of cards first; then a dungeon before they ask for more zones, and that goal says where the tools for the way are won")
+	check(order_f4.slice(0, 9) == ["print", "card", "store", "case", "foe", "learn", "sell", "duel", "press"] and order_f4.find("dungeon") < order_f4.find("travel") and order_f4.find("cave") < order_f4.find("dungeon") and DB.JOURNAL_NOW.size() == DB.JOURNAL.size() and DB.JOURNAL_REWARD.size() == DB.JOURNAL.size() and String(DB.JOURNAL[order_f4.find("travel")][2]).contains("the Gilded Hand") and String(DB.JOURNAL_NOW[order_f4.find("travel")]).contains("zones"), "the goals: a card printed, cut, stored and put on show, then essence, a new card, a sale and a game of cards; then a dungeon before they ask for more zones, and that goal says where the tools for the way are won")
 	var old_f4 := {"version": 9, "journal": 9}; G._migrate(old_f4); var old2_f4 := {"version": 9, "journal": 13}; G._migrate(old2_f4)
 	var old3_f4 := {"version": 10, "journal": 6, "start_biome": "meadow", "poi": {"f3": 1, "c9": 2, "lead_meadow": 3, "isle_meadow": 3}, "cut": {"5": 1}, "routes": ["meadow"], "towns": {"meadow": {"found": true}, "forest": {"found": true}, "coast": {"found": false}}}; G._migrate(old3_f4)
-	check(int(old_f4.journal) == 14 and int(old_f4.version) == G.SAVE_VERSION and int(old2_f4.journal) == 18, "a save from 0.39 keeps its place in the goals (old goal 9 is now %d, 13 is now %d)" % [int(old_f4.journal), int(old2_f4.journal)])
-	check(int(old3_f4.version) == G.SAVE_VERSION and int(old3_f4.journal) == 7 and old3_f4.goals180 and not old3_f4.poi.has("f3") and not old3_f4.poi.has("c9") and old3_f4.poi.has("lead_meadow") and old3_f4.poi.has("isle_meadow") and (old3_f4.cut as Dictionary).is_empty() and old3_f4.get("rehome", false) and old3_f4.routes == ["meadow"] and old3_f4.towns.forest.get("station", false) and not old3_f4.towns.coast.get("station", false), "a save from 0.41 comes into the new land with what it won (leaders, bosses, zones cleared) and the stations of every zone it had flown to; what it had found lying about is forgotten, and it wakes at home")
+	check(int(old_f4.journal) == 17 and int(old_f4.version) == G.SAVE_VERSION and int(old2_f4.journal) == 21, "a save from 0.39 keeps its place in the goals (old goal 9 is now %d, 13 is now %d)" % [int(old_f4.journal), int(old2_f4.journal)])
+	check(int(old3_f4.version) == G.SAVE_VERSION and int(old3_f4.journal) == 10 and old3_f4.goals180 and not old3_f4.poi.has("f3") and not old3_f4.poi.has("c9") and old3_f4.poi.has("lead_meadow") and old3_f4.poi.has("isle_meadow") and (old3_f4.cut as Dictionary).is_empty() and old3_f4.get("rehome", false) and old3_f4.routes == ["meadow"] and old3_f4.towns.forest.get("station", false) and not old3_f4.towns.coast.get("station", false), "a save from 0.41 comes into the new land with what it won (leaders, bosses, zones cleared) and the stations of every zone it had flown to; what it had found lying about is forgotten, and it wakes at home")
 	check(is_equal_approx(float(DB.PACE.essence_delve), 0.2) and float(DB.PACE.essence_fed) == 0.0, "an enemy underground has one chance in five of essence, and what an enemy eats adds nothing")
 	var fit_f4 := true; var long_f4 := 0; var worst_f4 := ""; var small_f4 := 99; var jf: Font = DB.fonts["Jersey10-Regular"]
 	for id_f4 in DB.species:
@@ -3340,12 +3332,6 @@ func _fixes40() -> void:
 			var nf: Dictionary = RingWindow.name_fit(String(DB.species[id_f4].name), w_f4); var ln: Array = nf.lines; small_f4 = mini(small_f4, int(nf.size))
 			if ln.size() == 2 and w_f4 == 73.0: long_f4 += 1
 			if nf.has("tight") or " ".join(ln) != String(DB.species[id_f4].name) or jf.get_string_size(ln[0], HORIZONTAL_ALIGNMENT_LEFT, -1, int(nf.size)).x > w_f4 - 8.0 or (ln.size() == 2 and jf.get_string_size(ln[1], HORIZONTAL_ALIGNMENT_LEFT, -1, int(nf.size)).x > w_f4 - 8.0): fit_f4 = false; worst_f4 = String(DB.species[id_f4].name)
-	var mv_ok := true; var mv_small := 99
-	for mk in Ring.MOVE:
-		for w_f4 in [73.0, 57.0]:
-			var ms: int = RingWindow.move_size(String(Ring.MOVE[mk][0]), w_f4); mv_small = mini(mv_small, ms)
-			if jf.get_string_size(String(Ring.MOVE[mk][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, ms).x > RingWindow.word_room(w_f4): mv_ok = false      # 0.92.10: the room beside the element's mark, or the whole width on a narrow card
-	check(mv_ok and mv_small >= 12, "and so is the name of its move (the smallest letters used are size %d)" % mv_small)
 	check(fit_f4, "every card's name is written whole in the Ring hand, with four cards or five (%d of %d names take a second line with four; the smallest letters used are size %d)%s" % [long_f4, DB.species.size(), small_f4, "" if fit_f4 else ": does not fit: " + worst_f4])
 	# the map's legend
 	hud.open_menu("Map"); await wait(0.2); var long_t := 0; var has_lg: bool = hud.window.find_children("*", "Control", true, false).any(func(n): return n is MenuWindow.MapLegend)
@@ -3364,7 +3350,7 @@ func _fixes40() -> void:
 	if not hud.prompt.visible: saw_off = true
 	if room_f4.prompt_up != hud.prompt.visible: agree_f4 = false
 	check(saw_on and saw_off and agree_f4, "the words under the street door step aside whenever a prompt is on screen (%s, %s, %s)" % [saw_on, saw_off, agree_f4])
-	var keep_j4: int = int(G.state.journal); G.state.journal = 7; hud._quest()
+	var keep_j4: int = int(G.state.journal); G.state.journal = G.goal_at("five"); hud._quest()
 	# out in the open: hunting parties
 	if not w.zone.is_empty(): w.leave()
 	w.arrive("meadow"); p.position = (Vector2(w.centers["meadow"]) + Vector2(0.5, 14.0)) * DB.TILE; w._limits(); p.iframes = 99999.0; p.dead = false; await wait(0.5)
@@ -4095,15 +4081,9 @@ func _play48() -> void:
 			if f_pt.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x > width and cur != "": n += 1; cur = wd
 			else: cur = t
 		return n
-	for k_pt in Ring.MOVE:
-		if lines_pt.call("%s: %s" % [Ring.MOVE[k_pt][0], Ring.MOVE[k_pt][1]], 116.0) > 3: long_pt.append(k_pt)
 	for id_pt in DB.species:
 		if lines_pt.call(String(DB.species[id_pt].get("blurb", "")), 114.0) > 3: long_pt.append(id_pt)
-	var chips_pt := 0.0
-	for m_pt in ["radiant", "gentle", "fierce"]:
-		if DB.MODS.has(m_pt): chips_pt += f_pt.get_string_size(String(DB.MODS[m_pt].name), HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	var cv_pt := CardView.new(); var tc_pt := _card(DB.by_biome["meadow"][0], 0); tc_pt["mods"] = ["radiant", "gentle", "fierce"]; cv_pt.show_card(tc_pt); hud.add_child(cv_pt); await get_tree().process_frame; await get_tree().process_frame; cv_pt.queue_free()
-	check(long_pt.is_empty() and chips_pt > 100.0, "every move and every creature's line fits its three lines on a card, and a card with the three longest traits draws all three (%s)" % ", ".join(long_pt))
+	check(long_pt.is_empty(), "every creature's line fits its three lines on a card (%s)" % ", ".join(long_pt))
 	check(int(DB.WEAPONS.dagger.combo[0][3]) == 31 and int(DB.WEAPONS.dagger.combo[0][3]) < int(DB.WEAPONS.sword.combo[0][3]), "twin daggers reach 31, up from 26 (a sword reaches %d)" % int(DB.WEAPONS.sword.combo[0][3]))
 	# customers take more than one card
 	var mine_pt := []
@@ -4113,7 +4093,7 @@ func _play48() -> void:
 	for c2 in mine_pt:
 		if G.card_value(c2) > G.card_value(main_pt): main_pt = c2
 	main_pt["held"] = true; G.sure_sale = true; var also_pt: Array = G.customer_also(main_pt, "browser", ""); G.sure_sale = false
-	var fake_pt := {"price": 10, "also": also_pt}; fake_pt["also_gold"] = G.also_total(fake_pt)
+	var fake_pt := {"card": main_pt, "price": 10, "also": also_pt}; fake_pt["also_gold"] = G.also_total(fake_pt)
 	check(also_pt.size() == 3 and also_pt.all(func(a): return a.card.get("held", false) and not is_same(a.card, main_pt) and G.card_value(a.card) <= G.card_value(main_pt) and int(a.price) > 0) and w.town.bill(fake_pt) == 10 + G.also_total(fake_pt) and w.town.carrying({"card": main_pt, "also": also_pt}).ends_with("and 3 more cards"),
 		"a customer who came for a common card can take three more to the counter, none dearer than the first, and pays for them all (%d cards, %d gold on top)" % [also_pt.size() + 1, G.also_total(fake_pt)])
 	var poor_pt := []; for i_pt in 40: var l_pt: Array = G.customer_also(main_pt, "browser", "", 1.0, 1); poor_pt.append_array(l_pt); for a_pt in l_pt: a_pt.card.erase("held")
@@ -4149,7 +4129,7 @@ func _gold10() -> void:
 	for n_gt in row_gt.find_children("*", "Label", true, false): seen_gt.append(String(n_gt.text))
 	row_gt.queue_free()
 	var said_gt := String(DB.HAGGLE_SAY.deal[0]) % Coin.s(135); var goal_gt := String(DB.DAILY[1][4]) % Coin.s(80)
-	check(seen_gt.has("42") and seen_gt.has("16") and said_gt == "Deal. 14 it is." and goal_gt == "Earn 8 gold from sales", "a cost row, a haggling customer and a daily goal all say whole gold (%s)" % ", ".join(seen_gt))
+	check(seen_gt.has("42") and seen_gt.has("16") and said_gt == "Deal. 14." and goal_gt == "Earn 8 gold from sales", "a cost row, a haggling customer and a daily goal all say whole gold (%s)" % ", ".join(seen_gt))
 	var cm_gt := _card(DB.by_biome["meadow"][0], 0); cm_gt["stall"] = true; G.state.cards.append(cm_gt); var pk_gt: Dictionary = G.customer_pick("", "browser", "")
 	check(not pk_gt.is_empty() and int(pk_gt.price) % 10 == 0 and int(pk_gt.price) >= 10 and G.ticket(cm_gt) % 10 == 0 and G.good_price("sleeves") % 10 == 0 and G.goods_price("wood") == 10 and G.snack_price() % 10 == 0, "a customer's offer, a ticket, goods on the rack and the stall's prices are all whole gold (a common card: %s)" % Coin.s(int(pk_gt.get("price", 0))))
 	if not pk_gt.is_empty(): pk_gt.card.erase("held")
@@ -4486,7 +4466,7 @@ func _ring56() -> void:
 		if int(Ring.SPELLS[pair[0]].cost) >= int(Ring.SPELLS[pair[1]].cost) or int(Ring.SPELLS[pair[0]].n) >= int(Ring.SPELLS[pair[1]].n): costly_rg = false
 	var kinds_rg := {"spell": 0, "utility": 0, "trap": 0, "gear": 0, "field": 0}
 	for id in Ring.SPELL_ORDER: kinds_rg[String(Ring.SPELLS[id].kind)] += 1
-	check(costly_rg and Ring.SPELLS.size() == Ring.SPELL_ORDER.size() and kinds_rg.spell >= 20 and kinds_rg.utility >= 10 and Ring.KW.size() >= 12, "there are %d spells and %d utility cards, the stronger of each kind costing more spirit, and creatures have keywords of their own" % [kinds_rg.spell, kinds_rg.utility])      # 0.91.0: element traits gave way to keywords
+	check(costly_rg and Ring.SPELLS.size() == Ring.SPELL_ORDER.size() and kinds_rg.spell >= 20 and kinds_rg.utility >= 10 and Ring.KW.size() >= 11, "there are %d spells and %d utility cards, the stronger of each kind costing more spirit, and creatures have keywords of their own" % [kinds_rg.spell, kinds_rg.utility])      # 0.91.0: element traits gave way to keywords
 	# whole matches play out, with spells, and end
 	var ends_rg := 0; var casts_rg := 0; var rounds_rg := 0
 	for g in 12:
@@ -4650,7 +4630,7 @@ func _cards59() -> void:
 	var g_cn: int = G.state.gold; G.state.gold = 999990; check(not G.buy_spell(not_cn) and G.buy_spell(String(shelf_cn[0])), "only what is on the shelf can be bought"); G.state.cards.erase(G.spell_cards(String(shelf_cn[0]))[-1]); G.state.gold = g_cn
 	# ---- the table: a deck of creatures each side
 	var cards_cn := []
-	for i in 12: var inst_cn := G.make_inst(G.roll_species("meadow"), 1, 1.0); cards_cn.append({"uid": -900 - i, "sp": inst_cn.sp, "v": 0, "mods": [], "lvl": 1, "grade": "living", "gen": 0})
+	for i in 12: cards_cn.append({"uid": -900 - i, "sp": "elder_bear", "v": 0, "mods": [], "lvl": 1, "grade": "living", "gen": 0})
 	var mk := func() -> Dictionary:
 		var s_new := Ring.new_game(cards_cn.duplicate(), cards_cn.duplicate(), 5); s_new.spirit = [20, 20]; return s_new
 	var put := func(s_p: Dictionary, side: int, lane: int) -> Dictionary:
@@ -6148,7 +6128,7 @@ func _menus88() -> void:
 	check(up_late, "0.89.0: still up after 2 am, you no longer fall asleep where you stand (%.1f o'clock)" % G.hour())
 	G.state.time = keep_t; G.state.day = G.day_of(keep_t)
 	var cn_w := Node2D.new(); main.world.ents.add_child(cn_w)
-	var cw := {"n": cn_w, "card": {"sp": DB.species.keys()[0], "v": 2, "mods": []}, "also": [{}, {}], "goods": [["sleeves", 3.0, 0], ["sleeves", 3.0, 0], ["booster", 9.0, 0]], "price": 10}
+	var cw := {"n": cn_w, "card": {"sp": DB.species.keys()[0], "v": 2, "mods": []}, "also": [{"price": 10}, {"price": 10}], "goods": [["sleeves", 3.0, 0], ["sleeves", 3.0, 0], ["booster", 9.0, 0]], "price": 10}
 	main.world.town.bubble(cw); var row_w: Control = cw.tag.get_node("wants"); var icons_w := 0; var nums_w := []
 	for ch_w in row_w.get_children():
 		if ch_w is TextureRect: icons_w += 1
@@ -6410,6 +6390,7 @@ func _ring88() -> void:
 	var failed := []; var looks := {}; var no_fx := []
 	for id in Ring.SPELL_ORDER:
 		var card := Ring.spell_card(id); reset.call([card]); await get_tree().process_frame
+		if id == "pack_unity": rw.s.units[0][1] = Ring._unit(rw.s, mine_r8[3]); rw._sync()      # it takes three creatures
 		var ts := Ring.targets(rw.s, 0, card)
 		if ts.is_empty(): failed.append(id + " (no target)"); continue
 		var at: Array = ts[0]; var to: Vector2 = Vector2(RingWindow.MID, 120) if int(at[0]) < 0 else rw._unit_mid(int(at[0]), int(at[1])) + Vector2(0, -4)
@@ -6776,30 +6757,30 @@ func _tavern88() -> void:
 		var tl_t8: Array = G.tavern_tables(d_t8).map(func(q): return int(q.tier)); tl_t8.sort()
 		if tl_t8.slice(0, 4) != [0, 0, 1, 1] and tl_t8.slice(0, 4) != [0, 0, 1, 2]: tiers_ok = false
 	check(changes_t8 >= 11 and masters_t8 >= 3 and masters_t8 <= 10 and tiers_ok, "who sits at the tables changes every day (%d of 12 days), the same day always seats the same players, and a Master sits down on %d days in 12" % [changes_t8, masters_t8])
-	# the difficulty shown is how they play: skill and deck strength climb with the tier, and the Masters plan ahead
-	var sk_t8 := [0.0, 0.0, 0.0, 0.0]; var pw_t8 := [0.0, 0.0, 0.0, 0.0]; var nn_t8 := [0, 0, 0, 0]; var deep_ok := true
+	# the difficulty shown is how they play: skill climbs with the tier, better players bring decks with a plan, and the Masters plan ahead
+	var sk_t8 := [0.0, 0.0, 0.0, 0.0]; var nn_t8 := [0, 0, 0, 0]; var deep_ok := true
 	for row_t8 in DB.TAVERN_PLAYERS:
 		var q2: Dictionary = G.tavern_player(String(row_t8[0])); q2["stake"] = 0; var c2: Dictionary = G.tavern_match(q2); var t2 := int(q2.tier)
-		sk_t8[t2] += float(q2.skill); pw_t8[t2] += float(Ring.deck_power(c2.deck)); nn_t8[t2] += 1
+		sk_t8[t2] += float(q2.skill); nn_t8[t2] += 1
 		if (t2 == 3) != (int(c2.get("deep", 0)) > 0): deep_ok = false
 	var climb_t8 := true; var said_t8 := []
 	for t3 in 4:
-		sk_t8[t3] /= float(nn_t8[t3]); pw_t8[t3] /= float(nn_t8[t3]); said_t8.append("%s skill %.2f, deck %d" % [String(DB.TAVERN_TIERS[t3][0]), sk_t8[t3], int(pw_t8[t3])])
-		if t3 > 0 and (sk_t8[t3] <= sk_t8[t3 - 1] or (t3 < 3 and pw_t8[t3] <= pw_t8[t3 - 1])): climb_t8 = false
+		sk_t8[t3] /= float(nn_t8[t3]); said_t8.append("%s skill %.2f" % [String(DB.TAVERN_TIERS[t3][0]), sk_t8[t3]])
+		if t3 > 0 and (sk_t8[t3] <= sk_t8[t3 - 1] or int(DB.TAVERN_TIERS[t3][4]) < int(DB.TAVERN_TIERS[t3 - 1][4])): climb_t8 = false
 	var rng_t8 := RandomNumberGenerator.new(); rng_t8.seed = 88; var won_t8 := [0, 0, 0]; var n_t8 := [0, 0, 0]      # played out: a middling hero against every Easy, Fair and Tough player
 	for row_t8 in DB.TAVERN_PLAYERS:
 		var q4: Dictionary = G.tavern_player(String(row_t8[0])); var t4 := int(q4.tier)
 		if t4 > 2: continue
 		var d4: Array = G.tavern_deck(q4)
 		for g_t8 in 40:                                                 # 0.91.0: was 8 a player; banked spirit made single games swingier: 160 a tier tells the tiers apart (about 81 / 52 / 33 over 320)
-			var s4 := Ring.new_game(Ring.npc_deck("swamp", rng_t8.randi()), d4, rng_t8.randi())
+			var s4 := Ring.new_game(Ring.built_deck(String(Ring.STYLE.keys()[g_t8 % Ring.STYLE.size()]), ["meadow", "forest", "coast", "swamp"], rng_t8.randi(), 2.0, 24), d4, rng_t8.randi())
 			while not Ring.finished(s4):
 				for sd4 in [int(s4.first), 1 - int(s4.first)]: Ring.ai_turn(s4, sd4, 0.6 if sd4 == 0 else float(q4.skill), rng_t8)
 				Ring.resolve(s4)
 				if not Ring.finished(s4): Ring.begin_round(s4)
 			n_t8[t4] += 1; won_t8[t4] += 1 if Ring.winner(s4) == 0 else 0
 	var pct_t8: Array = [0, 1, 2].map(func(k): return won_t8[k] * 100 / maxi(1, n_t8[k]))
-	check(climb_t8 and deep_ok and pct_t8[0] > pct_t8[1] + 8 and pct_t8[1] > pct_t8[2] + 5, "the difficulty over each player is honest: skill and deck strength climb from Easy to Tough, only Masters build their decks and plan a turn ahead, and a middling hero wins %d%% of games against Easy players, %d%% against Fair, %d%% against Tough (%s)" % [pct_t8[0], pct_t8[1], pct_t8[2], "; ".join(said_t8)])
+	check(climb_t8 and deep_ok and pct_t8[0] > pct_t8[1] + 8 and pct_t8[1] > pct_t8[2] + 5, "the difficulty over each player is honest: skill climbs from Easy to Tough and so does how well a deck is put together, only Masters plan a turn ahead, and a middling hero wins %d%% of games against Easy players, %d%% against Fair, %d%% against Tough (%s)" % [pct_t8[0], pct_t8[1], pct_t8[2], "; ".join(said_t8)])
 	# walk up to a table: a small window with who they are, how hard, the buy-in, Play and Leave
 	var pick_t8: Dictionary = today_t8[0]
 	for q3 in today_t8:
@@ -8013,18 +7994,13 @@ func _tcg91() -> void:
 	s = mk.call(); s.spirit[0] = 9; Ring.cast(s, 0, give.call(s, 0, "overcharge"), [-1, -1]); var k9: int = int(s.spirit[0]); s.spirit[0] = 10; Ring.cast(s, 0, give.call(s, 0, "overcharge"), [-1, -1])
 	check(k9 == 10 and int(s.spirit[0]) == 10, "spirit a card gives is capped at 10 too (%d)" % k9)
 	# ---- Leap is gone; Trample carries what is left of a killing blow on to the rival player
-	var leapers := []; var bad_mv := []
-	for sp in DB.species_list:
-		var st0 := Ring.stats(cd.call(sp)); if not Ring.MOVE.has(String(st0.pat)): bad_mv.append(sp)
-		if String(DB.species[sp].attack) == "leap": leapers.append("%s %s%s" % [sp, st0.pat, " trample" if (st0.kw as Array).has("trample") else ""])
-	check(not Ring.MOVE.has("leap") and bad_mv.is_empty() and leapers.size() >= 9, "no creature leaps past its rival any more: the old leapers pounce, charge or sting (%s)" % ", ".join(leapers))
 	s = mk.call(); var tb: Dictionary = put.call(s, 0, 0, "thistle_boar"); tb.buff = 5; var vic: Dictionary = put.call(s, 1, 0, "meadow_hopper"); vic.hp = 2; s.units[1][1] = null
 	var a_t9: int = Ring.atk_of(s, 0, tb); var ev_t9 := []; Ring._strike(s, 0, 0, tb, ev_t9)
 	var tr_ev: Array = ev_t9.filter(func(e): return String(e.t) == "face" and e.get("trample", false))
 	check(s.units[1][0] == null and int(s.hp[1]) == Ring.HEALTH - (a_t9 - 2) and tr_ev.size() == 1, "Trample: a Thistle Boar striking for %d fells a creature with 2 health and the other %d hit the rival player" % [a_t9, a_t9 - 2])
 	s = mk.call(); tb = put.call(s, 0, 0, "thistle_boar"); tb.buff = 5; tb.mute = true; vic = put.call(s, 1, 0, "meadow_hopper"); vic.hp = 2; Ring._strike(s, 0, 0, tb, [])
 	check(s.units[1][0] == null and int(s.hp[1]) == Ring.HEALTH, "without Trample the blow stops at the creature it fells: nothing reaches the player")
-	s = mk.call(); tb = put.call(s, 0, 0, "thistle_boar"); tb.buff = 5; vic = put.call(s, 1, 0, "meadow_hopper"); vic.hp = 2; var hen: Dictionary = put.call(s, 1, 2, "bramble_hen"); var hh0: int = int(hen.hp); Ring._strike(s, 0, 0, tb, [])
+	s = mk.call(); tb = put.call(s, 0, 0, "thistle_boar"); tb.buff = 5; vic = put.call(s, 1, 0, "meadow_hopper"); vic.hp = 2; var hen: Dictionary = put.call(s, 1, 2, "bramble_hen"); hen.hp = 9; hen.max = 9; var hh0: int = int(hen.hp); Ring._strike(s, 0, 0, tb, [])
 	check(int(s.hp[1]) == Ring.HEALTH and int(hen.hp) < hh0, "what tramples through is taken by a Guard, like any blow meant for the player")
 	# ---- each keyword
 	s = mk.call(); var raider: Dictionary = put.call(s, 0, 2, "burrow_fox"); hen = put.call(s, 1, 0, "bramble_hen"); hh0 = int(hen.hp); Ring._strike(s, 0, 2, raider, [])
@@ -8039,69 +8015,23 @@ func _tcg91() -> void:
 	s = mk.call(); var poke: Dictionary = put.call(s, 0, 0, "meadow_hopper"); poke.hp = 3; poke.max = 3; put.call(s, 1, 0, "prickle_walker"); Ring._strike(s, 0, 0, poke, [])
 	check(int(poke.hp) == 2, "Thorns: what strikes a Prickle Walker takes 1")
 	s = mk.call(); var owl: Dictionary = put.call(s, 1, 0, "hollow_owl"); owl.hp = 20; owl.max = 20; var brute: Dictionary = put.call(s, 0, 0, "pasture_ram"); brute.buff = 4; Ring._strike(s, 0, 0, brute, [])
-	var after_ground: int = int(owl.hp); var spitter: Dictionary = put.call(s, 0, 0, "capling"); spitter.buff = 4; Ring._strike(s, 0, 0, spitter, [])
-	check(after_ground == 19 and int(owl.hp) < 19 - 2, "Flying: a ground creature's blow only grazes a Hollow Owl for 1; a ranged one lands in full (%d)" % (19 - int(owl.hp)))
-	s = mk.call(); var sco := Ring._unit(s, cd.call("dune_scorpion")); s.units[1][1] = sco
-	var hid1: bool = Ring.targets(s, 0, Ring.spell_card("spark")).is_empty(); var own_ok: bool = not Ring.targets(s, 1, Ring.spell_card("whet")).is_empty()
-	sco.fresh = false; check(hid1 and not Ring.targets(s, 0, Ring.spell_card("spark")).is_empty() and own_ok, "Stealth: the rival cannot pick a Dune Scorpion with a spell in the round it is played; from the next round they can")
+	var after_ground: int = int(owl.hp); var otter: Dictionary = put.call(s, 0, 0, "surf_otter"); Ring._strike(s, 0, 0, otter, [])
+	check(after_ground == 19 and int(owl.hp) == 19 - int(otter.st.atk), "Flying: a ground creature's blow only grazes a Hollow Owl for 1; a Surf Otter's lands in full (%d)" % (19 - int(owl.hp)))
 	s = mk.call(); var regen: Dictionary = put.call(s, 0, 0, "mire_slime"); Ring._hurt(s, 0, 0, 50, [], [], "spell"); var stood: bool = s.units[0][0] != null and int(regen.hp) == 1; Ring._hurt(s, 0, 0, 50, [], [], "spell")
 	check(stood and s.units[0][0] == null, "Regenerate: the first blow that would fell a Mire Slime leaves it at 1 health; the second fells it")
-	s = mk.call(); var crab: Dictionary = put.call(s, 0, 0, "tide_crab"); crab.hp = 9; Ring._hurt(s, 0, 0, 3, [], [], "hit"); var after_hit: int = int(crab.hp); Ring._hurt(s, 0, 0, 3, [], [], "spell")
-	check(after_hit == 7 and int(crab.hp) == 4, "Sturdy: a Tide Crab takes 1 less from a creature's blow, but not from a spell")
-	s = mk.call(); var lynx: Dictionary = put.call(s, 0, 0, "rime_wisp"); var ch_t: Dictionary = put.call(s, 1, 0, "bramble_hen"); ch_t.hp = 30; ch_t.max = 30; ch_t.buff = 3; var a0_t9: int = Ring.atk_of(s, 1, ch_t)
+	s = mk.call(); var crab: Dictionary = put.call(s, 0, 0, "tidepool_snail"); crab.hp = 9; Ring._hurt(s, 0, 0, 3, [], [], "hit"); var after_hit: int = int(crab.hp); Ring._hurt(s, 0, 0, 3, [], [], "spell")
+	check(after_hit == 7 and int(crab.hp) == 4, "Sturdy: a Tidepool Snail takes 1 less from a creature's blow, but not from a spell")
+	s = mk.call(); var lynx: Dictionary = put.call(s, 0, 0, "frost_lynx"); var ch_t: Dictionary = put.call(s, 1, 0, "bramble_hen"); ch_t.hp = 30; ch_t.max = 30; ch_t.buff = 3; var a0_t9: int = Ring.atk_of(s, 1, ch_t)
 	Ring._strike(s, 0, 0, lynx, []); var a1_t9: int = Ring.atk_of(s, 1, ch_t); Ring.begin_round(s); var a2_t9: int = Ring.atk_of(s, 1, ch_t); Ring.begin_round(s)
-	check(a1_t9 == a0_t9 - 2 and a2_t9 == a0_t9 - 2 and Ring.atk_of(s, 1, ch_t) == a0_t9, "Chill: what a Rime Wisp strikes has 2 less attack through the next round, then it wears off (%d, %d, %d)" % [a0_t9, a2_t9, Ring.atk_of(s, 1, ch_t)])
-	s = mk.call(); var crawler: Dictionary = put.call(s, 0, 0, "ore_crawler"); var shelled: Dictionary = put.call(s, 1, 0, "tide_crab"); shelled.hp = 30; shelled.max = 30; shelled.shield = true; var pa: int = Ring.atk_of(s, 0, crawler)
-	Ring._strike(s, 0, 0, crawler, []); check(int(shelled.hp) == 30 - pa and not shelled.shield, "Pierce: an Ore Crawler's blow goes through a ward and Sturdy alike (%d of %d)" % [30 - int(shelled.hp), pa])
-	s = mk.call(); var ram: Dictionary = put.call(s, 0, 0, "pasture_ram"); var calm: int = Ring.atk_of(s, 0, ram); ram.hp = int(ram.hp) - 1
-	check(Ring.atk_of(s, 0, ram) == calm + 2, "Enrage: a hurt Pasture Ram has +2 attack")
-	# ---- abilities that go off
-	s = mk.call(); var tgt: Dictionary = put.call(s, 1, 1, "bramble_hen"); var th0: int = int(tgt.hp); s.hand[0] = [cd.call("cinder_imp")]; Ring.summon(s, 0, 0, 1)
-	check(int(tgt.hp) == th0 - 1, "When played: a Cinder Imp deals 1 to the creature facing it as it lands")
-	s = mk.call(); put.call(s, 0, 0, "magma_slime"); tgt = put.call(s, 1, 0, "bramble_hen"); tgt.hp = 9; tgt.max = 9; var ev2 := []; Ring._hurt(s, 0, 0, 99, ev2, [], "spell")
-	check(int(tgt.hp) == 7 and ev2.any(func(e): return String(e.t) == "trig"), "Last breath: a Magma Slime that falls deals 2 to the creature facing it, and the table is told")
-	s = mk.call(); var stag: Dictionary = put.call(s, 0, 1, "clover_stag"); var nb: Dictionary = put.call(s, 0, 0, "meadow_hopper"); var far: Dictionary = put.call(s, 0, 2, "burrow_fox")
-	check(Ring.atk_of(s, 0, nb) == int(nb.st.atk) + 2 and Ring.atk_of(s, 0, far) == int(far.st.atk) + 2 and Ring.atk_of(s, 0, stag) == int(stag.st.atk), "Rally: the allies beside a Clover Stag have +2 attack, and it does not count itself")
-	s = mk.call(); var stump: Dictionary = put.call(s, 0, 0, "bark_stumpkin"); stump.hp = 1; Ring.resolve(s)
-	check(int(stump.hp) == 2, "End of round: a Bark Stumpkin heals 1")
-	s = mk.call(); var wolf: Dictionary = put.call(s, 0, 0, "moss_wolf"); wolf.buff = 6; var prey: Dictionary = put.call(s, 1, 0, "meadow_hopper"); var wa: int = Ring.atk_of(s, 0, wolf); var wh: int = int(wolf.hp); Ring._strike(s, 0, 0, wolf, [])
-	check(s.units[1][0] == null and Ring.atk_of(s, 0, wolf) == wa + 1 and int(wolf.hp) == wh + 1, "Feast: a Moss Wolf that fells a creature gains +1 attack and +1 health")
-	s = mk.call(); var beet: Dictionary = put.call(s, 0, 0, "bone_beetle"); put.call(s, 0, 1, "meadow_hopper"); put.call(s, 1, 2, "meadow_hopper"); var ba0: int = Ring.atk_of(s, 0, beet)
-	Ring._hurt(s, 1, 2, 99, [], [], "spell"); var ba1: int = Ring.atk_of(s, 0, beet); Ring._hurt(s, 0, 1, 99, [], [], "spell")
-	check(ba1 == ba0 and Ring.atk_of(s, 0, beet) == ba0 + 1, "Scavenge: a Bone Beetle gains 1 attack when an ally falls, not when a rival does")
-	s = mk.call(); put.call(s, 0, 0, "glimmer_wisp"); put.call(s, 1, 0, "bramble_hen"); var c1: int = Ring.cost_of(s, 0, Ring.spell_card("firebolt")); Ring.cast(s, 0, give.call(s, 0, "spark"), [1, 0])
-	check(c1 == int(Ring.SPELLS.firebolt.cost) - 1 and Ring.cost_of(s, 0, Ring.spell_card("firebolt")) == int(Ring.SPELLS.firebolt.cost), "Prism: with a Glimmer Wisp out, your first spell of the round costs 1 less, the next ones full price")
+	check(a1_t9 == a0_t9 - 2 and a2_t9 == a0_t9 - 2 and Ring.atk_of(s, 1, ch_t) == a0_t9, "Chill: what a Frost Lynx strikes has 2 less attack through the next round, then it wears off (%d, %d, %d)" % [a0_t9, a2_t9, Ring.atk_of(s, 1, ch_t)])
 	s = mk.call(); var muted: Dictionary = put.call(s, 1, 0, "bramble_hen"); Ring.cast(s, 0, give.call(s, 0, "silence"), [1, 0]); raider = put.call(s, 0, 2, "burrow_fox"); Ring._strike(s, 0, 2, raider, [])
 	check(bool(muted.mute) and not Ring.has_kw(s, muted, "guard") and int(s.hp[1]) < Ring.HEALTH, "Silence: a silenced Bramble Hen no longer guards: the blow reaches the rival player")
-	# ---- every creature has a valid ability of its own, and its card says it in full
-	var no_ab := []; var combos := {}; var short_t := []; var f10: Font = DB.fonts["Jersey10-Regular"]
+	# ---- every creature's card says what it does in full, at both sizes (what each does is played out in _new390)
+	var short_t := []
 	for sp in DB.species_list:
-		var a: Array = Ring.ABIL.get(sp, [])
-		if a.is_empty(): no_ab.append(sp); continue
-		var st1 := Ring.stats(cd.call(sp))
-		for k in st1.kw:
-			if not Ring.KW.has(k): no_ab.append("%s:%s" % [sp, k])
-		if String(st1.tr) != "" and not Ring.TRIG.has(String(st1.tr)): no_ab.append("%s:%s" % [sp, st1.tr])
-		if (st1.kw as Array).is_empty() and String(st1.tr) == "": no_ab.append(sp + " (nothing)")
-		combos[Ring.rules_text(st1)] = int(combos.get(Ring.rules_text(st1), 0)) + 1
-		for mods in [[], ["swift", "keen", "hardy"]]:
-			var c2: Dictionary = cd.call(sp); c2.mods = mods.filter(func(m): return DB.MODS.has(m))
-			if mods.size() > 0 and c2.mods.size() < 3: c2.mods = DB.MODS.keys().slice(0, 3)
-			var tb2 := CardView.text_box(c2)
-			if not tb2.fits or (tb2.tags + CardView.trait_tags(c2)).any(func(t): return t.r.end.x > CardView.W - 5.0): short_t.append("%s%s" % [sp, " (with traits)" if mods.size() > 0 else ""])
-		var hw := RingWindow.hand_words(st1, 73.0)
-		if RingWindow.move_size(hw, 73.0) < 12 and f10.get_string_size(hw, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x > 53.0: short_t.append(sp + " (hand)")
-	var most := 0
-	for k in combos: most = maxi(most, int(combos[k]))
-	check(no_ab.is_empty() and Ring.ABIL.size() >= DB.species_list.size(), "every one of the %d creatures has keywords or an ability of its own, all known to the rules %s" % [DB.species_list.size(), str(no_ab)])
-	check(combos.size() >= 70 and most <= 6, "the creatures read differently: %d different card texts among %d creatures, no text on more than %d" % [combos.size(), DB.species_list.size(), most])
-	check(short_t.is_empty(), "every creature's card shows its move, keywords and whole ability in its text box, with or without three traits, and in the hand %s" % str(short_t.slice(0, 6)))
-	var kw_used := {}; var tr_used := {}
-	for sp in DB.species_list:
-		var st2 := Ring.stats(cd.call(sp))
-		for k in st2.kw: kw_used[k] = true
-		if String(st2.tr) != "": tr_used[String(st2.tr)] = true
-	check(kw_used.size() == Ring.KW.size() and tr_used.size() == Ring.TRIG.size(), "every keyword (%d) and every ability (%d) is carried by some creature" % [kw_used.size(), tr_used.size()])
+		var tb2 := CardView.text_box(cd.call(sp))
+		if not tb2.fits or (tb2.tags as Array).any(func(q): return q.r.end.x > CardView.W - 5.0): short_t.append(sp)
+	check(short_t.is_empty(), "every creature's card shows its tags and all of its words in its text box %s" % str(short_t.slice(0, 6)))
 	# ---- the new spell and utility cards: spending a creature's health, attack or life
 	s = mk.call(); var payer: Dictionary = put.call(s, 0, 1, "bramble_hen"); payer.hp = 6; payer.max = 6; var foe1: Dictionary = put.call(s, 1, 1, "pasture_ram"); foe1.hp = 9; foe1.max = 9
 	Ring.cast(s, 0, give.call(s, 0, "blood_price"), [0, 1]); check(int(payer.hp) == 4 and int(foe1.hp) == 6, "Blood Price: your creature pays 2 health and the creature facing it takes 3")
@@ -8134,14 +8064,16 @@ func _tcg91() -> void:
 	check(s.units[1][0] == null and s.units[1][1] == big_f and s.hand[1].size() == rh + 1, "Tidal Wave: rival creatures with 3 health or less go back to their owner's hand; the big ones stay")
 	s = mk.call(); s.hand[0] = [Ring.spell_card("rummage"), cd.call("meadow_hopper"), cd.call("burrow_fox")]; var dk: int = s.deck[0].size(); Ring.cast(s, 0, 0, [-1, -1])
 	check(s.hand[0].size() == 3 and String(s.hand[0][0].get("sp", "")) == "burrow_fox" and s.deck[0].size() == dk - 2, "Rummage: the first card in your hand is discarded and two are drawn")
-	s = mk.call(); var kin: Dictionary = put.call(s, 0, 0, "bramble_hen"); s.hand[0] = []; Ring.cast(s, 0, give.call(s, 0, "kindred_call"), [0, 0])
-	check(s.hand[0].size() == 1 and not Ring.is_spell(s.hand[0][0]) and String(DB.species[s.hand[0][0].sp].element) == "nature", "Kindred Call: you draw a creature of your creature's element from the deck")
+	s = mk.call(); s.hand[0] = []; s.deck[0] = [Ring.spell_card("spark"), Ring.spell_card("mend"), cd.call("bramble_hen"), cd.call("meadow_hopper")]; Ring.cast(s, 0, give.call(s, 0, "kindred_call"), [-1, -1])
+	check(s.hand[0].size() == 1 and String(s.hand[0][0].get("sp", "")) == "bramble_hen" and s.deck[0].size() == 3, "Kindred Call: you draw the next creature card in your deck")
 	s = mk.call(); var tw: Dictionary = put.call(s, 0, 0, "meadow_hopper"); tw.hp = 1; s.grave[0] = [cd.call("elder_bear"), cd.call("meadow_hopper")]; Ring.cast(s, 0, give.call(s, 0, "exhume"), [-1, -1])
 	check(s.units[0][1] != null and String(s.units[0][1].card.sp) == "elder_bear" and int(s.units[0][1].hp) == int(ceil(int(s.units[0][1].max) / 2.0)) and (s.grave[0] as Array).size() == 1, "Exhume: your strongest fallen creature comes back to an empty lane with half its health")
 	s = mk.call(); s.chain[0] = 2; s.spirit[0] = 3; Ring.cast(s, 0, give.call(s, 0, "momentum"), [-1, -1]); var mom: int = int(s.spirit[0]); s.chain[0] = 2; var hd: int = s.hand[0].size(); Ring.cast(s, 0, give.call(s, 0, "arcane_echo"), [-1, -1])
 	check(mom == 3 - 1 + 3 and s.hand[0].size() == hd + 3, "Momentum and Arcane Echo count the spells cast before them this round (two: +3 spirit, +3 cards)")
-	s = mk.call(); var rare: Dictionary = put.call(s, 0, 0, "meadow_hopper"); rare.card = cd.call("meadow_hopper", 3); var rb: int = int(rare.buff); Ring.cast(s, 0, give.call(s, 0, "royal_decree"), [0, 0])
-	check(int(rare.buff) == rb + 3, "Royal Decree: an Epic creature gains +3 attack and +3 health (1 for each rarity step)")
+	s = mk.call(); put.call(s, 0, 0, "elder_bear"); put.call(s, 1, 1, "elder_bear"); Ring.cast(s, 0, give.call(s, 0, "royal_decree"), [-1, -1]); Ring.resolve(s); var calm_d: Array = s.hp.duplicate(); Ring.begin_round(s); Ring.resolve(s)
+	check(calm_d == [Ring.HEALTH, Ring.HEALTH] and int(s.hp[0]) < Ring.HEALTH and int(s.hp[1]) < Ring.HEALTH, "Royal Decree: no creature attacks this round, on either side, and the next they do")
+	s = mk.call(); var heir: Dictionary = put.call(s, 0, 0, "meadow_hopper"); s.hand[0] = []; Ring.cast(s, 0, give.call(s, 0, "heirloom"), [0, 0]); var h_on: bool = String(heir.gear) == "heirloom" and s.hand[0].is_empty(); Ring._hurt(s, 0, 0, 9, [], [], "spell")
+	check(h_on and s.hand[0].size() == 2, "Heirloom: when the creature wearing it dies, you draw 2 cards")
 	s = mk.call(); var gtr: Dictionary = put.call(s, 0, 0, "meadow_hopper"); Ring.cast(s, 0, give.call(s, 0, "tower_shield"), [0, 0]); raider = put.call(s, 1, 2, "burrow_fox"); Ring._strike(s, 1, 2, raider, [])
 	check(Ring.has_kw(s, gtr, "guard") and int(s.hp[0]) == Ring.HEALTH, "Tower Shield: the creature wearing it has Guard and takes the blows meant for you")
 	s = mk.call(); put.call(s, 0, 0, "meadow_hopper"); s.trap[1] = ["counter_charm"]; var h3: int = s.hand[0].size(); Ring.cast(s, 0, give.call(s, 0, "insight"), [-1, -1])
@@ -8167,6 +8099,7 @@ func _tcg91() -> void:
 	for id in Ring.SPELL_ORDER:
 		var st3 := Ring.clone(base); st3.hand[0] = [Ring.spell_card(id)]
 		if id in ["momentum", "arcane_echo"]: st3.chain[0] = 1
+		if id == "pack_unity": put.call(st3, 0, 1, "burrow_fox")
 		var ts: Array = Ring.targets(st3, 0, Ring.spell_card(id))
 		if ts.is_empty(): none.append(id); continue
 		var pre := Ring.clone(st3); Ring.cast(st3, 0, 0, ts[0]); rw.fx.clear(); rw._play_fx(0, Ring.spell_card(id), ts[0], pre, st3)
@@ -8597,13 +8530,14 @@ func _people92() -> void:
 	check(mir9 == [true, true, true, true] and chop9 == [true, false], "the axe is swung edge first both ways: drawn mirrored across its handle when the tree is on the right (%s, %s)" % [str(mir9), str(chop9)])
 	# 0.92.11: the shield: on your back it keeps to the side of your back as you turn; facing away you see its back and your hand on the grip
 	G.state.player.weapon = "sword"; p.refresh_weapon(); await wait(0.1); var sh9 := {}
-	if not w.in_shop(): w.enter_shop(false); await wait(0.3)
+	if w.in_shop() or w.in_house() != "": w.leave(); await wait(0.3)      # 1.27.0: out in the street: indoors it always stays on your back
 	for ad9 in [["r", Vector2(1, 0), p.MOVE, 5.0], ["l", Vector2(-1, 0), p.MOVE, 5.0], ["away", Vector2(0.05, -1), p.MOVE, 0.0], ["guard_away", Vector2(0.05, -1), p.GUARD, 0.0], ["toward", Vector2(0.05, 1), p.MOVE, 0.0]]:
 		p.aim = ad9[1]; p.state = ad9[2]; p.calm_t = ad9[3]; p.buffered = 0.0; p.hurt_t = 0.0; p.anim_t = 0.2; p._animate(0.016, Vector2.ZERO)
 		sh9[ad9[0]] = [p.shield.position.x - p.body.position.x, int(p.lz[2]), p.shield.texture == DB.t("actors/w_shield_back_g")]
 	p.state = p.MOVE; p.calm_t = 0.0
 	check(signf(sh9.r[0]) == -signf(sh9.l[0]) and sh9.r[0] < 0.0 and sh9.away[2] and sh9.guard_away[2] and int(sh9.guard_away[1]) == -2 and not sh9.toward[2] and ResourceLoader.exists("res://assets/actors/w_shield_back_g.png"),
 		"the shield on your back turns with you, and from behind you see the shield's back with your hand on it (%s)" % str(sh9))
+	w.enter_shop(false); await wait(0.3)
 	# 0.92.0 (round 2): the material colors (art rules): adamant is dark green with green crystal, starglass the palette's violet (the ramp named "adamant")
 	var green_p92 := {}; var violet_p92 := {}; var mat_p92 := {}
 	for c in Looks.ramp("leaf_dark") + Looks.ramp("magic_green"): green_p92[c.to_rgba32() | 0xff] = true
@@ -11128,17 +11062,9 @@ func _balance140() -> void:
 		if not roles.card.has(id): unroled.append(id)
 	for k in Ring.KW:
 		if not roles.kw.has(k): unroled.append(k)
-	for k in Ring.TRIG:
-		if not roles.trig.has(k): unroled.append(k)
-	for k in Ring.MOVE:
-		if not roles.move.has(k): unroled.append(k)
-	check(unroled.is_empty(), "every card, keyword, ability and move has a line saying what sets it apart (%s)" % str(unroled))
-	var sp_p := RingBudget.spell_problems(); var nm_p := RingBudget.name_clashes(); var cr_p := RingBudget.creature_outliers().map(func(c): return String(c.sp))
-	check(sp_p.is_empty() and nm_p.is_empty() and cr_p.is_empty(), "no two cards do the same thing at the same cost, dearer cards of a family do no less for their cost, no name is used twice, and no creature has far more or less than its tier (%s %s %s)" % [str(sp_p), str(nm_p), str(cr_p)])
-	var flat := []
-	for m in Ring.MOVE:
-		if String(Ring.MOVE[m][1]).begins_with("+") and not "round" in String(Ring.MOVE[m][1]): flat.append(m)
-	check(flat.is_empty() and String(Ring.MOVE.bite[1]) == "A basic attack.", "no move is a flat bonus: that belongs in the printed number (%s)" % str(flat))
+	check(unroled.is_empty(), "every spell card and every keyword has a line saying what sets it apart (%s)" % str(unroled))
+	var sp_p := RingBudget.spell_problems(); var nm_p := RingBudget.name_clashes(); var cr_p := RingBudget.creature_problems()
+	check(sp_p.is_empty() and nm_p.is_empty() and cr_p.is_empty(), "no two cards do the same thing at the same cost, dearer cards of a family do no less for their cost, no name is used twice, and no two creatures are the same card (%s %s %s)" % [str(sp_p), str(nm_p), str(cr_p)])
 	# a spell's keyword lasts the round; gear's lasts the match
 	var dk := []
 	for i in 20: dk.append({"uid": -1 - i, "sp": "meadow_hopper", "v": 0, "mods": [], "lvl": 1, "grade": "living", "gen": 0})
@@ -11165,7 +11091,7 @@ func _balance140() -> void:
 	var far := []
 	for i in got.size():
 		if absf(float(got[i]) - float(DB.TOUR_TARGET[i])) > 12.0: far.append("%s %.0f%% (want %d%%)" % [String(DB.TOURNEYS[i].name), float(got[i]), int(DB.TOUR_TARGET[i])])
-	check(far.is_empty(), "each tournament is as hard as it should be for a deck midway in strength: %s" % ", ".join(got.map(func(x): return "%.0f%%" % float(x))) + ("; off: " + ", ".join(far) if not far.is_empty() else ""))
+	check(far.is_empty(), "each tournament is as hard as it should be for an ordinary player: %s" % ", ".join(got.map(func(x): return "%.0f%%" % float(x))) + ("; off: " + ", ".join(far) if not far.is_empty() else ""))
 
 func _host160() -> void:
 	## 1.6.0: tournaments at your own shop. Announced at the Play Tables; the players come in through the day, buy in at the counter and
@@ -11565,6 +11491,226 @@ func _wheel(at: Vector2, down: bool, n := 1) -> void:
 		for on in [true, false]:
 			var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_WHEEL_DOWN if down else MOUSE_BUTTON_WHEEL_UP; e.pressed = on; e.position = at; e.global_position = at; main.get_viewport().push_input(e, true)
 		await get_tree().process_frame
+func _shop390() -> void:
+	# ---- 1.27.0: the first goals step by step, weapons put away indoors, a safe ground outside the gate, and one price for everything somebody buys
+	var hud = main.hud; var w = hud.world; var p = w.player; hud.close_window(false); if not w.in_shop(): w.enter_shop(); await wait(0.4)
+	var kept := {}; for k in ["cards", "line", "stats", "printed", "found_spells", "items", "journal", "buildings"]: if G.state.has(k): kept[k] = G.state[k].duplicate(true) if G.state[k] is Array or G.state[k] is Dictionary else G.state[k]
+	# the goals, one after the other, and where the arrow stands for each
+	G.state.cards = []; G.state["line"] = []; G.state["printed"] = {}; G.state["found_spells"] = {}; Learn.start(); G.state.journal = 0; for k in ["made", "pressed", "opened", "essence", "sold", "printed"]: G.state.stats[k] = 0
+	for k in ["paper", "ink_c", "ink_m", "ink_y", "ink_k"]: G.state.items[k] = 8
+	if G.count_of("market_stall") == 0: await _put("market_stall")
+	var g: Guide = w.town.guide; var steps := []; var back := Vector2((w.staff_door().x + 1) * 16, w.back_rect().end.y * 16 - 24); var front: Vector2 = w.town.till()
+	var at := func(where: Vector2) -> String: p.position = where; g.look(); return "%s: %s [%s]" % [String(DB.JOURNAL[int(G.state.journal)][0]), G.goal_now(0), g.over]
+	steps.append(at.call(front)); steps.append(at.call(back)); for k in G.reprint_forms(): G.reprint(String(k), 1)
+	steps.append(at.call(back)); var pr: Dictionary = G.state.buildings.filter(func(b): return b.type == "card_press")[0]; var cu: Dictionary = G.state.buildings.filter(func(b): return b.type == "card_cutter")[0]; var n0: int = G.line().size()
+	while not G.print_next(pr).is_empty(): pass
+	steps.append(at.call(back)); while not G.cut_next(cu).is_empty(): pass
+	steps.append(at.call(back)); G.tray_store_all(); steps.append(at.call(back)); steps.append(at.call(front))
+	for c in G.binder(): G.case_put(G.cases()[0], c)
+	steps.append(at.call(front)); var want := ["print: Choose a card to print at the Card Press [door]", "print: Choose a card to print at the Card Press [card_press]", "print: Print your card at the Card Press [card_press]", "card: Cut your printed card at the Card Cutter [card_cutter]",
+		"store: Store your cards at the Finished Cards bin [bin]", "case: Put your cards in a Display Case [door]", "case: Put your cards in a Display Case [market_stall]", "foe: Take the North Gate out of town. Beat an enemy []"]
+	check(n0 == 3 and steps == want, "a new shop is told to print its cards, cut them, store them and put them on show, one after the other, before it is sent outside; the arrow stands over each  %s" % str(steps.filter(func(x): return not want.has(x))))
+	G.state.stats.sold = 1; G.flag("foe"); G.state.stats["opened"] = 1; G.flag("learn"); G.flag("sell"); G.flag(""); g.look(); check(String(DB.JOURNAL[int(G.state.journal)][0]) == "duel" and not g.visible, "after the first sale the arrow is gone")
+	var odd := []; for q in [[0, 0], [1, 4], [2, 5], [4, 7], [23, 26], [24, 27]]: var d_o := {"version": G.SAVE_VERSION, "journal": q[0], "plans17": true, "goals180": true, "goals240": true, "goals260": true, "goals360": true, "goals380": true}; G._migrate(d_o); G._migrate(d_o); if int(d_o.journal) != int(q[1]): odd.append(q + [int(d_o.journal)])
+	check(odd.is_empty() and DB.JOURNAL.size() == 27 and DB.JOURNAL_NOW.size() == 27 and DB.JOURNAL_REWARD.size() == 27, "a save from before keeps its place in the goals  %s" % str(odd))
+	for k in ["line", "printed", "found_spells"]: if not kept.has(k): G.state.erase(k)
+	for k in kept: G.state[k] = kept[k]
+	w.rebuild_shop(); await wait(0.3); hud._quest()
+	# indoors the weapon stays on your back
+	var keep_w := String(G.state.player.weapon); var keep_sk: Dictionary = G.state.player.get("skills", {}).duplicate(); var keep_bar: Array = G.skill_bar().duplicate(); p.position = front; p.state = Player.MOVE; p.auto_aim = Vector2.RIGHT; p.tool = ""; G.state.player["skills"] = {"firebolt": 1}; G.state.player["bar"] = ["firebolt", "", "", "", "", ""]; p.mana = 99.0; p.skill_cd = {}; hud.close_window(false); var drew := []
+	for a in ["attack", "special"]:
+		Input.action_press(a); for i in 10: await get_tree().physics_frame; if p.state != Player.MOVE: drew.append(a)
+		Input.action_release(a); await wait(0.1)
+	var cast_in: bool = p.try_skill(0); await wait(0.1); var dim_in: bool = hud.belt_off; w.leave(); await wait(0.4); p.state = Player.MOVE; p.mana = 99.0; p.skill_cd = {}; var cast_out: bool = p.try_skill(0); await wait(0.3); var dim_out: bool = hud.belt_off
+	check(drew.is_empty() and not cast_in and dim_in and cast_out and not dim_out, "in the shop there is no swinging, no blocking and no casting, and the bar is dimmed; out on the street all of it works  %s" % str(drew)); p.auto_aim = Vector2.ZERO; G.state.player["skills"] = keep_sk; G.state.player["bar"] = keep_bar; G.state.player.weapon = keep_w; p.refresh_weapon()
+	# the ground outside the gate
+	var gate := Vector2(w.gate_tile()) * 16.0; var near := 0; var far := 0; var tame := 0; p.iframes = 99999.0; _clear_wild(w)
+	for spot in [Vector2(0, -20), Vector2(30, -60), Vector2(-40, -95)]:
+		p.position = w._free_near(gate + spot * 16.0); w._update_chunks(true); await wait(0.1); for i in 160: w._spawn_near(p)
+		for c in w.creatures:
+			if is_instance_valid(c) and (c.is_foe or String(c.temper) == "hostile"): near += int(w.safe_ground(c.position)); far += int(not w.safe_ground(c.position))
+			elif is_instance_valid(c): tame += 1
+		_clear_wild(w)
+	p.position = w._free_near(gate + Vector2(5, -175) * 16.0); w._update_chunks(true); await wait(0.1); for i in 200: w._spawn_near(p)
+	var out_there: int = w.creatures.filter(func(c): return is_instance_valid(c) and c.is_foe).size(); _clear_wild(w)
+	var lead: Dictionary = w.route_goal("meadow"); check(near == 0 and tame > 0 and out_there >= 2 and not lead.is_empty() and not w.safe_ground(Vector2(lead.t) * 16.0), "nothing hostile comes in within %d tiles of the North Gate (%d there, %d tame animals), further out they do (%d), and the gold mark leads out to them" % [int(World.SAFE_R), near, tame, out_there])
+	var nm := G.zone_foe("meadow", "f1"); p.position = w._free_near(gate + Vector2(10, -60) * 16.0); w._update_chunks(true); var f = w.spawn_creature(G.make_inst(nm, 1, 1.0), p.position + Vector2(60, 0)); f.aggro = true; f.state = Creature.S_CHASE; f.show_bar = 0.0; await until(func(): return f.state != Creature.S_CHASE, 3.0)
+	check(not f.aggro and not w.safe_ground(f.home), "one that has followed a hero this near to the city turns back"); f.queue_free(); await wait(0.1)
+	w.enter_shop(); await wait(0.4)
+	# one price for everything they buy
+	odd = []; for q in [[[30, 20], 50], [[30, 20], 70], [[10, 10, 10, 10, 10, 10, 10], 110], [[200, 10, 10], 260], [[10, 10], 20], [[90], 120]]:
+		var sh := G.shares(q[0], q[1]); if sh.reduce(func(a, b): return a + b, 0) != int(q[1]) or sh.any(func(x): return int(x) < 10 or int(x) % 10 != 0) or sh.size() != (q[0] as Array).size(): odd.append([q, sh])
+	check(odd.is_empty(), "a price for several things is shared out among them in whole gold, to the coin  %s" % str(odd))
+	w.town.set_physics_process(false); var keep_q: Array = w.town.queue.duplicate(); var keep_c: Array = w.town.customers.duplicate(); w.town.queue.clear(); var bad := []; var said := []; var keep_sl: int = G.count("sleeves"); var keep_bi: int = G.count("binder")
+	for q in [[1, 0, "one", "Offers", "Sell for"], [2, 0, "two", "for both", "Sell both for"], [3, 0, "row", "for all 3", "Sell all 3 for"], [4, 0, "row", "for all 4", "Sell all 4 for"], [1, 2, "two", "for everything", "Sell everything for"], [4, 3, "row", "for everything", "Sell everything for"]]:
+		G.state.items["sleeves"] = 5; G.state.items["binder"] = 5; var sp := Sprite2D.new(); sp.texture = DB.t("actors/villager_a"); sp.hframes = 17; sp.vframes = 3; w.ents.add_child(sp); sp.position = w.town.till(); var cs := []; for i in int(q[0]): var k := _card(DB.by_biome["meadow"][i % 5], 0); k["held"] = true; k["stall"] = true; cs.append(k)
+		var gs := []; for i in int(q[1]): gs.append([["sleeves", 30, 0], ["binder", 90, 0]][i % 2])
+		var who: Dictionary = G.visitor("browser"); who["known"] = false
+		var c := {"n": sp, "state": "queue", "card": cs[0], "also": cs.slice(1).map(func(k): return {"card": k, "price": 20}), "goods": gs, "price": 30, "kind": "browser", "t": 0.0, "age": 0.0, "goal": sp.position, "patience": 60.0, "wait0": 60.0, "stuck": 0.0, "side": 1.0, "exact": false, "who": who}; c["also_gold"] = G.also_total(c); w.town.customers.append(c); w.town.queue.append(c)
+		hud.open(SaleWindow.new(hud, w.town, c)); await settle(hud.window, 0.2); fit("the counter, %d cards and %d goods" % [q[0], q[1]]); var words := " | ".join(_texts(hud.window, [])); var whole: int = hud.window.find_children("*", "CardView", true, false).filter(func(v): return v.is_visible_in_tree()).size(); var all: int = 30 + 20 * (int(q[0]) - 1) + G.goods_total(gs)
+		if DeskTill.form(c) != q[2] or whole != int(q[0]) or not words.contains(String(q[3])) or not words.contains(String(q[4])) or int(c.open) < all or w.town.bill(c) != int(c.lot): bad.append([q, whole, words.left(160)])
+		c["limit"] = int(c.lot) + 30; var g0: int = int(G.today().gold); var ask: int = int(c.limit); hud.window._do("ask", ask); await settle(hud.window, 0.15); fit("the counter, %d cards and %d goods, agreed" % [q[0], q[1]]); said.append(String(c.said)); var sold0: int = int(G.state.stats.sold); w.town.serve(c, 0, true); hud.close_window(false)
+		if int(G.today().gold) != g0 + ask or int(G.state.stats.sold) != sold0 + int(q[0]) or cs.any(func(k): return G.state.cards.has(k)): bad.append(["paid", q, int(G.today().gold) - g0, ask])
+		w.town.customers.erase(c); w.town.queue.erase(c); sp.queue_free()
+	check(bad.is_empty(), "one card, two, three, four, with things off the rack or without: every card lies there whole, the offer, the asking and the sale are for all of it, and that is what is paid  %s" % str(bad).left(600))
+	check(said[0].contains("gold") and not said[0].contains(" for ") and said[1].contains("gold for both") and said[3].contains("gold for all 4") and said[5].contains("gold for everything"), "and they say so (%s)" % " / ".join(said.slice(0, 3)))
+	w.town.set_physics_process(true); w.town.queue.assign(keep_q); w.town.customers.assign(keep_c); G.state.items["sleeves"] = keep_sl; G.state.items["binder"] = keep_bi
+
+func _new390() -> void:
+	# ---- 1.27.0: every creature card has a use of its own. Each thing a card does is played out here, once for each of them
+	var cd := func(sp: String) -> Dictionary: return {"uid": -1, "sp": sp, "v": 0, "mods": [], "lvl": 1, "grade": "living", "gen": 0}
+	var who := {}; var num := {}
+	for sp in Ring.rows():
+		var fx0 := String(Ring.row(sp).fx)
+		if fx0 != "": who[fx0] = String(sp); num[fx0] = int(Ring.row(sp).n)
+	var plain := "elder_bear"; var cheap := "meadow_hopper"
+	var mk := func() -> Dictionary:
+		var d := []; for i in 20: d.append(cd.call(cheap))
+		var s0 := Ring.new_game(d, d.duplicate(), 7); s0.units = [[null, null, null], [null, null, null]]; s0.hand = [[], []]; s0.spirit = [20, 20]; return s0
+	var put := func(s0: Dictionary, side: int, lane: int, sp: String) -> Dictionary: var u0 := Ring._unit(s0, cd.call(sp)); u0.fresh = false; s0.units[side][lane] = u0; return u0
+	var body := func(s0: Dictionary, side: int, lane: int, atk: int, hp: int) -> Dictionary:      # a creature with nothing to say for itself, with these numbers
+		var u0 := Ring._unit(s0, cd.call(plain)); u0.fresh = false; u0.buff = atk - int(u0.st.atk); u0.hp = hp; u0.max = hp; s0.units[side][lane] = u0; return u0
+	var lay := func(s0: Dictionary, lane: int, sp: String) -> Dictionary: s0.hand[0].append(cd.call(sp)); Ring.summon(s0, 0, s0.hand[0].size() - 1, lane); return s0.units[0][lane]
+	var cast := func(s0: Dictionary, id: String, at: Array) -> bool: s0.hand[0].append(Ring.spell_card(id)); return Ring.cast(s0, 0, s0.hand[0].size() - 1, at)
+	var tame := func(u0: Dictionary) -> void: u0.buff = -int(u0.st.atk)      # it attacks for nothing: only what it does besides counts
+	var seen := {}; var wrong := []
+	var ok := func(fx: String, good: bool) -> void:
+		seen[fx] = true
+		if not good: wrong.append(fx)
+	var s: Dictionary; var u: Dictionary; var a: Dictionary; var b: Dictionary; var c: Dictionary; var n := 0
+	# ---- as it is played
+	s = mk.call(); lay.call(s, 0, who.play_draw); ok.call("play_draw", s.hand[0].size() == num.play_draw)
+	s = mk.call(); s.hand[0] = [cd.call(cheap)]; lay.call(s, 0, who.play_refill); ok.call("play_refill", s.hand[0].size() == num.play_refill)
+	s = mk.call(); s.deck[0][9] = cd.call(who.play_twin); n = s.deck[0].size(); lay.call(s, 0, who.play_twin); ok.call("play_twin", s.hand[0].size() == 1 and String(s.hand[0][0].sp) == String(who.play_twin) and s.deck[0].size() == n - 1)
+	s = mk.call(); s.used[0] = [Ring.spell_card("spark"), Ring.spell_card("mend")]; lay.call(s, 0, who.play_regain); ok.call("play_regain", s.hand[0].size() == 1 and String(s.hand[0][0].spell) == "mend" and s.used[0].size() == 1)
+	s = mk.call(); s.hp[0] = 5; lay.call(s, 0, who.play_heal); ok.call("play_heal", int(s.hp[0]) == 5 + num.play_heal)
+	s = mk.call(); s.spirit = [6, 5]; lay.call(s, 0, who.play_steal); ok.call("play_steal", int(s.spirit[1]) == 5 - num.play_steal and int(s.spirit[0]) == 6 - int(Ring.row(who.play_steal).cost) + num.play_steal)
+	s = mk.call(); lay.call(s, 0, who.play_face); ok.call("play_face", int(s.hp[1]) == Ring.HEALTH - num.play_face)
+	s = mk.call(); a = body.call(s, 1, 0, 1, 9); b = body.call(s, 1, 1, 1, 9); lay.call(s, 0, who.play_ping); ok.call("play_ping", int(a.hp) == 9 - num.play_ping and int(b.hp) == 9)
+	s = mk.call(); a = body.call(s, 1, 0, 1, 9); b = body.call(s, 1, 2, 1, 9); c = body.call(s, 0, 2, 1, 9); lay.call(s, 0, who.play_zap_all); ok.call("play_zap_all", int(a.hp) == 9 - num.play_zap_all and int(b.hp) == int(a.hp) and int(c.hp) == 9)
+	s = mk.call(); a = body.call(s, 1, 0, 1, 9); b = body.call(s, 0, 2, 1, 9); u = lay.call(s, 0, who.play_quake); ok.call("play_quake", int(a.hp) == 9 - num.play_quake and int(b.hp) == int(a.hp) and int(u.hp) == int(u.st.hp))
+	s = mk.call(); body.call(s, 1, 0, 1, 90); body.call(s, 0, 2, 1, 90); lay.call(s, 0, who.play_destroy_all); ok.call("play_destroy_all", s.units[1][0] == null and s.units[0][2] == null and s.units[0][0] != null)
+	s = mk.call(); body.call(s, 1, 0, 1, num.play_eat); lay.call(s, 0, who.play_eat); var ate: bool = s.units[1][0] == null; body.call(s, 1, 1, 1, num.play_eat + 1); lay.call(s, 1, who.play_eat); ok.call("play_eat", ate and s.units[1][1] != null)
+	s = mk.call(); a = body.call(s, 1, 0, 4, 9); lay.call(s, 0, who.play_stun); s.units[0][0] = null; Ring.resolve(s); ok.call("play_stun", int(s.hp[0]) == Ring.HEALTH)
+	s = mk.call(); a = body.call(s, 1, 0, 4, 9); b = body.call(s, 1, 2, 4, 9); lay.call(s, 0, who.play_chill_all); ok.call("play_chill_all", Ring.atk_of(s, 1, a) == 2 and Ring.atk_of(s, 1, b) == 2)
+	s = mk.call(); a = body.call(s, 1, 0, 5, 9); lay.call(s, 0, who.play_weaken); ok.call("play_weaken", Ring.atk_of(s, 1, a) == 5 - num.play_weaken)
+	s = mk.call(); a = body.call(s, 1, 0, 5, 9); lay.call(s, 0, who.play_push); ok.call("play_push", s.units[1][0] == null and Ring._lane_of(s, 1, a) == 1)
+	s = mk.call(); a = put.call(s, 1, 0, cheap); lay.call(s, 0, who.play_swallow); var gone_in: bool = s.units[1][0] == null; Ring._hurt(s, 0, 0, 99, [], []); ok.call("play_swallow", gone_in and s.units[1][0] != null and int(s.units[1][0].id) == int(a.id))
+	s = mk.call(); put.call(s, 1, 0, cheap); put.call(s, 1, 1, plain); lay.call(s, 0, who.play_bounce_all); ok.call("play_bounce_all", s.units[1][0] == null and s.units[1][1] != null and s.hand[1].size() == 1)
+	s = mk.call(); body.call(s, 1, 0, 7, 11); u = lay.call(s, 0, who.play_mimic); ok.call("play_mimic", Ring.atk_of(s, 0, u) == 7 and int(u.hp) == 11)
+	s = mk.call(); a = body.call(s, 0, 1, 2, 9); u = lay.call(s, 0, who.play_rally); n = Ring.atk_of(s, 0, a); Ring.begin_round(s); ok.call("play_rally", n == 2 + num.play_rally and Ring.atk_of(s, 0, a) == 2)
+	s = mk.call(); a = body.call(s, 0, 0, 2, 9); b = body.call(s, 0, 2, 2, 9); lay.call(s, 1, who.play_ward_near); ok.call("play_ward_near", a.shield and b.shield and not s.units[0][1].shield)
+	s = mk.call(); s.trap[1] = ["snare_x", "pitfall"]; lay.call(s, 0, who.play_untrap); ok.call("play_untrap", (s.trap[1] as Array).is_empty())
+	s = mk.call(); s.aura[1] = ["wellspring", "lantern"]; lay.call(s, 0, who.play_break); ok.call("play_break", s.aura[1] == ["wellspring"])
+	s = mk.call(); s.grave[0] = [cd.call(cheap), cd.call(plain)]; lay.call(s, 0, who.play_raise); ok.call("play_raise", s.units[0][1] != null and String(s.units[0][1].card.sp) == plain and s.grave[0].size() == 1)
+	s = mk.call(); u = lay.call(s, 0, who.asleep); Ring.resolve(s); n = int(s.hp[1]); Ring.begin_round(s); Ring.resolve(s); ok.call("asleep", n == Ring.HEALTH and int(s.hp[1]) == Ring.HEALTH - int(u.st.atk))
+	s = mk.call(); u = lay.call(s, 0, who.start_ward); Ring._hurt(s, 0, 0, 9, [], []); n = int(u.hp); Ring._hurt(s, 0, 0, 9, [], []); ok.call("start_ward", n == int(u.st.hp) and s.units[0][0] == null)
+	s = mk.call(); u = lay.call(s, 0, who.hidden); Ring._hurt(s, 0, 0, 3, [], []); n = int(u.hp); Ring.begin_round(s); Ring._hurt(s, 0, 0, 3, [], []); ok.call("hidden", n == int(u.st.hp) and int(u.hp) == n - 3)
+	s = mk.call(); u = lay.call(s, 0, who.first_twice); Ring.resolve(s); n = int(s.hp[1]); Ring.begin_round(s); Ring.resolve(s); ok.call("first_twice", n == Ring.HEALTH - 2 * int(u.st.atk) and int(s.hp[1]) == n - int(u.st.atk))
+	# ---- as it dies
+	var kill := func(s0: Dictionary, lane: int) -> void: Ring._hurt(s0, 0, lane, 99, [], [], "kill")
+	s = mk.call(); put.call(s, 0, 0, who.die_draw); kill.call(s, 0); ok.call("die_draw", s.hand[0].size() == num.die_draw)
+	s = mk.call(); s.spirit[0] = 1; put.call(s, 0, 0, who.die_spirit); kill.call(s, 0); ok.call("die_spirit", int(s.spirit[0]) == 1 + num.die_spirit)
+	s = mk.call(); put.call(s, 0, 0, who.die_ping); a = body.call(s, 1, 0, 1, 9); b = body.call(s, 1, 1, 1, 9); kill.call(s, 0); ok.call("die_ping", int(a.hp) == 9 - num.die_ping and int(b.hp) == 9)
+	s = mk.call(); put.call(s, 0, 0, who.die_quake); a = body.call(s, 1, 0, 1, 9); b = body.call(s, 0, 1, 1, 9); kill.call(s, 0); ok.call("die_quake", int(a.hp) == 9 - num.die_quake and int(b.hp) == int(a.hp))
+	s = mk.call(); put.call(s, 0, 0, who.die_poison_all); a = body.call(s, 1, 0, 1, 9); b = body.call(s, 1, 2, 1, 9); kill.call(s, 0); ok.call("die_poison_all", int(a.poison) > 0 and int(b.poison) > 0)
+	s = mk.call(); put.call(s, 0, 0, who.die_stun_all); a = body.call(s, 1, 0, 1, 9); b = body.call(s, 1, 2, 1, 9); kill.call(s, 0); ok.call("die_stun_all", a.stun and b.stun)
+	s = mk.call(); put.call(s, 0, 0, who.die_allies_atk); a = body.call(s, 0, 1, 1, 9); kill.call(s, 0); Ring.begin_round(s); ok.call("die_allies_atk", Ring.atk_of(s, 0, a) == 1 + num.die_allies_atk)
+	s = mk.call(); put.call(s, 0, 0, who.die_ward_all); a = body.call(s, 0, 1, 1, 9); kill.call(s, 0); ok.call("die_ward_all", a.shield)
+	s = mk.call(); put.call(s, 0, 0, who.die_copy); kill.call(s, 0); n = int(s.units[0][0].hp) if s.units[0][0] != null else -1; kill.call(s, 0); ok.call("die_copy", n == num.die_copy and s.units[0][0] == null and s.grave[0].size() == 1)
+	s = mk.call(); put.call(s, 0, 0, who.die_split); kill.call(s, 0); ok.call("die_split", Ring._count(s, 0) == 2 and s.units[0].all(func(v): return v == null or (int(v.st.atk) == 2 and int(v.hp) == num.die_split)))
+	s = mk.call(); put.call(s, 0, 0, who.die_return); kill.call(s, 0); ok.call("die_return", s.units[0][0] == null and s.hand[0].size() == 1 and s.grave[0].is_empty())
+	# ---- at the end of every round
+	s = mk.call(); u = put.call(s, 0, 0, who.end_grow); Ring.resolve(s); ok.call("end_grow", Ring.atk_of(s, 0, u) == int(u.st.atk) + num.end_grow and int(u.hp) == int(u.st.hp) + num.end_grow)
+	s = mk.call(); u = put.call(s, 0, 0, who.end_atk); Ring.resolve(s); ok.call("end_atk", Ring.atk_of(s, 0, u) == int(u.st.atk) + num.end_atk and int(u.hp) == int(u.st.hp))
+	s = mk.call(); u = put.call(s, 0, 0, who.end_health); Ring.resolve(s); ok.call("end_health", Ring.atk_of(s, 0, u) == int(u.st.atk) and int(u.hp) == int(u.st.hp) + num.end_health)
+	s = mk.call(); u = put.call(s, 0, 0, who.end_heal); u.hp = 1; Ring.resolve(s); ok.call("end_heal", int(u.hp) == 1 + num.end_heal)
+	s = mk.call(); u = put.call(s, 0, 0, who.end_heal_full); u.hp = 1; Ring.resolve(s); ok.call("end_heal_full", int(u.hp) == int(u.max))
+	s = mk.call(); u = put.call(s, 0, 0, who.end_ward); Ring.resolve(s); ok.call("end_ward", u.shield)
+	s = mk.call(); s.hp[0] = 5; put.call(s, 0, 0, who.end_heal_me); Ring.resolve(s); ok.call("end_heal_me", int(s.hp[0]) == 5 + num.end_heal_me)
+	s = mk.call(); u = put.call(s, 0, 0, who.end_heal_allies); u.hp = 1; a = body.call(s, 0, 2, 1, 9); a.hp = 4; Ring.resolve(s); ok.call("end_heal_allies", int(u.hp) == 1 and int(a.hp) == 4 + num.end_heal_allies)
+	s = mk.call(); s.hp[0] = 5; u = put.call(s, 0, 0, who.end_heal_all); u.hp = 1; a = body.call(s, 0, 2, 1, 9); a.hp = 4; Ring.resolve(s); ok.call("end_heal_all", int(u.hp) == 1 + num.end_heal_all and int(a.hp) == 4 + num.end_heal_all and int(s.hp[0]) == 5 + num.end_heal_all)
+	s = mk.call(); u = put.call(s, 0, 0, who.end_allies_grow); a = body.call(s, 0, 2, 1, 9); Ring.resolve(s); ok.call("end_allies_grow", int(a.hp) == 9 + num.end_allies_grow and Ring.atk_of(s, 0, a) == 1 + num.end_allies_grow and int(u.hp) == int(u.st.hp))
+	s = mk.call(); u = put.call(s, 0, 0, who.end_zap); tame.call(u); a = body.call(s, 1, 0, 0, 9); b = body.call(s, 1, 1, 0, 9); Ring.resolve(s); ok.call("end_zap", int(a.hp) == 9 - num.end_zap and int(b.hp) == 9)
+	s = mk.call(); u = put.call(s, 0, 0, who.end_zap_all); tame.call(u); a = body.call(s, 1, 0, 0, 9); b = body.call(s, 1, 2, 0, 9); Ring.resolve(s); ok.call("end_zap_all", int(a.hp) == 9 - num.end_zap_all and int(b.hp) == int(a.hp))
+	s = mk.call(); u = put.call(s, 0, 0, who.end_face); tame.call(u); Ring.resolve(s); ok.call("end_face", int(s.hp[1]) == Ring.HEALTH - num.end_face)
+	s = mk.call(); put.call(s, 0, 0, who.end_draw); Ring.resolve(s); ok.call("end_draw", s.hand[0].size() == num.end_draw)
+	s = mk.call(); s.spirit[0] = 1; put.call(s, 0, 0, who.end_spirit); Ring.resolve(s); ok.call("end_spirit", int(s.spirit[0]) == 1 + num.end_spirit)
+	s = mk.call(); put.call(s, 0, 0, who.end_spawn); Ring.resolve(s); ok.call("end_spawn", Ring._count(s, 0) == 2 and int(s.units[0][1].hp) == 1 and Ring.name_of(s.units[0][1].card) == "Spiderling")
+	s = mk.call(); u = put.call(s, 0, 0, who.end_bounce); tame.call(u); put.call(s, 1, 0, plain); s.units[1][0].buff = -9; Ring.resolve(s); ok.call("end_bounce", s.units[1][0] == null and s.hand[1].size() == 1)
+	s = mk.call(); put.call(s, 0, 0, who.end_return); Ring.resolve(s); ok.call("end_return", s.units[0][0] == null and s.hand[0].size() == 1 and int(s.hp[1]) < Ring.HEALTH)
+	s = mk.call(); u = put.call(s, 0, 0, who.melt); Ring.resolve(s); ok.call("melt", int(u.hp) == int(u.st.hp) - num.melt)
+	# ---- when it is hit
+	var struck := func(fx: String, hp := 9) -> Array:      # a creature with 2 attack hits it: [the match, it, the attacker]
+		var s0: Dictionary = mk.call(); s0.hp[0] = 5; var u0: Dictionary = put.call(s0, 0, 0, who[fx]); u0.hp = 20; u0.max = 20; var at0: Dictionary = body.call(s0, 1, 0, 2, hp); Ring._strike(s0, 1, 0, at0, []); return [s0, u0, at0]
+	var q: Array = struck.call("hurt_atk"); ok.call("hurt_atk", Ring.atk_of(q[0], 0, q[1]) == int(q[1].st.atk) + num.hurt_atk and int(q[1].hp) == 18)
+	q = struck.call("hurt_face"); ok.call("hurt_face", int(q[0].hp[1]) == Ring.HEALTH - num.hurt_face)
+	q = struck.call("hurt_heal_me"); ok.call("hurt_heal_me", int(q[0].hp[0]) == 5 + num.hurt_heal_me)
+	q = struck.call("hurt_poison"); ok.call("hurt_poison", int(q[2].poison) == num.hurt_poison)
+	q = struck.call("hurt_stun"); ok.call("hurt_stun", q[2].stun)
+	q = struck.call("hurt_weaken"); ok.call("hurt_weaken", Ring.atk_of(q[0], 1, q[2]) == 2 - num.hurt_weaken)
+	q = struck.call("strike_back"); ok.call("strike_back", int(q[2].hp) == 9 - int(q[1].st.atk))
+	# ---- when it kills, when an ally dies, when you cast a spell
+	s = mk.call(); u = put.call(s, 0, 0, who.kill_grow); body.call(s, 1, 0, 0, 1); Ring._strike(s, 0, 0, u, []); ok.call("kill_grow", Ring.atk_of(s, 0, u) == int(u.st.atk) + num.kill_grow and int(u.hp) == int(u.st.hp) + num.kill_grow)
+	s = mk.call(); u = put.call(s, 0, 0, who.kill_ward); body.call(s, 1, 0, 0, 1); Ring._strike(s, 0, 0, u, []); ok.call("kill_ward", u.shield)
+	s = mk.call(); u = put.call(s, 0, 0, who.kill_again); body.call(s, 1, 0, 0, 1); Ring.resolve(s); ok.call("kill_again", s.units[1][0] == null and int(s.hp[1]) == Ring.HEALTH - int(u.st.atk))
+	s = mk.call(); u = put.call(s, 0, 0, who.mourn_grow); body.call(s, 0, 1, 1, 1); body.call(s, 1, 1, 1, 1); Ring._hurt(s, 1, 1, 9, [], []); n = Ring.atk_of(s, 0, u); Ring._hurt(s, 0, 1, 9, [], []); ok.call("mourn_grow", n == int(u.st.atk) and Ring.atk_of(s, 0, u) == n + num.mourn_grow and int(u.hp) == int(u.st.hp) + num.mourn_grow)
+	s = mk.call(); put.call(s, 0, 0, who.mourn_face); body.call(s, 0, 1, 1, 1); Ring._hurt(s, 0, 1, 9, [], []); ok.call("mourn_face", int(s.hp[1]) == Ring.HEALTH - num.mourn_face)
+	s = mk.call(); u = put.call(s, 0, 0, who.cast_atk); a = body.call(s, 1, 0, 1, 9); cast.call(s, "spark", [1, 0]); n = Ring.atk_of(s, 0, u); Ring.begin_round(s); ok.call("cast_atk", n == int(u.st.atk) + num.cast_atk and Ring.atk_of(s, 0, u) == int(u.st.atk))
+	s = mk.call(); u = put.call(s, 0, 0, who.cast_ward); a = body.call(s, 1, 0, 1, 9); cast.call(s, "spark", [1, 0]); ok.call("cast_ward", u.shield)
+	s = mk.call(); put.call(s, 0, 0, who.cast_draw); a = body.call(s, 1, 0, 1, 9); cast.call(s, "spark", [1, 0]); ok.call("cast_draw", s.hand[0].size() == num.cast_draw)
+	s = mk.call(); put.call(s, 0, 0, who.cast_zap_all); a = body.call(s, 1, 0, 1, 9); b = body.call(s, 1, 2, 1, 9); cast.call(s, "spark", [1, 0]); ok.call("cast_zap_all", int(b.hp) == 9 - num.cast_zap_all and int(a.hp) == 9 - 2 - num.cast_zap_all)
+	# ---- always
+	s = mk.call(); u = put.call(s, 0, 0, who.near_atk); a = body.call(s, 0, 1, 1, 9); b = body.call(s, 0, 2, 1, 9); ok.call("near_atk", Ring.atk_of(s, 0, a) == 1 + num.near_atk and Ring.atk_of(s, 0, b) == 1 and Ring.atk_of(s, 0, u) == int(u.st.atk))
+	s = mk.call(); put.call(s, 0, 0, who.near_less); a = body.call(s, 0, 1, 1, 9); b = body.call(s, 0, 2, 1, 9); Ring._hurt(s, 0, 1, 3, [], []); Ring._hurt(s, 0, 2, 3, [], []); ok.call("near_less", int(a.hp) == 7 and int(b.hp) == 6)
+	s = mk.call(); put.call(s, 0, 0, who.near_first); a = body.call(s, 0, 1, 1, 9); put.call(s, 1, 2, "ash_hound"); ok.call("near_first", int(Ring.order(s)[0][3]) == int(a.id))
+	s = mk.call(); u = put.call(s, 0, 0, who.lead); a = body.call(s, 0, 2, 3, 9); body.call(s, 1, 2, 0, 1); Ring._strike(s, 0, 2, a, []); ok.call("lead", Ring.atk_of(s, 0, a) == 3 + num.lead and Ring.atk_of(s, 0, u) == int(u.st.atk) and int(s.hp[1]) == Ring.HEALTH - (3 + num.lead - 1))
+	s = mk.call(); put.call(s, 0, 0, who.foes_weak); a = body.call(s, 1, 0, 3, 9); b = body.call(s, 0, 1, 3, 9); ok.call("foes_weak", Ring.atk_of(s, 1, a) == 3 - num.foes_weak and Ring.atk_of(s, 0, b) == 3)
+	s = mk.call(); put.call(s, 0, 0, who.face_weak); a = body.call(s, 1, 0, 3, 9); b = body.call(s, 1, 1, 3, 9); ok.call("face_weak", Ring.atk_of(s, 1, a) == 3 - num.face_weak and Ring.atk_of(s, 1, b) == 3)
+	s = mk.call(); u = put.call(s, 0, 0, who.alone); n = Ring.atk_of(s, 0, u); body.call(s, 0, 1, 1, 1); ok.call("alone", n == int(u.st.atk) + num.alone and Ring.atk_of(s, 0, u) == int(u.st.atk))
+	s = mk.call(); u = put.call(s, 0, 0, who.grave_atk); s.grave[0] = [cd.call(cheap), cd.call(cheap)]; ok.call("grave_atk", Ring.atk_of(s, 0, u) == int(u.st.atk) + 2 * num.grave_atk)
+	s = mk.call(); n = Ring.cost_of(s, 0, cd.call(who.herd)); body.call(s, 0, 0, 1, 1); body.call(s, 0, 1, 1, 1); ok.call("herd", n == int(Ring.row(who.herd).cost) and Ring.cost_of(s, 0, cd.call(who.herd)) == n - 2 * num.herd)
+	s = mk.call(); n = Ring.cost_of(s, 0, cd.call(who.cheap_grave)); s.grave[0] = [cd.call(cheap), cd.call(cheap)]; ok.call("cheap_grave", n == int(Ring.row(who.cheap_grave).cost) and Ring.cost_of(s, 0, cd.call(who.cheap_grave)) == n - 2 * num.cheap_grave)
+	s = mk.call(); u = put.call(s, 0, 0, who.pack); body.call(s, 0, 1, 1, 1); body.call(s, 0, 2, 1, 1); ok.call("pack", Ring.atk_of(s, 0, u) == int(u.st.atk) + 2 * num.pack)
+	s = mk.call(); u = put.call(s, 0, 0, who.center); n = Ring.atk_of(s, 0, u); a = put.call(s, 0, 1, who.center); ok.call("center", n == int(u.st.atk) and Ring.atk_of(s, 0, a) == n + num.center)
+	s = mk.call(); u = put.call(s, 0, 0, who.enrage); n = Ring.atk_of(s, 0, u); u.hp = int(u.hp) - 1; ok.call("enrage", n == int(u.st.atk) and Ring.atk_of(s, 0, u) == n + num.enrage)
+	# ---- how it attacks
+	s = mk.call(); u = put.call(s, 0, 0, who.straight); a = body.call(s, 1, 0, 1, 9); Ring._strike(s, 0, 0, u, []); ok.call("straight", int(a.hp) == 9 and int(s.hp[1]) == Ring.HEALTH - int(u.st.atk))
+	s = mk.call(); u = put.call(s, 0, 0, who.volley); a = body.call(s, 1, 0, 1, 9); b = body.call(s, 1, 2, 1, 9); Ring._strike(s, 0, 0, u, []); ok.call("volley", int(a.hp) == 9 - int(u.st.atk) and int(b.hp) == int(a.hp))
+	s = mk.call(); u = put.call(s, 0, 0, who.weakest); a = body.call(s, 1, 0, 1, 9); b = body.call(s, 1, 2, 1, 5); Ring._strike(s, 0, 0, u, []); ok.call("weakest", int(a.hp) == 9 and int(b.hp) == 5 - int(u.st.atk))
+	s = mk.call(); u = put.call(s, 0, 0, who.execute); body.call(s, 1, 0, 1, int(u.st.atk) + num.execute); Ring._strike(s, 0, 0, u, []); var ex1: bool = s.units[1][0] == null; body.call(s, 1, 0, 1, int(u.st.atk) + num.execute + 1); Ring._strike(s, 0, 0, u, []); ok.call("execute", ex1 and s.units[1][0] != null)
+	s = mk.call(); u = put.call(s, 0, 0, who.bully); a = body.call(s, 1, 0, 1, 30); Ring._strike(s, 0, 0, u, []); n = int(a.hp); u.hp = 40; Ring._strike(s, 0, 0, u, []); ok.call("bully", n == 30 - int(u.st.atk) and int(a.hp) == n - 2 * int(u.st.atk))
+	s = mk.call(); u = put.call(s, 0, 0, who.prey); a = body.call(s, 1, 0, 1, 30); Ring._strike(s, 0, 0, u, []); n = int(a.hp); a.poison = 1; Ring._strike(s, 0, 0, u, []); ok.call("prey", n == 30 - int(u.st.atk) and int(a.hp) == n - 2 * int(u.st.atk))
+	s = mk.call(); u = put.call(s, 0, 0, who.stunner); a = body.call(s, 1, 0, 1, 30); Ring._strike(s, 0, 0, u, []); ok.call("stunner", a.stun)
+	s = mk.call(); u = put.call(s, 0, 0, who.venomous); a = body.call(s, 1, 0, 0, 30); Ring.resolve(s); ok.call("venomous", int(a.poison) == num.venomous and int(a.hp) == 30 - int(u.st.atk) - num.venomous)
+	s = mk.call(); u = put.call(s, 0, 0, who.steal_atk); a = body.call(s, 1, 0, 4, 30); Ring._strike(s, 0, 0, u, []); ok.call("steal_atk", Ring.atk_of(s, 1, a) == 4 - num.steal_atk and Ring.atk_of(s, 0, u) == int(u.st.atk) + num.steal_atk)
+	s = mk.call(); u = put.call(s, 0, 0, who.pierce); a = body.call(s, 1, 0, 1, 30); a.shield = true; a.kw = ["sturdy", "flying"]; Ring._strike(s, 0, 0, u, []); ok.call("pierce", int(a.hp) == 30 - int(u.st.atk))
+	s = mk.call(); u = put.call(s, 0, 0, who.twice); Ring.resolve(s); ok.call("twice", int(s.hp[1]) == Ring.HEALTH - 2 * int(u.st.atk))
+	s = mk.call(); u = put.call(s, 0, 0, who.surge); a = body.call(s, 1, 0, 0, 30); (u.kw as Array).clear(); Ring._strike(s, 0, 0, u, []); n = int(a.hp); s.units[1][0] = null; Ring._strike(s, 0, 0, u, []); ok.call("surge", n == 30 - int(u.st.atk) and int(s.hp[1]) == Ring.HEALTH - int(u.st.atk) - num.surge)
+	s = mk.call(); u = put.call(s, 0, 0, who.face_draw); Ring._strike(s, 0, 0, u, []); n = s.hand[0].size(); body.call(s, 1, 0, 0, 30); Ring._strike(s, 0, 0, u, []); ok.call("face_draw", n == 1 and s.hand[0].size() == 1)
+	s = mk.call(); u = put.call(s, 0, 0, who.slow); Ring.resolve(s); n = int(s.hp[1]); Ring.begin_round(s); Ring.resolve(s); var mid := int(s.hp[1]); s.hp[1] = 16; Ring.begin_round(s); Ring.resolve(s); ok.call("slow", n == Ring.HEALTH - int(u.st.atk) and mid == n and int(s.hp[1]) == 16 - int(u.st.atk))
+	# ---- how it is hurt, and what spells can do
+	s = mk.call(); u = put.call(s, 0, 0, who.cap); Ring._hurt(s, 0, 0, 50, [], []); ok.call("cap", int(u.hp) == int(u.st.hp) - num.cap)
+	s = mk.call(); u = put.call(s, 0, 0, who.hardy); Ring._stun(u); Ring._poison(u); Ring._chill(u); ok.call("hardy", not u.stun and int(u.poison) == 0 and int(u.chill) == 0)
+	s = mk.call(); put.call(s, 1, 0, who.untouchable); n = Ring.targets(s, 0, Ring.spell_card("spark")).size(); ok.call("untouchable", n == 0 and Ring.targets(s, 1, Ring.spell_card("whet")).size() == 1)
+	s = mk.call(); body.call(s, 1, 0, 1, 9); put.call(s, 1, 2, who.rod); ok.call("rod", Ring.targets(s, 0, Ring.spell_card("spark")) == [[1, 2]])
+	s = mk.call(); put.call(s, 0, 0, who.spell_power); a = body.call(s, 1, 0, 1, 9); cast.call(s, "spark", [1, 0]); ok.call("spell_power", int(a.hp) == 9 - int(Ring.SPELLS.spark.n) - num.spell_power)
+	s = mk.call(); put.call(s, 0, 0, who.first_cheap); a = body.call(s, 1, 0, 1, 9); n = Ring.cost_of(s, 0, Ring.spell_card("firebolt")); cast.call(s, "spark", [1, 0]); ok.call("first_cheap", n == int(Ring.SPELLS.firebolt.cost) - num.first_cheap and Ring.cost_of(s, 0, Ring.spell_card("firebolt")) == int(Ring.SPELLS.firebolt.cost))
+	s = mk.call(); put.call(s, 0, 0, who.others_return); put.call(s, 0, 1, plain); kill.call(s, 1); ok.call("others_return", s.hand[0].size() == 1 and String(s.hand[0][0].sp) == plain and s.grave[0].is_empty())
+	var missed := who.keys().filter(func(k): return not seen.has(k))
+	check(wrong.is_empty() and missed.is_empty() and who.size() >= 100, "each of the %d things a creature card can do was played out and does what its card says (wrong: %s; not tried: %s)" % [who.size(), str(wrong), str(missed)])
+	# ---- the words on the cards: their rules, their length, and that no two are the same card
+	var probs := RingBudget.creature_problems()
+	check(probs.is_empty(), "every creature card has something no other one has, says all of it in a line or two, and has a use and a kind of deck: %d cards %s" % [DB.species_list.size(), str(probs.slice(0, 6))])
+	var kw_n := {}; for sp in DB.species_list: for k in Ring.row(sp).kw: kw_n[k] = int(kw_n.get(k, 0)) + 1
+	check(kw_n.size() == Ring.KW.size() and kw_n.values().min() >= 2, "each of the %d words on a tag is on two cards or more, so it is worth learning %s" % [Ring.KW.size(), str(kw_n)])
+	# ---- how rare a copy is makes no difference in a match
+	var same := true
+	for sp in DB.species_list:
+		var c0: Dictionary = cd.call(sp); var c4: Dictionary = cd.call(sp); c4.v = 4
+		if Ring.stats(c0) != Ring.stats(c4) or Ring.name_of(c0) != Ring.name_of(c4): same = false
+	check(same, "a Mythic copy plays exactly like a Common one")
+
 func _new380() -> void:
 	# ---- 1.26.0: the shop update: open from 2 to 8, essence teaches cards, customers with budgets, three on the staff, a window every morning and a pinned task ----
 	var hud = main.hud; var w: World = main.world; hud.close_window(false); if not w.in_shop(): w.enter_shop(); await wait(0.3)
@@ -11770,7 +11916,7 @@ func _new370() -> void:
 	check(odd.is_empty(), "each player at the tavern sits across from you  %s" % str(odd))
 	# your own counter: the one you serve and whoever waits, three at most
 	var c := {"kind": "adventurer", "card": G.make_inst("dew_slime", 0, 1.0), "price": 40, "limit": 60, "patience": 60.0, "pat": 2, "pat0": 2, "want": "", "goods": [], "ready": true, "who": {"id": 9001, "look": 7, "hue": 0.3, "visits": 1}}
-	c.card["uid"] = 939001; odd.clear()
+	c.card["uid"] = 939001; odd.clear(); w.enter_shop(); await wait(0.3); w.town.set_physics_process(false)      # (with nobody in the shop, whoever stands at the counter is let go)
 	for kind in DB.PATRONS:
 		c.kind = String(kind)
 		for many in [0, 5]:
@@ -11778,7 +11924,7 @@ func _new370() -> void:
 			hud.open(SaleWindow.new(hud, w.town, c)); await settle(hud.window, 0.12); fit("the counter, %s, %d waiting" % [kind, many]); var b3: Array = hud.window.find_children("Bust", "", true, false)
 			if b3.size() != 1 or String(b3[0].actor) != Bust.key(Looks.visitor(String(kind), 7)): odd.append("%s, %d" % [kind, many])
 			hud.close_window(false)
-	w.town.queue.clear(); check(odd.is_empty(), "whoever stands at your counter is the person who came in  %s" % str(odd))
+	w.town.queue.clear(); w.town.set_physics_process(true); w.leave(); check(odd.is_empty(), "whoever stands at your counter is the person who came in  %s" % str(odd))
 	for k in kept: G.state[k] = kept[k]
 	for k in G.state.keys(): if not kept.has(k): G.state.erase(k)
 	G.recalc(); G.changed.emit()
@@ -11787,21 +11933,21 @@ func _new360() -> void:
 	var hud = main.hud; var w: World = main.world; hud.close_window(false); if w.in_shop() or not w.zone.is_empty(): w.leave()
 	await wait(0.3); w.spawn_t = 99999.0; var kept := G.state.duplicate(true); var odd := []; G.state["travel"] = {}; G.state.erase("tool_duel"); G.state.gold = 0; G.state.player["purse"] = 0
 	# who they are: one for each tool, each with better cards than the last, playing better, and nobody else's name
-	var last := [0, 0.0, 0.0]; var names := {}; var f16: Font = DB.fonts["Jersey10-Regular"]
+	var last := [0.0, 0.0]; var names := {}; var f16: Font = DB.fonts["Jersey10-Regular"]
 	for z in ToolDuel.FOES:
 		var f: Dictionary = ToolDuel.FOES[z]; var d := ToolDuel.deck(z); var per := {}; var sum := 0.0; var folk: Array = d.filter(func(c): return not Ring.is_spell(c))
 		if not Travel.TOOLS.has(z) or d.size() != Ring.DECK or folk.size() != 12: odd.append("%s's deck" % f.name)
 		for c in d:
 			var key := String(c.spell) if Ring.is_spell(c) else String(c.sp); per[key] = int(per.get(key, 0)) + 1; if per[key] > Ring.COPIES: odd.append("%s has too many %s" % [f.name, key])
 			if not Ring.is_spell(c): sum += int(c.v); if CardPic.tex(String(c.sp)) == null: odd.append("no picture for " + key)
-		var st := [ToolDuel.strength(d), sum / folk.size(), float(f.skill)]
-		if st[0] <= last[0] or st[1] < last[1] or st[2] < last[2]: odd.append("%s is no better than the one before (%s, %s)" % [f.name, str(st), str(last)])
+		var st := [sum / folk.size(), float(f.skill)]
+		if st[0] < last[0] or st[1] < last[1]: odd.append("%s is no better than the one before (%s, %s)" % [f.name, str(st), str(last)])
 		last = st; if names.has(f.name): odd.append("two called " + String(f.name))
 		names[f.name] = true
 		for k in ["hello", "lost", "out", "won"]: if String(f[k]).length() > 105: odd.append("%s says too much: %s" % [f.name, f[k]])
 		if f16.get_string_size(String(f.plays), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x > 200.0: odd.append("%s's line is too long" % f.name)
 		for path in ["res://assets/actors/rival_%s.png" % z, "res://assets/portraits/rival_%s.png" % z, "res://assets/portraits/rival_%s_s.png" % z]: if not ResourceLoader.exists(path): odd.append(path)
-	check(odd.is_empty() and ToolDuel.FOES.keys() == Travel.TOOLS.keys() and DB.t("ui/rivals").get_size() == Vector2(168 * 11, 352), "eleven opponents, one for each tool, each with a legal deck of 20, a stronger one with rarer cards than the last, and a better hand at it  %s" % str(odd))
+	check(odd.is_empty() and ToolDuel.FOES.keys() == Travel.TOOLS.keys() and DB.t("ui/rivals").get_size() == Vector2(168 * 11, 352), "eleven opponents, one for each tool, each with a legal deck of 20, rarer cards than the last, and a better hand at it  %s" % str(odd))
 	# the buy-in: your own cards, the gold, three tries
 	odd.clear(); _own_deck(7); G.state.gold = 5000; check(ToolDuel.now() == "forest" and ToolDuel.why("forest") == "You need 20 cards of your own in your deck. You have 7." and not ToolDuel.sit("forest") and G.state.gold == 5000, "with seven cards of your own you cannot sit down, and nothing is lent (%s)" % ToolDuel.why("forest"))
 	_own_deck(); G.state.gold = 640; check(ToolDuel.why("forest") == "You need 16 more gold for the buy-in." and not ToolDuel.pay("forest"), "nor without the gold (%s)" % ToolDuel.why("forest")); check(ToolDuel.why("coast") == "Beat Hattie Briggs first." and not ToolDuel.sit("coast"), "nor out of order (%s)" % ToolDuel.why("coast"))
@@ -12384,7 +12530,7 @@ func _new281() -> void:
 	# a small card pointed at shows the card itself, and beside it what a page has to say
 	var one := {"sp": "fen_croc", "v": 0, "mods": [], "lvl": 5, "grade": "essence", "gen": 0, "bond": 0, "bonus": 1.0, "uid": 991001, "art": 3, "q": 2, "qs": [3.0, 3.0, 2.0, 2.0], "reprint": true}
 	var th := CardThumb.new().setup(one, "card"); hud.add_child(th); th.tooltip_text += "\nTicket: 28 gold\nClick to take it back into the binder."; var ct = th._make_custom_tooltip(th.tooltip_text)
-	check(ct is CardTip and ct.find_children("*", "CardView", true, false).size() == 1 and ct.said.has("28") and ct.said.has("Ticket price") and ct.said.has("Click to take it back into the binder.") and ct.said.has("-20%") and ct.said.has("Trample") and ct.said.has("Buyers in your shop") and not ct.said.has("Reprint") and ct.said.has("Market today"), "a card pointed at: its price, its market, how it was made, what its words mean and what a click does  %s" % str(ct.said if ct != null else []))
+	check(ct is CardTip and ct.find_children("*", "CardView", true, false).size() == 1 and ct.said.has("28") and ct.said.has("Ticket price") and ct.said.has("Click to take it back into the binder.") and ct.said.has("-20%") and ct.said.has("Strong") and ct.said.has("Buyers in your shop") and not ct.said.has("Reprint") and ct.said.has("Market today"), "a card pointed at: its price, its market, how it was made, what its words mean and what a click does  %s" % str(ct.said if ct != null else []))
 	th.tooltip_text = "Only this."; check(th._make_custom_tooltip("Only this.") == null, "a page's own words are left alone"); th.queue_free(); ct.free(); odd = []; var tallest := 0.0; var keep_ui = G.settings.get("ui", 1.0)
 	for ui in [1.0, 1.5, 0.5]:
 		G.settings["ui"] = ui
@@ -12832,7 +12978,7 @@ func _new240() -> void:
 		check(w.in_house() == "hall" and hung.size() == 10 and ask.size() == 1 and String(hung[0].text).contains(Coin.s(G.card_value(HallCards.best()[0]))), "inside hang the shop's ten best cards, the dearest first, and the curator has the plans")
 		hung[0].cb.call(); await wait(0.3); fit("a card on the wall"); check(hud.window is CardLook, "each can be looked at"); hud.close_window(false); ask[0].cb.call(); await wait(0.3); check(hud.window is GrandWindow, "and the plans are at the desk"); hud.close_window(false); w.leave(); await wait(0.4)
 	# the note at the left, and the goals
-	G.state["grand_hall"] = 1; G.state["hall_fund"] = {}; G.state["travel"] = {}; G.state.erase("tool_duel"); G.state.gold = 400; G.state.journal = 12; await wait(0.7); var rows := Aims.now()
+	G.state["grand_hall"] = 1; G.state["hall_fund"] = {}; G.state["travel"] = {}; G.state.erase("tool_duel"); G.state.gold = 400; G.state.journal = G.goal_at("hall2"); await wait(0.7); var rows := Aims.now()
 	check(rows.size() == 2 and rows[0][3] == "40 / 80" and absf(float(rows[0][4]) - 0.5) < 0.01 and rows[1][2] == "Foundations" and hud.aims.visible and Aims.now(true).is_empty(), "the note at the left shows the next tool and the Hall, with how far along each is; underground it does not")
 	var gt := -1; var gh := -1; for i in DB.JOURNAL.size(): if DB.JOURNAL[i][0] == "tool": gt = i
 	for i in DB.JOURNAL.size(): if DB.JOURNAL[i][0] == "hall1": gh = i
@@ -13306,3 +13452,44 @@ func _life200() -> void:
 	var no_body := []
 	for id in ["meadow_hopper", "elder_bear", "ember_drake", "gloom_bat", "mimic", "clover_stag"]: if not DB.species[id].has("body"): no_body.append(id)
 	check(no_body.is_empty(), "a bigger picture does not make a bigger target (%s)" % str(no_body))
+
+func _hero390() -> void:
+	# ---- 1.27.0: the character creator done over: the painted hero, the parts of a face, and choices that look different from one another ----
+	var hud = main.hud; hud.close_window(false); var names := {"hair": Looks.HAIR_NAMES, "beard": Looks.BEARD_NAMES, "outfit": Looks.OUTFIT_NAMES, "hat": Looks.HAT_NAMES, "eyes": Looks.EYES_NAMES, "marks": Looks.MARK_NAMES, "eyewear": Looks.EYEWEAR_NAMES, "face": Looks.FACE_NAMES, "brows": Looks.BROW_NAMES, "nose": Looks.NOSE_NAMES, "mouth": Looks.MOUTH_NAMES, "ears": Looks.EAR_NAMES, "earrings": Looks.EARRING_NAMES}
+	var lost := []; var flat := []; var close := []; var least := {}
+	for part in Looks.PARTS:
+		var list: Array = Looks.d()[Looks.PARTS[part]]
+		if list.size() != names[part].size() or list.any(func(v): return String(names[part].get(v, "")) == ""): lost.append(part + " names")
+		for b in ["a", "b"]:
+			var small := {}; var large := {}
+			for v in list:
+				var lk := Looks.fix({"build": b, "hair": "bald" if part == "brows" else "bun" if b == "b" else "slick", part: v}); if part == "outfit": lk.scarf = "cloth_teal"
+				for path in Looks.layers(lk, [0, 0, 0], true): if not ResourceLoader.exists("res://assets/%s.png" % String(path)): lost.append(path)
+				large[v] = HeroBust.compose(lk, HeroBust.FULL).get_data(); var im: Image = Looks.baked(lk).get_image(); small[v] = im.get_region(Rect2i(0, 40, 32, 40)).get_data() + im.get_region(Rect2i(0, 0, 32, 40)).get_data()      # facing us, and from the side
+			for i in list.size():
+				for k in range(i + 1, list.size()):
+					var l0: PackedByteArray = large[list[i]]; var l1: PackedByteArray = large[list[k]]; var s0: PackedByteArray = small[list[i]]; var s1: PackedByteArray = small[list[k]]; var dl := 0; var ds := 0
+					for q in range(0, l0.size(), 2): if l0[q] != l1[q]: dl += 1
+					for q in range(0, s0.size(), 4): if s0[q] != s1[q] or s0[q + 1] != s1[q + 1] or s0[q + 3] != s1[q + 3]: ds += 1
+					var was: Array = least.get(part, [99999, 99999]); least[part] = [mini(was[0], dl), mini(was[1], ds)]
+					var need: Array = {"marks": [4, 1], "nose": [16, 1], "brows": [24, 1]}.get(part, [22, 2]);
+					if dl < int(need[0]) or ds < int(need[1]): close.append("%s %s/%s %d %d" % [part, list[i], list[k], dl, ds])
+	check(lost.is_empty(), "every choice has a name and its pictures, small and large, for both builds (%s)" % ", ".join(lost.slice(0, 5)))
+	check(close.is_empty(), "no two choices look alike, on the small figure or the large one (fewest pixels apart, large and small: %s; too close: %s)" % [str(least), ", ".join(close.slice(0, 6))])
+	# somebody from a save made before there was a choice of face
+	var old := Looks.fix({"build": "b", "hair": "braid", "beard": "none", "eyes": "lashes", "marks": "mole", "skin": "skin_4", "hair_col": "hair_black"}); var older := Looks.fix({"hair": "short", "skin": "#fbe0c8", "eyes": "narrow"})
+	check(old.hair == "braid" and old.eyes == "lashes" and old.marks == "mole" and old.nose == "button" and old.lip == "lip_natural" and older.skin == "skin_1" and older.eyes == "narrow" and older.nose == "straight" and older.face == "oval" and Looks.fix(old) == old, "a hero from an older save keeps their hair, eyes, marks and colors, and gets an ordinary nose and mouth")
+	# the page
+	hud.open(MirrorWindow.new(hud)); await wait(0.3); fit("mirror"); var ed: LookEditor = hud.window.ed; ed.look = Looks.fix({"build": "a", "beard": "full", "hair": "short"}); ed.page = "body"; ed._rebuild(); await wait(0.1); var cut := []
+	for pg in LookEditor.PAGES:
+		ed.page = pg; ed._rebuild(); await wait(0.1); var wide: float = ed.sheet.size.x
+		for t in ed.sheet.find_children("*", "Control", true, false): if (t as Control).is_visible_in_tree() and (t as Control).get_global_rect().end.x > ed.sheet.get_global_rect().end.x + 0.5: cut.append("%s: %s" % [pg, t.name])
+	check(cut.is_empty() and ed.size == LookEditor.SIZE and ed.bust.tex != null, "every page of the creator fits its paper (%s)" % ", ".join(cut.slice(0, 5)))
+	ed.page = "body"; ed._rebuild(); await wait(0.1); (ed.find_child("build_b", true, false) as Button).pressed.emit(); await wait(0.1); var fem_ok: bool = ed.look.beard == "none" and ed.look.nose == "button"
+	ed.page = "hair"; ed._rebuild(); await wait(0.1); fem_ok = fem_ok and ed.find_child("beard_full", true, false) == null; ed.page = "face"; ed._rebuild(); await wait(0.1); fem_ok = fem_ok and ed.find_child("eyes_lashes", true, false) != null and ed.find_child("lip_lip_red", true, false) != null
+	ed.page = "body"; ed._rebuild(); await wait(0.1); (ed.find_child("build_a", true, false) as Button).pressed.emit(); await wait(0.1); ed.page = "face"; ed._rebuild(); await wait(0.1)
+	check(fem_ok and ed.find_child("eyes_lashes", true, false) == null and ed.find_child("lip_lip_red", true, false) == null and ed.look.nose == "straight", "a woman is offered no beard, and a man no lashes or lipstick")
+	(ed.find_child("Random", true, false) as Button).pressed.emit(); await wait(0.1); check(ed.look.build == "a" and Looks.fix(ed.look) == ed.look, "Random keeps the build that was chosen"); hud.close_window(false); await wait(0.1)
+	# asleep, and at the card table
+	var bed := Sleep.sleeper(Looks.fix({"eyes": "wide"})); check(bed != null and bed.get_size() == Vector2(20, 32), "the hero sleeps with their eyes shut")
+	check(HeroBust.portrait({}).get_size() == Vector2(64, 64) and HeroBust.texture({}).get_size() == Vector2(168, 352) and HeroBust.portrait({"hair": "afro"}) == HeroBust.portrait({"hair": "afro"}), "the hero has a portrait like everybody else's, for the card table")

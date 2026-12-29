@@ -50,6 +50,7 @@ var move_icon: MoveIcon   # the weapon's own move, on the right button
 var skill_icons := []     # the six abilities on the bar
 var rep_lbl: Label; var rep_bar: ProgressBar; var rep_t := 0.0
 var tl_box: Control; var dock_box: Control; var pdock_box: Control
+var belt_off := false               # 1.27.0: the bar is shown as put away (the hero is indoors)
 var ui_k := 1.0          # the size the heads-up display and its windows are drawn at
 var rep_row: Control; var prompt_row: Control; var prompt_key: Control; var prompt_key2: Control; var prompt2: Label      # 0.90.0
 var spend: Spend
@@ -522,9 +523,13 @@ func _process(dt: float) -> void:
 	# 0.90.0: in the shop or a house, at full health and out of a fight, the vitals and the action bar step back; anything happening brings them up
 	var quiet: bool = (world.in_shop() or world.in_house() != "") and p.hp >= G.max_hp() - 0.5 and not boss_box.visible
 	calm = move_toward(calm, 0.55 if quiet else 1.0, dt * 2.5); tl_box.modulate.a = calm; dock_box.modulate.a = lerpf(0.7, 1.0, (calm - 0.55) / 0.45)
+	if belt_off != p.at_ease():                                        # 1.27.0: indoors the weapon and the abilities are put away, and the bar shows it
+		belt_off = p.at_ease(); var off := Color(0.62, 0.60, 0.62, 0.38) if belt_off else Color.WHITE
+		for si in skill_icons: (si as Control).modulate = off
+		move_icon.modulate = off; (slots.weapon[0] as Control).modulate = off
 	(tl_box as Vitals).step(dt); tl_box.queue_redraw()
 	death.visible = p.dead
-	G.set_meta("aim", not blocking())
+	G.set_meta("aim", not blocking() and not p.at_ease())             # the crosshair is for where a weapon can be used
 	# one tip at a time, at the top of the screen, and it stays: fourteen seconds, or until the next one is waiting.
 	# While a window is open the tip steps aside (and its clock stops), so it never sits on top of a button.
 	if window == null: tip_t -= dt

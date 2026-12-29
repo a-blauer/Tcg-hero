@@ -630,6 +630,10 @@ func barrier_at(t: Vector2i) -> int:
 func _ridge_half(k: int, x: float) -> float: return 5.0 + n_det.get_noise_2d(x * 1.3, k * 71.0 + 400.0) * 2.5
 func pass_tile(k: int) -> Vector2i: return Vector2i(int(PASS_X[k]), roundi(ridge_y(k, float(PASS_X[k]))))
 func gate_tile() -> Vector2i: return CITY_MID + Vector2i(GATE_DX, WALL_DY)      # the North Gate, in the city wall
+const SAFE_R := 140.0               # 1.27.0: how many tiles from the North Gate nothing hostile is met: the player found enemies standing right at the city's door
+func safe_ground(p: Vector2, more_ := 0.0) -> bool:
+	## The open country just outside the city. No party comes in here, no animal that attacks on sight, and what follows a hero this far turns back (Creature.turn_back).
+	return zone.is_empty() and Vector2(tile_of(p) - gate_tile()).length() < SAFE_R + more_
 func _zone_i(x: int, y: int) -> int:
 	## Which zone a tile belongs to. The ridge between two zones decides it, not the ruled line.
 	if y >= SY: return 0
@@ -2723,7 +2727,8 @@ func _spawn_near(player: Node2D, rest := false) -> void:
 	var hh := {}                                                      # a hunting ground laid by hand decides who is met there
 	for h in haunts:
 		if (h.pos as Vector2).distance_to(pos) < float(h.r): hh = h; break
-	if hh.get("calm", false): stray = ""                               # a quiet place: nothing hunts here
+	var safe := safe_ground(pos, 6.0)                                 # (a party stands a few tiles round the place it comes in at)
+	if hh.get("calm", false) or safe: stray = ""                       # a quiet place, or the ground outside the city: nothing hunts here
 	elif not hh.is_empty():
 		if not rest and parties.size() < 2 and foes <= more(10) and randf() < 0.45:
 			var kind := G.zone_foe(b, String(hh.get("foe", "mA"))); var nn: Array = hh.get("n", [2, 3]); var party_h := 1 + randi() % 1000000
@@ -2749,6 +2754,7 @@ func _spawn_near(player: Node2D, rest := false) -> void:
 		return
 	if near.size() - foes >= more(3): return                            # 0.97.0: the wild creatures that are left are few, a herd or two in reach: the rest of the room is for those who hunt them
 	var sp := G.roll_species(b)
+	if safe and String(DB.species[sp].get("temper", "")) == "hostile": return
 	if String(DB.species[sp].get("temper", "")) == "hostile":      # of the creatures that attack on sight, no more than two in reach of one tamer at a time (0.48.0)
 		var fierce := 0
 		for c in near:
@@ -2760,7 +2766,10 @@ func _spawn_near(player: Node2D, rest := false) -> void:
 	n = mini(n, more(3) - (near.size() - foes))                    # and never past the few the zone keeps
 	for i in n:
 		var p = pos + Vector2(randf_range(-26, 26), randf_range(-26, 26)) * (1 if i > 0 else 0)
-		if free_at(p, 8.0): spawn_creature(G.wild_inst(sp, G.level_of(b), luck), p)
+		if free_at(p, 8.0):
+			var wi := G.wild_inst(sp, G.level_of(b), luck)
+			if safe: (wi.mods as Array).erase("feral")                 # nor one that has gone wild
+			spawn_creature(wi, p)
 
 # ---- 1.1.0: smarter groups. A party that comes into the open country is one of four things: a hunting party as before, a patrol walking a round, an
 # ambush lying in tall grass, or a party with a lookout posted apart from it. (Creature has what each of them does.)
@@ -2802,7 +2811,7 @@ func patrol_route(pos: Vector2) -> Array:
 		var a := a0 + PI + turn * TAU * float(i) / n
 		for tries in 16:
 			var p := mid + Vector2(cos(a) * randf_range(70.0, 150.0), sin(a) * randf_range(45.0, 95.0))
-			if free_at(p, 8.0) and ground_at(tile_of(p)) != gi.water and not town.near_any_town(tile_of(p), 14) and _walk_clear(out[-1], p): out.append(p); break
+			if free_at(p, 8.0) and ground_at(tile_of(p)) != gi.water and not town.near_any_town(tile_of(p), 14) and not safe_ground(p) and _walk_clear(out[-1], p): out.append(p); break
 	return out if out.size() >= 3 else []
 func _walk_clear(a: Vector2, b: Vector2) -> bool:
 	var n := int(a.distance_to(b) / 12.0) + 1
