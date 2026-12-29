@@ -557,8 +557,6 @@ func _process(dt: float) -> void:
 	if p.chill_t > 0.0: st.append(["el_frost", "Chilled"])
 	if p.snare_t > 0.0: st.append(["tether", "Caught in a net"])
 	if p.fury > 0.0: st.append(["crit", "Fury"])
-	var le := G.lead_element()
-	if le != "" and boss_box.visible: st.append(["el_" + le, "%s lead: %s" % [le.capitalize(), DB.LEAD_TEXT[le]]])
 	var sk := str(st)
 	if sk != status_key:
 		status_key = sk; UIKit.clear(status_box)

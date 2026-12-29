@@ -365,16 +365,16 @@ static func decks(win) -> void:
 		var el := String(e); var on := el == now; var n := G.feature_count(el); var x := 15.0 + (i % 4) * 146.0; var y := 14.0 + (i / 4) * 88.0; i += 1; var shut: bool = why != "" and not on
 		var b := Desk.hot(st, Vector2(x, y - (2 if on else 0)), Vector2(140, 82), func(ci):
 			ci.draw_style_box(UIKit.piece("side_%s_%s" % [el, "on" if on else ("hover" if ci.is_hovered() and not shut else "off")], 9, 8, 8, 8, 0, 0, 0, 0, true), Rect2(0, 0, 140, 82)); CardView.badge(ci, Vector2(26, 21), el)
-			Desk.draw_words(ci, String(DB.ELEMENT[el][0]), Vector2(42, 11), 90, 17, UIKit.CREAM, HORIZONTAL_ALIGNMENT_LEFT, true); Desk.draw_words(ci, "%d on sale" % n, Vector2(16, 38), 116, 14, Color(UIKit.CREAM, 0.95 if n > 0 else 0.6))
+			Desk.draw_words(ci, String(DB.ELEMENT[el]), Vector2(42, 11), 90, 17, UIKit.CREAM, HORIZONTAL_ALIGNMENT_LEFT, true); Desk.draw_words(ci, "%d on sale" % n, Vector2(16, 38), 116, 14, Color(UIKit.CREAM, 0.95 if n > 0 else 0.6))
 			Desk.draw_words(ci, "+%s gold" % Coin.s(G.feature_extra(el)) if n > 0 else "Nothing to gain", Vector2(16, 55), 116, 14, Color("fee0b8") if n > 0 else Color(UIKit.CREAM, 0.5), HORIZONTAL_ALIGNMENT_LEFT, n > 0)
 			if on: ci.draw_texture(DB.icon("star"), Vector2(118, 5)),
-			func(): Sfx.play("reward" if G.set_feature(el) else "error", 0.5), ("Featured now: these cards sell for %d%% more." % gain) if on else (why if shut else "Feature it: %s cards sell for %d%% more. You can change it once a day." % [String(DB.ELEMENT[el][0]), gain])); b.name = "El_" + el
+			func(): Sfx.play("reward" if G.set_feature(el) else "error", 0.5), ("Featured now: these cards sell for %d%% more." % gain) if on else (why if shut else "Feature it: %s cards sell for %d%% more. You can change it once a day." % [String(DB.ELEMENT[el]), gain])); b.name = "El_" + el
 			#
 	Desk.box(st, UIKit.sunk_box(Color("1f150e"), UIKit.NIGHT, 0, 0), Vector2(14, 190), Vector2(581, 78)); var mine: Array = [] if now == "" else G.state.cards.filter(func(c): return c.get("stall", false) and String(DB.species[c.sp].element) == now); mine.sort_custom(func(a, b2): return G.ticket(a) > G.ticket(b2))
 	if now == "": Desk.words(st, "Feature one element", Vector2(24, 200), 560, "LightStrong", 16, HORIZONTAL_ALIGNMENT_CENTER); Desk.words(st, "Its cards sell for %d%% more, from every case in the shop. You can change it once a day." % gain, Vector2(24, 222), 560, "Dim", 14, HORIZONTAL_ALIGNMENT_CENTER); return
-	Desk.words(st, "%s: +%d%%" % [String(DB.ELEMENT[now][0]), gain], Vector2(24, 192), 200, "LightStrong", 14); Desk.words(st, "You can change it again tomorrow." if why != "" else "You can change it today.", Vector2(330, 193), 256, "CaptionLight", 12, HORIZONTAL_ALIGNMENT_RIGHT); var g := Desk.thumbs(13, 3)
+	Desk.words(st, "%s: +%d%%" % [String(DB.ELEMENT[now]), gain], Vector2(24, 192), 200, "LightStrong", 14); Desk.words(st, "You can change it again tomorrow." if why != "" else "You can change it today.", Vector2(330, 193), 256, "CaptionLight", 12, HORIZONTAL_ALIGNMENT_RIGHT); var g := Desk.thumbs(13, 3)
 	for c in mine: Desk.thumb(g, c, "", Callable(), "Sells for %s gold." % Coin.s(G.ticket(c)))
-	if mine.is_empty(): Desk.words(st, "No %s cards are on sale. Put some in a Display Case." % String(DB.ELEMENT[now][0]), Vector2(24, 226), 560, "Dim", 14, HORIZONTAL_ALIGNMENT_CENTER)
+	if mine.is_empty(): Desk.words(st, "No %s cards are on sale. Put some in a Display Case." % String(DB.ELEMENT[now]), Vector2(24, 226), 560, "Dim", 14, HORIZONTAL_ALIGNMENT_CENTER)
 	Desk.scroll(st, g, Vector2(20, 210), Vector2(570, 56))
 
 # ================================================================== the Snack Bar

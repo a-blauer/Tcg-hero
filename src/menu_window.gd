@@ -115,19 +115,6 @@ var hide_deck := false            # leave out the cards already in your deck
 var spell_kind := ""              # the spell view: only this kind of card
 var owned_only := false
 
-func _bonus_text() -> String:
-	var b: Dictionary = G.bonus; var a := []
-	if b.hp > 0: a.append("+%d health" % b.hp)
-	if b.atk > 0: a.append("+%d%% attack" % b.atk)
-	if b.def > 0: a.append("-%d%% damage" % b.def)
-	if b.mana > 0: a.append("+%d mana" % b.mana)
-	if b.regen > 0: a.append("+%.1f mana/s" % b.regen)
-	if b.speed > 0: a.append("+%d%% speed" % b.speed)
-	if b.crit > 0: a.append("+%d%% crit" % b.crit)
-	if b.steal > 0: a.append("+%.1f%% lifesteal" % minf(b.steal, DB.STEAL_CAP))
-	if b.kin != "": a.append("Kinship: " + DB.biome_info(b.kin).name)
-	return ", ".join(a) if not a.is_empty() else "No deck bonuses yet."
-
 var skill_sel := "rush"
 var goal_tab := "Today"
 # ------------------------------------------------------------------ map

@@ -617,7 +617,7 @@ func _skill_strike(c, dmg: float, dir: Vector2, heavy: bool) -> void:
 	last_foe = c; last_foe_t = 0.0
 	## A blow from an ability that the body itself delivers: the same freeze, sparks and kick as a sword cut.
 	var crit: bool = randf() * 100.0 < crit_chance()
-	c.take_hit(dmg * (1.6 if crit else 1.0), dir * (170.0 if heavy else 110.0), crit, G.lead_element())
+	c.take_hit(dmg * (1.6 if crit else 1.0), dir * (170.0 if heavy else 110.0), crit)
 	var at: Vector2 = where_struck(c) if is_instance_valid(c) else position
 	if crit: FxSheet.play(world.fx_root, "crit", at, "magic_gold", {"world": world})
 	world.slashmark(at, dir, 26.0, Color("fff6d0") if crit else Color.WHITE)
@@ -929,7 +929,6 @@ const HIT_COL := {"mend": "8fd06a", "poison": "7ac84a", "mark": "e0b04a", "chill
 var last_foe = null; var last_foe_t := 9.0      # 1.13.0: whom you struck last, and how long ago: what a Spirit Wolf goes for first
 func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
 	last_foe = c; last_foe_t = 0.0
-	var el := G.lead_element()
 	var dmg := G.weapon_damage() * coef * randf_range(0.92, 1.08)
 	if G.has_perk("backstab") and (c.weak or c.state == Creature.S_STUN): dmg *= 1.4
 	var crit: bool = randf() * 100.0 < crit_chance() or c.blind > 0.0 or kn.sure(c, dir) or arms.sure or (charged and arms.snip)
@@ -955,18 +954,18 @@ func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
 	if rage_t > 0.0: dmg *= rage_mult
 	if heavy: dmg *= 1.0 + G.skill_v("finish") / 100.0
 	if hp < G.max_hp() * 0.5: dmg *= 1.0 + G.skill_v("frenzy") / 100.0      # 1.1.1: Frenzy
-	if crit: dmg *= (2.1 if el == "crystal" else 1.6) * (1.0 + G.wm("cruel") / 100.0)
+	if crit: dmg *= 1.6 * (1.0 + G.wm("cruel") / 100.0)
 	var w: String = G.state.player.weapon
 	var kb := float(sty.get("knock", 110.0)) * (1.0 + G.wm("shove") / 100.0)
 	if arms.shove > 0.0: kb = maxf(kb, arms.shove)
 	if heavy: kb = maxf(kb * (2.4 if charged and w == "crossbow" else 1.6), HEAVY_KNOCK)      # 1.11.0: any heavy attack is one, whatever the weapon: a dagger's used to be too light to break a shield
 	var at: Vector2 = where_struck(c) if is_instance_valid(c) else position + dir * 20.0; var heart: Vector2 = c.mid() if is_instance_valid(c) else at
-	Creature.blow_part = 1.0 if heavy else part; c.take_hit(dmg, dir * kn.knock(kb * (1.8 if el == "earth" else 1.0)), crit, el); Creature.blow_part = 1.0
+	Creature.blow_part = 1.0 if heavy else part; c.take_hit(dmg, dir * kn.knock(kb), crit); Creature.blow_part = 1.0
 	if crit: arms.crit_landed()
 	if float(sty.get("stun", 0.0)) > 0.0 and combo == 0 and not charged and not arms.shoots() and is_instance_valid(c): c.stun(float(sty.stun))      # the Pumpkin Maul's second blow
 	if float(sty.get("splash", 0.0)) > 0.0 and not charged and arms.shoots():      # the Cider Crossbow's bolts
 		var sp_at: Vector2 = c.position if is_instance_valid(c) else position + dir * 30.0; FxSheet.play(world.floor_fx, "splat", sp_at, "leaf_gold", {"flip": dir.x < 0.0}); world.spray(sp_at + Vector2(0, -6), Vector2.UP, 6, FxDraw.c("leaf_gold", 3), 80.0, 2.0)
-		for o2 in kn.foes(sp_at, float(sty.splash)): if o2 != c: o2.take_hit(dmg * 0.4, Vector2.ZERO, false, el)
+		for o2 in kn.foes(sp_at, float(sty.splash)): if o2 != c: o2.take_hit(dmg * 0.4, Vector2.ZERO, false)
 	if round_: kn.blast(position, 48.0, 1.0, 120.0, "", 0.0, c)
 	if quake and is_instance_valid(c): c.stun(1.0)
 	if G.skill_rank("venom") > 0 and is_instance_valid(c): c.afflict("poison", G.weapon_damage() * G.skill_v("venom") / 100.0)
@@ -983,16 +982,6 @@ func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
 			"burn": c.afflict("burn", G.weapon_damage() * 0.16)
 			"leech": hp = min(G.max_hp(), hp + G.max_hp() * 0.015)
 			"root": c.afflict("root", 1.4)
-	match el:
-		"fire": c.ignite(dmg * 0.12)
-		"frost": c.afflict("chill", 2.5)
-		"nature": hp = min(G.max_hp(), hp + G.max_hp() * 0.012)
-		"water": mana = min(G.max_mana(), mana + 3.0)
-		"shadow": hp = min(G.max_hp(), hp + dmg * 0.03)
-		"storm":
-			for o in world.creatures:
-				if is_instance_valid(o) and o != c and o.state != Creature.S_DEAD and o.position.distance_to(c.position) < 64.0:
-					o.take_hit(dmg * 0.35, Vector2.ZERO, false, el); world.puff(o.position + Vector2(0, -o.radius), 5, Color("f8e860"), 10.0, 0.25); break
 	var killed: bool = not is_instance_valid(c) or c.state == Creature.S_DEAD
 	kn.hit(c, dir, heavy, crit, killed, c.position + Vector2(0, -c.radius) if is_instance_valid(c) else at)
 	var weight := {"greatsword": 1.35, "dagger": 0.7, "bow": 0.75, "axes": 0.75, "cannon": 0.4, "staff": 0.7, "wand": 0.4}.get(w, 1.0) as float
@@ -1001,9 +990,9 @@ func _strike(c, coef: float, dir: Vector2, heavy: bool) -> void:
 	var big: bool = (crit or heavy) and not few
 	var telling: bool = is_instance_valid(c) and c.state == Creature.S_WINDUP      # 1.13.1: it is about to strike: what you do to it must not hide that
 	var see := 0.5 if telling else 0.9; var on := at      # small, short, and where it was struck (1.23.0: on the body, not at its feet)
-	if killed: at = heart; FxSheet.play(world.fx_root, "burst", at, FxSheet.RAMPS.get(el, "foam"), {"world": world, "fps": 40.0}); world.slashmark(at, dir, 26.0 * weight, Color("fff6d0") if crit else Color.WHITE)
+	if killed: at = heart; FxSheet.play(world.fx_root, "burst", at, "foam", {"world": world, "fps": 40.0}); world.slashmark(at, dir, 26.0 * weight, Color("fff6d0") if crit else Color.WHITE)
 	elif not few or crit:
-		FxSheet.play(world.fx_root, "hit_s" if big and not telling else "nick", on, "magic_gold" if crit else (String(FxSheet.RAMPS.get(el, "foam")) if el != "" and heavy else "foam"), {"dir": dir if dir != Vector2.ZERO else Vector2.RIGHT, "world": world, "fps": 46.0, "thin": see})
+		FxSheet.play(world.fx_root, "hit_s" if big and not telling else "nick", on, "magic_gold" if crit else "foam", {"dir": dir if dir != Vector2.ZERO else Vector2.RIGHT, "world": world, "fps": 46.0, "thin": see})
 		if crit: FxSheet.play(world.fx_root, "star_s", on, "magic_gold", {"world": world, "fps": 50.0, "thin": see})
 	world.spray(at, dir, ((7 if big else 4) if not few else 2) + (6 if killed else 0), Creature.ELEM_COL[c.sp.element].lightened(0.4) if is_instance_valid(c) else Color.WHITE, (140.0 if big else 95.0) * maxf(0.6, weight))
 	# the freeze that sells the blow: three frames for a light cut, six for a finisher, more for a kill
@@ -1069,7 +1058,7 @@ func _take_hit(dmg: float, from: Vector2, source = null, status: Dictionary = {}
 	dmg = kn.guard(dmg, source)
 	if dmg <= 0.0: iframes = 0.65; return true
 	if thorn_t > 0.0 and source != null and is_instance_valid(source) and source is Creature and source.state != Creature.S_DEAD:      # Thorn Guard: what hits you is hit back
-		source.take_hit(thorn_dmg, (source.position - position).normalized() * 170.0, false, G.lead_element()); thorn_flash = 0.2; Sfx.play("hit", 0.6, 0.3)
+		source.take_hit(thorn_dmg, (source.position - position).normalized() * 170.0, false); thorn_flash = 0.2; Sfx.play("hit", 0.6, 0.3)
 	if ward_hp > 0.0:                                                  # the Ward takes it first
 		var soak: float = min(ward_hp, dmg); ward_hp -= soak; dmg -= soak; ward_flash = 0.25; Sfx.play("block", 0.6); world.shake = max(world.shake, 1.5)
 		if ward_hp <= 0.0: ward_t = 0.0; SkillFx.cast(world, "wardbreak", position)
@@ -1093,7 +1082,7 @@ func _parry(source) -> void:
 	kn.blocked(); Net.air_on(Net.HERO); arms.more.answer(source); Net.air_off(); Sfx.play("parry", 0.9); world.hitstop(0.11, 3.0); FxSheet.play(world.fx_root, "crit", position + Vector2(0, -12), "foam", {"world": world}); world.fx("ring", 5, position + Vector2(0, -9), 0, Color("fff6d0"), 20.0, 1.4)
 	mana = min(G.max_mana(), mana + 12.0); empower = 1.2; iframes = 0.35; sp_cds["parry"] = 0.0      # a parry that lands is ready again at once
 	if G.state.player.weapon == "dagger": fury = 8.0 if G.has_perk("frenzy") else 5.0; state = MOVE
-	if G.has_perk("riposte") and source != null and is_instance_valid(source) and source.has_method("take_hit"): source.take_hit(G.weapon_damage() * 3.0, (source.position - position).normalized() * 120.0, true, G.lead_element())
+	if G.has_perk("riposte") and source != null and is_instance_valid(source) and source.has_method("take_hit"): source.take_hit(G.weapon_damage() * 3.0, (source.position - position).normalized() * 120.0, true)
 	if source != null and is_instance_valid(source) and source.has_method("stun"): source.stun(1.5)
 
 func _die() -> void:
@@ -1121,12 +1110,10 @@ func _swap() -> void:
 # ------------------------------------------------------------------ looks
 var trail: BladeTrail
 func swing_ramp() -> String:
-	## The colour a swing leaves behind it: gold when the blow is empowered, else the weapon's element, else the region it was made in, else plain steel.
+	## The color a swing leaves behind it: gold when the blow is empowered, else that of the zone the weapon comes from, else plain steel.
 	if tool != "": return "silver"
 	if chain_ramp != "" and charged: return chain_ramp
 	if empower > 0.0: return "magic_gold"
-	var el: String = G.lead_element()
-	if el != "" and FxSheet.RAMPS.has(el): return FxSheet.RAMPS[el]
 	return FxDraw.near_ramp(DB.ZONE_COL[String(G.weapon_now().zone)]) if G.zw_hand() != "" else "silver"
 
 func _draw() -> void:

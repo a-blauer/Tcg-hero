@@ -181,6 +181,13 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.28.1: Your deck stays at the card table.**
+
+- **Your deck no longer affects fights out in the zones.** The first eight creatures in it used to give your hero health, attack, defense and more, and rarer copies gave more. Three from the same zone gave an extra bonus. All of that is gone.
+- **The first creature in your deck no longer changes your hits.** It used to make them burn, slow enemies, heal you and so on, depending on its element. Your weapons, armor and abilities work as before.
+- **Fights are as hard as they were.** Every hero now has 50 more health and does a little more damage at every level, which is about what a usual deck gave. If your deck was full of rare cards, your hero is weaker than before.
+- Everyone who plays together needs this version. Older saves open as before.
+
 **Changes in 1.28.0: Everyone and everything drawn again, attacks you can see coming, and a town that is alive.**
 - **New characters.** Your hero, everyone in town, the children and the shopkeepers have been drawn again in an anime style, with faces you can read. They have the same eyes, hair and clothes as in their large portraits. Men have men's eyes, and women have women's. Every armor, every hat and every choice in the character creator is new too.
 - **Every creature, enemy and boss is one whole body.** All 233 of them were modeled from scratch: no more loose shapes stuck together. They look at you now, whichever side you stand on: they are drawn from eight sides instead of four, and the bosses too.

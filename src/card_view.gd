@@ -64,11 +64,6 @@ func _gilt(t: float) -> void:
 			var p := fposmod(t * all * 0.5 + side * all * 0.5 - k * 3.0, all); var at := Vector2(p, 0) if p < w else (Vector2(w, p - w) if p < w + h else (Vector2(w - (p - w - h), h) if p < 2.0 * w + h else Vector2(0, all - p)))
 			draw_rect(Rect2(at.round(), Vector2(3, 3)), Color(1.0, 0.98, 0.86, 0.75 * (1.0 - k / 16.0)))
 
-static func deck_text(c: Dictionary) -> String:
-	var e = DB.ELEMENT[DB.species[c.sp].element]
-	var units: float = (int(c.v) + 1) * (float({"echo": 1.0, "living": 1.4, "essence": 1.4, "pedigree": 1.7}.get(String(c.get("grade", "living")), 1.4)))
-	return e[1] % (units * float(e[2]))
-
 static func fit(font: Font, text: String, width: float, sizes: Array) -> int:
 	## The largest of the given sizes at which the text fits the width.
 	for sz in sizes:

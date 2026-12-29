@@ -39,7 +39,7 @@ func _process(dt: float) -> void:
 			if mine:
 				for c in world.creatures:
 					if HurtShape.hittable(c) and not had.has(c) and (c.position.distance_to(position) < c.radius + 13.0 or (absf(c.position.x - position.x) < 200.0 and absf(c.position.y - position.y) < 200.0 and HurtShape.meets(c, was + Vector2(0, -8), position + Vector2(0, -8), 9.0) <= 1.0)):
-						had.append(c); c.take_hit(dmg, vel.normalized() * 100.0, false, G.lead_element()); if what != "" and is_instance_valid(c): c.afflict(what, much)
+						had.append(c); c.take_hit(dmg, vel.normalized() * 100.0, false); if what != "" and is_instance_valid(c): c.afflict(what, much)
 		"shard":
 			if is_instance_valid(to): goal = to.mid()
 			position = from.lerp(goal, clampf(t / life, 0.0, 1.0))

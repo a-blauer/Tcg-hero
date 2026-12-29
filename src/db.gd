@@ -402,8 +402,6 @@ const PERKS := {
 	"staff": [["manaflow", "Mana Flow", "Each hit restores one more mana.", 2, 600], ["widecast", "Wide Blast", "Your third cast bursts over a wider area.", 4, 2400]],
 	"wand": [["fifth", "Extra Page", "You can gather two more orbs.", 2, 600], ["resonance", "Resonance", "Every fifth spark does double damage.", 4, 2400]],
 }
-const LEAD_TEXT := {"fire": "hits burn", "frost": "hits slow", "storm": "hits jump to a second enemy", "nature": "hits heal you a little", "earth": "hits knock back further",
-	"water": "hits restore mana", "crystal": "critical hits do much more damage", "shadow": "hits heal you for part of the damage"}
 ## The boss at the end of each island's route: which creature it is, and the name it goes by. Each fights by a pattern of its own (BOSS_MOVES).
 const ISLE_BOSS := {"meadow": "boss_king_slime", "forest": "boss_hollow_stag", "desert": "boss_desert", "tundra": "boss_tundra", "swamp": "boss_swamp", "volcanic": "boss_volcanic",
 	"crystal": "boss_crystal", "coast": "boss_coast", "autumn": "boss_autumn", "fungal": "boss_fungal", "steppe": "boss_steppe", "barrens": "boss_barrens"}
@@ -735,10 +733,7 @@ const ATTACK_TEXT := {
 	"leap": "Leaps onto its target for 130% of attack.", "slam": "Slams the ground around itself for 140% of attack.", "spit": "Fires one shot for 100% of attack.",
 	"volley": "Fires a fan of shots, 80% of attack each.", "burst": "Throws eight shots in a ring, 80% of attack each.",
 }
-const ELEMENT := {
-	"nature": ["Nature", "+%d max health", 7.0], "earth": ["Earth", "-%d%% damage taken", 2.0], "fire": ["Fire", "+%d%% attack", 3.0], "frost": ["Frost", "+%d max mana", 6.0],
-	"water": ["Water", "+%.1f mana per second", 0.5], "storm": ["Storm", "+%d%% move speed", 2.0], "crystal": ["Crystal", "+%d%% critical chance", 2.0], "shadow": ["Shadow", "+%.1f%% lifesteal", 0.4],
-}
+const ELEMENT := {"nature": "Nature", "earth": "Earth", "fire": "Fire", "frost": "Frost", "water": "Water", "storm": "Storm", "crystal": "Crystal", "shadow": "Shadow"}      # 1.28.1: only a name. A deck gives its owner nothing out in the zones any more
 ## What sets one wild creature apart from others of its kind: how much of each it has, times what its kind has. 1.27.0: only out in the zones. A card is its creature
 ## and its rarity and nothing else, so every copy of it plays the same.
 const MODS := {

@@ -43,7 +43,7 @@ func hit(c, coef: float, dir: Vector2, o := {}) -> void:
 func graze(c, coef: float, dir: Vector2, shove := 0.0, o := {}) -> void:
 	## A small blow from something left lying or loose: no freeze and no flash of its own, but it can still be a critical one.
 	if not is_instance_valid(c) or c.state == Creature.S_DEAD: return
-	if coef > 0.0: var crit: bool = randf() * 100.0 < p.crit_chance(); c.take_hit(G.weapon_damage() * coef * randf_range(0.92, 1.08) * (1.6 if crit else 1.0), dir * shove, crit, G.lead_element())
+	if coef > 0.0: var crit: bool = randf() * 100.0 < p.crit_chance(); c.take_hit(G.weapon_damage() * coef * randf_range(0.92, 1.08) * (1.6 if crit else 1.0), dir * shove, crit)
 	also(c, o)
 func ring(at: Vector2, r: float, coef: float, o := {}, but := []) -> int:
 	var n := 0

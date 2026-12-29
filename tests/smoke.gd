@@ -1651,7 +1651,7 @@ func _quickfix() -> void:
 		for i_ln in 400:
 			G.sim_buildings(2.0, 0)
 			if G.count("paper") >= 5 and G.count("ink_c") > 0 and G.count("ink_m") > 0 and G.count("ink_y") > 0 and G.count("ink_k") > 0: break
-		check(G.count("paper") >= 5 and DB.INKS.all(func(k_ln): return G.count(k_ln) > 0), "staff pull paper and grind all four inks (%d paper; ink %d %d %d %d)" % [G.count("paper"), G.count("ink_c"), G.count("ink_m"), G.count("ink_y"), G.count("ink_k")])
+		check(G.count("paper") >= 5 and DB.INKS.all(func(k_ln): return G.count(k_ln) > 0), "staff pull paper and grind all four inks (%d paper; ink %d %d %d %d)%s" % [G.count("paper"), G.count("ink_c"), G.count("ink_m"), G.count("ink_y"), G.count("ink_k"), "" if G.count("paper") >= 5 else "; " + str(G.state.buildings.filter(func(x): return x.type == "paper_mill")) + " " + str(G.state.crew.map(func(h): return [h.name, h.get("post", ""), h.get("home", ""), h.get("paid", -1), h.get("xp", 0)])) + " day %d" % int(G.state.day)])
 		for k_ln in DB.INKS: G.add_made(k_ln, maxi(0, 60 - G.count(k_ln)))        # more of the same rough ink and paper the staff make
 		G.state.packs.clear(); G.line().clear(); G.add_made("paper", maxi(0, 9 - G.count("paper")))
 		for i_e in 5: G.state.packs.append({"b": "meadow", "g": 1})
@@ -5038,7 +5038,7 @@ func _region67() -> void:
 	G.market()["front"] = G.market().get("front", []); var front: Array = G.market().front; var keep_f: Array = front.duplicate(); var gold0: int = int(G.state.gold); front.append("board"); front.append("led"); G._retire_signs()      # 0.90.0: a save has no shop front list any more
 	check(not front.has("board") and not front.has("led") and int(G.state.gold) == gold0 + Coin.q(int(DB.STOREFRONT.board.cost.gold)) + Coin.q(int(DB.STOREFRONT.led.cost.gold)) and not DB.STOREFRONT_ORDER.has("led") and float(DB.SIGNS[3].traffic) >= 1.3, "there is one sign, over the door: a Sandwich Board or LED Sign in an older save is taken down and its gold given back")
 	G.state.gold = gold0; G.market()["front"] = keep_f
-	check(DB.STEAL_CAP <= 4.0 and DB.STEAL_HIT <= 0.015 and float(DB.ELEMENT.shadow[2]) <= 0.4 and float(DB.WEAPON_TRAIT[6].steal) <= 2.5, "lifesteal is capped at %d%% of a blow and %.1f%% of your health a blow, and its sources give less than half what they did" % [int(DB.STEAL_CAP), DB.STEAL_HIT * 100.0])
+	check(DB.STEAL_CAP <= 4.0 and DB.STEAL_HIT <= 0.015 and float(DB.WEAPON_TRAIT[6].steal) <= 2.5, "lifesteal is capped at %d%% of a blow and %.1f%% of your health a blow, and its sources give less than half what they did" % [int(DB.STEAL_CAP), DB.STEAL_HIT * 100.0])
 
 
 func _boss68() -> void:
@@ -6874,9 +6874,26 @@ func _balance88() -> void:
 	bt_b8._windup(p.position - bt_b8.position); bt_b8._attack(); var early_b8: int = p.hits_taken - hits0_b8
 	for i_b8 in 12: await get_tree().physics_frame
 	check(early_b8 == 0 and p.hits_taken == hits0_b8 + 1, "a bite reaches as far as its lunge carries it, a little beyond its jaws, and lands with the swing, not before it")
-	# what is always on was trimmed: a set and three cards of one zone
+	# what is always on was trimmed: a set
 	B8.kit("forest"); var with_b8: Dictionary = G.bonus.duplicate(); G.unequip("feet"); var no_set_b8: Dictionary = G.bonus.duplicate(); B8.kit("forest")
-	check(G.bonus.kin != "" and absf(float(with_b8.atk) - float(no_set_b8.atk) - 2.0 * G.SET_ATK) < 0.01 and G.SET_ATK == 2.0, "an Iron set adds +%d%% attack (2 a grade, was 3), and three cards from one zone still give Kinship" % int(float(with_b8.atk) - float(no_set_b8.atk)))
+	check(absf(float(with_b8.atk) - float(no_set_b8.atk) - 2.0 * G.SET_ATK) < 0.01 and G.SET_ATK == 2.0, "an Iron set adds +%d%% attack (2 a grade, was 3)" % int(float(with_b8.atk) - float(no_set_b8.atk)))
+	# 1.28.1: a deck is for the card table. Whatever is in it, and whichever creature comes first, the hero is the same out in the zones
+	var deck_b8 := []; var full_b8 := 0
+	for z_d8 in DB.ZONE_ORDER:
+		B8.kit(z_d8, {"no": ["deck"]}); var was_d8 := [G.bonus.duplicate(true), G.max_hp(), G.max_mana(), G.mana_regen(), G.weapon_damage(), G.weapon_damage(true), p.crit_chance(), G.wmod.duplicate(true)]
+		B8.kit(z_d8); for c_d8 in G.state.cards: if c_d8.get("b88", false): c_d8["v"] = 4
+		G.recalc(); full_b8 = maxi(full_b8, G.deck_count()); var now_d8 := [G.bonus.duplicate(true), G.max_hp(), G.max_mana(), G.mana_regen(), G.weapon_damage(), G.weapon_damage(true), p.crit_chance(), G.wmod.duplicate(true)]
+		if was_d8 != now_d8: deck_b8.append(z_d8)
+	check(deck_b8.is_empty() and full_b8 >= 8, "a deck with eight Mythics in it (%d) gives its owner nothing out in the zones: health, attack, mana and the rest are the same as with an empty deck%s" % [full_b8, "" if deck_b8.is_empty() else "; not so in " + ", ".join(deck_b8)])
+	var blows_b8 := []; w.arrive("swamp"); w.spawn_t = 1e9; _clear_wild(w); await wait(0.05); var bp_b8: Vector2 = B8.open_spot(w, p.position); p.position = bp_b8; p.iframes = 1e9; var saw_el := {}
+	for el_b8 in ["", "", "nature", "earth", "fire", "frost", "water", "storm", "crystal", "shadow", ""]:      # (the first is thrown away: it finds the hero as the checks before left him)
+		B8.kit("swamp", {"no": ["deck"]} if el_b8 == "" else {"lead": el_b8}); p.hp = 100.0; p.mana = 10.0; p.combo = 1; _clear_wild(w)
+		if el_b8 != "": saw_el[String(DB.species[G.find(G.state.cards, int(G.state.player.deck[0])).sp].element)] = true
+		var pair_b8 := []
+		for off_d8 in [26.0, 60.0]: var t_d8 = w.spawn_creature({"sp": sp_b8, "v": 0, "mods": [], "lvl": 3, "crowd": 1}, bp_b8 + Vector2(off_d8, 0)); t_d8.position = bp_b8 + Vector2(off_d8, 0); t_d8.max_hp = 1e6; t_d8.hp = 1e6; t_d8.set_physics_process(false); pair_b8.append(t_d8)
+		var one_b8: Creature = pair_b8[0]; one_b8.habit = null; pair_b8[1].habit = null; seed(8801); p._strike(one_b8, 1.0, Vector2.RIGHT, false); p._strike(one_b8, 1.0, Vector2.RIGHT, true)
+		blows_b8.append([snappedf(1e6 - one_b8.hp, 0.01), snappedf(1e6 - pair_b8[1].hp, 0.01), one_b8.kv.round(), one_b8.burn, one_b8.chill, snappedf(p.hp, 0.01), snappedf(p.mana, 0.01)])
+	blows_b8.pop_front(); check(saw_el.size() == 8 and float(blows_b8[0][0]) > 10.0 and blows_b8.all(func(r): return r == blows_b8[0]), "and the first creature in the deck changes no blow, whatever its element: no burn, no chill, no healing, no second enemy struck (%s; %d elements tried)%s" % [str(blows_b8[0]), saw_el.size(), "" if blows_b8.all(func(r): return r == blows_b8[0]) else ": " + str(blows_b8)])
 	check(DB.DEPTH_HP.size() == 12 and float(DB.DEPTH_HP.tundra) > float(DB.DEPTH_HP.desert) and G.HIT > G.HIT_ALPHA, "zones far from home have the health for a hero who keeps up; enemies hit harder than they did, alphas and named beasts as before")
 	_clear_wild(w); G.state.player = keep_pl; G.state.studies = keep_st; G.state.relics = keep_rl; G.state.boons = keep_bn; G.settings.challenge = keep_ch; G.state["ngplus"] = keep_ng; w.crowd_as = keep_crowd
 	G.state.cards = G.state.cards.filter(func(c): return not c.get("b88", false)); G.recalc(); p.hp = G.max_hp(); w.spawn_t = 0.0; w.arrive("home"); w.enter_shop(false); await wait(0.2)

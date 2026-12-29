@@ -118,7 +118,7 @@ static func _box(win, st: Control) -> void:
 	var n: int = G.deck_total(); var size: int = G.deck_size()
 	var l1 := UIKit.label("Your deck", "Strong"); l1.add_theme_font_size_override("font_size", 15); win.put(l1, Vector2(526, 31), Vector2(98, 16))
 	var l2 := UIKit.label("%d of %d cards" % [n, size], "Caption" if n == size else "Warn"); l2.add_theme_font_size_override("font_size", 12); win.put(l2, Vector2(526, 45), Vector2(98, 14))
-	var tip := "%d creatures, %d spells. A card costs %.1f spirit on average.\n%s\nThe first eight creatures in your deck give you these bonuses. Three from the same zone give Kinship." % [G.deck_count(), G.spell_deck().size(), Ring.mean_cost(G.ring_deck()), win._bonus_text()]
+	var tip := "%d creatures, %d spells. A card costs %.1f spirit on average.\nYour deck is only for playing cards. It doesn't affect fights out in the zones." % [G.deck_count(), G.spell_deck().size(), Ring.mean_cost(G.ring_deck())]
 	if n < size: tip += "\nWhen you play at a table, the house fills your %d empty spots with basic cards. Tournaments require 20 cards of your own." % (size - n)
 	for l in [l1, l2]: l.tooltip_text = tip; l.mouse_filter = Control.MOUSE_FILTER_STOP
 	var held = _held(win)

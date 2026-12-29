@@ -7493,7 +7493,8 @@ func _bench220() -> void:
 	## off (melee has none). --sc=right,rightfive,rota,rotafive (1.13.1): what one use of the right button does in all, on one target and on five; and a fight of
 	## plain attacks with the right button whenever it is ready and there is mana for it, from a full bar. right: one use of the right button's move on the group, against its mana.
 	var hud = main.hud; var w: World = main.world; var p = w.player; w.leave(); w.arrive("meadow"); var home: Vector2 = (Vector2(w.centers["meadow"]) + Vector2(0.5, 6.0)) * 16.0
-	hud.visible = false; G.state.player.level = 20; w.spawn_t = 99999.0; G.state.player["class"] = ""; G.state.player.deck = G.state.player.deck.map(func(_x): return 0); var ids: Array = BENCH_IDS; var secs := 10.0; var what: Array = ["one", "held", "five", "heldfive", "far"]; await wait(0.3)
+	hud.visible = false; G.state.player.level = 17; w.spawn_t = 99999.0; G.state.player["class"] = ""; var ids: Array = BENCH_IDS;      # (level 17 hits as hard as level 20 did before 1.28.1, so the figures to aim for are the same)
+	var secs := 10.0; var what: Array = ["one", "held", "five", "heldfive", "far"]; await wait(0.3)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--ids="): ids = Array(a.split("=")[1].split(","))
 		if a.begins_with("--secs="): secs = float(a.split("=")[1])

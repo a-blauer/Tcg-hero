@@ -41,7 +41,8 @@ static func kit(b: String, opts := {}) -> void:
 	G.state.boons = {"hp": 0, "mana": 0, "crit": 0, "atk": 0}
 	if not bare and not no.has("boons"):
 		for k in i: G.state.boons[BOON[k % 4][0]] = int(G.state.boons[BOON[k % 4][0]]) + int(BOON[k % 4][1])
-	# the deck: three cards from here and the rest from the zones before, two of them Uncommon (one in the first zone, three cards in all)
+	# the deck: three cards from here and the rest from the zones before, two of them Uncommon (one in the first zone, three cards in all). 1.28.1: it gives its
+	# owner nothing out in the zones (_balance88 checks that); what it used to give a typical hero is in G.BASE_HP and G.level_damage()
 	G.state.cards = G.state.cards.filter(func(c): return not c.get("b88", false))
 	p.deck = []
 	for k in G.deck_size(): p.deck.append(0)

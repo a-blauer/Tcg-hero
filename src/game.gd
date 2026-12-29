@@ -1766,7 +1766,7 @@ func remove_card(card: Dictionary) -> void:
 var knacks := {}                # 1.9.0: the powers of the gear that is on (Knacks.awake), by name
 func recalc() -> void:
 	knacks = Knacks.awake()
-	bonus = {"hp": 0.0, "def": 0.0, "atk": 0.0, "mana": 0.0, "regen": 0.0, "mend": 0.0, "speed": 0.0, "crit": 0.0, "steal": 0.0, "kin": "", "gold": 0.0, "essence": 0.0, "spell": 0.0}
+	bonus = {"hp": 0.0, "def": 0.0, "atk": 0.0, "mana": 0.0, "regen": 0.0, "mend": 0.0, "speed": 0.0, "crit": 0.0, "steal": 0.0, "gold": 0.0, "essence": 0.0, "spell": 0.0}
 	if state.is_empty(): return
 	deck_sync()
 	while state.player.deck.size() < deck_size(): state.player.deck.append(0)      # 0.56.0: an older deck of eight has twelve more places
@@ -1791,38 +1791,13 @@ func recalc() -> void:
 		for k in DB.STAT_GIVE[s]: bonus[k] += float(DB.STAT_GIVE[s][k]) * pts
 	var m := set_tier()
 	if m > 0: bonus.hp += SET_HP * m; bonus.atk += SET_ATK * m       # a matched set is worth more than its pieces
-	var per_biome := {}
 	bonus.hp += float(state.boons.hp) + (25.0 if has_study("hide") else 0.0) + (40.0 if has_relic("tundra") else 0.0)
 	bonus.mana += float(state.boons.mana); bonus.crit += float(state.boons.crit) + (6.0 if has_relic("barrens") else 0.0)
 	bonus.atk += float(state.boons.atk) + (10.0 if has_study("edge") else 0.0) + (12.0 if has_relic("desert") else 0.0)
 	bonus.speed += (8.0 if has_study("feet") else 0.0) + (10.0 if has_relic("coast") else 0.0)
-	var lent := 0
-	for di in deck_size():
-		var id = state.player.deck[di]
-		if int(id) == 0: continue
-		var c = find(state.cards, int(id))
-		if c == null: continue
-		lent += 1
-		if lent > DECK_BONUS: break
-		var s = DB.species[c.sp]
-		var units: float = (c.v + 1) * float({"echo": 1.0, "living": 1.4, "essence": 1.4, "pedigree": 1.7}.get(c.grade, 1.4))
-		var e = DB.ELEMENT[s.element]; var amt: float = units * float(e[2])
-		match s.element:
-			"nature": bonus.hp += amt
-			"earth": bonus.def += amt
-			"fire": bonus.atk += amt
-			"frost": bonus.mana += amt
-			"water": bonus.regen += amt
-			"storm": bonus.speed += amt
-			"crystal": bonus.crit += amt
-			"shadow": bonus.steal += amt
-		per_biome[s.biome] = int(per_biome.get(s.biome, 0)) + 1
-	for b in per_biome:
-		if per_biome[b] >= 3: bonus.kin = b; bonus.atk += 5.0; bonus.hp += 15.0      # 0.88.0: was +10% and +25. Any three cards from one zone earn it, so it is always on
 	bonus.def = min(bonus.def, 45.0)
 
 func deck_size() -> int: return Ring.DECK      # 0.56.0: twenty cards to a deck, creatures and spells together
-const DECK_BONUS := 8          # how many of the deck's creatures lend the hero their strength in the field: the first eight, as before
 # ---- 0.60.0: a spell or utility card is a card like any other. It is kept with your creature cards (state.cards, marked with "spell"), goes
 # in a Display Case or a Singles Binder to be sold, and is bought by customers there. Nobody starts with any: they are made, bought or won.
 func spell_item(id: String) -> Dictionary:
@@ -2060,7 +2035,8 @@ func deck_count() -> int:
 		if int(state.player.deck[i]) != 0: n += 1
 	return n
 
-func max_hp() -> float: return 100.0 + 8.0 * (state.player.level - 1) + bonus.hp + skill_v("vigor")
+const BASE_HP := 150.0           # 1.28.1: was 100. The first eight creatures of a deck used to lend their owner health, attack and more; they give nothing now. What a usual deck gave belongs to the hero, so fights are as hard as they were (tests/balance88.gd)
+func max_hp() -> float: return BASE_HP + 8.0 * (state.player.level - 1) + bonus.hp + skill_v("vigor")
 func max_mana() -> float: return 50.0 + bonus.mana + skill_v("focus")
 const MANA_REGEN := 1.5           # 1.1.0: mana a second standing still (it was 4: a full bar every twelve seconds, whatever you did)
 const MANA_HIT := 1.0             # and what a blow that lands gives back (it was 1.5); a dagger's, half
@@ -2237,11 +2213,12 @@ func take_up(type: String, grade := 0) -> void:
 	if grade <= 0 or not owns_w(type, grade): grade = wbest(type)
 	if not state.player.has("wgrade"): state.player["wgrade"] = {}
 	state.player.wgrade[type] = grade; state.player.weapon = type; state.player["zhand"] = ""; recalc(); changed.emit()
+func level_damage() -> float: return 1.05 + 0.07 * (int(state.player.level) - 1)      # 1.28.1: was 1 and 0.06: see BASE_HP
 func weapon_damage(for_ability := false) -> float:
 	## What one plain blow of the weapon in hand does. 1.12.0: a staff or a wand grows with ability damage as well as attack, as other weapons do with
 	## attack alone; an ability counts ability damage itself, so it asks for the weapon without it.
 	var w: String = state.player.weapon; var more: float = bonus.atk + (0.8 * float(bonus.get("spell", 0.0)) if magic_hand() and not for_ability else 0.0)
-	return float(DB.WEAPONS[w].dmg) * (float(DB.zone_weapon(zw_hand()).power) if zw_hand() != "" else float(DB.WEAPON_POWER[wgrade(w)])) * (1.0 + 0.18 * (int(state.player.wlv.get(w, 1)) - 1)) * (1.0 + 0.06 * (state.player.level - 1)) * (1.0 + more / 100.0) * (1.0 + skill_v("edge") / 100.0) * (1.0 + wm("sharp") / 100.0)
+	return float(DB.WEAPONS[w].dmg) * (float(DB.zone_weapon(zw_hand()).power) if zw_hand() != "" else float(DB.WEAPON_POWER[wgrade(w)])) * (1.0 + 0.18 * (int(state.player.wlv.get(w, 1)) - 1)) * level_damage() * (1.0 + more / 100.0) * (1.0 + skill_v("edge") / 100.0) * (1.0 + wm("sharp") / 100.0)
 func xp_need(l: int) -> int: return int(30 + 22 * l + 6 * l * l)
 
 func teach(share: float) -> int:
@@ -5334,11 +5311,7 @@ func mood() -> float:
 func mood_text() -> String:
 	var m := mood(); return "thriving" if m >= 1.12 else ("content" if m >= 1.0 else ("uneasy" if m >= 0.9 else "miserable"))
 
-func lead_element() -> String:
-	var c = find(state.cards, int(state.player.deck[0])) if int(state.player.deck[0]) != 0 else null
-	return String(DB.species[c.sp].element) if c != null else ""
-
-const EL_BEATS := {"fire": "nature", "nature": "earth", "earth": "storm", "storm": "water", "water": "fire", "frost": "shadow", "shadow": "crystal", "crystal": "frost"}      # out in the zones only (1.25.0: the card game has no such rule any more)
+const EL_BEATS := {"fire": "nature", "nature": "earth", "earth": "storm", "storm": "water", "water": "fire", "frost": "shadow", "shadow": "crystal", "crystal": "frost"}      # out in the zones only (1.25.0: the card game has no such rule any more), and only for what has an element of its own: abilities, some armor powers
 func elem_mult(attacker: String, target: String) -> float:
 	if attacker == "": return 1.0
 	if EL_BEATS.get(attacker, "") == target: return 1.3

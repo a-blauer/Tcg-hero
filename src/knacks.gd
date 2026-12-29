@@ -136,7 +136,7 @@ func blast(at: Vector2, r: float, mult: float, knock := 90.0, what := "", much :
 	for c in foes(at, r):
 		if c == but: continue
 		var d: Vector2 = c.position - at; hit += 1
-		if mult > 0.0: c.take_hit(W() * mult, (d.normalized() if d.length() > 1.0 else Vector2.RIGHT) * knock, false, G.lead_element())
+		if mult > 0.0: c.take_hit(W() * mult, (d.normalized() if d.length() > 1.0 else Vector2.RIGHT) * knock, false)
 		if what != "" and is_instance_valid(c) and c.state != Creature.S_DEAD: c.afflict(what, much)
 	return hit
 func ring(at: Vector2, r: float, ramp: String) -> void: FxSheet.both(p.world, "wave_%d" % FxSheet.nearest(FxSheet.WAVES, r), at, ramp, {"world": p.world})
