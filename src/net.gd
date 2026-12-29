@@ -841,6 +841,7 @@ func folk_(a: String, ids: PackedInt64Array, np: Array) -> void:
 			if f[4] == null: continue                                    # how they look comes with one of the next
 			s = Sprite2D.new(); s.set_meta("net_mirror", true); s.position = f[2]; w.ents.add_child(s); mirror[id] = s
 		s.set_meta("to", f[2]); s.flip_h = bool(f[3])
+		if s.texture != null: TownLife.lantern(w, s, String(s.texture.resource_path))
 		if f[4] == null: s.frame = mini(int(f[1]), s.hframes * s.vframes - 1); continue
 		var x: Array = f[4]; var e := [id, x[0], x[1], x[2], int(f[1]), f[2], f[3], x[3], x[4], x[5], x[6], x[7], x[8], x[9]]; var h := hash(x)
 		if int(s.get_meta("as", 0)) == h: s.frame = int(f[1]); continue

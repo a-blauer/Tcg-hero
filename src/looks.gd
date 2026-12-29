@@ -7,6 +7,7 @@ class_name Looks
 ##
 ## 1.27.0: the face is put together from parts: the bodies are drawn without one (art_src/art92_people.py `hero`), and face_paths lays it on. The same look, painted
 ## large for the character creator and the card table, is HeroBust (src/hero_bust.gd).
+## 1.28.0: everybody is modeled in the round and drawn by art_src/art400_people.py (the anime look the user chose). A sheet has nine rows of seventeen pictures: see COLS below.
 ## Every colour is one of the swatches in data/humans.json: a ramp of the master palette (0.92.0), named by the ramp ("skin_3", "cloth_red"),
 ## with the five steps a part is painted in. A look saved before 0.92.0 named its colours by hex; data/humans.json "legacy" turns each into its ramp.
 const SLOTS := {"skin": "skin", "hair_col": "hair", "eye": "eye", "shirt": "shirt", "coat": "coat", "legs": "legs", "boot": "boot", "scarf": "scarf", "belt": "belt", "trim": "trim", "hat_col": "hat", "lip": "lip"}      # look key -> the key colour it replaces
@@ -34,8 +35,8 @@ const PARTS := {"hair": "hairs", "beard": "beards", "outfit": "outfits", "hat": 
 const COVERS_EARS := ["hood", "headscarf"]                          # hats that hide the ears and what hangs from them
 const PART_NAMES := {"skin": "Skin", "hair_col": "Hair color", "eye": "Eye color", "shirt": "Shirt", "coat": "Vest", "legs": "Pants", "boot": "Boots", "scarf": "Scarf", "belt": "Belt", "trim": "Metal", "hat_col": "Hat color", "lip": "Lip color"}
 const SHADER := "shader_type canvas_item;
-uniform vec3 key[72];
-uniform vec3 to[72];
+uniform vec3 key[96];
+uniform vec3 to[96];
 uniform int n = 0;
 varying vec4 tint;
 void vertex() { tint = COLOR; }
@@ -50,6 +51,33 @@ void fragment() {
 static var data := {}
 static var _shader: Shader
 static var _baked := {}
+
+# ---- 1.28.0: a person's sheet. Three rows for the sides somebody is seen from (0 side on, facing right; 1 from the front; 2 from behind), and twice more the same three with other pictures.
+const COLS := 17
+const ROWS := 9
+# the first three rows: 0-1 at rest, 2-7 walking (every other picture of twelve), 8 a dash, 9 hurt, 10-11 a blow, 12 on guard, 13-14 a spell, 15-16 at work over a bench
+# the next three: 0-5 the walk's other pictures, 6-13 running, and
+const CHEER := 14; const SIT := 15; const REACH := 16
+# the last three: 0-7 jogging, and
+const KNEES := 8; const LYING := 9; const KNEEL := 10; const TALK := 12; const LAUGH := 14; const HIPS := 15; const WAVE := 16
+const WALK_PX := 18.6; const JOG_PX := 36.0; const RUN_PX := 53.0      # how far a pair of steps carries somebody: their feet stay where they are set down
+static func step(row: int, ph: float) -> int:
+	## A picture of the walk. row: 0, 1 or 2; ph: how many pairs of steps have been taken.
+	var k := int(floorf(fposmod(ph, 1.0) * 12.0)); return (row * COLS + 2 + k / 2) if k % 2 == 0 else ((row + 3) * COLS + k / 2)
+static func jog(row: int, ph: float) -> int: return (row + 6) * COLS + int(floorf(fposmod(ph, 1.0) * 8.0))
+static func run(row: int, ph: float) -> int: return (row + 3) * COLS + 6 + int(floorf(fposmod(ph, 1.0) * 8.0))
+static func other(row: int, pic: int) -> int: return (row + (3 if pic in [CHEER, SIT, REACH] else 6)) * COLS + pic      # (CHEER to REACH stand in the second rows)
+static func last(row: int, pic: int) -> int: return (row + 6) * COLS + pic                                            # KNEES to WAVE, in the last rows
+static func go(s: Sprite2D, side17: int, far: float, fast := false) -> void:
+	## Somebody on foot has gone this far: moves their feet on by as much. side17: 0, 17 or 34, which way they face.
+	var small := 0.62 if String(s.texture.resource_path).contains("child") else 1.0      # (a child takes shorter steps)
+	var ph := fposmod(float(s.get_meta("ph", 0.0)) + far / ((JOG_PX if fast else WALK_PX) * small), 1.0); s.set_meta("ph", ph); s.frame = jog(side17 / COLS, ph) if fast else step(side17 / COLS, ph)
+
+static func cut(path: String, frame: int) -> Texture2D:
+	## One picture of a sheet, by itself.
+	var im: Image = DB.t(path).get_image()
+	if im.is_compressed(): im.decompress()
+	return ImageTexture.create_from_image(im.get_region(Rect2i(frame % COLS * 32, frame / COLS * 40, 32, 40)))
 
 static func d() -> Dictionary:
 	if data.is_empty(): data = JSON.parse_string(FileAccess.get_file_as_string("res://data/humans.json"))
@@ -113,6 +141,11 @@ static func _pairs(look: Dictionary) -> Array:
 		var a: Array = d().keys[SLOTS[k]]; var b: Array = tones_of(look, k)
 		if a == b: continue
 		for i in 6: from.append(Color(String(a[i]))); to.append(Color(String(b[i])))
+	for k in SLOTS:                                                    # 1.28.0: the outline round each part is a color of its own: the darkest of what it goes round, or nearly ink where that is pale
+		var ek: Array = d().edge_keys.get(SLOTS[k], []); var name := String(look.get(k, ""))
+		if ek.is_empty() or k == "lip": continue
+		if not d().edges.has(name): name = String(d().default[SLOTS[k]])
+		for i in 2: from.append(Color(String(ek[i]))); to.append(Color(String(d().edges[name][i])))
 	return [from, to]
 
 static func material(look: Dictionary) -> ShaderMaterial:
@@ -122,10 +155,10 @@ static func material(look: Dictionary) -> ShaderMaterial:
 
 static func paint(m: ShaderMaterial, look: Dictionary) -> void:
 	var p := _pairs(fix(look)); var kf := PackedVector3Array(); var kt := PackedVector3Array()
-	for i in 72:
+	for i in 96:
 		var a: Color = p[0][i] if i < p[0].size() else Color.BLACK; var b: Color = p[1][i] if i < p[1].size() else Color.BLACK
 		kf.append(Vector3(a.r, a.g, a.b)); kt.append(Vector3(b.r, b.g, b.b))
-	m.set_shader_parameter("key", kf); m.set_shader_parameter("to", kt); m.set_shader_parameter("n", mini(72, p[0].size()))
+	m.set_shader_parameter("key", kf); m.set_shader_parameter("to", kt); m.set_shader_parameter("n", mini(96, p[0].size()))
 
 static func bf(look: Dictionary) -> String: return "f" if String(look.get("build", "a")) == "b" else ""
 static func sleeve(look: Dictionary) -> String: return String(SLEEVES.get(String(look.get("outfit", "vest")), "shirt"))      # which of the look's colours the sleeves are
@@ -152,11 +185,11 @@ static func boots_path(look: Dictionary, tier: int) -> String: return "actors/he
 static func hat_on(look: Dictionary, helm: int) -> bool: return helm == 0 and String(look.get("hat", "none")) != "none"
 static func hair_path(look: Dictionary, helm: int) -> String:
 	if helm >= 100: helm = int(ZONE_SHAPE[clampi(helm - 100, 0, ZONE_SHAPE.size() - 1)])      # 1.1.0: a zone's helm is cut like one of the grades'
-	var under: bool = helm in [1, 2, 3, 5] or (hat_on(look, helm) and not String(look.hat) in ["bandana", "beret", "circlet"])      # a helm or a hat that covers the crown: only the hair below its rim shows
+	var under: bool = helm in [1, 2, 3, 5] or (hat_on(look, helm) and not String(look.hat) in ["beret", "circlet"])      # a helm or a hat that covers the crown: only the hair below its rim shows
 	var cut := String(look.hair)
-	if under and helm == 0 and String(look.hat) == "hood" and cut in TUCKED: cut = "short"      # 1.17.0
+	if under and helm == 0 and String(look.hat) in COVERS_EARS and cut in TUCKED: cut = "short"      # 1.17.0
 	return "actors/hero_hair_%s%s" % [cut, "_low" if under else ""]
-const TUCKED := ["crest", "pony", "lowpony", "twin", "pigtails", "braid", "bun", "buns", "topknot", "afro", "spiky"]      # tucked in under a hood (as in art92_people_draw.py)
+const TUCKED := ["crest", "pony", "lowpony", "twin", "pigtails", "braid", "bun", "buns", "topknot", "afro", "spiky", "long", "wavy", "bob", "locs", "mullet", "shaggy", "curly"]      # tucked in under a hood or a headscarf (as in art400_heads.py)
 
 const FACE_ORDER := ["face", "ears", "shade", "marks", "nose", "mouth", "earrings", "brows", "eyes", "eyewear"]
 static func face_parts(lk: Dictionary, helm := 0) -> Dictionary:
@@ -181,51 +214,54 @@ static func layers(look: Dictionary, worn := [0, 0, 0], arms := false) -> Array:
 	out.append_array(face_paths(lk, int(worn[1])))
 	if lk.hair != "bald": out.append(hair_path(lk, int(worn[1])))
 	if lk.beard != "none": out.append("actors/hero_beard_" + lk.beard)
-	if int(worn[2]) > 0: out.append(boots_path(lk, int(worn[2])))
+	if int(worn[2]) > 0 and not long_clothes(lk, int(worn[0])): out.append(boots_path(lk, int(worn[2])))
 	if int(worn[1]) > 0: out.append("actors/hero_helm_%d" % int(worn[1]))
 	elif hat_on(lk, 0): out.append("actors/hero_hat_" + String(lk.hat))
 	if arms: out.append("actors/hero_arms%s%s" % [bf(lk), {"coat": "_coat", "skin": "_bare"}.get(sleeve(lk), "") if int(worn[0]) == 0 else ""])
 	return out
 
+static func long_clothes(look: Dictionary, body: int) -> bool: return body == 0 and String(look.get("outfit", "vest")) in ["coat", "dress", "robe"]
+static func in_boots(look: Dictionary, worn: Array) -> Dictionary:
+	## 1.28.0: under a long coat, a dress or a robe only the feet of a pair of boots show: they are the plain ones, in the color of the pair that is worn.
+	if int(worn[2]) <= 0 or not long_clothes(look, int(worn[0])): return look
+	var l := look.duplicate(); l["boot"] = String(d().boot_of.get(str(int(worn[2])), l.get("boot", ""))); return l
+
 static func baked(look: Dictionary, worn := [0, 0, 0], arms := true) -> ImageTexture:
 	## The whole sheet of a person as one coloured picture, for places that draw by hand. Kept once made.
 	var lk := fix(look); var id := JSON.stringify([lk, worn, arms])
 	if _baked.has(id): return _baked[id]
-	var img: Image = null
-	for path in layers(lk, worn, arms):
-		var li: Image = DB.t(path).get_image(); li.convert(Image.FORMAT_RGBA8)
-		if img == null: img = li.duplicate()
-		else: img.blend_rect(li, Rect2i(Vector2i.ZERO, li.get_size()), Vector2i.ZERO)
-	var p := _pairs(lk); var map := {}
-	for i in p[0].size(): map[(p[0][i] as Color).to_rgba32()] = p[1][i]
-	if not map.is_empty():
-		var raw := img.get_data(); var n := raw.size()
-		for i in range(0, n, 4):
+	var img: Image = null; var p := _pairs(in_boots(lk, worn)); var map := {}
+	for i in p[0].size(): map[(p[0][i] as Color).to_rgba32() | 255] = p[1][i]
+	for path in layers(lk, worn, arms):                                # each layer takes its colors before it is laid on: a line that is see-through darkens what is there
+		var li: Image = DB.t(path).get_image(); li.convert(Image.FORMAT_RGBA8); var raw := li.get_data()
+		for i in range(0, raw.size(), 4):
 			if raw[i + 3] == 0: continue
 			var kc := (raw[i] << 24) | (raw[i + 1] << 16) | (raw[i + 2] << 8) | 255
 			if map.has(kc): var c: Color = map[kc]; raw[i] = c.r8; raw[i + 1] = c.g8; raw[i + 2] = c.b8
-		img = Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, raw)
+		li = Image.create_from_data(li.get_width(), li.get_height(), false, Image.FORMAT_RGBA8, raw)
+		if img == null: img = li
+		else: img.blend_rect(li, Rect2i(Vector2i.ZERO, li.get_size()), Vector2i.ZERO)
 	if _baked.size() > 24: _baked.clear()
 	var tex := ImageTexture.create_from_image(img); _baked[id] = tex; return tex
 
 static func scale() -> float:
-	## How much bigger people are drawn than the figure the hand positions in player.gd were first written for.
-	return float(d().get("scale", 1.0))
+	## How much farther from their shoulders people's hands stand than on the figure the hand positions in player.gd were first written for.
+	return 1.15
 
 static func shoulders(row: int, frame: int, look := {}) -> Array:
 	## Where the two shoulders are in a frame of the sheet, in pixels from the feet: [main x, y, other x, y]. They sit closer together on the second build.
-	return (d().shoulders_f if (bf(look) == "f" and d().has("shoulders_f")) else d().shoulders)[row][frame % 17]
+	return (d().shoulders_f if bf(look) == "f" else d().shoulders)[clampi(row % 3 + frame / (COLS * 3) * 3, 0, ROWS - 1)][frame % COLS]
 
 static func figure(look: Dictionary, worn := [0, 0, 0], arms := true) -> Node2D:
 	## A person as a stack of sprites, coloured to a look: set .frame on each child (or call pose()).
-	var root := Node2D.new(); root.material = material(look)
+	var root := Node2D.new(); root.material = material(in_boots(fix(look), worn))
 	for path in layers(look, worn, arms):
-		var s := Sprite2D.new(); s.texture = DB.t(path); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -17); s.use_parent_material = true; root.add_child(s)
+		var s := Sprite2D.new(); s.texture = DB.t(path); s.hframes = 17; s.vframes = Looks.ROWS; s.offset = Vector2(0, -17); s.use_parent_material = true; root.add_child(s)
 	return root
 
 static func pose(fig: Node2D, frame: int, flip := false) -> void:
 	for s in fig.get_children():
-		if s is Sprite2D: s.frame = frame; s.flip_h = flip
+		if s is Sprite2D: s.frame = clampi(frame, 0, COLS * ROWS - 1); s.flip_h = flip
 
 static func swatch_color(id: String) -> Color:
 	## 0.92.0: the colour a swatch is shown in on a button: its light middle tone.
@@ -269,8 +305,8 @@ static func vary(n: CanvasItem, sheet: String, hue: float) -> void:
 	var sws := _swaps(sw, k); var kf: PackedVector3Array = sws[0]; var kt: PackedVector3Array = sws[1]
 	if _shader == null: _shader = Shader.new(); _shader.code = SHADER
 	var m := ShaderMaterial.new(); m.shader = _shader
-	while kf.size() < 72: kf.append(Vector3.ZERO); kt.append(Vector3.ZERO)
-	m.set_shader_parameter("key", kf); m.set_shader_parameter("to", kt); m.set_shader_parameter("n", mini(72, int(sws[2])))
+	while kf.size() < 96: kf.append(Vector3.ZERO); kt.append(Vector3.ZERO)
+	m.set_shader_parameter("key", kf); m.set_shader_parameter("to", kt); m.set_shader_parameter("n", mini(96, int(sws[2])))
 	_folk_mats[key] = m; n.material = m
 static var _dyed := {}
 static func dyed(sheet: String, hue: float) -> Texture2D:
@@ -302,8 +338,11 @@ static func _swaps(sw: Dictionary, k: int) -> Array:
 		for j in mini(a.size(), 8):
 			var c0 := Color(String(a[j])); var c1 := Color(String(b[int(round(float(j) * (b.size() - 1) / maxf(1.0, a.size() - 1)))]))
 			kf.append(Vector3(c0.r, c0.g, c0.b)); kt.append(Vector3(c1.r, c1.g, c1.b))
+		for j in 2:                                                      # 1.28.0: and the outline round it, where it is not one of the ramp's own colors
+			var e0 := String(folk().edges[from][j]); var e1 := Color(String(folk().edges[to][j]))
+			if not a.has(e0): var ec := Color(e0); kf.append(Vector3(ec.r, ec.g, ec.b)); kt.append(Vector3(e1.r, e1.g, e1.b))
 		i += 1
-	return [kf, kt, mini(72, kf.size())]
+	return [kf, kt, mini(96, kf.size())]
 
 # ---- 0.92.0: palette ramps, the shadow under a person, and how held things are drawn
 static var _pal := {}

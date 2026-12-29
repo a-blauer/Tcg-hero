@@ -21,6 +21,11 @@ func danger(at: Vector2, ahead: float) -> float:
 				for s in e.spots: m = minf(m, at.distance_to(s))
 				if m > float(e.r) - 4.0: out += 2.0 + m / 60.0
 			"pool": if o.length() < float(e.r) + 5.0: out += 1.4
+			"orbs":                                                      # 1.28.0: a ring of shots that has not gone yet: stand between two of them, or inside it
+				for g in RingShot.places(e):
+					var v := Vector2.from_angle(float(g)); if o.dot(v) > float(e.r) - 8.0 and absf(o.dot(v.orthogonal())) < 11.0: out += near
+			"brim":                                                      # and a wave that has not gone yet: inside it, or before one of its ways through
+				if o.length() > float(e.r) - 6.0 and not e.gaps.any(func(g): return absf(angle_difference(o.angle(), float(g[0]))) < float(g[1]) - 0.1): out += near * 0.7
 			"surge":
 				var r1 := float(e.r) + float(e.v) * ahead
 				if absf(o.length() - r1) < 14.0 or (o.length() > float(e.r) and o.length() < r1):

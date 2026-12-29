@@ -574,31 +574,23 @@ func _spirit(fade: float) -> void:
 func _draw_spirit() -> void:
 	FxDraw.snap_origin(spirit.get_canvas_item(), spirit)
 	if kind == "wolf":
-		var run := vel != Vector2.ZERO; var tall := run and absf(vel.y) > absf(vel.x) * 1.5 and pose == 0; var f := int(t * 2.0) % 2; var up := 0.0
-		match pose:
-			1: f = 9                                                    # gathered to spring
-			2: f = 7; up = sin(clampf(pose_t / LEAP, 0.0, 1.0) * PI) * 9.0      # in the air, jaws open
-			3: f = 10                                                   # the bite
-			_:
-				if tall: f = Creature.STEPS[1 if vel.y > 0.0 else 2][int(t * 18.0) % 4]
-				elif run: f = Creature.STEPS[0][int(t * 26.0) % 8]
-		_beast("moss_wolf", Vector2(0, 0), f, face < 0.0 and not tall, up); return
-	var side := dir.orthogonal(); var tall2: bool = absf(dir.y) > absf(dir.x) * 1.2; var order_ := range(HERD.size()); var front := _front()
+		var run := vel != Vector2.ZERO; var up := sin(clampf(pose_t / LEAP, 0.0, 1.0) * PI) * 9.0 if pose == 2 else 0.0      # pose: 1 gathered to spring, 2 in the air, 3 the bite
+		_beast("moss_wolf", Vector2(0, -up), ["run" if run else "idle", "back", "run", "hit"][pose], [int(t * (15.0 if run else 5.0)), 2, 3, 1][pose], vel if run and pose == 0 else Vector2(face, 0.0)); return
+	var side := dir.orthogonal(); var order_ := range(HERD.size()); var front := _front()
 	order_.sort_custom(func(i, j): return (dir * (front - float(HERD[i][1])) + side * float(HERD[i][2])).y < (dir * (front - float(HERD[j][1])) + side * float(HERD[j][2])).y)
 	for i in order_:
 		var q: Array = HERD[i]; var along := front - float(q[1])
 		if along < 0.0: continue
-		var beat: float = t * 11.0 + int(i) * 1.3; var k := int(beat) % 4; var f: int = Creature.STEPS[1 if dir.y > 0.0 else 2][int(beat * 1.4) % 4] if tall2 else int([9, 10, 7, 10][k]); var up := 3.0 if k == 2 else (1.5 if k in [1, 3] else 0.0)      # a gallop: gathered, off, stretched out, down
-		_beast(String(q[0]), dir * along + side * float(q[2]), f, dir.x < 0.0 and not tall2, up)
+		_beast(String(q[0]), dir * along + side * float(q[2]), "run", int(t * 17.0 + int(i) * 2.7), dir)
 
 ## 1.13.0: the beasts of a stampede: who, how far behind the first, and how far out to the side.
 const HERD := [["winter_elk", 0.0, 0.0], ["moss_wolf", 20.0, -15.0], ["moss_wolf", 24.0, 15.0], ["winter_elk", 40.0, -26.0], ["winter_elk", 46.0, 24.0]]
 func _front() -> float: return minf(200.0, 350.0 * t)
-func _beast(who: String, at: Vector2, f: int, left: bool, up: float) -> void:
-	## A spirit in the shape of one of the wild creatures, its feet at `at`. 1.13.0: the size of a frame is read from its sheet (the creatures were redrawn
-	## larger, and the spirits went on being cut out at the old sizes: slivers of two frames at once, or nothing at all).
-	var tex: Texture2D = DB.t("creatures/" + who); var n := DB.cell(tex)
-	var p0 := (at + Vector2(-n / 2.0, 3.0 - n - up)).round(); spirit.draw_texture_rect_region(tex, Rect2(p0, Vector2(-n if left else n, n)), Rect2(f * n, 0, n, n))
+func _beast(who: String, at: Vector2, move: String, i: int, to: Vector2) -> void:
+	## A spirit in the shape of one of the wild creatures, its feet at `at`: the i-th picture of a movement, seen from the side it is going.
+	var v := Clay.side_of(to); var left: bool = to.x < 0.0 and v in [0, 3, 4]
+	var z: Dictionary = Clay.of(who).sizes[""]; var cp := Clay.pic(who, 0, move, v, i); var p0 := (at + Clay.off(z, Clay.at(z, move, v, i), left)).round(); var s := cp.get_size()
+	spirit.draw_texture_rect_region(cp, Rect2(p0, Vector2(-s.x if left else s.x, s.y)), Rect2(Vector2.ZERO, s))
 
 # ---- 1.13.0: the wolf's mind. It keeps at your heel until there is a fight, then goes for whatever is fighting you: first what you struck last, then what is
 # after you, then anything hostile close by. It stays on one until that one is down or you have left it behind. It gathers, springs and bites, and comes

@@ -41,18 +41,10 @@ static var _busts := {}
 static func _bust(id: String) -> AtlasTexture:
 	## 1.18.0: an enemy's picture for its frame, at its own size: all of it if it fits, or else its head and shoulders. It used to be the middle of its sheet's square, with half of it under the frame's edge.
 	if _busts.has(id): return _busts[id]
-	var s: Dictionary = DB.species[id]; var z := int(s.size); var b: Array = s.box; var sz := Vector2i(50, 44); var pic := "creatures/" + id
-	if int(b[2]) > sz.x and int(b[2]) * 0.78 <= sz.x - 2 and String(s.plan) != "humanoid" and ResourceLoader.exists("res://assets/creatures/sized/%s_runt.png" % id):      # 1.18.1: a little too long for the frame: the smaller picture of its kind, all of it
-		pic = "creatures/sized/%s_runt" % id; z = DB.t(pic).get_height(); b = b.map(func(q): return roundi(float(q) * z / float(s.size)))
-	var at := Vector2i(int(b[0]) + (int(b[2]) - sz.x) / 2, int(b[1]) + int(b[3]) + 2 - sz.y)
-	if int(b[2]) > sz.x: at.x = int(b[0]) + int(b[2]) - sz.x + 2     # a long one: its front
-	if int(b[3]) > sz.y - 3:                                        # a tall one: from the top of its head down, and over its head if it goes on two legs
-		at.y = int(b[1]) - 3
-		if String(s.plan) == "humanoid":
-			var im: Image = DB.t("creatures/" + id).get_image(); var n := 0; var sum := 0
-			for y in range(int(b[1]), int(b[1]) + 22): for x in range(int(b[0]), int(b[0]) + int(b[2])): if im.get_pixel(x, y).a > 0.5: n += 1; sum += x
-			if n > 0: at.x = sum / n - sz.x / 2
-	at = Vector2i(clampi(at.x, 0, z - sz.x), clampi(at.y, 0, z - sz.y)); _busts[id] = DB.atlas(pic, Rect2(at, sz)); return _busts[id]
+	# 1.28.0: seen at a slant, looking out of the frame at you; a big one from the top of its head down
+	var im := Clay.pic(id, 0, "idle", 3, 0).get_image(); var out := Image.create(50, 44, false, Image.FORMAT_RGBA8); var s0 := im.get_size(); var up := 42 - s0.y if s0.y <= 40 else 3
+	var x0 := (50 - s0.x) / 2 if s0.x <= 48 or String(DB.species[id].plan) == "humanoid" else 48 - s0.x; out.blit_rect(im, Rect2i(Vector2i.ZERO, s0), Vector2i(x0, up))
+	var at := AtlasTexture.new(); at.atlas = ImageTexture.create_from_image(out); at.region = Rect2(0, 0, 50, 44); _busts[id] = at; return at
 static func _lines() -> Control:
 	## 1.18.0: two lines left open, for what you will write about an enemy once you have met it.
 	var c := Control.new(); c.custom_minimum_size = Vector2(120, 26); c.size_flags_horizontal = Control.SIZE_EXPAND_FILL; c.mouse_filter = Control.MOUSE_FILTER_IGNORE

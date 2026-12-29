@@ -71,8 +71,7 @@ static func _creature(ci: CanvasItem, card: Dictionary, tier: String, frame: int
 		for i in a.f.size():
 			if int(a.f[i]) == frame: col = i
 	if col < 0:                                                                # no card drawing of this (a creature added without one): its sprite, as it walks the world
-		var z := int(s.size); var b: Array = s.get("box", [0, 0, z, z]); var src0 := Rect2(frame * z + float(b[0]), vi * z + float(b[1]), float(b[2]), float(b[3]))
-		blit(ci, DB.t("creatures/" + String(card.sp)), src0, Vector2(foot.x - float(b[2]) / 2.0, foot.y - float(b[3])).round(), 1.0, clip, flip, mod); return
+		var o := Clay.old(frame); var cp := Clay.pic(String(card.sp), vi, String(o[0]), int(o[1]), int(o[2])); blit(ci, cp, Rect2(Vector2.ZERO, cp.get_size()), Vector2(foot.x - cp.get_width() / 2.0, foot.y - cp.get_height()).round(), 1.0, clip, flip, mod); return      # 1.28.0
 	var cw := float(a.w); var chh := float(a.h); var ab: Array = a.a[vi]; var cx := float(ab[0]) + float(ab[2]) / 2.0; var by := float(ab[1]) + float(ab[3])
 	blit(ci, DB.t("cards_%s/%s" % [tier, card.sp]), Rect2(col * cw, vi * chh, cw, chh), Vector2(foot.x - ((cw - cx) if flip else cx), foot.y - by).round(), 1.0, clip, flip, mod)
 

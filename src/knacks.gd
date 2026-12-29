@@ -189,7 +189,7 @@ func mult(c, _heavy: bool, _dir: Vector2) -> float:
 	return m
 func sure(c, dir: Vector2) -> bool:
 	## Whether this blow is a critical one whatever the odds.
-	return fade > 0.6 or (has("First Snow") > 0 and c.chill > 0.0) or (has("Weak Point") > 0 and Vector2(c.face, 0.0).dot(dir) > 0.35 and c.view == 0)
+	return fade > 0.6 or (has("First Snow") > 0 and c.chill > 0.0) or (has("Weak Point") > 0 and c.heading().dot(dir) > 0.35)
 func knock(k: float) -> float:
 	if has("Heavy Hand") > 0 and after_dash > 0.0: return maxf(k, 160.0)
 	return k

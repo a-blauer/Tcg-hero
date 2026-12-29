@@ -121,9 +121,8 @@ var tool := ""            # "axe" or "pick" while you are gathering: the weapon 
 var tool_hold := 0.0      # how much longer the tool stays out after the last blow
 const TOOL_FOR := {"wood": "axe", "loot": "axe", "stone": "pick", "ore": "pick", "crystal": "pick", "gilt_leaf": "pick", "prism_glass": "pick", "moonsilver": "pick", "starglass": "pick", "azurite": "pick", "sulphur": "pick", "coal": "pick", "mithril_ore": "pick", "adamant_ore": "pick", "salt": "pick", "lapis": "pick", "jet": "pick", "carmine": "pick", "soot": "axe"}
 const GRIP := {"w_axe": [5.0, 0.0], "w_pick": [5.0, 0.0], "w_sword": [4.5, 0.0], "w_greatsword": [9.0, 4.5], "w_dagger": [3.5, 0.0], "w_crossbow": [5.0, 11.0]}      # where the hands close on each weapon: main, second (0: one-handed)
-const BOB := [0, 1, 0, -1, -1, 0, -1, -1, 1, 0, 1, 0, 1, 0, 0, 0, 0]                                                       # how far each body frame sits down, so the shoulders move with it
 const ARM := 5.0                 # length of the upper arm and of the forearm, as drawn (after Looks.scale()). 1.5.1: 5, not 6: the whole arm is as long as a cut reaches, so it is straight at the hit and never stretches past its length
-const HANG := 4.2                # 0.92.0: how far below its shoulder a hanging hand is, before Looks.scale(): five pixels, as the townsfolk's hands hang
+const HANG := 6.0                # 0.92.0: how far below its shoulder a hanging hand is, before Looks.scale(): seven pixels, as the townsfolk's hands hang
 var hand2: Node2D                # the other hand's weapon: the second dagger
 var weapon2: Sprite2D
 var arms_b: Node2D
@@ -150,9 +149,9 @@ func _ready() -> void:
 	var net_o := NetOver.new(); net_o.who = self; net_o.z_index = 4; net_o.visible = false; add_child(net_o)      # 0.57.0: the net, when one has caught them
 	if look.is_empty(): look = Looks.fix(G.state.player.get("look", {}))
 	rig = Node2D.new(); add_child(rig); rig.add_child(Node2D.new())      # a blank first child, where the shadow is in the list stack() sorts
-	body = Sprite2D.new(); body.texture = DB.t("actors/hero_body_0"); body.hframes = 17; body.vframes = 3; body.offset = Vector2(0, -17); body.material = Looks.material(look); rig.add_child(body)
+	body = Sprite2D.new(); body.texture = DB.t("actors/hero_body_0"); body.hframes = 17; body.vframes = Looks.ROWS; body.offset = Vector2(0, -17); body.material = Looks.material(look); rig.add_child(body)
 	for nm in Looks.FACE_ORDER + ["hair", "beard", "boots", "helm", "hat"]:      # the face, hair, and what is worn on the feet and the head, are laid over the body, frame for frame, and take its colours
-		var o := Sprite2D.new(); o.hframes = 17; o.vframes = 3; o.offset = body.offset; o.visible = false; o.use_parent_material = true; body.add_child(o); worn_spr[nm] = o
+		var o := Sprite2D.new(); o.hframes = 17; o.vframes = Looks.ROWS; o.offset = body.offset; o.visible = false; o.use_parent_material = true; body.add_child(o); worn_spr[nm] = o
 	hand = Node2D.new(); hand.position = Vector2(0, -9); rig.add_child(hand)
 	weapon = Sprite2D.new(); weapon.centered = false; hand.add_child(weapon)
 	hand2 = Node2D.new(); rig.add_child(hand2); weapon2 = Sprite2D.new(); weapon2.centered = false; hand2.add_child(weapon2)
@@ -160,7 +159,7 @@ func _ready() -> void:
 	arms_f = Node2D.new(); arms_f.draw.connect(_draw_arms.bind(true)); rig.add_child(arms_f)
 	gloves_f = Node2D.new(); gloves_f.draw.connect(func(): draw_arms(gloves_f, arm_data, true, sleeve_col, glove_col, 2)); rig.add_child(gloves_f)
 	shield = Sprite2D.new(); shield.texture = DB.t("actors/w_shield_g"); shield.hframes = 6; shield.position = Vector2(0, -8); rig.add_child(shield)      # after the arms: it is strapped over the forearm (0.92.0: one picture per grade)
-	body_shadow = Atmosphere.shadow(body.texture, body.offset, true); body_shadow.centered = true; body_shadow.hframes = 17; body_shadow.vframes = 3; body.add_child(body_shadow)
+	body_shadow = Atmosphere.shadow(body.texture, body.offset, true); body_shadow.centered = true; body_shadow.hframes = 17; body_shadow.vframes = Looks.ROWS; body.add_child(body_shadow)
 	lantern = world._light(Vector2.ZERO, 2.4, Color(1.0, 0.86, 0.62)); lantern.get_parent().remove_child(lantern); add_child(lantern); lantern.position = Vector2(0, -14); lantern.remove_from_group("night_light"); lantern.add_to_group("lantern_light")
 	hp = min(float(G.state.player.hp), G.max_hp()); mana = G.max_mana()
 	if hp <= 0.0: hp = G.max_hp()
@@ -175,10 +174,10 @@ func _wear() -> void:
 	for i in 4:                                                        # 1.1.0: a zone's piece has its own picture where one is drawn (Looks.zone_art), else its grade's
 		if int(t[i]) >= 100 and not Looks.zone_art(["body", "helm", "boots", "hands"][i], int(t[i]), look): t[i] = DB.gear_art(int(t[i]))
 	if t == worn_now: return
-	worn_now = t; body.texture = DB.t(Looks.body_path(look, int(t[0]))); body_shadow.texture = body.texture
+	worn_now = t; body.texture = DB.t(Looks.body_path(look, int(t[0]))); body_shadow.texture = body.texture; Looks.paint(body.material, Looks.in_boots(look, t))
 	worn_spr.hat.visible = Looks.hat_on(look, int(t[1]))
 	if worn_spr.hat.visible: worn_spr.hat.texture = DB.t("actors/hero_hat_" + String(look.hat))
-	worn_spr.helm.visible = t[1] > 0; worn_spr.boots.visible = t[2] > 0
+	worn_spr.helm.visible = t[1] > 0; worn_spr.boots.visible = t[2] > 0 and not Looks.long_clothes(look, int(t[0]))
 	if t[1] > 0: worn_spr.helm.texture = DB.t("actors/hero_helm_%d" % t[1])
 	if t[2] > 0: worn_spr.boots.texture = DB.t(Looks.boots_path(look, int(t[2])))
 	worn_spr.hair.visible = look.hair != "bald"; worn_spr.beard.visible = look.beard != "none"
@@ -317,9 +316,8 @@ func _run_tick(dt: float, inp: Vector2, locked: bool) -> void:
 		if run_t <= 0.0: run_t = 0.17; Sfx.play(world.tread(position), 0.42, 0.15)      # (the dust at the heels: RunWind)
 
 func _run_draw(row: int) -> void:
-	## Into the wind: the whole figure leans the way it is going, and bounds with each stride.
-	var k := run_k if state == MOVE and vel.length() > 30.0 else 0.0
-	rig.position = Vector2(0, -absf(sin(anim_t * 17.0)) * 2.4 * k).round(); rig.rotation = (signf(vel.x) * 0.10 * k) if row == 0 and absf(vel.x) > 20.0 else 0.0
+	## 1.28.0: a run is drawn as a run, leaning and all; nothing is tilted or bounced any more.
+	rig.position = Vector2.ZERO; rig.rotation = 0.0
 
 func haste() -> float: return (1.6 if fury > 0.0 else 1.0) * (1.0 + G.skill_v("quick") / 100.0) * (1.0 + G.wm("quick") / 100.0) * (1.25 if arms.quick_t > 0.0 else 1.0) * arms.more.haste()
 func crit_chance() -> float: return 5.0 + float(G.bonus.crit) + G.skill_v("precision")
@@ -391,7 +389,7 @@ func _tick(dt: float) -> void:
 		flit_t -= dt
 		if flit_t <= 0.0: _flit_back()
 	if dead:
-		respawn_t -= dt
+		respawn_t -= dt; _fallen()
 		if respawn_t <= 0.0: _respawn()
 		return
 	if ease: _lay_by()
@@ -1035,11 +1033,11 @@ func _try_dash(inp: Vector2) -> void:
 
 func _ghost() -> void:
 	Net.show("ghost", position, [])
-	var g := Sprite2D.new(); g.set_meta("net_ghost", true); g.texture = body.texture; g.hframes = 17; g.vframes = 3; g.frame = body.frame; g.offset = body.offset; g.flip_h = body.flip_h; g.material = body.material; g.set_meta("net_mirror", true)
+	var g := Sprite2D.new(); g.set_meta("net_ghost", true); g.texture = body.texture; g.hframes = 17; g.vframes = Looks.ROWS; g.frame = body.frame; g.offset = body.offset; g.flip_h = body.flip_h; g.material = body.material; g.set_meta("net_mirror", true)
 	for nm in worn_spr:                                                # 1.1.2: the afterimage wears what you wear: hair, beard, hat or helm, boots (it was the bare body)
 		var src: Sprite2D = worn_spr[nm]
 		if not src.visible or src.texture == null: continue
-		var o := Sprite2D.new(); o.texture = src.texture; o.hframes = 17; o.vframes = 3; o.frame = body.frame; o.offset = src.offset; o.flip_h = body.flip_h; o.position = src.position; o.use_parent_material = true; g.add_child(o)
+		var o := Sprite2D.new(); o.texture = src.texture; o.hframes = 17; o.vframes = Looks.ROWS; o.frame = body.frame; o.offset = src.offset; o.flip_h = body.flip_h; o.position = src.position; o.use_parent_material = true; g.add_child(o)
 	g.position = position; g.modulate = Color(0.5, 0.95, 1.0, 0.55); world.ents.add_child(g)
 	var tw := g.create_tween(); tw.tween_property(g, "modulate:a", 0.0, 0.22); tw.tween_callback(g.queue_free)
 
@@ -1206,6 +1204,25 @@ func _heading(dt: float, inp: Vector2) -> Vector2:
 	elif mp.distance_to(going_mp) > 6.0: going = Vector2.ZERO
 	return going if going != Vector2.ZERO else aim
 
+var gait := 0.0; var gait_at := Vector2.ZERO                       # 1.28.0: how many pairs of steps have been taken, and where the last was: the feet go as far as the hero does, so they stay where they are set down
+func _stride(row: int) -> int:
+	## The next picture of the legs: walking, jogging or running, by how fast you go; and backward, when you step back from what you face.
+	var far := position.distance_to(gait_at); gait_at = position
+	if far > 40.0: far = 0.0                                          # (a blimp, a bed)
+	var v := vel.length(); var back: bool = v > 1.0 and ((vel.x * (1.0 if aim.x >= 0.0 else -1.0) < -0.45 * v) if row == 0 else ((vel.y if row == 1 else -vel.y) < -0.45 * v))
+	var running_: bool = run_k > 0.4 and not back; var jogs: bool = v > 58.0 and not back; var was := int(floorf(gait * 2.0))
+	gait += (-1.0 if back else 1.0) * far / (Looks.RUN_PX if running_ else (Looks.JOG_PX if v > 58.0 else Looks.WALK_PX))
+	if int(floorf(gait * 2.0)) != was and run_k <= 0.4: Sfx.play(world.tread(position), 0.35, 0.2)      # a step is heard as the foot comes down
+	return Looks.run(row, gait) if running_ else (Looks.jog(row, gait) if jogs else Looks.step(row, gait))
+
+func _fallen() -> void:
+	## 1.28.0: knocked out: down on your knees, then on your back, until you come round. (You used to vanish.)
+	var row := _row_of(aim); body.visible = true; body.frame = Looks.last(row, Looks.KNEES if respawn_t > 2.3 else Looks.LYING); body.position = Vector2.ZERO; rig.position = Vector2.ZERO; rig.rotation = 0.0
+	if respawn_t <= 2.3: body.flip_h = aim.x < 0.0
+	for nm in worn_spr: worn_spr[nm].frame = body.frame; worn_spr[nm].flip_h = body.flip_h
+	body_shadow.frame = body.frame; body_shadow.flip_h = body.flip_h; body.modulate = Color.WHITE
+	for n in [hand, hand2, shield, arms_f, arms_b, gloves_f]: n.visible = false
+
 func _animate(dt: float, inp: Vector2) -> void:
 	var aim_kept := aim                                                # 1.12.0: a charged attack may turn the figure round on its own while you go on aiming where you like
 	if state == ATTACK and atk_full: face = Vector2.from_angle(atk_dir.angle() + lerpf(swing_from, swing_to, 1.0 - pow(1.0 - clampf(atk_t / maxf(0.01, float(atk[1])), 0.0, 1.0), 3.0)) - 0.5 * signf(swing_to))
@@ -1214,23 +1231,20 @@ func _animate(dt: float, inp: Vector2) -> void:
 	elif state == DASH: aim = dash_dir                                 # 1.17.0: a dash is drawn the way it goes, not the way you point; and one up or down from behind or in front, not side on
 	else: aim = _heading(dt, inp)
 	anim_t += dt
-	if hurt_t > 0.0: body.frame = 9
-	elif state == DASH: body.frame = 8
-	elif state == CAST and cast_kind in ["hop", "pounce", "leap", "dive", "roll", "zip"]: body.frame = 8 if cast_kind in ["hop", "roll", "zip"] or cast_t > cast_len * 0.35 else 11
-	elif state == ATTACK and arms.shoots() and tool == "" and inp.length() > 0.1 and moving_shot(): body.frame = 2 + int(anim_t * 9.0) % 6      # 1.12.0: you walk while you shoot; the arms do the rest
-	elif state == ATTACK and atk_t < 0.0: body.frame = 12
-	elif state == ATTACK and atk_t < float(atk[1]) + 0.08: body.frame = 10 + (combo % 2)
-	elif darting(): body.frame = 8
-	elif state == CHARGE and arms.shoots() and inp.length() > 0.1: body.frame = 2 + int(anim_t * 7.0) % 6
-	elif state in [GUARD, STANCE, CHARGE]: body.frame = 12
-	elif state == CHANNEL: body.frame = 13 + int(anim_t * 6.0) % 2
-	elif inp.length() > 0.1 and state != CHANNEL and state != STANCE: 
-		body.frame = 2 + int(anim_t * (17.0 if run_k > 0.4 else 11.0)) % 6
-		step_t -= dt
-		if step_t <= 0.0 and run_k <= 0.4: step_t = 0.28; Sfx.play(world.tread(position), 0.35, 0.2)
-	else: body.frame = int(anim_t * 2.0) % 2
-	var row := _row_of(aim)
-	body.frame = body.frame % 17 + 17 * row
+	var row := _row_of(aim); var fr := -1; var steps := inp.length() > 0.1; var pic := int(anim_t * 2.0) % 2      # pic: one of the first seventeen; fr: a picture of the legs, wherever it is
+	if hurt_t > 0.0: pic = 9
+	elif state == DASH: pic = 8
+	elif state == CAST and cast_kind in ["hop", "pounce", "leap", "dive", "roll", "zip"]: pic = 8 if cast_kind in ["hop", "roll", "zip"] or cast_t > cast_len * 0.35 else 11
+	elif state == ATTACK and arms.shoots() and tool == "" and steps and moving_shot(): fr = _stride(row)      # 1.12.0: you walk while you shoot; the arms do the rest
+	elif state == ATTACK and atk_t < 0.0: pic = 12
+	elif state == ATTACK and atk_t < float(atk[1]) + 0.08: pic = 10 + (combo % 2)
+	elif darting(): pic = 8
+	elif state == CHARGE and arms.shoots() and steps: fr = _stride(row)
+	elif state in [GUARD, STANCE, CHARGE]: pic = 12
+	elif state == CHANNEL: pic = 13 + int(anim_t * 6.0) % 2
+	elif steps: fr = _stride(row)
+	if fr < 0: gait_at = position; gait = floorf(gait * 2.0) / 2.0 + 0.02      # (the next step begins as a foot comes down)
+	body.frame = fr if fr >= 0 else row * Looks.COLS + pic
 	body.flip_h = aim.x < 0.0 and row == 0                             # only the side view is turned: facing us or away the figure is not the same on both sides (scarf, deck box)
 	var lk := kn.look(); wind_.tick(dt, position, vel, bool(lk[7]), bool(lk[4]), world, state == DASH, dash_dir)
 	kn_b.queue_redraw(); kn_f.queue_redraw(); rig.modulate.a = 1.0 - 0.6 * kn.fade
@@ -1268,7 +1282,7 @@ func _animate(dt: float, inp: Vector2) -> void:
 	if row != 0: s_main = base + Vector2(float(sh[0]), float(sh[1])); s_off = base + Vector2(float(sh[2]), float(sh[3]))      # facing us the sword arm is on our left; facing away, on our right
 	_wear()
 	for nm in worn_spr: worn_spr[nm].frame = body.frame; worn_spr[nm].flip_h = body.flip_h
-	var moving := inp.length() > 0.1 and state == MOVE; var stride := sin(TAU * fposmod(anim_t * 11.0 / 6.0, 1.0)) if moving else 0.0      # one swing of the arms to one cycle of the six walking frames
+	var moving := inp.length() > 0.1 and state == MOVE; var stride := cos(TAU * gait) if moving else 0.0      # the arms swing against the legs: as the right foot comes down ahead, the right hand is behind
 	calm_t = calm_t + dt if (state == MOVE and buffered <= 0.0) else 0.0
 	var sheathed: bool = at_ease()                                     # 1.27.0: always, indoors (it was drawn again by a click)
 	if HoldPose.takes(self):                                           # 1.12.0: everything that is not swung stands as HoldPose says

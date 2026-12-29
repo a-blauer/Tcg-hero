@@ -156,4 +156,4 @@ func _process(dt: float) -> void:
 	t += dt
 	if fig == null: return
 	if t > 6.0: t = 0.0; face = [1, 0, 2][([1, 0, 2].find(face) + 1) % 3]      # they turn by themselves now and then
-	Looks.pose(fig, (2 + int(t * 9.0) % 6) + 17 * face)
+	Looks.pose(fig, Looks.step(face, t * 1.5))

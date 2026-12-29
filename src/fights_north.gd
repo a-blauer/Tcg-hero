@@ -76,7 +76,7 @@ class CinderTyrant extends BossFight:
 	func wing() -> void: start("wing"); wind(0.8); at(0.8, func(): keep(2.4); drag(-74.0, 2.4)); for i in 5: at(1.0 + i * 0.4, func(): spread(3 + i % 2, 0.7, 150.0, 0.7, "flame")); end(3.6, 1.8)
 	func sky() -> void:                                              # it goes up, and the mountain falls; then it lands on you
 		start("sky"); wind(0.8, 0.01); cry(1.0); at(0.8, func(): take_off(0.45)); for i in 16: at(1.3 + i * 0.2, func(): mark(yp(0.4) if i % 4 == 0 else rim(randf() * TAU, sqrt(randf()) * 0.92), 23.0, 0.95, 1.0, {"el": "fire"}))
-		at(4.6, func(): soar(56.0, 1.6, 1.9, {"follow": 0.45, "pace": 98.0, "el": "fire", "push": 320.0}, func(p): w.shake = 8.0; Sfx.play("boom", 0.8); surge(p, 120.0, 260.0, 0.9, "fire", [[randf() * TAU, 0.6]]))); end(6.8, 2.6)
+		at(4.6, func(): soar(56.0, 1.6, 1.9, {"follow": 0.45, "pace": 98.0, "el": "fire", "push": 320.0}, func(p): w.shake = 8.0; Sfx.play("boom", 0.8); brim(0.95, "fire", ways(2, 0.5), 0.0, p); at(0.95, func(): jab(0.3); pour(120.0, 260.0)))); end(7.6, 2.4)      # 1.28.0: the fire stands round it for a moment before it rolls out
 	func ended() -> void: hide(false)
 
 # ================================================================== the crystal highlands
@@ -120,7 +120,7 @@ class PrismEye extends BossFight:
 		if phase > 1: at(1.3, func(): wind(0.8, 0.01); var q := yp(0.3); for m in things("crystal_p"): var a: Vector2 = m.position; lane(a, (q - a).normalized(), 330.0, 7.0, 0.85, 1.1, {"el": "crystal"})); at(2.15, func(): strike(0.3))
 		end(1.6 if phase == 1 else 2.7, 1.5)
 	func stare() -> void: start("stare"); wind(1.0, 1.2); at(0.0, func(): beam(c.position, c.dir, 260.0, 8.0, 1.0, 2.8, 0.55 if randf() < 0.5 else -0.55, 1.1, "light", {"me": true, "mouth": Vector2(12, -71)})); at(1.0, func(): keep(2.8)); end(4.0, 1.9)
-	func rings() -> void: start("rings"); wind(0.8, 0.01); var g := randi() % 18; for i in 2: at(0.7 + i * 0.8, func(): jab(0.2); burst(18, 92.0, 0.7, "glint", g + i * 6, 4)); end(2.5, 1.3)
+	func rings() -> void: start("rings"); var a := randf() * TAU; for i in 2: at(i * 1.6, func(): wind(1.35, 0.01); orbs(18, 1.35, {"look": "glint", "gaps": ways(1, 0.66, a + i * 2.1)})); at(1.35 + i * 1.6, func(): jab(0.2); loose(96.0)); end(3.4, 1.3)
 	func wheel() -> void: start("wheel"); at(0.0, func(): hop(home, 0.6, 16.0)); at(0.65, func(): wind(0.9, 0.01); var a := randf() * TAU; var way := 0.6 if randf() < 0.5 else -0.6; for i in 3: beam(home, Vector2.RIGHT.rotated(a + i * TAU / 3.0), 215.0, 6.0, 0.95, 5.2, way, 1.0, "light", {"me": true})); at(1.6, func(): keep(5.0)); at(4.0, func(): for e in c.extra: if String(e.kind) == "beam": e.spin = -float(e.spin)); end(6.9, 2.2)
 
 class PrismSovereign extends BossFight:

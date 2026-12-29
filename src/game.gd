@@ -1594,7 +1594,7 @@ func card_art(card: Dictionary) -> Array:
 	## What is printed on a card, for the press to show: [picture, its size, the part of it, {biome}].
 	if is_spell(card):
 		var ic: Texture2D = DB.icon(String(Ring.SPELL_ICON[card.spell])); return [ic, ic.get_width(), Rect2(Vector2.ZERO, ic.get_size()), {"biome": ""}]
-	var z := int(DB.species[card.sp].size); return [DB.t("creatures/" + String(card.sp)), z, Rect2(0, int(card.v) * z, z, z), DB.species[card.sp]]
+	var cp := Clay.pic(String(card.sp), int(card.v)); return [cp, int(maxf(cp.get_width(), cp.get_height())), Rect2(Vector2.ZERO, cp.get_size()), DB.species[card.sp]]
 
 func ink_cost(card: Dictionary, b: Dictionary) -> Dictionary:
 	## The ink one card takes to print at this press: its creature's own colours, more for a rarer form, more again on a finer press, and the mark on its back.

@@ -148,15 +148,14 @@ static func life_mode() -> String:
 
 static func idle_pose(tm: float, seed: int, row: int) -> Array:
 	## [frame, flip or -1]: someone standing still breathes (the sheet's two idle frames), and now and then looks to one side and then the
-	## other (the side view, turned each way), or rests their weight on one foot (the front view's contact frames: both feet down, one arm a
-	## little forward). row: 0 side, 1 front, 2 back, as they face. With Scene life off, only the breath.
+	## other (the side view, turned each way), or puts their hands on their hips. row: 0 side, 1 front, 2 back, as they face. With Scene life off, only the breath.
 	var breath := int(tm * 1.4) % 2
 	if life_mode() == "off" or row == 0: return [row * 17 + breath, -1]
 	var per := 9.0 + float(absi(seed) % 5) * 1.1; var c := fmod(tm + float(absi(seed) % 97) * 0.37, per)
 	if c > per - 2.8:                                                  # a look round: one way, then the other
 		var first := absi(seed) % 2 == 0
 		return [breath, 1 if (c < per - 1.4) == first else 0]
-	if row == 1 and c > per * 0.40 and c < per * 0.40 + 1.1: return [17 + (2 if absi(seed) % 3 == 0 else 5), -1]      # weight on one foot
+	if row == 1 and c > per * 0.30 and c < per * 0.30 + 2.6 and absi(seed) % 3 != 0: return [Looks.last(1, Looks.HIPS), -1]      # hands on the hips
 	return [row * 17 + breath, -1]
 
 # ------------------------------------------------------------------ each frame

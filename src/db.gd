@@ -1216,14 +1216,13 @@ var tex_seen := {}
 func spare() -> void:
 	## 1.18.0: lets go of the creatures' sheets that nobody has been drawn from for a while. All of them together are close to three gigabytes, and somebody who
 	## walks through all twelve zones in one sitting used to end up holding most of that. World asks for it every so often.
-	var now := Time.get_ticks_msec() / 1000
-	for pass_ in 2:                                                 # first the single pictures cut from them (creature_frame), then the sheets
-		for k in tex.keys():
-			if not (String(k).begins_with("c:") if pass_ == 0 else String(k).begins_with("creatures/")): continue
-			var q: Texture2D = tex[k]
-			if q == null: continue
-			if q.get_reference_count() > 2 or not tex_seen.has(k): tex_seen[k] = now      # (this list holds it, and so does q)
-			elif now - int(tex_seen[k]) > SHEET_STAYS: tex.erase(k); tex_seen.erase(k)
+	var now := Time.get_ticks_msec() / 1000; Clay.spare()
+	for k in tex.keys():
+		if not String(k).begins_with(Clay.DIR): continue
+		var q: Texture2D = tex[k]
+		if q == null: continue
+		if q.get_reference_count() > 2 or not tex_seen.has(k): tex_seen[k] = now      # (this list holds it, and so does q)
+		elif now - int(tex_seen[k]) > SHEET_STAYS: tex.erase(k); tex_seen.erase(k)
 
 func portrait(actor: String, small := false) -> Texture2D:
 	## A person's portrait, head and shoulders, drawn at three times the detail of their sprite (art_src/gen_portraits.py): 64 px, or 32 px for a row in a list.
@@ -1291,24 +1290,16 @@ func prop_tex(id: String, n := 0) -> AtlasTexture:
 	if not tex.has(key): tex[key] = atlas(String(m.get("sheet", "world/looks")), Rect2(lk[i][0], lk[i][1], m.w, m.h)) if not lk.is_empty() else (atlas(String(m.own[0]), Rect2(m.own[1], m.own[2], m.w, m.h)) if m.has("own") else atlas(String(m.get("sheet", "world/props")), Rect2(m.x, m.y, m.w, m.h)))      # 1.18.0: "sheet": a piece kept on another sheet; "own": the same, with its place there (art280_yards.py)
 	return tex[key]
 
-func cell(sheet: Texture2D) -> int:
-	## The side of one frame of a creature's sheet: one row of frames for an enemy, five (its looks) for a wild creature or a boss.
-	return sheet.get_height() if sheet.get_width() >= sheet.get_height() * 15 else sheet.get_height() / 5
-
-func creature_frame(sp: String, v: int, frame: int) -> AtlasTexture:
-	var key := "c:%s:%d:%d" % [sp, v, frame]
-	if not tex.has(key):
-		var z: int = int(species[sp].size); tex[key] = atlas("creatures/" + sp, Rect2(frame * z, v * z, z, z))
-	return tex[key]
+func creature_frame(sp: String, v: int, frame: int) -> AtlasTexture: return Clay.picture(sp, v, frame)      # one plain picture of a creature
 
 func draw_creature(ci: CanvasItem, sp_id: String, v: int, frame: int, into: Rect2, mod := Color.WHITE, flip := false, max_scale := 3) -> void:
 	## Draws one creature standing on the bottom edge of `into`, as large as whole-pixel scaling allows.
 	## Creatures are drawn to scale in the world, so a card or a list has to zoom in on the small ones.
-	var s = species[sp_id]; var z := int(s.size); var b: Array = s.get("box", [0, 0, z, z])
-	var k: float = clampf(floor(min(into.size.x / float(b[2]), into.size.y / float(b[3]))), 1.0, float(max_scale))
-	if float(b[2]) > into.size.x or float(b[3]) > into.size.y: k = min(into.size.x / float(b[2]), into.size.y / float(b[3]))
-	var w := float(b[2]) * k; var h := float(b[3]) * k
-	ci.draw_texture_rect_region(t("creatures/" + sp_id), Rect2(into.position.x + (into.size.x - w) / 2.0, into.end.y - h, -w if flip else w, h), Rect2(frame * z + float(b[0]), v * z + float(b[1]), float(b[2]), float(b[3])), mod)
+	var o := Clay.old(frame); var tx := Clay.pic(sp_id, v, String(o[0]), int(o[1]), int(o[2])); var b := tx.get_size()
+	var k: float = clampf(floorf(minf(into.size.x / b.x, into.size.y / b.y)), 1.0, float(max_scale))
+	if b.x > into.size.x or b.y > into.size.y: k = minf(into.size.x / b.x, into.size.y / b.y)
+	var w := b.x * k; var h := b.y * k
+	ci.draw_texture_rect_region(tx, Rect2(into.position.x + (into.size.x - w) / 2.0, into.end.y - h, -w if flip else w, h), Rect2(Vector2.ZERO, b), mod)
 
 func form_name(sp: String, v: int) -> String:
 	## 1.7.0: a creature by its rarity and its name ("Rare Burrow Fox"). The forms used to have names of their own (Wildmark, Pale, Gilded).

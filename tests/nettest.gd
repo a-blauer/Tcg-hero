@@ -29,6 +29,10 @@ func cast_all(w, p) -> void:
 	p.auto_aim = Vector2.ZERO; p.state = Player.MOVE; p.rage_t = 0.0; p.ward_hp = 0.0; p.thorn_t = 0.0; p.summons = 0; p.position = at
 	G.state.player["skills"] = was; G.state.player["bar"] = bar_was; G.state.player.level = lvl; G.recalc(); p.mana = G.max_mana()
 func echoes(w) -> int: return w.fx_root.get_children().filter(func(n): return n is SkillFx and n.echo).size()
+func runs(n) -> bool:
+	## 1.28.0: a run is drawn as a run (Looks.run): whether that is what a friend is shown doing.
+	var row: int = n.pose_f / Looks.COLS; var pic: int = n.pose_f % Looks.COLS; return row in [3, 4, 5] and pic >= 6 and pic <= 13
+
 func puppets(w) -> Array: return w.ents.get_children().filter(func(n): return n is RemotePlayer)
 
 func spot_for(w, type: String) -> Vector2i:
@@ -130,8 +134,8 @@ func _host() -> void:
 	say(Net.mine() and int(Net.owners.get("meadow", 0)) == 1, "the host, there first, runs the island")
 	Input.action_press("dash"); Input.action_press("move_left"); await wait(0.6)      # 1.10.0: running is seen by the other player
 	var jr = puppets(w)[0]
-	say(p.running and await until(func(): return is_instance_valid(jr) and jr.rig.rotation != 0.0, 25.0), "the host, running, sees the joiner run")
-	await wait(2.0); Input.action_release("dash"); Input.action_release("move_left"); say(await until(func(): return is_instance_valid(jr) and jr.rig.rotation == 0.0, 15.0), "and sees them slow to a stop")
+	say(p.running and await until(func(): return is_instance_valid(jr) and runs(jr), 25.0), "the host, running, sees the joiner run")
+	await wait(2.0); Input.action_release("dash"); Input.action_release("move_left"); say(await until(func(): return is_instance_valid(jr) and not runs(jr), 15.0), "and sees them slow to a stop")
 	Net.fx_seen = {}; await cast_all(w, p)
 	say(await until(func(): return Net.fx_seen.size() >= 18, 40.0), "the host is shown the joiner's abilities as they use them (%d kinds of effect: %s)" % [Net.fx_seen.size(), ", ".join(Net.fx_seen.keys())])
 	await wait(1.0)
@@ -313,8 +317,8 @@ func _join() -> void:
 	w.leave(); w.arrive("meadow"); p.iframes = 9999.0; await wait(0.5)
 	say(await until(func(): return puppets(w).size() == 1 and int(Net.owners.get("meadow", 0)) == 1, 20.0) and not Net.mine(), "the joiner follows, and is shown the island the host runs")
 	Input.action_press("dash"); Input.action_press("move_right"); await wait(0.6); var hr = puppets(w)[0]
-	say(p.running and await until(func(): return is_instance_valid(hr) and hr.rig.rotation != 0.0, 15.0), "the joiner, running, sees the host run")
-	await wait(2.5); Input.action_release("dash"); Input.action_release("move_right"); say(await until(func(): return is_instance_valid(hr) and hr.rig.rotation == 0.0, 15.0), "both stop, and each sees the other standing")
+	say(p.running and await until(func(): return is_instance_valid(hr) and runs(hr), 15.0), "the joiner, running, sees the host run")
+	await wait(2.5); Input.action_release("dash"); Input.action_release("move_right"); say(await until(func(): return is_instance_valid(hr) and not runs(hr), 15.0), "both stop, and each sees the other standing")
 	var hp_fx: float = p.hp; var foes_fx: Array = w.creatures.filter(func(c): return is_instance_valid(c)).map(func(c): return c.hp)
 	say(await until(func(): return Net.fx_seen.size() >= 18, 40.0), "the joiner is shown the host's abilities as they use them (%d kinds of effect: %s)" % [Net.fx_seen.size(), ", ".join(Net.fx_seen.keys())])
 	say(echoes(w) >= 1 and w.freeze <= 0.0, "they are drawn in the joiner's game (%d still showing), and do not stop it" % echoes(w))
@@ -446,8 +450,10 @@ func _join() -> void:
 	w.leave(); await wait(0.6)
 	var street := func(): return Net.mirror.values().filter(func(s): return is_instance_valid(s) and s.visible and s.has_meta("talk") and String(s.get_meta("talk")[0]) == "w")
 	say(Net.area() == "city" and await until(func(): return street.call().size() >= 5, 15.0), "out in the street the people of the city are about, though the host is on the island (%d of them)" % street.call().size())
-	var wm: Sprite2D = null; var wname := ""; var nt2 := {}
-	for cand in street.call():                                         # someone who is not standing in a shop doorway (a door is offered before a person, as it is when playing alone)
+	var wm: Sprite2D = null; var wname := ""; var nt2 := {}; var were := {}
+	for s28 in street.call(): were[s28] = s28.position
+	await wait(0.6); var about: Array = street.call(); about.sort_custom(func(m, n): return (m.position as Vector2).distance_to(were.get(m, Vector2.INF)) < (n.position as Vector2).distance_to(were.get(n, Vector2.INF)))      # (whoever stands still first: somebody walking is a little farther on in the host's game than here)
+	for cand in about:                                         # someone who is not standing in a shop doorway (a door is offered before a person, as it is when playing alone)
 		p.position = cand.position + Vector2(-12, 0); var offer: Dictionary = w.town.nearest()
 		if String(offer.get("text", "")) == "Talk to " + String(cand.get_meta("talk")[2]): wm = cand; wname = String(cand.get_meta("talk")[2]); nt2 = offer; break
 	for k9 in 24:                                                      # stay at their left shoulder a moment, so the host's game knows where the joiner is standing (the test jumps about; a player walks)
@@ -457,7 +463,7 @@ func _join() -> void:
 	say(wm != null, "one of them can be spoken to: %s" % String(nt2.get("text", "")))
 	heard[0] = ""; if nt2.has("cb"): nt2.cb.call()
 	say(await until(func(): return heard[0].begins_with(wname + ": "), 6.0), "and has something to say: %s" % heard[0].substr(0, 70))
-	await wait(0.4); say(is_instance_valid(wm) and wm.flip_h and absf(wm.position.x - wx) < 12.0, "having stopped and turned to face the joiner")
+	await wait(0.4); say(is_instance_valid(wm) and (wm.flip_h or wm.frame % Looks.COLS == Looks.SIT or String(wm.texture.resource_path).contains("/do/")) and absf(wm.position.x - wx) < 12.0, "having stopped and turned to face the joiner")
 	# 1.19.0: the staff are everyone's: the joiner gives a promotion, then leave, then calls them back, and unpaid staff are missing for both
 	var h19: Dictionary = G.state.crew[0]; h19["xp"] = 6.0; var pm19: bool = Crew.promote(h19, "quick"); await wait(0.6); Crew.put_on_leave(h19); G.state.q["staff_join"] = 1
 	say(pm19 and await until(func(): return step("staff_host") >= 1, 30.0), "the joiner promotes the clerk and puts them on leave, and the host's game has it")

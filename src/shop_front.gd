@@ -119,7 +119,7 @@ func _crate_cards(n: Node2D) -> void:
 
 func _walker(anywhere: bool) -> void:
 	## Someone going about their day along the pavement or across the square.
-	var s := Sprite2D.new(); s.texture = DB.t("actors/villager_" + DB.TOWNSFOLK[randi() % DB.TOWNSFOLK.size()]); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -17)
+	var s := Sprite2D.new(); s.texture = DB.t("actors/villager_" + DB.TOWNSFOLK[randi() % DB.TOWNSFOLK.size()]); s.hframes = 17; s.vframes = Looks.ROWS; s.offset = Vector2(0, -17)
 	var child := randf() < 0.15
 	if child: s.texture = DB.t(Looks.child(randi()))                     # 0.92.0: a child drawn at a child's size, not a grown-up shrunk
 	Looks.vary(s, s.texture.resource_path, randf())
@@ -151,7 +151,7 @@ func _process(dt: float) -> void:
 		if way.is_empty(): s.queue_free(); walkers.erase(w); continue
 		var to: Vector2 = way[0] - s.position
 		if to.length() < 2.0: way.pop_front(); continue
-		s.position += to.normalized() * minf(float(w.v) * dt, to.length()); s.frame = 2 + int(w.t * 8.0) % 6 + _face(w, s, to)
+		s.position += to.normalized() * minf(float(w.v) * dt, to.length()); Looks.go(s, _face(w, s, to), float(w.v) * dt)
 		if w.get("look", false) and not w.get("done", false) and absf(to.y) < 1.0:      # passing a window: some stop and look in
 			for p in pane_at:
 				if absf(s.position.x - (float(p[0]) + float(p[1])) / 2.0) < 2.0 and absf(s.position.x - float(g.dc)) > 3.0 * T: w["stop"] = randf_range(1.6, 3.2); w["done"] = true; s.position.y = float(g.y1) + 52.0; break

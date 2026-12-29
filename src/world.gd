@@ -1015,13 +1015,13 @@ func _lot_dress(id: String) -> void:
 			var m: Dictionary = DB.props[String(b.id)]; s.texture = DB.prop_tex(String(b.id)); s.offset = Vector2(-int(m.w) / 2, -int(m.h) + 2); s.position = Vector2((b.t.x + int(b.tw) / 2.0) * T, (b.t.y + int(b.th)) * T)
 		ents.add_child(s); nodes.append(s)
 		if String(b.role) == "machine":                                  # someone works each machine, back to the room; they stop when the place is paused
-			var g := Sprite2D.new(); g.texture = DB.t("actors/villager_" + DB.VILLAGERS[(hash(lid) + n_work * 5) % DB.VILLAGERS.size()]); g.hframes = 17; g.vframes = 3; g.offset = Vector2(0, -17); g.frame = 34
+			var g := Sprite2D.new(); g.texture = DB.t("actors/villager_" + DB.VILLAGERS[(hash(lid) + n_work * 5) % DB.VILLAGERS.size()]); g.hframes = 17; g.vframes = Looks.ROWS; g.offset = Vector2(0, -17); g.frame = 34
 			g.position = s.position + Vector2(-6 + n_work * 5, 13); Looks.vary(g, g.texture.resource_path, fmod(0.13 + n_work * 0.29, 1.0)); g.set_meta("net_mirror", true); g.set_meta("worker", true); ents.add_child(g); nodes.append(g); n_work += 1
 			if on: var tw := g.create_tween().set_loops(); tw.tween_callback(func(): g.frame = 49 if g.frame != 49 else 50).set_delay(0.34 + n_work * 0.05)
 		if String(b.role) == "desk": desk = s.position
 	var mid := Vector2((r.position.x + r.size.x / 2.0) * T, (r.position.y + 4.5) * T)
 	if desk != Vector2.ZERO:                                           # the foreman, in front of the desk
-		var k := Sprite2D.new(); k.texture = DB.t("actors/merchant"); k.hframes = 17; k.vframes = 3; k.offset = Vector2(0, -17); k.frame = 17; k.position = desk + Vector2(-8, 13); Looks.vary(k, "merchant", fmod(float(hash(lid) % 100) / 100.0, 1.0)); k.set_meta("net_mirror", true); k.set_meta("keeper", true)
+		var k := Sprite2D.new(); k.texture = DB.t("actors/merchant"); k.hframes = 17; k.vframes = Looks.ROWS; k.offset = Vector2(0, -17); k.frame = 17; k.position = desk + Vector2(-8, 13); Looks.vary(k, "merchant", fmod(float(hash(lid) % 100) / 100.0, 1.0)); k.set_meta("net_mirror", true); k.set_meta("keeper", true)
 		ents.add_child(k); nodes.append(k)                              # 0.92.0: the room is lit by its own lamps (ShopRoom), not a light over the foreman
 		town.things.append({"pos": k.position + Vector2(0, 6), "r": 28.0, "text": "Talk to the foreman", "cb": town.open_lot.bind(lid), "poi": "house"})
 		G.toast.emit("Foreman: %s" % lot_report(id), "house")
@@ -1055,7 +1055,7 @@ func _house_dress(id: String) -> void:
 				seat_at(sp, path, tb[int(f[2])], String(f[0]))
 			else: perch(sp, path, Vector2((r.position.x + int(f[0]) + 0.5) * T, (r.position.y + int(f[1]) + 1) * T))
 			Looks.vary(sp, path, fmod(0.07 + n_f * 0.23, 1.0)); sp.set_meta("net_mirror", true); sp.set_meta("folk", true); ents.add_child(sp); nodes.append(sp); n_f += 1; continue
-		var g := Sprite2D.new(); g.texture = DB.t("actors/villager_" + DB.VILLAGERS[(hash(id) + n_f * 7) % DB.VILLAGERS.size()]); g.hframes = 17; g.vframes = 3; g.offset = Vector2(0, -17); g.frame = int(f[2]); g.flip_h = bool(f[3])
+		var g := Sprite2D.new(); g.texture = DB.t("actors/villager_" + DB.VILLAGERS[(hash(id) + n_f * 7) % DB.VILLAGERS.size()]); g.hframes = 17; g.vframes = Looks.ROWS; g.offset = Vector2(0, -17); g.frame = int(f[2]); g.flip_h = bool(f[3])
 		Looks.vary(g, g.texture.resource_path, fmod(0.07 + n_f * 0.23, 1.0)); g.position = Vector2((r.position.x + float(f[0])) * T, (r.position.y + float(f[1])) * T); g.set_meta("net_mirror", true); g.set_meta("folk", true)
 		ents.add_child(g); nodes.append(g); n_f += 1
 		if String(f[4]) == "work": var tw := g.create_tween().set_loops(); tw.tween_callback(func(): g.frame = 49 if g.frame != 49 else 50).set_delay(0.36 + n_f * 0.04)
@@ -1071,7 +1071,7 @@ func _house_dress(id: String) -> void:
 			if Lighting.KINDS.has(String(pm.get("light", ""))): nodes.append(Lighting.spot(light_root, String(pm.light), s2.position + s2.offset + Vector2(float(pm.get("lx", int(pm.w) / 2)), float(pm.get("ly", int(pm.h) / 2)))))
 	var ct: Dictionary = house_bits(id)[0]; var mid := float(ct.t.x) + int(ct.tw) / 2.0
 	var kp := Vector2(mid * T, (float(ct.t.y) - 0.4) * T)               # the keeper, behind the counter
-	var k := Sprite2D.new(); k.texture = DB.t(String(sh.actor)); k.hframes = 17; k.vframes = 3; k.offset = Vector2(0, -17); k.frame = 17; k.position = kp; k.set_meta("net_mirror", true); k.set_meta("keeper", true)
+	var k := Sprite2D.new(); k.texture = DB.t(String(sh.actor)); k.hframes = 17; k.vframes = Looks.ROWS; k.offset = Vector2(0, -17); k.frame = 17; k.position = kp; k.set_meta("net_mirror", true); k.set_meta("keeper", true)
 	if float(sh.hue) > 0.0: Looks.vary(k, String(sh.actor), float(sh.hue))      # 0.92.0: in palette colours of its own, not a tint
 	ents.add_child(k); nodes.append(k)
 	var cp := Vector2(mid * T, (float(ct.t.y) + 1.4) * T)
@@ -1087,9 +1087,7 @@ func seat_at(s: Sprite2D, path: String, table: Sprite2D, side: String) -> void:
 	s.texture = st[0]; s.centered = false; s.flip_h = left; s.position = Vector2(roundf(at.x), table.position.y + 1.0); s.offset = Vector2(-(31.0 - hip.x) if left else -hip.x, roundf(at.y) - s.position.y - hip.y); s.set_meta("seat", side)
 func perch(s: Sprite2D, path: String, foot: Vector2) -> void:
 	## Someone up on a bar stool, their back to the room: all of them above the hips, set on its cushion. foot: the middle of the stool's tile, at its near edge.
-	var im: Image = (DB.t(path) as Texture2D).get_image()
-	if im.is_compressed(): im.decompress()
-	im.convert(Image.FORMAT_RGBA8); var fr := im.get_region(Rect2i(0, 80, 32, 40)); var bot := fr.get_used_rect().end.y - 1; var cut := fr.get_region(Rect2i(0, 0, 32, bot - 4))
+	var cut: Image = Looks.cut(path, Looks.other(2, Looks.SIT)).get_image().get_region(Rect2i(0, 0, 32, int(Looks.d().hip[1]) + 2))
 	s.texture = ImageTexture.create_from_image(cut); s.centered = false; s.position = foot + Vector2(0, 1); s.offset = Vector2(-16, -20 - cut.get_height()); s.set_meta("seat", "stool")
 
 func _tavern_tables(tables: Array) -> Array:
@@ -2909,10 +2907,21 @@ func spawn_spar(pos: Vector2) -> void:
 func _tell_all(text: String, icon: String) -> void:
 	## Something to tell everyone who is here, from the game that runs the place.
 	Net.air_on(Net.WORLD); G.toast.emit(text, icon); Net.air_off()
+func _warm(p: Dictionary) -> void:
+	## 1.28.0: you are getting near a boss: its pictures are fetched before it is there.
+	var b := String(p.get("biome", ""))
+	match String(p.kind):
+		"arena", "dboss": Clay.warm(String(DB.ISLE_BOSS.get(b, "")))
+		"rare": if BossBook.lair(b, String(p.get("lair", p.get("name", "")))) != "": Clay.warm("beasts/" + b)
+		"outpost": Clay.warm("chiefs/" + String(p.get("key", "")))
+		"bossroom": Clay.warm(cave_boss())
+func cave_boss() -> String:
+	## Who is at the bottom of this one. (The zones' own bosses stay in their zones.)
+	var ids: Array = DB.by_biome["boss"].filter(func(x): return x != "boss_final" and not DB.ISLE_BOSS.values().has(x)); return "boss_final" if zone.get("vault", false) else String(ids[int(zone.poi) % ids.size()])
 func spawn_boss(sp: String, lvl: int, pos: Vector2, tag: String) -> Creature:
 	var inst := {"sp": sp, "v": max(2, G.roll_variant(4.0)), "mods": ["elder"] if DB.species[sp].boss else ["giant", "elder"], "lvl": lvl, "boss": true, "tag": tag}
 	if tag.begins_with("isle_"): inst["look"] = 0
-	if tag.begins_with("beast_") and ResourceLoader.exists("res://assets/creatures/beasts/%s.png" % tag.trim_prefix("beast_")): inst["art"] = "beasts/" + tag.trim_prefix("beast_")      # 1.7.0: each great beast its own drawing
+	if tag.begins_with("beast_") and Clay.has("beasts/" + tag.trim_prefix("beast_")): inst["art"] = "beasts/" + tag.trim_prefix("beast_")      # 1.7.0: each great beast its own drawing
 	boss = spawn_creature(inst, pos); give_fight(boss, pos); var was_src := Sfx.src; Sfx.src = pos; Net.air_on(Net.WORLD); Sfx.play("boom", 0.8); shake = 4.0; Net.air_off(); Sfx.src = was_src; return boss
 func give_fight(who: Creature, at: Vector2) -> void:
 	## 1.7.0: one of the thirty-six (BossBook) fights by a script of its own, on the ground round this spot.
@@ -3048,6 +3057,7 @@ func _poi_tick() -> void:
 			if true:      # 0.78.0: a place with a name: it is said the first time you come to it, and that is worth a little
 				var px_n: int = int(DB.PLACE_XP) * maxi(1, G.level_of(String(p.biome))); G.add_xp(px_n); G.state.stats["places"] = int(G.state.stats.get("places", 0)) + 1
 				hud.place(String(p.name), String(DB.LORE[String(p.name)]) if DB.LORE.has(String(p.name)) else ("%d of %d places in %s" % [places_found(String(p.biome)), places_in(String(p.biome)), String(DB.BIOME[String(p.biome)].name)]))      # 0.84.0: a landmark says what it is; Sfx.play("reward", 0.35)
+		if d < 760.0 and p.kind in ["arena", "rare", "outpost", "dboss", "bossroom"]: _warm(p)
 		if p.kind == "arena" and zone.is_empty() and (not Net.on or Net.mine()):      # 0.68.0: an optional boss on its own ground. It is there unless it was beaten in the last three days
 			var ab := String(p.biome)
 			if _near_any(pos, 230.0) and not p.get("out", false) and poi_day("isle_" + ab) + 3 <= int(G.state.day) and (boss == null or not is_instance_valid(boss)):
@@ -3101,8 +3111,8 @@ func _poi_tick() -> void:
 					if free_at(cp, 8.0):
 						var c = spawn_creature(G.wild_inst(G.roll_species("ruin"), int(zone.level), G.luck_bonus() * 1.5), cp); c.aggro = true; break
 		if p.kind == "bossroom" and _near_any(pos, 170.0) and not p.done and (not Net.on or Net.mine()) and poi_day("d%d" % int(zone.poi)) + 3 <= int(G.state.day):
-			p.done = true; var ids: Array = DB.by_biome["boss"].filter(func(x): return x != "boss_final" and not DB.ISLE_BOSS.values().has(x))      # the islands' own bosses stay on their islands
-			spawn_boss("boss_final" if zone.get("vault", false) else ids[int(zone.poi) % ids.size()], int(zone.level) + 1, pos, "vault" if zone.get("vault", false) else "d%d" % int(zone.poi))
+			p.done = true
+			spawn_boss(cave_boss(), int(zone.level) + 1, pos, "vault" if zone.get("vault", false) else "d%d" % int(zone.poi))
 
 func posts_in(b: String) -> int: return pois.filter(func(q): return String(q.kind) == "outpost" and String(q.biome) == b).size()
 func posts_found(b: String) -> int: return pois.filter(func(q): return String(q.kind) == "outpost" and String(q.biome) == b and G.state.poi.has("f%d" % int(q.id))).size()
@@ -3175,7 +3185,7 @@ func _village_chief(p: Dictionary) -> void:
 	if id == "": return
 	var cp := Vector2((int(p.tx) + int(ch[0])) * T + 8, (int(p.ty) + int(ch[1])) * T + 10)
 	var inst := {"sp": id, "v": maxi(2, G.roll_variant(4.0)), "mods": ["giant", "elder"], "lvl": G.level_of(b) + 2, "boss": true, "tag": tag, "title": String(ch[3])}
-	if ResourceLoader.exists("res://assets/creatures/chiefs/%s.png" % String(p.key)): inst["art"] = "chiefs/" + String(p.key)      # 1.0: each chief its own drawing
+	if Clay.has("chiefs/" + String(p.key)): inst["art"] = "chiefs/" + String(p.key)      # 1.0: each chief its own drawing
 	var c = spawn_creature(inst, cp)
 	if boss == null or not is_instance_valid(boss): boss = c
 	c.home = cp; c.resident = true; c.roam = 20.0; give_fight(c, cp)

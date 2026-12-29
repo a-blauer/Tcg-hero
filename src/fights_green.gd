@@ -78,11 +78,11 @@ class Bristleback extends BossFight:
 		for i in (5 if phase == 1 else 7): at(0.6 + i * 0.32, func(): jab(0.2); mark(yp(0.5), 22.0, 0.75, 0.9, {"el": "earth"}))
 		end(3.0 if phase == 1 else 3.7, 0.8)
 	func stamp() -> void:                                            # it rears and stamps: rings roll out, and new boulders are shaken loose
-		start("stamp"); wind(0.9); at(0.0, func(): mark(c.position, 54.0, 0.9, 1.3)); at(0.9, func():
-			strike(0.4); w.shake = 6.0; surge(c.position, 115.0, 260.0, 0.9, "earth")
+		start("stamp"); wind(1.2, 0.01); at(0.0, func(): mark(c.position, 54.0, 1.2, 1.3); brim(1.2, "earth", ways(3, 0.4), 62.0)); at(1.2, func():      # 1.28.0: you see the ring, and its ways through, before it rolls
+			strike(0.4); w.shake = 6.0; pour(115.0, 260.0)
 			for i in 2:
 				if posts.size() < 4: var q := inner(home + Vector2.RIGHT.rotated(randf() * TAU) * Vector2(rx, ry) * 0.55, 0.8); mark(q, 18.0, 1.1, 1.0, {"cb": func(e): post(e.pos, "menhir1", 13.0)}))
-		at(1.5, func(): strike(0.3); fissures(3, 1.0, 240.0)); end(2.6, 1.3)
+		at(1.9, func(): strike(0.3); fissures(3, 1.0, 240.0)); end(3.0, 1.3)
 
 class SlimeKing extends BossFight:
 	## He bounds about and leaves himself all over the floor. Roused, he comes apart into his heirs; at the last he goes up, and comes down as the sky.
@@ -109,10 +109,12 @@ class SlimeKing extends BossFight:
 	func belly() -> void:                                            # close in and he sits on you: a wide slam with a hollow just under him
 		start("belly"); at(0.0, func(): hop(c.position + toward() * minf(60.0, dist() * 0.7), 0.5, 20.0)); at(0.55, func(): wind(1.1, 0.01); c.perform("loom"); band(c.position, 30.0, 86.0, 1.1, 1.5, {"push": 260.0}))
 		at(1.65, func(): strike(0.4); w.shake = 6.0; splat(34.0); c.perform("splat")); end(2.3, 1.7)
-	func wave() -> void:                                             # two rings of slime, each with two ways through
-		start("wave"); wind(0.8, 0.01); c.perform("crouch")
-		for i in 2: at(0.52 + i * 1.0, func(): c.perform("hop", 0.28 / tempo, 26.0)); at(0.8 + i * 1.0, func(): strike(0.4); c.perform("splat"); Sfx.play("goo", 0.8); var a := randf() * TAU; w.shake = 3.0; surge(c.position, 96.0, 270.0, 0.9, "slime", [[a, 0.42], [a + PI, 0.42]]))
-		end(3.3, 1.2)
+	func wave() -> void:                                             # two rings of slime, each with two ways through. 1.28.0: each stands round him first: step in close to him, or go and stand before a way through
+		start("wave"); var a := randf() * TAU
+		for i in 2:
+			at(i * 1.95, func(): wind(1.5, 0.01); c.perform("crouch"); brim(1.45, "slime", ways(2, 0.42, a + i * 1.9)))
+			at(1.17 + i * 1.95, func(): c.perform("hop", 0.28 / tempo, 26.0)); at(1.45 + i * 1.95, func(): strike(0.4); c.perform("splat"); Sfx.play("goo", 0.8); w.shake = 3.0; pour(100.0, 280.0))
+		end(4.1, 1.2)
 	func sky() -> void:                                              # gone up; his shadow hunts you; and down
 		start("sky"); wind(0.7, 0.01); c.perform("crouch"); at(0.7, func(): leap(3))
 	func leap(more: int) -> void:                                    # 1.13.2: he comes down, splats, gathers himself where you can hit him, and springs up again
@@ -127,7 +129,7 @@ class SlimeKing extends BossFight:
 		## He comes apart. Each heir that dies takes a piece of him with it; each that is left after a while goes back and mends him.
 		start("split"); heirs.clear(); still = true; hide(true); Sfx.play("goo", 1.0); FxSheet.blast(w, c.position, 50.0, "slime"); w.shake = 5.0
 		for i in n:
-			var h = w.spawn_creature({"sp": "gloom_slime", "v": 1, "mods": ["giant"], "lvl": int(c.inst.lvl)}, inner(c.position + Vector2.RIGHT.rotated(i * TAU / n) * 62.0, 0.8))
+			var h = w.spawn_creature({"sp": "gloom_slime", "v": 1, "mods": ["giant"], "lvl": int(c.inst.lvl), "art": "heirs/slime", "shot": "goo"}, inner(c.position + Vector2.RIGHT.rotated(i * TAU / n) * 62.0, 0.8))
 			h.aggro = true; h.kit_owner = c; h.max_hp = c.max_hp * 0.055; h.hp = h.max_hp; heirs.append(h); guests.append(h)
 		for i in 6: at(2.4 + i * 2.4, func(): if not heirs.is_empty(): for k in phase: mark(yp(0.3 * k) + Vector2(randf_range(-30, 30), randf_range(-24, 24)) * k, 20.0, 0.9, 0.8, {"wait": k * 0.2}))
 		at(16.0, func(): merge())
@@ -302,9 +304,10 @@ class BlackWing extends BossFight:
 		for i in n: at(i * 1.7, func(): wind(0.95 if i == 0 else 0.7); cry(0.7); lane(c.position, c.dir, 430.0, 15.0, 0.95 if i == 0 else 0.7, 0.0, {"dry": true, "aim": true})); at(i * 1.7 + (0.95 if i == 0 else 0.7), func(): run(c.dir, 430.0, 430.0, 1.4, Callable(), {"crash": func(o): if o != null: daze(3.4); FxSheet.play(w.fx_root, "leaves", o.pos, "straw"), "each": func(p): FxSheet.play(w.fx_root, "leaves", p + Vector2(0, -8), "shadow"), "gap": 40.0}))
 		end((n - 1) * 1.7 + 2.2, 1.2)
 	func quills() -> void:                                           # feathers in a turning fan: walk with it
-		start("quills"); wind(0.7); var a0 := toward().angle() - 0.9; var way := 1.0 if randf() < 0.5 else -1.0
-		for i in 18: at(0.7 + i * 0.09, func(): jab(0.15); for k in 3: shot(Vector2.RIGHT.rotated(a0 + (i * 0.16) * way + k * TAU / 3.0), 125.0, 0.6, "feather"))
-		end(2.6, 1.0)
+		start("quills"); wind(1.25, 0.01); var a0 := toward().angle() - 0.9; var way := 1.0 if randf() < 0.5 else -1.0      # 1.28.0: three of them hang there first, and show which way they will turn; the rest come out of those
+		at(0.0, func(): orbs(3, 1.25, {"a": a0, "look": "feather", "way": way, "stay": true}))
+		for i in 18: at(1.25 + i * 0.09, func(): jab(0.15); var e := RingShot.of(c); if not e.is_empty(): e.a = a0 + i * 0.16 * way; orbs_shoot(125.0, 0.6))
+		at(2.87, func(): RingShot.drop(c)); end(3.1, 1.0)
 	func murder() -> void:                                           # the flock crosses in lanes, from one side and then the other
 		start("murder"); wind(0.8, 0.01); cry(1.0); at(0.8, func(): keep(2.0 if phase == 1 else 3.1))
 		for i in 2 if phase == 1 else 3: at(0.4 + i * 1.15, func(): var open := randi() % 5; rows(i % 2 == 0, 6, 14.0, 0.95, 0.9, [open], {"el": "shadow"}))
@@ -329,9 +332,10 @@ class HarvestWarden extends BossFight:
 			at(i * 1.35, func(): pose = "gone"; c.state = c.S_WINDUP; c.wind = 0.0; c.wind_total = 0.4; show("w", 0.4); FxSheet.play(w.fx_root, "leaves", c.position + Vector2(0, -10), "leaf_autumn")); at(0.4 + i * 1.35, func(): var d := toward(); blink(yp() + d * 34.0); pose = "behind"; wind(0.65); fan(c.position, toward(), 1.25, 66.0, 0.65, 1.25, {"blade": true, "el": "", "aim": true, "push": 200.0})); at(1.07 + i * 1.35, func(): strike(0.22))
 		end(n * 1.35 + 0.1, 1.5)
 	func leaves() -> void:
-		start("leaves"); wind(0.8, 0.01); var a := randf() * TAU; var way := 1.0 if randf() < 0.5 else -1.0; var arms := 3 if phase < 3 else 4
-		for i in 24: at(0.8 + i * 0.1, func(): jab(0.15); for k in arms: shot(Vector2.RIGHT.rotated(a + way * i * 0.21 + k * TAU / arms), 92.0, 0.65, "leaf"))
-		end(3.5, 1.3)
+		start("leaves"); wind(1.3, 0.01); var a := randf() * TAU; var way := 1.0 if randf() < 0.5 else -1.0; var arms := 3 if phase < 3 else 4      # 1.28.0: they hang round him first, and show which way they will turn
+		at(0.0, func(): orbs(arms, 1.3, {"a": a, "look": "leaf", "way": way, "stay": true}))
+		for i in 24: at(1.3 + i * 0.1, func(): jab(0.15); var e := RingShot.of(c); if not e.is_empty(): e.a = a + way * i * 0.21; orbs_shoot(92.0, 0.65))
+		at(3.7, func(): RingShot.drop(c)); end(4.0, 1.3)
 	func reap_rows() -> void:
 		start("rows"); at(0.0, func(): hop(rim(-PI * 0.5, 0.7), 0.4, 20.0)); at(0.45, func(): wind(0.95, 0.01); rows(false, 7, 15.0, 1.0, 1.2, [1, 3, 5], {"el": "fire"})); at(1.5, func(): strike(0.2); rows(false, 7, 15.0, 0.9, 1.2, [0, 2, 4, 6], {"el": "fire"})); at(2.4, func(): strike(0.2))
 		if phase == 3: at(2.45, func(): rows(true, 5, 14.0, 0.95, 1.2, [0, 2, 4], {"el": "fire"}))

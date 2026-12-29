@@ -53,6 +53,7 @@ const LOOKS := {
 	"dust": {"shape": "cloud", "pal": ["petal_yellow:4", "foam:2", "sand:4", "fire:4"], "line": "mud:3", "mode": "still", "frames": 4, "fps": 6.0, "trail": "glitter", "hit": "cloud", "box": 14},
 	"sonic": {"shape": "sonic", "pal": ["petal_white:3", "magic_violet:3"], "line": "", "mode": "dir", "frames": 3, "fps": 12.0, "trail": "", "hit": "ring", "box": 20},
 	"crow": {"shape": "crow", "pal": ["coal:1", "ink:3", "leaf_gold:2", "cloth_white:2", "obsidian:4"], "line": "coal:0", "mode": "upright", "frames": 4, "fps": 14.0, "trail": "feather", "hit": "flutter", "box": 16},
+	"feather": {"shape": "feather", "pal": ["slate:4", "slate:2", "fur_cream:4"], "line": "ink:0", "mode": "dir", "trail": "feather", "hit": "flutter", "box": 22},      # 1.28.0: the Black Wing's (they had no look, and flew as violet flames)
 	"flask": {"shape": "flask", "pal": ["foam:0", "leaf:5", "wood:3", "foam:2"], "line": "leaf_dark:0", "mode": "spin", "spin": 10.0, "trail": "", "hit": "glass", "box": 14},
 }
 
@@ -200,6 +201,8 @@ static func _layers(shape: String, c: Array, f: int) -> Array:
 			return out
 		"leaf":                                                       # a pointed leaf: a darker underside, a midrib and a stem
 			return [["l", -4.2, 0.0, 4.4, 0.0, 0.42, c[2]], ["l", -7.0, 0.0, -4.4, 0.0, 0.42, c[3]], ["p", _P([5.4, 0, 3.4, 2.4, 0, 3.0, -3.4, 2.2, -5.0, 0]), c[1]], ["p", _P([5.4, 0, 3.4, -2.4, 0, -3.1, -3.4, -2.2, -5.0, 0]), c[0]]]
+		"feather":                                                    # a long flight feather, its quill ahead, the vane split here and there
+			return [["l", 8.8, 0, 3.0, 0, 0.55, c[2]], ["l", 3.0, 0, -6.4, 0, 0.42, c[2]], ["p", _P([4.0, 0, 1.8, -2.4, -2.6, -3.0, -3.6, -1.7, -5.0, -2.9, -8.6, -1.2, -9.4, 0]), c[0]], ["p", _P([4.0, 0, 1.8, 2.2, -4.4, 2.8, -5.4, 1.5, -6.8, 2.3, -9.4, 0]), c[1]]]
 		"petal":
 			return [["c", -2.0, 0, 0.8, c[2]], ["e", 0, 1.0, 3.0, 1.2, c[1]], ["e", 0, 0, 3.4, 2.1, c[0]]]
 		"glob":                                                       # a wobbling glob, squashed and stretched in turn, with drops flying loose behind it

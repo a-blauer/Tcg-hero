@@ -181,6 +181,19 @@ Beyond single cards, a shop can grow in several directions. Each of these is a f
 
 **Changes in 0.25.4.** On the title picture the goblin now peeks at the hero from behind the tree: only its face and the end of its cudgel show past the trunk.
 
+**Changes in 1.28.0: Everyone and everything drawn again, attacks you can see coming, and a town that is alive.**
+- **New characters.** Your hero, everyone in town, the children and the shopkeepers have been drawn again in an anime style, with faces you can read. They have the same eyes, hair and clothes as in their large portraits. Men have men's eyes, and women have women's. Every armor, every hat and every choice in the character creator is new too.
+- **Every creature, enemy and boss is one whole body.** All 233 of them were modeled from scratch: no more loose shapes stuck together. They look at you now, whichever side you stand on: they are drawn from eight sides instead of four, and the bosses too.
+- **New walks and movements.** Every animal moves the way its kind does, and its feet stay where they are put down instead of sliding. Everything breathes, draws back before it strikes, staggers when it is hit and falls when it is beaten. Left alone, wild animals put their heads down and graze.
+- **Shots in every direction can be seen coming.** The shots come up around the enemy one by one and hang there in a ring for a second and a half, each with a dotted line that shows where it will go. Then they flash and fly. Stand close to the enemy, inside the ring, and they miss you. This goes for every enemy and every boss, and for the small slimes in the Slime King's fight.
+- **So can waves.** The ring of slime around the Slime King, and every other wave that rolls out from a boss, stands there first with its ways through wide open and arrows pointing out of them. Up close, inside it, you are safe.
+- **Sizes make sense.** Hornets and beetles are a good deal smaller than goblins now, and foxes, squirrels and hoppers no longer look down on you. Bosses are as large as they were.
+- **People in town have something to do.** A painter works on a picture through the day. There is music on the stage, and people stop to listen. Somebody waters the flowers, somebody mends what is broken, a porter carries crates, and a lamplighter goes round at dusk. Friends stop to talk, people read, eat and play cards, and the children play tag, skip rope, kick a ball and fly a kite. Shopkeepers sweep their doorsteps, wave to you, and go home for the night.
+- **When the Slime King comes apart,** what is left of him are small Slime Kings, crowns and all.
+- **The Black Wing** throws feathers. They used to fly as little purple flames.
+- **Uncommon creatures look uncommon.** Nine kinds had rarer forms that looked just like the common one.
+- Everyone who plays together needs this version. Older saves open as before.
+
 **Changes in 1.27.0: Every card has its own use, and a new character creator.**
 - **Every creature card does something no other card does.** All 125 were redesigned. Some have no text and simply the most attack, health or speed you can get for their cost: an Elder Bear is 5 attack and 9 health for 4 spirit. Others are smaller, with a strong effect: a Burrow Fox draws you a card, a Clover Stag gives its neighbors +2 attack, a Bone Colossus gets cheaper for each of your creatures that died. Point at a card and it tells you what it is good for.
 - **Traits are gone.** No more Hardy, Stout or percentages on a card. What is printed on it is all there is.

@@ -30,7 +30,7 @@ func thread(ci: RID, now: float) -> void:
 	## The Broodmother goes up on a thread and comes down on one. It is let go of when she has landed, and drifts away.
 	var gone: float = clampf(float(who.act_t) / 0.4, 0.0, 1.0) if String(who.act) == "splat" else 0.0
 	if gone >= 1.0: return
-	var top := Vector2((-27.0 * who.face if who.view == 0 else 0.0), who.spr.position.y - 78.0); var P := PackedVector2Array()
+	var top := Vector2((-24.0 * who.face if who.view in [0, 3, 4] else 0.0), who.spr.position.y - (who.drawn_h - 5.0 if who.body != null else 78.0)); var P := PackedVector2Array()
 	for i in 12: var h := i / 11.0; P.append(top + Vector2(sin(now * 5.0 + h * 7.0) * (1.0 + gone * 9.0) * h, -h * 420.0 - gone * 40.0))
 	RenderingServer.canvas_item_add_polyline(ci, P, PackedColorArray([Color(0.62, 0.70, 0.82, 0.5 * (1.0 - gone))]), 3.0); RenderingServer.canvas_item_add_polyline(ci, P, PackedColorArray([Color(0.93, 0.97, 1.0, 1.0 - gone)]), 1.0)
 static func tongue(ci: RID, e: Dictionary, from: Vector2) -> void:

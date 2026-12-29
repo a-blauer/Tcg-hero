@@ -3,38 +3,22 @@ extends RefCounted
 ## 1.23.0: where a creature's body is, just as it is drawn, and whether something touches it. Every shot, beam, blade and blast of a hero's asks this.
 ## Until now all of them looked for a small circle round its feet, while the body stands twenty to a hundred pixels above them: of the shots that went
 ## across an enemy's picture three in ten did nothing, and seven in ten with the great beasts (dev_tools/aim.gd counts them).
-##   data/bodies.json   a stack of bars for every sheet and every side it is seen from, made from the pictures by art_src/art340_bodies.py. Run that
-##                      after changing a creature's sheet.
+##   the bars           a stack of them for every movement and every side it is seen from, made from its pictures by art_src/art400_sheets.py (Clay.bars).
 ## All points here are where a thing is SEEN, not the ground under it: a shot is drawn some way up (HeroShot.seen), a creature stands on its position.
 const PAD := 2.0                    # a little kinder than the picture
-const WHICH := {0: "s0", 1: "s0", 2: "s1", 3: "s1", 4: "s1", 5: "s1", 15: "s1", 16: "s1", 17: "s1", 18: "s1", 6: "s2", 9: "s2", 7: "s3", 10: "s3", 8: "s4", 21: "f2", 22: "f3", 23: "b2", 24: "b3"}
 const FAR := 190.0                  # no body reaches farther than this from where it stands
-static var _all := {}
-
-static func sheet(id: String) -> Dictionary:
-	if _all.is_empty(): var q = JSON.parse_string(FileAccess.get_file_as_string("res://data/bodies.json")); _all = q if q is Dictionary else {"": {}}
-	return _all.get(id, {})
-
 static func bars(c) -> Array:
 	## The bars of its body in the world, from the picture it stands in at this moment: turned the way it faces, as big as it is drawn, as high as it has leapt.
 	var spr: Sprite2D = c.spr; var out := []
 	if spr == null or not is_instance_valid(spr): return [Rect2(c.position.x - c.radius, c.position.y - c.drawn_h, c.radius * 2.0, c.drawn_h)]
-	var r := spr.region_rect; var id := String(c.inst.get("art", c.inst.sp)); var acting: bool = c.act_tex != null and spr.texture == c.act_tex; var L: Array; var k := 1.0; var full := float(c.cell)
-	if acting:
-		var A: Dictionary = sheet(id + "_act"); full = float(Creature.ACT_CELL)
-		L = (A.get("a", {}) as Dictionary).get(str(int(r.position.y / full) * int(spr.texture.get_width() / full) + int(r.position.x / full)), [])
-	if L.is_empty():
-		var D := sheet(id)
-		if D.is_empty(): D = sheet(String(c.inst.sp))
-		if not D.is_empty(): var side: String = ["s", "f", "b"][clampi(c.view, 0, 2)]; L = D.get(String(WHICH.get(int(r.position.x / full), "")), D.get(side, D.get("s", []))) if not acting else D.get(side, []); k = float(c.cell) / float(D.cell)
-	if L.is_empty(): return [Rect2(c.position.x - c.radius, c.position.y - c.drawn_h, c.radius * 2.0, c.drawn_h)]
-	var sc: Vector2 = spr.scale; var foot: Vector2 = c.position + spr.position + (spr.offset + Vector2(0, r.size.y * 0.5 - 3.0)) * sc; k *= sc.x; var sunk := maxf(0.0, full - r.size.y) * sc.y      # (going into the ground: what is left of it stands lower, and is cut off at the grass)
-	for i in range(0, L.size() - 3, 4):
-		var x0 := float(L[i + 2]) * k; var x1 := float(L[i + 3]) * k; var y0 := float(L[i]) * k + sunk; var y1 := float(L[i + 1]) * k + sunk
-		if sunk > 0.0: y1 = minf(y1, 1.0); if y1 - y0 < 1.0: continue
-		if spr.flip_h: var t := x0; x0 = -x1; x1 = -t
-		out.append(Rect2(foot.x + x0, foot.y + y0, x1 - x0, y1 - y0))
-	return out
+	var Q: PackedInt32Array = c.body.bars(); var kk: float = c.body.k; var at: Vector2 = c.position + spr.position + Vector2(0, c.body.lift()); var gone := 0.0      # 1.28.0: kept with its pictures, from the point it stands on
+	if c.act in ["under", "out"]: gone = c.drawn_h * clampf(c.act_t / maxf(0.01, c.act_d), 0.0, 1.0); gone = gone if c.act == "under" else c.drawn_h - gone
+	for i in range(0, Q.size() - 3, 4):
+		var a0 := float(Q[i + 2]) * kk; var a1 := float(Q[i + 3]) * kk; var b0 := float(Q[i]) * kk + gone; var b1 := float(Q[i + 1]) * kk + gone
+		if gone > 0.0: b1 = minf(b1, 1.0); if b1 - b0 < 1.0: continue
+		if spr.flip_h: var t := a0; a0 = -a1; a1 = -t
+		out.append(Rect2(at.x + a0, at.y + b0, a1 - a0, b1 - b0))
+	return out if not out.is_empty() else [Rect2(c.position.x - c.radius, c.position.y - c.drawn_h, c.radius * 2.0, c.drawn_h)]
 
 static func hittable(c) -> bool: return is_instance_valid(c) and c.state != Creature.S_DEAD and c.away_t <= 0.0
 
@@ -62,7 +46,7 @@ static func along(w, a: Vector2, b: Vector2, r := 1.0) -> Array:
 	var out := []; var m := (a + b) * 0.5; var far := a.distance_to(b) * 0.5 + r + PAD + 8.0
 	for c in w.creatures:
 		if not hittable(c) or c.spr == null: continue
-		var wide: float = float(Creature.ACT_CELL if c.act_tex != null else c.cell) * float(c.base_scale); var up: float = m.y - c.position.y      # (is it anywhere near? The picture is this big, and stands on its place, or as far over it as it has leapt)
+		var wide: float = float(c.cell); var up: float = m.y - c.position.y      # (is it anywhere near? The picture is this big, and stands on its place, or as far over it as it has leapt)
 		if absf(m.x - c.position.x) > wide * 0.5 + far or up > far or up < -wide - far + minf(0.0, c.spr.position.y): continue
 		var k := meets(c, a, b, r)
 		if k <= 1.0: out.append([k, c])

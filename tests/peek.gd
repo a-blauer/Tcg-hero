@@ -4556,7 +4556,7 @@ func _people92(w, hud, p) -> void:
 	var kids_drawn: bool = ResourceLoader.exists("res://assets/actors/child_a.png")      # the untouched build has none: it shrinks a grown-up
 	var made := []
 	var stand := func(path: String, at: Vector2, fr: int, flip := false, kid := false) -> void:
-		var s := Sprite2D.new(); s.texture = DB.t(path); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -17); s.frame = fr; s.flip_h = flip; s.position = at.round()
+		var s := Sprite2D.new(); s.texture = DB.t(path); s.hframes = 17; s.vframes = Looks.ROWS; s.offset = Vector2(0, -17); s.frame = fr; s.flip_h = flip; s.position = at.round()
 		if kid and not kids_drawn: s.scale = Vector2(0.78, 0.78)
 		w.ents.add_child(s); made.append(s)
 	var hero := func(look: Dictionary, worn: Array, at: Vector2, fr: int) -> void:

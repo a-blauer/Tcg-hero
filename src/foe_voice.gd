@@ -48,7 +48,7 @@ const MAGIC := ["volley", "burst", "nova", "rain", "lines", "cross", "pools", "c
 const GATHER := {"fire": "gather_fire", "frost": "gather_ice", "storm": "gather_storm", "shadow": "gather_shadow", "nature": "gather_green", "water": "gather_water", "crystal": "gather_crystal", "earth": "gather_earth"}
 const BLAST := {"slime": "goo", "fire": "boom", "frost": "blast_ice", "ice": "blast_ice", "storm": "blast_storm", "shadow": "blast_shadow", "nature": "blast_green", "water": "blast_water", "crystal": "blast_crystal", "earth": "blast_earth"}
 ## What a shot sounds like as it leaves, by what it is (ShotLook).
-const SHOT := {"arrow": "bow", "harpoon": "throw", "needle": "foe_jab", "barb": "foe_jab", "stinger": "foe_zip", "fern": "shot_flock", "leaf": "shot_flock", "petal": "shot_flock", "crow": "shot_flock", "acorn": "shot_rock", "rock": "shot_rock",
+const SHOT := {"arrow": "bow", "harpoon": "throw", "needle": "foe_jab", "barb": "foe_jab", "stinger": "foe_zip", "fern": "shot_flock", "leaf": "shot_flock", "feather": "shot_flock", "petal": "shot_flock", "crow": "shot_flock", "acorn": "shot_rock", "rock": "shot_rock",
 	"stone": "shot_rock", "iron": "shot_rock", "bone": "shot_rock", "coin": "shot_rock", "venom": "shot_spit", "goo": "shot_spit", "slime": "shot_spit", "ink": "shot_spit", "flask": "throw", "web": "shot_puff", "magma": "shot_fire",
 	"flame": "shot_fire", "candle": "shot_fire", "fireball": "shot_fire", "ice": "shot_ice", "crystal": "shot_ice", "snowflake": "shot_ice", "glint": "shot_ice", "spark": "shot_spark", "beam": "shot_spark", "gust": "shot_wind", "jet": "shot_wind",
 	"bubble": "shot_wind", "fish": "shot_wind", "sonic": "shot_wind", "wisp": "shot_wind", "spirit": "shot_wind", "spores": "shot_puff", "glowspores": "shot_puff", "moldspores": "shot_puff", "dust": "shot_puff"}
@@ -57,7 +57,7 @@ static func who(c) -> Array:
 	var id := String(c.inst.sp)
 	if WHO.has(id): return WHO[id]
 	var pl := String(c.sp.plan); var n := absi(id.hash()); return [PLAN.get(pl, "fang"), String(DB.CRY.get(pl, "cry_growl")) if pl != "bug" else "v_bug", 0.86 + 0.3 * float(n % 100) / 100.0]      # (no two kinds of wild creature quite alike)
-static func big(c) -> float: return clampf(pow(maxf(0.3, float(c.drawn_as)), -0.4), 0.74, 1.2)      # a giant sounds bigger, a runt smaller
+static func big(c) -> float: return clampf(pow(maxf(0.3, float(c.body.k)), -0.4), 0.74, 1.2)      # a giant sounds bigger, a runt smaller
 
 static func arm(c) -> String:
 	## What this blow is struck with: its own weapon, unless it is something else this once.

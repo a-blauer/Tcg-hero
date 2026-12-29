@@ -156,7 +156,7 @@ class BuriedColossus extends BossFight:
 			"hands": hands()
 			"sun": sun()
 			_: stomp()
-	func stomp() -> void: start("stomp"); wind(0.95, 0.01); at(0.0, func(): mark(c.position, 62.0, 0.95, 1.5, {"push": 240.0})); at(0.95, func(): strike(0.3); w.shake = 7.0; columns(3); surge(c.position, 108.0, 260.0, 0.9, "earth")); end(2.1, 1.7)
+	func stomp() -> void: start("stomp"); wind(1.25, 0.01); at(0.0, func(): mark(c.position, 62.0, 1.25, 1.5, {"push": 240.0}); brim(1.25, "earth", ways(3, 0.4), 70.0)); at(1.25, func(): strike(0.3); w.shake = 7.0; columns(3); pour(108.0, 260.0)); end(2.4, 1.7)
 	func sweep() -> void: start("sweep"); wind(0.95); at(0.0, func(): fan(c.position, c.dir, 1.45, 96.0, 0.95, 1.4, {"aim": true, "push": 300.0})); at(0.95, func(): strike(0.35); for o in posts.duplicate(): if o.pos.distance_to(c.position) < 96.0 and absf(c.dir.angle_to(o.pos - c.position)) < 1.5: break_post(o)); end(1.6, 1.8)
 	func storm() -> void:                                            # the sandstorm: it comes across from one side and scours everything not in the shelter of a pillar
 		start("storm"); at(0.0, func(): if posts.size() < 2: columns(3)); var side := 1.0 if randf() < 0.5 else -1.0; at(0.3, func(): hop(home + Vector2(-side * rx * 0.8, 0), 0.7, 3.0)); at(1.05, func(): wind(2.0, 0.01); cry(1.0); gale(Vector2(side, 0), 30.0, 4.4); mark(c.position, 460.0, 2.2, 1.7, {"block": true, "push": 260.0, "el": "earth"})); at(3.25, func(): keep(1.6)); at(3.4, func(): if phase > 1: mark(c.position, 460.0, 1.8, 1.7, {"block": true, "push": 260.0, "el": "earth"})); end(3.8 if phase == 1 else 5.4, 2.2)

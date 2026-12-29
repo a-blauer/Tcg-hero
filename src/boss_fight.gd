@@ -60,6 +60,7 @@ func start(nm: String) -> void: last = nm; pose = nm; busy = true; step_n += 1; 
 func drop_move() -> void:
 	if String(mover.get("kind", "")) in ["soar", "dive"]: hide(false)
 	if c.act != "": c.perform("")
+	RingShot.drop(c); RingShot.drop(c, "brim")
 	queue.clear(); mover = {}; busy = false; c.spr.position.y = 0.0; c.tele = {}
 func opening(t: float) -> void:
 	## It is spent: it stands where it is, and takes more from every blow.
@@ -196,7 +197,7 @@ func jab(t := 0.2) -> void: c.strike_t = t; show("h", maxf(t, 0.26))      # one 
 func keep(t: float) -> void: c.state = c.S_ATTACK; c.strike_t = t; show("l", t / tempo)      # it goes on doing it
 func _acting() -> void:
 	## Between one act and the next: drawn back, it stays drawn back until it strikes; and nothing goes on once it has stopped.
-	if c.acts.is_empty(): return
+	if c.acts.is_empty() or (c.acts.moves as Dictionary).is_empty(): return
 	if c.act == "" and c.state == c.S_WINDUP: show("w")
 	elif c.act != "" and c.state == c.S_CHASE and mover.is_empty(): c.perform("")
 	elif c.act != "" and c.act == c.act_for(pose, "r") and mover.is_empty(): c.perform("")
@@ -320,10 +321,27 @@ func shot(dir: Vector2, speed: float, mult := 0.8, look := "", from := Vector2.I
 func spread(n: int, arc: float, speed: float, mult := 0.8, look := "", dir := Vector2.ZERO) -> void:
 	var d := toward() if dir == Vector2.ZERO else dir
 	for i in n: shot(d.rotated((i - (n - 1) / 2.0) * (arc / maxf(1.0, n - 1))), speed, mult, look)
-func burst(n: int, speed: float, mult := 0.7, look := "", gap := -1, wide := 3, off := 0.0, from := Vector2.INF) -> void:
-	for i in n:
-		if gap >= 0 and posmod(i - gap, n) < wide: continue
-		shot(Vector2.RIGHT.rotated(i * TAU / n + off), speed, mult, look, from)
+func orbs(n: int, dur: float, o := {}) -> Dictionary:
+	## 1.28.0: the shots of a ring come up round it and hang there before they go (RingShot): step in close, or find a way through. `loose` lets them go.
+	return RingShot.raise(c, n, dur / tempo, {"look": ShotLook.of(String(c.inst.sp), "volley"), "r": ring_r()}.merged(o, true))
+func loose(speed: float, mult := 0.7) -> void:
+	orbs_shoot(speed, mult); RingShot.drop(c)
+func orbs_shoot(speed: float, mult := 0.7) -> void:
+	## One shot out of each of them.
+	var e := RingShot.of(c)
+	if not e.is_empty(): for a in RingShot.places(e): var d := Vector2.from_angle(float(a)); shot(d, speed, mult, String(e.look), c.position + d * float(e.r))
+func ring_r() -> float: return roundf(maxf(c.radius + RingShot.OUT, float(c.body.z.wide) * 0.5 + 26.0 if c.body != null else 0.0))      # clear of its body, with room for a hero inside it
+func brim(dur: float, look: String, gaps: Array, r := 0.0, pos := Vector2.INF) -> void:
+	## 1.28.0: a wave stands round it first, low and trembling, its ways through open. `pour` lets it roll out from there: whoever is inside it is safe.
+	RingShot.drop(c, "brim"); c.extra.append({"kind": "brim", "pos": c.position if pos == Vector2.INF else pos, "r": r if r > 0.0 else ring_r(), "gaps": gaps, "look": look, "t": 0.0, "dur": dur / tempo, "still": true}); Sfx.play("pour", 0.6, 0.0, 0.7)
+func pour(speed: float, far: float, mult := 0.9, wide := 7.0) -> void:
+	var e := RingShot.of(c, "brim")
+	if e.is_empty(): return
+	RingShot.drop(c, "brim"); surge(e.pos, speed, far, mult, String(e.look), e.gaps, wide); c.extra.back()["r"] = float(e.r)
+func ways(n: int, wide: float, a := INF) -> Array:
+	## n ways through, evenly round it: [[angle, half its width], ...].
+	var a0 := randf() * TAU if a == INF else a; var out := []; for i in n: out.append([wrapf(a0 + i * TAU / n, -PI, PI), wide])
+	return out
 func fissure(pos: Vector2, dir: Vector2, far: float, el := "earth", mult := 0.9, step := 25.0) -> void:
 	## 1.10.1: the ground breaks open in a line that runs away from it, piece by piece: step off the line. (In place of the rings so many of them used to send out.)
 	for i in int(far / step):
@@ -399,6 +417,7 @@ func _ground(dt: float) -> void:
 					e.hit.append(p); hurt(p, float(e.mult), e.pos, {}, 160.0)
 			"beam":
 				if e.get("me", false): e.pos = c.position + Vector2(0, -2)
+				if e.has("mouth") and c.body != null: e.mouth = c.body.mouth()      # 1.28.0
 				if e.has("mouth"): c.dir = e.dir; c.view = c.way_to(e.dir); c.face = signf(e.dir.x) if absf(e.dir.x) > 0.12 else c.face      # 1.18.0: it breathes it, and turns its head with it
 				if float(e.warm) > 0.0: e.warm = float(e.warm) - dt; e.len = _reach(e.pos, e.dir, float(e.full), float(e.w)); continue
 				e.life = float(e.life) - dt
@@ -409,6 +428,7 @@ func _ground(dt: float) -> void:
 					if not p.dead and along > 0.0 and along < float(e.len) + 2.0 and absf(o.dot((e.dir as Vector2).orthogonal())) < float(e.w) + 4.0: hurt(p, float(e.mult), e.pos)
 			"tongue":
 				e.t += dt / float(e.dur); e.pos = c.position + Vector2(0, -2)
+				if c.body != null: e.mouth = c.body.mouth()
 				if e.t >= 1.0: c.extra.erase(e)
 			"drag", "gale":
 				e.t += dt / float(e.dur)

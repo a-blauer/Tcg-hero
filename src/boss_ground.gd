@@ -11,6 +11,8 @@ static func draw(ci: RID, t: Dictionary, now: float) -> bool:
 	match String(t.kind):
 		"pool": _pool(ci, t, now)
 		"surge": _surge(ci, t, now)
+		"brim": _brim(ci, t, now)
+		"orbs": pass                                                   # (RingShot draws those over everyone)
 		"beam": _beam(ci, t, now)
 		"safe": _safe(ci, t, now)
 		"ringline":
@@ -118,6 +120,22 @@ static func _surge(ci: RID, t: Dictionary, now: float) -> void:
 		var d := Vector2(cos(a), sin(a)); var q: Vector2 = (t.pos + d * r).round(); var tall := 4.0 + 3.0 * absf(sin(i * 1.7 + now * 9.0))
 		FxDraw.px(ci, t.pos + d * (r - w), col(ramp, 1, 0.55), 2)                 # the ground it has just left
 		FxDraw.rect(ci, q.x - 2, q.y - tall, 5, tall + 1, col(ramp, 1)); FxDraw.rect(ci, q.x - 1, q.y - tall, 3, tall, col(ramp, 3)); FxDraw.px(ci, q + Vector2(0, -tall), col(ramp, 5))
+static func _brim(ci: RID, t: Dictionary, now: float) -> void:
+	## 1.28.0: a wave before it goes: it stands there trembling, as wide open where its gaps are as it will be, and rises toward the last moment. Arrows run out
+	## through the gaps, and a line on the ground at either side of each says how wide it is.
+	var ramp: String = LOOK.get(String(t.look), "sand"); var r := float(t.r); var k := clampf(float(t.t), 0.0, 1.0); var left := (1.0 - k) * float(t.dur); var flash := left <= Creature.CUE; var n := maxi(24, int(TAU * r / 5.0)); var up := smoothstep(0.0, 0.42, k)
+	for i in n:
+		var a := TAU * i / n
+		if RingShot.open_at(t, a) or float(i) / n > up * 1.05: continue
+		var d := Vector2.from_angle(a); var q: Vector2 = (t.pos + d * r).round(); var tall := (5.0 if flash else 3.0 + 2.0 * k) + (3.0 if flash else 2.0) * absf(sin(i * 1.7 + now * (24.0 if flash else 8.0)))
+		FxDraw.px(ci, (t.pos + d * (r - 5.0)).round(), col(ramp, 1, 0.6), 2); FxDraw.px(ci, (t.pos + d * (r + 5.0)).round(), col(ramp, 1, 0.6), 2)      # what it stands in
+		FxDraw.rect(ci, q.x - 3, q.y - tall, 7, tall + 2, col(ramp, 0)); FxDraw.rect(ci, q.x - 2, q.y - tall, 5, tall + 1, col(ramp, 3 if flash and int(now * 18.0) % 2 == 0 else 2)); FxDraw.rect(ci, q.x - 1, q.y - tall, 3, tall - 2.0, col(ramp, 5 if flash else 4)); FxDraw.px(ci, q + Vector2(0, -tall - 1.0), col("foam", 5))
+	if up < 0.5: return
+	for g in t.gaps:
+		var d := Vector2.from_angle(float(g[0])); var side := d.orthogonal(); var beat := fmod(now * 1.6, 1.0)
+		for s in 2:                                                    # the way out: two arrow heads, one after the other
+			var tip: Vector2 = t.pos + d * (r - 5.0 + s * 11.0 + beat * 6.0); var cc := col("foam", 5, 0.95 - 0.3 * s)
+			for w in 5: FxDraw.px(ci, (tip - d * w + side * w).round(), cc, 2); FxDraw.px(ci, (tip - d * w - side * w).round(), cc, 2)
 static func breath(t: Dictionary) -> PackedVector2Array:
 	## The way something breathed goes: from its mouth, seen from the side, down to the ground (eight steps), and along it to where it ends.
 	var a: Vector2 = t.pos; var d: Vector2 = t.dir; var L := float(t.len); var from_side := absf(d.y) <= absf(d.x) * 1.35; var join := a + d * minf(L * 0.9, 96.0 if from_side else 22.0); var way := PackedVector2Array()

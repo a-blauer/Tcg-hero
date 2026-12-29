@@ -4,10 +4,6 @@ var main
 var n := 0
 var fails := 0
 
-func sheet_ok(im: Image, z: int, rows: int) -> bool:
-	## A creature's sheet: fifteen frames across, or twenty-one with the steps between the steps (1.17.0).
-	return im.get_height() == rows * z and im.get_width() in [15 * z, 21 * z, 25 * z]
-
 func know_plans() -> void:
 	for z_kp in Travel.TOOLS: Travel.won()[z_kp] = 1      # 1.14.0: and every travel tool
 	## 1.7.0: these tests were written before a boss carried the plans for a thing: they start knowing how to make everything. (_unlock71 and _bosses171 look at the plans themselves.)
@@ -16,7 +12,6 @@ func know_plans() -> void:
 	for id in BossBook.ALL: G.state.beat[id] = true
 	for r_kp in Ranks.OPENS: un.append_array(Ranks.OPENS[r_kp])         # 1.16.0: and everything the shop's rank opens
 	G.state["unlocks"] = un; G.state["plans17"] = true; G.state["ranks260"] = true
-const STRETCH := ["bloom_shambler", "mycelid", "sun_cobra", "gem_serpent", "archive_serpent", "sea_serpent"]      # 1.7.0: they lie stretched out while they move, longer than the box their picture keeps (cards are framed by it)
 
 func shots_dir() -> String:
 	## Each run of the tests can have its own folder for screenshots and timings (dev_tools/tests.py runs two at once).
@@ -298,8 +293,7 @@ func _ready() -> void:
 			if s0.plan == "humanoid": folk += 1
 			else: beasts += 1
 			if int(s0.tier) >= 3: boss3 += 1
-			var tx: Texture2D = DB.t("creatures/" + id)
-			if tx == null or not tx.get_width() in [15 * int(s0.size), 21 * int(s0.size), 25 * int(s0.size)] or tx.get_height() < int(s0.size): foes_ok = false; print("  bad sheet ", id)
+			if not Clay.has(id): foes_ok = false; print("  no pictures of ", id)
 		if folk < 2 or beasts < 2 or boss3 < 1: foes_ok = false
 	check(foes_ok and all_foes.size() == 60, "every island has five enemies of its own: folk, monsters and a leader (%d in all, %d body plans), and none is ever a card" % [all_foes.size(), kinds.size()])
 	p.iframes = 999.0; var ran := 0
@@ -372,8 +366,8 @@ func _ready() -> void:
 						if frame_first == "": frame_first = "%s %s: %s" % [sid, kind, why]
 	check(art_n >= 110 and art_bad == 0, "every kind has its four card drawings, each the size its data says (%d kinds, %d wrong)" % [art_n, art_bad])
 	check(frame_bad == 0, "every creature is framed properly in every staging, form and facing: whole, clear of the edge, never a speck (%d badly framed%s)" % [frame_bad, "" if frame_first == "" else ", first " + frame_first])
-	var tv: Texture2D = DB.t("actors/villager_a"); var tp: Texture2D = DB.t("creatures/foe_poacher")
-	check(tv != null and tv.get_height() == 120 and tp != null and tp.get_height() == 48 and int(DB.species["foe_poacher"].size) == 48 and int(DB.species["foe_poacher"].box[3]) >= 27, "townsfolk and the folk who hunt stand as tall as the tamer")
+	var tv: Texture2D = DB.t("actors/villager_a"); var tall_p := int(Clay.of("foe_poacher").sizes[""].high)
+	check(tv != null and tv.get_height() == 40 * Looks.ROWS and tall_p >= 27 and tall_p <= 38, "townsfolk and the folk who hunt stand as tall as the hero (%d)" % tall_p)
 	mark("the hand-laid islands")
 	# ---- the hand-laid islands
 	var plan_ok := true; var n_sights := 0; var n_holds := 0
@@ -1075,7 +1069,7 @@ func _v3(w, p) -> void:
 	await shot("ngplus")
 
 
-const TAIL := ["_new390", "_hero390", "_shop390", "_new380", "_new371", "_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_cr392", "_world492", "_cityin92", "_world192", "_cr192", "_cr292", "_cr492", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
+const TAIL := ["_clay400", "_new390", "_hero390", "_shop390", "_new380", "_new371", "_new370", "_new360", "_new350", "_new340", "_new330", "_new320", "_new290", "_new281", "_new280", "_yards280", "_new270", "_new260", "_new250", "_new240", "_new232", "_new231", "_new230", "_new220", "_new300", "_new212", "_new211", "_life200", "_knacks190", "_habits180", "_open180", "_under180", "_goods", "_services", "_premises", "_trades", "_rival_sets", "_quickfix", "_plain_ui", "_machines", "_masters", "_skills2", "_fixes40", "_audio", "_continent", "_zones", "_grottos", "_depth", "_crowd", "_buildfit", "_play48", "_gold10", "_basket", "_feat50", "_abil51", "_join52", "_mount53", "_town55", "_ring56", "_foe57", "_spell58", "_cards59", "_fix591", "_ess61", "_bin611", "_ess62", "_fix63", "_craft631", "_form64", "_magic65", "_fight66", "_bag666", "_region67", "_boss68", "_kit70", "_unlock71", "_craft73", "_figure73", "_up74", "_legs74", "_bag75", "_meal76", "_nav77", "_place78", "_fix79", "_tier80", "_food82", "_menus88", "_smelt88", "_sides88", "_cook88", "_foes88", "_ring88", "_anims88", "_cardline88", "_restore88", "_forge88", "_tavern88", "_balance88", "_roads88", "_audio90", "_text90", "_ui90", "_dropoff90", "_shopfront90", "_decor90", "_nodes91", "_loft90", "_tcg91", "_artdir92", "_people92", "_uiart92", "_cityout92", "_world292", "_stations92", "_world492", "_cityin92", "_world192", "_world392", "_fxart92", "_ambient92", "_cardsframe92", "_cards192", "_cards392", "_cards292", "_cards492", "_leftover92", "_decor93", "_fight94", "_ring94", "_cards94", "_stock94", "_zones97", "_signs98", "_villages99", "_market102", "_v110", "_host160", "_balance140", "_new170", "_bosses171", "_benches172"]
 func _goods() -> void:
 	## Sleeves, binders, mats and sealed packs: made at their own benches, sold from the Goods Rack.
 	var hud = main.hud; var w = main.world
@@ -1120,7 +1114,7 @@ func _goods() -> void:
 	for i in 60: addon += G.pick_goods("player").size()
 	check(addon > 10 and addon < 60, "a customer buying a card sometimes adds something from the rack (%d times in 60)" % addon)
 	# --- at the counter
-	var cs := Sprite2D.new(); cs.texture = DB.t("actors/villager_a"); cs.hframes = 17; cs.vframes = 3; cs.offset = Vector2(0, -17); w.ents.add_child(cs); cs.position = w.town.till()
+	var cs := Sprite2D.new(); cs.texture = DB.t("actors/villager_a"); cs.hframes = 17; cs.vframes = Looks.ROWS; cs.offset = Vector2(0, -17); w.ents.add_child(cs); cs.position = w.town.till()
 	var fake := {"n": cs, "state": "queue", "goods": G.pick_goods("kid", true), "price": 0, "kind": "kid", "t": 0.0, "age": 0.0, "goal": cs.position, "patience": 30.0, "wait0": 30.0, "stuck": 0.0, "side": 1.0, "goods_only": true}
 	w.town.customers.append(fake); w.town.queue.append(fake); var bill: int = w.town.bill(fake)
 	hud.open(SaleWindow.new(hud, w.town, fake)); await wait(0.2); fit("goods sale"); await shot("goods_sale"); hud.close_window()
@@ -1927,9 +1921,9 @@ func _quickfix() -> void:
 	for hs in Looks.d().hairs:
 		if hs != "bald" and not (ResourceLoader.exists("res://assets/actors/hero_hair_%s.png" % hs) and ResourceLoader.exists("res://assets/actors/hero_hair_%s_low.png" % hs)): sheets_ok = false
 	for vl in DB.VILLAGERS:
-		if not ResourceLoader.exists("res://assets/actors/villager_%s.png" % vl) or DB.t("actors/villager_" + vl).get_size() != Vector2(544, 120): sheets_ok = false
+		if not ResourceLoader.exists("res://assets/actors/villager_%s.png" % vl) or DB.t("actors/villager_" + vl).get_size() != Vector2(544, 360): sheets_ok = false
 	for tr9 in 7:
-		if DB.t("actors/hero_body_%d" % tr9).get_size() != Vector2(544, 120): sheets_ok = false
+		if DB.t("actors/hero_body_%d" % tr9).get_size() != Vector2(544, 360): sheets_ok = false
 	check(sheets_ok and Looks.d().hairs.size() >= 10 and DB.VILLAGERS.size() == 12 and Looks.HAIR_NAMES.size() == Looks.d().hairs.size(), "every hairstyle has its sheet (and the part that shows under a helm), every body armor its body, and there are twelve townsfolk")
 	var lay0: Array = Looks.layers(lk1, [2, 3, 1]); var lay1: Array = Looks.layers(lk1, [0, 4, 0])
 	var plain0 := func(L: Array) -> Array: return L.filter(func(q): return not Looks.face_paths(lk1, 3).has(q))
@@ -1937,15 +1931,14 @@ func _quickfix() -> void:
 	var bk0: Image = Looks.baked(lk0).get_image(); var bk1: Image = Looks.baked(lk1).get_image(); var skin0 := Looks.tone(lk0, "skin", 2); var skin1 := Looks.tone(lk1, "skin", 2); var n0 := 0; var n1 := 0; var stray := 0
 	for yy9 in range(40, 80):
 		for xx9 in 32:
-			if bk0.get_pixel(xx9, yy9).is_equal_approx(skin0): n0 += 1
-			if bk1.get_pixel(xx9, yy9).is_equal_approx(skin1): n1 += 1
+			for q9 in range(1, 5): n0 += int(bk0.get_pixel(xx9, yy9).is_equal_approx(Looks.tone(lk0, "skin", q9))); n1 += int(bk1.get_pixel(xx9, yy9).is_equal_approx(Looks.tone(lk1, "skin", q9)))
 			if bk1.get_pixel(xx9, yy9).is_equal_approx(skin0): stray += 1
 	check(n0 > 20 and n1 > 10 and stray == 0 and Looks.baked(lk1) == Looks.baked(lk1), "coloring a look repaints every pixel of the changed parts (skin: %d then %d, none left in the old color)" % [n0, n1])
 	var shd: Array = Looks.d().shoulders
-	check(shd.size() == 3 and shd[0].size() == 17 and float(shd[1][0][0]) < -3.0 and float(shd[1][0][2]) > 3.0 and float(shd[2][0][0]) > 3.0 and absf(float(shd[0][0][1]) + 13.0 * Looks.scale()) < 2.0, "the game knows where the shoulders are in every frame: left and right facing us, swapped facing away")
+	check(shd.size() == Looks.ROWS and shd[0].size() == 17 and float(shd[1][0][0]) < -3.0 and float(shd[1][0][2]) >= 2.0 and float(shd[2][0][0]) >= 2.0 and absf(float(shd[0][0][1]) + 16.0) < 2.0, "the game knows where the shoulders are in every frame: left and right facing us, swapped facing away")
 	var pw9 = w.player; var hud9 = w.hud; pw9.set_look(lk1); await wait(0.2)
 	check(pw9.worn_spr.hair.visible and pw9.worn_spr.hair.texture == DB.t("actors/hero_hair_long" + ("_low" if pw9.worn_now[1] in [1, 2, 3, 5] else "")) and pw9.worn_spr.beard.visible and pw9.body.material is ShaderMaterial and int(pw9.body.material.get_shader_parameter("n")) >= 24 and pw9.worn_spr.hair.use_parent_material, "the tamer in the world wears the look: hair and beard over the body, all colored by one material (4 parts changed, 6 tones each)")
-	pw9.set_look({}); await wait(0.1); check(not pw9.worn_spr.beard.visible and int(pw9.body.material.get_shader_parameter("n")) == 6, "and goes back to the first look when asked (only the lips have a color of the skin's)")
+	pw9.set_look({}); await wait(0.1); check(not pw9.worn_spr.beard.visible and int(pw9.body.material.get_shader_parameter("n")) == 28, "and goes back to the first look when asked (only the lips and the outlines are colored)")
 	var led := LookEditor.new({"build": "a"}); hud9.add_child(led); await wait(0.3); var got9 := {}      # 0.92.11: pages of picture tiles named for what they offer. 1.27.0: five of them
 	for pg in LookEditor.PAGES:
 		led.page = pg; led._rebuild(); await wait(0.1)
@@ -1963,12 +1956,12 @@ func _quickfix() -> void:
 		for v9 in Looks.d()[part9]:
 			if String(v9) in ["none", "plain"]: continue
 			var pre9: String = {"beards": "hero_beard_", "hats": "hero_hat_", "eyes": "hero_eyes_", "marks": "hero_marks_", "eyewear": "hero_eyewear_"}[part9]
-			if not ResourceLoader.exists("res://assets/actors/%s%s.png" % [pre9, v9]) or DB.t("actors/%s%s" % [pre9, v9]).get_size() != Vector2(544, 120): faces_ok = false
+			if not ResourceLoader.exists("res://assets/actors/%s%s.png" % [pre9, v9]) or DB.t("actors/%s%s" % [pre9, v9]).get_size() != Vector2(544, 360): faces_ok = false
 	for d9 in [Looks.HAIR_NAMES, Looks.BEARD_NAMES, Looks.HAT_NAMES, Looks.EYES_NAMES, Looks.MARK_NAMES, Looks.EYEWEAR_NAMES]:
 		for k9 in d9:
 			if String(d9[k9]).strip_edges() == "": faces_ok = false
 	var lk9 := Looks.fix({"eyes": "lashes", "marks": "scar", "eyewear": "patch", "beard": "goatee", "hair": "afro", "hat": "beret"})
-	check(faces_ok and Looks.layers(lk9) == ["actors/hero_body_0", "actors/hero_face_oval", "actors/hero_marks_scar", "actors/hero_nose_straight", "actors/hero_mouth_smile", "actors/hero_brows_natural", "actors/hero_eyes_lashes", "actors/hero_eyewear_patch", "actors/hero_hair_afro", "actors/hero_beard_goatee", "actors/hero_hat_beret"] and Looks.layers(Looks.fix({"hair": "afro", "hat": "beanie"})).has("actors/hero_hair_afro_low"), "24 hairstyles, 8 beards, 9 hats, eye shapes, face marks and eyewear each have their sheet, laid over the body under the hair (a beret leaves the hair whole)")
+	check(faces_ok and Looks.layers(lk9) == ["actors/hero_body_0", "actors/hero_face_oval", "actors/hero_shade_beret", "actors/hero_marks_scar", "actors/hero_nose_straight", "actors/hero_mouth_smile", "actors/hero_brows_natural", "actors/hero_eyes_lashes", "actors/hero_eyewear_patch", "actors/hero_hair_afro", "actors/hero_beard_goatee", "actors/hero_hat_beret"] and Looks.layers(Looks.fix({"hair": "afro", "hat": "beanie"})).has("actors/hero_hair_afro_low"), "24 hairstyles, 8 beards, 9 hats, eye shapes, face marks and eyewear each have their sheet, laid over the body under the hair (a beret leaves the hair whole)")
 	var rnd_ok := true; var rng9 := RandomNumberGenerator.new(); rng9.seed = 92
 	for i9 in 60:
 		var r9 := Looks.random(rng9)
@@ -2332,12 +2325,13 @@ func _plain_ui() -> void:
 	for sn_r in ["hero_full", "merchant", "trader", "villager_a", "villager_h"]:
 		var si_r: Image = DB.t("actors/" + sn_r).get_image()
 		for fr_r in 17 * 3:
+			if sn_r != "hero_full" and fr_r % 17 > 8: continue                # (nobody in town swings, blocks or lies down)
 			var ox_r := (fr_r % 17) * 32; var oy_r := (fr_r / 17) * 40
 			for k_r in 40:
 				if si_r.get_pixel(ox_r, oy_r + k_r).a > 0.0 or si_r.get_pixel(ox_r + 31, oy_r + k_r).a > 0.0: edge_r += 1; break
 			for k_r in 32:
 				if si_r.get_pixel(ox_r + k_r, oy_r).a > 0.0: edge_r += 1; break
-	check(is_equal_approx(Looks.scale(), 1.2) and top_r <= 7 and top_r >= 2 and edge_r == 0, "people stand about 32 px tall, and no frame of them is cut off by its edge (top row %d, %d frames at an edge)" % [top_r, edge_r])
+	check(is_equal_approx(Looks.scale(), 1.15) and top_r <= 7 and top_r >= 2 and edge_r == 0, "people stand about 32 px tall, and no frame of them is cut off by its edge (top row %d, %d frames at an edge)" % [top_r, edge_r])
 	var pbad_r := []
 	for pn_r in ["merchant", "trader"] + DB.TOWNSFOLK.map(func(v_r): return "villager_" + String(v_r)):      # 1.18.0: customers too
 		var big_r: Texture2D = DB.portrait("actors/" + pn_r); var sm_r: Texture2D = DB.portrait("actors/" + pn_r, true)
@@ -2656,7 +2650,7 @@ func _plain_ui() -> void:
 	tw_q.queue.clear(); tw_q.cust_t = 999.0; G.state["price_tier"] = 1
 	var sp_q := String(DB.by_biome["meadow"][0]); var binned_q := _card(sp_q, 0); binned_q["bin"] = true
 	var mk_q := func(kind_q: String) -> Dictionary:
-		var s_q := Sprite2D.new(); s_q.texture = DB.t("actors/villager_" + DB.VILLAGERS[0]); s_q.hframes = 17; s_q.vframes = 3; main.world.ents.add_child(s_q); s_q.position = tw_q.door() + Vector2(0, -40)
+		var s_q := Sprite2D.new(); s_q.texture = DB.t("actors/villager_" + DB.VILLAGERS[0]); s_q.hframes = 17; s_q.vframes = Looks.ROWS; main.world.ents.add_child(s_q); s_q.position = tw_q.door() + Vector2(0, -40)
 		var c_q := {"n": s_q, "state": "browse", "goal": s_q.position, "t": 0.0, "age": 0.0, "side": 1.0, "stuck": 0.0, "want": "", "kind": kind_q, "isle": "", "goods_only": false, "wait": 0.0}; tw_q.customers.append(c_q); return c_q
 	var ok_q: bool = made_q.size() == 2
 	if ok_q:
@@ -2921,7 +2915,7 @@ func _plain_ui() -> void:
 	check(end_c.get("settled", false) and int(end_c.lot) == last_c and last_c >= 100, "out of patience, they name a last offer and it stands (%d)" % last_c)
 	# at the counter
 	if not w_f.in_shop(): w_f.enter_shop(); await wait(0.3)
-	var cs_c := Sprite2D.new(); cs_c.texture = DB.t("actors/villager_a"); cs_c.hframes = 17; cs_c.vframes = 3; cs_c.offset = Vector2(0, -17); w_f.ents.add_child(cs_c); cs_c.position = w_f.town.till()
+	var cs_c := Sprite2D.new(); cs_c.texture = DB.t("actors/villager_a"); cs_c.hframes = 17; cs_c.vframes = Looks.ROWS; cs_c.offset = Vector2(0, -17); w_f.ents.add_child(cs_c); cs_c.position = w_f.town.till()
 	var card_c := {"uid": G.uid(), "sp": DB.by_biome["meadow"][0], "v": 0, "mods": [], "lvl": 1, "grade": "essence", "gen": 0, "stall": true, "show": false, "bond": 0, "bonus": 1.0, "mint": false, "art": 1}; G.state.cards.append(card_c)
 	var who_c: Dictionary = G.visitor("browser"); who_c["known"] = false; who_c["loyal"] = 0; who_c["visits"] = 1; who_c["talked"] = 0
 	var cust_c := {"n": cs_c, "state": "queue", "card": card_c, "goods": [], "price": 50, "kind": "browser", "t": 0.0, "age": 0.0, "goal": cs_c.position, "patience": 60.0, "wait0": 60.0, "stuck": 0.0, "side": 1.0, "exact": false, "who": who_c}
@@ -2938,7 +2932,7 @@ func _plain_ui() -> void:
 	var gold_c: int = int(G.state.gold); w_f.town.serve(cust_c, 0, true); await wait(0.2); hud.close_window(false)
 	check(int(G.state.gold) >= gold_c + int(cust_c.lot) and int(who_c.loyal) >= int(DB.LOYAL.ask) + int(DB.LOYAL.chat) + int(DB.LOYAL.sale) and not G.state.cards.has(card_c), "the sale lands and the customer goes away liking the shop more (%d loyalty)" % int(who_c.loyal))
 	var card2_c: Dictionary = card_c.duplicate(true); card2_c["uid"] = G.uid(); G.state.cards.append(card2_c); who_c["visits"] = 2
-	var cs2_c := Sprite2D.new(); cs2_c.texture = cs_c.texture; cs2_c.hframes = 17; cs2_c.vframes = 3; cs2_c.offset = Vector2(0, -17); w_f.ents.add_child(cs2_c); cs2_c.position = w_f.town.till()
+	var cs2_c := Sprite2D.new(); cs2_c.texture = cs_c.texture; cs2_c.hframes = 17; cs2_c.vframes = Looks.ROWS; cs2_c.offset = Vector2(0, -17); w_f.ents.add_child(cs2_c); cs2_c.position = w_f.town.till()
 	var cust2_c := {"n": cs2_c, "state": "queue", "card": card2_c, "goods": [], "price": 50, "kind": "browser", "t": 0.0, "age": 0.0, "goal": cs2_c.position, "patience": 60.0, "wait0": 60.0, "stuck": 0.0, "side": 1.0, "exact": false, "who": who_c}
 	w_f.town.customers.append(cust2_c); w_f.town.queue.append(cust2_c); hud.open(SaleWindow.new(hud, w_f.town, cust2_c)); await wait(0.3); fit("at the counter, a regular")
 	var names_c: Array = cust2_c.get("names", []); var before_c: int = int(who_c.loyal); var nb_c = _button(hud.window, String(who_c.name)); var had_nb_c: bool = nb_c != null
@@ -4153,7 +4147,7 @@ func _basket() -> void:
 	var cust_bk := {"card": c1_bk, "price": 20, "also": [{"card": c2_bk, "price": 10}], "goods": goods_bk}; cust_bk["also_gold"] = G.also_total(cust_bk)
 	check(tw.bill(cust_bk) == 20 + 10 + G.goods_total(goods_bk) and tw.bill(cust_bk) % 10 == 0 and tw.carrying(cust_bk).contains("and 1 more card and "), "cards and goods are one bill: %s for %s gold" % [tw.carrying(cust_bk), Coin.s(tw.bill(cust_bk))])
 	# the walk: a customer sent to the rack stands there a moment, takes the goods, and only then joins the line
-	var sp_bk := Sprite2D.new(); sp_bk.texture = DB.t("actors/villager_" + DB.TOWNSFOLK[0]); sp_bk.hframes = 17; sp_bk.vframes = 3; w.ents.add_child(sp_bk)
+	var sp_bk := Sprite2D.new(); sp_bk.texture = DB.t("actors/villager_" + DB.TOWNSFOLK[0]); sp_bk.hframes = 17; sp_bk.vframes = Looks.ROWS; w.ents.add_child(sp_bk)
 	var goal_bk: Vector2 = tw.front_pos(rack_bk, 0.6); sp_bk.position = goal_bk
 	var walker := {"n": sp_bk, "state": "stop", "goal": goal_bk, "t": 0.0, "age": 0.0, "side": 1.0, "stuck": 0.0, "want": "", "kind": "browser", "isle": "", "card": c1_bk, "price": 20, "exact": false, "also": [], "also_gold": 0, "also_words": "", "goods": [], "rack_n": 2, "wait": 0.6, "patience": 30.0, "wait0": 30.0}
 	c1_bk["stall"] = true; c1_bk["held"] = true; tw.customers.append(walker); var open_bk: bool = G.state.get("shop_open", false); G.state["shop_open"] = true
@@ -7684,7 +7678,7 @@ func _decor90() -> void:
 			old.n.queue_free(); tw.customers.erase(old)
 		tw.queue.clear(); tw.cust_t = 999.0; G.state.items["food"] = 30; G.state["snack_keep"] = 10; G.state["snacks_off"] = false
 		var shown := _card(DB.by_biome["meadow"][0], 0); shown["stall"] = true; G.cases_tidy()
-		var s := Sprite2D.new(); s.texture = DB.t("actors/villager_" + DB.VILLAGERS[0]); s.hframes = 17; s.vframes = 3; w.ents.add_child(s); s.position = tw.door() + Vector2(0, -20)
+		var s := Sprite2D.new(); s.texture = DB.t("actors/villager_" + DB.VILLAGERS[0]); s.hframes = 17; s.vframes = Looks.ROWS; w.ents.add_child(s); s.position = tw.door() + Vector2(0, -20)
 		var c := {"n": s, "state": "in", "goal": tw.front_pos(case_b, 0.6), "t": 0.0, "age": 0.0, "side": 1.0, "stuck": 0.0, "want": "", "kind": "browser", "isle": "", "goods_only": false}
 		tw.customers.append(c); tw.snack_roll = 0.0; tw._snack_first(c); tw.snack_roll = -1.0
 		var went := String(c.state) == "snack" and (c.goal as Vector2).distance_to(tw.front_pos(bar, 0.6)) < 1.0
@@ -8142,124 +8136,6 @@ func unbaked_a92(w: World) -> int:
 func pj_ramp_a92(ramp: String, step: int) -> String:
 	## 0.92.0 round 2: a colour of the master palette (data/palette.json), as "#rrggbb".
 	var pj = JSON.parse_string(FileAccess.get_file_as_string("res://data/palette.json")); return String(pj.ramps[ramp][step])
-func _cr292() -> void:
-	# ---- 0.92.0 (cr2): the Tidelands' creatures, enemies and bosses redrawn; giants, runts and alphas drawn at their size (suffix _t92) ----
-	var hud = main.hud; var w: World = main.world; hud.close_window(false)
-	if not w.zone.is_empty(): w.leave(); await wait(0.3)
-	var kin_t92 := {"coast": ["tide_crab", "salt_gull", "shore_seal", "reef_jelly", "tidepool_snail", "surf_otter", "sea_serpent", "harbor_pelican"],
-		"swamp": ["bog_toad", "mire_slime", "reed_heron", "marsh_snapper", "mud_eel", "lantern_jelly", "bloom_shambler", "fen_croc"],
-		"fungal": ["glow_capling", "spore_slime", "mycelid", "puff_moth", "rot_toad", "stalker_spider", "shelf_tortoise", "elder_morel"]}
-	var foes_t92 := {"coast": ["foe_deckhand", "foe_harpooner", "foe_reef_captain", "foe_snapper", "foe_brineeel"],
-		"swamp": ["foe_lizard", "foe_bogwitch", "foe_mire_seer", "foe_leech", "foe_gulper"],
-		"fungal": ["foe_rotter", "foe_sporepriest", "foe_mold_mother", "foe_moldcrawler", "foe_sporehulk"]}
-	var boss_t92 := ["boss_coast", "boss_swamp", "boss_fungal"]
-	var hover_t92 := ["puff_moth"]                                       # on the wing low over the ground, drawn in the air in its own frame (as it always was): no feet on the ground row
-	var all_t92 := []; var cards_t92 := []
-	for b in kin_t92:
-		all_t92.append_array(kin_t92[b]); all_t92.append_array(foes_t92[b]); cards_t92.append_array(kin_t92[b])
-	all_t92.append_array(boss_t92); cards_t92.append_array(boss_t92)
-	# 0. these are everything that lives in region 2: its zones' creatures, their five enemies each (whatever rank G.zone_foe asks for) and their bosses
-	var out_t92 := []
-	for b in kin_t92:
-		for id in DB.by_biome.get(b, []):
-			if not kin_t92[b].has(id): out_t92.append(id)
-		for id in DB.foes_by_biome.get(b, []):
-			if not foes_t92[b].has(id): out_t92.append(id)
-		for r in ["f1", "f2", "f3", "mA", "mB"]:
-			if not foes_t92[b].has(G.zone_foe(b, r)): out_t92.append(b + " " + r)
-		if not boss_t92.has(String(DB.ISLE_BOSS[b])): out_t92.append(String(DB.ISLE_BOSS[b]))
-	check(out_t92.is_empty() and all_t92.size() == 42, "every creature, enemy and boss of the Saltwind Coast, Mirefen and Sporehollow is one of the 42 redrawn sheets %s" % str(out_t92))
-	var pal_t92 := {}
-	var pj = JSON.parse_string(FileAccess.get_file_as_string("res://data/palette.json"))
-	for rk in (pj.ramps as Dictionary):
-		for hx in pj.ramps[rk]: pal_t92[String(hx).trim_prefix("#").to_lower()] = true
-	var off_pal := func(img: Image, rc: Rect2i) -> String:              # the first colour in rc that is not the master palette's (or "")
-		for y in range(rc.position.y, rc.end.y):
-			for x in range(rc.position.x, rc.end.x):
-				var c := img.get_pixel(x, y)
-				if c.a > 0.0 and (c.a < 0.99 or not pal_t92.has(c.to_html(false))): return c.to_html(true)
-		return ""
-	# 1. each sheet keeps its layout and palette; every frame is drawn, inside its frame, standing on the feet row; the box is what frames 0-5 draw
-	var bad_t92 := []
-	for id in all_t92:
-		var s: Dictionary = DB.species[id]; var S := int(s.size); var rows := 1 if s.get("enemy", false) else 5
-		var img: Image = DB.t("creatures/" + id).get_image(); img.convert(Image.FORMAT_RGBA8)
-		if not sheet_ok(img, S, rows): bad_t92.append("%s size %s" % [id, img.get_size()]); continue
-		var u := Rect2i()
-		for r in rows:
-			for f in 15:
-				var ur := img.get_region(Rect2i(f * S, r * S, S, S)).get_used_rect()
-				if ur.size == Vector2i.ZERO: bad_t92.append("%s row %d frame %d empty" % [id, r, f]); continue
-				if ur.position.x < 1 or ur.position.y < 1 or ur.end.x > S - 1 or ur.end.y > S - 1: bad_t92.append("%s row %d frame %d touches its edge" % [id, r, f])
-				if not bool(s.flying) and ur.end.y > S - 1: bad_t92.append("%s row %d frame %d below the ground" % [id, r, f])
-				if f < (2 if id in STRETCH else 6): u = ur if u.size == Vector2i.ZERO else u.merge(ur)
-				if f in [0, 7, 11]:
-					var o: String = off_pal.call(img, Rect2i(f * S, r * S, S, S))
-					if o != "": bad_t92.append("%s row %d frame %d colour %s" % [id, r, f, o])
-			var low := img.get_region(Rect2i(0, r * S, S, S)).get_used_rect().end.y - 1
-			if not bool(s.flying) and not hover_t92.has(id) and (low < S - 3 or low > S - 2): bad_t92.append("%s row %d stands on row %d" % [id, r, low])
-		var bx: Array = s.box
-		if not (id in STRETCH) and (u.position.x != int(bx[0]) or u.position.y != int(bx[1]) or u.size.x != int(bx[2]) or u.size.y != int(bx[3])): bad_t92.append("%s box %s drawn %s" % [id, str(bx), str(u)])
-	check(bad_t92.is_empty(), "the Tidelands' 24 creatures, 15 enemies and 3 bosses keep their sheets' layout and the palette; every frame is drawn inside its frame, on its feet row, and each box is what frames 0-5 draw %s" % str(bad_t92.slice(0, 4)))
-	# 2. every form is its own picture, and the views toward and away from you are not the same picture
-	var same_t92 := []
-	for id in all_t92:
-		var s: Dictionary = DB.species[id]; var S := int(s.size); var rows := 1 if s.get("enemy", false) else 5
-		var img: Image = DB.t("creatures/" + id).get_image(); img.convert(Image.FORMAT_RGBA8)
-		var first := img.get_region(Rect2i(0, 0, S, S)).get_data()
-		for r in range(1, rows):
-			if img.get_region(Rect2i(0, r * S, S, S)).get_data() == first: same_t92.append("%s form %d" % [id, r])
-		if img.get_region(Rect2i(11 * S, 0, S, S)).get_data() == img.get_region(Rect2i(13 * S, 0, S, S)).get_data(): same_t92.append(id + " front is its back")
-	check(same_t92.is_empty(), "each of their five forms is drawn in its own colours, and each has a front view and a back view of its own %s" % str(same_t92.slice(0, 4)))
-	# 3. a giant, a runt and an alpha of each (all but the 96 px bosses) have sheets of their own, drawn at that size
-	var bad_sz := []; var ks := {"giant": 1.3, "runt": 0.78, "alpha": 1.755}
-	for id in all_t92:
-		var s: Dictionary = DB.species[id]; var S := int(s.size); var rows := 1 if s.get("enemy", false) else 5
-		if S >= 96: continue
-		for nm in ks:
-			var path := "res://assets/creatures/sized/%s_%s.png" % [id, nm]
-			if not ResourceLoader.exists(path): bad_sz.append(id + " no " + nm); continue
-			var O := int(round(S * float(ks[nm]))); O += O % 2
-			var im: Image = DB.t("creatures/sized/%s_%s" % [id, nm]).get_image(); im.convert(Image.FORMAT_RGBA8)
-			if not sheet_ok(im, O, rows): bad_sz.append("%s_%s %s" % [id, nm, im.get_size()]); continue
-			var o: String = off_pal.call(im, Rect2i(0, 0, O, O))
-			if o != "": bad_sz.append("%s_%s colour %s" % [id, nm, o])
-			for f in 15:
-				var ur := im.get_region(Rect2i(f * O, 0, O, O)).get_used_rect()
-				if ur.size == Vector2i.ZERO or ur.position.x < 1 or ur.position.y < 1 or ur.end.x > O - 1 or ur.end.y > O - 1: bad_sz.append("%s_%s frame %d at its edge" % [id, nm, f])
-			var low := im.get_region(Rect2i(0, 0, O, O)).get_used_rect().end.y - 1      # the feet row drawn bigger covers more than one row: its top one counts
-			var top_feet := ceili(O - 2.5 - float(ks[nm])) if float(ks[nm]) > 1.0 else O - 3
-			if not bool(s.flying) and not hover_t92.has(id) and (low < top_feet or low > O - 2): bad_sz.append("%s_%s stands on row %d of %d" % [id, nm, low, O])
-	check(bad_sz.is_empty(), "every Tidelands creature and enemy has a giant, a runt and an alpha sheet drawn at 1.3, 0.78 and 1.755 times its frame, inside its frames, on its feet row %s" % str(bad_sz.slice(0, 4)))
-	# 4. the cards crop each frame they show at the box: what the field (idle, wind-up, strike, hurt) and the small pictures (stand, stride, front, pounce) show stays within a few pixels of it
-	var crop_t92 := []
-	for id in cards_t92:
-		if id in STRETCH or DB.species[id].has("art"): continue            # 1.10.0: a card with its own drawings never shows the sprite
-		var s: Dictionary = DB.species[id]; var S := int(s.size); var bx: Array = s.box
-		var img: Image = DB.t("creatures/" + id).get_image(); img.convert(Image.FORMAT_RGBA8)
-		for r in 5:
-			for f in [0, 1, 3, 6, 7, 8, 9, 11]:
-				var ur := img.get_region(Rect2i(f * S, r * S, S, S)).get_used_rect()
-				var over := maxi(maxi(int(bx[0]) - ur.position.x, int(bx[1]) - ur.position.y), maxi(ur.end.x - int(bx[0]) - int(bx[2]), ur.end.y - int(bx[1]) - int(bx[3])))
-				if over > 5: crop_t92.append("%s row %d frame %d by %d px" % [id, r, f, over])
-	check(crop_t92.is_empty(), "no frame the card field or a card's small picture shows reaches more than 5 px outside its box, so nothing of it is cut away %s" % str(crop_t92.slice(0, 4)))
-	# 5. in their zones: each drawn from its own sheet, a frame its size, its health bar over the box it is drawn in; a form shows its own row
-	var made_t92 := []; var bad_w := []
-	for b in kin_t92:
-		w.arrive(b); w.player.iframes = 99999.0; await wait(0.3)
-		var at := w._free_near(w.player.position + Vector2(90, 0))
-		for id in kin_t92[b] + foes_t92[b] + [String(DB.ISLE_BOSS[b])]:
-			var s: Dictionary = DB.species[id]; var S := int(s.size)
-			var c = w.spawn_creature({"sp": id, "v": 0 if s.get("enemy", false) else 4, "mods": [], "lvl": 3}, at); made_t92.append(c); c.set_physics_process(false); c._frame(2)
-			if not String(c.spr.texture.resource_path).ends_with("creatures/%s.png" % id): bad_w.append(id + " sheet " + String(c.spr.texture.resource_path))
-			var want_y := 0.0 if s.get("enemy", false) else 4.0 * S
-			if c.spr.region_rect != Rect2(2 * S, want_y, S, S): bad_w.append("%s frame %s" % [id, str(c.spr.region_rect)])
-			if not is_equal_approx(c.drawn_h, float(s.box[3])): bad_w.append("%s bar at %.0f" % [id, c.drawn_h])
-		for c in made_t92:
-			if is_instance_valid(c): c.queue_free()
-		made_t92.clear(); await wait(0.1)
-	check(bad_w.is_empty(), "in the coast, the swamp and the fungal woods each creature, enemy and boss is drawn from its own sheet, frame by frame, a Gilded one from its Gilded row, with its health bar over its drawn height %s" % str(bad_w.slice(0, 4)))
-
 func _artdir92() -> void:
 	# ---- 0.92.0: the art direction pilot: one light map for the world, light kinds, halos, the shore, the wind, and the pilot art on the palette (suffix _a92) ----
 	var hud = main.hud; var w: World = main.world; hud.close_window(false)
@@ -8437,7 +8313,6 @@ func _artdir92() -> void:
 		regions_a92.append([sheet_a92, Rect2i(int(m.x), int(m.y), int(m.w), int(m.h)), id])
 	var gimg_a92: Image = DB.t("world/ground").get_image(); gimg_a92.convert(Image.FORMAT_RGBA8)
 	for gk in ["meadow", "forest", "path", "sand", "water", "water2"]: regions_a92.append([gimg_a92, Rect2i(DB.ground_order.find(gk) * 128, 0, 128, 128), gk])
-	var fox_a92: Image = DB.t("creatures/burrow_fox").get_image(); fox_a92.convert(Image.FORMAT_RGBA8); regions_a92.append([fox_a92, Rect2i(0, 0, fox_a92.get_width(), fox_a92.get_height()), "burrow_fox"])
 	for rg in regions_a92:
 		var img_r: Image = rg[0]; var rc: Rect2i = rg[1]
 		for y in range(rc.position.y, rc.end.y):
@@ -8445,12 +8320,7 @@ func _artdir92() -> void:
 				var c := img_r.get_pixel(x, y)
 				if c.a > 0.99 and not pal_a92.has(c.to_html(false)): off_a92.append("%s %s" % [rg[2], c.to_html(false)]); break
 			if not off_a92.is_empty() and String(off_a92[-1]).begins_with(String(rg[2])): break
-	check(size_ok and off_a92.is_empty(), "the pilot's ground, plants, rock, iron ore and fox keep their atlas cells and use only colours from the master palette (data/palette.json) %s" % str(off_a92.slice(0, 4)))
-	var bx_a92: Array = DB.species["burrow_fox"].box; var S_a92 := int(DB.species["burrow_fox"].size); var drawn_a92 := Rect2i()
-	for r in 5:
-		for f in 6: var one_a92 := fox_a92.get_region(Rect2i(f * S_a92, r * S_a92, S_a92, S_a92)).get_used_rect(); drawn_a92 = one_a92 if drawn_a92.size == Vector2i.ZERO else drawn_a92.merge(one_a92)
-	check(drawn_a92.position.x == int(bx_a92[0]) and drawn_a92.position.y == int(bx_a92[1]) and drawn_a92.size.x == int(bx_a92[2]) and drawn_a92.size.y == int(bx_a92[3]) and sheet_ok(fox_a92, S_a92, 5),
-		"the Burrow Fox's world sheet keeps its 15 frames by 5 forms, and its box in the data matches what is drawn (%s)" % str(bx_a92))
+	check(size_ok and off_a92.is_empty(), "the pilot's ground, plants, rock and iron ore keep their atlas cells and use only colours from the master palette (data/palette.json) %s" % str(off_a92.slice(0, 4)))
 	# the sky is the same for everyone playing together: the weather comes from the clock and the zone, not a private roll
 	var wx_a92: Array = []
 	for i in 3: w._roll_weather(); wx_a92.append(w.weather)
@@ -8471,6 +8341,8 @@ func _people92() -> void:
 	var pal_p92 := {}
 	for r in (JSON.parse_string(FileAccess.get_file_as_string("res://data/palette.json")).ramps as Dictionary).values():
 		for h in r: pal_p92[Color(String(h)).to_rgba32() | 0xff] = true
+	for h in JSON.parse_string(FileAccess.get_file_as_string("res://data/people.json")).lines: pal_p92[Color(String(h)).to_rgba32() | 0xff] = true      # 1.28.0: a pale part has its outline mixed with ink
+	for h in Looks.d().edge_keys.values(): for e in h: pal_p92[Color(String(e)).to_rgba32() | 0xff] = true
 	var off_p92 := []
 	for path in ["actors/hero_body_0", "actors/hero_bodyf_0_dress", "actors/hero_hair_curly", "actors/hero_helm_5", "actors/hero_boots_6", "actors/hero_arms_coat", "actors/villager_d", "actors/villager_m17", "actors/merchant", "actors/child_c", "actors/wr_sword_6", "actors/wr_crossbow_3", "actors/wr_pick", "actors/w_shield_g", "portraits/villager_h", "portraits/trader_s"]:
 		var im: Image = DB.t(path).get_image(); im.convert(Image.FORMAT_RGBA8); var bad := 0
@@ -8492,7 +8364,7 @@ func _people92() -> void:
 	var kids_p92: Array = Looks.d().get("children", [])
 	var kid_ok: bool = kids_p92.size() >= 6
 	for k in kids_p92:
-		var kim: Image = DB.t("actors/" + String(k)).get_image(); if kim.get_size() != Vector2i(544, 120): kid_ok = false
+		var kim: Image = DB.t("actors/" + String(k)).get_image(); if kim.get_size() != Vector2i(544, 360): kid_ok = false
 		var top := 40
 		for y in 40:
 			for x in 32:
@@ -9000,105 +8872,6 @@ func _stations92() -> void:
 			cost_s92.append("%s %d %.1f" % [jb_s92[0], lv_s92, per_s92 / 1000.0]); hud.close_window(false)
 	print("S92 draw cost per frame (ms): ", ", ".join(cost_s92))
 	check(worst_s92 < 40000.0, "a frame of every bench is drawn in good time (the slowest %.1f ms)" % (worst_s92 / 1000.0))
-func _cr392() -> void:
-	# ---- 0.92.0 (cr3): the Drylands' creatures, enemies and bosses redrawn (art_src/art92_cr3_*.py) (suffix _c3) ----
-	var w: World = main.world; var hud = main.hud; hud.close_window(false)
-	if not w.zone.is_empty(): w.leave(); await wait(0.3)
-	var ids_c3 := []
-	for z in ["steppe", "desert", "barrens"]:
-		for id in DB.by_biome[z]: ids_c3.append(String(id))
-		for id in DB.foes_by_biome[z]: ids_c3.append(String(id))
-		ids_c3.append(String(DB.ISLE_BOSS[z]))
-	var uniq_c3 := {}
-	for id in ids_c3: uniq_c3[id] = true
-	check(uniq_c3.size() == 42, "the Drylands have 42 kinds to draw: 24 creatures, 15 enemies and 3 bosses (%d)" % uniq_c3.size())
-	var pal_c3 := {}
-	var pj_c3 = JSON.parse_string(FileAccess.get_file_as_string("res://data/palette.json"))
-	for rk in (pj_c3.ramps as Dictionary): for hx in pj_c3.ramps[rk]: pal_c3[String(hx).trim_prefix("#").to_lower()] = true
-	var bad_size := []; var bad_box := []; var bad_pal := []; var bad_empty := []; var bad_feet := []
-	for id in uniq_c3:
-		var s0 = DB.species[id]; var z := int(s0.size); var rows := 1 if s0.get("enemy", false) else 5
-		var img: Image = DB.t("creatures/" + id).get_image(); img.convert(Image.FORMAT_RGBA8)
-		if not sheet_ok(img, z, rows): bad_size.append("%s %s" % [id, str(img.get_size())]); continue
-		var used := Rect2i()                                             # the box is what the standing and walking frames (0-5) of every form cover
-		for r in rows:
-			for f in 15:
-				var fr := img.get_region(Rect2i(f * z, r * z, z, z)).get_used_rect()
-				if fr.size.x == 0: bad_empty.append("%s r%d f%d" % [id, r, f]); continue
-				if f < (2 if id in STRETCH else 6): used = fr if used.size.x == 0 else used.merge(fr)
-				if f <= 1 and not s0.flying and id != "storm_hawk" and (fr.end.y < z - 4 or fr.end.y > z): bad_feet.append("%s r%d f%d %d" % [id, r, f, fr.end.y])      # standing: its feet on the ground line (the hawk is drawn in the air)
-		var bx: Array = s0.box
-		if not (id in STRETCH) and (used.position.x != int(bx[0]) or used.position.y != int(bx[1]) or used.size.x != int(bx[2]) or used.size.y != int(bx[3])): bad_box.append("%s %s %s" % [id, str(bx), str(used)])
-		for y in range(0, img.get_height(), 1):                          # every opaque pixel is a colour of the master palette
-			var hit := false
-			for x in img.get_width():
-				var c := img.get_pixel(x, y)
-				if c.a > 0.99 and not pal_c3.has(c.to_html(false)): bad_pal.append("%s %s" % [id, c.to_html(false)]); hit = true; break
-			if hit: break
-	check(bad_size.is_empty(), "every Drylands sheet keeps its layout: 15 frames across, one row a form (five for a creature or boss, one for an enemy) %s" % str(bad_size.slice(0, 4)))
-	check(bad_empty.is_empty(), "no frame of any of them is blank %s" % str(bad_empty.slice(0, 4)))
-	check(bad_box.is_empty(), "each one's box in the data is exactly what its standing and walking frames cover %s" % str(bad_box.slice(0, 4)))
-	check(bad_pal.is_empty(), "every pixel of the 42 sheets is a colour from the master palette (data/palette.json) %s" % str(bad_pal.slice(0, 4)))
-	check(bad_feet.is_empty(), "standing, each one's feet are on the ground line at the bottom of its frame %s" % str(bad_feet.slice(0, 4)))
-	# in the world: each spawns, shows the frame it should, stands as tall as its box, and its boss row is its own colours
-	var p = w.player; w.arrive("desert"); p.iframes = 99999.0; await wait(0.3)
-	var shown_ok := true; var tall_ok := true; var made := 0
-	for id in uniq_c3:
-		var c = w.spawn_creature({"sp": id, "v": 0, "mods": [], "lvl": 3}, p.position + Vector2(60, 0)); await get_tree().physics_frame
-		if not is_instance_valid(c): shown_ok = false; continue
-		made += 1; var z := int(DB.species[id].size)
-		if c.spr.region_rect.size != Vector2(z, z) or c.spr.texture == null: shown_ok = false
-		if absf(float(c.drawn_h) - float(DB.species[id].box[3])) > 0.01: tall_ok = false
-		c.queue_free(); w.creatures.clear()
-	check(made == 42 and shown_ok and tall_ok, "all 42 spawn in the world on a frame of their own size and stand as tall as their box says (%d)" % made)
-	var bs = w.spawn_boss("boss_desert", 10, p.position + Vector2(80, 0), "isle_desert"); await get_tree().physics_frame
-	check(is_instance_valid(bs) and int(bs.spr.region_rect.position.y) == 0 and bs.spr.region_rect.size == Vector2(float(DB.species["boss_desert"].size), float(DB.species["boss_desert"].size)), "an island's boss is drawn from its own (first) row, in its own colours, whatever form it rolled")
-	if is_instance_valid(bs): bs.queue_free()
-	w.boss = null; w.creatures.clear()
-	# the giant, the runt and the alpha of each creature and enemy (not the bosses): sheets of their own, drawn at that size
-	var sz_bad := []; var sz_pal := []; var sz_feet := []; var sz_n := 0; var sz_k := {"giant": 1.3, "runt": 0.78, "alpha": 1.755}      # creature.gd's SIZED
-	for id in uniq_c3:
-		var s1 = DB.species[id]; var z := int(s1.size)
-		if s1.get("boss", false): continue
-		var rows1 := 1 if s1.get("enemy", false) else 5
-		for n in ["giant", "runt", "alpha"]:
-			var path := "res://assets/creatures/sized/%s_%s.png" % [id, n]
-			if not ResourceLoader.exists(path): sz_bad.append("%s %s missing" % [id, n]); continue
-			var o := int(roundf(z * float(sz_k[n]))); o += o % 2
-			var im: Image = DB.t("creatures/sized/%s_%s" % [id, n]).get_image(); im.convert(Image.FORMAT_RGBA8); sz_n += 1
-			if not sheet_ok(im, o, rows1): sz_bad.append("%s %s %s" % [id, n, str(im.get_size())]); continue
-			for r in rows1:
-				for f in 15:
-					var u := im.get_region(Rect2i(f * o, r * o, o, o)).get_used_rect()
-					if u.size.x == 0: sz_bad.append("%s %s r%d f%d blank" % [id, n, r, f])
-					elif f <= 1 and not s1.flying and id != "storm_hawk" and (u.end.y < o - 4 or u.end.y > o - 1): sz_feet.append("%s %s r%d f%d %d/%d" % [id, n, r, f, u.end.y, o])
-			for y in range(0, im.get_height(), 2):                       # every other row and column: a stray colour shows up
-				var hit := false
-				for x in range(0, im.get_width(), 2):
-					var c := im.get_pixel(x, y)
-					if c.a > 0.99 and not pal_c3.has(c.to_html(false)): sz_pal.append("%s %s %s" % [id, n, c.to_html(false)]); hit = true; break
-				if hit: break
-	check(sz_n == 39 * 3 and sz_bad.is_empty(), "the 39 Drylands creatures and enemies each have a giant, a runt and an alpha sheet: 15 frames a row, their own rows, frames %s, none blank (%d) %s" % ["1.3 / 0.78 / 1.755 times the size", sz_n, str(sz_bad.slice(0, 4))])
-	check(sz_feet.is_empty(), "standing, a giant's, a runt's and an alpha's feet are on the ground line at the bottom of its frame %s" % str(sz_feet.slice(0, 4)))
-	check(sz_pal.is_empty(), "the sized sheets use only colours from the master palette %s" % str(sz_pal.slice(0, 4)))
-	var one_ok := true; var tried := 0; var sized_code: bool = (load("res://src/creature.gd") as GDScript).get_script_constant_map().has("SIZED")
-	if not sized_code: print("  note: this copy's creature.gd does not draw sized sheets yet (cr1's does): the in-world check of them is left out")
-	for id in (["dust_jackal", "foe_raider", "plains_bison", "sand_skink"] if sized_code else []):
-		var z := int(DB.species[id].size)
-		for n in ["giant", "runt"]:
-			var c = w.spawn_creature({"sp": id, "v": 0, "mods": [n], "lvl": 3}, p.position + Vector2(60, 0)); await get_tree().physics_frame; tried += 1
-			var o := int(roundf(z * float(sz_k[n]))); o += o % 2
-			if not is_instance_valid(c) or int(c.get("cell")) != o or not c.spr.scale.is_equal_approx(Vector2.ONE) or c.spr.region_rect.size != Vector2(o, o): one_ok = false; print("  sized ", id, " ", n, " cell ", c.get("cell") if is_instance_valid(c) else -1)
-			if is_instance_valid(c): c.queue_free()
-			w.creatures.clear()
-		var a = w.spawn_boss(id, 5, p.position + Vector2(70, 0), "k_c3"); await get_tree().physics_frame; tried += 1
-		var oa := int(roundf(z * 1.755)); oa += oa % 2
-		if not is_instance_valid(a) or int(a.get("cell")) != oa or not a.spr.scale.is_equal_approx(Vector2.ONE): one_ok = false; print("  alpha ", id, " cell ", a.get("cell") if is_instance_valid(a) else -1)
-		if is_instance_valid(a): a.queue_free()
-		w.boss = null; w.creatures.clear()
-	if sized_code: check(one_ok and tried == 12, "in the world a giant, a runt and an alpha of the Drylands are drawn from their own sheets at 1:1, never scaled (%d tried)" % tried)
-	w.arrive("meadow"); await wait(0.3)
-
 func _world492() -> void:
 	# ---- 0.92.0: the High Reaches redrawn (world4): their grounds and marks, props, landmarks, every ore node but iron, lights, and lava that glows (suffix _w492) ----
 	var hud = main.hud; var w: World = main.world; hud.close_window(false)
@@ -9425,184 +9198,6 @@ func _world192() -> void:
 			"the Harvest Barrow's halls stand on dry-stone pillars, lit by braziers and candlelit burial niches, with roots through the walls and grave slabs in the floor %s" % str(got_w1))
 		w.leave(); await wait(0.3)
 	G.state.time = keep_t; w.arrive("meadow"); await wait(0.3)
-func _cr192() -> void:
-	# ---- 0.92.0 (cr1): the Greenlands' creatures, folk and bosses redrawn; giants, runts and alphas drawn at their size; nothing scaled (suffix _c92) ----
-	var hud = main.hud; var w: World = main.world; hud.close_window(false)
-	if not w.zone.is_empty(): w.leave(); await wait(0.3)
-	var p = w.player; w.arrive("meadow"); p.iframes = 99999.0; await wait(0.3)
-	var kin_c92 := ["meadow_hopper", "thistle_boar", "clover_stag", "dew_slime", "bramble_hen", "burrow_fox", "honey_beetle", "pasture_ram", "moss_wolf", "capling",
-		"bark_stumpkin", "hollow_owl", "thorn_spider", "fern_raptor", "elder_bear", "gloom_bat", "leaf_hare", "acorn_squirrel", "maple_stag", "harvest_boar", "gourd_golem",
-		"ember_owl", "thorn_fox", "scarecrow"]
-	var folk_c92 := ["foe_poacher", "foe_snarer", "foe_poacher_captain", "foe_mauler", "foe_hornet", "foe_goblin", "foe_goblin_spear", "foe_goblin_shaman", "foe_lurker",
-		"foe_stump", "foe_scarecrow", "foe_crowcaller", "foe_harvest_king", "foe_gourd", "foe_murdercrow"]
-	var boss_c92 := ["boss_king_slime", "boss_hollow_stag", "boss_autumn"]
-	var pal_c92 := {}
-	var pj = JSON.parse_string(FileAccess.get_file_as_string("res://data/palette.json"))
-	for rk in (pj.ramps as Dictionary): for hx in pj.ramps[rk]: pal_c92[String(hx).trim_prefix("#").to_lower()] = true
-	var off_pal := func(img: Image, rc: Rect2i) -> String:              # the first colour in rc that is not the master palette's (or "")
-		for y in range(rc.position.y, rc.end.y):
-			for x in range(rc.position.x, rc.end.x):
-				var c := img.get_pixel(x, y)
-				if c.a > 0.0 and (c.a < 0.99 or not pal_c92.has(c.to_html(false))): return c.to_html(true)
-		return ""
-	# 1. each sheet keeps its layout (15 frames, a row per form, the same frame size), uses only the palette, stands on row S - 3, and its box is what frames 0-5 draw
-	var bad_c92 := []
-	for id in kin_c92 + folk_c92 + boss_c92:
-		var s: Dictionary = DB.species[id]; var S := int(s.size); var rows := 1 if s.get("enemy", false) else 5
-		var img: Image = DB.t("creatures/" + id).get_image(); img.convert(Image.FORMAT_RGBA8)
-		if not sheet_ok(img, S, rows): bad_c92.append("%s size %s" % [id, img.get_size()]); continue
-		var u := Rect2i()
-		for r in rows:
-			var o: String = off_pal.call(img, Rect2i(0, r * S, S, S))
-			if o != "": bad_c92.append("%s row %d colour %s" % [id, r, o])
-			for f in 6:
-				var ur := img.get_region(Rect2i(f * S, r * S, S, S)).get_used_rect(); u = ur if u.size == Vector2i.ZERO else u.merge(ur)
-		var bx: Array = s.box
-		if id != "burrow_fox" and (u.position.x != int(bx[0]) or u.position.y != int(bx[1]) or u.size.x != int(bx[2]) or u.size.y != int(bx[3])): bad_c92.append("%s box %s drawn %s" % [id, str(bx), str(u)])
-		var low_c92 := img.get_region(Rect2i(0, 0, S, S)).get_used_rect().end.y - 1        # the lowest drawn row: the outline under the feet (row S - 3 is the ground)
-		if not bool(s.flying) and id != "foe_hornet" and not (low_c92 in [S - 3, S - 2]): bad_c92.append("%s lowest row %d" % [id, low_c92])      # the hornet hovers in its own frames
-	check(bad_c92.is_empty(), "the Greenlands' %d creatures, %d folk and %d bosses keep their sheets' layout, use only palette colours, stand on the ground row (S - 3, the outline under the feet at most one below it), and their boxes match what is drawn %s" % [kin_c92.size(), folk_c92.size(), boss_c92.size(), str(bad_c92.slice(0, 4))])
-	# 2. a giant, a runt and an alpha of each have sheets of their own, drawn at that size
-	var bad_sz := []; var cells := {"giant": 1.3, "runt": 0.78, "alpha": 1.755}
-	for id in kin_c92 + folk_c92:
-		var s: Dictionary = DB.species[id]; var S := int(s.size); var rows := 1 if s.get("enemy", false) else 5
-		for n in cells:
-			var path := "res://assets/creatures/sized/%s_%s.png" % [id, n]
-			if not ResourceLoader.exists(path): bad_sz.append(id + " no " + n); continue
-			var O := int(round(S * float(cells[n]))); O += O % 2
-			var im: Image = DB.t("creatures/sized/%s_%s" % [id, n]).get_image(); im.convert(Image.FORMAT_RGBA8)
-			if not sheet_ok(im, O, rows): bad_sz.append("%s_%s %s" % [id, n, im.get_size()]); continue
-			var o: String = off_pal.call(im, Rect2i(0, 0, O, O))
-			if o != "": bad_sz.append("%s_%s colour %s" % [id, n, o])
-	check(bad_sz.is_empty(), "every Greenlands creature and enemy has a giant, a runt and an alpha sheet drawn at 1.3, 0.78 and 1.755 times its frame (even sizes, palette only) %s" % str(bad_sz.slice(0, 4)))
-	# 3. in the world: the right sheet at 1:1, never scaled, squashed or tipped; struck, it is knocked a whole pixel or two; it dies in its hurt frame
-	var at := w._free_near(p.position + Vector2(90, 0)); var made := []
-	var cases := [["moss_wolf", ["giant"], false, 84], ["burrow_fox", ["runt"], false, 50], ["thistle_boar", ["giant", "elder"], true, 140], ["foe_goblin", ["giant"], false, 104], ["maple_stag", [], false, 80]]
-	var bad_rt := []
-	for q in cases:
-		var c = w.spawn_creature({"sp": q[0], "v": 1 if q[0] != "foe_goblin" else 0, "mods": q[1], "lvl": 3, "boss": q[2]}, at); made.append(c); c.set_physics_process(false)
-		if c.cell != int(q[3]) or c.spr.scale != Vector2.ONE or c.base_scale != 1.0: bad_rt.append("%s cell %d scale %s" % [q[0], c.cell, str(c.spr.scale)])
-		if q[1].size() > 0 and not String(c.spr.texture.resource_path).contains("/sized/"): bad_rt.append(q[0] + " plain sheet")
-		c._frame(2)
-		if c.spr.region_rect != Rect2(2 * c.cell, int(c.inst.get("look", c.inst.v)) * c.cell, c.cell, c.cell): bad_rt.append(q[0] + " frame rect " + str(c.spr.region_rect))
-		if not is_equal_approx(c.spr.offset.y, -c.cell / 2.0 + 3.0): bad_rt.append(q[0] + " offset " + str(c.spr.offset))
-		c.take_hit(0.01, Vector2(30, 0), false); c._look(0.016, false)
-		if c.spr.scale != Vector2.ONE or c.spr.rotation != 0.0 or c.spr.offset.x != roundf(c.spr.offset.x) or absf(c.spr.offset.x) > 2.0 or c.spr.region_rect.position.x != 8 * c.cell: bad_rt.append("%s struck: scale %s tilt %.2f offset %s" % [q[0], str(c.spr.scale), c.spr.rotation, str(c.spr.offset)])
-		c.state = Creature.S_WINDUP; c.wind_total = 1.0; c.wind = 0.9; c._look(0.016, false)
-		if c.spr.scale != Vector2.ONE or c.spr.rotation != 0.0 or c.spr.region_rect.position.x != 9 * c.cell: bad_rt.append("%s wind-up: scale %s frame %d" % [q[0], str(c.spr.scale), int(c.spr.region_rect.position.x / c.cell)])
-		var sh: Sprite2D = c.shadow; var tw := sh.texture.get_width() if sh.texture != null else 0
-		if not (sh.texture is ImageTexture) or not (tw in [8, 12, 16, 20, 24, 32, 40, 48, 64]) or sh.scale != Vector2.ONE or sh.offset != sh.offset.round(): bad_rt.append("%s shadow %d px %s" % [q[0], tw, str(sh.scale)])
-	var bat = w.spawn_creature({"sp": "gloom_bat", "v": 0, "mods": [], "lvl": 3}, at); made.append(bat); bat.set_physics_process(false)
-	for k in 5:
-		bat.anim = 0.37 * k; bat._look(0.016, false)
-		if bat.spr.offset != bat.spr.offset.round() or bat.spr.scale != Vector2.ONE: bad_rt.append("bat bob %s" % str(bat.spr.offset))
-	check(bad_rt.is_empty(), "a giant, a runt, an alpha and a plain one are drawn 1:1 from sheets of their own size; struck, winding up or flying they move by whole pixels and are never scaled or tipped; each has a drawn shadow ellipse %s" % str(bad_rt.slice(0, 3)))
-	var wd_c92 = w.spawn_creature({"sp": "boss_autumn", "v": 0, "mods": ["elder"], "lvl": 3}, at); made.append(wd_c92); wd_c92.set_physics_process(false)
-	check(wd_c92.get_children().filter(func(n): return n is LightSpot).size() == 1, "the Harvest Warden's burning head lights the ground round it (a torch light on it)")
-	var dead = made[0]; dead.take_hit(99999.0, Vector2(30, 0), false)
-	check(dead.state == Creature.S_DEAD and dead.spr.scale == Vector2.ONE and dead.spr.region_rect.position.x == 8 * dead.cell, "it falls in its hurt frame and fades, not squashed flat")
-	# 4. a species whose sized sheet is not drawn yet still shows its size the old way (the only scaling left, until its sheet is made)
-	var plain_id := ""
-	for id in DB.species:
-		var s: Dictionary = DB.species[id]
-		if not bool(s.boss) and int(s.size) < 96 and not ResourceLoader.exists("res://assets/creatures/sized/%s_giant.png" % id): plain_id = id; break
-	if plain_id != "":
-		var c2 = w.spawn_creature({"sp": plain_id, "v": 0, "mods": ["giant"], "lvl": 3}, at); made.append(c2); c2.set_physics_process(false)
-		check(c2.cell == int(DB.species[plain_id].size) and is_equal_approx(c2.base_scale, 1.3) and is_equal_approx(c2.spr.scale.x, 1.3), "a giant %s, whose giant sheet is not drawn yet, falls back to its plain sheet scaled 1.3 (and is not squashed or tipped when struck)" % plain_id)
-	for c in made:
-		if is_instance_valid(c): c.queue_free()
-	await wait(0.4)
-
-func _cr492() -> void:
-	# ---- 0.92.0 (cr4): the High Reaches' creatures, enemies and bosses, and the deep bosses that guard no island, redrawn (suffix _c4) ----
-	var hud = main.hud; var w: World = main.world; hud.close_window(false)
-	if not w.zone.is_empty(): w.leave(); await wait(0.3)
-	var kin_c4 := ["snow_hare", "frost_lynx", "tusk_seal", "ice_golem", "woolly_yak", "rime_wisp", "snowcap_penguin", "winter_elk", "cinder_imp", "magma_slime",
-		"ash_hound", "ember_salamander", "lava_golem", "soot_bat", "furnace_beetle", "ember_drake", "shard_lizard", "prism_moth", "crystal_golem", "geode_crab",
-		"glimmer_wisp", "quartz_ram", "star_stag", "gem_serpent"]
-	var folk_c4 := ["foe_rimestalker", "foe_troll", "foe_troll_chief", "foe_yeti", "foe_chillwraith", "foe_cultist", "foe_cinder", "foe_pyre_priest", "foe_magmahound",
-		"foe_slaggolem", "foe_ghoul", "foe_cutter", "foe_baron", "foe_shardstalker", "foe_prismeye"]
-	var boss_c4 := ["boss_tundra", "boss_volcanic", "boss_crystal", "boss_broodmother", "boss_iron_warden", "boss_wyrm", "boss_lich_owl", "boss_final"]
-	var under_c4 := ["cave_bat", "ore_crawler", "blind_newt", "stalag_crab", "gloom_slime", "tunnel_worm", "rust_knight", "tomb_scarab", "candle_wisp", "mimic",
-		"gargoyle", "archive_serpent"]                                  # the caves' and the ruins' creatures, which live under every region
-	var hover_c4 := ["prism_moth", "boss_lich_owl"]                     # a moth and a ghost that hang above their shadows, as they always have
-	var zones_c4 := {"tundra": 0, "volcanic": 0, "crystal": 0, "cave": 0, "ruin": 0}
-	for b in zones_c4:                                                  # the lists above are the three zones' own (and the caves' and ruins'), and every enemy there is in them
-		for id in DB.foes_by_biome.get(b, []):
-			if not (id in folk_c4): zones_c4[b] = -1
-		for id in DB.by_biome.get(b, []):
-			if not (id in kin_c4 + under_c4): zones_c4[b] = -1
-	check(zones_c4.values().count(-1) == 0, "the High Reaches' creatures and enemies, and the caves' and ruins' creatures, are all among the redrawn %s" % str(zones_c4))
-	var pal_c4 := {}
-	var pj = JSON.parse_string(FileAccess.get_file_as_string("res://data/palette.json"))
-	for rk in (pj.ramps as Dictionary): for hx in pj.ramps[rk]: pal_c4[String(hx).trim_prefix("#").to_lower()] = true
-	var off_pal := func(img: Image, rc: Rect2i) -> String:              # the first colour in rc that is not the master palette's, or half see-through (or "")
-		for y in range(rc.position.y, rc.end.y):
-			for x in range(rc.position.x, rc.end.x):
-				var c := img.get_pixel(x, y)
-				if c.a > 0.0 and (c.a < 0.99 or not pal_c4.has(c.to_html(false))): return c.to_html(true)
-		return ""
-	var edge := func(img: Image, rc: Rect2i) -> bool:                   # something drawn on the frame's left, right or top edge, or its bottom row (cut off by the cell)
-		for t in rc.size.x:
-			if img.get_pixel(rc.position.x + t, rc.position.y).a > 0.0 or img.get_pixel(rc.position.x + t, rc.end.y - 1).a > 0.0: return true
-		for t in rc.size.y:
-			if img.get_pixel(rc.position.x, rc.position.y + t).a > 0.0 or img.get_pixel(rc.end.x - 1, rc.position.y + t).a > 0.0: return true
-		return false
-	var differ := func(img: Image, a: Rect2i, b: Rect2i) -> int:        # how many pixels two frames do not share
-		var n := 0
-		for y in a.size.y:
-			for x in a.size.x:
-				if img.get_pixel(a.position.x + x, a.position.y + y) != img.get_pixel(b.position.x + x, b.position.y + y): n += 1
-		return n
-	# 1. each sheet keeps its layout (15 frames; a row per form, or one for an enemy; the same frame size), uses only the palette, draws nothing
-	#    on its frames' edges, stands with its feet on row S - 3 (their outline on S - 2), and its box is what frames 0-5 draw in every form
-	var bad_c4 := []; var still_c4 := []
-	for id in kin_c4 + under_c4 + folk_c4 + boss_c4:
-		var s: Dictionary = DB.species[id]; var S := int(s.size); var rows := 1 if s.get("enemy", false) else 5
-		var img: Image = DB.t("creatures/" + id).get_image(); img.convert(Image.FORMAT_RGBA8)
-		if not sheet_ok(img, S, rows): bad_c4.append("%s size %s" % [id, img.get_size()]); continue
-		var u := Rect2i()
-		for r in rows:
-			var o: String = off_pal.call(img, Rect2i(0, r * S, 15 * S, S))
-			if o != "": bad_c4.append("%s row %d colour %s" % [id, r, o])
-			for f in 15:
-				var cell := Rect2i(f * S, r * S, S, S)
-				if edge.call(img, cell): bad_c4.append("%s row %d frame %d on its edge" % [id, r, f])
-				if f < 6:
-					var ur := img.get_region(cell).get_used_rect(); u = ur if u.size == Vector2i.ZERO else u.merge(ur)
-		var bx: Array = s.box
-		if not (id in STRETCH) and (u.position.x != int(bx[0]) or u.position.y != int(bx[1]) or u.size.x != int(bx[2]) or u.size.y != int(bx[3])): bad_c4.append("%s box %s drawn %s" % [id, str(bx), str(u)])
-		if not bool(s.flying) and not (id in hover_c4) and not (img.get_region(Rect2i(0, 0, S, S)).get_used_rect().end.y in [S - 2, S - 1]): bad_c4.append("%s feet on row %d" % [id, img.get_region(Rect2i(0, 0, S, S)).get_used_rect().end.y - 1])
-		for f in [6, 7, 9, 11, 13]:                                     # a wind-up, a strike, a deep wind-up and the views toward and away are poses of their own
-			if differ.call(img, Rect2i(0, 0, S, S), Rect2i(f * S, 0, S, S)) < S * S / 100: still_c4.append("%s frame %d" % [id, f])
-	check(bad_c4.is_empty(), "the High Reaches' %d creatures, %d enemies and %d bosses, and the %d cave and ruin creatures, keep their sheets' layout, use only palette colours, stay inside their frames, stand on row S - 3 (their outline at most one below it), and their boxes match what is drawn %s" % [kin_c4.size(), folk_c4.size(), boss_c4.size(), under_c4.size(), str(bad_c4.slice(0, 4))])
-	check(still_c4.is_empty(), "each of them winds up, strikes and turns toward and away from you in frames of its own, not copies of its idle frame %s" % str(still_c4.slice(0, 4)))
-	# 2. a giant, a runt and an alpha of each creature and enemy have sheets of their own, drawn at that size (for the sized creature code)
-	var bad_sz := []; var cells := {"giant": 1.3, "runt": 0.78, "alpha": 1.755}
-	for id in kin_c4 + under_c4 + folk_c4:
-		var s: Dictionary = DB.species[id]; var S := int(s.size); var rows := 1 if s.get("enemy", false) else 5
-		for n in cells:
-			var path := "res://assets/creatures/sized/%s_%s.png" % [id, n]
-			if not ResourceLoader.exists(path): bad_sz.append(id + " no " + n); continue
-			var O := int(round(S * float(cells[n]))); O += O % 2
-			var im: Image = DB.t("creatures/sized/%s_%s" % [id, n]).get_image(); im.convert(Image.FORMAT_RGBA8)
-			if not sheet_ok(im, O, rows): bad_sz.append("%s_%s %s" % [id, n, im.get_size()]); continue
-			var o: String = off_pal.call(im, Rect2i(0, 0, 15 * O, O))
-			if o != "": bad_sz.append("%s_%s colour %s" % [id, n, o])
-			if not bool(s.flying) and not (id in hover_c4) and not (im.get_region(Rect2i(0, 0, O, O)).get_used_rect().end.y in [O - 2, O - 1]): bad_sz.append("%s_%s feet" % [id, n])
-	check(bad_sz.is_empty(), "every High Reaches creature and enemy, and every cave and ruin creature, has a giant, a runt and an alpha sheet drawn at 1.3, 0.78 and 1.755 times its frame (even sizes, palette only, feet on its row S - 3) %s" % str(bad_sz.slice(0, 4)))
-	# 4. in the world: each comes out of its sheet at the size it is drawn, and the card field crops it to its box
-	var p = w.player; w.arrive("tundra"); p.iframes = 99999.0; await wait(0.3)
-	var at := w._free_near(p.position + Vector2(90, 0)); var bad_w := []
-	for id in ["frost_lynx", "foe_troll", "boss_tundra", "boss_final"]:
-		var c = w.spawn_creature({"sp": id, "v": 1 if not id.begins_with("foe_") else 0, "mods": [], "lvl": 3, "boss": id.begins_with("boss_")}, at); c.set_physics_process(false)
-		var S := int(DB.species[id].size)
-		if c.spr.texture == null or c.spr.region_rect.size != Vector2(S, S): bad_w.append("%s frame %s" % [id, str(c.spr.region_rect)])
-		if is_instance_valid(c): c.queue_free()
-	w.creatures = w.creatures.filter(func(c): return is_instance_valid(c))
-	check(bad_w.is_empty(), "a High Reaches creature, enemy and boss each show a frame of their own size from their sheet %s" % str(bad_w))
-	await wait(0.3); w.arrive("meadow"); await wait(0.3)
-
 func _world392() -> void:
 	# ---- 0.92.0: the Drylands' art (world-3): Stormcrag Steppe, Sunscar Dunes and the Bone Barrens redrawn to the art guide (suffix _w3) ----
 	var hud = main.hud; var w: World = main.world; hud.close_window(false)
@@ -9912,9 +9507,9 @@ func _ambient92() -> void:
 	var poses := {}; var shifts := 0
 	for i in 400:
 		var ip: Array = Ambient.idle_pose(i * 0.05, 7, 1); poses["%d:%d" % [int(ip[0]), int(ip[1])]] = true
-		if int(ip[0]) in [19, 22]: shifts += 1
+		if int(ip[0]) == Looks.last(1, Looks.HIPS): shifts += 1
 	G.settings["life"] = "off"; var ip_off: Array = Ambient.idle_pose(18.9, 7, 1); G.settings["life"] = "full"
-	check(poses.has("0:1") and poses.has("0:0") and poses.has("17:-1") and shifts > 0 and int(ip_off[0]) in [17, 18], "someone standing still breathes, now and then looks one way and the other (their side frames), and shifts their weight (a front contact frame); with Scene life off, only the breath")
+	check(poses.has("0:1") and poses.has("0:0") and poses.has("17:-1") and shifts > 0 and int(ip_off[0]) in [17, 18], "someone standing still breathes, now and then looks one way and the other (their side frames), and puts their hands on their hips; with Scene life off, only the breath")
 	var pg_ok := true; var n_pg := 0
 	for b in tw.pigeons:
 		n_pg += 1
@@ -10725,7 +10320,7 @@ func _villages99() -> void:
 					for q in posts_v9:
 						if absi(ip.x - int(q.tx)) < int(q.hw) and absi(ip.y - int(q.ty)) < int(q.hh): through_v9[String(q.key)] = "%d,%d tier %d" % [ip.x - int(q.tx), ip.y - int(q.ty), int(st.get("t", -1))]
 	check(through_v9.is_empty(), "no road or track runs through a village: each comes up to its gate and stops (%s)" % str(through_v9))
-	var no_chief_art := posts_v9.filter(func(q): return not ResourceLoader.exists("res://assets/creatures/chiefs/%s.png" % String(q.key))).map(func(q): return String(q.key))
+	var no_chief_art := posts_v9.filter(func(q): return not Clay.has("chiefs/" + String(q.key))).map(func(q): return String(q.key))
 	check(no_chief_art.is_empty(), "1.0: every village chief has a drawing of its own (missing: %s)" % str(no_chief_art))
 	var chests_v9: Array = w.pois.filter(func(q): return String(q.kind) == "chest" and String(q.get("lock", "")).begins_with("chief_"))
 	check(chests_v9.size() == 36 and chests_v9.all(func(q): return String(q.get("look", "")) == "chest_war"), "each village keeps its chief's war chest, locked (%d)" % chests_v9.size())
@@ -10749,7 +10344,7 @@ func _villages99() -> void:
 	var home_v9: Array = w.creatures.filter(func(c): return is_instance_valid(c) and c.is_foe and c.resident and absf(c.position.x - int(cr_v9.tx) * 16) < int(cr_v9.hw) * 16 and absf(c.position.y - int(cr_v9.ty) * 16) < int(cr_v9.hh) * 16)
 	var chief_v9: Array = home_v9.filter(func(c): return String(c.inst.get("tag", "")) == "chief_autumn_crowfields")
 	check(home_v9.size() >= 15 and chief_v9.size() == 1, "walk into the Crowfields and its folk are home (%d), the chief among them" % home_v9.size())
-	check(chief_v9.size() == 1 and String(chief_v9[0].inst.get("art", "")) == "chiefs/autumn_crowfields" and chief_v9[0].cell == 96, "1.0: the chief is drawn from its own sheet")
+	check(chief_v9.size() == 1 and String(chief_v9[0].inst.get("art", "")) == "chiefs/autumn_crowfields" and chief_v9[0].look_id == "chiefs/autumn_crowfields" and chief_v9[0].body != null, "1.0: the chief is drawn from its own pictures")
 	p.iframes = 0.0
 
 
@@ -11543,7 +11138,7 @@ func _shop390() -> void:
 	check(odd.is_empty(), "a price for several things is shared out among them in whole gold, to the coin  %s" % str(odd))
 	w.town.set_physics_process(false); var keep_q: Array = w.town.queue.duplicate(); var keep_c: Array = w.town.customers.duplicate(); w.town.queue.clear(); var bad := []; var said := []; var keep_sl: int = G.count("sleeves"); var keep_bi: int = G.count("binder")
 	for q in [[1, 0, "one", "Offers", "Sell for"], [2, 0, "two", "for both", "Sell both for"], [3, 0, "row", "for all 3", "Sell all 3 for"], [4, 0, "row", "for all 4", "Sell all 4 for"], [1, 2, "two", "for everything", "Sell everything for"], [4, 3, "row", "for everything", "Sell everything for"]]:
-		G.state.items["sleeves"] = 5; G.state.items["binder"] = 5; var sp := Sprite2D.new(); sp.texture = DB.t("actors/villager_a"); sp.hframes = 17; sp.vframes = 3; w.ents.add_child(sp); sp.position = w.town.till(); var cs := []; for i in int(q[0]): var k := _card(DB.by_biome["meadow"][i % 5], 0); k["held"] = true; k["stall"] = true; cs.append(k)
+		G.state.items["sleeves"] = 5; G.state.items["binder"] = 5; var sp := Sprite2D.new(); sp.texture = DB.t("actors/villager_a"); sp.hframes = 17; sp.vframes = Looks.ROWS; w.ents.add_child(sp); sp.position = w.town.till(); var cs := []; for i in int(q[0]): var k := _card(DB.by_biome["meadow"][i % 5], 0); k["held"] = true; k["stall"] = true; cs.append(k)
 		var gs := []; for i in int(q[1]): gs.append([["sleeves", 30, 0], ["binder", 90, 0]][i % 2])
 		var who: Dictionary = G.visitor("browser"); who["known"] = false
 		var c := {"n": sp, "state": "queue", "card": cs[0], "also": cs.slice(1).map(func(k): return {"card": k, "price": 20}), "goods": gs, "price": 30, "kind": "browser", "t": 0.0, "age": 0.0, "goal": sp.position, "patience": 60.0, "wait0": 60.0, "stuck": 0.0, "side": 1.0, "exact": false, "who": who}; c["also_gold"] = G.also_total(c); w.town.customers.append(c); w.town.queue.append(c)
@@ -11555,6 +11150,110 @@ func _shop390() -> void:
 	check(bad.is_empty(), "one card, two, three, four, with things off the rack or without: every card lies there whole, the offer, the asking and the sale are for all of it, and that is what is paid  %s" % str(bad).left(600))
 	check(said[0].contains("gold") and not said[0].contains(" for ") and said[1].contains("gold for both") and said[3].contains("gold for all 4") and said[5].contains("gold for everything"), "and they say so (%s)" % " / ".join(said.slice(0, 3)))
 	w.town.set_physics_process(true); w.town.queue.assign(keep_q); w.town.customers.assign(keep_c); G.state.items["sleeves"] = keep_sl; G.state.items["binder"] = keep_bi
+
+func _clay400() -> void:
+	## 1.28.0: every creature, enemy and boss is drawn from a model, in one piece: what is on its sheets, that it shows the right picture at the right moment, how large they are beside one another,
+	## that they turn to face you, and the ring that shots in every direction hang in before they go.
+	var w: World = main.world; var p = w.player; main.hud.close_window(false); if not w.zone.is_empty(): w.leave(); await wait(0.3)
+	var pal := {}; for r in (JSON.parse_string(FileAccess.get_file_as_string("res://data/palette.json")).ramps as Dictionary).values(): for h in r: pal[Color(String(h)).to_rgba32() | 0xff] = true
+	var ids: Array = DB.species.keys(); var foes: Array = ids.filter(func(q): return String(q).begins_with("foe_")); var lords: Array = ids.filter(func(q): return String(q).begins_with("boss_")); var wild: Array = ids.filter(func(q): return not q in foes and not q in lords)
+	for id in BossBook.ALL: if not BossBook.sheet(id) in ids: ids.append(BossBook.sheet(id))
+	for id in FoeHabit.OWN: ids.append(String(id) + "_open")
+	ids.append("heirs/slime"); var odd := []; var flat := []; var tint := []; var n_p := 0
+	var need := {"idle": 6, "walk": 8, "back": 3, "hit": 4, "hurt": 1}; var more := {"tired": 4, "gather": 4, "burst": 2, "fall": 4}
+	for id in ids:
+		if not Clay.has(id): odd.append("%s has no pictures" % id); continue
+		var B: Dictionary = Clay.of(id); var own_acts: bool = (B.sizes[""] as Dictionary).has("acts"); var want_sizes: Array = [""] + (["giant", "runt", "alpha"] if id in wild else (["giant"] if String(id).begins_with("foe_") else []))
+		for s in want_sizes:
+			if not B.sizes.has(s): odd.append("%s has no %s size" % [id, s]); continue
+			var z: Dictionary = B.sizes[s]; var tx: Texture2D = Clay.tex(z); if tx == null: odd.append("%s %s: no sheet" % [id, s]); continue
+			var asks: Dictionary = need.merged({} if own_acts else more)
+			for a in asks:
+				if own_acts and z.acts.has(a): continue
+				if Clay.count(z, a) != int(asks[a]) or (z.a[a] as PackedInt32Array).size() != 6: odd.append("%s %s %s: %d pictures" % [id, s, a, Clay.count(z, a)]); continue
+			if own_acts: for a in z.acts: if Clay.count(z, a) != int(z.acts[a].n): odd.append("%s: %s has %d pictures of %d" % [id, a, Clay.count(z, a), int(z.acts[a].n)])
+			for a in z.a:
+				for v in 5: for i in int(z.a[a][0]):
+					var q := Clay.rect(z, Clay.at(z, a, v, i)); n_p += 1
+					if q.size.x < 3.0 or q.size.y < 3.0 or q.end.x > tx.get_width() or q.end.y > tx.get_height(): odd.append("%s %s %s %d from side %d: %s" % [id, s, a, i, v, q])
+			if s != "": continue
+			var steps := {}; for i in 8: steps[Clay.rect(z, Clay.at(z, "walk", 0, i))] = true
+			if steps.size() < 4: flat.append("%s walks on %d pictures" % [id, steps.size()])
+			if Clay.rect(z, Clay.at(z, "idle", 1, 0)) == Clay.rect(z, Clay.at(z, "idle", 2, 0)): flat.append("%s: its front is its back" % id)
+			var k0 := Clay.at(z, "idle", 0, 0); var foot: float = Clay.off(z, k0).y + Clay.rect(z, k0).size.y
+			if float(B.step[0]) > 0.0 and (foot < -3.0 or foot > maxf(14.0, float(z.wide) * 0.4)): flat.append("%s stands %d under the ground" % [id, foot])
+			var im: Image = tx.get_image(); if im.is_compressed(): im.decompress()
+			im.convert(Image.FORMAT_RGBA8); var rows := Clay.rows(z); var used := {}; var rc := Rect2i(Clay.rect(z, k0)); var off := 0; var lit := 0
+			for y in rc.size.y: for x in rc.size.x: var c := im.get_pixel(rc.position.x + x, rc.position.y + y); if c.a > 0.5: used[c.r8] = true
+			for L in rows: for j in used:
+				var c := im.get_pixel(j, L)
+				if not pal.has(c.to_rgba32() | 0xff): off += 1; lit += 1 if c.get_luminance() > 0.45 else 0      # (only an outline may be off the palette: a dark tone mixed with ink)
+			if off > used.size() * rows * 0.34 or lit > 0: tint.append("%s: %d of %d colors, %d of them light" % [id, off, used.size() * rows, lit])
+			if rows == 5: for L in range(1, 5): if used.keys().all(func(j): return im.get_pixel(j, L) == im.get_pixel(j, 0)): flat.append("%s: look %d is look 0" % [id, L])
+	check(odd.is_empty() and n_p > 60000, "every creature, enemy and boss has its sheets: how it stands, walks, draws back, strikes, is hurt and falls from five sides, each picture whole (%d pictures)  %s" % [n_p, str(odd.slice(0, 5))])
+	check(flat.is_empty(), "their walks are walks, their fronts are not their backs, they stand on the ground, and each look has its own colors  %s" % str(flat.slice(0, 5)))
+	check(tint.is_empty(), "they are painted in the game's palette (only their outlines are mixed with ink)  %s" % str(tint.slice(0, 5)))
+	# how large they are beside one another
+	var tall := func(id: String) -> float: return float(Clay.of(id).sizes[""].high)
+	var large := func(id: String) -> float: return float(Clay.of(id).sizes[""].high) * float(Clay.of(id).sizes[""].wide)
+	var hero_h := 34.0; var little := []
+	var goblin: Vector2 = Clay.rect(Clay.of("foe_goblin").sizes[""], Clay.at(Clay.of("foe_goblin").sizes[""], "idle", 0, 0)).size
+	for id in ["foe_hornet", "honey_beetle", "burrow_fox", "meadow_hopper", "acorn_squirrel", "dew_slime", "gloom_bat"]:
+		var own: Vector2 = Clay.rect(Clay.of(id).sizes[""], Clay.at(Clay.of(id).sizes[""], "idle", 0, 0)).size; if own.y > goblin.y * 0.9 or own.x * own.y > goblin.x * goblin.y * 1.4: little.append("%s %s" % [id, own])
+	check(little.is_empty() and tall.call("foe_goblin") < hero_h, "a hornet, a beetle, a fox and a squirrel are smaller than a goblin, and a goblin smaller than you  %s" % str(little))
+	var low := []; for id in lords: if tall.call(id) < 55.0 or large.call(id) < 5400.0: low.append("%s %dx%d" % [id, Clay.of(id).sizes[""].wide, tall.call(id)])
+	for z in DB.BIOMES: var b := "beasts/" + String(z); if large.call(b) < 5400.0: low.append("%s %dx%d" % [b, Clay.of(b).sizes[""].wide, tall.call(b)])
+	check(low.is_empty(), "every lord and every great beast towers over you  %s" % str(low))
+	# in the world
+	w.arrive("meadow"); w.spawn_t = 99999.0; p.iframes = 99999.0; await wait(0.3); var at := w._free_near(p.position + Vector2(90, 0)); odd = []; var seen := 0
+	for id in DB.species:
+		for mods in ([[], ["giant"], ["runt"]] if id in wild else ([[], ["giant"]] if id in foes else [["elder"]])):
+			var c = w.spawn_creature({"sp": id, "v": 0, "mods": mods, "lvl": 3, "boss": id in lords}, at); c.set_physics_process(false); seen += 1
+			if c.body == null or c.spr.scale != Vector2.ONE or c.base_scale != 1.0: odd.append("%s %s is drawn %s" % [id, str(mods), str(c.spr.scale)]); c.queue_free(); w.creatures.erase(c); continue
+			c.flash = 0.0; c.recoil = 0.0; c.state = Creature.S_IDLE; c._look(0.016, false)
+			if c.act == "" and not c.body.anim in ["idle", "eat"]: odd.append("%s stands about in %s" % [id, c.body.anim])
+			c.state = Creature.S_WINDUP; c.wind_total = 1.0; c.wind = 0.6; c.atk_kind = "bite"; c.act = ""; c._look(0.016, false)
+			if c.body.anim != "back" or c.body.pic != 2: odd.append("%s draws back in %s %d" % [id, c.body.anim, c.body.pic])
+			if c.spr.offset != c.spr.offset.round(): odd.append("%s stands between pixels" % id)
+			c.flash = 0.2; c.recoil = 1.0; c.state = Creature.S_CHASE; c._look(0.016, false)
+			if c.body.anim != "hurt" and not (c.habit != null and c.habit.body): odd.append("%s is struck in %s" % [id, c.body.anim])
+			c.queue_free(); w.creatures.erase(c)
+	check(odd.is_empty() and seen > 300, "each is drawn at its own size, pixel for pixel, and stands, draws back and is struck in the right pictures (%d looked at)  %s" % [seen, str(odd.slice(0, 5))])
+	var fo := w.spawn_creature({"sp": "foe_goblin", "v": 0, "mods": [], "lvl": 2}, at); fo.set_physics_process(false); var turned := []; fo.aggro = true
+	for d in [Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(-1, 1), Vector2(-1, 0), Vector2(-1, -1), Vector2(0, -1), Vector2(1, -1)]: fo._turn(d.normalized(), 0.0, true); turned.append(fo.view * (1 if fo.face > 0.0 or fo.view in [1, 2] else -1))
+	check(turned == [0, 3, 1, -3, 0, -4, 2, 4] and fo.face == 1.0, "it turns to all eight sides: across, at a slant toward you, toward you, away  %s" % str(turned))
+	var blow := []
+	for q in [[0, 0.2, false], [0, 0.8, false], [0, 1.0, true], [1, 0.8, false], [1, 1.0, true], [2, 0.8, false], [2, 1.0, true], [3, 1.0, true], [4, 1.0, true]]:
+		fo.view = int(q[0]); fo.flash = 0.0; fo.recoil = 0.0; fo.atk_kind = "bite"; fo.state = Creature.S_ATTACK if q[2] else Creature.S_WINDUP; fo.wind_total = 1.0; fo.wind = float(q[1]); fo.strike_t = 0.3 if q[2] else 0.0; fo._look(0.0, false); blow.append("%s%d%d" % [fo.body.anim, fo.body.view, fo.body.pic])
+	check(blow == ["back01", "back02", "hit00", "back12", "hit10", "back22", "hit20", "hit30", "hit40"], "an enemy strikes the way it faces: to the side, toward you, away, and at a slant  %s" % str(blow)); fo.queue_free(); w.creatures.erase(fo)
+	# the bosses: each move has its pictures
+	odd = []; var acted := 0
+	for id in BossBook.ALL:
+		var sh := BossBook.sheet(id); var z: Dictionary = Clay.of(sh).sizes[""]
+		if id.ends_with("_1"): continue
+		if not z.has("acts"): odd.append("%s acts nothing" % sh); continue
+		var M: Dictionary = Creature.acts_of(sh).get("moves", {})
+		for m in M: for part in ["w", "h", "l", "r"]: if String((M[m] as Dictionary).get(part, "")) != "": acted += 1; if not z.acts.has(String(M[m][part])): odd.append("%s: %s of %s has no pictures" % [sh, M[m][part], m])
+		if (z.get("m", []) as Array).size() < 2: odd.append("%s: nobody knows where its face is" % sh)
+	check(odd.is_empty() and acted > 200, "whatever a boss does, it has pictures for (%d)  %s" % [acted, str(odd.slice(0, 5))])
+	odd = []; var rx := RegEx.create_from_string("(?:shot|spread)\\([^;]*?\"([a-z]+)\"|\"look\": \"([a-z]+)\""); var named := 0
+	for file in ["fights_green", "fights_tide", "fights_far", "fights_north"]:
+		for m in rx.search_all(FileAccess.get_file_as_string("res://src/%s.gd" % file)): var lk: String = m.get_string(1) + m.get_string(2); named += 1; if not ShotLook.LOOKS.has(lk): odd.append(lk)
+	check(odd.is_empty() and named > 20, "whatever a boss shoots has a look of its own (%d)  %s" % [named, str(odd)])
+	# 1.28.0: shots in every direction: they hang there first, and whoever is right next to it is safe
+	p.position = at + Vector2(22, 0); var sl := w.spawn_creature({"sp": "gloom_slime", "v": 0, "mods": [], "lvl": 3}, at); sl.aggro = true; sl.force_kind = "burst"; sl.state = Creature.S_CHASE; await get_tree().physics_frame; sl._windup(p.position - sl.position)
+	var ring := RingShot.of(sl); check(not ring.is_empty() and int(ring.n) == 8 and sl.wind_total >= 1.3 and float(ring.r) >= sl.radius + 30.0, "a slime's shots come up round it, eight of them, and hang there well over a second (%.1f s, %d px out)" % [sl.wind_total, int(ring.get("r", 0))])
+	var shots := func() -> Array: return w.ents.get_children().filter(func(n): return n is Projectile and n.source == sl)
+	p.iframes = 0.0; p.hp = G.max_hp(); var hp0: float = p.hp; var early := 0; var g0 := 0
+	while sl.state == Creature.S_WINDUP and g0 < 600: early += (shots.call() as Array).size(); p.position = at + Vector2(22, 0); sl.position = at; g0 += 1; await get_tree().physics_frame
+	await get_tree().physics_frame; var L: Array = shots.call(); var from_ring := L.all(func(q): return q.position.distance_to(at) > float(ring.r) - 4.0)
+	for i in 30: p.position = at + Vector2(22, 0); await get_tree().physics_frame
+	check(early == 0 and L.size() == 8 and from_ring and p.hp >= hp0 and RingShot.of(sl).is_empty(), "none goes before its time, they all go from that ring, and close in, inside the ring, you are not hit (%d early, %d shots, %d health lost)" % [early, L.size(), int(hp0 - p.hp)])
+	for q in shots.call(): q.queue_free()
+	sl.force_kind = "nova"; sl.state = Creature.S_CHASE; sl._windup(p.position - sl.position); ring = RingShot.of(sl); var ways := RingShot.places(ring).size(); sl._recover(0.5); RingShot.tick(sl, 0.02)
+	check(ways >= 12 and ways <= 18 and RingShot.of(sl).is_empty(), "a full ring has a gap in it (%d of 20), and if it is stopped the ring is gone" % ways); sl.queue_free(); w.creatures.erase(sl); p.iframes = 99999.0
+	w.leave(); await wait(0.3)
+
 
 func _new390() -> void:
 	# ---- 1.27.0: every creature card has a use of its own. Each thing a card does is played out here, once for each of them
@@ -12045,11 +11744,11 @@ func _new350() -> void:
 	# ---- everything that lives has a body for every side it is seen from, no bigger than its picture; a shot across its head, its middle or its legs finds it, and one above it does not
 	var none := []; var wide := []; var past := []; var ghost := []
 	for id in DB.species:
-		var c = put.call(String(id), Vector2.ZERO, 1); var D := HurtShape.sheet(String(id))
-		if not D.has("s") or not D.has("f") or not D.has("b"): none.append(id); c.free(); continue
-		for v in 3:
+		var c = put.call(String(id), Vector2.ZERO, 1)
+		if range(5).any(func(v): return Clay.bars(String(id), "idle", v).size() < 4): none.append(id); c.free(); continue
+		for v in 5:
 			c.view = v; c.face = 1.0; c.state = Creature.S_CHASE; c.anim = 0.1; c._look(0.0, false); var B: Rect2 = c.hurt_box(); var half := float(c.cell) * 0.5
-			if B.position.x < c.position.x - half or B.end.x > c.position.x + half or B.size.y > float(c.cell) or B.end.y > c.position.y + 4.0 or B.size.y < 8.0 or B.size.x < 8.0: wide.append([id, v, B])
+			if B.position.x < c.position.x - half or B.end.x > c.position.x + half or B.size.y > float(c.cell) or B.end.y > c.position.y + 9.0 or B.size.y < 8.0 or B.size.x < 8.0: wide.append([id, v, B])
 			var M: Vector2 = c.mid()
 			if HurtShape.meets(c, M + Vector2(-90, 0), M + Vector2(90, 0)) > 1.0 or HurtShape.meets(c, M + Vector2(0, -150), M + Vector2(0, 150)) > 1.0: past.append([id, v])
 			if HurtShape.meets(c, Vector2(B.position.x - 90, B.position.y - 6.0), Vector2(B.end.x + 90, B.position.y - 6.0)) <= 1.0: ghost.append([id, v])
@@ -12330,17 +12029,6 @@ func _new330() -> void:
 	for k in keep:
 		if keep[k] == null: G.state.erase(k)
 		else: G.state[k] = keep[k]
-	# ---- the ones painted again: every picture is there, on its feet, and none runs out of its frame
-	var cut := []
-	for id in ["foe_mauler", "foe_lurker", "foe_moldcrawler", "foe_yeti", "foe_sporehulk", "foe_slaggolem", "foe_dunestalker", "foe_brineeel", "foe_troll", "foe_troll_chief", "thistle_boar", "harvest_boar", "mud_eel", "crystal_golem", "ice_golem", "lava_golem"]:
-		for v in ["", "giant", "runt", "alpha"]:
-			var im: Image = (load("res://assets/creatures/%s.png" % (id if v == "" else "sized/%s_%s" % [id, v])) as Texture2D).get_image(); var rows: int = 1 if id.begins_with("foe_") else 5; var S := im.get_height() / rows
-			if im.get_width() != S * 25: cut.append([id, v, "size"]); continue
-			for r in rows:
-				var low := []
-				for f in 25: var u := im.get_region(Rect2i(f * S, r * S, S, S)).get_used_rect(); low.append(u.end.y); if u.size.y < S * 0.18 or u.position.y < 1 or u.end.y > S - 1: cut.append([id, v, r, f, u])
-				if absi(int(low[0]) - int(low[3])) > 1 or absi(int(low[0]) - int(low[11])) > 1: cut.append([id, v, r, "feet", low[0], low[3], low[11]])
-	check(cut.is_empty(), "sixteen creatures drawn anew, whole and on their feet in all their sizes  %s" % str(cut.slice(0, 5)))
 	p.iframes = 0.0
 func _all_ignore(n: Node) -> bool:
 	for c in n.get_children(): if c is Control and ((c as Control).mouse_filter != Control.MOUSE_FILTER_IGNORE or not _all_ignore(c)): return false
@@ -12513,14 +12201,13 @@ func _new281() -> void:
 	odd = []; var at0 := w.shop_door() + Vector2(0, 140)
 	for sp in FoeHabit.OWN:
 		var c: Creature = w.spawn_creature(G.make_inst(sp, 5, 1.0), at0); c.set_physics_process(false); c.state = Creature.S_CHASE; c.hp = 1e6; c.max_hp = 1e6
-		for v in ["", "_giant", "_runt", "_alpha"]:
-			var f0 := "res://assets/creatures/%s%s.png" % [("sized/" if v != "" else ""), String(sp) + v]; var f1 := "res://assets/creatures/%s%s.png" % [("sized/" if v != "" else ""), String(sp) + "_open" + v]
-			if not ResourceLoader.exists(f1) or (load(f0) as Texture2D).get_size() != (load(f1) as Texture2D).get_size(): odd.append(f1)
+		for v in ["", "giant"]:                                          # shut and open: the same movements
+			if not Clay.has(String(sp) + "_open") or not Clay.of(String(sp) + "_open").sizes.has(v) or (Clay.of(String(sp) + "_open").sizes[v].a as Dictionary).keys() != (Clay.of(String(sp)).sizes[v].a as Dictionary).keys(): odd.append("%s open %s" % [sp, v])
 		var seen := []
 		for g in [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]: c.habit.guard = g; c._look(0.02, false); seen.append([c.view, c.spr.flip_h])
 		if seen != [[0, false], [1, false], [0, true], [2, false]]: odd.append("%s faces %s" % [sp, str(seen)])
 		c.habit.guard = Vector2.RIGHT; c.flash = 0.0; c._look(0.02, false); c.queue_redraw(); await wait(0.1); var whole: Texture2D = c.spr.texture; if c.habit.held != null: odd.append(sp + " holds a shield as well")
-		var h0 := c.hp; c.take_hit(20.0, Vector2(-60, 0), false); var kept := h0 - c.hp; c.flash = 0.1; c._look(0.02, false); if c.spr.region_rect.position.x != 0.0: odd.append(sp + " drops its guard at a blow it stopped")
+		var h0 := c.hp; c.take_hit(20.0, Vector2(-60, 0), false); var kept := h0 - c.hp; c.flash = 0.1; c._look(0.02, false); if c.body.anim == "hurt": odd.append(sp + " drops its guard at a blow it stopped")
 		h0 = c.hp; c.take_hit(20.0, Vector2(60, 0), false); var open_ := h0 - c.hp; if kept > open_ * 0.3: odd.append("%s: %s from the front, %s from behind" % [sp, kept, open_])
 		c.state = Creature.S_CHASE; c.habit.guard = Vector2.RIGHT; c.take_hit(20.0, Vector2(-200, 0), false); c._look(0.02, false); if c.habit.broken <= 0.0 or c.spr.texture == whole or c.habit.holds(): odd.append(sp + " does not show that it is broken")
 		c.habit.broken = 0.0; c.state = Creature.S_CHASE; c._look(0.02, false); if c.spr.texture != whole: odd.append(sp + " does not lift it again"); 
@@ -12566,28 +12253,12 @@ func _new281() -> void:
 func _new280() -> void:
 	# ---- 1.18.0: bosses that act what they do, great beasts of their own, a room of its own for every shop, places to find in open country ----
 	var hud = main.hud; var w: World = main.world; hud.close_window(false); w.spawn_t = 99999.0; w.leave(); await wait(0.2); var p = w.player
-	# every lord but the Slime King (he has his own way) and every great beast acts from its own sheet
-	var ids := []; for z in DB.ZONE_ORDER: if z != "meadow": ids.append("boss_" + ("hollow_stag" if z == "forest" else z))
-	for z in DB.ZONE_ORDER: ids.append("beasts/" + z)
-	var odd := []; var pics := 0
-	for id in ids:
-		var A: Dictionary = Creature.acts_of(id); if A.is_empty(): odd.append(id + " has no acts"); continue
-		var tx: Texture2D = DB.t("creatures/" + id); if tx.get_width() != 25 * 144: odd.append("%s sheet %d wide" % [id, tx.get_width()])
-		var at: Texture2D = DB.t("creatures/%s_act" % id); var n := int(A.cols) * (at.get_height() / Creature.ACT_CELL); pics += n
-		if at.get_width() != int(A.cols) * Creature.ACT_CELL or at.get_height() % Creature.ACT_CELL != 0: odd.append("%s acts %s" % [id, at.get_size()])
-		for k in A.acts:
-			for v in ["s", "f", "b"]: for i in A.acts[k].get(v, []): if int(i) < 0 or int(i) >= n: odd.append("%s %s picture %d of %d" % [id, k, int(i), n])
-			if (A.acts[k].get("s", []) as Array).is_empty(): odd.append("%s %s is empty" % [id, k])
-		for m in A.moves: for k in A.moves[m]: if String(A.moves[m][k]) != "" and not (A.acts as Dictionary).has(String(A.moves[m][k])): odd.append("%s %s: no act '%s'" % [id, m, A.moves[m][k]])
-		for k in ["hop", "daze", "spent", "fall"]: if not (A.acts as Dictionary).has(k) and not (k == "hop" and id == "boss_fungal"): odd.append("%s cannot %s" % [id, k])      # (the Elder Morel is rooted where it stands)
-		for k in ["w", "h", "s"]: if String((A.moves["*"] as Dictionary).get(k, "")) == "": odd.append("%s has no act for '%s'" % [id, k])
-		if id.begins_with("beasts/") and (A.get("box", []) as Array).size() != 4: odd.append(id + " has no box")
-	check(ids.size() == 23 and odd.is_empty() and pics > 2000, "the %d lords and great beasts act out their moves from sheets of their own, %d pictures in all  %s" % [ids.size(), pics, str(odd.slice(0, 6))])
+	var odd := []                                                       # (what every lord and great beast acts out: _clay400)
 	# one in the world: it stands as it is drawn, leaps from its own pictures, and its blows go on as long as they should
 	var gb := w.spawn_creature({"sp": DB.foes_by_biome["desert"][0], "v": 0, "mods": [], "lvl": 5, "boss": true, "art": "beasts/desert", "tag": "beast_desert"}, w.shop_door() + Vector2(0, 120)); gb.set_physics_process(false)
-	check(not gb.acts.is_empty() and gb.cell == 144 and gb.drawn_h == float(gb.acts.box[3]) and gb.act_for("push", "w") == "gather" and gb.act_for("push", "h") == "shove" and gb.act_for("nothing", "h") == "toss", "the Great Scarab knows its own moves")
-	gb.perform("hop", 1.0, 60.0); gb._act_look(0.5); var up := gb.spr.position.y; check(gb.spr.texture == gb.act_tex and up < -30.0 and gb.seen(), "it leaps from its own pictures  (%.0f px up)" % up); gb.perform("")
-	gb.perform("beat", 0.5); gb._act_look(0.2); var f0 := gb._act_frame(); gb._act_look(0.07); check(f0 >= 0 and gb._act_frame() != f0, "what goes on goes round"); gb._act_look(0.6); gb._act_look(0.01); check(gb.act == "", "and stops when its time is up"); w.creatures.erase(gb); gb.queue_free()
+	check(not gb.acts.is_empty() and gb.look_id == "beasts/desert" and gb.drawn_h == float(Clay.of("beasts/desert").sizes[""].high) and gb.act_for("push", "w") == "gather" and gb.act_for("push", "h") == "shove" and gb.act_for("nothing", "h") == "toss", "the Great Scarab knows its own moves")
+	gb.perform("hop", 1.0, 60.0); gb._look(0.5, false); var up := gb.spr.position.y; check(gb.body.anim == "hop" and up < -30.0 and gb.seen(), "it leaps from its own pictures  (%.0f px up)" % up); gb.perform("")
+	gb.perform("beat", 0.5); gb._look(0.2, false); var f0 := gb.body.pic; gb._look(0.07, false); check(gb.body.anim == "beat" and gb.body.pic != f0, "what goes on goes round (%d, %d)" % [f0, gb.body.pic]); gb._look(0.6, false); gb._look(0.01, false); check(gb.act == "", "and stops when its time is up"); w.creatures.erase(gb); gb.queue_free()
 	var t0 := {"kind": "beam", "pos": Vector2(100, 100), "dir": Vector2(1, 0), "len": 200.0, "mouth": Vector2(40, -60)}; var way := BossGround.breath(t0)
 	check(way[0].distance_to(Vector2(140, 40)) < 1.0 and way[8].distance_to(Vector2(196, 100)) < 1.0 and way[way.size() - 1].distance_to(Vector2(300, 100)) < 1.0, "what a boss breathes comes out of its mouth and goes along the ground")
 	# a room of its own for every shop
@@ -12653,12 +12324,12 @@ func _new280() -> void:
 		p.position += Vector2(900, 0); Scenes.tick(w); check(w.town.things.filter(func(t): return String(t.get("poi", "")).begins_with("scene:" + String(s0.id))).is_empty(), "and walking off takes its prompts away"); G.state["scenes"] = kept
 		for n in w.ents.get_children(): if n is Pickup: n.queue_free()
 	# a creature's sheet is let go of some minutes after the last of them has gone, and never while somebody is drawn from it
-	var held: Texture2D = DB.t("creatures/sized/burrow_fox_runt"); DB.t("creatures/sized/burrow_fox_giant"); DB.spare(); var had: bool = DB.tex.has("creatures/sized/burrow_fox_giant")
-	for k in ["creatures/sized/burrow_fox_runt", "creatures/sized/burrow_fox_giant"]: DB.tex_seen[k] = -DB.SHEET_STAYS * 9
-	DB.spare(); check(had and held != null and DB.tex.has("creatures/sized/burrow_fox_runt") and not DB.tex.has("creatures/sized/burrow_fox_giant"), "a creature's pictures are let go of a while after the last of them has gone, and kept while one is there")
+	var fz: Dictionary = Clay.of("burrow_fox").sizes; var held: Texture2D = Clay.tex(fz.runt); var k0 := Clay.path(fz.runt); var k1 := Clay.path(fz.giant); Clay.tex(fz.giant); DB.spare(); var had: bool = DB.tex.has(k1)
+	for k in [k0, k1]: DB.tex_seen[k] = -DB.SHEET_STAYS * 9
+	DB.spare(); check(had and held != null and DB.tex.has(k0) and not DB.tex.has(k1), "a creature's pictures are let go of a while after the last of them has gone, and kept while one is there")
 	# every boss's small portrait shows its face
-	odd = []; for id in BossBook.ALL: if not BossBook.FACE.has(id) or not Rect2(Vector2.ZERO, BossBook.picture(id).get_size()).has_point(Vector2(BossBook.FACE[id][0], BossBook.FACE[id][1])): odd.append(id)
-	check(odd.is_empty() and BossBook.FACE.size() == BossBook.ALL.size(), "all thirty-six bosses' small portraits know where the face is  %s" % str(odd))
+	odd = []; for id in BossBook.ALL: if BossBook.face(id) == Vector2.ZERO or not Rect2(Vector2.ZERO, BossBook.picture(id).get_size()).has_point(BossBook.face(id)): odd.append(id)
+	check(odd.is_empty(), "all thirty-six bosses' small portraits know where the face is  %s" % str(odd))
 
 func _yards280() -> void:
 	# ---- 1.18.0: a yard of its own for each of the thirty-six blimp landings, and fences whose picture is chosen by what stands next to them ----
@@ -12734,23 +12405,7 @@ func _yards280() -> void:
 func _new270() -> void:
 	# ---- 1.17.0: the big look-over: walks with the steps between, a hero who faces where he goes, living water, footsteps by the ground, bubbles ----
 	var hud = main.hud; var w: World = main.world; hud.close_window(false); w.spawn_t = 99999.0; var p = w.player
-	var odd := []; var flat := []; var n_s := 0
-	for id in DB.species:
-		var s: Dictionary = DB.species[id]; var z := int(s.size)
-		if z >= 96 or id == "foe_hornet" or id == "foe_snarer": continue      # (1.18.0: the lords and the great beasts: _new280)
-		var im: Image = DB.t("creatures/" + id).get_image(); im.convert(Image.FORMAT_RGBA8)
-		if im.get_width() != 25 * z: odd.append("%s %d" % [id, im.get_width()]); continue
-		for f in range(15, 25):
-			var u := im.get_region(Rect2i(f * z, 0, z, z)).get_used_rect(); if u.size == Vector2i.ZERO or u.position.x < 1 or u.position.y < 1 or u.end.x > z - 1 or u.end.y > z - 1: odd.append("%s frame %d %s" % [id, f, u])
-		if im.get_region(Rect2i(15 * z, 0, z, z)).get_data() == im.get_region(Rect2i(2 * z, 0, z, z)).get_data() and im.get_region(Rect2i(16 * z, 0, z, z)).get_data() == im.get_region(Rect2i(3 * z, 0, z, z)).get_data(): flat.append(id)
-		n_s += 1
-	check(odd.is_empty() and flat.is_empty() and n_s > 160, "%d creatures and enemies walk on eight pictures from the side and four from the front, and strike as they look from the front and from behind, each inside its frame  %s %s" % [n_s, str(odd.slice(0, 5)), str(flat.slice(0, 5))])
-	var c := Creature.new(); c.smooth = true; check(range(8).map(func(i): return c.step_of(0, i * 0.5)) == [2, 15, 3, 16, 4, 17, 5, 18] and c.step_of(1, 0.5) == 19 and c.step_of(2, 1.0) == 14, "the steps between fall between the steps")
-	c.smooth = false; check(range(4).map(func(i): return c.step_of(0, float(i))) == [2, 3, 4, 5] and c.step_of(2, 1.0) == 14 and c.way_to(Vector2(0, 1)) == 0, "a boss's sheet walks as it did, and strikes from the side"); c.free()
-	var fo := w.spawn_creature({"sp": DB.foes_by_biome["meadow"][0], "v": 0, "mods": [], "lvl": 2}, w.shop_door() + Vector2(0, 90)); fo.set_physics_process(false); var blow := []; fo.face = -1.0; fo.flash = 0.0; fo.recoil = 0.0
-	for q in [[0, 0.2, false], [0, 0.8, false], [0, 1.0, true], [1, 0.5, false], [1, 1.0, true], [2, 0.5, false], [2, 1.0, true]]:
-		fo.view = int(q[0]); fo.state = Creature.S_ATTACK if q[2] else Creature.S_WINDUP; fo.wind_total = 1.0; fo.wind = float(q[1]); fo.strike_t = 0.3 if q[2] else 0.0; fo._look(0.0, false); blow.append(int(fo.spr.region_rect.position.x) / fo.cell * (-1 if fo.spr.flip_h else 1))
-	check(blow == [-6, -9, -7, 21, 22, 23, 24] and fo.way_to(Vector2(0.2, 1)) == 1 and fo.way_to(Vector2(0.2, -1)) == 2 and fo.way_to(Vector2(1, 1)) == 0, "an enemy strikes the way it faces: to the side, toward you, or away  %s" % str(blow)); fo.queue_free(); w.creatures.erase(fo)
+	var odd := []                                                       # (how creatures walk, turn and strike: _clay400)
 	# the hero faces the way he walks, and the pointer when there is something to point at
 	w.leave(); await wait(0.3); for cc in w.creatures: if is_instance_valid(cc): cc.queue_free()
 	w.creatures.clear(); p.position = w._free_near(w.shop_door() + Vector2(0, 150)); p.state = Player.MOVE; p.arms.fought = 9.0; p.last_foe_t = 9.0; p.hurt_t = 0.0; p.wary = 0.0; var aim0: Vector2 = p.aim; var got := {}
@@ -13007,7 +12662,7 @@ func _new232() -> void:
 			await get_tree().physics_frame; p.iframes = 99999.0; p.dead = false; p.hp = G.max_hp(); var see: bool = bo.spr.visible; var y: float = bo.spr.position.y
 			if bo.act == "drop" and y > was_y + 0.5 and see: fell += 1
 			if bo.act == "out" and see: came += 1
-			if bo.act_tex != null and bo.spr.texture == bo.act_tex: frames[int(bo.spr.region_rect.position.x) / Creature.ACT_CELL] = true
+			if bo.act != "" and bo.body != null: frames[bo.body.anim] = true
 			was_y = y
 			if bo.away_t <= 0.0:
 				if since < 0.0 and gone: since = fi.clock
@@ -13017,9 +12672,9 @@ func _new232() -> void:
 		notes.append("%s %d %d %.2f" % [row[0], fell, came, short if short < 99.0 else 0.0])
 		if (fell < 5 and came < 3) or hid < 5 or short < 0.3 or not bo.spr.visible or bo.away_t > 0.0 or bo.spr.position.y != 0.0: odd.append(String(row[0]))
 		if String(row[0]) == "meadow_3":
-			for k in [1, 2, 3, 5, 6, 7, 8]: if not frames.has(k): odd.append("the Slime King's frame %d" % k)
-			fi.soar(40.0, 1.2, 1.0); await wait(0.6); var up_there: bool = bo.away_t > 0.0; fi.drop_move(); await wait(0.1); if not up_there or bo.away_t > 0.0 or not bo.spr.visible or bo.spr.position.y != 0.0 or bo.spr.texture != bo.own_tex: odd.append("a leap broken off")
-			bo.perform("splat"); await wait(0.05); bo._frame(8); if bo.spr.texture != bo.own_tex: odd.append("its own frames")
+			for k in ["crouch", "spring", "drop", "splat"]: if not frames.has(k): odd.append("the Slime King does not %s" % k)
+			fi.soar(40.0, 1.2, 1.0); await wait(0.6); var up_there: bool = bo.away_t > 0.0; fi.drop_move(); await wait(0.1); if not up_there or bo.away_t > 0.0 or not bo.spr.visible or bo.spr.position.y != 0.0 or bo.act != "": odd.append("a leap broken off")
+			bo.perform("splat"); await wait(0.05); if bo.body.anim != "splat": odd.append("it does not land")
 			var said: Array = bo._more(); if said.size() < 15 or String(said[12]) != "splat": odd.append("what the others are told")
 		fi.drop_move(); fi.over = true; fi._open(); bo.queue_free(); w.creatures.erase(bo); w.boss = null; hud.close_window(false); await wait(0.1)
 	check(odd.is_empty(), "a boss that leaps or digs is seen to go and to come back, and stays a moment before it goes again (%s)%s" % [", ".join(notes), "" if odd.is_empty() else ": not " + str(odd)])

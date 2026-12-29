@@ -27,13 +27,13 @@ def cell_of(im, name):
 
 def bars(occ, cell):
     """occ: how often each pixel is opaque, 0 to 1. The stack of bars over it."""
-    body = occ >= 0.4; foot = cell - 3; rows = np.nonzero(body.sum(1) >= 2)[0]
+    body = occ >= (0.4 if cell < 120 else 0.2); foot = cell - 3; rows = np.nonzero(body.sum(1) >= 2)[0]
     if len(rows) == 0: return []
-    y0, y1 = int(rows[0]), int(rows[-1]) + 1; tall = y1 - y0; n = max(1, int(round(tall / (7.0 if cell < 120 else (10.0 if cell < 200 else 15.0))))); out = []
+    y0, y1 = int(rows[0]), int(rows[-1]) + 1; tall = y1 - y0; n = max(1, int(round(tall / (7.0 if cell < 120 else (8.0 if cell < 200 else 9.0))))); out = []
     for i in range(n):
         a = y0 + int(round(tall * i / n)); b = y0 + int(round(tall * (i + 1) / n)); part = body[a:b]
         if part.size == 0 or not part.any(): continue
-        fill = part.mean(0); cols = np.nonzero(fill >= 0.45)[0]
+        fill = part.mean(0); cols = np.nonzero(fill >= (0.45 if cell < 120 else 0.3))[0]
         if len(cols) == 0: cols = np.nonzero(fill > 0)[0]
         x0, x1 = int(cols[0]), int(cols[-1]) + 1
         if x1 - x0 < 6: m = (x0 + x1) / 2.0; x0, x1 = int(m - 3), int(m + 3)

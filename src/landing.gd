@@ -152,7 +152,7 @@ static func _show(w: World, k: String, at: Vector2) -> void:
 	for f in Y.get("folk", []):
 		var g := Sprite2D.new(); var path := "res://assets/actors/%s.png" % String(f.who); n += 1
 		if bool(f.get("sit", false)): g.texture = TownLife.bench_tex(path); g.offset = Vector2(0, -17)
-		else: g.texture = load(path); g.hframes = 17; g.vframes = 3; g.offset = Vector2(0, -17); g.frame = int(f.get("frame", 17)); g.flip_h = bool(f.get("flip", false))
+		else: g.texture = load(path); g.hframes = 17; g.vframes = Looks.ROWS; g.offset = Vector2(0, -17); g.frame = int(f.get("frame", 17)); g.flip_h = bool(f.get("flip", false))
 		g.position = at + Vector2(float(f.at[0]), float(f.at[1])); Looks.vary(g, path, fmod(absf(float(hash(k))) * 0.0137 + n * 0.29, 1.0)); w.ents.add_child(g); nodes.append(g); var lines: Array = f.get("say", [])
 		if not lines.is_empty():
 			w.town.things.append({"pos": g.position + Vector2(0, 8), "r": 24.0, "text": "Talk to %s" % String(f.get("as", "the traveler")), "cb": func():

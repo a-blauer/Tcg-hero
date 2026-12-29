@@ -1,0 +1,17 @@
+crystal_golem | crystal_violet/cloth_navy/petal_white/cloth_navy/gold | crystal_pink/magic_pink/petal_red/gold/marble | crystal_pink/magic_pink/magic_red/petal_yellow/petal_white
+ice_golem | ice/cloth_blue/obsidian/rust/gold | ice/crystal_violet/copper/cloth_orange/marble | magic_blue/magic_violet/petal_yellow/petal_white/petal_white
+lava_golem | basalt/coal/marble/cloth_pink/gold | fire/magic_red/petal_red/magic_green/petal_white | petal_yellow/petal_white/magic_red/petal_white/petal_white
+sandstone_golem | sandstone/leaf/obsidian/cloth_pink/gold | cloth_teal/cloth_brown/cloth_purple/cloth_green/marble | magic_teal/petal_yellow/magic_violet/magic_green/petal_white
+stone_sentinel | stone/slate/obsidian/rust/gold | brass/cloth_teal/magic_violet/brass/marble | magic_gold/magic_green/magic_violet/fire/petal_white
+bloom_shambler | leaf/leaf_dark/leaf/cloth_navy/gold | leaf_blossom/magic_pink/petal_white/petal_violet/cloth_yellow | petal_yellow/petal_yellow/cloth_yellow/petal_yellow/petal_white
+mycelid | fur_cream/stone_warm/cloth_gray/cloth_navy/cloth_yellow | petal_violet/cloth_purple/petal_violet/slate/gold | magic_green/magic_violet/petal_red/gold/petal_white
+scarecrow | cloth_brown/cloth_green/cloth_navy/cloth_pink/gold | cloth_red/cloth_yellow/cloth_blue/leaf/cloth_white | cloth_gray/cloth_gray/cloth_black/bark_pale/petal_white
+gourd_golem | cloth_orange/cloth_red/cloth_white/cloth_red/gold | wheat/cloth_yellow/cloth_gray/rust/brass | leaf_dark/leaf_dark/cloth_teal/wood_dark/brass
+bone_colossus | fur_cream/stone_warm/obsidian/cloth_pink/gold | magic_violet/magic_violet/magic_blue/magic_green/petal_white | marble/stone_warm/cloth_navy/marble/marble
+rust_knight | iron/slate/silver/cloth_navy/gold | cloth_red/cloth_orange/cloth_pink/gold/marble | brass/brass/brass/gold/marble
+dust_devil | sandstone/clay/petal_white/cloth_pink/gold | fire/petal_white/magic_red/magic_green/petal_white | sandstone/clay/marble/leaf/brass
+sun_cobra | brass/reed/obsidian/obsidian/gold | straw/cloth_yellow/cloth_navy/petal_white/cloth_yellow | rust/bark/magic_teal/wheat/leaf_gold
+grass_viper | leaf/cloth_green/obsidian/cloth_pink/gold | cloth_yellow/reed/cloth_navy/fur_cream/cloth_yellow | leaf_dark/leaf_dark/petal_violet/leaf/leaf_gold
+gem_serpent | cloth_teal/cloth_blue/obsidian/cloth_pink/gold | magic_teal/magic_teal/slate/fur_cream/petal_yellow | crystal_pink/petal_blue/clay/leaf/petal_white
+archive_serpent | cloth_purple/magic_violet/obsidian/cloth_pink/gold | wheat/petal_violet/slate/fur_cream/petal_yellow | gold/magic_green/petal_blue/leaf/petal_white
+sea_serpent | cloth_blue/cloth_teal/petal_white/cloth_navy/gold | petal_white/ice/marble/petal_blue/petal_yellow | gold/petal_yellow/sandstone/magic_gold/petal_white

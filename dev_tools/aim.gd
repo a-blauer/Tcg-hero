@@ -8,7 +8,7 @@ func mask(c) -> Array:
 	## What is opaque in the picture it stands in, and where that lies: [Image, the region's corner, where its top left is in the world, flipped, scale]
 	var tex: Texture2D = c.spr.texture; var path := tex.resource_path
 	if not masks.has(path): masks[path] = Image.load_from_file(ProjectSettings.globalize_path(path)); (masks[path] as Image).convert(Image.FORMAT_RGBA8)
-	var r: Rect2 = c.spr.region_rect; var sc: Vector2 = c.spr.scale; return [masks[path], r, c.position + c.spr.position + (c.spr.offset - r.size * 0.5) * sc, c.spr.flip_h, sc]
+	var r: Rect2 = c.spr.region_rect; var sc: Vector2 = c.spr.scale; return [masks[path], r, c.position + c.spr.position + (c.spr.offset - (r.size * 0.5 if c.spr.centered else Vector2.ZERO)) * sc, c.spr.flip_h, sc]
 func solid(m: Array, at: Vector2) -> bool:
 	var q: Vector2 = (at - (m[2] as Vector2)) / (m[4] as Vector2); var r: Rect2 = m[1]
 	if q.x < 0.0 or q.y < 0.0 or q.x >= r.size.x or q.y >= r.size.y: return false

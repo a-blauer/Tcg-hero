@@ -230,15 +230,15 @@ func _build_city() -> void:
 	# people going up and down the lanes and tracks, about their day
 	var tracks: Array = CityPlan.plan().roads.filter(func(r): return (r.p as Array).size() >= 5)
 	for i in 14:
-		var s := Sprite2D.new(); s.texture = DB.t("actors/villager_" + DB.TOWNSFOLK[i % DB.TOWNSFOLK.size()]); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -17); Looks.vary(s, s.texture.resource_path, fmod(i * 0.31, 1.0))
+		var s := Sprite2D.new(); s.texture = DB.t("actors/villager_" + DB.TOWNSFOLK[i % DB.TOWNSFOLK.size()]); s.hframes = 17; s.vframes = Looks.ROWS; s.offset = Vector2(0, -17); Looks.vary(s, s.texture.resource_path, fmod(i * 0.31, 1.0))
 		var rd: Dictionary = tracks[i % tracks.size()]; var pts := PackedVector2Array()
 		for v in CityPlan.line_of(rd.p, 1.5): pts.append((Vector2(c) + v + Vector2(0.5, 0.5)) * T)
 		var at := randi() % pts.size(); s.position = pts[at]; world.ents.add_child(s); far_folk.append({"n": s, "pts": pts, "i": at, "to_b": randf() < 0.5, "t": randf() * 4.0, "speed": randf_range(22.0, 34.0)})
 	facade = _dress(front_id(), c + Vector2i(-3, -8), true); _front()
 	things.append({"pos": world.shop_door() + Vector2(0, -6), "r": 26.0, "text": "Enter %s" % G.state.town_name, "cb": world.enter_shop, "shop": true})
 	for k in [-62.0, -40.0, 42.0, 60.0]: haunts.append({"pos": world.shop_door() + Vector2(k, 2), "face": "up", "home": false, "kind": "window"})      # looking in at your windows
-	for i in 32:
-		var s := Sprite2D.new(); s.texture = DB.t("actors/villager_" + DB.TOWNSFOLK[i % DB.TOWNSFOLK.size()]); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -17)
+	for i in 35:
+		var s := Sprite2D.new(); s.texture = DB.t("actors/villager_" + DB.TOWNSFOLK[i % DB.TOWNSFOLK.size()]); s.hframes = 17; s.vframes = Looks.ROWS; s.offset = Vector2(0, -17)
 		var child: bool = i >= 28; if child: s.texture = DB.t(Looks.child(i))      # 0.92.0: children are drawn as children
 		Looks.vary(s, s.texture.resource_path, fmod(i * 0.173, 1.0) if i % 3 > 0 else -1.0)
 		var h: Dictionary = haunts[randi() % haunts.size()]; s.position = h.pos + Vector2(randf_range(-12, 12), randf_range(0, 10)); world.ents.add_child(s)
@@ -251,6 +251,7 @@ func _build_city() -> void:
 		var bs := Sprite2D.new(); bs.texture = btex; bs.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; bs.offset = Vector2(0, -2); bs.position = Vector2((c.x + randf_range(-8, 8)) * T, (c.y + randf_range(-2, 6)) * T); world.ents.add_child(bs)
 		if pfr.size() == 6: bs.texture = pfr[0]; bs.centered = false; bs.offset = Vector2(-4, -6); bs.set_meta("frames", pfr)
 		pigeons.append({"n": bs, "t": randf() * 3.0, "home": bs.position, "up": 0.0, "v": Vector2.ZERO})
+	_busy_things()
 
 var built: Array = []          # 1.1.0: the ground every building of the city stands on (Rect2i, in tiles from the square's middle)
 func tall_of(id: String) -> int:
@@ -368,7 +369,7 @@ func _grand_life(st: int) -> void:
 			var tf := f.create_tween().set_loops(); tf.tween_callback(func(): f.frame = (f.frame + 1) % 8).set_delay(0.13)
 	elif st >= 1:
 		for k in 2:
-			var b := Sprite2D.new(); b.texture = DB.t("actors/villager_" + String(DB.VILLAGERS[(3 + k * 4) % DB.VILLAGERS.size()])); b.hframes = 17; b.vframes = 3; b.offset = Vector2(0, -17); b.frame = 49; b.flip_h = k == 1; Looks.vary(b, b.texture.resource_path, 0.2 + k * 0.45)
+			var b := Sprite2D.new(); b.texture = DB.t("actors/villager_" + String(DB.VILLAGERS[(3 + k * 4) % DB.VILLAGERS.size()])); b.hframes = 17; b.vframes = Looks.ROWS; b.offset = Vector2(0, -17); b.frame = 49; b.flip_h = k == 1; Looks.vary(b, b.texture.resource_path, 0.2 + k * 0.45)
 			b.position = grand.position + Vector2([-58, 74][k], 21 + k * 3); b.set_meta("net_mirror", true); world.ents.add_child(b); grand_life.append(b)
 			var tb := b.create_tween().set_loops(); tb.tween_callback(func(): b.frame = 49 if b.frame != 49 else 50).set_delay(0.38 + k * 0.07)
 const GRAND_TALL := [96, 110, 160, 160, 160, 164, 184, 196, 204, 226, 262, 262, 264]
@@ -400,9 +401,9 @@ func grand_sync(new_part := false) -> void:
 func _open_shop(id: String, s: Sprite2D, d: Dictionary, door: Vector2, stall: bool, side := "") -> void:
 	## A shop on the square: its keeper by the door, its name over it, and somewhere for people to stand and look in.
 	var sh: Dictionary = DB.SHOPS[id]
-	var k := Sprite2D.new(); k.texture = DB.t(String(sh.actor)); k.hframes = 17; k.vframes = 3; k.offset = Vector2(0, -17); k.frame = 17; k.position = door + (Vector2(36, -4) if stall else (Vector2(8, 10) if side == "r" else (Vector2(-8, 10) if side == "l" else Vector2(15, 4)))); world.ents.add_child(k)
+	var k := Sprite2D.new(); k.texture = DB.t(String(sh.actor)); k.hframes = 17; k.vframes = Looks.ROWS; k.offset = Vector2(0, -17); k.frame = 17; k.position = door + (Vector2(36, -4) if stall else (Vector2(8, 10) if side == "r" else (Vector2(-8, 10) if side == "l" else Vector2(15, 4)))); world.ents.add_child(k)
 	if float(sh.hue) > 0.0: Looks.vary(k, String(sh.actor), float(sh.hue))      # 0.92.0: two shops with one keeper's picture dress them differently, in palette colours
-	keepers.append({"n": k, "t": randf() * 3.0})
+	keepers.append({"n": k, "t": randf() * 3.0, "stall": stall})
 	var plate := PanelContainer.new(); plate.theme = DB.theme; plate.theme_type_variation = "Dark"; plate.z_index = 30; plate.mouse_filter = Control.MOUSE_FILTER_IGNORE; plate.visible = false
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", -3); plate.add_child(v)
 	var l1 := Label.new(); l1.text = String(sh.name); l1.add_theme_color_override("font_color", Color("ffe08a")); l1.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(l1)
@@ -530,13 +531,13 @@ func _porter_tick(dt: float, out: bool) -> void:
 		if porter != null and is_instance_valid(porter): porter.queue_free()
 		porter = null; return
 	if porter == null or not is_instance_valid(porter):
-		porter = Sprite2D.new(); porter.texture = DB.t("actors/villager_" + DB.VILLAGERS[int(h.look) % DB.VILLAGERS.size()]); porter.hframes = 17; porter.vframes = 3; porter.offset = Vector2(0, -17); Looks.vary(porter, porter.texture.resource_path, float(h.hue))
+		porter = Sprite2D.new(); porter.texture = DB.t("actors/villager_" + DB.VILLAGERS[int(h.look) % DB.VILLAGERS.size()]); porter.hframes = 17; porter.vframes = Looks.ROWS; porter.offset = Vector2(0, -17); Looks.vary(porter, porter.texture.resource_path, float(h.hue))
 		var box := _crate_sprite(); box.name = "box"; box.position = Vector2(0, -19); box.visible = false; porter.add_child(box); world.ents.add_child(porter); porter_ph = ph
 	porter_ph = ph if absf(ph - porter_ph) > 0.25 else minf(0.999, maxf(ph, porter_ph + dt / G.dock_time()))      # the count is kept four times a second; the walk is drawn smoothly between
 	var a = world.shop_door() + Vector2(0, 2); var b := crate_spot() + Vector2(-9, 3); var with_box: bool = porter_ph >= 0.5
 	var k := clampf(porter_ph * 2.0, 0.0, 1.0) if not with_box else clampf((porter_ph - 0.5) * 2.0, 0.0, 1.0)
-	porter.position = a.lerp(b, k) if not with_box else b.lerp(a, k); porter.flip_h = with_box
-	porter.frame = 2 + int(Time.get_ticks_msec() / 110.0) % 6; (porter.get_node("box") as Sprite2D).visible = with_box
+	var was: Vector2 = porter.position; porter.position = a.lerp(b, k) if not with_box else b.lerp(a, k); porter.flip_h = with_box
+	Looks.go(porter, 0, minf(6.0, was.distance_to(porter.position))); (porter.get_node("box") as Sprite2D).visible = with_box
 func pick_crate() -> void:
 	## The owner lifts one crate off the stack.
 	if not carried.is_empty(): return
@@ -648,6 +649,7 @@ func _square_local(dt: float) -> void:
 		sg.n.visible = false
 		if pp.distance_to(sg.door) < near_d: near_d = pp.distance_to(sg.door); near_sign = sg
 	if near_sign != null: near_sign.n.visible = true
+	if easel != null: var hr := G.hour(); easel.visible = hr > 7.4 and hr < 18.6; easel.texture = bit("easel", clampi(int((hr - 8.0) / 2.6), 0, 3))      # the picture gets on through the day
 	for b in pigeons:
 		var s: Sprite2D = b.n; b.t -= dt
 		if b.up > 0.0:                                                              # in the air: up and away, then down again somewhere quieter
@@ -690,6 +692,28 @@ func _customer_want() -> String:
 
 
 var life: TownLife = null
+# ---- 1.28.0: what people are busy at in the square: a player's open case, an easel, a table to play cards at
+static var _bits_at := {}
+static func bit(name: String, k := 0) -> AtlasTexture:
+	## One of the small things townspeople have about them (art_src/art400_town.py).
+	if _bits_at.is_empty(): _bits_at = JSON.parse_string(FileAccess.get_file_as_string("res://data/town_bits.json"))
+	var r: Array = _bits_at[name]; var a := AtlasTexture.new(); a.atlas = DB.t("world/town_bits"); a.region = Rect2(float(r[0]) + float(r[2]) * (k % int(r[4])), float(r[1]), float(r[2]), float(r[3])); return a
+func _stand_bit(name: String, foot: Vector2) -> Sprite2D:
+	var s := Sprite2D.new(); s.texture = bit(name); s.centered = false; var z := s.texture.get_size(); s.offset = Vector2(-floorf(z.x / 2.0), 2.0 - z.y); s.position = foot; world.ents.add_child(s); s.add_child(Looks.shadow(int(z.x) - 6, 4)); return s
+const STAGE := Vector2(-5.0, 3.6); const EASEL := Vector2(9.0, 5.0); const CARDS := Vector2(-20.4, 1.7)      # in tiles from the middle of the square
+var easel: Sprite2D
+func stage_at() -> Vector2: return (Vector2(world.centers["city"]) + STAGE) * T
+func easel_at() -> Vector2: return (Vector2(world.centers["city"]) + EASEL) * T
+func cards_at() -> Vector2: return (Vector2(world.centers["city"]) + CARDS) * T
+func _busy_things() -> void:
+	_stand_bit("case", stage_at() + Vector2(0, 9)); easel = _stand_bit("easel", easel_at()); _stand_bit("table", cards_at())
+	for k in [-19.0, 19.0]: _stand_bit("stool", cards_at() + Vector2(k, 0.0))
+func call_birds(p: Vector2, dt: float) -> void:
+	## The pigeons come to where somebody throws them crumbs.
+	for b in pigeons:
+		if b.up > 0.0 or b.n.position.distance_to(p) > 150.0: continue
+		b.home = p
+		if b.n.position.distance_to(p) > 14.0 and randf() < dt * 3.0: b.n.flip_h = p.x < b.n.position.x; b.n.position = b.n.position.move_toward(p + Vector2(randf_range(-12, 12), randf_range(-5, 7)), 5.0).round()
 func _walker_tick(dt: float) -> void:
 	## The life of the square. By day everyone is on an errand: to a shop door, a bench, the fountain. At dusk most go home and
 	## shut the door behind them; a few night owls stay out under the lamps. Playing together it is the host's game that moves
@@ -699,7 +723,7 @@ func _walker_tick(dt: float) -> void:
 	var night := G.is_night(); var eyes := city_eyes()
 	for k in keepers:
 		k.t += dt; k.n.visible = not night or eyes.any(func(e): return k.n.position.distance_to(e) < 400.0)
-		var ip: Array = Ambient.idle_pose(k.t, k.n.get_instance_id(), 1); k.n.frame = ip[0]; k.n.flip_h = int(ip[1]) == 1      # 0.92.0 (ambient): looks about now and then, shifts their weight
+		if life != null: life.keeper(k, dt)                                      # 1.28.0: out at half past six, a broom in hand
 	if life == null: life = TownLife.new(self); life.ready()
 	life.tick(dt)                                                               # 1.10.0: what everyone out in the town is doing (TownLife)
 	for f in far_folk:                                                          # up their street and back again
@@ -707,7 +731,7 @@ func _walker_tick(dt: float) -> void:
 		if to2.length() < 4.0:
 			f.i = int(f.i) + (1 if f.to_b else -1)
 			if int(f.i) < 0 or int(f.i) >= f.pts.size(): f.to_b = not f.to_b; f.i = clampi(int(f.i), 0, f.pts.size() - 1)
-		else: s.position += to2.normalized() * float(f.speed) * dt; s.frame = 2 + int(f.t * 8.0) % 6 + _facing(f, s, to2)
+		else: s.position += to2.normalized() * float(f.speed) * dt; Looks.go(s, _facing(f, s, to2), float(f.speed) * dt)
 		s.visible = not night
 var queue := []             # customers at the counter with a card in hand, first come first served
 var clerk_t := 0.0
@@ -903,7 +927,7 @@ func _customer_tick(dt: float) -> void:
 		cust_t = G.customer_gap()
 		var rack_ok: bool = G.rack_level() > 0 and not G.goods_stock().is_empty(); var cards_ok: bool = not cases.is_empty() and stocked > customers.size() - queue.size()
 		if not _repair_visit(cases.size()) and G.state.get("shop_open", false) and (cards_ok or rack_ok) and customers.size() < 3 + cases.size() + (2 if rack_ok else 0):
-			var s := Sprite2D.new(); s.texture = DB.t("actors/villager_" + DB.TOWNSFOLK[randi() % DB.TOWNSFOLK.size()]); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -17); Looks.vary(s, s.texture.resource_path, randf())
+			var s := Sprite2D.new(); s.texture = DB.t("actors/villager_" + DB.TOWNSFOLK[randi() % DB.TOWNSFOLK.size()]); s.hframes = 17; s.vframes = Looks.ROWS; s.offset = Vector2(0, -17); Looks.vary(s, s.texture.resource_path, randf())
 			var e: Vector2i = shop_zone().entry; s.position = Vector2(e.x * T, (e.y + 1.5) * T); world.ents.add_child(s)
 			var way: Array = front.way_in(randf() < 0.5) if front != null and world.in_shop() else []      # 0.90.0: they come along the pavement and in at the door
 			if not way.is_empty(): s.position = way.pop_front()
@@ -929,7 +953,7 @@ func _customer_tick(dt: float) -> void:
 			if to_w.length() < 2.0:
 				wk.pop_front()
 				if wk.is_empty(): c.age = 0.0; bell()          # the bell over the door: someone has come in
-			else: s.position += to_w.normalized() * minf(44.0 * dt, to_w.length()); s.frame = 2 + int(c.t * 9.0) % 6 + _facing(c, s, to_w)
+			else: s.position += to_w.normalized() * minf(44.0 * dt, to_w.length()); Looks.go(s, _facing(c, s, to_w), 44.0 * dt)
 			continue
 		var to: Vector2 = c.goal - s.position
 		if to.length() > 5.0 and c.age < 14.0:
@@ -943,7 +967,7 @@ func _customer_tick(dt: float) -> void:
 			var before: Vector2 = s.position; s.position = world.slide(s.position, aim_c.normalized() * minf(44.0 * dt, aim_c.length()), 3.0); to = aim_c
 			if s.position.distance_to(before) < 0.15: c.stuck += dt
 			else: c.stuck = maxf(0.0, c.stuck - dt)
-			s.frame = 2 + int(c.t * 9.0) % 6 + _facing(c, s, to); continue
+			Looks.go(s, _facing(c, s, to), maxf(16.0 * dt, s.position.distance_to(before))); continue
 		s.position = c.goal if c.age >= 14.0 else s.position; c.age = 0.0; c.stuck = 0.0; s.frame = 34 + int(c.t * 2.0) % 2
 		match String(c.state):
 			"in": c.state = "browse"; c.wait = randf_range(1.6, 3.0)
@@ -1094,7 +1118,7 @@ func _repair_customer(o: Dictionary, offer: Dictionary) -> Dictionary:
 		if who.is_empty(): who = {"id": int(o.who), "name": String(o.name), "kind": kind, "look": int(o.look), "hue": float(o.hue), "known": true}      # the town forgot them; the order did not
 	else:
 		var p := G.roll_patron(); kind = "browser" if String(p.kind) in ["kid", "tourist"] else String(p.kind); who = G.visitor(kind, String(p.isle))
-	var s := Sprite2D.new(); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -17)
+	var s := Sprite2D.new(); s.hframes = 17; s.vframes = Looks.ROWS; s.offset = Vector2(0, -17)
 	s.texture = DB.t(Looks.visitor(kind, int(who.get("look", 0)))); Looks.vary(s, s.texture.resource_path, float(who.get("hue", 0.0)))
 	var e: Vector2i = shop_zone().entry; s.position = Vector2(e.x * T, (e.y + 1.5) * T); world.ents.add_child(s)
 	who["in"] = 1; who["visits"] = int(who.get("visits", 0)) + 1; who["day"] = int(G.state.day)
@@ -1473,7 +1497,7 @@ var mentor: Sprite2D
 func _place_mentor() -> void:
 	## Wren worked your grandmother's press. She stands by the Town Hall and answers questions.
 	if mentor == null:
-		mentor = Sprite2D.new(); mentor.texture = DB.t("actors/wren"); mentor.hframes = 17; mentor.vframes = 3; mentor.offset = Vector2(0, -17); world.ents.add_child(mentor)
+		mentor = Sprite2D.new(); mentor.texture = DB.t("actors/wren"); mentor.hframes = 17; mentor.vframes = Looks.ROWS; mentor.offset = Vector2(0, -17); world.ents.add_child(mentor)
 		var tw := mentor.create_tween().set_loops(); mentor.frame = 17; tw.tween_property(mentor, "frame", 18, 0.0).set_delay(0.7); tw.tween_property(mentor, "frame", 17, 0.0).set_delay(0.7)
 	mentor.position = world.shop_door() + Vector2(3.2 * T, -4.0)
 	things = things.filter(func(th): return not th.has("mentor"))
@@ -2128,7 +2152,7 @@ func _spawn_folk() -> void:
 		f.n.queue_free(); return false)
 	for h in G.state.crew:
 		if folk.any(func(f): return is_same(f.h, h)): continue
-		var s := Sprite2D.new(); s.texture = DB.t("actors/villager_" + DB.VILLAGERS[int(h.look) % DB.VILLAGERS.size()]); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -17); Looks.vary(s, s.texture.resource_path, float(h.hue))
+		var s := Sprite2D.new(); s.texture = DB.t("actors/villager_" + DB.VILLAGERS[int(h.look) % DB.VILLAGERS.size()]); s.hframes = 17; s.vframes = Looks.ROWS; s.offset = Vector2(0, -17); Looks.vary(s, s.texture.resource_path, float(h.hue))
 		var hc := hall_center(); s.position = Vector2((hc.x + randf_range(-3, 3)) * T, (hc.y + 1.5 + randf_range(0, 2)) * T); world.ents.add_child(s)
 		var sp0 := staff_spot(_post_of(h))
 		if sp0 != Vector2.ZERO and world.player != null and world.player.position.distance_to(sp0) > 60.0: s.position = sp0      # already at work when you walk in; a new hire walks over from the door
@@ -2296,7 +2320,7 @@ func _folk_tick(dt: float) -> void:
 			var dv: Vector2 = aim_p - s.position; var mv: float = 38.0 * dt; var step: Vector2 = dv.normalized(); var move := Vector2.ZERO
 			if absf(dv.x) <= absf(dv.y): move.x = clampf(dv.x, -mv * 0.7, mv * 0.7); move.y = signf(dv.y) * minf(absf(dv.y), sqrt(maxf(0.0, mv * mv - move.x * move.x)))
 			else: move.y = clampf(dv.y, -mv * 0.7, mv * 0.7); move.x = signf(dv.x) * minf(absf(dv.x), sqrt(maxf(0.0, mv * mv - move.y * move.y)))
-			s.position = world.slide(s.position, move, 3.5); s.frame = 2 + int(f.t * 9.0) % 6 + _facing(f, s, step)
+			s.position = world.slide(s.position, move, 3.5); Looks.go(s, _facing(f, s, step), maxf(14.0 * dt, s.position.distance_to(before)))
 			if s.position.distance_to(before) < 0.05: f["stuck"] = float(f.get("stuck", 0.0)) + dt      # held up: after half a second the way is found afresh
 			else: f["stuck"] = 0.0; f["tries"] = 0
 
@@ -2329,32 +2353,15 @@ func seat_info(s: int) -> Dictionary:
 	return {"b": b, "at": at, "face": "right" if side == 0 else "left", "walk": walk, "base": n.position.y + 1.0 + tb, "table": tb}
 static var _seat_tex := {}
 static func seated_tex(path: String) -> Array:
-	## A townsperson sitting on a chair, side on and facing right, made from their own standing picture: the body as it is, the lap
-	## brought forward and the feet under the knees. [texture, where the hips are]. Made once for each sheet.
-	if _seat_tex.has(path): return _seat_tex[path]
-	var src: Image = (DB.t(path) as Texture2D).get_image()
-	if src.is_compressed(): src.decompress()
-	src.convert(Image.FORMAT_RGBA8)
-	var fr := src.get_region(Rect2i(0, 0, 32, 40)); var bot := fr.get_used_rect().end.y - 1
-	var out := Image.create(32, 40, false, Image.FORMAT_RGBA8); out.blit_rect(fr, Rect2i(0, 0, 32, bot - 5), Vector2i.ZERO)
-	for y in [bot - 7, bot - 6]:                                       # the lap: the hips carried forward to the knee
-		var fx := -1
-		for x in 32:
-			if fr.get_pixel(x, y).a > 0.0: fx = x
-		if fx < 1: continue
-		for k in range(1, 5): out.set_pixel(mini(31, fx + k - 1), y, fr.get_pixel(fx - 1, y)); out.set_pixel(mini(31, fx + k), y, fr.get_pixel(fx, y))
-	out.blend_rect(fr, Rect2i(0, bot - 5, 32, 6), Vector2i(4, bot - 5))      # the shins and feet, under the knee
-	var lo := 32; var hi := -1
-	for x in 32:
-		if fr.get_pixel(x, bot - 9).a > 0.0: lo = mini(lo, x); hi = maxi(hi, x)
-	_seat_tex[path] = [ImageTexture.create_from_image(out), Vector2((lo + hi) / 2.0 if hi >= 0 else 15.5, bot - 6)]
+	## A townsperson sitting on a chair, side on and facing right: [texture, where the hips are]. 1.28.0: a picture of their sheet (it was made from their standing one).
+	if not _seat_tex.has(path): _seat_tex[path] = [Looks.cut(path, Looks.other(0, Looks.SIT)), Vector2(float(Looks.d().hip[0]), float(Looks.d().hip[1]))]
 	return _seat_tex[path]
 func _person_tex(p: Dictionary) -> Array:
 	## The sheet and the clothes a tournament player wears: the same every time they are seen.
 	if p.get("master", false): return [G.tour_face(String(p.name)), -1.0]
 	return ["actors/villager_" + DB.TOWNSFOLK[int(p.look) % DB.TOWNSFOLK.size()], float(p.hue)]
 func _standing(p: Dictionary, at: Vector2) -> Sprite2D:
-	var tx := _person_tex(p); var s := Sprite2D.new(); s.texture = DB.t(String(tx[0])); s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -17); Looks.vary(s, s.texture.resource_path, float(tx[1]))
+	var tx := _person_tex(p); var s := Sprite2D.new(); s.texture = DB.t(String(tx[0])); s.hframes = 17; s.vframes = Looks.ROWS; s.offset = Vector2(0, -17); Looks.vary(s, s.texture.resource_path, float(tx[1]))
 	s.set_meta("sheet", String(tx[0])); s.position = at; s.frame = 17; world.ents.add_child(s); return s
 func _seat_pose(s: Sprite2D, si: Dictionary) -> void:
 	## A sitter, side on, on the chair at one end of a table, facing the one across it: drawn over the Play Tables, their lap at the
@@ -2366,7 +2373,7 @@ func _seat_pose(s: Sprite2D, si: Dictionary) -> void:
 	s.offset = Vector2(-(31.0 - hip.x) if left else -hip.x, roundf(float(si.at.y)) - s.position.y - hip.y); s.set_meta("seat_face", String(si.face))
 func _stand_pose(s: Sprite2D, at: Vector2) -> void:
 	if s.has_meta("sheet"): s.texture = DB.t(String(s.get_meta("sheet")))
-	s.centered = true; s.hframes = 17; s.vframes = 3; s.offset = Vector2(0, -17); s.frame = 17; s.flip_h = false; s.position = at; s.remove_meta("seat_face")
+	s.centered = true; s.hframes = 17; s.vframes = Looks.ROWS; s.offset = Vector2(0, -17); s.frame = 17; s.flip_h = false; s.position = at; s.remove_meta("seat_face")
 func _sit(c: Dictionary) -> void:
 	## A player has walked to their seat: they sit down, and from now on are a sitter, not a customer.
 	var h := G.host(); var k := int(c.entrant); customers.erase(c); queue.erase(c)

@@ -146,7 +146,7 @@ static func _show(w: World, id: String, s: Dictionary, pos: Vector2, z: String) 
 		w.town.things.append({"pos": o.position + Vector2(0, 6), "r": 26.0, "text": String(r.text), "cb": _read.bind(o, r), "poi": "scene:" + id})
 	var n := 0
 	for f in s.get("folk", []):
-		var g := Sprite2D.new(); var path := "actors/" + String(f.who); g.texture = DB.t(path); g.hframes = 17; g.vframes = 3; g.offset = Vector2(0, -17 - float(f.get("up", 0))); g.frame = int(f.get("frame", 17)); g.flip_h = bool(f.get("flip", false)); g.position = spot.call(f.at)
+		var g := Sprite2D.new(); var path := "actors/" + String(f.who); g.texture = DB.t(path); g.hframes = 17; g.vframes = Looks.ROWS; g.offset = Vector2(0, -17 - float(f.get("up", 0))); g.frame = int(f.get("frame", 17)); g.flip_h = bool(f.get("flip", false)); g.position = spot.call(f.at)
 		Looks.vary(g, g.texture.resource_path, float(f.get("hue", fmod(absf(float(hash(id))) * 0.0137, 1.0)))); _sit(g, String(f.get("sit", ""))); w.ents.add_child(g); if not f.has("up"): g.add_child(Looks.shadow(16, 5))
 		nodes.append(g); var lines: Array = f.get("say", []); var nm := String(f.get("name", "")); n += 1
 		if int(f.get("frame", 17)) == 49 or int(f.get("frame", 17)) == 32: var tw := g.create_tween().set_loops(); var f0 := g.frame; tw.tween_callback(func(): g.frame = f0 if g.frame != f0 else f0 + 1).set_delay(0.36 + n * 0.04)
